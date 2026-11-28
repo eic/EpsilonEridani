@@ -46,6 +46,8 @@ why the lemmas below carry hypotheses such as `x₀ ≠ 0` and `0 < x`. For a re
   are mutually inverse.
 * `SmallX.tendsto_rapidity_nhdsGT_zero`: rapidity grows without bound as `x → 0⁺`.
 * `SmallX.log_le_rapidity`: on `0 < x ≤ 1` the rapidity is at least `log x₀`.
+* `SmallX.rapidity_pos_iff` and `SmallX.rapidity_nonneg_iff`: the sign of the rapidity of a
+  positive momentum fraction compares it with a positive reference.
 * `DisKinematics.BasicAssumptions.log_le_rapidity_xBj` and
   `DisKinematics.BasicAssumptions.rapidity_xBj_lt_rapidity_xBj_iff_gt`: rapidity on the physical
   region of deep-inelastic scattering.
@@ -73,6 +75,14 @@ def rapidity (x₀ x : ℝ) : ℝ := Real.log (x₀ / x)
 
 lemma rapidity_def (x₀ x : ℝ) : rapidity x₀ x = Real.log (x₀ / x) := (rfl)
 
+/-- At the junk reference `x₀ = 0` every momentum fraction has rapidity zero. -/
+@[simp] lemma rapidity_zero_left (x : ℝ) : rapidity 0 x = 0 := by
+  rw [rapidity_def, zero_div, Real.log_zero]
+
+/-- The junk momentum fraction `x = 0` has rapidity zero. -/
+@[simp] lemma rapidity_zero_right (x₀ : ℝ) : rapidity x₀ 0 = 0 := by
+  rw [rapidity_def, div_zero, Real.log_zero]
+
 /-- Away from zero, the rapidity splits as `log x₀ - log x`. -/
 lemma rapidity_eq_log_sub_log {x₀ x : ℝ} (hx₀ : x₀ ≠ 0) (hx : x ≠ 0) :
     rapidity x₀ x = Real.log x₀ - Real.log x := by
@@ -81,7 +91,7 @@ lemma rapidity_eq_log_sub_log {x₀ x : ℝ} (hx₀ : x₀ ≠ 0) (hx : x ≠ 0)
 /-- The reference momentum fraction has rapidity zero. -/
 @[simp] lemma rapidity_self (x : ℝ) : rapidity x x = 0 := by
   rcases eq_or_ne x 0 with rfl | hx
-  · simp [rapidity_def]
+  · exact rapidity_zero_left 0
   · rw [rapidity_def, div_self hx, Real.log_one]
 
 /-- The chain rule for rapidities: measuring from `x₀` is measuring from `x₁` and then adding the
@@ -124,11 +134,16 @@ reference. -/
 lemma rapidity_pos_iff {x₀ x : ℝ} (hx₀ : 0 < x₀) (hx : 0 < x) : 0 < rapidity x₀ x ↔ x < x₀ := by
   rw [← rapidity_self x₀, rapidity_lt_rapidity_iff_gt hx₀.ne' hx₀ hx]
 
+/-- A positive momentum fraction has non-negative rapidity exactly when it lies at or below the
+positive reference. -/
+lemma rapidity_nonneg_iff {x₀ x : ℝ} (hx₀ : 0 < x₀) (hx : 0 < x) : 0 ≤ rapidity x₀ x ↔ x ≤ x₀ := by
+  rw [← rapidity_self x₀, rapidity_le_rapidity_iff_ge hx₀.ne' hx₀ hx]
+
 /-- On `0 < x ≤ 1` the rapidity is at least `log x₀`. -/
 lemma log_le_rapidity (x₀ : ℝ) {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     Real.log x₀ ≤ rapidity x₀ x := by
   rcases eq_or_ne x₀ 0 with rfl | hx₀
-  · simp [rapidity_def]
+  · rw [Real.log_zero, rapidity_zero_left]
   · calc Real.log x₀ = rapidity x₀ 1 := by rw [rapidity_def, div_one]
       _ ≤ rapidity x₀ x := (rapidity_le_rapidity_iff_ge hx₀ one_pos hx).2 hx1
 
@@ -159,7 +174,7 @@ namespace Scattering.DIS.Kinematics.DisKinematics.BasicAssumptions
 
 open SmallX
 
-variable {V : Type} [AddCommGroup V] [Module ℝ V]
+variable {V V' : Type} [AddCommGroup V] [Module ℝ V] [AddCommGroup V'] [Module ℝ V']
 
 /-- On the physical region of deep-inelastic scattering, where `0 < x ≤ 1`, the rapidity of the
 Bjorken variable is at least `log x₀`. -/
@@ -169,7 +184,8 @@ lemma log_le_rapidity_xBj {g : Bilin V} {K : DisKinematics V} (h : BasicAssumpti
 
 /-- On the physical region of deep-inelastic scattering, ordering two configurations by the
 rapidity of their Bjorken variables reverses their ordering in `x`. -/
-lemma rapidity_xBj_lt_rapidity_xBj_iff_gt {g g' : Bilin V} {K K' : DisKinematics V}
+lemma rapidity_xBj_lt_rapidity_xBj_iff_gt {g : Bilin V} {g' : Bilin V'} {K : DisKinematics V}
+    {K' : DisKinematics V'}
     (h : BasicAssumptions g K) (h' : BasicAssumptions g' K') {x₀ : ℝ} (hx₀ : x₀ ≠ 0) :
     rapidity x₀ (K.xBj g) < rapidity x₀ (K'.xBj g') ↔ K'.xBj g' < K.xBj g :=
   rapidity_lt_rapidity_iff_gt hx₀ h.xBj_pos h'.xBj_pos
