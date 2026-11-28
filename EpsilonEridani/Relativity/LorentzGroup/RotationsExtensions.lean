@@ -16,11 +16,11 @@ An element of Physlib's subgroup `LorentzGroup.Rotations d` has time-time entry 
 (`rotation_timeComponent_eq_one`, read off Physlib's `LorentzGroup.mem_rotations_iff`; as a `simp`
 lemma it discharges the hypothesis of the `simp` lemmas below). This module records the consequences
 of that entry for every `Λ : LorentzGroup d` with time-time entry `1`, so for spatial reflections as
-well as rotations: `Λ` is orthochronous (`isOrthochronous_of_timeComponent_eq_one`), the mixed
-time-space entries vanish (`inl_0_inr_eq_zero_of_timeComponent_eq_one` and
-`inr_inl_0_eq_zero_of_timeComponent_eq_one`), so `Λ` leaves the time component of every vector
-unchanged (`timeComponent_smul_of_timeComponent_eq_one`), acts on the spatial part through its
-spatial block alone (`spatialPart_smul_apply_of_timeComponent_eq_one`), and, since it also preserves
+well as rotations: the mixed time-space entries vanish
+(`inl_0_inr_eq_zero_of_timeComponent_eq_one` and `inr_inl_0_eq_zero_of_timeComponent_eq_one`), so
+`Λ` leaves the time component of every vector unchanged
+(`timeComponent_smul_of_timeComponent_eq_one`), acts on the spatial part through its spatial block
+alone (`spatialPart_smul_apply_of_timeComponent_eq_one`), and, since it also preserves
 the Minkowski product, preserves the Euclidean norm of the spatial part
 (`norm_spatialPart_smul_of_timeComponent_eq_one`). Hence such a `Λ` acts on
 `EuclideanSpace ℝ (Fin d)` as the linear isometry equivalence `spatialLinearIsometryEquiv hΛ`,
@@ -39,12 +39,6 @@ variable {d : ℕ}
 theorem rotation_timeComponent_eq_one (Λ : Rotations d) :
     (Λ : LorentzGroup d).1 (Sum.inl 0) (Sum.inl 0) = 1 :=
   ((mem_rotations_iff _).1 Λ.2).1
-
-/-- A Lorentz transformation with time-time entry `1` is orthochronous. -/
-theorem isOrthochronous_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) : IsOrthochronous Λ := by
-  rw [IsOrthochronous, hΛ]
-  exact zero_le_one
 
 /-- The space-time entries of a Lorentz transformation with time-time entry `1` vanish. -/
 @[simp]

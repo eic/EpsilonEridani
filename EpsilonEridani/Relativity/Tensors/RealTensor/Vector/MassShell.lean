@@ -41,8 +41,7 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   (`timeComponent_boost_smul_onShellMomentum_nonneg`, the boost case of the orthochronous
   lemma). The boost with velocity `-β` undoes it (`massShellMap_boost_neg_boost`).
 * A Lorentz transformation `Λ` with time-time entry `1` — a rotation or a spatial reflection —
-  is orthochronous (`isOrthochronous_of_timeComponent_eq_one`). It acts on spatial momenta,
-  independently of the mass, as the linear isometry equivalence
+  acts on spatial momenta, independently of the mass, as the linear isometry equivalence
   `LorentzGroup.spatialLinearIsometryEquiv hΛ` (`massShellMap_eq_spatialLinearIsometryEquiv`),
   and leaves the energy unchanged (`onShellEnergy_massShellMap_of_timeComponent_eq_one`).
 
@@ -105,8 +104,8 @@ theorem norm_le_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     ‖p‖ ≤ onShellEnergy m p :=
   Real.le_sqrt_of_sq_le (by nlinarith)
 
-/-- The momentum scaled by a subluminal factor is strictly dominated by a positive energy, in
-particular by the energy of a massive particle at rest. -/
+/-- The momentum scaled by a subluminal factor is strictly dominated by a positive energy; the
+hypothesis `0 < E` holds for every momentum of a massive particle, the rest case included. -/
 theorem abs_mul_norm_lt_onShellEnergy {β : ℝ} (hβ : |β| < 1) (m : ℝ)
     {p : EuclideanSpace ℝ (Fin d)} (hE : 0 < onShellEnergy m p) :
     |β| * ‖p‖ < onShellEnergy m p :=
@@ -250,8 +249,8 @@ theorem massShellMap_mul_of_timeComponent_nonneg {Λ₁ Λ₂ : LorentzGroup d} 
   rw [massShellMap_def, massShellMap_def, onShellMomentum_massShellMap_of_timeComponent_nonneg h,
     mul_smul]
 
-/-- The map on the shell of a product whose first factor `Λ₂` is orthochronous is the
-composite of the maps. -/
+/-- The map on the shell of a product `Λ₁ * Λ₂` whose factor `Λ₂`, which acts first, is
+orthochronous is the composite of the maps. -/
 theorem massShellMap_mul_of_isOrthochronous (Λ₁ : LorentzGroup d) {Λ₂ : LorentzGroup d}
     (hΛ₂ : IsOrthochronous Λ₂) (m : ℝ) :
     massShellMap (Λ₁ * Λ₂) m = massShellMap Λ₁ m ∘ massShellMap Λ₂ m :=
