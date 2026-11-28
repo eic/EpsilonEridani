@@ -73,6 +73,7 @@ def rapidity (x₀ x : ℝ) : ℝ := Real.log (x₀ / x)
 
 lemma rapidity_def (x₀ x : ℝ) : rapidity x₀ x = Real.log (x₀ / x) := (rfl)
 
+/-- Away from zero, the rapidity splits as `log x₀ - log x`. -/
 lemma rapidity_eq_log_sub_log {x₀ x : ℝ} (hx₀ : x₀ ≠ 0) (hx : x ≠ 0) :
     rapidity x₀ x = Real.log x₀ - Real.log x := by
   rw [rapidity_def, Real.log_div hx₀ hx]
@@ -106,10 +107,14 @@ lemma strictAntiOn_rapidity {x₀ : ℝ} (hx₀ : x₀ ≠ 0) : StrictAntiOn (ra
   have := Real.log_lt_log (Set.mem_Ioi.1 hx) hlt
   linarith
 
+/-- Rapidity reverses the strict order of positive momentum fractions: for `x₀ ≠ 0`,
+`rapidity x₀ x < rapidity x₀ x'` exactly when `x' < x`. -/
 lemma rapidity_lt_rapidity_iff_gt {x₀ x x' : ℝ} (hx₀ : x₀ ≠ 0) (hx : 0 < x) (hx' : 0 < x') :
     rapidity x₀ x < rapidity x₀ x' ↔ x' < x :=
   (strictAntiOn_rapidity hx₀).lt_iff_gt hx hx'
 
+/-- Rapidity reverses the order of positive momentum fractions: for `x₀ ≠ 0`,
+`rapidity x₀ x ≤ rapidity x₀ x'` exactly when `x' ≤ x`. -/
 lemma rapidity_le_rapidity_iff_ge {x₀ x x' : ℝ} (hx₀ : x₀ ≠ 0) (hx : 0 < x) (hx' : 0 < x') :
     rapidity x₀ x ≤ rapidity x₀ x' ↔ x' ≤ x :=
   (strictAntiOn_rapidity hx₀).le_iff_ge hx hx'

@@ -101,11 +101,11 @@ def equivProd : Dipole ≃ EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin
 instance : AddCommGroup Dipole := equivProd.addCommGroup
 
 /-- Endpointwise scaling of dipoles, transported from the product along `equivProd`; see
-`equivProd` for why a dipole carries it. The scaling is transported along `equivProd` viewed as
-an additive equivalence for the `AddCommGroup Dipole` instance above: that addition is
-`d + d' = equivProd.symm (equivProd d + equivProd d')` (`Equiv.addCommGroup`), so `equivProd`
-preserves it by `Equiv.apply_symm_apply`. -/
+`equivProd` for why a dipole carries it. -/
 instance : Module ℝ Dipole :=
+  -- Transport along `equivProd` viewed as an additive equivalence for the `AddCommGroup Dipole`
+  -- instance above: that addition is `d + d' = equivProd.symm (equivProd d + equivProd d')`
+  -- (`Equiv.addCommGroup`), so `equivProd` preserves it by `Equiv.apply_symm_apply`.
   AddEquiv.module ℝ { equivProd with map_add' := fun _ _ => equivProd.apply_symm_apply _ }
 
 @[simp] lemma equivProd_apply (d : Dipole) : equivProd d = (d.quark, d.antiquark) := (rfl)
@@ -114,9 +114,12 @@ instance : Module ℝ Dipole :=
     equivProd.symm p = ⟨p.1, p.2⟩ :=
   (rfl)
 
-/-! The transported operations act on a dipole as `equivProd.symm (op (equivProd d))`
-(`Equiv.addCommGroup`, `AddEquiv.module`), and the operations of the product act componentwise,
-so each endpoint equation below holds by construction, definitionally. -/
+/-! The endpoints of a sum, negation, difference or multiple of dipoles are the corresponding
+combinations of the endpoints; these equations hold definitionally. -/
+
+-- The transported operations act on a dipole as `equivProd.symm (op (equivProd d))`
+-- (`Equiv.addCommGroup`, `AddEquiv.module`), and the operations of the product act
+-- componentwise, so each endpoint equation below holds by `rfl`.
 
 @[simp] lemma quark_zero : (0 : Dipole).quark = 0 := (rfl)
 
@@ -152,6 +155,12 @@ def impactParameter (d : Dipole) : EuclideanSpace ℝ (Fin 2) := midpoint ℝ d.
 lemma size_def (d : Dipole) : d.size = d.quark - d.antiquark := (rfl)
 
 lemma impactParameter_def (d : Dipole) : d.impactParameter = midpoint ℝ d.quark d.antiquark :=
+  (rfl)
+
+@[simp] lemma size_mk (x y : EuclideanSpace ℝ (Fin 2)) : (Dipole.mk x y).size = x - y := (rfl)
+
+@[simp] lemma impactParameter_mk (x y : EuclideanSpace ℝ (Fin 2)) :
+    (Dipole.mk x y).impactParameter = midpoint ℝ x y :=
   (rfl)
 
 lemma impactParameter_eq_smul_add (d : Dipole) :
@@ -191,6 +200,28 @@ lemma size_eq_zero_iff_antiquark_eq_impactParameter {d : Dipole} :
 @[simp] lemma impactParameter_smul (c : ℝ) (d : Dipole) :
     (c • d).impactParameter = c • d.impactParameter := by
   simp only [impactParameter_eq_smul_add, quark_smul, antiquark_smul]
+  module
+
+@[simp] lemma size_zero : (0 : Dipole).size = 0 := by simp [size_def]
+
+@[simp] lemma impactParameter_zero : (0 : Dipole).impactParameter = 0 := by
+  simp [impactParameter_def]
+
+@[simp] lemma size_neg (d : Dipole) : (-d).size = -d.size := by
+  simp only [size_def, quark_neg, antiquark_neg]
+  abel
+
+@[simp] lemma impactParameter_neg (d : Dipole) : (-d).impactParameter = -d.impactParameter := by
+  simp only [impactParameter_eq_smul_add, quark_neg, antiquark_neg]
+  module
+
+@[simp] lemma size_sub (d d' : Dipole) : (d - d').size = d.size - d'.size := by
+  simp only [size_def, quark_sub, antiquark_sub]
+  abel
+
+@[simp] lemma impactParameter_sub (d d' : Dipole) :
+    (d - d').impactParameter = d.impactParameter - d'.impactParameter := by
+  simp only [impactParameter_eq_smul_add, quark_sub, antiquark_sub]
   module
 
 /-- The quark sits half the dipole vector beyond the impact parameter: `x = b + r / 2`. -/
@@ -259,36 +290,6 @@ def sizeImpactParameterEquiv :
     (p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) :
     sizeImpactParameterEquiv.symm p = ofSizeImpactParameter p.1 p.2 :=
   (rfl)
-
-/-! ### Consequences of linearity
-
-The remaining compatibilities of `size` and `impactParameter` with the vector-space operations are
-the corresponding properties of the linear map `sizeImpactParameterEquiv`. -/
-
-@[simp] lemma size_zero : (0 : Dipole).size = 0 := by
-  simpa only [sizeImpactParameterEquiv_apply, Prod.fst_zero] using
-    congrArg Prod.fst (map_zero sizeImpactParameterEquiv)
-
-@[simp] lemma impactParameter_zero : (0 : Dipole).impactParameter = 0 := by
-  simpa only [sizeImpactParameterEquiv_apply, Prod.snd_zero] using
-    congrArg Prod.snd (map_zero sizeImpactParameterEquiv)
-
-@[simp] lemma size_neg (d : Dipole) : (-d).size = -d.size := by
-  simpa only [sizeImpactParameterEquiv_apply, Prod.fst_neg] using
-    congrArg Prod.fst (map_neg sizeImpactParameterEquiv d)
-
-@[simp] lemma impactParameter_neg (d : Dipole) : (-d).impactParameter = -d.impactParameter := by
-  simpa only [sizeImpactParameterEquiv_apply, Prod.snd_neg] using
-    congrArg Prod.snd (map_neg sizeImpactParameterEquiv d)
-
-@[simp] lemma size_sub (d d' : Dipole) : (d - d').size = d.size - d'.size := by
-  simpa only [sizeImpactParameterEquiv_apply, Prod.fst_sub] using
-    congrArg Prod.fst (map_sub sizeImpactParameterEquiv d d')
-
-@[simp] lemma impactParameter_sub (d d' : Dipole) :
-    (d - d').impactParameter = d.impactParameter - d'.impactParameter := by
-  simpa only [sizeImpactParameterEquiv_apply, Prod.snd_sub] using
-    congrArg Prod.snd (map_sub sizeImpactParameterEquiv d d')
 
 /-- Two dipoles are equal exactly when they have the same dipole vector and the same impact
 parameter. -/
