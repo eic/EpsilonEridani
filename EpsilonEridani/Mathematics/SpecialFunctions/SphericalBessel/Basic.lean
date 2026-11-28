@@ -439,6 +439,7 @@ theorem hasDerivAt_sphericalBesselJ_succ (l : ℕ) (x : ℝ) :
 /-- The symmetric derivative relation solved for the derivative,
 `j_{l + 1}'(x) = ((l + 1) j_l(x) - (l + 2) j_{l + 2}(x)) / (2 l + 3)` (DLMF 10.51.2), on the whole
 line, the origin included. -/
+@[grind =]
 theorem deriv_sphericalBesselJ_succ (l : ℕ) (x : ℝ) :
     deriv (sphericalBesselJ (l + 1)) x =
       ((l + 1) * sphericalBesselJ l x - (l + 2) * sphericalBesselJ (l + 2) x) / (2 * l + 3) :=
