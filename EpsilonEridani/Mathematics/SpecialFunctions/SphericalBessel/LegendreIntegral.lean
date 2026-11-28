@@ -28,7 +28,9 @@ origin, only by `j_0`.
 
 ## Main statements
 
-* `integral_cexp_mul_legendre`: `∫₋₁¹ e^{i x t} P_l(t) dt = 2 i ^ l j_l(x)` for every real `x`.
+* `integral_cexp_mul_legendre`: `∫₋₁¹ e^{i x t} P_l(t) dt = 2 i ^ l j_l(x)` for every real `x`, and
+  `setIntegral_Icc_legendre_smul_cexp`: the same integral over `Set.Icc (-1) 1` in the
+  `P_l(t) • f(t)` shape of the Legendre coefficients (`legendreHilbertBasis_repr_apply`).
 * `sq_sphericalBesselJ_le`: `j_l(x) ^ 2 ≤ 1 / (2 l + 1)`.
 * `abs_sphericalBesselJ_le_one` and `abs_sphericalBesselJ_lt_one`: `|j_l(x)| ≤ 1`, strictly for
   `l ≠ 0`.
@@ -62,20 +64,29 @@ namespace EpsilonEridani
 
 /-- Differentiating the representation at order `n`: if `∫₋₁¹ e^{i y t} P_n(t) dt = 2 i ^ n j_n(y)`
 for every `y`, then the `t`-weighted integral satisfies
-`i ∫₋₁¹ t e^{i x t} P_n(t) dt = 2 i ^ n j_n'(x)`. -/
-private theorem I_mul_integral_mul_cexp_mul_legendre {n : ℕ}
+`∫₋₁¹ t e^{i x t} P_n(t) dt = -2 i ^ (n + 1) j_n'(x)`. -/
+private theorem integral_mul_cexp_mul_legendre {n : ℕ}
     (h : ∀ y : ℝ, ∫ t in (-1 : ℝ)..1, Complex.exp (I * y * t) * (((legendre n).eval t : ℝ) : ℂ) =
       2 * I ^ n * sphericalBesselJ n y) (x : ℝ) :
-    I * ∫ t in (-1 : ℝ)..1, (t : ℂ) * (Complex.exp (I * x * t) *
-      (((legendre n).eval t : ℝ) : ℂ)) = 2 * I ^ n * deriv (sphericalBesselJ n) x := by
+    ∫ t in (-1 : ℝ)..1, (t : ℂ) * (Complex.exp (I * x * t) * (((legendre n).eval t : ℝ) : ℂ)) =
+      -2 * I ^ (n + 1) * deriv (sphericalBesselJ n) x := by
   have hj : HasDerivAt (fun y : ℝ => 2 * I ^ n * (sphericalBesselJ n y : ℂ))
       (2 * I ^ n * deriv (sphericalBesselJ n) x) x :=
     ((differentiable_sphericalBesselJ n x).hasDerivAt.ofReal_comp).const_mul _
   have hP : IntervalIntegrable (fun t : ℝ => (((legendre n).eval t : ℝ) : ℂ)) volume (-1) 1 :=
     (by fun_prop : Continuous _).intervalIntegrable _ _
-  rw [← intervalIntegral.integral_const_mul,
-    ← (hasDerivAt_integral_cexp_mul hP x).unique (hj.congr_of_eventuallyEq (.of_forall h))]
-  exact integral_congr fun t _ => by ring
+  have hu := (hasDerivAt_integral_cexp_mul hP x).unique (hj.congr_of_eventuallyEq (.of_forall h))
+  -- `t = -i · (i t)`, so the `t`-weighted integral is `-i` times the derivative
+  calc ∫ t in (-1 : ℝ)..1, (t : ℂ) * (Complex.exp (I * x * t) * (((legendre n).eval t : ℝ) : ℂ))
+      = -I * ∫ t in (-1 : ℝ)..1, I * t * (Complex.exp (I * x * t) *
+          (((legendre n).eval t : ℝ) : ℂ)) := by
+        rw [← intervalIntegral.integral_const_mul]
+        exact integral_congr fun t _ => by
+          linear_combination
+            ((t : ℂ) * (Complex.exp (I * x * t) * (((legendre n).eval t : ℝ) : ℂ))) * Complex.I_sq
+    _ = -2 * I ^ (n + 1) * deriv (sphericalBesselJ n) x := by
+        rw [hu]
+        ring
 
 /-- **The Legendre integral representation of the spherical Bessel functions**:
 `∫₋₁¹ e^{i x t} P_l(t) dt = 2 i ^ l j_l(x)` for every real `x` (DLMF 10.54.2). Multiplied by
@@ -89,22 +100,20 @@ theorem integral_cexp_mul_legendre (l : ℕ) (x : ℝ) :
   induction l using Nat.twoStepInduction generalizing x with
   | zero => exact h0 x
   | one =>
-    have h := I_mul_integral_mul_cexp_mul_legendre h0 x
+    have h := integral_mul_cexp_mul_legendre h0 x
     simp only [legendre_zero, legendre_one, eval_one, eval_X, Complex.ofReal_one, mul_one,
-      pow_zero, pow_one, deriv_sphericalBesselJ_zero, Complex.ofReal_neg] at h ⊢
-    -- multiply by `i`: the left side becomes `i ∫ t e^{i x t} = -2 j_1(x)`, the right side
-    -- `i · 2 i j_1(x) = 2 i ^ 2 j_1(x)`, and `i ^ 2 = -1`
-    refine mul_left_cancel₀ Complex.I_ne_zero ?_
-    rw [integral_congr fun t _ => mul_comm _ _, h]
-    linear_combination (-2 * (sphericalBesselJ 1 x : ℂ)) * Complex.I_sq
+      zero_add, pow_one, deriv_sphericalBesselJ_zero, Complex.ofReal_neg] at h ⊢
+    -- `∫₋₁¹ t e^{i x t} dt = -2 i j_0'(x) = 2 i j_1(x)`
+    rw [integral_congr fun t _ => mul_comm (Complex.exp (I * x * t)) (t : ℂ), h]
+    ring
   | more n h₀ h₁ =>
     set K := ∫ t in (-1 : ℝ)..1, (t : ℂ) * (Complex.exp (I * x * t) *
       (((legendre (n + 1)).eval t : ℝ) : ℂ))
     -- differentiating the order-`n + 1` representation: `K = 2 i ^ n j_{n + 1}'(x)`
-    have hK : K = 2 * I ^ n * deriv (sphericalBesselJ (n + 1)) x := by
-      refine mul_left_cancel₀ Complex.I_ne_zero ?_
-      rw [I_mul_integral_mul_cexp_mul_legendre h₁ x, pow_succ]
-      ring
+    have hK : K = 2 * I ^ n * deriv (sphericalBesselJ (n + 1)) x :=
+      (integral_mul_cexp_mul_legendre h₁ x).trans <| by
+        linear_combination
+          (-2 * I ^ n * ((deriv (sphericalBesselJ (n + 1)) x : ℝ) : ℂ)) * Complex.I_sq
     -- Bonnet's recurrence against the weight `e^{i x t}`
     have hr := add_two_smul_integral_legendre_add_two_smul n
       ((by fun_prop : Continuous fun t : ℝ => Complex.exp (I * x * t)).intervalIntegrable _ _)
@@ -115,7 +124,7 @@ theorem integral_cexp_mul_legendre (l : ℕ) (x : ℝ) :
         K := integral_congr fun t _ => by
       rw [Complex.real_smul, Complex.ofReal_mul]
       ring
-    rw [e, e, eK, h₀ x] at hr
+    simp only [e, eK, h₀ x] at hr
     simp only [Complex.real_smul] at hr
     push_cast at hr
     have hl := congrArg (fun r : ℝ => (r : ℂ))
@@ -125,6 +134,16 @@ theorem integral_cexp_mul_legendre (l : ℕ) (x : ℝ) :
     rw [hI]
     refine mul_left_cancel₀ (by norm_cast : ((n : ℂ) + 2) ≠ 0) ?_
     linear_combination hr + (2 * n + 3) * hK + 2 * I ^ n * hl
+
+/-- The Legendre integral representation as a set integral over `[-1, 1]`, in the
+`P_l(t) • f(t)` shape of the Legendre coefficients:
+`∫_{[-1, 1]} P_l(t) e^{i x t} dt = 2 i ^ l j_l(x)` (DLMF 10.54.2). -/
+theorem setIntegral_Icc_legendre_smul_cexp (l : ℕ) (x : ℝ) :
+    ∫ t in Set.Icc (-1 : ℝ) 1, (legendre l).eval t • Complex.exp (I * x * t) =
+      2 * I ^ l * sphericalBesselJ l x := by
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num),
+    ← integral_cexp_mul_legendre]
+  exact integral_congr fun t _ => by rw [Complex.real_smul, mul_comm]
 
 /-- **The uniform bound on the spherical Bessel functions**: `j_l(x) ^ 2 ≤ 1 / (2 l + 1)` for
 every real `x`. It is attained at `l = 0`, `x = 0`, where `j_0(0) = 1`. -/

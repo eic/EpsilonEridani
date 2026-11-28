@@ -74,7 +74,7 @@ singularity `x = 0`. The Rayleigh formula above supplies both directly.
   at the origin is `hasDerivAt_sphericalBesselJ_apply_zero`. With the recurrence they give
   `two_mul_add_three_mul_deriv_sphericalBesselJ_succ`, the symmetric form
   `(2 l + 3) j_{l + 1}' = (l + 1) j_l - (l + 2) j_{l + 2}`, which keeps its content at the origin,
-  and its derivative form `hasDerivAt_sphericalBesselJ_succ`.
+  and its derivative forms `hasDerivAt_sphericalBesselJ_succ` and `deriv_sphericalBesselJ_succ`.
 * `hasDerivAt_sphericalBesselJ` with `deriv_sphericalBesselJ`: the derivative of `j_l` on the
   whole line, the origin included, by the product rule for
   `j_l(x) = x ^ l * sphericalBesselJDivPow l x`. At order zero it is the ladder relation
@@ -435,6 +435,14 @@ theorem hasDerivAt_sphericalBesselJ_succ (l : ℕ) (x : ℝ) :
       x := by
   refine (differentiable_sphericalBesselJ (l + 1) x).hasDerivAt.congr_deriv ?_
   rw [eq_div_iff (by positivity), mul_comm, two_mul_add_three_mul_deriv_sphericalBesselJ_succ]
+
+/-- The symmetric derivative relation solved for the derivative,
+`j_{l + 1}'(x) = ((l + 1) j_l(x) - (l + 2) j_{l + 2}(x)) / (2 l + 3)` (DLMF 10.51.2), on the whole
+line, the origin included. -/
+theorem deriv_sphericalBesselJ_succ (l : ℕ) (x : ℝ) :
+    deriv (sphericalBesselJ (l + 1)) x =
+      ((l + 1) * sphericalBesselJ l x - (l + 2) * sphericalBesselJ (l + 2) x) / (2 * l + 3) :=
+  (hasDerivAt_sphericalBesselJ_succ l x).deriv
 
 /-- The derivative relation raising the order, `j_l' = l / x * j_l - j_{l + 1}` for `x ≠ 0`. -/
 theorem hasDerivAt_sphericalBesselJ_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
