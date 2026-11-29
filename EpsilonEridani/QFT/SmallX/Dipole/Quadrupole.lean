@@ -107,7 +107,7 @@ the quadrupole is the dipole of the second pair. -/
 @[simp]
 theorem quadrupoleS_self_left (U : WilsonConfiguration Nc) (x z w : EuclideanSpace ℝ (Fin 2)) :
     quadrupoleS U x x z w = dipoleS U z w := by
-  rw [quadrupoleS_eq_multipoleS, multipoleS_of_quark_zero_eq_antiquark_zero U (by simp),
+  rw [quadrupoleS_eq_multipoleS, multipoleS_of_apply_zero_eq U (by simp),
     multipoleS_fin_one]
   simp [Fin.tail]
 
@@ -123,7 +123,7 @@ coincide, the lines `U(y)† U(y)` cancel and the quadrupole is the dipole `S U 
 @[simp]
 theorem quadrupoleS_self_mid (U : WilsonConfiguration Nc) (x y w : EuclideanSpace ℝ (Fin 2)) :
     quadrupoleS U x y y w = dipoleS U x w := by
-  rw [quadrupoleS_eq_multipoleS, multipoleS_of_antiquark_zero_eq_quark_one U (by simp),
+  rw [quadrupoleS_eq_multipoleS, multipoleS_of_apply_zero_eq_apply_one U (by simp),
     multipoleS_fin_one]
   simp [Fin.tail]
 

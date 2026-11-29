@@ -57,9 +57,8 @@ Wilson lines:
 - `SmallX.multipoleS_self`: colour transparency, pairwise coincident endpoints give `1`.
 - `SmallX.multipoleS_fin_zero`: the correlator with no lines is `1`.
 - `SmallX.abs_multipoleS_le_one`: the unitarity bound.
-- `SmallX.multipoleS_of_quark_zero_eq_antiquark_zero`,
-  `SmallX.multipoleS_of_antiquark_zero_eq_quark_one`: cancellation of two adjacent coincident
-  Wilson lines.
+- `SmallX.multipoleS_of_apply_zero_eq`, `SmallX.multipoleS_of_apply_zero_eq_apply_one`:
+  cancellation of two adjacent coincident Wilson lines.
 - `SmallX.multipoleS_cons_eq_snoc`, `SmallX.multipoleS_comp_finRotate`: invariance under the
   cyclic shift of the pairs.
 - `SmallX.multipoleS_comp_rev`: invariance under reversal of the order of the arguments.
@@ -122,7 +121,7 @@ theorem abs_multipoleS_le_one (U : WilsonConfiguration Nc) {n : ℕ}
 their Wilson lines cancel and the `2(n + 1)`-point correlator is the `2n`-point correlator of the
 remaining pairs. -/
 @[simp]
-theorem multipoleS_of_quark_zero_eq_antiquark_zero (U : WilsonConfiguration Nc) {n : ℕ}
+theorem multipoleS_of_apply_zero_eq (U : WilsonConfiguration Nc) {n : ℕ}
     {x y : Fin (n + 1) → EuclideanSpace ℝ (Fin 2)} (h : x 0 = y 0) :
     multipoleS U x y = multipoleS U (Fin.tail x) (Fin.tail y) := by
   simp only [multipoleS_def, List.ofFn_succ, List.prod_cons, h, Unitary.mul_star_self, one_mul,
@@ -131,7 +130,7 @@ theorem multipoleS_of_quark_zero_eq_antiquark_zero (U : WilsonConfiguration Nc) 
 /-- Coincidence limit: when the first antiquark and the second quark sit at the same position,
 the lines `U(y 0)† U(x 1)` cancel and the first quark pairs with the second antiquark. -/
 @[simp]
-theorem multipoleS_of_antiquark_zero_eq_quark_one (U : WilsonConfiguration Nc) {n : ℕ}
+theorem multipoleS_of_apply_zero_eq_apply_one (U : WilsonConfiguration Nc) {n : ℕ}
     {x y : Fin (n + 2) → EuclideanSpace ℝ (Fin 2)} (h : y 0 = x 1) :
     multipoleS U x y = multipoleS U (Fin.cons (x 0) (Fin.tail (Fin.tail x))) (Fin.tail y) := by
   simp only [multipoleS_def, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, Fin.tail,
