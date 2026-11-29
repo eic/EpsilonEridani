@@ -40,12 +40,15 @@ part plus the whole gluon part.
   (`tracePart_quarkPart_of_diracEq`). Correspondingly, `tracelessPart_quarkPart` and
   `tracelessPart_quarkPart_of_diracEq` give the traceless part, the quark twist-two operator,
   as the quark part minus that trace part.
-* `tracePart_total_of_diracEq_of_trace_gluonPart_eq_zero`,
+* `tracePart_total_eq_smul`: the trace part
+  `(1/D) g_{μν} (Re (ψ‾ i γ^α D_α ψ) + (D / 4 - 1) F^a_{αβ} F^{a αβ})` of the total.
+* `tracePart_total_of_trace_gluonPart_eq_zero`,
+  `tracePart_total_of_diracEq_of_trace_gluonPart_eq_zero`,
   `tracelessPart_total_of_trace_gluonPart_eq_zero`: whenever the gluon part is traceless, the
-  traceless part of the total is the traceless part of the quark part plus the gluon part, and,
-  on solutions of the Dirac equation, the trace part of the total is the classical mass term
-  `(1/D) g_{μν} Re (ψ‾ M ψ)`. In four dimensions these are `tracePart_total_of_diracEq` and
-  `tracelessPart_total_of_card_eq_four`.
+  trace part of the total is that of the quark part, which on solutions of the Dirac equation
+  is the classical mass term `(1/D) g_{μν} Re (ψ‾ M ψ)`, and the traceless part of the total is
+  the traceless part of the quark part plus the gluon part. In four dimensions these are
+  `tracePart_total_of_diracEq` and `tracelessPart_total_of_card_eq_four`.
 
 ## References
 
@@ -140,6 +143,28 @@ theorem tracelessPart_quarkPart_of_diracEq (hg : g.IsSymm) (hγ : ∀ μ, (β * 
       quarkPart β γ ψ Dψ - ((star ψ ⬝ᵥ (β * M) *ᵥ ψ).re / Fintype.card n) • g := by
   rw [tracelessPart_apply, tracePart_quarkPart_of_diracEq hg hγ h]
 
+/-- The trace part
+`(1/D) g_{μν} (Re (ψ‾ i γ^α D_α ψ) + (D / 4 - 1) F^a_{αβ} F^{a αβ})` of the total
+energy-momentum tensor in spacetime dimension `D = card n`. -/
+theorem tracePart_total_eq_smul (hg : g.IsSymm) (hγ : ∀ μ, (β * γ μ).IsHermitian) (ψ : m → ℂ)
+    (Dψ : n → m → ℂ) (F : ι → Matrix n n ℝ) :
+    tracePart g (total g β γ ψ Dψ F) =
+      (((star ψ ⬝ᵥ β *ᵥ diracOpApply g γ Dψ).re +
+        (Fintype.card n / 4 - 1) * gluonFieldSq g F) / Fintype.card n) • g := by
+  rw [tracePart_apply, trace_total hg hγ]
+
+/-- Whenever the gluon part is traceless, as it is in four spacetime dimensions or when
+`F^a_{αβ} F^{a αβ} = 0` (`trace_gluonPart_eq_zero_iff`), the trace part of the total
+energy-momentum tensor is that of the quark part, `(1/D) g_{μν} Re (ψ‾ i γ^α D_α ψ)` in spacetime
+dimension `D = card n`. -/
+theorem tracePart_total_of_trace_gluonPart_eq_zero (hg : g.IsSymm)
+    (hγ : ∀ μ, (β * γ μ).IsHermitian) (ψ : m → ℂ) (Dψ : n → m → ℂ) {F : ι → Matrix n n ℝ}
+    (hF : trace (g⁻¹ * gluonPart g F) = 0) :
+    tracePart g (total g β γ ψ Dψ F) =
+      ((star ψ ⬝ᵥ β *ᵥ diracOpApply g γ Dψ).re / Fintype.card n) • g := by
+  rw [tracePart_total, tracePart_quarkPart hg hγ,
+    tracePart_eq_zero_of_trace_inv_mul_eq_zero hF, add_zero]
+
 /-- On solutions of the Dirac equation `i γ^μ D_μ ψ = M ψ`, and whenever the gluon part is
 traceless, as it is in four spacetime dimensions or when `F^a_{αβ} F^{a αβ} = 0`
 (`trace_gluonPart_eq_zero_iff`), the trace part of the total energy-momentum tensor is the mass
@@ -150,8 +175,7 @@ theorem tracePart_total_of_diracEq_of_trace_gluonPart_eq_zero (hg : g.IsSymm)
     (hF : trace (g⁻¹ * gluonPart g F) = 0) :
     tracePart g (total g β γ ψ Dψ F) =
       ((star ψ ⬝ᵥ (β * M) *ᵥ ψ).re / Fintype.card n) • g := by
-  rw [tracePart_total, tracePart_quarkPart_of_diracEq hg hγ h,
-    tracePart_eq_zero_of_trace_inv_mul_eq_zero hF, add_zero]
+  rw [tracePart_total_of_trace_gluonPart_eq_zero hg hγ ψ Dψ hF, h, mulVec_mulVec]
 
 /-- In four spacetime dimensions and on solutions of the Dirac equation `i γ^μ D_μ ψ = M ψ`, the
 trace part of the total energy-momentum tensor is the classical mass term

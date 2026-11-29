@@ -60,7 +60,8 @@ by `T ↦ Λᵀ * T * Λ` and preserves `g` when `Λᵀ * g * Λ = g`.
   endomorphisms, `1` and `D² - 1`.
 * `Matrix.tracePart_eq_zero_iff` and `Matrix.tracelessPart_eq_zero_iff`: the kernels are the
   traceless tensors and the multiples of `g` (`Matrix.tracePart_eq_zero_of_trace_inv_mul_eq_zero`
-  is the direction that needs no hypothesis on `D`); `Matrix.tracePart_eq_self_iff` and
+  and `Matrix.exists_smul_eq_of_tracelessPart_eq_zero` are the directions that need no
+  hypothesis on `g` or `D`); `Matrix.tracePart_eq_self_iff` and
   `Matrix.tracelessPart_eq_self_iff` say the ranges are the multiples of `g` and the traceless
   tensors.
 * `Matrix.tracePart_equivariant`, `Matrix.tracelessPart_equivariant`: both parts transform as
@@ -260,15 +261,20 @@ theorem tracelessPart_eq_self_iff (hn : (Fintype.card n : K) ≠ 0)
     {T : Matrix n n K} : tracelessPart g T = T ↔ trace (g⁻¹ * T) = 0 := by
   rw [tracelessPart_apply, sub_eq_self, tracePart_eq_zero_iff hn]
 
+/-- A tensor with no traceless part is a multiple of the metric. -/
+theorem exists_smul_eq_of_tracelessPart_eq_zero {T : Matrix n n K} (h : tracelessPart g T = 0) :
+    ∃ c : K, c • g = T := by
+  refine ⟨trace (g⁻¹ * T) / Fintype.card n, ?_⟩
+  have hT := tracePart_add_tracelessPart_apply g T
+  rwa [h, add_zero, tracePart_apply] at hT
+
 /-- The traceless part of a tensor vanishes exactly when the tensor is a multiple of the
 metric. -/
 theorem tracelessPart_eq_zero_iff (hg : g.det ≠ 0) (hn : (Fintype.card n : K) ≠ 0)
     {T : Matrix n n K} : tracelessPart g T = 0 ↔ ∃ c : K, c • g = T := by
-  refine ⟨fun h => ⟨trace (g⁻¹ * T) / Fintype.card n, ?_⟩, ?_⟩
-  · have hT := tracePart_add_tracelessPart_apply g T
-    rwa [h, add_zero, tracePart_apply] at hT
-  · rintro ⟨c, rfl⟩
-    rw [map_smul, tracelessPart_self hg hn, smul_zero]
+  refine ⟨exists_smul_eq_of_tracelessPart_eq_zero, ?_⟩
+  rintro ⟨c, rfl⟩
+  rw [map_smul, tracelessPart_self hg hn, smul_zero]
 
 /-- A tensor is its own trace part exactly when it is a multiple of the metric. -/
 theorem tracePart_eq_self_iff (hg : g.det ≠ 0) (hn : (Fintype.card n : K) ≠ 0)
