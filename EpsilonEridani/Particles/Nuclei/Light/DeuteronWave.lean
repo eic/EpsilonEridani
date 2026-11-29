@@ -6,8 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.MeasureTheory.HalfLine
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.MemLp
-public import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!

@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Prod
 public import EpsilonEridani.Mathematics.CauchySchwarz
 public import EpsilonEridani.Mathematics.Gaussian
-public import EpsilonEridani.Mathematics.MeasureTheory.MemLp
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 public import EpsilonEridani.Particles.Parton.CrossSection
 
 /-!
