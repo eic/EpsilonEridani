@@ -20,7 +20,8 @@ difference of `F₂`,
 In the quark-parton model, with the neutron the isospin conjugate of the proton, the integrand is
 `(e_u² - e_d²) (u + ubar - d - dbar)` (`DIS.f2LO_sub_f2LO_isospinConj`), and splitting
 `u + ubar - d - dbar = (u - ubar) - (d - dbar) + 2 (ubar - dbar)` turns the sum into the
-integrals of the valence differences and of the light-sea asymmetry. For the light-quark charges,
+integrals of the valence differences and of the antiquark difference `ubar - dbar`, minus the
+light-sea asymmetry `dbar - ubar`. For the light-quark charges,
 `e_u² - e_d² = 1/3`, and a proton with `∫₀¹ (u - ubar) = 2` and `∫₀¹ (d - dbar) = 1` this is the
 **Gottfried sum rule**
 
@@ -61,7 +62,7 @@ sea asymmetry `dbar - ubar = a`.
   `S_G = 1/3 + (2/3) ∫(ubar - dbar)`, and
   `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_one_third_iff`: `S_G = 1/3` exactly for a
   flavour-symmetric light sea.
-* `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_sub_mellinMoment_of_regularity`: the same
+* `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment_of_regularity`: the same
   in terms of `PDF.valenceNumber` and `PDF.mellinMoment`, for regular densities.
 * `gottfriedSum_invSeaModelPdf`, `not_regularity_invSeaModelPdf`, `valenceNumber_invSeaModelPdf`:
   the sum rule applies to a density none of whose species is integrable.
@@ -101,7 +102,7 @@ section General
 variable {ι : Type}
 
 /-- **The convergence hypotheses of the Gottfried sum rule.** The two valence differences
-`u - ubar` and `d - dbar` and the light-sea asymmetry `ubar - dbar` of the density `f` are
+`u - ubar` and `d - dbar` and the antiquark difference `ubar - dbar` of the density `f` are
 integrable on the unit interval at the scale `Q2`. The hypotheses are on differences, not on the
 densities: a sea rising like `1/x` in both `ubar` and `dbar` with an integrable difference
 satisfies them (`gottfriedIntegrable_invSeaModelPdf`). -/
@@ -112,8 +113,8 @@ structure GottfriedIntegrable (f : Pdf (Species ι)) (u d : ι) (Q2 : ℝ) : Pro
   /-- The down valence density `d - dbar` is integrable on the unit interval. -/
   valenceDown_intervalIntegrable :
     IntervalIntegrable (fun x => f (.quark d) x Q2 - f (.antiquark d) x Q2) volume 0 1
-  /-- The light-sea asymmetry `ubar - dbar` is integrable on the unit interval. -/
-  seaAsymmetry_intervalIntegrable :
+  /-- The antiquark difference `ubar - dbar` is integrable on the unit interval. -/
+  antiquarkSub_intervalIntegrable :
     IntervalIntegrable (fun x => f (.antiquark u) x Q2 - f (.antiquark d) x Q2) volume 0 1
 
 /-- Regular densities satisfy the convergence hypotheses of the Gottfried sum rule
@@ -125,7 +126,7 @@ theorem _root_.EpsilonEridani.Particles.Parton.PDF.Regularity.gottfriedIntegrabl
     (h.intervalIntegrable _ Q2 0 1).sub (h.intervalIntegrable _ Q2 0 1)
   valenceDown_intervalIntegrable :=
     (h.intervalIntegrable _ Q2 0 1).sub (h.intervalIntegrable _ Q2 0 1)
-  seaAsymmetry_intervalIntegrable :=
+  antiquarkSub_intervalIntegrable :=
     (h.intervalIntegrable _ Q2 0 1).sub (h.intervalIntegrable _ Q2 0 1)
 
 variable [Fintype ι] [DecidableEq ι]
@@ -155,7 +156,7 @@ theorem gottfriedSum_eq_mul_integral_sub (e : ι → ℝ) (u d : ι) (q : Pdf ι
     (v := fun _ => e u ^ 2 - e d ^ 2) key, momentF_def, intervalIntegral.integral_const_mul]
 
 /-- **The Gottfried identity.** Under the convergence hypotheses, the Gottfried sum of a density
-splits into the integrals of its valence differences and its light-sea asymmetry,
+splits into the integrals of its valence differences and its antiquark difference,
 `S_G = (e_u² - e_d²) (∫₀¹ (u - ubar) - ∫₀¹ (d - dbar) + 2 ∫₀¹ (ubar - dbar))`. -/
 theorem gottfriedSum_quarkAddAntiquark {f : Pdf (Species ι)} {u d : ι} {Q2 : ℝ}
     (h : GottfriedIntegrable f u d Q2) (e : ι → ℝ) :
@@ -171,7 +172,7 @@ theorem gottfriedSum_quarkAddAntiquark {f : Pdf (Species ι)} {u d : ι} {Q2 : �
       h.valenceDown_intervalIntegrable,
     ← intervalIntegral.integral_add
       (h.valenceUp_intervalIntegrable.sub h.valenceDown_intervalIntegrable)
-      (h.seaAsymmetry_intervalIntegrable.const_mul 2)]
+      (h.antiquarkSub_intervalIntegrable.const_mul 2)]
   refine intervalIntegral.integral_congr fun x _ => ?_
   simp only [quarkAddAntiquark_apply]
   ring
@@ -212,10 +213,10 @@ theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_one_third_iff
   constructor <;> intro h' <;> linarith
 
 /-- **The Gottfried sum rule for regular densities.** If the density is regular (`PDF.Regularity`)
-and the up and down valence numbers are `2` and `1`, the sea asymmetry is the
+and the up and down valence numbers are `2` and `1`, the antiquark difference integrates to the
 difference of the zeroth moments of the antiquark densities:
 `S_G = 1/3 + (2/3) (∫₀¹ ubar - ∫₀¹ dbar)`. -/
-theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_sub_mellinMoment_of_regularity
+theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment_of_regularity
     (h : Regularity f)
     (hu : valenceNumber f u Q2 = 2) (hd : valenceNumber f d Q2 = 1) :
     gottfriedSum charge u d (quarkAddAntiquark f) Q2
@@ -282,7 +283,7 @@ light-sea asymmetry is `dbar - ubar = a`. The densities themselves have no zerot
 not integrable on the unit interval (`not_intervalIntegrable_invSeaModelPdf`). So
 `PDF.valenceNumber` of this model, a difference of two zeroth `PDF.mellinMoment`s, is `0` for
 every flavour (`valenceNumber_invSeaModelPdf`), and
-`gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_sub_mellinMoment_of_regularity` does not
+`gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment_of_regularity` does not
 apply to it. -/
 def invSeaModelPdf (a : ℝ) : Pdf (Species LightFlavor) := fun s x _ =>
   (Set.Icc (0 : ℝ) 1).indicator (fun x => x⁻¹ + invSeaModelShift a s) x
@@ -343,7 +344,7 @@ theorem gottfriedIntegrable_invSeaModelPdf (a Q2 : ℝ) :
     GottfriedIntegrable (invSeaModelPdf a) u d Q2 where
   valenceUp_intervalIntegrable := intervalIntegrable_invSeaModelPdf_sub a Q2 _ _
   valenceDown_intervalIntegrable := intervalIntegrable_invSeaModelPdf_sub a Q2 _ _
-  seaAsymmetry_intervalIntegrable := intervalIntegrable_invSeaModelPdf_sub a Q2 _ _
+  antiquarkSub_intervalIntegrable := intervalIntegrable_invSeaModelPdf_sub a Q2 _ _
 
 /-- No species of `invSeaModelPdf a` is integrable on the unit interval: each is `1/x` plus a
 constant there. -/
@@ -360,7 +361,7 @@ theorem not_intervalIntegrable_invSeaModelPdf (a Q2 : ℝ) (s : Species LightFla
   · exact h0 (Set.left_mem_uIcc)
 
 /-- `invSeaModelPdf a` is not a regular density, so the Gottfried sum rule for it does not follow
-from `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_sub_mellinMoment_of_regularity`. -/
+from `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment_of_regularity`. -/
 theorem not_regularity_invSeaModelPdf (a : ℝ) : ¬ Regularity (invSeaModelPdf a) := fun h =>
   not_intervalIntegrable_invSeaModelPdf a 0 (.antiquark u) (h.intervalIntegrable _ 0 0 1)
 
@@ -374,8 +375,8 @@ theorem valenceNumber_invSeaModelPdf (a : ℝ) (i : LightFlavor) (Q2 : ℝ) :
     intervalIntegral.integral_undef (not_intervalIntegrable_invSeaModelPdf a Q2 _), sub_self]
 
 /-- **The Gottfried sum of the `1/x`-sea model** is `1/3 - 2a/3`: it differs from `1/3` by `2/3`
-times the light-sea asymmetry `∫₀¹ (ubar - dbar) = -a`, although no antiquark density of the model
-has a zeroth moment. -/
+times `∫₀¹ (ubar - dbar) = -a`, minus the light-sea asymmetry, although no antiquark density of
+the model has a zeroth moment. -/
 @[simp]
 theorem gottfriedSum_invSeaModelPdf (a Q2 : ℝ) :
     gottfriedSum charge u d (quarkAddAntiquark (invSeaModelPdf a)) Q2 = 1 / 3 - 2 / 3 * a := by
