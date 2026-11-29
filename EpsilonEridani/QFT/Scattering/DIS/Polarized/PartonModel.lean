@@ -8,7 +8,9 @@ module
 public import EpsilonEridani.Particles.Parton.Flavor
 public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.Positivity
+public import EpsilonEridani.Particles.Parton.SingletDecomposition
 public import EpsilonEridani.Particles.Parton.Species
+public import EpsilonEridani.QFT.Scattering.DIS.Polarized.AxialCharges
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.SumRules
 
 /-!
@@ -27,9 +29,11 @@ not of twist-2 QCD: the Wandzura-Wilczek `g₂` built from the same `g₁` (`Pol
 This file builds that structure-function pair, `Polarized.partonModel`, from a charge assignment
 `charge : Flavor → ℝ` on an arbitrary finite flavour type and a helicity distribution
 `Δ : PDF.Pdf (Species Flavor)` over the quark, antiquark and gluon species. The gluon helicity
-`Δ gluon` does not enter at this order.
+`Δ gluon` does not enter at this order: `g₁` is half the quark singlet `Species.singlet` of the
+charge-weighted helicity density `PDF.weight (chargeSqWeight charge) Δ`, the gluon being
+electrically neutral.
 
-The structure function and the densities are different objects: `partonModel_g1` is the place
+The structure function and the densities are different objects: `g1_partonModel` is the place
 where the structure function `StructureFunctions.g1` meets the charge-weighted sum of densities.
 Since only the quark and antiquark entries of `Δ` enter, every hypothesis below constrains those
 entries alone, as separate quark and antiquark hypotheses or as hypotheses on the restrictions
@@ -50,21 +54,29 @@ whose entries are `(ρ s x Q2).deltaQ`.
 
 The first moment of the parton-model `g₁` is the charge-weighted sum of the helicity charges
 `PDF.helicityCharge Δ q = ∫₀¹ dx (Δq + Δqbar)` (`firstMomentG1_partonModel`). For the light
-flavours this is the leading-order form of the flavour decomposition carried by
-`Polarized.EllisJaffeSumRule`, so the parton model discharges its `moment_decomposition` field
-with vanishing perturbative correction, and the Ellis–Jaffe sum rule holds for it exactly when
-the strange helicity charge vanishes (`ellisJaffeSumRule_partonModel_iff`). Because `g₂`
+flavours it is the leading-twist value `HelicityCharges.partonFirstMomentG1` of the charge
+record `HelicityCharges.ofHelicityPdf Δ` built from those charges
+(`firstMomentG1_partonModel_lightFlavor`), so the charge-basis API of `Polarized.AxialCharges`
+— the axial charges `a₀`, `a₃`, `a₈` and the sum rules restated in terms of them — applies to
+the parton model. In particular the parton model carries the flavour decomposition of
+`Polarized.EllisJaffeSumRule` with vanishing perturbative correction, and the Ellis–Jaffe sum
+rule holds for it exactly when the strange helicity charge vanishes
+(`ellisJaffeSumRule_partonModel_iff`). Because `g₂`
 vanishes identically in this model, its first moment vanishes and the Burkhardt-Cottingham sum
 rule holds unconditionally (`firstMomentG2_partonModel_eq_zero`, `burkhardtCottingham_partonModel`).
 
 ## Main definitions
 
 * `Polarized.partonModel charge Δ`: the leading-order parton-model pair `(g₁, g₂)`.
+* `Polarized.chargeSqWeight charge`: the squared-charge weight on species, `e_f²` on the quark
+  and antiquark of flavour `f` and `0` on the gluon.
+* `Polarized.HelicityCharges.ofHelicityPdf Δ`: the helicity charges of a light-flavour helicity
+  distribution as a `HelicityCharges` record, the bridge to the charge basis.
 
 ## Main statements
 
-* `Polarized.partonModel_g1`: `g₁ = (1/2) ∑_q e_q² (Δq + Δqbar)`.
-* `Polarized.partonModel_g2`: `g₂ = 0`.
+* `Polarized.g1_partonModel`: `g₁ = (1/2) ∑_q e_q² (Δq + Δqbar)`.
+* `Polarized.g2_partonModel`: `g₂ = 0`.
 * `Polarized.hasPhysicalSupport_partonModel`, `Polarized.regularity_partonModel`: support and
   regularity of the quark and antiquark helicity distributions pass to the parton-model pair.
 * `Polarized.assumptions_partonModel`: support, measurability and integrability on `[0, 1]` of
@@ -75,8 +87,9 @@ rule holds unconditionally (`firstMomentG2_partonModel_eq_zero`, `burkhardtCotti
   integrability discharged from the structural assumptions of the quark and antiquark
   spin-density families, and measurability of their helicity densities supplied.
 * `Polarized.firstMomentG1_partonModel`: `Γ₁ = (1/2) ∑_q e_q² ∫₀¹ dx (Δq + Δqbar)`.
-* `Polarized.firstMomentG1_partonModel_lightFlavor`: for the light flavours,
-  `Γ₁ = (1/2) ((4/9) Δu + (1/9) Δd + (1/9) Δs)`.
+* `Polarized.firstMomentG1_partonModel_lightFlavor`: for the light flavours, `Γ₁` is the
+  `HelicityCharges.partonFirstMomentG1` of `HelicityCharges.ofHelicityPdf Δ`, whose
+  `partonFirstMomentG1_eq_helicityCharges` form is `(1/2) ((4/9) Δu + (1/9) Δd + (1/9) Δs)`.
 * `Polarized.firstMomentG2_partonModel_eq_zero`: `Γ₂ = 0`.
 * `Polarized.burkhardtCottingham_partonModel`: the Burkhardt-Cottingham sum rule,
   unconditionally.
@@ -110,6 +123,31 @@ open MeasureTheory
 
 variable {Flavor : Type} [Fintype Flavor]
 
+/-- The squared-charge weight on the parton species: `charge f ^ 2` on the quark and the
+antiquark of flavour `f`, and `0` on the electrically neutral gluon. It is the weight with which
+each species enters the charge-weighted sums of the parton model, as in `partonModel`. -/
+def chargeSqWeight (charge : Flavor → ℝ) : Species Flavor → ℝ
+  | .quark f => charge f ^ 2
+  | .antiquark f => charge f ^ 2
+  | .gluon => 0
+
+omit [Fintype Flavor] in
+@[simp]
+theorem chargeSqWeight_quark (charge : Flavor → ℝ) (f : Flavor) :
+    chargeSqWeight charge (.quark f) = charge f ^ 2 :=
+  (rfl)
+
+omit [Fintype Flavor] in
+@[simp]
+theorem chargeSqWeight_antiquark (charge : Flavor → ℝ) (f : Flavor) :
+    chargeSqWeight charge (.antiquark f) = charge f ^ 2 :=
+  (rfl)
+
+omit [Fintype Flavor] in
+@[simp]
+theorem chargeSqWeight_gluon (charge : Flavor → ℝ) : chargeSqWeight charge .gluon = 0 :=
+  (rfl)
+
 /-- The leading-order parton-model polarized structure functions of a target whose quark
 flavours carry the electric charges `charge` (in units of the positron charge) and whose
 species carry the helicity distribution `Δ`:
@@ -117,22 +155,25 @@ species carry the helicity distribution `Δ`:
 `g₁(x, Q²) = (1/2) ∑_q e_q² (Δq(x, Q²) + Δqbar(x, Q²))`, `g₂ = 0`.
 
 This is the naive parton model of free, massless quarks collinear with the target, in which the
-transverse-spin structure function `g₂` vanishes. -/
+transverse-spin structure function `g₂` vanishes. The sum is the quark singlet `Species.singlet`
+of the charge-weighted helicity density `PDF.weight (chargeSqWeight charge) Δ`: the gluon, which
+carries no electric charge, has weight `0`. -/
 def partonModel (charge : Flavor → ℝ) (Δ : Pdf (Species Flavor)) : StructureFunctions where
-  g1 x Q2 := (1 / 2) * ∑ f, charge f ^ 2 * (Δ (.quark f) x Q2 + Δ (.antiquark f) x Q2)
+  g1 x Q2 := (1 / 2) * Species.singlet (fun s => PDF.weight (chargeSqWeight charge) Δ s x Q2)
   g2 _ _ := 0
 
 /-- **The parton-model expression for `g₁`**: the structure function is half the
 charge-weighted sum over flavours of the quark and antiquark helicity densities. -/
 @[simp]
-theorem partonModel_g1 (charge : Flavor → ℝ) (Δ : Pdf (Species Flavor)) (x Q2 : ℝ) :
+theorem g1_partonModel (charge : Flavor → ℝ) (Δ : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (partonModel charge Δ).g1 x Q2 =
-      (1 / 2) * ∑ f, charge f ^ 2 * (Δ (.quark f) x Q2 + Δ (.antiquark f) x Q2) :=
-  (rfl)
+      (1 / 2) * ∑ f, charge f ^ 2 * (Δ (.quark f) x Q2 + Δ (.antiquark f) x Q2) := by
+  simp only [partonModel, Species.singlet_apply, PDF.weight_apply, chargeSqWeight_quark,
+    chargeSqWeight_antiquark, ← mul_add]
 
 /-- In the leading-order parton model `g₂` vanishes. -/
 @[simp]
-theorem partonModel_g2 (charge : Flavor → ℝ) (Δ : Pdf (Species Flavor)) (x Q2 : ℝ) :
+theorem g2_partonModel (charge : Flavor → ℝ) (Δ : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (partonModel charge Δ).g2 x Q2 = 0 :=
   (rfl)
 
@@ -143,7 +184,7 @@ theorem hasPhysicalSupport_partonModel (charge : Flavor → ℝ) {Δ : Pdf (Spec
     (hqbar : ∀ f x Q2, x < 0 ∨ 1 < x → Δ (.antiquark f) x Q2 = 0) :
     HasPhysicalSupport (partonModel charge Δ) where
   support_g1 x Q2 hx := by simp [hq _ x Q2 hx, hqbar _ x Q2 hx]
-  support_g2 x Q2 _ := partonModel_g2 charge Δ x Q2
+  support_g2 x Q2 _ := g2_partonModel charge Δ x Q2
 
 /-- The parton-model pair is regular whenever the quark and antiquark helicity distributions are
 measurable and integrable on the physical interval at every scale; the gluon entry of `Δ` is
@@ -155,17 +196,17 @@ theorem regularity_partonModel (charge : Flavor → ℝ) {Δ : Pdf (Species Flav
     (hiqbar : ∀ f Q2, IntegrableOn (fun x : ℝ => Δ (.antiquark f) x Q2) (Set.Icc 0 1)) :
     Regularity (partonModel charge Δ) where
   measurable_g1 Q2 := by
-    simp only [partonModel_g1]
+    simp only [g1_partonModel]
     exact (Finset.aestronglyMeasurable_fun_sum _ fun f _ =>
       ((hmq f Q2).add (hmqbar f Q2)).const_mul _).const_mul _
   measurable_g2 Q2 := by
-    simp only [partonModel_g2]
+    simp only [g2_partonModel]
     exact aestronglyMeasurable_const
   integrableOn_g1 Q2 := by
-    simp only [partonModel_g1]
+    simp only [g1_partonModel]
     exact (integrable_finsetSum _ fun f _ => ((hiq f Q2).add (hiqbar f Q2)).const_mul _).const_mul _
   integrableOn_g2 Q2 := by
-    simp only [partonModel_g2]
+    simp only [g2_partonModel]
     exact integrableOn_zero
 
 /-- The parton-model pair satisfies the polarized structural assumptions whenever the quark and
@@ -241,24 +282,65 @@ theorem firstMomentG1_partonModel (charge : Flavor → ℝ) {Δ : Pdf (Species F
     (hiqbar : ∀ f, IntegrableOn (fun x : ℝ => Δ (.antiquark f) x Q2) (Set.Icc 0 1)) :
     firstMomentG1 (partonModel charge Δ) Q2 =
       (1 / 2) * ∑ f, charge f ^ 2 * helicityCharge Δ f Q2 := by
-  simp only [firstMomentG1, partonModel_g1, PDF.helicityCharge_eq_integral (hiq _) (hiqbar _)]
+  simp only [firstMomentG1, g1_partonModel, PDF.helicityCharge_eq_integral (hiq _) (hiqbar _)]
   rw [integral_const_mul, integral_finsetSum]
   · simp only [integral_const_mul]
   · exact fun f _ => ((hiq f).add (hiqbar f)).const_mul _
 
-/-- For the light flavours with their physical charges, the first moment of the parton-model
-`g₁` is `(1/2) ((4/9) Δu + (1/9) Δd + (1/9) Δs)` in the helicity charges
+/-! ### The light flavours in the charge basis
+
+For the light flavours the helicity charges of a helicity distribution are the fields of a
+`HelicityCharges` record, `HelicityCharges.ofHelicityPdf`, and the parton-model first moment is
+that record's `HelicityCharges.partonFirstMomentG1`: the bridge through which the charge-basis
+API of `Polarized.AxialCharges` — the axial charges `a₀`, `a₃`, `a₈` and the Ellis–Jaffe and
+Bjorken statements restated in terms of them — applies to the parton model. -/
+
+namespace HelicityCharges
+
+/-- The helicity charges of a light-flavour helicity distribution `Δ` as a `HelicityCharges`
+record: the bridge from the density-level charges `PDF.helicityCharge Δ q = ∫₀¹ dx (Δq + Δqbar)`
+to the charge basis of `Polarized.AxialCharges`. -/
+def ofHelicityPdf (Δ : Pdf (Species LightFlavor)) : HelicityCharges where
+  deltaU := helicityCharge Δ .u
+  deltaD := helicityCharge Δ .d
+  deltaS := helicityCharge Δ .s
+
+@[simp]
+theorem deltaU_ofHelicityPdf (Δ : Pdf (Species LightFlavor)) :
+    (ofHelicityPdf Δ).deltaU = helicityCharge Δ .u :=
+  (rfl)
+
+@[simp]
+theorem deltaD_ofHelicityPdf (Δ : Pdf (Species LightFlavor)) :
+    (ofHelicityPdf Δ).deltaD = helicityCharge Δ .d :=
+  (rfl)
+
+@[simp]
+theorem deltaS_ofHelicityPdf (Δ : Pdf (Species LightFlavor)) :
+    (ofHelicityPdf Δ).deltaS = helicityCharge Δ .s :=
+  (rfl)
+
+/-- The flavour charges of the bridge record are the helicity charges of the distribution. -/
+theorem delta_ofHelicityPdf (Δ : Pdf (Species LightFlavor)) (f : LightFlavor) :
+    (ofHelicityPdf Δ).delta f = helicityCharge Δ f := by
+  cases f <;> simp
+
+end HelicityCharges
+
+/-- **The light-flavour first moment in the charge basis.** For the light flavours with their
+physical charges, the first moment of the parton-model `g₁` is the leading-twist value
+`HelicityCharges.partonFirstMomentG1` of the helicity charges of `Δ`: the bridge from the
+density-level moment to the charge-basis API of `Polarized.AxialCharges`. Combined with
+`HelicityCharges.partonFirstMomentG1_eq_helicityCharges` it evaluates to
+`(1/2) ((4/9) Δu + (1/9) Δd + (1/9) Δs)` in the helicity charges
 `Δq = ∫₀¹ dx (Δq + Δqbar)`. -/
 theorem firstMomentG1_partonModel_lightFlavor {Δ : Pdf (Species LightFlavor)} {Q2 : ℝ}
     (hiq : ∀ f, IntegrableOn (fun x : ℝ => Δ (.quark f) x Q2) (Set.Icc 0 1))
     (hiqbar : ∀ f, IntegrableOn (fun x : ℝ => Δ (.antiquark f) x Q2) (Set.Icc 0 1)) :
     firstMomentG1 (partonModel LightFlavor.charge Δ) Q2 =
-      (1 / 2) *
-        ((4 / 9) * helicityCharge Δ .u Q2 + (1 / 9) * helicityCharge Δ .d Q2 +
-          (1 / 9) * helicityCharge Δ .s Q2) := by
-  rw [firstMomentG1_partonModel _ hiq hiqbar, LightFlavor.sum_univ, LightFlavor.charge_u,
-    LightFlavor.charge_d, LightFlavor.charge_s]
-  ring
+      (HelicityCharges.ofHelicityPdf Δ).partonFirstMomentG1 Q2 := by
+  rw [firstMomentG1_partonModel _ hiq hiqbar, HelicityCharges.partonFirstMomentG1_apply]
+  simp only [HelicityCharges.delta_ofHelicityPdf]
 
 /-- **The first moment of the parton-model `g₂`** vanishes at every scale, unconditionally:
 `g₂` is identically zero at leading order, so no integrability hypothesis is needed. -/
@@ -277,15 +359,22 @@ theorem burkhardtCottingham_partonModel (charge : Flavor → ℝ) (Δ : Pdf (Spe
 parton-model `g₁` carries the flavour decomposition of `EllisJaffeSumRule` with vanishing
 perturbative correction, its helicity charges being `∫₀¹ dx (Δq + Δqbar)`. The sum rule therefore
 holds if and only if the strange helicity charge vanishes at every scale: that is the one
-hypothesis the parton model does not supply. -/
+hypothesis the parton model does not supply. This is `ellisJaffeSumRule_iff` at the charge
+record `HelicityCharges.ofHelicityPdf Δ` with zero correction. -/
 theorem ellisJaffeSumRule_partonModel_iff {Δ : Pdf (Species LightFlavor)}
     (hiq : ∀ f Q2, IntegrableOn (fun x : ℝ => Δ (.quark f) x Q2) (Set.Icc 0 1))
     (hiqbar : ∀ f Q2, IntegrableOn (fun x : ℝ => Δ (.antiquark f) x Q2) (Set.Icc 0 1)) :
     EllisJaffeSumRule (partonModel LightFlavor.charge Δ) (helicityCharge Δ .u)
         (helicityCharge Δ .d) (helicityCharge Δ .s) (fun _ => 0) ↔
       ∀ Q2, helicityCharge Δ .s Q2 = 0 := by
-  refine ⟨fun h => h.strange_unpolarized, fun hs => ⟨fun Q2 => ?_, hs⟩⟩
-  rw [firstMomentG1_partonModel_lightFlavor (hiq · Q2) (hiqbar · Q2), add_zero, mul_one]
+  simp only [← HelicityCharges.deltaU_ofHelicityPdf, ← HelicityCharges.deltaD_ofHelicityPdf,
+    ← HelicityCharges.deltaS_ofHelicityPdf]
+  rw [ellisJaffeSumRule_iff]
+  refine ⟨fun h Q2 => (HelicityCharges.deltaS_eq_zero_iff_a0_eq_a8 _ Q2).2 (h.2 Q2),
+    fun h => ⟨fun Q2 => ?_, fun Q2 =>
+      (HelicityCharges.deltaS_eq_zero_iff_a0_eq_a8 _ Q2).1 (h Q2)⟩⟩
+  rw [firstMomentG1_partonModel_lightFlavor (hiq · Q2) (hiqbar · Q2)]
+  simp
 
 end Polarized
 end DIS
