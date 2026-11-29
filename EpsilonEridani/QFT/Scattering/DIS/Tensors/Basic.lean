@@ -626,7 +626,7 @@ lemma fromF1F2_apply (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) (v w : V)
     linMulLin_apply]
 
 /-- The transverse-basis representative vanishes when both coefficients vanish. -/
-@[simp] lemma fromF1F2_zero (g : Bilin V) (K : DisKinematics V) : fromF1F2 g K 0 0 = 0 := by
+@[simp] lemma fromF1F2_zero_zero (g : Bilin V) (K : DisKinematics V) : fromF1F2 g K 0 0 = 0 := by
   simp only [fromF1F2, zero_smul, add_zero]
 
 /-- The transverse-basis representative decomposes with the coefficients it was built from. -/
@@ -756,7 +756,7 @@ theorem fromF1F2_inj (g : Bilin V) (K : DisKinematics V)
       linMulLin (g (pTransverse g K)) (g (pTransverse g K))])
     {F1 F2 F1' F2' : ℝ} :
     fromF1F2 g K F1 F2 = fromF1F2 g K F1' F2' ↔ F1 = F1' ∧ F2 = F2' :=
-  ⟨fun h => hLI.eq_of_pair h, fun ⟨h1, h2⟩ => h1 ▸ h2 ▸ rfl⟩
+  ⟨fun h => hLI.eq_of_pair (by rwa [fromF1F2, fromF1F2] at h), fun ⟨h1, h2⟩ => h1 ▸ h2 ▸ rfl⟩
 
 /-- With the two transverse basis structures linearly independent, a decomposition with
 `(F1, F2) ≠ (0, 0)` is a non-zero tensor. Together with `assumptions_fromF1F2` this shows
@@ -765,7 +765,7 @@ lemma fromF1F2_ne_zero (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ)
     (hLI : LinearIndependent ℝ ![transverseMetric g K,
       linMulLin (g (pTransverse g K)) (g (pTransverse g K))]) (h : F1 ≠ 0 ∨ F2 ≠ 0) :
     fromF1F2 g K F1 F2 ≠ 0 := by
-  rw [← fromF1F2_zero g K, Ne, fromF1F2_inj g K hLI]
+  rw [← fromF1F2_zero_zero g K, Ne, fromF1F2_inj g K hLI]
   exact not_and_or.mpr h
 
 /-- **Uniqueness of the structure functions.** Given linear independence of the transverse
@@ -1057,8 +1057,7 @@ spectator direction — the minimum needed for `covariant_spectator_offDiagonal_
 
 The same construction supplies `uniquenessWit`, a `LinearMap.DistinguishingProbes` witness
 (`UniquenessAssumptions gWit kWit`) whose `.linearIndependent` discharges the
-linear-independence hypothesis of `decomposition_unique` and `fromF1F2_ne_zero`
-(`linearIndependent_transverseMetric_linMulLin_kWit`), and
+linear-independence hypothesis of `decomposition_unique` and `fromF1F2_ne_zero`, and
 `spectatorAssumptions_kWit`, which instantiates `SpectatorAssumptions`, the hypothesis of
 `exists_isF1F2Decomposition`.
 
@@ -1134,12 +1133,6 @@ def uniquenessWit : UniquenessAssumptions gWit kWit where
   w₂ := (1, 0, 1)
   apply₁₂_eq_zero := by rw [transverseMetric_apply]; norm_num
   apply₂₂_ne_zero := by simp only [linMulLin_apply, pTransverse_pairing]; norm_num
-
-/-- On the witness, the two transverse basis structures are linearly independent. -/
-theorem linearIndependent_transverseMetric_linMulLin_kWit :
-    LinearIndependent ℝ ![transverseMetric gWit kWit,
-      linMulLin (gWit (pTransverse gWit kWit)) (gWit (pTransverse gWit kWit))] :=
-  uniquenessWit.linearIndependent
 
 /-- The transverse hadron momentum of the witness kinematics is `p` itself, since `p` is
 already `gWit`-orthogonal to `q`. -/

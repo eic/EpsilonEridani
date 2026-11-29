@@ -37,10 +37,7 @@ theorem vecCons_update {n : ℕ} (x : α) (p : Fin n → α) (i : Fin n) (y : α
 
 /-- A pair with a replaced second entry is an update of the original pair. -/
 theorem vecCons_pair_eq_update (a b x : α) : ![a, x] = Function.update ![a, b] 1 x := by
-  ext i
-  refine Fin.cases ?_ (fun j => ?_) i
-  · simp
-  · rw [Fin.fin_one_eq_zero j]
-    simp
+  rw [← Fin.succ_zero_eq_one, ← vecCons_update]
+  exact congrArg (vecCons a) (Fin.update_cons_zero (α := fun _ => α) b ![] x).symm
 
 end Matrix

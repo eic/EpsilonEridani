@@ -211,14 +211,14 @@ theorem tensorAssumptions_spinStructureTwo (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (
     ε.bilinMap_apply_right_eq_zero ![K.q, g K.p K.q • K.S - g K.S K.q • K.p] 0 v
 
 /-- `E₂` annihilates its own fixed vector `(p·q) S − (S·q) p` in its first slot. -/
-theorem spinStructureTwo_apply_sPerp_left_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+theorem spinStructureTwo_apply_smul_S_sub_smul_p_left_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : PolarizedKinematics g) (w : V) :
     spinStructureTwo ε K (g K.p K.q • K.S - g K.S K.q • K.p) w = 0 := by
   simpa only [spinStructureTwo, Matrix.cons_val_one, Matrix.cons_val_fin_one] using
     ε.bilinMap_apply_left_eq_zero ![K.q, g K.p K.q • K.S - g K.S K.q • K.p] 1 w
 
 /-- `E₂` annihilates its own fixed vector `(p·q) S − (S·q) p` in its second slot. -/
-theorem spinStructureTwo_apply_sPerp_right_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+theorem spinStructureTwo_apply_smul_S_sub_smul_p_right_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : PolarizedKinematics g) (v : V) :
     spinStructureTwo ε K v (g K.p K.q • K.S - g K.S K.q • K.p) = 0 := by
   simpa only [spinStructureTwo, Matrix.cons_val_one, Matrix.cons_val_fin_one] using
@@ -299,7 +299,7 @@ theorem fromG1G2_eq_smul_bilinMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Polar
   · match_scalars <;> field_simp
 
 /-- `fromG1G2` vanishes when both structure-function values vanish. -/
-@[simp] lemma fromG1G2_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
+@[simp] lemma fromG1G2_zero_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
     fromG1G2 ε K 0 0 = 0 := by
   simp only [fromG1G2, mul_zero, zero_smul, add_zero]
 
@@ -436,7 +436,7 @@ tensor `fromG1G2` with `(g₁, g₂) ≠ (0, 0)` is non-zero. -/
 theorem fromG1G2_ne_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) (g₁ g₂ : ℝ)
     (hLI : LinearIndependent ℝ ![spinStructureOne ε K, spinStructureTwo ε K]) (hM : 0 < K.M2 g)
     (hpq : g K.p K.q ≠ 0) (h : g₁ ≠ 0 ∨ g₂ ≠ 0) : fromG1G2 ε K g₁ g₂ ≠ 0 := by
-  rw [← fromG1G2_zero ε K, Ne, fromG1G2_inj ε K hLI hM hpq]
+  rw [← fromG1G2_zero_zero ε K, Ne, fromG1G2_inj ε K hLI hM hpq]
   exact not_and_or.mpr h
 
 /-- If `E₁` and `E₂` are linearly independent, the target mass is positive and `p·q ≠ 0`, two
@@ -478,7 +478,8 @@ private lemma spinStructureTwo_probeOne_eq_zero :
     ext i
     fin_cases i <;> norm_num [probeOne]
   rw [h]
-  exact spinStructureTwo_apply_sPerp_left_eq_zero (Pi.basisFun ℝ (Fin 4)).det polFour probeOne.2
+  exact spinStructureTwo_apply_smul_S_sub_smul_p_left_eq_zero (Pi.basisFun ℝ (Fin 4)).det polFour
+    probeOne.2
 
 /-- `E₁(e₁, S) = 0` on the witness, since `E₁` annihilates `S`. -/
 private lemma spinStructureOne_probeTwo_eq_zero :
@@ -504,18 +505,11 @@ def spinUniquenessWit : SpinUniquenessAssumptions (Pi.basisFun ℝ (Fin 4)).det 
   apply₁₂_eq_zero := spinStructureOne_probeTwo_eq_zero
   apply₂₂_ne_zero := by rw [spinStructureTwo_probeTwo_eq_one]; exact one_ne_zero
 
-/-- On the witness, `E₁` and `E₂` are linearly independent. -/
-theorem linearIndependent_spinStructureOne_spinStructureTwo_polFour :
-    LinearIndependent ℝ
-      ![spinStructureOne (Pi.basisFun ℝ (Fin 4)).det polFour,
-        spinStructureTwo (Pi.basisFun ℝ (Fin 4)).det polFour] :=
-  spinUniquenessWit.linearIndependent
-
 /-- On the witness, `fromG1G2` is non-zero unless both structure-function values vanish. -/
 theorem fromG1G2_polFour_ne_zero (g₁ g₂ : ℝ) (h : g₁ ≠ 0 ∨ g₂ ≠ 0) :
     fromG1G2 (Pi.basisFun ℝ (Fin 4)).det polFour g₁ g₂ ≠ 0 :=
   fromG1G2_ne_zero (Pi.basisFun ℝ (Fin 4)).det polFour g₁ g₂
-    linearIndependent_spinStructureOne_spinStructureTwo_polFour
+    spinUniquenessWit.linearIndependent
     (by rw [polFour_M2]; exact one_pos)
     (by rw [polFour_p_q]; exact one_ne_zero) h
 
