@@ -42,7 +42,7 @@ If `E₁`, `E₂` are linearly independent, `M² > 0` and `p·q ≠ 0`, then `fr
 `g₁`, `g₂` (`fromG1G2_inj`), so it is non-zero unless both structure-function values vanish
 (`fromG1G2_ne_zero`) and a decomposition fixes the structure-function values
 (`IsG1G2Decomposition.unique`).
-`Witness.kWit4` gives Minkowski kinematics on `ℝ⁴` where such probes exist for the volume form
+`Witness.kPolFour` gives Minkowski kinematics on `ℝ⁴` where such probes exist for the volume form
 `ε = Matrix.detRowAlternating` (`Witness.spinUniquenessWit`).
 
 ## Orientation
@@ -62,10 +62,10 @@ isometries fixing `p` and `q` — the spin-dependent analogue of
 two-dimensional space spanned by `E₁` and `E₂`; the alternating, `S`-linear candidate
 `ε(v, w, p, S)` is excluded because it is not conserved. The hypothesis `S·q ≠ 0` is needed:
 at `S·q = 0` the two structures degenerate, `E₂ = (p·q) E₁`
-(`spinStructureTwo_eq_smul_spinStructureOne`). This uniqueness statement is not proved here;
-uniqueness of the coefficients `g₁`, `g₂` is proved only when `E₁`, `E₂` are linearly
-independent. Without the restriction to `S`-linear forms the count is wrong: the alternating
-forms vanishing on `q` already form a three-dimensional space.
+(`spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero`). This uniqueness statement is not
+proved here; uniqueness of the coefficients `g₁`, `g₂` is proved only when `E₁`, `E₂` are
+linearly independent. Without the restriction to `S`-linear forms the count is wrong: the
+alternating forms vanishing on `q` already form a three-dimensional space.
 
 ## References
 
@@ -132,7 +132,7 @@ theorem spinStructureTwo_eq_smul_sub_smul (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     ε.bilinMap_pair_smul_snd]
 
 /-- At `S·q = 0` the two covariant structures degenerate: `E₂ = (p·q) E₁`. -/
-theorem spinStructureTwo_eq_smul_spinStructureOne (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+theorem spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : PolarizedKinematics g) (hSq : g K.S K.q = 0) :
     spinStructureTwo ε K = g K.p K.q • spinStructureOne ε K := by
   rw [spinStructureTwo_eq_smul_sub_smul, hSq, zero_smul]
@@ -435,52 +435,53 @@ private def probeTwo : (Fin 4 → ℝ) × (Fin 4 → ℝ) := (![0, 1, 0, 0], ![0
 
 /-- `E₁(p + S, e₁) = 1` on the witness. -/
 private lemma spinStructureOne_probeOne_eq_one :
-    spinStructureOne detRowAlternating kWit4 probeOne.1 probeOne.2 = 1 := by
+    spinStructureOne detRowAlternating kPolFour probeOne.1 probeOne.2 = 1 := by
   rw [spinStructureOne_apply, Matrix.detRowAlternating_fin_four]
   norm_num [probeOne]
 
 /-- `E₂(p + S, e₁) = 0` on the witness, since `(p·q) S − (S·q) p = p + S` there. -/
 private lemma spinStructureTwo_probeOne_eq_zero :
-    spinStructureTwo detRowAlternating kWit4 probeOne.1 probeOne.2 = 0 := by
+    spinStructureTwo detRowAlternating kPolFour probeOne.1 probeOne.2 = 0 := by
   rw [spinStructureTwo_apply, Matrix.detRowAlternating_fin_four]
   norm_num [probeOne]
 
 /-- `E₁(e₁, S) = 0` on the witness. -/
 private lemma spinStructureOne_probeTwo_eq_zero :
-    spinStructureOne detRowAlternating kWit4 probeTwo.1 probeTwo.2 = 0 := by
+    spinStructureOne detRowAlternating kPolFour probeTwo.1 probeTwo.2 = 0 := by
   rw [spinStructureOne_apply, Matrix.detRowAlternating_fin_four]
   norm_num [probeTwo]
 
 /-- `E₂(e₁, S) = 1` on the witness. -/
 private lemma spinStructureTwo_probeTwo_eq_one :
-    spinStructureTwo detRowAlternating kWit4 probeTwo.1 probeTwo.2 = 1 := by
+    spinStructureTwo detRowAlternating kPolFour probeTwo.1 probeTwo.2 = 1 := by
   rw [spinStructureTwo_apply, Matrix.detRowAlternating_fin_four]
   norm_num [probeTwo]
 
 /-- **`SpinUniquenessAssumptions` is satisfiable.** The pair `(p + S, e₁)` sees only `E₁` and
 the pair `(e₁, S)` sees only `E₂`. -/
-def spinUniquenessWit : SpinUniquenessAssumptions detRowAlternating kWit4 where
+def spinUniquenessWit : SpinUniquenessAssumptions detRowAlternating kPolFour where
   v₁ := probeOne.1
   w₁ := probeOne.2
-  apply₁_ne_zero := by rw [spinStructureOne_probeOne_eq_one]; exact one_ne_zero
-  apply₂_eq_zero := spinStructureTwo_probeOne_eq_zero
+  apply₁₁_ne_zero := by rw [spinStructureOne_probeOne_eq_one]; exact one_ne_zero
+  apply₂₁_eq_zero := spinStructureTwo_probeOne_eq_zero
   v₂ := probeTwo.1
   w₂ := probeTwo.2
-  apply₁_eq_zero := spinStructureOne_probeTwo_eq_zero
-  apply₂_ne_zero := by rw [spinStructureTwo_probeTwo_eq_one]; exact one_ne_zero
+  apply₁₂_eq_zero := spinStructureOne_probeTwo_eq_zero
+  apply₂₂_ne_zero := by rw [spinStructureTwo_probeTwo_eq_one]; exact one_ne_zero
 
 /-- On the witness, `E₁` and `E₂` are linearly independent. -/
-theorem linearIndependent_spinStructureOne_spinStructureTwo_kWit4 :
+theorem linearIndependent_spinStructureOne_spinStructureTwo_kPolFour :
     LinearIndependent ℝ
-      ![spinStructureOne detRowAlternating kWit4, spinStructureTwo detRowAlternating kWit4] :=
+      ![spinStructureOne detRowAlternating kPolFour, spinStructureTwo detRowAlternating kPolFour] :=
   spinUniquenessWit.linearIndependent
 
 /-- On the witness, `fromG1G2` is non-zero unless both structure-function values vanish. -/
-theorem fromG1G2_kWit4_ne_zero (g₁ g₂ : ℝ) (h : g₁ ≠ 0 ∨ g₂ ≠ 0) :
-    fromG1G2 detRowAlternating kWit4 g₁ g₂ ≠ 0 :=
-  fromG1G2_ne_zero detRowAlternating kWit4 g₁ g₂
-    linearIndependent_spinStructureOne_spinStructureTwo_kWit4 (by rw [kWit4_M2]; exact one_pos)
-    (by rw [kWit4_p_q]; exact one_ne_zero) h
+theorem fromG1G2_kPolFour_ne_zero (g₁ g₂ : ℝ) (h : g₁ ≠ 0 ∨ g₂ ≠ 0) :
+    fromG1G2 detRowAlternating kPolFour g₁ g₂ ≠ 0 :=
+  fromG1G2_ne_zero detRowAlternating kPolFour g₁ g₂
+    linearIndependent_spinStructureOne_spinStructureTwo_kPolFour
+    (by rw [kPolFour_M2]; exact one_pos)
+    (by rw [kPolFour_p_q]; exact one_ne_zero) h
 
 end Witness
 

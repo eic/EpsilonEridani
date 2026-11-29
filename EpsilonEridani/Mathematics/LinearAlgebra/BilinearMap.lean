@@ -44,17 +44,17 @@ structure SeparatingProbes (B₁ B₂ : M →ₗ[R] N →ₗ[R] P) : Type _ wher
   /-- Second slot of the probe pair isolating `B₁`. -/
   w₁ : N
   /-- The first probe pair sees `B₁`. -/
-  apply₁_ne_zero : B₁ v₁ w₁ ≠ 0
+  apply₁₁_ne_zero : B₁ v₁ w₁ ≠ 0
   /-- The first probe pair does not see `B₂`. -/
-  apply₂_eq_zero : B₂ v₁ w₁ = 0
+  apply₂₁_eq_zero : B₂ v₁ w₁ = 0
   /-- First slot of the probe pair isolating `B₂`. -/
   v₂ : M
   /-- Second slot of the probe pair isolating `B₂`. -/
   w₂ : N
   /-- The second probe pair does not see `B₁`. -/
-  apply₁_eq_zero : B₁ v₂ w₂ = 0
+  apply₁₂_eq_zero : B₁ v₂ w₂ = 0
   /-- The second probe pair sees `B₂`. -/
-  apply₂_ne_zero : B₂ v₂ w₂ ≠ 0
+  apply₂₂_ne_zero : B₂ v₂ w₂ ≠ 0
 
 end SeparatingProbes
 
@@ -79,7 +79,7 @@ theorem linearIndependent_pair_of_probes {B₁ B₂ : M →ₗ[R] N →ₗ[R] P}
 /-- Two bilinear maps separated by probe pairs are linearly independent. -/
 theorem SeparatingProbes.linearIndependent {B₁ B₂ : M →ₗ[R] N →ₗ[R] P}
     (h : SeparatingProbes B₁ B₂) : LinearIndependent R ![B₁, B₂] :=
-  linearIndependent_pair_of_probes h.apply₁_ne_zero h.apply₂_eq_zero h.apply₁_eq_zero
-    h.apply₂_ne_zero
+  linearIndependent_pair_of_probes h.apply₁₁_ne_zero h.apply₂₁_eq_zero h.apply₁₂_eq_zero
+    h.apply₂₂_ne_zero
 
 end LinearMap

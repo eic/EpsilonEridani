@@ -39,7 +39,7 @@ the longitudinal one is not (`apply_transverseSpin_k_eq_zero`, `apply_longitudin
 the two are mutually orthogonal (`apply_longitudinalSpin_transverseSpin_eq_zero`).
 
 `Witness.longitudinalPol` and `Witness.transversePol` realise both configurations in
-three-dimensional Minkowski space; `Witness.kWit4` is polarised kinematics on `ℝ⁴` with the
+three-dimensional Minkowski space; `Witness.kPolFour` is polarised kinematics on `ℝ⁴` with the
 Minkowski metric `Kinematics.Witness.gFour`.
 
 ## References
@@ -352,7 +352,7 @@ def transversePol : PolarizedKinematics gWit :=
 `S = (0, 0, 0, 1)`, which has `S·q = -1 ≠ 0`. The lepton line is the placeholder `k = q`,
 `k' = 0` (and `p' = 0`), so this is an algebraic non-degeneracy witness, not a physical
 event. -/
-def kWit4 : PolarizedKinematics gFour where
+def kPolFour : PolarizedKinematics gFour where
   p := ![1, 0, 0, 0]
   pPrime := 0
   k := ![1, 0, 1, 1]
@@ -363,19 +363,19 @@ def kWit4 : PolarizedKinematics gFour where
   spin_orthogonal := by simp
   spin_normalized := by simp
 
-@[simp] lemma kWit4_p : kWit4.p = ![1, 0, 0, 0] := (rfl)
+@[simp] lemma kPolFour_p : kPolFour.p = ![1, 0, 0, 0] := (rfl)
 
-@[simp] lemma kWit4_q : kWit4.q = ![1, 0, 1, 1] := (rfl)
+@[simp] lemma kPolFour_q : kPolFour.q = ![1, 0, 1, 1] := (rfl)
 
-@[simp] lemma kWit4_S : kWit4.S = ![0, 0, 0, 1] := (rfl)
+@[simp] lemma kPolFour_S : kPolFour.S = ![0, 0, 0, 1] := (rfl)
 
-@[simp] lemma kWit4_M2 : kWit4.M2 gFour = 1 := by simp [DisKinematics.M2_def]
+@[simp] lemma kPolFour_M2 : kPolFour.M2 gFour = 1 := by simp [DisKinematics.M2_def]
 
-@[simp] lemma kWit4_Q2 : kWit4.Q2 gFour = 1 := by simp [DisKinematics.Q2]
+@[simp] lemma kPolFour_Q2 : kPolFour.Q2 gFour = 1 := by simp [DisKinematics.Q2]
 
-@[simp] lemma kWit4_xBj : kWit4.xBj gFour = 1 / 2 := by simp [DisKinematics.xBj]
+@[simp] lemma kPolFour_xBj : kPolFour.xBj gFour = 1 / 2 := by simp [DisKinematics.xBj]
 
-lemma kWit4_p_q : gFour kWit4.p kWit4.q = 1 := by simp
+lemma kPolFour_p_q : gFour kPolFour.p kPolFour.q = 1 := by simp
 
 end Witness
 

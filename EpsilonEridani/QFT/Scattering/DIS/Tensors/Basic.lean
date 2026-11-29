@@ -6,7 +6,6 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.OrthogonalProjection
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearMap
@@ -1129,12 +1128,12 @@ lemma not_assumptions_wWit : ¬ Assumptions gWit kWit wWit := fun hA =>
 def uniquenessWit : UniquenessAssumptions gWit kWit where
   v₁ := (0, 0, 1)
   w₁ := (0, 0, 1)
-  apply₁_ne_zero := by rw [transverseMetric_apply]; norm_num
-  apply₂_eq_zero := by simp only [linMulLin_apply, pTransverse_pairing]; norm_num
+  apply₁₁_ne_zero := by rw [transverseMetric_apply]; norm_num
+  apply₂₁_eq_zero := by simp only [linMulLin_apply, pTransverse_pairing]; norm_num
   v₂ := (1, 0, 1)
   w₂ := (1, 0, 1)
-  apply₁_eq_zero := by rw [transverseMetric_apply]; norm_num
-  apply₂_ne_zero := by simp only [linMulLin_apply, pTransverse_pairing]; norm_num
+  apply₁₂_eq_zero := by rw [transverseMetric_apply]; norm_num
+  apply₂₂_ne_zero := by simp only [linMulLin_apply, pTransverse_pairing]; norm_num
 
 /-- On the witness, the two transverse basis structures are linearly independent. -/
 theorem linearIndependent_transverseMetric_linMulLin_kWit :
