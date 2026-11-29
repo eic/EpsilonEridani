@@ -145,19 +145,17 @@ variable {R M N : Type*} [CommSemiring R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {n : ℕ}
 
 /-- Negating one fixed vector negates the bilinear map. -/
-theorem bilinMap_update_neg (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → M) (i : Fin n) :
-    f.bilinMap (Function.update m i (-m i)) = -f.bilinMap m := by
+theorem bilinMap_update_neg (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → M) (i : Fin n)
+    (x : M) :
+    f.bilinMap (Function.update m i (-x)) = -f.bilinMap (Function.update m i x) := by
   ext v w
-  -- Write `m` as `update m i (m i)` so that both sides carry the update.
-  conv_rhs => rw [← Function.update_eq_self i m]
   simp only [bilinMap_apply, LinearMap.neg_apply, vecCons_update, f.map_update_neg]
 
 /-- Negating the second of two fixed vectors negates the bilinear map. -/
 @[simp]
 theorem bilinMap_pair_neg_snd (f : M [⋀^Fin 4]→ₗ[R] N) (a b : M) :
     f.bilinMap ![a, -b] = -f.bilinMap ![a, b] := by
-  rw [vecCons_pair_eq_update a b (-b)]
-  exact f.bilinMap_update_neg ![a, b] 1
+  rw [vecCons_pair_eq_update a b (-b), bilinMap_update_neg, ← vecCons_pair_eq_update]
 
 /-- Subtracting in one fixed vector subtracts the bilinear maps. -/
 theorem bilinMap_update_sub (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → M) (i : Fin n)

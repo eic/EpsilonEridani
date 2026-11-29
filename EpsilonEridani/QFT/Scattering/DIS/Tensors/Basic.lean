@@ -626,6 +626,10 @@ lemma fromF1F2_apply (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) (v w : V)
   simp only [fromF1F2, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
     linMulLin_apply]
 
+/-- The transverse-basis representative vanishes when both coefficients vanish. -/
+@[simp] lemma fromF1F2_zero (g : Bilin V) (K : DisKinematics V) : fromF1F2 g K 0 0 = 0 := by
+  simp only [fromF1F2, zero_smul, add_zero]
+
 /-- The transverse-basis representative decomposes with the coefficients it was built from. -/
 lemma fromF1F2_isDecomposition
     (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) :
@@ -746,6 +750,15 @@ abbrev UniquenessAssumptions (g : Bilin V) (K : DisKinematics V) : Type _ :=
   LinearMap.SeparatingProbes (transverseMetric g K)
     (linMulLin (g (pTransverse g K)) (g (pTransverse g K)))
 
+/-- With the two transverse basis structures linearly independent, the representative
+`fromF1F2` determines its coefficients. -/
+theorem fromF1F2_inj (g : Bilin V) (K : DisKinematics V)
+    (hLI : LinearIndependent ℝ ![transverseMetric g K,
+      linMulLin (g (pTransverse g K)) (g (pTransverse g K))])
+    {F1 F2 F1' F2' : ℝ} :
+    fromF1F2 g K F1 F2 = fromF1F2 g K F1' F2' ↔ F1 = F1' ∧ F2 = F2' :=
+  ⟨fun h => hLI.eq_of_pair h, fun ⟨h1, h2⟩ => h1 ▸ h2 ▸ rfl⟩
+
 /-- With the two transverse basis structures linearly independent, a decomposition with
 `(F1, F2) ≠ (0, 0)` is a non-zero tensor. Together with `assumptions_fromF1F2` this shows
 that the transverse decomposition is a non-trivial conserved hadronic tensor. -/
@@ -753,11 +766,8 @@ lemma fromF1F2_ne_zero (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ)
     (hLI : LinearIndependent ℝ ![transverseMetric g K,
       linMulLin (g (pTransverse g K)) (g (pTransverse g K))]) (h : F1 ≠ 0 ∨ F2 ≠ 0) :
     fromF1F2 g K F1 F2 ≠ 0 := by
-  intro hzero
-  simp only [fromF1F2] at hzero
-  obtain ⟨h1, h2⟩ := hLI.eq_of_pair
-    (s' := 0) (t' := 0) (hzero.trans (by simp))
-  exact h.elim (· h1) (· h2)
+  rw [← fromF1F2_zero g K, Ne, fromF1F2_inj g K hLI]
+  exact not_and_or.mpr h
 
 /-- **Uniqueness of the structure functions.** Given linear independence of the transverse
 projector and `p_T ⊗ p_T`, the coefficients of a decomposition are pinned. -/
@@ -768,10 +778,8 @@ lemma decomposition_unique
     (hW' : IsF1F2Decomposition g K W F1' F2')
     (hLI : LinearIndependent ℝ ![transverseMetric g K,
       linMulLin (g (pTransverse g K)) (g (pTransverse g K))]) :
-    F1 = F1' ∧ F2 = F2' := by
-  have h := hW.eq.symm.trans hW'.eq
-  simp only [fromF1F2] at h
-  exact hLI.eq_of_pair h
+    F1 = F1' ∧ F2 = F2' :=
+  (fromF1F2_inj g K hLI).mp (hW.eq.symm.trans hW'.eq)
 
 /-!
 
