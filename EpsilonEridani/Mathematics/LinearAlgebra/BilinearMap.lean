@@ -10,35 +10,35 @@ public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
-# Linear independence of two bilinear maps separated by probe arguments
+# Linear independence of two bilinear maps distinguished by probe arguments
 
 Two bilinear maps `B₁`, `B₂` are linearly independent as soon as one pair of arguments sees `B₁`
 but not `B₂`, and another pair sees `B₂` but not `B₁`. This is the non-degeneracy argument
 behind the uniqueness of the structure-function coefficients of the hadronic tensors of
-deep-inelastic scattering. `LinearMap.SeparatingProbes` generalises the probe-separation
+deep-inelastic scattering. `LinearMap.DistinguishingProbes` generalises the probe
 structure of the unpolarised hadronic tensor;
 `EpsilonEridani.QFT.Scattering.DIS.Tensors.Hadronic.UniquenessAssumptions` is its specialisation
 to the transverse basis.
 
 ## Main results
 
-- `LinearMap.SeparatingProbes`: two probe pairs separating two bilinear maps.
-- `LinearMap.linearIndependent_pair_of_probes`, `LinearMap.SeparatingProbes.linearIndependent`:
-  two bilinear maps separated by two probe pairs are linearly independent.
+- `LinearMap.DistinguishingProbes`: two probe pairs distinguishing two bilinear maps.
+- `LinearMap.linearIndependent_pair_of_probes`, `LinearMap.DistinguishingProbes.linearIndependent`:
+  two bilinear maps distinguished by two probe pairs are linearly independent.
 -/
 
 public section
 
 namespace LinearMap
 
-section SeparatingProbes
+section DistinguishingProbes
 
 variable {R M N P : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N] [AddCommMonoid P] [Module R P]
 
-/-- Two probe pairs separating the bilinear maps `B₁` and `B₂`: the pair `(v₁, w₁)` sees `B₁`
+/-- Two probe pairs distinguishing the bilinear maps `B₁` and `B₂`: the pair `(v₁, w₁)` sees `B₁`
 but not `B₂`, and the pair `(v₂, w₂)` sees `B₂` but not `B₁`. -/
-structure SeparatingProbes (B₁ B₂ : M →ₗ[R] N →ₗ[R] P) : Type _ where
+structure DistinguishingProbes (B₁ B₂ : M →ₗ[R] N →ₗ[R] P) : Type _ where
   /-- First slot of the probe pair isolating `B₁`. -/
   v₁ : M
   /-- Second slot of the probe pair isolating `B₁`. -/
@@ -56,7 +56,7 @@ structure SeparatingProbes (B₁ B₂ : M →ₗ[R] N →ₗ[R] P) : Type _ wher
   /-- The second probe pair sees `B₂`. -/
   apply₂₂_ne_zero : B₂ v₂ w₂ ≠ 0
 
-end SeparatingProbes
+end DistinguishingProbes
 
 variable {R M N P : Type*} [CommRing R] [IsDomain R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N] [AddCommGroup P] [Module R P] [Module.IsTorsionFree R P]
@@ -76,9 +76,9 @@ theorem linearIndependent_pair_of_probes {B₁ B₂ : M →ₗ[R] N →ₗ[R] P}
       LinearMap.zero_apply] at h
     exact (smul_eq_zero.mp h).resolve_right h₄
 
-/-- Two bilinear maps separated by probe pairs are linearly independent. -/
-theorem SeparatingProbes.linearIndependent {B₁ B₂ : M →ₗ[R] N →ₗ[R] P}
-    (h : SeparatingProbes B₁ B₂) : LinearIndependent R ![B₁, B₂] :=
+/-- Two bilinear maps distinguished by probe pairs are linearly independent. -/
+theorem DistinguishingProbes.linearIndependent {B₁ B₂ : M →ₗ[R] N →ₗ[R] P}
+    (h : DistinguishingProbes B₁ B₂) : LinearIndependent R ![B₁, B₂] :=
   linearIndependent_pair_of_probes h.apply₁₁_ne_zero h.apply₂₁_eq_zero h.apply₁₂_eq_zero
     h.apply₂₂_ne_zero
 

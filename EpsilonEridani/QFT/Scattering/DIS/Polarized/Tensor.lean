@@ -23,9 +23,11 @@ out it is a real alternating bilinear form, decomposed on the two covariant stru
 
 built from an alternating four-form `ε`, the momentum transfer `q`, the hadron momentum `p` and
 the spin vector `S` of `PolarizedKinematics`. Both are alternating, so they satisfy
-`TensorAssumptions` by `tensorAssumptions_iff_isAlt`, and both are conserved: they vanish when
-either argument is `q`; `E₁` also vanishes when either argument is `S`. Both are odd under spin
-reversal `PolarizedKinematics.reverse`.
+`TensorAssumptions` by `tensorAssumptions_iff_isAlt` (`tensorAssumptions_spinStructureOne`,
+`tensorAssumptions_spinStructureTwo`), and both are conserved: they vanish when either argument
+is `q`; `E₁` also vanishes when either argument is `S`, and `E₂` when either argument is its own
+fixed vector `(p·q) S − (S·q) p`. Both are odd under spin reversal
+`PolarizedKinematics.reverse`.
 
 `fromG1G2 ε K g₁ g₂` is the tensor with structure-function values `g₁`, `g₂`, that is
 ```text
@@ -36,8 +38,8 @@ with `M = √(p·p)` the target mass and `S_⊥ = S − ((S·q)/(p·q)) p` (the 
 values of `G` at the kinematic point of `K`. These are the antisymmetric counterparts of
 `Tensors.Hadronic.IsF1F2Decomposition` and `Tensors.Hadronic.fromF1F2`.
 
-`SpinUniquenessAssumptions` collects two probe pairs separating `E₁` from `E₂`; under it the
-two structures are linearly independent (`LinearMap.SeparatingProbes.linearIndependent`).
+`SpinUniquenessAssumptions` collects two probe pairs distinguishing `E₁` from `E₂`; under it the
+two structures are linearly independent (`LinearMap.DistinguishingProbes.linearIndependent`).
 If `E₁`, `E₂` are linearly independent, `M² > 0` and `p·q ≠ 0`, then `fromG1G2` determines
 `g₁`, `g₂` (`fromG1G2_inj`), so it is non-zero unless both structure-function values vanish
 (`fromG1G2_ne_zero`) and a decomposition fixes the structure-function values
@@ -49,8 +51,8 @@ If `E₁`, `E₂` are linearly independent, `M² > 0` and `p·q ≠ 0`, then `fr
 
 An abstract `V` carrying only a bilinear form has no volume form, so the four-form `ε` is
 explicit data, as for `Tensors.Leptonic.lMuNuOdd`. Replacing `ε` by `-ε` flips the sign
-of both structures (`spinStructureOne_neg`, `spinStructureTwo_neg`) and of `fromG1G2`
-(`fromG1G2_neg`), hence of every asymmetry built from them
+of both structures (`spinStructureOne_neg_orientation`, `spinStructureTwo_neg_orientation`) and
+of `fromG1G2` (`fromG1G2_neg_orientation`), hence of every asymmetry built from them
 (`IsG1G2Decomposition.neg_orientation`), so these signs are meaningful only once `ε` is fixed.
 
 ## Not included
@@ -152,6 +154,16 @@ theorem isAlt_spinStructureTwo (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Polarize
     (spinStructureTwo ε K).IsAlt :=
   ε.isAlt_bilinMap _
 
+/-- The first covariant structure satisfies the antisymmetry interface `TensorAssumptions`. -/
+theorem tensorAssumptions_spinStructureOne (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
+    TensorAssumptions V (spinStructureOne ε K) :=
+  tensorAssumptions_iff_isAlt.mpr (isAlt_spinStructureOne ε K)
+
+/-- The second covariant structure satisfies the antisymmetry interface `TensorAssumptions`. -/
+theorem tensorAssumptions_spinStructureTwo (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
+    TensorAssumptions V (spinStructureTwo ε K) :=
+  tensorAssumptions_iff_isAlt.mpr (isAlt_spinStructureTwo ε K)
+
 /-- `E₁` vanishes on the diagonal. -/
 @[simp] theorem spinStructureOne_apply_self (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : PolarizedKinematics g) (v : V) : spinStructureOne ε K v v = 0 :=
@@ -198,6 +210,20 @@ theorem isAlt_spinStructureTwo (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Polarize
   simpa only [spinStructureTwo, Matrix.cons_val_zero] using
     ε.bilinMap_apply_right_eq_zero ![K.q, g K.p K.q • K.S - g K.S K.q • K.p] 0 v
 
+/-- `E₂` annihilates its own fixed vector `(p·q) S − (S·q) p` in its first slot. -/
+theorem spinStructureTwo_apply_sPerp_left_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) (w : V) :
+    spinStructureTwo ε K (g K.p K.q • K.S - g K.S K.q • K.p) w = 0 := by
+  simpa only [spinStructureTwo, Matrix.cons_val_one, Matrix.cons_val_fin_one] using
+    ε.bilinMap_apply_left_eq_zero ![K.q, g K.p K.q • K.S - g K.S K.q • K.p] 1 w
+
+/-- `E₂` annihilates its own fixed vector `(p·q) S − (S·q) p` in its second slot. -/
+theorem spinStructureTwo_apply_sPerp_right_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) (v : V) :
+    spinStructureTwo ε K v (g K.p K.q • K.S - g K.S K.q • K.p) = 0 := by
+  simpa only [spinStructureTwo, Matrix.cons_val_one, Matrix.cons_val_fin_one] using
+    ε.bilinMap_apply_right_eq_zero ![K.q, g K.p K.q • K.S - g K.S K.q • K.p] 1 v
+
 /-! ### Spin reversal and orientation -/
 
 /-- `E₁` is odd under spin reversal `S ↦ -S`. -/
@@ -217,12 +243,14 @@ theorem isAlt_spinStructureTwo (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Polarize
   rw [h, ε.bilinMap_pair_neg_snd]
 
 /-- Reversing the orientation `ε ↦ -ε` negates `E₁`. -/
-@[simp] theorem spinStructureOne_neg (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
+@[simp] theorem spinStructureOne_neg_orientation (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) :
     spinStructureOne (-ε) K = -spinStructureOne ε K :=
   ε.neg_bilinMap _
 
 /-- Reversing the orientation `ε ↦ -ε` negates `E₂`. -/
-@[simp] theorem spinStructureTwo_neg (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
+@[simp] theorem spinStructureTwo_neg_orientation (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) :
     spinStructureTwo (-ε) K = -spinStructureTwo ε K :=
   ε.neg_bilinMap _
 
@@ -309,10 +337,12 @@ theorem tensorAssumptions_fromG1G2 (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Pola
   ring
 
 /-- Reversing the orientation `ε ↦ -ε` negates `fromG1G2`. -/
-@[simp] theorem fromG1G2_neg (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) (g₁ g₂ : ℝ) :
+@[simp] theorem fromG1G2_neg_orientation (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g)
+    (g₁ g₂ : ℝ) :
     fromG1G2 (-ε) K g₁ g₂ = -fromG1G2 ε K g₁ g₂ := by
   ext v w
-  simp only [fromG1G2_apply, LinearMap.neg_apply, spinStructureOne_neg, spinStructureTwo_neg]
+  simp only [fromG1G2_apply, LinearMap.neg_apply, spinStructureOne_neg_orientation,
+    spinStructureTwo_neg_orientation]
   ring
 
 /-! ### The decomposition predicate -/
@@ -372,20 +402,20 @@ theorem reverse (h : IsG1G2Decomposition ε K G W) : IsG1G2Decomposition ε K.re
 /-- Under orientation reversal `ε ↦ -ε` a tensor decomposing on `E₁`, `E₂` is negated: `-W`
 decomposes with the same structure functions at the negated orientation. -/
 theorem neg_orientation (h : IsG1G2Decomposition ε K G W) : IsG1G2Decomposition (-ε) K G (-W) := by
-  rw [IsG1G2Decomposition, fromG1G2_neg, h.eq]
+  rw [IsG1G2Decomposition, fromG1G2_neg_orientation, h.eq]
 
 end IsG1G2Decomposition
 
 /-! ### Non-degeneracy -/
 
-/-- Probe vectors separating the two covariant structures: one pair sees `E₁` but not `E₂`,
+/-- Probe vectors distinguishing the two covariant structures: one pair sees `E₁` but not `E₂`,
 and one pair does the reverse. This is the antisymmetric counterpart of
 `Tensors.Hadronic.UniquenessAssumptions`. Its `.linearIndependent` discharges the
 linear-independence hypothesis of `fromG1G2_inj`, `fromG1G2_ne_zero` and
 `IsG1G2Decomposition.unique`. -/
 abbrev SpinUniquenessAssumptions (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
     Type _ :=
-  LinearMap.SeparatingProbes (spinStructureOne ε K) (spinStructureTwo ε K)
+  LinearMap.DistinguishingProbes (spinStructureOne ε K) (spinStructureTwo ε K)
 
 /-- If `E₁` and `E₂` are linearly independent, the target mass is positive and `p·q ≠ 0`, the
 tensor `fromG1G2` determines its structure-function values. -/
@@ -448,10 +478,7 @@ private lemma spinStructureTwo_probeOne_eq_zero :
     ext i
     fin_cases i <;> norm_num [probeOne]
   rw [h]
-  simpa only [spinStructureTwo, Matrix.cons_val_one, Matrix.cons_val_fin_one] using
-    (Pi.basisFun ℝ (Fin 4)).det.bilinMap_apply_left_eq_zero
-      ![polFour.q, gFour polFour.p polFour.q • polFour.S - gFour polFour.S polFour.q • polFour.p]
-      1 probeOne.2
+  exact spinStructureTwo_apply_sPerp_left_eq_zero (Pi.basisFun ℝ (Fin 4)).det polFour probeOne.2
 
 /-- `E₁(e₁, S) = 0` on the witness, since `E₁` annihilates `S`. -/
 private lemma spinStructureOne_probeTwo_eq_zero :

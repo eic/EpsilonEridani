@@ -377,6 +377,9 @@ def polFour : PolarizedKinematics gFour where
 
 lemma polFour_p_q : gFour polFour.p polFour.q = 1 := by simp
 
+/-- On `polFour` the spin vector is not orthogonal to `q`: `S·q = -1 ≠ 0`. -/
+lemma polFour_S_q : gFour polFour.S polFour.q = -1 := by simp
+
 end Witness
 
 end Polarized

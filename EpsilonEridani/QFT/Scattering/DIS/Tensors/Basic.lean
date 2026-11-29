@@ -746,7 +746,7 @@ the transverse basis: one pair of vectors sees the projector but not `p_T ⊗ p_
 pair does the reverse. Its `.linearIndependent` discharges the linear-independence hypothesis
 of `decomposition_unique` and `fromF1F2_ne_zero`. -/
 abbrev UniquenessAssumptions (g : Bilin V) (K : DisKinematics V) : Type _ :=
-  LinearMap.SeparatingProbes (transverseMetric g K)
+  LinearMap.DistinguishingProbes (transverseMetric g K)
     (linMulLin (g (pTransverse g K)) (g (pTransverse g K)))
 
 /-- With the two transverse basis structures linearly independent, the representative
@@ -1055,7 +1055,7 @@ space directions, `ℝ × ℝ × ℝ` with `g (v₀,v₁,v₂) (w₀,w₁,w₂) 
 the smallest space carrying a timelike `p`, a spacelike `q` orthogonal to it, and one
 spectator direction — the minimum needed for `covariant_spectator_offDiagonal_zero` to bite.
 
-The same construction supplies `uniquenessWit`, a `LinearMap.SeparatingProbes` witness
+The same construction supplies `uniquenessWit`, a `LinearMap.DistinguishingProbes` witness
 (`UniquenessAssumptions gWit kWit`) whose `.linearIndependent` discharges the
 linear-independence hypothesis of `decomposition_unique` and `fromF1F2_ne_zero`
 (`linearIndependent_transverseMetric_linMulLin_kWit`), and
