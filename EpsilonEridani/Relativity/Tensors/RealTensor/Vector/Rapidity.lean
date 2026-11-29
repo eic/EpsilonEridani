@@ -51,10 +51,10 @@ For a four-vector whose spatial part lies along a unit vector `n`, the transvers
 invariant mass `W = √⟪v, v⟫ₘ`
 (`Lorentz.Vector.minkowskiProduct_self_eq_sq_sub_inner_sq_of_spatialPart_eq_smul`, in
 `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions`). Two collinear
-forms are stated, because the null-vector lemma below uses them: the backward component
-`v⁰ - a = W e^{-y}`, which is
+forms are stated: the backward component `v⁰ - a = W e^{-y}`, used by the null-vector lemma below,
+which is
 `timeComponent_sub_coeff_eq_sqrt_minkowskiProduct_self_mul_exp_neg_rapidity_of_spatialPart_eq_smul`,
-and the energy `v⁰ = W cosh y`
+and the energy `v⁰ = W cosh y`, used by the photoproduction energy-fraction lemma
 (`timeComponent_eq_sqrt_minkowskiProduct_self_mul_cosh_rapidity_of_spatialPart_eq_smul`). Any other
 collinear form is a general form above rewritten with
 `Lorentz.Vector.minkowskiProduct_self_eq_sq_sub_inner_sq_of_spatialPart_eq_smul` and
