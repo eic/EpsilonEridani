@@ -30,15 +30,16 @@ is reversed (`Lorentz.Vector.rapidity_neg_right`).
 
 For `|v_∥| < |v⁰|` along a unit vector `n` (inside the light cone of the projection of `v` onto
 the plane spanned by the time axis and `n`, in either time direction), the rapidity recovers the
-velocity, `tanh y = v_∥ / v⁰` (`Lorentz.Vector.tanh_rapidity`); any real `y` with
-`tanh y = v_∥ / v⁰` is the rapidity (`Lorentz.Vector.rapidity_eq_of_tanh_eq`). For `|v_∥| < v⁰`
-it is half the logarithm of the ratio of the two light-cone components along `n`:
-`e^{y} = √(v⁰ + v_∥) / √(v⁰ - v_∥)` (`Lorentz.Vector.exp_rapidity`), so
-`e^{2y} = (v⁰ + v_∥) / (v⁰ - v_∥)` (`Lorentz.Vector.exp_two_mul_rapidity`) and
-`y = ½ log ((v⁰ + v_∥) / (v⁰ - v_∥))` (`Lorentz.Vector.rapidity_eq_half_log`). These five lemmas,
-and the junk-value lemma
-`Lorentz.Vector.rapidity_eq_zero_of_abs_mul_timeComponent_le_abs_inner`, are stated for any `n`,
-with `‖n‖ v⁰` in place of `v⁰`.
+velocity, `tanh y = v_∥ / v⁰` (`Lorentz.Vector.tanh_rapidity`), and is half the logarithm of the
+ratio of the two light-cone components along `n`:
+`e^{2y} = (v⁰ + v_∥) / (v⁰ - v_∥)` (`Lorentz.Vector.exp_two_mul_rapidity`), that is
+`y = ½ log ((v⁰ + v_∥) / (v⁰ - v_∥))` (`Lorentz.Vector.rapidity_eq_half_log`); for `v⁰ < 0` both
+light-cone components are negative and their ratio is positive. For `|v_∥| < v⁰` the exponential
+of the rapidity is the ratio of the square roots of the light-cone components along `n`:
+`e^{y} = √(v⁰ + v_∥) / √(v⁰ - v_∥)` (`Lorentz.Vector.exp_rapidity`). These four lemmas, and the
+junk-value lemma `Lorentz.Vector.rapidity_eq_zero_of_abs_mul_timeComponent_le_abs_inner`, are
+stated for any `n`, with `‖n‖ v⁰` in place of `v⁰`. For any `v`, `n` and real `y`, a `y` with
+`tanh y = v_∥ / v⁰` is the rapidity (`Lorentz.Vector.rapidity_eq_of_tanh_eq`).
 
 The two light-cone components multiply to the square `m_T² = (v⁰)² - v_∥²` of the transverse mass
 along `n`, so for `|v_∥| < v⁰` the energy and the component along `n` of a four-vector are fixed
@@ -173,22 +174,31 @@ theorem exp_rapidity {v : Vector d} {n : EuclideanSpace ℝ (Fin d)}
     one_add_div ht, one_sub_div ht, div_div_div_cancel_right₀ ht]
 
 /-- **The rapidity is half the logarithm of the ratio of the light-cone components.** For
-`|⟪v.spatialPart, n⟫| < ‖n‖ v⁰`,
+`|⟪v.spatialPart, n⟫| < |‖n‖ v⁰|`, in either time direction,
 `e^{2y} = (‖n‖ v⁰ + ⟪v.spatialPart, n⟫) / (‖n‖ v⁰ - ⟪v.spatialPart, n⟫)`; for a unit vector `n`
-this is `(v⁰ + v_∥) / (v⁰ - v_∥)`. -/
+this is `(v⁰ + v_∥) / (v⁰ - v_∥)`. For `v⁰ < 0` both light-cone components are negative, so
+their ratio is still positive. -/
 theorem exp_two_mul_rapidity {v : Vector d} {n : EuclideanSpace ℝ (Fin d)}
-    (h : |⟪v.spatialPart, n⟫_ℝ| < ‖n‖ * v.timeComponent) :
+    (h : |⟪v.spatialPart, n⟫_ℝ| < |‖n‖ * v.timeComponent|) :
     exp (2 * v.rapidity n) = (‖n‖ * v.timeComponent + ⟪v.spatialPart, n⟫_ℝ) /
       (‖n‖ * v.timeComponent - ⟪v.spatialPart, n⟫_ℝ) := by
-  rw [two_mul, exp_add, exp_rapidity h, div_mul_div_comm,
-    Real.mul_self_sqrt (by linarith [neg_abs_le ⟪v.spatialPart, n⟫_ℝ]),
-    Real.mul_self_sqrt (by linarith [le_abs_self ⟪v.spatialPart, n⟫_ℝ])]
+  have hT : ‖n‖ * v.timeComponent ≠ 0 := abs_pos.1 ((abs_nonneg _).trans_lt h)
+  have hmem : ⟪v.spatialPart, n⟫_ℝ / (‖n‖ * v.timeComponent) ∈ Set.Ioo (-1) 1 :=
+    div_mem_Ioo_neg_one_one_of_abs_lt_abs h
+  have h1 := hmem.1
+  have h2 := hmem.2
+  -- `(1 + t) / (1 - t) ≥ 0` for `t ∈ (-1, 1)`, so the two square roots multiply back to it
+  have hnn : 0 ≤ (1 + ⟪v.spatialPart, n⟫_ℝ / (‖n‖ * v.timeComponent)) /
+      (1 - ⟪v.spatialPart, n⟫_ℝ / (‖n‖ * v.timeComponent)) :=
+    div_nonneg (by linarith) (by linarith)
+  rw [rapidity_def, two_mul, exp_add, exp_artanh hmem, Real.mul_self_sqrt hnn,
+    one_add_div hT, one_sub_div hT, div_div_div_cancel_right₀ hT]
 
-/-- **The rapidity as a logarithm.** For `|⟪v.spatialPart, n⟫| < ‖n‖ v⁰`,
-`y = ½ log ((‖n‖ v⁰ + ⟪v.spatialPart, n⟫) / (‖n‖ v⁰ - ⟪v.spatialPart, n⟫))`; for a unit vector
-`n` this is `½ log ((v⁰ + v_∥) / (v⁰ - v_∥))`. -/
+/-- **The rapidity as a logarithm.** For `|⟪v.spatialPart, n⟫| < |‖n‖ v⁰|`, in either time
+direction, `y = ½ log ((‖n‖ v⁰ + ⟪v.spatialPart, n⟫) / (‖n‖ v⁰ - ⟪v.spatialPart, n⟫))`; for a
+unit vector `n` this is `½ log ((v⁰ + v_∥) / (v⁰ - v_∥))`. -/
 theorem rapidity_eq_half_log {v : Vector d} {n : EuclideanSpace ℝ (Fin d)}
-    (h : |⟪v.spatialPart, n⟫_ℝ| < ‖n‖ * v.timeComponent) :
+    (h : |⟪v.spatialPart, n⟫_ℝ| < |‖n‖ * v.timeComponent|) :
     v.rapidity n = 1 / 2 * log ((‖n‖ * v.timeComponent + ⟪v.spatialPart, n⟫_ℝ) /
       (‖n‖ * v.timeComponent - ⟪v.spatialPart, n⟫_ℝ)) := by
   rw [← exp_two_mul_rapidity h, log_exp]
@@ -214,11 +224,10 @@ theorem timeComponent_sub_inner_spatialPart_eq_sqrt_mul_exp_neg_rapidity {v : Ve
     (h : |⟪v.spatialPart, n⟫_ℝ| < v.timeComponent) :
     v.timeComponent - ⟪v.spatialPart, n⟫_ℝ =
       √(v.timeComponent ^ 2 - ⟪v.spatialPart, n⟫_ℝ ^ 2) * exp (-v.rapidity n) := by
-  -- `e^{-y} = √(v⁰ - v_∥) / √(v⁰ + v_∥)`, the forward computation with the two components swapped
-  rw [exp_neg, exp_rapidity (by rwa [hn, one_mul]), hn, one_mul, inv_div,
-    sq_sub_sq, mul_comm (v.timeComponent + _)]
-  exact (sqrt_mul_mul_sqrt_div_sqrt (by linarith [le_abs_self ⟪v.spatialPart, n⟫_ℝ])
-    (by linarith [neg_abs_le ⟪v.spatialPart, n⟫_ℝ])).symm
+  -- the forward component of `v` along the reflected axis `-n`, by `rapidity_neg_right`
+  have hforward := timeComponent_add_inner_spatialPart_eq_sqrt_mul_exp_rapidity
+    (n := -n) (by rwa [norm_neg]) (by rwa [inner_neg_right, abs_neg])
+  rwa [inner_neg_right, neg_sq, rapidity_neg_right] at hforward
 
 /-- For a unit vector `n` and `|v_∥| < v⁰`, the energy of a four-vector is `m_T cosh y`, with
 `m_T = √((v⁰)² - v_∥²)` its transverse mass and `y` its rapidity along `n`. -/

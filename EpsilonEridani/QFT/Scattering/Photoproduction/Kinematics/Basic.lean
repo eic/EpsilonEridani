@@ -17,11 +17,11 @@ scattering angle `θ` hands the photon the virtuality `emissionVirtuality m E E'
 The explicit data of the subject are a `ChargedSource` (charge, mass, charge radius and Lorentz
 factor in the collider frame), the photon variables `PhotonKinematics` (energy in the collider
 frame and virtuality, with the real-photon point `PhotonKinematics.IsReal`, which for a photon of
-four-momentum `q` is the length of `q.spatialPart` equal to the photon energy,
-`PhotonKinematics.isReal_iff_norm_spatialPart_eq_energy`, and for momentum `a` along a unit axis
-`n` is `|a|` equal to the photon energy,
-`PhotonKinematics.isReal_iff_abs_eq_energy_of_spatialPart_eq_smul`, so that a real photon moving
-forward along `n` has spatial part `γ.energy • n`,
+nonnegative energy and four-momentum `q` is the length of `q.spatialPart` equal to the photon
+energy, `PhotonKinematics.isReal_iff_norm_spatialPart_eq_energy`, and for the momentum `a` along
+a unit axis `n` of a photon of nonnegative energy is `|a|` equal to the photon energy,
+`PhotonKinematics.isReal_iff_abs_eq_energy_of_spatialPart_eq_smul`, so that a real photon of
+nonnegative energy moving forward along `n` has spatial part `γ.energy • n`,
 `PhotonKinematics.spatialPart_eq_energy_smul_of_isReal`), and the photon energy
 fraction `PhotonKinematics.energyFraction`. The kinematic minimum of the virtuality is strictly
 positive for a massive source (`ChargedSource.photonVirtualityMin_pos`) and strictly exceeds the

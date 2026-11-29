@@ -15,7 +15,8 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 # Extensions of the Minkowski product on Lorentz vectors
 
 General facts about `Physlib`'s Minkowski product on `Lorentz.Vector d`, used downstream by the
-kinematics of emission processes and of off-forward (generalized parton) kinematics. In
+kinematics of emission processes and of off-forward (generalized parton) kinematics, and by the
+rapidity and invariant mass of systems collinear with a beam axis. In
 declaration order, the file contains:
 
 * the expansion of the square of a difference, `⟪u - v, u - v⟫ₘ = ⟪u, u⟫ₘ - 2 ⟪u, v⟫ₘ + ⟪v, v⟫ₘ`
