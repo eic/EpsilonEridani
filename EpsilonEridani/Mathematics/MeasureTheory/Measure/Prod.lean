@@ -9,11 +9,13 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
-# Restricted product measures projected to a factor
+# First marginals of restricted and rescaled product measures
 
-This file extends `Mathlib.MeasureTheory.Measure.Prod`. The part of a product measure `ν.prod ρ`
-carried by a measurable set `s`, pushed forward to the first factor (its first marginal
-`Measure.fst`), is `ν` with density the `ρ`-measure of the slices of `s`.
+This file extends `Mathlib.MeasureTheory.Measure.Prod` with two facts about first marginals.
+The part of a product measure `ν.prod ρ` carried by a measurable set `s`, pushed forward to the
+first factor (its first marginal `Measure.fst`), is `ν` with density the `ρ`-measure of the
+slices of `s`. The first marginal also commutes with scalar multiplication, which is what lets
+a conditioning constant be pulled out of the first marginal of a conditioned measure.
 
 ## Main results
 

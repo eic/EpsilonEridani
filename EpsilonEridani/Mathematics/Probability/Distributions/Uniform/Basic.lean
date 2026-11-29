@@ -21,8 +21,10 @@ examples there integrate continuous targets against the standard uniform law.
 
 * `EpsilonEridani.uniformMeasure_Iic`: the uniform measure of a closed lower tail, the companion
   of `TauCeti.Probability.uniformMeasure_Iio`.
-* `EpsilonEridani.uniformMeasure_Ioc`: the uniform measure of a half-open interval, with no
-  hypothesis on the interval's endpoints.
+* `EpsilonEridani.uniformMeasure_Ioc`: the uniform measure of a half-open interval `Set.Ioc c d`,
+  with no hypothesis on the measured interval's endpoints `c` and `d`. Both this result and
+  `uniformMeasure_Iic` describe a law `uniformMeasure a b` on a nondegenerate interval
+  `Set.Ioc a b`, that is with `a < b`.
 * `EpsilonEridani.integrable_uniformMeasure_iff`: integrability against the uniform law is
   integrability on `Set.Ioc a b` for Lebesgue measure, with no hypothesis on the interval.
 * `ContinuousOn.integrable_uniformMeasure`: a function continuous on `Set.Icc a b` is integrable

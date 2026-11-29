@@ -43,8 +43,9 @@ what lets the results below carry no sign hypothesis on `f` or `g`.
   normalised.
 * `AcceptReject.isProbabilityMeasure_acceptedLaw_of_lintegral_min`: the accepted law is a
   probability measure once `min f (c * g)` has positive, finite mass.
-* `AcceptReject.ofReal_min_ae_eq_of_ae_le`: when `f ≤ c * g` almost everywhere, the clipped
-  density `min f (c * g)` agrees with `f` almost everywhere.
+* `AcceptReject.ofReal_min_ae_eq_of_ae_le`: when `f` is majorised by `h` almost everywhere, the
+  clipped density `min f h` agrees with `f` almost everywhere; the case `h = c * g` is the one
+  the acceptance–rejection results consume.
 * `AcceptReject.acceptedLaw_eq_smul_withDensity_of_ae_le`: when `f ≤ c * g` almost everywhere,
   the accepted law is `f` normalised.
 * `AcceptReject.measureReal_trialLaw_acceptSet`: the same mass as a real number,
@@ -70,11 +71,12 @@ what lets the results below carry no sign hypothesis on `f` or `g`.
   `AcceptReject.isProbabilityMeasure_acceptedLaw_one_add_sq_div_two`.
 * `AcceptReject.acceptedLaw_two_mul_bound_three_div_two_eq_smul_withDensity_min`,
   `AcceptReject.measureReal_trialLaw_acceptSet_two_mul_bound_three_div_two` and
-  `AcceptReject.acceptedLaw_two_mul_bound_three_div_two_ne_smul_withDensity`: a bound that is too
+  `AcceptReject.acceptedLaw_two_mul_bound_three_div_two_ne_withDensity`: a bound that is too
   small. Sampling `2 * z` on `[0, 1]` against the bound `3 / 2` accepts with probability `5 / 8`,
   yields `min (2 * z) (3 / 2)` normalised, of mass `15 / 16`, a probability measure by
   `AcceptReject.isProbabilityMeasure_acceptedLaw_two_mul_bound_three_div_two` — and the accepted
-  law is not the target `2 * z` normalised, the silent bias realised.
+  law is not the target's own law (the target `2 * z` has mass `1`, so it is already normalised),
+  the silent bias realised.
 * `AcceptReject.lintegral_ofReal_one_add_sq_div_two_uniformMeasure_zero_one`,
   `AcceptReject.lintegral_ofReal_min_two_mul_three_div_two_uniformMeasure_zero_one` and
   `AcceptReject.lintegral_ofReal_two_mul_uniformMeasure_zero_one`: the integrals of the example
@@ -123,6 +125,22 @@ theorem trialLaw_one (μ : Measure α) :
     trialLaw μ (fun _ => 1) = μ.prod (uniformMeasure 0 1) := by
   rw [trialLaw_def]
   simp only [ENNReal.ofReal_one, withDensity_const, one_smul]
+
+/-- An s-finite proposal measure gives an s-finite trial law, with no hypothesis on the
+proposal density `g`: `Measure.withDensity` preserves s-finiteness. Mathlib's `SFinite` side
+conditions are therefore discharged by synthesis even when `g` is not normalised against
+`μ`. -/
+instance sfinite_trialLaw (μ : Measure α) [SFinite μ] (g : α → ℝ) :
+    SFinite (trialLaw μ g) := by
+  rw [trialLaw_def]
+  infer_instance
+
+/-- A finite proposal law gives a finite trial law. -/
+instance isFiniteMeasure_trialLaw (μ : Measure α) (g : α → ℝ)
+    [IsFiniteMeasure (μ.withDensity fun x => ENNReal.ofReal (g x))] :
+    IsFiniteMeasure (trialLaw μ g) := by
+  rw [trialLaw_def]
+  infer_instance
 
 /-- A probability proposal law gives a probability trial law. -/
 instance isProbabilityMeasure_trialLaw (μ : Measure α) (g : α → ℝ)
@@ -252,10 +270,11 @@ theorem acceptedLaw_eq_smul_withDensity_min (hc : 0 < c) (hf : Measurable f) (hg
     fst_restrict_trialLaw_acceptSet hc hf hg, trialLaw_acceptSet hc hf hg, hden,
     withDensity_smul _ (by fun_prop), smul_smul, hscalar]
 
-/-- Where the bound `f ≤ c * g` holds almost everywhere, clipping the target at `c * g` changes
-its density only on a null set. -/
-theorem ofReal_min_ae_eq_of_ae_le (hle : ∀ᵐ x ∂μ, f x ≤ c * g x) :
-    (fun x => ENNReal.ofReal (min (f x) (c * g x))) =ᵐ[μ] fun x => ENNReal.ofReal (f x) :=
+/-- Where the target `f` is majorised by `h` almost everywhere, clipping it at `h` changes its
+density only on a null set. The acceptance–rejection results below consume the case
+`h = c * g`. -/
+theorem ofReal_min_ae_eq_of_ae_le {h : α → ℝ} (hle : ∀ᵐ x ∂μ, f x ≤ h x) :
+    (fun x => ENNReal.ofReal (min (f x) (h x))) =ᵐ[μ] fun x => ENNReal.ofReal (f x) :=
   hle.mono fun x hx => by simp only [min_eq_left hx]
 
 /-- **Acceptance–rejection has the right law.** When `f ≤ c * g` almost everywhere, the accepted
@@ -480,44 +499,49 @@ theorem measureReal_trialLaw_acceptSet_two_mul_bound_three_div_two :
   norm_num
 
 /-- **The silent bias, realised.** Sampling the target `2 * z` on `[0, 1]` from a uniform
-proposal against the bound `3 / 2` does not produce the target normalised: the bound fails
-above `z = 3 / 4`, so the accepted law is the clipped target `min (2 * z) (3 / 2)` normalised of
-`acceptedLaw_two_mul_bound_three_div_two_eq_smul_withDensity_min` instead. This is the `2 * z`
-instance of the silent bias
-`acceptedLaw_ne_smul_withDensity_of_measure_lt_ne_zero_of_measure_le_ne_zero`: the bound
-fails on `Set.Ioi (3 / 4)` and holds on `Set.Ioc 0 (3 / 4)`, with the target positive on
-both. The normalising constant on the right is `1`, by
-`lintegral_ofReal_two_mul_uniformMeasure_zero_one`. -/
-theorem acceptedLaw_two_mul_bound_three_div_two_ne_smul_withDensity :
+proposal against the bound `3 / 2` does not produce the target's law: the bound fails above
+`z = 3 / 4`, so the accepted law is the clipped target `min (2 * z) (3 / 2)` normalised of
+`acceptedLaw_two_mul_bound_three_div_two_eq_smul_withDensity_min` instead. The target `2 * z`
+itself has mass `1` by `lintegral_ofReal_two_mul_uniformMeasure_zero_one`, so it is already
+normalised and its law carries no normalising constant. This is the `2 * z` instance of the
+silent bias `acceptedLaw_ne_smul_withDensity_of_measure_lt_ne_zero_of_measure_le_ne_zero`:
+the bound fails on `Set.Ioi (3 / 4)` and holds on `Set.Ioc 0 (3 / 4)`, with the target
+positive on both. -/
+theorem acceptedLaw_two_mul_bound_three_div_two_ne_withDensity :
     acceptedLaw (uniformMeasure 0 1) (fun z => 2 * z) (fun _ => 1) (3 / 2) ≠
+      (uniformMeasure 0 1).withDensity fun z => ENNReal.ofReal (2 * z) := by
+  -- The silent bias gives the target normalised; the target's mass is `1`, so that law is the
+  -- target's density itself.
+  have key : acceptedLaw (uniformMeasure 0 1) (fun z => 2 * z) (fun _ => 1) (3 / 2) ≠
       (∫⁻ z, ENNReal.ofReal (2 * z) ∂uniformMeasure 0 1)⁻¹ •
         (uniformMeasure 0 1).withDensity fun z => ENNReal.ofReal (2 * z) := by
-  -- The three `show` steps below only beta-reduce the lambdas `fun z => 2 * z` and `fun _ => 1`
-  -- substituted for `f` and `g` in the hypotheses of the silent bias.
-  refine acceptedLaw_ne_smul_withDensity_of_measure_lt_ne_zero_of_measure_le_ne_zero
-    (by norm_num) (by fun_prop) measurable_const ?_ ?_ ?_
-  · -- The target has finite mass against the standard uniform law.
-    show ∫⁻ z, ENNReal.ofReal (2 * z) ∂uniformMeasure 0 1 ≠ ∞
-    rw [lintegral_ofReal_two_mul_uniformMeasure_zero_one]
-    exact ENNReal.one_ne_top
-  · -- The bound fails on `Set.Ioc (3 / 4) 1`, of uniform measure `1 / 4`: that interval lies in
-    -- the violation set, where the target `2 * z` is positive.
-    show uniformMeasure 0 1 {x | (3 / 2 : ℝ) * 1 < 2 * x ∧ 0 < 2 * x} ≠ 0
-    have hsub : Set.Ioc (3 / 4 : ℝ) 1 ⊆ {x : ℝ | (3 / 2 : ℝ) * 1 < 2 * x ∧ 0 < 2 * x} :=
-      fun _ hx => ⟨by linarith [hx.1], by linarith [hx.1]⟩
-    have hpos : 0 < uniformMeasure 0 1 (Set.Ioc (3 / 4 : ℝ) 1) := by
-      rw [uniformMeasure_Ioc zero_lt_one, ENNReal.ofReal_pos]
-      norm_num
-    exact ne_of_gt (lt_of_lt_of_le hpos (measure_mono hsub))
-  · -- The bound holds on `Set.Ioc 0 (3 / 4)`, of uniform measure `3 / 4`, where the target
-    -- `2 * z` is positive.
-    show uniformMeasure 0 1 {x | (0 : ℝ) < 2 * x ∧ 2 * x ≤ 3 / 2 * 1} ≠ 0
-    have hsub : Set.Ioc (0 : ℝ) (3 / 4) ⊆ {x : ℝ | (0 : ℝ) < 2 * x ∧ 2 * x ≤ 3 / 2 * 1} :=
-      fun _ hx => ⟨by linarith [hx.1], by linarith [hx.2]⟩
-    have hpos : 0 < uniformMeasure 0 1 (Set.Ioc (0 : ℝ) (3 / 4)) := by
-      rw [uniformMeasure_Ioc zero_lt_one, ENNReal.ofReal_pos]
-      norm_num
-    exact ne_of_gt (lt_of_lt_of_le hpos (measure_mono hsub))
+    -- The three `show` steps below only beta-reduce the lambdas `fun z => 2 * z` and `fun _ => 1`
+    -- substituted for `f` and `g` in the hypotheses of the silent bias.
+    refine acceptedLaw_ne_smul_withDensity_of_measure_lt_ne_zero_of_measure_le_ne_zero
+      (by norm_num) (by fun_prop) measurable_const ?_ ?_ ?_
+    · -- The target has finite mass against the standard uniform law.
+      show ∫⁻ z, ENNReal.ofReal (2 * z) ∂uniformMeasure 0 1 ≠ ∞
+      rw [lintegral_ofReal_two_mul_uniformMeasure_zero_one]
+      exact ENNReal.one_ne_top
+    · -- The bound fails on `Set.Ioc (3 / 4) 1`, of uniform measure `1 / 4`: that interval lies in
+      -- the violation set, where the target `2 * z` is positive.
+      show uniformMeasure 0 1 {x | (3 / 2 : ℝ) * 1 < 2 * x ∧ 0 < 2 * x} ≠ 0
+      have hsub : Set.Ioc (3 / 4 : ℝ) 1 ⊆ {x : ℝ | (3 / 2 : ℝ) * 1 < 2 * x ∧ 0 < 2 * x} :=
+        fun _ hx => ⟨by linarith [hx.1], by linarith [hx.1]⟩
+      have hpos : 0 < uniformMeasure 0 1 (Set.Ioc (3 / 4 : ℝ) 1) := by
+        rw [uniformMeasure_Ioc zero_lt_one, ENNReal.ofReal_pos]
+        norm_num
+      exact ne_of_gt (lt_of_lt_of_le hpos (measure_mono hsub))
+    · -- The bound holds on `Set.Ioc 0 (3 / 4)`, of uniform measure `3 / 4`, where the target
+      -- `2 * z` is positive.
+      show uniformMeasure 0 1 {x | (0 : ℝ) < 2 * x ∧ 2 * x ≤ 3 / 2 * 1} ≠ 0
+      have hsub : Set.Ioc (0 : ℝ) (3 / 4) ⊆ {x : ℝ | (0 : ℝ) < 2 * x ∧ 2 * x ≤ 3 / 2 * 1} :=
+        fun _ hx => ⟨by linarith [hx.1], by linarith [hx.2]⟩
+      have hpos : 0 < uniformMeasure 0 1 (Set.Ioc (0 : ℝ) (3 / 4)) := by
+        rw [uniformMeasure_Ioc zero_lt_one, ENNReal.ofReal_pos]
+        norm_num
+      exact ne_of_gt (lt_of_lt_of_le hpos (measure_mono hsub))
+  rwa [lintegral_ofReal_two_mul_uniformMeasure_zero_one, inv_one, one_smul] at key
 
 /-- The accepted law of the bound-that-is-too-small example is a probability measure: the
 clipped target has mass `15 / 16`, positive and finite. The bound failing above `z = 3 / 4`
