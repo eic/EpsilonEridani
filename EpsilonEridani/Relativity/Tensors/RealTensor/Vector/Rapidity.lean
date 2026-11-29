@@ -22,7 +22,8 @@ where `v_∥ = ⟪v.spatialPart, n⟫` is the component of the spatial part alon
 rapidity of `v` only for `|v_∥| < v⁰`. For `|v⁰| ≤ |v_∥|` (on or outside the light cone along `n`
 in either time direction, so for a null vector along `n`, whose rapidity is physically infinite,
 and at `v⁰ = 0`) and for `n = 0` it is the junk value `0` of Mathlib's `Real.artanh`
-(`Lorentz.Vector.rapidity_eq_zero_of_abs_timeComponent_le`, `Lorentz.Vector.rapidity_zero_right`).
+(`Lorentz.Vector.rapidity_eq_zero_of_abs_mul_timeComponent_le_abs_inner`,
+`Lorentz.Vector.rapidity_zero_right`).
 The rapidity is unchanged by `v ↦ -v` (`Lorentz.Vector.rapidity_neg_left`), so for a
 past-directed `v` with `|v_∥| < -v⁰` it is the rapidity of `-v`, and it changes sign when the axis
 is reversed (`Lorentz.Vector.rapidity_neg_right`).
@@ -35,8 +36,9 @@ it is half the logarithm of the ratio of the two light-cone components along `n`
 `e^{y} = √(v⁰ + v_∥) / √(v⁰ - v_∥)` (`Lorentz.Vector.exp_rapidity`), so
 `e^{2y} = (v⁰ + v_∥) / (v⁰ - v_∥)` (`Lorentz.Vector.exp_two_mul_rapidity`) and
 `y = ½ log ((v⁰ + v_∥) / (v⁰ - v_∥))` (`Lorentz.Vector.rapidity_eq_half_log`). These five lemmas,
-and the junk-value lemma `Lorentz.Vector.rapidity_eq_zero_of_abs_timeComponent_le`, are stated for
-any `n`, with `‖n‖ v⁰` in place of `v⁰`.
+and the junk-value lemma
+`Lorentz.Vector.rapidity_eq_zero_of_abs_mul_timeComponent_le_abs_inner`, are stated for any `n`,
+with `‖n‖ v⁰` in place of `v⁰`.
 
 The two light-cone components multiply to the square `m_T² = (v⁰)² - v_∥²` of the transverse mass
 along `n`, so for `|v_∥| < v⁰` the energy and the component along `n` of a four-vector are fixed
@@ -48,13 +50,13 @@ by its transverse mass and its rapidity: `v⁰ ± v_∥ = m_T e^{±y}`
 For a four-vector whose spatial part lies along a unit vector `n`, the transverse mass is the
 invariant mass `W = √⟪v, v⟫ₘ`
 (`Lorentz.Vector.minkowskiProduct_self_eq_sq_sub_inner_sq_of_spatialPart_eq_smul`, in
-`EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions`), and the
-light-cone relations read `v⁰ ± a = W e^{±y}` with `e^{2y} = (v⁰ + a) / (v⁰ - a)`, so that
-`v⁰ = W cosh y` and `a = W sinh y`. The backward component `v⁰ - a = W e^{-y}` and the energy
-`v⁰ = W cosh y` are stated as
-`timeComponent_sub_coeff_eq_sqrt_minkowskiProduct_self_mul_exp_neg_rapidity_of_spatialPart_eq_smul`
-and `timeComponent_eq_sqrt_minkowskiProduct_self_mul_cosh_rapidity_of_spatialPart_eq_smul`; the
-others are the general forms above rewritten with
+`EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions`). Two collinear
+forms are stated, because the null-vector lemma below uses them: the backward component
+`v⁰ - a = W e^{-y}`, which is
+`timeComponent_sub_coeff_eq_sqrt_minkowskiProduct_self_mul_exp_neg_rapidity_of_spatialPart_eq_smul`,
+and the energy `v⁰ = W cosh y`
+(`timeComponent_eq_sqrt_minkowskiProduct_self_mul_cosh_rapidity_of_spatialPart_eq_smul`). Any other
+collinear form is a general form above rewritten with
 `Lorentz.Vector.minkowskiProduct_self_eq_sq_sub_inner_sq_of_spatialPart_eq_smul` and
 `Lorentz.Vector.inner_spatialPart_eq_of_spatialPart_eq_smul`.
 
@@ -65,7 +67,8 @@ the system `u + v` of two four-vectors with spatial parts `a • n` and `b • n
 `|a + b| < |u⁰ + v⁰|` is `Lorentz.Vector.sqrt_minkowskiProduct_add_self_pos_of_spatialPart_eq_smul`.
 For two null vectors of positive energy, one along and one against `n` (`a = u⁰`, `b = -v⁰`),
 they reduce to `e^{2y} = u⁰ / v⁰`, `2 u⁰ = W e^{y}` and `2 v⁰ = W e^{-y}`. For `u` null along `n`
-(`a = u⁰`) and any `v`, `u⁰ = e^{y} (W² - ⟪v, v⟫ₘ) / (2 W)`
+(`a = u⁰`) and a collinear partner `v` with spatial part `b • n`, under `|u⁰ + b| < u⁰ + v⁰`,
+`u⁰ = e^{y} (W² - ⟪v, v⟫ₘ) / (2 W)`
 (`timeComponent_eq_exp_rapidity_mul_sub_div_sqrt_of_spatialPart_eq_timeComponent_smul`).
 
 These are the variables in which collider kinematics along a beam axis is reported, and the form
@@ -128,7 +131,8 @@ theorem rapidity_zero_right (v : Vector d) : v.rapidity 0 = 0 := by
 /-- On or outside the light cone along `n`, `|‖n‖ v⁰| ≤ |⟪v.spatialPart, n⟫|` (for a unit vector
 `n`, `|v⁰| ≤ |v_∥|`), the rapidity is the junk value `0`; this includes a null vector along `n`,
 whose rapidity is physically infinite. -/
-theorem rapidity_eq_zero_of_abs_timeComponent_le (v : Vector d) {n : EuclideanSpace ℝ (Fin d)}
+theorem rapidity_eq_zero_of_abs_mul_timeComponent_le_abs_inner (v : Vector d)
+    {n : EuclideanSpace ℝ (Fin d)}
     (h : |‖n‖ * v.timeComponent| ≤ |⟪v.spatialPart, n⟫_ℝ|) : v.rapidity n = 0 := by
   rw [rapidity_def, artanh_eq_zero_iff]
   rcases eq_or_ne (‖n‖ * v.timeComponent) 0 with h0 | h0

@@ -38,9 +38,10 @@ declaration order, the file contains:
   `⟪v, v⟫ₘ = 0 ↔ ‖v.spatialPart‖ = |v⁰|` (`minkowskiProduct_self_eq_zero_iff`);
 * the positivity of `⟪v, v⟫ₘ` and of `√⟪v, v⟫ₘ` inside the light cone in either time direction,
   `‖v.spatialPart‖ < |v⁰|` (`minkowskiProduct_self_pos_iff`, `sqrt_minkowskiProduct_self_pos`),
-  so in particular when `|a| < |v⁰|`, also for a sum of two such vectors
-  (`sqrt_minkowskiProduct_self_pos_of_spatialPart_eq_smul`,
-  `sqrt_minkowskiProduct_add_self_pos_of_spatialPart_eq_smul`), and the form
+  so in particular when `|a| < |v⁰|` (`sqrt_minkowskiProduct_self_pos_of_spatialPart_eq_smul`),
+  and for a sum of two collinear vectors, with spatial parts `a • n` and `b • n`, whose total
+  satisfies `|a + b| < |u⁰ + v⁰|` (`sqrt_minkowskiProduct_add_self_pos_of_spatialPart_eq_smul`),
+  and the form
   `⟪v, v⟫ₘ = (v⁰)² - ⟪v.spatialPart, n⟫²` in terms of the component along `n`
   (`minkowskiProduct_self_eq_sq_sub_inner_sq_of_spatialPart_eq_smul`);
 * the Minkowski product of the vector `ofTimeAndSpatial x s` with time component `x` and spatial

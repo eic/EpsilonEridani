@@ -11,10 +11,10 @@ public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Rapidity
 /-!
 # The photon–target system: energy fraction, rapidity and invariant mass
 
-A photon `γ : PhotonKinematics` of four-momentum `q`, emitted by a charged source `s`, meets a
-target of four-momentum `P`, energy `E` and momentum `p` against a unit beam axis `n`
-(`‖n‖ = 1`), so that its mass `M` has `M² = P² = E² - p²`. Three variables are used to label the
-photon:
+A photon `γ : PhotonKinematics` of energy `k = γ.energy` and four-momentum `q`, emitted by a
+charged source `s` of energy `E_s = s.energy`, meets a target of four-momentum `P`, energy `E`
+and momentum `p` against a unit beam axis `n` (`‖n‖ = 1`), so that its mass `M` has
+`M² = P² = E² - p²`. Three variables are used to label the photon:
 * its energy fraction `x = k / E_s` relative to the source (`PhotonKinematics.energyFraction`);
 * the invariant mass `W` of the photon–target system, `W² = (q + P)²`, which is the energy at
   which the photon–target cross section is evaluated;
