@@ -79,8 +79,8 @@ the sign by which single-transverse-spin asymmetries quoted in the two conventio
   `AzimuthalFrame.areaForm_eq_norm_mul_norm_mul_sin_azimuth`: the cosine and the sine of an azimuth
   in any frame.
 * `AzimuthalFrame.norm_mul_norm_mul_cos_azimuth`,
-  `AzimuthalFrame.norm_mul_norm_mul_sin_azimuth_of_orientation_eq_orientation`,
-  `AzimuthalFrame.norm_mul_norm_mul_sin_azimuth_of_orientation_eq_neg_orientation`,
+  `AzimuthalFrame.norm_mul_norm_mul_sin_azimuth_of_orientation_eq_euclideanSpaceOrientation`,
+  `AzimuthalFrame.norm_mul_norm_mul_sin_azimuth_of_orientation_eq_neg_euclideanSpaceOrientation`,
   `abs_inr_two_mul_norm_mul_norm_mul_sin_azimuth_of_orientation_eq_trentoOrientation`:
   the cosine and the sine of an azimuth in coordinates, in particular in the Trento convention.
 * `AzimuthalFrame.azimuth_sub_azimuth`: the difference of two azimuths, such as the Sivers angle
@@ -202,8 +202,8 @@ theorem norm_mul_norm_mul_cos_azimuth (F : AzimuthalFrame) (v : E²) :
 /-- The sine of an azimuth in coordinates, in a frame with the standard orientation of the
 transverse plane: `|r| |v| sin φ = r₀ v₁ - r₁ v₀`, where `r` is the reference direction. The Trento
 frame of a photon moving along `+z` has this orientation (`trentoOrientation_of_inr_two_pos`). -/
-theorem norm_mul_norm_mul_sin_azimuth_of_orientation_eq_orientation {F : AzimuthalFrame}
-    (hF : F.orientation = EuclideanSpace.orientation (Fin 2)) (v : E²) :
+theorem norm_mul_norm_mul_sin_azimuth_of_orientation_eq_euclideanSpaceOrientation
+    {F : AzimuthalFrame} (hF : F.orientation = EuclideanSpace.orientation (Fin 2)) (v : E²) :
     ‖F.referenceDirection‖ * ‖v‖ * Real.Angle.sin (F.azimuth v) =
       F.referenceDirection 0 * v 1 - F.referenceDirection 1 * v 0 := by
   rw [← areaForm_eq_norm_mul_norm_mul_sin_azimuth, hF, EuclideanSpace.areaForm_orientation_apply]
@@ -212,8 +212,8 @@ theorem norm_mul_norm_mul_sin_azimuth_of_orientation_eq_orientation {F : Azimuth
 orientation: `|r| |v| sin φ = -(r₀ v₁ - r₁ v₀)`, where `r` is the reference direction. The Trento
 frame of a photon not moving along `+z` has this orientation
 (`trentoOrientation_of_inr_two_nonpos`). -/
-theorem norm_mul_norm_mul_sin_azimuth_of_orientation_eq_neg_orientation {F : AzimuthalFrame}
-    (hF : F.orientation = -EuclideanSpace.orientation (Fin 2)) (v : E²) :
+theorem norm_mul_norm_mul_sin_azimuth_of_orientation_eq_neg_euclideanSpaceOrientation
+    {F : AzimuthalFrame} (hF : F.orientation = -EuclideanSpace.orientation (Fin 2)) (v : E²) :
     ‖F.referenceDirection‖ * ‖v‖ * Real.Angle.sin (F.azimuth v) =
       -(F.referenceDirection 0 * v 1 - F.referenceDirection 1 * v 0) := by
   rw [← areaForm_eq_norm_mul_norm_mul_sin_azimuth, hF, Orientation.areaForm_neg_orientation]
@@ -331,7 +331,7 @@ lemma trento_sub_of_transversePart_eq_zero (l : Lorentz.Vector 3) {q : Lorentz.V
 the `z`-axis, such as the Trento frame `trento l q`: `|q| |r| |v| sin φ = (q × r) · v` for the
 reference direction `r`, whose right-hand side is `q³ (r₀ v₁ - r₁ v₀)` when `q = q³ e_z`. In the
 Trento frame `r = l_T`, so this is `(q × l) · v`. For a photon moving along `+z` the factor `|q³|`
-cancels: `norm_mul_norm_mul_sin_azimuth_of_orientation_eq_orientation` with
+cancels: `norm_mul_norm_mul_sin_azimuth_of_orientation_eq_euclideanSpaceOrientation` with
 `trentoOrientation_of_inr_two_pos`. -/
 theorem abs_inr_two_mul_norm_mul_norm_mul_sin_azimuth_of_orientation_eq_trentoOrientation
     {F : AzimuthalFrame} {q : Lorentz.Vector 3} (hF : F.orientation = trentoOrientation q)
@@ -339,10 +339,10 @@ theorem abs_inr_two_mul_norm_mul_norm_mul_sin_azimuth_of_orientation_eq_trentoOr
     |q (Sum.inr 2)| * (‖F.referenceDirection‖ * ‖v‖ * Real.Angle.sin (F.azimuth v)) =
       q (Sum.inr 2) * (F.referenceDirection 0 * v 1 - F.referenceDirection 1 * v 0) := by
   rcases le_or_gt (q (Sum.inr 2)) 0 with hle | hpos
-  · rw [norm_mul_norm_mul_sin_azimuth_of_orientation_eq_neg_orientation
+  · rw [norm_mul_norm_mul_sin_azimuth_of_orientation_eq_neg_euclideanSpaceOrientation
       (hF.trans (trentoOrientation_of_inr_two_nonpos hle)), abs_of_nonpos hle]
     ring
-  · rw [norm_mul_norm_mul_sin_azimuth_of_orientation_eq_orientation
+  · rw [norm_mul_norm_mul_sin_azimuth_of_orientation_eq_euclideanSpaceOrientation
       (hF.trans (trentoOrientation_of_inr_two_pos hpos)), abs_of_pos hpos]
 
 /-! ### Invariance under boosts along the photon direction -/
