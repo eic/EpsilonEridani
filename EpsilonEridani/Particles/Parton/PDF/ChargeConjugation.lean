@@ -213,8 +213,13 @@ theorem valenceNumber_eq_intervalIntegral {f : Pdf (Species Flavor)} {i : Flavor
     (hq : IntervalIntegrable (fun x => f (.quark i) x Q2) MeasureTheory.volume 0 1)
     (hqbar : IntervalIntegrable (fun x => f (.antiquark i) x Q2) MeasureTheory.volume 0 1) :
     valenceNumber f i Q2 = ∫ x in (0 : ℝ)..1, (f (.quark i) x Q2 - f (.antiquark i) x Q2) := by
-  simp only [valenceNumber_def, mellinMoment_eq_intervalIntegral, pow_zero, one_mul]
-  exact (intervalIntegral.integral_sub hq hqbar).symm
+  have hq₀ : IntervalIntegrable (fun x => x ^ 0 * f (.quark i) x Q2) MeasureTheory.volume 0 1 := by
+    simpa only [pow_zero, one_mul] using hq
+  have hqbar₀ :
+      IntervalIntegrable (fun x => x ^ 0 * f (.antiquark i) x Q2) MeasureTheory.volume 0 1 := by
+    simpa only [pow_zero, one_mul] using hqbar
+  rw [valenceNumber_def, mellinMoment_sub_mellinMoment hq₀ hqbar₀]
+  simp only [pow_zero, one_mul]
 
 /-! ### The quark plus antiquark density
 

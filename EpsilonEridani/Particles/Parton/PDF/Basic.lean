@@ -43,6 +43,17 @@ lemma mellinMoment_eq_intervalIntegral (f : Pdf Flavor) (n : ℕ) (i : Flavor) (
   rw [mellinMoment, intervalIntegral.integral_of_le zero_le_one,
     MeasureTheory.integral_Icc_eq_integral_Ioc]
 
+/-- The difference of two moments of the same order is the interval integral of the difference
+of the moment integrands, when both are integrable on the unit interval. -/
+lemma mellinMoment_sub_mellinMoment {f : Pdf Flavor} {n : ℕ} {i j : Flavor} {Q2 : ℝ}
+    (hi : IntervalIntegrable (fun x => x ^ n * f i x Q2) MeasureTheory.volume 0 1)
+    (hj : IntervalIntegrable (fun x => x ^ n * f j x Q2) MeasureTheory.volume 0 1) :
+    mellinMoment f n i Q2 - mellinMoment f n j Q2
+      = ∫ x in (0 : ℝ)..1, x ^ n * (f i x Q2 - f j x Q2) := by
+  rw [mellinMoment_eq_intervalIntegral, mellinMoment_eq_intervalIntegral,
+    ← intervalIntegral.integral_sub hi hj]
+  simp only [mul_sub]
+
 /-- Structural assumptions for a collinear PDF object.
 
 The `nonneg` field is derivable, not fundamental. Positivity of a leading-twist parton density
@@ -141,17 +152,11 @@ lemma Regularity.integrable {f : Pdf Flavor} (h : Regularity f) (i : Flavor) (Q2
     MeasureTheory.Integrable (fun x : ℝ => f i x Q2) := by
   simpa only [pow_zero, one_mul] using h.momentIntegrable 0 i Q2
 
-/-- Under the analytic half of the assumptions, every Mellin-moment integrand is interval
-integrable, on any interval: the interval form of `Regularity.momentIntegrable`. -/
-lemma Regularity.momentIntervalIntegrable {f : Pdf Flavor} (h : Regularity f) (n : ℕ) (i : Flavor)
-    (Q2 a b : ℝ) : IntervalIntegrable (fun x => x ^ n * f i x Q2) MeasureTheory.volume a b :=
-  (h.momentIntegrable n i Q2).intervalIntegrable
-
 /-- Under the analytic half of the assumptions, every density is interval integrable, on any
-interval: the zeroth case of `Regularity.momentIntervalIntegrable`. -/
+interval: the interval form of `Regularity.integrable`. -/
 lemma Regularity.intervalIntegrable {f : Pdf Flavor} (h : Regularity f) (i : Flavor) (Q2 a b : ℝ) :
-    IntervalIntegrable (fun x => f i x Q2) MeasureTheory.volume a b := by
-  simpa only [pow_zero, one_mul] using h.momentIntervalIntegrable 0 i Q2 a b
+    IntervalIntegrable (fun x => f i x Q2) MeasureTheory.volume a b :=
+  (h.integrable i Q2).intervalIntegrable
 
 /-- The split is exact: `Assumptions` is the conjunction of the physical and the analytic
 half, with no residue. -/
