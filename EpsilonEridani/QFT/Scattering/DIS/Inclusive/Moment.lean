@@ -39,7 +39,8 @@ weight `xⁿ` it is the DIS Mellin transform `Factorization.Convolution.mellinDi
 ## Main statements
 
 * `momentF_congr`, `momentF_const_mul`, `momentF_add`, `momentF_sub`: the weighted moment is
-  determined by its integrand on `(0, 1]` and is linear under integrability.
+  determined by its integrand on `(0, 1]` and is linear under integrability; `momentF_one`: with
+  weight `1` it is the integral over `[0, 1]`.
 * `momentF_f2LO_pow`: for integrable moment integrands, `∫₀¹ xⁿ F₂ = Σᵢ eᵢ² ∫₀¹ x^(n+1) qᵢ`, the
   structure-function moment as a charge-weighted sum of `PDF.mellinMoment`s, and
   `momentF_f2LO_pow_of_regularity`: the same for a regular density.
@@ -122,19 +123,24 @@ theorem momentF_f2LO_pow_of_regularity {ι : Type} [Fintype ι] {q : Pdf ι} (h 
     momentF (f2LO e q) (fun x => x ^ n) Q2 = ∑ i, e i ^ 2 * mellinMoment q (n + 1) i Q2 :=
   momentF_f2LO_pow (fun i => (h.momentIntegrable (n + 1) i Q2).intervalIntegrable) e
 
-/-- The polarized first moment `Γ₁ = ∫₀¹ g₁` is the weighted moment of `g₁` with weight `1`. -/
-theorem firstMomentG1_eq_momentF (G : Polarized.StructureFunctions) (Q2 : ℝ) :
-    Polarized.firstMomentG1 G Q2 = momentF G.g1 (fun _ => 1) Q2 := by
-  rw [Polarized.firstMomentG1, momentF_def, intervalIntegral.integral_of_le zero_le_one,
+/-- The weighted moment with weight `1` is the integral of the structure function over the closed
+unit interval: the half-open interval of the interval integral differs from it by the null set
+`{0}`. -/
+theorem momentF_one (F : ℝ → ℝ → ℝ) (Q2 : ℝ) :
+    momentF F (fun _ => 1) Q2 = ∫ x in Set.Icc (0 : ℝ) 1, F x Q2 := by
+  rw [momentF_def, intervalIntegral.integral_of_le zero_le_one,
     MeasureTheory.integral_Icc_eq_integral_Ioc]
   simp only [one_mul]
 
+/-- The polarized first moment `Γ₁ = ∫₀¹ g₁` is the weighted moment of `g₁` with weight `1`. -/
+theorem firstMomentG1_eq_momentF (G : Polarized.StructureFunctions) (Q2 : ℝ) :
+    Polarized.firstMomentG1 G Q2 = momentF G.g1 (fun _ => 1) Q2 :=
+  (momentF_one G.g1 Q2).symm
+
 /-- The polarized first moment `Γ₂ = ∫₀¹ g₂` is the weighted moment of `g₂` with weight `1`. -/
 theorem firstMomentG2_eq_momentF (G : Polarized.StructureFunctions) (Q2 : ℝ) :
-    Polarized.firstMomentG2 G Q2 = momentF G.g2 (fun _ => 1) Q2 := by
-  rw [Polarized.firstMomentG2, momentF_def, intervalIntegral.integral_of_le zero_le_one,
-    MeasureTheory.integral_Icc_eq_integral_Ioc]
-  simp only [one_mul]
+    Polarized.firstMomentG2 G Q2 = momentF G.g2 (fun _ => 1) Q2 :=
+  (momentF_one G.g2 Q2).symm
 
 /-- **The power-weighted moments are the DIS Mellin transform.** The `xⁿ`-weighted moment of `F`
 is the DIS Mellin transform of `F(·, Q²)` at the index `n + 1`: `mellinDis` puts the weight

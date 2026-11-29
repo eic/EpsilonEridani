@@ -241,8 +241,9 @@ theorem quarkAddAntiquark_eq_comap_add_comap (f : Pdf (Species Flavor)) :
 
 @[simp]
 theorem quarkAddAntiquark_apply (f : Pdf (Species Flavor)) (i : Flavor) (x Q2 : ℝ) :
-    quarkAddAntiquark f i x Q2 = f (.quark i) x Q2 + f (.antiquark i) x Q2 :=
-  (rfl)
+    quarkAddAntiquark f i x Q2 = f (.quark i) x Q2 + f (.antiquark i) x Q2 := by
+  rw [quarkAddAntiquark_eq_comap_add_comap, Pi.add_apply, Pi.add_apply, Pi.add_apply, comap_apply,
+    comap_apply]
 
 /-- The quark plus antiquark density is invariant under charge conjugation: a hadron and its
 antiparticle have the same `q_i + qbar_i`. -/
@@ -259,9 +260,14 @@ theorem mellinMoment_quarkAddAntiquark {f : Pdf (Species Flavor)} {n : ℕ} {i :
     (hqbar : MeasureTheory.IntegrableOn (fun x => x ^ n * f (.antiquark i) x Q2) (Set.Icc 0 1)) :
     mellinMoment (quarkAddAntiquark f) n i Q2
       = mellinMoment f n (.quark i) Q2 + mellinMoment f n (.antiquark i) Q2 := by
-  rw [quarkAddAntiquark_eq_comap_add_comap,
-    mellinMoment_add (f := comap Species.quark f) (g := comap Species.antiquark f) hq hqbar,
-    mellinMoment_comap, mellinMoment_comap]
+  have hq' : MeasureTheory.IntegrableOn (fun x => x ^ n * comap Species.quark f i x Q2)
+      (Set.Icc 0 1) := by
+    simpa only [comap_apply] using hq
+  have hqbar' : MeasureTheory.IntegrableOn (fun x => x ^ n * comap Species.antiquark f i x Q2)
+      (Set.Icc 0 1) := by
+    simpa only [comap_apply] using hqbar
+  rw [quarkAddAntiquark_eq_comap_add_comap, mellinMoment_add hq' hqbar', mellinMoment_comap,
+    mellinMoment_comap]
 
 /-- The quark plus antiquark density of a parton density is a parton density. -/
 theorem IsPartonDensity.quarkAddAntiquark {f : Pdf (Species Flavor)} (h : IsPartonDensity f) :

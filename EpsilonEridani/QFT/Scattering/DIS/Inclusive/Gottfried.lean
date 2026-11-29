@@ -61,8 +61,8 @@ sea asymmetry `dbar - ubar = a`.
   `S_G = 1/3 + (2/3) ∫(ubar - dbar)`, and
   `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_one_third_iff`: `S_G = 1/3` exactly for a
   flavour-symmetric light sea.
-* `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_of_regularity`: the same in terms of
-  `PDF.valenceNumber` and `PDF.mellinMoment`, for regular densities.
+* `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_sub_mellinMoment_of_regularity`: the same
+  in terms of `PDF.valenceNumber` and `PDF.mellinMoment`, for regular densities.
 * `gottfriedSum_invSeaModelPdf`, `not_regularity_invSeaModelPdf`, `valenceNumber_invSeaModelPdf`:
   the sum rule applies to a density none of whose species is integrable.
 
@@ -215,7 +215,8 @@ theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_one_third_iff
 and the up and down valence numbers are `2` and `1`, the sea asymmetry is the
 difference of the zeroth moments of the antiquark densities:
 `S_G = 1/3 + (2/3) (∫₀¹ ubar - ∫₀¹ dbar)`. -/
-theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_of_regularity (h : Regularity f)
+theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_sub_mellinMoment_of_regularity
+    (h : Regularity f)
     (hu : valenceNumber f u Q2 = 2) (hd : valenceNumber f d Q2 = 1) :
     gottfriedSum charge u d (quarkAddAntiquark f) Q2
       = 1 / 3 + 2 / 3 *
@@ -281,7 +282,8 @@ light-sea asymmetry is `dbar - ubar = a`. The densities themselves have no zerot
 not integrable on the unit interval (`not_intervalIntegrable_invSeaModelPdf`). So
 `PDF.valenceNumber` of this model, a difference of two zeroth `PDF.mellinMoment`s, is `0` for
 every flavour (`valenceNumber_invSeaModelPdf`), and
-`gottfriedSum_lightFlavorCharge_quarkAddAntiquark_of_regularity` does not apply to it. -/
+`gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_sub_mellinMoment_of_regularity` does not
+apply to it. -/
 def invSeaModelPdf (a : ℝ) : Pdf (Species LightFlavor) := fun s x _ =>
   (Set.Icc (0 : ℝ) 1).indicator (fun x => x⁻¹ + invSeaModelShift a s) x
 
@@ -358,7 +360,7 @@ theorem not_intervalIntegrable_invSeaModelPdf (a Q2 : ℝ) (s : Species LightFla
   · exact h0 (Set.left_mem_uIcc)
 
 /-- `invSeaModelPdf a` is not a regular density, so the Gottfried sum rule for it does not follow
-from `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_of_regularity`. -/
+from `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_sub_mellinMoment_of_regularity`. -/
 theorem not_regularity_invSeaModelPdf (a : ℝ) : ¬ Regularity (invSeaModelPdf a) := fun h =>
   not_intervalIntegrable_invSeaModelPdf a 0 (.antiquark u) (h.intervalIntegrable _ 0 0 1)
 
