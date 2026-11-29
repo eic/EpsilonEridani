@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.MeasureTheory.Integral.ExpDecay
 
 /-!
@@ -45,15 +45,18 @@ theorem setIntegral_piecewise_Ioi_const {E : Type*} [NormedAddCommGroup E] [Norm
     [CompleteSpace E] {b R : ℝ} (hbR : b ≤ R) (a : E) {f : ℝ → E}
     (hf : IntegrableOn f (Ioi R)) :
     ∫ r in Ioi b, (Ioi R).piecewise f (fun _ => a) r = (R - b) • a + ∫ r in Ioi R, f r := by
-  have hIoc : EqOn ((Ioi R).piecewise f fun _ => a) (fun _ => a) (Ioc b R) :=
-    fun r hr => piecewise_eq_of_notMem _ _ _ (notMem_Ioi.2 hr.2)
-  have hIoi : EqOn ((Ioi R).piecewise f fun _ => a) f (Ioi R) :=
-    fun r hr => piecewise_eq_of_mem _ _ _ hr
-  rw [← Ioc_union_Ioi_eq_Ioi hbR, setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-    ((integrableOn_const measure_Ioc_lt_top.ne).congr_fun hIoc.symm measurableSet_Ioc)
-    (hf.congr_fun hIoi.symm measurableSet_Ioi),
-    setIntegral_congr_fun measurableSet_Ioc hIoc, setIntegral_congr_fun measurableSet_Ioi hIoi,
-    setIntegral_const, Real.volume_real_Ioc_of_le hbR]
+  have hIoi : (volume.restrict (Ioi b)).restrict (Ioi R) = volume.restrict (Ioi R) := by
+    rw [Measure.restrict_restrict measurableSet_Ioi, inter_eq_left.2 (Ioi_subset_Ioi hbR)]
+  have hIoc : (volume.restrict (Ioi b)).restrict (Ioi R)ᶜ = volume.restrict (Ioc b R) := by
+    rw [Measure.restrict_restrict measurableSet_Ioi.compl, compl_Ioi, Iic_inter_Ioi]
+  have hfb : IntegrableOn f (Ioi R) (volume.restrict (Ioi b)) := by
+    rw [IntegrableOn, hIoi]
+    exact hf
+  have hab : IntegrableOn (fun _ => a) (Ioi R)ᶜ (volume.restrict (Ioi b)) := by
+    rw [IntegrableOn, hIoc]
+    exact integrableOn_const measure_Ioc_lt_top.ne
+  rw [integral_piecewise measurableSet_Ioi hfb hab, hIoi, hIoc, setIntegral_const,
+    Real.volume_real_Ioc_of_le hbR, add_comm]
 
 /-- The integral over the half-line `(b, ∞)` of the square of the function equal to `v` on
 `(R, ∞)` and to the constant `a` elsewhere, for `b ≤ R`, is `(R - b) * a ^ 2 + ∫_R^∞ v ^ 2`. -/
@@ -75,8 +78,10 @@ theorem setIntegral_Ioi_pow_mul_exp_neg_pos (n : ℕ) {a c : ℝ} (ha : 0 ≤ a)
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : a < r)
     have := ha.trans_lt hr
     positivity
-  · refine lt_of_lt_of_le (by simp [Real.volume_Ioi]) (measure_mono (s := Ioi a)
-      fun r (hr : r ∈ Ioi a) => ⟨(mul_pos (pow_pos (ha.trans_lt hr) n)
-        (Real.exp_pos _)).ne', hr⟩)
+  · have hsub : Ioi a ⊆ Function.support (fun r : ℝ => r ^ n * Real.exp (-c * r)) ∩ Ioi a :=
+      fun r (hr : a < r) => ⟨Function.mem_support.2
+        (mul_pos (pow_pos (ha.trans_lt hr) n) (Real.exp_pos _)).ne', hr⟩
+    calc (0 : ENNReal) < volume (Ioi a) := by rw [Real.volume_Ioi]; exact ENNReal.zero_lt_top
+      _ ≤ _ := measure_mono hsub
 
 end EpsilonEridani

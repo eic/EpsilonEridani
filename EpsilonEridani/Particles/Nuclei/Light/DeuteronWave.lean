@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.MeasureTheory.HalfLine
 public import EpsilonEridani.Mathematics.MeasureTheory.MemLp
 public import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
 # The deuteron radial wave function and the d-state probability
@@ -210,11 +211,13 @@ theorem sStateProbability_add_dStateProbability :
   rw [sStateProbability_def, dStateProbability_def, ← integral_add ψ.memLp_uS_Ioi.integrable_sq
     ψ.memLp_uD_Ioi.integrable_sq, ψ.normalized]
 
-theorem sStateProbability_nonneg : 0 ≤ ψ.sStateProbability :=
-  integral_nonneg fun _ => sq_nonneg _
+theorem sStateProbability_nonneg : 0 ≤ ψ.sStateProbability := by
+  rw [sStateProbability_def]
+  exact integral_nonneg fun _ => sq_nonneg _
 
-theorem dStateProbability_nonneg : 0 ≤ ψ.dStateProbability :=
-  integral_nonneg fun _ => sq_nonneg _
+theorem dStateProbability_nonneg : 0 ≤ ψ.dStateProbability := by
+  rw [dStateProbability_def]
+  exact integral_nonneg fun _ => sq_nonneg _
 
 theorem sStateProbability_le_one : ψ.sStateProbability ≤ 1 := by
   linarith [ψ.sStateProbability_add_dStateProbability, ψ.dStateProbability_nonneg]
@@ -233,14 +236,16 @@ theorem sStateProbability_mem_Icc : ψ.sStateProbability ∈ Icc (0 : ℝ) 1 :=
 /-- The s-state probability vanishes exactly when the s-wave amplitude vanishes almost
 everywhere on the half-line. -/
 theorem sStateProbability_eq_zero_iff :
-    ψ.sStateProbability = 0 ↔ ψ.uS =ᵐ[volume.restrict (Ioi 0)] 0 :=
-  integral_sq_eq_zero_iff ψ.memLp_uS_Ioi.integrable_sq
+    ψ.sStateProbability = 0 ↔ ψ.uS =ᵐ[volume.restrict (Ioi 0)] 0 := by
+  rw [sStateProbability_def]
+  exact integral_sq_eq_zero_iff ψ.memLp_uS_Ioi.integrable_sq
 
 /-- The d-state probability vanishes exactly when the d-wave amplitude vanishes almost
 everywhere on the half-line. -/
 theorem dStateProbability_eq_zero_iff :
-    ψ.dStateProbability = 0 ↔ ψ.uD =ᵐ[volume.restrict (Ioi 0)] 0 :=
-  integral_sq_eq_zero_iff ψ.memLp_uD_Ioi.integrable_sq
+    ψ.dStateProbability = 0 ↔ ψ.uD =ᵐ[volume.restrict (Ioi 0)] 0 := by
+  rw [dStateProbability_def]
+  exact integral_sq_eq_zero_iff ψ.memLp_uD_Ioi.integrable_sq
 
 /-! ### The quadrupole moment -/
 
@@ -262,9 +267,10 @@ theorem quadrupoleMoment_def :
 /-- A wave function with no d-state has no quadrupole moment. -/
 theorem quadrupoleMoment_eq_zero_of_dStateProbability_eq_zero
     (h : ψ.dStateProbability = 0) : ψ.quadrupoleMoment = 0 := by
-  rw [quadrupoleMoment_def, integral_eq_zero_of_ae, mul_zero]
-  filter_upwards [ψ.dStateProbability_eq_zero_iff.1 h] with r hr
-  simp [hr]
+  have h0 : (fun r => r ^ 2 * ψ.uD r * (√8 * ψ.uS r - ψ.uD r)) =ᵐ[volume.restrict (Ioi 0)] 0 := by
+    filter_upwards [ψ.dStateProbability_eq_zero_iff.1 h] with r hr
+    simp [hr]
+  rw [quadrupoleMoment_def, integral_eq_zero_of_ae h0, mul_zero]
 
 /-- A non-zero quadrupole moment forces a non-zero d-state probability: the deuteron's
 quadrupole moment is the evidence for the tensor force. -/
@@ -295,13 +301,15 @@ theorem hasAsymptoticSStateNormalization_iff {κ A : ℝ} :
 theorem HasAsymptoticSStateNormalization.unique {ψ : DeuteronWave} {κ A A' : ℝ}
     (h : ψ.HasAsymptoticSStateNormalization κ A) (h' : ψ.HasAsymptoticSStateNormalization κ A') :
     A = A' :=
-  tendsto_nhds_unique h h'
+  tendsto_nhds_unique (ψ.hasAsymptoticSStateNormalization_iff.1 h)
+    (ψ.hasAsymptoticSStateNormalization_iff.1 h')
 
 /-- The asymptotic normalisation depends only on the s-wave amplitude at large `r`. -/
 theorem HasAsymptoticSStateNormalization.congr' {ψ ψ' : DeuteronWave} {κ A : ℝ}
     (h : ψ.HasAsymptoticSStateNormalization κ A) (hψ : ψ.uS =ᶠ[atTop] ψ'.uS) :
     ψ'.HasAsymptoticSStateNormalization κ A :=
-  Tendsto.congr' (hψ.mono fun r hr => by rw [hr]) h
+  ψ'.hasAsymptoticSStateNormalization_iff.2 <|
+    (ψ.hasAsymptoticSStateNormalization_iff.1 h).congr' (hψ.mono fun r hr => by rw [hr])
 
 /-! ### The functionals of a wave function built on the half-line -/
 
@@ -449,20 +457,24 @@ theorem exists_hasAsymptoticSStateNormalization_quadrupoleMoment_eq_dStateProbab
       simpa only [hsq] using (exp_neg_integrableOn_Ioi R (by positivity : 0 < 2 * κ)).const_mul _
   have hlt : ∫ r in Ioi R, ((A * Real.exp (-κ * r)) ^ 2 + (A * Real.exp (-κ * r)) ^ 2)
       < 1 := by
-    simp only [hsq, ← two_mul, integral_const_mul]
-    rw [integral_exp_mul_Ioi (by linarith), neg_div_neg_eq, neg_mul, Real.exp_neg]
+    have htail : ∫ r in Ioi R, Real.exp (-(2 * κ) * r) = Real.exp (-(2 * κ) * R) / (2 * κ) := by
+      rw [integral_exp_mul_Ioi (by linarith), neg_div_neg_eq]
     have h2R : 2 * κ * R = A ^ 2 / κ + 1 := by
       simp only [R]; field_simp
     have hE : A ^ 2 / κ + 1 < Real.exp (2 * κ * R) := by
       linarith [Real.add_one_lt_exp (x := 2 * κ * R) (by positivity)]
-    have hEpos := Real.exp_pos (2 * κ * R)
-    rw [div_add_one hκ.ne', div_lt_iff₀ hκ] at hE
-    field_simp
-    nlinarith
+    have key : A ^ 2 < κ * Real.exp (2 * κ * R) := (div_lt_iff₀' hκ).1 (by linarith)
+    have hweight : ∫ r in Ioi R, ((A * Real.exp (-κ * r)) ^ 2 + (A * Real.exp (-κ * r)) ^ 2) =
+        A ^ 2 / (κ * Real.exp (2 * κ * R)) := by
+      simp only [hsq, ← two_mul, integral_const_mul]
+      rw [htail, neg_mul, Real.exp_neg]
+      field_simp
+    rw [hweight]
+    exact (div_lt_one (by positivity)).2 key
   obtain ⟨ψ₁, ψ₂, h₁S, -, h₂S, -, hQ₁, hQ₂, hP⟩ :=
     exists_eqOn_Ioi_quadrupoleMoment_eq_dStateProbability_ne hR hS hS hlt
   have hA₁ : ψ₁.HasAsymptoticSStateNormalization κ A := by
-    refine tendsto_const_nhds.congr' ?_
+    refine ψ₁.hasAsymptoticSStateNormalization_iff.2 (tendsto_const_nhds.congr' ?_)
     filter_upwards [eventually_gt_atTop R] with r hr
     simp only [h₁S hr]
     rw [mul_left_comm, ← Real.exp_add]
