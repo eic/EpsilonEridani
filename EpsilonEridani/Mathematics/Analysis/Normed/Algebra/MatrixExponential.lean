@@ -18,9 +18,8 @@ import EpsilonEridani.Mathematics.Data.Matrix.Basic
 This file extends `Mathlib.Analysis.Normed.Algebra.MatrixExponential` with two facts about the
 exponential of a matrix `A` with entries in a complete normed algebra `𝔸`:
 
-* its derivative along a scalar path, `u ↦ exp (u • A)`, together with the derivative of a
-  matrix path applied to a fixed vector. These say that `exp (u • A)` solves the linear
-  system `x' = A x`, in matrix form and applied to an initial vector;
+* its derivative along a scalar path, `u ↦ exp (u • A)`: this says that `exp (u • A)` solves
+  the linear system `x' = A x` in matrix form;
 * its entries on a row `i` whose off-diagonal entries vanish: such a row of `exp A` is
   `exp (A i i)` on the diagonal and zero elsewhere. This is the closed form of a component of a
   linear system whose evolution receives no contribution from any other component, e.g. a
@@ -34,15 +33,28 @@ as codomain, so the statements below are about the product topology on `Matrix m
 (`Matrix.Norms.Operator`) is installed locally inside the proofs only; it induces the product
 topology, and no matrix norm appears in any statement.
 
+Solving `x' = A x` for an initial vector also needs the derivative of a matrix path applied to
+that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
+`EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix`.
+
 ## Main results
 
 - `Matrix.hasDerivAt_exp_smul_const'`: `d/du exp (u • A) = A * exp (u • A)`.
 - `HasDerivAt.matrix_exp_smul_const'`: along a scalar path `f` with derivative `f'` at `t`,
   `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
-- `HasDerivAt.mulVec_const`: a differentiable (possibly rectangular) matrix path `M` applied to
-  a fixed vector `v` has derivative `M' *ᵥ v`.
 - `Matrix.exp_apply_of_row_apply_eq_zero_of_ne`: if the off-diagonal entries of row `i` of `A`
   vanish, row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere.
+
+## References
+
+The entrywise comparison of exponential series in
+`Matrix.exp_apply_of_row_apply_eq_zero_of_ne` follows the two steps
+`Matrix.exp_series_hasSum_exp_apply` and `Matrix.exp_apply_eq_of_forall_pow_apply_eq` of
+`TauCeti.Analysis.Normed.Algebra.MatrixExponential`: the exponential series is read off at a
+single entry, and the resulting sums are compared through the entries of the powers. That
+module cannot be imported here, because it and Physlib's
+`Physlib.Mathematics.ForMathlib.DataStructures.Matrix.LieTrace` both declare `Matrix.det_exp`,
+so the argument is reproved in this file.
 -/
 
 public section
@@ -98,26 +110,6 @@ theorem HasDerivAt.matrix_exp_smul_const' {f : 𝕜 → 𝕂} {f' : 𝕂} {t : �
   HasDerivAt.scomp t (Matrix.hasDerivAt_exp_smul_const' A (f t)) hf
 
 end RCLike
-
-open Matrix
-
-/-- A differentiable matrix path applied to a fixed vector: the derivative of `s ↦ M s *ᵥ v` at
-`t` is `M' *ᵥ v`. -/
-theorem HasDerivAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [NormedRing 𝔸]
-    [NormedAlgebra 𝕜 𝔸]
-    {M : 𝕜 → Matrix m n 𝔸} {M' : Matrix m n 𝔸} {t : 𝕜} (hM : HasDerivAt M M' t) (v : n → 𝔸) :
-    HasDerivAt (fun s => M s *ᵥ v) (M' *ᵥ v) t := by
-  have := Fintype.ofFinite m
-  open scoped Norms.Operator in
-  -- applying a matrix to `v` is a bounded linear map for the operator norm
-  let L := LinearMap.mkContinuous ((mulVecBilin 𝕜 𝕜).flip v : Matrix m n 𝔸 →ₗ[𝕜] m → 𝔸) ‖v‖
-    fun M => by
-      rw [LinearMap.flip_apply, mulVecBilin_apply, mul_comm]
-      exact linfty_opNorm_mulVec M v
-  have hL (M : Matrix m n 𝔸) : L M = M *ᵥ v := by
-    simp only [L, LinearMap.mkContinuous_apply, LinearMap.flip_apply, mulVecBilin_apply]
-  have h := L.hasFDerivAt.comp_hasDerivAt t hM
-  simpa only [Function.comp_def, hL] using h
 
 namespace Matrix
 
