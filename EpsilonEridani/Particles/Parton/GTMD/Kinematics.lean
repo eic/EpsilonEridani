@@ -133,14 +133,14 @@ relation `(1 - ξ²) t + 4 ξ² M² = -ΔT²`. -/
 lemma tMom_eq_iff (hξ : |K.skewness| ≠ 1) (t : ℝ) :
     K.tMom M = t ↔
       ‖K.deltaT‖ ^ 2 = -((1 - K.skewness ^ 2) * t + 4 * K.skewness ^ 2 * M ^ 2) := by
-  have h : 1 - K.skewness ^ 2 ≠ 0 := GPD.one_sub_sq_ne_zero hξ
+  have h : 1 - K.skewness ^ 2 ≠ 0 := Real.one_sub_sq_ne_zero hξ
   rw [tMom_def, div_eq_iff h]
   constructor <;> intro h <;> linarith
 
 /-- In the physical range `|ξ| < 1` the momentum transfer is bounded by the minimal momentum
 transfer, `t ≤ t₀(ξ)`. -/
 theorem tMom_le_tZero (hξ : |K.skewness| < 1) : K.tMom M ≤ tZero M K.skewness := by
-  have h : 0 < 1 - K.skewness ^ 2 := GPD.one_sub_sq_pos hξ
+  have h : 0 < 1 - K.skewness ^ 2 := Real.one_sub_sq_pos hξ
   rw [tMom_eq_tZero_sub, sub_le_self_iff]
   positivity
 
@@ -148,7 +148,7 @@ theorem tMom_le_tZero (hξ : |K.skewness| < 1) : K.tMom M ≤ tZero M K.skewness
 `ΔT = 0`; in the physical range `|ξ| < 1` this is where the bound `t ≤ t₀(ξ)` is attained. -/
 theorem tMom_eq_tZero_iff (hξ : |K.skewness| ≠ 1) :
     K.tMom M = tZero M K.skewness ↔ K.deltaT = 0 := by
-  have h : 1 - K.skewness ^ 2 ≠ 0 := GPD.one_sub_sq_ne_zero hξ
+  have h : 1 - K.skewness ^ 2 ≠ 0 := Real.one_sub_sq_ne_zero hξ
   rw [tMom_eq_tZero_sub, sub_eq_self, div_eq_zero_iff, or_iff_left h]
   simp
 
@@ -193,7 +193,7 @@ lemma tMom_eq_tZero_of_mem_zeroDeltaT (hK : K ∈ zeroDeltaT) :
 skewness and zero transverse momentum transfer. -/
 theorem tMom_eq_zero_iff (hM : M ≠ 0) (hξ : |K.skewness| ≠ 1) :
     K.tMom M = 0 ↔ K ∈ zeroSkewness ∩ zeroDeltaT := by
-  have h : 1 - K.skewness ^ 2 ≠ 0 := GPD.one_sub_sq_ne_zero hξ
+  have h : 1 - K.skewness ^ 2 ≠ 0 := Real.one_sub_sq_ne_zero hξ
   have h₁ : 0 ≤ 4 * K.skewness ^ 2 * M ^ 2 := by positivity
   have h₂ : 0 ≤ ‖K.deltaT‖ ^ 2 := by positivity
   rw [tMom_def, div_eq_zero_iff, or_iff_left h, neg_eq_zero,
@@ -267,7 +267,10 @@ variable (p p' k : Lorentz.Vector 3)
 
 @[simp]
 lemma x_ofMomenta :
-    (ofMomenta p p' k).x = plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p')) := (rfl)
+    (ofMomenta p p' k).x = 2 * plusComponent k / (plusComponent p + plusComponent p') := by
+  simp only [ofMomenta, plusComponent_smul, plusComponent_add]
+  rw [div_mul_eq_div_div, div_inv_eq_mul]
+  ring
 
 @[simp]
 lemma skewness_ofMomenta : (ofMomenta p p' k).skewness =
@@ -283,7 +286,7 @@ lemma deltaT_ofMomenta :
 /-- Exchanging the two hadrons reverses the skewness and the transverse momentum transfer. -/
 theorem reverse_ofMomenta : (ofMomenta p p' k).reverse = ofMomenta p' p k := by
   apply Kinematics.ext
-  · simp [add_comm p']
+  · simp [add_comm (plusComponent p')]
   · simp only [skewness_reverse, skewness_ofMomenta, add_comm (plusComponent p'), ← neg_div,
       neg_sub]
   · simp [add_comm p']
@@ -308,9 +311,8 @@ theorem ofMomenta_transverseBoost (v : E²) (hP : plusComponent p + plusComponen
 /-- If the plus components of both hadrons are positive, the skewness lies in `(-1, 1)`. -/
 lemma abs_skewness_ofMomenta_lt_one {p p' : Lorentz.Vector 3} (hp : 0 < plusComponent p)
     (hp' : 0 < plusComponent p') : |(ofMomenta p p' k).skewness| < 1 := by
-  have h : 0 < plusComponent p + plusComponent p' := add_pos hp hp'
-  rw [skewness_ofMomenta, abs_lt, lt_div_iff₀ h, div_lt_one h]
-  constructor <;> linarith
+  rw [skewness_ofMomenta]
+  exact Real.abs_sub_div_add_lt_one hp hp'
 
 /-- For off-forward kinematics whose light-like direction `n` defines the light-front plus
 component up to a scale `c`, `⟪n, q⟫ₘ = c q⁺`, the GTMD skewness is the skewness of the off-forward
@@ -383,14 +385,15 @@ theorem exists_ofMomenta_eq_iff :
       ((2⁻¹ : ℝ) • K.deltaT) with hp₀'
     have hT : transversePart ((2⁻¹ : ℝ) • (p₀ + p₀')) = 0 := by
       simp [hp₀, hp₀']
-    have hplus : plusComponent ((2⁻¹ : ℝ) • (p₀ + p₀')) = 1 := by
-      simp only [hp₀, hp₀', plusComponent_smul, plusComponent_add, plusComponent_ofLightFront]
+    have hplus : plusComponent p₀ + plusComponent p₀' = 2 := by
+      simp only [hp₀, hp₀', plusComponent_ofLightFront]
       ring
     refine ⟨p₀, p₀', ofLightFront K.x 0 K.kT, hshell _ (by linarith) _ (by rw [norm_neg, hhalf]),
       hshell _ (by linarith) _ hhalf, by rw [hp₀, plusComponent_ofLightFront]; linarith,
       by rw [hp₀', plusComponent_ofLightFront]; linarith, ?_⟩
     apply Kinematics.ext
-    · rw [x_ofMomenta, hplus, div_one, plusComponent_ofLightFront]
+    · rw [x_ofMomenta, plusComponent_ofLightFront, hplus]
+      ring
     · simp only [skewness_ofMomenta, hp₀, hp₀', plusComponent_ofLightFront]
       ring
     · rw [kT_ofMomenta, relativeTransverse_of_transversePart_eq_zero _ hT,

@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 
@@ -100,17 +101,6 @@ def tZero (M ξ : ℝ) : ℝ := -4 * ξ ^ 2 * M ^ 2 / (1 - ξ ^ 2)
 
 lemma tZero_def (M ξ : ℝ) : tZero M ξ = -4 * ξ ^ 2 * M ^ 2 / (1 - ξ ^ 2) := (rfl)
 
-/-- The denominator `1 - ξ²` of the minimal momentum transfer `t₀(ξ)` is non-zero away from
-`|ξ| = 1`. -/
-lemma one_sub_sq_ne_zero {ξ : ℝ} (hξ : |ξ| ≠ 1) : 1 - ξ ^ 2 ≠ 0 :=
-  sub_ne_zero.mpr (Ne.symm (sq_ne_one_iff.mpr
-    ⟨fun h' => hξ (by simp [h']), fun h' => hξ (by simp [h'])⟩))
-
-/-- The denominator `1 - ξ²` of the minimal momentum transfer `t₀(ξ)` is positive in the physical
-range `|ξ| < 1`. -/
-lemma one_sub_sq_pos {ξ : ℝ} (hξ : |ξ| < 1) : 0 < 1 - ξ ^ 2 :=
-  sub_pos.mpr ((sq_lt_one_iff_abs_lt_one ξ).mpr hξ)
-
 @[simp]
 lemma tZero_zero_right (M : ℝ) : tZero M 0 = 0 := by
   simp [tZero]
@@ -129,14 +119,14 @@ lemma tZero_neg_left (M ξ : ℝ) : tZero (-M) ξ = tZero M ξ := by
 
 /-- The minimal momentum transfer is non-positive in the physical range `|ξ| < 1`. -/
 lemma tZero_nonpos (M : ℝ) {ξ : ℝ} (hξ : |ξ| < 1) : tZero M ξ ≤ 0 := by
-  have h : 0 < 1 - ξ ^ 2 := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one ξ).mpr hξ)
+  have h : 0 < 1 - ξ ^ 2 := Real.one_sub_sq_pos hξ
   rw [tZero]
   exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg (ξ * M)]) h.le
 
 /-- At non-zero mass and non-zero skewness `|ξ| < 1` the minimal momentum transfer is negative,
 `t₀(ξ) < 0`. -/
 lemma tZero_neg {M ξ : ℝ} (hM : M ≠ 0) (hξ0 : ξ ≠ 0) (hξ : |ξ| < 1) : tZero M ξ < 0 := by
-  have h : 0 < 1 - ξ ^ 2 := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one ξ).mpr hξ)
+  have h : 0 < 1 - ξ ^ 2 := Real.one_sub_sq_pos hξ
   have hξM : 0 < ξ ^ 2 * M ^ 2 := by positivity
   rw [tZero_def]
   exact div_neg_of_neg_of_pos (by linarith) h
@@ -144,7 +134,7 @@ lemma tZero_neg {M ξ : ℝ} (hM : M ≠ 0) (hξ0 : ξ ≠ 0) (hξ : |ξ| < 1) :
 /-- For `|ξ| < 1`, `t ≤ t₀(ξ)` is equivalent to `(1 - ξ²) t + 4 ξ² M² ≤ 0`. -/
 lemma le_tZero_iff (M : ℝ) {ξ : ℝ} (hξ : |ξ| < 1) (t : ℝ) :
     t ≤ tZero M ξ ↔ (1 - ξ ^ 2) * t + 4 * ξ ^ 2 * M ^ 2 ≤ 0 := by
-  have h : 0 < 1 - ξ ^ 2 := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one ξ).mpr hξ)
+  have h : 0 < 1 - ξ ^ 2 := Real.one_sub_sq_pos hξ
   simp only [tZero_def M ξ, le_div_iff₀ h]
   constructor <;> intro h' <;> linarith
 
@@ -269,15 +259,8 @@ lemma minkowskiProduct_n_pPrime_eq :
 
 /-- Positivity of both plus-momenta bounds the skewness: `|ξ| < 1`. -/
 lemma abs_skewness_lt_one : |K.skewness| < 1 := by
-  have hp := K.minkowskiProduct_n_p_pos
-  have hp' := K.minkowskiProduct_n_pPrime_pos
-  have h : 0 < ⟪K.n, K.p⟫ₘ + ⟪K.n, K.pPrime⟫ₘ := add_pos hp hp'
-  simp only [skewness_eq_div, abs_lt]
-  constructor
-  · rw [lt_div_iff₀ h]
-    linarith
-  · rw [div_lt_one h]
-    linarith
+  rw [skewness_eq_div]
+  exact Real.abs_sub_div_add_lt_one K.minkowskiProduct_n_p_pos K.minkowskiProduct_n_pPrime_pos
 
 /-- For an elastic transition the average momentum is orthogonal to the transfer, `P · Δ = 0`. -/
 @[simp]
@@ -516,16 +499,24 @@ end
 variable (F : OffForwardKinematics 3 M) {c : ℝ}
 
 /-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
+`⟪n, q⟫ₘ = c q⁺`, the product of the scale with the plus component of the average momentum is
+non-zero. -/
+private theorem scale_mul_plusComponent_avgMomentum_ne_zero
+    (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) : c * plusComponent F.avgMomentum ≠ 0 := by
+  rw [← hn]
+  exact F.minkowskiProduct_n_avgMomentum_pos.ne'
+
+/-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
 `⟪n, q⟫ₘ = c q⁺`, the scale is non-zero. -/
 lemma scale_ne_zero_of_minkowskiProduct_n_eq_mul_plusComponent
     (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) : c ≠ 0 :=
-  left_ne_zero_of_mul (by rw [← hn]; exact F.minkowskiProduct_n_avgMomentum_pos.ne')
+  left_ne_zero_of_mul (F.scale_mul_plusComponent_avgMomentum_ne_zero hn)
 
 /-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
 `⟪n, q⟫ₘ = c q⁺`, the average momentum has non-zero light-front plus component. -/
 lemma plusComponent_avgMomentum_ne_zero (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) :
     plusComponent F.avgMomentum ≠ 0 :=
-  right_ne_zero_of_mul (by rw [← hn]; exact F.minkowskiProduct_n_avgMomentum_pos.ne')
+  right_ne_zero_of_mul (F.scale_mul_plusComponent_avgMomentum_ne_zero hn)
 
 /-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
 `⟪n, q⟫ₘ = c q⁺`, the vector `w = Δ + 2 ξ P` has vanishing light-front plus component. -/
