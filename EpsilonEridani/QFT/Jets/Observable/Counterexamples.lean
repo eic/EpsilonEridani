@@ -34,9 +34,9 @@ with observables that fail them. This file records the standard ones.
   is infrared safe exactly when the threshold is positive (`isInfraredSafe_thresholdCount_iff`):
   at a threshold `E₀ ≤ 0` arbitrarily soft particles of positive energy are counted
   (`not_isInfraredSafe_thresholdCount`). Weighting each particle by its energy instead of counting
-  the particles above a threshold gives the energy sum `∑ E p`, which for a linear `E` is collinear
-  safe (`isCollinearSafe_sum_map`), and for a continuous linear `E` infrared and collinear safe
-  (`isIRCSafe_sum_map`).
+  the particles above a threshold gives the energy sum `∑ E p`, which for a linear `E` is
+  collinear safe (`isCollinearSafe_multisetSum_map`), and for a continuous linear `E` infrared and
+  collinear safe (`isIRCSafe_multisetSum_map`).
 * The invariant mass squared `leadingPairMassSq g E s` of the two most energetic particles
   `leadingParticles E 2 s` of a final state (`EpsilonEridani.QFT.Jets.Observable.Leading`;
   between particles of equal energy the choice of pair is unspecified) is, for a nonzero linear
@@ -48,7 +48,8 @@ with observables that fail them. This file records the standard ones.
   with `z = 1 / 2` makes the two halves of `p` the leading pair
   (`leadingPairMassSq_cons_cons_of_lt`), and changes the invariant mass squared of the leading
   pair from `g (p + q) (p + q)` to `g p p`. The leading-particle energy is the energy of the
-  single leading particle (`leadingEnergy_eq_of_mem_leadingParticles`).
+  single leading particle, or `0` if that energy is negative
+  (`leadingEnergy_eq_of_mem_leadingParticles_one`).
 
 ## References
 
@@ -145,7 +146,7 @@ theorem le_leadingEnergy {E : V → ℝ} {s : Multiset V} {p : V} (hp : p ∈ s)
 
 /-- The leading-particle energy is the energy of the leading particle, or `0` if that energy is
 negative. -/
-theorem leadingEnergy_eq_of_mem_leadingParticles {E : V → ℝ} {s : Multiset V} {a : V}
+theorem leadingEnergy_eq_of_mem_leadingParticles_one {E : V → ℝ} {s : Multiset V} {a : V}
     (ha : a ∈ leadingParticles E 1 s) : leadingEnergy E s = max (E a) 0 := by
   classical
   have has : a ∈ s := Multiset.mem_of_le (leadingParticles_le E 1 s) ha

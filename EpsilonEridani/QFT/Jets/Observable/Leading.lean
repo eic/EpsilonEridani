@@ -26,7 +26,7 @@ only up to such ties:
 * every leading particle is at least as energetic as every particle outside it
   (`le_of_mem_leadingParticles`);
 * it is determined uniquely when the energies separate it strictly from the rest: the leading
-  set of `t + u` is `t` when the particles of `t` are each strictly more energetic than every
+  set of `t + u` is `t` when `t` has `k` particles, each strictly more energetic than every
   particle of `u` (`leadingParticles_eq_of_lt`).
 
 Observables built from the leading particles, such as the invariant mass of the two leading
@@ -47,7 +47,7 @@ separate the leading particles strictly from the rest (`leadingParticles_eq_of_l
 noncomputable def leadingParticles (E : V → ℝ) (k : ℕ) (s : Multiset V) : Multiset V :=
   ((s.sortOn fun p => OrderDual.toDual (E p)).take k : List V)
 
-theorem leadingParticles_def (E : V → ℝ) (k : ℕ) (s : Multiset V) :
+private theorem leadingParticles_def (E : V → ℝ) (k : ℕ) (s : Multiset V) :
     leadingParticles E k s = ((s.sortOn fun p => OrderDual.toDual (E p)).take k : List V) :=
   (rfl)
 

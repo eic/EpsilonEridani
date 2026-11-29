@@ -60,6 +60,7 @@ theorem sortOn_singleton (f : α → β) (a : α) : ({a} : Multiset α).sortOn f
   simp [sortOn]
 
 /-- The keys increase along `Multiset.sortOn f s`. -/
+@[simp]
 theorem pairwise_sortOn (f : α → β) (s : Multiset α) :
     (s.sortOn f).Pairwise fun a b => f a ≤ f b := by
   refine (List.pairwise_mergeSort (fun a b c hab hbc => ?_) (fun a b => ?_) _).imp
