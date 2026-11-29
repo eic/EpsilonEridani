@@ -112,11 +112,6 @@ theorem IsSwapFlavorCovariant.piMinus_eq_speciesSwapFlavor_piPlus
     F piMinus = PDF.speciesSwapFlavor u d (F piPlus) := by
   rw [← piPlus_swapFlavor_u_d_eq_piMinus, (isSwapFlavorCovariant_iff _ _ _).1 hI]
 
-/-- Isospin conjugation of the positive pion is its charge conjugation. -/
-theorem piPlus_swapFlavor_u_d_eq_chargeConj :
-    piPlus.swapFlavor LightFlavor.charge u d = piPlus.chargeConj :=
-  piPlus_swapFlavor_u_d_eq_piMinus.trans piMinus_eq_chargeConj_piPlus
-
 /-- **The positive pion under both covariances**: its densities are invariant under charge
 conjugation composed with the exchange of up and down, since isospin conjugation sends `π⁺` to
 `π⁻` and charge conjugation sends `π⁻` back to `π⁺`. -/

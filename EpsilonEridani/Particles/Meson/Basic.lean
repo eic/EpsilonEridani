@@ -350,6 +350,10 @@ theorem swapFlavor_involutive :
     Function.Involutive (fun M : PseudoscalarMeson Flavor => M.swapFlavor e i j) :=
   fun M => M.swapFlavor_swapFlavor e i j
 
+/-- The order of the two exchanged flavours does not matter. -/
+theorem swapFlavor_comm : M.swapFlavor e i j = M.swapFlavor e j i := by
+  ext <;> simp [Equiv.swap_comm]
+
 /-- Exchanging two flavours commutes with charge conjugation. -/
 theorem chargeConj_swapFlavor :
     (M.swapFlavor e i j).chargeConj = M.chargeConj.swapFlavor e i j := by
@@ -472,6 +476,11 @@ twice. -/
 theorem piPlus_swapFlavor_u_d_eq_piMinus :
     piPlus.swapFlavor LightFlavor.charge u d = piMinus := by
   ext <;> norm_num [piMinus_eq_chargeConj_piPlus]
+
+/-- Isospin conjugation of the positive pion is its charge conjugation. -/
+theorem piPlus_swapFlavor_u_d_eq_chargeConj :
+    piPlus.swapFlavor LightFlavor.charge u d = piPlus.chargeConj :=
+  piPlus_swapFlavor_u_d_eq_piMinus.trans piMinus_eq_chargeConj_piPlus
 
 theorem piMinus_swapFlavor_u_d_eq_piPlus :
     piMinus.swapFlavor LightFlavor.charge u d = piPlus := by

@@ -489,6 +489,13 @@ theorem IsSwapFlavorCovariant.swapFlavor_apply {e : Flavor → ℝ} {i j : Flavo
     (x Q2 : ℝ) : F (M.swapFlavor e i j) s x Q2 = F M (s.map (Equiv.swap i j)) x Q2 := by
   rw [hF M, PDF.speciesSwapFlavor_apply]
 
+/-- Covariance under the exchange of `i` and `j` is covariance under the exchange of `j` and
+`i`: the order of the two exchanged flavours does not matter, on the meson and on the species
+alike (`PseudoscalarMeson.swapFlavor_comm`, `PDF.speciesSwapFlavor_comm`). -/
+theorem IsSwapFlavorCovariant.comm {e : Flavor → ℝ} {i j : Flavor}
+    (hS : IsSwapFlavorCovariant e i j F) : IsSwapFlavorCovariant e j i F := fun M => by
+  rw [M.swapFlavor_comm e j i, hS M, PDF.speciesSwapFlavor_comm]
+
 /-- The valence model is covariant under the exchange of any two flavours. -/
 theorem isSwapFlavorCovariant_valenceModelPdf (e : Flavor → ℝ) (i j : Flavor) :
     IsSwapFlavorCovariant e i j (PseudoscalarMeson.valenceModelPdf (Flavor := Flavor)) :=
