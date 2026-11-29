@@ -39,7 +39,7 @@ the longitudinal one is not (`apply_transverseSpin_k_eq_zero`, `apply_longitudin
 the two are mutually orthogonal (`apply_longitudinalSpin_transverseSpin_eq_zero`).
 
 `Witness.longitudinalPol` and `Witness.transversePol` realise both configurations in
-three-dimensional Minkowski space; `Witness.kPolFour` is polarised kinematics on `ℝ⁴` with the
+three-dimensional Minkowski space; `Witness.polFour` is polarised kinematics on `ℝ⁴` with the
 Minkowski metric `Kinematics.Witness.gFour`.
 
 ## References
@@ -352,7 +352,7 @@ def transversePol : PolarizedKinematics gWit :=
 `S = (0, 0, 0, 1)`, which has `S·q = -1 ≠ 0`. The lepton line is the placeholder `k = q`,
 `k' = 0` (and `p' = 0`), so this is an algebraic non-degeneracy witness, not a physical
 event. -/
-def kPolFour : PolarizedKinematics gFour where
+def polFour : PolarizedKinematics gFour where
   p := ![1, 0, 0, 0]
   pPrime := 0
   k := ![1, 0, 1, 1]
@@ -363,19 +363,19 @@ def kPolFour : PolarizedKinematics gFour where
   spin_orthogonal := by simp
   spin_normalized := by simp
 
-@[simp] lemma kPolFour_p : kPolFour.p = ![1, 0, 0, 0] := (rfl)
+@[simp] lemma polFour_p : polFour.p = ![1, 0, 0, 0] := (rfl)
 
-@[simp] lemma kPolFour_q : kPolFour.q = ![1, 0, 1, 1] := (rfl)
+@[simp] lemma polFour_q : polFour.q = ![1, 0, 1, 1] := (rfl)
 
-@[simp] lemma kPolFour_S : kPolFour.S = ![0, 0, 0, 1] := (rfl)
+@[simp] lemma polFour_S : polFour.S = ![0, 0, 0, 1] := (rfl)
 
-@[simp] lemma kPolFour_M2 : kPolFour.M2 gFour = 1 := by simp [DisKinematics.M2_def]
+@[simp] lemma polFour_M2 : polFour.M2 gFour = 1 := by simp [DisKinematics.M2_def]
 
-@[simp] lemma kPolFour_Q2 : kPolFour.Q2 gFour = 1 := by simp [DisKinematics.Q2]
+@[simp] lemma polFour_Q2 : polFour.Q2 gFour = 1 := by simp [DisKinematics.Q2]
 
-@[simp] lemma kPolFour_xBj : kPolFour.xBj gFour = 1 / 2 := by simp [DisKinematics.xBj]
+@[simp] lemma polFour_xBj : polFour.xBj gFour = 1 / 2 := by simp [DisKinematics.xBj]
 
-lemma kPolFour_p_q : gFour kPolFour.p kPolFour.q = 1 := by simp
+lemma polFour_p_q : gFour polFour.p polFour.q = 1 := by simp
 
 end Witness
 

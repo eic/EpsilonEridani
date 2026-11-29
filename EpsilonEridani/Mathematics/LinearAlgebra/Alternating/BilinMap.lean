@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Alternating.Curry
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import EpsilonEridani.Mathematics.Data.Fin.VecNotation
 
 /-!
 # The bilinear map of an alternating map with all but two arguments fixed
@@ -40,16 +41,7 @@ public section
 
 namespace AlternatingMap
 
-/-- `Fin.cons_update` for `Matrix.vecCons`: an update of the tail moves out through `vecCons`. -/
-private theorem vecCons_update {α : Type*} {n : ℕ} (x : α) (p : Fin n → α) (i : Fin n) (y : α) :
-    Matrix.vecCons x (Function.update p i y) = Function.update (Matrix.vecCons x p) i.succ y :=
-  Fin.cons_update (α := fun _ => α) x p i y
-
-/-- A pair with a replaced second entry is an update of the original pair. -/
-private theorem vecCons_pair_eq_update {α : Type*} (a b x : α) :
-    ![a, x] = Function.update ![a, b] 1 x := by
-  ext i
-  fin_cases i <;> simp
+open Matrix (vecCons_update vecCons_pair_eq_update)
 
 section CommSemiring
 

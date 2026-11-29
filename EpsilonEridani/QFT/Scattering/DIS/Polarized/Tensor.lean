@@ -10,7 +10,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Kinematics
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearMap
-public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Determinant
+public import TauCeti.LinearAlgebra.Matrix.Determinant.FinFour
 
 /-!
 # The antisymmetric hadronic tensor of polarised DIS
@@ -42,16 +42,16 @@ If `E₁`, `E₂` are linearly independent, `M² > 0` and `p·q ≠ 0`, then `fr
 `g₁`, `g₂` (`fromG1G2_inj`), so it is non-zero unless both structure-function values vanish
 (`fromG1G2_ne_zero`) and a decomposition fixes the structure-function values
 (`IsG1G2Decomposition.unique`).
-`Witness.kPolFour` gives Minkowski kinematics on `ℝ⁴` where such probes exist for the volume form
-`ε = Matrix.detRowAlternating` (`Witness.spinUniquenessWit`).
+`Witness.polFour` gives Minkowski kinematics on `ℝ⁴` where such probes exist for the volume form
+`ε = (Pi.basisFun ℝ (Fin 4)).det` of the standard basis (`Witness.spinUniquenessWit`).
 
 ## Orientation
 
 An abstract `V` carrying only a bilinear form has no volume form, so the four-form `ε` is
 explicit data, as for `Tensors.Leptonic.lMuNuOdd`. Replacing `ε` by `-ε` flips the sign
-of both structures (`neg_spinStructureOne`, `neg_spinStructureTwo`) and of `fromG1G2`
-(`neg_fromG1G2`), hence of every asymmetry built from them (`IsG1G2Decomposition.neg`), so
-these signs are meaningful only once `ε` is fixed.
+of both structures (`spinStructureOne_neg`, `spinStructureTwo_neg`) and of `fromG1G2`
+(`fromG1G2_neg`), hence of every asymmetry built from them
+(`IsG1G2Decomposition.neg_orientation`), so these signs are meaningful only once `ε` is fixed.
 
 ## Not included
 
@@ -217,12 +217,12 @@ theorem isAlt_spinStructureTwo (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Polarize
   rw [h, ε.bilinMap_pair_neg_snd]
 
 /-- Reversing the orientation `ε ↦ -ε` negates `E₁`. -/
-@[simp] theorem neg_spinStructureOne (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
+@[simp] theorem spinStructureOne_neg (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
     spinStructureOne (-ε) K = -spinStructureOne ε K :=
   ε.neg_bilinMap _
 
 /-- Reversing the orientation `ε ↦ -ε` negates `E₂`. -/
-@[simp] theorem neg_spinStructureTwo (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
+@[simp] theorem spinStructureTwo_neg (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) :
     spinStructureTwo (-ε) K = -spinStructureTwo ε K :=
   ε.neg_bilinMap _
 
@@ -309,10 +309,10 @@ theorem tensorAssumptions_fromG1G2 (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Pola
   ring
 
 /-- Reversing the orientation `ε ↦ -ε` negates `fromG1G2`. -/
-@[simp] theorem neg_fromG1G2 (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) (g₁ g₂ : ℝ) :
+@[simp] theorem fromG1G2_neg (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g) (g₁ g₂ : ℝ) :
     fromG1G2 (-ε) K g₁ g₂ = -fromG1G2 ε K g₁ g₂ := by
   ext v w
-  simp only [fromG1G2_apply, LinearMap.neg_apply, neg_spinStructureOne, neg_spinStructureTwo]
+  simp only [fromG1G2_apply, LinearMap.neg_apply, spinStructureOne_neg, spinStructureTwo_neg]
   ring
 
 /-! ### The decomposition predicate -/
@@ -371,8 +371,8 @@ theorem reverse (h : IsG1G2Decomposition ε K G W) : IsG1G2Decomposition ε K.re
 
 /-- Under orientation reversal `ε ↦ -ε` a tensor decomposing on `E₁`, `E₂` is negated: `-W`
 decomposes with the same structure functions at the negated orientation. -/
-theorem neg (h : IsG1G2Decomposition ε K G W) : IsG1G2Decomposition (-ε) K G (-W) := by
-  rw [IsG1G2Decomposition, neg_fromG1G2, h.eq]
+theorem neg_orientation (h : IsG1G2Decomposition ε K G W) : IsG1G2Decomposition (-ε) K G (-W) := by
+  rw [IsG1G2Decomposition, fromG1G2_neg, h.eq]
 
 end IsG1G2Decomposition
 
@@ -425,7 +425,7 @@ theorem IsG1G2Decomposition.unique {ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ} {K : Pola
 
 namespace Witness
 
-open Matrix (detRowAlternating)
+open Kinematics.Witness (gFour)
 
 /-- The probe pair `(p + S, e₁)` on the witness, which sees `E₁` but not `E₂`. -/
 private def probeOne : (Fin 4 → ℝ) × (Fin 4 → ℝ) := (![1, 0, 0, 1], ![0, 1, 0, 0])
@@ -435,31 +435,39 @@ private def probeTwo : (Fin 4 → ℝ) × (Fin 4 → ℝ) := (![0, 1, 0, 0], ![0
 
 /-- `E₁(p + S, e₁) = 1` on the witness. -/
 private lemma spinStructureOne_probeOne_eq_one :
-    spinStructureOne detRowAlternating kPolFour probeOne.1 probeOne.2 = 1 := by
-  rw [spinStructureOne_apply, Matrix.detRowAlternating_fin_four]
+    spinStructureOne (Pi.basisFun ℝ (Fin 4)).det polFour probeOne.1 probeOne.2 = 1 := by
+  rw [spinStructureOne_apply, Pi.basisFun_det_apply, Matrix.det_fin_four]
   norm_num [probeOne]
 
-/-- `E₂(p + S, e₁) = 0` on the witness, since `(p·q) S − (S·q) p = p + S` there. -/
+/-- `E₂(p + S, e₁) = 0` on the witness: there `(p·q) S − (S·q) p = p + S`, one of the vectors
+fixed in `E₂`. -/
 private lemma spinStructureTwo_probeOne_eq_zero :
-    spinStructureTwo detRowAlternating kPolFour probeOne.1 probeOne.2 = 0 := by
-  rw [spinStructureTwo_apply, Matrix.detRowAlternating_fin_four]
-  norm_num [probeOne]
+    spinStructureTwo (Pi.basisFun ℝ (Fin 4)).det polFour probeOne.1 probeOne.2 = 0 := by
+  have h : probeOne.1 =
+      gFour polFour.p polFour.q • polFour.S - gFour polFour.S polFour.q • polFour.p := by
+    ext i
+    fin_cases i <;> norm_num [probeOne]
+  rw [h]
+  simpa only [spinStructureTwo, Matrix.cons_val_one, Matrix.cons_val_fin_one] using
+    (Pi.basisFun ℝ (Fin 4)).det.bilinMap_apply_left_eq_zero
+      ![polFour.q, gFour polFour.p polFour.q • polFour.S - gFour polFour.S polFour.q • polFour.p]
+      1 probeOne.2
 
-/-- `E₁(e₁, S) = 0` on the witness. -/
+/-- `E₁(e₁, S) = 0` on the witness, since `E₁` annihilates `S`. -/
 private lemma spinStructureOne_probeTwo_eq_zero :
-    spinStructureOne detRowAlternating kPolFour probeTwo.1 probeTwo.2 = 0 := by
-  rw [spinStructureOne_apply, Matrix.detRowAlternating_fin_four]
-  norm_num [probeTwo]
+    spinStructureOne (Pi.basisFun ℝ (Fin 4)).det polFour probeTwo.1 probeTwo.2 = 0 := by
+  simpa only [probeTwo, polFour_S] using
+    spinStructureOne_apply_S_right_eq_zero (Pi.basisFun ℝ (Fin 4)).det polFour probeTwo.1
 
 /-- `E₂(e₁, S) = 1` on the witness. -/
 private lemma spinStructureTwo_probeTwo_eq_one :
-    spinStructureTwo detRowAlternating kPolFour probeTwo.1 probeTwo.2 = 1 := by
-  rw [spinStructureTwo_apply, Matrix.detRowAlternating_fin_four]
+    spinStructureTwo (Pi.basisFun ℝ (Fin 4)).det polFour probeTwo.1 probeTwo.2 = 1 := by
+  rw [spinStructureTwo_apply, Pi.basisFun_det_apply, Matrix.det_fin_four]
   norm_num [probeTwo]
 
 /-- **`SpinUniquenessAssumptions` is satisfiable.** The pair `(p + S, e₁)` sees only `E₁` and
 the pair `(e₁, S)` sees only `E₂`. -/
-def spinUniquenessWit : SpinUniquenessAssumptions detRowAlternating kPolFour where
+def spinUniquenessWit : SpinUniquenessAssumptions (Pi.basisFun ℝ (Fin 4)).det polFour where
   v₁ := probeOne.1
   w₁ := probeOne.2
   apply₁₁_ne_zero := by rw [spinStructureOne_probeOne_eq_one]; exact one_ne_zero
@@ -470,18 +478,19 @@ def spinUniquenessWit : SpinUniquenessAssumptions detRowAlternating kPolFour whe
   apply₂₂_ne_zero := by rw [spinStructureTwo_probeTwo_eq_one]; exact one_ne_zero
 
 /-- On the witness, `E₁` and `E₂` are linearly independent. -/
-theorem linearIndependent_spinStructureOne_spinStructureTwo_kPolFour :
+theorem linearIndependent_spinStructureOne_spinStructureTwo_polFour :
     LinearIndependent ℝ
-      ![spinStructureOne detRowAlternating kPolFour, spinStructureTwo detRowAlternating kPolFour] :=
+      ![spinStructureOne (Pi.basisFun ℝ (Fin 4)).det polFour,
+        spinStructureTwo (Pi.basisFun ℝ (Fin 4)).det polFour] :=
   spinUniquenessWit.linearIndependent
 
 /-- On the witness, `fromG1G2` is non-zero unless both structure-function values vanish. -/
-theorem fromG1G2_kPolFour_ne_zero (g₁ g₂ : ℝ) (h : g₁ ≠ 0 ∨ g₂ ≠ 0) :
-    fromG1G2 detRowAlternating kPolFour g₁ g₂ ≠ 0 :=
-  fromG1G2_ne_zero detRowAlternating kPolFour g₁ g₂
-    linearIndependent_spinStructureOne_spinStructureTwo_kPolFour
-    (by rw [kPolFour_M2]; exact one_pos)
-    (by rw [kPolFour_p_q]; exact one_ne_zero) h
+theorem fromG1G2_polFour_ne_zero (g₁ g₂ : ℝ) (h : g₁ ≠ 0 ∨ g₂ ≠ 0) :
+    fromG1G2 (Pi.basisFun ℝ (Fin 4)).det polFour g₁ g₂ ≠ 0 :=
+  fromG1G2_ne_zero (Pi.basisFun ℝ (Fin 4)).det polFour g₁ g₂
+    linearIndependent_spinStructureOne_spinStructureTwo_polFour
+    (by rw [polFour_M2]; exact one_pos)
+    (by rw [polFour_p_q]; exact one_ne_zero) h
 
 end Witness
 
