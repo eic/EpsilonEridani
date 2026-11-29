@@ -18,7 +18,8 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.Basic
   (`spatialPart_sub_ofTemporalComponent`).
 
 * The additivity of the time component and of the spatial part, `(u + v)⁰ = u⁰ + v⁰` and
-  `(u + v).spatialPart = u.spatialPart + v.spatialPart` (`timeComponent_add`, `spatialPart_add`);
+  `(u + v).spatialPart = u.spatialPart + v.spatialPart` (`timeComponent_add`, `spatialPart_add`),
+  and their behaviour under negation (`timeComponent_neg`, `spatialPart_neg`);
   the closure of collinearity under sums, `(u + v).spatialPart = (a + b) • n` when
   `u.spatialPart = a • n` and `v.spatialPart = b • n`
   (`spatialPart_add_eq_smul_of_spatialPart_eq_smul`); and the component `⟪v.spatialPart, n⟫ = a`
@@ -93,6 +94,20 @@ lemma timeComponent_add {d : ℕ} (u v : Vector d) :
 This is not a `@[simp]` lemma, for the reason given at `spatialPart_sub`. -/
 lemma spatialPart_add {d : ℕ} (u v : Vector d) :
     (u + v).spatialPart = u.spatialPart + v.spatialPart := by
+  ext i
+  simp
+
+/-- The time component of a negated vector is the negated time component.
+
+This is not a `@[simp]` lemma: the reducible `timeComponent` head unfolds to a component, which
+`neg_apply` already rewrites. -/
+lemma timeComponent_neg {d : ℕ} (v : Vector d) : (-v).timeComponent = -v.timeComponent :=
+  neg_apply v (Sum.inl 0)
+
+/-- The spatial part of a negated vector is the negated spatial part.
+
+This is not a `@[simp]` lemma, for the reason given at `spatialPart_sub`. -/
+lemma spatialPart_neg {d : ℕ} (v : Vector d) : (-v).spatialPart = -v.spatialPart := by
   ext i
   simp
 

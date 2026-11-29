@@ -111,11 +111,8 @@ particular, a past-directed `v` with `|v_∥| < -v⁰` has the rapidity of the f
 @[simp]
 theorem rapidity_neg_left (v : Vector d) (n : EuclideanSpace ℝ (Fin d)) :
     (-v).rapidity n = v.rapidity n := by
-  have hs : (-v).spatialPart = -v.spatialPart := by
-    ext i
-    simp
-  have ht : (-v).timeComponent = -v.timeComponent := by simp
-  rw [rapidity_def, rapidity_def, hs, ht, inner_neg_left, mul_neg, neg_div_neg_eq]
+  rw [rapidity_def, rapidity_def, spatialPart_neg, timeComponent_neg, inner_neg_left, mul_neg,
+    neg_div_neg_eq]
 
 /-- Reversing the axis reverses the sign of the rapidity: `v.rapidity (-n) = -v.rapidity n`. -/
 @[simp]
