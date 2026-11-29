@@ -30,13 +30,14 @@ with observables that fail them. This file records the standard ones.
 * The number `thresholdCount E E₀ s` of particles whose energy exceeds a threshold `E₀` is, for a
   nonzero linear energy functional `E`, not collinear safe for any threshold
   (`not_isCollinearSafe_thresholdCount`): a particle of energy `2 (|E₀| + 1)` splits into two
-  halves that are both above the threshold. For a nonzero continuous linear energy functional it
-  is infrared safe exactly when the threshold is positive (`isInfraredSafe_thresholdCount_iff`):
+  halves that are both above the threshold. For a nonzero linear energy functional continuous at
+  `0` it is infrared safe exactly when the threshold is positive
+  (`isInfraredSafe_thresholdCount_iff`):
   at a threshold `E₀ ≤ 0` arbitrarily soft particles of positive energy are counted
   (`not_isInfraredSafe_thresholdCount`). Weighting each particle by its energy instead of counting
-  the particles above a threshold gives the energy sum `∑ E p`, which for a linear `E` is
-  collinear safe (`isCollinearSafe_multisetSum_map`), and for a continuous linear `E` infrared and
-  collinear safe (`isIRCSafe_multisetSum_map`).
+  the particles above a threshold gives the energy sum `∑ E p`, which for an additive `E`, such as
+  a linear one, is collinear safe (`isCollinearSafe_multisetSum_map`), and for a continuous
+  additive `E` infrared and collinear safe (`isIRCSafe_multisetSum_map`).
 * The invariant mass squared `leadingPairMassSq g E s` of the two most energetic particles
   `leadingParticles E 2 s` of a final state (`EpsilonEridani.QFT.Jets.Observable.Leading`;
   between particles of equal energy the choice of pair is unspecified) is, for a nonzero linear
@@ -147,23 +148,11 @@ theorem le_leadingEnergy {E : V → ℝ} {s : Multiset V} {p : V} (hp : p ∈ s)
 /-- The leading-particle energy is the energy of the leading particle, or `0` if that energy is
 negative. -/
 theorem leadingEnergy_eq_of_mem_leadingParticles_one {E : V → ℝ} {s : Multiset V} {a : V}
-    (ha : a ∈ leadingParticles E 1 s) : leadingEnergy E s = max (E a) 0 := by
-  classical
-  have has : a ∈ s := Multiset.mem_of_le (leadingParticles_le E 1 s) ha
-  -- The leading set of a nonempty final state is a single particle, hence `{a}`.
-  have hL : leadingParticles E 1 s = {a} := by
-    have hpos := Multiset.card_pos_iff_exists_mem.2 ⟨a, has⟩
-    obtain ⟨x, hx⟩ : ∃ x, leadingParticles E 1 s = {x} :=
-      Multiset.card_eq_one.1 (by rw [card_leadingParticles]; omega)
-    rw [hx] at ha ⊢
-    rw [Multiset.mem_singleton.1 ha]
-  refine le_antisymm (leadingEnergy_le_iff.2 ⟨le_max_right _ _, fun p hp => ?_⟩)
-    (max_le (le_leadingEnergy has) (leadingEnergy_nonneg E s))
-  rcases Multiset.mem_add.1 (Multiset.mem_of_le Multiset.le_sub_add hp) with hp | hp
-  · exact (le_of_mem_leadingParticles ha hp).trans (le_max_left _ _)
-  · rw [hL, Multiset.mem_singleton] at hp
-    rw [hp]
-    exact le_max_left _ _
+    (ha : a ∈ leadingParticles E 1 s) : leadingEnergy E s = max (E a) 0 :=
+  le_antisymm (leadingEnergy_le_iff.2 ⟨le_max_right _ _, fun _ hp =>
+      (le_of_mem_leadingParticles_one_of_mem ha hp).trans (le_max_left _ _)⟩)
+    (max_le (le_leadingEnergy (Multiset.mem_of_le (leadingParticles_le E 1 s) ha))
+      (leadingEnergy_nonneg E s))
 
 /-- The leading-particle energy of the union of two final states is the larger of the two. -/
 @[simp]
@@ -296,16 +285,13 @@ theorem not_isInfraredSafe_thresholdCount [TopologicalSpace V] [ContinuousSMul �
   have := tendsto_nhds_unique ((isInfraredSafe_def.1 h 0).comp hsoft) hcount
   simp at this
 
-/-- For a nonzero continuous linear energy functional, the number of particles above a threshold
-`E₀` is infrared safe if and only if the threshold is positive. -/
+/-- For a nonzero linear energy functional that is continuous at `0`, the number of particles above
+a threshold `E₀` is infrared safe if and only if the threshold is positive. -/
 theorem isInfraredSafe_thresholdCount_iff [TopologicalSpace V] [ContinuousSMul ℝ V]
-    {E : V →L[ℝ] ℝ} (hE : E ≠ 0) {E₀ : ℝ} :
-    IsInfraredSafe (thresholdCount E E₀) ↔ 0 < E₀ := by
-  refine ⟨fun h => not_le.1 fun hE₀ => ?_,
-    isInfraredSafe_thresholdCount (E.continuous.tendsto' 0 0 (map_zero E))⟩
-  rw [← ContinuousLinearMap.coe_coe] at h
-  refine not_isInfraredSafe_thresholdCount (E := (E : V →ₗ[ℝ] ℝ)) ?_ hE₀ h
-  exact fun h0 => hE (ContinuousLinearMap.coe_injective (by simpa using h0))
+    {E : V →ₗ[ℝ] ℝ} (hE : E ≠ 0) (hc : Tendsto E (𝓝 0) (𝓝 0)) {E₀ : ℝ} :
+    IsInfraredSafe (thresholdCount E E₀) ↔ 0 < E₀ :=
+  ⟨fun h => not_le.1 fun hE₀ => not_isInfraredSafe_thresholdCount hE hE₀ h,
+    isInfraredSafe_thresholdCount hc⟩
 
 end Linear
 
@@ -360,7 +346,7 @@ theorem leadingPairMassSq_cons_cons_of_lt (g : LinearMap.BilinForm ℝ V) {E : V
     · exact hp
     · rw [Multiset.mem_singleton.1 ha]
       exact hq
-  rw [leadingPairMassSq_def, hs, leadingParticles_eq_of_lt (by simp) hlt, invariantMassSq_def]
+  rw [leadingPairMassSq_def, hs, leadingParticles_add_of_lt (by simp) hlt, invariantMassSq_def]
   simp
 
 /-- The invariant mass squared of the two most energetic particles is not collinear safe whenever
