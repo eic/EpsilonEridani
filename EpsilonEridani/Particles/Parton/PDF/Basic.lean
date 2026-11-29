@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Joseph Tooby-Smith. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joseph Tooby-Smith
+Authors: Joseph Tooby-Smith, Wouter Deconinck
 -/
 module
 
@@ -34,6 +34,13 @@ abbrev Pdf (Flavor : Type) : Type := Flavor → ℝ → ℝ → ℝ
 /-- The Mellin moment used by evolution and sum-rule interfaces. -/
 def mellinMoment (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) : ℝ :=
   ∫ x in Set.Icc (0 : ℝ) 1, x ^ n * f i x Q2
+
+/-- The zeroth Mellin moment is the integral of the density over the physical support. Not a
+`simp` lemma: `mellinMoment` stays folded under `simp`, as in `mellinMoment_comap` and
+`mellinMoment_weight`. -/
+lemma mellinMoment_zero_eq_integral (f : Pdf Flavor) (i : Flavor) (Q2 : ℝ) :
+    mellinMoment f 0 i Q2 = ∫ x in Set.Icc (0 : ℝ) 1, f i x Q2 := by
+  simp only [mellinMoment, pow_zero, one_mul]
 
 /-- Structural assumptions for a collinear PDF object.
 
@@ -68,6 +75,18 @@ lemma mellinMoment_integrable
     (f : Pdf Flavor) (h : Assumptions f) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
   MeasureTheory.Integrable (fun x : ℝ => x ^ n * f i x Q2) :=
   h.momentIntegrable n i Q2
+
+/-- The zeroth minus the first Mellin moment is the integral of `(1 - x) f(x)` over `[0, 1]`:
+`∫₀¹ f - ∫₀¹ x f = ∫₀¹ (1 - x) f`. -/
+lemma mellinMoment_zero_sub_mellinMoment_one_eq_setIntegral_one_sub_mul {f : Pdf Flavor}
+    {i : Flavor} {Q2 : ℝ}
+    (h : MeasureTheory.IntegrableOn (fun x => f i x Q2) (Set.Icc 0 1)) :
+    mellinMoment f 0 i Q2 - mellinMoment f 1 i Q2 =
+      ∫ x in Set.Icc (0 : ℝ) 1, (1 - x) * f i x Q2 := by
+  have hx : MeasureTheory.IntegrableOn (fun x => x * f i x Q2) (Set.Icc 0 1) :=
+    h.continuousOn_mul continuousOn_id isCompact_Icc
+  simp only [mellinMoment, pow_zero, one_mul, pow_one, sub_mul]
+  exact (MeasureTheory.integral_sub h hx).symm
 
 /-! ### The analytic/physical split of `Assumptions`
 
@@ -115,6 +134,12 @@ lemma Assumptions.isPartonDensity {f : Pdf Flavor} (h : Assumptions f) :
 lemma Assumptions.regularity {f : Pdf Flavor} (h : Assumptions f) : Regularity f :=
   { measurable := h.measurable, momentIntegrable := h.momentIntegrable }
 
+/-- Under the analytic assumptions, each density is integrable: the zeroth Mellin-moment
+integrand. -/
+lemma Regularity.integrable {f : Pdf Flavor} (h : Regularity f) (i : Flavor) (Q2 : ℝ) :
+    MeasureTheory.Integrable (fun x : ℝ => f i x Q2) := by
+  simpa only [pow_zero, one_mul] using h.momentIntegrable 0 i Q2
+
 /-- The split is exact: `Assumptions` is the conjunction of the physical and the analytic
 half, with no residue. -/
 lemma assumptions_iff {f : Pdf Flavor} :
@@ -124,6 +149,13 @@ lemma assumptions_iff {f : Pdf Flavor} :
       nonneg := h.1.nonneg
       measurable := h.2.measurable
       momentIntegrable := h.2.momentIntegrable }⟩
+
+/-- A density of a regular family is integrable on every set, in particular on the physical
+support `[0, 1]`, which is the form in which the regularity of a density feeds the
+integrability statements of the structure-function layer. -/
+lemma Regularity.integrableOn {f : Pdf Flavor} (h : Regularity f) (i : Flavor) (Q2 : ℝ)
+    {s : Set ℝ} : MeasureTheory.IntegrableOn (fun x : ℝ => f i x Q2) s :=
+  (h.integrable i Q2).integrableOn
 
 /-- Sum-rule assumptions used by the PDF interfaces. -/
 structure SumRuleAssumptions [Fintype Flavor] (f : Pdf Flavor) : Type where
@@ -329,6 +361,26 @@ lemma mellinMoment_add {n : ℕ} {i : ι} {Q2 : ℝ}
   simp only [Pi.add_apply, mul_add]
 
 end Add
+
+/-! ### Domination by a regular density
+
+A polarized distribution such as a helicity or a transversity density is not a `Pdf` in the
+probabilistic sense, but positivity bounds it in absolute value by the unpolarized density. Such a
+bound transfers the analytic half of the assumptions from the unpolarized density to the
+polarized one, leaving only measurability to supply. -/
+
+/-- A measurable distribution bounded in absolute value by a regular density is regular: every
+Mellin-moment integrand is dominated by the corresponding integrand of the density. -/
+lemma Regularity.of_abs_le {f g : Pdf Flavor} (hf : Regularity f)
+    (hm : ∀ i Q2, MeasureTheory.AEStronglyMeasurable (fun x : ℝ => g i x Q2))
+    (hle : ∀ i x Q2, |g i x Q2| ≤ f i x Q2) : Regularity g where
+  measurable := hm
+  momentIntegrable n i Q2 := by
+    refine (hf.momentIntegrable n i Q2).mono
+      ((continuous_pow n).aestronglyMeasurable.mul (hm i Q2)) (Filter.Eventually.of_forall
+        fun x => ?_)
+    simp only [norm_mul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left ((hle i x Q2).trans (le_abs_self _)) (abs_nonneg _)
 
 end PDF
 end Parton
