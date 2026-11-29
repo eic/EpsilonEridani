@@ -479,10 +479,10 @@ theorem exists_hasAsymptoticSStateNormalization_quadrupoleMoment_eq_dStateProbab
       r ^ 2 * (A * Real.exp (-κ * r)) * (√8 * (A * Real.exp (-κ * r)) - A * Real.exp (-κ * r))
         = A ^ 2 * (√8 - 1) * (r ^ 2 * Real.exp (-(2 * κ) * r)) by rw [← hexp]; ring),
       integral_const_mul]
-    have := setIntegral_Ioi_pow_mul_exp_neg_pos 2 hR.le (by positivity : 0 < 2 * κ)
-    have := pow_pos (abs_pos.2 hA) 2
-    rw [sq_abs] at this
-    positivity
+    have hint : 0 < ∫ r in Ioi R, r ^ 2 * Real.exp (-(2 * κ) * r) :=
+      setIntegral_Ioi_pow_mul_exp_neg_pos 2 hR.le (by positivity)
+    have hA2 : 0 < A ^ 2 := sq_pos_of_ne_zero hA
+    exact mul_pos (by norm_num) (mul_pos (mul_pos hA2 h8) hint)
   exact ⟨ψ₁, ψ₂, hA₁, hA₁.congr' hψ, hpos, hQ₁.trans hQ₂.symm, hP⟩
 
 end DeuteronWave

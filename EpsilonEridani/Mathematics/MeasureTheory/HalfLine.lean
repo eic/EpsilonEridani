@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.MeasureTheory.Integral.ExpDecay
 
 /-!
 # Functions and integrals on a real half-line
@@ -67,10 +68,9 @@ theorem setIntegral_piecewise_Ioi_const_sq {b R : ℝ} (hbR : b ≤ R) (a : ℝ)
 /-- The integral `∫_a^∞ r ^ n * exp (-c * r) dr` is positive for `0 ≤ a` and `0 < c`. -/
 theorem setIntegral_Ioi_pow_mul_exp_neg_pos (n : ℕ) {a c : ℝ} (ha : 0 ≤ a) (hc : 0 < c) :
     0 < ∫ r in Ioi a, r ^ n * Real.exp (-c * r) := by
-  have hint : IntegrableOn (fun r : ℝ => r ^ n * Real.exp (-c * r)) (Ioi a) :=
-    ((integrableOn_rpow_mul_exp_neg_mul_rpow (s := n) (p := 1)
-      (neg_one_lt_zero.trans_le n.cast_nonneg) one_pos hc).mono_set (Ioi_subset_Ioi ha)).congr_fun
-      (fun r _ => by simp [Real.rpow_one, Real.rpow_natCast]) measurableSet_Ioi
+  have hint : IntegrableOn (fun r : ℝ => r ^ n * Real.exp (-c * r)) (Ioi a) := by
+    simpa only [neg_mul] using
+      (TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi n hc).mono_set (Ioi_subset_Ioi ha)
   refine (setIntegral_pos_iff_support_of_nonneg_ae ?_ hint).2 ?_
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : a < r)
     have := ha.trans_lt hr
