@@ -143,7 +143,7 @@ lemma Model.addQuarkPolynomialProfile_E (M : Model Flavor) (p : Polynomial ℝ) 
   (rfl)
 
 /-- Outside physical skewness `Model.addQuarkPolynomialProfile` leaves `H` unchanged. -/
-lemma Model.addQuarkPolynomialProfile_H_of_one_lt_abs (M : Model Flavor) (p : Polynomial ℝ)
+lemma Model.addQuarkPolynomialProfile_H_of_one_lt_abs_skewness (M : Model Flavor) (p : Polynomial ℝ)
     {i : Flavor} {x xi t : ℝ} (hxi : 1 < |xi|) :
     (M.addQuarkPolynomialProfile p).H i x xi t = M.H i x xi t := by
   simp [hxi]
@@ -156,7 +156,7 @@ lemma Model.addQuarkPolynomialProfile_H_of_notMem_Icc (M : Model Flavor) (p : Po
 
 /-- On the quark half `[0, 1]` and at physical skewness, `Model.addQuarkPolynomialProfile` adds
 `p` itself to `H`, at every flavour and momentum transfer. -/
-lemma Model.addQuarkPolynomialProfile_H_of_mem_Icc_of_abs_le_one (M : Model Flavor)
+lemma Model.addQuarkPolynomialProfile_H_of_mem_Icc_of_abs_skewness_le_one (M : Model Flavor)
     (p : Polynomial ℝ) {i : Flavor} {x xi t : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) (hxi : |xi| ≤ 1) :
     (M.addQuarkPolynomialProfile p).H i x xi t = M.H i x xi t + p.eval x := by
   simp [not_lt.mpr hxi, Set.indicator_of_mem hx]
@@ -171,7 +171,8 @@ lemma Model.assumptions_addQuarkPolynomialProfile {M : Model Flavor} (hM : Assum
   supportE i x xi t hx := by
     rw [Model.addQuarkPolynomialProfile_E, hM.supportE i x xi t hx]
   skewnessBound i x xi t hxi := by
-    rw [M.addQuarkPolynomialProfile_H_of_one_lt_abs p hxi, Model.addQuarkPolynomialProfile_E]
+    rw [M.addQuarkPolynomialProfile_H_of_one_lt_abs_skewness p hxi,
+      Model.addQuarkPolynomialProfile_E]
     exact hM.skewnessBound i x xi t hxi
 
 /-- `Model.addQuarkPolynomialProfile` preserves integrability of `H` on the support interval:
@@ -180,7 +181,8 @@ lemma Model.integrableOn_addQuarkPolynomialProfile_H {M : Model Flavor} (p : Pol
     {i : Flavor} {xi t : ℝ} (hM : IntegrableOn (fun x => M.H i x xi t) (Icc (-1) 1)) :
     IntegrableOn (fun x => (M.addQuarkPolynomialProfile p).H i x xi t) (Icc (-1) 1) := by
   by_cases hxi : 1 < |xi|
-  · exact hM.congr_fun (fun x _ => (M.addQuarkPolynomialProfile_H_of_one_lt_abs p hxi).symm)
+  · exact hM.congr_fun
+      (fun x _ => (M.addQuarkPolynomialProfile_H_of_one_lt_abs_skewness p hxi).symm)
       measurableSet_Icc
   · have hp : Integrable ((Icc (0 : ℝ) 1).indicator fun y => p.eval y) :=
       p.continuous.integrableOn_Icc.integrable_indicator measurableSet_Icc
@@ -197,7 +199,7 @@ lemma mellinMomentH_addQuarkPolynomialProfile {M : Model Flavor} (p : Polynomial
       = x ^ n * M.H i x xi t + (Icc (0 : ℝ) 1).indicator (fun y => y ^ n * p.eval y) x := by
     intro x
     by_cases hx : x ∈ Icc (0 : ℝ) 1
-    · rw [M.addQuarkPolynomialProfile_H_of_mem_Icc_of_abs_le_one p hx hxi,
+    · rw [M.addQuarkPolynomialProfile_H_of_mem_Icc_of_abs_skewness_le_one p hx hxi,
         Set.indicator_of_mem hx, mul_add]
     · rw [M.addQuarkPolynomialProfile_H_of_notMem_Icc p hx, Set.indicator_of_notMem hx, add_zero]
   have hind : IntegrableOn ((Icc (0 : ℝ) 1).indicator fun y => y ^ n * p.eval y) (Icc (-1) 1) :=
@@ -210,10 +212,10 @@ lemma mellinMomentH_addQuarkPolynomialProfile {M : Model Flavor} (p : Polynomial
 
 /-- Outside physical skewness the moments of `Model.addQuarkPolynomialProfile M p` are those
 of `M`. -/
-lemma mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs (M : Model Flavor)
+lemma mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs_skewness (M : Model Flavor)
     (p : Polynomial ℝ) (n : ℕ) {i : Flavor} {xi t : ℝ} (hxi : 1 < |xi|) :
     mellinMomentH (M.addQuarkPolynomialProfile p) n i xi t = mellinMomentH M n i xi t := by
-  simp only [mellinMomentH_eq_integral, M.addQuarkPolynomialProfile_H_of_one_lt_abs p hxi]
+  simp only [mellinMomentH_eq_integral, M.addQuarkPolynomialProfile_H_of_one_lt_abs_skewness p hxi]
 
 /-- **No finite set of Mellin moments determines a GPD.** For every GPD model `M₁` satisfying
 `GPD.Assumptions` with `H` integrable on the support interval at every flavour, skewness and
@@ -251,14 +253,14 @@ theorem exists_model_forall_le_mellinMomentH_eq_and_H_not_ae_eq {M₁ : Model Fl
   have heval : ∀ (i : Flavor) (x xi t : ℝ), x ∈ Icc (0 : ℝ) 1 → |xi| ≤ 1 →
       M₁.H i x xi t = (M₁.addQuarkPolynomialProfile p).H i x xi t → p.eval x = 0 :=
     fun i x xi t hx hxi h => by
-      rw [M₁.addQuarkPolynomialProfile_H_of_mem_Icc_of_abs_le_one p hx hxi] at h
+      rw [M₁.addQuarkPolynomialProfile_H_of_mem_Icc_of_abs_skewness_le_one p hx hxi] at h
       linarith
   refine ⟨M₁.addQuarkPolynomialProfile p, Model.assumptions_addQuarkPolynomialProfile hM₁ p,
     fun i xi t => Model.integrableOn_addQuarkPolynomialProfile_H p (hint i xi t), ?_, ?_, ?_⟩
   · intro n hn i xi t
     rcases le_or_gt |xi| 1 with hxi | hxi
     · rw [mellinMomentH_addQuarkPolynomialProfile p n (hint i xi t) hxi, hmom n hn, add_zero]
-    · rw [mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs M₁ p n hxi]
+    · rw [mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs_skewness M₁ p n hxi]
   · -- Agreement almost everywhere on `[-1, 1]` would force `p` to vanish almost everywhere on
     -- the quark half, which `p` does not.
     intro i xi t hxi hae
