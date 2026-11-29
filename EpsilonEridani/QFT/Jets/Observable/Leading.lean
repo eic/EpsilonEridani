@@ -24,7 +24,7 @@ only up to such ties:
   (`leadingParticles_of_card_le`), and it is empty for `k = 0` or `s = 0`
   (`leadingParticles_zero_left`, `leadingParticles_zero_right`), while it is nonempty for `k ≠ 0`
   and `s ≠ 0` (`leadingParticles_ne_zero`), a single particle for `k = 1`
-  (`exists_eq_singleton_leadingParticles_one`);
+  (`exists_leadingParticles_one_eq_singleton`);
 * every leading particle is at least as energetic as every particle outside it
   (`le_of_mem_leadingParticles_of_mem_sub`), or, without decidable equality on `V`, as every
   particle of `s` that is not itself leading
@@ -91,8 +91,8 @@ theorem leadingParticles_ne_zero {E : V → β} {k : ℕ} {s : Multiset V} (hk :
   rw [← Multiset.card_pos, card_leadingParticles]
   omega
 
-/-- A nonempty final state has a single most energetic particle. -/
-theorem exists_eq_singleton_leadingParticles_one {E : V → β} {s : Multiset V} (hs : s ≠ 0) :
+/-- The `1` leading particles of a nonempty final state are a single particle. -/
+theorem exists_leadingParticles_one_eq_singleton {E : V → β} {s : Multiset V} (hs : s ≠ 0) :
     ∃ a, leadingParticles E 1 s = {a} := by
   have := Multiset.card_pos.2 hs
   exact Multiset.card_eq_one.1 (by rw [card_leadingParticles]; omega)
@@ -138,7 +138,7 @@ theorem le_of_mem_leadingParticles_one_of_mem {E : V → β} {s : Multiset V} {a
     (ha : a ∈ leadingParticles E 1 s) (hb : b ∈ s) : E b ≤ E a := by
   refine (le_or_mem_leadingParticles_of_mem_leadingParticles_of_mem ha hb).elim id fun hb' => ?_
   -- Both `a` and `b` lie in the single-particle leading set, so they coincide.
-  obtain ⟨x, hx⟩ := exists_eq_singleton_leadingParticles_one (E := E) (s := s)
+  obtain ⟨x, hx⟩ := exists_leadingParticles_one_eq_singleton (E := E) (s := s)
     (by rintro rfl; simp at hb)
   rw [hx, Multiset.mem_singleton] at ha hb'
   rw [ha, hb']

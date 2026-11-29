@@ -26,7 +26,9 @@ with observables that fail them. This file records the standard ones.
   collinear safe (`not_isCollinearSafe_leadingEnergy`): splitting a particle of energy `E p ≥ 0`
   with fraction `z` replaces its contribution `E p` by `max z (1 - z) * E p`
   (`leadingEnergy_splitCollinear`), which for `z ∈ [0, 1]` is at most `E p`, so already
-  `z = 1 / 2` on a single particle of positive energy witnesses the failure.
+  `z = 1 / 2` on a single particle of positive energy witnesses the failure. The leading-particle
+  energy is the energy of a leading particle `leadingParticles E 1 s`, or `0` if that energy is
+  negative (`leadingEnergy_eq_of_mem_leadingParticles_one`).
 * The number `thresholdCount E E₀ s` of particles whose energy exceeds a threshold `E₀` is, for a
   nonzero linear energy functional `E`, not collinear safe for any threshold
   (`not_isCollinearSafe_thresholdCount`): a particle of energy `2 (|E₀| + 1)` splits into two
@@ -44,13 +46,11 @@ with observables that fail them. This file records the standard ones.
   energy functional `E`, collinear safe if and only if the bilinear form `g` is alternating,
   `g q q = 0` for every `q`, so that every invariant mass vanishes
   (`isCollinearSafe_leadingPairMassSq_iff`). For the Minkowski metric it is therefore not
-  collinear safe. The explicit witness (`not_isCollinearSafe_leadingPairMassSq`) is a
+  collinear safe. The explicit witness (`not_isCollinearSafe_leadingPairMassSq_of_ne`) is a
   two-particle state `{p, q}` with `2 E q < E p` and `g (p + q) (p + q) ≠ g p p`: splitting `p`
   with `z = 1 / 2` makes the two halves of `p` the leading pair
   (`leadingPairMassSq_cons_cons_of_lt`), and changes the invariant mass squared of the leading
-  pair from `g (p + q) (p + q)` to `g p p`. The leading-particle energy is the energy of the
-  single leading particle, or `0` if that energy is negative
-  (`leadingEnergy_eq_of_mem_leadingParticles_one`).
+  pair from `g (p + q) (p + q)` to `g p p`.
 
 ## References
 
@@ -299,28 +299,28 @@ end Linear
 
 section Linear
 
-variable [AddCommGroup V] [Module ℝ V]
+variable [AddCommGroup V] [Module ℝ V] {β : Type*} [LinearOrder β]
 
 /-- The invariant mass squared `g P P` of the total momentum `P` of the two most energetic
 particles of a final state, as measured by an energy function `E`. A final state of at most two
 particles is its own leading pair (`leadingParticles_of_card_le`); between particles of equal
 energy the choice of pair is unspecified (`leadingParticles`), and it is determined when two
 particles are strictly more energetic than the rest (`leadingPairMassSq_cons_cons_of_lt`). -/
-noncomputable def leadingPairMassSq (g : LinearMap.BilinForm ℝ V) (E : V → ℝ) : Observable V :=
+noncomputable def leadingPairMassSq (g : LinearMap.BilinForm ℝ V) (E : V → β) : Observable V :=
   fun s => invariantMassSq g (leadingParticles E 2 s)
 
-theorem leadingPairMassSq_def (g : LinearMap.BilinForm ℝ V) (E : V → ℝ) (s : Multiset V) :
+theorem leadingPairMassSq_def (g : LinearMap.BilinForm ℝ V) (E : V → β) (s : Multiset V) :
     leadingPairMassSq g E s = invariantMassSq g (leadingParticles E 2 s) :=
   (rfl)
 
 @[simp]
-theorem leadingPairMassSq_zero (g : LinearMap.BilinForm ℝ V) (E : V → ℝ) :
+theorem leadingPairMassSq_zero (g : LinearMap.BilinForm ℝ V) (E : V → β) :
     leadingPairMassSq g E 0 = 0 := by
   simp [leadingPairMassSq_def, invariantMassSq_def]
 
 /-- A single particle is its own leading pair, so its leading-pair mass squared is `g p p`. -/
 @[simp]
-theorem leadingPairMassSq_singleton (g : LinearMap.BilinForm ℝ V) (E : V → ℝ) (p : V) :
+theorem leadingPairMassSq_singleton (g : LinearMap.BilinForm ℝ V) (E : V → β) (p : V) :
     leadingPairMassSq g E {p} = g p p := by
   rw [leadingPairMassSq_def, leadingParticles_of_card_le (by simp), invariantMassSq_def,
     Multiset.sum_singleton]
@@ -328,7 +328,7 @@ theorem leadingPairMassSq_singleton (g : LinearMap.BilinForm ℝ V) (E : V → �
 /-- A two-particle state is its own leading pair, so its leading-pair mass squared is the invariant
 mass squared `g (p + q) (p + q)` of the pair. -/
 @[simp]
-theorem leadingPairMassSq_pair (g : LinearMap.BilinForm ℝ V) (E : V → ℝ) (p q : V) :
+theorem leadingPairMassSq_pair (g : LinearMap.BilinForm ℝ V) (E : V → β) (p q : V) :
     leadingPairMassSq g E (p ::ₘ {q}) = g (p + q) (p + q) := by
   rw [leadingPairMassSq_def, leadingParticles_of_card_le (by simp), invariantMassSq_def]
   simp
@@ -336,7 +336,7 @@ theorem leadingPairMassSq_pair (g : LinearMap.BilinForm ℝ V) (E : V → ℝ) (
 /-- When two particles `p` and `q` are each strictly more energetic than every particle of `s`,
 they are the leading pair of `p ::ₘ q ::ₘ s`, whose invariant mass squared is
 `g (p + q) (p + q)`. -/
-theorem leadingPairMassSq_cons_cons_of_lt (g : LinearMap.BilinForm ℝ V) {E : V → ℝ} {p q : V}
+theorem leadingPairMassSq_cons_cons_of_lt (g : LinearMap.BilinForm ℝ V) {E : V → β} {p q : V}
     {s : Multiset V} (hp : ∀ b ∈ s, E b < E p) (hq : ∀ b ∈ s, E b < E q) :
     leadingPairMassSq g E (p ::ₘ q ::ₘ s) = g (p + q) (p + q) := by
   have hs : p ::ₘ q ::ₘ s = (p ::ₘ {q}) + s := by simp
@@ -353,7 +353,7 @@ theorem leadingPairMassSq_cons_cons_of_lt (g : LinearMap.BilinForm ℝ V) {E : V
 a two-particle state `{p, q}` with `2 E q < E p` has an invariant mass squared different from
 `g p p`: splitting `p` with `z = 1 / 2` makes the two halves of `p` the leading pair, whose total
 momentum is `p`. -/
-theorem not_isCollinearSafe_leadingPairMassSq {g : LinearMap.BilinForm ℝ V}
+theorem not_isCollinearSafe_leadingPairMassSq_of_ne {g : LinearMap.BilinForm ℝ V}
     {E : V →ₗ[ℝ] ℝ} {p q : V} (hpq : 2 * E q < E p) (hg : g (p + q) (p + q) ≠ g p p) :
     ¬ IsCollinearSafe (leadingPairMassSq g E) := by
   intro h
@@ -389,10 +389,10 @@ theorem isCollinearSafe_leadingPairMassSq_iff {g : LinearMap.BilinForm ℝ V}
     rw [hp₀, map_smul, smul_eq_mul]; linarith [le_abs_self (E q), abs_nonneg (E q)]
   -- One of the two witnesses `{p₀, q}` and `{p₀, 2 • q}` changes the leading-pair mass.
   by_cases h₁ : g (p₀ + q) (p₀ + q) = g p₀ p₀
-  · refine not_isCollinearSafe_leadingPairMassSq hE₂ (fun h₂ => hq ?_) h
+  · refine not_isCollinearSafe_leadingPairMassSq_of_ne hE₂ (fun h₂ => hq ?_) h
     simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul] at h₁ h₂
     linarith
-  · exact not_isCollinearSafe_leadingPairMassSq hE₁ h₁ h
+  · exact not_isCollinearSafe_leadingPairMassSq_of_ne hE₁ h₁ h
 
 end Linear
 

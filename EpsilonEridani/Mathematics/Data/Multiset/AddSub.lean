@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Multiset.AddSub
 
 /-!
-# Differences of multisets of equal cardinality
+# Nonempty differences of multisets
 
 A multiset `s` that differs from a multiset `t` of at most its cardinality contains an element,
 counted with multiplicity, that `t` lacks: `s - t` is nonempty

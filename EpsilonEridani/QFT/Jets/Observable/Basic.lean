@@ -382,6 +382,15 @@ theorem isInfraredSafe_multisetSum [AddCommMonoid V] [TopologicalSpace V] [Conti
   simp only [Multiset.sum_cons]
   simpa using (tendsto_id : Tendsto id (𝓝 (0 : V)) (𝓝 0)).add_const s.sum
 
+/-- The sum `∑ E p` over the particles of a final state of a continuous additive function `E` of
+the momenta, such as a continuous linear energy functional, is infrared safe: it is `E` of the
+total momentum. -/
+theorem isInfraredSafe_multisetSum_map [AddCommMonoid V] [TopologicalSpace V] [ContinuousAdd V]
+    {F : Type*} [AddCommMonoid X] [TopologicalSpace X] [FunLike F V X] [AddMonoidHomClass F V X]
+    (E : F) (hE : Continuous E) : IsInfraredSafe fun s : Multiset V => (s.map E).sum := by
+  simp_rw [← map_multiset_sum]
+  exact isInfraredSafe_multisetSum.map hE
+
 variable [AddCommGroup V] [Module ℝ V]
 
 /-- The invariant mass squared of a final state with respect to a bilinear form `g` (the
@@ -426,10 +435,8 @@ the momenta, such as a continuous linear energy functional, is infrared and coll
 `E` of the total momentum. -/
 theorem isIRCSafe_multisetSum_map [TopologicalSpace V] [ContinuousAdd V] {F : Type*}
     [AddCommMonoid X] [TopologicalSpace X] [FunLike F V X] [AddMonoidHomClass F V X] (E : F)
-    (hE : Continuous E) : IsIRCSafe fun s : Multiset V => (s.map E).sum := by
-  refine ⟨isCollinearSafe_multisetSum_map E, ?_⟩
-  simp_rw [← map_multiset_sum]
-  exact isInfraredSafe_multisetSum.map hE
+    (hE : Continuous E) : IsIRCSafe fun s : Multiset V => (s.map E).sum :=
+  ⟨isCollinearSafe_multisetSum_map E, isInfraredSafe_multisetSum_map E hE⟩
 
 /-- The invariant mass squared is infrared and collinear safe for any jointly continuous bilinear
 form `g`. -/

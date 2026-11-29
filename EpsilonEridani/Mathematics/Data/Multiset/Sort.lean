@@ -62,12 +62,8 @@ theorem sortOn_singleton (f : α → β) (a : α) : ({a} : Multiset α).sortOn f
 /-- The keys increase along `Multiset.sortOn f s`. -/
 @[simp]
 theorem pairwise_sortOn (f : α → β) (s : Multiset α) :
-    (s.sortOn f).Pairwise fun a b => f a ≤ f b := by
-  refine (List.pairwise_mergeSort (fun a b c hab hbc => ?_) (fun a b => ?_) _).imp
-    of_decide_eq_true
-  · simp only [decide_eq_true_eq] at hab hbc ⊢
-    exact hab.trans hbc
-  · simpa using le_total (f a) (f b)
+    (s.sortOn f).Pairwise fun a b => f a ≤ f b :=
+  List.pairwise_mergeSort' (f ⁻¹'o (· ≤ ·)) s.toList
 
 /-- A list along which the keys increase strictly is the sorted list of its own multiset: with
 distinct keys the order of `Multiset.sortOn f` is determined. -/
