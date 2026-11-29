@@ -160,7 +160,8 @@ theorem tracePart_total_of_diracEq (hn : Fintype.card n = 4) (hg : g.IsSymm)
     (hγ : ∀ μ, (β * γ μ).IsHermitian) {M : Matrix m m ℂ} {ψ : m → ℂ} {Dψ : n → m → ℂ}
     (h : diracOpApply g γ Dψ = M *ᵥ ψ) (F : ι → Matrix n n ℝ) :
     tracePart g (total g β γ ψ Dψ F) = ((star ψ ⬝ᵥ (β * M) *ᵥ ψ).re / 4) • g := by
-  rw [tracePart_apply, trace_total_of_diracEq hn hg hγ h, hn]
+  rw [tracePart_total_of_diracEq_of_trace_gluonPart_eq_zero hg hγ h
+    ((trace_gluonPart_eq_zero_iff g F).2 (.inl hn)), hn]
   norm_num
 
 /-- When the gluon part is traceless, as it is in four spacetime dimensions or when
