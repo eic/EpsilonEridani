@@ -943,6 +943,18 @@ lemma diracBilinear_smul (c : ℂ) (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) 
     diracBilinear ψ (c • Γ) χ = c * diracBilinear ψ Γ χ := by
   simp [diracBilinear_def, smul_mulVec, dotProduct_smul]
 
+/-- A Dirac bilinear commutes with negation of its matrix. -/
+@[simp]
+lemma diracBilinear_neg (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    diracBilinear ψ (-Γ) χ = -diracBilinear ψ Γ χ := by
+  simp [diracBilinear_def, neg_mulVec]
+
+/-- A Dirac bilinear commutes with subtraction in its matrix. -/
+@[simp]
+lemma diracBilinear_sub (ψ χ : Fin 4 → ℂ) (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
+    diracBilinear ψ (Γ - Γ') χ = diracBilinear ψ Γ χ - diracBilinear ψ Γ' χ := by
+  simp [sub_eq_add_neg]
+
 /-- A Dirac bilinear commutes with negation of its left spinor. -/
 @[simp]
 lemma diracBilinear_neg_left (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
@@ -969,7 +981,6 @@ lemma diracBilinear_sub_right (ψ χ χ' : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (
 
 /-- A vertex ending in `P_L` sees only the left-handed part of the right spinor:
 `\bar{ψ} Γ P_L (P_L χ) = \bar{ψ} Γ P_L χ`. -/
-@[simp high]
 lemma diracBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear ψ (Γ * leftChiralProjector) (leftChiralProjector *ᵥ χ) =
@@ -978,7 +989,6 @@ lemma diracBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec
 
 /-- A vertex ending in `P_L` annihilates a right-handed right spinor:
 `\bar{ψ} Γ P_L (P_R χ) = 0`. -/
-@[simp high]
 lemma diracBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_eq_zero
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear ψ (Γ * leftChiralProjector) (rightChiralProjector *ᵥ χ) = 0 := by
@@ -987,7 +997,6 @@ lemma diracBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_eq_zero
 
 /-- A vertex starting with `P_R` sees only the left-handed part of the left spinor, since
 `\overline{P_L ψ} = \bar{ψ} P_R`: `\overline{P_L ψ} P_R Γ χ = \bar{ψ} P_R Γ χ`. -/
-@[simp high]
 lemma diracBilinear_leftChiralProjector_mulVec_rightChiralProjector_mul
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear (leftChiralProjector *ᵥ ψ) (rightChiralProjector * Γ) χ =
@@ -997,7 +1006,6 @@ lemma diracBilinear_leftChiralProjector_mulVec_rightChiralProjector_mul
 
 /-- A vertex starting with `P_R` annihilates a right-handed left spinor:
 `\overline{P_R ψ} P_R Γ χ = 0`. -/
-@[simp high]
 lemma diracBilinear_rightChiralProjector_mulVec_rightChiralProjector_mul_eq_zero
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear (rightChiralProjector *ᵥ ψ) (rightChiralProjector * Γ) χ = 0 := by

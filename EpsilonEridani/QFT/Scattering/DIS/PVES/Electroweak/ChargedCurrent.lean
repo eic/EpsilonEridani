@@ -94,23 +94,37 @@ lemma flavorBilinear_def (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : 
 
 /-- The flavor-summed bilinear is additive in the vertex. -/
 @[simp]
-lemma flavorBilinear_add (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+lemma flavorBilinear_add_vertex (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
     (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
     flavorBilinear V u d (Γ + Γ') = flavorBilinear V u d Γ + flavorBilinear V u d Γ' := by
   simp only [flavorBilinear_def, diracBilinear_add, mul_add, Finset.sum_add_distrib]
 
 /-- The flavor-summed bilinear is linear in the vertex. -/
 @[simp]
-lemma flavorBilinear_smul (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+lemma flavorBilinear_smul_vertex (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
     (c : ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     flavorBilinear V u d (c • Γ) = c * flavorBilinear V u d Γ := by
   simp only [flavorBilinear_def, diracBilinear_smul, Finset.mul_sum, mul_left_comm]
 
 /-- The flavor-summed bilinear with the zero vertex vanishes. -/
 @[simp]
-lemma flavorBilinear_zero (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) :
+lemma flavorBilinear_zero_vertex (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) :
     flavorBilinear V u d 0 = 0 := by
   simp only [flavorBilinear_def, diracBilinear_zero, mul_zero, Finset.sum_const_zero]
+
+/-- The flavour-summed bilinear commutes with negation of the vertex. -/
+@[simp]
+lemma flavorBilinear_neg_vertex (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V u d (-Γ) = -flavorBilinear V u d Γ := by
+  simp only [flavorBilinear_def, diracBilinear_neg, mul_neg, Finset.sum_neg_distrib]
+
+/-- The flavour-summed bilinear commutes with subtraction in the vertex. -/
+@[simp]
+lemma flavorBilinear_sub_vertex (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V u d (Γ - Γ') = flavorBilinear V u d Γ - flavorBilinear V u d Γ' := by
+  simp [sub_eq_add_neg]
 
 /-- A matrix acting on the down-type spinors moves into the vertex:
 `Σᵢⱼ ū_i Γ V_ij (M d_j) = Σᵢⱼ ū_i (Γ M) V_ij d_j`. -/
@@ -176,6 +190,50 @@ lemma flavorBilinear_zero_down (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
   simp only [flavorBilinear_def, Pi.zero_apply, diracBilinear_zero_right, mul_zero,
     Finset.sum_const_zero]
 
+/-- The flavour-summed bilinear commutes with negation of the up-type spinors. -/
+@[simp]
+lemma flavorBilinear_neg_up (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V (-u) d Γ = -flavorBilinear V u d Γ := by
+  simp only [flavorBilinear_def, Pi.neg_apply, diracBilinear_neg_left, mul_neg,
+    Finset.sum_neg_distrib]
+
+/-- The flavour-summed bilinear commutes with negation of the down-type spinors. -/
+@[simp]
+lemma flavorBilinear_neg_down (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V u (-d) Γ = -flavorBilinear V u d Γ := by
+  simp only [flavorBilinear_def, Pi.neg_apply, diracBilinear_neg_right, mul_neg,
+    Finset.sum_neg_distrib]
+
+/-- The flavour-summed bilinear commutes with subtraction in the up-type spinors. -/
+@[simp]
+lemma flavorBilinear_sub_up (V : Matrix ι κ ℂ) (u u' : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V (u - u') d Γ = flavorBilinear V u d Γ - flavorBilinear V u' d Γ := by
+  simp [sub_eq_add_neg]
+
+/-- The flavour-summed bilinear commutes with subtraction in the down-type spinors. -/
+@[simp]
+lemma flavorBilinear_sub_down (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d d' : κ → Fin 4 → ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V u (d - d') Γ = flavorBilinear V u d Γ - flavorBilinear V u d' Γ := by
+  simp [sub_eq_add_neg]
+
+/-- The flavour-summed bilinear commutes with negation of the mixing matrix. -/
+@[simp]
+lemma flavorBilinear_neg_mixing (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear (-V) u d Γ = -flavorBilinear V u d Γ := by
+  simp only [flavorBilinear_def, Matrix.neg_apply, neg_mul, Finset.sum_neg_distrib]
+
+/-- The flavour-summed bilinear commutes with subtraction in the mixing matrix. -/
+@[simp]
+lemma flavorBilinear_sub_mixing (V W : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear (V - W) u d Γ = flavorBilinear V u d Γ - flavorBilinear W u d Γ := by
+  simp only [flavorBilinear_def, Matrix.sub_apply, sub_mul, Finset.sum_sub_distrib]
+
 /-- The flavour-summed bilinear with the zero mixing matrix vanishes. -/
 @[simp]
 lemma flavorBilinear_zero_mixing (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
@@ -203,14 +261,10 @@ the flavour-summed bilinear is `c ū_i Γ d_j`. -/
 lemma flavorBilinear_single [DecidableEq ι] [DecidableEq κ] (i : ι) (j : κ) (c : ℂ)
     (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     flavorBilinear (single i j c) u d Γ = c * diracBilinear (u i) Γ (d j) := by
-  rw [flavorBilinear_def, Finset.sum_eq_single i (fun i' _ hi' => ?_) (by simp),
-    Finset.sum_eq_single j (fun j' _ hj' => ?_) (by simp), single_apply_same]
-  · rw [single_apply_of_col_ne _ _ (Ne.symm hj'), zero_mul]
-  · simp only [single_apply_of_row_ne (Ne.symm hi'), zero_mul, Finset.sum_const_zero]
+  simp [flavorBilinear_def, single_apply, ite_and, Finset.sum_ite_eq]
 
 /-- A vertex ending in `P_L` sees only the left-handed parts of the down-type spinors:
 `Σᵢⱼ ū_i Γ P_L V_ij (P_L d_j) = Σᵢⱼ ū_i Γ P_L V_ij d_j`. -/
-@[simp high]
 lemma flavorBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec_down (V : Matrix ι κ ℂ)
     (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     flavorBilinear V u (fun j => leftChiralProjector *ᵥ d j) (Γ * leftChiralProjector) =
@@ -219,7 +273,6 @@ lemma flavorBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec_down (V 
 
 /-- A vertex ending in `P_L` annihilates right-handed down-type spinors:
 `Σᵢⱼ ū_i Γ P_L V_ij (P_R d_j) = 0`. -/
-@[simp high]
 lemma flavorBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_down_eq_zero
     (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     flavorBilinear V u (fun j => rightChiralProjector *ᵥ d j) (Γ * leftChiralProjector) = 0 := by
@@ -229,7 +282,6 @@ lemma flavorBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_down_eq
 
 /-- A vertex starting with `P_R` sees only the left-handed parts of the up-type spinors:
 `Σᵢⱼ \overline{P_L u_i} P_R Γ V_ij d_j = Σᵢⱼ ū_i P_R Γ V_ij d_j`. -/
-@[simp high]
 lemma flavorBilinear_leftChiralProjector_mulVec_up_rightChiralProjector_mul (V : Matrix ι κ ℂ)
     (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     flavorBilinear V (fun i => leftChiralProjector *ᵥ u i) d (rightChiralProjector * Γ) =
@@ -238,7 +290,6 @@ lemma flavorBilinear_leftChiralProjector_mulVec_up_rightChiralProjector_mul (V :
 
 /-- A vertex starting with `P_R` annihilates right-handed up-type spinors:
 `Σᵢⱼ \overline{P_R u_i} P_R Γ V_ij d_j = 0`. -/
-@[simp high]
 lemma flavorBilinear_rightChiralProjector_mulVec_up_rightChiralProjector_mul_eq_zero
     (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     flavorBilinear V (fun i => rightChiralProjector *ᵥ u i) d (rightChiralProjector * Γ) = 0 := by
@@ -357,6 +408,48 @@ lemma chargedCurrent_zero_down (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
     chargedCurrent V u (0 : κ → Fin 4 → ℂ) μ = 0 := by
   rw [chargedCurrent_def, flavorBilinear_zero_down]
 
+/-- The charged current commutes with negation of the up-type spinors. -/
+@[simp]
+lemma chargedCurrent_neg_up (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (μ : Fin 4) :
+    chargedCurrent V (-u) d μ = -chargedCurrent V u d μ := by
+  rw [chargedCurrent_def, chargedCurrent_def, flavorBilinear_neg_up]
+
+/-- The charged current commutes with negation of the down-type spinors. -/
+@[simp]
+lemma chargedCurrent_neg_down (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (μ : Fin 4) :
+    chargedCurrent V u (-d) μ = -chargedCurrent V u d μ := by
+  rw [chargedCurrent_def, chargedCurrent_def, flavorBilinear_neg_down]
+
+/-- The charged current commutes with subtraction in the up-type spinors. -/
+@[simp]
+lemma chargedCurrent_sub_up (V : Matrix ι κ ℂ) (u u' : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (μ : Fin 4) :
+    chargedCurrent V (u - u') d μ = chargedCurrent V u d μ - chargedCurrent V u' d μ := by
+  rw [chargedCurrent_def, chargedCurrent_def, chargedCurrent_def, flavorBilinear_sub_up]
+
+/-- The charged current commutes with subtraction in the down-type spinors. -/
+@[simp]
+lemma chargedCurrent_sub_down (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d d' : κ → Fin 4 → ℂ)
+    (μ : Fin 4) :
+    chargedCurrent V u (d - d') μ = chargedCurrent V u d μ - chargedCurrent V u d' μ := by
+  rw [chargedCurrent_def, chargedCurrent_def, chargedCurrent_def, flavorBilinear_sub_down]
+
+/-- The charged current commutes with negation of the mixing matrix. -/
+@[simp]
+lemma chargedCurrent_neg_mixing (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (μ : Fin 4) :
+    chargedCurrent (-V) u d μ = -chargedCurrent V u d μ := by
+  rw [chargedCurrent_def, chargedCurrent_def, flavorBilinear_neg_mixing]
+
+/-- The charged current commutes with subtraction in the mixing matrix. -/
+@[simp]
+lemma chargedCurrent_sub_mixing (V W : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (μ : Fin 4) :
+    chargedCurrent (V - W) u d μ = chargedCurrent V u d μ - chargedCurrent W u d μ := by
+  rw [chargedCurrent_def, chargedCurrent_def, chargedCurrent_def, flavorBilinear_sub_mixing]
+
 /-- The charged current with the zero mixing matrix vanishes. -/
 @[simp]
 lemma chargedCurrent_zero_mixing (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
@@ -428,8 +521,8 @@ theorem chargedCurrent_leftChiralProjector_mulVec_down (V : Matrix ι κ ℂ) (u
 
 /-- Right-handed down-type spinors do not enter the charged current. -/
 @[simp]
-theorem chargedCurrent_rightChiralProjector_down_eq_zero (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
-    (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
+theorem chargedCurrent_rightChiralProjector_mulVec_down_eq_zero (V : Matrix ι κ ℂ)
+    (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
     chargedCurrent V u (fun j => rightChiralProjector *ᵥ d j) μ = 0 := by
   rw [chargedCurrent_def,
     flavorBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_down_eq_zero]
@@ -444,8 +537,8 @@ theorem chargedCurrent_leftChiralProjector_mulVec_up (V : Matrix ι κ ℂ) (u :
 
 /-- Right-handed up-type spinors do not enter the charged current. -/
 @[simp]
-theorem chargedCurrent_rightChiralProjector_up_eq_zero (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
-    (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
+theorem chargedCurrent_rightChiralProjector_mulVec_up_eq_zero (V : Matrix ι κ ℂ)
+    (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
     chargedCurrent V (fun i => rightChiralProjector *ᵥ u i) d μ = 0 := by
   rw [chargedCurrent_def, γ_mul_leftChiralProjector,
     flavorBilinear_rightChiralProjector_mulVec_up_rightChiralProjector_mul_eq_zero]
