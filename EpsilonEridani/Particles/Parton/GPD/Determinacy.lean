@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.MomentDeterminacy
+public import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 public import EpsilonEridani.Particles.Parton.GPD.Moments
 
 /-!
@@ -20,14 +20,13 @@ Two answers, and they are opposite.
 
 * At fixed skewness and momentum transfer, the *whole sequence* of moments determines
   `x ↦ H(x, ξ, t)` almost everywhere on the support interval `[-1, 1]`
-  (`ae_eq_of_forall_mellinMomentGpd_eq`, and for the components of a model
-  `ae_eq_of_forall_mellinMomentH_eq` and `ae_eq_of_forall_mellinMomentE_eq`). The moment sequence
-  is therefore a faithful coordinate system on the distribution, and integrability on `[-1, 1]` is
-  the only hypothesis needed beyond the moments themselves — in particular the two distributions
-  need not be continuous.
+  (`ae_eq_of_forall_mellinMomentGpd_eq`, which applies to either component `M.H`, `M.E` of a
+  model). The moment sequence is therefore a faithful coordinate system on the distribution, and
+  integrability on `[-1, 1]` is the only hypothesis needed beyond the moments themselves — in
+  particular the two distributions need not be continuous.
 * *Finitely many* moments determine nothing: for every GPD model `M₁` satisfying
   `GPD.Assumptions` and integrable on `[-1, 1]`, and every order `N`, there is a second such
-  model `M₂`, obtained by adding a polynomial profile on the quark half
+  model `M₂` with the same `E`, obtained by adding a polynomial profile to `H` on the quark half
   (`Model.addQuarkPolynomialProfile`), whose moments of order `0, …, N` agree with those of `M₁`
   at every skewness and momentum transfer while, at every physical skewness, the two
   distributions are not even almost everywhere equal on `[-1, 1]`
@@ -44,9 +43,7 @@ moment problem alone and make no use of those works' constructions.
 
 ## Main results
 
-- `EpsilonEridani.Particles.Parton.GPD.ae_eq_of_forall_mellinMomentGpd_eq`,
-  `EpsilonEridani.Particles.Parton.GPD.ae_eq_of_forall_mellinMomentH_eq`,
-  `EpsilonEridani.Particles.Parton.GPD.ae_eq_of_forall_mellinMomentE_eq`
+- `EpsilonEridani.Particles.Parton.GPD.ae_eq_of_forall_mellinMomentGpd_eq`
 - `EpsilonEridani.Particles.Parton.GPD.Model.addQuarkPolynomialProfile`
 - `EpsilonEridani.Particles.Parton.GPD.exists_model_forall_le_mellinMomentH_eq_and_H_not_ae_eq`
 
@@ -61,7 +58,7 @@ moment problem alone and make no use of those works' constructions.
   consulted), *Unraveling Generalized Parton Distributions Through Lorentz Symmetry and
   Partial DGLAP Knowledge*, arXiv:2401.12013.
 * N. I. Akhiezer, *The Classical Moment Problem*, Hafner (1965), Chapter 2, for the Hausdorff
-  moment problem underlying `EpsilonEridani.Mathematics.MomentDeterminacy`.
+  moment problem underlying `EpsilonEridani.Mathematics.Probability.Moments.Determinacy`.
 
 -/
 
@@ -82,8 +79,9 @@ variable {Flavor : Type}
 transfer, two distributions integrable on the support interval `[-1, 1]` with the same moments
 of every order agree almost everywhere there.
 
-Stated for a bare `GPD.Gpd`; `ae_eq_of_forall_mellinMomentH_eq` and
-`ae_eq_of_forall_mellinMomentE_eq` are the two components of a `GPD.Model`.
+Stated for a bare `GPD.Gpd`, it applies directly to the two components `M.H` and `M.E` of a
+`GPD.Model`: `mellinMomentH M` and `mellinMomentE M` are `mellinMomentGpd M.H` and
+`mellinMomentGpd M.E` by definition.
 
 The integrability hypothesis is not implied by `GPD.Assumptions`, which postulates support but
 no regularity, so it is carried explicitly. -/
@@ -95,32 +93,17 @@ theorem ae_eq_of_forall_mellinMomentGpd_eq {H₁ H₂ : Gpd Flavor} {i : Flavor}
   ae_eq_of_forall_setIntegral_Icc_pow_mul_eq h₁ h₂ fun n => by
     simpa only [mellinMomentGpd_eq_integral] using hmom n
 
-/-- **The `H` component of a GPD model is determined by its Mellin moments**, almost everywhere
-on `[-1, 1]` at fixed flavour, skewness and momentum transfer. -/
-theorem ae_eq_of_forall_mellinMomentH_eq {M₁ M₂ : Model Flavor} {i : Flavor} {xi t : ℝ}
-    (h₁ : IntegrableOn (fun x => M₁.H i x xi t) (Icc (-1) 1))
-    (h₂ : IntegrableOn (fun x => M₂.H i x xi t) (Icc (-1) 1))
-    (hmom : ∀ n : ℕ, mellinMomentH M₁ n i xi t = mellinMomentH M₂ n i xi t) :
-    (fun x => M₁.H i x xi t) =ᵐ[volume.restrict (Icc (-1) 1)] fun x => M₂.H i x xi t :=
-  ae_eq_of_forall_mellinMomentGpd_eq h₁ h₂ hmom
-
-/-- **The `E` component of a GPD model is determined by its Mellin moments**, almost everywhere
-on `[-1, 1]` at fixed flavour, skewness and momentum transfer. -/
-theorem ae_eq_of_forall_mellinMomentE_eq {M₁ M₂ : Model Flavor} {i : Flavor} {xi t : ℝ}
-    (h₁ : IntegrableOn (fun x => M₁.E i x xi t) (Icc (-1) 1))
-    (h₂ : IntegrableOn (fun x => M₂.E i x xi t) (Icc (-1) 1))
-    (hmom : ∀ n : ℕ, mellinMomentE M₁ n i xi t = mellinMomentE M₂ n i xi t) :
-    (fun x => M₁.E i x xi t) =ᵐ[volume.restrict (Icc (-1) 1)] fun x => M₂.E i x xi t :=
-  ae_eq_of_forall_mellinMomentGpd_eq h₁ h₂ hmom
-
 /-! ### Finitely many moments determine nothing -/
 
 /-- The model `M` with the polynomial profile `p` added to its `H` on the quark half
 `0 ≤ x ≤ 1`, at every flavour, physical skewness `|ξ| ≤ 1` and momentum transfer. Outside
 physical skewness and outside `[0, 1]` its `H` is that of `M`, and its `E` is that of `M`, so
-`GPD.Assumptions` is preserved (`Model.assumptions_addQuarkPolynomialProfile`). Its moments are
-those of `M` plus the moments of `p` over `[0, 1]` (`mellinMomentH_addQuarkPolynomialProfile`),
-so taking `p` in the kernel of `polynomialMomentsIcc 0 1 N` gives the counterexamples of
+`GPD.Assumptions` is preserved (`Model.assumptions_addQuarkPolynomialProfile`). At physical
+skewness `|ξ| ≤ 1` the moments of its `H` are those of `M` plus the moments of `p` over `[0, 1]`
+(`mellinMomentH_addQuarkPolynomialProfile`); outside it they are those of `M`
+(`mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs_skewness`). The moments of its `E` are
+those of `M` (`mellinMomentE_addQuarkPolynomialProfile`). Taking `p` in the kernel of
+`polynomialMomentsIcc 0 1 N volume` gives the counterexamples of
 `exists_model_forall_le_mellinMomentH_eq_and_H_not_ae_eq`. -/
 def Model.addQuarkPolynomialProfile (M : Model Flavor) (p : Polynomial ℝ) : Model Flavor where
   H := fun i x xi t =>
@@ -128,8 +111,7 @@ def Model.addQuarkPolynomialProfile (M : Model Flavor) (p : Polynomial ℝ) : Mo
   E := M.E
 
 /-- Unfolding lemma for the `H` of `Model.addQuarkPolynomialProfile`, whose body is not
-exposed. -/
-@[simp]
+exposed. The three case lemmas below, not this one, are the `simp` normal form. -/
 lemma Model.addQuarkPolynomialProfile_H (M : Model Flavor) (p : Polynomial ℝ) (i : Flavor)
     (x xi t : ℝ) :
     (M.addQuarkPolynomialProfile p).H i x xi t =
@@ -143,23 +125,26 @@ lemma Model.addQuarkPolynomialProfile_E (M : Model Flavor) (p : Polynomial ℝ) 
   (rfl)
 
 /-- Outside physical skewness `Model.addQuarkPolynomialProfile` leaves `H` unchanged. -/
+@[simp]
 lemma Model.addQuarkPolynomialProfile_H_of_one_lt_abs_skewness (M : Model Flavor) (p : Polynomial ℝ)
     {i : Flavor} {x xi t : ℝ} (hxi : 1 < |xi|) :
     (M.addQuarkPolynomialProfile p).H i x xi t = M.H i x xi t := by
-  simp [hxi]
+  simp [Model.addQuarkPolynomialProfile_H, hxi]
 
 /-- Outside the quark half `[0, 1]` `Model.addQuarkPolynomialProfile` leaves `H` unchanged. -/
+@[simp]
 lemma Model.addQuarkPolynomialProfile_H_of_notMem_Icc (M : Model Flavor) (p : Polynomial ℝ)
     {i : Flavor} {x xi t : ℝ} (hx : x ∉ Icc (0 : ℝ) 1) :
     (M.addQuarkPolynomialProfile p).H i x xi t = M.H i x xi t := by
-  simp [Set.indicator_of_notMem hx]
+  simp [Model.addQuarkPolynomialProfile_H, Set.indicator_of_notMem hx]
 
 /-- On the quark half `[0, 1]` and at physical skewness, `Model.addQuarkPolynomialProfile` adds
 `p` itself to `H`, at every flavour and momentum transfer. -/
+@[simp]
 lemma Model.addQuarkPolynomialProfile_H_of_mem_Icc_of_abs_skewness_le_one (M : Model Flavor)
     (p : Polynomial ℝ) {i : Flavor} {x xi t : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) (hxi : |xi| ≤ 1) :
     (M.addQuarkPolynomialProfile p).H i x xi t = M.H i x xi t + p.eval x := by
-  simp [not_lt.mpr hxi, Set.indicator_of_mem hx]
+  simp [Model.addQuarkPolynomialProfile_H, not_lt.mpr hxi, Set.indicator_of_mem hx]
 
 /-- `Model.addQuarkPolynomialProfile` preserves the standing support and skewness
 assumptions. -/
@@ -186,7 +171,8 @@ lemma Model.integrableOn_addQuarkPolynomialProfile_H {M : Model Flavor} (p : Pol
       measurableSet_Icc
   · have hp : Integrable ((Icc (0 : ℝ) 1).indicator fun y => p.eval y) :=
       p.continuous.integrableOn_Icc.integrable_indicator measurableSet_Icc
-    exact (hM.add hp.integrableOn).congr_fun (fun x _ => by simp [hxi]) measurableSet_Icc
+    exact (hM.add hp.integrableOn).congr_fun
+      (fun x _ => by simp [Model.addQuarkPolynomialProfile_H, hxi]) measurableSet_Icc
 
 /-- At physical skewness the moments of `Model.addQuarkPolynomialProfile M p` are those of `M`
 plus the moments of `p` over the quark half `[0, 1]`. -/
@@ -217,15 +203,23 @@ lemma mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs_skewness (M : Model 
     mellinMomentH (M.addQuarkPolynomialProfile p) n i xi t = mellinMomentH M n i xi t := by
   simp only [mellinMomentH_eq_integral, M.addQuarkPolynomialProfile_H_of_one_lt_abs_skewness p hxi]
 
+/-- `Model.addQuarkPolynomialProfile` leaves the Mellin moments of `E` unchanged. -/
+@[simp]
+lemma mellinMomentE_addQuarkPolynomialProfile (M : Model Flavor) (p : Polynomial ℝ) (n : ℕ)
+    (i : Flavor) (xi t : ℝ) :
+    mellinMomentE (M.addQuarkPolynomialProfile p) n i xi t = mellinMomentE M n i xi t := by
+  simp only [mellinMomentE_eq_integral, Model.addQuarkPolynomialProfile_E]
+
 /-- **No finite set of Mellin moments determines a GPD.** For every GPD model `M₁` satisfying
 `GPD.Assumptions` with `H` integrable on the support interval at every flavour, skewness and
-momentum transfer, and every order `N`, there is a second such model `M₂` whose moments of order
+momentum transfer, and every order `N`, there is a second such model `M₂`, with the same `E`
+as `M₁`, whose moments of order
 `0, …, N` agree with those of `M₁` at every flavour, every skewness and every momentum transfer,
 and whose distribution `H` nevertheless, at every flavour, every physical skewness `|ξ| ≤ 1` and
 every momentum transfer, fails to agree with that of `M₁` almost everywhere on the support
 interval.
 
-The two models therefore satisfy every hypothesis of `ae_eq_of_forall_mellinMomentH_eq` except
+The two `H`s therefore satisfy every hypothesis of `ae_eq_of_forall_mellinMomentGpd_eq` except
 the agreement of the moments of order above `N`, and the failure is exactly the negation of its
 conclusion: they are not identified by the almost-everywhere relation that all the moments do
 force. The last clause locates the disagreement in the DGLAP region `|ξ| < |x|` at every skewness
@@ -240,6 +234,7 @@ theorem exists_model_forall_le_mellinMomentH_eq_and_H_not_ae_eq {M₁ : Model Fl
     (N : ℕ) :
     ∃ M₂ : Model Flavor, Assumptions M₂ ∧
       (∀ (i : Flavor) (xi t : ℝ), IntegrableOn (fun x => M₂.H i x xi t) (Icc (-1) 1)) ∧
+      (∀ (i : Flavor) (x xi t : ℝ), M₂.E i x xi t = M₁.E i x xi t) ∧
       (∀ n ≤ N, ∀ (i : Flavor) (xi t : ℝ),
         mellinMomentH M₁ n i xi t = mellinMomentH M₂ n i xi t) ∧
       (∀ (i : Flavor) (xi t : ℝ), |xi| ≤ 1 →
@@ -256,7 +251,8 @@ theorem exists_model_forall_le_mellinMomentH_eq_and_H_not_ae_eq {M₁ : Model Fl
       rw [M₁.addQuarkPolynomialProfile_H_of_mem_Icc_of_abs_skewness_le_one p hx hxi] at h
       linarith
   refine ⟨M₁.addQuarkPolynomialProfile p, Model.assumptions_addQuarkPolynomialProfile hM₁ p,
-    fun i xi t => Model.integrableOn_addQuarkPolynomialProfile_H p (hint i xi t), ?_, ?_, ?_⟩
+    fun i xi t => Model.integrableOn_addQuarkPolynomialProfile_H p (hint i xi t),
+    fun i x xi t => M₁.addQuarkPolynomialProfile_E p i x xi t, ?_, ?_, ?_⟩
   · intro n hn i xi t
     rcases le_or_gt |xi| 1 with hxi | hxi
     · rw [mellinMomentH_addQuarkPolynomialProfile p n (hint i xi t) hxi, hmom n hn, add_zero]
@@ -276,7 +272,7 @@ theorem exists_model_forall_le_mellinMomentH_eq_and_H_not_ae_eq {M₁ : Model Fl
     intro i xi t hxi
     by_contra hcon
     push Not at hcon
-    refine not_eval_ae_eq_zero_of_ne_zero hxi hp ?_
+    refine not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero hxi hp ?_
     filter_upwards [ae_restrict_mem measurableSet_Icc,
       Measure.ae_ne (volume.restrict (Icc |xi| 1)) |xi|] with x hxmem hxne
     have hlt : |xi| < x := lt_of_le_of_ne hxmem.1 (Ne.symm hxne)

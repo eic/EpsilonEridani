@@ -22,12 +22,12 @@ continuous factor against a function integrable on a compact set stays integrabl
 hypothesis left here is integrability on `[a, b]`.
 
 Determinacy is sharp in the number of moments used: **no finite set of moments determines the
-function.** For Lebesgue measure and every `N`, the polynomials of degree at most `N + 1`
-annihilated by the moments of order `0, …, N` form a nonzero subspace of the
-`(N + 2)`-dimensional space `Polynomial.degreeLT ℝ (N + 2)`, namely the kernel there of the
-moment map `polynomialMomentsIcc a b N`, because `N + 2` coefficients have only `N + 1` moments
-to match (`ker_polynomialMomentsIcc_inf_degreeLT_ne_bot`). On a nondegenerate interval each
-nonzero member is a counterexample that is not almost everywhere zero
+function.** For every measure `μ` finite on compacts and every `N`, the polynomials of degree
+at most `N + 1` annihilated by the moments of order `0, …, N` against `μ` form a nonzero
+subspace of the `(N + 2)`-dimensional space `Polynomial.degreeLT ℝ (N + 2)`, namely the kernel
+there of the moment map `polynomialMomentsIcc a b N μ`, because `N + 2` coefficients have only
+`N + 1` moments to match (`ker_polynomialMomentsIcc_inf_degreeLT_ne_bot`). For Lebesgue measure on a
+nondegenerate interval each nonzero member is a counterexample that is not almost everywhere zero
 (`exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_zero`).
 
 The two statements together are what separates a moment *constraint* from moment *knowledge*: a
@@ -38,14 +38,15 @@ them.
 
 - `ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero` and
   `ae_eq_of_forall_setIntegral_Icc_pow_mul_eq`: **moment determinacy.**
-- `polynomialMomentsIcc`: the moments of order `0, …, N` of a polynomial, as a linear map.
+- `polynomialMomentsIcc`: the moments of order `0, …, N` of a polynomial against a measure `μ`,
+  as a linear map.
 - `mem_ker_polynomialMomentsIcc_iff`: membership in its kernel, as vanishing of the moments.
 - `ker_polynomialMomentsIcc_inf_degreeLT_ne_bot`: the counterexamples of degree at most `N + 1`
   form a nonzero subspace.
 - `exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_zero`: **failure of
   determinacy from finitely many moments.**
-- `not_eval_ae_eq_zero_of_ne_zero`: a nonzero polynomial is not almost everywhere zero on a
-  nondegenerate interval.
+- `not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero`: a nonzero polynomial is not almost
+  everywhere zero for Lebesgue measure on a nondegenerate interval.
 
 ## References
 
@@ -98,10 +99,12 @@ theorem ae_eq_of_forall_setIntegral_Icc_pow_mul_eq (hf : IntegrableOn f (Icc a b
 
 /-! ### Failure of determinacy from finitely many moments -/
 
-/-- The moments of order `0, …, N` of a polynomial on `[a, b]`, as a linear map to `ℝ^(N + 1)`.
-Its kernel consists of the polynomials that these `N + 1` moments cannot tell apart from `0`. -/
-def polynomialMomentsIcc (a b : ℝ) (N : ℕ) : Polynomial ℝ →ₗ[ℝ] Fin (N + 1) → ℝ where
-  toFun p n := ∫ x in Icc a b, x ^ (n : ℕ) * p.eval x
+/-- The moments `∫_a^b x^n p(x) dμ(x)` of order `0, …, N` of a polynomial `p` on `[a, b]` against
+the measure `μ`, as a linear map to `ℝ^(N + 1)`. Its kernel consists of the polynomials that these
+`N + 1` moments cannot tell apart from `0`. -/
+def polynomialMomentsIcc (a b : ℝ) (N : ℕ) (μ : Measure ℝ) [IsFiniteMeasureOnCompacts μ] :
+    Polynomial ℝ →ₗ[ℝ] Fin (N + 1) → ℝ where
+  toFun p n := ∫ x in Icc a b, x ^ (n : ℕ) * p.eval x ∂μ
   map_add' p q := by
     funext n
     simp only [Polynomial.eval_add, mul_add, Pi.add_apply]
@@ -114,36 +117,39 @@ def polynomialMomentsIcc (a b : ℝ) (N : ℕ) : Polynomial ℝ →ₗ[ℝ] Fin 
 
 /-- Unfolding lemma for `polynomialMomentsIcc`, whose body is not exposed. -/
 @[simp]
-theorem polynomialMomentsIcc_apply (N : ℕ) (p : Polynomial ℝ) (n : Fin (N + 1)) :
-    polynomialMomentsIcc a b N p n = ∫ x in Icc a b, x ^ (n : ℕ) * p.eval x :=
+theorem polynomialMomentsIcc_apply [IsFiniteMeasureOnCompacts μ] (N : ℕ) (p : Polynomial ℝ)
+    (n : Fin (N + 1)) :
+    polynomialMomentsIcc a b N μ p n = ∫ x in Icc a b, x ^ (n : ℕ) * p.eval x ∂μ :=
   (rfl)
 
-/-- A polynomial lies in the kernel of `polynomialMomentsIcc a b N` exactly when its moments of
-order `0, …, N` on `[a, b]` all vanish. -/
-theorem mem_ker_polynomialMomentsIcc_iff {N : ℕ} {p : Polynomial ℝ} :
-    p ∈ LinearMap.ker (polynomialMomentsIcc a b N) ↔
-      ∀ n ≤ N, ∫ x in Icc a b, x ^ n * p.eval x = 0 := by
+/-- A polynomial lies in the kernel of `polynomialMomentsIcc a b N μ` exactly when its moments of
+order `0, …, N` on `[a, b]` against `μ` all vanish. -/
+theorem mem_ker_polynomialMomentsIcc_iff [IsFiniteMeasureOnCompacts μ] {N : ℕ}
+    {p : Polynomial ℝ} :
+    p ∈ LinearMap.ker (polynomialMomentsIcc a b N μ) ↔
+      ∀ n ≤ N, ∫ x in Icc a b, x ^ n * p.eval x ∂μ = 0 := by
   simp only [LinearMap.mem_ker, funext_iff, polynomialMomentsIcc_apply, Pi.zero_apply]
   exact ⟨fun h n hn => h ⟨n, Nat.lt_succ_of_le hn⟩, fun h n => h n (Nat.le_of_lt_succ n.2)⟩
 
 /-- **The counterexamples to determinacy from `N + 1` moments form a nonzero subspace.** The
-polynomials of degree at most `N + 1` whose moments of order `0, …, N` on `[a, b]` all vanish are
-the kernel of `polynomialMomentsIcc a b N` inside the `(N + 2)`-dimensional space
+polynomials of degree at most `N + 1` whose moments of order `0, …, N` on `[a, b]` against `μ` all
+vanish are the kernel of `polynomialMomentsIcc a b N μ` inside the `(N + 2)`-dimensional space
 `Polynomial.degreeLT ℝ (N + 2)`, and that kernel is nonzero: `N + 2` coefficients are mapped to
-only `N + 1` moments. -/
-theorem ker_polynomialMomentsIcc_inf_degreeLT_ne_bot (N : ℕ) :
-    LinearMap.ker (polynomialMomentsIcc a b N) ⊓ Polynomial.degreeLT ℝ (N + 2) ≠ ⊥ := by
+only `N + 1` moments. The measure plays no role in this count. -/
+theorem ker_polynomialMomentsIcc_inf_degreeLT_ne_bot [IsFiniteMeasureOnCompacts μ] (N : ℕ) :
+    LinearMap.ker (polynomialMomentsIcc a b N μ) ⊓ Polynomial.degreeLT ℝ (N + 2) ≠ ⊥ := by
   let e := Polynomial.degreeLTEquiv ℝ (N + 2)
   have : FiniteDimensional ℝ (Polynomial.degreeLT ℝ (N + 2)) := e.symm.finiteDimensional
   have hker : LinearMap.ker
-      ((polynomialMomentsIcc a b N).comp (Polynomial.degreeLT ℝ (N + 2)).subtype) ≠ ⊥ :=
+      ((polynomialMomentsIcc a b N μ).comp (Polynomial.degreeLT ℝ (N + 2)).subtype) ≠ ⊥ :=
     LinearMap.ker_ne_bot_of_finrank_lt (by simp [e.finrank_eq])
   obtain ⟨q, hq, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
   exact (Submodule.ne_bot_iff _).mpr ⟨q, ⟨hq, q.2⟩, fun h => hq0 (Subtype.ext h)⟩
 
-/-- A nonzero polynomial is not almost everywhere zero on a nondegenerate interval: it has
-finitely many roots, a null set, while `[a, b]` has positive length. -/
-theorem not_eval_ae_eq_zero_of_ne_zero (hab : a < b) {p : Polynomial ℝ} (hp : p ≠ 0) :
+/-- A nonzero polynomial is not almost everywhere zero for Lebesgue measure on a nondegenerate
+interval: it has finitely many roots, a null set, while `[a, b]` has positive length. -/
+theorem not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero (hab : a < b) {p : Polynomial ℝ}
+    (hp : p ≠ 0) :
     ¬ (fun x => p.eval x) =ᵐ[volume.restrict (Icc a b)] 0 := by
   intro hp0
   have : (ae (volume.restrict (Icc a b))).NeBot :=
@@ -154,14 +160,15 @@ theorem not_eval_ae_eq_zero_of_ne_zero (hab : a < b) {p : Polynomial ℝ} (hp : 
   obtain ⟨x, hx, hxne⟩ := (hp0.and hroots).exists
   exact hxne hx
 
-/-- **No finite set of moments determines a function on `[a, b]`.** For every `N` there is a
-nonzero polynomial of degree at most `N + 1`, *not* almost everywhere zero on `[a, b]`, all of
-whose moments of order `0, …, N` on `[a, b]` vanish. Negating the almost-everywhere relation is
-what makes this sharp: the counterexample is not a null perturbation of `0`, so it is one that
-`ae_eq_of_forall_setIntegral_Icc_pow_mul_eq` would have ruled out had all the moments been
-known.
+/-- **No finite set of moments determines a function on `[a, b]`.** For Lebesgue measure and every
+`N` there is a nonzero polynomial of degree at most `N + 1`, *not* almost everywhere zero on
+`[a, b]`, all of whose moments `∫_a^b x^n p(x) dx` of order `0, …, N` vanish. Negating the
+almost-everywhere relation is what makes this sharp: the counterexample is not a null perturbation
+of `0`, so it is one that `ae_eq_of_forall_setIntegral_Icc_pow_mul_eq` would have ruled out had all
+the moments been known.
 
-Any nonzero element of the subspace of `ker_polynomialMomentsIcc_inf_degreeLT_ne_bot` will do. -/
+Any nonzero element of the subspace of `ker_polynomialMomentsIcc_inf_degreeLT_ne_bot` at
+`μ = volume` will do. -/
 theorem exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_zero (hab : a < b)
     (N : ℕ) :
     ∃ p : Polynomial ℝ, p ≠ 0 ∧ p.natDegree ≤ N + 1 ∧
@@ -169,8 +176,8 @@ theorem exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_ze
       ∀ n ≤ N, ∫ x in Icc a b, x ^ n * p.eval x = 0 := by
   obtain ⟨p, ⟨hker, hdeg⟩, hp⟩ :=
     (Submodule.ne_bot_iff _).mp
-      (ker_polynomialMomentsIcc_inf_degreeLT_ne_bot (a := a) (b := b) N)
-  refine ⟨p, hp, ?_, not_eval_ae_eq_zero_of_ne_zero hab hp,
+      (ker_polynomialMomentsIcc_inf_degreeLT_ne_bot (a := a) (b := b) (μ := volume) N)
+  refine ⟨p, hp, ?_, not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero hab hp,
     mem_ker_polynomialMomentsIcc_iff.mp hker⟩
   rw [SetLike.mem_coe, Polynomial.mem_degreeLT,
     ← Polynomial.natDegree_lt_iff_degree_lt hp] at hdeg
