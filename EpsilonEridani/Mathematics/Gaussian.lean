@@ -123,10 +123,11 @@ theorem integral_exp_neg_mul_sq_norm_plane {b : ℝ} (hb : 0 < b) :
 theorem gaussianProfile_eq_isotropicDensity (w : ℝ) :
     gaussianProfile w = isotropicDensity 1 (√2 * w) := by
   ext y
-  rw [gaussianProfile_def, isotropicDensity_apply, finrank_euclideanSpace_fin, mul_pow,
-    sq_sqrt zero_le_two]
-  norm_num [rpow_neg_one]
-  ring_nf
+  -- On the plane `n = 2`, so the normalisation `(π R²)^{-n/2}` is `(2π w²)⁻¹` at `R = √2 w`.
+  have hn : -((2 : ℕ) : ℝ) / 2 = -1 := by norm_num
+  rw [gaussianProfile_def, isotropicDensity_apply, finrank_euclideanSpace_fin, hn, rpow_neg_one,
+    mul_pow, sq_sqrt zero_le_two]
+  ring
 
 /-- The Gaussian profile is normalised. -/
 @[simp]
