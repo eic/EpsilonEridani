@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Topology.UniformSpace.Matrix
-import EpsilonEridani.Mathematics.Data.Matrix.Basic
+import EpsilonEridani.Mathematics.Data.Matrix.Mul
 
 /-!
 # Derivatives and unmixed rows of the matrix exponential

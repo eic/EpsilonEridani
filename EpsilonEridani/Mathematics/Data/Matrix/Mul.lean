@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Data.Matrix.Mul
 
 /-!
 # Powers of a matrix with an unmixed row
