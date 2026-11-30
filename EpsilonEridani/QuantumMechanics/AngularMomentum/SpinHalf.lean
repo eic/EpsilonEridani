@@ -11,7 +11,6 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Physlib.Relativity.PauliMatrices.Basic
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
-import Mathlib.LinearAlgebra.TensorProduct.Matrix
 
 /-!
 # The spin-`1/2` angular momentum representation
@@ -26,7 +25,8 @@ of PhyslibAlpha, to which its general results on angular momentum, such as
 (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jsq_tensor`), apply.
 
 For two spin-`1/2` systems the exchange identity `σ(1) · σ(2) = 2 P₁₂ - 1` of the Pauli matrices
-(`PauliMatrix.sum_tensorProductMap_toEuclideanLin_pauliMatrix_inr`), where `P₁₂ =
+(`PauliMatrix.sum_tensorProductMap_toEuclideanLin_pauliMatrix_inr`, in
+`EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions`), where `P₁₂ =
 TensorProduct.comm` swaps the two tensor factors, gives the scalar product of their spins:
 `S(1) · S(2) = (2 P₁₂ - 1) / 4`. Their total spin squared is then
 `S² = S(1)² + S(2)² + 2 S(1) · S(2) = 1 + P₁₂`, twice the symmetrizer `TensorProduct.symmetrizer`
@@ -59,18 +59,16 @@ from `standard 1` and its components `stdJx`, `stdJy`, `stdJz`.
 
 ## Main definitions
 
-Apart from the Pauli exchange identity, in the namespace `PauliMatrix`, all declarations are in
-the namespace `PhyslibAlpha.Sl2.AngularMomentumRepresentation`, beside the spin-`n/2`
-representation `standard n` of PhyslibAlpha.
+Apart from the traces of the projectors of `ℂ² ⊗ ℂ²`, in the namespace `TensorProduct` beside
+the general `TensorProduct.trace_symmetrizer` and `TensorProduct.trace_antisymmetrizer`, all
+declarations are in the namespace `PhyslibAlpha.Sl2.AngularMomentumRepresentation`, beside the
+spin-`n/2` representation `standard n` of PhyslibAlpha.
 
 * `pauliSpinGen i`: the spin operator `pauliMatrix (Sum.inr i) / 2` on `ℂ²`.
 * `pauliSpinHalf`: the spin-`1/2` angular momentum representation on `ℂ²`.
 
 ## Main results
 
-* `PauliMatrix.sum_tensorProductMap_toEuclideanLin_pauliMatrix_inr`: the exchange identity
-  `Σᵢ σᵢ ⊗ σᵢ = 2 P₁₂ - 1` on `ℂ² ⊗ ℂ²`, from the completeness relation
-  `PauliMatrix.sum_pauliMatrix_inr_apply_mul_pauliMatrix_inr_apply`.
 * `sum_pauliSpinGen_mul_self`: `S₁ S₁ + S₂ S₂ + S₃ S₃ = 3/4` on `ℂ²`.
 * `lie_pauliSpinGen_zero_one`, `lie_pauliSpinGen_one_two`, `lie_pauliSpinGen_two_zero`: the su(2)
   commutation relations.
@@ -84,8 +82,9 @@ representation `standard n` of PhyslibAlpha.
 * `Jsq_tensor_pauliSpinHalf_mul_antisymmetrizer`, `Jsq_tensor_pauliSpinHalf_mul_symmetrizer` and
   their right-multiplied forms: the total spin squared is `0` on the antisymmetric and `2` on the
   symmetric part.
-* `trace_antisymmetrizer_euclideanSpace_fin_two`, `trace_symmetrizer_euclideanSpace_fin_two`: the
-  antisymmetrizer and the symmetrizer of `ℂ² ⊗ ℂ²` have traces `1` and `3`.
+* `TensorProduct.trace_antisymmetrizer_euclideanSpace_fin_two`,
+  `TensorProduct.trace_symmetrizer_euclideanSpace_fin_two`: the antisymmetrizer and the
+  symmetrizer of `ℂ² ⊗ ℂ²` have traces `1` and `3`.
 
 ## References
 
@@ -96,28 +95,6 @@ representation `standard n` of PhyslibAlpha.
 public section
 
 open Matrix TensorProduct PauliMatrix
-
-namespace PauliMatrix
-
-/-- The exchange identity of the spatial Pauli matrices: on `ℂ² ⊗ ℂ²`,
-`Σᵢ σᵢ ⊗ σᵢ = 2 P₁₂ - 1`, where `P₁₂` exchanges the two tensor factors. -/
-theorem sum_tensorProductMap_toEuclideanLin_pauliMatrix_inr :
-    ∑ i : Fin 3, TensorProduct.map (toEuclideanLin (pauliMatrix (Sum.inr i)))
-      (toEuclideanLin (pauliMatrix (Sum.inr i))) =
-      (2 : ℂ) • (TensorProduct.comm ℂ (EuclideanSpace ℂ (Fin 2))
-        (EuclideanSpace ℂ (Fin 2))).toLinearMap - 1 := by
-  -- Compare the matrices of both sides in the product basis `eₐ ⊗ e_b`.
-  let b := (EuclideanSpace.basisFun (Fin 2) ℂ).toBasis
-  apply (LinearMap.toMatrix (b.tensorProduct b) (b.tensorProduct b)).injective
-  simp only [map_sum, map_sub, map_smul, LinearMap.toMatrix_one, TensorProduct.toMatrix_comm,
-    TensorProduct.toMatrix_map, toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin, b]
-  ext ⟨α, α'⟩ ⟨β, β'⟩
-  simp only [Matrix.sum_apply, kroneckerMap_apply,
-    sum_pauliMatrix_inr_apply_mul_pauliMatrix_inr_apply, Matrix.sub_apply, Matrix.smul_apply,
-    submatrix_apply, Matrix.one_apply, Prod.swap_prod_mk, id, Prod.mk.injEq, smul_eq_mul]
-  grind
-
-end PauliMatrix
 
 namespace PhyslibAlpha.Sl2.AngularMomentumRepresentation
 
@@ -282,6 +259,10 @@ theorem symmetrizer_mul_Jsq_tensor_pauliSpinHalf :
         (2 : ℂ) • TensorProduct.symmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) := by
   rw [Jsq_tensor_pauliSpinHalf, mul_smul_comm, symmetrizer_mul_self]
 
+end PhyslibAlpha.Sl2.AngularMomentumRepresentation
+
+namespace TensorProduct
+
 /-- The antisymmetrizer of `ℂ² ⊗ ℂ²`, the projector onto the spin-singlet channel, has trace `1`,
 which over `ℂ` is the dimension of the singlet channel; that rank statement is not formalised
 here. -/
@@ -300,4 +281,4 @@ theorem trace_symmetrizer_euclideanSpace_fin_two :
   rw [trace_symmetrizer, finrank_euclideanSpace_fin, invOf_eq_inv]
   norm_num
 
-end PhyslibAlpha.Sl2.AngularMomentumRepresentation
+end TensorProduct

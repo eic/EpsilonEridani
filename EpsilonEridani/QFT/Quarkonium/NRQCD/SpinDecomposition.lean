@@ -14,10 +14,9 @@ public import EpsilonEridani.Mathematics.RepresentationTheory.Sl2.TensorHighestW
 
 The heavy quark and the heavy antiquark each carry spin `1/2`, with spin space `ℂ²` on which the
 spin operators are `pauliSpinGen i = pauliMatrix (Sum.inr i) / 2` (so `pauliSpinGen 0 = σ1 / 2`),
-forming the angular momentum representation `pauliSpinHalf`. These two definitions, the
-spin-`1/2` results on them and the traces below are in the namespace
-`PhyslibAlpha.Sl2.AngularMomentumRepresentation` (module
-`EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalf`). The spin space of the pair is
+forming the angular momentum representation `pauliSpinHalf`. These two definitions and the
+spin-`1/2` results on them are in the namespace `PhyslibAlpha.Sl2.AngularMomentumRepresentation`
+(module `EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalf`). The spin space of the pair is
 `ℂ² ⊗ ℂ²`, on which the total spin, with components `pauliSpinGen i ⊗ 1 + 1 ⊗ pauliSpinGen i`, is
 the coupled representation `tensor pauliSpinHalf pauliSpinHalf`.
 
@@ -27,9 +26,11 @@ projector is the antisymmetrizer `TensorProduct.antisymmetrizer ℂ ℂ² = (1 -
 triplet projector the symmetrizer `TensorProduct.symmetrizer ℂ ℂ² = (1 + P₁₂) / 2` of `ℂ² ⊗ ℂ²`
 (module `EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer`): they are complete
 orthogonal idempotents onto the antisymmetric and symmetric tensors, and the exchange acts on them
-by `-1` and `1`. Their traces are `1` and `3` (`trace_antisymmetrizer_euclideanSpace_fin_two`,
-`trace_symmetrizer_euclideanSpace_fin_two`), which over `ℂ` are the dimensions of the two channels
-(that rank statement is not formalised here). Moreover:
+by `-1` and `1`. Their traces are `1` and `3`
+(`TensorProduct.trace_antisymmetrizer_euclideanSpace_fin_two`,
+`TensorProduct.trace_symmetrizer_euclideanSpace_fin_two`, module
+`EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalf`), which over `ℂ` are the dimensions
+of the two channels (that rank statement is not formalised here). Moreover:
 
 * both projectors commute with every component of the total spin, which by `tensor_Jx`,
   `tensor_Jy`, `tensor_Jz` (module
