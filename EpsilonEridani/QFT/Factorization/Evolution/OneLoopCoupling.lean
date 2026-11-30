@@ -36,7 +36,9 @@ truncation is used for: the coupling decreases with the scale and tends to zero
 (`strictAntiOn_oneLoopCouplingLogScale`, `tendsto_oneLoopCouplingLogScale_atTop_zero`) at the
 rate `a(t) = 1/(β₀ t) + O(t⁻²)` (`isBigO_oneLoopCouplingLogScale_sub_inv`), and it blows up at the
 finite value `landauLogScale β₀ a₀ = -(β₀ a₀)⁻¹` of the evolution variable
-(`tendsto_oneLoopCouplingLogScale_nhdsGT_landauLogScale`). For `β₀ ≠ 0`, no nonzero solution on
+(`tendsto_oneLoopCouplingLogScale_nhdsGT_landauLogScale`). These describe the solution through
+`a(0) = a₀` when `0 < β₀ a₀`; for `β₀ a₀ < 0` the limits at large `t` and above the Landau
+log-scale are those of the other branch of the formula. For `β₀ ≠ 0`, no nonzero solution on
 an open connected set has its own Landau log-scale in its domain, so this solution does not
 continue through it (`IsOneLoopRGSolution.add_landauLogScale_notMem`); for `0 < β₀ f(t₀)` the
 domain lies strictly above it (`IsOneLoopRGSolution.subset_Ioi_add_landauLogScale`). The last is
@@ -344,7 +346,11 @@ theorem oneLoopCouplingLogScale_sub_inv (hβ : β₀ ≠ 0) (ht : t ≠ 0) (h : 
 
 /-- **The rate of asymptotic freedom.** For `β₀ a₀ ≠ 0` the one-loop coupling is
 `1 / (β₀ t) + O(t⁻²)`: the leading behaviour is independent of the reference value, which enters
-first at second order. -/
+first at second order. This is a statement about the solution through `a(0) = a₀` only for
+`0 < β₀ a₀`, whose domain `Ioi (landauLogScale β₀ a₀)` contains `0`
+(`isOneLoopRGSolution_oneLoopCouplingLogScale_Ioi`). For `β₀ a₀ < 0` the Landau log-scale is
+positive and the large-`t` estimate concerns the branch of the formula above it, which does not
+contain `t = 0`. -/
 theorem isBigO_oneLoopCouplingLogScale_sub_inv (h : β₀ * a₀ ≠ 0) :
     (fun t => oneLoopCouplingLogScale β₀ a₀ t - (β₀ * t)⁻¹) =O[atTop] fun t : ℝ => (t ^ 2)⁻¹ := by
   have hβ : 0 < |β₀| := abs_pos.2 (left_ne_zero_of_mul h)
@@ -369,18 +375,30 @@ theorem isBigO_oneLoopCouplingLogScale_sub_inv (h : β₀ * a₀ ≠ 0) :
           _ ≤ |β₀| * t * |1 + β₀ * a₀ * t| := by gcongr
     _ = 2 * (|β₀| * |β₀ * a₀|)⁻¹ * (t ^ 2)⁻¹ := by field_simp
 
-/-- **Asymptotic freedom at one loop.** For `β₀ a₀ ≠ 0`, the one-loop coupling tends to zero as
-the scale grows; this is the leading term of `isBigO_oneLoopCouplingLogScale_sub_inv`. -/
-theorem tendsto_oneLoopCouplingLogScale_atTop_zero (h : β₀ * a₀ ≠ 0) :
+/-- **Asymptotic freedom at one loop.** For `β₀ ≠ 0`, the one-loop coupling tends to zero as the
+scale grows; for `a₀ ≠ 0` this is the leading term of `isBigO_oneLoopCouplingLogScale_sub_inv`,
+and for `a₀ = 0` the coupling vanishes identically. It is asymptotic freedom of the solution
+through `a(0) = a₀` only for `0 < β₀ a₀`, whose domain `Ioi (landauLogScale β₀ a₀)` contains `0`
+(`isOneLoopRGSolution_oneLoopCouplingLogScale_Ioi`). For `β₀ a₀ < 0`, for instance a theory with
+`β₀ < 0 < a₀` that is not asymptotically free, the solution through `a₀` reaches its Landau
+log-scale at a positive `t` and does not exist at large scales; the limit is then that of the
+branch of the formula above the Landau log-scale. -/
+theorem tendsto_oneLoopCouplingLogScale_atTop_zero (hβ : β₀ ≠ 0) :
     Tendsto (oneLoopCouplingLogScale β₀ a₀) atTop (𝓝 0) := by
-  have hrem := (isBigO_oneLoopCouplingLogScale_sub_inv h).trans_tendsto
+  rcases eq_or_ne a₀ 0 with rfl | ha
+  · exact tendsto_const_nhds.congr fun t => (oneLoopCouplingLogScale_zero_reference β₀ t).symm
+  have hrem := (isBigO_oneLoopCouplingLogScale_sub_inv (mul_ne_zero hβ ha)).trans_tendsto
     (tendsto_inv_atTop_zero.comp (tendsto_pow_atTop two_ne_zero))
   have hlead : Tendsto (fun t : ℝ => (β₀ * t)⁻¹) atTop (𝓝 0) := by
     simpa using (tendsto_inv_atTop_zero.const_mul β₀⁻¹).congr fun t => (mul_inv β₀ t).symm
   simpa using hrem.add hlead
 
 /-- **The Landau pole of the one-loop coupling.** For `β₀ > 0` and a nonzero reference value the
-one-loop coupling diverges as the Landau log-scale is approached from above. -/
+one-loop coupling diverges to `+∞` as the Landau log-scale is approached from above. For a positive
+reference value this is the Landau pole of the solution through `a(0) = a₀`, whose domain
+`Ioi (landauLogScale β₀ a₀)` contains `0`. For a negative one the Landau log-scale is positive and
+the solution through `a₀` lives below it, where it diverges to `-∞`; the limit here is then that of
+the branch of the formula above the Landau log-scale, which does not contain `t = 0`. -/
 theorem tendsto_oneLoopCouplingLogScale_nhdsGT_landauLogScale (hβ : 0 < β₀) (ha : a₀ ≠ 0) :
     Tendsto (oneLoopCouplingLogScale β₀ a₀) (𝓝[>] landauLogScale β₀ a₀) atTop := by
   have hmap : Tendsto (fun x => β₀ * (x - landauLogScale β₀ a₀))
@@ -491,12 +509,12 @@ theorem strictAntiOn_oneLoopCouplingLogScale_beta0_suN {nC nF : ℝ} (h : 2 * nF
   strictAntiOn_oneLoopCouplingLogScale (isAsymptoticallyFree_suNColorFactors nC nF h) ha
 
 /-- **Asymptotic freedom of an `SU(N_c)` gauge theory at one loop**, in the flavour window
-`2 n_f < 11 N_c`. -/
-theorem tendsto_oneLoopCouplingLogScale_beta0_suN_atTop_zero {nC nF : ℝ} (h : 2 * nF < 11 * nC)
-    (ha : 0 < a₀) :
+`2 n_f < 11 N_c`. For a positive (physical) reference value `a₀` this is the large-scale limit of
+the solution through `a(0) = a₀`; see `tendsto_oneLoopCouplingLogScale_atTop_zero` for the meaning
+of the limit when `a₀ < 0`. -/
+theorem tendsto_oneLoopCouplingLogScale_beta0_suN_atTop_zero {nC nF : ℝ} (h : 2 * nF < 11 * nC) :
     Tendsto (oneLoopCouplingLogScale (beta0 (suNColorFactors nC nF)) a₀) atTop (𝓝 0) :=
-  tendsto_oneLoopCouplingLogScale_atTop_zero
-    (mul_pos (isAsymptoticallyFree_suNColorFactors nC nF h) ha).ne'
+  tendsto_oneLoopCouplingLogScale_atTop_zero (isAsymptoticallyFree_suNColorFactors nC nF h).ne'
 
 end QCD
 
