@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.Gaussian
 public import EpsilonEridani.Mathematics.SpecialFunctions.SigmoidExtensions
 public import EpsilonEridani.Particles.Nuclei.Basic
 public import Physlib.SpaceAndTime.Space.Module
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Physlib.SpaceAndTime.Space.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay

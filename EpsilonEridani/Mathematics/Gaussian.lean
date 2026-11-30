@@ -52,9 +52,18 @@ theorem isotropicDensity_def (m R : ℝ) (x : V) :
     isotropicDensity m R x = m * TauCeti.heatKernel (R ^ 2 / 4) x :=
   (rfl)
 
+/-- The closed form of the Gaussian density, `m (π R²)^{-n/2} exp(-‖x‖²/R²)` with
+`n = finrank ℝ V`. -/
+theorem isotropicDensity_apply (m R : ℝ) (x : V) :
+    isotropicDensity m R x =
+      m * (π * R ^ 2) ^ (-(Module.finrank ℝ V : ℝ) / 2) * exp (-‖x‖ ^ 2 / R ^ 2) := by
+  have h₁ : 4 * π * (R ^ 2 / 4) = π * R ^ 2 := by ring
+  have h₂ : 4 * (R ^ 2 / 4) = R ^ 2 := by ring
+  rw [isotropicDensity_def, TauCeti.heatKernel_apply, h₁, h₂, mul_assoc]
+
 theorem isotropicDensity_nonneg {m : ℝ} (hm : 0 ≤ m) (R : ℝ) (x : V) :
     0 ≤ isotropicDensity m R x := by
-  rw [isotropicDensity_def, TauCeti.heatKernel_apply]
+  rw [isotropicDensity_apply]
   positivity
 
 variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
@@ -67,17 +76,18 @@ theorem integral_isotropicDensity (m : ℝ) {R : ℝ} (hR : R ≠ 0) :
     TauCeti.integral_heatKernel (by positivity : 0 < R ^ 2 / 4), mul_one]
 
 /-- The Gaussian density is integrable, for every range `R`. -/
+@[fun_prop]
 theorem integrable_isotropicDensity (m R : ℝ) : Integrable (isotropicDensity (V := V) m R) := by
   rcases eq_or_ne R 0 with rfl | hR
   · rcases eq_or_ne (Module.finrank ℝ V) 0 with hV | hV
     · -- On the zero space every function is integrable: the space is a point of finite volume.
       have : Subsingleton V := Module.finrank_zero_iff.1 hV
       exact Integrable.of_subsingleton
-    · -- In positive dimension the heat kernel at time `0` vanishes: `0 ^ (-n / 2) = 0`.
+    · -- In positive dimension the density of range `0` vanishes: `0 ^ (-n / 2) = 0`.
       have hV' : (-(Module.finrank ℝ V : ℝ) / 2) ≠ 0 := by
         simp [hV]
       refine (integrable_zero V ℝ volume).congr (.of_forall fun x => ?_)
-      simp [isotropicDensity_def, TauCeti.heatKernel_apply, zero_rpow hV']
+      simp [isotropicDensity_apply, zero_rpow hV']
   · exact (TauCeti.integrable_heatKernel (by positivity : 0 < R ^ 2 / 4)).const_mul m
 
 end Density
@@ -113,8 +123,8 @@ theorem integral_exp_neg_mul_sq_norm_plane {b : ℝ} (hb : 0 < b) :
 theorem gaussianProfile_eq_isotropicDensity (w : ℝ) :
     gaussianProfile w = isotropicDensity 1 (√2 * w) := by
   ext y
-  rw [gaussianProfile_def, isotropicDensity_def, TauCeti.heatKernel_apply,
-    finrank_euclideanSpace_fin, mul_pow, sq_sqrt zero_le_two]
+  rw [gaussianProfile_def, isotropicDensity_apply, finrank_euclideanSpace_fin, mul_pow,
+    sq_sqrt zero_le_two]
   norm_num [rpow_neg_one]
   ring_nf
 
@@ -125,6 +135,7 @@ theorem integral_gaussianProfile_eq_one {w : ℝ} (hw : w ≠ 0) :
   rw [gaussianProfile_eq_isotropicDensity, integral_isotropicDensity _ (by positivity)]
 
 /-- The Gaussian profile is integrable. -/
+@[fun_prop]
 theorem integrable_gaussianProfile (w : ℝ) : Integrable (gaussianProfile w) := by
   rw [gaussianProfile_eq_isotropicDensity]
   exact integrable_isotropicDensity _ _
