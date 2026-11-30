@@ -77,11 +77,24 @@ theorem protonNumber_add_neutronNumber : nuc.protonNumber + nuc.neutronNumber = 
 lemma neutronNumber_le_massNumber : nuc.neutronNumber ≤ nuc.massNumber :=
   Nat.sub_le _ _
 
+/-- Cast into any additive group with one, the neutron number is `A - Z`; the subtraction no
+longer truncates, since `Z ≤ A`. -/
+@[simp, norm_cast]
+lemma cast_neutronNumber {α : Type*} [AddGroupWithOne α] :
+    (nuc.neutronNumber : α) = nuc.massNumber - nuc.protonNumber :=
+  Nat.cast_sub nuc.protonNumber_le_massNumber
+
 /-- The mass number of a nucleus is positive in any nontrivial ordered semiring, for instance
 as a real number. -/
 lemma cast_massNumber_pos {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedRing α]
     [Nontrivial α] : (0 : α) < nuc.massNumber :=
   Nat.cast_pos.2 nuc.massNumber_pos
+
+/-- The mass number of a nucleus is nonzero. As a simp lemma it also discharges `(A : α) ≠ 0`
+for a cast into a characteristic-zero type, which `simp` first reduces to `A ≠ 0`. -/
+@[simp]
+lemma massNumber_ne_zero : nuc.massNumber ≠ 0 :=
+  nuc.massNumber_pos.ne'
 
 /-- A nucleus is *isoscalar* when it has equally many protons and neutrons, `2 Z = A`. -/
 def IsIsoscalar : Prop := 2 * nuc.protonNumber = nuc.massNumber

@@ -92,42 +92,41 @@ theorem integrable_isotropicDensity (m R : ℝ) : Integrable (isotropicDensity (
 
 end Density
 
-/-- The Gaussian of width `w` on the Euclidean plane,
-`G(y) = exp(-‖y‖ ^ 2 / (2 * w ^ 2)) / (2 * π * w ^ 2)`, normalised to unit integral when `w ≠ 0`
-(`integral_gaussianProfile_eq_one`). -/
+/-- The Gaussian of width `w` on the Euclidean plane, the unit-mass Gaussian density of range
+`√2 * w`: `G(y) = exp(-‖y‖ ^ 2 / (2 * w ^ 2)) / (2 * π * w ^ 2)` (`gaussianProfile_apply`),
+normalised to unit integral when `w ≠ 0` (`integral_gaussianProfile_eq_one`). -/
 def gaussianProfile (w : ℝ) (y : EuclideanSpace ℝ (Fin 2)) : ℝ :=
-  (2 * π * w ^ 2)⁻¹ * exp (-‖y‖ ^ 2 / (2 * w ^ 2))
+  isotropicDensity 1 (√2 * w) y
 
-theorem gaussianProfile_def (w : ℝ) (y : EuclideanSpace ℝ (Fin 2)) :
-    gaussianProfile w y = (2 * π * w ^ 2)⁻¹ * exp (-‖y‖ ^ 2 / (2 * w ^ 2)) :=
+/-- The Gaussian profile of width `w` is the unit-mass Gaussian density of range `√2 * w`. -/
+theorem gaussianProfile_eq_isotropicDensity (w : ℝ) :
+    gaussianProfile w = isotropicDensity 1 (√2 * w) :=
   (rfl)
+
+/-- The closed form of the Gaussian profile of width `w`. -/
+theorem gaussianProfile_apply (w : ℝ) (y : EuclideanSpace ℝ (Fin 2)) :
+    gaussianProfile w y = (2 * π * w ^ 2)⁻¹ * exp (-‖y‖ ^ 2 / (2 * w ^ 2)) := by
+  -- On the plane `n = 2`, so the normalisation `(π R²)^{-n/2}` is `(2π w²)⁻¹` at `R = √2 w`.
+  have hn : -((2 : ℕ) : ℝ) / 2 = -1 := by norm_num
+  rw [gaussianProfile, isotropicDensity_apply, finrank_euclideanSpace_fin, hn, rpow_neg_one,
+    mul_pow, sq_sqrt zero_le_two]
+  ring
 
 /-- The Gaussian profile of width `0` is identically zero, since `(2 * π * 0 ^ 2)⁻¹ = 0`. -/
 @[simp]
 theorem gaussianProfile_zero : gaussianProfile 0 = 0 := by
   ext y
-  simp [gaussianProfile]
+  simp [gaussianProfile_apply]
 
 theorem gaussianProfile_nonneg (w : ℝ) (y : EuclideanSpace ℝ (Fin 2)) :
-    0 ≤ gaussianProfile w y := by
-  unfold gaussianProfile
-  positivity
+    0 ≤ gaussianProfile w y :=
+  isotropicDensity_nonneg zero_le_one _ y
 
 /-- The Gaussian integral on the plane: `∫ exp (-b ‖y‖²) dy = π / b` for `0 < b`. -/
 theorem integral_exp_neg_mul_sq_norm_plane {b : ℝ} (hb : 0 < b) :
     ∫ y : EuclideanSpace ℝ (Fin 2), exp (-b * ‖y‖ ^ 2) = π / b := by
   rw [GaussianFourier.integral_rexp_neg_mul_sq_norm hb]
   norm_num [finrank_euclideanSpace_fin]
-
-/-- The Gaussian profile of width `w` is the unit-mass Gaussian density of range `√2 * w`. -/
-theorem gaussianProfile_eq_isotropicDensity (w : ℝ) :
-    gaussianProfile w = isotropicDensity 1 (√2 * w) := by
-  ext y
-  -- On the plane `n = 2`, so the normalisation `(π R²)^{-n/2}` is `(2π w²)⁻¹` at `R = √2 w`.
-  have hn : -((2 : ℕ) : ℝ) / 2 = -1 := by norm_num
-  rw [gaussianProfile_def, isotropicDensity_apply, finrank_euclideanSpace_fin, hn, rpow_neg_one,
-    mul_pow, sq_sqrt zero_le_two]
-  ring
 
 /-- The Gaussian profile is normalised. -/
 @[simp]
@@ -150,7 +149,7 @@ theorem integral_gaussianProfile_mul_gaussianProfile {w w' : ℝ} (hw : w ≠ 0)
       fun y : EuclideanSpace ℝ (Fin 2) => ((2 * π * w ^ 2)⁻¹ * (2 * π * w' ^ 2)⁻¹) *
         exp (-((2 * w ^ 2)⁻¹ + (2 * w' ^ 2)⁻¹) * ‖y‖ ^ 2) := by
     ext y
-    rw [gaussianProfile, gaussianProfile, mul_mul_mul_comm, ← exp_add]
+    rw [gaussianProfile_apply, gaussianProfile_apply, mul_mul_mul_comm, ← exp_add]
     congr 2
     ring
   rw [this, integral_const_mul, integral_exp_neg_mul_sq_norm_plane hb]
