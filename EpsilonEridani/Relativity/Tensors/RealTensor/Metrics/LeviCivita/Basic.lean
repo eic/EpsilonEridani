@@ -57,7 +57,8 @@ def metricDiagSignInt (i : Fin 4) : ℤ :=
 
 lemma metricDiagSignInt_eq_if_zero (i : Fin 4) :
     metricDiagSignInt i = if i.1 = 0 then 1 else -1 := by
-  fin_cases i <;> simp [metricDiagSignInt, finSumFinEquiv_symm_one_three_eq_cons] <;> norm_num
+  fin_cases i <;> simp [metricDiagSignInt, finSumFinEquiv_symm_fin_one_fin_three_eq_cons] <;>
+    norm_num
 
 /-- The rank-4 contravariant Levi-Civita symbol in 3+1 dimensions.
 With signature `(+, -, -, -)`, each index raise contributes a diagonal metric factor,

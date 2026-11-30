@@ -136,8 +136,8 @@ theorem minkowskiVolumeForm_eq_sum_timeComponent_mul_det (x y z w : Vector 3) :
   have hsign : ∀ j : Fin 4, (-1 : ℝ) ^ (j : ℕ) = ![1, -1, 1, -1] j := by
     intro j
     fin_cases j <;> norm_num
-  rw [minkowskiVolumeForm_apply, finSumFinEquiv_symm_one_three_eq_cons, Matrix.det_succ_row_zero,
-    Fin.sum_univ_four]
+  rw [minkowskiVolumeForm_apply, finSumFinEquiv_symm_fin_one_fin_three_eq_cons,
+    Matrix.det_succ_row_zero, Fin.sum_univ_four]
   simp only [Matrix.det_fin_three, Matrix.submatrix_apply, Matrix.of_apply, hsuccAbove, hsucc,
     hsign, Matrix.cons_val]
   ring

@@ -212,7 +212,7 @@ theorem coord_metric_contract (a b : Lorentz.Vector 3) :
       (coord a μ * coord b μ) =
       ((Lorentz.Vector.minkowskiProduct a b : ℝ) : ℂ) := by
   rw [Fin.sum_univ_four, Lorentz.Vector.minkowskiProduct_toCoord, Fin.sum_univ_three,
-    finSumFinEquiv_symm_one_three_eq_cons]
+    finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
   simp only [Matrix.cons_val]
   rw [minkowskiMatrix.inl_0_inl_0, minkowskiMatrix.inr_i_inr_i, minkowskiMatrix.inr_i_inr_i,
     minkowskiMatrix.inr_i_inr_i]
@@ -350,7 +350,7 @@ private def γDownZ (μ : Fin 4) : Matrix (Fin 4) (Fin 4) GaussianInt :=
 private lemma γDown_eq_map (μ : Fin 4) : γDown μ = (γDownZ μ).map GaussianInt.toComplex := by
   rw [γDownZ, Matrix.map_smul' _ _ _ (map_mul _), ← γ_eq_map, γDown]
   fin_cases μ <;>
-    simp [finSumFinEquiv_symm_one_three_eq_cons, minkowskiMatrix.inl_0_inl_0,
+    simp [finSumFinEquiv_symm_fin_one_fin_three_eq_cons, minkowskiMatrix.inl_0_inl_0,
       minkowskiMatrix.inr_i_inr_i]
 
 private lemma sum_γDown_mul_γ_mul_γ (ν : Fin 4) :

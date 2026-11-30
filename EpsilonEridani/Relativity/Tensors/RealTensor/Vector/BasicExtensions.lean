@@ -115,40 +115,43 @@ time direction and `e₁, e₂, e₃` the spatial directions. -/
 noncomputable def basisFin4 : Module.Basis (Fin 4) ℝ (Vector 3) :=
   basis.reindex finSumFinEquiv
 
+/-- `basisFin4` is the standard basis reindexed along `finSumFinEquiv : Fin 1 ⊕ Fin 3 ≃ Fin 4`. -/
+theorem basisFin4_eq_reindex : basisFin4 = (basis (d := 3)).reindex finSumFinEquiv := (rfl)
+
 /-- The `i`-th vector of `basisFin4` is the standard basis vector with the Minkowski index
 `finSumFinEquiv.symm i : Fin 1 ⊕ Fin 3`. -/
 theorem basisFin4_apply (i : Fin 4) :
     basisFin4 i = basis (finSumFinEquiv.symm i) := by
-  simp [basisFin4]
+  rw [basisFin4_eq_reindex, Module.Basis.reindex_apply]
 
 /-- The coordinates of `v` in `basisFin4` are its components, `v^{finSumFinEquiv.symm i}`. -/
 @[simp]
 theorem basisFin4_repr_apply (v : Vector 3) (i : Fin 4) :
     basisFin4.repr v i = v (finSumFinEquiv.symm i) := by
-  simp [basisFin4, basis_repr_apply]
+  rw [basisFin4_eq_reindex, Module.Basis.repr_reindex_apply, basis_repr_apply]
 
 /-- `e₀` is the time basis vector. -/
 @[simp]
 theorem basisFin4_apply_zero : basisFin4 0 = basis (Sum.inl 0) := by
-  rw [basisFin4_apply, finSumFinEquiv_symm_one_three_eq_cons]
+  rw [basisFin4_apply, finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
   rfl
 
 /-- `e₁` is the first spatial basis vector. -/
 @[simp]
 theorem basisFin4_apply_one : basisFin4 1 = basis (Sum.inr 0) := by
-  rw [basisFin4_apply, finSumFinEquiv_symm_one_three_eq_cons]
+  rw [basisFin4_apply, finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
   rfl
 
 /-- `e₂` is the second spatial basis vector. -/
 @[simp]
 theorem basisFin4_apply_two : basisFin4 2 = basis (Sum.inr 1) := by
-  rw [basisFin4_apply, finSumFinEquiv_symm_one_three_eq_cons]
+  rw [basisFin4_apply, finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
   rfl
 
 /-- `e₃` is the third spatial basis vector. -/
 @[simp]
 theorem basisFin4_apply_three : basisFin4 3 = basis (Sum.inr 2) := by
-  rw [basisFin4_apply, finSumFinEquiv_symm_one_three_eq_cons]
+  rw [basisFin4_apply, finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
   rfl
 
 /-- `e_{i+1}` is the `i`-th spatial basis vector. -/
