@@ -47,6 +47,9 @@ computations, the chiral projectors in the Dirac representation, and the Dirac b
   four-slash trace identity in terms of the Levi-Civita symbol.
 - `spaceTime.γ5_mul_γ`, `spaceTime.γ_mul_leftChiralProjector`: `γ⁵` anticommutes with
   each `γ^μ`, so moving `γ^μ` across a chiral projector flips its chirality.
+- `spaceTime.mul_leftChiralProjector_mul_leftChiralProjector`,
+  `spaceTime.leftChiralProjector_mul_rightChiralProjector_mul`, ...: idempotence and orthogonality
+  of the chiral projectors in the associated forms `A P P'` and `P (P' A)` that simp meets.
 - `spaceTime.star_diracBilinear`: `(\bar{ψ} Γ χ)* = \bar{χ} \bar{Γ} ψ`.
 - `spaceTime.diracBilinear_mulVec_left`, `spaceTime.diracBilinear_mulVec_right`: a matrix
   acting on either spinor moves into the bilinear, through its Dirac bar on the left.
@@ -59,12 +62,8 @@ computations, the chiral projectors in the Dirac representation, and the Dirac b
   `spaceTime.diracBilinear_leftChiralProjector_mulVec_rightChiralProjector_mul`,
   `spaceTime.diracBilinear_rightChiralProjector_mulVec_rightChiralProjector_mul_eq_zero`: a vertex
   `Γ P_L` sees only the left-handed part of the right spinor and annihilates its right-handed
-  part, and a vertex `P_R Γ` does the same for the left spinor.
-- `spaceTime.diracBilinear_leftChiralProjector_mulVec_γ_mul_leftChiralProjector`,
-  `spaceTime.diracBilinear_rightChiralProjector_mulVec_γ_mul_leftChiralProjector_eq_zero`: for the
-  `V - A` vertex `γ^μ P_L`, where the two vertex shapes coincide by
-  `spaceTime.γ_mul_leftChiralProjector`, only the left-handed part of either spinor enters the
-  bilinear.
+  part, and a vertex `P_R Γ` does the same for the left spinor. For the `V - A` vertex `γ^μ P_L`
+  the two shapes coincide by `spaceTime.γ_mul_leftChiralProjector`.
 
 ## Implementation notes
 
@@ -686,6 +685,58 @@ lemma rightChiralProjector_mul_leftChiralProjector :
   rw [leftChiralProjector_eq_endEquivMatrix, rightChiralProjector_eq_endEquivMatrix, ← map_mul,
     Fermion.Dirac.rightChiralProjector_mul_leftChiralProjector, map_zero]
 
+/-- Right multiplication by the left chiral projector is idempotent:
+`A P_L P_L = A P_L`. -/
+@[simp]
+lemma mul_leftChiralProjector_mul_leftChiralProjector (A : Matrix (Fin 4) (Fin 4) ℂ) :
+    A * leftChiralProjector * leftChiralProjector = A * leftChiralProjector := by
+  rw [mul_assoc, leftChiralProjector_mul_self]
+
+/-- Right multiplication by the right chiral projector is idempotent:
+`A P_R P_R = A P_R`. -/
+@[simp]
+lemma mul_rightChiralProjector_mul_rightChiralProjector (A : Matrix (Fin 4) (Fin 4) ℂ) :
+    A * rightChiralProjector * rightChiralProjector = A * rightChiralProjector := by
+  rw [mul_assoc, rightChiralProjector_mul_self]
+
+/-- Right multiplication by orthogonal chiral projectors vanishes: `A P_L P_R = 0`. -/
+@[simp]
+lemma mul_leftChiralProjector_mul_rightChiralProjector (A : Matrix (Fin 4) (Fin 4) ℂ) :
+    A * leftChiralProjector * rightChiralProjector = 0 := by
+  rw [mul_assoc, leftChiralProjector_mul_rightChiralProjector, mul_zero]
+
+/-- Right multiplication by orthogonal chiral projectors vanishes: `A P_R P_L = 0`. -/
+@[simp]
+lemma mul_rightChiralProjector_mul_leftChiralProjector (A : Matrix (Fin 4) (Fin 4) ℂ) :
+    A * rightChiralProjector * leftChiralProjector = 0 := by
+  rw [mul_assoc, rightChiralProjector_mul_leftChiralProjector, mul_zero]
+
+/-- Left multiplication by the left chiral projector is idempotent:
+`P_L (P_L A) = P_L A`. -/
+@[simp]
+lemma leftChiralProjector_mul_leftChiralProjector_mul (A : Matrix (Fin 4) (Fin 4) ℂ) :
+    leftChiralProjector * (leftChiralProjector * A) = leftChiralProjector * A := by
+  rw [← mul_assoc, leftChiralProjector_mul_self]
+
+/-- Left multiplication by the right chiral projector is idempotent:
+`P_R (P_R A) = P_R A`. -/
+@[simp]
+lemma rightChiralProjector_mul_rightChiralProjector_mul (A : Matrix (Fin 4) (Fin 4) ℂ) :
+    rightChiralProjector * (rightChiralProjector * A) = rightChiralProjector * A := by
+  rw [← mul_assoc, rightChiralProjector_mul_self]
+
+/-- Left multiplication by orthogonal chiral projectors vanishes: `P_L (P_R A) = 0`. -/
+@[simp]
+lemma leftChiralProjector_mul_rightChiralProjector_mul (A : Matrix (Fin 4) (Fin 4) ℂ) :
+    leftChiralProjector * (rightChiralProjector * A) = 0 := by
+  rw [← mul_assoc, leftChiralProjector_mul_rightChiralProjector, zero_mul]
+
+/-- Left multiplication by orthogonal chiral projectors vanishes: `P_R (P_L A) = 0`. -/
+@[simp]
+lemma rightChiralProjector_mul_leftChiralProjector_mul (A : Matrix (Fin 4) (Fin 4) ℂ) :
+    rightChiralProjector * (leftChiralProjector * A) = 0 := by
+  rw [← mul_assoc, rightChiralProjector_mul_leftChiralProjector, zero_mul]
+
 /-- The two chiral projectors resolve the identity. -/
 @[simp]
 lemma leftChiralProjector_add_rightChiralProjector :
@@ -923,7 +974,7 @@ lemma diracBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear ψ (Γ * leftChiralProjector) (leftChiralProjector *ᵥ χ) =
       diracBilinear ψ (Γ * leftChiralProjector) χ := by
-  rw [diracBilinear_mulVec_right, mul_assoc, leftChiralProjector_mul_self]
+  rw [diracBilinear_mulVec_right, mul_leftChiralProjector_mul_leftChiralProjector]
 
 /-- A vertex ending in `P_L` annihilates a right-handed right spinor:
 `\bar{ψ} Γ P_L (P_R χ) = 0`. -/
@@ -931,8 +982,8 @@ lemma diracBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec
 lemma diracBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_eq_zero
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear ψ (Γ * leftChiralProjector) (rightChiralProjector *ᵥ χ) = 0 := by
-  rw [diracBilinear_mulVec_right, mul_assoc, leftChiralProjector_mul_rightChiralProjector,
-    mul_zero, diracBilinear_zero]
+  rw [diracBilinear_mulVec_right, mul_leftChiralProjector_mul_rightChiralProjector,
+    diracBilinear_zero]
 
 /-- A vertex starting with `P_R` sees only the left-handed part of the left spinor, since
 `\overline{P_L ψ} = \bar{ψ} P_R`: `\overline{P_L ψ} P_R Γ χ = \bar{ψ} P_R Γ χ`. -/
@@ -941,8 +992,8 @@ lemma diracBilinear_leftChiralProjector_mulVec_rightChiralProjector_mul
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear (leftChiralProjector *ᵥ ψ) (rightChiralProjector * Γ) χ =
       diracBilinear ψ (rightChiralProjector * Γ) χ := by
-  rw [diracBilinear_mulVec_left, diracBar_leftChiralProjector, ← mul_assoc,
-    rightChiralProjector_mul_self]
+  rw [diracBilinear_mulVec_left, diracBar_leftChiralProjector,
+    rightChiralProjector_mul_rightChiralProjector_mul]
 
 /-- A vertex starting with `P_R` annihilates a right-handed left spinor:
 `\overline{P_R ψ} P_R Γ χ = 0`. -/
@@ -950,27 +1001,8 @@ lemma diracBilinear_leftChiralProjector_mulVec_rightChiralProjector_mul
 lemma diracBilinear_rightChiralProjector_mulVec_rightChiralProjector_mul_eq_zero
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear (rightChiralProjector *ᵥ ψ) (rightChiralProjector * Γ) χ = 0 := by
-  rw [diracBilinear_mulVec_left, diracBar_rightChiralProjector, ← mul_assoc,
-    leftChiralProjector_mul_rightChiralProjector, zero_mul, diracBilinear_zero]
-
-/-- The `V - A` vertex `γ^μ P_L` sees only the left-handed part of the left spinor: since
-`γ^μ P_L = P_R γ^μ` (`γ_mul_leftChiralProjector`),
-`\overline{P_L ψ} γ^μ P_L χ = \bar{ψ} γ^μ P_L χ`. -/
-@[simp high]
-lemma diracBilinear_leftChiralProjector_mulVec_γ_mul_leftChiralProjector
-    (ψ χ : Fin 4 → ℂ) (μ : Fin 4) :
-    diracBilinear (leftChiralProjector *ᵥ ψ) (γ μ * leftChiralProjector) χ =
-      diracBilinear ψ (γ μ * leftChiralProjector) χ := by
-  rw [γ_mul_leftChiralProjector, diracBilinear_leftChiralProjector_mulVec_rightChiralProjector_mul]
-
-/-- The `V - A` vertex `γ^μ P_L` annihilates a right-handed left spinor:
-`\overline{P_R ψ} γ^μ P_L χ = 0`. -/
-@[simp high]
-lemma diracBilinear_rightChiralProjector_mulVec_γ_mul_leftChiralProjector_eq_zero
-    (ψ χ : Fin 4 → ℂ) (μ : Fin 4) :
-    diracBilinear (rightChiralProjector *ᵥ ψ) (γ μ * leftChiralProjector) χ = 0 := by
-  rw [γ_mul_leftChiralProjector,
-    diracBilinear_rightChiralProjector_mulVec_rightChiralProjector_mul_eq_zero]
+  rw [diracBilinear_mulVec_left, diracBar_rightChiralProjector,
+    leftChiralProjector_mul_rightChiralProjector_mul, diracBilinear_zero]
 
 /-- The `V - A` vertex `γ^μ P_L` is its own Dirac bar. -/
 @[simp]
