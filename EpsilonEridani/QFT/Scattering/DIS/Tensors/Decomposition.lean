@@ -73,6 +73,7 @@ namespace Tensors
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
+open LinearMap.BilinForm (linMulLin)
 
 namespace Hadronic
 
@@ -257,11 +258,14 @@ theorem exists_eq_fromF1F2_add_smul {W A : Bilin V} (hSymm : g.IsSymm) (hQ2 : g 
     ∃ F1 F2 c : ℝ, W = fromF1F2 g K F1 F2 + c • A :=
   ⟨_, _, _, hcov.eq_fromF1F2_add_div_smul hSymm hQ2 hP hsign hTT hA hA0 hleft hright⟩
 
-/-- **The three coefficients are determined by the tensor.** Given probe pairs `hU` that
-separate the two transverse structures (`uniquenessAssumptionsOfSpectator` builds them from
-one non-null spectator), and a spectator `e` with a vector `e'` `g`-orthogonal to it such that
-`A e e' ≠ 0`, the map `(F₁, F₂, c) ↦ fromF1F2 g K F₁ F₂ + c • A` is injective. -/
-theorem fromF1F2_add_smul_injective {A : Bilin V} (hU : UniquenessAssumptions g K) {e e' : V}
+/-- **The three coefficients are determined by the tensor.** Given linear independence of the
+two transverse structures (the `.linearIndependent` of the probe pairs that
+`uniquenessAssumptionsOfSpectator` builds from one non-null spectator), and a spectator `e`
+with a vector `e'` `g`-orthogonal to it such that `A e e' ≠ 0`, the map
+`(F₁, F₂, c) ↦ fromF1F2 g K F₁ F₂ + c • A` is injective. -/
+theorem fromF1F2_add_smul_injective {A : Bilin V}
+    (hLI : LinearIndependent ℝ ![transverseMetric g K,
+      linMulLin (g (pTransverse g K)) (g (pTransverse g K))]) {e e' : V}
     (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (hee' : g e e' = 0)
     (hA : A e e' ≠ 0) :
     Function.Injective fun F : ℝ × ℝ × ℝ => fromF1F2 g K F.1 F.2.1 + F.2.2 • A := by
@@ -274,14 +278,13 @@ theorem fromF1F2_add_smul_injective {A : Bilin V} (hU : UniquenessAssumptions g 
     fromF1F2_add_smul_apply_of_spectator A heq heT hee'] at hee
   obtain rfl : c = c' := mul_right_cancel₀ hA hee
   -- Cancel `c • A` in the additive group `Bilin V`; the other two coefficients then follow
-  -- from `decomposition_unique`.
+  -- from `fromF1F2_inj`.
   have h' : fromF1F2 g K F1 F2 = fromF1F2 g K F1' F2' := by
     have h2 := congrArg (fun x : Bilin V => x + -(c • A)) h
     rw [add_neg_cancel_right (fromF1F2 g K F1 F2) (c • A),
       add_neg_cancel_right (fromF1F2 g K F1' F2') (c • A)] at h2
     exact h2
-  obtain ⟨rfl, rfl⟩ := decomposition_unique g K _ F1 F2 F1' F2'
-    (fromF1F2_isDecomposition g K F1 F2) (h' ▸ fromF1F2_isDecomposition g K F1' F2') hU
+  obtain ⟨rfl, rfl⟩ := (fromF1F2_inj g K hLI).mp h'
   rfl
 
 /-- **The hadronic tensor has exactly three invariant coefficients.** Under a `SpectatorPlane`
@@ -300,7 +303,8 @@ theorem existsUnique_eq_fromF1F2_add_smul {W A : Bilin V} (hSymm : g.IsSymm)
   exact ⟨(F1, F2, c), hW, fun F hF =>
     fromF1F2_add_smul_injective
       (uniquenessAssumptionsOfSpectator hSymm hQ2 hTT hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁
-        hP.e₁_self_ne_zero) hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.e₁_orthogonal_e₂
+        hP.e₁_self_ne_zero).linearIndependent
+      hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.e₁_orthogonal_e₂
       (hA.apply_e₁_e₂_ne_zero hSymm hP hA0) (hF.symm.trans hW)⟩
 
 /-- **Characterization of the hadronic tensor.** Under a `SpectatorPlane` whose two norms have
@@ -330,6 +334,8 @@ every hypothesis above holds with `A = aFour = ε(·, ·, p, q)`.
 -/
 
 namespace Witness
+
+open Kinematics.Witness (gFour gFour_isSymm)
 
 /-- **The three-coefficient decomposition on Minkowski space.** On the witness kinematics,
 every tensor conserved in both slots and properly covariant is
