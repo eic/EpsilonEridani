@@ -27,10 +27,11 @@ declaration order, the file contains:
   `⟪u + v, u + v⟫ₘ = 4 m - ⟪v - u, v - u⟫ₘ`
   (`minkowskiProduct_add_self_eq_of_minkowskiProduct_self_eq`),
   `⟪u, v - u⟫ₘ = -⟪v - u, v - u⟫ₘ / 2`
-  (`minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two`) and
-  `⟪v - u, v⟫ₘ = ⟪v - u, v - u⟫ₘ / 2`
-  (`minkowskiProduct_sub_left_eq_minkowskiProduct_self_div_two`; the last two need only
-  `⟪u, u⟫ₘ = ⟪v, v⟫ₘ`). These are the identities of the average momentum and momentum transfer
+  (`minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq`)
+  and `⟪v - u, v⟫ₘ = ⟪v - u, v - u⟫ₘ / 2`
+  (`minkowskiProduct_sub_left_eq_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq`;
+  the last two need only `⟪u, u⟫ₘ = ⟪v, v⟫ₘ`). These are the identities of the average momentum and
+  momentum transfer
   of an elastic transition. The bullet ends with the fact that a non-negative multiple of `x`
   with the same non-zero square is `x` (`eq_of_nonneg_of_minkowskiProduct_self_eq_of_eq_smul`);
 * the length of the spatial part of a vector, `√((p⁰)² - ⟪p, p⟫ₘ)`, which is `√((p⁰)² - m²)` on
@@ -106,16 +107,16 @@ lemma minkowskiProduct_add_self_eq_of_minkowskiProduct_self_eq {m : ℝ} (hu : �
   ring
 
 /-- For two vectors of equal Minkowski square, `⟪u, v - u⟫ₘ = -⟪v - u, v - u⟫ₘ / 2`. -/
-lemma minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two
+lemma minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq
     (h : ⟪u, u⟫ₘ = ⟪v, v⟫ₘ) : ⟪u, v - u⟫ₘ = -⟪v - u, v - u⟫ₘ / 2 := by
   rw [minkowskiProduct_sub_self, map_sub, ← h, minkowskiProduct_symm v u]
   ring
 
 /-- For two vectors of equal Minkowski square, `⟪v - u, v⟫ₘ = ⟪v - u, v - u⟫ₘ / 2`. With the
 difference in the left slot it is the companion of
-`minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two`, which has it in the right
-slot. -/
-lemma minkowskiProduct_sub_left_eq_minkowskiProduct_self_div_two
+`minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq`,
+which has it in the right slot. -/
+lemma minkowskiProduct_sub_left_eq_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq
     (h : ⟪u, u⟫ₘ = ⟪v, v⟫ₘ) : ⟪v - u, v⟫ₘ = ⟪v - u, v - u⟫ₘ / 2 := by
   rw [minkowskiProduct_symm, minkowskiProduct_sub_self, map_sub, h]
   ring

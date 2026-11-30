@@ -169,11 +169,20 @@ every invariant in the variable `Q²` of the form factors. -/
 lemma tMom_eq_neg_Q2 : K.tMom = -(K.Q2 : ℝ) := by
   rw [coe_Q2, neg_neg]
 
-/-- `Q² = 0` exactly in the forward direction `p = p'`. -/
+/-- `Q² = 0` exactly in the forward direction `p = p'`. It is a `@[simp]` lemma, so that `simp`
+recognizes a vanishing transfer in the variable `Q²`: together with `tMom_eq_neg_Q2` it reduces
+`t = 0` to `Q² = 0` and then to `p = p'`. -/
+@[simp]
 lemma Q2_eq_zero_iff : K.Q2 = 0 ↔ K.p = K.pPrime := by
   rw [← NNReal.coe_eq_zero, coe_Q2, neg_eq_zero, tMom_eq_zero_iff]
 
-/-- The invariant mass squared of the average momentum in terms of `Q²`, `P² = M² + Q² / 4`. -/
+/-- The invariant mass squared of the average momentum in terms of `Q²`, `P² = M² + Q² / 4`.
+
+It is a `@[simp]` lemma at higher priority than the inherited
+`OnShellPair.minkowskiProduct_avgMomentum_self_eq`, which rewrites the same left-hand side to
+`M² - t / 4`: on elastic kinematics `simp` writes the square of the average momentum in this
+form, the variable `Q²` of the form factors. -/
+@[simp 1100]
 lemma minkowskiProduct_avgMomentum_self_eq_add_Q2 :
     ⟪K.avgMomentum, K.avgMomentum⟫ₘ = T.mass ^ 2 + K.Q2 / 4 := by
   rw [minkowskiProduct_avgMomentum_self_eq, coe_Q2]
@@ -216,7 +225,7 @@ lemma minkowskiProduct_avgMomentum_self_pos : 0 < ⟪K.avgMomentum, K.avgMomentu
 lemma timeComponent_avgMomentum_pos : 0 < K.avgMomentum.timeComponent := by
   have h1 := K.timeComponent_p_pos
   have h2 := K.timeComponent_pPrime_pos
-  rw [avgMomentum_def, timeComponent_smul, timeComponent_add]
+  simp only [avgMomentum_def, apply_smul, apply_add]
   positivity
 
 /-! ### Attained momentum transfers -/
@@ -318,14 +327,16 @@ lemma timeComponent_avgMomentum_eq (h : K.IsBreitFrame) :
 /-- In the Breit frame the incoming energy is `p⁰ = √(M² + Q² / 4)`. -/
 lemma timeComponent_p_eq (h : K.IsBreitFrame) :
     K.p.timeComponent = √(T.mass ^ 2 + K.Q2 / 4) := by
-  rw [K.p_eq_avgMomentum_sub, timeComponent_sub, timeComponent_smul,
-    h.timeComponent_delta_eq_zero, mul_zero, sub_zero, h.timeComponent_avgMomentum_eq]
+  rw [K.p_eq_avgMomentum_sub]
+  simp only [apply_sub, apply_smul, h.timeComponent_delta_eq_zero, mul_zero, sub_zero,
+    h.timeComponent_avgMomentum_eq]
 
 /-- In the Breit frame the outgoing energy is `p'⁰ = √(M² + Q² / 4)`. -/
 lemma timeComponent_pPrime_eq (h : K.IsBreitFrame) :
     K.pPrime.timeComponent = √(T.mass ^ 2 + K.Q2 / 4) := by
-  rw [K.pPrime_eq_avgMomentum_add, timeComponent_add, timeComponent_smul,
-    h.timeComponent_delta_eq_zero, mul_zero, add_zero, h.timeComponent_avgMomentum_eq]
+  rw [K.pPrime_eq_avgMomentum_add]
+  simp only [apply_add, apply_smul, h.timeComponent_delta_eq_zero, mul_zero, add_zero,
+    h.timeComponent_avgMomentum_eq]
 
 /-- In the Breit frame the incoming three-momentum is `-Δ / 2`. -/
 lemma spatialPart_p_eq (h : K.IsBreitFrame) :
@@ -351,23 +362,24 @@ theorem exists_mem_restricted_isBreitFrame :
   -- to rest
   obtain ⟨Λ, hΛ, hΛP⟩ := LorentzGroup.exists_mem_restricted_spatialPart_smul_eq_zero
     K.minkowskiProduct_avgMomentum_self_pos K.timeComponent_avgMomentum_pos
-  -- `Λ` is orthochronous, so it keeps an on-shell momentum of positive energy in the future cone,
-  -- where a vector of positive square `M²` has positive energy
-  have hpos : ∀ x : Vector d, causallyFollows 0 x → ⟪x, x⟫ₘ = T.mass ^ 2 →
-      0 < (Λ • x).timeComponent := fun x hx hxx =>
-    timeComponent_pos_of_causallyFollows_zero (PoincareGroup.causallyFollows_zero_smul hΛ.2 hx)
-      (by rw [minkowskiProduct_invariant, hxx]; positivity [T.mass_pos])
+  -- `Λ` is orthochronous, so it keeps an on-shell momentum of positive energy at positive energy
+  have hposp : 0 < (Λ • K.p).timeComponent :=
+    timeComponent_smul_pos_of_isOrthochronous_of_causallyFollows_zero_of_minkowskiProduct_self_pos
+      hΛ.2 K.causallyFollows_zero_p (by rw [K.minkowskiProduct_p_self]; positivity [T.mass_pos])
+  have hposp' : 0 < (Λ • K.pPrime).timeComponent :=
+    timeComponent_smul_pos_of_isOrthochronous_of_causallyFollows_zero_of_minkowskiProduct_self_pos
+      hΛ.2 K.causallyFollows_zero_pPrime
+      (by rw [K.minkowskiProduct_pPrime_self]; positivity [T.mass_pos])
   let K' : ElasticKinematics T d :=
     { p := Λ • K.p
       pPrime := Λ • K.pPrime
       minkowskiProduct_p_self := by rw [minkowskiProduct_invariant, K.minkowskiProduct_p_self]
       minkowskiProduct_pPrime_self := by
         rw [minkowskiProduct_invariant, K.minkowskiProduct_pPrime_self]
-      timeComponent_p_pos := hpos _ K.causallyFollows_zero_p K.minkowskiProduct_p_self
-      timeComponent_pPrime_pos :=
-        hpos _ K.causallyFollows_zero_pPrime K.minkowskiProduct_pPrime_self }
-  have hav : K'.avgMomentum = Λ • K.avgMomentum := by
-    rw [avgMomentum_def, avgMomentum_def, smul_comm, Lorentz.Vector.smul_add]
+      timeComponent_p_pos := hposp
+      timeComponent_pPrime_pos := hposp' }
+  have hav : K'.avgMomentum = Λ • K.avgMomentum :=
+    K.avgMomentum_eq_of_smul (K' := K'.toOnShellPair) (Λ := Λ) rfl rfl
   exact ⟨Λ, hΛ, K', rfl, rfl, by rw [isBreitFrame_iff, hav, hΛP]⟩
 
 end ElasticKinematics

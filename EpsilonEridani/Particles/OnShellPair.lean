@@ -30,7 +30,9 @@ The squares and `P · Δ = 0` are `@[simp]`; the other pairings are rewrite lemm
 cannot reorient a pairing.
 
 The spatial part of `P` is the average of those of `p` and `p'` (`spatialPart_avgMomentum_eq`),
-and `t` is invariant under Lorentz transformations of the pair (`tMom_eq_of_smul`).
+and under a Lorentz transformation `Λ` of the pair, `P`, `Δ` and `t` transform accordingly:
+`P` and `Δ` are carried by `Λ` (`avgMomentum_eq_of_smul`, `delta_eq_of_smul`) and `t` is invariant
+(`tMom_eq_of_smul`).
 
 ## References
 
@@ -128,13 +130,13 @@ lemma minkowskiProduct_avgMomentum_self_eq :
 /-- The incoming momentum paired with the transfer is `p · Δ = -t / 2`. -/
 lemma minkowskiProduct_p_delta_eq : ⟪K.p, K.delta⟫ₘ = -K.tMom / 2 := by
   rw [tMom_def, delta_def]
-  exact minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two
+  exact minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq
     K.minkowskiProduct_p_self_eq_minkowskiProduct_pPrime_self
 
 /-- The outgoing momentum paired with the transfer is `p' · Δ = t / 2`. -/
 lemma minkowskiProduct_pPrime_delta_eq : ⟪K.pPrime, K.delta⟫ₘ = K.tMom / 2 := by
   rw [tMom_def, delta_def, minkowskiProduct_symm]
-  exact minkowskiProduct_sub_left_eq_minkowskiProduct_self_div_two
+  exact minkowskiProduct_sub_left_eq_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq
     K.minkowskiProduct_p_self_eq_minkowskiProduct_pPrime_self
 
 /-- The average momentum paired with the incoming momentum is `P · p = M² - t / 4`. -/
@@ -151,13 +153,26 @@ lemma spatialPart_avgMomentum_eq :
     K.avgMomentum.spatialPart = (2⁻¹ : ℝ) • (K.p.spatialPart + K.pPrime.spatialPart) := by
   rw [avgMomentum_def, spatialPart_smul, spatialPart_add]
 
-/-! ### Lorentz invariance of the momentum transfer -/
+/-! ### Lorentz transformations of the pair -/
+
+/-- Two pairs related by a Lorentz transformation `Λ`, `p₂ = Λ p₁` and `p₂' = Λ p₁'`, have
+average momenta related by it, `P₂ = Λ P₁`. -/
+lemma avgMomentum_eq_of_smul {K' : OnShellPair d M} {Λ : LorentzGroup d}
+    (hp : K'.p = Λ • K.p) (hp' : K'.pPrime = Λ • K.pPrime) :
+    K'.avgMomentum = Λ • K.avgMomentum := by
+  rw [avgMomentum_def, avgMomentum_def, hp, hp', smul_comm, Lorentz.Vector.smul_add]
+
+/-- Two pairs related by a Lorentz transformation `Λ`, `p₂ = Λ p₁` and `p₂' = Λ p₁'`, have
+transfers related by it, `Δ₂ = Λ Δ₁`. -/
+lemma delta_eq_of_smul {K' : OnShellPair d M} {Λ : LorentzGroup d}
+    (hp : K'.p = Λ • K.p) (hp' : K'.pPrime = Λ • K.pPrime) : K'.delta = Λ • K.delta := by
+  rw [delta_def, delta_def, hp, hp', ← smul_sub]
 
 /-- Two pairs related by a Lorentz transformation `Λ`, `p₂ = Λ p₁` and `p₂' = Λ p₁'`, have the
 same `t`. -/
 lemma tMom_eq_of_smul {K' : OnShellPair d M} {Λ : LorentzGroup d}
     (hp : K'.p = Λ • K.p) (hp' : K'.pPrime = Λ • K.pPrime) : K'.tMom = K.tMom := by
-  rw [tMom_def, tMom_def, delta_def, delta_def, hp, hp', ← smul_sub, minkowskiProduct_invariant]
+  rw [tMom_def, tMom_def, K.delta_eq_of_smul hp hp', minkowskiProduct_invariant]
 
 end OnShellPair
 
