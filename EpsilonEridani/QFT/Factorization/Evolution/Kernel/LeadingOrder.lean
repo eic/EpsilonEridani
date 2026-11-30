@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Calculus.IntegralRpow
 public import EpsilonEridani.Mathematics.HarmonicSum.Basic
+public import EpsilonEridani.Mathematics.MeasureTheory.IntervalIntegrable
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 public import EpsilonEridani.QFT.QCD.Basic
 
@@ -47,13 +48,13 @@ what makes the second momentum identity hold.
 
 * `pairing_pqq`: `P_qq` is the plus distribution `C_F [(1 + z²)/(1 - z)]₊`.
 * `pairing_pgg`: `P_gg` is `2 C_A [z [1/(1-z)]₊ + (1-z)/z + z (1-z)]` plus its delta term.
-* `intervalIntegrable_of_one_div_z_integrand`: a test function whose `φ z / z` integrand is
-  integrable on `[0, 1]` is integrable there itself.
 * `intervalIntegrable_pqq_regular_mul`, `intervalIntegrable_pgq_regular_mul`,
   `intervalIntegrable_pqgSinglet_regular_mul`, `intervalIntegrable_pgg_regular_mul`: the test
   functions against which each regular part is integrable.
 * `moment_pgq`, `moment_pqg`, `moment_pqgSinglet`: the moments in closed form at every real
   index `N` for which the integral converges, as rational functions of `N`.
+* `integral_pqq_regular_mul_pow`, `integral_pgg_regular_mul_pow`: the natural moments of the
+  regular parts of `P_qq` and `P_gg`, as sums of reciprocals.
 * `moment_pqq`, `moment_pgg`: the moments in closed form at natural indices `N ≥ 1` for `P_qq`
   and `N ≥ 2` for `P_gg`, in terms of the harmonic numbers `S₁(N) = H_N`.
 * `pgg_deltaCoeff_eq_beta0_div_two`: the delta coefficient of `P_gg` is `β₀ / 2`.
@@ -227,23 +228,12 @@ theorem intervalIntegrable_pqgSinglet_regular_mul {φ : ℝ → ℝ}
   simpa only [pqgSinglet_regular] using
     hφ.continuousOn_mul (g := fun z => 2 * c.nF * c.tF * (z ^ 2 + (1 - z) ^ 2)) (by fun_prop)
 
-/-- A test function whose integrand `φ z / z` against the `1 / z` weight is integrable on
-`[0, 1]` is itself integrable there: `φ z` is that integrand times the bounded factor `z`,
-which is nonzero on `(0, 1]`. The kernels with a `1 / z` singularity therefore need no
-separate integrability hypothesis on the test function. -/
-theorem intervalIntegrable_of_one_div_z_integrand {φ : ℝ → ℝ}
-    (hφz : IntervalIntegrable (fun z => φ z / z) volume 0 1) :
-    IntervalIntegrable φ volume 0 1 :=
-  (hφz.continuousOn_mul (g := fun z => z) (continuousOn_id' _)).congr_ae <| by
-    filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (0 : ℝ))] with z hz
-    field_simp [hz]
-
 /-- The regular part `2 C_A (-1 + (1 - z) / z + z (1 - z))` of `P_gg` is integrable against every
 `φ` for which `φ z / z` is integrable on `[0, 1]`. -/
 theorem intervalIntegrable_pgg_regular_mul {φ : ℝ → ℝ}
     (hφz : IntervalIntegrable (fun z => φ z / z) volume 0 1) :
     IntervalIntegrable (fun z => (pgg c).regular z * φ z) volume 0 1 :=
-  have hφ : IntervalIntegrable φ volume 0 1 := intervalIntegrable_of_one_div_z_integrand hφz
+  have hφ : IntervalIntegrable φ volume 0 1 := intervalIntegrable_of_intervalIntegrable_div_id hφz
   ((hφ.continuousOn_mul (g := fun z => 2 * c.cA * (-1 + z * (1 - z))) (by fun_prop)).add
     (hφz.continuousOn_mul (g := fun z => 2 * c.cA * (1 - z)) (by fun_prop))).congr
     fun z _ => by simp only [pgg_regular]; ring
@@ -306,17 +296,25 @@ theorem pairing_pgg {φ : ℝ → ℝ}
 
 /-! ### Moments in closed form -/
 
-/-- The quark-to-quark moment `γ_qq(N) = C_F [3/2 - 2 S₁(N) + 1/(N (N+1))]`, for `N ≥ 1`. -/
-theorem moment_pqq {N : ℕ} (hN : N ≠ 0) :
-    (pqq c).moment N = c.cF * (3 / 2 - 2 * harmonic N + 1 / (N * (N + 1))) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN
+/-- The natural moments of the regular part `-C_F (1 + z)` of `P_qq`:
+`∫₀¹ -C_F (1 + z) z ^ n dz = -C_F (1/(n + 1) + 1/(n + 2))`. -/
+theorem integral_pqq_regular_mul_pow (n : ℕ) :
+    ∫ z in (0 : ℝ)..1, (pqq c).regular z * z ^ n =
+      -c.cF * (((n : ℝ) + 1)⁻¹ + ((n : ℝ) + 2)⁻¹) := by
   have hint : ∫ z in (0 : ℝ)..1, -c.cF * (1 + z) * z ^ n =
       -c.cF / (n + 1) + -c.cF / (n + 2) + 0 / (n + 3) + 0 / (n + 4) :=
     (intervalIntegral.integral_congr fun z _ => by simp only [Real.rpow_natCast]; ring).trans
       (integral_cubic_mul_rpow _ _ _ _ (neg_one_lt_zero.trans_le n.cast_nonneg))
+  rw [pqq_regular, hint]
+  ring
+
+/-- The quark-to-quark moment `γ_qq(N) = C_F [3/2 - 2 S₁(N) + 1/(N (N+1))]`, for `N ≥ 1`. -/
+theorem moment_pqq {N : ℕ} (hN : N ≠ 0) :
+    (pqq c).moment N = c.cF * (3 / 2 - 2 * harmonic N + 1 / (N * (N + 1))) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN
   rw [Nat.succ_eq_add_one, Nat.cast_add_one, KernelForm.moment_natCast_add_one,
-    KernelForm.pairing_pow]
-  simp only [pqq_regular, hint, pqq_plusCoeff, pqq_deltaCoeff, harmonic_succ]
+    KernelForm.pairing_pow, integral_pqq_regular_mul_pow]
+  simp only [pqq_plusCoeff, pqq_deltaCoeff, harmonic_succ]
   push_cast
   field_simp
   ring
@@ -373,6 +371,26 @@ theorem moment_pqgSinglet {N : ℝ} (hN : 0 < N) :
   rw [pqgSinglet_def, KernelForm.moment_smul, moment_pqg c hN]
   ring
 
+/-- The natural moments of the regular part `2 C_A (-1 + (1 - z) / z + z (1 - z))` of `P_gg`,
+for `n ≥ 1`: `2 C_A (1/n - 2/(n + 1) + 1/(n + 2) - 1/(n + 3))`. At `n = 0` the `1 / z`
+singularity makes the integral diverge. -/
+theorem integral_pgg_regular_mul_pow {n : ℕ} (hn : n ≠ 0) :
+    ∫ z in (0 : ℝ)..1, (pgg c).regular z * z ^ n =
+      2 * c.cA * ((n : ℝ)⁻¹ - 2 * ((n : ℝ) + 1)⁻¹ + ((n : ℝ) + 2)⁻¹ - ((n : ℝ) + 3)⁻¹) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have hint : ∫ z in (0 : ℝ)..1, 2 * c.cA * (-1 + (1 - z) / z + z * (1 - z)) * z ^ (m + 1) =
+      2 * c.cA / (m + 1) + -(4 * c.cA) / (m + 2) + 2 * c.cA / (m + 3) +
+        -(2 * c.cA) / (m + 4) := by
+    refine (intervalIntegral.integral_congr_ae ?_).trans
+      (integral_cubic_mul_rpow _ _ _ _ (neg_one_lt_zero.trans_le m.cast_nonneg))
+    filter_upwards [Measure.ae_ne volume (0 : ℝ)] with z hz _
+    simp only [Real.rpow_natCast]
+    field_simp
+    ring
+  rw [pgg_regular, Nat.succ_eq_add_one, hint]
+  push_cast
+  ring
+
 /-- The gluon-to-gluon moment
 `γ_gg(N) = 2 C_A [-S₁(N) + 1/(N-1) - 1/N + 1/(N+1) - 1/(N+2)] + (11/6) C_A - (2/3) n_f T_F`,
 for `N ≥ 2`. -/
@@ -381,18 +399,10 @@ theorem moment_pgg {N : ℕ} (hN : 2 ≤ N) :
       2 * c.cA * (-harmonic N + 1 / (N - 1) - 1 / N + 1 / (N + 1) - 1 / (N + 2)) +
         11 / 6 * c.cA - 2 / 3 * c.nF * c.tF := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hN
-  have hint : ∫ z in (0 : ℝ)..1, 2 * c.cA * (-1 + (1 - z) / z + z * (1 - z)) * z ^ (n + 1) =
-      2 * c.cA / (n + 1) + -(4 * c.cA) / (n + 2) + 2 * c.cA / (n + 3) +
-        -(2 * c.cA) / (n + 4) := by
-    refine (intervalIntegral.integral_congr_ae ?_).trans
-      (integral_cubic_mul_rpow _ _ _ _ (neg_one_lt_zero.trans_le n.cast_nonneg))
-    filter_upwards [Measure.ae_ne volume (0 : ℝ)] with z hz _
-    simp only [Real.rpow_natCast]
-    field_simp
-    ring
   rw [show ((2 + n : ℕ) : ℝ) = ((n + 1 : ℕ) : ℝ) + 1 by push_cast; ring,
-    KernelForm.moment_natCast_add_one, KernelForm.pairing_pow, show 2 + n = n + 1 + 1 by omega]
-  simp only [pgg_regular, hint, pgg_plusCoeff, pgg_deltaCoeff, harmonic_succ (n + 1)]
+    KernelForm.moment_natCast_add_one, KernelForm.pairing_pow,
+    integral_pgg_regular_mul_pow c n.succ_ne_zero, show 2 + n = n + 1 + 1 by omega]
+  simp only [pgg_plusCoeff, pgg_deltaCoeff, harmonic_succ (n + 1)]
   push_cast
   field_simp
   ring

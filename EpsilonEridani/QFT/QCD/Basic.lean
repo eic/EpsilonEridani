@@ -125,28 +125,46 @@ structure ColorFactors.IsSupersymmetric (cf : ColorFactors) : Prop where
 
 /-- The color factors with common Casimir `C_F = C_A = cA` and `n_f` flavors of trace
 normalization `T_F = C_A / (2 n_f)`. For `n_f ≠ 0` this is a supersymmetric point
-(`isSupersymmetric_supersymmetricColorFactors`); `cA = nF = N_c` gives the `𝒩 = 1` point of
-`SU(N_c)` with `T_F = 1/2`. -/
+(`isSupersymmetric_supersymmetricColorFactors`). -/
 def supersymmetricColorFactors (cA nF : ℝ) : ColorFactors where
   nF := nF
   cF := cA
   cA := cA
   tF := cA / (2 * nF)
 
+@[simp]
+lemma supersymmetricColorFactors_nF (cA nF : ℝ) : (supersymmetricColorFactors cA nF).nF = nF :=
+  (rfl)
+
+@[simp]
+lemma supersymmetricColorFactors_cF (cA nF : ℝ) : (supersymmetricColorFactors cA nF).cF = cA :=
+  (rfl)
+
+@[simp]
+lemma supersymmetricColorFactors_cA (cA nF : ℝ) : (supersymmetricColorFactors cA nF).cA = cA :=
+  (rfl)
+
+@[simp]
+lemma supersymmetricColorFactors_tF (cA nF : ℝ) :
+    (supersymmetricColorFactors cA nF).tF = cA / (2 * nF) :=
+  (rfl)
+
 /-- `supersymmetricColorFactors cA nF` is a supersymmetric point whenever `n_f ≠ 0`. -/
 lemma isSupersymmetric_supersymmetricColorFactors {cA nF : ℝ} (h : nF ≠ 0) :
     (supersymmetricColorFactors cA nF).IsSupersymmetric where
-  cF_eq_cA := rfl
+  cF_eq_cA := by rw [supersymmetricColorFactors_cF, supersymmetricColorFactors_cA]
   two_mul_nF_mul_tF_eq_cA := by
-    simp only [supersymmetricColorFactors]
+    rw [supersymmetricColorFactors_nF, supersymmetricColorFactors_tF,
+      supersymmetricColorFactors_cA]
     field_simp
 
-/-- At the supersymmetric point the one-loop beta-function coefficient is `β₀ = 3 C_A`, that of
-`𝒩 = 1` super-Yang–Mills theory. -/
-lemma ColorFactors.IsSupersymmetric.beta0_eq_three_mul_cA {cf : ColorFactors}
-    (h : cf.IsSupersymmetric) :
+/-- When the flavors contribute `2 n_f T_F = C_A`, as at the supersymmetric point, the one-loop
+beta-function coefficient is `β₀ = 3 C_A`, that of `𝒩 = 1` super-Yang–Mills theory. The
+fundamental Casimir `C_F` does not enter `β₀`. -/
+lemma beta0_eq_three_mul_cA_of_two_mul_nF_mul_tF_eq_cA {cf : ColorFactors}
+    (h : 2 * cf.nF * cf.tF = cf.cA) :
     beta0 cf = 3 * cf.cA := by
-  rw [beta0, ← h.two_mul_nF_mul_tF_eq_cA]
+  rw [beta0, ← h]
   ring
 
 /-- One-loop beta-function coefficient of an `SU(Nc)` color-factor model:
