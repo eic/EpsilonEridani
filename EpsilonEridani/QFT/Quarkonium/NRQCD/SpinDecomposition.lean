@@ -36,8 +36,8 @@ by `-1` and `1`. Their traces are `1` and `3`
 * both projectors commute with every component of the total spin, which by `tensor_Jx`,
   `tensor_Jy`, `tensor_Jz` (module
   `EpsilonEridani.QuantumMechanics.AngularMomentum.AdditionExtensions`) is a diagonal action
-  `diagEnd X X` (`PhyslibAlpha.Sl2.commute_diagEnd_antisymmetrizer`,
-  `PhyslibAlpha.Sl2.commute_diagEnd_symmetrizer`, module
+  `diagEnd X X` (`PhyslibAlpha.Sl2.commute_diagEnd_self_antisymmetrizer`,
+  `PhyslibAlpha.Sl2.commute_diagEnd_self_symmetrizer`, module
   `EpsilonEridani.Mathematics.RepresentationTheory.Sl2.TensorHighestWeightExtensions`), so both
   channels are invariant under the total spin;
 * the total spin squared `S² = Σᵢ Sᵢ Sᵢ` of the pair is `1 + P₁₂`, that is twice the triplet

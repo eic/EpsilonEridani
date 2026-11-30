@@ -23,8 +23,8 @@ every diagonal action.
 ## Main results
 
 * `PhyslibAlpha.Sl2.diagEnd_eq_rTensor_add_lTensor`: `diagEnd A B = A ⊗ 1 + 1 ⊗ B`.
-* `PhyslibAlpha.Sl2.commute_diagEnd_symmetrizer`,
-  `PhyslibAlpha.Sl2.commute_diagEnd_antisymmetrizer`: `diagEnd X X` commutes with the two
+* `PhyslibAlpha.Sl2.commute_diagEnd_self_symmetrizer`,
+  `PhyslibAlpha.Sl2.commute_diagEnd_self_antisymmetrizer`: `diagEnd X X` commutes with the two
   projectors of `M ⊗ M`.
 -/
 
@@ -43,14 +43,14 @@ variable [Invertible (2 : K)]
 
 /-- The diagonal action `X ⊗ 1 + 1 ⊗ X` of an endomorphism `X` of `M` commutes with the
 symmetrizer of `M ⊗ M`, so the symmetric part is invariant under it. -/
-theorem commute_diagEnd_symmetrizer (X : Module.End K M) :
+theorem commute_diagEnd_self_symmetrizer (X : Module.End K M) :
     Commute (diagEnd X X) (TensorProduct.symmetrizer K M) := by
   rw [diagEnd_eq_rTensor_add_lTensor]
   exact TensorProduct.commute_rTensor_add_lTensor_symmetrizer X
 
 /-- The diagonal action `X ⊗ 1 + 1 ⊗ X` of an endomorphism `X` of `M` commutes with the
 antisymmetrizer of `M ⊗ M`, so the antisymmetric part is invariant under it. -/
-theorem commute_diagEnd_antisymmetrizer (X : Module.End K M) :
+theorem commute_diagEnd_self_antisymmetrizer (X : Module.End K M) :
     Commute (diagEnd X X) (TensorProduct.antisymmetrizer K M) := by
   rw [diagEnd_eq_rTensor_add_lTensor]
   exact TensorProduct.commute_rTensor_add_lTensor_antisymmetrizer X

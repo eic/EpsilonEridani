@@ -33,9 +33,10 @@ TensorProduct.comm` swaps the two tensor factors, gives the scalar product of th
 of `ℂ² ⊗ ℂ²`. The total spin acts on `ℂ² ⊗ ℂ²` through the diagonal action
 `diagEnd X X = X ⊗ 1 + 1 ⊗ X` (`tensor_Jx`, `tensor_Jy`, `tensor_Jz`), which commutes with the
 symmetrizer and the antisymmetrizer of the tensor square of any vector space
-(`PhyslibAlpha.Sl2.commute_diagEnd_symmetrizer`,
-`PhyslibAlpha.Sl2.commute_diagEnd_antisymmetrizer`), so the antisymmetric part, the spin-singlet
-channel, and the symmetric part, the spin-triplet channel, are invariant under the total spin.
+(`PhyslibAlpha.Sl2.commute_diagEnd_self_symmetrizer`,
+`PhyslibAlpha.Sl2.commute_diagEnd_self_antisymmetrizer`), so the antisymmetric part, the
+spin-singlet channel, and the symmetric part, the spin-triplet channel, are invariant under the
+total spin.
 On them the total spin squared takes the values `S (S + 1) = 0` and `2`.
 
 ## Implementation notes
