@@ -39,7 +39,7 @@ Mathlib's circle average, with no parton-physics content.
   circle is nonnegative.
 * `circleAverageTransverse_eq_zero_of_odd_on_circle`: the average of a function that is odd on the
   circle `‖w‖ = |R|` vanishes; the transport of `Real.circleAverage_eq_zero_of_odd_on_circle`.
-* `MeasureTheory.StronglyMeasurable.circleAverageTransverse`: the average of a strongly
+* `stronglyMeasurable_circleAverageTransverse`: the average of a strongly
   measurable function is strongly measurable in the radius; the transport of
   `MeasureTheory.StronglyMeasurable.circleAverage`.
 -/
@@ -121,21 +121,19 @@ lemma circleAverageTransverse_eq_zero_of_odd_on_circle {g : Transverse → E} {R
   rw [mul_zero, zero_sub, map_neg]
   exact hg _ (norm_repr_of_mem_sphere hz)
 
+/-- The circle average of a strongly measurable function is strongly measurable in the radius:
+    the transverse transport of `MeasureTheory.StronglyMeasurable.circleAverage`, which is what
+    carries measurability of the transverse-momentum slices of a `VectorTmd` to regularity of
+    their azimuthal average. -/
+lemma stronglyMeasurable_circleAverageTransverse {g : Transverse → E}
+    (hg : MeasureTheory.StronglyMeasurable g) :
+    MeasureTheory.StronglyMeasurable (circleAverageTransverse g) := by
+  -- `circleAverageTransverse_def` is pointwise; `funext` lifts it to the equation of functions
+  -- of the radius that the measurability statement is about.
+  rw [funext (circleAverageTransverse_def g)]
+  exact (hg.comp_measurable Complex.orthonormalBasisOneI.repr.continuous.measurable).circleAverage 0
 
 end GTMD
 end Parton
 end Particles
 end EpsilonEridani
-
-open EpsilonEridani.Particles.Parton.GTMD in
-/-- The circle average of a strongly measurable function is strongly measurable in the radius:
-    the transverse transport of `MeasureTheory.StronglyMeasurable.circleAverage`, which is what
-    carries measurability of the transverse-momentum slices of a `VectorTmd` to regularity of
-    their azimuthal average. -/
-lemma MeasureTheory.StronglyMeasurable.circleAverageTransverse {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {g : Transverse → E} (hg : StronglyMeasurable g) :
-    StronglyMeasurable (circleAverageTransverse g) := by
-  -- `circleAverageTransverse_def` is pointwise; `funext` lifts it to the equation of functions
-  -- of the radius that the measurability statement is about.
-  rw [funext (circleAverageTransverse_def g)]
-  exact (hg.comp_measurable Complex.orthonormalBasisOneI.repr.continuous.measurable).circleAverage 0

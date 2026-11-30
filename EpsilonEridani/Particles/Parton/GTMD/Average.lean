@@ -162,7 +162,7 @@ theorem tmdRegularity_azimuthalAverage {f : VectorTmd Flavor} (hf : VectorTmd.Re
     TMD.Regularity (azimuthalAverage f) where
   measurableKT i x Q2 ζ := by
     have hc : MeasureTheory.StronglyMeasurable (circleAverageTransverse (f i x · Q2 ζ)) :=
-      (hf.measurableKT i x Q2 ζ).stronglyMeasurable.circleAverageTransverse
+      stronglyMeasurable_circleAverageTransverse (hf.measurableKT i x Q2 ζ).stronglyMeasurable
     simp only [azimuthalAverage_def]
     exact (Measurable.ite (measurableSet_lt measurable_id measurable_const)
       measurable_const hc.measurable).aestronglyMeasurable
