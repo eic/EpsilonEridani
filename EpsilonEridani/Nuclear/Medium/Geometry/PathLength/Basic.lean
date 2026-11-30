@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Path-length functionals of a medium
@@ -57,6 +57,9 @@ results; the physical case is three-dimensional space with
   junk value `0`.
 * `geometricPathLength_le_diam`: for a bounded support and a unit direction, the geometric path
   length is at most the diameter of the support.
+* `pathParameters_smul`, `geometricPathLength_smul`: dilating the support and the production point
+  by `r > 0` dilates the set of path parameters by `r`, and multiplies the geometric path length
+  by `r`.
 * `integrableOn_Ici_comp_add_smul`: a measurable bounded density supported in a set whose set of
   path parameters has finite measure is integrable along the ray, so the density-weighted path
   length is an honest integral.
@@ -91,6 +94,7 @@ results; the physical case is three-dimensional space with
 public section
 
 open MeasureTheory Metric Set
+open scoped Pointwise
 open scoped InnerProductSpace
 
 namespace EpsilonEridani
@@ -213,6 +217,24 @@ theorem geometricPathLength_le_diam (hS : Bornology.IsBounded S) (hv : ‖v‖ =
     geometricPathLength S x v ≤ diam S := by
   rw [geometricPathLength_def, measureReal_def, Metric.diam]
   exact ENNReal.toReal_mono hS.ediam_ne_top (volume_pathParameters_le_ediam hv)
+
+/-- Dilating the support and the production point by a factor `r > 0` dilates the set of path
+parameters by `r`. -/
+theorem pathParameters_smul {r : ℝ} (hr : 0 < r) :
+    pathParameters (r • S) (r • x) v = r • pathParameters S x v := by
+  ext s
+  rw [mem_smul_set_iff_inv_smul_mem₀ hr.ne', mem_pathParameters, mem_pathParameters,
+    mem_smul_set_iff_inv_smul_mem₀ hr.ne', smul_add, inv_smul_smul₀ hr.ne', smul_smul,
+    smul_eq_mul, inv_mul_eq_div, le_div_iff₀ hr, zero_mul]
+
+/-- The geometric path length is homogeneous of degree one under a dilation of the geometry by
+`r > 0`: dilating the support and the production point by `r` multiplies the length by `r`.
+In particular, for nuclei of a common shape the path length scales with the nuclear radius. -/
+theorem geometricPathLength_smul {r : ℝ} (hr : 0 < r) :
+    geometricPathLength (r • S) (r • x) v = r * geometricPathLength S x v := by
+  rw [geometricPathLength_def, geometricPathLength_def, pathParameters_smul hr, measureReal_def,
+    measureReal_def, Measure.addHaar_smul_of_nonneg _ hr.le, Module.finrank_self, pow_one,
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal hr.le]
 
 section Measurable
 
