@@ -13,6 +13,7 @@ public import Physlib.Relativity.MinkowskiMatrix
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Physlib.Mathematics.LeviCivita.Basic
 public import Physlib.Mathematics.KroneckerDelta.Basic
+public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
 
 /-!
 # Gamma matrix anticommutator and Dirac slash extensions
@@ -210,12 +211,10 @@ theorem coord_metric_contract (a b : Lorentz.Vector 3) :
       ((@finSumFinEquiv 1 3).symm μ) : ℝ) : ℂ) *
       (coord a μ * coord b μ) =
       ((Lorentz.Vector.minkowskiProduct a b : ℝ) : ℂ) := by
-  have h0 : (@finSumFinEquiv 1 3).symm 0 = Sum.inl 0 := rfl
-  have h1 : (@finSumFinEquiv 1 3).symm 1 = Sum.inr 0 := rfl
-  have h2 : (@finSumFinEquiv 1 3).symm 2 = Sum.inr 1 := rfl
-  have h3 : (@finSumFinEquiv 1 3).symm 3 = Sum.inr 2 := rfl
-  rw [Fin.sum_univ_four, Lorentz.Vector.minkowskiProduct_toCoord, Fin.sum_univ_three, h0, h1, h2,
-    h3, minkowskiMatrix.inl_0_inl_0, minkowskiMatrix.inr_i_inr_i, minkowskiMatrix.inr_i_inr_i,
+  rw [Fin.sum_univ_four, Lorentz.Vector.minkowskiProduct_toCoord, Fin.sum_univ_three,
+    finSumFinEquiv_symm_one_three_eq_cons]
+  simp only [Matrix.cons_val]
+  rw [minkowskiMatrix.inl_0_inl_0, minkowskiMatrix.inr_i_inr_i, minkowskiMatrix.inr_i_inr_i,
     minkowskiMatrix.inr_i_inr_i]
   simp [coord]
   ring
@@ -349,13 +348,10 @@ private def γDownZ (μ : Fin 4) : Matrix (Fin 4) (Fin 4) GaussianInt :=
   (![1, -1, -1, -1] μ : GaussianInt) • γZ μ
 
 private lemma γDown_eq_map (μ : Fin 4) : γDown μ = (γDownZ μ).map GaussianInt.toComplex := by
-  have e0 : (@finSumFinEquiv 1 3).symm 0 = Sum.inl 0 := rfl
-  have e1 : (@finSumFinEquiv 1 3).symm 1 = Sum.inr 0 := rfl
-  have e2 : (@finSumFinEquiv 1 3).symm 2 = Sum.inr 1 := rfl
-  have e3 : (@finSumFinEquiv 1 3).symm 3 = Sum.inr 2 := rfl
   rw [γDownZ, Matrix.map_smul' _ _ _ (map_mul _), ← γ_eq_map, γDown]
   fin_cases μ <;>
-    simp [e0, e1, e2, e3, minkowskiMatrix.inl_0_inl_0, minkowskiMatrix.inr_i_inr_i]
+    simp [finSumFinEquiv_symm_one_three_eq_cons, minkowskiMatrix.inl_0_inl_0,
+      minkowskiMatrix.inr_i_inr_i]
 
 private lemma sum_γDown_mul_γ_mul_γ (ν : Fin 4) :
     ∑ μ, γDown μ * γ ν * γ μ = (-2 : ℂ) • γ ν := by

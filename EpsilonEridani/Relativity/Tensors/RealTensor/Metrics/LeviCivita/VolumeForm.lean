@@ -23,12 +23,12 @@ The covariant components `ε_{μνρσ} = -leviCivitaSymbol (μ, ν, ρ, σ)` of
 therefore `-leviCivita4Int`.
 
 This bridge is a module of its own so that the volume form does not import `LeviCivita.Basic`,
-and `LeviCivita.Basic`, which is in Physlib's `realLorentzTensor` namespace, imports nothing
-from EpsilonEridani.
+and `LeviCivita.Basic`, which is in Physlib's `realLorentzTensor` namespace, imports no material
+from the `EpsilonEridani` namespace.
 
 ## Main statements
 
-* `EpsilonEridani.minkowskiVolumeForm_minkowskiBasisFin4_eq_neg_leviCivita4Int`: the covariant
+* `EpsilonEridani.minkowskiVolumeForm_basisFin4_eq_neg_leviCivita4Int`: the covariant
   components of the volume form are `-leviCivita4Int`.
 -/
 
@@ -36,15 +36,16 @@ public section
 
 namespace EpsilonEridani
 
+open Lorentz Vector
+
 /-- The covariant components of the volume form are minus the integer covariant symbol
 `leviCivita4Int`: `ε_{μνρσ} = -leviCivita4Int μ ν ρ σ = -leviCivitaSymbol (μ, ν, ρ, σ)`. -/
-theorem minkowskiVolumeForm_minkowskiBasisFin4_eq_neg_leviCivita4Int (μ ν ρ σ : Fin 4) :
-    minkowskiVolumeForm ![minkowskiBasisFin4 μ, minkowskiBasisFin4 ν, minkowskiBasisFin4 ρ,
-        minkowskiBasisFin4 σ] = -(realLorentzTensor.leviCivita4Int μ ν ρ σ : ℝ) := by
-  have h : ![minkowskiBasisFin4 μ, minkowskiBasisFin4 ν, minkowskiBasisFin4 ρ,
-      minkowskiBasisFin4 σ] = minkowskiBasisFin4 ∘ ![μ, ν, ρ, σ] := by
-    simp only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq (minkowskiBasisFin4 ∘ ![])]
-  rw [h, Function.comp_def, minkowskiVolumeForm_minkowskiBasisFin4_comp ![μ, ν, ρ, σ],
+theorem minkowskiVolumeForm_basisFin4_eq_neg_leviCivita4Int (μ ν ρ σ : Fin 4) :
+    minkowskiVolumeForm ![basisFin4 μ, basisFin4 ν, basisFin4 ρ, basisFin4 σ] =
+      -(realLorentzTensor.leviCivita4Int μ ν ρ σ : ℝ) := by
+  have h : ![basisFin4 μ, basisFin4 ν, basisFin4 ρ, basisFin4 σ] = basisFin4 ∘ ![μ, ν, ρ, σ] := by
+    simp only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq (basisFin4 ∘ ![])]
+  rw [h, Function.comp_def, minkowskiVolumeForm_basisFin4_comp ![μ, ν, ρ, σ],
     realLorentzTensor.leviCivita4Int_eq_leviCivitaSymbol]
 
 end EpsilonEridani

@@ -8,6 +8,7 @@ module
 public import Physlib.Relativity.MinkowskiMatrix
 public import Physlib.Mathematics.KroneckerDelta.Basic
 public import Physlib.Mathematics.LeviCivita.Basic
+public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
 
 /-!
 # The Levi-Civita symbol
@@ -56,23 +57,7 @@ def metricDiagSignInt (i : Fin 4) : ℤ :=
 
 lemma metricDiagSignInt_eq_if_zero (i : Fin 4) :
     metricDiagSignInt i = if i.1 = 0 then 1 else -1 := by
-  unfold metricDiagSignInt
-  rcases h : (finSumFinEquiv (m := 1) (n := 3)).symm i with j | j
-  · -- The time index: `finSumFinEquiv.symm i = Sum.inl 0`, so `i = 0` and `η 00 = 1`.
-    have hj : j = 0 := Fin.fin_one_eq_zero j
-    have hi : i.1 = 0 := by
-      have h' := (Equiv.symm_apply_eq (e := finSumFinEquiv (m := 1) (n := 3))).mp h
-      rw [h', hj, finSumFinEquiv_apply_left, Fin.val_castAdd, Fin.val_zero]
-    rw [hj, minkowskiMatrix.inl_0_inl_0, hi]
-    norm_num
-  · -- A spatial index: `finSumFinEquiv.symm i = Sum.inr j`, so `i ≠ 0` and `η jj = -1`.
-    have hi : i.1 = 1 + j.1 := by
-      have h' := (Equiv.symm_apply_eq (e := finSumFinEquiv (m := 1) (n := 3))).mp h
-      rw [h', finSumFinEquiv_apply_right, Fin.val_natAdd]
-    rw [minkowskiMatrix.inr_i_inr_i]
-    have hinz : i.1 ≠ 0 := by omega
-    have hm1 : (-1 : ℝ) ≠ 1 := by norm_num
-    simp [hinz, hm1]
+  fin_cases i <;> simp [metricDiagSignInt, finSumFinEquiv_symm_one_three_eq_cons] <;> norm_num
 
 /-- The rank-4 contravariant Levi-Civita symbol in 3+1 dimensions.
 With signature `(+, -, -, -)`, each index raise contributes a diagonal metric factor,

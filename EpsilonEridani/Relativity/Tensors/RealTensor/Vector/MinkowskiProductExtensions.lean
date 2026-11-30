@@ -240,6 +240,7 @@ open scoped Lorentz.Vector
 
 /-- The characteristic property of `f.bilinMapRaise m` raised by the Minkowski metric, stated with
 the Minkowski product: `⟪E u, v⟫ₘ = f.bilinMap m u v`. -/
+@[simp]
 theorem minkowskiProduct_bilinMapRaise {d n : ℕ} (f : Lorentz.Vector d [⋀^Fin (n + 2)]→ₗ[ℝ] ℝ)
     (m : Fin n → Lorentz.Vector d) (u v : Lorentz.Vector d) :
     ⟪f.bilinMapRaise m nondegenerate_toBilinForm_minkowskiProduct u, v⟫ₘ = f.bilinMap m u v := by

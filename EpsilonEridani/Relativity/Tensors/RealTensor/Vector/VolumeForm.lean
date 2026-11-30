@@ -23,8 +23,8 @@ Peskin–Schroeder, and the one in which the `γ₅` trace identity
 `trace_γ5_mul_γ_mul_γ_mul_γ_mul_γ` reads `tr(γ₅ γ^μ γ^ν γ^ρ γ^σ) = -4i ε^{μνρσ}`. Lowering all
 four indices with the `(+, -, -, -)` metric multiplies by `det η = -1`, so the covariant components
 contracted here are `ε_{μνρσ} = -leviCivitaSymbol (μ, ν, ρ, σ)`
-(`minkowskiVolumeForm_minkowskiBasisFin4_comp`), and `ε_{0123} = -1`
-(`minkowskiVolumeForm_minkowskiBasisFin4`): `minkowskiVolumeForm` is minus the determinant of the
+(`minkowskiVolumeForm_basisFin4_comp`), and `ε_{0123} = -1`
+(`minkowskiVolumeForm_basisFin4`): `minkowskiVolumeForm` is minus the determinant of the
 components in the standard basis `e₀, e₁, e₂, e₃`.
 
 The integer Levi-Civita symbols of
@@ -33,7 +33,7 @@ The integer Levi-Civita symbols of
 `-leviCivitaSymbol`, i.e. `ε^{0123} = -1`, while the covariant components of `minkowskiVolumeForm`
 are `-leviCivita4Int`, as
 `EpsilonEridani.Relativity.Tensors.RealTensor.Metrics.LeviCivita.VolumeForm` proves
-(`EpsilonEridani.minkowskiVolumeForm_minkowskiBasisFin4_eq_neg_leviCivita4Int`).
+(`EpsilonEridani.minkowskiVolumeForm_basisFin4_eq_neg_leviCivita4Int`).
 
 Every alternating four-form on Minkowski space is a multiple of this one
 (`AlternatingMap.eq_smul_minkowskiVolumeForm`), so statements about contractions of the
@@ -62,9 +62,9 @@ Levi-Civita tensors.
   component matrix.
 * `EpsilonEridani.minkowskiVolumeForm_eq_sum_timeComponent_mul_det`: its Laplace expansion along
   the time components.
-* `EpsilonEridani.minkowskiVolumeForm_minkowskiBasisFin4_comp`: the components
+* `EpsilonEridani.minkowskiVolumeForm_basisFin4_comp`: the components
   `ε_{μνρσ} = -leviCivitaSymbol`.
-* `EpsilonEridani.minkowskiVolumeForm_minkowskiBasisFin4`: `ε(e₀, e₁, e₂, e₃) = -1`.
+* `EpsilonEridani.minkowskiVolumeForm_basisFin4`: `ε(e₀, e₁, e₂, e₃) = -1`.
 * `AlternatingMap.eq_smul_minkowskiVolumeForm`: every alternating four-form on Minkowski space is a
   multiple of the volume form.
 * `EpsilonEridani.minkowskiProduct_minkowskiVolumeFormRaise`: the characteristic property
@@ -97,7 +97,7 @@ open scoped Lorentz.Vector
 d^σ` with `ε^{0123} = +1`, hence `ε_{0123} = -1`: minus the determinant of the components in the
 standard basis. -/
 noncomputable def minkowskiVolumeForm : Vector 3 [⋀^Fin 4]→ₗ[ℝ] ℝ :=
-  -minkowskiBasisFin4.det
+  -basisFin4.det
 
 /-- The volume form as minus the determinant of the matrix of components, `(v j)^i` in row `i` and
 column `j`. -/
@@ -133,7 +133,7 @@ theorem minkowskiVolumeForm_eq_sum_timeComponent_mul_det (x y z w : Vector 3) :
   have hsign : ∀ j : Fin 4, (-1 : ℝ) ^ (j : ℕ) = ![1, -1, 1, -1] j := by
     intro j
     fin_cases j <;> norm_num
-  rw [minkowskiVolumeForm_apply, finSumFinEquiv_symm_minkowski, Matrix.det_succ_row_zero,
+  rw [minkowskiVolumeForm_apply, finSumFinEquiv_symm_one_three_eq_cons, Matrix.det_succ_row_zero,
     Fin.sum_univ_four]
   simp only [Matrix.det_fin_three, Matrix.submatrix_apply, Matrix.of_apply, hsuccAbove, hsucc,
     hsign, Matrix.cons_val]
@@ -143,8 +143,8 @@ theorem minkowskiVolumeForm_eq_sum_timeComponent_mul_det (x y z w : Vector 3) :
 ρ, σ)`, the covariant form of Physlib's `realLorentzTensor.leviCivita`, whose contravariant
 components are `leviCivitaSymbol` (`realLorentzTensor.leviCivita_basis_repr_eq_leviCivitaSymbol`).
 -/
-theorem minkowskiVolumeForm_minkowskiBasisFin4_comp (g : Fin 4 → Fin 4) :
-    minkowskiVolumeForm (fun i => minkowskiBasisFin4 (g i)) = -(leviCivitaSymbol g : ℝ) := by
+theorem minkowskiVolumeForm_basisFin4_comp (g : Fin 4 → Fin 4) :
+    minkowskiVolumeForm (fun i => basisFin4 (g i)) = -(leviCivitaSymbol g : ℝ) := by
   rw [minkowskiVolumeForm, _root_.neg_apply, Module.Basis.det_apply, neg_inj,
     cast_leviCivitaSymbol, ← Matrix.det_transpose]
   congr 1
@@ -153,14 +153,14 @@ theorem minkowskiVolumeForm_minkowskiBasisFin4_comp (g : Fin 4 → Fin 4) :
 
 /-- The normalisation of the volume form: `ε(e₀, e₁, e₂, e₃) = ε_{0123} = -1`. -/
 @[simp]
-theorem minkowskiVolumeForm_minkowskiBasisFin4 : minkowskiVolumeForm minkowskiBasisFin4 = -1 := by
-  rw [minkowskiVolumeForm, _root_.neg_apply, minkowskiBasisFin4.det_self]
+theorem minkowskiVolumeForm_basisFin4 : minkowskiVolumeForm basisFin4 = -1 := by
+  rw [minkowskiVolumeForm, _root_.neg_apply, basisFin4.det_self]
 
 /-- Every alternating four-form on four-dimensional Minkowski space is the multiple of the volume
 form by minus its value `ε(e₀, e₁, e₂, e₃)` on the standard basis. -/
 theorem _root_.AlternatingMap.eq_smul_minkowskiVolumeForm (ε : Vector 3 [⋀^Fin 4]→ₗ[ℝ] ℝ) :
-    ε = -ε minkowskiBasisFin4 • minkowskiVolumeForm := by
-  nth_rewrite 1 [ε.eq_smul_basis_det minkowskiBasisFin4]
+    ε = -ε basisFin4 • minkowskiVolumeForm := by
+  nth_rewrite 1 [ε.eq_smul_basis_det basisFin4]
   ext v
   simp [minkowskiVolumeForm]
 
