@@ -33,11 +33,11 @@ variable {n α : Type*} [Fintype n] [DecidableEq n] [SeminormedAddCommGroup α] 
 /-- Each row of the identity matrix has unit squared norm. -/
 @[simp]
 theorem sum_norm_sq_one_row_eq_one (i : n) : ∑ j, ‖(1 : Matrix n n α) i j‖ ^ 2 = 1 := by
-  simp [one_apply, apply_ite (fun z : α => ‖z‖ ^ 2)]
+  simp [Matrix.one_apply, apply_ite (fun z : α => ‖z‖ ^ 2)]
 
 /-- Each column of the identity matrix has unit squared norm. -/
 @[simp]
 theorem sum_norm_sq_one_col_eq_one (j : n) : ∑ i, ‖(1 : Matrix n n α) i j‖ ^ 2 = 1 := by
-  simp [one_apply, apply_ite (fun z : α => ‖z‖ ^ 2)]
+  simp [Matrix.one_apply, apply_ite (fun z : α => ‖z‖ ^ 2)]
 
 end Matrix
