@@ -39,10 +39,11 @@ without moving representatives. `TauCeti.gaussianHermiteHilbertBasis` makes the 
 
 The resulting unitary `L²(gegenbauerThreeHalvesMeasure) ≃ₗᵢ ℓ²(ℕ)` is what makes the Gegenbauer
 coefficients of a function a complete invariant: two functions with the same coefficients agree
-almost everywhere, and a square-summable sequence of coefficients comes from a function. That is
-the setting in which the expansion of a leading-twist light-cone distribution amplitude
-`6 u (1 - u) ∑ₙ aₙ C_n^{(3/2)}(2u - 1)` converges, and in which the evolution of the amplitude
-decouples into the independent evolution of its coefficients.
+almost everywhere, and a square-summable sequence of coefficients comes from a function. After the
+change of variable `x = 2u - 1`, under which the weight `1 - x²` becomes `4 u (1 - u)` (a step not
+formalized here), this is the setting in which the expansion of a leading-twist light-cone
+distribution amplitude `6 u (1 - u) ∑ₙ aₙ C_n^{(3/2)}(2u - 1)` converges, and in which the
+evolution of the amplitude decouples into the independent evolution of its coefficients.
 
 ## Main definitions
 
@@ -56,11 +57,15 @@ decouples into the independent evolution of its coefficients.
 * `EpsilonEridani.memLp_normalizedGegenbauerThreeHalves`,
   `EpsilonEridani.memLp_algebraMap_normalizedGegenbauerThreeHalves`: the modes are in
   `L²(gegenbauerThreeHalvesMeasure)`, as real functions and with their values cast to `𝕜`.
+* `EpsilonEridani.coeFn_normalizedGegenbauerThreeHalvesLp`: the `L²` representative of the `n`-th
+  mode is the normalized Gegenbauer mode, pinning the vectors to the family.
 * `EpsilonEridani.inner_normalizedGegenbauerThreeHalvesLp_eq_integral`: the inner product against
   the `n`-th mode — the `n`-th Gegenbauer coefficient — is the weighted integral.
 * `EpsilonEridani.orthonormal_normalizedGegenbauerThreeHalvesLp`: the modes are orthonormal.
 * `EpsilonEridani.integral_normalizedGegenbauerThreeHalves_mul_normalizedGegenbauerThreeHalves`:
   the same orthonormality as a weighted integral of the real modes, read off the `L²` layer.
+* `EpsilonEridani.coe_gegenbauerThreeHalvesHilbertBasis`: the basis vectors are the normalized
+  modes, so the construction is not merely *some* Hilbert basis of the space.
 * `EpsilonEridani.orthogonal_span_normalizedGegenbauerThreeHalvesLp_eq_bot`: completeness.
 * `EpsilonEridani.gegenbauerThreeHalvesHilbertBasis_repr_apply`: the `n`-th coordinate of the
   resulting isometry onto `ℓ²(ℕ)` is the inner product with the `n`-th mode.
@@ -107,9 +112,9 @@ private theorem integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_mul_wei
         ∂(volume.restrict (Set.Ioc (-1 : ℝ) 1)) =
       if m = n then gegenbauerThreeHalvesNormSq n else 0 := by
   rw [← integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves m n,
-    integral_gegenbauerThreeHalvesMeasure, intervalIntegral.integral_of_le (by norm_num)]
-  refine setIntegral_congr_fun measurableSet_Ioc fun x _ => ?_
-  rw [smul_eq_mul]
+    integral_gegenbauerThreeHalvesMeasure_eq_setIntegral]
+  refine integral_congr_ae (ae_of_all _ fun x => ?_)
+  simp only [smul_eq_mul]
   ring
 
 /-- The `MemLp` obligation of the normalized family, the generic
@@ -119,7 +124,8 @@ private theorem memLp_normalizedGegenbauerThreeHalves_withDensity (𝕜 : Type*)
         Real.sqrt (gegenbauerThreeHalvesNormSq n))) 2
       ((volume.restrict (Set.Ioc (-1 : ℝ) 1)).withDensity
         fun x => ENNReal.ofReal (1 - x ^ 2)) :=
-  TauCeti.memLp_two_bareNormalized (𝕜 := 𝕜) exists_integrable_exp_mul_abs_withDensity_one_sub_sq
+  TauCeti.memLp_two_bareNormalized (𝕜 := 𝕜)
+    exists_pos_integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure_withDensity
     (gegenbauerThreeHalves ℝ) gegenbauerThreeHalvesNormSq n
 
 /-! ### The modes in `L²` -/
@@ -134,8 +140,8 @@ theorem memLp_algebraMap_normalizedGegenbauerThreeHalves {𝕜 : Type*} [RCLike 
 
 /-- The normalized Gegenbauer mode lies in `L²(gegenbauerThreeHalvesMeasure)`. -/
 theorem memLp_normalizedGegenbauerThreeHalves (n : ℕ) :
-    MemLp (normalizedGegenbauerThreeHalves n) 2 gegenbauerThreeHalvesMeasure :=
-  memLp_algebraMap_normalizedGegenbauerThreeHalves (𝕜 := ℝ) n
+    MemLp (normalizedGegenbauerThreeHalves n) 2 gegenbauerThreeHalvesMeasure := by
+  simpa using memLp_algebraMap_normalizedGegenbauerThreeHalves (𝕜 := ℝ) n
 
 /-- The normalized Gegenbauer mode as a vector of `L²(gegenbauerThreeHalvesMeasure)`: the
 `TauCeti.bareNormalizedLp` vector of the weight data, carried onto the named measure by
@@ -193,13 +199,14 @@ noncomputable def gegenbauerThreeHalvesHilbertBasis (𝕜 : Type*) [RCLike 𝕜]
     HilbertBasis ℕ 𝕜 (Lp 𝕜 2 gegenbauerThreeHalvesMeasure) :=
   (TauCeti.hilbertBasisOfWeightedMeasure (𝕜 := 𝕜)
     (fun n x => (gegenbauerThreeHalves ℝ n).eval x) (fun x => 1 - x ^ 2)
-    gegenbauerThreeHalvesNormSq ae_zero_le_one_sub_sq (by fun_prop)
+    gegenbauerThreeHalvesNormSq (ae_restrict_Ioc_one_sub_sq_pos.mono fun _ h => h.le) (by fun_prop)
     gegenbauerThreeHalvesNormSq_pos
     integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_mul_weight
     (memLp_normalizedGegenbauerThreeHalves_withDensity 𝕜)
     (TauCeti.orthogonal_span_range_bareNormalizedLp_eq_bot (𝕜 := 𝕜) (gegenbauerThreeHalves ℝ)
       (fun x => 1 - x ^ 2) gegenbauerThreeHalvesNormSq (degree_gegenbauerThreeHalves ℝ)
-      gegenbauerThreeHalvesNormSq_pos exists_integrable_exp_mul_abs_withDensity_one_sub_sq
+      gegenbauerThreeHalvesNormSq_pos
+      exists_pos_integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure_withDensity
       (memLp_normalizedGegenbauerThreeHalves_withDensity 𝕜))).mapₗᵢ
       (TauCeti.castLpₗᵢ gegenbauerThreeHalvesMeasure_eq_withDensity.symm)
 

@@ -46,15 +46,18 @@ distinct. The squared norms then follow from the three-term recurrence, paired w
 ## Main statements
 
 * `EpsilonEridani.integral_gegenbauerThreeHalvesMeasure`: integrals against the measure are
-  weighted interval integrals over `[-1, 1]`.
+  weighted interval integrals over `[-1, 1]`;
+  `EpsilonEridani.integral_gegenbauerThreeHalvesMeasure_eq_setIntegral` is the same statement as
+  a weighted integral over `(-1, 1]` for Lebesgue measure, the form the weighted-`L²` machinery
+  takes, with `EpsilonEridani.ae_restrict_Ioc_one_sub_sq_pos` the a.e. positivity of the weight.
 * `EpsilonEridani.gegenbauerThreeHalvesMeasure_univ`,
   `EpsilonEridani.gegenbauerThreeHalvesMeasure_real_univ`: the measure has total mass `4 / 3`,
   in `ℝ≥0∞` and in `ℝ`; in particular it is a finite measure.
 * `ContinuousOn.integrable_gegenbauerThreeHalvesMeasure`: a function continuous on `[-1, 1]` is
   integrable for the measure, with
   `EpsilonEridani.integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure` its exponential instance and
-  `EpsilonEridani.exists_integrable_exp_mul_abs_withDensity_one_sub_sq` the form of that instance
-  the weighted-`L²` machinery takes.
+  `EpsilonEridani.exists_pos_integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure_withDensity` the
+  form of that instance the weighted-`L²` machinery takes.
 * `EpsilonEridani.integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves`: the orthogonality
   relation, with the squared norms `EpsilonEridani.integral_gegenbauerThreeHalves_mul_self`.
 
@@ -95,22 +98,33 @@ private theorem one_sub_sq_nonneg_of_mem_Ioc {x : ℝ} (hx : x ∈ Set.Ioc (-1 :
     0 ≤ 1 - x ^ 2 := by
   nlinarith [hx.1, hx.2]
 
-/-- The weight `1 - x²` is non-negative almost everywhere on `(-1, 1]`, the sign hypothesis of the
-weighted-`L²` machinery. -/
-theorem ae_zero_le_one_sub_sq :
-    ∀ᵐ x ∂(volume.restrict (Set.Ioc (-1 : ℝ) 1)), 0 ≤ 1 - x ^ 2 :=
-  ae_restrict_of_forall_mem measurableSet_Ioc fun _ => one_sub_sq_nonneg_of_mem_Ioc
+/-- The weight `1 - x²` is positive almost everywhere on `(-1, 1]`, the sign hypothesis of the
+weighted-`L²` machinery: the endpoint `1`, where it vanishes, is a Lebesgue null set. -/
+theorem ae_restrict_Ioc_one_sub_sq_pos :
+    ∀ᵐ x ∂(volume.restrict (Set.Ioc (-1 : ℝ) 1)), 0 < 1 - x ^ 2 := by
+  rw [← Measure.restrict_congr_set (Ioo_ae_eq_Ioc (a := (-1 : ℝ)) (b := 1))]
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
+  nlinarith [hx.1, hx.2]
+
+/-- Integration against `gegenbauerThreeHalvesMeasure` is integration over `(-1, 1]` for Lebesgue
+measure against the weight `1 - x²`, the form in which the weighted-`L²` machinery takes a
+reference measure and a weight separately. -/
+theorem integral_gegenbauerThreeHalvesMeasure_eq_setIntegral {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (f : ℝ → E) :
+    ∫ x, f x ∂gegenbauerThreeHalvesMeasure = ∫ x in Set.Ioc (-1 : ℝ) 1, (1 - x ^ 2) • f x := by
+  rw [gegenbauerThreeHalvesMeasure_eq_withDensity,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  refine setIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
+  rw [ENNReal.toReal_ofReal (one_sub_sq_nonneg_of_mem_Ioc hx)]
 
 /-- Integration against `gegenbauerThreeHalvesMeasure` is integration over `[-1, 1]` against the
 weight `1 - x²`. -/
 theorem integral_gegenbauerThreeHalvesMeasure {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (f : ℝ → E) :
     ∫ x, f x ∂gegenbauerThreeHalvesMeasure = ∫ x in -1..1, (1 - x ^ 2) • f x := by
-  rw [gegenbauerThreeHalvesMeasure_eq_withDensity,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top), intervalIntegral.integral_of_le (by norm_num)]
-  refine setIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
-  rw [ENNReal.toReal_ofReal (one_sub_sq_nonneg_of_mem_Ioc hx)]
+  rw [integral_gegenbauerThreeHalvesMeasure_eq_setIntegral,
+    intervalIntegral.integral_of_le (by norm_num)]
 
 /-- `gegenbauerThreeHalvesMeasure` has total mass `∫₋₁¹ (1 - x²) dx = 4 / 3`. -/
 @[simp]
@@ -120,7 +134,7 @@ theorem gegenbauerThreeHalvesMeasure_univ :
     Measure.restrict_univ,
     ← ofReal_integral_eq_lintegral_ofReal
       ((by fun_prop : Continuous fun x : ℝ => 1 - x ^ 2).integrableOn_Icc.mono_set
-        Set.Ioc_subset_Icc_self) ae_zero_le_one_sub_sq,
+        Set.Ioc_subset_Icc_self) (ae_restrict_Ioc_one_sub_sq_pos.mono fun _ h => h.le),
     ← intervalIntegral.integral_of_le (by norm_num), intervalIntegral.integral_sub
       intervalIntegrable_const ((continuous_pow 2).intervalIntegrable _ _), integral_pow]
   -- evaluate the mass, then normalise `ofReal (4 / 3)` to the `ℝ≥0∞` literal
@@ -159,7 +173,7 @@ theorem integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure (a : ℝ) :
 
 /-- The exponential moment of the weight measure, in the existential `withDensity` form the
 weighted-`L²` machinery takes it. -/
-theorem exists_integrable_exp_mul_abs_withDensity_one_sub_sq :
+theorem exists_pos_integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure_withDensity :
     ∃ a : ℝ, 0 < a ∧ Integrable (fun x : ℝ => Real.exp (a * |x|))
       ((volume.restrict (Set.Ioc (-1 : ℝ) 1)).withDensity
         fun x => ENNReal.ofReal (1 - x ^ 2)) :=
