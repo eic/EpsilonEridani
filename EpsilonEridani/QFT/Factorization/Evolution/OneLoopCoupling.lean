@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.QCD.Basic
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Topology.Algebra.Order.Field
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
@@ -334,14 +333,6 @@ theorem strictAntiOn_oneLoopCouplingLogScale (hβ : 0 < β₀) (ha : 0 < a₀) :
   have := mul_lt_mul_of_pos_left hxy hβa
   linarith
 
-/-- **Asymptotic freedom at one loop.** For a positive `β₀ a₀`, the one-loop coupling tends to
-zero as the scale grows. -/
-theorem tendsto_oneLoopCouplingLogScale_atTop_zero (h : 0 < β₀ * a₀) :
-    Tendsto (oneLoopCouplingLogScale β₀ a₀) atTop (𝓝 0) := by
-  have h : Tendsto (fun x : ℝ => 1 + β₀ * a₀ * x) atTop atTop :=
-    tendsto_atTop_add_const_left _ 1 (tendsto_id.const_mul_atTop h)
-  exact Tendsto.congr (fun x => (oneLoopCouplingLogScale_def β₀ a₀ x).symm) (h.const_div_atTop a₀)
-
 /-- The exact remainder of the leading asymptotics `1 / (β₀ t)` of the one-loop coupling. -/
 theorem oneLoopCouplingLogScale_sub_inv (hβ : β₀ ≠ 0) (ht : t ≠ 0) (h : 1 + β₀ * a₀ * t ≠ 0) :
     oneLoopCouplingLogScale β₀ a₀ t - (β₀ * t)⁻¹ = -(β₀ * t * (1 + β₀ * a₀ * t))⁻¹ := by
@@ -377,6 +368,16 @@ theorem isBigO_oneLoopCouplingLogScale_sub_inv (h : β₀ * a₀ ≠ 0) :
         calc |β₀| * |β₀ * a₀| * t ^ 2 / 2 = |β₀| * t * (|β₀ * a₀| * t / 2) := by ring
           _ ≤ |β₀| * t * |1 + β₀ * a₀ * t| := by gcongr
     _ = 2 * (|β₀| * |β₀ * a₀|)⁻¹ * (t ^ 2)⁻¹ := by field_simp
+
+/-- **Asymptotic freedom at one loop.** For `β₀ a₀ ≠ 0`, the one-loop coupling tends to zero as
+the scale grows; this is the leading term of `isBigO_oneLoopCouplingLogScale_sub_inv`. -/
+theorem tendsto_oneLoopCouplingLogScale_atTop_zero (h : β₀ * a₀ ≠ 0) :
+    Tendsto (oneLoopCouplingLogScale β₀ a₀) atTop (𝓝 0) := by
+  have hrem := (isBigO_oneLoopCouplingLogScale_sub_inv h).trans_tendsto
+    (tendsto_inv_atTop_zero.comp (tendsto_pow_atTop two_ne_zero))
+  have hlead : Tendsto (fun t : ℝ => (β₀ * t)⁻¹) atTop (𝓝 0) := by
+    simpa using (tendsto_inv_atTop_zero.const_mul β₀⁻¹).congr fun t => (mul_inv β₀ t).symm
+  simpa using hrem.add hlead
 
 /-- **The Landau pole of the one-loop coupling.** For `β₀ > 0` and a nonzero reference value the
 one-loop coupling diverges as the Landau log-scale is approached from above. -/
@@ -495,7 +496,7 @@ theorem tendsto_oneLoopCouplingLogScale_beta0_suN_atTop_zero {nC nF : ℝ} (h : 
     (ha : 0 < a₀) :
     Tendsto (oneLoopCouplingLogScale (beta0 (suNColorFactors nC nF)) a₀) atTop (𝓝 0) :=
   tendsto_oneLoopCouplingLogScale_atTop_zero
-    (mul_pos (isAsymptoticallyFree_suNColorFactors nC nF h) ha)
+    (mul_pos (isAsymptoticallyFree_suNColorFactors nC nF h) ha).ne'
 
 end QCD
 
