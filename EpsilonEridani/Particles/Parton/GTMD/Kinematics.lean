@@ -133,14 +133,14 @@ relation `(1 - ξ²) t + 4 ξ² M² = -ΔT²`. -/
 lemma tMom_eq_iff (hξ : |K.skewness| ≠ 1) (t : ℝ) :
     K.tMom M = t ↔
       ‖K.deltaT‖ ^ 2 = -((1 - K.skewness ^ 2) * t + 4 * K.skewness ^ 2 * M ^ 2) := by
-  have h : 1 - K.skewness ^ 2 ≠ 0 := Real.one_sub_sq_ne_zero hξ
+  have h : 1 - K.skewness ^ 2 ≠ 0 := one_sub_sq_ne_zero hξ
   rw [tMom_def, div_eq_iff h]
   constructor <;> intro h <;> linarith
 
 /-- In the physical range `|ξ| < 1` the momentum transfer is bounded by the minimal momentum
 transfer, `t ≤ t₀(ξ)`. -/
 theorem tMom_le_tZero (hξ : |K.skewness| < 1) : K.tMom M ≤ tZero M K.skewness := by
-  have h : 0 < 1 - K.skewness ^ 2 := Real.one_sub_sq_pos hξ
+  have h : 0 < 1 - K.skewness ^ 2 := one_sub_sq_pos hξ
   rw [tMom_eq_tZero_sub, sub_le_self_iff]
   positivity
 
@@ -148,7 +148,7 @@ theorem tMom_le_tZero (hξ : |K.skewness| < 1) : K.tMom M ≤ tZero M K.skewness
 `ΔT = 0`; in the physical range `|ξ| < 1` this is where the bound `t ≤ t₀(ξ)` is attained. -/
 theorem tMom_eq_tZero_iff (hξ : |K.skewness| ≠ 1) :
     K.tMom M = tZero M K.skewness ↔ K.deltaT = 0 := by
-  have h : 1 - K.skewness ^ 2 ≠ 0 := Real.one_sub_sq_ne_zero hξ
+  have h : 1 - K.skewness ^ 2 ≠ 0 := one_sub_sq_ne_zero hξ
   rw [tMom_eq_tZero_sub, sub_eq_self, div_eq_zero_iff, or_iff_left h]
   simp
 
@@ -193,7 +193,7 @@ lemma tMom_eq_tZero_of_mem_zeroDeltaT (hK : K ∈ zeroDeltaT) :
 skewness and zero transverse momentum transfer. -/
 theorem tMom_eq_zero_iff (hM : M ≠ 0) (hξ : |K.skewness| ≠ 1) :
     K.tMom M = 0 ↔ K ∈ zeroSkewness ∩ zeroDeltaT := by
-  have h : 1 - K.skewness ^ 2 ≠ 0 := Real.one_sub_sq_ne_zero hξ
+  have h : 1 - K.skewness ^ 2 ≠ 0 := one_sub_sq_ne_zero hξ
   have h₁ : 0 ≤ 4 * K.skewness ^ 2 * M ^ 2 := by positivity
   have h₂ : 0 ≤ ‖K.deltaT‖ ^ 2 := by positivity
   rw [tMom_def, div_eq_zero_iff, or_iff_left h, neg_eq_zero,
@@ -312,7 +312,7 @@ theorem ofMomenta_transverseBoost (v : E²) (hP : plusComponent p + plusComponen
 lemma abs_skewness_ofMomenta_lt_one {p p' : Lorentz.Vector 3} (hp : 0 < plusComponent p)
     (hp' : 0 < plusComponent p') : |(ofMomenta p p' k).skewness| < 1 := by
   rw [skewness_ofMomenta]
-  exact Real.abs_sub_div_add_lt_one hp hp'
+  exact abs_sub_div_add_lt_one hp hp'
 
 /-- For off-forward kinematics whose light-like direction `n` defines the light-front plus
 component up to a scale `c`, `⟪n, q⟫ₘ = c q⁺`, the GTMD skewness is the skewness of the off-forward

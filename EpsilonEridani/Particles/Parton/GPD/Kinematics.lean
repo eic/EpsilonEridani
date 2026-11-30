@@ -119,14 +119,14 @@ lemma tZero_neg_left (M ξ : ℝ) : tZero (-M) ξ = tZero M ξ := by
 
 /-- The minimal momentum transfer is non-positive in the physical range `|ξ| < 1`. -/
 lemma tZero_nonpos (M : ℝ) {ξ : ℝ} (hξ : |ξ| < 1) : tZero M ξ ≤ 0 := by
-  have h : 0 < 1 - ξ ^ 2 := Real.one_sub_sq_pos hξ
+  have h : 0 < 1 - ξ ^ 2 := one_sub_sq_pos hξ
   rw [tZero]
   exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg (ξ * M)]) h.le
 
 /-- At non-zero mass and non-zero skewness `|ξ| < 1` the minimal momentum transfer is negative,
 `t₀(ξ) < 0`. -/
 lemma tZero_neg {M ξ : ℝ} (hM : M ≠ 0) (hξ0 : ξ ≠ 0) (hξ : |ξ| < 1) : tZero M ξ < 0 := by
-  have h : 0 < 1 - ξ ^ 2 := Real.one_sub_sq_pos hξ
+  have h : 0 < 1 - ξ ^ 2 := one_sub_sq_pos hξ
   have hξM : 0 < ξ ^ 2 * M ^ 2 := by positivity
   rw [tZero_def]
   exact div_neg_of_neg_of_pos (by linarith) h
@@ -134,7 +134,7 @@ lemma tZero_neg {M ξ : ℝ} (hM : M ≠ 0) (hξ0 : ξ ≠ 0) (hξ : |ξ| < 1) :
 /-- For `|ξ| < 1`, `t ≤ t₀(ξ)` is equivalent to `(1 - ξ²) t + 4 ξ² M² ≤ 0`. -/
 lemma le_tZero_iff (M : ℝ) {ξ : ℝ} (hξ : |ξ| < 1) (t : ℝ) :
     t ≤ tZero M ξ ↔ (1 - ξ ^ 2) * t + 4 * ξ ^ 2 * M ^ 2 ≤ 0 := by
-  have h : 0 < 1 - ξ ^ 2 := Real.one_sub_sq_pos hξ
+  have h : 0 < 1 - ξ ^ 2 := one_sub_sq_pos hξ
   simp only [tZero_def M ξ, le_div_iff₀ h]
   constructor <;> intro h' <;> linarith
 
@@ -260,7 +260,7 @@ lemma minkowskiProduct_n_pPrime_eq :
 /-- Positivity of both plus-momenta bounds the skewness: `|ξ| < 1`. -/
 lemma abs_skewness_lt_one : |K.skewness| < 1 := by
   rw [skewness_eq_div]
-  exact Real.abs_sub_div_add_lt_one K.minkowskiProduct_n_p_pos K.minkowskiProduct_n_pPrime_pos
+  exact abs_sub_div_add_lt_one K.minkowskiProduct_n_p_pos K.minkowskiProduct_n_pPrime_pos
 
 /-- For an elastic transition the average momentum is orthogonal to the transfer, `P · Δ = 0`. -/
 @[simp]
@@ -466,7 +466,7 @@ variable {M : ℝ}
 
 /-- The off-forward kinematics of two on-shell hadron momenta `p`, `p'` of mass `M` with positive
 plus components, with the light-like direction `ofLightFront 0 1 0`, which defines the light-front
-plus component, `⟪ofLightFront 0 1 0, q⟫ₘ = q⁺` (`minkowskiProduct_ofLightFront`). -/
+plus component, `⟪ofLightFront 0 1 0, q⟫ₘ = q⁺` (`minkowskiProduct_ofLightFront_left`). -/
 def ofLightFrontMomenta {p p' : Lorentz.Vector 3} (hp : ⟪p, p⟫ₘ = M ^ 2)
     (hp' : ⟪p', p'⟫ₘ = M ^ 2) (hpos : 0 < plusComponent p) (hpos' : 0 < plusComponent p') :
     OffForwardKinematics 3 M where
