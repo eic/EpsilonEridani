@@ -45,7 +45,8 @@ theorem minkowskiVolumeForm_basisFin4_eq_neg_leviCivita4Int (μ ν ρ σ : Fin 4
       -(realLorentzTensor.leviCivita4Int μ ν ρ σ : ℝ) := by
   have h : ![basisFin4 μ, basisFin4 ν, basisFin4 ρ, basisFin4 σ] = basisFin4 ∘ ![μ, ν, ρ, σ] := by
     simp only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq (basisFin4 ∘ ![])]
-  rw [h, Function.comp_def, minkowskiVolumeForm_basisFin4_comp ![μ, ν, ρ, σ],
+  rw [h, Function.comp_def,
+    minkowskiVolumeForm_basisFin4_comp_eq_neg_leviCivitaSymbol ![μ, ν, ρ, σ],
     realLorentzTensor.leviCivita4Int_eq_leviCivitaSymbol]
 
 end EpsilonEridani
