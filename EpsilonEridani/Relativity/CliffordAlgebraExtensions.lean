@@ -20,7 +20,7 @@ public import Physlib.Mathematics.KroneckerDelta.Basic
 This file extends `Physlib.Relativity.CliffordAlgebra` with the lowered gamma matrices,
 the Clifford anticommutator identity, the Dirac slash operators `/a = a_μ γ^μ`, a
 collection of gamma-matrix trace identities used in tree-level QED/QCD amplitude
-computations, the chiral projectors in the Dirac representation, and the Dirac adjoint
+computations, the chiral projectors in the Dirac representation, and the Dirac bar
 `\bar{Γ} = γ⁰ Γ† γ⁰` with the Dirac bilinears `\bar{ψ} Γ χ` that tree-level currents are built from.
 
 ## Main definitions
@@ -31,7 +31,8 @@ computations, the chiral projectors in the Dirac representation, and the Dirac a
 - `spaceTime.leftChiralProjector`, `spaceTime.rightChiralProjector`: the chiral projectors
   `(1 ∓ γ⁵) / 2` in the Dirac representation, the images of Physlib's
   `Fermion.Dirac.leftChiralProjector` and `Fermion.Dirac.rightChiralProjector`.
-- `spaceTime.diracAdjoint`: the Dirac adjoint `\bar{Γ} = γ⁰ Γ† γ⁰` of a `4 × 4` matrix.
+- `spaceTime.diracBar`: the Dirac bar `\bar{Γ} = γ⁰ Γ† γ⁰` of a `4 × 4` matrix, the matrix
+  counterpart of the Dirac adjoint `\bar{ψ} = ψ† γ⁰` of a spinor.
 - `spaceTime.diracBilinear`: the Dirac bilinear `\bar{ψ} Γ χ = ψ† γ⁰ Γ χ`.
 
 ## Main results
@@ -48,11 +49,11 @@ computations, the chiral projectors in the Dirac representation, and the Dirac a
   each `γ^μ`, so moving `γ^μ` across a chiral projector flips its chirality.
 - `spaceTime.star_diracBilinear`: `(\bar{ψ} Γ χ)* = \bar{χ} \bar{Γ} ψ`.
 - `spaceTime.diracBilinear_mulVec_left`, `spaceTime.diracBilinear_mulVec_right`: a matrix
-  acting on either spinor moves into the bilinear, through its Dirac adjoint on the left.
-- `spaceTime.diracAdjoint_γ`, `spaceTime.diracAdjoint_leftChiralProjector`,
-  `spaceTime.diracAdjoint_γ_mul_leftChiralProjector`: `\bar{γ}^μ = γ^μ`, the Dirac adjoint
-  exchanges the chiral projectors, and the `V - A` vertex `γ^μ P_L` is its own Dirac adjoint
-  (as is `γ^μ P_R`, `spaceTime.diracAdjoint_γ_mul_rightChiralProjector`).
+  acting on either spinor moves into the bilinear, through its Dirac bar on the left.
+- `spaceTime.diracBar_γ`, `spaceTime.diracBar_leftChiralProjector`,
+  `spaceTime.diracBar_γ_mul_leftChiralProjector`: `\bar{γ}^μ = γ^μ`, the Dirac bar
+  exchanges the chiral projectors, and the `V - A` vertex `γ^μ P_L` is its own Dirac bar
+  (as is `γ^μ P_R`, `spaceTime.diracBar_γ_mul_rightChiralProjector`).
 - `spaceTime.diracBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec`,
   `spaceTime.diracBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_eq_zero`,
   `spaceTime.diracBilinear_leftChiralProjector_mulVec_rightChiralProjector_mul`,
@@ -719,88 +720,89 @@ lemma γ_mul_rightChiralProjector (μ : Fin 4) :
     _ = leftChiralProjector * γ μ := by
         rw [← leftChiralProjector_add_rightChiralProjector, add_sub_cancel_right]
 
-/-! ### The Dirac adjoint and Dirac bilinears -/
+/-! ### The Dirac bar and Dirac bilinears -/
 
-/-- The Dirac adjoint `\bar{Γ} = γ⁰ Γ† γ⁰` of a `4 × 4` matrix, characterised by
-`(\bar{ψ} Γ χ)* = \bar{χ} \bar{Γ} ψ` (`star_diracBilinear`). -/
-@[no_expose] def diracAdjoint (Γ : Matrix (Fin 4) (Fin 4) ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
+/-- The Dirac bar `\bar{Γ} = γ⁰ Γ† γ⁰` of a `4 × 4` matrix, characterised by
+`(\bar{ψ} Γ χ)* = \bar{χ} \bar{Γ} ψ` (`star_diracBilinear`). It is the matrix counterpart of
+the Dirac adjoint `\bar{ψ} = ψ† γ⁰` of a spinor, which enters `diracBilinear`. -/
+@[no_expose] def diracBar (Γ : Matrix (Fin 4) (Fin 4) ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   γ0 * Γᴴ * γ0
 
-/-- Unfolding lemma for `diracAdjoint`. -/
-lemma diracAdjoint_def (Γ : Matrix (Fin 4) (Fin 4) ℂ) : diracAdjoint Γ = γ0 * Γᴴ * γ0 := (rfl)
+/-- Unfolding lemma for `diracBar`. -/
+lemma diracBar_def (Γ : Matrix (Fin 4) (Fin 4) ℂ) : diracBar Γ = γ0 * Γᴴ * γ0 := (rfl)
 
-/-- The Dirac adjoint is an involution. -/
+/-- The Dirac bar is an involution. -/
 @[simp]
-lemma diracAdjoint_diracAdjoint (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
-    diracAdjoint (diracAdjoint Γ) = Γ := by
-  simp only [diracAdjoint_def, conjTranspose_mul, conjTranspose_conjTranspose, isHermitian_γ0.eq,
+lemma diracBar_diracBar (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    diracBar (diracBar Γ) = Γ := by
+  simp only [diracBar_def, conjTranspose_mul, conjTranspose_conjTranspose, isHermitian_γ0.eq,
     ← mul_assoc, γ0_mul_γ0, one_mul]
   rw [mul_assoc, γ0_mul_γ0, mul_one]
 
-/-- The Dirac adjoint reverses products. -/
-lemma diracAdjoint_mul (A B : Matrix (Fin 4) (Fin 4) ℂ) :
-    diracAdjoint (A * B) = diracAdjoint B * diracAdjoint A := by
-  simp only [diracAdjoint_def, conjTranspose_mul, mul_assoc]
+/-- The Dirac bar reverses products. -/
+lemma diracBar_mul (A B : Matrix (Fin 4) (Fin 4) ℂ) :
+    diracBar (A * B) = diracBar B * diracBar A := by
+  simp only [diracBar_def, conjTranspose_mul, mul_assoc]
   rw [← mul_assoc γ0 γ0, γ0_mul_γ0, one_mul]
 
-/-- The zero matrix is its own Dirac adjoint. -/
+/-- The zero matrix is its own Dirac bar. -/
 @[simp]
-lemma diracAdjoint_zero : diracAdjoint 0 = 0 := by
-  simp [diracAdjoint_def]
+lemma diracBar_zero : diracBar 0 = 0 := by
+  simp [diracBar_def]
 
-/-- The identity is its own Dirac adjoint. -/
+/-- The identity is its own Dirac bar. -/
 @[simp]
-lemma diracAdjoint_one : diracAdjoint 1 = 1 := by
-  simp [diracAdjoint_def]
+lemma diracBar_one : diracBar 1 = 1 := by
+  simp [diracBar_def]
 
-/-- The Dirac adjoint is additive. -/
+/-- The Dirac bar is additive. -/
 @[simp]
-lemma diracAdjoint_add (A B : Matrix (Fin 4) (Fin 4) ℂ) :
-    diracAdjoint (A + B) = diracAdjoint A + diracAdjoint B := by
-  simp only [diracAdjoint_def, conjTranspose_add, mul_add, add_mul]
+lemma diracBar_add (A B : Matrix (Fin 4) (Fin 4) ℂ) :
+    diracBar (A + B) = diracBar A + diracBar B := by
+  simp only [diracBar_def, conjTranspose_add, mul_add, add_mul]
 
-/-- The Dirac adjoint commutes with negation. -/
+/-- The Dirac bar commutes with negation. -/
 @[simp]
-lemma diracAdjoint_neg (A : Matrix (Fin 4) (Fin 4) ℂ) : diracAdjoint (-A) = -diracAdjoint A := by
-  simp only [diracAdjoint_def, conjTranspose_neg, mul_neg, neg_mul]
+lemma diracBar_neg (A : Matrix (Fin 4) (Fin 4) ℂ) : diracBar (-A) = -diracBar A := by
+  simp only [diracBar_def, conjTranspose_neg, mul_neg, neg_mul]
 
-/-- The Dirac adjoint commutes with subtraction. -/
+/-- The Dirac bar commutes with subtraction. -/
 @[simp]
-lemma diracAdjoint_sub (A B : Matrix (Fin 4) (Fin 4) ℂ) :
-    diracAdjoint (A - B) = diracAdjoint A - diracAdjoint B := by
-  simp only [diracAdjoint_def, conjTranspose_sub, mul_sub, sub_mul]
+lemma diracBar_sub (A B : Matrix (Fin 4) (Fin 4) ℂ) :
+    diracBar (A - B) = diracBar A - diracBar B := by
+  simp only [diracBar_def, conjTranspose_sub, mul_sub, sub_mul]
 
-/-- The Dirac adjoint is conjugate-linear. -/
+/-- The Dirac bar is conjugate-linear. -/
 @[simp]
-lemma diracAdjoint_smul (c : ℂ) (A : Matrix (Fin 4) (Fin 4) ℂ) :
-    diracAdjoint (c • A) = star c • diracAdjoint A := by
-  simp only [diracAdjoint_def, conjTranspose_smul, mul_smul_comm, smul_mul_assoc]
+lemma diracBar_smul (c : ℂ) (A : Matrix (Fin 4) (Fin 4) ℂ) :
+    diracBar (c • A) = star c • diracBar A := by
+  simp only [diracBar_def, conjTranspose_smul, mul_smul_comm, smul_mul_assoc]
 
 /-- The gamma matrices are self-adjoint in the Dirac sense: `γ⁰ (γ^μ)† γ⁰ = γ^μ`. -/
 @[simp]
-lemma diracAdjoint_γ (μ : Fin 4) : diracAdjoint (γ μ) = γ μ := by
+lemma diracBar_γ (μ : Fin 4) : diracBar (γ μ) = γ μ := by
   have h := (isHermitian_γ0_mul_γ μ).eq
   rw [conjTranspose_mul, isHermitian_γ0.eq] at h
-  rw [diracAdjoint_def, mul_assoc, h, ← mul_assoc, γ0_mul_γ0, one_mul]
+  rw [diracBar_def, mul_assoc, h, ← mul_assoc, γ0_mul_γ0, one_mul]
 
 /-- `γ⁵` is anti-self-adjoint in the Dirac sense: `γ⁰ γ⁵† γ⁰ = -γ⁵`. -/
 @[simp]
-lemma diracAdjoint_γ5 : diracAdjoint γ5 = -γ5 := by
+lemma diracBar_γ5 : diracBar γ5 = -γ5 := by
   have h := γ5_mul_γ 0
   rw [γ_zero] at h
-  rw [diracAdjoint_def, isHermitian_γ5.eq, mul_assoc, h, mul_neg, ← mul_assoc, γ0_mul_γ0, one_mul]
+  rw [diracBar_def, isHermitian_γ5.eq, mul_assoc, h, mul_neg, ← mul_assoc, γ0_mul_γ0, one_mul]
 
-/-- The Dirac adjoint exchanges the chiral projectors. -/
+/-- The Dirac bar exchanges the chiral projectors. -/
 @[simp]
-lemma diracAdjoint_leftChiralProjector :
-    diracAdjoint leftChiralProjector = rightChiralProjector := by
+lemma diracBar_leftChiralProjector :
+    diracBar leftChiralProjector = rightChiralProjector := by
   simp [leftChiralProjector_eq, rightChiralProjector_eq]
 
-/-- The Dirac adjoint exchanges the chiral projectors. -/
+/-- The Dirac bar exchanges the chiral projectors. -/
 @[simp]
-lemma diracAdjoint_rightChiralProjector :
-    diracAdjoint rightChiralProjector = leftChiralProjector := by
-  rw [← diracAdjoint_leftChiralProjector, diracAdjoint_diracAdjoint]
+lemma diracBar_rightChiralProjector :
+    diracBar rightChiralProjector = leftChiralProjector := by
+  rw [← diracBar_leftChiralProjector, diracBar_diracBar]
 
 /-- The Dirac bilinear `\bar{ψ} Γ χ = ψ† γ⁰ Γ χ` of two Dirac-representation spinors and a `4 × 4`
 matrix `Γ`. It is conjugate-linear in `ψ` and linear in `χ`. -/
@@ -814,9 +816,9 @@ lemma diracBilinear_def (ψ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) (
 /-- Complex conjugation of a Dirac bilinear: `(\bar{ψ} Γ χ)* = \bar{χ} \bar{Γ} ψ`. -/
 @[simp]
 lemma star_diracBilinear (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
-    star (diracBilinear ψ Γ χ) = diracBilinear χ (diracAdjoint Γ) ψ := by
-  have hM : γ0 * diracAdjoint Γ = (γ0 * Γ)ᴴ := by
-    rw [diracAdjoint_def, conjTranspose_mul, isHermitian_γ0.eq]
+    star (diracBilinear ψ Γ χ) = diracBilinear χ (diracBar Γ) ψ := by
+  have hM : γ0 * diracBar Γ = (γ0 * Γ)ᴴ := by
+    rw [diracBar_def, conjTranspose_mul, isHermitian_γ0.eq]
     simp only [← mul_assoc, γ0_mul_γ0, one_mul]
   rw [diracBilinear_def, diracBilinear_def, hM, ← star_dotProduct_star, star_mulVec, star_star,
     dotProduct_mulVec]
@@ -828,13 +830,13 @@ lemma diracBilinear_mulVec_right (ψ χ : Fin 4 → ℂ) (Γ M : Matrix (Fin 4) 
     diracBilinear ψ Γ (M *ᵥ χ) = diracBilinear ψ (Γ * M) χ := by
   rw [diracBilinear_def, diracBilinear_def, mulVec_mulVec, mul_assoc]
 
-/-- A matrix acting on the left spinor moves into the bilinear through its Dirac adjoint:
+/-- A matrix acting on the left spinor moves into the bilinear through its Dirac bar:
 `\overline{M ψ} Γ χ = \bar{ψ} (\bar{M} Γ) χ`. -/
 @[simp]
 lemma diracBilinear_mulVec_left (ψ χ : Fin 4 → ℂ) (Γ M : Matrix (Fin 4) (Fin 4) ℂ) :
-    diracBilinear (M *ᵥ ψ) Γ χ = diracBilinear ψ (diracAdjoint M * Γ) χ := by
-  have hM : γ0 * (diracAdjoint M * Γ) = Mᴴ * (γ0 * Γ) := by
-    simp only [diracAdjoint_def, ← mul_assoc, γ0_mul_γ0, one_mul]
+    diracBilinear (M *ᵥ ψ) Γ χ = diracBilinear ψ (diracBar M * Γ) χ := by
+  have hM : γ0 * (diracBar M * Γ) = Mᴴ * (γ0 * Γ) := by
+    simp only [diracBar_def, ← mul_assoc, γ0_mul_γ0, one_mul]
   rw [diracBilinear_def, diracBilinear_def, hM, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
 
 /-- A Dirac bilinear is conjugate-linear in its left spinor. -/
@@ -939,7 +941,7 @@ lemma diracBilinear_leftChiralProjector_mulVec_rightChiralProjector_mul
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear (leftChiralProjector *ᵥ ψ) (rightChiralProjector * Γ) χ =
       diracBilinear ψ (rightChiralProjector * Γ) χ := by
-  rw [diracBilinear_mulVec_left, diracAdjoint_leftChiralProjector, ← mul_assoc,
+  rw [diracBilinear_mulVec_left, diracBar_leftChiralProjector, ← mul_assoc,
     rightChiralProjector_mul_self]
 
 /-- A vertex starting with `P_R` annihilates a right-handed left spinor:
@@ -948,7 +950,7 @@ lemma diracBilinear_leftChiralProjector_mulVec_rightChiralProjector_mul
 lemma diracBilinear_rightChiralProjector_mulVec_rightChiralProjector_mul_eq_zero
     (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear (rightChiralProjector *ᵥ ψ) (rightChiralProjector * Γ) χ = 0 := by
-  rw [diracBilinear_mulVec_left, diracAdjoint_rightChiralProjector, ← mul_assoc,
+  rw [diracBilinear_mulVec_left, diracBar_rightChiralProjector, ← mul_assoc,
     leftChiralProjector_mul_rightChiralProjector, zero_mul, diracBilinear_zero]
 
 /-- The `V - A` vertex `γ^μ P_L` sees only the left-handed part of the left spinor: since
@@ -970,18 +972,18 @@ lemma diracBilinear_rightChiralProjector_mulVec_γ_mul_leftChiralProjector_eq_ze
   rw [γ_mul_leftChiralProjector,
     diracBilinear_rightChiralProjector_mulVec_rightChiralProjector_mul_eq_zero]
 
-/-- The `V - A` vertex `γ^μ P_L` is its own Dirac adjoint. -/
+/-- The `V - A` vertex `γ^μ P_L` is its own Dirac bar. -/
 @[simp]
-lemma diracAdjoint_γ_mul_leftChiralProjector (μ : Fin 4) :
-    diracAdjoint (γ μ * leftChiralProjector) = γ μ * leftChiralProjector := by
-  rw [diracAdjoint_mul, diracAdjoint_leftChiralProjector, diracAdjoint_γ,
+lemma diracBar_γ_mul_leftChiralProjector (μ : Fin 4) :
+    diracBar (γ μ * leftChiralProjector) = γ μ * leftChiralProjector := by
+  rw [diracBar_mul, diracBar_leftChiralProjector, diracBar_γ,
     γ_mul_leftChiralProjector]
 
-/-- The `V + A` vertex `γ^μ P_R` is its own Dirac adjoint. -/
+/-- The `V + A` vertex `γ^μ P_R` is its own Dirac bar. -/
 @[simp]
-lemma diracAdjoint_γ_mul_rightChiralProjector (μ : Fin 4) :
-    diracAdjoint (γ μ * rightChiralProjector) = γ μ * rightChiralProjector := by
-  rw [diracAdjoint_mul, diracAdjoint_rightChiralProjector, diracAdjoint_γ,
+lemma diracBar_γ_mul_rightChiralProjector (μ : Fin 4) :
+    diracBar (γ μ * rightChiralProjector) = γ μ * rightChiralProjector := by
+  rw [diracBar_mul, diracBar_rightChiralProjector, diracBar_γ,
     γ_mul_rightChiralProjector]
 
 end diracRepresentation

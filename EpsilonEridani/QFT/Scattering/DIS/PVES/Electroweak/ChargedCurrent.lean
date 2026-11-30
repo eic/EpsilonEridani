@@ -23,7 +23,8 @@ rectangular. The spinors are `c`-numbers, as in a tree-level amplitude `ū(p') �
 
 The current is the instance `Γ = γ^μ P_L` of the flavour-summed bilinear `Σᵢⱼ ū_i Γ V_ij d_j`
 (`flavorBilinear`). Its behaviour under rephasing and Hermitian conjugation does not depend on
-the vertex `Γ`, and is proved for `flavorBilinear`.
+the vertex `Γ`, and is proved for `flavorBilinear`, as is its chirality for vertices ending in
+`P_L` or starting with `P_R`.
 
 ## Main definitions
 
@@ -32,24 +33,32 @@ the vertex `Γ`, and is proved for `flavorBilinear`.
 
 ## Main results
 
-* Rephasing. Multiplying the quark spinors by scalars changes the flavour-summed bilinear exactly as
-  multiplying `V` by diagonal matrices on both sides does (`flavorBilinear_smul_smul`,
-  `chargedCurrent_smul_smul`). So a rephasing of the quark spinors combined with the compensating
-  change `V ↦ diag(a) V diag(b)⁻¹` of the mixing matrix leaves it invariant
+* Rephasing. Multiplying the quark spinors by scalars changes the flavour-summed bilinear exactly
+  as multiplying `V` by diagonal matrices on both sides does (`flavorBilinear_smul_up_smul_down`,
+  `chargedCurrent_smul_up_smul_down`). So a rephasing of the quark spinors combined with the
+  compensating change `V ↦ diag(a) V diag(b)⁻¹` of the mixing matrix leaves it invariant
   (`flavorBilinear_rephase`, `chargedCurrent_rephase`). For a unitary `V` the compensating matrix
   is the action of TauCeti's diagonal torus `TauCeti.unitaryTorusHom` on `U(n)`, so it is again
   unitary
   (`flavorBilinear_unitaryTorusHom_mul_mul_inv`, `chargedCurrent_unitaryTorusHom_mul_mul_inv`).
-* Chirality. Only left-handed components contribute: projecting the up- or down-type spinors onto
-  their left-handed parts leaves the current unchanged (`chargedCurrent_leftChiralProjector_up`,
-  `chargedCurrent_leftChiralProjector_down`), and right-handed spinors give zero
-  (`chargedCurrent_rightChiralProjector_up_eq_zero`,
+* Dependence on the mixing matrix. The flavour-summed bilinear and the current are linear in `V`
+  (`flavorBilinear_add_left`, `flavorBilinear_smul_left`, `chargedCurrent_add_left`, ...), and
+  a single entry `V_ij` couples only `u_i` to `d_j` (`flavorBilinear_single`,
+  `chargedCurrent_single`).
+* Chirality. A vertex `Γ P_L` sees only the left-handed parts of the down-type spinors, and a
+  vertex `P_R Γ` only those of the up-type spinors
+  (`flavorBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec_down`,
+  `flavorBilinear_leftChiralProjector_mulVec_up_rightChiralProjector_mul` and their `_eq_zero`
+  companions). Since `γ^μ P_L = P_R γ^μ`, only left-handed components contribute to the current:
+  projecting the up- or down-type spinors onto their left-handed parts leaves it unchanged
+  (`chargedCurrent_leftChiralProjector_up`, `chargedCurrent_leftChiralProjector_down`), and
+  right-handed spinors give zero (`chargedCurrent_rightChiralProjector_up_eq_zero`,
   `chargedCurrent_rightChiralProjector_down_eq_zero`).
 * Hermitian conjugation. The complex conjugate of the flavour-summed bilinear exchanges the spinors,
-  replaces `V` by `Vᴴ` and `Γ` by its Dirac adjoint (`star_flavorBilinear`). So the complex
+  replaces `V` by `Vᴴ` and `Γ` by its Dirac bar (`star_flavorBilinear`). So the complex
   conjugate of the current, to which the `W⁻` couples, is the current of the down-type into the
   up-type spinors with mixing matrix `Vᴴ` (`star_chargedCurrent`), because the vertex `γ^μ P_L` is
-  its own Dirac adjoint (`spaceTime.diracAdjoint_γ_mul_leftChiralProjector`).
+  its own Dirac bar (`spaceTime.diracBar_γ_mul_leftChiralProjector`).
 
 ## References
 
@@ -104,22 +113,91 @@ lemma flavorBilinear_zero (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d :
 /-- A matrix acting on the down-type spinors moves into the vertex:
 `Σᵢⱼ ū_i Γ V_ij (M d_j) = Σᵢⱼ ū_i (Γ M) V_ij d_j`. -/
 @[simp]
-lemma flavorBilinear_mulVec_right (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+lemma flavorBilinear_mulVec_down (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
     (Γ M : Matrix (Fin 4) (Fin 4) ℂ) :
     flavorBilinear V u (fun j => M *ᵥ d j) Γ = flavorBilinear V u d (Γ * M) := by
   simp only [flavorBilinear_def, diracBilinear_mulVec_right]
 
-/-- A matrix acting on the up-type spinors moves into the vertex through its Dirac adjoint:
+/-- A matrix acting on the up-type spinors moves into the vertex through its Dirac bar:
 `Σᵢⱼ \overline{M u_i} Γ V_ij d_j = Σᵢⱼ ū_i (\bar{M} Γ) V_ij d_j`. -/
 @[simp]
-lemma flavorBilinear_mulVec_left (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+lemma flavorBilinear_mulVec_up (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
     (Γ M : Matrix (Fin 4) (Fin 4) ℂ) :
-    flavorBilinear V (fun i => M *ᵥ u i) d Γ = flavorBilinear V u d (diracAdjoint M * Γ) := by
+    flavorBilinear V (fun i => M *ᵥ u i) d Γ = flavorBilinear V u d (diracBar M * Γ) := by
   simp only [flavorBilinear_def, diracBilinear_mulVec_left]
+
+/-- The flavour-summed bilinear with the zero mixing matrix vanishes. -/
+@[simp]
+lemma flavorBilinear_zero_left (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear (0 : Matrix ι κ ℂ) u d Γ = 0 := by
+  simp only [flavorBilinear_def, Matrix.zero_apply, zero_mul, Finset.sum_const_zero]
+
+/-- The flavour-summed bilinear is additive in the mixing matrix. -/
+@[simp]
+lemma flavorBilinear_add_left (V W : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear (V + W) u d Γ = flavorBilinear V u d Γ + flavorBilinear W u d Γ := by
+  simp only [flavorBilinear_def, Matrix.add_apply, add_mul, Finset.sum_add_distrib]
+
+/-- The flavour-summed bilinear is linear in the mixing matrix. -/
+@[simp]
+lemma flavorBilinear_smul_left (c : ℂ) (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
+    (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear (c • V) u d Γ = c * flavorBilinear V u d Γ := by
+  simp only [flavorBilinear_def, Matrix.smul_apply, smul_eq_mul, mul_assoc, Finset.mul_sum]
+
+/-- A mixing matrix with the single entry `V_ij = c` couples only `u_i` to `d_j`:
+the flavour-summed bilinear is `c ū_i Γ d_j`. -/
+@[simp]
+lemma flavorBilinear_single [DecidableEq ι] [DecidableEq κ] (i : ι) (j : κ) (c : ℂ)
+    (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear (single i j c) u d Γ = c * diracBilinear (u i) Γ (d j) := by
+  rw [flavorBilinear_def, Finset.sum_eq_single i (fun i' _ hi' => ?_) (by simp),
+    Finset.sum_eq_single j (fun j' _ hj' => ?_) (by simp), single_apply_same]
+  · rw [single_apply_of_col_ne _ _ (Ne.symm hj'), zero_mul]
+  · simp only [single_apply_of_row_ne (Ne.symm hi'), zero_mul, Finset.sum_const_zero]
+
+/-- A vertex ending in `P_L` sees only the left-handed parts of the down-type spinors:
+`Σᵢⱼ ū_i Γ P_L V_ij (P_L d_j) = Σᵢⱼ ū_i Γ P_L V_ij d_j`. -/
+@[simp high]
+lemma flavorBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec_down (V : Matrix ι κ ℂ)
+    (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V u (fun j => leftChiralProjector *ᵥ d j) (Γ * leftChiralProjector) =
+      flavorBilinear V u d (Γ * leftChiralProjector) := by
+  rw [flavorBilinear_mulVec_down, mul_assoc, leftChiralProjector_mul_self]
+
+/-- A vertex ending in `P_L` annihilates right-handed down-type spinors:
+`Σᵢⱼ ū_i Γ P_L V_ij (P_R d_j) = 0`. -/
+@[simp high]
+lemma flavorBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_down_eq_zero
+    (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V u (fun j => rightChiralProjector *ᵥ d j) (Γ * leftChiralProjector) = 0 := by
+  rw [flavorBilinear_mulVec_down, mul_assoc, leftChiralProjector_mul_rightChiralProjector,
+    mul_zero, flavorBilinear_zero]
+
+/-- A vertex starting with `P_R` sees only the left-handed parts of the up-type spinors:
+`Σᵢⱼ \overline{P_L u_i} P_R Γ V_ij d_j = Σᵢⱼ ū_i P_R Γ V_ij d_j`. -/
+@[simp high]
+lemma flavorBilinear_leftChiralProjector_mulVec_up_rightChiralProjector_mul (V : Matrix ι κ ℂ)
+    (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V (fun i => leftChiralProjector *ᵥ u i) d (rightChiralProjector * Γ) =
+      flavorBilinear V u d (rightChiralProjector * Γ) := by
+  rw [flavorBilinear_mulVec_up, diracBar_leftChiralProjector, ← mul_assoc,
+    rightChiralProjector_mul_self]
+
+/-- A vertex starting with `P_R` annihilates right-handed up-type spinors:
+`Σᵢⱼ \overline{P_R u_i} P_R Γ V_ij d_j = 0`. -/
+@[simp high]
+lemma flavorBilinear_rightChiralProjector_mulVec_up_rightChiralProjector_mul_eq_zero
+    (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    flavorBilinear V (fun i => rightChiralProjector *ᵥ u i) d (rightChiralProjector * Γ) = 0 := by
+  rw [flavorBilinear_mulVec_up, diracBar_rightChiralProjector, ← mul_assoc,
+    leftChiralProjector_mul_rightChiralProjector, zero_mul, flavorBilinear_zero]
 
 /-- Rescaling the spinors, `u_i ↦ a_i u_i` and `d_j ↦ b_j d_j`, changes the flavour-summed
 bilinear as the change `V ↦ diag(a*) V diag(b)` of the mixing matrix does. -/
-theorem flavorBilinear_smul_smul [DecidableEq ι] [DecidableEq κ] (V : Matrix ι κ ℂ)
+theorem flavorBilinear_smul_up_smul_down [DecidableEq ι] [DecidableEq κ] (V : Matrix ι κ ℂ)
     (a : ι → ℂ) (b : κ → ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     flavorBilinear V (fun i => a i • u i) (fun j => b j • d j) Γ =
       flavorBilinear (diagonal (star a) * V * diagonal b) u d Γ := by
@@ -144,7 +222,7 @@ theorem flavorBilinear_rephase [DecidableEq ι] [DecidableEq κ] (V : Matrix ι 
     simp only [diagonal_mul_diagonal, Pi.star_apply, hstar, diagonal_one]
   have hb : diagonal (fun j => ((b j)⁻¹ : ℂ)) * diagonal (fun j => (b j : ℂ)) = 1 := by
     simp only [diagonal_mul_diagonal, hinv, diagonal_one]
-  rw [flavorBilinear_smul_smul]
+  rw [flavorBilinear_smul_up_smul_down]
   simp only [← Matrix.mul_assoc, ha, Matrix.one_mul]
   rw [Matrix.mul_assoc, hb, Matrix.mul_one]
 
@@ -164,12 +242,12 @@ theorem flavorBilinear_unitaryTorusHom_mul_mul_inv [DecidableEq ι] (V : unitary
   rw [hV, flavorBilinear_rephase]
 
 /-- The complex conjugate of the flavour-summed bilinear exchanges the spinors and replaces the
-mixing matrix by `Vᴴ` and the vertex by its Dirac adjoint:
+mixing matrix by `Vᴴ` and the vertex by its Dirac bar:
 `(Σᵢⱼ ū_i Γ V_ij d_j)* = Σᵢⱼ \bar{d}_j \bar{Γ} V*_ij u_i`. -/
 @[simp]
 theorem star_flavorBilinear (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
     (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
-    star (flavorBilinear V u d Γ) = flavorBilinear Vᴴ d u (diracAdjoint Γ) := by
+    star (flavorBilinear V u d Γ) = flavorBilinear Vᴴ d u (diracBar Γ) := by
   simp only [flavorBilinear_def, star_sum, star_mul', star_diracBilinear, conjTranspose_apply]
   rw [Finset.sum_comm]
 
@@ -188,15 +266,44 @@ lemma chargedCurrent_def (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : 
     (μ : Fin 4) :
     chargedCurrent V u d μ = flavorBilinear V u d (γ μ * leftChiralProjector) := (rfl)
 
+/-- The charged current with the zero mixing matrix vanishes. -/
+@[simp]
+lemma chargedCurrent_zero_left (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
+    chargedCurrent (0 : Matrix ι κ ℂ) u d μ = 0 := by
+  rw [chargedCurrent_def, flavorBilinear_zero_left]
+
+/-- The charged current is additive in the mixing matrix. -/
+@[simp]
+lemma chargedCurrent_add_left (V W : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ)
+    (μ : Fin 4) :
+    chargedCurrent (V + W) u d μ = chargedCurrent V u d μ + chargedCurrent W u d μ := by
+  rw [chargedCurrent_def, chargedCurrent_def, chargedCurrent_def, flavorBilinear_add_left]
+
+/-- The charged current is linear in the mixing matrix. -/
+@[simp]
+lemma chargedCurrent_smul_left (c : ℂ) (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
+    (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
+    chargedCurrent (c • V) u d μ = c * chargedCurrent V u d μ := by
+  rw [chargedCurrent_def, chargedCurrent_def, flavorBilinear_smul_left]
+
+/-- A mixing matrix with the single entry `V_ij = c` couples only `u_i` to `d_j`:
+the charged current is `c ū_i γ^μ P_L d_j`. -/
+@[simp]
+lemma chargedCurrent_single [DecidableEq ι] [DecidableEq κ] (i : ι) (j : κ) (c : ℂ)
+    (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
+    chargedCurrent (single i j c) u d μ =
+      c * diracBilinear (u i) (γ μ * leftChiralProjector) (d j) := by
+  rw [chargedCurrent_def, flavorBilinear_single]
+
 /-! ### Rephasing -/
 
 /-- Rescaling the quark spinors, `u_i ↦ a_i u_i` and `d_j ↦ b_j d_j`, changes the charged current
 as the change `V ↦ diag(a*) V diag(b)` of the mixing matrix does. -/
-theorem chargedCurrent_smul_smul [DecidableEq ι] [DecidableEq κ] (V : Matrix ι κ ℂ)
+theorem chargedCurrent_smul_up_smul_down [DecidableEq ι] [DecidableEq κ] (V : Matrix ι κ ℂ)
     (a : ι → ℂ) (b : κ → ℂ) (u : ι → Fin 4 → ℂ) (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
     chargedCurrent V (fun i => a i • u i) (fun j => b j • d j) μ =
       chargedCurrent (diagonal (star a) * V * diagonal b) u d μ := by
-  rw [chargedCurrent_def, chargedCurrent_def, flavorBilinear_smul_smul]
+  rw [chargedCurrent_def, chargedCurrent_def, flavorBilinear_smul_up_smul_down]
 
 /-- Rephasing invariance of the charged current: rephasing the quark spinors,
 `u_i ↦ a_i u_i` and `d_j ↦ b_j d_j` with `|a_i| = |b_j| = 1`, together with the compensating change
@@ -225,34 +332,32 @@ theorem chargedCurrent_unitaryTorusHom_mul_mul_inv [DecidableEq ι] (V : unitary
 theorem chargedCurrent_leftChiralProjector_down (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
     (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
     chargedCurrent V u (fun j => leftChiralProjector *ᵥ d j) μ = chargedCurrent V u d μ := by
-  simp only [chargedCurrent_def, flavorBilinear_def,
-    diracBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec]
+  rw [chargedCurrent_def, chargedCurrent_def,
+    flavorBilinear_mul_leftChiralProjector_leftChiralProjector_mulVec_down]
 
 /-- Right-handed down-type spinors do not enter the charged current. -/
 @[simp]
 theorem chargedCurrent_rightChiralProjector_down_eq_zero (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
     (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
     chargedCurrent V u (fun j => rightChiralProjector *ᵥ d j) μ = 0 := by
-  simp only [chargedCurrent_def, flavorBilinear_def,
-    diracBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_eq_zero, mul_zero,
-    Finset.sum_const_zero]
+  rw [chargedCurrent_def,
+    flavorBilinear_mul_leftChiralProjector_rightChiralProjector_mulVec_down_eq_zero]
 
 /-- Only the left-handed parts of the up-type spinors enter the charged current. -/
 @[simp]
 theorem chargedCurrent_leftChiralProjector_up (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
     (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
     chargedCurrent V (fun i => leftChiralProjector *ᵥ u i) d μ = chargedCurrent V u d μ := by
-  simp only [chargedCurrent_def, flavorBilinear_def,
-    diracBilinear_leftChiralProjector_mulVec_γ_mul_leftChiralProjector]
+  rw [chargedCurrent_def, chargedCurrent_def, γ_mul_leftChiralProjector,
+    flavorBilinear_leftChiralProjector_mulVec_up_rightChiralProjector_mul]
 
 /-- Right-handed up-type spinors do not enter the charged current. -/
 @[simp]
 theorem chargedCurrent_rightChiralProjector_up_eq_zero (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ)
     (d : κ → Fin 4 → ℂ) (μ : Fin 4) :
     chargedCurrent V (fun i => rightChiralProjector *ᵥ u i) d μ = 0 := by
-  simp only [chargedCurrent_def, flavorBilinear_def,
-    diracBilinear_rightChiralProjector_mulVec_γ_mul_leftChiralProjector_eq_zero, mul_zero,
-    Finset.sum_const_zero]
+  rw [chargedCurrent_def, γ_mul_leftChiralProjector,
+    flavorBilinear_rightChiralProjector_mulVec_up_rightChiralProjector_mul_eq_zero]
 
 /-! ### Hermitian conjugation -/
 
@@ -264,6 +369,6 @@ theorem star_chargedCurrent (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d
     (μ : Fin 4) :
     star (chargedCurrent V u d μ) = chargedCurrent Vᴴ d u μ := by
   rw [chargedCurrent_def, chargedCurrent_def, star_flavorBilinear,
-    diracAdjoint_γ_mul_leftChiralProjector]
+    diracBar_γ_mul_leftChiralProjector]
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak
