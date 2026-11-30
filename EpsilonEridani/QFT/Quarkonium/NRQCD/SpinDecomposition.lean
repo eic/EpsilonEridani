@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalf
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.AdditionExtensions
 public import EpsilonEridani.Mathematics.RepresentationTheory.Sl2.TensorHighestWeightExtensions
+public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.EuclideanSpace
 
 /-!
 # The spin singlet and triplet channels of a heavy quark-antiquark pair
@@ -29,8 +30,8 @@ orthogonal idempotents onto the antisymmetric and symmetric tensors, and the exc
 by `-1` and `1`. Their traces are `1` and `3`
 (`TensorProduct.trace_antisymmetrizer_euclideanSpace_fin_two`,
 `TensorProduct.trace_symmetrizer_euclideanSpace_fin_two`, module
-`EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalf`), which over `ℂ` are the dimensions
-of the two channels (that rank statement is not formalised here). Moreover:
+`EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.EuclideanSpace`), which over
+`ℂ` are the dimensions of the two channels (that rank statement is not formalised here). Moreover:
 
 * both projectors commute with every component of the total spin, which by `tensor_Jx`,
   `tensor_Jy`, `tensor_Jz` (module

@@ -59,9 +59,7 @@ from `standard 1` and its components `stdJx`, `stdJy`, `stdJz`.
 
 ## Main definitions
 
-Apart from the traces of the projectors of `ℂ² ⊗ ℂ²`, in the namespace `TensorProduct` beside
-the general `TensorProduct.trace_symmetrizer` and `TensorProduct.trace_antisymmetrizer`, all
-declarations are in the namespace `PhyslibAlpha.Sl2.AngularMomentumRepresentation`, beside the
+All declarations are in the namespace `PhyslibAlpha.Sl2.AngularMomentumRepresentation`, beside the
 spin-`n/2` representation `standard n` of PhyslibAlpha.
 
 * `pauliSpinGen i`: the spin operator `pauliMatrix (Sum.inr i) / 2` on `ℂ²`.
@@ -82,9 +80,6 @@ spin-`n/2` representation `standard n` of PhyslibAlpha.
 * `Jsq_tensor_pauliSpinHalf_mul_antisymmetrizer`, `Jsq_tensor_pauliSpinHalf_mul_symmetrizer` and
   their right-multiplied forms: the total spin squared is `0` on the antisymmetric and `2` on the
   symmetric part.
-* `TensorProduct.trace_antisymmetrizer_euclideanSpace_fin_two`,
-  `TensorProduct.trace_symmetrizer_euclideanSpace_fin_two`: the antisymmetrizer and the
-  symmetrizer of `ℂ² ⊗ ℂ²` have traces `1` and `3`.
 
 ## References
 
@@ -260,25 +255,3 @@ theorem symmetrizer_mul_Jsq_tensor_pauliSpinHalf :
   rw [Jsq_tensor_pauliSpinHalf, mul_smul_comm, symmetrizer_mul_self]
 
 end PhyslibAlpha.Sl2.AngularMomentumRepresentation
-
-namespace TensorProduct
-
-/-- The antisymmetrizer of `ℂ² ⊗ ℂ²`, the projector onto the spin-singlet channel, has trace `1`,
-which over `ℂ` is the dimension of the singlet channel; that rank statement is not formalised
-here. -/
-@[simp]
-theorem trace_antisymmetrizer_euclideanSpace_fin_two :
-    LinearMap.trace ℂ _ (TensorProduct.antisymmetrizer ℂ (EuclideanSpace ℂ (Fin 2))) = 1 := by
-  rw [trace_antisymmetrizer, finrank_euclideanSpace_fin, invOf_eq_inv]
-  norm_num
-
-/-- The symmetrizer of `ℂ² ⊗ ℂ²`, the projector onto the spin-triplet channel, has trace `3`,
-which over `ℂ` is the dimension of the triplet channel; that rank statement is not formalised
-here. -/
-@[simp]
-theorem trace_symmetrizer_euclideanSpace_fin_two :
-    LinearMap.trace ℂ _ (TensorProduct.symmetrizer ℂ (EuclideanSpace ℂ (Fin 2))) = 3 := by
-  rw [trace_symmetrizer, finrank_euclideanSpace_fin, invOf_eq_inv]
-  norm_num
-
-end TensorProduct
