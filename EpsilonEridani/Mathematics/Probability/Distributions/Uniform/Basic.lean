@@ -33,8 +33,8 @@ examples there integrate continuous targets against the standard uniform law.
   function against the uniform law, as a lower integral over `Set.Ioc a b` divided by the
   interval length, with no hypothesis.
 * `EpsilonEridani.lintegral_ofReal_uniformMeasure`: the lower integral of an integrable,
-  almost everywhere nonnegative function against the uniform law, as an interval integral
-  divided by the interval length.
+  almost everywhere nonnegative function against the uniform law on a nondegenerate interval
+  (with `a < b`), as an interval integral divided by the interval length.
 * `MeasureTheory.Measure.fst_restrict_setOf_le_prod_uniformMeasure_zero_one`: thinning by a
   uniform variate. Keeping a proposal `x` when an independent standard uniform variate lies
   below `a x` multiplies its law by the density `min (a x) 1`, clipped at `0`.
@@ -99,8 +99,8 @@ theorem lintegral_uniformMeasure (k : ℝ → ℝ≥0∞) (a b : ℝ) :
   rw [uniformMeasure_eq_smul, lintegral_smul_measure, smul_eq_mul]
 
 /-- The lower integral of an integrable, almost everywhere nonnegative `f` against the uniform
-law on `Set.Ioc a b` is the interval integral of `f` over `[a, b]` divided by the interval
-length. -/
+law on a nondegenerate interval `Set.Ioc a b` (with `a < b`) is the interval integral of `f`
+over `[a, b]` divided by the interval length. -/
 theorem lintegral_ofReal_uniformMeasure {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
     (hf : Integrable f (uniformMeasure a b)) (hf₀ : 0 ≤ᵐ[uniformMeasure a b] f) :
     ∫⁻ x, ENNReal.ofReal (f x) ∂uniformMeasure a b =

@@ -34,6 +34,7 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
 /-- The first marginal of a scalar multiple of a measure is the scalar multiple of its first
 marginal. -/
+@[simp]
 theorem fst_smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R)
     (ρ : Measure (α × β)) : (c • ρ).fst = c • ρ.fst := by
   unfold fst
