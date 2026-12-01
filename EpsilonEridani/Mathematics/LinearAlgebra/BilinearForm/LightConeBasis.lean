@@ -42,6 +42,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.transverse`: the transverse subspace `{v | n₊ · v = n₋ · v = 0}`, the
   (right) orthogonal complement of the longitudinal subspace.
 * `LightConeBasis.transverseProj`: the transverse projector `v ↦ v_T`.
+* `LightConeBasis.relativeTransverse`: the transverse part of `u` relative to `v`,
+  `u_T - (u⁺ / v⁺) v_T`, the abstract form of the relative transverse momentum
+  `Lorentz.Vector.relativeTransverse`.
 
 ## Main statements
 
@@ -60,6 +63,10 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_add`: `v · v = 2 v⁺ v⁻ + v_T · v_T`.
 * `LightConeBasis.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero`: `v · v = v_T · v_T`
   when `v⁺ = 0`.
+* `LightConeBasis.relativeTransverse_mem_transverse`: the relative transverse part is a
+  transverse vector.
+* `LightConeBasis.bilinForm_relativeTransverse_self_eq_sub_smul`: the square of the relative
+  transverse part of `u` is that of `u - (u⁺ / v⁺) v`, for a reflexive form with `v⁺ ≠ 0`.
 * `LightConeBasis.isSelfAdjoint_transverseProj`: for a reflexive form the transverse projector is
   self-adjoint.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
@@ -319,6 +326,51 @@ theorem finrank_transverse_add_two_eq [FiniteDimensional K V] :
     finrank K L.transverse + 2 = finrank K V := by
   rw [← L.finrank_longitudinal_eq_two, add_comm]
   exact Submodule.finrank_add_eq_of_isCompl L.isCompl_longitudinal_transverse
+
+/-! ### Relative transverse vectors -/
+
+/-- The transverse part of `u` relative to `v`, `u_T - (u⁺ / v⁺) v_T`: the transverse part of
+`u - (u⁺ / v⁺) v`, that is, of `u` once its component along `v` is removed. For `v⁺ ≠ 0` this is
+the transverse part of `u` in the light-front frame in which `v` has no transverse component;
+the definition covers `v⁺ = 0` only through the division convention. The concrete instance for
+the standard light-cone basis of Minkowski space is `Lorentz.Vector.relativeTransverse`. -/
+def relativeTransverse (u v : V) : V :=
+  L.transverseProj u - (L.plus u / L.plus v) • L.transverseProj v
+
+/-- Defining expression for `relativeTransverse`. -/
+theorem relativeTransverse_def (u v : V) :
+    L.relativeTransverse u v =
+      L.transverseProj u - (L.plus u / L.plus v) • L.transverseProj v :=
+  (rfl)
+
+/-- The transverse part of `u` relative to `v` is the transverse part of `u - (u⁺ / v⁺) v`. -/
+theorem relativeTransverse_eq_transverseProj_sub_smul (u v : V) :
+    L.relativeTransverse u v = L.transverseProj (u - (L.plus u / L.plus v) • v) := by
+  rw [relativeTransverse_def, map_sub, map_smul]
+
+/-- The transverse part of `u` relative to `v` is a transverse vector. -/
+theorem relativeTransverse_mem_transverse (u v : V) :
+    L.relativeTransverse u v ∈ L.transverse :=
+  sub_mem (L.isProj_transverseProj.map_mem _)
+    (L.transverse.smul_mem _ (L.isProj_transverseProj.map_mem _))
+
+/-- Relative to a vector `v` with no transverse part, the transverse part of `u` relative to
+`v` is the transverse part of `u`. -/
+theorem relativeTransverse_eq_transverseProj_of_transverseProj_eq_zero (u : V) {v : V}
+    (h : L.transverseProj v = 0) : L.relativeTransverse u v = L.transverseProj u := by
+  rw [relativeTransverse_def, h, smul_zero, sub_zero]
+
+/-- For a reflexive form and non-vanishing `v⁺`, the square of the transverse part of `u`
+relative to `v` is the square of `u - (u⁺ / v⁺) v`: at the relative coefficient `u⁺ / v⁺` the
+vector `u - (u⁺ / v⁺) v` has no plus component, so its square is that of its transverse part. -/
+theorem bilinForm_relativeTransverse_self_eq_sub_smul (hB : B.IsRefl) (u v : V)
+    (hv : L.plus v ≠ 0) :
+    B (L.relativeTransverse u v) (L.relativeTransverse u v) =
+      B (u - (L.plus u / L.plus v) • v) (u - (L.plus u / L.plus v) • v) := by
+  have h : L.plus (u - (L.plus u / L.plus v) • v) = 0 := by
+    rw [map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hv, sub_self]
+  rw [L.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero hB h,
+    L.relativeTransverse_eq_transverseProj_sub_smul]
 
 /-! ### Vectors with prescribed components and square -/
 

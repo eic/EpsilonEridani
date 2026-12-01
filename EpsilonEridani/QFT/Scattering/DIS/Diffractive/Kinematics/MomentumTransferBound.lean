@@ -218,10 +218,7 @@ theorem exists_tMom_eq_of_le_tMin (hg : g.IsRefl) (L : LightConeBasis g) {e : V}
   have hpK : L.plus K.p ≠ 0 := by rwa [hKP]
   have hMK : g K.p K.p = M ^ 2 := by rwa [hKP]
   have hMYK : MY2 g K = MY ^ 2 := by rwa [MY2_def, hKP']
-  have hξK : xiLC L K = ξ := by
-    have := plus_pPrime_eq L K hpK
-    rw [hKP', hKp, hKP] at this
-    linarith [mul_right_cancel₀ hp this]
+  have hξK : xiLC L K = ξ := (xiLC_eq_iff L K hpK (ξ := ξ)).2 (by rw [hKP', hKp, hKP])
   have hw : deltaLostRelativeTransverse L K = s • e := by
     rw [deltaLostRelativeTransverse_def, hξK, deltaLost_def, hKP, hKP', map_sub, hKT, hpT]
     module

@@ -18,12 +18,16 @@ This is the argument of the boundaries `tMin` and `tMinElastic` in `t`, and is d
 invariant fraction `Invariants.xi = Δ·q / P·q`.
 
 This file relates `ξ` to the plus momenta, `1 - ξ = P'⁺/P⁺` (`one_sub_xiLC`,
-`plus_pPrime_eq`), and characterises `ξ ≠ 1` as `P'⁺ ≠ 0` (`plus_pPrime_ne_zero_iff`). It bounds
-`ξ < 1` for positive plus momenta (`xiLC_lt_one`) and `0 ≤ ξ` when the target does not gain plus
-momentum, `P'⁺ ≤ P⁺` with `0 < P⁺` (`xiLC_nonneg`). It also defines the transverse momentum
-transfer relative to the target direction, `Δ_T - ξ P_T` (`deltaLostRelativeTransverse`), which is
-`Δ_T` for a target with no transverse momentum, and whose square is that of `Δ - ξ P`
-(`bilinForm_deltaLostRelativeTransverse_self_eq_sub_smul`).
+`plus_pPrime_eq`), with the converse `xiLC_eq_iff`, and characterises `ξ ≠ 1` as `P'⁺ ≠ 0`
+(`plus_pPrime_ne_zero_iff`). It bounds `ξ < 1` for positive plus momenta (`xiLC_lt_one`) and
+`0 ≤ ξ` when the target does not gain plus momentum, `P'⁺ ≤ P⁺` with `0 < P⁺` (`xiLC_nonneg`).
+It also defines the transverse momentum transfer relative to the target direction,
+`Δ_T - ξ P_T` (`deltaLostRelativeTransverse`), the light-cone-basis construction
+`LightConeBasis.relativeTransverse` at `Δ = P - P'` and `P`, of which
+`Lorentz.Vector.relativeTransverse` is the concrete-Minkowski instance: it is `Δ_T` for a
+target with no transverse momentum
+(`LightConeBasis.relativeTransverse_eq_transverseProj_of_transverseProj_eq_zero`), and its
+square is that of `Δ - ξ P` (`bilinForm_deltaLostRelativeTransverse_self_eq_sub_smul`).
 
 -/
 
@@ -68,6 +72,19 @@ theorem plus_pPrime_eq (L : LightConeBasis g) (K : DisKinematics V) (hp : L.plus
     L.plus K.pPrime = (1 - xiLC L K) * L.plus K.p := by
   rw [one_sub_xiLC L K hp, div_mul_cancel₀ _ hp]
 
+/-- The target loses the light-cone fraction `ξ` exactly when the target-side system retains
+the complementary plus momentum `P'⁺ = (1 - ξ) P⁺`. This is the introduction form for `xiLC`:
+it concludes `xiLC L K = ξ` from kinematics with prescribed `P'⁺`. -/
+theorem xiLC_eq_iff (L : LightConeBasis g) (K : DisKinematics V) (hp : L.plus K.p ≠ 0)
+    {ξ : ℝ} : xiLC L K = ξ ↔ L.plus K.pPrime = (1 - ξ) * L.plus K.p := by
+  constructor
+  · intro hξ
+    rw [plus_pPrime_eq L K hp, hξ]
+  · intro h
+    have h' : 1 - xiLC L K = 1 - ξ := by
+      rw [one_sub_xiLC L K hp, h, mul_div_cancel_right₀ _ hp]
+    linarith
+
 /-- The target-side system has non-vanishing plus momentum exactly when the target does not lose
 all of its plus momentum, `ξ ≠ 1`. -/
 theorem plus_pPrime_ne_zero_iff (L : LightConeBasis g) (K : DisKinematics V)
@@ -91,22 +108,19 @@ theorem xiLC_nonneg (L : LightConeBasis g) (K : DisKinematics V) (hp : 0 < L.plu
 
 /-- The transverse momentum transfer relative to the target direction, `Δ_T - ξ P_T`, where
 `Δ_T` and `P_T` are the transverse parts of `Δ = P - P'` (`deltaLost`) and of `P` and
-`ξ = Δ⁺/P⁺` (`xiLC`). It is the transverse part of `Δ - ξ P`, the component of the momentum
+`ξ = Δ⁺/P⁺` (`xiLC`): the light-cone-basis construction `LightConeBasis.relativeTransverse`
+at `Δ` and `P`, of which `Lorentz.Vector.relativeTransverse` is the concrete-Minkowski
+instance. It is the transverse part of `Δ - ξ P`
+(`LightConeBasis.relativeTransverse_eq_transverseProj_sub_smul`), the component of the momentum
 transfer not carried along the target's plus direction. -/
 def deltaLostRelativeTransverse (L : LightConeBasis g) (K : DisKinematics V) : V :=
-  L.transverseProj (deltaLost K) - xiLC L K • L.transverseProj K.p
+  L.relativeTransverse (deltaLost K) K.p
 
 /-- Defining expression for `deltaLostRelativeTransverse`. -/
 theorem deltaLostRelativeTransverse_def (L : LightConeBasis g) (K : DisKinematics V) :
     deltaLostRelativeTransverse L K =
       L.transverseProj (deltaLost K) - xiLC L K • L.transverseProj K.p :=
-  (rfl)
-
-/-- The relative transverse momentum transfer is the transverse part of `Δ - ξ P`. -/
-theorem deltaLostRelativeTransverse_eq_transverseProj_sub_smul (L : LightConeBasis g)
-    (K : DisKinematics V) :
-    deltaLostRelativeTransverse L K = L.transverseProj (deltaLost K - xiLC L K • K.p) := by
-  rw [deltaLostRelativeTransverse_def, map_sub, map_smul]
+  L.relativeTransverse_def (deltaLost K) K.p
 
 /-- The square of the relative transverse momentum transfer is the square of `Δ - ξ P`, for a
 reflexive form and non-vanishing plus momentum `P⁺`: at `ξ = Δ⁺/P⁺` the vector `Δ - ξ P` has no
@@ -115,24 +129,13 @@ basis-free relation `tMom_eq_tMin_add` into its light-cone form. -/
 theorem bilinForm_deltaLostRelativeTransverse_self_eq_sub_smul (hg : g.IsRefl)
     (L : LightConeBasis g) (K : DisKinematics V) (hp : L.plus K.p ≠ 0) :
     g (deltaLostRelativeTransverse L K) (deltaLostRelativeTransverse L K) =
-      g (deltaLost K - xiLC L K • K.p) (deltaLost K - xiLC L K • K.p) := by
-  have h : L.plus (deltaLost K - xiLC L K • K.p) = 0 := by
-    rw [map_sub, map_smul, smul_eq_mul, xiLC_def, div_mul_cancel₀ _ hp, sub_self]
-  rw [L.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero hg h,
-    deltaLostRelativeTransverse_eq_transverseProj_sub_smul]
+      g (deltaLost K - xiLC L K • K.p) (deltaLost K - xiLC L K • K.p) :=
+  L.bilinForm_relativeTransverse_self_eq_sub_smul hg (deltaLost K) K.p hp
 
 /-- The relative transverse momentum transfer is a transverse vector. -/
 theorem deltaLostRelativeTransverse_mem_transverse (L : LightConeBasis g) (K : DisKinematics V) :
     deltaLostRelativeTransverse L K ∈ L.transverse :=
-  sub_mem (L.isProj_transverseProj.map_mem _)
-    (L.transverse.smul_mem _ (L.isProj_transverseProj.map_mem _))
-
-/-- For a target with no transverse momentum the relative transverse momentum transfer is the
-transverse part `Δ_T` of `Δ = P - P'`. -/
-theorem deltaLostRelativeTransverse_eq_transverseProj_deltaLost_of_transverseProj_p_eq_zero
-    (L : LightConeBasis g) (K : DisKinematics V) (hT : L.transverseProj K.p = 0) :
-    deltaLostRelativeTransverse L K = L.transverseProj (deltaLost K) := by
-  rw [deltaLostRelativeTransverse_def, hT, smul_zero, sub_zero]
+  L.relativeTransverse_mem_transverse (deltaLost K) K.p
 
 end Kinematics
 end Diffractive
