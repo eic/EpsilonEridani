@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.GaussianKernel
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Matrix.PosSemidef
+public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Admissible dipole amplitudes and the unitarity bound
