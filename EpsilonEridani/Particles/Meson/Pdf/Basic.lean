@@ -334,6 +334,12 @@ theorem valenceModelPdf_apply (s : Species Flavor) (x Q2 : ℝ) :
     M.valenceModelPdf s x Q2 = M.valenceModelWeight s * PDF.modelPdf (Species Flavor) 0 1 s x Q2 :=
   (rfl)
 
+/-- The valence model is the valence-model weighting (`PDF.weight`) of the shape `1 - x`, so that
+statements about weighted densities apply to it outside this module. -/
+theorem valenceModelPdf_eq_weight :
+    M.valenceModelPdf = PDF.weight M.valenceModelWeight (PDF.modelPdf (Species Flavor) 0 1) :=
+  (rfl)
+
 /-- The valence model satisfies the density assumptions `PDF.Assumptions`: it is a non-negative
 weighting, species by species, of a density that does. -/
 theorem assumptions_valenceModelPdf : PDF.Assumptions M.valenceModelPdf :=

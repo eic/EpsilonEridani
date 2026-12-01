@@ -47,6 +47,7 @@ but it has exponent two (`hasLargeXExponent_exponentTwoModelPdf`) where `1 - x` 
 * `PDF.hasLargeXExponent_mul_one_sub_rpow`: a function tending to a positive limit times
   `(1 - x)^β` has exponent `β`.
 * `PDF.hasLargeXExponent_modelPdf`: the model density `x^a (1 - x)^b` has exponent `b`.
+* `PDF.exponentTwoModelPdf_apply_of_mem_Icc`: the model of exponent two in closed form.
 * `PDF.mellinMoment_exponentTwoModelPdf`, `PDF.hasLargeXExponent_exponentTwoModelPdf`: the model
   of exponent two has the moments `n ≤ 1` of the shape `1 - x`, and exponent two.
 
@@ -196,6 +197,14 @@ def exponentTwoModelPdf : Pdf ι :=
 lemma exponentTwoModelPdf_apply (i : ι) (x Q2 : ℝ) :
     exponentTwoModelPdf ι i x Q2 = 2 / 3 * modelPdf ι 0 2 i x Q2 + 10 / 3 * modelPdf ι 1 2 i x Q2 :=
   (rfl)
+
+/-- **The model of exponent two in closed form**: on the unit interval every parton carries
+`(2/3) (1 - x)^2 (1 + 5 x)`. -/
+lemma exponentTwoModelPdf_apply_of_mem_Icc {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (i : ι)
+    (Q2 : ℝ) : exponentTwoModelPdf ι i x Q2 = 2 / 3 * (1 - x) ^ 2 * (1 + 5 * x) := by
+  rw [exponentTwoModelPdf_apply, modelPdf_apply, modelPdf_apply, Set.indicator_of_mem hx,
+    Set.indicator_of_mem hx, betaShape, betaShape]
+  ring
 
 /-- The model of exponent two satisfies the density assumptions: it is a sum of positive multiples
 of model densities. -/

@@ -58,6 +58,7 @@ only one scale.
   and the valence densities.
 * `PDF.valenceNumber_eq_integral_valenceDensity`: the valence number is the integral of the
   valence density.
+* `PDF.valenceDensity_weight`: the valence density of a species-wise rescaling.
 * `PDF.helicityCharge_chargeConj`: it preserves the helicity charges.
 * `PDF.helicityCharge_eq_integral`: for integrable densities the helicity charge is
   `∫₀¹ (Δq_i + Δqbar_i)`.
@@ -180,6 +181,14 @@ def valenceDensity (f : Pdf (Species Flavor)) (i : Flavor) (Q2 : ℝ) : ℝ → 
 theorem valenceDensity_apply (f : Pdf (Species Flavor)) (i : Flavor) (Q2 x : ℝ) :
     valenceDensity f i Q2 x = f (.quark i) x Q2 - f (.antiquark i) x Q2 :=
   (rfl)
+
+/-- The valence density of a species-wise rescaling (`weight`): the quark density times the
+quark's weight minus the antiquark density times the antiquark's weight. -/
+theorem valenceDensity_weight (w : Species Flavor → ℝ) (f : Pdf (Species Flavor)) (i : Flavor)
+    (Q2 x : ℝ) :
+    valenceDensity (weight w f) i Q2 x =
+      w (.quark i) * f (.quark i) x Q2 - w (.antiquark i) * f (.antiquark i) x Q2 := by
+  rw [valenceDensity_apply, weight_apply, weight_apply]
 
 /-- **The valence number is the integral of the valence density** over the unit interval, when the
 quark and antiquark densities are integrable there. -/

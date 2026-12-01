@@ -51,9 +51,13 @@ moments, so they cannot see the exponent.
 * `PseudoscalarMeson.mellinMoment_countingRuleModelPdf`: the moments of the counting-rule model.
 * `PseudoscalarMeson.mellinMoment_countingRuleModelPdf_eq_mellinMoment_valenceModelPdf_of_le_one`:
   the counting-rule model and the valence model have the same moments `n = 0` and `n = 1`.
+* `PseudoscalarMeson.valenceDensity_weight_valenceModelWeight`,
+  `PseudoscalarMeson.hasLargeXExponent_valenceDensity_weight_valenceModelWeight`: for a flavoured
+  meson, a density rescaled by the valence-model weight has as valence density twice the
+  valence-quark density of the original, with the same large-`x` exponent.
 * `PseudoscalarMeson.valenceDensity_valenceModelPdf`,
   `PseudoscalarMeson.valenceDensity_countingRuleModelPdf`: for a flavoured meson the valence
-  densities of the two models are twice their shapes.
+  densities of the two models in closed form, `2 (1 - x)` and `(4/3) (1 - x)^2 (1 + 5 x)`.
 * `PseudoscalarMeson.hasLargeXExponent_valenceDensity_valenceModelPdf`,
   `PseudoscalarMeson.hasLargeXExponent_valenceDensity_countingRuleModelPdf`: for a flavoured meson
   their valence densities have exponents one and two.
@@ -101,25 +105,48 @@ theorem countingRuleHypothesis_iff (f : PDF.Pdf (Species Flavor)) (Q0 : ℝ) :
 
 variable [DecidableEq Flavor]
 
+/-! ### The valence density of a density rescaled by the valence-model weight -/
+
+/-- For a flavoured meson, the valence density of any density `g` rescaled by the valence-model
+weight is twice the valence-quark density of `g`, at every scale: the valence quark has weight two
+and its antiquark weight zero. -/
+theorem valenceDensity_weight_valenceModelWeight (hM : M.valenceQuark ≠ M.valenceAntiquark)
+    (g : PDF.Pdf (Species Flavor)) (Q2 x : ℝ) :
+    PDF.valenceDensity (PDF.weight M.valenceModelWeight g) M.valenceQuark Q2 x =
+      2 * g (.quark M.valenceQuark) x Q2 := by
+  simp only [PDF.valenceDensity_weight, valenceModelWeight_quark, valenceModelWeight_antiquark, hM,
+    ↓reduceIte]
+  ring
+
+/-- For a flavoured meson, rescaling a density by the valence-model weight gives a valence density
+with the large-`x` exponent of the valence-quark density of the original density. -/
+theorem hasLargeXExponent_valenceDensity_weight_valenceModelWeight
+    (hM : M.valenceQuark ≠ M.valenceAntiquark) {g : PDF.Pdf (Species Flavor)} {Q2 β : ℝ}
+    (h : PDF.HasLargeXExponent (fun x => g (.quark M.valenceQuark) x Q2) β) :
+    PDF.HasLargeXExponent
+      (PDF.valenceDensity (PDF.weight M.valenceModelWeight g) M.valenceQuark Q2) β :=
+  (h.const_mul two_pos).congr fun x => (M.valenceDensity_weight_valenceModelWeight hM g Q2 x).symm
+
 /-! ### The valence model has exponent one -/
 
-/-- For a flavoured meson, the valence density of the valence model is twice the shape `1 - x` on
-the unit interval, at every scale: the valence quark has weight two and its antiquark weight
-zero. -/
-theorem valenceDensity_valenceModelPdf (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 x : ℝ) :
-    PDF.valenceDensity M.valenceModelPdf M.valenceQuark Q2 x =
-      2 * PDF.modelPdf (Species Flavor) 0 1 (.quark M.valenceQuark) x Q2 := by
-  simp [hM]
+/-- For a flavoured meson, the valence density of the valence model is `2 (1 - x)` on the unit
+interval, at every scale. -/
+theorem valenceDensity_valenceModelPdf (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ)
+    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    PDF.valenceDensity M.valenceModelPdf M.valenceQuark Q2 x = 2 * (1 - x) := by
+  rw [valenceModelPdf_eq_weight, M.valenceDensity_weight_valenceModelWeight hM, PDF.modelPdf_apply,
+    Set.indicator_of_mem hx, PDF.betaShape]
+  ring
 
 /-- **The valence density of the valence model has large-`x` exponent one**: for a flavoured meson
 it is `2 (1 - x)` on the unit interval, at every scale. -/
 theorem hasLargeXExponent_valenceDensity_valenceModelPdf
     (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ) :
     PDF.HasLargeXExponent (PDF.valenceDensity M.valenceModelPdf M.valenceQuark Q2) 1 := by
-  have h := (PDF.hasLargeXExponent_modelPdf (Species Flavor) 0 1
-    (.quark M.valenceQuark) Q2).const_mul two_pos
-  rw [Nat.cast_one] at h
-  exact h.congr fun x => (M.valenceDensity_valenceModelPdf hM Q2 x).symm
+  rw [valenceModelPdf_eq_weight]
+  have h := M.hasLargeXExponent_valenceDensity_weight_valenceModelWeight hM
+    (PDF.hasLargeXExponent_modelPdf (Species Flavor) 0 1 (.quark M.valenceQuark) Q2)
+  rwa [Nat.cast_one] at h
 
 /-- For a flavoured meson, the valence model violates the counting-rule hypothesis at every scale:
 its valence density falls linearly at the endpoint, not quadratically. -/
@@ -202,24 +229,24 @@ theorem sumRuleAssumptionsCountingRuleModelPdf_valenceTarget [Fintype Flavor]
     (M.sumRuleAssumptionsCountingRuleModelPdf).valenceTarget s = M.valenceModelWeight s / 2 :=
   PDF.sumRuleAssumptionsWeight_valenceTarget _ _ M.sum_valenceModelWeight s
 
-/-- For a flavoured meson, the valence density of the counting-rule model is twice the shape
-`(2/3) (1 - x)^2 (1 + 5 x)` on the unit interval, at every scale: the valence quark has weight
-two and its antiquark weight zero. -/
-theorem valenceDensity_countingRuleModelPdf (hM : M.valenceQuark ≠ M.valenceAntiquark)
-    (Q2 x : ℝ) :
+/-- For a flavoured meson, the valence density of the counting-rule model is
+`(4/3) (1 - x)^2 (1 + 5 x)` on the unit interval, at every scale. -/
+theorem valenceDensity_countingRuleModelPdf (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ)
+    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     PDF.valenceDensity M.countingRuleModelPdf M.valenceQuark Q2 x =
-      2 * PDF.exponentTwoModelPdf (Species Flavor) (.quark M.valenceQuark) x Q2 := by
-  simp only [PDF.valenceDensity_apply, countingRuleModelPdf_apply, valenceModelWeight_quark,
-    valenceModelWeight_antiquark, hM, ↓reduceIte]
+      4 / 3 * (1 - x) ^ 2 * (1 + 5 * x) := by
+  rw [countingRuleModelPdf, M.valenceDensity_weight_valenceModelWeight hM,
+    PDF.exponentTwoModelPdf_apply_of_mem_Icc _ hx]
   ring
 
 /-- **The valence density of the counting-rule model has large-`x` exponent two**: for a flavoured
 meson it is `(4/3) (1 - x)^2 (1 + 5 x)` on the unit interval, at every scale. -/
 theorem hasLargeXExponent_valenceDensity_countingRuleModelPdf
     (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ) :
-    PDF.HasLargeXExponent (PDF.valenceDensity M.countingRuleModelPdf M.valenceQuark Q2) 2 :=
-  ((PDF.hasLargeXExponent_exponentTwoModelPdf (Species Flavor) (.quark M.valenceQuark)
-    Q2).const_mul two_pos).congr fun x => (M.valenceDensity_countingRuleModelPdf hM Q2 x).symm
+    PDF.HasLargeXExponent (PDF.valenceDensity M.countingRuleModelPdf M.valenceQuark Q2) 2 := by
+  rw [countingRuleModelPdf]
+  exact M.hasLargeXExponent_valenceDensity_weight_valenceModelWeight hM
+    (PDF.hasLargeXExponent_exponentTwoModelPdf (Species Flavor) (.quark M.valenceQuark) Q2)
 
 /-! ### Independence from the sum rules -/
 

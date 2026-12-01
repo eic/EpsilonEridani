@@ -31,10 +31,12 @@ The same shape carried by a diagonal spin-density matrix discharges
 
 Every Mellin moment of the model is available in closed form: the shape integrates to the Euler
 Beta value `a! b! / (a + b + 1)!` (`integral_betaShape`), so the `n`-th moment is
-`(n + a)! b! / (n + a + b + 1)!` (`mellinMoment_modelPdf`). For the shape `1 - x`, the moments
-are `1 / ((n + 1) (n + 2))`, so any rescaling of it parton by parton (`PDF.weight`) with weights
-summing to six obeys the momentum sum rule and carries the sum-rule bundle
-(`sumRuleAssumptionsWeightModelPdfZeroOne`): a model with prescribed valence targets.
+`(n + a)! b! / (n + a + b + 1)!` (`mellinMoment_modelPdf`). Any density whose partons all carry
+the number density `1 / 2` and the momentum fraction `1 / 6`, rescaled parton by parton
+(`PDF.weight`) with weights summing to six, obeys the momentum sum rule
+(`sum_mellinMoment_one_weight`) and carries the sum-rule bundle (`sumRuleAssumptionsWeight`): a
+model with prescribed valence targets. The shape `1 - x`, whose moments are
+`1 / ((n + 1) (n + 2))`, is one such density (`sumRuleAssumptionsWeightModelPdfZeroOne`).
 
 ## ii. Key results
 
@@ -59,13 +61,15 @@ summing to six obeys the momentum sum rule and carries the sum-rule bundle
 
 The exponents are natural numbers, not reals. A realistic small-`x` fit wants `x^a` with
 `-1 < a < 0`, which is `Real.rpow` and needs the Beta-integral convergence argument in place
-of continuity on a compact set; that generalization is not attempted here. Every statement below
-is uniform in `a` and `b`, except for the shape `1 - x`, `a = 0`, `b = 1`:
-`mellinMoment_modelPdf_zero_one` specializes the closed-form moment to it with the factorials
-evaluated, the form in which `simp` evaluates the moments of the meson valence model built on that
-shape, and the sum-rule bundle of its rescalings (`sum_mellinMoment_one_weight_modelPdf_zero_one`,
-`sumRuleAssumptionsWeightModelPdfZeroOne`) is stated for it, the total weight six being specific
-to it.
+of continuity on a compact set; that generalization is not attempted here. The statements about
+the model are uniform in `a` and `b`, except for two specializations of the closed-form moment
+with the factorials evaluated, the form in which `simp` evaluates moments:
+`mellinMoment_modelPdf_zero_one` for the shape `1 - x` (`a = 0`, `b = 1`), on which the meson
+valence model is built, and `mellinMoment_modelPdf_zero_two` for the shape `(1 - x)^2` (`a = 0`,
+`b = 2`). The sum-rule bundle of a rescaled density is stated generally, for any density with the
+moments `1 / 2` and `1 / 6` (`sum_mellinMoment_one_weight`, `sumRuleAssumptionsWeight`), the total
+weight six being fixed by those moments; `sum_mellinMoment_one_weight_modelPdf_zero_one` and
+`sumRuleAssumptionsWeightModelPdfZeroOne` are its instances for the shape `1 - x`.
 
 -/
 
