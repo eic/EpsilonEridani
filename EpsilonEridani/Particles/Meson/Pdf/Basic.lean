@@ -79,6 +79,10 @@ meson conjugates the model (`chargeConj_valenceModelPdf`).
 * `PseudoscalarMeson.hasValenceNumbers_valenceModelPdf`,
   `PseudoscalarMeson.sum_mellinMoment_one_valenceModelPdf`: the valence model has the valence
   numbers of its meson and obeys the momentum sum rule.
+* `PseudoscalarMeson.valenceDensity_weight_valenceModelWeight`,
+  `PseudoscalarMeson.valenceDensity_valenceModelPdf`: for a flavoured meson, the valence density of
+  a density rescaled by the valence-model weight is twice the original's valence-quark density, so
+  that of the valence model is `2 (1 - x)` on the unit interval.
 
 ## References
 
@@ -339,6 +343,26 @@ statements about weighted densities apply to it outside this module. -/
 theorem valenceModelPdf_eq_weight :
     M.valenceModelPdf = PDF.weight M.valenceModelWeight (PDF.modelPdf (Species Flavor) 0 1) :=
   (rfl)
+
+/-- For a flavoured meson, the valence density of any density `g` rescaled by the valence-model
+weight is twice the valence-quark density of `g`, at every scale: the valence quark has weight two
+and its antiquark weight zero. -/
+theorem valenceDensity_weight_valenceModelWeight (hM : M.valenceQuark ≠ M.valenceAntiquark)
+    (g : PDF.Pdf (Species Flavor)) (Q2 x : ℝ) :
+    PDF.valenceDensity (PDF.weight M.valenceModelWeight g) M.valenceQuark Q2 x =
+      2 * g (.quark M.valenceQuark) x Q2 := by
+  simp only [PDF.valenceDensity_weight, valenceModelWeight_quark, valenceModelWeight_antiquark, hM,
+    ↓reduceIte]
+  ring
+
+/-- For a flavoured meson, the valence density of the valence model is `2 (1 - x)` on the unit
+interval, at every scale. -/
+theorem valenceDensity_valenceModelPdf (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ)
+    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    PDF.valenceDensity M.valenceModelPdf M.valenceQuark Q2 x = 2 * (1 - x) := by
+  rw [valenceModelPdf_eq_weight, M.valenceDensity_weight_valenceModelWeight hM, PDF.modelPdf_apply,
+    Set.indicator_of_mem hx, PDF.betaShape]
+  ring
 
 /-- The valence model satisfies the density assumptions `PDF.Assumptions`: it is a non-negative
 weighting, species by species, of a density that does. -/
