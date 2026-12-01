@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Field
 public import EpsilonEridani.Electromagnetism.EnergyMomentumTensor
+public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
+import Mathlib.Algebra.CharP.Invertible
 
 /-!
 # The gluon part of the symmetric energy-momentum tensor
@@ -30,7 +32,8 @@ transformation acts on it by an orthogonal matrix `R : Matrix ι ι ℝ` (the ad
 compact gauge group is orthogonal in a basis orthonormal for its invariant form).
 
 A multiplet field is a function `F : (n → ℝ) → ι → Matrix n n ℝ` of the spacetime coordinates.
-Its partial derivatives at a point are a family `dF : n → ι → Matrix n n ℝ`, and its
+Its partial derivatives at a point are a family `dF : n → ι → Matrix n n ℝ` (for a field of
+single matrices, `EpsilonEridani.tensorPartialDeriv`), and its
 gauge-covariant derivatives are `DF ρ = dF ρ + gaugeRotate (ω ρ) F` for antisymmetric matrices
 `ω ρ`, the adjoint action of the gauge potential `A_ρ`.
 
@@ -51,11 +54,14 @@ gauge-covariant derivatives are `DF ρ = dF ρ + gaugeRotate (ω ρ) F` for anti
 * `gluonPart_gaugeRotate`: `T_g` is invariant under orthogonal rotations of the multiplet.
 * `gluonPart_equivariant`: `T_g` transforms as a tensor under transformations preserving `g`.
 * `gluonPart_add`, `hasDerivAt_gluonPart_apply`: `T_g` is quadratic in the multiplet, and its
-  derivative along a differentiable family of multiplets is `gluonPartDeriv`.
-* `gluonPartDeriv_gaugeRotate`: infinitesimal gauge invariance, so partial derivatives of the
-  multiplet may be replaced by gauge-covariant ones (`gluonPartDeriv_add_gaugeRotate`).
-* `divergence_deriv_gluonPart`: given the Bianchi identity and the Yang–Mills equation
-  `D^ρ F^a_{ρν} = J^a_ν`, the divergence of the gluon part is
+  derivative along a differentiable family of multiplets is `gluonPartDeriv`, which is symmetric
+  (`isSymm_gluonPartDeriv`) and twice `T_g` on the diagonal (`gluonPartDeriv_self`).
+* `gluonPartDeriv_gaugeRotate_eq_zero`: infinitesimal gauge invariance, so partial derivatives of
+  the multiplet may be replaced by gauge-covariant ones (`gluonPartDeriv_add_gaugeRotate`).
+* `tensorDivergence_gluonPartDeriv`: the divergence of the variation of `T_g` along
+  gauge-covariant derivatives obeying the Bianchi identity, pointwise.
+* `tensorDivergence_tensorPartialDeriv_gluonPart`: given the Bianchi identity and the Yang–Mills
+  equation `D^ρ F^a_{ρν} = J^a_ν`, the divergence of the gluon part is
   `∂^μ T_g{}_{μν} = - Σ_a F^a_{να} J^{a α}`. The gluon part is not conserved by itself; this is
   the momentum it exchanges with the colour current, an operator built from `F` and the current.
 
@@ -192,6 +198,16 @@ lemma gluonPartDeriv_apply (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
     gluonPartDeriv g F G = ∑ a, maxwellTensorDeriv g (F a) (G a) := by
   simp [gluonPartDeriv]
 
+/-- The variation of the gluon part is a symmetric tensor for a symmetric metric. -/
+theorem isSymm_gluonPartDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (F G : ι → Matrix n n ℝ) :
+    (gluonPartDeriv g F G).IsSymm := by
+  simp only [IsSymm, gluonPartDeriv_apply, transpose_sum, (isSymm_maxwellTensorDeriv hg _ _).eq]
+
+/-- On the diagonal the variation of the gluon part is twice the gluon part. -/
+theorem gluonPartDeriv_self (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
+    gluonPartDeriv g F F = 2 • gluonPart g F := by
+  simp only [gluonPartDeriv_apply, gluonPart_def, maxwellTensorDeriv_self, Finset.smul_sum]
+
 /-- The gluon part is quadratic in the multiplet, with cross term `gluonPartDeriv`. -/
 theorem gluonPart_add (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
     gluonPart g (F + G) = gluonPart g F + gluonPartDeriv g F G + gluonPart g G := by
@@ -211,28 +227,11 @@ theorem hasDerivAt_gluonPart_apply (g : Matrix n n ℝ) {c : ℝ → ι → Matr
 /-- Infinitesimal gauge invariance of the gluon part: its variation along an infinitesimal
 rotation `F^a ↦ Σ_b ω_{ab} F^b` of the multiplet by an antisymmetric `ω` vanishes. The adjoint
 action of an element of the Lie algebra of a compact gauge group is such an `ω`. -/
-theorem gluonPartDeriv_gaugeRotate (g : Matrix n n ℝ) {ω : Matrix ι ι ℝ} (hω : ωᵀ = -ω)
+theorem gluonPartDeriv_gaugeRotate_eq_zero (g : Matrix n n ℝ) {ω : Matrix ι ι ℝ} (hω : ωᵀ = -ω)
     (F : ι → Matrix n n ℝ) : gluonPartDeriv g F (gaugeRotate ω F) = 0 := by
-  have hsum : gluonPartDeriv g F (gaugeRotate ω F) =
-      ∑ a, ∑ b, ω a b • maxwellTensorDeriv g (F a) (F b) := by
-    simp only [gluonPartDeriv_apply, gaugeRotate_apply, map_sum, map_smul]
-  -- the sum pairs the antisymmetric `ω` with the symmetric `δT(F^a; F^b)`
-  have hneg : ∑ a, ∑ b, ω a b • maxwellTensorDeriv g (F a) (F b) =
-      -∑ a, ∑ b, ω a b • maxwellTensorDeriv g (F a) (F b) := by
-    have h (a b : ι) : ω a b = -ω b a := by simpa using congrFun (congrFun hω b) a
-    calc ∑ a, ∑ b, ω a b • maxwellTensorDeriv g (F a) (F b)
-        = ∑ b, ∑ a, ω a b • maxwellTensorDeriv g (F a) (F b) := Finset.sum_comm
-      _ = ∑ b, ∑ a, -(ω b a • maxwellTensorDeriv g (F b) (F a)) :=
-        Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => by
-          rw [h a b, neg_smul, maxwellTensorDeriv_comm g (F a) (F b)]
-      _ = -∑ a, ∑ b, ω a b • maxwellTensorDeriv g (F a) (F b) := by
-        simp only [Finset.sum_neg_distrib]
-  rw [hsum]
-  ext i j
-  have h := congrFun (congrFun hneg i) j
-  simp only [Matrix.neg_apply] at h
-  simp only [Matrix.zero_apply]
-  linarith
+  simpa only [gluonPartDeriv_apply, gaugeRotate_apply] using
+    (maxwellTensorDeriv g).sum_bilin_sum_smul_eq_zero_of_transpose_eq_neg
+      (maxwellTensorDeriv_comm g) hω F
 
 /-- The variation of the gluon part is unchanged when the direction is shifted by an
 infinitesimal gauge rotation of the multiplet. Applied to the derivatives of a multiplet, it
@@ -241,27 +240,28 @@ says that partial derivatives `∂_ρ F` may be replaced by gauge-covariant deri
 theorem gluonPartDeriv_add_gaugeRotate (g : Matrix n n ℝ) {ω : Matrix ι ι ℝ} (hω : ωᵀ = -ω)
     (F G : ι → Matrix n n ℝ) :
     gluonPartDeriv g F (G + gaugeRotate ω F) = gluonPartDeriv g F G := by
-  rw [map_add, gluonPartDeriv_gaugeRotate g hω, add_zero]
+  rw [map_add, gluonPartDeriv_gaugeRotate_eq_zero g hω, add_zero]
 
 /-- **The divergence of the gluon part**, pointwise. Let `F` be a multiplet of antisymmetric
 field strengths and `DF ρ` multiplets of antisymmetric matrices obeying the Bianchi identity
 `D_ρ F^a_{μν} + D_μ F^a_{νρ} + D_ν F^a_{ρμ} = 0`, as the gauge-covariant derivatives of a
-multiplet of field strengths do. Then the divergence of the variation of the gluon part along
+multiplet of field strengths derived from a potential, `F = dA + A ∧ A`, do; for other `F` it is
+a genuine hypothesis. Then the divergence of the variation of the gluon part along
 them is `- Σ_a F^a_{να} g^{αβ} J^a_β`, where `J^a = D^ρ F^a_{ρ·}` is the colour current that
 sources the Yang–Mills equation. -/
-theorem divergence_gluonPartDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet : IsUnit g.det)
+theorem tensorDivergence_gluonPartDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet : IsUnit g.det)
     {F : ι → Matrix n n ℝ} (hF : ∀ a, (F a)ᵀ = -F a) {DF : n → ι → Matrix n n ℝ}
     (hDF : ∀ ρ a, (DF ρ a)ᵀ = -DF ρ a)
     (hbianchi : ∀ a ρ μ ν, DF ρ a μ ν + DF μ a ν ρ + DF ν a ρ μ = 0) :
-    divergence g (fun ρ => gluonPartDeriv g F (DF ρ)) =
-      -∑ a, F a *ᵥ g⁻¹ *ᵥ divergence g (fun ρ => DF ρ a) := by
+    tensorDivergence g (fun ρ => gluonPartDeriv g F (DF ρ)) =
+      -∑ a, F a *ᵥ g⁻¹ *ᵥ tensorDivergence g (fun ρ => DF ρ a) := by
   have h : (fun ρ => gluonPartDeriv g F (DF ρ)) =
       ∑ a, fun ρ => maxwellTensorDeriv g (F a) (DF ρ a) := by
     funext ρ
     simp only [gluonPartDeriv_apply, Finset.sum_apply]
   rw [h, map_sum, ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun a _ =>
-    divergence_maxwellTensorDeriv hg hdet (hF a) (fun ρ => hDF ρ a) (hbianchi a)
+    tensorDivergence_maxwellTensorDeriv hg hdet (hF a) (fun ρ => hDF ρ a) (hbianchi a)
 
 /-- **The divergence of the gluon part of the energy-momentum tensor.** Let `F` be a multiplet of
 antisymmetric field strengths on spacetime `n → ℝ`, with partial derivatives `dF ρ` at `x`, and
@@ -274,23 +274,23 @@ antisymmetric matrices `ω ρ`. If `DF` obeys the Bianchi identity and the Yang�
 The gluon part alone is not conserved: it exchanges momentum with whatever carries the colour
 current. In the abelian case `ι = Unit`, `ω = 0` this is `∂^μ T_{μν} = - F_{να} J^α` for the
 Maxwell tensor, the negative of the Lorentz force density. -/
-theorem divergence_deriv_gluonPart {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet : IsUnit g.det)
-    {F : (n → ℝ) → ι → Matrix n n ℝ} (hF : ∀ y a, (F y a)ᵀ = -F y a) {x : n → ℝ}
+theorem tensorDivergence_tensorPartialDeriv_gluonPart {g : Matrix n n ℝ} (hg : g.IsSymm)
+    (hdet : IsUnit g.det) {F : (n → ℝ) → ι → Matrix n n ℝ} (hF : ∀ y a, (F y a)ᵀ = -F y a)
+    {x : n → ℝ}
     {dF : n → ι → Matrix n n ℝ}
     (hdF : ∀ ρ a i j, HasDerivAt (fun s : ℝ => F (x + s • Pi.single ρ 1) a i j) (dF ρ a i j) 0)
     {ω : n → Matrix ι ι ℝ} (hω : ∀ ρ, (ω ρ)ᵀ = -ω ρ) {DF : n → ι → Matrix n n ℝ}
     (hD : ∀ ρ, DF ρ = dF ρ + gaugeRotate (ω ρ) (F x))
     (hbianchi : ∀ a ρ μ ν, DF ρ a μ ν + DF μ a ν ρ + DF ν a ρ μ = 0) {J : ι → n → ℝ}
-    (hYM : ∀ a, divergence g (fun ρ => DF ρ a) = J a) :
-    divergence g (fun ρ => Matrix.of fun μ ν =>
-        deriv (fun s : ℝ => gluonPart g (F (x + s • Pi.single ρ 1)) μ ν) 0) =
+    (hYM : ∀ a, tensorDivergence g (fun ρ => DF ρ a) = J a) :
+    tensorDivergence g (tensorPartialDeriv (fun y => gluonPart g (F y)) x) =
       -∑ a, F x a *ᵥ g⁻¹ *ᵥ J a := by
   -- the partial derivatives of the gluon part are its variations along the covariant derivatives
-  have hderiv (ρ : n) : (Matrix.of fun μ ν =>
-      deriv (fun s : ℝ => gluonPart g (F (x + s • Pi.single ρ 1)) μ ν) 0) =
-        gluonPartDeriv g (F x) (DF ρ) := by
+  have hderiv : tensorPartialDeriv (fun y => gluonPart g (F y)) x =
+      fun ρ => gluonPartDeriv g (F x) (DF ρ) := by
+    funext ρ
     ext μ ν
-    rw [Matrix.of_apply, (hasDerivAt_gluonPart_apply g (hdF ρ) μ ν).deriv, hD,
+    rw [tensorPartialDeriv_apply_of_hasDerivAt (hasDerivAt_gluonPart_apply g (hdF ρ) μ ν), hD,
       gluonPartDeriv_add_gaugeRotate g (hω ρ), zero_smul, add_zero]
   -- the partial derivatives of an antisymmetric field strength are antisymmetric
   have hdF_anti (ρ : n) (a : ι) : (dF ρ a)ᵀ = -dF ρ a := by
@@ -298,14 +298,15 @@ theorem divergence_deriv_gluonPart {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet : 
     simp only [transpose_apply, Matrix.neg_apply]
     have e : (fun s : ℝ => F (x + s • Pi.single ρ 1) a j i) =
         fun s => -F (x + s • Pi.single ρ 1) a i j :=
-      funext fun s => by simpa using congrFun (congrFun (hF (x + s • Pi.single ρ 1) a) i) j
+      funext fun s => apply_eq_neg_of_transpose_eq_neg (hF (x + s • Pi.single ρ 1) a) i j
     have h := hdF ρ a j i
     rw [e] at h
     exact h.unique (hdF ρ a i j).fun_neg
   have hDF_anti (ρ : n) (a : ι) : (DF ρ a)ᵀ = -DF ρ a := by
     simp only [hD, Pi.add_apply, gaugeRotate_apply, transpose_add, transpose_sum,
       transpose_smul, hdF_anti, hF, smul_neg, Finset.sum_neg_distrib, neg_add]
-  simp only [hderiv, divergence_gluonPartDeriv hg hdet (hF x) hDF_anti hbianchi, hYM]
+  rw [hderiv, tensorDivergence_gluonPartDeriv hg hdet (hF x) hDF_anti hbianchi]
+  simp only [hYM]
 
 end EnergyMomentumTensor
 end QCD

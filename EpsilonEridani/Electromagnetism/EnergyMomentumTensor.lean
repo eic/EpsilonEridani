@@ -5,7 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
 public import Physlib.Relativity.MinkowskiMatrix
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -40,17 +41,16 @@ Physlib's Minkowski matrix `η = diag(1, -1, …, -1)` on spacetime `Fin 1 ⊕ F
 
 Derivatives are pointwise data too. The partial derivatives `∂_ρ X_{μν}` of a tensor field at a
 point form a family `dX : n → Matrix n n ℝ` with `dX ρ = ∂_ρ X`, and its divergence
-`∂^ρ X_{ρν} = g^{ρμ} ∂_ρ X_{μν}` is `divergence g dX`. Since the energy-momentum tensor is
-quadratic in the field strength, its derivative along a field strength `F` with derivatives `G`
-is the bilinear variation `maxwellTensorDeriv g F G`, and the divergence of the tensor is a
-statement about `F` and `G` at one point.
+`∂^ρ X_{ρν} = g^{ρμ} ∂_ρ X_{μν}` is `EpsilonEridani.tensorDivergence g dX`. Since the
+energy-momentum tensor is quadratic in the field strength, its derivative along a field strength
+`F` with derivatives `G` is the bilinear variation `maxwellTensorDeriv g F G`, and the divergence
+of the tensor is a statement about `F` and `G` at one point.
 
 ## Main definitions
 
 * `fieldStrengthSq g F`: the invariant `F_{αβ} F^{αβ}` of a field strength.
 * `maxwellTensor g F`: the energy-momentum tensor of a field strength.
 * `maxwellTensorDeriv g F G`: its variation at `F` in the direction `G`, bilinear in `F`, `G`.
-* `divergence g dX`: the divergence `∂^ρ X_{ρν}` of a tensor with partial derivatives `dX`.
 
 ## Main statements
 
@@ -62,11 +62,14 @@ statement about `F` and `G` at one point.
   `T_{00} = (1/2) Σ_i F_{0i}² + (1/4) Σ_{ij} F_{ij}²` of an antisymmetric field strength, which
   is non-negative (`maxwellTensor_minkowski_inl_inl_nonneg`).
 * `maxwellTensor_add`, `hasDerivAt_maxwellTensor_apply`: the tensor is quadratic, and its
-  derivative along a differentiable family of field strengths is `maxwellTensorDeriv`.
-* `divergence_maxwellTensorDeriv`: for an antisymmetric `F` whose derivatives obey the Bianchi
-  identity, the divergence of the tensor is `- F_{να} J^α` with `J_ν = ∂^ρ F_{ρν}`, the negative of
-  the Lorentz force density. The step that uses the Bianchi identity is
-  `sum_sum_mul_eq_two_mul_of_bianchi`.
+  derivative along a differentiable family of field strengths is `maxwellTensorDeriv`, which is
+  symmetric (`isSymm_maxwellTensorDeriv`) and twice the tensor on the diagonal
+  (`maxwellTensorDeriv_self`).
+* `tensorDivergence_maxwellTensorDeriv`: for an antisymmetric `F`, the divergence of the
+  variation of the tensor along antisymmetric `G ρ` obeying the Bianchi identity is
+  `- F_{να} J^α` with `J = ∂^ρ G_{ρ·}`, the negative of the Lorentz force density when
+  `G ρ = ∂_ρ F`. It uses the Bianchi identity through
+  `EpsilonEridani.sum_sum_mul_eq_two_mul_of_bianchi`.
 
 ## References
 
@@ -109,7 +112,7 @@ lemma maxwellTensor_def (g F : Matrix n n ℝ) :
 whatever the field strength. -/
 theorem isSymm_maxwellTensor {g : Matrix n n ℝ} (hg : g.IsSymm) (F : Matrix n n ℝ) :
     (maxwellTensor g F).IsSymm := by
-  have hginv : (g⁻¹)ᵀ = g⁻¹ := by rw [transpose_nonsing_inv, hg.eq]
+  have hginv : (g⁻¹)ᵀ = g⁻¹ := hg.inv.eq
   simp only [IsSymm, maxwellTensor, transpose_add, transpose_neg, transpose_smul, hg.eq,
     transpose_mul, transpose_transpose, hginv, Matrix.mul_assoc]
 
@@ -152,7 +155,8 @@ direction of a field strength `G`,
 
 The tensor is quadratic in the field strength and this is its polarisation: the cross term of
 `maxwellTensor_add`. It is the derivative of the tensor along any differentiable family of field
-strengths (`hasDerivAt_maxwellTensor_apply`). -/
+strengths (`hasDerivAt_maxwellTensor_apply`). For a symmetric metric the two traces are equal, by
+`Matrix.IsSymm.trace_mul_mul_mul_transpose_comm`. -/
 def maxwellTensorDeriv (g : Matrix n n ℝ) : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ :=
   LinearMap.mk₂ ℝ
     (fun F G => -(G * g⁻¹ * Fᵀ + F * g⁻¹ * Gᵀ) +
@@ -174,6 +178,18 @@ variation. -/
 lemma maxwellTensorDeriv_comm (g F G : Matrix n n ℝ) :
     maxwellTensorDeriv g F G = maxwellTensorDeriv g G F := by
   simp only [maxwellTensorDeriv_apply, add_comm]
+
+/-- The variation of the energy-momentum tensor is a symmetric tensor for a symmetric metric. -/
+theorem isSymm_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (F G : Matrix n n ℝ) :
+    (maxwellTensorDeriv g F G).IsSymm := by
+  simp only [IsSymm, maxwellTensorDeriv_apply, transpose_add, transpose_neg, transpose_smul,
+    hg.eq, transpose_mul, transpose_transpose, hg.inv.eq, Matrix.mul_assoc, add_comm (G * _)]
+
+/-- On the diagonal the variation of the energy-momentum tensor is twice the tensor. -/
+theorem maxwellTensorDeriv_self (g F : Matrix n n ℝ) :
+    maxwellTensorDeriv g F F = 2 • maxwellTensor g F := by
+  simp only [maxwellTensorDeriv_apply, maxwellTensor_def, fieldStrengthSq_def]
+  module
 
 /-- The energy-momentum tensor is quadratic in the field strength, with cross term
 `maxwellTensorDeriv`. -/
@@ -217,62 +233,20 @@ theorem hasDerivAt_maxwellTensor_apply (g : Matrix n n ℝ) {c : ℝ → Matrix 
   exact ((hmul g⁻¹ μ ν).fun_neg.fun_add ((htr.div_const 4).mul_const (g μ ν))).congr_deriv
     (by simp only [Matrix.add_apply, add_comm])
 
-/-- The divergence `∂^ρ X_{ρν} = g^{ρμ} ∂_ρ X_{μν}` of a tensor `X` with two lower indices,
-given its partial derivatives `dX ρ = ∂_ρ X`. -/
-def divergence (g : Matrix n n ℝ) : (n → Matrix n n ℝ) →ₗ[ℝ] n → ℝ where
-  toFun dX ν := ∑ ρ, (g⁻¹ * dX ρ) ρ ν
-  map_add' _ _ := by ext; simp [Matrix.mul_add, Finset.sum_add_distrib]
-  map_smul' _ _ := by ext; simp [Finset.mul_sum]
-
-@[simp]
-lemma divergence_apply (g : Matrix n n ℝ) (dX : n → Matrix n n ℝ) (ν : n) :
-    divergence g dX ν = ∑ ρ, (g⁻¹ * dX ρ) ρ ν := (rfl)
-
-omit [DecidableEq n] in
-/-- The Bianchi identity contracted with an antisymmetric tensor. If `P` is antisymmetric and the
-antisymmetric matrices `G ρ` obey `G_{ρμν} + G_{μνρ} + G_{νρμ} = 0`, then
-`P^{ρβ} G_{νρβ} = 2 P^{ρβ} G_{ρνβ}`. For `P = F^{ρβ}` and `G ρ = ∂_ρ F` this is
-`F^{ρβ} ∂_ν F_{ρβ} = 2 F^{ρβ} ∂_ρ F_{νβ}`. -/
-theorem sum_sum_mul_eq_two_mul_of_bianchi {P : Matrix n n ℝ} (hP : Pᵀ = -P)
-    {G : n → Matrix n n ℝ} (hG : ∀ ρ, (G ρ)ᵀ = -G ρ)
-    (hbianchi : ∀ ρ μ ν, G ρ μ ν + G μ ν ρ + G ν ρ μ = 0) (ν : n) :
-    ∑ ρ, ∑ β, P ρ β * G ν ρ β = 2 * ∑ ρ, ∑ β, P ρ β * G ρ ν β := by
-  -- by the Bianchi identity and antisymmetry, `G_{νρβ} = G_{ρνβ} - G_{βνρ}`
-  have h1 (ρ β : n) : G ν ρ β = G ρ ν β - G β ν ρ := by
-    have h2 : G ρ β ν = -G ρ ν β := by simpa using congrFun (congrFun (hG ρ) ν) β
-    linarith [hbianchi ρ β ν]
-  -- and the second term is the first with `ρ ↔ β`, which reverses the sign of `P`
-  have h3 : ∑ ρ, ∑ β, P ρ β * G β ν ρ = -∑ ρ, ∑ β, P ρ β * G ρ ν β := by
-    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun β _ => ?_
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun ρ _ => ?_
-    have hPρβ : P ρ β = -P β ρ := by simpa using congrFun (congrFun hP β) ρ
-    rw [hPρβ]
-    ring
-  have h4 : ∑ ρ, ∑ β, P ρ β * G ν ρ β = ∑ ρ, ∑ β, (P ρ β * G ρ ν β - P ρ β * G β ν ρ) :=
-    Finset.sum_congr rfl fun ρ _ => Finset.sum_congr rfl fun β _ => by rw [h1, mul_sub]
-  simp only [h4, Finset.sum_sub_distrib, h3]
-  ring
-
 /-- **The divergence of the energy-momentum tensor of a field strength.** Let `F` be an
 antisymmetric field strength and `G ρ` antisymmetric matrices obeying the Bianchi identity
-`G_{ρμν} + G_{μνρ} + G_{νρμ} = 0`, as the derivatives `G ρ = ∂_ρ F` of a field strength do. Then
+`G_{ρμν} + G_{μνρ} + G_{νρμ} = 0`, as the derivatives `G ρ = ∂_ρ F` of a field strength derived
+from a potential, `F = dA`, do; for other `F` it is a genuine hypothesis. Then
 the divergence of the variation of the energy-momentum tensor along them is
 `- F_{να} g^{αβ} J_β`, where `J = ∂^ρ G_{ρ·}` is the source of the inhomogeneous field equation.
 For Maxwell theory this is `∂^μ T_{μν} = - F_{να} J^α`, the negative of the Lorentz force
 density. -/
-theorem divergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet : IsUnit g.det)
+theorem tensorDivergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet : IsUnit g.det)
     {F : Matrix n n ℝ} (hF : Fᵀ = -F) {G : n → Matrix n n ℝ} (hG : ∀ ρ, (G ρ)ᵀ = -G ρ)
     (hbianchi : ∀ ρ μ ν, G ρ μ ν + G μ ν ρ + G ν ρ μ = 0) :
-    divergence g (fun ρ => maxwellTensorDeriv g F (G ρ)) = -(F *ᵥ g⁻¹ *ᵥ divergence g G) := by
-  have hginv : (g⁻¹)ᵀ = g⁻¹ := by rw [transpose_nonsing_inv, hg.eq]
-  -- the two traces in the variation agree
-  have htr (X : Matrix n n ℝ) : trace (g⁻¹ * X * g⁻¹ * Fᵀ) = trace (g⁻¹ * F * g⁻¹ * Xᵀ) := by
-    rw [← trace_transpose (g⁻¹ * F * g⁻¹ * Xᵀ)]
-    simp only [transpose_mul, transpose_transpose, hginv, ← Matrix.mul_assoc]
-    rw [trace_mul_comm _ g⁻¹]
-    simp only [Matrix.mul_assoc]
+    tensorDivergence g (fun ρ => maxwellTensorDeriv g F (G ρ)) =
+      -(F *ᵥ g⁻¹ *ᵥ tensorDivergence g G) := by
+  have hginv : (g⁻¹)ᵀ = g⁻¹ := hg.inv.eq
   -- `P = F^{ρβ}`, the field strength with raised indices, is antisymmetric
   set P := g⁻¹ * F * g⁻¹ with hP_def
   have hP : Pᵀ = -P := by
@@ -280,7 +254,7 @@ theorem divergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet
     simp only [Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc]
   funext ν
   -- the term `- G_{ρα} g^{αβ} F_{νβ}` contracts to `- F_{νβ} J^β`
-  have hA : ∑ ρ, (g⁻¹ * (G ρ * g⁻¹ * Fᵀ)) ρ ν = (F *ᵥ g⁻¹ *ᵥ divergence g G) ν := by
+  have hA : ∑ ρ, (g⁻¹ * (G ρ * g⁻¹ * Fᵀ)) ρ ν = (F *ᵥ g⁻¹ *ᵥ tensorDivergence g G) ν := by
     have e (ρ : n) : g⁻¹ * (G ρ * g⁻¹ * Fᵀ) = (g⁻¹ * G ρ) * (g⁻¹ * Fᵀ) := by
       simp only [Matrix.mul_assoc]
     have hT (β : n) : (g⁻¹ * Fᵀ) β ν = (F * g⁻¹) ν β := by
@@ -288,7 +262,7 @@ theorem divergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet
     rw [mulVec_mulVec]
     simp only [e]
     simp only [mul_apply (M := g⁻¹ * G _) (N := g⁻¹ * Fᵀ), hT, mulVec, dotProduct,
-      divergence_apply]
+      tensorDivergence_apply]
     rw [Finset.sum_comm]
     simp only [Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_comm _ _
@@ -301,10 +275,10 @@ theorem divergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet
   -- the trace term contracts with `g⁻¹ g = 1` to `(1/2) F^{ρβ} ∂_ν F_{ρβ}`
   have hC : trace (g⁻¹ * G ν * g⁻¹ * Fᵀ) + trace (P * (G ν)ᵀ) =
       2 * ∑ ρ, ∑ β, P ρ β * G ν ρ β := by
-    rw [htr]
+    rw [hg.inv.trace_mul_mul_mul_transpose_comm (G ν) F, ← hP_def]
     simp only [trace, diag_apply, mul_apply, transpose_apply]
     ring
-  simp only [divergence_apply, maxwellTensorDeriv_apply, Matrix.mul_add, Matrix.mul_neg,
+  simp only [tensorDivergence_apply, maxwellTensorDeriv_apply, Matrix.mul_add, Matrix.mul_neg,
     Matrix.mul_smul, nonsing_inv_mul g hdet, Matrix.add_apply, Matrix.neg_apply,
     Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
     Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_ite_eq', Finset.mem_univ,
@@ -327,7 +301,7 @@ theorem maxwellTensor_minkowski_inl_inl {F : Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕
     maxwellTensor η F (Sum.inl 0) (Sum.inl 0) =
       (∑ i, F (Sum.inl 0) (Sum.inr i) ^ 2) / 2 +
         (∑ i, ∑ j, F (Sum.inr i) (Sum.inr j) ^ 2) / 4 := by
-  have hanti (μ ν) : F ν μ = -F μ ν := by simpa using congrFun (congrFun hF μ) ν
+  have hanti := apply_eq_neg_of_transpose_eq_neg hF
   have h00 : F (Sum.inl 0) (Sum.inl 0) = 0 := by
     have := hanti (Sum.inl 0) (Sum.inl 0)
     linarith
