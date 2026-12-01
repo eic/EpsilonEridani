@@ -7,9 +7,9 @@ module
 
 public import EpsilonEridani.Mathematics.Geometry.Euclidean.Angle.Oriented.Basic
 public import EpsilonEridani.Mathematics.InnerProductSpace.Orientation
-public import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
-public import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.Angle
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
+import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.Angle
 
 /-!
 # The azimuthal frame of semi-inclusive DIS and the Trento convention

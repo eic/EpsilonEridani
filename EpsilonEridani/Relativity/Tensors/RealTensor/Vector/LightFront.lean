@@ -142,6 +142,11 @@ private lemma add_div_sqrt_two_sub_sub_div_sqrt_two (x y : ℝ) :
   rw [Real.sq_sqrt zero_le_two]
   ring
 
+/-- The time component of a four-vector in light-front components: `p⁰ = (p⁺ + p⁻) / √2`. -/
+lemma apply_inl_zero_eq_plusComponent_add_minusComponent_div_sqrt_two (p : Vector 3) :
+    p (Sum.inl 0) = (plusComponent p + minusComponent p) / √2 := by
+  rw [plusComponent_def, minusComponent_def, add_div_sqrt_two_add_sub_div_sqrt_two]
+
 /-- The `z`-component of a four-vector in light-front components: `p³ = (p⁺ - p⁻) / √2`. -/
 lemma apply_inr_two_eq_plusComponent_sub_minusComponent_div_sqrt_two (p : Vector 3) :
     p (Sum.inr 2) = (plusComponent p - minusComponent p) / √2 := by
@@ -303,8 +308,8 @@ lemma ofLightFront_plusComponent_minusComponent_transversePart (p : Vector 3) :
     ofLightFront (plusComponent p) (minusComponent p) (transversePart p) = p := by
   ext μ
   rcases μ with i | i
-  · rw [Subsingleton.elim i 0, ofLightFront_inl, plusComponent_def, minusComponent_def,
-      add_div_sqrt_two_add_sub_div_sqrt_two]
+  · rw [Subsingleton.elim i 0, ofLightFront_inl]
+    exact (apply_inl_zero_eq_plusComponent_add_minusComponent_div_sqrt_two p).symm
   · fin_cases i
     · simp
     · simp
