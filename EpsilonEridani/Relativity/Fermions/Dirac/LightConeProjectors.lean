@@ -48,6 +48,8 @@ from eliminating the bad components through the constraint equation.
 
 * `LightConeBasis.goodProjector`, `LightConeBasis.badProjector`: the projectors `P₊ = ½ γ⁻γ⁺`
   and `P₋ = ½ γ⁺γ⁻` on Dirac spinors.
+* `LightConeBasis.badOfGood`: the bad component `(2p⁺)⁻¹ (/p_T + m) γ⁺ χ` that the constraint
+  equation assigns to a good component `χ`.
 * `LightConeBasis.goodProjectorEquiv`: on the mass shell with `p⁺ ≠ 0`, the restriction of `P₊`
   to a linear equivalence from the solutions of the Dirac equation onto the good spinors.
 
@@ -74,7 +76,7 @@ from eliminating the bad components through the constraint equation.
   to the constraint equation together with the dynamical equation.
 * `LightConeBasis.badProjector_apply_eq_of_gammaMatrix_sub_smul_one_apply_eq_zero`: the
   constraint equation solved for the bad component, `ψ₋ = (2p⁺)⁻¹ (/p_T + m) γ⁺ ψ₊`.
-* `LightConeBasis.gammaMatrix_sub_smul_one_apply_add_inv_smul_eq_zero`,
+* `LightConeBasis.gammaMatrix_sub_smul_one_apply_add_badOfGood_apply_eq_zero`,
   `LightConeBasis.coe_goodProjectorEquiv_symm_apply`: conversely, on the mass shell with
   `p⁺ ≠ 0` every good spinor `χ` is the good component of the solution
   `χ + (2p⁺)⁻¹ (/p_T + m) γ⁺ χ`.
@@ -576,58 +578,50 @@ theorem badProjector_gammaMatrix_apply_of_mem_transverse {t : Lorentz.Vector}
 /-- Chirality preserves the good spinors. -/
 theorem gamma5_apply_mem_range_goodProjector {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
     gamma5 χ ∈ range L.goodProjector :=
-  L.goodProjector_apply_eq_self_iff.1 <| by
-    rw [goodProjector_gamma5_apply, L.goodProjector_apply_eq_self_iff.2 hχ]
+  (L.isIdempotentElem_goodProjector.commute_iff.1 L.commute_goodProjector_gamma5).1 hχ
 
 /-- Chirality preserves the bad spinors. -/
 theorem gamma5_apply_mem_range_badProjector {χ : Dirac} (hχ : χ ∈ range L.badProjector) :
     gamma5 χ ∈ range L.badProjector :=
-  L.badProjector_apply_eq_self_iff.1 <| by
-    rw [badProjector_gamma5_apply, L.badProjector_apply_eq_self_iff.2 hχ]
+  (L.isIdempotentElem_badProjector.commute_iff.1 L.commute_badProjector_gamma5).1 hχ
 
 /-- Clifford multiplication by a transverse vector preserves the good spinors. -/
 theorem gammaMatrix_apply_mem_range_goodProjector_of_mem_transverse {t : Lorentz.Vector}
     (ht : t ∈ L.transverse) {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
     gammaMatrix t χ ∈ range L.goodProjector :=
-  L.goodProjector_apply_eq_self_iff.1 <| by
-    rw [L.goodProjector_gammaMatrix_apply_of_mem_transverse ht,
-      L.goodProjector_apply_eq_self_iff.2 hχ]
+  (L.isIdempotentElem_goodProjector.commute_iff.1
+    (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht)).1 hχ
 
 /-- Clifford multiplication by a transverse vector preserves the bad spinors. -/
 theorem gammaMatrix_apply_mem_range_badProjector_of_mem_transverse {t : Lorentz.Vector}
     (ht : t ∈ L.transverse) {χ : Dirac} (hχ : χ ∈ range L.badProjector) :
     gammaMatrix t χ ∈ range L.badProjector :=
-  L.badProjector_apply_eq_self_iff.1 <| by
-    rw [L.badProjector_gammaMatrix_apply_of_mem_transverse ht,
-      L.badProjector_apply_eq_self_iff.2 hχ]
+  (L.isIdempotentElem_badProjector.commute_iff.1
+    (L.commute_badProjector_gammaMatrix_of_mem_transverse ht)).1 hχ
 
 /-- The left chiral projector preserves the good spinors. -/
 theorem leftChiralProjector_apply_mem_range_goodProjector {χ : Dirac}
     (hχ : χ ∈ range L.goodProjector) : leftChiralProjector χ ∈ range L.goodProjector :=
-  L.goodProjector_apply_eq_self_iff.1 <| by
-    rw [← Module.End.mul_apply, L.commute_goodProjector_leftChiralProjector.eq,
-      Module.End.mul_apply, L.goodProjector_apply_eq_self_iff.2 hχ]
+  (L.isIdempotentElem_goodProjector.commute_iff.1
+    L.commute_goodProjector_leftChiralProjector).1 hχ
 
 /-- The right chiral projector preserves the good spinors. -/
 theorem rightChiralProjector_apply_mem_range_goodProjector {χ : Dirac}
     (hχ : χ ∈ range L.goodProjector) : rightChiralProjector χ ∈ range L.goodProjector :=
-  L.goodProjector_apply_eq_self_iff.1 <| by
-    rw [← Module.End.mul_apply, L.commute_goodProjector_rightChiralProjector.eq,
-      Module.End.mul_apply, L.goodProjector_apply_eq_self_iff.2 hχ]
+  (L.isIdempotentElem_goodProjector.commute_iff.1
+    L.commute_goodProjector_rightChiralProjector).1 hχ
 
 /-- The left chiral projector preserves the bad spinors. -/
 theorem leftChiralProjector_apply_mem_range_badProjector {χ : Dirac}
     (hχ : χ ∈ range L.badProjector) : leftChiralProjector χ ∈ range L.badProjector :=
-  L.badProjector_apply_eq_self_iff.1 <| by
-    rw [← Module.End.mul_apply, L.commute_badProjector_leftChiralProjector.eq,
-      Module.End.mul_apply, L.badProjector_apply_eq_self_iff.2 hχ]
+  (L.isIdempotentElem_badProjector.commute_iff.1
+    L.commute_badProjector_leftChiralProjector).1 hχ
 
 /-- The right chiral projector preserves the bad spinors. -/
 theorem rightChiralProjector_apply_mem_range_badProjector {χ : Dirac}
     (hχ : χ ∈ range L.badProjector) : rightChiralProjector χ ∈ range L.badProjector :=
-  L.badProjector_apply_eq_self_iff.1 <| by
-    rw [← Module.End.mul_apply, L.commute_badProjector_rightChiralProjector.eq,
-      Module.End.mul_apply, L.badProjector_apply_eq_self_iff.2 hχ]
+  (L.isIdempotentElem_badProjector.commute_iff.1
+    L.commute_badProjector_rightChiralProjector).1 hχ
 
 /-! ### The Dirac equation in light-cone components -/
 
@@ -686,15 +680,26 @@ theorem gammaMatrix_sub_smul_one_apply_eq_zero_iff (ψ : Dirac) :
   rwa [ker_gammaMatrix_nPlus_eq_range_goodProjector, ker_gammaMatrix_nMinus_eq_range_badProjector,
     L.isCompl_range_goodProjector_range_badProjector.inf_eq_bot, Submodule.mem_bot] at hmem
 
+/-- The bad component `(2 p⁺)⁻¹ (/p_T + m) γ⁺ χ` that the light-cone constraint equation
+`2 p⁺ ψ₋ = (/p_T + m) γ⁺ ψ₊` assigns to a good component `χ`, for a momentum mode `p` of
+mass `m`. -/
+def badOfGood : Module.End ℂ Dirac :=
+  (2 * L.plus p)⁻¹ • ((gammaMatrix (L.transverseProj p) + m • 1) * gammaMatrix L.nMinus)
+
+/-- `badOfGood p m χ = (2 p⁺)⁻¹ (/p_T + m) γ⁺ χ`. -/
+theorem badOfGood_apply (χ : Dirac) :
+    L.badOfGood p m χ =
+      (2 * L.plus p)⁻¹ • (gammaMatrix (L.transverseProj p) + m • 1) (gammaMatrix L.nMinus χ) :=
+  (rfl)
+
 variable {p m}
 
 /-- The constraint equation solved for the bad component: for `p⁺ ≠ 0` a solution of the Dirac
 equation has `ψ₋ = (2 p⁺)⁻¹ (/p_T + m) γ⁺ ψ₊`. -/
 theorem badProjector_apply_eq_of_gammaMatrix_sub_smul_one_apply_eq_zero (hp : L.plus p ≠ 0)
     {ψ : Dirac} (h : (gammaMatrix p - m • 1) ψ = 0) :
-    L.badProjector ψ = (2 * L.plus p)⁻¹ •
-      (gammaMatrix (L.transverseProj p) + m • 1) (gammaMatrix L.nMinus (L.goodProjector ψ)) := by
-  rw [eq_inv_smul_iff₀ (mul_ne_zero two_ne_zero hp)]
+    L.badProjector ψ = L.badOfGood p m (L.goodProjector ψ) := by
+  rw [badOfGood_apply, eq_inv_smul_iff₀ (mul_ne_zero two_ne_zero hp)]
   exact ((L.gammaMatrix_sub_smul_one_apply_eq_zero_iff p m ψ).1 h).1
 
 /-- For `p⁺ ≠ 0` a solution of the Dirac equation is determined by its good component. -/
@@ -734,34 +739,30 @@ private theorem mul_gammaMatrix_nPlus_mul_mul_gammaMatrix_nMinus_eq_smul_goodPro
 
 /-- For a good spinor `χ`, the spinor `χ + (2 p⁺)⁻¹ (/p_T + m) γ⁺ χ` has good component `χ`:
 the added term is bad. -/
-theorem goodProjector_apply_add_inv_smul_eq {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
-    L.goodProjector (χ + (2 * L.plus p)⁻¹ •
-      (gammaMatrix (L.transverseProj p) + m • 1) (gammaMatrix L.nMinus χ)) = χ := by
+theorem goodProjector_apply_add_badOfGood_apply {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
+    L.goodProjector (χ + L.badOfGood p m χ) = χ := by
   have hc : Commute L.goodProjector (gammaMatrix (L.transverseProj p) + m • 1) :=
     (L.commute_goodProjector_gammaMatrix_of_mem_transverse
       (L.isProj_transverseProj.map_mem p)).add_right ((Commute.one_right _).smul_right m)
   have h0 := LinearMap.congr_fun hc.eq (gammaMatrix L.nMinus χ)
   simp only [Module.End.mul_apply, goodProjector_gammaMatrix_nMinus_apply_eq_zero,
     map_zero] at h0
-  rw [map_add, LinearMap.map_smul_of_tower, h0, smul_zero, add_zero,
+  rw [map_add, badOfGood_apply, LinearMap.map_smul_of_tower, h0, smul_zero, add_zero,
     L.goodProjector_apply_eq_self_iff.2 hχ]
 
 /-- On the mass shell `p² = m²` with `p⁺ ≠ 0`, a good spinor `χ` is the good component of the
 solution `ψ = χ + (2 p⁺)⁻¹ (/p_T + m) γ⁺ χ` of the Dirac equation `(/p - m) ψ = 0`: the bad
 component prescribed by the constraint equation also satisfies the dynamical equation. -/
-theorem gammaMatrix_sub_smul_one_apply_add_inv_smul_eq_zero (hshell : ⟪p, p⟫ₘ = m ^ 2)
+theorem gammaMatrix_sub_smul_one_apply_add_badOfGood_apply_eq_zero (hshell : ⟪p, p⟫ₘ = m ^ 2)
     (hp : L.plus p ≠ 0) {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
-    (gammaMatrix p - m • 1) (χ + (2 * L.plus p)⁻¹ •
-      (gammaMatrix (L.transverseProj p) + m • 1) (gammaMatrix L.nMinus χ)) = 0 := by
+    (gammaMatrix p - m • 1) (χ + L.badOfGood p m χ) = 0 := by
   have hχ' : L.goodProjector χ = χ := L.goodProjector_apply_eq_self_iff.2 hχ
-  let T := gammaMatrix (L.transverseProj p) + m • 1
-  -- the bad component prescribed by the constraint equation
-  let η := (2 * L.plus p)⁻¹ • T (gammaMatrix L.nMinus χ)
-  have hg : L.goodProjector (χ + η) = χ := L.goodProjector_apply_add_inv_smul_eq hχ
-  have hb : L.badProjector (χ + η) = η := by
+  have hg : L.goodProjector (χ + L.badOfGood p m χ) = χ :=
+    L.goodProjector_apply_add_badOfGood_apply hχ
+  have hb : L.badProjector (χ + L.badOfGood p m χ) = L.badOfGood p m χ := by
     rw [badProjector_eq_one_sub, LinearMap.sub_apply, Module.End.one_apply, hg,
       add_sub_cancel_left]
-  rw [L.gammaMatrix_sub_smul_one_apply_eq_zero_iff, hg, hb]
+  rw [L.gammaMatrix_sub_smul_one_apply_eq_zero_iff, hg, hb, badOfGood_apply]
   refine ⟨by rw [smul_inv_smul₀ (mul_ne_zero two_ne_zero hp)], ?_⟩
   -- the dynamical equation holds because `m² - p_T² = 2 p⁺ p⁻` on the mass shell
   have hshell' : m ^ 2 - ⟪L.transverseProj p, L.transverseProj p⟫ₘ =
@@ -772,8 +773,7 @@ theorem gammaMatrix_sub_smul_one_apply_add_inv_smul_eq_zero (hshell : ⟪p, p⟫
     (L.mul_gammaMatrix_nPlus_mul_mul_gammaMatrix_nMinus_eq_smul_goodProjector
       (L.minus_transverseProj_eq_zero p) m) χ
   simp only [Module.End.mul_apply, LinearMap.smul_apply, hχ', hshell'] at key
-  simp only [η, T, LinearMap.map_smul_of_tower]
-  rw [key, smul_smul]
+  rw [LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, key, smul_smul]
   congr 1
   field_simp
 
@@ -786,10 +786,11 @@ def goodProjectorEquiv (hshell : ⟪p, p⟫ₘ = m ^ 2) (hp : L.plus p ≠ 0) :
     refine ⟨fun ψ₁ ψ₂ h => Subtype.ext (L.injOn_goodProjector hp ψ₁.2 ψ₂.2 ?_), ?_⟩
     · simpa only [coe_restrict_apply] using congr_arg Subtype.val h
     · rintro ⟨χ, hχ⟩
-      refine ⟨⟨_, mem_ker.2 (L.gammaMatrix_sub_smul_one_apply_add_inv_smul_eq_zero hshell hp hχ)⟩,
+      refine ⟨⟨_, mem_ker.2 (L.gammaMatrix_sub_smul_one_apply_add_badOfGood_apply_eq_zero hshell hp
+        hχ)⟩,
         Subtype.ext ?_⟩
       rw [coe_restrict_apply]
-      exact L.goodProjector_apply_add_inv_smul_eq hχ
+      exact L.goodProjector_apply_add_badOfGood_apply hχ
 
 /-- The equivalence `goodProjectorEquiv` sends a solution `ψ` to its good component `P₊ ψ`. -/
 @[simp]
@@ -804,14 +805,13 @@ good component `χ` through the constraint equation, `ψ = χ + (2 p⁺)⁻¹ (/
 @[simp]
 theorem coe_goodProjectorEquiv_symm_apply (hshell : ⟪p, p⟫ₘ = m ^ 2) (hp : L.plus p ≠ 0)
     (χ : range L.goodProjector) :
-    ((L.goodProjectorEquiv hshell hp).symm χ : Dirac) = χ + (2 * L.plus p)⁻¹ •
-      (gammaMatrix (L.transverseProj p) + m • 1) (gammaMatrix L.nMinus χ) := by
+    ((L.goodProjectorEquiv hshell hp).symm χ : Dirac) = χ + L.badOfGood p m χ := by
   let ψ : ker (gammaMatrix p - m • 1) :=
-    ⟨_, mem_ker.2 (L.gammaMatrix_sub_smul_one_apply_add_inv_smul_eq_zero hshell hp χ.2)⟩
+    ⟨_, mem_ker.2 (L.gammaMatrix_sub_smul_one_apply_add_badOfGood_apply_eq_zero hshell hp χ.2)⟩
   have h : χ = L.goodProjectorEquiv hshell hp ψ := by
     refine Subtype.ext ?_
     rw [coe_goodProjectorEquiv_apply]
-    exact (L.goodProjector_apply_add_inv_smul_eq χ.2).symm
+    exact (L.goodProjector_apply_add_badOfGood_apply χ.2).symm
   exact congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).2 h)
 
 /-- On the mass shell `p² = m²` with `p⁺ ≠ 0`, the solutions of the Dirac equation
@@ -841,11 +841,11 @@ theorem finrank_ker_gammaMatrix_sub_smul_one_eq_two {p : Lorentz.Vector} {m : �
   -- some standard light-cone basis has `p` outside its transverse space
   obtain ⟨i, hi⟩ : ∃ i : Fin 3, p ∉ (LightConeBasis.minkowskiAxis i).transverse := by
     by_contra! h
-    refine hp (Lorentz.Vector.ext_of_apply fun μ => ?_)
-    rcases μ with μ | i
-    · rw [Fin.fin_one_eq_zero μ]
-      exact ((LightConeBasis.mem_transverse_minkowskiAxis_iff 0 p).1 (h 0)).1
-    · exact ((LightConeBasis.mem_transverse_minkowskiAxis_iff i p).1 (h i)).2
+    refine hp (Lorentz.Vector.eq_zero_of_timeComponent_of_spatialPart
+      ((LightConeBasis.mem_transverse_minkowskiAxis_iff 0 p).1 (h 0)).1 ?_)
+    ext i
+    rw [PiLp.zero_apply]
+    exact ((LightConeBasis.mem_transverse_minkowskiAxis_iff i p).1 (h i)).2
   -- so `p⁺ ≠ 0` in that basis or in its swap
   rw [LightConeBasis.mem_transverse_iff, not_and_or] at hi
   rcases hi with hplus | hminus
