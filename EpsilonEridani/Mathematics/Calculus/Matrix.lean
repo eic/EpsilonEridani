@@ -28,25 +28,34 @@ direction of differentiation. Pointwise statements about derivatives, such as th
 
 ## Main definitions
 
-* `tensorPartialDeriv X x`: the family of partial derivatives `ρ ↦ ∂_ρ X` of `X` at `x`.
+* `EpsilonEridani.tensorPartialDeriv X x`: the family of partial derivatives `ρ ↦ ∂_ρ X` of `X`
+  at `x`, computed by `EpsilonEridani.tensorPartialDeriv_eq_of_hasLineDerivAt`.
 
 ## Main statements
 
-* `hasDerivAt_mul_mul_transpose_apply`: the product rule for `a s * M * (b s)ᵀ`.
-* `hasDerivAt_trace_mul_mul_mul_transpose`: the product rule for `trace (A * a s * A * (b s)ᵀ)`.
-* `transpose_eq_neg_of_hasLineDerivAt`: the derivatives of an antisymmetric field of matrices are
-  antisymmetric.
+* `hasLineDerivAt_iff_hasDerivAt`: a line derivative is the derivative along the line.
+* `Matrix.hasDerivAt_mul_mul_transpose_apply`: the product rule for `a s * M * (b s)ᵀ`.
+* `Matrix.hasDerivAt_trace_mul_mul_mul_transpose`: the product rule for
+  `trace (A * a s * A * (b s)ᵀ)`.
+* `Matrix.transpose_eq_neg_of_hasDerivAt`, `Matrix.transpose_eq_neg_of_hasLineDerivAt`: the
+  derivatives of an antisymmetric family of matrices are antisymmetric.
 -/
 
 public section
 
 noncomputable section
 
-namespace EpsilonEridani
-
-open Matrix
-
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- A line derivative of `f` at `x` in the direction `v` is the derivative of `f` along the line
+`t ↦ x + t • v` at `t = 0`. This is Mathlib's definition of `HasLineDerivAt`, stated as a lemma
+so that curve statements about `HasDerivAt` can be used for it. -/
+theorem hasLineDerivAt_iff_hasDerivAt {E F : Type*} [AddCommGroup E] [Module 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {f' : F} {x v : E} :
+    HasLineDerivAt 𝕜 f f' x v ↔ HasDerivAt (fun t : 𝕜 => f (x + t • v)) f' 0 :=
+  Iff.rfl
+
+namespace Matrix
 
 /-- The product rule for the contraction `a s * M * (b s)ᵀ` of two differentiable families of
 matrices, entry by entry. -/
@@ -81,17 +90,28 @@ theorem hasDerivAt_trace_mul_mul_mul_transpose {n : Type*} [Fintype n] (A : Matr
   rw [← h, Matrix.mul_add, trace_add]
   simp only [Matrix.mul_assoc]
 
-/-- The derivatives of an antisymmetric field of matrices along a line are antisymmetric. -/
-theorem transpose_eq_neg_of_hasLineDerivAt {E n : Type*} [AddCommGroup E] [Module 𝕜 E]
-    {X : E → Matrix n n 𝕜} (hX : ∀ y, (X y)ᵀ = -X y) {d : Matrix n n 𝕜} {x v : E}
-    (h : ∀ i j, HasLineDerivAt 𝕜 (fun y => X y i j) (d i j) x v) : dᵀ = -d := by
+/-- The derivative of a differentiable family of antisymmetric matrices is antisymmetric. -/
+theorem transpose_eq_neg_of_hasDerivAt {n : Type*} {c : 𝕜 → Matrix n n 𝕜}
+    (hc : ∀ s, (c s)ᵀ = -c s) {d : Matrix n n 𝕜} {t : 𝕜}
+    (h : ∀ i j, HasDerivAt (fun s => c s i j) (d i j) t) : dᵀ = -d := by
   ext i j
-  have e : (fun y => X y j i) = fun y => -X y i j :=
-    funext fun y => apply_eq_neg_of_transpose_eq_neg (hX y) i j
+  have e : (fun s => c s j i) = fun s => -c s i j :=
+    funext fun s => apply_eq_neg_of_transpose_eq_neg (hc s) i j
   have hji := h j i
   rw [e] at hji
   rw [transpose_apply, Matrix.neg_apply]
-  exact hji.unique (HasDerivAt.fun_neg (h i j))
+  exact hji.unique (h i j).fun_neg
+
+/-- The line derivatives of a field of antisymmetric matrices are antisymmetric. -/
+theorem transpose_eq_neg_of_hasLineDerivAt {E n : Type*} [AddCommGroup E] [Module 𝕜 E]
+    {X : E → Matrix n n 𝕜} (hX : ∀ y, (X y)ᵀ = -X y) {d : Matrix n n 𝕜} {x v : E}
+    (h : ∀ i j, HasLineDerivAt 𝕜 (fun y => X y i j) (d i j) x v) : dᵀ = -d :=
+  transpose_eq_neg_of_hasDerivAt (fun t => hX (x + t • v))
+    fun i j => hasLineDerivAt_iff_hasDerivAt.1 (h i j)
+
+end Matrix
+
+namespace EpsilonEridani
 
 variable {n : Type*} [DecidableEq n]
 
@@ -105,5 +125,14 @@ def tensorPartialDeriv (X : (n → 𝕜) → Matrix n n 𝕜) (x : n → 𝕜) :
 @[simp]
 lemma tensorPartialDeriv_apply (X : (n → 𝕜) → Matrix n n 𝕜) (x : n → 𝕜) (ρ μ ν : n) :
     tensorPartialDeriv X x ρ μ ν = lineDeriv 𝕜 (fun y => X y μ ν) x (Pi.single ρ 1) := (rfl)
+
+/-- The partial derivative `∂_ρ X` of a field of matrices is the matrix of the line derivatives
+of its entries in the coordinate direction `ρ`, whenever these exist. -/
+theorem tensorPartialDeriv_eq_of_hasLineDerivAt {X : (n → 𝕜) → Matrix n n 𝕜} {x : n → 𝕜}
+    {ρ : n} {d : Matrix n n 𝕜}
+    (h : ∀ μ ν, HasLineDerivAt 𝕜 (fun y => X y μ ν) (d μ ν) x (Pi.single ρ 1)) :
+    tensorPartialDeriv X x ρ = d := by
+  ext μ ν
+  exact (h μ ν).lineDeriv
 
 end EpsilonEridani

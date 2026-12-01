@@ -65,7 +65,8 @@ of the tensor is a statement about `F` and `G` at one point.
   derivative along a differentiable family of field strengths is `maxwellTensorDeriv`, which is
   symmetric (`isSymm_maxwellTensorDeriv`), twice the tensor on the diagonal
   (`maxwellTensorDeriv_self`), and has the trace (`trace_maxwellTensorDeriv`) and transformation
-  law (`maxwellTensorDeriv_equivariant`) of the tensor.
+  law (`maxwellTensorDeriv_equivariant`) of the tensor. The symmetry, trace and transformation law
+  of the tensor itself are their diagonal cases (`inv_two_smul_maxwellTensorDeriv_self`).
 * `tensorDivergence_maxwellTensorDeriv`: for an antisymmetric `F`, the divergence of the
   variation of the tensor along antisymmetric `G ρ` obeying the Bianchi identity is
   `- F_{να} J^α` with `J = ∂^ρ G_{ρ·}`, the negative of the Lorentz force density when
@@ -108,44 +109,7 @@ def maxwellTensor (g F : Matrix n n ℝ) : Matrix n n ℝ :=
 lemma maxwellTensor_def (g F : Matrix n n ℝ) :
     maxwellTensor g F = -(F * g⁻¹ * Fᵀ) + (fieldStrengthSq g F / 4) • g := (rfl)
 
-/-- The energy-momentum tensor of a field strength is symmetric for a symmetric metric,
-whatever the field strength. -/
-theorem isSymm_maxwellTensor {g : Matrix n n ℝ} (hg : g.IsSymm) (F : Matrix n n ℝ) :
-    (maxwellTensor g F).IsSymm := by
-  have hginv : (g⁻¹)ᵀ = g⁻¹ := hg.inv.eq
-  simp only [IsSymm, maxwellTensor, transpose_add, transpose_neg, transpose_smul, hg.eq,
-    transpose_mul, transpose_transpose, hginv, Matrix.mul_assoc]
-
-/-- The trace `T^μ{}_μ = (D / 4 - 1) F_{αβ} F^{αβ}` of the energy-momentum tensor of a field
-strength, in spacetime dimension `D = card n`. -/
-theorem trace_maxwellTensor (g F : Matrix n n ℝ) :
-    trace (g⁻¹ * maxwellTensor g F) = (Fintype.card n / 4 - 1) * fieldStrengthSq g F := by
-  by_cases hg : IsUnit g.det
-  · have hcyc : trace (g⁻¹ * (F * g⁻¹ * Fᵀ)) = fieldStrengthSq g F := by
-      simp only [fieldStrengthSq, Matrix.mul_assoc]
-    simp only [maxwellTensor, Matrix.mul_add, Matrix.mul_neg, Matrix.mul_smul,
-      nonsing_inv_mul g hg, trace_add, trace_neg, trace_smul, trace_one, hcyc, smul_eq_mul]
-    ring
-  · simp [fieldStrengthSq, nonsing_inv_apply_not_isUnit g hg]
-
-/-- The invariant `F_{αβ} F^{αβ}` is unchanged by a transformation preserving the metric. -/
-theorem fieldStrengthSq_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
-    (F : Matrix n n ℝ) :
-    fieldStrengthSq g (Λᵀ * F * Λ) = fieldStrengthSq g F := by
-  have h (G : Matrix n n ℝ) : fieldStrengthSq g G = trace (g⁻¹ * (G * g⁻¹ * Gᵀ)) := by
-    simp only [fieldStrengthSq, Matrix.mul_assoc]
-  rw [h, h, transpose_mul_mul_mul_inv_mul_transpose hΛ, trace_inv_mul_transpose_mul_mul hΛ]
-
-/-- The energy-momentum tensor of a field strength transforms as a tensor with two lower
-indices under a transformation preserving the metric. -/
-theorem maxwellTensor_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
-    (F : Matrix n n ℝ) :
-    maxwellTensor g (Λᵀ * F * Λ) = Λᵀ * maxwellTensor g F * Λ := by
-  simp only [maxwellTensor, fieldStrengthSq_equivariant hΛ,
-    transpose_mul_mul_mul_inv_mul_transpose hΛ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_neg,
-    Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul, hΛ]
-
-/-! ### Variations and the divergence -/
+/-! ### The tensor and its variation -/
 
 /-- The first-order variation of the energy-momentum tensor of a field strength `F` in the
 direction of a field strength `G`,
@@ -179,17 +143,31 @@ lemma maxwellTensorDeriv_comm (g F G : Matrix n n ℝ) :
     maxwellTensorDeriv g F G = maxwellTensorDeriv g G F := by
   simp only [maxwellTensorDeriv_apply, add_comm]
 
+/-- On the diagonal the variation of the energy-momentum tensor is twice the tensor. -/
+theorem maxwellTensorDeriv_self (g F : Matrix n n ℝ) :
+    maxwellTensorDeriv g F F = 2 • maxwellTensor g F := by
+  simp only [maxwellTensorDeriv_apply, maxwellTensor_def, fieldStrengthSq_def]
+  module
+
+/-- The energy-momentum tensor is half its variation on the diagonal, so statements about the
+bilinear variation specialise to the tensor. -/
+theorem inv_two_smul_maxwellTensorDeriv_self (g F : Matrix n n ℝ) :
+    (2⁻¹ : ℝ) • maxwellTensorDeriv g F F = maxwellTensor g F := by
+  rw [maxwellTensorDeriv_self, two_smul, ← two_smul ℝ, smul_smul, inv_mul_cancel₀ two_ne_zero,
+    one_smul]
+
 /-- The variation of the energy-momentum tensor is a symmetric tensor for a symmetric metric. -/
 theorem isSymm_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (F G : Matrix n n ℝ) :
     (maxwellTensorDeriv g F G).IsSymm := by
   simp only [IsSymm, maxwellTensorDeriv_apply, transpose_add, transpose_neg, transpose_smul,
     hg.eq, transpose_mul, transpose_transpose, hg.inv.eq, Matrix.mul_assoc, add_comm (G * _)]
 
-/-- On the diagonal the variation of the energy-momentum tensor is twice the tensor. -/
-theorem maxwellTensorDeriv_self (g F : Matrix n n ℝ) :
-    maxwellTensorDeriv g F F = 2 • maxwellTensor g F := by
-  simp only [maxwellTensorDeriv_apply, maxwellTensor_def, fieldStrengthSq_def]
-  module
+/-- The energy-momentum tensor of a field strength is symmetric for a symmetric metric,
+whatever the field strength. -/
+theorem isSymm_maxwellTensor {g : Matrix n n ℝ} (hg : g.IsSymm) (F : Matrix n n ℝ) :
+    (maxwellTensor g F).IsSymm := by
+  rw [← inv_two_smul_maxwellTensorDeriv_self]
+  exact (isSymm_maxwellTensorDeriv hg F F).smul _
 
 /-- The trace of the variation of the energy-momentum tensor, in spacetime dimension
 `D = card n`: the variation of `T^μ{}_μ = (D / 4 - 1) F_{αβ} F^{αβ}`. -/
@@ -205,20 +183,38 @@ theorem trace_maxwellTensorDeriv (g F G : Matrix n n ℝ) :
     ring
   · simp [nonsing_inv_apply_not_isUnit g hg]
 
+/-- The trace `T^μ{}_μ = (D / 4 - 1) F_{αβ} F^{αβ}` of the energy-momentum tensor of a field
+strength, in spacetime dimension `D = card n`. -/
+theorem trace_maxwellTensor (g F : Matrix n n ℝ) :
+    trace (g⁻¹ * maxwellTensor g F) = (Fintype.card n / 4 - 1) * fieldStrengthSq g F := by
+  rw [← inv_two_smul_maxwellTensorDeriv_self, Matrix.mul_smul, trace_smul,
+    trace_maxwellTensorDeriv, fieldStrengthSq_def, smul_eq_mul]
+  ring
+
+/-- The invariant `F_{αβ} F^{αβ}` is unchanged by a transformation preserving the metric. -/
+theorem fieldStrengthSq_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
+    (F : Matrix n n ℝ) :
+    fieldStrengthSq g (Λᵀ * F * Λ) = fieldStrengthSq g F := by
+  simp only [fieldStrengthSq_def, trace_inv_mul_transpose_mul_mul_mul_inv_mul_transpose hΛ]
+
 /-- The variation of the energy-momentum tensor transforms as a tensor with two lower indices
 under a transformation preserving the metric. -/
 theorem maxwellTensorDeriv_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
     (F G : Matrix n n ℝ) :
     maxwellTensorDeriv g (Λᵀ * F * Λ) (Λᵀ * G * Λ) = Λᵀ * maxwellTensorDeriv g F G * Λ := by
-  have h (X Y : Matrix n n ℝ) :
-      trace (g⁻¹ * X * g⁻¹ * Yᵀ) = trace (g⁻¹ * (X * g⁻¹ * Yᵀ)) := by
-    simp only [Matrix.mul_assoc]
-  have htr (X Y : Matrix n n ℝ) :
-      trace (g⁻¹ * (Λᵀ * X * Λ) * g⁻¹ * (Λᵀ * Y * Λ)ᵀ) = trace (g⁻¹ * X * g⁻¹ * Yᵀ) := by
-    rw [h, h, transpose_mul_mul_mul_inv_mul_transpose hΛ, trace_inv_mul_transpose_mul_mul hΛ]
-  simp only [maxwellTensorDeriv_apply, htr, transpose_mul_mul_mul_inv_mul_transpose hΛ,
-    Matrix.mul_add, Matrix.add_mul, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_smul,
-    Matrix.smul_mul, hΛ]
+  simp only [maxwellTensorDeriv_apply, trace_inv_mul_transpose_mul_mul_mul_inv_mul_transpose hΛ,
+    transpose_mul_mul_mul_inv_mul_transpose hΛ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_neg,
+    Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul, hΛ]
+
+/-- The energy-momentum tensor of a field strength transforms as a tensor with two lower
+indices under a transformation preserving the metric. -/
+theorem maxwellTensor_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
+    (F : Matrix n n ℝ) :
+    maxwellTensor g (Λᵀ * F * Λ) = Λᵀ * maxwellTensor g F * Λ := by
+  rw [← inv_two_smul_maxwellTensorDeriv_self, ← inv_two_smul_maxwellTensorDeriv_self,
+    maxwellTensorDeriv_equivariant hΛ, Matrix.mul_smul, Matrix.smul_mul]
+
+/-! ### Derivatives and the divergence -/
 
 /-- The energy-momentum tensor is quadratic in the field strength, with cross term
 `maxwellTensorDeriv`. -/
