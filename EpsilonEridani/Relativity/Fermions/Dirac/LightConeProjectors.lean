@@ -558,16 +558,6 @@ theorem commute_badProjector_rightChiralProjector :
     Commute L.badProjector rightChiralProjector :=
   L.commute_badProjector_iff.2 L.commute_goodProjector_rightChiralProjector
 
-/-- `P₊ a ψ = a P₊ ψ` for an endomorphism `a` commuting with the good projector. -/
-theorem goodProjector_apply_comm {a : Module.End ℂ Dirac} (h : Commute L.goodProjector a)
-    (ψ : Dirac) : L.goodProjector (a ψ) = a (L.goodProjector ψ) := by
-  simpa only [Module.End.mul_apply] using LinearMap.congr_fun h.eq ψ
-
-/-- `P₋ a ψ = a P₋ ψ` for an endomorphism `a` commuting with the bad projector. -/
-theorem badProjector_apply_comm {a : Module.End ℂ Dirac} (h : Commute L.badProjector a)
-    (ψ : Dirac) : L.badProjector (a ψ) = a (L.badProjector ψ) := by
-  simpa only [Module.End.mul_apply] using LinearMap.congr_fun h.eq ψ
-
 /-- An endomorphism commuting with the good projector preserves the good spinors. -/
 theorem apply_mem_range_goodProjector_of_commute {a : Module.End ℂ Dirac}
     (h : Commute L.goodProjector a) {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
@@ -722,6 +712,21 @@ theorem badProjector_badOfGood_apply (χ : Dirac) :
     L.badProjector (L.badOfGood p m χ) = L.badOfGood p m χ := by
   rw [badProjector_eq_one_sub, LinearMap.sub_apply, Module.End.one_apply,
     goodProjector_badOfGood_apply_eq_zero, sub_zero]
+
+/-- `γ⁺ (badOfGood p m) = 0`: the constraint equation assigns bad spinors. -/
+@[simp]
+theorem gammaMatrix_nMinus_mul_badOfGood_eq_zero :
+    gammaMatrix L.nMinus * L.badOfGood p m = 0 := by
+  ext χ
+  have hχ : L.badOfGood p m χ ∈ range L.badProjector :=
+    ⟨_, L.badProjector_badOfGood_apply p m χ⟩
+  rw [Module.End.mul_apply, L.mem_range_badProjector_iff.1 hχ, LinearMap.zero_apply]
+
+/-- `γ⁺ (badOfGood p m χ) = 0`: the constraint equation assigns a bad spinor. -/
+@[simp]
+theorem gammaMatrix_nMinus_badOfGood_apply_eq_zero (χ : Dirac) :
+    gammaMatrix L.nMinus (L.badOfGood p m χ) = 0 := by
+  rw [← Module.End.mul_apply, gammaMatrix_nMinus_mul_badOfGood_eq_zero, LinearMap.zero_apply]
 
 /-- `badOfGood p m P₊ = badOfGood p m`: the assigned bad component depends only on the good
 component. -/
