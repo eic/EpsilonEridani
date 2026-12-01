@@ -155,13 +155,14 @@ def main() -> None:
     proc, recorded, _, _ = run_script('"${CURL:-curl}" -Z -X GET --config cfg\nexit 0\n')
     check(proc.returncode == 0, "a clean fetch succeeds")
     check(
-        recorded.strip() == "--connect-timeout 15 --speed-limit 1024 --speed-time 60 -Z -X GET --config cfg",
+        recorded.strip() == "--connect-timeout 15 --speed-limit 1024 --speed-time 60 --max-time 120 -Z -X GET --config cfg",
         f"Lake's curl gets the limits ahead of its own arguments (got {recorded.strip()!r})",
     )
     proc, recorded, _, _ = run_script(
         '"${CURL:-curl}" x\nexit 0\n',
-        {"LAKE_CACHE_SPEED_LIMIT": "2048", "LAKE_CACHE_SPEED_TIME": "30", "LAKE_CACHE_CONNECT_TIMEOUT": "5"})
-    check(recorded.strip() == "--connect-timeout 5 --speed-limit 2048 --speed-time 30 x",
+        {"LAKE_CACHE_SPEED_LIMIT": "2048", "LAKE_CACHE_SPEED_TIME": "30", "LAKE_CACHE_CONNECT_TIMEOUT": "5",
+         "LAKE_CACHE_TRANSFER_SECONDS": "40"})
+    check(recorded.strip() == "--connect-timeout 5 --speed-limit 2048 --speed-time 30 --max-time 40 x",
           "the limits can be tuned through the environment")
     proc, _, _, _ = run_script("exit 0\n", {"LAKE_CACHE_SPEED_TIME": "soon"})
     check(proc.returncode != 0 and "must be a positive integer" in proc.stdout,
@@ -172,6 +173,8 @@ def main() -> None:
     check(proc.returncode == 0, "the script itself still succeeds")
     check(took < 60, f"three hung attempts end within seconds, not minutes (took {took:.0f}s)")
     check(proc.stdout.count("exceeded 1s and was stopped") == 3, "each hung attempt is reported")
+    check(proc.stdout.count("processes still running in lake cache get attempt") == 3,
+          "each hung attempt lists what was still running")
     check("LAKE_ARTIFACT_CACHE=false" in gh_env, "the cache is switched off for the build")
     proc, _, gh_env, _ = run_script(
         'n=$(cat "$RUNNER_TEMP/n" 2>/dev/null || echo 0); echo $((n+1)) > "$RUNNER_TEMP/n"\n'
