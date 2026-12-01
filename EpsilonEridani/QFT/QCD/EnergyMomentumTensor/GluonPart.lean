@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Field
 public import EpsilonEridani.Electromagnetism.EnergyMomentumTensor
-public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
 import Mathlib.Algebra.CharP.Invertible
 
 /-!
@@ -54,8 +53,11 @@ gauge-covariant derivatives are `DF ρ = dF ρ + gaugeRotate (ω ρ) F` for anti
 * `gluonPart_gaugeRotate`: `T_g` is invariant under orthogonal rotations of the multiplet.
 * `gluonPart_equivariant`: `T_g` transforms as a tensor under transformations preserving `g`.
 * `gluonPart_add`, `hasDerivAt_gluonPart_apply`: `T_g` is quadratic in the multiplet, and its
-  derivative along a differentiable family of multiplets is `gluonPartDeriv`, which is symmetric
-  (`isSymm_gluonPartDeriv`) and twice `T_g` on the diagonal (`gluonPartDeriv_self`).
+  derivative along a differentiable family of multiplets is `gluonPartDeriv`. It is symmetric in
+  its arguments (`gluonPartDeriv_comm`) and as a tensor (`isSymm_gluonPartDeriv`), twice `T_g` on
+  the diagonal (`gluonPartDeriv_self`), and has the trace (`trace_gluonPartDeriv`), gauge
+  invariance (`gluonPartDeriv_gaugeRotate`) and transformation law
+  (`gluonPartDeriv_equivariant`) of `T_g`.
 * `gluonPartDeriv_gaugeRotate_eq_zero`: infinitesimal gauge invariance, so partial derivatives of
   the multiplet may be replaced by gauge-covariant ones (`gluonPartDeriv_add_gaugeRotate`).
 * `tensorDivergence_gluonPartDeriv`: the divergence of the variation of `T_g` along
@@ -198,6 +200,12 @@ lemma gluonPartDeriv_apply (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
     gluonPartDeriv g F G = ∑ a, maxwellTensorDeriv g (F a) (G a) := by
   simp [gluonPartDeriv]
 
+/-- The variation of the gluon part is symmetric in the multiplet and its variation. -/
+lemma gluonPartDeriv_comm (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
+    gluonPartDeriv g F G = gluonPartDeriv g G F := by
+  simp only [gluonPartDeriv_apply]
+  exact Finset.sum_congr rfl fun a _ => maxwellTensorDeriv_comm g (F a) (G a)
+
 /-- The variation of the gluon part is a symmetric tensor for a symmetric metric. -/
 theorem isSymm_gluonPartDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (F G : ι → Matrix n n ℝ) :
     (gluonPartDeriv g F G).IsSymm := by
@@ -207,6 +215,29 @@ theorem isSymm_gluonPartDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (F G : ι →
 theorem gluonPartDeriv_self (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
     gluonPartDeriv g F F = 2 • gluonPart g F := by
   simp only [gluonPartDeriv_apply, gluonPart_def, maxwellTensorDeriv_self, Finset.smul_sum]
+
+/-- The trace of the variation of the gluon part in spacetime dimension `D = card n`: the
+variation of `T_g^μ{}_μ = (D / 4 - 1) F^a_{αβ} F^{a αβ}`. -/
+theorem trace_gluonPartDeriv (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
+    trace (g⁻¹ * gluonPartDeriv g F G) = (Fintype.card n / 4 - 1) *
+      ∑ a, (trace (g⁻¹ * G a * g⁻¹ * (F a)ᵀ) + trace (g⁻¹ * F a * g⁻¹ * (G a)ᵀ)) := by
+  simp only [gluonPartDeriv_apply, trace_sum, trace_maxwellTensorDeriv, Finset.mul_sum]
+
+/-- The variation of the gluon part is invariant under orthogonal rotations of both multiplets. -/
+theorem gluonPartDeriv_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ) {R : Matrix ι ι ℝ}
+    (hR : R ∈ orthogonalGroup ι ℝ) (F G : ι → Matrix n n ℝ) :
+    gluonPartDeriv g (gaugeRotate R F) (gaugeRotate R G) = gluonPartDeriv g F G := by
+  simpa only [gluonPartDeriv_apply, gaugeRotate_apply] using
+    (maxwellTensorDeriv g).sum_bilin_sum_smul_of_mem_orthogonalGroup hR F G
+
+/-- The variation of the gluon part transforms as a tensor with two lower indices under a
+transformation preserving the metric. -/
+theorem gluonPartDeriv_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
+    (F G : ι → Matrix n n ℝ) :
+    gluonPartDeriv g (fun a => Λᵀ * F a * Λ) (fun a => Λᵀ * G a * Λ) =
+      Λᵀ * gluonPartDeriv g F G * Λ := by
+  simp only [gluonPartDeriv_apply, maxwellTensorDeriv_equivariant hΛ, Matrix.mul_sum,
+    Matrix.sum_mul]
 
 /-- The gluon part is quadratic in the multiplet, with cross term `gluonPartDeriv`. -/
 theorem gluonPart_add (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
@@ -278,7 +309,7 @@ theorem tensorDivergence_tensorPartialDeriv_gluonPart {g : Matrix n n ℝ} (hg :
     (hdet : IsUnit g.det) {F : (n → ℝ) → ι → Matrix n n ℝ} (hF : ∀ y a, (F y a)ᵀ = -F y a)
     {x : n → ℝ}
     {dF : n → ι → Matrix n n ℝ}
-    (hdF : ∀ ρ a i j, HasDerivAt (fun s : ℝ => F (x + s • Pi.single ρ 1) a i j) (dF ρ a i j) 0)
+    (hdF : ∀ ρ a i j, HasLineDerivAt ℝ (fun y => F y a i j) (dF ρ a i j) x (Pi.single ρ 1))
     {ω : n → Matrix ι ι ℝ} (hω : ∀ ρ, (ω ρ)ᵀ = -ω ρ) {DF : n → ι → Matrix n n ℝ}
     (hD : ∀ ρ, DF ρ = dF ρ + gaugeRotate (ω ρ) (F x))
     (hbianchi : ∀ a ρ μ ν, DF ρ a μ ν + DF μ a ν ρ + DF ν a ρ μ = 0) {J : ι → n → ℝ}
@@ -290,18 +321,14 @@ theorem tensorDivergence_tensorPartialDeriv_gluonPart {g : Matrix n n ℝ} (hg :
       fun ρ => gluonPartDeriv g (F x) (DF ρ) := by
     funext ρ
     ext μ ν
-    rw [tensorPartialDeriv_apply_of_hasDerivAt (hasDerivAt_gluonPart_apply g (hdF ρ) μ ν), hD,
-      gluonPartDeriv_add_gaugeRotate g (hω ρ), zero_smul, add_zero]
+    have h0 := hasDerivAt_gluonPart_apply g (hdF ρ) μ ν
+    rw [zero_smul, add_zero] at h0
+    have h : HasLineDerivAt ℝ (fun y => gluonPart g (F y) μ ν)
+        (gluonPartDeriv g (F x) (dF ρ) μ ν) x (Pi.single ρ 1) := h0
+    rw [tensorPartialDeriv_apply, h.lineDeriv, hD, gluonPartDeriv_add_gaugeRotate g (hω ρ)]
   -- the partial derivatives of an antisymmetric field strength are antisymmetric
-  have hdF_anti (ρ : n) (a : ι) : (dF ρ a)ᵀ = -dF ρ a := by
-    ext i j
-    simp only [transpose_apply, Matrix.neg_apply]
-    have e : (fun s : ℝ => F (x + s • Pi.single ρ 1) a j i) =
-        fun s => -F (x + s • Pi.single ρ 1) a i j :=
-      funext fun s => apply_eq_neg_of_transpose_eq_neg (hF (x + s • Pi.single ρ 1) a) i j
-    have h := hdF ρ a j i
-    rw [e] at h
-    exact h.unique (hdF ρ a i j).fun_neg
+  have hdF_anti (ρ : n) (a : ι) : (dF ρ a)ᵀ = -dF ρ a :=
+    transpose_eq_neg_of_hasLineDerivAt (fun y => hF y a) (hdF ρ a)
   have hDF_anti (ρ : n) (a : ι) : (DF ρ a)ᵀ = -DF ρ a := by
     simp only [hD, Pi.add_apply, gaugeRotate_apply, transpose_add, transpose_sum,
       transpose_smul, hdF_anti, hF, smul_neg, Finset.sum_neg_distrib, neg_add]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Matrices preserving a bilinear form
@@ -36,8 +37,6 @@ For sesquilinear forms the analogue of the transformed Gram matrix `Λᵀ * g * 
   under an orthogonal rotation of the families `x` and `y`.
 - `LinearMap.sum_bilin_sum_smul_eq_zero_of_transpose_eq_neg`: its infinitesimal form, the
   vanishing of `∑ a, B (x a) (∑ b, ω a b • x b)` for symmetric `B` and antisymmetric `ω`.
-- `apply_eq_neg_of_transpose_eq_neg`: the entries of an antisymmetric matrix change sign when
-  the indices are exchanged.
 - `Matrix.star_mulVec_dotProduct_mulVec_mulVec`: transforming both arguments of the
   sesquilinear form `star x ⬝ᵥ A *ᵥ y` by a rectangular matrix `S` replaces its matrix `A` by
   `Sᴴ * A * S`.
@@ -84,12 +83,6 @@ theorem trace_inv_mul_transpose_mul_mul {g Λ : Matrix n n R} (hΛ : Λᵀ * g *
   rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
     mul_inv_mul_transpose_eq_inv hΛ]
 
-/-- The entries of an antisymmetric matrix, `Aᵀ = -A`, change sign when the indices are exchanged:
-`A j i = -A i j`. -/
-theorem apply_eq_neg_of_transpose_eq_neg {m α : Type*} [Neg α] {A : Matrix m m α} (h : Aᵀ = -A)
-    (i j : m) : A j i = -A i j := by
-  simpa using Matrix.ext_iff.2 h i j
-
 end EpsilonEridani
 
 namespace LinearMap
@@ -121,10 +114,11 @@ theorem sum_bilin_sum_smul_of_mem_orthogonalGroup [Fintype ι] [DecidableEq ι]
         simp only [Finset.sum_smul]
     _ = ∑ b, B (x b) (y b) := by simp [hδ]
 
-/-- The infinitesimal form of `sum_bilin_sum_smul_of_mem_orthogonalGroup`: rotating a family of
-vectors by an antisymmetric matrix `ω`, an element of the Lie algebra of the orthogonal group,
-changes the sum of the pairings under a symmetric bilinear map by
-`∑ a, B (x a) (∑ b, ω a b • x b)`, and this vanishes. -/
+/-- The infinitesimal form of `sum_bilin_sum_smul_of_mem_orthogonalGroup`: for a symmetric
+bilinear map `B` and an antisymmetric matrix `ω`, an element of the Lie algebra of the orthogonal
+group, the cross term `∑ a, B (x a) (∑ b, ω a b • x b)` vanishes. Twice this cross term is the
+first-order change of `∑ a, B (x a) (x a)` under the infinitesimal rotation
+`x a ↦ x a + ∑ b, ω a b • x b`. -/
 theorem sum_bilin_sum_smul_eq_zero_of_transpose_eq_neg [Fintype ι] [Invertible (2 : R)]
     {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N]
     (B : M →ₗ[R] M →ₗ[R] N) (hB : ∀ u v, B u v = B v u) {ω : Matrix ι ι R} (hω : ωᵀ = -ω)
@@ -136,14 +130,13 @@ theorem sum_bilin_sum_smul_eq_zero_of_transpose_eq_neg [Fintype ι] [Invertible 
         = ∑ b, ∑ a, ω a b • B (x a) (x b) := Finset.sum_comm
       _ = ∑ b, ∑ a, -(ω b a • B (x b) (x a)) :=
         Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => by
-          rw [EpsilonEridani.apply_eq_neg_of_transpose_eq_neg hω b a, neg_smul, hB]
+          rw [apply_eq_neg_of_transpose_eq_neg hω b a, neg_smul, hB]
       _ = -∑ a, ∑ b, ω a b • B (x a) (x b) := by simp only [Finset.sum_neg_distrib]
   have h2 : (2 : R) • ∑ a, B (x a) (∑ b, ω a b • x b) = 0 := by
     rw [two_smul]
     nth_rewrite 2 [hneg]
     exact add_neg_cancel _
-  rw [← one_smul R (∑ a, B (x a) (∑ b, ω a b • x b)), ← invOf_mul_self (2 : R), mul_smul, h2,
-    smul_zero]
+  rw [← invOf_smul_smul (2 : R) (∑ a, B (x a) (∑ b, ω a b • x b)), h2, smul_zero]
 
 end LinearMap
 

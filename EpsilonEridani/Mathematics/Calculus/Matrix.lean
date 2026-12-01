@@ -1,0 +1,109 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+public import Mathlib.LinearAlgebra.Matrix.Trace
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
+
+/-!
+# Entrywise calculus of matrices
+
+Matrices carry no default norm, so derivatives of matrix-valued functions are taken entry by
+entry. This file collects the entrywise rules used for tensors with two lower indices, which are
+matrices `Matrix n n 𝕜`.
+
+Along a curve, the contraction `a s * M * (b s)ᵀ` of two families of matrices obeys the product
+rule, and so does its full contraction `trace (A * a s * A * (b s)ᵀ)`. A tensor field on the
+coordinate space `n → 𝕜` is a function `X : (n → 𝕜) → Matrix n n 𝕜`; its partial derivatives
+`∂_ρ X_{μν}` at a point `x` are the line derivatives `lineDeriv` of its entries along the
+coordinate directions `Pi.single ρ 1`, and they form a family `n → Matrix n n 𝕜` indexed by the
+direction of differentiation. Pointwise statements about derivatives, such as the divergence
+`EpsilonEridani.tensorDivergence` of a tensor, take this family as data.
+
+## Main definitions
+
+* `tensorPartialDeriv X x`: the family of partial derivatives `ρ ↦ ∂_ρ X` of `X` at `x`.
+
+## Main statements
+
+* `hasDerivAt_mul_mul_transpose_apply`: the product rule for `a s * M * (b s)ᵀ`.
+* `hasDerivAt_trace_mul_mul_mul_transpose`: the product rule for `trace (A * a s * A * (b s)ᵀ)`.
+* `transpose_eq_neg_of_hasLineDerivAt`: the derivatives of an antisymmetric field of matrices are
+  antisymmetric.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani
+
+open Matrix
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- The product rule for the contraction `a s * M * (b s)ᵀ` of two differentiable families of
+matrices, entry by entry. -/
+theorem hasDerivAt_mul_mul_transpose_apply {l m p q : Type*} [Fintype m] [Fintype p]
+    {a : 𝕜 → Matrix l m 𝕜} {b : 𝕜 → Matrix q p 𝕜} {a' : Matrix l m 𝕜} {b' : Matrix q p 𝕜} {t : 𝕜}
+    (ha : ∀ i j, HasDerivAt (fun s => a s i j) (a' i j) t)
+    (hb : ∀ i j, HasDerivAt (fun s => b s i j) (b' i j) t) (M : Matrix m p 𝕜) (i : l) (j : q) :
+    HasDerivAt (fun s => (a s * M * (b s)ᵀ) i j) ((a' * M * (b t)ᵀ + a t * M * b'ᵀ) i j) t := by
+  simp only [mul_apply, transpose_apply, Matrix.add_apply]
+  convert HasDerivAt.fun_sum fun k _ =>
+    (HasDerivAt.fun_sum fun r _ => (ha i r).mul_const (M r k)).mul (hb j k) using 1
+  rw [← Finset.sum_add_distrib]
+
+/-- The product rule for the full contraction `trace (A * a s * A * (b s)ᵀ)` of two
+differentiable families of matrices, the indices raised by `A`. -/
+theorem hasDerivAt_trace_mul_mul_mul_transpose {n : Type*} [Fintype n] (A : Matrix n n 𝕜)
+    {a b : 𝕜 → Matrix n n 𝕜} {a' b' : Matrix n n 𝕜} {t : 𝕜}
+    (ha : ∀ i j, HasDerivAt (fun s => a s i j) (a' i j) t)
+    (hb : ∀ i j, HasDerivAt (fun s => b s i j) (b' i j) t) :
+    HasDerivAt (fun s => trace (A * a s * A * (b s)ᵀ))
+      (trace (A * a' * A * (b t)ᵀ) + trace (A * a t * A * b'ᵀ)) t := by
+  have h (Y : Matrix n n 𝕜) : trace (A * Y) = ∑ i, ∑ j, A i j * Y j i := by
+    simp only [trace, diag_apply, mul_apply]
+  have e : (fun s => trace (A * a s * A * (b s)ᵀ)) =
+      fun s => ∑ i, ∑ j, A i j * (a s * A * (b s)ᵀ) j i := by
+    funext s
+    rw [← h]
+    simp only [Matrix.mul_assoc]
+  rw [e]
+  refine (HasDerivAt.fun_sum fun i _ => HasDerivAt.fun_sum fun j _ =>
+    (hasDerivAt_mul_mul_transpose_apply ha hb A j i).const_mul (A i j)).congr_deriv ?_
+  rw [← h, Matrix.mul_add, trace_add]
+  simp only [Matrix.mul_assoc]
+
+/-- The derivatives of an antisymmetric field of matrices along a line are antisymmetric. -/
+theorem transpose_eq_neg_of_hasLineDerivAt {E n : Type*} [AddCommGroup E] [Module 𝕜 E]
+    {X : E → Matrix n n 𝕜} (hX : ∀ y, (X y)ᵀ = -X y) {d : Matrix n n 𝕜} {x v : E}
+    (h : ∀ i j, HasLineDerivAt 𝕜 (fun y => X y i j) (d i j) x v) : dᵀ = -d := by
+  ext i j
+  have e : (fun y => X y j i) = fun y => -X y i j :=
+    funext fun y => apply_eq_neg_of_transpose_eq_neg (hX y) i j
+  have hji := h j i
+  rw [e] at hji
+  rw [transpose_apply, Matrix.neg_apply]
+  exact hji.unique (HasDerivAt.fun_neg (h i j))
+
+variable {n : Type*} [DecidableEq n]
+
+/-- The partial derivatives `∂_ρ X_{μν}` at `x` of a field `X` of matrices on the coordinate space
+`n → 𝕜`, taken entry by entry along the coordinate directions: `tensorPartialDeriv X x ρ = ∂_ρ X`.
+Each entry is the line derivative `lineDeriv`, which is zero where it does not exist; where the
+entries have line derivatives, `HasLineDerivAt.lineDeriv` computes them. -/
+def tensorPartialDeriv (X : (n → 𝕜) → Matrix n n 𝕜) (x : n → 𝕜) : n → Matrix n n 𝕜 :=
+  fun ρ => Matrix.of fun μ ν => lineDeriv 𝕜 (fun y => X y μ ν) x (Pi.single ρ 1)
+
+@[simp]
+lemma tensorPartialDeriv_apply (X : (n → 𝕜) → Matrix n n 𝕜) (x : n → 𝕜) (ρ μ ν : n) :
+    tensorPartialDeriv X x ρ μ ν = lineDeriv 𝕜 (fun y => X y μ ν) x (Pi.single ρ 1) := (rfl)
+
+end EpsilonEridani
