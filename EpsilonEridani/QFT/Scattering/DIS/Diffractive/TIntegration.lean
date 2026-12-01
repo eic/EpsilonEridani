@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.Basic
 /-!
 
 # Integration over the momentum transfer `t`
@@ -25,10 +26,10 @@ The file proves two things about this integration.
   `t`-differential one (`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`).
 * A slope measurement restores what integration lost. Suppose the profile is a single exponential
   `A e^{-B |t|}`. If `B` is known, `A` and hence the profile follow from the integral
-  (`eq_div_tIntegrate`, `eqOn_of_tIntegrate_eq_expProfile`). If `B` is not known, it is the
+  (`eq_div_tIntegrate`, `eqOn_of_expProfile_of_tIntegrate_eq`). If `B` is not known, it is the
   logarithm of the ratio of the integrals over two windows of equal width, divided by their offset
   (`expProfile_slope_eq_log_div`). Two such windows therefore fix both `A` and `B`
-  (`eq_and_eq_of_tIntegrate_eq_expProfile`).
+  (`eq_and_eq_of_expProfile_of_tIntegrate_eq`).
 
 In line with the sign convention `t ≤ 0`, the exponential is written in `|t|`, which is `-t` on the
 physical region (`expProfile_of_nonpos`). The closed form of its integral and the slope recovery
@@ -38,6 +39,7 @@ assume that the range, or the windows, lie in `t ≤ 0`.
 
 * `tIntegrate tLo tHi f`: the integral of `f` over `[tLo, tHi]`.
 * `expProfile B`: the single-exponential profile `t ↦ e^{-B |t|}` with slope `B`.
+* `normalize tLo tHi φ`: the profile `φ` divided by its integral over `[tLo, tHi]`.
 * `normalizedExpProfile tLo tHi B`: `expProfile B` divided by its integral over `[tLo, tHi]`.
 
 ## References
@@ -79,15 +81,10 @@ theorem tIntegrate_eq_intervalIntegral (h : tLo ≤ tHi) (f : ℝ → ℝ) :
     tIntegrate tLo tHi f = ∫ t in tLo..tHi, f t := by
   rw [tIntegrate_def, integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le h]
 
-/-- The restricted measure of a range vanishes exactly when the range has length zero or less. -/
-private theorem volume_restrict_Icc_eq_zero_iff :
-    volume.restrict (Icc tLo tHi) = 0 ↔ tHi ≤ tLo := by
-  rw [Measure.restrict_eq_zero, Real.volume_Icc, ENNReal.ofReal_eq_zero, sub_nonpos]
-
 /-- On an empty or one-point range, `tIntegrate` is zero. -/
 @[simp]
 theorem tIntegrate_eq_zero_of_ge (h : tHi ≤ tLo) (f : ℝ → ℝ) : tIntegrate tLo tHi f = 0 := by
-  rw [tIntegrate_def, volume_restrict_Icc_eq_zero_iff.mpr h, integral_zero_measure]
+  rw [tIntegrate_def, Real.volume_restrict_Icc_eq_zero_iff.mpr h, integral_zero_measure]
 
 /-- The integral of a constant profile is the width of the range times the constant. -/
 theorem tIntegrate_const (h : tLo ≤ tHi) (c : ℝ) :
@@ -114,6 +111,13 @@ theorem tIntegrate_add (hf : IntegrableOn f (Icc tLo tHi)) (hg : IntegrableOn g 
 theorem tIntegrate_sub (hf : IntegrableOn f (Icc tLo tHi)) (hg : IntegrableOn g (Icc tLo tHi)) :
     tIntegrate tLo tHi (fun t => f t - g t) = tIntegrate tLo tHi f - tIntegrate tLo tHi g :=
   integral_sub hf hg
+
+/-- Two integrable profiles with the same integral over the range differ by an element of the
+kernel of `tIntegrate`. -/
+theorem tIntegrate_sub_eq_zero_of_tIntegrate_eq (hf : IntegrableOn f (Icc tLo tHi))
+    (hg : IntegrableOn g (Icc tLo tHi)) (h : tIntegrate tLo tHi f = tIntegrate tLo tHi g) :
+    tIntegrate tLo tHi (fun t => f t - g t) = 0 := by
+  rw [tIntegrate_sub hf hg, h, sub_self]
 
 @[simp]
 theorem tIntegrate_const_mul (c : ℝ) (f : ℝ → ℝ) :
@@ -215,7 +219,7 @@ theorem tIntegrate_expProfile (hB : B ≠ 0) (h : tLo ≤ tHi) (hHi : tHi ≤ 0)
 
 /-- Shifting a range in `t ≤ 0` by `s` multiplies the integral of the exponential profile by
 `e^{B s}`. -/
-theorem tIntegrate_expProfile_add_eq_exp_mul {a b s : ℝ} (hb : b ≤ 0) (hbs : b + s ≤ 0) :
+theorem tIntegrate_add_right_expProfile_eq_exp_mul {a b s : ℝ} (hb : b ≤ 0) (hbs : b + s ≤ 0) :
     tIntegrate (a + s) (b + s) (expProfile B) =
       Real.exp (B * s) * tIntegrate a b (expProfile B) := by
   rw [← tIntegrate_comp_add_right, ← tIntegrate_const_mul]
@@ -225,37 +229,52 @@ theorem tIntegrate_expProfile_add_eq_exp_mul {a b s : ℝ} (hb : b ≤ 0) (hbs :
 
 /-! ## Integration loses the `t`-dependence -/
 
+/-- A profile divided by its integral over `[tLo, tHi]`. On a range where the integral is
+non-zero the normalised profile integrates to one (`tIntegrate_normalize_eq_one`); on a range
+where it is zero, so is the normalised profile. -/
+def normalize (tLo tHi : ℝ) (φ : ℝ → ℝ) : ℝ → ℝ :=
+  fun t => φ t / tIntegrate tLo tHi φ
+
+theorem normalize_def (tLo tHi : ℝ) (φ : ℝ → ℝ) :
+    normalize tLo tHi φ = fun t => φ t / tIntegrate tLo tHi φ := (rfl)
+
+/-- On a range where the profile has non-zero integral, the normalised profile integrates to
+one. -/
+theorem tIntegrate_normalize_eq_one (tLo tHi : ℝ) (φ : ℝ → ℝ)
+    (hφ : tIntegrate tLo tHi φ ≠ 0) : tIntegrate tLo tHi (normalize tLo tHi φ) = 1 := by
+  rw [normalize_def, tIntegrate_div_const, div_self hφ]
+
 /-- The exponential profile with slope `B`, divided by its integral over `[tLo, tHi]`. On a range of
 positive length it integrates to one (`tIntegrate_normalizedExpProfile_eq_one`); on a degenerate
 range the divisor is zero and so is the profile. -/
-def normalizedExpProfile (tLo tHi B t : ℝ) : ℝ :=
-  expProfile B t / tIntegrate tLo tHi (expProfile B)
+def normalizedExpProfile (tLo tHi B : ℝ) : ℝ → ℝ :=
+  normalize tLo tHi (expProfile B)
 
 theorem normalizedExpProfile_def (tLo tHi B : ℝ) :
     normalizedExpProfile tLo tHi B = fun t => expProfile B t / tIntegrate tLo tHi (expProfile B) :=
-  (rfl)
+  normalize_def _ _ _
 
 @[fun_prop]
 theorem continuous_normalizedExpProfile (tLo tHi B : ℝ) :
-    Continuous (normalizedExpProfile tLo tHi B) :=
-  (continuous_expProfile B).div_const _
+    Continuous (normalizedExpProfile tLo tHi B) := by
+  rw [normalizedExpProfile_def]
+  exact (continuous_expProfile B).div_const _
 
 /-- On a range of positive length, the normalised exponential integrates to one. -/
 @[simp]
 theorem tIntegrate_normalizedExpProfile_eq_one (B : ℝ) (h : tLo < tHi) :
-    tIntegrate tLo tHi (normalizedExpProfile tLo tHi B) = 1 := by
-  rw [normalizedExpProfile_def, tIntegrate_div_const,
-    div_self (tIntegrate_expProfile_pos B h).ne']
+    tIntegrate tLo tHi (normalizedExpProfile tLo tHi B) = 1 :=
+  tIntegrate_normalize_eq_one _ _ _ (tIntegrate_expProfile_pos B h).ne'
 
 /-- Two normalised exponentials integrate to the same value, so their difference is in the kernel
 of `tIntegrate`. -/
 theorem tIntegrate_normalizedExpProfile_sub_eq_zero (B₁ B₂ : ℝ) (h : tLo < tHi) :
     tIntegrate tLo tHi (fun t => normalizedExpProfile tLo tHi B₁ t -
-      normalizedExpProfile tLo tHi B₂ t) = 0 := by
-  rw [tIntegrate_sub (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
-      (continuous_normalizedExpProfile _ _ _).integrableOn_Icc,
-    tIntegrate_normalizedExpProfile_eq_one B₁ h, tIntegrate_normalizedExpProfile_eq_one B₂ h,
-    sub_self]
+      normalizedExpProfile tLo tHi B₂ t) = 0 :=
+  tIntegrate_sub_eq_zero_of_tIntegrate_eq (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
+    (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
+    ((tIntegrate_normalizedExpProfile_eq_one B₁ h).trans
+      (tIntegrate_normalizedExpProfile_eq_one B₂ h).symm)
 
 /-- Multiples of exponential profiles with different slopes, the second multiple non-zero, agree
 only where `|t|` takes one value, so at no more than two points. -/
@@ -269,39 +288,34 @@ theorem abs_eq_of_mul_expProfile_eq {B₁ B₂ c₁ c₂ t : ℝ} (hc₂ : c₂ 
     linear_combination -heq
   rw [← hexp, Real.log_exp, mul_div_cancel_left₀ _ (sub_ne_zero.mpr hB)]
 
-/-- Multiples of exponential profiles with different slopes, the second multiple non-zero, differ
-almost everywhere: by `abs_eq_of_mul_expProfile_eq` they agree at no more than two points. -/
-theorem ae_mul_expProfile_ne {B₁ B₂ c₁ c₂ : ℝ} (hc₂ : c₂ ≠ 0) (hB : B₁ ≠ B₂) :
-    ∀ᵐ t ∂(volume : Measure ℝ), c₁ * expProfile B₁ t ≠ c₂ * expProfile B₂ t := by
-  set x := Real.log (c₁ / c₂) / (B₁ - B₂)
-  have hnull : volume ({x, -x} : Set ℝ) = 0 := (toFinite _).measure_zero _
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with t ht heq
-  simp only [mem_insert_iff, mem_singleton_iff, not_or] at ht
-  have hx : |t| = x := abs_eq_of_mul_expProfile_eq hc₂ hB heq
-  rcases abs_choice t with ht' | ht'
-  · exact ht.1 (by linarith)
-  · exact ht.2 (by linarith)
-
-/-- Normalised exponentials with different slopes differ almost everywhere: on a range of positive
-length they are non-zero multiples of exponential profiles (`ae_mul_expProfile_ne`). -/
-theorem ae_normalizedExpProfile_ne {B₁ B₂ : ℝ} (h : tLo < tHi) (hB : B₁ ≠ B₂) :
-    ∀ᵐ t ∂(volume : Measure ℝ),
-      normalizedExpProfile tLo tHi B₁ t ≠ normalizedExpProfile tLo tHi B₂ t := by
-  filter_upwards [ae_mul_expProfile_ne (c₁ := (tIntegrate tLo tHi (expProfile B₁))⁻¹)
-    (inv_ne_zero (tIntegrate_expProfile_pos B₂ h).ne') hB] with t ht
-  simpa only [normalizedExpProfile_def, div_eq_inv_mul] using ht
-
 /-- On a range of positive length, the difference of two normalised exponentials with different
 slopes is not almost everywhere zero on the range. -/
 theorem not_ae_eq_zero_normalizedExpProfile_sub {B₁ B₂ : ℝ} (h : tLo < tHi) (hB : B₁ ≠ B₂) :
     ¬(fun t => normalizedExpProfile tLo tHi B₁ t - normalizedExpProfile tLo tHi B₂ t)
       =ᵐ[volume.restrict (Icc tLo tHi)] 0 := by
   intro h0
-  have hfalse : ∀ᵐ _t ∂volume.restrict (Icc tLo tHi), False := by
-    filter_upwards [h0, ae_restrict_of_ae (ae_normalizedExpProfile_ne h hB)] with t ht hne
-    exact hne (sub_eq_zero.mp ht)
-  exact h.not_ge (volume_restrict_Icc_eq_zero_iff.mp
-    (ae_eq_bot.mp (Filter.eventually_false_iff_eq_bot.mp hfalse)))
+  -- almost everywhere zero on the range, the continuous difference is zero on the whole range
+  have hEqOn : EqOn (fun t => normalizedExpProfile tLo tHi B₁ t -
+      normalizedExpProfile tLo tHi B₂ t) 0 (Icc tLo tHi) :=
+    Measure.eqOn_Icc_of_ae_eq (volume : Measure ℝ) h.ne h0
+      ((continuous_normalizedExpProfile _ _ _).sub
+        (continuous_normalizedExpProfile _ _ _)).continuousOn continuousOn_const
+  -- the two profiles agree at no more than the two points where `|t|` takes one value
+  set x := Real.log ((tIntegrate tLo tHi (expProfile B₁))⁻¹ /
+      (tIntegrate tLo tHi (expProfile B₂))⁻¹) / (B₁ - B₂)
+  have hsub : Icc tLo tHi ⊆ {x, -x} := by
+    intro t ht
+    have hagree : normalizedExpProfile tLo tHi B₁ t = normalizedExpProfile tLo tHi B₂ t :=
+      sub_eq_zero.mp (by simpa using hEqOn ht)
+    have hx : |t| = x :=
+      abs_eq_of_mul_expProfile_eq (inv_ne_zero (tIntegrate_expProfile_pos B₂ h).ne') hB
+        (by simpa only [normalizedExpProfile_def, div_eq_inv_mul] using hagree)
+    simp only [mem_insert_iff, mem_singleton_iff]
+    rcases abs_choice t with ht' | ht'
+    · exact Or.inl (by linarith)
+    · exact Or.inr (by linarith)
+  -- but a range of positive length has more than two points
+  exact absurd ((Set.toFinite ({x, -x} : Set ℝ)).subset hsub) (Set.Icc_infinite h)
 
 /-- `F₂^{D(3)}` does not determine `F₂^{D(4)}`: on a range of positive length there is a continuous
 profile that is not almost everywhere zero on the range, yet integrates to zero over it. The
@@ -343,7 +357,7 @@ theorem eqOn_of_tIntegrate_eq {A A' : ℝ} {φ : ℝ → ℝ} (hφ : tIntegrate 
 /-- With the slope known, the `t`-integrated quantity determines the `t`-differential one: two
 single-exponential profiles with the same slope and the same integral over a range of positive
 length agree on the range. -/
-theorem eqOn_of_tIntegrate_eq_expProfile {A A' : ℝ} (h : tLo < tHi)
+theorem eqOn_of_expProfile_of_tIntegrate_eq {A A' : ℝ} (h : tLo < tHi)
     (hf : EqOn f (fun t => A * expProfile B t) (Icc tLo tHi))
     (hg : EqOn g (fun t => A' * expProfile B t) (Icc tLo tHi))
     (hfg : tIntegrate tLo tHi f = tIntegrate tLo tHi g) : EqOn f g (Icc tLo tHi) :=
@@ -361,14 +375,14 @@ theorem expProfile_slope_eq_log_div {A a b s : ℝ} (hA : A ≠ 0) (hab : a < b)
   have h₂ : tIntegrate (a + s) (b + s) f =
       Real.exp (B * s) * (A * tIntegrate a b (expProfile B)) := by
     rw [tIntegrate_eq_const_mul_of_eqOn (hf.mono subset_union_right),
-      tIntegrate_expProfile_add_eq_exp_mul hb hbs, mul_left_comm]
+      tIntegrate_add_right_expProfile_eq_exp_mul hb hbs, mul_left_comm]
   have hI : A * tIntegrate a b (expProfile B) ≠ 0 :=
     mul_ne_zero hA (tIntegrate_expProfile_pos B hab).ne'
   rw [h₁, h₂, mul_div_cancel_right₀ _ hI, Real.log_exp, mul_div_cancel_right₀ _ hs]
 
 /-- Integrals over two windows `[a, b]` and `[a + s, b + s]` of equal width in `t ≤ 0` determine
 both the normalisation and the slope of a single-exponential profile. -/
-theorem eq_and_eq_of_tIntegrate_eq_expProfile {A A' B' a b s : ℝ} (hA : A ≠ 0) (hab : a < b)
+theorem eq_and_eq_of_expProfile_of_tIntegrate_eq {A A' B' a b s : ℝ} (hA : A ≠ 0) (hab : a < b)
     (hb : b ≤ 0) (hbs : b + s ≤ 0) (hs : s ≠ 0)
     (hf : EqOn f (fun t => A * expProfile B t) (Icc a b ∪ Icc (a + s) (b + s)))
     (hg : EqOn g (fun t => A' * expProfile B' t) (Icc a b ∪ Icc (a + s) (b + s)))
