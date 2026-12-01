@@ -69,8 +69,7 @@ converges.
 * `KernelForm.isBigO_moment_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv`:
   if the natural moments of the regular part are `O(1/N)`, the moment is
   `-p (log N + γ_E) + d + O(1/N)` as `N → ∞` through the natural numbers, with `γ_E` the
-  Euler–Mascheroni constant; and `KernelForm.isBigO_moment_add_plusCoeff_mul_log_one` weakens
-  such an expansion to its leading form `-p log N + O(1)`.
+  Euler–Mascheroni constant.
 
 ## References
 
@@ -291,17 +290,6 @@ theorem isBigO_moment_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_delt
   rw [moment_natCast_add_one, pairing_pow, harmonic_succ]
   push_cast
   ring
-
-/-- **The leading large-`N` behaviour of a kernel's moments.** If
-`P.moment N = -p (log N + γ_E) + d + O(1)` as `N → ∞` through the natural numbers, then
-`P.moment N = -p log N + O(1)`. -/
-theorem isBigO_moment_add_plusCoeff_mul_log_one (P : KernelForm)
-    (h : (fun N : ℕ => P.moment N + P.plusCoeff * (Real.log N + Real.eulerMascheroniConstant) -
-      P.deltaCoeff) =O[atTop] fun _ : ℕ => (1 : ℝ)) :
-    (fun N : ℕ => P.moment N + P.plusCoeff * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) :=
-  (h.add
-    (isBigO_const_const (P.deltaCoeff - P.plusCoeff * Real.eulerMascheroniConstant)
-      one_ne_zero atTop)).congr_left fun N => by ring
 
 end LargeN
 

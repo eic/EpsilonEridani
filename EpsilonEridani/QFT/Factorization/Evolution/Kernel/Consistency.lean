@@ -45,11 +45,11 @@ region, slowly.
 
 ## Main results
 
-* `pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg`: the supersymmetric
-  relation for the pairing with any test function `φ` for which `φ z / z` is integrable on
-  `[0, 1]`.
-* `moment_pqq_add_moment_pgq_eq_moment_pqgSinglet_add_moment_pgg`: the supersymmetric relation
-  for the moments, at every real `N > 1`.
+* `pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg_of_isSupersymmetric`: the
+  supersymmetric relation for the pairing with any test function `φ` for which `φ z / z` is
+  integrable on `[0, 1]`.
+* `moment_pqq_add_moment_pgq_eq_moment_pqgSinglet_add_moment_pgg_of_isSupersymmetric`: the
+  supersymmetric relation for the moments, at every real `N > 1`.
 * `isBigO_moment_pqq_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv`,
   `isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv`: the
   large-`N` expansions of the diagonal moments, at natural `N`, and their leading forms
@@ -83,7 +83,7 @@ variable {c : ColorFactors}
 `C_F = C_A = 2 n_f T_F`, `P_qq + P_gq = 2 n_f P_qg + P_gg`: the two pair equally with every test
 function `φ` for which `φ z / z` is integrable on `[0, 1]`, which makes the `1 / z` singularities
 of `P_gq` and `P_gg` integrable against `φ`. -/
-theorem pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg
+theorem pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg_of_isSupersymmetric
     (hc : c.IsSupersymmetric) {φ : ℝ → ℝ} (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1) :
     (pqq c).pairing φ + (pgq c).pairing φ = (pqgSinglet c).pairing φ + (pgg c).pairing φ := by
   have hφ' : IntervalIntegrable φ volume 0 1 := hφ.of_div_id
@@ -117,11 +117,12 @@ theorem pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg
 /-- **The supersymmetric relation.** At the supersymmetric point `C_F = C_A = 2 n_f T_F`, the
 leading-order moments satisfy `γ_qq(N) + γ_gq(N) = γ_qg(N) + γ_gg(N)` at every real `N > 1`, with
 `γ_qg` the singlet-normalised moment. -/
-theorem moment_pqq_add_moment_pgq_eq_moment_pqgSinglet_add_moment_pgg (hc : c.IsSupersymmetric)
-    {N : ℝ} (hN : 1 < N) :
+theorem moment_pqq_add_moment_pgq_eq_moment_pqgSinglet_add_moment_pgg_of_isSupersymmetric
+    (hc : c.IsSupersymmetric) {N : ℝ} (hN : 1 < N) :
     (pqq c).moment N + (pgq c).moment N = (pqgSinglet c).moment N + (pgg c).moment N := by
   simp only [KernelForm.moment_def]
-  refine pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg hc ?_
+  refine pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg_of_isSupersymmetric hc
+    ?_
   refine (intervalIntegral.intervalIntegrable_rpow' (r := N - 2) (by linarith)).congr
     fun z hz => ?_
   rw [uIoc_of_le zero_le_one] at hz
@@ -164,7 +165,7 @@ theorem isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_
 through the natural numbers. -/
 theorem isBigO_moment_pqq_add_two_mul_cF_mul_log_one (c : ColorFactors) :
     (fun N : ℕ => (pqq c).moment N + 2 * c.cF * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) := by
-  simpa only [pqq_plusCoeff] using (pqq c).isBigO_moment_add_plusCoeff_mul_log_one
+  simpa only [pqq_plusCoeff] using isBigO_add_mul_log_one
     ((isBigO_moment_pqq_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv
       c).trans (tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ))
 
@@ -172,7 +173,7 @@ theorem isBigO_moment_pqq_add_two_mul_cF_mul_log_one (c : ColorFactors) :
 through the natural numbers. -/
 theorem isBigO_moment_pgg_add_two_mul_cA_mul_log_one (c : ColorFactors) :
     (fun N : ℕ => (pgg c).moment N + 2 * c.cA * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) := by
-  simpa only [pgg_plusCoeff] using (pgg c).isBigO_moment_add_plusCoeff_mul_log_one
+  simpa only [pgg_plusCoeff] using isBigO_add_mul_log_one
     ((isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv
       c).trans (tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ))
 

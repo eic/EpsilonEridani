@@ -50,7 +50,8 @@ what makes the second momentum identity hold.
 * `pairing_pgg`: `P_gg` is `2 C_A [z [1/(1-z)]₊ + (1-z)/z + z (1-z)]` plus its delta term.
 * `intervalIntegrable_pqq_regular_mul`, `intervalIntegrable_pgq_regular_mul`,
   `intervalIntegrable_pqgSinglet_regular_mul`, `intervalIntegrable_pgg_regular_mul`: the test
-  functions against which each regular part is integrable.
+  functions against which the regular parts of `P_qq`, `P_gq`, `2 n_f P_qg` and `P_gg` are
+  integrable.
 * `moment_pgq`, `moment_pqg`, `moment_pqgSinglet`: the moments in closed form at every real
   index `N` for which the integral converges, as rational functions of `N`.
 * `integral_pqq_regular_mul_pow`, `integral_pgg_regular_mul_pow`: the natural moments of the

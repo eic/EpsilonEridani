@@ -34,6 +34,8 @@ singularities of the splitting kernels.
 * `EpsilonEridani.isBigO_harmonic_sub_log_sub_eulerMascheroniConstant_inv`:
   `S₁(N) = log N + γ + O(1/N)`, and its second-order refinement
   `EpsilonEridani.isBigO_harmonic_sub_log_sub_eulerMascheroniConstant_sub_inv_two_mul_inv_sq`.
+* `EpsilonEridani.isBigO_add_mul_log_one`: an expansion `f N = -p (log N + γ) + d + O(1)` in the
+  form that `S₁(N)` produces has leading behaviour `f N = -p log N + O(1)`.
 
 ## References
 
@@ -185,5 +187,15 @@ theorem isBigO_harmonic_sub_log_sub_eulerMascheroniConstant_inv :
   refine ((isBigO_harmonic_sub_log_sub_eulerMascheroniConstant_sub_inv_two_mul_inv_sq.trans
     h₁).add h₂).congr_left fun n => ?_
   ring
+
+/-- **An expansion in `log N + γ` has leading term `log N`.** If
+`f N = -p (log N + γ) + d + O(1)` as `N → ∞`, with `γ` the Euler–Mascheroni constant, the form in
+which `S₁(N)` enters an expansion, then `f N = -p log N + O(1)`. -/
+theorem isBigO_add_mul_log_one {f : ℕ → ℝ} {p d : ℝ}
+    (h : (fun N : ℕ => f N + p * (Real.log N + Real.eulerMascheroniConstant) - d) =O[atTop]
+      fun _ : ℕ => (1 : ℝ)) :
+    (fun N : ℕ => f N + p * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) :=
+  (h.add (isBigO_const_const (d - p * Real.eulerMascheroniConstant) one_ne_zero atTop)).congr_left
+    fun N => by ring
 
 end EpsilonEridani

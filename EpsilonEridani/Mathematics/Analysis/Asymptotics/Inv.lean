@@ -6,8 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-public import Mathlib.Analysis.Asymptotics.Basic
-public import Mathlib.Order.Filter.AtTopBot.Archimedean
+public import Mathlib.Analysis.Asymptotics.Lemmas
 
 /-!
 # Shifted reciprocals at infinity
@@ -42,6 +41,6 @@ theorem isBigO_add_inv_inv (a : ℝ) :
 `1/(N + a) = O(1/N)` as `N → ∞`, for every real shift `a`. -/
 theorem isBigO_natCast_add_inv_inv (a : ℝ) :
     (fun n : ℕ => ((n : ℝ) + a)⁻¹) =O[atTop] (fun n : ℕ => (n : ℝ)⁻¹) :=
-  (isBigO_add_inv_inv a).comp_tendsto tendsto_natCast_atTop_atTop
+  (isBigO_add_inv_inv a).natCast_atTop
 
 end EpsilonEridani

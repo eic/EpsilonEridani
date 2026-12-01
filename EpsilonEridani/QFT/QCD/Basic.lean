@@ -158,6 +158,24 @@ lemma isSupersymmetric_supersymmetricColorFactors (nF tF : ℝ) :
     rw [supersymmetricColorFactors_nF, supersymmetricColorFactors_tF,
       supersymmetricColorFactors_cA]
 
+/-- Every supersymmetric point `cf` is `supersymmetricColorFactors cf.nF cf.tF`: its Casimirs are
+both `2 n_f T_F`. -/
+lemma ColorFactors.IsSupersymmetric.eq_supersymmetricColorFactors {cf : ColorFactors}
+    (h : cf.IsSupersymmetric) : cf = supersymmetricColorFactors cf.nF cf.tF := by
+  obtain ⟨nF, cF, cA, tF⟩ := cf
+  obtain ⟨h₁, h₂⟩ := h
+  dsimp only at h₁ h₂
+  subst h₂ h₁
+  rfl
+
+/-- The supersymmetric points are exactly the color factors of the form
+`supersymmetricColorFactors n_f T_F`. -/
+lemma ColorFactors.isSupersymmetric_iff_eq_supersymmetricColorFactors {cf : ColorFactors} :
+    cf.IsSupersymmetric ↔ cf = supersymmetricColorFactors cf.nF cf.tF :=
+  ⟨fun h => h.eq_supersymmetricColorFactors, fun h => by
+    rw [h]
+    exact isSupersymmetric_supersymmetricColorFactors cf.nF cf.tF⟩
+
 /-- When the flavors contribute `2 n_f T_F = C_A`, as at the supersymmetric point, the one-loop
 beta-function coefficient is `β₀ = 3 C_A`, that of `𝒩 = 1` super-Yang–Mills theory. The
 fundamental Casimir `C_F` does not enter `β₀`. -/

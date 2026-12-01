@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Plus functionals on the unit interval
@@ -149,10 +150,9 @@ integrable there: `φ z - φ 1` is that integrand times the bounded factor `1 - 
 theorem intervalIntegrable_of_plusOneMinus_integrand {φ : ℝ → ℝ}
     (hφ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1) :
     IntervalIntegrable φ volume 0 1 := by
-  have hsub : IntervalIntegrable (fun z => φ z - φ 1) volume 0 1 := by
-    refine (hφ.mul_continuousOn (g := fun z => 1 - z) (by fun_prop)).congr_ae ?_
-    filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
-    rw [mul_comm _ (1 - z), ← mul_assoc, mul_inv_cancel₀ (sub_ne_zero.2 (Ne.symm hz)), one_mul]
+  have hsub : IntervalIntegrable (fun z => φ z - φ 1) volume 0 1 :=
+    (hφ.congr fun z _ => inv_mul_eq_div _ _).of_div (g := fun z => 1 - z) (by fun_prop)
+      ((Measure.ae_ne volume (1 : ℝ)).mono fun z hz => sub_ne_zero.2 (Ne.symm hz))
   exact (hsub.add (intervalIntegrable_const (c := φ 1))).congr fun z _ => sub_add_cancel _ _
 
 /-- A plus functional depends only on the almost-everywhere class of its kernel on `(0, 1]`. -/
