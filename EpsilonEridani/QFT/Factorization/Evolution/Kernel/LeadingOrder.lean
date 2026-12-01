@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Calculus.IntegralRpow
 public import EpsilonEridani.Mathematics.HarmonicSum.Basic
-public import EpsilonEridani.Mathematics.MeasureTheory.IntervalIntegrable
+public import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 public import EpsilonEridani.QFT.QCD.Basic
 
@@ -233,7 +233,7 @@ theorem intervalIntegrable_pqgSinglet_regular_mul {φ : ℝ → ℝ}
 theorem intervalIntegrable_pgg_regular_mul {φ : ℝ → ℝ}
     (hφz : IntervalIntegrable (fun z => φ z / z) volume 0 1) :
     IntervalIntegrable (fun z => (pgg c).regular z * φ z) volume 0 1 :=
-  have hφ : IntervalIntegrable φ volume 0 1 := intervalIntegrable_of_intervalIntegrable_div_id hφz
+  have hφ : IntervalIntegrable φ volume 0 1 := hφz.of_div_id
   ((hφ.continuousOn_mul (g := fun z => 2 * c.cA * (-1 + z * (1 - z))) (by fun_prop)).add
     (hφz.continuousOn_mul (g := fun z => 2 * c.cA * (1 - z)) (by fun_prop))).congr
     fun z _ => by simp only [pgg_regular]; ring

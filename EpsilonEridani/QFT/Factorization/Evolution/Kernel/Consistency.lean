@@ -86,7 +86,7 @@ of `P_gq` and `P_gg` integrable against `φ`. -/
 theorem pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg
     (hc : c.IsSupersymmetric) {φ : ℝ → ℝ} (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1) :
     (pqq c).pairing φ + (pgq c).pairing φ = (pqgSinglet c).pairing φ + (pgg c).pairing φ := by
-  have hφ' : IntervalIntegrable φ volume 0 1 := intervalIntegrable_of_intervalIntegrable_div_id hφ
+  have hφ' : IntervalIntegrable φ volume 0 1 := hφ.of_div_id
   have hqq := intervalIntegrable_pqq_regular_mul c hφ'
   have hgq := intervalIntegrable_pgq_regular_mul c hφ
   have hqg := intervalIntegrable_pqgSinglet_regular_mul c hφ'
@@ -165,14 +165,16 @@ through the natural numbers. -/
 theorem isBigO_moment_pqq_add_two_mul_cF_mul_log_one (c : ColorFactors) :
     (fun N : ℕ => (pqq c).moment N + 2 * c.cF * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) := by
   simpa only [pqq_plusCoeff] using (pqq c).isBigO_moment_add_plusCoeff_mul_log_one
-    (isBigO_moment_pqq_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv c)
+    ((isBigO_moment_pqq_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv
+      c).trans (tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ))
 
 /-- **The leading large-`N` behaviour of `γ_gg`.** `γ_gg(N) = -2 C_A log N + O(1)` as `N → ∞`
 through the natural numbers. -/
 theorem isBigO_moment_pgg_add_two_mul_cA_mul_log_one (c : ColorFactors) :
     (fun N : ℕ => (pgg c).moment N + 2 * c.cA * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) := by
   simpa only [pgg_plusCoeff] using (pgg c).isBigO_moment_add_plusCoeff_mul_log_one
-    (isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv c)
+    ((isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv
+      c).trans (tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ))
 
 end Evolution
 end Factorization

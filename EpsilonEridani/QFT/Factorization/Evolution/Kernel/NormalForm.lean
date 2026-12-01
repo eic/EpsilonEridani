@@ -200,14 +200,6 @@ theorem pairing_pow (P : KernelForm) (n : ℕ) :
   simp only [pairing_def, plusOneMinus_pow, one_pow, mul_one]
   ring
 
-/-- **The natural moments of the regular part.** `∫₀¹ r z z ^ n dz` is the moment of the kernel
-at `n + 1` with the plus part `-p H_n` and the delta part `d` removed. -/
-theorem integral_regular_mul_pow (P : KernelForm) (n : ℕ) :
-    ∫ z in (0 : ℝ)..1, P.regular z * z ^ n =
-      P.moment (n + 1) + P.plusCoeff * harmonic n - P.deltaCoeff := by
-  rw [moment_natCast_add_one, pairing_pow]
-  ring
-
 /-- **A kernel with an integrable regular part is a plus distribution plus a delta term.** If the
 regular part `r` and `r φ` are integrable on `[0, 1]` and the pairing of `φ` with
 `[1 / (1 - z)]₊` converges, then
@@ -295,18 +287,19 @@ theorem isBigO_moment_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_delt
     P.plusCoeff)).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_ne_atTop 0] with N hN
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN
-  rw [Nat.succ_sub_one, integral_regular_mul_pow, harmonic_succ]
+  push_cast
+  rw [moment_natCast_add_one, pairing_pow, harmonic_succ]
   push_cast
   ring
 
 /-- **The leading large-`N` behaviour of a kernel's moments.** If
-`P.moment N = -p (log N + γ_E) + d + O(1/N)` as `N → ∞` through the natural numbers, then
+`P.moment N = -p (log N + γ_E) + d + O(1)` as `N → ∞` through the natural numbers, then
 `P.moment N = -p log N + O(1)`. -/
 theorem isBigO_moment_add_plusCoeff_mul_log_one (P : KernelForm)
     (h : (fun N : ℕ => P.moment N + P.plusCoeff * (Real.log N + Real.eulerMascheroniConstant) -
-      P.deltaCoeff) =O[atTop] fun N : ℕ => (N : ℝ)⁻¹) :
+      P.deltaCoeff) =O[atTop] fun _ : ℕ => (1 : ℝ)) :
     (fun N : ℕ => P.moment N + P.plusCoeff * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) :=
-  ((h.trans (tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ)).add
+  (h.add
     (isBigO_const_const (P.deltaCoeff - P.plusCoeff * Real.eulerMascheroniConstant)
       one_ne_zero atTop)).congr_left fun N => by ring
 

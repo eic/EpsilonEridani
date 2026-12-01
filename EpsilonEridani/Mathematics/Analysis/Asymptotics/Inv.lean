@@ -31,9 +31,12 @@ open Filter Asymptotics
 /-- **A shifted reciprocal decays like the reciprocal**: `1/(x + a) = O(1/x)` as `x → ∞`, for
 every real shift `a`. -/
 theorem isBigO_add_inv_inv (a : ℝ) :
-    (fun x : ℝ => (x + a)⁻¹) =O[atTop] (fun x : ℝ => x⁻¹) :=
-  (IsEquivalent.refl.add_const_of_norm_tendsto_atTop (u := id) (c := a)
-    tendsto_norm_atTop_atTop).inv.isBigO
+    (fun x : ℝ => (x + a)⁻¹) =O[atTop] (fun x : ℝ => x⁻¹) := by
+  -- `x + a ~ x` because `|x| → ∞`; inverting preserves `~`, and `~` implies `O`.
+  have h : (fun x : ℝ => x + a) ~[atTop] fun x : ℝ => x :=
+    IsEquivalent.refl.add_const_of_norm_tendsto_atTop (by
+      simpa only [Function.comp_def] using tendsto_norm_atTop_atTop)
+  simpa only [Pi.inv_def] using h.inv.isBigO
 
 /-- **A shifted reciprocal decays like the reciprocal** along the natural numbers:
 `1/(N + a) = O(1/N)` as `N → ∞`, for every real shift `a`. -/
