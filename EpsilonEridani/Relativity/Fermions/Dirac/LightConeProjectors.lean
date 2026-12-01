@@ -50,7 +50,8 @@ from eliminating the bad components through the constraint equation.
   and `P₋ = ½ γ⁺γ⁻` on Dirac spinors.
 * `LightConeBasis.badOfGood`: the bad component `(2p⁺)⁻¹ (/p_T + m) γ⁺ χ` that the constraint
   equation assigns to a good component `χ`; it takes values in the bad spinors
-  (`LightConeBasis.goodProjector_mul_badOfGood_eq_zero`).
+  (`LightConeBasis.goodProjector_mul_badOfGood_eq_zero`) and depends only on the good component
+  (`LightConeBasis.badOfGood_mul_goodProjector`).
 * `LightConeBasis.goodProjectorEquiv`: on the mass shell with `p⁺ ≠ 0`, the restriction of `P₊`
   to a linear equivalence from the solutions of the Dirac equation onto the good spinors.
 
@@ -69,8 +70,10 @@ from eliminating the bad components through the constraint equation.
 * `LightConeBasis.commute_goodProjector_of_anticomm`: an endomorphism anticommuting with `γ⁻` and
   `γ⁺` commutes with `P₊`, equivalently (`LightConeBasis.commute_badProjector_iff`) with `P₋`;
   in particular (`LightConeBasis.commute_goodProjector_gamma5`) the good/bad split commutes with
-  chirality; `γ⁵` and transverse Clifford multiplication preserve the
-  good and the bad spinors (`LightConeBasis.gamma5_apply_mem_range_goodProjector`,
+  chirality. Every endomorphism commuting with `P₊` preserves the good spinors
+  (`LightConeBasis.apply_mem_range_goodProjector_of_commute`, and dual); so `γ⁵` and transverse
+  Clifford multiplication preserve the good and the bad spinors
+  (`LightConeBasis.gamma5_apply_mem_range_goodProjector`,
   `LightConeBasis.gammaMatrix_apply_mem_range_goodProjector_of_mem_transverse`, and duals), as
   do the chiral projectors (`LightConeBasis.leftChiralProjector_apply_mem_range_goodProjector`,
   and duals).
@@ -556,77 +559,115 @@ theorem commute_badProjector_rightChiralProjector :
     Commute L.badProjector rightChiralProjector :=
   L.commute_badProjector_iff.2 L.commute_goodProjector_rightChiralProjector
 
+/-- `P₊ a ψ = a P₊ ψ` for an endomorphism `a` commuting with the good projector. -/
+theorem goodProjector_apply_comm {a : Module.End ℂ Dirac} (h : Commute L.goodProjector a)
+    (ψ : Dirac) : L.goodProjector (a ψ) = a (L.goodProjector ψ) := by
+  simpa only [Module.End.mul_apply] using LinearMap.congr_fun h.eq ψ
+
+/-- `P₋ a ψ = a P₋ ψ` for an endomorphism `a` commuting with the bad projector. -/
+theorem badProjector_apply_comm {a : Module.End ℂ Dirac} (h : Commute L.badProjector a)
+    (ψ : Dirac) : L.badProjector (a ψ) = a (L.badProjector ψ) := by
+  simpa only [Module.End.mul_apply] using LinearMap.congr_fun h.eq ψ
+
+/-- An endomorphism commuting with the good projector preserves the good spinors. -/
+theorem apply_mem_range_goodProjector_of_commute {a : Module.End ℂ Dirac}
+    (h : Commute L.goodProjector a) {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
+    a χ ∈ range L.goodProjector :=
+  (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem a).1
+    (L.isIdempotentElem_goodProjector.commute_iff.1 h).1 χ hχ
+
+/-- An endomorphism commuting with the bad projector preserves the bad spinors. -/
+theorem apply_mem_range_badProjector_of_commute {a : Module.End ℂ Dirac}
+    (h : Commute L.badProjector a) {χ : Dirac} (hχ : χ ∈ range L.badProjector) :
+    a χ ∈ range L.badProjector :=
+  (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem a).1
+    (L.isIdempotentElem_badProjector.commute_iff.1 h).1 χ hχ
+
 /-- `P₊ γ⁵ ψ = γ⁵ P₊ ψ`. -/
 theorem goodProjector_gamma5_apply (ψ : Dirac) :
-    L.goodProjector (gamma5 ψ) = gamma5 (L.goodProjector ψ) := by
-  simpa only [Module.End.mul_apply] using LinearMap.congr_fun L.commute_goodProjector_gamma5.eq ψ
+    L.goodProjector (gamma5 ψ) = gamma5 (L.goodProjector ψ) :=
+  L.goodProjector_apply_comm L.commute_goodProjector_gamma5 ψ
 
 /-- `P₋ γ⁵ ψ = γ⁵ P₋ ψ`. -/
 theorem badProjector_gamma5_apply (ψ : Dirac) :
-    L.badProjector (gamma5 ψ) = gamma5 (L.badProjector ψ) := by
-  simpa only [Module.End.mul_apply] using LinearMap.congr_fun L.commute_badProjector_gamma5.eq ψ
+    L.badProjector (gamma5 ψ) = gamma5 (L.badProjector ψ) :=
+  L.badProjector_apply_comm L.commute_badProjector_gamma5 ψ
 
 /-- `P₊ /t ψ = /t P₊ ψ` for a transverse vector `t`. -/
 theorem goodProjector_gammaMatrix_apply_of_mem_transverse {t : Lorentz.Vector}
     (ht : t ∈ L.transverse) (ψ : Dirac) :
-    L.goodProjector (gammaMatrix t ψ) = gammaMatrix t (L.goodProjector ψ) := by
-  simpa only [Module.End.mul_apply] using
-    LinearMap.congr_fun (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht).eq ψ
+    L.goodProjector (gammaMatrix t ψ) = gammaMatrix t (L.goodProjector ψ) :=
+  L.goodProjector_apply_comm (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht) ψ
 
 /-- `P₋ /t ψ = /t P₋ ψ` for a transverse vector `t`. -/
 theorem badProjector_gammaMatrix_apply_of_mem_transverse {t : Lorentz.Vector}
     (ht : t ∈ L.transverse) (ψ : Dirac) :
-    L.badProjector (gammaMatrix t ψ) = gammaMatrix t (L.badProjector ψ) := by
-  simpa only [Module.End.mul_apply] using
-    LinearMap.congr_fun (L.commute_badProjector_gammaMatrix_of_mem_transverse ht).eq ψ
+    L.badProjector (gammaMatrix t ψ) = gammaMatrix t (L.badProjector ψ) :=
+  L.badProjector_apply_comm (L.commute_badProjector_gammaMatrix_of_mem_transverse ht) ψ
+
+/-- `P₊ P_L ψ = P_L P₊ ψ` for the left chiral projector `P_L = (1 - γ⁵) / 2`. -/
+theorem goodProjector_leftChiralProjector_apply (ψ : Dirac) :
+    L.goodProjector (leftChiralProjector ψ) = leftChiralProjector (L.goodProjector ψ) :=
+  L.goodProjector_apply_comm L.commute_goodProjector_leftChiralProjector ψ
+
+/-- `P₊ P_R ψ = P_R P₊ ψ` for the right chiral projector `P_R = (1 + γ⁵) / 2`. -/
+theorem goodProjector_rightChiralProjector_apply (ψ : Dirac) :
+    L.goodProjector (rightChiralProjector ψ) = rightChiralProjector (L.goodProjector ψ) :=
+  L.goodProjector_apply_comm L.commute_goodProjector_rightChiralProjector ψ
+
+/-- `P₋ P_L ψ = P_L P₋ ψ` for the left chiral projector `P_L = (1 - γ⁵) / 2`. -/
+theorem badProjector_leftChiralProjector_apply (ψ : Dirac) :
+    L.badProjector (leftChiralProjector ψ) = leftChiralProjector (L.badProjector ψ) :=
+  L.badProjector_apply_comm L.commute_badProjector_leftChiralProjector ψ
+
+/-- `P₋ P_R ψ = P_R P₋ ψ` for the right chiral projector `P_R = (1 + γ⁵) / 2`. -/
+theorem badProjector_rightChiralProjector_apply (ψ : Dirac) :
+    L.badProjector (rightChiralProjector ψ) = rightChiralProjector (L.badProjector ψ) :=
+  L.badProjector_apply_comm L.commute_badProjector_rightChiralProjector ψ
 
 /-- Chirality preserves the good spinors. -/
 theorem gamma5_apply_mem_range_goodProjector {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
     gamma5 χ ∈ range L.goodProjector :=
-  (L.isIdempotentElem_goodProjector.commute_iff.1 L.commute_goodProjector_gamma5).1 hχ
+  L.apply_mem_range_goodProjector_of_commute L.commute_goodProjector_gamma5 hχ
 
 /-- Chirality preserves the bad spinors. -/
 theorem gamma5_apply_mem_range_badProjector {χ : Dirac} (hχ : χ ∈ range L.badProjector) :
     gamma5 χ ∈ range L.badProjector :=
-  (L.isIdempotentElem_badProjector.commute_iff.1 L.commute_badProjector_gamma5).1 hχ
+  L.apply_mem_range_badProjector_of_commute L.commute_badProjector_gamma5 hχ
 
 /-- Clifford multiplication by a transverse vector preserves the good spinors. -/
 theorem gammaMatrix_apply_mem_range_goodProjector_of_mem_transverse {t : Lorentz.Vector}
     (ht : t ∈ L.transverse) {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
     gammaMatrix t χ ∈ range L.goodProjector :=
-  (L.isIdempotentElem_goodProjector.commute_iff.1
-    (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht)).1 hχ
+  L.apply_mem_range_goodProjector_of_commute
+    (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht) hχ
 
 /-- Clifford multiplication by a transverse vector preserves the bad spinors. -/
 theorem gammaMatrix_apply_mem_range_badProjector_of_mem_transverse {t : Lorentz.Vector}
     (ht : t ∈ L.transverse) {χ : Dirac} (hχ : χ ∈ range L.badProjector) :
     gammaMatrix t χ ∈ range L.badProjector :=
-  (L.isIdempotentElem_badProjector.commute_iff.1
-    (L.commute_badProjector_gammaMatrix_of_mem_transverse ht)).1 hχ
+  L.apply_mem_range_badProjector_of_commute
+    (L.commute_badProjector_gammaMatrix_of_mem_transverse ht) hχ
 
 /-- The left chiral projector preserves the good spinors. -/
 theorem leftChiralProjector_apply_mem_range_goodProjector {χ : Dirac}
     (hχ : χ ∈ range L.goodProjector) : leftChiralProjector χ ∈ range L.goodProjector :=
-  (L.isIdempotentElem_goodProjector.commute_iff.1
-    L.commute_goodProjector_leftChiralProjector).1 hχ
+  L.apply_mem_range_goodProjector_of_commute L.commute_goodProjector_leftChiralProjector hχ
 
 /-- The right chiral projector preserves the good spinors. -/
 theorem rightChiralProjector_apply_mem_range_goodProjector {χ : Dirac}
     (hχ : χ ∈ range L.goodProjector) : rightChiralProjector χ ∈ range L.goodProjector :=
-  (L.isIdempotentElem_goodProjector.commute_iff.1
-    L.commute_goodProjector_rightChiralProjector).1 hχ
+  L.apply_mem_range_goodProjector_of_commute L.commute_goodProjector_rightChiralProjector hχ
 
 /-- The left chiral projector preserves the bad spinors. -/
 theorem leftChiralProjector_apply_mem_range_badProjector {χ : Dirac}
     (hχ : χ ∈ range L.badProjector) : leftChiralProjector χ ∈ range L.badProjector :=
-  (L.isIdempotentElem_badProjector.commute_iff.1
-    L.commute_badProjector_leftChiralProjector).1 hχ
+  L.apply_mem_range_badProjector_of_commute L.commute_badProjector_leftChiralProjector hχ
 
 /-- The right chiral projector preserves the bad spinors. -/
 theorem rightChiralProjector_apply_mem_range_badProjector {χ : Dirac}
     (hχ : χ ∈ range L.badProjector) : rightChiralProjector χ ∈ range L.badProjector :=
-  (L.isIdempotentElem_badProjector.commute_iff.1
-    L.commute_badProjector_rightChiralProjector).1 hχ
+  L.apply_mem_range_badProjector_of_commute L.commute_badProjector_rightChiralProjector hχ
 
 /-! ### The Dirac equation in light-cone components -/
 
@@ -723,6 +764,30 @@ theorem badProjector_badOfGood_apply (χ : Dirac) :
     L.badProjector (L.badOfGood p m χ) = L.badOfGood p m χ := by
   rw [badProjector_eq_one_sub, LinearMap.sub_apply, Module.End.one_apply,
     goodProjector_badOfGood_apply, sub_zero]
+
+/-- `badOfGood p m P₊ = badOfGood p m`: the assigned bad component depends only on the good
+component. -/
+@[simp]
+theorem badOfGood_mul_goodProjector : L.badOfGood p m * L.goodProjector = L.badOfGood p m := by
+  rw [badOfGood_def, smul_mul_assoc, mul_assoc, gammaMatrix_nMinus_mul_goodProjector]
+
+/-- `badOfGood p m P₋ = 0`: the assigned bad component ignores the bad component. -/
+@[simp]
+theorem badOfGood_mul_badProjector_eq_zero : L.badOfGood p m * L.badProjector = 0 := by
+  rw [badOfGood_def, smul_mul_assoc, mul_assoc, gammaMatrix_nMinus_mul_badProjector_eq_zero,
+    mul_zero, smul_zero]
+
+/-- `badOfGood p m (P₊ ψ) = badOfGood p m ψ`. -/
+@[simp]
+theorem badOfGood_goodProjector_apply (ψ : Dirac) :
+    L.badOfGood p m (L.goodProjector ψ) = L.badOfGood p m ψ := by
+  rw [← Module.End.mul_apply, badOfGood_mul_goodProjector]
+
+/-- `badOfGood p m (P₋ ψ) = 0`. -/
+@[simp]
+theorem badOfGood_badProjector_apply_eq_zero (ψ : Dirac) :
+    L.badOfGood p m (L.badProjector ψ) = 0 := by
+  rw [← Module.End.mul_apply, badOfGood_mul_badProjector_eq_zero, LinearMap.zero_apply]
 
 variable {p m}
 

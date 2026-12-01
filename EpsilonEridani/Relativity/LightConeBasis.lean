@@ -168,14 +168,16 @@ theorem minkowskiProduct_nMinus_eq_plus (L : LightConeBasis (minkowskiProduct (d
 theorem minkowskiProduct_nPlus_right_eq_minus
     (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
     ⟪v, L.nPlus⟫ₘ = L.minus v := by
-  rw [Lorentz.Vector.minkowskiProduct_symm, minkowskiProduct_nPlus_eq_minus]
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.bilinForm_nPlus_right_eq_minus EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl v
 
 /-- For any light-cone basis of Minkowski space, `v · n₋ = v⁺`. -/
 @[simp]
 theorem minkowskiProduct_nMinus_right_eq_plus
     (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
     ⟪v, L.nMinus⟫ₘ = L.plus v := by
-  rw [Lorentz.Vector.minkowskiProduct_symm, minkowskiProduct_nMinus_eq_plus]
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.bilinForm_nMinus_right_eq_plus EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl v
 
 /-- The Minkowski product in light-cone components, `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`. -/
 theorem minkowskiProduct_eq_plus_mul_minus_add

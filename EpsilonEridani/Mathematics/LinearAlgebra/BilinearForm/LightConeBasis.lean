@@ -300,12 +300,28 @@ section IsRefl
 variable (hB : B.IsRefl)
 include hB
 
+/-- For a reflexive form, pairing with `n₊` in the right argument also gives the minus
+component, `v · n₊ = v⁻`. -/
+theorem bilinForm_nPlus_right_eq_minus (v : V) : B v L.nPlus = L.minus v := by
+  have hT : B (L.transverseProj v) L.nPlus = 0 :=
+    hB _ _ (by rw [← minus_apply, minus_transverseProj_eq_zero])
+  conv_lhs => rw [← L.plus_smul_add_minus_smul_add_transverseProj_eq v]
+  simp [hT]
+
+/-- For a reflexive form, pairing with `n₋` in the right argument also gives the plus
+component, `v · n₋ = v⁺`. -/
+theorem bilinForm_nMinus_right_eq_plus (v : V) : B v L.nMinus = L.plus v := by
+  have hT : B (L.transverseProj v) L.nMinus = 0 :=
+    hB _ _ (by rw [← plus_apply, plus_transverseProj_eq_zero])
+  conv_lhs => rw [← L.plus_smul_add_minus_smul_add_transverseProj_eq v]
+  simp [hT]
+
 /-- For a reflexive form, transversality can be tested with `n₊`, `n₋` in the right argument:
 `w` is transverse iff `w · n₊ = w · n₋ = 0`. -/
 theorem mem_transverse_iff_bilinForm_right_eq_zero {w : V} :
     w ∈ L.transverse ↔ B w L.nPlus = 0 ∧ B w L.nMinus = 0 := by
-  rw [mem_transverse_iff, plus_apply, minus_apply]
-  exact ⟨fun ⟨hp, hm⟩ => ⟨hB _ _ hm, hB _ _ hp⟩, fun ⟨hp, hm⟩ => ⟨hB _ _ hm, hB _ _ hp⟩⟩
+  rw [mem_transverse_iff, L.bilinForm_nPlus_right_eq_minus hB, L.bilinForm_nMinus_right_eq_plus hB]
+  exact and_comm
 
 /-- The scalar product in light-cone components, `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`. -/
 theorem bilinForm_eq_plus_mul_minus_add (u v : V) :
