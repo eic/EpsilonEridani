@@ -393,7 +393,7 @@ def sumRuleAssumptionsValenceModelPdf [Fintype Flavor] :
 @[simp]
 theorem sumRuleAssumptionsValenceModelPdf_valenceTarget [Fintype Flavor] (s : Species Flavor) :
     (M.sumRuleAssumptionsValenceModelPdf).valenceTarget s = M.valenceModelWeight s / 2 :=
-  (rfl)
+  PDF.sumRuleAssumptionsWeightModelPdfZeroOne_valenceTarget M.sum_valenceModelWeight s
 
 end PseudoscalarMeson
 

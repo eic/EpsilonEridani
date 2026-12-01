@@ -32,11 +32,12 @@ The same shape carried by a diagonal spin-density matrix discharges
 Every Mellin moment of the model is available in closed form: the shape integrates to the Euler
 Beta value `a! b! / (a + b + 1)!` (`integral_betaShape`), so the `n`-th moment is
 `(n + a)! b! / (n + a + b + 1)!` (`mellinMoment_modelPdf`). Any density whose partons all carry
-the number density `1 / 2` and the momentum fraction `1 / 6`, rescaled parton by parton
-(`PDF.weight`) with weights summing to six, obeys the momentum sum rule
+one momentum fraction `c` and scale-independent number densities, rescaled parton by parton
+(`PDF.weight`) with weights `w` such that `(∑ w) c = 1`, obeys the momentum sum rule
 (`sum_mellinMoment_one_weight`) and carries the sum-rule bundle (`sumRuleAssumptionsWeight`): a
 model with prescribed valence targets. The shape `1 - x`, whose moments are
-`1 / ((n + 1) (n + 2))`, is one such density (`sumRuleAssumptionsWeightModelPdfZeroOne`).
+`1 / ((n + 1) (n + 2))`, is one such density, with `c = 1 / 6` and weights summing to six
+(`sumRuleAssumptionsWeightModelPdfZeroOne`).
 
 ## ii. Key results
 
@@ -66,10 +67,11 @@ the model are uniform in `a` and `b`, except for two specializations of the clos
 with the factorials evaluated, the form in which `simp` evaluates moments:
 `mellinMoment_modelPdf_zero_one` for the shape `1 - x` (`a = 0`, `b = 1`), on which the meson
 valence model is built, and `mellinMoment_modelPdf_zero_two` for the shape `(1 - x)^2` (`a = 0`,
-`b = 2`). The sum-rule bundle of a rescaled density is stated generally, for any density with the
-moments `1 / 2` and `1 / 6` (`sum_mellinMoment_one_weight`, `sumRuleAssumptionsWeight`), the total
-weight six being fixed by those moments; `sum_mellinMoment_one_weight_modelPdf_zero_one` and
-`sumRuleAssumptionsWeightModelPdfZeroOne` are its instances for the shape `1 - x`.
+`b = 2`). The sum-rule bundle of a rescaled density is stated generally, for any density whose
+partons carry one momentum fraction `c` and scale-independent number densities, rescaled by
+weights `w` with `(∑ w) c = 1` (`sum_mellinMoment_one_weight`, `sumRuleAssumptionsWeight`);
+`sum_mellinMoment_one_weight_modelPdf_zero_one` and `sumRuleAssumptionsWeightModelPdfZeroOne` are
+its instances for the shape `1 - x`, of moments `1 / 2` and `1 / 6`, at weights summing to six.
 
 -/
 
@@ -241,33 +243,31 @@ lemma mellinMoment_modelPdf_succ_left (Flavor : Type) (a b n : ℕ) (i : Flavor)
       mellinMoment (modelPdf Flavor a b) (n + 1) i Q2 := by
   rw [mellinMoment_modelPdf, mellinMoment_modelPdf, show n + (a + 1) = n + 1 + a by omega]
 
-/-- **The momentum sum rule for a rescaled density of momentum fraction `1 / 6`.** If every parton
-of `f` carries the momentum fraction `1 / 6` at every scale, rescaling `f` by weights summing to
-six puts unit total momentum on the density. -/
-lemma sum_mellinMoment_one_weight [Fintype Flavor] {f : Pdf Flavor} {w : Flavor → ℝ}
-    (h1 : ∀ i Q2, mellinMoment f 1 i Q2 = 1 / 6) (hw : ∑ i, w i = 6) (Q2 : ℝ) :
+/-- **The momentum sum rule for a rescaled density of uniform momentum fraction.** If every parton
+of `f` carries the same momentum fraction `c` at every scale, rescaling `f` by weights `w` with
+`(∑ w) c = 1` puts unit total momentum on the density. -/
+lemma sum_mellinMoment_one_weight [Fintype Flavor] {f : Pdf Flavor} {w : Flavor → ℝ} {c : ℝ}
+    (h1 : ∀ i Q2, mellinMoment f 1 i Q2 = c) (hw : (∑ i, w i) * c = 1) (Q2 : ℝ) :
     ∑ i, mellinMoment (weight w f) 1 i Q2 = 1 := by
   simp only [mellinMoment_weight, h1, ← Finset.sum_mul, hw]
-  norm_num
 
-/-- **The sum-rule bundle of a rescaled density with the moments of `1 - x`**: if every parton of
-`f` carries number density `1 / 2` and momentum fraction `1 / 6` at every scale, rescaling `f` by
-weights summing to six gives a density carrying the sum-rule bundle `SumRuleAssumptions`, the
-valence target of each flavour being half its weight. -/
-def sumRuleAssumptionsWeight [Fintype Flavor] {f : Pdf Flavor} {w : Flavor → ℝ}
-    (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = 1 / 2) (h1 : ∀ i Q2, mellinMoment f 1 i Q2 = 1 / 6)
-    (hw : ∑ i, w i = 6) : SumRuleAssumptions (weight w f) where
+/-- **The sum-rule bundle of a rescaled density with uniform momentum fraction and
+scale-independent number densities**: if every parton `i` of `f` carries the number density
+`m₀ i` and the momentum fraction `c` at every scale, rescaling `f` by weights `w` with
+`(∑ w) c = 1` gives a density carrying the sum-rule bundle `SumRuleAssumptions`, the valence
+target of each flavour being its weight times its number density. -/
+def sumRuleAssumptionsWeight [Fintype Flavor] {f : Pdf Flavor} {w m₀ : Flavor → ℝ} {c : ℝ}
+    (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = m₀ i) (h1 : ∀ i Q2, mellinMoment f 1 i Q2 = c)
+    (hw : (∑ i, w i) * c = 1) : SumRuleAssumptions (weight w f) where
   momentum := sum_mellinMoment_one_weight h1 hw
-  valenceTarget i := w i / 2
-  valence i Q2 := by
-    rw [mellinMoment_weight, h0]
-    ring
+  valenceTarget i := w i * m₀ i
+  valence i Q2 := by rw [mellinMoment_weight, h0]
 
 @[simp]
-lemma sumRuleAssumptionsWeight_valenceTarget [Fintype Flavor] {f : Pdf Flavor} {w : Flavor → ℝ}
-    (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = 1 / 2) (h1 : ∀ i Q2, mellinMoment f 1 i Q2 = 1 / 6)
-    (hw : ∑ i, w i = 6) (i : Flavor) :
-    (sumRuleAssumptionsWeight h0 h1 hw).valenceTarget i = w i / 2 :=
+lemma sumRuleAssumptionsWeight_valenceTarget [Fintype Flavor] {f : Pdf Flavor}
+    {w m₀ : Flavor → ℝ} {c : ℝ} (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = m₀ i)
+    (h1 : ∀ i Q2, mellinMoment f 1 i Q2 = c) (hw : (∑ i, w i) * c = 1) (i : Flavor) :
+    (sumRuleAssumptionsWeight h0 h1 hw).valenceTarget i = w i * m₀ i :=
   rfl
 
 /-- **The momentum sum rule for a rescaled shape `1 - x`.** Rescaling the model with exponents
@@ -276,7 +276,7 @@ of weight carrying the momentum fraction `1 / 6`. -/
 lemma sum_mellinMoment_one_weight_modelPdf_zero_one [Fintype Flavor] {w : Flavor → ℝ}
     (hw : ∑ i, w i = 6) (Q2 : ℝ) :
     ∑ i, mellinMoment (weight w (modelPdf Flavor 0 1)) 1 i Q2 = 1 :=
-  sum_mellinMoment_one_weight (fun _ _ => by norm_num) hw Q2
+  sum_mellinMoment_one_weight (c := 1 / 6) (fun _ _ => by norm_num) (by rw [hw]; norm_num) Q2
 
 /-- **The sum-rule bundle of a rescaled shape `1 - x`**: the model with exponents `a = 0` and
 `b = 1`, rescaled by weights summing to six, carries the sum-rule bundle `SumRuleAssumptions`,
@@ -284,13 +284,14 @@ the valence target of each flavour being half its weight. -/
 def sumRuleAssumptionsWeightModelPdfZeroOne [Fintype Flavor] {w : Flavor → ℝ}
     (hw : ∑ i, w i = 6) :
     SumRuleAssumptions (weight w (modelPdf Flavor 0 1)) :=
-  sumRuleAssumptionsWeight (fun _ _ => by norm_num) (fun _ _ => by norm_num) hw
+  sumRuleAssumptionsWeight (m₀ := fun _ => 1 / 2) (c := 1 / 6) (fun _ _ => by norm_num)
+    (fun _ _ => by norm_num) (by rw [hw]; norm_num)
 
 @[simp]
 lemma sumRuleAssumptionsWeightModelPdfZeroOne_valenceTarget [Fintype Flavor] {w : Flavor → ℝ}
     (hw : ∑ i, w i = 6) (i : Flavor) :
     (sumRuleAssumptionsWeightModelPdfZeroOne hw).valenceTarget i = w i / 2 :=
-  rfl
+  mul_one_div (w i) 2
 
 /-! ### E. The spin-density model -/
 

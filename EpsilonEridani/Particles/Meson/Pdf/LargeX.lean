@@ -61,6 +61,9 @@ moments, so they cannot see the exponent.
 * `PseudoscalarMeson.hasLargeXExponent_valenceDensity_valenceModelPdf`,
   `PseudoscalarMeson.hasLargeXExponent_valenceDensity_countingRuleModelPdf`: for a flavoured meson
   their valence densities have exponents one and two.
+* `PseudoscalarMeson.not_countingRuleHypothesis_valenceModelPdf`,
+  `PseudoscalarMeson.countingRuleHypothesis_countingRuleModelPdf`: for a flavoured meson the valence
+  model violates the counting-rule hypothesis and the counting-rule model satisfies it.
 * `PseudoscalarMeson.not_forall_sumRules_imp_countingRuleHypothesis`,
   `PseudoscalarMeson.not_forall_sumRules_imp_not_countingRuleHypothesis`: for a flavoured meson the
   sum rules neither imply nor exclude the counting-rule hypothesis.
@@ -173,6 +176,14 @@ theorem countingRuleModelPdf_apply (s : Species Flavor) (x Q2 : ℝ) :
       M.valenceModelWeight s * PDF.exponentTwoModelPdf (Species Flavor) s x Q2 :=
   (rfl)
 
+/-- The counting-rule model is the valence-model weighting (`PDF.weight`) of the shape
+`(2/3) (1 - x)^2 (1 + 5 x)`, so that statements about weighted densities apply to it outside this
+module. -/
+theorem countingRuleModelPdf_eq_weight :
+    M.countingRuleModelPdf =
+      PDF.weight M.valenceModelWeight (PDF.exponentTwoModelPdf (Species Flavor)) :=
+  (rfl)
+
 /-- The counting-rule model satisfies the density assumptions `PDF.Assumptions`: it is a
 non-negative weighting, species by species, of a density that does. -/
 theorem assumptions_countingRuleModelPdf : PDF.Assumptions M.countingRuleModelPdf :=
@@ -212,7 +223,8 @@ quark, the valence antiquark and the gluon carry a third of the meson's momentum
 runs over all species, the gluon included. -/
 theorem sum_mellinMoment_one_countingRuleModelPdf [Fintype Flavor] (Q2 : ℝ) :
     ∑ s, PDF.mellinMoment M.countingRuleModelPdf 1 s Q2 = 1 :=
-  PDF.sum_mellinMoment_one_weight (fun _ _ => by norm_num) M.sum_valenceModelWeight Q2
+  PDF.sum_mellinMoment_one_weight (PDF.mellinMoment_exponentTwoModelPdf_one _)
+    (by rw [M.sum_valenceModelWeight]; norm_num) Q2
 
 /-- **The counting-rule model carries the sum-rule bundle**, with the valence targets of the
 valence model, each species' target being half its weight. This is the bundle
@@ -220,14 +232,14 @@ valence model, each species' target being half its weight. This is the bundle
 weight, from which `sumRuleAssumptionsValenceModelPdf` also comes. -/
 def sumRuleAssumptionsCountingRuleModelPdf [Fintype Flavor] :
     PDF.SumRuleAssumptions M.countingRuleModelPdf :=
-  PDF.sumRuleAssumptionsWeight (fun _ _ => by norm_num) (fun _ _ => by norm_num)
-    M.sum_valenceModelWeight
+  PDF.sumRuleAssumptionsWeight (PDF.mellinMoment_exponentTwoModelPdf_zero _)
+    (PDF.mellinMoment_exponentTwoModelPdf_one _) (by rw [M.sum_valenceModelWeight]; norm_num)
 
 @[simp]
 theorem sumRuleAssumptionsCountingRuleModelPdf_valenceTarget [Fintype Flavor]
     (s : Species Flavor) :
     (M.sumRuleAssumptionsCountingRuleModelPdf).valenceTarget s = M.valenceModelWeight s / 2 :=
-  PDF.sumRuleAssumptionsWeight_valenceTarget _ _ M.sum_valenceModelWeight s
+  mul_one_div _ 2
 
 /-- For a flavoured meson, the valence density of the counting-rule model is
 `(4/3) (1 - x)^2 (1 + 5 x)` on the unit interval, at every scale. -/
@@ -247,6 +259,13 @@ theorem hasLargeXExponent_valenceDensity_countingRuleModelPdf
   rw [countingRuleModelPdf]
   exact M.hasLargeXExponent_valenceDensity_weight_valenceModelWeight hM
     (PDF.hasLargeXExponent_exponentTwoModelPdf (Species Flavor) (.quark M.valenceQuark) Q2)
+
+/-- **The counting-rule model satisfies the counting-rule hypothesis**, for a flavoured meson, at
+every scale. -/
+theorem countingRuleHypothesis_countingRuleModelPdf (hM : M.valenceQuark ≠ M.valenceAntiquark)
+    (Q0 : ℝ) : M.CountingRuleHypothesis M.countingRuleModelPdf Q0 :=
+  (M.countingRuleHypothesis_iff _ _).2
+    (M.hasLargeXExponent_valenceDensity_countingRuleModelPdf hM Q0)
 
 /-! ### Independence from the sum rules -/
 
@@ -269,9 +288,7 @@ theorem not_forall_sumRules_imp_not_countingRuleHypothesis [Fintype Flavor]
     ¬∀ f : PDF.Pdf (Species Flavor), PDF.Assumptions f → M.HasValenceNumbers f →
       PDF.SumRuleAssumptions f → ¬M.CountingRuleHypothesis f Q0 :=
   fun h => h _ M.assumptions_countingRuleModelPdf M.hasValenceNumbers_countingRuleModelPdf
-    M.sumRuleAssumptionsCountingRuleModelPdf
-    ((M.countingRuleHypothesis_iff _ _).2
-      (M.hasLargeXExponent_valenceDensity_countingRuleModelPdf hM Q0))
+    M.sumRuleAssumptionsCountingRuleModelPdf (M.countingRuleHypothesis_countingRuleModelPdf hM Q0)
 
 end PseudoscalarMeson
 

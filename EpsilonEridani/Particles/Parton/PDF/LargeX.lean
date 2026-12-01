@@ -29,9 +29,11 @@ endpoint has exponent `β` (`hasLargeXExponent_mul_one_sub_rpow`); in particular
 
 The moments do not see the exponent. The model `PDF.exponentTwoModelPdf ι` carries on every parton
 the shape `(2/3) (1 - x)^2 (1 + 5 x)`, which has the number and momentum moments `1/2` and `1/6`
-of `1 - x` (`mellinMoment_exponentTwoModelPdf`), so that rescaled by weights summing to six it
-carries the sum-rule bundle (`PDF.sumRuleAssumptionsWeight`) as the rescaled shape `1 - x` does;
-but it has exponent two (`hasLargeXExponent_exponentTwoModelPdf`) where `1 - x` has exponent one.
+of `1 - x` (`mellinMoment_exponentTwoModelPdf_zero`, `mellinMoment_exponentTwoModelPdf_one`, the
+cases `n = 0, 1` of `mellinMoment_exponentTwoModelPdf`), so that rescaled by weights summing to
+six it carries the sum-rule bundle (`PDF.sumRuleAssumptionsWeight`) as the rescaled shape `1 - x`
+does; but it has exponent two (`hasLargeXExponent_exponentTwoModelPdf`) where `1 - x` has exponent
+one.
 
 ## Main definitions
 
@@ -48,8 +50,10 @@ but it has exponent two (`hasLargeXExponent_exponentTwoModelPdf`) where `1 - x` 
   `(1 - x)^β` has exponent `β`.
 * `PDF.hasLargeXExponent_modelPdf`: the model density `x^a (1 - x)^b` has exponent `b`.
 * `PDF.exponentTwoModelPdf_apply_of_mem_Icc`: the model of exponent two in closed form.
-* `PDF.mellinMoment_exponentTwoModelPdf`, `PDF.hasLargeXExponent_exponentTwoModelPdf`: the model
-  of exponent two has the moments `n ≤ 1` of the shape `1 - x`, and exponent two.
+* `PDF.mellinMoment_exponentTwoModelPdf`: the moments of the model of exponent two.
+* `PDF.mellinMoment_exponentTwoModelPdf_zero`, `PDF.mellinMoment_exponentTwoModelPdf_one`,
+  `PDF.hasLargeXExponent_exponentTwoModelPdf`: the model of exponent two has the moments `1/2` and
+  `1/6` of the shape `1 - x` at `n = 0, 1`, and exponent two.
 
 ## References
 
@@ -226,6 +230,20 @@ lemma mellinMoment_exponentTwoModelPdf (n : ℕ) (i : ι) (Q2 : ℝ) :
   push_cast
   field_simp
   ring
+
+/-- **The model of exponent two has number density `1/2`**, that of the shape `1 - x`, at every
+parton and every scale. -/
+lemma mellinMoment_exponentTwoModelPdf_zero (i : ι) (Q2 : ℝ) :
+    mellinMoment (exponentTwoModelPdf ι) 0 i Q2 = 1 / 2 := by
+  rw [mellinMoment_exponentTwoModelPdf]
+  norm_num
+
+/-- **The model of exponent two has momentum fraction `1/6`**, that of the shape `1 - x`, at every
+parton and every scale. -/
+lemma mellinMoment_exponentTwoModelPdf_one (i : ι) (Q2 : ℝ) :
+    mellinMoment (exponentTwoModelPdf ι) 1 i Q2 = 1 / 6 := by
+  rw [mellinMoment_exponentTwoModelPdf]
+  norm_num
 
 /-- **The model of exponent two has large-`x` exponent two**, at every parton and every scale. -/
 theorem hasLargeXExponent_exponentTwoModelPdf (i : ι) (Q2 : ℝ) :
