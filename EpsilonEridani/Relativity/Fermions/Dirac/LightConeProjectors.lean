@@ -9,7 +9,6 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.BasicExtensions
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.LightConeBasis
 public import Mathlib.LinearAlgebra.Trace
-public import Physlib.Relativity.Fermions.Dirac.GammaMatrices
 
 /-!
 # Good and bad light-cone components of Dirac spinors
@@ -582,48 +581,6 @@ theorem apply_mem_range_badProjector_of_commute {a : Module.End ℂ Dirac}
     a χ ∈ range L.badProjector :=
   (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem a).1
     (L.isIdempotentElem_badProjector.commute_iff.1 h).1 χ hχ
-
-/-- `P₊ γ⁵ ψ = γ⁵ P₊ ψ`. -/
-theorem goodProjector_gamma5_apply (ψ : Dirac) :
-    L.goodProjector (gamma5 ψ) = gamma5 (L.goodProjector ψ) :=
-  L.goodProjector_apply_comm L.commute_goodProjector_gamma5 ψ
-
-/-- `P₋ γ⁵ ψ = γ⁵ P₋ ψ`. -/
-theorem badProjector_gamma5_apply (ψ : Dirac) :
-    L.badProjector (gamma5 ψ) = gamma5 (L.badProjector ψ) :=
-  L.badProjector_apply_comm L.commute_badProjector_gamma5 ψ
-
-/-- `P₊ /t ψ = /t P₊ ψ` for a transverse vector `t`. -/
-theorem goodProjector_gammaMatrix_apply_of_mem_transverse {t : Lorentz.Vector}
-    (ht : t ∈ L.transverse) (ψ : Dirac) :
-    L.goodProjector (gammaMatrix t ψ) = gammaMatrix t (L.goodProjector ψ) :=
-  L.goodProjector_apply_comm (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht) ψ
-
-/-- `P₋ /t ψ = /t P₋ ψ` for a transverse vector `t`. -/
-theorem badProjector_gammaMatrix_apply_of_mem_transverse {t : Lorentz.Vector}
-    (ht : t ∈ L.transverse) (ψ : Dirac) :
-    L.badProjector (gammaMatrix t ψ) = gammaMatrix t (L.badProjector ψ) :=
-  L.badProjector_apply_comm (L.commute_badProjector_gammaMatrix_of_mem_transverse ht) ψ
-
-/-- `P₊ P_L ψ = P_L P₊ ψ` for the left chiral projector `P_L = (1 - γ⁵) / 2`. -/
-theorem goodProjector_leftChiralProjector_apply (ψ : Dirac) :
-    L.goodProjector (leftChiralProjector ψ) = leftChiralProjector (L.goodProjector ψ) :=
-  L.goodProjector_apply_comm L.commute_goodProjector_leftChiralProjector ψ
-
-/-- `P₊ P_R ψ = P_R P₊ ψ` for the right chiral projector `P_R = (1 + γ⁵) / 2`. -/
-theorem goodProjector_rightChiralProjector_apply (ψ : Dirac) :
-    L.goodProjector (rightChiralProjector ψ) = rightChiralProjector (L.goodProjector ψ) :=
-  L.goodProjector_apply_comm L.commute_goodProjector_rightChiralProjector ψ
-
-/-- `P₋ P_L ψ = P_L P₋ ψ` for the left chiral projector `P_L = (1 - γ⁵) / 2`. -/
-theorem badProjector_leftChiralProjector_apply (ψ : Dirac) :
-    L.badProjector (leftChiralProjector ψ) = leftChiralProjector (L.badProjector ψ) :=
-  L.badProjector_apply_comm L.commute_badProjector_leftChiralProjector ψ
-
-/-- `P₋ P_R ψ = P_R P₋ ψ` for the right chiral projector `P_R = (1 + γ⁵) / 2`. -/
-theorem badProjector_rightChiralProjector_apply (ψ : Dirac) :
-    L.badProjector (rightChiralProjector ψ) = rightChiralProjector (L.badProjector ψ) :=
-  L.badProjector_apply_comm L.commute_badProjector_rightChiralProjector ψ
 
 /-- Chirality preserves the good spinors. -/
 theorem gamma5_apply_mem_range_goodProjector {χ : Dirac} (hχ : χ ∈ range L.goodProjector) :
