@@ -84,6 +84,9 @@ results; the physical case is three-dimensional space with
   the hard sphere of radius `R` about `c` and a unit direction, the path parameters from a point
   `x` of the ball form the interval from `0` to `√(⟪x - c, v⟫² + R² - ‖x - c‖²) - ⟪x - c, v⟫`, which
   is the geometric path length.
+* `pathParameters_Icc_one`, `geometricPathLength_Icc_one`: the slab `[0, L] ⊆ ℝ` along its
+  normal, the one-dimensional hard sphere: from a depth `x ∈ [0, L]` in the direction `1`, the
+  path parameters form the interval `[0, L - x]`, and the geometric path length is `L - x`.
 
 ## References
 
@@ -223,9 +226,8 @@ parameters by `r`. -/
 theorem pathParameters_smul {r : ℝ} (hr : 0 < r) :
     pathParameters (r • S) (r • x) v = r • pathParameters S x v := by
   ext s
-  rw [mem_smul_set_iff_inv_smul_mem₀ hr.ne', mem_pathParameters, mem_pathParameters,
-    mem_smul_set_iff_inv_smul_mem₀ hr.ne', smul_add, inv_smul_smul₀ hr.ne', smul_smul,
-    smul_eq_mul, inv_mul_eq_div, le_div_iff₀ hr, zero_mul]
+  simp only [mem_pathParameters, mem_smul_set_iff_inv_smul_mem₀ hr.ne', smul_add,
+    inv_smul_smul₀ hr.ne', smul_smul, smul_eq_mul, inv_mul_eq_div, le_div_iff₀ hr, zero_mul]
 
 /-- The geometric path length is homogeneous of degree one under a dilation of the geometry by
 `r > 0`: dilating the support and the production point by `r` multiplies the length by `r`.
@@ -460,6 +462,27 @@ theorem geometricPathLength_closedBall {c x v : F} {R : ℝ} (hx : x ∈ closedB
   rw [pathParameters_closedBall hx hv] at h0
   rw [geometricPathLength_def, pathParameters_closedBall hx hv, Real.volume_real_Icc_of_le h0.2,
     sub_zero]
+
+/-- The slab `[0, L] ⊆ ℝ` along its normal, the one-dimensional hard sphere of radius `L / 2`
+about `L / 2`: from a depth `x ∈ [0, L]` in the direction `1`, the path parameters inside the slab
+form the interval `[0, L - x]`. -/
+theorem pathParameters_Icc_one {L x : ℝ} (hx : x ∈ Icc 0 L) :
+    pathParameters (Icc 0 L) x 1 = Icc 0 (L - x) := by
+  have hL : Icc 0 L = closedBall (L / 2) (L / 2) := by
+    rw [Real.closedBall_eq_Icc, sub_self, add_halves]
+  have hL0 : 0 ≤ L / 2 := by linarith [hx.1, hx.2]
+  rw [hL] at hx ⊢
+  rw [pathParameters_closedBall hx norm_one, Real.inner_apply, Real.norm_eq_abs, sq_abs,
+    mul_one, add_sub_cancel_left, Real.sqrt_sq hL0]
+  congr 1
+  ring
+
+/-- At normal incidence a parton produced at depth `x ∈ [0, L]` of the slab `[0, L]` traverses
+the length `L - x`. -/
+theorem geometricPathLength_Icc_one {L x : ℝ} (hx : x ∈ Icc 0 L) :
+    geometricPathLength (Icc 0 L) x 1 = L - x := by
+  rw [geometricPathLength_def, pathParameters_Icc_one hx,
+    Real.volume_real_Icc_of_le (sub_nonneg.2 hx.2), sub_zero]
 
 end InnerProductSpace
 
