@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Basic
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.Basic
-import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Log.Basic
+import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
@@ -33,17 +33,15 @@ The organising identity is `photonFluxProfile_eq_integral`: for `ξ > 0`,
 a consequence of `hasDerivAt_photonFluxProfile`, which says that the derivative of the bracket is
 `-ξ K₁(ξ)²`. Everything else follows: the profile is positive on `(0, ∞)`
 (`photonFluxProfile_pos`) and strictly decreasing there (`strictAntiOn_photonFluxProfile`); it is
-suppressed at least like `exp (-2ξ)` at large `ξ` (`abs_photonFluxProfile_le_mul_exp_neg`, and
+suppressed at least like `exp (-2ξ)` at large `ξ`, up to an algebraic prefactor
+(`abs_photonFluxProfile_le_mul_exp_neg`, and
 `ChargedSource.abs_photonFlux_le_mul_exp_neg` for the spectrum), which is the coherence
 cutoff appearing as a decay rather than as a sharp edge; and it grows like `-log ξ` at small
 `ξ` (`isEquivalent_photonFluxProfile_neg_log`), so the spectrum behaves as the inverse photon
 energy times the logarithm of the ratio of the maximal photon energy `γ / b_min` to the actual one
 (`ChargedSource.isEquivalent_photonFlux_mul_log_div`). The charge enters only through
 the overall `Z²`, so two sources with the same Lorentz factor have spectra in the ratio of their
-squared charges (`ChargedSource.charge_sq_mul_photonFlux_eq_charge_sq_mul`). The
-integrand `t K₁(t)²` of the organising identity is, up to normalisation, the impact-parameter
-differential flux, so that identity is also what fixes the relative normalisation of the two
-forms of the spectrum.
+squared charges (`ChargedSource.charge_sq_mul_photonFlux_eq_charge_sq_mul`).
 
 The charge radius carried by `ChargedSource` plays no role here: this is the point-source
 spectrum, and `b_min` is an external cutoff on the impact parameter rather than a property of the
@@ -111,9 +109,9 @@ theorem hasDerivAt_photonFluxProfile {ξ : ℝ} (hξ : 0 < ξ) :
 theorem continuousOn_photonFluxProfile : ContinuousOn photonFluxProfile (Ioi 0) :=
   fun _ hξ ↦ (hasDerivAt_photonFluxProfile hξ).continuousAt.continuousWithinAt
 
-/-- The profile is suppressed at least like `exp (-2ξ)` at large argument, at the rate set by the
-decay bound of the two Bessel functions. This upper bound is the coherence cutoff of the
-point-source spectrum: a decay, not a sharp edge. -/
+/-- The profile is suppressed at least like `exp (-2ξ)` at large argument, up to an algebraic
+prefactor, at the rate set by the decay bound of the two Bessel functions. This upper bound is the
+coherence cutoff of the point-source spectrum: a decay, not a sharp edge. -/
 theorem abs_photonFluxProfile_le_mul_exp_neg {ξ : ℝ} (hξ : 0 < ξ) :
     |photonFluxProfile ξ| ≤ (1 + ξ) ^ 3 / ξ * exp (-(2 * ξ)) := by
   have hξne : ξ ≠ 0 := hξ.ne'
@@ -171,9 +169,8 @@ private theorem id_mul_besselK_one_sq_nonneg {ξ t : ℝ} (hξ : 0 < ξ) (ht : t
     0 ≤ t * besselK 1 t ^ 2 :=
   mul_nonneg (hξ.trans ht).le (sq_nonneg _)
 
-/-- **The profile is the tail integral of `t K₁(t)²`** on `(0, ∞)`. The integrand is, up to
-normalisation, the impact-parameter differential flux of the same point source, so this identity is
-what relates the integrated spectrum to its impact-parameter form. -/
+/-- **The profile is the tail integral of `t K₁(t)²`** on `(0, ∞)`:
+`photonFluxProfile ξ = ∫_ξ^∞ t K₁(t)² dt` for `ξ > 0`. -/
 theorem photonFluxProfile_eq_integral {ξ : ℝ} (hξ : 0 < ξ) :
     photonFluxProfile ξ = ∫ t in Ioi ξ, t * besselK 1 t ^ 2 := by
   rw [integral_Ioi_of_hasDerivAt_of_nonneg (continuousWithinAt_neg_photonFluxProfile hξ)
@@ -206,6 +203,11 @@ theorem photonFluxProfile_pos {ξ : ℝ} (hξ : 0 < ξ) : 0 < photonFluxProfile 
   exact (photonFluxProfile_nonneg (ξ + 1)).trans_lt
     (strictAntiOn_photonFluxProfile hξ (mem_Ioi.2 (by linarith)) (by linarith))
 
+/-- `IsEquivalent.mul` with both sides written as pointwise products. -/
+private theorem isEquivalent_fun_mul {l : Filter ℝ} {u u' v v' : ℝ → ℝ} (hu : u ~[l] u')
+    (hv : v ~[l] v') : (fun x ↦ u x * v x) ~[l] fun x ↦ u' x * v' x :=
+  hu.mul hv
+
 /-- **The profile is logarithmic at the origin:** `photonFluxProfile ξ ~ -log ξ` as `ξ → 0⁺`. -/
 theorem isEquivalent_photonFluxProfile_neg_log :
     photonFluxProfile ~[𝓝[>] (0 : ℝ)] fun ξ ↦ -log ξ := by
@@ -215,16 +217,14 @@ theorem isEquivalent_photonFluxProfile_neg_log :
   have hone : (fun ξ : ℝ ↦ ξ * besselK 1 ξ) ~[𝓝[>] (0 : ℝ)] Function.const ℝ (1 : ℝ) :=
     (isEquivalent_const_iff_tendsto one_ne_zero).2 tendsto_mul_besselK_one_nhdsGT_zero
   have hlead : (fun ξ : ℝ ↦ ξ * besselK 1 ξ * besselK 0 ξ) ~[𝓝[>] (0 : ℝ)] fun ξ ↦ -log ξ :=
-    ((hone.mul isEquivalent_besselK_zero_neg_log).congr_left
-      (Eventually.of_forall fun ξ ↦ by simp only [Pi.mul_apply])).congr_right
-      (Eventually.of_forall fun ξ ↦ by simp only [Pi.mul_apply, Function.const_apply, one_mul])
+    (isEquivalent_fun_mul hone isEquivalent_besselK_zero_neg_log).congr_right
+      (Eventually.of_forall fun ξ ↦ by simp only [Function.const_apply, one_mul])
   have hzero : Tendsto (fun ξ : ℝ ↦ ξ * besselK 0 ξ) (𝓝[>] 0) (𝓝 0) := by
     have hmul : ∀ ξ : ℝ, -(log ξ * ξ ^ (1 : ℝ)) = ξ * -log ξ := fun ξ ↦ by
       rw [Real.rpow_one]; ring
     have heq : (fun ξ : ℝ ↦ ξ * besselK 0 ξ) ~[𝓝[>] (0 : ℝ)] fun ξ : ℝ ↦ ξ * -log ξ :=
-      (((IsEquivalent.refl (u := fun ξ : ℝ ↦ ξ)).mul isEquivalent_besselK_zero_neg_log).congr_left
-        (Eventually.of_forall fun ξ ↦ by simp only [Pi.mul_apply])).congr_right
-        (Eventually.of_forall fun ξ ↦ by simp only [Pi.mul_apply])
+      isEquivalent_fun_mul (IsEquivalent.refl (u := fun ξ : ℝ ↦ ξ))
+        isEquivalent_besselK_zero_neg_log
     exact heq.tendsto_nhds_iff.2
       (by simpa only [hmul, neg_zero] using (tendsto_log_mul_rpow_nhdsGT_zero one_pos).neg)
   have hnorm : Tendsto (norm ∘ fun ξ : ℝ ↦ -log ξ) (𝓝[>] 0) atTop := by
@@ -312,11 +312,11 @@ theorem isEquivalent_photonFlux_mul_log_div (s : ChargedSource) (hγ : 0 < s.gam
     · filter_upwards [self_mem_nhdsWithin] with k (hk : 0 < k)
       exact mem_Ioi.2 (by positivity)
   have hprofile := isEquivalent_photonFluxProfile_neg_log.comp_tendsto hscale
-  refine ((IsEquivalent.refl (u := fun k : ℝ ↦ 2 * s.charge ^ 2 * α / π / k)).mul
+  refine (isEquivalent_fun_mul (IsEquivalent.refl (u := fun k : ℝ ↦ 2 * s.charge ^ 2 * α / π / k))
     hprofile).congr_left (Eventually.of_forall fun k ↦ ?_) |>.congr_right
       (Eventually.of_forall fun k ↦ ?_)
   · exact (photonFlux_def s α bMin k).symm
-  · simp only [Pi.mul_apply, Function.comp_apply]
+  · simp only [Function.comp_apply]
     rw [← log_inv, inv_div]
 
 end Kinematics.ChargedSource

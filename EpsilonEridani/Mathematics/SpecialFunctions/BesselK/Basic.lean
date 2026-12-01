@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Log.Basic
+import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -86,11 +86,12 @@ theorem besselK_def (ν x : ℝ) :
     besselK ν x = ∫ t in Ioi (0 : ℝ), exp (-(x * cosh t)) * cosh (ν * t) := (rfl)
 
 /-- The integral representation of `K₀(x)`, whose order factor `cosh (0 · t)` is `1`. -/
-theorem besselK_zero_eq (x : ℝ) : besselK 0 x = ∫ t in Ioi (0 : ℝ), exp (-(x * cosh t)) := by
+theorem besselK_zero_eq_integral (x : ℝ) :
+    besselK 0 x = ∫ t in Ioi (0 : ℝ), exp (-(x * cosh t)) := by
   simp [besselK_def]
 
 /-- The integral representation of `K₁(x)`, whose order factor `cosh (1 · t)` is `cosh t`. -/
-theorem besselK_one_eq (x : ℝ) :
+theorem besselK_one_eq_integral (x : ℝ) :
     besselK 1 x = ∫ t in Ioi (0 : ℝ), exp (-(x * cosh t)) * cosh t := by
   simp [besselK_def]
 
@@ -357,14 +358,13 @@ private theorem besselK_one_eq_add_integral {x : ℝ} (hx : 0 < x) :
         tendsto_atTop_mono (fun t ↦ by rw [cosh_eq]; nlinarith [exp_pos (-t)])
           ((tendsto_exp_atTop.atTop_div_const two_pos).const_mul_atTop hx)
       simpa using ((tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp hcosh)).neg.div_const x)
-  have hsplit (t : ℝ) : exp (-(x * cosh t)) * cosh (1 * t) =
+  have hsplit (t : ℝ) : exp (-(x * cosh t)) * cosh t =
       exp (-(x * cosh t)) * sinh t + exp (-(x * cosh t)) * exp (-t) := by
-    rw [one_mul]
     linear_combination exp (-(x * cosh t)) * cosh_sub_sinh t
   have hfirst : IntegrableOn (fun t ↦ exp (-(x * cosh t)) * sinh t) (Ioi 0) :=
     ((integrableOn_besselK_integrand 1 hx).sub hrem).congr_fun
-      (fun t _ ↦ by simp only [Pi.sub_apply, hsplit]; ring) measurableSet_Ioi
-  simp_rw [besselK_def, hsplit]
+      (fun t _ ↦ by simp only [Pi.sub_apply, one_mul, hsplit]; ring) measurableSet_Ioi
+  simp_rw [besselK_one_eq_integral, hsplit]
   rw [integral_add hfirst hrem, hsinh]
 
 /-- The leading singular term of `K₁` is a strict lower bound: `exp (-x) / x < K₁(x)`. -/
@@ -410,8 +410,8 @@ theorem tendsto_mul_besselK_one_nhdsGT_zero :
     calc x * besselK 1 x ≤ x * (exp (-x) * (1 + 1 / x)) := this
       _ = exp (-x) * (x + 1) := by field_simp
 
-/-- A logarithmic lower bound with the sharp coefficient: `-log x - 1 ≤ K_ν(x)` for `x > 0`,
-in every order. -/
+/-- A logarithmic lower bound, `-log x - 1 ≤ K_ν(x)` for `x > 0`, in every order; its coefficient
+of `-log x` is the sharp one for order zero. -/
 theorem neg_log_sub_one_le_besselK (ν : ℝ) {x : ℝ} (hx : 0 < x) :
     -log x - 1 ≤ besselK ν x := by
   -- Beyond `x = 1` the bound is negative; below it, the integrand is at least `1 - x exp t` on
@@ -491,7 +491,7 @@ theorem besselK_zero_le_log_two_div_add_exp_neg_one {x : ℝ} (hx : 0 < x) (hx2 
       _ = exp (-1) := by
           rw [integral_const_mul, integral_exp_neg_Ioi]
           simp [← exp_add]
-  rw [besselK_zero_eq, hsplit]
+  rw [besselK_zero_eq_integral, hsplit]
   linarith
 
 /-- Every `K_ν` diverges at the origin. -/
