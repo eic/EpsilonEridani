@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Exp
 
 /-!
 # Ground-state matrix elements from Euclidean two- and three-point correlators
@@ -152,20 +153,21 @@ theorem threePointWeight_self (O : ι → ι → ℂ) (n : ι) :
   rw [threePointWeight_def]
   ring
 
-/-- The excited-state weight `K₂(t₀) = ∑ₙ |Z n|² e^{-(E n - E₀) t₀} - |Z₀|²` of the two-point
-correlator relative to the state `n₀`, at the reference time `t₀`: the contribution of the states
-other than `n₀` to `C₂(t₀) e^{E₀ t₀}` (see `hasSum_twoPointExcitedWeight`). As a `tsum` the sum is
-`0` where it does not converge, and the weight is then the nonpositive junk value `-|Z₀|²`;
+/-- The excited-state weight `K₂(t₀) = C₂(t₀) e^{E₀ t₀} - |Z₀|²` of the two-point correlator
+relative to the state `n₀`, at the reference time `t₀`: the contribution
+`∑_{n ≠ n₀} |Z n|² e^{-(E n - E₀) t₀}` of the states other than `n₀` to `C₂(t₀) e^{E₀ t₀}` (see
+`hasSum_twoPointExcitedWeight`). Where the two-point sum does not converge at `t₀`, `C₂(t₀)` is
+the junk value `0` and the weight the nonpositive junk value `-|Z₀|²`;
 `hasSum_twoPointExcitedWeight` and `twoPointExcitedWeight_nonneg` assume the convergence at `t₀`
 that rules this out. -/
 noncomputable def twoPointExcitedWeight (n₀ : ι) (t₀ : ℝ) : ℝ :=
-  ∑' n, ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - S.energy n₀) * t₀)) - ‖S.overlap n₀‖ ^ 2
+  S.twoPoint t₀ * Real.exp (S.energy n₀ * t₀) - ‖S.overlap n₀‖ ^ 2
 
-/-- The excited-state weight of the two-point correlator as a difference of sums. -/
+/-- The excited-state weight of the two-point correlator as the excess of `C₂(t₀) e^{E₀ t₀}` over
+the weight `|Z₀|²` of `n₀`. -/
 theorem twoPointExcitedWeight_def (n₀ : ι) (t₀ : ℝ) :
     S.twoPointExcitedWeight n₀ t₀ =
-      ∑' n, ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - S.energy n₀) * t₀)) -
-        ‖S.overlap n₀‖ ^ 2 :=
+      S.twoPoint t₀ * Real.exp (S.energy n₀ * t₀) - ‖S.overlap n₀‖ ^ 2 :=
   (rfl)
 
 /-- The excited-state weight
@@ -234,15 +236,6 @@ private theorem exp_mul_exp_le (h : S.HasSpectralGap n₀ Δ) {p : ι × ι} (hp
             (Real.exp_pos _).le zero_le_one
       _ ≤ _ := by rw [one_mul]; exact le_add_of_nonneg_right (Real.exp_pos _).le
 
-/-- Under a spectral gap, the exponential suppression `e^{-Δ (f a - r)}` of a quantity `f` that
-tends to infinity along a filter vanishes along that filter. -/
-private theorem tendsto_exp_neg_mul_sub (h : S.HasSpectralGap n₀ Δ) {α : Type*} {l : Filter α}
-    {f : α → ℝ} (hf : Tendsto f l atTop) (r : ℝ) :
-    Tendsto (fun a => Real.exp (-(Δ * (f a - r)))) l (𝓝 0) := by
-  have hsub : Tendsto (fun a => f a - r) l atTop := by
-    simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-r) hf
-  exact Real.tendsto_exp_neg_atTop_nhds_zero.comp (hsub.const_mul_atTop h.pos)
-
 end HasSpectralGap
 
 /-! ### The two-point correlator -/
@@ -267,15 +260,25 @@ theorem hasSum_twoPoint {E : ℝ} (hE : ∀ n, E ≤ S.energy n) {t₀ : ℝ}
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
   nlinarith [mul_le_mul_of_nonneg_right (hE n) (sub_nonneg.2 ht)]
 
-/-- For energies bounded below by `E`, the summands `|Z n|² e^{-(E n - E) t}`, each state decaying
-with its energy above `E`, sum to `C₂(t) e^{E t}` at every time `t` after a reference time `t₀` at
-which the two-point correlator converges. -/
+/-- At a time `t` at which the two-point correlator converges, the summands
+`|Z n|² e^{-(E n - F) t}`, each state decaying with its energy above a reference energy `F`, sum
+to `C₂(t) e^{F t}`. -/
+theorem hasSum_twoPoint_mul_exp_of_summable {t : ℝ}
+    (hs : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t))) (F : ℝ) :
+    HasSum (fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - F) * t)))
+      (S.twoPoint t * Real.exp (F * t)) := by
+  rw [twoPoint_def]
+  exact (hs.hasSum.mul_right _).congr_fun fun n => (twoPoint_term_mul_exp n F t).symm
+
+/-- For energies bounded below, the summands `|Z n|² e^{-(E n - F) t}`, each state decaying with
+its energy above a reference energy `F`, sum to `C₂(t) e^{F t}` at every time `t` after a
+reference time `t₀` at which the two-point correlator converges. -/
 theorem hasSum_twoPoint_mul_exp {E : ℝ} (hE : ∀ n, E ≤ S.energy n) {t₀ : ℝ}
     (hZ : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t₀))) {t : ℝ}
-    (ht : t₀ ≤ t) :
-    HasSum (fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - E) * t)))
-      (S.twoPoint t * Real.exp (E * t)) :=
-  ((hasSum_twoPoint hE hZ ht).mul_right _).congr_fun fun n => (twoPoint_term_mul_exp n E t).symm
+    (ht : t₀ ≤ t) (F : ℝ) :
+    HasSum (fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - F) * t)))
+      (S.twoPoint t * Real.exp (F * t)) :=
+  hasSum_twoPoint_mul_exp_of_summable (hasSum_twoPoint hE hZ ht).summable F
 
 /-- The excited-state weight `K₂(t₀)` of a two-point correlator converging at `t₀` is the sum over
 the states other than `n₀` of their weights `|Z n|² e^{-(E n - E₀) t₀}`. -/
@@ -284,27 +287,23 @@ theorem hasSum_twoPointExcitedWeight [DecidableEq ι] {t₀ : ℝ}
     HasSum (fun n => if n = n₀ then 0 else
         ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - S.energy n₀) * t₀)))
       (S.twoPointExcitedWeight n₀ t₀) := by
-  have h := (hZ.mul_right (Real.exp (S.energy n₀ * t₀))).congr fun n =>
-    twoPoint_term_mul_exp n (S.energy n₀) t₀
-  convert hasSum_ite_sub_hasSum h.hasSum n₀ using 1
+  convert hasSum_ite_sub_hasSum (hasSum_twoPoint_mul_exp_of_summable hZ (S.energy n₀)) n₀ using 1
   simp [twoPointExcitedWeight_def]
-
-/-- The excited-state weight of a two-point correlator converging at `t₀` is nonnegative. -/
-theorem twoPointExcitedWeight_nonneg {t₀ : ℝ}
-    (hZ : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t₀))) (n₀ : ι) :
-    0 ≤ S.twoPointExcitedWeight n₀ t₀ := by
-  classical
-  exact (hasSum_twoPointExcitedWeight hZ n₀).nonneg fun n => by split_ifs <;> positivity
 
 /-- Any state `n₀` saturates the two-point correlator from below: after its decay `e^{-E₀ t}` is
 divided out, a convergent two-point correlator is at least its weight `|Z₀|²`. -/
 theorem sq_norm_overlap_le_twoPoint_mul_exp {t : ℝ}
     (hs : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t))) (n₀ : ι) :
     ‖S.overlap n₀‖ ^ 2 ≤ S.twoPoint t * Real.exp (S.energy n₀ * t) := by
-  have := le_hasSum (hs.hasSum.mul_right (Real.exp (S.energy n₀ * t))) n₀
+  simpa using le_hasSum (hasSum_twoPoint_mul_exp_of_summable hs (S.energy n₀)) n₀
     fun n _ => by positivity
-  rw [twoPoint_def]
-  simpa [twoPoint_term_mul_exp] using this
+
+/-- The excited-state weight of a two-point correlator converging at `t₀` is nonnegative. -/
+theorem twoPointExcitedWeight_nonneg {t₀ : ℝ}
+    (hZ : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t₀))) (n₀ : ι) :
+    0 ≤ S.twoPointExcitedWeight n₀ t₀ := by
+  rw [twoPointExcitedWeight_def]
+  exact sub_nonneg.2 (sq_norm_overlap_le_twoPoint_mul_exp hZ n₀)
 
 /-- **Excited-state contamination of the two-point correlator.** Under a spectral gap `Δ`, after
 the ground-state decay `e^{-E₀ t}` is divided out, the two-point correlator at a time `t` after a
@@ -327,7 +326,7 @@ theorem twoPoint_mul_exp_sub_le (h : S.HasSpectralGap n₀ Δ) {t₀ : ℝ}
     · rw [mul_assoc, ← Real.exp_add]
       refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
       nlinarith [mul_nonneg (sub_nonneg.2 (h.add_le_energy n hn)) (sub_nonneg.2 ht)]
-  have h₁ := hasSum_ite_sub_hasSum (hasSum_twoPoint_mul_exp h.energy_le hZ ht) n₀
+  have h₁ := hasSum_ite_sub_hasSum (hasSum_twoPoint_mul_exp h.energy_le hZ ht (S.energy n₀)) n₀
   have h₂ := (hasSum_twoPointExcitedWeight hZ n₀).mul_right (Real.exp (-(Δ * (t - t₀))))
   simpa only [sub_self, zero_mul, neg_zero, Real.exp_zero, mul_one] using hasSum_le hle h₁ h₂
 
@@ -335,10 +334,9 @@ theorem twoPoint_mul_exp_sub_le (h : S.HasSpectralGap n₀ Δ) {t₀ : ℝ}
 some state. -/
 theorem twoPoint_pos {t : ℝ}
     (hs : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t)))
-    (h₀ : S.overlap n₀ ≠ 0) : 0 < S.twoPoint t := by
-  rw [twoPoint_def]
-  exact hs.tsum_pos (fun _ => by positivity) n₀
-    (mul_pos (pow_pos (norm_pos_iff.2 h₀) 2) (Real.exp_pos _))
+    (h₀ : S.overlap n₀ ≠ 0) : 0 < S.twoPoint t :=
+  (mul_pos_iff_of_pos_right (Real.exp_pos (S.energy n₀ * t))).1 <|
+    (pow_pos (norm_pos_iff.2 h₀) 2).trans_le (sq_norm_overlap_le_twoPoint_mul_exp hs n₀)
 
 /-- **Ground-state dominance.** Under a spectral gap, after the ground-state decay `e^{-E₀ t}` is
 divided out, a two-point correlator converging at some time `t₀` tends to the ground-state weight
@@ -351,7 +349,7 @@ theorem tendsto_twoPoint_mul_exp (h : S.HasSpectralGap n₀ Δ) {t₀ : ℝ}
       S.twoPointExcitedWeight n₀ t₀ * Real.exp (-(Δ * (t - t₀)))) atTop
         (𝓝 (‖S.overlap n₀‖ ^ 2)) := by
     simpa using tendsto_const_nhds.add <| tendsto_const_nhds.mul <|
-      h.tendsto_exp_neg_mul_sub tendsto_id t₀
+      Real.tendsto_exp_neg_mul_sub_nhds_zero h.pos tendsto_id t₀
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hK ?_ ?_
   · filter_upwards [eventually_ge_atTop t₀] with t ht
     exact sq_norm_overlap_le_twoPoint_mul_exp (hasSum_twoPoint h.energy_le hZ ht).summable n₀
@@ -373,7 +371,8 @@ private theorem threePoint_term_mul_exp (p : ι × ι) (E t τ : ℝ) :
 
 /-- The norm of a summand of the three-point correlator with a nonnegative time dependence `r`
 is the weight of its pair of states times `r`. -/
-theorem norm_overlap_mul_mul_conj_overlap_mul (p : ι × ι) {r : ℝ} (hr : 0 ≤ r) :
+theorem norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul (p : ι × ι) {r : ℝ}
+    (hr : 0 ≤ r) :
     ‖S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) * (r : ℂ)‖ =
       S.threePointWeight O p * r := by
   simp only [threePointWeight_def, norm_mul, Complex.norm_conj, Complex.norm_of_nonneg hr]
@@ -391,26 +390,26 @@ theorem hasSum_threePoint {E : ℝ} (hE : ∀ n, E ≤ S.energy n) {s₀ τ₀ :
   rw [threePoint_def]
   refine (Summable.of_norm_bounded (hO.mul_right
     (Real.exp (-(E * (t - τ - s₀))) * Real.exp (-(E * (τ - τ₀))))) fun p => ?_).hasSum
-  rw [norm_overlap_mul_mul_conj_overlap_mul p (by positivity), mul_assoc]
+  rw [norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul p (by positivity), mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (S.threePointWeight_nonneg O p)
   simp only [← Real.exp_add]
   refine Real.exp_le_exp.2 ?_
   nlinarith [mul_le_mul_of_nonneg_right (hE p.1) (sub_nonneg.2 hs),
     mul_le_mul_of_nonneg_right (hE p.2) (sub_nonneg.2 hτ)]
 
-/-- For energies bounded below by `E`, the summands of the three-point correlator with each pair
-of states decaying with its energies above `E` sum to `C₃(t, τ) e^{E t}` whenever `t - τ ≥ s₀` and
-`τ ≥ τ₀`, once the three-point correlator converges absolutely at `(s₀, τ₀)`. -/
+/-- For energies bounded below, the summands of the three-point correlator with each pair of
+states decaying with its energies above a reference energy `F` sum to `C₃(t, τ) e^{F t}` whenever
+`t - τ ≥ s₀` and `τ ≥ τ₀`, once the three-point correlator converges absolutely at `(s₀, τ₀)`. -/
 theorem hasSum_threePoint_mul_exp {E : ℝ} (hE : ∀ n, E ≤ S.energy n) {s₀ τ₀ : ℝ}
     (hO : Summable fun p => S.threePointWeight O p *
       (Real.exp (-(S.energy p.1 * s₀)) * Real.exp (-(S.energy p.2 * τ₀))))
-    {t τ : ℝ} (hτ : τ₀ ≤ τ) (hs : s₀ ≤ t - τ) :
+    {t τ : ℝ} (hτ : τ₀ ≤ τ) (hs : s₀ ≤ t - τ) (F : ℝ) :
     HasSum (fun p : ι × ι => S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) *
-        (Real.exp (-((S.energy p.1 - E) * (t - τ))) * Real.exp (-((S.energy p.2 - E) * τ)) :
+        (Real.exp (-((S.energy p.1 - F) * (t - τ))) * Real.exp (-((S.energy p.2 - F) * τ)) :
           ℝ))
-      (S.threePoint O t τ * (Real.exp (E * t) : ℂ)) :=
+      (S.threePoint O t τ * (Real.exp (F * t) : ℂ)) :=
   ((hasSum_threePoint hE hO hτ hs).mul_right _).congr_fun fun p =>
-    (threePoint_term_mul_exp p E t τ).symm
+    (threePoint_term_mul_exp p F t τ).symm
 
 /-- The excited-state weight `K₃(s₀, τ₀)` of a three-point correlator converging absolutely at
 `(s₀, τ₀)` is the sum over the pairs of states other than `(n₀, n₀)` of their weights
@@ -466,9 +465,9 @@ theorem norm_threePoint_mul_exp_sub_le (h : S.HasSpectralGap n₀ Δ) {s₀ τ�
   set g : ι × ι → ℂ := fun p => S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) *
     (e p : ℂ)
   have hg : ∀ p, ‖g p‖ = S.threePointWeight O p * e p := fun p =>
-    norm_overlap_mul_mul_conj_overlap_mul p (by positivity)
+    norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul p (by positivity)
   have hB : HasSum g (S.threePoint O t τ * (Real.exp (S.energy n₀ * t) : ℂ)) :=
-    hasSum_threePoint_mul_exp h.energy_le hO hτ hs
+    hasSum_threePoint_mul_exp h.energy_le hO hτ hs (S.energy n₀)
   have hg₀ : g (n₀, n₀) = (‖S.overlap n₀‖ : ℂ) ^ 2 * O n₀ n₀ := by
     simp only [g, e, sub_self, zero_mul, neg_zero, Real.exp_zero, mul_one, ofReal_one]
     rw [mul_right_comm, Complex.mul_conj']
@@ -506,8 +505,9 @@ theorem tendsto_threePoint_mul_exp (h : S.HasSpectralGap n₀ Δ) {s₀ τ₀ : 
   -- the suppression `e^{-Δ (τ - τ₀)} + e^{-Δ (t - τ - s₀)}` of the excited states vanishes
   have hbound : Tendsto (fun a => S.threePointExcitedWeight O n₀ s₀ τ₀ *
       (Real.exp (-(Δ * (τ a - τ₀))) + Real.exp (-(Δ * (t a - τ a - s₀))))) l (𝓝 0) := by
-    simpa using ((h.tendsto_exp_neg_mul_sub hτ τ₀).add
-      (h.tendsto_exp_neg_mul_sub htτ s₀)).const_mul (S.threePointExcitedWeight O n₀ s₀ τ₀)
+    simpa using ((Real.tendsto_exp_neg_mul_sub_nhds_zero h.pos hτ τ₀).add
+      (Real.tendsto_exp_neg_mul_sub_nhds_zero h.pos htτ s₀)).const_mul
+        (S.threePointExcitedWeight O n₀ s₀ τ₀)
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero' (Eventually.of_forall fun a => norm_nonneg _) ?_ hbound
   filter_upwards [hτ.eventually_ge_atTop τ₀, htτ.eventually_ge_atTop s₀] with a ha hta
