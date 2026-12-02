@@ -275,7 +275,7 @@ theorem sq_integral_abs_sub_sq_integral_le_variance_weight_mul (hg : AEMeasurabl
     (by simpa only [Pi.mul_apply] using hfg) hw
 
 /-- The variance-minimising proposal density `|f| / ∫ |f| dμ`. It is `0` when `∫ |f| dμ = 0`, in
-particular when `f` is not integrable; the optimality results assume `Integrable f μ` and
+particular when `|f|` is not integrable; the optimality results assume `Integrable f μ` and
 `∫ |f| dμ ≠ 0`. -/
 def optimalProposal (f : α → ℝ) (μ : Measure α) (x : α) : ℝ≥0∞ :=
   ENNReal.ofReal (|f x| / ∫ y, |f y| ∂μ)
@@ -325,9 +325,10 @@ theorem optimalProposal_eq_zero_iff (hf0 : ∫ x, |f x| ∂μ ≠ 0) {x : α} :
 
 /-- **The optimal proposal fixes the weight magnitude.** Against the optimal proposal the weight is
 `(∫ |f| dμ) · sign (f x)`, of constant magnitude wherever `f x ≠ 0`
-(`abs_weight_optimalProposal`). It takes priority over `weight_mul_apply`, so that
-`weight (f * O) (optimalProposal (f * O) μ) x` simplifies to its value. -/
-@[simp high]
+(`abs_weight_optimalProposal`). -/
+-- Not `@[simp]`: it would rewrite away the `weight f (optimalProposal f μ)` form in which the
+-- optimal-proposal results below are stated, and would give `weight (f * O) (optimalProposal
+-- (f * O) μ)` a different normal form from the equal `weight f (optimalProposal (f * O) μ) * O`.
 theorem weight_optimalProposal_apply (f : α → ℝ) (μ : Measure α) (x : α) :
     weight f (optimalProposal f μ) x = (∫ y, |f y| ∂μ) * Real.sign (f x) := by
   rw [weight_apply, toReal_optimalProposal]
@@ -340,10 +341,8 @@ theorem weight_optimalProposal_apply (f : α → ℝ) (μ : Measure α) (x : α)
   · rw [abs_of_pos h, Real.sign_of_pos h]
     field_simp [h.ne']
 
-/-- Against the optimal proposal the weight is `(∫ |f| dμ) · sign f`, as functions. It takes
-priority over `weight_mul`, so that `weight (f * O) (optimalProposal (f * O) μ)` simplifies to its
-value. -/
-@[simp high]
+/-- Against the optimal proposal the weight is `(∫ |f| dμ) · sign f`, as functions. -/
+-- Not `@[simp]`, for the same reason as `weight_optimalProposal_apply`.
 theorem weight_optimalProposal (f : α → ℝ) (μ : Measure α) :
     weight f (optimalProposal f μ) = fun x => (∫ y, |f y| ∂μ) * Real.sign (f x) :=
   funext (weight_optimalProposal_apply f μ)
@@ -355,9 +354,9 @@ theorem abs_weight_optimalProposal {x : α} (hx : f x ≠ 0) :
   rw [weight_optimalProposal_apply, abs_mul, abs_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
   rcases Real.sign_apply_eq_of_ne_zero _ hx with h | h <;> simp [h]
 
-/-- Against the optimal proposal, `f² / g` is `(∫ |f| dμ) |f|`. It is a pre-order (`↓`) simp
-lemma so that it fires before `toReal_optimalProposal` rewrites the denominator, which would
-otherwise leave `f x ^ 2 / (|f x| / ∫ |f| dμ)` and lose the case split on `f x = 0`. -/
+/-- Against the optimal proposal, `f² / g` is `(∫ |f| dμ) |f|`. -/
+-- Pre-order (`↓`) so that it fires before `toReal_optimalProposal` rewrites the denominator, which
+-- would leave `f x ^ 2 / (|f x| / ∫ |f| dμ)` and lose the case split on `f x = 0`.
 @[simp↓]
 theorem sq_div_toReal_optimalProposal (f : α → ℝ) (μ : Measure α) (x : α) :
     f x ^ 2 / (optimalProposal f μ x).toReal = (∫ y, |f y| ∂μ) * |f x| := by
