@@ -360,11 +360,11 @@ variable {ι : Type}
 /-- When both moment integrands are integrable on the unit interval, the moment of the sum is the
 sum of the moments. -/
 lemma mellinMoment_add {f g : Pdf ι} {n : ℕ} {i : ι} {Q2 : ℝ}
-    (hf : MeasureTheory.IntegrableOn (fun x => x ^ n * f i x Q2) (Set.Icc 0 1))
-    (hg : MeasureTheory.IntegrableOn (fun x => x ^ n * g i x Q2) (Set.Icc 0 1)) :
+    (hf : IntervalIntegrable (fun x => x ^ n * f i x Q2) MeasureTheory.volume 0 1)
+    (hg : IntervalIntegrable (fun x => x ^ n * g i x Q2) MeasureTheory.volume 0 1) :
     mellinMoment (f + g) n i Q2 = mellinMoment f n i Q2 + mellinMoment g n i Q2 := by
-  simp only [mellinMoment, Pi.add_apply, mul_add]
-  exact MeasureTheory.integral_add hf hg
+  simp only [mellinMoment_eq_intervalIntegral, Pi.add_apply, mul_add]
+  exact intervalIntegral.integral_add hf hg
 
 /-- The sum of two densities satisfying the physical half of the assumptions satisfies it. -/
 lemma IsPartonDensity.add {f g : Pdf ι} (hf : IsPartonDensity f) (hg : IsPartonDensity g) :
