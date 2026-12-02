@@ -51,7 +51,7 @@ The variance results additionally assume a normalised proposal (`∫⁻ g dμ = 
   `(∫ |f O| dμ)² - (∫ f O dμ)²`, with equality for the proposal `|f O| / ∫ |f O| dμ`, which has
   zero variance when `f O ≥ 0` (`variance_weight_mul_optimalProposal_eq_zero_of_nonneg`).
 
-For the estimator built from draws `X i`:
+For an integrable target density `f` and the estimator built from draws `X i`:
 
 * `integral_inv_mul_sum_weight`: for any draws with the proposal law, independent or not, the
   average `(1/n) ∑_{i < n} weight f g (X i)` has expectation `∫ f dμ` for every `n ≥ 1`.
@@ -355,7 +355,10 @@ theorem abs_weight_optimalProposal {x : α} (hx : f x ≠ 0) :
   rw [weight_optimalProposal_apply, abs_mul, abs_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
   rcases Real.sign_apply_eq_of_ne_zero _ hx with h | h <;> simp [h]
 
-/-- Against the optimal proposal, `f² / g` is `(∫ |f| dμ) |f|`. -/
+/-- Against the optimal proposal, `f² / g` is `(∫ |f| dμ) |f|`. It is a pre-order (`↓`) simp
+lemma so that it fires before `toReal_optimalProposal` rewrites the denominator, which would
+otherwise leave `f x ^ 2 / (|f x| / ∫ |f| dμ)` and lose the case split on `f x = 0`. -/
+@[simp↓]
 theorem sq_div_toReal_optimalProposal (f : α → ℝ) (μ : Measure α) (x : α) :
     f x ^ 2 / (optimalProposal f μ x).toReal = (∫ y, |f y| ∂μ) * |f x| := by
   rw [toReal_optimalProposal]
@@ -408,7 +411,7 @@ theorem variance_weight_optimalProposal_eq_zero_of_nonneg (hf : Integrable f μ)
     integral_congr_ae (hpos.mono fun x hx => abs_of_nonneg hx), sub_self]
 
 /-- For an observable with `f O ≥ 0`, the optimal proposal `|f O| / ∫ |f O| dμ` gives the
-weighted value `weight f g * O` zero variance. -/
+weighted value `weight f (optimalProposal (f * O) μ) * O` zero variance. -/
 theorem variance_weight_mul_optimalProposal_eq_zero_of_nonneg {O : α → ℝ}
     (hf : Integrable (f * O) μ) (hf0 : ∫ x, |f x * O x| ∂μ ≠ 0) (hpos : 0 ≤ᵐ[μ] f * O) :
     variance (weight f (optimalProposal (f * O) μ) * O)
@@ -445,9 +448,9 @@ section Estimator
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → α}
 
-/-- **The estimator is unbiased for every sample size.** For draws `X i` from the proposal law,
-the average weight of the first `n ≥ 1` draws has expectation `∫ f dμ`. No independence is
-needed. -/
+/-- **The estimator is unbiased for every sample size.** For an integrable target density `f` and
+draws `X i` from the proposal law, the average weight of the first `n ≥ 1` draws has expectation
+`∫ f dμ`. No independence is needed. -/
 theorem integral_inv_mul_sum_weight (hf : Integrable f μ) (hg : AEMeasurable g μ)
     (hg_top : ∀ᵐ x ∂μ, g x < ∞) (hfg : ∀ᵐ x ∂μ, g x = 0 → f x = 0)
     (hX : ∀ i, HasLaw (X i) (μ.withDensity g) P) {n : ℕ} (hn : n ≠ 0) :
@@ -455,9 +458,10 @@ theorem integral_inv_mul_sum_weight (hf : Integrable f μ) (hg : AEMeasurable g 
   simpa only [smul_eq_mul, integral_weight hg hg_top hfg] using
     MonteCarlo.integral_inv_smul_sum ((integrable_weight_iff hg hg_top hfg).2 hf) hX hn
 
-/-- **The estimator converges almost surely.** For pairwise independent draws `X i` from the
-proposal law, the average weight `(1/n) ∑_{i < n} weight f g (X i)` converges almost surely to
-`∫ f dμ`. This is Mathlib's strong law of large numbers applied to the weights. -/
+/-- **The estimator converges almost surely.** For an integrable target density `f` and pairwise
+independent draws `X i` from the proposal law, the average weight
+`(1/n) ∑_{i < n} weight f g (X i)` converges almost surely to `∫ f dμ`. This is Mathlib's
+strong law of large numbers applied to the weights. -/
 theorem ae_tendsto_inv_mul_sum_weight (hf : Integrable f μ) (hg : AEMeasurable g μ)
     (hg_top : ∀ᵐ x ∂μ, g x < ∞) (hfg : ∀ᵐ x ∂μ, g x = 0 → f x = 0)
     (hX : ∀ i, HasLaw (X i) (μ.withDensity g) P) (hindep : Pairwise ((· ⟂ᵢ[P] ·) on X)) :
