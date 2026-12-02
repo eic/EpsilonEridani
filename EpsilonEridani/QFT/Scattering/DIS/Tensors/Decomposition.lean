@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 
 /-!
 # The three invariant coefficients of the hadronic tensor
@@ -75,7 +76,8 @@ namespace Tensors
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
-open LinearMap.BilinForm (linMulLin)
+open LinearMap.BilinForm (inv_two_smul_add_flip_of_isSymm_of_isAlt
+  inv_two_smul_sub_flip_of_isSymm_of_isAlt linMulLin)
 
 namespace Hadronic
 
@@ -146,14 +148,14 @@ theorem inv_two_smul_fromF1F2_add_smul_add_flip {A : Bilin V} (hSymm : g.IsSymm)
     (F1 F2 c : ℝ) :
     (2 : ℝ)⁻¹ • (fromF1F2 g K F1 F2 + c • A + (fromF1F2 g K F1 F2 + c • A).flip) =
       fromF1F2 g K F1 F2 :=
-  Bilin.inv_two_smul_add_flip_of_isSymm_of_isAlt (fromF1F2_isSymm g K hSymm F1 F2) hA c
+  inv_two_smul_add_flip_of_isSymm_of_isAlt (fromF1F2_isSymm g K hSymm F1 F2) hA c
 
 /-- The antisymmetric part of the transverse pair plus a multiple of an alternating structure is
 the alternating term. -/
 theorem inv_two_smul_fromF1F2_add_smul_sub_flip {A : Bilin V} (hSymm : g.IsSymm) (hA : A.IsAlt)
     (F1 F2 c : ℝ) :
     (2 : ℝ)⁻¹ • (fromF1F2 g K F1 F2 + c • A - (fromF1F2 g K F1 F2 + c • A).flip) = c • A :=
-  Bilin.inv_two_smul_sub_flip_of_isSymm_of_isAlt (fromF1F2_isSymm g K hSymm F1 F2) hA c
+  inv_two_smul_sub_flip_of_isSymm_of_isAlt (fromF1F2_isSymm g K hSymm F1 F2) hA c
 
 /-!
 ## Existence and uniqueness of the three coefficients

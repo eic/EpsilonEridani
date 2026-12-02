@@ -11,6 +11,8 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearMap
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 /-!
 
@@ -97,7 +99,9 @@ namespace Tensors
 variable (V : Type) [AddCommGroup V] [Module ℝ V]
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
-open LinearMap.BilinForm (linMulLin linMulLin_apply)
+open LinearMap.BilinForm (apply_smul_sqrt_div_self flip_add_smul_of_isSymm_of_isAlt
+  inv_two_smul_add_flip_of_isSymm_of_isAlt inv_two_smul_sub_flip_of_isSymm_of_isAlt linMulLin
+  linMulLin_apply)
 
 namespace Leptonic
 
@@ -261,7 +265,7 @@ lemma lMuNuVA_flip (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Kinema
     (lMuNuVA g ε K cV cA).flip
       = (cV ^ 2 + cA ^ 2) • lMuNu g K - (2 * cV * cA) • lMuNuOdd ε K := by
   rw [lMuNuVA_def]
-  exact Bilin.flip_add_smul_of_isSymm_of_isAlt ((lMuNu_isSymm g K hSymm).smul _)
+  exact flip_add_smul_of_isSymm_of_isAlt ((lMuNu_isSymm g K hSymm).smul _)
     (isAlt_lMuNuOdd ε K) _
 
 /-- The symmetric part of the vector/axial-vector leptonic tensor is `(c_V² + c_A²) lMuNu`. -/
@@ -270,7 +274,7 @@ theorem inv_two_smul_lMuNuVA_add_flip (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[�
     (2 : ℝ)⁻¹ • (lMuNuVA g ε K cV cA + (lMuNuVA g ε K cV cA).flip)
       = (cV ^ 2 + cA ^ 2) • lMuNu g K := by
   rw [lMuNuVA_def]
-  exact Bilin.inv_two_smul_add_flip_of_isSymm_of_isAlt ((lMuNu_isSymm g K hSymm).smul _)
+  exact inv_two_smul_add_flip_of_isSymm_of_isAlt ((lMuNu_isSymm g K hSymm).smul _)
     (isAlt_lMuNuOdd ε K) _
 
 /-- The antisymmetric part of the vector/axial-vector leptonic tensor is `2 c_V c_A` times the
@@ -280,7 +284,7 @@ theorem inv_two_smul_lMuNuVA_sub_flip (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[�
     (2 : ℝ)⁻¹ • (lMuNuVA g ε K cV cA - (lMuNuVA g ε K cV cA).flip)
       = (2 * cV * cA) • lMuNuOdd ε K := by
   rw [lMuNuVA_def]
-  exact Bilin.inv_two_smul_sub_flip_of_isSymm_of_isAlt ((lMuNu_isSymm g K hSymm).smul _)
+  exact inv_two_smul_sub_flip_of_isSymm_of_isAlt ((lMuNu_isSymm g K hSymm).smul _)
     (isAlt_lMuNuOdd ε K) _
 
 /-- Contracting the vector/axial-vector leptonic tensor with `q = k - k'` in the first slot
@@ -923,7 +927,7 @@ private lemma covariant_spectator_apply_self (g : Bilin V) (K : DisKinematics V)
   have hs : s ^ 2 * g u u = g e e := by
     rw [Real.sq_sqrt (div_nonneg_of_nonpos hee.le huu.le), div_mul_cancel₀ _ huu.ne]
   have hsu : g e e = g (s • u) (s • u) :=
-    (Bilin.apply_smul_sqrt_div_self g huu.ne (div_nonneg_of_nonpos hee.le huu.le)).symm
+    (apply_smul_sqrt_div_self g huu.ne (div_nonneg_of_nonpos hee.le huu.le)).symm
   obtain ⟨f, hf, hfe⟩ := hS.transitive e (s • u) heq heT
     (by rw [map_smul, huq, smul_zero]) (by rw [map_smul, huT, smul_zero]) hsu
   have h := hW f hf e e

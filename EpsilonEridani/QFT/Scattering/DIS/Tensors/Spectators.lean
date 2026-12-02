@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith, Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
@@ -264,7 +265,7 @@ lemma SpectatorPair.equalizeNorms_self_eq (hP : SpectatorPair g K)
     g (hP.equalizeNorms hsign).e₁ (hP.equalizeNorms hsign).e₁ =
       g (hP.equalizeNorms hsign).e₂ (hP.equalizeNorms hsign).e₂ := by
   rw [equalizeNorms_e₁, equalizeNorms_e₂,
-    Bilin.apply_smul_sqrt_div_self g hP.e₂_self_ne_zero (hP.equalizeNorms_div_pos hsign).le]
+    g.apply_smul_sqrt_div_self hP.e₂_self_ne_zero (hP.equalizeNorms_div_pos hsign).le]
 
 /-- A `SpectatorPlane` whose two directions have norms of the same sign, with `e₂` rescaled as in
 `SpectatorPair.equalizeNorms`; it is still a frame. -/
