@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Exp
 
 /-!
 # Ground-state matrix elements from Euclidean two- and three-point correlators
@@ -147,7 +146,6 @@ theorem threePointWeight_nonneg (O : ι → ι → ℂ) (p : ι × ι) : 0 ≤ S
   positivity
 
 /-- The weight of a pair of equal states `(n, n)` is `|Z n|² ‖⟨n|O|n⟩‖`. -/
-@[simp]
 theorem threePointWeight_self (O : ι → ι → ℂ) (n : ι) :
     S.threePointWeight O (n, n) = ‖S.overlap n‖ ^ 2 * ‖O n n‖ := by
   rw [threePointWeight_def]
@@ -270,16 +268,6 @@ theorem hasSum_twoPoint_mul_exp_of_summable {t : ℝ}
   rw [twoPoint_def]
   exact (hs.hasSum.mul_right _).congr_fun fun n => (twoPoint_term_mul_exp n F t).symm
 
-/-- For energies bounded below, the summands `|Z n|² e^{-(E n - F) t}`, each state decaying with
-its energy above a reference energy `F`, sum to `C₂(t) e^{F t}` at every time `t` after a
-reference time `t₀` at which the two-point correlator converges. -/
-theorem hasSum_twoPoint_mul_exp {E : ℝ} (hE : ∀ n, E ≤ S.energy n) {t₀ : ℝ}
-    (hZ : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t₀))) {t : ℝ}
-    (ht : t₀ ≤ t) (F : ℝ) :
-    HasSum (fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - F) * t)))
-      (S.twoPoint t * Real.exp (F * t)) :=
-  hasSum_twoPoint_mul_exp_of_summable (hasSum_twoPoint hE hZ ht).summable F
-
 /-- The excited-state weight `K₂(t₀)` of a two-point correlator converging at `t₀` is the sum over
 the states other than `n₀` of their weights `|Z n|² e^{-(E n - E₀) t₀}`. -/
 theorem hasSum_twoPointExcitedWeight [DecidableEq ι] {t₀ : ℝ}
@@ -326,7 +314,8 @@ theorem twoPoint_mul_exp_sub_le (h : S.HasSpectralGap n₀ Δ) {t₀ : ℝ}
     · rw [mul_assoc, ← Real.exp_add]
       refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
       nlinarith [mul_nonneg (sub_nonneg.2 (h.add_le_energy n hn)) (sub_nonneg.2 ht)]
-  have h₁ := hasSum_ite_sub_hasSum (hasSum_twoPoint_mul_exp h.energy_le hZ ht (S.energy n₀)) n₀
+  have h₁ := hasSum_ite_sub_hasSum (hasSum_twoPoint_mul_exp_of_summable
+    (hasSum_twoPoint h.energy_le hZ ht).summable (S.energy n₀)) n₀
   have h₂ := (hasSum_twoPointExcitedWeight hZ n₀).mul_right (Real.exp (-(Δ * (t - t₀))))
   simpa only [sub_self, zero_mul, neg_zero, Real.exp_zero, mul_one] using hasSum_le hle h₁ h₂
 
@@ -348,8 +337,9 @@ theorem tendsto_twoPoint_mul_exp (h : S.HasSpectralGap n₀ Δ) {t₀ : ℝ}
   have hK : Tendsto (fun t => ‖S.overlap n₀‖ ^ 2 +
       S.twoPointExcitedWeight n₀ t₀ * Real.exp (-(Δ * (t - t₀)))) atTop
         (𝓝 (‖S.overlap n₀‖ ^ 2)) := by
-    simpa using tendsto_const_nhds.add <| tendsto_const_nhds.mul <|
-      Real.tendsto_exp_neg_mul_sub_nhds_zero h.pos tendsto_id t₀
+    simpa [sub_eq_add_neg] using tendsto_const_nhds.add <| tendsto_const_nhds.mul <|
+      Real.tendsto_exp_neg_atTop_nhds_zero.comp <|
+        (tendsto_atTop_add_const_right atTop (-t₀) tendsto_id).const_mul_atTop h.pos
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hK ?_ ?_
   · filter_upwards [eventually_ge_atTop t₀] with t ht
     exact sq_norm_overlap_le_twoPoint_mul_exp (hasSum_twoPoint h.energy_le hZ ht).summable n₀
@@ -371,7 +361,7 @@ private theorem threePoint_term_mul_exp (p : ι × ι) (E t τ : ℝ) :
 
 /-- The norm of a summand of the three-point correlator with a nonnegative time dependence `r`
 is the weight of its pair of states times `r`. -/
-theorem norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul (p : ι × ι) {r : ℝ}
+theorem norm_threePoint_term_eq_threePointWeight_mul (p : ι × ι) {r : ℝ}
     (hr : 0 ≤ r) :
     ‖S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) * (r : ℂ)‖ =
       S.threePointWeight O p * r := by
@@ -390,7 +380,7 @@ theorem hasSum_threePoint {E : ℝ} (hE : ∀ n, E ≤ S.energy n) {s₀ τ₀ :
   rw [threePoint_def]
   refine (Summable.of_norm_bounded (hO.mul_right
     (Real.exp (-(E * (t - τ - s₀))) * Real.exp (-(E * (τ - τ₀))))) fun p => ?_).hasSum
-  rw [norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul p (by positivity), mul_assoc]
+  rw [norm_threePoint_term_eq_threePointWeight_mul p (by positivity), mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (S.threePointWeight_nonneg O p)
   simp only [← Real.exp_add]
   refine Real.exp_le_exp.2 ?_
@@ -431,7 +421,7 @@ theorem hasSum_threePointExcitedWeight [DecidableEq ι] {s₀ τ₀ : ℝ}
       simp only [← Real.exp_add]
       ring_nf
   convert hasSum_ite_sub_hasSum h.hasSum (n₀, n₀) using 1
-  simp [threePointExcitedWeight_def]
+  simp [threePointExcitedWeight_def, threePointWeight_self]
 
 /-- The excited-state weight of a three-point correlator converging absolutely at `(s₀, τ₀)` is
 nonnegative. -/
@@ -465,7 +455,7 @@ theorem norm_threePoint_mul_exp_sub_le (h : S.HasSpectralGap n₀ Δ) {s₀ τ�
   set g : ι × ι → ℂ := fun p => S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) *
     (e p : ℂ)
   have hg : ∀ p, ‖g p‖ = S.threePointWeight O p * e p := fun p =>
-    norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul p (by positivity)
+    norm_threePoint_term_eq_threePointWeight_mul p (by positivity)
   have hB : HasSum g (S.threePoint O t τ * (Real.exp (S.energy n₀ * t) : ℂ)) :=
     hasSum_threePoint_mul_exp h.energy_le hO hτ hs (S.energy n₀)
   have hg₀ : g (n₀, n₀) = (‖S.overlap n₀‖ : ℂ) ^ 2 * O n₀ n₀ := by
@@ -505,8 +495,11 @@ theorem tendsto_threePoint_mul_exp (h : S.HasSpectralGap n₀ Δ) {s₀ τ₀ : 
   -- the suppression `e^{-Δ (τ - τ₀)} + e^{-Δ (t - τ - s₀)}` of the excited states vanishes
   have hbound : Tendsto (fun a => S.threePointExcitedWeight O n₀ s₀ τ₀ *
       (Real.exp (-(Δ * (τ a - τ₀))) + Real.exp (-(Δ * (t a - τ a - s₀))))) l (𝓝 0) := by
-    simpa using ((Real.tendsto_exp_neg_mul_sub_nhds_zero h.pos hτ τ₀).add
-      (Real.tendsto_exp_neg_mul_sub_nhds_zero h.pos htτ s₀)).const_mul
+    simpa [sub_eq_add_neg] using
+      ((Real.tendsto_exp_neg_atTop_nhds_zero.comp
+          ((tendsto_atTop_add_const_right l (-τ₀) hτ).const_mul_atTop h.pos)).add
+        (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+          ((tendsto_atTop_add_const_right l (-s₀) htτ).const_mul_atTop h.pos))).const_mul
         (S.threePointExcitedWeight O n₀ s₀ τ₀)
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero' (Eventually.of_forall fun a => norm_nonneg _) ?_ hbound
