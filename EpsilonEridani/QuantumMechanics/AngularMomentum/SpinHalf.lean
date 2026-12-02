@@ -30,14 +30,19 @@ For two spin-`1/2` systems the exchange identity `σ(1) · σ(2) = 2 P₁₂ - 1
 TensorProduct.comm` swaps the two tensor factors, gives the scalar product of their spins:
 `S(1) · S(2) = (2 P₁₂ - 1) / 4`. Their total spin squared is then
 `S² = S(1)² + S(2)² + 2 S(1) · S(2) = 1 + P₁₂`, twice the symmetrizer `TensorProduct.symmetrizer`
-of `ℂ² ⊗ ℂ²`. The total spin acts on `ℂ² ⊗ ℂ²` through the diagonal action
-`diagEnd X X = X ⊗ 1 + 1 ⊗ X` (`tensor_Jx`, `tensor_Jy`, `tensor_Jz`), which commutes with the
+of `ℂ² ⊗ ℂ²`. On the antisymmetric part, the spin-singlet channel, and the symmetric part, the
+spin-triplet channel, the total spin squared takes the values `S (S + 1) = 0` and `2`.
+
+Neither the invariance of these channels under the total spin nor its ingredients are proved in
+this file. The total spin acts on `ℂ² ⊗ ℂ²` through the diagonal action
+`diagEnd X X = X ⊗ 1 + 1 ⊗ X` (`tensor_Jx`, `tensor_Jy`, `tensor_Jz`, in
+`EpsilonEridani.QuantumMechanics.AngularMomentum.AdditionExtensions`), which commutes with the
 symmetrizer and the antisymmetrizer of the tensor square of any vector space
 (`PhyslibAlpha.Sl2.commute_diagEnd_self_symmetrizer`,
-`PhyslibAlpha.Sl2.commute_diagEnd_self_antisymmetrizer`), so the antisymmetric part, the
-spin-singlet channel, and the symmetric part, the spin-triplet channel, are invariant under the
-total spin.
-On them the total spin squared takes the values `S (S + 1) = 0` and `2`.
+`PhyslibAlpha.Sl2.commute_diagEnd_self_antisymmetrizer`, in
+`EpsilonEridani.Mathematics.RepresentationTheory.Sl2.TensorHighestWeightExtensions`); the two
+facts are combined into the invariance of both channels in
+`EpsilonEridani.QFT.Quarkonium.NRQCD.SpinDecomposition`.
 
 ## Implementation notes
 
