@@ -117,6 +117,15 @@ private theorem integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_mul_wei
   simp only [smul_eq_mul]
   ring
 
+/-- The exponential moment of the weight measure, in the existential `withDensity` form the
+weighted-`L²` machinery takes it. -/
+private theorem exists_pos_integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure_withDensity :
+    ∃ a : ℝ, 0 < a ∧ Integrable (fun x : ℝ => Real.exp (a * |x|))
+      ((volume.restrict (Set.Ioc (-1 : ℝ) 1)).withDensity
+        fun x => ENNReal.ofReal (1 - x ^ 2)) :=
+  ⟨1, one_pos, gegenbauerThreeHalvesMeasure_eq_withDensity ▸
+    integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure 1⟩
+
 /-- The `MemLp` obligation of the normalized family, the generic
 `TauCeti.memLp_two_bareNormalized` at `p n = C_n^{(3/2)}`, `c = gegenbauerThreeHalvesNormSq`. -/
 private theorem memLp_normalizedGegenbauerThreeHalves_withDensity (𝕜 : Type*) [RCLike 𝕜] (n : ℕ) :

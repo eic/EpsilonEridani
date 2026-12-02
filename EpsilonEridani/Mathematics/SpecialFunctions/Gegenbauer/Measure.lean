@@ -55,9 +55,7 @@ distinct. The squared norms then follow from the three-term recurrence, paired w
   in `ℝ≥0∞` and in `ℝ`; in particular it is a finite measure.
 * `ContinuousOn.integrable_gegenbauerThreeHalvesMeasure`: a function continuous on `[-1, 1]` is
   integrable for the measure, with
-  `EpsilonEridani.integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure` its exponential instance and
-  `EpsilonEridani.exists_pos_integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure_withDensity` the
-  form of that instance the weighted-`L²` machinery takes.
+  `EpsilonEridani.integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure` its exponential instance.
 * `EpsilonEridani.integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves`: the orthogonality
   relation, with the squared norms `EpsilonEridani.integral_gegenbauerThreeHalves_mul_self`.
 
@@ -170,15 +168,6 @@ theorem integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure (a : ℝ) :
     Integrable (fun x : ℝ => Real.exp (a * |x|)) gegenbauerThreeHalvesMeasure :=
   (Real.continuous_exp.comp
     (continuous_const.mul continuous_abs)).continuousOn.integrable_gegenbauerThreeHalvesMeasure
-
-/-- The exponential moment of the weight measure, in the existential `withDensity` form the
-weighted-`L²` machinery takes it. -/
-theorem exists_pos_integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure_withDensity :
-    ∃ a : ℝ, 0 < a ∧ Integrable (fun x : ℝ => Real.exp (a * |x|))
-      ((volume.restrict (Set.Ioc (-1 : ℝ) 1)).withDensity
-        fun x => ENNReal.ofReal (1 - x ^ 2)) :=
-  ⟨1, one_pos, gegenbauerThreeHalvesMeasure_eq_withDensity ▸
-    integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure 1⟩
 
 /-- A product of polynomial evaluations is integrable for `gegenbauerThreeHalvesMeasure`. -/
 private theorem integrable_eval_mul_eval (p q : ℝ[X]) :
