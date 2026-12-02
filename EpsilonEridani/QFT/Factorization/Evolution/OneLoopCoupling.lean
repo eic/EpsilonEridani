@@ -214,13 +214,15 @@ theorem isOneLoopRGSolution_oneLoopCouplingLogScale (β₀ a₀ : ℝ) :
     (hasDerivAt_oneLoopCouplingLogScale β₀ a₀ ht).hasDerivWithinAt
 
 /-- The one-loop coupling solves the one-loop renormalisation-group equation on the whole half
-line above its Landau log-scale, which for `β₀, a₀ > 0` is its maximal domain by
-`IsOneLoopRGSolution.subset_Ioi_add_landauLogScale`. -/
-theorem isOneLoopRGSolution_oneLoopCouplingLogScale_Ioi (h : 0 < β₀ * a₀) :
+line above its Landau log-scale. For `0 < β₀ a₀` this half line contains `t = 0` and is the
+maximal domain of the solution through `a(0) = a₀`, by
+`IsOneLoopRGSolution.subset_Ioi_add_landauLogScale`; for `β₀ a₀ < 0` it is the branch of the
+formula above the Landau log-scale, which does not contain `t = 0`. -/
+theorem isOneLoopRGSolution_oneLoopCouplingLogScale_Ioi (h : β₀ * a₀ ≠ 0) :
     IsOneLoopRGSolution β₀ (Ioi (landauLogScale β₀ a₀)) (oneLoopCouplingLogScale β₀ a₀) :=
   isOneLoopRGSolution_iff.2 <|
-    (isOneLoopRGSolution_iff.1 (isOneLoopRGSolution_oneLoopCouplingLogScale β₀ a₀)).mono fun _ ht =>
-      ((landauLogScale_lt_iff h).1 ht).ne'
+    (isOneLoopRGSolution_iff.1 (isOneLoopRGSolution_oneLoopCouplingLogScale β₀ a₀)).mono
+      fun _ ht hz => ht.ne' ((one_add_mul_eq_zero_iff_eq_landauLogScale h).1 hz)
 
 /-- A solution of the one-loop renormalisation-group equation on an open connected set that is
 nonzero somewhere on the set is nonzero everywhere on it: a coupling obeying the one-loop equation
@@ -324,16 +326,17 @@ theorem oneLoopCouplingLogScale_pos (hβ : 0 < β₀) (ha : 0 < a₀) (ht : land
   rw [oneLoopCouplingLogScale_def]
   exact div_pos ha ((landauLogScale_lt_iff (mul_pos hβ ha)).1 ht)
 
-/-- **The one-loop coupling decreases with the scale.** For `β₀ > 0` and a positive reference
-value, the coupling is strictly decreasing in `t = log (Q² / μ₀²)` above its Landau log-scale. -/
-theorem strictAntiOn_oneLoopCouplingLogScale (hβ : 0 < β₀) (ha : 0 < a₀) :
+/-- **The one-loop coupling decreases with the scale.** For `β₀ > 0` and a nonzero reference
+value, the coupling `(β₀ (t - t_Λ))⁻¹` is strictly decreasing in `t = log (Q² / μ₀²)` above its
+Landau log-scale. For a positive reference value this is the solution through `a(0) = a₀`; for a
+negative one it is the branch of the formula above the Landau log-scale, which does not contain
+`t = 0`. -/
+theorem strictAntiOn_oneLoopCouplingLogScale (hβ : 0 < β₀) (ha : a₀ ≠ 0) :
     StrictAntiOn (oneLoopCouplingLogScale β₀ a₀) (Ioi (landauLogScale β₀ a₀)) := by
   intro x hx y _ hxy
-  have hβa := mul_pos hβ ha
-  rw [oneLoopCouplingLogScale_def, oneLoopCouplingLogScale_def]
-  refine div_lt_div_of_pos_left ha ((landauLogScale_lt_iff hβa).1 hx) ?_
-  have := mul_lt_mul_of_pos_left hxy hβa
-  linarith
+  rw [oneLoopCouplingLogScale_eq_inv hβ.ne' ha, oneLoopCouplingLogScale_eq_inv hβ.ne' ha]
+  exact inv_strictAnti₀ (mul_pos hβ (sub_pos.2 hx))
+    (mul_lt_mul_of_pos_left (sub_lt_sub_right hxy _) hβ)
 
 /-- The exact remainder of the leading asymptotics `1 / (β₀ t)` of the one-loop coupling. -/
 theorem oneLoopCouplingLogScale_sub_inv (hβ : β₀ ≠ 0) (ht : t ≠ 0) (h : 1 + β₀ * a₀ * t ≠ 0) :
@@ -501,9 +504,10 @@ open EpsilonEridani.QFT.QCD
 
 /-- **The one-loop coupling of an `SU(N_c)` gauge theory decreases with the scale**, in the
 asymptotically free flavour window `2 n_f < 11 N_c`; for `N_c = 3` this is `n_f < 16.5`, so every
-physical flavour number. -/
+physical flavour number. For a positive (physical) reference value `a₀` this is the solution
+through `a(0) = a₀`; see `strictAntiOn_oneLoopCouplingLogScale` for the meaning when `a₀ < 0`. -/
 theorem strictAntiOn_oneLoopCouplingLogScale_beta0_suN {nC nF : ℝ} (h : 2 * nF < 11 * nC)
-    (ha : 0 < a₀) :
+    (ha : a₀ ≠ 0) :
     StrictAntiOn (oneLoopCouplingLogScale (beta0 (suNColorFactors nC nF)) a₀)
       (Ioi (landauLogScale (beta0 (suNColorFactors nC nF)) a₀)) :=
   strictAntiOn_oneLoopCouplingLogScale (isAsymptoticallyFree_suNColorFactors nC nF h) ha
