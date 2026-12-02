@@ -73,6 +73,13 @@ theorem momentF_def (F : ℝ → ℝ → ℝ) (w : ℝ → ℝ) (Q2 : ℝ) :
     momentF F w Q2 = ∫ x in (0 : ℝ)..1, w x * F x Q2 :=
   (rfl)
 
+/-- The weighted moment is `0` when its weighted integrand is not integrable on the unit
+interval. -/
+theorem momentF_eq_zero_of_not_intervalIntegrable {F : ℝ → ℝ → ℝ} {w : ℝ → ℝ} {Q2 : ℝ}
+    (h : ¬ IntervalIntegrable (fun x => w x * F x Q2) MeasureTheory.volume 0 1) :
+    momentF F w Q2 = 0 :=
+  intervalIntegral.integral_undef h
+
 /-- Two weighted moments agree when their weighted integrands agree on `(0, 1]`: the point `0`,
 where a `1/x` weight is singular, does not matter. -/
 theorem momentF_congr {F G : ℝ → ℝ → ℝ} {w v : ℝ → ℝ} {Q2 : ℝ}

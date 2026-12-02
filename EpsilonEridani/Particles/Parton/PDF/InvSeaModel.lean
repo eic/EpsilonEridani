@@ -19,7 +19,9 @@ cancel. `invSeaModelPdf a` is a density over the light-flavour partons in which 
 differences are therefore constants: `q_i - qbar_i` integrates to `2`, `1` and `0` for `u`, `d`
 and `s`, and the light-sea asymmetry is `dbar - ubar = a`. No species is integrable, so the model
 is not regular and each of its valence numbers, a difference of two zeroth moments that do not
-exist, is `0`.
+exist, is `0`. The model is the witness that a density can have integrable nonsinglet
+differences while no species is integrable: `PDF.Regularity` is strictly stronger than what sum
+rules on differences, such as the Gottfried sum rule, require.
 
 ## Main definitions
 

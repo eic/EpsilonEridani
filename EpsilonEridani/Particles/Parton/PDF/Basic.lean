@@ -54,6 +54,17 @@ lemma mellinMoment_sub_mellinMoment {f : Pdf Flavor} {n : ℕ} {i j : Flavor} {Q
     ← intervalIntegral.integral_sub hi hj]
   simp only [mul_sub]
 
+/-- The sum of two moments of the same order is the interval integral of the sum of the moment
+integrands, when both are integrable on the unit interval. -/
+lemma mellinMoment_add_mellinMoment {f : Pdf Flavor} {n : ℕ} {i j : Flavor} {Q2 : ℝ}
+    (hi : IntervalIntegrable (fun x => x ^ n * f i x Q2) MeasureTheory.volume 0 1)
+    (hj : IntervalIntegrable (fun x => x ^ n * f j x Q2) MeasureTheory.volume 0 1) :
+    mellinMoment f n i Q2 + mellinMoment f n j Q2
+      = ∫ x in (0 : ℝ)..1, x ^ n * (f i x Q2 + f j x Q2) := by
+  rw [mellinMoment_eq_intervalIntegral, mellinMoment_eq_intervalIntegral,
+    ← intervalIntegral.integral_add hi hj]
+  simp only [mul_add]
+
 /-- The zeroth Mellin moment is the integral of the density over the physical support. Not a
 `simp` lemma: `mellinMoment` stays folded under `simp`, as in `mellinMoment_comap` and
 `mellinMoment_weight`. -/

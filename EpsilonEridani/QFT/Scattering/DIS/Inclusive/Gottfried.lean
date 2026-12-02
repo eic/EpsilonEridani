@@ -57,9 +57,10 @@ asymmetry `dbar - ubar = a`.
 
 * `gottfriedSum_eq_sub_momentF`: when each `1/x` moment converges, the Gottfried sum is their
   difference.
-* `gottfriedSum_eq_mul_integral_sub`: for the parton-model `F₂` of a quark plus antiquark density
-  and of its isospin conjugate, the structure-function form is the density form,
-  `S_G = (e_u² - e_d²) ∫₀¹ (q_u - q_d)`, with no hypothesis.
+* `gottfriedSum_eq_mul_integral_sub`: for the parton-model `F₂` of any density `q` and of its
+  isospin conjugate, the structure-function form is the density form,
+  `S_G = (e_u² - e_d²) ∫₀¹ (q_u - q_d)`, with no hypothesis; the physical case is
+  `q = PDF.quarkAddAntiquark f`.
 * `gottfriedSum_quarkAddAntiquark`: the general identity
   `S_G = (e_u² - e_d²) (∫(u - ubar) - ∫(d - dbar) + 2 ∫(ubar - dbar))`.
 * `gottfriedSum_lightFlavorCharge_quarkAddAntiquark`: the Gottfried sum rule
@@ -155,14 +156,22 @@ theorem gottfriedSum_eq_sub_momentF {F2p F2n : ℝ → ℝ → ℝ} {Q2 : ℝ}
     gottfriedSum F2p F2n Q2 = momentF F2p (fun x => x⁻¹) Q2 - momentF F2n (fun x => x⁻¹) Q2 :=
   momentF_sub hp hn
 
+/-- The Gottfried sum is `0` when the `1/x`-weighted difference of the structure functions is not
+integrable on the unit interval. -/
+theorem gottfriedSum_eq_zero_of_not_intervalIntegrable {F2p F2n : ℝ → ℝ → ℝ} {Q2 : ℝ}
+    (h : ¬ IntervalIntegrable (fun x => x⁻¹ * (F2p x Q2 - F2n x Q2)) volume 0 1) :
+    gottfriedSum F2p F2n Q2 = 0 :=
+  momentF_eq_zero_of_not_intervalIntegrable h
+
 variable [Fintype ι] [DecidableEq ι]
 
 /-- **The Gottfried sum in terms of the densities.** For the parton-model structure function
-`F₂ = DIS.f2LO` with the quark charges `e`, of a proton with quark plus antiquark density `q` and
-of a neutron that is its isospin conjugate (exchanging the flavours `u` and `d`), dividing the
+`F₂ = DIS.f2LO` with the quark charges `e`, of any density `q` and of its isospin conjugate
+(exchanging the flavours `u` and `d`), dividing the
 proton-neutron difference `x (e_u² - e_d²) (q_u - q_d)` by `x` gives
 `S_G = (e_u² - e_d²) ∫₀¹ (q_u - q_d)`. No hypothesis is needed: the two integrands agree on
-`(0, 1]`, so either both integrals exist or both are `0`. -/
+`(0, 1]`, so either both integrals exist or both are `0`. The physical case is a proton's quark
+plus antiquark density, `q = PDF.quarkAddAntiquark f` (`gottfriedSum_quarkAddAntiquark`). -/
 theorem gottfriedSum_eq_mul_integral_sub (e : ι → ℝ) (u d : ι) (q : Pdf ι) (Q2 : ℝ) :
     gottfriedSum (f2LO e q) (f2LO e (isospinConj u d q)) Q2
       = (e u ^ 2 - e d ^ 2) * ∫ x in (0 : ℝ)..1, (q u x Q2 - q d x Q2) := by
