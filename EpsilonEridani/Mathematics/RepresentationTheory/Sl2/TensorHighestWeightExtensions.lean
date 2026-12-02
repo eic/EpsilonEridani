@@ -18,7 +18,7 @@ states its defining formula as a lemma, so that consumers need not unfold `diagE
 that on a tensor square the diagonal action `diagEnd X X` of one endomorphism commutes with the
 symmetrizer and the antisymmetrizer of `M ⊗ M` (`TensorProduct.symmetrizer`,
 `TensorProduct.antisymmetrizer`): the symmetric and antisymmetric tensors are invariant under
-every diagonal action.
+every diagonal action `diagEnd X X` of a single endomorphism.
 
 ## Main results
 
