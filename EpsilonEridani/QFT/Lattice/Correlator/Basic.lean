@@ -43,6 +43,9 @@ tower of states with `∑ₙ |Z n|² = ∞` whose correlators converge at every 
 
 ## Main results
 
+* `SpectralData.threePoint_ite_eq_ofReal_twoPoint`: the two conventions agree, in that with the
+  identity operator inserted the three-point correlator `C₃(t, τ)` is the two-point correlator
+  `C₂(t)`.
 * `SpectralData.hasSum_twoPoint` and `SpectralData.hasSum_threePoint`: once the energies are
   bounded below, the two-point sum converges at every `t ≥ t₀` if it converges at `t₀`, and the
   three-point sum converges whenever `t - τ ≥ s₀` and `τ ≥ τ₀` if it converges absolutely at
@@ -128,6 +131,23 @@ theorem threePoint_def (O : ι → ι → ℂ) (t τ : ℝ) :
       conj (S.overlap p.2) *
         (Real.exp (-(S.energy p.1 * (t - τ))) * Real.exp (-(S.energy p.2 * τ)) : ℝ) :=
   (rfl)
+
+/-- With the identity operator inserted, `⟨n|1|m⟩ = δₙₘ`, the three-point correlator is the
+two-point correlator at the sink time: only the diagonal pairs `(n, n)` contribute, each with
+`|Z n|² e^{-E n (t - τ)} e^{-E n τ} = |Z n|² e^{-E n t}`. This holds at every `t` and `τ`, both
+sides taking the junk value `0` where the spectral sum does not converge. -/
+theorem threePoint_ite_eq_ofReal_twoPoint [DecidableEq ι] (t τ : ℝ) :
+    S.threePoint (fun n m => if n = m then 1 else 0) t τ = (S.twoPoint t : ℂ) := by
+  have hinj : Function.Injective fun n : ι => (n, n) := fun n m h => (Prod.mk.inj h).1
+  rw [threePoint_def, twoPoint_def, ofReal_tsum, ← hinj.tsum_eq]
+  · refine tsum_congr fun n => ?_
+    simp only [↓reduceIte, mul_one]
+    rw [mul_conj', ← Real.exp_add, ← ofReal_pow, ← ofReal_mul]
+    ring_nf
+  · rintro ⟨n, m⟩ hp
+    by_cases hnm : n = m
+    · exact ⟨n, by rw [hnm]⟩
+    · exact absurd (by simp [hnm]) hp
 
 /-- The weight `|Z n| ‖⟨n|O|m⟩‖ |Z m|` of the pair of states `p = (n, m)` in the three-point
 correlator: the norm of its summand before the Euclidean time dependence. -/
@@ -261,7 +281,7 @@ theorem hasSum_twoPoint {E : ℝ} (hE : ∀ n, E ≤ S.energy n) {t₀ : ℝ}
 /-- At a time `t` at which the two-point correlator converges, the summands
 `|Z n|² e^{-(E n - F) t}`, each state decaying with its energy above a reference energy `F`, sum
 to `C₂(t) e^{F t}`. -/
-theorem hasSum_twoPoint_mul_exp_of_summable {t : ℝ}
+theorem hasSum_twoPoint_mul_exp {t : ℝ}
     (hs : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t))) (F : ℝ) :
     HasSum (fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - F) * t)))
       (S.twoPoint t * Real.exp (F * t)) := by
@@ -275,7 +295,7 @@ theorem hasSum_twoPointExcitedWeight [DecidableEq ι] {t₀ : ℝ}
     HasSum (fun n => if n = n₀ then 0 else
         ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - S.energy n₀) * t₀)))
       (S.twoPointExcitedWeight n₀ t₀) := by
-  convert hasSum_ite_sub_hasSum (hasSum_twoPoint_mul_exp_of_summable hZ (S.energy n₀)) n₀ using 1
+  convert hasSum_ite_sub_hasSum (hasSum_twoPoint_mul_exp hZ (S.energy n₀)) n₀ using 1
   simp [twoPointExcitedWeight_def]
 
 /-- Any state `n₀` saturates the two-point correlator from below: after its decay `e^{-E₀ t}` is
@@ -283,7 +303,7 @@ divided out, a convergent two-point correlator is at least its weight `|Z₀|²`
 theorem sq_norm_overlap_le_twoPoint_mul_exp {t : ℝ}
     (hs : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t))) (n₀ : ι) :
     ‖S.overlap n₀‖ ^ 2 ≤ S.twoPoint t * Real.exp (S.energy n₀ * t) := by
-  simpa using le_hasSum (hasSum_twoPoint_mul_exp_of_summable hs (S.energy n₀)) n₀
+  simpa using le_hasSum (hasSum_twoPoint_mul_exp hs (S.energy n₀)) n₀
     fun n _ => by positivity
 
 /-- The excited-state weight of a two-point correlator converging at `t₀` is nonnegative. -/
@@ -311,11 +331,16 @@ theorem twoPoint_mul_exp_sub_le (h : S.HasSpectralGap n₀ Δ) {t₀ : ℝ}
           Real.exp (-(Δ * (t - t₀))) := fun n => by
     split_ifs with hn
     · simp
-    · rw [mul_assoc, ← Real.exp_add]
-      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
-      nlinarith [mul_nonneg (sub_nonneg.2 (h.add_le_energy n hn)) (sub_nonneg.2 ht)]
-  have h₁ := hasSum_ite_sub_hasSum (hasSum_twoPoint_mul_exp_of_summable
-    (hasSum_twoPoint h.energy_le hZ ht).summable (S.energy n₀)) n₀
+    · -- relative to its weight at `t₀`, the state is suppressed by `e^{-(E n - E₀) (t - t₀)}`
+      have hsplit : Real.exp (-((S.energy n - S.energy n₀) * t)) =
+          Real.exp (-((S.energy n - S.energy n₀) * t₀)) *
+            Real.exp (-((S.energy n - S.energy n₀) * (t - t₀))) := by
+        rw [← Real.exp_add]
+        ring_nf
+      rw [hsplit, ← mul_assoc]
+      exact mul_le_mul_of_nonneg_left (h.exp_neg_sub_mul_le hn (sub_nonneg.2 ht)) (by positivity)
+  have h₁ := hasSum_ite_sub_hasSum
+    (hasSum_twoPoint_mul_exp (hasSum_twoPoint h.energy_le hZ ht).summable (S.energy n₀)) n₀
   have h₂ := (hasSum_twoPointExcitedWeight hZ n₀).mul_right (Real.exp (-(Δ * (t - t₀))))
   simpa only [sub_self, zero_mul, neg_zero, Real.exp_zero, mul_one] using hasSum_le hle h₁ h₂
 
@@ -361,8 +386,8 @@ private theorem threePoint_term_mul_exp (p : ι × ι) (E t τ : ℝ) :
 
 /-- The norm of a summand of the three-point correlator with a nonnegative time dependence `r`
 is the weight of its pair of states times `r`. -/
-theorem norm_threePoint_term_eq_threePointWeight_mul (p : ι × ι) {r : ℝ}
-    (hr : 0 ≤ r) :
+private theorem norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul (p : ι × ι)
+    {r : ℝ} (hr : 0 ≤ r) :
     ‖S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) * (r : ℂ)‖ =
       S.threePointWeight O p * r := by
   simp only [threePointWeight_def, norm_mul, Complex.norm_conj, Complex.norm_of_nonneg hr]
@@ -380,26 +405,25 @@ theorem hasSum_threePoint {E : ℝ} (hE : ∀ n, E ≤ S.energy n) {s₀ τ₀ :
   rw [threePoint_def]
   refine (Summable.of_norm_bounded (hO.mul_right
     (Real.exp (-(E * (t - τ - s₀))) * Real.exp (-(E * (τ - τ₀))))) fun p => ?_).hasSum
-  rw [norm_threePoint_term_eq_threePointWeight_mul p (by positivity), mul_assoc]
+  rw [norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul p (by positivity), mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (S.threePointWeight_nonneg O p)
   simp only [← Real.exp_add]
   refine Real.exp_le_exp.2 ?_
   nlinarith [mul_le_mul_of_nonneg_right (hE p.1) (sub_nonneg.2 hs),
     mul_le_mul_of_nonneg_right (hE p.2) (sub_nonneg.2 hτ)]
 
-/-- For energies bounded below, the summands of the three-point correlator with each pair of
-states decaying with its energies above a reference energy `F` sum to `C₃(t, τ) e^{F t}` whenever
-`t - τ ≥ s₀` and `τ ≥ τ₀`, once the three-point correlator converges absolutely at `(s₀, τ₀)`. -/
-theorem hasSum_threePoint_mul_exp {E : ℝ} (hE : ∀ n, E ≤ S.energy n) {s₀ τ₀ : ℝ}
-    (hO : Summable fun p => S.threePointWeight O p *
-      (Real.exp (-(S.energy p.1 * s₀)) * Real.exp (-(S.energy p.2 * τ₀))))
-    {t τ : ℝ} (hτ : τ₀ ≤ τ) (hs : s₀ ≤ t - τ) (F : ℝ) :
+/-- At a sink time `t` and operator time `τ` at which the three-point correlator converges, the
+summands with each pair of states decaying with its energies above a reference energy `F` sum to
+`C₃(t, τ) e^{F t}`. -/
+theorem hasSum_threePoint_mul_exp {t τ : ℝ}
+    (hs : Summable fun p : ι × ι => S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) *
+      (Real.exp (-(S.energy p.1 * (t - τ))) * Real.exp (-(S.energy p.2 * τ)) : ℝ)) (F : ℝ) :
     HasSum (fun p : ι × ι => S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) *
         (Real.exp (-((S.energy p.1 - F) * (t - τ))) * Real.exp (-((S.energy p.2 - F) * τ)) :
           ℝ))
-      (S.threePoint O t τ * (Real.exp (F * t) : ℂ)) :=
-  ((hasSum_threePoint hE hO hτ hs).mul_right _).congr_fun fun p =>
-    (threePoint_term_mul_exp p F t τ).symm
+      (S.threePoint O t τ * (Real.exp (F * t) : ℂ)) := by
+  rw [threePoint_def]
+  exact (hs.hasSum.mul_right _).congr_fun fun p => (threePoint_term_mul_exp p F t τ).symm
 
 /-- The excited-state weight `K₃(s₀, τ₀)` of a three-point correlator converging absolutely at
 `(s₀, τ₀)` is the sum over the pairs of states other than `(n₀, n₀)` of their weights
@@ -455,9 +479,9 @@ theorem norm_threePoint_mul_exp_sub_le (h : S.HasSpectralGap n₀ Δ) {s₀ τ�
   set g : ι × ι → ℂ := fun p => S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) *
     (e p : ℂ)
   have hg : ∀ p, ‖g p‖ = S.threePointWeight O p * e p := fun p =>
-    norm_threePoint_term_eq_threePointWeight_mul p (by positivity)
+    norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul p (by positivity)
   have hB : HasSum g (S.threePoint O t τ * (Real.exp (S.energy n₀ * t) : ℂ)) :=
-    hasSum_threePoint_mul_exp h.energy_le hO hτ hs (S.energy n₀)
+    hasSum_threePoint_mul_exp (hasSum_threePoint h.energy_le hO hτ hs).summable (S.energy n₀)
   have hg₀ : g (n₀, n₀) = (‖S.overlap n₀‖ : ℂ) ^ 2 * O n₀ n₀ := by
     simp only [g, e, sub_self, zero_mul, neg_zero, Real.exp_zero, mul_one, ofReal_one]
     rw [mul_right_comm, Complex.mul_conj']
