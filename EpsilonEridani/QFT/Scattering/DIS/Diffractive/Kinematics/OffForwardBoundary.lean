@@ -48,10 +48,13 @@ theorem tMinElastic_eq_tZero (M : ℝ) {ξ : ℝ} (hξ : ξ ≠ 2) :
 
 /-- The off-forward boundary `Particles.Parton.GPD.tZero` at skewness `η` is the target-elastic
 boundary at light-cone fraction `ξ = 2η/(1+η)`, the inverse change of variables of
-`tMinElastic_eq_tZero`. The excluded value `η = -1` is where the change of variables is
-singular. -/
-theorem tZero_eq_tMinElastic (M : ℝ) {η : ℝ} (hη : η ≠ -1) :
+`tMinElastic_eq_tZero`. -/
+theorem tZero_eq_tMinElastic (M : ℝ) (η : ℝ) :
     Particles.Parton.GPD.tZero M η = tMinElastic M (2 * η / (1 + η)) := by
+  -- At the singular value `η = -1` both sides are the division junk value `0`.
+  by_cases hη : η = -1
+  · subst hη
+    norm_num [Particles.Parton.GPD.tZero_def, tMinElastic_def]
   have h1 : 1 + η ≠ 0 := fun h => hη (by linarith)
   have h2 : 2 * η / (1 + η) ≠ 2 := by
     rw [Ne, div_eq_iff h1]

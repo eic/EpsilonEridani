@@ -23,10 +23,11 @@ This file relates `ξ` to the plus momenta, `1 - ξ = P'⁺/P⁺` (`one_sub_xiLC
 `0 ≤ ξ` when the target does not gain plus momentum, `P'⁺ ≤ P⁺` with `0 < P⁺` (`xiLC_nonneg`).
 It also defines the transverse momentum transfer relative to the target direction,
 `Δ_T - ξ P_T` (`deltaLostRelativeTransverse`), the light-cone-basis construction
-`LightConeBasis.relativeTransverse` at `Δ = P - P'` and `P`, of which
+`LightConeBasis.relativeTransverse` at `Δ = P - P'` and `P`
+(`deltaLostRelativeTransverse_eq_relativeTransverse`), of which
 `Lorentz.Vector.relativeTransverse` is the concrete-Minkowski instance: it is `Δ_T` for a
 target with no transverse momentum
-(`LightConeBasis.relativeTransverse_eq_transverseProj_of_transverseProj_eq_zero`), and its
+(`deltaLostRelativeTransverse_eq_transverseProj_of_transverseProj_eq_zero`), and its
 square is that of `Δ - ξ P` (`bilinForm_deltaLostRelativeTransverse_self_eq_sub_smul`).
 
 -/
@@ -121,6 +122,21 @@ theorem deltaLostRelativeTransverse_def (L : LightConeBasis g) (K : DisKinematic
     deltaLostRelativeTransverse L K =
       L.transverseProj (deltaLost K) - xiLC L K • L.transverseProj K.p :=
   L.relativeTransverse_def (deltaLost K) K.p
+
+/-- The relative transverse momentum transfer is `LightConeBasis.relativeTransverse` at
+`Δ = P - P'` and `P`, so the general `relativeTransverse` lemmas apply to it by rewriting. -/
+theorem deltaLostRelativeTransverse_eq_relativeTransverse (L : LightConeBasis g)
+    (K : DisKinematics V) :
+    deltaLostRelativeTransverse L K = L.relativeTransverse (deltaLost K) K.p :=
+  (rfl)
+
+/-- For a target with no transverse momentum, `P_T = 0`, the relative transverse momentum
+transfer is the transverse momentum transfer `Δ_T`. -/
+theorem deltaLostRelativeTransverse_eq_transverseProj_of_transverseProj_eq_zero
+    (L : LightConeBasis g) (K : DisKinematics V) (h : L.transverseProj K.p = 0) :
+    deltaLostRelativeTransverse L K = L.transverseProj (deltaLost K) := by
+  rw [deltaLostRelativeTransverse_eq_relativeTransverse,
+    L.relativeTransverse_eq_transverseProj_of_transverseProj_eq_zero _ h]
 
 /-- The square of the relative transverse momentum transfer is the square of `Δ - ξ P`, for a
 reflexive form and non-vanishing plus momentum `P⁺`: at `ξ = Δ⁺/P⁺` the vector `Δ - ξ P` has no
