@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer
+public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
@@ -18,8 +18,8 @@ symmetric and antisymmetric parts of `ℂ² ⊗ ℂ²`; that rank statement is n
 two spin-`1/2` systems, whose spin space is `ℂ²`, the two parts are the spin-triplet and the
 spin-singlet channels.
 
-The algebraic file `EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer` does not
-depend on `EuclideanSpace`; this file adds that dependency for the specialisation alone.
+The algebraic file `EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic` does
+not depend on `EuclideanSpace`; this file adds that dependency for the specialisation alone.
 
 ## Main results
 

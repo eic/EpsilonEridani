@@ -25,9 +25,9 @@ This module decomposes `2 ⊗ 2 = 1 ⊕ 3` into the spin-singlet and spin-triple
 symmetry under the operator `P₁₂ = TensorProduct.comm` exchanging the two spins. The singlet
 projector is the antisymmetrizer `TensorProduct.antisymmetrizer ℂ ℂ² = (1 - P₁₂) / 2` and the
 triplet projector the symmetrizer `TensorProduct.symmetrizer ℂ ℂ² = (1 + P₁₂) / 2` of `ℂ² ⊗ ℂ²`
-(module `EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer`): they are complete
-orthogonal idempotents onto the antisymmetric and symmetric tensors, and the exchange acts on them
-by `-1` and `1`. Their traces are `1` and `3`
+(module `EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic`): they are
+complete orthogonal idempotents onto the antisymmetric and symmetric tensors, and the exchange
+acts on them by `-1` and `1`. Their traces are `1` and `3`
 (`TensorProduct.trace_antisymmetrizer_euclideanSpace_fin_two`,
 `TensorProduct.trace_symmetrizer_euclideanSpace_fin_two`, module
 `EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.EuclideanSpace`), which over

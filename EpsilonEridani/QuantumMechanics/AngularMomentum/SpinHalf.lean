@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import PhyslibAlpha.QuantumMechanics.AngularMomentum.SpinOrbit
-public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer
+public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Physlib.Relativity.PauliMatrices.Basic
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions

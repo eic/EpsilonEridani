@@ -171,11 +171,13 @@ theorem antisymmetrizer_add_symmetrizer : antisymmetrizer R M + symmetrizer R M 
   rw [add_comm, symmetrizer_add_antisymmetrizer]
 
 /-- The antisymmetrizer is the complement of the symmetrizer. -/
-theorem antisymmetrizer_eq_one_sub : antisymmetrizer R M = 1 - symmetrizer R M :=
+theorem antisymmetrizer_eq_one_sub_symmetrizer :
+    antisymmetrizer R M = 1 - symmetrizer R M :=
   halfOneAdd_neg_eq_one_sub R _
 
 /-- The symmetrizer is the complement of the antisymmetrizer. -/
-theorem symmetrizer_eq_one_sub : symmetrizer R M = 1 - antisymmetrizer R M :=
+theorem symmetrizer_eq_one_sub_antisymmetrizer :
+    symmetrizer R M = 1 - antisymmetrizer R M :=
   eq_sub_of_add_eq (symmetrizer_add_antisymmetrizer R M)
 
 /-- The spectral decomposition of the exchange operator: `P = S - A`. -/
@@ -218,7 +220,7 @@ square is the direct sum of its antisymmetric and symmetric parts. In submodule 
 and `TensorProduct.range_antisymmetrizer`. -/
 theorem completeOrthogonalIdempotents_antisymmetrizer_symmetrizer :
     CompleteOrthogonalIdempotents ![antisymmetrizer R M, symmetrizer R M] := by
-  rw [symmetrizer_eq_one_sub]
+  rw [symmetrizer_eq_one_sub_antisymmetrizer]
   exact .of_isIdempotentElem (isIdempotentElem_antisymmetrizer R M)
 
 /-- The exchange operator acts by `-1` on the antisymmetric part: `P * A = -A`. -/

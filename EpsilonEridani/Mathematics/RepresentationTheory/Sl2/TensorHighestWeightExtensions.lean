@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import PhyslibAlpha.Mathematics.RepresentationTheory.Sl2.TensorHighestWeight
-public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer
+public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic
 
 /-!
 # The diagonal action and the projectors of a tensor square
