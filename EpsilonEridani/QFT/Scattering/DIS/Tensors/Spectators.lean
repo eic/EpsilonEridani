@@ -13,9 +13,10 @@ import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 
 Kinematic inputs of the parity-odd sector (`Tensors.ParityOdd`) and of the three-coefficient
 decomposition (`Tensors.Decomposition`). Like `SpectatorAssumptions` they are, apart from the
-last result below, facts about `g`, `p`, `q` and the isometry group rather than about the
+last three results below, facts about `g`, `p`, `q` and the isometry group rather than about the
 hadronic tensor; they supply the determinant-one stabilizer elements that
-`IsProperLorentzCovariant` constrains.
+`IsProperLorentzCovariant` constrains. The last three results are their consequences for a
+conserved, properly covariant tensor.
 
 ## Main definitions
 
@@ -35,6 +36,11 @@ hadronic tensor; they supply the determinant-one stabilizer elements that
 - `IsProperLorentzCovariant.apply_eq_of_spectatorPair`: the half-turn removes the mixed
   `p_T`-spectator components of a conserved, properly covariant tensor, leaving `W(p_T, p_T)`
   and its four spectator components.
+- `IsProperLorentzCovariant.apply_eq_of_spectatorPair_of_norm_eq`: for spectators of equal norm
+  the quarter-turn relates the spectator components, leaving the three components `W(p_T, p_T)`,
+  `W(e₁, e₁)` and `W(e₁, e₂)`.
+- `IsProperLorentzCovariant.eq_of_apply_eq`: on a `SpectatorPlane` whose two norms have the same
+  sign, a conserved, properly covariant tensor is determined by those three components.
 -/
 
 public section
@@ -277,6 +283,66 @@ noncomputable def SpectatorPlane.equalizeNorms (hP : SpectatorPlane g K)
     (hP.equalizeNorms hsign).toSpectatorPair = hP.toSpectatorPair.equalizeNorms hsign := (rfl)
 
 end equalizeNorms
+
+/-!
+## Properly covariant tensors on a spectator plane
+-/
+
+section threeComponents
+
+variable {g : Bilin V} {K : DisKinematics V}
+
+/-- **A conserved, properly covariant tensor has three components.** On the span of `p_T`, `q`
+and a `SpectatorPair` `e₁`, `e₂` of equal norm, such a tensor is determined by `W(p_T, p_T)`,
+`W(e₁, e₁)` and `W(e₁, e₂)`: it has no mixed `p_T`-spectator components, and its spectator
+block is `W(e₁, e₁)` times the identity plus `W(e₁, e₂)` times the `2 × 2` determinant. -/
+lemma IsProperLorentzCovariant.apply_eq_of_spectatorPair_of_norm_eq {W : Bilin V}
+    (hSymm : g.IsSymm)
+    (hP : SpectatorPair g K) (hnorm : g hP.e₁ hP.e₁ = g hP.e₂ hP.e₂)
+    (hW : IsProperLorentzCovariant g K W) (hleft : ∀ v : V, W K.q v = 0)
+    (hright : ∀ v : V, W v K.q = 0) (a b c₁ c₂ a' b' d₁ d₂ : ℝ) :
+    W (a • pTransverse g K + b • K.q + c₁ • hP.e₁ + c₂ • hP.e₂)
+        (a' • pTransverse g K + b' • K.q + d₁ • hP.e₁ + d₂ • hP.e₂) =
+      a * a' * W (pTransverse g K) (pTransverse g K) + (c₁ * d₁ + c₂ * d₂) * W hP.e₁ hP.e₁
+        + (c₁ * d₂ - c₂ * d₁) * W hP.e₁ hP.e₂ := by
+  -- The quarter-turn relates the four spectator components.
+  obtain ⟨r, hr, hrdet, hr₁, hr₂⟩ := hP.exists_quarter_turn hSymm hnorm
+  have h₂₂ : W hP.e₂ hP.e₂ = W hP.e₁ hP.e₁ := by
+    rw [← hr₁, hW r hr hrdet]
+  have h₂₁ : W hP.e₂ hP.e₁ = -W hP.e₁ hP.e₂ := by
+    have h := hW r hr hrdet hP.e₁ hP.e₂
+    rw [hr₁, hr₂, map_neg] at h
+    linarith
+  rw [hW.apply_eq_of_spectatorPair hSymm hP hleft hright, h₂₂, h₂₁]
+  ring
+
+/-- Two conserved, properly covariant tensors that agree on `(p_T, p_T)`, `(e₁, e₁)` and
+`(e₁, e₂)`, for a `SpectatorPlane` whose two norms have the same sign, are equal. -/
+lemma IsProperLorentzCovariant.eq_of_apply_eq {W W' : Bilin V} (hSymm : g.IsSymm)
+    (hP : SpectatorPlane g K) (hsign : 0 < g hP.e₁ hP.e₁ * g hP.e₂ hP.e₂)
+    (hW : IsProperLorentzCovariant g K W) (hleft : ∀ v : V, W K.q v = 0)
+    (hright : ∀ v : V, W v K.q = 0) (hW' : IsProperLorentzCovariant g K W')
+    (hleft' : ∀ v : V, W' K.q v = 0) (hright' : ∀ v : V, W' v K.q = 0)
+    (hTT : W (pTransverse g K) (pTransverse g K) = W' (pTransverse g K) (pTransverse g K))
+    (h₁₁ : W hP.e₁ hP.e₁ = W' hP.e₁ hP.e₁) (h₁₂ : W hP.e₁ hP.e₂ = W' hP.e₁ hP.e₂) :
+    W = W' := by
+  -- Work in the plane with `e₂` rescaled to the norm of `e₁`.
+  have hN := hP.toSpectatorPair.equalizeNorms_self_eq hsign
+  have h₁₂' :
+      W (hP.toSpectatorPair.equalizeNorms hsign).e₁
+          (hP.toSpectatorPair.equalizeNorms hsign).e₂ =
+        W' (hP.toSpectatorPair.equalizeNorms hsign).e₁
+          (hP.toSpectatorPair.equalizeNorms hsign).e₂ := by
+    simp only [SpectatorPair.equalizeNorms_e₁, SpectatorPair.equalizeNorms_e₂, map_smul, h₁₂]
+  refine LinearMap.ext₂ fun v w => ?_
+  obtain ⟨a, b, c₁, c₂, rfl⟩ := (hP.equalizeNorms hsign).span v
+  obtain ⟨a', b', d₁, d₂, rfl⟩ := (hP.equalizeNorms hsign).span w
+  simp only [SpectatorPlane.equalizeNorms_toSpectatorPair]
+  rw [hW.apply_eq_of_spectatorPair_of_norm_eq hSymm _ hN hleft hright,
+    hW'.apply_eq_of_spectatorPair_of_norm_eq hSymm _ hN hleft' hright', hTT, h₁₂',
+    SpectatorPair.equalizeNorms_e₁, h₁₁]
+
+end threeComponents
 
 end Hadronic
 
