@@ -11,8 +11,8 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearMap
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 /-!
 

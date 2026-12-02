@@ -5,7 +5,6 @@ Authors: Joseph Tooby-Smith, Wouter Deconinck
 -/
 module
 
-public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
 import Mathlib.Tactic.Ring
 
@@ -22,10 +21,6 @@ In the kinematics of radiative deep inelastic scattering the special cases give 
 `-(z k - k')²` after collinear emission of the fraction `1 - z` of a lepton momentum, in terms of
 the virtuality `-(k - k')²` computed from the lepton momenta before the emission.
 
-For a real bilinear form, rescaling `v` by `√(B u u / B v v)` gives it the value `B u u` of `u`
-when that ratio is non-negative; for spectator directions of a Minkowski form this equalizes
-their norms.
-
 ## Main statements
 
 * `LinearMap.BilinForm.apply_sub_smul_sub_smul`:
@@ -34,8 +29,6 @@ their norms.
   `B (u - z v) (u - z v) = z B (u - v) (u - v) + (1 - z) (B u u - z B v v)`.
 * `LinearMap.BilinForm.apply_smul_sub_self`:
   `B (z u - v) (z u - v) = z B (u - v) (u - v) + (1 - z) (B v v - z B u u)`.
-* `LinearMap.BilinForm.apply_smul_sqrt_div_self`:
-  `B (√(B u u / B v v) • v) (√(B u u / B v v) • v) = B u u`.
 -/
 
 public section
@@ -66,13 +59,5 @@ theorem apply_smul_sub_self (B : BilinForm R M) (u v : M) (z : R) :
   rw [← neg_sub v (z • u), ← neg_sub v u]
   simp only [map_neg, LinearMap.neg_apply, neg_neg]
   exact apply_sub_smul_self B v u z
-
-/-- Rescaling `v` by `√(B u u / B v v)` gives it the value of `B` on `u`, when that ratio is
-non-negative. -/
-lemma apply_smul_sqrt_div_self {V : Type*} [AddCommGroup V] [Module ℝ V] (B : BilinForm ℝ V)
-    {u v : V} (hv : B v v ≠ 0) (h : 0 ≤ B u u / B v v) :
-    B (√(B u u / B v v) • v) (√(B u u / B v v) • v) = B u u := by
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-  rw [← mul_assoc, Real.mul_self_sqrt h, div_mul_cancel₀ _ hv]
 
 end LinearMap.BilinForm

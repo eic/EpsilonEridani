@@ -6,7 +6,7 @@ Authors: Joseph Tooby-Smith, Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
