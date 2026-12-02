@@ -14,8 +14,9 @@ public import Mathlib.Probability.StrongLaw
 For draws `X i : Ω → α` that each have law `ν`, and a `ν`-integrable observable `φ` with values
 in a Banach space, the Monte Carlo average `(1/n) ∑_{i < n} φ (X i)` estimates `∫ φ dν`:
 
-* `integral_inv_smul_sum`: the average is unbiased for every sample size `n ≥ 1`, whether or not
-  the draws are independent.
+* `integral_inv_smul_sum`: the integral of the average is `∫ φ dν` for every sample size
+  `n ≥ 1`, whether or not the draws are independent; for a probability measure `P` this is
+  unbiasedness.
 * `ae_tendsto_inv_smul_sum`: for pairwise independent draws the average converges to `∫ φ dν`
   almost surely. This is Mathlib's strong law of large numbers (`ProbabilityTheory.strong_law_ae`)
   restated through the law of the draws (`ProbabilityTheory.HasLaw`) rather than through
@@ -33,8 +34,8 @@ variable {α Ω E : Type*} [MeasurableSpace α] [MeasurableSpace Ω] {P : Measur
   {X : ℕ → Ω → α} {ν : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : α → E}
 
 /-- **The Monte Carlo average is unbiased for every sample size.** For draws `X i` with law `ν`
-and a `ν`-integrable `φ`, the average of `φ` over the first `n ≥ 1` draws has expectation
-`∫ φ dν`. No independence is needed. -/
+and a `ν`-integrable `φ`, the integral of the average of `φ` over the first `n ≥ 1` draws is
+`∫ φ dν`; it is the expectation when `P` is a probability measure. No independence is needed. -/
 theorem integral_inv_smul_sum (hφ : Integrable φ ν) (hX : ∀ i, HasLaw (X i) ν P) {n : ℕ}
     (hn : n ≠ 0) :
     ∫ ω, (n : ℝ)⁻¹ • ∑ i ∈ range n, φ (X i ω) ∂P = ∫ x, φ x ∂ν := by

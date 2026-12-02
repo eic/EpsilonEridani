@@ -24,10 +24,11 @@ and almost everywhere finite, and `g` vanishes only where `f` does
 (`∀ᵐ x ∂μ, g x = 0 → f x = 0`), so that every region where `f` has mass is ever proposed.
 Under them:
 
-* `integral_weight`: the expected weight under the proposal is `∫ f dμ`, so the mean weight is an
-  unbiased estimator of the integral. An observable `O` is estimated with the weight of `f * O`,
-  which is `weight f g * O` (`weight_mul`), so its expectation is `∫ f O dμ`
-  (`integral_weight_mul`). The `_mul` results need `g` to vanish only where `f O` does.
+* `integral_weight`: the integral of the weight against the proposal law is `∫ f dμ`, so for a
+  normalised proposal the mean weight is an unbiased estimator of the integral. An observable `O`
+  is estimated with the weight of `f * O`, which is `weight f g * O` (`weight_mul`), and its
+  integral against the proposal law is `∫ f O dμ` (`integral_weight_mul`). The `_mul`
+  results need `g` to vanish only where `f O` does.
 * `withDensityᵥ_weight`: the proposal law reweighted by `weight f g` is the signed measure with
   density `f`. This is the statement that a weighted sample is a sample of `f`.
 
@@ -54,7 +55,8 @@ The variance results additionally assume a normalised proposal (`∫⁻ g dμ = 
 For an integrable target density `f` and the estimator built from draws `X i`:
 
 * `integral_inv_mul_sum_weight`: for any draws with the proposal law, independent or not, the
-  average `(1/n) ∑_{i < n} weight f g (X i)` has expectation `∫ f dμ` for every `n ≥ 1`.
+  average `(1/n) ∑_{i < n} weight f g (X i)` has integral `∫ f dμ` against `P` for every
+  `n ≥ 1`, its expectation when `P` is a probability measure.
 * `ae_tendsto_inv_mul_sum_weight`: for pairwise independent draws with the proposal law, that
   average converges to `∫ f dμ` almost surely, by Mathlib's strong law of large numbers. This is
   the convergence of the cross-section estimator of an event generator.
@@ -87,6 +89,7 @@ variable {α : Type*} {f : α → ℝ} {g : α → ℝ≥0∞}
 or `∞`. -/
 def weight (f : α → ℝ) (g : α → ℝ≥0∞) (x : α) : ℝ := f x / (g x).toReal
 
+/-- Unfolds `weight`; the body of `weight` is not exposed outside this module. -/
 theorem weight_apply (f : α → ℝ) (g : α → ℝ≥0∞) (x : α) : weight f g x = f x / (g x).toReal :=
   (rfl)
 
@@ -131,6 +134,7 @@ theorem toReal_mul_weight {x : α} (hx : g x ≠ ∞) (hfg : g x = 0 → f x = 0
   · simp [h, hfg h]
   · rw [weight_apply, mul_div_cancel₀ _ (ENNReal.toReal_ne_zero.2 ⟨h, hx⟩)]
 
+/-- The density times the squared weight is `f² / g`, with no support or finiteness condition. -/
 theorem toReal_mul_weight_sq (f : α → ℝ) (g : α → ℝ≥0∞) (x : α) :
     (g x).toReal * weight f g x ^ 2 = f x ^ 2 / (g x).toReal := by
   rcases eq_or_ne (g x).toReal 0 with h | h
@@ -140,6 +144,7 @@ theorem toReal_mul_weight_sq (f : α → ℝ) (g : α → ℝ≥0∞) (x : α) :
 
 variable [MeasurableSpace α] {μ : Measure α}
 
+/-- The weight is almost everywhere strongly measurable under the proposal law. -/
 @[fun_prop]
 theorem aestronglyMeasurable_weight (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
     AEStronglyMeasurable (weight f g) (μ.withDensity g) := by
@@ -153,16 +158,17 @@ theorem toReal_smul_weight_ae_eq (hg_top : ∀ᵐ x ∂μ, g x < ∞)
   filter_upwards [hg_top, hfg] with x hx hx0
   rw [smul_eq_mul, toReal_mul_weight hx.ne hx0]
 
-/-- **Unbiasedness of importance sampling.** The expected weight under the proposal law is the
-integral of the target density. -/
+/-- **Unbiasedness of importance sampling.** The integral of the weight against the proposal law
+is the integral of the target density. For a normalised proposal (`∫⁻ g dμ = 1`) this says the
+expected weight is `∫ f dμ`. -/
 theorem integral_weight (hg : AEMeasurable g μ) (hg_top : ∀ᵐ x ∂μ, g x < ∞)
     (hfg : ∀ᵐ x ∂μ, g x = 0 → f x = 0) :
     ∫ x, weight f g x ∂μ.withDensity g = ∫ x, f x ∂μ := by
   rw [integral_withDensity_eq_integral_toReal_smul₀ hg hg_top]
   exact integral_congr_ae (toReal_smul_weight_ae_eq hg_top hfg)
 
-/-- **Importance-sampled observables.** The expectation of `weight f g * O` under the proposal law
-is `∫ f O dμ`. -/
+/-- **Importance-sampled observables.** The integral of `weight f g * O` against the proposal law
+is `∫ f O dμ`, its expectation when the proposal is normalised. -/
 theorem integral_weight_mul (hg : AEMeasurable g μ) (hg_top : ∀ᵐ x ∂μ, g x < ∞)
     {O : α → ℝ} (hfg : ∀ᵐ x ∂μ, g x = 0 → f x * O x = 0) :
     ∫ x, weight f g x * O x ∂μ.withDensity g = ∫ x, f x * O x ∂μ := by
@@ -280,10 +286,12 @@ particular when `|f|` is not integrable; the optimality results assume `Integrab
 def optimalProposal (f : α → ℝ) (μ : Measure α) (x : α) : ℝ≥0∞ :=
   ENNReal.ofReal (|f x| / ∫ y, |f y| ∂μ)
 
+/-- Unfolds `optimalProposal`; its body is not exposed outside this module. -/
 theorem optimalProposal_apply (f : α → ℝ) (μ : Measure α) (x : α) :
     optimalProposal f μ x = ENNReal.ofReal (|f x| / ∫ y, |f y| ∂μ) :=
   (rfl)
 
+/-- The real value of the optimal proposal density is `|f| / ∫ |f| dμ`. -/
 @[simp]
 theorem toReal_optimalProposal (f : α → ℝ) (μ : Measure α) (x : α) :
     (optimalProposal f μ x).toReal = |f x| / ∫ y, |f y| ∂μ :=
@@ -294,10 +302,12 @@ theorem toReal_optimalProposal (f : α → ℝ) (μ : Measure α) (x : α) :
 theorem optimalProposal_ne_top (f : α → ℝ) (μ : Measure α) (x : α) : optimalProposal f μ x ≠ ∞ :=
   ENNReal.ofReal_ne_top
 
+/-- The optimal proposal density is finite everywhere. -/
 @[simp]
 theorem optimalProposal_lt_top (f : α → ℝ) (μ : Measure α) (x : α) : optimalProposal f μ x < ∞ :=
   ENNReal.ofReal_lt_top
 
+/-- The optimal proposal density is almost everywhere measurable when `f` is. -/
 @[fun_prop]
 theorem aemeasurable_optimalProposal (hf : AEMeasurable f μ) :
     AEMeasurable (optimalProposal f μ) μ :=
@@ -419,7 +429,7 @@ theorem variance_weight_mul_optimalProposal_eq_zero_of_nonneg {O : α → ℝ}
   exact variance_weight_optimalProposal_eq_zero_of_nonneg hf hf0 hpos
 
 /-- **The optimal proposal for an observable.** With the proposal `|f O| / ∫ |f O| dμ`, the
-variance of the weight against that proposal, times `O`, is exactly
+weighted value `weight f (optimalProposal (f * O) μ) * O` has variance exactly
 `(∫ |f O| dμ)² - (∫ f O dμ)²`. -/
 theorem variance_weight_mul_optimalProposal {O : α → ℝ} (hf : Integrable (f * O) μ)
     (hf0 : ∫ x, |f x * O x| ∂μ ≠ 0) :
@@ -448,8 +458,9 @@ section Estimator
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → α}
 
 /-- **The estimator is unbiased for every sample size.** For an integrable target density `f` and
-draws `X i` from the proposal law, the average weight of the first `n ≥ 1` draws has expectation
-`∫ f dμ`. No independence is needed. -/
+draws `X i` from the proposal law, the integral of the average weight of the first `n ≥ 1` draws
+is `∫ f dμ`; it is the expectation when `P` is a probability measure. No independence is
+needed. -/
 theorem integral_inv_mul_sum_weight (hf : Integrable f μ) (hg : AEMeasurable g μ)
     (hg_top : ∀ᵐ x ∂μ, g x < ∞) (hfg : ∀ᵐ x ∂μ, g x = 0 → f x = 0)
     (hX : ∀ i, HasLaw (X i) (μ.withDensity g) P) {n : ℕ} (hn : n ≠ 0) :
