@@ -149,11 +149,22 @@ theorem apply_deltaLostRelativeTransverse_self_eq_apply_sub_smul_self (hg : g.Is
   rw [deltaLostRelativeTransverse_eq_relativeTransverse, xiLC_def]
   exact L.bilinForm_relativeTransverse_self_eq_bilinForm_sub_smul_self hg (deltaLost K) K.p hp
 
+/-- The relative transverse momentum transfer has no plus component. -/
+@[simp]
+theorem plus_deltaLostRelativeTransverse_eq_zero (L : LightConeBasis g) (K : DisKinematics V) :
+    L.plus (deltaLostRelativeTransverse L K) = 0 := by
+  rw [deltaLostRelativeTransverse_eq_relativeTransverse, L.plus_relativeTransverse_eq_zero]
+
+/-- The relative transverse momentum transfer has no minus component. -/
+@[simp]
+theorem minus_deltaLostRelativeTransverse_eq_zero (L : LightConeBasis g) (K : DisKinematics V) :
+    L.minus (deltaLostRelativeTransverse L K) = 0 := by
+  rw [deltaLostRelativeTransverse_eq_relativeTransverse, L.minus_relativeTransverse_eq_zero]
+
 /-- The relative transverse momentum transfer is a transverse vector. -/
 theorem deltaLostRelativeTransverse_mem_transverse (L : LightConeBasis g) (K : DisKinematics V) :
     deltaLostRelativeTransverse L K ∈ L.transverse := by
-  rw [deltaLostRelativeTransverse_eq_relativeTransverse]
-  exact L.relativeTransverse_mem_transverse (deltaLost K) K.p
+  simp
 
 end Kinematics
 end Diffractive

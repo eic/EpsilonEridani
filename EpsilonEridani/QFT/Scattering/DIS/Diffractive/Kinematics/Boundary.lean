@@ -165,6 +165,12 @@ theorem le_tMinElastic_iff (M xiLC t : ℝ) :
 theorem tMinElastic_xiLC_zero (M : ℝ) : tMinElastic M 0 = 0 := by
   rw [← tMin_self, tMin_xiLC_zero]
 
+/-- The target-elastic boundary of a massless target vanishes. -/
+@[simp]
+theorem tMinElastic_zero_left (xiLC : ℝ) : tMinElastic 0 xiLC = 0 := by
+  rw [tMinElastic_def]
+  simp
+
 /-- The target-elastic boundary lies on the non-positive side of zero whenever `xiLC ≤ 1`, in
 particular throughout the physical range `ξ ∈ [0, 1)`: the boundary of the physical region is on
 the same side of zero as the region it bounds. At `xiLC = 1` the value is the division junk `0`. -/

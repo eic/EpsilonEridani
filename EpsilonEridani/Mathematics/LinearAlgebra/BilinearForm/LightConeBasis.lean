@@ -351,6 +351,36 @@ theorem relativeTransverse_eq_transverseProj_sub_smul (u v : V) :
     L.relativeTransverse u v = L.transverseProj (u - (L.plus u / L.plus v) • v) := by
   rw [relativeTransverse_def, map_sub, map_smul]
 
+/-- The transverse part relative to `v` is additive in the vector it is taken of. -/
+@[simp]
+theorem relativeTransverse_add (u u' v : V) :
+    L.relativeTransverse (u + u') v = L.relativeTransverse u v + L.relativeTransverse u' v := by
+  simp only [relativeTransverse_def, map_add, add_div, add_smul]
+  abel
+
+/-- The transverse part relative to `v` is homogeneous in the vector it is taken of. -/
+@[simp]
+theorem relativeTransverse_smul (c : K) (u v : V) :
+    L.relativeTransverse (c • u) v = c • L.relativeTransverse u v := by
+  simp only [relativeTransverse_def, map_smul, smul_eq_mul, mul_div_assoc, smul_sub, smul_smul]
+
+/-- The transverse part of `0` relative to any `v` vanishes. -/
+@[simp]
+theorem relativeTransverse_zero (v : V) : L.relativeTransverse 0 v = 0 := by
+  simpa using L.relativeTransverse_smul 0 0 v
+
+/-- The transverse part relative to `v` commutes with negation. -/
+@[simp]
+theorem relativeTransverse_neg (u v : V) :
+    L.relativeTransverse (-u) v = -L.relativeTransverse u v := by
+  simpa using L.relativeTransverse_smul (-1) u v
+
+/-- The transverse part relative to `v` commutes with subtraction. -/
+@[simp]
+theorem relativeTransverse_sub (u u' v : V) :
+    L.relativeTransverse (u - u') v = L.relativeTransverse u v - L.relativeTransverse u' v := by
+  simp [sub_eq_add_neg]
+
 /-- The transverse part of `u` relative to `v` has no plus component. -/
 @[simp]
 theorem plus_relativeTransverse_eq_zero (u v : V) : L.plus (L.relativeTransverse u v) = 0 := by
@@ -368,12 +398,13 @@ theorem relativeTransverse_mem_transverse (u v : V) :
 
 /-- The transverse part of `v` relative to itself vanishes when `v⁺ ≠ 0`. -/
 @[simp]
-theorem relativeTransverse_self {v : V} (hv : L.plus v ≠ 0) : L.relativeTransverse v v = 0 := by
+theorem relativeTransverse_self_eq_zero {v : V} (hv : L.plus v ≠ 0) :
+    L.relativeTransverse v v = 0 := by
   rw [relativeTransverse_def, div_self hv, one_smul, sub_self]
 
 /-- The transverse part of a vector `u` with no plus component, relative to any `v`, is the
 transverse part of `u`. -/
-theorem relativeTransverse_of_plus_eq_zero {u : V} (h : L.plus u = 0) (v : V) :
+theorem relativeTransverse_eq_transverseProj_of_plus_eq_zero {u : V} (h : L.plus u = 0) (v : V) :
     L.relativeTransverse u v = L.transverseProj u := by
   rw [relativeTransverse_def, h, zero_div, zero_smul, sub_zero]
 
