@@ -33,40 +33,32 @@ namespace EpsilonEridani
 open MeasureTheory
 
 /-- For `a ≠ 0` the scaled shear `(x, y) ↦ (x, x + a * y)` of the plane as a measurable
-equivalence: the rescaling `y ↦ a * y` of the second coordinate followed by Mathlib's shear
-`MeasurableEquiv.shearAddRight`. -/
-noncomputable def measurableEquivProdAddMul {a : ℝ} (ha : a ≠ 0) : ℝ × ℝ ≃ᵐ ℝ × ℝ :=
-  ((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.mulLeft₀ a ha)).trans
-    (MeasurableEquiv.shearAddRight ℝ)
-
-/-- Mathlib's shear `MeasurableEquiv.shearAddRight` on the real plane is `(x, y) ↦ (x, x + y)`. -/
-private lemma coe_shearAddRight :
-    ⇑(MeasurableEquiv.shearAddRight ℝ) = fun z : ℝ × ℝ => (z.1, z.1 + z.2) :=
-  rfl
-
-/-- The rescaling of the second coordinate by `a` is `(x, y) ↦ (x, a * y)`. -/
-private lemma coe_prodCongr_refl_mulLeft₀ {a : ℝ} (ha : a ≠ 0) :
-    ⇑((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.mulLeft₀ a ha))
-      = fun p : ℝ × ℝ => (p.1, a * p.2) :=
-  rfl
+equivalence, with inverse `(x, y) ↦ (x, a⁻¹ * (y - x))`. -/
+noncomputable def measurableEquivProdAddMul {a : ℝ} (ha : a ≠ 0) : ℝ × ℝ ≃ᵐ ℝ × ℝ where
+  toFun p := (p.1, p.1 + a * p.2)
+  invFun q := (q.1, a⁻¹ * (q.2 - q.1))
+  left_inv p := by simp [ha]
+  right_inv q := by simp [ha]
+  measurable_toFun := by
+    rw [Equiv.coe_fn_mk]
+    fun_prop
+  measurable_invFun := by
+    rw [Equiv.coe_fn_symm_mk]
+    fun_prop
 
 /-- The scaled shear `measurableEquivProdAddMul` is `(x, y) ↦ (x, x + a * y)`. -/
 @[simp]
 lemma coe_measurableEquivProdAddMul {a : ℝ} (ha : a ≠ 0) :
     ⇑(measurableEquivProdAddMul ha) = fun p : ℝ × ℝ => (p.1, p.1 + a * p.2) := by
-  rw [measurableEquivProdAddMul, MeasurableEquiv.coe_trans, coe_shearAddRight,
-    coe_prodCongr_refl_mulLeft₀, Function.comp_def]
+  rw [measurableEquivProdAddMul, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk]
 
 /-- The inverse of the scaled shear `measurableEquivProdAddMul` is
 `(x, y) ↦ (x, a⁻¹ * (y - x))`. -/
 @[simp]
 lemma coe_measurableEquivProdAddMul_symm {a : ℝ} (ha : a ≠ 0) :
     ⇑(measurableEquivProdAddMul ha).symm = fun q : ℝ × ℝ => (q.1, a⁻¹ * (q.2 - q.1)) := by
-  funext q
-  rw [MeasurableEquiv.symm_apply_eq, coe_measurableEquivProdAddMul]
-  ext
-  · rfl
-  · simp [mul_inv_cancel_left₀ ha]
+  rw [measurableEquivProdAddMul, MeasurableEquiv.symm_mk, MeasurableEquiv.coe_mk,
+    Equiv.coe_fn_symm_mk]
 
 /-- For `a ≠ 0` the scaled shear `(x, y) ↦ (x, x + a * y)` is a measurable embedding. -/
 lemma measurableEmbedding_prod_add_mul {a : ℝ} (ha : a ≠ 0) :
@@ -79,18 +71,21 @@ to `|a⁻¹|` times Lebesgue measure. -/
 lemma measurePreserving_prod_add_mul {a : ℝ} (ha : a ≠ 0) :
     MeasurePreserving (fun p : ℝ × ℝ => (p.1, p.1 + a * p.2)) volume
       (ENNReal.ofReal |a⁻¹| • volume) := by
-  -- the rescaling of the second coordinate scales Lebesgue measure by `|a⁻¹|`
-  have hS : MeasurePreserving ((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.mulLeft₀ a ha))
-      (volume : Measure (ℝ × ℝ)) (ENNReal.ofReal |a⁻¹| • volume) := by
+  -- the rescaling `(x, y) ↦ (x, a * y)` scales Lebesgue measure by `|a⁻¹|`
+  have hS : MeasurePreserving (Prod.map id (a * ·)) (volume : Measure (ℝ × ℝ))
+      (ENNReal.ofReal |a⁻¹| • volume) := by
     rw [Measure.volume_eq_prod, ← Measure.prod_smul_right]
-    exact (MeasurePreserving.id _).prod
-      ⟨(MeasurableEquiv.mulLeft₀ a ha).measurable, Real.map_volume_mul_left ha⟩
-  -- the shear preserves Lebesgue measure, hence also its multiples
+    exact (MeasurePreserving.id _).prod ⟨measurable_const_mul a, Real.map_volume_mul_left ha⟩
+  -- the shear `(x, y) ↦ (x, x + y)` preserves Lebesgue measure, hence also its multiples
   have hA := (measurePreserving_prod_add (volume : Measure ℝ) volume).smul_measure
     (ENNReal.ofReal |a⁻¹|)
   rw [← Measure.volume_eq_prod] at hA
-  rw [← coe_measurableEquivProdAddMul ha, measurableEquivProdAddMul, MeasurableEquiv.coe_trans,
-    coe_shearAddRight]
+  -- the scaled shear is the shear after the rescaling
+  have hcomp : (fun p : ℝ × ℝ => (p.1, p.1 + a * p.2))
+      = (fun z : ℝ × ℝ => (z.1, z.1 + z.2)) ∘ Prod.map id (a * ·) := by
+    funext p
+    simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq]
+  rw [hcomp]
   exact hA.comp hS
 
 /-- For `a ≠ 0`, a function on the plane is integrable if and only if its composite with the
@@ -111,16 +106,10 @@ lemma integral_comp_prod_add_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace
     (g : ℝ × ℝ → E) (a : ℝ) :
     ∫ p : ℝ × ℝ, g (p.1, p.1 + a * p.2) = |a⁻¹| • ∫ q, g q := by
   rcases eq_or_ne a 0 with rfl | ha
-  · simp only [zero_mul, add_zero, inv_zero, abs_zero, zero_smul]
-    by_cases hint : Integrable fun p : ℝ × ℝ => g (p.1, p.1)
-    · rw [Measure.volume_eq_prod, integral_prod _ hint]
-      refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun x => ?_)
-      -- the slice is constant in `y`; `integral_const` needs `CompleteSpace E`, and without it
-      -- every Bochner integral vanishes (`integral_of_not_completeSpace`)
-      by_cases hE : CompleteSpace E
-      · simp [integral_const, measureReal_def]
-      · exact integral_of_not_completeSpace hE
-    · exact integral_undef hint
+  · -- the integrand depends on `x` only, and the `y`-line has infinite measure
+    simp only [zero_mul, add_zero, inv_zero, abs_zero, zero_smul]
+    rw [Measure.volume_eq_prod, integral_fun_fst (fun x => g (x, x))]
+    simp [measureReal_def]
   · rw [(measurePreserving_prod_add_mul ha).integral_comp (measurableEmbedding_prod_add_mul ha),
       integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _)]
 

@@ -71,7 +71,7 @@ def DoubleDistribution.zero (Flavor : Type) : DoubleDistribution Flavor where
   F := fun _ _ _ _ => 0
   support := fun _ _ _ _ _ => rfl
   alphaSymm := fun _ _ _ _ => rfl
-  momentIntegrable := fun _ _ _ _ => by simp
+  integrable := fun _ _ => by simp
 
 @[simp]
 lemma DoubleDistribution.zero_F (Flavor : Type) (i : Flavor) (β α t : ℝ) :
@@ -82,14 +82,14 @@ def DTerm.zero (Flavor : Type) : DTerm Flavor where
   D := fun _ _ _ => 0
   support := fun _ _ _ _ => rfl
   odd := fun _ _ _ => by simp
-  momentIntegrable := fun _ _ _ => by simp
+  integrable := fun _ _ => by simp
 
 @[simp]
 lemma DTerm.zero_D (Flavor : Type) (i : Flavor) (u t : ℝ) :
     (DTerm.zero Flavor).D i u t = 0 := rfl
 
 /-- The difference of two D-terms is a D-term: support, oddness in `u` and integrability
-of the monomial moments are all closed under subtraction. -/
+are all closed under subtraction. -/
 def DTerm.sub (d₁ d₂ : DTerm Flavor) : DTerm Flavor where
   D := fun i u t => d₁.D i u t - d₂.D i u t
   support := fun i u t hu => by
@@ -97,16 +97,7 @@ def DTerm.sub (d₁ d₂ : DTerm Flavor) : DTerm Flavor where
   odd := fun i u t => by
     rw [d₁.odd i u t, d₂.odd i u t]
     ring
-  momentIntegrable := fun i m t => by
-    -- `Integrable.sub` yields the POINTWISE function `f - g`, while the goal (after
-    -- `mul_sub`) is a lambda whose body is a subtraction. Those are definitionally
-    -- equal via `Pi.sub`, but `simpa` closes only at reducible transparency, so it
-    -- failed here -- and because this field proof then carried metavariables, the
-    -- whole of `DTerm.sub` was rejected by the kernel, which in turn broke the `rfl`
-    -- in `DTerm.sub_D`. All three reported errors have this one cause.
-    have h := (d₁.momentIntegrable i m t).sub (d₂.momentIntegrable i m t)
-    simp only [mul_sub]
-    exact h
+  integrable := fun i t => (d₁.integrable i t).sub (d₂.integrable i t)
 
 @[simp]
 lemma DTerm.sub_D (d₁ d₂ : DTerm Flavor) (i : Flavor) (u t : ℝ) :
@@ -128,13 +119,13 @@ def gpdOfDTerm (dt : DTerm Flavor) : Gpd Flavor :=
 and, more generally, to any determination made at zero skewness. -/
 lemma gpdOfDTerm_zero_skewness (dt : DTerm Flavor) (i : Flavor) (x t : ℝ) :
     gpdOfDTerm dt i x 0 t = 0 := by
-  simp [gpdOfDTerm, gpdOfDoubleDistribution]
+  simp [gpdOfDTerm, gpdOfDoubleDistribution_zero_skewness]
 
 /-- The explicit pointwise form of `gpdOfDTerm` at nonzero skewness. -/
 lemma gpdOfDTerm_ne_zero_skewness (dt : DTerm Flavor) (i : Flavor) (x xi t : ℝ)
     (hxi : xi ≠ 0) :
     gpdOfDTerm dt i x xi t = (xi / |xi|) * dt.D i (x / xi) t := by
-  simp [gpdOfDTerm, gpdOfDoubleDistribution, hxi]
+  simp [gpdOfDTerm, gpdOfDoubleDistribution_ne_zero_skewness _ _ _ _ _ _ hxi]
 
 /-- **The D-term ambiguity lives in the ERBL region.** A pure D-term vanishes identically
 on the DGLAP region `|ξ| < |x| ≤ 1`, at every skewness.
