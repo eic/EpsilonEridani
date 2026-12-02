@@ -165,6 +165,12 @@ lemma Regularity.intervalIntegrable {f : Pdf Flavor} (h : Regularity f) (i : Fla
     IntervalIntegrable (fun x => f i x Q2) MeasureTheory.volume a b :=
   (h.integrable i Q2).intervalIntegrable
 
+/-- Under the analytic half of the assumptions, every moment integrand `xⁿ f_i(x)` is interval
+integrable, on any interval: the interval form of `Regularity.momentIntegrable`. -/
+lemma Regularity.momentIntervalIntegrable {f : Pdf Flavor} (h : Regularity f) (n : ℕ) (i : Flavor)
+    (Q2 a b : ℝ) : IntervalIntegrable (fun x => x ^ n * f i x Q2) MeasureTheory.volume a b :=
+  (h.momentIntegrable n i Q2).intervalIntegrable
+
 /-- The split is exact: `Assumptions` is the conjunction of the physical and the analytic
 half, with no residue. -/
 lemma assumptions_iff {f : Pdf Flavor} :

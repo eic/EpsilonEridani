@@ -55,6 +55,8 @@ asymmetry `dbar - ubar = a`.
 
 ## Main statements
 
+* `gottfriedSum_eq_sub_momentF`: when each `1/x` moment converges, the Gottfried sum is their
+  difference.
 * `gottfriedSum_eq_mul_integral_sub`: for the parton-model `F₂` of a quark plus antiquark density
   and of its isospin conjugate, the structure-function form is the density form,
   `S_G = (e_u² - e_d²) ∫₀¹ (q_u - q_d)`, with no hypothesis.
@@ -64,8 +66,10 @@ asymmetry `dbar - ubar = a`.
   `S_G = 1/3 + (2/3) ∫(ubar - dbar)`, and
   `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_one_third_iff`: `S_G = 1/3` exactly for a
   flavour-symmetric light sea.
-* `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment_of_regularity`: the same
-  in terms of `PDF.valenceNumber` and `PDF.mellinMoment`, for regular densities.
+* `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment`: the same in terms of
+  `PDF.valenceNumber` and `PDF.mellinMoment`, for integrable up and down densities, and
+  `gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment_of_regularity` for regular
+  densities.
 * `gottfriedIntegrable_invSeaModelPdf`, `gottfriedSum_invSeaModelPdf`: the sum rule applies to
   `PDF.invSeaModelPdf`, a density none of whose species is integrable.
 
@@ -141,6 +145,15 @@ def gottfriedSum (F2p F2n : ℝ → ℝ → ℝ) (Q2 : ℝ) : ℝ :=
 theorem gottfriedSum_def (F2p F2n : ℝ → ℝ → ℝ) (Q2 : ℝ) :
     gottfriedSum F2p F2n Q2 = momentF (fun x Q2 => F2p x Q2 - F2n x Q2) (fun x => x⁻¹) Q2 :=
   (rfl)
+
+/-- When each `1/x`-weighted structure function is integrable on the unit interval, the Gottfried
+sum is the difference of the proton and the neutron `1/x` moments. The convergence hypotheses of
+the sum rule (`GottfriedIntegrable`) are weaker: they ask only for the difference to converge. -/
+theorem gottfriedSum_eq_sub_momentF {F2p F2n : ℝ → ℝ → ℝ} {Q2 : ℝ}
+    (hp : IntervalIntegrable (fun x => x⁻¹ * F2p x Q2) volume 0 1)
+    (hn : IntervalIntegrable (fun x => x⁻¹ * F2n x Q2) volume 0 1) :
+    gottfriedSum F2p F2n Q2 = momentF F2p (fun x => x⁻¹) Q2 - momentF F2n (fun x => x⁻¹) Q2 :=
+  momentF_sub hp hn
 
 variable [Fintype ι] [DecidableEq ι]
 
@@ -221,6 +234,28 @@ theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_one_third_iff
   rw [gottfriedSum_lightFlavorCharge_quarkAddAntiquark h hu hd]
   constructor <;> intro h' <;> linarith
 
+/-- **The Gottfried sum rule in terms of moments.** If the up and down quark and antiquark
+densities are integrable on the unit interval at the scale `Q2` and the up and down valence
+numbers are `2` and `1`, the antiquark difference integrates to the difference of the zeroth
+moments of the antiquark densities: `S_G = 1/3 + (2/3) (∫₀¹ ubar - ∫₀¹ dbar)`. -/
+theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment
+    (hqu : IntervalIntegrable (fun x => f (.quark u) x Q2) volume 0 1)
+    (hqbaru : IntervalIntegrable (fun x => f (.antiquark u) x Q2) volume 0 1)
+    (hqd : IntervalIntegrable (fun x => f (.quark d) x Q2) volume 0 1)
+    (hqbard : IntervalIntegrable (fun x => f (.antiquark d) x Q2) volume 0 1)
+    (hu : valenceNumber f u Q2 = 2) (hd : valenceNumber f d Q2 = 1) :
+    gottfriedSum (f2LO charge (quarkAddAntiquark f))
+        (f2LO charge (isospinConj u d (quarkAddAntiquark f))) Q2
+      = 1 / 3 + 2 / 3 *
+          (mellinMoment f 0 (.antiquark u) Q2 - mellinMoment f 0 (.antiquark d) Q2) := by
+  rw [valenceNumber_eq_intervalIntegral hqu hqbaru] at hu
+  rw [valenceNumber_eq_intervalIntegral hqd hqbard] at hd
+  rw [gottfriedSum_lightFlavorCharge_quarkAddAntiquark ⟨hqu.sub hqbaru, hqd.sub hqbard,
+      hqbaru.sub hqbard⟩ hu hd,
+    mellinMoment_sub_mellinMoment (by simpa only [pow_zero, one_mul] using hqbaru)
+      (by simpa only [pow_zero, one_mul] using hqbard)]
+  simp only [pow_zero, one_mul]
+
 /-- **The Gottfried sum rule for regular densities.** If the density is regular (`PDF.Regularity`)
 and the up and down valence numbers are `2` and `1`, the antiquark difference integrates to the
 difference of the zeroth moments of the antiquark densities:
@@ -231,22 +266,19 @@ theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment_of_regular
     gottfriedSum (f2LO charge (quarkAddAntiquark f))
         (f2LO charge (isospinConj u d (quarkAddAntiquark f))) Q2
       = 1 / 3 + 2 / 3 *
-          (mellinMoment f 0 (.antiquark u) Q2 - mellinMoment f 0 (.antiquark d) Q2) := by
-  have hi : ∀ s, IntervalIntegrable (fun x => f s x Q2) volume 0 1 :=
-    fun s => h.intervalIntegrable s Q2 0 1
-  rw [valenceNumber_eq_intervalIntegral (hi _) (hi _)] at hu hd
-  rw [gottfriedSum_lightFlavorCharge_quarkAddAntiquark (h.gottfriedIntegrable u d Q2) hu hd,
-    mellinMoment_sub_mellinMoment ((h.momentIntegrable 0 _ Q2).intervalIntegrable)
-      ((h.momentIntegrable 0 _ Q2).intervalIntegrable)]
-  simp only [pow_zero, one_mul]
+          (mellinMoment f 0 (.antiquark u) Q2 - mellinMoment f 0 (.antiquark d) Q2) :=
+  gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment (h.intervalIntegrable _ Q2 0 1)
+    (h.intervalIntegrable _ Q2 0 1) (h.intervalIntegrable _ Q2 0 1)
+    (h.intervalIntegrable _ Q2 0 1) hu hd
 
 /-!
 ## A density none of whose species is integrable
 -/
 
-/-- `invSeaModelPdf a` satisfies the convergence hypotheses of the Gottfried sum rule. -/
-theorem gottfriedIntegrable_invSeaModelPdf (a Q2 : ℝ) :
-    GottfriedIntegrable (invSeaModelPdf a) u d Q2 where
+/-- `invSeaModelPdf a` satisfies the convergence hypotheses of the Gottfried sum rule, for every
+pair of flavours. -/
+theorem gottfriedIntegrable_invSeaModelPdf (a Q2 : ℝ) (i j : LightFlavor) :
+    GottfriedIntegrable (invSeaModelPdf a) i j Q2 where
   valenceUp_intervalIntegrable := intervalIntegrable_invSeaModelPdf_sub a Q2 _ _
   valenceDown_intervalIntegrable := intervalIntegrable_invSeaModelPdf_sub a Q2 _ _
   antiquarkSub_intervalIntegrable := intervalIntegrable_invSeaModelPdf_sub a Q2 _ _
@@ -265,7 +297,7 @@ theorem gottfriedSum_invSeaModelPdf (a Q2 : ℝ) :
   have hd : ∫ x in (0 : ℝ)..1,
       (invSeaModelPdf a (.quark d) x Q2 - invSeaModelPdf a (.antiquark d) x Q2) = 1 := by
     simp
-  rw [gottfriedSum_lightFlavorCharge_quarkAddAntiquark (gottfriedIntegrable_invSeaModelPdf a Q2)
+  rw [gottfriedSum_lightFlavorCharge_quarkAddAntiquark (gottfriedIntegrable_invSeaModelPdf a Q2 u d)
     hu hd, integral_invSeaModelPdf_sub, invSeaModelShift_antiquark_u,
     invSeaModelShift_antiquark_d]
   ring

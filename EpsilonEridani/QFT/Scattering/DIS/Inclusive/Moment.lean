@@ -24,7 +24,9 @@ integral, and a statement that needs the integrand to be integrable says so as a
 
 In the parton model, `F₂ = x Σᵢ eᵢ² qᵢ` (`DIS.f2LO`), so the `x^n`-weighted moment of `F₂` is the
 charge-weighted sum of the `(n + 1)`-th Mellin moments of the densities (`momentF_f2LO_pow`):
-each sum rule has a structure-function form and a density form, and they are the same statement.
+each power-weighted sum rule has a structure-function form and a density form, and they are the
+same statement. The `1/x`-weighted sum rules are bridged separately, for instance the Gottfried
+sum by `Inclusive.gottfriedSum_eq_mul_integral_sub`.
 
 The weighted moment is the common form of the other unit-interval moments of the library: the
 polarized first moments `DIS.Polarized.firstMomentG1` and `DIS.Polarized.firstMomentG2` are its
@@ -121,7 +123,7 @@ theorem momentF_f2LO_pow {ι : Type} [Fintype ι] {q : Pdf ι} {n : ℕ} {Q2 : �
 theorem momentF_f2LO_pow_of_regularity {ι : Type} [Fintype ι] {q : Pdf ι} (h : Regularity q)
     (e : ι → ℝ) (n : ℕ) (Q2 : ℝ) :
     momentF (f2LO e q) (fun x => x ^ n) Q2 = ∑ i, e i ^ 2 * mellinMoment q (n + 1) i Q2 :=
-  momentF_f2LO_pow (fun i => (h.momentIntegrable (n + 1) i Q2).intervalIntegrable) e
+  momentF_f2LO_pow (fun i => h.momentIntervalIntegrable (n + 1) i Q2 0 1) e
 
 /-- The weighted moment with weight `1` is the integral of the structure function over the closed
 unit interval: the half-open interval of the interval integral differs from it by the null set
