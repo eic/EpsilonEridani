@@ -5,9 +5,9 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Probability.Moments.Variance
 public import EpsilonEridani.Nuclear.Medium.Geometry.PathLength.Basic
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Uniform.Affine
 
 /-!
@@ -24,11 +24,13 @@ leading order, and `ν` is the uniform measure on unit directions.
 A path-length-dependent quantity is averaged over the geometry by integrating it against this
 distribution, its *geometry average* (`integral_pathLengthDistribution`); the first two moments of
 the distribution are `⟨ℓ⟩ = moment id 1 _` and `⟨ℓ²⟩ = moment id 2 _`. Geometry averaging does not
-commute with a nonlinear function of the path length: for a quadratic the discrepancy is exactly the
-variance `⟨ℓ²⟩ - ⟨ℓ⟩²` (`integral_quadratic_pathLengthDistribution_sub_eq_mul_variance`). The
-dimensionless ratio `⟨ℓ²⟩ / ⟨ℓ⟩²`, `pathLengthShapeRatio`, depends on the geometry only through its
-shape: dilating the nucleus and the production points by `r > 0` multiplies the `n`-th moment by
-`rⁿ` (`moment_id_pathLengthDistribution_smul`) and leaves the ratio unchanged
+commute with a nonlinear function of the path length: for a quadratic `a ℓ² + b ℓ + c` the
+discrepancy is exactly `a` times the variance `⟨ℓ²⟩ - ⟨ℓ⟩²`, which is the general fact
+`EpsilonEridani.ProbabilityTheory.integral_quadratic_sub_eq_mul_variance` applied to the law
+`pathLengthDistribution S μ ν` and the random variable `id`. The dimensionless ratio
+`⟨ℓ²⟩ / ⟨ℓ⟩²`, `pathLengthShapeRatio`, depends on the geometry only through its shape: dilating
+the nucleus and the production points by `r > 0` multiplies the `n`-th moment by `rⁿ`
+(`moment_id_pathLengthDistribution_smul`) and leaves the ratio unchanged
 (`pathLengthShapeRatio_smul`). With the nuclear radius `R ∝ A^(1/3)` this gives `⟨ℓ⟩ ∝ A^(1/3)`
 and `⟨ℓ²⟩ ∝ A^(2/3)` for nuclei of a common shape, which is what makes the mass-number dependence
 of a nuclear modification a probe of the path-length dependence of the underlying mechanism.
@@ -52,9 +54,6 @@ of a nuclear modification a probe of the path-length dependence of the underlyin
 * `integral_pathLengthDistribution`, `moment_id_pathLengthDistribution`: the geometry average of
   a function of the path length, and in particular each moment, is the integral of that function
   of `geometricPathLength S x v` over production points and directions.
-* `integral_quadratic_pathLengthDistribution_sub_eq_mul_variance`: when the path length has a
-  finite second moment, geometry averaging of a quadratic `a ℓ² + b ℓ + c` differs from its value
-  at the mean path length by `a` times the variance of the path length.
 * `pathLengthShapeRatio_eq_one_add`, `one_le_pathLengthShapeRatio`: when the path length has a
   finite second moment and a nonzero mean, the shape ratio is `1 + Var[ℓ] / ⟨ℓ⟩²`, hence at
   least `1`.
@@ -62,7 +61,7 @@ of a nuclear modification a probe of the path-length dependence of the underlyin
   `pathLengthShapeRatio_smul`: the behaviour under a dilation of the geometry, and
   `moment_id_pathLengthDistribution_closedBall` its form for the hard sphere of radius `R`.
 * `pathLengthDistribution_empty`: in the empty medium the path-length distribution is `δ₀`, so
-  that geometry averaging is evaluation at zero.
+  that geometry averaging is evaluation at zero, whenever `μ.prod ν` is a probability measure.
 * `pathLengthDistribution_Icc_uniformMeasure_dirac_one`,
   `moment_id_pathLengthDistribution_Icc_uniformMeasure_dirac_one`,
   `pathLengthShapeRatio_Icc_uniformMeasure_dirac_one`: the uniform slab `[0, L]` along its
@@ -104,7 +103,8 @@ theorem pathLengthDistribution_def (S : Set E) (μ ν : Measure E) :
 
 /-- The shape ratio `⟨ℓ²⟩ / ⟨ℓ⟩²` of the path-length distribution: a dimensionless parameter of
 the geometry, unchanged when the nucleus and the production points are dilated
-(`pathLengthShapeRatio_smul`), and equal to `1 + Var[ℓ] / ⟨ℓ⟩²` when the mean path length is
+(`pathLengthShapeRatio_smul`), and equal to `1 + Var[ℓ] / ⟨ℓ⟩²` when the path-length distribution
+is a probability measure, the path length has a finite second moment and the mean path length is
 nonzero (`pathLengthShapeRatio_eq_one_add`). When the mean path length vanishes the value is `0`. -/
 noncomputable def pathLengthShapeRatio (S : Set E) (μ ν : Measure E) : ℝ :=
   moment id 2 (pathLengthDistribution S μ ν) / moment id 1 (pathLengthDistribution S μ ν) ^ 2
@@ -134,52 +134,29 @@ instance [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
 /-- In the empty medium every path length vanishes, so the path-length distribution is the point
 mass at `0` and geometry averaging is evaluation at zero. -/
 @[simp]
-theorem pathLengthDistribution_empty [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+theorem pathLengthDistribution_empty [IsProbabilityMeasure (μ.prod ν)] :
     pathLengthDistribution (∅ : Set E) μ ν = Measure.dirac 0 := by
   simp [pathLengthDistribution_def, Measure.map_const]
 
-/-- Geometry averaging does not commute with a nonlinear function of the path length: when the
-path length has a finite second moment, the geometry average of the quadratic `a ℓ² + b ℓ + c`
-exceeds its value at the mean path length `⟨ℓ⟩` by exactly `a` times the variance `⟨ℓ²⟩ - ⟨ℓ⟩²`
-of the path length. -/
-theorem integral_quadratic_pathLengthDistribution_sub_eq_mul_variance [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (h : MemLp id 2 (pathLengthDistribution S μ ν)) (a b c : ℝ) :
-    (∫ ℓ, (a * ℓ ^ 2 + b * ℓ + c) ∂pathLengthDistribution S μ ν) -
-        (a * (∫ ℓ, ℓ ∂pathLengthDistribution S μ ν) ^ 2 +
-          b * (∫ ℓ, ℓ ∂pathLengthDistribution S μ ν) + c) =
-      a * Var[id; pathLengthDistribution S μ ν] := by
-  have h2 : Integrable (fun ℓ : ℝ => ℓ ^ 2) (pathLengthDistribution S μ ν) := h.integrable_sq
-  have h1 : Integrable (fun ℓ : ℝ => ℓ) (pathLengthDistribution S μ ν) := h.integrable one_le_two
-  rw [variance_eq_sub h,
-    integral_add (f := fun ℓ => a * ℓ ^ 2 + b * ℓ) ((h2.const_mul a).add (h1.const_mul b))
-      (integrable_const c),
-    integral_add (f := fun ℓ => a * ℓ ^ 2) (g := fun ℓ => b * ℓ) (h2.const_mul a)
-      (h1.const_mul b), integral_const_mul, integral_const_mul, integral_const, probReal_univ,
-    one_smul]
-  simp only [Pi.pow_apply, id_eq]
-  ring
-
 /-- The shape ratio `⟨ℓ²⟩ / ⟨ℓ⟩²` is `1 + Var[ℓ] / ⟨ℓ⟩²` whenever the path length has a finite
 second moment and the mean path length `⟨ℓ⟩` is nonzero. -/
-theorem pathLengthShapeRatio_eq_one_add [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+theorem pathLengthShapeRatio_eq_one_add [IsProbabilityMeasure (pathLengthDistribution S μ ν)]
     (h : MemLp id 2 (pathLengthDistribution S μ ν))
     (h1 : moment id 1 (pathLengthDistribution S μ ν) ≠ 0) :
     pathLengthShapeRatio S μ ν = 1 +
       Var[id; pathLengthDistribution S μ ν] / moment id 1 (pathLengthDistribution S μ ν) ^ 2 := by
-  rw [variance_eq_sub h, pathLengthShapeRatio_def]
-  simp only [moment_def, pow_one] at h1 ⊢
-  field_simp
-  ring
+  rw [pathLengthShapeRatio_def]
+  exact ProbabilityTheory.moment_two_div_moment_one_sq_eq_one_add h h1
 
 /-- The shape ratio `⟨ℓ²⟩ / ⟨ℓ⟩²` is at least `1` whenever the path length has a finite second
 moment and the mean path length is nonzero: the mean square path length is at least the square of
 the mean path length. -/
-theorem one_le_pathLengthShapeRatio [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+theorem one_le_pathLengthShapeRatio [IsProbabilityMeasure (pathLengthDistribution S μ ν)]
     (h : MemLp id 2 (pathLengthDistribution S μ ν))
     (h1 : moment id 1 (pathLengthDistribution S μ ν) ≠ 0) :
     1 ≤ pathLengthShapeRatio S μ ν := by
-  rw [pathLengthShapeRatio_eq_one_add h h1, le_add_iff_nonneg_right]
-  exact div_nonneg (variance_nonneg _ _) (sq_nonneg _)
+  rw [pathLengthShapeRatio_def]
+  exact ProbabilityTheory.one_le_moment_two_div_moment_one_sq h h1
 
 variable [BorelSpace E] [SecondCountableTopology E]
 
@@ -248,10 +225,9 @@ surely unit directions, every moment `⟨ℓⁿ⟩` of the path-length distribut
 theorem integrable_pow_pathLengthDistribution [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hS : MeasurableSet S) (hSb : Bornology.IsBounded S) (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (n : ℕ) :
     Integrable (fun ℓ => ℓ ^ n) (pathLengthDistribution S μ ν) := by
-  refine Integrable.of_bound (by fun_prop) (diam S ^ n) ?_
-  filter_upwards [ae_mem_Icc_pathLengthDistribution hS hSb hν] with ℓ hℓ
-  rw [norm_pow, Real.norm_of_nonneg hℓ.1]
-  exact pow_le_pow_left₀ hℓ.1 hℓ.2 n
+  refine (memLp_id_pathLengthDistribution hS hSb hν n).integrable_norm_pow'.congr ?_
+  filter_upwards [ae_nonneg_pathLengthDistribution hS] with ℓ hℓ
+  rw [id_eq, Real.norm_of_nonneg hℓ]
 
 /-- Dilating the support and the production points by `r > 0` dilates the path-length
 distribution by `r`. -/
@@ -312,6 +288,7 @@ are uniform in it and every parton moves along the normal direction `1`. -/
 
 /-- The uniform slab `[0, L]` at normal incidence, with production points uniform in the slab,
 has the uniform path-length distribution on `[0, L]`. -/
+@[simp]
 theorem pathLengthDistribution_Icc_uniformMeasure_dirac_one (L : ℝ) :
     pathLengthDistribution (Icc 0 L) (uniformMeasure 0 L) (Measure.dirac 1) =
       uniformMeasure 0 L := by
