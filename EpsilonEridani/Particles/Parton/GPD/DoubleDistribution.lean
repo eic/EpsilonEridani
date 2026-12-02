@@ -81,8 +81,6 @@ structure DoubleDistribution (Flavor : Type) : Type where
   support : ∀ i β α t, 1 < |β| + |α| → F i β α t = 0
   /-- Symmetry in `α`, the source of the evenness of GPD moments in `ξ`. -/
   alphaSymm : ∀ i β α t, F i β (-α) t = F i β α t
-  /-- Joint integrability on the `(β, α)` plane, used for the Fubini exchange. -/
-  integrable : ∀ i t, MeasureTheory.Integrable (fun p : ℝ × ℝ => F i p.1 p.2 t)
   /-- Joint integrability of every `(β, α)` monomial moment of `F`. -/
   momentIntegrable : ∀ i (m k : ℕ) t,
     MeasureTheory.Integrable (fun p : ℝ × ℝ => p.1 ^ m * p.2 ^ k * F i p.1 p.2 t)

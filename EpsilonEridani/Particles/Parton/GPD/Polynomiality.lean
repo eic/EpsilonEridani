@@ -176,7 +176,7 @@ lemma momentCoeff_top (dd : DoubleDistribution Flavor) (dt : DTerm Flavor)
   rw [momentCoeff, ite_eq_right (by omega : ¬ n + 1 ≤ n), ite_eq_left rfl]
 
 /-- Above the top slot `momentCoeff` vanishes. -/
-lemma momentCoeff_eq_zero_of_lt (dd : DoubleDistribution Flavor) (dt : DTerm Flavor)
+lemma momentCoeff_eq_zero_of_succ_lt (dd : DoubleDistribution Flavor) (dt : DTerm Flavor)
     (n : ℕ) (i : Flavor) {k : ℕ} (t : ℝ) (hk : n + 1 < k) :
     momentCoeff dd dt n i k t = 0 := by
   rw [momentCoeff, ite_eq_right (by omega : ¬ k ≤ n), ite_eq_right (by omega : k ≠ n + 1)]
@@ -214,7 +214,7 @@ lemma momentPolynomial_coeff (dd : DoubleDistribution Flavor) (dt : DTerm Flavor
   by_cases hk : k < n + 2
   · rw [ite_eq_left (Finset.mem_range.mpr hk)]
   · rw [ite_eq_right (fun hmem => hk (Finset.mem_range.mp hmem)),
-      momentCoeff_eq_zero_of_lt dd dt n i t (by omega)]
+      momentCoeff_eq_zero_of_succ_lt dd dt n i t (by omega)]
 
 /-- The moment polynomial has degree at most `n + 1`.
 
@@ -225,7 +225,7 @@ lemma momentPolynomial_natDegree_le (dd : DoubleDistribution Flavor) (dt : DTerm
     (momentPolynomial dd dt n i t).natDegree ≤ n + 1 := by
   rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
   intro m hm
-  rw [momentPolynomial_coeff, momentCoeff_eq_zero_of_lt dd dt n i t (by omega)]
+  rw [momentPolynomial_coeff, momentCoeff_eq_zero_of_succ_lt dd dt n i t (by omega)]
 
 /-- Evaluating the moment polynomial is summing the coefficients against powers of `ξ`. -/
 lemma momentPolynomial_eval (dd : DoubleDistribution Flavor) (dt : DTerm Flavor)
@@ -246,16 +246,16 @@ private lemma add_mul_pow_mul_eq_sum (dd : DoubleDistribution Flavor) (i : Flavo
 
 /-- The moment of a double distribution along the lines `x = β + ξ α`,
 `(β, α) ↦ (β + ξ α)^n F(β, α, t)`, is integrable on the `(β, α)` plane. -/
-lemma integrable_add_mul_pow_mul (dd : DoubleDistribution Flavor) (i : Flavor) (n : ℕ)
-    (xi t : ℝ) :
+lemma DoubleDistribution.integrable_add_mul_pow_mul (dd : DoubleDistribution Flavor) (i : Flavor)
+    (n : ℕ) (xi t : ℝ) :
     Integrable fun p : ℝ × ℝ => (p.1 + xi * p.2) ^ n * dd.F i p.1 p.2 t := by
   simp_rw [add_mul_pow_mul_eq_sum]
   exact integrable_finsetSum _ fun k _ => (dd.momentIntegrable i (n - k) k t).const_mul _
 
 /-- The moment of a double distribution along the lines `x = β + ξ α` is the binomial sum
 of its form factors: `∫∫ (β + ξ α)^n F = ∑_{k ≤ n} C(n, k) ξ^k ∫∫ β^(n-k) α^k F`. -/
-lemma integral_add_mul_pow_mul (dd : DoubleDistribution Flavor) (i : Flavor) (n : ℕ)
-    (xi t : ℝ) :
+lemma DoubleDistribution.integral_add_mul_pow_mul (dd : DoubleDistribution Flavor) (i : Flavor)
+    (n : ℕ) (xi t : ℝ) :
     ∫ p : ℝ × ℝ, (p.1 + xi * p.2) ^ n * dd.F i p.1 p.2 t = ∑ k ∈ Finset.range (n + 1),
       (n.choose k : ℝ) * ddMoment dd i (n - k) k t * xi ^ k := by
   simp_rw [add_mul_pow_mul_eq_sum]
@@ -272,7 +272,7 @@ private lemma integrable_pow_mul_F_div (dd : DoubleDistribution Flavor) (i : Fla
     Integrable fun q : ℝ × ℝ => q.2 ^ n * dd.F i q.1 ((q.2 - q.1) / xi) t := by
   rw [← integrable_comp_prod_add_mul_iff _ hxi]
   simp only [add_sub_cancel_left, mul_div_cancel_left₀ _ hxi]
-  exact integrable_add_mul_pow_mul dd i n xi t
+  exact dd.integrable_add_mul_pow_mul i n xi t
 
 /-- For `ξ ≠ 0` the double-distribution term of the GPD, weighted by `x^n`, is integrable
 in `x`. -/
@@ -353,13 +353,13 @@ theorem mellinMomentGpd_ofDoubleDistribution
   have hlow : ∀ k ∈ Finset.range (n + 1), momentCoeff dd dt n i k t * xi ^ k
       = (n.choose k : ℝ) * ddMoment dd i (n - k) k t * xi ^ k := fun k hk => by
     rw [momentCoeff_of_le dd dt n i t (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))]
-  rw [Finset.sum_congr rfl hlow, ← integral_add_mul_pow_mul]
+  rw [Finset.sum_congr rfl hlow, ← DoubleDistribution.integral_add_mul_pow_mul]
   by_cases hxi0 : xi = 0
   · -- forward limit: the GPD is the `α`-integral of `F`, and the formula is Fubini
     subst hxi0
     simp only [gpdOfDoubleDistribution_zero_skewness, zero_mul, add_zero,
       zero_pow n.succ_ne_zero]
-    have hI := integrable_add_mul_pow_mul dd i n 0 t
+    have hI := dd.integrable_add_mul_pow_mul i n 0 t
     simp only [zero_mul, add_zero] at hI
     rw [mul_zero, add_zero, Measure.volume_eq_prod, integral_prod _ hI]
     refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
@@ -383,6 +383,16 @@ theorem mellinMomentH_ofDoubleDistribution
   rw [mellinMomentH_def, Model.ofDoubleDistribution_H]
   exact mellinMomentGpd_ofDoubleDistribution ddH dtH n i xi t hxi
 
+/-- The `n`-th moment of a GPD built from a double distribution and a D-term is, for physical
+skewness `|ξ| ≤ 1`, the value at `ξ` of its moment polynomial `momentPolynomial`. -/
+theorem mellinMomentGpd_eq_momentPolynomial_eval
+    (dd : DoubleDistribution Flavor) (dt : DTerm Flavor)
+    (n : ℕ) (i : Flavor) (xi t : ℝ) (hxi : |xi| ≤ 1) :
+    mellinMomentGpd (gpdOfDoubleDistribution dd dt) n i xi t
+      = (momentPolynomial dd dt n i t).eval xi := by
+  rw [momentPolynomial_eval]
+  exact mellinMomentGpd_ofDoubleDistribution dd dt n i xi t hxi
+
 /-- **Polynomiality.** For a GPD built from a double distribution and a D-term, the `n`-th
 `x`-moment is, at physical skewness, an even polynomial in `ξ` of degree at most `n + 1`. -/
 theorem mellinMomentGpd_polynomial
@@ -394,9 +404,7 @@ theorem mellinMomentGpd_polynomial
   · intro k hk
     rw [momentPolynomial_coeff]
     exact momentCoeff_eq_zero_of_odd dd dt n i k t hk
-  · intro xi hxi
-    rw [momentPolynomial_eval]
-    exact mellinMomentGpd_ofDoubleDistribution dd dt n i xi t hxi
+  · exact fun xi hxi => mellinMomentGpd_eq_momentPolynomial_eval dd dt n i xi t hxi
 
 /-- **Polynomiality** of the `H` moments of a GPD model built from double distributions: the
 `n`-th `x`-moment of `H` is, at physical skewness, an even polynomial in `ξ` of degree at most

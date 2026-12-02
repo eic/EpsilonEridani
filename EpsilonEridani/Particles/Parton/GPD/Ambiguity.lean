@@ -71,7 +71,6 @@ def DoubleDistribution.zero (Flavor : Type) : DoubleDistribution Flavor where
   F := fun _ _ _ _ => 0
   support := fun _ _ _ _ _ => rfl
   alphaSymm := fun _ _ _ _ => rfl
-  integrable := fun _ _ => by simp
   momentIntegrable := fun _ _ _ _ => by simp
 
 @[simp]

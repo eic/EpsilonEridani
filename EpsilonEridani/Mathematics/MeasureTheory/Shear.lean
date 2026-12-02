@@ -26,7 +26,7 @@ This is the two-dimensional substitution `x ↦ β + a α` that turns an integra
 generalized parton distribution built from a double distribution are computed with it.
 -/
 
-@[expose] public section
+public section
 
 namespace EpsilonEridani
 
@@ -39,11 +39,23 @@ noncomputable def measurableEquivProdAddMul {a : ℝ} (ha : a ≠ 0) : ℝ × �
   ((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.mulLeft₀ a ha)).trans
     (MeasurableEquiv.shearAddRight ℝ)
 
+/-- Mathlib's shear `MeasurableEquiv.shearAddRight` on the real plane is `(x, y) ↦ (x, x + y)`. -/
+private lemma coe_shearAddRight :
+    ⇑(MeasurableEquiv.shearAddRight ℝ) = fun z : ℝ × ℝ => (z.1, z.1 + z.2) :=
+  rfl
+
+/-- The rescaling of the second coordinate by `a` is `(x, y) ↦ (x, a * y)`. -/
+private lemma coe_prodCongr_refl_mulLeft₀ {a : ℝ} (ha : a ≠ 0) :
+    ⇑((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.mulLeft₀ a ha))
+      = fun p : ℝ × ℝ => (p.1, a * p.2) :=
+  rfl
+
 /-- The scaled shear `measurableEquivProdAddMul` is `(x, y) ↦ (x, x + a * y)`. -/
 @[simp]
 lemma coe_measurableEquivProdAddMul {a : ℝ} (ha : a ≠ 0) :
-    ⇑(measurableEquivProdAddMul ha) = fun p : ℝ × ℝ => (p.1, p.1 + a * p.2) :=
-  rfl
+    ⇑(measurableEquivProdAddMul ha) = fun p : ℝ × ℝ => (p.1, p.1 + a * p.2) := by
+  rw [measurableEquivProdAddMul, MeasurableEquiv.coe_trans, coe_shearAddRight,
+    coe_prodCongr_refl_mulLeft₀, Function.comp_def]
 
 /-- The inverse of the scaled shear `measurableEquivProdAddMul` is
 `(x, y) ↦ (x, a⁻¹ * (y - x))`. -/
@@ -77,7 +89,8 @@ lemma measurePreserving_prod_add_mul {a : ℝ} (ha : a ≠ 0) :
   have hA := (measurePreserving_prod_add (volume : Measure ℝ) volume).smul_measure
     (ENNReal.ofReal |a⁻¹|)
   rw [← Measure.volume_eq_prod] at hA
-  rw [← coe_measurableEquivProdAddMul ha, measurableEquivProdAddMul, MeasurableEquiv.coe_trans]
+  rw [← coe_measurableEquivProdAddMul ha, measurableEquivProdAddMul, MeasurableEquiv.coe_trans,
+    coe_shearAddRight]
   exact hA.comp hS
 
 /-- For `a ≠ 0`, a function on the plane is integrable if and only if its composite with the
