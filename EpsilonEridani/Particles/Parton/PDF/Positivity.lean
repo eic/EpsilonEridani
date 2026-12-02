@@ -189,6 +189,11 @@ theorem abs_g1_le_f1 (ρ : SpinDensity) : |g1 ρ| ≤ f1 ρ := by
   rw [abs_le]
   exact ⟨by linarith, by linarith⟩
 
+/-- A spin-density matrix with vanishing unpolarized density has vanishing helicity density, by
+helicity dominance. -/
+lemma g1_eq_zero_of_f1_eq_zero (ρ : SpinDensity) (h : f1 ρ = 0) : g1 ρ = 0 :=
+  abs_nonpos_iff.mp (h ▸ abs_g1_le_f1 ρ)
+
 /-- The positive-semidefiniteness content of the Soffer bound, before any discrete symmetry is
 used: twice the double-helicity-flip entry is bounded by the sum of the two aligned diagonal
 entries. This is `Matrix.PosSemidef.two_mul_abs_apply_le` at the indices `idxPP`, `idxMM`. -/

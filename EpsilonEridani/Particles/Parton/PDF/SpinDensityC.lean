@@ -24,6 +24,11 @@ introduces that matrix, `SpinDensityC`, and reads the leading-twist triple off i
   (`SpinDensityC.IsTimeReversalInvariant.im_transversity`) and under parity invariance
   (`SpinDensityC.IsParityInvariant.im_transversity`).
 
+The same matrix also serves as the fragmentation helicity matrix, read with the produced hadron
+in place of the nucleon and the momentum fraction `z` in place of `x`;
+`EpsilonEridani.Particles.Fragmentation.Positivity` reads the leading-twist fragmentation
+functions off it in the same way.
+
 Time reversal is antiunitary, and in the helicity basis it acts on the forward amplitudes by
 complex conjugation, so `SpinDensityC.IsTimeReversalInvariant` says that the matrix is fixed by
 entrywise conjugation. For a hermitian matrix this is the same as being symmetric
@@ -81,6 +86,10 @@ open scoped ComplexOrder
 /-- The leading-twist quark-nucleon forward helicity-amplitude matrix at one flavour, one
 momentum fraction `x` and one scale `Q²`, as a complex matrix in the helicity basis
 `idxPP, idxPM, idxMP, idxMM` of `SpinDensity`.
+
+The same matrix serves as the fragmentation helicity matrix, with the produced hadron in place
+of the nucleon and the momentum fraction `z` in place of `x`
+(`EpsilonEridani.Particles.Fragmentation.Positivity`).
 
 As for the real `SpinDensity`, positive semidefiniteness (the probability interpretation of the
 amplitudes) is the only field beyond the matrix itself. No discrete symmetry is assumed:
@@ -230,9 +239,10 @@ theorem norm_transversity_le_f1 : ‖ρ.transversity‖ ≤ ρ.f1 := by
   linarith [ρ.soffer_bound, ρ.abs_deltaQ_le_f1, le_abs_self ρ.deltaQ]
 
 /-- A helicity-amplitude matrix with vanishing unpolarized density has vanishing helicity
-density, by helicity dominance. -/
+density, by helicity dominance: the real-side `PDF.g1_eq_zero_of_f1_eq_zero` for the real
+part. -/
 lemma deltaQ_eq_zero_of_f1_eq_zero (h : ρ.f1 = 0) : ρ.deltaQ = 0 :=
-  abs_nonpos_iff.mp (h ▸ ρ.abs_deltaQ_le_f1)
+  PDF.g1_eq_zero_of_f1_eq_zero ρ.re h
 
 /-- A helicity-amplitude matrix with vanishing unpolarized density has vanishing transversity,
 by `norm_transversity_le_f1`. -/

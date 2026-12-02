@@ -33,6 +33,13 @@ fragmentation functions are read off it with the normalisations of the distribut
   (`SpinDensityC.IsParityInvariant.im_transversity`); no time-reversal argument is available
   here, since in a fragmentation correlator the hadron is an out-state.
 
+The construction is the fragmentation analogue of the bridge section of
+`EpsilonEridani.Particles.Parton.PDF.Positivity`, which it transcribes declaration for
+declaration: `fragOfSpinDensityC`, `helicityFragOfSpinDensityC` and
+`transversityFragOfSpinDensityC` follow `pdfOfSpinDensity`, `helicityPdfOfSpinDensity` and
+`transversityPdfOfSpinDensity`, and `assumptions_fragOfSpinDensityC_iff` follows
+`assumptions_pdfOfSpinDensity`.
+
 Positive semidefiniteness alone gives the fragmentation analogues of the distribution bounds:
 `D₁ ≥ 0` (`fragOfSpinDensityC_nonneg`), `|G₁L| ≤ D₁` (`abs_helicityFrag_le_frag`), the Soffer-type
 bound `2 ‖H₁‖ ≤ D₁ + G₁L` (`soffer_bound_frag`) and `‖H₁‖ ≤ D₁`
@@ -40,9 +47,9 @@ bound `2 ‖H₁‖ ≤ D₁ + G₁L` (`soffer_bound_frag`) and `‖H₁‖ ≤ 
 `EpsilonEridani.Particles.Fragmentation.Assumptions` is a theorem for `D₁`, which satisfies the
 bundle exactly when it has the support property (`assumptions_fragOfSpinDensityC_iff`); the
 support of `D₁` is inherited by `G₁L` and `H₁`
-(`helicityFragOfSpinDensityC_eq_zero_of_notMem_unitInterval`,
-`transversityFragOfSpinDensityC_eq_zero_of_notMem_unitInterval`). Under the momentum sum rule for
-`D₁`, the first moment of `G₁L` of each hadron species is at most one in absolute value
+(`helicityFragOfSpinDensityC_eq_zero_of_fragOfSpinDensityC_eq_zero`,
+`transversityFragOfSpinDensityC_eq_zero_of_fragOfSpinDensityC_eq_zero`). Under the momentum sum
+rule for `D₁`, the first moment of `G₁L` of each hadron species is at most one in absolute value
 (`MomentumSumRule.abs_zMoment_one_helicityFrag_le_one`), by spin-transfer dominance as an instance
 of the general `MomentumSumRule.abs_zMoment_one_le_one`.
 
@@ -88,6 +95,21 @@ def helicityFragOfSpinDensityC : Frag Hadron Flavor :=
 helicity matrices, the complex double-helicity-flip entry. -/
 def transversityFragOfSpinDensityC : Hadron → Flavor → ℝ → ℝ → ℂ :=
   fun h i z Q2 => (ρ h i z Q2).transversity
+
+/-- Defining expression for `fragOfSpinDensityC`, rewriting the family itself; the applied form
+is the simp lemma `fragOfSpinDensityC_apply`. -/
+lemma fragOfSpinDensityC_def :
+    fragOfSpinDensityC ρ = fun h i z Q2 => (ρ h i z Q2).f1 := (rfl)
+
+/-- Defining expression for `helicityFragOfSpinDensityC`, rewriting the family itself; the
+applied form is the simp lemma `helicityFragOfSpinDensityC_apply`. -/
+lemma helicityFragOfSpinDensityC_def :
+    helicityFragOfSpinDensityC ρ = fun h i z Q2 => (ρ h i z Q2).deltaQ := (rfl)
+
+/-- Defining expression for `transversityFragOfSpinDensityC`, rewriting the family itself; the
+applied form is the simp lemma `transversityFragOfSpinDensityC_apply`. -/
+lemma transversityFragOfSpinDensityC_def :
+    transversityFragOfSpinDensityC ρ = fun h i z Q2 => (ρ h i z Q2).transversity := (rfl)
 
 @[simp]
 lemma fragOfSpinDensityC_apply (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
@@ -146,19 +168,21 @@ theorem assumptions_fragOfSpinDensityC_iff :
 
 variable {ρ}
 
-/-- The longitudinal spin transfer vanishes outside the unit interval when `D₁` satisfies
-`Assumptions`. -/
-theorem helicityFragOfSpinDensityC_eq_zero_of_notMem_unitInterval
-    (hD : Assumptions (fragOfSpinDensityC ρ)) (h : Hadron) (i : Flavor) {z : ℝ} (Q2 : ℝ)
-    (hz : z < 0 ∨ 1 < z) : helicityFragOfSpinDensityC ρ h i z Q2 = 0 :=
-  (ρ h i z Q2).deltaQ_eq_zero_of_f1_eq_zero (hD.support h i z Q2 hz)
+/-- The longitudinal spin transfer vanishes wherever the unpolarized fragmentation function
+does, by spin-transfer dominance (`abs_helicityFrag_le_frag`). For a `D₁` satisfying
+`Assumptions`, the `support` field supplies the hypothesis off the unit interval. -/
+theorem helicityFragOfSpinDensityC_eq_zero_of_fragOfSpinDensityC_eq_zero
+    (h : Hadron) (i : Flavor) (z Q2 : ℝ) (hD : fragOfSpinDensityC ρ h i z Q2 = 0) :
+    helicityFragOfSpinDensityC ρ h i z Q2 = 0 :=
+  (ρ h i z Q2).deltaQ_eq_zero_of_f1_eq_zero hD
 
-/-- The transverse spin transfer vanishes outside the unit interval when `D₁` satisfies
-`Assumptions`. -/
-theorem transversityFragOfSpinDensityC_eq_zero_of_notMem_unitInterval
-    (hD : Assumptions (fragOfSpinDensityC ρ)) (h : Hadron) (i : Flavor) {z : ℝ} (Q2 : ℝ)
-    (hz : z < 0 ∨ 1 < z) : transversityFragOfSpinDensityC ρ h i z Q2 = 0 :=
-  (ρ h i z Q2).transversity_eq_zero_of_f1_eq_zero (hD.support h i z Q2 hz)
+/-- The transverse spin transfer vanishes wherever the unpolarized fragmentation function does,
+by `norm_transversityFrag_le_frag`. For a `D₁` satisfying `Assumptions`, the `support` field
+supplies the hypothesis off the unit interval. -/
+theorem transversityFragOfSpinDensityC_eq_zero_of_fragOfSpinDensityC_eq_zero
+    (h : Hadron) (i : Flavor) (z Q2 : ℝ) (hD : fragOfSpinDensityC ρ h i z Q2 = 0) :
+    transversityFragOfSpinDensityC ρ h i z Q2 = 0 :=
+  (ρ h i z Q2).transversity_eq_zero_of_f1_eq_zero hD
 
 /-! ### Moments -/
 
@@ -170,7 +194,7 @@ fragmenting parton. -/
 theorem MomentumSumRule.abs_zMoment_one_helicityFrag_le_one [Fintype Hadron]
     (hsum : MomentumSumRule (fragOfSpinDensityC ρ)) (h : Hadron) (i : Flavor) (Q2 : ℝ) :
     |zMoment (helicityFragOfSpinDensityC ρ) 1 h i Q2| ≤ 1 :=
-  hsum.abs_zMoment_one_le_one (fun h i z Q2 _ => abs_helicityFrag_le_frag ρ h i z Q2) h i Q2
+  hsum.abs_zMoment_one_le_one (fun h' z _ => abs_helicityFrag_le_frag ρ h' i z Q2) h
 
 end Fragmentation
 end Particles
