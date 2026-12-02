@@ -168,6 +168,14 @@ lemma Model.ofDoubleDistribution_E
 def pdfOfDoubleDistribution (dd : DoubleDistribution Flavor) : PDF.Pdf Flavor :=
   fun i x _Q2 => ∫ α : ℝ, dd.F i x α 0
 
+/-- The forward parton density of a double distribution is its `α`-integral at `t = 0`, at
+every scale. -/
+@[simp]
+lemma pdfOfDoubleDistribution_apply (dd : DoubleDistribution Flavor) (i : Flavor)
+    (x Q2 : ℝ) :
+    pdfOfDoubleDistribution dd i x Q2 = ∫ α : ℝ, dd.F i x α 0 :=
+  (rfl)
+
 /-- At zero skewness the induced GPD is the `α`-integral of the double distribution. -/
 lemma gpdOfDoubleDistribution_zero_skewness
     (dd : DoubleDistribution Flavor) (dt : DTerm Flavor) (i : Flavor) (x t : ℝ) :
@@ -192,7 +200,7 @@ lemma forwardLimit_ofDoubleDistribution
     ForwardLimitToPdfAtScale (Model.ofDoubleDistribution ddH dtH ddE dtE)
       (pdfOfDoubleDistribution ddH) Q2 := by
   intro i x
-  simp [gpdOfDoubleDistribution_zero_skewness, pdfOfDoubleDistribution]
+  simp [gpdOfDoubleDistribution_zero_skewness, pdfOfDoubleDistribution_apply]
 
 /-- The induced GPD has the physical support `|x| ≤ 1`, for physical skewness `|ξ| ≤ 1`.
 

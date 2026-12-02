@@ -65,7 +65,7 @@ double distribution and the formula is Fubini's theorem; only the `k = 0` term s
 
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 

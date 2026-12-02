@@ -36,7 +36,7 @@ with concrete low-order consequences.
 
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
