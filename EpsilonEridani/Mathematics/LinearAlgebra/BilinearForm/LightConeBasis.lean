@@ -43,8 +43,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
   (right) orthogonal complement of the longitudinal subspace.
 * `LightConeBasis.transverseProj`: the transverse projector `v ↦ v_T`.
 * `LightConeBasis.relativeTransverse`: the transverse part of `u` relative to `v`,
-  `u_T - (u⁺ / v⁺) v_T`, the abstract form of the relative transverse momentum
-  `Lorentz.Vector.relativeTransverse`.
+  `u_T - (u⁺ / v⁺) v_T`, the light-cone-basis analogue of the relative transverse momentum
+  `Lorentz.Vector.relativeTransverse`, which is built from the standard Minkowski light-front
+  components and takes values in transverse coordinates.
 
 ## Main statements
 
@@ -65,8 +66,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
   when `v⁺ = 0`.
 * `LightConeBasis.relativeTransverse_mem_transverse`: the relative transverse part is a
   transverse vector.
-* `LightConeBasis.bilinForm_relativeTransverse_self_eq_sub_smul`: the square of the relative
-  transverse part of `u` is that of `u - (u⁺ / v⁺) v`, for a reflexive form with `v⁺ ≠ 0`.
+* `LightConeBasis.bilinForm_relativeTransverse_self_eq_bilinForm_sub_smul_self`: the square of
+  the relative transverse part of `u` is that of `u - (u⁺ / v⁺) v`, for a reflexive form with
+  `v⁺ ≠ 0`.
 * `LightConeBasis.isSelfAdjoint_transverseProj`: for a reflexive form the transverse projector is
   self-adjoint.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
@@ -332,8 +334,9 @@ theorem finrank_transverse_add_two_eq [FiniteDimensional K V] :
 /-- The transverse part of `u` relative to `v`, `u_T - (u⁺ / v⁺) v_T`: the transverse part of
 `u - (u⁺ / v⁺) v`, that is, of `u` once its component along `v` is removed. For `v⁺ ≠ 0` this is
 the transverse part of `u` in the light-front frame in which `v` has no transverse component;
-the definition covers `v⁺ = 0` only through the division convention. The concrete instance for
-the standard light-cone basis of Minkowski space is `Lorentz.Vector.relativeTransverse`. -/
+the definition covers `v⁺ = 0` only through the division convention. It is the light-cone-basis
+analogue of `Lorentz.Vector.relativeTransverse`, which is built from the standard Minkowski
+light-front components and takes values in transverse coordinates. -/
 def relativeTransverse (u v : V) : V :=
   L.transverseProj u - (L.plus u / L.plus v) • L.transverseProj v
 
@@ -348,11 +351,31 @@ theorem relativeTransverse_eq_transverseProj_sub_smul (u v : V) :
     L.relativeTransverse u v = L.transverseProj (u - (L.plus u / L.plus v) • v) := by
   rw [relativeTransverse_def, map_sub, map_smul]
 
+/-- The transverse part of `u` relative to `v` has no plus component. -/
+@[simp]
+theorem plus_relativeTransverse_eq_zero (u v : V) : L.plus (L.relativeTransverse u v) = 0 := by
+  simp [relativeTransverse_def]
+
+/-- The transverse part of `u` relative to `v` has no minus component. -/
+@[simp]
+theorem minus_relativeTransverse_eq_zero (u v : V) : L.minus (L.relativeTransverse u v) = 0 := by
+  simp [relativeTransverse_def]
+
 /-- The transverse part of `u` relative to `v` is a transverse vector. -/
 theorem relativeTransverse_mem_transverse (u v : V) :
-    L.relativeTransverse u v ∈ L.transverse :=
-  sub_mem (L.isProj_transverseProj.map_mem _)
-    (L.transverse.smul_mem _ (L.isProj_transverseProj.map_mem _))
+    L.relativeTransverse u v ∈ L.transverse := by
+  simp
+
+/-- The transverse part of `v` relative to itself vanishes when `v⁺ ≠ 0`. -/
+@[simp]
+theorem relativeTransverse_self {v : V} (hv : L.plus v ≠ 0) : L.relativeTransverse v v = 0 := by
+  rw [relativeTransverse_def, div_self hv, one_smul, sub_self]
+
+/-- The transverse part of a vector `u` with no plus component, relative to any `v`, is the
+transverse part of `u`. -/
+theorem relativeTransverse_of_plus_eq_zero {u : V} (h : L.plus u = 0) (v : V) :
+    L.relativeTransverse u v = L.transverseProj u := by
+  rw [relativeTransverse_def, h, zero_div, zero_smul, sub_zero]
 
 /-- Relative to a vector `v` with no transverse part, the transverse part of `u` relative to
 `v` is the transverse part of `u`. -/
@@ -363,7 +386,7 @@ theorem relativeTransverse_eq_transverseProj_of_transverseProj_eq_zero (u : V) {
 /-- For a reflexive form and non-vanishing `v⁺`, the square of the transverse part of `u`
 relative to `v` is the square of `u - (u⁺ / v⁺) v`: at the relative coefficient `u⁺ / v⁺` the
 vector `u - (u⁺ / v⁺) v` has no plus component, so its square is that of its transverse part. -/
-theorem bilinForm_relativeTransverse_self_eq_sub_smul (hB : B.IsRefl) (u v : V)
+theorem bilinForm_relativeTransverse_self_eq_bilinForm_sub_smul_self (hB : B.IsRefl) (u v : V)
     (hv : L.plus v ≠ 0) :
     B (L.relativeTransverse u v) (L.relativeTransverse u v) =
       B (u - (L.plus u / L.plus v) • v) (u - (L.plus u / L.plus v) • v) := by

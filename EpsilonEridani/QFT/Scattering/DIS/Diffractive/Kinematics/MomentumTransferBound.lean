@@ -138,7 +138,7 @@ theorem tMom_eq_tMin_xiLC_add (hg : g.IsRefl) (L : LightConeBasis g) (K : DisKin
     (hM : g K.p K.p = M ^ 2) (hMY : MY2 g K = MY ^ 2) :
     tMom g K = tMin M MY (xiLC L K) +
       g (deltaLostRelativeTransverse L K) (deltaLostRelativeTransverse L K) / (1 - xiLC L K) := by
-  rw [bilinForm_deltaLostRelativeTransverse_self_eq_sub_smul hg L K hp]
+  rw [apply_deltaLostRelativeTransverse_self_eq_apply_sub_smul_self hg L K hp]
   exact tMom_eq_tMin_add K hξ1 hM hMY
 
 /-- The two-body threshold condition in light-cone components: for a reflexive form,
@@ -151,7 +151,7 @@ theorem tMom_le_tMin_xiLC (hg : g.IsRefl) (L : LightConeBasis g) (K : DisKinemat
     (hM : g K.p K.p = M ^ 2) (hMY : MY2 g K = MY ^ 2)
     (hw : g (deltaLostRelativeTransverse L K) (deltaLostRelativeTransverse L K) ≤ 0) :
     tMom g K ≤ tMin M MY (xiLC L K) := by
-  rw [bilinForm_deltaLostRelativeTransverse_self_eq_sub_smul hg L K hp] at hw
+  rw [apply_deltaLostRelativeTransverse_self_eq_apply_sub_smul_self hg L K hp] at hw
   exact tMom_le_tMin K hξ1 hM hMY hw
 
 /-- In light-cone components the boundary `t = tMin M M_Y ξ` is attained exactly when the
@@ -162,7 +162,7 @@ theorem tMom_eq_tMin_xiLC_iff (hg : g.IsRefl) (L : LightConeBasis g) (K : DisKin
     (hM : g K.p K.p = M ^ 2) (hMY : MY2 g K = MY ^ 2) :
     tMom g K = tMin M MY (xiLC L K) ↔
       g (deltaLostRelativeTransverse L K) (deltaLostRelativeTransverse L K) = 0 := by
-  rw [bilinForm_deltaLostRelativeTransverse_self_eq_sub_smul hg L K hp]
+  rw [apply_deltaLostRelativeTransverse_self_eq_apply_sub_smul_self hg L K hp]
   exact tMom_eq_tMin_iff K hξ1 hM hMY
 
 /-- The sign convention `t ≤ 0` in light-cone components: under the hypotheses of
