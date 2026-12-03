@@ -24,6 +24,11 @@ introduces that matrix, `SpinDensityC`, and reads the leading-twist triple off i
   (`SpinDensityC.IsTimeReversalInvariant.im_transversity`) and under parity invariance
   (`SpinDensityC.IsParityInvariant.im_transversity`).
 
+Conversely, every triple obeying the Soffer bound `2 ‖h₁‖ ≤ f₁ + Δq` and `Δq ≤ f₁` is the triple
+of a `SpinDensityC`: `SpinDensityC.ofCollinear` builds the matrix with those entries, and
+`SpinDensityC.f1_ofCollinear`, `SpinDensityC.deltaQ_ofCollinear` and
+`SpinDensityC.transversity_ofCollinear` read the triple back.
+
 The same matrix also serves as the fragmentation helicity matrix, read with the produced hadron
 in place of the nucleon and the momentum fraction `z` in place of `x`;
 `EpsilonEridani.Particles.Fragmentation.Positivity` reads the leading-twist fragmentation
@@ -248,6 +253,71 @@ lemma deltaQ_eq_zero_of_f1_eq_zero (h : ρ.f1 = 0) : ρ.deltaQ = 0 :=
 by `norm_transversity_le_f1`. -/
 lemma transversity_eq_zero_of_f1_eq_zero (h : ρ.f1 = 0) : ρ.transversity = 0 :=
   norm_le_zero_iff.mp (h ▸ ρ.norm_transversity_le_f1)
+
+/-! ### Construction from the leading-twist triple -/
+
+/-- **The helicity-amplitude matrix of a leading-twist triple.** For an unpolarized density `D`,
+a helicity density `G` and a complex transversity `H` with `2 ‖H‖ ≤ D + G` and `G ≤ D`, the
+matrix with diagonal `((D + G) / 2, (D - G) / 2, (D - G) / 2, (D + G) / 2)` in the basis
+`idxPP, idxPM, idxMP, idxMM`, double-flip entries `H` and `conj H`, and zeros elsewhere. Its
+triple is `(D, G, H)` (`f1_ofCollinear`, `deltaQ_ofCollinear`, `transversity_ofCollinear`), so
+with `soffer_bound` and `abs_deltaQ_le_f1` the two inequalities are exactly the conditions for a
+triple to be that of a `SpinDensityC`. -/
+def ofCollinear (D G : ℝ) (H : ℂ) (hS : 2 * ‖H‖ ≤ D + G) (hG : G ≤ D) : SpinDensityC where
+  mat := !![((D + G) / 2 : ℝ), 0, 0, H; 0, ((D - G) / 2 : ℝ), 0, 0;
+    0, 0, ((D - G) / 2 : ℝ), 0; conj H, 0, 0, ((D + G) / 2 : ℝ)]
+  posSemidef := by
+    -- The matrix is the non-negative diagonal `(a - ‖H‖, b, b, a - ‖H‖)`, with
+    -- `a = (D + G) / 2` and `b = (D - G) / 2`, plus `‖H‖ v vᴴ` for `v = (1, 0, 0, conj u)`,
+    -- where `u = exp (i arg H)` is the phase of `H`.
+    set u := Complex.exp (H.arg * Complex.I)
+    have hu : conj u * u = 1 := by
+      rw [Complex.conj_mul', Complex.norm_exp_ofReal_mul_I]
+      simp
+    have hH : (‖H‖ : ℂ) * u = H := Complex.norm_mul_exp_arg_mul_I H
+    have hHc : (‖H‖ : ℂ) * conj u = conj H := by simpa using congrArg conj hH
+    have key : (!![((D + G) / 2 : ℝ), 0, 0, H; 0, ((D - G) / 2 : ℝ), 0, 0;
+        0, 0, ((D - G) / 2 : ℝ), 0; conj H, 0, 0, ((D + G) / 2 : ℝ)] : Matrix (Fin 4) (Fin 4) ℂ) =
+        diagonal (fun j => ((![(D + G) / 2 - ‖H‖, (D - G) / 2, (D - G) / 2,
+          (D + G) / 2 - ‖H‖] j : ℝ) : ℂ)) +
+        (‖H‖ : ℂ) • vecMulVec ![1, 0, 0, conj u] (star ![1, 0, 0, conj u]) := by
+      ext i j
+      rw [Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply, diagonal_apply]
+      fin_cases i <;> fin_cases j <;> simp [hH, hHc, hu]
+    rw [key]
+    refine .add ((posSemidef_diagonal_iff).2 fun j => ?_)
+      ((posSemidef_vecMulVec_self_star _).smul (Complex.zero_le_real.2 (norm_nonneg H)))
+    rw [Complex.zero_le_real]
+    fin_cases j <;> simp <;> linarith
+
+section ofCollinear
+
+variable {D G : ℝ} {H : ℂ} (hS : 2 * ‖H‖ ≤ D + G) (hG : G ≤ D)
+
+@[simp]
+lemma mat_ofCollinear :
+    (ofCollinear D G H hS hG).mat = (!![((D + G) / 2 : ℝ), 0, 0, H; 0, ((D - G) / 2 : ℝ), 0, 0;
+      0, 0, ((D - G) / 2 : ℝ), 0; conj H, 0, 0, ((D + G) / 2 : ℝ)] : Matrix (Fin 4) (Fin 4) ℂ) :=
+  (rfl)
+
+/-- The unpolarized density of `ofCollinear D G H` is `D`. -/
+@[simp]
+lemma f1_ofCollinear : (ofCollinear D G H hS hG).f1 = D := by
+  simp [f1_def, idxPP, idxPM, idxMP, idxMM]
+  ring
+
+/-- The helicity density of `ofCollinear D G H` is `G`. -/
+@[simp]
+lemma deltaQ_ofCollinear : (ofCollinear D G H hS hG).deltaQ = G := by
+  simp [deltaQ_def, idxPP, idxPM, idxMP, idxMM]
+  ring
+
+/-- The transversity of `ofCollinear D G H` is `H`. -/
+@[simp]
+lemma transversity_ofCollinear : (ofCollinear D G H hS hG).transversity = H := by
+  simp [transversity_def, idxPP, idxMM]
+
+end ofCollinear
 
 /-! ### Parity -/
 

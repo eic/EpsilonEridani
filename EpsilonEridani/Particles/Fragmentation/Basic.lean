@@ -62,7 +62,8 @@ lemma zMoment_nonneg {D : Frag Hadron Flavor} {h : Hadron} {i : Flavor} {Q2 : �
 /-- A `z`-moment of a family dominated in absolute value on the unit interval by a second family
 is dominated by the corresponding moment of the second family, provided that moment's integrand
 is integrable. -/
-lemma abs_zMoment_le {D G : Frag Hadron Flavor} {h : Hadron} {i : Flavor} {Q2 : ℝ} {n : ℕ}
+lemma abs_zMoment_le_zMoment {D G : Frag Hadron Flavor} {h : Hadron} {i : Flavor} {Q2 : ℝ}
+    {n : ℕ}
     (hD : IntegrableOn (fun z => z ^ n * D h i z Q2) (Icc 0 1))
     (hGD : ∀ z ∈ Icc (0 : ℝ) 1, |G h i z Q2| ≤ D h i z Q2) :
     |zMoment G n h i Q2| ≤ zMoment D n h i Q2 := by
