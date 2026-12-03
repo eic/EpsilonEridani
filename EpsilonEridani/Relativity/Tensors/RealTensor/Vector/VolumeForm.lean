@@ -24,16 +24,13 @@ Peskin–Schroeder, and the one in which the `γ₅` trace identity
 four indices with the `(+, -, -, -)` metric multiplies by `det η = -1`, so the covariant components
 contracted here are `ε_{μνρσ} = -leviCivitaSymbol (μ, ν, ρ, σ)`
 (`minkowskiVolumeForm_basisFin4_comp_eq_neg_leviCivitaSymbol`), and `ε_{0123} = -1`
-(`minkowskiVolumeForm_basisFin4`): `minkowskiVolumeForm` is minus the determinant of the
+(`minkowskiVolumeForm_basisFin4_eq_neg_one`): `minkowskiVolumeForm` is minus the determinant of the
 components in the standard basis `e₀, e₁, e₂, e₃`.
 
 The integer Levi-Civita symbols of
-`EpsilonEridani.Relativity.Tensors.RealTensor.Metrics.LeviCivita.Basic` use the opposite convention:
+`EpsilonEridani.Relativity.Tensors.RealTensor.Metrics.LeviCivita` use the opposite convention:
 `realLorentzTensor.leviCivita4UpInt`, documented there as the contravariant symbol, is
-`-leviCivitaSymbol`, i.e. `ε^{0123} = -1`, while the covariant components of `minkowskiVolumeForm`
-are `-leviCivita4Int`, as
-`EpsilonEridani.Relativity.Tensors.RealTensor.Metrics.LeviCivita.VolumeForm` proves
-(`EpsilonEridani.minkowskiVolumeForm_basisFin4_eq_neg_leviCivita4Int`).
+`-leviCivita4Int`, i.e. `ε^{0123} = -1`.
 
 Every alternating four-form on Minkowski space is a multiple of this one
 (`AlternatingMap.eq_smul_minkowskiVolumeForm`), so statements about contractions of the
@@ -64,7 +61,7 @@ Levi-Civita tensors.
   the time components.
 * `EpsilonEridani.minkowskiVolumeForm_basisFin4_comp_eq_neg_leviCivitaSymbol`: the components
   `ε_{μνρσ} = -leviCivitaSymbol`.
-* `EpsilonEridani.minkowskiVolumeForm_basisFin4`: `ε(e₀, e₁, e₂, e₃) = -1`.
+* `EpsilonEridani.minkowskiVolumeForm_basisFin4_eq_neg_one`: `ε(e₀, e₁, e₂, e₃) = -1`.
 * `AlternatingMap.eq_smul_minkowskiVolumeForm`: every alternating four-form on Minkowski space is a
   multiple of the volume form.
 * `EpsilonEridani.minkowskiProduct_minkowskiVolumeFormRaise`: the characteristic property
@@ -156,7 +153,7 @@ theorem minkowskiVolumeForm_basisFin4_comp_eq_neg_leviCivitaSymbol (g : Fin 4 �
 
 /-- The normalisation of the volume form: `ε(e₀, e₁, e₂, e₃) = ε_{0123} = -1`. -/
 @[simp]
-theorem minkowskiVolumeForm_basisFin4 : minkowskiVolumeForm basisFin4 = -1 := by
+theorem minkowskiVolumeForm_basisFin4_eq_neg_one : minkowskiVolumeForm basisFin4 = -1 := by
   rw [minkowskiVolumeForm_def, _root_.neg_apply, basisFin4.det_self]
 
 /-- Every alternating four-form on four-dimensional Minkowski space is the multiple of the volume

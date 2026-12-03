@@ -7,7 +7,6 @@ module
 
 public import Physlib.Relativity.MinkowskiMatrix
 public import Physlib.Mathematics.KroneckerDelta.Basic
-public import Physlib.Mathematics.LeviCivita.Basic
 public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
 
 /-!
@@ -17,10 +16,6 @@ The rank-4 Levi-Civita symbol in 3+1 dimensions, defined as a generalized Kronec
 delta so that its contraction identities follow from the determinant formula in
 `Physlib.Mathematics.KroneckerDelta.Basic` rather than from case analysis on
 permutations.
-
-The covariant symbol `leviCivita4Int` is Physlib's `leviCivitaSymbol` on `Fin 4`
-(`leviCivita4Int_eq_leviCivitaSymbol`); its relation to the volume form of Minkowski space is in
-`EpsilonEridani.Relativity.Tensors.RealTensor.Metrics.LeviCivita.VolumeForm`.
 -/
 
 @[expose] public section
@@ -41,12 +36,6 @@ generalized Kronecker delta are equivalent abstractions for capturing permutatio
 -- This definition is intentionally 3+1-dimensional: the index type is fixed to `Fin 4`.
 abbrev leviCivita4Int (μ ν ρ σ : Fin 4) : ℤ :=
   generalizedKroneckerDelta ![μ, ν, ρ, σ] id
-
-/-- The covariant symbol is Physlib's Levi-Civita symbol on `Fin 4`: both are, by definition,
-`generalizedKroneckerDelta ![μ, ν, ρ, σ] id`. -/
-lemma leviCivita4Int_eq_leviCivitaSymbol (μ ν ρ σ : Fin 4) :
-    leviCivita4Int μ ν ρ σ = leviCivitaSymbol ![μ, ν, ρ, σ] :=
-  rfl
 
 /-- The diagonal Minkowski metric entry `η i i` as an integer (`1` for `i = 0`, else `-1`), with
 `i : Fin 4` read as the Minkowski index `finSumFinEquiv.symm i : Fin 1 ⊕ Fin 3`: `0` is the time
