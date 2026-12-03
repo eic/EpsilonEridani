@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Meson.Basic
-public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.Isospin
 public import EpsilonEridani.Particles.Parton.PDF.Model
 
@@ -473,7 +472,12 @@ variable [DecidableEq Flavor]
 /-- **Covariance under the exchange of the flavours `i` and `j`** of an assignment `F` of parton
 densities to mesons: the densities of the meson with `i` and `j` exchanged (its charge shifted by
 the charges `e`) are the meson's densities with `i` and `j` exchanged over the species. At the
-light-quark charges and up, down it is isospin covariance. -/
+light-quark charges and up, down it is isospin covariance.
+
+Since `PseudoscalarMeson.swapFlavor` keeps the mass and decay constant, the predicate relates only
+mass-degenerate mesons: it is meant for a pair whose exchange is a symmetry of the spectrum, as up
+and down are for the charged pions. At the pair `d, s` it constrains `F` at the SU(3)-limit partner
+of `π⁺` with the pion's mass, not at the physical `K⁺`. -/
 def IsSwapFlavorCovariant (e : Flavor → ℝ) (i j : Flavor)
     (F : PseudoscalarMeson Flavor → PDF.Pdf (Species Flavor)) : Prop :=
   ∀ M, F (M.swapFlavor e i j) = PDF.speciesSwapFlavor i j (F M)

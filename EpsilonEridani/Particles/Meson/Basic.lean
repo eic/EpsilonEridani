@@ -303,7 +303,13 @@ variable [DecidableEq Flavor]
 decay constant, the valence quark and antiquark flavours relabelled by `Equiv.swap i j`, and the
 charge shifted by the change this relabelling makes to the charge `e q - e q'` of the valence pair.
 Over the light flavours, at the light-quark charges and `i, j = u, d`, it is the isospin
-conjugate (`piPlus_swapFlavor_u_d_eq_piMinus`). -/
+conjugate (`piPlus_swapFlavor_u_d_eq_piMinus`).
+
+Since the mass and decay constant are kept, the exchanged meson is mass-degenerate with `M` by
+construction: it names a physical meson only when the exchange of `i` and `j` is a symmetry of the
+spectrum, as up and down are for the charged pions. At the pair `d, s` it is the SU(3)-limit
+partner of `M` with `M`'s mass and decay constant, so `piPlus.swapFlavor LightFlavor.charge d s` is
+not `kPlus`, whose mass and decay constant differ. -/
 def swapFlavor (e : Flavor → ℝ) (i j : Flavor) : PseudoscalarMeson Flavor where
   mass := M.mass
   decayConstant := M.decayConstant
@@ -481,10 +487,6 @@ theorem piPlus_swapFlavor_u_d_eq_piMinus :
 theorem piPlus_swapFlavor_u_d_eq_chargeConj :
     piPlus.swapFlavor LightFlavor.charge u d = piPlus.chargeConj :=
   piPlus_swapFlavor_u_d_eq_piMinus.trans piMinus_eq_chargeConj_piPlus
-
-theorem piMinus_swapFlavor_u_d_eq_piPlus :
-    piMinus.swapFlavor LightFlavor.charge u d = piPlus := by
-  rw [← piPlus_swapFlavor_u_d_eq_piMinus, PseudoscalarMeson.swapFlavor_swapFlavor]
 
 /-! ### Flavour-symmetry breaking -/
 

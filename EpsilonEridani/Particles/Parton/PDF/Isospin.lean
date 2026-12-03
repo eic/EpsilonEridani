@@ -57,6 +57,14 @@ species with the two flavours exchanged.
   it preserves the density assumptions.
 * `PDF.mellinMoment_isospinConj`, `PDF.sum_mellinMoment_isospinConj`: it relabels every moment and
   preserves every flavour-summed moment.
+* `PDF.speciesSwapFlavor_apply`: `speciesSwapFlavor i j f s = f (s.map (swap i j))`.
+* `PDF.speciesSwapFlavor_speciesSwapFlavor`: the species-level exchange is an involution.
+* `PDF.speciesSwapFlavor_comm`, `PDF.speciesSwapFlavor_self`: the order of the exchanged flavours
+  does not matter, and exchanging a flavour with itself is the identity.
+* `PDF.IsPartonDensity.speciesSwapFlavor`, `PDF.Regularity.speciesSwapFlavor`,
+  `PDF.Assumptions.speciesSwapFlavor`: it preserves the density assumptions.
+* `PDF.mellinMoment_speciesSwapFlavor`, `PDF.sum_mellinMoment_speciesSwapFlavor`: it relabels every
+  moment and preserves every species-summed moment.
 * `PDF.chargeConj_speciesSwapFlavor`: on species-indexed densities, exchanging two flavours
   commutes with charge conjugation.
 * `PDF.valenceNumber_speciesSwapFlavor`: it relabels the valence numbers.

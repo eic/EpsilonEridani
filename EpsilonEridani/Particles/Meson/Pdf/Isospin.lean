@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Meson.Pdf.Basic
-public import EpsilonEridani.Particles.Parton.PDF.Isospin
 
 /-!
 # Isospin and charge conjugation among the charged-pion densities
@@ -41,14 +40,14 @@ momentum fraction and every scale. For the valence numbers it gives `n_d = -n_u`
 so of the three valence sum rules of the positive pion only the up-quark one is independent
 (`hasValenceNumbers_piPlus_iff`).
 
-The converse fails: the equality `u^{π⁺} = dbar^{π⁺}` does not force the isospin limit. The
-valence model `PseudoscalarMeson.valenceModelPdf` is covariant under both symmetries at every
-breaking (`isChargeConjCovariant_valenceModelPdf`, `isSwapFlavorCovariant_valenceModelPdf`),
-satisfies the density assumptions, and has `u^{π⁺} = dbar^{π⁺}`, while the breaking data of the
-PDG light-quark masses are not in the isospin limit
-(`exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`).
-The relation is necessary for isospin symmetry and not sufficient: the equality alone does not
-establish the isospin limit.
+The equality `u^{π⁺} = dbar^{π⁺}` does not force the isospin limit. Here the breaking data and
+the density assignment are independent data, and the breaking enters only through the conditional
+hypothesis of `piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`. The valence model
+`PseudoscalarMeson.valenceModelPdf` is covariant under both symmetries
+(`isChargeConjCovariant_valenceModelPdf`, `isSwapFlavorCovariant_valenceModelPdf`), satisfies the
+density assumptions, and has `u^{π⁺} = dbar^{π⁺}`; paired with it, the breaking data of the PDG
+light-quark masses, which are not in the isospin limit, give
+`exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`.
 
 The neutral pion, a superposition of `u ubar` and `d dbar`, has no single valence pair and is not a
 `PseudoscalarMeson`, so the relation of its densities to those of the charged pions is not stated
@@ -58,6 +57,8 @@ here.
 
 * `IsChargeConjCovariant.piMinus_apply`: the negative pion's densities are the positive pion's at
   the conjugate species, with no isospin hypothesis.
+* `IsSwapFlavorCovariant.piMinus_eq_speciesSwapFlavor_piPlus`: under isospin covariance alone, the
+  negative pion's densities are the positive pion's with up and down exchanged.
 * `IsSwapFlavorCovariant.piPlus_eq_chargeConj_speciesSwapFlavor`: under both covariances the
   positive pion's densities are invariant under charge conjugation composed with the exchange of
   up and down.
@@ -187,11 +188,14 @@ theorem hasValenceNumbers_piPlus_iff (hC : IsChargeConjCovariant F)
 
 /-! ### The relation does not force the isospin limit -/
 
-/-- **`u^{π⁺} = dbar^{π⁺}` is necessary for isospin symmetry and not sufficient.** The valence
-model satisfies the density assumptions, is covariant under charge conjugation and, at every
-breaking, under isospin conjugation, and its positive pion has equal up-quark and down-antiquark
-densities at every scale; yet the breaking data of the PDG MS-bar light-quark masses at
-`μ = 2 GeV`, `m_u = 2.16`, `m_d = 4.70`, `m_s = 93.5` (in MeV), are not in the isospin limit. -/
+/-- **The equality `u^{π⁺} = dbar^{π⁺}` does not force the isospin limit.** The valence model
+satisfies the density assumptions, is covariant under charge conjugation and under isospin
+conjugation, and its positive pion has equal up-quark and down-antiquark densities at every scale;
+the breaking data of the PDG MS-bar light-quark masses at `μ = 2 GeV`, `m_u = 2.16`, `m_d = 4.70`,
+`m_s = 93.5` (in MeV), are not in the isospin limit. The breaking data and the density assignment
+are independent data here: the breaking enters the density relations only through the conditional
+hypothesis of `piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`, which gives the converse
+direction, from the isospin limit to the equality. -/
 theorem exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d :
     ∃ (b : FlavorBreaking) (F : PseudoscalarMeson LightFlavor → PDF.Pdf (Species LightFlavor)),
       ¬ b.IsIsospinLimit ∧ IsChargeConjCovariant F ∧
