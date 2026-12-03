@@ -107,8 +107,8 @@ the quadrupole is the dipole of the second pair. -/
 @[simp]
 theorem quadrupoleS_self_left (U : WilsonConfiguration Nc) (x z w : EuclideanSpace ℝ (Fin 2)) :
     quadrupoleS U x x z w = dipoleS U z w := by
-  rw [quadrupoleS_eq_multipoleS, multipoleS_of_fst_apply_zero_eq_snd_apply_zero U (by simp),
-    multipoleS_fin_one]
+  rw [quadrupoleS_eq_multipoleS,
+    multipoleS_tail_of_left_apply_zero_eq_right_apply_zero U (by simp), multipoleS_fin_one]
   simp [Fin.tail]
 
 /-- Coincidence limit of the quadrupole: when the second quark and the second antiquark
@@ -123,8 +123,8 @@ coincide, the lines `U(y)† U(y)` cancel and the quadrupole is the dipole `S U 
 @[simp]
 theorem quadrupoleS_self_mid (U : WilsonConfiguration Nc) (x y w : EuclideanSpace ℝ (Fin 2)) :
     quadrupoleS U x y y w = dipoleS U x w := by
-  rw [quadrupoleS_eq_multipoleS, multipoleS_of_snd_apply_zero_eq_fst_apply_one U (by simp),
-    multipoleS_fin_one]
+  rw [quadrupoleS_eq_multipoleS,
+    multipoleS_cons_tail_of_right_apply_zero_eq_left_apply_one U (by simp), multipoleS_fin_one]
   simp [Fin.tail]
 
 /-- Coincidence limit of the quadrupole: when the second antiquark and the first quark
