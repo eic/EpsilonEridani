@@ -24,12 +24,13 @@ leading order, and `ν` is the uniform measure on unit directions.
 A path-length-dependent quantity is averaged over the geometry by integrating it against this
 distribution, its *geometry average* (`integral_pathLengthDistribution`); the first two moments of
 the distribution are `⟨ℓ⟩ = moment id 1 _` and `⟨ℓ²⟩ = moment id 2 _`. Geometry averaging does not
-commute with a nonlinear function of the path length: for a quadratic `a ℓ² + b ℓ + c` the
-discrepancy is exactly `a` times the variance `⟨ℓ²⟩ - ⟨ℓ⟩²`, which is the general fact
-`EpsilonEridani.ProbabilityTheory.integral_quadratic_sub_eq_mul_variance` applied to the law
-`pathLengthDistribution S μ ν` and the random variable `id`. The dimensionless ratio
-`⟨ℓ²⟩ / ⟨ℓ⟩²`, `pathLengthShapeRatio`, depends on the geometry only through its shape: dilating
-the nucleus and the production points by `r > 0` multiplies the `n`-th moment by `rⁿ`
+commute with a nonlinear function of the path length: when the path-length distribution is a
+probability measure, for a quadratic `a ℓ² + b ℓ + c` the discrepancy is exactly `a` times the
+variance `⟨ℓ²⟩ - ⟨ℓ⟩²` (`integral_quadratic_pathLengthDistribution_sub_eq_mul_moment_two_sub`),
+which is the general fact `EpsilonEridani.ProbabilityTheory.integral_quadratic_sub_eq_mul_variance`
+applied to the law `pathLengthDistribution S μ ν` and the random variable `id`. The dimensionless
+ratio `⟨ℓ²⟩ / ⟨ℓ⟩²`, `pathLengthShapeRatio`, depends on the geometry only through its shape:
+dilating the nucleus and the production points by `r > 0` multiplies the `n`-th moment by `rⁿ`
 (`moment_id_pathLengthDistribution_smul`) and leaves the ratio unchanged
 (`pathLengthShapeRatio_smul`). With the nuclear radius `R ∝ A^(1/3)` this gives `⟨ℓ⟩ ∝ A^(1/3)`
 and `⟨ℓ²⟩ ∝ A^(2/3)` for nuclei of a common shape, which is what makes the mass-number dependence
@@ -54,9 +55,12 @@ of a nuclear modification a probe of the path-length dependence of the underlyin
 * `integral_pathLengthDistribution`, `moment_id_pathLengthDistribution`: the geometry average of
   a function of the path length, and in particular each moment, is the integral of that function
   of `geometricPathLength S x v` over production points and directions.
-* `pathLengthShapeRatio_eq_one_add`, `one_le_pathLengthShapeRatio`: when the path length has a
-  finite second moment and a nonzero mean, the shape ratio is `1 + Var[ℓ] / ⟨ℓ⟩²`, hence at
-  least `1`.
+* `integral_quadratic_pathLengthDistribution_sub_eq_mul_moment_two_sub`: when the path-length
+  distribution is a probability measure and the path length has a finite second moment, the
+  geometry average of `a ℓ² + b ℓ + c` minus its value at `⟨ℓ⟩` is `a (⟨ℓ²⟩ - ⟨ℓ⟩²)`.
+* `pathLengthShapeRatio_eq_one_add`, `one_le_pathLengthShapeRatio`: when the path-length
+  distribution is a probability measure and the path length has a finite second moment and a
+  nonzero mean, the shape ratio is `1 + Var[ℓ] / ⟨ℓ⟩²`, hence at least `1`.
 * `pathLengthDistribution_smul`, `moment_id_pathLengthDistribution_smul`,
   `pathLengthShapeRatio_smul`: the behaviour under a dilation of the geometry, and
   `moment_id_pathLengthDistribution_closedBall` its form for the hard sphere of radius `R`.
@@ -138,8 +142,25 @@ theorem pathLengthDistribution_empty [IsProbabilityMeasure (μ.prod ν)] :
     pathLengthDistribution (∅ : Set E) μ ν = Measure.dirac 0 := by
   simp [pathLengthDistribution_def, Measure.map_const]
 
-/-- The shape ratio `⟨ℓ²⟩ / ⟨ℓ⟩²` is `1 + Var[ℓ] / ⟨ℓ⟩²` whenever the path length has a finite
-second moment and the mean path length `⟨ℓ⟩` is nonzero. -/
+/-- Geometry averaging does not commute with a nonlinear function of the path length: when the
+path-length distribution is a probability measure and the path length has a finite second moment,
+the geometry average of the quadratic `a ℓ² + b ℓ + c` differs from its value at the mean path
+length `⟨ℓ⟩` by exactly `a (⟨ℓ²⟩ - ⟨ℓ⟩²)`. -/
+theorem integral_quadratic_pathLengthDistribution_sub_eq_mul_moment_two_sub
+    [IsProbabilityMeasure (pathLengthDistribution S μ ν)]
+    (h : MemLp id 2 (pathLengthDistribution S μ ν)) (a b c : ℝ) :
+    (∫ ℓ, (a * ℓ ^ 2 + b * ℓ + c) ∂pathLengthDistribution S μ ν) -
+        (a * moment id 1 (pathLengthDistribution S μ ν) ^ 2 +
+          b * moment id 1 (pathLengthDistribution S μ ν) + c) =
+      a * (moment id 2 (pathLengthDistribution S μ ν) -
+        moment id 1 (pathLengthDistribution S μ ν) ^ 2) := by
+  have h' := ProbabilityTheory.integral_quadratic_sub_eq_mul_variance h a b c
+  rw [variance_eq_sub h] at h'
+  simpa [moment_def] using h'
+
+/-- The shape ratio `⟨ℓ²⟩ / ⟨ℓ⟩²` is `1 + Var[ℓ] / ⟨ℓ⟩²` whenever the path-length distribution
+is a probability measure, the path length has a finite second moment and the mean path length
+`⟨ℓ⟩` is nonzero. -/
 theorem pathLengthShapeRatio_eq_one_add [IsProbabilityMeasure (pathLengthDistribution S μ ν)]
     (h : MemLp id 2 (pathLengthDistribution S μ ν))
     (h1 : moment id 1 (pathLengthDistribution S μ ν) ≠ 0) :
@@ -148,9 +169,9 @@ theorem pathLengthShapeRatio_eq_one_add [IsProbabilityMeasure (pathLengthDistrib
   rw [pathLengthShapeRatio_def]
   exact ProbabilityTheory.moment_two_div_moment_one_sq_eq_one_add h h1
 
-/-- The shape ratio `⟨ℓ²⟩ / ⟨ℓ⟩²` is at least `1` whenever the path length has a finite second
-moment and the mean path length is nonzero: the mean square path length is at least the square of
-the mean path length. -/
+/-- The shape ratio `⟨ℓ²⟩ / ⟨ℓ⟩²` is at least `1` whenever the path-length distribution is a
+probability measure, the path length has a finite second moment and the mean path length is
+nonzero: the mean square path length is at least the square of the mean path length. -/
 theorem one_le_pathLengthShapeRatio [IsProbabilityMeasure (pathLengthDistribution S μ ν)]
     (h : MemLp id 2 (pathLengthDistribution S μ ν))
     (h1 : moment id 1 (pathLengthDistribution S μ ν) ≠ 0) :
