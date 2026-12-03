@@ -16,7 +16,9 @@ public import Mathlib.Tactic.Ring
 This module defines electroweak parameter and effective neutral-current coupling
 interfaces used by parity-violating electron scattering (PVES) contracts, together with the
 left- and right-handed couplings `g_L = (g_V + g_A) / 2` and `g_R = (g_V - g_A) / 2` of a
-vector/axial coupling pair.
+vector/axial coupling pair. With the beam-helicity sign `helicitySign`, the `Z` coupling of a
+massless fermion of definite helicity is `FermionNeutralCurrentCouplings.helicityCoupling`,
+`g_V - λ g_A`, which is `2 g_R` for a right-handed and `2 g_L` for a left-handed fermion.
 
 It also defines the neutral-current couplings of an arbitrary fermion as functions of its quantum
 numbers: `chiralCoupling t3 q s2 = T³ - Q sin²θ_W` is the `Z` coupling of a chiral field, and
@@ -55,6 +57,23 @@ structure Parameters where
   mZ : ℝ
   /-- W-boson mass parameter. -/
   mW : ℝ
+
+/-- The beam-helicity sign `λ` of a polarized-beam label: `helicitySign true = 1` for a
+right-handed beam and `helicitySign false = -1` for a left-handed one. -/
+@[no_expose] def helicitySign (h : Bool) : ℝ :=
+  if h then 1 else -1
+
+/-- A right-handed beam has helicity sign `1`. -/
+@[simp] lemma helicitySign_true : helicitySign true = 1 := by simp [helicitySign]
+
+/-- A left-handed beam has helicity sign `-1`. -/
+@[simp] lemma helicitySign_false : helicitySign false = -1 := by simp [helicitySign]
+
+/-- The helicity sign squares to `1`. -/
+@[simp] lemma helicitySign_sq (h : Bool) : helicitySign h ^ 2 = 1 := by
+  by_cases hh : h
+  · simp [helicitySign, hh]
+  · simp [helicitySign, hh]
 
 /-- Effective vector/axial neutral-current couplings for one fermion species. -/
 @[ext]
@@ -108,6 +127,35 @@ variable {c d} in
 /-- Two vector/axial coupling pairs are equal exactly when their chiral couplings agree. -/
 theorem ext_gL_gR_iff : c = d ↔ c.gL = d.gL ∧ c.gR = d.gR :=
   ⟨fun h => h ▸ ⟨rfl, rfl⟩, fun h => ext_gL_gR h.1 h.2⟩
+
+/-- The `Z` coupling `g_V - λ g_A` of a massless fermion of helicity `λ = helicitySign h`: the
+vertex `γ^μ (g_V - g_A γ⁵)` acting on its single chiral component, whose chirality equals its
+helicity. It is `2 g_R` for `h = true` and `2 g_L` for `h = false`. -/
+@[no_expose] def helicityCoupling (h : Bool) : ℝ := c.gV - helicitySign h * c.gA
+
+/-- The helicity coupling unfolded. -/
+theorem helicityCoupling_def (h : Bool) :
+    c.helicityCoupling h = c.gV - helicitySign h * c.gA :=
+  (rfl)
+
+/-- The square of the helicity coupling: `(g_V - λ g_A)² = g_V² + g_A² - 2 λ g_V g_A`, since
+`λ² = 1`. -/
+theorem helicityCoupling_sq (h : Bool) :
+    c.helicityCoupling h ^ 2 = c.gV ^ 2 + c.gA ^ 2 - 2 * helicitySign h * c.gV * c.gA := by
+  rw [helicityCoupling_def, sub_sq, mul_pow, helicitySign_sq]
+  ring
+
+/-- A right-handed fermion couples to the `Z` with `2 g_R`. -/
+@[simp]
+theorem helicityCoupling_true : c.helicityCoupling true = 2 * c.gR := by
+  rw [helicityCoupling_def, gR_def, helicitySign_true]
+  ring
+
+/-- A left-handed fermion couples to the `Z` with `2 g_L`. -/
+@[simp]
+theorem helicityCoupling_false : c.helicityCoupling false = 2 * c.gL := by
+  rw [helicityCoupling_def, gL_def, helicitySign_false]
+  ring
 
 end FermionNeutralCurrentCouplings
 
@@ -289,12 +337,10 @@ lemma sin2ThetaW_eq_one_sub_massSqRatio (P : Parameters)
 
 /-!
 
-## Tree-level couplings and weak charges
+## Tree-level couplings
 
 Conventions follow the Particle Data Group review of the electroweak model:
-`g_V^f = T_3^f - 2 Q_f sin^2(theta_W)` and `g_A^f = T_3^f`, and the low-energy
-electron-quark couplings `C_{1q} = 2 g_A^e g_V^q`.  The weak charges below are the
-quantities parity-violating electron scattering actually reports.
+`g_V^f = T_3^f - 2 Q_f sin^2(theta_W)` and `g_A^f = T_3^f`.
 
 -/
 
@@ -392,90 +438,8 @@ theorem smTreeLevelCouplings_downType (s2 : ℝ) :
     (smTreeLevelCouplings s2).downType = { gV := -1 / 2 + 2 / 3 * s2, gA := -1 / 2 } :=
   (rfl)
 
-/-- Low-energy electron-up-quark coupling `C_{1u} = -1/2 + (4/3) sin^2(theta_W)`. -/
-def c1Up (s2 : ℝ) : ℝ :=
-  -1 / 2 + 4 / 3 * s2
-
-/-- Low-energy electron-down-quark coupling `C_{1d} = 1/2 - (2/3) sin^2(theta_W)`. -/
-def c1Down (s2 : ℝ) : ℝ :=
-  1 / 2 - 2 / 3 * s2
-
-lemma c1Up_eq_two_mul_gA_mul_gV (s2 : ℝ) :
-    c1Up s2
-      = 2 * (smTreeLevelCouplings s2).electron.gA * (smTreeLevelCouplings s2).upType.gV := by
-  simp only [c1Up, smTreeLevelCouplings_electron, smTreeLevelCouplings_upType]
-  ring
-
-lemma c1Down_eq_two_mul_gA_mul_gV (s2 : ℝ) :
-    c1Down s2
-      = 2 * (smTreeLevelCouplings s2).electron.gA * (smTreeLevelCouplings s2).downType.gV := by
-  simp only [c1Down, smTreeLevelCouplings_electron, smTreeLevelCouplings_downType]
-  ring
-
-/-- Weak charge of the electron, `Q_W^e = 1 - 4 sin^2(theta_W)`. -/
-def electronWeakCharge (s2 : ℝ) : ℝ :=
-  1 - 4 * s2
-
-/-- Weak charge of the proton, `Q_W^p = -2 (2 C_{1u} + C_{1d})`. -/
-def protonWeakCharge (s2 : ℝ) : ℝ :=
-  -2 * (2 * c1Up s2 + c1Down s2)
-
-/-- Weak charge of the neutron, `Q_W^n = -2 (C_{1u} + 2 C_{1d})`. -/
-def neutronWeakCharge (s2 : ℝ) : ℝ :=
-  -2 * (c1Up s2 + 2 * c1Down s2)
-
-/-- Weak charge of a nucleus with `Z` protons and `N` neutrons. -/
-def nuclearWeakCharge (Z N s2 : ℝ) : ℝ :=
-  Z * protonWeakCharge s2 + N * neutronWeakCharge s2
-
-/-- The electron weak charge is four times the product of its tree-level neutral-current
-couplings. -/
-lemma electronWeakCharge_eq_four_mul_gA_mul_gV (s2 : ℝ) :
-    electronWeakCharge s2
-      = 4 * (smTreeLevelCouplings s2).electron.gA
-          * (smTreeLevelCouplings s2).electron.gV := by
-  simp only [electronWeakCharge, smTreeLevelCouplings_electron]
-  ring
-
-/-- At tree level the proton weak charge equals `1 - 4 sin^2(theta_W)`. -/
-lemma protonWeakCharge_eq (s2 : ℝ) : protonWeakCharge s2 = 1 - 4 * s2 := by
-  simp only [protonWeakCharge, c1Up, c1Down]
-  ring
-
-/-- At tree level the proton and the electron carry the same weak charge. -/
-lemma protonWeakCharge_eq_electronWeakCharge (s2 : ℝ) :
-    protonWeakCharge s2 = electronWeakCharge s2 := by
-  rw [protonWeakCharge_eq, electronWeakCharge]
-
-/-- **The neutron weak charge is `-1`, independently of the weak-mixing angle.** The
-`sin^2(theta_W)` dependence of `C_{1u}` and `C_{1d}` cancels in the combination
-`C_{1u} + 2 C_{1d}`.  This is why a heavy nucleus, whose weak charge is dominated by `-N`,
-is a weak-mixing-angle probe only through its proton term. -/
-lemma neutronWeakCharge_eq_neg_one (s2 : ℝ) : neutronWeakCharge s2 = -1 := by
-  simp only [neutronWeakCharge, c1Up, c1Down]
-  ring
-
-/-- Nuclear weak charge in the form used by parity-violating electron-nucleus scattering,
-`Q_W(Z, N) = Z (1 - 4 sin^2(theta_W)) - N`. -/
-lemma nuclearWeakCharge_eq (Z N s2 : ℝ) :
-    nuclearWeakCharge Z N s2 = Z * (1 - 4 * s2) - N := by
-  rw [nuclearWeakCharge, protonWeakCharge_eq, neutronWeakCharge_eq_neg_one]
-  ring
-
-/-- The electron weak charge vanishes exactly at `sin^2(theta_W) = 1/4`.  Its accidental
-smallness at the physical value is the reason the Moller asymmetry is a sensitive
-weak-mixing-angle probe, and the reason the electron's tree-level *vector* coupling nearly
-vanishes there as well. -/
-lemma electronWeakCharge_eq_zero_iff (s2 : ℝ) :
-    electronWeakCharge s2 = 0 ↔ s2 = 1 / 4 := by
-  unfold electronWeakCharge
-  constructor
-  · intro h
-    linarith
-  · intro h
-    rw [h]
-    ring
-
+/-- The electron's tree-level vector coupling `g_V^e = -1/2 + 2 sin²θ_W` vanishes exactly at
+`sin²θ_W = 1/4`. -/
 lemma electron_gV_eq_zero_iff (s2 : ℝ) :
     (smTreeLevelCouplings s2).electron.gV = 0 ↔ s2 = 1 / 4 := by
   simp only [smTreeLevelCouplings_electron]

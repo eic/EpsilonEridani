@@ -59,6 +59,43 @@ artifactEndpoint = "$PUBLIC_ARTIFACT_ENDPOINT"
 revisionEndpoint = "$PUBLIC_REVISION_ENDPOINT"
 TOML
 
+# Stalled transfers. Lake's curl calls set no timeout of their own, so a connection that stops
+# delivering data holds `lake cache get` until the peer or the network resets it: on 2026-11-30/12-01
+# single fetches from GitHub-hosted runners to the public bucket sat 95 minutes before curl exited 56
+# ("Failure when receiving data from the peer"), then the next attempt finished in seconds. Lake runs
+# the program named by $CURL (Lake/Util/Url.lean, `Internal.getCurl`), so wrap curl with limits that
+# apply to every transfer Lake starts, including each URL of its parallel `-Z --config` batch:
+# give up on a connection that is not established within LAKE_CACHE_CONNECT_TIMEOUT seconds, or on
+# a transfer slower than LAKE_CACHE_SPEED_LIMIT bytes/s for LAKE_CACHE_SPEED_TIME seconds, or on one
+# still running after LAKE_CACHE_TRANSFER_SECONDS. curl reports each as a timeout, which Lake's own
+# `--retry 3` retries. LAKE_CACHE_ATTEMPT_SECONDS bounds each whole attempt: an attempt that
+# overruns it is killed (with its curl children, which `timeout` signals as one process group) and
+# treated like any other unclean one, keeping the artifacts it already verified. This deadline is
+# what actually ended the stalls seen on 2026-12-01: attempts went silent after their last
+# download for the full 600 s it then allowed, while the next attempt finished in a second, so a
+# healthy attempt needs seconds and 180 s is ample. Just before stopping an attempt the script
+# lists the lake and curl processes still running, to show which of them was waiting.
+for var in LAKE_CACHE_CONNECT_TIMEOUT LAKE_CACHE_SPEED_LIMIT LAKE_CACHE_SPEED_TIME LAKE_CACHE_TRANSFER_SECONDS LAKE_CACHE_ATTEMPT_SECONDS; do
+  case "${!var:-x}" in
+    x) ;;
+    ''|*[!0-9]*|0) echo "::error::$var must be a positive integer"; exit 1 ;;
+  esac
+done
+LAKE_CACHE_CONNECT_TIMEOUT="${LAKE_CACHE_CONNECT_TIMEOUT:-15}"
+LAKE_CACHE_SPEED_LIMIT="${LAKE_CACHE_SPEED_LIMIT:-1024}"
+LAKE_CACHE_SPEED_TIME="${LAKE_CACHE_SPEED_TIME:-60}"
+LAKE_CACHE_TRANSFER_SECONDS="${LAKE_CACHE_TRANSFER_SECONDS:-120}"
+LAKE_CACHE_ATTEMPT_SECONDS="${LAKE_CACHE_ATTEMPT_SECONDS:-180}"
+REAL_CURL="$(command -v "${CURL:-curl}")" || { echo "::error::lake-cache-get: curl not found"; exit 1; }
+CURL_WRAPPER="${RUNNER_TEMP:-/tmp}/lake-cache-curl"
+{
+  echo '#!/usr/bin/env bash'
+  printf 'exec %q --connect-timeout %s --speed-limit %s --speed-time %s --max-time %s "$@"\n' \
+    "$REAL_CURL" "$LAKE_CACHE_CONNECT_TIMEOUT" "$LAKE_CACHE_SPEED_LIMIT" "$LAKE_CACHE_SPEED_TIME" \
+    "$LAKE_CACHE_TRANSFER_SECONDS"
+} > "$CURL_WRAPPER"
+chmod +x "$CURL_WRAPPER"
+
 # Discarding the cache must never fail. A plain `rm -rf` on a directory that Lake's stragglers
 # are still writing into exits 1 with "Directory not empty", and under `set -e` that killed the
 # whole build, which is worse than the partial cache it was clearing. Rename first (atomic,
@@ -89,9 +126,26 @@ clean=0
 for attempt in $(seq 1 $ATTEMPTS); do
   LOG="${RUNNER_TEMP:-/tmp}/cache-get-$attempt.log"
   rc=0
-  ( cd "$PROJECT_DIR" && LAKE_CONFIG="$CFG" lake cache get --service epsiloneridani-public \
+  started=$SECONDS
+  # Diagnostics for an attempt about to be stopped; killed unused when the attempt ends in time.
+  # The trap takes the sleep down with the watcher, so no orphan keeps this step's output open.
+  ( trap 'kill "$nap" 2>/dev/null; exit 0' TERM
+    sleep "$(( LAKE_CACHE_ATTEMPT_SECONDS > 5 ? LAKE_CACHE_ATTEMPT_SECONDS - 5 : 0 ))" & nap=$!
+    wait "$nap"
+    echo "processes still running in lake cache get attempt $attempt:"
+    ps -eo pid,ppid,etime,stat,args 2>/dev/null | grep -E '[l]ake cache|[c]url' || true ) &
+  watcher=$!
+  ( cd "$PROJECT_DIR" && CURL="$CURL_WRAPPER" LAKE_CONFIG="$CFG" \
+      timeout --kill-after=30 "$LAKE_CACHE_ATTEMPT_SECONDS" \
+      lake cache get --service epsiloneridani-public \
       --repo eic/EpsilonEridani --max-revs="$LAKE_CACHE_MAX_REVS" ) > "$LOG" 2>&1 || rc=$?
+  kill "$watcher" 2>/dev/null || true
+  wait "$watcher" 2>/dev/null || true
   cat "$LOG"
+  if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then
+    echo "::warning::lake cache get attempt $attempt of $ATTEMPTS exceeded ${LAKE_CACHE_ATTEMPT_SECONDS}s and was stopped"
+  fi
+  echo "lake cache get attempt $attempt: exit $rc after $((SECONDS - started))s"
   if [ "$rc" = 0 ]; then clean=1; break; fi
   if grep -qE "$MISS_RE" "$LOG"; then break; fi
   # `[ ... ] && sleep` would abort the script under `bash -e` on the last attempt, when the
