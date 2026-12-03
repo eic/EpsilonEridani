@@ -234,7 +234,7 @@ theorem exp_neg_sub_mul_le (h : S.HasSpectralGap n₀ Δ) {n : ι} (hn : n ≠ n
 
 /-- A pair of states other than the ground state twice is suppressed, relative to the ground
 state, by `e^{-Δ τ}` or by `e^{-Δ s}`. -/
-private theorem exp_mul_exp_le (h : S.HasSpectralGap n₀ Δ) {p : ι × ι} (hp : p ≠ (n₀, n₀))
+theorem exp_mul_exp_le (h : S.HasSpectralGap n₀ Δ) {p : ι × ι} (hp : p ≠ (n₀, n₀))
     {s τ : ℝ} (hs : 0 ≤ s) (hτ : 0 ≤ τ) :
     Real.exp (-((S.energy p.1 - S.energy n₀) * s)) *
         Real.exp (-((S.energy p.2 - S.energy n₀) * τ)) ≤
