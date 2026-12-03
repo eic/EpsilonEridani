@@ -143,6 +143,7 @@ theorem threePoint_ite_eq_ofReal_twoPoint [DecidableEq ι] (t τ : ℝ) :
   · refine tsum_congr fun n => ?_
     simp only [↓reduceIte, mul_one]
     rw [mul_conj', ← Real.exp_add, ← ofReal_pow, ← ofReal_mul]
+    -- `ring_nf` also normalises the exponent inside `Real.exp`: `-(E (t - τ)) + -(E τ) = -(E t)`
     ring_nf
   · rintro ⟨n, m⟩ hp
     by_cases hnm : n = m
@@ -259,22 +260,21 @@ end HasSpectralGap
 
 /-! ### The two-point correlator -/
 
-/-- Measuring an energy `a` from a reference energy `b` splits off the growth `e^{b x}`. -/
-private theorem exp_neg_sub_mul_eq_exp_neg_mul_mul_exp (a b x : ℝ) :
-    Real.exp (-((a - b) * x)) = Real.exp (-(a * x)) * Real.exp (b * x) := by
-  rw [← Real.exp_add, sub_mul, neg_sub, sub_eq_neg_add]
-
 /-- The decay `e^{-a x}` over a time `x` is the decay over a reference time `y` times the decay
 over the remaining time `x - y`. -/
 private theorem exp_neg_mul_eq_exp_neg_mul_mul_exp_neg_mul_sub (a x y : ℝ) :
     Real.exp (-(a * x)) = Real.exp (-(a * y)) * Real.exp (-(a * (x - y))) := by
-  rw [← Real.exp_add, ← neg_add, ← mul_add, add_sub_cancel]
+  rw [← Real.exp_add]
+  congr 1
+  ring
 
 /-- A summand of the two-point correlator, multiplied by a reference growth `e^{E t}`. -/
 private theorem twoPoint_term_mul_exp (n : ι) (E t : ℝ) :
     ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t)) * Real.exp (E * t) =
       ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - E) * t)) := by
-  rw [exp_neg_sub_mul_eq_exp_neg_mul_mul_exp, mul_assoc]
+  rw [mul_assoc, ← Real.exp_add]
+  congr 2
+  ring
 
 /-- For energies bounded below, the spectral sum of the two-point correlator converges at every
 time `t` after a reference time `t₀` at which it converges. -/
@@ -314,7 +314,8 @@ divided out, a convergent two-point correlator is at least its weight `|Z₀|²`
 theorem sq_norm_overlap_le_twoPoint_mul_exp {t : ℝ}
     (hs : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t))) (n₀ : ι) :
     ‖S.overlap n₀‖ ^ 2 ≤ S.twoPoint t * Real.exp (S.energy n₀ * t) := by
-  simpa using le_hasSum (hasSum_twoPoint_mul_exp hs (S.energy n₀)) n₀
+  simpa only [sub_self, zero_mul, neg_zero, Real.exp_zero, mul_one] using
+    le_hasSum (hasSum_twoPoint_mul_exp hs (S.energy n₀)) n₀
     fun n _ => by positivity
 
 /-- The excited-state weight of a two-point correlator converging at `t₀` is nonnegative. -/
@@ -358,6 +359,14 @@ theorem twoPoint_pos {t : ℝ}
   (mul_pos_iff_of_pos_right (Real.exp_pos (S.energy n₀ * t))).1 <|
     (pow_pos (norm_pos_iff.2 h₀) 2).trans_le (sq_norm_overlap_le_twoPoint_mul_exp hs n₀)
 
+/-- The decay `e^{-Δ (f - c)}` vanishes along a filter on which `f` tends to infinity. -/
+private theorem tendsto_exp_neg_mul_sub {α : Type*} {l : Filter α} (hΔ : 0 < Δ) {f : α → ℝ}
+    (hf : Tendsto f l atTop) (c : ℝ) :
+    Tendsto (fun a => Real.exp (-(Δ * (f a - c)))) l (𝓝 0) := by
+  simpa only [sub_eq_add_neg, Function.comp_def] using
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      ((tendsto_atTop_add_const_right l (-c) hf).const_mul_atTop hΔ)
+
 /-- **Ground-state dominance.** Under a spectral gap, after the ground-state decay `e^{-E₀ t}` is
 divided out, a two-point correlator converging at some time `t₀` tends to the ground-state weight
 `|Z₀|²` at large Euclidean time. -/
@@ -368,10 +377,8 @@ theorem tendsto_twoPoint_mul_exp (h : S.HasSpectralGap n₀ Δ) {t₀ : ℝ}
   have hK : Tendsto (fun t => ‖S.overlap n₀‖ ^ 2 +
       S.twoPointExcitedWeight n₀ t₀ * Real.exp (-(Δ * (t - t₀)))) atTop
         (𝓝 (‖S.overlap n₀‖ ^ 2)) := by
-    simpa only [sub_eq_add_neg, id_eq, Function.comp_apply, mul_zero, add_zero] using
-      tendsto_const_nhds.add <| tendsto_const_nhds.mul <|
-        Real.tendsto_exp_neg_atTop_nhds_zero.comp <|
-          (tendsto_atTop_add_const_right atTop (-t₀) tendsto_id).const_mul_atTop h.pos
+    simpa only [id_eq, mul_zero, add_zero] using tendsto_const_nhds.add <|
+      tendsto_const_nhds.mul (tendsto_exp_neg_mul_sub h.pos tendsto_id t₀)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hK ?_ ?_
   · filter_upwards [eventually_ge_atTop t₀] with t ht
     exact sq_norm_overlap_le_twoPoint_mul_exp (hasSum_twoPoint h.energy_le hZ ht).summable n₀
@@ -389,6 +396,7 @@ private theorem threePoint_term_mul_exp (p : ι × ι) (E t τ : ℝ) :
         (Real.exp (-((S.energy p.1 - E) * (t - τ))) * Real.exp (-((S.energy p.2 - E) * τ)) :
           ℝ) := by
   simp only [mul_assoc, ← ofReal_mul, ← Real.exp_add]
+  -- `ring_nf` also normalises the exponents inside `Real.exp`
   ring_nf
 
 /-- The norm of a summand of the three-point correlator with a nonnegative time dependence `r`
@@ -447,8 +455,10 @@ theorem hasSum_threePointExcitedWeight [DecidableEq ι] {s₀ τ₀ : ℝ}
       (Real.exp (-((S.energy p.1 - S.energy n₀) * s₀)) *
         Real.exp (-((S.energy p.2 - S.energy n₀) * τ₀))) :=
     (hO.mul_right (Real.exp (S.energy n₀ * (s₀ + τ₀)))).congr fun p => by
-      rw [mul_assoc, exp_neg_sub_mul_eq_exp_neg_mul_mul_exp,
-        exp_neg_sub_mul_eq_exp_neg_mul_mul_exp, mul_add, Real.exp_add]
+      rw [mul_assoc]
+      congr 1
+      simp only [← Real.exp_add]
+      congr 1
       ring
   convert hasSum_ite_sub_hasSum h.hasSum (n₀, n₀) using 1
   simp [threePointExcitedWeight_def, threePointWeight_self]
@@ -526,11 +536,8 @@ theorem tendsto_threePoint_mul_exp (h : S.HasSpectralGap n₀ Δ) {s₀ τ₀ : 
   -- the suppression `e^{-Δ (τ - τ₀)} + e^{-Δ (t - τ - s₀)}` of the excited states vanishes
   have hbound : Tendsto (fun a => S.threePointExcitedWeight O n₀ s₀ τ₀ *
       (Real.exp (-(Δ * (τ a - τ₀))) + Real.exp (-(Δ * (t a - τ a - s₀))))) l (𝓝 0) := by
-    simpa only [sub_eq_add_neg, Function.comp_apply, add_zero, mul_zero] using
-      ((Real.tendsto_exp_neg_atTop_nhds_zero.comp
-          ((tendsto_atTop_add_const_right l (-τ₀) hτ).const_mul_atTop h.pos)).add
-        (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-          ((tendsto_atTop_add_const_right l (-s₀) htτ).const_mul_atTop h.pos))).const_mul
+    simpa only [add_zero, mul_zero] using
+      ((tendsto_exp_neg_mul_sub h.pos hτ τ₀).add (tendsto_exp_neg_mul_sub h.pos htτ s₀)).const_mul
         (S.threePointExcitedWeight O n₀ s₀ τ₀)
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero' (Eventually.of_forall fun a => norm_nonneg _) ?_ hbound
