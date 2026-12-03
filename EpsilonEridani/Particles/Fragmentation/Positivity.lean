@@ -38,8 +38,8 @@ The three readings follow `pdfOfSpinDensity`, `helicityPdfOfSpinDensity` and
 complex `SpinDensityC` rather than the real `SpinDensity`, so that `H₁` is complex-valued.
 Conversely, for given functions `D₁`, `G₁L` and `H₁` obeying `2 ‖H₁‖ ≤ D₁ + G₁L` and
 `G₁L ≤ D₁` pointwise, `spinDensityCOfFrag` builds a family of helicity matrices with that
-leading-twist triple, pointwise by `SpinDensityC.ofCollinear` (single-flip entries zero), and the
-three readings recover the triple
+leading-twist triple, pointwise by `SpinDensityC.ofCollinear` (zero off the diagonal except at
+the corner `(idxPP, idxMM)` and its conjugate), and the three readings recover the triple
 (`fragOfSpinDensityC_spinDensityCOfFrag`, `helicityFragOfSpinDensityC_spinDensityCOfFrag`,
 `transversityOfSpinDensityC_spinDensityCOfFrag`).
 
@@ -51,9 +51,9 @@ theorem for `D₁`, which satisfies the bundle exactly when it has the support p
 (`assumptions_fragOfSpinDensityC_iff`). The fragmentation bundle has no analytic fields, so this is
 an iff, unlike the distribution case, where `SpinDensityAssumptions` also carries measurability and
 integrability. When `D₁` satisfies `Assumptions`, `G₁L` and `H₁` vanish off the unit interval
-(`helicityFragOfSpinDensityC_eq_zero_of_assumptions`,
-`transversityOfSpinDensityC_eq_zero_of_assumptions`). Under the momentum sum rule for `D₁`, the
-first moment of `G₁L` of each hadron species is at most one in absolute value
+(`helicityFragOfSpinDensityC_eq_zero_of_not_mem_unitInterval`,
+`transversityOfSpinDensityC_eq_zero_of_not_mem_unitInterval`). Under the momentum sum rule for
+`D₁`, the first moment of `G₁L` of each hadron species is at most one in absolute value
 (`MomentumSumRule.abs_zMoment_one_helicityFrag_le_one`), and so is the first moment of `‖H₁‖`
 (`normTransversityFragOfSpinDensityC`, `MomentumSumRule.zMoment_one_normTransversityFrag_le_one`),
 both instances of the general
@@ -133,10 +133,11 @@ variable (D G : Frag Hadron Flavor) (H : Hadron → Flavor → ℝ → ℝ → �
   (hG : ∀ h i z Q2, G h i z Q2 ≤ D h i z Q2)
 
 /-- A family of fragmentation helicity matrices whose leading-twist triple is `(D, G, H)`, built
-pointwise by `SpinDensityC.ofCollinear` (single-flip entries zero); the triple does not determine
-the matrix. The hypotheses are the Soffer-type
-bound and `G ≤ D`, which with `soffer_bound_frag` and `abs_helicityFrag_le_frag` are exactly the
-conditions for three such functions to come from a helicity-matrix family. -/
+pointwise by `SpinDensityC.ofCollinear` (zero off the diagonal except at the corner
+`(idxPP, idxMM)` and its conjugate); the triple does not determine the matrix. The hypotheses
+are the Soffer-type bound and `G ≤ D`, which with `soffer_bound_frag` and
+`abs_helicityFrag_le_frag` are exactly the conditions for three such functions to come from a
+helicity-matrix family. -/
 def spinDensityCOfFrag : Hadron → Flavor → ℝ → ℝ → SpinDensityC :=
   fun h i z Q2 => SpinDensityC.ofCollinear (D h i z Q2) (G h i z Q2) (H h i z Q2) (hS h i z Q2)
     (hG h i z Q2)
@@ -219,14 +220,14 @@ variable {ρ}
 /-- **Support inheritance for `G₁L`.** If `D₁` satisfies `Assumptions`, the longitudinal spin
 transfer vanishes off the unit interval, by spin-transfer dominance
 (`SpinDensityC.deltaQ_eq_zero_of_f1_eq_zero`). -/
-theorem helicityFragOfSpinDensityC_eq_zero_of_assumptions
+theorem helicityFragOfSpinDensityC_eq_zero_of_not_mem_unitInterval
     (hD : Assumptions (fragOfSpinDensityC ρ)) :
     ∀ h i z Q2, z < 0 ∨ 1 < z → helicityFragOfSpinDensityC ρ h i z Q2 = 0 :=
   fun h i z Q2 hz => (ρ h i z Q2).deltaQ_eq_zero_of_f1_eq_zero (hD.support h i z Q2 hz)
 
 /-- **Support inheritance for `H₁`.** If `D₁` satisfies `Assumptions`, the transverse spin
 transfer vanishes off the unit interval, by `SpinDensityC.transversity_eq_zero_of_f1_eq_zero`. -/
-theorem transversityOfSpinDensityC_eq_zero_of_assumptions
+theorem transversityOfSpinDensityC_eq_zero_of_not_mem_unitInterval
     (hD : Assumptions (fragOfSpinDensityC ρ)) :
     ∀ h i z Q2, z < 0 ∨ 1 < z → transversityOfSpinDensityC ρ h i z Q2 = 0 :=
   fun h i z Q2 hz => (ρ h i z Q2).transversity_eq_zero_of_f1_eq_zero (hD.support h i z Q2 hz)

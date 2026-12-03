@@ -25,12 +25,13 @@ introduces that matrix, `SpinDensityC`, and reads the leading-twist triple off i
   (`SpinDensityC.IsParityInvariant.im_transversity`).
 
 Conversely, every triple obeying the Soffer bound `2 ‖h₁‖ ≤ f₁ + Δq` and `Δq ≤ f₁` is the triple
-of a `SpinDensityC`: `SpinDensityC.ofCollinear` builds a matrix with that triple, with zero
-single-flip entries, and `SpinDensityC.f1_ofCollinear`, `SpinDensityC.deltaQ_ofCollinear` and
+of a `SpinDensityC`: `SpinDensityC.ofCollinear` builds a matrix with that triple, zero off the
+diagonal except at the corner `(idxPP, idxMM)` and its conjugate, and
+`SpinDensityC.f1_ofCollinear`, `SpinDensityC.deltaQ_ofCollinear` and
 `SpinDensityC.transversity_ofCollinear` read the triple back. The triple does not determine the
-matrix, whose single-flip entries it leaves free. `ofCollinear` is parity and time-reversal
-invariant exactly when its transversity is real (`SpinDensityC.isParityInvariant_ofCollinear`,
-`SpinDensityC.isTimeReversalInvariant_ofCollinear`).
+matrix, whose other off-diagonal entries it leaves free. `ofCollinear` is parity and time-reversal
+invariant exactly when its transversity is real (`SpinDensityC.isParityInvariant_ofCollinear_iff`,
+`SpinDensityC.isTimeReversalInvariant_ofCollinear_iff`).
 
 The same matrix also serves as the fragmentation helicity matrix, read with the produced hadron
 in place of the nucleon and the momentum fraction `z` in place of `x`;
@@ -260,64 +261,75 @@ lemma transversity_eq_zero_of_f1_eq_zero (h : ρ.f1 = 0) : ρ.transversity = 0 :
 /-! ### Construction from the leading-twist triple -/
 
 /-- **A helicity-amplitude matrix with a given leading-twist triple.** For an unpolarized density
-`D`, a helicity density `G` and a complex transversity `H` with `2 ‖H‖ ≤ D + G` and `G ≤ D`, the
-matrix with diagonal `((D + G) / 2, (D - G) / 2, (D - G) / 2, (D + G) / 2)` in the basis
-`idxPP, idxPM, idxMP, idxMM`, double-flip entries `H` and `conj H`, and zeros elsewhere. Its
-triple is `(D, G, H)` (`f1_ofCollinear`, `deltaQ_ofCollinear`, `transversity_ofCollinear`), so
-with `soffer_bound` and `abs_deltaQ_le_f1` the two inequalities are exactly the conditions for a
-triple to be that of a `SpinDensityC`. -/
-def ofCollinear (D G : ℝ) (H : ℂ) (hS : 2 * ‖H‖ ≤ D + G) (hG : G ≤ D) : SpinDensityC where
-  mat := !![((D + G) / 2 : ℝ), 0, 0, H; 0, ((D - G) / 2 : ℝ), 0, 0;
-    0, 0, ((D - G) / 2 : ℝ), 0; conj H, 0, 0, ((D + G) / 2 : ℝ)]
+`f1`, a helicity density `deltaQ` and a complex transversity `h1` with
+`2 ‖h1‖ ≤ f1 + deltaQ` and `deltaQ ≤ f1`, the matrix with diagonal
+`((f1 + deltaQ) / 2, (f1 - deltaQ) / 2, (f1 - deltaQ) / 2, (f1 + deltaQ) / 2)` in the basis
+`idxPP, idxPM, idxMP, idxMM`, entries `h1` at `(idxPP, idxMM)` and `conj h1` at
+`(idxMM, idxPP)`, and zeros elsewhere. Its triple is `(f1, deltaQ, h1)` (`f1_ofCollinear`,
+`deltaQ_ofCollinear`, `transversity_ofCollinear`), so with `soffer_bound` and `abs_deltaQ_le_f1`
+the two inequalities are exactly the conditions for a triple to be that of a `SpinDensityC`. The
+triple does not determine the matrix: the other off-diagonal entries are left free in general and
+are zero here. -/
+def ofCollinear (f1 deltaQ : ℝ) (h1 : ℂ) (hS : 2 * ‖h1‖ ≤ f1 + deltaQ) (hdq : deltaQ ≤ f1) :
+    SpinDensityC where
+  mat := !![((f1 + deltaQ) / 2 : ℝ), 0, 0, h1;
+    0, ((f1 - deltaQ) / 2 : ℝ), 0, 0;
+    0, 0, ((f1 - deltaQ) / 2 : ℝ), 0;
+    conj h1, 0, 0, ((f1 + deltaQ) / 2 : ℝ)]
   posSemidef := by
-    -- The matrix is the non-negative diagonal `(a - ‖H‖, b, b, a - ‖H‖)`, with
-    -- `a = (D + G) / 2` and `b = (D - G) / 2`, plus `‖H‖ v vᴴ` for `v = (1, 0, 0, conj u)`,
-    -- where `u = exp (i arg H)` is the phase of `H`.
-    set u := Complex.exp (H.arg * Complex.I)
+    -- The matrix is the non-negative diagonal `(a - ‖h1‖, b, b, a - ‖h1‖)`, with
+    -- `a = (f1 + deltaQ) / 2` and `b = (f1 - deltaQ) / 2`, plus `‖h1‖ v vᴴ` for
+    -- `v = (1, 0, 0, conj u)`, where `u = exp (i arg h1)` is the phase of `h1`.
+    set u := Complex.exp (h1.arg * Complex.I)
     have hu : conj u * u = 1 := by
       rw [Complex.conj_mul', Complex.norm_exp_ofReal_mul_I]
       simp
-    have hH : (‖H‖ : ℂ) * u = H := Complex.norm_mul_exp_arg_mul_I H
-    have hHc : (‖H‖ : ℂ) * conj u = conj H := by simpa using congrArg conj hH
-    have key : (!![((D + G) / 2 : ℝ), 0, 0, H; 0, ((D - G) / 2 : ℝ), 0, 0;
-        0, 0, ((D - G) / 2 : ℝ), 0; conj H, 0, 0, ((D + G) / 2 : ℝ)] : Matrix (Fin 4) (Fin 4) ℂ) =
-        diagonal (fun j => ((![(D + G) / 2 - ‖H‖, (D - G) / 2, (D - G) / 2,
-          (D + G) / 2 - ‖H‖] j : ℝ) : ℂ)) +
-        (‖H‖ : ℂ) • vecMulVec ![1, 0, 0, conj u] (star ![1, 0, 0, conj u]) := by
+    have hH : (‖h1‖ : ℂ) * u = h1 := Complex.norm_mul_exp_arg_mul_I h1
+    have hHc : (‖h1‖ : ℂ) * conj u = conj h1 := by simpa using congrArg conj hH
+    have key : (!![((f1 + deltaQ) / 2 : ℝ), 0, 0, h1;
+        0, ((f1 - deltaQ) / 2 : ℝ), 0, 0;
+        0, 0, ((f1 - deltaQ) / 2 : ℝ), 0;
+        conj h1, 0, 0, ((f1 + deltaQ) / 2 : ℝ)] : Matrix (Fin 4) (Fin 4) ℂ) =
+        diagonal (fun j => ((![(f1 + deltaQ) / 2 - ‖h1‖, (f1 - deltaQ) / 2, (f1 - deltaQ) / 2,
+          (f1 + deltaQ) / 2 - ‖h1‖] j : ℝ) : ℂ)) +
+        (‖h1‖ : ℂ) • vecMulVec ![1, 0, 0, conj u] (star ![1, 0, 0, conj u]) := by
       ext i j
       rw [Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply, diagonal_apply]
       fin_cases i <;> fin_cases j <;> simp [hH, hHc, hu]
     rw [key]
     refine .add ((posSemidef_diagonal_iff).2 fun j => ?_)
-      ((posSemidef_vecMulVec_self_star _).smul (Complex.zero_le_real.2 (norm_nonneg H)))
+      ((posSemidef_vecMulVec_self_star _).smul (Complex.zero_le_real.2 (norm_nonneg h1)))
     rw [Complex.zero_le_real]
     fin_cases j <;> simp <;> linarith
 
 section ofCollinear
 
-variable {D G : ℝ} {H : ℂ} (hS : 2 * ‖H‖ ≤ D + G) (hG : G ≤ D)
+variable {f1 deltaQ : ℝ} {h1 : ℂ} (hS : 2 * ‖h1‖ ≤ f1 + deltaQ) (hdq : deltaQ ≤ f1)
 
 @[simp]
 lemma mat_ofCollinear :
-    (ofCollinear D G H hS hG).mat = (!![((D + G) / 2 : ℝ), 0, 0, H; 0, ((D - G) / 2 : ℝ), 0, 0;
-      0, 0, ((D - G) / 2 : ℝ), 0; conj H, 0, 0, ((D + G) / 2 : ℝ)] : Matrix (Fin 4) (Fin 4) ℂ) :=
+    (ofCollinear f1 deltaQ h1 hS hdq).mat =
+      (!![((f1 + deltaQ) / 2 : ℝ), 0, 0, h1;
+        0, ((f1 - deltaQ) / 2 : ℝ), 0, 0;
+        0, 0, ((f1 - deltaQ) / 2 : ℝ), 0;
+        conj h1, 0, 0, ((f1 + deltaQ) / 2 : ℝ)] : Matrix (Fin 4) (Fin 4) ℂ) :=
   (rfl)
 
-/-- The unpolarized density of `ofCollinear D G H` is `D`. -/
+/-- The unpolarized density of `ofCollinear f1 deltaQ h1` is `f1`. -/
 @[simp]
-lemma f1_ofCollinear : (ofCollinear D G H hS hG).f1 = D := by
+lemma f1_ofCollinear : (ofCollinear f1 deltaQ h1 hS hdq).f1 = f1 := by
   simp [f1_def, idxPP, idxPM, idxMP, idxMM]
   ring
 
-/-- The helicity density of `ofCollinear D G H` is `G`. -/
+/-- The helicity density of `ofCollinear f1 deltaQ h1` is `deltaQ`. -/
 @[simp]
-lemma deltaQ_ofCollinear : (ofCollinear D G H hS hG).deltaQ = G := by
+lemma deltaQ_ofCollinear : (ofCollinear f1 deltaQ h1 hS hdq).deltaQ = deltaQ := by
   simp [deltaQ_def, idxPP, idxPM, idxMP, idxMM]
   ring
 
-/-- The transversity of `ofCollinear D G H` is `H`. -/
+/-- The transversity of `ofCollinear f1 deltaQ h1` is `h1`. -/
 @[simp]
-lemma transversity_ofCollinear : (ofCollinear D G H hS hG).transversity = H := by
+lemma transversity_ofCollinear : (ofCollinear f1 deltaQ h1 hS hdq).transversity = h1 := by
   simp [transversity_def, idxPP, idxMM]
 
 end ofCollinear
@@ -492,60 +504,56 @@ def timeReversalInvariantEquiv : {ρ : SpinDensityC // ρ.IsTimeReversalInvarian
 
 section ofCollinear
 
-variable {D G : ℝ} {H : ℂ} (hS : 2 * ‖H‖ ≤ D + G) (hG : G ≤ D)
+variable {f1 deltaQ : ℝ} {h1 : ℂ} (hS : 2 * ‖h1‖ ≤ f1 + deltaQ) (hdq : deltaQ ≤ f1)
 
-/-- `ofCollinear D G H` is parity invariant exactly when its transversity `H` is real: its
-diagonal already has the parity pattern, so only the double-flip condition `conj H = H` is left. -/
+/-- `ofCollinear f1 deltaQ h1` is parity invariant exactly when its transversity `h1` is real:
+its diagonal already has the parity pattern, so only the double-flip condition `conj h1 = h1` is
+left. -/
 @[simp]
-lemma isParityInvariant_ofCollinear : (ofCollinear D G H hS hG).IsParityInvariant ↔ H.im = 0 := by
+lemma isParityInvariant_ofCollinear_iff :
+    (ofCollinear f1 deltaQ h1 hS hdq).IsParityInvariant ↔ h1.im = 0 := by
   simp [IsParityInvariant, idxPP, idxPM, idxMP, idxMM, Complex.conj_eq_iff_im]
 
-/-- `ofCollinear D G H` is time-reversal invariant exactly when its transversity `H` is real: its
-other entries are real by construction. -/
+/-- `ofCollinear f1 deltaQ h1` is time-reversal invariant exactly when its transversity `h1` is
+real: its other entries are real by construction. -/
 @[simp]
-lemma isTimeReversalInvariant_ofCollinear :
-    (ofCollinear D G H hS hG).IsTimeReversalInvariant ↔ H.im = 0 := by
+lemma isTimeReversalInvariant_ofCollinear_iff :
+    (ofCollinear f1 deltaQ h1 hS hdq).IsTimeReversalInvariant ↔ h1.im = 0 := by
   rw [isTimeReversalInvariant_iff_forall_im_eq_zero]
   refine ⟨fun h => by simpa [idxPP, idxMM] using h idxPP idxMM, fun h i j => ?_⟩
   fin_cases i <;> fin_cases j <;> simp [h]
 
 end ofCollinear
 
-/-- The rank-one helicity-amplitude matrix `v vᴴ` with `v = (1, 0, 0, -i)`. Its transversity is
-`i` (`transversity_sofferSaturating`), so it is not time-reversal invariant
-(`not_isTimeReversalInvariant_sofferSaturating`), and it saturates the Soffer bound
-(`two_mul_norm_transversity_eq_f1_add_deltaQ_sofferSaturating`). -/
+/-- The helicity-amplitude matrix `ofCollinear 1 1 i`, the rank-one `v vᴴ` with
+`v = (1, 0, 0, -i)`. Its transversity is `i` (`transversity_sofferSaturating`), so it is not
+time-reversal invariant (`not_isTimeReversalInvariant_sofferSaturating`), and it saturates the
+Soffer bound (`two_mul_norm_transversity_eq_f1_add_deltaQ_sofferSaturating`). -/
 def sofferSaturating : SpinDensityC :=
-  ⟨vecMulVec ![1, 0, 0, -Complex.I] (star ![1, 0, 0, -Complex.I]),
-    posSemidef_vecMulVec_self_star _⟩
-
-@[simp]
-lemma mat_sofferSaturating :
-    sofferSaturating.mat = vecMulVec ![1, 0, 0, -Complex.I] (star ![1, 0, 0, -Complex.I]) :=
-  (rfl)
+  ofCollinear 1 1 Complex.I (by norm_num) le_rfl
 
 /-- The transversity of `sofferSaturating` is `i`, which is not real. -/
 @[simp]
 lemma transversity_sofferSaturating : sofferSaturating.transversity = Complex.I := by
-  simp [transversity_def, idxPP, idxMM]
+  simp [sofferSaturating]
 
 /-- **The real spin-density matrix is a proper specialisation.** `sofferSaturating` is not
 time-reversal invariant, because its transversity is not real, so it is not `ρ.toSpinDensityC`
 for any real `SpinDensity` `ρ`; it still saturates the Soffer bound
 (`two_mul_norm_transversity_eq_f1_add_deltaQ_sofferSaturating`). -/
 lemma not_isTimeReversalInvariant_sofferSaturating :
-    ¬ sofferSaturating.IsTimeReversalInvariant := fun h => by
-  simpa using h.im_transversity
+    ¬ sofferSaturating.IsTimeReversalInvariant := by
+  simp [sofferSaturating]
 
 /-- The unpolarized density of `sofferSaturating` is `1`. -/
 @[simp]
 lemma f1_sofferSaturating : sofferSaturating.f1 = 1 := by
-  norm_num [f1_def, idxPP, idxPM, idxMP, idxMM, vecMulVec_apply]
+  simp [sofferSaturating]
 
 /-- The helicity density of `sofferSaturating` is `1`: it is fully helicity-aligned. -/
 @[simp]
 lemma deltaQ_sofferSaturating : sofferSaturating.deltaQ = 1 := by
-  norm_num [deltaQ_def, idxPP, idxPM, idxMP, idxMM, vecMulVec_apply]
+  simp [sofferSaturating]
 
 /-- `sofferSaturating` saturates the Soffer bound: `2 ‖h₁‖ = 2 = f₁ + Δq`. -/
 lemma two_mul_norm_transversity_eq_f1_add_deltaQ_sofferSaturating :
