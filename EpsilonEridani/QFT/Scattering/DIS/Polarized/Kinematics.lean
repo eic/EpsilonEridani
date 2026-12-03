@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 
 /-!
@@ -36,6 +37,10 @@ Each satisfies both normalisation conditions (`PolarizedKinematics.longitudinal`
 `PolarizedKinematics.transverse`), the transverse one is orthogonal to the lepton beam while
 the longitudinal one is not (`apply_transverseSpin_k_eq_zero`, `apply_longitudinalSpin_k`), and
 the two are mutually orthogonal (`apply_longitudinalSpin_transverseSpin_eq_zero`).
+
+`Witness.longitudinalPol` and `Witness.transversePol` realise both configurations in
+three-dimensional Minkowski space; `Witness.polFour` is polarised kinematics on `ℝ⁴` with the
+Minkowski metric `Kinematics.Witness.gFour`.
 
 ## References
 
@@ -283,7 +288,7 @@ end PolarizedKinematics
 
 namespace Witness
 
-open Tensors.Hadronic.Witness (gWit gWit_apply gWit_isSymm)
+open Kinematics.Witness (gWit gWit_apply gWit_isSymm gFour gFour_apply gFour_isSymm)
 
 /-- Witness kinematics in `ℝ¹'²` with the metric `gWit`: a target of unit mass at rest,
 `p = (1, 0, 0)`, struck by a massless lepton moving along the first spatial axis,
@@ -339,6 +344,41 @@ def longitudinalPol : PolarizedKinematics gWit :=
 def transversePol : PolarizedKinematics gWit :=
   .transverse kPol (0, 0, 1) gWit_isSymm (by rw [kPol_p_k]; exact one_ne_zero)
     (by simp [transverseComponent_kPol])
+
+/-! ### A witness in four-dimensional Minkowski space -/
+
+/-- Witness kinematics on `ℝ⁴` with the metric `gFour`: a target of unit mass at rest,
+`p = (1, 0, 0, 0)`, momentum transfer `q = (1, 0, 1, 1)` (so `p·q = 1`, `Q² = 1`) and spin
+`S = (0, 0, 0, 1)`, which has `S·q = -1 ≠ 0`. The lepton line is the placeholder `k = q`,
+`k' = 0` (and `p' = 0`), so this is an algebraic non-degeneracy witness, not a physical
+event. -/
+def polFour : PolarizedKinematics gFour where
+  p := ![1, 0, 0, 0]
+  pPrime := 0
+  k := ![1, 0, 1, 1]
+  kPrime := 0
+  q := ![1, 0, 1, 1]
+  hq := (sub_zero _).symm
+  S := ![0, 0, 0, 1]
+  spin_orthogonal := by simp
+  spin_normalized := by simp
+
+@[simp] lemma polFour_p : polFour.p = ![1, 0, 0, 0] := (rfl)
+
+@[simp] lemma polFour_q : polFour.q = ![1, 0, 1, 1] := (rfl)
+
+@[simp] lemma polFour_S : polFour.S = ![0, 0, 0, 1] := (rfl)
+
+@[simp] lemma polFour_M2 : polFour.M2 gFour = 1 := by simp [DisKinematics.M2_def]
+
+@[simp] lemma polFour_Q2 : polFour.Q2 gFour = 1 := by simp [DisKinematics.Q2]
+
+@[simp] lemma polFour_xBj : polFour.xBj gFour = 1 / 2 := by simp [DisKinematics.xBj]
+
+lemma polFour_p_q : gFour polFour.p polFour.q = 1 := by simp
+
+/-- On `polFour` the spin vector is not orthogonal to `q`: `S·q = -1 ≠ 0`. -/
+lemma polFour_S_q : gFour polFour.S polFour.q = -1 := by simp
 
 end Witness
 

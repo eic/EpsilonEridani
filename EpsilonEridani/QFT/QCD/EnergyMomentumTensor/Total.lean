@@ -144,8 +144,9 @@ theorem trace_total_γDown_of_diracEq {g : Matrix (Fin 4) (Fin 4) ℝ} (hg : g.I
     {M : Matrix (Fin 4) (Fin 4) ℂ} {ψ : Fin 4 → ℂ} {Dψ : Fin 4 → Fin 4 → ℂ}
     (h : diracOpApply g spaceTime.γDown Dψ = M *ᵥ ψ) (F : ι → Matrix (Fin 4) (Fin 4) ℝ) :
     trace (g⁻¹ * total g spaceTime.γ0 spaceTime.γDown ψ Dψ F) =
-      (star ψ ⬝ᵥ (spaceTime.γ0 * M) *ᵥ ψ).re :=
-  trace_total_of_diracEq (Fintype.card_fin 4) hg spaceTime.isHermitian_γ0_mul_γDown h F
+      (spaceTime.diracBilinear ψ M ψ).re := by
+  rw [spaceTime.diracBilinear_def]
+  exact trace_total_of_diracEq (Fintype.card_fin 4) hg spaceTime.isHermitian_γ0_mul_γDown h F
 
 end EnergyMomentumTensor
 end QCD

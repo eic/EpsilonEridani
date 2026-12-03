@@ -6,7 +6,12 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.OrthogonalProjection
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearMap
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
+import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 /-!
 
 # DIS Tensors
@@ -16,13 +21,16 @@ This module introduces tensor objects for inclusive DIS:
 - A leptonic tensor model built from incoming and outgoing lepton momenta, and its extension
   to a vector/axial-vector exchange, whose parity-odd part is the contraction
   `ε(·, ·, k, k')` of a supplied alternating four-form `ε`.
-- Reflections of a bilinear form, used as concrete elements of the stabilizer of the
-  kinematics inside the `g`-isometry group.
+- Uses the reflections `LinearMap.BilinForm.reflection` of
+  `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection` as concrete
+  elements of the stabilizer of the kinematics inside the `g`-isometry group
+  (`reflection_isKinematicStabilizer`).
 - An abstract hadronic tensor with explicit Lorentz-covariance, symmetry and
   current-conservation assumptions.
 - The *transverse* basis `{-g + q ⊗ q / q², p_T ⊗ p_T}` and the decomposition interface in
   terms of structure functions `F1` and `F2` written against it.
-- A uniqueness theorem for decomposition coefficients under probe-vector assumptions.
+- A uniqueness theorem for decomposition coefficients under linear independence of the two
+  transverse structures.
 - Spectator frames (`SpectatorPair`, `SpectatorPlane`) and the determinant-one half-turn
   `exists_half_turn`, the kinematic inputs of `Tensors.ParityOdd`.
 - Pointwise contraction lemmas used by later cross-section derivations.
@@ -90,123 +98,7 @@ namespace Tensors
 variable (V : Type) [AddCommGroup V] [Module ℝ V]
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
-
-namespace Bilin
-
-variable {V}
-
-/-- Rank-one bilinear form `(v,w) ↦ g(a,v) g(b,w)` derived from a background bilinear form `g`. -/
-def rankOne (g : Bilin V) (a b : V) : Bilin V where
-  toFun := fun v =>
-    { toFun := fun w => g a v * g b w
-      map_add' := by
-        intro w₁ w₂
-        simp [mul_add, map_add]
-      map_smul' := by
-        intro c w
-        change g a v * g b (c • w) = c * (g a v * g b w)
-        rw [map_smul]
-        ring }
-  map_add' := by
-    intro v₁ v₂
-    ext w
-    simp [add_mul, map_add]
-  map_smul' := by
-    intro c v
-    ext w
-    change g a (c • v) * g b w = c * (g a v * g b w)
-    rw [map_smul]
-    ring
-
-@[simp] lemma rankOne_apply (g : Bilin V) (a b v w : V) :
-    rankOne g a b v w = g a v * g b w := rfl
-
-/-- A rank-one form built from a single vector is symmetric. -/
-lemma rankOne_isSymm (g : Bilin V) (a : V) : (rankOne g a a).IsSymm := by
-  refine { eq := ?_ }
-  intro v w
-  simp [rankOne_apply, mul_comm]
-
-/-- Expansion of a bilinear form on a pair of vectors each shifted along `u`. -/
-lemma apply_sub_smul_pair (g : Bilin V) (u x y : V) (a b : ℝ) :
-    g (x - a • u) (y - b • u)
-      = g x y - b * g x u - a * g u y + a * b * g u u := by
-  have h1 : g (x - a • u) = g x - a • g u := by
-    rw [map_sub, map_smul]
-  have h3 : ∀ z : V, g z (y - b • u) = g z y - b * g z u := by
-    intro z
-    rw [map_sub, map_smul, smul_eq_mul]
-  rw [h1, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, h3 x, h3 u]
-  ring
-
-/-- A linear endomorphism preserving the background form `g`. For `g` a Lorentz metric these
-are exactly the (linear) Lorentz transformations. -/
-def IsIsometry (g : Bilin V) (f : V →ₗ[ℝ] V) : Prop :=
-  ∀ v w : V, g (f v) (f w) = g v w
-
-/-- The identity map is a `g`-isometry. -/
-lemma isIsometry_id (g : Bilin V) : IsIsometry g (LinearMap.id) := by
-  intro v w
-  simp
-
-/-- Reflection of `V` in the `g`-orthogonal hyperplane to `u`, `v ↦ v - 2 (g u v / g u u) u`.
-The definition is unconditional; it is a `g`-isometry when `g` is symmetric and
-`g u u ≠ 0` (`reflect_isometry`), and degenerates to the identity when `g u u = 0`, since
-`(0 : ℝ)⁻¹ = 0`. -/
-noncomputable def reflect (g : Bilin V) (u : V) : V →ₗ[ℝ] V where
-  toFun := fun v => v - (2 * (g u u)⁻¹ * g u v) • u
-  map_add' := by
-    intro v₁ v₂
-    have h : 2 * (g u u)⁻¹ * g u (v₁ + v₂)
-        = 2 * (g u u)⁻¹ * g u v₁ + 2 * (g u u)⁻¹ * g u v₂ := by
-      rw [map_add]
-      ring
-    simp only [h, add_smul]
-    abel
-  map_smul' := by
-    intro c v
-    have h : 2 * (g u u)⁻¹ * g u (c • v) = c * (2 * (g u u)⁻¹ * g u v) := by
-      rw [map_smul, smul_eq_mul]
-      ring
-    simp only [RingHom.id_apply, h, smul_sub, smul_smul]
-
-@[simp] lemma reflect_apply (g : Bilin V) (u v : V) :
-    reflect g u v = v - (2 * (g u u)⁻¹ * g u v) • u := rfl
-
-/-- The reflection in `u` reverses `u`. -/
-lemma reflect_apply_self (g : Bilin V) (u : V) (hu : g u u ≠ 0) :
-    reflect g u u = -u := by
-  have h : 2 * (g u u)⁻¹ * g u u = 2 := by
-    rw [mul_assoc, inv_mul_cancel₀ hu, mul_one]
-  rw [reflect_apply, h, two_smul]
-  abel
-
-/-- The reflection in `u` fixes every vector `g`-orthogonal to `u`. -/
-lemma reflect_apply_of_orthogonal (g : Bilin V) (u v : V) (h : g u v = 0) :
-    reflect g u v = v := by
-  rw [reflect_apply, h, mul_zero, zero_smul, sub_zero]
-
-/-- A reflection in a non-null direction is a `g`-isometry when `g` is symmetric. -/
-lemma reflect_isometry (g : Bilin V) (hSymm : g.IsSymm) (u : V) (hu : g u u ≠ 0) :
-    IsIsometry g (reflect g u) := by
-  intro v w
-  have hc : (g u u)⁻¹ * g u u = 1 := inv_mul_cancel₀ hu
-  rw [reflect_apply, reflect_apply, apply_sub_smul_pair, hSymm.eq v u]
-  linear_combination (4 * (g u u)⁻¹ * g u v * g u w) * hc
-
-/-- A reflection in a non-null direction of a finite-dimensional space has determinant `-1`. -/
-@[simp]
-lemma det_reflect [FiniteDimensional ℝ V] (g : Bilin V) {u : V} (hu : g u u ≠ 0) :
-    LinearMap.det (reflect g u) = -1 := by
-  have h : reflect g u = LinearMap.transvection (-(2 * (g u u)⁻¹) • g u) u := by
-    ext v
-    rw [reflect_apply, LinearMap.transvection.apply, LinearMap.smul_apply, smul_eq_mul]
-    module
-  rw [h, LinearMap.transvection.det, LinearMap.smul_apply, smul_eq_mul]
-  field_simp
-  ring
-
-end Bilin
+open LinearMap.BilinForm (linMulLin linMulLin_apply)
 
 namespace Leptonic
 
@@ -216,7 +108,7 @@ open Kinematics
 
 /-- A symmetric model leptonic tensor used in the inclusive DIS derivation. -/
 def lMuNu (g : Bilin V) (K : Kinematics.DisKinematics V) : Bilin V :=
-  Bilin.rankOne g K.k K.kPrime + Bilin.rankOne g K.kPrime K.k - (g K.k K.kPrime) • g
+  linMulLin (g K.k) (g K.kPrime) + linMulLin (g K.kPrime) (g K.k) - (g K.k K.kPrime) • g
 
 @[simp] lemma lMuNu_apply (g : Bilin V) (K : Kinematics.DisKinematics V) (v w : V) :
     lMuNu g K v w = g K.k v * g K.kPrime w + g K.kPrime v * g K.k w
@@ -465,13 +357,13 @@ lemma q_sq_ne_zero_iff (g : Bilin V) (K : DisKinematics V) :
 convention of `Kinematics` (so the `q ⊗ q` coefficient is `(g q q)⁻¹ = -(Q²)⁻¹`). It is
 transverse to `q` in both slots whenever `g q q ≠ 0`. -/
 noncomputable def transverseMetric (g : Bilin V) (K : DisKinematics V) : Bilin V :=
-  (-1 : ℝ) • g + (g K.q K.q)⁻¹ • Bilin.rankOne g K.q K.q
+  (-1 : ℝ) • g + (g K.q K.q)⁻¹ • linMulLin (g K.q) (g K.q)
 
 /-- Pointwise value of the transverse metric projector. -/
 lemma transverseMetric_apply (g : Bilin V) (K : DisKinematics V) (v w : V) :
     transverseMetric g K v w = -g v w + (g K.q K.q)⁻¹ * (g K.q v * g K.q w) := by
   simp only [transverseMetric, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-    Bilin.rankOne_apply]
+    linMulLin_apply]
   ring
 
 /-- The transverse metric projector written with `Q² = - q²`, for comparison with the
@@ -505,28 +397,39 @@ lemma transverseMetric_isSymm (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsS
   have hg : ∀ x y : V, g x y = g y x := hSymm.eq
   simp [transverseMetric_apply, hg, mul_comm]
 
-/-- The transverse part of the hadron momentum, `p^μ - (p·q / q²) q^μ`. -/
+/-- The transverse part of the hadron momentum: the projection `g.orthogonalProjectionCompl K.q`
+of `p` onto the `g`-orthogonal complement of `q`, `p^μ - (p·q / q²) q^μ`. -/
 noncomputable def pTransverse (g : Bilin V) (K : DisKinematics V) : V :=
-  K.p - (g K.p K.q / g K.q K.q) • K.q
+  g.orthogonalProjectionCompl K.q K.p
+
+/-- The transverse hadron momentum is the projection of `p` onto the `g`-orthogonal complement
+of `q`. -/
+lemma pTransverse_def (g : Bilin V) (K : DisKinematics V) :
+    pTransverse g K = g.orthogonalProjectionCompl K.q K.p :=
+  (rfl)
+
+/-- The explicit formula `p_T = p - (p·q / q²) q` for the transverse hadron momentum. -/
+lemma pTransverse_eq_sub_smul (g : Bilin V) (K : DisKinematics V) :
+    pTransverse g K = K.p - (g K.p K.q / g K.q K.q) • K.q :=
+  g.orthogonalProjectionCompl_apply _ _
 
 /-- Pointwise pairing of the transverse hadron momentum against a vector. -/
 lemma pTransverse_pairing (g : Bilin V) (K : DisKinematics V) (v : V) :
     g (pTransverse g K) v = g K.p v - (g K.p K.q / g K.q K.q) * g K.q v := by
-  simp only [pTransverse, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    smul_eq_mul]
+  simp only [pTransverse_eq_sub_smul, map_sub, map_smul,
+    LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
 
 /-- The transverse hadron momentum is `g`-orthogonal to `q`. -/
 lemma pTransverse_orthogonal_q (g : Bilin V) (K : DisKinematics V) (hQ2 : g K.q K.q ≠ 0) :
     g (pTransverse g K) K.q = 0 := by
-  have h : g K.p K.q / g K.q K.q * g K.q K.q = g K.p K.q := by
-    rw [div_eq_mul_inv, mul_assoc, inv_mul_cancel₀ hQ2, mul_one]
-  rw [pTransverse_pairing, h, sub_self]
+  rw [pTransverse_def]
+  exact g.apply_orthogonalProjectionCompl_eq_zero hQ2 K.p
 
 /-- A form conserved in its first slot does not distinguish `p` from `p_T` there. -/
 lemma apply_p_eq_apply_pTransverse {g : Bilin V} {K : DisKinematics V} {W : Bilin V}
     {v : V} (hleft : W K.q v = 0) : W K.p v = W (pTransverse g K) v := by
   have hp : K.p = pTransverse g K + (g K.p K.q / g K.q K.q) • K.q := by
-    rw [pTransverse, sub_add_cancel]
+    rw [pTransverse_eq_sub_smul, sub_add_cancel]
   rw [hp, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hleft, smul_zero,
     add_zero]
 
@@ -548,7 +451,7 @@ the kinematics inside the isometry group of `g`. -/
 structure IsKinematicStabilizer (g : Bilin V) (K : DisKinematics V) (f : V →ₗ[ℝ] V) :
     Prop where
   /-- `f` preserves the background form. -/
-  isometry : Bilin.IsIsometry g f
+  isOrthogonal : g.IsOrthogonal f
   /-- `f` fixes the hadron momentum. -/
   fixes_p : f K.p = K.p
   /-- `f` fixes the momentum transfer. -/
@@ -610,13 +513,14 @@ lemma pairing_invariant_of_fixed (g : Bilin V) (K : DisKinematics V) {f : V →�
     (hf : IsKinematicStabilizer g K f) {a : V} (ha : f a = a) (v : V) :
     g a (f v) = g a v := by
   calc g a (f v) = g (f a) (f v) := by rw [ha]
-    _ = g a v := hf.isometry a v
+    _ = g a v := hf.isOrthogonal a v
 
 /-- A stabilizer element fixes the transverse hadron momentum. -/
 lemma stabilizer_fixes_pTransverse (g : Bilin V) (K : DisKinematics V) {f : V →ₗ[ℝ] V}
     (hf : IsKinematicStabilizer g K f) :
     f (pTransverse g K) = pTransverse g K := by
-  simp only [pTransverse, map_sub, map_smul, hf.fixes_p, hf.fixes_q]
+  simp only [pTransverse_eq_sub_smul, map_sub, map_smul, hf.fixes_p,
+    hf.fixes_q]
 
 /-- A properly covariant tensor annihilates `p_T` against any vector that a determinant-one
 stabilizer element reverses: the component is both invariant under the element and negated
@@ -632,27 +536,27 @@ lemma IsProperLorentzCovariant.apply_pTransverse_eq_zero_of_apply_eq_neg {g : Bi
 lemma transverseMetric_isLorentzCovariant (g : Bilin V) (K : DisKinematics V) :
     IsLorentzCovariant g K (transverseMetric g K) := by
   intro f hf v w
-  rw [transverseMetric_apply, transverseMetric_apply, hf.isometry v w,
+  rw [transverseMetric_apply, transverseMetric_apply, hf.isOrthogonal v w,
     pairing_invariant_of_fixed g K hf hf.fixes_q v,
     pairing_invariant_of_fixed g K hf hf.fixes_q w]
 
 /-- The transverse hadron rank-one tensor is Lorentz covariant. -/
-lemma rankOne_pTransverse_isLorentzCovariant (g : Bilin V) (K : DisKinematics V) :
-    IsLorentzCovariant g K (Bilin.rankOne g (pTransverse g K) (pTransverse g K)) := by
+lemma linMulLin_pTransverse_isLorentzCovariant (g : Bilin V) (K : DisKinematics V) :
+    IsLorentzCovariant g K (linMulLin (g (pTransverse g K)) (g (pTransverse g K))) := by
   intro f hf v w
-  rw [Bilin.rankOne_apply, Bilin.rankOne_apply,
+  rw [linMulLin_apply, linMulLin_apply,
     pairing_invariant_of_fixed g K hf (stabilizer_fixes_pTransverse g K hf) v,
     pairing_invariant_of_fixed g K hf (stabilizer_fixes_pTransverse g K hf) w]
 
 /-- Reflection in a spectator direction — a direction `g`-orthogonal to both `p` and `q` —
 is an element of the kinematic stabilizer. This is the concrete supply of covariance
 constraints used by `covariant_spectator_offDiagonal_zero`. -/
-lemma reflect_isKinematicStabilizer (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
-    (u : V) (hu : g u u ≠ 0) (hup : g u K.p = 0) (huq : g u K.q = 0) :
-    IsKinematicStabilizer g K (Bilin.reflect g u) where
-  isometry := Bilin.reflect_isometry g hSymm u hu
-  fixes_p := Bilin.reflect_apply_of_orthogonal g u K.p hup
-  fixes_q := Bilin.reflect_apply_of_orthogonal g u K.q huq
+lemma reflection_isKinematicStabilizer (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
+    (u : V) (hup : g u K.p = 0) (huq : g u K.q = 0) :
+    IsKinematicStabilizer g K (g.reflection u) where
+  isOrthogonal := g.isOrthogonal_reflection hSymm u
+  fixes_p := g.reflection_apply_of_orthogonal u K.p hup
+  fixes_q := g.reflection_apply_of_orthogonal u K.q huq
 
 /-- A spectator vector — one `g`-orthogonal to `q` and to `p_T` — is `g`-orthogonal to `p`. -/
 lemma apply_p_eq_zero_of_spectator (g : Bilin V) (K : DisKinematics V)
@@ -673,10 +577,10 @@ theorem covariant_spectator_offDiagonal_zero (g : Bilin V) (K : DisKinematics V)
     W u v = 0 := by
   by_cases hu0 : u = 0
   · simp [hu0]
-  have hf := reflect_isKinematicStabilizer g K hSymm u (hu hu0)
+  have hf := reflection_isKinematicStabilizer g K hSymm u
     (apply_p_eq_zero_of_spectator g K hSymm huq huT) (by rw [hSymm.eq, huq])
   have h := hW _ hf u v
-  rw [Bilin.reflect_apply_self g u (hu hu0), Bilin.reflect_apply_of_orthogonal g u v huv,
+  rw [g.reflection_apply_self u (hu hu0), g.reflection_apply_of_orthogonal u v huv,
     map_neg, LinearMap.neg_apply] at h
   -- `h : -W u v = W u v`
   linarith
@@ -711,14 +615,19 @@ def IsF1F2Decomposition
 basis. `F2` carries the literature's `1/(p·q)` normalization. -/
 noncomputable def fromF1F2
     (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) : Bilin V :=
-  F1 • transverseMetric g K + F2 • Bilin.rankOne g (pTransverse g K) (pTransverse g K)
+  F1 • transverseMetric g K +
+    F2 • linMulLin (g (pTransverse g K)) (g (pTransverse g K))
 
 /-- Pointwise value of the transverse-basis representative. -/
 lemma fromF1F2_apply (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) (v w : V) :
     fromF1F2 g K F1 F2 v w = F1 * transverseMetric g K v w
       + F2 * (g (pTransverse g K) v * g (pTransverse g K) w) := by
   simp only [fromF1F2, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-    Bilin.rankOne_apply]
+    linMulLin_apply]
+
+/-- The transverse-basis representative vanishes when both coefficients vanish. -/
+@[simp] lemma fromF1F2_zero_zero (g : Bilin V) (K : DisKinematics V) : fromF1F2 g K 0 0 = 0 := by
+  simp only [fromF1F2, zero_smul, add_zero]
 
 /-- The transverse-basis representative decomposes with the coefficients it was built from. -/
 lemma fromF1F2_isDecomposition
@@ -726,6 +635,13 @@ lemma fromF1F2_isDecomposition
     IsF1F2Decomposition g K (fromF1F2 g K F1 F2) F1 F2 := by
   intro v w
   rw [fromF1F2_apply]
+
+/-- A tensor decomposing on the transverse basis is the representative `fromF1F2` with the same
+coefficients. This is the bridge from the pointwise predicate to the canonical representative,
+the converse of `fromF1F2_isDecomposition`. -/
+theorem IsF1F2Decomposition.eq {g : Bilin V} {K : DisKinematics V} {W : Bilin V} {F1 F2 : ℝ}
+    (h : IsF1F2Decomposition g K W F1 F2) : W = fromF1F2 g K F1 F2 :=
+  LinearMap.ext₂ fun v w => by rw [h, fromF1F2_apply]
 
 /-- The transverse-basis representative is conserved in the first slot. -/
 lemma fromF1F2_conserved_left (g : Bilin V) (K : DisKinematics V) (hQ2 : g K.q K.q ≠ 0)
@@ -761,7 +677,8 @@ lemma fromF1F2_isLorentzCovariant (g : Bilin V) (K : DisKinematics V) (F1 F2 : �
 
 /-- **`Assumptions` is instantiable in the transverse basis, for every pair of structure
 functions.** This is the statement that fails in the non-transverse basis
-`F1 • g + F2 • rankOne g p p`, where `conserved_left` forces `F1 = 0` and `F2 * g p q = 0`.
+`F1 • g + F2 • linMulLin (g p) (g p)`, where `conserved_left` forces `F1 = 0` and
+`F2 * g p q = 0`.
 The only hypotheses are symmetry of `g` and `Q² ≠ 0`. -/
 theorem assumptions_fromF1F2 (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
     (hQ2 : g K.q K.q ≠ 0) (F1 F2 : ℝ) :
@@ -826,100 +743,42 @@ lemma exists_apply_self_eq_of_isF1F2Decomposition (g : Bilin V) (K : DisKinemati
 
 /-- Assumptions that separate `F1` and `F2` coefficients via probe vectors, stated against
 the transverse basis: one pair of vectors sees the projector but not `p_T ⊗ p_T`, and one
-pair does the reverse. -/
-structure UniquenessAssumptions (g : Bilin V) (K : DisKinematics V) : Type where
-  /-- First slot of the probe pair isolating `F1`. -/
-  vF1 : V
-  /-- Second slot of the probe pair isolating `F1`. -/
-  wF1 : V
-  /-- The `F1` probe pair sees the transverse projector. -/
-  transverse_nonzero : transverseMetric g K vF1 wF1 ≠ 0
-  /-- The `F1` probe pair does not see `p_T ⊗ p_T`. -/
-  pT_outer_zero : g (pTransverse g K) vF1 * g (pTransverse g K) wF1 = 0
-  /-- First slot of the probe pair isolating `F2`. -/
-  vF2 : V
-  /-- Second slot of the probe pair isolating `F2`. -/
-  wF2 : V
-  /-- The `F2` probe pair does not see the transverse projector. -/
-  transverse_zero : transverseMetric g K vF2 wF2 = 0
-  /-- The `F2` probe pair sees `p_T ⊗ p_T`. -/
-  pT_outer_nonzero : g (pTransverse g K) vF2 * g (pTransverse g K) wF2 ≠ 0
+pair does the reverse. Its `.linearIndependent` discharges the linear-independence hypothesis
+of `decomposition_unique` and `fromF1F2_ne_zero`. -/
+abbrev UniquenessAssumptions (g : Bilin V) (K : DisKinematics V) : Type _ :=
+  LinearMap.DistinguishingProbes (transverseMetric g K)
+    (linMulLin (g (pTransverse g K)) (g (pTransverse g K)))
 
-/-- With probe vectors separating the two basis structures, a decomposition with
-`(F1, F2) ≠ (0, 0)` is a non-zero tensor. Together with `assumptions_fromF1F2` this is the
-non-triviality statement that the old, non-transverse basis could not support. -/
+/-- With the two transverse basis structures linearly independent, the representative
+`fromF1F2` determines its coefficients. -/
+theorem fromF1F2_inj (g : Bilin V) (K : DisKinematics V)
+    (hLI : LinearIndependent ℝ ![transverseMetric g K,
+      linMulLin (g (pTransverse g K)) (g (pTransverse g K))])
+    {F1 F2 F1' F2' : ℝ} :
+    fromF1F2 g K F1 F2 = fromF1F2 g K F1' F2' ↔ F1 = F1' ∧ F2 = F2' :=
+  ⟨fun h => hLI.eq_of_pair (by rwa [fromF1F2, fromF1F2] at h), fun ⟨h1, h2⟩ => h1 ▸ h2 ▸ rfl⟩
+
+/-- With the two transverse basis structures linearly independent, a decomposition with
+`(F1, F2) ≠ (0, 0)` is a non-zero tensor. Together with `assumptions_fromF1F2` this shows
+that the transverse decomposition is a non-trivial conserved hadronic tensor. -/
 lemma fromF1F2_ne_zero (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ)
-    (hU : UniquenessAssumptions g K) (h : F1 ≠ 0 ∨ F2 ≠ 0) :
+    (hLI : LinearIndependent ℝ ![transverseMetric g K,
+      linMulLin (g (pTransverse g K)) (g (pTransverse g K))]) (h : F1 ≠ 0 ∨ F2 ≠ 0) :
     fromF1F2 g K F1 F2 ≠ 0 := by
-  intro hzero
-  rcases h with hF1 | hF2
-  · have h0 : fromF1F2 g K F1 F2 hU.vF1 hU.wF1 = 0 := by rw [hzero]; simp
-    rw [fromF1F2_apply, hU.pT_outer_zero, mul_zero, add_zero] at h0
-    rcases mul_eq_zero.mp h0 with h | h
-    · exact hF1 h
-    · exact hU.transverse_nonzero h
-  · have h0 : fromF1F2 g K F1 F2 hU.vF2 hU.wF2 = 0 := by rw [hzero]; simp
-    rw [fromF1F2_apply, hU.transverse_zero, mul_zero, zero_add] at h0
-    rcases mul_eq_zero.mp h0 with h | h
-    · exact hF2 h
-    · exact hU.pT_outer_nonzero h
+  rw [← fromF1F2_zero_zero g K, Ne, fromF1F2_inj g K hLI]
+  exact not_and_or.mpr h
 
-/-- **Uniqueness of the structure functions.** Given one probe pair that sees the transverse
-projector but not `p_T ⊗ p_T`, and one pair that does the reverse, the coefficients of a
-decomposition are pinned. Ported unchanged from the non-transverse basis: the argument only
-uses non-degeneracy of the two structures, so only the witness fields are renamed. -/
+/-- **Uniqueness of the structure functions.** Given linear independence of the transverse
+projector and `p_T ⊗ p_T`, the coefficients of a decomposition are pinned. -/
 lemma decomposition_unique
     (g : Bilin V) (K : DisKinematics V) (W : Bilin V)
     (F1 F2 F1' F2' : ℝ)
     (hW : IsF1F2Decomposition g K W F1 F2)
     (hW' : IsF1F2Decomposition g K W F1' F2')
-    (hU : UniquenessAssumptions g K) :
-    F1 = F1' ∧ F2 = F2' := by
-  have hEqF1 :
-      F1 * transverseMetric g K hU.vF1 hU.wF1
-          + F2 * (g (pTransverse g K) hU.vF1 * g (pTransverse g K) hU.wF1)
-        = F1' * transverseMetric g K hU.vF1 hU.wF1
-          + F2' * (g (pTransverse g K) hU.vF1 * g (pTransverse g K) hU.wF1) := by
-    calc
-      F1 * transverseMetric g K hU.vF1 hU.wF1
-          + F2 * (g (pTransverse g K) hU.vF1 * g (pTransverse g K) hU.wF1)
-          = W hU.vF1 hU.wF1 := by simp [hW hU.vF1 hU.wF1]
-      _ = F1' * transverseMetric g K hU.vF1 hU.wF1
-          + F2' * (g (pTransverse g K) hU.vF1 * g (pTransverse g K) hU.wF1) := by
-          simp [hW' hU.vF1 hU.wF1]
-  have hEqF1' : F1 * transverseMetric g K hU.vF1 hU.wF1
-      = F1' * transverseMetric g K hU.vF1 hU.wF1 := by
-    simpa [hU.pT_outer_zero] using hEqF1
-  have hMulF1 : (F1 - F1') * transverseMetric g K hU.vF1 hU.wF1 = 0 := by
-    linarith [hEqF1']
-  have hF1 : F1 = F1' := by
-    have hSub : F1 - F1' = 0 :=
-      (mul_eq_zero.mp hMulF1).resolve_right hU.transverse_nonzero
-    exact sub_eq_zero.mp hSub
-  have hEqF2 :
-      F1 * transverseMetric g K hU.vF2 hU.wF2
-          + F2 * (g (pTransverse g K) hU.vF2 * g (pTransverse g K) hU.wF2)
-        = F1' * transverseMetric g K hU.vF2 hU.wF2
-          + F2' * (g (pTransverse g K) hU.vF2 * g (pTransverse g K) hU.wF2) := by
-    calc
-      F1 * transverseMetric g K hU.vF2 hU.wF2
-          + F2 * (g (pTransverse g K) hU.vF2 * g (pTransverse g K) hU.wF2)
-          = W hU.vF2 hU.wF2 := by simp [hW hU.vF2 hU.wF2]
-      _ = F1' * transverseMetric g K hU.vF2 hU.wF2
-          + F2' * (g (pTransverse g K) hU.vF2 * g (pTransverse g K) hU.wF2) := by
-          simp [hW' hU.vF2 hU.wF2]
-  have hEqF2' :
-      F2 * (g (pTransverse g K) hU.vF2 * g (pTransverse g K) hU.wF2)
-        = F2' * (g (pTransverse g K) hU.vF2 * g (pTransverse g K) hU.wF2) := by
-    simpa [hU.transverse_zero, hF1] using hEqF2
-  have hMulF2 :
-      (F2 - F2') * (g (pTransverse g K) hU.vF2 * g (pTransverse g K) hU.wF2) = 0 := by
-    linarith [hEqF2']
-  have hF2 : F2 = F2' := by
-    have hSub : F2 - F2' = 0 :=
-      (mul_eq_zero.mp hMulF2).resolve_right hU.pT_outer_nonzero
-    exact sub_eq_zero.mp hSub
-  exact ⟨hF1, hF2⟩
+    (hLI : LinearIndependent ℝ ![transverseMetric g K,
+      linMulLin (g (pTransverse g K)) (g (pTransverse g K))]) :
+    F1 = F1' ∧ F2 = F2' :=
+  (fromF1F2_inj g K hLI).mp (hW.eq.symm.trans hW'.eq)
 
 /-!
 
@@ -952,7 +811,7 @@ structure SpectatorAssumptions (g : Bilin V) (K : DisKinematics V) : Prop
     extends SpectatorSplitting g K where
   /-- The spectator subspace is negative definite — spacelike, in the `+---` convention of
   `Kinematics`. In particular every non-zero spectator direction is non-null, so
-  `Bilin.reflect` supplies a stabilizer element for it. -/
+  `LinearMap.BilinForm.reflection` supplies a stabilizer element for it. -/
   definite : ∀ u : V, g K.q u = 0 → g (pTransverse g K) u = 0 → u ≠ 0 → g u u < 0
   /-- Witt-type transitivity: the kinematic stabilizer acts transitively on spectator
   vectors of equal norm. -/
@@ -1082,25 +941,25 @@ lemma exists_half_turn {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm)
     (huu' : g u u' = 0) :
     ∃ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f ∧ LinearMap.det f = 1 ∧
       f u = -u ∧ f u' = -u' := by
-  have h₁ := reflect_isKinematicStabilizer g K hSymm _ hu
+  have h₁ := reflection_isKinematicStabilizer g K hSymm u
     (apply_p_eq_zero_of_spectator g K hSymm huq huT) (by rw [hSymm.eq, huq])
-  have h₂ := reflect_isKinematicStabilizer g K hSymm _ hu'
+  have h₂ := reflection_isKinematicStabilizer g K hSymm u'
     (apply_p_eq_zero_of_spectator g K hSymm hu'q hu'T) (by rw [hSymm.eq, hu'q])
   have hu'u : g u' u = 0 := by rw [hSymm.eq, huu']
-  refine ⟨Bilin.reflect g u ∘ₗ Bilin.reflect g u',
-    ⟨fun v w => by simp only [LinearMap.comp_apply, h₁.isometry _ _, h₂.isometry _ _],
+  refine ⟨g.reflection u ∘ₗ g.reflection u',
+    ⟨by rw [LinearMap.coe_comp]; exact h₁.isOrthogonal.comp h₂.isOrthogonal,
       by rw [LinearMap.comp_apply, h₂.fixes_p, h₁.fixes_p],
       by rw [LinearMap.comp_apply, h₂.fixes_q, h₁.fixes_q]⟩, ?_, ?_, ?_⟩
   · by_cases hfin : Module.Finite ℝ V
-    · rw [LinearMap.det_comp, Bilin.det_reflect g hu, Bilin.det_reflect g hu']
+    · rw [LinearMap.det_comp, g.det_reflection hu, g.det_reflection hu']
       norm_num
     · -- Mathlib defines `LinearMap.det` to be `1` outside finite dimension, so this branch
       -- is vacuous and carries no geometric content.
       exact LinearMap.det_eq_one_of_not_module_finite hfin _
-  · rw [LinearMap.comp_apply, Bilin.reflect_apply_of_orthogonal g _ _ hu'u,
-      Bilin.reflect_apply_self g _ hu]
-  · rw [LinearMap.comp_apply, Bilin.reflect_apply_self g _ hu', map_neg,
-      Bilin.reflect_apply_of_orthogonal g _ _ huu']
+  · rw [LinearMap.comp_apply, g.reflection_apply_of_orthogonal _ _ hu'u,
+      g.reflection_apply_self _ hu]
+  · rw [LinearMap.comp_apply, g.reflection_apply_self _ hu', map_neg,
+      g.reflection_apply_of_orthogonal _ _ huu']
 
 /-- Two spectator directions `e₁`, `e₂` for the kinematics, non-null and `g`-orthogonal to each
 other and to `p_T` and `q`. They supply the half-turn of `exists_half_turn` that a parity-odd
@@ -1196,36 +1055,17 @@ space directions, `ℝ × ℝ × ℝ` with `g (v₀,v₁,v₂) (w₀,w₁,w₂) 
 the smallest space carrying a timelike `p`, a spacelike `q` orthogonal to it, and one
 spectator direction — the minimum needed for `covariant_spectator_offDiagonal_zero` to bite.
 
-The same construction settles a second open question at no extra cost: `uniquenessWit`
-instantiates `UniquenessAssumptions`, which nothing in the repository previously did. Until
-now `decomposition_unique` and `fromF1F2_ne_zero` were conditioned on a hypothesis not known
-to be satisfiable; had it been empty, both would have been vacuously true statements about
-nothing. `spectatorAssumptions_kWit` does the same for `SpectatorAssumptions`, the hypothesis
-of `exists_isF1F2Decomposition`.
+The same construction supplies `uniquenessWit`, a `LinearMap.DistinguishingProbes` witness
+(`UniquenessAssumptions gWit kWit`) whose `.linearIndependent` discharges the
+linear-independence hypothesis of `decomposition_unique` and `fromF1F2_ne_zero`, and
+`spectatorAssumptions_kWit`, which instantiates `SpectatorAssumptions`, the hypothesis of
+`exists_isF1F2Decomposition`.
 
 -/
 
 namespace Witness
 
-/-- The `+--` Minkowski form on `ℝ × ℝ × ℝ`, one time and two space directions:
-`g v w = v₀w₀ - v₁w₁ - v₂w₂`. This is the `Kinematics` sign convention, restricted to the
-smallest dimension that admits a spectator direction. -/
-def gWit : Bilin (ℝ × ℝ × ℝ) :=
-  LinearMap.mk₂ ℝ (fun v w => v.1 * w.1 - v.2.1 * w.2.1 - v.2.2 * w.2.2)
-    (fun _ _ _ => by simp only [Prod.fst_add, Prod.snd_add]; ring)
-    (fun _ _ _ => by simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring)
-    (fun _ _ _ => by simp only [Prod.fst_add, Prod.snd_add]; ring)
-    (fun _ _ _ => by simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring)
-
-@[simp] lemma gWit_apply (v w : ℝ × ℝ × ℝ) :
-    gWit v w = v.1 * w.1 - v.2.1 * w.2.1 - v.2.2 * w.2.2 := rfl
-
-/-- `gWit` is symmetric, as a metric must be. -/
-lemma gWit_isSymm : gWit.IsSymm := by
-  refine { eq := ?_ }
-  intro v w
-  simp only [gWit_apply]
-  ring
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gWit gWit_apply gWit_isSymm)
 
 /-- Witness kinematics: timelike hadron momentum `p = (1,0,0)` and spacelike momentum
 transfer `q = (0,1,0)`, orthogonal to `p`, which leaves `(0,0,1)` as a spectator direction
@@ -1268,8 +1108,8 @@ lemma not_isLorentzCovariant_wWit : ¬ IsLorentzCovariant gWit kWit wWit := by
   intro hW
   have h : wWit ((0, 0, 1) : ℝ × ℝ × ℝ) ((1, 0, 0) : ℝ × ℝ × ℝ) = 0 :=
     covariant_spectator_offDiagonal_zero gWit kWit wWit gWit_isSymm hW
-      (u := (0, 0, 1)) (v := (1, 0, 0)) (fun _ => by norm_num) (by simp) (by simp [pTransverse])
-      (by norm_num)
+      (u := (0, 0, 1)) (v := (1, 0, 0)) (fun _ => by norm_num) (by simp)
+      (by simp [pTransverse_eq_sub_smul]) (by norm_num)
   norm_num at h
 
 /-- Corollary: `Hadronic.Assumptions` is not satisfied by every symmetric conserved tensor,
@@ -1282,22 +1122,23 @@ lemma not_assumptions_wWit : ¬ Assumptions gWit kWit wWit := fun hA =>
 `F2` probe is the null pair `(n, n)` with `n = (1,0,1)`, for which the projector value
 `-n₀² + n₂² ` vanishes while `g p_T n = 1`.
 
-Without a witness of this kind, `decomposition_unique` and `fromF1F2_ne_zero` were
-conditioned on a structure not known to be inhabited. -/
+`uniquenessWit.linearIndependent` discharges the linear-independence hypothesis of
+`decomposition_unique` and `fromF1F2_ne_zero`. -/
 def uniquenessWit : UniquenessAssumptions gWit kWit where
-  vF1 := (0, 0, 1)
-  wF1 := (0, 0, 1)
-  transverse_nonzero := by rw [transverseMetric_apply]; norm_num
-  pT_outer_zero := by simp only [pTransverse_pairing]; norm_num
-  vF2 := (1, 0, 1)
-  wF2 := (1, 0, 1)
-  transverse_zero := by rw [transverseMetric_apply]; norm_num
-  pT_outer_nonzero := by simp only [pTransverse_pairing]; norm_num
+  v₁ := (0, 0, 1)
+  w₁ := (0, 0, 1)
+  apply₁₁_ne_zero := by rw [transverseMetric_apply]; norm_num
+  apply₂₁_eq_zero := by simp only [linMulLin_apply, pTransverse_pairing]; norm_num
+  v₂ := (1, 0, 1)
+  w₂ := (1, 0, 1)
+  apply₁₂_eq_zero := by rw [transverseMetric_apply]; norm_num
+  apply₂₂_ne_zero := by simp only [linMulLin_apply, pTransverse_pairing]; norm_num
 
 /-- The transverse hadron momentum of the witness kinematics is `p` itself, since `p` is
 already `gWit`-orthogonal to `q`. -/
 @[simp] lemma pTransverse_kWit : pTransverse gWit kWit = ((1, 0, 0) : ℝ × ℝ × ℝ) := by
-  simp [pTransverse]
+  rw [pTransverse_eq_sub_smul]
+  simp
 
 /-- **`SpectatorAssumptions` is satisfiable.** On the witness kinematics the spectator
 subspace is the spacelike line through `u = (0,0,1)`. Two spectator vectors of equal norm are
@@ -1319,12 +1160,13 @@ lemma spectatorAssumptions_kWit : SpectatorAssumptions gWit kWit where
     simp only [kWit_q, gWit_apply, pTransverse_kWit] at hq hT hq' hT' huu
     rcases mul_self_eq_mul_self_iff.mp (by nlinarith : u.2.2 * u.2.2 = u'.2.2 * u'.2.2) with
       h | h
-    · refine ⟨LinearMap.id, ⟨Bilin.isIsometry_id gWit, rfl, rfl⟩, ?_⟩
+    · refine ⟨LinearMap.id,
+        ⟨by rw [LinearMap.id_coe]; exact LinearMap.isOrthogonal_id gWit, rfl, rfl⟩, ?_⟩
       ext <;> simp <;> linarith
-    · refine ⟨Bilin.reflect gWit (0, 0, 1),
-        reflect_isKinematicStabilizer gWit kWit gWit_isSymm (0, 0, 1)
-          (by norm_num) (by norm_num) (by norm_num), ?_⟩
-      ext <;> simp <;> linarith
+    · refine ⟨gWit.reflection (0, 0, 1),
+        reflection_isKinematicStabilizer gWit kWit gWit_isSymm (0, 0, 1)
+          (by norm_num) (by norm_num), ?_⟩
+      ext <;> simp [LinearMap.BilinForm.reflection_apply] <;> linarith
 
 /-!
 
@@ -1363,7 +1205,7 @@ def kLine : DisKinematics ℝ where
   hq := by norm_num
 
 /-- On the line, a kinematic stabilizer element is the identity: it fixes `p = 1`, and `1`
-spans. Note that the isometry field is not even needed. -/
+spans. Note that the `isOrthogonal` field is not even needed. -/
 lemma stabilizer_line_eq_id (f : ℝ →ₗ[ℝ] ℝ) (hf : IsKinematicStabilizer gLine kLine f) :
     f = LinearMap.id := by
   have h1 : f 1 = 1 := hf.fixes_q
