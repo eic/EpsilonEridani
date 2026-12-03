@@ -544,6 +544,16 @@ theorem IsSwapFlavorCovariant.pdfValenceNumber_eq_neg_swap {e : Flavor → ℝ} 
   PDF.valenceNumber_eq_neg_swap_of_eq_chargeConj_speciesSwapFlavor
     (hS.eq_chargeConj_speciesSwapFlavor hC hM) k Q2
 
+/-- Under both covariances, for a meson whose exchange of `i` and `j` is its charge conjugate, the
+valence number of every flavour `k` fixed by the exchange, `Equiv.swap i j k = k`, vanishes at
+every scale. -/
+theorem IsSwapFlavorCovariant.pdfValenceNumber_eq_zero {e : Flavor → ℝ} {i j : Flavor}
+    (hC : IsChargeConjCovariant F) (hS : IsSwapFlavorCovariant e i j F)
+    {M : PseudoscalarMeson Flavor} (hM : M.swapFlavor e i j = M.chargeConj) {k : Flavor}
+    (hk : Equiv.swap i j k = k) (Q2 : ℝ) : PDF.valenceNumber (F M) k Q2 = 0 :=
+  PDF.valenceNumber_eq_zero_of_eq_chargeConj_speciesSwapFlavor
+    (hS.eq_chargeConj_speciesSwapFlavor hC hM) hk Q2
+
 end Covariance
 
 /-! ### The charged pion and the charged kaon -/

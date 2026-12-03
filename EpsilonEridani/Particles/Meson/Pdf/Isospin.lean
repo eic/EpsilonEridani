@@ -40,14 +40,13 @@ momentum fraction and every scale. For the valence numbers it gives `n_d = -n_u`
 so of the three valence sum rules of the positive pion only the up-quark one is independent
 (`hasValenceNumbers_piPlus_iff`).
 
-The equality `u^{π⁺} = dbar^{π⁺}` does not force the isospin limit. Here the breaking data and
-the density assignment are independent data, and the breaking enters only through the conditional
-hypothesis of `piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`. The valence model
-`PseudoscalarMeson.valenceModelPdf` is covariant under both symmetries
-(`isChargeConjCovariant_valenceModelPdf`, `isSwapFlavorCovariant_valenceModelPdf`), satisfies the
-density assumptions, and has `u^{π⁺} = dbar^{π⁺}`; paired with it, the breaking data of the PDG
-light-quark masses, which are not in the isospin limit, give
-`exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`.
+There is a density assignment satisfying the density assumptions and both covariances whose
+positive pion has `u^{π⁺} = dbar^{π⁺}`, paired with breaking data that is not in the isospin limit
+(`exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`): the valence model
+`PseudoscalarMeson.valenceModelPdf` (`isChargeConjCovariant_valenceModelPdf`,
+`isSwapFlavorCovariant_valenceModelPdf`) with the breaking data of the PDG light-quark masses. The
+breaking data and the density assignment are independent data here, and the breaking enters only
+through the conditional hypothesis of `piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`.
 
 The neutral pion, a superposition of `u ubar` and `d dbar`, has no single valence pair and is not a
 `PseudoscalarMeson`, so the relation of its densities to those of the charged pions is not stated
@@ -66,14 +65,15 @@ here.
   `piPlus_quark_s_eq_antiquark_s`: the resulting equalities of the positive pion's densities.
 * `piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`: in the isospin limit of the breaking data,
   `u^{π⁺} = dbar^{π⁺}`.
-* `pdfValenceNumber_piPlus_d_eq_neg_u`, `pdfValenceNumber_piPlus_s_eq_zero`: under both
-  covariances the positive pion's down valence number is minus its up one and its strange one
+* `pdfValenceNumber_piPlus_d_eq_neg_u`, `pdfValenceNumber_piPlus_eq_zero_of_ne`,
+  `pdfValenceNumber_piPlus_s_eq_zero`: under both covariances the positive pion's down valence
+  number is minus its up one, and its valence number of every other flavour, strange included,
   vanishes.
 * `hasValenceNumbers_piPlus_iff`: under both covariances the valence numbers of the positive pion
   reduce to the up-quark sum rule.
-* `exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`: the equality `u^{π⁺} = dbar^{π⁺}`
-  holds for a density satisfying the assumptions and both covariances while the isospin-breaking
-  parameter is non-zero.
+* `exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`: a density assignment satisfying the
+  assumptions and both covariances with `u^{π⁺} = dbar^{π⁺}`, paired with independent breaking data
+  whose isospin-breaking parameter is non-zero.
 
 ## References
 
@@ -162,14 +162,20 @@ theorem pdfValenceNumber_piPlus_d_eq_neg_u (hC : IsChargeConjCovariant F)
   rw [hI.pdfValenceNumber_eq_neg_swap hC piPlus_swapFlavor_u_d_eq_chargeConj,
     Equiv.swap_apply_right]
 
+/-- Under charge-conjugation and isospin covariance the positive pion carries no net quarks of any
+flavour other than up and down, at every scale. -/
+theorem pdfValenceNumber_piPlus_eq_zero_of_ne (hC : IsChargeConjCovariant F)
+    (hI : IsSwapFlavorCovariant LightFlavor.charge u d F) {k : LightFlavor} (hu : k ≠ u)
+    (hd : k ≠ d) (Q2 : ℝ) : PDF.valenceNumber (F piPlus) k Q2 = 0 :=
+  hI.pdfValenceNumber_eq_zero hC piPlus_swapFlavor_u_d_eq_chargeConj
+    (Equiv.swap_apply_of_ne_of_ne hu hd) Q2
+
 /-- Under charge-conjugation and isospin covariance the positive pion carries no net strangeness,
 at every scale. -/
 theorem pdfValenceNumber_piPlus_s_eq_zero (hC : IsChargeConjCovariant F)
     (hI : IsSwapFlavorCovariant LightFlavor.charge u d F) (Q2 : ℝ) :
     PDF.valenceNumber (F piPlus) s Q2 = 0 :=
-  PDF.valenceNumber_eq_zero_of_eq_chargeConj_speciesSwapFlavor
-    (hI.piPlus_eq_chargeConj_speciesSwapFlavor hC)
-    (Equiv.swap_apply_of_ne_of_ne (by decide) (by decide)) Q2
+  pdfValenceNumber_piPlus_eq_zero_of_ne hC hI (by decide) (by decide) Q2
 
 /-- **Under charge-conjugation and isospin covariance the three valence sum rules of the positive
 pion reduce to one**: the positive pion's densities have its valence numbers exactly when they
@@ -181,19 +187,19 @@ theorem hasValenceNumbers_piPlus_iff (hC : IsChargeConjCovariant F)
     piPlus_valenceQuark, piPlus_valenceAntiquark]
   refine ⟨fun h => h.1, fun h => ⟨h, fun Q2 => ?_, fun i hu hd Q2 => ?_⟩⟩
   · rw [pdfValenceNumber_piPlus_d_eq_neg_u hC hI, h]
-  · exact PDF.valenceNumber_eq_zero_of_eq_chargeConj_speciesSwapFlavor
-      (hI.piPlus_eq_chargeConj_speciesSwapFlavor hC) (Equiv.swap_apply_of_ne_of_ne hu hd) Q2
+  · exact pdfValenceNumber_piPlus_eq_zero_of_ne hC hI hu hd Q2
 
-/-! ### The relation does not force the isospin limit -/
+/-! ### A covariant assignment paired with breaking data away from the isospin limit -/
 
-/-- **The equality `u^{π⁺} = dbar^{π⁺}` does not force the isospin limit.** The valence model
-satisfies the density assumptions, is covariant under charge conjugation and under isospin
-conjugation, and its positive pion has equal up-quark and down-antiquark densities at every scale;
-the breaking data of the PDG MS-bar light-quark masses at `μ = 2 GeV`, `m_u = 2.16`, `m_d = 4.70`,
-`m_s = 93.5` (in MeV), are not in the isospin limit. The breaking data and the density assignment
-are independent data here: the breaking enters the density relations only through the conditional
-hypothesis of `piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`, which gives the converse
-direction, from the isospin limit to the equality. -/
+/-- **A covariant density assignment with `u^{π⁺} = dbar^{π⁺}`, paired with breaking data not in
+the isospin limit.** The valence model satisfies the density assumptions, is covariant under charge
+conjugation and under isospin conjugation, and its positive pion has equal up-quark and
+down-antiquark densities at every scale; it is paired with the breaking data of the PDG MS-bar
+light-quark masses at `μ = 2 GeV`, `m_u = 2.16`, `m_d = 4.70`, `m_s = 93.5` (in MeV), which are not
+in the isospin limit. The breaking data and the density assignment are independent data here: the
+breaking enters the density relations only through the conditional hypothesis of
+`piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`, which gives the direction from the isospin limit
+to the equality. -/
 theorem exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d :
     ∃ (b : FlavorBreaking) (F : PseudoscalarMeson LightFlavor → PDF.Pdf (Species LightFlavor)),
       ¬ b.IsIsospinLimit ∧ IsChargeConjCovariant F ∧
