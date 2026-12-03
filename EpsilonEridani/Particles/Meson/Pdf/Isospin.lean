@@ -166,10 +166,10 @@ theorem pdfValenceNumber_piPlus_d_eq_neg_u (hC : IsChargeConjCovariant F)
 at every scale. -/
 theorem pdfValenceNumber_piPlus_s_eq_zero (hC : IsChargeConjCovariant F)
     (hI : IsSwapFlavorCovariant LightFlavor.charge u d F) (Q2 : ℝ) :
-    PDF.valenceNumber (F piPlus) s Q2 = 0 := by
-  have h := hI.pdfValenceNumber_eq_neg_swap hC piPlus_swapFlavor_u_d_eq_chargeConj s Q2
-  rw [Equiv.swap_apply_of_ne_of_ne (by decide) (by decide)] at h
-  linarith
+    PDF.valenceNumber (F piPlus) s Q2 = 0 :=
+  PDF.valenceNumber_eq_zero_of_eq_chargeConj_speciesSwapFlavor
+    (hI.piPlus_eq_chargeConj_speciesSwapFlavor hC)
+    (Equiv.swap_apply_of_ne_of_ne (by decide) (by decide)) Q2
 
 /-- **Under charge-conjugation and isospin covariance the three valence sum rules of the positive
 pion reduce to one**: the positive pion's densities have its valence numbers exactly when they
@@ -181,10 +181,8 @@ theorem hasValenceNumbers_piPlus_iff (hC : IsChargeConjCovariant F)
     piPlus_valenceQuark, piPlus_valenceAntiquark]
   refine ⟨fun h => h.1, fun h => ⟨h, fun Q2 => ?_, fun i hu hd Q2 => ?_⟩⟩
   · rw [pdfValenceNumber_piPlus_d_eq_neg_u hC hI, h]
-  · cases i
-    · exact absurd rfl hu
-    · exact absurd rfl hd
-    · exact pdfValenceNumber_piPlus_s_eq_zero hC hI Q2
+  · exact PDF.valenceNumber_eq_zero_of_eq_chargeConj_speciesSwapFlavor
+      (hI.piPlus_eq_chargeConj_speciesSwapFlavor hC) (Equiv.swap_apply_of_ne_of_ne hu hd) Q2
 
 /-! ### The relation does not force the isospin limit -/
 

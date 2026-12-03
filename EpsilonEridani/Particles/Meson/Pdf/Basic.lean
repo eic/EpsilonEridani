@@ -522,27 +522,27 @@ quark and antiquark. -/
 theorem IsSwapFlavorCovariant.apply_eq_apply_conj_map {e : Flavor → ℝ} {i j : Flavor}
     (hC : IsChargeConjCovariant F) (hS : IsSwapFlavorCovariant e i j F)
     {M : PseudoscalarMeson Flavor} (hM : M.swapFlavor e i j = M.chargeConj) (s : Species Flavor)
-    (x Q2 : ℝ) : F M s x Q2 = F M (s.conj.map (Equiv.swap i j)) x Q2 := by
-  conv_lhs => rw [hS.eq_chargeConj_speciesSwapFlavor hC hM]
-  rw [PDF.chargeConj_apply, PDF.speciesSwapFlavor_apply]
+    (x Q2 : ℝ) : F M s x Q2 = F M (s.conj.map (Equiv.swap i j)) x Q2 :=
+  PDF.apply_eq_apply_conj_map_of_eq_chargeConj_speciesSwapFlavor
+    (hS.eq_chargeConj_speciesSwapFlavor hC hM) s x Q2
 
 /-- Under both covariances, for a meson whose exchange of `i` and `j` is its charge conjugate, the
 quark density of each flavour `k` is the antiquark density of `Equiv.swap i j k`. -/
 theorem IsSwapFlavorCovariant.quark_eq_antiquark_swap {e : Flavor → ℝ} {i j : Flavor}
     (hC : IsChargeConjCovariant F) (hS : IsSwapFlavorCovariant e i j F)
     {M : PseudoscalarMeson Flavor} (hM : M.swapFlavor e i j = M.chargeConj) (k : Flavor) :
-    F M (.quark k) = F M (.antiquark (Equiv.swap i j k)) := by
-  funext x Q2
-  rw [hS.apply_eq_apply_conj_map hC hM, Species.conj_quark, Species.map_antiquark]
+    F M (.quark k) = F M (.antiquark (Equiv.swap i j k)) :=
+  PDF.quark_eq_antiquark_swap_of_eq_chargeConj_speciesSwapFlavor
+    (hS.eq_chargeConj_speciesSwapFlavor hC hM) k
 
 /-- Under both covariances, for a meson whose exchange of `i` and `j` is its charge conjugate, the
 valence number of each flavour `k` is minus that of `Equiv.swap i j k`, at every scale. -/
 theorem IsSwapFlavorCovariant.pdfValenceNumber_eq_neg_swap {e : Flavor → ℝ} {i j : Flavor}
     (hC : IsChargeConjCovariant F) (hS : IsSwapFlavorCovariant e i j F)
     {M : PseudoscalarMeson Flavor} (hM : M.swapFlavor e i j = M.chargeConj) (k : Flavor)
-    (Q2 : ℝ) : PDF.valenceNumber (F M) k Q2 = -PDF.valenceNumber (F M) (Equiv.swap i j k) Q2 := by
-  conv_lhs => rw [hS.eq_chargeConj_speciesSwapFlavor hC hM]
-  rw [PDF.valenceNumber_chargeConj, PDF.valenceNumber_speciesSwapFlavor]
+    (Q2 : ℝ) : PDF.valenceNumber (F M) k Q2 = -PDF.valenceNumber (F M) (Equiv.swap i j k) Q2 :=
+  PDF.valenceNumber_eq_neg_swap_of_eq_chargeConj_speciesSwapFlavor
+    (hS.eq_chargeConj_speciesSwapFlavor hC hM) k Q2
 
 end Covariance
 

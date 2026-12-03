@@ -68,6 +68,12 @@ species with the two flavours exchanged.
 * `PDF.chargeConj_speciesSwapFlavor`: on species-indexed densities, exchanging two flavours
   commutes with charge conjugation.
 * `PDF.valenceNumber_speciesSwapFlavor`: it relabels the valence numbers.
+* `PDF.quark_eq_antiquark_swap_of_eq_chargeConj_speciesSwapFlavor`,
+  `PDF.valenceNumber_eq_neg_swap_of_eq_chargeConj_speciesSwapFlavor`,
+  `PDF.valenceNumber_eq_zero_of_eq_chargeConj_speciesSwapFlavor`: for a density invariant under
+  charge conjugation composed with the exchange of `i` and `j`, the quark density of each flavour
+  is the antiquark density of the exchanged flavour, the valence numbers of exchanged flavours are
+  opposite, and those of the flavours the exchange fixes vanish.
 * `PDF.SumRuleAssumptions.speciesSwapFlavor`: it transports the sum-rule bundle.
 
 ## References
@@ -239,6 +245,44 @@ theorem valenceNumber_speciesSwapFlavor (i j : Flavor) (f : Pdf (Species Flavor)
     valenceNumber (speciesSwapFlavor i j f) k Q2 = valenceNumber f (Equiv.swap i j k) Q2 := by
   rw [valenceNumber_def, valenceNumber_def, mellinMoment_speciesSwapFlavor,
     mellinMoment_speciesSwapFlavor, Species.map_quark, Species.map_antiquark]
+
+/-! #### Densities invariant under charge conjugation composed with a flavour exchange -/
+
+/-- For a density invariant under charge conjugation composed with the exchange of `i` and `j`,
+the density of species `s` is the density of the species obtained from `s` by exchanging quark
+and antiquark and then `i` and `j`. -/
+theorem apply_eq_apply_conj_map_of_eq_chargeConj_speciesSwapFlavor {i j : Flavor}
+    {f : Pdf (Species Flavor)} (h : f = chargeConj (speciesSwapFlavor i j f))
+    (s : Species Flavor) (x Q2 : ℝ) : f s x Q2 = f (s.conj.map (Equiv.swap i j)) x Q2 := by
+  conv_lhs => rw [h]
+  rw [chargeConj_apply, speciesSwapFlavor_apply]
+
+/-- For a density invariant under charge conjugation composed with the exchange of `i` and `j`,
+the quark density of each flavour `k` is the antiquark density of `Equiv.swap i j k`. -/
+theorem quark_eq_antiquark_swap_of_eq_chargeConj_speciesSwapFlavor {i j : Flavor}
+    {f : Pdf (Species Flavor)} (h : f = chargeConj (speciesSwapFlavor i j f)) (k : Flavor) :
+    f (.quark k) = f (.antiquark (Equiv.swap i j k)) := by
+  funext x Q2
+  rw [apply_eq_apply_conj_map_of_eq_chargeConj_speciesSwapFlavor h, Species.conj_quark,
+    Species.map_antiquark]
+
+/-- For a density invariant under charge conjugation composed with the exchange of `i` and `j`,
+the valence number of each flavour `k` is minus that of `Equiv.swap i j k`, at every scale. -/
+theorem valenceNumber_eq_neg_swap_of_eq_chargeConj_speciesSwapFlavor {i j : Flavor}
+    {f : Pdf (Species Flavor)} (h : f = chargeConj (speciesSwapFlavor i j f)) (k : Flavor)
+    (Q2 : ℝ) : valenceNumber f k Q2 = -valenceNumber f (Equiv.swap i j k) Q2 := by
+  conv_lhs => rw [h]
+  rw [valenceNumber_chargeConj, valenceNumber_speciesSwapFlavor]
+
+/-- For a density invariant under charge conjugation composed with the exchange of `i` and `j`,
+the valence number of every flavour `k` fixed by the exchange, `Equiv.swap i j k = k`, vanishes at
+every scale. -/
+theorem valenceNumber_eq_zero_of_eq_chargeConj_speciesSwapFlavor {i j : Flavor}
+    {f : Pdf (Species Flavor)} (h : f = chargeConj (speciesSwapFlavor i j f)) {k : Flavor}
+    (hk : Equiv.swap i j k = k) (Q2 : ℝ) : valenceNumber f k Q2 = 0 := by
+  have h' := valenceNumber_eq_neg_swap_of_eq_chargeConj_speciesSwapFlavor h k Q2
+  rw [hk] at h'
+  linarith
 
 /-- Exchanging two flavours preserves the physical half of the density assumptions. -/
 theorem IsPartonDensity.speciesSwapFlavor {f : Pdf (Species Flavor)} (h : IsPartonDensity f)
