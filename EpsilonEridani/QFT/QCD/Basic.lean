@@ -15,7 +15,8 @@ This module introduces a minimal QCD core for DIS factorization and evolution:
 - color-factor bookkeeping,
 - perturbative beta-function coefficients,
 - running-coupling interfaces,
-- asymptotic-freedom contracts.
+- asymptotic-freedom contracts,
+- the supersymmetric point `C_F = C_A = 2 n_f T_F` of the color factors, where `β₀ = 3 C_A`.
 
 The content is intentionally interface-first: physically meaningful assumptions are
 explicitly separated from structural algebraic definitions.

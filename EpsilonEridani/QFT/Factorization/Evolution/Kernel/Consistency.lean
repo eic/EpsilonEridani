@@ -116,8 +116,9 @@ theorem pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg_of_isS
   linear_combination hreg
 
 /-- **The supersymmetric relation.** At the supersymmetric point `C_F = C_A = 2 n_f T_F`, the
-leading-order moments satisfy `γ_qq(N) + γ_gq(N) = γ_qg(N) + γ_gg(N)` at every real `N > 1`, with
-`γ_qg` the singlet-normalised moment. -/
+leading-order moments satisfy `γ_qq(N) + γ_gq(N) = 2 n_f γ_qg(N) + γ_gg(N)` at every real
+`N > 1`, with `γ_qg` the moment of the per-flavour kernel `P_qg`, so that `2 n_f γ_qg` is the
+moment of `pqgSinglet`. -/
 theorem moment_pqq_add_moment_pgq_eq_moment_pqgSinglet_add_moment_pgg_of_isSupersymmetric
     (hc : c.IsSupersymmetric) {N : ℝ} (hN : 1 < N) :
     (pqq c).moment N + (pgq c).moment N = (pqgSinglet c).moment N + (pgg c).moment N := by
@@ -167,14 +168,16 @@ through the natural numbers. -/
 theorem isBigO_moment_pqq_add_two_mul_cF_mul_log_one (c : ColorFactors) :
     (fun N : ℕ => (pqq c).moment N + 2 * c.cF * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) := by
   simpa only [pqq_plusCoeff] using (pqq c).isBigO_moment_add_plusCoeff_mul_log_one
-    (isBigO_moment_pqq_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv c)
+    ((isBigO_moment_pqq_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv
+      c).trans (tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ))
 
 /-- **The leading large-`N` behaviour of `γ_gg`.** `γ_gg(N) = -2 C_A log N + O(1)` as `N → ∞`
 through the natural numbers. -/
 theorem isBigO_moment_pgg_add_two_mul_cA_mul_log_one (c : ColorFactors) :
     (fun N : ℕ => (pgg c).moment N + 2 * c.cA * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) := by
   simpa only [pgg_plusCoeff] using (pgg c).isBigO_moment_add_plusCoeff_mul_log_one
-    (isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv c)
+    ((isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv
+      c).trans (tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ))
 
 end Evolution
 end Factorization
