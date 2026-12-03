@@ -549,8 +549,11 @@ def sofferSaturating : SpinDensityC :=
   ofCollinear 1 1 Complex.I (by norm_num) le_rfl
 
 /-- `sofferSaturating` is `ofCollinear 1 1 i`, the helicity-amplitude matrix of the saturating
-triple `(1, 1, i)`. -/
-@[simp]
+triple `(1, 1, i)`. Deliberately not a `@[simp]` lemma: `f1_sofferSaturating`,
+`deltaQ_sofferSaturating` and `transversity_sofferSaturating` are the simp interface, and with
+this lemma in the simp set as well, `simp` could prove each of them from the `*_ofCollinear`
+lemmas, which `simpNF` rejects as duplication. Use it explicitly to unfold `sofferSaturating`
+to its `ofCollinear` body. -/
 lemma sofferSaturating_def :
     sofferSaturating = ofCollinear 1 1 Complex.I (by norm_num) le_rfl :=
   (rfl)
@@ -558,7 +561,7 @@ lemma sofferSaturating_def :
 /-- The transversity of `sofferSaturating` is `i`, which is not real. -/
 @[simp]
 lemma transversity_sofferSaturating : sofferSaturating.transversity = Complex.I := by
-  simp
+  simp [sofferSaturating_def]
 
 /-- **The real spin-density matrix is a proper specialisation.** `sofferSaturating` is not
 time-reversal invariant, because its transversity is not real, so it is not `ρ.toSpinDensityC`
@@ -566,17 +569,17 @@ for any real `SpinDensity` `ρ`; it still saturates the Soffer bound
 (`two_mul_norm_transversity_eq_f1_add_deltaQ_sofferSaturating`). -/
 lemma not_isTimeReversalInvariant_sofferSaturating :
     ¬ sofferSaturating.IsTimeReversalInvariant := by
-  simp
+  simp [sofferSaturating_def]
 
 /-- The unpolarized density of `sofferSaturating` is `1`. -/
 @[simp]
 lemma f1_sofferSaturating : sofferSaturating.f1 = 1 := by
-  simp
+  simp [sofferSaturating_def]
 
 /-- The helicity density of `sofferSaturating` is `1`: it is fully helicity-aligned. -/
 @[simp]
 lemma deltaQ_sofferSaturating : sofferSaturating.deltaQ = 1 := by
-  simp
+  simp [sofferSaturating_def]
 
 /-- `sofferSaturating` saturates the Soffer bound: `2 ‖h₁‖ = 2 = f₁ + Δq`. -/
 lemma two_mul_norm_transversity_eq_f1_add_deltaQ_sofferSaturating :
