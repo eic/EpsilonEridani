@@ -25,9 +25,12 @@ introduces that matrix, `SpinDensityC`, and reads the leading-twist triple off i
   (`SpinDensityC.IsParityInvariant.im_transversity`).
 
 Conversely, every triple obeying the Soffer bound `2 ‖h₁‖ ≤ f₁ + Δq` and `Δq ≤ f₁` is the triple
-of a `SpinDensityC`: `SpinDensityC.ofCollinear` builds the matrix with those entries, and
-`SpinDensityC.f1_ofCollinear`, `SpinDensityC.deltaQ_ofCollinear` and
-`SpinDensityC.transversity_ofCollinear` read the triple back.
+of a `SpinDensityC`: `SpinDensityC.ofCollinear` builds a matrix with that triple, with zero
+single-flip entries, and `SpinDensityC.f1_ofCollinear`, `SpinDensityC.deltaQ_ofCollinear` and
+`SpinDensityC.transversity_ofCollinear` read the triple back. The triple does not determine the
+matrix, whose single-flip entries it leaves free. `ofCollinear` is parity and time-reversal
+invariant exactly when its transversity is real (`SpinDensityC.isParityInvariant_ofCollinear`,
+`SpinDensityC.isTimeReversalInvariant_ofCollinear`).
 
 The same matrix also serves as the fragmentation helicity matrix, read with the produced hadron
 in place of the nucleon and the momentum fraction `z` in place of `x`;
@@ -256,8 +259,8 @@ lemma transversity_eq_zero_of_f1_eq_zero (h : ρ.f1 = 0) : ρ.transversity = 0 :
 
 /-! ### Construction from the leading-twist triple -/
 
-/-- **The helicity-amplitude matrix of a leading-twist triple.** For an unpolarized density `D`,
-a helicity density `G` and a complex transversity `H` with `2 ‖H‖ ≤ D + G` and `G ≤ D`, the
+/-- **A helicity-amplitude matrix with a given leading-twist triple.** For an unpolarized density
+`D`, a helicity density `G` and a complex transversity `H` with `2 ‖H‖ ≤ D + G` and `G ≤ D`, the
 matrix with diagonal `((D + G) / 2, (D - G) / 2, (D - G) / 2, (D + G) / 2)` in the basis
 `idxPP, idxPM, idxMP, idxMM`, double-flip entries `H` and `conj H`, and zeros elsewhere. Its
 triple is `(D, G, H)` (`f1_ofCollinear`, `deltaQ_ofCollinear`, `transversity_ofCollinear`), so
@@ -484,6 +487,29 @@ def timeReversalInvariantEquiv : {ρ : SpinDensityC // ρ.IsTimeReversalInvarian
   invFun ρ := ⟨ρ.toSpinDensityC, ρ.isTimeReversalInvariant_toSpinDensityC⟩
   left_inv ρ := Subtype.ext (ρ.2.toSpinDensityC_re)
   right_inv ρ := ρ.re_toSpinDensityC
+
+/-! ### Discrete symmetries of `ofCollinear` -/
+
+section ofCollinear
+
+variable {D G : ℝ} {H : ℂ} (hS : 2 * ‖H‖ ≤ D + G) (hG : G ≤ D)
+
+/-- `ofCollinear D G H` is parity invariant exactly when its transversity `H` is real: its
+diagonal already has the parity pattern, so only the double-flip condition `conj H = H` is left. -/
+@[simp]
+lemma isParityInvariant_ofCollinear : (ofCollinear D G H hS hG).IsParityInvariant ↔ H.im = 0 := by
+  simp [IsParityInvariant, idxPP, idxPM, idxMP, idxMM, Complex.conj_eq_iff_im]
+
+/-- `ofCollinear D G H` is time-reversal invariant exactly when its transversity `H` is real: its
+other entries are real by construction. -/
+@[simp]
+lemma isTimeReversalInvariant_ofCollinear :
+    (ofCollinear D G H hS hG).IsTimeReversalInvariant ↔ H.im = 0 := by
+  rw [isTimeReversalInvariant_iff_forall_im_eq_zero]
+  refine ⟨fun h => by simpa [idxPP, idxMM] using h idxPP idxMM, fun h i j => ?_⟩
+  fin_cases i <;> fin_cases j <;> simp [h]
+
+end ofCollinear
 
 /-- The rank-one helicity-amplitude matrix `v vᴴ` with `v = (1, 0, 0, -i)`. Its transversity is
 `i` (`transversity_sofferSaturating`), so it is not time-reversal invariant

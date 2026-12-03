@@ -36,9 +36,10 @@ fragmentation functions are read off it with the normalisations of the distribut
 The three readings follow `pdfOfSpinDensity`, `helicityPdfOfSpinDensity` and
 `transversityPdfOfSpinDensity` of `EpsilonEridani.Particles.Parton.PDF.Positivity`, over the
 complex `SpinDensityC` rather than the real `SpinDensity`, so that `H₁` is complex-valued.
-Conversely, `spinDensityCOfFrag` builds the family of helicity matrices whose entries are given
-functions `D₁`, `G₁L` and `H₁` obeying `2 ‖H₁‖ ≤ D₁ + G₁L` and `G₁L ≤ D₁` pointwise, from
-`SpinDensityC.ofCollinear`, and the three readings recover them
+Conversely, for given functions `D₁`, `G₁L` and `H₁` obeying `2 ‖H₁‖ ≤ D₁ + G₁L` and
+`G₁L ≤ D₁` pointwise, `spinDensityCOfFrag` builds a family of helicity matrices with that
+leading-twist triple, pointwise by `SpinDensityC.ofCollinear` (single-flip entries zero), and the
+three readings recover the triple
 (`fragOfSpinDensityC_spinDensityCOfFrag`, `helicityFragOfSpinDensityC_spinDensityCOfFrag`,
 `transversityOfSpinDensityC_spinDensityCOfFrag`).
 
@@ -54,7 +55,8 @@ integrability. When `D₁` satisfies `Assumptions`, `G₁L` and `H₁` vanish of
 `transversityOfSpinDensityC_eq_zero_of_assumptions`). Under the momentum sum rule for `D₁`, the
 first moment of `G₁L` of each hadron species is at most one in absolute value
 (`MomentumSumRule.abs_zMoment_one_helicityFrag_le_one`), and so is the first moment of `‖H₁‖`
-(`MomentumSumRule.zMoment_one_normTransversity_le_one`), both instances of the general
+(`normTransversityFragOfSpinDensityC`, `MomentumSumRule.zMoment_one_normTransversityFrag_le_one`),
+both instances of the general
 `MomentumSumRule.abs_zMoment_one_le_one`.
 
 Every statement is at fixed `(z, Q²)` or, for the moments, at fixed `Q²`, and nothing here claims
@@ -101,6 +103,11 @@ helicity matrices, the complex double-helicity-flip entry. It is complex-valued,
 def transversityOfSpinDensityC : Hadron → Flavor → ℝ → ℝ → ℂ :=
   fun h i z Q2 => (ρ h i z Q2).transversity
 
+/-- The modulus `‖H₁‖` of the transverse spin transfer of a family of fragmentation helicity
+matrices, as a real `Frag`, the form in which its moments are taken. -/
+def normTransversityFragOfSpinDensityC : Frag Hadron Flavor :=
+  fun h i z Q2 => ‖(ρ h i z Q2).transversity‖
+
 @[simp]
 lemma fragOfSpinDensityC_apply (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
     fragOfSpinDensityC ρ h i z Q2 = (ρ h i z Q2).f1 := (rfl)
@@ -113,6 +120,10 @@ lemma helicityFragOfSpinDensityC_apply (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
 lemma transversityOfSpinDensityC_apply (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
     transversityOfSpinDensityC ρ h i z Q2 = (ρ h i z Q2).transversity := (rfl)
 
+@[simp]
+lemma normTransversityFragOfSpinDensityC_apply (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
+    normTransversityFragOfSpinDensityC ρ h i z Q2 = ‖(ρ h i z Q2).transversity‖ := (rfl)
+
 /-! ### The helicity-matrix family of given fragmentation functions -/
 
 section OfFrag
@@ -121,34 +132,42 @@ variable (D G : Frag Hadron Flavor) (H : Hadron → Flavor → ℝ → ℝ → �
   (hS : ∀ h i z Q2, 2 * ‖H h i z Q2‖ ≤ D h i z Q2 + G h i z Q2)
   (hG : ∀ h i z Q2, G h i z Q2 ≤ D h i z Q2)
 
-/-- The family of fragmentation helicity matrices whose entries are the given `D₁ = D`,
-`G₁L = G` and `H₁ = H`, pointwise `SpinDensityC.ofCollinear`. The hypotheses are the Soffer-type
+/-- A family of fragmentation helicity matrices whose leading-twist triple is `(D, G, H)`, built
+pointwise by `SpinDensityC.ofCollinear` (single-flip entries zero); the triple does not determine
+the matrix. The hypotheses are the Soffer-type
 bound and `G ≤ D`, which with `soffer_bound_frag` and `abs_helicityFrag_le_frag` are exactly the
 conditions for three such functions to come from a helicity-matrix family. -/
 def spinDensityCOfFrag : Hadron → Flavor → ℝ → ℝ → SpinDensityC :=
   fun h i z Q2 => SpinDensityC.ofCollinear (D h i z Q2) (G h i z Q2) (H h i z Q2) (hS h i z Q2)
     (hG h i z Q2)
 
+@[simp]
+lemma spinDensityCOfFrag_apply (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
+    spinDensityCOfFrag D G H hS hG h i z Q2 =
+      SpinDensityC.ofCollinear (D h i z Q2) (G h i z Q2) (H h i z Q2) (hS h i z Q2)
+        (hG h i z Q2) :=
+  (rfl)
+
 /-- The unpolarized fragmentation function of `spinDensityCOfFrag D G H` is `D`. -/
 @[simp]
 lemma fragOfSpinDensityC_spinDensityCOfFrag :
     fragOfSpinDensityC (spinDensityCOfFrag D G H hS hG) = D := by
   funext h i z Q2
-  simp [spinDensityCOfFrag]
+  simp
 
 /-- The longitudinal spin transfer of `spinDensityCOfFrag D G H` is `G`. -/
 @[simp]
 lemma helicityFragOfSpinDensityC_spinDensityCOfFrag :
     helicityFragOfSpinDensityC (spinDensityCOfFrag D G H hS hG) = G := by
   funext h i z Q2
-  simp [spinDensityCOfFrag]
+  simp
 
 /-- The transverse spin transfer of `spinDensityCOfFrag D G H` is `H`. -/
 @[simp]
 lemma transversityOfSpinDensityC_spinDensityCOfFrag :
     transversityOfSpinDensityC (spinDensityCOfFrag D G H hS hG) = H := by
   funext h i z Q2
-  simp [spinDensityCOfFrag]
+  simp
 
 end OfFrag
 
@@ -228,11 +247,11 @@ theorem MomentumSumRule.abs_zMoment_one_helicityFrag_le_one [Fintype Hadron]
 the momentum sum rule for `D₁`, the first `z`-moment of `‖H₁‖` of each hadron species is at most
 one: by `norm_transversity_le_frag` it is an instance of `MomentumSumRule.abs_zMoment_one_le_one`,
 `‖H₁‖` being non-negative. -/
-theorem MomentumSumRule.zMoment_one_normTransversity_le_one [Fintype Hadron]
+theorem MomentumSumRule.zMoment_one_normTransversityFrag_le_one [Fintype Hadron]
     (hsum : MomentumSumRule (fragOfSpinDensityC ρ)) (h : Hadron) (i : Flavor) (Q2 : ℝ) :
-    zMoment (fun h i z Q2 => ‖transversityOfSpinDensityC ρ h i z Q2‖) 1 h i Q2 ≤ 1 :=
+    zMoment (normTransversityFragOfSpinDensityC ρ) 1 h i Q2 ≤ 1 :=
   le_of_abs_le (hsum.abs_zMoment_one_le_one (fun h' z _ => by
-    rw [abs_norm]
+    rw [normTransversityFragOfSpinDensityC_apply, abs_norm]
     exact norm_transversity_le_frag ρ h' i z Q2) h)
 
 end Fragmentation
