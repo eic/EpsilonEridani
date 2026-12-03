@@ -39,7 +39,7 @@ parity-odd parts of the leptonic and hadronic tensors of deep-inelastic scatteri
   it vanishes when either argument is one of the fixed vectors `m i`.
 - `AlternatingMap.bilinMap_eq_zero_of_eq`, `AlternatingMap.bilinMap_comp_swap`: it vanishes when
   two fixed vectors coincide, and changes sign when two fixed vectors are exchanged.
-- `AlternatingMap.bilinMap_smul`: it is homogeneous in `f`.
+- `AlternatingMap.smul_bilinMap`: it is homogeneous in `f`.
 - `AlternatingMap.neg_bilinMap`, `AlternatingMap.bilinMap_update_neg`,
   `AlternatingMap.bilinMap_pair_neg_snd`: it changes sign when `f` or one fixed vector is negated.
 - `AlternatingMap.bilinMap_update_smul`, `AlternatingMap.bilinMap_update_add`,
@@ -112,7 +112,7 @@ theorem bilinMap_eq_zero_of_eq (f : M [⋀^Fin (n + 2)]→ₗ[R] N) {m : Fin n �
     (by simpa using hij)
 
 /-- `f.bilinMap m` is homogeneous in `f`: scaling the alternating map scales the bilinear map. -/
-theorem bilinMap_smul (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → M) (c : R) :
+theorem smul_bilinMap (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → M) (c : R) :
     (c • f).bilinMap m = c • f.bilinMap m := by
   ext v w
   simp [bilinMap_apply]
@@ -270,12 +270,12 @@ theorem bilinMapRaise_comp_swap (f : M [⋀^Fin (n + 2)]→ₗ[K] K) (m : Fin n 
   simp [f.bilinMap_comp_swap m hij]
 
 /-- The raised map is homogeneous in `f`. -/
-theorem bilinMapRaise_smul (f : M [⋀^Fin (n + 2)]→ₗ[K] K) (m : Fin n → M)
+theorem smul_bilinMapRaise (f : M [⋀^Fin (n + 2)]→ₗ[K] K) (m : Fin n → M)
     (hB : B.Nondegenerate) (c : K) :
     (c • f).bilinMapRaise m hB = c • f.bilinMapRaise m hB := by
   ext v
   refine ((eq_bilinMapRaise_iff _ m hB).2 fun w => ?_).symm
-  simp [bilinMap_smul]
+  simp [smul_bilinMap]
 
 end Field
 

@@ -394,7 +394,7 @@ theorem transverseEps_transverseProj_right (u v : V) :
   simp [transverseProj_apply]
 
 theorem transverseEps_smul (c : R) : L.transverseEps (c • ε) = c • L.transverseEps ε :=
-  ε.bilinMap_smul _ c
+  ε.smul_bilinMap _ c
 
 end CommRing
 
@@ -449,7 +449,7 @@ theorem transverseEpsRaise_comp_transverseProj :
 
 theorem transverseEpsRaise_smul (c : K) :
     L.transverseEpsRaise (c • ε) hB = c • L.transverseEpsRaise ε hB :=
-  ε.bilinMapRaise_smul _ hB c
+  ε.smul_bilinMapRaise _ hB c
 
 section IsRefl
 
