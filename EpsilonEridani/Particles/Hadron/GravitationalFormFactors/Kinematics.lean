@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Particles.OnShellPair
 public import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.GeneralizedExtensions
-public import PhyslibAlpha.Relativity.Poincare.Causality
 public import Physlib.Relativity.LorentzGroup.Restricted.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
