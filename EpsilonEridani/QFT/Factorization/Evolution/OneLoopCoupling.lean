@@ -319,12 +319,14 @@ theorem IsOneLoopRGSolution.subset_Ioi_add_landauLogScale {t₀ : ℝ}
 
 /-! ### Asymptotic freedom -/
 
-/-- Above its Landau log-scale, a one-loop coupling with `β₀ > 0` and positive reference value is
-positive. -/
-theorem oneLoopCouplingLogScale_pos (hβ : 0 < β₀) (ha : 0 < a₀) (ht : landauLogScale β₀ a₀ < t) :
+/-- Above its Landau log-scale, a one-loop coupling with `β₀ > 0` and nonzero reference value is
+positive, since there it equals `(β₀ (t - t_Λ))⁻¹`. For a positive reference value this is the
+solution through `a(0) = a₀`; for a negative one it is the branch of the formula above the Landau
+log-scale, which does not contain `t = 0`. -/
+theorem oneLoopCouplingLogScale_pos (hβ : 0 < β₀) (ha : a₀ ≠ 0) (ht : landauLogScale β₀ a₀ < t) :
     0 < oneLoopCouplingLogScale β₀ a₀ t := by
-  rw [oneLoopCouplingLogScale_def]
-  exact div_pos ha ((landauLogScale_lt_iff (mul_pos hβ ha)).1 ht)
+  rw [oneLoopCouplingLogScale_eq_inv hβ.ne' ha]
+  exact inv_pos.2 (mul_pos hβ (sub_pos.2 ht))
 
 /-- **The one-loop coupling decreases with the scale.** For `β₀ > 0` and a nonzero reference
 value, the coupling `(β₀ (t - t_Λ))⁻¹` is strictly decreasing in `t = log (Q² / μ₀²)` above its
