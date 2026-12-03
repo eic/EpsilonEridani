@@ -137,7 +137,7 @@ pointwise by `SpinDensityC.ofCollinear` (zero off the diagonal except at the cor
 `(idxPP, idxMM)` and its conjugate); the triple does not determine the matrix. The hypotheses
 are the Soffer-type bound and `G ≤ D`, which with `soffer_bound_frag` and
 `abs_helicityFrag_le_frag` are exactly the conditions for three such functions to come from a
-helicity-matrix family. -/
+helicity-matrix family, pointwise by `SpinDensityC.exists_spinDensityC_iff`. -/
 def spinDensityCOfFrag : Hadron → Flavor → ℝ → ℝ → SpinDensityC :=
   fun h i z Q2 => SpinDensityC.ofCollinear (D h i z Q2) (G h i z Q2) (H h i z Q2) (hS h i z Q2)
     (hG h i z Q2)

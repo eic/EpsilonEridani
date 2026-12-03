@@ -28,8 +28,10 @@ Conversely, every triple obeying the Soffer bound `2 ‖h₁‖ ≤ f₁ + Δq` 
 of a `SpinDensityC`: `SpinDensityC.ofCollinear` builds a matrix with that triple, zero off the
 diagonal except at the corner `(idxPP, idxMM)` and its conjugate, and
 `SpinDensityC.f1_ofCollinear`, `SpinDensityC.deltaQ_ofCollinear` and
-`SpinDensityC.transversity_ofCollinear` read the triple back. The triple does not determine the
-matrix, whose other off-diagonal entries it leaves free. `ofCollinear` is parity and time-reversal
+`SpinDensityC.transversity_ofCollinear` read the triple back; the two inequalities are also
+necessary, so they characterize the realizable triples
+(`SpinDensityC.exists_spinDensityC_iff`). The triple does not determine the matrix, whose other
+off-diagonal entries it leaves free. `ofCollinear` is parity and time-reversal
 invariant exactly when its transversity is real (`SpinDensityC.isParityInvariant_ofCollinear_iff`,
 `SpinDensityC.isTimeReversalInvariant_ofCollinear_iff`).
 
@@ -266,10 +268,10 @@ lemma transversity_eq_zero_of_f1_eq_zero (h : ρ.f1 = 0) : ρ.transversity = 0 :
 `((f1 + deltaQ) / 2, (f1 - deltaQ) / 2, (f1 - deltaQ) / 2, (f1 + deltaQ) / 2)` in the basis
 `idxPP, idxPM, idxMP, idxMM`, entries `h1` at `(idxPP, idxMM)` and `conj h1` at
 `(idxMM, idxPP)`, and zeros elsewhere. Its triple is `(f1, deltaQ, h1)` (`f1_ofCollinear`,
-`deltaQ_ofCollinear`, `transversity_ofCollinear`), so with `soffer_bound` and `abs_deltaQ_le_f1`
-the two inequalities are exactly the conditions for a triple to be that of a `SpinDensityC`. The
-triple does not determine the matrix: the other off-diagonal entries are left free in general and
-are zero here. -/
+`deltaQ_ofCollinear`, `transversity_ofCollinear`), and the two inequalities are exactly the
+conditions for a triple to be that of a `SpinDensityC` (`exists_spinDensityC_iff`, the converse
+bounds being `soffer_bound` and `abs_deltaQ_le_f1`). The triple does not determine the matrix:
+the other off-diagonal entries are left free in general and are zero here. -/
 def ofCollinear (f1 deltaQ : ℝ) (h1 : ℂ) (hS : 2 * ‖h1‖ ≤ f1 + deltaQ) (hdq : deltaQ ≤ f1) :
     SpinDensityC where
   mat := !![((f1 + deltaQ) / 2 : ℝ), 0, 0, h1;
@@ -333,6 +335,20 @@ lemma transversity_ofCollinear : (ofCollinear f1 deltaQ h1 hS hdq).transversity 
   simp [transversity_def, idxPP, idxMM]
 
 end ofCollinear
+
+/-- **Realizability of the leading-twist triple.** A triple `(f1, deltaQ, h1)` is the
+leading-twist triple of a `SpinDensityC` exactly when `2 ‖h1‖ ≤ f1 + deltaQ` and
+`deltaQ ≤ f1`: the two inequalities are necessary by `soffer_bound` and `abs_deltaQ_le_f1`, and
+`ofCollinear` builds a matrix from any triple obeying them. -/
+theorem exists_spinDensityC_iff {f1 deltaQ : ℝ} {h1 : ℂ} :
+    (∃ ρ : SpinDensityC, ρ.f1 = f1 ∧ ρ.deltaQ = deltaQ ∧ ρ.transversity = h1) ↔
+      2 * ‖h1‖ ≤ f1 + deltaQ ∧ deltaQ ≤ f1 := by
+  constructor
+  · rintro ⟨ρ, rfl, rfl, rfl⟩
+    exact ⟨ρ.soffer_bound, (abs_le.mp ρ.abs_deltaQ_le_f1).2⟩
+  · rintro ⟨hS, hdq⟩
+    exact ⟨ofCollinear f1 deltaQ h1 hS hdq, f1_ofCollinear hS hdq, deltaQ_ofCollinear hS hdq,
+      transversity_ofCollinear hS hdq⟩
 
 /-! ### Parity -/
 
@@ -532,10 +548,17 @@ Soffer bound (`two_mul_norm_transversity_eq_f1_add_deltaQ_sofferSaturating`). -/
 def sofferSaturating : SpinDensityC :=
   ofCollinear 1 1 Complex.I (by norm_num) le_rfl
 
+/-- `sofferSaturating` is `ofCollinear 1 1 i`, the helicity-amplitude matrix of the saturating
+triple `(1, 1, i)`. -/
+@[simp]
+lemma sofferSaturating_def :
+    sofferSaturating = ofCollinear 1 1 Complex.I (by norm_num) le_rfl :=
+  (rfl)
+
 /-- The transversity of `sofferSaturating` is `i`, which is not real. -/
 @[simp]
 lemma transversity_sofferSaturating : sofferSaturating.transversity = Complex.I := by
-  simp [sofferSaturating]
+  simp
 
 /-- **The real spin-density matrix is a proper specialisation.** `sofferSaturating` is not
 time-reversal invariant, because its transversity is not real, so it is not `ρ.toSpinDensityC`
@@ -543,17 +566,17 @@ for any real `SpinDensity` `ρ`; it still saturates the Soffer bound
 (`two_mul_norm_transversity_eq_f1_add_deltaQ_sofferSaturating`). -/
 lemma not_isTimeReversalInvariant_sofferSaturating :
     ¬ sofferSaturating.IsTimeReversalInvariant := by
-  simp [sofferSaturating]
+  simp
 
 /-- The unpolarized density of `sofferSaturating` is `1`. -/
 @[simp]
 lemma f1_sofferSaturating : sofferSaturating.f1 = 1 := by
-  simp [sofferSaturating]
+  simp
 
 /-- The helicity density of `sofferSaturating` is `1`: it is fully helicity-aligned. -/
 @[simp]
 lemma deltaQ_sofferSaturating : sofferSaturating.deltaQ = 1 := by
-  simp [sofferSaturating]
+  simp
 
 /-- `sofferSaturating` saturates the Soffer bound: `2 ‖h₁‖ = 2 = f₁ + Δq`. -/
 lemma two_mul_norm_transversity_eq_f1_add_deltaQ_sofferSaturating :
