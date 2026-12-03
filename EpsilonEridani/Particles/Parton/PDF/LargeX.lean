@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.Model
 
 /-!
@@ -27,13 +28,18 @@ the same exponent. A function `h x (1 - x)^β` with `h` tending to a positive li
 endpoint has exponent `β` (`hasLargeXExponent_mul_one_sub_rpow`); in particular the model shape
 `x^a (1 - x)^b` of `PDF.modelPdf` has exponent `b` (`hasLargeXExponent_modelPdf`).
 
-The moments do not see the exponent. The model `PDF.exponentTwoModelPdf ι` of
+A species-wise rescaling (`PDF.weight`) that keeps the quark of a flavour and drops its antiquark
+gives a valence density with the exponent of the quark density
+(`HasLargeXExponent.valenceDensity_weight`).
+
+The moments do not see the exponent. The model `PDF.momentMatchedExponentTwoModelPdf ι` of
 `EpsilonEridani.Particles.Parton.PDF.Model` carries on every parton the shape
 `(2/3) (1 - x)^2 (1 + 5 x)`, which has the number and momentum moments `1/2` and `1/6` of `1 - x`
-(`PDF.mellinMoment_exponentTwoModelPdf_zero`, `PDF.mellinMoment_exponentTwoModelPdf_one`), so that
-rescaled by weights summing to six it carries the sum-rule bundle (`PDF.sumRuleAssumptionsWeight`)
-as the rescaled shape `1 - x` does; but it has exponent two
-(`hasLargeXExponent_exponentTwoModelPdf`) where `1 - x` has exponent one.
+(`PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf`,
+`PDF.mellinMoment_one_momentMatchedExponentTwoModelPdf`), so that rescaled by weights summing to six
+it carries the sum-rule bundle (`PDF.sumRuleAssumptionsWeight`) as the rescaled shape `1 - x` does;
+but it has exponent two (`hasLargeXExponent_momentMatchedExponentTwoModelPdf`) where `1 - x` has
+exponent one.
 
 ## Main definitions
 
@@ -48,8 +54,10 @@ as the rescaled shape `1 - x` does; but it has exponent two
 * `PDF.hasLargeXExponent_mul_one_sub_rpow`: a function tending to a positive limit times
   `(1 - x)^β` has exponent `β`.
 * `PDF.hasLargeXExponent_modelPdf`: the model density `x^a (1 - x)^b` has exponent `b`.
-* `PDF.hasLargeXExponent_exponentTwoModelPdf`: the model of exponent two, which has the moments
-  `1/2` and `1/6` of the shape `1 - x` at `n = 0, 1`, has exponent two.
+* `PDF.HasLargeXExponent.valenceDensity_weight`: a rescaling that keeps the quark and drops the
+  antiquark of a flavour gives a valence density with the exponent of the quark density.
+* `PDF.hasLargeXExponent_momentMatchedExponentTwoModelPdf`: the moment-matched model of exponent
+  two, which has the moments `1/2` and `1/6` of the shape `1 - x` at `n = 0, 1`, has exponent two.
 
 ## References
 
@@ -179,19 +187,31 @@ theorem hasLargeXExponent_modelPdf (Flavor : Type) (a b : ℕ) (i : Flavor) (Q2 
   rw [modelPdf_apply, Set.indicator_of_mem (Set.Ioo_subset_Icc_self hx), betaShape,
     Real.rpow_natCast]
 
-/-! ### The model of exponent two -/
+/-! ### The valence density of a rescaled density -/
+
+/-- **A rescaling that keeps the quark and drops the antiquark preserves the exponent**: if the
+quark density of the flavour `i` in `g` has large-`x` exponent `β` at the scale `Q2`, then so does
+the valence density of `i` in the rescaling `weight w g`, when `w` is positive on the quark of `i`
+and zero on its antiquark. -/
+theorem HasLargeXExponent.valenceDensity_weight {Flavor : Type} {g : Pdf (Species Flavor)}
+    {w : Species Flavor → ℝ} {i : Flavor} {Q2 β : ℝ}
+    (h : HasLargeXExponent (fun x => g (.quark i) x Q2) β) (hq : 0 < w (.quark i))
+    (hqbar : w (.antiquark i) = 0) : HasLargeXExponent (valenceDensity (weight w g) i Q2) β :=
+  (h.const_mul hq).congr fun x => by rw [PDF.valenceDensity_weight, hqbar, zero_mul, sub_zero]
+
+/-! ### The moment-matched model of exponent two -/
 
 section ExponentTwoModel
 
 variable (ι : Type)
 
-/-- **The model of exponent two has large-`x` exponent two**, at every parton and every scale. -/
-theorem hasLargeXExponent_exponentTwoModelPdf (i : ι) (Q2 : ℝ) :
-    HasLargeXExponent (fun x => exponentTwoModelPdf ι i x Q2) 2 := by
+/-- **The moment-matched model of exponent two has large-`x` exponent two**, at every parton and
+every scale. -/
+theorem hasLargeXExponent_momentMatchedExponentTwoModelPdf (i : ι) (Q2 : ℝ) :
+    HasLargeXExponent (fun x => momentMatchedExponentTwoModelPdf ι i x Q2) 2 := by
   have h := ((hasLargeXExponent_modelPdf ι 0 2 i Q2).const_mul (k := 2 / 3) (by norm_num)).add
     ((hasLargeXExponent_modelPdf ι 1 2 i Q2).const_mul (k := 10 / 3) (by norm_num))
-  push_cast at h
-  exact h.congr fun x => (exponentTwoModelPdf_apply ι i x Q2).symm
+  exact_mod_cast h.congr fun x => (momentMatchedExponentTwoModelPdf_apply ι i x Q2).symm
 
 end ExponentTwoModel
 

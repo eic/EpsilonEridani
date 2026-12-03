@@ -32,9 +32,10 @@ exponents. The valence model `valenceModelPdf` rescales the shape `1 - x` by the
 `valenceModelWeight`, and for a flavoured meson its valence density is `2 (1 - x)`, of exponent one
 (`hasLargeXExponent_valenceDensity_valenceModelPdf`). The counting-rule model
 `countingRuleModelPdf` rescales by the same weight instead the shape `(2/3) (1 - x)^2 (1 + 5 x)`
-of `PDF.exponentTwoModelPdf`, whose moments `n = 0` and `n = 1` are the moments `1/2` and `1/6`
-of `1 - x` (`mellinMoment_countingRuleModelPdf_eq_mellinMoment_valenceModelPdf_of_le_one`), and
-for a flavoured meson its valence density is `(4/3) (1 - x)^2 (1 + 5 x)`, of exponent two
+of `PDF.momentMatchedExponentTwoModelPdf`, whose moments `n = 0` and `n = 1` are the moments `1/2`
+and `1/6` of `1 - x`
+(`mellinMoment_countingRuleModelPdf_eq_mellinMoment_valenceModelPdf_of_le_one`), and for a
+flavoured meson its valence density is `(4/3) (1 - x)^2 (1 + 5 x)`, of exponent two
 (`hasLargeXExponent_valenceDensity_countingRuleModelPdf`). The sum rules see only those two
 moments, so they cannot see the exponent.
 
@@ -111,13 +112,14 @@ variable [DecidableEq Flavor]
 /-! ### The exponent of a density rescaled by the valence-model weight -/
 
 /-- For a flavoured meson, rescaling a density by the valence-model weight gives a valence density
-with the large-`x` exponent of the valence-quark density of the original density. -/
+with the large-`x` exponent of the valence-quark density of the original density: the weight keeps
+the valence quark and drops its antiquark (`PDF.HasLargeXExponent.valenceDensity_weight`). -/
 theorem hasLargeXExponent_valenceDensity_weight_valenceModelWeight
     (hM : M.valenceQuark ≠ M.valenceAntiquark) {g : PDF.Pdf (Species Flavor)} {Q2 β : ℝ}
     (h : PDF.HasLargeXExponent (fun x => g (.quark M.valenceQuark) x Q2) β) :
     PDF.HasLargeXExponent
       (PDF.valenceDensity (PDF.weight M.valenceModelWeight g) M.valenceQuark Q2) β :=
-  (h.const_mul two_pos).congr fun x => (M.valenceDensity_weight_valenceModelWeight hM g Q2 x).symm
+  h.valenceDensity_weight (by simp) (by simp [hM])
 
 /-! ### The valence model has exponent one -/
 
@@ -129,8 +131,7 @@ theorem hasLargeXExponent_valenceDensity_valenceModelPdf
   rw [valenceModelPdf_eq_weight]
   have h := M.hasLargeXExponent_valenceDensity_weight_valenceModelWeight hM
     (PDF.hasLargeXExponent_modelPdf (Species Flavor) 0 1 (.quark M.valenceQuark) Q2)
-  push_cast at h
-  exact h
+  exact_mod_cast h
 
 /-- For a flavoured meson, the valence model violates the counting-rule hypothesis at every scale:
 its valence density falls linearly at the endpoint, not quadratically. -/
@@ -143,18 +144,18 @@ theorem not_countingRuleHypothesis_valenceModelPdf (hM : M.valenceQuark ≠ M.va
 /-! ### A model with the same sum rules and exponent two -/
 
 /-- **The counting-rule model of the meson `M`**: the valence model with the shape `1 - x` replaced
-by the shape `(2/3) (1 - x)^2 (1 + 5 x)` of `PDF.exponentTwoModelPdf`, at the same species
-weights. It has the same number and momentum moments
+by the shape `(2/3) (1 - x)^2 (1 + 5 x)` of `PDF.momentMatchedExponentTwoModelPdf`, at the same
+species weights. It has the same number and momentum moments
 (`mellinMoment_countingRuleModelPdf_eq_mellinMoment_valenceModelPdf_of_le_one`) but, for a
 flavoured meson, its valence density vanishes quadratically at `x = 1`
 (`hasLargeXExponent_valenceDensity_countingRuleModelPdf`). -/
 def countingRuleModelPdf : PDF.Pdf (Species Flavor) :=
-  PDF.weight M.valenceModelWeight (PDF.exponentTwoModelPdf (Species Flavor))
+  PDF.weight M.valenceModelWeight (PDF.momentMatchedExponentTwoModelPdf (Species Flavor))
 
 @[simp]
 theorem countingRuleModelPdf_apply (s : Species Flavor) (x Q2 : ℝ) :
     M.countingRuleModelPdf s x Q2 =
-      M.valenceModelWeight s * PDF.exponentTwoModelPdf (Species Flavor) s x Q2 :=
+      M.valenceModelWeight s * PDF.momentMatchedExponentTwoModelPdf (Species Flavor) s x Q2 :=
   (rfl)
 
 /-- The counting-rule model is the valence-model weighting (`PDF.weight`) of the shape
@@ -162,13 +163,14 @@ theorem countingRuleModelPdf_apply (s : Species Flavor) (x Q2 : ℝ) :
 module. -/
 theorem countingRuleModelPdf_eq_weight :
     M.countingRuleModelPdf =
-      PDF.weight M.valenceModelWeight (PDF.exponentTwoModelPdf (Species Flavor)) :=
+      PDF.weight M.valenceModelWeight (PDF.momentMatchedExponentTwoModelPdf (Species Flavor)) :=
   (rfl)
 
 /-- The counting-rule model satisfies the density assumptions `PDF.Assumptions`: it is a
 non-negative weighting, species by species, of a density that does. -/
 theorem assumptions_countingRuleModelPdf : PDF.Assumptions M.countingRuleModelPdf :=
-  (PDF.assumptions_exponentTwoModelPdf (Species Flavor)).weight M.valenceModelWeight_nonneg
+  (PDF.assumptions_momentMatchedExponentTwoModelPdf (Species Flavor)).weight
+    M.valenceModelWeight_nonneg
 
 /-- The Mellin moments of the counting-rule model: the species weight times the moment
 `4 (2 n + 3) / ((n + 1) (n + 2) (n + 3) (n + 4))` of the shape `(2/3) (1 - x)^2 (1 + 5 x)`. -/
@@ -177,7 +179,8 @@ theorem mellinMoment_countingRuleModelPdf (n : ℕ) (s : Species Flavor) (Q2 : �
     PDF.mellinMoment M.countingRuleModelPdf n s Q2 =
       M.valenceModelWeight s * (4 * (2 * (n : ℝ) + 3) /
         (((n : ℝ) + 1) * ((n : ℝ) + 2) * ((n : ℝ) + 3) * ((n : ℝ) + 4))) := by
-  rw [countingRuleModelPdf, PDF.mellinMoment_weight, PDF.mellinMoment_exponentTwoModelPdf]
+  rw [countingRuleModelPdf_eq_weight, PDF.mellinMoment_weight,
+    PDF.mellinMoment_momentMatchedExponentTwoModelPdf]
 
 /-- **The counting-rule model has the number and momentum moments of the valence model**, at every
 species and every scale: the shape `(2/3) (1 - x)^2 (1 + 5 x)` integrates to `1/2` and carries
@@ -188,33 +191,29 @@ theorem mellinMoment_countingRuleModelPdf_eq_mellinMoment_valenceModelPdf_of_le_
   rw [mellinMoment_countingRuleModelPdf, mellinMoment_valenceModelPdf]
   interval_cases n <;> norm_num
 
-/-- **The counting-rule model has the valence numbers of its meson**, since the valence numbers
-are differences of its moments `n = 0`, which are those of the valence model. -/
-theorem hasValenceNumbers_countingRuleModelPdf : M.HasValenceNumbers M.countingRuleModelPdf := by
-  rw [hasValenceNumbers_iff]
-  intro i Q2
-  rw [PDF.valenceNumber_def,
-    M.mellinMoment_countingRuleModelPdf_eq_mellinMoment_valenceModelPdf_of_le_one zero_le_one,
-    M.mellinMoment_countingRuleModelPdf_eq_mellinMoment_valenceModelPdf_of_le_one zero_le_one,
-    ← PDF.valenceNumber_def]
-  exact hasValenceNumbers_iff.1 M.hasValenceNumbers_valenceModelPdf i Q2
+/-- **The counting-rule model has the valence numbers of its meson**, its shape carrying number
+density `1/2` (`hasValenceNumbers_weight_valenceModelWeight`). -/
+theorem hasValenceNumbers_countingRuleModelPdf : M.HasValenceNumbers M.countingRuleModelPdf :=
+  M.hasValenceNumbers_weight_valenceModelWeight
+    (PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf _)
 
 /-- **The counting-rule model carries the sum-rule bundle**, with the valence targets of the
 valence model, each species' target being half its weight. This is the bundle
-`PDF.sumRuleAssumptionsWeight` of the shape `(2/3) (1 - x)^2 (1 + 5 x)` at the valence model's
-weight, from which `sumRuleAssumptionsValenceModelPdf` also comes. -/
+`sumRuleAssumptionsWeightValenceModelWeight` of the shape `(2/3) (1 - x)^2 (1 + 5 x)`, of number
+density `1/2` and momentum fraction `1/6`, from which `sumRuleAssumptionsValenceModelPdf` also
+comes. -/
 def sumRuleAssumptionsCountingRuleModelPdf [Fintype Flavor] :
     PDF.SumRuleAssumptions M.countingRuleModelPdf :=
-  PDF.sumRuleAssumptionsWeight (PDF.mellinMoment_exponentTwoModelPdf_zero _)
-    (PDF.mellinMoment_exponentTwoModelPdf_one _)
-    (by rw [← Finset.sum_mul, M.sum_valenceModelWeight]; norm_num)
+  M.sumRuleAssumptionsWeightValenceModelWeight
+    (PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf _)
+    (PDF.mellinMoment_one_momentMatchedExponentTwoModelPdf _)
 
 @[simp]
 theorem sumRuleAssumptionsCountingRuleModelPdf_valenceTarget [Fintype Flavor]
     (s : Species Flavor) :
     (M.sumRuleAssumptionsCountingRuleModelPdf).valenceTarget s = M.valenceModelWeight s / 2 := by
-  rw [sumRuleAssumptionsCountingRuleModelPdf, PDF.sumRuleAssumptionsWeight_valenceTarget]
-  ring
+  rw [sumRuleAssumptionsCountingRuleModelPdf,
+    sumRuleAssumptionsWeightValenceModelWeight_valenceTarget]
 
 /-- **The momentum sum rule for the counting-rule model**: as in the valence model, the valence
 quark, the valence antiquark and the gluon carry a third of the meson's momentum each. The sum
@@ -229,8 +228,8 @@ theorem valenceDensity_countingRuleModelPdf_of_mem_Icc
     (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     PDF.valenceDensity M.countingRuleModelPdf M.valenceQuark Q2 x =
       4 / 3 * (1 - x) ^ 2 * (1 + 5 * x) := by
-  rw [countingRuleModelPdf, M.valenceDensity_weight_valenceModelWeight hM,
-    PDF.exponentTwoModelPdf_apply_of_mem_Icc _ hx]
+  rw [countingRuleModelPdf_eq_weight, M.valenceDensity_weight_valenceModelWeight hM,
+    PDF.momentMatchedExponentTwoModelPdf_apply_of_mem_Icc _ hx]
   ring
 
 /-- **The valence density of the counting-rule model has large-`x` exponent two**: for a flavoured
@@ -238,9 +237,10 @@ meson it is `(4/3) (1 - x)^2 (1 + 5 x)` on the unit interval, at every scale. -/
 theorem hasLargeXExponent_valenceDensity_countingRuleModelPdf
     (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ) :
     PDF.HasLargeXExponent (PDF.valenceDensity M.countingRuleModelPdf M.valenceQuark Q2) 2 := by
-  rw [countingRuleModelPdf]
+  rw [countingRuleModelPdf_eq_weight]
   exact M.hasLargeXExponent_valenceDensity_weight_valenceModelWeight hM
-    (PDF.hasLargeXExponent_exponentTwoModelPdf (Species Flavor) (.quark M.valenceQuark) Q2)
+    (PDF.hasLargeXExponent_momentMatchedExponentTwoModelPdf (Species Flavor)
+      (.quark M.valenceQuark) Q2)
 
 /-- **The counting-rule model satisfies the counting-rule hypothesis**, for a flavoured meson, at
 every scale. -/
