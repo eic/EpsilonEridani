@@ -80,9 +80,9 @@ meson conjugates the model (`chargeConj_valenceModelPdf`).
   `PseudoscalarMeson.sum_mellinMoment_one_valenceModelPdf`: the valence model has the valence
   numbers of its meson and obeys the momentum sum rule.
 * `PseudoscalarMeson.valenceDensity_weight_valenceModelWeight`,
-  `PseudoscalarMeson.valenceDensity_valenceModelPdf`: for a flavoured meson, the valence density of
-  a density rescaled by the valence-model weight is twice the original's valence-quark density, so
-  that of the valence model is `2 (1 - x)` on the unit interval.
+  `PseudoscalarMeson.valenceDensity_valenceModelPdf_of_mem_Icc`: for a flavoured meson, the
+  valence density of a density rescaled by the valence-model weight is twice the original's
+  valence-quark density, so that of the valence model is `2 (1 - x)` on the unit interval.
 
 ## References
 
@@ -357,8 +357,8 @@ theorem valenceDensity_weight_valenceModelWeight (hM : M.valenceQuark ≠ M.vale
 
 /-- For a flavoured meson, the valence density of the valence model is `2 (1 - x)` on the unit
 interval, at every scale. -/
-theorem valenceDensity_valenceModelPdf (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ)
-    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+theorem valenceDensity_valenceModelPdf_of_mem_Icc (hM : M.valenceQuark ≠ M.valenceAntiquark)
+    (Q2 : ℝ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     PDF.valenceDensity M.valenceModelPdf M.valenceQuark Q2 x = 2 * (1 - x) := by
   rw [valenceModelPdf_eq_weight, M.valenceDensity_weight_valenceModelWeight hM, PDF.modelPdf_apply,
     Set.indicator_of_mem hx, PDF.betaShape]
@@ -416,8 +416,8 @@ def sumRuleAssumptionsValenceModelPdf [Fintype Flavor] :
 
 @[simp]
 theorem sumRuleAssumptionsValenceModelPdf_valenceTarget [Fintype Flavor] (s : Species Flavor) :
-    (M.sumRuleAssumptionsValenceModelPdf).valenceTarget s = M.valenceModelWeight s / 2 :=
-  PDF.sumRuleAssumptionsWeightModelPdfZeroOne_valenceTarget M.sum_valenceModelWeight s
+    (M.sumRuleAssumptionsValenceModelPdf).valenceTarget s = M.valenceModelWeight s / 2 := by
+  rw [sumRuleAssumptionsValenceModelPdf, PDF.sumRuleAssumptionsWeightModelPdfZeroOne_valenceTarget]
 
 end PseudoscalarMeson
 

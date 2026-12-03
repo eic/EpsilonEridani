@@ -196,9 +196,9 @@ theorem valenceNumber_eq_integral_valenceDensity {f : Pdf (Species Flavor)} {i :
     (hq : MeasureTheory.IntegrableOn (fun x => f (.quark i) x Q2) (Set.Icc 0 1))
     (hqb : MeasureTheory.IntegrableOn (fun x => f (.antiquark i) x Q2) (Set.Icc 0 1)) :
     valenceNumber f i Q2 = ∫ x in Set.Icc (0 : ℝ) 1, valenceDensity f i Q2 x := by
-  rw [valenceNumber_def, mellinMoment, mellinMoment]
-  simp only [pow_zero, one_mul, valenceDensity_apply]
-  rw [MeasureTheory.integral_sub hq hqb]
+  rw [valenceNumber_def, mellinMoment_zero_eq_integral, mellinMoment_zero_eq_integral,
+    ← MeasureTheory.integral_sub hq hqb]
+  simp only [valenceDensity_apply]
 
 /-- Under the sum-rule bundle, the valence number of a flavour is the target value of its quark
 minus that of its antiquark, at every scale. -/

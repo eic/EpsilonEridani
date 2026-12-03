@@ -54,9 +54,10 @@ moments, so they cannot see the exponent.
 * `PseudoscalarMeson.hasLargeXExponent_valenceDensity_weight_valenceModelWeight`: for a flavoured
   meson, a density rescaled by the valence-model weight has a valence density with the large-`x`
   exponent of the original's valence-quark density.
-* `PseudoscalarMeson.valenceDensity_countingRuleModelPdf`: for a flavoured meson the valence
-  density of the counting-rule model in closed form, `(4/3) (1 - x)^2 (1 + 5 x)`; that of the
-  valence model, `2 (1 - x)`, is `PseudoscalarMeson.valenceDensity_valenceModelPdf`.
+* `PseudoscalarMeson.valenceDensity_countingRuleModelPdf_of_mem_Icc`: for a flavoured meson the
+  valence density of the counting-rule model in closed form, `(4/3) (1 - x)^2 (1 + 5 x)`; that of
+  the valence model, `2 (1 - x)`, is
+  `PseudoscalarMeson.valenceDensity_valenceModelPdf_of_mem_Icc`.
 * `PseudoscalarMeson.hasLargeXExponent_valenceDensity_valenceModelPdf`,
   `PseudoscalarMeson.hasLargeXExponent_valenceDensity_countingRuleModelPdf`: for a flavoured meson
   their valence densities have exponents one and two.
@@ -128,7 +129,8 @@ theorem hasLargeXExponent_valenceDensity_valenceModelPdf
   rw [valenceModelPdf_eq_weight]
   have h := M.hasLargeXExponent_valenceDensity_weight_valenceModelWeight hM
     (PDF.hasLargeXExponent_modelPdf (Species Flavor) 0 1 (.quark M.valenceQuark) Q2)
-  rwa [Nat.cast_one] at h
+  push_cast at h
+  exact h
 
 /-- For a flavoured meson, the valence model violates the counting-rule hypothesis at every scale:
 its valence density falls linearly at the endpoint, not quadratically. -/
@@ -210,8 +212,9 @@ def sumRuleAssumptionsCountingRuleModelPdf [Fintype Flavor] :
 @[simp]
 theorem sumRuleAssumptionsCountingRuleModelPdf_valenceTarget [Fintype Flavor]
     (s : Species Flavor) :
-    (M.sumRuleAssumptionsCountingRuleModelPdf).valenceTarget s = M.valenceModelWeight s / 2 :=
-  mul_one_div _ 2
+    (M.sumRuleAssumptionsCountingRuleModelPdf).valenceTarget s = M.valenceModelWeight s / 2 := by
+  rw [sumRuleAssumptionsCountingRuleModelPdf, PDF.sumRuleAssumptionsWeight_valenceTarget]
+  ring
 
 /-- **The momentum sum rule for the counting-rule model**: as in the valence model, the valence
 quark, the valence antiquark and the gluon carry a third of the meson's momentum each. The sum
@@ -222,8 +225,8 @@ theorem sum_mellinMoment_one_countingRuleModelPdf [Fintype Flavor] (Q2 : ℝ) :
 
 /-- For a flavoured meson, the valence density of the counting-rule model is
 `(4/3) (1 - x)^2 (1 + 5 x)` on the unit interval, at every scale. -/
-theorem valenceDensity_countingRuleModelPdf (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ)
-    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+theorem valenceDensity_countingRuleModelPdf_of_mem_Icc
+    (hM : M.valenceQuark ≠ M.valenceAntiquark) (Q2 : ℝ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     PDF.valenceDensity M.countingRuleModelPdf M.valenceQuark Q2 x =
       4 / 3 * (1 - x) ^ 2 * (1 + 5 * x) := by
   rw [countingRuleModelPdf, M.valenceDensity_weight_valenceModelWeight hM,

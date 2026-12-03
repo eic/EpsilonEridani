@@ -190,7 +190,7 @@ theorem hasLargeXExponent_exponentTwoModelPdf (i : ι) (Q2 : ℝ) :
     HasLargeXExponent (fun x => exponentTwoModelPdf ι i x Q2) 2 := by
   have h := ((hasLargeXExponent_modelPdf ι 0 2 i Q2).const_mul (k := 2 / 3) (by norm_num)).add
     ((hasLargeXExponent_modelPdf ι 1 2 i Q2).const_mul (k := 10 / 3) (by norm_num))
-  rw [Nat.cast_ofNat] at h
+  push_cast at h
   exact h.congr fun x => (exponentTwoModelPdf_apply ι i x Q2).symm
 
 end ExponentTwoModel
