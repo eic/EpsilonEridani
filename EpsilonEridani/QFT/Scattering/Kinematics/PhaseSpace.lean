@@ -179,7 +179,7 @@ private theorem map_withDensity_boost {a β : ℝ} (ha : 0 ≤ a) (hβ : |β| < 
       HasDerivWithinAt g (γ β * (1 - β * (q / √(a + q ^ 2)))) {0}ᶜ q := fun q hq =>
     (hasDerivAt_boost_single β ha (Set.mem_compl_singleton_iff.mp hq)).hasDerivWithinAt
   have key := TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul (f := w)
-    (measurableSet_singleton 0).compl (by fun_prop) hderiv hbij.injective.injOn
+    (measurableSet_singleton 0).compl hderiv hbij.injective.injOn
   rw [Set.image_compl_eq hbij, Set.image_singleton, restrict_compl_singleton,
     restrict_compl_singleton] at key
   refine (congrArg (Measure.map g) ?_).trans key
