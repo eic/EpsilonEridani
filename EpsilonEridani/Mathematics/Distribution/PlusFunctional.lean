@@ -152,7 +152,8 @@ theorem intervalIntegrable_of_plusOneMinus_integrand {φ : ℝ → ℝ}
     IntervalIntegrable φ volume 0 1 := by
   have hsub : IntervalIntegrable (fun z => φ z - φ 1) volume 0 1 :=
     (hφ.congr fun z _ => inv_mul_eq_div _ _).of_div (g := fun z => 1 - z) (by fun_prop)
-      ((Measure.ae_ne volume (1 : ℝ)).mono fun z hz => sub_ne_zero.2 (Ne.symm hz))
+      (ae_restrict_of_ae <| (Measure.ae_ne volume (1 : ℝ)).mono fun z hz =>
+        sub_ne_zero.2 (Ne.symm hz))
   exact (hsub.add (intervalIntegrable_const (c := φ 1))).congr fun z _ => sub_add_cancel _ _
 
 /-- A plus functional depends only on the almost-everywhere class of its kernel on `(0, 1]`. -/
