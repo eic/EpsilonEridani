@@ -232,8 +232,14 @@ theorem exp_neg_sub_mul_le (h : S.HasSpectralGap n₀ Δ) {n : ι} (hn : n ≠ n
   Real.exp_le_exp.2 <| neg_le_neg <|
     mul_le_mul_of_nonneg_right (by linarith [h.add_le_energy n hn]) hs
 
+/-- Relative to the ground state, no state is enhanced at a nonnegative time:
+`e^{-(E n - E₀) s} ≤ 1`. -/
+theorem exp_neg_sub_mul_le_one (h : S.HasSpectralGap n₀ Δ) (n : ι) {s : ℝ} (hs : 0 ≤ s) :
+    Real.exp (-((S.energy n - S.energy n₀) * s)) ≤ 1 :=
+  Real.exp_le_one_iff.2 <| neg_nonpos.2 <| mul_nonneg (sub_nonneg.2 (h.energy_le n)) hs
+
 /-- A pair of states other than the ground state twice is suppressed, relative to the ground
-state, by `e^{-Δ τ}` or by `e^{-Δ s}`. -/
+state, by `e^{-Δ τ} + e^{-Δ s}`. -/
 theorem exp_mul_exp_le (h : S.HasSpectralGap n₀ Δ) {p : ι × ι} (hp : p ≠ (n₀, n₀))
     {s τ : ℝ} (hs : 0 ≤ s) (hτ : 0 ≤ τ) :
     Real.exp (-((S.energy p.1 - S.energy n₀) * s)) *
@@ -241,29 +247,34 @@ theorem exp_mul_exp_le (h : S.HasSpectralGap n₀ Δ) {p : ι × ι} (hp : p ≠
       Real.exp (-(Δ * τ)) + Real.exp (-(Δ * s)) := by
   obtain ⟨n, m⟩ := p
   by_cases hm : m = n₀
-  · have hn : n ≠ n₀ := by rintro rfl; exact hp (by rw [hm])
-    calc _ ≤ Real.exp (-(Δ * s)) * 1 :=
-          mul_le_mul (h.exp_neg_sub_mul_le hn hs)
-            (Real.exp_le_one_iff.2 <| neg_nonpos.2 <| mul_nonneg (sub_nonneg.2 (h.energy_le m)) hτ)
-            (Real.exp_pos _).le (Real.exp_pos _).le
-      _ ≤ _ := by rw [mul_one]; exact le_add_of_nonneg_left (Real.exp_pos _).le
-  · calc _ ≤ 1 * Real.exp (-(Δ * τ)) :=
-          mul_le_mul
-            (Real.exp_le_one_iff.2 <| neg_nonpos.2 <| mul_nonneg (sub_nonneg.2 (h.energy_le n)) hs)
-            (h.exp_neg_sub_mul_le hm hτ)
-            (Real.exp_pos _).le zero_le_one
-      _ ≤ _ := by rw [one_mul]; exact le_add_of_nonneg_right (Real.exp_pos _).le
+  · -- only the sink-side state `n` is excited: it is suppressed by `e^{-Δ s}`
+    have hn : n ≠ n₀ := by rintro rfl; exact hp (by rw [hm])
+    exact ((mul_le_of_le_one_right (Real.exp_pos _).le (h.exp_neg_sub_mul_le_one m hτ)).trans
+      (h.exp_neg_sub_mul_le hn hs)).trans (le_add_of_nonneg_left (Real.exp_pos _).le)
+  · -- the source-side state `m` is excited: it is suppressed by `e^{-Δ τ}`
+    exact ((mul_le_of_le_one_left (Real.exp_pos _).le (h.exp_neg_sub_mul_le_one n hs)).trans
+      (h.exp_neg_sub_mul_le hm hτ)).trans (le_add_of_nonneg_right (Real.exp_pos _).le)
 
 end HasSpectralGap
 
 /-! ### The two-point correlator -/
 
+/-- Measuring an energy `a` from a reference energy `b` splits off the growth `e^{b x}`. -/
+private theorem exp_neg_sub_mul_eq_exp_neg_mul_mul_exp (a b x : ℝ) :
+    Real.exp (-((a - b) * x)) = Real.exp (-(a * x)) * Real.exp (b * x) := by
+  rw [← Real.exp_add, sub_mul, neg_sub, sub_eq_neg_add]
+
+/-- The decay `e^{-a x}` over a time `x` is the decay over a reference time `y` times the decay
+over the remaining time `x - y`. -/
+private theorem exp_neg_mul_eq_exp_neg_mul_mul_exp_neg_mul_sub (a x y : ℝ) :
+    Real.exp (-(a * x)) = Real.exp (-(a * y)) * Real.exp (-(a * (x - y))) := by
+  rw [← Real.exp_add, ← neg_add, ← mul_add, add_sub_cancel]
+
 /-- A summand of the two-point correlator, multiplied by a reference growth `e^{E t}`. -/
 private theorem twoPoint_term_mul_exp (n : ι) (E t : ℝ) :
     ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t)) * Real.exp (E * t) =
       ‖S.overlap n‖ ^ 2 * Real.exp (-((S.energy n - E) * t)) := by
-  rw [mul_assoc, ← Real.exp_add]
-  ring_nf
+  rw [exp_neg_sub_mul_eq_exp_neg_mul_mul_exp, mul_assoc]
 
 /-- For energies bounded below, the spectral sum of the two-point correlator converges at every
 time `t` after a reference time `t₀` at which it converges. -/
@@ -332,12 +343,7 @@ theorem twoPoint_mul_exp_sub_le (h : S.HasSpectralGap n₀ Δ) {t₀ : ℝ}
     split_ifs with hn
     · simp
     · -- relative to its weight at `t₀`, the state is suppressed by `e^{-(E n - E₀) (t - t₀)}`
-      have hsplit : Real.exp (-((S.energy n - S.energy n₀) * t)) =
-          Real.exp (-((S.energy n - S.energy n₀) * t₀)) *
-            Real.exp (-((S.energy n - S.energy n₀) * (t - t₀))) := by
-        rw [← Real.exp_add]
-        ring_nf
-      rw [hsplit, ← mul_assoc]
+      rw [exp_neg_mul_eq_exp_neg_mul_mul_exp_neg_mul_sub _ t t₀, ← mul_assoc]
       exact mul_le_mul_of_nonneg_left (h.exp_neg_sub_mul_le hn (sub_nonneg.2 ht)) (by positivity)
   have h₁ := hasSum_ite_sub_hasSum
     (hasSum_twoPoint_mul_exp (hasSum_twoPoint h.energy_le hZ ht).summable (S.energy n₀)) n₀
@@ -362,9 +368,10 @@ theorem tendsto_twoPoint_mul_exp (h : S.HasSpectralGap n₀ Δ) {t₀ : ℝ}
   have hK : Tendsto (fun t => ‖S.overlap n₀‖ ^ 2 +
       S.twoPointExcitedWeight n₀ t₀ * Real.exp (-(Δ * (t - t₀)))) atTop
         (𝓝 (‖S.overlap n₀‖ ^ 2)) := by
-    simpa [sub_eq_add_neg] using tendsto_const_nhds.add <| tendsto_const_nhds.mul <|
-      Real.tendsto_exp_neg_atTop_nhds_zero.comp <|
-        (tendsto_atTop_add_const_right atTop (-t₀) tendsto_id).const_mul_atTop h.pos
+    simpa only [sub_eq_add_neg, id_eq, Function.comp_apply, mul_zero, add_zero] using
+      tendsto_const_nhds.add <| tendsto_const_nhds.mul <|
+        Real.tendsto_exp_neg_atTop_nhds_zero.comp <|
+          (tendsto_atTop_add_const_right atTop (-t₀) tendsto_id).const_mul_atTop h.pos
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hK ?_ ?_
   · filter_upwards [eventually_ge_atTop t₀] with t ht
     exact sq_norm_overlap_le_twoPoint_mul_exp (hasSum_twoPoint h.energy_le hZ ht).summable n₀
@@ -386,7 +393,7 @@ private theorem threePoint_term_mul_exp (p : ι × ι) (E t τ : ℝ) :
 
 /-- The norm of a summand of the three-point correlator with a nonnegative time dependence `r`
 is the weight of its pair of states times `r`. -/
-private theorem norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul (p : ι × ι)
+theorem norm_overlap_mul_mul_conj_overlap_mul_eq_threePointWeight_mul (p : ι × ι)
     {r : ℝ} (hr : 0 ≤ r) :
     ‖S.overlap p.1 * O p.1 p.2 * conj (S.overlap p.2) * (r : ℂ)‖ =
       S.threePointWeight O p * r := by
@@ -440,10 +447,9 @@ theorem hasSum_threePointExcitedWeight [DecidableEq ι] {s₀ τ₀ : ℝ}
       (Real.exp (-((S.energy p.1 - S.energy n₀) * s₀)) *
         Real.exp (-((S.energy p.2 - S.energy n₀) * τ₀))) :=
     (hO.mul_right (Real.exp (S.energy n₀ * (s₀ + τ₀)))).congr fun p => by
-      rw [mul_assoc]
-      congr 1
-      simp only [← Real.exp_add]
-      ring_nf
+      rw [mul_assoc, exp_neg_sub_mul_eq_exp_neg_mul_mul_exp,
+        exp_neg_sub_mul_eq_exp_neg_mul_mul_exp, mul_add, Real.exp_add]
+      ring
   convert hasSum_ite_sub_hasSum h.hasSum (n₀, n₀) using 1
   simp [threePointExcitedWeight_def, threePointWeight_self]
 
@@ -499,8 +505,9 @@ theorem norm_threePoint_mul_exp_sub_le (h : S.HasSpectralGap n₀ Δ) {s₀ τ�
             Real.exp (-((S.energy p.2 - S.energy n₀) * τ₀))) *
           (Real.exp (-((S.energy p.1 - S.energy n₀) * (t - τ - s₀))) *
             Real.exp (-((S.energy p.2 - S.energy n₀) * (τ - τ₀)))) := by
-          simp only [e, ← Real.exp_add]
-          ring_nf
+          simp only [e]
+          rw [exp_neg_mul_eq_exp_neg_mul_mul_exp_neg_mul_sub _ τ τ₀,
+            exp_neg_mul_eq_exp_neg_mul_mul_exp_neg_mul_sub _ (t - τ) s₀, mul_mul_mul_comm]
       _ ≤ _ := mul_le_mul_of_nonneg_left
           (h.exp_mul_exp_le hp (sub_nonneg.2 (le_sub_iff_add_le.2 (by linarith)))
             (sub_nonneg.2 hτ)) (by positivity)
@@ -519,7 +526,7 @@ theorem tendsto_threePoint_mul_exp (h : S.HasSpectralGap n₀ Δ) {s₀ τ₀ : 
   -- the suppression `e^{-Δ (τ - τ₀)} + e^{-Δ (t - τ - s₀)}` of the excited states vanishes
   have hbound : Tendsto (fun a => S.threePointExcitedWeight O n₀ s₀ τ₀ *
       (Real.exp (-(Δ * (τ a - τ₀))) + Real.exp (-(Δ * (t a - τ a - s₀))))) l (𝓝 0) := by
-    simpa [sub_eq_add_neg] using
+    simpa only [sub_eq_add_neg, Function.comp_apply, add_zero, mul_zero] using
       ((Real.tendsto_exp_neg_atTop_nhds_zero.comp
           ((tendsto_atTop_add_const_right l (-τ₀) hτ).const_mul_atTop h.pos)).add
         (Real.tendsto_exp_neg_atTop_nhds_zero.comp
@@ -562,8 +569,8 @@ theorem norm_threePoint_div_twoPoint_sub_le (h : S.HasSpectralGap n₀ Δ) {s₀
     sq_norm_overlap_le_twoPoint_mul_exp (hasSum_twoPoint h.energy_le hZ ht).summable n₀
   have hA₂ : A - z ≤ K₂ * Real.exp (-(Δ * (t - (s₀ + τ₀)))) := twoPoint_mul_exp_sub_le h hZ ht
   have hB₃ : ‖B - (z : ℂ) * O₀‖ ≤ K₃ * c := by
-    rw [show ((z : ℝ) : ℂ) = (‖S.overlap n₀‖ : ℂ) ^ 2 by simp only [z, ofReal_pow]]
-    exact norm_threePoint_mul_exp_sub_le h hO hτ hs
+    -- push the cast through the square `z = |Z₀|²`, as in the three-point bound
+    simpa only [z, ofReal_pow] using norm_threePoint_mul_exp_sub_le h hO hτ hs
   have hK₂ : 0 ≤ K₂ := twoPointExcitedWeight_nonneg hZ n₀
   have hK₃ : 0 ≤ K₃ := threePointExcitedWeight_nonneg hO n₀
   have hc : 0 < c := by positivity
@@ -606,7 +613,7 @@ theorem tendsto_threePoint_div_twoPoint (h : S.HasSpectralGap n₀ Δ) {t₀ s�
     (hτ : Tendsto τ l atTop) (htτ : Tendsto (fun a => t a - τ a) l atTop) :
     Tendsto (fun a => S.threePoint O (t a) (τ a) / S.twoPoint (t a)) l
       (𝓝 (O n₀ n₀)) := by
-  have ht : Tendsto t l atTop := by simpa using hτ.atTop_add_atTop htτ
+  have ht : Tendsto t l atTop := (hτ.atTop_add_atTop htτ).congr fun a => add_sub_cancel _ _
   -- both correlators, with the ground-state decay divided out, tend to their ground-state terms
   have hA := (Complex.continuous_ofReal.tendsto _).comp ((tendsto_twoPoint_mul_exp h hZ).comp ht)
   have hz : ((‖S.overlap n₀‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by
