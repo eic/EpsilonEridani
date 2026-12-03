@@ -51,10 +51,8 @@ The entrywise comparison of exponential series in
 `Matrix.exp_apply_of_row_apply_eq_zero_of_ne` follows the two steps
 `Matrix.exp_series_hasSum_exp_apply` and `Matrix.exp_apply_eq_of_forall_pow_apply_eq` of
 `TauCeti.Analysis.Normed.Algebra.MatrixExponential`: the exponential series is read off at a
-single entry, and the resulting sums are compared through the entries of the powers. That
-module cannot be imported here, because it and Physlib's
-`Physlib.Mathematics.ForMathlib.DataStructures.Matrix.LieTrace` both declare `Matrix.det_exp`,
-so the argument is reproved in this file.
+single entry, and the resulting sums are compared through the entries of the powers. The
+argument is reproved here so that this module depends only on Mathlib.
 -/
 
 public section
