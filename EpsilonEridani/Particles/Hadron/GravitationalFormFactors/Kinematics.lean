@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.OnShellPair
-public import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
+public import EpsilonEridani.Relativity.Poincare.CausalityExtensions
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.GeneralizedExtensions
 public import Physlib.Relativity.LorentzGroup.Restricted.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Shift
