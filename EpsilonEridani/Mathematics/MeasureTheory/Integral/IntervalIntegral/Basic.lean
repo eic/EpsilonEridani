@@ -21,7 +21,8 @@ integrable, and this spares them a separate integrability hypothesis on `f`.
 * `IntervalIntegrable.of_div`: for functions valued in a normed division ring, `f / g` interval
   integrable, with `g` continuous on the interval and almost everywhere nonzero there, implies `f`
   interval integrable.
-* `IntervalIntegrable.of_div_id`: the case `g x = x`, for a measure without atoms at `0`.
+* `IntervalIntegrable.of_div_id`: the case `g x = x`, for a measure without atoms, so that `0`
+  carries no mass.
 -/
 
 public section
@@ -43,8 +44,9 @@ theorem of_div {𝕜 : Type*} [NormedDivisionRing 𝕜] {f g : ℝ → 𝕜}
     filter_upwards [hg₀] with x hx
     exact div_mul_cancel₀ _ hx
 
-/-- If `f x / x` is integrable on an interval, so is `f`, for a measure that gives `{0}` no
-mass: off `x = 0`, `f x` is that integrand times the factor `x`. -/
+/-- If `f x / x` is integrable on an interval, so is `f`, for a measure that gives every singleton
+zero mass: in particular `{0}` is null, and off `x = 0`, `f x` is that integrand times the factor
+`x`. -/
 theorem of_div_id {f : ℝ → ℝ} [NullSingletonClass μ]
     (h : IntervalIntegrable (fun x => f x / x) μ a b) : IntervalIntegrable f μ a b :=
   h.of_div (g := fun x => x) (by fun_prop) (ae_restrict_of_ae (Measure.ae_ne μ 0))

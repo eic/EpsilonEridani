@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Joseph Tooby-Smith. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joseph Tooby-Smith
+Authors: Joseph Tooby-Smith, The EpsilonEridani contributors
 -/
 module
 
@@ -19,6 +19,14 @@ This module introduces a minimal QCD core for DIS factorization and evolution:
 
 The content is intentionally interface-first: physically meaningful assumptions are
 explicitly separated from structural algebraic definitions.
+
+## References
+
+* Yu. L. Dokshitzer, *Calculation of the structure functions for deep inelastic scattering and
+  e⁺e⁻ annihilation by perturbation theory in quantum chromodynamics*, Sov. Phys. JETP 46 (1977)
+  641, for the supersymmetric point `C_F = C_A = 2 n_f T_F`.
+* I. Antoniadis and E. G. Floratos, *On the evolution equations of supersymmetric QCD*, Nucl.
+  Phys. B 191 (1981) 217, for the supersymmetric point and `β₀ = 3 C_A` there.
 
 -/
 

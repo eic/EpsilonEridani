@@ -22,10 +22,11 @@ the singlet kernel matrix have the same sum:
 as distributions on the momentum-fraction interval. The plus coefficients `2 C_F` and `2 C_A`
 agree, the delta coefficients `(3/2) C_F` and `β₀ / 2` agree because `β₀ = 3 C_A` there, and the
 regular parts add up to the same function. In moment space this is
-`γ_qq(N) + γ_gq(N) - γ_qg(N) - γ_gg(N) = 0` at every real `N > 1`. Unlike the momentum identities,
-which hold at `N = 2` for every choice of colour factors, it constrains the kernels at every `N`,
-though only through the combinations of their coefficients that survive at the supersymmetric
-point: it cannot tell `C_F`, `C_A` and `2 n_f T_F` apart.
+`γ_qq(N) + γ_gq(N) - 2 n_f γ_qg(N) - γ_gg(N) = 0` at every real `N > 1`, with `γ_qg` the moment of
+the per-flavour kernel `P_qg`. Unlike the momentum identities, which hold at `N = 2` for every
+choice of colour factors, it constrains the kernels at every `N`, though only through the
+combinations of their coefficients that survive at the supersymmetric point: it cannot tell `C_F`,
+`C_A` and `2 n_f T_F` apart.
 
 **Large-`N` behaviour of the diagonal moments.** For any kernel whose regular part has moments
 `O(1/N)`, the moment is `-p (log N + γ_E) + d + O(1/N)` as `N → ∞` through the natural numbers,
@@ -165,17 +166,15 @@ theorem isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_
 through the natural numbers. -/
 theorem isBigO_moment_pqq_add_two_mul_cF_mul_log_one (c : ColorFactors) :
     (fun N : ℕ => (pqq c).moment N + 2 * c.cF * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) := by
-  simpa only [pqq_plusCoeff] using isBigO_add_mul_log_one
-    ((isBigO_moment_pqq_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv
-      c).trans (tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ))
+  simpa only [pqq_plusCoeff] using (pqq c).isBigO_moment_add_plusCoeff_mul_log_one
+    (isBigO_moment_pqq_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv c)
 
 /-- **The leading large-`N` behaviour of `γ_gg`.** `γ_gg(N) = -2 C_A log N + O(1)` as `N → ∞`
 through the natural numbers. -/
 theorem isBigO_moment_pgg_add_two_mul_cA_mul_log_one (c : ColorFactors) :
     (fun N : ℕ => (pgg c).moment N + 2 * c.cA * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) := by
-  simpa only [pgg_plusCoeff] using isBigO_add_mul_log_one
-    ((isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv
-      c).trans (tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ))
+  simpa only [pgg_plusCoeff] using (pgg c).isBigO_moment_add_plusCoeff_mul_log_one
+    (isBigO_moment_pgg_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv c)
 
 end Evolution
 end Factorization
