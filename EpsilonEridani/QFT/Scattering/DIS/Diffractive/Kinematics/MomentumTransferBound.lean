@@ -184,9 +184,11 @@ theorem tMom_nonpos_of_xiLC_nonneg (hg : g.IsRefl) (L : LightConeBasis g) (K : D
 /-- Every momentum transfer below the boundary is compatible with the target-side kinematics:
 for a target `P` with non-vanishing plus momentum and `P² = M²`, any lepton momenta `k`, `k'`, a
 final mass `M_Y`, a light-cone fraction `ξ < 1` and any `t ≤ tMin M M_Y ξ`, there is a
-`DisKinematics` with incoming target `P`, lepton momenta `k`, `k'`, `P'² = M_Y²`, `Δ⁺/P⁺ = ξ` and
-momentum transfer `t`. The relative transverse momentum transfer `Δ_T - ξ P_T`
-(`deltaLostRelativeTransverse`) is taken along a transverse vector `e` with `e · e < 0`.
+`DisKinematics` with incoming target `P`, lepton momenta `k`, `k'`, `P'² = M_Y²`, `Δ⁺/P⁺ = ξ`
+and momentum transfer `t`, whose relative transverse momentum transfer `Δ_T - ξ P_T`
+(`deltaLostRelativeTransverse`) is a multiple of the given transverse vector `e` with
+`e · e < 0`, so that the conclusion fixes the direction of the transverse momentum transfer
+and not only its size.
 
 The lepton side, and hence `Q²`, is arbitrary, but the photon-side mass `M_X² = (q + Δ)²` is
 not constrained: this is not yet attainability within the diffractive physical region
@@ -195,7 +197,7 @@ theorem exists_tMom_eq_of_le_tMin (hg : g.IsRefl) (L : LightConeBasis g) {e : V}
     (he : e ∈ L.transverse) (hee : g e e < 0) {P : V} (k kPrime : V) {M MY ξ t : ℝ}
     (hp : L.plus P ≠ 0) (hM : g P P = M ^ 2) (hξ : ξ < 1) (ht : t ≤ tMin M MY ξ) :
     ∃ K : DisKinematics V, K.p = P ∧ K.k = k ∧ K.kPrime = kPrime ∧ MY2 g K = MY ^ 2 ∧
-      xiLC L K = ξ ∧ tMom g K = t := by
+      xiLC L K = ξ ∧ (∃ s : ℝ, deltaLostRelativeTransverse L K = s • e) ∧ tMom g K = t := by
   have h1ξ : 0 < 1 - ξ := sub_pos.mpr hξ
   -- The target-side momentum `P'` has plus component `(1 - ξ) P⁺`, transverse part
   -- `P'_T = (1 - ξ) P_T - s e`, so that `Δ_T - ξ P_T = s e`, and square `M_Y²`; the transverse
@@ -222,7 +224,7 @@ theorem exists_tMom_eq_of_le_tMin (hg : g.IsRefl) (L : LightConeBasis g) {e : V}
   have hw : deltaLostRelativeTransverse L K = s • e := by
     rw [deltaLostRelativeTransverse_def, hξK, deltaLost_def, hKP, hKP', map_sub, hKT, hpT]
     module
-  refine ⟨K, hKP, rfl, rfl, hMYK, hξK, ?_⟩
+  refine ⟨K, hKP, rfl, rfl, hMYK, hξK, ⟨s, hw⟩, ?_⟩
   rw [tMom_eq_tMin_xiLC_add hg L K hpK (ne_of_eq_of_ne hξK hξ.ne) hMK hMYK, hξK, hw]
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
   rw [← mul_assoc, ← sq, hs2]
@@ -247,10 +249,14 @@ theorem setOf_tMom_eq_Iic_tMin (hg : g.IsRefl) (L : LightConeBasis g)
     {t | ∃ K : DisKinematics V, K.p = P ∧ K.k = k ∧ K.kPrime = kPrime ∧ MY2 g K = MY ^ 2 ∧
       xiLC L K = ξ ∧ tMom g K = t} = Set.Iic (tMin M MY ξ) := by
   ext t
-  refine ⟨?_, exists_tMom_eq_of_le_tMin hg L he hee k kPrime hp hM hξ⟩
-  rintro ⟨K, rfl, -, -, hMY, rfl, rfl⟩
-  exact tMom_le_tMin_xiLC hg L K hp hξ hM hMY
-    (htr _ (deltaLostRelativeTransverse_mem_transverse L K))
+  refine ⟨?_, fun ht => ?_⟩
+  · rintro ⟨K, rfl, -, -, hMY, rfl, rfl⟩
+    exact tMom_le_tMin_xiLC hg L K hp hξ hM hMY
+      (htr _ (deltaLostRelativeTransverse_mem_transverse L K))
+  · -- the direction of the relative transverse transfer is not part of the characterized set
+    obtain ⟨K, hKP, hk, hk', hMY, hξK, -, htK⟩ :=
+      exists_tMom_eq_of_le_tMin hg L he hee k kPrime hp hM hξ ht
+    exact ⟨K, hKP, hk, hk', hMY, hξK, htK⟩
 
 end Kinematics
 
