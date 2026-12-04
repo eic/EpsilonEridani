@@ -23,7 +23,7 @@ The file proves two things about this integration.
   (`abs_eq_log_div_of_mul_expProfile_eq`), so it is not almost everywhere zero on the range
   (`not_ae_eq_zero_mul_expProfile_sub`, `not_ae_eq_zero_normalizedExpProfile_sub`). So a
   `t`-integrated quantity does not determine the `t`-differential one
-  (`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`).
+  (`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`, `tIntegrate_not_injective`).
 * A slope measurement restores what integration lost. Suppose the profile is a single exponential
   `A e^{-B |t|}`. If `B` is known, `A` and hence the profile follow from the integral
   (`const_eq_tIntegrate_div_tIntegrate`, `eqOn_of_expProfile_of_tIntegrate_eq`). If `B` is not
@@ -88,6 +88,7 @@ theorem tIntegrate_eq_zero_of_ge (h : tHi ≤ tLo) (f : ℝ → ℝ) : tIntegrat
   setIntegral_measure_zero f (by rw [Real.volume_Icc, ENNReal.ofReal_eq_zero, sub_nonpos]; exact h)
 
 /-- The integral of a constant profile is the width of the range times the constant. -/
+@[simp]
 theorem tIntegrate_const (h : tLo ≤ tHi) (c : ℝ) :
     tIntegrate tLo tHi (fun _ => c) = (tHi - tLo) * c := by
   rw [tIntegrate_eq_intervalIntegral h, intervalIntegral.integral_const, smul_eq_mul]
@@ -261,6 +262,19 @@ theorem tIntegrate_tNormalize_eq_one (tLo tHi : ℝ) (φ : ℝ → ℝ)
     (hφ : tIntegrate tLo tHi φ ≠ 0) : tIntegrate tLo tHi (tNormalize tLo tHi φ) = 1 := by
   rw [tNormalize_def, tIntegrate_div_const, div_self hφ]
 
+/-- On a range where the profile has zero integral, the normalised profile is zero. -/
+theorem tNormalize_eq_zero_of_tIntegrate_eq_zero {φ : ℝ → ℝ} (hφ : tIntegrate tLo tHi φ = 0) :
+    tNormalize tLo tHi φ = 0 := by
+  rw [tNormalize_def, hφ]
+  funext t
+  exact div_zero (φ t)
+
+@[fun_prop]
+theorem continuous_tNormalize {φ : ℝ → ℝ} (hφ : Continuous φ) :
+    Continuous (tNormalize tLo tHi φ) := by
+  rw [tNormalize_def]
+  exact hφ.div_const _
+
 /-- The exponential profile with slope `B`, divided by its integral over `[tLo, tHi]`. On a range of
 positive length it integrates to one (`tIntegrate_normalizedExpProfile_eq_one`); on a degenerate
 range the divisor is zero and so is the profile. -/
@@ -277,8 +291,8 @@ theorem normalizedExpProfile_apply (tLo tHi B t : ℝ) :
 @[fun_prop]
 theorem continuous_normalizedExpProfile (tLo tHi B : ℝ) :
     Continuous (normalizedExpProfile tLo tHi B) := by
-  rw [normalizedExpProfile_def, tNormalize_def]
-  exact (continuous_expProfile B).div_const _
+  rw [normalizedExpProfile_def]
+  exact continuous_tNormalize (continuous_expProfile B)
 
 /-- On a range of positive length, the normalised exponential integrates to one. -/
 @[simp]
@@ -357,6 +371,13 @@ theorem exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero (h : tLo < tHi) :
   ⟨fun t => normalizedExpProfile tLo tHi 0 t - normalizedExpProfile tLo tHi 1 t, by fun_prop,
     not_ae_eq_zero_normalizedExpProfile_sub h zero_ne_one,
     tIntegrate_normalizedExpProfile_sub_eq_zero 0 1 h⟩
+
+/-- `F₂^{D(3)}` does not determine `F₂^{D(4)}`: on a range of positive length, `tIntegrate` is not
+injective. -/
+theorem tIntegrate_not_injective (h : tLo < tHi) : ¬Function.Injective (tIntegrate tLo tHi) := by
+  obtain ⟨f, -, hf, hf₀⟩ := exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero h
+  intro hinj
+  exact hf (Filter.EventuallyEq.of_eq (hinj (hf₀.trans (tIntegrate_zero tLo tHi).symm)))
 
 /-! ## Recovery under the single-exponential hypothesis -/
 
