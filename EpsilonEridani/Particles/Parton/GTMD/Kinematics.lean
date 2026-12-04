@@ -354,7 +354,7 @@ theorem tMom_ofMomenta_eq_minkowskiProduct_sub_self {p p' : Lorentz.Vector 3}
     (hp : ⟪p, p⟫ₘ = M ^ 2) (hp' : ⟪p', p'⟫ₘ = M ^ 2) (hpos : 0 < plusComponent p)
     (hpos' : 0 < plusComponent p') :
     (ofMomenta p p' k).tMom M = ⟪p' - p, p' - p⟫ₘ := by
-  simpa [OffForwardKinematics.tMom_def, OffForwardKinematics.delta_def] using
+  simpa [OnShellPair.tMom_def, OnShellPair.delta_def] using
     tMom_ofMomenta_eq_tMom k (OffForwardKinematics.ofLightFrontMomenta hp hp' hpos hpos') 1
       (by simp)
 
