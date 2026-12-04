@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
 public import EpsilonEridani.Particles.OnShellPair
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
@@ -67,8 +68,9 @@ The bridge to the light-front components of
 `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront` is stated in the
 `OffForwardKinematics` namespace: `OffForwardKinematics.ofLightFrontMomenta` is the off-forward
 kinematics of two on-shell hadron momenta with positive plus components along the light-like
-direction `ofLightFront 0 1 0` that defines them, and, for a light-like direction with
-`⟪n, q⟫ₘ = c q⁺`, the scale is non-zero
+direction `ofLightFront 0 1 0` that defines them, whose pairings are the light-front plus
+components (`OffForwardKinematics.minkowskiProduct_n_ofLightFrontMomenta`), and, for a
+light-like direction with `⟪n, q⟫ₘ = c q⁺`, the scale is non-zero
 (`OffForwardKinematics.scale_ne_zero_of_minkowskiProduct_n_eq_mul_plusComponent`), the average
 momentum has non-zero plus component (`OffForwardKinematics.plusComponent_avgMomentum_ne_zero`)
 and the vector `w = Δ + 2 ξ P` has vanishing plus component
@@ -418,9 +420,22 @@ lemma p_ofLightFrontMomenta : (ofLightFrontMomenta hp hp' hpos hpos').p = p := (
 @[simp]
 lemma pPrime_ofLightFrontMomenta : (ofLightFrontMomenta hp hp' hpos hpos').pPrime = p' := (rfl)
 
-@[simp]
+/-- The light-like direction of `ofLightFrontMomenta`. It is not a `simp` lemma: with it in
+the simp set, the pairing `⟪(ofLightFrontMomenta ..).n, q⟫ₘ` is rewritten through this lemma
+before `minkowskiProduct_n_ofLightFrontMomenta` can fire, which would take that lemma out of
+simp-normal form. -/
 lemma n_ofLightFrontMomenta : (ofLightFrontMomenta hp hp' hpos hpos').n = ofLightFront 0 1 0 :=
   (rfl)
+
+/-- The light-like direction of `ofLightFrontMomenta` pairs with any four-momentum `q` to its
+light-front plus component: `⟪(ofLightFrontMomenta ..).n, q⟫ₘ = q⁺`. This is the defining
+property of that direction, and it is the hypothesis `⟪n, q⟫ₘ = c q⁺` of
+`scale_ne_zero_of_minkowskiProduct_n_eq_mul_plusComponent`, `plusComponent_avgMomentum_ne_zero`
+and `plusComponent_deltaOrthN_eq_zero` at scale `c = 1`. -/
+@[simp]
+lemma minkowskiProduct_n_ofLightFrontMomenta (q : Lorentz.Vector 3) :
+    ⟪(ofLightFrontMomenta hp hp' hpos hpos').n, q⟫ₘ = plusComponent q := by
+  simp [n_ofLightFrontMomenta]
 
 end
 

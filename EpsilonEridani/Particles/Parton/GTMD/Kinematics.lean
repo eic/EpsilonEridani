@@ -5,7 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics
+public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 
 /-!
@@ -21,8 +23,8 @@ it is a function of four variables, in this order:
 * the transverse momentum transfer `ΔT`,
 
 where `P = (p + p') / 2` and `Δ = p' - p`, and the transverse momenta are taken relative to `P`,
-that is, in the frame `P_T = 0`. The two transverse variables are genuine vectors of the plane
-`EuclideanSpace ℝ (Fin 2)`. This module bundles the four variables as `GTMD.Kinematics` and
+that is, in the frame `P_T = 0`. The two transverse variables are genuine vectors of the
+transverse plane `GTMD.Transverse`. This module bundles the four variables as `GTMD.Kinematics` and
 derives the invariant momentum transfer `t = Δ²` from them.
 
 The invariant `t` is not an independent variable: for a hadron of mass `M`,
@@ -87,9 +89,6 @@ namespace GTMD
 open Lorentz Lorentz.Vector EpsilonEridani.LightFront
 open GPD (tZero physicalRegion OffForwardKinematics)
 
-/-- The transverse plane. -/
-local notation "E²" => EuclideanSpace ℝ (Fin 2)
-
 /-- The light-front kinematic variables of a generalized transverse-momentum-dependent
 distribution, in the order `(x, ξ, kT, ΔT)`: the momentum fraction, the skewness, the transverse
 parton momentum and the transverse momentum transfer. The invariant momentum transfer is
@@ -101,9 +100,9 @@ structure Kinematics where
   /-- The skewness `ξ = -Δ⁺ / (2 P⁺)`. -/
   skewness : ℝ
   /-- The transverse parton momentum, relative to the average hadron momentum. -/
-  kT : E²
+  kT : Transverse
   /-- The transverse momentum transfer, relative to the average hadron momentum. -/
-  deltaT : E²
+  deltaT : Transverse
 
 namespace Kinematics
 
@@ -294,7 +293,7 @@ theorem reverse_ofMomenta : (ofMomenta p p' k).reverse = ofMomenta p' p k := by
 
 /-- The kinematics read off from four-momenta is invariant under light-front transverse boosts,
 provided the average hadron momentum has non-zero plus component. -/
-theorem ofMomenta_transverseBoost (v : E²) (hP : plusComponent p + plusComponent p' ≠ 0) :
+theorem ofMomenta_transverseBoost (v : Transverse) (hP : plusComponent p + plusComponent p' ≠ 0) :
     ofMomenta (transverseBoost v p) (transverseBoost v p') (transverseBoost v k) =
       ofMomenta p p' k := by
   have hP' : plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0 := by
@@ -356,7 +355,7 @@ theorem tMom_ofMomenta_eq_minkowskiProduct_sub_self {p p' : Lorentz.Vector 3}
     (ofMomenta p p' k).tMom M = ⟪p' - p, p' - p⟫ₘ := by
   simpa [OnShellPair.tMom_def, OnShellPair.delta_def] using
     tMom_ofMomenta_eq_tMom k (OffForwardKinematics.ofLightFrontMomenta hp hp' hpos hpos') 1
-      (by simp)
+      (fun q => by rw [OffForwardKinematics.minkowskiProduct_n_ofLightFrontMomenta, one_mul])
 
 /-- **Realisability.** A value of the GTMD kinematics is realised by a parton momentum and two
 on-shell hadron momenta of mass `M` with positive plus components exactly when `|ξ| < 1`. -/
@@ -372,7 +371,7 @@ theorem exists_ofMomenta_eq_iff :
     -- In the frame `P⁺ = 1`, `P_T = 0`: `p⁺ = 1 + ξ`, `p'⁺ = 1 - ξ`, `p_T = -ΔT / 2`,
     -- `p'_T = ΔT / 2`, and the minus components put both hadrons on the mass shell.
     set m : ℝ := M ^ 2 + ‖K.deltaT‖ ^ 2 / 4 with hm
-    have hshell (a : ℝ) (ha : 0 < a) (w : E²) (hw : ‖w‖ ^ 2 = ‖K.deltaT‖ ^ 2 / 4) :
+    have hshell (a : ℝ) (ha : 0 < a) (w : Transverse) (hw : ‖w‖ ^ 2 = ‖K.deltaT‖ ^ 2 / 4) :
         ⟪ofLightFront a (m / (2 * a)) w, ofLightFront a (m / (2 * a)) w⟫ₘ = M ^ 2 := by
       rw [minkowskiProduct_ofLightFront_self, hw, mul_div_cancel₀ _ (by positivity), hm]
       ring
