@@ -117,7 +117,7 @@ lemma fieldStrengthSq_apply (g F : Matrix n n ℝ) :
 /-- The first-order variation `G_{αβ} F^{αβ} + F_{αβ} G^{αβ}` of the invariant `F_{αβ} F^{αβ}` at
 a field strength `F` in the direction of a field strength `G`: the polarisation
 `QuadraticMap.polarBilin` of the quadratic form `fieldStrengthSq g`. For a symmetric metric the
-two terms are equal, by `Matrix.IsSymm.trace_mul_mul_mul_transpose_comm`. -/
+two terms are equal (`fieldStrengthSqDeriv_apply_of_isSymm`). -/
 def fieldStrengthSqDeriv (g : Matrix n n ℝ) : LinearMap.BilinMap ℝ (Matrix n n ℝ) ℝ :=
   (fieldStrengthSq g).polarBilin
 
@@ -131,6 +131,12 @@ lemma fieldStrengthSqDeriv_apply (g F G : Matrix n n ℝ) :
     QuadraticMap.polar, fieldStrengthSq_apply, transpose_add, Matrix.add_mul, Matrix.mul_add,
     trace_add]
   ring
+
+/-- For a symmetric metric the two terms of the variation of the invariant are equal,
+`G_{αβ} F^{αβ} = F_{αβ} G^{αβ}`, by `Matrix.IsSymm.trace_mul_mul_mul_transpose_comm`. -/
+lemma fieldStrengthSqDeriv_apply_of_isSymm {g : Matrix n n ℝ} (hg : g.IsSymm) (F G : Matrix n n ℝ) :
+    fieldStrengthSqDeriv g F G = 2 * trace (g⁻¹ * F * g⁻¹ * Gᵀ) := by
+  rw [fieldStrengthSqDeriv_apply, hg.inv.trace_mul_mul_mul_transpose_comm G F, two_mul]
 
 /-- On the diagonal the variation of the invariant is twice the invariant. -/
 lemma fieldStrengthSqDeriv_self (g F : Matrix n n ℝ) :
@@ -271,7 +277,7 @@ theorem hasDerivAt_maxwellTensor_apply (g : Matrix n n ℝ) {c : ℝ → Matrix 
     {c' : Matrix n n ℝ} {t : ℝ} (hc : ∀ i j, HasDerivAt (fun s => c s i j) (c' i j) t)
     (μ ν : n) :
     HasDerivAt (fun s => maxwellTensor g (c s) μ ν) (maxwellTensorDeriv g (c t) c' μ ν) t := by
-  have htr := hasDerivAt_trace_mul_mul_mul_transpose g⁻¹ hc hc
+  have htr := hasDerivAt_trace_mul_mul_mul_transpose g⁻¹ g⁻¹ hc hc
   simp only [maxwellTensor_apply, fieldStrengthSq_apply, maxwellTensorDeriv_apply,
     fieldStrengthSqDeriv_apply, Matrix.add_apply, Matrix.neg_apply, Matrix.smul_apply,
     smul_eq_mul]
@@ -322,9 +328,8 @@ theorem tensorDivergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm)
     simp only [transpose_apply]
   -- the trace term contracts with `g⁻¹ g = 1` to `(1/2) F^{ρβ} ∂_ν F_{ρβ}`
   have hC : fieldStrengthSqDeriv g F (G ν) = 2 * ∑ ρ, ∑ β, P ρ β * G ν ρ β := by
-    rw [fieldStrengthSqDeriv_apply, hg.inv.trace_mul_mul_mul_transpose_comm (G ν) F, ← hP_def]
+    rw [fieldStrengthSqDeriv_apply_of_isSymm hg, ← hP_def]
     simp only [trace, diag_apply, mul_apply, transpose_apply]
-    ring
   simp only [tensorDivergence_apply, Matrix.mul_smul, nonsing_inv_mul g hdet, Matrix.smul_apply,
     Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true]

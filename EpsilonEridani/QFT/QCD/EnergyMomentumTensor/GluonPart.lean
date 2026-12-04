@@ -5,8 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Field
 public import EpsilonEridani.Electromagnetism.EnergyMomentumTensor
+public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 import Mathlib.Algebra.CharP.Invertible
 
@@ -176,11 +176,21 @@ theorem isSymm_gluonPart {g : Matrix n n ℝ} (hg : g.IsSymm) (F : ι → Matrix
   rw [gluonPartDeriv_self] at h
   simpa using h.smul (2⁻¹ : ℝ)
 
+/-- The trace of the variation of the gluon part in spacetime dimension `D = card n`: the
+variation of `T_g^μ{}_μ = (D / 4 - 1) F^a_{αβ} F^{a αβ}`. -/
+theorem trace_gluonPartDeriv (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
+    trace (g⁻¹ * gluonPartDeriv g F G) = (Fintype.card n / 4 - 1) * gluonFieldSqDeriv g F G := by
+  simp only [gluonPartDeriv_apply, trace_sum, trace_maxwellTensorDeriv, gluonFieldSqDeriv_apply,
+    Finset.mul_sum]
+
 /-- The trace `T_g^μ{}_μ = (D / 4 - 1) F^a_{αβ} F^{a αβ}` of the gluon part in spacetime
-dimension `D = card n`, as an algebraic identity in the natural number `D`. -/
+dimension `D = card n`, as an algebraic identity in the natural number `D`: the diagonal case of
+`trace_gluonPartDeriv`. -/
 theorem trace_gluonPart (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
     trace (g⁻¹ * gluonPart g F) = (Fintype.card n / 4 - 1) * gluonFieldSq g F := by
-  simp only [gluonPart_apply, trace_sum, trace_maxwellTensor, gluonFieldSq_apply, Finset.mul_sum]
+  have h := trace_gluonPartDeriv g F F
+  rw [gluonPartDeriv_self, gluonFieldSqDeriv_self, Matrix.mul_smul, trace_smul, smul_eq_mul] at h
+  linear_combination h / 2
 
 /-- The trace of the gluon part vanishes exactly in four spacetime dimensions or when
 `F^a_{αβ} F^{a αβ} = 0`: tracelessness is special to four dimensions. -/
@@ -189,12 +199,6 @@ theorem trace_gluonPart_eq_zero_iff (g : Matrix n n ℝ) (F : ι → Matrix n n 
   rw [trace_gluonPart, mul_eq_zero, sub_eq_zero, div_eq_one_iff_eq (by norm_num)]
   norm_cast
 
-/-- The trace of the variation of the gluon part in spacetime dimension `D = card n`: the
-variation of `T_g^μ{}_μ = (D / 4 - 1) F^a_{αβ} F^{a αβ}`. -/
-theorem trace_gluonPartDeriv (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
-    trace (g⁻¹ * gluonPartDeriv g F G) = (Fintype.card n / 4 - 1) * gluonFieldSqDeriv g F G := by
-  simp only [gluonPartDeriv_apply, trace_sum, trace_maxwellTensorDeriv, gluonFieldSqDeriv_apply,
-    Finset.mul_sum]
 
 /-- A colour multiplet rotated by `R : Matrix ι ι ℝ`, `F^a ↦ Σ_b R_{ab} F^b`, the linear action of
 an arbitrary `R`. It is used for two actions of the gauge group. For an orthogonal `R` in the
@@ -211,29 +215,22 @@ omit [Fintype n] [DecidableEq n] in
 lemma gaugeRotate_apply (R : Matrix ι ι ℝ) (F : ι → Matrix n n ℝ) (a : ι) :
     gaugeRotate R F a = ∑ b, R a b • F b := (rfl)
 
-/-- The colour-summed contraction `F^a_{μα} g^{αβ} F^a_{νβ}` is invariant under orthogonal
-rotations of the multiplet. -/
-theorem sum_mul_inv_mul_transpose_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ)
-    {R : Matrix ι ι ℝ} (hR : R ∈ orthogonalGroup ι ℝ) (F : ι → Matrix n n ℝ) :
-    ∑ a, gaugeRotate R F a * g⁻¹ * (gaugeRotate R F a)ᵀ = ∑ a, F a * g⁻¹ * (F a)ᵀ := by
-  let B : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ :=
-    LinearMap.mk₂ ℝ (fun X Y => X * g⁻¹ * Yᵀ)
-      (by intros; simp [Matrix.add_mul])
-      (by intros; simp)
-      (by intros; simp [Matrix.mul_add])
-      (by intros; simp)
-  exact B.sum_bilin_sum_smul_of_mem_orthogonalGroup hR F F
+/-- The variation of the colour-summed invariant is invariant under orthogonal rotations of both
+multiplets. -/
+theorem gluonFieldSqDeriv_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ) {R : Matrix ι ι ℝ}
+    (hR : R ∈ orthogonalGroup ι ℝ) (F G : ι → Matrix n n ℝ) :
+    gluonFieldSqDeriv g (gaugeRotate R F) (gaugeRotate R G) = gluonFieldSqDeriv g F G := by
+  simpa only [gluonFieldSqDeriv_apply, gaugeRotate_apply] using
+    (fieldStrengthSqDeriv g).sum_bilin_sum_smul_of_mem_orthogonalGroup hR F G
 
 /-- The colour-summed invariant `F^a F^a` is invariant under orthogonal rotations of the
-multiplet. -/
+multiplet, the diagonal case of `gluonFieldSqDeriv_gaugeRotate`. -/
 theorem gluonFieldSq_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ) {R : Matrix ι ι ℝ}
     (hR : R ∈ orthogonalGroup ι ℝ) (F : ι → Matrix n n ℝ) :
     gluonFieldSq g (gaugeRotate R F) = gluonFieldSq g F := by
-  have h (G : ι → Matrix n n ℝ) :
-      gluonFieldSq g G = trace (g⁻¹ * ∑ a, G a * g⁻¹ * (G a)ᵀ) := by
-    simp only [gluonFieldSq_apply, fieldStrengthSq_apply, Matrix.mul_sum, trace_sum,
-      Matrix.mul_assoc]
-  rw [h, h, sum_mul_inv_mul_transpose_gaugeRotate g hR]
+  have h := gluonFieldSqDeriv_gaugeRotate g hR F F
+  rw [gluonFieldSqDeriv_self, gluonFieldSqDeriv_self] at h
+  exact mul_left_cancel₀ two_ne_zero h
 
 /-- The variation of the gluon part is invariant under orthogonal rotations of both multiplets. -/
 theorem gluonPartDeriv_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ) {R : Matrix ι ι ℝ}
