@@ -38,7 +38,6 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `Species.card`: there are `2 * Fintype.card Flavor + 1` species.
 * `Species.sum_univ`: a sum over all species is the quark sum, the antiquark sum and the gluon term.
 * `Species.conj_involutive`: charge conjugation is an involution.
-* `Species.conj_map`: charge conjugation commutes with every flavour relabelling.
 * `Species.image_conj_flavorPair`: charge conjugation permutes the two species of a flavour.
 * `Species.image_map_flavorPair`: a flavour relabelling carries the two species of a flavour to
   those of the relabelled flavour.
@@ -166,40 +165,10 @@ theorem map_antiquark (ρ : Flavor → Flavor') (i : Flavor) :
 @[simp]
 theorem map_gluon (ρ : Flavor → Flavor') : map ρ (gluon : Species Flavor) = gluon := (rfl)
 
-@[simp]
-theorem map_id : map (id : Flavor → Flavor) = id := by
-  funext s
-  cases s <;> rfl
-
-@[simp]
-theorem map_map {Flavor'' : Type} (ρ : Flavor → Flavor') (ρ' : Flavor' → Flavor'')
-    (s : Species Flavor) : map ρ' (map ρ s) = map (ρ' ∘ ρ) s := by
-  cases s <;> rfl
-
-/-- Charge conjugation commutes with every relabelling of the quark flavours: both act on the
-quark/antiquark label and on the flavour label separately. -/
-@[simp]
-theorem conj_map (ρ : Flavor → Flavor') (s : Species Flavor) : (map ρ s).conj = map ρ s.conj := by
-  cases s <;> rfl
-
 theorem map_involutive {ρ : Flavor → Flavor} (hρ : Function.Involutive ρ) :
     Function.Involutive (map ρ) := by
   intro s
   cases s <;> simp [hρ _]
-
-theorem map_injective {ρ : Flavor → Flavor'} (hρ : Function.Injective ρ) :
-    Function.Injective (map ρ) := by
-  intro s t hst
-  cases s <;> cases t <;> simp_all [hρ.eq_iff]
-
-theorem map_surjective {ρ : Flavor → Flavor'} (hρ : Function.Surjective ρ) :
-    Function.Surjective (map ρ) := by
-  rintro (i | i | _)
-  · obtain ⟨j, rfl⟩ := hρ i
-    exact ⟨quark j, rfl⟩
-  · obtain ⟨j, rfl⟩ := hρ i
-    exact ⟨antiquark j, rfl⟩
-  · exact ⟨gluon, rfl⟩
 
 /-- The two species of a quark flavour: its quark and its antiquark. The gluon belongs to no
 flavour, so it lies in no `flavorPair`. -/

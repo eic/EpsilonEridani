@@ -54,7 +54,6 @@ built from quark masses, the limits are exactly the degeneracy of the correspond
 * `PseudoscalarMeson.valenceNumber`: the net valence number of each flavour.
 * `PseudoscalarMeson.IsChargeConsistent`: the charge is the valence quark charge minus the
   valence antiquark charge.
-* `UpDownFlavor`: the up and the down flavour, with the isospin reflection `UpDownFlavor.swap`.
 * `piPlus`, `piMinus`, `kPlus`, `kMinus`: the charged pions and kaons over `LightFlavor`.
 * `FlavorBreaking`: the isospin-breaking parameter and the strange-light mass splitting, with
   the limits `FlavorBreaking.IsIsospinLimit` and `FlavorBreaking.IsSU3Limit`.
@@ -288,52 +287,7 @@ theorem IsChargeConsistent.sum_mul_valenceNumber [DecidableEq Flavor] [Fintype F
 
 end PseudoscalarMeson
 
-/-! ### The up and down flavours, and the charged pions and kaons -/
-
-/-- The up and the down quark flavour, the two flavours exchanged by the isospin reflection. An
-isospin multiplet, such as the pion triplet, has its valence content over these two flavours. -/
-inductive UpDownFlavor where
-  /-- The up flavour. -/
-  | up
-  /-- The down flavour. -/
-  | down
-  deriving DecidableEq
-
-namespace UpDownFlavor
-
-instance : Fintype UpDownFlavor where
-  elems := {up, down}
-  complete i := by cases i <;> simp
-
-/-- The sum of a function over the up and the down flavour is the sum of its two values. -/
-@[simp]
-theorem sum_univ {M : Type*} [AddCommMonoid M] (f : UpDownFlavor → M) :
-    ∑ i, f i = f up + f down := by
-  rw [← Finset.eq_univ_of_forall (s := {up, down}) fun i => by cases i <;> simp]
-  simp
-
-/-- The isospin reflection: it exchanges the up and the down flavour. -/
-def swap : UpDownFlavor → UpDownFlavor
-  | up => down
-  | down => up
-
-@[simp]
-theorem swap_up : swap up = down :=
-  (rfl)
-
-@[simp]
-theorem swap_down : swap down = up :=
-  (rfl)
-
-@[simp]
-theorem swap_swap (i : UpDownFlavor) : swap (swap i) = i := by
-  cases i <;> rfl
-
-/-- The isospin reflection is an involution. -/
-theorem swap_involutive : Function.Involutive swap :=
-  swap_swap
-
-end UpDownFlavor
+/-! ### The charged pions and kaons -/
 
 open EpsilonEridani.Particles.Parton (LightFlavor)
 open EpsilonEridani.Particles.Parton.LightFlavor
