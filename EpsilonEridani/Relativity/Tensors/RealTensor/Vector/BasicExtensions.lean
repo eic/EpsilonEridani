@@ -26,6 +26,15 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.Basic
   along a unit vector `n` of the spatial part `a • n` of a four-vector
   (`inner_spatialPart_eq_of_spatialPart_eq_smul`).
 
+* Component lemmas for `Physlib`'s constructor `Lorentz.Vector.ofSpatialComponent`: a purely
+  spatial vector has vanishing time component (`timeComponent_ofSpatialComponent`) and spatial
+  part `s` (`spatialPart_ofSpatialComponent`). Physlib's continuous linear map `spatialCLM`
+  evaluates to `spatialPart` (`spatialCLM_apply`).
+
+* The spatial part is `ℝ`-linear: with `spatialPart_add` and `spatialPart_sub`, also
+  `spatialPart_smul`, so the spatial part of a combination such as `(p + p') / 2` is the same
+  combination of those of `p` and `p'`.
+
 * The vector `ofTimeAndSpatial x s` has time component `x` and spatial part `s`
   (`timeComponent_ofTimeAndSpatial_eq`, `spatialPart_ofTimeAndSpatial_eq`). It is assembled from
   Physlib's `ofTemporalComponent` and `ofSpatialComponent`, and every vector arises this way from
@@ -58,12 +67,39 @@ lemma spatialPart_ofTemporalComponent {d : ℕ} (t : ℝ) :
   ext i
   simp [ofTemporalComponent, basis_apply]
 
+/-- The purely spatial vector `ofSpatialComponent s` has vanishing time component. -/
+@[simp]
+lemma timeComponent_ofSpatialComponent {d : ℕ} (s : EuclideanSpace ℝ (Fin d)) :
+    (ofSpatialComponent s : Vector d).timeComponent = 0 := by
+  simp [ofSpatialComponent, apply_sum, basis_apply]
+
+/-- The purely spatial vector `ofSpatialComponent s` has spatial part `s`. -/
+@[simp]
+lemma spatialPart_ofSpatialComponent {d : ℕ} (s : EuclideanSpace ℝ (Fin d)) :
+    (ofSpatialComponent s : Vector d).spatialPart = s := by
+  ext i
+  simp [ofSpatialComponent, apply_sum, basis_apply]
+
+/-- Physlib's continuous linear map `spatialCLM` is the spatial part. -/
+@[simp]
+lemma spatialCLM_apply {d : ℕ} (v : Vector d) : spatialCLM d v = v.spatialPart := by
+  ext i
+  exact spatialCLM_apply_eq_spatialPart v i
+
 /-- The spatial part of a difference is the difference of the spatial parts.
 
 This is not a `@[simp]` lemma: the reducible `spatialPart` head unfolds to a componentwise
 expression, which `apply_sub` already rewrites, so the simp-normal-form linter rejects it. -/
 lemma spatialPart_sub {d : ℕ} (v w : Vector d) :
     (v - w).spatialPart = v.spatialPart - w.spatialPart := by
+  ext i
+  simp
+
+/-- The spatial part of a scalar multiple is the multiple of the spatial part.
+
+This is not a `@[simp]` lemma, for the same reason as `spatialPart_sub`. -/
+lemma spatialPart_smul {d : ℕ} (c : ℝ) (v : Vector d) :
+    (c • v).spatialPart = c • v.spatialPart := by
   ext i
   simp
 
