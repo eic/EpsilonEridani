@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.RootSystem.OfBilinear
+public import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.LinearAlgebra.Transvection.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Module
@@ -29,6 +30,11 @@ vector `u` is reflective in the sense of `LinearMap.IsReflective`, and the refle
   `g u u ≠ 0`, `u` is reflective and `g.reflection u` is the corresponding `Module.reflection`.
 * `LinearMap.BilinForm.reflection_reflection_apply`, `isOrthogonal_reflection`: the reflection is
   an involution and, for symmetric `g`, a `g`-isometry (`LinearMap.IsOrthogonal`).
+* `LinearMap.BilinForm.reflection_apply_eq_self_iff`: in characteristic `≠ 2`, the reflection in
+  a non-null `u` fixes exactly the vectors `g`-orthogonal to `u`.
+* `LinearMap.BilinForm.isPairStabilizer_reflection`: for symmetric `g`, the reflection in a
+  direction `g`-orthogonal to two vectors lies in the stabilizer
+  `LinearMap.BilinForm.IsPairStabilizer` of the pair.
 * `LinearMap.BilinForm.det_reflection`: for `g u u ≠ 0` it has determinant `-1` in finite
   dimension, and `LinearMap.BilinForm.det_reflection_comp_reflection`: the composite of two
   reflections in non-null directions has determinant one.
@@ -69,6 +75,16 @@ lemma reflection_apply_self (g : BilinForm K V) (u : V) (hu : g u u ≠ 0) :
 lemma reflection_apply_of_orthogonal (g : BilinForm K V) (u v : V) (h : g u v = 0) :
     reflection g u v = v := by
   rw [reflection_apply, h, mul_zero, zero_smul, sub_zero]
+
+/-- In characteristic `≠ 2`, the reflection in a non-null `u` fixes exactly the vectors
+`g`-orthogonal to `u`. -/
+lemma reflection_apply_eq_self_iff (g : BilinForm K V) (h2 : (2 : K) ≠ 0) {u : V}
+    (hu : g u u ≠ 0) (v : V) : reflection g u v = v ↔ g u v = 0 := by
+  refine ⟨fun h ↦ ?_, g.reflection_apply_of_orthogonal u v⟩
+  rw [reflection_apply, sub_eq_self, smul_eq_zero] at h
+  rcases h with h | h
+  · simpa [h2, hu] using h
+  · simp [h] at hu
 
 /-- A non-null vector is reflective for `g` in the sense of `LinearMap.IsReflective`. -/
 lemma isReflective_of_apply_self_ne_zero (g : BilinForm K V) {u : V} (hu : g u u ≠ 0) :
@@ -130,6 +146,15 @@ lemma reflection_sub_apply_right (g : BilinForm K V) (hSymm : g.IsSymm) {u u' : 
     reflection g (u - u') u' = u :=
   (congrArg (reflection g (u - u')) (reflection_sub_apply_left g hSymm hnorm hd)).symm.trans
     (reflection_reflection_apply g (u - u') u)
+
+/-- Reflection in a direction `g`-orthogonal to both `a` and `b` is a stabilizer of the pair
+`(a, b)`. -/
+lemma isPairStabilizer_reflection (g : BilinForm K V) (hSymm : g.IsSymm) (u : V)
+    {a b : V} (hua : g u a = 0) (hub : g u b = 0) :
+    g.IsPairStabilizer a b (g.reflection u) where
+  isOrthogonal := g.isOrthogonal_reflection hSymm u
+  fixes_left := g.reflection_apply_of_orthogonal u a hua
+  fixes_right := g.reflection_apply_of_orthogonal u b hub
 
 /-- A reflection in a non-null direction of a finite-dimensional space has determinant `-1`. -/
 @[simp]
