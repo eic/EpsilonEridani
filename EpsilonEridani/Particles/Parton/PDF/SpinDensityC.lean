@@ -320,13 +320,15 @@ lemma mat_ofCollinear :
 /-- The unpolarized density of `ofCollinear f1 deltaQ h1` is `f1`. -/
 @[simp]
 lemma f1_ofCollinear : (ofCollinear f1 deltaQ h1 hS hdq).f1 = f1 := by
-  simp [f1_def, idxPP, idxPM, idxMP, idxMM]
+  simp only [f1_def, mat_ofCollinear, idxPP, idxPM, idxMP, idxMM, Matrix.of_apply,
+    Matrix.cons_val, Complex.ofReal_re]
   ring
 
 /-- The helicity density of `ofCollinear f1 deltaQ h1` is `deltaQ`. -/
 @[simp]
 lemma deltaQ_ofCollinear : (ofCollinear f1 deltaQ h1 hS hdq).deltaQ = deltaQ := by
-  simp [deltaQ_def, idxPP, idxPM, idxMP, idxMM]
+  simp only [deltaQ_def, mat_ofCollinear, idxPP, idxPM, idxMP, idxMM, Matrix.of_apply,
+    Matrix.cons_val, Complex.ofReal_re]
   ring
 
 /-- The transversity of `ofCollinear f1 deltaQ h1` is `h1`. -/
