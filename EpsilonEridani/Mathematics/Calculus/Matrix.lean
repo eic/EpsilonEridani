@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import EpsilonEridani.Mathematics.Calculus.LineDeriv
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -33,7 +33,6 @@ direction of differentiation. Pointwise statements about derivatives, such as th
 
 ## Main statements
 
-* `hasLineDerivAt_iff_hasDerivAt`: a line derivative is the derivative along the line.
 * `Matrix.hasDerivAt_mul_mul_transpose_apply`: the product rule for `a s * M * (b s)ᵀ`.
 * `Matrix.hasDerivAt_trace_mul_mul_mul_transpose`: the product rule for
   `trace (A * a s * A * (b s)ᵀ)`.
@@ -46,14 +45,6 @@ public section
 noncomputable section
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-
-/-- A line derivative of `f` at `x` in the direction `v` is the derivative of `f` along the line
-`t ↦ x + t • v` at `t = 0`. This is Mathlib's definition of `HasLineDerivAt`, stated as a lemma
-so that curve statements about `HasDerivAt` can be used for it. -/
-theorem hasLineDerivAt_iff_hasDerivAt {E F : Type*} [AddCommGroup E] [Module 𝕜 E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {f' : F} {x v : E} :
-    HasLineDerivAt 𝕜 f f' x v ↔ HasDerivAt (fun t : 𝕜 => f (x + t • v)) f' 0 :=
-  Iff.rfl
 
 namespace Matrix
 

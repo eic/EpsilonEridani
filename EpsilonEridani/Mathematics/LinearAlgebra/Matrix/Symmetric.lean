@@ -11,13 +11,16 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 # Antisymmetric matrices
 
 This file extends `Mathlib.LinearAlgebra.Matrix.Symmetric` with the entrywise form of
-antisymmetry, the counterpart of `Matrix.IsSymm.apply`. Field strengths and the generators of
-rotations are antisymmetric matrices, `Aᵀ = -A`.
+antisymmetry, the counterpart of `Matrix.IsSymm.apply`, and with the invariance of antisymmetry
+under congruence. Field strengths and the generators of rotations are antisymmetric matrices,
+`Aᵀ = -A`.
 
 ## Main results
 
 - `Matrix.apply_eq_neg_of_transpose_eq_neg`: the entries of an antisymmetric matrix change sign
   when the indices are exchanged.
+- `Matrix.transpose_transpose_mul_mul_eq_neg`: a congruence `Aᵀ * B * A` of an antisymmetric
+  matrix `B` is antisymmetric.
 -/
 
 public section
@@ -29,5 +32,14 @@ namespace Matrix
 theorem apply_eq_neg_of_transpose_eq_neg {m α : Type*} [Neg α] {A : Matrix m m α} (h : Aᵀ = -A)
     (i j : m) : A j i = -A i j := by
   simpa using Matrix.ext_iff.2 h i j
+
+/-- A congruence `Aᵀ * B * A` of an antisymmetric matrix `B` is antisymmetric. For a symmetric
+inverse metric `A = g⁻¹`, this says that raising both indices of an antisymmetric tensor keeps it
+antisymmetric. -/
+theorem transpose_transpose_mul_mul_eq_neg {m n α : Type*} [Fintype m] [CommRing α]
+    {B : Matrix m m α} (hB : Bᵀ = -B) (A : Matrix m n α) :
+    (Aᵀ * B * A)ᵀ = -(Aᵀ * B * A) := by
+  rw [transpose_mul, transpose_mul, transpose_transpose, hB, Matrix.neg_mul, Matrix.mul_neg,
+    Matrix.mul_assoc]
 
 end Matrix
