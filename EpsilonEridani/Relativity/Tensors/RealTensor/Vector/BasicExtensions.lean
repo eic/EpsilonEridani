@@ -31,6 +31,10 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.Basic
   part `s` (`spatialPart_ofSpatialComponent`). Physlib's continuous linear map `spatialCLM`
   evaluates to `spatialPart` (`spatialCLM_apply`).
 
+* The spatial part is `ℝ`-linear: with `spatialPart_add` and `spatialPart_sub`, also
+  `spatialPart_smul`, so the spatial part of a combination such as `(p + p') / 2` is the same
+  combination of those of `p` and `p'`.
+
 * The vector `ofTimeAndSpatial x s` has time component `x` and spatial part `s`
   (`timeComponent_ofTimeAndSpatial_eq`, `spatialPart_ofTimeAndSpatial_eq`). It is assembled from
   Physlib's `ofTemporalComponent` and `ofSpatialComponent`, and every vector arises this way from
@@ -88,6 +92,14 @@ This is not a `@[simp]` lemma: the reducible `spatialPart` head unfolds to a com
 expression, which `apply_sub` already rewrites, so the simp-normal-form linter rejects it. -/
 lemma spatialPart_sub {d : ℕ} (v w : Vector d) :
     (v - w).spatialPart = v.spatialPart - w.spatialPart := by
+  ext i
+  simp
+
+/-- The spatial part of a scalar multiple is the multiple of the spatial part.
+
+This is not a `@[simp]` lemma, for the same reason as `spatialPart_sub`. -/
+lemma spatialPart_smul {d : ℕ} (c : ℝ) (v : Vector d) :
+    (c • v).spatialPart = c • v.spatialPart := by
   ext i
   simp
 
