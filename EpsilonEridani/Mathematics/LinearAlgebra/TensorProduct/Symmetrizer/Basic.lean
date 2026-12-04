@@ -259,7 +259,7 @@ theorem antisymmetrizer_apply_eq_self_iff (x : M ⊗[R] M) :
   rw [mem_antisymmetricTensors]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have := congr($(comm_mul_antisymmetrizer R M) x)
-    rwa [Module.End.mul_apply, LinearMap.neg_apply, h, LinearEquiv.coe_coe] at this
+    rwa [mul_apply_eq_comp, LinearMap.neg_apply, h, LinearEquiv.coe_coe] at this
   · rw [antisymmetrizer_apply, h, sub_neg_eq_add, ← two_smul R x, invOf_smul_smul]
 
 /-- The symmetrizer fixes exactly the symmetric tensors. -/
@@ -268,7 +268,7 @@ theorem symmetrizer_apply_eq_self_iff (x : M ⊗[R] M) :
   rw [mem_symmetricTensors]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have := congr($(comm_mul_symmetrizer R M) x)
-    rwa [Module.End.mul_apply, h, LinearEquiv.coe_coe] at this
+    rwa [mul_apply_eq_comp, h, LinearEquiv.coe_coe] at this
   · rw [symmetrizer_apply, h, ← two_smul R x, invOf_smul_smul]
 
 variable (R M)
