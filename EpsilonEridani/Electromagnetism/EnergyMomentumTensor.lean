@@ -9,7 +9,7 @@ public import EpsilonEridani.Mathematics.Calculus.Matrix
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
-public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+public import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.Basic
 public import Physlib.Relativity.MinkowskiMatrix
 
 /-!
@@ -51,10 +51,14 @@ a statement about `F` and `G` at one point.
 ## Main definitions
 
 * `fieldStrengthSq g`: the invariant `F_{αβ} F^{αβ}`, a quadratic form in the field strength.
-* `fieldStrengthSqDeriv g F G`: its variation at `F` in the direction `G`.
+* `fieldStrengthSqDeriv g F G`: its variation at `F` in the direction `G`, twice the invariant on
+  the diagonal (`fieldStrengthSqDeriv_self`).
 * `maxwellTensor g`: the energy-momentum tensor, a quadratic map of the field strength.
 * `maxwellTensorDeriv g F G`: its variation at `F` in the direction `G`, the polarisation
-  `QuadraticMap.polarBilin` of `maxwellTensor g`.
+  `QuadraticMap.polarBilin` of `maxwellTensor g`, twice the tensor on the diagonal
+  (`maxwellTensorDeriv_self`).
+* `forceDensity g F J`: the force density `F_{να} g^{αβ} J_β` of a field strength `F` on a
+  current `J`.
 
 ## Main statements
 
@@ -69,10 +73,10 @@ a statement about `F` and `G` at one point.
   field strengths is `maxwellTensorDeriv`, which is a symmetric tensor
   (`isSymm_maxwellTensorDeriv`) and has the trace (`trace_maxwellTensorDeriv`) and transformation
   law (`maxwellTensorDeriv_equivariant`) of the tensor. The symmetry, trace and transformation law
-  of the tensor itself are their diagonal cases, by `QuadraticMap.polar_self`.
+  of the tensor itself are their diagonal cases, by `maxwellTensorDeriv_self`.
 * `tensorDivergence_maxwellTensorDeriv`: for an antisymmetric `F`, the divergence of the
   variation of the tensor along antisymmetric `G ρ` obeying the Bianchi identity is minus the
-  force density `EpsilonEridani.forceDensity g F J = F_{να} J^α` with `J = ∂^ρ G_{ρ·}`, the
+  force density `forceDensity g F J = F_{να} J^α` with `J = ∂^ρ G_{ρ·}`, the
   negative of the Lorentz force density when `G ρ = ∂_ρ F`.
 
 ## References
@@ -128,6 +132,11 @@ lemma fieldStrengthSqDeriv_apply (g F G : Matrix n n ℝ) :
     trace_add]
   ring
 
+/-- On the diagonal the variation of the invariant is twice the invariant. -/
+lemma fieldStrengthSqDeriv_self (g F : Matrix n n ℝ) :
+    fieldStrengthSqDeriv g F F = 2 * fieldStrengthSq g F := by
+  rw [fieldStrengthSqDeriv_eq_polarBilin, QuadraticMap.polarBilin_self, smul_eq_mul]
+
 /-! ### The tensor and its variation -/
 
 /-- The energy-momentum tensor `T_{μν} = - F_{μα} g^{αβ} F_{νβ} + (1/4) g_{μν} F_{αβ} F^{αβ}`
@@ -156,8 +165,8 @@ direction of a field strength `G`,
 
 It is the polarisation `QuadraticMap.polarBilin` of the quadratic map `maxwellTensor g`, so
 `QuadraticMap.map_add` makes it the cross term of `maxwellTensor g (F + G)`,
-`QuadraticMap.polar_comm` makes it symmetric in `F` and `G`, and `QuadraticMap.polar_self` makes
-it twice the tensor on the diagonal. It is the derivative of the tensor along any differentiable
+`QuadraticMap.polar_comm` makes it symmetric in `F` and `G`, and it is twice the tensor on the
+diagonal (`maxwellTensorDeriv_self`). It is the derivative of the tensor along any differentiable
 family of field strengths (`hasDerivAt_maxwellTensor_apply`). -/
 def maxwellTensorDeriv (g : Matrix n n ℝ) : LinearMap.BilinMap ℝ (Matrix n n ℝ) (Matrix n n ℝ) :=
   (maxwellTensor g).polarBilin
@@ -174,6 +183,11 @@ lemma maxwellTensorDeriv_apply (g F G : Matrix n n ℝ) :
     transpose_add, Matrix.add_mul, Matrix.mul_add, trace_add]
   module
 
+/-- On the diagonal the variation of the energy-momentum tensor is twice the tensor. -/
+lemma maxwellTensorDeriv_self (g F : Matrix n n ℝ) :
+    maxwellTensorDeriv g F F = (2 : ℝ) • maxwellTensor g F := by
+  rw [maxwellTensorDeriv_eq_polarBilin, QuadraticMap.polarBilin_self]
+
 /-- The variation of the energy-momentum tensor is a symmetric tensor for a symmetric metric. -/
 theorem isSymm_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (F G : Matrix n n ℝ) :
     (maxwellTensorDeriv g F G).IsSymm := by
@@ -185,8 +199,7 @@ whatever the field strength: the diagonal case of `isSymm_maxwellTensorDeriv`. -
 theorem isSymm_maxwellTensor {g : Matrix n n ℝ} (hg : g.IsSymm) (F : Matrix n n ℝ) :
     (maxwellTensor g F).IsSymm := by
   have h := isSymm_maxwellTensorDeriv hg F F
-  rw [maxwellTensorDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply,
-    QuadraticMap.polar_self, ← Nat.cast_smul_eq_nsmul ℝ] at h
+  rw [maxwellTensorDeriv_self] at h
   simpa using h.smul (2⁻¹ : ℝ)
 
 /-- The trace of the variation of the energy-momentum tensor, in spacetime dimension
@@ -209,9 +222,8 @@ strength, in spacetime dimension `D = card n`: the diagonal case of `trace_maxwe
 theorem trace_maxwellTensor (g F : Matrix n n ℝ) :
     trace (g⁻¹ * maxwellTensor g F) = (Fintype.card n / 4 - 1) * fieldStrengthSq g F := by
   have h := trace_maxwellTensorDeriv g F F
-  simp only [maxwellTensorDeriv_eq_polarBilin, fieldStrengthSqDeriv_eq_polarBilin,
-    QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self, Matrix.mul_smul, trace_smul] at h
-  rw [nsmul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat] at h
+  rw [maxwellTensorDeriv_self, fieldStrengthSqDeriv_self, Matrix.mul_smul, trace_smul,
+    smul_eq_mul] at h
   linear_combination h / 2
 
 /-- The invariant `F_{αβ} F^{αβ}` is unchanged by a transformation preserving the metric. -/
@@ -237,12 +249,20 @@ theorem maxwellTensor_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ 
     (F : Matrix n n ℝ) :
     maxwellTensor g (Λᵀ * F * Λ) = Λᵀ * maxwellTensor g F * Λ := by
   have h := maxwellTensorDeriv_equivariant hΛ F F
-  simp only [maxwellTensorDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply,
-    QuadraticMap.polar_self, Matrix.mul_smul, Matrix.smul_mul] at h
-  rw [← Nat.cast_smul_eq_nsmul ℝ, ← Nat.cast_smul_eq_nsmul ℝ] at h
+  rw [maxwellTensorDeriv_self, maxwellTensorDeriv_self, Matrix.mul_smul, Matrix.smul_mul] at h
   exact smul_right_injective _ two_ne_zero h
 
 /-! ### Derivatives and the divergence -/
+
+/-- The force density `f_ν = F_{να} g^{αβ} J_β` that a field strength `F` with lower indices
+exerts on a current `J` with a lower index. For the electromagnetic field strength and the
+electric current it is the Lorentz force density `F_{να} J^α`. -/
+def forceDensity {R : Type*} [CommRing R] (g F : Matrix n n R) (J : n → R) : n → R :=
+  F *ᵥ g⁻¹ *ᵥ J
+
+@[simp]
+lemma forceDensity_def {R : Type*} [CommRing R] (g F : Matrix n n R) (J : n → R) :
+    forceDensity g F J = F *ᵥ g⁻¹ *ᵥ J := (rfl)
 
 /-- The energy-momentum tensor of a differentiable family of field strengths is differentiable,
 with derivative the variation `maxwellTensorDeriv` in the direction of the derivative of the
@@ -264,8 +284,9 @@ antisymmetric field strength and `G ρ` antisymmetric matrices obeying the Bianc
 `G_{ρμν} + G_{μνρ} + G_{νρμ} = 0`, as the derivatives `G ρ = ∂_ρ F` of a field strength derived
 from a potential, `F = dA`, do; for other `F` it is a genuine hypothesis. Then
 the divergence of the variation of the energy-momentum tensor along them is minus the force
-density `forceDensity g F J = F_{να} g^{αβ} J_β`, where `J = ∂^ρ G_{ρ·}` is the source of the
-inhomogeneous field equation. When `G ρ = ∂_ρ F` are the partial derivatives of a field strength,
+density `forceDensity g F J = F_{να} g^{αβ} J_β`, where `J = ∂^ρ G_{ρ·}` is the divergence of
+`G`, which the inhomogeneous Maxwell equation identifies with the electric current; no field
+equation is assumed. When `G ρ = ∂_ρ F` are the partial derivatives of a field strength,
 the variation along them is `∂_ρ T` by `hasDerivAt_maxwellTensor_apply`, and the statement
 becomes Maxwell's `∂^μ T_{μν} = - F_{να} J^α`, the negative of the Lorentz force density. For a
 degenerate metric both sides vanish, since then `g⁻¹ = 0`. -/
@@ -282,7 +303,7 @@ theorem tensorDivergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm)
   set P := g⁻¹ * F * g⁻¹ with hP_def
   have hP : Pᵀ = -P := by
     simpa only [hg.inv.eq] using transpose_transpose_mul_mul_eq_neg hF g⁻¹
-  -- the term `- G_{ρα} g^{αβ} F_{νβ}` is the force density, by
+  -- the term `- G_{ρα} g^{αβ} F_{νβ}` contracts to the force density, by
   -- `tensorDivergence_mul_inv_mul_transpose`; the other two terms cancel
   have hsplit : (fun ρ => maxwellTensorDeriv g F (G ρ)) =
       -(fun ρ => G ρ * g⁻¹ * Fᵀ) +
@@ -291,7 +312,7 @@ theorem tensorDivergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm)
     simp only [maxwellTensorDeriv_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
     abel
   rw [hsplit, map_add, map_neg, tensorDivergence_mul_inv_mul_transpose hg.inv, map_sub,
-    add_eq_left, sub_eq_zero]
+    forceDensity_def, add_eq_left, sub_eq_zero]
   funext ν
   -- the term `- F_{ρα} g^{αβ} G_{νβ}` contracts to `- F^{ρβ} ∂_ρ F_{νβ}`
   have hB : ∑ ρ, (g⁻¹ * (F * g⁻¹ * (G ρ)ᵀ)) ρ ν = ∑ ρ, ∑ β, P ρ β * G ρ ν β := by
@@ -301,8 +322,7 @@ theorem tensorDivergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm)
     simp only [transpose_apply]
   -- the trace term contracts with `g⁻¹ g = 1` to `(1/2) F^{ρβ} ∂_ν F_{ρβ}`
   have hC : fieldStrengthSqDeriv g F (G ν) = 2 * ∑ ρ, ∑ β, P ρ β * G ν ρ β := by
-    rw [fieldStrengthSqDeriv_apply, hg.inv.trace_mul_mul_mul_transpose_comm (G ν) F,
-      show g⁻¹ * F * g⁻¹ * (G ν)ᵀ = P * (G ν)ᵀ from rfl]
+    rw [fieldStrengthSqDeriv_apply, hg.inv.trace_mul_mul_mul_transpose_comm (G ν) F, ← hP_def]
     simp only [trace, diag_apply, mul_apply, transpose_apply]
     ring
   simp only [tensorDivergence_apply, Matrix.mul_smul, nonsing_inv_mul g hdet, Matrix.smul_apply,

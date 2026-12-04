@@ -21,8 +21,8 @@ indices, and its full contraction `trace (g⁻¹ * X * g⁻¹ * Yᵀ)` is invari
 The case `g = 1` is the orthogonal group. Rotating a family `x : ι → M` of vectors in a module by
 an orthogonal matrix `A`, `x a ↦ ∑ b, A a b • x b`, leaves every sum `∑ a, B (x a) (y a)` of a
 bilinear map `B` invariant. Its Lie algebra consists of the antisymmetric matrices `ωᵀ = -ω`, and
-the infinitesimal rotation `x a ↦ ∑ b, ω a b • x b` leaves `∑ a, B (x a) (x a)` invariant to first
-order when `B` is symmetric.
+the infinitesimal rotation `x a ↦ x a + ∑ b, ω a b • x b` leaves `∑ a, B (x a) (x a)` invariant to
+first order when `B` is symmetric.
 
 For sesquilinear forms the analogue of the transformed Gram matrix `Λᵀ * g * Λ` is
 `Sᴴ * A * S`: transforming both arguments of `star x ⬝ᵥ A *ᵥ y` by `S` replaces `A` by it.

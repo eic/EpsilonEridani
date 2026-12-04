@@ -27,13 +27,11 @@ this is the step that turns the divergence of an energy-momentum tensor into a f
 ## Main definitions
 
 * `tensorDivergence g dX`: the divergence `∂^ρ X_{ρν}` of a tensor with partial derivatives `dX`.
-* `forceDensity g F J`: the force density `F_{να} g^{αβ} J_β` of a field strength `F` on a
-  current `J`.
 
 ## Main statements
 
 * `tensorDivergence_mul_inv_mul_transpose`: the divergence of `X_{ρα} g^{αβ} Y_{νβ}` in the index
-  `ρ` is the force density of `Y` on the divergence of `X`.
+  `ρ` is `Y_{να} g^{αβ} ∂^ρ X_{ρβ}`, the contraction of `Y` with the divergence of `X`.
 * `sum_sum_mul_eq_two_mul_of_bianchi`: the Bianchi identity contracted with an antisymmetric `P`,
   `P^{ρβ} G_{νρβ} = 2 P^{ρβ} G_{ρνβ}`.
 -/
@@ -59,28 +57,18 @@ def tensorDivergence [DecidableEq n] (g : Matrix n n R) : (n → Matrix n n R) �
 lemma tensorDivergence_apply [DecidableEq n] (g : Matrix n n R) (dX : n → Matrix n n R) (ν : n) :
     tensorDivergence g dX ν = ∑ ρ, (g⁻¹ * dX ρ) ρ ν := (rfl)
 
-/-- The force density `f_ν = F_{να} g^{αβ} J_β` that a field strength `F` with lower indices
-exerts on a current `J` with a lower index. For the electromagnetic field strength and the
-electric current it is the Lorentz force density `F_{να} J^α`. -/
-def forceDensity [DecidableEq n] (g F : Matrix n n R) (J : n → R) : n → R :=
-  F *ᵥ g⁻¹ *ᵥ J
-
-@[simp]
-lemma forceDensity_def [DecidableEq n] (g F : Matrix n n R) (J : n → R) :
-    forceDensity g F J = F *ᵥ g⁻¹ *ᵥ J := (rfl)
-
 /-- The divergence in the index `ρ` of the contraction `X_{ρα} g^{αβ} Y_{νβ}` of a family `X ρ`
-with a fixed tensor `Y` is the force density of `Y` on the divergence of `X`,
+with a fixed tensor `Y` is the contraction of `Y` with the divergence of `X`,
 `∂^ρ (X_{ρα} g^{αβ} Y_{νβ}) = Y_{να} g^{αβ} ∂^ρ X_{ρβ}`, for a symmetric inverse metric. -/
 theorem tensorDivergence_mul_inv_mul_transpose [DecidableEq n] {g : Matrix n n R}
     (hg : g⁻¹.IsSymm) (X : n → Matrix n n R) (Y : Matrix n n R) :
-    tensorDivergence g (fun ρ => X ρ * g⁻¹ * Yᵀ) = forceDensity g Y (tensorDivergence g X) := by
+    tensorDivergence g (fun ρ => X ρ * g⁻¹ * Yᵀ) = Y *ᵥ g⁻¹ *ᵥ tensorDivergence g X := by
   funext ν
   have e (ρ : n) : g⁻¹ * (X ρ * g⁻¹ * Yᵀ) = (g⁻¹ * X ρ) * (g⁻¹ * Yᵀ) := by
     simp only [Matrix.mul_assoc]
   have hT (β : n) : (g⁻¹ * Yᵀ) β ν = (Y * g⁻¹) ν β := by
     rw [← transpose_apply (g⁻¹ * Yᵀ), transpose_mul, transpose_transpose, hg.eq]
-  rw [forceDensity_def, mulVec_mulVec, tensorDivergence_apply]
+  rw [mulVec_mulVec, tensorDivergence_apply]
   simp only [e, mul_apply (M := g⁻¹ * X _) (N := g⁻¹ * Yᵀ), hT, mulVec, dotProduct,
     tensorDivergence_apply]
   rw [Finset.sum_comm]
