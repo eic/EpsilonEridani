@@ -26,6 +26,8 @@ leading-order splitting kernels of collinear evolution are cubic polynomials, po
 * `EpsilonEridani.integral_poly_mul_rpow`: the integral of a polynomial, given by its
   coefficients `a 0, …, a (n - 1)`, times `z ^ s` over `[0, 1]`, for `s > -1`.
 * `EpsilonEridani.integral_cubic_mul_rpow`: its cubic case.
+* `EpsilonEridani.setIntegral_Ico_zero_pow`: the natural-exponent power integral
+  `∫_[0,y) xⁿ dx = yⁿ⁺¹/(n + 1)` as a set integral, for `0 ≤ y`.
 -/
 
 public section
@@ -70,5 +72,13 @@ theorem integral_cubic_mul_rpow (a₀ a₁ a₂ a₃ : ℝ) {s : ℝ} (hs : -1 <
     add_zero] at h
   rw [h]
   ring
+
+/-- The power integral `∫_[0,y) dx xⁿ = yⁿ⁺¹/(n + 1)` as a set integral, for `0 ≤ y`: the
+`Set.Ico` form of Mathlib's interval-integral `integral_pow`. -/
+theorem setIntegral_Ico_zero_pow {y : ℝ} (hy : 0 ≤ y) (n : ℕ) :
+    (∫ x in Set.Ico (0 : ℝ) y, x ^ n) = y ^ (n + 1) / (n + 1) := by
+  rw [integral_Ico_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hy, integral_pow]
+  simp
 
 end EpsilonEridani

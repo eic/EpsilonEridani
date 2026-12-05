@@ -5,6 +5,7 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
+public import EpsilonEridani.Mathematics.Calculus.IntegralRpow
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Basic
 /-!
 
@@ -169,6 +170,11 @@ by a null set, so the value is unchanged. -/
 def g2WW (G : StructureFunctions) (x Q2 : ℝ) : ℝ :=
   -G.g1 x Q2 + ∫ y in Set.Ioc x 1, G.g1 y Q2 / y
 
+/-- The defining formula of `g2WW`: `g₂^WW(x, Q²) = −g₁(x, Q²) + ∫_(x,1] (dy / y) g₁(y, Q²)`. -/
+lemma g2WW_apply (G : StructureFunctions) (x Q2 : ℝ) :
+    g2WW G x Q2 = -G.g1 x Q2 + ∫ y in Set.Ioc x 1, G.g1 y Q2 / y :=
+  rfl
+
 /-- The Wandzura-Wilczek structure-function pair built from a given `g₁`: the same `g₁`,
 and `g₂` replaced by its twist-2 Wandzura-Wilczek expression. -/
 def wandzuraWilczek (G : StructureFunctions) : StructureFunctions where
@@ -223,13 +229,6 @@ lemma WandzuraWilczekAssumptions.prod_integrable_pow
   rw [norm_pow, Real.norm_of_nonneg hp.1.1]
   exact pow_le_one₀ hp.1.1 hp.1.2
 
-/-- The power integral `∫_[0,y) dx xⁿ = yⁿ⁺¹/(n + 1)` as a set integral, for `0 ≤ y`. -/
-private lemma setIntegral_Ico_zero_pow {y : ℝ} (hy : 0 ≤ y) (n : ℕ) :
-    (∫ x in Set.Ico (0 : ℝ) y, x ^ n) = y ^ (n + 1) / (n + 1) := by
-  rw [MeasureTheory.integral_Ico_eq_integral_Ioo, ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
-    ← intervalIntegral.integral_of_le hy, integral_pow]
-  simp
-
 /-- Fubini on the triangle `{(x, y) : 0 ≤ x ≤ 1, x < y ≤ 1}` with the weight `xⁿ`: integrating
 `xⁿ` times the Wandzura-Wilczek tail over `x ∈ [0, 1]` and swapping the order of integration
 replaces the inner `x`-integral by `∫_[0,y) dx xⁿ = yⁿ⁺¹/(n + 1)`.
@@ -242,6 +241,15 @@ lemma integral_pow_mul_tail_swap
     (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * ∫ y in Set.Ioc x 1, G.g1 y Q2 / y)
       = ∫ y in Set.Icc (0 : ℝ) 1, G.g1 y Q2 / y * (y ^ (n + 1) / (n + 1)) := by
   have hIcc : MeasurableSet (Set.Icc (0 : ℝ) 1) := measurableSet_Icc
+  -- An `if` against `0` under the integral over `Icc 0 1` cuts the domain down to where the
+  -- condition holds; both the `y`-side in (1) and the `x`-side in (3) use this.
+  have hite : ∀ (p : ℝ → Prop) [DecidablePred p], MeasurableSet {z | p z} → ∀ f : ℝ → ℝ,
+      (∫ z in Set.Icc (0 : ℝ) 1, if p z then f z else 0)
+        = ∫ z in Set.Icc (0 : ℝ) 1 ∩ {z | p z}, f z := by
+    intro p _ hp f
+    rw [← MeasureTheory.setIntegral_indicator hp]
+    refine MeasureTheory.setIntegral_congr_fun hIcc fun z _ => ?_
+    by_cases h : p z <;> simp [h]
   -- (1) For `0 ≤ x` the tail `Ioc x 1` is exactly the part of `Icc 0 1` above `x`, so the
   -- inner integral can be taken over the *fixed* set `Icc 0 1` against an `if`. That is
   -- what makes the product measure in `prod_integrable` the right one for Fubini.
@@ -257,9 +265,7 @@ lemma integral_pow_mul_tail_swap
       simp only [Set.mem_inter_iff, Set.mem_Icc, Set.mem_ofPred_eq, Set.mem_Ioc]
       exact ⟨fun h => ⟨h.2, h.1.2⟩, fun h => ⟨⟨hx.1.trans h.1.le, h.2⟩, h.1⟩⟩
     simp only [MeasureTheory.integral_const_mul]
-    rw [← hset, ← MeasureTheory.setIntegral_indicator hmeas]
-    refine congrArg (x ^ n * ·) (MeasureTheory.setIntegral_congr_fun hIcc fun y _ => ?_)
-    by_cases h : x < y <;> simp [h]
+    rw [hite (fun y => x < y) hmeas, hset]
   rw [MeasureTheory.setIntegral_congr_fun hIcc step1]
   -- (2) Fubini on the product of the two restricted measures; the weighted integrand is
   -- integrable by `prod_integrable_pow`.
@@ -272,12 +278,9 @@ lemma integral_pow_mul_tail_swap
     ext x
     simp only [Set.mem_inter_iff, Set.mem_Icc, Set.mem_ofPred_eq, Set.mem_Ico]
     exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, h.2.le.trans hy.2⟩, h.2⟩⟩
-  have hind : (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * (if x < y then G.g1 y Q2 / y else 0))
-      = ∫ x in Set.Icc (0 : ℝ) 1 ∩ {x : ℝ | x < y}, x ^ n * (G.g1 y Q2 / y) := by
-    rw [← MeasureTheory.setIntegral_indicator hmeas2]
-    exact MeasureTheory.setIntegral_congr_fun hIcc fun x _ => by
-      by_cases h : x < y <;> simp [h]
-  rw [hind, hset2, MeasureTheory.integral_mul_const, setIntegral_Ico_zero_pow hy.1]
+  simp only [mul_ite, mul_zero]
+  rw [hite (fun x => x < y) hmeas2, hset2, MeasureTheory.integral_mul_const,
+    setIntegral_Ico_zero_pow hy.1]
   ring
 
 /-- Integrating `xⁿ` times the Wandzura-Wilczek tail over `[0, 1]` returns the `n`-th
@@ -320,7 +323,7 @@ theorem integral_pow_mul_g2WW
     (continuous_pow n).continuousOn
   have h1 := hWW.g1_integrableOn.continuousOn_mul hcont isCompact_Icc
   have h2 := hWW.tail_integrableOn.continuousOn_mul hcont isCompact_Icc
-  simp only [g2WW, mul_add, mul_neg]
+  simp only [g2WW_apply, mul_add, mul_neg]
   rw [MeasureTheory.integral_add (f := fun x => -(x ^ n * G.g1 x Q2)) h1.neg h2,
     MeasureTheory.integral_neg, integral_pow_mul_tail G Q2 hWW n]
   field_simp
@@ -412,7 +415,7 @@ lemma integral_tail_modelG1 (Q2 : ℝ) {x : ℝ} (hx : x ≤ 1) :
 a continuous function. -/
 lemma integrable_modelG1 (Q2 : ℝ) :
     MeasureTheory.Integrable (fun x : ℝ => modelStructureFunctions.g1 x Q2) := by
-  change MeasureTheory.Integrable (Set.indicator (Set.Icc (0 : ℝ) 1) id)
+  simp only [modelStructureFunctions_g1_apply]
   exact (MeasureTheory.integrable_indicator_iff measurableSet_Icc).mpr
     continuous_id.integrableOn_Icc
 
@@ -534,8 +537,7 @@ lemma g2WW_modelStructureFunctions_of_neg {x : ℝ} (hx : x < 0) (Q2 : ℝ) :
   have hg1 : modelStructureFunctions.g1 x Q2 = 0 := by
     have hIcc : x ∉ Set.Icc (0 : ℝ) 1 := fun hm => absurd hm.1 (not_le.mpr hx)
     simp [hIcc]
-  simp only [g2WW]
-  rw [hg1, integral_tail_modelG1 Q2 hx1, max_eq_right hx.le]
+  rw [g2WW_apply, hg1, integral_tail_modelG1 Q2 hx1, max_eq_right hx.le]
   ring
 
 /-! ## F. Remaining targets
