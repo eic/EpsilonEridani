@@ -58,7 +58,11 @@ PhyslibAlpha's spin-`n/2` representation `standard n` lives on `StandardSl2Modul
 `standard 1` its components are again `σ1 / 2, σ2 / 2, σ3 / 2`
 (`PhyslibAlpha.Sl2.toMatrix'_standard_one_Jx`, `toMatrix'_standard_one_Jy`,
 `toMatrix'_standard_one_Jz`, in `PhyslibAlpha.QuantumMechanics.AngularMomentum.SpinHalf`, which
-this file extends), so `pauliSpinHalf` is `standard 1` up to that change of carrier. The
+this file extends), so `pauliSpinHalf` is `standard 1` up to that change of carrier: carried to
+`ℂ²` by `Matrix.toEuclideanLin`, the matrices of the components of `standard 1` are
+`pauliSpinGen 0, pauliSpinGen 1, pauliSpinGen 2` (`toEuclideanLin_toMatrix'_standard_one_Jx`,
+`toEuclideanLin_toMatrix'_standard_one_Jy`, `toEuclideanLin_toMatrix'_standard_one_Jz`), and
+`Jsq_pauliSpinHalf` is derived from `Jsq_standard 1` through them. The
 representation `pauliSpinHalf` is kept on `EuclideanSpace ℂ (Fin 2)` because Physlib's Pauli
 matrices act there, through `Matrix.toEuclideanLin`, and because on `(Fin 2 → ℂ) ⊗[ℂ] (Fin 2 → ℂ)`
 the `Pi.addCommMonoid` and `Pi.addCommGroup` instances do not agree syntactically, which keeps the
@@ -78,9 +82,12 @@ spin-`n/2` representation `standard n` of PhyslibAlpha.
 ## Main results
 
 * `sum_pauliSpinGen_mul_self`: `S₁ S₁ + S₂ S₂ + S₃ S₃ = 3/4` on `ℂ²`.
+* `toEuclideanLin_toMatrix'_standard_one_Jx`, `toEuclideanLin_toMatrix'_standard_one_Jy`,
+  `toEuclideanLin_toMatrix'_standard_one_Jz`: the components of `standard 1`, carried to `ℂ²`, are
+  the spin operators `pauliSpinGen`.
 * `lie_pauliSpinGen_zero_one`, `lie_pauliSpinGen_one_two`, `lie_pauliSpinGen_two_zero`: the su(2)
   commutation relations.
-* `Jsq_pauliSpinHalf`: `J² = 3/4` for spin `1/2`.
+* `Jsq_pauliSpinHalf`: `J² = 3/4` for spin `1/2`, from `Jsq_standard 1`.
 * `dot_pauliSpinHalf_pauliSpinHalf`: `S(1) · S(2) = (2 P₁₂ - 1) / 4` on `ℂ² ⊗ ℂ²`.
 * `Jsq_tensor_pauliSpinHalf`: the total spin squared of two spin-`1/2` systems is twice the
   symmetrizer of `ℂ² ⊗ ℂ²`.
@@ -119,6 +126,26 @@ theorem pauliSpinGen_def (i : Fin 3) :
 theorem pauliSpinGen_apply (i : Fin 3) (v : EuclideanSpace ℂ (Fin 2)) :
     pauliSpinGen i v = (2 : ℂ)⁻¹ • toEuclideanLin (pauliMatrix (Sum.inr i)) v := by
   simp [pauliSpinGen_def]
+
+/-! ### Comparison with `standard 1` -/
+
+/-- The spin operator `S₁` is the `x`-component of PhyslibAlpha's spin-`1/2` representation
+`standard 1`, carried to `ℂ²` through its matrix in the basis `v 0, v 1`. -/
+theorem toEuclideanLin_toMatrix'_standard_one_Jx :
+    toEuclideanLin (LinearMap.toMatrix' (standard 1).Jx) = pauliSpinGen 0 := by
+  rw [Sl2.toMatrix'_standard_one_Jx, map_smul, pauliSpinGen_def, one_div]
+
+/-- The spin operator `S₂` is the `y`-component of PhyslibAlpha's spin-`1/2` representation
+`standard 1`, carried to `ℂ²` through its matrix in the basis `v 0, v 1`. -/
+theorem toEuclideanLin_toMatrix'_standard_one_Jy :
+    toEuclideanLin (LinearMap.toMatrix' (standard 1).Jy) = pauliSpinGen 1 := by
+  rw [Sl2.toMatrix'_standard_one_Jy, map_smul, pauliSpinGen_def, one_div]
+
+/-- The spin operator `S₃` is the `z`-component of PhyslibAlpha's spin-`1/2` representation
+`standard 1`, carried to `ℂ²` through its matrix in the basis `v 0, v 1`. -/
+theorem toEuclideanLin_toMatrix'_standard_one_Jz :
+    toEuclideanLin (LinearMap.toMatrix' (standard 1).Jz) = pauliSpinGen 2 := by
+  rw [Sl2.toMatrix'_standard_one_Jz, map_smul, pauliSpinGen_def, one_div]
 
 /-- The spin Casimir of a single spin-`1/2` particle:
 `S₁ S₁ + S₂ S₂ + S₃ S₃ = s (s + 1) = 3/4`. -/
@@ -181,10 +208,18 @@ noncomputable def pauliSpinHalf :
 /-- The `z`-component of the spin-`1/2` representation is `pauliSpinGen 2`. -/
 @[simp] theorem pauliSpinHalf_Jz : pauliSpinHalf.Jz = pauliSpinGen 2 := (rfl)
 
-/-- The angular momentum squared of spin `1/2`: `J² = s (s + 1) = 3/4`. -/
+/-- The angular momentum squared of spin `1/2`: `J² = s (s + 1) = 3/4`. This is PhyslibAlpha's
+`Jsq_standard 1`, carried to `ℂ²` through `toEuclideanLin_toMatrix'_standard_one_Jx`,
+`toEuclideanLin_toMatrix'_standard_one_Jy` and `toEuclideanLin_toMatrix'_standard_one_Jz`; in
+components it is `sum_pauliSpinGen_mul_self`. -/
 theorem Jsq_pauliSpinHalf : pauliSpinHalf.Jsq = (3 / 4 : ℂ) • 1 := by
-  rw [AngularMomentumRepresentation.Jsq, ← sum_pauliSpinGen_mul_self,
-    Fin.sum_univ_three, pauliSpinHalf_Jx, pauliSpinHalf_Jy, pauliSpinHalf_Jz]
+  have h := congrArg (fun f ↦ toEuclideanLin (LinearMap.toMatrix' f)) (Jsq_standard 1)
+  simp only [AngularMomentumRepresentation.Jsq, map_add, LinearMap.toMatrix'_mul, toLpLin_mul_same,
+    toEuclideanLin_toMatrix'_standard_one_Jx, toEuclideanLin_toMatrix'_standard_one_Jy,
+    toEuclideanLin_toMatrix'_standard_one_Jz, ← Module.End.mul_eq_comp, map_smul,
+    LinearMap.toMatrix'_one, toLpLin_one, ← Module.End.one_eq_id] at h
+  rw [AngularMomentumRepresentation.Jsq, pauliSpinHalf_Jx, pauliSpinHalf_Jy, pauliSpinHalf_Jz, h]
+  norm_num
 
 /-- The scalar product of the spins of two spin-`1/2` systems, through the exchange identity:
 `S(1) · S(2) = (σ(1) · σ(2)) / 4 = (2 P₁₂ - 1) / 4`. -/
