@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import PhyslibAlpha.QuantumMechanics.AngularMomentum.SpinHalf
 public import PhyslibAlpha.QuantumMechanics.AngularMomentum.SpinOrbit
 public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -54,12 +55,15 @@ states or rewrites with them must enable it with
 
 PhyslibAlpha's spin-`n/2` representation `standard n` lives on `StandardSl2Module ℂ n`, which is
 `Fin (n + 1) → ℂ`, in the `sl₂` basis `Jz = H / 2`, `J± = E, F`. In the basis `v 0, v 1` of
-`standard 1` its components are again `σ1 / 2, σ2 / 2, σ3 / 2`, so `pauliSpinHalf` is `standard 1`
-up to that change of carrier; the comparison is not formalised here. `pauliSpinHalf` is kept on
-`EuclideanSpace ℂ (Fin 2)` because Physlib's Pauli matrices act there, through
-`Matrix.toEuclideanLin`, and because on `(Fin 2 → ℂ) ⊗[ℂ] (Fin 2 → ℂ)` the `Pi.addCommMonoid` and
-`Pi.addCommGroup` instances do not agree syntactically, which keeps the endomorphisms of the
-tensor square from being recognised as a ring and blocks the ring lemmas on its projectors. The
+`standard 1` its components are again `σ1 / 2, σ2 / 2, σ3 / 2`
+(`PhyslibAlpha.Sl2.toMatrix'_standard_one_Jx`, `toMatrix'_standard_one_Jy`,
+`toMatrix'_standard_one_Jz`, in `PhyslibAlpha.QuantumMechanics.AngularMomentum.SpinHalf`, which
+this file extends), so `pauliSpinHalf` is `standard 1` up to that change of carrier. The
+representation `pauliSpinHalf` is kept on `EuclideanSpace ℂ (Fin 2)` because Physlib's Pauli
+matrices act there, through `Matrix.toEuclideanLin`, and because on `(Fin 2 → ℂ) ⊗[ℂ] (Fin 2 → ℂ)`
+the `Pi.addCommMonoid` and `Pi.addCommGroup` instances do not agree syntactically, which keeps the
+endomorphisms of the tensor square from being recognised as a ring and blocks the ring lemmas on
+its projectors. The
 names `pauliSpinHalf` and `pauliSpinGen` record this Pauli-matrix realisation, distinguishing it
 from `standard 1` and its components `stdJx`, `stdJy`, `stdJz`.
 

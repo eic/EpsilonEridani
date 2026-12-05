@@ -27,7 +27,7 @@ through `Matrix.toEuclideanLin`, the completeness relation is the exchange ident
 `σ(1) · σ(2) = Σᵢ σᵢ ⊗ σᵢ = 2 P₁₂ - 1`, where `P₁₂ = TensorProduct.comm` exchanges the two tensor
 factors. For two spin-`1/2` systems it gives the scalar product `S(1) · S(2) = (2 P₁₂ - 1) / 4` of
 their spins (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.dot_pauliSpinHalf_pauliSpinHalf`, in
-`EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalf`).
+`EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalfExtensions`).
 
 ## Main results
 

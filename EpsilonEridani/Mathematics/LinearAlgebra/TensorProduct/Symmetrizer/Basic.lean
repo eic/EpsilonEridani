@@ -226,28 +226,28 @@ theorem completeOrthogonalIdempotents_antisymmetrizer_symmetrizer :
 /-- The exchange operator acts by `-1` on the antisymmetric part: `P * A = -A`. -/
 @[simp]
 theorem comm_mul_antisymmetrizer :
-    (TensorProduct.comm R M M).toLinearMap * antisymmetrizer R M = -antisymmetrizer R M := by
-  rw [antisymmetrizer_def, mul_smul_comm, mul_sub, mul_one, comm_mul_comm]
-  match_scalars <;> simp
+    (TensorProduct.comm R M M).toLinearMap * antisymmetrizer R M = -antisymmetrizer R M :=
+  mul_halfOneAdd_neg R (comm_mul_comm R M)
 
 /-- The exchange operator acts by `-1` on the antisymmetric part: `A * P = -A`. -/
 @[simp]
 theorem antisymmetrizer_mul_comm_eq_neg :
-    antisymmetrizer R M * (TensorProduct.comm R M M).toLinearMap = -antisymmetrizer R M := by
-  rw [antisymmetrizer_def, smul_mul_assoc, sub_mul, one_mul, comm_mul_comm]
-  match_scalars <;> simp
+    antisymmetrizer R M * (TensorProduct.comm R M M).toLinearMap = -antisymmetrizer R M :=
+  (commute_halfOneAdd R (Commute.refl (TensorProduct.comm R M M).toLinearMap).neg_left).eq.trans
+    (comm_mul_antisymmetrizer R M)
 
 /-- The exchange operator acts by `1` on the symmetric part: `P * S = S`. -/
 @[simp]
 theorem comm_mul_symmetrizer :
-    (TensorProduct.comm R M M).toLinearMap * symmetrizer R M = symmetrizer R M := by
-  rw [symmetrizer_def, mul_smul_comm, mul_add, mul_one, comm_mul_comm, add_comm]
+    (TensorProduct.comm R M M).toLinearMap * symmetrizer R M = symmetrizer R M :=
+  mul_halfOneAdd R (comm_mul_comm R M)
 
 /-- The exchange operator acts by `1` on the symmetric part: `S * P = S`. -/
 @[simp]
 theorem symmetrizer_mul_comm_eq_self :
-    symmetrizer R M * (TensorProduct.comm R M M).toLinearMap = symmetrizer R M := by
-  rw [symmetrizer_def, smul_mul_assoc, add_mul, one_mul, comm_mul_comm, add_comm]
+    symmetrizer R M * (TensorProduct.comm R M M).toLinearMap = symmetrizer R M :=
+  (commute_halfOneAdd R (Commute.refl (TensorProduct.comm R M M).toLinearMap)).eq.trans
+    (comm_mul_symmetrizer R M)
 
 /-! ### The ranges of the projectors -/
 
