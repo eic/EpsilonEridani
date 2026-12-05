@@ -46,7 +46,8 @@ theorem inr_inl_0_eq_zero_of_timeComponent_eq_one {Λ : LorentzGroup d}
     (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (j : Fin d) :
     Λ.1 (Sum.inr j) (Sum.inl 0) = 0 := by
   simpa [toVector_apply] using
-    congrFun ((toVector_eq_basis_iff_timeComponent_eq_one Λ).mpr hΛ) (Sum.inr j)
+    congrArg (fun v : Lorentz.Vector d => v (Sum.inr j))
+      ((toVector_eq_basis_iff_timeComponent_eq_one Λ).mpr hΛ)
 
 /-- The time-space entries of a Lorentz transformation with time-time entry `1` vanish. -/
 @[simp]
@@ -56,7 +57,8 @@ theorem inl_0_inr_eq_zero_of_timeComponent_eq_one {Λ : LorentzGroup d}
   have hT : (transpose Λ).1 (Sum.inl 0) (Sum.inl 0) = 1 := by
     rw [transpose_val, Matrix.transpose_apply, hΛ]
   simpa [toVector_apply, transpose_val] using
-    congrFun ((toVector_eq_basis_iff_timeComponent_eq_one (transpose Λ)).mpr hT) (Sum.inr j)
+    congrArg (fun v : Lorentz.Vector d => v (Sum.inr j))
+      ((toVector_eq_basis_iff_timeComponent_eq_one (transpose Λ)).mpr hT)
 
 /-- A Lorentz transformation with time-time entry `1` leaves the time component of a vector
 unchanged. -/
