@@ -131,18 +131,19 @@ for `ξ < 1`.
 
 The boundary is obtained from the two-body threshold condition at fixed `(ξ, M, M_Y)` as
 `tMin M M_Y ξ`, and in the target-elastic case `M_Y = M` it reduces to `-ξ²M²/(1-ξ)`
-(`tMin_self`); see Wolf, *Rept. Prog. Phys.* **73** (2010) 116202, §2.
+(`tMin_self`, `tMinElastic_eq_neg_div`); see Wolf, *Rept. Prog. Phys.* **73** (2010) 116202, §2.
 
-See `tMinElastic_def` for the defining expression, `le_tMinElastic_iff` for the boundary
-condition in terms of `|t|`, and `tMinElastic_nonpos` for the sign property. -/
+See `tMin_self` for the defining restatement, `tMinElastic_eq_neg_div` for the closed form,
+`le_tMinElastic_iff` for the boundary condition in terms of `|t|`, and `tMinElastic_nonpos` for
+the sign property. -/
 def tMinElastic (M xiLC : ℝ) : ℝ := tMin M M xiLC
 
 /-- In the target-elastic case `M_Y = M` the boundary `tMin` is `tMinElastic`. -/
 @[simp]
 theorem tMin_self (M xiLC : ℝ) : tMin M M xiLC = tMinElastic M xiLC := (rfl)
 
-/-- Defining expression for `tMinElastic`. -/
-theorem tMinElastic_def (M xiLC : ℝ) :
+/-- Closed form of the target-elastic boundary, `tMinElastic M ξ = -ξ²M²/(1-ξ)`. -/
+theorem tMinElastic_eq_neg_div (M xiLC : ℝ) :
     tMinElastic M xiLC = -(xiLC ^ 2 * M ^ 2) / (1 - xiLC) := by
   rw [← tMin_self, tMin_def]
   ring
@@ -151,7 +152,7 @@ theorem tMinElastic_def (M xiLC : ℝ) :
 unconditional; `-tMinElastic M ξ` is a (non-negative) magnitude only for `ξ ≤ 1`
 (`tMinElastic_nonpos`). -/
 theorem neg_tMinElastic (M xiLC : ℝ) : -tMinElastic M xiLC = xiLC ^ 2 * M ^ 2 / (1 - xiLC) := by
-  rw [tMinElastic_def, neg_div, neg_neg]
+  rw [tMinElastic_eq_neg_div, neg_div, neg_neg]
 
 /-- The boundary condition `t ≤ tMinElastic M ξ` for a real momentum transfer `t`, in terms of its
 magnitude: `-t ≥ ξ²M²/(1-ξ)`, for any choice of the parameters. This is `le_tMin_iff` at
@@ -168,7 +169,7 @@ theorem tMinElastic_xiLC_zero (M : ℝ) : tMinElastic M 0 = 0 := by
 /-- The target-elastic boundary of a massless target vanishes. -/
 @[simp]
 theorem tMinElastic_zero_left (xiLC : ℝ) : tMinElastic 0 xiLC = 0 := by
-  rw [tMinElastic_def]
+  rw [tMinElastic_eq_neg_div]
   simp
 
 /-- The target-elastic boundary lies on the non-positive side of zero whenever `xiLC ≤ 1`, in

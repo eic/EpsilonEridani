@@ -34,7 +34,7 @@ excluded value `ξ = 2` is where the change of variables is singular. -/
 theorem tMinElastic_eq_tZero (M : ℝ) {ξ : ℝ} (hξ : ξ ≠ 2) :
     tMinElastic M ξ = Particles.Parton.GPD.tZero M (ξ / (2 - ξ)) := by
   have h2 : 2 - ξ ≠ 0 := sub_ne_zero.mpr (Ne.symm hξ)
-  rw [tMinElastic_def, Particles.Parton.GPD.tZero_def]
+  rw [tMinElastic_eq_neg_div, Particles.Parton.GPD.tZero_def]
   -- At the pole `ξ = 1` both sides are the division junk value `0`.
   by_cases h1 : ξ = 1
   · subst h1
@@ -54,7 +54,7 @@ theorem tZero_eq_tMinElastic (M : ℝ) (η : ℝ) :
   -- At the singular value `η = -1` both sides are the division junk value `0`.
   by_cases hη : η = -1
   · subst hη
-    norm_num [Particles.Parton.GPD.tZero_def, tMinElastic_def]
+    norm_num [Particles.Parton.GPD.tZero_def, tMinElastic_eq_neg_div]
   have h1 : 1 + η ≠ 0 := fun h => hη (by linarith)
   have h2 : 2 * η / (1 + η) ≠ 2 := by
     rw [Ne, div_eq_iff h1]

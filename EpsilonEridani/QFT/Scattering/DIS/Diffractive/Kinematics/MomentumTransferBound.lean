@@ -22,7 +22,7 @@ For `ξ < 1` and `(Δ - ξ P)² ≤ 0` this is the two-body threshold condition 
 (`tMom_le_tMin`), with equality exactly when `(Δ - ξ P)² = 0` (`tMom_eq_tMin_iff`). Above the
 threshold `(1 - ξ) M² ≤ M_Y²` and for `0 ≤ ξ` the momentum transfer is non-positive
 (`tMom_nonpos`). In the target-elastic case `M_Y = M` the boundary is
-`tMinElastic M ξ = -ξ²M²/(1-ξ)` (`tMin_self`).
+`tMinElastic M ξ = -ξ²M²/(1-ξ)` (`tMin_self`, `tMinElastic_eq_neg_div`).
 
 The physical choice of `ξ` is the light-cone fraction `ξ = Δ⁺/P⁺` of its plus momentum lost by
 the target (`xiLC`, in `Diffractive.Kinematics.LightCone`), with light-cone components taken with
@@ -222,7 +222,8 @@ theorem exists_tMom_eq_of_le_tMin (hg : g.IsRefl) (L : LightConeBasis g) {e : V}
   have hMYK : MY2 g K = MY ^ 2 := by rwa [MY2_def, hKP']
   have hξK : xiLC L K = ξ := (xiLC_eq_iff L K hpK (ξ := ξ)).2 (by rw [hKP', hKp, hKP])
   have hw : deltaLostRelativeTransverse L K = s • e := by
-    rw [deltaLostRelativeTransverse_def, hξK, deltaLost_def, hKP, hKP', map_sub, hKT, hpT]
+    rw [deltaLostRelativeTransverse_eq_transverseProj_sub_smul_transverseProj, hξK, deltaLost_def,
+      hKP, hKP', map_sub, hKT, hpT]
     module
   refine ⟨K, hKP, rfl, rfl, hMYK, hξK, ⟨s, hw⟩, ?_⟩
   rw [tMom_eq_tMin_xiLC_add hg L K hpK (ne_of_eq_of_ne hξK hξ.ne) hMK hMYK, hξK, hw]

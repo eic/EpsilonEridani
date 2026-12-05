@@ -24,7 +24,7 @@ This file relates `ξ` to the plus momenta, `1 - ξ = P'⁺/P⁺` (`one_sub_xiLC
 It also defines the transverse momentum transfer relative to the target direction,
 `Δ_T - ξ P_T` (`deltaLostRelativeTransverse`), the light-cone-basis construction
 `LightConeBasis.relativeTransverse` at `Δ = P - P'` and `P`
-(`deltaLostRelativeTransverse_eq_relativeTransverse`), the light-cone-basis analogue of
+(`deltaLostRelativeTransverse_def`), the light-cone-basis analogue of
 `Lorentz.Vector.relativeTransverse`: it is `Δ_T` for a
 target with no transverse momentum
 (`deltaLostRelativeTransverse_eq_transverseProj_of_transverseProj_eq_zero`), and its
@@ -117,25 +117,26 @@ transfer not carried along the target's plus direction. -/
 def deltaLostRelativeTransverse (L : LightConeBasis g) (K : DisKinematics V) : V :=
   L.relativeTransverse (deltaLost K) K.p
 
-/-- The relative transverse momentum transfer is `LightConeBasis.relativeTransverse` at
-`Δ = P - P'` and `P`, so the general `relativeTransverse` lemmas apply to it by rewriting. -/
-theorem deltaLostRelativeTransverse_eq_relativeTransverse (L : LightConeBasis g)
-    (K : DisKinematics V) :
+/-- Defining restatement: the relative transverse momentum transfer is
+`LightConeBasis.relativeTransverse` at `Δ = P - P'` and `P`, so the general
+`relativeTransverse` lemmas apply to it by rewriting. -/
+theorem deltaLostRelativeTransverse_def (L : LightConeBasis g) (K : DisKinematics V) :
     deltaLostRelativeTransverse L K = L.relativeTransverse (deltaLost K) K.p :=
   (rfl)
 
-/-- Defining expression for `deltaLostRelativeTransverse`. -/
-theorem deltaLostRelativeTransverse_def (L : LightConeBasis g) (K : DisKinematics V) :
+/-- The relative transverse momentum transfer in terms of transverse parts, `Δ_T - ξ P_T`. -/
+theorem deltaLostRelativeTransverse_eq_transverseProj_sub_smul_transverseProj
+    (L : LightConeBasis g) (K : DisKinematics V) :
     deltaLostRelativeTransverse L K =
       L.transverseProj (deltaLost K) - xiLC L K • L.transverseProj K.p := by
-  rw [deltaLostRelativeTransverse_eq_relativeTransverse, L.relativeTransverse_def, xiLC_def]
+  rw [deltaLostRelativeTransverse_def, L.relativeTransverse_def, xiLC_def]
 
 /-- For a target with no transverse momentum, `P_T = 0`, the relative transverse momentum
 transfer is the transverse momentum transfer `Δ_T`. -/
 theorem deltaLostRelativeTransverse_eq_transverseProj_of_transverseProj_eq_zero
     (L : LightConeBasis g) (K : DisKinematics V) (h : L.transverseProj K.p = 0) :
     deltaLostRelativeTransverse L K = L.transverseProj (deltaLost K) := by
-  rw [deltaLostRelativeTransverse_eq_relativeTransverse,
+  rw [deltaLostRelativeTransverse_def,
     L.relativeTransverse_eq_transverseProj_of_transverseProj_eq_zero _ h]
 
 /-- The square of the relative transverse momentum transfer is the square of `Δ - ξ P`, for a
@@ -146,20 +147,20 @@ theorem apply_deltaLostRelativeTransverse_self_eq_apply_sub_smul_self (hg : g.Is
     (L : LightConeBasis g) (K : DisKinematics V) (hp : L.plus K.p ≠ 0) :
     g (deltaLostRelativeTransverse L K) (deltaLostRelativeTransverse L K) =
       g (deltaLost K - xiLC L K • K.p) (deltaLost K - xiLC L K • K.p) := by
-  rw [deltaLostRelativeTransverse_eq_relativeTransverse, xiLC_def]
+  rw [deltaLostRelativeTransverse_def, xiLC_def]
   exact L.bilinForm_relativeTransverse_self_eq_bilinForm_sub_smul_self hg (deltaLost K) K.p hp
 
 /-- The relative transverse momentum transfer has no plus component. -/
 @[simp]
 theorem plus_deltaLostRelativeTransverse_eq_zero (L : LightConeBasis g) (K : DisKinematics V) :
     L.plus (deltaLostRelativeTransverse L K) = 0 := by
-  rw [deltaLostRelativeTransverse_eq_relativeTransverse, L.plus_relativeTransverse_eq_zero]
+  rw [deltaLostRelativeTransverse_def, L.plus_relativeTransverse_eq_zero]
 
 /-- The relative transverse momentum transfer has no minus component. -/
 @[simp]
 theorem minus_deltaLostRelativeTransverse_eq_zero (L : LightConeBasis g) (K : DisKinematics V) :
     L.minus (deltaLostRelativeTransverse L K) = 0 := by
-  rw [deltaLostRelativeTransverse_eq_relativeTransverse, L.minus_relativeTransverse_eq_zero]
+  rw [deltaLostRelativeTransverse_def, L.minus_relativeTransverse_eq_zero]
 
 /-- The relative transverse momentum transfer is a transverse vector. -/
 theorem deltaLostRelativeTransverse_mem_transverse (L : LightConeBasis g) (K : DisKinematics V) :
