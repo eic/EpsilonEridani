@@ -5,9 +5,9 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import Mathlib
 public import Physlib.Relativity.MinkowskiMatrix
 public import Physlib.Mathematics.KroneckerDelta.Basic
+public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
 
 /-!
 # The Levi-Civita symbol
@@ -37,19 +37,17 @@ generalized Kronecker delta are equivalent abstractions for capturing permutatio
 abbrev leviCivita4Int (μ ν ρ σ : Fin 4) : ℤ :=
   generalizedKroneckerDelta ![μ, ν, ρ, σ] id
 
-/-- The Minkowski index corresponding to `i : Fin 4`: `0` is the time index and
-`1, 2, 3` are the spatial indices. -/
-def fin4ToMinkowskiIdx : Fin 4 → Fin 1 ⊕ Fin 3
-  | ⟨0, _⟩ => Sum.inl 0
-  | ⟨n + 1, hn⟩ => Sum.inr ⟨n, by omega⟩
-
-/-- The diagonal Minkowski metric entry `η i i` as an integer (`1` for `i = 0`, else `-1`). -/
+/-- The diagonal Minkowski metric entry `η i i` as an integer (`1` for `i = 0`, else `-1`), with
+`i : Fin 4` read as the Minkowski index `finSumFinEquiv.symm i : Fin 1 ⊕ Fin 3`: `0` is the time
+index and `1, 2, 3` are the spatial indices. -/
 def metricDiagSignInt (i : Fin 4) : ℤ :=
-  if minkowskiMatrix (fin4ToMinkowskiIdx i) (fin4ToMinkowskiIdx i) = (1 : ℝ) then 1 else -1
+  if minkowskiMatrix ((finSumFinEquiv (m := 1) (n := 3)).symm i)
+      ((finSumFinEquiv (m := 1) (n := 3)).symm i) = (1 : ℝ) then 1 else -1
 
 lemma metricDiagSignInt_eq_if_zero (i : Fin 4) :
     metricDiagSignInt i = if i.1 = 0 then 1 else -1 := by
-  fin_cases i <;> simp [metricDiagSignInt, fin4ToMinkowskiIdx] <;> norm_num
+  fin_cases i <;> simp [metricDiagSignInt, finSumFinEquiv_symm_fin_one_fin_three_eq_cons] <;>
+    norm_num
 
 /-- The rank-4 contravariant Levi-Civita symbol in 3+1 dimensions.
 With signature `(+, -, -, -)`, each index raise contributes a diagonal metric factor,
