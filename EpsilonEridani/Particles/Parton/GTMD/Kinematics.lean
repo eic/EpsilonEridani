@@ -47,7 +47,7 @@ the GPD conventions for `ξ` and `t` are adopted unchanged.
 The variables are invariant under the light-front transverse boosts, provided `P⁺ ≠ 0`
 (`Kinematics.ofMomenta_transverseBoost`). Exchanging the two hadrons reverses the skewness and the
 transverse momentum transfer (`Kinematics.reverse_ofMomenta`), which is the operation
-`Kinematics.reverse`; it preserves the physical domain (`Kinematics.isPhysical_reverse`).
+`Kinematics.reverse`; it preserves the physical domain (`Kinematics.isPhysical_reverse_iff`).
 
 Consequences of the formula for `t`:
 
@@ -244,7 +244,7 @@ lemma tMom_reverse : K.reverse.tMom M = K.tMom M := by
 
 /-- Exchanging the two hadrons preserves the physical domain. -/
 @[simp]
-lemma isPhysical_reverse : K.reverse.IsPhysical ↔ K.IsPhysical :=
+lemma isPhysical_reverse_iff : K.reverse.IsPhysical ↔ K.IsPhysical :=
   ⟨fun h => ⟨by simpa using h.abs_x_le_one, by simpa using h.abs_skewness_lt_one⟩,
     fun h => ⟨by simpa using h.abs_x_le_one, by simpa using h.abs_skewness_lt_one⟩⟩
 
@@ -315,7 +315,7 @@ lemma abs_skewness_ofMomenta_lt_one {p p' : Lorentz.Vector 3} (hp : 0 < plusComp
 /-- For off-forward kinematics whose light-like direction `n` defines the light-front plus
 component up to a scale `c`, `⟪n, q⟫ₘ = c q⁺`, the GTMD skewness is the skewness of the off-forward
 kinematics. -/
-lemma skewness_ofMomenta_eq_skewness {M : ℝ} (F : OffForwardKinematics 3 M) (c : ℝ)
+lemma skewness_ofMomenta_eq_skewness {M : ℝ} (F : OffForwardKinematics 3 M) {c : ℝ}
     (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) :
     (ofMomenta F.p F.pPrime k).skewness = F.skewness := by
   rw [F.skewness_eq_div, skewness_ofMomenta, hn, hn, ← mul_sub, ← mul_add,
@@ -324,7 +324,7 @@ lemma skewness_ofMomenta_eq_skewness {M : ℝ} (F : OffForwardKinematics 3 M) (c
 /-- For off-forward kinematics whose light-like direction `n` defines the light-front plus
 component up to a scale `c`, `⟪n, q⟫ₘ = c q⁺`, the GTMD transverse momentum transfer is the
 transverse part of `Δ + 2 ξ P`. -/
-lemma deltaT_ofMomenta_eq_transversePart_deltaOrthN {M : ℝ} (F : OffForwardKinematics 3 M) (c : ℝ)
+lemma deltaT_ofMomenta_eq_transversePart_deltaOrthN {M : ℝ} (F : OffForwardKinematics 3 M) {c : ℝ}
     (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) :
     (ofMomenta F.p F.pPrime k).deltaT = transversePart F.deltaOrthN := by
   rw [deltaT_ofMomenta, ← F.delta_def, ← F.avgMomentum_def,
@@ -335,13 +335,13 @@ lemma deltaT_ofMomenta_eq_transversePart_deltaOrthN {M : ℝ} (F : OffForwardKin
 /-- For off-forward kinematics whose light-like direction `n` defines the light-front plus
 component up to a scale `c`, `⟪n, q⟫ₘ = c q⁺`, the GTMD momentum transfer is the invariant
 `t = Δ²` of the off-forward kinematics. -/
-theorem tMom_ofMomenta_eq_tMom {M : ℝ} (F : OffForwardKinematics 3 M) (c : ℝ)
+theorem tMom_ofMomenta_eq_tMom {M : ℝ} (F : OffForwardKinematics 3 M) {c : ℝ}
     (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) :
     (ofMomenta F.p F.pPrime k).tMom M = F.tMom := by
-  have hξ := skewness_ofMomenta_eq_skewness k F c hn
+  have hξ := skewness_ofMomenta_eq_skewness k F hn
   have h := F.minkowskiProduct_deltaOrthN_self_eq
   rw [minkowskiProduct_self_eq_lightFront, F.plusComponent_deltaOrthN_eq_zero hn,
-    ← deltaT_ofMomenta_eq_transversePart_deltaOrthN k F c hn] at h
+    ← deltaT_ofMomenta_eq_transversePart_deltaOrthN k F hn] at h
   rw [tMom_eq_iff _ _ (by rw [hξ]; exact F.abs_skewness_lt_one.ne), hξ]
   linarith
 
@@ -353,8 +353,9 @@ theorem tMom_ofMomenta_eq_minkowskiProduct_sub_self {p p' : Lorentz.Vector 3}
     (hpos' : 0 < plusComponent p') :
     (ofMomenta p p' k).tMom M = ⟪p' - p, p' - p⟫ₘ := by
   simpa [OnShellPair.tMom_def, OnShellPair.delta_def] using
-    tMom_ofMomenta_eq_tMom k (OffForwardKinematics.ofLightFrontMomenta hp hp' hpos hpos') 1
-      (fun q => by rw [OffForwardKinematics.minkowskiProduct_n_ofLightFrontMomenta, one_mul])
+    tMom_ofMomenta_eq_tMom k (OffForwardKinematics.ofLightFrontMomenta hp hp' hpos hpos')
+      ((minkowskiProduct_eq_mul_plusComponent_forall_iff _ 1).mpr
+        (OffForwardKinematics.n_ofLightFrontMomenta hp hp' hpos hpos'))
 
 /-- **Realisability.** A value of the GTMD kinematics is realised by a parton momentum and two
 on-shell hadron momenta of mass `M` with positive plus components exactly when `|ξ| < 1`. -/

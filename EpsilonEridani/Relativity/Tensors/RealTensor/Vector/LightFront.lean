@@ -66,6 +66,8 @@ and behind `ω(b_T, k_T)` as the weight of parton orbital angular momentum.
   four-vector with light-front components `(a, b, kT)`; with
   `EpsilonEridani.LightFront.minkowskiProduct_ofLightFront_onShell_self`, the minus component
   `(m + ‖kT‖²) / (2 a)` puts it on the mass shell `m`.
+* `EpsilonEridani.LightFront.minkowskiProduct_eq_mul_plusComponent_forall_iff`: a four-vector
+  pairs with every `q` to `c q⁺` exactly when it is `ofLightFront 0 c 0`.
 * `EpsilonEridani.LightFront.minkowskiProduct_transverseBoost`: transverse boosts preserve the
   Minkowski product.
 * `EpsilonEridani.LightFront.transverseBoost_zero`, `EpsilonEridani.LightFront.transverseBoost_add`,
@@ -441,6 +443,15 @@ lemma minkowskiProduct_ofLightFront_self (a b : ℝ) (kT : E²) :
   rw [minkowskiProduct_ofLightFront_left, plusComponent_ofLightFront, minusComponent_ofLightFront,
     transversePart_ofLightFront, real_inner_self_eq_norm_sq]
   ring
+
+/-- A four-vector pairs with every `q` to `c q⁺` exactly when it is the light-like vector
+`ofLightFront 0 c 0`. -/
+@[simp]
+lemma minkowskiProduct_eq_mul_plusComponent_forall_iff (v : Lorentz.Vector 3) (c : ℝ) :
+    (∀ q, ⟪v, q⟫ₘ = c * plusComponent q) ↔ v = ofLightFront 0 c 0 := by
+  rw [← sub_eq_zero, ← minkowskiProduct_eq_zero_forall_iff]
+  refine forall_congr' fun q => ?_
+  simp [sub_eq_zero]
 
 /-- The four-vector with plus component `a ≠ 0`, transverse part `kT` and minus component
 `(m + ‖kT‖²) / (2 a)` has Minkowski square `m`: this minus component puts a vector of prescribed

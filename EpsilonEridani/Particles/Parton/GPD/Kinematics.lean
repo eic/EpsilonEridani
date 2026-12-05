@@ -70,7 +70,10 @@ The bridge to the light-front components of
 kinematics of two on-shell hadron momenta with positive plus components along the light-like
 direction `ofLightFront 0 1 0` that defines them, whose pairings are the light-front plus
 components (`OffForwardKinematics.minkowskiProduct_n_ofLightFrontMomenta`), and, for a
-light-like direction with `⟪n, q⟫ₘ = c q⁺`, the scale is non-zero
+light-like direction with `⟪n, q⟫ₘ = c q⁺` (equivalently `n = ofLightFront 0 c 0`,
+`EpsilonEridani.LightFront.minkowskiProduct_eq_mul_plusComponent_forall_iff`), the scale times
+`P⁺` is positive (`OffForwardKinematics.scale_mul_plusComponent_avgMomentum_pos`), so the scale is
+non-zero
 (`OffForwardKinematics.scale_ne_zero_of_minkowskiProduct_n_eq_mul_plusComponent`), the average
 momentum has non-zero plus component (`OffForwardKinematics.plusComponent_avgMomentum_ne_zero`)
 and the vector `w = Δ + 2 ξ P` has vanishing plus component
@@ -443,23 +446,23 @@ variable (F : OffForwardKinematics 3 M) {c : ℝ}
 
 /-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
 `⟪n, q⟫ₘ = c q⁺`, the product of the scale with the plus component of the average momentum is
-non-zero. -/
-private theorem scale_mul_plusComponent_avgMomentum_ne_zero
-    (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) : c * plusComponent F.avgMomentum ≠ 0 := by
+positive. -/
+lemma scale_mul_plusComponent_avgMomentum_pos (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) :
+    0 < c * plusComponent F.avgMomentum := by
   rw [← hn]
-  exact F.minkowskiProduct_n_avgMomentum_pos.ne'
+  exact F.minkowskiProduct_n_avgMomentum_pos
 
 /-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
 `⟪n, q⟫ₘ = c q⁺`, the scale is non-zero. -/
 lemma scale_ne_zero_of_minkowskiProduct_n_eq_mul_plusComponent
     (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) : c ≠ 0 :=
-  left_ne_zero_of_mul (F.scale_mul_plusComponent_avgMomentum_ne_zero hn)
+  left_ne_zero_of_mul (F.scale_mul_plusComponent_avgMomentum_pos hn).ne'
 
 /-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
 `⟪n, q⟫ₘ = c q⁺`, the average momentum has non-zero light-front plus component. -/
 lemma plusComponent_avgMomentum_ne_zero (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) :
     plusComponent F.avgMomentum ≠ 0 :=
-  right_ne_zero_of_mul (F.scale_mul_plusComponent_avgMomentum_ne_zero hn)
+  right_ne_zero_of_mul (F.scale_mul_plusComponent_avgMomentum_pos hn).ne'
 
 /-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
 `⟪n, q⟫ₘ = c q⁺`, the vector `w = Δ + 2 ξ P` has vanishing light-front plus component. -/
