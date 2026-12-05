@@ -58,8 +58,6 @@ only one scale.
 * `PDF.helicityCharge_chargeConj`: it preserves the helicity charges.
 * `PDF.helicityCharge_eq_integral`: for integrable densities the helicity charge is
   `∫₀¹ (Δq_i + Δqbar_i)`.
-* `PDF.helicityCharge_eq_intervalIntegral`: the same as an interval integral, under interval
-  integrability.
 * `PDF.helicityCharge_eq_mellinMoment_quarkAddAntiquark`: for integrable densities the helicity
   charge is the zeroth moment of `PDF.quarkAddAntiquark`.
 * `PDF.valenceNumber_eq_sub_valenceTarget`: under the sum-rule bundle, the valence number is the
@@ -224,13 +222,7 @@ theorem valenceNumber_eq_intervalIntegral {f : Pdf (Species Flavor)} {i : Flavor
     (hq : IntervalIntegrable (fun x => f (.quark i) x Q2) MeasureTheory.volume 0 1)
     (hqbar : IntervalIntegrable (fun x => f (.antiquark i) x Q2) MeasureTheory.volume 0 1) :
     valenceNumber f i Q2 = ∫ x in (0 : ℝ)..1, (f (.quark i) x Q2 - f (.antiquark i) x Q2) := by
-  have hq₀ : IntervalIntegrable (fun x => x ^ 0 * f (.quark i) x Q2) MeasureTheory.volume 0 1 := by
-    simpa only [pow_zero, one_mul] using hq
-  have hqbar₀ :
-      IntervalIntegrable (fun x => x ^ 0 * f (.antiquark i) x Q2) MeasureTheory.volume 0 1 := by
-    simpa only [pow_zero, one_mul] using hqbar
-  rw [valenceNumber_def, mellinMoment_sub_mellinMoment hq₀ hqbar₀]
-  simp only [pow_zero, one_mul]
+  rw [valenceNumber_def, mellinMoment_zero_sub_mellinMoment_zero hq hqbar]
 
 /-! ### The quark plus antiquark density
 
@@ -321,24 +313,14 @@ theorem helicityCharge_eq_integral {f : Pdf (Species Flavor)} {i : Flavor} {Q2 :
     MeasureTheory.integral_add hq hqbar]
 
 /-- When the quark and antiquark densities of flavour `i` are integrable on the unit interval, the
-helicity charge is the interval integral `∫₀¹ (Δq_i(x, Q²) + Δqbar_i(x, Q²)) dx`, the
-charge-conjugation even counterpart of `valenceNumber_eq_intervalIntegral`. -/
-theorem helicityCharge_eq_intervalIntegral {f : Pdf (Species Flavor)} {i : Flavor} {Q2 : ℝ}
-    (hq : IntervalIntegrable (fun x => f (.quark i) x Q2) MeasureTheory.volume 0 1)
-    (hqbar : IntervalIntegrable (fun x => f (.antiquark i) x Q2) MeasureTheory.volume 0 1) :
-    helicityCharge f i Q2 = ∫ x in (0 : ℝ)..1, (f (.quark i) x Q2 + f (.antiquark i) x Q2) := by
-  rw [helicityCharge_def, mellinMoment_add_mellinMoment
-    (by simpa only [pow_zero, one_mul] using hq) (by simpa only [pow_zero, one_mul] using hqbar)]
-  simp only [pow_zero, one_mul]
-
-/-- When the quark and antiquark densities of flavour `i` are integrable on the unit interval, the
 helicity charge is the zeroth moment of the quark plus antiquark density `q_i + qbar_i`. -/
 theorem helicityCharge_eq_mellinMoment_quarkAddAntiquark {f : Pdf (Species Flavor)} {i : Flavor}
     {Q2 : ℝ} (hq : IntervalIntegrable (fun x => f (.quark i) x Q2) MeasureTheory.volume 0 1)
     (hqbar : IntervalIntegrable (fun x => f (.antiquark i) x Q2) MeasureTheory.volume 0 1) :
     helicityCharge f i Q2 = mellinMoment (quarkAddAntiquark f) 0 i Q2 := by
-  rw [helicityCharge_def, mellinMoment_quarkAddAntiquark
-    (by simpa only [pow_zero, one_mul] using hq) (by simpa only [pow_zero, one_mul] using hqbar)]
+  rw [helicityCharge_def, mellinMoment_zero_add_mellinMoment_zero hq hqbar,
+    mellinMoment_eq_intervalIntegral]
+  simp only [quarkAddAntiquark_apply, pow_zero, one_mul]
 
 /-- Charge conjugation preserves the helicity charge of every flavour: it exchanges the quark and
 antiquark terms of the sum. -/

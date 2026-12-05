@@ -117,14 +117,14 @@ lemma invSeaModelPdf_apply_of_mem (a : ℝ) (s : Species LightFlavor) {x : ℝ}
   rw [invSeaModelPdf_apply, Set.indicator_of_mem hx]
 
 /-- Outside the unit interval, `invSeaModelPdf a` vanishes. -/
-lemma invSeaModelPdf_apply_of_notMem (a : ℝ) (s : Species LightFlavor) {x : ℝ}
+lemma invSeaModelPdf_eq_zero_of_notMem (a : ℝ) (s : Species LightFlavor) {x : ℝ}
     (hx : x ∉ Set.Icc (0 : ℝ) 1) (Q2 : ℝ) : invSeaModelPdf a s x Q2 = 0 := by
   rw [invSeaModelPdf_apply, Set.indicator_of_notMem hx]
 
 /-- For a nonnegative sea asymmetry `a`, `invSeaModelPdf a` is a parton density. -/
 theorem isPartonDensity_invSeaModelPdf {a : ℝ} (ha : 0 ≤ a) :
     IsPartonDensity (invSeaModelPdf a) where
-  support s x Q2 hx := invSeaModelPdf_apply_of_notMem a s
+  support s x Q2 hx := invSeaModelPdf_eq_zero_of_notMem a s
     (fun h => by rcases hx with hx | hx <;> linarith [h.1, h.2]) Q2
   nonneg s x Q2 h0 h1 := by
     rw [invSeaModelPdf_apply_of_mem a s ⟨h0, h1⟩]
@@ -132,7 +132,7 @@ theorem isPartonDensity_invSeaModelPdf {a : ℝ} (ha : 0 ≤ a) :
 
 /-- The `1/x` rise cancels in the difference of any two species of `invSeaModelPdf a`: on the unit
 interval the difference is the difference of their shifts. -/
-lemma invSeaModelPdf_sub_eqOn (a Q2 : ℝ) (s t : Species LightFlavor) :
+lemma eqOn_invSeaModelPdf_sub (a Q2 : ℝ) (s t : Species LightFlavor) :
     Set.EqOn (fun x => invSeaModelPdf a s x Q2 - invSeaModelPdf a t x Q2)
       (fun _ => invSeaModelShift a s - invSeaModelShift a t) (Set.uIcc 0 1) := fun x hx => by
   rw [Set.uIcc_of_le zero_le_one] at hx
@@ -141,7 +141,7 @@ lemma invSeaModelPdf_sub_eqOn (a Q2 : ℝ) (s t : Species LightFlavor) :
 /-- The difference of any two species of `invSeaModelPdf a` is integrable on the unit interval. -/
 theorem intervalIntegrable_invSeaModelPdf_sub (a Q2 : ℝ) (s t : Species LightFlavor) :
     IntervalIntegrable (fun x => invSeaModelPdf a s x Q2 - invSeaModelPdf a t x Q2) volume 0 1 :=
-  (intervalIntegrable_congr ((invSeaModelPdf_sub_eqOn a Q2 s t).mono Set.uIoc_subset_uIcc)).2
+  (intervalIntegrable_congr ((eqOn_invSeaModelPdf_sub a Q2 s t).mono Set.uIoc_subset_uIcc)).2
     intervalIntegrable_const
 
 /-- The difference of any two species of `invSeaModelPdf a` integrates over the unit interval to
@@ -151,7 +151,7 @@ and for `ubar - dbar` it is `-a`. -/
 theorem integral_invSeaModelPdf_sub (a Q2 : ℝ) (s t : Species LightFlavor) :
     ∫ x in (0 : ℝ)..1, (invSeaModelPdf a s x Q2 - invSeaModelPdf a t x Q2)
       = invSeaModelShift a s - invSeaModelShift a t := by
-  rw [intervalIntegral.integral_congr (invSeaModelPdf_sub_eqOn a Q2 s t),
+  rw [intervalIntegral.integral_congr (eqOn_invSeaModelPdf_sub a Q2 s t),
     intervalIntegral.integral_const, sub_zero, one_smul]
 
 /-- No species of `invSeaModelPdf a` is integrable on the unit interval: each is `1/x` plus a

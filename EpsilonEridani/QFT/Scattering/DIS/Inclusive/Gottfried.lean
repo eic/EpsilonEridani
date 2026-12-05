@@ -39,13 +39,15 @@ light sea is therefore never assumed here; it appears only as one side of the eq
 The `1/x` weight is the one that can fail to converge, and a sea that rises like `1/x` at small
 `x` has no zeroth moment: it is not integrable on the unit interval. What the sum rule needs is
 weaker: only the nonsinglet differences `u - ubar`, `d - dbar` and `ubar - dbar` have to be
-integrable, and these are the fields of `GottfriedIntegrable`. Regular densities (`PDF.Regularity`)
-supply them (`PDF.Regularity.gottfriedIntegrable`), but the convergence hypotheses are strictly
-weaker than regularity: `PDF.invSeaModelPdf` is a density whose every species rises like `1/x`,
-so that the up antiquark density is not integrable and `PDF.Regularity` fails
-(`PDF.not_regularity_invSeaModelPdf`), while the differences are constants, the convergence
-hypotheses hold and the sum rule evaluates the Gottfried sum to `1/3 - 2a/3` for the sea
-asymmetry `dbar - ubar = a`.
+integrable, and these are the fields of `GottfriedIntegrable`, the hypothesis of the general
+identity. In the light-flavour sum rule the valence integrals are prescribed and nonzero, which
+already makes the valence differences integrable, so only `ubar - dbar` is assumed integrable there.
+Regular densities (`PDF.Regularity`) supply all three (`PDF.Regularity.gottfriedIntegrable`), but
+the convergence hypotheses are strictly weaker than regularity: `PDF.invSeaModelPdf` is a density
+whose every species rises like `1/x`, so that the up antiquark density is not integrable and
+`PDF.Regularity` fails (`PDF.not_regularity_invSeaModelPdf`), while the differences are constants,
+the convergence hypotheses hold and the sum rule evaluates the Gottfried sum to `1/3 - 2a/3` for
+the sea asymmetry `dbar - ubar = a`.
 
 ## Main definitions
 
@@ -96,8 +98,9 @@ namespace Inclusive
 
 open MeasureTheory
 open Particles.Parton (Species LightFlavor)
-open Particles.Parton.PDF (Pdf Regularity isospinConj mellinMoment mellinMoment_sub_mellinMoment
-  quarkAddAntiquark quarkAddAntiquark_apply valenceNumber valenceNumber_eq_intervalIntegral
+open Particles.Parton.PDF (Pdf Regularity isospinConj mellinMoment
+  mellinMoment_zero_sub_mellinMoment_zero quarkAddAntiquark quarkAddAntiquark_apply valenceNumber
+  valenceNumber_eq_intervalIntegral
   invSeaModelPdf invSeaModelShift_antiquark_u invSeaModelShift_antiquark_d
   intervalIntegrable_invSeaModelPdf_sub integral_invSeaModelPdf_sub)
 
@@ -219,22 +222,27 @@ open Particles.Parton.LightFlavor
 variable {f : Pdf (Species LightFlavor)} {Q2 : ℝ}
 
 /-- **The Gottfried sum rule.** For the light-quark charges and a proton with
-`∫₀¹ (u - ubar) = 2` and `∫₀¹ (d - dbar) = 1`, under the convergence hypotheses on the nonsinglet
-differences,
-`∫₀¹ (dx / x) (F₂^p - F₂^n) = 1/3 + (2/3) ∫₀¹ (ubar - dbar)`. -/
-theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark (h : GottfriedIntegrable f u d Q2)
+`∫₀¹ (u - ubar) = 2` and `∫₀¹ (d - dbar) = 1`, when the antiquark difference `ubar - dbar` is
+integrable on the unit interval,
+`∫₀¹ (dx / x) (F₂^p - F₂^n) = 1/3 + (2/3) ∫₀¹ (ubar - dbar)`. The two valence differences need no
+separate convergence hypothesis: their integrals are nonzero, so they are integrable. -/
+theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark
+    (h : IntervalIntegrable (fun x => f (.antiquark u) x Q2 - f (.antiquark d) x Q2) volume 0 1)
     (hu : ∫ x in (0 : ℝ)..1, (f (.quark u) x Q2 - f (.antiquark u) x Q2) = 2)
     (hd : ∫ x in (0 : ℝ)..1, (f (.quark d) x Q2 - f (.antiquark d) x Q2) = 1) :
     gottfriedSum (f2LO charge (quarkAddAntiquark f))
         (f2LO charge (isospinConj u d (quarkAddAntiquark f))) Q2
       = 1 / 3 + 2 / 3 * ∫ x in (0 : ℝ)..1, (f (.antiquark u) x Q2 - f (.antiquark d) x Q2) := by
-  rw [gottfriedSum_quarkAddAntiquark h, hu, hd, charge_u, charge_d]
+  rw [gottfriedSum_quarkAddAntiquark
+    ⟨intervalIntegral.intervalIntegrable_of_integral_ne_zero (by norm_num [hu]),
+      intervalIntegral.intervalIntegrable_of_integral_ne_zero (by norm_num [hd]), h⟩,
+    hu, hd, charge_u, charge_d]
   ring
 
 /-- **The Gottfried sum is `1/3` exactly for a flavour-symmetric light sea.** Under the hypotheses
 of the Gottfried sum rule, `S_G = 1/3` if and only if `∫₀¹ (ubar - dbar) = 0`. -/
 theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_eq_one_third_iff
-    (h : GottfriedIntegrable f u d Q2)
+    (h : IntervalIntegrable (fun x => f (.antiquark u) x Q2 - f (.antiquark d) x Q2) volume 0 1)
     (hu : ∫ x in (0 : ℝ)..1, (f (.quark u) x Q2 - f (.antiquark u) x Q2) = 2)
     (hd : ∫ x in (0 : ℝ)..1, (f (.quark d) x Q2 - f (.antiquark d) x Q2) = 1) :
     gottfriedSum (f2LO charge (quarkAddAntiquark f))
@@ -259,11 +267,8 @@ theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_mellinMoment
           (mellinMoment f 0 (.antiquark u) Q2 - mellinMoment f 0 (.antiquark d) Q2) := by
   rw [valenceNumber_eq_intervalIntegral hqu hqbaru] at hu
   rw [valenceNumber_eq_intervalIntegral hqd hqbard] at hd
-  rw [gottfriedSum_lightFlavorCharge_quarkAddAntiquark ⟨hqu.sub hqbaru, hqd.sub hqbard,
-      hqbaru.sub hqbard⟩ hu hd,
-    mellinMoment_sub_mellinMoment (by simpa only [pow_zero, one_mul] using hqbaru)
-      (by simpa only [pow_zero, one_mul] using hqbard)]
-  simp only [pow_zero, one_mul]
+  rw [gottfriedSum_lightFlavorCharge_quarkAddAntiquark (hqbaru.sub hqbard) hu hd,
+    mellinMoment_zero_sub_mellinMoment_zero hqbaru hqbard]
 
 /-- **The Gottfried sum rule for regular densities.** If the density is regular (`PDF.Regularity`)
 and the up and down valence numbers are `2` and `1`, the antiquark difference integrates to the
@@ -306,9 +311,9 @@ theorem gottfriedSum_invSeaModelPdf (a Q2 : ℝ) :
   have hd : ∫ x in (0 : ℝ)..1,
       (invSeaModelPdf a (.quark d) x Q2 - invSeaModelPdf a (.antiquark d) x Q2) = 1 := by
     simp
-  rw [gottfriedSum_lightFlavorCharge_quarkAddAntiquark (gottfriedIntegrable_invSeaModelPdf a Q2 u d)
-    hu hd, integral_invSeaModelPdf_sub, invSeaModelShift_antiquark_u,
-    invSeaModelShift_antiquark_d]
+  rw [gottfriedSum_lightFlavorCharge_quarkAddAntiquark
+    (intervalIntegrable_invSeaModelPdf_sub a Q2 _ _) hu hd, integral_invSeaModelPdf_sub,
+    invSeaModelShift_antiquark_u, invSeaModelShift_antiquark_d]
   ring
 
 end LightFlavor
