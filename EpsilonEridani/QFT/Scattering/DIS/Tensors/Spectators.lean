@@ -71,13 +71,13 @@ lemma reflection_comp_reflection_isKinematicStabilizer {g : Bilin V} {K : DisKin
     (hSymm : g.IsSymm) {u u' : V} (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0)
     (hu'q : g K.q u' = 0) (hu'T : g (pTransverse g K) u' = 0) :
     IsKinematicStabilizer g K (g.reflection u ∘ₗ g.reflection u') := by
-  have h₁ := reflection_isKinematicStabilizer g K hSymm u
-    (apply_p_eq_zero_of_spectator g K hSymm huq huT) (by rw [hSymm.eq, huq])
-  have h₂ := reflection_isKinematicStabilizer g K hSymm u'
-    (apply_p_eq_zero_of_spectator g K hSymm hu'q hu'T) (by rw [hSymm.eq, hu'q])
-  exact ⟨by rw [LinearMap.coe_comp]; exact h₁.isOrthogonal.comp h₂.isOrthogonal,
-    by rw [LinearMap.comp_apply, h₂.fixes_p, h₁.fixes_p],
-    by rw [LinearMap.comp_apply, h₂.fixes_q, h₁.fixes_q]⟩
+  have h₁ : IsKinematicStabilizer g K (g.reflection u) :=
+    g.isPairStabilizer_reflection hSymm u (apply_p_eq_zero_of_spectator g K hSymm huq huT)
+      (by rw [hSymm.eq, huq])
+  have h₂ : IsKinematicStabilizer g K (g.reflection u') :=
+    g.isPairStabilizer_reflection hSymm u' (apply_p_eq_zero_of_spectator g K hSymm hu'q hu'T)
+      (by rw [hSymm.eq, hu'q])
+  exact h₁.comp h₂
 
 /-- Two orthogonal non-null spectators `u` and `u'` give a kinematic stabilizer element of
 determinant one reversing both: the composite of the reflections in `u` and in `u'`. -/
@@ -206,12 +206,12 @@ structure SpectatorPlane (g : Bilin V) (K : DisKinematics V) : Type extends Spec
 
 /-- The adapted frame of a `SpectatorPlane` splits every vector: the spectator part of
 `a • p_T + b • q + c₁ • e₁ + c₂ • e₂` is `c₁ • e₁ + c₂ • e₂`. -/
-lemma SpectatorPlane.toSpectatorSplitting {g : Bilin V} {K : DisKinematics V}
-    (hP : SpectatorPlane g K) : SpectatorSplitting g K where
+lemma SpectatorPlane.isSpanningWithOrthogonalCompl {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) : g.IsSpanningWithOrthogonalCompl (pTransverse g K) K.q where
   span v := by
     obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
-    exact ⟨a, b, c₁ • hP.e₁ + c₂ • hP.e₂, hP.q_orthogonal_smul_add_smul c₁ c₂,
-      hP.pT_orthogonal_smul_add_smul c₁ c₂, add_assoc _ _ _⟩
+    exact ⟨a, b, c₁ • hP.e₁ + c₂ • hP.e₂, hP.pT_orthogonal_smul_add_smul c₁ c₂,
+      hP.q_orthogonal_smul_add_smul c₁ c₂, add_assoc _ _ _⟩
 
 /-- The quarter-turn of a `SpectatorPair` whose directions have equal norm: a kinematic
 stabilizer element of determinant one with `e₁ ↦ e₂ ↦ -e₁` (`exists_quarter_turn` applied to
