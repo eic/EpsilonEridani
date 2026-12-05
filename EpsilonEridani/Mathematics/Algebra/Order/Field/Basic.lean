@@ -31,6 +31,6 @@ theorem div_mem_Ioo_neg_one_one_of_abs_lt_abs {x y : α} (h : |x| < |y|) :
 absolute value. -/
 theorem abs_sub_div_add_lt_one {a b : α} (ha : 0 < a) (hb : 0 < b) :
     |(a - b) / (a + b)| < 1 :=
-  abs_lt.mpr (div_mem_Ioo_neg_one_one_of_abs_lt_abs
+  abs_lt.mpr (Set.mem_Ioo.mp (div_mem_Ioo_neg_one_one_of_abs_lt_abs
     (by rw [abs_of_pos (add_pos ha hb)]
-        exact abs_lt.mpr ⟨by linarith, by linarith⟩))
+        exact abs_lt.mpr ⟨by linarith, by linarith⟩)))
