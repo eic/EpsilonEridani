@@ -340,8 +340,8 @@ theorem isLorentzCovariant (hF : HasFormFactor g m2 J F) {p p' : V} (hp : g p p 
 theorem conserved (hF : HasFormFactor g m2 J F) (hSymm : g.IsSymm) {p p' : V}
     (hp : g p p = m2) (hp' : g p' p' = m2) (ht : g (p' - p) (p' - p) ≤ 0) :
     g (p' - p) (J p p') = 0 := by
-  rw [hF p p' hp hp' ht]
-  exact g.apply_sub_left_smul_add_eq_zero hSymm (hp.trans hp'.symm) _
+  rw [hF p p' hp hp' ht, map_smul, g.apply_sub_left_add_right_eq_zero hSymm (hp.trans hp'.symm),
+    smul_zero]
 
 /-- The form factor is determined by the family at every momentum transfer `t ≤ 0` realised by a
 transition with `p + p' ≠ 0`: if the matrix element there is `A (p + p')`, then `F(t) = A`. In
