@@ -52,7 +52,7 @@ When a PR is opened, we first let CI run, including the full Mathlib linter set 
 
 PR contributors can push further commits, or respond to review comments, in order to solicit updated reviews.
 
-We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviews are run from the command line.
+CI review generation runs only when an authorized person comments `/review` on the PR, and is additionally gated by the `CI_REVIEW_ENABLED` repository variable; nothing fires automatically on PR creation or new commits.
 
 You can also run the same review yourself from the command line, on your own Claude and/or Codex subscription instead of the project's metered API budget, using the `epsiloneridani-review` tool in [EpsilonEridaniReview](https://github.com/eic/EpsilonEridaniReview). With [uv](https://docs.astral.sh/uv/):
 

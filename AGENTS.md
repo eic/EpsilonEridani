@@ -94,8 +94,8 @@ scope do not coincide.
 Open a PR. After CI passes, AI review agents judge it against the rubrics in
 [EpsilonEridaniReview](https://github.com/eic/EpsilonEridaniReview) (correctness, reuse, API,
 naming, placement, proofs, and more) and post `approve` / `request_changes` / `block`
-verdicts. Address their findings and push; re-review runs automatically on new commits, and a
-human can comment `/review` to re-trigger.
+verdicts. Address their findings and push; a re-review is not automatic on new commits: it runs
+only when an authorized person comments `/review` (or you run `epsiloneridani-review` locally).
 
 If two findings contradict — one requires X while another requires not-X, or a later round
 reverses a change an earlier finding required — do not silently satisfy one and let the other
