@@ -318,9 +318,8 @@ theorem helicityCharge_eq_mellinMoment_quarkAddAntiquark {f : Pdf (Species Flavo
     {Q2 : ℝ} (hq : IntervalIntegrable (fun x => f (.quark i) x Q2) MeasureTheory.volume 0 1)
     (hqbar : IntervalIntegrable (fun x => f (.antiquark i) x Q2) MeasureTheory.volume 0 1) :
     helicityCharge f i Q2 = mellinMoment (quarkAddAntiquark f) 0 i Q2 := by
-  rw [helicityCharge_def, mellinMoment_zero_add_mellinMoment_zero hq hqbar,
-    mellinMoment_eq_intervalIntegral]
-  simp only [quarkAddAntiquark_apply, pow_zero, one_mul]
+  rw [helicityCharge_def, mellinMoment_quarkAddAntiquark
+    (by simpa only [pow_zero, one_mul] using hq) (by simpa only [pow_zero, one_mul] using hqbar)]
 
 /-- Charge conjugation preserves the helicity charge of every flavour: it exchanges the quark and
 antiquark terms of the sum. -/

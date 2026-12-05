@@ -67,22 +67,14 @@ lemma mellinMoment_add_mellinMoment {f g : Pdf Flavor} {n : ℕ} {i j : Flavor} 
   simp only [mul_add]
 
 /-- The difference of two zeroth moments is the interval integral of the difference of the
-densities, when both densities are integrable on the unit interval. -/
+densities, when both densities are integrable on the unit interval: the `n = 0` case of
+`mellinMoment_sub_mellinMoment`. -/
 lemma mellinMoment_zero_sub_mellinMoment_zero {f g : Pdf Flavor} {i j : Flavor} {Q2 : ℝ}
     (hf : IntervalIntegrable (fun x => f i x Q2) MeasureTheory.volume 0 1)
     (hg : IntervalIntegrable (fun x => g j x Q2) MeasureTheory.volume 0 1) :
     mellinMoment f 0 i Q2 - mellinMoment g 0 j Q2 = ∫ x in (0 : ℝ)..1, (f i x Q2 - g j x Q2) := by
-  simp only [mellinMoment_eq_intervalIntegral, pow_zero, one_mul]
-  exact (intervalIntegral.integral_sub hf hg).symm
-
-/-- The sum of two zeroth moments is the interval integral of the sum of the densities, when both
-densities are integrable on the unit interval. -/
-lemma mellinMoment_zero_add_mellinMoment_zero {f g : Pdf Flavor} {i j : Flavor} {Q2 : ℝ}
-    (hf : IntervalIntegrable (fun x => f i x Q2) MeasureTheory.volume 0 1)
-    (hg : IntervalIntegrable (fun x => g j x Q2) MeasureTheory.volume 0 1) :
-    mellinMoment f 0 i Q2 + mellinMoment g 0 j Q2 = ∫ x in (0 : ℝ)..1, (f i x Q2 + g j x Q2) := by
-  simp only [mellinMoment_eq_intervalIntegral, pow_zero, one_mul]
-  exact (intervalIntegral.integral_add hf hg).symm
+  simpa only [pow_zero, one_mul] using mellinMoment_sub_mellinMoment (n := 0)
+    (by simpa only [pow_zero, one_mul] using hf) (by simpa only [pow_zero, one_mul] using hg)
 
 /-- The zeroth Mellin moment is the integral of the density over the physical support. Not a
 `simp` lemma: `mellinMoment` stays folded under `simp`, as in `mellinMoment_comap` and
