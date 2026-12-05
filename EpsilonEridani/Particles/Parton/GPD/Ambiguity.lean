@@ -49,7 +49,7 @@ addressed here — see the note in `NOTES.md` of `task/frontier-open-targets`.
 
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -75,7 +75,7 @@ def DoubleDistribution.zero (Flavor : Type) : DoubleDistribution Flavor where
 
 @[simp]
 lemma DoubleDistribution.zero_F (Flavor : Type) (i : Flavor) (β α t : ℝ) :
-    (DoubleDistribution.zero Flavor).F i β α t = 0 := rfl
+    (DoubleDistribution.zero Flavor).F i β α t = 0 := (rfl)
 
 /-- The identically zero D-term. -/
 def DTerm.zero (Flavor : Type) : DTerm Flavor where
@@ -86,7 +86,7 @@ def DTerm.zero (Flavor : Type) : DTerm Flavor where
 
 @[simp]
 lemma DTerm.zero_D (Flavor : Type) (i : Flavor) (u t : ℝ) :
-    (DTerm.zero Flavor).D i u t = 0 := rfl
+    (DTerm.zero Flavor).D i u t = 0 := (rfl)
 
 /-- The difference of two D-terms is a D-term: support, oddness in `u` and integrability
 are all closed under subtraction. -/
@@ -101,7 +101,7 @@ def DTerm.sub (d₁ d₂ : DTerm Flavor) : DTerm Flavor where
 
 @[simp]
 lemma DTerm.sub_D (d₁ d₂ : DTerm Flavor) (i : Flavor) (u t : ℝ) :
-    (DTerm.sub d₁ d₂).D i u t = d₁.D i u t - d₂.D i u t := rfl
+    (DTerm.sub d₁ d₂).D i u t = d₁.D i u t - d₂.D i u t := (rfl)
 
 /-!
 
@@ -167,7 +167,7 @@ def Model.zero (Flavor : Type) : Model Flavor where
 
 @[simp]
 lemma Model.zero_H (Flavor : Type) (i : Flavor) (x xi t : ℝ) :
-    (Model.zero Flavor).H i x xi t = 0 := rfl
+    (Model.zero Flavor).H i x xi t = 0 := (rfl)
 
 /-- A double-distribution representation of the `H` component of a GPD model, carried as
 data rather than asserted. This is the hypothesis that the reconstruction arguments of the
