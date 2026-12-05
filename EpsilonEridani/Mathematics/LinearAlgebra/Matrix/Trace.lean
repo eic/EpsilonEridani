@@ -22,6 +22,8 @@ a symmetric metric, as in the trace of an energy-momentum tensor, is such a cont
 
 - `Matrix.IsSymm.trace_mul_transpose`: contracting with a symmetric `A`, `trace (A * X)` only
   sees the symmetric part of `X`.
+- `Matrix.IsSymm.trace_mul_mul_mul_transpose_comm`: the full contraction
+  `trace (A * X * A * Yᵀ)` of two tensors through a symmetric `A` is symmetric in `X` and `Y`.
 -/
 
 public section
@@ -34,5 +36,12 @@ theorem IsSymm.trace_mul_transpose {n R : Type*} [Fintype n] [AddCommMonoid R] [
     {A : Matrix n n R} (hA : A.IsSymm) (X : Matrix n n R) : trace (A * Xᵀ) = trace (A * X) := by
   conv_lhs => rw [← hA.eq]
   exact trace_transpose_mul A X
+
+/-- The full contraction `X_{αβ} Y^{αβ} = trace (A * X * A * Yᵀ)` of two tensors with two lower
+indices, the indices raised by a symmetric `A`, is symmetric in the two tensors. -/
+theorem IsSymm.trace_mul_mul_mul_transpose_comm {n R : Type*} [Fintype n] [CommSemiring R]
+    {A : Matrix n n R} (hA : A.IsSymm) (X Y : Matrix n n R) :
+    trace (A * X * A * Yᵀ) = trace (A * Y * A * Xᵀ) := by
+  simpa [Matrix.mul_assoc, transpose_mul, hA.eq] using (hA.trace_mul_transpose (X * A * Yᵀ)).symm
 
 end Matrix
