@@ -83,7 +83,7 @@ theorem le_tMin_iff (M MY xiLC t : ℝ) :
 
 /-- At vanishing momentum loss `ξ = 0` the boundary degenerates to `t = 0` for every final mass. -/
 @[simp]
-theorem tMin_xiLC_zero (M MY : ℝ) : tMin M MY 0 = 0 := by
+theorem tMin_zero_right (M MY : ℝ) : tMin M MY 0 = 0 := by
   rw [tMin_def]
   norm_num
 
@@ -163,8 +163,8 @@ theorem le_tMinElastic_iff (M xiLC t : ℝ) :
 
 /-- At vanishing momentum loss `ξ = 0` the target-elastic boundary degenerates to `t = 0`. -/
 @[simp]
-theorem tMinElastic_xiLC_zero (M : ℝ) : tMinElastic M 0 = 0 := by
-  rw [← tMin_self, tMin_xiLC_zero]
+theorem tMinElastic_zero_right (M : ℝ) : tMinElastic M 0 = 0 := by
+  rw [← tMin_self, tMin_zero_right]
 
 /-- The target-elastic boundary of a massless target vanishes. -/
 @[simp]

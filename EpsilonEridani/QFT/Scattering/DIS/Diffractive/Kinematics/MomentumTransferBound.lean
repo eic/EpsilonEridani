@@ -32,7 +32,7 @@ plus component, and for a reflexive form its square is `w²`, where `w = Δ_T - 
 direction, `Δ_T` and `P_T` being the transverse parts of `Δ` and of `P`; for a basis along the
 collision axis the target has no transverse momentum and `w = Δ_T`. The light-cone forms of the
 results above are `tMom_eq_tMin_xiLC_add`, `tMom_le_tMin_xiLC`, `tMom_eq_tMin_xiLC_iff` and
-`tMom_nonpos_of_xiLC_nonneg`; for a metric of signature `(+, -, -, -)`, `w² ≤ 0`.
+`tMom_nonpos_xiLC`; for a metric of signature `(+, -, -, -)`, `w² ≤ 0`.
 
 Conversely, when the metric is negative semidefinite on transverse vectors and some transverse
 vector is space-like, every `t` below the boundary is the momentum transfer of some
@@ -170,7 +170,7 @@ theorem tMom_eq_tMin_xiLC_iff (hg : g.IsRefl) (L : LightConeBasis g) (K : DisKin
 `w² ≤ 0` for `w = Δ_T - ξ P_T`), it holds when the target loses a non-negative plus momentum
 fraction, `0 ≤ ξ` (`xiLC_nonneg`), and the target-side system lies above the threshold
 `(1 - ξ) M² ≤ M_Y²`. -/
-theorem tMom_nonpos_of_xiLC_nonneg (hg : g.IsRefl) (L : LightConeBasis g) (K : DisKinematics V)
+theorem tMom_nonpos_xiLC (hg : g.IsRefl) (L : LightConeBasis g) (K : DisKinematics V)
     {M MY : ℝ} (hp : L.plus K.p ≠ 0) (hξ1 : xiLC L K < 1)
     (hM : g K.p K.p = M ^ 2) (hMY : MY2 g K = MY ^ 2)
     (hw : g (deltaLostRelativeTransverse L K) (deltaLostRelativeTransverse L K) ≤ 0)
@@ -211,7 +211,7 @@ theorem exists_tMom_eq_of_le_tMin (hg : g.IsRefl) (L : LightConeBasis g) {e : V}
   have hpTmem : pT ∈ L.transverse :=
     sub_mem (L.transverse.smul_mem _ (L.isProj_transverseProj.map_mem _))
       (L.transverse.smul_mem _ he)
-  obtain ⟨pPrime, hKp, hKT, hMY⟩ := L.exists_plus_eq_transverseProj_eq_bilinForm_self_eq hg
+  obtain ⟨pPrime, hKp, hKT, hMY⟩ := L.exists_plus_eq_and_transverseProj_eq_and_bilinForm_self_eq hg
     (mul_ne_zero h1ξ.ne' hp) hpTmem (MY ^ 2)
   let K : DisKinematics V :=
     { p := P, pPrime := pPrime, k := k, kPrime := kPrime, q := k - kPrime, hq := rfl }
