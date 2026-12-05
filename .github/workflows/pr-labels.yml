@@ -93,7 +93,7 @@ jobs:
           permission-contents: read
       # The trusted base checkout: the labels script that runs is the one on the target branch, never
       # the version proposed by the PR.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           sparse-checkout: |
             scripts/pr_status
@@ -103,7 +103,7 @@ jobs:
         id: review-pin
         uses: ./.github/actions/review-pin
       - name: Checkout the pinned merge policy (read-only)
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: eic/EpsilonEridaniReview
           ref: ${{ steps.review-pin.outputs.sha }}
@@ -201,7 +201,7 @@ jobs:
           permission-contents: read
       # The trusted base checkout: the labels script that runs is the one on the target branch, never
       # the version proposed by the PR.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           sparse-checkout: |
             scripts/pr_status
@@ -211,7 +211,7 @@ jobs:
         id: review-pin
         uses: ./.github/actions/review-pin
       - name: Checkout the pinned merge policy (read-only)
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: eic/EpsilonEridaniReview
           ref: ${{ steps.review-pin.outputs.sha }}
@@ -249,7 +249,7 @@ jobs:
           permission-issues: write
           permission-pull-requests: write
           permission-contents: read
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           sparse-checkout: |
             scripts/pr_status
@@ -259,7 +259,7 @@ jobs:
         id: review-pin
         uses: ./.github/actions/review-pin
       - name: Checkout the pinned merge policy (read-only)
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: eic/EpsilonEridaniReview
           ref: ${{ steps.review-pin.outputs.sha }}

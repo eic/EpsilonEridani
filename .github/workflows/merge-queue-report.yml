@@ -61,7 +61,7 @@ jobs:
           permission-pull-requests: write
       # The trusted base checkout: `ref: main` so a dispatch from any branch still runs main's
       # script; dispatching itself is restricted to users with write access.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: main
           sparse-checkout: scripts

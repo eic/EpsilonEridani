@@ -57,7 +57,7 @@ jobs:
     steps:
       # The trusted copy of this workflow file (the commit this run came from), whose
       # reusable-workflow pin below is the EpsilonEridaniReview commit `review_ref` must name.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.workflow_sha }}
           sparse-checkout: .github
