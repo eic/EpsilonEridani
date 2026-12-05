@@ -90,7 +90,7 @@ jobs:
     if: ${{ needs.resolve.outputs.pr != '' }}
     # Pinned to a EpsilonEridaniReview commit; bump deliberately. The reusable workflow receives the App
     # secrets, so a floating @main would be a supply-chain risk.
-    uses: eic/EpsilonEridaniReview/.github/workflows/merge-only.yml@fd4e34ddbaf63a153e83c5586a1662d7b0adcb36
+    uses: eic/EpsilonEridaniReview/.github/workflows/merge-only.yml@1a79533ce6c63c91f3d90a68ed9a134df60c759e
     with:
       pr: ${{ needs.resolve.outputs.pr }}
       review_ref: ${{ needs.resolve.outputs.review_ref }}
