@@ -49,7 +49,7 @@ addressed here — see the note in `NOTES.md` of `task/frontier-open-targets`.
 
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -72,25 +72,24 @@ def DoubleDistribution.zero (Flavor : Type) : DoubleDistribution Flavor where
   support := fun _ _ _ _ _ => rfl
   alphaSymm := fun _ _ _ _ => rfl
   integrable := fun _ _ => by simp
-  momentIntegrable := fun _ _ _ _ => by simp
 
 @[simp]
 lemma DoubleDistribution.zero_F (Flavor : Type) (i : Flavor) (β α t : ℝ) :
-    (DoubleDistribution.zero Flavor).F i β α t = 0 := rfl
+    (DoubleDistribution.zero Flavor).F i β α t = 0 := (rfl)
 
 /-- The identically zero D-term. -/
 def DTerm.zero (Flavor : Type) : DTerm Flavor where
   D := fun _ _ _ => 0
   support := fun _ _ _ _ => rfl
   odd := fun _ _ _ => by simp
-  momentIntegrable := fun _ _ _ => by simp
+  integrable := fun _ _ => by simp
 
 @[simp]
 lemma DTerm.zero_D (Flavor : Type) (i : Flavor) (u t : ℝ) :
-    (DTerm.zero Flavor).D i u t = 0 := rfl
+    (DTerm.zero Flavor).D i u t = 0 := (rfl)
 
 /-- The difference of two D-terms is a D-term: support, oddness in `u` and integrability
-of the monomial moments are all closed under subtraction. -/
+are all closed under subtraction. -/
 def DTerm.sub (d₁ d₂ : DTerm Flavor) : DTerm Flavor where
   D := fun i u t => d₁.D i u t - d₂.D i u t
   support := fun i u t hu => by
@@ -98,20 +97,11 @@ def DTerm.sub (d₁ d₂ : DTerm Flavor) : DTerm Flavor where
   odd := fun i u t => by
     rw [d₁.odd i u t, d₂.odd i u t]
     ring
-  momentIntegrable := fun i m t => by
-    -- `Integrable.sub` yields the POINTWISE function `f - g`, while the goal (after
-    -- `mul_sub`) is a lambda whose body is a subtraction. Those are definitionally
-    -- equal via `Pi.sub`, but `simpa` closes only at reducible transparency, so it
-    -- failed here -- and because this field proof then carried metavariables, the
-    -- whole of `DTerm.sub` was rejected by the kernel, which in turn broke the `rfl`
-    -- in `DTerm.sub_D`. All three reported errors have this one cause.
-    have h := (d₁.momentIntegrable i m t).sub (d₂.momentIntegrable i m t)
-    simp only [mul_sub]
-    exact h
+  integrable := fun i t => (d₁.integrable i t).sub (d₂.integrable i t)
 
 @[simp]
 lemma DTerm.sub_D (d₁ d₂ : DTerm Flavor) (i : Flavor) (u t : ℝ) :
-    (DTerm.sub d₁ d₂).D i u t = d₁.D i u t - d₂.D i u t := rfl
+    (DTerm.sub d₁ d₂).D i u t = d₁.D i u t - d₂.D i u t := (rfl)
 
 /-!
 
@@ -125,28 +115,17 @@ at `ξ = 0`. -/
 def gpdOfDTerm (dt : DTerm Flavor) : Gpd Flavor :=
   gpdOfDoubleDistribution (DoubleDistribution.zero Flavor) dt
 
-/-- The induced GPD at nonzero skewness, with the skewness branch already resolved.
-
-The companion of `gpdOfDoubleDistribution_zero_skewness`; both exist so that downstream
-proofs never have to rewrite inside the `if`. -/
-lemma gpdOfDoubleDistribution_ne_zero_skewness (dd : DoubleDistribution Flavor)
-    (dt : DTerm Flavor) (i : Flavor) (x xi t : ℝ) (hxi : xi ≠ 0) :
-    gpdOfDoubleDistribution dd dt i x xi t
-      = (|xi|)⁻¹ * (∫ β : ℝ, dd.F i β ((x - β) / xi) t)
-        + (xi / |xi|) * dt.D i (x / xi) t := by
-  simp [gpdOfDoubleDistribution, hxi]
-
 /-- A pure D-term has vanishing forward limit, so it is invisible to collinear PDF data
 and, more generally, to any determination made at zero skewness. -/
 lemma gpdOfDTerm_zero_skewness (dt : DTerm Flavor) (i : Flavor) (x t : ℝ) :
     gpdOfDTerm dt i x 0 t = 0 := by
-  simp [gpdOfDTerm, gpdOfDoubleDistribution]
+  simp [gpdOfDTerm, gpdOfDoubleDistribution_zero_skewness]
 
 /-- The explicit pointwise form of `gpdOfDTerm` at nonzero skewness. -/
 lemma gpdOfDTerm_ne_zero_skewness (dt : DTerm Flavor) (i : Flavor) (x xi t : ℝ)
     (hxi : xi ≠ 0) :
     gpdOfDTerm dt i x xi t = (xi / |xi|) * dt.D i (x / xi) t := by
-  simp [gpdOfDTerm, gpdOfDoubleDistribution, hxi]
+  simp [gpdOfDTerm, gpdOfDoubleDistribution_ne_zero_skewness _ _ _ _ _ _ hxi]
 
 /-- **The D-term ambiguity lives in the ERBL region.** A pure D-term vanishes identically
 on the DGLAP region `|ξ| < |x| ≤ 1`, at every skewness.
@@ -188,7 +167,11 @@ def Model.zero (Flavor : Type) : Model Flavor where
 
 @[simp]
 lemma Model.zero_H (Flavor : Type) (i : Flavor) (x xi t : ℝ) :
-    (Model.zero Flavor).H i x xi t = 0 := rfl
+    (Model.zero Flavor).H i x xi t = 0 := (rfl)
+
+@[simp]
+lemma Model.zero_E (Flavor : Type) (i : Flavor) (x xi t : ℝ) :
+    (Model.zero Flavor).E i x xi t = 0 := (rfl)
 
 /-- A double-distribution representation of the `H` component of a GPD model, carried as
 data rather than asserted. This is the hypothesis that the reconstruction arguments of the
@@ -214,6 +197,14 @@ def AdmitsDoubleDistribution.zero (Flavor : Type) :
     · rw [Model.zero_H,
         gpdOfDoubleDistribution_ne_zero_skewness _ _ i x xi t h]
       simp
+
+@[simp]
+lemma AdmitsDoubleDistribution.zero_ddH (Flavor : Type) :
+    (AdmitsDoubleDistribution.zero Flavor).ddH = DoubleDistribution.zero Flavor := (rfl)
+
+@[simp]
+lemma AdmitsDoubleDistribution.zero_dtH (Flavor : Type) :
+    (AdmitsDoubleDistribution.zero Flavor).dtH = DTerm.zero Flavor := (rfl)
 
 /-- **Two models with the same double distribution differ by exactly one D-term.**
 

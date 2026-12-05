@@ -62,7 +62,7 @@ carried explicitly in `gpdOfDoubleDistribution_eq_zero_of_one_lt_abs`.
 
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -74,6 +74,7 @@ namespace GPD
 variable {Flavor : Type}
 
 /-- A double distribution `F(β, α, t)` supported on the rhombus `|β| + |α| ≤ 1`. -/
+@[ext]
 structure DoubleDistribution (Flavor : Type) : Type where
   /-- The double distribution itself, indexed by flavor and `(β, α, t)`. -/
   F : Flavor → ℝ → ℝ → ℝ → ℝ
@@ -81,13 +82,12 @@ structure DoubleDistribution (Flavor : Type) : Type where
   support : ∀ i β α t, 1 < |β| + |α| → F i β α t = 0
   /-- Symmetry in `α`, the source of the evenness of GPD moments in `ξ`. -/
   alphaSymm : ∀ i β α t, F i β (-α) t = F i β α t
-  /-- Joint integrability on the `(β, α)` plane, used for the Fubini exchange. -/
+  /-- Joint integrability on the `(β, α)` plane. With the support condition it gives the
+  integrability of every monomial moment (`DoubleDistribution.momentIntegrable`). -/
   integrable : ∀ i t, MeasureTheory.Integrable (fun p : ℝ × ℝ => F i p.1 p.2 t)
-  /-- Joint integrability of every `(β, α)` monomial moment of `F`. -/
-  momentIntegrable : ∀ i (m k : ℕ) t,
-    MeasureTheory.Integrable (fun p : ℝ × ℝ => p.1 ^ m * p.2 ^ k * F i p.1 p.2 t)
 
 /-- A D-term `D(u, t)`, a function of `u = x/ξ` supported on `|u| ≤ 1`. -/
+@[ext]
 structure DTerm (Flavor : Type) : Type where
   /-- The D-term itself, indexed by flavor and `(u, t)`. -/
   D : Flavor → ℝ → ℝ → ℝ
@@ -95,8 +95,41 @@ structure DTerm (Flavor : Type) : Type where
   support : ∀ i u t, 1 < |u| → D i u t = 0
   /-- Oddness in `u`, the expansion in odd Gegenbauer polynomials. -/
   odd : ∀ i u t, D i (-u) t = -D i u t
-  /-- Integrability of every monomial moment of the D-term. -/
-  momentIntegrable : ∀ i (m : ℕ) t, MeasureTheory.Integrable (fun u : ℝ => u ^ m * D i u t)
+  /-- Integrability in `u`. With the support condition it gives the integrability of every
+  monomial moment (`DTerm.momentIntegrable`). -/
+  integrable : ∀ i t, MeasureTheory.Integrable (fun u : ℝ => D i u t)
+
+/-- Every `(β, α)` monomial moment `β^m α^k F(β, α, t)` of a double distribution is integrable:
+on the rhombus `|β| + |α| ≤ 1` both monomial factors are at most `1` in size, and off it `F`
+vanishes. -/
+lemma DoubleDistribution.momentIntegrable (dd : DoubleDistribution Flavor) (i : Flavor)
+    (m k : ℕ) (t : ℝ) :
+    MeasureTheory.Integrable (fun p : ℝ × ℝ => p.1 ^ m * p.2 ^ k * dd.F i p.1 p.2 t) := by
+  refine (dd.integrable i t).norm.mono'
+    (((continuous_fst.pow m).mul (continuous_snd.pow k)).aestronglyMeasurable.mul
+      (dd.integrable i t).aestronglyMeasurable) (Filter.Eventually.of_forall fun p => ?_)
+  simp only [norm_mul, norm_pow, Real.norm_eq_abs]
+  by_cases h : 1 < |p.1| + |p.2|
+  · rw [dd.support i p.1 p.2 t h, abs_zero, mul_zero]
+  · -- on the rhombus `|β| ≤ 1` and `|α| ≤ 1`
+    have h1 : |p.1| ≤ 1 := by linarith [abs_nonneg p.2]
+    have h2 : |p.2| ≤ 1 := by linarith [abs_nonneg p.1]
+    have hmon : |p.1| ^ m * |p.2| ^ k ≤ 1 * 1 := mul_le_mul (pow_le_one₀ (abs_nonneg _) h1)
+      (pow_le_one₀ (abs_nonneg _) h2) (pow_nonneg (abs_nonneg _) _) zero_le_one
+    rw [mul_one] at hmon
+    exact mul_le_of_le_one_left (abs_nonneg _) hmon
+
+/-- Every monomial moment `u^m D(u, t)` of a D-term is integrable: on the support `|u| ≤ 1`
+the monomial is at most `1` in size, and off it `D` vanishes. -/
+lemma DTerm.momentIntegrable (dt : DTerm Flavor) (i : Flavor) (m : ℕ) (t : ℝ) :
+    MeasureTheory.Integrable (fun u : ℝ => u ^ m * dt.D i u t) := by
+  refine (dt.integrable i t).norm.mono'
+    ((continuous_id.pow m).aestronglyMeasurable.mul (dt.integrable i t).aestronglyMeasurable)
+    (Filter.Eventually.of_forall fun u => ?_)
+  simp only [norm_mul, norm_pow, Real.norm_eq_abs]
+  by_cases h : 1 < |u|
+  · rw [dt.support i u t h, abs_zero, mul_zero]
+  · exact mul_le_of_le_one_left (abs_nonneg _) (pow_le_one₀ (abs_nonneg _) (not_lt.mp h))
 
 /-- The GPD induced by a double distribution together with a D-term.
 
@@ -117,15 +150,50 @@ def Model.ofDoubleDistribution
   H := gpdOfDoubleDistribution ddH dtH
   E := gpdOfDoubleDistribution ddE dtE
 
+/-- The `H` GPD of `Model.ofDoubleDistribution` is the one induced by `ddH` and `dtH`. -/
+@[simp]
+lemma Model.ofDoubleDistribution_H
+    (ddH : DoubleDistribution Flavor) (dtH : DTerm Flavor)
+    (ddE : DoubleDistribution Flavor) (dtE : DTerm Flavor) :
+    (Model.ofDoubleDistribution ddH dtH ddE dtE).H = gpdOfDoubleDistribution ddH dtH :=
+  (rfl)
+
+/-- The `E` GPD of `Model.ofDoubleDistribution` is the one induced by `ddE` and `dtE`. -/
+@[simp]
+lemma Model.ofDoubleDistribution_E
+    (ddH : DoubleDistribution Flavor) (dtH : DTerm Flavor)
+    (ddE : DoubleDistribution Flavor) (dtE : DTerm Flavor) :
+    (Model.ofDoubleDistribution ddH dtH ddE dtE).E = gpdOfDoubleDistribution ddE dtE :=
+  (rfl)
+
 /-- The forward parton density carried by a double distribution, `f(x) = ∫ dα F(x, α, 0)`. -/
 def pdfOfDoubleDistribution (dd : DoubleDistribution Flavor) : PDF.Pdf Flavor :=
   fun i x _Q2 => ∫ α : ℝ, dd.F i x α 0
+
+/-- The forward parton density of a double distribution is its `α`-integral at `t = 0`, at
+every scale. -/
+@[simp]
+lemma pdfOfDoubleDistribution_apply (dd : DoubleDistribution Flavor) (i : Flavor)
+    (x Q2 : ℝ) :
+    pdfOfDoubleDistribution dd i x Q2 = ∫ α : ℝ, dd.F i x α 0 :=
+  (rfl)
 
 /-- At zero skewness the induced GPD is the `α`-integral of the double distribution. -/
 lemma gpdOfDoubleDistribution_zero_skewness
     (dd : DoubleDistribution Flavor) (dt : DTerm Flavor) (i : Flavor) (x t : ℝ) :
     gpdOfDoubleDistribution dd dt i x 0 t = ∫ α : ℝ, dd.F i x α t := by
   simp [gpdOfDoubleDistribution]
+
+/-- The induced GPD at nonzero skewness, with the skewness branch already resolved.
+
+The companion of `gpdOfDoubleDistribution_zero_skewness`; both exist so that downstream
+proofs never have to rewrite inside the `if`. -/
+lemma gpdOfDoubleDistribution_ne_zero_skewness (dd : DoubleDistribution Flavor)
+    (dt : DTerm Flavor) (i : Flavor) (x xi t : ℝ) (hxi : xi ≠ 0) :
+    gpdOfDoubleDistribution dd dt i x xi t
+      = (|xi|)⁻¹ * (∫ β : ℝ, dd.F i β ((x - β) / xi) t)
+        + (xi / |xi|) * dt.D i (x / xi) t := by
+  simp [gpdOfDoubleDistribution, hxi]
 
 /-- The GPD forward-limit relation is *discharged*, not assumed, for a model built from
 double distributions: `H(x, 0, 0)` is by construction the induced parton density. -/
@@ -134,7 +202,7 @@ lemma forwardLimit_ofDoubleDistribution
     ForwardLimitToPdfAtScale (Model.ofDoubleDistribution ddH dtH ddE dtE)
       (pdfOfDoubleDistribution ddH) Q2 := by
   intro i x
-  simp [Model.ofDoubleDistribution, gpdOfDoubleDistribution, pdfOfDoubleDistribution]
+  simp [gpdOfDoubleDistribution_zero_skewness, pdfOfDoubleDistribution_apply]
 
 /-- The induced GPD has the physical support `|x| ≤ 1`, for physical skewness `|ξ| ≤ 1`.
 
