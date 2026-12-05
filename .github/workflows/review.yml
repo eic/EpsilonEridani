@@ -82,6 +82,32 @@ jobs:
             echo "pr=$pr" >> "$GITHUB_OUTPUT"
           fi
 
+  # Answer an authorized `/review` comment with a link to this run, so the requester can follow a
+  # review that may sit queued behind others (the review job is serialized). Only this job can write
+  # to the PR; it reads no comment text and runs no PR code.
+  acknowledge:
+    needs: resolve
+    if: ${{ github.event_name == 'issue_comment' && needs.resolve.outputs.pr != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ needs.resolve.outputs.pr }}
+          ACTOR: ${{ github.event.sender.login }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ENABLED: ${{ vars.CI_REVIEW_ENABLED }}
+        run: |
+          set -euo pipefail
+          if [ "$ENABLED" = "true" ]; then
+            body="Review requested by \`$ACTOR\`: [workflow run]($RUN_URL). The scoreboard appears here when it finishes."
+          else
+            body="Review requested by \`$ACTOR\`, but CI review generation is off (\`CI_REVIEW_ENABLED\` is not \`true\`): [workflow run]($RUN_URL)."
+          fi
+          gh api "repos/$REPO/issues/$PR/comments" -f body="$body" --jq .html_url
+
   review:
     needs: resolve
     # GENERATING reviews in CI spends API budget, so it is OFF unless the repo variable
