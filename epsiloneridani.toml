@@ -33,7 +33,7 @@ ref = "6c62f6e907c925a6d52316fbda5b36f39984f8c9"
 # The Review commit pinned by eic/EpsilonEridani's review workflows.
 [tools.review]
 repo = "eic/EpsilonEridaniReview"
-ref = "64c033894d50fe5b9ec82ca5a227b98a5ba004d3"
+ref = "fd4e34ddbaf63a153e83c5586a1662d7b0adcb36"
 
 # The Progress commit pinned by eic/EpsilonEridaniRoadmaps' progress workflows.
 [tools.progress]
