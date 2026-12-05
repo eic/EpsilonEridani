@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Joseph Tooby-Smith. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joseph Tooby-Smith
+Authors: Joseph Tooby-Smith, Wouter Deconinck
 -/
 module
 
@@ -31,10 +31,17 @@ The same shape carried by a diagonal spin-density matrix discharges
 
 Every Mellin moment of the model is available in closed form: the shape integrates to the Euler
 Beta value `a! b! / (a + b + 1)!` (`integral_betaShape`), so the `n`-th moment is
-`(n + a)! b! / (n + a + b + 1)!` (`mellinMoment_modelPdf`). For the shape `1 - x`, the moments
-are `1 / ((n + 1) (n + 2))`, so any rescaling of it parton by parton (`PDF.weight`) with weights
-summing to six obeys the momentum sum rule and carries the sum-rule bundle
-(`sumRuleAssumptionsWeightModelPdfZeroOne`): a model with prescribed valence targets.
+`(n + a)! b! / (n + a + b + 1)!` (`mellinMoment_modelPdf`). Any density whose partons all carry
+scale-independent number densities, rescaled parton by parton (`PDF.weight`) with weights `w` that
+put unit total momentum on it at every scale, carries the sum-rule bundle
+(`PDF.sumRuleAssumptionsWeight`, in `EpsilonEridani.Particles.Parton.PDF.Basic`): a model with
+prescribed valence targets. The shape `1 - x`, whose moments are `1 / ((n + 1) (n + 2))`, is one
+such density at weights summing to six, each unit of weight carrying the momentum fraction `1 / 6`
+(`sumRuleAssumptionsWeightModelPdfZeroOne`). So is the model `momentMatchedExponentTwoModelPdf ι`,
+the shape `(2/3) (1 - x)^2 (1 + 5 x)` on every parton
+(`momentMatchedExponentTwoModelPdf_apply_of_mem_Icc`), whose number and momentum moments are
+matched to those of `1 - x` (`mellinMoment_zero_momentMatchedExponentTwoModelPdf`,
+`mellinMoment_one_momentMatchedExponentTwoModelPdf`) although it vanishes quadratically at `x = 1`.
 
 ## ii. Key results
 
@@ -43,6 +50,7 @@ summing to six obeys the momentum sum rule and carries the sum-rule bundle
 - `EpsilonEridani.Particles.Parton.PDF.regularity_modelPdf`
 - `EpsilonEridani.Particles.Parton.PDF.isPartonDensity_modelPdf`
 - `EpsilonEridani.Particles.Parton.PDF.mellinMoment_modelPdf`
+- `EpsilonEridani.Particles.Parton.PDF.mellinMoment_momentMatchedExponentTwoModelPdf`
 - `EpsilonEridani.Particles.Parton.PDF.sumRuleAssumptionsWeightModelPdfZeroOne`
 - `EpsilonEridani.Particles.Parton.PDF.spinDensityAssumptions_modelSpinDensity`
 
@@ -52,19 +60,24 @@ summing to six obeys the momentum sum rule and carries the sum-rule bundle
 - B. The physical half
 - C. The analytic half
 - D. Moments in closed form
-- E. The spin-density model
+- E. A moment-matched model of exponent two
+- F. The spin-density model
 
 ## Implementation notes
 
 The exponents are natural numbers, not reals. A realistic small-`x` fit wants `x^a` with
 `-1 < a < 0`, which is `Real.rpow` and needs the Beta-integral convergence argument in place
-of continuity on a compact set; that generalization is not attempted here. Every statement below
-is uniform in `a` and `b`, except for the shape `1 - x`, `a = 0`, `b = 1`:
-`mellinMoment_modelPdf_zero_one` specializes the closed-form moment to it with the factorials
-evaluated, the form in which `simp` evaluates the moments of the meson valence model built on that
-shape, and the sum-rule bundle of its rescalings (`sum_mellinMoment_one_weight_modelPdf_zero_one`,
-`sumRuleAssumptionsWeightModelPdfZeroOne`) is stated for it, the total weight six being specific
-to it.
+of continuity on a compact set; that generalization is not attempted here. The statements about
+the model are uniform in `a` and `b`, except for two specializations of the closed-form moment
+with the factorials evaluated, the form in which `simp` evaluates moments:
+`mellinMoment_modelPdf_zero_one` for the shape `1 - x` (`a = 0`, `b = 1`), on which the meson
+valence model is built, and `mellinMoment_modelPdf_zero_two` for the shape `(1 - x)^2` (`a = 0`,
+`b = 2`). The sum-rule bundle of a rescaled density is stated generally in
+`EpsilonEridani.Particles.Parton.PDF.Basic`, for any density whose partons carry scale-independent
+number densities, rescaled by weights `w` that put unit total momentum on it
+(`sum_mellinMoment_one_weight`, `sumRuleAssumptionsWeight`);
+`sum_mellinMoment_one_weight_modelPdf_zero_one` and `sumRuleAssumptionsWeightModelPdfZeroOne` are
+its instances for the shape `1 - x`, of moments `1 / 2` and `1 / 6`, at weights summing to six.
 
 -/
 
@@ -215,35 +228,131 @@ lemma mellinMoment_modelPdf_zero_one (Flavor : Type) (n : ℕ) (i : Flavor) (Q2 
   field_simp
   ring
 
+/-- **The Mellin moments of the model with exponents `a = 0` and `b = 2`**, the shape
+`(1 - x)^2`: `∫₀¹ xⁿ (1 - x)^2 dx = 2 / ((n + 1) (n + 2) (n + 3))`. This is the `a = 0`, `b = 2`
+case of `mellinMoment_modelPdf` with the factorials evaluated. -/
+@[simp]
+lemma mellinMoment_modelPdf_zero_two (Flavor : Type) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    mellinMoment (modelPdf Flavor 0 2) n i Q2 =
+      2 * (((n : ℝ) + 1) * ((n : ℝ) + 2) * ((n : ℝ) + 3))⁻¹ := by
+  have hn : (n ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  rw [mellinMoment_modelPdf, Nat.add_zero, Nat.factorial_two,
+    Nat.factorial_succ (n + 2), Nat.factorial_succ (n + 1), Nat.factorial_succ n]
+  push_cast
+  field_simp
+  ring
+
+/-- **Raising the power of `x` in the model shifts its moments**: the moment `n` of the shape
+`x^(a + 1) (1 - x)^b` is the moment `n + 1` of `x^a (1 - x)^b`. -/
+lemma mellinMoment_modelPdf_succ_left (Flavor : Type) (a b n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    mellinMoment (modelPdf Flavor (a + 1) b) n i Q2 =
+      mellinMoment (modelPdf Flavor a b) (n + 1) i Q2 := by
+  rw [mellinMoment_modelPdf, mellinMoment_modelPdf, show n + (a + 1) = n + 1 + a by omega]
+
 /-- **The momentum sum rule for a rescaled shape `1 - x`.** Rescaling the model with exponents
 `a = 0` and `b = 1` by weights summing to six puts unit total momentum on the density, each unit
 of weight carrying the momentum fraction `1 / 6`. -/
 lemma sum_mellinMoment_one_weight_modelPdf_zero_one [Fintype Flavor] {w : Flavor → ℝ}
     (hw : ∑ i, w i = 6) (Q2 : ℝ) :
-    ∑ i, mellinMoment (weight w (modelPdf Flavor 0 1)) 1 i Q2 = 1 := by
-  simp only [mellinMoment_weight, mellinMoment_modelPdf_zero_one, ← Finset.sum_mul, hw]
-  norm_num
+    ∑ i, mellinMoment (weight w (modelPdf Flavor 0 1)) 1 i Q2 = 1 :=
+  sum_mellinMoment_one_weight (by
+    simp only [mellinMoment_modelPdf_zero_one, ← Finset.sum_mul, hw]
+    norm_num)
 
 /-- **The sum-rule bundle of a rescaled shape `1 - x`**: the model with exponents `a = 0` and
 `b = 1`, rescaled by weights summing to six, carries the sum-rule bundle `SumRuleAssumptions`,
 the valence target of each flavour being half its weight. -/
 def sumRuleAssumptionsWeightModelPdfZeroOne [Fintype Flavor] {w : Flavor → ℝ}
     (hw : ∑ i, w i = 6) :
-    SumRuleAssumptions (weight w (modelPdf Flavor 0 1)) where
-  momentum := sum_mellinMoment_one_weight_modelPdf_zero_one hw
-  valenceTarget i := w i / 2
-  valence i Q2 := by
-    rw [mellinMoment_weight, mellinMoment_modelPdf_zero_one]
-    push_cast
-    ring
+    SumRuleAssumptions (weight w (modelPdf Flavor 0 1)) :=
+  sumRuleAssumptionsWeight (m₀ := fun _ => 1 / 2) (fun _ _ => by norm_num) fun _ => by
+    simp only [mellinMoment_modelPdf_zero_one, ← Finset.sum_mul, hw]
+    norm_num
 
 @[simp]
 lemma sumRuleAssumptionsWeightModelPdfZeroOne_valenceTarget [Fintype Flavor] {w : Flavor → ℝ}
     (hw : ∑ i, w i = 6) (i : Flavor) :
-    (sumRuleAssumptionsWeightModelPdfZeroOne hw).valenceTarget i = w i / 2 :=
+    (sumRuleAssumptionsWeightModelPdfZeroOne hw).valenceTarget i = w i / 2 := by
+  rw [sumRuleAssumptionsWeightModelPdfZeroOne, sumRuleAssumptionsWeight_valenceTarget]
+  ring
+
+/-! ### E. A moment-matched model of exponent two -/
+
+section ExponentTwoModel
+
+variable (ι : Type)
+
+/-- **A model density of large-`x` exponent two with the number and momentum moments of `1 - x`**:
+every parton carries the shape `(2/3) (1 - x)^2 + (10/3) x (1 - x)^2 = (2/3) (1 - x)^2 (1 + 5 x)`
+on the unit interval. Its moments `n = 0` and `n = 1` are matched to the moments `1/2` and `1/6`
+of the shape `1 - x` of `modelPdf ι 0 1` (`mellinMoment_momentMatchedExponentTwoModelPdf`), but
+it vanishes quadratically at `x = 1` (`hasLargeXExponent_momentMatchedExponentTwoModelPdf`). The
+model `modelPdf ι 0 2` of the shape `(1 - x)^2` also has exponent two, but number density `1/3`. -/
+def momentMatchedExponentTwoModelPdf : Pdf ι :=
+  weight (fun _ => 2 / 3) (modelPdf ι 0 2) + weight (fun _ => 10 / 3) (modelPdf ι 1 2)
+
+/-- The moment-matched model of exponent two does not depend on the parton index, so reindexing it
+gives the model over the new index type. -/
+@[simp]
+lemma comap_momentMatchedExponentTwoModelPdf {κ : Type} (σ : κ → ι) :
+    comap σ (momentMatchedExponentTwoModelPdf ι) = momentMatchedExponentTwoModelPdf κ :=
   rfl
 
-/-! ### E. The spin-density model -/
+@[simp]
+lemma momentMatchedExponentTwoModelPdf_apply (i : ι) (x Q2 : ℝ) :
+    momentMatchedExponentTwoModelPdf ι i x Q2 =
+      2 / 3 * modelPdf ι 0 2 i x Q2 + 10 / 3 * modelPdf ι 1 2 i x Q2 :=
+  (rfl)
+
+/-- **The moment-matched model of exponent two in closed form**: on the unit interval every parton
+carries `(2/3) (1 - x)^2 (1 + 5 x)`. -/
+lemma momentMatchedExponentTwoModelPdf_apply_of_mem_Icc {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1)
+    (i : ι) (Q2 : ℝ) :
+    momentMatchedExponentTwoModelPdf ι i x Q2 = 2 / 3 * (1 - x) ^ 2 * (1 + 5 * x) := by
+  rw [momentMatchedExponentTwoModelPdf_apply, modelPdf_apply, modelPdf_apply,
+    Set.indicator_of_mem hx, Set.indicator_of_mem hx, betaShape, betaShape]
+  ring
+
+/-- The moment-matched model of exponent two satisfies the density assumptions: it is a sum of
+positive multiples of model densities. -/
+lemma assumptions_momentMatchedExponentTwoModelPdf :
+    Assumptions (momentMatchedExponentTwoModelPdf ι) :=
+  ((assumptions_modelPdf _ 0 2).weight fun _ => by norm_num).add
+    ((assumptions_modelPdf _ 1 2).weight fun _ => by norm_num)
+
+/-- **The Mellin moments of the moment-matched model of exponent two**: `4 (2 n + 3) / ((n + 1)
+(n + 2) (n + 3) (n + 4))`, in particular `1/2` at `n = 0` and `1/6` at `n = 1`, the moments of
+`1 - x`. -/
+@[simp]
+lemma mellinMoment_momentMatchedExponentTwoModelPdf (n : ℕ) (i : ι) (Q2 : ℝ) :
+    mellinMoment (momentMatchedExponentTwoModelPdf ι) n i Q2 = 4 * (2 * (n : ℝ) + 3) /
+      (((n : ℝ) + 1) * ((n : ℝ) + 2) * ((n : ℝ) + 3) * ((n : ℝ) + 4)) := by
+  rw [momentMatchedExponentTwoModelPdf, mellinMoment_add
+    (((regularity_modelPdf _ 0 2).weight _).momentIntegrable n i Q2).integrableOn
+    (((regularity_modelPdf _ 1 2).weight _).momentIntegrable n i Q2).integrableOn,
+    mellinMoment_weight, mellinMoment_weight, mellinMoment_modelPdf_succ_left,
+    mellinMoment_modelPdf_zero_two, mellinMoment_modelPdf_zero_two]
+  push_cast
+  field_simp
+  ring
+
+/-- **The moment-matched model of exponent two has number density `1/2`**, that of the shape
+`1 - x`, at every parton and every scale. -/
+lemma mellinMoment_zero_momentMatchedExponentTwoModelPdf (i : ι) (Q2 : ℝ) :
+    mellinMoment (momentMatchedExponentTwoModelPdf ι) 0 i Q2 = 1 / 2 := by
+  rw [mellinMoment_momentMatchedExponentTwoModelPdf]
+  norm_num
+
+/-- **The moment-matched model of exponent two has momentum fraction `1/6`**, that of the shape
+`1 - x`, at every parton and every scale. -/
+lemma mellinMoment_one_momentMatchedExponentTwoModelPdf (i : ι) (Q2 : ℝ) :
+    mellinMoment (momentMatchedExponentTwoModelPdf ι) 1 i Q2 = 1 / 6 := by
+  rw [mellinMoment_momentMatchedExponentTwoModelPdf]
+  norm_num
+
+end ExponentTwoModel
+
+/-! ### F. The spin-density model -/
 
 /-- A diagonal spin-density family whose induced unpolarized density is `modelPdf`: all four
 helicity-diagonal number densities equal `x^a (1-x)^b / 2` on `[0, 1]`. Positive

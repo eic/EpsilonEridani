@@ -267,7 +267,9 @@ A weight `w : ι → ℝ` rescales a density over `ι` parton by parton, `weight
 w i * f i x Q2`, and rescales every moment of each parton by the same factor. The density
 assumptions survive a nonnegative weight, and a pullback of a rescaling is the rescaling of the
 pullback by the pulled-back weight (`comap_weight`). A model density populating only some partons
-is built this way. -/
+is built this way. If every parton of `f` carries a scale-independent number density, rescaling by
+weights `w` under which its momentum fractions sum to one gives a density carrying the sum-rule
+bundle (`sumRuleAssumptionsWeight`). -/
 
 section Weight
 
@@ -319,7 +321,75 @@ lemma Assumptions.weight {f : Pdf ι} (h : Assumptions f) {w : ι → ℝ} (hw :
     Assumptions (PDF.weight w f) :=
   assumptions_iff.2 ⟨h.isPartonDensity.weight hw, h.regularity.weight w⟩
 
+/-- **The momentum sum rule for a rescaled density.** Rescaling `f` by weights `w` puts unit total
+momentum on the density at the scale `Q2` when the momentum fractions of `f` at that scale, weighted
+by `w`, sum to one. -/
+lemma sum_mellinMoment_one_weight [Fintype ι] {f : Pdf ι} {w : ι → ℝ} {Q2 : ℝ}
+    (hw : ∑ i, w i * mellinMoment f 1 i Q2 = 1) :
+    ∑ i, mellinMoment (weight w f) 1 i Q2 = 1 := by
+  simpa only [mellinMoment_weight] using hw
+
+/-- **The sum-rule bundle of a rescaled density with scale-independent number densities**: if every
+parton `i` of `f` carries the number density `m₀ i` at every scale, and the momentum fractions of
+`f` weighted by `w` sum to one at every scale, rescaling `f` by `w` gives a density carrying the
+sum-rule bundle `SumRuleAssumptions`, the valence target of each flavour being its weight times its
+number density. -/
+def sumRuleAssumptionsWeight [Fintype ι] {f : Pdf ι} {w m₀ : ι → ℝ}
+    (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = m₀ i)
+    (hw : ∀ Q2, ∑ i, w i * mellinMoment f 1 i Q2 = 1) : SumRuleAssumptions (weight w f) where
+  momentum Q2 := sum_mellinMoment_one_weight (hw Q2)
+  valenceTarget i := w i * m₀ i
+  valence i Q2 := by rw [mellinMoment_weight, h0]
+
+@[simp]
+lemma sumRuleAssumptionsWeight_valenceTarget [Fintype ι] {f : Pdf ι} {w m₀ : ι → ℝ}
+    (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = m₀ i)
+    (hw : ∀ Q2, ∑ i, w i * mellinMoment f 1 i Q2 = 1) (i : ι) :
+    (sumRuleAssumptionsWeight h0 hw).valenceTarget i = w i * m₀ i :=
+  rfl
+
 end Weight
+
+/-! ### Sums of densities
+
+Densities add parton by parton, `(f + g) i x Q2 = f i x Q2 + g i x Q2`, in the pointwise
+additive structure of the function type `Pdf ι`. Both halves of the density assumptions survive
+a sum, and the moments of a sum are the sums of the moments when the moment integrands are
+integrable. -/
+
+section Add
+
+variable {ι : Type} {f g : Pdf ι}
+
+/-- The sum of two parton densities is a parton density. -/
+lemma IsPartonDensity.add (hf : IsPartonDensity f) (hg : IsPartonDensity g) :
+    IsPartonDensity (f + g) where
+  support i x Q2 hx := by
+    simp only [Pi.add_apply, hf.support i x Q2 hx, hg.support i x Q2 hx, add_zero]
+  nonneg i x Q2 hx₀ hx₁ := add_nonneg (hf.nonneg i x Q2 hx₀ hx₁) (hg.nonneg i x Q2 hx₀ hx₁)
+
+/-- The sum of two regular densities is regular. -/
+lemma Regularity.add (hf : Regularity f) (hg : Regularity g) : Regularity (f + g) where
+  measurable i Q2 := by
+    simpa only [Pi.add_def] using (hf.measurable i Q2).add (hg.measurable i Q2)
+  momentIntegrable n i Q2 := by
+    simpa only [Pi.add_def, mul_add] using
+      (hf.momentIntegrable n i Q2).add (hg.momentIntegrable n i Q2)
+
+/-- The sum of two densities satisfying the density assumptions satisfies them. -/
+lemma Assumptions.add (hf : Assumptions f) (hg : Assumptions g) : Assumptions (f + g) :=
+  assumptions_iff.2 ⟨hf.isPartonDensity.add hg.isPartonDensity, hf.regularity.add hg.regularity⟩
+
+/-- A moment of a sum of two densities is the sum of their moments, when both moment integrands
+are integrable on the unit interval. -/
+lemma mellinMoment_add {n : ℕ} {i : ι} {Q2 : ℝ}
+    (hf : MeasureTheory.IntegrableOn (fun x : ℝ => x ^ n * f i x Q2) (Set.Icc 0 1))
+    (hg : MeasureTheory.IntegrableOn (fun x : ℝ => x ^ n * g i x Q2) (Set.Icc 0 1)) :
+    mellinMoment (f + g) n i Q2 = mellinMoment f n i Q2 + mellinMoment g n i Q2 := by
+  rw [mellinMoment, mellinMoment, mellinMoment, ← MeasureTheory.integral_add hf hg]
+  simp only [Pi.add_apply, mul_add]
+
+end Add
 
 /-! ### Domination by a regular density
 
