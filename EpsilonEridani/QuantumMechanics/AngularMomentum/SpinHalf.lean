@@ -213,7 +213,7 @@ theorem Jsq_tensor_pauliSpinHalf_apply_of_mem_antisymmetricTensors
     {x : EuclideanSpace ℂ (Fin 2) ⊗[ℂ] EuclideanSpace ℂ (Fin 2)}
     (hx : x ∈ TauCeti.antisymmetricTensors ℂ (EuclideanSpace ℂ (Fin 2))) :
     (AngularMomentumRepresentation.tensor pauliSpinHalf pauliSpinHalf).Jsq x = 0 := by
-  rw [← (antisymmetrizer_apply_eq_self_iff x).mpr hx, ← Module.End.mul_apply,
+  rw [← (antisymmetrizer_apply_eq_self_iff x).mpr hx, ← mul_apply_eq_comp,
     Jsq_tensor_pauliSpinHalf, smul_mul_assoc, symmetrizer_mul_antisymmetrizer, smul_zero,
     LinearMap.zero_apply]
 
@@ -223,7 +223,7 @@ theorem Jsq_tensor_pauliSpinHalf_apply_of_mem_symmetricTensors
     {x : EuclideanSpace ℂ (Fin 2) ⊗[ℂ] EuclideanSpace ℂ (Fin 2)}
     (hx : x ∈ TauCeti.symmetricTensors ℂ (EuclideanSpace ℂ (Fin 2))) :
     (AngularMomentumRepresentation.tensor pauliSpinHalf pauliSpinHalf).Jsq x = (2 : ℂ) • x := by
-  rw [← (symmetrizer_apply_eq_self_iff x).mpr hx, ← Module.End.mul_apply,
+  rw [← (symmetrizer_apply_eq_self_iff x).mpr hx, ← mul_apply_eq_comp,
     Jsq_tensor_pauliSpinHalf, smul_mul_assoc, symmetrizer_mul_self, LinearMap.smul_apply]
 
 /-- The total spin squared of two spin-`1/2` systems vanishes on the antisymmetric part, the
