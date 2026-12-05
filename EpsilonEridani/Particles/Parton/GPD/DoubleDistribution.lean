@@ -74,6 +74,7 @@ namespace GPD
 variable {Flavor : Type}
 
 /-- A double distribution `F(β, α, t)` supported on the rhombus `|β| + |α| ≤ 1`. -/
+@[ext]
 structure DoubleDistribution (Flavor : Type) : Type where
   /-- The double distribution itself, indexed by flavor and `(β, α, t)`. -/
   F : Flavor → ℝ → ℝ → ℝ → ℝ
@@ -86,6 +87,7 @@ structure DoubleDistribution (Flavor : Type) : Type where
   integrable : ∀ i t, MeasureTheory.Integrable (fun p : ℝ × ℝ => F i p.1 p.2 t)
 
 /-- A D-term `D(u, t)`, a function of `u = x/ξ` supported on `|u| ≤ 1`. -/
+@[ext]
 structure DTerm (Flavor : Type) : Type where
   /-- The D-term itself, indexed by flavor and `(u, t)`. -/
   D : Flavor → ℝ → ℝ → ℝ
