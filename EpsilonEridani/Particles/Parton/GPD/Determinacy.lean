@@ -191,7 +191,7 @@ lemma mellinMomentH_addQuarkPolynomialProfile {M : Model Flavor} (p : Polynomial
   have hind : IntegrableOn ((Icc (0 : ℝ) 1).indicator fun y => y ^ n * p.eval y) (Icc (-1) 1) :=
     ((integrableOn_Icc_pow_mul p.continuous.integrableOn_Icc n).integrable_indicator
       measurableSet_Icc).integrableOn
-  rw [mellinMomentH_eq_integral, mellinMomentH_eq_integral]
+  simp only [mellinMomentH_def, mellinMomentGpd_eq_integral]
   simp_rw [hpoint]
   rw [integral_add (integrableOn_Icc_pow_mul hM n) hind, setIntegral_indicator measurableSet_Icc,
     Set.inter_eq_self_of_subset_right (Icc_subset_Icc (by norm_num) le_rfl)]
@@ -201,14 +201,15 @@ of `M`. -/
 lemma mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs_skewness (M : Model Flavor)
     (p : Polynomial ℝ) (n : ℕ) {i : Flavor} {xi t : ℝ} (hxi : 1 < |xi|) :
     mellinMomentH (M.addQuarkPolynomialProfile p) n i xi t = mellinMomentH M n i xi t := by
-  simp only [mellinMomentH_eq_integral, M.addQuarkPolynomialProfile_H_of_one_lt_abs_skewness p hxi]
+  simp only [mellinMomentH_def, mellinMomentGpd_eq_integral,
+    M.addQuarkPolynomialProfile_H_of_one_lt_abs_skewness p hxi]
 
 /-- `Model.addQuarkPolynomialProfile` leaves the Mellin moments of `E` unchanged. -/
 @[simp]
 lemma mellinMomentE_addQuarkPolynomialProfile (M : Model Flavor) (p : Polynomial ℝ) (n : ℕ)
     (i : Flavor) (xi t : ℝ) :
     mellinMomentE (M.addQuarkPolynomialProfile p) n i xi t = mellinMomentE M n i xi t := by
-  simp only [mellinMomentE_eq_integral, Model.addQuarkPolynomialProfile_E]
+  simp only [mellinMomentE_def, mellinMomentGpd_eq_integral, Model.addQuarkPolynomialProfile_E]
 
 /-- **No finite set of Mellin moments determines a GPD.** For every GPD model `M₁` satisfying
 `GPD.Assumptions` with `H` integrable on the support interval at every flavour, skewness and
