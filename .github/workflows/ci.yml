@@ -32,14 +32,14 @@ jobs:
   readiness-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Read the pinned merge policy commit
         id: review-pin
         uses: ./.github/actions/review-pin
       - name: Checkout the pinned merge policy (read-only)
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: eic/EpsilonEridaniReview
           ref: ${{ steps.review-pin.outputs.sha }}
@@ -55,7 +55,7 @@ jobs:
   duplicate-audit-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Install elan (pinned + checksum) and the toolchain
@@ -105,7 +105,7 @@ jobs:
           now="$(cat /proc/sys/vm/max_map_count)"
           echo "vm.max_map_count=$now"
           [ "$now" -ge "$target" ] || echo "::warning::vm.max_map_count is $now, below $target"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           # This job elaborates every EpsilonEridani module, and Lean runs code at elaboration time.
           # Without this, checkout leaves an http.extraheader carrying GITHUB_TOKEN in the

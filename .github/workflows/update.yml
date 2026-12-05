@@ -39,7 +39,7 @@ jobs:
     outputs:
       changed: ${{ steps.resolve.outputs.changed }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       # Sets whose bump build failed inside a dependency go back to the resolver as --exclude, so the
       # next feasible set is tried instead of the same failing one (docs/dependency-bumps.md).
@@ -77,7 +77,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
