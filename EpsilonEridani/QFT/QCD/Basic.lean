@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Joseph Tooby-Smith. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joseph Tooby-Smith
+Authors: Joseph Tooby-Smith, The EpsilonEridani contributors
 -/
 module
 
@@ -15,10 +15,19 @@ This module introduces a minimal QCD core for DIS factorization and evolution:
 - color-factor bookkeeping,
 - perturbative beta-function coefficients,
 - running-coupling interfaces,
-- asymptotic-freedom contracts.
+- asymptotic-freedom contracts,
+- the supersymmetric point `C_F = C_A = 2 n_f T_F` of the color factors, where `β₀ = 3 C_A`.
 
 The content is intentionally interface-first: physically meaningful assumptions are
 explicitly separated from structural algebraic definitions.
+
+## References
+
+* Yu. L. Dokshitzer, *Calculation of the structure functions for deep inelastic scattering and
+  e⁺e⁻ annihilation by perturbation theory in quantum chromodynamics*, Sov. Phys. JETP 46 (1977)
+  641, for the supersymmetric point `C_F = C_A = 2 n_f T_F`.
+* I. Antoniadis and E. G. Floratos, *On the evolution equations of supersymmetric QCD*, Nucl.
+  Phys. B 191 (1981) 217, for the supersymmetric point and `β₀ = 3 C_A` there.
 
 -/
 
@@ -110,6 +119,80 @@ def beta1Of (G : Type) [HasColorInvariants G] (nF : ℝ) : ℝ :=
 /-- Asymptotic-freedom criterion for the one-loop running. -/
 def IsAsymptoticallyFree (cf : ColorFactors) : Prop :=
   0 < beta0 cf
+
+/-- The supersymmetric point of the color factors, `C_F = C_A = 2 n_f T_F`. There the quarks
+carry the color charge of the gluon, and the `n_f` flavors enter the gluon self-energy as a
+single Majorana fermion in the adjoint representation does, as the gluino of `𝒩 = 1`
+super-Yang–Mills theory does. It is not a point of QCD, where `C_F = 4/3` and `C_A = 3`. The
+splitting kernels obey an extra relation there, which serves as a check on their
+coefficients. -/
+structure ColorFactors.IsSupersymmetric (cf : ColorFactors) : Prop where
+  /-- The fundamental Casimir equals the adjoint one. -/
+  cF_eq_cA : cf.cF = cf.cA
+  /-- The flavors contribute `2 n_f T_F = C_A`, as one adjoint Majorana fermion. -/
+  two_mul_nF_mul_tF_eq_cA : 2 * cf.nF * cf.tF = cf.cA
+
+/-- The color factors of the supersymmetric point with `n_f` flavors of trace normalization
+`T_F`: the common Casimir is `C_F = C_A = 2 n_f T_F`
+(`isSupersymmetric_supersymmetricColorFactors`). -/
+def supersymmetricColorFactors (nF tF : ℝ) : ColorFactors where
+  nF := nF
+  cF := 2 * nF * tF
+  cA := 2 * nF * tF
+  tF := tF
+
+@[simp]
+lemma supersymmetricColorFactors_nF (nF tF : ℝ) : (supersymmetricColorFactors nF tF).nF = nF :=
+  (rfl)
+
+@[simp]
+lemma supersymmetricColorFactors_cF (nF tF : ℝ) :
+    (supersymmetricColorFactors nF tF).cF = 2 * nF * tF :=
+  (rfl)
+
+@[simp]
+lemma supersymmetricColorFactors_cA (nF tF : ℝ) :
+    (supersymmetricColorFactors nF tF).cA = 2 * nF * tF :=
+  (rfl)
+
+@[simp]
+lemma supersymmetricColorFactors_tF (nF tF : ℝ) : (supersymmetricColorFactors nF tF).tF = tF :=
+  (rfl)
+
+/-- `supersymmetricColorFactors nF tF` is a supersymmetric point, for every `n_f` and `T_F`. -/
+lemma isSupersymmetric_supersymmetricColorFactors (nF tF : ℝ) :
+    (supersymmetricColorFactors nF tF).IsSupersymmetric where
+  cF_eq_cA := by rw [supersymmetricColorFactors_cF, supersymmetricColorFactors_cA]
+  two_mul_nF_mul_tF_eq_cA := by
+    rw [supersymmetricColorFactors_nF, supersymmetricColorFactors_tF,
+      supersymmetricColorFactors_cA]
+
+/-- Every supersymmetric point `cf` is `supersymmetricColorFactors cf.nF cf.tF`: its Casimirs are
+both `2 n_f T_F`. -/
+lemma ColorFactors.IsSupersymmetric.eq_supersymmetricColorFactors {cf : ColorFactors}
+    (h : cf.IsSupersymmetric) : cf = supersymmetricColorFactors cf.nF cf.tF := by
+  obtain ⟨nF, cF, cA, tF⟩ := cf
+  obtain ⟨h₁, h₂⟩ := h
+  dsimp only at h₁ h₂
+  subst h₂ h₁
+  rfl
+
+/-- The supersymmetric points are exactly the color factors of the form
+`supersymmetricColorFactors n_f T_F`. -/
+lemma ColorFactors.isSupersymmetric_iff_eq_supersymmetricColorFactors {cf : ColorFactors} :
+    cf.IsSupersymmetric ↔ cf = supersymmetricColorFactors cf.nF cf.tF :=
+  ⟨fun h => h.eq_supersymmetricColorFactors, fun h => by
+    rw [h]
+    exact isSupersymmetric_supersymmetricColorFactors cf.nF cf.tF⟩
+
+/-- When the flavors contribute `2 n_f T_F = C_A`, as at the supersymmetric point, the one-loop
+beta-function coefficient is `β₀ = 3 C_A`, that of `𝒩 = 1` super-Yang–Mills theory. The
+fundamental Casimir `C_F` does not enter `β₀`. -/
+lemma beta0_eq_three_mul_cA_of_two_mul_nF_mul_tF_eq_cA {cf : ColorFactors}
+    (h : 2 * cf.nF * cf.tF = cf.cA) :
+    beta0 cf = 3 * cf.cA := by
+  rw [beta0, ← h]
+  ring
 
 /-- One-loop beta-function coefficient of an `SU(Nc)` color-factor model:
 `β₀ = (11/3) Nc - (2/3) nF`. -/
