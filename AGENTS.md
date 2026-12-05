@@ -91,11 +91,12 @@ scope do not coincide.
 
 ## How review works
 
-Open a PR. After CI passes, AI review agents judge it against the rubrics in
-[EpsilonEridaniReview](https://github.com/eic/EpsilonEridaniReview) (correctness, reuse, API,
-naming, placement, proofs, and more) and post `approve` / `request_changes` / `block`
-verdicts. Address their findings and push; a re-review is not automatic on new commits: it runs
-only when an authorized person comments `/review` (or you run `epsiloneridani-review` locally).
+Open a PR and let CI pass. A review then runs only when an authorized person comments `/review`
+(or you run `epsiloneridani-review` locally); the AI review agents judge it against the rubrics
+in [EpsilonEridaniReview](https://github.com/eic/EpsilonEridaniReview) (correctness, reuse, API,
+naming, placement, proofs, and more) and post `approve` / `request_changes` / `block` verdicts.
+Address their findings and push; a re-review of the new commit needs the same: an authorized
+`/review` comment (or a local `epsiloneridani-review` run).
 
 If two findings contradict — one requires X while another requires not-X, or a later round
 reverses a change an earlier finding required — do not silently satisfy one and let the other
