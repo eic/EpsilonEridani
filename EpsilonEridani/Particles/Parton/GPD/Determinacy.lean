@@ -100,8 +100,8 @@ theorem ae_eq_of_forall_mellinMomentGpd_eq {H₁ H₂ : Gpd Flavor} {i : Flavor}
 physical skewness and outside `[0, 1]` its `H` is that of `M`, and its `E` is that of `M`, so
 `GPD.Assumptions` is preserved (`Model.assumptions_addQuarkPolynomialProfile`). At physical
 skewness `|ξ| ≤ 1` the moments of its `H` are those of `M` plus the moments of `p` over `[0, 1]`
-(`mellinMomentH_addQuarkPolynomialProfile`); outside it they are those of `M`
-(`mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs_skewness`). The moments of its `E` are
+(`mellinMomentH_addQuarkPolynomialProfile_of_abs_skewness_le_one`); outside it they are those of
+`M` (`mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs_skewness`). The moments of its `E` are
 those of `M` (`mellinMomentE_addQuarkPolynomialProfile`). Taking `p` in the kernel of
 `polynomialMomentsIcc 0 1 N volume` gives the counterexamples of
 `exists_model_forall_le_mellinMomentH_eq_and_H_not_ae_eq`. -/
@@ -176,9 +176,9 @@ lemma Model.integrableOn_addQuarkPolynomialProfile_H {M : Model Flavor} (p : Pol
 
 /-- At physical skewness the moments of `Model.addQuarkPolynomialProfile M p` are those of `M`
 plus the moments of `p` over the quark half `[0, 1]`. -/
-lemma mellinMomentH_addQuarkPolynomialProfile {M : Model Flavor} (p : Polynomial ℝ) (n : ℕ)
-    {i : Flavor} {xi t : ℝ} (hM : IntegrableOn (fun x => M.H i x xi t) (Icc (-1) 1))
-    (hxi : |xi| ≤ 1) :
+lemma mellinMomentH_addQuarkPolynomialProfile_of_abs_skewness_le_one {M : Model Flavor}
+    (p : Polynomial ℝ) (n : ℕ) {i : Flavor} {xi t : ℝ}
+    (hM : IntegrableOn (fun x => M.H i x xi t) (Icc (-1) 1)) (hxi : |xi| ≤ 1) :
     mellinMomentH (M.addQuarkPolynomialProfile p) n i xi t
       = mellinMomentH M n i xi t + ∫ x in Icc (0 : ℝ) 1, x ^ n * p.eval x := by
   have hpoint : ∀ x : ℝ, x ^ n * (M.addQuarkPolynomialProfile p).H i x xi t
@@ -256,7 +256,8 @@ theorem exists_model_forall_le_mellinMomentH_eq_and_H_not_ae_eq {M₁ : Model Fl
     fun i x xi t => M₁.addQuarkPolynomialProfile_E p i x xi t, ?_, ?_, ?_⟩
   · intro n hn i xi t
     rcases le_or_gt |xi| 1 with hxi | hxi
-    · rw [mellinMomentH_addQuarkPolynomialProfile p n (hint i xi t) hxi, hmom n hn, add_zero]
+    · rw [mellinMomentH_addQuarkPolynomialProfile_of_abs_skewness_le_one p n (hint i xi t) hxi,
+        hmom n hn, add_zero]
     · rw [mellinMomentH_addQuarkPolynomialProfile_of_one_lt_abs_skewness M₁ p n hxi]
   · -- Agreement almost everywhere on `[-1, 1]` would force `p` to vanish almost everywhere on
     -- the quark half, which `p` does not.
