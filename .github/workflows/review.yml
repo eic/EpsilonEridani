@@ -125,3 +125,33 @@ jobs:
       # Merging is handled by auto-merge.yml (the single merge path), so generation never merges.
       enable_automerge: false
     secrets: inherit
+
+  # Say so on the PR when a review round did not finish, so a dropped review is visible rather
+  # than silently absent: a review job that is cancelled (a newer round of the same PR displaced it
+  # in the concurrency group, or someone cancelled the run) or that fails never posts a scoreboard.
+  # Covers both `/review` and post-build rounds. Reads no comment text and runs no PR code.
+  report-unfinished:
+    needs: [resolve, review]
+    if: >
+      always()
+      && needs.resolve.outputs.pr != ''
+      && (needs.review.result == 'cancelled' || needs.review.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ needs.resolve.outputs.pr }}
+          RESULT: ${{ needs.review.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$RESULT" = "cancelled" ]; then
+            why="was cancelled before it finished, so no scoreboard was posted"
+          else
+            why="failed, so the scoreboard may be missing or incomplete"
+          fi
+          body="The review round in [this workflow run]($RUN_URL) $why. Comment \`/review\` on its own line to request a new round."
+          gh api "repos/$REPO/issues/$PR/comments" -f body="$body" --jq .html_url
