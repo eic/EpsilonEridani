@@ -8,6 +8,7 @@ module
 public import Physlib.Mathematics.Modules.CrossProductMatrix
 public import EpsilonEridani.QFT.QCD.SU2Generators
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalfExtensions
 
 /-!
 # The spin density matrix of a spin-one target
@@ -40,7 +41,10 @@ This file develops the two spins that matter for light nuclei.
   spin-one density matrix (scalar, vector polarization, tensor polarization); this file
   identifies them concretely and does not develop the rotation action.
 * **Spin one half** (the nucleon), with `Sₖ = σₖ / 2` (`spinHalfMatrix`), the fundamental
-  `su(2)` generators `EpsilonEridani.QFT.QCD.RepresentationColor.su2GenEntry` as matrices. Here
+  `su(2)` generators `EpsilonEridani.QFT.QCD.RepresentationColor.su2GenEntry` as matrices. On
+  `ℂ²` they act as the spin operators
+  `PhyslibAlpha.Sl2.AngularMomentumRepresentation.pauliSpinGen` of the spin-one-half angular
+  momentum representation (`toEuclideanLin_spinHalfMatrix`), whose Casimir they share. Here
   the spin tensor operator vanishes identically (`spinTensorOperator_spinHalfMatrix`), because
   `{σᵢ, σⱼ} = 2 δᵢⱼ`: a spin-one-half target carries no tensor polarization
   (`tensorPolarization_spinHalfMatrix`). This is the structural reason why the tensor structure
@@ -70,6 +74,8 @@ projection along a perpendicular axis, which has `Pₖₖ = 1`.
   `EpsilonEridani.Spin.trace_spinOneMatrix_mul_spinTensorOperator_spinOneMatrix`,
   `EpsilonEridani.Spin.trace_spinTensorOperator_mul_spinTensorOperator_spinOneMatrix`: its
   orthogonality.
+* `EpsilonEridani.Spin.toEuclideanLin_spinHalfMatrix`: the spin-one-half matrices are the
+  spin operators `pauliSpinGen` of the spin-one-half angular momentum representation.
 * `EpsilonEridani.Spin.tensorPolarization_spinHalfMatrix`: a spin-one-half state has no tensor
   polarization.
 * `EpsilonEridani.Spin.neg_two_le_re_tensorPolarization_spinOneMatrix`,
@@ -505,15 +511,25 @@ lemma isHermitian_spinHalfMatrix (k : Fin 3) : (spinHalfMatrix k).IsHermitian :=
   rw [spinHalfMatrix_def]
   exact hσ.smul (by simp [IsSelfAdjoint])
 
+/-- The spin-one-half matrices act on `ℂ² = EuclideanSpace ℂ (Fin 2)` as the spin operators
+`pauliSpinGen k` of the spin-one-half angular momentum representation `pauliSpinHalf`. -/
+@[simp]
+lemma toEuclideanLin_spinHalfMatrix (k : Fin 3) :
+    Matrix.toEuclideanLin (spinHalfMatrix k) =
+      PhyslibAlpha.Sl2.AngularMomentumRepresentation.pauliSpinGen k := by
+  rw [spinHalfMatrix_def, map_smul, PhyslibAlpha.Sl2.AngularMomentumRepresentation.pauliSpinGen_def,
+    one_div]
+
 /-- The Casimir of the spin-one-half matrices is `s (s + 1) = 3/4`: the matrix form of the
-fundamental `su(2)` Casimir `su2FundamentalStatement`. -/
+Casimir `sum_pauliSpinGen_mul_self` of the spin operators `pauliSpinGen`, through
+`toEuclideanLin_spinHalfMatrix`. -/
 @[simp]
 lemma sum_spinHalfMatrix_mul_self :
     ∑ k, spinHalfMatrix k * spinHalfMatrix k = (3 / 4 : ℂ) • 1 := by
-  ext a b
-  simp only [Matrix.sum_apply, Matrix.mul_apply, spinHalfMatrix_apply, su2FundamentalStatement a b,
-    su2DeltaFund, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
-  split_ifs <;> norm_num
+  apply Matrix.toEuclideanLin.injective
+  simp only [map_sum, map_smul, Matrix.toLpLin_mul_same, toEuclideanLin_spinHalfMatrix,
+    ← Module.End.mul_eq_comp, Matrix.toLpLin_one, ← Module.End.one_eq_id,
+    PhyslibAlpha.Sl2.AngularMomentumRepresentation.sum_pauliSpinGen_mul_self]
 
 /-- **The spin tensor operator vanishes for spin one half**: `(3/2) {Sᵢ, Sⱼ} = (3/4) δᵢⱼ`, which
 is exactly the Casimir term. -/
