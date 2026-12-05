@@ -46,9 +46,8 @@ the GPD conventions for `ξ` and `t` are adopted unchanged.
 
 The variables are invariant under the light-front transverse boosts, provided `P⁺ ≠ 0`
 (`Kinematics.ofMomenta_transverseBoost`). Exchanging the two hadrons reverses the skewness and the
-transverse momentum transfer (`Kinematics.reverse_ofMomenta`), the operation `Kinematics.reverse`
-against which hermiticity of an off-forward correlator is stated; it preserves the physical domain
-(`Kinematics.isPhysical_reverse`).
+transverse momentum transfer (`Kinematics.reverse_ofMomenta`), which is the operation
+`Kinematics.reverse`; it preserves the physical domain (`Kinematics.isPhysical_reverse`).
 
 Consequences of the formula for `t`:
 
@@ -370,25 +369,20 @@ theorem exists_ofMomenta_eq_iff :
     obtain ⟨hξ₁, hξ₂⟩ := abs_lt.mp hξ
     -- In the frame `P⁺ = 1`, `P_T = 0`: `p⁺ = 1 + ξ`, `p'⁺ = 1 - ξ`, `p_T = -ΔT / 2`,
     -- `p'_T = ΔT / 2`, and the minus components put both hadrons on the mass shell.
-    set m : ℝ := M ^ 2 + ‖K.deltaT‖ ^ 2 / 4 with hm
-    have hshell (a : ℝ) (ha : 0 < a) (w : Transverse) (hw : ‖w‖ ^ 2 = ‖K.deltaT‖ ^ 2 / 4) :
-        ⟪ofLightFront a (m / (2 * a)) w, ofLightFront a (m / (2 * a)) w⟫ₘ = M ^ 2 := by
-      rw [minkowskiProduct_ofLightFront_self, hw, mul_div_cancel₀ _ (by positivity), hm]
-      ring
-    have hhalf : ‖(2⁻¹ : ℝ) • K.deltaT‖ ^ 2 = ‖K.deltaT‖ ^ 2 / 4 := by
-      rw [norm_smul, mul_pow, norm_inv, Real.norm_two]
-      ring
-    set p₀ := ofLightFront (1 + K.skewness) (m / (2 * (1 + K.skewness)))
-      (-((2⁻¹ : ℝ) • K.deltaT)) with hp₀
-    set p₀' := ofLightFront (1 - K.skewness) (m / (2 * (1 - K.skewness)))
-      ((2⁻¹ : ℝ) • K.deltaT) with hp₀'
+    set w := (2⁻¹ : ℝ) • K.deltaT
+    set p₀ := ofLightFront (1 + K.skewness) ((M ^ 2 + ‖-w‖ ^ 2) / (2 * (1 + K.skewness))) (-w)
+      with hp₀
+    set p₀' := ofLightFront (1 - K.skewness) ((M ^ 2 + ‖w‖ ^ 2) / (2 * (1 - K.skewness))) w
+      with hp₀'
     have hT : transversePart ((2⁻¹ : ℝ) • (p₀ + p₀')) = 0 := by
       simp [hp₀, hp₀']
     have hplus : plusComponent p₀ + plusComponent p₀' = 2 := by
       simp only [hp₀, hp₀', plusComponent_ofLightFront]
       ring
-    refine ⟨p₀, p₀', ofLightFront K.x 0 K.kT, hshell _ (by linarith) _ (by rw [norm_neg, hhalf]),
-      hshell _ (by linarith) _ hhalf, by rw [hp₀, plusComponent_ofLightFront]; linarith,
+    refine ⟨p₀, p₀', ofLightFront K.x 0 K.kT,
+      minkowskiProduct_ofLightFront_onShell_self (by linarith) _ _,
+      minkowskiProduct_ofLightFront_onShell_self (by linarith) _ _,
+      by rw [hp₀, plusComponent_ofLightFront]; linarith,
       by rw [hp₀', plusComponent_ofLightFront]; linarith, ?_⟩
     apply Kinematics.ext
     · rw [x_ofMomenta, plusComponent_ofLightFront, hplus]
