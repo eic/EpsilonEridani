@@ -61,15 +61,18 @@ The results are the analytic properties a dipole cross section is integrated aga
 
 * `photonWaveFunctionSqT_zero_virtuality`, `photonWaveFunctionSqL_zero_virtuality`,
   `photonWaveFunctionSqT_zero_separation`, `photonWaveFunctionSqL_zero_separation`: the values
-  at `Q² = 0` and at `r = 0`.
+  at `Q² = 0` and at `r = 0`, and `photonWaveFunctionSqT_eq_zero_of_photonEpsilon_eq_zero`,
+  `photonWaveFunctionSqL_eq_zero_of_photonEpsilon_eq_zero`: the vanishing at `ε = 0`.
+* `photonWaveFunctionSqT_eq_comp_norm`, `photonWaveFunctionSqL_eq_comp_norm`: both are radial.
 * `photonWaveFunctionSqT_nonneg`, `photonWaveFunctionSqL_nonneg`, `photonWaveFunctionSqT_pos`,
   `photonWaveFunctionSqL_pos`: positivity.
 * `photonWaveFunctionSqT_le_add_inv_sq_mul_exp_neg`,
   `photonWaveFunctionSqL_le_add_inv_sq_mul_exp_neg`: exponential suppression of large dipoles.
-* `photonWaveFunctionSqT_le_inv_sq`, `photonWaveFunctionSqL_le_inv_sq`: the uniform `1 / r²` bound,
-  sharp for `|Ψ_T|²` by `mul_exp_neg_div_sq_le_photonWaveFunctionSqT`.
-* `photonWaveFunctionSqL_le_div`: the bound on `|Ψ_L|²` through `K_{1/2}`, integrable at `r = 0`.
-* `measurable_photonWaveFunctionSqT`, `measurable_photonWaveFunctionSqL`: measurability.
+* `photonWaveFunctionSqT_le_one_div_sq`, `photonWaveFunctionSqL_le_one_div_sq`: the uniform `1 / r²`
+  bound, sharp for `|Ψ_T|²` by `mul_exp_neg_div_sq_le_photonWaveFunctionSqT`.
+* `photonWaveFunctionSqL_le_mul_exp_neg_div`: the bound on `|Ψ_L|²` through `K_{1/2}`, integrable
+  at `r = 0`.
+* `Measurable.photonWaveFunctionSqT`, `Measurable.photonWaveFunctionSqL`: measurability.
 * `integrableOn_photonWaveFunctionSqT_momentumFraction`,
   `integrableOn_photonWaveFunctionSqL_momentumFraction`: integrability in `z`.
 * `integrable_photonWaveFunctionSqL`: integrability of `|Ψ_L|²` over the transverse plane.
@@ -144,17 +147,17 @@ theorem photonEpsilon_sq {m Q2 z : ℝ} (h : 0 ≤ z * (1 - z) * Q2 + m ^ 2) :
 
 /-- `ε` depends continuously on the quark mass, the virtuality and the momentum fraction. -/
 @[fun_prop]
-theorem continuous_photonEpsilon {X : Type*} [TopologicalSpace X] {m Q2 z : X → ℝ}
-    (hm : Continuous m) (hQ : Continuous Q2) (hz : Continuous z) :
-    Continuous fun x ↦ photonEpsilon (m x) (Q2 x) (z x) := by
+protected theorem _root_.Continuous.photonEpsilon {X : Type*} [TopologicalSpace X]
+    {m Q2 z : X → ℝ} (hm : Continuous m) (hQ : Continuous Q2) (hz : Continuous z) :
+    Continuous fun x ↦ SmallX.photonEpsilon (m x) (Q2 x) (z x) := by
   simp only [photonEpsilon_def]
   fun_prop
 
 /-- `ε` depends measurably on the quark mass, the virtuality and the momentum fraction. -/
 @[fun_prop]
-theorem measurable_photonEpsilon {X : Type*} [MeasurableSpace X] {m Q2 z : X → ℝ}
-    (hm : Measurable m) (hQ : Measurable Q2) (hz : Measurable z) :
-    Measurable fun x ↦ photonEpsilon (m x) (Q2 x) (z x) := by
+protected theorem _root_.Measurable.photonEpsilon {X : Type*} [MeasurableSpace X]
+    {m Q2 z : X → ℝ} (hm : Measurable m) (hQ : Measurable Q2) (hz : Measurable z) :
+    Measurable fun x ↦ SmallX.photonEpsilon (m x) (Q2 x) (z x) := by
   simp only [photonEpsilon_def]
   fun_prop
 
@@ -215,6 +218,38 @@ theorem photonWaveFunctionSqT_zero_separation : photonWaveFunctionSqT Nc αem e 
 theorem photonWaveFunctionSqL_zero_separation : photonWaveFunctionSqL Nc αem e m Q2 z 0 = 0 := by
   rw [photonWaveFunctionSqL_def, norm_zero, mul_zero, besselK_of_nonpos 0 le_rfl]
   ring
+
+/-- At `ε = 0` (for instance a real photon coupling to a massless quark) `|Ψ_T|²` vanishes at
+every separation, through the convention `besselK ν 0 = 0`. -/
+theorem photonWaveFunctionSqT_eq_zero_of_photonEpsilon_eq_zero (h : photonEpsilon m Q2 z = 0) :
+    photonWaveFunctionSqT Nc αem e m Q2 z = 0 := by
+  ext r
+  rw [photonWaveFunctionSqT_def, h, zero_mul, besselK_of_nonpos 0 le_rfl,
+    besselK_of_nonpos 1 le_rfl, Pi.zero_apply]
+  ring
+
+/-- At `ε = 0` `|Ψ_L|²` vanishes at every separation, through the convention `besselK ν 0 = 0`. -/
+theorem photonWaveFunctionSqL_eq_zero_of_photonEpsilon_eq_zero (h : photonEpsilon m Q2 z = 0) :
+    photonWaveFunctionSqL Nc αem e m Q2 z = 0 := by
+  ext r
+  rw [photonWaveFunctionSqL_def, h, zero_mul, besselK_of_nonpos 0 le_rfl, Pi.zero_apply]
+  ring
+
+/-- `|Ψ_T|²` is radial: it depends on the separation `r` only through its length `‖r‖`. -/
+theorem photonWaveFunctionSqT_eq_comp_norm (Nc : ℕ) (αem e m Q2 z : ℝ) :
+    photonWaveFunctionSqT Nc αem e m Q2 z = (fun ρ ↦ 2 * Nc * αem * e ^ 2 / π *
+      ((z ^ 2 + (1 - z) ^ 2) * photonEpsilon m Q2 z ^ 2 *
+          besselK 1 (photonEpsilon m Q2 z * ρ) ^ 2 +
+        m ^ 2 * besselK 0 (photonEpsilon m Q2 z * ρ) ^ 2)) ∘ (‖·‖) := by
+  ext r
+  rw [Function.comp_apply, photonWaveFunctionSqT_def]
+
+/-- `|Ψ_L|²` is radial: it depends on the separation `r` only through its length `‖r‖`. -/
+theorem photonWaveFunctionSqL_eq_comp_norm (Nc : ℕ) (αem e m Q2 z : ℝ) :
+    photonWaveFunctionSqL Nc αem e m Q2 z = (fun ρ ↦ 2 * Nc * αem * e ^ 2 / π *
+      (4 * Q2 * z ^ 2 * (1 - z) ^ 2 * besselK 0 (photonEpsilon m Q2 z * ρ) ^ 2)) ∘ (‖·‖) := by
+  ext r
+  rw [Function.comp_apply, photonWaveFunctionSqL_def]
 
 /-- `|Ψ_T|²` is symmetric under exchanging the quark and the antiquark. -/
 theorem photonWaveFunctionSqT_one_sub :
@@ -280,7 +315,8 @@ theorem photonWaveFunctionSqT_le_add_inv_sq_mul_exp_neg (hα : 0 ≤ αem) (hQ :
     photonWaveFunctionSqT Nc αem e m Q2 z r ≤ 4 * Nc * αem * e ^ 2 / π *
       ((photonEpsilon m Q2 z + ‖r‖⁻¹) ^ 2 * exp (-(2 * (photonEpsilon m Q2 z * ‖r‖)))) := by
   set ε := photonEpsilon m Q2 z
-  have hK := sq_mul_besselK_one_le (photonEpsilon_nonneg m Q2 z) (norm_pos_iff.2 hr)
+  have hK :=
+    sq_mul_besselK_one_le_add_inv_sq_mul_exp_neg (photonEpsilon_nonneg m Q2 z) (norm_pos_iff.2 hr)
   set K₀ := besselK 0 (ε * ‖r‖)
   set K₁ := besselK 1 (ε * ‖r‖)
   have hzQ : 0 ≤ z * (1 - z) * Q2 := mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
@@ -309,7 +345,8 @@ theorem photonWaveFunctionSqL_le_add_inv_sq_mul_exp_neg (hα : 0 ≤ αem) (hQ :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ 2 * Nc * αem * e ^ 2 / π *
       ((photonEpsilon m Q2 z + ‖r‖⁻¹) ^ 2 * exp (-(2 * (photonEpsilon m Q2 z * ‖r‖)))) := by
   set ε := photonEpsilon m Q2 z
-  have hK := sq_mul_besselK_one_le (photonEpsilon_nonneg m Q2 z) (norm_pos_iff.2 hr)
+  have hK :=
+    sq_mul_besselK_one_le_add_inv_sq_mul_exp_neg (photonEpsilon_nonneg m Q2 z) (norm_pos_iff.2 hr)
   set K₀ := besselK 0 (ε * ‖r‖)
   set K₁ := besselK 1 (ε * ‖r‖)
   have hzQ : 0 ≤ z * (1 - z) * Q2 := mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
@@ -325,7 +362,7 @@ theorem photonWaveFunctionSqL_le_add_inv_sq_mul_exp_neg (hα : 0 ≤ αem) (hQ :
 
 /-- The transverse wave function is bounded by `4 N_c α_em e_f² / (π r²)`, uniformly in the
 momentum fraction, the virtuality and the quark mass. -/
-theorem photonWaveFunctionSqT_le_inv_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
+theorem photonWaveFunctionSqT_le_one_div_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
     (hr : r ≠ 0) :
     photonWaveFunctionSqT Nc αem e m Q2 z r ≤ 4 * Nc * αem * e ^ 2 / π * (1 / ‖r‖ ^ 2) :=
   (photonWaveFunctionSqT_le_add_inv_sq_mul_exp_neg hα hQ hz hr).trans (by
@@ -334,7 +371,7 @@ theorem photonWaveFunctionSqT_le_inv_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz :
 
 /-- The longitudinal wave function is bounded by `2 N_c α_em e_f² / (π r²)`, uniformly in the
 momentum fraction, the virtuality and the quark mass. -/
-theorem photonWaveFunctionSqL_le_inv_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
+theorem photonWaveFunctionSqL_le_one_div_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
     (hr : r ≠ 0) :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ 2 * Nc * αem * e ^ 2 / π * (1 / ‖r‖ ^ 2) :=
   (photonWaveFunctionSqL_le_add_inv_sq_mul_exp_neg hα hQ hz hr).trans (by
@@ -345,7 +382,7 @@ theorem photonWaveFunctionSqL_le_inv_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz :
 `|Ψ_L|² ≤ 4 N_c α_em e_f² Q² z² (1-z)² exp (-2 ε r) / (ε r)`. Unlike
 `photonWaveFunctionSqL_le_add_inv_sq_mul_exp_neg` this is integrable against `d²r` at the
 origin. -/
-theorem photonWaveFunctionSqL_le_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hr : r ≠ 0)
+theorem photonWaveFunctionSqL_le_mul_exp_neg_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hr : r ≠ 0)
     (hε : 0 < photonEpsilon m Q2 z) :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ 4 * Nc * αem * e ^ 2 *
       (Q2 * z ^ 2 * (1 - z) ^ 2) * exp (-(2 * (photonEpsilon m Q2 z * ‖r‖))) /
@@ -366,20 +403,20 @@ theorem photonWaveFunctionSqL_le_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hr : r 
 /-- `|Ψ_T|²` depends measurably on the quark mass, the virtuality, the momentum fraction and the
 separation; in particular it is measurable in `r` and in `z` separately. -/
 @[fun_prop]
-theorem measurable_photonWaveFunctionSqT {X : Type*} [MeasurableSpace X] {m Q2 z : X → ℝ}
-    {r : X → EuclideanSpace ℝ (Fin 2)} (hm : Measurable m) (hQ : Measurable Q2)
+protected theorem _root_.Measurable.photonWaveFunctionSqT {X : Type*} [MeasurableSpace X]
+    {m Q2 z : X → ℝ} {r : X → EuclideanSpace ℝ (Fin 2)} (hm : Measurable m) (hQ : Measurable Q2)
     (hz : Measurable z) (hr : Measurable r) :
-    Measurable fun x ↦ photonWaveFunctionSqT Nc αem e (m x) (Q2 x) (z x) (r x) := by
+    Measurable fun x ↦ SmallX.photonWaveFunctionSqT Nc αem e (m x) (Q2 x) (z x) (r x) := by
   simp only [photonWaveFunctionSqT_def]
   fun_prop
 
 /-- `|Ψ_L|²` depends measurably on the quark mass, the virtuality, the momentum fraction and the
 separation; in particular it is measurable in `r` and in `z` separately. -/
 @[fun_prop]
-theorem measurable_photonWaveFunctionSqL {X : Type*} [MeasurableSpace X] {m Q2 z : X → ℝ}
-    {r : X → EuclideanSpace ℝ (Fin 2)} (hm : Measurable m) (hQ : Measurable Q2)
+protected theorem _root_.Measurable.photonWaveFunctionSqL {X : Type*} [MeasurableSpace X]
+    {m Q2 z : X → ℝ} {r : X → EuclideanSpace ℝ (Fin 2)} (hm : Measurable m) (hQ : Measurable Q2)
     (hz : Measurable z) (hr : Measurable r) :
-    Measurable fun x ↦ photonWaveFunctionSqL Nc αem e (m x) (Q2 x) (z x) (r x) := by
+    Measurable fun x ↦ SmallX.photonWaveFunctionSqL Nc αem e (m x) (Q2 x) (z x) (r x) := by
   simp only [photonWaveFunctionSqL_def]
   fun_prop
 
@@ -393,7 +430,7 @@ theorem integrableOn_photonWaveFunctionSqT_momentumFraction (hQ : 0 ≤ Q2) (hr 
       ((ae_restrict_mem measurableSet_Icc).mono fun z hz ↦ ?_)
   · exact h1.const_mul αem
   · rw [Real.norm_of_nonneg (photonWaveFunctionSqT_nonneg zero_le_one)]
-    exact photonWaveFunctionSqT_le_inv_sq zero_le_one hQ hz hr
+    exact photonWaveFunctionSqT_le_one_div_sq zero_le_one hQ hz hr
 
 /-- At fixed nonzero separation, `|Ψ_L|²` is integrable in the momentum fraction. -/
 theorem integrableOn_photonWaveFunctionSqL_momentumFraction (hQ : 0 ≤ Q2) (hr : r ≠ 0) :
@@ -405,25 +442,27 @@ theorem integrableOn_photonWaveFunctionSqL_momentumFraction (hQ : 0 ≤ Q2) (hr 
       ((ae_restrict_mem measurableSet_Icc).mono fun z hz ↦ ?_)
   · exact h1.const_mul αem
   · rw [Real.norm_of_nonneg (photonWaveFunctionSqL_nonneg zero_le_one hQ)]
-    exact photonWaveFunctionSqL_le_inv_sq zero_le_one hQ hz hr
+    exact photonWaveFunctionSqL_le_one_div_sq zero_le_one hQ hz hr
 
 /-- `|Ψ_L|²` is integrable over the transverse plane: `K₀` diverges only logarithmically at
 the origin. -/
 theorem integrable_photonWaveFunctionSqL :
     Integrable (photonWaveFunctionSqL Nc αem e m Q2 z) := by
   set ε := photonEpsilon m Q2 z
+  rcases (show 0 ≤ ε from photonEpsilon_nonneg m Q2 z).eq_or_lt with h | h
+  · rw [photonWaveFunctionSqL_eq_zero_of_photonEpsilon_eq_zero h.symm]
+    exact integrable_zero _ _ _
   have hfun : photonWaveFunctionSqL Nc αem e m Q2 z = fun r ↦
       2 * Nc * αem * e ^ 2 / π * (4 * Q2 * z ^ 2 * (1 - z) ^ 2) * besselK 0 (ε * ‖r‖) ^ 2 := by
+    rw [photonWaveFunctionSqL_eq_comp_norm]
     ext r
-    rw [photonWaveFunctionSqL_def]
+    rw [Function.comp_apply]
     ring
   rw [hfun]
   refine Integrable.const_mul ?_ _
   rw [integrable_fun_norm_addHaar volume (f := fun ρ ↦ besselK 0 (ε * ρ) ^ 2),
     finrank_euclideanSpace_fin]
   simp only [Nat.add_one_sub_one, pow_one, smul_eq_mul]
-  rcases (show 0 ≤ ε from photonEpsilon_nonneg m Q2 z).eq_or_lt with h | h
-  · simp [← h, besselK_of_nonpos 0 le_rfl]
   -- `ρ K₀(ε ρ)² ≤ π / (2 ε) exp (-2 ε ρ)`.
   refine ((exp_neg_integrableOn_Ioi 0 (mul_pos two_pos h)).const_mul (π / (2 * ε))).mono'
     (by fun_prop) ((ae_restrict_mem measurableSet_Ioi).mono fun ρ (hρ : 0 < ρ) ↦ ?_)
@@ -481,8 +520,10 @@ theorem not_integrable_photonWaveFunctionSqT (hNc : Nc ≠ 0) (hα : αem ≠ 0)
   -- Pass to the radial integral `∫₀^∞ ρ f(ρ) dρ`.
   set f : ℝ → ℝ := fun ρ ↦ 2 * Nc * 1 * e ^ 2 / π * ((z ^ 2 + (1 - z) ^ 2) * ε ^ 2 *
     besselK 1 (ε * ρ) ^ 2 + m ^ 2 * besselK 0 (ε * ρ) ^ 2)
-  have hfun : photonWaveFunctionSqT Nc 1 e m Q2 z = fun r ↦ f ‖r‖ := (rfl)
-  rw [hfun, integrable_fun_norm_addHaar volume, finrank_euclideanSpace_fin] at h1
+  have hfun : photonWaveFunctionSqT Nc 1 e m Q2 z = f ∘ (‖·‖) :=
+    photonWaveFunctionSqT_eq_comp_norm Nc 1 e m Q2 z
+  rw [hfun, Function.comp_def, integrable_fun_norm_addHaar volume, finrank_euclideanSpace_fin]
+    at h1
   simp only [Nat.add_one_sub_one, pow_one, smul_eq_mul] at h1
   -- On `(0, 1)`, `1 / ρ ≤ (π exp (2 ε) / (N_c e_f²)) ρ f(ρ)`, so `1 / ρ` would be integrable there.
   set c := Nc * 1 * e ^ 2 / π
@@ -491,11 +532,10 @@ theorem not_integrable_photonWaveFunctionSqT (hNc : Nc ≠ 0) (hα : αem ≠ 0)
     refine ((h1.mono_set Ioo_subset_Ioi_self).const_mul (exp (2 * ε) / c)).mono'
       (by fun_prop) ((ae_restrict_mem measurableSet_Ioo).mono fun ρ hρ ↦ ?_)
     have hρ0 : 0 < ρ := hρ.1
-    obtain ⟨r, hr⟩ : ∃ r : EuclideanSpace ℝ (Fin 2), ‖r‖ = ρ :=
-      ⟨ρ • EuclideanSpace.single 0 1, by simp [norm_smul, hρ0.le]⟩
+    obtain ⟨r, hr⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin 2)) hρ0.le
     have hf := mul_exp_neg_div_sq_le_photonWaveFunctionSqT (Nc := Nc) (e := e) zero_le_one hε
       (r := r) (by rintro rfl; simp at hr; linarith)
-    simp only [hfun, hr] at hf
+    rw [hfun, Function.comp_apply, hr] at hf
     have hexp : exp (-(2 * ε)) ≤ exp (-(2 * (ε * ρ))) := by
       gcongr
       nlinarith [hρ.2]
@@ -513,19 +553,22 @@ theorem not_integrable_photonWaveFunctionSqT (hNc : Nc ≠ 0) (hα : αem ≠ 0)
 
 /-! ### Continuity -/
 
+/-- `K_ν(ε r)` is jointly continuous in `(m, Q², z, r)` wherever `ε > 0` and `r ≠ 0`. -/
+private theorem continuousAt_besselK_photonEpsilon_mul_norm (ν : ℝ)
+    (hε : 0 < photonEpsilon m Q2 z) (hr : r ≠ 0) :
+    ContinuousAt (fun q : ℝ × ℝ × ℝ × EuclideanSpace ℝ (Fin 2) ↦
+      besselK ν (photonEpsilon q.1 q.2.1 q.2.2.1 * ‖q.2.2.2‖)) (m, Q2, z, r) :=
+  ((continuousOn_besselK ν).continuousAt (Ioi_mem_nhds (mul_pos hε (norm_pos_iff.2 hr)))).comp
+    (f := fun q : ℝ × ℝ × ℝ × EuclideanSpace ℝ (Fin 2) ↦
+      photonEpsilon q.1 q.2.1 q.2.2.1 * ‖q.2.2.2‖) (by fun_prop)
+
 /-- `|Ψ_T|²` is jointly continuous in the quark mass, the virtuality, the momentum fraction and the
 separation at every point with `ε > 0` and `r ≠ 0`. -/
 theorem continuousAt_photonWaveFunctionSqT (hε : 0 < photonEpsilon m Q2 z) (hr : r ≠ 0) :
     ContinuousAt (fun q : ℝ × ℝ × ℝ × EuclideanSpace ℝ (Fin 2) ↦
       photonWaveFunctionSqT Nc αem e q.1 q.2.1 q.2.2.1 q.2.2.2) (m, Q2, z, r) := by
-  have hK (ν : ℝ) : ContinuousAt (fun q : ℝ × ℝ × ℝ × EuclideanSpace ℝ (Fin 2) ↦
-      besselK ν (photonEpsilon q.1 q.2.1 q.2.2.1 * ‖q.2.2.2‖)) (m, Q2, z, r) :=
-    ((continuousOn_besselK ν).continuousAt
-      (Ioi_mem_nhds (mul_pos hε (norm_pos_iff.2 hr)))).comp
-      (f := fun q : ℝ × ℝ × ℝ × EuclideanSpace ℝ (Fin 2) ↦
-        photonEpsilon q.1 q.2.1 q.2.2.1 * ‖q.2.2.2‖) (by fun_prop)
-  have hK₀ := hK 0
-  have hK₁ := hK 1
+  have hK₀ := continuousAt_besselK_photonEpsilon_mul_norm 0 hε hr
+  have hK₁ := continuousAt_besselK_photonEpsilon_mul_norm 1 hε hr
   simp only [photonWaveFunctionSqT_def]
   fun_prop
 
@@ -535,12 +578,7 @@ separation at every point with `ε > 0` and `r ≠ 0`; in particular its massles
 theorem continuousAt_photonWaveFunctionSqL (hε : 0 < photonEpsilon m Q2 z) (hr : r ≠ 0) :
     ContinuousAt (fun q : ℝ × ℝ × ℝ × EuclideanSpace ℝ (Fin 2) ↦
       photonWaveFunctionSqL Nc αem e q.1 q.2.1 q.2.2.1 q.2.2.2) (m, Q2, z, r) := by
-  have hK₀ : ContinuousAt (fun q : ℝ × ℝ × ℝ × EuclideanSpace ℝ (Fin 2) ↦
-      besselK 0 (photonEpsilon q.1 q.2.1 q.2.2.1 * ‖q.2.2.2‖)) (m, Q2, z, r) :=
-    ((continuousOn_besselK 0).continuousAt
-      (Ioi_mem_nhds (mul_pos hε (norm_pos_iff.2 hr)))).comp
-      (f := fun q : ℝ × ℝ × ℝ × EuclideanSpace ℝ (Fin 2) ↦
-        photonEpsilon q.1 q.2.1 q.2.2.1 * ‖q.2.2.2‖) (by fun_prop)
+  have hK₀ := continuousAt_besselK_photonEpsilon_mul_norm 0 hε hr
   simp only [photonWaveFunctionSqL_def]
   fun_prop
 
@@ -549,12 +587,7 @@ vanishes identically. -/
 theorem continuousOn_photonWaveFunctionSqT :
     ContinuousOn (photonWaveFunctionSqT Nc αem e m Q2 z) {0}ᶜ := by
   rcases (photonEpsilon_nonneg m Q2 z).eq_or_lt with h | h
-  · have h0 : photonWaveFunctionSqT Nc αem e m Q2 z = 0 := by
-      ext r
-      rw [photonWaveFunctionSqT_def, ← h, zero_mul, besselK_of_nonpos 0 le_rfl,
-        besselK_of_nonpos 1 le_rfl, Pi.zero_apply]
-      ring
-    rw [h0]
+  · rw [photonWaveFunctionSqT_eq_zero_of_photonEpsilon_eq_zero h.symm]
     exact continuousOn_const
   · exact fun r hr ↦ ((continuousAt_photonWaveFunctionSqT h hr).comp
       (f := fun r ↦ (m, Q2, z, r)) (by fun_prop)).continuousWithinAt
@@ -564,11 +597,7 @@ vanishes identically. -/
 theorem continuousOn_photonWaveFunctionSqL :
     ContinuousOn (photonWaveFunctionSqL Nc αem e m Q2 z) {0}ᶜ := by
   rcases (photonEpsilon_nonneg m Q2 z).eq_or_lt with h | h
-  · have h0 : photonWaveFunctionSqL Nc αem e m Q2 z = 0 := by
-      ext r
-      rw [photonWaveFunctionSqL_def, ← h, zero_mul, besselK_of_nonpos 0 le_rfl, Pi.zero_apply]
-      ring
-    rw [h0]
+  · rw [photonWaveFunctionSqL_eq_zero_of_photonEpsilon_eq_zero h.symm]
     exact continuousOn_const
   · exact fun r hr ↦ ((continuousAt_photonWaveFunctionSqL h hr).comp
       (f := fun r ↦ (m, Q2, z, r)) (by fun_prop)).continuousWithinAt
@@ -609,8 +638,7 @@ theorem continuousWithinAt_photonWaveFunctionSqL_zero_virtuality (hz : z ∈ Icc
   set w := z * (1 - z) * Q2
   have hw : 0 ≤ w := mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
   rcases (photonEpsilon_nonneg m Q2 z).eq_or_lt with h | h
-  · rw [photonWaveFunctionSqL_def, ← h, zero_mul, besselK_of_nonpos 0 le_rfl]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero]
+  · rw [photonWaveFunctionSqL_eq_zero_of_photonEpsilon_eq_zero h.symm, Pi.zero_apply]
     positivity
   have hwε : √w ≤ ε := sqrt_le_sqrt (by nlinarith [sq_nonneg m])
   -- `Q² z² (1 - z)² / ε = z (1 - z) w / ε ≤ √w / 4`.
@@ -624,7 +652,7 @@ theorem continuousWithinAt_photonWaveFunctionSqL_zero_virtuality (hz : z ∈ Icc
       _ ≤ √w / 4 * ε := by nlinarith [sqrt_nonneg w]
   calc photonWaveFunctionSqL Nc 1 e m Q2 z r
       ≤ 4 * Nc * 1 * e ^ 2 * (Q2 * z ^ 2 * (1 - z) ^ 2) * exp (-(2 * (ε * ‖r‖))) /
-          (ε * ‖r‖) := photonWaveFunctionSqL_le_div zero_le_one hQ hr h
+          (ε * ‖r‖) := photonWaveFunctionSqL_le_mul_exp_neg_div zero_le_one hQ hr h
     _ ≤ 4 * Nc * e ^ 2 * (Q2 * z ^ 2 * (1 - z) ^ 2) / (ε * ‖r‖) := by
         rw [mul_one]
         gcongr ?_ / _

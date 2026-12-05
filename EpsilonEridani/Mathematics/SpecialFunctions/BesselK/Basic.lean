@@ -60,8 +60,10 @@ whole real line need no domain hypothesis where `0` is harmless.
 * `EpsilonEridani.exp_neg_div_lt_besselK_one`,
   `EpsilonEridani.besselK_one_le_exp_neg_mul`: `exp (-x) / x < K₁(x) ≤ exp (-x) (1 + 1 / x)`,
   and hence `EpsilonEridani.tendsto_mul_besselK_one_nhdsGT_zero`: `x K₁(x) → 1` as `x → 0⁺`.
-* `EpsilonEridani.sq_mul_besselK_one_le`: `(a K₁(a b))² ≤ (a + 1/b)² exp (-2 a b)`, and
-  `EpsilonEridani.add_inv_sq_mul_exp_neg_le_one_div_sq`: its right-hand side is at most `1 / b²`.
+* `EpsilonEridani.mul_besselK_one_le_add_inv_mul_exp_neg`: `a K₁(a b) ≤ (a + 1/b) exp (-a b)`,
+  and `EpsilonEridani.add_inv_mul_exp_neg_le_inv`: its right-hand side is at most `1 / b`, with
+  their squares `EpsilonEridani.sq_mul_besselK_one_le_add_inv_sq_mul_exp_neg` and
+  `EpsilonEridani.add_inv_sq_mul_exp_neg_le_one_div_sq`.
 * `EpsilonEridani.neg_log_sub_one_le_besselK`,
   `EpsilonEridani.besselK_zero_le_log_two_div_add_exp_neg_one`:
   `-log x - 1 ≤ K_ν(x)` for `x > 0` and `K₀(x) ≤ log (2/x) + e⁻¹` for `0 < x ≤ 2`, whence
@@ -377,7 +379,7 @@ theorem besselK_one_half {x : ℝ} (hx : 0 < x) :
   have htop : Tendsto (fun t ↦ √2 * sinh (t / 2)) atTop atTop := by
     refine tendsto_atTop_mono' _ ((eventually_ge_atTop 0).mono fun t (ht : 0 ≤ t) ↦ ?_)
       ((tendsto_id.atTop_div_const two_pos).const_mul_atTop (sqrt_pos.2 two_pos))
-    change √2 * (t / 2) ≤ √2 * sinh (t / 2)
+    simp only [id_eq]
     gcongr
     exact self_le_sinh_iff.2 (by positivity)
   -- ... has derivative `√2 / 2 cosh (t / 2)` ...
@@ -396,9 +398,9 @@ theorem besselK_one_half {x : ℝ} (hx : 0 < x) :
   rw [besselK_def, hsub]
   simp only [zero_div, sinh_zero, mul_zero]
   rw [integral_const_mul, integral_gaussian_Ioi,
-    show π / (2 * x) = π / x / 2 by ring, sqrt_div' _ zero_le_two]
-  field_simp
-  rw [h2]
+    show π / (2 * x) = π / x / 2 by ring, sqrt_div' _ zero_le_two, div_mul_eq_mul_div,
+    eq_div_iff (by positivity)]
+  linear_combination exp (-x) * √(π / x) / 2 * h2
 
 /-- For orders `|ν| ≤ 1/2`, `K_ν` is bounded by the closed form of `K_{1/2}`:
 `K_ν(x) ≤ √(π / 2x) exp (-x)`. This controls `K₀` at once near the origin and at infinity. -/
@@ -482,42 +484,53 @@ theorem besselK_one_le_exp_neg_mul {x : ℝ} (hx : 0 < x) :
   rw [mul_add, mul_one_div]
   linarith
 
-/-- The scaled form of `besselK_one_le_exp_neg_mul`, squared: for `a ≥ 0` and `b > 0`,
+/-- The scaled form of `besselK_one_le_exp_neg_mul`: for `a ≥ 0` and `b > 0`,
+`a K₁(a b) ≤ (a + 1/b) exp (-a b)`. -/
+theorem mul_besselK_one_le_add_inv_mul_exp_neg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
+    a * besselK 1 (a * b) ≤ (a + b⁻¹) * exp (-(a * b)) := by
+  rcases ha.eq_or_lt with h | h
+  · rw [← h, zero_mul, zero_mul]
+    positivity
+  calc a * besselK 1 (a * b) ≤ a * (exp (-(a * b)) * (1 + 1 / (a * b))) := by
+        gcongr
+        exact besselK_one_le_exp_neg_mul (mul_pos h hb)
+    _ = (a + b⁻¹) * exp (-(a * b)) := by
+        field_simp
+
+/-- The square of `mul_besselK_one_le_add_inv_mul_exp_neg`: for `a ≥ 0` and `b > 0`,
 `(a K₁(a b))² ≤ (a + 1/b)² exp (-2 a b)`. -/
-theorem sq_mul_besselK_one_le {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
+theorem sq_mul_besselK_one_le_add_inv_sq_mul_exp_neg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
     (a * besselK 1 (a * b)) ^ 2 ≤ (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) := by
-  have hK : a * besselK 1 (a * b) ≤ (a + b⁻¹) * exp (-(a * b)) := by
-    rcases ha.eq_or_lt with h | h
-    · rw [← h, zero_mul, zero_mul]
-      positivity
-    · calc a * besselK 1 (a * b) ≤ a * (exp (-(a * b)) * (1 + 1 / (a * b))) := by
-            gcongr
-            exact besselK_one_le_exp_neg_mul (mul_pos h hb)
-        _ = (a + b⁻¹) * exp (-(a * b)) := by
-            field_simp
   calc (a * besselK 1 (a * b)) ^ 2 ≤ ((a + b⁻¹) * exp (-(a * b))) ^ 2 :=
-        pow_le_pow_left₀ (mul_nonneg ha (besselK_nonneg _ _)) hK 2
+        pow_le_pow_left₀ (mul_nonneg ha (besselK_nonneg _ _))
+          (mul_besselK_one_le_add_inv_mul_exp_neg ha hb) 2
     _ = (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) := by
         rw [mul_pow, exp_neg_sq]
 
-/-- The elementary bound `(a + 1/b)² exp (-2 a b) ≤ 1 / b²` for `a ≥ 0` and `b > 0`, which makes
-the right-hand side of `sq_mul_besselK_one_le` uniform in `a`. -/
-theorem add_inv_sq_mul_exp_neg_le_one_div_sq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
-    (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) ≤ 1 / b ^ 2 := by
+/-- The elementary bound `(a + 1/b) exp (-a b) ≤ 1 / b` for `b > 0`, which makes the right-hand
+side of `mul_besselK_one_le_add_inv_mul_exp_neg` uniform in `a`. -/
+theorem add_inv_mul_exp_neg_le_inv {a b : ℝ} (hb : 0 < b) :
+    (a + b⁻¹) * exp (-(a * b)) ≤ b⁻¹ := by
   -- `(1 + y) exp (-y) ≤ exp y exp (-y) = 1` at `y = a b`.
   have hy : (1 + a * b) * exp (-(a * b)) ≤ 1 := by
     calc (1 + a * b) * exp (-(a * b)) ≤ exp (a * b) * exp (-(a * b)) := by
           gcongr
           linarith [add_one_le_exp (a * b)]
       _ = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-  calc (a + b⁻¹) ^ 2 * exp (-(2 * (a * b)))
-      = ((1 + a * b) * exp (-(a * b))) ^ 2 / b ^ 2 := by
-        rw [mul_pow, exp_neg_sq]
+  calc (a + b⁻¹) * exp (-(a * b)) = b⁻¹ * ((1 + a * b) * exp (-(a * b))) := by
         field_simp
         ring
-    _ ≤ 1 / b ^ 2 := by
-        gcongr
-        exact pow_le_one₀ (by positivity) hy
+    _ ≤ b⁻¹ := mul_le_of_le_one_right (inv_pos.2 hb).le hy
+
+/-- The square of `add_inv_mul_exp_neg_le_inv`: `(a + 1/b)² exp (-2 a b) ≤ 1 / b²` for `a ≥ 0` and
+`b > 0`, which makes the right-hand side of `sq_mul_besselK_one_le_add_inv_sq_mul_exp_neg` uniform
+in `a`. -/
+theorem add_inv_sq_mul_exp_neg_le_one_div_sq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
+    (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) ≤ 1 / b ^ 2 := by
+  calc (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) = ((a + b⁻¹) * exp (-(a * b))) ^ 2 := by
+        rw [mul_pow, exp_neg_sq]
+    _ ≤ b⁻¹ ^ 2 := pow_le_pow_left₀ (by positivity) (add_inv_mul_exp_neg_le_inv hb) 2
+    _ = 1 / b ^ 2 := by rw [inv_pow, one_div]
 
 /-- `K₁` has a simple pole of unit residue at the origin: `x K₁(x) → 1` as `x → 0⁺`. -/
 theorem tendsto_mul_besselK_one_nhdsGT_zero :
