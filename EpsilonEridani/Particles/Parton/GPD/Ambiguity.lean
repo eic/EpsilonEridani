@@ -169,6 +169,10 @@ def Model.zero (Flavor : Type) : Model Flavor where
 lemma Model.zero_H (Flavor : Type) (i : Flavor) (x xi t : ℝ) :
     (Model.zero Flavor).H i x xi t = 0 := (rfl)
 
+@[simp]
+lemma Model.zero_E (Flavor : Type) (i : Flavor) (x xi t : ℝ) :
+    (Model.zero Flavor).E i x xi t = 0 := (rfl)
+
 /-- A double-distribution representation of the `H` component of a GPD model, carried as
 data rather than asserted. This is the hypothesis that the reconstruction arguments of the
 GPD literature actually use: they invert a Radon transform, which presupposes that one is
@@ -193,6 +197,14 @@ def AdmitsDoubleDistribution.zero (Flavor : Type) :
     · rw [Model.zero_H,
         gpdOfDoubleDistribution_ne_zero_skewness _ _ i x xi t h]
       simp
+
+@[simp]
+lemma AdmitsDoubleDistribution.zero_ddH (Flavor : Type) :
+    (AdmitsDoubleDistribution.zero Flavor).ddH = DoubleDistribution.zero Flavor := (rfl)
+
+@[simp]
+lemma AdmitsDoubleDistribution.zero_dtH (Flavor : Type) :
+    (AdmitsDoubleDistribution.zero Flavor).dtH = DTerm.zero Flavor := (rfl)
 
 /-- **Two models with the same double distribution differ by exactly one D-term.**
 

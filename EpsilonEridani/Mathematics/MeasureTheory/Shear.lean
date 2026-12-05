@@ -13,11 +13,10 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 # The scaled shear of the plane
 
 For `a ≠ 0` the map `(x, y) ↦ (x, x + a * y)` of `ℝ × ℝ` is the composite of a rescaling of the
-second coordinate by `a` and Mathlib's shear `(x, y) ↦ (x, x + y)`
-(`MeasureTheory.measurePreserving_prod_add`), packaged as the measurable equivalence
-`measurableEquivProdAddMul`. It is therefore a measurable embedding
-(`measurableEmbedding_prod_add_mul`) that sends Lebesgue measure to `|a⁻¹|` times itself
-(`measurePreserving_prod_add_mul`), which gives the change of variables
+second coordinate by `a` (`MeasurableEquiv.mulLeft₀`) and Mathlib's shear `(x, y) ↦ (x, x + y)`
+(`MeasurableEquiv.shearAddRight`, `MeasureTheory.measurePreserving_prod_add`). It is therefore a
+measurable embedding (`measurableEmbedding_prod_add_mul`) that sends Lebesgue measure to `|a⁻¹|`
+times itself (`measurePreserving_prod_add_mul`), which gives the change of variables
 `∫ g (x, x + a * y) = |a⁻¹| • ∫ g` (`integral_comp_prod_add_mul`, which also holds for `a = 0`)
 and the corresponding integrability criterion (`integrable_comp_prod_add_mul_iff`).
 
@@ -32,39 +31,24 @@ namespace EpsilonEridani
 
 open MeasureTheory
 
-/-- For `a ≠ 0` the scaled shear `(x, y) ↦ (x, x + a * y)` of the plane as a measurable
-equivalence, with inverse `(x, y) ↦ (x, a⁻¹ * (y - x))`. -/
-noncomputable def measurableEquivProdAddMul {a : ℝ} (ha : a ≠ 0) : ℝ × ℝ ≃ᵐ ℝ × ℝ where
-  toFun p := (p.1, p.1 + a * p.2)
-  invFun q := (q.1, a⁻¹ * (q.2 - q.1))
-  left_inv p := by simp [ha]
-  right_inv q := by simp [ha]
-  measurable_toFun := by
-    rw [Equiv.coe_fn_mk]
-    fun_prop
-  measurable_invFun := by
-    rw [Equiv.coe_fn_symm_mk]
-    fun_prop
-
-/-- The scaled shear `measurableEquivProdAddMul` is `(x, y) ↦ (x, x + a * y)`. -/
-@[simp]
-lemma coe_measurableEquivProdAddMul {a : ℝ} (ha : a ≠ 0) :
-    ⇑(measurableEquivProdAddMul ha) = fun p : ℝ × ℝ => (p.1, p.1 + a * p.2) := by
-  rw [measurableEquivProdAddMul, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk]
-
-/-- The inverse of the scaled shear `measurableEquivProdAddMul` is
-`(x, y) ↦ (x, a⁻¹ * (y - x))`. -/
-@[simp]
-lemma coe_measurableEquivProdAddMul_symm {a : ℝ} (ha : a ≠ 0) :
-    ⇑(measurableEquivProdAddMul ha).symm = fun q : ℝ × ℝ => (q.1, a⁻¹ * (q.2 - q.1)) := by
-  rw [measurableEquivProdAddMul, MeasurableEquiv.symm_mk, MeasurableEquiv.coe_mk,
-    Equiv.coe_fn_symm_mk]
+/-- The scaled shear `(x, y) ↦ (x, x + a * y)` is Mathlib's shear `(x, y) ↦ (x, x + y)` after
+the rescaling `(x, y) ↦ (x, a * y)` of the second coordinate. -/
+private lemma prod_add_mul_eq_comp (a : ℝ) :
+    (fun p : ℝ × ℝ => (p.1, p.1 + a * p.2))
+      = (fun z : ℝ × ℝ => (z.1, z.1 + z.2)) ∘ Prod.map id (a * ·) := by
+  funext p
+  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq]
 
 /-- For `a ≠ 0` the scaled shear `(x, y) ↦ (x, x + a * y)` is a measurable embedding. -/
 lemma measurableEmbedding_prod_add_mul {a : ℝ} (ha : a ≠ 0) :
     MeasurableEmbedding fun p : ℝ × ℝ => (p.1, p.1 + a * p.2) := by
-  rw [← coe_measurableEquivProdAddMul ha]
-  exact (measurableEquivProdAddMul ha).measurableEmbedding
+  -- Mathlib's shear equivalence is `(x, y) ↦ (x, x + y)`
+  have hshear : ⇑(MeasurableEquiv.shearAddRight ℝ) = fun z : ℝ × ℝ => (z.1, z.1 + z.2) := by
+    rw [MeasurableEquiv.shearAddRight, MeasurableEquiv.coe_mk]
+    ext z <;> simp
+  rw [prod_add_mul_eq_comp, ← hshear]
+  exact (MeasurableEquiv.shearAddRight ℝ).measurableEmbedding.comp
+    (MeasurableEmbedding.id.prodMap (measurableEmbedding_mulLeft₀ ha))
 
 /-- For `a ≠ 0` the scaled shear `(x, y) ↦ (x, x + a * y)` sends Lebesgue measure on the plane
 to `|a⁻¹|` times Lebesgue measure. -/
@@ -81,11 +65,7 @@ lemma measurePreserving_prod_add_mul {a : ℝ} (ha : a ≠ 0) :
     (ENNReal.ofReal |a⁻¹|)
   rw [← Measure.volume_eq_prod] at hA
   -- the scaled shear is the shear after the rescaling
-  have hcomp : (fun p : ℝ × ℝ => (p.1, p.1 + a * p.2))
-      = (fun z : ℝ × ℝ => (z.1, z.1 + z.2)) ∘ Prod.map id (a * ·) := by
-    funext p
-    simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq]
-  rw [hcomp]
+  rw [prod_add_mul_eq_comp]
   exact hA.comp hS
 
 /-- For `a ≠ 0`, a function on the plane is integrable if and only if its composite with the
