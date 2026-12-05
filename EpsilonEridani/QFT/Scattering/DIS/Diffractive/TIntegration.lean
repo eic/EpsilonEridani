@@ -23,7 +23,8 @@ The file proves two things about this integration.
   (`abs_eq_log_div_of_mul_expProfile_eq`), so it is not almost everywhere zero on the range
   (`not_ae_eq_zero_mul_expProfile_sub`, `not_ae_eq_zero_normalizedExpProfile_sub`). So a
   `t`-integrated quantity does not determine the `t`-differential one
-  (`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`, `tIntegrate_not_injective`).
+  (`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`); in particular, `tIntegrate` is not
+  injective (`tIntegrate_not_injective`).
 * A slope measurement restores what integration lost. Suppose the profile is a single exponential
   `A e^{-B |t|}`. If `B` is known, `A` and hence the profile follow from the integral
   (`const_eq_tIntegrate_div_tIntegrate`, `eqOn_of_expProfile_of_tIntegrate_eq`). If `B` is not
@@ -372,8 +373,9 @@ theorem exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero (h : tLo < tHi) :
     not_ae_eq_zero_normalizedExpProfile_sub h zero_ne_one,
     tIntegrate_normalizedExpProfile_sub_eq_zero 0 1 h⟩
 
-/-- `F₂^{D(3)}` does not determine `F₂^{D(4)}`: on a range of positive length, `tIntegrate` is not
-injective. -/
+/-- On a range of positive length, `tIntegrate` is not injective: the witness is a continuous
+profile that is not almost everywhere zero on the range
+(`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`). -/
 theorem tIntegrate_not_injective (h : tLo < tHi) : ¬Function.Injective (tIntegrate tLo tHi) := by
   obtain ⟨f, -, hf, hf₀⟩ := exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero h
   intro hinj
