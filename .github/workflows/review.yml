@@ -1,9 +1,8 @@
 name: Review
 
+# Manual-only: a review runs only on an authorized `/review` comment, never automatically after a
+# green pr-build, so paid review generation is spent only when a maintainer asks for it.
 on:
-  workflow_run:
-    workflows: ["pr-build"]
-    types: [completed]
   issue_comment:
     types: [created]
 
@@ -14,19 +13,15 @@ permissions:
 jobs:
   resolve:
     runs-on: ubuntu-latest
-    # Fire after the sandboxed pr-build succeeds, or on a `/review` comment. The job-level `if`
-    # filters only by event type; ALL authorization happens inside the step (the repository
-    # permission API, reliable regardless of public/private org membership, with author_association
+    # Fire only on a `/review` comment. The job-level `if` filters only by event type; ALL
+    # authorization happens inside the step (the repository permission API, reliable regardless of public/private org membership, with author_association
     # as a fallback so /review never regresses). Author CONTESTS (a reply in a rubric thread) are no
     # longer handled here: the local worker (epsiloneridani) owns contest re-reviews so they have a single
     # execution owner and one durable watermark, rather than racing a CI run.
     if: >
-      (github.event_name == 'workflow_run'
-        && github.event.workflow_run.conclusion == 'success'
-        && github.event.workflow_run.event == 'pull_request_target')
-      || (github.event_name == 'issue_comment'
+      github.event_name == 'issue_comment'
         && github.event.issue.pull_request != null
-        && contains(github.event.comment.body, '/review'))
+        && contains(github.event.comment.body, '/review')
     outputs:
       pr: ${{ steps.r.outputs.pr }}
       review_ref: ${{ steps.review-pin.outputs.sha }}
@@ -48,7 +43,6 @@ jobs:
           # Pass attacker-controlled comment text via env, never inline, to avoid shell injection.
           COMMENT_BODY: ${{ github.event.comment.body }}
           REPO: ${{ github.repository }}
-          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           actor=$(jq -r '.sender.login // ""' "$GITHUB_EVENT_PATH")
@@ -63,23 +57,15 @@ jobs:
             case "$assoc" in OWNER|MEMBER|COLLABORATOR) return 0 ;; esac
             return 1
           }
-          if [ "$EVENT" = "issue_comment" ]; then
-            # Exact command only: some line of the comment must be exactly "/review"
-            # (optional surrounding whitespace). A "/review" mentioned in prose does not trigger.
-            if ! printf '%s' "$COMMENT_BODY" | grep -qxE '[[:space:]]*/review[[:space:]]*'; then
-              echo "comment contains '/review' but not as an exact command; skipping"; exit 0
-            fi
-            if authorized; then
-              echo "pr=${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
-            else
-              echo "unauthorized /review by $actor; skipping"
-            fi
+          # Exact command only: some line of the comment must be exactly "/review"
+          # (optional surrounding whitespace). A "/review" mentioned in prose does not trigger.
+          if ! printf '%s' "$COMMENT_BODY" | grep -qxE '[[:space:]]*/review[[:space:]]*'; then
+            echo "comment contains '/review' but not as an exact command; skipping"; exit 0
+          fi
+          if authorized; then
+            echo "pr=${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
           else
-            pr="${{ github.event.workflow_run.pull_requests[0].number }}"
-            if [ -z "$pr" ]; then
-              pr=$(gh api "repos/$REPO/commits/${{ github.event.workflow_run.head_sha }}/pulls" --jq '.[0].number // empty')
-            fi
-            echo "pr=$pr" >> "$GITHUB_OUTPUT"
+            echo "unauthorized /review by $actor; skipping"
           fi
 
   review:
