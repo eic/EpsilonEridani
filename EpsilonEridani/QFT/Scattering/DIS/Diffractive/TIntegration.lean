@@ -27,10 +27,10 @@ The file proves two things about this integration.
 * A slope measurement restores what integration lost. Suppose the profile is a single exponential
   `A e^{-B |t|}`. If `B` is known, `A` and hence the profile follow from the integral
   (`const_eq_tIntegrate_div_tIntegrate`, `eqOn_of_expProfile_of_tIntegrate_eq`). If `B` is not
-  known and `A ≠ 0`, it is the logarithm of the ratio of the integrals over two windows of equal
-  width, divided by their non-zero offset (`expProfile_slope_eq_log_div`). Two such windows
-  therefore fix both `A` and `B` for a profile with non-zero normalisation
-  (`const_eq_and_slope_eq_of_expProfile_of_tIntegrate_eq`).
+  known and `A ≠ 0`, it is the logarithm of the integral over the shifted window divided by the
+  integral over the unshifted window, two windows of equal width, all divided by their non-zero
+  offset (`expProfile_slope_eq_log_div`). Two such windows therefore fix both `A` and `B` for a
+  profile with non-zero normalisation (`const_eq_and_slope_eq_of_expProfile_of_tIntegrate_eq`).
 
 In line with the sign convention `t ≤ 0`, the exponential is written in `|t|`, which is `-t` on the
 physical region (`expProfile_of_nonpos`). The closed form of its integral and the slope recovery
@@ -416,7 +416,8 @@ theorem eqOn_of_expProfile_of_tIntegrate_eq {A A' : ℝ} (h : tLo < tHi)
 
 /-- The slope of a single-exponential profile with non-zero normalisation is fixed by its integrals
 over two windows `[a, b]` and `[a + s, b + s]` of equal width in `t ≤ 0`, offset by a non-zero `s`:
-it is the logarithm of their ratio divided by the offset `s`. -/
+it is the logarithm of the integral over the shifted window `[a + s, b + s]` divided by the
+integral over `[a, b]`, all divided by the offset `s`. -/
 theorem expProfile_slope_eq_log_div {A a b s : ℝ} (hA : A ≠ 0) (hab : a < b) (hb : b ≤ 0)
     (hbs : b + s ≤ 0) (hs : s ≠ 0)
     (hf : EqOn f (fun t => A * expProfile B t) (Icc a b ∪ Icc (a + s) (b + s))) :
