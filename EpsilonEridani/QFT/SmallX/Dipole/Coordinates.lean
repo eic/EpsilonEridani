@@ -157,12 +157,6 @@ lemma size_def (d : Dipole) : d.size = d.quark - d.antiquark := (rfl)
 lemma impactParameter_def (d : Dipole) : d.impactParameter = midpoint ℝ d.quark d.antiquark :=
   (rfl)
 
-@[simp] lemma size_mk (x y : EuclideanSpace ℝ (Fin 2)) : (Dipole.mk x y).size = x - y := (rfl)
-
-@[simp] lemma impactParameter_mk (x y : EuclideanSpace ℝ (Fin 2)) :
-    (Dipole.mk x y).impactParameter = midpoint ℝ x y :=
-  (rfl)
-
 lemma impactParameter_eq_smul_add (d : Dipole) :
     d.impactParameter = (2 : ℝ)⁻¹ • (d.quark + d.antiquark) := by
   rw [impactParameter_def, midpoint_eq_smul_add, invOf_eq_inv]
@@ -191,8 +185,8 @@ lemma size_eq_zero_iff_antiquark_eq_impactParameter {d : Dipole} :
 
 @[simp] lemma impactParameter_add (d d' : Dipole) :
     (d + d').impactParameter = d.impactParameter + d'.impactParameter := by
-  simp only [impactParameter_eq_smul_add, quark_add, antiquark_add]
-  module
+  simp only [impactParameter_def, quark_add, antiquark_add]
+  simp only [← vadd_eq_add, midpoint_vadd_midpoint]
 
 @[simp] lemma size_smul (c : ℝ) (d : Dipole) : (c • d).size = c • d.size := by
   simp only [size_def, quark_smul, antiquark_smul, smul_sub]
@@ -221,20 +215,18 @@ lemma size_eq_zero_iff_antiquark_eq_impactParameter {d : Dipole} :
 
 @[simp] lemma impactParameter_sub (d d' : Dipole) :
     (d - d').impactParameter = d.impactParameter - d'.impactParameter := by
-  simp only [impactParameter_eq_smul_add, quark_sub, antiquark_sub]
-  module
+  simp only [impactParameter_def, quark_sub, antiquark_sub]
+  simp only [← vsub_eq_sub, midpoint_vsub_midpoint]
 
 /-- The quark sits half the dipole vector beyond the impact parameter: `x = b + r / 2`. -/
 @[simp] lemma impactParameter_add_smul_size (d : Dipole) :
     d.impactParameter + (2 : ℝ)⁻¹ • d.size = d.quark := by
-  rw [impactParameter_eq_smul_add, size_def]
-  module
+  rw [impactParameter_def, size_def, ← invOf_eq_inv, ← left_sub_midpoint, add_sub_cancel]
 
 /-- The antiquark sits half the dipole vector before the impact parameter: `y = b - r / 2`. -/
 @[simp] lemma impactParameter_sub_smul_size (d : Dipole) :
     d.impactParameter - (2 : ℝ)⁻¹ • d.size = d.antiquark := by
-  rw [impactParameter_eq_smul_add, size_def]
-  module
+  rw [impactParameter_def, size_def, ← invOf_eq_inv, ← midpoint_sub_right, sub_sub_cancel]
 
 /-! ### Reconstruction from size and impact parameter -/
 
