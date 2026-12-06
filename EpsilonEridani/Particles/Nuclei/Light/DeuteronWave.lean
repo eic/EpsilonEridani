@@ -5,10 +5,11 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.MeasureTheory.HalfLine
+public import EpsilonEridani.Mathematics.HalfLine
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.MemLp
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # The deuteron radial wave function and the d-state probability
