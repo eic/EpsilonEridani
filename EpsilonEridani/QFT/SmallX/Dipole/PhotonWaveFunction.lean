@@ -718,6 +718,8 @@ protected theorem _root_.Measurable.photonWaveFunctionSqL {X : Type*} [Measurabl
 fraction. -/
 theorem integrableOn_photonWaveFunctionSqTRadial_momentumFraction (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqTRadial Nc αem e m Q2 z ρ) (Icc 0 1) := by
+  -- Reduce to unit couplings, where `α_em = 1 ≥ 0` makes the non-negativity and `1 / ρ²` bounds
+  -- available.
   simp_rw [photonWaveFunctionSqTRadial_eq_mul (Nc := Nc) (αem := αem) (e := e)]
   have h1 : IntegrableOn (fun z ↦ photonWaveFunctionSqTRadial 1 1 1 m Q2 z ρ) (Icc 0 1) := by
     refine IntegrableOn.of_bound measure_Icc_lt_top (by fun_prop)
@@ -737,6 +739,8 @@ theorem integrableOn_photonWaveFunctionSqT_momentumFraction (hQ : 0 ≤ Q2) :
 fraction. -/
 theorem integrableOn_photonWaveFunctionSqLRadial_momentumFraction (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ) (Icc 0 1) := by
+  -- Reduce to unit couplings, where `α_em = 1 ≥ 0` makes the non-negativity and `1 / ρ²` bounds
+  -- available.
   simp_rw [photonWaveFunctionSqLRadial_eq_mul (Nc := Nc) (αem := αem) (e := e)]
   have h1 : IntegrableOn (fun z ↦ photonWaveFunctionSqLRadial 1 1 1 m Q2 z ρ) (Icc 0 1) := by
     refine IntegrableOn.of_bound measure_Icc_lt_top (by fun_prop)
@@ -1014,6 +1018,8 @@ in the virtuality at `Q² = 0`, so as `Q² → 0⁺` it tends to its real-photon
 theorem continuousWithinAt_photonWaveFunctionSqL_zero_virtuality (hz : z ∈ Icc 0 1) :
     ContinuousWithinAt (fun Q2 ↦ photonWaveFunctionSqL Nc αem e m Q2 z r) (Ici 0) 0 := by
   rw [ContinuousWithinAt, photonWaveFunctionSqL_zero_virtuality]
+  -- Reduce to unit couplings, where `α_em = 1 ≥ 0` makes the non-negativity and `√Q²` bounds
+  -- available.
   simp_rw [photonWaveFunctionSqL_eq_mul (Nc := Nc) (αem := αem) (e := e)]
   suffices h : Tendsto (fun Q2 ↦ photonWaveFunctionSqL 1 1 1 m Q2 z r) (𝓝[≥] 0) (𝓝 0) by
     simpa using h.const_mul (Nc * αem * e ^ 2 : ℝ)
