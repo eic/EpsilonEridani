@@ -52,8 +52,9 @@ run along `n` and the far segment is the transverse displacement `w` at light-co
 `L > 0` gives the future-pointing staple of semi-inclusive deep-inelastic scattering, cut off at
 light-cone distance `L`, and `L < 0` the past-pointing staple of the Drell-Yan process. The link
 along the far segment is the transverse link, `GaugeLink.transverseLink`. The staple traversed
-backwards, from `y` to `x`, gives the inverse link (`pathLink_staplePath_swap_eq_inv`). When
-both legs have trivial links, the whole staple link is carried by the transverse link
+backwards, from `y` to `x`, gives the inverse link
+(`pathLink_staplePath_eq_inv_pathLink_staplePath`). When both legs have trivial links, the
+whole staple link is carried by the transverse link
 (`pathLink_staplePath_eq_transverseLink_of_legs_eq_one`); in axial gauge for `n`
 (`IsAxialGauge`), which is light-cone gauge for the light-like `n` and where the links along `n`
 are trivial, this holds for every staple of the above shape
@@ -321,7 +322,7 @@ theorem pathLink_staplePath_smul (Ω : V → G) (W : GaugeLink V G) (v w x y : V
 
 /-- The link along the reverse of a staple path, the staple from `y` back to `x` with leg
 `x + v + w - y` and far segment `-w` (`reverse_staplePath`), is the inverse of the staple link. -/
-theorem pathLink_staplePath_swap_eq_inv (W : GaugeLink V G) (v w x y : V) :
+theorem pathLink_staplePath_eq_inv_pathLink_staplePath (W : GaugeLink V G) (v w x y : V) :
     W.pathLink (staplePath (x + v + w - y) (-w) y x) = (W.pathLink (staplePath v w x y))⁻¹ := by
   rw [← reverse_staplePath, pathLink_reverse]
 
