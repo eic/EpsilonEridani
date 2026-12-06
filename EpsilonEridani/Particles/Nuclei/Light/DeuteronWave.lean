@@ -290,8 +290,8 @@ mass of the proton-neutron pair (in natural units). -/
 def HasAsymptoticSStateNormalization (κ A : ℝ) : Prop :=
   Tendsto (fun r => Real.exp (κ * r) * ψ.uS r) atTop (𝓝 A)
 
-/-- The unfolding of `HasAsymptoticSStateNormalization`, whose body is not exposed outside this
-module: this is how a downstream file proves or uses the predicate. -/
+/-- The asymptotic normalisation spelled out: `exp (κ * r) * uS r` tends to `A` as
+`r → ∞`. -/
 theorem hasAsymptoticSStateNormalization_iff {κ A : ℝ} :
     ψ.HasAsymptoticSStateNormalization κ A ↔
       Tendsto (fun r => Real.exp (κ * r) * ψ.uS r) atTop (𝓝 A) :=
