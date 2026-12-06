@@ -5,6 +5,7 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
+public import EpsilonEridani.Mathematics.Calculus.IntegralRpow
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Basic
 /-!
 
@@ -15,11 +16,11 @@ public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Basic
 This module states the polarized DIS sum rules as what they are: identities for the first
 moments `Γ₁(Q²) = ∫₀¹ dx g₁(x, Q²)` and `Γ₂(Q²) = ∫₀¹ dx g₂(x, Q²)`.
 
-**Moment convention.** `firstMomentG1` and `firstMomentG2` carry weight `x⁰`: they are
-plain integrals over `[0, 1]`. In terms of `EpsilonEridani.Particles.Parton.PDF.mellinMoment`,
-where `mellinMoment f n = ∫₀¹ dx xⁿ f`, that is `n = 0`. In terms of the literature's
-`n`-th moment `∫₀¹ dx xⁿ⁻¹ g`, it is `n = 1`. Every statement below uses the weight-`x⁰`
-convention and no other.
+**Moment convention.** Weighted moments here carry an explicit weight `xⁿ`,
+`∫₀¹ dx xⁿ g(x, Q²)`, the scale of `EpsilonEridani.Particles.Parton.PDF.mellinMoment`, where
+`mellinMoment f n = ∫₀¹ dx xⁿ f`. The literature's `n`-th moment `∫₀¹ dx xⁿ⁻¹ g` is index
+`n − 1` on this scale. `firstMomentG1` and `firstMomentG2` are the weight-`x⁰` case `n = 0`
+(literature index `1`): plain integrals over `[0, 1]`. The sum rules of §A–C use only these.
 
 ## ii. Key results
 
@@ -32,14 +33,16 @@ convention and no other.
   about the physical proton.
 - `BurkhardtCottingham` — `Γ₂(Q²) = 0`.
 - `g2WW`, `wandzuraWilczek` — the twist-2 Wandzura-Wilczek expression for `g₂` in terms of
-  `g₁`, together with `burkhardtCottingham_wandzuraWilczek`: the Wandzura-Wilczek `g₂`
-  satisfies the Burkhardt-Cottingham sum rule, by a Fubini argument on the triangle
-  `0 ≤ x < y ≤ 1`. That step, `integral_tail_swap`, is now proved (grex, Lean 4.33.0), so
-  the sum rule no longer rests on any `sorry`. It remains conditional on the hypotheses
-  bundled in `WandzuraWilczekAssumptions` — in particular `prod_integrable`, the
-  product-measure integrability that Fubini needs and that genuinely does not follow from
-  the two one-dimensional integrability fields. That is the usual conditional-on-stated-
-  assumptions posture of this development, not an unproved step.
+  `g₁`, together with its moments `integral_pow_mul_g2WW`: for every natural `n`,
+  `∫₀¹ dx xⁿ g₂^WW = −(n/(n + 1)) ∫₀¹ dx xⁿ g₁` (the moment form of the Wandzura-Wilczek
+  relation, as stated by Cortes, Pire and Ralston), by a Fubini argument on the triangle
+  `0 ≤ x < y ≤ 1` (`integral_pow_mul_tail_swap`). Its `n = 0` case is
+  `firstMoment_g2WW_eq_zero`, so the Wandzura-Wilczek `g₂` satisfies the Burkhardt-Cottingham
+  sum rule (`burkhardtCottingham_wandzuraWilczek`). Every moment is conditional on
+  `WandzuraWilczekAssumptions`, whose one field `prod_integrable` is the product-measure
+  integrability that Fubini needs. It implies the one-dimensional integrability of `g₁` and of
+  the tail on `[0, 1]`. The weight `xⁿ` needs nothing further, since it is bounded by `1` on
+  `[0, 1]`.
 
 ## iii. Table of contents
 
@@ -56,6 +59,7 @@ convention and no other.
 - J. Ellis and R. L. Jaffe, Phys. Rev. D **9** (1974) 1444.
 - H. Burkhardt and W. N. Cottingham, Ann. Phys. **56** (1970) 453.
 - S. Wandzura and F. Wilczek, Phys. Lett. B **72** (1977) 195.
+- J. L. Cortes, B. Pire and J. P. Ralston, Z. Phys. C **55** (1992) 409.
 
 -/
 
@@ -166,97 +170,159 @@ by a null set, so the value is unchanged. -/
 def g2WW (G : StructureFunctions) (x Q2 : ℝ) : ℝ :=
   -G.g1 x Q2 + ∫ y in Set.Ioc x 1, G.g1 y Q2 / y
 
+/-- The defining formula of `g2WW`: `g₂^WW(x, Q²) = −g₁(x, Q²) + ∫_(x,1] (dy / y) g₁(y, Q²)`. -/
+lemma g2WW_apply (G : StructureFunctions) (x Q2 : ℝ) :
+    g2WW G x Q2 = -G.g1 x Q2 + ∫ y in Set.Ioc x 1, G.g1 y Q2 / y :=
+  rfl
+
 /-- The Wandzura-Wilczek structure-function pair built from a given `g₁`: the same `g₁`,
 and `g₂` replaced by its twist-2 Wandzura-Wilczek expression. -/
 def wandzuraWilczek (G : StructureFunctions) : StructureFunctions where
   g1 := G.g1
   g2 := g2WW G
 
-/-- Integrability hypotheses needed to evaluate the Wandzura-Wilczek first moment at a
+/-- The Wandzura-Wilczek pair keeps the given `g₁`. -/
+@[simp] lemma wandzuraWilczek_g1 (G : StructureFunctions) : (wandzuraWilczek G).g1 = G.g1 :=
+  rfl
+
+/-- The `g₂` of the Wandzura-Wilczek pair is `g2WW`. -/
+@[simp] lemma wandzuraWilczek_g2 (G : StructureFunctions) : (wandzuraWilczek G).g2 = g2WW G :=
+  rfl
+
+/-- Integrability hypothesis needed to evaluate the moments of the Wandzura-Wilczek `g₂` at a
 fixed scale `Q²`.
 
-These are collected here rather than assumed inline at each use, per the repository
-convention for definitions that integrate. Only `g₁` appears: `g₂^WW` is built from it. -/
+It is collected here rather than assumed inline at each use, per the repository convention for
+definitions that integrate. Only `g₁` appears: `g₂^WW` is built from it. The one-dimensional
+integrability of `g₁` and of the tail on `[0, 1]` are not separate fields: both follow from
+`prod_integrable` (`WandzuraWilczekAssumptions.g1_integrableOn`,
+`WandzuraWilczekAssumptions.tail_integrableOn`). -/
 structure WandzuraWilczekAssumptions (G : StructureFunctions) (Q2 : ℝ) : Prop where
-  /-- `g₁(·, Q²)` is integrable on the physical support `[0, 1]`. -/
-  g1_integrableOn :
-    MeasureTheory.IntegrableOn (fun x : ℝ => G.g1 x Q2) (Set.Icc (0 : ℝ) 1)
-  /-- The Wandzura-Wilczek tail `x ↦ ∫_(x,1] dy g₁(y, Q²)/y` is integrable on `[0, 1]`. -/
-  tail_integrableOn :
-    MeasureTheory.IntegrableOn
-      (fun x : ℝ => ∫ y in Set.Ioc x 1, G.g1 y Q2 / y) (Set.Icc (0 : ℝ) 1)
   /-- The integrand of the double integral is integrable for the product measure on
   `[0, 1] × [0, 1]`. This is exactly the hypothesis that licenses the Fubini swap
-  `∫₀¹ dx ∫_x¹ dy = ∫₀¹ dy ∫₀^y dx`; it is not derivable from the two one-dimensional
-  integrability statements above. -/
+  `∫₀¹ dx ∫_x¹ dy = ∫₀¹ dy ∫₀^y dx`. -/
   prod_integrable :
     MeasureTheory.Integrable
       (fun p : ℝ × ℝ => if p.1 < p.2 then G.g1 p.2 Q2 / p.2 else 0)
       ((MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)).prod
         (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)))
 
-/-- Fubini on the triangle `{(x, y) : 0 ≤ x ≤ 1, x < y ≤ 1}`: integrating the
-Wandzura-Wilczek tail over `x ∈ [0, 1]` and swapping the order of integration replaces the
-inner `x`-integral by the length `y` of `[0, y)`. -/
-lemma integral_tail_swap
-    (G : StructureFunctions) (Q2 : ℝ)
-    (hWW : WandzuraWilczekAssumptions G Q2) :
-    (∫ x in Set.Icc (0 : ℝ) 1, ∫ y in Set.Ioc x 1, G.g1 y Q2 / y)
-      = ∫ y in Set.Icc (0 : ℝ) 1, G.g1 y Q2 / y * y := by
+/-- The weighted Wandzura-Wilczek product integrand is integrable: `prod_integrable` with the
+factor `xⁿ` inserted. No hypothesis beyond `WandzuraWilczekAssumptions` is needed, because the
+product of the two restricted measures lives on `[0, 1] × [0, 1]`, where `0 ≤ xⁿ ≤ 1`. -/
+lemma WandzuraWilczekAssumptions.prod_integrable_pow
+    {G : StructureFunctions} {Q2 : ℝ} (hWW : WandzuraWilczekAssumptions G Q2) (n : ℕ) :
+    MeasureTheory.Integrable
+      (fun p : ℝ × ℝ => p.1 ^ n * (if p.1 < p.2 then G.g1 p.2 Q2 / p.2 else 0))
+      ((MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)).prod
+        (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1))) := by
   have hIcc : MeasurableSet (Set.Icc (0 : ℝ) 1) := measurableSet_Icc
-  -- (1) For `0 ≤ x` the tail `Ioc x 1` is exactly the part of `Icc 0 1` above `x`, so the
-  -- inner integral can be taken over the *fixed* set `Icc 0 1` against an `if`. That is
-  -- what makes the product measure in `prod_integrable` the right one for Fubini.
-  have step1 : Set.EqOn
-      (fun x : ℝ => ∫ y in Set.Ioc x 1, G.g1 y Q2 / y)
-      (fun x : ℝ => ∫ y in Set.Icc (0 : ℝ) 1, (if x < y then G.g1 y Q2 / y else 0))
-      (Set.Icc (0 : ℝ) 1) := by
-    intro x hx
-    have hmeas : MeasurableSet {y : ℝ | x < y} :=
-      measurableSet_lt measurable_const measurable_id
-    have hset : Set.Icc (0 : ℝ) 1 ∩ {y : ℝ | x < y} = Set.Ioc x 1 := by
-      ext y
-      simp only [Set.mem_inter_iff, Set.mem_Icc, Set.mem_ofPred_eq, Set.mem_Ioc]
-      exact ⟨fun h => ⟨h.2, h.1.2⟩, fun h => ⟨⟨hx.1.trans h.1.le, h.2⟩, h.1⟩⟩
-    change (∫ y in Set.Ioc x 1, G.g1 y Q2 / y)
-        = ∫ y in Set.Icc (0 : ℝ) 1, (if x < y then G.g1 y Q2 / y else 0)
-    rw [← hset, ← MeasureTheory.setIntegral_indicator hmeas]
-    exact MeasureTheory.setIntegral_congr_fun hIcc fun y _ => by
-      by_cases h : x < y <;> simp [h]
-  rw [MeasureTheory.setIntegral_congr_fun hIcc step1]
-  -- (2) Fubini on the product of the two restricted measures.
-  rw [MeasureTheory.integral_integral_swap hWW.prod_integrable]
-  -- (3) The inner `x`-integral is a constant over `Ico 0 y`, whose length is `y`.
-  refine MeasureTheory.setIntegral_congr_fun hIcc fun y hy => ?_
-  have hmeas2 : MeasurableSet {x : ℝ | x < y} :=
-    measurableSet_lt measurable_id measurable_const
-  have hset2 : Set.Icc (0 : ℝ) 1 ∩ {x : ℝ | x < y} = Set.Ico 0 y := by
+  refine hWW.prod_integrable.bdd_mul (c := 1)
+    (measurable_fst.pow_const n).aestronglyMeasurable ?_
+  rw [MeasureTheory.Measure.prod_restrict]
+  filter_upwards [MeasureTheory.ae_restrict_mem (hIcc.prod hIcc)] with p hp
+  rw [norm_pow, Real.norm_of_nonneg hp.1.1]
+  exact pow_le_one₀ hp.1.1 hp.1.2
+
+/-- An `if` against `0` under the integral over `[0, 1]` cuts the domain down to where the
+condition holds. Both slices of the Wandzura-Wilczek product integrand are computed with it. -/
+private lemma setIntegral_Icc_ite (p : ℝ → Prop) [DecidablePred p]
+    (hp : MeasurableSet {z | p z}) (f : ℝ → ℝ) :
+    (∫ z in Set.Icc (0 : ℝ) 1, if p z then f z else 0)
+      = ∫ z in Set.Icc (0 : ℝ) 1 ∩ {z | p z}, f z := by
+  rw [← MeasureTheory.setIntegral_indicator hp]
+  refine MeasureTheory.setIntegral_congr_fun measurableSet_Icc fun z _ => ?_
+  by_cases h : p z <;> simp [h]
+
+/-- The `x`-slice of the Wandzura-Wilczek product integrand: for `0 ≤ x`, the tail `(x, 1]` is
+exactly the part of `[0, 1]` above `x`, so the tail integral is the integral over the *fixed*
+set `[0, 1]` against an `if`. That is what makes the product measure in `prod_integrable` the
+right one for Fubini. -/
+private lemma integral_tail_eq_setIntegral_ite (G : StructureFunctions) (Q2 : ℝ) {x : ℝ}
+    (hx : 0 ≤ x) :
+    (∫ y in Set.Ioc x 1, G.g1 y Q2 / y)
+      = ∫ y in Set.Icc (0 : ℝ) 1, if x < y then G.g1 y Q2 / y else 0 := by
+  have hset : Set.Icc (0 : ℝ) 1 ∩ {y : ℝ | x < y} = Set.Ioc x 1 := by
+    ext y
+    simp only [Set.mem_inter_iff, Set.mem_Icc, Set.mem_ofPred_eq, Set.mem_Ioc]
+    exact ⟨fun h => ⟨h.2, h.1.2⟩, fun h => ⟨⟨hx.trans h.1.le, h.2⟩, h.1⟩⟩
+  rw [setIntegral_Icc_ite (fun y => x < y) (measurableSet_lt measurable_const measurable_id),
+    hset]
+
+/-- The `y`-slice of the weighted Wandzura-Wilczek product integrand: for `y ∈ [0, 1]` the
+inner `x`-integral is `∫_[0,y) dx xⁿ = yⁿ⁺¹/(n + 1)` times the constant `g₁(y)/y`. -/
+private lemma setIntegral_pow_mul_ite (G : StructureFunctions) (Q2 : ℝ) (n : ℕ) {y : ℝ}
+    (hy : y ∈ Set.Icc (0 : ℝ) 1) :
+    (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * (if x < y then G.g1 y Q2 / y else 0))
+      = G.g1 y Q2 / y * (y ^ (n + 1) / (n + 1)) := by
+  have hset : Set.Icc (0 : ℝ) 1 ∩ {x : ℝ | x < y} = Set.Ico 0 y := by
     ext x
     simp only [Set.mem_inter_iff, Set.mem_Icc, Set.mem_ofPred_eq, Set.mem_Ico]
     exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, h.2.le.trans hy.2⟩, h.2⟩⟩
-  change (∫ x in Set.Icc (0 : ℝ) 1, (if x < y then G.g1 y Q2 / y else 0))
-      = G.g1 y Q2 / y * y
-  have hind : (∫ x in Set.Icc (0 : ℝ) 1, (if x < y then G.g1 y Q2 / y else 0))
-      = ∫ _x in Set.Icc (0 : ℝ) 1 ∩ {x : ℝ | x < y}, G.g1 y Q2 / y := by
-    rw [← MeasureTheory.setIntegral_indicator hmeas2]
-    exact MeasureTheory.setIntegral_congr_fun hIcc fun x _ => by
-      by_cases h : x < y <;> simp [h]
-  rw [hind, hset2, MeasureTheory.setIntegral_const,
-    Real.volume_real_Ico_of_le hy.1, sub_zero, smul_eq_mul, mul_comm]
+  simp only [mul_ite, mul_zero]
+  rw [setIntegral_Icc_ite (fun x => x < y) (measurableSet_lt measurable_id measurable_const),
+    hset, MeasureTheory.integral_mul_const, setIntegral_Ico_zero_pow hy.1]
+  ring
 
-/-- Integrating the Wandzura-Wilczek tail over `[0, 1]` returns the first moment of `g₁`,
-`∫₀¹ dx ∫_x¹ (dy/y) g₁(y) = ∫₀¹ dy g₁(y)`.
+/-- The Wandzura-Wilczek tail `x ↦ ∫_(x,1] dy g₁(y, Q²)/y` is integrable on `[0, 1]`: it is
+the `x`-marginal of the integrand of `prod_integrable`. -/
+lemma WandzuraWilczekAssumptions.tail_integrableOn
+    {G : StructureFunctions} {Q2 : ℝ} (hWW : WandzuraWilczekAssumptions G Q2) :
+    MeasureTheory.IntegrableOn
+      (fun x : ℝ => ∫ y in Set.Ioc x 1, G.g1 y Q2 / y) (Set.Icc (0 : ℝ) 1) :=
+  MeasureTheory.IntegrableOn.congr_fun hWW.prod_integrable.integral_prod_left
+    (fun _ hx => (integral_tail_eq_setIntegral_ite G Q2 hx.1).symm) measurableSet_Icc
 
-The swap of `integral_tail_swap` produces a factor `y` which cancels the `1/y`, almost
-everywhere on `[0, 1]` — the exceptional point `y = 0` is null. Stated with the integral
-written out rather than as `firstMomentG1 G Q2` so that it rewrites without unfolding a
-definition. -/
-lemma integral_tail_eq_integral_g1
+/-- `g₁(·, Q²)` is integrable on the physical support `[0, 1]`: up to the null point `y = 0`
+it is the `y`-marginal `g₁(y)/y · y` of the integrand of `prod_integrable`. -/
+lemma WandzuraWilczekAssumptions.g1_integrableOn
+    {G : StructureFunctions} {Q2 : ℝ} (hWW : WandzuraWilczekAssumptions G Q2) :
+    MeasureTheory.IntegrableOn (fun x : ℝ => G.g1 x Q2) (Set.Icc (0 : ℝ) 1) := by
+  refine (hWW.prod_integrable_pow 0).integral_prod_right.congr ?_
+  filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Icc,
+    MeasureTheory.ae_restrict_of_ae (MeasureTheory.Measure.ae_ne MeasureTheory.volume (0 : ℝ))]
+    with y hy hy0
+  rw [setIntegral_pow_mul_ite G Q2 0 hy]
+  simp [hy0]
+
+/-- Fubini on the triangle `{(x, y) : 0 ≤ x ≤ 1, x < y ≤ 1}` with the weight `xⁿ`: integrating
+`xⁿ` times the Wandzura-Wilczek tail over `x ∈ [0, 1]` and swapping the order of integration
+replaces the inner `x`-integral by `∫_[0,y) dx xⁿ = yⁿ⁺¹/(n + 1)`.
+
+No hypothesis beyond `WandzuraWilczekAssumptions` is needed: the weighted product integrand is
+integrable by `WandzuraWilczekAssumptions.prod_integrable_pow`. -/
+lemma integral_pow_mul_tail_swap
     (G : StructureFunctions) (Q2 : ℝ)
-    (hWW : WandzuraWilczekAssumptions G Q2) :
-    (∫ x in Set.Icc (0 : ℝ) 1, ∫ y in Set.Ioc x 1, G.g1 y Q2 / y)
-      = ∫ y in Set.Icc (0 : ℝ) 1, G.g1 y Q2 := by
-  rw [integral_tail_swap G Q2 hWW]
+    (hWW : WandzuraWilczekAssumptions G Q2) (n : ℕ) :
+    (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * ∫ y in Set.Ioc x 1, G.g1 y Q2 / y)
+      = ∫ y in Set.Icc (0 : ℝ) 1, G.g1 y Q2 / y * (y ^ (n + 1) / (n + 1)) := by
+  -- (1) Rewrite each tail as an integral over the fixed set `[0, 1]` (the `x`-slice).
+  have step1 : Set.EqOn
+      (fun x : ℝ => x ^ n * ∫ y in Set.Ioc x 1, G.g1 y Q2 / y)
+      (fun x : ℝ => ∫ y in Set.Icc (0 : ℝ) 1, x ^ n * (if x < y then G.g1 y Q2 / y else 0))
+      (Set.Icc (0 : ℝ) 1) := fun x hx => by
+    dsimp only
+    rw [integral_tail_eq_setIntegral_ite G Q2 hx.1, MeasureTheory.integral_const_mul]
+  rw [MeasureTheory.setIntegral_congr_fun measurableSet_Icc step1]
+  -- (2) Fubini on the product of the two restricted measures; the weighted integrand is
+  -- integrable by `prod_integrable_pow`.
+  rw [MeasureTheory.integral_integral_swap (hWW.prod_integrable_pow n)]
+  -- (3) The inner `x`-integral is `∫_[0,y) dx xⁿ` times the constant `g₁(y)/y` (the `y`-slice).
+  exact MeasureTheory.setIntegral_congr_fun measurableSet_Icc fun y hy =>
+    setIntegral_pow_mul_ite G Q2 n hy
+
+/-- Integrating `xⁿ` times the Wandzura-Wilczek tail over `[0, 1]` returns the `n`-th
+weighted moment of `g₁` divided by `n + 1`,
+`∫₀¹ dx xⁿ ∫_x¹ (dy/y) g₁(y) = (1/(n + 1)) ∫₀¹ dy yⁿ g₁(y)`.
+
+The swap of `integral_pow_mul_tail_swap` produces a factor `yⁿ⁺¹/(n + 1)` which absorbs the `1/y`,
+almost everywhere on `[0, 1]` — the exceptional point `y = 0` is null. -/
+lemma integral_pow_mul_tail
+    (G : StructureFunctions) (Q2 : ℝ)
+    (hWW : WandzuraWilczekAssumptions G Q2) (n : ℕ) :
+    (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * ∫ y in Set.Ioc x 1, G.g1 y Q2 / y)
+      = (∫ y in Set.Icc (0 : ℝ) 1, y ^ n * G.g1 y Q2) / (n + 1) := by
+  rw [integral_pow_mul_tail_swap G Q2 hWW n, ← MeasureTheory.integral_div]
   refine MeasureTheory.integral_congr_ae ?_
   have hne :
       ∀ᵐ y : ℝ ∂(MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)), y ≠ 0 := by
@@ -265,28 +331,40 @@ lemma integral_tail_eq_integral_g1
     simp
   filter_upwards [hne] with y hy
   field_simp
+  ring
+
+/-- **The moments of the Wandzura-Wilczek `g₂`** (the moment form of the Wandzura-Wilczek
+relation, in the form stated by Cortes, Pire and Ralston): for every natural `n`,
+
+`∫₀¹ dx xⁿ g₂^WW(x, Q²) = −(n/(n + 1)) ∫₀¹ dx xⁿ g₁(x, Q²)`.
+
+The `−g₁` term contributes `−∫₀¹ xⁿ g₁` and the tail term `+(1/(n + 1)) ∫₀¹ xⁿ g₁`, by
+`integral_pow_mul_tail`. At `n = 0` this is the Burkhardt-Cottingham sum rule for `g₂^WW`,
+`firstMoment_g2WW_eq_zero`. In the literature's convention `∫₀¹ dx xⁿ⁻¹ g`, the `n`-th moment
+of `g₂^WW` is `−((n − 1)/n)` times that of `g₁`. -/
+theorem integral_pow_mul_g2WW
+    (G : StructureFunctions) (Q2 : ℝ)
+    (hWW : WandzuraWilczekAssumptions G Q2) (n : ℕ) :
+    (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * g2WW G x Q2)
+      = -(n / (n + 1)) * ∫ x in Set.Icc (0 : ℝ) 1, x ^ n * G.g1 x Q2 := by
+  have hcont : ContinuousOn (fun x : ℝ => x ^ n) (Set.Icc (0 : ℝ) 1) :=
+    (continuous_pow n).continuousOn
+  have h1 := hWW.g1_integrableOn.continuousOn_mul hcont isCompact_Icc
+  have h2 := hWW.tail_integrableOn.continuousOn_mul hcont isCompact_Icc
+  simp only [g2WW_apply, mul_add, mul_neg]
+  rw [MeasureTheory.integral_add (f := fun x => -(x ^ n * G.g1 x Q2)) h1.neg h2,
+    MeasureTheory.integral_neg, integral_pow_mul_tail G Q2 hWW n]
+  field_simp
+  ring
 
 /-- **The Wandzura-Wilczek `g₂` satisfies the Burkhardt-Cottingham sum rule.**
 
-`∫₀¹ dx g₂^WW(x, Q²) = 0`. The `−g₁` term contributes `−Γ₁` and the tail term contributes
-`+Γ₁`, by `integral_tail_eq_integral_g1`. -/
+`∫₀¹ dx g₂^WW(x, Q²) = 0`: the `n = 0` case of `integral_pow_mul_g2WW`. -/
 theorem firstMoment_g2WW_eq_zero
     (G : StructureFunctions) (Q2 : ℝ)
     (hWW : WandzuraWilczekAssumptions G Q2) :
     (∫ x in Set.Icc (0 : ℝ) 1, g2WW G x Q2) = 0 := by
-  have hneg :
-      MeasureTheory.IntegrableOn (fun x : ℝ => -G.g1 x Q2) (Set.Icc (0 : ℝ) 1) :=
-    hWW.g1_integrableOn.neg
-  calc (∫ x in Set.Icc (0 : ℝ) 1, g2WW G x Q2)
-      = ∫ x in Set.Icc (0 : ℝ) 1,
-          (-G.g1 x Q2 + ∫ y in Set.Ioc x 1, G.g1 y Q2 / y) := rfl
-    _ = (∫ x in Set.Icc (0 : ℝ) 1, -G.g1 x Q2)
-          + ∫ x in Set.Icc (0 : ℝ) 1, ∫ y in Set.Ioc x 1, G.g1 y Q2 / y :=
-        MeasureTheory.integral_add hneg hWW.tail_integrableOn
-    _ = -(∫ x in Set.Icc (0 : ℝ) 1, G.g1 x Q2)
-          + ∫ y in Set.Icc (0 : ℝ) 1, G.g1 y Q2 := by
-        rw [MeasureTheory.integral_neg, integral_tail_eq_integral_g1 G Q2 hWW]
-    _ = 0 := by ring
+  simpa using integral_pow_mul_g2WW G Q2 hWW 0
 
 /-- The Wandzura-Wilczek structure-function pair satisfies the Burkhardt-Cottingham sum
 rule at every scale for which the integrability hypotheses hold. -/
@@ -296,22 +374,26 @@ theorem burkhardtCottingham_wandzuraWilczek
     BurkhardtCottingham (wandzuraWilczek G) := by
   refine ⟨fun Q2 => ?_⟩
   have h := firstMoment_g2WW_eq_zero G Q2 (hWW Q2)
-  simpa [firstMomentG2, wandzuraWilczek] using h
+  simpa [firstMomentG2] using h
 
 /-! ## E. An explicit structure-function pair
 
 `WandzuraWilczekAssumptions` had no instance. Every result above is conditional on it, and
 in particular `burkhardtCottingham_wandzuraWilczek` is conditional on `prod_integrable`, a
 product-measure hypothesis that nothing in the repository discharged. The pair below
-discharges all three fields, at every scale, so the Burkhardt-Cottingham sum rule for the
-Wandzura-Wilczek `g₂` becomes an unconditional theorem about a concrete object
-(`burkhardtCottingham_modelStructureFunctions`).
+discharges it, at every scale, so the Burkhardt-Cottingham sum rule for the Wandzura-Wilczek
+`g₂` becomes an unconditional theorem about a concrete object
+(`burkhardtCottingham_modelStructureFunctions`). The same discharge makes the general moment
+relation `integral_pow_mul_g2WW` unconditional for the model: with the moments of `g₁` in
+closed form (`integral_pow_mul_modelG1`, `∫₀¹ dx xⁿ g₁ = 1/(n + 2)`), every weighted moment of
+its Wandzura-Wilczek `g₂` is explicit, `∫₀¹ dx xⁿ g₂^WW = −n/((n + 1)(n + 2))`
+(`integral_pow_mul_g2WW_modelStructureFunctions`).
 
 The model is the simplest one whose tail integral has a closed form: `g₁(x, Q²) = x` on
 `[0, 1]` and `0` outside, at every scale. Then `g₁(y)/y` is the indicator of `(0, 1]` — the
-point `y = 0` included, where `g₁(0) = 0` and the junk value of `0/0` is `0` — so the
-Wandzura-Wilczek tail is `1 - max x 0`. That single computation, `integral_tail_modelG1`, is
-what the three discharges rest on.
+point `y = 0` included, where `g₁(0) = 0` and the junk value of `0/0` is `0`
+(`modelG1_div_eq_indicator`, on which the discharge rests) — so the Wandzura-Wilczek tail is
+`1 - max x 0` (`integral_tail_modelG1`).
 
 It also settles a question about `g2WW` that the definition leaves open:
 `g2WW_modelStructureFunctions_of_neg` shows the Wandzura-Wilczek `g₂` is *not* supported in
@@ -329,13 +411,17 @@ def modelStructureFunctions : StructureFunctions where
   g1 := modelG1
   g2 := fun _ _ => 0
 
+/-- The `g₁` of the model pair: `x` on `[0, 1]`, `0` outside. -/
+@[simp] lemma modelStructureFunctions_g1_apply (x Q2 : ℝ) :
+    modelStructureFunctions.g1 x Q2 = Set.indicator (Set.Icc (0 : ℝ) 1) id x :=
+  rfl
+
 /-- The Wandzura-Wilczek integrand of the model is the indicator of `(0, 1]`. -/
 lemma modelG1_div_eq_indicator (Q2 : ℝ) :
     (fun y : ℝ => modelStructureFunctions.g1 y Q2 / y)
       = Set.indicator (Set.Ioc (0 : ℝ) 1) (fun _ => (1 : ℝ)) := by
   funext y
-  change Set.indicator (Set.Icc (0 : ℝ) 1) id y / y
-      = Set.indicator (Set.Ioc (0 : ℝ) 1) (fun _ => (1 : ℝ)) y
+  rw [modelStructureFunctions_g1_apply]
   by_cases hy : y ∈ Set.Ioc (0 : ℝ) 1
   · have hmem : y ∈ Set.Icc (0 : ℝ) 1 := ⟨hy.1.le, hy.2⟩
     have hy0 : y ≠ 0 := hy.1.ne'
@@ -361,13 +447,13 @@ lemma integral_tail_modelG1 (Q2 : ℝ) {x : ℝ} (hx : x ≤ 1) :
 a continuous function. -/
 lemma integrable_modelG1 (Q2 : ℝ) :
     MeasureTheory.Integrable (fun x : ℝ => modelStructureFunctions.g1 x Q2) := by
-  change MeasureTheory.Integrable (Set.indicator (Set.Icc (0 : ℝ) 1) id)
+  simp only [modelStructureFunctions_g1_apply]
   exact (MeasureTheory.integrable_indicator_iff measurableSet_Icc).mpr
     continuous_id.integrableOn_Icc
 
-/-- **All three fields of `WandzuraWilczekAssumptions` hold for the model**, at every scale.
-`prod_integrable` is the one that matters: the integrand is bounded by `1` and both factors
-of the product measure are finite, so Fubini applies with no further hypothesis. -/
+/-- **`WandzuraWilczekAssumptions` holds for the model**, at every scale. Its one field
+`prod_integrable` holds because the integrand is bounded by `1` and both factors of the product
+measure are finite, so Fubini applies with no further hypothesis. -/
 lemma wandzuraWilczekAssumptions_modelStructureFunctions (Q2 : ℝ) :
     WandzuraWilczekAssumptions modelStructureFunctions Q2 := by
   have hfin : MeasureTheory.IsFiniteMeasure
@@ -402,14 +488,8 @@ lemma wandzuraWilczekAssumptions_modelStructureFunctions (Q2 : ℝ) :
       · simp [hm]
     · rw [ite_eq_right h]
       simp
-  refine ⟨(integrable_modelG1 Q2).integrableOn, ?_, ?_⟩
-  · have hcont : Continuous (fun x : ℝ => 1 - max x 0) :=
-      continuous_const.sub (continuous_id.max continuous_const)
-    refine hcont.integrableOn_Icc.congr_fun ?_ measurableSet_Icc
-    intro x hx
-    exact (integral_tail_modelG1 Q2 hx.2).symm
-  · exact MeasureTheory.Integrable.mono' (MeasureTheory.integrable_const (1 : ℝ))
-      hprodmeas.aestronglyMeasurable (Filter.Eventually.of_forall hbound)
+  exact ⟨MeasureTheory.Integrable.mono' (MeasureTheory.integrable_const (1 : ℝ))
+    hprodmeas.aestronglyMeasurable (Filter.Eventually.of_forall hbound)⟩
 
 /-- **The Burkhardt-Cottingham sum rule, unconditionally, for an explicit pair.**
 `∫₀¹ dx g₂^WW(x, Q²) = 0` at every scale for the Wandzura-Wilczek `g₂` built from `modelG1`,
@@ -418,6 +498,32 @@ theorem burkhardtCottingham_modelStructureFunctions :
     BurkhardtCottingham (wandzuraWilczek modelStructureFunctions) :=
   burkhardtCottingham_wandzuraWilczek modelStructureFunctions
     wandzuraWilczekAssumptions_modelStructureFunctions
+
+/-- The weighted moments of the model `g₁` in closed form:
+`∫₀¹ dx xⁿ g₁(x, Q²) = ∫₀¹ dx xⁿ⁺¹ = 1/(n + 2)`. -/
+lemma integral_pow_mul_modelG1 (Q2 : ℝ) (n : ℕ) :
+    (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * modelStructureFunctions.g1 x Q2) = 1 / (n + 2) := by
+  have heq : Set.EqOn (fun x : ℝ => x ^ n * modelStructureFunctions.g1 x Q2)
+      (fun x : ℝ => x ^ (n + 1)) (Set.Icc (0 : ℝ) 1) := by
+    intro x hx
+    simp [Set.indicator_of_mem hx, pow_succ]
+  rw [MeasureTheory.setIntegral_congr_fun measurableSet_Icc heq,
+    MeasureTheory.integral_Icc_eq_integral_Ico, setIntegral_Ico_zero_pow zero_le_one]
+  push_cast
+  ring
+
+/-- **The moments of the Wandzura-Wilczek `g₂` of the model, unconditionally.** For every
+natural `n`, `∫₀¹ dx xⁿ g₂^WW(x, Q²) = −n/((n + 1)(n + 2))`, from the general relation
+`integral_pow_mul_g2WW` with every field of `WandzuraWilczekAssumptions` discharged and the
+moments of `g₁` from `integral_pow_mul_modelG1`. The value agrees with direct integration of
+`g₂^WW(x, Q²) = 1 − 2x` on `[0, 1]`, and vanishes at `n = 0`, as
+`burkhardtCottingham_modelStructureFunctions` requires. -/
+theorem integral_pow_mul_g2WW_modelStructureFunctions (Q2 : ℝ) (n : ℕ) :
+    (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * g2WW modelStructureFunctions x Q2)
+      = -(n / ((n + 1) * (n + 2))) := by
+  rw [integral_pow_mul_g2WW _ Q2 (wandzuraWilczekAssumptions_modelStructureFunctions Q2) n,
+    integral_pow_mul_modelG1]
+  field_simp
 
 /-- The model pair satisfies `Polarized.Assumptions`, which had no instance anywhere in the
 repository. This is a satisfiability witness for that bundle, nothing more. -/
@@ -428,7 +534,6 @@ lemma assumptions_modelStructureFunctions : Assumptions modelStructureFunctions 
       rcases hx with h | h
       · exact fun hm => absurd hm.1 (not_le.mpr h)
       · exact fun hm => absurd hm.2 (not_le.mpr h)
-    change Set.indicator (Set.Icc (0 : ℝ) 1) id x = 0
     simp [hIcc]
   · intro x Q2 _
     rfl
@@ -457,10 +562,8 @@ lemma g2WW_modelStructureFunctions_of_neg {x : ℝ} (hx : x < 0) (Q2 : ℝ) :
   have hx1 : x ≤ 1 := by linarith
   have hg1 : modelStructureFunctions.g1 x Q2 = 0 := by
     have hIcc : x ∉ Set.Icc (0 : ℝ) 1 := fun hm => absurd hm.1 (not_le.mpr hx)
-    change Set.indicator (Set.Icc (0 : ℝ) 1) id x = 0
     simp [hIcc]
-  simp only [g2WW]
-  rw [hg1, integral_tail_modelG1 Q2 hx1, max_eq_right hx.le]
+  rw [g2WW_apply, hg1, integral_tail_modelG1 Q2 hx1, max_eq_right hx.le]
   ring
 
 /-! ## F. Remaining targets
