@@ -77,7 +77,7 @@ theorem uniformMeasure_Iic {a b : ℝ} (hab : a < b) (t : ℝ) :
     ext y
     simp only [Set.mem_inter_iff, Set.mem_Iic, Set.mem_Ioc, le_min_iff]
     tauto
-  rw [uniformMeasure_apply measurableSet_Iic, hset, Real.volume_Ioc,
+  rw [uniformMeasure_apply, hset, Real.volume_Ioc,
     ENNReal.ofReal_div_of_pos (sub_pos.mpr hab), ENNReal.div_eq_inv_mul]
 
 /-- The uniform measure of a half-open interval `Set.Ioc c d`: the length of its overlap with
@@ -89,7 +89,7 @@ theorem uniformMeasure_Ioc {a b : ℝ} (hab : a < b) (c d : ℝ) :
     ext x
     simp only [Set.mem_inter_iff, Set.mem_Ioc, max_lt_iff, le_min_iff]
     tauto
-  rw [uniformMeasure_apply measurableSet_Ioc, hset, Real.volume_Ioc,
+  rw [uniformMeasure_apply, hset, Real.volume_Ioc,
     ENNReal.ofReal_div_of_pos (sub_pos.mpr hab), ENNReal.div_eq_inv_mul]
 
 /-- The lower integral of any `k : ℝ → ℝ≥0∞` against the uniform law on `Set.Ioc a b` is its

@@ -375,7 +375,7 @@ theorem acceptedLaw_ne_smul_withDensity_of_measure_lt_ne_zero_of_measure_le_ne_z
   rw [acceptedLaw_eq_smul_withDensity_min hc hf hg] at h
   -- Evaluating both sides on the set where the bound holds forces the two masses to agree.
   have hS_eq := congrArg (· S) h
-  simp only [Measure.smul_apply, smul_eq_mul, withDensity_apply _ hS] at hS_eq
+  simp only [_root_.smul_apply, smul_eq_mul, withDensity_apply _ hS] at hS_eq
   have hSm : ∫⁻ x in S, ENNReal.ofReal (min (f x) (c * g x)) ∂μ =
       ∫⁻ x in S, ENNReal.ofReal (f x) ∂μ :=
     setLIntegral_congr_fun hS fun x hx => by rw [min_eq_left hx.2]
