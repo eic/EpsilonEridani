@@ -58,8 +58,6 @@ only one scale.
 * `PDF.chargeConj_weight`: it commutes with a species-wise rescaling, conjugating the weight.
 * `PDF.valenceNumber_chargeConj`, `PDF.valenceDensity_chargeConj`: it negates the valence numbers
   and the valence densities.
-* `PDF.valenceNumber_eq_integral_valenceDensity`: the valence number is the integral of the
-  valence density.
 * `PDF.valenceDensity_weight`: the valence density of a species-wise rescaling.
 * `PDF.helicityCharge_chargeConj`: it preserves the helicity charges.
 * `PDF.helicityCharge_eq_integral`: for integrable densities the helicity charge is
@@ -183,7 +181,7 @@ theorem valenceNumber_def (f : Pdf (Species Flavor)) (i : Flavor) (Q2 : ℝ) :
 /-- The valence density `q_i(x, Q²) - qbar_i(x, Q²)` of flavour `i` in the density `f`, as a
 function of the momentum fraction `x` at the scale `Q2`: the quark density of flavour `i` minus
 its antiquark density. When both are integrable on the unit interval its integral there is the
-valence number (`valenceNumber_eq_integral_valenceDensity`). -/
+valence number (`valenceNumber_eq_intervalIntegral`). -/
 def valenceDensity (f : Pdf (Species Flavor)) (i : Flavor) (Q2 : ℝ) : ℝ → ℝ :=
   fun x => f (.quark i) x Q2 - f (.antiquark i) x Q2
 
@@ -199,16 +197,6 @@ theorem valenceDensity_weight (w : Species Flavor → ℝ) (f : Pdf (Species Fla
     valenceDensity (weight w f) i Q2 x =
       w (.quark i) * f (.quark i) x Q2 - w (.antiquark i) * f (.antiquark i) x Q2 := by
   rw [valenceDensity_apply, weight_apply, weight_apply]
-
-/-- **The valence number is the integral of the valence density** over the unit interval, when the
-quark and antiquark densities are integrable there. -/
-theorem valenceNumber_eq_integral_valenceDensity {f : Pdf (Species Flavor)} {i : Flavor} {Q2 : ℝ}
-    (hq : MeasureTheory.IntegrableOn (fun x => f (.quark i) x Q2) (Set.Icc 0 1))
-    (hqb : MeasureTheory.IntegrableOn (fun x => f (.antiquark i) x Q2) (Set.Icc 0 1)) :
-    valenceNumber f i Q2 = ∫ x in Set.Icc (0 : ℝ) 1, valenceDensity f i Q2 x := by
-  rw [valenceNumber_def, mellinMoment_zero_eq_integral, mellinMoment_zero_eq_integral,
-    ← MeasureTheory.integral_sub hq hqb]
-  simp only [valenceDensity_apply]
 
 /-- Under the sum-rule bundle, the valence number of a flavour is the target value of its quark
 minus that of its antiquark, at every scale. -/
