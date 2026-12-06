@@ -22,9 +22,11 @@ The file proves two things about this integration.
   so their difference integrates to zero, yet it vanishes only where `|t|` takes one value
   (`abs_eq_log_div_of_mul_expProfile_eq`), so it is not almost everywhere zero on the range
   (`not_ae_eq_zero_mul_expProfile_sub`, `not_ae_eq_zero_normalizedExpProfile_sub`). So a
-  `t`-integrated quantity does not determine the `t`-differential one
-  (`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`); in particular, `tIntegrate` is not
-  injective (`tIntegrate_not_injective`).
+  `t`-integrated quantity does not determine the `t`-differential one: two profiles that differ on
+  the range can share an integral (`exists_not_ae_eq_tIntegrate_eq`), there is a continuous profile
+  that is not almost everywhere zero on the range yet integrates to zero
+  (`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`), and `tIntegrate` is not injective
+  (`tIntegrate_not_injective`).
 * A slope measurement restores what integration lost. Suppose the profile is a single exponential
   `A e^{-B |t|}`. If `B` is known, `A` and hence the profile follow from the integral
   (`const_eq_tIntegrate_div_tIntegrate`, `eqOn_of_expProfile_of_tIntegrate_eq`). If `B` is not
@@ -121,6 +123,14 @@ theorem tIntegrate_sub_eq_zero_of_tIntegrate_eq (hf : IntegrableOn f (Icc tLo tH
     (hg : IntegrableOn g (Icc tLo tHi)) (h : tIntegrate tLo tHi f = tIntegrate tLo tHi g) :
     tIntegrate tLo tHi (fun t => f t - g t) = 0 := by
   rw [tIntegrate_sub hf hg, h, sub_self]
+
+/-- Two integrable profiles whose difference integrates to zero over the range have the same
+integral over the range. -/
+theorem tIntegrate_eq_of_tIntegrate_sub_eq_zero (hf : IntegrableOn f (Icc tLo tHi))
+    (hg : IntegrableOn g (Icc tLo tHi)) (h : tIntegrate tLo tHi (fun t => f t - g t) = 0) :
+    tIntegrate tLo tHi f = tIntegrate tLo tHi g := by
+  rw [tIntegrate_sub hf hg] at h
+  linarith
 
 @[simp]
 theorem tIntegrate_const_mul (c : ℝ) (f : ℝ → ℝ) :
@@ -303,13 +313,16 @@ theorem tIntegrate_normalizedExpProfile_eq_one (B : ℝ) (h : tLo < tHi) :
 
 /-- Two normalised exponentials integrate to the same value, so their difference is in the kernel
 of `tIntegrate`. -/
-theorem tIntegrate_normalizedExpProfile_sub_eq_zero (B₁ B₂ : ℝ) (h : tLo < tHi) :
+theorem tIntegrate_normalizedExpProfile_sub_eq_zero (B₁ B₂ : ℝ) :
     tIntegrate tLo tHi (fun t => normalizedExpProfile tLo tHi B₁ t -
-      normalizedExpProfile tLo tHi B₂ t) = 0 :=
-  tIntegrate_sub_eq_zero_of_tIntegrate_eq (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
-    (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
-    ((tIntegrate_normalizedExpProfile_eq_one B₁ h).trans
-      (tIntegrate_normalizedExpProfile_eq_one B₂ h).symm)
+      normalizedExpProfile tLo tHi B₂ t) = 0 := by
+  rcases lt_or_ge tLo tHi with h | h
+  · exact tIntegrate_sub_eq_zero_of_tIntegrate_eq
+      (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
+      (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
+      ((tIntegrate_normalizedExpProfile_eq_one B₁ h).trans
+        (tIntegrate_normalizedExpProfile_eq_one B₂ h).symm)
+  · exact tIntegrate_eq_zero_of_ge h _
 
 /-- Multiples of exponential profiles with different slopes, the second multiple non-zero, agree
 only where `|t|` takes one value, so at no more than two points. -/
@@ -362,8 +375,8 @@ theorem not_ae_eq_zero_normalizedExpProfile_sub {B₁ B₂ : ℝ} (h : tLo < tHi
     not_ae_eq_zero_mul_expProfile_sub (c₁ := (tIntegrate tLo tHi (expProfile B₁))⁻¹) h hB
       (inv_ne_zero (tIntegrate_expProfile_pos B₂ h).ne')
 
-/-- `F₂^{D(3)}` does not determine `F₂^{D(4)}`: on a range of positive length there is a continuous
-profile that is not almost everywhere zero on the range, yet integrates to zero over it. The
+/-- On a range of positive length there is a continuous profile that is not almost everywhere zero
+on the range, yet integrates to zero over it: a non-zero element of the kernel of `tIntegrate`. The
 difference of two normalised exponentials with different slopes is one
 (`not_ae_eq_zero_normalizedExpProfile_sub`, `tIntegrate_normalizedExpProfile_sub_eq_zero`). -/
 theorem exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero (h : tLo < tHi) :
@@ -371,15 +384,38 @@ theorem exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero (h : tLo < tHi) :
       tIntegrate tLo tHi f = 0 :=
   ⟨fun t => normalizedExpProfile tLo tHi 0 t - normalizedExpProfile tLo tHi 1 t, by fun_prop,
     not_ae_eq_zero_normalizedExpProfile_sub h zero_ne_one,
-    tIntegrate_normalizedExpProfile_sub_eq_zero 0 1 h⟩
+    tIntegrate_normalizedExpProfile_sub_eq_zero 0 1⟩
 
-/-- On a range of positive length, `tIntegrate` is not injective: the witness is a continuous
+/-- `F₂^{D(3)}` does not determine `F₂^{D(4)}`: on a range of positive length, every integrable
+profile shares its integral with a second integrable profile that is not almost everywhere equal
+to it on the range. The second profile is the first plus a continuous element of the kernel of
+`tIntegrate` (`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`). -/
+theorem exists_not_ae_eq_tIntegrate_eq (hf : IntegrableOn f (Icc tLo tHi)) (h : tLo < tHi) :
+    ∃ g, IntegrableOn g (Icc tLo tHi) ∧ ¬ g =ᵐ[volume.restrict (Icc tLo tHi)] f ∧
+      tIntegrate tLo tHi g = tIntegrate tLo tHi f := by
+  obtain ⟨k, hk_cont, hk, hk₀⟩ := exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero h
+  refine ⟨fun t => f t + k t, hf.add hk_cont.integrableOn_Icc, ?_, ?_⟩
+  · intro hgeq
+    have hsub : (fun t => f t + k t) - f = k := by
+      funext t
+      simp
+    refine hk ?_
+    rw [← hsub]
+    exact hgeq.sub_eq
+  · rw [tIntegrate_add hf hk_cont.integrableOn_Icc, hk₀, add_zero]
+
+/-- `tIntegrate` is not injective: on a range of positive length the witness is a continuous
 profile that is not almost everywhere zero on the range
-(`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`). -/
-theorem tIntegrate_not_injective (h : tLo < tHi) : ¬Function.Injective (tIntegrate tLo tHi) := by
-  obtain ⟨f, -, hf, hf₀⟩ := exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero h
-  intro hinj
-  exact hf (Filter.EventuallyEq.of_eq (hinj (hf₀.trans (tIntegrate_zero tLo tHi).symm)))
+(`exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero`), and on an empty or one-point range every
+profile integrates to zero (`tIntegrate_eq_zero_of_ge`). -/
+theorem tIntegrate_not_injective (tLo tHi : ℝ) : ¬Function.Injective (tIntegrate tLo tHi) := by
+  rcases lt_or_ge tLo tHi with h | h
+  · obtain ⟨f, -, hf, hf₀⟩ := exists_continuous_not_ae_eq_zero_tIntegrate_eq_zero h
+    intro hinj
+    exact hf (Filter.EventuallyEq.of_eq (hinj (hf₀.trans (tIntegrate_zero tLo tHi).symm)))
+  · intro hinj
+    have h01 : (0 : ℝ → ℝ) = fun _ => 1 := hinj (by simp [tIntegrate_eq_zero_of_ge h])
+    exact zero_ne_one (congrFun h01 0)
 
 /-! ## Recovery under the single-exponential hypothesis -/
 
@@ -392,20 +428,20 @@ theorem const_eq_tIntegrate_div_tIntegrate {A : ℝ} {φ : ℝ → ℝ} (hφ : t
 
 /-- Two multiples `A φ` and `A' φ` of a profile `φ` with non-zero integral that have the same
 integral have the same coefficient. -/
-theorem const_eq_of_tIntegrate_eq {A A' : ℝ} {φ : ℝ → ℝ} (hφ : tIntegrate tLo tHi φ ≠ 0)
-    (hf : EqOn f (fun t => A * φ t) (Icc tLo tHi))
+theorem const_eq_of_eqOn_const_mul_of_tIntegrate_eq {A A' : ℝ} {φ : ℝ → ℝ}
+    (hφ : tIntegrate tLo tHi φ ≠ 0) (hf : EqOn f (fun t => A * φ t) (Icc tLo tHi))
     (hg : EqOn g (fun t => A' * φ t) (Icc tLo tHi))
     (hfg : tIntegrate tLo tHi f = tIntegrate tLo tHi g) : A = A' := by
   rw [const_eq_tIntegrate_div_tIntegrate hφ hf, const_eq_tIntegrate_div_tIntegrate hφ hg, hfg]
 
 /-- With the shape `φ` known and of non-zero integral, the `t`-integrated quantity determines the
 `t`-differential one: two multiples of `φ` with the same integral agree on the range. -/
-theorem eqOn_of_tIntegrate_eq {A A' : ℝ} {φ : ℝ → ℝ} (hφ : tIntegrate tLo tHi φ ≠ 0)
-    (hf : EqOn f (fun t => A * φ t) (Icc tLo tHi))
+theorem eqOn_of_eqOn_const_mul_of_tIntegrate_eq {A A' : ℝ} {φ : ℝ → ℝ}
+    (hφ : tIntegrate tLo tHi φ ≠ 0) (hf : EqOn f (fun t => A * φ t) (Icc tLo tHi))
     (hg : EqOn g (fun t => A' * φ t) (Icc tLo tHi))
     (hfg : tIntegrate tLo tHi f = tIntegrate tLo tHi g) : EqOn f g (Icc tLo tHi) := by
   intro t ht
-  rw [hf ht, hg ht, const_eq_of_tIntegrate_eq hφ hf hg hfg]
+  rw [hf ht, hg ht, const_eq_of_eqOn_const_mul_of_tIntegrate_eq hφ hf hg hfg]
 
 /-- With the slope known, the `t`-integrated quantity determines the `t`-differential one: two
 single-exponential profiles with the same slope and the same integral over a range of positive
@@ -414,7 +450,7 @@ theorem eqOn_of_expProfile_of_tIntegrate_eq {A A' : ℝ} (h : tLo < tHi)
     (hf : EqOn f (fun t => A * expProfile B t) (Icc tLo tHi))
     (hg : EqOn g (fun t => A' * expProfile B t) (Icc tLo tHi))
     (hfg : tIntegrate tLo tHi f = tIntegrate tLo tHi g) : EqOn f g (Icc tLo tHi) :=
-  eqOn_of_tIntegrate_eq (tIntegrate_expProfile_pos B h).ne' hf hg hfg
+  eqOn_of_eqOn_const_mul_of_tIntegrate_eq (tIntegrate_expProfile_pos B h).ne' hf hg hfg
 
 /-- The slope of a single-exponential profile with non-zero normalisation is fixed by its integrals
 over two windows `[a, b]` and `[a + s, b + s]` of equal width in `t ≤ 0`, offset by a non-zero `s`:
@@ -454,8 +490,8 @@ theorem const_eq_and_slope_eq_of_expProfile_of_tIntegrate_eq {A A' B' a b s : �
     rw [expProfile_slope_eq_log_div hA hab hb hbs hs hf,
       expProfile_slope_eq_log_div hA' hab hb hbs hs hg, h₁, h₂]
   subst hB
-  exact ⟨const_eq_of_tIntegrate_eq (tIntegrate_expProfile_pos B hab).ne' (hf.mono subset_union_left)
-    (hg.mono subset_union_left) h₁, rfl⟩
+  exact ⟨const_eq_of_eqOn_const_mul_of_tIntegrate_eq (tIntegrate_expProfile_pos B hab).ne'
+    (hf.mono subset_union_left) (hg.mono subset_union_left) h₁, rfl⟩
 
 end Diffractive
 end DIS
