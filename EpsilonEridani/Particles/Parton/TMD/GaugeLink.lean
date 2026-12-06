@@ -31,8 +31,10 @@ has along a straight line:
 The structural results below follow from these two properties alone, so any later analytic
 construction of the link from a gauge potential only has to supply them. Multiplicativity
 extends from the segment to every point of the line through `x` and `y`
-(`GaugeLink.apply_mul_apply_of_mem_line`); reducing a path whose legs run along the same line in
-opposite senses, as the staple's do, needs this off-segment form. The concrete link
+(`GaugeLink.apply_mul_apply_of_mem_line`), so a corner may be inserted into or removed from a
+path at any point of the line through a segment, beyond its endpoints too
+(`pathLink_subdivide_of_mem_line`): a path that overshoots `y` and back-tracks along the same line
+has the link of the segment `[x, y]`. The concrete link
 `GaugeLink.ofBilin` of a linear abelian gauge potential and its flux formula are a witness, not a
 consequence of them.
 
@@ -50,8 +52,8 @@ run along `n` and the far segment is the transverse displacement `w` at light-co
 `L > 0` gives the future-pointing staple of semi-inclusive deep-inelastic scattering, cut off at
 light-cone distance `L`, and `L < 0` the past-pointing staple of the Drell-Yan process. The link
 along the far segment is the transverse link, `GaugeLink.transverseLink`. The staple traversed
-backwards, from `y` to `x`, gives the inverse link (`pathLink_reverse_staplePath`). When both
-legs have trivial links, the whole staple link is carried by the transverse link
+backwards, from `y` to `x`, gives the inverse link (`pathLink_staplePath_swap_eq_inv`). When
+both legs have trivial links, the whole staple link is carried by the transverse link
 (`pathLink_staplePath_eq_transverseLink_of_legs_eq_one`); in axial gauge for `n`
 (`IsAxialGauge`), which is light-cone gauge for the light-like `n` and where the links along `n`
 are trivial, this holds for every staple of the above shape
@@ -108,7 +110,7 @@ structure GaugeLink (V G : Type*) [AddCommGroup V] [Module ℝ V] [Group G] wher
   /-- The link along the segment from `x` to `y`. -/
   toFun : V → V → G
   /-- Reversing a segment inverts its link. -/
-  toFun_swap' : ∀ x y, toFun y x = (toFun x y)⁻¹
+  toFun_swap_eq_inv' : ∀ x y, toFun y x = (toFun x y)⁻¹
   /-- The link is multiplicative under subdivision of a segment. -/
   toFun_mul_toFun' : ∀ x y m, m ∈ segment ℝ x y → toFun x m * toFun m y = toFun x y
 
@@ -131,8 +133,8 @@ theorem ext {W₁ W₂ : GaugeLink V G} (h : ∀ x y, W₁ x y = W₂ x y) : W�
   DFunLike.ext _ _ fun x => funext (h x)
 
 /-- Reversing a segment inverts its link. -/
-theorem apply_swap (W : GaugeLink V G) (x y : V) : W y x = (W x y)⁻¹ :=
-  W.toFun_swap' x y
+theorem apply_swap_eq_inv (W : GaugeLink V G) (x y : V) : W y x = (W x y)⁻¹ :=
+  W.toFun_swap_eq_inv' x y
 
 /-- The link is multiplicative under subdivision of a segment at any point of the line through
 its endpoints: `W x m * W m y = W x y` also when `m` lies outside the segment `[x, y]`. -/
@@ -141,10 +143,10 @@ theorem apply_mul_apply_of_mem_line (W : GaugeLink V G) {x y m : V} (hm : m ∈ 
   rcases (collinear_insert_of_mem_affineSpan_pair hm).wbtw_or_wbtw_or_wbtw with h | h | h
   · -- `x` lies between `m` and `y`, so subdivide the segment from `m` to `y` at `x`.
     have hW : W m x * W x y = W m y := W.toFun_mul_toFun' m y x (mem_segment_iff_wbtw.2 h)
-    rw [← hW, W.apply_swap x m, mul_inv_cancel_left]
+    rw [← hW, W.apply_swap_eq_inv x m, mul_inv_cancel_left]
   · -- `y` lies between `x` and `m`, so subdivide the segment from `x` to `m` at `y`.
     have hW : W x y * W y m = W x m := W.toFun_mul_toFun' x m y (mem_segment_iff_wbtw.2 h)
-    rw [← hW, W.apply_swap m y, inv_mul_cancel_right]
+    rw [← hW, W.apply_swap_eq_inv m y, inv_mul_cancel_right]
   · -- `m` lies between `y` and `x`; reversing the order of the endpoints, this is the
     -- subdivision property itself.
     exact W.toFun_mul_toFun' x y m (mem_segment_iff_wbtw.2 h.symm)
@@ -166,7 +168,7 @@ two endpoints of each segment: `(Ω • W) x y = Ω x * W x y * (Ω y)⁻¹`. -/
 instance : SMul (V → G) (GaugeLink V G) where
   smul Ω W :=
     { toFun x y := Ω x * W x y * (Ω y)⁻¹
-      toFun_swap' x y := by simp [W.apply_swap x y, mul_assoc]
+      toFun_swap_eq_inv' x y := by simp [W.apply_swap_eq_inv x y, mul_assoc]
       toFun_mul_toFun' x y m hm := by
         simp only [mul_assoc, inv_mul_cancel_left, ← W.apply_mul_apply_of_mem_segment hm] }
 
@@ -228,7 +230,7 @@ theorem pathLink_reverse (W : GaugeLink V G) (l : List V) :
     | cons b l =>
       simp only [List.reverse_cons, List.append_assoc, List.singleton_append] at ih ⊢
       rw [pathLink_append_cons, ih]
-      simp [W.apply_swap b a]
+      simp [W.apply_swap_eq_inv b a]
 
 /-- **Gauge covariance**: under a gauge transformation the link along a path is conjugated by the
 gauge transformation at its two endpoints. -/
@@ -319,7 +321,7 @@ theorem pathLink_staplePath_smul (Ω : V → G) (W : GaugeLink V G) (v w x y : V
 
 /-- The link along the reverse of a staple path, the staple from `y` back to `x` with leg
 `x + v + w - y` and far segment `-w` (`reverse_staplePath`), is the inverse of the staple link. -/
-theorem pathLink_reverse_staplePath (W : GaugeLink V G) (v w x y : V) :
+theorem pathLink_staplePath_swap_eq_inv (W : GaugeLink V G) (v w x y : V) :
     W.pathLink (staplePath (x + v + w - y) (-w) y x) = (W.pathLink (staplePath v w x y))⁻¹ := by
   rw [← reverse_staplePath, pathLink_reverse]
 
@@ -378,7 +380,7 @@ group `U(1)` and with the coupling absorbed into `B`: the straight link from `x`
 Its field strength is `F u w = B u w - B w u`. -/
 def ofBilin (B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) : GaugeLink V Circle where
   toFun x y := Circle.exp (bilinPhase B x y)
-  toFun_swap' x y := by
+  toFun_swap_eq_inv' x y := by
     rw [← Circle.exp_neg]
     congr 1
     simp only [bilinPhase, map_add, map_sub, LinearMap.add_apply]
