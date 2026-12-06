@@ -59,10 +59,10 @@ is determined by `t` modulo `π`.
   is Hermitian.
 * `norm_elasticSMatrix`: `|S| = 2ρ |t - i / 2ρ|`, the distance from the centre of the Argand circle.
 * `norm_elasticSMatrix_eq_one_iff_norm_sub_eq`: single-channel unitarity is the Argand circle.
-* `sMatrix_apply_same_eq_elasticSMatrix`: a diagonal entry of `sMatrix` is a single-channel
+* `sMatrix_apply_self_eq_elasticSMatrix`: a diagonal entry of `sMatrix` is a single-channel
   S-matrix.
-* `sMatrix_mem_unitaryGroup_unique_iff_norm_elasticSMatrix_eq_one`: with one channel, unitarity of
-  `sMatrix` is `|S| = 1` for the single-channel S-matrix.
+* `sMatrix_mem_unitaryGroup_iff_norm_elasticSMatrix_eq_one_of_unique`: with one channel,
+  unitarity of `sMatrix` is `|S| = 1` for the single-channel S-matrix.
 * `norm_elasticSMatrix_le_one_iff_norm_sub_le`: `|S| ≤ 1` is the disc bounded by the Argand circle.
 * `norm_elasticSMatrix_eq_one_iff_im_eq_mul_normSq`: single-channel unitarity is `Im t = ρ |t|²`.
 * `norm_le_one_div_of_norm_elasticSMatrix_le_one`: the unitarity bound `|t| ≤ 1 / ρ`, for `|S| ≤ 1`.
@@ -233,11 +233,8 @@ theorem sMatrix_mem_unitaryGroup_iff_inv {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i
   have hTH : IsUnit Tᴴ.det := by rwa [det_conjTranspose, isUnit_star]
   rw [sMatrix_mem_unitaryGroup_iff hρ, conjTranspose_nonsing_inv]
   -- Multiply by `(Tᴴ)⁻¹` on the left and `T⁻¹` on the right, and back by `Tᴴ` and `T`.
-  have hu : IsUnit Tᴴ ↔ IsUnit T :=
-    iff_of_true ((isUnit_iff_isUnit_det _).2 hTH) ((isUnit_iff_isUnit_det _).2 hT)
-  have hu' : IsUnit Tᴴ⁻¹ ↔ IsUnit T⁻¹ :=
-    iff_of_true ((isUnit_iff_isUnit_det _).2 (isUnit_nonsing_inv_det _ hTH))
-      ((isUnit_iff_isUnit_det _).2 (isUnit_nonsing_inv_det _ hT))
+  have hu : IsUnit Tᴴ ↔ IsUnit T := isUnit_conjTranspose T
+  have hu' : IsUnit Tᴴ⁻¹ ↔ IsUnit T⁻¹ := by simp
   constructor
   · intro h
     calc T⁻¹ - Tᴴ⁻¹ = -(Tᴴ⁻¹ * (T - Tᴴ) * T⁻¹) := by rw [← inv_sub_inv hu, neg_sub]
@@ -296,7 +293,7 @@ theorem conj_elasticSMatrix (ρ : ℝ) (t : ℂ) :
 
 /-- A diagonal entry `S i i` of the partial-wave S-matrix is the single-channel S-matrix of the
 diagonal amplitude `T i i` with the phase-space factor of channel `i`. -/
-theorem sMatrix_apply_same_eq_elasticSMatrix {ρ : n → ℝ} {i : n} (hρ : 0 ≤ ρ i)
+theorem sMatrix_apply_self_eq_elasticSMatrix {ρ : n → ℝ} {i : n} (hρ : 0 ≤ ρ i)
     (T : Matrix n n ℂ) : sMatrix ρ T i i = elasticSMatrix (ρ i) (T i i) := by
   have h : (√(ρ i) : ℂ) * √(ρ i) = ρ i := by rw [← ofReal_mul, Real.mul_self_sqrt hρ]
   simp only [sMatrix_apply, elasticSMatrix_def, ↓reduceIte]
@@ -304,10 +301,10 @@ theorem sMatrix_apply_same_eq_elasticSMatrix {ρ : n → ℝ} {i : n} (hρ : 0 �
 
 /-- **One-channel unitarity.** With a single channel, the partial-wave S-matrix is unitary iff the
 single-channel S-matrix has modulus one. -/
-theorem sMatrix_mem_unitaryGroup_unique_iff_norm_elasticSMatrix_eq_one [Unique n] {ρ : n → ℝ}
+theorem sMatrix_mem_unitaryGroup_iff_norm_elasticSMatrix_eq_one_of_unique [Unique n] {ρ : n → ℝ}
     (hρ : 0 ≤ ρ default) (T : Matrix n n ℂ) :
     sMatrix ρ T ∈ unitaryGroup n ℂ ↔ ‖elasticSMatrix (ρ default) (T default default)‖ = 1 := by
-  rw [mem_unitary_unique_iff_norm_eq_one, sMatrix_apply_same_eq_elasticSMatrix hρ]
+  rw [mem_unitary_iff_norm_eq_one_of_unique, sMatrix_apply_self_eq_elasticSMatrix hρ]
 
 /-- The single-channel S-matrix is `2 i ρ` times the displacement of `t` from the centre `i / 2ρ` of
 the Argand circle. -/

@@ -14,7 +14,7 @@ A matrix indexed by a type with exactly one element is unitary iff its only entr
 
 ## Main results
 
-* `Matrix.mem_unitary_unique_iff`: a one-by-one matrix over a star semiring is unitary iff its
+* `Matrix.mem_unitary_iff_of_unique`: a one-by-one matrix over a star semiring is unitary iff its
   entry is unitary.
 -/
 
@@ -26,7 +26,7 @@ variable {n R : Type*} [Fintype n] [DecidableEq n]
 
 /-- A matrix with a single row and column is unitary iff its entry is unitary. -/
 @[simp]
-theorem mem_unitary_unique_iff [Semiring R] [StarRing R] [Unique n] (S : Matrix n n R) :
+theorem mem_unitary_iff_of_unique [Semiring R] [StarRing R] [Unique n] (S : Matrix n n R) :
     S ∈ unitary (Matrix n n R) ↔ S default default ∈ unitary R := by
   -- With one row and column, `S` is the diagonal matrix of its constant entry.
   have hS : S = diagonal (Function.const n (S default default)) := by
