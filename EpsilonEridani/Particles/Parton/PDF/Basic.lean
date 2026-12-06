@@ -320,7 +320,9 @@ A weight `w : ι → ℝ` rescales a density over `ι` parton by parton, `weight
 w i * f i x Q2`, and rescales every moment of each parton by the same factor. The density
 assumptions survive a nonnegative weight, and a pullback of a rescaling is the rescaling of the
 pullback by the pulled-back weight (`comap_weight`). A model density populating only some partons
-is built this way. -/
+is built this way. If every parton of `f` carries a scale-independent number density, rescaling by
+weights `w` under which its momentum fractions sum to one gives a density carrying the sum-rule
+bundle (`sumRuleAssumptionsWeight`). -/
 
 section Weight
 
@@ -371,6 +373,33 @@ lemma Regularity.weight {f : Pdf ι} (h : Regularity f) (w : ι → ℝ) :
 lemma Assumptions.weight {f : Pdf ι} (h : Assumptions f) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
     Assumptions (PDF.weight w f) :=
   assumptions_iff.2 ⟨h.isPartonDensity.weight hw, h.regularity.weight w⟩
+
+/-- **The momentum sum rule for a rescaled density.** Rescaling `f` by weights `w` puts unit total
+momentum on the density at the scale `Q2` when the momentum fractions of `f` at that scale, weighted
+by `w`, sum to one. -/
+lemma sum_mellinMoment_one_weight [Fintype ι] {f : Pdf ι} {w : ι → ℝ} {Q2 : ℝ}
+    (hw : ∑ i, w i * mellinMoment f 1 i Q2 = 1) :
+    ∑ i, mellinMoment (weight w f) 1 i Q2 = 1 := by
+  simpa only [mellinMoment_weight] using hw
+
+/-- **The sum-rule bundle of a rescaled density with scale-independent number densities**: if every
+parton `i` of `f` carries the number density `m₀ i` at every scale, and the momentum fractions of
+`f` weighted by `w` sum to one at every scale, rescaling `f` by `w` gives a density carrying the
+sum-rule bundle `SumRuleAssumptions`, the valence target of each flavour being its weight times its
+number density. -/
+def sumRuleAssumptionsWeight [Fintype ι] {f : Pdf ι} {w m₀ : ι → ℝ}
+    (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = m₀ i)
+    (hw : ∀ Q2, ∑ i, w i * mellinMoment f 1 i Q2 = 1) : SumRuleAssumptions (weight w f) where
+  momentum Q2 := sum_mellinMoment_one_weight (hw Q2)
+  valenceTarget i := w i * m₀ i
+  valence i Q2 := by rw [mellinMoment_weight, h0]
+
+@[simp]
+lemma sumRuleAssumptionsWeight_valenceTarget [Fintype ι] {f : Pdf ι} {w m₀ : ι → ℝ}
+    (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = m₀ i)
+    (hw : ∀ Q2, ∑ i, w i * mellinMoment f 1 i Q2 = 1) (i : ι) :
+    (sumRuleAssumptionsWeight h0 hw).valenceTarget i = w i * m₀ i :=
+  rfl
 
 end Weight
 

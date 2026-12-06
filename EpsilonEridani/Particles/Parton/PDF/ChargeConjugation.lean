@@ -23,7 +23,8 @@ bundle `PDF.SumRuleAssumptions`; these are instances of the general results
 `PDF.Assumptions.comap` and its companions.
 
 On a density over `Species Flavor` the integral `∫₀¹ (q_i(x) - qbar_i(x)) dx` is the net number of
-quarks of flavour `i`, the valence number `PDF.valenceNumber`. The valence sum rules of a hadron
+quarks of flavour `i`, the valence number `PDF.valenceNumber`; the integrand `q_i(x) - qbar_i(x)`
+at one scale is the valence density `PDF.valenceDensity`. The valence sum rules of a hadron
 prescribe it flavour by flavour. Charge conjugation negates every valence number, and a flavour
 whose quark and antiquark densities agree, as in a charge-conjugation invariant density, has no
 valence number. Its charge-conjugation even counterpart `∫₀¹ (q_i(x) + qbar_i(x)) dx`, read on a
@@ -42,6 +43,7 @@ only one scale.
 
 * `EpsilonEridani.Particles.Parton.PDF.chargeConj`: the charge-conjugate density.
 * `EpsilonEridani.Particles.Parton.PDF.valenceNumber`: `∫₀¹ (q_i - qbar_i)`.
+* `EpsilonEridani.Particles.Parton.PDF.valenceDensity`: `q_i(x) - qbar_i(x)` at one scale.
 * `EpsilonEridani.Particles.Parton.PDF.quarkAddAntiquark`: the charge-conjugation even
   combination `q_i + qbar_i`, as a density over the flavours.
 * `EpsilonEridani.Particles.Parton.PDF.helicityCharge`: `∫₀¹ (Δq_i + Δqbar_i)`.
@@ -54,7 +56,9 @@ only one scale.
 * `PDF.sum_mellinMoment_chargeConj`: it preserves every species-summed moment, in particular the
   momentum sum.
 * `PDF.chargeConj_weight`: it commutes with a species-wise rescaling, conjugating the weight.
-* `PDF.valenceNumber_chargeConj`: it negates the valence numbers.
+* `PDF.valenceNumber_chargeConj`, `PDF.valenceDensity_chargeConj`: it negates the valence numbers
+  and the valence densities.
+* `PDF.valenceDensity_weight`: the valence density of a species-wise rescaling.
 * `PDF.helicityCharge_chargeConj`: it preserves the helicity charges.
 * `PDF.helicityCharge_eq_integral`: for integrable densities the helicity charge is
   `∫₀¹ (Δq_i + Δqbar_i)`.
@@ -174,6 +178,26 @@ theorem valenceNumber_def (f : Pdf (Species Flavor)) (i : Flavor) (Q2 : ℝ) :
     valenceNumber f i Q2 = mellinMoment f 0 (.quark i) Q2 - mellinMoment f 0 (.antiquark i) Q2 :=
   (rfl)
 
+/-- The valence density `q_i(x, Q²) - qbar_i(x, Q²)` of flavour `i` in the density `f`, as a
+function of the momentum fraction `x` at the scale `Q2`: the quark density of flavour `i` minus
+its antiquark density. When both are integrable on the unit interval its integral there is the
+valence number (`valenceNumber_eq_intervalIntegral`). -/
+def valenceDensity (f : Pdf (Species Flavor)) (i : Flavor) (Q2 : ℝ) : ℝ → ℝ :=
+  fun x => f (.quark i) x Q2 - f (.antiquark i) x Q2
+
+@[simp]
+theorem valenceDensity_apply (f : Pdf (Species Flavor)) (i : Flavor) (Q2 x : ℝ) :
+    valenceDensity f i Q2 x = f (.quark i) x Q2 - f (.antiquark i) x Q2 :=
+  (rfl)
+
+/-- The valence density of a species-wise rescaling (`weight`): the quark density times the
+quark's weight minus the antiquark density times the antiquark's weight. -/
+theorem valenceDensity_weight (w : Species Flavor → ℝ) (f : Pdf (Species Flavor)) (i : Flavor)
+    (Q2 x : ℝ) :
+    valenceDensity (weight w f) i Q2 x =
+      w (.quark i) * f (.quark i) x Q2 - w (.antiquark i) * f (.antiquark i) x Q2 := by
+  rw [valenceDensity_apply, weight_apply, weight_apply]
+
 /-- Under the sum-rule bundle, the valence number of a flavour is the target value of its quark
 minus that of its antiquark, at every scale. -/
 theorem valenceNumber_eq_sub_valenceTarget [Fintype Flavor] {f : Pdf (Species Flavor)}
@@ -200,6 +224,13 @@ theorem forall_valenceNumber_eq_iff_valenceTarget [Fintype Flavor] {f : Pdf (Spe
 theorem valenceNumber_chargeConj (f : Pdf (Species Flavor)) (i : Flavor) (Q2 : ℝ) :
     valenceNumber (chargeConj f) i Q2 = -valenceNumber f i Q2 := by
   simp [valenceNumber_def]
+
+/-- Charge conjugation negates the valence density of every flavour. -/
+@[simp]
+theorem valenceDensity_chargeConj (f : Pdf (Species Flavor)) (i : Flavor) (Q2 : ℝ) :
+    valenceDensity (chargeConj f) i Q2 = -valenceDensity f i Q2 := by
+  funext x
+  simp
 
 /-- A flavour whose quark and antiquark densities coincide on the unit interval at the scale
 `Q2` has vanishing valence number there. -/
