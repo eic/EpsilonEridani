@@ -61,11 +61,11 @@ abbrev Momentum : Type := Lorentz.Vector 3
 namespace Momentum
 
 /-- Construct a momentum from its four components. -/
-def mk (E p₁ p₂ p₃ : ℝ) : Momentum := fun
+def mk (E p₁ p₂ p₃ : ℝ) : Momentum := ⟨fun
   | Sum.inl 0 => E
   | Sum.inr 0 => p₁
   | Sum.inr 1 => p₂
-  | Sum.inr 2 => p₃
+  | Sum.inr 2 => p₃⟩
 
 end Momentum
 
