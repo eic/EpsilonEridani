@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.Geometry.Euclidean.Angle.Oriented.Basic
 public import EpsilonEridani.Mathematics.InnerProductSpace.Orientation
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
-import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.Angle
 
 /-!
 # The azimuthal frame of semi-inclusive DIS and the Trento convention
@@ -54,8 +53,7 @@ target rest frame and in any collinear frame reached from it along the photon ax
 opposite orientation negates both azimuths (`azimuth_negOrientation`). So a cross section whose
 modulations are `cos(m φ_h + n φ_S)` and `sin(m φ_h + n φ_S)` keeps its cosine amplitudes and flips
 the sign of its sine amplitudes when it is written in the other convention
-(`sum_mul_cos_add_mul_sin_negOrientation`, from the orientation-free
-`Real.Angle.sum_mul_cos_neg_add_mul_sin_neg`). The Sivers modulation `sin(φ_h - φ_S)` and the
+(`sum_mul_cos_add_mul_sin_negOrientation`). The Sivers modulation `sin(φ_h - φ_S)` and the
 Collins modulation `sin(φ_h + φ_S)` are of this kind; on azimuths they are the harmonics
 `sinPhiDiff` and `sinPhiSum` of `EpsilonEridani.QFT.Scattering.DIS.SIDIS.Asymmetries.Harmonics`
 (`Asymmetries.Harmonics.sinPhiDiff_toReal`, `Asymmetries.Harmonics.sinPhiSum_toReal`). This is
@@ -83,8 +81,9 @@ the sign by which single-transverse-spin asymmetries quoted in the two conventio
   `AzimuthalFrame.norm_mul_norm_mul_sin_azimuth_of_orientation_eq_neg_euclideanSpaceOrientation`,
   `abs_inr_two_mul_norm_mul_norm_mul_sin_azimuth_of_orientation_eq_trentoOrientation`:
   the cosine and the sine of an azimuth in coordinates, in particular in the Trento convention.
-* `AzimuthalFrame.azimuth_sub_azimuth`: the difference of two azimuths, such as the Sivers angle
-  `φ_h - φ_S`, does not depend on the reference direction.
+* `AzimuthalFrame.azimuth_sub_azimuth`: in a frame with a nonzero reference direction, the
+  difference of two azimuths, such as the Sivers angle `φ_h - φ_S`, does not depend on the
+  reference direction.
 * `AzimuthalFrame.azimuth_trento_self`: the lepton lies at azimuth zero.
 * `AzimuthalFrame.trento_boost_two`, `AzimuthalFrame.azimuth_trento_boost_two`: the Trento frame
   and the azimuths it defines are invariant under boosts along the photon direction.
@@ -148,16 +147,6 @@ lemma azimuth_def (F : AzimuthalFrame) (v : E²) :
 lemma azimuth_referenceDirection (F : AzimuthalFrame) : F.azimuth F.referenceDirection = 0 := by
   rw [azimuth_def, Orientation.oangle_self]
 
-/-- The zero vector lies at azimuth zero. -/
-@[simp]
-lemma azimuth_zero (F : AzimuthalFrame) : F.azimuth 0 = 0 := by
-  rw [azimuth_def, Orientation.oangle_zero_right]
-
-/-- In a frame whose reference direction is zero every azimuth is zero. -/
-lemma azimuth_eq_zero_of_referenceDirection_eq_zero {F : AzimuthalFrame}
-    (hF : F.referenceDirection = 0) (v : E²) : F.azimuth v = 0 := by
-  rw [azimuth_def, hF, Orientation.oangle_zero_left]
-
 /-- The cosine of an azimuth: `l_T · v = |l_T| |v| cos φ`, where `l_T` is the reference
 direction. It does not depend on the orientation of the frame. -/
 theorem inner_eq_norm_mul_norm_mul_cos_azimuth (F : AzimuthalFrame) (v : E²) :
@@ -172,20 +161,9 @@ theorem areaForm_eq_norm_mul_norm_mul_sin_azimuth (F : AzimuthalFrame) (v : E²)
       ‖F.referenceDirection‖ * ‖v‖ * Real.Angle.sin (F.azimuth v) := by
   rw [azimuth_def, Orientation.areaForm_eq_norm_mul_norm_mul_sin_oangle]
 
-/-- Rescaling a vector by a positive factor does not change its azimuth. -/
-@[simp]
-lemma azimuth_smul_of_pos (F : AzimuthalFrame) {c : ℝ} (hc : 0 < c) (v : E²) :
-    F.azimuth (c • v) = F.azimuth v := by
-  rw [azimuth_def, Orientation.oangle_smul_right_of_pos _ _ _ hc, azimuth_def]
-
-/-- Negating a nonzero vector shifts its azimuth by `π`, in a frame with a nonzero reference
-direction. -/
-lemma azimuth_neg {F : AzimuthalFrame} (hF : F.referenceDirection ≠ 0) {v : E²} (hv : v ≠ 0) :
-    F.azimuth (-v) = F.azimuth v + (Real.pi : Real.Angle) := by
-  rw [azimuth_def, Orientation.oangle_neg_right _ hF hv, azimuth_def]
-
-/-- The difference of the azimuths of two nonzero vectors is the oriented angle between them, so
-it does not depend on the reference direction. The Sivers angle `φ_h - φ_S` is of this kind. -/
+/-- In a frame with a nonzero reference direction, the difference of the azimuths of two nonzero
+vectors is the oriented angle between them, so it does not depend on the reference direction.
+The Sivers angle `φ_h - φ_S` is of this kind. -/
 lemma azimuth_sub_azimuth {F : AzimuthalFrame} (hF : F.referenceDirection ≠ 0) {v w : E²}
     (hv : v ≠ 0) (hw : w ≠ 0) : F.azimuth v - F.azimuth w = F.orientation.oangle w v := by
   rw [azimuth_def, azimuth_def, Orientation.oangle_sub_left _ hF hw hv]
@@ -258,10 +236,12 @@ lemma zsmul_azimuth_add_zsmul_azimuth_negOrientation_eq_neg (F : AzimuthalFrame)
       -(m • F.azimuth Ph + n • F.azimuth S) := by
   rw [azimuth_negOrientation, azimuth_negOrientation, smul_neg, smul_neg, neg_add]
 
-/-- The structure functions in the two orientations. A finite sum of modulations with cosine
-amplitudes `A i` and sine amplitudes `B i` of the harmonics `m i φ_h + n i φ_S` of the oppositely
-oriented frame is, written in the azimuths of the original frame, the sum with the same cosine
-amplitudes and the sine amplitudes `-B i`. -/
+/-- A finite sum of azimuthal modulations, rewritten in the opposite orientation: a finite sum
+of modulations with cosine amplitudes `A i` and sine amplitudes `B i` of the harmonics
+`m i φ_h + n i φ_S` of the oppositely oriented frame is, written in the azimuths of the original
+frame, the sum with the same cosine amplitudes and the sine amplitudes `-B i`. The amplitudes
+`A i` and `B i` stand for the cosine and the sine amplitudes of a cross section, which is not
+formalised here. -/
 theorem sum_mul_cos_add_mul_sin_negOrientation (F : AzimuthalFrame) {ι : Type*} (s : Finset ι)
     (m n : ι → ℤ) (A B : ι → ℝ) (Ph S : E²) :
     ∑ i ∈ s, (A i * Real.Angle.cos
@@ -270,9 +250,9 @@ theorem sum_mul_cos_add_mul_sin_negOrientation (F : AzimuthalFrame) {ι : Type*}
           (m i • F.negOrientation.azimuth Ph + n i • F.negOrientation.azimuth S)) =
       ∑ i ∈ s, (A i * Real.Angle.cos (m i • F.azimuth Ph + n i • F.azimuth S) +
         -B i * Real.Angle.sin (m i • F.azimuth Ph + n i • F.azimuth S)) := by
-  simp only [zsmul_azimuth_add_zsmul_azimuth_negOrientation_eq_neg]
-  exact Real.Angle.sum_mul_cos_neg_add_mul_sin_neg s A B
-    fun i => m i • F.azimuth Ph + n i • F.azimuth S
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [zsmul_azimuth_add_zsmul_azimuth_negOrientation_eq_neg, Real.Angle.cos_neg,
+    Real.Angle.sin_neg, mul_neg, neg_mul]
 
 /-! ### The Trento convention -/
 
@@ -327,11 +307,13 @@ lemma trento_sub_of_transversePart_eq_zero (l : Lorentz.Vector 3) {q : Lorentz.V
     (hq : transversePart q = 0) : trento (l - q) q = trento l q := by
   ext1 <;> simp [hq]
 
-/-- The sine of an azimuth in a frame with the Trento orientation of a photon momentum `q` along
-the `z`-axis, such as the Trento frame `trento l q`: `|q| |r| |v| sin φ = (q × r) · v` for the
-reference direction `r`, whose right-hand side is `q³ (r₀ v₁ - r₁ v₀)` when `q = q³ e_z`. In the
-Trento frame `r = l_T`, so this is `(q × l) · v`. For a photon moving along `+z` the factor `|q³|`
-cancels: `norm_mul_norm_mul_sin_azimuth_of_orientation_eq_euclideanSpaceOrientation` with
+/-- The sine of an azimuth in a frame with the Trento orientation of a photon momentum `q`, such
+as the Trento frame `trento l q`: `|q³| |r| |v| sin φ = q³ (r₀ v₁ - r₁ v₀)` for the reference
+direction `r`, an identity that holds for any `q`. When `q` has no transverse part, so that
+`q = q³ e_z`, `|q³| = |q|` and the right-hand side is `(q × r) · v`: the identity is then the
+Trento sine formula, and in the Trento frame `r = l_T`, so the right-hand side is `(q × l) · v`.
+For a photon moving along `+z` the factor `|q³|` cancels:
+`norm_mul_norm_mul_sin_azimuth_of_orientation_eq_euclideanSpaceOrientation` with
 `trentoOrientation_of_inr_two_pos`. -/
 theorem abs_inr_two_mul_norm_mul_norm_mul_sin_azimuth_of_orientation_eq_trentoOrientation
     {F : AzimuthalFrame} {q : Lorentz.Vector 3} (hF : F.orientation = trentoOrientation q)
