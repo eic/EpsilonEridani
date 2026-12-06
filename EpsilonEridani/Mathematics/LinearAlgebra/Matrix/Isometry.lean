@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Matrices preserving a bilinear form
@@ -19,7 +20,9 @@ indices, and its full contraction `trace (g⁻¹ * X * g⁻¹ * Yᵀ)` is invari
 
 The case `g = 1` is the orthogonal group. Rotating a family `x : ι → M` of vectors in a module by
 an orthogonal matrix `A`, `x a ↦ ∑ b, A a b • x b`, leaves every sum `∑ a, B (x a) (y a)` of a
-bilinear map `B` invariant.
+bilinear map `B` invariant. Its Lie algebra consists of the antisymmetric matrices `ωᵀ = -ω`, and
+the infinitesimal rotation `x a ↦ x a + ∑ b, ω a b • x b` leaves `∑ a, B (x a) (x a)` invariant to
+first order when `B` is symmetric.
 
 For sesquilinear forms the analogue of the transformed Gram matrix `Λᵀ * g * Λ` is
 `Sᴴ * A * S`: transforming both arguments of `star x ⬝ᵥ A *ᵥ y` by `S` replaces `A` by it.
@@ -30,8 +33,12 @@ For sesquilinear forms the analogue of the transformed Gram matrix `Λᵀ * g * 
 - `transpose_mul_mul_mul_inv_mul_transpose`: the contraction `X * g⁻¹ * Yᵀ` transforms as a
   tensor with two lower indices.
 - `trace_inv_mul_transpose_mul_mul`: the trace `trace (g⁻¹ * X)` is invariant.
+- `trace_inv_mul_transpose_mul_mul_mul_inv_mul_transpose`: the full contraction
+  `trace (g⁻¹ * X * g⁻¹ * Yᵀ)` is invariant.
 - `LinearMap.sum_bilin_sum_smul_of_mem_orthogonalGroup`: invariance of `∑ a, B (x a) (y a)`
   under an orthogonal rotation of the families `x` and `y`.
+- `LinearMap.sum_bilin_sum_smul_eq_zero_of_transpose_eq_neg`: its infinitesimal form, the
+  vanishing of `∑ a, B (x a) (∑ b, ω a b • x b)` for symmetric `B` and antisymmetric `ω`.
 - `Matrix.star_mulVec_dotProduct_mulVec_mulVec`: transforming both arguments of the
   sesquilinear form `star x ⬝ᵥ A *ᵥ y` by a rectangular matrix `S` replaces its matrix `A` by
   `Sᴴ * A * S`.
@@ -78,6 +85,17 @@ theorem trace_inv_mul_transpose_mul_mul {g Λ : Matrix n n R} (hΛ : Λᵀ * g *
   rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
     mul_inv_mul_transpose_eq_inv hΛ]
 
+/-- For `Λ` preserving the form `g`, the full contraction
+`X_{αβ} Y^{αβ} = trace (g⁻¹ * X * g⁻¹ * Yᵀ)` of two tensors with lower indices is unchanged by
+transforming both by `X ↦ Λᵀ * X * Λ`. -/
+theorem trace_inv_mul_transpose_mul_mul_mul_inv_mul_transpose {g Λ : Matrix n n R}
+    (hΛ : Λᵀ * g * Λ = g) (X Y : Matrix n n R) :
+    trace (g⁻¹ * (Λᵀ * X * Λ) * g⁻¹ * (Λᵀ * Y * Λ)ᵀ) = trace (g⁻¹ * X * g⁻¹ * Yᵀ) := by
+  have h (X Y : Matrix n n R) :
+      trace (g⁻¹ * X * g⁻¹ * Yᵀ) = trace (g⁻¹ * (X * g⁻¹ * Yᵀ)) := by
+    simp only [Matrix.mul_assoc]
+  rw [h, h, transpose_mul_mul_mul_inv_mul_transpose hΛ, trace_inv_mul_transpose_mul_mul hΛ]
+
 end EpsilonEridani
 
 namespace LinearMap
@@ -108,6 +126,30 @@ theorem sum_bilin_sum_smul_of_mem_orthogonalGroup [Fintype ι] [DecidableEq ι]
         rw [Finset.sum_comm]
         simp only [Finset.sum_smul]
     _ = ∑ b, B (x b) (y b) := by simp [hδ]
+
+/-- The infinitesimal form of `sum_bilin_sum_smul_of_mem_orthogonalGroup`: for a symmetric
+bilinear map `B` and an antisymmetric matrix `ω`, an element of the Lie algebra of the orthogonal
+group, the cross term `∑ a, B (x a) (∑ b, ω a b • x b)` vanishes. Twice this cross term is the
+first-order change of `∑ a, B (x a) (x a)` under the infinitesimal rotation
+`x a ↦ x a + ∑ b, ω a b • x b`. -/
+theorem sum_bilin_sum_smul_eq_zero_of_transpose_eq_neg [Fintype ι] [Invertible (2 : R)]
+    {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N]
+    (B : M →ₗ[R] M →ₗ[R] N) (hB : ∀ u v, B u v = B v u) {ω : Matrix ι ι R} (hω : ωᵀ = -ω)
+    (x : ι → M) : ∑ a, B (x a) (∑ b, ω a b • x b) = 0 := by
+  -- the sum pairs the antisymmetric `ω` with the symmetric `B (x a) (x b)`, so it is its negative
+  have hneg : ∑ a, B (x a) (∑ b, ω a b • x b) = -∑ a, B (x a) (∑ b, ω a b • x b) := by
+    simp only [map_sum, map_smul]
+    calc ∑ a, ∑ b, ω a b • B (x a) (x b)
+        = ∑ b, ∑ a, ω a b • B (x a) (x b) := Finset.sum_comm
+      _ = ∑ b, ∑ a, -(ω b a • B (x b) (x a)) :=
+        Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => by
+          rw [apply_eq_neg_of_transpose_eq_neg hω b a, neg_smul, hB]
+      _ = -∑ a, ∑ b, ω a b • B (x a) (x b) := by simp only [Finset.sum_neg_distrib]
+  have h2 : (2 : R) • ∑ a, B (x a) (∑ b, ω a b • x b) = 0 := by
+    rw [two_smul]
+    nth_rewrite 2 [hneg]
+    exact add_neg_cancel _
+  rw [← invOf_smul_smul (2 : R) (∑ a, B (x a) (∑ b, ω a b • x b)), h2, smul_zero]
 
 end LinearMap
 
