@@ -180,7 +180,11 @@ theorem integrable_hardSphereDensity_norm (m R : ℝ) :
 theorem integral_hardSphereDensity_norm (m : ℝ) {R : ℝ} (hR : 0 < R) :
     ∫ x : Space, hardSphereDensity m R ‖x‖ = m := by
   have hV : volume.real (closedBall (0 : Space) R) = R ^ 3 * (4 / 3 * π) := by
-    simp [Measure.addHaar_real_closedBall _ _ hR.le, Space.finrank_eq_dim]
+    -- `Measure.addHaar_real_closedBall` leaves the unit-ball factor `volume.real (ball 0 1)`,
+    -- which `Space.volume_metricBall_three_real` evaluates to `4 / 3 * π`; it is named here to
+    -- make the file's use of `Physlib.SpaceAndTime.Space.Integrals.Basic` explicit.
+    simp [Measure.addHaar_real_closedBall _ _ hR.le, Space.finrank_eq_dim,
+      Space.volume_metricBall_three_real]
   rw [hardSphereDensity_norm_eq_indicator, integral_indicator_const _ measurableSet_closedBall, hV,
     smul_eq_mul]
   field_simp
