@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import EpsilonEridani.Mathematics.LinearAlgebra.UnitaryGroup
+public import EpsilonEridani.Mathematics.Analysis.RCLike.Basic
 
 /-!
 # Unitarity of a partial-wave amplitude
@@ -37,6 +37,8 @@ is determined by `t` modulo `π`.
 
 ## Main definitions
 
+* `phaseSpaceMatrix ρ`: the diagonal phase-space matrix `ρ`, and `sqrtPhaseSpaceMatrix ρ` the
+  diagonal matrix `√ρ`, with `√ρ √ρ = ρ` (`sqrtPhaseSpaceMatrix_mul_self`).
 * `sMatrix ρ T`: the partial-wave S-matrix `1 + 2 i √ρ T √ρ` of a T-matrix.
 * `elasticSMatrix ρ t`: the single-channel S-matrix `1 + 2 i ρ t`.
 * `phaseShiftAmplitude ρ δ`: the single-channel amplitude `e^{iδ} sin δ / ρ` of a phase shift
@@ -44,7 +46,8 @@ is determined by `t` modulo `π`.
 
 ## Main results
 
-* `sMatrix_conjTranspose`: `Sᴴ` is the S-matrix of `-Tᴴ`, and `conj_elasticSMatrix` its
+* `sMatrix_apply` and `sMatrix_apply_of_ne`: the entries of `S`.
+* `conjTranspose_sMatrix`: `Sᴴ` is the S-matrix of `-Tᴴ`, and `conj_elasticSMatrix` its
   single-channel form.
 * `sMatrix_injective`: for positive phase-space factors, `S` determines `T`.
 * `sMatrix_mem_unitaryGroup_iff`: `S` is unitary iff `T - Tᴴ = 2 i Tᴴ ρ T`.
@@ -58,7 +61,7 @@ is determined by `t` modulo `π`.
 * `norm_elasticSMatrix_eq_one_iff_norm_sub_eq`: single-channel unitarity is the Argand circle.
 * `sMatrix_apply_same_eq_elasticSMatrix`: a diagonal entry of `sMatrix` is a single-channel
   S-matrix.
-* `sMatrix_mem_unitaryGroup_iff_norm_elasticSMatrix_eq_one`: with one channel, unitarity of
+* `sMatrix_mem_unitaryGroup_unique_iff_norm_elasticSMatrix_eq_one`: with one channel, unitarity of
   `sMatrix` is `|S| = 1` for the single-channel S-matrix.
 * `norm_elasticSMatrix_le_one_iff_norm_sub_le`: `|S| ≤ 1` is the disc bounded by the Argand circle.
 * `norm_elasticSMatrix_eq_one_iff_im_eq_mul_normSq`: single-channel unitarity is `Im t = ρ |t|²`.
@@ -87,18 +90,89 @@ namespace EpsilonEridani.QFT.Scattering.Amplitude
 
 open Complex ComplexConjugate Matrix ComplexStarModule
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
+variable {n : Type*} [DecidableEq n]
+
+/-! ### The phase-space matrix -/
+
+/-- The diagonal phase-space matrix `ρ` of the open channels `n`, with the phase-space factor `ρ i`
+of channel `i` on the diagonal. -/
+noncomputable def phaseSpaceMatrix (ρ : n → ℝ) : Matrix n n ℂ :=
+  diagonal (fun i ↦ (ρ i : ℂ))
+
+theorem phaseSpaceMatrix_def (ρ : n → ℝ) : phaseSpaceMatrix ρ = diagonal (fun i ↦ (ρ i : ℂ)) :=
+  (rfl)
+
+theorem phaseSpaceMatrix_apply (ρ : n → ℝ) (i j : n) :
+    phaseSpaceMatrix ρ i j = if i = j then (ρ i : ℂ) else 0 := by
+  rw [phaseSpaceMatrix_def, diagonal_apply]
+
+@[simp]
+theorem phaseSpaceMatrix_apply_self (ρ : n → ℝ) (i : n) : phaseSpaceMatrix ρ i i = ρ i := by
+  rw [phaseSpaceMatrix_def, diagonal_apply_eq]
+
+@[simp]
+theorem phaseSpaceMatrix_apply_of_ne (ρ : n → ℝ) {i j : n} (h : i ≠ j) :
+    phaseSpaceMatrix ρ i j = 0 := by
+  rw [phaseSpaceMatrix_def, diagonal_apply_ne _ h]
+
+/-- The phase-space matrix is Hermitian, its diagonal entries being real. -/
+theorem isHermitian_phaseSpaceMatrix (ρ : n → ℝ) : (phaseSpaceMatrix ρ).IsHermitian :=
+  isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ conj_ofReal _)
+
+/-- The diagonal matrix `√ρ` of the square roots of the phase-space factors of the open channels
+`n`. For non-negative factors it squares to the phase-space matrix
+(`sqrtPhaseSpaceMatrix_mul_self`). -/
+noncomputable def sqrtPhaseSpaceMatrix (ρ : n → ℝ) : Matrix n n ℂ :=
+  phaseSpaceMatrix (fun i ↦ √(ρ i))
+
+theorem sqrtPhaseSpaceMatrix_def (ρ : n → ℝ) :
+    sqrtPhaseSpaceMatrix ρ = phaseSpaceMatrix (fun i ↦ √(ρ i)) :=
+  (rfl)
+
+theorem sqrtPhaseSpaceMatrix_apply (ρ : n → ℝ) (i j : n) :
+    sqrtPhaseSpaceMatrix ρ i j = if i = j then (√(ρ i) : ℂ) else 0 := by
+  rw [sqrtPhaseSpaceMatrix_def, phaseSpaceMatrix_apply]
+
+@[simp]
+theorem sqrtPhaseSpaceMatrix_apply_self (ρ : n → ℝ) (i : n) :
+    sqrtPhaseSpaceMatrix ρ i i = √(ρ i) := by
+  rw [sqrtPhaseSpaceMatrix_def, phaseSpaceMatrix_apply_self]
+
+@[simp]
+theorem sqrtPhaseSpaceMatrix_apply_of_ne (ρ : n → ℝ) {i j : n} (h : i ≠ j) :
+    sqrtPhaseSpaceMatrix ρ i j = 0 := by
+  rw [sqrtPhaseSpaceMatrix_def, phaseSpaceMatrix_apply_of_ne _ h]
+
+/-- The matrix `√ρ` is Hermitian, its diagonal entries being real. -/
+theorem isHermitian_sqrtPhaseSpaceMatrix (ρ : n → ℝ) : (sqrtPhaseSpaceMatrix ρ).IsHermitian :=
+  isHermitian_phaseSpaceMatrix _
+
+variable [Fintype n]
+
+/-- For non-zero phase-space factors the phase-space matrix is invertible. -/
+theorem isUnit_phaseSpaceMatrix {ρ : n → ℝ} (hρ : ∀ i, ρ i ≠ 0) : IsUnit (phaseSpaceMatrix ρ) :=
+  isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i ↦ (ofReal_ne_zero.2 (hρ i)).isUnit)
+
+/-- For positive phase-space factors the matrix `√ρ` is invertible. -/
+theorem isUnit_sqrtPhaseSpaceMatrix {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i) :
+    IsUnit (sqrtPhaseSpaceMatrix ρ) :=
+  isUnit_phaseSpaceMatrix fun i ↦ (Real.sqrt_pos.2 (hρ i)).ne'
+
+/-- For non-negative phase-space factors, `√ρ √ρ = ρ`. -/
+theorem sqrtPhaseSpaceMatrix_mul_self {ρ : n → ℝ} (hρ : ∀ i, 0 ≤ ρ i) :
+    sqrtPhaseSpaceMatrix ρ * sqrtPhaseSpaceMatrix ρ = phaseSpaceMatrix ρ := by
+  rw [sqrtPhaseSpaceMatrix_def, phaseSpaceMatrix_def, phaseSpaceMatrix_def, diagonal_mul_diagonal]
+  simp_rw [← ofReal_mul, Real.mul_self_sqrt (hρ _)]
 
 /-! ### The multichannel S-matrix -/
 
 /-- The partial-wave S-matrix `S = 1 + 2 i √ρ T √ρ` of the T-matrix `T`, for the open channels `n`
 with phase-space factors `ρ`. -/
 noncomputable def sMatrix (ρ : n → ℝ) (T : Matrix n n ℂ) : Matrix n n ℂ :=
-  1 + (2 * I) • (diagonal (fun i ↦ (√(ρ i) : ℂ)) * T * diagonal (fun i ↦ (√(ρ i) : ℂ)))
+  1 + (2 * I) • (sqrtPhaseSpaceMatrix ρ * T * sqrtPhaseSpaceMatrix ρ)
 
 theorem sMatrix_def (ρ : n → ℝ) (T : Matrix n n ℂ) :
-    sMatrix ρ T =
-      1 + (2 * I) • (diagonal (fun i ↦ (√(ρ i) : ℂ)) * T * diagonal (fun i ↦ (√(ρ i) : ℂ))) :=
+    sMatrix ρ T = 1 + (2 * I) • (sqrtPhaseSpaceMatrix ρ * T * sqrtPhaseSpaceMatrix ρ) :=
   (rfl)
 
 @[simp]
@@ -106,62 +180,56 @@ theorem sMatrix_zero (ρ : n → ℝ) : sMatrix ρ 0 = 1 := by
   simp [sMatrix_def]
 
 theorem sMatrix_apply (ρ : n → ℝ) (T : Matrix n n ℂ) (i j : n) :
-    sMatrix ρ T i j = (1 : Matrix n n ℂ) i j + 2 * I * √(ρ i) * T i j * √(ρ j) := by
-  rw [sMatrix_def, Matrix.add_apply, Matrix.smul_apply, mul_diagonal, diagonal_mul, smul_eq_mul]
+    sMatrix ρ T i j = (if i = j then 1 else 0) + 2 * I * √(ρ i) * T i j * √(ρ j) := by
+  rw [sMatrix_def, sqrtPhaseSpaceMatrix_def, phaseSpaceMatrix_def, Matrix.add_apply,
+    Matrix.smul_apply, mul_diagonal, diagonal_mul, smul_eq_mul, one_apply]
   ring
+
+/-- An off-diagonal entry of the S-matrix is `2 i √ρᵢ Tᵢⱼ √ρⱼ`. -/
+theorem sMatrix_apply_of_ne (ρ : n → ℝ) (T : Matrix n n ℂ) {i j : n} (h : i ≠ j) :
+    sMatrix ρ T i j = 2 * I * √(ρ i) * T i j * √(ρ j) := by
+  simp [sMatrix_apply, h]
 
 /-- The conjugate transpose of the S-matrix of `T` is the S-matrix of `-Tᴴ`. -/
 @[simp]
-theorem sMatrix_conjTranspose (ρ : n → ℝ) (T : Matrix n n ℂ) :
+theorem conjTranspose_sMatrix (ρ : n → ℝ) (T : Matrix n n ℂ) :
     (sMatrix ρ T)ᴴ = sMatrix ρ (-Tᴴ) := by
-  have hR : (diagonal (fun i ↦ (√(ρ i) : ℂ)))ᴴ = diagonal (fun i ↦ (√(ρ i) : ℂ)) :=
-    (isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ conj_ofReal _)).eq
-  have hc : star (2 * I) = -(2 * I) := by simp
-  rw [sMatrix_def, sMatrix_def, conjTranspose_add, conjTranspose_one, conjTranspose_smul,
-    conjTranspose_mul, conjTranspose_mul, hR, hc, Matrix.mul_neg, Matrix.neg_mul, smul_neg,
-    neg_smul, Matrix.mul_assoc]
+  simp only [sMatrix_def, conjTranspose_add, conjTranspose_one, conjTranspose_smul,
+    conjTranspose_mul, (isHermitian_sqrtPhaseSpaceMatrix ρ).eq, star_mul', star_ofNat, star_def,
+    conj_I, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
+  module
 
 /-- For positive phase-space factors the S-matrix determines the T-matrix. -/
 theorem sMatrix_injective {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i) : Function.Injective (sMatrix ρ) := by
   intro T T' h
-  have hR : IsUnit (diagonal (fun i ↦ (√(ρ i) : ℂ))) :=
-    isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i ↦ (ofReal_ne_zero.2
-      (Real.sqrt_pos.2 (hρ i)).ne').isUnit)
+  have hR := isUnit_sqrtPhaseSpaceMatrix hρ
   rw [sMatrix_def, sMatrix_def, add_right_inj, smul_right_inj (by simp)] at h
   exact hR.mul_left_cancel (hR.mul_right_cancel h)
 
 /-- **Unitarity in quadratic form.** For positive phase-space factors, the partial-wave S-matrix is
 unitary iff `T - Tᴴ = 2 i Tᴴ ρ T`. -/
 theorem sMatrix_mem_unitaryGroup_iff {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i) (T : Matrix n n ℂ) :
-    sMatrix ρ T ∈ unitaryGroup n ℂ ↔
-      T - Tᴴ = (2 * I) • (Tᴴ * diagonal (fun i ↦ (ρ i : ℂ)) * T) := by
-  set R := diagonal (fun i ↦ (√(ρ i) : ℂ)) with hRdef
-  have hRR : R * R = diagonal (fun i ↦ (ρ i : ℂ)) := by
-    rw [diagonal_mul_diagonal]
-    congr 1
-    ext i
-    rw [← ofReal_mul, Real.mul_self_sqrt (hρ i).le]
-  have hR : IsUnit R :=
-    isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i ↦ (ofReal_ne_zero.2
-      (Real.sqrt_pos.2 (hρ i)).ne').isUnit)
+    sMatrix ρ T ∈ unitaryGroup n ℂ ↔ T - Tᴴ = (2 * I) • (Tᴴ * phaseSpaceMatrix ρ * T) := by
+  set R := sqrtPhaseSpaceMatrix ρ with hRdef
+  have hR : IsUnit R := isUnit_sqrtPhaseSpaceMatrix hρ
   -- `Sᴴ S = 1 + 2 i R (T - Tᴴ - 2 i Tᴴ R² T) R`, and `R` is invertible.
   have key : (sMatrix ρ T)ᴴ * sMatrix ρ T =
       1 + (2 * I) • (R * (T - Tᴴ - (2 * I) • (Tᴴ * (R * R) * T)) * R) := by
-    rw [sMatrix_conjTranspose, sMatrix_def, sMatrix_def, ← hRdef]
+    rw [conjTranspose_sMatrix, sMatrix_def, sMatrix_def, ← hRdef]
     simp only [Matrix.mul_add, Matrix.add_mul, Matrix.one_mul, Matrix.mul_one, Matrix.mul_sub,
       Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_neg, Matrix.neg_mul,
       Matrix.mul_assoc]
     module
   rw [mem_unitaryGroup_iff', star_eq_conjTranspose, key, add_eq_left, smul_eq_zero,
-    or_iff_right (by simp), hR.mul_left_eq_zero, hR.mul_right_eq_zero, sub_eq_zero, hRR]
+    or_iff_right (by simp), hR.mul_left_eq_zero, hR.mul_right_eq_zero, sub_eq_zero,
+    sqrtPhaseSpaceMatrix_mul_self fun i ↦ (hρ i).le]
 
 /-- **Unitarity in inverse form.** For positive phase-space factors and an invertible `T`, the
 partial-wave S-matrix is unitary iff `Im T⁻¹ = -ρ`, where `Im M = (M - Mᴴ) / 2i`. -/
 theorem sMatrix_mem_unitaryGroup_iff_inv {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i) {T : Matrix n n ℂ}
     (hT : IsUnit T.det) :
-    sMatrix ρ T ∈ unitaryGroup n ℂ ↔
-      T⁻¹ - (T⁻¹)ᴴ = -(2 * I) • diagonal (fun i ↦ (ρ i : ℂ)) := by
-  set D := diagonal (fun i ↦ (ρ i : ℂ))
+    sMatrix ρ T ∈ unitaryGroup n ℂ ↔ T⁻¹ - (T⁻¹)ᴴ = -(2 * I) • phaseSpaceMatrix ρ := by
+  set D := phaseSpaceMatrix ρ
   have hTH : IsUnit Tᴴ.det := by rwa [det_conjTranspose, isUnit_star]
   rw [sMatrix_mem_unitaryGroup_iff hρ, conjTranspose_nonsing_inv]
   -- Multiply by `(Tᴴ)⁻¹` on the left and `T⁻¹` on the right, and back by `Tᴴ` and `T`.
@@ -188,10 +256,9 @@ theorem sMatrix_mem_unitaryGroup_iff_inv {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i
 partial-wave S-matrix is unitary iff the imaginary part `ℑ T⁻¹ = (T⁻¹ - (T⁻¹)ᴴ) / 2i` is `-ρ`. -/
 theorem sMatrix_mem_unitaryGroup_iff_imaginaryPart {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i)
     {T : Matrix n n ℂ} (hT : IsUnit T.det) :
-    sMatrix ρ T ∈ unitaryGroup n ℂ ↔ (ℑ T⁻¹ : Matrix n n ℂ) = -diagonal (fun i ↦ (ρ i : ℂ)) := by
+    sMatrix ρ T ∈ unitaryGroup n ℂ ↔ (ℑ T⁻¹ : Matrix n n ℂ) = -phaseSpaceMatrix ρ := by
   have hc : -I * ((2⁻¹ : ℝ) : ℂ) ≠ 0 := by simp
-  have hi : (-I * ((2⁻¹ : ℝ) : ℂ))⁻¹ = 2 * I := by
-    rw [ofReal_inv, ofReal_ofNat, mul_inv, inv_inv, inv_neg, inv_I, neg_neg, mul_comm]
+  have hi : (-I * ((2⁻¹ : ℝ) : ℂ))⁻¹ = 2 * I := by simp
   -- `ℑ T⁻¹ = (-i / 2) • (T⁻¹ - (T⁻¹)ᴴ)`, and `-i / 2` is invertible with inverse `2 i`.
   rw [sMatrix_mem_unitaryGroup_iff_inv hρ hT, imaginaryPart_apply_coe, star_eq_conjTranspose,
     ← Complex.coe_smul, smul_smul, ← eq_inv_smul_iff₀ hc, hi, smul_neg, neg_smul]
@@ -201,11 +268,9 @@ invertible `T`, the partial-wave S-matrix is unitary iff `T⁻¹ + i ρ` is Herm
 matrix is the inverse of the K-matrix. -/
 theorem sMatrix_mem_unitaryGroup_iff_isHermitian {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i)
     {T : Matrix n n ℂ} (hT : IsUnit T.det) :
-    sMatrix ρ T ∈ unitaryGroup n ℂ ↔ (T⁻¹ + I • diagonal (fun i ↦ (ρ i : ℂ))).IsHermitian := by
-  have hD : (diagonal (fun i ↦ (ρ i : ℂ)))ᴴ = diagonal (fun i ↦ (ρ i : ℂ)) :=
-    (isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ conj_ofReal _)).eq
+    sMatrix ρ T ∈ unitaryGroup n ℂ ↔ (T⁻¹ + I • phaseSpaceMatrix ρ).IsHermitian := by
   rw [sMatrix_mem_unitaryGroup_iff_inv hρ hT, IsHermitian, conjTranspose_add, conjTranspose_smul,
-    hD, star_def, conj_I]
+    (isHermitian_phaseSpaceMatrix ρ).eq, star_def, conj_I]
   constructor <;> intro h <;> linear_combination (norm := module) -h
 
 /-! ### A single elastic channel -/
@@ -227,24 +292,22 @@ of `-conj t`. -/
 @[simp]
 theorem conj_elasticSMatrix (ρ : ℝ) (t : ℂ) :
     conj (elasticSMatrix ρ t) = elasticSMatrix ρ (-conj t) := by
-  rw [elasticSMatrix_def, elasticSMatrix_def, map_add, map_one, map_mul, map_mul, map_mul,
-    conj_I, conj_ofReal, map_ofNat]
-  ring
+  simp [elasticSMatrix_def, map_ofNat]
 
 /-- A diagonal entry `S i i` of the partial-wave S-matrix is the single-channel S-matrix of the
 diagonal amplitude `T i i` with the phase-space factor of channel `i`. -/
 theorem sMatrix_apply_same_eq_elasticSMatrix {ρ : n → ℝ} {i : n} (hρ : 0 ≤ ρ i)
     (T : Matrix n n ℂ) : sMatrix ρ T i i = elasticSMatrix (ρ i) (T i i) := by
   have h : (√(ρ i) : ℂ) * √(ρ i) = ρ i := by rw [← ofReal_mul, Real.mul_self_sqrt hρ]
-  rw [sMatrix_apply, elasticSMatrix_def, one_apply_eq]
+  simp only [sMatrix_apply, elasticSMatrix_def, ↓reduceIte]
   linear_combination 2 * I * T i i * h
 
 /-- **One-channel unitarity.** With a single channel, the partial-wave S-matrix is unitary iff the
 single-channel S-matrix has modulus one. -/
-theorem sMatrix_mem_unitaryGroup_iff_norm_elasticSMatrix_eq_one [Unique n] {ρ : n → ℝ}
+theorem sMatrix_mem_unitaryGroup_unique_iff_norm_elasticSMatrix_eq_one [Unique n] {ρ : n → ℝ}
     (hρ : 0 ≤ ρ default) (T : Matrix n n ℂ) :
     sMatrix ρ T ∈ unitaryGroup n ℂ ↔ ‖elasticSMatrix (ρ default) (T default default)‖ = 1 := by
-  rw [mem_unitary_iff_norm_apply_default_eq_one, sMatrix_apply_same_eq_elasticSMatrix hρ]
+  rw [mem_unitary_unique_iff_norm_eq_one, sMatrix_apply_same_eq_elasticSMatrix hρ]
 
 /-- The single-channel S-matrix is `2 i ρ` times the displacement of `t` from the centre `i / 2ρ` of
 the Argand circle. -/
