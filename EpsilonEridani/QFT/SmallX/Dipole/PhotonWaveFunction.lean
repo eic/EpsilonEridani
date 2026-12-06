@@ -43,7 +43,7 @@ The results are the analytic properties a dipole cross section is integrated aga
 * on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, both are bounded by a multiple of
   `(ε + 1/r)² exp (-2 ε r)`, so dipoles much larger than `1 / ε` are exponentially suppressed,
   and by a multiple of `1 / r²` uniformly in `m_f` and in `(z, Q²)` on that region; hence both are
-  integrable in `z` over `[0, 1]` at fixed `r ≠ 0`;
+  integrable in `z` over `[0, 1]` at every fixed `r`;
 * the longitudinal one is integrable over the transverse plane, while for nonzero `N_c`, `α_em`
   and `e_f` the transverse one is *not* whenever `ε > 0`: it is bounded below by a multiple of
   `exp (-2 ε r) / r²`, so its normalisation diverges logarithmically at small `r`. Only after
@@ -73,17 +73,18 @@ The results are the analytic properties a dipole cross section is integrated aga
 Every statement about `|Ψ_T|²` or `|Ψ_L|²` below is first proved for the radial profile, under the
 name with `Radial` appended to the wave function (for instance
 `photonWaveFunctionSqTRadial_le_one_div_sq`, `ContinuousAt.photonWaveFunctionSqLRadial`), with the
-dipole size `ρ` in place of `‖r‖` and `0 < ρ` in place of `r ≠ 0`, except the statements that exist
-only in the vector form: the radiality `photonWaveFunctionSqT_eq_comp_norm` and
-`photonWaveFunctionSqL_eq_comp_norm`, the integrability of `|Ψ_L|²` over the
-transverse plane `integrable_photonWaveFunctionSqL` and the non-integrability of `|Ψ_T|²`
+dipole size `ρ` in place of `‖r‖` and `0 < ρ` (or `0 ≤ ρ`) in place of `r ≠ 0`, except the
+statements that exist only in the vector form: the radiality `photonWaveFunctionSqT_eq_comp_norm`
+and `photonWaveFunctionSqL_eq_comp_norm`, the integrability of `|Ψ_L|²` over the transverse plane
+`integrable_photonWaveFunctionSqL` and the non-integrability of `|Ψ_T|²`
 `not_integrable_photonWaveFunctionSqT`, the joint continuity `continuousAt_photonWaveFunctionSqT`
 and `continuousAt_photonWaveFunctionSqL`, the continuity in the separation
 `continuousOn_photonWaveFunctionSqT` and `continuousOn_photonWaveFunctionSqL`, and the real-photon
 limits `continuousAt_photonWaveFunctionSqT_zero_virtuality` and
 `continuousWithinAt_photonWaveFunctionSqL_zero_virtuality`. The statement for the vector form then
 follows at `ρ = ‖r‖` (`photonWaveFunctionSqT_eq_radial_norm`). At `ρ ≤ 0` the profiles take the junk
-value `0` (`photonWaveFunctionSqTRadial_of_nonpos`).
+value `0` (`photonWaveFunctionSqTRadial_of_nonpos`), so the upper bounds and the integrability in
+`z` need no hypothesis on `ρ` or `r`.
 
 * `photonWaveFunctionSqT_zero_virtuality`, `photonWaveFunctionSqL_zero_virtuality`,
   `photonWaveFunctionSqT_zero_mass`, `photonWaveFunctionSqL_zero_mass`,
@@ -531,12 +532,15 @@ theorem photonWaveFunctionSqL_pos [NeZero Nc] (hα : 0 < αem) (he : e ≠ 0)
 /-! ### Bounds in the dipole size -/
 
 /-- Large dipoles are exponentially suppressed in the radial profile of the transverse wave
-function: on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0` and `ρ > 0`, it is at most
+function: on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0`, it is at most
 `(4 N_c α_em e_f² / π) (ε + 1/ρ)² exp (-2 ε ρ)`. -/
 theorem photonWaveFunctionSqTRadial_le_add_inv_sq_mul_exp_neg (hα : 0 ≤ αem) (hQ : 0 ≤ Q2)
-    (hz : z ∈ Icc 0 1) (hρ : 0 < ρ) :
+    (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqTRadial Nc αem e m Q2 z ρ ≤ 4 * Nc * αem * e ^ 2 / π *
       ((photonEpsilon m Q2 z + ρ⁻¹) ^ 2 * exp (-(2 * (photonEpsilon m Q2 z * ρ)))) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · rw [photonWaveFunctionSqTRadial_of_nonpos hρ]
+    positivity
   set ε := photonEpsilon m Q2 z
   have hzQ : 0 ≤ z * (1 - z) * Q2 := mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
   have hzz : z ^ 2 + (1 - z) ^ 2 ≤ 1 := by nlinarith [hz.1, hz.2]
@@ -554,12 +558,15 @@ theorem photonWaveFunctionSqTRadial_le_add_inv_sq_mul_exp_neg (hα : 0 ≤ αem)
     _ = _ := by ring
 
 /-- Large dipoles are exponentially suppressed in the radial profile of the longitudinal wave
-function: on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0` and `ρ > 0`, it is at most
+function: on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0`, it is at most
 `(2 N_c α_em e_f² / π) (ε + 1/ρ)² exp (-2 ε ρ)`. -/
 theorem photonWaveFunctionSqLRadial_le_add_inv_sq_mul_exp_neg (hα : 0 ≤ αem) (hQ : 0 ≤ Q2)
-    (hz : z ∈ Icc 0 1) (hρ : 0 < ρ) :
+    (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ 2 * Nc * αem * e ^ 2 / π *
       ((photonEpsilon m Q2 z + ρ⁻¹) ^ 2 * exp (-(2 * (photonEpsilon m Q2 z * ρ)))) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · rw [photonWaveFunctionSqLRadial_of_nonpos hρ]
+    positivity
   have hzQ : 0 ≤ z * (1 - z) * Q2 := mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
   have hε : 4 * Q2 * z ^ 2 * (1 - z) ^ 2 ≤ photonEpsilon m Q2 z ^ 2 := by
     rw [photonEpsilon_sq (by positivity)]
@@ -569,74 +576,82 @@ theorem photonWaveFunctionSqLRadial_le_add_inv_sq_mul_exp_neg (hα : 0 ≤ αem)
     (photonEpsilon_nonneg m Q2 z) hρ hε (by norm_num)) (by positivity)
 
 /-- The radial profile of the transverse wave function is bounded by `4 N_c α_em e_f² / (π ρ²)`
-for `α_em ≥ 0` and `ρ > 0`, uniformly in the quark mass and in the momentum fraction `z ∈ [0, 1]`
+for `α_em ≥ 0`, uniformly in the quark mass and in the momentum fraction `z ∈ [0, 1]`
 and the virtuality `Q² ≥ 0`. -/
 theorem photonWaveFunctionSqTRadial_le_one_div_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2)
-    (hz : z ∈ Icc 0 1) (hρ : 0 < ρ) :
-    photonWaveFunctionSqTRadial Nc αem e m Q2 z ρ ≤ 4 * Nc * αem * e ^ 2 / π * (1 / ρ ^ 2) :=
-  (photonWaveFunctionSqTRadial_le_add_inv_sq_mul_exp_neg hα hQ hz hρ).trans (by
-    gcongr
-    exact add_inv_sq_mul_exp_neg_le_one_div_sq (photonEpsilon_nonneg m Q2 z) hρ)
+    (hz : z ∈ Icc 0 1) :
+    photonWaveFunctionSqTRadial Nc αem e m Q2 z ρ ≤ 4 * Nc * αem * e ^ 2 / π * (1 / ρ ^ 2) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · rw [photonWaveFunctionSqTRadial_of_nonpos hρ]
+    positivity
+  refine (photonWaveFunctionSqTRadial_le_add_inv_sq_mul_exp_neg hα hQ hz).trans ?_
+  gcongr
+  exact add_inv_sq_mul_exp_neg_le_one_div_sq (photonEpsilon_nonneg m Q2 z) hρ
 
 /-- The radial profile of the longitudinal wave function is bounded by `2 N_c α_em e_f² / (π ρ²)`
-for `α_em ≥ 0` and `ρ > 0`, uniformly in the quark mass and in the momentum fraction `z ∈ [0, 1]`
+for `α_em ≥ 0`, uniformly in the quark mass and in the momentum fraction `z ∈ [0, 1]`
 and the virtuality `Q² ≥ 0`. -/
 theorem photonWaveFunctionSqLRadial_le_one_div_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2)
-    (hz : z ∈ Icc 0 1) (hρ : 0 < ρ) :
-    photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ 2 * Nc * αem * e ^ 2 / π * (1 / ρ ^ 2) :=
-  (photonWaveFunctionSqLRadial_le_add_inv_sq_mul_exp_neg hα hQ hz hρ).trans (by
-    gcongr
-    exact add_inv_sq_mul_exp_neg_le_one_div_sq (photonEpsilon_nonneg m Q2 z) hρ)
+    (hz : z ∈ Icc 0 1) :
+    photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ 2 * Nc * αem * e ^ 2 / π * (1 / ρ ^ 2) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · rw [photonWaveFunctionSqLRadial_of_nonpos hρ]
+    positivity
+  refine (photonWaveFunctionSqLRadial_le_add_inv_sq_mul_exp_neg hα hQ hz).trans ?_
+  gcongr
+  exact add_inv_sq_mul_exp_neg_le_one_div_sq (photonEpsilon_nonneg m Q2 z) hρ
 
 /-- Large dipoles are exponentially suppressed in the transverse wave function: on the physical
 region `Q² ≥ 0`, `0 ≤ z ≤ 1` and for `α_em ≥ 0`,
 `|Ψ_T|² ≤ (4 N_c α_em e_f² / π) (ε + 1/r)² exp (-2 ε r)`. -/
 theorem photonWaveFunctionSqT_le_add_inv_sq_mul_exp_neg (hα : 0 ≤ αem) (hQ : 0 ≤ Q2)
-    (hz : z ∈ Icc 0 1) (hr : r ≠ 0) :
+    (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqT Nc αem e m Q2 z r ≤ 4 * Nc * αem * e ^ 2 / π *
       ((photonEpsilon m Q2 z + ‖r‖⁻¹) ^ 2 * exp (-(2 * (photonEpsilon m Q2 z * ‖r‖)))) := by
   rw [photonWaveFunctionSqT_eq_radial_norm]
-  exact photonWaveFunctionSqTRadial_le_add_inv_sq_mul_exp_neg hα hQ hz (norm_pos_iff.2 hr)
+  exact photonWaveFunctionSqTRadial_le_add_inv_sq_mul_exp_neg hα hQ hz
 
 /-- Large dipoles are exponentially suppressed in the longitudinal wave function: on the physical
 region `Q² ≥ 0`, `0 ≤ z ≤ 1` and for `α_em ≥ 0`,
 `|Ψ_L|² ≤ (2 N_c α_em e_f² / π) (ε + 1/r)² exp (-2 ε r)`. -/
 theorem photonWaveFunctionSqL_le_add_inv_sq_mul_exp_neg (hα : 0 ≤ αem) (hQ : 0 ≤ Q2)
-    (hz : z ∈ Icc 0 1) (hr : r ≠ 0) :
+    (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ 2 * Nc * αem * e ^ 2 / π *
       ((photonEpsilon m Q2 z + ‖r‖⁻¹) ^ 2 * exp (-(2 * (photonEpsilon m Q2 z * ‖r‖)))) := by
   rw [photonWaveFunctionSqL_eq_radial_norm]
-  exact photonWaveFunctionSqLRadial_le_add_inv_sq_mul_exp_neg hα hQ hz (norm_pos_iff.2 hr)
+  exact photonWaveFunctionSqLRadial_le_add_inv_sq_mul_exp_neg hα hQ hz
 
 /-- The transverse wave function is bounded by `4 N_c α_em e_f² / (π r²)` for `α_em ≥ 0`,
 uniformly in the quark mass and in the momentum fraction `z ∈ [0, 1]` and the virtuality
 `Q² ≥ 0`. -/
-theorem photonWaveFunctionSqT_le_one_div_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
-    (hr : r ≠ 0) :
+theorem photonWaveFunctionSqT_le_one_div_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqT Nc αem e m Q2 z r ≤ 4 * Nc * αem * e ^ 2 / π * (1 / ‖r‖ ^ 2) := by
   rw [photonWaveFunctionSqT_eq_radial_norm]
-  exact photonWaveFunctionSqTRadial_le_one_div_sq hα hQ hz (norm_pos_iff.2 hr)
+  exact photonWaveFunctionSqTRadial_le_one_div_sq hα hQ hz
 
 /-- The longitudinal wave function is bounded by `2 N_c α_em e_f² / (π r²)` for `α_em ≥ 0`,
 uniformly in the quark mass and in the momentum fraction `z ∈ [0, 1]` and the virtuality
 `Q² ≥ 0`. -/
-theorem photonWaveFunctionSqL_le_one_div_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
-    (hr : r ≠ 0) :
+theorem photonWaveFunctionSqL_le_one_div_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ 2 * Nc * αem * e ^ 2 / π * (1 / ‖r‖ ^ 2) := by
   rw [photonWaveFunctionSqL_eq_radial_norm]
-  exact photonWaveFunctionSqLRadial_le_one_div_sq hα hQ hz (norm_pos_iff.2 hr)
+  exact photonWaveFunctionSqLRadial_le_one_div_sq hα hQ hz
 
 /-- The radial profile of the longitudinal wave function in terms of `K_{1/2}`: since
 `K₀(y) ≤ √(π / 2y) exp (-y)`, it is at most `4 N_c α_em e_f² Q² z² (1-z)² exp (-2 ε ρ) / (ε ρ)` for
-`ρ > 0`. Unlike `photonWaveFunctionSqLRadial_le_add_inv_sq_mul_exp_neg` this is integrable against
+`ρ ≥ 0`. Unlike `photonWaveFunctionSqLRadial_le_add_inv_sq_mul_exp_neg` this is integrable against
 `ρ dρ` at the origin. -/
-theorem photonWaveFunctionSqLRadial_le_mul_exp_neg_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hρ : 0 < ρ)
-    (hε : 0 < photonEpsilon m Q2 z) :
+theorem photonWaveFunctionSqLRadial_le_mul_exp_neg_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hρ : 0 ≤ ρ) :
     photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ 4 * Nc * αem * e ^ 2 *
       (Q2 * z ^ 2 * (1 - z) ^ 2) * exp (-(2 * (photonEpsilon m Q2 z * ρ))) /
         (photonEpsilon m Q2 z * ρ) := by
+  rcases (mul_nonneg (photonEpsilon_nonneg m Q2 z) hρ).eq_or_lt with hy | hy
+  · -- At `ε ρ = 0` both sides vanish.
+    rw [← hy, div_zero]
+    rcases mul_eq_zero.1 hy.symm with h | h
+    · rw [photonWaveFunctionSqLRadial_eq_zero_of_photonEpsilon_eq_zero h, Pi.zero_apply]
+    · rw [photonWaveFunctionSqLRadial_of_nonpos h.le]
   set y := photonEpsilon m Q2 z * ρ
-  have hy : 0 < y := mul_pos hε hρ
   have hK := besselK_sq_le_div_mul_exp_neg (ν := 0) (by norm_num) hy
   rw [photonWaveFunctionSqLRadial_def]
   calc 2 * Nc * αem * e ^ 2 / π * (4 * Q2 * z ^ 2 * (1 - z) ^ 2 * besselK 0 y ^ 2)
@@ -650,13 +665,12 @@ theorem photonWaveFunctionSqLRadial_le_mul_exp_neg_div (hα : 0 ≤ αem) (hQ : 
 `|Ψ_L|² ≤ 4 N_c α_em e_f² Q² z² (1-z)² exp (-2 ε r) / (ε r)`. Unlike
 `photonWaveFunctionSqL_le_add_inv_sq_mul_exp_neg` this is integrable against `d²r` at the
 origin. -/
-theorem photonWaveFunctionSqL_le_mul_exp_neg_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hr : r ≠ 0)
-    (hε : 0 < photonEpsilon m Q2 z) :
+theorem photonWaveFunctionSqL_le_mul_exp_neg_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ 4 * Nc * αem * e ^ 2 *
       (Q2 * z ^ 2 * (1 - z) ^ 2) * exp (-(2 * (photonEpsilon m Q2 z * ‖r‖))) /
         (photonEpsilon m Q2 z * ‖r‖) := by
   rw [photonWaveFunctionSqL_eq_radial_norm]
-  exact photonWaveFunctionSqLRadial_le_mul_exp_neg_div hα hQ (norm_pos_iff.2 hr) hε
+  exact photonWaveFunctionSqLRadial_le_mul_exp_neg_div hα hQ (norm_nonneg r)
 
 /-! ### Measurability and integrability -/
 
@@ -700,9 +714,9 @@ protected theorem _root_.Measurable.photonWaveFunctionSqL {X : Type*} [Measurabl
   simp only [photonWaveFunctionSqL_eq_radial_norm]
   exact Measurable.photonWaveFunctionSqLRadial hm hQ hz hr.norm
 
-/-- At fixed positive dipole size, the radial profile of `|Ψ_T|²` is integrable in the momentum
+/-- At fixed dipole size, the radial profile of `|Ψ_T|²` is integrable in the momentum
 fraction. -/
-theorem integrableOn_photonWaveFunctionSqTRadial_momentumFraction (hQ : 0 ≤ Q2) (hρ : 0 < ρ) :
+theorem integrableOn_photonWaveFunctionSqTRadial_momentumFraction (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqTRadial Nc αem e m Q2 z ρ) (Icc 0 1) := by
   simp_rw [photonWaveFunctionSqTRadial_eq_mul (Nc := Nc) (αem := αem) (e := e)]
   have h1 : IntegrableOn (fun z ↦ photonWaveFunctionSqTRadial 1 1 1 m Q2 z ρ) (Icc 0 1) := by
@@ -710,18 +724,18 @@ theorem integrableOn_photonWaveFunctionSqTRadial_momentumFraction (hQ : 0 ≤ Q2
       (4 / π * (1 / ρ ^ 2)) ((ae_restrict_mem measurableSet_Icc).mono fun z hz ↦ ?_)
     rw [Real.norm_of_nonneg (photonWaveFunctionSqTRadial_nonneg zero_le_one)]
     simpa using
-      photonWaveFunctionSqTRadial_le_one_div_sq (Nc := 1) (e := 1) (m := m) zero_le_one hQ hz hρ
+      photonWaveFunctionSqTRadial_le_one_div_sq (Nc := 1) (e := 1) (m := m) zero_le_one hQ hz
   exact h1.const_mul _
 
-/-- At fixed nonzero separation, `|Ψ_T|²` is integrable in the momentum fraction. -/
-theorem integrableOn_photonWaveFunctionSqT_momentumFraction (hQ : 0 ≤ Q2) (hr : r ≠ 0) :
+/-- At fixed separation, `|Ψ_T|²` is integrable in the momentum fraction. -/
+theorem integrableOn_photonWaveFunctionSqT_momentumFraction (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqT Nc αem e m Q2 z r) (Icc 0 1) := by
   simp only [photonWaveFunctionSqT_eq_radial_norm]
-  exact integrableOn_photonWaveFunctionSqTRadial_momentumFraction hQ (norm_pos_iff.2 hr)
+  exact integrableOn_photonWaveFunctionSqTRadial_momentumFraction hQ
 
-/-- At fixed positive dipole size, the radial profile of `|Ψ_L|²` is integrable in the momentum
+/-- At fixed dipole size, the radial profile of `|Ψ_L|²` is integrable in the momentum
 fraction. -/
-theorem integrableOn_photonWaveFunctionSqLRadial_momentumFraction (hQ : 0 ≤ Q2) (hρ : 0 < ρ) :
+theorem integrableOn_photonWaveFunctionSqLRadial_momentumFraction (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ) (Icc 0 1) := by
   simp_rw [photonWaveFunctionSqLRadial_eq_mul (Nc := Nc) (αem := αem) (e := e)]
   have h1 : IntegrableOn (fun z ↦ photonWaveFunctionSqLRadial 1 1 1 m Q2 z ρ) (Icc 0 1) := by
@@ -729,14 +743,14 @@ theorem integrableOn_photonWaveFunctionSqLRadial_momentumFraction (hQ : 0 ≤ Q2
       (2 / π * (1 / ρ ^ 2)) ((ae_restrict_mem measurableSet_Icc).mono fun z hz ↦ ?_)
     rw [Real.norm_of_nonneg (photonWaveFunctionSqLRadial_nonneg zero_le_one hQ)]
     simpa using
-      photonWaveFunctionSqLRadial_le_one_div_sq (Nc := 1) (e := 1) (m := m) zero_le_one hQ hz hρ
+      photonWaveFunctionSqLRadial_le_one_div_sq (Nc := 1) (e := 1) (m := m) zero_le_one hQ hz
   exact h1.const_mul _
 
-/-- At fixed nonzero separation, `|Ψ_L|²` is integrable in the momentum fraction. -/
-theorem integrableOn_photonWaveFunctionSqL_momentumFraction (hQ : 0 ≤ Q2) (hr : r ≠ 0) :
+/-- At fixed separation, `|Ψ_L|²` is integrable in the momentum fraction. -/
+theorem integrableOn_photonWaveFunctionSqL_momentumFraction (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqL Nc αem e m Q2 z r) (Icc 0 1) := by
   simp only [photonWaveFunctionSqL_eq_radial_norm]
-  exact integrableOn_photonWaveFunctionSqLRadial_momentumFraction hQ (norm_pos_iff.2 hr)
+  exact integrableOn_photonWaveFunctionSqLRadial_momentumFraction hQ
 
 /-- `|Ψ_L|²` is integrable over the transverse plane: `K₀` diverges only logarithmically at
 the origin. -/
@@ -767,11 +781,14 @@ theorem integrable_photonWaveFunctionSqL :
         field_simp
 
 /-- The `1 / ρ²` behaviour of the radial profile of `|Ψ_T|²` at small `ρ` is sharp: once `ε > 0`,
-it is at least `(N_c α_em e_f² / π) exp (-2 ε ρ) / ρ²` for `ρ > 0`, from `exp (-y) / y < K₁(y)`. -/
+it is at least `(N_c α_em e_f² / π) exp (-2 ε ρ) / ρ²` for `ρ ≥ 0`, from `exp (-y) / y < K₁(y)`. -/
 theorem mul_exp_neg_div_sq_le_photonWaveFunctionSqTRadial (hα : 0 ≤ αem)
-    (hε : 0 < photonEpsilon m Q2 z) (hρ : 0 < ρ) :
+    (hε : 0 < photonEpsilon m Q2 z) (hρ₀ : 0 ≤ ρ) :
     Nc * αem * e ^ 2 / π * (exp (-(2 * (photonEpsilon m Q2 z * ρ))) / ρ ^ 2) ≤
       photonWaveFunctionSqTRadial Nc αem e m Q2 z ρ := by
+  rcases hρ₀.eq_or_lt with rfl | hρ
+  · rw [photonWaveFunctionSqTRadial_of_nonpos le_rfl]
+    simp
   set ε := photonEpsilon m Q2 z
   have hK2 := (exp_neg_div_sq_lt_sq_mul_besselK_one_sq hε hρ).le
   have hzz : 1 / 2 ≤ z ^ 2 + (1 - z) ^ 2 := by nlinarith [sq_nonneg (2 * z - 1)]
@@ -787,11 +804,11 @@ theorem mul_exp_neg_div_sq_le_photonWaveFunctionSqTRadial (hα : 0 ≤ αem)
 /-- The `1 / r²` behaviour of `|Ψ_T|²` at small `r` is sharp: once `ε > 0`,
 `(N_c α_em e_f² / π) exp (-2 ε r) / r² ≤ |Ψ_T|²`, from `exp (-y) / y < K₁(y)`. -/
 theorem mul_exp_neg_div_sq_le_photonWaveFunctionSqT (hα : 0 ≤ αem)
-    (hε : 0 < photonEpsilon m Q2 z) (hr : r ≠ 0) :
+    (hε : 0 < photonEpsilon m Q2 z) :
     Nc * αem * e ^ 2 / π * (exp (-(2 * (photonEpsilon m Q2 z * ‖r‖))) / ‖r‖ ^ 2) ≤
       photonWaveFunctionSqT Nc αem e m Q2 z r := by
   rw [photonWaveFunctionSqT_eq_radial_norm]
-  exact mul_exp_neg_div_sq_le_photonWaveFunctionSqTRadial hα hε (norm_pos_iff.2 hr)
+  exact mul_exp_neg_div_sq_le_photonWaveFunctionSqTRadial hα hε (norm_nonneg r)
 
 /-- For nonzero `N_c`, `α_em` and `e_f`, `|Ψ_T|²` is **not** integrable over the transverse plane
 once `ε > 0`: by
@@ -823,7 +840,7 @@ theorem not_integrable_photonWaveFunctionSqT [NeZero Nc] (hα : αem ≠ 0) (he 
       gcongr
       nlinarith [mem_ball_zero_iff.1 hr]
     have hf : π⁻¹ * (exp (-(2 * (ε * ‖r‖))) / ‖r‖ ^ 2) ≤ photonWaveFunctionSqT 1 1 1 m Q2 z r := by
-      simpa using mul_exp_neg_div_sq_le_photonWaveFunctionSqT (Nc := 1) (e := 1) zero_le_one hε hr0
+      simpa using mul_exp_neg_div_sq_le_photonWaveFunctionSqT (Nc := 1) (e := 1) zero_le_one hε
     have hmono : π⁻¹ * (exp (-(2 * ε)) / ‖r‖ ^ 2) ≤ π⁻¹ * (exp (-(2 * (ε * ‖r‖))) / ‖r‖ ^ 2) := by
       gcongr
     calc ‖r‖ ^ (-2 : ℝ) = π * exp (2 * ε) * (π⁻¹ * (exp (-(2 * ε)) / ‖r‖ ^ 2)) := by
@@ -939,17 +956,22 @@ theorem continuousOn_photonWaveFunctionSqL :
 continuous in the virtuality at `Q² = 0`, so as `Q² → 0` it tends to its real-photon value
 `photonWaveFunctionSqT_zero_virtuality`, which is positive (`photonWaveFunctionSqT_pos`) for
 `N_c ≠ 0`, `α_em > 0`, `e_f ≠ 0` and `r ≠ 0`. -/
-theorem continuousAt_photonWaveFunctionSqT_zero_virtuality (hm : m ≠ 0) (hr : r ≠ 0) :
-    ContinuousAt (fun Q2 ↦ photonWaveFunctionSqT Nc αem e m Q2 z r) 0 :=
-  ContinuousAt.photonWaveFunctionSqT continuousAt_const continuousAt_id continuousAt_const
+theorem continuousAt_photonWaveFunctionSqT_zero_virtuality (hm : m ≠ 0) :
+    ContinuousAt (fun Q2 ↦ photonWaveFunctionSqT Nc αem e m Q2 z r) 0 := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp only [photonWaveFunctionSqT_zero_separation]
+    exact continuousAt_const
+  exact ContinuousAt.photonWaveFunctionSqT continuousAt_const continuousAt_id continuousAt_const
     continuousAt_const (by simpa using hm) hr
 
 /-- The radial profile of the longitudinal wave function vanishes like `√Q²` as `Q² → 0`, uniformly
-in the quark mass: on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0` and `ρ > 0`, it is
+in the quark mass: on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0` and `ρ ≥ 0`, it is
 at most `N_c α_em e_f² √(z (1 - z) Q²) / ρ`. -/
 theorem photonWaveFunctionSqLRadial_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
-    (hρ : 0 < ρ) :
+    (hρ₀ : 0 ≤ ρ) :
     photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ Nc * αem * e ^ 2 * √(z * (1 - z) * Q2) / ρ := by
+  rcases hρ₀.eq_or_lt with rfl | hρ
+  · rw [photonWaveFunctionSqLRadial_of_nonpos le_rfl, div_zero]
   set ε := photonEpsilon m Q2 z
   set w := z * (1 - z) * Q2
   have hw : 0 ≤ w := mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
@@ -968,7 +990,7 @@ theorem photonWaveFunctionSqLRadial_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 �
       _ ≤ √w / 4 * ε := by nlinarith [sqrt_nonneg w]
   calc photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ
       ≤ 4 * Nc * αem * e ^ 2 * (Q2 * z ^ 2 * (1 - z) ^ 2) * exp (-(2 * (ε * ρ))) /
-          (ε * ρ) := photonWaveFunctionSqLRadial_le_mul_exp_neg_div hα hQ hρ h
+          (ε * ρ) := photonWaveFunctionSqLRadial_le_mul_exp_neg_div hα hQ hρ.le
     _ ≤ 4 * Nc * αem * e ^ 2 * (Q2 * z ^ 2 * (1 - z) ^ 2) / (ε * ρ) := by
         gcongr ?_ / _
         have := mul_pos h hρ
@@ -981,17 +1003,15 @@ theorem photonWaveFunctionSqLRadial_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 �
 /-- The longitudinal wave function vanishes like `√Q²` as `Q² → 0`, uniformly in the quark mass: on
 the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1` and for `α_em ≥ 0`,
 `|Ψ_L|² ≤ N_c α_em e_f² √(z (1 - z) Q²) / r`. -/
-theorem photonWaveFunctionSqL_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
-    (hr : r ≠ 0) :
+theorem photonWaveFunctionSqL_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ Nc * αem * e ^ 2 * √(z * (1 - z) * Q2) / ‖r‖ := by
   rw [photonWaveFunctionSqL_eq_radial_norm]
-  exact photonWaveFunctionSqLRadial_le_mul_sqrt_div hα hQ hz (norm_pos_iff.2 hr)
+  exact photonWaveFunctionSqLRadial_le_mul_sqrt_div hα hQ hz (norm_nonneg r)
 
 /-- The real-photon limit of the longitudinal wave function: `|Ψ_L|²` is continuous from the right
 in the virtuality at `Q² = 0`, so as `Q² → 0⁺` it tends to its real-photon value `0`
 (`photonWaveFunctionSqL_zero_virtuality`), for every quark mass including `m = 0`. -/
-theorem continuousWithinAt_photonWaveFunctionSqL_zero_virtuality (hz : z ∈ Icc 0 1)
-    (hr : r ≠ 0) :
+theorem continuousWithinAt_photonWaveFunctionSqL_zero_virtuality (hz : z ∈ Icc 0 1) :
     ContinuousWithinAt (fun Q2 ↦ photonWaveFunctionSqL Nc αem e m Q2 z r) (Ici 0) 0 := by
   rw [ContinuousWithinAt, photonWaveFunctionSqL_zero_virtuality]
   simp_rw [photonWaveFunctionSqL_eq_mul (Nc := Nc) (αem := αem) (e := e)]
@@ -1008,7 +1028,7 @@ theorem continuousWithinAt_photonWaveFunctionSqL_zero_virtuality (hz : z ∈ Icc
     exact photonWaveFunctionSqL_nonneg zero_le_one hQ
   · filter_upwards [self_mem_nhdsWithin] with Q2 (hQ : 0 ≤ Q2)
     simpa using
-      photonWaveFunctionSqL_le_mul_sqrt_div (Nc := 1) (e := 1) (m := m) zero_le_one hQ hz hr
+      photonWaveFunctionSqL_le_mul_sqrt_div (Nc := 1) (e := 1) (m := m) zero_le_one hQ hz
 
 end SmallX
 end QFT
