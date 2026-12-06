@@ -10,6 +10,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.MemLp
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Integral.ExpDecay
 
 /-!
 # The deuteron radial wave function and the d-state probability
