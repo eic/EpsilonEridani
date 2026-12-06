@@ -254,11 +254,17 @@ partial-wave S-matrix is unitary iff the imaginary part `ℑ T⁻¹ = (T⁻¹ - 
 theorem sMatrix_mem_unitaryGroup_iff_imaginaryPart {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i)
     {T : Matrix n n ℂ} (hT : IsUnit T.det) :
     sMatrix ρ T ∈ unitaryGroup n ℂ ↔ (ℑ T⁻¹ : Matrix n n ℂ) = -phaseSpaceMatrix ρ := by
-  have hc : -I * ((2⁻¹ : ℝ) : ℂ) ≠ 0 := by simp
-  have hi : (-I * ((2⁻¹ : ℝ) : ℂ))⁻¹ = 2 * I := by simp
-  -- `ℑ T⁻¹ = (-i / 2) • (T⁻¹ - (T⁻¹)ᴴ)`, and `-i / 2` is invertible with inverse `2 i`.
-  rw [sMatrix_mem_unitaryGroup_iff_inv hρ hT, imaginaryPart_apply_coe, star_eq_conjTranspose,
-    ← Complex.coe_smul, smul_smul, ← eq_inv_smul_iff₀ hc, hi, smul_neg, neg_smul]
+  -- `ℑ T⁻¹ = -i • 2⁻¹ • (T⁻¹ - (T⁻¹)ᴴ)`; each direction substitutes the hypothesis and leaves
+  -- scalar identities, which hold since `(-i / 2) (2 i) = 1`, i.e. `i² = -1`.
+  rw [sMatrix_mem_unitaryGroup_iff_inv hρ hT, imaginaryPart_apply_coe, star_eq_conjTranspose]
+  constructor <;> intro h
+  · rw [h]
+    match_scalars
+    linear_combination I_sq
+  · rw [neg_eq_iff_eq_neg.1 h.symm]
+    match_scalars
+    · linear_combination I_sq
+    · linear_combination -I_sq
 
 /-- **Unitarity as Hermiticity of `T⁻¹ + i ρ`.** For positive phase-space factors and an
 invertible `T`, the partial-wave S-matrix is unitary iff `T⁻¹ + i ρ` is Hermitian; this Hermitian
@@ -266,7 +272,8 @@ matrix is the inverse of the K-matrix. -/
 theorem sMatrix_mem_unitaryGroup_iff_isHermitian {ρ : n → ℝ} (hρ : ∀ i, 0 < ρ i)
     {T : Matrix n n ℂ} (hT : IsUnit T.det) :
     sMatrix ρ T ∈ unitaryGroup n ℂ ↔ (T⁻¹ + I • phaseSpaceMatrix ρ).IsHermitian := by
-  rw [sMatrix_mem_unitaryGroup_iff_inv hρ hT, IsHermitian, conjTranspose_add, conjTranspose_smul,
+  rw [sMatrix_mem_unitaryGroup_iff_inv hρ hT, isHermitian_iff_isSelfAdjoint, isSelfAdjoint_iff,
+    star_eq_conjTranspose, conjTranspose_add, conjTranspose_smul,
     (isHermitian_phaseSpaceMatrix ρ).eq, star_def, conj_I]
   constructor <;> intro h <;> linear_combination (norm := module) -h
 
