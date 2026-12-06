@@ -73,9 +73,19 @@ The results are the analytic properties a dipole cross section is integrated aga
 Every statement about `|Ψ_T|²` or `|Ψ_L|²` below is first proved for the radial profile, under the
 name with `Radial` appended to the wave function (for instance
 `photonWaveFunctionSqTRadial_le_one_div_sq`, `ContinuousAt.photonWaveFunctionSqLRadial`), with the
-dipole size `ρ` in place of `‖r‖` and `0 < ρ` in place of `r ≠ 0`. The statement for the vector
-form then follows at `ρ = ‖r‖` (`photonWaveFunctionSqTRadial_norm`). At `ρ ≤ 0` the profiles take
-the junk value `0` (`photonWaveFunctionSqTRadial_of_nonpos`).
+dipole size `ρ` in place of `‖r‖` and `0 < ρ` in place of `r ≠ 0`, except the statements that exist
+only in the vector form: the radiality `photonWaveFunctionSqT_eq_comp_norm` and
+`photonWaveFunctionSqL_eq_comp_norm`, the integrability in the momentum fraction
+`integrableOn_photonWaveFunctionSqT_momentumFraction` and
+`integrableOn_photonWaveFunctionSqL_momentumFraction`, the integrability of `|Ψ_L|²` over the
+transverse plane `integrable_photonWaveFunctionSqL` and the non-integrability of `|Ψ_T|²`
+`not_integrable_photonWaveFunctionSqT`, the joint continuity `continuousAt_photonWaveFunctionSqT`
+and `continuousAt_photonWaveFunctionSqL`, the continuity in the separation
+`continuousOn_photonWaveFunctionSqT` and `continuousOn_photonWaveFunctionSqL`, and the real-photon
+limits `continuousAt_photonWaveFunctionSqT_zero_virtuality` and
+`continuousWithinAt_photonWaveFunctionSqL_zero_virtuality`. The statement for the vector form then
+follows at `ρ = ‖r‖` (`photonWaveFunctionSqTRadial_norm`). At `ρ ≤ 0` the profiles take the junk
+value `0` (`photonWaveFunctionSqTRadial_of_nonpos`).
 
 * `photonWaveFunctionSqT_zero_virtuality`, `photonWaveFunctionSqL_zero_virtuality`,
   `photonWaveFunctionSqT_zero_mass`, `photonWaveFunctionSqL_zero_mass`,
