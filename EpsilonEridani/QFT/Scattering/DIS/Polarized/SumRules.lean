@@ -41,8 +41,8 @@ moments `Γ₁(Q²) = ∫₀¹ dx g₁(x, Q²)` and `Γ₂(Q²) = ∫₀¹ dx g�
   sum rule (`burkhardtCottingham_wandzuraWilczek`). Every moment is conditional on
   `WandzuraWilczekAssumptions`, whose one field `prod_integrable` is the product-measure
   integrability that Fubini needs. It implies the one-dimensional integrability of `g₁` and of
-  the tail on `[0, 1]` but does not follow from them. The weight `xⁿ` needs nothing further,
-  since it is bounded by `1` on `[0, 1]`.
+  the tail on `[0, 1]`. The weight `xⁿ` needs nothing further, since it is bounded by `1` on
+  `[0, 1]`.
 
 ## iii. Table of contents
 
@@ -200,8 +200,7 @@ integrability of `g₁` and of the tail on `[0, 1]` are not separate fields: bot
 structure WandzuraWilczekAssumptions (G : StructureFunctions) (Q2 : ℝ) : Prop where
   /-- The integrand of the double integral is integrable for the product measure on
   `[0, 1] × [0, 1]`. This is exactly the hypothesis that licenses the Fubini swap
-  `∫₀¹ dx ∫_x¹ dy = ∫₀¹ dy ∫₀^y dx`; it is not implied by the one-dimensional integrability of
-  `g₁` and of the tail on `[0, 1]`. -/
+  `∫₀¹ dx ∫_x¹ dy = ∫₀¹ dy ∫₀^y dx`. -/
   prod_integrable :
     MeasureTheory.Integrable
       (fun p : ℝ × ℝ => if p.1 < p.2 then G.g1 p.2 Q2 / p.2 else 0)
