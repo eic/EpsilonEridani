@@ -52,11 +52,11 @@ The results are the analytic properties a dipole cross section is integrated aga
 * both are measurable in all their variables, and jointly continuous in `(m_f, Q², z, r)` where
   `ε > 0` and `r ≠ 0`; in particular the massless limit of either exists at `Q² > 0` and
   `0 < z < 1`;
-* the real-photon limit: as `Q² → 0` the longitudinal wave function vanishes like `√Q²`
-  uniformly in the quark mass (including `m_f = 0`, where `ε → 0`), while for `m_f ≠ 0` the
-  transverse one tends to its value
-  `(2 N_c α_em e_f² / π) m_f² [(z² + (1-z)²) K₁(|m_f| r)² + K₀(|m_f| r)²]` at `Q² = 0`, which is
-  positive for `N_c ≠ 0`, `α_em > 0`, `e_f ≠ 0` and `r ≠ 0`.
+* the real-photon limit: as `Q² → 0` the longitudinal wave function vanishes at least as
+  fast as `√Q²` (`photonWaveFunctionSqL_le_mul_sqrt_div`), uniformly in the quark mass
+  (including `m_f = 0`, where `ε → 0`), while for `m_f ≠ 0` the transverse one tends to its
+  value `(2 N_c α_em e_f² / π) m_f² [(z² + (1-z)²) K₁(|m_f| r)² + K₀(|m_f| r)²]` at `Q² = 0`,
+  which is positive for `N_c ≠ 0`, `α_em > 0`, `e_f ≠ 0` and `r ≠ 0`.
 
 ## Main definitions
 
@@ -117,7 +117,7 @@ value `0` (`photonWaveFunctionSqTRadial_of_nonpos`), so the upper bounds and the
   separation away from `r = 0`.
 * `continuousAt_photonWaveFunctionSqT_zero_virtuality`,
   `continuousWithinAt_photonWaveFunctionSqL_zero_virtuality`: the real-photon limit, with the rate
-  `photonWaveFunctionSqL_le_mul_sqrt_div`.
+  bound `photonWaveFunctionSqL_le_mul_sqrt_div`.
 
 ## References
 
@@ -968,9 +968,9 @@ theorem continuousAt_photonWaveFunctionSqT_zero_virtuality (hm : m ≠ 0) :
   exact ContinuousAt.photonWaveFunctionSqT continuousAt_const continuousAt_id continuousAt_const
     continuousAt_const (by simpa using hm) hr
 
-/-- The radial profile of the longitudinal wave function vanishes like `√Q²` as `Q² → 0`, uniformly
-in the quark mass: on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0` and `ρ ≥ 0`, it is
-at most `N_c α_em e_f² √(z (1 - z) Q²) / ρ`. -/
+/-- The radial profile of the longitudinal wave function is bounded by
+`N_c α_em e_f² √(z (1 - z) Q²) / ρ` on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0`
+and `ρ ≥ 0`, so it vanishes at least as fast as `√Q²` as `Q² → 0`, uniformly in the quark mass. -/
 theorem photonWaveFunctionSqLRadial_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
     (hρ₀ : 0 ≤ ρ) :
     photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ Nc * αem * e ^ 2 * √(z * (1 - z) * Q2) / ρ := by
@@ -1004,9 +1004,9 @@ theorem photonWaveFunctionSqLRadial_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 �
     _ ≤ 4 * Nc * αem * e ^ 2 * (√w / 4) / ρ := by gcongr
     _ = Nc * αem * e ^ 2 * √w / ρ := by ring
 
-/-- The longitudinal wave function vanishes like `√Q²` as `Q² → 0`, uniformly in the quark mass: on
-the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1` and for `α_em ≥ 0`,
-`|Ψ_L|² ≤ N_c α_em e_f² √(z (1 - z) Q²) / r`. -/
+/-- The longitudinal wave function is bounded by `N_c α_em e_f² √(z (1 - z) Q²) / r` on the
+physical region `Q² ≥ 0`, `0 ≤ z ≤ 1` and for `α_em ≥ 0`, so it vanishes at least as fast as
+`√Q²` as `Q² → 0`, uniformly in the quark mass. -/
 theorem photonWaveFunctionSqL_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ Nc * αem * e ^ 2 * √(z * (1 - z) * Q2) / ‖r‖ := by
   rw [photonWaveFunctionSqL_eq_radial_norm]
@@ -1023,7 +1023,7 @@ theorem continuousWithinAt_photonWaveFunctionSqL_zero_virtuality (hz : z ∈ Icc
   simp_rw [photonWaveFunctionSqL_eq_mul (Nc := Nc) (αem := αem) (e := e)]
   suffices h : Tendsto (fun Q2 ↦ photonWaveFunctionSqL 1 1 1 m Q2 z r) (𝓝[≥] 0) (𝓝 0) by
     simpa using h.const_mul (Nc * αem * e ^ 2 : ℝ)
-  -- Squeeze between `0` and the rate `photonWaveFunctionSqL_le_mul_sqrt_div`.
+  -- Squeeze between `0` and the rate bound `photonWaveFunctionSqL_le_mul_sqrt_div`.
   have hlim : Tendsto (fun Q2 ↦ √(z * (1 - z) * Q2) / ‖r‖) (𝓝[≥] 0) (𝓝 0) := by
     have : Tendsto (fun Q2 ↦ √(z * (1 - z) * Q2) / ‖r‖) (𝓝 0)
         (𝓝 (√(z * (1 - z) * 0) / ‖r‖)) :=
