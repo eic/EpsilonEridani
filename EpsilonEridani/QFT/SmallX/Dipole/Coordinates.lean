@@ -264,7 +264,7 @@ def ofSizeImpactParameter (r b : EuclideanSpace ℝ (Fin 2)) : Dipole :=
   ext1 <;> simp
 
 /-- The diagonal dipole at `b` is the dipole of zero size at impact parameter `b`. -/
-lemma ofSizeImpactParameter_zero_left (b : EuclideanSpace ℝ (Fin 2)) :
+@[simp] lemma ofSizeImpactParameter_zero_left (b : EuclideanSpace ℝ (Fin 2)) :
     ofSizeImpactParameter 0 b = ⟨b, b⟩ := by
   ext1 <;> simp
 

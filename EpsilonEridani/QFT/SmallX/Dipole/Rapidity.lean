@@ -196,15 +196,16 @@ lemma log_le_rapidity_xBj {g : Bilin V} {K : DisKinematics V} (h : BasicAssumpti
     (x₀ : ℝ) : Real.log x₀ ≤ rapidity x₀ (K.xBj g) :=
   log_le_rapidity x₀ h.xBj_pos h.xBj_le_one
 
-/-- On the physical region of deep-inelastic scattering, ordering two configurations by the
-rapidity of their Bjorken variables reverses their ordering in `x`. -/
+/-- On the physical region of deep-inelastic scattering and for a reference `x₀ ≠ 0`, ordering two
+configurations by the rapidity of their Bjorken variables reverses their ordering in `xBj`. -/
 lemma rapidity_xBj_lt_rapidity_xBj_iff_gt {g g' : Bilin V} {K K' : DisKinematics V}
     (h : BasicAssumptions g K) (h' : BasicAssumptions g' K') {x₀ : ℝ} (hx₀ : x₀ ≠ 0) :
     rapidity x₀ (K.xBj g) < rapidity x₀ (K'.xBj g') ↔ K'.xBj g' < K.xBj g :=
   rapidity_lt_rapidity_iff_gt hx₀ h.xBj_pos h'.xBj_pos
 
-/-- On the physical region of deep-inelastic scattering, the non-strict ordering of two
-configurations by the rapidity of their Bjorken variables reverses their ordering in `x`. -/
+/-- On the physical region of deep-inelastic scattering and for a reference `x₀ ≠ 0`, the
+non-strict ordering of two configurations by the rapidity of their Bjorken variables reverses
+their ordering in `xBj`. -/
 lemma rapidity_xBj_le_rapidity_xBj_iff_ge {g g' : Bilin V} {K K' : DisKinematics V}
     (h : BasicAssumptions g K) (h' : BasicAssumptions g' K') {x₀ : ℝ} (hx₀ : x₀ ≠ 0) :
     rapidity x₀ (K.xBj g) ≤ rapidity x₀ (K'.xBj g') ↔ K'.xBj g' ≤ K.xBj g :=
