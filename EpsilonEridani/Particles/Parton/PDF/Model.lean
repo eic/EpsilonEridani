@@ -328,8 +328,8 @@ lemma mellinMoment_momentMatchedExponentTwoModelPdf (n : ℕ) (i : ι) (Q2 : ℝ
     mellinMoment (momentMatchedExponentTwoModelPdf ι) n i Q2 = 4 * (2 * (n : ℝ) + 3) /
       (((n : ℝ) + 1) * ((n : ℝ) + 2) * ((n : ℝ) + 3) * ((n : ℝ) + 4)) := by
   rw [momentMatchedExponentTwoModelPdf, mellinMoment_add
-    (((regularity_modelPdf _ 0 2).weight _).momentIntegrable n i Q2).integrableOn
-    (((regularity_modelPdf _ 1 2).weight _).momentIntegrable n i Q2).integrableOn,
+    (((regularity_modelPdf _ 0 2).weight _).momentIntegrable n i Q2).intervalIntegrable
+    (((regularity_modelPdf _ 1 2).weight _).momentIntegrable n i Q2).intervalIntegrable,
     mellinMoment_weight, mellinMoment_weight, mellinMoment_modelPdf_succ_left,
     mellinMoment_modelPdf_zero_two, mellinMoment_modelPdf_zero_two]
   push_cast
