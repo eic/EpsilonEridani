@@ -431,7 +431,7 @@ theorem besselK_sq_le_div_mul_exp_neg {ν : ℝ} (hν : |ν| ≤ 1 / 2) {x : ℝ
   calc besselK ν x ^ 2 ≤ (√(π / (2 * x)) * exp (-x)) ^ 2 :=
         pow_le_pow_left₀ (besselK_nonneg _ _) (besselK_le_sqrt_mul_exp_neg hν x) 2
     _ = π / (2 * x) * exp (-(2 * x)) := by
-        rw [mul_pow, sq_sqrt (by positivity), ← exp_nat_mul, Nat.cast_ofNat, mul_neg]
+        rw [mul_pow, sq_sqrt (by positivity), sq (exp _), ← exp_add, ← neg_add, ← two_mul]
 
 /-! ### Behaviour at the origin -/
 
@@ -509,7 +509,7 @@ theorem exp_neg_div_lt_mul_besselK_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
 theorem exp_neg_div_sq_lt_sq_mul_besselK_one_sq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     exp (-(2 * (a * b))) / b ^ 2 < a ^ 2 * besselK 1 (a * b) ^ 2 := by
   calc exp (-(2 * (a * b))) / b ^ 2 = (exp (-(a * b)) / b) ^ 2 := by
-        rw [div_pow, ← exp_nat_mul, Nat.cast_ofNat, mul_neg]
+        rw [div_pow, sq (exp _), ← exp_add, ← neg_add, ← two_mul]
     _ < (a * besselK 1 (a * b)) ^ 2 :=
         pow_lt_pow_left₀ (exp_neg_div_lt_mul_besselK_one ha hb) (by positivity) two_ne_zero
     _ = a ^ 2 * besselK 1 (a * b) ^ 2 := mul_pow _ _ _
@@ -540,7 +540,7 @@ theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (ha : 0 ≤ a)
         pow_le_pow_left₀ (mul_nonneg ha (besselK_nonneg _ _))
           (mul_besselK_one_le_add_inv_mul_exp_neg ha hb) 2
     _ = (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) := by
-        rw [mul_pow, ← exp_nat_mul, Nat.cast_ofNat, mul_neg]
+        rw [mul_pow, sq (exp _), ← exp_add, ← neg_add, ← two_mul]
 
 /-- `K₁` has a simple pole of unit residue at the origin: `x K₁(x) → 1` as `x → 0⁺`. -/
 theorem tendsto_mul_besselK_one_nhdsGT_zero :

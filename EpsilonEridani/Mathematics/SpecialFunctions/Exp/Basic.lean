@@ -50,7 +50,7 @@ theorem add_inv_mul_exp_neg_le_inv {a b : ℝ} (hb : 0 < b) :
 theorem add_inv_sq_mul_exp_neg_le_one_div_sq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
     (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) ≤ 1 / b ^ 2 := by
   calc (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) = ((a + b⁻¹) * exp (-(a * b))) ^ 2 := by
-        rw [mul_pow, ← exp_nat_mul, Nat.cast_ofNat, mul_neg]
+        rw [mul_pow, sq (exp _), ← exp_add, ← neg_add, ← two_mul]
     _ ≤ b⁻¹ ^ 2 := pow_le_pow_left₀ (by positivity) (add_inv_mul_exp_neg_le_inv hb) 2
     _ = 1 / b ^ 2 := by rw [inv_pow, one_div]
 
