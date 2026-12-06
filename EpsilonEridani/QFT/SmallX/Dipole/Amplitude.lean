@@ -67,9 +67,9 @@ dipole amplitude and its unitarity bound.
 
 ## Main results
 
-- `Matrix.PosSemidef.one_sub_mem_Icc_zero_two`: colour transparency and a positive-semidefinite
-  S-matrix give `N x y ∈ [0, 2]`, for a kernel on an arbitrary index type.
-- `Matrix.IsHermitian.one_sub_apply_comm`: a Hermitian S-matrix `1 - N` forces the
+- `SmallX.mem_Icc_zero_two_of_posSemidef_dipoleSMatrix`: colour transparency and a
+  positive-semidefinite S-matrix give `N x y ∈ [0, 2]`, for a kernel on an arbitrary index type.
+- `SmallX.apply_comm_of_isHermitian_dipoleSMatrix`: a Hermitian S-matrix `1 - N` forces the
   kernel `N` to be symmetric, for a kernel on an arbitrary index type.
 - `SmallX.IsAdmissible.apply_comm`: an admissible amplitude is symmetric in its endpoints.
 - `SmallX.IsAdmissible.mem_Icc`: the unitarity bound `N x y ∈ [0, 1]`, whose lower half is
@@ -102,30 +102,11 @@ def dipoleSMatrix {α : Type*} (N : α → α → ℝ) : Matrix α α ℝ :=
 @[simp] lemma dipoleSMatrix_apply {α : Type*} (N : α → α → ℝ) (x y : α) :
     dipoleSMatrix N x y = 1 - N x y := (rfl)
 
-/-- A dipole amplitude `N x y` at fixed rapidity, for a quark at `x` and an antiquark at `y`, is
-*admissible* when it is colour transparent, its S-matrix `1 - N` is a positive-semidefinite
-kernel on the transverse plane, and its S-matrix is non-negative. -/
-structure IsAdmissible (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ) : Prop where
-  /-- Colour transparency: a dipole of zero size does not scatter. -/
-  apply_self (x : EuclideanSpace ℝ (Fin 2)) : N x x = 0
-  /-- The dipole S-matrix `1 - N` is a positive-semidefinite kernel. -/
-  posSemidef_one_sub : (dipoleSMatrix N).PosSemidef
-  /-- The dipole S-matrix `1 - N` is non-negative. -/
-  le_one (x y : EuclideanSpace ℝ (Fin 2)) : N x y ≤ 1
-
-end SmallX
-end QFT
-end EpsilonEridani
-
-namespace Matrix.PosSemidef
-
-open EpsilonEridani.QFT.SmallX
-
 /-- Colour transparency at the two endpoints `x` and `y` and a positive-semidefinite
 S-matrix `1 - N` give `N x y ∈ [0, 2]`: the S-matrix is `1` on the diagonal at `x` and `y`,
 so the entry between them has modulus at most one. The kernel may live on an arbitrary index
 type; no structure of the transverse plane enters. -/
-theorem one_sub_mem_Icc_zero_two {α : Type*} {N : α → α → ℝ}
+theorem mem_Icc_zero_two_of_posSemidef_dipoleSMatrix {α : Type*} {N : α → α → ℝ}
     (hS : (dipoleSMatrix N).PosSemidef) {x y : α} (hx : N x x = 0)
     (hy : N y y = 0) : N x y ∈ Set.Icc (0 : ℝ) 2 := by
   have h := hS.norm_le_one_of_apply_self_eq_one (a := x) (b := y) (by simp [hx])
@@ -133,22 +114,29 @@ theorem one_sub_mem_Icc_zero_two {α : Type*} {N : α → α → ℝ}
   rw [dipoleSMatrix_apply, Real.norm_eq_abs, abs_le] at h
   constructor <;> linarith [h.1, h.2]
 
-end Matrix.PosSemidef
-
-namespace Matrix.IsHermitian
-
-open EpsilonEridani.QFT.SmallX
-
 /-- A Hermitian S-matrix `1 - N` forces the kernel `N` to be symmetric: over `ℝ` a Hermitian
 matrix is symmetric. The kernel may live on an arbitrary index type; no structure of the
 transverse plane enters. -/
-theorem one_sub_apply_comm {α : Type*} {N : α → α → ℝ}
+theorem apply_comm_of_isHermitian_dipoleSMatrix {α : Type*} {N : α → α → ℝ}
     (hS : (dipoleSMatrix N).IsHermitian) (x y : α) : N x y = N y x := by
   have h := hS.apply x y
   simp only [dipoleSMatrix_apply, star_trivial] at h
   linarith
 
-end Matrix.IsHermitian
+/-- A dipole amplitude `N x y` at fixed rapidity, for a quark at `x` and an antiquark at `y`, is
+*admissible* when it is colour transparent, its S-matrix `1 - N` is a positive-semidefinite
+kernel on the transverse plane, and its S-matrix is non-negative. -/
+structure IsAdmissible (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ) : Prop where
+  /-- Colour transparency: a dipole of zero size does not scatter. -/
+  apply_self (x : EuclideanSpace ℝ (Fin 2)) : N x x = 0
+  /-- The dipole S-matrix `1 - N` is a positive-semidefinite kernel. -/
+  posSemidef_dipoleSMatrix : (dipoleSMatrix N).PosSemidef
+  /-- The dipole S-matrix `1 - N` is non-negative. -/
+  le_one (x y : EuclideanSpace ℝ (Fin 2)) : N x y ≤ 1
+
+end SmallX
+end QFT
+end EpsilonEridani
 
 namespace EpsilonEridani
 namespace QFT
@@ -163,20 +151,20 @@ namespace IsAdmissible
 
 /-- An admissible amplitude is symmetric under exchange of the quark and antiquark positions.
 This needs only that the S-matrix is Hermitian, which its positive semidefiniteness provides;
-the other admissibility conditions do not enter (`Matrix.IsHermitian.one_sub_apply_comm`). -/
+the other admissibility conditions do not enter (`apply_comm_of_isHermitian_dipoleSMatrix`). -/
 theorem apply_comm (hN : IsAdmissible N) (x y : EuclideanSpace ℝ (Fin 2)) : N x y = N y x :=
-  hN.posSemidef_one_sub.isHermitian.one_sub_apply_comm x y
+  apply_comm_of_isHermitian_dipoleSMatrix hN.posSemidef_dipoleSMatrix.isHermitian x y
 
 /-- An admissible amplitude is non-negative. -/
 theorem nonneg (hN : IsAdmissible N) (x y : EuclideanSpace ℝ (Fin 2)) : 0 ≤ N x y :=
-  (hN.posSemidef_one_sub.one_sub_mem_Icc_zero_two (hN.apply_self x)
+  (mem_Icc_zero_two_of_posSemidef_dipoleSMatrix hN.posSemidef_dipoleSMatrix (hN.apply_self x)
     (hN.apply_self y)).1
 
 /-- **Unitarity bound**: an admissible amplitude lies in the unit interval, `0 ≤ N x y ≤ 1`.
 The lower half is derived, from colour transparency and the positive semidefiniteness of the
 S-matrix (`IsAdmissible.nonneg`); the upper half is the `IsAdmissible.le_one` hypothesis of
 admissibility, since positive semidefiniteness alone gives only `N x y ≤ 2`
-(`Matrix.PosSemidef.one_sub_mem_Icc_zero_two`). -/
+(`mem_Icc_zero_two_of_posSemidef_dipoleSMatrix`). -/
 theorem mem_Icc (hN : IsAdmissible N) (x y : EuclideanSpace ℝ (Fin 2)) :
     N x y ∈ Set.Icc (0 : ℝ) 1 :=
   ⟨hN.nonneg x y, hN.le_one x y⟩
