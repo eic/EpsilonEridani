@@ -66,10 +66,9 @@ whole real line need no domain hypothesis where `0` is harmless.
 * `EpsilonEridani.exp_neg_div_lt_mul_besselK_one`,
   `EpsilonEridani.mul_besselK_one_le_add_inv_mul_exp_neg`:
   `exp (-a b) / b < a K₁(a b) ≤ (a + 1/b) exp (-a b)`, the rescalings to `x = a b`, with their
-  squares `EpsilonEridani.exp_neg_div_sq_lt_mul_besselK_one_sq` and
-  `EpsilonEridani.mul_besselK_one_sq_le_add_inv_sq_mul_exp_neg`; more generally
-  `EpsilonEridani.mul_besselK_sq_le_add_inv_sq_mul_exp_neg`:
-  `c K_ν(a b)² ≤ (a + 1/b)² exp (-2 a b)` for `c ≤ a²` and `|ν| ≤ 1`.
+  squares `EpsilonEridani.exp_neg_div_sq_lt_sq_mul_besselK_one` and, for every order `|ν| ≤ 1`
+  and coefficient `c ≤ a²`, `EpsilonEridani.mul_besselK_sq_le_add_inv_sq_mul_exp_neg`:
+  `c K_ν(a b)² ≤ (a + 1/b)² exp (-2 a b)`.
 * `EpsilonEridani.neg_log_sub_one_le_besselK`,
   `EpsilonEridani.besselK_zero_le_log_two_div_add_exp_neg_one`:
   `-log x - 1 ≤ K_ν(x)` for `x > 0` and `K₀(x) ≤ log (2/x) + e⁻¹` for `0 < x ≤ 2`, whence
@@ -505,7 +504,7 @@ theorem exp_neg_div_lt_mul_besselK_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
 
 /-- The square of `exp_neg_div_lt_mul_besselK_one`: for `a > 0` and `b > 0`,
 `exp (-2 a b) / b² < (a K₁(a b))²`. -/
-theorem exp_neg_div_sq_lt_mul_besselK_one_sq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+theorem exp_neg_div_sq_lt_sq_mul_besselK_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     exp (-(2 * (a * b))) / b ^ 2 < (a * besselK 1 (a * b)) ^ 2 := by
   calc exp (-(2 * (a * b))) / b ^ 2 = (exp (-(a * b)) / b) ^ 2 := by
         rw [div_pow, ← exp_nat_mul, Nat.cast_ofNat, mul_neg]
@@ -539,13 +538,6 @@ theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (ha : 0 ≤ a)
           (mul_besselK_one_le_add_inv_mul_exp_neg ha hb) 2
     _ = (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) := by
         rw [mul_pow, ← exp_nat_mul, Nat.cast_ofNat, mul_neg]
-
-/-- The square of `mul_besselK_one_le_add_inv_mul_exp_neg`: for `a ≥ 0` and `b > 0`,
-`(a K₁(a b))² ≤ (a + 1/b)² exp (-2 a b)`. -/
-theorem mul_besselK_one_sq_le_add_inv_sq_mul_exp_neg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
-    (a * besselK 1 (a * b)) ^ 2 ≤ (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) := by
-  rw [mul_pow]
-  exact mul_besselK_sq_le_add_inv_sq_mul_exp_neg ha hb le_rfl (by rw [abs_one])
 
 /-- `K₁` has a simple pole of unit residue at the origin: `x K₁(x) → 1` as `x → 0⁺`. -/
 theorem tendsto_mul_besselK_one_nhdsGT_zero :
