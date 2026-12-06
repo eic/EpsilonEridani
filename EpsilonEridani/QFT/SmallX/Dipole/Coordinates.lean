@@ -157,6 +157,12 @@ lemma size_def (d : Dipole) : d.size = d.quark - d.antiquark := (rfl)
 lemma impactParameter_def (d : Dipole) : d.impactParameter = midpoint ℝ d.quark d.antiquark :=
   (rfl)
 
+@[simp] lemma size_mk (x y : EuclideanSpace ℝ (Fin 2)) : (⟨x, y⟩ : Dipole).size = x - y := (rfl)
+
+@[simp] lemma impactParameter_mk (x y : EuclideanSpace ℝ (Fin 2)) :
+    (⟨x, y⟩ : Dipole).impactParameter = midpoint ℝ x y :=
+  (rfl)
+
 lemma impactParameter_eq_smul_add (d : Dipole) :
     d.impactParameter = (2 : ℝ)⁻¹ • (d.quark + d.antiquark) := by
   rw [impactParameter_def, midpoint_eq_smul_add, invOf_eq_inv]
