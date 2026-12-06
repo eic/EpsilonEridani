@@ -39,7 +39,7 @@ jobs:
     outputs:
       changed: ${{ steps.resolve.outputs.changed }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       # Sets whose bump build failed inside a dependency go back to the resolver as --exclude, so the
       # next feasible set is tried instead of the same failing one (docs/dependency-bumps.md).
@@ -58,7 +58,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 scripts/resolve_deps.py --summary --exclude exclude.json --cross-line Physlib --out resolved.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/resolve_deps.py --summary --exclude exclude.json --out resolved.json | tee -a "$GITHUB_STEP_SUMMARY"
           echo "changed=$(jq -r .changed resolved.json)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
@@ -77,7 +77,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -107,7 +107,7 @@ jobs:
           open("summary.md", "w").write(rd.summary(result) + "\n")
           PY
 
-      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v2.2.1; v1 ignores permission-* inputs
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v2.2.1; v1 ignores permission-* inputs
         id: app-token
         with:
           client-id: ${{ secrets.APP_CLIENT_ID }}

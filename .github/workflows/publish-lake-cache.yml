@@ -50,7 +50,7 @@ jobs:
       # a later, key-free step can share the public URL contract with every other cache probe; it
       # is data, never executed, before or during the secret-bearing upload step.
       - name: Check out the toolchain pin and key-free confirmation helper
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.revision }}
           sparse-checkout: |
@@ -191,7 +191,11 @@ jobs:
             local attempt code
             for attempt in $(seq 1 "$ATTEMPTS"); do
               # HTTP/1.1 sidesteps the HTTP/2 stream resets; no -L, so a 302 is a failed attempt.
+              # The limits turn a connection that stops moving data into a failed attempt within
+              # a minute or two, rather than an upload that waits on it indefinitely (the same
+              # stalls scripts/lake-cache-get.sh bounds on the read side).
               code="$(curl -sS -o /dev/null -w '%{http_code}' --http1.1 \
+                --connect-timeout 15 --speed-limit 1024 --speed-time 60 --max-time 120 \
                 --aws-sigv4 aws:amz:auto:s3 --user "$LAKE_CACHE_KEY" \
                 -X PUT -T "$1" -H "Content-Type: $2" "$3")" || code="$code, curl exit $?"
               [ "$code" = 200 ] && return 0

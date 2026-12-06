@@ -42,6 +42,10 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.transverse`: the transverse subspace `{v | n₊ · v = n₋ · v = 0}`, the
   (right) orthogonal complement of the longitudinal subspace.
 * `LightConeBasis.transverseProj`: the transverse projector `v ↦ v_T`.
+* `LightConeBasis.relativeTransverse`: the transverse part of `u` relative to `v`,
+  `u_T - (u⁺ / v⁺) v_T`, the light-cone-basis analogue of the relative transverse momentum
+  `Lorentz.Vector.relativeTransverse`, which is built from the standard Minkowski light-front
+  components and takes values in transverse coordinates.
 
 ## Main statements
 
@@ -54,6 +58,17 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.smul_add_smul_add_eq_iff`: uniqueness of the decomposition
   `v = v⁺ n₊ + v⁻ n₋ + v_T`.
 * `LightConeBasis.bilinForm_eq_plus_mul_minus_add`: `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`.
+* `LightConeBasis.exists_plus_eq_and_transverseProj_eq_and_bilinForm_self_eq`: over a field of
+  characteristic not two, a vector with prescribed non-zero plus component, transverse part and
+  square.
+* `LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_add`: `v · v = 2 v⁺ v⁻ + v_T · v_T`.
+* `LightConeBasis.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero`: `v · v = v_T · v_T`
+  when `v⁺ = 0`.
+* `LightConeBasis.relativeTransverse_mem_transverse`: the relative transverse part is a
+  transverse vector.
+* `LightConeBasis.bilinForm_relativeTransverse_self_eq_bilinForm_sub_smul_self`: the square of
+  the relative transverse part of `u` is that of `u - (u⁺ / v⁺) v`, for a reflexive form with
+  `v⁺ ≠ 0`.
 * `LightConeBasis.isSelfAdjoint_transverseProj`: for a reflexive form the transverse projector is
   self-adjoint.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
@@ -272,6 +287,18 @@ theorem bilinForm_eq_plus_mul_minus_add (u v : V) :
       (L.isProj_transverseProj.map_mem _)).2,
     ← plus_apply, ← minus_apply]
 
+/-- The square of a vector in light-cone components, `v · v = 2 v⁺ v⁻ + v_T · v_T`. -/
+theorem bilinForm_self_eq_two_mul_plus_mul_minus_add (v : V) :
+    B v v = 2 * L.plus v * L.minus v + B (L.transverseProj v) (L.transverseProj v) := by
+  rw [L.bilinForm_eq_plus_mul_minus_add hB]
+  ring
+
+/-- A vector with vanishing plus component has the square of its transverse part:
+`v⁺ = 0 → v · v = v_T · v_T`. -/
+theorem bilinForm_self_eq_transverseProj_self_of_plus_eq_zero {v : V} (h : L.plus v = 0) :
+    B v v = B (L.transverseProj v) (L.transverseProj v) := by
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, h, mul_zero, zero_mul, zero_add]
+
 /-- The transverse projector is self-adjoint. -/
 theorem isSelfAdjoint_transverseProj : B.IsSelfAdjoint L.transverseProj := by
   intro u v
@@ -301,6 +328,119 @@ theorem finrank_transverse_add_two_eq [FiniteDimensional K V] :
     finrank K L.transverse + 2 = finrank K V := by
   rw [← L.finrank_longitudinal_eq_two, add_comm]
   exact Submodule.finrank_add_eq_of_isCompl L.isCompl_longitudinal_transverse
+
+/-! ### Relative transverse vectors -/
+
+/-- The transverse part of `u` relative to `v`, `u_T - (u⁺ / v⁺) v_T`: the transverse part of
+`u - (u⁺ / v⁺) v`, that is, of `u` once its component along `v` is removed. For `v⁺ ≠ 0` this is
+the transverse part of `u` in the light-front frame in which `v` has no transverse component;
+the definition covers `v⁺ = 0` only through the division convention. It is the light-cone-basis
+analogue of `Lorentz.Vector.relativeTransverse`, which is built from the standard Minkowski
+light-front components and takes values in transverse coordinates. -/
+def relativeTransverse (u v : V) : V :=
+  L.transverseProj u - (L.plus u / L.plus v) • L.transverseProj v
+
+/-- Defining expression for `relativeTransverse`. -/
+theorem relativeTransverse_def (u v : V) :
+    L.relativeTransverse u v =
+      L.transverseProj u - (L.plus u / L.plus v) • L.transverseProj v :=
+  (rfl)
+
+/-- The transverse part of `u` relative to `v` is the transverse part of `u - (u⁺ / v⁺) v`. -/
+theorem relativeTransverse_eq_transverseProj_sub_smul (u v : V) :
+    L.relativeTransverse u v = L.transverseProj (u - (L.plus u / L.plus v) • v) := by
+  rw [relativeTransverse_def, map_sub, map_smul]
+
+/-- The transverse part relative to `v` is additive in the vector it is taken of. -/
+@[simp]
+theorem relativeTransverse_add (u u' v : V) :
+    L.relativeTransverse (u + u') v = L.relativeTransverse u v + L.relativeTransverse u' v := by
+  simp only [relativeTransverse_def, map_add, add_div, add_smul]
+  abel
+
+/-- The transverse part relative to `v` is homogeneous in the vector it is taken of. -/
+@[simp]
+theorem relativeTransverse_smul (c : K) (u v : V) :
+    L.relativeTransverse (c • u) v = c • L.relativeTransverse u v := by
+  simp only [relativeTransverse_def, map_smul, smul_eq_mul, mul_div_assoc, smul_sub, smul_smul]
+
+/-- The transverse part of `0` relative to any `v` vanishes. -/
+@[simp]
+theorem relativeTransverse_zero (v : V) : L.relativeTransverse 0 v = 0 := by
+  simpa using L.relativeTransverse_smul 0 0 v
+
+/-- The transverse part relative to `v` commutes with negation. -/
+@[simp]
+theorem relativeTransverse_neg (u v : V) :
+    L.relativeTransverse (-u) v = -L.relativeTransverse u v := by
+  simpa using L.relativeTransverse_smul (-1) u v
+
+/-- The transverse part relative to `v` commutes with subtraction. -/
+@[simp]
+theorem relativeTransverse_sub (u u' v : V) :
+    L.relativeTransverse (u - u') v = L.relativeTransverse u v - L.relativeTransverse u' v := by
+  simp [sub_eq_add_neg]
+
+/-- The transverse part of `u` relative to `v` has no plus component. -/
+@[simp]
+theorem plus_relativeTransverse_eq_zero (u v : V) : L.plus (L.relativeTransverse u v) = 0 := by
+  simp [relativeTransverse_def]
+
+/-- The transverse part of `u` relative to `v` has no minus component. -/
+@[simp]
+theorem minus_relativeTransverse_eq_zero (u v : V) : L.minus (L.relativeTransverse u v) = 0 := by
+  simp [relativeTransverse_def]
+
+/-- The transverse part of `u` relative to `v` is a transverse vector. -/
+theorem relativeTransverse_mem_transverse (u v : V) :
+    L.relativeTransverse u v ∈ L.transverse := by
+  simp
+
+/-- The transverse part of `v` relative to itself vanishes when `v⁺ ≠ 0`. -/
+@[simp]
+theorem relativeTransverse_self_eq_zero {v : V} (hv : L.plus v ≠ 0) :
+    L.relativeTransverse v v = 0 := by
+  rw [relativeTransverse_def, div_self hv, one_smul, sub_self]
+
+/-- The transverse part of a vector `u` with no plus component, relative to any `v`, is the
+transverse part of `u`. -/
+theorem relativeTransverse_eq_transverseProj_of_plus_eq_zero {u : V} (h : L.plus u = 0) (v : V) :
+    L.relativeTransverse u v = L.transverseProj u := by
+  rw [relativeTransverse_def, h, zero_div, zero_smul, sub_zero]
+
+/-- Relative to a vector `v` with no transverse part, the transverse part of `u` relative to
+`v` is the transverse part of `u`. -/
+theorem relativeTransverse_eq_transverseProj_of_transverseProj_eq_zero (u : V) {v : V}
+    (h : L.transverseProj v = 0) : L.relativeTransverse u v = L.transverseProj u := by
+  rw [relativeTransverse_def, h, smul_zero, sub_zero]
+
+/-- For a reflexive form and non-vanishing `v⁺`, the square of the transverse part of `u`
+relative to `v` is the square of `u - (u⁺ / v⁺) v`: at the relative coefficient `u⁺ / v⁺` the
+vector `u - (u⁺ / v⁺) v` has no plus component, so its square is that of its transverse part. -/
+theorem bilinForm_relativeTransverse_self_eq_bilinForm_sub_smul_self (hB : B.IsRefl) (u v : V)
+    (hv : L.plus v ≠ 0) :
+    B (L.relativeTransverse u v) (L.relativeTransverse u v) =
+      B (u - (L.plus u / L.plus v) • v) (u - (L.plus u / L.plus v) • v) := by
+  have h : L.plus (u - (L.plus u / L.plus v) • v) = 0 := by
+    rw [map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hv, sub_self]
+  rw [L.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero hB h,
+    L.relativeTransverse_eq_transverseProj_sub_smul]
+
+/-! ### Vectors with prescribed components and square -/
+
+/-- For a reflexive form over a field of characteristic not two, there is a vector with any
+prescribed non-zero plus component `a`, transverse part `w` and square `m`: the minus component
+is fixed by `m = 2 a v⁻ + w · w`. In kinematics this puts a momentum with given plus and transverse
+components on the mass shell `v · v = m`. -/
+theorem exists_plus_eq_and_transverseProj_eq_and_bilinForm_self_eq [NeZero (2 : K)] (hB : B.IsRefl)
+    {a : K} (ha : a ≠ 0) {w : V} (hw : w ∈ L.transverse) (m : K) :
+    ∃ v, L.plus v = a ∧ L.transverseProj v = w ∧ B v v = m := by
+  set v := a • L.nPlus + ((m - B w w) / (2 * a)) • L.nMinus + w with hv
+  obtain ⟨hp, hm, hT⟩ := (L.smul_add_smul_add_eq_iff hw).1 hv.symm
+  refine ⟨v, hp.symm, hT.symm, ?_⟩
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, ← hp, ← hm, ← hT]
+  field_simp
+  ring
 
 end Field
 

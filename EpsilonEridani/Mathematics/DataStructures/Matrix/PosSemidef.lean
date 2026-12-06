@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Tactic.Linarith
-public import TauCeti.Analysis.Matrix.PosSemidef
+public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 
 /-!
@@ -26,8 +26,8 @@ A positive-semidefinite matrix `M` over `RCLike 𝕜` carries two entrywise boun
 * `Matrix.PosSemidef.two_mul_norm_apply_le`: `2 * ‖M i j‖ ≤ re (M i i) + re (M j j)`.
 
 The second is the arithmetic-mean form of the Cauchy-Schwarz bound `Matrix.PosSemidef.normSq_le`
-of `TauCeti.Analysis.Matrix.PosSemidef`. It is stated multiplied out, with no division, so that it
-applies without field side conditions. Its specialisation to `𝕜 = ℝ` is
+of `TauCeti.Analysis.Matrix.PosSemidef.Basic`. It is stated multiplied out, with no division, so
+that it applies without field side conditions. Its specialisation to `𝕜 = ℝ` is
 `Matrix.PosSemidef.two_mul_abs_apply_le`, `2 * |M i j| ≤ M i i + M j j`; over `ℝ` the first bound
 is Mathlib's `Matrix.PosSemidef.diag_nonneg`, and the real case of `normSq_le` is
 `Matrix.PosSemidef.sq_apply_le`, `(M i j) ^ 2 ≤ M i i * M j j`. This is the form in which
@@ -42,6 +42,13 @@ lets a complex positive-semidefinite matrix descend to a real one. Both statemen
 the quadratic-form characterisation of an arbitrary-index positive-semidefinite matrix,
 `TauCeti.posSemidef_iff_finite_sum` of `TauCeti.LinearAlgebra.Matrix.PosSemidef`, through its
 principal-submatrix form `Matrix.PosSemidef.of_submatrix_dotProduct_mulVec_nonneg`.
+
+For a Hermitian `M` and a real vector `x`, `xᵀ (Re M) x = Re (xᴴ M x)`. This is how a real
+Gaussian kernel `(a, b) ↦ exp (-c ‖a - b‖²)` on a real inner-product space inherits positivity
+from its complex counterpart through `Matrix.PosSemidef.map_re`; that kernel lemma is recorded in
+`EpsilonEridani/Mathematics/DataStructures/Matrix/GaussianKernel.lean`, where it feeds the
+admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
+`EpsilonEridani/QFT/SmallX/Dipole/Amplitude.lean`.
 
 ## Main results
 

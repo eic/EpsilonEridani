@@ -210,10 +210,10 @@ local notation "E²" => EuclideanSpace ℝ (Fin 2)
 
 /-- The four-vector with plus component `a`, minus component `b` and transverse part `kT`. -/
 def ofLightFront (a b : ℝ) (kT : E²) : Lorentz.Vector 3 :=
-  Sum.elim (fun _ => (a + b) / √2) ![kT 0, kT 1, (a - b) / √2]
+  ⟨Sum.elim (fun _ => (a + b) / √2) ![kT 0, kT 1, (a - b) / √2]⟩
 
 lemma ofLightFront_def (a b : ℝ) (kT : E²) :
-    ofLightFront a b kT = Sum.elim (fun _ => (a + b) / √2) ![kT 0, kT 1, (a - b) / √2] := (rfl)
+    ofLightFront a b kT = ⟨Sum.elim (fun _ => (a + b) / √2) ![kT 0, kT 1, (a - b) / √2]⟩ := (rfl)
 
 @[simp]
 lemma ofLightFront_inl (a b : ℝ) (kT : E²) (i : Fin 1) :
