@@ -68,6 +68,14 @@ momentum in a frame where it has no transverse part.
 ## Main statements
 
 * `Lorentz.Vector.minkowskiProduct_eq_lightFront`: `p · q = p⁺ q⁻ + p⁻ q⁺ - p_T · q_T`.
+* `EpsilonEridani.LightFront.minkowskiProduct_ofLightFront_left`,
+  `EpsilonEridani.LightFront.minkowskiProduct_ofLightFront_self`: the pairing
+  `⟪ofLightFront a b kT, q⟫ₘ = a q⁻ + b q⁺ - kT · q_T` and the square `2 a b - ‖kT‖²` of the
+  four-vector with light-front components `(a, b, kT)`; with
+  `EpsilonEridani.LightFront.minkowskiProduct_ofLightFront_onShell_self`, the minus component
+  `(m + ‖kT‖²) / (2 a)` puts it on the mass shell `m`.
+* `EpsilonEridani.LightFront.minkowskiProduct_eq_mul_plusComponent_forall_iff`: a four-vector
+  pairs with every `q` to `c q⁺` exactly when it is `ofLightFront 0 c 0`.
 * `EpsilonEridani.LightFront.minkowskiProduct_transverseBoost`: transverse boosts preserve the
   Minkowski product.
 * `EpsilonEridani.LightFront.transverseBoost_zero`, `EpsilonEridani.LightFront.transverseBoost_add`,
@@ -483,6 +491,57 @@ lemma ofLightFront_smul (c a b : ℝ) (kT : E²) :
 @[simp]
 lemma ofLightFront_zero : ofLightFront 0 0 (0 : E²) = 0 :=
   map_zero lightFrontEquiv.symm
+
+/-- The Minkowski product with the four-vector of light-front components `(a, b, kT)`:
+`⟪ofLightFront a b kT, q⟫ₘ = a q⁻ + b q⁺ - kT · q_T`. In particular the light-like vector
+`ofLightFront 0 c 0` pairs to `c q⁺`. -/
+@[simp]
+lemma minkowskiProduct_ofLightFront_left (a b : ℝ) (kT : E²) (q : Lorentz.Vector 3) :
+    ⟪ofLightFront a b kT, q⟫ₘ =
+      a * minusComponent q + b * plusComponent q - inner ℝ kT (transversePart q) := by
+  rw [minkowskiProduct_eq_lightFront, plusComponent_ofLightFront, minusComponent_ofLightFront,
+    transversePart_ofLightFront]
+
+/-- The Minkowski product with the four-vector of light-front components `(a, b, kT)` in the
+second argument, the mirror of `minkowskiProduct_ofLightFront_left`:
+`⟪q, ofLightFront a b kT⟫ₘ = q⁺ b + q⁻ a - q_T · kT`. The factors are written with `q` first, so
+that on a product `⟪ofLightFront a b kT, ofLightFront a' b' kT'⟫ₘ` of two such vectors this lemma
+and `minkowskiProduct_ofLightFront_left` both simplify to `a b' + b a' - kT · kT'`. -/
+@[simp]
+lemma minkowskiProduct_ofLightFront_right (a b : ℝ) (kT : E²) (q : Lorentz.Vector 3) :
+    ⟪q, ofLightFront a b kT⟫ₘ =
+      plusComponent q * b + minusComponent q * a - inner ℝ (transversePart q) kT := by
+  rw [minkowskiProduct_symm, minkowskiProduct_ofLightFront_left, real_inner_comm]
+  ring
+
+/-- The Minkowski square of the four-vector with light-front components `(a, b, kT)` is
+`2 a b - ‖kT‖²`. On such a square this takes precedence over `minkowskiProduct_ofLightFront_left`
+and `minkowskiProduct_ofLightFront_right`, so that the square is normalised as in
+`minkowskiProduct_self_eq_lightFront`. -/
+@[simp 1100]
+lemma minkowskiProduct_ofLightFront_self (a b : ℝ) (kT : E²) :
+    ⟪ofLightFront a b kT, ofLightFront a b kT⟫ₘ = 2 * a * b - ‖kT‖ ^ 2 := by
+  rw [minkowskiProduct_ofLightFront_left, plusComponent_ofLightFront, minusComponent_ofLightFront,
+    transversePart_ofLightFront, real_inner_self_eq_norm_sq]
+  ring
+
+/-- A four-vector pairs with every `q` to `c q⁺` exactly when it is the light-like vector
+`ofLightFront 0 c 0`. -/
+@[simp]
+lemma minkowskiProduct_eq_mul_plusComponent_forall_iff (v : Lorentz.Vector 3) (c : ℝ) :
+    (∀ q, ⟪v, q⟫ₘ = c * plusComponent q) ↔ v = ofLightFront 0 c 0 := by
+  rw [← sub_eq_zero, ← minkowskiProduct_eq_zero_forall_iff]
+  refine forall_congr' fun q => ?_
+  simp [sub_eq_zero]
+
+/-- The four-vector with plus component `a ≠ 0`, transverse part `kT` and minus component
+`(m + ‖kT‖²) / (2 a)` has Minkowski square `m`: this minus component puts a vector of prescribed
+`p⁺ ≠ 0` and `p_T` on the mass shell `p² = m`. -/
+lemma minkowskiProduct_ofLightFront_onShell_self {a : ℝ} (ha : a ≠ 0) (m : ℝ) (kT : E²) :
+    ⟪ofLightFront a ((m + ‖kT‖ ^ 2) / (2 * a)) kT,
+      ofLightFront a ((m + ‖kT‖ ^ 2) / (2 * a)) kT⟫ₘ = m := by
+  rw [minkowskiProduct_ofLightFront_self, mul_div_cancel₀ _ (mul_ne_zero two_ne_zero ha)]
+  ring
 
 /-! ### Transverse boosts -/
 
