@@ -33,14 +33,17 @@ recurrence `x f_{l + 2}(x) = (2 l + 3) f_{l + 1}(x) - x f_l(x)` common to both k
 (`mul_sphericalBesselJ_add_two`, `mul_sphericalBesselY_add_two`) holds on the whole line with no
 division. Two more right angles in the phase flip the sign of the shifted wave, so the remainders
 `x f_l(x) - s_l(x)` satisfy the same recurrence up to the term `(2 l + 3) f_{l + 1}(x)`, which is
-`O(1 / x)`. A two-step induction (`isBigO_mul_sub_inv_cocompact_of_recurrence`) from the closed
-forms of the orders zero and one then bounds every remainder.
+`O(1 / x)`. A two-step induction (`isBigO_mul_sub_inv_cocompact_of_sphericalBessel_recurrence`)
+from the closed forms of the orders zero and one then bounds every remainder.
 
 ## Main statements
 
-* `isBigO_mul_sub_inv_cocompact_of_recurrence`: for any family obeying the recurrence, an
-  estimate `x f_l(x) = s_l(x) + O(1 / x)` with bounded sign-alternating `s_{l + 2} = -s_l`
-  propagates from the orders zero and one to every order.
+* `isBigO_mul_sub_inv_cocompact_of_sphericalBessel_recurrence`: for any family obeying the
+  recurrence, an estimate `x f_l(x) = s_l(x) + O(1 / x)` with bounded sign-alternating
+  `s_{l + 2} = -s_l` propagates from the orders zero and one to every order.
+* `isBigO_deriv_add_div_inv_sq_cocompact_of_sphericalBessel_deriv`: for any family obeying the
+  derivative identity `f_l' = (l / x) f_l - f_{l + 1}`, the estimate
+  `f_{l + 1}(x) = s(x) / x + O(1 / x ^ 2)` yields `f_l'(x) = -s(x) / x + O(1 / x ^ 2)`.
 * `isBigO_mul_sphericalBesselJ_sub_sin_inv_cocompact` and
   `isBigO_mul_sphericalBesselY_add_cos_inv_cocompact`: the Riccati-Bessel forms,
   `x j_l(x) - sin (x - l π / 2) = O(1 / x)` and `x y_l(x) + cos (x - l π / 2) = O(1 / x)`.
@@ -81,7 +84,7 @@ family obeying the three-term recurrence `x f_{l + 2}(x) = (2 l + 3) f_{l + 1}(x
 both kinds of spherical Bessel function, and let `s_l` be bounded functions along `cocompact ℝ`
 with `s_{l + 2} = -s_l`. If `x f_l(x) = s_l(x) + O(1 / x)` along `cocompact ℝ` for `l = 0` and
 `l = 1`, then it holds for every `l`. -/
-theorem isBigO_mul_sub_inv_cocompact_of_recurrence {f s : ℕ → ℝ → ℝ}
+theorem isBigO_mul_sub_inv_cocompact_of_sphericalBessel_recurrence {f s : ℕ → ℝ → ℝ}
     (hf : ∀ l x, x * f (l + 2) x = (2 * l + 3) * f (l + 1) x - x * f l x)
     (hs : ∀ l x, s (l + 2) x = -s l x) (hs_bdd : ∀ l, s l =O[cocompact ℝ] fun _ => (1 : ℝ))
     (h₀ : (fun x => x * f 0 x - s 0 x) =O[cocompact ℝ] fun x => x⁻¹)
@@ -98,6 +101,24 @@ theorem isBigO_mul_sub_inv_cocompact_of_recurrence {f s : ℕ → ℝ → ℝ}
     rw [hf l x, hs l x]
     ring
 
+/-- **Large-argument estimates of the derivative from the spherical Bessel derivative identity.**
+Let `f_l` be a family whose derivative obeys `f_l'(x) = (l / x) f_l(x) - f_{l + 1}(x)` for
+`x ≠ 0`, as both kinds of spherical Bessel function do. If `f_l(x) = O(1 / x)` and
+`f_{l + 1}(x) = s(x) / x + O(1 / x ^ 2)` along `cocompact ℝ`, then
+`f_l'(x) = -s(x) / x + O(1 / x ^ 2)`. -/
+theorem isBigO_deriv_add_div_inv_sq_cocompact_of_sphericalBessel_deriv {f : ℕ → ℝ → ℝ}
+    {s : ℝ → ℝ} {l : ℕ} (hderiv : ∀ x, x ≠ 0 → deriv (f l) x = l / x * f l x - f (l + 1) x)
+    (hf : f l =O[cocompact ℝ] fun x => x⁻¹)
+    (hs : (fun x => f (l + 1) x - s x / x) =O[cocompact ℝ] fun x => (x ^ 2)⁻¹) :
+    (fun x => deriv (f l) x + s x / x) =O[cocompact ℝ] fun x => (x ^ 2)⁻¹ := by
+  -- the term `(l / x) f_l(x)` is `O(1 / x ^ 2)`
+  have h₁ : (fun x => (l : ℝ) * x⁻¹ * f l x) =O[cocompact ℝ] fun x => (x ^ 2)⁻¹ :=
+    (hf.inv_mul_inv_sq.const_mul_left (l : ℝ)).congr_left fun x => by ring
+  refine (h₁.sub hs).congr' ?_ (EventuallyEq.refl _ _)
+  filter_upwards [eventually_ne_cocompact 0] with x hx
+  rw [hderiv x hx]
+  ring
+
 /-! ### The first kind -/
 
 /-- **The Riccati-Bessel form of the large-argument asymptotics**: along `cocompact ℝ`,
@@ -105,8 +126,9 @@ theorem isBigO_mul_sub_inv_cocompact_of_recurrence {f s : ℕ → ℝ → ℝ}
 theorem isBigO_mul_sphericalBesselJ_sub_sin_inv_cocompact (l : ℕ) :
     (fun x => x * sphericalBesselJ l x - sin (x - l * (π / 2))) =O[cocompact ℝ]
       fun x => x⁻¹ := by
-  refine isBigO_mul_sub_inv_cocompact_of_recurrence (s := fun l x => sin (x - l * (π / 2)))
-    mul_sphericalBesselJ_add_two (fun l x => ?_) (fun l => isBigO_sin_comp_one _ _) ?_ ?_ l
+  refine isBigO_mul_sub_inv_cocompact_of_sphericalBessel_recurrence
+    (s := fun l x => sin (x - l * (π / 2))) mul_sphericalBesselJ_add_two (fun l x => ?_)
+    (fun l => isBigO_sin_comp_one _ _) ?_ ?_ l
   · -- two right angles more in the phase flip the sign of the shifted sine
     rw [show x - ((l + 2 : ℕ) : ℝ) * (π / 2) = x - l * (π / 2) - π by push_cast; ring, sin_sub_pi]
   · -- `x j_0(x) = x sinc x = sin x`
@@ -154,16 +176,11 @@ theorem isLittleO_sphericalBesselJ_sub_sin_div_inv_cocompact (l : ℕ) :
 theorem isBigO_deriv_sphericalBesselJ_sub_cos_div_inv_sq_cocompact (l : ℕ) :
     (fun x => deriv (sphericalBesselJ l) x - cos (x - l * (π / 2)) / x) =O[cocompact ℝ]
       fun x => (x ^ 2)⁻¹ := by
-  -- `j_l' = (l / x) j_l - j_{l + 1}` and `sin (x - (l + 1) π / 2) = -cos (x - l π / 2)`
-  have h₁ : (fun x => (l : ℝ) * x⁻¹ * sphericalBesselJ l x) =O[cocompact ℝ]
-      fun x => (x ^ 2)⁻¹ := by
-    refine ((isBigO_sphericalBesselJ_inv_cocompact l).inv_mul_inv_sq.const_mul_left
-      (l : ℝ)).congr_left fun x => by ring
-  refine (h₁.sub (isBigO_sphericalBesselJ_sub_sin_div_inv_sq_cocompact (l + 1))).congr' ?_
-    (EventuallyEq.refl _ _)
-  filter_upwards [eventually_ne_cocompact 0] with x hx
-  rw [deriv_sphericalBesselJ_of_ne_zero l hx,
-    show x - ((l + 1 : ℕ) : ℝ) * (π / 2) = x - l * (π / 2) - π / 2 by push_cast; ring,
+  -- `sin (x - (l + 1) π / 2) = -cos (x - l π / 2)`
+  refine (isBigO_deriv_add_div_inv_sq_cocompact_of_sphericalBessel_deriv
+    (fun x hx => deriv_sphericalBesselJ_of_ne_zero l hx) (isBigO_sphericalBesselJ_inv_cocompact l)
+    (isBigO_sphericalBesselJ_sub_sin_div_inv_sq_cocompact (l + 1))).congr_left fun x => ?_
+  rw [show x - ((l + 1 : ℕ) : ℝ) * (π / 2) = x - l * (π / 2) - π / 2 by push_cast; ring,
     sin_sub_pi_div_two]
   ring
 
@@ -191,15 +208,17 @@ theorem isBigO_deriv_sphericalBesselJ_inv_cocompact (l : ℕ) :
 theorem isBigO_mul_sphericalBesselY_add_cos_inv_cocompact (l : ℕ) :
     (fun x => x * sphericalBesselY l x + cos (x - l * (π / 2))) =O[cocompact ℝ]
       fun x => x⁻¹ := by
-  refine (isBigO_mul_sub_inv_cocompact_of_recurrence (s := fun l x => -cos (x - l * (π / 2)))
-    mul_sphericalBesselY_add_two (fun l x => ?_) (fun l => (isBigO_cos_comp_one _ _).neg_left)
-    ?_ ?_ l).congr_left fun x => sub_neg_eq_add _ _
+  refine (isBigO_mul_sub_inv_cocompact_of_sphericalBessel_recurrence
+    (s := fun l x => -cos (x - l * (π / 2))) mul_sphericalBesselY_add_two (fun l x => ?_)
+    (fun l => (isBigO_cos_comp_one _ _).neg_left) ?_ ?_ l).congr_left fun x => sub_neg_eq_add _ _
   · -- two right angles more in the phase flip the sign of the shifted cosine
     rw [show x - ((l + 2 : ℕ) : ℝ) * (π / 2) = x - l * (π / 2) - π by push_cast; ring, cos_sub_pi]
   · -- `x y_0(x) = -cos x` for `x ≠ 0`
     refine (isBigO_zero _ _).congr' ?_ (EventuallyEq.refl _ _)
     filter_upwards [eventually_ne_cocompact 0] with x hx
-    rw [sphericalBesselY_zero, Nat.cast_zero, zero_mul, sub_zero, mul_div_cancel₀ _ hx, sub_self]
+    rw [sphericalBesselY_zero]
+    field_simp
+    simp
   · -- `x y_1(x) + cos (x - π / 2) = -cos x / x` for `x ≠ 0`
     refine (isBigO_cos_comp_one _ fun x => x).div_inv.neg_left.congr' ?_ (EventuallyEq.refl _ _)
     filter_upwards [eventually_ne_cocompact 0] with x hx
@@ -243,16 +262,13 @@ theorem isLittleO_sphericalBesselY_add_cos_div_inv_cocompact (l : ℕ) :
 theorem isBigO_deriv_sphericalBesselY_sub_sin_div_inv_sq_cocompact (l : ℕ) :
     (fun x => deriv (sphericalBesselY l) x - sin (x - l * (π / 2)) / x) =O[cocompact ℝ]
       fun x => (x ^ 2)⁻¹ := by
-  -- `y_l' = (l / x) y_l - y_{l + 1}` and `cos (x - (l + 1) π / 2) = sin (x - l π / 2)`
-  have h₁ : (fun x => (l : ℝ) * x⁻¹ * sphericalBesselY l x) =O[cocompact ℝ]
-      fun x => (x ^ 2)⁻¹ := by
-    refine ((isBigO_sphericalBesselY_inv_cocompact l).inv_mul_inv_sq.const_mul_left
-      (l : ℝ)).congr_left fun x => by ring
-  refine (h₁.sub (isBigO_sphericalBesselY_add_cos_div_inv_sq_cocompact (l + 1))).congr' ?_
-    (EventuallyEq.refl _ _)
-  filter_upwards [eventually_ne_cocompact 0] with x hx
-  rw [deriv_sphericalBesselY_of_ne_zero l hx,
-    show x - ((l + 1 : ℕ) : ℝ) * (π / 2) = x - l * (π / 2) - π / 2 by push_cast; ring,
+  -- `-cos (x - (l + 1) π / 2) = -sin (x - l π / 2)`
+  refine (isBigO_deriv_add_div_inv_sq_cocompact_of_sphericalBessel_deriv
+    (s := fun x => -cos (x - ((l + 1 : ℕ) : ℝ) * (π / 2)))
+    (fun x hx => deriv_sphericalBesselY_of_ne_zero l hx) (isBigO_sphericalBesselY_inv_cocompact l)
+    ((isBigO_sphericalBesselY_add_cos_div_inv_sq_cocompact (l + 1)).congr_left fun x => by
+      ring)).congr_left fun x => ?_
+  rw [show x - ((l + 1 : ℕ) : ℝ) * (π / 2) = x - l * (π / 2) - π / 2 by push_cast; ring,
     cos_sub_pi_div_two]
   ring
 
