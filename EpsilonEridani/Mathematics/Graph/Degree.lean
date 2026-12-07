@@ -84,7 +84,6 @@ theorem sum_inc_add_isLoopAt_eq_two [∀ e x, Decidable (G.Inc e x)]
     (he : e ∈ E(G)) :
     ∑ z ∈ s, ((if G.Inc e z then 1 else 0) + (if G.IsLoopAt e z then 1 else 0)) = 2 := by
   classical
-  have : DecidableEq α := Classical.decEq α
   obtain ⟨x, y, hxy⟩ := exists_isLink_of_mem_edgeSet he
   have hinc : ∀ z, G.Inc e z ↔ z = x ∨ z = y := fun z ↦
     ⟨fun h ↦ h.eq_or_eq_of_isLink hxy, by rintro (rfl | rfl); exacts [hxy.inc_left, hxy.inc_right]⟩
@@ -94,17 +93,16 @@ theorem sum_inc_add_isLoopAt_eq_two [∀ e x, Decidable (G.Inc e x)]
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact ⟨rfl, rfl⟩
     · rintro ⟨rfl, rfl⟩
       exact Or.inl ⟨rfl, rfl⟩
+  -- Each summand is the indicator of `z = x` plus that of `z = y`; a self-loop (`x = y`) gives
+  -- `1 + 1` at its vertex, an ordinary edge `1` at each end.
+  have hterm : ∀ z, (if G.Inc e z then 1 else 0) + (if G.IsLoopAt e z then 1 else 0) =
+      (if z = x then 1 else 0) + (if z = y then 1 else 0) := fun z ↦ by
+    by_cases hzx : z = x <;> by_cases hzy : z = y <;> simp_all
   have hx : x ∈ s := hs hxy.left_mem
   have hy : y ∈ s := hs hxy.right_mem
-  simp only [hinc, hloop, Finset.sum_add_distrib, Finset.sum_boole, Nat.cast_id]
-  rcases eq_or_ne x y with rfl | hne
-  · simp only [or_self, and_true]
-    rw [Finset.filter_congr_decidable s (· = x), Finset.filter_eq']
-    simp [hx]
-  · simp only [hne, and_false, Finset.filter_or]
-    rw [Finset.filter_congr_decidable s (· = x), Finset.filter_congr_decidable s (· = y),
-      Finset.filter_eq', Finset.filter_eq']
-    simp [hx, hy, hne]
+  rw [Finset.sum_congr rfl fun z _ ↦ hterm z, Finset.sum_add_distrib, Finset.sum_ite_eq',
+    Finset.sum_ite_eq']
+  simp [hx, hy]
 
 /-- **The handshake identity.** For a multigraph with finitely many edges, the degrees summed over
 any finite set of points containing the vertex set add up to twice the number of edges. -/
@@ -119,8 +117,8 @@ theorem sum_degree_eq_two_mul_ncard_edgeSet [Finite E(G)] {s : Finset α} (hs : 
     simpa [hE] using fun h ↦ ht h
   have hdeg : ∀ x, G.degree x =
       ∑ e ∈ E, ((if G.Inc e x then 1 else 0) + (if G.IsLoopAt e x then 1 else 0)) := fun x ↦ by
-    rw [degree, incidenceCount_def, Finset.sum_add_distrib, Finset.sum_boole, Finset.sum_boole,
-      Nat.cast_id, Nat.cast_id, hcount _ (G.incidenceSet_subset_edgeSet x),
+    simp only [degree, incidenceCount_def, Finset.sum_add_distrib, Finset.sum_boole, Nat.cast_id]
+    rw [hcount _ (G.incidenceSet_subset_edgeSet x),
       hcount _ ((G.loopSet_subset_incidenceSet x).trans (G.incidenceSet_subset_edgeSet x))]
     simp only [mem_incidenceSet, mem_loopSet]
   simp_rw [hdeg]

@@ -16,10 +16,10 @@ A Feynman graph is a multigraph `G : Graph α β` with finitely many vertices an
 with a finite type `L` of external legs and an attachment of each leg to a vertex. The edges of
 `G` are the internal lines; an edge may be a self-loop, and several edges may join the same two
 vertices.
-The external legs are *not* edges: they carry the external momenta, but no Schwinger parameter,
-and they do not enter the Symanzik polynomials. Were an external line modelled as an edge to a
-univalent vertex it would be a bridge, and no graph with external lines would be one-particle
-irreducible.
+The external legs are *not* edges: they carry the external momenta but no Schwinger parameter, so
+they contribute no variable to the Symanzik polynomials and enter the second one only through the
+momenta they carry. Were an external line modelled as an edge to a univalent vertex it would be a
+bridge, and no graph with external lines would be one-particle irreducible.
 
 This file defines `FeynmanGraph α β L`, the degree of a vertex (the number of ends of internal
 lines at it, a self-loop counting twice, plus the number of legs attached to it) and the valence
@@ -91,8 +91,8 @@ theorem sum_degree_eq_two_mul_ncard_edgeSet_add_natCard {s : Finset α} (hs : V(
     ∑ v ∈ s, G.degree v = 2 * E(G.graph).ncard + Nat.card L := by
   classical
   have : Fintype L := Fintype.ofFinite L
-  rw [Finset.sum_congr rfl fun v _ ↦ G.degree_def v, Finset.sum_add_distrib,
-    Graph.sum_degree_eq_two_mul_ncard_edgeSet hs, Nat.card_eq_fintype_card, ← Finset.card_univ,
+  simp_rw [degree_def, Finset.sum_add_distrib]
+  rw [Graph.sum_degree_eq_two_mul_ncard_edgeSet hs, Nat.card_eq_fintype_card, ← Finset.card_univ,
     Finset.card_eq_sum_card_fiberwise (f := G.legVertex) (t := s)
       fun l _ ↦ hs (G.legVertex_mem l)]
   congr 1
