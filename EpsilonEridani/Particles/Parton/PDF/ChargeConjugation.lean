@@ -74,8 +74,8 @@ only one scale.
   density.
 * `PDF.valenceNumber_eq_intervalIntegral`: for separately integrable quark and antiquark densities,
   the valence number is the interval integral of their difference.
-  `PDF.valenceNumber_eq_integral_valenceDensity` states it as the interval integral of the valence
-  density.
+  `PDF.valenceNumber_eq_intervalIntegral_valenceDensity` states it as the interval integral of
+  the valence density.
 * `PDF.quarkAddAntiquark_chargeConj`: `q_i + qbar_i` is invariant under charge conjugation;
   `PDF.mellinMoment_quarkAddAntiquark`: its moments are the sums of the quark and antiquark
   moments, when those integrands are integrable; and `PDF.Assumptions.quarkAddAntiquark` and its
@@ -183,7 +183,7 @@ theorem valenceNumber_def (f : Pdf (Species Flavor)) (i : Flavor) (Q2 : ℝ) :
 /-- The valence density `q_i(x, Q²) - qbar_i(x, Q²)` of flavour `i` in the density `f`, as a
 function of the momentum fraction `x` at the scale `Q2`: the quark density of flavour `i` minus
 its antiquark density. When both are integrable on the unit interval its integral there is the
-valence number (`valenceNumber_eq_integral_valenceDensity`). -/
+valence number (`valenceNumber_eq_intervalIntegral_valenceDensity`). -/
 def valenceDensity (f : Pdf (Species Flavor)) (i : Flavor) (Q2 : ℝ) : ℝ → ℝ :=
   fun x => f (.quark i) x Q2 - f (.antiquark i) x Q2
 
@@ -257,10 +257,11 @@ theorem valenceNumber_eq_intervalIntegral {f : Pdf (Species Flavor)} {i : Flavor
     valenceNumber f i Q2 = ∫ x in (0 : ℝ)..1, (f (.quark i) x Q2 - f (.antiquark i) x Q2) := by
   rw [valenceNumber_def, mellinMoment_zero_sub_mellinMoment_zero hq hqbar]
 
-/-- **The valence number is the integral of the valence density** over the unit interval, when the
-quark and the antiquark densities of the flavour are separately integrable there:
+/-- **The valence number is the interval integral of the valence density** over the unit interval,
+when the quark and the antiquark densities of the flavour are separately integrable there:
 `valenceNumber_eq_intervalIntegral` with the integrand folded into `valenceDensity`. -/
-theorem valenceNumber_eq_integral_valenceDensity {f : Pdf (Species Flavor)} {i : Flavor} {Q2 : ℝ}
+theorem valenceNumber_eq_intervalIntegral_valenceDensity {f : Pdf (Species Flavor)}
+    {i : Flavor} {Q2 : ℝ}
     (hq : IntervalIntegrable (fun x => f (.quark i) x Q2) MeasureTheory.volume 0 1)
     (hqbar : IntervalIntegrable (fun x => f (.antiquark i) x Q2) MeasureTheory.volume 0 1) :
     valenceNumber f i Q2 = ∫ x in (0 : ℝ)..1, valenceDensity f i Q2 x := by

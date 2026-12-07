@@ -14,15 +14,16 @@ public import EpsilonEridani.Particles.Parton.PDF.Model
 Near the kinematic endpoint `x → 1` a parton density typically behaves as a power of `1 - x`:
 `f(x) ≈ c (1 - x)^β` with `0 < c`. The exponent `β` is what quark-counting arguments predict and
 what a fit parameterises; it is a property of the function of the momentum fraction at one scale,
-not of its moments. This module names it. A function `g` of the momentum fraction has large-`x`
-exponent `β`, `PDF.HasLargeXExponent g β`, when `g x / (1 - x)^β` has a positive finite limit as
-`x → 1⁻`; equivalently `g` is asymptotically equivalent there, in the sense of Mathlib's
+not one fixed by the number and momentum moments, or by any finite set of its moments. This
+module names it. A function `g` of the momentum fraction has large-`x` exponent `β`,
+`PDF.HasLargeXExponent g β`, when `g x / (1 - x)^β` has a positive finite limit as `x → 1⁻`;
+equivalently `g` is asymptotically equivalent there, in the sense of Mathlib's
 `Asymptotics.IsEquivalent`, to `c (1 - x)^β` for some `c > 0`
 (`hasLargeXExponent_iff_exists_isEquivalent`).
 
 The exponent is unique when it exists (`HasLargeXExponent.unique`), so two densities with
-different exponents are different functions however many of their moments agree. It is preserved
-by multiplication by a function with a positive limit at the endpoint
+different exponents are different functions even when their number and momentum moments agree. It
+is preserved by multiplication by a function with a positive limit at the endpoint
 (`HasLargeXExponent.mul_left`), in particular by positive rescaling, and by sums of functions with
 the same exponent. A function `h x (1 - x)^β` with `h` tending to a positive limit at the
 endpoint has exponent `β` (`hasLargeXExponent_mul_one_sub_rpow`); in particular the model shape
@@ -32,14 +33,14 @@ A species-wise rescaling (`PDF.weight`) that keeps the quark of a flavour and dr
 gives a valence density with the exponent of the quark density
 (`HasLargeXExponent.valenceDensity_weight`).
 
-The moments do not see the exponent. The model `PDF.momentMatchedExponentTwoModelPdf ι` of
-`EpsilonEridani.Particles.Parton.PDF.Model` carries on every parton the shape
-`(2/3) (1 - x)^2 (1 + 5 x)`, which has the number and momentum moments `1/2` and `1/6` of `1 - x`
-(`PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf`,
-`PDF.mellinMoment_one_momentMatchedExponentTwoModelPdf`), so that rescaled by weights summing to six
-it carries the sum-rule bundle (`PDF.sumRuleAssumptionsWeight`) as the rescaled shape `1 - x` does;
-but it has exponent two (`hasLargeXExponent_momentMatchedExponentTwoModelPdf`) where `1 - x` has
-exponent one.
+The number and momentum moments do not see the exponent. The model
+`PDF.momentMatchedExponentTwoModelPdf ι` of `EpsilonEridani.Particles.Parton.PDF.Model` carries on
+every parton the shape `(2/3) (1 - x)^2 (1 + 5 x)`, which has the number and momentum moments
+`1/2` and `1/6` of `1 - x` (`PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf`,
+`PDF.mellinMoment_one_momentMatchedExponentTwoModelPdf`), so that rescaled by weights summing to
+six it carries the sum-rule bundle (`PDF.sumRuleAssumptionsWeight`) as the rescaled shape `1 - x`
+does; but it has exponent two (`hasLargeXExponent_momentMatchedExponentTwoModelPdf`) where `1 - x`
+has exponent one.
 
 ## Main definitions
 
