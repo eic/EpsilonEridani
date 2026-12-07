@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.OrthogonalSpanning
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Topology.Algebra.Order.Field

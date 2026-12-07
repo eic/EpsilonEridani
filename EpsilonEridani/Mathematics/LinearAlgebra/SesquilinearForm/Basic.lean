@@ -14,7 +14,9 @@ The maps `f` preserving a bilinear form `B`, `LinearMap.IsOrthogonal B f`, conta
 (`LinearMap.isOrthogonal_id`) and are closed under composition (`LinearMap.IsOrthogonal.comp`).
 The same holds for the stabilizer `LinearMap.BilinForm.IsPairStabilizer B a b` of a pair of
 vectors inside the isometries (`LinearMap.BilinForm.isPairStabilizer_id`,
-`LinearMap.BilinForm.IsPairStabilizer.comp`), which fixes every combination of the two vectors
+`LinearMap.BilinForm.IsPairStabilizer.comp`), which does not depend on the order of the pair
+(`LinearMap.BilinForm.IsPairStabilizer.symm`, `LinearMap.BilinForm.isPairStabilizer_comm`) and
+fixes every combination of the two vectors
 (`LinearMap.BilinForm.IsPairStabilizer.apply_smul_add_smul`).
 -/
 
@@ -46,6 +48,16 @@ structure IsPairStabilizer (B : BilinForm R M) (a b : M) (f : M →ₗ[R] M) : P
   fixes_left : f a = a
   /-- `f` fixes the second vector of the pair. -/
   fixes_right : f b = b
+
+/-- The stabilizer of a pair does not depend on the order of the pair. -/
+lemma IsPairStabilizer.symm {a b : M} {f : M →ₗ[R] M} (hf : B.IsPairStabilizer a b f) :
+    B.IsPairStabilizer b a f :=
+  ⟨hf.isOrthogonal, hf.fixes_right, hf.fixes_left⟩
+
+/-- The stabilizer of a pair does not depend on the order of the pair. -/
+lemma isPairStabilizer_comm {a b : M} {f : M →ₗ[R] M} :
+    B.IsPairStabilizer a b f ↔ B.IsPairStabilizer b a f :=
+  ⟨IsPairStabilizer.symm, IsPairStabilizer.symm⟩
 
 /-- The identity stabilizes every pair. -/
 lemma isPairStabilizer_id (B : BilinForm R M) (a b : M) :

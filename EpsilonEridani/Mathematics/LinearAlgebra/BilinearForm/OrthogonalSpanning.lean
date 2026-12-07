@@ -103,7 +103,10 @@ lemma IsAnisotropicOrthogonalCompl.symm {g : BilinForm R M} {a b : M}
   ⟨fun u hbu hau hu => h.apply_self_ne_zero u hau hbu hu⟩
 
 /-- A vector lies in the `g`-orthogonal complement of `span R {a, b}` exactly when it is
-`g`-orthogonal to both `a` and `b`. -/
+`g`-orthogonal to both `a` and `b`. High priority, as Mathlib gives
+`Submodule.mem_orthogonalBilin_span`, so that it fires before
+`LinearMap.BilinForm.mem_orthogonal_iff`. -/
+@[simp high]
 lemma mem_orthogonal_span_pair_iff {g : BilinForm R M} {a b u : M} :
     u ∈ g.orthogonal (Submodule.span R {a, b}) ↔ g a u = 0 ∧ g b u = 0 := by
   rw [orthogonal, Submodule.mem_orthogonalBilin_span]

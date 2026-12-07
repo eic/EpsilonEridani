@@ -490,30 +490,29 @@ theorem existsUnique_eq_smul_aFour {W : Bilin (Fin 4 → ℝ)}
 
 /-- On the witness kinematics every non-zero spectator is non-null: the spectator subspace is
 the spacelike plane of the coordinates `1` and `2`. -/
-lemma gFour_self_ne_zero_of_spectator {u : Fin 4 → ℝ}
-    (hq : gFour kFour.q u = 0) (hT : gFour (pTransverse gFour kFour) u = 0)
-    (hu : u ≠ 0) : gFour u u ≠ 0 := by
-  obtain ⟨a, b, c₁, c₂, rfl⟩ := spectatorPlaneFour.span u
-  simp only [gFour_apply, kFour_q, pTransverse_kFour, spectatorPlaneFour_e₁,
-    spectatorPlaneFour_e₂] at hq hT ⊢
-  have h₀ : a = 0 := by simpa using hT
-  have h₃ : b = 0 := by simpa using hq
-  have h₁₂ : c₁ ≠ 0 ∨ c₂ ≠ 0 := by
-    by_contra! h
-    rcases h with ⟨hc₁, hc₂⟩
-    apply hu
-    simp [h₀, h₃, hc₁, hc₂]
-  subst h₀ h₃
-  simp only [zero_smul, zero_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_zero, mul_one]
-  rcases h₁₂ with h | h <;> nlinarith [sq_pos_of_ne_zero h]
+lemma isAnisotropicOrthogonalCompl_kFour :
+    gFour.IsAnisotropicOrthogonalCompl (pTransverse gFour kFour) kFour.q where
+  apply_self_ne_zero u hT hq hu := by
+    obtain ⟨a, b, c₁, c₂, rfl⟩ := spectatorPlaneFour.span u
+    simp only [gFour_apply, kFour_q, pTransverse_kFour, spectatorPlaneFour_e₁,
+      spectatorPlaneFour_e₂] at hq hT ⊢
+    have h₀ : a = 0 := by simpa using hT
+    have h₃ : b = 0 := by simpa using hq
+    have h₁₂ : c₁ ≠ 0 ∨ c₂ ≠ 0 := by
+      by_contra! h
+      rcases h with ⟨hc₁, hc₂⟩
+      apply hu
+      simp [h₀, h₃, hc₁, hc₂]
+    subst h₀ h₃
+    simp only [zero_smul, zero_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_zero, mul_one]
+    rcases h₁₂ with h | h <;> nlinarith [sq_pos_of_ne_zero h]
 
 /-- **Proper covariance is strictly weaker than full covariance.** The properly covariant,
 non-zero tensor `aFour` is not `IsLorentzCovariant`. -/
 lemma not_isLorentzCovariant_aFour : ¬ IsLorentzCovariant gFour kFour aFour := fun h =>
   aFour_ne_zero (parityOddAssumptions_aFour.eq_zero_of_isLorentzCovariant gFour_isSymm
-    spectatorPlaneFour.isSpanningWithOrthogonalCompl
-    ⟨fun _ hT hq hu => gFour_self_ne_zero_of_spectator hq hT hu⟩ h)
+    spectatorPlaneFour.isSpanningWithOrthogonalCompl isAnisotropicOrthogonalCompl_kFour h)
 
 end Witness
 
