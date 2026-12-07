@@ -102,11 +102,15 @@ theorem hasLargeXExponent_iff_exists_isEquivalent :
   · intro h
     have h' := h.div_const c
     rw [div_self hc.ne'] at h'
-    exact h'.congr fun x => by rw [Pi.div_apply, div_div, mul_comm]
+    exact h'.congr fun x => by
+      simp only [Pi.div_apply]
+      ring
   · intro h
     have h' := h.const_mul c
     rw [mul_one] at h'
-    exact h'.congr fun x => by rw [Pi.div_apply, mul_div_assoc', mul_div_mul_left _ _ hc.ne']
+    exact h'.congr fun x => by
+      simp only [Pi.div_apply]
+      field_simp
 
 /-- **The large-`x` exponent is unique**: a function cannot behave as a positive multiple of two
 different powers of `1 - x` at the endpoint. -/
@@ -131,8 +135,10 @@ theorem HasLargeXExponent.unique (h : HasLargeXExponent g β) (h' : HasLargeXExp
   refine hc.ne' (tendsto_nhds_unique hgc (hprod.congr' ?_))
   filter_upwards [self_mem_nhdsWithin] with x hx
   have hx' : 0 < 1 - x := sub_pos.2 hx
-  rw [Real.rpow_sub hx', div_mul_div_comm, mul_comm (g x), mul_div_mul_left _ _
-    (Real.rpow_pos_of_pos hx' β').ne']
+  have hβ := (Real.rpow_pos_of_pos hx' β).ne'
+  have hβ' := (Real.rpow_pos_of_pos hx' β').ne'
+  rw [Real.rpow_sub hx']
+  field_simp
 
 /-- The large-`x` exponent depends only on the function near the endpoint `x = 1`, below it. -/
 theorem HasLargeXExponent.congr' (h : HasLargeXExponent g β) (hg : g =ᶠ[𝓝[<] 1] g') :

@@ -55,9 +55,8 @@ has the valence numbers of its meson, and its three populated species carry a th
 each, so the momentum sum rule holds with the gluon included. Its sum-rule bundle is that of the
 shape `1 - x` rescaled by weights summing to six (`PDF.sumRuleAssumptionsWeightModelPdfZeroOne`).
 More generally, any density whose species carry number density `1/2`, rescaled by the
-valence-model weight under which its momentum fractions sum to one, has the valence numbers of the
-meson and the sum-rule bundle (`hasValenceNumbers_weight_valenceModelWeight`,
-`sumRuleAssumptionsWeightValenceModelWeight`).
+valence-model weight, has the valence numbers of the meson
+(`hasValenceNumbers_weight_valenceModelWeight`).
 Conjugating the meson conjugates the model (`chargeConj_valenceModelPdf`).
 
 ## Main definitions
@@ -66,10 +65,8 @@ Conjugating the meson conjugates the model (`chargeConj_valenceModelPdf`).
   every scale.
 * `PseudoscalarMeson.valenceModelWeight`, `PseudoscalarMeson.valenceModelPdf`: the weight the
   valence model gives each parton species, and the valence model density of a meson.
-* `PseudoscalarMeson.sumRuleAssumptionsWeightValenceModelWeight`,
-  `PseudoscalarMeson.sumRuleAssumptionsValenceModelPdf`: the sum-rule bundle
-  `PDF.SumRuleAssumptions` of a density of number density `1/2` rescaled by the valence-model
-  weight, under which its momentum fractions sum to one, and that of the valence model.
+* `PseudoscalarMeson.sumRuleAssumptionsValenceModelPdf`: the sum-rule bundle
+  `PDF.SumRuleAssumptions` of the valence model.
 
 ## Main results
 
@@ -420,27 +417,6 @@ included. -/
 theorem sum_mellinMoment_one_valenceModelPdf [Fintype Flavor] (Q2 : ℝ) :
     ∑ s, PDF.mellinMoment M.valenceModelPdf 1 s Q2 = 1 :=
   PDF.sum_mellinMoment_one_weight_modelPdf_zero_one M.sum_valenceModelWeight Q2
-
-/-- **The sum-rule bundle of a density rescaled by the valence-model weight**: if every species of
-`g` carries number density `1/2` at every scale, and the momentum fractions of `g` weighted by the
-valence-model weight sum to one at every scale, the rescaling of `g` by that weight carries the
-bundle `PDF.SumRuleAssumptions`, each species' valence target being half its weight. This is the
-bundle `PDF.sumRuleAssumptionsWeight` at the valence model's weight. -/
-def sumRuleAssumptionsWeightValenceModelWeight [Fintype Flavor] {g : PDF.Pdf (Species Flavor)}
-    (h0 : ∀ s Q2, PDF.mellinMoment g 0 s Q2 = 1 / 2)
-    (hw : ∀ Q2, ∑ s, M.valenceModelWeight s * PDF.mellinMoment g 1 s Q2 = 1) :
-    PDF.SumRuleAssumptions (PDF.weight M.valenceModelWeight g) :=
-  PDF.sumRuleAssumptionsWeight h0 hw
-
-@[simp]
-theorem sumRuleAssumptionsWeightValenceModelWeight_valenceTarget [Fintype Flavor]
-    {g : PDF.Pdf (Species Flavor)} (h0 : ∀ s Q2, PDF.mellinMoment g 0 s Q2 = 1 / 2)
-    (hw : ∀ Q2, ∑ s, M.valenceModelWeight s * PDF.mellinMoment g 1 s Q2 = 1)
-    (s : Species Flavor) :
-    (M.sumRuleAssumptionsWeightValenceModelWeight h0 hw).valenceTarget s =
-      M.valenceModelWeight s / 2 := by
-  rw [sumRuleAssumptionsWeightValenceModelWeight, PDF.sumRuleAssumptionsWeight_valenceTarget]
-  ring
 
 /-- **The valence assignment and the sum-rule bundle are consistent**: the valence model
 of `M` carries the bundle, each species' valence target being half its weight, and has the valence

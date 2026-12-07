@@ -212,12 +212,12 @@ theorem hasValenceNumbers_countingRuleModelPdf : M.HasValenceNumbers M.countingR
 
 /-- **The counting-rule model carries the sum-rule bundle**, with the valence targets of the
 valence model, each species' target being half its weight. This is the bundle
-`sumRuleAssumptionsWeightValenceModelWeight` of the shape `(2/3) (1 - x)^2 (1 + 5 x)`, of number
-density `1/2` and momentum fraction `1/6` under weights summing to six. -/
+`PDF.sumRuleAssumptionsWeight` of the shape `(2/3) (1 - x)^2 (1 + 5 x)`, of number density `1/2`
+and momentum fraction `1/6`, under the valence-model weights, which sum to six. -/
 def sumRuleAssumptionsCountingRuleModelPdf [Fintype Flavor] :
     PDF.SumRuleAssumptions M.countingRuleModelPdf :=
-  M.sumRuleAssumptionsWeightValenceModelWeight
-    (PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf _) fun _ => by
+  PDF.sumRuleAssumptionsWeight (PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf _)
+    fun _ => by
       simp only [PDF.mellinMoment_one_momentMatchedExponentTwoModelPdf, ← Finset.sum_mul,
         M.sum_valenceModelWeight]
       norm_num
@@ -226,8 +226,8 @@ def sumRuleAssumptionsCountingRuleModelPdf [Fintype Flavor] :
 theorem sumRuleAssumptionsCountingRuleModelPdf_valenceTarget [Fintype Flavor]
     (s : Species Flavor) :
     (M.sumRuleAssumptionsCountingRuleModelPdf).valenceTarget s = M.valenceModelWeight s / 2 := by
-  rw [sumRuleAssumptionsCountingRuleModelPdf,
-    sumRuleAssumptionsWeightValenceModelWeight_valenceTarget]
+  rw [sumRuleAssumptionsCountingRuleModelPdf, PDF.sumRuleAssumptionsWeight_valenceTarget]
+  ring
 
 /-- For a flavoured meson, the valence density of the counting-rule model is
 `(4/3) (1 - x)^2 (1 + 5 x)` on the unit interval, at every scale. -/
