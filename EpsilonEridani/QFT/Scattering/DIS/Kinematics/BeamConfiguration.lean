@@ -231,16 +231,13 @@ theorem cosAngle_lightConeFrame_nPlus_of_massless (hg : g.IsSymm) {v : V} (hv : 
     (hpos : 0 < L.plus v + L.minus v) :
     (lightConeFrame L).cosAngle v L.nPlus = (L.plus v - L.minus v) / (L.plus v + L.minus v) := by
   set F := lightConeFrame L
-  have h2 : (0 : ℝ) < √2 := by positivity
   have hv' : 0 < F.energy v := by rw [energy_lightConeFrame L hg]; positivity
   have hn : F.energy L.nPlus = 1 / √2 := by simp [F, energy_lightConeFrame L hg]
-  rw [F.cosAngle_eq_energy_mul_sub_div hg, F.spatialNorm_eq_abs_energy_of_massless hg hv,
-    F.spatialNorm_eq_abs_energy_of_massless hg L.nPlus_nPlus_eq_zero, abs_of_pos hv', hn,
-    abs_of_pos (by positivity), energy_lightConeFrame L hg, hg.eq v L.nPlus,
-    ← LightConeBasis.minus_apply]
+  have h := F.one_sub_cosAngle_of_massless hg hv L.nPlus_nPlus_eq_zero (by rw [hn]; positivity)
+  rw [hn, energy_lightConeFrame L hg, hg.eq v L.nPlus, ← LightConeBasis.minus_apply] at h
   have h22 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-  field_simp
-  linear_combination (-L.minus v) * h22
+  field_simp at h ⊢
+  linear_combination -h - L.minus v * h22
 
 /-- For a light-like momentum with nonnegative light-cone components, not both zero, the
 light-cone angle is the polar angle: its cosine is that of the opening angle with `n₊` in the
