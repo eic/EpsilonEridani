@@ -190,8 +190,7 @@ theorem hasLargeXExponent_modelPdf (Flavor : Type) (a b : ℕ) (i : Flavor) (Q2 
     simpa only [one_pow] using ((continuous_pow a).tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
   refine (hasLargeXExponent_mul_one_sub_rpow one_pos hx).congr' ?_
   filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with x hx
-  rw [modelPdf_apply, Set.indicator_of_mem (Set.Ioo_subset_Icc_self hx), betaShape,
-    Real.rpow_natCast]
+  rw [modelPdf_apply_of_mem_Icc _ _ _ (Set.Ioo_subset_Icc_self hx), Real.rpow_natCast]
 
 /-! ### The valence density of a rescaled density -/
 

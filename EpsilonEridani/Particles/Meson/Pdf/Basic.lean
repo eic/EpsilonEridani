@@ -365,8 +365,8 @@ interval, at every scale. -/
 theorem valenceDensity_valenceModelPdf_of_mem_Icc (hM : M.valenceQuark ≠ M.valenceAntiquark)
     (Q2 : ℝ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     PDF.valenceDensity M.valenceModelPdf M.valenceQuark Q2 x = 2 * (1 - x) := by
-  rw [valenceModelPdf_eq_weight, M.valenceDensity_weight_valenceModelWeight hM, PDF.modelPdf_apply,
-    Set.indicator_of_mem hx, PDF.betaShape]
+  rw [valenceModelPdf_eq_weight, M.valenceDensity_weight_valenceModelWeight hM,
+    PDF.modelPdf_apply_of_mem_Icc _ _ _ hx]
   ring
 
 /-- The valence model satisfies the density assumptions `PDF.Assumptions`: it is a non-negative

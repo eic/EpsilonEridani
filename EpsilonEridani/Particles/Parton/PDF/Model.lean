@@ -117,6 +117,12 @@ def modelPdf (Flavor : Type) (a b : ℕ) : Pdf Flavor :=
 lemma modelPdf_apply (Flavor : Type) (a b : ℕ) (i : Flavor) (x Q2 : ℝ) :
     modelPdf Flavor a b i x Q2 = Set.indicator (Set.Icc (0 : ℝ) 1) (betaShape a b) x := rfl
 
+/-- **The model in closed form on the unit interval**: there every parton carries
+`x^a (1 - x)^b`. -/
+lemma modelPdf_apply_of_mem_Icc (Flavor : Type) (a b : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1)
+    (i : Flavor) (Q2 : ℝ) : modelPdf Flavor a b i x Q2 = x ^ a * (1 - x) ^ b := by
+  rw [modelPdf_apply, Set.indicator_of_mem hx, betaShape]
+
 /-- The model does not depend on the parton index, so reindexing it gives the model over the new
 index type. -/
 @[simp]
@@ -315,8 +321,8 @@ carries `(2/3) (1 - x)^2 (1 + 5 x)`. -/
 lemma momentMatchedExponentTwoModelPdf_apply_of_mem_Icc {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1)
     (i : ι) (Q2 : ℝ) :
     momentMatchedExponentTwoModelPdf ι i x Q2 = 2 / 3 * (1 - x) ^ 2 * (1 + 5 * x) := by
-  rw [momentMatchedExponentTwoModelPdf_apply, modelPdf_apply, modelPdf_apply,
-    Set.indicator_of_mem hx, Set.indicator_of_mem hx, betaShape, betaShape]
+  rw [momentMatchedExponentTwoModelPdf_apply, modelPdf_apply_of_mem_Icc _ _ _ hx,
+    modelPdf_apply_of_mem_Icc _ _ _ hx]
   ring
 
 /-- The moment-matched model of exponent two satisfies the density assumptions: it is a sum of
