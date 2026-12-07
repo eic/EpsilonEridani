@@ -169,7 +169,7 @@ theorem tIntegrate_mono_set {tLo' tHi' : ℝ} (hf : IntegrableOn f (Icc tLo' tHi
     (hf₀ : ∀ t ∈ Icc tLo' tHi', 0 ≤ f t) (hLo : tLo' ≤ tLo) (hHi : tHi ≤ tHi') :
     tIntegrate tLo tHi f ≤ tIntegrate tLo' tHi' f :=
   setIntegral_mono_set hf ((ae_restrict_iff' measurableSet_Icc).mpr (.of_forall hf₀))
-    (Icc_subset_Icc hLo hHi).eventuallyLE
+    (Icc_subset_Icc hLo hHi).eventuallySubset
 
 /-- Integrals over adjacent ranges add up to the integral over their union. -/
 theorem tIntegrate_add_adjacent {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c)
