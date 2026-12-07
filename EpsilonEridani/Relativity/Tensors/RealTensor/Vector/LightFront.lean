@@ -81,6 +81,9 @@ momentum in a frame where it has no transverse part.
   between two relative transverse momenta is invariant under transverse boosts; in particular
   (`EpsilonEridani.LightFront.areaForm_transversePart_relativeTransverse_transverseBoost`) so is
   the area between a light-front position and a relative transverse momentum.
+* `EpsilonEridani.LightFront.areaForm_relativeTransverse_transverseIsometry`,
+  `EpsilonEridani.LightFront.areaForm_transversePart_relativeTransverse_transverseIsometry`: the
+  same two areas are invariant under orientation-preserving isometries of the transverse plane.
 * `Lorentz.Vector.transversePart_boost_two`, `Lorentz.Vector.plusComponent_boost_two`,
   `Lorentz.Vector.minusComponent_boost_two`: a boost along the `z`-axis in light-front components.
 * `Lorentz.Vector.boost_two_inr_two_pos_iff_of_plusComponent_mul_minusComponent_nonpos`: a boost
@@ -89,9 +92,6 @@ momentum in a frame where it has no transverse part.
 * `Lorentz.Vector.plusComponent_mul_minusComponent_nonpos_iff_of_transversePart_eq_zero`: a
   four-vector with no transverse part has a spacelike or lightlike longitudinal part,
   `p⁺ p⁻ ≤ 0`, exactly when it is spacelike or lightlike, `p · p ≤ 0`.
-* `EpsilonEridani.LightFront.areaForm_relativeTransverse_transverseIsometry`,
-  `EpsilonEridani.LightFront.areaForm_transversePart_relativeTransverse_transverseIsometry`: the
-  same two areas are invariant under orientation-preserving isometries of the transverse plane.
 
 ## References
 

@@ -78,9 +78,10 @@ the sign by which single-transverse-spin asymmetries quoted in the two conventio
   in any frame.
 * `AzimuthalFrame.norm_mul_norm_mul_cos_azimuth`,
   `AzimuthalFrame.norm_mul_norm_mul_sin_azimuth_of_orientation_eq_euclideanSpaceOrientation`,
-  `AzimuthalFrame.norm_mul_norm_mul_sin_azimuth_of_orientation_eq_neg_euclideanSpaceOrientation`,
-  `abs_inr_two_mul_norm_mul_norm_mul_sin_azimuth_of_orientation_eq_trentoOrientation`:
-  the cosine and the sine of an azimuth in coordinates, in particular in the Trento convention.
+  `AzimuthalFrame.norm_mul_norm_mul_sin_azimuth_of_orientation_eq_neg_euclideanSpaceOrientation`:
+  the cosine and the sine of an azimuth in coordinates.
+* The sine of an azimuth in coordinates in a frame with the Trento orientation:
+  `AzimuthalFrame.abs_inr_two_mul_norm_mul_norm_mul_sin_azimuth_of_orientation_eq_trentoOrientation`
 * `AzimuthalFrame.azimuth_sub_azimuth`: in a frame with a nonzero reference direction, the
   difference of two azimuths, such as the Sivers angle `φ_h - φ_S`, does not depend on the
   reference direction.
