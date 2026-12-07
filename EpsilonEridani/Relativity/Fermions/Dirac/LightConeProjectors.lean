@@ -125,14 +125,14 @@ theorem gammaMatrix_nMinus_mul_self_eq_zero :
 @[simp]
 theorem gammaMatrix_nPlus_gammaMatrix_nPlus_apply_eq_zero (ψ : Dirac) :
     gammaMatrix L.nPlus (gammaMatrix L.nPlus ψ) = 0 := by
-  simpa only [Module.End.mul_apply, LinearMap.zero_apply] using
+  simpa only [mul_apply_eq_comp, LinearMap.zero_apply] using
     LinearMap.congr_fun L.gammaMatrix_nPlus_mul_self_eq_zero ψ
 
 /-- `γ⁺ γ⁺ ψ = 0`. -/
 @[simp]
 theorem gammaMatrix_nMinus_gammaMatrix_nMinus_apply_eq_zero (ψ : Dirac) :
     gammaMatrix L.nMinus (gammaMatrix L.nMinus ψ) = 0 := by
-  simpa only [Module.End.mul_apply, LinearMap.zero_apply] using
+  simpa only [mul_apply_eq_comp, LinearMap.zero_apply] using
     LinearMap.congr_fun L.gammaMatrix_nMinus_mul_self_eq_zero ψ
 
 /-- The anticommutator `γ⁻γ⁺ + γ⁺γ⁻ = 2`. -/
@@ -229,7 +229,7 @@ theorem badProjector_add_goodProjector : L.badProjector + L.goodProjector = 1 :=
 @[simp]
 theorem goodProjector_apply_add_badProjector_apply (ψ : Dirac) :
     L.goodProjector ψ + L.badProjector ψ = ψ := by
-  rw [← LinearMap.add_apply, goodProjector_add_badProjector, Module.End.one_apply]
+  rw [← LinearMap.add_apply, goodProjector_add_badProjector, one_apply_eq_self]
 
 /-- `P₊ = 1 - P₋`. -/
 theorem goodProjector_eq_one_sub : L.goodProjector = 1 - L.badProjector :=
@@ -279,13 +279,13 @@ theorem badProjector_mul_self : L.badProjector * L.badProjector = L.badProjector
 @[simp]
 theorem goodProjector_goodProjector_apply (ψ : Dirac) :
     L.goodProjector (L.goodProjector ψ) = L.goodProjector ψ := by
-  simpa only [Module.End.mul_apply] using LinearMap.congr_fun L.goodProjector_mul_self ψ
+  simpa only [mul_apply_eq_comp] using LinearMap.congr_fun L.goodProjector_mul_self ψ
 
 /-- `P₋ P₋ ψ = P₋ ψ`. -/
 @[simp]
 theorem badProjector_badProjector_apply (ψ : Dirac) :
     L.badProjector (L.badProjector ψ) = L.badProjector ψ := by
-  simpa only [Module.End.mul_apply] using LinearMap.congr_fun L.badProjector_mul_self ψ
+  simpa only [mul_apply_eq_comp] using LinearMap.congr_fun L.badProjector_mul_self ψ
 
 /-- The good projector is idempotent. -/
 theorem isIdempotentElem_goodProjector : IsIdempotentElem L.goodProjector :=
@@ -337,14 +337,14 @@ theorem gammaMatrix_nPlus_mul_badProjector :
 @[simp]
 theorem gammaMatrix_nMinus_goodProjector_apply (ψ : Dirac) :
     gammaMatrix L.nMinus (L.goodProjector ψ) = gammaMatrix L.nMinus ψ := by
-  simpa only [Module.End.mul_apply] using
+  simpa only [mul_apply_eq_comp] using
     LinearMap.congr_fun L.gammaMatrix_nMinus_mul_goodProjector ψ
 
 /-- `γ⁻ ψ₋ = γ⁻ ψ`. -/
 @[simp]
 theorem gammaMatrix_nPlus_badProjector_apply (ψ : Dirac) :
     gammaMatrix L.nPlus (L.badProjector ψ) = gammaMatrix L.nPlus ψ := by
-  simpa only [Module.End.mul_apply] using
+  simpa only [mul_apply_eq_comp] using
     LinearMap.congr_fun L.gammaMatrix_nPlus_mul_badProjector ψ
 
 /-- `P₊ γ⁺ = 0`: the image of `γ⁺` consists of bad spinors. -/
@@ -389,14 +389,14 @@ theorem goodProjector_mul_gammaMatrix_nPlus :
 @[simp]
 theorem badProjector_gammaMatrix_nMinus_apply (ψ : Dirac) :
     L.badProjector (gammaMatrix L.nMinus ψ) = gammaMatrix L.nMinus ψ := by
-  simpa only [Module.End.mul_apply] using
+  simpa only [mul_apply_eq_comp] using
     LinearMap.congr_fun L.badProjector_mul_gammaMatrix_nMinus ψ
 
 /-- `P₊ γ⁻ ψ = γ⁻ ψ`. -/
 @[simp]
 theorem goodProjector_gammaMatrix_nPlus_apply (ψ : Dirac) :
     L.goodProjector (gammaMatrix L.nPlus ψ) = gammaMatrix L.nPlus ψ := by
-  simpa only [Module.End.mul_apply] using
+  simpa only [mul_apply_eq_comp] using
     LinearMap.congr_fun L.goodProjector_mul_gammaMatrix_nPlus ψ
 
 /-! ### The good and bad subspaces -/
@@ -662,8 +662,8 @@ theorem gammaMatrix_sub_smul_one_apply_eq_zero_iff (ψ : Dirac) :
           (gammaMatrix (L.transverseProj p) + m • 1) (gammaMatrix L.nPlus (L.badProjector ψ)) := by
   have hminus := LinearMap.congr_fun (L.gammaMatrix_nMinus_mul_gammaMatrix_sub_smul_one p m) ψ
   have hplus := LinearMap.congr_fun (L.gammaMatrix_nPlus_mul_gammaMatrix_sub_smul_one p m) ψ
-  simp only [Module.End.mul_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-    Module.End.one_apply] at hminus hplus ⊢
+  simp only [mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply,
+    one_apply_eq_self] at hminus hplus ⊢
   rw [← sub_eq_zero (a := (2 * L.plus p) • _), ← hminus,
     ← sub_eq_zero (a := (2 * L.minus p) • _), ← hplus]
   refine ⟨fun h => by simp [h], fun ⟨h₁, h₂⟩ => ?_⟩
@@ -704,13 +704,13 @@ theorem goodProjector_mul_badOfGood_eq_zero : L.goodProjector * L.badOfGood p m 
 @[simp]
 theorem goodProjector_badOfGood_apply_eq_zero (χ : Dirac) :
     L.goodProjector (L.badOfGood p m χ) = 0 := by
-  rw [← Module.End.mul_apply, goodProjector_mul_badOfGood_eq_zero, LinearMap.zero_apply]
+  rw [← mul_apply_eq_comp, goodProjector_mul_badOfGood_eq_zero, LinearMap.zero_apply]
 
 /-- `P₋ (badOfGood p m χ) = badOfGood p m χ`: the constraint equation assigns a bad spinor. -/
 @[simp]
 theorem badProjector_badOfGood_apply (χ : Dirac) :
     L.badProjector (L.badOfGood p m χ) = L.badOfGood p m χ := by
-  rw [badProjector_eq_one_sub, LinearMap.sub_apply, Module.End.one_apply,
+  rw [badProjector_eq_one_sub, LinearMap.sub_apply, one_apply_eq_self,
     goodProjector_badOfGood_apply_eq_zero, sub_zero]
 
 /-- `γ⁺ (badOfGood p m) = 0`: the constraint equation assigns bad spinors. -/
@@ -720,13 +720,13 @@ theorem gammaMatrix_nMinus_mul_badOfGood_eq_zero :
   ext χ
   have hχ : L.badOfGood p m χ ∈ range L.badProjector :=
     ⟨_, L.badProjector_badOfGood_apply p m χ⟩
-  rw [Module.End.mul_apply, L.mem_range_badProjector_iff.1 hχ, LinearMap.zero_apply]
+  rw [mul_apply_eq_comp, L.mem_range_badProjector_iff.1 hχ, LinearMap.zero_apply]
 
 /-- `γ⁺ (badOfGood p m χ) = 0`: the constraint equation assigns a bad spinor. -/
 @[simp]
 theorem gammaMatrix_nMinus_badOfGood_apply_eq_zero (χ : Dirac) :
     gammaMatrix L.nMinus (L.badOfGood p m χ) = 0 := by
-  rw [← Module.End.mul_apply, gammaMatrix_nMinus_mul_badOfGood_eq_zero, LinearMap.zero_apply]
+  rw [← mul_apply_eq_comp, gammaMatrix_nMinus_mul_badOfGood_eq_zero, LinearMap.zero_apply]
 
 /-- `badOfGood p m P₊ = badOfGood p m`: the assigned bad component depends only on the good
 component. -/
@@ -744,13 +744,13 @@ theorem badOfGood_mul_badProjector_eq_zero : L.badOfGood p m * L.badProjector = 
 @[simp]
 theorem badOfGood_goodProjector_apply (ψ : Dirac) :
     L.badOfGood p m (L.goodProjector ψ) = L.badOfGood p m ψ := by
-  rw [← Module.End.mul_apply, badOfGood_mul_goodProjector]
+  rw [← mul_apply_eq_comp, badOfGood_mul_goodProjector]
 
 /-- `badOfGood p m (P₋ ψ) = 0`. -/
 @[simp]
 theorem badOfGood_badProjector_apply_eq_zero (ψ : Dirac) :
     L.badOfGood p m (L.badProjector ψ) = 0 := by
-  rw [← Module.End.mul_apply, badOfGood_mul_badProjector_eq_zero, LinearMap.zero_apply]
+  rw [← mul_apply_eq_comp, badOfGood_mul_badProjector_eq_zero, LinearMap.zero_apply]
 
 variable {p m}
 
@@ -834,7 +834,7 @@ theorem gammaMatrix_sub_smul_one_apply_self_add_badOfGood_apply_eq_zero
   have key := LinearMap.congr_fun
     (L.mul_gammaMatrix_nPlus_mul_mul_gammaMatrix_nMinus_eq_smul_goodProjector
       (L.minus_transverseProj_eq_zero p) m) χ
-  simp only [Module.End.mul_apply, LinearMap.smul_apply, hχ', hshell'] at key
+  simp only [mul_apply_eq_comp, LinearMap.smul_apply, hχ', hshell'] at key
   rw [LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, key, smul_smul]
   congr 1
   field_simp
