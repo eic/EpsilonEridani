@@ -17,17 +17,21 @@ another hadron of the same multiplet. This file states those relations and uses 
 fragmentation functions of a flavour into the two combinations that are quoted in practice.
 
 The favoured and unfavoured combinations are read off a valence assignment
-`valence : Hadron → Finset (Species Flavor)`, which is explicit data, so they are not a
-convention. Relating them across a hadron and its antiparticle, or across the hadrons and the
-flavours exchanged by a flavour symmetry, uses the symmetry relation on the family itself
-(`ChargeConjRelation` or `FlavorSymmetryRelation`) and, of the valence assignment, only its
+`valence : Hadron → Finset (Species Flavor)`, which is supplied as data, and they are determined by
+the assignment supplied. Relating them across a hadron and its antiparticle, or across the hadrons
+and the flavours exchanged by a flavour symmetry, uses the invariance of the family itself
+(`IsChargeConjInvariant` or `IsFlavorSymmetryInvariant`) and, of the valence assignment, only its
 compatibility `Parton.ValenceInvariant` with the symmetry.
 
-Two relations on a family `D` are named, both instances of `Invariant`. `ChargeConjRelation τ D`
-says that the fragmentation of the antiparton of `s` into the antihadron `τ h` is the fragmentation
-of `s` into `h`, and `FlavorSymmetryRelation τ ρ D` says the same for a relabelling `ρ` of the
-quark flavours together with the permutation `τ` of the multiplet it induces; isospin is the case
-where `ρ` exchanges the up and the down flavour. Neither is a consequence of the definition of a
+Two invariance predicates on a family `D` are named, both instances of `Invariant`.
+`IsChargeConjInvariant τ D` says that the fragmentation of the antiparton of `s` into the
+antihadron `τ h` is the fragmentation of `s` into `h`, and `IsFlavorSymmetryInvariant τ ρ D` says
+the same for a relabelling `ρ` of the quark flavours together with the permutation `τ` of the
+multiplet it induces. The isospin reflection (charge symmetry) is the case where `ρ` exchanges the
+up and the down flavour; it is a single element of isospin `SU(2)`, so invariance under it does
+not give the isospin relations that tie a neutral member of a multiplet to the charged ones, such
+as `D^{π⁰} = (D^{π⁺} + D^{π⁻}) / 2`, which are not covered here. Neither is a consequence of the
+definition of a
 fragmentation function as an interface, so both are hypotheses of the theorems that use them. Where
 both hold with the same permutation of the multiplet, `Invariant.apply_eq_apply` relates the
 relabelled and the conjugate parton inside a single hadron; this is what reduces the number of
@@ -46,18 +50,19 @@ flavour and the unfavoured one vanishes, so the two are not separated
 
 The pion triplet is worked out as an instance in the module
 `EpsilonEridani.Particles.Fragmentation.Pion`, where the familiar `D_u^{π⁺} = D_{dbar}^{π⁺}` is
-derived from the two relations rather than assumed.
+derived from the two invariances rather than assumed.
 
 ## Main definitions
 
-* `EpsilonEridani.Particles.Fragmentation.ChargeConjRelation` and
-  `EpsilonEridani.Particles.Fragmentation.FlavorSymmetryRelation`: the two symmetry relations.
+* `EpsilonEridani.Particles.Fragmentation.IsChargeConjInvariant` and
+  `EpsilonEridani.Particles.Fragmentation.IsFlavorSymmetryInvariant`: the two invariance
+  predicates.
 * `EpsilonEridani.Particles.Fragmentation.partonConj`: conjugating the parton index alone.
 * `EpsilonEridani.Particles.Fragmentation.favored` and
   `EpsilonEridani.Particles.Fragmentation.unfavored`: the two combinations of a hadron and a
   flavour.
 * `EpsilonEridani.Particles.Fragmentation.valenceStepFrag`: an explicit family satisfying the
-  relations and separating the two combinations.
+  invariances and separating the two combinations.
 
 ## Main statements
 
@@ -69,9 +74,9 @@ derived from the two relations rather than assumed.
 * `Fragmentation.favored_eq_of_invariant` and `Fragmentation.unfavored_eq_of_invariant`: a family
   invariant under a symmetry compatible with the valence assignment has the same combinations at a
   flavour in a hadron as at the image flavour in the image hadron.
-* `Fragmentation.favored_conj_of_chargeConjRelation`: under the charge-conjugation relation a
+* `Fragmentation.favored_conj_of_isChargeConjInvariant`: under charge-conjugation invariance a
   hadron and its antiparticle have the same favoured combination.
-* `Fragmentation.favored_map_of_flavorSymmetryRelation`: under a flavour-symmetry relation the
+* `Fragmentation.favored_map_of_isFlavorSymmetryInvariant`: under flavour-symmetry invariance the
   favoured combination of a flavour in a hadron is that of the relabelled flavour in the image
   hadron.
 * `Fragmentation.favored_valenceStepFrag_ne_unfavored`: the two combinations of `valenceStepFrag`
@@ -98,20 +103,21 @@ open Parton
 
 variable {Hadron Flavor : Type}
 
-/-! ### The two symmetry relations -/
+/-! ### The two symmetry invariances -/
 
-/-- A family satisfies the *charge-conjugation relation* for the antiparticle map `τ` when the
+/-- A family is *charge-conjugation invariant* for the antiparticle map `τ` when the
 fragmentation of the antiparton of `s` into the antihadron `τ h` is the fragmentation of `s` into
 `h`, `D_{τ h}^{sbar} = D_h^s`. It is the relation that the action of charge conjugation on the
 light-cone correlator imposes on the fragmentation functions of a multiplet. -/
-abbrev ChargeConjRelation (τ : Hadron → Hadron) (D : Frag Hadron (Species Flavor)) : Prop :=
+abbrev IsChargeConjInvariant (τ : Hadron → Hadron) (D : Frag Hadron (Species Flavor)) : Prop :=
   Invariant τ Species.conj D
 
-/-- A family satisfies the *flavour-symmetry relation* of the symmetry `(τ, ρ)` — a relabelling `ρ`
-of the quark flavours together with the permutation `τ` of the multiplet it induces — when
-`D_{τ h}^{ρ s} = D_h^s`. Isospin within a light-hadron multiplet is the case where `ρ` exchanges
-the up and the down flavour. -/
-abbrev FlavorSymmetryRelation (τ : Hadron → Hadron) (ρ : Flavor → Flavor)
+/-- A family is *flavour-symmetry invariant* for the symmetry `(τ, ρ)` — a relabelling `ρ` of the
+quark flavours together with the permutation `τ` of the multiplet it induces — when
+`D_{τ h}^{ρ s} = D_h^s`. The isospin reflection (charge symmetry) of a light-hadron multiplet is the
+case where `ρ` exchanges the up and the down flavour; this is one element of isospin, not the full
+`SU(2)` relations. -/
+abbrev IsFlavorSymmetryInvariant (τ : Hadron → Hadron) (ρ : Flavor → Flavor)
     (D : Frag Hadron (Species Flavor)) : Prop :=
   Invariant τ (Species.map ρ) D
 
@@ -128,13 +134,13 @@ theorem partonConj_eq_comap (D : Frag Hadron (Species Flavor)) :
 @[simp]
 theorem partonConj_apply (D : Frag Hadron (Species Flavor)) (h : Hadron) (s : Species Flavor)
     (z Q2 : ℝ) : partonConj D h s z Q2 = D h (Species.conj s) z Q2 :=
-  (rfl)
+  comap_apply id Species.conj D h s z Q2
 
 @[simp]
 theorem partonConj_partonConj (D : Frag Hadron (Species Flavor)) :
     partonConj (partonConj D) = D := by
-  rw [partonConj_eq_comap, partonConj_eq_comap, comap_comap, Species.conj_involutive.comp_self,
-    Function.comp_id, comap_id]
+  funext h s z Q2
+  simp
 
 @[simp]
 theorem zMoment_partonConj (D : Frag Hadron (Species Flavor)) (n : ℕ) (h : Hadron)
@@ -291,8 +297,9 @@ theorem favored_sub_unfavored_eq_of_antiquark_mem (hq' : Species.antiquark i ∈
 unfavoured one. -/
 theorem favored_partonConj_eq_unfavored (hi : IsNetValenceFlavor valence h i) (z Q2 : ℝ) :
     favored valence (partonConj D) h i z Q2 = unfavored valence D h i z Q2 := by
-  rw [favored_def, unfavored_def, ← hi.image_conj_inter_valence_eq_sdiff, partonConj_eq_comap]
-  exact (sum_image_comap id Species.conj_involutive.injective.injOn D h z Q2).symm
+  rw [favored_def, unfavored_def, ← hi.image_conj_inter_valence_eq_sdiff,
+    Finset.sum_image Species.conj_involutive.injective.injOn]
+  simp only [partonConj_apply]
 
 /-- On a net valence flavour, conjugating the parton index carries the unfavoured combination to
 the favoured one. -/
@@ -326,37 +333,37 @@ theorem unfavored_eq_of_invariant {τ : Hadron → Hadron} {σ : Species Flavor 
     hD.sum_image ((Species.injOn_of_image_flavorPair hpair).mono
       (Finset.coe_subset.2 Finset.sdiff_subset))]
 
-/-- Under the charge-conjugation relation of the antiparticle map `τ`, for a valence assignment
+/-- Under charge-conjugation invariance for the antiparticle map `τ`, for a valence assignment
 compatible with taking the antiparticle, a hadron and its antiparticle have the same favoured
 combination at every flavour. -/
-theorem favored_conj_of_chargeConjRelation {τ : Hadron → Hadron}
-    (hv : ValenceInvariant valence τ Species.conj) (hCC : ChargeConjRelation τ D) (h : Hadron)
+theorem favored_conj_of_isChargeConjInvariant {τ : Hadron → Hadron}
+    (hv : ValenceInvariant valence τ Species.conj) (hCC : IsChargeConjInvariant τ D) (h : Hadron)
     (i : Flavor) (z Q2 : ℝ) : favored valence D (τ h) i z Q2 = favored valence D h i z Q2 :=
   favored_eq_of_invariant hv (Species.image_conj_flavorPair i) hCC h z Q2
 
-/-- Under the charge-conjugation relation of the antiparticle map `τ`, for a valence assignment
+/-- Under charge-conjugation invariance for the antiparticle map `τ`, for a valence assignment
 compatible with taking the antiparticle, a hadron and its antiparticle have the same unfavoured
 combination at every flavour. -/
-theorem unfavored_conj_of_chargeConjRelation {τ : Hadron → Hadron}
-    (hv : ValenceInvariant valence τ Species.conj) (hCC : ChargeConjRelation τ D) (h : Hadron)
+theorem unfavored_conj_of_isChargeConjInvariant {τ : Hadron → Hadron}
+    (hv : ValenceInvariant valence τ Species.conj) (hCC : IsChargeConjInvariant τ D) (h : Hadron)
     (i : Flavor) (z Q2 : ℝ) : unfavored valence D (τ h) i z Q2 = unfavored valence D h i z Q2 :=
   unfavored_eq_of_invariant hv (Species.image_conj_flavorPair i) hCC h z Q2
 
-/-- Under the flavour-symmetry relation of `(τ, ρ)`, for a valence assignment compatible with the
+/-- Under flavour-symmetry invariance for `(τ, ρ)`, for a valence assignment compatible with the
 symmetry, the favoured combination of the relabelled flavour in the image hadron is the favoured
 combination of the flavour in the hadron. -/
-theorem favored_map_of_flavorSymmetryRelation {τ : Hadron → Hadron} {ρ : Flavor → Flavor}
+theorem favored_map_of_isFlavorSymmetryInvariant {τ : Hadron → Hadron} {ρ : Flavor → Flavor}
     (hv : ValenceInvariant valence τ (Species.map ρ))
-    (hFS : FlavorSymmetryRelation τ ρ D) (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
+    (hFS : IsFlavorSymmetryInvariant τ ρ D) (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
     favored valence D (τ h) (ρ i) z Q2 = favored valence D h i z Q2 :=
   favored_eq_of_invariant hv (Species.image_map_flavorPair ρ i) hFS h z Q2
 
-/-- Under the flavour-symmetry relation of `(τ, ρ)`, for a valence assignment compatible with the
+/-- Under flavour-symmetry invariance for `(τ, ρ)`, for a valence assignment compatible with the
 symmetry, the unfavoured combination of the relabelled flavour in the image hadron is the
 unfavoured combination of the flavour in the hadron. -/
-theorem unfavored_map_of_flavorSymmetryRelation {τ : Hadron → Hadron} {ρ : Flavor → Flavor}
+theorem unfavored_map_of_isFlavorSymmetryInvariant {τ : Hadron → Hadron} {ρ : Flavor → Flavor}
     (hv : ValenceInvariant valence τ (Species.map ρ))
-    (hFS : FlavorSymmetryRelation τ ρ D) (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
+    (hFS : IsFlavorSymmetryInvariant τ ρ D) (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
     unfavored valence D (τ h) (ρ i) z Q2 = unfavored valence D h i z Q2 :=
   unfavored_eq_of_invariant hv (Species.image_map_flavorPair ρ i) hFS h z Q2
 
@@ -365,8 +372,8 @@ theorem unfavored_map_of_flavorSymmetryRelation {τ : Hadron → Hadron} {ρ : F
 /-- An explicit fragmentation family for a valence assignment: it takes the value `2 z` on the
 valence species of a hadron and `1 - z` on every other species, cut off outside the unit interval.
 It satisfies `Assumptions`, it is invariant under every symmetry the valence assignment is
-compatible with (`invariant_valenceStepFrag`), so in particular it satisfies the charge-conjugation
-relation of a valence assignment compatible with taking the antiparticle, and it separates the
+compatible with (`invariant_valenceStepFrag`), so in particular it is charge-conjugation
+invariant for a valence assignment compatible with taking the antiparticle, and it separates the
 favoured from the unfavoured combination of every net valence flavour. -/
 def valenceStepFrag (valence : Hadron → Finset (Species Flavor)) : Frag Hadron (Species Flavor) :=
   indicatorUnitInterval fun h s z _ => if s ∈ valence h then 2 * z else 1 - z
@@ -427,9 +434,9 @@ theorem unfavored_valenceStepFrag (hi : IsNetValenceFlavor valence h i) {z : ℝ
 /-- On a net valence flavour, the favoured and the unfavoured combination of `valenceStepFrag` are
 different functions of the momentum fraction and the scale: at `z = 1/2` the favoured combination
 is `1` and the unfavoured one is `1/2`. For a valence assignment compatible with a symmetry,
-`valenceStepFrag` satisfies the corresponding relation (`invariant_valenceStepFrag`), so such a
-relation does not identify the two combinations; for the pion triplet this is
-`exists_chargeConjRelation_and_flavorSymmetryRelation_favored_ne_unfavored`, in the module
+`valenceStepFrag` is invariant under it (`invariant_valenceStepFrag`), so such an invariance does
+not identify the two combinations; for the pion triplet this is
+`exists_isChargeConjInvariant_and_isFlavorSymmetryInvariant_favored_ne_unfavored`, in the module
 `EpsilonEridani.Particles.Fragmentation.Pion`. -/
 theorem favored_valenceStepFrag_ne_unfavored (hi : IsNetValenceFlavor valence h i) :
     favored valence (valenceStepFrag valence) h i

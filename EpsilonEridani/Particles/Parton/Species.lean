@@ -38,6 +38,8 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `Species.card`: there are `2 * Fintype.card Flavor + 1` species.
 * `Species.sum_univ`: a sum over all species is the quark sum, the antiquark sum and the gluon term.
 * `Species.conj_involutive`: charge conjugation is an involution.
+* `Species.map_injective`: an injective flavour relabelling acts injectively on the species, and
+  `Species.conj_map`: it commutes with charge conjugation.
 * `Species.image_conj_flavorPair`: charge conjugation permutes the two species of a flavour.
 * `Species.image_map_flavorPair`: a flavour relabelling carries the two species of a flavour to
   those of the relabelled flavour.
@@ -165,10 +167,32 @@ theorem map_antiquark (ρ : Flavor → Flavor') (i : Flavor) :
 @[simp]
 theorem map_gluon (ρ : Flavor → Flavor') : map ρ (gluon : Species Flavor) = gluon := (rfl)
 
+@[simp]
+theorem map_id : map (id : Flavor → Flavor) = id := by
+  funext s
+  cases s <;> rfl
+
+@[simp]
+theorem map_map {Flavor'' : Type} (ρ : Flavor → Flavor') (ρ' : Flavor' → Flavor'')
+    (s : Species Flavor) : map ρ' (map ρ s) = map (ρ' ∘ ρ) s := by
+  cases s <;> rfl
+
+/-- Relabelling the quark flavours commutes with charge conjugation. -/
+@[simp]
+theorem conj_map (ρ : Flavor → Flavor') (s : Species Flavor) : (map ρ s).conj = map ρ s.conj := by
+  cases s <;> rfl
+
+/-- A relabelling of the quark flavours that is an involution acts on the species as an
+involution. -/
 theorem map_involutive {ρ : Flavor → Flavor} (hρ : Function.Involutive ρ) :
-    Function.Involutive (map ρ) := by
-  intro s
-  cases s <;> simp [hρ _]
+    Function.Involutive (map ρ) := fun s => by
+  rw [map_map, hρ.comp_self, map_id, id]
+
+/-- An injective relabelling of the quark flavours acts injectively on the species. -/
+theorem map_injective {ρ : Flavor → Flavor'} (hρ : Function.Injective ρ) :
+    Function.Injective (map ρ) := by
+  intro s t hst
+  cases s <;> cases t <;> simp_all [hρ.eq_iff]
 
 /-- The two species of a quark flavour: its quark and its antiquark. The gluon belongs to no
 flavour, so it lies in no `flavorPair`. -/
@@ -188,16 +212,14 @@ theorem mem_flavorPair [DecidableEq Flavor] {i : Flavor} {s : Species Flavor} :
 @[simp]
 theorem image_conj_flavorPair [DecidableEq Flavor] (i : Flavor) :
     (flavorPair i).image conj = flavorPair i := by
-  rw [flavorPair_def, Finset.image_insert, Finset.image_singleton, conj_quark, conj_antiquark,
-    Finset.pair_comm]
+  simp [flavorPair_def, Finset.pair_comm]
 
 /-- A relabelling of the quark flavours carries the two species of a flavour to the two species
 of the relabelled flavour. -/
 @[simp]
 theorem image_map_flavorPair [DecidableEq Flavor] [DecidableEq Flavor'] (ρ : Flavor → Flavor')
     (i : Flavor) : (flavorPair i).image (map ρ) = flavorPair (ρ i) := by
-  rw [flavorPair_def, flavorPair_def, Finset.image_insert, Finset.image_singleton, map_quark,
-    map_antiquark]
+  simp [flavorPair_def]
 
 /-- The two species of a flavour are distinct, so the pair has two elements. -/
 @[simp]

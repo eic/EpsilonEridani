@@ -141,6 +141,27 @@ lemma assumptions_indicatorUnitInterval {f : Frag Hadron Flavor}
     rw [indicatorUnitInterval_of_mem f ⟨hz₀, hz₁⟩]
     exact hf h i z Q2 hz₀ hz₁
 
+end Fragmentation
+end Particles
+end EpsilonEridani
+
+end
+
+end
+
+/-! The pullback and invariance are used through their characteristic lemmas, so their bodies are
+not exposed. -/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani
+namespace Particles
+namespace Fragmentation
+
+variable {Hadron Flavor : Type}
+
 section Comap
 
 variable {Hadron' Flavor' Hadron'' Flavor'' : Type}
@@ -205,28 +226,20 @@ variable {τ : Hadron → Hadron} {σ σ' : Flavor → Flavor} {D : Frag Hadron 
 lemma invariant_def : Invariant τ σ D ↔ comap τ σ D = D :=
   Iff.rfl
 
-lemma invariant_iff : Invariant τ σ D ↔ ∀ h i z Q2, D (τ h) (σ i) z Q2 = D h i z Q2 :=
-  ⟨fun hD h i z Q2 => congr_fun (congr_fun (congr_fun (congr_fun hD h) i) z) Q2,
-    fun hD => funext fun h => funext fun i => funext fun z => funext fun Q2 => hD h i z Q2⟩
+lemma invariant_iff : Invariant τ σ D ↔ ∀ h i z Q2, D (τ h) (σ i) z Q2 = D h i z Q2 := by
+  simp only [invariant_def, funext_iff, comap_apply]
 
 lemma Invariant.apply (hD : Invariant τ σ D) (h : Hadron) (i : Flavor) (z Q2 : ℝ) :
     D (τ h) (σ i) z Q2 = D h i z Q2 :=
   invariant_iff.1 hD h i z Q2
-
-/-- A sum over the image of a set of partons under an injective map of the partons is the sum of
-the pulled-back family over the set. -/
-lemma sum_image_comap [DecidableEq Flavor] (τ : Hadron' → Hadron)
-    {σ : Flavor' → Flavor} {t : Finset Flavor'} (hσ : Set.InjOn σ t) (D : Frag Hadron Flavor)
-    (h : Hadron') (z Q2 : ℝ) :
-    ∑ i ∈ t.image σ, D (τ h) i z Q2 = ∑ i ∈ t, comap τ σ D h i z Q2 :=
-  Finset.sum_image hσ
 
 /-- For an invariant family, a sum over the image of a set of partons in the image hadron is the
 sum over the set in the hadron. -/
 lemma Invariant.sum_image [DecidableEq Flavor] (hD : Invariant τ σ D) {t : Finset Flavor}
     (hσ : Set.InjOn σ t) (h : Hadron) (z Q2 : ℝ) :
     ∑ i ∈ t.image σ, D (τ h) i z Q2 = ∑ i ∈ t, D h i z Q2 := by
-  rw [sum_image_comap τ hσ D h z Q2, hD]
+  rw [Finset.sum_image hσ]
+  exact Finset.sum_congr rfl fun i _ => hD.apply h i z Q2
 
 /-- A family invariant under two maps of the partons paired with the same surjective map of the
 hadrons takes the same value on both images of a parton inside one hadron:

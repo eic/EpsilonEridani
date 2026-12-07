@@ -55,6 +55,10 @@ inductive Pion where
 
 namespace Pion
 
+instance : Fintype Pion where
+  elems := {plus, zero, minus}
+  complete h := by cases h <;> simp
+
 /-- The antiparticle of a pion: the charged pions are exchanged and the neutral pion is its own
 antiparticle. -/
 def chargeConj : Pion → Pion
@@ -118,8 +122,7 @@ valence antiquark of `piMinus`. -/
 theorem valence_minus_eq_piMinus :
     valence LightFlavor.u LightFlavor.d minus =
       {.quark piMinus.valenceQuark, .antiquark piMinus.valenceAntiquark} := by
-  rw [valence_minus, piMinus_eq_chargeConj_piPlus, PseudoscalarMeson.chargeConj_valenceQuark,
-    PseudoscalarMeson.chargeConj_valenceAntiquark, piPlus_valenceQuark, piPlus_valenceAntiquark]
+  simp
 
 end Pion
 
@@ -161,24 +164,17 @@ theorem valenceInvariant_pion_chargeConj (u d : Flavor) :
       Species.conj_involutive.eq_iff, Species.conj_quark, Species.conj_antiquark]
     tauto
 
-/-- The valence content of the pion triplet is compatible with the isospin reflection
-`Equiv.swap u d`, which acts on the triplet as the antiparticle map. -/
+/-- The valence content of the pion triplet is compatible with the isospin reflection (charge
+symmetry) `Equiv.swap u d`, which acts on the triplet as the antiparticle map. -/
 theorem valenceInvariant_pion_swap (u d : Flavor) :
     ValenceInvariant (Pion.valence u d) Pion.chargeConj (Species.map (Equiv.swap u d)) := by
   rw [valenceInvariant_iff]
   intro h s
-  cases h with
-  | plus => simp only [Pion.chargeConj, Pion.valence, Finset.mem_insert, Finset.mem_singleton,
-      (Species.map_involutive (Equiv.swap_apply_self u d)).eq_iff, Species.map_quark,
-      Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right]
-  | zero =>
-    -- The isospin reflection permutes the four species of the neutral pion.
+  cases h <;>
     simp only [Pion.chargeConj, Pion.valence, Finset.mem_insert, Finset.mem_singleton,
       (Species.map_involutive (Equiv.swap_apply_self u d)).eq_iff, Species.map_quark,
       Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right]
-    tauto
-  | minus => simp only [Pion.chargeConj, Pion.valence, Finset.mem_insert, Finset.mem_singleton,
-      (Species.map_involutive (Equiv.swap_apply_self u d)).eq_iff, Species.map_quark,
-      Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right]
+  -- Only the neutral pion is left: the reflection permutes its four species.
+  tauto
 
 end EpsilonEridani.Particles.Meson

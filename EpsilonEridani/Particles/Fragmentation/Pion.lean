@@ -14,18 +14,21 @@ public import EpsilonEridani.Particles.Meson.Pion
 The pion triplet `Meson.Pion`, with its valence content `Meson.Pion.valence u d` over any
 quark-flavour type with up and down flavours `u ≠ d` and the isospin reflection `Equiv.swap u d`,
 is worked out as an instance of the favoured and unfavoured combinations and of the
-charge-conjugation and isospin relations of `EpsilonEridani.Particles.Fragmentation.Symmetries`.
-Each combination of a charged pion is a single fragmentation function, and the two relations
-together give the familiar
-`D_u^{π⁺} = D_{dbar}^{π⁺}` and `D_d^{π⁺} = D_{ubar}^{π⁺}`, derived rather than assumed. The
-neutral pion has no net valence flavour, so its two combinations are not separated.
+charge-conjugation and isospin-reflection invariances of
+`EpsilonEridani.Particles.Fragmentation.Symmetries`. Each combination of a charged pion at the up
+and at the down flavour is a single fragmentation function, and the two invariances together give
+the familiar `D_u^{π⁺} = D_{dbar}^{π⁺}` and `D_d^{π⁺} = D_{ubar}^{π⁺}`, derived rather than
+assumed. The neutral pion has no net valence flavour, so its two combinations are not separated.
+The isospin reflection `Equiv.swap u d` is charge symmetry, a single element of isospin `SU(2)`;
+the isospin relation tying the neutral pion to the charged ones is not covered here.
 
 ## Main statements
 
 * `Fragmentation.favored_pion_plus_down_eq_favored_pion_plus_up`: `D_u^{π⁺} = D_{dbar}^{π⁺}`.
 * `Fragmentation.unfavored_pion_plus_down_eq_unfavored_pion_plus_up`: `D_d^{π⁺} = D_{ubar}^{π⁺}`.
-* `Fragmentation.exists_chargeConjRelation_and_flavorSymmetryRelation_favored_ne_unfavored`: the two
-  relations of the pion triplet do not identify the favoured with the unfavoured combination.
+* `Fragmentation.exists_isChargeConjInvariant_and_isFlavorSymmetryInvariant_favored_ne_unfavored`:
+  the two invariances of the pion triplet do not identify the favoured with the unfavoured
+  combination.
 
 ## References
 
@@ -109,7 +112,6 @@ both its quark and its antiquark as valence constituents and the favoured combin
 fragmentation of the flavour. This is a consequence of that encoding, not a physical favoured
 fragmentation function: the two combinations are not separated for the neutral pion, as
 `not_isNetValenceFlavor_pion_zero` records. -/
-@[simp]
 theorem favored_pion_zero (D : Frag Pion (Species Flavor)) {i : Flavor} (hi : i = u ∨ i = d)
     (z Q2 : ℝ) :
     favored (Pion.valence u d) D .zero i z Q2
@@ -122,23 +124,22 @@ quark and the antiquark of each of the two flavours), so its unfavoured combinat
 the down flavour vanish. This is a consequence of that encoding, not a physical statement that the
 unfavoured fragmentation into the neutral pion vanishes: the two combinations are not separated
 for the neutral pion, as `not_isNetValenceFlavor_pion_zero` records. -/
-@[simp]
 theorem unfavored_pion_zero (D : Frag Pion (Species Flavor)) {i : Flavor} (hi : i = u ∨ i = d)
     (z Q2 : ℝ) :
     unfavored (Pion.valence u d) D .zero i z Q2 = 0 :=
   unfavored_eq_zero_of_quark_mem_of_antiquark_mem (by rcases hi with rfl | rfl <;> simp)
     (by rcases hi with rfl | rfl <;> simp) z Q2
 
-/-- The two favoured combinations of the positive pion agree: `D_u^{π⁺} = D_{dbar}^{π⁺}`. This is
-the relation that reduces the independent pion fragmentation functions to one favoured and one
-unfavoured function, and it is a consequence of charge conjugation together with isospin, not a
-separate assumption. -/
+/-- The two favoured combinations of the positive pion agree: `D_u^{π⁺} = D_{dbar}^{π⁺}`. Together
+with `unfavored_pion_plus_down_eq_unfavored_pion_plus_up` it leaves one favoured and one unfavoured
+up/down function of `π⁺`. It is a consequence of charge-conjugation invariance together with
+invariance under the isospin reflection, not a separate assumption. -/
 theorem favored_pion_plus_down_eq_favored_pion_plus_up (hud : u ≠ d)
-    {D : Frag Pion (Species Flavor)} (hCC : ChargeConjRelation Pion.chargeConj D)
-    (hI : FlavorSymmetryRelation Pion.chargeConj (Equiv.swap u d) D) (z Q2 : ℝ) :
+    {D : Frag Pion (Species Flavor)} (hCC : IsChargeConjInvariant Pion.chargeConj D)
+    (hFS : IsFlavorSymmetryInvariant Pion.chargeConj (Equiv.swap u d) D) (z Q2 : ℝ) :
     favored (Pion.valence u d) D .plus d z Q2 = favored (Pion.valence u d) D .plus u z Q2 := by
   rw [favored_pion_plus_down hud, favored_pion_plus_up hud]
-  have h1 := Invariant.apply_eq_apply Pion.chargeConj_involutive.surjective hCC hI .plus
+  have h1 := Invariant.apply_eq_apply Pion.chargeConj_involutive.surjective hCC hFS .plus
     (Species.quark d) z Q2
   -- `h1 : D_{π⁺}^{swap d} = D_{π⁺}^{conj d}`, that is `D_u^{π⁺} = D_{dbar}^{π⁺}`.
   rw [Species.map_quark, Equiv.swap_apply_right, Species.conj_quark] at h1
@@ -146,22 +147,23 @@ theorem favored_pion_plus_down_eq_favored_pion_plus_up (hud : u ≠ d)
 
 /-- The two unfavoured combinations of the positive pion agree: `D_d^{π⁺} = D_{ubar}^{π⁺}`. -/
 theorem unfavored_pion_plus_down_eq_unfavored_pion_plus_up (hud : u ≠ d)
-    {D : Frag Pion (Species Flavor)} (hCC : ChargeConjRelation Pion.chargeConj D)
-    (hI : FlavorSymmetryRelation Pion.chargeConj (Equiv.swap u d) D) (z Q2 : ℝ) :
+    {D : Frag Pion (Species Flavor)} (hCC : IsChargeConjInvariant Pion.chargeConj D)
+    (hFS : IsFlavorSymmetryInvariant Pion.chargeConj (Equiv.swap u d) D) (z Q2 : ℝ) :
     unfavored (Pion.valence u d) D .plus d z Q2 = unfavored (Pion.valence u d) D .plus u z Q2 := by
   rw [unfavored_pion_plus_down hud, unfavored_pion_plus_up hud]
-  have h1 := Invariant.apply_eq_apply Pion.chargeConj_involutive.surjective hCC hI .plus
+  have h1 := Invariant.apply_eq_apply Pion.chargeConj_involutive.surjective hCC hFS .plus
     (Species.quark u) z Q2
   -- `h1 : D_{π⁺}^{swap u} = D_{π⁺}^{conj u}`, that is `D_d^{π⁺} = D_{ubar}^{π⁺}`.
   rw [Species.map_quark, Equiv.swap_apply_left, Species.conj_quark] at h1
   exact h1
 
-/-- The two relations of the pion triplet are satisfied together by a family whose favoured and
-unfavoured combinations differ, so the two relations do not identify the favoured with the
+/-- The two invariances of the pion triplet hold together for a family whose favoured and
+unfavoured combinations differ, so the two invariances do not identify the favoured with the
 unfavoured combination. -/
-theorem exists_chargeConjRelation_and_flavorSymmetryRelation_favored_ne_unfavored (hud : u ≠ d) :
-    ∃ D : Frag Pion (Species Flavor), Assumptions D ∧ ChargeConjRelation Pion.chargeConj D ∧
-      FlavorSymmetryRelation Pion.chargeConj (Equiv.swap u d) D ∧
+theorem exists_isChargeConjInvariant_and_isFlavorSymmetryInvariant_favored_ne_unfavored
+    (hud : u ≠ d) :
+    ∃ D : Frag Pion (Species Flavor), Assumptions D ∧ IsChargeConjInvariant Pion.chargeConj D ∧
+      IsFlavorSymmetryInvariant Pion.chargeConj (Equiv.swap u d) D ∧
       favored (Pion.valence u d) D .plus u ≠ unfavored (Pion.valence u d) D .plus u :=
   ⟨valenceStepFrag (Pion.valence u d), assumptions_valenceStepFrag _,
     invariant_valenceStepFrag _ (valenceInvariant_pion_chargeConj u d),
