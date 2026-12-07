@@ -249,15 +249,22 @@ lemma mellinMoment_modelPdf_succ_left (Flavor : Type) (a b n : ℕ) (i : Flavor)
       mellinMoment (modelPdf Flavor a b) (n + 1) i Q2 := by
   rw [mellinMoment_modelPdf, mellinMoment_modelPdf, show n + (a + 1) = n + 1 + a by omega]
 
+/-- **The weighted momentum fractions of the shape `1 - x` sum to one** under weights summing to
+six: each flavour of the model with exponents `a = 0` and `b = 1` carries the momentum fraction
+`1 / 6`. -/
+lemma sum_mul_mellinMoment_one_modelPdf_zero_one [Fintype Flavor] {w : Flavor → ℝ}
+    (hw : ∑ i, w i = 6) (Q2 : ℝ) :
+    ∑ i, w i * mellinMoment (modelPdf Flavor 0 1) 1 i Q2 = 1 := by
+  simp only [mellinMoment_modelPdf_zero_one, ← Finset.sum_mul, hw]
+  norm_num
+
 /-- **The momentum sum rule for a rescaled shape `1 - x`.** Rescaling the model with exponents
 `a = 0` and `b = 1` by weights summing to six puts unit total momentum on the density, each unit
 of weight carrying the momentum fraction `1 / 6`. -/
 lemma sum_mellinMoment_one_weight_modelPdf_zero_one [Fintype Flavor] {w : Flavor → ℝ}
     (hw : ∑ i, w i = 6) (Q2 : ℝ) :
     ∑ i, mellinMoment (weight w (modelPdf Flavor 0 1)) 1 i Q2 = 1 :=
-  sum_mellinMoment_one_weight (by
-    simp only [mellinMoment_modelPdf_zero_one, ← Finset.sum_mul, hw]
-    norm_num)
+  sum_mellinMoment_one_weight (sum_mul_mellinMoment_one_modelPdf_zero_one hw Q2)
 
 /-- **The sum-rule bundle of a rescaled shape `1 - x`**: the model with exponents `a = 0` and
 `b = 1`, rescaled by weights summing to six, carries the sum-rule bundle `SumRuleAssumptions`,
@@ -265,9 +272,8 @@ the valence target of each flavour being half its weight. -/
 def sumRuleAssumptionsWeightModelPdfZeroOne [Fintype Flavor] {w : Flavor → ℝ}
     (hw : ∑ i, w i = 6) :
     SumRuleAssumptions (weight w (modelPdf Flavor 0 1)) :=
-  sumRuleAssumptionsWeight (m₀ := fun _ => 1 / 2) (fun _ _ => by norm_num) fun _ => by
-    simp only [mellinMoment_modelPdf_zero_one, ← Finset.sum_mul, hw]
-    norm_num
+  sumRuleAssumptionsWeight (m₀ := fun _ => 1 / 2) (fun _ _ => by norm_num)
+    (sum_mul_mellinMoment_one_modelPdf_zero_one hw)
 
 @[simp]
 lemma sumRuleAssumptionsWeightModelPdfZeroOne_valenceTarget [Fintype Flavor] {w : Flavor → ℝ}
