@@ -6,21 +6,19 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Measure.Prod
-public import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
-# First marginals of restricted and rescaled product measures
+# First marginals of rescaled product measures
 
-This file extends `Mathlib.MeasureTheory.Measure.Prod` with two facts about first marginals.
-The part of a product measure `ν.prod ρ` carried by a measurable set `s`, pushed forward to the
-first factor (its first marginal `Measure.fst`), is `ν` with density the `ρ`-measure of the
-slices of `s`. The first marginal also commutes with scalar multiplication, which is what lets
-a conditioning constant be pulled out of the first marginal of a conditioned measure.
+This file extends `Mathlib.MeasureTheory.Measure.Prod` with the fact that the first marginal
+`Measure.fst` commutes with scalar multiplication, which is what lets a conditioning constant
+be pulled out of the first marginal of a conditioned measure. For the first marginal of the
+part of a product measure carried by a measurable set, see
+`MeasureTheory.Measure.map_fst_restrict_prod_eq_withDensity` in
+`TauCeti.MeasureTheory.Measure.Prod`.
 
 ## Main results
 
-* `MeasureTheory.Measure.fst_restrict_prod`: the first marginal `((ν.prod ρ).restrict s).fst` is
-  `ν.withDensity fun x => ρ (Prod.mk x ⁻¹' s)`.
 * `MeasureTheory.Measure.fst_smul`: the first marginal commutes with scalar multiplication.
 -/
 
@@ -39,18 +37,5 @@ theorem fst_smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ
     (ρ : Measure (α × β)) : (c • ρ).fst = c • ρ.fst := by
   unfold fst
   exact Measure.map_smul c measurable_fst.aemeasurable
-
-/-- The part of a product measure carried by a measurable set `s`, pushed forward to the first
-factor, is the first factor with density `x ↦ ρ (Prod.mk x ⁻¹' s)`, the measure of the slice of
-`s` above `x`. -/
-theorem fst_restrict_prod (ν : Measure α) (ρ : Measure β) [SFinite ρ] {s : Set (α × β)}
-    (hs : MeasurableSet s) :
-    ((ν.prod ρ).restrict s).fst = ν.withDensity fun x => ρ (Prod.mk x ⁻¹' s) := by
-  ext t ht
-  rw [fst_apply ht, restrict_apply (measurable_fst ht),
-    prod_apply ((measurable_fst ht).inter hs), withDensity_apply _ ht,
-    ← lintegral_indicator ht]
-  refine lintegral_congr fun x => ?_
-  by_cases hx : x ∈ t <;> simp [hx, Set.preimage_inter, Set.preimage_preimage]
 
 end MeasureTheory.Measure

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Probability.ConditionalProbability
+public import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod
 public import EpsilonEridani.Mathematics.Probability.Distributions.Uniform.Basic
 
 /-!

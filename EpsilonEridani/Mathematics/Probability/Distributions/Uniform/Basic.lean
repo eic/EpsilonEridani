@@ -5,8 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Prod
 public import TauCeti.Probability.Distributions.Uniform.Basic
-public import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod
 
 /-!
 # Further facts about the uniform measure
@@ -127,7 +127,11 @@ theorem fst_restrict_setOf_le_prod_uniformMeasure_zero_one (ν : Measure α) {a 
       ν.withDensity fun x => ENNReal.ofReal (min (a x) 1) := by
   have hs : MeasurableSet {p : α × ℝ | p.2 ≤ a p.1} :=
     measurableSet_le measurable_snd (ha.comp measurable_fst)
-  rw [ν.fst_restrict_prod _ hs]
+  -- `Measure.fst` is `map Prod.fst` by definition, so the kept part of the law is covered by
+  -- TauCeti's `map_fst_restrict_prod_eq_withDensity`.
+  rw [show ((ν.prod (uniformMeasure 0 1)).restrict {p | p.2 ≤ a p.1}).fst =
+      ((ν.prod (uniformMeasure 0 1)).restrict {p | p.2 ≤ a p.1}).map Prod.fst from rfl,
+    map_fst_restrict_prod_eq_withDensity ν (uniformMeasure 0 1) hs]
   congr 1
   funext x
   have hslice : Prod.mk x ⁻¹' {p : α × ℝ | p.2 ≤ a p.1} = Set.Iic (a x) := by
