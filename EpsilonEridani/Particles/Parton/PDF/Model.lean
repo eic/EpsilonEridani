@@ -308,7 +308,7 @@ gives the model over the new index type. -/
 @[simp]
 lemma comap_momentMatchedExponentTwoModelPdf {κ : Type} (σ : κ → ι) :
     comap σ (momentMatchedExponentTwoModelPdf ι) = momentMatchedExponentTwoModelPdf κ :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma momentMatchedExponentTwoModelPdf_apply (i : ι) (x Q2 : ℝ) :

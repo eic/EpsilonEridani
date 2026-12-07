@@ -399,7 +399,7 @@ lemma sumRuleAssumptionsWeight_valenceTarget [Fintype ι] {f : Pdf ι} {w m₀ :
     (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = m₀ i)
     (hw : ∀ Q2, ∑ i, w i * mellinMoment f 1 i Q2 = 1) (i : ι) :
     (sumRuleAssumptionsWeight h0 hw).valenceTarget i = w i * m₀ i :=
-  rfl
+  (rfl)
 
 end Weight
 
