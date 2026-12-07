@@ -26,9 +26,9 @@ The light-cone angle `γ` of a momentum is defined by `tan (γ / 2) = (E - p_z) 
 polar angle, from the `n₊` direction, of the massless momentum with the same `E - p_z` and `p_T`.
 Evaluated on the hadronic final state it is the inclusive hadronic angle of Bentvelsen, Engelen
 and Kooijman. It is unchanged by adding a multiple of `n₊`, so the unmeasured beam remnant does
-not affect it, and for a light-like momentum with nonnegative light-cone components it is the
-polar angle itself, the opening angle with `n₊` in `lightConeFrame`
-(`cos_lightConeAngle_eq_cosAngle_nPlus`).
+not affect it, and for a light-like momentum with nonnegative light-cone components, not both
+zero (that is, of positive energy), it is the polar angle itself, the opening angle with `n₊` in
+`lightConeFrame` (`cos_lightConeAngle_eq_cosAngle_nPlus`).
 
 ## Main definitions
 
@@ -107,17 +107,17 @@ theorem transverseMomentumSq_of_massless (hg : g.IsRefl) {v : V} (hv : g v v = 0
 
 /-- The light-cone angle `γ` of a momentum `v` relative to `L`: `tan (γ / 2) = (E - p_z) / p_T`
 (`tan_lightConeAngle_div_two`), that is `cos γ = (p_T² - (E - p_z)²) / (p_T² + (E - p_z)²)` for
-`p_T² ≥ 0` (`cos_lightConeAngle`), with `γ ∈ [0, π]` for `E - p_z ≥ 0`
-(`lightConeAngle_mem_Icc`). It is twice the argument of `p_T + i (E - p_z)`, and is the polar
-angle, from the `n₊` direction, of the massless momentum with the same `E - p_z` and `p_T`; for a
-light-like momentum with nonnegative light-cone components it is its own polar angle
-(`cos_lightConeAngle_of_massless`). Evaluated on the hadronic final state it is the inclusive
-hadronic angle `γ_h` of Bentvelsen, Engelen and Kooijman.
+`p_T² ≥ 0` with `p_T` and `E - p_z` not both zero (`cos_lightConeAngle`), with `γ ∈ [0, π]` for
+`E - p_z ≥ 0` (`lightConeAngle_mem_Icc`). It is twice the argument of `p_T + i (E - p_z)`, and is
+the polar angle, from the `n₊` direction, of the massless momentum with the same `E - p_z` and
+`p_T`; for a light-like momentum with nonnegative light-cone components, not both zero, it is its
+own polar angle (`cos_lightConeAngle_of_massless`). Evaluated on the hadronic final state it is the
+inclusive hadronic angle `γ_h` of Bentvelsen, Engelen and Kooijman.
 
 The argument fixes the boundary values: `p_T = 0` gives `γ = π` for `E - p_z > 0` and `γ = 0` for
-`E - p_z = 0`. Since `√` vanishes on negative reals, for `p_T² < 0` (possible here, as `g` carries
-no signature hypothesis) the value `γ ∈ {-π, 0, π}` is a junk value, to which the characterisation
-by `cos γ` does not apply. -/
+`E - p_z = 0` (`lightConeAngle_eq_zero_of_minus_eq_zero`). Since `√` vanishes on negative reals,
+for `p_T² < 0` (possible here, as `g` carries no signature hypothesis) the value `γ ∈ {-π, 0, π}`
+is a junk value, to which the characterisation by `cos γ` does not apply. -/
 def lightConeAngle (v : V) : ℝ :=
   2 * Complex.arg ⟨√(transverseMomentumSq L v), √2 * L.minus v⟩
 
@@ -135,6 +135,14 @@ transverse momentum nor `E - p_z`: the beam remnant, lost along `n₊`, does not
 @[simp] theorem lightConeAngle_add_smul_nPlus (v : V) (c : ℝ) :
     lightConeAngle L (v + c • L.nPlus) = lightConeAngle L v := by
   simp [lightConeAngle_def]
+
+/-- A momentum with `E - p_z = 0` has light-cone angle `0`. -/
+theorem lightConeAngle_eq_zero_of_minus_eq_zero {v : V} (h : L.minus v = 0) :
+    lightConeAngle L v = 0 := by
+  have h0 : (⟨√(transverseMomentumSq L v), 0⟩ : ℂ) = (√(transverseMomentumSq L v) : ℝ) :=
+    Complex.ext (by simp) (by simp)
+  rw [lightConeAngle_def, h, mul_zero, h0, Complex.arg_ofReal_of_nonneg (Real.sqrt_nonneg _),
+    mul_zero]
 
 /-- The light-cone angle of a momentum with `E - p_z ≥ 0` lies in `[0, π]`. -/
 theorem lightConeAngle_mem_Icc {v : V} (hv : 0 ≤ L.minus v) :
@@ -190,9 +198,7 @@ theorem cos_lightConeAngle_of_massless (hg : g.IsRefl) {v : V} (hv : g v v = 0)
     Real.cos (lightConeAngle L v) = (L.plus v - L.minus v) / (L.plus v + L.minus v) := by
   have hT := transverseMomentumSq_of_massless L hg hv
   rcases hminus.eq_or_lt with h | h
-  · have h0 : (⟨0, 0⟩ : ℂ) = 0 := Complex.ext (by simp) (by simp)
-    rw [lightConeAngle_def, hT, ← h, mul_zero, mul_zero, Real.sqrt_zero, h0, Complex.arg_zero,
-      mul_zero, Real.cos_zero, sub_zero, add_zero,
+  · rw [lightConeAngle_eq_zero_of_minus_eq_zero L h.symm, Real.cos_zero, ← h, sub_zero, add_zero,
       div_self (by rw [← h, add_zero] at hpos; exact hpos.ne')]
   · rw [cos_lightConeAngle L (by rw [hT]; positivity) (Or.inr h.ne'), hT]
     have : L.plus v + L.minus v ≠ 0 := hpos.ne'
@@ -290,6 +296,15 @@ theorem leptonBeam_def : b.leptonBeam = (√2 * b.leptonEnergy) • b.frame.nMin
 
 theorem hadronBeam_def : b.hadronBeam = (√2 * b.hadronEnergy) • b.frame.nPlus := (rfl)
 
+@[simp] theorem leptonBeam_withLeptonEnergy (E : ℝ) :
+    (b.withLeptonEnergy E).leptonBeam = (√2 * E) • b.frame.nMinus := (rfl)
+
+/-- Rescaling the lepton energy by `z` rescales the lepton beam by `z`. -/
+theorem leptonBeam_withLeptonEnergy_mul (z : ℝ) :
+    (b.withLeptonEnergy (z * b.leptonEnergy)).leptonBeam = z • b.leptonBeam := by
+  rw [leptonBeam_withLeptonEnergy, leptonBeam_def, smul_smul]
+  ring_nf
+
 @[simp] theorem hadronBeam_withLeptonEnergy (E : ℝ) :
     (b.withLeptonEnergy E).hadronBeam = b.hadronBeam := (rfl)
 
@@ -377,10 +392,8 @@ does not affect the hadronic angle. -/
   rw [hadronBeam_def, smul_smul, lightConeAngle_add_smul_nPlus]
 
 /-- The hadron beam points along `+z`, at angle `0`. -/
-@[simp] theorem lightConeAngle_hadronBeam_eq_zero : lightConeAngle b.frame b.hadronBeam = 0 := by
-  have h0 : (⟨0, 0⟩ : ℂ) = 0 := Complex.ext (by simp) (by simp)
-  rw [lightConeAngle_def, transverseMomentumSq_hadronBeam_eq_zero, minus_hadronBeam_eq_zero,
-    Real.sqrt_zero, mul_zero, h0, Complex.arg_zero, mul_zero]
+@[simp] theorem lightConeAngle_hadronBeam_eq_zero : lightConeAngle b.frame b.hadronBeam = 0 :=
+  lightConeAngle_eq_zero_of_minus_eq_zero _ b.minus_hadronBeam_eq_zero
 
 /-- A lepton beam of positive energy points along `-z`, at angle `π`. -/
 theorem lightConeAngle_leptonBeam_eq_pi (h : 0 < b.leptonEnergy) :

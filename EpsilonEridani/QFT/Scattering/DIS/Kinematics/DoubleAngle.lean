@@ -202,9 +202,8 @@ theorem doubleAngleMethod_withLeptonEnergy_eq_trueInvariants_of_collinear_initia
       (e.trueInvariants g .initialState).toReconstructedInvariants := by
   set b' := b.withLeptonEnergy (z * b.leptonEnergy)
   have hk'' : b'.leptonBeam = e.leptonIn .initialState := by
-    rw [RadiativeEvent.leptonIn_of_collinear_initialState hcol, hk, leptonBeam_def,
-      leptonBeam_def, smul_smul, withLeptonEnergy_leptonEnergy, withLeptonEnergy_frame]
-    ring_nf
+    rw [RadiativeEvent.leptonIn_of_collinear_initialState hcol, hk,
+      leptonBeam_withLeptonEnergy_mul]
   have hp' : b'.hadronBeam = e.p := by rw [hadronBeam_withLeptonEnergy, hp]
   -- The angles are measured in the frame, which `b'` shares with `b`.
   have hT' : 0 < transverseMomentumSq b'.frame e.kPrime := by rwa [withLeptonEnergy_frame]
