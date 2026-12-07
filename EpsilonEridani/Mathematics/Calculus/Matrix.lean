@@ -101,6 +101,6 @@ theorem transpose_eq_neg_of_hasLineDerivAt {E n : Type*} [AddCommGroup E] [Modul
     {X : E → Matrix n n 𝕜} (hX : ∀ y, (X y)ᵀ = -X y) {d : Matrix n n 𝕜} {x v : E}
     (h : ∀ i j, HasLineDerivAt 𝕜 (fun y => X y i j) (d i j) x v) : dᵀ = -d :=
   transpose_eq_neg_of_hasDerivAt (fun t => hX (x + t • v))
-    fun i j => hasLineDerivAt_iff_hasDerivAt.1 (h i j)
+    fun i j => EpsilonEridani.hasLineDerivAt_iff_hasDerivAt.1 (h i j)
 
 end Matrix

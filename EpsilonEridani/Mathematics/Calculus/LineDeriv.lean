@@ -16,10 +16,13 @@ derivatives.
 
 ## Main statements
 
-* `hasLineDerivAt_iff_hasDerivAt`: a line derivative is the derivative along the line.
+* `EpsilonEridani.hasLineDerivAt_iff_hasDerivAt`: a line derivative is the derivative along
+  the line.
 -/
 
 public section
+
+namespace EpsilonEridani
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
@@ -30,3 +33,5 @@ theorem hasLineDerivAt_iff_hasDerivAt {E F : Type*} [AddCommGroup E] [Module �
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {f' : F} {x v : E} :
     HasLineDerivAt 𝕜 f f' x v ↔ HasDerivAt (fun t : 𝕜 => f (x + t • v)) f' 0 :=
   Iff.rfl
+
+end EpsilonEridani
