@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith, Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -27,6 +28,9 @@ vectors fixed by the stabilizer of the pair.
 
 ## Main statements
 
+* `LinearMap.BilinForm.isSpanningWithOrthogonalCompl_iff`,
+  `LinearMap.BilinForm.isAnisotropicOrthogonalCompl_iff`: both properties in terms of the
+  orthogonal complement `g.orthogonal (Submodule.span R {a, b})`.
 * `LinearMap.BilinForm.isSpanningWithOrthogonalCompl_of_gramDet_ne_zero`: over a field, a pair
   with non-zero Gram determinant spans together with its orthogonal complement, by Cramer's rule.
 * `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl.symm`, `IsAnisotropicOrthogonalCompl.symm`:
@@ -42,12 +46,15 @@ vectors fixed by the stabilizer of the pair.
 ## Relation to the orthogonal-complement API
 
 The vectors `g`-orthogonal to both `a` and `b` are the elements of the orthogonal complement
-`g.orthogonal (Submodule.span R {a, b})` (`LinearMap.BilinForm.orthogonal`). In those terms
+`g.orthogonal (Submodule.span R {a, b})` (`LinearMap.BilinForm.orthogonal`,
+`LinearMap.BilinForm.mem_orthogonal_span_pair_iff`). In those terms
 `IsSpanningWithOrthogonalCompl g a b` says that `span R {a, b}` and its orthogonal complement have
-sup `⊤`, and `IsAnisotropicOrthogonalCompl g a b` says that the quadratic form of `g` restricted to
-the orthogonal complement is `QuadraticMap.Anisotropic`. Both are stated elementwise and indexed by
-the pair instead, because every consumer destructures them into the two orthogonality equations
-`g a u = 0`, `g b u = 0`, which the reflection lemmas of
+sup `⊤` (`LinearMap.BilinForm.isSpanningWithOrthogonalCompl_iff`), and
+`IsAnisotropicOrthogonalCompl g a b` says that no non-zero vector of the orthogonal complement is
+`g`-null (`LinearMap.BilinForm.isAnisotropicOrthogonalCompl_iff`), that is, that the quadratic form
+of `g` restricted to the orthogonal complement is `QuadraticMap.Anisotropic`. Both are stated
+elementwise and indexed by the pair instead, because every consumer destructures them into the
+two orthogonality equations `g a u = 0`, `g b u = 0`, which the reflection lemmas of
 `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection` take in the transposed order
 `g u a = 0`, `g u b = 0` (converted with `hSymm.eq`).
 
@@ -94,6 +101,35 @@ structure IsAnisotropicOrthogonalCompl (g : BilinForm R M) (a b : M) : Prop wher
 lemma IsAnisotropicOrthogonalCompl.symm {g : BilinForm R M} {a b : M}
     (h : g.IsAnisotropicOrthogonalCompl a b) : g.IsAnisotropicOrthogonalCompl b a :=
   ⟨fun u hbu hau hu => h.apply_self_ne_zero u hau hbu hu⟩
+
+/-- A vector lies in the `g`-orthogonal complement of `span R {a, b}` exactly when it is
+`g`-orthogonal to both `a` and `b`. -/
+lemma mem_orthogonal_span_pair_iff {g : BilinForm R M} {a b u : M} :
+    u ∈ g.orthogonal (Submodule.span R {a, b}) ↔ g a u = 0 ∧ g b u = 0 := by
+  rw [orthogonal, Submodule.mem_orthogonalBilin_span]
+  simp
+
+/-- The spanning property in terms of the orthogonal-complement API: `span R {a, b}` and its
+`g`-orthogonal complement have sup `⊤`. -/
+lemma isSpanningWithOrthogonalCompl_iff {g : BilinForm R M} {a b : M} :
+    g.IsSpanningWithOrthogonalCompl a b ↔
+      Submodule.span R {a, b} ⊔ g.orthogonal (Submodule.span R {a, b}) = ⊤ := by
+  simp only [Submodule.eq_top_iff', Submodule.mem_sup, Submodule.mem_span_pair,
+    mem_orthogonal_span_pair_iff]
+  refine ⟨fun h v => ?_, fun h => ⟨fun v => ?_⟩⟩
+  · obtain ⟨x, y, u, hau, hbu, rfl⟩ := h.span v
+    exact ⟨_, ⟨x, y, rfl⟩, u, ⟨hau, hbu⟩, rfl⟩
+  · obtain ⟨_, ⟨x, y, rfl⟩, u, ⟨hau, hbu⟩, rfl⟩ := h v
+    exact ⟨x, y, u, hau, hbu, rfl⟩
+
+/-- Anisotropy in terms of the orthogonal-complement API: the only `g`-null vector of the
+`g`-orthogonal complement of `span R {a, b}` is `0`. -/
+lemma isAnisotropicOrthogonalCompl_iff {g : BilinForm R M} {a b : M} :
+    g.IsAnisotropicOrthogonalCompl a b ↔
+      ∀ u ∈ g.orthogonal (Submodule.span R {a, b}), g u u = 0 → u = 0 := by
+  simp only [mem_orthogonal_span_pair_iff]
+  exact ⟨fun h u hu huu => by_contra fun hne => h.apply_self_ne_zero u hu.1 hu.2 hne huu,
+    fun h => ⟨fun u hau hbu hne huu => hne (h u ⟨hau, hbu⟩ huu)⟩⟩
 
 end CommRing
 

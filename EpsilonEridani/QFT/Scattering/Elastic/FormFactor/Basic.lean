@@ -6,8 +6,15 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.OrthogonalSpanning
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Module
+import Mathlib.Tactic.Ring
 
 /-!
 # The elastic electromagnetic form factor of a spin-zero state
@@ -41,8 +48,9 @@ the two momenta plus a spectator (`LinearMap.BilinForm.IsSpanningWithOrthogonalC
 non-zero spectator is null (`LinearMap.BilinForm.IsAnisotropicOrthogonalCompl`). These are
 statements about `g`, `p` and `p'`, not about the matrix element. In Minkowski space they hold as
 soon as `p` is timelike: the plane spanned by the momenta then contains a timelike vector, so its
-orthogonal complement is spacelike and complementary to it. They are verified below for an
-explicit transition on the `+--` form of `Kinematics.Witness.gWit`
+orthogonal complement is spacelike and complementary to it. They are verified for an explicit
+transition on the `+--` form of `Kinematics.Witness.gWit` in
+`EpsilonEridani.QFT.Scattering.Elastic.FormFactor.Witness`
 (`FormFactor.Witness.isSpanningWithOrthogonalCompl_pWit`,
 `FormFactor.Witness.isAnisotropicOrthogonalCompl_pWit`).
 
@@ -56,9 +64,10 @@ then reads `A (g p' p' - g p p) + B t = 0` for the coefficients `A` of `P` and `
 the first term vanishes, so a non-zero `t` forces `B = 0`
 (`LinearMap.BilinForm.eq_zero_of_apply_sub_left_smul_add_add_smul_sub_eq_zero`); this equal-mass
 hypothesis is exactly what fails for a transition between different states. The single surviving
-coefficient is unique as soon as `P ≠ 0` (`FormFactor.IsLorentzCovariant.existsUnique_eq_smul`), as
-at the witness transition (`FormFactor.Witness.existsUnique_eq_smul_pWit`). The witness transition
-also shows that neither hypothesis is idle: the difference structure is covariant but not conserved
+coefficient is unique as soon as `P ≠ 0` (`FormFactor.IsLorentzCovariant.existsUnique_eq_smul`),
+as at the witness transition of `EpsilonEridani.QFT.Scattering.Elastic.FormFactor.Witness`
+(`FormFactor.Witness.existsUnique_eq_smul_pWit`). The witness transition also shows that neither
+hypothesis is idle: the difference structure is covariant but not conserved
 (`FormFactor.Witness.isLorentzCovariant_pWitPrime_sub_pWit`,
 `FormFactor.Witness.gWit_pWitPrime_sub_pWit_self_eq_neg_twelve`), and the spectator direction is
 conserved but not covariant (`FormFactor.Witness.not_isLorentzCovariant_spectatorWit`).
@@ -123,7 +132,7 @@ public section
 namespace EpsilonEridani.QFT.Scattering.Elastic.FormFactor
 
 open Filter Topology
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
+open LinearMap (BilinForm)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
@@ -132,28 +141,28 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V]
 /-- Lorentz covariance of the matrix element `J` of a vector current at the transition `p → p'`
 between two spin-zero states: `J` is built from `p`, `p'` and `g` alone, so it is fixed by every
 `g`-isometry fixing both momenta. -/
-def IsLorentzCovariant (g : Bilin V) (p p' J : V) : Prop :=
+def IsLorentzCovariant (g : BilinForm ℝ V) (p p' J : V) : Prop :=
   ∀ f : V →ₗ[ℝ] V, g.IsPairStabilizer p p' f → f J = J
 
 /-- `IsLorentzCovariant g p p' J` unfolds to invariance of `J` under the stabilizer of
 `(p, p')`. -/
-theorem isLorentzCovariant_iff (g : Bilin V) (p p' J : V) :
+theorem isLorentzCovariant_iff (g : BilinForm ℝ V) (p p' J : V) :
     IsLorentzCovariant g p p' J ↔ ∀ f : V →ₗ[ℝ] V, g.IsPairStabilizer p p' f → f J = J :=
   Iff.rfl
 
 /-- Every combination of the two momenta is covariant. -/
-theorem isLorentzCovariant_smul_add_smul (g : Bilin V) (p p' : V) (a b : ℝ) :
+theorem isLorentzCovariant_smul_add_smul (g : BilinForm ℝ V) (p p' : V) (a b : ℝ) :
     IsLorentzCovariant g p p' (a • p + b • p') :=
   fun _ hf => hf.apply_smul_add_smul a b
 
 /-- Every multiple of the sum of the momenta is covariant. -/
-theorem isLorentzCovariant_smul_add (g : Bilin V) (p p' : V) (A : ℝ) :
+theorem isLorentzCovariant_smul_add (g : BilinForm ℝ V) (p p' : V) (A : ℝ) :
     IsLorentzCovariant g p p' (A • (p + p')) := by
   rw [smul_add]
   exact isLorentzCovariant_smul_add_smul g p p' A A
 
 /-- Every multiple of the difference of the momenta is covariant. -/
-theorem isLorentzCovariant_smul_sub (g : Bilin V) (p p' : V) (B : ℝ) :
+theorem isLorentzCovariant_smul_sub (g : BilinForm ℝ V) (p p' : V) (B : ℝ) :
     IsLorentzCovariant g p p' (B • (p' - p)) := by
   have h : B • (p' - p) = (-B) • p + B • p' := by module
   rw [h]
@@ -162,22 +171,24 @@ theorem isLorentzCovariant_smul_sub (g : Bilin V) (p p' : V) (B : ℝ) :
 /-- **Covariance has content.** A covariant matrix element has no component along a non-null
 spectator direction: the reflection in that direction fixes both momenta and reverses it
 (`LinearMap.BilinForm.apply_eq_zero_of_forall_isPairStabilizer`). -/
-theorem IsLorentzCovariant.apply_spectator_eq_zero {g : Bilin V} (hSymm : g.IsSymm) {p p' J u : V}
-    (hJ : IsLorentzCovariant g p p' J) (hu : g u u ≠ 0) (hpu : g p u = 0) (hp'u : g p' u = 0) :
+theorem IsLorentzCovariant.apply_spectator_eq_zero {g : BilinForm ℝ V} (hSymm : g.IsSymm)
+    {p p' J u : V} (hJ : IsLorentzCovariant g p p' J) (hu : g u u ≠ 0) (hpu : g p u = 0)
+    (hp'u : g p' u = 0) :
     g u J = 0 :=
   g.apply_eq_zero_of_forall_isPairStabilizer two_ne_zero hSymm hJ hu hpu hp'u
 
 /-- **Covariance leaves the two momenta.** If the momenta and their spectators span `V` and no
 non-zero spectator is null, a covariant matrix element is a combination of `p` and `p'`
 (`LinearMap.BilinForm.IsSpanningWithOrthogonalCompl.exists_eq_smul_add_smul`). -/
-theorem IsLorentzCovariant.exists_eq_smul_add_smul {g : Bilin V} (hSymm : g.IsSymm) {p p' J : V}
-    (hS : g.IsSpanningWithOrthogonalCompl p p') (han : g.IsAnisotropicOrthogonalCompl p p')
-    (hJ : IsLorentzCovariant g p p' J) : ∃ a b : ℝ, J = a • p + b • p' :=
+theorem IsLorentzCovariant.exists_eq_smul_add_smul {g : BilinForm ℝ V} (hSymm : g.IsSymm)
+    {p p' J : V} (hS : g.IsSpanningWithOrthogonalCompl p p')
+    (han : g.IsAnisotropicOrthogonalCompl p p') (hJ : IsLorentzCovariant g p p' J) :
+    ∃ a b : ℝ, J = a • p + b • p' :=
   hS.exists_eq_smul_add_smul han two_ne_zero hSymm hJ
 
 /-- If the momenta and their spectators span `V` and no non-zero spectator is null, covariance
 leaves the sum and the difference of the momenta. -/
-theorem IsLorentzCovariant.exists_eq_smul_add_add_smul_sub {g : Bilin V} (hSymm : g.IsSymm)
+theorem IsLorentzCovariant.exists_eq_smul_add_add_smul_sub {g : BilinForm ℝ V} (hSymm : g.IsSymm)
     {p p' J : V} (hS : g.IsSpanningWithOrthogonalCompl p p')
     (han : g.IsAnisotropicOrthogonalCompl p p')
     (hJ : IsLorentzCovariant g p p' J) : ∃ A B : ℝ, J = A • (p + p') + B • (p' - p) := by
@@ -191,7 +202,7 @@ theorem IsLorentzCovariant.exists_eq_smul_add_add_smul_sub {g : Bilin V} (hSymm 
 spectator is null, at a transition between states of equal mass with non-zero momentum transfer
 and `p + p' ≠ 0`, a covariant and conserved matrix element of a vector current is a multiple of
 `p + p'`, by a unique coefficient. -/
-theorem IsLorentzCovariant.existsUnique_eq_smul {g : Bilin V} (hSymm : g.IsSymm) {p p' J : V}
+theorem IsLorentzCovariant.existsUnique_eq_smul {g : BilinForm ℝ V} (hSymm : g.IsSymm) {p p' J : V}
     (hS : g.IsSpanningWithOrthogonalCompl p p') (han : g.IsAnisotropicOrthogonalCompl p p')
     (hm : g p p = g p' p')
     (ht : g (p' - p) (p' - p) ≠ 0) (hP : p + p' ≠ 0) (hJ : IsLorentzCovariant g p p' J)
@@ -201,100 +212,6 @@ theorem IsLorentzCovariant.existsUnique_eq_smul {g : Bilin V} (hSymm : g.IsSymm)
   refine ⟨A, by rw [zero_smul, add_zero], fun A' hA' => ?_⟩
   rw [zero_smul, add_zero] at hA'
   exact (smul_left_injective ℝ hP hA').symm
-
-/-! ### The witness transition
-
-On the `+--` form `gWit` of `Kinematics.Witness`, the transition from `p = (3, 0, 0)` at rest to
-`p' = (5, 4, 0)` is between momenta of equal mass squared `9`, with spacelike momentum transfer
-`q = (2, 4, 0)`, `t = -12`, and the single spectator direction `spectatorWit = (0, 0, 1)`. -/
-
-namespace Witness
-
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gWit gWit_apply gWit_isSymm)
-
-/-- The incoming momentum of the witness transition, at rest with mass `3`. -/
-def pWit : ℝ × ℝ × ℝ := (3, 0, 0)
-
-/-- The outgoing momentum of the witness transition, on the same mass shell. -/
-def pWitPrime : ℝ × ℝ × ℝ := (5, 4, 0)
-
-/-- The spectator direction of the witness transition, `g`-orthogonal to both momenta. -/
-def spectatorWit : ℝ × ℝ × ℝ := (0, 0, 1)
-
-/-- The components of the incoming witness momentum. -/
-@[simp] theorem pWit_def : pWit = ((3, 0, 0) : ℝ × ℝ × ℝ) := (rfl)
-
-/-- The components of the outgoing witness momentum. -/
-@[simp] theorem pWitPrime_def : pWitPrime = ((5, 4, 0) : ℝ × ℝ × ℝ) := (rfl)
-
-/-- The components of the witness spectator direction. -/
-@[simp] theorem spectatorWit_def : spectatorWit = ((0, 0, 1) : ℝ × ℝ × ℝ) := (rfl)
-
-/-- The incoming witness momentum has mass squared `9`. -/
-theorem gWit_pWit_self_eq_nine : gWit pWit pWit = 9 := by
-  norm_num
-
-/-- The outgoing witness momentum has mass squared `9`. -/
-theorem gWit_pWitPrime_self_eq_nine : gWit pWitPrime pWitPrime = 9 := by
-  norm_num
-
-/-- The witness momentum transfer is spacelike, `t = -12`. In particular the difference
-structure `p' - p` is not conserved: conservation, not covariance, is what removes it. -/
-theorem gWit_pWitPrime_sub_pWit_self_eq_neg_twelve :
-    gWit (pWitPrime - pWit) (pWitPrime - pWit) = -12 := by
-  norm_num
-
-/-- The sum of the witness momenta is non-zero. -/
-theorem pWit_add_pWitPrime_ne_zero : pWit + pWitPrime ≠ 0 := by
-  norm_num [Prod.ext_iff]
-
-/-- The witness momenta and their spectators span the space: their Gram determinant is
-`9 · 9 - 15 · 15 = -144 ≠ 0`. -/
-theorem isSpanningWithOrthogonalCompl_pWit : gWit.IsSpanningWithOrthogonalCompl pWit pWitPrime :=
-  gWit.isSpanningWithOrthogonalCompl_of_gramDet_ne_zero (by norm_num)
-
-/-- No non-zero spectator of the witness transition is null: the spectators are the multiples of
-`(0, 0, 1)`. -/
-theorem isAnisotropicOrthogonalCompl_pWit : gWit.IsAnisotropicOrthogonalCompl pWit pWitPrime := by
-  refine ⟨fun u hup hup' hu => ?_⟩
-  obtain ⟨u₀, u₁, u₂⟩ := u
-  simp only [gWit_apply, pWit_def, pWitPrime_def] at hup hup' ⊢
-  have h₀ : u₀ = 0 := by linarith
-  have h₁ : u₁ = 0 := by subst h₀; linarith
-  subst h₀ h₁
-  have h₂ : u₂ ≠ 0 := fun h => hu (by simp [h])
-  simpa using h₂
-
-/-- **One elastic form factor at the witness transition.** A covariant and conserved matrix
-element at the witness transition is a unique multiple of `pWit + pWitPrime`. -/
-theorem existsUnique_eq_smul_pWit {J : ℝ × ℝ × ℝ}
-    (hJ : IsLorentzCovariant gWit pWit pWitPrime J) (hcons : gWit (pWitPrime - pWit) J = 0) :
-    ∃! A : ℝ, J = A • (pWit + pWitPrime) :=
-  hJ.existsUnique_eq_smul gWit_isSymm isSpanningWithOrthogonalCompl_pWit
-    isAnisotropicOrthogonalCompl_pWit
-    (gWit_pWit_self_eq_nine.trans gWit_pWitPrime_self_eq_nine.symm)
-    (by rw [gWit_pWitPrime_sub_pWit_self_eq_neg_twelve]; norm_num) pWit_add_pWitPrime_ne_zero hcons
-
-/-- The difference structure is covariant at the witness transition. -/
-theorem isLorentzCovariant_pWitPrime_sub_pWit :
-    IsLorentzCovariant gWit pWit pWitPrime (pWitPrime - pWit) := by
-  simpa only [one_smul] using isLorentzCovariant_smul_sub gWit pWit pWitPrime 1
-
-/-- The spectator direction is conserved at the witness transition. -/
-theorem gWit_pWitPrime_sub_pWit_spectatorWit_eq_zero :
-    gWit (pWitPrime - pWit) spectatorWit = 0 := by
-  norm_num
-
-/-- The spectator direction is not covariant at the witness transition: covariance, not
-conservation, is what removes it. -/
-theorem not_isLorentzCovariant_spectatorWit :
-    ¬ IsLorentzCovariant gWit pWit pWitPrime spectatorWit := by
-  intro h
-  have := h.apply_spectator_eq_zero gWit_isSymm (u := spectatorWit) (by norm_num) (by norm_num)
-    (by norm_num)
-  norm_num at this
-
-end Witness
 
 /-! ### The form factor as a function of the momentum transfer -/
 
@@ -315,25 +232,25 @@ This is an assumption, not a consequence of covariance and conservation: the poi
 with equal `t`; neither is assumed or proved here. For a finite-dimensional `V` and a pair spanning
 a regular subspace the transitivity is Witt's extension theorem,
 `QuadraticMap.IsometryEquiv.exists_extension` in TauCeti. -/
-def HasFormFactor (g : Bilin V) (m2 : ℝ) (J : V → V → V) (F : ℝ → ℝ) : Prop :=
+def HasFormFactor (g : BilinForm ℝ V) (m2 : ℝ) (J : V → V → V) (F : ℝ → ℝ) : Prop :=
   ∀ p p' : V, g p p = m2 → g p' p' = m2 → g (p' - p) (p' - p) ≤ 0 →
     J p p' = F (g (p' - p) (p' - p)) • (p + p')
 
 /-- `HasFormFactor g m2 J F` unfolds to `J p p' = F(t) (p + p')` on the mass shell at `t ≤ 0`. -/
-theorem hasFormFactor_iff (g : Bilin V) (m2 : ℝ) (J : V → V → V) (F : ℝ → ℝ) :
+theorem hasFormFactor_iff (g : BilinForm ℝ V) (m2 : ℝ) (J : V → V → V) (F : ℝ → ℝ) :
     HasFormFactor g m2 J F ↔
       ∀ p p' : V, g p p = m2 → g p' p' = m2 → g (p' - p) (p' - p) ≤ 0 →
         J p p' = F (g (p' - p) (p' - p)) • (p + p') :=
   Iff.rfl
 
 /-- Every function of the momentum transfer is the form factor of the family it defines. -/
-theorem hasFormFactor_smul_add (g : Bilin V) (m2 : ℝ) (F : ℝ → ℝ) :
+theorem hasFormFactor_smul_add (g : BilinForm ℝ V) (m2 : ℝ) (F : ℝ → ℝ) :
     HasFormFactor g m2 (fun p p' => F (g (p' - p) (p' - p)) • (p + p')) F :=
   fun _ _ _ _ _ => rfl
 
 namespace HasFormFactor
 
-variable {g : Bilin V} {m2 : ℝ} {J : V → V → V} {F : ℝ → ℝ}
+variable {g : BilinForm ℝ V} {m2 : ℝ} {J : V → V → V} {F : ℝ → ℝ}
 
 /-- A family with a form factor is covariant at every transition on the mass shell with
 `t ≤ 0`. -/
