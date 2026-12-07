@@ -349,8 +349,9 @@ minus the force density `gluonForceDensity g (F x) J`, where `J^a = D^ρ F^a_{ρ
 covariant divergence of `F`. The hypothesis `hYM` only names `J` as this divergence, so it is no
 restriction on `F`; the Bianchi identity is the only genuine field hypothesis. Identifying `J`
 with the colour current of the quarks, through the Yang–Mills equation `D^ρ F^a_{ρν} = J^a_ν`, is
-the physical content supplied elsewhere: then the gluon part alone is not conserved, but
-exchanges momentum with the quarks. In the abelian case `ι = Unit`, `ω = 0` this is
+not part of this statement; it is the content of the quark half, on solutions of the Dirac
+equation. With that identification the gluon part alone is not conserved, but exchanges
+momentum with the quarks. In the abelian case `ι = Unit`, `ω = 0` this is
 `∂^μ T_{μν} = - F_{να} J^α` for the Maxwell tensor, the negative of the Lorentz force density. -/
 theorem tensorDivergence_tensorPartialDeriv_gluonPart {g : Matrix n n ℝ} (hg : g.IsSymm)
     {F : (n → ℝ) → ι → Matrix n n ℝ} (hF : ∀ y a, (F y a)ᵀ = -F y a)

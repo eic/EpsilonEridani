@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
-public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
+public import Mathlib.LinearAlgebra.Matrix.Defs
 
 /-!
 # Partial derivatives of a tensor field
