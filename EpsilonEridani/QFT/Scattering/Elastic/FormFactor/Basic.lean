@@ -67,9 +67,12 @@ conserved but not covariant (`FormFactor.Witness.not_isLorentzCovariant_spectato
 
 `FormFactor.HasFormFactor g m2 J F` says that a family `J p p'` of matrix elements, indexed by the
 momenta on the mass shell `g p p = m2`, is `F(t) (p + p')` at every transition with spacelike or
-zero momentum transfer, `t ≤ 0`. In Minkowski space this is the whole physical region: two
-positive-energy momenta of equal mass have `t = 2 m² - 2 p·p' ≤ 0`, and `t > 0` occurs only with
-one momentum on the negative-energy sheet, where the matrix element is a crossed amplitude whose
+zero momentum transfer, `t ≤ 0`. In Minkowski space with `m2 > 0` this region contains the whole
+physical region: two positive-energy momenta of equal mass have `t = 2 m² - 2 p·p' ≤ 0`. It is
+strictly larger: two momenta both on the negative-energy sheet have `t ≤ 0` as well, and
+`HasFormFactor` asserts the same `F(t) (p + p')` there; for `m2 ≤ 0` it quantifies over a mass
+shell that is not that of a massive state. With `m2 > 0`, `t > 0` occurs only with exactly one
+momentum on the negative-energy sheet, where the matrix element is a crossed amplitude whose
 form factor is complex beyond threshold. That the coefficient of the pointwise theorem depends on
 the transition only through `t` is not proved here, and `HasFormFactor` assumes it. Deriving it
 would need two further inputs: that the family transforms under isometries,
@@ -98,10 +101,11 @@ For a form factor normalised to unit charge, `F(0) = 1`, the squared charge radi
 `Q² = -t`; for charge `e ≠ 0` the same quantity is `e ⟨r²⟩`, while for a neutral state, where
 dividing by the charge is undefined, `6 dF/dt (0)` itself is by convention the squared charge
 radius. The single-pole form factor
-`F(t) = e Λ² / (Λ² - t)` (`FormFactor.singlePole`) has `F(0) = e`, `6 dF/dt (0) = 6 e / Λ²`, so
-squared charge radius `6 / Λ²` (`FormFactor.chargeRadiusSq_singlePole`), and `t F(t) → -e Λ²`
-as `t → -∞` (`FormFactor.tendsto_mul_singlePole_atBot`): the single-pole form factor falls like
-`1/t` at large spacelike momentum transfer.
+`F(t) = e Λ² / (Λ² - t)` (`FormFactor.singlePole`) has `F(0) = e` and
+`6 dF/dt (0) = 6 e / Λ²` (`FormFactor.chargeRadiusSq_singlePole`), so for `e ≠ 0`, divided by the
+charge, the squared charge radius is `6 / Λ²`, while for `e = 0` it is `6 dF/dt (0) = 0`; and
+`t F(t) → -e Λ²` as `t → -∞` (`FormFactor.tendsto_mul_singlePole_atBot`): the single-pole form
+factor falls like `1/t` at large spacelike momentum transfer.
 
 ## References
 
@@ -296,9 +300,12 @@ end Witness
 
 /-- A family `J p p'` of elastic matrix elements of a vector current between states on the mass
 shell `g p p = m2` has the form factor `F` if `J p p' = F(t) (p + p')` for every such transition
-with `t = g (p' - p) (p' - p) ≤ 0`, the invariant momentum transfer. Nothing is asserted at
-`t > 0`, which in Minkowski space is reached only through a negative-energy momentum, where the
-form factor is complex beyond threshold.
+with `t = g (p' - p) (p' - p) ≤ 0`, the invariant momentum transfer. In Minkowski space with
+`m2 > 0` this region contains the physical region of two positive-energy momenta, and also the
+pairs with both momenta at negative energy, where the same `F(t) (p + p')` is asserted; for
+`m2 ≤ 0` it ranges over a mass shell that is not that of a massive state. Nothing is asserted at
+`t > 0`, which in Minkowski space with `m2 > 0` is reached only with exactly one negative-energy
+momentum, where the form factor is complex beyond threshold.
 
 This is an assumption, not a consequence of covariance and conservation: the pointwise theorem
 `IsLorentzCovariant.existsUnique_eq_smul` gives a coefficient at each transition separately, and
@@ -415,8 +422,9 @@ theorem hasDerivAt_singlePole (e : ℝ) {Λsq t : ℝ} (ht : t ≠ Λsq) :
   ring
 
 /-- **`chargeRadiusSq` of the single-pole form factor.** Six times the slope at zero of the
-single-pole form factor of charge `e` is `6 e / Λ²`; divided by the charge, its squared charge
-radius is `6 / Λ²`, independent of `e`. -/
+single-pole form factor of charge `e` is `6 e / Λ²`. For `e ≠ 0`, divided by the charge, the
+squared charge radius is `6 / Λ²`; for `e = 0` it is, by the neutral-state convention of
+`chargeRadiusSq`, `0`. -/
 theorem chargeRadiusSq_singlePole (e : ℝ) {Λsq : ℝ} (hΛ : Λsq ≠ 0) :
     chargeRadiusSq (singlePole e Λsq) = 6 * e / Λsq := by
   rw [chargeRadiusSq_eq (hasDerivAt_singlePole e hΛ.symm), sub_zero]
