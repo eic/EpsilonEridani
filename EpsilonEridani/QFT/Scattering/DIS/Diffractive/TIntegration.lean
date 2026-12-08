@@ -117,21 +117,6 @@ theorem tIntegrate_sub (hf : IntegrableOn f (Icc tLo tHi)) (hg : IntegrableOn g 
     tIntegrate tLo tHi (fun t => f t - g t) = tIntegrate tLo tHi f - tIntegrate tLo tHi g :=
   integral_sub hf hg
 
-/-- Two integrable profiles with the same integral over the range differ by an element of the
-kernel of `tIntegrate`. -/
-theorem tIntegrate_sub_eq_zero_of_tIntegrate_eq (hf : IntegrableOn f (Icc tLo tHi))
-    (hg : IntegrableOn g (Icc tLo tHi)) (h : tIntegrate tLo tHi f = tIntegrate tLo tHi g) :
-    tIntegrate tLo tHi (fun t => f t - g t) = 0 := by
-  rw [tIntegrate_sub hf hg, h, sub_self]
-
-/-- Two integrable profiles whose difference integrates to zero over the range have the same
-integral over the range. -/
-theorem tIntegrate_eq_of_tIntegrate_sub_eq_zero (hf : IntegrableOn f (Icc tLo tHi))
-    (hg : IntegrableOn g (Icc tLo tHi)) (h : tIntegrate tLo tHi (fun t => f t - g t) = 0) :
-    tIntegrate tLo tHi f = tIntegrate tLo tHi g := by
-  rw [tIntegrate_sub hf hg] at h
-  linarith
-
 @[simp]
 theorem tIntegrate_const_mul (c : ℝ) (f : ℝ → ℝ) :
     tIntegrate tLo tHi (fun t => c * f t) = c * tIntegrate tLo tHi f :=
@@ -170,16 +155,6 @@ theorem tIntegrate_mono_set {tLo' tHi' : ℝ} (hf : IntegrableOn f (Icc tLo' tHi
     tIntegrate tLo tHi f ≤ tIntegrate tLo' tHi' f :=
   setIntegral_mono_set hf ((ae_restrict_iff' measurableSet_Icc).mpr (.of_forall hf₀))
     (Icc_subset_Icc hLo hHi).eventuallySubset
-
-/-- Integrals over adjacent ranges add up to the integral over their union. -/
-theorem tIntegrate_add_adjacent {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c)
-    (hf₁ : IntegrableOn f (Icc a b)) (hf₂ : IntegrableOn f (Icc b c)) :
-    tIntegrate a b f + tIntegrate b c f = tIntegrate a c f := by
-  rw [tIntegrate_eq_intervalIntegral hab, tIntegrate_eq_intervalIntegral hbc,
-    tIntegrate_eq_intervalIntegral (hab.trans hbc),
-    intervalIntegral.integral_add_adjacent_intervals
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr hf₁)
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le hbc).mpr hf₂)]
 
 /-- Shifting the profile by `s` is shifting the range by `s`. -/
 theorem tIntegrate_comp_add_right (s : ℝ) (f : ℝ → ℝ) :
@@ -220,11 +195,6 @@ theorem expProfile_zero : expProfile 0 = fun _ => 1 := by
 @[simp]
 theorem expProfile_apply_zero (B : ℝ) : expProfile B 0 = 1 := by
   simp [expProfile_def]
-
-/-- With zero slope, the integral of the profile is the width of the range. -/
-theorem tIntegrate_expProfile_zero_eq_sub (h : tLo ≤ tHi) :
-    tIntegrate tLo tHi (expProfile 0) = tHi - tLo := by
-  rw [expProfile_zero, tIntegrate_const h, mul_one]
 
 theorem tIntegrate_expProfile_pos (B : ℝ) (h : tLo < tHi) :
     0 < tIntegrate tLo tHi (expProfile B) :=
@@ -317,11 +287,10 @@ theorem tIntegrate_normalizedExpProfile_sub_eq_zero (B₁ B₂ : ℝ) :
     tIntegrate tLo tHi (fun t => normalizedExpProfile tLo tHi B₁ t -
       normalizedExpProfile tLo tHi B₂ t) = 0 := by
   rcases lt_or_ge tLo tHi with h | h
-  · exact tIntegrate_sub_eq_zero_of_tIntegrate_eq
-      (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
-      (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
-      ((tIntegrate_normalizedExpProfile_eq_one B₁ h).trans
-        (tIntegrate_normalizedExpProfile_eq_one B₂ h).symm)
+  · exact (tIntegrate_sub (continuous_normalizedExpProfile _ _ _).integrableOn_Icc
+        (continuous_normalizedExpProfile _ _ _).integrableOn_Icc).trans
+      (sub_eq_zero.mpr ((tIntegrate_normalizedExpProfile_eq_one B₁ h).trans
+        (tIntegrate_normalizedExpProfile_eq_one B₂ h).symm))
   · exact tIntegrate_eq_zero_of_ge h _
 
 /-- Multiples of exponential profiles with different slopes, the second multiple non-zero, agree
