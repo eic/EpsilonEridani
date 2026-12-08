@@ -38,9 +38,12 @@ The large-argument behaviour `ψ_l(x) = sin (x - l π / 2) + O(1 / x)` is not re
 phrased for `x j_l(x)`.
 
 As for `y_l`, the value of `φ_l` at the origin is Lean's junk value `0`
-(`riccatiBesselY_apply_zero`), and every statement about `φ_l` that is not a pure algebraic
-identity carries the hypothesis `x ≠ 0`. The first-kind function `ψ_l` is analytic on the whole
-line and its statements hold there, the origin included.
+(`riccatiBesselY_apply_zero`). The regularity and derivative statements about `φ_l`, the
+cross product and the Wronskian carry the hypothesis `x ≠ 0`; the `x`-weighted ladder relations
+and the Riccati-Bessel equation of `φ_l` hold on the whole line, trivially at the origin. The
+first-kind function `ψ_l` is analytic on the whole line and its statements hold there, the origin
+included, except those that divide by `x`: the inverse `j_l = ψ_l / x`, the ladder relations
+solved for `ψ_l'`, and the equation solved for `ψ_l''`.
 
 ## Main definitions
 
@@ -52,7 +55,7 @@ line and its statements hold there, the origin included.
 
 * The dictionary: `riccatiBesselJ_def` and `riccatiBesselY_def` define the Riccati forms;
   `sphericalBesselJ_eq_riccatiBesselJ_div` and `sphericalBesselY_eq_riccatiBesselY_div` invert
-  them; `hasDerivAt_riccatiBesselJ` and `hasDerivAt_riccatiBesselY_of_ne_zero` translate the
+  them; `hasDerivAt_riccatiBesselJ` and `hasDerivAt_riccatiBesselY` translate the
   first derivative, `ψ_l' = j_l + x j_l'` and `φ_l' = y_l + x y_l'`, and
   `hasDerivAt_deriv_riccatiBesselJ` the second, `ψ_l'' = 2 j_l' + x j_l''`.
 * `riccatiBesselJ_zero`, `riccatiBesselJ_one`, `riccatiBesselY_zero` and `riccatiBesselY_one`:
@@ -62,10 +65,13 @@ line and its statements hold there, the origin included.
   `x u_{l + 2} = (2 l + 3) u_{l + 1} - x u_l`, shared with the spherical forms.
 * `mul_deriv_riccatiBesselJ`, `mul_deriv_riccatiBesselJ_succ'`, `mul_deriv_riccatiBesselY` and
   `mul_deriv_riccatiBesselY_succ'`: the ladder relations `x u_l' = (l + 1) u_l - x u_{l + 1}` and
-  `x u_{l + 1}' = x u_l - (l + 1) u_{l + 1}`.
+  `x u_{l + 1}' = x u_l - (l + 1) u_{l + 1}`; `hasDerivAt_riccatiBesselJ_of_ne_zero`,
+  `hasDerivAt_riccatiBesselJ_succ'_of_ne_zero` and their `φ_l` counterparts solve them for the
+  derivative, `u_l' = (l + 1) / x * u_l - u_{l + 1}` and
+  `u_{l + 1}' = u_l - (l + 1) / x * u_{l + 1}`.
 * `riccatiBesselJ_equation` and `riccatiBesselY_equation`: the Riccati-Bessel equation
-  `x ^ 2 u'' + (x ^ 2 - l (l + 1)) u = 0`, on the whole line for `ψ_l` and off the origin for
-  `φ_l`; `hasDerivAt_deriv_riccatiBesselJ_of_ne_zero` and
+  `x ^ 2 u'' + (x ^ 2 - l (l + 1)) u = 0`, on the whole line;
+  `hasDerivAt_deriv_riccatiBesselJ_of_ne_zero` and
   `hasDerivAt_deriv_riccatiBesselY_of_ne_zero` solve it for `u'' = (l (l + 1) / x ^ 2 - 1) u`.
 * `riccatiBesselJ_succ_mul_riccatiBesselY_sub_riccatiBesselJ_mul_riccatiBesselY_succ` and
   `wronskian_riccatiBesselJ_riccatiBesselY`: the cross product
@@ -195,6 +201,37 @@ theorem mul_deriv_riccatiBesselJ_succ' (l : ℕ) (x : ℝ) :
   simp only [riccatiBesselJ_def]
   linear_combination x * mul_deriv_sphericalBesselJ_succ' l x
 
+/-- The derivative relation raising the order, `ψ_l' = (l + 1) / x * ψ_l - ψ_{l + 1}` for
+`x ≠ 0`. -/
+theorem hasDerivAt_riccatiBesselJ_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (riccatiBesselJ l)
+      ((l + 1) / x * riccatiBesselJ l x - riccatiBesselJ (l + 1) x) x := by
+  refine (differentiable_riccatiBesselJ l x).hasDerivAt.congr_deriv ?_
+  field_simp
+  linear_combination mul_deriv_riccatiBesselJ l x
+
+/-- The derivative relation lowering the order,
+`ψ_{l + 1}' = ψ_l - (l + 1) / x * ψ_{l + 1}` for `x ≠ 0`. -/
+theorem hasDerivAt_riccatiBesselJ_succ'_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (riccatiBesselJ (l + 1))
+      (riccatiBesselJ l x - (l + 1) / x * riccatiBesselJ (l + 1) x) x := by
+  refine (differentiable_riccatiBesselJ (l + 1) x).hasDerivAt.congr_deriv ?_
+  field_simp
+  linear_combination mul_deriv_riccatiBesselJ_succ' l x
+
+/-- The derivative of `ψ_l` for `x ≠ 0`, `ψ_l' = (l + 1) / x * ψ_l - ψ_{l + 1}`. -/
+@[grind =]
+theorem deriv_riccatiBesselJ_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    deriv (riccatiBesselJ l) x = (l + 1) / x * riccatiBesselJ l x - riccatiBesselJ (l + 1) x :=
+  (hasDerivAt_riccatiBesselJ_of_ne_zero l hx).deriv
+
+/-- The derivative of `ψ_{l + 1}` for `x ≠ 0`, `ψ_{l + 1}' = ψ_l - (l + 1) / x * ψ_{l + 1}`. -/
+@[grind =]
+theorem deriv_riccatiBesselJ_succ'_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    deriv (riccatiBesselJ (l + 1)) x =
+      riccatiBesselJ l x - (l + 1) / x * riccatiBesselJ (l + 1) x :=
+  (hasDerivAt_riccatiBesselJ_succ'_of_ne_zero l hx).deriv
+
 /-- The dictionary for the second derivative: `ψ_l''(x) = 2 j_l'(x) + x j_l''(x)` on the whole
 line. -/
 theorem hasDerivAt_deriv_riccatiBesselJ (l : ℕ) (x : ℝ) :
@@ -265,6 +302,7 @@ theorem riccatiBesselY_apply_zero (l : ℕ) : riccatiBesselY l 0 = 0 := by
   rw [riccatiBesselY_def, zero_mul]
 
 /-- The order-zero Riccati-Bessel function of the second kind, `φ_0(x) = -cos x` for `x ≠ 0`. -/
+@[simp]
 theorem riccatiBesselY_zero {x : ℝ} (hx : x ≠ 0) : riccatiBesselY 0 x = -cos x := by
   rw [riccatiBesselY_def, sphericalBesselY_zero, mul_div_cancel₀ _ hx]
 
@@ -321,8 +359,9 @@ theorem mul_riccatiBesselY_add_two (l : ℕ) (x : ℝ) :
   simp only [riccatiBesselY_def]
   linear_combination x * mul_sphericalBesselY_add_two l x
 
-/-- The dictionary for the derivative: `φ_l'(x) = y_l(x) + x y_l'(x)` for `x ≠ 0`. -/
-theorem hasDerivAt_riccatiBesselY_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+/-- The dictionary for the derivative: `φ_l'(x) = y_l(x) + x y_l'(x)` for `x ≠ 0`. The derivative
+in terms of the Riccati forms alone is `hasDerivAt_riccatiBesselY_of_ne_zero`. -/
+theorem hasDerivAt_riccatiBesselY (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (riccatiBesselY l)
       (sphericalBesselY l x + x * deriv (sphericalBesselY l) x) x := by
   have h : riccatiBesselY l = fun y => y * sphericalBesselY l y := funext (riccatiBesselY_def l)
@@ -331,10 +370,11 @@ theorem hasDerivAt_riccatiBesselY_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) 
     (differentiableAt_sphericalBesselY l hx).hasDerivAt).congr_deriv ?_
   ring
 
-/-- The dictionary for the derivative: `φ_l'(x) = y_l(x) + x y_l'(x)` for `x ≠ 0`. -/
-theorem deriv_riccatiBesselY_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+/-- The dictionary for the derivative: `φ_l'(x) = y_l(x) + x y_l'(x)` for `x ≠ 0`. The derivative
+in terms of the Riccati forms alone is `deriv_riccatiBesselY_of_ne_zero`. -/
+theorem deriv_riccatiBesselY (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
     deriv (riccatiBesselY l) x = sphericalBesselY l x + x * deriv (sphericalBesselY l) x :=
-  (hasDerivAt_riccatiBesselY_of_ne_zero l hx).deriv
+  (hasDerivAt_riccatiBesselY l hx).deriv
 
 /-- The ladder relation raising the order, `x φ_l'(x) = (l + 1) φ_l(x) - x φ_{l + 1}(x)`. It
 holds trivially at `x = 0`, where both sides vanish. -/
@@ -344,7 +384,7 @@ theorem mul_deriv_riccatiBesselY (l : ℕ) (x : ℝ) :
       (l + 1) * riccatiBesselY l x - x * riccatiBesselY (l + 1) x := by
   rcases eq_or_ne x 0 with rfl | hx
   · simp
-  · rw [deriv_riccatiBesselY_of_ne_zero l hx, deriv_sphericalBesselY_of_ne_zero l hx]
+  · rw [deriv_riccatiBesselY l hx, deriv_sphericalBesselY_of_ne_zero l hx]
     simp only [riccatiBesselY_def]
     field_simp
     ring
@@ -358,10 +398,41 @@ theorem mul_deriv_riccatiBesselY_succ' (l : ℕ) (x : ℝ) :
       x * riccatiBesselY l x - (l + 1) * riccatiBesselY (l + 1) x := by
   rcases eq_or_ne x 0 with rfl | hx
   · simp
-  · rw [deriv_riccatiBesselY_of_ne_zero (l + 1) hx, deriv_sphericalBesselY_succ'_of_ne_zero l hx]
+  · rw [deriv_riccatiBesselY (l + 1) hx, deriv_sphericalBesselY_succ'_of_ne_zero l hx]
     simp only [riccatiBesselY_def]
     field_simp
     ring
+
+/-- The derivative relation raising the order, `φ_l' = (l + 1) / x * φ_l - φ_{l + 1}` for
+`x ≠ 0`. -/
+theorem hasDerivAt_riccatiBesselY_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (riccatiBesselY l)
+      ((l + 1) / x * riccatiBesselY l x - riccatiBesselY (l + 1) x) x := by
+  refine (differentiableAt_riccatiBesselY l hx).hasDerivAt.congr_deriv ?_
+  field_simp
+  linear_combination mul_deriv_riccatiBesselY l x
+
+/-- The derivative relation lowering the order,
+`φ_{l + 1}' = φ_l - (l + 1) / x * φ_{l + 1}` for `x ≠ 0`. -/
+theorem hasDerivAt_riccatiBesselY_succ'_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (riccatiBesselY (l + 1))
+      (riccatiBesselY l x - (l + 1) / x * riccatiBesselY (l + 1) x) x := by
+  refine (differentiableAt_riccatiBesselY (l + 1) hx).hasDerivAt.congr_deriv ?_
+  field_simp
+  linear_combination mul_deriv_riccatiBesselY_succ' l x
+
+/-- The derivative of `φ_l` for `x ≠ 0`, `φ_l' = (l + 1) / x * φ_l - φ_{l + 1}`. -/
+@[grind =]
+theorem deriv_riccatiBesselY_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    deriv (riccatiBesselY l) x = (l + 1) / x * riccatiBesselY l x - riccatiBesselY (l + 1) x :=
+  (hasDerivAt_riccatiBesselY_of_ne_zero l hx).deriv
+
+/-- The derivative of `φ_{l + 1}` for `x ≠ 0`, `φ_{l + 1}' = φ_l - (l + 1) / x * φ_{l + 1}`. -/
+@[grind =]
+theorem deriv_riccatiBesselY_succ'_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    deriv (riccatiBesselY (l + 1)) x =
+      riccatiBesselY l x - (l + 1) / x * riccatiBesselY (l + 1) x :=
+  (hasDerivAt_riccatiBesselY_succ'_of_ne_zero l hx).deriv
 
 /-- The Riccati-Bessel equation solved for the second derivative, as a `HasDerivAt` statement: an
 equation without a first-derivative term, `φ_l'' = (l (l + 1) / x ^ 2 - 1) φ_l` for `x ≠ 0`. -/
@@ -371,7 +442,7 @@ theorem hasDerivAt_deriv_riccatiBesselY_of_ne_zero (l : ℕ) {x : ℝ} (hx : x �
   have hev : (fun y => sphericalBesselY l y + y * deriv (sphericalBesselY l) y) =ᶠ[𝓝 x]
       deriv (riccatiBesselY l) := by
     filter_upwards [eventually_ne_nhds hx] with y hy
-    rw [deriv_riccatiBesselY_of_ne_zero l hy]
+    rw [deriv_riccatiBesselY l hy]
   refine (((differentiableAt_sphericalBesselY l hx).hasDerivAt.add ((hasDerivAt_id' x).mul
     (hasDerivAt_deriv_sphericalBesselY_of_ne_zero l hx))).congr_of_eventuallyEq
     hev.symm).congr_deriv ?_
@@ -386,11 +457,14 @@ theorem deriv_deriv_riccatiBesselY_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0)
     deriv (deriv (riccatiBesselY l)) x = (l * (l + 1) / x ^ 2 - 1) * riccatiBesselY l x :=
   (hasDerivAt_deriv_riccatiBesselY_of_ne_zero l hx).deriv
 
-/-- `φ_l` solves the Riccati-Bessel equation of order `l` off the origin:
-`x ^ 2 φ_l'' + (x ^ 2 - l (l + 1)) φ_l = 0` for `x ≠ 0`. -/
-theorem riccatiBesselY_equation (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+/-- `φ_l` solves the Riccati-Bessel equation of order `l`:
+`x ^ 2 φ_l'' + (x ^ 2 - l (l + 1)) φ_l = 0`. It holds trivially at `x = 0`, where both terms
+vanish. -/
+theorem riccatiBesselY_equation (l : ℕ) (x : ℝ) :
     x ^ 2 * deriv (deriv (riccatiBesselY l)) x + (x ^ 2 - l * (l + 1)) * riccatiBesselY l x =
       0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
   rw [deriv_deriv_riccatiBesselY_of_ne_zero l hx]
   field_simp
   ring
@@ -416,7 +490,7 @@ theorem wronskian_riccatiBesselJ_riccatiBesselY (l : ℕ) {x : ℝ} (hx : x ≠ 
     riccatiBesselJ l x * deriv (riccatiBesselY l) x -
       deriv (riccatiBesselJ l) x * riccatiBesselY l x = 1 := by
   have h := wronskian_sphericalBesselJ_sphericalBesselY l hx
-  rw [deriv_riccatiBesselJ, deriv_riccatiBesselY_of_ne_zero l hx]
+  rw [deriv_riccatiBesselJ, deriv_riccatiBesselY l hx]
   simp only [riccatiBesselJ_def, riccatiBesselY_def]
   field_simp at h
   linear_combination h
