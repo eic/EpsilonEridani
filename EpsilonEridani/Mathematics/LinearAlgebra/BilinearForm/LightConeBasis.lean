@@ -597,6 +597,7 @@ theorem transverseEps_transverseProj_right (u v : V) :
     L.transverseEps ε u (L.transverseProj v) = L.transverseEps ε u v := by
   simp [transverseProj_apply]
 
+@[simp]
 theorem transverseEps_smul (c : R) : L.transverseEps (c • ε) = c • L.transverseEps ε :=
   ε.smul_bilinMap _ c
 
@@ -651,6 +652,7 @@ theorem transverseEpsRaise_comp_transverseProj :
     L.transverseEpsRaise ε hB ∘ₗ L.transverseProj = L.transverseEpsRaise ε hB :=
   LinearMap.ext (L.transverseEpsRaise_transverseProj ε hB)
 
+@[simp]
 theorem transverseEpsRaise_smul (c : K) :
     L.transverseEpsRaise (c • ε) hB = c • L.transverseEpsRaise ε hB :=
   ε.smul_bilinMapRaise _ hB c

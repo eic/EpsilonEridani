@@ -112,6 +112,7 @@ theorem bilinMap_eq_zero_of_eq (f : M [⋀^Fin (n + 2)]→ₗ[R] N) {m : Fin n �
     (by simpa using hij)
 
 /-- `f.bilinMap m` is homogeneous in `f`: scaling the alternating map scales the bilinear map. -/
+@[simp]
 theorem smul_bilinMap (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → M) (c : R) :
     (c • f).bilinMap m = c • f.bilinMap m := by
   ext v w
@@ -270,6 +271,7 @@ theorem bilinMapRaise_comp_swap (f : M [⋀^Fin (n + 2)]→ₗ[K] K) (m : Fin n 
   simp [f.bilinMap_comp_swap m hij]
 
 /-- The raised map is homogeneous in `f`. -/
+@[simp]
 theorem smul_bilinMapRaise (f : M [⋀^Fin (n + 2)]→ₗ[K] K) (m : Fin n → M)
     (hB : B.Nondegenerate) (c : K) :
     (c • f).bilinMapRaise m hB = c • f.bilinMapRaise m hB := by

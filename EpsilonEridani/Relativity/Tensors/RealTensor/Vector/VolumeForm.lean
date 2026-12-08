@@ -39,19 +39,17 @@ Levi-Civita tensor that are even in `ε` do not depend on the convention.
 The parity-odd tensor structures of scattering, and the transverse antisymmetric tensor of a
 light-cone basis, are contractions of this form with two vectors (`AlternatingMap.bilinMap`).
 The contraction with two vectors `a`, `b`, with its second remaining index raised by the Minkowski
-metric, is the linear map `minkowskiVolumeFormRaise a b`, characterised by
-`⟪minkowskiVolumeFormRaise a b u, v⟫ₘ = ε(u, v, a, b)`
-(`minkowskiProduct_minkowskiVolumeFormRaise`); it is `AlternatingMap.bilinMapRaise`, the same
-construction as the raised transverse antisymmetric tensor of a light-cone basis. Applying it
-twice is a polynomial identity in Minkowski products
-(`minkowskiVolumeFormRaise_minkowskiVolumeFormRaise`), the one-index contraction of two
-Levi-Civita tensors.
+metric, is the linear map `E = minkowskiVolumeForm.bilinMapRaise ![a, b] _`
+(`AlternatingMap.bilinMapRaise`), characterised by `⟪E u, v⟫ₘ = ε(u, v, a, b)`
+(`AlternatingMap.minkowskiProduct_bilinMapRaise`); it is the same construction as the raised
+transverse antisymmetric tensor of a light-cone basis. Applying it twice is a polynomial identity in
+Minkowski products (`minkowskiVolumeForm_bilinMapRaise_comp_self_apply`), the one-index contraction
+of two Levi-Civita tensors.
 
 ## Main definitions
 
 * `EpsilonEridani.minkowskiVolumeForm`: the volume form `ε` of four-dimensional Minkowski space,
   with `ε^{0123} = +1`.
-* `EpsilonEridani.minkowskiVolumeFormRaise`: the linear map `u ↦ ε_ν{}^μ{}_{ρσ} u^ν a^ρ b^σ`.
 
 ## Main statements
 
@@ -64,18 +62,10 @@ Levi-Civita tensors.
 * `EpsilonEridani.minkowskiVolumeForm_basisFin4_eq_neg_one`: `ε(e₀, e₁, e₂, e₃) = -1`.
 * `AlternatingMap.eq_smul_minkowskiVolumeForm`: every alternating four-form on Minkowski space is a
   multiple of the volume form.
-* `EpsilonEridani.minkowskiProduct_minkowskiVolumeFormRaise`: the characteristic property
-  `⟪minkowskiVolumeFormRaise a b u, v⟫ₘ = ε(u, v, a, b)`.
-* `EpsilonEridani.eq_minkowskiVolumeFormRaise_iff`: `minkowskiVolumeFormRaise a b u` is the unique
-  vector with this property.
-* `EpsilonEridani.minkowskiVolumeFormRaise_apply_fst_eq_zero`,
-  `EpsilonEridani.minkowskiVolumeFormRaise_apply_snd_eq_zero`,
-  `EpsilonEridani.minkowskiVolumeFormRaise_self_eq_zero`,
-  `EpsilonEridani.minkowskiVolumeFormRaise_swap`:
-  it kills `a` and `b`, vanishes for `a = b`, and is antisymmetric in `a` and `b`.
-* `EpsilonEridani.minkowskiVolumeFormRaise_apply`: its components `η^{μμ} ε(u, e_μ, a, b)`.
-* `EpsilonEridani.minkowskiVolumeFormRaise_minkowskiVolumeFormRaise`: the square of
-  `minkowskiVolumeFormRaise a b`.
+* `EpsilonEridani.minkowskiVolumeForm_bilinMapRaise_apply`: the components
+  `η^{μμ} ε(u, e_μ, a, b)` of the contraction `minkowskiVolumeForm.bilinMapRaise ![a, b] _`.
+* `EpsilonEridani.minkowskiVolumeForm_bilinMapRaise_comp_self_apply`: the square of that
+  contraction.
 
 ## References
 
@@ -164,174 +154,107 @@ theorem _root_.AlternatingMap.eq_smul_minkowskiVolumeForm (ε : Vector 3 [⋀^Fi
   ext v
   simp [minkowskiVolumeForm_def]
 
-/-! ### The volume form contracted with three vectors -/
+/-! ### The volume form contracted with three vectors
 
-/-- The contraction `u ↦ ε_ν{}^μ{}_{ρσ} u^ν a^ρ b^σ` of the volume form with `a` and `b`, with its
-second index raised by the Minkowski metric: the bilinear form `(u, v) ↦ ε(u, v, a, b)` turned into
-the endomorphism `E` with `⟪E u, v⟫ₘ = ε(u, v, a, b)`
-(`minkowskiProduct_minkowskiVolumeFormRaise`). -/
-noncomputable def minkowskiVolumeFormRaise (a b : Vector 3) : Vector 3 →ₗ[ℝ] Vector 3 :=
-  minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct
+The contraction `u ↦ ε_ν{}^μ{}_{ρσ} u^ν a^ρ b^σ` of the volume form with `a` and `b`, with its
+second index raised by the Minkowski metric, is the general raised map
+`minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct`
+(`AlternatingMap.bilinMapRaise`), whose characteristic property, uniqueness, vanishing and
+antisymmetry lemmas apply to it directly. -/
 
-/-- Unfolding lemma for `minkowskiVolumeFormRaise`, whose body is not exposed. -/
-theorem minkowskiVolumeFormRaise_def (a b : Vector 3) :
-    minkowskiVolumeFormRaise a b =
-      minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct :=
-  (rfl)
+/-- The components of `E = minkowskiVolumeForm.bilinMapRaise ![a, b] _`:
+`(E u)^μ = η^{μμ} ε(u, e_μ, a, b)`. -/
+theorem minkowskiVolumeForm_bilinMapRaise_apply (a b u : Vector 3) (μ : Fin 1 ⊕ Fin 3) :
+    minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct u μ =
+      minkowskiMatrix μ μ * minkowskiVolumeForm ![u, basis μ, a, b] :=
+  AlternatingMap.bilinMapRaise_minkowskiProduct_apply _ _ _ _
 
-/-- The characteristic property of `minkowskiVolumeFormRaise a b`:
-`⟪minkowskiVolumeFormRaise a b u, v⟫ₘ = ε(u, v, a, b)`. -/
-@[simp]
-theorem minkowskiProduct_minkowskiVolumeFormRaise (a b u v : Vector 3) :
-    ⟪minkowskiVolumeFormRaise a b u, v⟫ₘ = minkowskiVolumeForm ![u, v, a, b] := by
-  rw [minkowskiVolumeFormRaise_def, AlternatingMap.minkowskiProduct_bilinMapRaise,
-    AlternatingMap.bilinMap_apply]
+/-! The explicit components of `E = minkowskiVolumeForm.bilinMapRaise ![a, b] _`: up to sign, the
+`μ`-th component of `E u` is the `3 × 3` minor of the component matrix of `(u, a, b)` with row `μ`
+deleted. -/
 
-/-- `minkowskiVolumeFormRaise a b u` is the unique vector `w` with `⟪w, v⟫ₘ = ε(u, v, a, b)` for
-all `v`. -/
-theorem eq_minkowskiVolumeFormRaise_iff {a b u w : Vector 3} :
-    w = minkowskiVolumeFormRaise a b u ↔ ∀ v, ⟪w, v⟫ₘ = minkowskiVolumeForm ![u, v, a, b] := by
-  rw [minkowskiVolumeFormRaise_def]
-  refine (minkowskiVolumeForm.eq_bilinMapRaise_iff _
-    nondegenerate_toBilinForm_minkowskiProduct).trans (forall_congr' fun v => ?_)
-  simp only [ContinuousLinearMap.toBilinForm_apply, AlternatingMap.bilinMap_apply]
-
-/-! The next three lemmas have the same discrimination-tree keys as the more general
-`minkowskiProduct_minkowskiVolumeFormRaise`, which would otherwise rewrite first to a value of
-`minkowskiVolumeForm` that `simp` cannot see to be zero; their higher priority makes `simp` close
-these pairings directly. -/
-
-/-- `⟪minkowskiVolumeFormRaise a b u, u⟫ₘ = ε(u, u, a, b) = 0`. -/
-@[simp high]
-theorem minkowskiProduct_minkowskiVolumeFormRaise_apply_self (a b u : Vector 3) :
-    ⟪minkowskiVolumeFormRaise a b u, u⟫ₘ = 0 := by
-  rw [minkowskiProduct_minkowskiVolumeFormRaise, ← AlternatingMap.bilinMap_apply]
-  exact minkowskiVolumeForm.bilinMap_apply_self ![a, b] u
-
-/-- `⟪minkowskiVolumeFormRaise a b u, a⟫ₘ = ε(u, a, a, b) = 0`. -/
-@[simp high]
-theorem minkowskiProduct_minkowskiVolumeFormRaise_fst_eq_zero (a b u : Vector 3) :
-    ⟪minkowskiVolumeFormRaise a b u, a⟫ₘ = 0 := by
-  rw [minkowskiProduct_minkowskiVolumeFormRaise, ← AlternatingMap.bilinMap_apply]
-  exact minkowskiVolumeForm.bilinMap_apply_right_eq_zero ![a, b] 0 u
-
-/-- `⟪minkowskiVolumeFormRaise a b u, b⟫ₘ = ε(u, b, a, b) = 0`. -/
-@[simp high]
-theorem minkowskiProduct_minkowskiVolumeFormRaise_snd_eq_zero (a b u : Vector 3) :
-    ⟪minkowskiVolumeFormRaise a b u, b⟫ₘ = 0 := by
-  rw [minkowskiProduct_minkowskiVolumeFormRaise, ← AlternatingMap.bilinMap_apply]
-  exact minkowskiVolumeForm.bilinMap_apply_right_eq_zero ![a, b] 1 u
-
-/-- `minkowskiVolumeFormRaise a b` kills `a`. -/
-@[simp]
-theorem minkowskiVolumeFormRaise_apply_fst_eq_zero (a b : Vector 3) :
-    minkowskiVolumeFormRaise a b a = 0 := by
-  rw [minkowskiVolumeFormRaise_def]
-  exact minkowskiVolumeForm.bilinMapRaise_apply_eq_zero ![a, b] _ 0
-
-/-- `minkowskiVolumeFormRaise a b` kills `b`. -/
-@[simp]
-theorem minkowskiVolumeFormRaise_apply_snd_eq_zero (a b : Vector 3) :
-    minkowskiVolumeFormRaise a b b = 0 := by
-  rw [minkowskiVolumeFormRaise_def]
-  exact minkowskiVolumeForm.bilinMapRaise_apply_eq_zero ![a, b] _ 1
-
-/-- The contraction of the volume form with the same vector twice vanishes. -/
-@[simp]
-theorem minkowskiVolumeFormRaise_self_eq_zero (a : Vector 3) :
-    minkowskiVolumeFormRaise a a = 0 := by
-  rw [minkowskiVolumeFormRaise_def]
-  exact minkowskiVolumeForm.bilinMapRaise_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
-
-/-- `minkowskiVolumeFormRaise a b` is antisymmetric in `a` and `b`. -/
-theorem minkowskiVolumeFormRaise_swap (a b : Vector 3) :
-    minkowskiVolumeFormRaise a b = -minkowskiVolumeFormRaise b a := by
-  have h : ![a, b] = ![b, a] ∘ Equiv.swap 0 1 := (Matrix.cons_cons_comp_swap_zero_one b a ![]).symm
-  rw [minkowskiVolumeFormRaise_def, minkowskiVolumeFormRaise_def, h]
-  exact minkowskiVolumeForm.bilinMapRaise_comp_swap _ _ (by decide)
-
-/-- The components of `minkowskiVolumeFormRaise a b u`:
-`(minkowskiVolumeFormRaise a b u)^μ = η^{μμ} ε(u, e_μ, a, b)`. -/
-theorem minkowskiVolumeFormRaise_apply (a b u : Vector 3) (μ : Fin 1 ⊕ Fin 3) :
-    minkowskiVolumeFormRaise a b u μ =
-      minkowskiMatrix μ μ * minkowskiVolumeForm ![u, basis μ, a, b] := by
-  rw [minkowskiVolumeFormRaise_def, AlternatingMap.bilinMapRaise_minkowskiProduct_apply]
-
-/-! The explicit components of `minkowskiVolumeFormRaise a b u`: up to sign, the `μ`-th component
-is the `3 × 3` minor of the component matrix of `(u, a, b)` with row `μ` deleted. -/
-
-/-- The time component of `minkowskiVolumeFormRaise a b u`: the minor with the time row deleted. -/
-theorem minkowskiVolumeFormRaise_apply_inl (a b u : Vector 3) :
-    minkowskiVolumeFormRaise a b u (Sum.inl 0) =
+/-- The time component of `E u`: the minor with the time row deleted. -/
+theorem minkowskiVolumeForm_bilinMapRaise_apply_inl (a b u : Vector 3) :
+    minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct u
+        (Sum.inl 0) =
       u (Sum.inr 0) * (a (Sum.inr 1) * b (Sum.inr 2) - a (Sum.inr 2) * b (Sum.inr 1))
         - u (Sum.inr 1) * (a (Sum.inr 0) * b (Sum.inr 2) - a (Sum.inr 2) * b (Sum.inr 0))
         + u (Sum.inr 2) * (a (Sum.inr 0) * b (Sum.inr 1) - a (Sum.inr 1) * b (Sum.inr 0)) := by
-  simp only [minkowskiVolumeFormRaise_apply, minkowskiVolumeForm_eq_sum_timeComponent_mul_det,
+  simp only [minkowskiVolumeForm_bilinMapRaise_apply,
+    minkowskiVolumeForm_eq_sum_timeComponent_mul_det,
     Matrix.det_fin_three, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val, basis_apply,
     minkowskiMatrix.inl_0_inl_0, reduceCtorEq, ↓reduceIte, Fin.isValue]
   ring
 
-/-- The first spatial component of `minkowskiVolumeFormRaise a b u`: the minor with row `1`
-deleted. -/
-theorem minkowskiVolumeFormRaise_apply_inr_zero (a b u : Vector 3) :
-    minkowskiVolumeFormRaise a b u (Sum.inr 0) =
+/-- The first spatial component of `E u`: the minor with row `1` deleted. -/
+theorem minkowskiVolumeForm_bilinMapRaise_apply_inr_zero (a b u : Vector 3) :
+    minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct u
+        (Sum.inr 0) =
       u (Sum.inl 0) * (a (Sum.inr 1) * b (Sum.inr 2) - a (Sum.inr 2) * b (Sum.inr 1))
         - u (Sum.inr 1) * (a (Sum.inl 0) * b (Sum.inr 2) - a (Sum.inr 2) * b (Sum.inl 0))
         + u (Sum.inr 2) * (a (Sum.inl 0) * b (Sum.inr 1) - a (Sum.inr 1) * b (Sum.inl 0)) := by
-  simp only [minkowskiVolumeFormRaise_apply, minkowskiVolumeForm_eq_sum_timeComponent_mul_det,
+  simp only [minkowskiVolumeForm_bilinMapRaise_apply,
+    minkowskiVolumeForm_eq_sum_timeComponent_mul_det,
     Matrix.det_fin_three, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val, basis_apply,
     minkowskiMatrix.inr_i_inr_i, Sum.inr.injEq, reduceCtorEq, Fin.reduceEq, zero_ne_one, ↓reduceIte,
     Fin.isValue]
   ring
 
-/-- The second spatial component of `minkowskiVolumeFormRaise a b u`: minus the minor with row `2`
-deleted. -/
-theorem minkowskiVolumeFormRaise_apply_inr_one (a b u : Vector 3) :
-    minkowskiVolumeFormRaise a b u (Sum.inr 1) =
+/-- The second spatial component of `E u`: minus the minor with row `2` deleted. -/
+theorem minkowskiVolumeForm_bilinMapRaise_apply_inr_one (a b u : Vector 3) :
+    minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct u
+        (Sum.inr 1) =
       -(u (Sum.inl 0) * (a (Sum.inr 0) * b (Sum.inr 2) - a (Sum.inr 2) * b (Sum.inr 0))
         - u (Sum.inr 0) * (a (Sum.inl 0) * b (Sum.inr 2) - a (Sum.inr 2) * b (Sum.inl 0))
         + u (Sum.inr 2) * (a (Sum.inl 0) * b (Sum.inr 0) - a (Sum.inr 0) * b (Sum.inl 0))) := by
-  simp only [minkowskiVolumeFormRaise_apply, minkowskiVolumeForm_eq_sum_timeComponent_mul_det,
+  simp only [minkowskiVolumeForm_bilinMapRaise_apply,
+    minkowskiVolumeForm_eq_sum_timeComponent_mul_det,
     Matrix.det_fin_three, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val, basis_apply,
     minkowskiMatrix.inr_i_inr_i, Sum.inr.injEq, reduceCtorEq, Fin.reduceEq, one_ne_zero, ↓reduceIte,
     Fin.isValue]
   ring
 
-/-- The third spatial component of `minkowskiVolumeFormRaise a b u`: the minor with row `3`
-deleted. -/
-theorem minkowskiVolumeFormRaise_apply_inr_two (a b u : Vector 3) :
-    minkowskiVolumeFormRaise a b u (Sum.inr 2) =
+/-- The third spatial component of `E u`: the minor with row `3` deleted. -/
+theorem minkowskiVolumeForm_bilinMapRaise_apply_inr_two (a b u : Vector 3) :
+    minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct u
+        (Sum.inr 2) =
       u (Sum.inl 0) * (a (Sum.inr 0) * b (Sum.inr 1) - a (Sum.inr 1) * b (Sum.inr 0))
         - u (Sum.inr 0) * (a (Sum.inl 0) * b (Sum.inr 1) - a (Sum.inr 1) * b (Sum.inl 0))
         + u (Sum.inr 1) * (a (Sum.inl 0) * b (Sum.inr 0) - a (Sum.inr 0) * b (Sum.inl 0)) := by
-  simp only [minkowskiVolumeFormRaise_apply, minkowskiVolumeForm_eq_sum_timeComponent_mul_det,
+  simp only [minkowskiVolumeForm_bilinMapRaise_apply,
+    minkowskiVolumeForm_eq_sum_timeComponent_mul_det,
     Matrix.det_fin_three, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val, basis_apply,
     minkowskiMatrix.inr_i_inr_i, Sum.inr.injEq, reduceCtorEq, Fin.reduceEq, ↓reduceIte, Fin.isValue]
   ring
 
-/-- The square of `minkowskiVolumeFormRaise a b` for arbitrary `a`, `b`: the contraction of two
-Levi-Civita tensors over one index, as a polynomial identity in Minkowski products. -/
-theorem minkowskiVolumeFormRaise_minkowskiVolumeFormRaise (a b u : Vector 3) :
-    minkowskiVolumeFormRaise a b (minkowskiVolumeFormRaise a b u) =
+/-- The square of `E = minkowskiVolumeForm.bilinMapRaise ![a, b] _` for arbitrary `a`, `b`: the
+contraction of two Levi-Civita tensors over one index, as a polynomial identity in Minkowski
+products. -/
+theorem minkowskiVolumeForm_bilinMapRaise_comp_self_apply (a b u : Vector 3) :
+    minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct
+        (minkowskiVolumeForm.bilinMapRaise ![a, b] nondegenerate_toBilinForm_minkowskiProduct u) =
       (⟪a, a⟫ₘ * ⟪b, b⟫ₘ - ⟪a, b⟫ₘ ^ 2) • u - (⟪a, a⟫ₘ * ⟪b, u⟫ₘ) • b
         + ⟪a, b⟫ₘ • (⟪a, u⟫ₘ • b + ⟪b, u⟫ₘ • a) - (⟪b, b⟫ₘ * ⟪a, u⟫ₘ) • a := by
   ext μ
   rcases μ with i | j
   · fin_cases i
-    simp only [Fin.zero_eta, Fin.isValue, minkowskiVolumeFormRaise_apply_inl,
-      minkowskiVolumeFormRaise_apply_inr_zero, minkowskiVolumeFormRaise_apply_inr_one,
-      minkowskiVolumeFormRaise_apply_inr_two, minkowskiProduct_toCoord, Fin.sum_univ_three,
-      apply_add, apply_sub, apply_smul]
+    simp only [Fin.zero_eta, Fin.isValue, minkowskiVolumeForm_bilinMapRaise_apply_inl,
+      minkowskiVolumeForm_bilinMapRaise_apply_inr_zero,
+      minkowskiVolumeForm_bilinMapRaise_apply_inr_one,
+      minkowskiVolumeForm_bilinMapRaise_apply_inr_two, minkowskiProduct_toCoord,
+      Fin.sum_univ_three, apply_add, apply_sub, apply_smul]
     ring
   · fin_cases j <;>
       simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
-        minkowskiVolumeFormRaise_apply_inl, minkowskiVolumeFormRaise_apply_inr_zero,
-        minkowskiVolumeFormRaise_apply_inr_one, minkowskiVolumeFormRaise_apply_inr_two,
-        minkowskiProduct_toCoord, Fin.sum_univ_three, apply_add, apply_sub, apply_smul] <;>
+        minkowskiVolumeForm_bilinMapRaise_apply_inl,
+        minkowskiVolumeForm_bilinMapRaise_apply_inr_zero,
+        minkowskiVolumeForm_bilinMapRaise_apply_inr_one,
+        minkowskiVolumeForm_bilinMapRaise_apply_inr_two, minkowskiProduct_toCoord,
+        Fin.sum_univ_three, apply_add, apply_sub, apply_smul] <;>
       ring
 
 end EpsilonEridani

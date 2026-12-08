@@ -228,42 +228,12 @@ theorem finrank_transverse_minkowskiProduct_eq_two
   have h := L.finrank_transverse_minkowskiProduct_add_one_eq
   omega
 
-/-! ### The light-cone relations in the Minkowski product
-
-These four relations are deliberately not `@[simp]` lemmas: `simp` already proves each of them
-from the component relations `minkowskiProduct_nPlus_eq_minus`, `minkowskiProduct_nMinus_eq_plus`,
-`minkowskiProduct_nPlus_right_eq_minus` and `minkowskiProduct_nMinus_right_eq_plus` together with
-`minus_nPlus_eq_zero`, `plus_nMinus_eq_zero`, `plus_nPlus_eq_one` and `minus_nMinus_eq_one`, so
-adding them to the simp set is redundant (the `simpNF` linter rejects them as duplicates). -/
-
-section Relations
-
-variable (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm)
-
-/-- `n₊` is light-like: `⟪n₊, n₊⟫ₘ = 0`. -/
-theorem minkowskiProduct_nPlus_nPlus_eq_zero : ⟪L.nPlus, L.nPlus⟫ₘ = 0 := by
-  rw [← ContinuousLinearMap.toBilinForm_apply, L.nPlus_nPlus_eq_zero]
-
-/-- `n₋` is light-like: `⟪n₋, n₋⟫ₘ = 0`. -/
-theorem minkowskiProduct_nMinus_nMinus_eq_zero : ⟪L.nMinus, L.nMinus⟫ₘ = 0 := by
-  rw [← ContinuousLinearMap.toBilinForm_apply, L.nMinus_nMinus_eq_zero]
-
-/-- `⟪n₊, n₋⟫ₘ = 1`. -/
-theorem minkowskiProduct_nPlus_nMinus_eq_one : ⟪L.nPlus, L.nMinus⟫ₘ = 1 := by
-  rw [← ContinuousLinearMap.toBilinForm_apply, L.nPlus_nMinus_eq_one]
-
-/-- `⟪n₋, n₊⟫ₘ = 1`. -/
-theorem minkowskiProduct_nMinus_nPlus_eq_one : ⟪L.nMinus, L.nPlus⟫ₘ = 1 := by
-  rw [← ContinuousLinearMap.toBilinForm_apply, L.nMinus_nPlus_eq_one]
-
-end Relations
-
 /-! ### The transverse antisymmetric tensor -/
 
 section TransverseEps
 
 open EpsilonEridani (nondegenerate_toBilinForm_minkowskiProduct
-  minkowskiVolumeForm minkowskiVolumeFormRaise minkowskiVolumeFormRaise_minkowskiVolumeFormRaise)
+  minkowskiVolumeForm minkowskiVolumeForm_bilinMapRaise_comp_self_apply)
 
 /-- The raised transverse antisymmetric tensor of Minkowski space in components, for any
 alternating four-form `ε`: `(E u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)`. -/
@@ -288,15 +258,6 @@ theorem minkowskiProduct_transverseEpsRaise
 
 variable (L : LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
 
-/-- At the volume form, the raised transverse antisymmetric tensor of a light-cone basis of
-four-dimensional Minkowski space is the contraction `minkowskiVolumeFormRaise n₊ n₋` of the volume
-form with `n₊` and `n₋`. -/
-theorem transverseEpsRaise_minkowskiVolumeForm_eq_minkowskiVolumeFormRaise :
-    L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct =
-      minkowskiVolumeFormRaise L.nPlus L.nMinus := by
-  -- Both are `minkowskiVolumeForm.bilinMapRaise ![n₊, n₋]`.
-  rw [transverseEpsRaise_def, EpsilonEridani.minkowskiVolumeFormRaise_def]
-
 /-- The transverse antisymmetric tensor of Minkowski space squares to minus the transverse
 projector, `ε_T^{μν} ε_{Tν}{}^{ρ} = -g_T^{μρ}`. -/
 @[simp]
@@ -305,11 +266,9 @@ theorem transverseEpsRaise_minkowskiVolumeForm_comp_self_apply
     L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct
       (L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct u) =
       -L.transverseProj u := by
-  simp only [transverseEpsRaise_minkowskiVolumeForm_eq_minkowskiVolumeFormRaise,
-    minkowskiVolumeFormRaise_minkowskiVolumeFormRaise, minkowskiProduct_nPlus_nPlus_eq_zero,
-    minkowskiProduct_nMinus_nMinus_eq_zero, minkowskiProduct_nPlus_nMinus_eq_one,
-    transverseProj_apply,
-    plus_apply, minus_apply, ContinuousLinearMap.toBilinForm_apply]
+  simp only [transverseEpsRaise_def, minkowskiVolumeForm_bilinMapRaise_comp_self_apply,
+    minkowskiProduct_nPlus_eq_minus, minkowskiProduct_nMinus_eq_plus, minus_nPlus_eq_zero,
+    plus_nMinus_eq_zero, minus_nMinus_eq_one, transverseProj_apply]
   module
 
 /-- The transverse antisymmetric tensor of Minkowski space squares to minus the transverse
