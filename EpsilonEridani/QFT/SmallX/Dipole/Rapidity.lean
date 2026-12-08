@@ -164,13 +164,14 @@ lemma log_le_rapidity (x₀ : ℝ) {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
 /-- The momentum fraction at rapidity `Y` is `x₀ e^{-Y}`. -/
 @[simp] lemma rapidity_mul_exp_neg {x₀ : ℝ} (hx₀ : x₀ ≠ 0) (Y : ℝ) :
     rapidity x₀ (x₀ * Real.exp (-Y)) = Y := by
-  rw [rapidity_def, div_mul_cancel_left₀ hx₀, ← Real.exp_neg, neg_neg, Real.log_exp]
+  rw [rapidity_def, div_mul_cancel_left₀ hx₀]
+  simp
 
 /-- A positive momentum fraction is recovered from its rapidity as `x = x₀ e^{-Y}`. -/
 @[simp] lemma mul_exp_neg_rapidity {x₀ x : ℝ} (hx₀ : 0 < x₀) (hx : 0 < x) :
     x₀ * Real.exp (-rapidity x₀ x) = x := by
-  rw [rapidity_def, Real.exp_neg, Real.exp_log (div_pos hx₀ hx), inv_div,
-    mul_div_cancel₀ _ hx₀.ne']
+  rw [rapidity_def, Real.exp_neg, Real.exp_log (div_pos hx₀ hx)]
+  field_simp
 
 /-- Rapidity grows without bound towards small momentum fraction. -/
 lemma tendsto_rapidity_nhdsGT_zero {x₀ : ℝ} (hx₀ : x₀ ≠ 0) :
