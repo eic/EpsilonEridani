@@ -15,11 +15,26 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 # Extensions of the Minkowski product on Lorentz vectors
 
 General facts about `Physlib`'s Minkowski product on `Lorentz.Vector d`, used downstream by the
-kinematics of emission processes and of off-forward (generalized parton) kinematics. In
+kinematics of emission processes and of off-forward (generalized parton) kinematics, and by the
+rapidity and invariant mass of systems collinear with a beam axis. In
 declaration order, the file contains:
 
 * the expansion of the square of a difference, `⟪u - v, u - v⟫ₘ = ⟪u, u⟫ₘ - 2 ⟪u, v⟫ₘ + ⟪v, v⟫ₘ`
   (`minkowskiProduct_sub_self`), companion to `Lorentz.Vector.minkowskiProduct_add_self`;
+* the product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`
+  (`minkowskiProduct_add_sub_eq`), and, for two vectors `u`, `v` on a common shell
+  `⟪u, u⟫ₘ = ⟪v, v⟫ₘ = m`, the products in terms of `⟪v - u, v - u⟫ₘ`:
+  `⟪u, v⟫ₘ = m - ⟪v - u, v - u⟫ₘ / 2` (`minkowskiProduct_eq_of_minkowskiProduct_self_eq`),
+  `⟪u + v, u + v⟫ₘ = 4 m - ⟪v - u, v - u⟫ₘ`
+  (`minkowskiProduct_add_self_eq_of_minkowskiProduct_self_eq`),
+  `⟪u, v - u⟫ₘ = -⟪v - u, v - u⟫ₘ / 2`
+  (`minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq`)
+  and `⟪v - u, v⟫ₘ = ⟪v - u, v - u⟫ₘ / 2`
+  (`minkowskiProduct_sub_left_eq_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq`;
+  the last two need only `⟪u, u⟫ₘ = ⟪v, v⟫ₘ`). These are the identities of the average momentum and
+  momentum transfer
+  of an elastic transition. The bullet ends with the fact that a non-negative multiple of `x`
+  with the same non-zero square is `x` (`eq_of_nonneg_of_minkowskiProduct_self_eq_of_eq_smul`);
 * the length of the spatial part of a vector, `√((p⁰)² - ⟪p, p⟫ₘ)`, which is `√((p⁰)² - m²)` on
   the mass shell `⟪p, p⟫ₘ = m²` (`norm_spatialPart_eq_sqrt_sq_sub_minkowskiProduct_self`);
 * the bound of the virtuality of a vector by the square of its spatial momentum,
@@ -29,6 +44,28 @@ declaration order, the file contains:
   `m ≠ 0` and `p'` lies on the same mass shell, the transfer `q = p - p'` of virtuality
   `Q² = -⟪q, q⟫ₘ` has spatial momentum `‖q.spatialPart‖² = Q² (1 + Q² / (4 m²))`, at least `Q²`
   (`norm_spatialPart_sub_sq_of_spatialPart_eq_zero_of_massShell`);
+* the product `⟪u, v⟫ₘ = u⁰ v⁰ - b ⟪u.spatialPart, n⟫` with a vector whose spatial part is `b • n`
+  (`minkowskiProduct_eq_mul_sub_mul_inner_of_spatialPart_eq_smul`), the resulting square
+  `⟪u + v, u + v⟫ₘ = ⟪u, u⟫ₘ + ⟪v, v⟫ₘ + 2 (u⁰ v⁰ - b ⟪u.spatialPart, n⟫)` of a sum
+  (`minkowskiProduct_add_self_of_spatialPart_eq_smul`), and, for `u.spatialPart = a • n` and a
+  unit vector `n`, `⟪u, v⟫ₘ = u⁰ v⁰ - a b`
+  (`minkowskiProduct_eq_mul_sub_mul_of_spatialPart_eq_smul`);
+* the factorisation `⟪v, v⟫ₘ = (v⁰ + a) (v⁰ - a)` of the Minkowski square of a vector whose spatial
+  part is `a • n` along a unit vector `n` into its light-cone components
+  (`minkowskiProduct_self_eq_add_mul_sub_of_spatialPart_eq_smul`), and its nullness when `a = v⁰`
+  (`minkowskiProduct_self_eq_zero_of_timeComponent_eq_of_spatialPart_eq_smul`), so that the sum of
+  such a null vector `u` and a vector `v` with spatial part `b • n` has
+  `⟪u + v, u + v⟫ₘ = ⟪v, v⟫ₘ + 2 u⁰ (v⁰ - b)`
+  (`minkowskiProduct_add_self_of_spatialPart_eq_timeComponent_smul`); for any vector,
+  `⟪v, v⟫ₘ = 0 ↔ ‖v.spatialPart‖ = |v⁰|` (`minkowskiProduct_self_eq_zero_iff`);
+* the positivity of `⟪v, v⟫ₘ` and of `√⟪v, v⟫ₘ` inside the light cone in either time direction,
+  `‖v.spatialPart‖ < |v⁰|` (`minkowskiProduct_self_pos_iff`, `sqrt_minkowskiProduct_self_pos`),
+  so in particular when `|a| < |v⁰|` (`sqrt_minkowskiProduct_self_pos_of_spatialPart_eq_smul`),
+  and for a sum of two collinear vectors, with spatial parts `a • n` and `b • n`, whose total
+  satisfies `|a + b| < |u⁰ + v⁰|` (`sqrt_minkowskiProduct_add_self_pos_of_spatialPart_eq_smul`),
+  and the form
+  `⟪v, v⟫ₘ = (v⁰)² - ⟪v.spatialPart, n⟫²` in terms of the component along `n`
+  (`minkowskiProduct_self_eq_sq_sub_inner_sq_of_spatialPart_eq_smul`);
 * the Minkowski product of the vector `ofTimeAndSpatial x s` with time component `x` and spatial
   part `s` (defined in `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions`),
   `⟪ofTimeAndSpatial x s, ofTimeAndSpatial x' s'⟫ₘ = x x' - ⟪s, s'⟫`
@@ -66,6 +103,63 @@ lemma minkowskiProduct_sub_self {d : ℕ} (u v : Vector d) :
   simp only [map_sub, _root_.sub_apply]
   rw [minkowskiProduct_symm v u]
   ring
+
+/-! ### Two vectors of equal Minkowski square
+
+For `u`, `v` with `⟪u, u⟫ₘ = ⟪v, v⟫ₘ`, such as the two momenta of an elastic transition, the sum
+`u + v` and the difference `v - u` satisfy the polarization identities below; the average
+momentum `P = (p + p') / 2` and the momentum transfer `Δ = p' - p` of elastic and off-forward
+kinematics inherit them. The section ends with a rigidity statement: for a vector of non-zero
+square, a non-negative multiple with the same square is the vector itself. -/
+
+section EqualSquare
+
+variable {d : ℕ} {u v : Vector d}
+
+/-- The product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`. -/
+lemma minkowskiProduct_add_sub_eq (u v : Vector d) :
+    ⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ := by
+  simp only [map_add, map_sub, _root_.add_apply, minkowskiProduct_symm v u]
+  ring
+
+/-- For two vectors on a common shell `⟪u, u⟫ₘ = ⟪v, v⟫ₘ = m`, their product is
+`⟪u, v⟫ₘ = m - ⟪v - u, v - u⟫ₘ / 2`. -/
+lemma minkowskiProduct_eq_of_minkowskiProduct_self_eq {m : ℝ} (hu : ⟪u, u⟫ₘ = m)
+    (hv : ⟪v, v⟫ₘ = m) : ⟪u, v⟫ₘ = m - ⟪v - u, v - u⟫ₘ / 2 := by
+  rw [minkowskiProduct_sub_self, hu, hv, minkowskiProduct_symm v u]
+  ring
+
+/-- For two vectors on a common shell `⟪u, u⟫ₘ = ⟪v, v⟫ₘ = m`, the sum has Minkowski square
+`⟪u + v, u + v⟫ₘ = 4 m - ⟪v - u, v - u⟫ₘ`. -/
+lemma minkowskiProduct_add_self_eq_of_minkowskiProduct_self_eq {m : ℝ} (hu : ⟪u, u⟫ₘ = m)
+    (hv : ⟪v, v⟫ₘ = m) : ⟪u + v, u + v⟫ₘ = 4 * m - ⟪v - u, v - u⟫ₘ := by
+  rw [minkowskiProduct_add_self, minkowskiProduct_sub_self, hu, hv, minkowskiProduct_symm v u]
+  ring
+
+/-- For two vectors of equal Minkowski square, `⟪u, v - u⟫ₘ = -⟪v - u, v - u⟫ₘ / 2`. -/
+lemma minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq
+    (h : ⟪u, u⟫ₘ = ⟪v, v⟫ₘ) : ⟪u, v - u⟫ₘ = -⟪v - u, v - u⟫ₘ / 2 := by
+  rw [minkowskiProduct_sub_self, map_sub, ← h, minkowskiProduct_symm v u]
+  ring
+
+/-- For two vectors of equal Minkowski square, `⟪v - u, v⟫ₘ = ⟪v - u, v - u⟫ₘ / 2`. With the
+difference in the left slot it is the companion of
+`minkowskiProduct_sub_right_eq_neg_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq`,
+which has it in the right slot. -/
+lemma minkowskiProduct_sub_left_eq_minkowskiProduct_self_div_two_of_minkowskiProduct_self_eq
+    (h : ⟪u, u⟫ₘ = ⟪v, v⟫ₘ) : ⟪v - u, v⟫ₘ = ⟪v - u, v - u⟫ₘ / 2 := by
+  rw [minkowskiProduct_symm, minkowskiProduct_sub_self, map_sub, h]
+  ring
+
+/-- A non-negative multiple `y = μ x` of a vector `x` with `⟪x, x⟫ₘ ≠ 0` that has the same
+Minkowski square as `x` is `x` itself. -/
+lemma eq_of_nonneg_of_minkowskiProduct_self_eq_of_eq_smul {x y : Vector d} {μ : ℝ} (hμ : 0 ≤ μ)
+    (hx : ⟪x, x⟫ₘ ≠ 0) (hxy : ⟪y, y⟫ₘ = ⟪x, x⟫ₘ) (hyx : y = μ • x) : y = x := by
+  rw [hyx, minkowskiProduct_smul_self] at hxy
+  have hμ2 : μ ^ 2 = 1 := mul_right_cancel₀ hx (hxy.trans (one_mul _).symm)
+  rw [hyx, (pow_eq_one_iff_of_nonneg hμ two_ne_zero).mp hμ2, one_smul]
+
+end EqualSquare
 
 /-- The spatial part of `p` has length `√((p⁰)² - ⟪p, p⟫ₘ)`; on the mass shell `⟪p, p⟫ₘ = m²`
 this is `√((p⁰)² - m²)`. -/
@@ -107,6 +201,102 @@ lemma norm_spatialPart_sub_sq_of_spatialPart_eq_zero_of_massShell {d : ℕ}
     ring
   rw [hQ, mul_add, mul_one, h2]
   linear_combination hs + hQ
+
+/-- The Minkowski product with a four-vector whose spatial part is `b • n` sees only the
+component of the other spatial part along `n`: `⟪u, v⟫ₘ = u⁰ v⁰ - b ⟪u.spatialPart, n⟫`, for any
+`n`. -/
+theorem minkowskiProduct_eq_mul_sub_mul_inner_of_spatialPart_eq_smul {d : ℕ} {u v : Vector d}
+    {n : EuclideanSpace ℝ (Fin d)} {b : ℝ} (hv : v.spatialPart = b • n) :
+    ⟪u, v⟫ₘ = u.timeComponent * v.timeComponent - b * ⟪u.spatialPart, n⟫_ℝ := by
+  rw [minkowskiProduct_eq_timeComponent_spatialPart, hv, real_inner_smul_right]
+
+/-- The Minkowski square of the sum of a four-vector `u` and a four-vector whose spatial part is
+`b • n` is `⟪u + v, u + v⟫ₘ = ⟪u, u⟫ₘ + ⟪v, v⟫ₘ + 2 (u⁰ v⁰ - b ⟪u.spatialPart, n⟫)`, for any `n`. -/
+theorem minkowskiProduct_add_self_of_spatialPart_eq_smul {d : ℕ} {u v : Vector d}
+    {n : EuclideanSpace ℝ (Fin d)} {b : ℝ} (hv : v.spatialPart = b • n) :
+    ⟪u + v, u + v⟫ₘ = ⟪u, u⟫ₘ + ⟪v, v⟫ₘ +
+      2 * (u.timeComponent * v.timeComponent - b * ⟪u.spatialPart, n⟫_ℝ) := by
+  rw [minkowskiProduct_add_self, minkowskiProduct_eq_mul_sub_mul_inner_of_spatialPart_eq_smul hv]
+  ring
+
+/-- The Minkowski product of two four-vectors whose spatial parts are `a • n` and `b • n`, for a
+unit vector `n`, is `⟪u, v⟫ₘ = u⁰ v⁰ - a b`. -/
+theorem minkowskiProduct_eq_mul_sub_mul_of_spatialPart_eq_smul {d : ℕ} {u v : Vector d}
+    {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) {a b : ℝ} (hu : u.spatialPart = a • n)
+    (hv : v.spatialPart = b • n) :
+    ⟪u, v⟫ₘ = u.timeComponent * v.timeComponent - a * b := by
+  rw [minkowskiProduct_eq_mul_sub_mul_inner_of_spatialPart_eq_smul hv,
+    inner_spatialPart_eq_of_spatialPart_eq_smul hn hu, mul_comm b a]
+
+/-- The Minkowski square of a four-vector whose spatial part is `a • n`, for a unit vector `n`, is
+the product `(v⁰ + a) (v⁰ - a)` of its light-cone components along `n`. -/
+theorem minkowskiProduct_self_eq_add_mul_sub_of_spatialPart_eq_smul {d : ℕ} {v : Vector d}
+    {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) {a : ℝ} (hv : v.spatialPart = a • n) :
+    ⟪v, v⟫ₘ = (v.timeComponent + a) * (v.timeComponent - a) := by
+  rw [minkowskiProduct_eq_mul_sub_mul_of_spatialPart_eq_smul hn hv hv]
+  ring
+
+/-- A four-vector is null exactly when the length of its spatial part is `|v⁰|`. -/
+theorem minkowskiProduct_self_eq_zero_iff {d : ℕ} (v : Vector d) :
+    ⟪v, v⟫ₘ = 0 ↔ ‖v.spatialPart‖ = |v.timeComponent| := by
+  rw [minkowskiProduct_self_eq_sq_sub, sub_eq_zero, sq_eq_sq_iff_abs_eq_abs, abs_norm, eq_comm]
+
+/-- A four-vector of time component `a` whose spatial part is `a • n`, for a unit vector `n`, is
+null: `⟪v, v⟫ₘ = 0`. -/
+theorem minkowskiProduct_self_eq_zero_of_timeComponent_eq_of_spatialPart_eq_smul {d : ℕ}
+    {v : Vector d} {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) {a : ℝ} (ht : v.timeComponent = a)
+    (hv : v.spatialPart = a • n) : ⟪v, v⟫ₘ = 0 := by
+  rw [minkowskiProduct_self_eq_add_mul_sub_of_spatialPart_eq_smul hn hv, ht, sub_self, mul_zero]
+
+/-- The Minkowski square of the sum of a four-vector `u` null along a unit vector `n`, with spatial
+part `u⁰ • n`, and a four-vector `v` with spatial part `b • n` is
+`⟪u + v, u + v⟫ₘ = ⟪v, v⟫ₘ + 2 u⁰ (v⁰ - b)`. -/
+theorem minkowskiProduct_add_self_of_spatialPart_eq_timeComponent_smul {d : ℕ} {u v : Vector d}
+    {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) {b : ℝ}
+    (hu : u.spatialPart = u.timeComponent • n) (hv : v.spatialPart = b • n) :
+    ⟪u + v, u + v⟫ₘ = ⟪v, v⟫ₘ + 2 * u.timeComponent * (v.timeComponent - b) := by
+  rw [minkowskiProduct_add_self_of_spatialPart_eq_smul hv,
+    minkowskiProduct_self_eq_zero_of_timeComponent_eq_of_spatialPart_eq_smul hn rfl hu,
+    inner_spatialPart_eq_of_spatialPart_eq_smul hn hu]
+  ring
+
+/-- A four-vector is timelike, `0 < ⟪v, v⟫ₘ`, exactly when the length of its spatial part is
+less than `|v⁰|`, inside the light cone in either time direction. -/
+theorem minkowskiProduct_self_pos_iff {d : ℕ} (v : Vector d) :
+    0 < ⟪v, v⟫ₘ ↔ ‖v.spatialPart‖ < |v.timeComponent| := by
+  rw [minkowskiProduct_self_eq_sq_sub, sub_pos, sq_lt_sq, abs_norm]
+
+/-- A four-vector inside the light cone in either time direction, `‖v.spatialPart‖ < |v⁰|`, has
+positive invariant mass: `0 < √⟪v, v⟫ₘ`. -/
+theorem sqrt_minkowskiProduct_self_pos {d : ℕ} {v : Vector d}
+    (h : ‖v.spatialPart‖ < |v.timeComponent|) : 0 < √⟪v, v⟫ₘ :=
+  Real.sqrt_pos.2 ((minkowskiProduct_self_pos_iff v).mpr h)
+
+/-- A four-vector whose spatial part is `a • n`, for a unit vector `n`, with `|a| < |v⁰|` has
+positive invariant mass: `0 < √⟪v, v⟫ₘ`. -/
+theorem sqrt_minkowskiProduct_self_pos_of_spatialPart_eq_smul {d : ℕ} {v : Vector d}
+    {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) {a : ℝ} (hv : v.spatialPart = a • n)
+    (h : |a| < |v.timeComponent|) : 0 < √⟪v, v⟫ₘ :=
+  sqrt_minkowskiProduct_self_pos (by rwa [hv, norm_smul, hn, mul_one, Real.norm_eq_abs])
+
+/-- Two four-vectors whose spatial parts are `a • n` and `b • n`, for a unit vector `n`, with
+`|a + b| < |u⁰ + v⁰|` form a system of positive invariant mass: `0 < √⟪u + v, u + v⟫ₘ`. -/
+theorem sqrt_minkowskiProduct_add_self_pos_of_spatialPart_eq_smul {d : ℕ} {u v : Vector d}
+    {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) {a b : ℝ} (hu : u.spatialPart = a • n)
+    (hv : v.spatialPart = b • n) (h : |a + b| < |u.timeComponent + v.timeComponent|) :
+    0 < √⟪u + v, u + v⟫ₘ := by
+  rw [← timeComponent_add] at h
+  exact sqrt_minkowskiProduct_self_pos_of_spatialPart_eq_smul hn
+    (spatialPart_add_eq_smul_of_spatialPart_eq_smul hu hv) h
+
+/-- The Minkowski square of a four-vector whose spatial part is `a • n`, for a unit vector `n`, is
+`(v⁰)² - ⟪v.spatialPart, n⟫²`, the square of its time component minus the square of its
+component along `n`. -/
+theorem minkowskiProduct_self_eq_sq_sub_inner_sq_of_spatialPart_eq_smul {d : ℕ} {v : Vector d}
+    {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) {a : ℝ} (hv : v.spatialPart = a • n) :
+    ⟪v, v⟫ₘ = v.timeComponent ^ 2 - ⟪v.spatialPart, n⟫_ℝ ^ 2 := by
+  rw [minkowskiProduct_self_eq_add_mul_sub_of_spatialPart_eq_smul hn hv,
+    inner_spatialPart_eq_of_spatialPart_eq_smul hn hv, sq_sub_sq]
 
 /-- The Minkowski product of two vectors given by their time components and spatial parts is
 `x x' - ⟪s, s'⟫`. -/
@@ -184,10 +374,10 @@ lemma exists_massShell_pair_angle_eq {d : ℕ} (hd : 2 ≤ d) {m E E' θ : ℝ} 
   have hpt : p.timeComponent = E := timeComponent_ofTimeAndSpatial_eq ..
   have hp't : p'.timeComponent = E' := timeComponent_ofTimeAndSpatial_eq ..
   refine ⟨p, p', ?_, ?_, hpt, hp't, ?_⟩
-  · rw [minkowskiProduct_self_eq_sq_sub, hps, hpt]
-    simp [norm_smul, he₀, abs_of_pos hP, hPsq]
-  · rw [minkowskiProduct_self_eq_sq_sub, hp's, hp't]
-    simp [norm_smul, hu, abs_of_pos hP', hP'sq]
+  · rw [minkowskiProduct_self_eq_add_mul_sub_of_spatialPart_eq_smul he₀ hps, hpt]
+    linear_combination -hPsq
+  · rw [minkowskiProduct_self_eq_add_mul_sub_of_spatialPart_eq_smul hu hp's, hp't]
+    linear_combination -hP'sq
   · rw [hps, hp's, angle_smul_left_of_pos _ _ hP, angle_smul_right_of_pos _ _ hP']
     simp [angle, hu₀, he₀, hu, Real.arccos_cos h0 hπ]
 

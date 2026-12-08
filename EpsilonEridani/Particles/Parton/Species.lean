@@ -18,10 +18,10 @@ densities, TMDs, fragmentation functions) are indexed by one type, and a species
 momentum sum rule `∑ₛ ∫₀¹ x fₛ(x) dx = 1` runs over all of them, the gluon included.
 
 Charge conjugation exchanges the quark and the antiquark of each flavour and fixes the gluon
-(`Species.conj`); it is an involution. A relabelling of the quark flavours acts on the species by
-renaming the flavour of a quark and of an antiquark and fixing the gluon (`Species.map`); the
-isospin reflection exchanging the up and the down flavour acts on a hadron's distributions this
-way.
+(`Species.conj`); it is an involution. A map of flavours induces a map of species
+(`Species.map`), which relabels the flavour of each quark and antiquark and fixes the gluon; it
+commutes with charge conjugation, and the flavour exchanges of isospin and SU(3) symmetry act on
+the species through it.
 
 The two species of one flavour, its quark and its antiquark, form `Species.flavorPair`.
 
@@ -30,7 +30,7 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `EpsilonEridani.Particles.Parton.Species Flavor`: a quark or antiquark of a flavour, or the gluon.
 * `EpsilonEridani.Particles.Parton.Species.equivSum`: `Species Flavor ≃ (Flavor ⊕ Flavor) ⊕ Unit`.
 * `EpsilonEridani.Particles.Parton.Species.conj`: charge conjugation of species.
-* `EpsilonEridani.Particles.Parton.Species.map`: the action of a relabelling of the quark flavours.
+* `EpsilonEridani.Particles.Parton.Species.map`: the species map induced by a map of flavours.
 * `EpsilonEridani.Particles.Parton.Species.flavorPair`: the quark and the antiquark of a flavour.
 
 ## Main statements
@@ -38,8 +38,8 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `Species.card`: there are `2 * Fintype.card Flavor + 1` species.
 * `Species.sum_univ`: a sum over all species is the quark sum, the antiquark sum and the gluon term.
 * `Species.conj_involutive`: charge conjugation is an involution.
-* `Species.map_injective`: an injective flavour relabelling acts injectively on the species, and
-  `Species.conj_map`: it commutes with charge conjugation.
+* `Species.conj_map`: relabelling the flavours commutes with charge conjugation.
+* `Species.map_injective`: an injective flavour relabelling acts injectively on the species.
 * `Species.image_conj_flavorPair`: charge conjugation permutes the two species of a flavour.
 * `Species.image_map_flavorPair`: a flavour relabelling carries the two species of a flavour to
   those of the relabelled flavour.
@@ -146,53 +146,57 @@ theorem conj_conj (s : Species Flavor) : s.conj.conj = s := by
 theorem conj_involutive : Function.Involutive (conj : Species Flavor → Species Flavor) :=
   conj_conj
 
-variable {Flavor' : Type}
+/-! ### Relabelling the flavours -/
 
-/-- The action of a relabelling `ρ` of the quark flavours on the parton species: it renames the
-flavour of a quark and of an antiquark and fixes the gluon. A flavour symmetry of a hadron
-multiplet, such as the isospin reflection exchanging the up and the down flavour, acts on the
-species this way. -/
-def map (ρ : Flavor → Flavor') : Species Flavor → Species Flavor'
-  | quark i => quark (ρ i)
-  | antiquark i => antiquark (ρ i)
+/-- The species map induced by a map of flavours: the quark and the antiquark of flavour `i` go to
+the quark and the antiquark of flavour `σ i`, and the gluon is fixed. -/
+def map {Flavor' : Type} (σ : Flavor → Flavor') : Species Flavor → Species Flavor'
+  | quark i => quark (σ i)
+  | antiquark i => antiquark (σ i)
   | gluon => gluon
 
-@[simp]
-theorem map_quark (ρ : Flavor → Flavor') (i : Flavor) : map ρ (quark i) = quark (ρ i) := (rfl)
+section Map
+
+variable {Flavor' Flavor'' : Type}
 
 @[simp]
-theorem map_antiquark (ρ : Flavor → Flavor') (i : Flavor) :
-    map ρ (antiquark i) = antiquark (ρ i) := (rfl)
+theorem map_quark (σ : Flavor → Flavor') (i : Flavor) : (quark i).map σ = quark (σ i) := (rfl)
 
 @[simp]
-theorem map_gluon (ρ : Flavor → Flavor') : map ρ (gluon : Species Flavor) = gluon := (rfl)
+theorem map_antiquark (σ : Flavor → Flavor') (i : Flavor) :
+    (antiquark i).map σ = antiquark (σ i) := (rfl)
 
 @[simp]
-theorem map_id : map (id : Flavor → Flavor) = id := by
-  funext s
+theorem map_gluon (σ : Flavor → Flavor') : (gluon : Species Flavor).map σ = gluon := (rfl)
+
+@[simp]
+theorem map_id (s : Species Flavor) : s.map id = s := by
   cases s <;> rfl
 
 @[simp]
-theorem map_map {Flavor'' : Type} (ρ : Flavor → Flavor') (ρ' : Flavor' → Flavor'')
-    (s : Species Flavor) : map ρ' (map ρ s) = map (ρ' ∘ ρ) s := by
+theorem map_map (σ : Flavor → Flavor') (τ : Flavor' → Flavor'') (s : Species Flavor) :
+    (s.map σ).map τ = s.map (τ ∘ σ) := by
   cases s <;> rfl
 
-/-- Relabelling the quark flavours commutes with charge conjugation. -/
+/-- Relabelling the flavours commutes with charge conjugation. -/
 @[simp]
-theorem conj_map (ρ : Flavor → Flavor') (s : Species Flavor) : (map ρ s).conj = map ρ s.conj := by
+theorem conj_map (σ : Flavor → Flavor') (s : Species Flavor) : (s.map σ).conj = s.conj.map σ := by
   cases s <;> rfl
 
-/-- A relabelling of the quark flavours that is an involution acts on the species as an
-involution. -/
-theorem map_involutive {ρ : Flavor → Flavor} (hρ : Function.Involutive ρ) :
-    Function.Involutive (map ρ) := fun s => by
-  rw [map_map, hρ.comp_self, map_id, id]
+/-- The species map of an involution of the flavours is an involution. -/
+theorem map_involutive {σ : Flavor → Flavor} (hσ : Function.Involutive σ) :
+    Function.Involutive (map σ) := fun s => by
+  rw [map_map, hσ.comp_self, map_id]
 
 /-- An injective relabelling of the quark flavours acts injectively on the species. -/
-theorem map_injective {ρ : Flavor → Flavor'} (hρ : Function.Injective ρ) :
-    Function.Injective (map ρ) := by
+theorem map_injective {σ : Flavor → Flavor'} (hσ : Function.Injective σ) :
+    Function.Injective (map σ) := by
   intro s t hst
-  cases s <;> cases t <;> simp_all [hρ.eq_iff]
+  cases s <;> cases t <;> simp_all [hσ.eq_iff]
+
+end Map
+
+variable {Flavor' : Type}
 
 /-- The two species of a quark flavour: its quark and its antiquark. The gluon belongs to no
 flavour, so it lies in no `flavorPair`. -/
