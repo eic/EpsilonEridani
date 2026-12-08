@@ -43,7 +43,9 @@ statements about `φ_l`, the cross product and the Wronskian carry the hypothesi
 `x`-weighted ladder relations and the Riccati-Bessel equation of `φ_l` hold on the whole line,
 trivially at the origin. The first-kind function `ψ_l` is analytic on the whole line and its
 statements hold there, the origin included, except those that divide by `x`: the inverse
-`j_l = ψ_l / x`, the ladder relations solved for `ψ_l'`, and the equation solved for `ψ_l''`.
+`j_l = ψ_l / x`, the raising ladder relation solved for `ψ_l'`, and the equation solved for
+`ψ_l''`. The lowering ladder relation solved for `ψ_{l + 1}'` holds at the origin too, where
+both sides vanish.
 
 ## Main definitions
 
@@ -67,9 +69,9 @@ statements hold there, the origin included, except those that divide by `x`: the
 * `mul_deriv_riccatiBesselJ`, `mul_deriv_riccatiBesselJ_succ'`, `mul_deriv_riccatiBesselY` and
   `mul_deriv_riccatiBesselY_succ'`: the ladder relations `x u_l' = (l + 1) u_l - x u_{l + 1}` and
   `x u_{l + 1}' = x u_l - (l + 1) u_{l + 1}`; `hasDerivAt_riccatiBesselJ_of_ne_zero`,
-  `hasDerivAt_riccatiBesselJ_succ'_of_ne_zero` and their `φ_l` counterparts solve them for the
-  derivative, `u_l' = (l + 1) / x * u_l - u_{l + 1}` and
-  `u_{l + 1}' = u_l - (l + 1) / x * u_{l + 1}`.
+  `hasDerivAt_riccatiBesselJ_succ'` (on the whole line), `hasDerivAt_riccatiBesselY_of_ne_zero`
+  and `hasDerivAt_riccatiBesselY_succ'_of_ne_zero` solve them for the derivative,
+  `u_l' = (l + 1) / x * u_l - u_{l + 1}` and `u_{l + 1}' = u_l - (l + 1) / x * u_{l + 1}`.
 * `riccatiBesselJ_equation` and `riccatiBesselY_equation`: the Riccati-Bessel equation
   `x ^ 2 u'' + (x ^ 2 - l (l + 1)) u = 0`, on the whole line;
   `hasDerivAt_deriv_riccatiBesselJ_of_ne_zero` and
@@ -212,10 +214,13 @@ theorem hasDerivAt_riccatiBesselJ_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) 
   linear_combination mul_deriv_riccatiBesselJ l x
 
 /-- The derivative relation lowering the order,
-`ψ_{l + 1}' = ψ_l - (l + 1) / x * ψ_{l + 1}` for `x ≠ 0`. -/
-theorem hasDerivAt_riccatiBesselJ_succ'_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+`ψ_{l + 1}' = ψ_l - (l + 1) / x * ψ_{l + 1}`, on the whole line: at the origin both sides
+vanish. -/
+theorem hasDerivAt_riccatiBesselJ_succ' (l : ℕ) (x : ℝ) :
     HasDerivAt (riccatiBesselJ (l + 1))
       (riccatiBesselJ l x - (l + 1) / x * riccatiBesselJ (l + 1) x) x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact (hasDerivAt_riccatiBesselJ (l + 1) 0).congr_deriv (by simp [sphericalBesselJ_apply_zero])
   refine (differentiable_riccatiBesselJ (l + 1) x).hasDerivAt.congr_deriv ?_
   field_simp
   linear_combination mul_deriv_riccatiBesselJ_succ' l x
@@ -226,12 +231,13 @@ theorem deriv_riccatiBesselJ_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
     deriv (riccatiBesselJ l) x = (l + 1) / x * riccatiBesselJ l x - riccatiBesselJ (l + 1) x :=
   (hasDerivAt_riccatiBesselJ_of_ne_zero l hx).deriv
 
-/-- The derivative of `ψ_{l + 1}` for `x ≠ 0`, `ψ_{l + 1}' = ψ_l - (l + 1) / x * ψ_{l + 1}`. -/
+/-- The derivative of `ψ_{l + 1}` on the whole line,
+`ψ_{l + 1}' = ψ_l - (l + 1) / x * ψ_{l + 1}`. -/
 @[grind =]
-theorem deriv_riccatiBesselJ_succ'_of_ne_zero (l : ℕ) {x : ℝ} (hx : x ≠ 0) :
+theorem deriv_riccatiBesselJ_succ' (l : ℕ) (x : ℝ) :
     deriv (riccatiBesselJ (l + 1)) x =
       riccatiBesselJ l x - (l + 1) / x * riccatiBesselJ (l + 1) x :=
-  (hasDerivAt_riccatiBesselJ_succ'_of_ne_zero l hx).deriv
+  (hasDerivAt_riccatiBesselJ_succ' l x).deriv
 
 /-- The dictionary for the second derivative: `ψ_l''(x) = 2 j_l'(x) + x j_l''(x)` on the whole
 line. -/
