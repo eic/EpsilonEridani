@@ -156,12 +156,12 @@ lemma tendsto_sudakov_atBot {K : ℝ → ℝ} {T : ℝ}
     Real.tendsto_exp_atBot.comp (Filter.tendsto_neg_atTop_atBot.comp hdiv)
 
 /-- The Sudakov form factor of a constant kernel of rate `r`, in closed form. -/
+@[simp]
 lemma sudakov_const (r t T : ℝ) : sudakov (fun _ => r) t T = Real.exp (-((T - t) * r)) := by
   rw [sudakov, intervalIntegral.integral_const, smul_eq_mul]
 
 /-- The Sudakov form factor is continuous in the lower scale, for a kernel that is integrable on
 every bounded interval. -/
-@[fun_prop]
 lemma continuous_sudakov {K : ℝ → ℝ}
     (hK : ∀ a b, IntervalIntegrable K MeasureTheory.volume a b) (T : ℝ) :
     Continuous fun t => sudakov K t T := by
@@ -171,18 +171,27 @@ lemma continuous_sudakov {K : ℝ → ℝ}
     rw [intervalIntegral.integral_symm t T, neg_neg]
   simpa [sudakov] using (continuous_neg.comp hprim).rexp
 
-/-- **The derivative of the Sudakov form factor in the lower scale** is `K t` times the factor
-itself: lowering the scale by `dt` admits an emission with probability `K t dt`, conditionally on
-there having been none above `t`.
+/-- The Sudakov form factor is continuous in the lower scale, for a continuous kernel: the form
+of `continuous_sudakov` that `fun_prop` can use. -/
+@[fun_prop]
+lemma continuous_sudakov_of_continuous {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
+    Continuous fun t => sudakov K t T :=
+  continuous_sudakov (fun a b => hK.intervalIntegrable a b) T
 
-This is the differential form of the no-emission probability, and is what makes `K t * Δ_K t` the
-density of the first emission scale. -/
-lemma hasDerivAt_sudakov {K : ℝ → ℝ} (hK : Continuous K) (t T : ℝ) :
+/-- **The derivative of the Sudakov form factor in its lower limit** is `K t` times the factor
+itself, wherever the kernel is continuous.
+
+This makes the Sudakov factor the primitive of `K t * sudakov K t T`; see
+`EpsilonEridani.QFT.Shower.integral_Iic_mul_sudakov` and
+`EpsilonEridani.QFT.Shower.emissionLaw_Iic` for its use as one. -/
+lemma hasDerivAt_sudakov {K : ℝ → ℝ} {t T : ℝ}
+    (hint : IntervalIntegrable K MeasureTheory.volume t T)
+    (hmeas : StronglyMeasurableAtFilter K (nhds t)) (hcont : ContinuousAt K t) :
     HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t := by
   have hprim : HasDerivAt (fun s => ∫ r in s..T, K r) (-K t) t :=
-    intervalIntegral.integral_hasDerivAt_left (hK.intervalIntegrable _ _)
-      (hK.stronglyMeasurableAtFilter _ _) hK.continuousAt
-  simpa [sudakov, mul_comm] using hprim.neg.exp
+    intervalIntegral.integral_hasDerivAt_left hint hmeas hcont
+  refine hprim.neg.exp.congr_deriv ?_
+  rw [Pi.neg_apply, neg_neg, mul_comm, sudakov]
 
 /-- The veto identity in the shower's own vocabulary: the veto chain built from the
 overestimate `G` sums to the Sudakov factor of the true kernel `K`. -/

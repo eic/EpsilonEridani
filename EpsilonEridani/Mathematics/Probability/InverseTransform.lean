@@ -67,12 +67,11 @@ canonical generalised inverse `MeasureTheory.Measure.quantile`, proves its chara
 `MeasureTheory.Measure.map_quantile_volume_Ioo`; the sequence here (characterisation, then
 monotonicity and measurability, then the preimage of `Iic x` as an interval, then
 `Measure.ext_of_Iic`) is that one. Its inverse-transform sampling theorem is in turn adapted from
-Cameron Freer's `Graphon/MeasureIso.lean`. That module is not imported because it does not compile
-at the pinned Mathlib, and it is stated for its own infimum, whereas the theorem here takes any
-function satisfying the characterisation.
+Cameron Freer's `Graphon/MeasureIso.lean`. `TauCeti.Probability.Quantile` states the theorem for
+its own infimum, whereas the theorem here takes any function satisfying the characterisation.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Measure Set Filter Topology ProbabilityTheory
 
@@ -91,28 +90,38 @@ which case no least such `x` exists at the endpoints. -/
 def IsQuantileFunction (F q : ℝ → ℝ) : Prop :=
   ∀ u ∈ Ioo (0 : ℝ) 1, ∀ x, q u ≤ x ↔ u ≤ F x
 
+/-- The defining characterisation of a quantile function. -/
+theorem isQuantileFunction_iff :
+    IsQuantileFunction F q ↔ ∀ u ∈ Ioo (0 : ℝ) 1, ∀ x, q u ≤ x ↔ u ≤ F x :=
+  Iff.rfl
+
+/-- The characterisation of a quantile function at a variate in the open unit interval. -/
+theorem IsQuantileFunction.le_iff (h : IsQuantileFunction F q) {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1)
+    (x : ℝ) : q u ≤ x ↔ u ≤ F x :=
+  h u hu x
+
 /-- A variate never exceeds the distribution function at its own quantile. -/
 theorem IsQuantileFunction.le_apply (h : IsQuantileFunction F q) {u : ℝ}
     (hu : u ∈ Ioo (0 : ℝ) 1) : u ≤ F (q u) :=
-  (h u hu (q u)).1 le_rfl
+  (h.le_iff hu (q u)).1 le_rfl
 
 /-- A quantile function is monotone on the open unit interval. Monotonicity is not an assumption:
 it follows from the characterisation. -/
 theorem IsQuantileFunction.monotoneOn (h : IsQuantileFunction F q) :
     MonotoneOn q (Ioo (0 : ℝ) 1) :=
-  fun _ hu _ hv huv => (h _ hu _).2 (huv.trans (h.le_apply hv))
+  fun _ hu _ hv huv => (h.le_iff hu _).2 (huv.trans (h.le_apply hv))
 
 /-- Two quantile functions of the same distribution function agree on the open unit interval. -/
 theorem IsQuantileFunction.eqOn (h : IsQuantileFunction F q) {q' : ℝ → ℝ}
     (h' : IsQuantileFunction F q') : EqOn q q' (Ioo (0 : ℝ) 1) :=
-  fun u hu => le_antisymm ((h u hu _).2 (h'.le_apply hu)) ((h' u hu _).2 (h.le_apply hu))
+  fun _ hu => le_antisymm ((h.le_iff hu _).2 (h'.le_apply hu)) ((h'.le_iff hu _).2 (h.le_apply hu))
 
 /-- The variates in the open unit interval whose quantile is at most `x` are exactly those at
 most `F x`. -/
 theorem IsQuantileFunction.preimage_Iic_inter (h : IsQuantileFunction F q) (x : ℝ) :
     q ⁻¹' Iic x ∩ Ioo (0 : ℝ) 1 = Iic (F x) ∩ Ioo (0 : ℝ) 1 := by
   simp only [Set.ext_iff, mem_inter_iff, mem_preimage, mem_Iic]
-  exact fun u => and_congr_left fun hu => h u hu x
+  exact fun _ => and_congr_left fun hu => h.le_iff hu x
 
 /-- A quantile function is almost everywhere measurable for Lebesgue measure on `[0, 1]`, by its
 monotonicity on the open unit interval. -/
@@ -166,7 +175,7 @@ form: the characterisation is checked from the exponential distribution function
 appears. -/
 theorem isQuantileFunction_cdf_expMeasure {r : ℝ} (hr : 0 < r) :
     IsQuantileFunction (cdf (expMeasure r)) (fun u => -Real.log (1 - u) / r) := by
-  intro u hu x
+  refine isQuantileFunction_iff.2 fun u hu x => ?_
   have h1u : 0 < 1 - u := by linarith [hu.2]
   have hlog : Real.log (1 - u) < 0 := Real.log_neg h1u (by linarith [hu.1])
   simp only [cdf_expMeasure_eq hr]
