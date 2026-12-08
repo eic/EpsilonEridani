@@ -111,11 +111,11 @@ quark and the antiquark of each of the two flavours), so each of the up and the 
 both its quark and its antiquark as valence constituents and the favoured combination is the total
 fragmentation of the flavour. This is a consequence of that encoding, not a physical favoured
 fragmentation function: the two combinations are not separated for the neutral pion, as
-`not_isNetValenceFlavor_pion_zero` records. -/
-theorem favored_pion_zero (D : Frag Pion (Species Flavor)) {i : Flavor} (hi : i = u ∨ i = d)
+`not_isNetValenceFlavor_pion_neutral` records. -/
+theorem favored_pion_neutral (D : Frag Pion (Species Flavor)) {i : Flavor} (hi : i = u ∨ i = d)
     (z Q2 : ℝ) :
-    favored (Pion.valence u d) D .zero i z Q2
-      = D .zero (.quark i) z Q2 + D .zero (.antiquark i) z Q2 :=
+    favored (Pion.valence u d) D .neutral i z Q2
+      = D .neutral (.quark i) z Q2 + D .neutral (.antiquark i) z Q2 :=
   favored_eq_add_of_quark_mem_of_antiquark_mem (by rcases hi with rfl | rfl <;> simp)
     (by rcases hi with rfl | rfl <;> simp) z Q2
 
@@ -123,10 +123,10 @@ theorem favored_pion_zero (D : Frag Pion (Species Flavor)) {i : Flavor} (hi : i 
 quark and the antiquark of each of the two flavours), so its unfavoured combinations at the up and
 the down flavour vanish. This is a consequence of that encoding, not a physical statement that the
 unfavoured fragmentation into the neutral pion vanishes: the two combinations are not separated
-for the neutral pion, as `not_isNetValenceFlavor_pion_zero` records. -/
-theorem unfavored_pion_zero (D : Frag Pion (Species Flavor)) {i : Flavor} (hi : i = u ∨ i = d)
+for the neutral pion, as `not_isNetValenceFlavor_pion_neutral` records. -/
+theorem unfavored_pion_neutral (D : Frag Pion (Species Flavor)) {i : Flavor} (hi : i = u ∨ i = d)
     (z Q2 : ℝ) :
-    unfavored (Pion.valence u d) D .zero i z Q2 = 0 :=
+    unfavored (Pion.valence u d) D .neutral i z Q2 = 0 :=
   unfavored_eq_zero_of_quark_mem_of_antiquark_mem (by rcases hi with rfl | rfl <;> simp)
     (by rcases hi with rfl | rfl <;> simp) z Q2
 

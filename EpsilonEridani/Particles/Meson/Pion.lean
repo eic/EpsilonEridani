@@ -31,8 +31,8 @@ neutral pion, which is not a `PseudoscalarMeson` with a single valence quark and
 ## Main statements
 
 * `isNetValenceFlavor_pion_plus`, `isNetValenceFlavor_pion_minus` and
-  `not_isNetValenceFlavor_pion_zero`: the up and the down flavour are net valence flavours of each
-  charged pion, and no flavour is a net valence flavour of the neutral pion.
+  `not_isNetValenceFlavor_pion_neutral`: the up and the down flavour are net valence flavours of
+  each charged pion, and no flavour is a net valence flavour of the neutral pion.
 * `valenceInvariant_pion_chargeConj` and `valenceInvariant_pion_swap`: the valence content of the
   pion triplet is compatible with charge conjugation and with the isospin reflection.
 -/
@@ -48,7 +48,7 @@ inductive Pion where
   /-- The positive pion `u dbar`. -/
   | plus
   /-- The neutral pion. -/
-  | zero
+  | neutral
   /-- The negative pion `d ubar`. -/
   | minus
   deriving DecidableEq
@@ -56,14 +56,14 @@ inductive Pion where
 namespace Pion
 
 instance : Fintype Pion where
-  elems := {plus, zero, minus}
+  elems := {plus, neutral, minus}
   complete h := by cases h <;> simp
 
 /-- The antiparticle of a pion: the charged pions are exchanged and the neutral pion is its own
 antiparticle. -/
 def chargeConj : Pion → Pion
   | plus => minus
-  | zero => zero
+  | neutral => neutral
   | minus => plus
 
 @[simp]
@@ -71,7 +71,7 @@ theorem chargeConj_plus : chargeConj plus = minus :=
   (rfl)
 
 @[simp]
-theorem chargeConj_zero : chargeConj zero = zero :=
+theorem chargeConj_neutral : chargeConj neutral = neutral :=
   (rfl)
 
 @[simp]
@@ -94,7 +94,7 @@ up and down species (the quark and the antiquark of each of the two flavours) as
 constituents. -/
 def valence (u d : Flavor) : Pion → Finset (Species Flavor)
   | plus => {.quark u, .antiquark d}
-  | zero => {.quark u, .antiquark u, .quark d, .antiquark d}
+  | neutral => {.quark u, .antiquark u, .quark d, .antiquark d}
   | minus => {.quark d, .antiquark u}
 
 @[simp]
@@ -102,8 +102,8 @@ theorem valence_plus (u d : Flavor) : valence u d plus = {.quark u, .antiquark d
   (rfl)
 
 @[simp]
-theorem valence_zero (u d : Flavor) :
-    valence u d zero = {.quark u, .antiquark u, .quark d, .antiquark d} :=
+theorem valence_neutral (u d : Flavor) :
+    valence u d neutral = {.quark u, .antiquark u, .quark d, .antiquark d} :=
   (rfl)
 
 @[simp]
@@ -147,8 +147,8 @@ theorem isNetValenceFlavor_pion_minus (hud : u ≠ d) {i : Flavor} (hi : i = u �
 /-- No flavour is a net valence flavour of the neutral pion: for the up and the down flavour both
 the quark and the antiquark are valence constituents, so a flavour-neutral hadron does not
 distinguish them, and any other flavour has neither. -/
-theorem not_isNetValenceFlavor_pion_zero (i : Flavor) :
-    ¬ IsNetValenceFlavor (Pion.valence u d) .zero i := by
+theorem not_isNetValenceFlavor_pion_neutral (i : Flavor) :
+    ¬ IsNetValenceFlavor (Pion.valence u d) .neutral i := by
   rw [isNetValenceFlavor_iff]
   rintro (⟨hq, hq'⟩ | ⟨hq', hq⟩) <;> simp_all
 
