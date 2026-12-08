@@ -54,9 +54,12 @@ The results are the analytic properties a dipole cross section is integrated aga
   `0 < z < 1`;
 * the real-photon limit: as `Q² → 0` the longitudinal wave function vanishes at least as
   fast as `√Q²` (`photonWaveFunctionSqL_le_mul_sqrt_div`), uniformly in the quark mass
-  (including `m_f = 0`, where `ε → 0`), while for `m_f ≠ 0` the transverse one tends to its
-  value `(2 N_c α_em e_f² / π) m_f² [(z² + (1-z)²) K₁(|m_f| r)² + K₀(|m_f| r)²]` at `Q² = 0`,
-  which is positive for `N_c ≠ 0`, `α_em > 0`, `e_f ≠ 0` and `r ≠ 0`.
+  (including `m_f = 0`, where `ε → 0`), while the transverse one does not vanish: for `m_f ≠ 0`
+  it tends to its value `(2 N_c α_em e_f² / π) m_f² [(z² + (1-z)²) K₁(|m_f| r)² + K₀(|m_f| r)²]`
+  at `Q² = 0`, which is positive for `N_c ≠ 0`, `α_em > 0`, `e_f ≠ 0` and `r ≠ 0`, and for
+  `m_f = 0` and `0 < z < 1` it tends to `(2 N_c α_em e_f² / π) (z² + (1-z)²) / r²`, through
+  `x K₁(x) → 1` as `x → 0⁺`. The latter limit is not the formal value at `Q² = 0`, which is the
+  junk value `0` forced by `ε = 0` and `besselK ν 0 = 0`.
 
 ## Main definitions
 
@@ -80,18 +83,24 @@ and `photonWaveFunctionSqL_eq_comp_norm`, the integrability of `|Ψ_L|²` over t
 `not_integrable_photonWaveFunctionSqT`, the joint continuity `continuousAt_photonWaveFunctionSqT`
 and `continuousAt_photonWaveFunctionSqL`, the continuity in the separation
 `continuousOn_photonWaveFunctionSqT` and `continuousOn_photonWaveFunctionSqL`, and the real-photon
-limits `continuousAt_photonWaveFunctionSqT_zero_virtuality` and
-`continuousWithinAt_photonWaveFunctionSqL_zero_virtuality`. The statement for the vector form then
-follows at `ρ = ‖r‖` (`photonWaveFunctionSqT_eq_radial_norm`). At `ρ ≤ 0` the profiles take the junk
-value `0` (`photonWaveFunctionSqTRadial_of_nonpos`), so the upper bounds and the integrability in
-`z` need no hypothesis on `ρ` or `r`.
+limits `continuousAt_photonWaveFunctionSqT_zero_virtuality`,
+`tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero` and
+`continuousWithinAt_photonWaveFunctionSqL_zero_virtuality`. The radial counterparts of
+`photonWaveFunctionSqT_zero_separation` and `photonWaveFunctionSqL_zero_separation` are
+`photonWaveFunctionSqTRadial_of_nonpos` and `photonWaveFunctionSqLRadial_of_nonpos`, which cover all
+`ρ ≤ 0`. The statement for the vector form then follows at `ρ = ‖r‖`
+(`photonWaveFunctionSqT_eq_radial_norm`). At `ρ ≤ 0` the profiles take the junk value `0`
+(`photonWaveFunctionSqTRadial_of_nonpos`), so the upper bounds on the vector forms, the radial
+bounds `_le_add_inv_sq_mul_exp_neg` and `_le_one_div_sq`, and the integrability in `z` need no
+hypothesis on `ρ` or `r`; the radial bounds `photonWaveFunctionSqLRadial_le_mul_exp_neg_div` and
+`photonWaveFunctionSqLRadial_le_mul_sqrt_div` assume `0 ≤ ρ`.
 
 * `photonWaveFunctionSqT_zero_virtuality`, `photonWaveFunctionSqL_zero_virtuality`,
   `photonWaveFunctionSqT_zero_mass`, `photonWaveFunctionSqL_zero_mass`,
   `photonWaveFunctionSqT_zero_separation`, `photonWaveFunctionSqL_zero_separation`: the values
   at `Q² = 0`, at `m_f = 0` and at `r = 0`, and
   `photonWaveFunctionSqT_eq_zero_of_photonEpsilon_eq_zero`,
-  `photonWaveFunctionSqL_eq_zero_of_photonEpsilon_eq_zero`: the vanishing at `ε = 0`.
+  `photonWaveFunctionSqL_eq_zero_of_photonEpsilon_eq_zero`: the junk value `0` at `ε = 0`.
 * `photonWaveFunctionSqT_eq_comp_norm`, `photonWaveFunctionSqL_eq_comp_norm`: both are radial,
   given by their radial profiles, and
   `photonWaveFunctionSqT_eq_mul`, `photonWaveFunctionSqL_eq_mul`: both are `N_c α_em e_f²` times
@@ -116,6 +125,7 @@ value `0` (`photonWaveFunctionSqTRadial_of_nonpos`), so the upper bounds and the
   `continuousOn_photonWaveFunctionSqT`, `continuousOn_photonWaveFunctionSqL`: continuity in the
   separation away from `r = 0`.
 * `continuousAt_photonWaveFunctionSqT_zero_virtuality`,
+  `tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero`,
   `continuousWithinAt_photonWaveFunctionSqL_zero_virtuality`: the real-photon limit, with the rate
   bound `photonWaveFunctionSqL_le_mul_sqrt_div`.
 
@@ -339,8 +349,10 @@ theorem photonWaveFunctionSqLRadial_of_nonpos (hρ : ρ ≤ 0) :
   rw [photonWaveFunctionSqLRadial_def, besselK_of_nonpos 0 h]
   ring
 
-/-- At `ε = 0` (for instance a real photon coupling to a massless quark) the radial profile of
-`|Ψ_T|²` vanishes at every dipole size, through the convention `besselK ν 0 = 0`. -/
+/-- At `ε = 0` the radial profile of `|Ψ_T|²` takes the junk value `0` of `besselK` at the origin at
+every dipole size. This is a convention, not physics: for a real photon coupling to a massless quark
+`ε² K₁(ε ρ)² → 1 / ρ²` as `ε → 0`, and the limit as `Q² → 0⁺` is
+`tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero`. -/
 theorem photonWaveFunctionSqTRadial_eq_zero_of_photonEpsilon_eq_zero
     (h : photonEpsilon m Q2 z = 0) : photonWaveFunctionSqTRadial Nc αem e m Q2 z = 0 := by
   ext ρ
@@ -348,8 +360,8 @@ theorem photonWaveFunctionSqTRadial_eq_zero_of_photonEpsilon_eq_zero
     besselK_of_nonpos 1 le_rfl, Pi.zero_apply]
   ring
 
-/-- At `ε = 0` the radial profile of `|Ψ_L|²` vanishes at every dipole size, through the
-convention `besselK ν 0 = 0`. -/
+/-- At `ε = 0` the radial profile of `|Ψ_L|²` takes the junk value `0` of `besselK` at the origin
+at every dipole size. -/
 theorem photonWaveFunctionSqLRadial_eq_zero_of_photonEpsilon_eq_zero
     (h : photonEpsilon m Q2 z = 0) : photonWaveFunctionSqLRadial Nc αem e m Q2 z = 0 := by
   ext ρ
@@ -423,14 +435,16 @@ theorem photonWaveFunctionSqT_zero_separation : photonWaveFunctionSqT Nc αem e 
 theorem photonWaveFunctionSqL_zero_separation : photonWaveFunctionSqL Nc αem e m Q2 z 0 = 0 := by
   rw [photonWaveFunctionSqL_eq_radial_norm, norm_zero, photonWaveFunctionSqLRadial_of_nonpos le_rfl]
 
-/-- At `ε = 0` (for instance a real photon coupling to a massless quark) `|Ψ_T|²` vanishes at
-every separation, through the convention `besselK ν 0 = 0`. -/
+/-- At `ε = 0` `|Ψ_T|²` takes the junk value `0` of `besselK` at the origin at every separation.
+This is a convention, not physics: for a real photon coupling to a massless quark the limit as
+`Q² → 0⁺` is `(2 N_c α_em e_f² / π) (z² + (1-z)²) / ‖r‖²`
+(`tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero`). -/
 theorem photonWaveFunctionSqT_eq_zero_of_photonEpsilon_eq_zero (h : photonEpsilon m Q2 z = 0) :
     photonWaveFunctionSqT Nc αem e m Q2 z = 0 := by
   rw [photonWaveFunctionSqT_eq_comp_norm,
     photonWaveFunctionSqTRadial_eq_zero_of_photonEpsilon_eq_zero h, Pi.zero_comp]
 
-/-- At `ε = 0` `|Ψ_L|²` vanishes at every separation, through the convention `besselK ν 0 = 0`. -/
+/-- At `ε = 0` `|Ψ_L|²` takes the junk value `0` of `besselK` at the origin at every separation. -/
 theorem photonWaveFunctionSqL_eq_zero_of_photonEpsilon_eq_zero (h : photonEpsilon m Q2 z = 0) :
     photonWaveFunctionSqL Nc αem e m Q2 z = 0 := by
   rw [photonWaveFunctionSqL_eq_comp_norm,
@@ -935,7 +949,7 @@ theorem continuousAt_photonWaveFunctionSqL (hε : 0 < photonEpsilon m Q2 z) (hr 
   ContinuousAt.photonWaveFunctionSqL (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop) hε hr
 
 /-- At fixed kinematics `|Ψ_T|²` is continuous in the separation away from `r = 0`; at `ε = 0` it
-vanishes identically. -/
+is identically the junk value `0`. -/
 theorem continuousOn_photonWaveFunctionSqT :
     ContinuousOn (photonWaveFunctionSqT Nc αem e m Q2 z) {0}ᶜ := by
   rcases (photonEpsilon_nonneg m Q2 z).eq_or_lt with h | h
@@ -945,7 +959,7 @@ theorem continuousOn_photonWaveFunctionSqT :
       continuousAt_const continuousAt_id h hr).continuousWithinAt
 
 /-- At fixed kinematics `|Ψ_L|²` is continuous in the separation away from `r = 0`; at `ε = 0` it
-vanishes identically. -/
+is identically the junk value `0`. -/
 theorem continuousOn_photonWaveFunctionSqL :
     ContinuousOn (photonWaveFunctionSqL Nc αem e m Q2 z) {0}ᶜ := by
   rcases (photonEpsilon_nonneg m Q2 z).eq_or_lt with h | h
@@ -967,6 +981,34 @@ theorem continuousAt_photonWaveFunctionSqT_zero_virtuality (hm : m ≠ 0) :
     exact continuousAt_const
   exact ContinuousAt.photonWaveFunctionSqT continuousAt_const continuousAt_id continuousAt_const
     continuousAt_const (by simpa using hm) hr
+
+/-- The real-photon limit of the transverse wave function for a massless quark: for `0 < z < 1` and
+`r ≠ 0`, as `Q² → 0⁺` the scale `ε = √(z (1 - z) Q²)` tends to `0⁺` and `|Ψ_T|²` tends to
+`(2 N_c α_em e_f² / π) (z² + (1-z)²) / ‖r‖²`, since `x K₁(x) → 1` as `x → 0⁺`
+(`tendsto_mul_besselK_one_nhdsGT_zero`). This is not the junk value `0` that `|Ψ_T|²` takes at
+`Q² = 0` (`photonWaveFunctionSqT_eq_zero_of_photonEpsilon_eq_zero`). -/
+theorem tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero (hz : z ∈ Ioo 0 1) (hr : r ≠ 0) :
+    Tendsto (fun Q2 ↦ photonWaveFunctionSqT Nc αem e 0 Q2 z r) (𝓝[>] 0)
+      (𝓝 (2 * Nc * αem * e ^ 2 / π * (z ^ 2 + (1 - z) ^ 2) / ‖r‖ ^ 2)) := by
+  have hr' : 0 < ‖r‖ := norm_pos_iff.2 hr
+  have hzz : 0 < z * (1 - z) := mul_pos hz.1 (sub_pos.2 hz.2)
+  -- The argument `x = √(z (1 - z) Q²) ‖r‖` of `K₁` tends to `0⁺` with `Q²`.
+  have hx : Tendsto (fun Q2 ↦ √(z * (1 - z) * Q2) * ‖r‖) (𝓝[>] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have : Tendsto (fun Q2 ↦ √(z * (1 - z) * Q2) * ‖r‖) (𝓝 0)
+          (𝓝 (√(z * (1 - z) * 0) * ‖r‖)) :=
+        (by fun_prop : Continuous fun Q2 ↦ √(z * (1 - z) * Q2) * ‖r‖).tendsto 0
+      simpa using this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with Q2 (hQ : 0 < Q2)
+      exact mul_pos (sqrt_pos.2 (mul_pos hzz hQ)) hr'
+  have hK := ((tendsto_mul_besselK_one_nhdsGT_zero.comp hx).pow 2).const_mul
+    (2 * Nc * αem * e ^ 2 / π * (z ^ 2 + (1 - z) ^ 2) / ‖r‖ ^ 2)
+  rw [one_pow, mul_one] at hK
+  refine hK.congr' (Eventually.of_forall fun Q2 ↦ ?_)
+  -- `|Ψ_T|² = (2 N_c α_em e_f² / π) (z² + (1-z)²) (x K₁(x))² / ‖r‖²` at `m = 0`.
+  dsimp only [Function.comp_apply]
+  rw [photonWaveFunctionSqT_zero_mass]
+  field_simp
 
 /-- The radial profile of the longitudinal wave function is bounded by
 `N_c α_em e_f² √(z (1 - z) Q²) / ρ` on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0`
