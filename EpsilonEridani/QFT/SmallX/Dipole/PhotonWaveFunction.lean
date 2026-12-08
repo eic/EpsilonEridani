@@ -52,8 +52,8 @@ The results are the analytic properties a dipole cross section is integrated aga
 * both are measurable in all their variables, and jointly continuous in `(m_f, Q², z, r)` where
   `ε > 0` and `r ≠ 0`; in particular the massless limit of either exists at `Q² > 0` and
   `0 < z < 1`;
-* the real-photon limit: as `Q² → 0` the longitudinal wave function vanishes at least as
-  fast as `√Q²` (`photonWaveFunctionSqL_le_mul_sqrt_div`), uniformly in the quark mass
+* the real-photon limit: as `Q² → 0⁺`, for `0 ≤ z ≤ 1`, the longitudinal wave function vanishes
+  at least as fast as `√Q²` (`photonWaveFunctionSqL_le_mul_sqrt_div`), uniformly in the quark mass
   (including `m_f = 0`, where `ε → 0`), while the transverse one does not vanish: for `m_f ≠ 0`
   it tends to its value `(2 N_c α_em e_f² / π) m_f² [(z² + (1-z)²) K₁(|m_f| r)² + K₀(|m_f| r)²]`
   at `Q² = 0`, which is positive for `N_c ≠ 0`, `α_em > 0`, `e_f ≠ 0` and `r ≠ 0`, and for
@@ -110,7 +110,8 @@ hypothesis on `ρ` or `r`; the radial bounds `photonWaveFunctionSqLRadial_le_mul
 * `photonWaveFunctionSqT_le_add_inv_sq_mul_exp_neg`,
   `photonWaveFunctionSqL_le_add_inv_sq_mul_exp_neg`: exponential suppression of large dipoles.
 * `photonWaveFunctionSqT_le_one_div_sq`, `photonWaveFunctionSqL_le_one_div_sq`: the uniform `1 / r²`
-  bound, sharp for `|Ψ_T|²` by `mul_exp_neg_div_sq_le_photonWaveFunctionSqT`.
+  bound, of the right order for `|Ψ_T|²` as `r → 0` at fixed `ε > 0`, by
+  `mul_exp_neg_div_sq_le_photonWaveFunctionSqT`.
 * `photonWaveFunctionSqL_le_mul_exp_neg_div`: the bound on `|Ψ_L|²` through `K_{1/2}`, integrable
   at `r = 0`.
 * `Measurable.photonWaveFunctionSqT`, `Measurable.photonWaveFunctionSqL`: measurability.
@@ -350,9 +351,10 @@ theorem photonWaveFunctionSqLRadial_of_nonpos (hρ : ρ ≤ 0) :
   ring
 
 /-- At `ε = 0` the radial profile of `|Ψ_T|²` takes the junk value `0` of `besselK` at the origin at
-every dipole size. This is a convention, not physics: for a real photon coupling to a massless quark
-`ε² K₁(ε ρ)² → 1 / ρ²` as `ε → 0`, and the limit as `Q² → 0⁺` is
-`tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero`. -/
+every dipole size. This is a convention, not physics: at `ρ > 0`, `ε² K₁(ε ρ)² → 1 / ρ²` as
+`ε → 0⁺`, so for a real photon coupling to a massless quark with `0 < z < 1` the limit as `Q² → 0⁺`
+is `(2 N_c α_em e_f² / π) (z² + (1-z)²) / ρ²` (`tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero`
+at `‖r‖ = ρ`). -/
 theorem photonWaveFunctionSqTRadial_eq_zero_of_photonEpsilon_eq_zero
     (h : photonEpsilon m Q2 z = 0) : photonWaveFunctionSqTRadial Nc αem e m Q2 z = 0 := by
   ext ρ
@@ -436,8 +438,8 @@ theorem photonWaveFunctionSqL_zero_separation : photonWaveFunctionSqL Nc αem e 
   rw [photonWaveFunctionSqL_eq_radial_norm, norm_zero, photonWaveFunctionSqLRadial_of_nonpos le_rfl]
 
 /-- At `ε = 0` `|Ψ_T|²` takes the junk value `0` of `besselK` at the origin at every separation.
-This is a convention, not physics: for a real photon coupling to a massless quark the limit as
-`Q² → 0⁺` is `(2 N_c α_em e_f² / π) (z² + (1-z)²) / ‖r‖²`
+This is a convention, not physics: for a real photon coupling to a massless quark, with
+`0 < z < 1` and `r ≠ 0`, the limit as `Q² → 0⁺` is `(2 N_c α_em e_f² / π) (z² + (1-z)²) / ‖r‖²`
 (`tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero`). -/
 theorem photonWaveFunctionSqT_eq_zero_of_photonEpsilon_eq_zero (h : photonEpsilon m Q2 z = 0) :
     photonWaveFunctionSqT Nc αem e m Q2 z = 0 := by
@@ -480,14 +482,15 @@ theorem photonWaveFunctionSqL_eq_mul :
 
 /-! ### Positivity -/
 
-/-- The radial profile of `|Ψ_T|²` is non-negative for every momentum fraction, virtuality, quark
-mass and dipole size. -/
+/-- For `α_em ≥ 0` the radial profile of `|Ψ_T|²` is non-negative for every momentum fraction,
+virtuality, quark mass and dipole size. -/
 theorem photonWaveFunctionSqTRadial_nonneg (hα : 0 ≤ αem) :
     0 ≤ photonWaveFunctionSqTRadial Nc αem e m Q2 z ρ := by
   rw [photonWaveFunctionSqTRadial_def]
   positivity
 
-/-- The radial profile of `|Ψ_L|²` is non-negative at every non-negative virtuality. -/
+/-- For `α_em ≥ 0` the radial profile of `|Ψ_L|²` is non-negative at every non-negative
+virtuality. -/
 theorem photonWaveFunctionSqLRadial_nonneg (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) :
     0 ≤ photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ := by
   rw [photonWaveFunctionSqLRadial_def]
@@ -515,13 +518,14 @@ theorem photonWaveFunctionSqLRadial_pos [NeZero Nc] (hα : 0 < αem) (he : e ≠
   rw [photonWaveFunctionSqLRadial_def]
   exact mul_pos (by positivity) (mul_pos (by linarith) (pow_pos hK 2))
 
-/-- `|Ψ_T|² ≥ 0` for every momentum fraction, virtuality, quark mass and separation. -/
+/-- For `α_em ≥ 0`, `|Ψ_T|² ≥ 0` for every momentum fraction, virtuality, quark mass and
+separation. -/
 theorem photonWaveFunctionSqT_nonneg (hα : 0 ≤ αem) :
     0 ≤ photonWaveFunctionSqT Nc αem e m Q2 z r := by
   rw [photonWaveFunctionSqT_eq_radial_norm]
   exact photonWaveFunctionSqTRadial_nonneg hα
 
-/-- `|Ψ_L|² ≥ 0` at every non-negative virtuality. -/
+/-- For `α_em ≥ 0`, `|Ψ_L|² ≥ 0` at every non-negative virtuality. -/
 theorem photonWaveFunctionSqL_nonneg (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) :
     0 ≤ photonWaveFunctionSqL Nc αem e m Q2 z r := by
   rw [photonWaveFunctionSqL_eq_radial_norm]
@@ -1012,7 +1016,7 @@ theorem tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero (hz : z ∈ Ioo 0 1)
 
 /-- The radial profile of the longitudinal wave function is bounded by
 `N_c α_em e_f² √(z (1 - z) Q²) / ρ` on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`, for `α_em ≥ 0`
-and `ρ ≥ 0`, so it vanishes at least as fast as `√Q²` as `Q² → 0`, uniformly in the quark mass. -/
+and `ρ ≥ 0`, so it vanishes at least as fast as `√Q²` as `Q² → 0⁺`, uniformly in the quark mass. -/
 theorem photonWaveFunctionSqLRadial_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1)
     (hρ₀ : 0 ≤ ρ) :
     photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ Nc * αem * e ^ 2 * √(z * (1 - z) * Q2) / ρ := by
@@ -1048,7 +1052,7 @@ theorem photonWaveFunctionSqLRadial_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 �
 
 /-- The longitudinal wave function is bounded by `N_c α_em e_f² √(z (1 - z) Q²) / r` on the
 physical region `Q² ≥ 0`, `0 ≤ z ≤ 1` and for `α_em ≥ 0`, so it vanishes at least as fast as
-`√Q²` as `Q² → 0`, uniformly in the quark mass. -/
+`√Q²` as `Q² → 0⁺`, uniformly in the quark mass. -/
 theorem photonWaveFunctionSqL_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ Nc * αem * e ^ 2 * √(z * (1 - z) * Q2) / ‖r‖ := by
   rw [photonWaveFunctionSqL_eq_radial_norm]
