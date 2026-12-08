@@ -421,10 +421,10 @@ theorem pathLink_staplePath_ofBilin (B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (v w x
   simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, LinearMap.flip_apply]
   ring
 
-/-- **The transverse link cannot be omitted.** For every direction `n` and every `w` off the line
-`ℝ ∙ n` there is a gauge link in axial gauge for `n` whose staple link and whose transverse link
-are non-trivial, for the staple from `0` to `s • n + w` with legs along `n` cut off at light-cone
-distance `L`, for every `L` and `s`. The legs of the staple are trivial in that gauge, so the
+/-- **The transverse link cannot be omitted.** For every direction `n`, every `w` off the line
+`ℝ ∙ n` and every `L`, `s` there is a gauge link in axial gauge for `n` whose staple link and
+whose transverse link are non-trivial, for the staple from `0` to `s • n + w` with legs along
+`n` cut off at light-cone distance `L`. The legs of the staple are trivial in that gauge, so the
 staple link is the transverse link (`pathLink_staplePath_eq_transverseLink_of_isAxialGauge`):
 dropping the transverse link from the staple changes the result. The hypothesis on `w` cannot be
 dropped: for `w ∈ ℝ ∙ n` the transverse link runs along `n` and is trivial in axial gauge. -/
