@@ -25,22 +25,19 @@ examples there integrate continuous targets against the standard uniform law.
   with no hypothesis on the measured interval's endpoints `c` and `d`. Both this result and
   `uniformMeasure_Iic` describe a law `uniformMeasure a b` on a nondegenerate interval
   `Set.Ioc a b`, that is with `a < b`.
-* `EpsilonEridani.lintegral_uniformMeasure`: the lower integral of any extended nonnegative
-  function against the uniform law, as a lower integral over `Set.Ioc a b` divided by the
-  interval length, with no hypothesis.
 * `EpsilonEridani.lintegral_ofReal_uniformMeasure`: the lower integral of an integrable,
-  almost everywhere nonnegative function against the uniform law on a nondegenerate interval
-  (with `a < b`), as an interval integral divided by the interval length.
+  almost everywhere nonnegative function against the uniform law on `Set.Ioc a b` (with
+  `a ≤ b`), as an interval integral divided by the interval length.
 * `MeasureTheory.Measure.fst_restrict_setOf_le_prod_uniformMeasure_zero_one`: thinning by a
   uniform variate. Keeping a proposal `x` when an independent standard uniform variate lies
-  below `a x` multiplies its law by the density `min (a x) 1`, clipped at `0`.
+  below `a x` multiplies its law by the density `min (a x) 1`, clipped at `0`. It specialises
+  `MeasureTheory.Measure.map_fst_restrict_prod_eq_withDensity` from
+  `TauCeti.MeasureTheory.Measure.Prod` to the slice `Set.Iic (a x)` of the standard uniform law.
 -/
 
 public section
 
 open MeasureTheory TauCeti.Probability
-
-open scoped ENNReal
 
 namespace EpsilonEridani
 
@@ -67,21 +64,15 @@ theorem uniformMeasure_Ioc {a b : ℝ} (hab : a < b) (c d : ℝ) :
   rw [uniformMeasure_apply, hset, Real.volume_Ioc,
     ENNReal.ofReal_div_of_pos (sub_pos.mpr hab), ENNReal.div_eq_inv_mul]
 
-/-- The lower integral of any `k : ℝ → ℝ≥0∞` against the uniform law on `Set.Ioc a b` is its
-lower integral over `Set.Ioc a b` for Lebesgue measure, divided by the interval length. -/
-theorem lintegral_uniformMeasure (k : ℝ → ℝ≥0∞) (a b : ℝ) :
-    ∫⁻ x, k x ∂uniformMeasure a b = (ENNReal.ofReal (b - a))⁻¹ * ∫⁻ x in Set.Ioc a b, k x := by
-  rw [uniformMeasure_eq_smul, lintegral_smul_measure, smul_eq_mul]
-
 /-- The lower integral of an integrable, almost everywhere nonnegative `f` against the uniform
-law on a nondegenerate interval `Set.Ioc a b` (with `a < b`) is the interval integral of `f`
-over `[a, b]` divided by the interval length. -/
-theorem lintegral_ofReal_uniformMeasure {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+law on `Set.Ioc a b` (with `a ≤ b`) is the interval integral of `f` over `[a, b]` divided by the
+interval length. Both sides are `0` when `a = b`. -/
+theorem lintegral_ofReal_uniformMeasure {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
     (hf : Integrable f (uniformMeasure a b)) (hf₀ : 0 ≤ᵐ[uniformMeasure a b] f) :
     ∫⁻ x, ENNReal.ofReal (f x) ∂uniformMeasure a b =
       ENNReal.ofReal ((∫ x in a..b, f x) / (b - a)) := by
   rw [← ofReal_integral_eq_lintegral_ofReal hf hf₀,
-    TauCeti.Probability.integral_uniformMeasure hab.le, smul_eq_mul, inv_mul_eq_div]
+    TauCeti.Probability.integral_uniformMeasure hab, smul_eq_mul, inv_mul_eq_div]
 
 end EpsilonEridani
 
@@ -91,7 +82,9 @@ variable {α : Type*} [MeasurableSpace α]
 
 /-- **Thinning by a uniform variate.** Draw `x` from `ν` and an independent standard uniform
 variate `u`, and keep `x` when `u ≤ a x`. The kept part of the law of `x` is `ν` with density
-`min (a x) 1`, read as `0` where `a x` is negative. -/
+`min (a x) 1`, read as `0` where `a x` is negative. This specialises
+`MeasureTheory.Measure.map_fst_restrict_prod_eq_withDensity` from
+`TauCeti.MeasureTheory.Measure.Prod` to the slice `Set.Iic (a x)` of the standard uniform law. -/
 theorem fst_restrict_setOf_le_prod_uniformMeasure_zero_one (ν : Measure α) {a : α → ℝ}
     (ha : Measurable a) :
     ((ν.prod (uniformMeasure 0 1)).restrict {p | p.2 ≤ a p.1}).fst =

@@ -392,19 +392,13 @@ theorem ae_one_add_sq_div_two_le_one_uniformMeasure_zero_one :
   filter_upwards [ae_mem_Ioc_uniformMeasure] with z hz
   nlinarith [hz.1, hz.2]
 
-/-- `ae_one_add_sq_div_two_le_one_uniformMeasure_zero_one` in the shape `f ≤ c * g` with
-`c = g = 1` that the acceptance–rejection results consume. -/
-private theorem ae_one_add_sq_div_two_le_one_mul_one :
-    ∀ᵐ z ∂uniformMeasure 0 1, (1 + z ^ 2) / 2 ≤ 1 * 1 := by
-  simpa only [mul_one] using ae_one_add_sq_div_two_le_one_uniformMeasure_zero_one
-
 /-- The function `(1 + z ^ 2) / 2` has integral `2 / 3` over `[0, 1]`. It is the target of the
 acceptance–rejection example below, and its integral is that example's acceptance
 probability. -/
 theorem lintegral_ofReal_one_add_sq_div_two_uniformMeasure_zero_one :
     ∫⁻ z, ENNReal.ofReal ((1 + z ^ 2) / 2) ∂uniformMeasure 0 1 = ENNReal.ofReal (2 / 3) := by
   have hcont : Continuous fun z : ℝ => (1 + z ^ 2) / 2 := by fun_prop
-  rw [lintegral_ofReal_uniformMeasure zero_lt_one
+  rw [lintegral_ofReal_uniformMeasure zero_le_one
     (TauCeti.Probability.integrable_uniformMeasure hcont.integrableOn_Ioc)
     (ae_of_all _ fun z => by positivity), sub_zero, div_one]
   norm_num [intervalIntegral.integral_div, integral_pow]
@@ -414,7 +408,7 @@ clipped target of the acceptance–rejection example below whose bound is too sm
 theorem lintegral_ofReal_min_two_mul_three_div_two_uniformMeasure_zero_one :
     ∫⁻ z, ENNReal.ofReal (min (2 * z) (3 / 2)) ∂uniformMeasure 0 1 = ENNReal.ofReal (15 / 16) := by
   have hcont : Continuous fun z : ℝ => min (2 * z) (3 / 2) := by fun_prop
-  rw [lintegral_ofReal_uniformMeasure zero_lt_one
+  rw [lintegral_ofReal_uniformMeasure zero_le_one
     (TauCeti.Probability.integrable_uniformMeasure hcont.integrableOn_Ioc)
     (by
       filter_upwards [ae_mem_Ioc_uniformMeasure] with x hx
@@ -440,7 +434,7 @@ normalising constant of the law that example fails to produce. -/
 theorem lintegral_ofReal_two_mul_uniformMeasure_zero_one :
     ∫⁻ z, ENNReal.ofReal (2 * z) ∂uniformMeasure 0 1 = 1 := by
   have hcont : Continuous fun z : ℝ => 2 * z := by fun_prop
-  rw [lintegral_ofReal_uniformMeasure zero_lt_one
+  rw [lintegral_ofReal_uniformMeasure zero_le_one
     (TauCeti.Probability.integrable_uniformMeasure hcont.integrableOn_Ioc)
     (by
       filter_upwards [ae_mem_Ioc_uniformMeasure] with x hx
@@ -455,7 +449,8 @@ theorem measureReal_trialLaw_acceptSet_one_add_sq_div_two :
     (trialLaw (uniformMeasure 0 1) fun _ => 1).real
       (acceptSet (fun z => (1 + z ^ 2) / 2) (fun _ => 1) 1) = 2 / 3 := by
   rw [measureReal_trialLaw_acceptSet one_pos (by fun_prop) measurable_const,
-    lintegral_congr_ae (ofReal_min_ae_eq_of_ae_le ae_one_add_sq_div_two_le_one_mul_one),
+    lintegral_congr_ae (ofReal_min_ae_eq_of_ae_le
+      (by simpa using ae_one_add_sq_div_two_le_one_uniformMeasure_zero_one)),
     lintegral_ofReal_one_add_sq_div_two_uniformMeasure_zero_one,
     ENNReal.toReal_ofReal (by norm_num), div_one]
 
@@ -466,7 +461,7 @@ theorem acceptedLaw_one_add_sq_div_two_eq_smul_withDensity :
       (ENNReal.ofReal (2 / 3))⁻¹ •
         (uniformMeasure 0 1).withDensity fun z => ENNReal.ofReal ((1 + z ^ 2) / 2) := by
   rw [acceptedLaw_eq_smul_withDensity_of_ae_le one_pos (by fun_prop) measurable_const
-    ae_one_add_sq_div_two_le_one_mul_one,
+    (by simpa using ae_one_add_sq_div_two_le_one_uniformMeasure_zero_one),
     lintegral_ofReal_one_add_sq_div_two_uniformMeasure_zero_one]
 
 /-- The accepted law of the `(1 + z ^ 2) / 2` example is a probability measure: the target's
@@ -475,7 +470,7 @@ instance isProbabilityMeasure_acceptedLaw_one_add_sq_div_two :
     IsProbabilityMeasure (acceptedLaw (uniformMeasure 0 1) (fun z => (1 + z ^ 2) / 2)
       (fun _ => 1) 1) :=
   isProbabilityMeasure_acceptedLaw_of_ae_le one_pos (by fun_prop) measurable_const
-    ae_one_add_sq_div_two_le_one_mul_one
+    (by simpa using ae_one_add_sq_div_two_le_one_uniformMeasure_zero_one)
     (by norm_num [lintegral_ofReal_one_add_sq_div_two_uniformMeasure_zero_one])
     (by simp [lintegral_ofReal_one_add_sq_div_two_uniformMeasure_zero_one])
 
@@ -519,32 +514,28 @@ theorem acceptedLaw_two_mul_bound_three_div_two_ne_withDensity :
   have key : acceptedLaw (uniformMeasure 0 1) (fun z => 2 * z) (fun _ => 1) (3 / 2) ≠
       (∫⁻ z, ENNReal.ofReal (2 * z) ∂uniformMeasure 0 1)⁻¹ •
         (uniformMeasure 0 1).withDensity fun z => ENNReal.ofReal (2 * z) := by
-    -- The three `show` steps below only beta-reduce the lambdas `fun z => 2 * z` and `fun _ => 1`
-    -- substituted for `f` and `g` in the hypotheses of the silent bias.
+    -- A set containing a nonempty subinterval `Set.Ioc c d` of `[0, 1]` has positive standard
+    -- uniform measure.
+    have hne : ∀ (c d : ℝ) {s : Set ℝ}, 0 ≤ c → c < d → d ≤ 1 → Set.Ioc c d ⊆ s →
+        uniformMeasure 0 1 s ≠ 0 := by
+      intro c d s hc hcd hd hsub
+      refine (lt_of_lt_of_le ?_ (measure_mono hsub)).ne'
+      rw [uniformMeasure_Ioc zero_lt_one, min_eq_left hd, max_eq_left hc, sub_zero, div_one,
+        ENNReal.ofReal_pos]
+      linarith
     refine acceptedLaw_ne_smul_withDensity_of_measure_lt_ne_zero_of_measure_le_ne_zero
       (by norm_num) (by fun_prop) measurable_const ?_ ?_ ?_
     · -- The target has finite mass against the standard uniform law.
-      show ∫⁻ z, ENNReal.ofReal (2 * z) ∂uniformMeasure 0 1 ≠ ∞
       rw [lintegral_ofReal_two_mul_uniformMeasure_zero_one]
       exact ENNReal.one_ne_top
     · -- The bound fails on `Set.Ioc (3 / 4) 1`, of uniform measure `1 / 4`: that interval lies in
       -- the violation set, where the target `2 * z` is positive.
-      show uniformMeasure 0 1 {x | (3 / 2 : ℝ) * 1 < 2 * x ∧ 0 < 2 * x} ≠ 0
-      have hsub : Set.Ioc (3 / 4 : ℝ) 1 ⊆ {x : ℝ | (3 / 2 : ℝ) * 1 < 2 * x ∧ 0 < 2 * x} :=
-        fun _ hx => ⟨by linarith [hx.1], by linarith [hx.1]⟩
-      have hpos : 0 < uniformMeasure 0 1 (Set.Ioc (3 / 4 : ℝ) 1) := by
-        rw [uniformMeasure_Ioc zero_lt_one, ENNReal.ofReal_pos]
-        norm_num
-      exact ne_of_gt (lt_of_lt_of_le hpos (measure_mono hsub))
+      exact hne (3 / 4) 1 (by norm_num) (by norm_num) le_rfl fun _ hx =>
+        ⟨by linarith [hx.1], by linarith [hx.1]⟩
     · -- The bound holds on `Set.Ioc 0 (3 / 4)`, of uniform measure `3 / 4`, where the target
       -- `2 * z` is positive.
-      show uniformMeasure 0 1 {x | (0 : ℝ) < 2 * x ∧ 2 * x ≤ 3 / 2 * 1} ≠ 0
-      have hsub : Set.Ioc (0 : ℝ) (3 / 4) ⊆ {x : ℝ | (0 : ℝ) < 2 * x ∧ 2 * x ≤ 3 / 2 * 1} :=
-        fun _ hx => ⟨by linarith [hx.1], by linarith [hx.2]⟩
-      have hpos : 0 < uniformMeasure 0 1 (Set.Ioc (0 : ℝ) (3 / 4)) := by
-        rw [uniformMeasure_Ioc zero_lt_one, ENNReal.ofReal_pos]
-        norm_num
-      exact ne_of_gt (lt_of_lt_of_le hpos (measure_mono hsub))
+      exact hne 0 (3 / 4) le_rfl (by norm_num) (by norm_num) fun _ hx =>
+        ⟨by linarith [hx.1], by linarith [hx.2]⟩
   rwa [lintegral_ofReal_two_mul_uniformMeasure_zero_one, inv_one, one_smul] at key
 
 /-- The accepted law of the bound-that-is-too-small example is a probability measure: the
