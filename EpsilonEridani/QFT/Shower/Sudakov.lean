@@ -140,13 +140,6 @@ lemma sudakov_le_one {K : ℝ → ℝ} {t T : ℝ} (h : 0 ≤ ∫ s in t..T, K s
   rw [sudakov, Real.exp_le_one_iff]
   linarith
 
-/-- A non-positive integrated kernel gives a Sudakov factor of at least one: the dual of
-`sudakov_le_one`, stated in terms of the integral for the same reason. -/
-lemma one_le_sudakov {K : ℝ → ℝ} {t T : ℝ} (h : ∫ s in t..T, K s ≤ 0) :
-    1 ≤ sudakov K t T := by
-  rw [sudakov, Real.one_le_exp_iff]
-  linarith
-
 /-- The Sudakov form factor tends to `0` as the lower scale falls, when the integrated kernel
 diverges there. -/
 lemma tendsto_sudakov_atBot {K : ℝ → ℝ} {T : ℝ}
@@ -160,26 +153,42 @@ lemma tendsto_sudakov_atBot {K : ℝ → ℝ} {T : ℝ}
 lemma sudakov_const (r t T : ℝ) : sudakov (fun _ => r) t T = Real.exp (-((T - t) * r)) := by
   rw [sudakov, intervalIntegral.integral_const, smul_eq_mul]
 
-/-- The Sudakov form factor is continuous in the lower scale, for a kernel that is integrable on
-every bounded interval. -/
-lemma continuous_sudakov {K : ℝ → ℝ}
-    (hK : ∀ a b, IntervalIntegrable K MeasureTheory.volume a b) (T : ℝ) :
-    Continuous fun t => sudakov K t T := by
-  have hprim : Continuous fun t : ℝ => ∫ s in t..T, K s := by
-    refine (intervalIntegral.continuous_primitive hK T).neg.congr fun t => ?_
-    simp only [Pi.neg_apply]
-    rw [intervalIntegral.integral_symm t T, neg_neg]
-  simpa [sudakov] using (continuous_neg.comp hprim).rexp
+/-- The Sudakov form factor of a kernel with primitive `Γ` between `t` and `T`, in closed form:
+the integrated kernel is `Γ T - Γ t`. -/
+lemma sudakov_eq_of_hasDerivAt {K Γ : ℝ → ℝ} {t T : ℝ}
+    (hΓ : ∀ s ∈ Set.uIcc t T, HasDerivAt Γ (K s) s)
+    (hK : IntervalIntegrable K MeasureTheory.volume t T) :
+    sudakov K t T = Real.exp (-(Γ T - Γ t)) := by
+  rw [sudakov, intervalIntegral.integral_eq_sub_of_hasDerivAt hΓ hK]
 
-/-- The Sudakov form factor is continuous in the lower scale, for a continuous kernel: the form
-of `continuous_sudakov` that `fun_prop` can use. -/
+/-- The Sudakov form factor is continuous in the lower scale, for a continuous kernel. -/
 @[fun_prop]
-lemma continuous_sudakov_of_continuous {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
-    Continuous fun t => sudakov K t T :=
-  continuous_sudakov (fun a b => hK.intervalIntegrable a b) T
+lemma continuous_sudakov {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
+    Continuous fun t => sudakov K t T := by
+  simpa [sudakov] using (OrderedSimplex.continuous_integral_lower hK T).neg.rexp
+
+/-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
+kernel that is integrable between each of those scales and `T`. The kernel above `T` does not
+enter. -/
+lemma continuousOn_sudakov {K : ℝ → ℝ} {T : ℝ}
+    (hK : ∀ t ≤ T, IntervalIntegrable K MeasureTheory.volume t T) :
+    ContinuousOn (fun t => sudakov K t T) (Set.Iic T) := by
+  intro t ht
+  have hle : t - 1 ≤ T := by linarith [Set.mem_Iic.1 ht]
+  have hint : MeasureTheory.IntegrableOn K (Set.uIcc (t - 1) T) := by
+    rw [Set.uIcc_of_le hle]
+    exact (intervalIntegrable_iff_integrableOn_Icc_of_le hle).1 (hK (t - 1) hle)
+  have hprim := intervalIntegral.continuousOn_primitive_interval_left hint
+  rw [Set.uIcc_of_le hle] at hprim
+  have hmem : Set.Icc (t - 1) T ∈ nhdsWithin t (Set.Iic T) := by
+    rw [← Set.Ici_inter_Iic, Set.inter_comm]
+    exact inter_mem_nhdsWithin _ (Ici_mem_nhds (by linarith))
+  unfold sudakov
+  exact ((hprim t ⟨by linarith, ht⟩).mono_of_mem_nhdsWithin hmem).neg.rexp
 
 /-- **The derivative of the Sudakov form factor in its lower limit** is `K t` times the factor
-itself, wherever the kernel is continuous.
+itself, at a point `t` where the kernel is continuous, for a kernel that is integrable between
+`t` and `T` and strongly measurable near `t`.
 
 This makes the Sudakov factor the primitive of `K t * sudakov K t T`; see
 `EpsilonEridani.QFT.Shower.integral_Iic_mul_sudakov` and
@@ -190,8 +199,19 @@ lemma hasDerivAt_sudakov {K : ℝ → ℝ} {t T : ℝ}
     HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t := by
   have hprim : HasDerivAt (fun s => ∫ r in s..T, K r) (-K t) t :=
     intervalIntegral.integral_hasDerivAt_left hint hmeas hcont
-  refine hprim.neg.exp.congr_deriv ?_
-  rw [Pi.neg_apply, neg_neg, mul_comm, sudakov]
+  have h := hprim.neg.exp
+  simp only [Pi.neg_apply, neg_neg] at h
+  unfold sudakov
+  rwa [mul_comm]
+
+/-- The derivative of the Sudakov form factor in its lower limit, at a scale `t` below `T`, for
+a kernel continuous on the scales up to `T`. The kernel above `T` does not enter. -/
+lemma hasDerivAt_sudakov_of_continuousOn {K : ℝ → ℝ} {t T : ℝ}
+    (hK : ContinuousOn K (Set.Iic T)) (ht : t < T) :
+    HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t :=
+  hasDerivAt_sudakov ((hK.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc ht.le)
+    ((hK.mono Set.Iio_subset_Iic_self).stronglyMeasurableAtFilter isOpen_Iio t ht)
+    (hK.continuousAt (Iic_mem_nhds ht))
 
 /-- The veto identity in the shower's own vocabulary: the veto chain built from the
 overestimate `G` sums to the Sudakov factor of the true kernel `K`. -/
