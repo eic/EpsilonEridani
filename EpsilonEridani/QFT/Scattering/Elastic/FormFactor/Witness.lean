@@ -107,8 +107,9 @@ conservation, is what removes it. -/
 theorem not_isLorentzCovariant_spectatorWit :
     ¬ IsLorentzCovariant gWit pWit pWitPrime spectatorWit := by
   intro h
-  have := h.apply_spectator_eq_zero gWit_isSymm (u := spectatorWit) (by norm_num) (by norm_num)
-    (by norm_num)
+  have hv := (isLorentzCovariant_iff gWit pWit pWitPrime spectatorWit).mp h
+  have := gWit.apply_eq_zero_of_forall_isPairStabilizer two_ne_zero gWit_isSymm hv
+    (u := spectatorWit) (by norm_num) (by norm_num) (by norm_num)
   norm_num at this
 
 end EpsilonEridani.QFT.Scattering.Elastic.FormFactor.Witness

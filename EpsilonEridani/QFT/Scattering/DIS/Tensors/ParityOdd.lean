@@ -44,7 +44,7 @@ The parity-odd sector is governed instead by `IsProperLorentzCovariant` (from
 The kinematic hypotheses come from two places. From `Tensors.Spectators`: `SpectatorPair` (two
 non-null, mutually orthogonal spectator directions `e₁`, `e₂`) and `SpectatorPlane` (a
 `SpectatorPair` completing `p_T`, `q` to a frame of `V`), together with the determinant-one
-half-turn `exists_half_turn`. From `Mathematics.LinearAlgebra.BilinearForm.OrthogonalSpanning`:
+half-turn `exists_half_turn`. From `Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Spanning`:
 the properties `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl` (every vector splits into
 `p_T`, `q` and spectator parts) and `LinearMap.BilinForm.IsAnisotropicOrthogonalCompl` (no
 non-zero spectator is null). A `SpectatorPlane` is the only place where four-dimensionality

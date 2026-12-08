@@ -5,11 +5,13 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.OrthogonalSpanning
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Spanning
+public import EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Kinematics
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -21,8 +23,9 @@ import Mathlib.Tactic.Ring
 
 The elastic matrix element `J^μ = ⟨h(p')| J^μ_em(0) |h(p)⟩` of the electromagnetic current
 between two spin-zero states is a vector built from the two momenta alone. This file proves
-that, at one transition `p → p'` between states of equal mass, Lorentz covariance and current
-conservation leave exactly one structure in it,
+that, at one transition `p → p'` between states of equal mass, covariance — in the form used
+here, invariance under the full stabilizer of the two momenta, parity included, see
+`FormFactor.IsLorentzCovariant` — and current conservation leave exactly one structure in it,
 
   `⟨h(p')| J^μ_em(0) |h(p)⟩ = A (p + p')^μ`,
 
@@ -34,30 +37,42 @@ element carries the charge, defines the charge radius, and works out the single-
 
 ## The setting
 
-As in `EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic`, vectors live in an abstract real vector
-space `V` with a symmetric bilinear form `g` in the role of the metric, with the `+---` sign
-convention, so that the invariant momentum transfer `t = g q q` of `q = p' - p` is negative in
-the spacelike region where the form factor is measured. Covariance at the transition `p → p'` is
+At one transition the vectors live in an abstract real vector space `V` with a symmetric
+bilinear form `g` in the role of the metric, with the `+---` sign convention, so that the
+invariant momentum transfer `t = g q q` of `q = p' - p` is negative in the spacelike region where
+the form factor is measured; this is the bilinear-form model of
+`EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic`. Covariance at the transition `p → p'` is
 `FormFactor.IsLorentzCovariant`: the matrix element is fixed by every element of the stabilizer
 `LinearMap.BilinForm.IsPairStabilizer g p p'` of the two momenta. Its content comes from the
 reflections `LinearMap.BilinForm.reflection` in the *spectator* directions, those `g`-orthogonal
 to both momenta, each of which is such a stabilizer element
-(`LinearMap.BilinForm.isPairStabilizer_reflection`). The linear algebra that turns this into the
-two-structure form takes two hypotheses on the pair of momenta: every vector is a combination of
-the two momenta plus a spectator (`LinearMap.BilinForm.IsSpanningWithOrthogonalCompl`), and no
-non-zero spectator is null (`LinearMap.BilinForm.IsAnisotropicOrthogonalCompl`). These are
-statements about `g`, `p` and `p'`, not about the matrix element. In Minkowski space they hold as
-soon as `p` is timelike: the plane spanned by the momenta then contains a timelike vector, so its
-orthogonal complement is spacelike and complementary to it. They are verified for an explicit
-transition on the `+--` form of `Kinematics.Witness.gWit` in
-`EpsilonEridani.QFT.Scattering.Elastic.FormFactor.Witness`
+(`LinearMap.BilinForm.isPairStabilizer_reflection`). These reflections are improper isometries —
+in finite dimension they have determinant `-1` (`LinearMap.BilinForm.det_reflection`) — so the
+stabilizer includes parity, and `IsLorentzCovariant` assumes parity invariance of the matrix
+element on top of proper Lorentz covariance; the uniqueness theorem below uses it. In three
+dimensions the conclusion fails under proper covariance alone: in the witness of
+`EpsilonEridani.QFT.Scattering.Elastic.FormFactor.Witness` every determinant-one stabilizer
+element also fixes the spectator direction, which is conserved, so proper covariance and
+conservation do not force a multiple of `p + p'`. In four dimensions proper covariance does
+suffice, since the stabilizer then contains the rotations of the two-dimensional spectator
+plane, but that statement is not proved here.
+
+The linear algebra that turns covariance into the two-structure form takes two hypotheses on the
+pair of momenta: every vector is a combination of the two momenta plus a spectator
+(`LinearMap.BilinForm.IsSpanningWithOrthogonalCompl`), and no non-zero spectator is null
+(`LinearMap.BilinForm.IsAnisotropicOrthogonalCompl`). These are statements about `g`, `p` and
+`p'`, not about the matrix element. In Minkowski space they hold as soon as `p` is timelike: the
+plane spanned by the momenta then contains a timelike vector, so its orthogonal complement is
+spacelike and complementary to it. They are verified for an explicit transition on the `+--` form
+of `Kinematics.Witness.gWit` in `EpsilonEridani.QFT.Scattering.Elastic.FormFactor.Witness`
 (`FormFactor.Witness.isSpanningWithOrthogonalCompl_pWit`,
 `FormFactor.Witness.isAnisotropicOrthogonalCompl_pWit`).
 
 ## The two steps
 
-Covariance alone leaves the two momenta (`FormFactor.IsLorentzCovariant.exists_eq_smul_add_smul`),
-equivalently the sum `P = p + p'` and the difference `q = p' - p`
+Covariance alone leaves the two momenta
+(`FormFactor.isLorentzCovariant_iff_exists_eq_smul_add_smul`), equivalently the sum `P = p + p'`
+and the difference `q = p' - p`
 (`FormFactor.IsLorentzCovariant.exists_eq_smul_add_add_smul_sub`). Current conservation `g q J = 0`
 then reads `A (g p' p' - g p p) + B t = 0` for the coefficients `A` of `P` and `B` of `q`
 (`LinearMap.BilinForm.apply_sub_left_smul_add_add_smul_sub`). When the two states have equal mass
@@ -74,42 +89,43 @@ conserved but not covariant (`FormFactor.Witness.not_isLorentzCovariant_spectato
 
 ## The form factor as a function of `t`
 
-`FormFactor.HasFormFactor g m2 J F` says that a family `J p p'` of matrix elements, indexed by the
-momenta on the mass shell `g p p = m2`, is `F(t) (p + p')` at every transition with spacelike or
-zero momentum transfer, `t ≤ 0`. In Minkowski space with `m2 > 0` this region contains the whole
-physical region: two positive-energy momenta of equal mass have `t = 2 m² - 2 p·p' ≤ 0`. It is
-strictly larger: two momenta both on the negative-energy sheet have `t ≤ 0` as well, and
-`HasFormFactor` asserts the same `F(t) (p + p')` there; for `m2 ≤ 0` it quantifies over a mass
-shell that is not that of a massive state. With `m2 > 0`, `t > 0` occurs only with exactly one
-momentum on the negative-energy sheet, where the matrix element is a crossed amplitude whose
-form factor is complex beyond threshold. That the coefficient of the pointwise theorem depends on
-the transition only through `t` is not proved here, and `HasFormFactor` assumes it. Deriving it
-would need two further inputs: that the family transforms under isometries,
-`J (f p) (f p') = f (J p p')`, a physics assumption about the family, and that the isometries act
-transitively on equal-mass transitions with equal `t`. The second is an instance of Witt's
-extension theorem, which TauCeti proves as `QuadraticMap.IsometryEquiv.exists_extension` (with
-Witt transitivity for single vectors, `QuadraticMap.exists_isometryEquiv_apply_eq_of_map_eq`); it
-applies to a finite-dimensional `V` and a pair spanning a regular subspace, whereas this file
-assumes neither, so it is not used here. Such a family is covariant and
-conserved at every transition with `t ≤ 0` (`FormFactor.HasFormFactor.isLorentzCovariant`,
-`FormFactor.HasFormFactor.conserved`), and its form factor is determined at every
-momentum transfer `t ≤ 0` that a transition with `p + p' ≠ 0` realises
+The family-level predicate is stated in Minkowski space, where the kinematics of an on-shell pair
+already exists. `FormFactor.HasFormFactor J F` says that a family `J`, indexed by the elastic
+transitions `K` of a target `T` — the `ElasticKinematics T d` of
+`EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Kinematics`, pairs of on-shell momenta
+of `T` with positive energy — satisfies `J K = F(t) (K.p + K.pPrime)` at every one of them, with
+`t = K.tMom`. Positive energy gives `t ≤ 0` (`ElasticKinematics.tMom_nonpos`), so the physical
+region is all of the indexing set, and the average momentum is orthogonal to the transfer
+(`OnShellPair.minkowskiProduct_delta_avgMomentum_eq_zero`), so such a family is covariant and
+conserved (`FormFactor.HasFormFactor.isLorentzCovariant`,
+`FormFactor.HasFormFactor.conserved`).
+
+That the coefficient of the pointwise theorem depends on the transition only through `t` is not
+proved here, and `HasFormFactor` assumes it. Deriving it would need two further inputs: that the
+family transforms under isometries, `J K' = f (J K)` whenever a `g`-isometry `f` carries the
+transition `K` to `K'`, a physics assumption about the family, and that the isometries act
+transitively on transitions of equal `t`. The second is an instance of Witt's extension theorem,
+which TauCeti proves as `QuadraticMap.IsometryEquiv.exists_extension` (with Witt transitivity
+for single vectors, `QuadraticMap.exists_isometryEquiv_apply_eq_of_map_eq`); neither is assumed
+or proved here. The form factor is determined by the family at every momentum transfer realised
+by a transition with `K.p + K.pPrime ≠ 0`
 (`FormFactor.HasFormFactor.formFactor_eq_of_apply_eq_smul`).
 
 The normalisation is the Ward identity for the electromagnetic current in matrix-element form:
 the charge operator `Q = ∫ d³x J⁰` acts on the state as its charge `e`, which for covariantly
 normalised states is the forward matrix element `⟨h(p)| J^μ_em(0) |h(p)⟩ = 2 e p^μ`. The
 forward matrix element of a family with a form factor is `2 F(0) p`
-(`FormFactor.HasFormFactor.apply_self`), so the form factor at `t = 0` is the
-charge exactly when that hypothesis holds (`FormFactor.HasFormFactor.formFactor_zero_eq_iff`).
+(`FormFactor.HasFormFactor.apply_self`), so the form factor at `t = 0` is the charge exactly
+when that hypothesis holds (`FormFactor.HasFormFactor.formFactor_zero_eq_iff`).
 
 ## The charge radius and the single-pole form factor
 
 For a form factor normalised to unit charge, `F(0) = 1`, the squared charge radius is
-`⟨r²⟩ = 6 dF/dt (0)` (`FormFactor.chargeRadiusSq`), with the sign fixed by `t` rather than
-`Q² = -t`; for charge `e ≠ 0` the same quantity is `e ⟨r²⟩`, while for a neutral state, where
-dividing by the charge is undefined, `6 dF/dt (0)` itself is by convention the squared charge
-radius. The single-pole form factor
+`⟨r²⟩ = 6 dF/dt (0)` (`FormFactor.chargeRadiusSq`), the slope at zero read within the physical
+region `t ≤ 0` — the only side on which a family with a form factor determines `F` — with the
+sign fixed by `t` rather than `Q² = -t`. For charge `e ≠ 0` the same quantity is `e ⟨r²⟩`, while
+for a neutral state, where dividing by the charge is undefined, `6 dF/dt (0)` itself is by
+convention the squared charge radius. The single-pole form factor
 `F(t) = e Λ² / (Λ² - t)` (`FormFactor.singlePole`) has `F(0) = e` and
 `6 dF/dt (0) = 6 e / Λ²` (`FormFactor.chargeRadiusSq_singlePole`), so for `e ≠ 0`, divided by the
 charge, the squared charge radius is `6 / Λ²`, while for `e = 0` it is `6 dF/dt (0) = 0`; and
@@ -123,8 +139,6 @@ factor falls like `1/t` at large spacelike momentum transfer.
 * S. R. Amendolia et al. (NA7), *A measurement of the space-like pion electromagnetic form
   factor*, Nucl. Phys. B 277 (1986) 168: the charge radius as `6 dF/dt (0)` and the single-pole
   fit.
-* R. J. Holt and C. D. Roberts, *Distribution functions of the nucleon and pion in the valence
-  region*, Rev. Mod. Phys. 82 (2010) 2991.
 -/
 
 public section
@@ -133,6 +147,8 @@ namespace EpsilonEridani.QFT.Scattering.Elastic.FormFactor
 
 open Filter Topology
 open LinearMap (BilinForm)
+open EpsilonEridani.Particles.Hadron.GravitationalFormFactors (Target ElasticKinematics)
+open scoped Lorentz.Vector
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
@@ -140,7 +156,16 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
 /-- Lorentz covariance of the matrix element `J` of a vector current at the transition `p → p'`
 between two spin-zero states: `J` is built from `p`, `p'` and `g` alone, so it is fixed by every
-`g`-isometry fixing both momenta. -/
+`g`-isometry fixing both momenta. The stabilizer `LinearMap.BilinForm.IsPairStabilizer g p p'`
+includes improper isometries — in finite dimension the reflections that supply its content have
+determinant `-1` (`LinearMap.BilinForm.det_reflection`) — so the hypothesis encodes parity
+invariance of the matrix element on top of proper Lorentz covariance, and the uniqueness theorem
+below depends on it. In three dimensions the conclusion fails under proper covariance alone: in
+the witness of `EpsilonEridani.QFT.Scattering.Elastic.FormFactor.Witness` every determinant-one
+stabilizer element also fixes the spectator direction, which is conserved, so proper covariance
+and conservation do not force a multiple of `p + p'`. In four dimensions proper covariance does
+suffice, since the stabilizer then contains the rotations of the two-dimensional spectator
+plane, but that statement is not proved here. -/
 def IsLorentzCovariant (g : BilinForm ℝ V) (p p' J : V) : Prop :=
   ∀ f : V →ₗ[ℝ] V, g.IsPairStabilizer p p' f → f J = J
 
@@ -149,6 +174,27 @@ def IsLorentzCovariant (g : BilinForm ℝ V) (p p' J : V) : Prop :=
 theorem isLorentzCovariant_iff (g : BilinForm ℝ V) (p p' J : V) :
     IsLorentzCovariant g p p' J ↔ ∀ f : V →ₗ[ℝ] V, g.IsPairStabilizer p p' f → f J = J :=
   Iff.rfl
+
+/-- The zero matrix element is covariant. -/
+theorem isLorentzCovariant_zero (g : BilinForm ℝ V) (p p' : V) :
+    IsLorentzCovariant g p p' 0 :=
+  fun _ _ => map_zero _
+
+/-- The sum of two covariant matrix elements is covariant. -/
+theorem IsLorentzCovariant.add {g : BilinForm ℝ V} {p p' J J' : V}
+    (hJ : IsLorentzCovariant g p p' J) (hJ' : IsLorentzCovariant g p p' J') :
+    IsLorentzCovariant g p p' (J + J') :=
+  fun f hf => by rw [map_add, hJ f hf, hJ' f hf]
+
+/-- A scalar multiple of a covariant matrix element is covariant. -/
+theorem IsLorentzCovariant.smul {g : BilinForm ℝ V} {p p' J : V}
+    (hJ : IsLorentzCovariant g p p' J) (a : ℝ) : IsLorentzCovariant g p p' (a • J) :=
+  fun f hf => by rw [map_smul, hJ f hf]
+
+/-- The negative of a covariant matrix element is covariant. -/
+theorem IsLorentzCovariant.neg {g : BilinForm ℝ V} {p p' J : V}
+    (hJ : IsLorentzCovariant g p p' J) : IsLorentzCovariant g p p' (-J) :=
+  fun f hf => by rw [map_neg, hJ f hf]
 
 /-- Every combination of the two momenta is covariant. -/
 theorem isLorentzCovariant_smul_add_smul (g : BilinForm ℝ V) (p p' : V) (a b : ℝ) :
@@ -168,23 +214,18 @@ theorem isLorentzCovariant_smul_sub (g : BilinForm ℝ V) (p p' : V) (B : ℝ) :
   rw [h]
   exact isLorentzCovariant_smul_add_smul g p p' (-B) B
 
-/-- **Covariance has content.** A covariant matrix element has no component along a non-null
-spectator direction: the reflection in that direction fixes both momenta and reverses it
-(`LinearMap.BilinForm.apply_eq_zero_of_forall_isPairStabilizer`). -/
-theorem IsLorentzCovariant.apply_spectator_eq_zero {g : BilinForm ℝ V} (hSymm : g.IsSymm)
-    {p p' J u : V} (hJ : IsLorentzCovariant g p p' J) (hu : g u u ≠ 0) (hpu : g p u = 0)
-    (hp'u : g p' u = 0) :
-    g u J = 0 :=
-  g.apply_eq_zero_of_forall_isPairStabilizer two_ne_zero hSymm hJ hu hpu hp'u
-
-/-- **Covariance leaves the two momenta.** If the momenta and their spectators span `V` and no
-non-zero spectator is null, a covariant matrix element is a combination of `p` and `p'`
+/-- **Covariance is combination in the two momenta.** If the momenta and their spectators span
+`V` and no non-zero spectator is null, a matrix element is covariant exactly when it is a
+combination of `p` and `p'`: every combination is covariant (`isLorentzCovariant_smul_add_smul`)
+and a covariant element is a combination
 (`LinearMap.BilinForm.IsSpanningWithOrthogonalCompl.exists_eq_smul_add_smul`). -/
-theorem IsLorentzCovariant.exists_eq_smul_add_smul {g : BilinForm ℝ V} (hSymm : g.IsSymm)
-    {p p' J : V} (hS : g.IsSpanningWithOrthogonalCompl p p')
-    (han : g.IsAnisotropicOrthogonalCompl p p') (hJ : IsLorentzCovariant g p p' J) :
-    ∃ a b : ℝ, J = a • p + b • p' :=
-  hS.exists_eq_smul_add_smul han two_ne_zero hSymm hJ
+theorem isLorentzCovariant_iff_exists_eq_smul_add_smul {g : BilinForm ℝ V} (hSymm : g.IsSymm)
+    {p p' : V} (hS : g.IsSpanningWithOrthogonalCompl p p')
+    (han : g.IsAnisotropicOrthogonalCompl p p') {J : V} :
+    IsLorentzCovariant g p p' J ↔ ∃ a b : ℝ, J = a • p + b • p' := by
+  refine ⟨fun hJ => hS.exists_eq_smul_add_smul han two_ne_zero hSymm hJ, ?_⟩
+  rintro ⟨a, b, rfl⟩
+  exact isLorentzCovariant_smul_add_smul g p p' a b
 
 /-- If the momenta and their spectators span `V` and no non-zero spectator is null, covariance
 leaves the sum and the difference of the momenta. -/
@@ -192,7 +233,7 @@ theorem IsLorentzCovariant.exists_eq_smul_add_add_smul_sub {g : BilinForm ℝ V}
     {p p' J : V} (hS : g.IsSpanningWithOrthogonalCompl p p')
     (han : g.IsAnisotropicOrthogonalCompl p p')
     (hJ : IsLorentzCovariant g p p' J) : ∃ A B : ℝ, J = A • (p + p') + B • (p' - p) := by
-  obtain ⟨a, b, rfl⟩ := hJ.exists_eq_smul_add_smul hSymm hS han
+  obtain ⟨a, b, rfl⟩ := hS.exists_eq_smul_add_smul han two_ne_zero hSymm hJ
   refine ⟨(a + b) / 2, (b - a) / 2, ?_⟩
   module
 
@@ -215,105 +256,117 @@ theorem IsLorentzCovariant.existsUnique_eq_smul {g : BilinForm ℝ V} (hSymm : g
 
 /-! ### The form factor as a function of the momentum transfer -/
 
-/-- A family `J p p'` of elastic matrix elements of a vector current between states on the mass
-shell `g p p = m2` has the form factor `F` if `J p p' = F(t) (p + p')` for every such transition
-with `t = g (p' - p) (p' - p) ≤ 0`, the invariant momentum transfer. In Minkowski space with
-`m2 > 0` this region contains the physical region of two positive-energy momenta, and also the
-pairs with both momenta at negative energy, where the same `F(t) (p + p')` is asserted; for
-`m2 ≤ 0` it ranges over a mass shell that is not that of a massive state. Nothing is asserted at
-`t > 0`, which in Minkowski space with `m2 > 0` is reached only with exactly one negative-energy
-momentum, where the form factor is complex beyond threshold.
+variable {T : Target} {d : ℕ}
+
+/-- A family `J` of elastic matrix elements of a vector current between states of the target `T`
+has the form factor `F` if at every elastic transition `K : ElasticKinematics T d` — every pair
+of momenta of `T` on the mass shell with positive energy — the matrix element is
+`J K = F(t) • (K.p + K.pPrime)`, where `t = K.tMom` is the invariant momentum transfer. Elastic
+kinematics gives `t ≤ 0` (`ElasticKinematics.tMom_nonpos`), so the physical region is the whole
+indexing set and nothing is asserted beyond it.
 
 This is an assumption, not a consequence of covariance and conservation: the pointwise theorem
 `IsLorentzCovariant.existsUnique_eq_smul` gives a coefficient at each transition separately, and
 `HasFormFactor` additionally assumes that this coefficient depends on the transition only through
-`t`. Deriving that would need the family to transform under isometries,
-`J (f p) (f p') = f (J p p')`, and the isometries to act transitively on equal-mass transitions
-with equal `t`; neither is assumed or proved here. For a finite-dimensional `V` and a pair spanning
-a regular subspace the transitivity is Witt's extension theorem,
-`QuadraticMap.IsometryEquiv.exists_extension` in TauCeti. -/
-def HasFormFactor (g : BilinForm ℝ V) (m2 : ℝ) (J : V → V → V) (F : ℝ → ℝ) : Prop :=
-  ∀ p p' : V, g p p = m2 → g p' p' = m2 → g (p' - p) (p' - p) ≤ 0 →
-    J p p' = F (g (p' - p) (p' - p)) • (p + p')
+`t`. Deriving that would need two further inputs: that the family transforms under isometries,
+`J K' = f (J K)` whenever a `g`-isometry `f` carries the transition `K` to `K'`, a physics
+assumption about the family, and that the isometries act transitively on transitions of equal
+`t`. The second is an instance of Witt's extension theorem, which TauCeti proves as
+`QuadraticMap.IsometryEquiv.exists_extension` (with Witt transitivity for single vectors,
+`QuadraticMap.exists_isometryEquiv_apply_eq_of_map_eq`); neither is assumed or proved here. -/
+def HasFormFactor (J : ElasticKinematics T d → Lorentz.Vector d) (F : ℝ → ℝ) : Prop :=
+  ∀ K : ElasticKinematics T d, J K = F K.tMom • (K.p + K.pPrime)
 
-/-- `HasFormFactor g m2 J F` unfolds to `J p p' = F(t) (p + p')` on the mass shell at `t ≤ 0`. -/
-theorem hasFormFactor_iff (g : BilinForm ℝ V) (m2 : ℝ) (J : V → V → V) (F : ℝ → ℝ) :
-    HasFormFactor g m2 J F ↔
-      ∀ p p' : V, g p p = m2 → g p' p' = m2 → g (p' - p) (p' - p) ≤ 0 →
-        J p p' = F (g (p' - p) (p' - p)) • (p + p') :=
+/-- `HasFormFactor J F` unfolds to `J K = F(t) • (K.p + K.pPrime)` at every elastic
+transition. -/
+theorem hasFormFactor_iff (J : ElasticKinematics T d → Lorentz.Vector d) (F : ℝ → ℝ) :
+    HasFormFactor J F ↔
+      ∀ K : ElasticKinematics T d, J K = F K.tMom • (K.p + K.pPrime) :=
   Iff.rfl
 
 /-- Every function of the momentum transfer is the form factor of the family it defines. -/
-theorem hasFormFactor_smul_add (g : BilinForm ℝ V) (m2 : ℝ) (F : ℝ → ℝ) :
-    HasFormFactor g m2 (fun p p' => F (g (p' - p) (p' - p)) • (p + p')) F :=
-  fun _ _ _ _ _ => rfl
+theorem hasFormFactor_smul_add (F : ℝ → ℝ) :
+    HasFormFactor (fun K : ElasticKinematics T d => F K.tMom • (K.p + K.pPrime)) F :=
+  fun _ => rfl
 
 namespace HasFormFactor
 
-variable {g : BilinForm ℝ V} {m2 : ℝ} {J : V → V → V} {F : ℝ → ℝ}
+variable {J : ElasticKinematics T d → Lorentz.Vector d} {F : ℝ → ℝ}
 
-/-- A family with a form factor is covariant at every transition on the mass shell with
-`t ≤ 0`. -/
-theorem isLorentzCovariant (hF : HasFormFactor g m2 J F) {p p' : V} (hp : g p p = m2)
-    (hp' : g p' p' = m2) (ht : g (p' - p) (p' - p) ≤ 0) : IsLorentzCovariant g p p' (J p p') := by
-  rw [hF p p' hp hp' ht]
-  exact isLorentzCovariant_smul_add g p p' _
+/-- A family with a form factor is covariant at every transition. -/
+theorem isLorentzCovariant (hF : HasFormFactor J F) (K : ElasticKinematics T d) :
+    IsLorentzCovariant (Lorentz.Vector.minkowskiProduct (d := d)).toBilinForm K.p K.pPrime
+      (J K) := by
+  rw [hF K]
+  exact isLorentzCovariant_smul_add _ K.p K.pPrime _
 
-/-- A family with a form factor is conserved at every transition on the mass shell with
-`t ≤ 0`. -/
-theorem conserved (hF : HasFormFactor g m2 J F) (hSymm : g.IsSymm) {p p' : V}
-    (hp : g p p = m2) (hp' : g p' p' = m2) (ht : g (p' - p) (p' - p) ≤ 0) :
-    g (p' - p) (J p p') = 0 := by
-  rw [hF p p' hp hp' ht, map_smul, g.apply_sub_left_add_right_eq_zero hSymm (hp.trans hp'.symm),
-    smul_zero]
+/-- A family with a form factor is conserved at every transition: the momentum transfer is
+Minkowski-orthogonal to the matrix element, as it is to the sum of the momenta
+(`OnShellPair.minkowskiProduct_delta_avgMomentum_eq_zero`). -/
+theorem conserved (hF : HasFormFactor J F) (K : ElasticKinematics T d) :
+    ⟪K.delta, J K⟫ₘ = 0 := by
+  have h2 : (2 : ℝ) • K.avgMomentum = K.p + K.pPrime := by
+    rw [K.avgMomentum_def, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+  rw [hF K, ← h2, map_smul, map_smul, K.minkowskiProduct_delta_avgMomentum_eq_zero,
+    smul_zero, smul_zero]
 
-/-- The form factor is determined by the family at every momentum transfer `t ≤ 0` realised by a
+/-- The form factor is determined by the family at every momentum transfer realised by a
 transition with `p + p' ≠ 0`: if the matrix element there is `A (p + p')`, then `F(t) = A`. In
 particular two form factors of one family agree at every such `t`. -/
-theorem formFactor_eq_of_apply_eq_smul (hF : HasFormFactor g m2 J F) {p p' : V}
-    (hp : g p p = m2) (hp' : g p' p' = m2) (ht : g (p' - p) (p' - p) ≤ 0) (hP : p + p' ≠ 0)
-    {A : ℝ} (hJ : J p p' = A • (p + p')) : F (g (p' - p) (p' - p)) = A :=
-  smul_left_injective ℝ hP ((hF p p' hp hp' ht).symm.trans hJ)
+theorem formFactor_eq_of_apply_eq_smul (hF : HasFormFactor J F) {K : ElasticKinematics T d}
+    (hP : K.p + K.pPrime ≠ 0) {A : ℝ} (hJ : J K = A • (K.p + K.pPrime)) : F K.tMom = A :=
+  smul_left_injective ℝ hP ((hF K).symm.trans hJ)
 
 /-- The forward matrix element of a family with a form factor is `2 F(0) p`. -/
-theorem apply_self (hF : HasFormFactor g m2 J F) {p : V} (hp : g p p = m2) :
-    J p p = (2 * F 0) • p := by
-  rw [hF p p hp hp (by simp), sub_self, map_zero]
+theorem apply_self (hF : HasFormFactor J F) {K : ElasticKinematics T d}
+    (hfwd : K.p = K.pPrime) : J K = (2 * F 0) • K.p := by
+  rw [hF K, K.tMom_eq_zero_iff.mpr hfwd, ← hfwd]
   module
 
 /-- **Charge normalisation.** The form factor at zero momentum transfer is `e` exactly when the
-forward matrix element at a non-zero momentum `p` on the mass shell is `2 e p`. That forward
-matrix element is the Ward identity for the electromagnetic current in matrix-element form: the
-charge operator acts on the state as its charge `e`, and the states are covariantly normalised.
-This file carries no charge operator, so the Ward identity enters as this equivalent condition. -/
-theorem formFactor_zero_eq_iff (hF : HasFormFactor g m2 J F) {p : V} (hp : g p p = m2)
-    (hp0 : p ≠ 0) {e : ℝ} : F 0 = e ↔ J p p = (2 * e) • p := by
-  refine ⟨fun h => by rw [hF.apply_self hp, h], fun hJ => ?_⟩
-  have := smul_left_injective ℝ hp0 ((hF.apply_self hp).symm.trans hJ)
-  linarith
+forward matrix element is `2 e p`. That forward matrix element is the Ward identity for the
+electromagnetic current in matrix-element form: the charge operator acts on the state as its
+charge `e`, and the states are covariantly normalised. This file carries no charge operator, so
+the Ward identity enters as this equivalent condition. -/
+theorem formFactor_zero_eq_iff (hF : HasFormFactor J F) {K : ElasticKinematics T d}
+    (hfwd : K.p = K.pPrime) {e : ℝ} : F 0 = e ↔ J K = (2 * e) • K.p := by
+  refine ⟨fun h => by rw [hF.apply_self hfwd, h], fun hJ => ?_⟩
+  -- pair the forward matrix element with the momentum: the mass shell makes the pairing non-zero
+  have hm : T.mass ^ 2 ≠ 0 := pow_ne_zero 2 T.mass_pos.ne'
+  have h := congrArg (fun v => ⟪K.p, v⟫ₘ) ((hF.apply_self hfwd).symm.trans hJ)
+  simp only [map_smul, smul_eq_mul, K.minkowskiProduct_p_self] at h
+  linarith [mul_right_cancel₀ hm h]
 
 end HasFormFactor
 
 /-! ### The charge radius -/
 
-/-- Six times the slope at zero, `6 dF/dt (0)`, of a form factor `F` of the invariant momentum
-transfer `t`. For a form factor normalised to unit charge, `F 0 = 1`, this is the squared charge
-radius `⟨r²⟩`. For a form factor of charge `F 0 = e ≠ 0` the normalised squared radius is
-`chargeRadiusSq F / e`. For a neutral state, `F 0 = 0`, that quotient is undefined, and the
-convention names `6 dF/dt (0)` itself the squared charge radius (negative for the neutral kaon);
-this is why the definition does not divide by the charge. For a form factor not differentiable
-at zero this is `0` by the convention of `deriv`; the statements below carry the
-differentiability as a hypothesis. -/
-noncomputable def chargeRadiusSq (F : ℝ → ℝ) : ℝ := 6 * deriv F 0
+/-- Six times the slope at zero of a form factor `F` of the invariant momentum transfer `t`,
+read within the physical region `t ≤ 0` (`Set.Iic 0`): `6 dF/dt (0)` from the spacelike side, the
+only side on which the elastic form factor is defined. A two-sided `deriv` would read values of
+`F` at `t > 0`, which no family with a form factor determines, so the charge radius of a
+family's form factor does not depend on how `F` is extended beyond the physical region. For a
+form factor normalised to unit charge, `F 0 = 1`, this is the squared charge radius `⟨r²⟩`. For
+a form factor of charge `F 0 = e ≠ 0` the normalised squared radius is `chargeRadiusSq F / e`.
+For a neutral state, `F 0 = 0`, that quotient is undefined, and the convention names
+`6 dF/dt (0)` itself the squared charge radius (negative for the neutral kaon); this is why the
+definition does not divide by the charge. The dictionary to the `Q² = -t` variable in which the
+gravitational form factors are written reads this slope as minus the `Q²`-slope at the origin
+(`Particles.Hadron.GravitationalFormFactors.derivWithin_ofLiteratureT_toNNReal`). For a form
+factor with no slope at zero within the physical region this is `0` by the convention of
+`derivWithin`; the statements below carry the slope as a hypothesis. -/
+noncomputable def chargeRadiusSq (F : ℝ → ℝ) : ℝ := 6 * derivWithin F (Set.Iic 0) 0
 
-/-- `chargeRadiusSq F` unfolds to `6 * deriv F 0`. -/
-theorem chargeRadiusSq_def (F : ℝ → ℝ) : chargeRadiusSq F = 6 * deriv F 0 := (rfl)
+/-- `chargeRadiusSq F` unfolds to `6 * derivWithin F (Set.Iic 0) 0`. -/
+theorem chargeRadiusSq_def (F : ℝ → ℝ) :
+    chargeRadiusSq F = 6 * derivWithin F (Set.Iic 0) 0 := (rfl)
 
-/-- `chargeRadiusSq F = 6 F'` for a form factor with slope `F'` at zero; it is the squared charge
-radius when `F 0 = 1`. -/
-theorem chargeRadiusSq_eq {F : ℝ → ℝ} {F' : ℝ} (h : HasDerivAt F F' 0) :
-    chargeRadiusSq F = 6 * F' := by
-  rw [chargeRadiusSq_def, h.deriv]
+/-- `chargeRadiusSq F = 6 F'` for a form factor whose slope at zero within the physical region
+`t ≤ 0` is `F'`; it is the squared charge radius when `F 0 = 1`. A two-sided slope
+`HasDerivAt F F' 0` gives one, via `HasDerivAt.hasDerivWithinAt`. -/
+theorem chargeRadiusSq_eq {F : ℝ → ℝ} {F' : ℝ}
+    (h : HasDerivWithinAt F F' (Set.Iic 0) 0) : chargeRadiusSq F = 6 * F' := by
+  rw [chargeRadiusSq_def, h.derivWithin (uniqueDiffWithinAt_Iic 0)]
 
 /-! ### The single-pole form factor -/
 
@@ -344,7 +397,7 @@ squared charge radius is `6 / Λ²`; for `e = 0` it is, by the neutral-state con
 `chargeRadiusSq`, `0`. -/
 theorem chargeRadiusSq_singlePole (e : ℝ) {Λsq : ℝ} (hΛ : Λsq ≠ 0) :
     chargeRadiusSq (singlePole e Λsq) = 6 * e / Λsq := by
-  rw [chargeRadiusSq_eq (hasDerivAt_singlePole e hΛ.symm), sub_zero]
+  rw [chargeRadiusSq_eq ((hasDerivAt_singlePole e hΛ.symm).hasDerivWithinAt), sub_zero]
   field_simp
 
 /-- At large spacelike momentum transfer the single-pole form factor falls like `1 / t`:

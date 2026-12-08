@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 
 /-!
 # Extensions of the Minkowski product on Lorentz vectors
@@ -116,11 +117,14 @@ section EqualSquare
 
 variable {d : ℕ} {u v : Vector d}
 
-/-- The product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`. -/
+/-- The product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`, the
+Minkowski instance of `LinearMap.BilinForm.apply_sub_left_add_right`. -/
 lemma minkowskiProduct_add_sub_eq (u v : Vector d) :
     ⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ := by
-  simp only [map_add, map_sub, _root_.add_apply, minkowskiProduct_symm v u]
-  ring
+  rw [minkowskiProduct_symm (u + v) (v - u)]
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    (minkowskiProduct (d := d)).toBilinForm.apply_sub_left_add_right
+      (⟨minkowskiProduct_symm⟩) u v
 
 /-- For two vectors on a common shell `⟪u, u⟫ₘ = ⟪v, v⟫ₘ = m`, their product is
 `⟪u, v⟫ₘ = m - ⟪v - u, v - u⟫ₘ / 2`. -/
