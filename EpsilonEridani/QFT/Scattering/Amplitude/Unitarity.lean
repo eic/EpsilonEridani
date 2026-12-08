@@ -120,6 +120,10 @@ theorem phaseSpaceMatrix_apply_of_ne (ρ : n → ℝ) {i j : n} (h : i ≠ j) :
 theorem isHermitian_phaseSpaceMatrix (ρ : n → ℝ) : (phaseSpaceMatrix ρ).IsHermitian :=
   isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ conj_ofReal _)
 
+@[simp]
+theorem conjTranspose_phaseSpaceMatrix (ρ : n → ℝ) : (phaseSpaceMatrix ρ)ᴴ = phaseSpaceMatrix ρ :=
+  (isHermitian_phaseSpaceMatrix ρ).eq
+
 /-- The diagonal matrix `√ρ` of the square roots of the phase-space factors of the open channels
 `n`. For non-negative factors it squares to the phase-space matrix
 (`sqrtPhaseSpaceMatrix_mul_self`). -/
@@ -147,6 +151,11 @@ theorem sqrtPhaseSpaceMatrix_apply_of_ne (ρ : n → ℝ) {i j : n} (h : i ≠ j
 /-- The matrix `√ρ` is Hermitian, its diagonal entries being real. -/
 theorem isHermitian_sqrtPhaseSpaceMatrix (ρ : n → ℝ) : (sqrtPhaseSpaceMatrix ρ).IsHermitian :=
   isHermitian_phaseSpaceMatrix _
+
+@[simp]
+theorem conjTranspose_sqrtPhaseSpaceMatrix (ρ : n → ℝ) :
+    (sqrtPhaseSpaceMatrix ρ)ᴴ = sqrtPhaseSpaceMatrix ρ :=
+  (isHermitian_sqrtPhaseSpaceMatrix ρ).eq
 
 variable [Fintype n]
 
@@ -196,7 +205,7 @@ theorem sMatrix_apply_of_ne (ρ : n → ℝ) (T : Matrix n n ℂ) {i j : n} (h :
 theorem conjTranspose_sMatrix (ρ : n → ℝ) (T : Matrix n n ℂ) :
     (sMatrix ρ T)ᴴ = sMatrix ρ (-Tᴴ) := by
   simp only [sMatrix_def, conjTranspose_add, conjTranspose_one, conjTranspose_smul,
-    conjTranspose_mul, (isHermitian_sqrtPhaseSpaceMatrix ρ).eq, star_mul', star_ofNat, star_def,
+    conjTranspose_mul, conjTranspose_sqrtPhaseSpaceMatrix, star_mul', star_ofNat, star_def,
     conj_I, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
   module
 
@@ -275,7 +284,7 @@ theorem sMatrix_mem_unitaryGroup_iff_isHermitian {ρ : n → ℝ} (hρ : ∀ i, 
     sMatrix ρ T ∈ unitaryGroup n ℂ ↔ (T⁻¹ + I • phaseSpaceMatrix ρ).IsHermitian := by
   rw [sMatrix_mem_unitaryGroup_iff_inv hρ hT, isHermitian_iff_isSelfAdjoint, isSelfAdjoint_iff,
     star_eq_conjTranspose, conjTranspose_add, conjTranspose_smul,
-    (isHermitian_phaseSpaceMatrix ρ).eq, star_def, conj_I]
+    conjTranspose_phaseSpaceMatrix, star_def, conj_I]
   constructor <;> intro h <;> linear_combination (norm := module) -h
 
 /-! ### A single elastic channel -/
