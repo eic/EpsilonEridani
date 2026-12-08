@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Nondegenerate
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 public import Mathlib.LinearAlgebra.Alternating.Curry
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import EpsilonEridani.Mathematics.Data.Fin.VecNotation
