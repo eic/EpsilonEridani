@@ -57,7 +57,8 @@ in `(0, 1]`, and the two round trips are the identity.
   in terms of the per-nucleon moment integrals over `(0, A]`.
 * `NuclearPdf.mellinMoment_zero_perNucleus`, `NuclearPdf.mellinMoment_one_perNucleus`: the
   number and momentum moments in the two conventions.
-* `NuclearPdf.perNucleus_eq_perNucleon`: for a free nucleon the two conventions coincide.
+* `NuclearPdf.perNucleus_eq_perNucleon_of_massNumber_eq_one`: for a free nucleon the two
+  conventions coincide.
 
 ## References
 
@@ -120,7 +121,8 @@ theorem perNucleus_eq_zero_of_notMem (i : Flavor) (xA Q2 : ℝ)
     mul_zero]
 
 /-- For a free nucleon, `A = 1`, the per-nucleus and per-nucleon densities coincide. -/
-theorem perNucleus_eq_perNucleon (h : nuc.massNumber = 1) : f.perNucleus = f.perNucleon := by
+theorem perNucleus_eq_perNucleon_of_massNumber_eq_one (h : nuc.massNumber = 1) :
+    f.perNucleus = f.perNucleon := by
   funext i xA Q2
   simp [h]
 
