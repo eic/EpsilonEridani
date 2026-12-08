@@ -5,7 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Asymptotics.Inv
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional
+public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
 
 /-!
@@ -64,6 +66,12 @@ converges.
   part on `(0, 1]` and of the test function there together with its value `φ 1`.
 * `KernelForm.pairing_smul`, `KernelForm.moment_smul`: the pairing is homogeneous in the kernel, for
   the action of `ℝ` on kernels.
+* `KernelForm.isBigO_moment_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv`:
+  if the natural moments of the regular part are `O(1/N)`, the moment is
+  `-p (log N + γ_E) + d + O(1/N)` as `N → ∞` through the natural numbers, with `γ_E` the
+  Euler–Mascheroni constant.
+* `KernelForm.isBigO_moment_add_plusCoeff_mul_log_one`: an expansion
+  `P.moment N = -p (log N + γ_E) + d + O(1)` has leading behaviour `P.moment N = -p log N + O(1)`.
 
 ## References
 
@@ -249,6 +257,57 @@ theorem pairing_smul (c : ℝ) (P : KernelForm) (φ : ℝ → ℝ) :
 @[simp]
 theorem moment_smul (c : ℝ) (P : KernelForm) (N : ℝ) : (c • P).moment N = c * P.moment N :=
   pairing_smul c P _
+
+/-! ### Large-`N` behaviour of the moments -/
+
+section LargeN
+
+open Filter Asymptotics
+
+/-- **The large-`N` expansion of a kernel's moments.** If the moments `∫₀¹ r z z ^ n dz` of the
+regular part `r` are `O(1/n)`, then `P.moment N = -p (log N + γ_E) + d + O(1/N)` as `N → ∞`
+through the natural numbers, with `p` the coefficient of `[1 / (1 - z)]₊`, `d` that of
+`δ(1 - z)`, and `γ_E` the Euler–Mascheroni constant: the plus part contributes `-p S₁(N - 1)`,
+which grows like `-p log N`. -/
+theorem isBigO_moment_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv
+    (P : KernelForm)
+    (hr : (fun n : ℕ => ∫ z in (0 : ℝ)..1, P.regular z * z ^ n) =O[atTop]
+      fun n : ℕ => (n : ℝ)⁻¹) :
+    (fun N : ℕ => P.moment N + P.plusCoeff * (Real.log N + Real.eulerMascheroniConstant) -
+      P.deltaCoeff) =O[atTop] fun N : ℕ => (N : ℝ)⁻¹ := by
+  -- The regular moment at `N - 1` is `O(1/(N - 1)) = O(1/N)`.
+  have hr' : (fun N : ℕ => ∫ z in (0 : ℝ)..1, P.regular z * z ^ (N - 1)) =O[atTop]
+      fun N : ℕ => (N : ℝ)⁻¹ := by
+    refine (hr.comp_tendsto (tendsto_sub_atTop_nat 1)).trans
+      ((isBigO_natCast_add_inv_inv (-1)).congr' ?_ EventuallyEq.rfl)
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    simp only [Function.comp_apply, Nat.cast_sub hN, Nat.cast_one, sub_eq_add_neg]
+  -- `P.moment N = r_{N-1} - p S₁(N - 1) + d` and `S₁(N - 1) = S₁(N) - 1/N`.
+  refine ((hr'.sub (isBigO_harmonic_sub_log_sub_eulerMascheroniConstant_inv.const_mul_left
+    P.plusCoeff)).add ((isBigO_refl (fun N : ℕ => (N : ℝ)⁻¹) atTop).const_mul_left
+    P.plusCoeff)).congr' ?_ EventuallyEq.rfl
+  filter_upwards [eventually_ne_atTop 0] with N hN
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN
+  push_cast
+  rw [moment_natCast_add_one, pairing_pow, harmonic_succ]
+  push_cast
+  ring
+
+/-- **The leading large-`N` behaviour of a kernel's moments.** If
+`P.moment N = -p (log N + γ_E) + d + O(1)` as `N → ∞` through the natural numbers, with `p` the
+coefficient of `[1 / (1 - z)]₊`, `d` that of `δ(1 - z)` and `γ_E` the Euler–Mascheroni constant,
+then `P.moment N = -p log N + O(1)`: the constant `-p γ_E + d` is absorbed into the remainder. The
+`O(1/N)` expansion
+`isBigO_moment_add_plusCoeff_mul_log_add_eulerMascheroniConstant_sub_deltaCoeff_inv` supplies the
+hypothesis. -/
+theorem isBigO_moment_add_plusCoeff_mul_log_one (P : KernelForm)
+    (h : (fun N : ℕ => P.moment N + P.plusCoeff * (Real.log N + Real.eulerMascheroniConstant) -
+      P.deltaCoeff) =O[atTop] fun _ : ℕ => (1 : ℝ)) :
+    (fun N : ℕ => P.moment N + P.plusCoeff * Real.log N) =O[atTop] fun _ : ℕ => (1 : ℝ) :=
+  (h.add (isBigO_const_const (P.deltaCoeff - P.plusCoeff * Real.eulerMascheroniConstant) one_ne_zero
+      atTop)).congr_left fun N => by ring
+
+end LargeN
 
 end KernelForm
 

@@ -5,7 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
+public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
+public import EpsilonEridani.Particles.OnShellPair
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 
 /-!
 # Off-forward kinematics and the minimal momentum transfer
@@ -16,16 +19,17 @@ module defines the hadron-side variables and proves the kinematic constraint tha
 `t`.
 
 The data (`OffForwardKinematics d M`) are two on-shell momenta `p`, `p'` of a hadron of mass `M`
-in `d + 1`-dimensional Minkowski space and a light-like vector `n`; the plus-component of a
-momentum `a` is `a⁺ = ⟪n, a⟫ₘ`, and both hadrons carry positive plus-momentum. The derived
-variables are
+in `d + 1`-dimensional Minkowski space (an `EpsilonEridani.Particles.OnShellPair d M`, which it
+extends) and a light-like vector `n`; the plus-component of a momentum `a` is `a⁺ = ⟪n, a⟫ₘ`,
+and both hadrons carry positive plus-momentum. The derived variables are
 
-* the average momentum `P = (p + p') / 2` and the momentum transfer `Δ = p' - p`,
-* the invariant `tMom = t = Δ²`,
+* the average momentum `P = (p + p') / 2` and the momentum transfer `Δ = p' - p`, with the
+  invariant `tMom = t = Δ²`, inherited from `OnShellPair` together with the pairings
+  `P · Δ = 0`, `P² = M² - t / 4`, `p · p' = M² - t / 2`, `p · Δ = -t / 2` and `p' · Δ = t / 2`,
 * the skewness `ξ = -Δ⁺ / (2 P⁺)`, so that `p⁺ = (1 + ξ) P⁺` and `p'⁺ = (1 - ξ) P⁺`.
 
 The Minkowski pairings among these vectors are stated once, with the arguments in the order
-`n`, `p`, `p'`, `P`, `Δ`, `w` (for instance `minkowskiProduct_p_delta_eq` and
+`n`, `P`, `p`, `p'`, `Δ`, `w` (for instance `OnShellPair.minkowskiProduct_p_delta_eq` and
 `minkowskiProduct_delta_deltaOrthN_eq`); the other order follows from
 `Lorentz.Vector.minkowskiProduct_symm`. Since `simp` cannot reorient a pairing, these one-sided
 pairings are rewrite lemmas, not `@[simp]`. The exceptions are the squares, such as
@@ -59,6 +63,21 @@ namespace, and `physicalRegion M` is the domain over which those two arguments a
 The skewness here is the light-cone variable of the hadronic transition alone. The variable
 `ExclKinematics.xiSkew` of `EpsilonEridani.QFT.Scattering.DIS.Exclusive.Kinematics.Basic` is a
 different invariant, built from the photon momenta of the exclusive process.
+
+The bridge to the light-front components of
+`EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront` is stated in the
+`OffForwardKinematics` namespace: `OffForwardKinematics.ofLightFrontMomenta` is the off-forward
+kinematics of two on-shell hadron momenta with positive plus components along the light-like
+direction `ofLightFront 0 1 0` that defines them, whose pairings are the light-front plus
+components (`OffForwardKinematics.minkowskiProduct_n_ofLightFrontMomenta`), and, for a
+light-like direction with `⟪n, q⟫ₘ = c q⁺` (equivalently `n = ofLightFront 0 c 0`,
+`EpsilonEridani.LightFront.minkowskiProduct_eq_mul_plusComponent_forall_iff`), the scale times
+`P⁺` is positive (`OffForwardKinematics.scale_mul_plusComponent_avgMomentum_pos`), so the scale is
+non-zero
+(`OffForwardKinematics.scale_ne_zero_of_minkowskiProduct_n_eq_mul_plusComponent`), the average
+momentum has non-zero plus component (`OffForwardKinematics.plusComponent_avgMomentum_ne_zero`)
+and the vector `w = Δ + 2 ξ P` has vanishing plus component
+(`OffForwardKinematics.plusComponent_deltaOrthN_eq_zero`).
 
 ## References
 
@@ -106,14 +125,14 @@ lemma tZero_neg_left (M ξ : ℝ) : tZero (-M) ξ = tZero M ξ := by
 
 /-- The minimal momentum transfer is non-positive in the physical range `|ξ| < 1`. -/
 lemma tZero_nonpos (M : ℝ) {ξ : ℝ} (hξ : |ξ| < 1) : tZero M ξ ≤ 0 := by
-  have h : 0 < 1 - ξ ^ 2 := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one ξ).mpr hξ)
+  have h : 0 < 1 - ξ ^ 2 := one_sub_sq_pos hξ
   rw [tZero]
   exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg (ξ * M)]) h.le
 
 /-- At non-zero mass and non-zero skewness `|ξ| < 1` the minimal momentum transfer is negative,
 `t₀(ξ) < 0`. -/
 lemma tZero_neg {M ξ : ℝ} (hM : M ≠ 0) (hξ0 : ξ ≠ 0) (hξ : |ξ| < 1) : tZero M ξ < 0 := by
-  have h : 0 < 1 - ξ ^ 2 := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one ξ).mpr hξ)
+  have h : 0 < 1 - ξ ^ 2 := one_sub_sq_pos hξ
   have hξM : 0 < ξ ^ 2 * M ^ 2 := by positivity
   rw [tZero_def]
   exact div_neg_of_neg_of_pos (by linarith) h
@@ -121,7 +140,7 @@ lemma tZero_neg {M ξ : ℝ} (hM : M ≠ 0) (hξ0 : ξ ≠ 0) (hξ : |ξ| < 1) :
 /-- For `|ξ| < 1`, `t ≤ t₀(ξ)` is equivalent to `(1 - ξ²) t + 4 ξ² M² ≤ 0`. -/
 lemma le_tZero_iff (M : ℝ) {ξ : ℝ} (hξ : |ξ| < 1) (t : ℝ) :
     t ≤ tZero M ξ ↔ (1 - ξ ^ 2) * t + 4 * ξ ^ 2 * M ^ 2 ≤ 0 := by
-  have h : 0 < 1 - ξ ^ 2 := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one ξ).mpr hξ)
+  have h : 0 < 1 - ξ ^ 2 := one_sub_sq_pos hξ
   simp only [tZero_def M ξ, le_div_iff₀ h]
   constructor <;> intro h' <;> linarith
 
@@ -143,17 +162,9 @@ lemma physicalRegion_nonempty (M : ℝ) : (physicalRegion M).Nonempty :=
 plus-momenta `a⁺ = ⟪n, a⟫ₘ`. Both hadrons are on their mass shell and carry positive
 plus-momentum. -/
 @[ext]
-structure OffForwardKinematics (d : ℕ) (M : ℝ) where
-  /-- The incoming hadron momentum. -/
-  p : Vector d
-  /-- The outgoing hadron momentum. -/
-  pPrime : Vector d
+structure OffForwardKinematics (d : ℕ) (M : ℝ) extends OnShellPair d M where
   /-- The light-like direction defining plus-momenta. -/
   n : Vector d
-  /-- The incoming hadron is on its mass shell. -/
-  minkowskiProduct_p_self : ⟪p, p⟫ₘ = M ^ 2
-  /-- The outgoing hadron is on its mass shell. -/
-  minkowskiProduct_pPrime_self : ⟪pPrime, pPrime⟫ₘ = M ^ 2
   /-- The direction `n` is light-like. -/
   minkowskiProduct_n_self : ⟪n, n⟫ₘ = 0
   /-- The incoming hadron has positive plus-momentum. -/
@@ -163,24 +174,11 @@ structure OffForwardKinematics (d : ℕ) (M : ℝ) where
 
 namespace OffForwardKinematics
 
-attribute [simp] minkowskiProduct_p_self minkowskiProduct_pPrime_self minkowskiProduct_n_self
+open OnShellPair
+
+attribute [simp] minkowskiProduct_n_self
 
 variable {d : ℕ} {M : ℝ} (K : OffForwardKinematics d M)
-
-/-- The average hadron momentum `P = (p + p') / 2`. -/
-def avgMomentum : Vector d := (2⁻¹ : ℝ) • (K.p + K.pPrime)
-
-lemma avgMomentum_def : K.avgMomentum = (2⁻¹ : ℝ) • (K.p + K.pPrime) := (rfl)
-
-/-- The momentum transfer `Δ = p' - p`. -/
-def delta : Vector d := K.pPrime - K.p
-
-lemma delta_def : K.delta = K.pPrime - K.p := (rfl)
-
-/-- The invariant momentum transfer `t = Δ²`. -/
-def tMom : ℝ := ⟪K.delta, K.delta⟫ₘ
-
-lemma tMom_def : K.tMom = ⟪K.delta, K.delta⟫ₘ := (rfl)
 
 /-- The skewness `ξ = -Δ⁺ / (2 P⁺)`, with plus-components taken along `n`. -/
 def skewness : ℝ := -⟪K.n, K.delta⟫ₘ / (2 * ⟪K.n, K.avgMomentum⟫ₘ)
@@ -196,14 +194,6 @@ def deltaOrthN : Vector d := K.delta + (2 * K.skewness) • K.avgMomentum
 
 lemma deltaOrthN_def : K.deltaOrthN = K.delta + (2 * K.skewness) • K.avgMomentum :=
   (rfl)
-
-lemma p_eq_avgMomentum_sub : K.p = K.avgMomentum - (2⁻¹ : ℝ) • K.delta := by
-  simp only [avgMomentum_def, delta_def]
-  module
-
-lemma pPrime_eq_avgMomentum_add : K.pPrime = K.avgMomentum + (2⁻¹ : ℝ) • K.delta := by
-  simp only [avgMomentum_def, delta_def]
-  module
 
 lemma minkowskiProduct_n_avgMomentum_eq :
     ⟪K.n, K.avgMomentum⟫ₘ = (⟪K.n, K.p⟫ₘ + ⟪K.n, K.pPrime⟫ₘ) / 2 := by
@@ -246,59 +236,8 @@ lemma minkowskiProduct_n_pPrime_eq :
 
 /-- Positivity of both plus-momenta bounds the skewness: `|ξ| < 1`. -/
 lemma abs_skewness_lt_one : |K.skewness| < 1 := by
-  have hp := K.minkowskiProduct_n_p_pos
-  have hp' := K.minkowskiProduct_n_pPrime_pos
-  have h : 0 < ⟪K.n, K.p⟫ₘ + ⟪K.n, K.pPrime⟫ₘ := add_pos hp hp'
-  simp only [skewness_eq_div, abs_lt]
-  constructor
-  · rw [lt_div_iff₀ h]
-    linarith
-  · rw [div_lt_one h]
-    linarith
-
-/-- For an elastic transition the average momentum is orthogonal to the transfer, `P · Δ = 0`. -/
-@[simp]
-lemma minkowskiProduct_avgMomentum_delta_eq_zero : ⟪K.avgMomentum, K.delta⟫ₘ = 0 := by
-  have h : ⟪K.avgMomentum, K.delta⟫ₘ = (⟪K.pPrime, K.pPrime⟫ₘ - ⟪K.p, K.p⟫ₘ) / 2 := by
-    simp only [avgMomentum_def, delta_def, map_smul, map_add, map_sub, _root_.smul_apply,
-      _root_.add_apply, smul_eq_mul]
-    rw [minkowskiProduct_symm K.pPrime K.p]
-    ring
-  simp [h, K.minkowskiProduct_p_self, K.minkowskiProduct_pPrime_self]
-
-/-- For an elastic transition the transfer is orthogonal to the average momentum, `Δ · P = 0`. -/
-@[simp]
-lemma minkowskiProduct_delta_avgMomentum_eq_zero : ⟪K.delta, K.avgMomentum⟫ₘ = 0 := by
-  rw [minkowskiProduct_symm]
-  simp
-
-/-- The invariant mass squared of the average momentum, `P² = M² - t / 4`. -/
-@[simp]
-lemma minkowskiProduct_avgMomentum_self_eq :
-    ⟪K.avgMomentum, K.avgMomentum⟫ₘ = M ^ 2 - K.tMom / 4 := by
-  have h := K.minkowskiProduct_p_self
-  rw [p_eq_avgMomentum_sub, minkowskiProduct_sub_self, map_smul, smul_eq_mul,
-    minkowskiProduct_smul_self, K.minkowskiProduct_avgMomentum_delta_eq_zero] at h
-  rw [tMom_def]
-  linarith
-
-/-- The product of the two hadron momenta is `p · p' = M² - t / 2`. -/
-lemma minkowskiProduct_p_pPrime_eq : ⟪K.p, K.pPrime⟫ₘ = M ^ 2 - K.tMom / 2 := by
-  have h := minkowskiProduct_sub_self K.pPrime K.p
-  rw [← delta_def, ← tMom_def, K.minkowskiProduct_p_self, K.minkowskiProduct_pPrime_self,
-    minkowskiProduct_symm K.pPrime K.p] at h
-  linarith
-
-/-- The incoming momentum paired with the transfer is `p · Δ = -t / 2`. -/
-lemma minkowskiProduct_p_delta_eq : ⟪K.p, K.delta⟫ₘ = -K.tMom / 2 := by
-  simp only [delta_def, map_sub, minkowskiProduct_p_pPrime_eq, K.minkowskiProduct_p_self]
-  ring
-
-/-- The outgoing momentum paired with the transfer is `p' · Δ = t / 2`. -/
-lemma minkowskiProduct_pPrime_delta_eq : ⟪K.pPrime, K.delta⟫ₘ = K.tMom / 2 := by
-  simp only [delta_def, map_sub, minkowskiProduct_symm K.pPrime K.p, minkowskiProduct_p_pPrime_eq,
-    K.minkowskiProduct_pPrime_self]
-  ring
+  rw [skewness_eq_div]
+  exact abs_sub_div_add_lt_one K.minkowskiProduct_n_p_pos K.minkowskiProduct_n_pPrime_pos
 
 /-- The plus-component of the momentum transfer is `Δ⁺ = -2 ξ P⁺`. -/
 lemma minkowskiProduct_n_delta_eq :
@@ -418,7 +357,7 @@ theorem exists_of_mem_physicalRegion (hd : 2 ≤ d) {q : ℝ × ℝ} (hq : q ∈
     simp only [hp₀, hp₀', hv]
     linear_combination -2 * (1 + ξ ^ 2) * hA2B2 - 2 * (1 + ξ ^ 2) * hm2 - (1 / 2 : ℝ) * hD
   let K₀ : OffForwardKinematics d M :=
-    ⟨p₀, p₀', n₀, hp, hp', hnn, by rw [hnp]; linarith, by rw [hnp']; linarith⟩
+    ⟨⟨p₀, p₀', hp, hp'⟩, n₀, hnn, by rw [hnp]; linarith, by rw [hnp']; linarith⟩
   have hnpK : ⟪K₀.n, K₀.p⟫ₘ = 1 + ξ := hnp
   have hnpK' : ⟪K₀.n, K₀.pPrime⟫ₘ = 1 - ξ := hnp'
   refine ⟨K₀, ?_, ?_⟩
@@ -447,6 +386,91 @@ theorem isGreatest_tZero (hd : 2 ≤ d) {ξ : ℝ} (hξ : |ξ| < 1) :
   refine ⟨exists_of_mem_physicalRegion hd (q := (ξ, tZero M ξ)) ⟨hξ, le_rfl⟩, ?_⟩
   rintro t ⟨K, rfl, rfl⟩
   exact K.tMom_le_tZero
+
+end OffForwardKinematics
+
+/-! ### Off-forward kinematics of light-front momenta -/
+
+namespace OffForwardKinematics
+
+open EpsilonEridani.LightFront
+
+variable {M : ℝ}
+
+/-- The off-forward kinematics of two on-shell hadron momenta `p`, `p'` of mass `M` with positive
+plus components, with the light-like direction `ofLightFront 0 1 0`, which defines the light-front
+plus component, `⟪ofLightFront 0 1 0, q⟫ₘ = q⁺` (`minkowskiProduct_ofLightFront_left`). -/
+def ofLightFrontMomenta {p p' : Lorentz.Vector 3} (hp : ⟪p, p⟫ₘ = M ^ 2)
+    (hp' : ⟪p', p'⟫ₘ = M ^ 2) (hpos : 0 < plusComponent p) (hpos' : 0 < plusComponent p') :
+    OffForwardKinematics 3 M where
+  p := p
+  pPrime := p'
+  n := ofLightFront 0 1 0
+  minkowskiProduct_p_self := hp
+  minkowskiProduct_pPrime_self := hp'
+  minkowskiProduct_n_self := by simp
+  minkowskiProduct_n_p_pos := by simpa using hpos
+  minkowskiProduct_n_pPrime_pos := by simpa using hpos'
+
+section
+
+variable {p p' : Lorentz.Vector 3} (hp : ⟪p, p⟫ₘ = M ^ 2) (hp' : ⟪p', p'⟫ₘ = M ^ 2)
+  (hpos : 0 < plusComponent p) (hpos' : 0 < plusComponent p')
+
+@[simp]
+lemma p_ofLightFrontMomenta : (ofLightFrontMomenta hp hp' hpos hpos').p = p := (rfl)
+
+@[simp]
+lemma pPrime_ofLightFrontMomenta : (ofLightFrontMomenta hp hp' hpos hpos').pPrime = p' := (rfl)
+
+/-- The light-like direction of `ofLightFrontMomenta`. It is not a `simp` lemma: with it in
+the simp set, the pairing `⟪(ofLightFrontMomenta ..).n, q⟫ₘ` is rewritten through this lemma
+before `minkowskiProduct_n_ofLightFrontMomenta` can fire, which would take that lemma out of
+simp-normal form. -/
+lemma n_ofLightFrontMomenta : (ofLightFrontMomenta hp hp' hpos hpos').n = ofLightFront 0 1 0 :=
+  (rfl)
+
+/-- The light-like direction of `ofLightFrontMomenta` pairs with any four-momentum `q` to its
+light-front plus component: `⟪(ofLightFrontMomenta ..).n, q⟫ₘ = q⁺`. This is the defining
+property of that direction, and it is the hypothesis `⟪n, q⟫ₘ = c q⁺` of
+`scale_ne_zero_of_minkowskiProduct_n_eq_mul_plusComponent`, `plusComponent_avgMomentum_ne_zero`
+and `plusComponent_deltaOrthN_eq_zero` at scale `c = 1`. -/
+@[simp]
+lemma minkowskiProduct_n_ofLightFrontMomenta (q : Lorentz.Vector 3) :
+    ⟪(ofLightFrontMomenta hp hp' hpos hpos').n, q⟫ₘ = plusComponent q := by
+  simp [n_ofLightFrontMomenta]
+
+end
+
+variable (F : OffForwardKinematics 3 M) {c : ℝ}
+
+/-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
+`⟪n, q⟫ₘ = c q⁺`, the product of the scale with the plus component of the average momentum is
+positive. -/
+lemma scale_mul_plusComponent_avgMomentum_pos (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) :
+    0 < c * plusComponent F.avgMomentum := by
+  rw [← hn]
+  exact F.minkowskiProduct_n_avgMomentum_pos
+
+/-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
+`⟪n, q⟫ₘ = c q⁺`, the scale is non-zero. -/
+lemma scale_ne_zero_of_minkowskiProduct_n_eq_mul_plusComponent
+    (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) : c ≠ 0 :=
+  left_ne_zero_of_mul (F.scale_mul_plusComponent_avgMomentum_pos hn).ne'
+
+/-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
+`⟪n, q⟫ₘ = c q⁺`, the average momentum has non-zero light-front plus component. -/
+lemma plusComponent_avgMomentum_ne_zero (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) :
+    plusComponent F.avgMomentum ≠ 0 :=
+  right_ne_zero_of_mul (F.scale_mul_plusComponent_avgMomentum_pos hn).ne'
+
+/-- If the light-like direction `n` defines the light-front plus component up to a scale `c`,
+`⟪n, q⟫ₘ = c q⁺`, the vector `w = Δ + 2 ξ P` has vanishing light-front plus component. -/
+lemma plusComponent_deltaOrthN_eq_zero (hn : ∀ q, ⟪F.n, q⟫ₘ = c * plusComponent q) :
+    plusComponent F.deltaOrthN = 0 := by
+  have h := F.minkowskiProduct_n_deltaOrthN_eq_zero
+  rw [hn, mul_eq_zero] at h
+  exact h.resolve_left (F.scale_ne_zero_of_minkowskiProduct_n_eq_mul_plusComponent hn)
 
 end OffForwardKinematics
 

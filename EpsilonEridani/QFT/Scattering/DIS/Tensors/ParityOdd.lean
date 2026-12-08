@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
 
 /-!
 # The parity-odd part of the hadronic tensor
@@ -41,10 +41,10 @@ The parity-odd sector is governed instead by `IsProperLorentzCovariant` (from
   alternating and conserved on every space, and properly covariant on every space with a basis
   of four vectors (`parityOddAssumptions_aOfAlt`).
 
-The kinematic hypotheses come from `Tensors.Basic`: `SpectatorPair` (two non-null, mutually
-orthogonal spectator directions `e₁`, `e₂`), `SpectatorPlane` (a `SpectatorPair` completing
-`p_T`, `q` to a frame of `V`) and `SpectatorSplitting` (every vector splits into `p_T`, `q`
-and spectator parts), together with the determinant-one half-turn `exists_half_turn`. A
+`SpectatorPair` (two non-null, mutually orthogonal spectator directions `e₁`, `e₂`),
+`SpectatorPlane` (a `SpectatorPair` completing `p_T`, `q` to a frame of `V`) and the
+determinant-one half-turn `exists_half_turn` come from `Tensors.Spectators`; `SpectatorSplitting`
+(every vector splits into `p_T`, `q` and spectator parts) stays in `Tensors.Basic`. A
 `SpectatorPlane` is the only place where four-dimensionality enters the hypotheses on the
 tensor `W`; the canonical structure `A` needs an alternating four-form — and, for its proper
 covariance, a basis of four vectors — separately.
@@ -176,14 +176,10 @@ lemma apply_eq_mul_apply_e₁_e₂ (hSymm : g.IsSymm) (hP : SpectatorPair g K)
     W (a • pTransverse g K + b • K.q + c₁ • hP.e₁ + c₂ • hP.e₂)
         (a' • pTransverse g K + b' • K.q + d₁ • hP.e₁ + d₂ • hP.e₂) =
       (c₁ * d₂ - c₂ * d₁) * W hP.e₁ hP.e₂ := by
-  obtain ⟨f, hf, hdet, hf₁, hf₂⟩ := hP.exists_half_turn hSymm
-  have h₁ := hW.proper_covariant.apply_pTransverse_eq_zero_of_apply_eq_neg hf hdet hf₁
-  have h₂ := hW.proper_covariant.apply_pTransverse_eq_zero_of_apply_eq_neg hf hdet hf₂
-  have h₁' : W hP.e₁ (pTransverse g K) = 0 := hW.isAlt.isRefl.eq_zero h₁
-  have h₂' : W hP.e₂ (pTransverse g K) = 0 := hW.isAlt.isRefl.eq_zero h₂
   have h₂₁ : W hP.e₂ hP.e₁ = -W hP.e₁ hP.e₂ := (hW.isAlt.neg_eq _ _).symm
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-    hW.conserved_left, hW.conserved_right, hW.isAlt.self_eq_zero, h₁, h₂, h₁', h₂', h₂₁]
+  rw [hW.proper_covariant.apply_eq_of_spectatorPair hSymm hP hW.conserved_left
+    hW.conserved_right]
+  simp only [hW.isAlt.self_eq_zero, h₂₁]
   ring
 
 /-- **A parity-odd tensor annihilates `p_T` under a `SpectatorPlane`.** In the frame `p_T`, `q`,
@@ -384,7 +380,8 @@ lemma parityOddAssumptions_aOfAlt (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] �
 /-!
 ## A four-dimensional witness
 
-On Minkowski space `ℝ⁴` with `p = (1, 0, 0, -4/5)` and `q = (0, 0, 0, 1)`, the contraction
+On Minkowski space `ℝ⁴`, with the form `Kinematics.Witness.gFour`, `p = (1, 0, 0, -4/5)`
+and `q = (0, 0, 0, 1)`, the contraction
 `ε(·, ·, p, q)` of the determinant is a non-zero parity-odd tensor, and the two remaining
 coordinate directions form a `SpectatorPlane`. The kinematics are non-degenerate —
 `p·q = 4/5`, `Q² = 1` and `x_Bj = 5/8` — so the DIS invariants are defined there. The
@@ -400,20 +397,7 @@ section are stated about it directly.
 
 namespace Witness
 
-/-- The `+---` Minkowski form on `ℝ⁴`: `g v w = v₀w₀ - v₁w₁ - v₂w₂ - v₃w₃`. -/
-def gFour : Bilin (Fin 4 → ℝ) :=
-  Matrix.toBilin' (Matrix.diagonal ![1, -1, -1, -1])
-
-@[simp] lemma gFour_apply (v w : Fin 4 → ℝ) :
-    gFour v w = v 0 * w 0 - v 1 * w 1 - v 2 * w 2 - v 3 * w 3 := by
-  simp only [gFour, Matrix.toBilin'_apply', dotProduct, Matrix.mulVec_diagonal,
-    Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, one_mul,
-    neg_mul, mul_neg]
-  ring
-
-/-- `gFour` is symmetric. -/
-lemma gFour_isSymm : gFour.IsSymm :=
-  Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isSymm_diagonal _)
+open Kinematics.Witness (gFour gFour_apply gFour_isSymm)
 
 /-- Witness kinematics on `ℝ⁴`: timelike `p = (1, 0, 0, -4/5)` and spacelike
 `q = (0, 0, 0, 1)`. The invariants are non-degenerate: `Q² = 1`, `p·q = 4/5` and `x_Bj = 5/8`,
@@ -441,7 +425,7 @@ noncomputable def kFour : DisKinematics (Fin 4 → ℝ) where
 `q`-component of `p` is exactly cancelled. -/
 @[simp] lemma pTransverse_kFour : pTransverse gFour kFour = ![1, 0, 0, 0] := by
   ext i
-  fin_cases i <;> simp [pTransverse]
+  fin_cases i <;> simp [pTransverse_eq_sub_smul]
 
 /-- The parity-odd structure `ε(v, w, p, q)` of the witness kinematics on `ℝ⁴`: `aOfAlt` at
 the volume form of the standard basis `Pi.basisFun ℝ (Fin 4)`, whose contraction with
