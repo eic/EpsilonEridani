@@ -192,7 +192,7 @@ theorem sMatrix_zero (ρ : n → ℝ) : sMatrix ρ 0 = 1 := by
 theorem sMatrix_apply (ρ : n → ℝ) (T : Matrix n n ℂ) (i j : n) :
     sMatrix ρ T i j = (if i = j then 1 else 0) + 2 * I * √(ρ i) * T i j * √(ρ j) := by
   rw [sMatrix_def, sqrtPhaseSpaceMatrix_def, phaseSpaceMatrix_def, Matrix.add_apply,
-    Matrix.smul_apply, mul_diagonal, diagonal_mul, smul_eq_mul, one_apply]
+    Matrix.smul_apply, mul_diagonal, diagonal_mul, smul_eq_mul, Matrix.one_apply]
   ring
 
 /-- An off-diagonal entry of the S-matrix is `2 i √ρᵢ Tᵢⱼ √ρⱼ`. -/
