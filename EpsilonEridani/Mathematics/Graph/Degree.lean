@@ -77,8 +77,8 @@ theorem degree_eq_zero_of_notMem {x : α} (hx : x ∉ V(G)) : G.degree x = 0 := 
   rw [degree, incidenceCount_def, hinc, hloop]
   simp
 
-/-- The contribution of one edge to the degrees: summed over a finite set containing its ends,
-the number of incidences plus the number of self-loop incidences is two. -/
+/-- The contribution of one edge to the degrees: summed over a finite set containing the vertex
+set, the number of incidences plus the number of self-loop incidences is two. -/
 theorem sum_inc_add_isLoopAt_eq_two [∀ e x, Decidable (G.Inc e x)]
     [∀ e x, Decidable (G.IsLoopAt e x)] {s : Finset α} (hs : V(G) ⊆ s) {e : β}
     (he : e ∈ E(G)) :
