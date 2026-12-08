@@ -1,0 +1,225 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.AccessMethods
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.BeamConfiguration
+
+/-!
+# The reconstruction methods in the collider frame
+
+The electron, hadronic and Sigma methods of `Kinematics.AccessMethods` are defined covariantly,
+by contracting measured momenta with the target momentum `p` and the incoming lepton momentum `k`.
+In practice they are quoted as expressions in the beam energies and in the energies, longitudinal
+momenta and polar angles of the final state in the collider frame. This module proves that the
+covariant definitions reduce to those expressions when `k` and `p` are the massless beams
+`BeamConfiguration.leptonBeam` and `BeamConfiguration.hadronBeam` of a beam configuration `b`, with
+the hadron beam along `+z`.
+
+In the collider frame a momentum `v` has `E - p_z = √2 v⁻` and `E + p_z = √2 v⁺` in terms of its
+light-cone components, and transverse momentum squared `transverseMomentumSq b.frame v`; a
+massless momentum of positive energy `E` and polar angle `θ` (`lightConeAngle`) has
+`E (1 ∓ cos θ) = E ∓ p_z` (`energy_lightConeFrame_mul_one_sub_cos_lightConeAngle`). Since `v ↦ v⁻`
+is linear, `√2 p_X⁻` for a hadronic final state `p_X = ∑_h p_h` is the sum `∑_h (E_h - p_{z,h})`
+over the hadrons.
+
+## Main statements
+
+* `BeamConfiguration.electronMethod_Q2_leptonBeam_hadronBeam`,
+  `BeamConfiguration.electronMethod_y_leptonBeam_hadronBeam`: for any scattered lepton `k'`,
+  `Q²_e = 2 E_e (E' + p'_z) - k'²` and `y_e = 1 - (E' - p'_z) / (2 E_e)`.
+* `BeamConfiguration.electronMethod_leptonBeam_hadronBeam_of_massless`: for a massless scattered
+  lepton of energy `E'` and polar angle `θ`,
+  `Q²_e = 2 E_e E' (1 + cos θ)`, `y_e = 1 - E' (1 - cos θ) / (2 E_e)` and
+  `x_e = E_e E' (1 + cos θ) / (E_p (2 E_e - E' (1 - cos θ)))`.
+* `BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam` and
+  `BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam_sum`: the hadronic-method inelasticity
+  is the Jacquet–Blondel expression `y_h = ∑_h (E_h - p_{z,h}) / (2 E_e)`, for any hadronic final
+  state.
+* `BeamConfiguration.hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq`: without radiation, the
+  hadronic-method virtuality `-(p_X - p)²` is the Jacquet–Blondel virtuality
+  `p²_{T,h} / (1 - y_h)`.
+* `BeamConfiguration.sigmaMethod_y_hadronBeam` and
+  `BeamConfiguration.sigmaMethod_y_hadronBeam_of_massless`: the Sigma-method inelasticity is the
+  expression `y_Σ = Σ / (Σ + E' (1 - cos θ))` of Bassler and Bernardi, with
+  `Σ = ∑_h (E_h - p_{z,h})`. The Sigma method takes its virtuality from the electron method
+  (`sigmaMethod_Q2`), whose collider-frame form is the one above.
+
+## References
+
+* F. Jacquet and A. Blondel, in *Proceedings of the Study of an ep Facility for Europe*,
+  ed. U. Amaldi, DESY 79/48 (1979) 391, for the hadronic method.
+* S. Bentvelsen, J. Engelen and P. Kooijman, *Reconstruction of (x, Q²) and extraction of
+  structure functions in neutral current scattering at HERA*, Proceedings of the Workshop
+  Physics at HERA, vol. 1 (1992) 23, for the electron and hadronic methods in the collider frame.
+* U. Bassler and G. Bernardi, *On the kinematic reconstruction of deep inelastic scattering at
+  HERA: the Σ method*, Nucl. Instrum. Meth. A **361** (1995) 197, arXiv:hep-ex/9412004, for the
+  Sigma method.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani
+namespace QFT
+namespace Scattering
+namespace DIS
+namespace Kinematics
+
+variable {V : Type} [AddCommGroup V] [Module ℝ V]
+
+namespace BeamConfiguration
+
+variable {g : Bilin V} (b : BeamConfiguration g)
+
+/-! ### The electron method -/
+
+/-- In the collider frame, the electron-method virtuality is `Q²_e = 2 E_e (E' + p'_z) - k'²`, with
+`E' + p'_z = √2 k'⁺` for the scattered lepton `k'`. -/
+theorem electronMethod_Q2_leptonBeam_hadronBeam (hg : g.IsSymm) (kPrime : V) :
+    (electronMethod g b.leptonBeam b.hadronBeam kPrime).Q2 =
+      2 * b.leptonEnergy * (√2 * b.frame.plus kPrime) - g kPrime kPrime := by
+  rw [electronMethod_Q2]
+  simp only [map_sub, LinearMap.sub_apply, hg.eq kPrime, apply_leptonBeam, plus_leptonBeam_eq_zero]
+  ring
+
+/-- In the collider frame, the electron-method inelasticity is `y_e = 1 - (E' - p'_z) / (2 E_e)`,
+with `E' - p'_z = √2 k'⁻` for the scattered lepton `k'`. -/
+theorem electronMethod_y_leptonBeam_hadronBeam (hEe : b.leptonEnergy ≠ 0)
+    (hEp : b.hadronEnergy ≠ 0) (kPrime : V) :
+    (electronMethod g b.leptonBeam b.hadronBeam kPrime).y =
+      1 - √2 * b.frame.minus kPrime / (2 * b.leptonEnergy) := by
+  rw [electronMethod_y, map_sub, apply_hadronBeam_leptonBeam, apply_hadronBeam]
+  field_simp
+
+/-- The electron method in the collider frame, for a massless scattered lepton `k'` of energy `E'`
+and polar angle `θ` from the hadron beam: `Q²_e = 2 E_e E' (1 + cos θ)`,
+`y_e = 1 - E' (1 - cos θ) / (2 E_e)` and
+`x_e = E_e E' (1 + cos θ) / (E_p (2 E_e - E' (1 - cos θ)))`.
+The hypotheses on the light-cone components of `k'` say that it has positive energy. -/
+theorem electronMethod_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm) {kPrime : V}
+    (hk' : g kPrime kPrime = 0) (hplus : 0 ≤ b.frame.plus kPrime)
+    (hminus : 0 ≤ b.frame.minus kPrime) (hpos : 0 < b.frame.plus kPrime + b.frame.minus kPrime)
+    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) :
+    electronMethod g b.leptonBeam b.hadronBeam kPrime =
+      ⟨b.leptonEnergy * (lightConeFrame b.frame).energy kPrime *
+          (1 + Real.cos (lightConeAngle b.frame kPrime)) /
+        (b.hadronEnergy * (2 * b.leptonEnergy - (lightConeFrame b.frame).energy kPrime *
+          (1 - Real.cos (lightConeAngle b.frame kPrime)))),
+        2 * b.leptonEnergy * (lightConeFrame b.frame).energy kPrime *
+          (1 + Real.cos (lightConeAngle b.frame kPrime)),
+        1 - (lightConeFrame b.frame).energy kPrime *
+          (1 - Real.cos (lightConeAngle b.frame kPrime)) / (2 * b.leptonEnergy)⟩ := by
+  have hsub := energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus hpos
+  have hadd := energy_lightConeFrame_mul_one_add_cos_lightConeAngle b.frame hg hk' hplus hminus hpos
+  have hQ := b.electronMethod_Q2_leptonBeam_hadronBeam hg kPrime
+  rw [hk', sub_zero] at hQ
+  ext
+  · rw [electronMethod_x, ← electronMethod_Q2, hQ, map_sub, apply_hadronBeam_leptonBeam,
+      apply_hadronBeam, mul_assoc b.leptonEnergy, hadd, hsub]
+    rcases eq_or_ne (2 * b.leptonEnergy - √2 * b.frame.minus kPrime) 0 with hd | hd
+    · have hd' : 2 * b.leptonEnergy * b.hadronEnergy -
+          √2 * b.hadronEnergy * b.frame.minus kPrime = 0 := by
+        linear_combination b.hadronEnergy * hd
+      rw [hd', hd]
+      simp
+    field_simp
+  · dsimp only
+    rw [hQ, mul_assoc (2 * b.leptonEnergy), hadd]
+  · rw [b.electronMethod_y_leptonBeam_hadronBeam hEe hEp, hsub]
+
+/-! ### The hadronic method of Jacquet and Blondel -/
+
+/-- The Jacquet–Blondel inelasticity: in the collider frame, the hadronic-method inelasticity is
+`y_h = (E_h - p_{z,h}) / (2 E_e)`, with `E_h - p_{z,h} = √2 p_X⁻` for the hadronic final state
+`p_X`. Neither momentum conservation nor any mass-shell condition on `p_X` is needed. -/
+theorem hadronicMethod_y_leptonBeam_hadronBeam (hEp : b.hadronEnergy ≠ 0) (pX : V) :
+    (hadronicMethod g b.leptonBeam b.hadronBeam pX).y =
+      √2 * b.frame.minus pX / (2 * b.leptonEnergy) := by
+  rw [hadronicMethod_y, apply_hadronBeam, apply_hadronBeam_leptonBeam, map_sub,
+    minus_hadronBeam_eq_zero, sub_zero, mul_right_comm, mul_div_mul_right _ _ hEp]
+
+/-- The Jacquet–Blondel inelasticity summed over the hadrons: for a hadronic final state
+`p_X = ∑_h p_h`, `y_h = ∑_h (E_h - p_{z,h}) / (2 E_e)`. -/
+theorem hadronicMethod_y_leptonBeam_hadronBeam_sum (hEp : b.hadronEnergy ≠ 0) {ι : Type*}
+    (s : Finset ι) (hadrons : ι → V) :
+    (hadronicMethod g b.leptonBeam b.hadronBeam (∑ h ∈ s, hadrons h)).y =
+      (∑ h ∈ s, √2 * b.frame.minus (hadrons h)) / (2 * b.leptonEnergy) := by
+  rw [b.hadronicMethod_y_leptonBeam_hadronBeam hEp, map_sum, Finset.mul_sum]
+
+/-- The Jacquet–Blondel virtuality: without radiation, `k + p = k' + p_X` with a massless scattered
+lepton `k'`, the hadronic-method virtuality `-(p_X - p)²` is `p²_{T,h} / (1 - y_h)`, built from the
+transverse momentum and the inelasticity of the hadronic final state alone. -/
+theorem hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq (hg : g.IsSymm) {kPrime pX : V}
+    (hcons : b.leptonBeam + b.hadronBeam = kPrime + pX) (hk' : g kPrime kPrime = 0)
+    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0)
+    (hy : (hadronicMethod g b.leptonBeam b.hadronBeam pX).y ≠ 1) :
+    (hadronicMethod g b.leptonBeam b.hadronBeam pX).Q2 =
+      transverseMomentumSq b.frame pX /
+        (1 - (hadronicMethod g b.leptonBeam b.hadronBeam pX).y) := by
+  have hq : pX - b.hadronBeam = b.leptonBeam - kPrime := by
+    rw [sub_eq_sub_iff_add_eq_add, hcons]
+    abel
+  have hmX : b.frame.minus pX = √2 * b.leptonEnergy - b.frame.minus kPrime := by
+    rw [← sub_eq_iff_eq_add'.2 hcons, map_sub, map_add, minus_leptonBeam,
+      minus_hadronBeam_eq_zero, add_zero]
+  have hyX := b.hadronicMethod_y_leptonBeam_hadronBeam (g := g) hEp pX
+  have hy' : 1 - (hadronicMethod g b.leptonBeam b.hadronBeam pX).y =
+      √2 * b.frame.minus kPrime / (2 * b.leptonEnergy) := by
+    have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+    rw [hyX, hmX]
+    field_simp
+    linear_combination (-b.leptonEnergy) * h2
+  have hw : b.frame.minus kPrime ≠ 0 := by
+    intro h
+    apply hy
+    have h1 : 1 - (hadronicMethod g b.leptonBeam b.hadronBeam pX).y = 0 := by
+      rw [hy', h, mul_zero, zero_div]
+    linarith
+  have hQ : (hadronicMethod g b.leptonBeam b.hadronBeam pX).Q2 =
+      (electronMethod g b.leptonBeam b.hadronBeam kPrime).Q2 := by
+    rw [hadronicMethod_Q2, electronMethod_Q2, hq]
+  rw [hy', hQ, b.electronMethod_Q2_leptonBeam_hadronBeam hg, hk', sub_zero,
+    b.transverseMomentumSq_eq_of_leptonBeam_add_hadronBeam_eq hcons,
+    transverseMomentumSq_of_massless _ hg.isRefl hk']
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  field_simp
+  linear_combination b.frame.plus kPrime * h2
+
+/-! ### The Sigma method of Bassler and Bernardi -/
+
+/-- In the collider frame, the Sigma-method inelasticity is
+`y_Σ = (E_h - p_{z,h}) / ((E_h - p_{z,h}) + (E' - p'_z))`, with `E_h - p_{z,h} = √2 p_X⁻` and
+`E' - p'_z = √2 k'⁻`; it depends neither on the incoming lepton momentum nor on the lepton beam
+energy. -/
+theorem sigmaMethod_y_hadronBeam (hEp : b.hadronEnergy ≠ 0) (k kPrime pX : V) :
+    (sigmaMethod g k b.hadronBeam kPrime pX).y =
+      √2 * b.frame.minus pX / (√2 * b.frame.minus pX + √2 * b.frame.minus kPrime) := by
+  rw [sigmaMethod_y, apply_hadronBeam, apply_hadronBeam, map_sub, minus_hadronBeam_eq_zero,
+    sub_zero, mul_right_comm _ _ (b.frame.minus pX), mul_right_comm _ _ (b.frame.minus kPrime),
+    ← add_mul, mul_div_mul_right _ _ hEp]
+
+/-- The Sigma-method inelasticity of Bassler and Bernardi in the collider frame, for a massless
+scattered lepton `k'` of energy `E'` and polar angle `θ` from the hadron beam:
+`y_Σ = Σ / (Σ + E' (1 - cos θ))`, with `Σ = E_h - p_{z,h} = √2 p_X⁻`. The hypotheses on the
+light-cone components of `k'` say that it has positive energy. -/
+theorem sigmaMethod_y_hadronBeam_of_massless (hg : g.IsSymm) (hEp : b.hadronEnergy ≠ 0)
+    (k pX : V) {kPrime : V} (hk' : g kPrime kPrime = 0) (hplus : 0 ≤ b.frame.plus kPrime)
+    (hminus : 0 ≤ b.frame.minus kPrime) (hpos : 0 < b.frame.plus kPrime + b.frame.minus kPrime) :
+    (sigmaMethod g k b.hadronBeam kPrime pX).y =
+      √2 * b.frame.minus pX / (√2 * b.frame.minus pX + (lightConeFrame b.frame).energy kPrime *
+        (1 - Real.cos (lightConeAngle b.frame kPrime))) := by
+  rw [b.sigmaMethod_y_hadronBeam hEp,
+    energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus hpos]
+
+end BeamConfiguration
+
+end Kinematics
+end DIS
+end Scattering
+end QFT
+end EpsilonEridani
