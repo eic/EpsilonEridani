@@ -103,10 +103,9 @@ instance : AddCommGroup Dipole := equivProd.addCommGroup
 /-- Endpointwise scaling of dipoles, transported from the product along `equivProd`; see
 `equivProd` for why a dipole carries it. -/
 instance : Module ℝ Dipole :=
-  -- Transport along `equivProd` viewed as an additive equivalence for the `AddCommGroup Dipole`
-  -- instance above: that addition is `d + d' = equivProd.symm (equivProd d + equivProd d')`
-  -- (`Equiv.addCommGroup`), so `equivProd` preserves it by `Equiv.apply_symm_apply`.
-  AddEquiv.module ℝ { equivProd with map_add' := fun _ _ => equivProd.apply_symm_apply _ }
+  -- `Equiv.addEquiv` is additive for the transported addition `Equiv.add`, which is by
+  -- construction the addition of the `AddCommGroup Dipole` instance above (`Equiv.addCommGroup`).
+  equivProd.addEquiv.module ℝ
 
 @[simp] lemma equivProd_apply (d : Dipole) : equivProd d = (d.quark, d.antiquark) := (rfl)
 
