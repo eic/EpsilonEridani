@@ -287,11 +287,10 @@ theorem transverseEpsRaise_minkowskiProduct_comp_self_apply
     L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct
       (L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct u) =
       -(ε basisFin4 ^ 2) • L.transverseProj u := by
-  set c := ε basisFin4 with hc
-  have hε : ε = -c • minkowskiVolumeForm := ε.eq_smul_minkowskiVolumeForm
-  rw [hε]
+  obtain ⟨c, rfl⟩ : ∃ c : ℝ, ε = c • minkowskiVolumeForm := ⟨_, ε.eq_smul_minkowskiVolumeForm⟩
   simp only [transverseEpsRaise_smul, LinearMap.smul_apply, map_smul,
-    transverseEpsRaise_minkowskiVolumeForm_comp_self_apply]
+    transverseEpsRaise_minkowskiVolumeForm_comp_self_apply, smul_apply,
+    EpsilonEridani.minkowskiVolumeForm_basisFin4_eq_neg_one]
   module
 
 /-- For any alternating four-form `ε` on four-dimensional Minkowski space, with normalisation
