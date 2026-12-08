@@ -404,7 +404,8 @@ probability. -/
 theorem lintegral_ofReal_one_add_sq_div_two_uniformMeasure_zero_one :
     ∫⁻ z, ENNReal.ofReal ((1 + z ^ 2) / 2) ∂uniformMeasure 0 1 = ENNReal.ofReal (2 / 3) := by
   have hcont : Continuous fun z : ℝ => (1 + z ^ 2) / 2 := by fun_prop
-  rw [lintegral_ofReal_uniformMeasure zero_lt_one hcont.continuousOn.integrable_uniformMeasure
+  rw [lintegral_ofReal_uniformMeasure zero_lt_one
+    (TauCeti.Probability.integrable_uniformMeasure hcont.integrableOn_Ioc)
     (ae_of_all _ fun z => by positivity), sub_zero, div_one]
   norm_num [intervalIntegral.integral_div, integral_pow]
 
@@ -413,7 +414,8 @@ clipped target of the acceptance–rejection example below whose bound is too sm
 theorem lintegral_ofReal_min_two_mul_three_div_two_uniformMeasure_zero_one :
     ∫⁻ z, ENNReal.ofReal (min (2 * z) (3 / 2)) ∂uniformMeasure 0 1 = ENNReal.ofReal (15 / 16) := by
   have hcont : Continuous fun z : ℝ => min (2 * z) (3 / 2) := by fun_prop
-  rw [lintegral_ofReal_uniformMeasure zero_lt_one hcont.continuousOn.integrable_uniformMeasure
+  rw [lintegral_ofReal_uniformMeasure zero_lt_one
+    (TauCeti.Probability.integrable_uniformMeasure hcont.integrableOn_Ioc)
     (by
       filter_upwards [ae_mem_Ioc_uniformMeasure] with x hx
       rw [Pi.zero_apply]
@@ -438,7 +440,8 @@ normalising constant of the law that example fails to produce. -/
 theorem lintegral_ofReal_two_mul_uniformMeasure_zero_one :
     ∫⁻ z, ENNReal.ofReal (2 * z) ∂uniformMeasure 0 1 = 1 := by
   have hcont : Continuous fun z : ℝ => 2 * z := by fun_prop
-  rw [lintegral_ofReal_uniformMeasure zero_lt_one hcont.continuousOn.integrable_uniformMeasure
+  rw [lintegral_ofReal_uniformMeasure zero_lt_one
+    (TauCeti.Probability.integrable_uniformMeasure hcont.integrableOn_Ioc)
     (by
       filter_upwards [ae_mem_Ioc_uniformMeasure] with x hx
       rw [Pi.zero_apply]
