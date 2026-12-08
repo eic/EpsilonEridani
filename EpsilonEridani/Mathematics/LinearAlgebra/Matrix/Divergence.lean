@@ -5,7 +5,6 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!

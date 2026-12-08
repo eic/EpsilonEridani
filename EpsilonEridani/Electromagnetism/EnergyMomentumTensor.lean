@@ -5,12 +5,13 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Calculus.Matrix
+public import EpsilonEridani.Mathematics.Calculus.QuadraticMap
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
-public import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.Basic
 public import Physlib.Relativity.MinkowskiMatrix
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Matrix.Normed
 
 /-!
 # The energy-momentum tensor of a field strength
@@ -139,7 +140,8 @@ lemma fieldStrengthSqDeriv_apply_of_isSymm {g : Matrix n n ℝ} (hg : g.IsSymm) 
 /-- On the diagonal the variation of the invariant is twice the invariant. -/
 lemma fieldStrengthSqDeriv_self (g F : Matrix n n ℝ) :
     fieldStrengthSqDeriv g F F = 2 * fieldStrengthSq g F := by
-  rw [fieldStrengthSqDeriv_eq_polarBilin, QuadraticMap.polarBilin_self, smul_eq_mul]
+  rw [fieldStrengthSqDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply,
+    QuadraticMap.polar_self, two_nsmul, two_mul]
 
 /-! ### The tensor and its variation -/
 
@@ -190,7 +192,8 @@ lemma maxwellTensorDeriv_apply (g F G : Matrix n n ℝ) :
 /-- On the diagonal the variation of the energy-momentum tensor is twice the tensor. -/
 lemma maxwellTensorDeriv_self (g F : Matrix n n ℝ) :
     maxwellTensorDeriv g F F = (2 : ℝ) • maxwellTensor g F := by
-  rw [maxwellTensorDeriv_eq_polarBilin, QuadraticMap.polarBilin_self]
+  rw [maxwellTensorDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply,
+    QuadraticMap.polar_self, two_nsmul, two_smul]
 
 /-- The energy-momentum tensor of a field strength is symmetric for a symmetric metric,
 whatever the field strength. -/
@@ -243,18 +246,18 @@ lemma forceDensity_def {R : Type*} [CommRing R] (g F : Matrix n n R) (J : n → 
 
 /-- The energy-momentum tensor of a differentiable family of field strengths is differentiable,
 with derivative the variation `maxwellTensorDeriv` in the direction of the derivative of the
-family. Derivatives are taken entry by entry. -/
+family. Derivatives are taken entry by entry. This is the chain rule
+`QuadraticMap.hasDerivAt_comp` for the quadratic map `maxwellTensor g`. -/
 theorem hasDerivAt_maxwellTensor_apply (g : Matrix n n ℝ) {c : ℝ → Matrix n n ℝ}
     {c' : Matrix n n ℝ} {t : ℝ} (hc : ∀ i j, HasDerivAt (fun s => c s i j) (c' i j) t)
     (μ ν : n) :
     HasDerivAt (fun s => maxwellTensor g (c s) μ ν) (maxwellTensorDeriv g (c t) c' μ ν) t := by
-  have htr := hasDerivAt_trace_mul_mul_mul_transpose g⁻¹ g⁻¹ hc hc
-  simp only [maxwellTensor_apply, fieldStrengthSq_apply, maxwellTensorDeriv_apply,
-    fieldStrengthSqDeriv_apply, Matrix.add_apply, Matrix.neg_apply, Matrix.smul_apply,
-    smul_eq_mul]
-  exact ((hasDerivAt_mul_mul_transpose_apply hc hc g⁻¹ μ ν).fun_neg.fun_add
-    ((htr.div_const 4).mul_const (g μ ν))).congr_deriv
-      (by simp only [Matrix.add_apply, add_comm])
+  rw [maxwellTensorDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply]
+  -- the chain rule for the quadratic map `maxwellTensor g`, read entry by entry in the
+  -- elementwise norm
+  open scoped Matrix.Norms.Elementwise in
+  have h := (maxwellTensor g).hasDerivAt_comp (hasDerivAt_pi.2 fun i => hasDerivAt_pi.2 (hc i))
+  exact hasDerivAt_pi.1 (hasDerivAt_pi.1 h μ) ν
 
 omit [DecidableEq n] in
 /-- The Bianchi identity contracted with an antisymmetric tensor. If `P` is antisymmetric and the

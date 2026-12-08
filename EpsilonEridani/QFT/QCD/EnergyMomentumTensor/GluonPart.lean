@@ -9,6 +9,7 @@ public import EpsilonEridani.Electromagnetism.EnergyMomentumTensor
 public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
+import EpsilonEridani.Mathematics.Calculus.Matrix
 import Mathlib.Algebra.CharP.Invertible
 
 /-!
@@ -135,7 +136,8 @@ lemma gluonPartDeriv_apply (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
 /-- On the diagonal the variation of the gluon part is twice the gluon part. -/
 lemma gluonPartDeriv_self (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
     gluonPartDeriv g F F = (2 : ℝ) • gluonPart g F := by
-  rw [gluonPartDeriv_eq_polarBilin, QuadraticMap.polarBilin_self]
+  rw [gluonPartDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply,
+    QuadraticMap.polar_self, two_nsmul, two_smul]
 
 /-- The gluon part is symmetric for a symmetric metric. This is an identity: it uses neither
 the equations of motion nor the antisymmetry of the field strength. -/
