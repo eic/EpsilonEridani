@@ -101,22 +101,22 @@ theorem eq_symmCompOfNondegenerate_iff (B₁ : BilinForm K V) {B₂ : BilinForm 
 /-- Raising the second index of the zero form gives the zero endomorphism. -/
 @[simp]
 theorem zero_symmCompOfNondegenerate {B₂ : BilinForm K V} (hB₂ : B₂.Nondegenerate) :
-    (0 : BilinForm K V).symmCompOfNondegenerate B₂ hB₂ = 0 := by
-  rw [symmCompOfNondegenerate, LinearMap.comp_zero]
+    (0 : BilinForm K V).symmCompOfNondegenerate B₂ hB₂ = 0 :=
+  LinearMap.ext fun u => ((eq_symmCompOfNondegenerate_iff _ hB₂).2 fun v => by simp).symm
 
 /-- Raising the second index commutes with negating the form. -/
 @[simp]
 theorem neg_symmCompOfNondegenerate (B₁ : BilinForm K V) {B₂ : BilinForm K V}
     (hB₂ : B₂.Nondegenerate) :
-    (-B₁).symmCompOfNondegenerate B₂ hB₂ = -B₁.symmCompOfNondegenerate B₂ hB₂ := by
-  rw [symmCompOfNondegenerate, symmCompOfNondegenerate, LinearMap.comp_neg]
+    (-B₁).symmCompOfNondegenerate B₂ hB₂ = -B₁.symmCompOfNondegenerate B₂ hB₂ :=
+  LinearMap.ext fun u => ((eq_symmCompOfNondegenerate_iff _ hB₂).2 fun v => by simp).symm
 
 /-- Raising the second index commutes with scaling the form. -/
 @[simp]
 theorem smul_symmCompOfNondegenerate (c : K) (B₁ : BilinForm K V) {B₂ : BilinForm K V}
     (hB₂ : B₂.Nondegenerate) :
-    (c • B₁).symmCompOfNondegenerate B₂ hB₂ = c • B₁.symmCompOfNondegenerate B₂ hB₂ := by
-  rw [symmCompOfNondegenerate, symmCompOfNondegenerate, LinearMap.comp_smul]
+    (c • B₁).symmCompOfNondegenerate B₂ hB₂ = c • B₁.symmCompOfNondegenerate B₂ hB₂ :=
+  LinearMap.ext fun u => ((eq_symmCompOfNondegenerate_iff _ hB₂).2 fun v => by simp).symm
 
 /-- Raising the second index of an alternating form `B₁` against `B₂` gives an endomorphism `E`
 with `B₂ (E u) v = -B₂ (E v) u`. -/
