@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Between
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Gauge links along piecewise-linear paths
@@ -31,27 +32,31 @@ has along a straight line:
 The structural results below follow from these two properties alone, so any later analytic
 construction of the link from a gauge potential only has to supply them. Multiplicativity
 extends from the segment to every point of the line through `x` and `y`
-(`GaugeLink.apply_mul_apply_of_mem_line`), so a corner may be inserted into or removed from a
-path at any point of the line through a segment, beyond its endpoints too
-(`pathLink_subdivide_of_mem_line`): a path that overshoots `y` and back-tracks along the same line
-has the link of the segment `[x, y]`. The concrete link
-`GaugeLink.ofBilin` of a linear abelian gauge potential and its flux formula are a witness, not a
-consequence of them.
+(`GaugeLink.apply_mul_apply_of_mem_affineSpan_pair`), so a corner may be inserted into or
+removed from a path at any point of the line through a segment, beyond its endpoints too
+(`pathLink_subdivide_of_mem_affineSpan_pair`): a path that overshoots `y` and back-tracks along
+the same line has the link of the segment `[x, y]`. The concrete link `GaugeLink.ofBilin` of a
+linear abelian gauge potential and its flux formula are a witness, not a consequence of them.
 
 A piecewise-linear path is recorded by the list of its corners, and the link along it,
 `GaugeLink.pathLink`, is the ordered product of the links of its segments. The file proves the
 structural properties of the link: composition under concatenation (`pathLink_append_cons`), the
 reversed path giving the inverse link (`pathLink_reverse`), conjugation by the gauge
 transformation at the two endpoints (`pathLink_smul`), and independence of how a segment is
-subdivided (`pathLink_subdivide_of_mem_line`).
+subdivided (`pathLink_subdivide_of_mem_affineSpan_pair`).
 
 The staple path `staplePath v w x y` runs from `x` along `v` to `x + v`, along the far segment `w`
 to `x + v + w`, and back to `y`. For a light-like direction `n` (`n₋`), a separation
 `y - x = s • n + w` with longitudinal part `s` and transverse part `w`, and `v = L • n`, both legs
 run along `n` and the far segment is the transverse displacement `w` at light-cone distance `L`:
 `L > 0` gives the future-pointing staple of semi-inclusive deep-inelastic scattering, cut off at
-light-cone distance `L`, and `L < 0` the past-pointing staple of the Drell-Yan process. The link
-along the far segment is the transverse link, `GaugeLink.transverseLink`. The staple traversed
+light-cone distance `L`, and `L < 0` the past-pointing staple of the Drell-Yan process, cut off in
+the same way. The link along the far segment is the transverse link at light-cone distance `L`,
+`GaugeLink.transverseLink`. Every staple and every transverse link here has finite length. The
+staples of the TMD correlators run to light-cone infinity; they and their transverse links are
+the limits `L → ±∞` of these, which need not exist for a general gauge link (for `GaugeLink.ofBilin`
+the transverse link oscillates as `L` grows) and are not constructed here, so all staple results
+below hold at finite light-cone distance `L`. The staple traversed
 backwards, from `y` to `x`, gives the inverse link
 (`pathLink_staplePath_eq_inv_pathLink_staplePath`). When both legs have trivial links, the
 whole staple link is carried by the transverse link
@@ -60,9 +65,9 @@ whole staple link is carried by the transverse link
 are trivial, this holds for every staple of the above shape
 (`pathLink_staplePath_eq_transverseLink_of_isAxialGauge`). The transverse link cannot be dropped
 there: the link of a linear abelian gauge potential (`GaugeLink.ofBilin`) gives a gauge link in
-axial gauge whose staple link and whose transverse link are non-trivial
-(`exists_isAxialGauge_pathLink_staplePath_ne_one`), so the staple link differs from the product
-of its two legs, which is trivial in that gauge.
+axial gauge whose staple link and whose transverse link are non-trivial, in any `V` and for any
+`w` off the line through `n` (`exists_isAxialGauge_pathLink_staplePath_ne_one`), so the staple
+link differs from the product of its two legs, which is trivial in that gauge.
 
 The space `V` carries no metric here, so "light-like", "transverse" and "light-cone distance" are
 the intended physical reading of the arbitrary vectors `n`, `w` and scalar `L`, not hypotheses of
@@ -139,7 +144,8 @@ theorem apply_swap_eq_inv (W : GaugeLink V G) (x y : V) : W y x = (W x y)⁻¹ :
 
 /-- The link is multiplicative under subdivision of a segment at any point of the line through
 its endpoints: `W x m * W m y = W x y` also when `m` lies outside the segment `[x, y]`. -/
-theorem apply_mul_apply_of_mem_line (W : GaugeLink V G) {x y m : V} (hm : m ∈ line[ℝ, x, y]) :
+theorem apply_mul_apply_of_mem_affineSpan_pair (W : GaugeLink V G) {x y m : V}
+    (hm : m ∈ line[ℝ, x, y]) :
     W x m * W m y = W x y := by
   rcases (collinear_insert_of_mem_affineSpan_pair hm).wbtw_or_wbtw_or_wbtw with h | h | h
   · -- `x` lies between `m` and `y`, so subdivide the segment from `m` to `y` at `x`.
@@ -248,19 +254,19 @@ theorem pathLink_smul (Ω : V → G) (W : GaugeLink V G) (x : V) (l : List V) :
 /-- **Independence of the subdivision**: inserting a corner anywhere on the line through a
 segment of a path does not change the link along it. In particular a corner followed by a later
 corner may be repeated (take `m = x`). -/
-theorem pathLink_subdivide_of_mem_line (W : GaugeLink V G) (l₁ l₂ : List V) {x y m : V}
+theorem pathLink_subdivide_of_mem_affineSpan_pair (W : GaugeLink V G) (l₁ l₂ : List V) {x y m : V}
     (hm : m ∈ line[ℝ, x, y]) :
     W.pathLink (l₁ ++ x :: m :: y :: l₂) = W.pathLink (l₁ ++ x :: y :: l₂) := by
   rw [pathLink_append_cons, pathLink_append_cons W l₁ (y :: l₂), pathLink_cons_cons,
     pathLink_cons_cons,
-    pathLink_cons_cons, ← mul_assoc (W x m), W.apply_mul_apply_of_mem_line hm]
+    pathLink_cons_cons, ← mul_assoc (W x m), W.apply_mul_apply_of_mem_affineSpan_pair hm]
 
 /-- **Independence of the subdivision of a segment**: inserting a corner on a segment of a path
 does not change the link along it. -/
 theorem pathLink_subdivide_of_mem_segment (W : GaugeLink V G) (l₁ l₂ : List V) {x y m : V}
     (hm : m ∈ segment ℝ x y) :
     W.pathLink (l₁ ++ x :: m :: y :: l₂) = W.pathLink (l₁ ++ x :: y :: l₂) :=
-  W.pathLink_subdivide_of_mem_line l₁ l₂ ((mem_segment_iff_wbtw.1 hm).mem_affineSpan)
+  W.pathLink_subdivide_of_mem_affineSpan_pair l₁ l₂ ((mem_segment_iff_wbtw.1 hm).mem_affineSpan)
 
 /-! ### Staples and the transverse link -/
 
@@ -273,7 +279,9 @@ variable {V : Type*} [AddCommGroup V]
 /-- The staple path from `x` to `y` with leg `v` and far segment `w`: the path with corners `x`,
 `x + v`, `x + v + w`, `y`. For a light-like direction `n`, `v = L • n` and `y - x = s • n + w` it
 runs out along `n` to light-cone distance `L`, along the transverse separation `w`, and back along
-`n`; `L > 0` gives the future-pointing staple and `L < 0` the past-pointing staple. -/
+`n`. This is the staple cut off at light-cone distance `L`: `L > 0` gives the future-pointing and
+`L < 0` the past-pointing staple at that cutoff. The future- and past-pointing staples at
+light-cone infinity are their limits `L → ±∞`, which are not constructed here. -/
 def staplePath (v w x y : V) : List V := [x, x + v, x + v + w, y]
 
 theorem staplePath_def (v w x y : V) : staplePath v w x y = [x, x + v, x + v + w, y] := (rfl)
@@ -413,32 +421,49 @@ theorem pathLink_staplePath_ofBilin (B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (v w x
   simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, LinearMap.flip_apply]
   ring
 
-/-- **The transverse link cannot be omitted.** There is a gauge link in axial gauge for `(1, 0)`
-whose staple link and whose transverse link are non-trivial. The legs of the staple are trivial
-in that gauge, so the staple link is the transverse link
-(`pathLink_staplePath_eq_transverseLink_of_isAxialGauge`): dropping the transverse link from the
-staple changes the result. -/
-theorem exists_isAxialGauge_pathLink_staplePath_ne_one :
-    ∃ W : GaugeLink (ℝ × ℝ) Circle, W.IsAxialGauge (1, 0) ∧
-      W.pathLink (staplePath (1, 0) (0, 1) 0 (0, 1)) ≠ 1 ∧
-      W.transverseLink (1, 0) (0, 1) 0 ≠ 1 := by
-  set B : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ) →ₗ[ℝ] ℝ :=
-    (LinearMap.mul ℝ ℝ).compl₁₂ (LinearMap.fst ℝ ℝ ℝ) (LinearMap.snd ℝ ℝ ℝ)
-  have hB (z w : ℝ × ℝ) : B z w = z.1 * w.2 := by simp [B]
-  -- The flux of the field strength through the unit square is `1`, so the staple link is the
-  -- trivial straight link times `exp(-1)`, and the transverse link is `exp(-1)` too.
-  have hstaple : (ofBilin B).pathLink (staplePath (1, 0) (0, 1) 0 (0, 1)) = Circle.exp (-1 : ℝ) :=
-    by rw [pathLink_staplePath_ofBilin, ofBilin_apply, ← Circle.exp_add]; congr 1; simp [hB]
-  have htrans : (ofBilin B).transverseLink (1, 0) (0, 1) 0 = Circle.exp (-1 : ℝ) := by
-    rw [transverseLink_def, ofBilin_apply]; congr 1; simp [hB]
-  have hexp : Circle.exp (-1 : ℝ) ≠ 1 := by
+/-- **The transverse link cannot be omitted.** For every direction `n` and every `w` off the line
+`ℝ ∙ n` there is a gauge link in axial gauge for `n` whose staple link and whose transverse link
+are non-trivial, for the staple from `0` to `s • n + w` with legs along `n` cut off at light-cone
+distance `L`, for every `L` and `s`. The legs of the staple are trivial in that gauge, so the
+staple link is the transverse link (`pathLink_staplePath_eq_transverseLink_of_isAxialGauge`):
+dropping the transverse link from the staple changes the result. The hypothesis on `w` cannot be
+dropped: for `w ∈ ℝ ∙ n` the transverse link runs along `n` and is trivial in axial gauge. -/
+theorem exists_isAxialGauge_pathLink_staplePath_ne_one {n w : V} (hw : w ∉ ℝ ∙ n) (L s : ℝ) :
+    ∃ W : GaugeLink V Circle, W.IsAxialGauge n ∧
+      W.pathLink (staplePath (L • n) w 0 (s • n + w)) ≠ 1 ∧
+      W.transverseLink (L • n) w 0 ≠ 1 := by
+  -- A linear form `g` vanishing on `n` with `g w = 1`, and a linear form `f` equal to `1` at
+  -- `(2 * L) • n + w`, the sum of the two ends of the transverse segment, which is non-zero.
+  obtain ⟨g₀, hg₀w, hg₀n⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hw inferInstance
+  have hg₀n' : g₀ n = 0 := (Submodule.eq_bot_iff _).1 hg₀n _
+    (Submodule.mem_map_of_mem (Submodule.mem_span_singleton_self n))
+  have hne : (2 * L) • n + w ≠ 0 := by
     intro h
-    have h1 : Circle.exp (-1) = Circle.exp 0 := by rw [h, Circle.exp_zero]
-    have h2 := Circle.exp_injOn_Icc (a := -1) (b := 0) (by linarith [Real.two_le_pi])
+    apply hw
+    rw [eq_neg_of_add_eq_zero_right h]
+    exact neg_mem (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self n))
+  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one ℝ hne
+  set B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ := (LinearMap.mul ℝ ℝ).compl₁₂ f ((g₀ w)⁻¹ • g₀)
+  have hB (z u : V) : B z u = f z * ((g₀ w)⁻¹ * g₀ u) := by simp [B]
+  have hW : (ofBilin B).IsAxialGauge n := isAxialGauge_ofBilin fun z => by simp [hB, hg₀n']
+  -- The transverse link is `exp(-i f((2 * L) • n + w) g(w) / 2) = exp(-i / 2)`.
+  have htrans : (ofBilin B).transverseLink (L • n) w 0 = Circle.exp (-(1 / 2) : ℝ) := by
+    have hsum : 0 + L • n + (0 + L • n + w) = (2 * L) • n + w := by module
+    have hdiff : 0 + L • n - (0 + L • n + w) = -w := by module
+    rw [transverseLink_def, ofBilin_apply, hsum, hdiff, hB, hf, map_neg, mul_neg,
+      inv_mul_cancel₀ hg₀w]
+    congr 1
+    ring
+  have hexp : Circle.exp (-(1 / 2) : ℝ) ≠ 1 := by
+    intro h
+    have h1 : Circle.exp (-(1 / 2)) = Circle.exp 0 := by rw [h, Circle.exp_zero]
+    have h2 := Circle.exp_injOn_Icc (a := -(1 / 2)) (b := 0) (by linarith [Real.two_le_pi])
       (by norm_num) (by norm_num) h1
     norm_num at h2
-  refine ⟨ofBilin B, isAxialGauge_ofBilin fun z => by simp [hB], ?_, ?_⟩
-  · rw [hstaple]; exact hexp
+  have hstaple := pathLink_staplePath_eq_transverseLink_of_isAxialGauge hW L s 0 w
+  rw [zero_add] at hstaple
+  refine ⟨ofBilin B, hW, ?_, ?_⟩
+  · rw [hstaple, htrans]; exact hexp
   · rw [htrans]; exact hexp
 
 end GaugeLink
