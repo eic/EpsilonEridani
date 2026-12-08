@@ -72,7 +72,7 @@ function of `Q²`. Supplying `oneLoopA4LogScale β₀ a₀` to `dglapRhsLogScale
 * J. C. Collins, *Foundations of Perturbative QCD*, Cambridge University Press (2011), ch. 3.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -149,8 +149,7 @@ log-scale. -/
 theorem one_add_mul_eq_zero_iff_eq_landauLogScale (h : β₀ * a₀ ≠ 0) :
     1 + β₀ * a₀ * t = 0 ↔ t = landauLogScale β₀ a₀ := by
   refine ⟨fun ht => mul_left_cancel₀ h ?_, fun ht => ht ▸ one_add_mul_landauLogScale_eq_zero h⟩
-  rw [landauLogScale_def, mul_neg, mul_inv_cancel₀ h]
-  linarith
+  linarith [one_add_mul_landauLogScale_eq_zero h]
 
 /-- For a positive `β₀ a₀` the Landau log-scale is negative: the one-loop coupling diverges at a
 finite scale *below* the reference scale. -/
@@ -371,10 +370,8 @@ theorem isBigO_oneLoopA4LogScale_sub_inv (h : β₀ * a₀ ≠ 0) :
   -- For large `t` the denominator `1 + β₀ a₀ t` is at least half its leading term.
   have hct : 2 < |β₀ * a₀| * t := by rwa [div_lt_iff₀' hc] at ht
   have hD : |β₀ * a₀| * t / 2 ≤ |1 + β₀ * a₀ * t| := by
-    have := abs_sub_abs_le_abs_sub (β₀ * a₀ * t) (-1)
-    rw [abs_mul _ t, abs_of_pos ht0, abs_neg, abs_one, sub_neg_eq_add,
-      add_comm (β₀ * a₀ * t) 1] at this
-    linarith
+    rcases abs_cases (β₀ * a₀) with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
+      rcases abs_cases (1 + β₀ * a₀ * t) with ⟨h2, _⟩ | ⟨h2, _⟩ <;> nlinarith
   have hpos : 0 < |β₀| * |β₀ * a₀| * t ^ 2 / 2 := by positivity
   have hD0 : 1 + β₀ * a₀ * t ≠ 0 := abs_pos.1 (by linarith)
   rw [oneLoopA4LogScale_sub_inv (left_ne_zero_of_mul h) ht0.ne' hD0]
