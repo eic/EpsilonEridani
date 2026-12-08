@@ -54,10 +54,11 @@ antiquark and on the gluon and vanishes on every other species; it satisfies `PD
 has the valence numbers of its meson, and its three populated species carry a third of the momentum
 each, so the momentum sum rule holds with the gluon included. Its sum-rule bundle is that of the
 shape `1 - x` rescaled by weights summing to six (`PDF.sumRuleAssumptionsWeightModelPdfZeroOne`).
-More generally, any density whose species carry number density `1/2`, rescaled by the
-valence-model weight, has the valence numbers of the meson
+More generally, any density whose valence quark and valence antiquark carry number density `1/2`,
+rescaled by the valence-model weight, has the valence numbers of the meson
 (`hasValenceNumbers_weight_valenceModelWeight`).
-Conjugating the meson conjugates the model (`chargeConj_valenceModelPdf`).
+Conjugating the meson conjugates the rescaling of any charge-conjugation invariant density, and so
+the model (`weight_chargeConj_valenceModelWeight_of_chargeConj_eq`, `chargeConj_valenceModelPdf`).
 
 ## Main definitions
 
@@ -79,8 +80,11 @@ Conjugating the meson conjugates the model (`chargeConj_valenceModelPdf`).
 * `PseudoscalarMeson.valenceQuark_eq_and_valenceAntiquark_eq_of_pdfValenceNumber_eq`: the valence
   content of a flavoured meson is determined by any density carrying its valence numbers at one
   scale.
-* `PseudoscalarMeson.hasValenceNumbers_weight_valenceModelWeight`: a density of number density
-  `1/2` rescaled by the valence-model weight has the valence numbers of its meson.
+* `PseudoscalarMeson.hasValenceNumbers_weight_valenceModelWeight`: a density whose valence quark
+  and antiquark carry number density `1/2`, rescaled by the valence-model weight, has the valence
+  numbers of its meson.
+* `PseudoscalarMeson.weight_chargeConj_valenceModelWeight_of_chargeConj_eq`: rescaling a
+  charge-conjugation invariant density commutes with conjugating the meson.
 * `PseudoscalarMeson.hasValenceNumbers_valenceModelPdf`,
   `PseudoscalarMeson.sum_mellinMoment_one_valenceModelPdf`: the valence model has the valence
   numbers of its meson and obeys the momentum sum rule.
@@ -374,15 +378,26 @@ weighting, species by species, of a density that does. -/
 theorem assumptions_valenceModelPdf : PDF.Assumptions M.valenceModelPdf :=
   (PDF.assumptions_modelPdf (Species Flavor) 0 1).weight M.valenceModelWeight_nonneg
 
-/-- **The valence model of the charge-conjugate meson is the charge conjugate of the valence
-model.** Conjugating the hadron and conjugating its densities agree on the valence model, the
-flavour-independent shape being invariant and the weight conjugating by
+/-- **Rescaling a charge-conjugation invariant density by the valence-model weight of the
+charge-conjugate meson gives the charge conjugate of its rescaling by the weight of `M`**: the
+density `g` is unchanged by conjugation and the weight conjugates by
 `chargeConj_valenceModelWeight`. -/
+theorem weight_chargeConj_valenceModelWeight_of_chargeConj_eq {g : PDF.Pdf (Species Flavor)}
+    (hg : PDF.chargeConj g = g) :
+    PDF.weight M.chargeConj.valenceModelWeight g =
+      PDF.chargeConj (PDF.weight M.valenceModelWeight g) := by
+  rw [PDF.chargeConj_weight, hg, chargeConj_valenceModelWeight]
+
+/-- **The valence model of the charge-conjugate meson is the charge conjugate of the valence
+model.** Conjugating the hadron and conjugating its densities agree on the valence model, its
+flavour-independent shape being invariant (`weight_chargeConj_valenceModelWeight_of_chargeConj_eq`).
+-/
 @[simp]
 theorem chargeConj_valenceModelPdf :
     M.chargeConj.valenceModelPdf = PDF.chargeConj M.valenceModelPdf := by
-  rw [valenceModelPdf, valenceModelPdf, PDF.chargeConj_weight, PDF.chargeConj_eq_comap,
-    PDF.comap_modelPdf, chargeConj_valenceModelWeight]
+  rw [valenceModelPdf_eq_weight, valenceModelPdf_eq_weight]
+  exact M.weight_chargeConj_valenceModelWeight_of_chargeConj_eq <| by
+    rw [PDF.chargeConj_eq_comap, PDF.comap_modelPdf]
 
 /-- The Mellin moments of the valence model: the species weight times the moment
 `1 / ((n + 1) (n + 2))` of the shape `1 - x`. -/
@@ -393,23 +408,36 @@ theorem mellinMoment_valenceModelPdf (n : ℕ) (s : Species Flavor) (Q2 : ℝ) :
   rw [valenceModelPdf, PDF.mellinMoment_weight, PDF.mellinMoment_modelPdf_zero_one]
 
 /-- **A density rescaled by the valence-model weight has the valence numbers of its meson** when
-every species of the original density carries number density `1/2` at every scale: for a flavoured
-meson the valence quark contributes one net quark of its flavour, the valence antiquark one net
-antiquark of its own, and no other flavour is populated; when the two valence flavours coincide
-their contributions cancel and every valence integral vanishes. -/
+the quark of the valence quark's flavour (`hq`) and the antiquark of the valence antiquark's
+flavour (`hqbar`) of the original density carry number density `1/2` at every scale; the other
+species, which the weight switches off, are unconstrained. For a flavoured meson the valence quark
+contributes one net quark of its flavour, the valence antiquark one net antiquark of its own, and
+no other flavour is populated; when the two valence flavours coincide their contributions cancel
+and every valence integral vanishes. -/
 theorem hasValenceNumbers_weight_valenceModelWeight {g : PDF.Pdf (Species Flavor)}
-    (h0 : ∀ s Q2, PDF.mellinMoment g 0 s Q2 = 1 / 2) :
+    (hq : ∀ Q2, PDF.mellinMoment g 0 (.quark M.valenceQuark) Q2 = 1 / 2)
+    (hqbar : ∀ Q2, PDF.mellinMoment g 0 (.antiquark M.valenceAntiquark) Q2 = 1 / 2) :
     M.HasValenceNumbers (PDF.weight M.valenceModelWeight g) := by
   intro i Q2
-  rw [PDF.valenceNumber_def, PDF.mellinMoment_weight, PDF.mellinMoment_weight, h0, h0,
+  rw [PDF.valenceNumber_def, PDF.mellinMoment_weight, PDF.mellinMoment_weight,
     valenceModelWeight_quark, valenceModelWeight_antiquark, M.valenceNumber_apply]
   push_cast
-  split_ifs <;> norm_num
+  split_ifs with h1 h2 h2
+  · subst h1
+    rw [hq, h2, hqbar]
+    norm_num
+  · subst h1
+    rw [hq]
+    norm_num
+  · subst h2
+    rw [hqbar]
+    norm_num
+  · norm_num
 
 /-- **The valence model has the valence numbers of its meson**, its shape `1 - x` carrying number
 density `1/2` (`hasValenceNumbers_weight_valenceModelWeight`). -/
 theorem hasValenceNumbers_valenceModelPdf : M.HasValenceNumbers M.valenceModelPdf :=
-  M.hasValenceNumbers_weight_valenceModelWeight fun _ _ => by norm_num
+  M.hasValenceNumbers_weight_valenceModelWeight (fun _ => by norm_num) fun _ => by norm_num
 
 /-- **The momentum sum rule for the valence model**: the valence quark, the valence antiquark and
 the gluon carry a third of the meson's momentum each. The sum runs over all species, the gluon

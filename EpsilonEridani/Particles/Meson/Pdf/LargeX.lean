@@ -169,15 +169,15 @@ theorem countingRuleModelPdf_eq_weight :
   (rfl)
 
 /-- **The counting-rule model of the charge-conjugate meson is the charge conjugate of the
-counting-rule model**, as for the valence model (`chargeConj_valenceModelPdf`): the
-flavour-independent shape is invariant and the weight conjugates by
-`chargeConj_valenceModelWeight`. -/
+counting-rule model**, as for the valence model (`chargeConj_valenceModelPdf`): its
+flavour-independent shape is invariant
+(`weight_chargeConj_valenceModelWeight_of_chargeConj_eq`). -/
 @[simp]
 theorem chargeConj_countingRuleModelPdf :
     M.chargeConj.countingRuleModelPdf = PDF.chargeConj M.countingRuleModelPdf := by
-  rw [countingRuleModelPdf_eq_weight, countingRuleModelPdf_eq_weight, PDF.chargeConj_weight,
-    PDF.chargeConj_eq_comap, PDF.comap_momentMatchedExponentTwoModelPdf,
-    chargeConj_valenceModelWeight]
+  rw [countingRuleModelPdf_eq_weight, countingRuleModelPdf_eq_weight]
+  exact M.weight_chargeConj_valenceModelWeight_of_chargeConj_eq <| by
+    rw [PDF.chargeConj_eq_comap, PDF.comap_momentMatchedExponentTwoModelPdf]
 
 /-- The counting-rule model satisfies the density assumptions `PDF.Assumptions`: it is a
 non-negative weighting, species by species, of a density that does. -/
@@ -208,7 +208,8 @@ theorem mellinMoment_countingRuleModelPdf_eq_mellinMoment_valenceModelPdf_of_le_
 density `1/2` (`hasValenceNumbers_weight_valenceModelWeight`). -/
 theorem hasValenceNumbers_countingRuleModelPdf : M.HasValenceNumbers M.countingRuleModelPdf :=
   M.hasValenceNumbers_weight_valenceModelWeight
-    (PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf _)
+    (PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf _ _)
+    (PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf _ _)
 
 /-- **The counting-rule model carries the sum-rule bundle**, with the valence targets of the
 valence model, each species' target being half its weight. This is the bundle
