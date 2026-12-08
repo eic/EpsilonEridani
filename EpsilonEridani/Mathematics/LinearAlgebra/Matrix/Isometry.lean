@@ -33,8 +33,6 @@ For sesquilinear forms the analogue of the transformed Gram matrix `Λᵀ * g * 
 - `transpose_mul_mul_mul_inv_mul_transpose`: the contraction `X * g⁻¹ * Yᵀ` transforms as a
   tensor with two lower indices.
 - `trace_inv_mul_transpose_mul_mul`: the trace `trace (g⁻¹ * X)` is invariant.
-- `trace_inv_mul_transpose_mul_mul_mul_inv_mul_transpose`: the full contraction
-  `trace (g⁻¹ * X * g⁻¹ * Yᵀ)` is invariant.
 - `LinearMap.sum_bilin_sum_smul_of_mem_orthogonalGroup`: invariance of `∑ a, B (x a) (y a)`
   under an orthogonal rotation of the families `x` and `y`.
 - `LinearMap.sum_bilin_sum_smul_eq_zero_of_transpose_eq_neg`: its infinitesimal form, the
@@ -84,17 +82,6 @@ theorem trace_inv_mul_transpose_mul_mul {g Λ : Matrix n n R} (hΛ : Λᵀ * g *
     trace (g⁻¹ * (Λᵀ * X * Λ)) = trace (g⁻¹ * X) := by
   rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
     mul_inv_mul_transpose_eq_inv hΛ]
-
-/-- For `Λ` preserving the form `g`, the full contraction
-`X_{αβ} Y^{αβ} = trace (g⁻¹ * X * g⁻¹ * Yᵀ)` of two tensors with lower indices is unchanged by
-transforming both by `X ↦ Λᵀ * X * Λ`. -/
-theorem trace_inv_mul_transpose_mul_mul_mul_inv_mul_transpose {g Λ : Matrix n n R}
-    (hΛ : Λᵀ * g * Λ = g) (X Y : Matrix n n R) :
-    trace (g⁻¹ * (Λᵀ * X * Λ) * g⁻¹ * (Λᵀ * Y * Λ)ᵀ) = trace (g⁻¹ * X * g⁻¹ * Yᵀ) := by
-  have h (X Y : Matrix n n R) :
-      trace (g⁻¹ * X * g⁻¹ * Yᵀ) = trace (g⁻¹ * (X * g⁻¹ * Yᵀ)) := by
-    simp only [Matrix.mul_assoc]
-  rw [h, h, transpose_mul_mul_mul_inv_mul_transpose hΛ, trace_inv_mul_transpose_mul_mul hΛ]
 
 end EpsilonEridani
 

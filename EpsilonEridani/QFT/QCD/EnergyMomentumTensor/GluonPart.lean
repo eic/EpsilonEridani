@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Electromagnetism.EnergyMomentumTensor
 public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
+public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 import Mathlib.Algebra.CharP.Invertible
 
@@ -39,8 +40,7 @@ gauge-covariant derivatives are `DF ρ = dF ρ + gaugeRotate (ω ρ) F` for anti
 
 ## Main definitions
 
-* `gluonFieldSq g`: the colour-summed invariant `F^a_{αβ} F^{a αβ}`, a quadratic form in the
-  multiplet, with variation `gluonFieldSqDeriv g F G`; both are `QuadraticMap.pi` constructions.
+* `gluonFieldSq g F`: the colour-summed invariant `F^a_{αβ} F^{a αβ}`.
 * `gluonPart g`: the gluon part `T_g` of the energy-momentum tensor, a quadratic map of the
   multiplet.
 * `gaugeRotate R F`: the multiplet `F` rotated by `R`, finitely for orthogonal `R` and
@@ -58,10 +58,7 @@ gauge-covariant derivatives are `DF ρ = dF ρ + gaugeRotate (ω ρ) F` for anti
 * `gluonPart_gaugeRotate`: `T_g` is invariant under orthogonal rotations of the multiplet.
 * `gluonPart_equivariant`: `T_g` transforms as a tensor under transformations preserving `g`.
 * `hasDerivAt_gluonPart_apply`: the derivative of `T_g` along a differentiable family of
-  multiplets is `gluonPartDeriv`. It is a symmetric tensor (`isSymm_gluonPartDeriv`) and has the
-  trace (`trace_gluonPartDeriv`), gauge invariance (`gluonPartDeriv_gaugeRotate`) and
-  transformation law (`gluonPartDeriv_equivariant`) of `T_g`; those of `T_g` are their diagonal
-  cases, by `gluonPartDeriv_self`.
+  multiplets is `gluonPartDeriv`, twice the gluon part on the diagonal (`gluonPartDeriv_self`).
 * `gluonPartDeriv_gaugeRotate_right_eq_zero_of_transpose_eq_neg`: infinitesimal gauge invariance,
   so partial derivatives of the multiplet may be replaced by gauge-covariant ones
   (`gluonPartDeriv_add_gaugeRotate_right_of_transpose_eq_neg`).
@@ -96,36 +93,14 @@ variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι]
 
 /-! ### The colour multiplet -/
 
-/-- The colour-summed invariant `F^a_{αβ} F^{a αβ}` of a multiplet of field strengths, a quadratic
-form in the multiplet: the gluon operator that appears in the trace of the gluon part
-(`trace_gluonPart`). -/
-def gluonFieldSq (g : Matrix n n ℝ) : QuadraticMap ℝ (ι → Matrix n n ℝ) ℝ :=
-  QuadraticMap.pi fun _ => fieldStrengthSq g
+/-- The colour-summed invariant `F^a_{αβ} F^{a αβ}` of a multiplet of field strengths: the
+gluon operator that appears in the trace of the gluon part (`trace_gluonPart`). -/
+def gluonFieldSq (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) : ℝ :=
+  ∑ a, fieldStrengthSq g (F a)
 
 @[simp]
-lemma gluonFieldSq_apply (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
-    gluonFieldSq g F = ∑ a, fieldStrengthSq g (F a) :=
-  QuadraticMap.pi_apply _ F
-
-/-- The first-order variation of the colour-summed invariant at a multiplet `F` in the direction
-of a multiplet `G`: the polarisation `QuadraticMap.polarBilin` of `gluonFieldSq g`, the colour sum
-of the variations `fieldStrengthSqDeriv` of its components (`gluonFieldSqDeriv_apply`). -/
-def gluonFieldSqDeriv (g : Matrix n n ℝ) : LinearMap.BilinMap ℝ (ι → Matrix n n ℝ) ℝ :=
-  (gluonFieldSq g).polarBilin
-
-lemma gluonFieldSqDeriv_eq_polarBilin (g : Matrix n n ℝ) :
-    gluonFieldSqDeriv (ι := ι) g = (gluonFieldSq g).polarBilin := (rfl)
-
-@[simp]
-lemma gluonFieldSqDeriv_apply (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
-    gluonFieldSqDeriv g F G = ∑ a, fieldStrengthSqDeriv g (F a) (G a) := by
-  simp only [gluonFieldSqDeriv_eq_polarBilin, gluonFieldSq, fieldStrengthSqDeriv_eq_polarBilin,
-    QuadraticMap.polarBilin_apply_apply, QuadraticMap.Ring.polar_pi]
-
-/-- On the diagonal the variation of the colour-summed invariant is twice the invariant. -/
-lemma gluonFieldSqDeriv_self (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
-    gluonFieldSqDeriv g F F = 2 * gluonFieldSq g F := by
-  rw [gluonFieldSqDeriv_eq_polarBilin, QuadraticMap.polarBilin_self, smul_eq_mul]
+lemma gluonFieldSq_def (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
+    gluonFieldSq g F = ∑ a, fieldStrengthSq g (F a) := (rfl)
 
 /-- The gluon part `T_g{}_{μν} = - F^a_{μα} g^{αβ} F^a_{νβ} + (1/4) g_{μν} F^a_{αβ} F^{a αβ}` of
 the symmetric, gauge-invariant energy-momentum tensor, for a colour multiplet `F` of field
@@ -162,35 +137,17 @@ lemma gluonPartDeriv_self (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
     gluonPartDeriv g F F = (2 : ℝ) • gluonPart g F := by
   rw [gluonPartDeriv_eq_polarBilin, QuadraticMap.polarBilin_self]
 
-/-- The variation of the gluon part is a symmetric tensor for a symmetric metric. -/
-theorem isSymm_gluonPartDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (F G : ι → Matrix n n ℝ) :
-    (gluonPartDeriv g F G).IsSymm := by
-  simp only [IsSymm, gluonPartDeriv_apply, transpose_sum, (isSymm_maxwellTensorDeriv hg _ _).eq]
-
-/-- The gluon part is symmetric for a symmetric metric, the diagonal case of
-`isSymm_gluonPartDeriv`. This is an identity: it uses neither the equations of motion nor the
-antisymmetry of the field strength. -/
+/-- The gluon part is symmetric for a symmetric metric. This is an identity: it uses neither
+the equations of motion nor the antisymmetry of the field strength. -/
 theorem isSymm_gluonPart {g : Matrix n n ℝ} (hg : g.IsSymm) (F : ι → Matrix n n ℝ) :
     (gluonPart g F).IsSymm := by
-  have h := isSymm_gluonPartDeriv hg F F
-  rw [gluonPartDeriv_self] at h
-  simpa using h.smul (2⁻¹ : ℝ)
-
-/-- The trace of the variation of the gluon part in spacetime dimension `D = card n`: the
-variation of `T_g^μ{}_μ = (D / 4 - 1) F^a_{αβ} F^{a αβ}`. -/
-theorem trace_gluonPartDeriv (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
-    trace (g⁻¹ * gluonPartDeriv g F G) = (Fintype.card n / 4 - 1) * gluonFieldSqDeriv g F G := by
-  simp only [gluonPartDeriv_apply, trace_sum, trace_maxwellTensorDeriv, gluonFieldSqDeriv_apply,
-    Finset.mul_sum]
+  simp only [IsSymm, gluonPart_apply, transpose_sum, (isSymm_maxwellTensor hg _).eq]
 
 /-- The trace `T_g^μ{}_μ = (D / 4 - 1) F^a_{αβ} F^{a αβ}` of the gluon part in spacetime
-dimension `D = card n`, as an algebraic identity in the natural number `D`: the diagonal case of
-`trace_gluonPartDeriv`. -/
+dimension `D = card n`, as an algebraic identity in the natural number `D`. -/
 theorem trace_gluonPart (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
     trace (g⁻¹ * gluonPart g F) = (Fintype.card n / 4 - 1) * gluonFieldSq g F := by
-  have h := trace_gluonPartDeriv g F F
-  rw [gluonPartDeriv_self, gluonFieldSqDeriv_self, Matrix.mul_smul, trace_smul, smul_eq_mul] at h
-  linear_combination h / 2
+  simp only [gluonPart_apply, trace_sum, trace_maxwellTensor, gluonFieldSq, Finset.mul_sum]
 
 /-- The trace of the gluon part vanishes exactly in four spacetime dimensions or when
 `F^a_{αβ} F^{a αβ} = 0`: tracelessness is special to four dimensions. -/
@@ -215,63 +172,53 @@ omit [Fintype n] [DecidableEq n] in
 lemma gaugeRotate_apply (R : Matrix ι ι ℝ) (F : ι → Matrix n n ℝ) (a : ι) :
     gaugeRotate R F a = ∑ b, R a b • F b := (rfl)
 
-/-- The variation of the colour-summed invariant is invariant under orthogonal rotations of both
-multiplets. -/
-theorem gluonFieldSqDeriv_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ) {R : Matrix ι ι ℝ}
-    (hR : R ∈ orthogonalGroup ι ℝ) (F G : ι → Matrix n n ℝ) :
-    gluonFieldSqDeriv g (gaugeRotate R F) (gaugeRotate R G) = gluonFieldSqDeriv g F G := by
-  simpa only [gluonFieldSqDeriv_apply, gaugeRotate_apply] using
-    (fieldStrengthSqDeriv g).sum_bilin_sum_smul_of_mem_orthogonalGroup hR F G
+/-- The colour-summed contraction `F^a_{μα} g^{αβ} F^a_{νβ}` is invariant under orthogonal
+rotations of the multiplet. -/
+theorem sum_mul_inv_mul_transpose_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ)
+    {R : Matrix ι ι ℝ} (hR : R ∈ orthogonalGroup ι ℝ) (F : ι → Matrix n n ℝ) :
+    ∑ a, gaugeRotate R F a * g⁻¹ * (gaugeRotate R F a)ᵀ = ∑ a, F a * g⁻¹ * (F a)ᵀ := by
+  let B : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ :=
+    LinearMap.mk₂ ℝ (fun X Y => X * g⁻¹ * Yᵀ)
+      (by intros; simp [Matrix.add_mul])
+      (by intros; simp)
+      (by intros; simp [Matrix.mul_add])
+      (by intros; simp)
+  exact B.sum_bilin_sum_smul_of_mem_orthogonalGroup hR F F
 
 /-- The colour-summed invariant `F^a F^a` is invariant under orthogonal rotations of the
-multiplet, the diagonal case of `gluonFieldSqDeriv_gaugeRotate`. -/
+multiplet. -/
 theorem gluonFieldSq_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ) {R : Matrix ι ι ℝ}
     (hR : R ∈ orthogonalGroup ι ℝ) (F : ι → Matrix n n ℝ) :
     gluonFieldSq g (gaugeRotate R F) = gluonFieldSq g F := by
-  have h := gluonFieldSqDeriv_gaugeRotate g hR F F
-  rw [gluonFieldSqDeriv_self, gluonFieldSqDeriv_self] at h
-  exact mul_left_cancel₀ two_ne_zero h
-
-/-- The variation of the gluon part is invariant under orthogonal rotations of both multiplets. -/
-theorem gluonPartDeriv_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ) {R : Matrix ι ι ℝ}
-    (hR : R ∈ orthogonalGroup ι ℝ) (F G : ι → Matrix n n ℝ) :
-    gluonPartDeriv g (gaugeRotate R F) (gaugeRotate R G) = gluonPartDeriv g F G := by
-  simpa only [gluonPartDeriv_apply, gaugeRotate_apply] using
-    (maxwellTensorDeriv g).sum_bilin_sum_smul_of_mem_orthogonalGroup hR F G
+  have h (G : ι → Matrix n n ℝ) :
+      gluonFieldSq g G = trace (g⁻¹ * ∑ a, G a * g⁻¹ * (G a)ᵀ) := by
+    simp only [gluonFieldSq, fieldStrengthSq_apply, Matrix.mul_sum, trace_sum, Matrix.mul_assoc]
+  rw [h, h, sum_mul_inv_mul_transpose_gaugeRotate g hR]
 
 /-- The gluon part of the energy-momentum tensor is invariant under orthogonal rotations of the
-multiplet, the diagonal case of `gluonPartDeriv_gaugeRotate`. -/
+multiplet. -/
 theorem gluonPart_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ) {R : Matrix ι ι ℝ}
     (hR : R ∈ orthogonalGroup ι ℝ) (F : ι → Matrix n n ℝ) :
     gluonPart g (gaugeRotate R F) = gluonPart g F := by
-  have h := gluonPartDeriv_gaugeRotate g hR F F
-  rw [gluonPartDeriv_self, gluonPartDeriv_self] at h
-  exact smul_right_injective _ two_ne_zero h
+  have h (G : ι → Matrix n n ℝ) :
+      gluonPart g G = -(∑ a, G a * g⁻¹ * (G a)ᵀ) + (gluonFieldSq g G / 4) • g := by
+    simp only [gluonPart_apply, maxwellTensor_apply, Finset.sum_add_distrib,
+      Finset.sum_neg_distrib, gluonFieldSq, Finset.sum_div, Finset.sum_smul]
+  rw [h, h, gluonFieldSq_gaugeRotate g hR, sum_mul_inv_mul_transpose_gaugeRotate g hR]
 
 /-- The colour-summed invariant `F^a F^a` is unchanged by a transformation preserving the
 metric. -/
 theorem gluonFieldSq_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
     (F : ι → Matrix n n ℝ) :
     gluonFieldSq g (fun a => Λᵀ * F a * Λ) = gluonFieldSq g F := by
-  simp only [gluonFieldSq_apply, fieldStrengthSq_equivariant hΛ]
-
-/-- The variation of the gluon part transforms as a tensor with two lower indices under a
-transformation preserving the metric. -/
-theorem gluonPartDeriv_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
-    (F G : ι → Matrix n n ℝ) :
-    gluonPartDeriv g (fun a => Λᵀ * F a * Λ) (fun a => Λᵀ * G a * Λ) =
-      Λᵀ * gluonPartDeriv g F G * Λ := by
-  simp only [gluonPartDeriv_apply, maxwellTensorDeriv_equivariant hΛ, Matrix.mul_sum,
-    Matrix.sum_mul]
+  simp only [gluonFieldSq, fieldStrengthSq_equivariant hΛ]
 
 /-- The gluon part transforms as a tensor with two lower indices under a transformation
-preserving the metric, the diagonal case of `gluonPartDeriv_equivariant`. -/
+preserving the metric. -/
 theorem gluonPart_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
     (F : ι → Matrix n n ℝ) :
     gluonPart g (fun a => Λᵀ * F a * Λ) = Λᵀ * gluonPart g F * Λ := by
-  have h := gluonPartDeriv_equivariant hΛ F F
-  rw [gluonPartDeriv_self, gluonPartDeriv_self, Matrix.mul_smul, Matrix.smul_mul] at h
-  exact smul_right_injective _ two_ne_zero h
+  simp only [gluonPart_apply, maxwellTensor_equivariant hΛ, Matrix.mul_sum, Matrix.sum_mul]
 
 /-! ### Derivatives and the divergence -/
 
@@ -346,7 +293,7 @@ antisymmetric matrices `ω ρ`. If `DF` obeys the Bianchi identity, then
   `∂^μ T_g{}_{μν} = - Σ_a F^a_{να} J^{a α}`,
 
 minus the force density `gluonForceDensity g (F x) J`, where `J^a = D^ρ F^a_{ρ·}` is the
-covariant divergence of `F`. The hypothesis `hYM` only names `J` as this divergence, so it is no
+covariant divergence of `F`. The hypothesis `hJ` only names `J` as this divergence, so it is no
 restriction on `F`; the Bianchi identity is the only genuine field hypothesis. Identifying `J`
 with the quark colour current is the Yang–Mills equation `D^ρ F^a_{ρν} = J^a_ν`, which this
 statement does not assume. With that identification the gluon part alone is not conserved, but
@@ -360,7 +307,7 @@ theorem tensorDivergence_tensorPartialDeriv_gluonPart {g : Matrix n n ℝ} (hg :
     {ω : n → Matrix ι ι ℝ} (hω : ∀ ρ, (ω ρ)ᵀ = -ω ρ) {DF : n → ι → Matrix n n ℝ}
     (hD : ∀ ρ, DF ρ = dF ρ + gaugeRotate (ω ρ) (F x))
     (hbianchi : ∀ a ρ μ ν, DF ρ a μ ν + DF μ a ν ρ + DF ν a ρ μ = 0) {J : ι → n → ℝ}
-    (hYM : ∀ a, tensorDivergence g (fun ρ => DF ρ a) = J a) :
+    (hJ : ∀ a, tensorDivergence g (fun ρ => DF ρ a) = J a) :
     tensorDivergence g (tensorPartialDeriv (fun y => gluonPart g (F y)) x) =
       -gluonForceDensity g (F x) J := by
   -- the partial derivatives of the gluon part are its variations along the covariant derivatives
@@ -368,11 +315,11 @@ theorem tensorDivergence_tensorPartialDeriv_gluonPart {g : Matrix n n ℝ} (hg :
       fun ρ => gluonPartDeriv g (F x) (DF ρ) := by
     funext ρ
     rw [hD, gluonPartDeriv_add_gaugeRotate_right_of_transpose_eq_neg g (hω ρ)]
-    -- along the coordinate line through `x`, the chain rule `hasDerivAt_gluonPart_apply` applies
+    -- unfold `HasLineDerivAt` into `HasDerivAt` along the line `t ↦ x + t • v`, where the
+    -- chain rule `hasDerivAt_gluonPart_apply` applies
     refine tensorPartialDeriv_eq_of_hasLineDerivAt fun μ ν => ?_
-    rw [hasLineDerivAt_iff_hasDerivAt]
-    simpa only [zero_smul, add_zero] using hasDerivAt_gluonPart_apply g
-      (fun a i j => hasLineDerivAt_iff_hasDerivAt.1 (hdF ρ a i j)) μ ν
+    simpa only [HasLineDerivAt, zero_smul, add_zero] using hasDerivAt_gluonPart_apply g
+      (fun a i j => hdF ρ a i j) μ ν
   -- the partial derivatives of an antisymmetric field strength are antisymmetric
   have hdF_anti (ρ : n) (a : ι) : (dF ρ a)ᵀ = -dF ρ a :=
     transpose_eq_neg_of_hasLineDerivAt (fun y => hF y a) (hdF ρ a)
@@ -380,7 +327,7 @@ theorem tensorDivergence_tensorPartialDeriv_gluonPart {g : Matrix n n ℝ} (hg :
     simp only [hD, Pi.add_apply, gaugeRotate_apply, transpose_add, transpose_sum,
       transpose_smul, hdF_anti, hF, smul_neg, Finset.sum_neg_distrib, neg_add]
   rw [hderiv, tensorDivergence_gluonPartDeriv hg (hF x) hDF_anti hbianchi]
-  simp only [hYM]
+  simp only [hJ]
 
 end EnergyMomentumTensor
 end QCD

@@ -70,10 +70,8 @@ a statement about `F` and `G` at one point.
   `T_{00} = (1/2) Σ_i F_{0i}² + (1/4) Σ_{ij} F_{ij}²` of an antisymmetric field strength, which
   is non-negative (`maxwellTensor_minkowski_inl_inl_nonneg`).
 * `hasDerivAt_maxwellTensor_apply`: the derivative of the tensor along a differentiable family of
-  field strengths is `maxwellTensorDeriv`, which is a symmetric tensor
-  (`isSymm_maxwellTensorDeriv`) and has the trace (`trace_maxwellTensorDeriv`) and transformation
-  law (`maxwellTensorDeriv_equivariant`) of the tensor. The symmetry, trace and transformation law
-  of the tensor itself are their diagonal cases, by `maxwellTensorDeriv_self`.
+  field strengths is `maxwellTensorDeriv`, twice the tensor on the diagonal
+  (`maxwellTensorDeriv_self`).
 * `tensorDivergence_maxwellTensorDeriv`: for an antisymmetric `F`, the divergence of the
   variation of the tensor along antisymmetric `G ρ` obeying the Bianchi identity is minus the
   force density `forceDensity g F J = F_{να} J^α` with `J = ∂^ρ G_{ρ·}`, the
@@ -194,69 +192,42 @@ lemma maxwellTensorDeriv_self (g F : Matrix n n ℝ) :
     maxwellTensorDeriv g F F = (2 : ℝ) • maxwellTensor g F := by
   rw [maxwellTensorDeriv_eq_polarBilin, QuadraticMap.polarBilin_self]
 
-/-- The variation of the energy-momentum tensor is a symmetric tensor for a symmetric metric. -/
-theorem isSymm_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm) (F G : Matrix n n ℝ) :
-    (maxwellTensorDeriv g F G).IsSymm := by
-  simp only [IsSymm, maxwellTensorDeriv_apply, transpose_add, transpose_neg, transpose_smul,
-    hg.eq, transpose_mul, transpose_transpose, hg.inv.eq, Matrix.mul_assoc, add_comm (G * _)]
-
 /-- The energy-momentum tensor of a field strength is symmetric for a symmetric metric,
-whatever the field strength: the diagonal case of `isSymm_maxwellTensorDeriv`. -/
+whatever the field strength. -/
 theorem isSymm_maxwellTensor {g : Matrix n n ℝ} (hg : g.IsSymm) (F : Matrix n n ℝ) :
     (maxwellTensor g F).IsSymm := by
-  have h := isSymm_maxwellTensorDeriv hg F F
-  rw [maxwellTensorDeriv_self] at h
-  simpa using h.smul (2⁻¹ : ℝ)
-
-/-- The trace of the variation of the energy-momentum tensor, in spacetime dimension
-`D = card n`: the variation of `T^μ{}_μ = (D / 4 - 1) F_{αβ} F^{αβ}`. -/
-theorem trace_maxwellTensorDeriv (g F G : Matrix n n ℝ) :
-    trace (g⁻¹ * maxwellTensorDeriv g F G) =
-      (Fintype.card n / 4 - 1) * fieldStrengthSqDeriv g F G := by
-  by_cases hg : IsUnit g.det
-  · have hcyc (X Y : Matrix n n ℝ) :
-        trace (g⁻¹ * (X * g⁻¹ * Yᵀ)) = trace (g⁻¹ * X * g⁻¹ * Yᵀ) := by
-      simp only [Matrix.mul_assoc]
-    simp only [maxwellTensorDeriv_apply, fieldStrengthSqDeriv_apply, Matrix.mul_add,
-      Matrix.mul_neg, Matrix.mul_smul, nonsing_inv_mul g hg, trace_add, trace_neg, trace_smul,
-      trace_one, hcyc, smul_eq_mul]
-    ring
-  · simp [nonsing_inv_apply_not_isUnit g hg]
+  have hginv : (g⁻¹)ᵀ = g⁻¹ := by rw [transpose_nonsing_inv, hg.eq]
+  simp only [IsSymm, maxwellTensor_apply, transpose_add, transpose_neg, transpose_smul, hg.eq,
+    transpose_mul, transpose_transpose, hginv, Matrix.mul_assoc]
 
 /-- The trace `T^μ{}_μ = (D / 4 - 1) F_{αβ} F^{αβ}` of the energy-momentum tensor of a field
-strength, in spacetime dimension `D = card n`: the diagonal case of `trace_maxwellTensorDeriv`. -/
+strength, in spacetime dimension `D = card n`. -/
 theorem trace_maxwellTensor (g F : Matrix n n ℝ) :
     trace (g⁻¹ * maxwellTensor g F) = (Fintype.card n / 4 - 1) * fieldStrengthSq g F := by
-  have h := trace_maxwellTensorDeriv g F F
-  rw [maxwellTensorDeriv_self, fieldStrengthSqDeriv_self, Matrix.mul_smul, trace_smul,
-    smul_eq_mul] at h
-  linear_combination h / 2
+  by_cases hg : IsUnit g.det
+  · have hcyc : trace (g⁻¹ * (F * g⁻¹ * Fᵀ)) = fieldStrengthSq g F := by
+      simp only [fieldStrengthSq_apply, Matrix.mul_assoc]
+    simp only [maxwellTensor_apply, Matrix.mul_add, Matrix.mul_neg, Matrix.mul_smul,
+      nonsing_inv_mul g hg, trace_add, trace_neg, trace_smul, trace_one, hcyc, smul_eq_mul]
+    ring
+  · simp [fieldStrengthSq_apply, nonsing_inv_apply_not_isUnit g hg]
 
 /-- The invariant `F_{αβ} F^{αβ}` is unchanged by a transformation preserving the metric. -/
 theorem fieldStrengthSq_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
     (F : Matrix n n ℝ) :
     fieldStrengthSq g (Λᵀ * F * Λ) = fieldStrengthSq g F := by
-  simp only [fieldStrengthSq_apply, trace_inv_mul_transpose_mul_mul_mul_inv_mul_transpose hΛ]
-
-/-- The variation of the energy-momentum tensor transforms as a tensor with two lower indices
-under a transformation preserving the metric. -/
-theorem maxwellTensorDeriv_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
-    (F G : Matrix n n ℝ) :
-    maxwellTensorDeriv g (Λᵀ * F * Λ) (Λᵀ * G * Λ) = Λᵀ * maxwellTensorDeriv g F G * Λ := by
-  simp only [maxwellTensorDeriv_apply, fieldStrengthSqDeriv_apply,
-    trace_inv_mul_transpose_mul_mul_mul_inv_mul_transpose hΛ,
-    transpose_mul_mul_mul_inv_mul_transpose hΛ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_neg,
-    Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul, hΛ]
+  have h (G : Matrix n n ℝ) : fieldStrengthSq g G = trace (g⁻¹ * (G * g⁻¹ * Gᵀ)) := by
+    simp only [fieldStrengthSq_apply, Matrix.mul_assoc]
+  rw [h, h, transpose_mul_mul_mul_inv_mul_transpose hΛ, trace_inv_mul_transpose_mul_mul hΛ]
 
 /-- The energy-momentum tensor of a field strength transforms as a tensor with two lower
-indices under a transformation preserving the metric: the diagonal case of
-`maxwellTensorDeriv_equivariant`. -/
+indices under a transformation preserving the metric. -/
 theorem maxwellTensor_equivariant {g Λ : Matrix n n ℝ} (hΛ : Λᵀ * g * Λ = g)
     (F : Matrix n n ℝ) :
     maxwellTensor g (Λᵀ * F * Λ) = Λᵀ * maxwellTensor g F * Λ := by
-  have h := maxwellTensorDeriv_equivariant hΛ F F
-  rw [maxwellTensorDeriv_self, maxwellTensorDeriv_self, Matrix.mul_smul, Matrix.smul_mul] at h
-  exact smul_right_injective _ two_ne_zero h
+  simp only [maxwellTensor_apply, fieldStrengthSq_equivariant hΛ,
+    transpose_mul_mul_mul_inv_mul_transpose hΛ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_neg,
+    Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul, hΛ]
 
 /-! ### Derivatives and the divergence -/
 
@@ -284,6 +255,31 @@ theorem hasDerivAt_maxwellTensor_apply (g : Matrix n n ℝ) {c : ℝ → Matrix 
   exact ((hasDerivAt_mul_mul_transpose_apply hc hc g⁻¹ μ ν).fun_neg.fun_add
     ((htr.div_const 4).mul_const (g μ ν))).congr_deriv
       (by simp only [Matrix.add_apply, add_comm])
+
+omit [DecidableEq n] in
+/-- The Bianchi identity contracted with an antisymmetric tensor. If `P` is antisymmetric and the
+antisymmetric matrices `G ρ` obey `G_{ρμν} + G_{μνρ} + G_{νρμ} = 0`, then
+`P^{ρβ} G_{νρβ} = 2 P^{ρβ} G_{ρνβ}`. For `P = F^{ρβ}` and the derivatives `G ρ = ∂_ρ F` of a field
+strength derived from a potential, this is `F^{ρβ} ∂_ν F_{ρβ} = 2 F^{ρβ} ∂_ρ F_{νβ}`. -/
+theorem sum_sum_mul_eq_two_mul_of_bianchi {R : Type*} [CommRing R] {P : Matrix n n R}
+    (hP : Pᵀ = -P) {G : n → Matrix n n R} (hG : ∀ ρ, (G ρ)ᵀ = -G ρ)
+    (hbianchi : ∀ ρ μ ν, G ρ μ ν + G μ ν ρ + G ν ρ μ = 0) (ν : n) :
+    ∑ ρ, ∑ β, P ρ β * G ν ρ β = 2 * ∑ ρ, ∑ β, P ρ β * G ρ ν β := by
+  -- by the Bianchi identity and antisymmetry, `G_{νρβ} = G_{ρνβ} - G_{βνρ}`
+  have h1 (ρ β : n) : G ν ρ β = G ρ ν β - G β ν ρ := by
+    linear_combination hbianchi ρ β ν - apply_eq_neg_of_transpose_eq_neg (hG ρ) ν β
+  -- and the second term is the first with `ρ ↔ β`, which reverses the sign of `P`
+  have h3 : ∑ ρ, ∑ β, P ρ β * G β ν ρ = -∑ ρ, ∑ β, P ρ β * G ρ ν β := by
+    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun β _ => ?_
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun ρ _ => ?_
+    rw [apply_eq_neg_of_transpose_eq_neg hP β ρ]
+    ring
+  have h4 : ∑ ρ, ∑ β, P ρ β * G ν ρ β = ∑ ρ, ∑ β, (P ρ β * G ρ ν β - P ρ β * G β ν ρ) :=
+    Finset.sum_congr rfl fun ρ _ => Finset.sum_congr rfl fun β _ => by rw [h1, mul_sub]
+  simp only [h4, Finset.sum_sub_distrib, h3]
+  ring
 
 /-- **The divergence of the variation of the energy-momentum tensor**, pointwise. Let `F` be an
 antisymmetric field strength and `G ρ` antisymmetric matrices obeying the Bianchi identity

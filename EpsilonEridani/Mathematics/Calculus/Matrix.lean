@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import EpsilonEridani.Mathematics.Calculus.LineDeriv
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -100,7 +100,7 @@ theorem transpose_eq_neg_of_hasDerivAt {n : Type*} {c : 𝕜 → Matrix n n 𝕜
 theorem transpose_eq_neg_of_hasLineDerivAt {E n : Type*} [AddCommGroup E] [Module 𝕜 E]
     {X : E → Matrix n n 𝕜} (hX : ∀ y, (X y)ᵀ = -X y) {d : Matrix n n 𝕜} {x v : E}
     (h : ∀ i j, HasLineDerivAt 𝕜 (fun y => X y i j) (d i j) x v) : dᵀ = -d :=
-  transpose_eq_neg_of_hasDerivAt (fun t => hX (x + t • v))
-    fun i j => EpsilonEridani.hasLineDerivAt_iff_hasDerivAt.1 (h i j)
+  -- `HasLineDerivAt` is by definition `HasDerivAt` along the line `t ↦ x + t • v`.
+  transpose_eq_neg_of_hasDerivAt (fun t => hX (x + t • v)) fun i j => h i j
 
 end Matrix
