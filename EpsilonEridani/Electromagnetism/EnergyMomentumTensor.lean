@@ -52,12 +52,13 @@ a statement about `F` and `G` at one point.
 ## Main definitions
 
 * `fieldStrengthSq g`: the invariant `F_{αβ} F^{αβ}`, a quadratic form in the field strength.
-* `fieldStrengthSqDeriv g F G`: its variation at `F` in the direction `G`, twice the invariant on
-  the diagonal (`fieldStrengthSqDeriv_self`).
+* `fieldStrengthSqDeriv g F G`: its variation at `F` in the direction `G`, the polarisation
+  `QuadraticMap.polarBilin` of `fieldStrengthSq g`, twice the invariant on the diagonal
+  (Mathlib's `QuadraticMap.polar_self`).
 * `maxwellTensor g`: the energy-momentum tensor, a quadratic map of the field strength.
 * `maxwellTensorDeriv g F G`: its variation at `F` in the direction `G`, the polarisation
   `QuadraticMap.polarBilin` of `maxwellTensor g`, twice the tensor on the diagonal
-  (`maxwellTensorDeriv_self`).
+  (`QuadraticMap.polar_self`).
 * `forceDensity g F J`: the force density `F_{να} g^{αβ} J_β` of a field strength `F` on a
   current `J`.
 
@@ -71,8 +72,9 @@ a statement about `F` and `G` at one point.
   `T_{00} = (1/2) Σ_i F_{0i}² + (1/4) Σ_{ij} F_{ij}²` of an antisymmetric field strength, which
   is non-negative (`maxwellTensor_minkowski_inl_inl_nonneg`).
 * `hasDerivAt_maxwellTensor_apply`: the derivative of the tensor along a differentiable family of
-  field strengths is `maxwellTensorDeriv`, twice the tensor on the diagonal
-  (`maxwellTensorDeriv_self`).
+  field strengths is `maxwellTensorDeriv`, by the chain rule `QuadraticMap.hasDerivAt_comp`.
+* `tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi`: under the Bianchi identity the
+  trace term and the `F g⁻¹ Gᵀ` term of the variation have the same divergence.
 * `tensorDivergence_maxwellTensorDeriv`: for an antisymmetric `F`, the divergence of the
   variation of the tensor along antisymmetric `G ρ` obeying the Bianchi identity is minus the
   force density `forceDensity g F J = F_{να} J^α` with `J = ∂^ρ G_{ρ·}`, the
@@ -137,12 +139,6 @@ lemma fieldStrengthSqDeriv_apply_of_isSymm {g : Matrix n n ℝ} (hg : g.IsSymm) 
     fieldStrengthSqDeriv g F G = 2 * trace (g⁻¹ * F * g⁻¹ * Gᵀ) := by
   rw [fieldStrengthSqDeriv_apply, hg.inv.trace_mul_mul_mul_transpose_comm G F, two_mul]
 
-/-- On the diagonal the variation of the invariant is twice the invariant. -/
-lemma fieldStrengthSqDeriv_self (g F : Matrix n n ℝ) :
-    fieldStrengthSqDeriv g F F = 2 * fieldStrengthSq g F := by
-  rw [fieldStrengthSqDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply,
-    QuadraticMap.polar_self, two_nsmul, two_mul]
-
 /-! ### The tensor and its variation -/
 
 /-- The energy-momentum tensor `T_{μν} = - F_{μα} g^{αβ} F_{νβ} + (1/4) g_{μν} F_{αβ} F^{αβ}`
@@ -172,7 +168,7 @@ direction of a field strength `G`,
 It is the polarisation `QuadraticMap.polarBilin` of the quadratic map `maxwellTensor g`, so
 `QuadraticMap.map_add` makes it the cross term of `maxwellTensor g (F + G)`,
 `QuadraticMap.polar_comm` makes it symmetric in `F` and `G`, and it is twice the tensor on the
-diagonal (`maxwellTensorDeriv_self`). It is the derivative of the tensor along any differentiable
+diagonal (`QuadraticMap.polar_self`). It is the derivative of the tensor along any differentiable
 family of field strengths (`hasDerivAt_maxwellTensor_apply`). -/
 def maxwellTensorDeriv (g : Matrix n n ℝ) : LinearMap.BilinMap ℝ (Matrix n n ℝ) (Matrix n n ℝ) :=
   (maxwellTensor g).polarBilin
@@ -188,12 +184,6 @@ lemma maxwellTensorDeriv_apply (g F G : Matrix n n ℝ) :
     QuadraticMap.polar, maxwellTensor_apply, fieldStrengthSq_apply, fieldStrengthSqDeriv_apply,
     transpose_add, Matrix.add_mul, Matrix.mul_add, trace_add]
   module
-
-/-- On the diagonal the variation of the energy-momentum tensor is twice the tensor. -/
-lemma maxwellTensorDeriv_self (g F : Matrix n n ℝ) :
-    maxwellTensorDeriv g F F = (2 : ℝ) • maxwellTensor g F := by
-  rw [maxwellTensorDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply,
-    QuadraticMap.polar_self, two_nsmul, two_smul]
 
 /-- The energy-momentum tensor of a field strength is symmetric for a symmetric metric,
 whatever the field strength. -/
@@ -284,6 +274,42 @@ theorem sum_sum_mul_eq_two_mul_of_bianchi {R : Type*} [CommRing R] {P : Matrix n
   simp only [h4, Finset.sum_sub_distrib, h3]
   ring
 
+/-- Under the Bianchi identity the trace term and the `F_{ρα} g^{αβ} G_{νβ}` term of the
+variation of the energy-momentum tensor have the same divergence. Let `F` be antisymmetric and the
+antisymmetric matrices `G ρ` obey `G_{ρμν} + G_{μνρ} + G_{νρμ} = 0`. Then, for a symmetric `g`,
+the divergence of `(1/4) g_{ρν} δ(F_{αβ} F^{αβ})` along `G` equals that of `F_{ρα} g^{αβ} G_{νβ}`:
+both are `F^{ρβ} G_{ρνβ}` (`sum_sum_mul_eq_two_mul_of_bianchi`). For a degenerate metric both
+sides vanish, since then `g⁻¹ = 0`. -/
+theorem tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi {g : Matrix n n ℝ}
+    (hg : g.IsSymm) {F : Matrix n n ℝ} (hF : Fᵀ = -F) {G : n → Matrix n n ℝ}
+    (hG : ∀ ρ, (G ρ)ᵀ = -G ρ) (hbianchi : ∀ ρ μ ν, G ρ μ ν + G μ ν ρ + G ν ρ μ = 0) :
+    tensorDivergence g (fun ρ => (fieldStrengthSqDeriv g F (G ρ) / 4) • g) =
+      tensorDivergence g (fun ρ => F * g⁻¹ * (G ρ)ᵀ) := by
+  by_cases hdet : IsUnit g.det
+  swap
+  · ext ν
+    simp [nonsing_inv_apply_not_isUnit g hdet]
+  -- `P = F^{ρβ}`, the field strength with raised indices, is antisymmetric
+  set P := g⁻¹ * F * g⁻¹ with hP_def
+  have hP : Pᵀ = -P := by
+    simpa only [hg.inv.eq] using transpose_transpose_mul_mul_eq_neg hF g⁻¹
+  funext ν
+  -- the term `F_{ρα} g^{αβ} G_{νβ}` contracts to `F^{ρβ} G_{ρνβ}`
+  have hB : ∑ ρ, (g⁻¹ * (F * g⁻¹ * (G ρ)ᵀ)) ρ ν = ∑ ρ, ∑ β, P ρ β * G ρ ν β := by
+    refine Finset.sum_congr rfl fun ρ _ => ?_
+    rw [show g⁻¹ * (F * g⁻¹ * (G ρ)ᵀ) = P * (G ρ)ᵀ by simp only [hP_def, Matrix.mul_assoc],
+      mul_apply]
+    simp only [transpose_apply]
+  -- the trace term contracts with `g⁻¹ g = 1` to `(1/2) F^{ρβ} G_{νρβ}`
+  have hC : fieldStrengthSqDeriv g F (G ν) = 2 * ∑ ρ, ∑ β, P ρ β * G ν ρ β := by
+    rw [fieldStrengthSqDeriv_apply_of_isSymm hg, ← hP_def]
+    simp only [trace, diag_apply, mul_apply, transpose_apply]
+  simp only [tensorDivergence_apply, Matrix.mul_smul, nonsing_inv_mul g hdet, Matrix.smul_apply,
+    Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true]
+  rw [hB, hC, sum_sum_mul_eq_two_mul_of_bianchi hP hG hbianchi]
+  ring
+
 /-- **The divergence of the variation of the energy-momentum tensor**, pointwise. Let `F` be an
 antisymmetric field strength and `G ρ` antisymmetric matrices obeying the Bianchi identity
 `G_{ρμν} + G_{μνρ} + G_{νρμ} = 0`, as the derivatives `G ρ = ∂_ρ F` of a field strength derived
@@ -300,40 +326,18 @@ theorem tensorDivergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm)
     (hbianchi : ∀ ρ μ ν, G ρ μ ν + G μ ν ρ + G ν ρ μ = 0) :
     tensorDivergence g (fun ρ => maxwellTensorDeriv g F (G ρ)) =
       -forceDensity g F (tensorDivergence g G) := by
-  by_cases hdet : IsUnit g.det
-  swap
-  · ext ν
-    simp [nonsing_inv_apply_not_isUnit g hdet]
-  -- `P = F^{ρβ}`, the field strength with raised indices, is antisymmetric
-  set P := g⁻¹ * F * g⁻¹ with hP_def
-  have hP : Pᵀ = -P := by
-    simpa only [hg.inv.eq] using transpose_transpose_mul_mul_eq_neg hF g⁻¹
   -- the term `- G_{ρα} g^{αβ} F_{νβ}` contracts to the force density, by
-  -- `tensorDivergence_mul_inv_mul_transpose`; the other two terms cancel
+  -- `tensorDivergence_mul_inv_mul_transpose`; the other two terms cancel under the Bianchi
+  -- identity, by `tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi`
   have hsplit : (fun ρ => maxwellTensorDeriv g F (G ρ)) =
       -(fun ρ => G ρ * g⁻¹ * Fᵀ) +
         ((fun ρ => (fieldStrengthSqDeriv g F (G ρ) / 4) • g) - fun ρ => F * g⁻¹ * (G ρ)ᵀ) := by
     funext ρ
     simp only [maxwellTensorDeriv_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
     abel
-  rw [hsplit, map_add, map_neg, tensorDivergence_mul_inv_mul_transpose hg.inv, map_sub,
-    forceDensity_def, add_eq_left, sub_eq_zero]
-  funext ν
-  -- the term `- F_{ρα} g^{αβ} G_{νβ}` contracts to `- F^{ρβ} ∂_ρ F_{νβ}`
-  have hB : ∑ ρ, (g⁻¹ * (F * g⁻¹ * (G ρ)ᵀ)) ρ ν = ∑ ρ, ∑ β, P ρ β * G ρ ν β := by
-    refine Finset.sum_congr rfl fun ρ _ => ?_
-    rw [show g⁻¹ * (F * g⁻¹ * (G ρ)ᵀ) = P * (G ρ)ᵀ by simp only [hP_def, Matrix.mul_assoc],
-      mul_apply]
-    simp only [transpose_apply]
-  -- the trace term contracts with `g⁻¹ g = 1` to `(1/2) F^{ρβ} ∂_ν F_{ρβ}`
-  have hC : fieldStrengthSqDeriv g F (G ν) = 2 * ∑ ρ, ∑ β, P ρ β * G ν ρ β := by
-    rw [fieldStrengthSqDeriv_apply_of_isSymm hg, ← hP_def]
-    simp only [trace, diag_apply, mul_apply, transpose_apply]
-  simp only [tensorDivergence_apply, Matrix.mul_smul, nonsing_inv_mul g hdet, Matrix.smul_apply,
-    Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ite_true]
-  rw [hB, hC, sum_sum_mul_eq_two_mul_of_bianchi hP hG hbianchi]
-  ring
+  rw [hsplit, map_add, map_neg, map_sub, tensorDivergence_mul_inv_mul_transpose hg.inv,
+    tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi hg hF hG hbianchi, sub_self,
+    add_zero, forceDensity_def]
 
 /-! ### Minkowski spacetime -/
 

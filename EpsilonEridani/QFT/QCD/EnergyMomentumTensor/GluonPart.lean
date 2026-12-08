@@ -35,9 +35,9 @@ compact gauge group is orthogonal in a basis orthonormal for its invariant form)
 
 A multiplet field is a function `F : (n → ℝ) → ι → Matrix n n ℝ` of the spacetime coordinates.
 Its partial derivatives at a point are a family `dF : n → ι → Matrix n n ℝ` (for a field of
-single matrices, `EpsilonEridani.tensorPartialDeriv`), and its
-gauge-covariant derivatives are `DF ρ = dF ρ + gaugeRotate (ω ρ) F` for antisymmetric matrices
-`ω ρ`, the adjoint action of the gauge potential `A_ρ`.
+single matrices, `EpsilonEridani.tensorPartialDeriv`), and its gauge-covariant derivatives at
+the point `x` are `DF ρ = dF ρ + gaugeRotate (ω ρ) (F x)` for antisymmetric matrices `ω ρ`, the
+adjoint action of the gauge potential `A_ρ`.
 
 ## Main definitions
 
@@ -59,7 +59,8 @@ gauge-covariant derivatives are `DF ρ = dF ρ + gaugeRotate (ω ρ) F` for anti
 * `gluonPart_gaugeRotate`: `T_g` is invariant under orthogonal rotations of the multiplet.
 * `gluonPart_equivariant`: `T_g` transforms as a tensor under transformations preserving `g`.
 * `hasDerivAt_gluonPart_apply`: the derivative of `T_g` along a differentiable family of
-  multiplets is `gluonPartDeriv`, twice the gluon part on the diagonal (`gluonPartDeriv_self`).
+  multiplets is `gluonPartDeriv`, and `hasLineDerivAt_gluonPart_apply` is its form for line
+  derivatives of a multiplet field.
 * `gluonPartDeriv_gaugeRotate_right_eq_zero_of_transpose_eq_neg`: infinitesimal gauge invariance,
   so partial derivatives of the multiplet may be replaced by gauge-covariant ones
   (`gluonPartDeriv_add_gaugeRotate_right_of_transpose_eq_neg`).
@@ -119,7 +120,7 @@ direction of a multiplet `G`: the polarisation `QuadraticMap.polarBilin` of `glu
 colour sum `Σ_a δT(F^a; G^a)` of the variations `maxwellTensorDeriv` of its components
 (`gluonPartDeriv_apply`). `QuadraticMap.map_add` and `QuadraticMap.polar_comm` make it the cross
 term of `gluonPart g (F + G)` and symmetric in `F` and `G`, and it is twice the gluon part on the
-diagonal (`gluonPartDeriv_self`). It is the derivative of the gluon part along a
+diagonal (`QuadraticMap.polar_self`). It is the derivative of the gluon part along a
 differentiable family of multiplets (`hasDerivAt_gluonPart_apply`). -/
 def gluonPartDeriv (g : Matrix n n ℝ) : LinearMap.BilinMap ℝ (ι → Matrix n n ℝ) (Matrix n n ℝ) :=
   (gluonPart g).polarBilin
@@ -132,12 +133,6 @@ lemma gluonPartDeriv_apply (g : Matrix n n ℝ) (F G : ι → Matrix n n ℝ) :
     gluonPartDeriv g F G = ∑ a, maxwellTensorDeriv g (F a) (G a) := by
   simp only [gluonPartDeriv_eq_polarBilin, gluonPart, maxwellTensorDeriv_eq_polarBilin,
     QuadraticMap.polarBilin_apply_apply, QuadraticMap.Ring.polar_pi]
-
-/-- On the diagonal the variation of the gluon part is twice the gluon part. -/
-lemma gluonPartDeriv_self (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ) :
-    gluonPartDeriv g F F = (2 : ℝ) • gluonPart g F := by
-  rw [gluonPartDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply,
-    QuadraticMap.polar_self, two_nsmul, two_smul]
 
 /-- The gluon part is symmetric for a symmetric metric. This is an identity: it uses neither
 the equations of motion nor the antisymmetry of the field strength. -/
@@ -234,6 +229,17 @@ theorem hasDerivAt_gluonPart_apply (g : Matrix n n ℝ) {c : ℝ → ι → Matr
   simp only [gluonPart_apply, gluonPartDeriv_apply, Matrix.sum_apply]
   exact HasDerivAt.fun_sum fun a _ => hasDerivAt_maxwellTensor_apply g (hc a) μ ν
 
+/-- The line-derivative form of `hasDerivAt_gluonPart_apply`: if the entries of a multiplet
+field `F` have line derivatives `dF` at `x` along `v`, then the gluon part of `F` has line
+derivative the variation `gluonPartDeriv g (F x) dF` there, entry by entry. -/
+theorem hasLineDerivAt_gluonPart_apply (g : Matrix n n ℝ) {E : Type*} [AddCommGroup E]
+    [Module ℝ E] {F : E → ι → Matrix n n ℝ} {x v : E} {dF : ι → Matrix n n ℝ}
+    (hdF : ∀ a i j, HasLineDerivAt ℝ (fun y => F y a i j) (dF a i j) x v) (μ ν : n) :
+    HasLineDerivAt ℝ (fun y => gluonPart g (F y) μ ν) (gluonPartDeriv g (F x) dF μ ν) x v := by
+  -- `HasLineDerivAt` is by definition `HasDerivAt` along the line `t ↦ x + t • v`
+  simpa only [HasLineDerivAt, zero_smul, add_zero] using
+    hasDerivAt_gluonPart_apply g (c := fun t => F (x + t • v)) hdF μ ν
+
 /-- Infinitesimal gauge invariance of the gluon part: its variation at `F` in the direction of
 the infinitesimal rotation `F^a ↦ Σ_b ω_{ab} F^b` of `F` itself, in the right slot, by an
 antisymmetric `ω` vanishes. The adjoint action of an element of the Lie algebra of a compact gauge
@@ -317,14 +323,10 @@ theorem tensorDivergence_tensorPartialDeriv_gluonPart {g : Matrix n n ℝ} (hg :
       fun ρ => gluonPartDeriv g (F x) (DF ρ) := by
     funext ρ
     rw [hD, gluonPartDeriv_add_gaugeRotate_right_of_transpose_eq_neg g (hω ρ)]
-    -- unfold `HasLineDerivAt` into `HasDerivAt` along the line `t ↦ x + t • v`, where the
-    -- chain rule `hasDerivAt_gluonPart_apply` applies
-    refine tensorPartialDeriv_eq_of_hasLineDerivAt fun μ ν => ?_
-    simpa only [HasLineDerivAt, zero_smul, add_zero] using hasDerivAt_gluonPart_apply g
-      (fun a i j => hdF ρ a i j) μ ν
+    exact tensorPartialDeriv_eq_of_hasLineDerivAt (hasLineDerivAt_gluonPart_apply g (hdF ρ))
   -- the partial derivatives of an antisymmetric field strength are antisymmetric
   have hdF_anti (ρ : n) (a : ι) : (dF ρ a)ᵀ = -dF ρ a :=
-    transpose_eq_neg_of_hasLineDerivAt (fun y => hF y a) (hdF ρ a)
+    transpose_eq_neg_of_hasLineDerivAt (.of_forall fun _ => hF _ a) (hdF ρ a)
   have hDF_anti (ρ : n) (a : ι) : (DF ρ a)ᵀ = -DF ρ a := by
     simp only [hD, Pi.add_apply, gaugeRotate_apply, transpose_add, transpose_sum,
       transpose_smul, hdF_anti, hF, smul_neg, Finset.sum_neg_distrib, neg_add]

@@ -20,7 +20,8 @@ differentiable curve in a finite-dimensional space: the derivative of `s ↦ Q (
 
 ## Main results
 
-- `QuadraticMap.hasDerivAt_comp`: the chain rule `(Q ∘ c)' t = polar Q (c t) (c' t)`.
+- `QuadraticMap.hasDerivAt_comp`: the chain rule. If `HasDerivAt c c' t`, the derivative of
+  `s ↦ Q (c s)` at `t` is `polar Q (c t) c'`.
 -/
 
 public section
