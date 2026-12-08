@@ -30,6 +30,7 @@ neutral pion, which is not a `PseudoscalarMeson` with a single valence quark and
 
 ## Main statements
 
+* `Pion.sum_univ`: a sum over the pion triplet is the sum of its values on the three pions.
 * `isNetValenceFlavor_pion_plus`, `isNetValenceFlavor_pion_minus` and
   `not_isNetValenceFlavor_pion_neutral`: the up and the down flavour are net valence flavours of
   each charged pion, and no flavour is a net valence flavour of the neutral pion.
@@ -58,6 +59,14 @@ namespace Pion
 instance : Fintype Pion where
   elems := {plus, neutral, minus}
   complete h := by cases h <;> simp
+
+/-- The sum of a function over the pion triplet is the sum of its values on `plus`, `neutral` and
+`minus`, so that sums over `Pion` can be evaluated pion by pion. -/
+@[simp]
+theorem sum_univ {M : Type*} [AddCommMonoid M] (f : Pion → M) :
+    ∑ p, f p = f plus + f neutral + f minus := by
+  rw [← Finset.eq_univ_of_forall (s := {plus, neutral, minus}) fun p => by cases p <;> simp]
+  simp [Finset.sum_insert, add_assoc]
 
 /-- The antiparticle of a pion: the charged pions are exchanged and the neutral pion is its own
 antiparticle. -/
