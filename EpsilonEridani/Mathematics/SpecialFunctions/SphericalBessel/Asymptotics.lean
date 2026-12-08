@@ -42,8 +42,8 @@ from the closed forms of the orders zero and one then bounds every remainder.
   recurrence, an estimate `x f_l(x) = s_l(x) + O(1 / x)` with bounded sign-alternating
   `s_{l + 2} = -s_l` propagates from the orders zero and one to every order.
 * `isBigO_deriv_add_div_inv_sq_cocompact_of_sphericalBessel_deriv`: for any family obeying the
-  derivative identity `f_l' = (l / x) f_l - f_{l + 1}`, the estimate
-  `f_{l + 1}(x) = s(x) / x + O(1 / x ^ 2)` yields `f_l'(x) = -s(x) / x + O(1 / x ^ 2)`.
+  derivative identity `f_l' = (l / x) f_l - f_{l + 1}`, the estimates `f_l(x) = O(1 / x)` and
+  `f_{l + 1}(x) = s(x) / x + O(1 / x ^ 2)` yield `f_l'(x) = -s(x) / x + O(1 / x ^ 2)`.
 * `isBigO_mul_sphericalBesselJ_sub_sin_inv_cocompact` and
   `isBigO_mul_sphericalBesselY_add_cos_inv_cocompact`: the Riccati-Bessel forms,
   `x j_l(x) - sin (x - l π / 2) = O(1 / x)` and `x y_l(x) + cos (x - l π / 2) = O(1 / x)`.
