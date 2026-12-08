@@ -6,21 +6,18 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
-public import EpsilonEridani.Mathematics.LinearAlgebra.UnitaryGroup
 
 /-!
-# Unitary scalars and one-by-one unitary matrices over `RCLike` fields
+# Unitary scalars over `RCLike` fields
 
-An element of an `RCLike` field is unitary iff it has norm one. Combined with
-`Matrix.mem_unitary_iff_of_unique`, a one-by-one matrix over an `RCLike` field is unitary iff its
-entry has norm one.
+An element of an `RCLike` field is unitary iff it has norm one. Together with
+`Matrix.mem_unitary_iff_of_unique`, this reduces unitarity of a one-by-one matrix over an `RCLike`
+field to its entry having norm one.
 
 ## Main results
 
 * `RCLike.mem_unitary_iff_norm_eq_one`: an element of an `RCLike` field is unitary iff it has norm
   one.
-* `Matrix.mem_unitary_iff_norm_eq_one_of_unique`: a one-by-one matrix over an `RCLike` field is
-  unitary iff its entry has norm one.
 -/
 
 public section
@@ -37,15 +34,3 @@ theorem mem_unitary_iff_norm_eq_one {x : 𝕜} : x ∈ unitary 𝕜 ↔ ‖x‖ 
   norm_cast
 
 end RCLike
-
-namespace Matrix
-
-variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n]
-
-/-- A matrix with a single row and column over an `RCLike` field is unitary iff its entry has norm
-one. -/
-theorem mem_unitary_iff_norm_eq_one_of_unique [RCLike 𝕜] [Unique n] (S : Matrix n n 𝕜) :
-    S ∈ unitary (Matrix n n 𝕜) ↔ ‖S default default‖ = 1 :=
-  (mem_unitary_iff_of_unique S).trans RCLike.mem_unitary_iff_norm_eq_one
-
-end Matrix

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import EpsilonEridani.Mathematics.Analysis.RCLike.Basic
+public import EpsilonEridani.Mathematics.LinearAlgebra.UnitaryGroup
 
 /-!
 # Unitarity of a partial-wave amplitude
@@ -311,7 +312,8 @@ single-channel S-matrix has modulus one. -/
 theorem sMatrix_mem_unitaryGroup_iff_norm_elasticSMatrix_eq_one_of_unique [Unique n] {ρ : n → ℝ}
     (hρ : 0 ≤ ρ default) (T : Matrix n n ℂ) :
     sMatrix ρ T ∈ unitaryGroup n ℂ ↔ ‖elasticSMatrix (ρ default) (T default default)‖ = 1 := by
-  rw [mem_unitary_iff_norm_eq_one_of_unique, sMatrix_apply_self_eq_elasticSMatrix hρ]
+  rw [mem_unitary_iff_of_unique, RCLike.mem_unitary_iff_norm_eq_one,
+    sMatrix_apply_self_eq_elasticSMatrix hρ]
 
 /-- The single-channel S-matrix is `2 i ρ` times the displacement of `t` from the centre `i / 2ρ` of
 the Argand circle. -/
