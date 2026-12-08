@@ -21,13 +21,16 @@ the hadron beam along `+z`.
 
 In the collider frame a momentum `v` has `E - p_z = √2 v⁻` and `E + p_z = √2 v⁺` in terms of its
 light-cone components, and transverse momentum squared `transverseMomentumSq b.frame v`; a
-massless momentum of positive energy `E` and polar angle `θ` (`lightConeAngle`) has
+massless momentum of nonnegative energy `E` and polar angle `θ` (`lightConeAngle`) has
 `E (1 ∓ cos θ) = E ∓ p_z` (`energy_lightConeFrame_mul_one_sub_cos_lightConeAngle`). Since `v ↦ v⁻`
 is linear, `√2 p_X⁻` for a hadronic final state `p_X = ∑_h p_h` is the sum `∑_h (E_h - p_{z,h})`
 over the hadrons.
 
 ## Main statements
 
+* `BeamConfiguration.ofTransfer_y_leptonBeam_hadronBeam`: the inelasticity of any momentum
+  transfer `q` is `y = (E_q - p_{z,q}) / (2 E_e)`; the electron and hadronic methods are of this
+  form.
 * `BeamConfiguration.electronMethod_Q2_leptonBeam_hadronBeam`,
   `BeamConfiguration.electronMethod_y_leptonBeam_hadronBeam`: for any scattered lepton `k'`,
   `Q²_e = 2 E_e (E' + p'_z) - k'²` and `y_e = 1 - (E' - p'_z) / (2 E_e)`.
@@ -39,9 +42,9 @@ over the hadrons.
   `BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam_sum`: the hadronic-method inelasticity
   is the Jacquet–Blondel expression `y_h = ∑_h (E_h - p_{z,h}) / (2 E_e)`, for any hadronic final
   state.
-* `BeamConfiguration.hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq`: without radiation, the
-  hadronic-method virtuality `-(p_X - p)²` is the Jacquet–Blondel virtuality
-  `p²_{T,h} / (1 - y_h)`.
+* `BeamConfiguration.hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq`: without radiation and for
+  a massless scattered lepton, wherever `y_h ≠ 1`, the hadronic-method virtuality `-(p_X - p)²` is
+  the Jacquet–Blondel virtuality `p²_{T,h} / (1 - y_h)`.
 * `BeamConfiguration.sigmaMethod_y_hadronBeam` and
   `BeamConfiguration.sigmaMethod_y_hadronBeam_of_massless`: the Sigma-method inelasticity is the
   expression `y_Σ = Σ / (Σ + E' (1 - cos θ))` of Bassler and Bernardi, with
@@ -76,6 +79,16 @@ namespace BeamConfiguration
 
 variable {g : Bilin V} (b : BeamConfiguration g)
 
+/-- In the collider frame, the inelasticity of a momentum transfer `q` is
+`y = (E_q - p_{z,q}) / (2 E_e)`, with `E_q - p_{z,q} = √2 q⁻`. The electron and hadronic methods
+are both of this form. -/
+theorem ofTransfer_y_leptonBeam_hadronBeam (hEp : b.hadronEnergy ≠ 0) (q : V) :
+    (ReconstructedInvariants.ofTransfer g b.leptonBeam b.hadronBeam q).y =
+      √2 * b.frame.minus q / (2 * b.leptonEnergy) := by
+  rw [ReconstructedInvariants.ofTransfer_y, apply_hadronBeam, apply_hadronBeam_leptonBeam,
+    ← mul_div_mul_right (√2 * b.frame.minus q) _ hEp]
+  ring
+
 /-! ### The electron method -/
 
 /-- In the collider frame, the electron-method virtuality is `Q²_e = 2 E_e (E' + p'_z) - k'²`, with
@@ -93,18 +106,20 @@ theorem electronMethod_y_leptonBeam_hadronBeam (hEe : b.leptonEnergy ≠ 0)
     (hEp : b.hadronEnergy ≠ 0) (kPrime : V) :
     (electronMethod g b.leptonBeam b.hadronBeam kPrime).y =
       1 - √2 * b.frame.minus kPrime / (2 * b.leptonEnergy) := by
-  rw [electronMethod_y, map_sub, apply_hadronBeam_leptonBeam, apply_hadronBeam]
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  rw [electronMethod_eq_ofTransfer, b.ofTransfer_y_leptonBeam_hadronBeam hEp, map_sub,
+    minus_leptonBeam]
   field_simp
+  linear_combination b.leptonEnergy * h2
 
 /-- The electron method in the collider frame, for a massless scattered lepton `k'` of energy `E'`
 and polar angle `θ` from the hadron beam: `Q²_e = 2 E_e E' (1 + cos θ)`,
 `y_e = 1 - E' (1 - cos θ) / (2 E_e)` and
 `x_e = E_e E' (1 + cos θ) / (E_p (2 E_e - E' (1 - cos θ)))`.
-The hypotheses on the light-cone components of `k'` say that it has positive energy. -/
+The hypotheses on the light-cone components of `k'` say that it has nonnegative energy. -/
 theorem electronMethod_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm) {kPrime : V}
     (hk' : g kPrime kPrime = 0) (hplus : 0 ≤ b.frame.plus kPrime)
-    (hminus : 0 ≤ b.frame.minus kPrime) (hpos : 0 < b.frame.plus kPrime + b.frame.minus kPrime)
-    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) :
+    (hminus : 0 ≤ b.frame.minus kPrime) (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) :
     electronMethod g b.leptonBeam b.hadronBeam kPrime =
       ⟨b.leptonEnergy * (lightConeFrame b.frame).energy kPrime *
           (1 + Real.cos (lightConeAngle b.frame kPrime)) /
@@ -114,8 +129,8 @@ theorem electronMethod_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm) {kPrime
           (1 + Real.cos (lightConeAngle b.frame kPrime)),
         1 - (lightConeFrame b.frame).energy kPrime *
           (1 - Real.cos (lightConeAngle b.frame kPrime)) / (2 * b.leptonEnergy)⟩ := by
-  have hsub := energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus hpos
-  have hadd := energy_lightConeFrame_mul_one_add_cos_lightConeAngle b.frame hg hk' hplus hminus hpos
+  have hsub := energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus
+  have hadd := energy_lightConeFrame_mul_one_add_cos_lightConeAngle b.frame hg hk' hplus hminus
   have hQ := b.electronMethod_Q2_leptonBeam_hadronBeam hg kPrime
   rw [hk', sub_zero] at hQ
   ext
@@ -140,8 +155,8 @@ theorem electronMethod_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm) {kPrime
 theorem hadronicMethod_y_leptonBeam_hadronBeam (hEp : b.hadronEnergy ≠ 0) (pX : V) :
     (hadronicMethod g b.leptonBeam b.hadronBeam pX).y =
       √2 * b.frame.minus pX / (2 * b.leptonEnergy) := by
-  rw [hadronicMethod_y, apply_hadronBeam, apply_hadronBeam_leptonBeam, map_sub,
-    minus_hadronBeam_eq_zero, sub_zero, mul_right_comm, mul_div_mul_right _ _ hEp]
+  rw [hadronicMethod_eq_ofTransfer, b.ofTransfer_y_leptonBeam_hadronBeam hEp, map_sub,
+    minus_hadronBeam_eq_zero, sub_zero]
 
 /-- The Jacquet–Blondel inelasticity summed over the hadrons: for a hadronic final state
 `p_X = ∑_h p_h`, `y_h = ∑_h (E_h - p_{z,h}) / (2 E_e)`. -/
@@ -161,29 +176,21 @@ theorem hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq (hg : g.IsSymm) {kPrim
     (hadronicMethod g b.leptonBeam b.hadronBeam pX).Q2 =
       transverseMomentumSq b.frame pX /
         (1 - (hadronicMethod g b.leptonBeam b.hadronBeam pX).y) := by
-  have hq : pX - b.hadronBeam = b.leptonBeam - kPrime := by
-    rw [sub_eq_sub_iff_add_eq_add, hcons]
-    abel
-  have hmX : b.frame.minus pX = √2 * b.leptonEnergy - b.frame.minus kPrime := by
-    rw [← sub_eq_iff_eq_add'.2 hcons, map_sub, map_add, minus_leptonBeam,
-      minus_hadronBeam_eq_zero, add_zero]
-  have hyX := b.hadronicMethod_y_leptonBeam_hadronBeam (g := g) hEp pX
-  have hy' : 1 - (hadronicMethod g b.leptonBeam b.hadronBeam pX).y =
+  -- Without radiation the hadronic transfer `p_X - p` is the leptonic one `k - k'`.
+  have hq : hadronicMethod g b.leptonBeam b.hadronBeam pX =
+      electronMethod g b.leptonBeam b.hadronBeam kPrime := by
+    rw [hadronicMethod_eq_ofTransfer, electronMethod_eq_ofTransfer]
+    congr 1
+    rw [sub_eq_sub_iff_add_eq_add, hcons, add_comm]
+  rw [hq] at hy ⊢
+  have hy' : 1 - (electronMethod g b.leptonBeam b.hadronBeam kPrime).y =
       √2 * b.frame.minus kPrime / (2 * b.leptonEnergy) := by
-    have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-    rw [hyX, hmX]
-    field_simp
-    linear_combination (-b.leptonEnergy) * h2
+    rw [b.electronMethod_y_leptonBeam_hadronBeam hEe hEp, sub_sub_cancel]
   have hw : b.frame.minus kPrime ≠ 0 := by
     intro h
     apply hy
-    have h1 : 1 - (hadronicMethod g b.leptonBeam b.hadronBeam pX).y = 0 := by
-      rw [hy', h, mul_zero, zero_div]
-    linarith
-  have hQ : (hadronicMethod g b.leptonBeam b.hadronBeam pX).Q2 =
-      (electronMethod g b.leptonBeam b.hadronBeam kPrime).Q2 := by
-    rw [hadronicMethod_Q2, electronMethod_Q2, hq]
-  rw [hy', hQ, b.electronMethod_Q2_leptonBeam_hadronBeam hg, hk', sub_zero,
+    rw [b.electronMethod_y_leptonBeam_hadronBeam hEe hEp, h, mul_zero, zero_div, sub_zero]
+  rw [hy', b.electronMethod_Q2_leptonBeam_hadronBeam hg, hk', sub_zero,
     b.transverseMomentumSq_eq_of_leptonBeam_add_hadronBeam_eq hcons,
     transverseMomentumSq_of_massless _ hg.isRefl hk']
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
@@ -199,22 +206,22 @@ energy. -/
 theorem sigmaMethod_y_hadronBeam (hEp : b.hadronEnergy ≠ 0) (k kPrime pX : V) :
     (sigmaMethod g k b.hadronBeam kPrime pX).y =
       √2 * b.frame.minus pX / (√2 * b.frame.minus pX + √2 * b.frame.minus kPrime) := by
-  rw [sigmaMethod_y, apply_hadronBeam, apply_hadronBeam, map_sub, minus_hadronBeam_eq_zero,
-    sub_zero, mul_right_comm _ _ (b.frame.minus pX), mul_right_comm _ _ (b.frame.minus kPrime),
-    ← add_mul, mul_div_mul_right _ _ hEp]
+  simp only [sigmaMethod_y, apply_hadronBeam, map_sub, minus_hadronBeam_eq_zero]
+  rw [← mul_div_mul_right (√2 * b.frame.minus pX) _ hEp]
+  ring
 
 /-- The Sigma-method inelasticity of Bassler and Bernardi in the collider frame, for a massless
 scattered lepton `k'` of energy `E'` and polar angle `θ` from the hadron beam:
 `y_Σ = Σ / (Σ + E' (1 - cos θ))`, with `Σ = E_h - p_{z,h} = √2 p_X⁻`. The hypotheses on the
-light-cone components of `k'` say that it has positive energy. -/
+light-cone components of `k'` say that it has nonnegative energy. -/
 theorem sigmaMethod_y_hadronBeam_of_massless (hg : g.IsSymm) (hEp : b.hadronEnergy ≠ 0)
     (k pX : V) {kPrime : V} (hk' : g kPrime kPrime = 0) (hplus : 0 ≤ b.frame.plus kPrime)
-    (hminus : 0 ≤ b.frame.minus kPrime) (hpos : 0 < b.frame.plus kPrime + b.frame.minus kPrime) :
+    (hminus : 0 ≤ b.frame.minus kPrime) :
     (sigmaMethod g k b.hadronBeam kPrime pX).y =
       √2 * b.frame.minus pX / (√2 * b.frame.minus pX + (lightConeFrame b.frame).energy kPrime *
         (1 - Real.cos (lightConeAngle b.frame kPrime))) := by
   rw [b.sigmaMethod_y_hadronBeam hEp,
-    energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus hpos]
+    energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus]
 
 end BeamConfiguration
 

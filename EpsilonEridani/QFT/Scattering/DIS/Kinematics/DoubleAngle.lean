@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.BeamConfiguration
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.LabFormulas
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Radiative
 
 /-!
@@ -152,14 +152,10 @@ theorem doubleAngleMethod_lightConeAngle_eq_electronMethod (hg : g.IsSymm) {kPri
     rw [tan_lightConeAngle_div_two, b.transverseMomentumSq_eq_of_leptonBeam_add_hadronBeam_eq hcons,
       hmX]
   -- The electron-method contractions.
-  have hkk' : g b.leptonBeam kPrime = √2 * b.leptonEnergy * u := b.apply_leptonBeam kPrime
-  have hk'k : g kPrime b.leptonBeam = √2 * b.leptonEnergy * u := by rw [← hg.eq, hkk']
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hQ : (electronMethod g b.leptonBeam b.hadronBeam kPrime).Q2 =
       2 * √2 * b.leptonEnergy * u := by
-    rw [electronMethod_Q2]
-    simp only [map_sub, LinearMap.sub_apply, apply_leptonBeam_leptonBeam_eq_zero, hk', hkk',
-      hk'k]
+    rw [b.electronMethod_Q2_leptonBeam_hadronBeam hg, hk', sub_zero]
     ring
   have hpq : g b.hadronBeam (b.leptonBeam - kPrime) =
       √2 * b.hadronEnergy * (√2 * b.leptonEnergy - w) := by

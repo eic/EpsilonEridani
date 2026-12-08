@@ -184,7 +184,7 @@ the hadronic final state `p_X`: the invariants of the hadronic momentum transfer
 that is `Q²_h = -q_h²`, `y_h = (p·q_h) / (p·k)` and `x_h = Q²_h / (2 p·q_h)`. Jacquet and Blondel
 build their virtuality from the hadronic transverse momentum in the collider frame,
 `Q²_h = p²_{T,h} / (1 - y_h)`; the invariant transfer `-q_h²` is used here instead. The two agree
-without radiation, for a massless scattered lepton
+without radiation, for a massless scattered lepton, wherever `y_h ≠ 1`
 (`BeamConfiguration.hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq`), and `y_h` is the
 Jacquet–Blondel `∑_h (E_h - p_{z,h}) / (2 E_e)` in the collider frame
 (`BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam`). -/
