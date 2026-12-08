@@ -79,7 +79,7 @@ theorem degree_eq_zero_of_notMem {x : α} (hx : x ∉ V(G)) : G.degree x = 0 := 
 
 /-- The contribution of one edge to the degrees: summed over a finite set containing the vertex
 set, the number of incidences plus the number of self-loop incidences is two. -/
-theorem sum_inc_add_isLoopAt_eq_two [∀ e x, Decidable (G.Inc e x)]
+private theorem sum_inc_add_isLoopAt_eq_two [∀ e x, Decidable (G.Inc e x)]
     [∀ e x, Decidable (G.IsLoopAt e x)] {s : Finset α} (hs : V(G) ⊆ s) {e : β}
     (he : e ∈ E(G)) :
     ∑ z ∈ s, ((if G.Inc e z then 1 else 0) + (if G.IsLoopAt e z then 1 else 0)) = 2 := by
@@ -128,6 +128,11 @@ theorem sum_degree_eq_two_mul_ncard_edgeSet [Finite E(G)] {s : Finset α} (hs : 
     (sum_inc_add_isLoopAt_eq_two hs (by simpa [hE] using he)).trans (mul_one 2).symm
 
 /-! ## The degrees of the basic examples -/
+
+/-- A multigraph with no edges has degree zero everywhere. -/
+@[simp]
+theorem degree_noEdge (X : Set α) (x : α) : (Graph.noEdge X β).degree x = 0 := by
+  simp [degree]
 
 /-- In a banana graph with distinct ends, each edge contributes one to the degree of the left end,
 which is therefore the number of edges (zero if there are infinitely many). -/
