@@ -363,11 +363,9 @@ one, satisfies `|t| ≤ 1 / ρ`. -/
 theorem norm_le_one_div_of_norm_elasticSMatrix_le_one {ρ : ℝ} (hρ : 0 < ρ) {t : ℂ}
     (ht : ‖elasticSMatrix ρ t‖ ≤ 1) : ‖t‖ ≤ 1 / ρ := by
   have hc : ‖I / (2 * ρ)‖ = 1 / (2 * ρ) := by simp [hρ.le]
-  calc ‖t‖ = ‖(t - I / (2 * ρ)) + I / (2 * ρ)‖ := by rw [sub_add_cancel]
-    _ ≤ ‖t - I / (2 * ρ)‖ + ‖I / (2 * ρ)‖ := norm_add_le _ _
-    _ ≤ 1 / (2 * ρ) + 1 / (2 * ρ) := by
-      rw [hc]
-      exact add_le_add_left ((norm_elasticSMatrix_le_one_iff_norm_sub_le hρ t).1 ht) _
+  calc ‖t‖ ≤ ‖I / (2 * ρ)‖ + ‖t - I / (2 * ρ)‖ := norm_le_norm_add_norm_sub' _ _
+    _ ≤ 1 / (2 * ρ) + 1 / (2 * ρ) :=
+      add_le_add hc.le ((norm_elasticSMatrix_le_one_iff_norm_sub_le hρ t).1 ht)
     _ = 1 / ρ := by ring
 
 /-- **Single-channel unitarity in inverse form.** For a non-zero amplitude, `|S| = 1` iff
