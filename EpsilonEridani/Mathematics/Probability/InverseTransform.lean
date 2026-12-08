@@ -101,7 +101,7 @@ theorem IsQuantileFunction.le_iff (h : IsQuantileFunction F q) {u : ℝ} (hu : u
   h u hu x
 
 /-- A variate never exceeds the distribution function at its own quantile. -/
-theorem IsQuantileFunction.le_apply (h : IsQuantileFunction F q) {u : ℝ}
+theorem IsQuantileFunction.le_apply_apply (h : IsQuantileFunction F q) {u : ℝ}
     (hu : u ∈ Ioo (0 : ℝ) 1) : u ≤ F (q u) :=
   (h.le_iff hu (q u)).1 le_rfl
 
@@ -109,12 +109,13 @@ theorem IsQuantileFunction.le_apply (h : IsQuantileFunction F q) {u : ℝ}
 it follows from the characterisation. -/
 theorem IsQuantileFunction.monotoneOn (h : IsQuantileFunction F q) :
     MonotoneOn q (Ioo (0 : ℝ) 1) :=
-  fun _ hu _ hv huv => (h.le_iff hu _).2 (huv.trans (h.le_apply hv))
+  fun _ hu _ hv huv => (h.le_iff hu _).2 (huv.trans (h.le_apply_apply hv))
 
 /-- Two quantile functions of the same distribution function agree on the open unit interval. -/
 theorem IsQuantileFunction.eqOn (h : IsQuantileFunction F q) {q' : ℝ → ℝ}
     (h' : IsQuantileFunction F q') : EqOn q q' (Ioo (0 : ℝ) 1) :=
-  fun _ hu => le_antisymm ((h.le_iff hu _).2 (h'.le_apply hu)) ((h'.le_iff hu _).2 (h.le_apply hu))
+  fun _ hu => le_antisymm ((h.le_iff hu _).2 (h'.le_apply_apply hu))
+    ((h'.le_iff hu _).2 (h.le_apply_apply hu))
 
 /-- The variates in the open unit interval whose quantile is at most `x` are exactly those at
 most `F x`. -/
@@ -129,6 +130,12 @@ theorem IsQuantileFunction.aemeasurable (h : IsQuantileFunction F q) :
     AEMeasurable q (volume.restrict (Icc (0 : ℝ) 1)) := by
   rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
   exact aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
+
+/-- Lebesgue measure on `[0, 1]`, the source measure of every sampler in this file, is a
+probability measure. -/
+instance isProbabilityMeasure_volume_restrict_Icc_zero_one :
+    IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) :=
+  ⟨by simp⟩
 
 /-- **The law of a quantile function has distribution function `F`.** Pushing Lebesgue measure on
 `[0, 1]` forward along a quantile function of `F` gives `F x` as the measure of `Iic x`, provided
@@ -161,7 +168,7 @@ theorem IsQuantileFunction.hasLaw (h : IsQuantileFunction F q) {μ : Measure ℝ
     have hle : ∀ x, F x ≤ 1 := fun x =>
       ENNReal.ofReal_le_one.1 (by rw [← hF x]; exact prob_le_one)
     have : IsProbabilityMeasure ((volume.restrict (Icc (0 : ℝ) 1)).map q) :=
-      (Measure.isProbabilityMeasure_map_iff h.aemeasurable).2 ⟨by simp⟩
+      (Measure.isProbabilityMeasure_map_iff h.aemeasurable).2 inferInstance
     exact Measure.ext_of_Iic _ _ fun x => by rw [h.map_apply_Iic (hle x), hF x]
 
 /-- The inverse-transform method for a law presented through its cumulative distribution

@@ -186,6 +186,13 @@ lemma continuousOn_sudakov {K : ℝ → ℝ} {T : ℝ}
   unfold sudakov
   exact ((hprim t ⟨by linarith, ht⟩).mono_of_mem_nhdsWithin hmem).neg.rexp
 
+/-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
+kernel continuous there. The kernel above `T` does not enter. -/
+lemma continuousOn_sudakov_of_continuousOn {K : ℝ → ℝ} {T : ℝ}
+    (hK : ContinuousOn K (Set.Iic T)) :
+    ContinuousOn (fun t => sudakov K t T) (Set.Iic T) :=
+  continuousOn_sudakov fun _ ht => (hK.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc ht
+
 /-- **The derivative of the Sudakov form factor in its lower limit** is `K t` times the factor
 itself, at a point `t` where the kernel is continuous, for a kernel that is integrable between
 `t` and `T` and strongly measurable near `t`.
