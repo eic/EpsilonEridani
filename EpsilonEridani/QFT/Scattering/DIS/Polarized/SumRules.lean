@@ -280,8 +280,7 @@ replaces the inner `x`-integral by `∫_[0,y) dx xⁿ = yⁿ⁺¹/(n + 1)`.
 No hypothesis beyond `WandzuraWilczekAssumptions` is needed: the weighted product integrand is
 integrable by `WandzuraWilczekAssumptions.prod_integrable_pow`.
 
-This generalises the unweighted (`n = 0`) Fubini swap proved by grex, and keeps that proof's
-three steps. -/
+The `n = 0` case of this swap is due to grex. -/
 lemma integral_pow_mul_tail_swap
     (G : StructureFunctions) (Q2 : ℝ)
     (hWW : WandzuraWilczekAssumptions G Q2) (n : ℕ) :
