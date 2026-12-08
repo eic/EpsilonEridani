@@ -400,7 +400,9 @@ theorem nondegenerate_toBilinForm_minkowskiProduct {d : ℕ} :
     (minkowskiProduct (d := d)).toBilinForm.Nondegenerate :=
   (LinearMap.IsRefl.nondegenerate_iff_separatingLeft
     isSymm_toBilinForm_minkowskiProduct.isRefl).2 fun p hp =>
-      (minkowskiProduct_eq_zero_forall_iff p).1 hp
+      (minkowskiProduct_eq_zero_forall_iff p).1 fun q => by
+        rw [← ContinuousLinearMap.toBilinForm_apply]
+        exact hp q
 
 end EpsilonEridani
 

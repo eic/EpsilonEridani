@@ -40,10 +40,12 @@ of the transverse plane: it squares to minus the transverse projector
 (`EpsilonEridani.Relativity.LightConeBasis`).
 
 The material is stated for an arbitrary bilinear form over a commutative ring, except the
-dimension results and the raised transverse antisymmetric tensor, which need a field (and, for
-the latter and `finrank_transverse_add_two_eq`, finite-dimensionality). The pairing is
-required in both orders, so no symmetry of `B` is needed for the decomposition itself; the
-splitting `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T` of the scalar product uses only reflexivity.
+dimension results, the relative transverse part (which divides by `v⁺`, and whose existence
+companion also needs characteristic `≠ 2`) and the raised transverse antisymmetric tensor, which
+need a field (and, for the latter and `finrank_transverse_add_two_eq`, finite-dimensionality).
+The pairing is required in both orders, so no symmetry of `B` is needed for the decomposition
+itself; the splitting `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T` of the scalar product uses only
+reflexivity.
 The transverse subspace is Mathlib's `LinearMap.BilinForm.orthogonal`, which puts the basis
 vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. The other order
 `B v n₊ = B v n₋ = 0` characterises it only when `B` is reflexive

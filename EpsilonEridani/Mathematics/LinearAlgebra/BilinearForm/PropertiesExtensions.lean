@@ -32,6 +32,10 @@ endomorphism. This is the combinator behind `AlternatingMap.bilinMapRaise`.
 * `LinearMap.BilinForm.eq_symmCompOfNondegenerate_iff`:
   `B₁.symmCompOfNondegenerate B₂ hB₂ u` is the unique vector `w` with `B₂ w v = B₁ u v` for
   every `v`.
+* `LinearMap.BilinForm.zero_symmCompOfNondegenerate`,
+  `LinearMap.BilinForm.neg_symmCompOfNondegenerate`,
+  `LinearMap.BilinForm.smul_symmCompOfNondegenerate`: raising the second index is compatible with
+  the zero form, negation and scaling of the raised form.
 * `LinearMap.BilinForm.IsAlt.symmCompOfNondegenerate_apply_swap`,
   `LinearMap.BilinForm.IsAlt.isSkewAdjoint_symmCompOfNondegenerate`: raising the second index of
   an alternating form gives an endomorphism `E` with `B₂ (E u) v = -B₂ (E v) u`, skew-adjoint for
@@ -93,6 +97,26 @@ theorem eq_symmCompOfNondegenerate_iff (B₁ : BilinForm K V) {B₂ : BilinForm 
   · intro h
     refine (B₂.toDual hB₂).injective (LinearMap.ext fun v => ?_)
     rw [toDual_def, toDual_def, h, symmCompOfNondegenerate_left_apply]
+
+/-- Raising the second index of the zero form gives the zero endomorphism. -/
+@[simp]
+theorem zero_symmCompOfNondegenerate {B₂ : BilinForm K V} (hB₂ : B₂.Nondegenerate) :
+    (0 : BilinForm K V).symmCompOfNondegenerate B₂ hB₂ = 0 := by
+  rw [symmCompOfNondegenerate, LinearMap.comp_zero]
+
+/-- Raising the second index commutes with negating the form. -/
+@[simp]
+theorem neg_symmCompOfNondegenerate (B₁ : BilinForm K V) {B₂ : BilinForm K V}
+    (hB₂ : B₂.Nondegenerate) :
+    (-B₁).symmCompOfNondegenerate B₂ hB₂ = -B₁.symmCompOfNondegenerate B₂ hB₂ := by
+  rw [symmCompOfNondegenerate, symmCompOfNondegenerate, LinearMap.comp_neg]
+
+/-- Raising the second index commutes with scaling the form. -/
+@[simp]
+theorem smul_symmCompOfNondegenerate (c : K) (B₁ : BilinForm K V) {B₂ : BilinForm K V}
+    (hB₂ : B₂.Nondegenerate) :
+    (c • B₁).symmCompOfNondegenerate B₂ hB₂ = c • B₁.symmCompOfNondegenerate B₂ hB₂ := by
+  rw [symmCompOfNondegenerate, symmCompOfNondegenerate, LinearMap.comp_smul]
 
 /-- Raising the second index of an alternating form `B₁` against `B₂` gives an endomorphism `E`
 with `B₂ (E u) v = -B₂ (E v) u`. -/

@@ -258,26 +258,23 @@ theorem bilinMapRaise_apply_eq_zero (f : M [⋀^Fin (n + 2)]→ₗ[K] K) (m : Fi
 theorem bilinMapRaise_eq_zero_of_eq (f : M [⋀^Fin (n + 2)]→ₗ[K] K) {m : Fin n → M}
     (hB : B.Nondegenerate) {i j : Fin n} (h : m i = m j) (hij : i ≠ j) :
     f.bilinMapRaise m hB = 0 := by
-  ext v
-  refine ((f.eq_bilinMapRaise_iff m hB).2 fun w => ?_).symm
-  simp [f.bilinMap_eq_zero_of_eq h hij]
+  rw [bilinMapRaise_def, f.bilinMap_eq_zero_of_eq h hij,
+    LinearMap.BilinForm.zero_symmCompOfNondegenerate]
 
 /-- The raised map changes sign when two of the fixed vectors are exchanged. -/
 theorem bilinMapRaise_comp_swap (f : M [⋀^Fin (n + 2)]→ₗ[K] K) (m : Fin n → M)
     (hB : B.Nondegenerate) {i j : Fin n} (hij : i ≠ j) :
     f.bilinMapRaise (m ∘ Equiv.swap i j) hB = -f.bilinMapRaise m hB := by
-  ext v
-  refine ((f.eq_bilinMapRaise_iff _ hB).2 fun w => ?_).symm
-  simp [f.bilinMap_comp_swap m hij]
+  rw [bilinMapRaise_def, bilinMapRaise_def, f.bilinMap_comp_swap m hij,
+    LinearMap.BilinForm.neg_symmCompOfNondegenerate]
 
 /-- The raised map is homogeneous in `f`. -/
 @[simp]
 theorem smul_bilinMapRaise (f : M [⋀^Fin (n + 2)]→ₗ[K] K) (m : Fin n → M)
     (hB : B.Nondegenerate) (c : K) :
     (c • f).bilinMapRaise m hB = c • f.bilinMapRaise m hB := by
-  ext v
-  refine ((eq_bilinMapRaise_iff _ m hB).2 fun w => ?_).symm
-  simp [smul_bilinMap]
+  rw [bilinMapRaise_def, bilinMapRaise_def, smul_bilinMap,
+    LinearMap.BilinForm.smul_symmCompOfNondegenerate]
 
 end Field
 
