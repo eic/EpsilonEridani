@@ -187,7 +187,7 @@ build their virtuality from the hadronic transverse momentum in the collider fra
 without radiation, for a massless scattered lepton, wherever `y_h ≠ 1`
 (`BeamConfiguration.hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq`), and `y_h` is the
 Jacquet–Blondel `∑_h (E_h - p_{z,h}) / (2 E_e)` in the collider frame
-(`BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam`). -/
+(`BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam_sum`). -/
 @[simps (rhsMd := .default)]
 def hadronicMethod (g : Bilin V) (k p pX : V) : ReconstructedInvariants :=
   .ofTransfer g k p (pX - p)

@@ -155,7 +155,7 @@ theorem doubleAngleMethod_lightConeAngle_eq_electronMethod (hg : g.IsSymm) {kPri
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hQ : (electronMethod g b.leptonBeam b.hadronBeam kPrime).Q2 =
       2 * √2 * b.leptonEnergy * u := by
-    rw [b.electronMethod_Q2_leptonBeam_hadronBeam hg, hk', sub_zero]
+    rw [b.electronMethod_Q2_leptonBeam hg, hk', sub_zero]
     ring
   have hpq : g b.hadronBeam (b.leptonBeam - kPrime) =
       √2 * b.hadronEnergy * (√2 * b.leptonEnergy - w) := by
@@ -172,9 +172,9 @@ theorem doubleAngleMethod_lightConeAngle_eq_electronMethod (hg : g.IsSymm) {kPri
     field_simp
     linear_combination (4 * b.leptonEnergy) * hs -
       (2 * b.leptonEnergy * u * w * (√2 ^ 2 + 2)) * h2
-  · rw [doubleAngleMethod_y, ht, hc, electronMethod_y, hpq, apply_hadronBeam_leptonBeam]
+  · rw [doubleAngleMethod_y, ht, hc, b.electronMethod_y_leptonBeam_hadronBeam hEe hEp]
     field_simp
-    linear_combination (-(b.leptonEnergy * (√2 * b.leptonEnergy - w))) * h2
+    linear_combination b.leptonEnergy * w * h2
 
 /-! ### Initial-state radiation -/
 
