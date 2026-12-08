@@ -251,7 +251,7 @@ theorem valenceNumber_speciesSwapFlavor (i j : Flavor) (f : Pdf (Species Flavor)
 /-- For a density invariant under charge conjugation composed with the exchange of `i` and `j`,
 the density of species `s` is the density of the species obtained from `s` by exchanging quark
 and antiquark and then `i` and `j`. -/
-theorem apply_eq_apply_conj_map_of_eq_chargeConj_speciesSwapFlavor {i j : Flavor}
+theorem apply_eq_apply_map_conj_of_eq_chargeConj_speciesSwapFlavor {i j : Flavor}
     {f : Pdf (Species Flavor)} (h : f = chargeConj (speciesSwapFlavor i j f))
     (s : Species Flavor) (x Q2 : ℝ) : f s x Q2 = f (s.conj.map (Equiv.swap i j)) x Q2 := by
   conv_lhs => rw [h]
@@ -263,7 +263,7 @@ theorem quark_eq_antiquark_swap_of_eq_chargeConj_speciesSwapFlavor {i j : Flavor
     {f : Pdf (Species Flavor)} (h : f = chargeConj (speciesSwapFlavor i j f)) (k : Flavor) :
     f (.quark k) = f (.antiquark (Equiv.swap i j k)) := by
   funext x Q2
-  rw [apply_eq_apply_conj_map_of_eq_chargeConj_speciesSwapFlavor h, Species.conj_quark,
+  rw [apply_eq_apply_map_conj_of_eq_chargeConj_speciesSwapFlavor h, Species.conj_quark,
     Species.map_antiquark]
 
 /-- For a density invariant under charge conjugation composed with the exchange of `i` and `j`,

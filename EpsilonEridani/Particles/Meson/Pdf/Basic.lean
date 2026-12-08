@@ -68,7 +68,9 @@ conjugates of the meson's densities; the valence model is
 the valence model is (`isSwapFlavorCovariant_valenceModelPdf`). For a meson whose exchange of
 `i` and `j` is its charge conjugate, the two covariances together make its densities invariant
 under charge conjugation composed with the exchange
-(`IsSwapFlavorCovariant.eq_chargeConj_speciesSwapFlavor`).
+(`IsSwapFlavorCovariant.eq_chargeConj_speciesSwapFlavor`), so the consequences of that invariance
+for a single density, `PDF.quark_eq_antiquark_swap_of_eq_chargeConj_speciesSwapFlavor` and its
+siblings, apply to them.
 
 ## Main definitions
 
@@ -496,7 +498,7 @@ theorem IsSwapFlavorCovariant.swapFlavor_apply {e : Flavor → ℝ} {i j : Flavo
 /-- Covariance under the exchange of `i` and `j` is covariance under the exchange of `j` and
 `i`: the order of the two exchanged flavours does not matter, on the meson and on the species
 alike (`PseudoscalarMeson.swapFlavor_comm`, `PDF.speciesSwapFlavor_comm`). -/
-theorem IsSwapFlavorCovariant.comm {e : Flavor → ℝ} {i j : Flavor}
+theorem IsSwapFlavorCovariant.symm {e : Flavor → ℝ} {i j : Flavor}
     (hS : IsSwapFlavorCovariant e i j F) : IsSwapFlavorCovariant e j i F := fun M => by
   rw [M.swapFlavor_comm e j i, hS M, PDF.speciesSwapFlavor_comm]
 
@@ -515,44 +517,6 @@ theorem IsSwapFlavorCovariant.eq_chargeConj_speciesSwapFlavor {e : Flavor → �
     F M = PDF.chargeConj (PDF.speciesSwapFlavor i j (F M)) := by
   conv_lhs => rw [← M.chargeConj_chargeConj]
   rw [isChargeConjCovariant_iff.1 hC, ← hM, (isSwapFlavorCovariant_iff e i j).1 hS]
-
-/-- The species form of `IsSwapFlavorCovariant.eq_chargeConj_speciesSwapFlavor`: the density of
-species `s` is the density of the species obtained from `s` by exchanging `i` and `j` and then
-quark and antiquark. -/
-theorem IsSwapFlavorCovariant.apply_eq_apply_conj_map {e : Flavor → ℝ} {i j : Flavor}
-    (hC : IsChargeConjCovariant F) (hS : IsSwapFlavorCovariant e i j F)
-    {M : PseudoscalarMeson Flavor} (hM : M.swapFlavor e i j = M.chargeConj) (s : Species Flavor)
-    (x Q2 : ℝ) : F M s x Q2 = F M (s.conj.map (Equiv.swap i j)) x Q2 :=
-  PDF.apply_eq_apply_conj_map_of_eq_chargeConj_speciesSwapFlavor
-    (hS.eq_chargeConj_speciesSwapFlavor hC hM) s x Q2
-
-/-- Under both covariances, for a meson whose exchange of `i` and `j` is its charge conjugate, the
-quark density of each flavour `k` is the antiquark density of `Equiv.swap i j k`. -/
-theorem IsSwapFlavorCovariant.quark_eq_antiquark_swap {e : Flavor → ℝ} {i j : Flavor}
-    (hC : IsChargeConjCovariant F) (hS : IsSwapFlavorCovariant e i j F)
-    {M : PseudoscalarMeson Flavor} (hM : M.swapFlavor e i j = M.chargeConj) (k : Flavor) :
-    F M (.quark k) = F M (.antiquark (Equiv.swap i j k)) :=
-  PDF.quark_eq_antiquark_swap_of_eq_chargeConj_speciesSwapFlavor
-    (hS.eq_chargeConj_speciesSwapFlavor hC hM) k
-
-/-- Under both covariances, for a meson whose exchange of `i` and `j` is its charge conjugate, the
-valence number of each flavour `k` is minus that of `Equiv.swap i j k`, at every scale. -/
-theorem IsSwapFlavorCovariant.pdfValenceNumber_eq_neg_swap {e : Flavor → ℝ} {i j : Flavor}
-    (hC : IsChargeConjCovariant F) (hS : IsSwapFlavorCovariant e i j F)
-    {M : PseudoscalarMeson Flavor} (hM : M.swapFlavor e i j = M.chargeConj) (k : Flavor)
-    (Q2 : ℝ) : PDF.valenceNumber (F M) k Q2 = -PDF.valenceNumber (F M) (Equiv.swap i j k) Q2 :=
-  PDF.valenceNumber_eq_neg_swap_of_eq_chargeConj_speciesSwapFlavor
-    (hS.eq_chargeConj_speciesSwapFlavor hC hM) k Q2
-
-/-- Under both covariances, for a meson whose exchange of `i` and `j` is its charge conjugate, the
-valence number of every flavour `k` fixed by the exchange, `Equiv.swap i j k = k`, vanishes at
-every scale. -/
-theorem IsSwapFlavorCovariant.pdfValenceNumber_eq_zero {e : Flavor → ℝ} {i j : Flavor}
-    (hC : IsChargeConjCovariant F) (hS : IsSwapFlavorCovariant e i j F)
-    {M : PseudoscalarMeson Flavor} (hM : M.swapFlavor e i j = M.chargeConj) {k : Flavor}
-    (hk : Equiv.swap i j k = k) (Q2 : ℝ) : PDF.valenceNumber (F M) k Q2 = 0 :=
-  PDF.valenceNumber_eq_zero_of_eq_chargeConj_speciesSwapFlavor
-    (hS.eq_chargeConj_speciesSwapFlavor hC hM) hk Q2
 
 end Covariance
 

@@ -11,9 +11,9 @@ public import EpsilonEridani.Particles.Meson.Pdf.Basic
 # Isospin and charge conjugation among the charged-pion densities
 
 The parton densities of the pseudoscalar mesons are recorded as an assignment
-`F : PseudoscalarMeson LightFlavor → PDF.Pdf (Species LightFlavor)` of a density to each meson, the
-densities of a world whose quark masses have the flavour-breaking data `b : FlavorBreaking`. Two
-symmetries constrain such an assignment, and they are stated as two separate hypotheses.
+`F : PseudoscalarMeson LightFlavor → PDF.Pdf (Species LightFlavor)` of a density to each meson, an
+arbitrary assignment. Two symmetries constrain it, and they are stated as two separate
+hypotheses.
 
 * `IsChargeConjCovariant F`: the densities of the charge-conjugate meson are the charge conjugates
   of the meson's densities, `F M.chargeConj = PDF.chargeConj (F M)`. It expresses the
@@ -21,9 +21,11 @@ symmetries constrain such an assignment, and they are stated as two separate hyp
 * `IsSwapFlavorCovariant LightFlavor.charge u d F`, isospin covariance: the densities of the
   isospin conjugate `M.swapFlavor LightFlavor.charge u d` (up and down exchanged in the valence
   content) are the meson's with up and down exchanged, `PDF.speciesSwapFlavor u d (F M)`. It is
-  what the isospin limit provides, so the relations below follow from the two covariances, not
-  from the breaking data `b`; for breaking data `b` the isospin hypothesis enters as the
-  conditional `b.IsIsospinLimit → IsSwapFlavorCovariant LightFlavor.charge u d F`
+  what the isospin limit provides, so the relations below follow from the two covariances. The
+  flavour-breaking data `b : FlavorBreaking` enters through a family
+  `F : FlavorBreaking → PseudoscalarMeson LightFlavor → PDF.Pdf (Species LightFlavor)` of
+  assignments, one for each value of the breaking data, constrained by the conditional
+  `∀ b, b.IsIsospinLimit → IsSwapFlavorCovariant LightFlavor.charge u d (F b)`
   (`piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`), which asserts nothing away from the
   isospin limit, never an approximate equality.
 
@@ -40,13 +42,15 @@ momentum fraction and every scale. For the valence numbers it gives `n_d = -n_u`
 so of the three valence sum rules of the positive pion only the up-quark one is independent
 (`hasValenceNumbers_piPlus_iff`).
 
-There is a density assignment satisfying the density assumptions and both covariances whose
-positive pion has `u^{π⁺} = dbar^{π⁺}`, paired with breaking data that is not in the isospin limit
-(`exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`): the valence model
+The equality `u^{π⁺} = dbar^{π⁺}` is necessary in the isospin limit but forces neither the
+isospin limit nor isospin covariance (`exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`):
+there is a family of assignments indexed by the breaking data, each satisfying the density
+assumptions and charge-conjugation covariance and isospin covariant in the isospin limit, whose
+assignment at the breaking data of the PDG light-quark masses is not isospin covariant and still has
+`u^{π⁺} = dbar^{π⁺}`. In the isospin limit the family is the valence model
 `PseudoscalarMeson.valenceModelPdf` (`isChargeConjCovariant_valenceModelPdf`,
-`isSwapFlavorCovariant_valenceModelPdf`) with the breaking data of the PDG light-quark masses. The
-breaking data and the density assignment are independent data here, and the breaking enters only
-through the conditional hypothesis of `piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`.
+`isSwapFlavorCovariant_valenceModelPdf`); away from it, the valence model with each neutral meson
+given the valence model of its isospin partner, which leaves the charged pions untouched.
 
 The neutral pion, a superposition of `u ubar` and `d dbar`, has no single valence pair and is not a
 `PseudoscalarMeson`, so the relation of its densities to those of the charged pions is not stated
@@ -63,17 +67,18 @@ here.
   up and down.
 * `piPlus_quark_u_eq_antiquark_d`, `piPlus_quark_d_eq_antiquark_u`,
   `piPlus_quark_s_eq_antiquark_s`: the resulting equalities of the positive pion's densities.
-* `piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`: in the isospin limit of the breaking data,
-  `u^{π⁺} = dbar^{π⁺}`.
+* `piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`: for a family of assignments isospin covariant
+  in the isospin limit, `u^{π⁺} = dbar^{π⁺}` at every breaking data in the isospin limit.
 * `pdfValenceNumber_piPlus_d_eq_neg_u`, `pdfValenceNumber_piPlus_eq_zero_of_ne`,
   `pdfValenceNumber_piPlus_s_eq_zero`: under both covariances the positive pion's down valence
   number is minus its up one, and its valence number of every other flavour, strange included,
   vanishes.
 * `hasValenceNumbers_piPlus_iff`: under both covariances the valence numbers of the positive pion
   reduce to the up-quark sum rule.
-* `exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`: a density assignment satisfying the
-  assumptions and both covariances with `u^{π⁺} = dbar^{π⁺}`, paired with independent breaking data
-  whose isospin-breaking parameter is non-zero.
+* `exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d`: a family of assignments satisfying
+  the assumptions, charge-conjugation covariant, and isospin covariant in the isospin limit, whose
+  assignment at breaking data with non-zero isospin-breaking parameter is not isospin covariant and
+  has `u^{π⁺} = dbar^{π⁺}`.
 
 ## References
 
@@ -126,32 +131,38 @@ charge-conjugation and isospin covariance, at every momentum fraction and every 
 theorem piPlus_quark_u_eq_antiquark_d (hC : IsChargeConjCovariant F)
     (hI : IsSwapFlavorCovariant LightFlavor.charge u d F) :
     F piPlus (.quark u) = F piPlus (.antiquark d) := by
-  rw [hI.quark_eq_antiquark_swap hC piPlus_swapFlavor_u_d_eq_chargeConj, Equiv.swap_apply_left]
+  rw [PDF.quark_eq_antiquark_swap_of_eq_chargeConj_speciesSwapFlavor
+    (hI.piPlus_eq_chargeConj_speciesSwapFlavor hC), Equiv.swap_apply_left]
 
 /-- The down-quark density of the positive pion is its up-antiquark density under
 charge-conjugation and isospin covariance. -/
 theorem piPlus_quark_d_eq_antiquark_u (hC : IsChargeConjCovariant F)
     (hI : IsSwapFlavorCovariant LightFlavor.charge u d F) :
     F piPlus (.quark d) = F piPlus (.antiquark u) := by
-  rw [hI.quark_eq_antiquark_swap hC piPlus_swapFlavor_u_d_eq_chargeConj, Equiv.swap_apply_right]
+  rw [PDF.quark_eq_antiquark_swap_of_eq_chargeConj_speciesSwapFlavor
+    (hI.piPlus_eq_chargeConj_speciesSwapFlavor hC), Equiv.swap_apply_right]
 
 /-- The strange-quark density of the positive pion is its strange-antiquark density under
 charge-conjugation and isospin covariance. -/
 theorem piPlus_quark_s_eq_antiquark_s (hC : IsChargeConjCovariant F)
     (hI : IsSwapFlavorCovariant LightFlavor.charge u d F) :
     F piPlus (.quark s) = F piPlus (.antiquark s) := by
-  rw [hI.quark_eq_antiquark_swap hC piPlus_swapFlavor_u_d_eq_chargeConj,
+  rw [PDF.quark_eq_antiquark_swap_of_eq_chargeConj_speciesSwapFlavor
+    (hI.piPlus_eq_chargeConj_speciesSwapFlavor hC),
     Equiv.swap_apply_of_ne_of_ne (by decide) (by decide)]
 
 /-- **In the isospin limit, the up-quark density of the positive pion is its down-antiquark
-density**: the form of `piPlus_quark_u_eq_antiquark_d` conditioned on the breaking data `b`, with
-isospin covariance assumed only in the isospin limit and charge-conjugation covariance
-unconditionally. -/
-theorem piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit {b : FlavorBreaking}
-    (hC : IsChargeConjCovariant F)
-    (hI : b.IsIsospinLimit → IsSwapFlavorCovariant LightFlavor.charge u d F)
-    (hb : b.IsIsospinLimit) : F piPlus (.quark u) = F piPlus (.antiquark d) :=
-  piPlus_quark_u_eq_antiquark_d hC (hI hb)
+density**: the form of `piPlus_quark_u_eq_antiquark_d` for a family `F` of density assignments
+indexed by the breaking data, isospin covariant at every breaking data `b` in the isospin limit
+(Convention 7: an implication from the vanishing of the isospin-breaking parameter, asserting
+nothing away from it), and charge-conjugation covariant at `b`. -/
+theorem piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit
+    {F : FlavorBreaking → PseudoscalarMeson LightFlavor → PDF.Pdf (Species LightFlavor)}
+    (hI : ∀ b : FlavorBreaking, b.IsIsospinLimit →
+      IsSwapFlavorCovariant LightFlavor.charge u d (F b))
+    {b : FlavorBreaking} (hC : IsChargeConjCovariant (F b)) (hb : b.IsIsospinLimit) :
+    F b piPlus (.quark u) = F b piPlus (.antiquark d) :=
+  piPlus_quark_u_eq_antiquark_d hC (hI b hb)
 
 /-- Under charge-conjugation and isospin covariance the positive pion carries as many net down
 antiquarks as net up quarks: its down valence number is minus its up valence number, at every
@@ -159,7 +170,8 @@ scale. -/
 theorem pdfValenceNumber_piPlus_d_eq_neg_u (hC : IsChargeConjCovariant F)
     (hI : IsSwapFlavorCovariant LightFlavor.charge u d F) (Q2 : ℝ) :
     PDF.valenceNumber (F piPlus) d Q2 = -PDF.valenceNumber (F piPlus) u Q2 := by
-  rw [hI.pdfValenceNumber_eq_neg_swap hC piPlus_swapFlavor_u_d_eq_chargeConj,
+  rw [PDF.valenceNumber_eq_neg_swap_of_eq_chargeConj_speciesSwapFlavor
+    (hI.piPlus_eq_chargeConj_speciesSwapFlavor hC),
     Equiv.swap_apply_right]
 
 /-- Under charge-conjugation and isospin covariance the positive pion carries no net quarks of any
@@ -167,7 +179,8 @@ flavour other than up and down, at every scale. -/
 theorem pdfValenceNumber_piPlus_eq_zero_of_ne (hC : IsChargeConjCovariant F)
     (hI : IsSwapFlavorCovariant LightFlavor.charge u d F) {k : LightFlavor} (hu : k ≠ u)
     (hd : k ≠ d) (Q2 : ℝ) : PDF.valenceNumber (F piPlus) k Q2 = 0 :=
-  hI.pdfValenceNumber_eq_zero hC piPlus_swapFlavor_u_d_eq_chargeConj
+  PDF.valenceNumber_eq_zero_of_eq_chargeConj_speciesSwapFlavor
+    (hI.piPlus_eq_chargeConj_speciesSwapFlavor hC)
     (Equiv.swap_apply_of_ne_of_ne hu hd) Q2
 
 /-- Under charge-conjugation and isospin covariance the positive pion carries no net strangeness,
@@ -189,28 +202,88 @@ theorem hasValenceNumbers_piPlus_iff (hC : IsChargeConjCovariant F)
   · rw [pdfValenceNumber_piPlus_d_eq_neg_u hC hI, h]
   · exact pdfValenceNumber_piPlus_eq_zero_of_ne hC hI hu hd Q2
 
-/-! ### A covariant assignment paired with breaking data away from the isospin limit -/
+/-! ### An isospin-breaking family with `u^{π⁺} = dbar^{π⁺}` -/
 
-/-- **A covariant density assignment with `u^{π⁺} = dbar^{π⁺}`, paired with breaking data not in
-the isospin limit.** The valence model satisfies the density assumptions, is covariant under charge
-conjugation and under isospin conjugation, and its positive pion has equal up-quark and
-down-antiquark densities at every scale; it is paired with the breaking data of the PDG MS-bar
-light-quark masses at `μ = 2 GeV`, `m_u = 2.16`, `m_d = 4.70`, `m_s = 93.5` (in MeV), which are not
-in the isospin limit. The breaking data and the density assignment are independent data here: the
-breaking enters the density relations only through the conditional hypothesis of
-`piPlus_quark_u_eq_antiquark_d_of_isIsospinLimit`, which gives the direction from the isospin limit
-to the equality. -/
-theorem exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d :
-    ∃ (b : FlavorBreaking) (F : PseudoscalarMeson LightFlavor → PDF.Pdf (Species LightFlavor)),
-      ¬ b.IsIsospinLimit ∧ IsChargeConjCovariant F ∧
-        IsSwapFlavorCovariant LightFlavor.charge u d F ∧
-          (∀ M, PDF.Assumptions (F M)) ∧ F piPlus (.quark u) = F piPlus (.antiquark d) := by
-  refine ⟨FlavorBreaking.ofMasses 2.16 4.70 93.5, PseudoscalarMeson.valenceModelPdf, ?_,
-    isChargeConjCovariant_valenceModelPdf, isSwapFlavorCovariant_valenceModelPdf _ _ _,
-    PseudoscalarMeson.assumptions_valenceModelPdf, ?_⟩
-  · rw [FlavorBreaking.isIsospinLimit_ofMasses_iff]
+/-- The valence model with each neutral meson given the valence model of its isospin partner. It
+satisfies the density assumptions and is charge-conjugation covariant, but it is not isospin
+covariant: the neutral partner `d sbar` of `K⁺` carries the densities of `K⁺`. The charged pions
+keep their valence models. -/
+private def isospinBrokenValenceModelPdf (M : PseudoscalarMeson LightFlavor) :
+    PDF.Pdf (Species LightFlavor) :=
+  if M.charge = 0 then (M.swapFlavor LightFlavor.charge u d).valenceModelPdf
+  else M.valenceModelPdf
+
+private theorem assumptions_isospinBrokenValenceModelPdf (M : PseudoscalarMeson LightFlavor) :
+    PDF.Assumptions (isospinBrokenValenceModelPdf M) := by
+  unfold isospinBrokenValenceModelPdf
+  split_ifs <;> exact PseudoscalarMeson.assumptions_valenceModelPdf _
+
+/-- Charge conjugation preserves neutrality and commutes with the isospin exchange
+(`PseudoscalarMeson.chargeConj_swapFlavor`), so the modification keeps charge-conjugation
+covariance. -/
+private theorem isChargeConjCovariant_isospinBrokenValenceModelPdf :
+    IsChargeConjCovariant isospinBrokenValenceModelPdf := isChargeConjCovariant_iff.2 fun M => by
+  simp only [isospinBrokenValenceModelPdf, PseudoscalarMeson.chargeConj_charge, neg_eq_zero]
+  split_ifs
+  · rw [← PseudoscalarMeson.chargeConj_swapFlavor, PseudoscalarMeson.chargeConj_valenceModelPdf]
+  · rw [PseudoscalarMeson.chargeConj_valenceModelPdf]
+
+/-- Isospin covariance fails at `K⁺`: its neutral isospin partner carries one net up quark, the
+valence model of `K⁺`, where covariance would require none. -/
+private theorem not_isSwapFlavorCovariant_isospinBrokenValenceModelPdf :
+    ¬ IsSwapFlavorCovariant LightFlavor.charge u d isospinBrokenValenceModelPdf := by
+  intro h
+  have hc : (kPlus.swapFlavor LightFlavor.charge u d).charge = 0 := by
+    rw [PseudoscalarMeson.swapFlavor_charge, kPlus_charge, kPlus_valenceQuark,
+      kPlus_valenceAntiquark, Equiv.swap_apply_left,
+      Equiv.swap_apply_of_ne_of_ne (by decide) (by decide), charge_u, charge_d]
     norm_num
-  · exact piPlus_quark_u_eq_antiquark_d isChargeConjCovariant_valenceModelPdf
+  have h1 :=
+    congrArg (fun f => PDF.valenceNumber f u 0) ((isSwapFlavorCovariant_iff _ _ _).1 h kPlus)
+  simp only [isospinBrokenValenceModelPdf, hc, kPlus_charge, one_ne_zero, ↓reduceIte,
+    PseudoscalarMeson.swapFlavor_swapFlavor, PDF.valenceNumber_speciesSwapFlavor,
+    Equiv.swap_apply_left] at h1
+  rw [PseudoscalarMeson.hasValenceNumbers_iff.1 kPlus.hasValenceNumbers_valenceModelPdf,
+    PseudoscalarMeson.hasValenceNumbers_iff.1 kPlus.hasValenceNumbers_valenceModelPdf,
+    kPlus_valenceNumber] at h1
+  norm_num at h1
+
+/-- **`u^{π⁺} = dbar^{π⁺}` does not force the isospin limit, nor isospin covariance.** There is a
+family of density assignments indexed by the breaking data, each satisfying the density assumptions
+and charge-conjugation covariance, isospin covariant at every breaking data in the isospin limit,
+whose assignment at breaking data `b` outside the isospin limit is not isospin covariant and still
+has equal up-quark and down-antiquark densities in the positive pion, at every scale. In the
+isospin limit the family is the valence model; away from it, the valence model with each neutral
+meson given the valence model of its isospin partner, which leaves the charged pions untouched. The
+breaking data `b` is that of the PDG MS-bar light-quark masses at `μ = 2 GeV`, `m_u = 2.16`,
+`m_d = 4.70`, `m_s = 93.5` (in MeV). -/
+theorem exists_not_isIsospinLimit_piPlus_quark_u_eq_antiquark_d :
+    ∃ F : FlavorBreaking → PseudoscalarMeson LightFlavor → PDF.Pdf (Species LightFlavor),
+      (∀ b M, PDF.Assumptions (F b M)) ∧ (∀ b, IsChargeConjCovariant (F b)) ∧
+        (∀ b, b.IsIsospinLimit → IsSwapFlavorCovariant LightFlavor.charge u d (F b)) ∧
+          ∃ b, ¬ b.IsIsospinLimit ∧ ¬ IsSwapFlavorCovariant LightFlavor.charge u d (F b) ∧
+            F b piPlus (.quark u) = F b piPlus (.antiquark d) := by
+  classical
+  have hb : ¬ (FlavorBreaking.ofMasses 2.16 4.70 93.5).IsIsospinLimit := by
+    rw [FlavorBreaking.isIsospinLimit_ofMasses_iff]
+    norm_num
+  refine ⟨fun b => if b.IsIsospinLimit then PseudoscalarMeson.valenceModelPdf
+      else isospinBrokenValenceModelPdf, fun b M => ?_, fun b => ?_, fun b hb' => ?_,
+    FlavorBreaking.ofMasses 2.16 4.70 93.5, hb, ?_⟩
+  · dsimp only
+    split_ifs
+    · exact PseudoscalarMeson.assumptions_valenceModelPdf M
+    · exact assumptions_isospinBrokenValenceModelPdf M
+  · dsimp only
+    split_ifs
+    · exact isChargeConjCovariant_valenceModelPdf
+    · exact isChargeConjCovariant_isospinBrokenValenceModelPdf
+  · simp only [hb', ↓reduceIte]
+    exact isSwapFlavorCovariant_valenceModelPdf _ _ _
+  · simp only [hb, ↓reduceIte]
+    refine ⟨not_isSwapFlavorCovariant_isospinBrokenValenceModelPdf, ?_⟩
+    simp only [isospinBrokenValenceModelPdf, piPlus_charge, one_ne_zero, ↓reduceIte]
+    exact piPlus_quark_u_eq_antiquark_d isChargeConjCovariant_valenceModelPdf
       (isSwapFlavorCovariant_valenceModelPdf _ _ _)
 
 end Meson
