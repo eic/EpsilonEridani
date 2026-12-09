@@ -300,16 +300,20 @@ theorem pTransverse_self_eq (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSym
   field_simp
   linear_combination K.Q2 g * h1 - g K.p K.p * (2 * K.xBj g * g K.p K.q + K.Q2 g) * h2
 
+/-- For a spacelike probe the longitudinal direction is timelike exactly when
+`0 < Q² M² + (p·q)²`, with `M² = g p p`. -/
+lemma pTransverse_self_pos_iff (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
+    (hQ2 : 0 < K.Q2 g) :
+    0 < g (pTransverse g K) (pTransverse g K) ↔ 0 < K.Q2 g * g K.p K.p + g K.p K.q ^ 2 := by
+  rw [← Q2_mul_pTransverse_self g K hSymm ((q_sq_ne_zero_iff g K).mpr hQ2.ne'),
+    mul_pos_iff_of_pos_left hQ2]
+
 /-- For a spacelike probe that is not orthogonal to the target momentum (`p·q ≠ 0`) and a
 target of non-negative mass squared the longitudinal direction has positive `g`-norm. -/
 lemma pTransverse_self_pos (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
     (hQ2 : 0 < K.Q2 g) (hpq : g K.p K.q ≠ 0) (hM : 0 ≤ g K.p K.p) :
-    0 < g (pTransverse g K) (pTransverse g K) := by
-  have h1 := Q2_mul_pTransverse_self g K hSymm ((q_sq_ne_zero_iff g K).mpr hQ2.ne')
-  have h : 0 < K.Q2 g * g (pTransverse g K) (pTransverse g K) := by
-    rw [h1]
-    positivity
-  exact pos_of_mul_pos_right h hQ2.le
+    0 < g (pTransverse g K) (pTransverse g K) :=
+  (pTransverse_self_pos_iff g K hSymm hQ2).mpr (by positivity)
 
 /-- **`FLExact` is the longitudinal absorption.** Contracting a decomposed hadronic tensor into
 the longitudinal polarization direction `p_T` gives the target-mass-exact longitudinal
