@@ -43,12 +43,12 @@ to both momenta, each of which is such a stabilizer element
 in finite dimension they have determinant `-1` (`LinearMap.BilinForm.det_reflection`) — so the
 stabilizer includes parity, and `IsLorentzCovariant` assumes parity invariance of the matrix
 element on top of proper Lorentz covariance; the uniqueness theorem below uses it. In three
-dimensions the conclusion fails under proper covariance alone: in the witness of
-`EpsilonEridani.QFT.Scattering.Elastic.FormFactor.Witness` every determinant-one stabilizer
-element also fixes the spectator direction, which is conserved, so proper covariance and
-conservation do not force a multiple of `p + p'`. In four dimensions proper covariance does
-suffice, since the stabilizer then contains the rotations of the two-dimensional spectator
-plane, but that statement is not proved here.
+dimensions, where the spectators form a line, the conclusion fails under proper covariance
+alone: the stabilizer acts on that line only by `± 1`, so its determinant-one elements fix the
+spectator direction, which is conserved, and proper covariance and conservation do not force
+a multiple of `p + p'`; this three-dimensional failure is not proved here. In four dimensions
+proper covariance does suffice, since the stabilizer then contains the rotations of the
+two-dimensional spectator plane, but that statement is not proved here.
 
 The linear algebra that turns covariance into the two-structure form takes two hypotheses on the
 pair of momenta: every vector is a combination of the two momenta plus a spectator
@@ -102,12 +102,13 @@ between two spin-zero states: `J` is built from `p`, `p'` and `g` alone, so it i
 includes improper isometries — in finite dimension the reflections that supply its content have
 determinant `-1` (`LinearMap.BilinForm.det_reflection`) — so the hypothesis encodes parity
 invariance of the matrix element on top of proper Lorentz covariance, and the uniqueness theorem
-below depends on it. In three dimensions the conclusion fails under proper covariance alone: in
-the witness of `EpsilonEridani.QFT.Scattering.Elastic.FormFactor.Witness` every determinant-one
-stabilizer element also fixes the spectator direction, which is conserved, so proper covariance
-and conservation do not force a multiple of `p + p'`. In four dimensions proper covariance does
-suffice, since the stabilizer then contains the rotations of the two-dimensional spectator
-plane, but that statement is not proved here. -/
+below depends on it. In three dimensions, where the spectators form a line, the conclusion
+fails under proper covariance alone: the stabilizer acts on that line only by `± 1`, so its
+determinant-one elements fix the spectator direction, which is conserved, and proper
+covariance and conservation do not force a multiple of `p + p'`; this three-dimensional
+failure is not proved here. In four dimensions proper covariance does suffice, since the
+stabilizer then contains the rotations of the two-dimensional spectator plane, but that
+statement is not proved here. -/
 def IsLorentzCovariant (g : BilinForm ℝ V) (p p' J : V) : Prop :=
   ∀ f : V →ₗ[ℝ] V, g.IsPairStabilizer p p' f → f J = J
 
