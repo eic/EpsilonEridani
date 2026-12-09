@@ -59,8 +59,9 @@ rescales the energy, or the spatial part, of a merged pair to make it massless f
 bilinear form `g` cannot be exact on all of `V`, but can be exact on a set of momenta with
 `g p p = 0` (cf. `invariantMassSq`) closed under positive rescaling, which is what
 `IsCollinearExactOn` and `RecombinationScheme.IsPosHomogeneous.isCollinearExactOn_iff` are for.
-The `p` and `E₀` schemes, which relative to a frame are exact on the massless momenta of
-nonnegative (for `E₀`, positive) energy, are in `EpsilonEridani.QFT.Jets.Frame.Recombination`.
+The `p` and `E₀` schemes, which relative to a frame and for a symmetric `g` are exact on the
+massless momenta of nonnegative (for `E₀`, positive) energy, are in
+`EpsilonEridani.QFT.Jets.Frame.Recombination`.
 
 ## References
 

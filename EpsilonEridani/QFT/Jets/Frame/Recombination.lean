@@ -26,7 +26,8 @@ the `p`-scheme pseudojet is massless (`Frame.apply_pScheme_merge_self_eq_zero`).
 pseudojet is massless when `g` is negative on the spatial part of the sum, which for a Minkowski
 form means that the sum has a nonzero spatial part
 (`Frame.apply_e0Scheme_merge_self_eq_zero`). When the sum is at rest, the `E₀` scheme returns the
-sum itself, which is massive as soon as its energy is nonzero
+sum itself (`Frame.e0Scheme_merge_eq_add_iff`), a pseudojet at rest; for instance, two
+back-to-back photons merge into a massive pseudojet
 (`Frame.Witness.e0Scheme_merge_backToBack_restFrameWit`).
 
 ## Main statements
