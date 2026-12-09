@@ -17,8 +17,8 @@ fixed light-cone momentum fraction `ξ = Δ⁺/P⁺` lost by the target: `tMin M
 mass `M` emerging as a system of mass `M_Y`, and its target-elastic case `tMinElastic M ξ`
 (`M_Y = M`). It records their defining expressions, the boundary condition in terms of the
 magnitude `|t| = -t` (`le_tMin_iff`, `le_tMinElastic_iff`) and their sign (`tMin_nonpos`,
-`tMinElastic_nonpos`). The light-cone fraction is not the invariant `ξ = Δ·q / P·q` of
-`Invariants.xi`: the two agree only in the Bjorken limit.
+`tMin_nonpos_of_sq_le_sq`, `tMinElastic_nonpos`). The light-cone fraction is not the invariant
+`ξ = Δ·q / P·q` of `Invariants.xi`: the two agree only in the Bjorken limit.
 
 That these are the boundaries of the target-side kinematics is proved in
 `Diffractive.Kinematics.MomentumTransferBound`, from the on-shell conditions in light-cone
@@ -110,6 +110,13 @@ theorem tMin_nonpos {M MY xiLC : ℝ} (h1 : xiLC ≤ 1)
 theorem tMin_nonpos_of_one_sub_mul_sq_le_sq {M MY xiLC : ℝ} (h0 : 0 ≤ xiLC) (h1 : xiLC ≤ 1)
     (hM : (1 - xiLC) * M ^ 2 ≤ MY ^ 2) : tMin M MY xiLC ≤ 0 :=
   tMin_nonpos h1 (mul_nonneg h0 (sub_nonneg.mpr hM))
+
+/-- The boundary `tMin` is non-positive for `0 ≤ ξ ≤ 1` when the target-side system is at least
+as heavy as the target, `M² ≤ M_Y²`. -/
+theorem tMin_nonpos_of_sq_le_sq {M MY xiLC : ℝ} (h0 : 0 ≤ xiLC) (h1 : xiLC ≤ 1)
+    (hM : M ^ 2 ≤ MY ^ 2) : tMin M MY xiLC ≤ 0 :=
+  tMin_nonpos_of_one_sub_mul_sq_le_sq h0 h1
+    ((mul_le_of_le_one_left (sq_nonneg M) (sub_le_self 1 h0)).trans hM)
 
 /-! ## The target-elastic boundary in `t` -/
 

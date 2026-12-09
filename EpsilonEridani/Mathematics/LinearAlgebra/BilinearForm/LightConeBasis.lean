@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
-public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Projection
 
@@ -43,7 +42,9 @@ of the transverse plane: it squares to minus the transverse projector
 The material is stated for an arbitrary bilinear form over a commutative ring, except the
 dimension results, the relative transverse part (which divides by `v⁺`, and whose existence
 companion also needs characteristic `≠ 2`) and the raised transverse antisymmetric tensor, which
-need a field (and, for the latter and `finrank_transverse_add_two_eq`, finite-dimensionality).
+need a field (and, for the latter and `finrank_transverse_add_two_eq`, finite-dimensionality),
+and the results on causal vectors, which need an ordered ring and a symmetric form that is
+negative semidefinite on the transverse subspace.
 The pairing is required in both orders, so no symmetry of `B` is needed for the decomposition
 itself; the splitting `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T` of the scalar product uses only
 reflexivity.
@@ -94,7 +95,10 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
   `v⁺ ≠ 0`.
 * `LightConeBasis.isSelfAdjoint_transverseProj`: for a reflexive form the transverse projector is
   self-adjoint.
-* `LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`: over an ordered field, for a
+* `LightConeBasis.sq_bilinForm_le_mul_of_mem_transverse`: the Cauchy–Schwarz inequality on the
+  transverse subspace of a symmetric form negative semidefinite there, from Mathlib's
+  `LinearMap.BilinForm.apply_sq_le_of_symm`.
+* `LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`: over an ordered ring, for a
   symmetric form negative semidefinite on the transverse subspace, two causal vectors with
   non-negative light-cone components have a non-negative scalar product.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
@@ -544,21 +548,19 @@ end Field
 
 section Ordered
 
-variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
-  [Module K V] {B : BilinForm K V} (L : LightConeBasis B)
+variable {R V : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup V]
+  [Module R V] {B : BilinForm R V} (L : LightConeBasis B)
 
 /-- The Cauchy–Schwarz inequality on the transverse subspace of a symmetric form that is negative
-semidefinite there: `(a · b)² ≤ (a · a)(b · b)` for transverse `a`, `b`. -/
+semidefinite there: `(a · b)² ≤ (a · a)(b · b)` for transverse `a`, `b`. This is Mathlib's
+`LinearMap.BilinForm.apply_sq_le_of_symm` for the restriction of `-B` to the transverse
+subspace. -/
 theorem sq_bilinForm_le_mul_of_mem_transverse (hB : B.IsSymm)
     (htr : ∀ w ∈ L.transverse, B w w ≤ 0) {a b : V} (ha : a ∈ L.transverse)
     (hb : b ∈ L.transverse) : B a b ^ 2 ≤ B a a * B b b := by
-  have h := discrim_le_zero (a := -B b b) (b := -(2 * B a b)) (c := -B a a) fun x => by
-    have hx := htr (a + x • b) (L.transverse.add_mem ha (L.transverse.smul_mem x hb))
-    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-      hB.eq b a] at hx
-    linarith
-  rw [discrim] at h
-  linarith
+  have h := ((-B).restrict L.transverse).apply_sq_le_of_symm
+    (fun w => neg_nonneg.mpr (htr w w.2)) ⟨fun x y => by simp [hB.eq (x : V) y]⟩ ⟨a, ha⟩ ⟨b, hb⟩
+  simpa using h
 
 /-- **Two future-directed causal vectors have a non-negative scalar product.** For a symmetric
 form that is negative semidefinite on the transverse subspace, if `u · u ≥ 0` and `v · v ≥ 0` and
