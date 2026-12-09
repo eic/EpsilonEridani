@@ -19,7 +19,8 @@ do so they need a frame: relative to a frame `F` with energy `E` and spatial par
 * The **`p` scheme** `Frame.pScheme F` keeps the spatial part `s_s` and replaces the energy by the
   spatial norm `|s_s|`.
 * The **`E₀` scheme** `Frame.e0Scheme F` keeps the energy `E(s)` and rescales the spatial part to
-  `(E(s) / |s_s|) • s_s`, so that its spatial norm is `|E(s)|`.
+  `(E(s) / |s_s|) • s_s`, so that its spatial norm is `|E(s)|` when `|s_s| ≠ 0` (the rescaling
+  factor is `0` otherwise).
 
 For a symmetric `g` that is nonpositive on the spatial part of the sum, as for a Minkowski form,
 the `p`-scheme pseudojet is massless (`Frame.apply_pScheme_merge_self_eq_zero`). The `E₀`-scheme
@@ -194,7 +195,7 @@ theorem isCollinearExactOn_pScheme (hg : g.IsSymm) :
 
 /-- The `E₀` scheme relative to the frame `F`: the merged pseudojet of `a` and `b` has the energy
 of `a + b` and, as its spatial part, the spatial part of `a + b` multiplied by the ratio of the
-energy of `a + b` to its spatial norm. When the sum has a nonzero spatial part, the merged
+energy of `a + b` to its spatial norm. When the sum has nonzero spatial norm, the merged
 pseudojet has spatial norm equal to the absolute value of the energy of `a + b`, with its
 direction reversed when that energy is negative, and for a Minkowski form it is massless. When
 the sum has spatial norm zero the rescaling factor is `0` by Lean's convention for division by
