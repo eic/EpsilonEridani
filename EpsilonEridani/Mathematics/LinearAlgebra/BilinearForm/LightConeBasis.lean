@@ -42,7 +42,9 @@ of the transverse plane: it squares to minus the transverse projector
 The material is stated for an arbitrary bilinear form over a commutative ring, except the
 dimension results, the relative transverse part (which divides by `v⁺`, and whose existence
 companion also needs characteristic `≠ 2`) and the raised transverse antisymmetric tensor, which
-need a field (and, for the latter and `finrank_transverse_add_two_eq`, finite-dimensionality).
+need a field (and, for the latter and `finrank_transverse_add_two_eq`, finite-dimensionality),
+and the results on causal vectors, which need an ordered ring and a symmetric form that is
+negative semidefinite on the transverse subspace.
 The pairing is required in both orders, so no symmetry of `B` is needed for the decomposition
 itself; the splitting `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T` of the scalar product uses only
 reflexivity.
@@ -93,6 +95,12 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
   `v⁺ ≠ 0`.
 * `LightConeBasis.isSelfAdjoint_transverseProj`: for a reflexive form the transverse projector is
   self-adjoint.
+* `LightConeBasis.sq_bilinForm_le_mul_of_mem_transverse`: the Cauchy–Schwarz inequality on the
+  transverse subspace of a symmetric form negative semidefinite there, from Mathlib's
+  `LinearMap.BilinForm.apply_sq_le_of_symm`.
+* `LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`: over an ordered ring, for a
+  symmetric form negative semidefinite on the transverse subspace, two causal vectors with
+  non-negative light-cone components have a non-negative scalar product.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
 * `LightConeBasis.transverseEps_transverseProj_left`,
   `LightConeBasis.transverseEps_transverseProj_right`: the transverse antisymmetric tensor only
@@ -535,6 +543,50 @@ theorem exists_plus_eq_and_transverseProj_eq_and_bilinForm_self_eq [NeZero (2 : 
   ring
 
 end Field
+
+/-! ### Future-directed causal vectors -/
+
+section Ordered
+
+variable {R V : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup V]
+  [Module R V] {B : BilinForm R V} (L : LightConeBasis B)
+
+/-- The Cauchy–Schwarz inequality on the transverse subspace of a symmetric form that is negative
+semidefinite there: `(a · b)² ≤ (a · a)(b · b)` for transverse `a`, `b`. This is Mathlib's
+`LinearMap.BilinForm.apply_sq_le_of_symm` for the restriction of `-B` to the transverse
+subspace. -/
+theorem sq_bilinForm_le_mul_of_mem_transverse (hB : B.IsSymm)
+    (htr : ∀ w ∈ L.transverse, B w w ≤ 0) {a b : V} (ha : a ∈ L.transverse)
+    (hb : b ∈ L.transverse) : B a b ^ 2 ≤ B a a * B b b := by
+  have h := ((-B).restrict L.transverse).apply_sq_le_of_symm
+    (fun w => neg_nonneg.mpr (htr w w.2)) ⟨fun x y => by simp [hB.eq (x : V) y]⟩ ⟨a, ha⟩ ⟨b, hb⟩
+  simpa using h
+
+/-- **Two future-directed causal vectors have a non-negative scalar product.** For a symmetric
+form that is negative semidefinite on the transverse subspace, if `u · u ≥ 0` and `v · v ≥ 0` and
+the light-cone components `u⁺`, `u⁻`, `v⁺`, `v⁻` are non-negative, then `u · v ≥ 0`. -/
+theorem bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg (hB : B.IsSymm)
+    (htr : ∀ w ∈ L.transverse, B w w ≤ 0) {u v : V} (hu : 0 ≤ B u u) (hup : 0 ≤ L.plus u)
+    (hum : 0 ≤ L.minus u) (hv : 0 ≤ B v v) (hvp : 0 ≤ L.plus v) (hvm : 0 ≤ L.minus v) :
+    0 ≤ B u v := by
+  have ha := L.isProj_transverseProj.map_mem u
+  have hb := L.isProj_transverseProj.map_mem v
+  have hcs := L.sq_bilinForm_le_mul_of_mem_transverse hB htr ha hb
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB.isRefl] at hu hv
+  rw [L.bilinForm_eq_plus_mul_minus_add hB.isRefl]
+  -- `(u_T · v_T)² ≤ (u_T²)(v_T²) ≤ (2 u⁺ u⁻)(2 v⁺ v⁻) ≤ (u⁺ v⁻ + u⁻ v⁺)²`
+  have hprod : B (L.transverseProj u) (L.transverseProj u) *
+      B (L.transverseProj v) (L.transverseProj v) ≤
+        2 * L.plus u * L.minus u * (2 * L.plus v * L.minus v) := by
+    rw [← neg_mul_neg]
+    exact mul_le_mul (by linarith) (by linarith) (neg_nonneg.mpr (htr _ hb)) (by positivity)
+  have hS : 0 ≤ L.plus u * L.minus v + L.minus u * L.plus v := by positivity
+  have hsq : B (L.transverseProj u) (L.transverseProj v) ^ 2 ≤
+      (L.plus u * L.minus v + L.minus u * L.plus v) ^ 2 := by
+    nlinarith [sq_nonneg (L.plus u * L.minus v - L.minus u * L.plus v)]
+  linarith [(abs_le_of_sq_le_sq' hsq hS).1]
+
+end Ordered
 
 /-! ### The transverse antisymmetric tensor -/
 

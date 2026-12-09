@@ -17,8 +17,8 @@ fixed light-cone momentum fraction `ξ = Δ⁺/P⁺` lost by the target: `tMin M
 mass `M` emerging as a system of mass `M_Y`, and its target-elastic case `tMinElastic M ξ`
 (`M_Y = M`). It records their defining expressions, the boundary condition in terms of the
 magnitude `|t| = -t` (`le_tMin_iff`, `le_tMinElastic_iff`) and their sign (`tMin_nonpos`,
-`tMinElastic_nonpos`). The light-cone fraction is not the invariant `ξ = Δ·q / P·q` of
-`Invariants.xi`: the two agree only in the Bjorken limit.
+`tMin_nonpos_of_sq_le_sq`, `tMinElastic_nonpos`). The light-cone fraction is not the invariant
+`ξ = Δ·q / P·q` of `Invariants.xi`: the two agree only in the Bjorken limit.
 
 That these are the boundaries of the target-side kinematics is proved in
 `Diffractive.Kinematics.MomentumTransferBound`, from the on-shell conditions in light-cone
@@ -58,8 +58,12 @@ relative to the target direction (`w = Δ_T` for a target with no transverse mom
 metric that is negative semidefinite on transverse vectors and admits a space-like transverse
 vector, the momentum transfers compatible with the target-side constraints (`P`, `P'² = M_Y²`,
 `ξ < 1`) are exactly `t ≤ tMin M M_Y ξ` (`Kinematics.setOf_tMom_eq_Iic_tMin`); the photon-side
-mass `M_X² ≥ 0` is not imposed there, so this is not yet the diffractive physical region. In the
-target-elastic case `M_Y = M` it reduces to `tMinElastic M ξ` (`tMin_self`), which is the boundary
+mass `M_X² ≥ 0` is not imposed there. The separate construction
+`Kinematics.exists_mem_physicalRegion_and_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`, on `ℝ⁴` with
+the Minkowski form, for `M² ≤ M_Y²` prescribes the invariant `ξ = Δ·q / P·q` with `0 < ξ < 1`,
+`M_X² ≥ 0` and any `t ≤ tMin M M_Y ξ`; it does not prescribe the light-cone fraction of a given
+basis. In the target-elastic case
+`M_Y = M` the boundary reduces to `tMinElastic M ξ` (`tMin_self`), which is the boundary
 `Particles.Parton.GPD.tZero M η` of the off-forward kinematics at skewness `η = ξ/(2-ξ)`, i.e.
 `ξ = 2η/(1+η)` (`tMinElastic_eq_tZero`). At the pole `ξ = 1` the value is the division junk
 `0`. -/
@@ -81,6 +85,12 @@ theorem le_tMin_iff (M MY xiLC t : ℝ) :
     t ≤ tMin M MY xiLC ↔ xiLC * (MY ^ 2 - (1 - xiLC) * M ^ 2) / (1 - xiLC) ≤ -t := by
   rw [← neg_tMin, neg_le_neg_iff]
 
+/-- The boundary with its denominator cleared, `(1 - ξ) tMin M M_Y ξ = -ξ (M_Y² - (1 - ξ) M²)`,
+away from the pole `ξ = 1`. -/
+theorem one_sub_mul_tMin (M MY : ℝ) {xiLC : ℝ} (h : xiLC ≠ 1) :
+    (1 - xiLC) * tMin M MY xiLC = -(xiLC * (MY ^ 2 - (1 - xiLC) * M ^ 2)) := by
+  rw [tMin_def, mul_div_cancel₀ _ (sub_ne_zero.mpr h.symm)]
+
 /-- At vanishing momentum loss `ξ = 0` the boundary degenerates to `t = 0` for every final mass. -/
 @[simp]
 theorem tMin_xiLC_zero (M MY : ℝ) : tMin M MY 0 = 0 := by
@@ -100,6 +110,13 @@ theorem tMin_nonpos {M MY xiLC : ℝ} (h1 : xiLC ≤ 1)
 theorem tMin_nonpos_of_one_sub_mul_sq_le_sq {M MY xiLC : ℝ} (h0 : 0 ≤ xiLC) (h1 : xiLC ≤ 1)
     (hM : (1 - xiLC) * M ^ 2 ≤ MY ^ 2) : tMin M MY xiLC ≤ 0 :=
   tMin_nonpos h1 (mul_nonneg h0 (sub_nonneg.mpr hM))
+
+/-- The boundary `tMin` is non-positive for `0 ≤ ξ ≤ 1` when the target-side system is at least
+as heavy as the target, `M² ≤ M_Y²`. -/
+theorem tMin_nonpos_of_sq_le_sq {M MY xiLC : ℝ} (h0 : 0 ≤ xiLC) (h1 : xiLC ≤ 1)
+    (hM : M ^ 2 ≤ MY ^ 2) : tMin M MY xiLC ≤ 0 :=
+  tMin_nonpos_of_one_sub_mul_sq_le_sq h0 h1
+    ((mul_le_of_le_one_left (sq_nonneg M) (sub_le_self 1 h0)).trans hM)
 
 /-! ## The target-elastic boundary in `t` -/
 
