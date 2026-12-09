@@ -78,8 +78,8 @@ Along a coordinate axis `i` the rapidity is `artanh (vⁱ / v⁰)` (`Lorentz.Vec
 and it is additive under boosts along that axis: the boost with speed `β` along the axis `i`
 lowers the rapidity along it by `artanh β` (`Lorentz.Vector.rapidity_boost_single`), for any `v`
 inside the light cone along the axis.
-Rapidity differences along the beam axis are therefore the same in every frame reached by a boost
-along it.
+Rapidity differences along a coordinate axis are therefore unchanged by a boost along that axis,
+for vectors inside the light cone along it.
 
 These are the variables in which collider kinematics along a beam axis is reported, and the form
 in which an invariant mass and a rapidity are traded for energies.

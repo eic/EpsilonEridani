@@ -13,8 +13,9 @@ public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 /-!
 # The largest gap of a set of reals
 
-The *largest gap* `Set.maxGap s` of a set `s ⊆ ℝ` is the supremum of the lengths `b - a` of the
-open intervals `(a, b)` whose endpoints `a ≤ b` lie in `s` and which contain no point of `s`.
+The *largest gap* `Set.maxGap s` of a set `s ⊆ ℝ` is the supremum of its *gap lengths*
+`Set.gapLengths s`, the lengths `b - a` of the open intervals `(a, b)` whose endpoints `a ≤ b` lie
+in `s` and which contain no point of `s`.
 For a finite set these are the intervals between consecutive points, and the largest gap is the
 length of the longest of them. It is the length of the largest interval free of points of `s`
 that lies between two points of `s`: an interval reaching beyond the least or the greatest point
@@ -32,7 +33,8 @@ containing no final-state particle, which does not depend on the rapidity origin
 
 ## Main declarations
 
-* `Set.maxGap s`: the largest gap of a set of reals.
+* `Set.gapLengths s`: the lengths of the gaps of a set of reals.
+* `Set.maxGap s`: the largest gap of a set of reals, the supremum of `Set.gapLengths s`.
 * `Set.isGreatest_maxGap`: for a finite nonempty set, the largest gap is the greatest length of
   an open interval free of points of the set and lying between two of its points.
 * `Set.maxGap_preimage_add_const`: the largest gap is invariant under translations.
@@ -44,29 +46,79 @@ noncomputable section
 
 namespace Set
 
-/-- The *largest gap* of a set `s` of reals: the supremum of the lengths `b - a` of the open
-intervals `(a, b)` with endpoints `a ≤ b` in `s` containing no point of `s`. For a finite
-nonempty set it is attained (`Set.exists_maxGap_eq`) and is the greatest length of an open
-interval free of points of `s` lying between two points of `s` (`Set.isGreatest_maxGap`). For the
-empty set, and for an infinite set whose gaps are unbounded, it is the junk value `0` of
-`Real.sSup`. -/
+/-- The *gap lengths* of a set `s` of reals: the lengths `b - a` of the open intervals `(a, b)`
+with endpoints `a ≤ b` in `s` containing no point of `s`. Its supremum is the largest gap
+`Set.maxGap s`. -/
+def gapLengths (s : Set ℝ) : Set ℝ :=
+  {δ | ∃ a ∈ s, ∃ b ∈ s, a ≤ b ∧ Disjoint (Ioo a b) s ∧ b - a = δ}
+
+/-- Membership in `Set.gapLengths`: `δ` is the length `b - a` of an open interval `(a, b)` with
+endpoints `a ≤ b` in `s` containing no point of `s`. -/
+@[simp]
+theorem mem_gapLengths {s : Set ℝ} {δ : ℝ} :
+    δ ∈ s.gapLengths ↔ ∃ a ∈ s, ∃ b ∈ s, a ≤ b ∧ Disjoint (Ioo a b) s ∧ b - a = δ :=
+  Iff.rfl
+
+/-- The gap lengths of a finite set form a finite set: they are differences of two of its
+points. -/
+theorem finite_gapLengths {s : Set ℝ} (hs : s.Finite) : s.gapLengths.Finite :=
+  (hs.sub hs).subset fun _ hδ =>
+    let ⟨a, ha, b, hb, _, _, hδ⟩ := mem_gapLengths.1 hδ
+    ⟨b, hb, a, ha, hδ⟩
+
+/-- A nonempty set has a gap length: the length `0` of the empty interval `(a, a)` at any of its
+points `a`. -/
+theorem Nonempty.gapLengths {s : Set ℝ} (hs : s.Nonempty) : s.gapLengths.Nonempty :=
+  let ⟨a, ha⟩ := hs
+  ⟨0, mem_gapLengths.2 ⟨a, ha, a, ha, le_rfl, by simp, sub_self a⟩⟩
+
+/-- The empty set has no gap lengths. -/
+@[simp]
+theorem gapLengths_empty : (∅ : Set ℝ).gapLengths = ∅ := by
+  ext
+  simp
+
+/-- The only gap length of a singleton is `0`, the length of the empty interval `(a, a)`. -/
+@[simp]
+theorem gapLengths_singleton (a : ℝ) : ({a} : Set ℝ).gapLengths = {0} := by
+  ext
+  simp [eq_comm]
+
+/-- The gap lengths are nonnegative. -/
+theorem nonneg_of_mem_gapLengths {s : Set ℝ} {δ : ℝ} (hδ : δ ∈ s.gapLengths) : 0 ≤ δ :=
+  let ⟨_, _, _, _, hab, _, hδ⟩ := mem_gapLengths.1 hδ
+  hδ ▸ sub_nonneg.2 hab
+
+/-- **The gap lengths are invariant under translations**: pulling `s` back along the
+translation `x ↦ x + c` does not change its gap lengths. -/
+@[simp]
+theorem gapLengths_preimage_add_const (s : Set ℝ) (c : ℝ) :
+    ((fun x => x + c) ⁻¹' s).gapLengths = s.gapLengths := by
+  ext δ
+  simp only [mem_gapLengths, mem_preimage, ← disjoint_image_left, image_add_const_Ioo]
+  constructor
+  · rintro ⟨a, ha, b, hb, hab, h, rfl⟩
+    exact ⟨a + c, ha, b + c, hb, by linarith, h, by ring⟩
+  · rintro ⟨a, ha, b, hb, hab, h, rfl⟩
+    exact ⟨a - c, by simpa, b - c, by simpa, by linarith, by simpa, by ring⟩
+
+/-- The *largest gap* of a set `s` of reals: the supremum of its gap lengths `Set.gapLengths s`,
+the lengths `b - a` of the open intervals `(a, b)` with endpoints `a ≤ b` in `s` containing no
+point of `s`. For a finite nonempty set it is attained (`Set.exists_maxGap_eq`) and is the
+greatest length of an open interval free of points of `s` lying between two points of `s`
+(`Set.isGreatest_maxGap`). For the empty set, and for an infinite set whose gaps are unbounded,
+it is the junk value `0` of `Real.sSup`. -/
 def maxGap (s : Set ℝ) : ℝ :=
-  sSup {δ | ∃ a ∈ s, ∃ b ∈ s, a ≤ b ∧ Disjoint (Ioo a b) s ∧ b - a = δ}
+  sSup s.gapLengths
 
 /-- Defining expression for `Set.maxGap`. -/
-theorem maxGap_def (s : Set ℝ) :
-    s.maxGap = sSup {δ | ∃ a ∈ s, ∃ b ∈ s, a ≤ b ∧ Disjoint (Ioo a b) s ∧ b - a = δ} :=
+theorem maxGap_def (s : Set ℝ) : s.maxGap = sSup s.gapLengths :=
   (rfl)
 
-/-- The lengths of the gaps of a finite set form a finite set: they are differences of two of
-its points. -/
-private theorem finite_gaps {s : Set ℝ} (hs : s.Finite) :
-    {δ | ∃ a ∈ s, ∃ b ∈ s, a ≤ b ∧ Disjoint (Ioo a b) s ∧ b - a = δ}.Finite :=
-  (hs.sub hs).subset fun _ ⟨a, ha, b, hb, _, _, hδ⟩ => ⟨b, hb, a, ha, hδ⟩
-
 /-- The largest gap is nonnegative. -/
-theorem maxGap_nonneg (s : Set ℝ) : 0 ≤ s.maxGap :=
-  Real.sSup_nonneg fun _ ⟨_, _, _, _, hab, _, hδ⟩ => hδ ▸ sub_nonneg.2 hab
+theorem maxGap_nonneg (s : Set ℝ) : 0 ≤ s.maxGap := by
+  rw [maxGap_def]
+  exact Real.sSup_nonneg fun _ => nonneg_of_mem_gapLengths
 
 /-- The empty set has largest gap `0`. -/
 @[simp]
@@ -76,28 +128,21 @@ theorem maxGap_empty : (∅ : Set ℝ).maxGap = 0 := by
 /-- A singleton has largest gap `0`: its only gap is the empty interval `(a, a)`. -/
 @[simp]
 theorem maxGap_singleton (a : ℝ) : ({a} : Set ℝ).maxGap = 0 := by
-  have h : {δ | ∃ x ∈ ({a} : Set ℝ), ∃ y ∈ ({a} : Set ℝ), x ≤ y ∧
-      Disjoint (Ioo x y) {a} ∧ y - x = δ} = {0} := by
-    ext δ
-    simp only [mem_singleton_iff, mem_ofPred_eq, exists_eq_left, le_refl, Ioo_self,
-      empty_disjoint, sub_self, true_and]
-    exact eq_comm
-  rw [maxGap_def, h, csSup_singleton]
+  simp [maxGap_def]
 
 /-- For a finite set, every gap is at most the largest gap: if `a ≤ b` are points of `s` and the
 open interval `(a, b)` contains no point of `s`, then `b - a ≤ s.maxGap`. -/
 theorem sub_le_maxGap {s : Set ℝ} (hs : s.Finite) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s)
-    (hab : a ≤ b) (h : Disjoint (Ioo a b) s) : b - a ≤ s.maxGap :=
-  le_csSup (finite_gaps hs).bddAbove ⟨a, ha, b, hb, hab, h, rfl⟩
+    (hab : a ≤ b) (h : Disjoint (Ioo a b) s) : b - a ≤ s.maxGap := by
+  rw [maxGap_def]
+  exact le_csSup (finite_gapLengths hs).bddAbove (mem_gapLengths.2 ⟨a, ha, b, hb, hab, h, rfl⟩)
 
 /-- **The largest gap of a finite set is attained.** For a finite nonempty set `s` there are
 points `a ≤ b` of `s` with no point of `s` strictly between them and `b - a = s.maxGap`. -/
 theorem exists_maxGap_eq {s : Set ℝ} (hs : s.Finite) (hne : s.Nonempty) :
     ∃ a ∈ s, ∃ b ∈ s, a ≤ b ∧ Disjoint (Ioo a b) s ∧ b - a = s.maxGap := by
-  obtain ⟨a, ha⟩ := hne
-  have h0 : {δ | ∃ a ∈ s, ∃ b ∈ s, a ≤ b ∧ Disjoint (Ioo a b) s ∧ b - a = δ}.Nonempty :=
-    ⟨0, a, ha, a, ha, le_rfl, by simp, sub_self a⟩
-  exact h0.csSup_mem (finite_gaps hs)
+  rw [maxGap_def, ← mem_gapLengths]
+  exact hne.gapLengths.csSup_mem (finite_gapLengths hs)
 
 /-- **The largest gap bounds every interval free of points of the set.** For a finite set `s`,
 an open interval `(a, b)` with `a ≤ b` that contains no point of `s` and lies between two points
@@ -142,15 +187,6 @@ preimage is the form a translated set takes under `simp` (`Set.image_add_right`)
 @[simp]
 theorem maxGap_preimage_add_const (s : Set ℝ) (c : ℝ) :
     ((fun x => x + c) ⁻¹' s).maxGap = s.maxGap := by
-  rw [← image_add_right']
-  have hinj : Function.Injective (· + -c : ℝ → ℝ) := add_left_injective (-c)
-  rw [maxGap_def, maxGap_def]
-  congr 1
-  ext δ
-  simp only [mem_ofPred_eq, mem_image, exists_exists_and_eq_and]
-  refine exists_congr fun a => and_congr_right fun _ => exists_congr fun b =>
-    and_congr_right fun _ => ?_
-  rw [add_le_add_iff_right, add_sub_add_right_eq_sub, ← image_add_const_Ioo,
-    disjoint_image_iff hinj]
+  rw [maxGap_def, maxGap_def, gapLengths_preimage_add_const]
 
 end Set

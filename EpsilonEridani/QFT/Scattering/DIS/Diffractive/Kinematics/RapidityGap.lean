@@ -26,12 +26,12 @@ attained: two particles have rapidities `y₁ ≤ y₂` with no particle strictl
 `y₂ - y₁` equal to the gap (`exists_rapidityGap_eq`), and no interval of rapidity between two
 particles that is free of particles is longer (`sub_le_rapidityGap_of_disjoint`).
 
-Rapidity is additive under boosts along the axis (`Lorentz.Vector.rapidity_boost_single`), so a
-boost along the axis shifts every rapidity by the same amount and leaves the gap unchanged
-(`rapidityGap_boost_mul`): the rapidity gap is the same in every frame reached from the frame of
-observation by a boost along the axis, for instance from the hadronic centre-of-mass frame to any
-frame in which the virtual photon and the target are still collinear. The hypothesis that every
-particle lies inside the light cone along the axis, `|pⁱ| < |p⁰|`, excludes a massless particle
+Along a coordinate axis `i`, rapidity is additive under boosts along that axis
+(`Lorentz.Vector.rapidity_boost_single`), so such a boost shifts every rapidity along the axis by
+the same amount. Hence the gap measured along the coordinate axis `i`, `n = EuclideanSpace.single
+i 1`, is unchanged when a boost `LorentzGroup.boost i β hβ` along that same axis is composed on
+the left of `Λ` (`rapidityGap_boost_mul`), provided every particle lies inside the light cone
+along the axis, `|(Λ • p j)ⁱ| < |(Λ • p j)⁰|`. This hypothesis excludes a massless particle
 moving exactly along the axis, whose rapidity is infinite and for which `Lorentz.Vector.rapidity`
 returns the junk value `0`.
 
@@ -41,7 +41,8 @@ returns the junk value `0`.
   `n`.
 * `exists_rapidityGap_eq`: for a finite nonempty final state the gap is attained by two
   particles with no particle between them.
-* `rapidityGap_boost_mul`: the gap is invariant under boosts along the axis.
+* `rapidityGap_boost_mul`: the gap along a coordinate axis is invariant under boosts along that
+  axis, for particles inside the light cone along it.
 
 ## References
 
