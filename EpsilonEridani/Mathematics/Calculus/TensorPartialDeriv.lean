@@ -52,6 +52,7 @@ theorem tensorPartialDeriv_eq_of_hasLineDerivAt {X : (n → 𝕜) → Matrix n n
     (h : ∀ μ ν, HasLineDerivAt 𝕜 (fun y => X y μ ν) (d μ ν) x (Pi.single ρ 1)) :
     tensorPartialDeriv X x ρ = d := by
   ext μ ν
+  rw [tensorPartialDeriv_apply]
   exact (h μ ν).lineDeriv
 
 end EpsilonEridani
