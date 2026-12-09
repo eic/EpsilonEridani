@@ -60,9 +60,10 @@ vector, the momentum transfers compatible with the target-side constraints (`P`,
 `ξ < 1`) are exactly `t ≤ tMin M M_Y ξ` (`Kinematics.setOf_tMom_eq_Iic_tMin`); the photon-side
 mass `M_X² ≥ 0` is not imposed there. The separate construction
 `Kinematics.exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`, on `ℝ⁴` with the Minkowski form,
-prescribes the invariant `ξ = Δ·q / P·q` with `0 < ξ < 1` (in its `q⁺ = 0` frame also the
-light-cone fraction of that event), `M_X² ≥ 0` and any `t ≤ min (tMin M M_Y ξ) 0`; it does not
-prescribe the light-cone fraction of a given basis. In the target-elastic case
+prescribes the invariant `ξ = Δ·q / P·q` with `0 < ξ < 1` above the threshold
+`(1 - ξ) M² ≤ M_Y²` (in its `q⁺ = 0` frame also the light-cone fraction of that event),
+`M_X² ≥ 0` and any `t ≤ tMin M M_Y ξ`; it does not prescribe the light-cone fraction of a given
+basis. In the target-elastic case
 `M_Y = M` the boundary reduces to `tMinElastic M ξ` (`tMin_self`), which is the boundary
 `Particles.Parton.GPD.tZero M η` of the off-forward kinematics at skewness `η = ξ/(2-ξ)`, i.e.
 `ξ = 2η/(1+η)` (`tMinElastic_eq_tZero`). At the pole `ξ = 1` the value is the division junk

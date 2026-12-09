@@ -44,8 +44,9 @@ there, so this converse is a statement about the target-side kinematics. The sep
 construction `exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq` (in
 `Diffractive.Kinematics.PhysicalRegion`) on `ℝ⁴` with the Minkowski form
 `Kinematics.Witness.gFour`, with its own `P`, `k` and `k'`, prescribes the invariant
-`ξ = Δ·q / P·q` with `0 < ξ < 1` (equal to `Δ⁺ / P⁺` in that event), `M_X² ≥ 0` and any
-`t ≤ min (tMin M M_Y ξ) 0`. The bound `tMom_le_tMin` is unaffected by this caveat.
+`ξ = Δ·q / P·q` with `0 < ξ < 1` above the threshold `(1 - ξ) M² ≤ M_Y²` (equal to `Δ⁺ / P⁺` in
+that event), `M_X² ≥ 0` and any `t ≤ tMin M M_Y ξ`. The bound `tMom_le_tMin` is unaffected by
+this caveat.
 
 In the target-elastic case this is the same kinematic boundary as the off-forward
 `Particles.Parton.GPD.tZero` (with `Particles.Parton.GPD.OffForwardKinematics.tMom_le_tZero`):
@@ -198,8 +199,8 @@ The lepton side, and hence `Q²`, is arbitrary, but the photon-side mass `M_X² 
 not constrained. The separate construction `exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq` (in
 `Diffractive.Kinematics.PhysicalRegion`) on `ℝ⁴` with the Minkowski form
 `Kinematics.Witness.gFour`, with its own `P`, `k` and `k'`, prescribes the invariant
-`ξ = Δ·q / P·q` with `0 < ξ < 1` (equal to `Δ⁺ / P⁺` in that event), `M_X² ≥ 0` and any
-`t ≤ min (tMin M M_Y ξ) 0`. -/
+`ξ = Δ·q / P·q` with `0 < ξ < 1` above the threshold `(1 - ξ) M² ≤ M_Y²` (equal to `Δ⁺ / P⁺` in
+that event), `M_X² ≥ 0` and any `t ≤ tMin M M_Y ξ`. -/
 theorem exists_tMom_eq_of_le_tMin (hg : g.IsRefl) (L : LightConeBasis g) {e : V}
     (he : e ∈ L.transverse) (hee : g e e < 0) {P : V} (k kPrime : V) {M MY ξ t : ℝ}
     (hp : L.plus P ≠ 0) (hM : g P P = M ^ 2) (hξ : ξ < 1) (ht : t ≤ tMin M MY ξ) :
@@ -253,8 +254,8 @@ The lepton momenta, and hence `Q²`, are prescribed arbitrarily, but the photon-
 construction `exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq` (in
 `Diffractive.Kinematics.PhysicalRegion`) on `ℝ⁴` with the Minkowski form
 `Kinematics.Witness.gFour`, with its own `P`, `k` and `k'`, prescribes the invariant
-`ξ = Δ·q / P·q` with `0 < ξ < 1` (equal to `Δ⁺ / P⁺` in that event), `M_X² ≥ 0` and any
-`t ≤ min (tMin M M_Y ξ) 0`. -/
+`ξ = Δ·q / P·q` with `0 < ξ < 1` above the threshold `(1 - ξ) M² ≤ M_Y²` (equal to `Δ⁺ / P⁺` in
+that event), `M_X² ≥ 0` and any `t ≤ tMin M M_Y ξ`. -/
 theorem setOf_tMom_eq_Iic_tMin (hg : g.IsRefl) (L : LightConeBasis g)
     (htr : ∀ w ∈ L.transverse, g w w ≤ 0) {e : V} (he : e ∈ L.transverse) (hee : g e e < 0)
     {P : V} (k kPrime : V) {M MY ξ : ℝ} (hp : L.plus P ≠ 0) (hM : g P P = M ^ 2) (hξ : ξ < 1) :
