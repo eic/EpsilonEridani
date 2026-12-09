@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
-# Integrals of polynomials against real powers on the unit interval
+# Integrals of powers and of polynomials against real powers
 
 The integral over `[0, 1]` of a polynomial times `z ^ s`, for a real exponent `s > -1`,
 computed monomial by monomial from Mathlib's `integral_rpow`:
@@ -21,11 +21,20 @@ leading-order splitting kernels of collinear evolution are cubic polynomials, po
 (`EpsilonEridani.QFT.Factorization.Evolution.moment_pgq` and its siblings in
 `Evolution/Kernel/LeadingOrder.lean`).
 
+The file also holds the natural-power integral over `[a, b)` for any `a ≤ b`, in set-integral
+form, `∫_[a,b) xⁿ dx = (bⁿ⁺¹ − aⁿ⁺¹)/(n + 1)`, the `Set.Ico` form of Mathlib's `integral_pow`.
+At `a = 0` it is the inner integral produced by the weighted Fubini swap behind the moments of the
+Wandzura-Wilczek `g₂` (`EpsilonEridani.QFT.Scattering.DIS.Polarized.integral_pow_mul_tail_swap`
+in `QFT/Scattering/DIS/Polarized/SumRules.lean`), and it gives the moments of the model `g₁`
+there in closed form.
+
 ## Main statements
 
 * `EpsilonEridani.integral_poly_mul_rpow`: the integral of a polynomial, given by its
   coefficients `a 0, …, a (n - 1)`, times `z ^ s` over `[0, 1]`, for `s > -1`.
 * `EpsilonEridani.integral_cubic_mul_rpow`: its cubic case.
+* `EpsilonEridani.setIntegral_Ico_pow`: the natural-exponent power integral
+  `∫_[a,b) xⁿ dx = (bⁿ⁺¹ − aⁿ⁺¹)/(n + 1)` as a set integral, for `a ≤ b`.
 -/
 
 public section
@@ -70,5 +79,12 @@ theorem integral_cubic_mul_rpow (a₀ a₁ a₂ a₃ : ℝ) {s : ℝ} (hs : -1 <
     add_zero] at h
   rw [h]
   ring
+
+/-- The power integral `∫_[a,b) dx xⁿ = (bⁿ⁺¹ − aⁿ⁺¹)/(n + 1)` as a set integral, for `a ≤ b`:
+the `Set.Ico` form of Mathlib's interval-integral `integral_pow`. -/
+theorem setIntegral_Ico_pow {a b : ℝ} (hab : a ≤ b) (n : ℕ) :
+    (∫ x in Set.Ico a b, x ^ n) = (b ^ (n + 1) - a ^ (n + 1)) / (n + 1) := by
+  rw [integral_Ico_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hab, integral_pow]
 
 end EpsilonEridani

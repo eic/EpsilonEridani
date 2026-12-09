@@ -39,7 +39,7 @@ jobs:
     steps:
       # The trusted copy of this workflow file (the commit this run came from), whose
       # reusable-workflow pin below is the EpsilonEridaniReview commit `review_ref` must name.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.workflow_sha }}
           sparse-checkout: .github
@@ -53,7 +53,7 @@ jobs:
     needs: pin
     # Pinned to a EpsilonEridaniReview commit; bump deliberately. The reusable workflow receives the App
     # secrets, so a floating @main would be a supply-chain risk.
-    uses: eic/EpsilonEridaniReview/.github/workflows/merge-sweep.yml@64c033894d50fe5b9ec82ca5a227b98a5ba004d3
+    uses: eic/EpsilonEridaniReview/.github/workflows/merge-sweep.yml@1a79533ce6c63c91f3d90a68ed9a134df60c759e
     with:
       dry_run: ${{ inputs.dry-run || false }}
       review_ref: ${{ needs.pin.outputs.review_ref }}

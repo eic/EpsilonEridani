@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Physlib.Relativity.Tensors.RealTensor.Vector.Basic
+public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
 
 /-!
 # Extensions of the basic API of Lorentz vectors
@@ -43,6 +44,14 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.Basic
   `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions`. It gives
   explicit configurations, such as light-cone frames, in any spacetime with at least two spatial
   dimensions.
+
+* The standard basis of four-dimensional Minkowski space indexed by `Fin 4`,
+  `Lorentz.Vector.basisFin4 = basis.reindex finSumFinEquiv`, with `e₀` the time direction, and its
+  vectors `basisFin4_apply_zero`, …, `basisFin4_apply_three`. The volume form of
+  `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm` is minus the
+  determinant in this basis. The definition and its `_apply_*` lemmas mirror, for real Lorentz
+  vectors, Physlib's `Lorentz.ComplexVector.basisFin4` and its `_apply_*` lemmas in
+  `Physlib.Relativity.Tensors.ComplexTensor.Vector.Basic`.
 -/
 
 public section
@@ -191,6 +200,60 @@ lemma ofTimeAndSpatial_timeComponent_spatialPart_eq {d : ℕ} (v : Vector d) :
     exact timeComponent_ofTimeAndSpatial_eq ..
   · rw [← spatialPart_apply_eq_toCoord (ofTimeAndSpatial _ _), ← spatialPart_apply_eq_toCoord v,
       spatialPart_ofTimeAndSpatial_eq]
+
+/-- The standard basis of four-dimensional Minkowski space indexed by `Fin 4`, with `e₀` the
+time direction and `e₁, e₂, e₃` the spatial directions. -/
+noncomputable def basisFin4 : Module.Basis (Fin 4) ℝ (Vector 3) :=
+  basis.reindex finSumFinEquiv
+
+/-- `basisFin4` is the standard basis reindexed along `finSumFinEquiv : Fin 1 ⊕ Fin 3 ≃ Fin 4`. -/
+theorem basisFin4_eq_reindex : basisFin4 = (basis (d := 3)).reindex finSumFinEquiv := (rfl)
+
+/-- The `i`-th vector of `basisFin4` is the standard basis vector with the Minkowski index
+`finSumFinEquiv.symm i : Fin 1 ⊕ Fin 3`. -/
+theorem basisFin4_apply (i : Fin 4) :
+    basisFin4 i = basis (finSumFinEquiv.symm i) := by
+  rw [basisFin4_eq_reindex, Module.Basis.reindex_apply]
+
+/-- The coordinates of `v` in `basisFin4` are its components, `v^{finSumFinEquiv.symm i}`. -/
+@[simp]
+theorem basisFin4_repr_apply (v : Vector 3) (i : Fin 4) :
+    basisFin4.repr v i = v (finSumFinEquiv.symm i) := by
+  rw [basisFin4_eq_reindex, Module.Basis.repr_reindex_apply, basis_repr_apply]
+
+/-- `e₀` is the time basis vector. -/
+@[simp]
+theorem basisFin4_apply_zero : basisFin4 0 = basis (Sum.inl 0) := by
+  rw [basisFin4_apply, finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
+  rfl
+
+/-- `e₁` is the first spatial basis vector. -/
+@[simp]
+theorem basisFin4_apply_one : basisFin4 1 = basis (Sum.inr 0) := by
+  rw [basisFin4_apply, finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
+  rfl
+
+/-- `e₂` is the second spatial basis vector. -/
+@[simp]
+theorem basisFin4_apply_two : basisFin4 2 = basis (Sum.inr 1) := by
+  rw [basisFin4_apply, finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
+  rfl
+
+/-- `e₃` is the third spatial basis vector. -/
+@[simp]
+theorem basisFin4_apply_three : basisFin4 3 = basis (Sum.inr 2) := by
+  rw [basisFin4_apply, finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
+  rfl
+
+/-- `e_{i+1}` is the `i`-th spatial basis vector. -/
+@[simp]
+theorem basisFin4_apply_succ (i : Fin 3) :
+    basisFin4 i.succ = basis (Sum.inr i) := by
+  rw [basisFin4_apply]
+  -- `Fin.succ` is `Fin.natAdd 1`, the index form of `finSumFinEquiv_symm_apply_natAdd`.
+  have hsucc : i.succ = i.natAdd 1 :=
+    Fin.ext (by simp only [Fin.val_succ, Fin.val_natAdd]; omega)
+  rw [hsucc, finSumFinEquiv_symm_apply_natAdd]
 
 end Vector
 end Lorentz

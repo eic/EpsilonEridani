@@ -67,7 +67,7 @@ jobs:
 
       # Every repository in the organisation is public, so reading its Actions runs needs no
       # permission beyond metadata.
-      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v2.2.1; v1 ignores permission-* inputs
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v2.2.1; v1 ignores permission-* inputs
         id: app-token
         if: steps.app.outputs.present == 'true'
         continue-on-error: true

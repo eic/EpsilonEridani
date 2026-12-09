@@ -183,7 +183,11 @@ def electronMethod (g : Bilin V) (k p kPrime : V) : ReconstructedInvariants :=
 the hadronic final state `p_X`: the invariants of the hadronic momentum transfer `q_h = p_X - p`,
 that is `Q²_h = -q_h²`, `y_h = (p·q_h) / (p·k)` and `x_h = Q²_h / (2 p·q_h)`. Jacquet and Blondel
 build their virtuality from the hadronic transverse momentum in the collider frame,
-`Q²_h = p²_{T,h} / (1 - y_h)`; the invariant transfer `-q_h²` is used here instead. -/
+`Q²_h = p²_{T,h} / (1 - y_h)`; the invariant transfer `-q_h²` is used here instead. The two agree
+without radiation, for a massless scattered lepton, wherever `y_h ≠ 1`
+(`BeamConfiguration.hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq`), and `y_h` is the
+Jacquet–Blondel `∑_h (E_h - p_{z,h}) / (2 E_e)` in the collider frame
+(`BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam_sum`). -/
 @[simps (rhsMd := .default)]
 def hadronicMethod (g : Bilin V) (k p pX : V) : ReconstructedInvariants :=
   .ofTransfer g k p (pX - p)
