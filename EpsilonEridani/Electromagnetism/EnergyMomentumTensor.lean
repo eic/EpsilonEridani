@@ -243,8 +243,9 @@ theorem hasDerivAt_maxwellTensor_apply (g : Matrix n n ℝ) {c : ℝ → Matrix 
     (μ ν : n) :
     HasDerivAt (fun s => maxwellTensor g (c s) μ ν) (maxwellTensorDeriv g (c t) c' μ ν) t := by
   rw [maxwellTensorDeriv_eq_polarBilin, QuadraticMap.polarBilin_apply_apply]
-  -- the chain rule for the quadratic map `maxwellTensor g`, read entry by entry in the
-  -- elementwise norm
+  -- the chain rule for the quadratic map `maxwellTensor g`, read entry by entry: `Matrix n n ℝ`
+  -- is by definition `n → n → ℝ`, and the elementwise norm is by definition the norm of that
+  -- function type, so `hasDerivAt_pi` applies twice in each direction
   open scoped Matrix.Norms.Elementwise in
   have h := (maxwellTensor g).hasDerivAt_comp (hasDerivAt_pi.2 fun i => hasDerivAt_pi.2 (hc i))
   exact hasDerivAt_pi.1 (hasDerivAt_pi.1 h μ) ν
@@ -306,8 +307,7 @@ theorem tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi {g : Matrix n n
     simp only [trace, diag_apply, mul_apply, transpose_apply]
   simp only [tensorDivergence_apply, Matrix.mul_smul, nonsing_inv_mul g hdet, Matrix.smul_apply,
     Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ite_true]
-  rw [hB, hC, sum_sum_mul_eq_two_mul_of_bianchi hP hG hbianchi]
+    Finset.mem_univ, ite_true, hB, hC, sum_sum_mul_eq_two_mul_of_bianchi hP hG hbianchi]
   ring
 
 /-- **The divergence of the variation of the energy-momentum tensor**, pointwise. Let `F` be an

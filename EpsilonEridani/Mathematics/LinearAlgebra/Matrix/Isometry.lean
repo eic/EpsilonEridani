@@ -134,8 +134,7 @@ theorem sum_bilin_sum_smul_eq_zero_of_transpose_eq_neg [Fintype ι] [Invertible 
       _ = -∑ a, ∑ b, ω a b • B (x a) (x b) := by simp only [Finset.sum_neg_distrib]
   have h2 : (2 : R) • ∑ a, B (x a) (∑ b, ω a b • x b) = 0 := by
     rw [two_smul]
-    nth_rewrite 2 [hneg]
-    exact add_neg_cancel _
+    exact add_eq_zero_iff_eq_neg.2 hneg
   rw [← invOf_smul_smul (2 : R) (∑ a, B (x a) (∑ b, ω a b • x b)), h2, smul_zero]
 
 end LinearMap

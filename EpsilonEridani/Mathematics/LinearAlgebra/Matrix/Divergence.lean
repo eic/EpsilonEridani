@@ -63,7 +63,6 @@ theorem tensorDivergence_mul_inv_mul_transpose [DecidableEq n] {g : Matrix n n R
   simp only [e, mul_apply (M := g⁻¹ * X _) (N := g⁻¹ * Yᵀ), hT, mulVec, dotProduct,
     tensorDivergence_apply]
   rw [Finset.sum_comm]
-  simp only [Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_comm _ _
+  simp only [Finset.mul_sum, mul_comm]
 
 end EpsilonEridani
