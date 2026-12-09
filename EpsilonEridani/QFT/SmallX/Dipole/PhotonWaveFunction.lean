@@ -197,6 +197,17 @@ theorem photonEpsilon_sq {m Q2 z : ℝ} (h : 0 ≤ z * (1 - z) * Q2 + m ^ 2) :
     photonEpsilon m Q2 z ^ 2 = z * (1 - z) * Q2 + m ^ 2 :=
   sq_sqrt h
 
+/-- On the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1` the virtuality term `z (1 - z) Q²` of `ε²` is
+non-negative. -/
+private theorem mul_one_sub_mul_nonneg {Q2 z : ℝ} (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1) :
+    0 ≤ z * (1 - z) * Q2 :=
+  mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
+
+/-- `ε² = z (1 - z) Q² + m²` on the physical region `Q² ≥ 0`, `0 ≤ z ≤ 1`. -/
+theorem photonEpsilon_sq_of_mem_Icc {m Q2 z : ℝ} (hQ : 0 ≤ Q2) (hz : z ∈ Icc 0 1) :
+    photonEpsilon m Q2 z ^ 2 = z * (1 - z) * Q2 + m ^ 2 :=
+  photonEpsilon_sq (add_nonneg (mul_one_sub_mul_nonneg hQ hz) (sq_nonneg m))
+
 /-- `ε` depends continuously on the quark mass, the virtuality and the momentum fraction. -/
 @[fun_prop]
 protected theorem _root_.Continuous.photonEpsilon {X : Type*} [TopologicalSpace X]
@@ -560,14 +571,14 @@ theorem photonWaveFunctionSqTRadial_le_mul_add_inv_sq_mul_exp_neg (hα : 0 ≤ �
   rcases le_or_gt ρ 0 with hρ | hρ
   · rw [photonWaveFunctionSqTRadial_of_nonpos hρ]
     positivity
+  have hε₂ := photonEpsilon_sq_of_mem_Icc (m := m) hQ hz
   set ε := photonEpsilon m Q2 z
-  have hzQ : 0 ≤ z * (1 - z) * Q2 := mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
   have hzz : z ^ 2 + (1 - z) ^ 2 ≤ 1 := by nlinarith [hz.1, hz.2]
   have hε := photonEpsilon_nonneg m Q2 z
   have h₁ := mul_besselK_sq_le_add_inv_sq_mul_exp_neg (ν := 1) hε hρ
     (mul_le_of_le_one_left (sq_nonneg _) hzz) (by norm_num)
   have h₂ := mul_besselK_sq_le_add_inv_sq_mul_exp_neg (c := m ^ 2) (ν := 0) hε hρ
-    (by rw [photonEpsilon_sq (by positivity)]; linarith) (by norm_num)
+    (by rw [hε₂]; linarith [mul_one_sub_mul_nonneg hQ hz]) (by norm_num)
   rw [photonWaveFunctionSqTRadial_def]
   calc 2 * Nc * αem * e ^ 2 / π * ((z ^ 2 + (1 - z) ^ 2) * ε ^ 2 * besselK 1 (ε * ρ) ^ 2 +
         m ^ 2 * besselK 0 (ε * ρ) ^ 2)
@@ -586,10 +597,9 @@ theorem photonWaveFunctionSqLRadial_le_mul_add_inv_sq_mul_exp_neg (hα : 0 ≤ �
   rcases le_or_gt ρ 0 with hρ | hρ
   · rw [photonWaveFunctionSqLRadial_of_nonpos hρ]
     positivity
-  have hzQ : 0 ≤ z * (1 - z) * Q2 := mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
   have hε : 4 * Q2 * z ^ 2 * (1 - z) ^ 2 ≤ photonEpsilon m Q2 z ^ 2 := by
-    rw [photonEpsilon_sq (by positivity)]
-    nlinarith [sq_nonneg (2 * z - 1), sq_nonneg m]
+    rw [photonEpsilon_sq_of_mem_Icc hQ hz]
+    nlinarith [sq_nonneg (2 * z - 1), sq_nonneg m, mul_one_sub_mul_nonneg hQ hz]
   rw [photonWaveFunctionSqLRadial_def]
   exact mul_le_mul_of_nonneg_left (mul_besselK_sq_le_add_inv_sq_mul_exp_neg (ν := 0)
     (photonEpsilon_nonneg m Q2 z) hρ hε (by norm_num)) (by positivity)
@@ -1023,13 +1033,14 @@ theorem photonWaveFunctionSqLRadial_le_mul_sqrt_div (hα : 0 ≤ αem) (hQ : 0 �
     photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ Nc * αem * e ^ 2 * √(z * (1 - z) * Q2) / ρ := by
   rcases hρ₀.eq_or_lt with rfl | hρ
   · rw [photonWaveFunctionSqLRadial_of_nonpos le_rfl, div_zero]
+  have hε₂ := photonEpsilon_sq_of_mem_Icc (m := m) hQ hz
   set ε := photonEpsilon m Q2 z
   set w := z * (1 - z) * Q2
-  have hw : 0 ≤ w := mul_nonneg (mul_nonneg hz.1 (sub_nonneg.2 hz.2)) hQ
+  have hw : 0 ≤ w := mul_one_sub_mul_nonneg hQ hz
   rcases (photonEpsilon_nonneg m Q2 z).eq_or_lt with h | h
   · rw [photonWaveFunctionSqLRadial_eq_zero_of_photonEpsilon_eq_zero h.symm, Pi.zero_apply]
     positivity
-  have hwε : √w ≤ ε := sqrt_le_sqrt (by nlinarith [sq_nonneg m])
+  have hwε : √w ≤ ε := sqrt_le_iff.2 ⟨h.le, by rw [hε₂]; linarith [sq_nonneg m]⟩
   -- `Q² z² (1 - z)² / ε = z (1 - z) w / ε ≤ √w / 4`.
   have hkey : Q2 * z ^ 2 * (1 - z) ^ 2 / ε ≤ √w / 4 := by
     rw [div_le_iff₀ h]
