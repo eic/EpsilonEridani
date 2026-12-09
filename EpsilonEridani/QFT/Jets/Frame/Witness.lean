@@ -136,40 +136,47 @@ def disKinWit : DisKinematics (ℝ × ℝ × ℝ) where
   q := (0, 0, -2)
   hq := by norm_num
 
+/-- The target of `disKinWit` is `p = (1, 0, 1)`. -/
+@[simp]
+theorem disKinWit_p : disKinWit.p = ((1, 0, 1) : ℝ × ℝ × ℝ) :=
+  (rfl)
+
+/-- The momentum transfer of `disKinWit` is `q = (0, 0, -2)`. -/
+@[simp]
+theorem disKinWit_q : disKinWit.q = ((0, 0, -2) : ℝ × ℝ × ℝ) :=
+  (rfl)
+
 @[simp]
 theorem Q2_disKinWit : disKinWit.Q2 gWit = 4 := by
-  norm_num [DisKinematics.Q2_def, disKinWit]
+  norm_num [DisKinematics.Q2_def]
 
 @[simp]
 theorem xBj_disKinWit : disKinWit.xBj gWit = 1 := by
   rw [DisKinematics.xBj_def, Q2_disKinWit]
-  norm_num [disKinWit]
-
-private theorem sqrt_four : Real.sqrt 4 = 2 := by
-  rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  norm_num
 
 /-- The rest frame of `gWit` is a Breit frame of `disKinWit`: `q` has no time component and the
 frame vector `(1, 0, 0) = p + q / 2` lies in the plane of `p` and `q`. -/
 theorem isBreit_restFrameWit : restFrameWit.IsBreit disKinWit where
-  apply_q_n := by norm_num [disKinWit]
-  n_mem_span := Submodule.mem_span_pair.mpr ⟨1, 1 / 2, by norm_num [disKinWit]⟩
-  apply_p_n_pos := by norm_num [disKinWit]
+  apply_q_n := by norm_num
+  n_mem_span := Submodule.mem_span_pair.mpr ⟨1, 1 / 2, by norm_num⟩
+  apply_p_n_pos := by norm_num
 
 /-- The struck quark `x p + q = (1, 0, -1)` has energy `Q / 2 = 1` in the Breit frame. -/
 theorem energy_struckQuark_restFrameWit :
     restFrameWit.energy (disKinWit.xBj gWit • disKinWit.p + disKinWit.q) = 1 := by
   rw [isBreit_restFrameWit.energy_add_q,
     isBreit_restFrameWit.energy_xBj_smul_p_of_massless gWit_isSymm (by simp)
-      (by norm_num [disKinWit]) (by norm_num [DisKinematics.M2_def, disKinWit]),
-    Q2_disKinWit, sqrt_four]
+      (by norm_num) (by norm_num [DisKinematics.M2_def]),
+    Q2_disKinWit]
   norm_num
 
 /-- The struck quark recoils along `-z` in the Breit frame: its spatial part is `(0, 0, -1)`. -/
 theorem spatialPart_struckQuark_restFrameWit :
     restFrameWit.spatialPart (disKinWit.xBj gWit • disKinWit.p + disKinWit.q) = (0, 0, -1) := by
   rw [isBreit_restFrameWit.spatialPart_xBj_smul_p_add_q gWit_isSymm (by simp)
-    (by norm_num [disKinWit]), breitAxis_def, Q2_disKinWit, sqrt_four]
-  norm_num [disKinWit]
+    (by norm_num), breitAxis_def, Q2_disKinWit]
+  norm_num
 
 end Witness
 end Frame

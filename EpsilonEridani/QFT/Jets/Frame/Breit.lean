@@ -92,9 +92,10 @@ namespace Jets
 open Scattering.DIS.Kinematics (Bilin DisKinematics)
 open Scattering.DIS.Tensors.Hadronic (pTransverse pTransverse_eq_sub_smul
   pTransverse_orthogonal_q apply_p_pTransverse pTransverse_mem_span q_sq_eq_neg_Q2
-  q_sq_ne_zero_iff)
-open Scattering.DIS.Tensors.Longitudinal (Q2_mul_pTransverse_self two_xBj_mul_pq)
-open Scattering.DIS.Kinematics.DisKinematics (M2_def Q2_def gammaSq_def gammaSq_eq_M2_mul_Q2_div)
+  q_sq_ne_zero_iff exists_eq_smul_pTransverse_of_mem_span)
+open Scattering.DIS.Tensors.Longitudinal (Q2_mul_pTransverse_self two_xBj_mul_pq
+  pTransverse_self_eq)
+open Scattering.DIS.Kinematics.DisKinematics (M2_def Q2_def gammaSq_def)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} (K : DisKinematics V)
 
@@ -145,6 +146,7 @@ theorem breitLongitudinal_breitAxis (hQ : 0 < K.Q2 g) :
   rw [breitLongitudinal_eq_neg_apply_breitAxis, apply_breitAxis_self K hQ, neg_neg]
 
 /-- The momentum transfer has longitudinal momentum `-√Q²`. -/
+@[simp]
 theorem breitLongitudinal_q (hQ : 0 < K.Q2 g) :
     breitLongitudinal g K K.q = -Real.sqrt (K.Q2 g) := by
   rw [q_eq_neg_sqrt_Q2_smul_breitAxis K hQ, map_smul, breitLongitudinal_breitAxis K hQ,
@@ -192,18 +194,6 @@ structure IsBreit (F : Frame g) : Prop where
 
 variable {K} {F F' : Frame g}
 
-/-- A frame satisfying the first two Breit conditions has its vector along `p_T`. -/
-private theorem exists_n_eq_smul_pTransverse (hg : g.IsSymm) (hq : g K.q K.q ≠ 0)
-    (h0 : g K.q F.n = 0) (hspan : F.n ∈ Submodule.span ℝ {K.p, K.q}) :
-    ∃ a : ℝ, F.n = a • pTransverse g K := by
-  obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp hspan
-  have hb : b = -(a * (g K.p K.q / g K.q K.q)) := by
-    rw [← hab, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, hg.eq K.q K.p] at h0
-    field_simp
-    linear_combination h0
-  refine ⟨a, ?_⟩
-  rw [← hab, hb, pTransverse_eq_sub_smul, smul_sub, smul_smul, neg_smul, sub_eq_add_neg]
-
 /-- A frame whose vector is a multiple of `p_T` forces `p_T` to be timelike. -/
 private theorem apply_pTransverse_self_pos_of_n_eq_smul {c : ℝ}
     (hn : F.n = c • pTransverse g K) : 0 < g (pTransverse g K) (pTransverse g K) := by
@@ -218,7 +208,7 @@ theorem isBreit_iff (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
     F.IsBreit K ↔ ∃ c : ℝ, 0 < c ∧ F.n = c • pTransverse g K := by
   constructor
   · rintro ⟨h0, hspan, hpos⟩
-    obtain ⟨a, hn⟩ := exists_n_eq_smul_pTransverse hg hq h0 hspan
+    obtain ⟨a, hn⟩ := exists_eq_smul_pTransverse_of_mem_span hg hq h0 hspan
     rw [hn, map_smul, smul_eq_mul, apply_p_pTransverse g K hg hq] at hpos
     exact ⟨a, pos_of_mul_pos_left hpos (apply_pTransverse_self_pos_of_n_eq_smul hn).le, hn⟩
   · rintro ⟨c, hc, hn⟩
@@ -338,18 +328,17 @@ spatial component. -/
 @[simp]
 theorem IsBreit.breitLongitudinal_spatialPart (hF : F.IsBreit K) (hg : g.IsSymm) (k : V) :
     breitLongitudinal g K (F.spatialPart k) = breitLongitudinal g K k := by
-  rw [breitLongitudinal_apply, breitLongitudinal_apply, spatialPart_apply, map_sub, map_smul,
-    LinearMap.sub_apply, LinearMap.smul_apply, hg.eq F.n K.q, hF.apply_q_n, smul_zero, sub_zero]
+  simp [breitLongitudinal_apply, spatialPart_apply, hg.eq F.n K.q, hF.apply_q_n]
 
 /-- The target moves along the Breit axis: its spatial part is `p - p_T = (p·q / q²) q`. -/
 theorem IsBreit.spatialPart_p (hF : F.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
     F.spatialPart K.p = (g K.p K.q / g K.q K.q) • K.q := by
   obtain ⟨c, hc, hn⟩ := (isBreit_iff hg hq).mp hF
-  have hG := (hF.apply_pTransverse_self_pos hg hq).ne'
-  rw [spatialPart_apply, hn, map_smul, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul,
-    smul_eq_mul, smul_eq_mul, apply_p_pTransverse g K hg hq, smul_smul,
-    show c * g (pTransverse g K) (pTransverse g K) / (c * (c * g (pTransverse g K)
-      (pTransverse g K))) * c = 1 by field_simp, one_smul, pTransverse_eq_sub_smul, sub_sub_cancel]
+  have hT : F.spatialPart (pTransverse g K) = 0 := by
+    rw [show pTransverse g K = c⁻¹ • F.n by rw [hn, smul_smul, inv_mul_cancel₀ hc.ne', one_smul],
+      map_smul, spatialPart_n, smul_zero]
+  conv_lhs => rw [← sub_add_cancel K.p ((g K.p K.q / g K.q K.q) • K.q), ← pTransverse_eq_sub_smul]
+  rw [map_add, map_smul, hT, hF.spatialPart_q, zero_add]
 
 /-- **Momenta in the plane of `p` and `q` move along the Breit axis.** In a Breit frame, the
 spatial part of any `k` in the span of `p` and `q` is `k_z e_z`, so it has no transverse
@@ -361,29 +350,21 @@ theorem IsBreit.spatialPart_eq_breitLongitudinal_smul_breitAxis (hF : F.IsBreit 
   have hs := Real.mul_self_sqrt hQ.le
   have hs0 := (Real.sqrt_pos.mpr hQ).ne'
   obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.mp hk
-  rw [map_add, map_smul, map_smul, hF.spatialPart_p hg hq, hF.spatialPart_q, map_add, map_smul,
-    map_smul, breitLongitudinal_apply, breitLongitudinal_q K hQ, breitAxis_def, smul_eq_mul,
-    smul_eq_mul, smul_smul, smul_smul, ← add_smul, q_sq_eq_neg_Q2]
+  simp only [map_add, map_smul, hF.spatialPart_p hg hq, hF.spatialPart_q, breitLongitudinal_apply,
+    breitLongitudinal_q K hQ, breitAxis_def, smul_eq_mul, smul_smul, ← add_smul, q_sq_eq_neg_Q2]
   congr 1
   field_simp
   linear_combination (-(a * g K.p K.q)) * hs
 
 /-! ### Parton-model kinematics -/
 
-/-- The target energy in a Breit frame is `√(p_T · p_T) = √(M² + (p·q)² / Q²)`. -/
-theorem IsBreit.energy_p (hF : F.IsBreit K) (hg : g.IsSymm) (hQ : 0 < K.Q2 g) :
-    F.energy K.p = Real.sqrt (K.M2 g + g K.p K.q ^ 2 / K.Q2 g) := by
-  have hq : g K.q K.q ≠ 0 := (q_sq_ne_zero_iff g K).mpr hQ.ne'
+/-- The target energy in a Breit frame is `√(p_T · p_T)`, which for `Q² ≠ 0` equals
+`√(M² + (p·q)² / Q²)` (`Scattering.DIS.Tensors.Longitudinal.Q2_mul_pTransverse_self`). -/
+theorem IsBreit.energy_p (hF : F.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
+    F.energy K.p = Real.sqrt (g (pTransverse g K) (pTransverse g K)) := by
   obtain ⟨c, hc, hn⟩ := (isBreit_iff hg hq).mp hF
-  have hG := hF.apply_pTransverse_self_pos hg hq
-  have hT : g (pTransverse g K) (pTransverse g K) = K.M2 g + g K.p K.q ^ 2 / K.Q2 g := by
-    have h := Q2_mul_pTransverse_self g K hg hq
-    rw [M2_def]
-    field_simp
-    linear_combination h
-  rw [← hT, energy_apply, hn, map_smul, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul,
-    smul_eq_mul, smul_eq_mul, apply_p_pTransverse g K hg hq, ← mul_assoc,
-    Real.sqrt_mul (mul_self_nonneg c), Real.sqrt_mul_self hc.le, mul_div_mul_left _ _ hc.ne',
+  let F₀ : Frame g := ⟨pTransverse g K, hF.apply_pTransverse_self_pos hg hq⟩
+  rw [F₀.energy_eq_of_n_eq_smul_of_pos F hc hn, energy_apply, apply_p_pTransverse g K hg hq,
     Real.div_sqrt]
 
 /-- **The incoming parton in the Breit frame.** The parton `x p`, with `x` the Bjorken variable,
@@ -395,14 +376,9 @@ theorem IsBreit.energy_xBj_smul_p (hF : F.IsBreit K) (hg : g.IsSymm) (hQ : 0 < K
   have hx := two_xBj_mul_pq g K hpq.ne'
   have hs := Real.mul_self_sqrt hQ.le
   have hs0 := (Real.sqrt_pos.mpr hQ).ne'
-  have hT : K.M2 g + g K.p K.q ^ 2 / K.Q2 g = (g K.p K.q / Real.sqrt (K.Q2 g)) ^ 2 *
-      (1 + K.gammaSq g) := by
-    rw [gammaSq_eq_M2_mul_Q2_div]
-    field_simp
-    rw [Real.sq_sqrt hQ.le]
-    ring
-  rw [map_smul, hF.energy_p hg hQ, hT, Real.sqrt_mul (sq_nonneg _),
-    Real.sqrt_sq (div_pos hpq (Real.sqrt_pos.mpr hQ)).le, smul_eq_mul, ← mul_assoc]
+  rw [map_smul, hF.energy_p hg hq, pTransverse_self_eq g K hg hq hpq.ne', ← M2_def, ← gammaSq_def,
+    Real.sqrt_mul (div_nonneg (sq_nonneg _) hQ.le), Real.sqrt_div' _ hQ.le,
+    Real.sqrt_sq hpq.le, smul_eq_mul, ← mul_assoc]
   congr 1
   field_simp
   linear_combination hx - hs

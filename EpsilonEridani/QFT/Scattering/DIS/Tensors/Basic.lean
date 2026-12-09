@@ -451,6 +451,19 @@ lemma pTransverse_mem_span (g : Bilin V) (K : DisKinematics V) :
   Submodule.mem_span_pair.mpr ⟨1, -(g K.p K.q / g K.q K.q), by
     rw [pTransverse_eq_sub_smul, one_smul, neg_smul, sub_eq_add_neg]⟩
 
+/-- Within the plane of `p` and `q`, the vectors orthogonal to `q` are the multiples of `p_T`.
+This is the converse of `pTransverse_mem_span` together with `pTransverse_orthogonal_q`. -/
+lemma exists_eq_smul_pTransverse_of_mem_span {g : Bilin V} {K : DisKinematics V}
+    (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) {v : V} (hv : g K.q v = 0)
+    (hspan : v ∈ Submodule.span ℝ {K.p, K.q}) : ∃ a : ℝ, v = a • pTransverse g K := by
+  obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp hspan
+  have hb : b = -(a * (g K.p K.q / g K.q K.q)) := by
+    rw [← hab, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, hSymm.eq K.q K.p] at hv
+    field_simp
+    linear_combination hv
+  refine ⟨a, ?_⟩
+  rw [← hab, hb, pTransverse_eq_sub_smul, smul_sub, smul_smul, neg_smul, sub_eq_add_neg]
+
 /-!
 
 ## Lorentz covariance
