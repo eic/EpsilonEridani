@@ -49,7 +49,7 @@ hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
   transverse plane.
 * `Nucleus.DensityProfile.integral_thickness`: `∫ T_A(b) d²b = A`.
 * `Nucleus.DensityProfile.thickness_hardSphere`: the closed form of the hard-sphere thickness,
-  and `thickness_hardSphere_of_ge`: it vanishes for `R ≤ ‖b‖`.
+  and `thickness_hardSphere_eq_zero_of_le`: it vanishes for `R ≤ ‖b‖`.
 * `Nucleus.DensityProfile.thickness_hardSphere_zero`: the hard-sphere central thickness
   `3A / (2π R²)`.
 * `Nucleus.DensityProfile.thickness_hardSphere_zero_of_radiusCubeRootScaling`: under cube-root
@@ -130,14 +130,15 @@ theorem thickness_hardSphere (R : ℝ) (hR : 0 < R) (b : Space 2) :
     simp [hmiss, sqrt_eq_zero'.2 hneg]
 
 /-- The hard-sphere thickness vanishes on lines that miss or touch the sphere, `R ≤ ‖b‖`. -/
-theorem thickness_hardSphere_of_ge (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R ≤ ‖b‖) :
+theorem thickness_hardSphere_eq_zero_of_le (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R ≤ ‖b‖) :
     (hardSphere nuc R hR).thickness b = 0 := by
   rw [thickness_hardSphere, sqrt_eq_zero'.2 (by nlinarith), mul_zero]
 
 /-- The central thickness of the hard sphere of radius `R`, `T_A(0) = 3A / (2π R²)`. -/
 theorem thickness_hardSphere_zero (R : ℝ) (hR : 0 < R) :
     (hardSphere nuc R hR).thickness 0 = 3 * nuc.massNumber / (2 * π * R ^ 2) := by
-  rw [thickness_hardSphere, norm_zero, zero_pow two_ne_zero, sub_zero, sqrt_sq hR.le]
+  rw [thickness_hardSphere]
+  simp [sqrt_sq hR.le]
   field_simp
 
 /-- Under cube-root radius scaling `R_A = r₀ A^{1/3}`, the central thickness of the hard sphere
@@ -151,7 +152,8 @@ theorem thickness_hardSphere_zero_of_radiusCubeRootScaling {radius : Nucleus →
   obtain ⟨t, ht0, hT, hA⟩ : ∃ t : ℝ, 0 < t ∧ (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) = t ∧
       (nuc.massNumber : ℝ) = t ^ 3 := by
     refine ⟨_, rpow_pos_of_pos nuc.cast_massNumber_pos _, rfl, ?_⟩
-    rw [one_div, ← Nat.cast_ofNat, rpow_inv_natCast_pow (Nat.cast_nonneg _) three_ne_zero]
+    rw [← rpow_natCast, ← rpow_mul (Nat.cast_nonneg _)]
+    norm_num
   have hrad := (radiusCubeRootScaling_def radius r₀).1 h nuc
   have hr₀ : r₀ ≠ 0 := by
     rintro rfl

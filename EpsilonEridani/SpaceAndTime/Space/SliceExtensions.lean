@@ -34,7 +34,8 @@ lemma norm_slice_symm_le_iff {d : ℕ} (i : Fin d.succ) {R : ℝ} {b : Space d} 
   have hR : 0 ≤ R := (norm_nonneg b).trans hb
   have hsq : 0 ≤ R ^ 2 - ‖b‖ ^ 2 := sub_nonneg.2 (pow_le_pow_left₀ (norm_nonneg b) hb 2)
   -- `√(z² + ‖b‖²) ≤ R ↔ z² + ‖b‖² ≤ R² ↔ z² ≤ R² - ‖b‖² ↔ |z| ≤ √(R² - ‖b‖²)`.
-  rw [norm_slice_symm_eq, sqrt_le_left hR, Real.norm_eq_abs, sq_abs, ← le_sub_iff_add_le,
-    Real.sq_le hsq, mem_Icc]
+  rw [norm_slice_symm_eq, sqrt_le_left hR, mem_Icc, ← Real.sq_le hsq]
+  simp only [Real.norm_eq_abs, sq_abs]
+  constructor <;> intro <;> linarith
 
 end Space
