@@ -44,13 +44,14 @@ vanishing momentum into itself, so in the rest frame of the `+--` Minkowski form
 not additive (`Frame.Witness.not_isAdditive_pScheme_restFrameWit`); nor is the `E₀` scheme
 (`Frame.Witness.not_isAdditive_e0Scheme_restFrameWit`).
 
-What survives is exactness on the massless momenta of positive energy. A merge returns the sum of
-the pair exactly when the spatial norm of the sum equals its energy
-(`Frame.pScheme_merge_eq_add_iff`, and `Frame.e0Scheme_merge_eq_add_iff` for a sum of nonzero
-spatial norm), so the `p` scheme is
-collinear exact on the massless momenta of nonnegative energy (`Frame.isCollinearExactOn_pScheme`)
-and the `E₀` scheme on the momenta of positive energy equal to their spatial norm
-(`Frame.isCollinearExactOn_e0Scheme_of_spatialNorm_eq_energy`), in particular on the massless ones
+What survives is exactness on the massless momenta of positive energy. A `p`-scheme merge returns
+the sum of the pair exactly when the spatial norm of the sum equals its energy
+(`Frame.pScheme_merge_eq_add_iff`), and an `E₀`-scheme merge exactly when the sum is at rest or
+has nonzero spatial norm equal to its energy (`Frame.e0Scheme_merge_eq_add_iff`). Each scheme is
+therefore collinear exact on a set exactly when every member satisfies the same condition
+(`Frame.isCollinearExactOn_pScheme_iff`, `Frame.isCollinearExactOn_e0Scheme_iff`); in particular
+the `p` scheme is collinear exact on the massless momenta of nonnegative energy
+(`Frame.isCollinearExactOn_pScheme`) and the `E₀` scheme on those of positive energy
 (`Frame.isCollinearExactOn_e0Scheme`); these sets are closed under positive rescaling, as the
 schemes are positively homogeneous. The safety of the observables built from the merged pseudojets
 then goes through this exactness relative to the frame
@@ -64,8 +65,9 @@ then goes through this exactness relative to the frame
   and the `E₀`-scheme merge is continuous wherever the sum has nonzero spatial norm
   (`Frame.continuousAt_e0Scheme_merge`), so an observable that absorbs a soft momentum by merging
   it into a pseudojet of spatial norm equal to its energy, positive for `E₀` (for a symmetric `g`,
-  a massless pseudojet of nonnegative, respectively positive, energy), has the infrared limit at
-  that pseudojet (`Frame.tendsto_cons_of_pScheme_merge`, `Frame.tendsto_cons_of_e0Scheme_merge`).
+  a massless pseudojet of nonnegative, respectively positive, energy), and that is continuous at
+  that pseudojet, has the infrared limit there (`Frame.tendsto_cons_of_pScheme_merge`,
+  `Frame.tendsto_cons_of_e0Scheme_merge`).
 
 ## References
 
@@ -244,12 +246,23 @@ theorem apply_e0Scheme_merge_self_eq_zero (hg : g.IsSymm) {a b : V}
   rw [hm, energy_e0Scheme_merge] at h
   linarith
 
-/-- When the sum has nonzero spatial norm, the `E₀` scheme returns the sum of the pair exactly
-when the spatial norm of the sum equals its energy. -/
-theorem e0Scheme_merge_eq_add_iff {a b : V} (h : F.spatialNorm (a + b) ≠ 0) :
-    F.e0Scheme.merge a b = a + b ↔ F.spatialNorm (a + b) = F.energy (a + b) := by
+/-- The `E₀` scheme returns the sum of the pair exactly when the sum is at rest, or has nonzero
+spatial norm equal to its energy. At spatial norm zero the merge drops the spatial part of the sum,
+so it returns the sum only when that spatial part vanishes. -/
+theorem e0Scheme_merge_eq_add_iff {a b : V} :
+    F.e0Scheme.merge a b = a + b ↔ F.spatialPart (a + b) = 0 ∨
+      (F.spatialNorm (a + b) ≠ 0 ∧ F.spatialNorm (a + b) = F.energy (a + b)) := by
+  by_cases h : F.spatialNorm (a + b) = 0
+  · have hm : F.spatialPart (F.e0Scheme.merge a b) = 0 := by
+      rw [spatialPart_e0Scheme_merge, h, div_zero, zero_smul]
+    simp only [h, ne_eq, not_true_eq_false, false_and, or_false]
+    refine ⟨fun hab => ?_, fun hs => F.eq_of_energy_eq_of_spatialPart_eq ?_ ?_⟩
+    · rw [← hab, hm]
+    · rw [energy_e0Scheme_merge]
+    · rw [hm, hs]
   have hsp : F.spatialPart (a + b) ≠ 0 := fun h0 =>
     h (F.spatialNorm_eq_zero_of_spatialPart_eq_zero h0)
+  simp only [hsp, ne_eq, h, not_false_eq_true, true_and, false_or]
   refine ⟨fun hm => ?_, fun hE => F.eq_of_energy_eq_of_spatialPart_eq ?_ ?_⟩
   · have hs := congrArg F.spatialPart hm
     rw [spatialPart_e0Scheme_merge] at hs
@@ -301,20 +314,23 @@ theorem not_isCollinearExact_e0Scheme {p : V} (hp : F.spatialPart p ≠ 0) :
     ¬ F.e0Scheme.IsCollinearExact := fun h =>
   F.not_isUnital_e0Scheme hp h.isUnital
 
-/-- The `E₀` scheme is collinear exact on a set of momenta of positive energy, each with spatial
-norm equal to its energy. -/
-theorem isCollinearExactOn_e0Scheme_of_spatialNorm_eq_energy {S : Set V}
-    (h : ∀ p ∈ S, F.spatialNorm p = F.energy p) (hE : ∀ p ∈ S, 0 < F.energy p) :
-    F.e0Scheme.IsCollinearExactOn S :=
-  RecombinationScheme.isCollinearExactOn_of_merge_eq_add fun _ _ hab =>
-    (F.e0Scheme_merge_eq_add_iff (by rw [h _ hab]; exact (hE _ hab).ne')).2 (h _ hab)
+/-- The `E₀` scheme is collinear exact on a set exactly when each of its members is at rest, or has
+nonzero spatial norm equal to its energy. -/
+theorem isCollinearExactOn_e0Scheme_iff {S : Set V} :
+    F.e0Scheme.IsCollinearExactOn S ↔ ∀ p ∈ S, F.spatialPart p = 0 ∨
+      (F.spatialNorm p ≠ 0 ∧ F.spatialNorm p = F.energy p) := by
+  refine ⟨fun h p hp => ?_, fun h => RecombinationScheme.isCollinearExactOn_of_merge_eq_add
+    fun _ _ hab => F.e0Scheme_merge_eq_add_iff.2 (h _ hab)⟩
+  have := (F.e0Scheme_merge_eq_add_iff (b := 0)).1 (by rw [add_zero]; exact h.merge_zero_right hp)
+  rwa [add_zero] at this
 
 /-- For a symmetric `g`, the `E₀` scheme is collinear exact on the massless momenta of positive
 energy. -/
 theorem isCollinearExactOn_e0Scheme (hg : g.IsSymm) :
     F.e0Scheme.IsCollinearExactOn {p | g p p = 0 ∧ 0 < F.energy p} :=
-  F.isCollinearExactOn_e0Scheme_of_spatialNorm_eq_energy
-    (fun _ hp => F.spatialNorm_eq_energy_of_massless hg hp.1 hp.2.le) fun _ hp => hp.2
+  F.isCollinearExactOn_e0Scheme_iff.2 fun _ hp =>
+    have h := F.spatialNorm_eq_energy_of_massless hg hp.1 hp.2.le
+    Or.inr ⟨h ▸ hp.2.ne', h⟩
 
 /-! ### Safety of the observables built from the merged pseudojets -/
 
@@ -408,7 +424,7 @@ theorem tendsto_cons_of_e0Scheme_merge {J : Multiset V → X} {a : V}
     rw [add_zero, ha]
     exact hE.ne'
   exact RecombinationScheme.tendsto_cons_of_merge_zero
-    (((F.e0Scheme_merge_eq_add_iff hn).2 (by rwa [add_zero])).trans (add_zero a))
+    ((F.e0Scheme_merge_eq_add_iff.2 (.inr ⟨hn, by rwa [add_zero]⟩)).trans (add_zero a))
     (F.continuousAt_e0Scheme_merge hn) hJc hJ
 
 end Continuity
