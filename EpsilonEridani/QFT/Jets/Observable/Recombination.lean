@@ -52,7 +52,9 @@ additivity together with the normalisation `IsUnital`, and those two characteris
 `RecombinationScheme.IsPosHomogeneous.isCollinearExactOn_iff` isolates what it takes: a homogeneous
 scheme is exact on a set closed under positive rescaling precisely when it merges parallel momenta
 of that set additively. More simply, a scheme that returns the sum of every pair whose sum lies in
-`S` is exact on `S` (`RecombinationScheme.isCollinearExactOn_of_merge_eq_add`). A scheme that
+`S` is exact on `S` (`RecombinationScheme.isCollinearExactOn_of_merge_eq_add`), and a scheme that
+merges every pair by applying a map `f` to its sum is exact on `S` precisely when `f` fixes every
+member of `S` (`RecombinationScheme.isCollinearExactOn_iff_of_merge_eq`). A scheme that
 rescales the energy, or the spatial part, of a merged pair to make it massless for a Minkowski
 bilinear form `g` cannot be exact on all of `V`, but can be exact on a set of momenta with
 `g p p = 0` (cf. `invariantMassSq`) closed under positive rescaling, which is what
@@ -234,6 +236,13 @@ theorem isCollinearExactOn_of_merge_eq_add {S : Set V}
     (h : ∀ a b : V, a + b ∈ S → R.merge a b = a + b) : R.IsCollinearExactOn S :=
   fun p hp z _ => by
     rw [h _ _ (by rwa [smul_add_one_sub_smul]), smul_add_one_sub_smul]
+
+/-- A scheme that merges every pair by applying `f` to its sum is collinear exact on `S` exactly
+when `f` fixes every member of `S`. -/
+theorem isCollinearExactOn_iff_of_merge_eq {S : Set V} {f : V → V}
+    (hf : ∀ a b : V, R.merge a b = f (a + b)) : R.IsCollinearExactOn S ↔ ∀ p ∈ S, f p = p :=
+  ⟨fun h p hp => by simpa [hf] using h.merge_zero_right hp,
+    fun h => isCollinearExactOn_of_merge_eq_add fun a b hab => by rw [hf, h _ hab]⟩
 
 /-- A collinear exact scheme is collinear exact on every set of momenta. -/
 theorem IsCollinearExact.isCollinearExactOn (hR : R.IsCollinearExact) (S : Set V) :
