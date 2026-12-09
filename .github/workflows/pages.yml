@@ -106,7 +106,7 @@ jobs:
     steps:
       # Full history: scripts/loc_graph.py reconstructs the whole "lines by date"
       # series by walking every commit, so a shallow checkout would truncate the charts.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           # Same reasoning as ci.yml's build checkout: the token this workflow grants carries
           # `pages: write` and `id-token: write`, not just `contents: read`, so left in the
@@ -274,7 +274,7 @@ jobs:
         # Never fall back to an unpinned checkout: without a pin, skip and degrade as below.
         if: steps.review-pin.outcome == 'success'
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: eic/EpsilonEridaniReview
           ref: ${{ steps.review-pin.outputs.sha }}
@@ -464,7 +464,7 @@ jobs:
           mode="$(cat /proc/sys/vm/overcommit_memory)"
           echo "vm.overcommit_memory=$mode"
           [ "$mode" = 1 ] || echo "::warning::vm.overcommit_memory is $mode, not 1; Lake may fail to spawn processes"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           # Same reasoning as build-data's checkout, and it matters more here: this job elaborates
           # EpsilonEridani twice (the doc-gen4 build and the examples build), so a token left in

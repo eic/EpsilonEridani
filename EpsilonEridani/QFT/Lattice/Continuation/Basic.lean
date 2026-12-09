@@ -113,10 +113,11 @@ theorem isSymm_complexMinkowskiProduct : (complexMinkowskiProduct (d := d)).IsSy
 
 /-- The inclusion of real Minkowski vectors into the complexified separation space. -/
 noncomputable def ofMinkowski : Vector d →ₗ[ℝ] ComplexSeparation d :=
-  ofRealCLM.toLinearMap.compLeft _
+  ofRealCLM.toLinearMap.compLeft _ ∘ₗ (valLinearEquiv d).toLinearMap
 
 /-- The inclusion of real Minkowski vectors is postcomposition with `ofRealCLM`. -/
-theorem ofMinkowski_def : ofMinkowski (d := d) = ofRealCLM.toLinearMap.compLeft _ :=
+theorem ofMinkowski_def :
+    ofMinkowski (d := d) = ofRealCLM.toLinearMap.compLeft _ ∘ₗ (valLinearEquiv d).toLinearMap :=
   (rfl)
 
 /-- The inclusion of real Minkowski vectors is the componentwise inclusion `ℝ → ℂ`. -/
@@ -148,7 +149,7 @@ theorem minkowskiSection_def : minkowskiSection d = LinearMap.range ofMinkowski 
 @[simp]
 theorem mem_minkowskiSection_iff {z : ComplexSeparation d} :
     z ∈ minkowskiSection d ↔ ∀ μ, (z μ).im = 0 := by
-  refine ⟨?_, fun h => ⟨fun μ => (z μ).re, funext fun μ => ?_⟩⟩
+  refine ⟨?_, fun h => ⟨⟨fun μ => (z μ).re⟩, funext fun μ => ?_⟩⟩
   · rintro ⟨v, rfl⟩ μ
     simp
   · simpa [Complex.ext_iff] using (h μ).symm
@@ -214,11 +215,11 @@ theorem mem_euclideanSection_iff {z : ComplexSeparation d} :
 
 /-- The Minkowski section is closed. -/
 theorem isClosed_minkowskiSection : IsClosed (minkowskiSection d : Set (ComplexSeparation d)) :=
-  Submodule.closed_of_finiteDimensional _
+  Submodule.isClosed_of_finiteDimensional _
 
 /-- The Euclidean section is closed. -/
 theorem isClosed_euclideanSection : IsClosed (euclideanSection d : Set (ComplexSeparation d)) :=
-  Submodule.closed_of_finiteDimensional _
+  Submodule.isClosed_of_finiteDimensional _
 
 /-! ### The Wick rotation -/
 

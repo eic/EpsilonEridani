@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Joseph Tooby-Smith. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joseph Tooby-Smith
+Authors: Joseph Tooby-Smith, Wouter Deconinck
 -/
 module
 
@@ -34,6 +34,54 @@ abbrev Pdf (Flavor : Type) : Type := Flavor → ℝ → ℝ → ℝ
 /-- The Mellin moment used by evolution and sum-rule interfaces. -/
 def mellinMoment (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) : ℝ :=
   ∫ x in Set.Icc (0 : ℝ) 1, x ^ n * f i x Q2
+
+/-- A Mellin moment is the interval integral of its integrand from `0` to `1`: the closed
+interval of the definition and the half-open one of the interval integral differ by the null set
+`{0}`. -/
+lemma mellinMoment_eq_intervalIntegral (f : Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    mellinMoment f n i Q2 = ∫ x in (0 : ℝ)..1, x ^ n * f i x Q2 := by
+  rw [mellinMoment, intervalIntegral.integral_of_le zero_le_one,
+    MeasureTheory.integral_Icc_eq_integral_Ioc]
+
+/-- The difference of two moments of the same order, of two densities at two flavours, is the
+interval integral of the difference of the moment integrands, when both are integrable on the unit
+interval. -/
+lemma mellinMoment_sub_mellinMoment {f g : Pdf Flavor} {n : ℕ} {i j : Flavor} {Q2 : ℝ}
+    (hf : IntervalIntegrable (fun x => x ^ n * f i x Q2) MeasureTheory.volume 0 1)
+    (hg : IntervalIntegrable (fun x => x ^ n * g j x Q2) MeasureTheory.volume 0 1) :
+    mellinMoment f n i Q2 - mellinMoment g n j Q2
+      = ∫ x in (0 : ℝ)..1, x ^ n * (f i x Q2 - g j x Q2) := by
+  rw [mellinMoment_eq_intervalIntegral, mellinMoment_eq_intervalIntegral,
+    ← intervalIntegral.integral_sub hf hg]
+  simp only [mul_sub]
+
+/-- The sum of two moments of the same order, of two densities at two flavours, is the interval
+integral of the sum of the moment integrands, when both are integrable on the unit interval. -/
+lemma mellinMoment_add_mellinMoment {f g : Pdf Flavor} {n : ℕ} {i j : Flavor} {Q2 : ℝ}
+    (hf : IntervalIntegrable (fun x => x ^ n * f i x Q2) MeasureTheory.volume 0 1)
+    (hg : IntervalIntegrable (fun x => x ^ n * g j x Q2) MeasureTheory.volume 0 1) :
+    mellinMoment f n i Q2 + mellinMoment g n j Q2
+      = ∫ x in (0 : ℝ)..1, x ^ n * (f i x Q2 + g j x Q2) := by
+  rw [mellinMoment_eq_intervalIntegral, mellinMoment_eq_intervalIntegral,
+    ← intervalIntegral.integral_add hf hg]
+  simp only [mul_add]
+
+/-- The difference of two zeroth moments is the interval integral of the difference of the
+densities, when both densities are integrable on the unit interval: the `n = 0` case of
+`mellinMoment_sub_mellinMoment`. -/
+lemma mellinMoment_zero_sub_mellinMoment_zero {f g : Pdf Flavor} {i j : Flavor} {Q2 : ℝ}
+    (hf : IntervalIntegrable (fun x => f i x Q2) MeasureTheory.volume 0 1)
+    (hg : IntervalIntegrable (fun x => g j x Q2) MeasureTheory.volume 0 1) :
+    mellinMoment f 0 i Q2 - mellinMoment g 0 j Q2 = ∫ x in (0 : ℝ)..1, (f i x Q2 - g j x Q2) := by
+  simpa only [pow_zero, one_mul] using mellinMoment_sub_mellinMoment (n := 0)
+    (by simpa only [pow_zero, one_mul] using hf) (by simpa only [pow_zero, one_mul] using hg)
+
+/-- The zeroth Mellin moment is the integral of the density over the physical support. Not a
+`simp` lemma: `mellinMoment` stays folded under `simp`, as in `mellinMoment_comap` and
+`mellinMoment_weight`. -/
+lemma mellinMoment_zero_eq_integral (f : Pdf Flavor) (i : Flavor) (Q2 : ℝ) :
+    mellinMoment f 0 i Q2 = ∫ x in Set.Icc (0 : ℝ) 1, f i x Q2 := by
+  simp only [mellinMoment, pow_zero, one_mul]
 
 /-- Structural assumptions for a collinear PDF object.
 
@@ -68,6 +116,18 @@ lemma mellinMoment_integrable
     (f : Pdf Flavor) (h : Assumptions f) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
   MeasureTheory.Integrable (fun x : ℝ => x ^ n * f i x Q2) :=
   h.momentIntegrable n i Q2
+
+/-- The zeroth minus the first Mellin moment is the integral of `(1 - x) f(x)` over `[0, 1]`:
+`∫₀¹ f - ∫₀¹ x f = ∫₀¹ (1 - x) f`. -/
+lemma mellinMoment_zero_sub_mellinMoment_one_eq_setIntegral_one_sub_mul {f : Pdf Flavor}
+    {i : Flavor} {Q2 : ℝ}
+    (h : MeasureTheory.IntegrableOn (fun x => f i x Q2) (Set.Icc 0 1)) :
+    mellinMoment f 0 i Q2 - mellinMoment f 1 i Q2 =
+      ∫ x in Set.Icc (0 : ℝ) 1, (1 - x) * f i x Q2 := by
+  have hx : MeasureTheory.IntegrableOn (fun x => x * f i x Q2) (Set.Icc 0 1) :=
+    h.continuousOn_mul continuousOn_id isCompact_Icc
+  simp only [mellinMoment, pow_zero, one_mul, pow_one, sub_mul]
+  exact (MeasureTheory.integral_sub h hx).symm
 
 /-! ### The analytic/physical split of `Assumptions`
 
@@ -115,6 +175,24 @@ lemma Assumptions.isPartonDensity {f : Pdf Flavor} (h : Assumptions f) :
 lemma Assumptions.regularity {f : Pdf Flavor} (h : Assumptions f) : Regularity f :=
   { measurable := h.measurable, momentIntegrable := h.momentIntegrable }
 
+/-- Under the analytic assumptions, each density is integrable: the zeroth Mellin-moment
+integrand. -/
+lemma Regularity.integrable {f : Pdf Flavor} (h : Regularity f) (i : Flavor) (Q2 : ℝ) :
+    MeasureTheory.Integrable (fun x : ℝ => f i x Q2) := by
+  simpa only [pow_zero, one_mul] using h.momentIntegrable 0 i Q2
+
+/-- Under the analytic half of the assumptions, every density is interval integrable, on any
+interval: the interval form of `Regularity.integrable`. -/
+lemma Regularity.intervalIntegrable {f : Pdf Flavor} (h : Regularity f) (i : Flavor) (Q2 a b : ℝ) :
+    IntervalIntegrable (fun x => f i x Q2) MeasureTheory.volume a b :=
+  (h.integrable i Q2).intervalIntegrable
+
+/-- Under the analytic half of the assumptions, every moment integrand `xⁿ f_i(x)` is interval
+integrable, on any interval: the interval form of `Regularity.momentIntegrable`. -/
+lemma Regularity.momentIntervalIntegrable {f : Pdf Flavor} (h : Regularity f) (n : ℕ) (i : Flavor)
+    (Q2 a b : ℝ) : IntervalIntegrable (fun x => x ^ n * f i x Q2) MeasureTheory.volume a b :=
+  (h.momentIntegrable n i Q2).intervalIntegrable
+
 /-- The split is exact: `Assumptions` is the conjunction of the physical and the analytic
 half, with no residue. -/
 lemma assumptions_iff {f : Pdf Flavor} :
@@ -124,6 +202,13 @@ lemma assumptions_iff {f : Pdf Flavor} :
       nonneg := h.1.nonneg
       measurable := h.2.measurable
       momentIntegrable := h.2.momentIntegrable }⟩
+
+/-- A density of a regular family is integrable on every set, in particular on the physical
+support `[0, 1]`, which is the form in which the regularity of a density feeds the
+integrability statements of the structure-function layer. -/
+lemma Regularity.integrableOn {f : Pdf Flavor} (h : Regularity f) (i : Flavor) (Q2 : ℝ)
+    {s : Set ℝ} : MeasureTheory.IntegrableOn (fun x : ℝ => f i x Q2) s :=
+  (h.integrable i Q2).integrableOn
 
 /-- Sum-rule assumptions used by the PDF interfaces. -/
 structure SumRuleAssumptions [Fintype Flavor] (f : Pdf Flavor) : Type where
@@ -235,7 +320,9 @@ A weight `w : ι → ℝ` rescales a density over `ι` parton by parton, `weight
 w i * f i x Q2`, and rescales every moment of each parton by the same factor. The density
 assumptions survive a nonnegative weight, and a pullback of a rescaling is the rescaling of the
 pullback by the pulled-back weight (`comap_weight`). A model density populating only some partons
-is built this way. -/
+is built this way. If every parton of `f` carries a scale-independent number density, rescaling by
+weights `w` under which its momentum fractions sum to one gives a density carrying the sum-rule
+bundle (`sumRuleAssumptionsWeight`). -/
 
 section Weight
 
@@ -287,7 +374,96 @@ lemma Assumptions.weight {f : Pdf ι} (h : Assumptions f) {w : ι → ℝ} (hw :
     Assumptions (PDF.weight w f) :=
   assumptions_iff.2 ⟨h.isPartonDensity.weight hw, h.regularity.weight w⟩
 
+/-- **The momentum sum rule for a rescaled density.** Rescaling `f` by weights `w` puts unit total
+momentum on the density at the scale `Q2` when the momentum fractions of `f` at that scale, weighted
+by `w`, sum to one. -/
+lemma sum_mellinMoment_one_weight [Fintype ι] {f : Pdf ι} {w : ι → ℝ} {Q2 : ℝ}
+    (hw : ∑ i, w i * mellinMoment f 1 i Q2 = 1) :
+    ∑ i, mellinMoment (weight w f) 1 i Q2 = 1 := by
+  simpa only [mellinMoment_weight] using hw
+
+/-- **The sum-rule bundle of a rescaled density with scale-independent number densities**: if every
+parton `i` of `f` carries the number density `m₀ i` at every scale, and the momentum fractions of
+`f` weighted by `w` sum to one at every scale, rescaling `f` by `w` gives a density carrying the
+sum-rule bundle `SumRuleAssumptions`, the valence target of each flavour being its weight times its
+number density. -/
+def sumRuleAssumptionsWeight [Fintype ι] {f : Pdf ι} {w m₀ : ι → ℝ}
+    (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = m₀ i)
+    (hw : ∀ Q2, ∑ i, w i * mellinMoment f 1 i Q2 = 1) : SumRuleAssumptions (weight w f) where
+  momentum Q2 := sum_mellinMoment_one_weight (hw Q2)
+  valenceTarget i := w i * m₀ i
+  valence i Q2 := by rw [mellinMoment_weight, h0]
+
+@[simp]
+lemma sumRuleAssumptionsWeight_valenceTarget [Fintype ι] {f : Pdf ι} {w m₀ : ι → ℝ}
+    (h0 : ∀ i Q2, mellinMoment f 0 i Q2 = m₀ i)
+    (hw : ∀ Q2, ∑ i, w i * mellinMoment f 1 i Q2 = 1) (i : ι) :
+    (sumRuleAssumptionsWeight h0 hw).valenceTarget i = w i * m₀ i :=
+  (rfl)
+
 end Weight
+
+/-! ### Adding densities
+
+Two densities over the same partons add parton by parton, `(f + g) i x Q2 = f i x Q2 + g i x Q2`.
+Both halves of the density assumptions survive addition, and a moment of the sum is the sum of
+the moments whenever both moment integrands are integrable. A combination of partons such as
+`q_i + qbar_i` is built as a sum of pullbacks. -/
+
+section Add
+
+variable {ι : Type}
+
+/-- When both moment integrands are integrable on the unit interval, the moment of the sum is the
+sum of the moments. -/
+lemma mellinMoment_add {f g : Pdf ι} {n : ℕ} {i : ι} {Q2 : ℝ}
+    (hf : IntervalIntegrable (fun x => x ^ n * f i x Q2) MeasureTheory.volume 0 1)
+    (hg : IntervalIntegrable (fun x => x ^ n * g i x Q2) MeasureTheory.volume 0 1) :
+    mellinMoment (f + g) n i Q2 = mellinMoment f n i Q2 + mellinMoment g n i Q2 := by
+  rw [mellinMoment_add_mellinMoment hf hg, mellinMoment_eq_intervalIntegral]
+  simp only [Pi.add_apply]
+
+/-- The sum of two densities satisfying the physical half of the assumptions satisfies it. -/
+lemma IsPartonDensity.add {f g : Pdf ι} (hf : IsPartonDensity f) (hg : IsPartonDensity g) :
+    IsPartonDensity (f + g) where
+  support i x Q2 hx := by
+    simp only [Pi.add_apply, hf.support i x Q2 hx, hg.support i x Q2 hx, add_zero]
+  nonneg i x Q2 hx₀ hx₁ := add_nonneg (hf.nonneg i x Q2 hx₀ hx₁) (hg.nonneg i x Q2 hx₀ hx₁)
+
+/-- The sum of two regular densities is regular. -/
+lemma Regularity.add {f g : Pdf ι} (hf : Regularity f) (hg : Regularity g) :
+    Regularity (f + g) where
+  measurable i Q2 := (hf.measurable i Q2).add (hg.measurable i Q2)
+  momentIntegrable n i Q2 := by
+    simp only [Pi.add_apply, mul_add]
+    exact (hf.momentIntegrable n i Q2).add (hg.momentIntegrable n i Q2)
+
+/-- The sum of two densities satisfying the density assumptions satisfies them. -/
+lemma Assumptions.add {f g : Pdf ι} (hf : Assumptions f) (hg : Assumptions g) :
+    Assumptions (f + g) :=
+  assumptions_iff.2 ⟨hf.isPartonDensity.add hg.isPartonDensity, hf.regularity.add hg.regularity⟩
+
+end Add
+
+/-! ### Domination by a regular density
+
+A polarized distribution such as a helicity or a transversity density is not a `Pdf` in the
+probabilistic sense, but positivity bounds it in absolute value by the unpolarized density. Such a
+bound transfers the analytic half of the assumptions from the unpolarized density to the
+polarized one, leaving only measurability to supply. -/
+
+/-- A measurable distribution bounded in absolute value by a regular density is regular: every
+Mellin-moment integrand is dominated by the corresponding integrand of the density. -/
+lemma Regularity.of_abs_le {f g : Pdf Flavor} (hf : Regularity f)
+    (hm : ∀ i Q2, MeasureTheory.AEStronglyMeasurable (fun x : ℝ => g i x Q2))
+    (hle : ∀ i x Q2, |g i x Q2| ≤ f i x Q2) : Regularity g where
+  measurable := hm
+  momentIntegrable n i Q2 := by
+    refine (hf.momentIntegrable n i Q2).mono
+      ((continuous_pow n).aestronglyMeasurable.mul (hm i Q2)) (Filter.Eventually.of_forall
+        fun x => ?_)
+    simp only [norm_mul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left ((hle i x Q2).trans (le_abs_self _)) (abs_nonneg _)
 
 end PDF
 end Parton
