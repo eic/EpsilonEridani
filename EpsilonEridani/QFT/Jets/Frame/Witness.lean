@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.QFT.Jets.Frame.Breit
 public import EpsilonEridani.QFT.Jets.Frame.Recombination
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 
@@ -17,6 +18,12 @@ back-to-back photons have opening angle `π`. Their sum `(2, 0, 0)` has no spati
 `p` scheme merges them into the zero momentum and the `E₀` scheme into a massive pseudojet at rest.
 In this frame neither scheme is additive.
 
+The same rest frame is the Breit frame of a leading-order configuration with the third coordinate
+as the `z` axis: a massless target `p = (1, 0, 1)` moving along `+z`, struck by the momentum
+transfer `q = (0, 0, -2)` of a lepton backscattered from `k = (1, 0, -1)` to `k' = (1, 0, 1)`.
+There `Q² = 4` and `x = 1`, and the struck quark `x p + q = (1, 0, -1)` moves along `-z` with
+energy `Q / 2 = 1`.
+
 ## Main statements
 
 * `Frame.Witness.cosAngle_backToBack_restFrameWit_eq_neg_one`: in the rest frame of the `+--`
@@ -28,6 +35,10 @@ In this frame neither scheme is additive.
 * `Frame.Witness.not_isAdditive_pScheme_restFrameWit`,
   `Frame.Witness.not_isAdditive_e0Scheme_restFrameWit`: in the rest frame neither the `p` nor the
   `E₀` scheme is additive.
+* `Frame.Witness.isBreit_restFrameWit`: the rest frame is the Breit frame of `disKinWit`.
+* `Frame.Witness.energy_struckQuark_restFrameWit`,
+  `Frame.Witness.spatialPart_struckQuark_restFrameWit`: the struck quark has energy `1 = Q / 2`
+  and spatial part `(0, 0, -1)`.
 -/
 
 public section
@@ -40,6 +51,7 @@ namespace Jets
 namespace Frame
 namespace Witness
 
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics (DisKinematics)
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gWit gWit_isSymm)
 
 /-- The rest frame `n = (1, 0, 0)` of the Minkowski form `gWit`. -/
@@ -112,6 +124,52 @@ private theorem spatialNorm_restFrameWit_pos :
 spatial norm (`Frame.isAdditive_e0Scheme_iff`). -/
 theorem not_isAdditive_e0Scheme_restFrameWit : ¬ restFrameWit.e0Scheme.IsAdditive := fun h =>
   spatialNorm_restFrameWit_pos.ne' (restFrameWit.isAdditive_e0Scheme_iff.1 h _)
+
+/-- A leading-order deep-inelastic configuration over `ℝ × ℝ × ℝ`: a massless target
+`p = (1, 0, 1)` along `+z`, and a lepton backscattered from `k = (1, 0, -1)` to `k' = (1, 0, 1)`,
+so that `q = (0, 0, -2)`. The outgoing hadron momentum is not used and is set to `p`. -/
+def disKinWit : DisKinematics (ℝ × ℝ × ℝ) where
+  p := (1, 0, 1)
+  pPrime := (1, 0, 1)
+  k := (1, 0, -1)
+  kPrime := (1, 0, 1)
+  q := (0, 0, -2)
+  hq := by norm_num
+
+@[simp]
+theorem Q2_disKinWit : disKinWit.Q2 gWit = 4 := by
+  norm_num [DisKinematics.Q2_def, disKinWit]
+
+@[simp]
+theorem xBj_disKinWit : disKinWit.xBj gWit = 1 := by
+  rw [DisKinematics.xBj_def, Q2_disKinWit]
+  norm_num [disKinWit]
+
+private theorem sqrt_four : Real.sqrt 4 = 2 := by
+  rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+
+/-- The rest frame of `gWit` is a Breit frame of `disKinWit`: `q` has no time component and the
+frame vector `(1, 0, 0) = p + q / 2` lies in the plane of `p` and `q`. -/
+theorem isBreit_restFrameWit : restFrameWit.IsBreit disKinWit where
+  apply_q_n := by norm_num [disKinWit]
+  n_mem_span := Submodule.mem_span_pair.mpr ⟨1, 1 / 2, by norm_num [disKinWit]⟩
+  apply_p_n_pos := by norm_num [disKinWit]
+
+/-- The struck quark `x p + q = (1, 0, -1)` has energy `Q / 2 = 1` in the Breit frame. -/
+theorem energy_struckQuark_restFrameWit :
+    restFrameWit.energy (disKinWit.xBj gWit • disKinWit.p + disKinWit.q) = 1 := by
+  rw [isBreit_restFrameWit.energy_add_q,
+    isBreit_restFrameWit.energy_xBj_smul_p_of_massless gWit_isSymm (by simp)
+      (by norm_num [disKinWit]) (by norm_num [DisKinematics.M2_def, disKinWit]),
+    Q2_disKinWit, sqrt_four]
+  norm_num
+
+/-- The struck quark recoils along `-z` in the Breit frame: its spatial part is `(0, 0, -1)`. -/
+theorem spatialPart_struckQuark_restFrameWit :
+    restFrameWit.spatialPart (disKinWit.xBj gWit • disKinWit.p + disKinWit.q) = (0, 0, -1) := by
+  rw [isBreit_restFrameWit.spatialPart_xBj_smul_p_add_q gWit_isSymm (by simp)
+    (by norm_num [disKinWit]), breitAxis_def, Q2_disKinWit, sqrt_four]
+  norm_num [disKinWit]
 
 end Witness
 end Frame

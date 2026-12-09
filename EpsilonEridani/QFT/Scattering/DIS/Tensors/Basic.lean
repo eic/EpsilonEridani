@@ -439,6 +439,18 @@ lemma apply_p_eq_apply_pTransverse {g : Bilin V} {K : DisKinematics V} {W : Bili
   rw [hp, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hleft, smul_zero,
     add_zero]
 
+/-- The hadron momentum pairs with `p_T` as `p_T` pairs with itself: `p · p_T = p_T · p_T`. -/
+lemma apply_p_pTransverse (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
+    (hQ2 : g K.q K.q ≠ 0) :
+    g K.p (pTransverse g K) = g (pTransverse g K) (pTransverse g K) :=
+  apply_p_eq_apply_pTransverse (by rw [hSymm.eq]; exact pTransverse_orthogonal_q g K hQ2)
+
+/-- The transverse hadron momentum lies in the plane of `p` and `q`. -/
+lemma pTransverse_mem_span (g : Bilin V) (K : DisKinematics V) :
+    pTransverse g K ∈ Submodule.span ℝ {K.p, K.q} :=
+  Submodule.mem_span_pair.mpr ⟨1, -(g K.p K.q / g K.q K.q), by
+    rw [pTransverse_eq_sub_smul, one_smul, neg_smul, sub_eq_add_neg]⟩
+
 /-!
 
 ## Lorentz covariance
