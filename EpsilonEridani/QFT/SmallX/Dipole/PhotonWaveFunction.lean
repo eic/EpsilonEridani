@@ -73,11 +73,15 @@ The results are the analytic properties a dipole cross section is integrated aga
 
 ## Main statements
 
-Every statement about `|Ψ_T|²` or `|Ψ_L|²` below is first proved for the radial profile, under the
-name with `Radial` appended to the wave function (for instance
-`photonWaveFunctionSqTRadial_le_mul_one_div_sq`,
-`ContinuousAt.photonWaveFunctionSqLRadial`), with the dipole size `ρ` in place of `‖r‖` and
-statements that exist only in the vector form: the radiality `photonWaveFunctionSqT_eq_comp_norm`
+Every statement about `|Ψ_T|²` or `|Ψ_L|²` below, except the vector-only ones listed next, is first
+proved for the radial profile, under the name with `Radial` appended to the wave function (for
+instance `photonWaveFunctionSqTRadial_le_mul_one_div_sq`,
+`ContinuousAt.photonWaveFunctionSqLRadial`), with the dipole size `ρ` in place of `‖r‖`; the
+statement for the vector form then follows at `ρ = ‖r‖` (`photonWaveFunctionSqT_eq_radial_norm`).
+The radial counterparts of `photonWaveFunctionSqT_zero_separation` and
+`photonWaveFunctionSqL_zero_separation` are `photonWaveFunctionSqTRadial_of_nonpos` and
+`photonWaveFunctionSqLRadial_of_nonpos`, which cover all `ρ ≤ 0`. The statements that exist only
+in the vector form, with no radial version, are the radiality `photonWaveFunctionSqT_eq_comp_norm`
 and `photonWaveFunctionSqL_eq_comp_norm`, the integrability of `|Ψ_L|²` over the transverse plane
 `integrable_photonWaveFunctionSqL` and the non-integrability of `|Ψ_T|²`
 `not_integrable_photonWaveFunctionSqT`, the joint continuity `continuousAt_photonWaveFunctionSqT`
@@ -85,15 +89,12 @@ and `continuousAt_photonWaveFunctionSqL`, the continuity in the separation
 `continuousOn_photonWaveFunctionSqT` and `continuousOn_photonWaveFunctionSqL`, and the real-photon
 limits `continuousAt_photonWaveFunctionSqT_zero_virtuality`,
 `tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero` and
-`continuousWithinAt_photonWaveFunctionSqL_zero_virtuality`. The radial counterparts of
-`photonWaveFunctionSqT_zero_separation` and `photonWaveFunctionSqL_zero_separation` are
-`photonWaveFunctionSqTRadial_of_nonpos` and `photonWaveFunctionSqLRadial_of_nonpos`, which cover all
-`ρ ≤ 0`. The statement for the vector form then follows at `ρ = ‖r‖`
-(`photonWaveFunctionSqT_eq_radial_norm`). At `ρ ≤ 0` the profiles take the junk value `0`
-(`photonWaveFunctionSqTRadial_of_nonpos`), so the upper bounds on the vector forms, the radial
-bounds `_le_mul_add_inv_sq_mul_exp_neg` and `_le_mul_one_div_sq`, and the integrability in `z`
-need no hypothesis on `ρ` or `r`; the radial bounds `photonWaveFunctionSqLRadial_le_mul_exp_neg_div`
-and `photonWaveFunctionSqLRadial_le_mul_sqrt_div` assume `0 ≤ ρ`.
+`continuousWithinAt_photonWaveFunctionSqL_zero_virtuality`. At `ρ ≤ 0` the profiles take the junk
+value `0` (`photonWaveFunctionSqTRadial_of_nonpos`), so the upper bounds on the vector forms, the
+radial bounds `_le_mul_add_inv_sq_mul_exp_neg` and `_le_mul_one_div_sq`, and the integrability in
+`z` need no hypothesis on `ρ` or `r`; the radial bounds
+`photonWaveFunctionSqLRadial_le_mul_exp_neg_div` and `photonWaveFunctionSqLRadial_le_mul_sqrt_div`
+assume `0 ≤ ρ`.
 
 * `photonWaveFunctionSqT_zero_virtuality`, `photonWaveFunctionSqL_zero_virtuality`,
   `photonWaveFunctionSqT_zero_mass`, `photonWaveFunctionSqL_zero_mass`,
