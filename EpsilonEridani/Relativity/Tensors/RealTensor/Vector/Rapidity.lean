@@ -6,6 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Artanh
+public import Physlib.Relativity.LorentzGroup.Boosts.Apply
+public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 public import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
@@ -71,6 +73,13 @@ they reduce to `e^{2y} = u⁰ / v⁰`, `2 u⁰ = W e^{y}` and `2 v⁰ = W e^{-y}
 (`a = u⁰`) and a collinear partner `v` with spatial part `b • n`, under `|u⁰ + b| < u⁰ + v⁰`,
 `u⁰ = e^{y} (W² - ⟪v, v⟫ₘ) / (2 W)`
 (`timeComponent_eq_exp_rapidity_mul_sub_div_sqrt_of_spatialPart_eq_timeComponent_smul`).
+
+Along a coordinate axis `i` the rapidity is `artanh (vⁱ / v⁰)` (`Lorentz.Vector.rapidity_single`),
+and it is additive under boosts along that axis: the boost with speed `β` along the axis `i`
+lowers the rapidity along it by `artanh β` (`Lorentz.Vector.rapidity_boost_single`), for any `v`
+inside the light cone along the axis.
+Rapidity differences along the beam axis are therefore the same in every frame reached by a boost
+along it.
 
 These are the variables in which collider kinematics along a beam axis is reported, and the form
 in which an invariant mass and a rapidity are traded for energies.
@@ -301,6 +310,38 @@ theorem timeComponent_eq_exp_rapidity_mul_sub_div_sqrt_of_spatialPart_eq_timeCom
   linear_combination (-exp ((u + v).rapidity n)) * hW -
     2 * u.timeComponent * exp ((u + v).rapidity n) * hB -
     2 * u.timeComponent * √⟪u + v, u + v⟫ₘ * he
+
+/-! ### Boosts along a coordinate axis -/
+
+/-- Along the coordinate axis `i`, the rapidity is `artanh (vⁱ / v⁰)`. -/
+theorem rapidity_single (v : Vector d) (i : Fin d) :
+    v.rapidity (EuclideanSpace.single i 1) = artanh (v (Sum.inr i) / v (Sum.inl 0)) := by
+  simp [rapidity_def, EuclideanSpace.inner_single_right]
+
+/-- **Rapidity is additive under boosts along the axis.** The boost with speed `β`, `|β| < 1`,
+along the coordinate axis `i` lowers the rapidity along that axis by `artanh β`, the rapidity of
+the boost, for any `v` inside the light cone along the axis, `|vⁱ| < |v⁰|`, in either time
+direction. -/
+theorem rapidity_boost_single (i : Fin d) {β : ℝ} (hβ : |β| < 1) {v : Vector d}
+    (hv : |v (Sum.inr i)| < |v (Sum.inl 0)|) :
+    (LorentzGroup.boost i β hβ • v).rapidity (EuclideanSpace.single i 1) =
+      v.rapidity (EuclideanSpace.single i 1) - artanh β := by
+  have h0 : v (Sum.inl 0) ≠ 0 := abs_pos.1 ((abs_nonneg _).trans_lt hv)
+  have hγ : LorentzGroup.γ β ≠ 0 := (LorentzGroup.γ_pos hβ).ne'
+  -- `|β vⁱ| < |v⁰|`, so the boosted energy `γ (v⁰ - β vⁱ)` does not vanish
+  have hβv : v (Sum.inl 0) - β * v (Sum.inr i) ≠ 0 := by
+    refine sub_ne_zero.2 fun h => (lt_irrefl |v (Sum.inl 0)|) ?_
+    calc |v (Sum.inl 0)| = |β| * |v (Sum.inr i)| := by rw [h, abs_mul]
+      _ ≤ |v (Sum.inr i)| := mul_le_of_le_one_left (abs_nonneg _) hβ.le
+      _ < |v (Sum.inl 0)| := hv
+  have hβv' : 1 - v (Sum.inr i) / v (Sum.inl 0) * β ≠ 0 := fun h => hβv (by
+    field_simp at h
+    linarith)
+  rw [rapidity_single, rapidity_single, Vector.boost_inr_self_eq, Vector.boost_time_eq,
+    Real.artanh_sub (div_mem_Ioo_neg_one_one_of_abs_lt_abs hv) (abs_lt.1 hβ)]
+  congr 1
+  rw [div_eq_div_iff (mul_ne_zero hγ hβv) hβv']
+  field_simp
 
 end Vector
 end Lorentz

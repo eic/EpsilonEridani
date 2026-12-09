@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.Mathematics.Order.Interval.Set.MaxGap
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Rapidity
+
+/-!
+# The rapidity gap of a final state
+
+A diffractive event is recognised by a *rapidity gap*: a large interval of rapidity containing
+no final-state particle, separating the diffractive system `X` from the target system `Y`. The
+rapidity of a particle is the rapidity `Lorentz.Vector.rapidity` of its four-momentum along an
+axis, and it depends on the frame in which the momentum is written. The frame is therefore an
+argument of the definition: for a final state `p : ι → Lorentz.Vector d`, a Lorentz
+transformation `Λ` taking the momenta to the frame of observation, and an axis `n`, the rapidity
+gap `rapidityGap p Λ n` is the largest gap (`Set.maxGap`) of the set of rapidities
+`(Λ • p j).rapidity n` of the particles. In the hadronic centre-of-mass frame with the incoming
+target direction as axis, it is the gap of diffractive deep-inelastic scattering.
+
+For a finite nonempty final state the gap is well defined in the strong sense that it is
+attained: two particles have rapidities `y₁ ≤ y₂` with no particle strictly between them and
+`y₂ - y₁` equal to the gap (`exists_rapidityGap_eq`), and no interval of rapidity between two
+particles that is free of particles is longer (`sub_le_rapidityGap_of_disjoint`).
+
+Rapidity is additive under boosts along the axis (`Lorentz.Vector.rapidity_boost_single`), so a
+boost along the axis shifts every rapidity by the same amount and leaves the gap unchanged
+(`rapidityGap_boost_mul`): the rapidity gap is the same in every frame reached from the frame of
+observation by a boost along the axis, for instance from the hadronic centre-of-mass frame to any
+frame in which the virtual photon and the target are still collinear. The hypothesis that every
+particle lies inside the light cone along the axis, `|pⁱ| < |p⁰|`, excludes a massless particle
+moving exactly along the axis, whose rapidity is infinite and for which `Lorentz.Vector.rapidity`
+returns the junk value `0`.
+
+## Main declarations
+
+* `rapidityGap p Λ n`: the rapidity gap of the final state `p` in the frame `Λ` along the axis
+  `n`.
+* `exists_rapidityGap_eq`: for a finite nonempty final state the gap is attained by two
+  particles with no particle between them.
+* `rapidityGap_boost_mul`: the gap is invariant under boosts along the axis.
+
+## References
+
+* Wolf, *Rept. Prog. Phys.* **73** (2010) 116202, §2.
+* Barone and Predazzi, *High-Energy Particle Diffraction*, ch. 1.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani
+namespace QFT
+namespace Scattering
+namespace DIS
+namespace Diffractive
+namespace Kinematics
+
+open Set
+
+variable {d : ℕ} {ι : Type*}
+
+/-- The *rapidity gap* of a final state `p : ι → Lorentz.Vector d`, observed in the frame `Λ`
+along the axis `n`: the largest gap (`Set.maxGap`) of the set of rapidities
+`(Λ • p j).rapidity n`, that is, the length of the largest interval of rapidity lying between two
+particles and containing no particle. A massless particle moving exactly along the axis has
+infinite rapidity and enters with the junk value `0` of `Lorentz.Vector.rapidity`, so the gap is
+the physical one for final states inside the light cone along the axis. -/
+def rapidityGap (p : ι → Lorentz.Vector d) (Λ : LorentzGroup d) (n : EuclideanSpace ℝ (Fin d)) :
+    ℝ :=
+  (range fun j => (Λ • p j).rapidity n).maxGap
+
+/-- Defining expression for `rapidityGap`. -/
+theorem rapidityGap_def (p : ι → Lorentz.Vector d) (Λ : LorentzGroup d)
+    (n : EuclideanSpace ℝ (Fin d)) :
+    rapidityGap p Λ n = (range fun j => (Λ • p j).rapidity n).maxGap :=
+  (rfl)
+
+/-- The rapidity gap is nonnegative. -/
+theorem rapidityGap_nonneg (p : ι → Lorentz.Vector d) (Λ : LorentzGroup d)
+    (n : EuclideanSpace ℝ (Fin d)) : 0 ≤ rapidityGap p Λ n :=
+  maxGap_nonneg _
+
+/-- **The rapidity gap of a finite final state is attained.** For a finite nonempty final state
+there are two particles `j`, `k` with rapidities `y_j ≤ y_k`, no particle with rapidity strictly
+between them, and `y_k - y_j` equal to the rapidity gap. -/
+theorem exists_rapidityGap_eq [Finite ι] [Nonempty ι] (p : ι → Lorentz.Vector d)
+    (Λ : LorentzGroup d) (n : EuclideanSpace ℝ (Fin d)) :
+    ∃ j k, (Λ • p j).rapidity n ≤ (Λ • p k).rapidity n ∧
+      (∀ l, (Λ • p l).rapidity n ∉ Ioo ((Λ • p j).rapidity n) ((Λ • p k).rapidity n)) ∧
+      (Λ • p k).rapidity n - (Λ • p j).rapidity n = rapidityGap p Λ n := by
+  obtain ⟨_, ⟨j, rfl⟩, _, ⟨k, rfl⟩, hjk, h, hδ⟩ :=
+    exists_maxGap_eq (finite_range fun j => (Λ • p j).rapidity n) (range_nonempty _)
+  exact ⟨j, k, hjk, fun l hl => Set.disjoint_left.1 h hl ⟨l, rfl⟩, hδ⟩
+
+/-- **No particle-free interval of rapidity is longer than the gap.** For a finite final state,
+an interval `(a, b)` of rapidity, `a ≤ b`, lying between the rapidities of two particles and
+containing the rapidity of no particle has length at most the rapidity gap. -/
+theorem sub_le_rapidityGap_of_disjoint [Finite ι] {Λ : LorentzGroup d}
+    {n : EuclideanSpace ℝ (Fin d)} {p : ι → Lorentz.Vector d} {a b : ℝ} {j k : ι}
+    (hj : (Λ • p j).rapidity n ≤ a) (hk : b ≤ (Λ • p k).rapidity n) (hab : a ≤ b)
+    (h : ∀ l, (Λ • p l).rapidity n ∉ Ioo a b) : b - a ≤ rapidityGap p Λ n :=
+  sub_le_maxGap_of_disjoint (finite_range _) ⟨j, rfl⟩ ⟨k, rfl⟩ hj hk hab
+    (Set.disjoint_left.2 <| by rintro _ hy ⟨l, rfl⟩; exact h l hy)
+
+/-- **The rapidity gap is invariant under boosts along the axis.** Composing the frame `Λ` with a
+boost of speed `β`, `|β| < 1`, along the coordinate axis `i` does not change the rapidity gap
+along that axis, provided every particle lies inside the light cone along the axis in the frame
+`Λ`, `|pⁱ| < |p⁰|`: the boost shifts every rapidity by `-artanh β`. -/
+theorem rapidityGap_boost_mul (i : Fin d) {β : ℝ} (hβ : |β| < 1) (Λ : LorentzGroup d)
+    {p : ι → Lorentz.Vector d}
+    (hp : ∀ j, |(Λ • p j) (Sum.inr i)| < |(Λ • p j) (Sum.inl 0)|) :
+    rapidityGap p (LorentzGroup.boost i β hβ * Λ) (EuclideanSpace.single i 1) =
+      rapidityGap p Λ (EuclideanSpace.single i 1) := by
+  have h : (range fun j => ((LorentzGroup.boost i β hβ * Λ) • p j).rapidity
+      (EuclideanSpace.single i 1)) =
+      (· + -Real.artanh β) '' range fun j => (Λ • p j).rapidity (EuclideanSpace.single i 1) := by
+    rw [← range_comp]
+    congr 1
+    funext j
+    rw [Function.comp_apply, mul_smul, Lorentz.Vector.rapidity_boost_single i hβ (hp j),
+      sub_eq_add_neg]
+  rw [rapidityGap_def, rapidityGap_def, h, maxGap_image_add_const]
+
+end Kinematics
+end Diffractive
+end DIS
+end Scattering
+end QFT
+end EpsilonEridani
