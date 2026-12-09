@@ -51,12 +51,14 @@ additivity together with the normalisation `IsUnital`, and those two characteris
 (`RecombinationScheme.eq_eScheme_iff`). A scheme that is *not* additive can still be exact, and
 `RecombinationScheme.IsPosHomogeneous.isCollinearExactOn_iff` isolates what it takes: a homogeneous
 scheme is exact on a set closed under positive rescaling precisely when it merges parallel momenta
-of that set additively. A scheme that rescales the energy, or the spatial part, of a merged pair
-to make it massless for a Minkowski bilinear form `g` cannot be exact on all of `V`, but can be
-exact on the momenta with `g p p = 0` (cf. `invariantMassSq`), a set closed under positive
-rescaling, which is what `IsCollinearExactOn` and
-`RecombinationScheme.IsPosHomogeneous.isCollinearExactOn_iff` are for. The `p` and `E₀` schemes,
-which do this relative to a frame, are in `EpsilonEridani.QFT.Jets.Frame.Recombination`.
+of that set additively. More simply, a scheme that returns the sum of every pair whose sum lies in
+`S` is exact on `S` (`RecombinationScheme.isCollinearExactOn_of_merge_eq_add`). A scheme that
+rescales the energy, or the spatial part, of a merged pair to make it massless for a Minkowski
+bilinear form `g` cannot be exact on all of `V`, but can be exact on the momenta with `g p p = 0`
+(cf. `invariantMassSq`), a set closed under positive rescaling, which is what
+`IsCollinearExactOn` and `RecombinationScheme.IsPosHomogeneous.isCollinearExactOn_iff` are for.
+The `p` and `E₀` schemes, which do this relative to a frame, are in
+`EpsilonEridani.QFT.Jets.Frame.Recombination`.
 
 ## References
 
@@ -226,6 +228,12 @@ theorem IsCollinearExactOn.merge_zero_right {S : Set V} (hR : R.IsCollinearExact
 theorem IsCollinearExactOn.mono {S T : Set V} (hST : S ⊆ T) (hR : R.IsCollinearExactOn T) :
     R.IsCollinearExactOn S :=
   fun _ hp => hR.merge_smul_one_sub_smul (hST hp)
+
+/-- A scheme that returns the sum of every pair whose sum lies in `S` is collinear exact on `S`. -/
+theorem isCollinearExactOn_of_merge_eq_add {S : Set V}
+    (h : ∀ a b : V, a + b ∈ S → R.merge a b = a + b) : R.IsCollinearExactOn S :=
+  fun p hp z _ => by
+    rw [h _ _ (by rwa [smul_add_one_sub_smul]), smul_add_one_sub_smul]
 
 /-- A collinear exact scheme is collinear exact on every set of momenta. -/
 theorem IsCollinearExact.isCollinearExactOn (hR : R.IsCollinearExact) (S : Set V) :

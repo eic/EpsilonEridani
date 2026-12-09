@@ -12,7 +12,7 @@ public import EpsilonEridani.QFT.Jets.Observable.Recombination
 # The `p` and `E₀` recombination schemes
 
 The `E` scheme merges two pseudojets by adding their momenta, so the merged pseudojet of two
-massless momenta is massive. The `p` and `E₀` schemes instead return a massless pseudojet, and to
+massless momenta is massive. The `p` and `E₀` schemes instead aim at a massless pseudojet, and to
 do so they need a frame: relative to a frame `F` with energy `E` and spatial part `s ↦ s_s`, write
 `s = a + b` for the sum of the pair.
 
@@ -21,35 +21,44 @@ do so they need a frame: relative to a frame `F` with energy `E` and spatial par
 * The **`E₀` scheme** `Frame.e0Scheme F` keeps the energy `E(s)` and rescales the spatial part to
   `(E(s) / |s_s|) • s_s`, so that its spatial norm is `|E(s)|`.
 
-For a symmetric `g` that is negative on the spatial part of the sum, as for a Minkowski form, either
-merged pseudojet is massless (`Frame.apply_pScheme_merge_self_eq_zero`,
-`Frame.apply_e0Scheme_merge_self_eq_zero`).
+For a symmetric `g` that is nonpositive on the spatial part of the sum, as for a Minkowski form,
+the `p`-scheme pseudojet is massless (`Frame.apply_pScheme_merge_self_eq_zero`). The `E₀`-scheme
+pseudojet is massless only when `g` is negative on the spatial part of the sum, which for a
+Minkowski form means that the sum has a nonzero spatial part
+(`Frame.apply_e0Scheme_merge_self_eq_zero`). When the sum is at rest, the `E₀` scheme returns the
+sum itself, which is massive as soon as its energy is nonzero
+(`Frame.Witness.e0Scheme_merge_backToBack_restFrameWit`).
 
 ## Main statements
 
 Both schemes are symmetric and positively homogeneous of degree one
 (`Frame.isPosHomogeneous_pScheme`, `Frame.isPosHomogeneous_e0Scheme`), but neither is additive
-unless the frame has no spatial directions at all: `Frame.isAdditive_pScheme_iff` and
-`Frame.isAdditive_e0Scheme_iff` show that either scheme is additive exactly when every momentum has
-spatial norm zero. The `p` scheme is never unital, and the `E₀` scheme is not unital as soon as some
-momentum has a nonzero spatial part (`Frame.not_isUnital_pScheme`, `Frame.not_isUnital_e0Scheme`),
-so neither is collinear exact on all of `V`. Merging two back-to-back photons
-by the `p` scheme gives the zero momentum (`Frame.Witness.pScheme_merge_backToBack_restFrameWit`),
-which is the failure of additivity made concrete.
+unless every momentum has spatial norm zero (for a Minkowski form: unless `V` has no spatial
+directions): `Frame.isAdditive_pScheme_iff` and `Frame.isAdditive_e0Scheme_iff` show that either
+scheme is additive exactly when every momentum has spatial norm zero. The `p` scheme is never
+unital, and the `E₀` scheme is not unital as soon as some momentum has a nonzero spatial part
+(`Frame.not_isUnital_pScheme`, `Frame.not_isUnital_e0Scheme`), so neither is collinear exact on
+all of `V`. Merging two back-to-back photons by the `p` scheme gives the zero momentum
+(`Frame.Witness.pScheme_merge_backToBack_restFrameWit`), although each photon merges with a
+vanishing momentum into itself, so in the rest frame of the `+--` Minkowski form the `p` scheme is
+not additive (`Frame.Witness.not_isAdditive_pScheme_restFrameWit`); nor is the `E₀` scheme
+(`Frame.Witness.not_isAdditive_e0Scheme_restFrameWit`).
 
 What survives is exactness on the massless momenta of positive energy. A merge returns the sum of
 the pair exactly when the spatial norm of the sum equals its energy
 (`Frame.pScheme_merge_eq_add_iff`, and `Frame.e0Scheme_merge_eq_add_iff` for a sum of nonzero
 spatial norm), so the `p` scheme is
 collinear exact on the massless momenta of nonnegative energy (`Frame.isCollinearExactOn_pScheme`)
-and the `E₀` scheme on those of positive energy (`Frame.isCollinearExactOn_e0Scheme`). The safety
+and the `E₀` scheme on the momenta of positive energy equal to their spatial norm
+(`Frame.isCollinearExactOn_e0Scheme_of_spatialNorm_eq_energy`), in particular on the massless ones
+(`Frame.isCollinearExactOn_e0Scheme`). The safety
 of the observables built from the merged pseudojets then goes through the positive homogeneity
 and the frame rather than through additivity:
 
 * an observable unchanged when a pair of parallel massless momenta is replaced by its merged
   pseudojet is invariant under the collinear splittings of every massless momentum of positive
-  energy (`Frame.pScheme_apply_smul_cons_one_sub_smul_cons`,
-  `Frame.e0Scheme_apply_smul_cons_one_sub_smul_cons`);
+  energy (`Frame.apply_smul_cons_one_sub_smul_cons_of_pScheme`,
+  `Frame.apply_smul_cons_one_sub_smul_cons_of_e0Scheme`);
 * on a finite-dimensional `V`, the merge map is continuous (`Frame.continuous_pScheme_merge`,
   `Frame.continuousAt_e0Scheme_merge`), so an observable that absorbs a soft momentum by merging it
   into a massless pseudojet of positive energy has the infrared limit at that pseudojet
@@ -96,14 +105,13 @@ theorem pScheme_merge (a b : V) :
 @[simp]
 theorem energy_pScheme_merge (a b : V) :
     F.energy (F.pScheme.merge a b) = F.spatialNorm (a + b) := by
-  rw [pScheme_merge, map_add, map_smul, energy_n, energy_spatialPart, smul_eq_mul, add_zero,
-    div_mul_cancel₀ _ (Real.sqrt_pos.2 F.timelike).ne']
+  simp [pScheme_merge, (Real.sqrt_pos.2 F.timelike).ne']
 
 /-- The `p` scheme keeps the spatial part of the sum. -/
 @[simp]
 theorem spatialPart_pScheme_merge (a b : V) :
     F.spatialPart (F.pScheme.merge a b) = F.spatialPart (a + b) := by
-  rw [pScheme_merge, map_add, map_smul, spatialPart_n, smul_zero, zero_add, spatialPart_spatialPart]
+  simp [pScheme_merge]
 
 @[simp]
 theorem spatialNorm_pScheme_merge (a b : V) :
@@ -164,29 +172,25 @@ theorem not_isCollinearExact_pScheme : ¬ F.pScheme.IsCollinearExact := fun h =>
 equals its energy. -/
 theorem isCollinearExactOn_pScheme_iff {S : Set V} :
     F.pScheme.IsCollinearExactOn S ↔ ∀ p ∈ S, F.spatialNorm p = F.energy p := by
-  rw [RecombinationScheme.isCollinearExactOn_def]
-  have hsum (p : V) (z : ℝ) : z • p + (1 - z) • p = p := by
-    rw [← add_smul, add_sub_cancel, one_smul]
-  refine ⟨fun h p hp => ?_, fun h p hp z _ => ?_⟩
-  · have h1 := h p hp 1 ⟨zero_le_one, le_rfl⟩
-    rw [sub_self, zero_smul, one_smul] at h1
-    have h2 := (F.pScheme_merge_eq_add_iff (a := p) (b := 0)).1 (by rw [h1, add_zero])
-    rwa [add_zero] at h2
-  · rw [(F.pScheme_merge_eq_add_iff).2 (by rw [hsum]; exact h p hp), hsum]
+  refine ⟨fun h p hp => ?_, fun h => RecombinationScheme.isCollinearExactOn_of_merge_eq_add
+    fun _ _ hab => F.pScheme_merge_eq_add_iff.2 (h _ hab)⟩
+  simpa using
+    (F.pScheme_merge_eq_add_iff (b := 0)).1 (by rw [add_zero]; exact h.merge_zero_right hp)
 
 /-- For a symmetric `g`, the `p` scheme is collinear exact on the massless momenta of nonnegative
 energy. -/
 theorem isCollinearExactOn_pScheme (hg : g.IsSymm) :
     F.pScheme.IsCollinearExactOn {p | g p p = 0 ∧ 0 ≤ F.energy p} :=
-  F.isCollinearExactOn_pScheme_iff.2 fun _ hp => by
-    rw [F.spatialNorm_eq_abs_energy_of_massless hg hp.1, abs_of_nonneg hp.2]
+  F.isCollinearExactOn_pScheme_iff.2 fun _ hp => F.spatialNorm_eq_energy_of_massless hg hp.1 hp.2
 
 /-! ### The `E₀` scheme -/
 
 /-- The `E₀` scheme relative to the frame `F`: the merged pseudojet of `a` and `b` has the energy
 of `a + b` and the direction of its spatial part, rescaled to have spatial norm equal to the
-energy, so it is massless for a Minkowski form. When the sum has spatial norm zero the rescaling
-factor is `0` by Lean's convention for division by zero, and the merged pseudojet is at rest. -/
+energy, so for a Minkowski form it is massless when `a + b` has a nonzero spatial part. When the sum
+has spatial norm zero the rescaling factor is `0` by Lean's convention for division by zero, and
+the merge returns the energy component of `a + b` alone, a pseudojet at rest that is massive when
+its energy is nonzero. -/
 def e0Scheme : RecombinationScheme V where
   merge a b := (F.energy (a + b) / Real.sqrt (g F.n F.n)) • F.n +
     (F.energy (a + b) / F.spatialNorm (a + b)) • F.spatialPart (a + b)
@@ -201,38 +205,40 @@ theorem e0Scheme_merge (a b : V) :
 @[simp]
 theorem energy_e0Scheme_merge (a b : V) :
     F.energy (F.e0Scheme.merge a b) = F.energy (a + b) := by
-  rw [e0Scheme_merge, map_add, map_smul, map_smul, energy_n, energy_spatialPart, smul_eq_mul,
-    smul_zero, add_zero, div_mul_cancel₀ _ (Real.sqrt_pos.2 F.timelike).ne']
+  simp [e0Scheme_merge, (Real.sqrt_pos.2 F.timelike).ne']
 
 /-- The `E₀` scheme rescales the spatial part of the sum by the energy over the spatial norm. -/
 @[simp]
 theorem spatialPart_e0Scheme_merge (a b : V) :
     F.spatialPart (F.e0Scheme.merge a b) =
       (F.energy (a + b) / F.spatialNorm (a + b)) • F.spatialPart (a + b) := by
-  rw [e0Scheme_merge, map_add, map_smul, map_smul, spatialPart_n, smul_zero, zero_add,
-    spatialPart_spatialPart]
+  simp [e0Scheme_merge]
 
 /-- When the sum has nonzero spatial norm, the `E₀`-scheme pseudojet has spatial norm equal to the
 absolute value of the energy. -/
 theorem spatialNorm_e0Scheme_merge {a b : V} (h : F.spatialNorm (a + b) ≠ 0) :
     F.spatialNorm (F.e0Scheme.merge a b) = |F.energy (a + b)| := by
   rw [← spatialNorm_spatialPart, spatialPart_e0Scheme_merge, spatialNorm_smul,
-    spatialNorm_spatialPart, abs_div, abs_of_nonneg (F.spatialNorm_nonneg _),
-    div_mul_cancel₀ _ h]
+    spatialNorm_spatialPart]
+  simp [abs_div, abs_of_nonneg (F.spatialNorm_nonneg _), h]
 
 /-- For a symmetric `g` that is negative on the spatial part of the sum, as for a Minkowski form,
 the `E₀`-scheme pseudojet is massless. -/
 theorem apply_e0Scheme_merge_self_eq_zero (hg : g.IsSymm) {a b : V}
     (hs : g (F.spatialPart (a + b)) (F.spatialPart (a + b)) < 0) :
     g (F.e0Scheme.merge a b) (F.e0Scheme.merge a b) = 0 := by
-  have hpos : 0 < F.spatialNorm (a + b) := (F.spatialNorm_pos_iff _).2 hs
-  have hsq : F.spatialNorm (a + b) * F.spatialNorm (a + b) =
-      -g (F.spatialPart (a + b)) (F.spatialPart (a + b)) := by
-    rw [spatialNorm_def, Real.mul_self_sqrt (neg_nonneg.2 hs.le)]
+  have hN : F.spatialNorm (a + b) ≠ 0 := ((F.spatialNorm_pos_iff _).2 hs).ne'
+  -- The spatial part `s_s` of the sum has `g s_s s_s = -|s_s|²` ...
+  have hsq : g (F.spatialPart (a + b)) (F.spatialPart (a + b)) = -F.spatialNorm (a + b) ^ 2 := by
+    rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 hs.le), neg_neg]
+  -- ... so the merged spatial part `(E / |s_s|) • s_s` pairs with itself to `-E²`.
+  have hm : g (F.spatialPart (F.e0Scheme.merge a b)) (F.spatialPart (F.e0Scheme.merge a b)) =
+      -F.energy (a + b) ^ 2 := by
+    simp only [spatialPart_e0Scheme_merge, map_smul, LinearMap.smul_apply, smul_eq_mul, hsq]
+    field_simp
+  -- With `g m_s m_s = g m m - E(m)²` and `E(m) = E`, this leaves `g m m = 0`.
   have h := F.spatialPart_pairing_spatialPart hg (F.e0Scheme.merge a b) (F.e0Scheme.merge a b)
-  rw [spatialPart_e0Scheme_merge, energy_e0Scheme_merge, map_smul, map_smul, LinearMap.smul_apply,
-    smul_eq_mul, smul_eq_mul, ← neg_neg (g (F.spatialPart (a + b)) _), ← hsq] at h
-  field_simp at h
+  rw [hm, energy_e0Scheme_merge] at h
   linarith
 
 /-- When the sum has nonzero spatial norm, the `E₀` scheme returns the sum of the pair exactly
@@ -267,8 +273,8 @@ theorem isAdditive_e0Scheme_iff : F.e0Scheme.IsAdditive ↔ ∀ p : V, F.spatial
   rw [RecombinationScheme.isAdditive_def]
   refine ⟨fun h p => by_contra fun hp => ?_, fun h a₁ a₂ b₁ b₂ => ?_⟩
   · have hk : F.spatialNorm (F.n + F.spatialPart p) = F.spatialNorm p := by
-      rw [← spatialNorm_spatialPart, map_add, spatialPart_n, zero_add, spatialPart_spatialPart,
-        spatialNorm_spatialPart]
+      rw [← spatialNorm_spatialPart]
+      simp
     have hs := congrArg F.spatialPart (h F.n (F.spatialPart p) 0 0)
     simp only [add_zero, spatialPart_e0Scheme_merge, map_add, spatialPart_n, energy_spatialPart,
       spatialPart_spatialPart, zero_add, hk, zero_div, zero_smul, smul_zero] at hs
@@ -294,16 +300,20 @@ theorem not_isCollinearExact_e0Scheme {p : V} (hp : F.spatialPart p ≠ 0) :
     ¬ F.e0Scheme.IsCollinearExact := fun h =>
   F.not_isUnital_e0Scheme hp h.isUnital
 
+/-- The `E₀` scheme is collinear exact on a set of momenta of positive energy, each with spatial
+norm equal to its energy. -/
+theorem isCollinearExactOn_e0Scheme_of_spatialNorm_eq_energy {S : Set V}
+    (h : ∀ p ∈ S, F.spatialNorm p = F.energy p) (hE : ∀ p ∈ S, 0 < F.energy p) :
+    F.e0Scheme.IsCollinearExactOn S :=
+  RecombinationScheme.isCollinearExactOn_of_merge_eq_add fun _ _ hab =>
+    (F.e0Scheme_merge_eq_add_iff (by rw [h _ hab]; exact (hE _ hab).ne')).2 (h _ hab)
+
 /-- For a symmetric `g`, the `E₀` scheme is collinear exact on the massless momenta of positive
 energy. -/
 theorem isCollinearExactOn_e0Scheme (hg : g.IsSymm) :
-    F.e0Scheme.IsCollinearExactOn {p | g p p = 0 ∧ 0 < F.energy p} := by
-  refine RecombinationScheme.isCollinearExactOn_def.2 ?_
-  rintro p ⟨hpp, hE⟩ z -
-  have hsum : z • p + (1 - z) • p = p := by rw [← add_smul, add_sub_cancel, one_smul]
-  have hn : F.spatialNorm p = F.energy p := by
-    rw [F.spatialNorm_eq_abs_energy_of_massless hg hpp, abs_of_pos hE]
-  rw [(F.e0Scheme_merge_eq_add_iff (by rw [hsum, hn]; exact hE.ne')).2 (by rw [hsum, hn]), hsum]
+    F.e0Scheme.IsCollinearExactOn {p | g p p = 0 ∧ 0 < F.energy p} :=
+  F.isCollinearExactOn_e0Scheme_of_spatialNorm_eq_energy
+    (fun _ hp => F.spatialNorm_eq_energy_of_massless hg hp.1 hp.2.le) fun _ hp => hp.2
 
 /-! ### Safety of the observables built from the merged pseudojets -/
 
@@ -319,7 +329,7 @@ variable {X : Type*}
 /-- For a symmetric `g`, an observable unchanged when a pair of parallel massless momenta of
 nonnegative energy is replaced by its `p`-scheme pseudojet is invariant under the collinear
 splittings of every massless momentum of nonnegative energy. -/
-theorem pScheme_apply_smul_cons_one_sub_smul_cons (hg : g.IsSymm) {J : Multiset V → X}
+theorem apply_smul_cons_one_sub_smul_cons_of_pScheme (hg : g.IsSymm) {J : Multiset V → X}
     (s : Multiset V)
     (hJ : ∀ a : V, g a a = 0 → 0 ≤ F.energy a → ∀ t : ℝ, 0 ≤ t →
       J (a ::ₘ t • a ::ₘ s) = J (F.pScheme.merge a (t • a) ::ₘ s))
@@ -332,7 +342,7 @@ theorem pScheme_apply_smul_cons_one_sub_smul_cons (hg : g.IsSymm) {J : Multiset 
 /-- For a symmetric `g`, an observable unchanged when a pair of parallel massless momenta of
 positive energy is replaced by its `E₀`-scheme pseudojet is invariant under the collinear
 splittings of every massless momentum of positive energy. -/
-theorem e0Scheme_apply_smul_cons_one_sub_smul_cons (hg : g.IsSymm) {J : Multiset V → X}
+theorem apply_smul_cons_one_sub_smul_cons_of_e0Scheme (hg : g.IsSymm) {J : Multiset V → X}
     (s : Multiset V)
     (hJ : ∀ a : V, g a a = 0 → 0 < F.energy a → ∀ t : ℝ, 0 ≤ t →
       J (a ::ₘ t • a ::ₘ s) = J (F.e0Scheme.merge a (t • a) ::ₘ s))
@@ -389,7 +399,7 @@ theorem tendsto_cons_of_e0Scheme_merge (hg : g.IsSymm) {J : Multiset V → X} {a
     (hJ : ∀ᶠ p : V in 𝓝 0, J (p ::ₘ a ::ₘ t) = J (F.e0Scheme.merge a p ::ₘ t)) :
     Tendsto (fun p : V => J (p ::ₘ a ::ₘ t)) (𝓝 0) (𝓝 (J (a ::ₘ t))) := by
   have hn : F.spatialNorm (a + 0) ≠ 0 := by
-    rw [add_zero, F.spatialNorm_eq_abs_energy_of_massless hg ha, abs_of_pos hE]
+    rw [add_zero, F.spatialNorm_eq_energy_of_massless hg ha hE.le]
     exact hE.ne'
   exact RecombinationScheme.tendsto_cons_of_merge_zero
     ((F.isCollinearExactOn_e0Scheme hg).merge_zero_right ⟨ha, hE⟩)

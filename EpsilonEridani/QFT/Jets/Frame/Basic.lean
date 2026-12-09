@@ -64,7 +64,8 @@ with `0 < c`; the last three hold for any `c` such that `c • n` is again a fra
   part.
 * `Frame.spatialPart_pairing_spatialPart`: `g a_s b_s = g a b - E(a) E(b)`.
 * `Frame.spatialNorm_eq_sqrt_energy_sq_sub`: `|p_s| = √(E(p)² - g p p)`, and
-  `Frame.spatialNorm_eq_abs_energy_of_massless`: a massless momentum has `|p_s| = |E(p)|`.
+  `Frame.spatialNorm_eq_abs_energy_of_massless`: a massless momentum has `|p_s| = |E(p)|`, and
+  `Frame.spatialNorm_eq_energy_of_massless`: `|p_s| = E(p)` when moreover `0 ≤ E(p)`.
 * `Frame.continuous_spatialNorm`: on a finite-dimensional `V` with its canonical topology the
   spatial norm is continuous.
 * `Frame.cosAngle_eq_energy_mul_sub_div`: `cos θ_ab = (E(a) E(b) - g a b) / (|a_s| |b_s|)`.
@@ -272,6 +273,11 @@ theorem continuous_spatialNorm [TopologicalSpace V] [IsModuleTopology ℝ V] [Mo
 theorem spatialNorm_eq_abs_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p p = 0) :
     F.spatialNorm p = |F.energy p| := by
   rw [F.spatialNorm_eq_sqrt_energy_sq_sub hg, hp, sub_zero, Real.sqrt_sq_eq_abs]
+
+/-- A massless momentum of nonnegative energy has spatial norm equal to its energy. -/
+theorem spatialNorm_eq_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p p = 0)
+    (hE : 0 ≤ F.energy p) : F.spatialNorm p = F.energy p := by
+  rw [F.spatialNorm_eq_abs_energy_of_massless hg hp, abs_of_nonneg hE]
 
 /-- The cosine of the opening angle between two momenta in the frame,
 `cos θ_ab = -g a_s b_s / (|a_s| |b_s|)`. -/
