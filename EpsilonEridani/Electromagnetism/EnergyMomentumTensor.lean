@@ -327,17 +327,20 @@ theorem tensorDivergence_maxwellTensorDeriv {g : Matrix n n ℝ} (hg : g.IsSymm)
     tensorDivergence g (fun ρ => maxwellTensorDeriv g F (G ρ)) =
       -forceDensity g F (tensorDivergence g G) := by
   -- the term `- G_{ρα} g^{αβ} F_{νβ}` contracts to the force density, by
-  -- `tensorDivergence_mul_inv_mul_transpose`; the other two terms cancel under the Bianchi
-  -- identity, by `tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi`
+  -- `tensorDivergence_mul_right` and the symmetry of `g⁻¹`; the other two terms cancel under the
+  -- Bianchi identity, by `tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi`
   have hsplit : (fun ρ => maxwellTensorDeriv g F (G ρ)) =
-      -(fun ρ => G ρ * g⁻¹ * Fᵀ) +
+      -(fun ρ => G ρ * (g⁻¹ * Fᵀ)) +
         ((fun ρ => (fieldStrengthSqDeriv g F (G ρ) / 4) • g) - fun ρ => F * g⁻¹ * (G ρ)ᵀ) := by
     funext ρ
-    simp only [maxwellTensorDeriv_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
+    simp only [maxwellTensorDeriv_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply,
+      ← Matrix.mul_assoc]
     abel
-  rw [hsplit, map_add, map_neg, map_sub, tensorDivergence_mul_inv_mul_transpose hg.inv,
+  rw [hsplit, map_add, map_neg, map_sub, tensorDivergence_mul_right,
     tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi hg hF hG hbianchi, sub_self,
     add_zero, forceDensity_def]
+  -- `J ᵥ* (g⁻¹ Fᵀ) = F *ᵥ (g⁻¹)ᵀ *ᵥ J`, and `(g⁻¹)ᵀ = g⁻¹` for a symmetric metric
+  rw [← vecMul_vecMul, vecMul_transpose, ← mulVec_transpose, hg.inv.eq]
 
 /-! ### Minkowski spacetime -/
 

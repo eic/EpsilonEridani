@@ -23,8 +23,8 @@ commutative ring.
 
 ## Main statements
 
-* `tensorDivergence_mul_inv_mul_transpose`: the divergence of `X_{ρα} g^{αβ} Y_{νβ}` in the index
-  `ρ` is `Y_{να} g^{αβ} ∂^ρ X_{ρβ}`, the contraction of `Y` with the divergence of `X`.
+* `tensorDivergence_mul_right`: the divergence of `X_{ρα} M_{αν}` in the index `ρ` is
+  `(∂^ρ X_{ρα}) M_{αν}`, the divergence of `X` contracted with the fixed matrix `M`.
 -/
 
 public section
@@ -48,21 +48,15 @@ def tensorDivergence [DecidableEq n] (g : Matrix n n R) : (n → Matrix n n R) �
 lemma tensorDivergence_apply [DecidableEq n] (g : Matrix n n R) (dX : n → Matrix n n R) (ν : n) :
     tensorDivergence g dX ν = ∑ ρ, (g⁻¹ * dX ρ) ρ ν := (rfl)
 
-/-- The divergence in the index `ρ` of the contraction `X_{ρα} g^{αβ} Y_{νβ}` of a family `X ρ`
-with a fixed tensor `Y` is the contraction of `Y` with the divergence of `X`,
-`∂^ρ (X_{ρα} g^{αβ} Y_{νβ}) = Y_{να} g^{αβ} ∂^ρ X_{ρβ}`, for a symmetric inverse metric. -/
-theorem tensorDivergence_mul_inv_mul_transpose [DecidableEq n] {g : Matrix n n R}
-    (hg : g⁻¹.IsSymm) (X : n → Matrix n n R) (Y : Matrix n n R) :
-    tensorDivergence g (fun ρ => X ρ * g⁻¹ * Yᵀ) = Y *ᵥ g⁻¹ *ᵥ tensorDivergence g X := by
+/-- The divergence commutes with multiplication on the right by a fixed matrix: the divergence
+in the index `ρ` of `X_{ρα} M_{αν}` is `(∂^ρ X_{ρα}) M_{αν}`. -/
+theorem tensorDivergence_mul_right [DecidableEq n] (g : Matrix n n R) (X : n → Matrix n n R)
+    (M : Matrix n n R) :
+    tensorDivergence g (fun ρ => X ρ * M) = tensorDivergence g X ᵥ* M := by
   funext ν
-  have e (ρ : n) : g⁻¹ * (X ρ * g⁻¹ * Yᵀ) = (g⁻¹ * X ρ) * (g⁻¹ * Yᵀ) := by
-    simp only [Matrix.mul_assoc]
-  have hT (β : n) : (g⁻¹ * Yᵀ) β ν = (Y * g⁻¹) ν β := by
-    rw [← transpose_apply (g⁻¹ * Yᵀ), transpose_mul, transpose_transpose, hg.eq]
-  rw [mulVec_mulVec, tensorDivergence_apply]
-  simp only [e, mul_apply (M := g⁻¹ * X _) (N := g⁻¹ * Yᵀ), hT, mulVec, dotProduct,
-    tensorDivergence_apply]
-  rw [Finset.sum_comm]
-  simp only [Finset.mul_sum, mul_comm]
+  simp only [tensorDivergence_apply, ← Matrix.mul_assoc]
+  simp only [mul_apply (M := g⁻¹ * X _) (N := M), vecMul, dotProduct, tensorDivergence_apply,
+    Finset.sum_mul]
+  exact Finset.sum_comm
 
 end EpsilonEridani
