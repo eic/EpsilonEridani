@@ -8,7 +8,8 @@ module
 public import EpsilonEridani.Particles.Nuclei.Density.Basic
 public import Physlib.SpaceAndTime.Space.Slice
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import PhyslibAlpha.Mathematics.Geometry.Sphere.Polar
+import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
+import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 
 /-!
 # The nuclear thickness function
@@ -33,15 +34,13 @@ thickness `T_A(0) = 3A / (2π R²)`.
 
 The `A^{1/3}` growth of nuclear thickness is not a law but a consequence of a geometric
 hypothesis on the radius, `R_A = r₀ A^{1/3}`; that hypothesis is the predicate
-`RadiusCubeRootScaling`, and under it the hard-sphere central thickness is
-`(3 / 2π r₀²) A^{1/3}`.
+`RadiusCubeRootScaling` (in `EpsilonEridani.Particles.Nuclei.Density.Basic`), and under it the
+hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
 
 ## Main definitions
 
 * `Nucleus.DensityProfile.thickness`: the thickness function `T_A : Space 2 → ℝ` of a density
   profile.
-* `RadiusCubeRootScaling radius r₀`: the nuclear radius assignment `radius` is `r₀ A^{1/3}` for
-  every nucleus.
 
 ## Main statements
 
@@ -49,7 +48,8 @@ hypothesis on the radius, `R_A = r₀ A^{1/3}`; that hypothesis is the predicate
 * `Nucleus.DensityProfile.integrable_thickness`: the thickness function is integrable over the
   transverse plane.
 * `Nucleus.DensityProfile.integral_thickness`: `∫ T_A(b) d²b = A`.
-* `Nucleus.DensityProfile.thickness_hardSphere`: the closed form of the hard-sphere thickness.
+* `Nucleus.DensityProfile.thickness_hardSphere`: the closed form of the hard-sphere thickness,
+  and `thickness_hardSphere_of_ge`: it vanishes for `R ≤ ‖b‖`.
 * `Nucleus.DensityProfile.thickness_hardSphere_zero`: the hard-sphere central thickness
   `3A / (2π R²)`.
 * `Nucleus.DensityProfile.thickness_hardSphere_zero_of_radiusCubeRootScaling`: under cube-root
@@ -89,32 +89,17 @@ lemma thickness_def (b : Space 2) :
 theorem thickness_nonneg (b : Space 2) : 0 ≤ ρ.thickness b :=
   integral_nonneg fun _ => ρ.density_nonneg _
 
-/-- Splitting off the third coordinate, `Space ≃ ℝ × Space 2`, preserves volume; this is the
-inverse of Physlib's `Sphere3.slice_measurePreserving` at the third axis. -/
-private lemma measurePreserving_slice_symm :
-    MeasurePreserving (Space.slice 2).symm (volume : Measure (ℝ × Space 2)) volume :=
-  (Sphere3.slice_measurePreserving 2).symm (Space.slice 2).toHomeomorph.toMeasurableEquiv
-
-/-- The density of a profile, written in the coordinates `(z, b)` of `ℝ × Space 2`, is
-integrable on the product. -/
-private lemma integrable_density_slice_symm :
-    Integrable fun p : ℝ × Space 2 => ρ.density ((Space.slice 2).symm p) :=
-  (measurePreserving_slice_symm.integrable_comp_emb
-    (Space.slice_symm_measurableEmbedding 2)).2 ρ.integrable
-
 /-- The thickness function is integrable over the transverse plane. -/
 @[fun_prop]
 theorem integrable_thickness : Integrable ρ.thickness :=
-  ρ.integrable_density_slice_symm.integral_prod_right
+  (Space.integrable_comp_slice_symm ρ.integrable 2).integral_prod_right
 
 /-- The thickness function integrates to the mass number over the transverse plane,
 `∫ T_A(b) d²b = A`. -/
 @[simp]
 theorem integral_thickness : ∫ b, ρ.thickness b = nuc.massNumber := by
   simp_rw [thickness_def]
-  rw [← ρ.integral_density, ← measurePreserving_slice_symm.integral_comp
-    (Space.slice_symm_measurableEmbedding 2), Measure.volume_eq_prod,
-    integral_prod_symm _ ρ.integrable_density_slice_symm]
+  rw [Space.integral_integral_slice_symm ρ.integrable 2, ρ.integral_density]
 
 /-! ### The hard sphere -/
 
@@ -126,15 +111,13 @@ theorem thickness_hardSphere (R : ℝ) (hR : 0 < R) (b : Space 2) :
       3 * nuc.massNumber / (2 * π * R ^ 3) * √(R ^ 2 - ‖b‖ ^ 2) := by
   simp only [thickness_def, hardSphere_density_apply, hardSphereDensity_def]
   rcases le_or_gt ‖b‖ R with hb | hb
-  · have hchord : (fun z : ℝ => (Iic R).indicator (fun _ => 3 * (nuc.massNumber : ℝ) /
+  · -- The line through `b` meets the ball `‖x‖ ≤ R` in the chord `|z| ≤ √(R² - ‖b‖²)`.
+    have hchord : (fun z : ℝ => (Iic R).indicator (fun _ => 3 * (nuc.massNumber : ℝ) /
         (4 * π * R ^ 3)) ‖(Space.slice 2).symm (z, b)‖) =
         (Icc (-√(R ^ 2 - ‖b‖ ^ 2)) √(R ^ 2 - ‖b‖ ^ 2)).indicator
           fun _ => 3 * (nuc.massNumber : ℝ) / (4 * π * R ^ 3) := by
-      -- The line through `b` meets the ball `‖x‖ ≤ R` in the chord `z² ≤ R² - ‖b‖²`.
-      have hsq : ‖b‖ ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg b) hb 2
       ext z
-      simp only [indicator_apply, mem_Iic, mem_Icc, Space.norm_slice_symm_eq,
-        sqrt_le_left hR.le, ← Real.sq_le (sub_nonneg.2 hsq), norm_eq_abs, sq_abs, le_sub_iff_add_le]
+      simp only [indicator_apply, mem_Iic, Space.norm_slice_symm_le_iff 2 hb]
     rw [hchord]
     have hs : -√(R ^ 2 - ‖b‖ ^ 2) ≤ √(R ^ 2 - ‖b‖ ^ 2) := by
       linarith [sqrt_nonneg (R ^ 2 - ‖b‖ ^ 2)]
@@ -146,8 +129,8 @@ theorem thickness_hardSphere (R : ℝ) (hR : 0 < R) (b : Space 2) :
     have hneg : R ^ 2 - ‖b‖ ^ 2 ≤ 0 := by nlinarith [norm_nonneg b]
     simp [hmiss, sqrt_eq_zero'.2 hneg]
 
-/-- The hard-sphere thickness vanishes on lines that miss the sphere, `R < ‖b‖`. -/
-theorem thickness_hardSphere_of_lt (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R < ‖b‖) :
+/-- The hard-sphere thickness vanishes on lines that miss or touch the sphere, `R ≤ ‖b‖`. -/
+theorem thickness_hardSphere_of_ge (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R ≤ ‖b‖) :
     (hardSphere nuc R hR).thickness b = 0 := by
   rw [thickness_hardSphere, sqrt_eq_zero'.2 (by nlinarith), mul_zero]
 
@@ -157,51 +140,23 @@ theorem thickness_hardSphere_zero (R : ℝ) (hR : 0 < R) :
   rw [thickness_hardSphere, norm_zero, zero_pow two_ne_zero, sub_zero, sqrt_sq hR.le]
   field_simp
 
-end Nucleus.DensityProfile
-
-/-! ### Cube-root scaling of the nuclear radius -/
-
-/-- The hypothesis that a nuclear radius assignment scales as the cube root of the mass number,
-`R_A = r₀ A^{1/3}` for every nucleus, with a fixed length `r₀`. It is a geometric hypothesis on
-`radius`, expressing a mass-number-independent interior density, not a law; every `A^{1/3}`
-derived from it carries it. -/
-def RadiusCubeRootScaling (radius : Nucleus → ℝ) (r₀ : ℝ) : Prop :=
-  ∀ nuc : Nucleus, radius nuc = r₀ * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ)
-
-lemma radiusCubeRootScaling_def (radius : Nucleus → ℝ) (r₀ : ℝ) :
-    RadiusCubeRootScaling radius r₀ ↔
-      ∀ nuc : Nucleus, radius nuc = r₀ * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) :=
-  Iff.rfl
-
-namespace RadiusCubeRootScaling
-
-variable {radius : Nucleus → ℝ} {r₀ : ℝ}
-
-/-- Under cube-root scaling with a positive length `r₀`, every nuclear radius is positive. -/
-theorem pos (h : RadiusCubeRootScaling radius r₀) (hr₀ : 0 < r₀) (nuc : Nucleus) :
-    0 < radius nuc := by
-  rw [h nuc]
-  exact mul_pos hr₀ (rpow_pos_of_pos nuc.cast_massNumber_pos _)
-
-end RadiusCubeRootScaling
-
-namespace Nucleus.DensityProfile
-
 /-- Under cube-root radius scaling `R_A = r₀ A^{1/3}`, the central thickness of the hard sphere
 grows as the cube root of the mass number: `T_A(0) = (3 / 2π r₀²) A^{1/3}`. -/
 theorem thickness_hardSphere_zero_of_radiusCubeRootScaling {radius : Nucleus → ℝ} {r₀ : ℝ}
     (h : RadiusCubeRootScaling radius r₀) (nuc : Nucleus) (hR : 0 < radius nuc) :
     (hardSphere nuc (radius nuc) hR).thickness 0 =
       3 / (2 * π * r₀ ^ 2) * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) := by
+  -- Name the cube root `t = A^{1/3}` and rewrite `A = t³`, so that `field_simp` sees a
+  -- polynomial identity in `t` rather than `rpow` terms.
   obtain ⟨t, ht0, hT, hA⟩ : ∃ t : ℝ, 0 < t ∧ (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) = t ∧
       (nuc.massNumber : ℝ) = t ^ 3 := by
     refine ⟨_, rpow_pos_of_pos nuc.cast_massNumber_pos _, rfl, ?_⟩
-    rw [← rpow_natCast, ← rpow_mul (Nat.cast_nonneg _)]
-    norm_num
+    rw [one_div, ← Nat.cast_ofNat, rpow_inv_natCast_pow (Nat.cast_nonneg _) three_ne_zero]
+  have hrad := (radiusCubeRootScaling_def radius r₀).1 h nuc
   have hr₀ : r₀ ≠ 0 := by
     rintro rfl
-    simp [h nuc] at hR
-  rw [thickness_hardSphere_zero, h nuc, hT, hA]
+    simp [hrad] at hR
+  rw [thickness_hardSphere_zero, hrad, hT, hA]
   field_simp
 
 end Nucleus.DensityProfile
