@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.OrthogonalProjection
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 
 /-!
