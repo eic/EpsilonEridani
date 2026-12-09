@@ -58,8 +58,10 @@ relative to the target direction (`w = Δ_T` for a target with no transverse mom
 metric that is negative semidefinite on transverse vectors and admits a space-like transverse
 vector, the momentum transfers compatible with the target-side constraints (`P`, `P'² = M_Y²`,
 `ξ < 1`) are exactly `t ≤ tMin M M_Y ξ` (`Kinematics.setOf_tMom_eq_Iic_tMin`); the photon-side
-mass `M_X² ≥ 0` is not imposed there, so this is not yet the diffractive physical region. In the
-target-elastic case `M_Y = M` it reduces to `tMinElastic M ξ` (`tMin_self`), which is the boundary
+mass `M_X² ≥ 0` is not imposed there. Within the diffractive physical region, with `M_X² ≥ 0`,
+every `t ≤ min (tMin M M_Y ξ) 0` is attained on `ℝ⁴` with the Minkowski form for `0 < ξ < 1`
+(`Kinematics.exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`). In the target-elastic case
+`M_Y = M` the boundary reduces to `tMinElastic M ξ` (`tMin_self`), which is the boundary
 `Particles.Parton.GPD.tZero M η` of the off-forward kinematics at skewness `η = ξ/(2-ξ)`, i.e.
 `ξ = 2η/(1+η)` (`tMinElastic_eq_tZero`). At the pole `ξ = 1` the value is the division junk
 `0`. -/

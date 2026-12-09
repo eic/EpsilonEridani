@@ -40,8 +40,11 @@ vector is space-like, every `t` below the boundary is the momentum transfer of s
 `k`, `k'` (`exists_tMom_eq_of_le_tMin`), so that the momentum transfers compatible with the
 target-side constraints `P`, `P'² = M_Y²` and `ξ < 1` are exactly the half-line
 `t ≤ tMin M M_Y ξ` (`setOf_tMom_eq_Iic_tMin`). The photon-side mass `M_X² ≥ 0` is not imposed
-there, so this converse is a statement about the target-side kinematics, not attainability within
-the full diffractive physical region. The bound `tMom_le_tMin` is unaffected by this caveat.
+there, so this converse is a statement about the target-side kinematics. Attainability within the
+diffractive physical region, with `M_X² ≥ 0`, of every `t ≤ min (tMin M M_Y ξ) 0` for
+`0 < ξ < 1` is shown on `ℝ⁴` with the Minkowski form `Kinematics.Witness.gFour` by
+`exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq` (in `Diffractive.Kinematics.PhysicalRegion`). The
+bound `tMom_le_tMin` is unaffected by this caveat.
 
 In the target-elastic case this is the same kinematic boundary as the off-forward
 `Particles.Parton.GPD.tZero` (with `Particles.Parton.GPD.OffForwardKinematics.tMom_le_tZero`):
@@ -191,8 +194,9 @@ and momentum transfer `t`, whose relative transverse momentum transfer `Δ_T - �
 and not only its size.
 
 The lepton side, and hence `Q²`, is arbitrary, but the photon-side mass `M_X² = (q + Δ)²` is
-not constrained: this is not yet attainability within the diffractive physical region
-(`M_X² ≥ 0`). -/
+not constrained. Attainability with `M_X² ≥ 0` as well, on `ℝ⁴` with the Minkowski form
+`Kinematics.Witness.gFour`, for `0 < ξ < 1` and `t ≤ min (tMin M M_Y ξ) 0`, is
+`exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`. -/
 theorem exists_tMom_eq_of_le_tMin (hg : g.IsRefl) (L : LightConeBasis g) {e : V}
     (he : e ∈ L.transverse) (hee : g e e < 0) {P : V} (k kPrime : V) {M MY ξ t : ℝ}
     (hp : L.plus P ≠ 0) (hM : g P P = M ^ 2) (hξ : ξ < 1) (ht : t ≤ tMin M MY ξ) :
@@ -242,8 +246,8 @@ signature `(+, -, -, -)` does in more than two dimensions. In the target-elastic
 the right-hand side is `Set.Iic (tMinElastic M ξ)` by `tMin_self`.
 
 The lepton momenta, and hence `Q²`, are prescribed arbitrarily, but the photon-side mass
-`M_X² ≥ 0` is not imposed, so this characterises the target-side kinematics, not the full
-diffractive physical region. -/
+`M_X² ≥ 0` is not imposed, so this characterises the target-side kinematics; for attainability
+within the diffractive physical region see `exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`. -/
 theorem setOf_tMom_eq_Iic_tMin (hg : g.IsRefl) (L : LightConeBasis g)
     (htr : ∀ w ∈ L.transverse, g w w ≤ 0) {e : V} (he : e ∈ L.transverse) (hee : g e e < 0)
     {P : V} (k kPrime : V) {M MY ξ : ℝ} (hp : L.plus P ≠ 0) (hM : g P P = M ^ 2) (hξ : ξ < 1) :

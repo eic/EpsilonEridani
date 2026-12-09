@@ -180,7 +180,7 @@ theorem mem_physicalRegionProper_iff {MY : ℝ} {K : DisKinematics V} :
 /-- The diffractive region proper lies in the physical region. -/
 theorem physicalRegionProper_subset (g : Bilin V) (MY : ℝ) :
     physicalRegionProper g MY ⊆ physicalRegion g MY :=
-  fun _ hK => hK.1
+  fun _ hK => (mem_physicalRegionProper_iff.mp hK).1
 
 section Region
 
@@ -189,34 +189,38 @@ variable {MY : ℝ} {K : DisKinematics V}
 /-- On the physical region, `t ≤ 0 ≤ M_X²`, so the single condition `t ≤ M_X²` of the
 momentum-fraction bounds holds. -/
 theorem tMom_le_MX2_of_mem_physicalRegion (hK : K ∈ physicalRegion g MY) :
-    tMom g K ≤ MX2 g K :=
-  hK.2.2.2.2.trans hK.2.2.2.1
+    tMom g K ≤ MX2 g K := by
+  obtain ⟨-, -, -, hMX2, ht⟩ := mem_physicalRegion_iff.mp hK
+  exact ht.trans hMX2
 
 /-- `0 < β` on the physical region. -/
 theorem beta_pos_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g MY) :
     0 < beta g K :=
-  beta_pos hg K hK.1 (tMom_le_MX2_of_mem_physicalRegion hK)
+  beta_pos hg K (mem_physicalRegion_iff.mp hK).1 (tMom_le_MX2_of_mem_physicalRegion hK)
 
 /-- `β ≤ 1` on the physical region. -/
 theorem beta_le_one_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g MY) :
     beta g K ≤ 1 :=
-  beta_le_one hg K hK.1 (tMom_le_MX2_of_mem_physicalRegion hK)
+  beta_le_one hg K (mem_physicalRegion_iff.mp hK).1 (tMom_le_MX2_of_mem_physicalRegion hK)
 
 /-- `0 < ξ` on the physical region. -/
 theorem xi_pos_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g MY) :
-    0 < xi g K :=
-  xi_pos hg K hK.1 hK.2.1 (tMom_le_MX2_of_mem_physicalRegion hK)
+    0 < xi g K := by
+  obtain ⟨hQ2, hpq, -⟩ := mem_physicalRegion_iff.mp hK
+  exact xi_pos hg K hQ2 hpq (tMom_le_MX2_of_mem_physicalRegion hK)
 
 /-- `x ≤ ξ` on the physical region. -/
 theorem xBj_le_xi_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g MY) :
-    K.xBj g ≤ xi g K :=
-  xBj_le_xi hg K hK.1 hK.2.1 (tMom_le_MX2_of_mem_physicalRegion hK)
+    K.xBj g ≤ xi g K := by
+  obtain ⟨hQ2, hpq, -⟩ := mem_physicalRegion_iff.mp hK
+  exact xBj_le_xi hg K hQ2 hpq (tMom_le_MX2_of_mem_physicalRegion hK)
 
 /-- **The exclusive edge** of the physical region: there `β = 1` exactly when `M_X² = 0` and
 `t = 0`. -/
 theorem beta_eq_one_iff_MX2_eq_zero_and_tMom_eq_zero_of_mem_physicalRegion (hg : g.IsSymm)
-    (hK : K ∈ physicalRegion g MY) : beta g K = 1 ↔ MX2 g K = 0 ∧ tMom g K = 0 :=
-  beta_eq_one_iff_MX2_eq_zero_and_tMom_eq_zero hg K hK.1.ne' hK.2.2.2.1 hK.2.2.2.2
+    (hK : K ∈ physicalRegion g MY) : beta g K = 1 ↔ MX2 g K = 0 ∧ tMom g K = 0 := by
+  obtain ⟨hQ2, -, -, hMX2, ht⟩ := mem_physicalRegion_iff.mp hK
+  exact beta_eq_one_iff_MX2_eq_zero_and_tMom_eq_zero hg K hQ2.ne' hMX2 ht
 
 /-- The diffractive region proper is the part of the physical region where `β < 1`: the open
 condition `t < M_X²` removes exactly the exclusive edge `β = 1`. -/
@@ -224,18 +228,106 @@ theorem mem_physicalRegionProper_iff_beta_lt_one (hg : g.IsSymm) :
     K ∈ physicalRegionProper g MY ↔ K ∈ physicalRegion g MY ∧ beta g K < 1 := by
   rw [mem_physicalRegionProper_iff]
   exact and_congr_right fun hK =>
-    (beta_lt_one_iff_tMom_lt_MX2 hg K hK.1 (tMom_le_MX2_of_mem_physicalRegion hK)).symm
+    (beta_lt_one_iff_tMom_lt_MX2 hg K (mem_physicalRegion_iff.mp hK).1
+      (tMom_le_MX2_of_mem_physicalRegion hK)).symm
 
 end Region
 
 /-! ### An inhabitant of the physical region -/
+
+/-- The event on `ℝ⁴` that inhabits the physical region, in light-cone components
+`v^± = v⁰ ± v³` and transverse components `(v¹, v²)`: the target `P = (1, M², 0)`, the
+target-side system `P' = (1 - ξ, P'⁻, -D e₂)`, the incoming lepton `k = (c, b, s e₁)` and the
+outgoing lepton `k' = (c, 0, 0)`, so that `q = (0, b, s e₁)` and `Δ = (ξ, M² - P'⁻, D e₂)`. The
+photon has no plus component, `q⁺ = 0`, and its transverse momentum `s e₁` is orthogonal to the
+transverse momentum transfer `D e₂`. -/
+def lightConeEvent (M ξ Pm D s b c : ℝ) : DisKinematics (Fin 4 → ℝ) where
+  p := ![(1 + M ^ 2) / 2, 0, 0, (1 - M ^ 2) / 2]
+  pPrime := ![(1 - ξ + Pm) / 2, 0, -D, (1 - ξ - Pm) / 2]
+  k := ![(c + b) / 2, s, 0, (c - b) / 2]
+  kPrime := ![c / 2, 0, 0, c / 2]
+  q := ![(c + b) / 2, s, 0, (c - b) / 2] - ![c / 2, 0, 0, c / 2]
+  hq := rfl
+
+section LightConeEvent
+
+variable (M ξ Pm D s b c : ℝ)
+
+/-- The target of `lightConeEvent` is on shell, `P² = M²`. -/
+theorem apply_p_p_lightConeEvent :
+    gFour (lightConeEvent M ξ Pm D s b c).p (lightConeEvent M ξ Pm D s b c).p = M ^ 2 := by
+  simp [lightConeEvent, gFour_apply]
+  ring
+
+/-- The incoming lepton of `lightConeEvent` has `k² = c b - s²`. -/
+theorem apply_k_k_lightConeEvent :
+    gFour (lightConeEvent M ξ Pm D s b c).k (lightConeEvent M ξ Pm D s b c).k =
+      c * b - s ^ 2 := by
+  simp [lightConeEvent, gFour_apply]
+  ring
+
+/-- The outgoing lepton of `lightConeEvent` is massless, `k'² = 0`. -/
+theorem apply_kPrime_kPrime_lightConeEvent :
+    gFour (lightConeEvent M ξ Pm D s b c).kPrime (lightConeEvent M ξ Pm D s b c).kPrime = 0 := by
+  simp [lightConeEvent, gFour_apply]
+
+/-- `P·q = q⁻ P⁺ / 2 = b / 2` for `lightConeEvent`. -/
+theorem apply_p_q_lightConeEvent :
+    gFour (lightConeEvent M ξ Pm D s b c).p (lightConeEvent M ξ Pm D s b c).q = b / 2 := by
+  simp [lightConeEvent, gFour_apply]
+  ring
+
+/-- `Δ·q = q⁻ Δ⁺ / 2 = ξ b / 2` for `lightConeEvent`. -/
+theorem apply_deltaLost_q_lightConeEvent :
+    gFour (deltaLost (lightConeEvent M ξ Pm D s b c)) (lightConeEvent M ξ Pm D s b c).q =
+      ξ * b / 2 := by
+  simp [lightConeEvent, deltaLost_def, gFour_apply]
+  ring
+
+/-- The photon virtuality of `lightConeEvent` is `Q² = s²`. -/
+theorem Q2_lightConeEvent : (lightConeEvent M ξ Pm D s b c).Q2 gFour = s ^ 2 := by
+  simp [lightConeEvent, DisKinematics.Q2_def, gFour_apply]
+  ring
+
+/-- For `b ≠ 0`, the invariant momentum fraction of `lightConeEvent` is the light-cone fraction
+`ξ = Δ⁺ / P⁺`. -/
+theorem xi_lightConeEvent {b : ℝ} (hb : b ≠ 0) : xi gFour (lightConeEvent M ξ Pm D s b c) = ξ := by
+  rw [xi_def, apply_p_q_lightConeEvent, apply_deltaLost_q_lightConeEvent]
+  field_simp
+
+/-- The momentum transfer of `lightConeEvent` is `t = Δ⁺ Δ⁻ + Δ_T² = ξ (M² - P'⁻) - D²`. -/
+theorem tMom_lightConeEvent :
+    tMom gFour (lightConeEvent M ξ Pm D s b c) = ξ * (M ^ 2 - Pm) - D ^ 2 := by
+  simp [lightConeEvent, tMom_def, deltaLost_def, gFour_apply]
+  ring
+
+/-- The diffractive mass of `lightConeEvent` is `M_X² = ξ p_X⁻ - s² - D²`, with
+`p_X⁻ = b + M² - P'⁻`. -/
+theorem MX2_lightConeEvent :
+    MX2 gFour (lightConeEvent M ξ Pm D s b c) = ξ * (b + M ^ 2 - Pm) - s ^ 2 - D ^ 2 := by
+  simp [lightConeEvent, MX2_def, pX_def, deltaLost_def, gFour_apply]
+  ring
+
+/-- The target-side mass of `lightConeEvent` is `M_Y² = (1 - ξ) P'⁻ - D²`. -/
+theorem MY2_lightConeEvent :
+    MY2 gFour (lightConeEvent M ξ Pm D s b c) = (1 - ξ) * Pm - D ^ 2 := by
+  simp [lightConeEvent, MY2_def, gFour_apply]
+  ring
+
+/-- The energy of the diffractive system of `lightConeEvent`, `p_X⁰ = (ξ + p_X⁻) / 2`. -/
+theorem pX_lightConeEvent_zero :
+    pX (lightConeEvent M ξ Pm D s b c) 0 = (ξ + (b + M ^ 2 - Pm)) / 2 := by
+  simp [lightConeEvent, pX_def, deltaLost_def]
+  ring
+
+end LightConeEvent
 
 /-- **The diffractive physical region is inhabited.** On `ℝ⁴` with the Minkowski form `gFour`,
 for every target mass `M`, target-side mass `M_Y`, photon virtuality `Q² > 0`, momentum fraction
 `0 < ξ < 1`, diffractive mass `M_X² ≥ 0` and momentum transfer `t ≤ 0` below the boundary
 `tMin M M_Y ξ`, there is an event in `physicalRegion gFour M_Y` with these values of `Q²`, `ξ`,
 `t` and `M_X²`, an on-shell target `P² = M²`, massless leptons `k² = k'² = 0`, and positive
-energies of `P`, `P'`, `k`, `k'` and `p_X`. -/
+energies of `P`, `P'`, `k`, `k'` and `p_X`. The event is a `lightConeEvent`. -/
 theorem exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq {M MY Q2 ξ t mX2 : ℝ} (hQ2 : 0 < Q2)
     (hξ0 : 0 < ξ) (hξ1 : ξ < 1) (hmX2 : 0 ≤ mX2) (ht0 : t ≤ 0) (ht : t ≤ tMin M MY ξ) :
     ∃ K ∈ physicalRegion gFour MY,
@@ -243,10 +335,8 @@ theorem exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq {M MY Q2 ξ t mX2 : ℝ} (
       gFour K.p K.p = M ^ 2 ∧ gFour K.k K.k = 0 ∧ gFour K.kPrime K.kPrime = 0 ∧
       0 < K.p 0 ∧ 0 < K.pPrime 0 ∧ 0 < K.k 0 ∧ 0 < K.kPrime 0 ∧ 0 < pX K 0 := by
   have h1ξ : 0 < 1 - ξ := sub_pos.mpr hξ1
-  -- Light-cone components `v^± = v⁰ ± v³` and transverse components `(v¹, v²)`:
-  -- `P = (1, M², 0)`, `P' = (1 - ξ, P'⁻, -D e₂)` with `D² = (1 - ξ) (tMin - t)` and
-  -- `P'⁻ = M_Y² + ξ M² - t`, `k = (c, b, s e₁)`, `k' = (c, 0, 0)` with `s² = Q²`, `c b = Q²` and
-  -- `ξ b = Q² + M_X² - t`, so that `q = (0, b, s e₁)` and `Δ = (ξ, M² - P'⁻, D e₂)`.
+  -- The parameters of `lightConeEvent`: `D² = (1 - ξ) (tMin - t)`, `s² = Q²`,
+  -- `ξ b = Q² + M_X² - t`, `c b = Q²` and `P'⁻ = M_Y² + ξ M² - t`.
   obtain ⟨D, hD2⟩ : ∃ D : ℝ, D ^ 2 = (1 - ξ) * (tMin M MY ξ - t) :=
     ⟨_, Real.sq_sqrt (mul_nonneg h1ξ.le (sub_nonneg.mpr ht))⟩
   obtain ⟨s, hs2⟩ : ∃ s : ℝ, s ^ 2 = Q2 := ⟨_, Real.sq_sqrt hQ2.le⟩
@@ -256,70 +346,49 @@ theorem exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq {M MY Q2 ξ t mX2 : ℝ} (
     ⟨Q2 / b, div_pos hQ2 hb, by field_simp⟩
   obtain ⟨Pm, hPm⟩ : ∃ Pm : ℝ, Pm = MY ^ 2 + ξ * M ^ 2 - t := ⟨_, rfl⟩
   have htMin := one_sub_mul_tMin M MY hξ1.ne
-  -- `(1 - ξ) P'⁻ = M_Y² + D²`, so `P'⁻ ≥ 0`
-  have hPm' : (1 - ξ) * Pm = MY ^ 2 + D ^ 2 := by
-    linear_combination (1 - ξ) * hPm - hD2 - htMin
-  have hPmnn : 0 ≤ Pm := by nlinarith [sq_nonneg MY, sq_nonneg D]
-  -- `t = Δ⁺ Δ⁻ + Δ_T² = ξ (M² - P'⁻) - D²`
+  -- `t = ξ (M² - P'⁻) - D²`
   have hΔt : ξ * (M ^ 2 - Pm) - D ^ 2 = t := by
     linear_combination (-ξ) * hPm - hD2 - htMin
-  let K : DisKinematics (Fin 4 → ℝ) :=
-    { p := ![(1 + M ^ 2) / 2, 0, 0, (1 - M ^ 2) / 2]
-      pPrime := ![(1 - ξ + Pm) / 2, 0, -D, (1 - ξ - Pm) / 2]
-      k := ![(c + b) / 2, s, 0, (c - b) / 2]
-      kPrime := ![c / 2, 0, 0, c / 2]
-      q := ![(c + b) / 2, s, 0, (c - b) / 2] - ![c / 2, 0, 0, c / 2]
-      hq := rfl }
-  have hpq : gFour K.p K.q = b / 2 := by
-    simp [K, gFour_apply]
-    ring
-  have hΔq : gFour (deltaLost K) K.q = ξ * b / 2 := by
-    simp [K, deltaLost_def, gFour_apply]
-    ring
-  have hQ2K : K.Q2 gFour = Q2 := by
-    simp [K, DisKinematics.Q2_def, gFour_apply]
-    linear_combination hs2
-  have htK : tMom gFour K = t := by
-    simp [K, tMom_def, deltaLost_def, gFour_apply]
-    linear_combination hΔt
-  have hMX2K : MX2 gFour K = mX2 := by
-    simp [K, MX2_def, pX_def, deltaLost_def, gFour_apply]
-    linear_combination hξb - hs2 + hΔt
-  have hMY2K : MY2 gFour K = MY ^ 2 := by
-    simp [K, MY2_def, gFour_apply]
-    linear_combination hPm'
-  refine ⟨K, ⟨by rwa [hQ2K], by rw [hpq]; positivity, hMY2K, by rwa [hMX2K], by rwa [htK]⟩,
-    hQ2K, ?_, htK, hMX2K, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- `ξ`
-    rw [xi_def, hpq, hΔq]
-    field_simp
-  · -- `P² = M²`
-    simp [K, gFour_apply]
-    ring
+  -- `M_Y² = (1 - ξ) P'⁻ - D²`, so `P'⁻ ≥ 0`
+  have hMY : (1 - ξ) * Pm - D ^ 2 = MY ^ 2 := by
+    linear_combination (1 - ξ) * hPm - hD2 - htMin
+  have hPmnn : 0 ≤ Pm := by nlinarith [sq_nonneg MY, sq_nonneg D]
+  -- `ξ p_X⁻ = Q² + M_X² + D²`, so `p_X⁻ > 0`
+  have hXm : ξ * (b + M ^ 2 - Pm) = Q2 + mX2 + D ^ 2 := by
+    linear_combination hξb + hΔt
+  have hXm' : 0 < b + M ^ 2 - Pm :=
+    pos_of_mul_pos_right (by rw [hXm]; positivity) hξ0.le
+  have hQ2K : (lightConeEvent M ξ Pm D s b c).Q2 gFour = Q2 := by
+    rw [Q2_lightConeEvent, hs2]
+  have htK : tMom gFour (lightConeEvent M ξ Pm D s b c) = t := by
+    rw [tMom_lightConeEvent, hΔt]
+  have hMX2K : MX2 gFour (lightConeEvent M ξ Pm D s b c) = mX2 := by
+    rw [MX2_lightConeEvent]
+    linear_combination hXm - hs2
+  have hmem : lightConeEvent M ξ Pm D s b c ∈ physicalRegion gFour MY := by
+    rw [mem_physicalRegion_iff, hQ2K, apply_p_q_lightConeEvent, MY2_lightConeEvent, hMX2K, htK,
+      hMY]
+    exact ⟨hQ2, by positivity, rfl, hmX2, ht0⟩
+  refine ⟨_, hmem, hQ2K, xi_lightConeEvent _ _ _ _ _ _ hb.ne', htK, hMX2K,
+    apply_p_p_lightConeEvent .., ?_, apply_kPrime_kPrime_lightConeEvent .., ?_, ?_, ?_, ?_, ?_⟩
   · -- `k² = 0`
-    simp [K, gFour_apply]
+    rw [apply_k_k_lightConeEvent]
     linear_combination hcb - hs2
-  · -- `k'² = 0`
-    simp [K, gFour_apply]
-  · -- `P⁰ > 0`
-    simp only [K, Matrix.cons_val_zero]
+  · -- `P⁰ = (1 + M²) / 2 > 0`
+    simp only [lightConeEvent, Matrix.cons_val_zero]
     positivity
-  · -- `P'⁰ > 0`
-    simp only [K, Matrix.cons_val_zero]
+  · -- `P'⁰ = (1 - ξ + P'⁻) / 2 > 0`
+    simp only [lightConeEvent, Matrix.cons_val_zero]
     linarith
-  · -- `k⁰ > 0`
-    simp only [K, Matrix.cons_val_zero]
+  · -- `k⁰ = (c + b) / 2 > 0`
+    simp only [lightConeEvent, Matrix.cons_val_zero]
     linarith
-  · -- `k'⁰ > 0`
-    simp only [K, Matrix.cons_val_zero]
+  · -- `k'⁰ = c / 2 > 0`
+    simp only [lightConeEvent, Matrix.cons_val_zero]
     linarith
-  · -- `p_X⁰ > 0`: `ξ p_X⁻ = Q² + M_X² + D²`, so `p_X⁻ > 0`
-    have hXm : ξ * (b + M ^ 2 - Pm) = Q2 + mX2 + D ^ 2 := by
-      linear_combination hξb + hΔt
-    have hXm' : 0 < b + M ^ 2 - Pm :=
-      pos_of_mul_pos_right (by rw [hXm]; positivity) hξ0.le
-    simp [K, pX_def, deltaLost_def]
-    linarith
+  · -- `p_X⁰ = (ξ + p_X⁻) / 2 > 0`
+    rw [pX_lightConeEvent_zero]
+    positivity
 
 /-- **The diffractive region proper is non-empty** for every `Q² > 0` and every `0 < ξ < 1`: on
 `ℝ⁴` with the Minkowski form `gFour`, for every target mass `M` and target-side mass `M_Y`, some
@@ -333,7 +402,7 @@ theorem exists_mem_physicalRegionProper_and_Q2_eq_and_xi_eq (M MY : ℝ) {Q2 ξ 
   obtain ⟨K, hK, hQ2K, hξK, htK, hMX2K, hp, -⟩ :=
     exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq (M := M) (MY := MY) hQ2 hξ0 hξ1 zero_le_one
       (min_le_right (tMin M MY ξ) 0) (min_le_left _ _)
-  refine ⟨K, ⟨hK, ?_⟩, hQ2K, hξK, hp⟩
+  refine ⟨K, mem_physicalRegionProper_iff.mpr ⟨hK, ?_⟩, hQ2K, hξK, hp⟩
   rw [htK, hMX2K]
   linarith [min_le_right (tMin M MY ξ) 0]
 
