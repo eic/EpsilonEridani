@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.Basic
-public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.MomentumTransferBound
+public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.Boundary
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 /-!
 
@@ -30,24 +30,26 @@ where the diffractive system has zero invariant mass, `M_X² = 0`, at `t = 0`, a
 condition `t < M_X²` (equivalently `β < 1`) removes it from the diffractive region proper.
 
 The diffractive physical region `physicalRegion g M M_Y` is the set of events with `Q² > 0`,
-`P·q > 0`, an on-shell target `P² = M²` and target-side system `P'² = M_Y²`, `M_X² ≥ 0`, and a
-light-cone basis, with the form negative semidefinite on its transverse vectors, in which
-`0 < P'⁺ ≤ P⁺` and the target-side system lies above the two-body threshold
-`(1 - ξ_LC) M² ≤ M_Y²` (`mem_physicalRegion_iff`). The sign `t ≤ 0` is not a condition of the
-region but a theorem on it (`tMom_nonpos_of_mem_physicalRegion`, from `tMom_nonpos_xiLC`). The
-region proper `physicalRegionProper g M M_Y` adds the open condition `t < M_X²`
-(`mem_physicalRegionProper_iff`). On the region the bounds above hold without further hypotheses
-(`beta_pos_of_mem_physicalRegion`, `beta_le_one_of_mem_physicalRegion`,
+`P·q > 0`, an on-shell target `P² = M²` and target-side system `P'² = M_Y²` with `M² ≤ M_Y²`,
+`M_X² ≥ 0`, and future-directed target-side and diffractive systems: there is a light-cone basis,
+with the form negative semidefinite on its transverse vectors, in which `P'^±` and `p_X^±` are
+non-negative (`mem_physicalRegion_iff`). The sign `t ≤ 0` is not a condition of the region but a
+theorem on it (`tMom_nonpos_of_mem_physicalRegion`): two future-directed causal vectors have a
+non-negative scalar product (`LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`),
+so a time-like `Δ` would give `M² > M_Y²` if future-directed and a time-like `q` if
+past-directed. The region proper `physicalRegionProper g M M_Y` adds the open condition
+`t < M_X²` (`mem_physicalRegionProper_iff`). On the region the bounds above hold without further
+hypotheses (`beta_pos_of_mem_physicalRegion`, `beta_le_one_of_mem_physicalRegion`,
 `xi_pos_of_mem_physicalRegion`, `xBj_le_xi_of_mem_physicalRegion`), `β = 1` is the exclusive edge
 (`beta_eq_one_iff_MX2_eq_zero_and_tMom_eq_zero_of_mem_physicalRegion`), and the region proper is
 the part of the region where `β < 1` (`mem_physicalRegionProper_iff_beta_lt_one`).
 
-The region is inhabited: `exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq` exhibits, on `ℝ⁴` with
-the Minkowski form `Kinematics.Witness.gFour`, for every target mass `M`, target-side mass `M_Y`,
-`Q² > 0`, `0 < ξ < 1` above the threshold `(1 - ξ) M² ≤ M_Y²`, `M_X² ≥ 0` and
+The region is inhabited: `exists_mem_physicalRegion_and_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`
+exhibits, on `ℝ⁴` with the Minkowski form `Kinematics.Witness.gFour`, for every target mass `M`
+and target-side mass `M_Y` with `M² ≤ M_Y²`, `Q² > 0`, `0 < ξ < 1`, `M_X² ≥ 0` and
 `t ≤ tMin M M_Y ξ`, an event of `physicalRegion gFour M M_Y` with exactly these invariants,
 massless leptons, and positive energies of `P`, `P'`, `k`, `k'` and `p_X`. In particular the
-region proper is non-empty for every `Q² > 0` and every such `ξ`
+region proper is non-empty for every `Q² > 0` and every `0 < ξ < 1`
 (`exists_mem_physicalRegionProper_and_Q2_eq_and_xi_eq`).
 
 ## Implementation notes
@@ -78,7 +80,8 @@ namespace Diffractive
 namespace Kinematics
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gFour gFour_apply)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gFour gFour_apply lightConeBasisFour
+  gFour_self_nonpos_of_mem_transverse_lightConeBasisFour)
 open LinearMap.BilinForm (LightConeBasis)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V}
@@ -108,14 +111,10 @@ theorem beta_le_one (hg : g.IsSymm) (K : DisKinematics V) (hQ2 : 0 < K.Q2 g)
 /-- `β = 1` exactly when `M_X² = t`, for any non-zero `Q²`. -/
 theorem beta_eq_one_iff_MX2_eq_tMom (hg : g.IsSymm) (K : DisKinematics V) (hQ2 : K.Q2 g ≠ 0) :
     beta g K = 1 ↔ MX2 g K = tMom g K := by
-  rw [beta_eq_Q2_div g hg K]
-  refine ⟨fun h => ?_, fun h => by rw [h, add_sub_cancel_right, div_self hQ2]⟩
-  have hden : K.Q2 g + MX2 g K - tMom g K ≠ 0 := by
-    rintro h0
-    rw [h0, div_zero] at h
-    exact zero_ne_one h
-  rw [div_eq_one_iff_eq hden] at h
-  linarith
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [MX2_eq_Q2_mul_inv_beta_sub_one_add_tMom g hg K hQ2, h, inv_one, sub_self, mul_zero,
+      zero_add]
+  · rw [beta_eq_Q2_div g hg K, h, add_sub_cancel_right, div_self hQ2]
 
 /-- **The exclusive edge.** In the physical region `M_X² ≥ 0`, `t ≤ 0`, with `Q² ≠ 0`, the value
 `β = 1` is attained exactly when `M_X² = 0` and `t = 0`. -/
@@ -156,25 +155,25 @@ theorem xBj_eq_xi_iff_MX2_eq_tMom (hg : g.IsSymm) (K : DisKinematics V) (hQ2 : 0
 
 /-- **The diffractive physical region** for a target of mass `M` and a target-side system of
 mass `M_Y`, as a set of events: the photon is space-like, `Q² > 0`, with `P·q > 0`; the target
-and the target-side system are on shell, `P² = M²` and `P'² = M_Y²`; the diffractive system has
-non-negative invariant mass squared `M_X² ≥ 0`; and there is a light-cone basis `(n₊, n₋)`, with
-the form negative semidefinite on its transverse vectors, in which the target-side system has
-positive plus momentum and the target loses plus momentum, `0 < P'⁺ ≤ P⁺`, and the target-side
-system lies above the two-body threshold `(1 - ξ_LC) M² ≤ M_Y²` at the light-cone fraction
-`ξ_LC = Δ⁺ / P⁺` (`xiLC`). The sign `t ≤ 0` is not a condition: it is a theorem on the region
-(`tMom_nonpos_of_mem_physicalRegion`). -/
+and the target-side system are on shell, `P² = M²` and `P'² = M_Y²`, with the target-side system
+at least as heavy as the target, `M² ≤ M_Y²`; the diffractive system has non-negative invariant
+mass squared `M_X² ≥ 0`; and the target-side and diffractive systems are future-directed: there
+is a light-cone basis `(n₊, n₋)`, with the form negative semidefinite on its transverse vectors,
+in which the light-cone components `P'^±` and `p_X^±` are non-negative. The sign `t ≤ 0` is not a
+condition: it is a theorem on the region (`tMom_nonpos_of_mem_physicalRegion`). -/
 def physicalRegion (g : Bilin V) (M MY : ℝ) : Set (DisKinematics V) :=
-  {K | 0 < K.Q2 g ∧ 0 < g K.p K.q ∧ g K.p K.p = M ^ 2 ∧ MY2 g K = MY ^ 2 ∧ 0 ≤ MX2 g K ∧
-    ∃ L : LightConeBasis g, (∀ w ∈ L.transverse, g w w ≤ 0) ∧ 0 < L.plus K.pPrime ∧
-      L.plus K.pPrime ≤ L.plus K.p ∧ (1 - xiLC L K) * M ^ 2 ≤ MY ^ 2}
+  {K | 0 < K.Q2 g ∧ 0 < g K.p K.q ∧ g K.p K.p = M ^ 2 ∧ MY2 g K = MY ^ 2 ∧ M ^ 2 ≤ MY ^ 2 ∧
+    0 ≤ MX2 g K ∧ ∃ L : LightConeBasis g, (∀ w ∈ L.transverse, g w w ≤ 0) ∧
+      0 ≤ L.plus K.pPrime ∧ 0 ≤ L.minus K.pPrime ∧ 0 ≤ L.plus (pX K) ∧ 0 ≤ L.minus (pX K)}
 
 /-- Membership in the diffractive physical region, condition by condition. -/
 @[simp]
 theorem mem_physicalRegion_iff {M MY : ℝ} {K : DisKinematics V} :
     K ∈ physicalRegion g M MY ↔
-      0 < K.Q2 g ∧ 0 < g K.p K.q ∧ g K.p K.p = M ^ 2 ∧ MY2 g K = MY ^ 2 ∧ 0 ≤ MX2 g K ∧
-        ∃ L : LightConeBasis g, (∀ w ∈ L.transverse, g w w ≤ 0) ∧ 0 < L.plus K.pPrime ∧
-          L.plus K.pPrime ≤ L.plus K.p ∧ (1 - xiLC L K) * M ^ 2 ≤ MY ^ 2 :=
+      0 < K.Q2 g ∧ 0 < g K.p K.q ∧ g K.p K.p = M ^ 2 ∧ MY2 g K = MY ^ 2 ∧ M ^ 2 ≤ MY ^ 2 ∧
+        0 ≤ MX2 g K ∧ ∃ L : LightConeBasis g, (∀ w ∈ L.transverse, g w w ≤ 0) ∧
+          0 ≤ L.plus K.pPrime ∧ 0 ≤ L.minus K.pPrime ∧ 0 ≤ L.plus (pX K) ∧
+            0 ≤ L.minus (pX K) :=
   (Iff.rfl)
 
 /-- **The diffractive region proper**: the events of the physical region satisfying the open
@@ -198,54 +197,80 @@ section Region
 
 variable {M MY : ℝ} {K : DisKinematics V}
 
-/-- **`t ≤ 0` on the physical region**, for a reflexive form: the sign of the momentum transfer
-is a theorem and not a stipulation. In the light-cone basis of the region the light-cone fraction
-satisfies `0 ≤ ξ_LC < 1` (`xiLC_nonneg`, `xiLC_lt_one`), the relative transverse momentum
-transfer is space-like or null, and the target-side system lies above the threshold, so
-`t ≤ tMin M M_Y ξ_LC ≤ 0` (`tMom_nonpos_xiLC`). -/
-theorem tMom_nonpos_of_mem_physicalRegion (hg : g.IsRefl) (hK : K ∈ physicalRegion g M MY) :
+/-- **`t ≤ 0` on the physical region**, for a symmetric form: the sign of the momentum transfer
+is a theorem and not a stipulation. Write `Δ = P - P'`. If `t = Δ² > 0`, then `Δ` is time-like
+and, in the light-cone basis of the region, either future- or past-directed. If it is
+future-directed, then `P'·Δ ≥ 0` (`bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`), so
+`M² = (P' + Δ)² = M_Y² + 2 P'·Δ + t > M_Y²`. If it is past-directed, then `p_X·Δ ≤ 0`, so
+`-Q² = (p_X - Δ)² = M_X² - 2 p_X·Δ + t > 0`. Both contradict the region. -/
+theorem tMom_nonpos_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g M MY) :
     tMom g K ≤ 0 := by
-  obtain ⟨-, -, hM, hMY, -, L, htr, hp', hp'p, hth⟩ := mem_physicalRegion_iff.mp hK
-  have hp : 0 < L.plus K.p := hp'.trans_le hp'p
-  exact tMom_nonpos_xiLC hg L K hp.ne' (xiLC_lt_one L K hp hp') hM hMY
-    (htr _ (deltaLostRelativeTransverse_mem_transverse L K)) (xiLC_nonneg L K hp hp'p) hth
+  obtain ⟨hQ2, -, hM, hMY, hMMY, hMX2, L, htr, hPp, hPm, hXp, hXm⟩ :=
+    mem_physicalRegion_iff.mp hK
+  rw [DisKinematics.Q2_def] at hQ2
+  rw [MY2_def] at hMY
+  rw [MX2_def] at hMX2
+  have hp : K.p = K.pPrime + deltaLost K := by rw [deltaLost_def]; abel
+  have hq : K.q = pX K - deltaLost K := by rw [pX_def]; abel
+  rw [hp] at hM
+  rw [hq] at hQ2
+  simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
+    hg.eq (deltaLost K) K.pPrime, hg.eq (deltaLost K) (pX K)] at hM hQ2
+  rw [tMom_def]
+  by_contra! ht
+  -- `0 < t ≤ 2 Δ⁺ Δ⁻`, so `Δ⁺` and `Δ⁻` are non-zero and of the same sign
+  have hΔ := L.bilinForm_self_eq_two_mul_plus_mul_minus_add hg.isRefl (deltaLost K)
+  have hΔT := htr _ (L.isProj_transverseProj.map_mem (deltaLost K))
+  rcases lt_or_ge 0 (L.plus (deltaLost K)) with hΔp | hΔp
+  · -- `Δ` future-directed: `P'·Δ ≥ 0`
+    have hΔm : 0 ≤ L.minus (deltaLost K) := by nlinarith
+    have := L.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg hg htr (u := K.pPrime)
+      (by rw [hMY]; positivity) hPp hPm ht.le hΔp.le hΔm
+    linarith
+  · -- `Δ` past-directed: `p_X·(-Δ) ≥ 0`
+    have hΔm : L.minus (deltaLost K) ≤ 0 := by nlinarith
+    have := L.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg hg htr (u := pX K)
+      (v := -deltaLost K) hMX2 hXp hXm (by simpa using ht.le) (by simpa using hΔp)
+      (by simpa using hΔm)
+    simp only [map_neg] at this
+    linarith
 
 /-- On the physical region, `t ≤ 0 ≤ M_X²`, so the single condition `t ≤ M_X²` of the
 momentum-fraction bounds holds. -/
-theorem tMom_le_MX2_of_mem_physicalRegion (hg : g.IsRefl) (hK : K ∈ physicalRegion g M MY) :
+theorem tMom_le_MX2_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g M MY) :
     tMom g K ≤ MX2 g K :=
-  (tMom_nonpos_of_mem_physicalRegion hg hK).trans (mem_physicalRegion_iff.mp hK).2.2.2.2.1
+  (tMom_nonpos_of_mem_physicalRegion hg hK).trans (mem_physicalRegion_iff.mp hK).2.2.2.2.2.1
 
 /-- `0 < β` on the physical region. -/
 theorem beta_pos_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g M MY) :
     0 < beta g K :=
-  beta_pos hg K (mem_physicalRegion_iff.mp hK).1 (tMom_le_MX2_of_mem_physicalRegion hg.isRefl hK)
+  beta_pos hg K (mem_physicalRegion_iff.mp hK).1 (tMom_le_MX2_of_mem_physicalRegion hg hK)
 
 /-- `β ≤ 1` on the physical region. -/
 theorem beta_le_one_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g M MY) :
     beta g K ≤ 1 :=
   beta_le_one hg K (mem_physicalRegion_iff.mp hK).1
-    (tMom_le_MX2_of_mem_physicalRegion hg.isRefl hK)
+    (tMom_le_MX2_of_mem_physicalRegion hg hK)
 
 /-- `0 < ξ` on the physical region. -/
 theorem xi_pos_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g M MY) :
     0 < xi g K := by
   obtain ⟨hQ2, hpq, -⟩ := mem_physicalRegion_iff.mp hK
-  exact xi_pos hg K hQ2 hpq (tMom_le_MX2_of_mem_physicalRegion hg.isRefl hK)
+  exact xi_pos hg K hQ2 hpq (tMom_le_MX2_of_mem_physicalRegion hg hK)
 
 /-- `x ≤ ξ` on the physical region. -/
 theorem xBj_le_xi_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g M MY) :
     K.xBj g ≤ xi g K := by
   obtain ⟨hQ2, hpq, -⟩ := mem_physicalRegion_iff.mp hK
-  exact xBj_le_xi hg K hQ2 hpq (tMom_le_MX2_of_mem_physicalRegion hg.isRefl hK)
+  exact xBj_le_xi hg K hQ2 hpq (tMom_le_MX2_of_mem_physicalRegion hg hK)
 
 /-- **The exclusive edge** of the physical region: there `β = 1` exactly when `M_X² = 0` and
 `t = 0`. -/
 theorem beta_eq_one_iff_MX2_eq_zero_and_tMom_eq_zero_of_mem_physicalRegion (hg : g.IsSymm)
     (hK : K ∈ physicalRegion g M MY) : beta g K = 1 ↔ MX2 g K = 0 ∧ tMom g K = 0 := by
-  obtain ⟨hQ2, -, -, -, hMX2, -⟩ := mem_physicalRegion_iff.mp hK
+  obtain ⟨hQ2, -, -, -, -, hMX2, -⟩ := mem_physicalRegion_iff.mp hK
   exact beta_eq_one_iff_MX2_eq_zero_and_tMom_eq_zero hg K hQ2.ne' hMX2
-    (tMom_nonpos_of_mem_physicalRegion hg.isRefl hK)
+    (tMom_nonpos_of_mem_physicalRegion hg hK)
 
 /-- The diffractive region proper is the part of the physical region where `β < 1`: the open
 condition `t < M_X²` removes exactly the exclusive edge `β = 1`. -/
@@ -254,45 +279,19 @@ theorem mem_physicalRegionProper_iff_beta_lt_one (hg : g.IsSymm) :
   rw [mem_physicalRegionProper_iff]
   exact and_congr_right fun hK =>
     (beta_lt_one_iff_tMom_lt_MX2 hg K (mem_physicalRegion_iff.mp hK).1
-      (tMom_le_MX2_of_mem_physicalRegion hg.isRefl hK)).symm
+      (tMom_le_MX2_of_mem_physicalRegion hg hK)).symm
 
 end Region
 
 /-! ### An inhabitant of the physical region -/
 
-/-- The light-cone basis of `gFour` along the third axis, `n₊ = (1/2, 0, 0, 1/2)` and
-`n₋ = (1, 0, 0, -1)`, in which `v⁺ = v⁰ + v³` (`plus_lcFour`). -/
-private def lcFour : LightConeBasis gFour where
-  nPlus := ![1 / 2, 0, 0, 1 / 2]
-  nMinus := ![1, 0, 0, -1]
-  nPlus_nPlus_eq_zero := by simp [gFour_apply]
-  nMinus_nMinus_eq_zero := by simp [gFour_apply]
-  nPlus_nMinus_eq_one := by norm_num [gFour_apply]
-  nMinus_nPlus_eq_one := by norm_num [gFour_apply]
-
-/-- The plus component in `lcFour` is `v⁺ = v⁰ + v³`. -/
-private theorem plus_lcFour (v : Fin 4 → ℝ) : lcFour.plus v = v 0 + v 3 := by
-  simp [LightConeBasis.plus_apply, lcFour, gFour_apply]
-
-/-- `gFour` is negative semidefinite on the transverse vectors of `lcFour`. -/
-private theorem apply_self_nonpos_of_mem_transverse_lcFour :
-    ∀ w ∈ lcFour.transverse, gFour w w ≤ 0 := by
-  intro w hw
-  rw [LightConeBasis.mem_transverse_iff, plus_lcFour, LightConeBasis.minus_apply] at hw
-  simp only [lcFour, gFour_apply] at hw
-  obtain ⟨h1, h2⟩ := hw
-  have h0 : w 0 = 0 := by norm_num at h2; linarith
-  have h3 : w 3 = 0 := by linarith
-  rw [gFour_apply, h0, h3]
-  nlinarith [sq_nonneg (w 1), sq_nonneg (w 2)]
-
 /-- A family of events on `ℝ⁴`, in light-cone components `v^± = v⁰ ± v³` and transverse
 components `(v¹, v²)`, that lies in the physical region for the parameters chosen in
-`exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`: the target `P = (1, M², 0)`, the target-side
-system `P' = (1 - ξ, P'⁻, -D e₂)`, the incoming lepton `k = (c, b, s e₁)` and the
-outgoing lepton `k' = (c, 0, 0)`, so that `q = (0, b, s e₁)` and `Δ = (ξ, M² - P'⁻, D e₂)`. The
-photon has no plus component, `q⁺ = 0`, and its transverse momentum `s e₁` is orthogonal to the
-transverse momentum transfer `D e₂`. -/
+`exists_mem_physicalRegion_and_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`: the target
+`P = (1, M², 0)`, the target-side system `P' = (1 - ξ, P'⁻, -D e₂)`, the incoming lepton
+`k = (c, b, s e₁)` and the outgoing lepton `k' = (c, 0, 0)`, so that `q = (0, b, s e₁)` and
+`Δ = (ξ, M² - P'⁻, D e₂)`. The photon has no plus component, `q⁺ = 0`, and its transverse
+momentum `s e₁` is orthogonal to the transverse momentum transfer `D e₂`. -/
 private def lightConeEvent (M ξ Pm D s b c : ℝ) : DisKinematics (Fin 4 → ℝ) where
   p := ![(1 + M ^ 2) / 2, 0, 0, (1 - M ^ 2) / 2]
   pPrime := ![(1 - ξ + Pm) / 2, 0, -D, (1 - ξ - Pm) / 2]
@@ -393,42 +392,52 @@ private theorem pX_lightConeEvent_zero :
   simp [lightConeEvent, pX_def, deltaLost_def]
   ring
 
-/-- The plus momentum of the target of `lightConeEvent`, `P⁺ = 1`, in the basis `lcFour`. -/
-private theorem plus_p_lightConeEvent :
-    lcFour.plus (lightConeEvent M ξ Pm D s b c).p = 1 := by
-  simp [plus_lcFour, lightConeEvent]
-  ring
-
-/-- The plus momentum of the target-side system of `lightConeEvent`, `P'⁺ = 1 - ξ`, in the basis
-`lcFour`. -/
+/-- The light-cone components of the target-side system of `lightConeEvent` in
+`lightConeBasisFour`: `P'⁺ = 1 - ξ`. -/
 private theorem plus_pPrime_lightConeEvent :
-    lcFour.plus (lightConeEvent M ξ Pm D s b c).pPrime = 1 - ξ := by
-  simp [plus_lcFour, lightConeEvent]
+    lightConeBasisFour.plus (lightConeEvent M ξ Pm D s b c).pPrime = 1 - ξ := by
+  simp [lightConeEvent]
   ring
 
-/-- The light-cone fraction of `lightConeEvent` in the basis `lcFour` is `ξ`. -/
-private theorem xiLC_lightConeEvent : xiLC lcFour (lightConeEvent M ξ Pm D s b c) = ξ := by
-  rw [xiLC_eq_iff _ _ (by rw [plus_p_lightConeEvent]; exact one_ne_zero),
-    plus_p_lightConeEvent, plus_pPrime_lightConeEvent, mul_one]
+/-- The minus component of the target-side system of `lightConeEvent` in `lightConeBasisFour`,
+`P'⁻ / 2`. -/
+private theorem minus_pPrime_lightConeEvent :
+    lightConeBasisFour.minus (lightConeEvent M ξ Pm D s b c).pPrime = Pm / 2 := by
+  simp [lightConeEvent]
+  ring
+
+/-- The plus component of the diffractive system of `lightConeEvent` in `lightConeBasisFour`,
+`p_X⁺ = ξ`. -/
+private theorem plus_pX_lightConeEvent :
+    lightConeBasisFour.plus (pX (lightConeEvent M ξ Pm D s b c)) = ξ := by
+  simp [lightConeEvent, pX_def, deltaLost_def]
+  ring
+
+/-- The minus component of the diffractive system of `lightConeEvent` in `lightConeBasisFour`,
+`p_X⁻ / 2` with `p_X⁻ = b + M² - P'⁻`. -/
+private theorem minus_pX_lightConeEvent :
+    lightConeBasisFour.minus (pX (lightConeEvent M ξ Pm D s b c)) = (b + M ^ 2 - Pm) / 2 := by
+  simp [lightConeEvent, pX_def, deltaLost_def]
+  ring
 
 end LightConeEvent
 
 /-- **The diffractive physical region is inhabited.** On `ℝ⁴` with the Minkowski form `gFour`,
-for every target mass `M`, target-side mass `M_Y`, photon virtuality `Q² > 0`, momentum fraction
-`0 < ξ < 1` above the threshold `(1 - ξ) M² ≤ M_Y²`, diffractive mass `M_X² ≥ 0` and momentum
-transfer `t ≤ tMin M M_Y ξ`, there is an event in `physicalRegion gFour M M_Y` with these values
-of `Q²`, of the invariant `ξ = Δ·q / P·q`, of `t` and of `M_X²`, massless leptons `k² = k'² = 0`,
-and positive energies of `P`, `P'`, `k`, `k'` and `p_X`. The event is built in the frame where
-`q⁺ = 0`, so that its `ξ` is also its light-cone fraction `Δ⁺ / P⁺`. -/
-theorem exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq {M MY Q2 ξ t mX2 : ℝ} (hQ2 : 0 < Q2)
-    (hξ0 : 0 < ξ) (hξ1 : ξ < 1) (hth : (1 - ξ) * M ^ 2 ≤ MY ^ 2) (hmX2 : 0 ≤ mX2)
+for every target mass `M` and target-side mass `M_Y` with `M² ≤ M_Y²`, photon virtuality
+`Q² > 0`, momentum fraction `0 < ξ < 1`, diffractive mass `M_X² ≥ 0` and momentum transfer
+`t ≤ tMin M M_Y ξ`, there is an event in `physicalRegion gFour M M_Y` with these values of `Q²`,
+of the invariant `ξ = Δ·q / P·q`, of `t` and of `M_X²`, massless leptons `k² = k'² = 0`, and
+positive energies of `P`, `P'`, `k`, `k'` and `p_X`. -/
+theorem exists_mem_physicalRegion_and_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq {M MY Q2 ξ t mX2 : ℝ}
+    (hMMY : M ^ 2 ≤ MY ^ 2) (hQ2 : 0 < Q2) (hξ0 : 0 < ξ) (hξ1 : ξ < 1) (hmX2 : 0 ≤ mX2)
     (ht : t ≤ tMin M MY ξ) :
     ∃ K ∈ physicalRegion gFour M MY,
       K.Q2 gFour = Q2 ∧ xi gFour K = ξ ∧ tMom gFour K = t ∧ MX2 gFour K = mX2 ∧
       gFour K.k K.k = 0 ∧ gFour K.kPrime K.kPrime = 0 ∧
       0 < K.p 0 ∧ 0 < K.pPrime 0 ∧ 0 < K.k 0 ∧ 0 < K.kPrime 0 ∧ 0 < pX K 0 := by
   have h1ξ : 0 < 1 - ξ := sub_pos.mpr hξ1
-  have ht0 : t ≤ 0 := ht.trans (tMin_nonpos_of_one_sub_mul_sq_le_sq hξ0.le hξ1.le hth)
+  have ht0 : t ≤ 0 := ht.trans (tMin_nonpos_of_one_sub_mul_sq_le_sq hξ0.le hξ1.le
+    (by nlinarith [sq_nonneg M]))
   -- The parameters of `lightConeEvent`: `D² = (1 - ξ) (tMin - t)`, `s² = Q²`,
   -- `ξ b = Q² + M_X² - t`, `c b = Q²` and `P'⁻ = M_Y² + ξ M² - t`.
   obtain ⟨D, hD2⟩ : ∃ D : ℝ, D ^ 2 = (1 - ξ) * (tMin M MY ξ - t) :=
@@ -461,13 +470,17 @@ theorem exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq {M MY Q2 ξ t mX2 : ℝ} (
     linear_combination hXm - hs2
   have hmem : lightConeEvent M ξ Pm D s b c ∈ physicalRegion gFour M MY := by
     rw [mem_physicalRegion_iff, hQ2K, apply_p_q_lightConeEvent, MY2_lightConeEvent, hMX2K, hMY]
-    refine ⟨hQ2, by positivity, apply_p_p_lightConeEvent .., rfl, hmX2, lcFour,
-      apply_self_nonpos_of_mem_transverse_lcFour, ?_, ?_, ?_⟩
+    refine ⟨hQ2, by positivity, apply_p_p_lightConeEvent .., rfl, hMMY, hmX2,
+      lightConeBasisFour, fun _ => gFour_self_nonpos_of_mem_transverse_lightConeBasisFour, ?_, ?_,
+      ?_, ?_⟩
     · rw [plus_pPrime_lightConeEvent]
-      exact h1ξ
-    · rw [plus_pPrime_lightConeEvent, plus_p_lightConeEvent]
-      linarith
-    · rwa [xiLC_lightConeEvent]
+      exact h1ξ.le
+    · rw [minus_pPrime_lightConeEvent]
+      positivity
+    · rw [plus_pX_lightConeEvent]
+      exact hξ0.le
+    · rw [minus_pX_lightConeEvent]
+      positivity
   refine ⟨_, hmem, hQ2K, xi_lightConeEvent M ξ Pm D s b c hb.ne', htK, hMX2K, ?_,
     apply_kPrime_kPrime_lightConeEvent .., ?_, ?_, ?_, ?_, ?_⟩
   · -- `k² = 0`
@@ -489,19 +502,20 @@ theorem exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq {M MY Q2 ξ t mX2 : ℝ} (
     rw [pX_lightConeEvent_zero]
     positivity
 
-/-- **The diffractive region proper is non-empty** for every `Q² > 0` and every `0 < ξ < 1` above
-the threshold `(1 - ξ) M² ≤ M_Y²`, in particular for every `0 < ξ < 1` when `M² ≤ M_Y²`: on `ℝ⁴`
-with the Minkowski form `gFour`, some event of `physicalRegionProper gFour M M_Y` has these values
-of `Q²` and `ξ`. -/
-theorem exists_mem_physicalRegionProper_and_Q2_eq_and_xi_eq {M MY Q2 ξ : ℝ} (hQ2 : 0 < Q2)
-    (hξ0 : 0 < ξ) (hξ1 : ξ < 1) (hth : (1 - ξ) * M ^ 2 ≤ MY ^ 2) :
+/-- **The diffractive region proper is non-empty** for every `Q² > 0` and every `0 < ξ < 1`: on
+`ℝ⁴` with the Minkowski form `gFour`, for every target mass `M` and target-side mass `M_Y` with
+`M² ≤ M_Y²`, some event of `physicalRegionProper gFour M M_Y` has these values of `Q²` and `ξ`. -/
+theorem exists_mem_physicalRegionProper_and_Q2_eq_and_xi_eq {M MY Q2 ξ : ℝ}
+    (hMMY : M ^ 2 ≤ MY ^ 2) (hQ2 : 0 < Q2) (hξ0 : 0 < ξ) (hξ1 : ξ < 1) :
     ∃ K ∈ physicalRegionProper gFour M MY, K.Q2 gFour = Q2 ∧ xi gFour K = ξ := by
   -- take `M_X² = 1` and `t = tMin M M_Y ξ ≤ 0 < M_X²`
   obtain ⟨K, hK, hQ2K, hξK, htK, hMX2K, -⟩ :=
-    exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq hQ2 hξ0 hξ1 hth zero_le_one le_rfl
+    exists_mem_physicalRegion_and_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq hMMY hQ2 hξ0 hξ1
+      zero_le_one le_rfl
   refine ⟨K, mem_physicalRegionProper_iff.mpr ⟨hK, ?_⟩, hQ2K, hξK⟩
   rw [htK, hMX2K]
-  linarith [tMin_nonpos_of_one_sub_mul_sq_le_sq hξ0.le hξ1.le hth]
+  linarith [tMin_nonpos_of_one_sub_mul_sq_le_sq hξ0.le hξ1.le
+    (show (1 - ξ) * M ^ 2 ≤ MY ^ 2 by nlinarith [sq_nonneg M])]
 
 end Kinematics
 end Diffractive

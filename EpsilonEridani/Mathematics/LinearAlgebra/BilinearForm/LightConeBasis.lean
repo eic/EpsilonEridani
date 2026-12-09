@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
+public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Projection
 
@@ -93,6 +94,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
   `v⁺ ≠ 0`.
 * `LightConeBasis.isSelfAdjoint_transverseProj`: for a reflexive form the transverse projector is
   self-adjoint.
+* `LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`: over an ordered field, for a
+  symmetric form negative semidefinite on the transverse subspace, two causal vectors with
+  non-negative light-cone components have a non-negative scalar product.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
 * `LightConeBasis.transverseEps_transverseProj_left`,
   `LightConeBasis.transverseEps_transverseProj_right`: the transverse antisymmetric tensor only
@@ -535,6 +539,52 @@ theorem exists_plus_eq_and_transverseProj_eq_and_bilinForm_self_eq [NeZero (2 : 
   ring
 
 end Field
+
+/-! ### Future-directed causal vectors -/
+
+section Ordered
+
+variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
+  [Module K V] {B : BilinForm K V} (L : LightConeBasis B)
+
+/-- The Cauchy–Schwarz inequality on the transverse subspace of a symmetric form that is negative
+semidefinite there: `(a · b)² ≤ (a · a)(b · b)` for transverse `a`, `b`. -/
+theorem sq_bilinForm_le_mul_of_mem_transverse (hB : B.IsSymm)
+    (htr : ∀ w ∈ L.transverse, B w w ≤ 0) {a b : V} (ha : a ∈ L.transverse)
+    (hb : b ∈ L.transverse) : B a b ^ 2 ≤ B a a * B b b := by
+  have h := discrim_le_zero (a := -B b b) (b := -(2 * B a b)) (c := -B a a) fun x => by
+    have hx := htr (a + x • b) (L.transverse.add_mem ha (L.transverse.smul_mem x hb))
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+      hB.eq b a] at hx
+    linarith
+  rw [discrim] at h
+  linarith
+
+/-- **Two future-directed causal vectors have a non-negative scalar product.** For a symmetric
+form that is negative semidefinite on the transverse subspace, if `u · u ≥ 0` and `v · v ≥ 0` and
+the light-cone components `u⁺`, `u⁻`, `v⁺`, `v⁻` are non-negative, then `u · v ≥ 0`. -/
+theorem bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg (hB : B.IsSymm)
+    (htr : ∀ w ∈ L.transverse, B w w ≤ 0) {u v : V} (hu : 0 ≤ B u u) (hup : 0 ≤ L.plus u)
+    (hum : 0 ≤ L.minus u) (hv : 0 ≤ B v v) (hvp : 0 ≤ L.plus v) (hvm : 0 ≤ L.minus v) :
+    0 ≤ B u v := by
+  have ha := L.isProj_transverseProj.map_mem u
+  have hb := L.isProj_transverseProj.map_mem v
+  have hcs := L.sq_bilinForm_le_mul_of_mem_transverse hB htr ha hb
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB.isRefl] at hu hv
+  rw [L.bilinForm_eq_plus_mul_minus_add hB.isRefl]
+  -- `(u_T · v_T)² ≤ (u_T²)(v_T²) ≤ (2 u⁺ u⁻)(2 v⁺ v⁻) ≤ (u⁺ v⁻ + u⁻ v⁺)²`
+  have hprod : B (L.transverseProj u) (L.transverseProj u) *
+      B (L.transverseProj v) (L.transverseProj v) ≤
+        2 * L.plus u * L.minus u * (2 * L.plus v * L.minus v) := by
+    rw [← neg_mul_neg]
+    exact mul_le_mul (by linarith) (by linarith) (neg_nonneg.mpr (htr _ hb)) (by positivity)
+  have hS : 0 ≤ L.plus u * L.minus v + L.minus u * L.plus v := by positivity
+  have hsq : B (L.transverseProj u) (L.transverseProj v) ^ 2 ≤
+      (L.plus u * L.minus v + L.minus u * L.plus v) ^ 2 := by
+    nlinarith [sq_nonneg (L.plus u * L.minus v - L.minus u * L.plus v)]
+  linarith [(abs_le_of_sq_le_sq' hsq hS).1]
+
+end Ordered
 
 /-! ### The transverse antisymmetric tensor -/
 

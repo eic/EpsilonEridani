@@ -59,9 +59,8 @@ metric that is negative semidefinite on transverse vectors and admits a space-li
 vector, the momentum transfers compatible with the target-side constraints (`P`, `P'² = M_Y²`,
 `ξ < 1`) are exactly `t ≤ tMin M M_Y ξ` (`Kinematics.setOf_tMom_eq_Iic_tMin`); the photon-side
 mass `M_X² ≥ 0` is not imposed there. The separate construction
-`Kinematics.exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`, on `ℝ⁴` with the Minkowski form,
-prescribes the invariant `ξ = Δ·q / P·q` with `0 < ξ < 1` above the threshold
-`(1 - ξ) M² ≤ M_Y²` (in its `q⁺ = 0` frame also the light-cone fraction of that event),
+`Kinematics.exists_mem_physicalRegion_and_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`, on `ℝ⁴` with
+the Minkowski form, for `M² ≤ M_Y²` prescribes the invariant `ξ = Δ·q / P·q` with `0 < ξ < 1`,
 `M_X² ≥ 0` and any `t ≤ tMin M M_Y ξ`; it does not prescribe the light-cone fraction of a given
 basis. In the target-elastic case
 `M_Y = M` the boundary reduces to `tMinElastic M ξ` (`tMin_self`), which is the boundary

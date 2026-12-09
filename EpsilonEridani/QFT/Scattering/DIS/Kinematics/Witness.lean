@@ -5,6 +5,7 @@ Authors: Joseph Tooby-Smith, Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 
 /-!
@@ -14,6 +15,9 @@ public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 directions, and `Kinematics.Witness.gFour` is the `+---` Minkowski form on `ℝ⁴`, one time and
 three space directions, both in the `Kinematics` sign convention. They are the concrete forms
 on which the DIS tensor, polarized-kinematics and jet-frame witnesses are evaluated.
+`Kinematics.Witness.lightConeBasisFour` is the light-cone basis of `gFour` along the third axis,
+with `v⁺ = v⁰ + v³` and `v⁻ = (v⁰ - v³) / 2`; `gFour` is negative semidefinite on its transverse
+vectors, which are those with `v⁰ = v³ = 0`.
 -/
 
 public section
@@ -63,6 +67,49 @@ def gFour : Bilin (Fin 4 → ℝ) :=
 /-- `gFour` is symmetric, as a metric must be. -/
 lemma gFour_isSymm : gFour.IsSymm :=
   Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isSymm_diagonal _)
+
+/-- The light-cone basis of `gFour` along the third axis, `n₊ = (1/2, 0, 0, 1/2)` and
+`n₋ = (1, 0, 0, -1)`, in which `v⁺ = v⁰ + v³` (`plus_lightConeBasisFour`) and
+`v⁻ = (v⁰ - v³) / 2` (`minus_lightConeBasisFour`). -/
+noncomputable def lightConeBasisFour : LinearMap.BilinForm.LightConeBasis gFour where
+  nPlus := ![1 / 2, 0, 0, 1 / 2]
+  nMinus := ![1, 0, 0, -1]
+  nPlus_nPlus_eq_zero := by simp
+  nMinus_nMinus_eq_zero := by simp
+  nPlus_nMinus_eq_one := by norm_num
+  nMinus_nPlus_eq_one := by norm_num
+
+/-- The plus component in `lightConeBasisFour` is `v⁺ = v⁰ + v³`. -/
+@[simp]
+lemma plus_lightConeBasisFour (v : Fin 4 → ℝ) : lightConeBasisFour.plus v = v 0 + v 3 := by
+  simp [LinearMap.BilinForm.LightConeBasis.plus_apply, lightConeBasisFour]
+
+/-- The minus component in `lightConeBasisFour` is `v⁻ = (v⁰ - v³) / 2`. -/
+@[simp]
+lemma minus_lightConeBasisFour (v : Fin 4 → ℝ) :
+    lightConeBasisFour.minus v = (v 0 - v 3) / 2 := by
+  simp [LinearMap.BilinForm.LightConeBasis.minus_apply, lightConeBasisFour]
+  ring
+
+/-- The transverse vectors of `lightConeBasisFour` are those with `v⁰ = v³ = 0`. -/
+lemma mem_transverse_lightConeBasisFour_iff {v : Fin 4 → ℝ} :
+    v ∈ lightConeBasisFour.transverse ↔ v 0 = 0 ∧ v 3 = 0 := by
+  rw [LinearMap.BilinForm.LightConeBasis.mem_transverse_iff, plus_lightConeBasisFour,
+    minus_lightConeBasisFour]
+  constructor
+  · rintro ⟨h1, h2⟩
+    constructor <;> linarith
+  · rintro ⟨h0, h3⟩
+    rw [h0, h3]
+    norm_num
+
+/-- `gFour` is negative semidefinite on the transverse vectors of `lightConeBasisFour`,
+`v · v = -(v¹)² - (v²)²`. -/
+lemma gFour_self_nonpos_of_mem_transverse_lightConeBasisFour {v : Fin 4 → ℝ}
+    (hv : v ∈ lightConeBasisFour.transverse) : gFour v v ≤ 0 := by
+  obtain ⟨h0, h3⟩ := mem_transverse_lightConeBasisFour_iff.mp hv
+  rw [gFour_apply, h0, h3]
+  nlinarith [sq_nonneg (v 1), sq_nonneg (v 2)]
 
 end Witness
 
