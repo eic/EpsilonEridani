@@ -17,9 +17,9 @@ divergence when `F` takes every value below `F b`, witnessed by a right inverse 
 
 ## Main results
 
-* `EpsilonEridani.tendsto_integral_atBot_atTop_of_hasDerivAt`: the integral `∫_t^b f` tends to
-  `+∞` as `t → -∞`, for a non-negative `f` whose primitive below `b` has a right inverse below
-  `F b` with values below `b`.
+* `EpsilonEridani.tendsto_integral_atBot_atTop_of_hasDerivAt_of_rightInvOn`: the integral
+  `∫_t^b f` tends to `+∞` as `t → -∞`, for a non-negative `f` whose primitive `F` below `b` has a
+  right inverse (`Set.RightInvOn`) on `Iio (F b)` with values below `b`.
 
 Nothing in this file is physics-specific.
 -/
@@ -35,9 +35,9 @@ variable {f F g : ℝ → ℝ} {b : ℝ}
 /-- **The integral diverges for a primitive taking every value below `F b`.** For a function `f`
 non-negative with primitive `F` below `b`, and `g` a right inverse of `F` below `F b` with values
 below `b`, the integral `∫_t^b f` tends to `+∞` as `t` falls. -/
-theorem tendsto_integral_atBot_atTop_of_hasDerivAt (hf0 : ∀ t ≤ b, 0 ≤ f t)
+theorem tendsto_integral_atBot_atTop_of_hasDerivAt_of_rightInvOn (hf0 : ∀ t ≤ b, 0 ≤ f t)
     (hF : ∀ t ≤ b, HasDerivAt F (f t) t) (hgb : ∀ y < F b, g y ≤ b)
-    (hg : ∀ y < F b, F (g y) = y) :
+    (hg : RightInvOn g F (Iio (F b))) :
     Tendsto (fun t => ∫ s in t..b, f s) atBot atTop := by
   have hmono : MonotoneOn F (Iic b) :=
     monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iic b)
@@ -48,7 +48,7 @@ theorem tendsto_integral_atBot_atTop_of_hasDerivAt (hf0 : ∀ t ≤ b, 0 ≤ f t
     have hy : min M (F b - 1) < F b := (min_le_right _ _).trans_lt (by linarith)
     refine ⟨g (min M (F b - 1)), fun s hs => ?_⟩
     calc F s ≤ F (g (min M (F b - 1))) := hmono (hs.trans (hgb _ hy)) (hgb _ hy) hs
-      _ = min M (F b - 1) := hg _ hy
+      _ = min M (F b - 1) := hg hy
       _ ≤ M := min_le_left _ _
   refine (tendsto_atTop_add_const_left atBot (F b) (tendsto_neg_atBot_atTop.comp hbot)).congr'
     ((eventually_le_atBot b).mono fun t ht => ?_)

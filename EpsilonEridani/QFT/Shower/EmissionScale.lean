@@ -291,13 +291,15 @@ theorem isQuantileFunction_emissionCDF_of_hasDerivAt (hK0 : ∀ t ≤ T, 0 < K t
 and positive with primitive `Γ` below the hard scale, and `g` a right inverse of `Γ` below `Γ T`
 with values below `T`, the sampler `u ↦ g (Γ T + log u)` on `[0, 1]` with Lebesgue measure has
 law `emissionLaw K T`. The divergence of the integrated kernel is not assumed: it follows from
-`Γ` taking every value below `Γ T` (`tendsto_integral_atBot_atTop_of_hasDerivAt`). -/
+`Γ` taking every value below `Γ T`
+(`EpsilonEridani.tendsto_integral_atBot_atTop_of_hasDerivAt_of_rightInvOn`). -/
 theorem hasLaw_emissionLaw_of_hasDerivAt (hK : ContinuousOn K (Iic T)) (hK0 : ∀ t ≤ T, 0 < K t)
     (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t) (hgT : ∀ y < Γ T, g y ≤ T)
     (hg : ∀ y < Γ T, Γ (g y) = y) :
     HasLaw (fun u => g (Γ T + Real.log u)) (emissionLaw K T) (volume.restrict (Icc (0 : ℝ) 1)) :=
   hasLaw_emissionLaw_of_isQuantileFunction hK (fun t ht => (hK0 t ht).le)
-    (tendsto_integral_atBot_atTop_of_hasDerivAt (fun t ht => (hK0 t ht).le) hΓ hgT hg)
+    (tendsto_integral_atBot_atTop_of_hasDerivAt_of_rightInvOn (fun t ht => (hK0 t ht).le) hΓ hgT
+      hg)
     (isQuantileFunction_emissionCDF_of_hasDerivAt hK0 hΓ hgT hg)
 
 /-! ### The constant kernel
