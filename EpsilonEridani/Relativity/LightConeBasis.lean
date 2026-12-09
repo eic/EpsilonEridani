@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 
 /-!
@@ -32,6 +33,20 @@ four dimensions (`finrank_transverse_minkowskiProduct_eq_two`). This is the kine
 transverse-momentum-dependent and higher-twist factorisation: transverse momenta `k_T` are the
 transverse parts of momenta with respect to such a basis.
 
+The transverse antisymmetric tensor `ε_{T μν} = ε_{μνρσ} n₊^ρ n₋^σ` of a light-cone basis of
+Minkowski space, with its second index raised, has components
+`(ε_T u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)` (`transverseEpsRaise_minkowskiProduct_apply`) and pairs as
+`⟪ε_T u, v⟫ₘ = ε_T(u, v) = ε(u, v, n₊, n₋)` (`minkowskiProduct_transverseEpsRaise`). In four
+dimensions, built from the volume form `EpsilonEridani.minkowskiVolumeForm` (`ε^{0123} = +1`,
+`EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm`), it squares to minus the
+transverse projector, `ε_T^{μν} ε_{Tν}{}^{ρ} = -g_T^{μρ}`
+(`transverseEpsRaise_minkowskiVolumeForm_comp_self_apply`): it is a
+rotation by a right angle of the transverse plane. For an alternating four-form with another
+normalisation `c = ε(e₀, e₁, e₂, e₃)` the square is `-c²` times the projector
+(`transverseEpsRaise_minkowskiProduct_comp_self`), so the identity is insensitive to the sign
+convention chosen for the Levi-Civita tensor. This is the tensor in which the T-odd structures of
+transverse-momentum-dependent distributions are written.
+
 ## Main definitions
 
 * `LightConeBasis.minkowskiAxis i`: the standard light-cone basis `(n₊, n₋)`, `n± = (e₀ ± eᵢ)/√2`,
@@ -51,6 +66,15 @@ transverse parts of momenta with respect to such a basis.
   Minkowski space the transverse projector of any light-cone basis has rank `d - 1`.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_eq_two`: in four-dimensional Minkowski
   space the transverse projector has rank two.
+* `LightConeBasis.transverseEpsRaise_minkowskiProduct_apply`: the components
+  `(ε_T u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)` of the raised transverse antisymmetric tensor.
+* `LightConeBasis.minkowskiProduct_transverseEpsRaise`: its characteristic property
+  `⟪ε_T u, v⟫ₘ = ε_T(u, v)`.
+* `LightConeBasis.transverseEpsRaise_minkowskiVolumeForm_comp_self_apply`,
+  `LightConeBasis.transverseEpsRaise_minkowskiVolumeForm_comp_self`: the transverse antisymmetric
+  tensor squares to minus the transverse projector, `ε_T ∘ ε_T = -g_T`.
+* `LightConeBasis.transverseEpsRaise_minkowskiProduct_comp_self`: for an alternating four-form
+  with normalisation `c = ε(e₀, e₁, e₂, e₃)`, the square is `-c²` times the transverse projector.
 
 ## References
 
@@ -203,6 +227,81 @@ theorem finrank_transverse_minkowskiProduct_eq_two
     finrank ℝ L.transverse = 2 := by
   have h := L.finrank_transverse_minkowskiProduct_add_one_eq
   omega
+
+/-! ### The transverse antisymmetric tensor -/
+
+section TransverseEps
+
+open EpsilonEridani (nondegenerate_toBilinForm_minkowskiProduct
+  minkowskiVolumeForm minkowskiVolumeForm_bilinMapRaise_comp_self_apply)
+
+/-- The raised transverse antisymmetric tensor of Minkowski space in components, for any
+alternating four-form `ε`: `(E u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)`. -/
+theorem transverseEpsRaise_minkowskiProduct_apply
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (ε : Vector d [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (u : Vector d) (μ : Fin 1 ⊕ Fin d) :
+    L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct u μ =
+      minkowskiMatrix μ μ * ε ![u, basis μ, L.nPlus, L.nMinus] := by
+  rw [transverseEpsRaise_def, AlternatingMap.bilinMapRaise_minkowskiProduct_apply]
+
+/-- The characteristic property of the raised transverse antisymmetric tensor of Minkowski space,
+stated with the Minkowski product: `⟪E u, v⟫ₘ = ε_T(u, v)`, which `transverseEps_apply` unfolds to
+`ε(u, v, n₊, n₋)`. The right-hand side is kept as `transverseEps`, so that `simp` goes on to use its
+alternation and vanishing lemmas. -/
+@[simp]
+theorem minkowskiProduct_transverseEpsRaise
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (ε : Vector d [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (u v : Vector d) :
+    ⟪L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct u, v⟫ₘ =
+      L.transverseEps ε u v := by
+  rw [transverseEpsRaise_def, AlternatingMap.minkowskiProduct_bilinMapRaise, transverseEps_def]
+
+variable (L : LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
+
+/-- The transverse antisymmetric tensor of Minkowski space squares to minus the transverse
+projector, `ε_T^{μν} ε_{Tν}{}^{ρ} = -g_T^{μρ}`. -/
+@[simp]
+theorem transverseEpsRaise_minkowskiVolumeForm_comp_self_apply
+    (u : Vector 3) :
+    L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct
+      (L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct u) =
+      -L.transverseProj u := by
+  simp only [transverseEpsRaise_def, minkowskiVolumeForm_bilinMapRaise_comp_self_apply,
+    minkowskiProduct_nPlus_eq_minus, minkowskiProduct_nMinus_eq_plus, minus_nPlus_eq_zero,
+    plus_nMinus_eq_zero, minus_nMinus_eq_one, transverseProj_apply]
+  module
+
+/-- The transverse antisymmetric tensor of Minkowski space squares to minus the transverse
+projector, as an identity of endomorphisms: `ε_T ∘ ε_T = -g_T`. -/
+theorem transverseEpsRaise_minkowskiVolumeForm_comp_self :
+    L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct ∘ₗ
+      L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct =
+      -L.transverseProj :=
+  LinearMap.ext (L.transverseEpsRaise_minkowskiVolumeForm_comp_self_apply)
+
+/-- For any alternating four-form `ε` on four-dimensional Minkowski space, with normalisation
+`c = ε(e₀, e₁, e₂, e₃)`, the raised transverse antisymmetric tensor squares to `-c²` times the
+transverse projector. In particular the square does not depend on the sign convention for `ε`. -/
+theorem transverseEpsRaise_minkowskiProduct_comp_self_apply
+    (ε : Vector 3 [⋀^Fin 4]→ₗ[ℝ] ℝ) (u : Vector 3) :
+    L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct
+      (L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct u) =
+      -(ε basisFin4 ^ 2) • L.transverseProj u := by
+  obtain ⟨c, rfl⟩ : ∃ c : ℝ, ε = c • minkowskiVolumeForm := ⟨_, ε.eq_smul_minkowskiVolumeForm⟩
+  simp only [transverseEpsRaise_smul, LinearMap.smul_apply, map_smul,
+    transverseEpsRaise_minkowskiVolumeForm_comp_self_apply, smul_apply,
+    EpsilonEridani.minkowskiVolumeForm_basisFin4_eq_neg_one]
+  module
+
+/-- For any alternating four-form `ε` on four-dimensional Minkowski space, with normalisation
+`c = ε(e₀, e₁, e₂, e₃)`, `E ∘ E = -c² g_T`; for the volume form, `c = -1` and `ε_T ∘ ε_T = -g_T`. -/
+theorem transverseEpsRaise_minkowskiProduct_comp_self (ε : Vector 3 [⋀^Fin 4]→ₗ[ℝ] ℝ) :
+    L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct ∘ₗ
+      L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct =
+      -(ε basisFin4 ^ 2) • L.transverseProj :=
+  LinearMap.ext (L.transverseEpsRaise_minkowskiProduct_comp_self_apply ε)
+
+end TransverseEps
 
 end LightConeBasis
 
