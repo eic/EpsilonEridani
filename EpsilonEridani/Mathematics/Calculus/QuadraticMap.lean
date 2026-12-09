@@ -42,7 +42,9 @@ theorem hasDerivAt_comp (Q : QuadraticMap 𝕜 E F) {c : 𝕜 → E} {c' : E} {t
   let B := Q.toBilin (Module.finBasis 𝕜 E)
   let B' : E →L[𝕜] E →L[𝕜] F :=
     LinearMap.toContinuousLinearMap (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ B)
-  have hB (x y : E) : B' x y = B x y := rfl
+  have hB (x y : E) : B' x y = B x y := by
+    simp only [B', LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp, Function.comp_apply,
+      LinearEquiv.coe_coe]
   have hQ (x : E) : Q x = B x x := by
     rw [← LinearMap.BilinMap.toQuadraticMap_apply, toQuadraticMap_toBilin]
   have h := (HasFDerivAt.comp_hasDerivAt t B'.hasFDerivAt hc).clm_apply hc
