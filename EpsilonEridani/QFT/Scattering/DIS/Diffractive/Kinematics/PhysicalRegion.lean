@@ -40,7 +40,7 @@ the part of the region where `β < 1` (`mem_physicalRegionProper_iff_beta_lt_one
 
 The region is inhabited: `exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq` exhibits, on `ℝ⁴` with
 the Minkowski form `Kinematics.Witness.gFour`, for every target mass `M`, target-side mass `M_Y`,
-`Q² > 0`, `0 < ξ < 1`, `M_X² ≥ 0` and `t ≤ 0` below the boundary `tMin M M_Y ξ`, an event of
+`Q² > 0`, `0 < ξ < 1`, `M_X² ≥ 0` and `t ≤ 0` with `t ≤ tMin M M_Y ξ`, an event of
 `physicalRegion gFour M_Y` with exactly these invariants, an on-shell target `P² = M²`, massless
 leptons, and positive energies of `P`, `P'`, `k`, `k'` and `p_X`. In particular the region proper
 is non-empty for every `Q² > 0` and every `0 < ξ < 1`
@@ -235,13 +235,14 @@ end Region
 
 /-! ### An inhabitant of the physical region -/
 
-/-- The event on `ℝ⁴` that inhabits the physical region, in light-cone components
-`v^± = v⁰ ± v³` and transverse components `(v¹, v²)`: the target `P = (1, M², 0)`, the
-target-side system `P' = (1 - ξ, P'⁻, -D e₂)`, the incoming lepton `k = (c, b, s e₁)` and the
+/-- A family of events on `ℝ⁴`, in light-cone components `v^± = v⁰ ± v³` and transverse
+components `(v¹, v²)`, that lies in the physical region for the parameters chosen in
+`exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`: the target `P = (1, M², 0)`, the target-side
+system `P' = (1 - ξ, P'⁻, -D e₂)`, the incoming lepton `k = (c, b, s e₁)` and the
 outgoing lepton `k' = (c, 0, 0)`, so that `q = (0, b, s e₁)` and `Δ = (ξ, M² - P'⁻, D e₂)`. The
 photon has no plus component, `q⁺ = 0`, and its transverse momentum `s e₁` is orthogonal to the
 transverse momentum transfer `D e₂`. -/
-def lightConeEvent (M ξ Pm D s b c : ℝ) : DisKinematics (Fin 4 → ℝ) where
+private def lightConeEvent (M ξ Pm D s b c : ℝ) : DisKinematics (Fin 4 → ℝ) where
   p := ![(1 + M ^ 2) / 2, 0, 0, (1 - M ^ 2) / 2]
   pPrime := ![(1 - ξ + Pm) / 2, 0, -D, (1 - ξ - Pm) / 2]
   k := ![(c + b) / 2, s, 0, (c - b) / 2]
@@ -254,68 +255,89 @@ section LightConeEvent
 variable (M ξ Pm D s b c : ℝ)
 
 /-- The target of `lightConeEvent` is on shell, `P² = M²`. -/
-theorem apply_p_p_lightConeEvent :
+private theorem apply_p_p_lightConeEvent :
     gFour (lightConeEvent M ξ Pm D s b c).p (lightConeEvent M ξ Pm D s b c).p = M ^ 2 := by
   simp [lightConeEvent, gFour_apply]
   ring
 
 /-- The incoming lepton of `lightConeEvent` has `k² = c b - s²`. -/
-theorem apply_k_k_lightConeEvent :
+private theorem apply_k_k_lightConeEvent :
     gFour (lightConeEvent M ξ Pm D s b c).k (lightConeEvent M ξ Pm D s b c).k =
       c * b - s ^ 2 := by
   simp [lightConeEvent, gFour_apply]
   ring
 
 /-- The outgoing lepton of `lightConeEvent` is massless, `k'² = 0`. -/
-theorem apply_kPrime_kPrime_lightConeEvent :
+private theorem apply_kPrime_kPrime_lightConeEvent :
     gFour (lightConeEvent M ξ Pm D s b c).kPrime (lightConeEvent M ξ Pm D s b c).kPrime = 0 := by
   simp [lightConeEvent, gFour_apply]
 
 /-- `P·q = q⁻ P⁺ / 2 = b / 2` for `lightConeEvent`. -/
-theorem apply_p_q_lightConeEvent :
+private theorem apply_p_q_lightConeEvent :
     gFour (lightConeEvent M ξ Pm D s b c).p (lightConeEvent M ξ Pm D s b c).q = b / 2 := by
   simp [lightConeEvent, gFour_apply]
   ring
 
 /-- `Δ·q = q⁻ Δ⁺ / 2 = ξ b / 2` for `lightConeEvent`. -/
-theorem apply_deltaLost_q_lightConeEvent :
+private theorem apply_deltaLost_q_lightConeEvent :
     gFour (deltaLost (lightConeEvent M ξ Pm D s b c)) (lightConeEvent M ξ Pm D s b c).q =
       ξ * b / 2 := by
   simp [lightConeEvent, deltaLost_def, gFour_apply]
   ring
 
 /-- The photon virtuality of `lightConeEvent` is `Q² = s²`. -/
-theorem Q2_lightConeEvent : (lightConeEvent M ξ Pm D s b c).Q2 gFour = s ^ 2 := by
+private theorem Q2_lightConeEvent : (lightConeEvent M ξ Pm D s b c).Q2 gFour = s ^ 2 := by
   simp [lightConeEvent, DisKinematics.Q2_def, gFour_apply]
   ring
 
 /-- For `b ≠ 0`, the invariant momentum fraction of `lightConeEvent` is the light-cone fraction
 `ξ = Δ⁺ / P⁺`. -/
-theorem xi_lightConeEvent {b : ℝ} (hb : b ≠ 0) : xi gFour (lightConeEvent M ξ Pm D s b c) = ξ := by
+private theorem xi_lightConeEvent (hb : b ≠ 0) :
+    xi gFour (lightConeEvent M ξ Pm D s b c) = ξ := by
   rw [xi_def, apply_p_q_lightConeEvent, apply_deltaLost_q_lightConeEvent]
   field_simp
 
 /-- The momentum transfer of `lightConeEvent` is `t = Δ⁺ Δ⁻ + Δ_T² = ξ (M² - P'⁻) - D²`. -/
-theorem tMom_lightConeEvent :
+private theorem tMom_lightConeEvent :
     tMom gFour (lightConeEvent M ξ Pm D s b c) = ξ * (M ^ 2 - Pm) - D ^ 2 := by
   simp [lightConeEvent, tMom_def, deltaLost_def, gFour_apply]
   ring
 
 /-- The diffractive mass of `lightConeEvent` is `M_X² = ξ p_X⁻ - s² - D²`, with
 `p_X⁻ = b + M² - P'⁻`. -/
-theorem MX2_lightConeEvent :
+private theorem MX2_lightConeEvent :
     MX2 gFour (lightConeEvent M ξ Pm D s b c) = ξ * (b + M ^ 2 - Pm) - s ^ 2 - D ^ 2 := by
   simp [lightConeEvent, MX2_def, pX_def, deltaLost_def, gFour_apply]
   ring
 
 /-- The target-side mass of `lightConeEvent` is `M_Y² = (1 - ξ) P'⁻ - D²`. -/
-theorem MY2_lightConeEvent :
+private theorem MY2_lightConeEvent :
     MY2 gFour (lightConeEvent M ξ Pm D s b c) = (1 - ξ) * Pm - D ^ 2 := by
   simp [lightConeEvent, MY2_def, gFour_apply]
   ring
 
+/-- The energy of the target of `lightConeEvent`, `P⁰ = (1 + M²) / 2`. -/
+private theorem p_lightConeEvent_zero :
+    (lightConeEvent M ξ Pm D s b c).p 0 = (1 + M ^ 2) / 2 := by
+  simp [lightConeEvent]
+
+/-- The energy of the target-side system of `lightConeEvent`, `P'⁰ = (1 - ξ + P'⁻) / 2`. -/
+private theorem pPrime_lightConeEvent_zero :
+    (lightConeEvent M ξ Pm D s b c).pPrime 0 = (1 - ξ + Pm) / 2 := by
+  simp [lightConeEvent]
+
+/-- The energy of the incoming lepton of `lightConeEvent`, `k⁰ = (c + b) / 2`. -/
+private theorem k_lightConeEvent_zero :
+    (lightConeEvent M ξ Pm D s b c).k 0 = (c + b) / 2 := by
+  simp [lightConeEvent]
+
+/-- The energy of the outgoing lepton of `lightConeEvent`, `k'⁰ = c / 2`. -/
+private theorem kPrime_lightConeEvent_zero :
+    (lightConeEvent M ξ Pm D s b c).kPrime 0 = c / 2 := by
+  simp [lightConeEvent]
+
 /-- The energy of the diffractive system of `lightConeEvent`, `p_X⁰ = (ξ + p_X⁻) / 2`. -/
-theorem pX_lightConeEvent_zero :
+private theorem pX_lightConeEvent_zero :
     pX (lightConeEvent M ξ Pm D s b c) 0 = (ξ + (b + M ^ 2 - Pm)) / 2 := by
   simp [lightConeEvent, pX_def, deltaLost_def]
   ring
@@ -324,10 +346,11 @@ end LightConeEvent
 
 /-- **The diffractive physical region is inhabited.** On `ℝ⁴` with the Minkowski form `gFour`,
 for every target mass `M`, target-side mass `M_Y`, photon virtuality `Q² > 0`, momentum fraction
-`0 < ξ < 1`, diffractive mass `M_X² ≥ 0` and momentum transfer `t ≤ 0` below the boundary
-`tMin M M_Y ξ`, there is an event in `physicalRegion gFour M_Y` with these values of `Q²`, `ξ`,
-`t` and `M_X²`, an on-shell target `P² = M²`, massless leptons `k² = k'² = 0`, and positive
-energies of `P`, `P'`, `k`, `k'` and `p_X`. The event is a `lightConeEvent`. -/
+`0 < ξ < 1`, diffractive mass `M_X² ≥ 0` and momentum transfer `t` with `t ≤ 0` and
+`t ≤ tMin M M_Y ξ`, there is an event in `physicalRegion gFour M_Y` with these values of `Q²`, of
+the invariant `ξ = Δ·q / P·q`, of `t` and of `M_X²`, an on-shell target `P² = M²`, massless
+leptons `k² = k'² = 0`, and positive energies of `P`, `P'`, `k`, `k'` and `p_X`. The event is
+built in the frame where `q⁺ = 0`, so that its `ξ` is also its light-cone fraction `Δ⁺ / P⁺`. -/
 theorem exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq {M MY Q2 ξ t mX2 : ℝ} (hQ2 : 0 < Q2)
     (hξ0 : 0 < ξ) (hξ1 : ξ < 1) (hmX2 : 0 ≤ mX2) (ht0 : t ≤ 0) (ht : t ≤ tMin M MY ξ) :
     ∃ K ∈ physicalRegion gFour MY,
@@ -369,22 +392,22 @@ theorem exists_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq {M MY Q2 ξ t mX2 : ℝ} (
     rw [mem_physicalRegion_iff, hQ2K, apply_p_q_lightConeEvent, MY2_lightConeEvent, hMX2K, htK,
       hMY]
     exact ⟨hQ2, by positivity, rfl, hmX2, ht0⟩
-  refine ⟨_, hmem, hQ2K, xi_lightConeEvent _ _ _ _ _ _ hb.ne', htK, hMX2K,
+  refine ⟨_, hmem, hQ2K, xi_lightConeEvent M ξ Pm D s b c hb.ne', htK, hMX2K,
     apply_p_p_lightConeEvent .., ?_, apply_kPrime_kPrime_lightConeEvent .., ?_, ?_, ?_, ?_, ?_⟩
   · -- `k² = 0`
     rw [apply_k_k_lightConeEvent]
     linear_combination hcb - hs2
   · -- `P⁰ = (1 + M²) / 2 > 0`
-    simp only [lightConeEvent, Matrix.cons_val_zero]
+    rw [p_lightConeEvent_zero]
     positivity
   · -- `P'⁰ = (1 - ξ + P'⁻) / 2 > 0`
-    simp only [lightConeEvent, Matrix.cons_val_zero]
+    rw [pPrime_lightConeEvent_zero]
     linarith
   · -- `k⁰ = (c + b) / 2 > 0`
-    simp only [lightConeEvent, Matrix.cons_val_zero]
+    rw [k_lightConeEvent_zero]
     linarith
   · -- `k'⁰ = c / 2 > 0`
-    simp only [lightConeEvent, Matrix.cons_val_zero]
+    rw [kPrime_lightConeEvent_zero]
     linarith
   · -- `p_X⁰ = (ξ + p_X⁻) / 2 > 0`
     rw [pX_lightConeEvent_zero]
