@@ -113,8 +113,10 @@ theorem emissionLaw_def (K : ℝ → ℝ) (T : ℝ) :
 
 /-- The Sudakov factor below the hard scale `T`, and `1` above it. This is the distribution
 function of `emissionLaw K T` when the kernel is continuous and non-negative below `T` and its
-integral diverges as the scale falls (`emissionLaw_Iic`, `cdf_emissionLaw`); otherwise the law
-is defective. The kernel above `T` does not enter. -/
+integral diverges as the scale falls (`emissionLaw_Iic`, `cdf_emissionLaw`). If the integrated
+kernel instead converges, so that the Sudakov factor tends to a limit `L` at `-∞`, the law is
+defective, with total mass `1 - L` (`emissionLaw_Iic_of_le`). The kernel above `T` does not
+enter. -/
 noncomputable def emissionCDF (K : ℝ → ℝ) (T : ℝ) (x : ℝ) : ℝ := sudakov K (min x T) T
 
 /-- The value of `emissionCDF` at every scale: the Sudakov factor from the scale, capped at the
@@ -260,7 +262,7 @@ variable {Γ g : ℝ → ℝ}
 
 /-- A primitive of a kernel non-negative below the hard scale is monotone below the hard
 scale. -/
-theorem monotoneOn_Iic_of_hasDerivAt (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
+theorem monotoneOn_Iic_of_hasDerivAt_nonneg (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
     (hK0 : ∀ t ≤ T, 0 ≤ K t) : MonotoneOn Γ (Iic T) :=
   monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iic T)
     (fun t ht => (hΓ t ht).continuousAt.continuousWithinAt)
@@ -269,7 +271,7 @@ theorem monotoneOn_Iic_of_hasDerivAt (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
 
 /-- A primitive of a kernel positive below the hard scale is strictly monotone below the hard
 scale. -/
-theorem strictMonoOn_Iic_of_hasDerivAt (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
+theorem strictMonoOn_Iic_of_hasDerivAt_pos (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
     (hK0 : ∀ t ≤ T, 0 < K t) : StrictMonoOn Γ (Iic T) :=
   strictMonoOn_of_hasDerivWithinAt_pos (convex_Iic T)
     (fun t ht => (hΓ t ht).continuousAt.continuousWithinAt)
@@ -278,7 +280,7 @@ theorem strictMonoOn_Iic_of_hasDerivAt (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t
 
 /-- A kernel non-negative below the hard scale, with a primitive there, is integrable between
 every scale below the hard scale and the hard scale. -/
-theorem intervalIntegrable_of_hasDerivAt (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
+theorem intervalIntegrable_of_hasDerivAt_nonneg (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
     (hK0 : ∀ t ≤ T, 0 ≤ K t) {t : ℝ} (ht : t ≤ T) : IntervalIntegrable K volume t T :=
   intervalIntegral.intervalIntegrable_deriv_of_nonneg
     (fun s hs => (hΓ s ((uIcc_of_le ht ▸ hs).2)).continuousAt.continuousWithinAt)
@@ -292,7 +294,7 @@ theorem tendsto_integral_atBot_atTop_of_hasDerivAt (hK0 : ∀ t ≤ T, 0 ≤ K t
     (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t) (hgT : ∀ y < Γ T, g y ≤ T)
     (hg : ∀ y < Γ T, Γ (g y) = y) :
     Tendsto (fun t => ∫ s in t..T, K s) atBot atTop := by
-  have hmono := monotoneOn_Iic_of_hasDerivAt hΓ hK0
+  have hmono := monotoneOn_Iic_of_hasDerivAt_nonneg hΓ hK0
   have hbot : Tendsto Γ atBot atBot := tendsto_atBot_atBot.2 fun M => by
     have hy : min M (Γ T - 1) < Γ T := (min_le_right _ _).trans_lt (by linarith)
     refine ⟨g (min M (Γ T - 1)), fun s hs => ?_⟩
@@ -303,7 +305,7 @@ theorem tendsto_integral_atBot_atTop_of_hasDerivAt (hK0 : ∀ t ≤ T, 0 ≤ K t
     ((eventually_le_atBot T).mono fun t ht => ?_)
   dsimp only [Function.comp_apply]
   rw [← sub_eq_add_neg, intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun s hs => hΓ s ((uIcc_of_le ht ▸ hs).2)) (intervalIntegrable_of_hasDerivAt hΓ hK0 ht)]
+    (fun s hs => hΓ s ((uIcc_of_le ht ▸ hs).2)) (intervalIntegrable_of_hasDerivAt_nonneg hΓ hK0 ht)]
 
 /-- **The scale sampler `Γ⁻¹(Γ T + log u)` inverts the Sudakov distribution function.** For a
 kernel `K` positive with primitive `Γ` below the hard scale, and `g` a right inverse of `Γ` below
@@ -312,7 +314,7 @@ theorem isQuantileFunction_emissionCDF_of_hasDerivAt (hK0 : ∀ t ≤ T, 0 < K t
     (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t) (hgT : ∀ y < Γ T, g y ≤ T)
     (hg : ∀ y < Γ T, Γ (g y) = y) :
     IsQuantileFunction (emissionCDF K T) (fun u => g (Γ T + Real.log u)) := by
-  have hmono := strictMonoOn_Iic_of_hasDerivAt hΓ hK0
+  have hmono := strictMonoOn_Iic_of_hasDerivAt_pos hΓ hK0
   refine isQuantileFunction_iff.2 fun u hu x => ?_
   have hy : Γ T + Real.log u < Γ T := by linarith [Real.log_neg hu.1 hu.2]
   rcases le_or_gt T x with hx | hx
@@ -320,7 +322,7 @@ theorem isQuantileFunction_emissionCDF_of_hasDerivAt (hK0 : ∀ t ≤ T, 0 < K t
     exact iff_of_true ((hgT _ hy).trans hx) hu.2.le
   · rw [← hmono.le_iff_le (hgT _ hy) hx.le, hg _ hy, emissionCDF_of_le hx.le,
       sudakov_eq_of_hasDerivAt (fun s hs => hΓ s ((uIcc_of_le hx.le ▸ hs).2))
-        (intervalIntegrable_of_hasDerivAt hΓ (fun t ht => (hK0 t ht).le) hx.le),
+        (intervalIntegrable_of_hasDerivAt_nonneg hΓ (fun t ht => (hK0 t ht).le) hx.le),
       ← Real.log_le_iff_le_exp hu.1]
     constructor <;> intro h <;> linarith
 
