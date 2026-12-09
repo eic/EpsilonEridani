@@ -22,6 +22,11 @@ declaration order, the file contains:
 
 * the expansion of the square of a difference, `⟪u - v, u - v⟫ₘ = ⟪u, u⟫ₘ - 2 ⟪u, v⟫ₘ + ⟪v, v⟫ₘ`
   (`minkowskiProduct_sub_self`), companion to `Lorentz.Vector.minkowskiProduct_add_self`;
+* the symmetry of the Minkowski product as a bilinear form
+  (`EpsilonEridani.isSymm_toBilinForm_minkowskiProduct`), the witness that supplies the `IsRefl`
+  hypothesis of the reflexive-form results about light-cone bases in
+  `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis`, and the symmetry
+  hypothesis of the polarization identity below;
 * the product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`
   (`minkowskiProduct_add_sub_eq`), and, for two vectors `u`, `v` on a common shell
   `⟪u, u⟫ₘ = ⟪v, v⟫ₘ = m`, the products in terms of `⟪v - u, v - u⟫ₘ`:
@@ -81,11 +86,7 @@ declaration order, the file contains:
   kinematics;
 * in at least two spatial dimensions, the existence of two vectors on the mass shell with
   prescribed energies above the mass and a prescribed angle between their spatial parts
-  (`exists_massShell_pair_angle_eq`);
-* the symmetry of the Minkowski product as a bilinear form
-  (`isSymm_toBilinForm_minkowskiProduct`), the witness that supplies the `IsRefl` hypothesis of
-  the reflexive-form results about light-cone bases in
-  `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis`.
+  (`exists_massShell_pair_angle_eq`).
 -/
 
 public section
@@ -104,6 +105,13 @@ lemma minkowskiProduct_sub_self {d : ℕ} (u v : Vector d) :
   simp only [map_sub, _root_.sub_apply]
   rw [minkowskiProduct_symm v u]
   ring
+
+/-- The Minkowski product is a symmetric bilinear form; in particular the reflexivity hypothesis
+of `LightConeBasis.bilinForm_eq_plus_mul_minus_add` and
+`LightConeBasis.isSelfAdjoint_transverseProj` holds for it (via `IsSymm.isRefl`). -/
+theorem _root_.EpsilonEridani.isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
+    (minkowskiProduct (d := d)).toBilinForm.IsSymm :=
+  ⟨minkowskiProduct_symm⟩
 
 /-! ### Two vectors of equal Minkowski square
 
@@ -124,7 +132,7 @@ lemma minkowskiProduct_add_sub_eq (u v : Vector d) :
   rw [minkowskiProduct_symm (u + v) (v - u)]
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     (minkowskiProduct (d := d)).toBilinForm.apply_sub_left_add_right
-      (⟨minkowskiProduct_symm⟩) u v
+      EpsilonEridani.isSymm_toBilinForm_minkowskiProduct u v
 
 /-- For two vectors on a common shell `⟪u, u⟫ₘ = ⟪v, v⟫ₘ = m`, their product is
 `⟪u, v⟫ₘ = m - ⟪v - u, v - u⟫ₘ / 2`. -/
@@ -384,12 +392,5 @@ lemma exists_massShell_pair_angle_eq {d : ℕ} (hd : 2 ≤ d) {m E E' θ : ℝ} 
     linear_combination -hP'sq
   · rw [hps, hp's, angle_smul_left_of_pos _ _ hP, angle_smul_right_of_pos _ _ hP']
     simp [angle, hu₀, he₀, hu, Real.arccos_cos h0 hπ]
-
-/-- The Minkowski product is a symmetric bilinear form; in particular the reflexivity hypothesis
-of `LightConeBasis.bilinForm_eq_plus_mul_minus_add` and
-`LightConeBasis.isSelfAdjoint_transverseProj` holds for it (via `IsSymm.isRefl`). -/
-theorem isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
-    (minkowskiProduct (d := d)).toBilinForm.IsSymm :=
-  ⟨minkowskiProduct_symm⟩
 
 end EpsilonEridani
