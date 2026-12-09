@@ -193,11 +193,13 @@ theorem isCollinearExactOn_pScheme (hg : g.IsSymm) :
 /-! ### The `E₀` scheme -/
 
 /-- The `E₀` scheme relative to the frame `F`: the merged pseudojet of `a` and `b` has the energy
-of `a + b` and the direction of its spatial part, rescaled to have spatial norm equal to the
-energy, so for a Minkowski form it is massless when `a + b` has a nonzero spatial part. When the sum
-has spatial norm zero the rescaling factor is `0` by Lean's convention for division by zero, and
-the merge returns the energy component of `a + b` alone, a pseudojet at rest that is massive when
-its energy is nonzero. -/
+of `a + b` and, as its spatial part, the spatial part of `a + b` multiplied by the ratio of the
+energy of `a + b` to its spatial norm. When the sum has a nonzero spatial part, the merged
+pseudojet has spatial norm equal to the absolute value of the energy of `a + b`, with its
+direction reversed when that energy is negative, and for a Minkowski form it is massless. When
+the sum has spatial norm zero the rescaling factor is `0` by Lean's convention for division by
+zero, and the merge returns the energy component of `a + b` alone, a pseudojet at rest that is
+massive when its energy is nonzero. -/
 def e0Scheme : RecombinationScheme V where
   merge a b := (F.energy (a + b) / Real.sqrt (g F.n F.n)) • F.n +
     (F.energy (a + b) / F.spatialNorm (a + b)) • F.spatialPart (a + b)
