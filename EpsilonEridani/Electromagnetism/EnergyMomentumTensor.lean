@@ -5,13 +5,15 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Calculus.QuadraticMap
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Physlib.Relativity.MinkowskiMatrix
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Matrix.Normed
+import TauCeti.Analysis.Calculus.FDeriv.QuadraticMap
 
 /-!
 # The energy-momentum tensor of a field strength
@@ -72,7 +74,8 @@ a statement about `F` and `G` at one point.
   `T_{00} = (1/2) Σ_i F_{0i}² + (1/4) Σ_{ij} F_{ij}²` of an antisymmetric field strength, which
   is non-negative (`maxwellTensor_minkowski_inl_inl_nonneg`).
 * `hasDerivAt_maxwellTensor_apply`: the derivative of the tensor along a differentiable family of
-  field strengths is `maxwellTensorDeriv`, by the chain rule `QuadraticMap.hasDerivAt_comp`.
+  field strengths is `maxwellTensorDeriv`, by the chain rule for the Fréchet derivative
+  `QuadraticMap.hasFDerivAt` (from TauCeti).
 * `tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi`: under the Bianchi identity the
   trace term and the `F g⁻¹ Gᵀ` term of the variation have the same divergence.
 * `tensorDivergence_maxwellTensorDeriv`: for an antisymmetric `F`, the divergence of the
@@ -236,8 +239,8 @@ lemma forceDensity_def {R : Type*} [CommRing R] (g F : Matrix n n R) (J : n → 
 
 /-- The energy-momentum tensor of a differentiable family of field strengths is differentiable,
 with derivative the variation `maxwellTensorDeriv` in the direction of the derivative of the
-family. Derivatives are taken entry by entry. This is the chain rule
-`QuadraticMap.hasDerivAt_comp` for the quadratic map `maxwellTensor g`. -/
+family. Derivatives are taken entry by entry. This is the chain rule applied to the Fréchet
+derivative `QuadraticMap.hasFDerivAt` of the quadratic map `maxwellTensor g`. -/
 theorem hasDerivAt_maxwellTensor_apply (g : Matrix n n ℝ) {c : ℝ → Matrix n n ℝ}
     {c' : Matrix n n ℝ} {t : ℝ} (hc : ∀ i j, HasDerivAt (fun s => c s i j) (c' i j) t)
     (μ ν : n) :
@@ -247,7 +250,10 @@ theorem hasDerivAt_maxwellTensor_apply (g : Matrix n n ℝ) {c : ℝ → Matrix 
   -- is by definition `n → n → ℝ`, and the elementwise norm is by definition the norm of that
   -- function type, so `hasDerivAt_pi` applies twice in each direction
   open scoped Matrix.Norms.Elementwise in
-  have h := (maxwellTensor g).hasDerivAt_comp (hasDerivAt_pi.2 fun i => hasDerivAt_pi.2 (hc i))
+  have h := ((maxwellTensor g).hasFDerivAt (c t)).comp_hasDerivAt t
+    (hasDerivAt_pi.2 fun i => hasDerivAt_pi.2 (hc i))
+  simp only [Function.comp_def, LinearMap.coe_toContinuousLinearMap',
+    QuadraticMap.polarBilin_apply_apply] at h
   exact hasDerivAt_pi.1 (hasDerivAt_pi.1 h μ) ν
 
 omit [DecidableEq n] in

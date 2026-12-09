@@ -9,7 +9,7 @@ public import EpsilonEridani.Electromagnetism.EnergyMomentumTensor
 public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
-import EpsilonEridani.Mathematics.Calculus.Matrix
+import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
 import Mathlib.Algebra.CharP.Invertible
 
 /-!

@@ -5,7 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
+public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 
@@ -24,10 +27,17 @@ as codomain, so the statement is about the product topology on matrices. As in
 (`Matrix.Norms.Operator`) is installed locally inside the proof only; it induces the product
 topology, and no matrix norm appears in the statement.
 
+Derivatives of a matrix path can also be taken entry by entry, with entries in any normed
+space `F` over `𝕜`. Antisymmetry is preserved: the entrywise derivatives of a family of
+antisymmetric matrices form an antisymmetric matrix, as used for derivatives of tensors with two
+antisymmetric lower indices, such as field strengths.
+
 ## Main results
 
 - `HasDerivAt.mulVec_const`: a differentiable (possibly rectangular) matrix path `M` applied to
   a fixed vector `v` has derivative `M' *ᵥ v`.
+- `Matrix.transpose_eq_neg_of_hasDerivAt`, `Matrix.transpose_eq_neg_of_hasLineDerivAt`: the
+  entrywise derivatives of an antisymmetric family of matrices are antisymmetric.
 -/
 
 public section
@@ -53,3 +63,30 @@ theorem HasDerivAt.mulVec_const {n : Type*} [Finite m] [Fintype n] [NormedRing �
     simp only [L, LinearMap.mkContinuous_apply, LinearMap.flip_apply, mulVecBilin_apply]
   have h := L.hasFDerivAt.comp_hasDerivAt t hM
   simpa only [Function.comp_def, hL] using h
+
+namespace Matrix
+
+open Filter Topology
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The entrywise derivative of a differentiable family of matrices that are antisymmetric near
+the point is antisymmetric. -/
+theorem transpose_eq_neg_of_hasDerivAt {n : Type*} {c : 𝕜 → Matrix n n F} {t : 𝕜}
+    (hc : ∀ᶠ s in 𝓝 t, (c s)ᵀ = -c s) {d : Matrix n n F}
+    (h : ∀ i j, HasDerivAt (fun s => c s i j) (d i j) t) : dᵀ = -d := by
+  ext i j
+  have e : (fun s => c s j i) =ᶠ[𝓝 t] fun s => -c s i j :=
+    hc.mono fun s hs => apply_eq_neg_of_transpose_eq_neg hs i j
+  rw [transpose_apply, Matrix.neg_apply]
+  exact (h j i).unique ((h i j).fun_neg.congr_of_eventuallyEq e)
+
+/-- The entrywise line derivatives of a field of matrices that are antisymmetric along the line
+near the point are antisymmetric. -/
+theorem transpose_eq_neg_of_hasLineDerivAt {E n : Type*} [AddCommGroup E] [Module 𝕜 E]
+    {X : E → Matrix n n F} {x v : E} (hX : ∀ᶠ s in 𝓝 (0 : 𝕜), (X (x + s • v))ᵀ = -X (x + s • v))
+    {d : Matrix n n F} (h : ∀ i j, HasLineDerivAt 𝕜 (fun y => X y i j) (d i j) x v) : dᵀ = -d :=
+  -- `HasLineDerivAt` is by definition `HasDerivAt` along the line `t ↦ x + t • v`.
+  transpose_eq_neg_of_hasDerivAt hX fun i j => h i j
+
+end Matrix
