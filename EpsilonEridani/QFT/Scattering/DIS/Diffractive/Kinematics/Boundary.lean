@@ -81,6 +81,12 @@ theorem le_tMin_iff (M MY xiLC t : ℝ) :
     t ≤ tMin M MY xiLC ↔ xiLC * (MY ^ 2 - (1 - xiLC) * M ^ 2) / (1 - xiLC) ≤ -t := by
   rw [← neg_tMin, neg_le_neg_iff]
 
+/-- The boundary with its denominator cleared, `(1 - ξ) tMin M M_Y ξ = -ξ (M_Y² - (1 - ξ) M²)`,
+away from the pole `ξ = 1`. -/
+theorem one_sub_mul_tMin (M MY : ℝ) {xiLC : ℝ} (h : xiLC ≠ 1) :
+    (1 - xiLC) * tMin M MY xiLC = -(xiLC * (MY ^ 2 - (1 - xiLC) * M ^ 2)) := by
+  rw [tMin_def, mul_div_cancel₀ _ (sub_ne_zero.mpr h.symm)]
+
 /-- At vanishing momentum loss `ξ = 0` the boundary degenerates to `t = 0` for every final mass. -/
 @[simp]
 theorem tMin_xiLC_zero (M MY : ℝ) : tMin M MY 0 = 0 := by
