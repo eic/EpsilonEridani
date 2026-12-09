@@ -23,8 +23,8 @@ do so they need a frame: relative to a frame `F` with energy `E` and spatial par
 
 For a symmetric `g` that is nonpositive on the spatial part of the sum, as for a Minkowski form,
 the `p`-scheme pseudojet is massless (`Frame.apply_pScheme_merge_self_eq_zero`). The `E₀`-scheme
-pseudojet is massless only when `g` is negative on the spatial part of the sum, which for a
-Minkowski form means that the sum has a nonzero spatial part
+pseudojet is massless when `g` is negative on the spatial part of the sum, which for a Minkowski
+form means that the sum has a nonzero spatial part
 (`Frame.apply_e0Scheme_merge_self_eq_zero`). When the sum is at rest, the `E₀` scheme returns the
 sum itself, which is massive as soon as its energy is nonzero
 (`Frame.Witness.e0Scheme_merge_backToBack_restFrameWit`).
@@ -51,18 +51,21 @@ spatial norm), so the `p` scheme is
 collinear exact on the massless momenta of nonnegative energy (`Frame.isCollinearExactOn_pScheme`)
 and the `E₀` scheme on the momenta of positive energy equal to their spatial norm
 (`Frame.isCollinearExactOn_e0Scheme_of_spatialNorm_eq_energy`), in particular on the massless ones
-(`Frame.isCollinearExactOn_e0Scheme`). The safety
-of the observables built from the merged pseudojets then goes through the positive homogeneity
-and the frame rather than through additivity:
+(`Frame.isCollinearExactOn_e0Scheme`); these sets are closed under positive rescaling, as the
+schemes are positively homogeneous. The safety of the observables built from the merged pseudojets
+then goes through this exactness relative to the frame
+(`RecombinationScheme.isCollinearExactOn_of_merge_eq_add`) rather than through additivity:
 
 * an observable unchanged when a pair of parallel massless momenta is replaced by its merged
   pseudojet is invariant under the collinear splittings of every massless momentum of positive
   energy (`Frame.apply_smul_cons_one_sub_smul_cons_of_pScheme`,
   `Frame.apply_smul_cons_one_sub_smul_cons_of_e0Scheme`);
-* on a finite-dimensional `V`, the merge map is continuous (`Frame.continuous_pScheme_merge`,
-  `Frame.continuousAt_e0Scheme_merge`), so an observable that absorbs a soft momentum by merging it
-  into a massless pseudojet of positive energy has the infrared limit at that pseudojet
-  (`Frame.tendsto_cons_of_pScheme_merge`, `Frame.tendsto_cons_of_e0Scheme_merge`).
+* on a finite-dimensional `V`, the `p`-scheme merge is continuous (`Frame.continuous_pScheme_merge`)
+  and the `E₀`-scheme merge is continuous wherever the sum has nonzero spatial norm
+  (`Frame.continuousAt_e0Scheme_merge`), so an observable that absorbs a soft momentum by merging
+  it into a pseudojet of spatial norm equal to its energy, positive for `E₀` (for a symmetric `g`,
+  a massless pseudojet of nonnegative, respectively positive, energy), has the infrared limit at
+  that pseudojet (`Frame.tendsto_cons_of_pScheme_merge`, `Frame.tendsto_cons_of_e0Scheme_merge`).
 
 ## References
 
@@ -222,8 +225,8 @@ theorem spatialNorm_e0Scheme_merge {a b : V} (h : F.spatialNorm (a + b) ≠ 0) :
     spatialNorm_spatialPart]
   simp [abs_div, abs_of_nonneg (F.spatialNorm_nonneg _), h]
 
-/-- For a symmetric `g` that is negative on the spatial part of the sum, as for a Minkowski form,
-the `E₀`-scheme pseudojet is massless. -/
+/-- For a symmetric `g` that is negative on the spatial part of the sum, as for a Minkowski form
+when the sum has a nonzero spatial part, the `E₀`-scheme pseudojet is massless. -/
 theorem apply_e0Scheme_merge_self_eq_zero (hg : g.IsSymm) {a b : V}
     (hs : g (F.spatialPart (a + b)) (F.spatialPart (a + b)) < 0) :
     g (F.e0Scheme.merge a b) (F.e0Scheme.merge a b) = 0 := by
@@ -245,8 +248,8 @@ theorem apply_e0Scheme_merge_self_eq_zero (hg : g.IsSymm) {a b : V}
 when the spatial norm of the sum equals its energy. -/
 theorem e0Scheme_merge_eq_add_iff {a b : V} (h : F.spatialNorm (a + b) ≠ 0) :
     F.e0Scheme.merge a b = a + b ↔ F.spatialNorm (a + b) = F.energy (a + b) := by
-  have hsp : F.spatialPart (a + b) ≠ 0 := fun h0 => h (by
-    rw [← spatialNorm_spatialPart, h0, spatialNorm_zero])
+  have hsp : F.spatialPart (a + b) ≠ 0 := fun h0 =>
+    h (F.spatialNorm_eq_zero_of_spatialPart_eq_zero h0)
   refine ⟨fun hm => ?_, fun hE => F.eq_of_energy_eq_of_spatialPart_eq ?_ ?_⟩
   · have hs := congrArg F.spatialPart hm
     rw [spatialPart_e0Scheme_merge] at hs
@@ -282,7 +285,7 @@ theorem isAdditive_e0Scheme_iff : F.e0Scheme.IsAdditive ↔ ∀ p : V, F.spatial
     rcases hs with (hs | hs) | hs
     · exact (Real.sqrt_pos.2 F.timelike).ne' hs
     · exact hp hs
-    · exact hp (by rw [← spatialNorm_spatialPart, hs, spatialNorm_zero])
+    · exact hp (F.spatialNorm_eq_zero_of_spatialPart_eq_zero hs)
   · simp only [e0Scheme_merge, h, div_zero, zero_smul, add_zero, map_add, add_div, add_smul]
     abel
 
@@ -356,10 +359,12 @@ section Continuity
 
 variable [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V]
 
+/-- The canonical module topology makes addition continuous. -/
+private local instance : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
+
 /-- On a finite-dimensional momentum space with its canonical topology, merging a fixed pseudojet
 by the `p` scheme is continuous in the other momentum. -/
 theorem continuous_pScheme_merge (a : V) : Continuous (F.pScheme.merge a) := by
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
   have ha : Continuous fun b : V => a + b := continuous_const_add a
   exact (((F.continuous_spatialNorm.comp ha).div_const _).smul continuous_const).add
     ((IsModuleTopology.continuous_of_linearMap F.spatialPart).comp ha)
@@ -369,7 +374,6 @@ theorem continuous_pScheme_merge (a : V) : Continuous (F.pScheme.merge a) := by
 spatial norm. -/
 theorem continuousAt_e0Scheme_merge {a b : V} (h : F.spatialNorm (a + b) ≠ 0) :
     ContinuousAt (F.e0Scheme.merge a) b := by
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
   have ha : Continuous fun b : V => a + b := continuous_const_add a
   have hE := (IsModuleTopology.continuous_of_linearMap F.energy).comp ha
   exact (((hE.div_const _).smul continuous_const).continuousAt).add
@@ -378,31 +382,33 @@ theorem continuousAt_e0Scheme_merge {a b : V} (h : F.spatialNorm (a + b) ≠ 0) 
 
 variable [TopologicalSpace X]
 
-/-- For a symmetric `g`, an observable `J` that near `p = 0` absorbs the added momentum `p` by
-merging it, in the `p` scheme, into a massless pseudojet `a` of nonnegative energy, and that is
+/-- An observable `J` that near `p = 0` absorbs the added momentum `p` by merging it, in the `p`
+scheme, into a pseudojet `a` of spatial norm equal to its energy (for a symmetric `g`, a massless
+pseudojet of nonnegative energy, by `Frame.spatialNorm_eq_energy_of_massless`), and that is
 continuous at `a`, tends to `J (a ::ₘ t)` as `p` tends to `0`. -/
-theorem tendsto_cons_of_pScheme_merge (hg : g.IsSymm) {J : Multiset V → X} {a : V}
-    {t : Multiset V} (ha : g a a = 0) (hE : 0 ≤ F.energy a)
+theorem tendsto_cons_of_pScheme_merge {J : Multiset V → X} {a : V}
+    {t : Multiset V} (ha : F.spatialNorm a = F.energy a)
     (hJc : ContinuousAt (fun v : V => J (v ::ₘ t)) a)
     (hJ : ∀ᶠ p : V in 𝓝 0, J (p ::ₘ a ::ₘ t) = J (F.pScheme.merge a p ::ₘ t)) :
     Tendsto (fun p : V => J (p ::ₘ a ::ₘ t)) (𝓝 0) (𝓝 (J (a ::ₘ t))) :=
   RecombinationScheme.tendsto_cons_of_merge_zero
-    ((F.isCollinearExactOn_pScheme hg).merge_zero_right ⟨ha, hE⟩)
+    ((F.pScheme_merge_eq_add_iff.2 (by rwa [add_zero])).trans (add_zero a))
     (F.continuous_pScheme_merge a).continuousAt hJc hJ
 
-/-- For a symmetric `g`, an observable `J` that near `p = 0` absorbs the added momentum `p` by
-merging it, in the `E₀` scheme, into a massless pseudojet `a` of positive energy, and that is
+/-- An observable `J` that near `p = 0` absorbs the added momentum `p` by merging it, in the `E₀`
+scheme, into a pseudojet `a` of positive energy equal to its spatial norm (for a symmetric `g`, a
+massless pseudojet of positive energy, by `Frame.spatialNorm_eq_energy_of_massless`), and that is
 continuous at `a`, tends to `J (a ::ₘ t)` as `p` tends to `0`. -/
-theorem tendsto_cons_of_e0Scheme_merge (hg : g.IsSymm) {J : Multiset V → X} {a : V}
-    {t : Multiset V} (ha : g a a = 0) (hE : 0 < F.energy a)
+theorem tendsto_cons_of_e0Scheme_merge {J : Multiset V → X} {a : V}
+    {t : Multiset V} (ha : F.spatialNorm a = F.energy a) (hE : 0 < F.energy a)
     (hJc : ContinuousAt (fun v : V => J (v ::ₘ t)) a)
     (hJ : ∀ᶠ p : V in 𝓝 0, J (p ::ₘ a ::ₘ t) = J (F.e0Scheme.merge a p ::ₘ t)) :
     Tendsto (fun p : V => J (p ::ₘ a ::ₘ t)) (𝓝 0) (𝓝 (J (a ::ₘ t))) := by
   have hn : F.spatialNorm (a + 0) ≠ 0 := by
-    rw [add_zero, F.spatialNorm_eq_energy_of_massless hg ha hE.le]
+    rw [add_zero, ha]
     exact hE.ne'
   exact RecombinationScheme.tendsto_cons_of_merge_zero
-    ((F.isCollinearExactOn_e0Scheme hg).merge_zero_right ⟨ha, hE⟩)
+    (((F.e0Scheme_merge_eq_add_iff hn).2 (by rwa [add_zero])).trans (add_zero a))
     (F.continuousAt_e0Scheme_merge hn) hJc hJ
 
 end Continuity

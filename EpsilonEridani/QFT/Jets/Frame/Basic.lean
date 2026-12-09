@@ -274,6 +274,11 @@ theorem spatialNorm_eq_abs_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p 
     F.spatialNorm p = |F.energy p| := by
   rw [F.spatialNorm_eq_sqrt_energy_sq_sub hg, hp, sub_zero, Real.sqrt_sq_eq_abs]
 
+/-- A momentum with no spatial part has spatial norm zero. -/
+theorem spatialNorm_eq_zero_of_spatialPart_eq_zero {p : V} (h : F.spatialPart p = 0) :
+    F.spatialNorm p = 0 := by
+  rw [← spatialNorm_spatialPart, h, spatialNorm_zero]
+
 /-- A massless momentum of nonnegative energy has spatial norm equal to its energy. -/
 theorem spatialNorm_eq_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p p = 0)
     (hE : 0 ≤ F.energy p) : F.spatialNorm p = F.energy p := by
