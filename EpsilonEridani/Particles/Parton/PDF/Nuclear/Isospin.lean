@@ -1,0 +1,427 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Basic
+
+/-!
+# The isospin decomposition of nuclear parton densities
+
+The per-nucleon parton densities of a nucleus with `Z` protons and `N` neutrons decompose into the
+densities of a bound proton and of a bound neutron, weighted by the number of each:
+`f_i^A = (Z f_i^{p/A} + N f_i^{n/A}) / A`. The right-hand side is the *nucleon average*
+`PDF.nucleonAverage`, the point of the segment from the bound-neutron to the bound-proton densities
+at the proton fraction `Z / A`; a free proton (`A = Z = 1`) is its own bound proton and a free
+neutron its own bound neutron.
+
+The decomposition is underdetermined: the bound-proton and bound-neutron densities are two unknown
+functions constrained by one equation. `NuclearPdf.IsospinDecomposition.shift` moves along the
+`N`-to-`-Z` direction without changing the nuclear density, and every decomposition of a given
+nucleus is obtained from any other by exactly one such shift
+(`IsospinDecomposition.exists_shift_eq`, `IsospinDecomposition.shift_injective`).
+
+The assumption that removes the ambiguity is that the bound nucleons are related by the same
+isospin rotation as the free ones: the bound-neutron density of each parton is the bound-proton
+density of its isospin partner. It is the named hypothesis
+`IsospinDecomposition.BoundIsospinSymmetry τ`, with `τ` the isospin relabelling of the parton
+index: `Equiv.swap u d` for a density indexed by quark flavour (so that the bound neutron is the
+`PDF.isospinConj u d` of the bound proton), and `Species.map (Equiv.swap u d)` for a density
+indexed by parton species (`PDF.speciesSwapFlavor u d`). Under it:
+
+* the isospin-even combination `f_i^A + f_{τ i}^A` is the bound proton's, whatever `Z` and `N`;
+* the isospin-odd combination is the bound proton's, diluted by the neutron excess:
+  `f_i^A - f_{τ i}^A = ((Z - N) / A) (f_i^{p/A} - f_{τ i}^{p/A})`;
+* hence for an isoscalar nucleus the up and down densities coincide and the isovector combination
+  vanishes, and conversely they coincide only if the nucleus is isoscalar or the bound proton
+  itself is isospin-symmetric at that point.
+
+For lead-208, `(Z - N) / A = -11 / 52`: under bound isospin symmetry its isovector combination is
+the bound proton's scaled by `-11 / 52`, the closed form of its departure from an isoscalar
+nucleus.
+
+## Main definitions
+
+* `EpsilonEridani.Particles.Parton.PDF.nucleonAverage nuc p n`: the densities
+  `(Z p + N n) / A` of a nucleus whose bound protons and neutrons have densities `p` and `n`.
+* `NuclearPdf.IsospinDecomposition f`: bound-proton and bound-neutron densities whose nucleon
+  average is the per-nucleon density `f`.
+* `NuclearPdf.IsospinDecomposition.shift`: the decomposition moved by `(N g, -Z g)`.
+* `NuclearPdf.IsospinDecomposition.BoundIsospinSymmetry τ`: the bound-neutron densities are the
+  bound-proton densities relabelled by the isospin rotation `τ`.
+* `NuclearPdf.ofBoundProton`, `NuclearPdf.IsospinDecomposition.ofBoundProton`: the nuclear densities
+  determined by bound-proton densities under bound isospin symmetry, with their decomposition.
+
+## Main statements
+
+* `IsospinDecomposition.exists_shift_eq`, `IsospinDecomposition.shift_injective`: the
+  decompositions of a nuclear density are exactly the shifts of any one of them, each reached once.
+* `IsospinDecomposition.boundProton_eq_perNucleon_of_neutronNumber_eq_zero`,
+  `IsospinDecomposition.boundNeutron_eq_perNucleon_of_protonNumber_eq_zero`: without neutrons the
+  bound-proton density is determined, and without protons the bound-neutron density is.
+* `IsospinDecomposition.perNucleon_add_perNucleon_of_boundIsospinSymmetry`: the isospin-even
+  combination of the nucleus is the bound proton's.
+* `IsospinDecomposition.perNucleon_sub_perNucleon_of_boundIsospinSymmetry`: the isospin-odd
+  combination is the bound proton's times `(Z - N) / A`.
+* `IsospinDecomposition.perNucleon_apply_eq_of_isIsoscalar`: for an isoscalar nucleus under bound
+  isospin symmetry, `f_{τ i}^A = f_i^A`, so `f_u^A = f_d^A`.
+* `IsospinDecomposition.perNucleon_apply_eq_iff`: the converse, `f_{τ i}^A = f_i^A` exactly when the
+  nucleus is isoscalar or the bound proton has `f_{τ i}^{p/A} = f_i^{p/A}`.
+* `IsospinDecomposition.perNucleon_sub_perNucleon_lead208`: for lead-208 the isovector
+  combination is `-11/52` times the bound proton's.
+
+## References
+
+* EIC Yellow Report, `arXiv:2103.05419`, Vol. II, §7.3.3.
+* M. Arneodo, *Nuclear effects in structure functions*, Phys. Rept. **240** (1994) 301.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani
+namespace Particles
+namespace Parton
+namespace PDF
+
+open Nuclei Set
+
+variable {Flavor : Type}
+
+/-! ### The nucleon average -/
+
+/-- The *nucleon average* `(Z p + N n) / A` of densities `p` and `n` over the nucleons of `nuc`:
+the per-nucleon densities of a nucleus with `Z` protons and `N` neutrons whose bound protons have
+densities `p` and whose bound neutrons have densities `n`. It is the point at the proton fraction
+`Z / A` of the segment from `n` to `p`. -/
+def nucleonAverage (nuc : Nucleus) (p n : Pdf Flavor) : Pdf Flavor :=
+  AffineMap.lineMap n p ((nuc.protonNumber : ℝ) / nuc.massNumber)
+
+lemma nucleonAverage_eq_lineMap (nuc : Nucleus) (p n : Pdf Flavor) :
+    nucleonAverage nuc p n =
+      AffineMap.lineMap n p ((nuc.protonNumber : ℝ) / nuc.massNumber) :=
+  (rfl)
+
+/-- The nucleon average is `(Z p_i + N n_i) / A` at each parton, momentum fraction and scale. -/
+@[simp]
+lemma nucleonAverage_apply (nuc : Nucleus) (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
+    nucleonAverage nuc p n i x Q2 =
+      (nuc.protonNumber * p i x Q2 + nuc.neutronNumber * n i x Q2) / nuc.massNumber := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
+  rw [nucleonAverage_eq_lineMap, AffineMap.lineMap_apply_module]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Nucleus.cast_neutronNumber]
+  field_simp
+  ring
+
+/-- Cleared of the denominator, the nucleon average reads `A f_i = Z p_i + N n_i`. -/
+lemma massNumber_mul_nucleonAverage (nuc : Nucleus) (p n : Pdf Flavor) (i : Flavor)
+    (x Q2 : ℝ) :
+    nuc.massNumber * nucleonAverage nuc p n i x Q2 =
+      nuc.protonNumber * p i x Q2 + nuc.neutronNumber * n i x Q2 := by
+  rw [nucleonAverage_apply, mul_div_cancel₀ _ (by simp)]
+
+/-- If bound protons and bound neutrons have the same densities, so does the nucleus. -/
+@[simp]
+lemma nucleonAverage_self (nuc : Nucleus) (p : Pdf Flavor) : nucleonAverage nuc p p = p :=
+  AffineMap.lineMap_same_apply p _
+
+/-- A nucleus without neutrons has the densities of its bound protons. -/
+lemma nucleonAverage_of_neutronNumber_eq_zero {nuc : Nucleus} (h : nuc.neutronNumber = 0)
+    (p n : Pdf Flavor) : nucleonAverage nuc p n = p := by
+  have hZ : nuc.protonNumber = nuc.massNumber := by
+    simpa [h] using nuc.protonNumber_add_neutronNumber
+  rw [nucleonAverage_eq_lineMap, hZ, div_self (by simp), AffineMap.lineMap_apply_one]
+
+/-- A nucleus without protons has the densities of its bound neutrons. -/
+lemma nucleonAverage_of_protonNumber_eq_zero {nuc : Nucleus} (h : nuc.protonNumber = 0)
+    (p n : Pdf Flavor) : nucleonAverage nuc p n = n := by
+  rw [nucleonAverage_eq_lineMap, h, Nat.cast_zero, zero_div, AffineMap.lineMap_apply_zero]
+
+/-- The free proton is its own bound proton. -/
+@[simp]
+lemma nucleonAverage_proton (p n : Pdf Flavor) : nucleonAverage Nucleus.proton p n = p :=
+  nucleonAverage_of_neutronNumber_eq_zero Nucleus.proton_neutronNumber p n
+
+/-- The free neutron is its own bound neutron. -/
+@[simp]
+lemma nucleonAverage_neutron (p n : Pdf Flavor) : nucleonAverage Nucleus.neutron p n = n :=
+  nucleonAverage_of_protonNumber_eq_zero Nucleus.neutron_protonNumber p n
+
+/-- For an isoscalar nucleus the nucleon average is the plain average `(p_i + n_i) / 2`. -/
+lemma nucleonAverage_apply_of_isIsoscalar {nuc : Nucleus} (h : nuc.IsIsoscalar)
+    (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
+    nucleonAverage nuc p n i x Q2 = (p i x Q2 + n i x Q2) / 2 := by
+  have hZN := (nuc.isIsoscalar_iff_protonNumber_eq_neutronNumber).1 h
+  have hA : (nuc.massNumber : ℝ) = 2 * nuc.protonNumber := by
+    exact_mod_cast (nuc.isIsoscalar_def.1 h).symm
+  have hZ : (nuc.protonNumber : ℝ) ≠ 0 := by
+    intro hZ0
+    simp [hZ0] at hA
+  rw [nucleonAverage_apply, ← hZN, hA]
+  field_simp
+
+/-- Relabelling the partons commutes with taking the nucleon average. -/
+@[simp]
+lemma comap_nucleonAverage {κ : Type} (σ : κ → Flavor) (nuc : Nucleus) (p n : Pdf Flavor) :
+    comap σ (nucleonAverage nuc p n) = nucleonAverage nuc (comap σ p) (comap σ n) := by
+  funext k x Q2
+  simp only [comap_apply, nucleonAverage_apply]
+
+namespace NuclearPdf
+
+variable {nuc : Nucleus}
+
+/-! ### The isospin decomposition -/
+
+/-- An *isospin decomposition* of the per-nucleon densities `f` of a nucleus with `Z` protons and
+`N` neutrons: densities `f^{p/A}` of a bound proton and `f^{n/A}` of a bound neutron, in the
+per-nucleon momentum fraction, with `f_i^A = (Z f_i^{p/A} + N f_i^{n/A}) / A`. -/
+@[ext]
+structure IsospinDecomposition (f : NuclearPdf nuc Flavor) where
+  /-- The densities `f^{p/A}` of a proton bound in the nucleus. -/
+  boundProton : Pdf Flavor
+  /-- The densities `f^{n/A}` of a neutron bound in the nucleus. -/
+  boundNeutron : Pdf Flavor
+  /-- The nuclear densities are the nucleon average of the bound-nucleon densities. -/
+  perNucleon_eq : f.perNucleon = nucleonAverage nuc boundProton boundNeutron
+
+namespace IsospinDecomposition
+
+variable {f : NuclearPdf nuc Flavor} (d : f.IsospinDecomposition)
+
+/-- The decomposition at a point: `f_i^A = (Z f_i^{p/A} + N f_i^{n/A}) / A`. -/
+lemma perNucleon_apply (i : Flavor) (x Q2 : ℝ) :
+    f.perNucleon i x Q2 = (nuc.protonNumber * d.boundProton i x Q2 +
+      nuc.neutronNumber * d.boundNeutron i x Q2) / nuc.massNumber := by
+  rw [d.perNucleon_eq, nucleonAverage_apply]
+
+/-- The decomposition cleared of its denominator: `A f_i^A = Z f_i^{p/A} + N f_i^{n/A}`. -/
+lemma massNumber_mul_perNucleon (i : Flavor) (x Q2 : ℝ) :
+    nuc.massNumber * f.perNucleon i x Q2 =
+      nuc.protonNumber * d.boundProton i x Q2 + nuc.neutronNumber * d.boundNeutron i x Q2 := by
+  rw [d.perNucleon_eq, massNumber_mul_nucleonAverage]
+
+variable (f) in
+/-- Every nuclear density has the isospin decomposition in which the bound proton and the bound
+neutron both carry the nuclear density itself. -/
+def diag : f.IsospinDecomposition where
+  boundProton := f.perNucleon
+  boundNeutron := f.perNucleon
+  perNucleon_eq := (nucleonAverage_self nuc f.perNucleon).symm
+
+@[simp] lemma diag_boundProton : (diag f).boundProton = f.perNucleon := (rfl)
+@[simp] lemma diag_boundNeutron : (diag f).boundNeutron = f.perNucleon := (rfl)
+
+/-! ### Underdetermination -/
+
+/-- The isospin decomposition shifted by `g`: the bound-proton densities gain `N g` and the
+bound-neutron densities lose `Z g`, which leaves `Z f^{p/A} + N f^{n/A}` and hence the nuclear
+density unchanged. -/
+def shift (g : Pdf Flavor) : f.IsospinDecomposition where
+  boundProton := d.boundProton + (nuc.neutronNumber : ℝ) • g
+  boundNeutron := d.boundNeutron - (nuc.protonNumber : ℝ) • g
+  perNucleon_eq := by
+    rw [d.perNucleon_eq]
+    funext i x Q2
+    simp only [nucleonAverage_apply, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+
+@[simp]
+lemma shift_boundProton (g : Pdf Flavor) :
+    (d.shift g).boundProton = d.boundProton + (nuc.neutronNumber : ℝ) • g :=
+  (rfl)
+
+@[simp]
+lemma shift_boundNeutron (g : Pdf Flavor) :
+    (d.shift g).boundNeutron = d.boundNeutron - (nuc.protonNumber : ℝ) • g :=
+  (rfl)
+
+/-- Distinct shifts give distinct decompositions: a nucleus has at least one nucleon, so `Z` and
+`N` do not both vanish. -/
+theorem shift_injective : Function.Injective d.shift := by
+  intro g g' h
+  have hp := congrArg boundProton h
+  have hn := congrArg boundNeutron h
+  simp only [shift_boundProton, shift_boundNeutron, add_right_inj, sub_right_inj] at hp hn
+  by_cases hZ : nuc.protonNumber = 0
+  · have hN : (nuc.neutronNumber : ℝ) ≠ 0 := by simp [Nucleus.neutronNumber_def, hZ]
+    exact smul_right_injective _ hN hp
+  · exact smul_right_injective _ (Nat.cast_ne_zero.2 hZ) hn
+
+/-- **The decomposition is underdetermined, exactly along shifts.** Any two isospin decompositions
+of the same nuclear density differ by a shift. -/
+theorem exists_shift_eq (d' : f.IsospinDecomposition) : ∃ g, d.shift g = d' := by
+  have hsum (i : Flavor) (x Q2 : ℝ) :
+      (nuc.protonNumber : ℝ) * d.boundProton i x Q2 +
+          nuc.neutronNumber * d.boundNeutron i x Q2 =
+        nuc.protonNumber * d'.boundProton i x Q2 + nuc.neutronNumber * d'.boundNeutron i x Q2 := by
+    rw [← d.massNumber_mul_perNucleon, ← d'.massNumber_mul_perNucleon]
+  by_cases hZ : nuc.protonNumber = 0
+  · -- Without protons, the bound-neutron densities agree and the shift moves the bound protons.
+    have hN : (nuc.neutronNumber : ℝ) ≠ 0 := by simp [Nucleus.neutronNumber_def, hZ]
+    refine ⟨(nuc.neutronNumber : ℝ)⁻¹ • (d'.boundProton - d.boundProton), ?_⟩
+    ext i x Q2
+    · simp only [shift_boundProton, smul_smul, mul_inv_cancel₀ hN, one_smul,
+        add_sub_cancel]
+    · have h := hsum i x Q2
+      simp only [hZ, Nat.cast_zero, zero_mul, zero_add] at h
+      simp [hZ, mul_left_cancel₀ hN h]
+  · -- With protons, the shift is read off from the bound-neutron densities.
+    have hZ' : (nuc.protonNumber : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hZ
+    refine ⟨(nuc.protonNumber : ℝ)⁻¹ • (d.boundNeutron - d'.boundNeutron), ?_⟩
+    ext i x Q2
+    · have h := hsum i x Q2
+      simp only [shift_boundProton, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+      field_simp
+      linear_combination h
+    · simp only [shift_boundNeutron, smul_smul, mul_inv_cancel₀ hZ', one_smul, sub_sub_cancel]
+
+/-- A nucleus without neutrons determines the densities of its bound protons: they are the
+nuclear densities. -/
+theorem boundProton_eq_perNucleon_of_neutronNumber_eq_zero (h : nuc.neutronNumber = 0) :
+    d.boundProton = f.perNucleon := by
+  rw [d.perNucleon_eq, nucleonAverage_of_neutronNumber_eq_zero h]
+
+/-- A nucleus without protons determines the densities of its bound neutrons: they are the
+nuclear densities. -/
+theorem boundNeutron_eq_perNucleon_of_protonNumber_eq_zero (h : nuc.protonNumber = 0) :
+    d.boundNeutron = f.perNucleon := by
+  rw [d.perNucleon_eq, nucleonAverage_of_protonNumber_eq_zero h]
+
+/-! ### Bound isospin symmetry -/
+
+/-- **Bound isospin symmetry** for the isospin rotation `τ` of the parton index: the density of each
+parton in the bound neutron is the density of its isospin partner in the bound proton,
+`f_i^{n/A} = f_{τ i}^{p/A}`, as for the free nucleons. For a density indexed by quark flavour, `τ`
+is `Equiv.swap u d`; for one indexed by parton species, `Species.map (Equiv.swap u d)`. -/
+def BoundIsospinSymmetry (τ : Flavor → Flavor) : Prop :=
+  d.boundNeutron = comap τ d.boundProton
+
+lemma boundIsospinSymmetry_iff (τ : Flavor → Flavor) :
+    d.BoundIsospinSymmetry τ ↔ d.boundNeutron = comap τ d.boundProton :=
+  Iff.rfl
+
+variable {d} {τ : Flavor → Flavor}
+
+/-- Under bound isospin symmetry the nuclear densities are fixed by the bound proton's:
+`f_i^A = (Z f_i^{p/A} + N f_{τ i}^{p/A}) / A`. -/
+theorem perNucleon_apply_of_boundIsospinSymmetry (h : d.BoundIsospinSymmetry τ) (i : Flavor)
+    (x Q2 : ℝ) :
+    f.perNucleon i x Q2 = (nuc.protonNumber * d.boundProton i x Q2 +
+      nuc.neutronNumber * d.boundProton (τ i) x Q2) / nuc.massNumber := by
+  rw [d.perNucleon_apply, h, comap_apply]
+
+/-- **The isospin-even combination is the bound proton's.** Under bound isospin symmetry for an
+involution `τ`, `f_i^A + f_{τ i}^A = f_i^{p/A} + f_{τ i}^{p/A}`, independently of `Z` and `N`. -/
+theorem perNucleon_add_perNucleon_of_boundIsospinSymmetry (h : d.BoundIsospinSymmetry τ)
+    (hτ : Function.Involutive τ) (i : Flavor) (x Q2 : ℝ) :
+    f.perNucleon i x Q2 + f.perNucleon (τ i) x Q2 =
+      d.boundProton i x Q2 + d.boundProton (τ i) x Q2 := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
+  rw [perNucleon_apply_of_boundIsospinSymmetry h, perNucleon_apply_of_boundIsospinSymmetry h,
+    hτ i, Nucleus.cast_neutronNumber]
+  field_simp
+  ring
+
+/-- **The isospin-odd combination is the bound proton's, diluted by the neutron excess.** Under
+bound isospin symmetry for an involution `τ`,
+`f_i^A - f_{τ i}^A = ((Z - N) / A) (f_i^{p/A} - f_{τ i}^{p/A})`. -/
+theorem perNucleon_sub_perNucleon_of_boundIsospinSymmetry (h : d.BoundIsospinSymmetry τ)
+    (hτ : Function.Involutive τ) (i : Flavor) (x Q2 : ℝ) :
+    f.perNucleon i x Q2 - f.perNucleon (τ i) x Q2 =
+      ((nuc.protonNumber - nuc.neutronNumber) / nuc.massNumber : ℝ) *
+        (d.boundProton i x Q2 - d.boundProton (τ i) x Q2) := by
+  rw [perNucleon_apply_of_boundIsospinSymmetry h, perNucleon_apply_of_boundIsospinSymmetry h,
+    hτ i]
+  ring
+
+/-- Under bound isospin symmetry for an involution `τ`, a parton and its isospin partner have the
+same nuclear density exactly when the nucleus is isoscalar or the bound proton already gives them
+the same density. -/
+theorem perNucleon_apply_eq_iff (h : d.BoundIsospinSymmetry τ) (hτ : Function.Involutive τ)
+    (i : Flavor) (x Q2 : ℝ) :
+    f.perNucleon (τ i) x Q2 = f.perNucleon i x Q2 ↔
+      nuc.IsIsoscalar ∨ d.boundProton (τ i) x Q2 = d.boundProton i x Q2 := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
+  have hZN : (nuc.protonNumber : ℝ) - nuc.neutronNumber = 0 ↔ nuc.IsIsoscalar := by
+    rw [nuc.isIsoscalar_iff_protonNumber_eq_neutronNumber, sub_eq_zero, Nat.cast_inj]
+  rw [eq_comm, ← sub_eq_zero, perNucleon_sub_perNucleon_of_boundIsospinSymmetry h hτ,
+    mul_eq_zero, div_eq_zero_iff, or_iff_left hA, hZN, sub_eq_zero,
+    eq_comm (a := d.boundProton i x Q2)]
+
+/-- **An isoscalar nucleus is isospin-symmetric.** Under bound isospin symmetry for an involution
+`τ`, an isoscalar nucleus gives a parton and its isospin partner the same density; with `τ` the
+exchange of up and down, `f_u^A = f_d^A`, and the isovector combination vanishes. -/
+theorem perNucleon_apply_eq_of_isIsoscalar (h : d.BoundIsospinSymmetry τ)
+    (hτ : Function.Involutive τ) (hnuc : nuc.IsIsoscalar) (i : Flavor) (x Q2 : ℝ) :
+    f.perNucleon (τ i) x Q2 = f.perNucleon i x Q2 :=
+  (perNucleon_apply_eq_iff h hτ i x Q2).2 (Or.inl hnuc)
+
+/-- **Lead-208.** With `Z = 82` and `N = 126`, under bound isospin symmetry for an involution `τ`
+the isovector combination of lead-208 is `-11/52` times the bound proton's:
+`f_i^A - f_{τ i}^A = -(11/52) (f_i^{p/A} - f_{τ i}^{p/A})`. -/
+theorem perNucleon_sub_perNucleon_lead208 {f : NuclearPdf Nucleus.lead208 Flavor}
+    {d : f.IsospinDecomposition} (h : d.BoundIsospinSymmetry τ) (hτ : Function.Involutive τ)
+    (i : Flavor) (x Q2 : ℝ) :
+    f.perNucleon i x Q2 - f.perNucleon (τ i) x Q2 =
+      -(11 / 52) * (d.boundProton i x Q2 - d.boundProton (τ i) x Q2) := by
+  rw [perNucleon_sub_perNucleon_of_boundIsospinSymmetry h hτ]
+  norm_num
+
+end IsospinDecomposition
+
+/-! ### Nuclear densities from a bound proton -/
+
+/-- The per-nucleon densities of `nuc` whose bound protons have densities `p`, vanishing outside
+`(0, A]`, and whose bound neutrons have the densities `p ∘ τ` given by bound isospin symmetry:
+`f_i^A = (Z p_i + N p_{τ i}) / A`. -/
+def ofBoundProton (nuc : Nucleus) (τ : Flavor → Flavor) (p : Pdf Flavor)
+    (hp : ∀ i x Q2, x ∉ Ioc (0 : ℝ) nuc.massNumber → p i x Q2 = 0) :
+    NuclearPdf nuc Flavor where
+  perNucleon := nucleonAverage nuc p (comap τ p)
+  perNucleon_eq_zero_of_notMem i x Q2 hx := by
+    rw [nucleonAverage_apply, comap_apply, hp i x Q2 hx, hp (τ i) x Q2 hx]
+    simp
+
+@[simp]
+lemma ofBoundProton_perNucleon (τ : Flavor → Flavor) (p : Pdf Flavor)
+    (hp : ∀ i x Q2, x ∉ Ioc (0 : ℝ) nuc.massNumber → p i x Q2 = 0) :
+    (ofBoundProton nuc τ p hp).perNucleon = nucleonAverage nuc p (comap τ p) :=
+  (rfl)
+
+/-- The isospin decomposition of `ofBoundProton nuc τ p hp` into the bound-proton densities `p`
+and the bound-neutron densities `p ∘ τ`. -/
+def IsospinDecomposition.ofBoundProton (τ : Flavor → Flavor) (p : Pdf Flavor)
+    (hp : ∀ i x Q2, x ∉ Ioc (0 : ℝ) nuc.massNumber → p i x Q2 = 0) :
+    (NuclearPdf.ofBoundProton nuc τ p hp).IsospinDecomposition where
+  boundProton := p
+  boundNeutron := comap τ p
+  perNucleon_eq := ofBoundProton_perNucleon τ p hp
+
+@[simp]
+lemma IsospinDecomposition.ofBoundProton_boundProton (τ : Flavor → Flavor) (p : Pdf Flavor)
+    (hp : ∀ i x Q2, x ∉ Ioc (0 : ℝ) nuc.massNumber → p i x Q2 = 0) :
+    (IsospinDecomposition.ofBoundProton τ p hp).boundProton = p :=
+  (rfl)
+
+@[simp]
+lemma IsospinDecomposition.ofBoundProton_boundNeutron (τ : Flavor → Flavor) (p : Pdf Flavor)
+    (hp : ∀ i x Q2, x ∉ Ioc (0 : ℝ) nuc.massNumber → p i x Q2 = 0) :
+    (IsospinDecomposition.ofBoundProton τ p hp).boundNeutron = comap τ p :=
+  (rfl)
+
+/-- The decomposition of `ofBoundProton nuc τ p hp` satisfies bound isospin symmetry for `τ`. -/
+theorem IsospinDecomposition.boundIsospinSymmetry_ofBoundProton (τ : Flavor → Flavor)
+    (p : Pdf Flavor) (hp : ∀ i x Q2, x ∉ Ioc (0 : ℝ) nuc.massNumber → p i x Q2 = 0) :
+    (IsospinDecomposition.ofBoundProton τ p hp).BoundIsospinSymmetry τ := by
+  rw [boundIsospinSymmetry_iff, ofBoundProton_boundNeutron, ofBoundProton_boundProton]
+
+end NuclearPdf
+
+end PDF
+end Parton
+end Particles
+end EpsilonEridani
