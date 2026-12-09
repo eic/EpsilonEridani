@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+public import EpsilonEridani.Mathematics.Calculus.Primitive
 public import EpsilonEridani.Mathematics.Probability.InverseTransform
 public import EpsilonEridani.QFT.Shower.Sudakov
 
@@ -260,53 +261,6 @@ a right inverse `g` of `Γ` below `Γ T`, with values below `T`, is needed, sinc
 
 variable {Γ g : ℝ → ℝ}
 
-/-- A primitive of a kernel non-negative below the hard scale is monotone below the hard
-scale. -/
-theorem monotoneOn_Iic_of_hasDerivAt_nonneg (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
-    (hK0 : ∀ t ≤ T, 0 ≤ K t) : MonotoneOn Γ (Iic T) :=
-  monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iic T)
-    (fun t ht => (hΓ t ht).continuousAt.continuousWithinAt)
-    (fun t ht => (hΓ t (interior_subset (s := Iic T) ht)).hasDerivWithinAt)
-    (fun t ht => hK0 t (interior_subset (s := Iic T) ht))
-
-/-- A primitive of a kernel positive below the hard scale is strictly monotone below the hard
-scale. -/
-theorem strictMonoOn_Iic_of_hasDerivAt_pos (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
-    (hK0 : ∀ t ≤ T, 0 < K t) : StrictMonoOn Γ (Iic T) :=
-  strictMonoOn_of_hasDerivWithinAt_pos (convex_Iic T)
-    (fun t ht => (hΓ t ht).continuousAt.continuousWithinAt)
-    (fun t ht => (hΓ t (interior_subset (s := Iic T) ht)).hasDerivWithinAt)
-    (fun t ht => hK0 t (interior_subset (s := Iic T) ht))
-
-/-- A kernel non-negative below the hard scale, with a primitive there, is integrable between
-every scale below the hard scale and the hard scale. -/
-theorem intervalIntegrable_of_hasDerivAt_nonneg (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t)
-    (hK0 : ∀ t ≤ T, 0 ≤ K t) {t : ℝ} (ht : t ≤ T) : IntervalIntegrable K volume t T :=
-  intervalIntegral.intervalIntegrable_deriv_of_nonneg
-    (fun s hs => (hΓ s ((uIcc_of_le ht ▸ hs).2)).continuousAt.continuousWithinAt)
-    (fun s hs => hΓ s (by rw [max_eq_right ht] at hs; exact hs.2.le))
-    (fun s hs => hK0 s (by rw [max_eq_right ht] at hs; exact hs.2.le))
-
-/-- **The integrated kernel diverges for a primitive taking every value below `Γ T`.** For a
-non-negative kernel `K` with primitive `Γ` below the hard scale, and `g` a right inverse of `Γ`
-below `Γ T` with values below `T`, the integrated kernel `∫_t^T K` tends to `+∞` as `t` falls. -/
-theorem tendsto_integral_atBot_atTop_of_hasDerivAt (hK0 : ∀ t ≤ T, 0 ≤ K t)
-    (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t) (hgT : ∀ y < Γ T, g y ≤ T)
-    (hg : ∀ y < Γ T, Γ (g y) = y) :
-    Tendsto (fun t => ∫ s in t..T, K s) atBot atTop := by
-  have hmono := monotoneOn_Iic_of_hasDerivAt_nonneg hΓ hK0
-  have hbot : Tendsto Γ atBot atBot := tendsto_atBot_atBot.2 fun M => by
-    have hy : min M (Γ T - 1) < Γ T := (min_le_right _ _).trans_lt (by linarith)
-    refine ⟨g (min M (Γ T - 1)), fun s hs => ?_⟩
-    calc Γ s ≤ Γ (g (min M (Γ T - 1))) := hmono (hs.trans (hgT _ hy)) (hgT _ hy) hs
-      _ = min M (Γ T - 1) := hg _ hy
-      _ ≤ M := min_le_left _ _
-  refine (tendsto_atTop_add_const_left atBot (Γ T) (tendsto_neg_atBot_atTop.comp hbot)).congr'
-    ((eventually_le_atBot T).mono fun t ht => ?_)
-  dsimp only [Function.comp_apply]
-  rw [← sub_eq_add_neg, intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun s hs => hΓ s ((uIcc_of_le ht ▸ hs).2)) (intervalIntegrable_of_hasDerivAt_nonneg hΓ hK0 ht)]
-
 /-- **The scale sampler `Γ⁻¹(Γ T + log u)` inverts the Sudakov distribution function.** For a
 kernel `K` positive with primitive `Γ` below the hard scale, and `g` a right inverse of `Γ` below
 `Γ T` with values below `T`, `u ↦ g (Γ T + log u)` is a quantile function of `emissionCDF K T`. -/
@@ -314,7 +268,11 @@ theorem isQuantileFunction_emissionCDF_of_hasDerivAt (hK0 : ∀ t ≤ T, 0 < K t
     (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t) (hgT : ∀ y < Γ T, g y ≤ T)
     (hg : ∀ y < Γ T, Γ (g y) = y) :
     IsQuantileFunction (emissionCDF K T) (fun u => g (Γ T + Real.log u)) := by
-  have hmono := strictMonoOn_Iic_of_hasDerivAt_pos hΓ hK0
+  have hmono : StrictMonoOn Γ (Iic T) :=
+    strictMonoOn_of_hasDerivWithinAt_pos (convex_Iic T)
+      (fun t ht => (hΓ t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (hΓ t (interior_subset (s := Iic T) ht)).hasDerivWithinAt)
+      (fun t ht => hK0 t (interior_subset (s := Iic T) ht))
   refine isQuantileFunction_iff.2 fun u hu x => ?_
   have hy : Γ T + Real.log u < Γ T := by linarith [Real.log_neg hu.1 hu.2]
   rcases le_or_gt T x with hx | hx
@@ -322,7 +280,10 @@ theorem isQuantileFunction_emissionCDF_of_hasDerivAt (hK0 : ∀ t ≤ T, 0 < K t
     exact iff_of_true ((hgT _ hy).trans hx) hu.2.le
   · rw [← hmono.le_iff_le (hgT _ hy) hx.le, hg _ hy, emissionCDF_of_le hx.le,
       sudakov_eq_of_hasDerivAt (fun s hs => hΓ s ((uIcc_of_le hx.le ▸ hs).2))
-        (intervalIntegrable_of_hasDerivAt_nonneg hΓ (fun t ht => (hK0 t ht).le) hx.le),
+        (intervalIntegral.intervalIntegrable_deriv_of_nonneg
+          (fun s hs => (hΓ s ((uIcc_of_le hx.le ▸ hs).2)).continuousAt.continuousWithinAt)
+          (fun s hs => hΓ s (by rw [max_eq_right hx.le] at hs; exact hs.2.le))
+          (fun s hs => (hK0 s (by rw [max_eq_right hx.le] at hs; exact hs.2.le)).le)),
       ← Real.log_le_iff_le_exp hu.1]
     constructor <;> intro h <;> linarith
 
