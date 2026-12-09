@@ -528,11 +528,20 @@ theorem mul_besselK_one_le_add_inv_mul_exp_neg {a b : ℝ} (ha : 0 ≤ a) (hb : 
     _ = (a + b⁻¹) * exp (-(a * b)) := by
         field_simp
 
-/-- The squared large-argument bound for orders `|ν| ≤ 1`: for `a ≥ 0`, `b > 0` and a coefficient
-`c ≤ a²`, `c K_ν(a b)² ≤ (a + 1/b)² exp (-2 a b)`. -/
-theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (ha : 0 ≤ a) (hb : 0 < b)
-    (hc : c ≤ a ^ 2) (hν : |ν| ≤ 1) :
+/-- The squared large-argument bound for orders `|ν| ≤ 1`: for all real `a`, `b` and a coefficient
+`c ≤ a²`, `c K_ν(a b)² ≤ (a + 1/b)² exp (-2 a b)`. Where `a b ≤ 0` the left-hand side is the junk
+value `0` of `besselK`, and the case `a, b < 0` reduces to `-a, -b > 0`. -/
+theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (hc : c ≤ a ^ 2) (hν : |ν| ≤ 1) :
     c * besselK ν (a * b) ^ 2 ≤ (a + b⁻¹) ^ 2 * exp (-(2 * (a * b))) := by
+  rcases le_or_gt (a * b) 0 with hab | hab
+  · rw [besselK_of_nonpos ν hab, zero_pow two_ne_zero, mul_zero]
+    positivity
+  wlog hb : 0 < b generalizing a b
+  · -- Both `a` and `b` are negative: apply the positive case to `-a`, `-b`.
+    have hb' : b < 0 := (not_lt.1 hb).lt_of_ne (by rintro rfl; simp at hab)
+    have := this (a := -a) (b := -b) (by rwa [neg_sq]) (by rwa [neg_mul_neg]) (neg_pos.2 hb')
+    rwa [neg_mul_neg, inv_neg, ← neg_add, neg_sq] at this
+  have ha : 0 ≤ a := ((pos_iff_pos_of_mul_pos hab).2 hb).le
   calc c * besselK ν (a * b) ^ 2 ≤ (a * besselK 1 (a * b)) ^ 2 := by
         rw [mul_pow]
         exact mul_le_mul hc (besselK_sq_le_besselK_sq (by rwa [abs_one]) _) (sq_nonneg _)

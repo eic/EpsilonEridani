@@ -568,16 +568,12 @@ theorem photonWaveFunctionSqTRadial_le_mul_add_inv_sq_mul_exp_neg (hα : 0 ≤ �
     (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqTRadial Nc αem e m Q2 z ρ ≤ 4 * Nc * αem * e ^ 2 / π *
       ((photonEpsilon m Q2 z + ρ⁻¹) ^ 2 * exp (-(2 * (photonEpsilon m Q2 z * ρ)))) := by
-  rcases le_or_gt ρ 0 with hρ | hρ
-  · rw [photonWaveFunctionSqTRadial_of_nonpos hρ]
-    positivity
   have hε₂ := photonEpsilon_sq_of_mem_Icc (m := m) hQ hz
   set ε := photonEpsilon m Q2 z
   have hzz : z ^ 2 + (1 - z) ^ 2 ≤ 1 := by nlinarith [hz.1, hz.2]
-  have hε := photonEpsilon_nonneg m Q2 z
-  have h₁ := mul_besselK_sq_le_add_inv_sq_mul_exp_neg (ν := 1) hε hρ
+  have h₁ := mul_besselK_sq_le_add_inv_sq_mul_exp_neg (a := ε) (b := ρ) (ν := 1)
     (mul_le_of_le_one_left (sq_nonneg _) hzz) (by norm_num)
-  have h₂ := mul_besselK_sq_le_add_inv_sq_mul_exp_neg (c := m ^ 2) (ν := 0) hε hρ
+  have h₂ := mul_besselK_sq_le_add_inv_sq_mul_exp_neg (a := ε) (b := ρ) (c := m ^ 2) (ν := 0)
     (by rw [hε₂]; linarith [mul_one_sub_mul_nonneg hQ hz]) (by norm_num)
   rw [photonWaveFunctionSqTRadial_def]
   calc 2 * Nc * αem * e ^ 2 / π * ((z ^ 2 + (1 - z) ^ 2) * ε ^ 2 * besselK 1 (ε * ρ) ^ 2 +
@@ -594,15 +590,12 @@ theorem photonWaveFunctionSqLRadial_le_mul_add_inv_sq_mul_exp_neg (hα : 0 ≤ �
     (hz : z ∈ Icc 0 1) :
     photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ 2 * Nc * αem * e ^ 2 / π *
       ((photonEpsilon m Q2 z + ρ⁻¹) ^ 2 * exp (-(2 * (photonEpsilon m Q2 z * ρ)))) := by
-  rcases le_or_gt ρ 0 with hρ | hρ
-  · rw [photonWaveFunctionSqLRadial_of_nonpos hρ]
-    positivity
   have hε : 4 * Q2 * z ^ 2 * (1 - z) ^ 2 ≤ photonEpsilon m Q2 z ^ 2 := by
     rw [photonEpsilon_sq_of_mem_Icc hQ hz]
     nlinarith [sq_nonneg (2 * z - 1), sq_nonneg m, mul_one_sub_mul_nonneg hQ hz]
   rw [photonWaveFunctionSqLRadial_def]
-  exact mul_le_mul_of_nonneg_left (mul_besselK_sq_le_add_inv_sq_mul_exp_neg (ν := 0)
-    (photonEpsilon_nonneg m Q2 z) hρ hε (by norm_num)) (by positivity)
+  exact mul_le_mul_of_nonneg_left (mul_besselK_sq_le_add_inv_sq_mul_exp_neg (ν := 0) hε
+    (by norm_num)) (by positivity)
 
 /-- The radial profile of the transverse wave function is bounded by `4 N_c α_em e_f² / (π ρ²)`
 for `α_em ≥ 0`, uniformly in the quark mass and in the momentum fraction `z ∈ [0, 1]`
