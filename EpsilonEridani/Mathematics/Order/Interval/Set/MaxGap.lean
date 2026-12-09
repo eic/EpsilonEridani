@@ -25,7 +25,7 @@ For a finite set the supremum is attained by two points of `s` with no point of 
 (`Set.exists_maxGap_eq`), and it bounds the length of every open interval free of points of `s`
 that lies between two points of `s` (`Set.sub_le_maxGap_of_disjoint`); together, it is the
 greatest such length (`Set.isGreatest_maxGap`). The largest gap is unchanged by a translation of
-the set (`Set.maxGap_image_add_const`). For the empty set and for a singleton it is `0`.
+the set (`Set.maxGap_preimage_add_const`). For the empty set and for a singleton it is `0`.
 
 This is the shape of the rapidity gap of a scattering event: the largest interval of rapidity
 containing no final-state particle, which does not depend on the rapidity origin.
@@ -35,7 +35,7 @@ containing no final-state particle, which does not depend on the rapidity origin
 * `Set.maxGap s`: the largest gap of a set of reals.
 * `Set.isGreatest_maxGap`: for a finite nonempty set, the largest gap is the greatest length of
   an open interval free of points of the set and lying between two of its points.
-* `Set.maxGap_image_add_const`: the largest gap is invariant under translations.
+* `Set.maxGap_preimage_add_const`: the largest gap is invariant under translations.
 -/
 
 public section
@@ -136,12 +136,14 @@ theorem isGreatest_maxGap {s : Set ℝ} (hs : s.Finite) (hne : s.Nonempty) :
   · rintro _ ⟨a, b, ⟨a₀, ha₀, ha₀a⟩, ⟨b₀, hb₀, hbb₀⟩, hab, h, rfl⟩
     exact sub_le_maxGap_of_disjoint hs ha₀ hb₀ ha₀a hbb₀ hab h
 
-/-- **The largest gap is invariant under translations**: translating every point of `s` by `c`
-does not change its largest gap. -/
+/-- **The largest gap is invariant under translations**: pulling `s` back along the translation
+`x ↦ x + c`, which translates every point of `s` by `-c`, does not change its largest gap. The
+preimage is the form a translated set takes under `simp` (`Set.image_add_right`). -/
 @[simp]
-theorem maxGap_image_add_const (s : Set ℝ) (c : ℝ) :
-    ((· + c) '' s).maxGap = s.maxGap := by
-  have hinj : Function.Injective (· + c : ℝ → ℝ) := add_left_injective c
+theorem maxGap_preimage_add_const (s : Set ℝ) (c : ℝ) :
+    ((fun x => x + c) ⁻¹' s).maxGap = s.maxGap := by
+  rw [← image_add_right']
+  have hinj : Function.Injective (· + -c : ℝ → ℝ) := add_left_injective (-c)
   rw [maxGap_def, maxGap_def]
   congr 1
   ext δ

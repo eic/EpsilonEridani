@@ -118,13 +118,14 @@ theorem rapidityGap_boost_mul (i : Fin d) {β : ℝ} (hβ : |β| < 1) (Λ : Lore
       rapidityGap p Λ (EuclideanSpace.single i 1) := by
   have h : (range fun j => ((LorentzGroup.boost i β hβ * Λ) • p j).rapidity
       (EuclideanSpace.single i 1)) =
-      (· + -Real.artanh β) '' range fun j => (Λ • p j).rapidity (EuclideanSpace.single i 1) := by
-    rw [← range_comp]
+      (fun x => x + Real.artanh β) ⁻¹' range fun j =>
+        (Λ • p j).rapidity (EuclideanSpace.single i 1) := by
+    rw [← image_add_right', ← range_comp]
     congr 1
     funext j
     rw [Function.comp_apply, mul_smul, Lorentz.Vector.rapidity_boost_single i hβ (hp j),
       sub_eq_add_neg]
-  rw [rapidityGap_def, rapidityGap_def, h, maxGap_image_add_const]
+  rw [rapidityGap_def, rapidityGap_def, h, maxGap_preimage_add_const]
 
 end Kinematics
 end Diffractive
