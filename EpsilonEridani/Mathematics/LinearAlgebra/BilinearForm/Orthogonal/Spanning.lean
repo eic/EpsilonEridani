@@ -146,17 +146,12 @@ linear system `g a v = x g a a + y g a b`, `g b v = x g b a + y g b b` by Cramer
 remainder is `g`-orthogonal to both. -/
 lemma isSpanningWithOrthogonalCompl_of_gramDet_ne_zero (g : BilinForm K V) {a b : V}
     (h : g a a * g b b - g a b * g b a ≠ 0) : g.IsSpanningWithOrthogonalCompl a b := by
-  have h' : g b b * g a a - g a b * g b a ≠ 0 := by rwa [mul_comm (g b b)]
   refine ⟨fun v => ?_⟩
-  set x := (g a v * g b b - g a b * g b v) / (g a a * g b b - g a b * g b a)
-  set y := (g a a * g b v - g b a * g a v) / (g a a * g b b - g a b * g b a)
-  refine ⟨x, y, v - x • a - y • b, ?_, ?_, by abel⟩
-  · simp only [map_sub, map_smul, smul_eq_mul, x, y]
-    field_simp [h']
-    ring
-  · simp only [map_sub, map_smul, smul_eq_mul, x, y]
-    field_simp [h']
-    ring
+  set D := g a a * g b b - g a b * g b a
+  set x := (g a v * g b b - g a b * g b v) / D
+  set y := (g a a * g b v - g b a * g a v) / D
+  refine ⟨x, y, v - x • a - y • b, ?_, ?_, by abel⟩ <;>
+    simp only [map_sub, map_smul, smul_eq_mul, x, y] <;> field_simp <;> ring
 
 /-- For symmetric `g` in characteristic `≠ 2`, a vector `v` fixed by every element of the
 stabilizer of `(a, b)` is `g`-orthogonal to every non-null `u` orthogonal to `a` and `b`: the
