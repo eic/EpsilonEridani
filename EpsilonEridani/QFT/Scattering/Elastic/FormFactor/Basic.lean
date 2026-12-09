@@ -22,10 +22,11 @@ here, invariance under the full stabilizer of the two momenta, parity included, 
   `⟨h(p')| J^μ_em(0) |h(p)⟩ = A (p + p')^μ`,
 
 with a unique real coefficient `A` (`FormFactor.IsLorentzCovariant.existsUnique_eq_smul`). The
-form factor of a hadron as a function of `t = (p' - p)²` over its elastic transitions, its
-charge normalisation, the charge radius and the single-pole form factor are in
-`EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic`, next to the hadron
-kinematics they are indexed by.
+form factor of a spin-zero hadron as a function of `t = (p' - p)²` over its elastic transitions
+and its charge normalisation are in
+`EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.SpinZero`, next to the hadron
+kinematics they are indexed by; the charge radius and the single-pole form factor are in
+`EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic`.
 
 ## The setting
 

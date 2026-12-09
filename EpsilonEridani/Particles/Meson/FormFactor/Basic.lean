@@ -11,15 +11,15 @@ public import EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic
 /-!
 # The charge radius of the single-pole model at the positive pion's charge
 
-The elastic electromagnetic form factor of a spin-zero state, its charge normalisation, the
-quantity `6 dF/dt (0)` (the squared charge radius `⟨r²⟩` of a form factor normalised to unit
-charge) and the single-pole form factor `F(t) = e Λ² / (Λ² - t)` are developed for an arbitrary
-spin-zero hadron in `EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic`. This
-file instantiates the single-pole form factor at the charge `1` of the positive pion, so that
-`6 dF/dt (0)` is its squared charge radius, `6 / Λ²`
-(`FormFactor.chargeRadiusSq_singlePole_piPlus`). That the pion's form factor is the single pole
-is a model, as in the NA7 fit, not a result: nothing here ties the pion's form factor, or the
-pole parameter `Λ²`, to the single-pole function.
+The elastic electromagnetic form factor of a spin-zero hadron and its charge normalisation are
+developed in `EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.SpinZero`; the quantity
+`6 dF/dt (0)` (the squared charge radius `⟨r²⟩` of a form factor normalised to unit charge) and
+the single-pole form factor `F(t) = e Λ² / (Λ² - t)` in
+`EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic`. This file instantiates the
+single-pole form factor at the charge `1` of the positive pion, so that `6 dF/dt (0)` is its
+squared charge radius, `6 / Λ²` (`FormFactor.chargeRadiusSq_singlePole_piPlus`). That the pion's
+form factor is the single pole is a model, as in the NA7 fit, not a result: nothing here ties the
+pion's form factor, or the pole parameter `Λ²`, to the single-pole function.
 
 ## References
 
