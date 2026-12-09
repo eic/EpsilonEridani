@@ -44,6 +44,9 @@ zero (that is, of positive energy), it is the polar angle itself, the opening an
   of Bentvelsen, Engelen and Kooijman.
 * `cos_lightConeAngle_eq_cosAngle_nPlus`: for a light-like momentum with nonnegative light-cone
   components, `cos γ` is the cosine of its opening angle with `n₊` in `lightConeFrame`.
+* `energy_lightConeFrame_mul_one_sub_cos_lightConeAngle`,
+  `energy_lightConeFrame_mul_one_add_cos_lightConeAngle`: for such a momentum of energy `E` and
+  polar angle `θ`, `E (1 - cos θ) = √2 v⁻ = E - p_z` and `E (1 + cos θ) = √2 v⁺ = E + p_z`.
 * `BeamConfiguration.transverseMomentumSq_eq_of_leptonBeam_add_hadronBeam_eq`: transverse balance,
   the final state `k + p - k'` has the transverse momentum of `k'`.
 
@@ -247,6 +250,42 @@ theorem cos_lightConeAngle_eq_cosAngle_nPlus (hg : g.IsSymm) {v : V} (hv : g v v
     Real.cos (lightConeAngle L v) = (lightConeFrame L).cosAngle v L.nPlus := by
   rw [cos_lightConeAngle_of_massless L hg.isRefl hv hplus hminus hpos,
     cosAngle_lightConeFrame_nPlus_of_massless L hg hv hpos]
+
+/-- For a light-like momentum with nonnegative light-cone components, of energy `E` and polar angle
+`θ` in the frame of the light-cone basis, `E cos θ = (v⁺ - v⁻) / √2`, which is `p_z`. -/
+theorem energy_lightConeFrame_mul_cos_lightConeAngle (hg : g.IsSymm) {v : V} (hv : g v v = 0)
+    (hplus : 0 ≤ L.plus v) (hminus : 0 ≤ L.minus v) :
+    (lightConeFrame L).energy v * Real.cos (lightConeAngle L v) =
+      (L.plus v - L.minus v) / √2 := by
+  rw [energy_lightConeFrame L hg]
+  rcases (add_nonneg hplus hminus).eq_or_lt with h0 | hpos
+  · have hp : L.plus v = 0 := by linarith
+    have hm : L.minus v = 0 := by linarith
+    simp [hp, hm]
+  rw [cos_lightConeAngle_of_massless L hg.isRefl hv hplus hminus hpos]
+  field_simp
+
+/-- For a light-like momentum with nonnegative light-cone components, of energy `E` and polar angle
+`θ` in the frame of the light-cone basis, `E (1 - cos θ) = √2 v⁻`, which is `E - p_z`. -/
+theorem energy_lightConeFrame_mul_one_sub_cos_lightConeAngle (hg : g.IsSymm) {v : V}
+    (hv : g v v = 0) (hplus : 0 ≤ L.plus v) (hminus : 0 ≤ L.minus v) :
+    (lightConeFrame L).energy v * (1 - Real.cos (lightConeAngle L v)) = √2 * L.minus v := by
+  rw [mul_one_sub, energy_lightConeFrame_mul_cos_lightConeAngle L hg hv hplus hminus,
+    energy_lightConeFrame L hg]
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  field_simp
+  linear_combination (-L.minus v) * h2
+
+/-- For a light-like momentum with nonnegative light-cone components, of energy `E` and polar angle
+`θ` in the frame of the light-cone basis, `E (1 + cos θ) = √2 v⁺`, which is `E + p_z`. -/
+theorem energy_lightConeFrame_mul_one_add_cos_lightConeAngle (hg : g.IsSymm) {v : V}
+    (hv : g v v = 0) (hplus : 0 ≤ L.plus v) (hminus : 0 ≤ L.minus v) :
+    (lightConeFrame L).energy v * (1 + Real.cos (lightConeAngle L v)) = √2 * L.plus v := by
+  rw [mul_one_add, energy_lightConeFrame_mul_cos_lightConeAngle L hg hv hplus hminus,
+    energy_lightConeFrame L hg]
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  field_simp
+  linear_combination (-L.plus v) * h2
 
 end LightCone
 
