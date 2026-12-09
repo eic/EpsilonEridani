@@ -10,10 +10,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.QCD.Basic
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Topology.Algebra.Order.Field
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
-import EpsilonEridani.Mathematics.Topology.Order.DenselyOrdered.Extensions
 
 /-!
 # The one-loop running coupling
@@ -190,7 +188,7 @@ theorem isOneLoopRGSolution_iff :
   Iff.rfl
 
 /-- The zero function solves the one-loop renormalisation-group equation; by
-`IsOneLoopRGSolution.ne_zero` it is the only solution on an open connected set that vanishes
+`IsOneLoopRGSolution.ne_zero` it is the only solution on a preconnected set that vanishes
 somewhere on the set. -/
 theorem isOneLoopRGSolution_zero (β₀ : ℝ) (s : Set ℝ) : IsOneLoopRGSolution β₀ s fun _ => 0 :=
   isOneLoopRGSolution_iff.2 fun t _ => by simpa using hasDerivWithinAt_const t s (0 : ℝ)
@@ -227,28 +225,14 @@ theorem isOneLoopRGSolution_oneLoopA4LogScale_Ioi (β₀ a₀ : ℝ) :
         · simp [h] at hz
         · exact ht.ne' ((one_add_mul_eq_zero_iff_eq_landauLogScale h).1 hz)
 
-/-- A solution of the one-loop renormalisation-group equation on an open connected set that is
-nonzero somewhere on the set is nonzero everywhere on it: a coupling obeying the one-loop equation
-cannot reach zero at a finite scale. The other case is `isOneLoopRGSolution_zero`. -/
-theorem IsOneLoopRGSolution.ne_zero {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f) (hs : IsOpen s)
-    (hs' : IsPreconnected s) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
-    ∀ t ∈ s, f t ≠ 0 := by
-  intro t₁ ht₁ hzero
-  have hd : ∀ {x}, x ∈ s → HasDerivAt f (-β₀ * f x ^ 2) x := fun hx =>
-    (isOneLoopRGSolution_iff.1 hf _ hx).hasDerivAt (hs.mem_nhds hx)
-  -- Work on a compact interval `[a, b] ⊆ s` whose interior contains `t₀` and `t₁`.
-  obtain ⟨a, b, hsub, ht₀', ht₁'⟩ :=
-    hs'.ordConnected.exists_Icc_subset_mem_Ioo (hs.mem_nhds ht₀) (hs.mem_nhds ht₁)
-  -- On a ball `x ↦ -β₀ x²` is Lipschitz, being `C¹`, so uniqueness applies with the zero solution.
-  have hv : ContDiff ℝ 1 fun x : ℝ => -β₀ * x ^ 2 := by fun_prop
-  have heq := ODE_solution_unique_of_mem_Icc_of_lipschitzOnWith_closedBall
-    (v := fun _ x => -β₀ * x ^ 2) (g := fun _ => 0)
-    (fun R _ => (hv.contDiffOn.exists_lipschitzOnWith one_ne_zero (convex_closedBall 0 R)
-      (isCompact_closedBall 0 R)).imp fun _ hK _ _ => hK)
-    ht₁' (fun x hx => (hd (hsub hx)).continuousAt.continuousWithinAt)
-    (fun x hx => hd (hsub (Ioo_subset_Icc_self hx))) continuousOn_const
-    (fun x _ => by simpa using hasDerivAt_const x (0 : ℝ)) (by simpa using hzero)
-  exact h₀ (heq (Ioo_subset_Icc_self ht₀'))
+/-- A solution of the one-loop renormalisation-group equation on a preconnected set that is nonzero
+somewhere on the set is nonzero everywhere on it: a coupling obeying the one-loop equation cannot
+reach zero at a finite scale. The other case is `isOneLoopRGSolution_zero`. -/
+theorem IsOneLoopRGSolution.ne_zero {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
+    ∀ t ∈ s, f t ≠ 0 := fun t ht hz =>
+  h₀ (((isOneLoopRGSolution_iff.1 hf).eqOn_const_of_eq_zero hs ht (by fun_prop)
+    (by simp [hz]) ht₀).trans hz)
 
 /-- The reciprocal of a solution of the one-loop renormalisation-group equation on an open
 connected set is affine in the evolution variable with slope `β₀`. This is the separation of
@@ -256,7 +240,7 @@ variables behind `IsOneLoopRGSolution.eqOn_oneLoopA4LogScale`. -/
 theorem IsOneLoopRGSolution.inv_eqOn {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f) (hs : IsOpen s)
     (hs' : IsPreconnected s) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
     EqOn (fun t => (f t)⁻¹) (fun t => (f t₀)⁻¹ + β₀ * (t - t₀)) s := by
-  have hne := hf.ne_zero hs hs' ht₀ h₀
+  have hne := hf.ne_zero hs' ht₀ h₀
   have hinv : ∀ t ∈ s, HasDerivAt (fun x => (f x)⁻¹) β₀ t := by
     intro t ht
     have hfne := hne t ht
@@ -280,7 +264,7 @@ theorem IsOneLoopRGSolution.eqOn_oneLoopA4LogScale {t₀ : ℝ}
   rcases eq_or_ne (f t₀) 0 with h₀ | h₀
   · simp only [h₀, oneLoopA4LogScale_zero_reference]
     by_contra h
-    exact hf.ne_zero hs hs' ht h t₀ ht₀ h₀
+    exact hf.ne_zero hs' ht h t₀ ht₀ h₀
   · exact inv_injective
       ((hf.inv_eqOn hs hs' ht₀ h₀ ht).trans (inv_oneLoopA4LogScale β₀ h₀ _).symm)
 
@@ -294,7 +278,7 @@ theorem IsOneLoopRGSolution.add_landauLogScale_notMem {t₀ : ℝ} (hf : IsOneLo
     (hs : IsOpen s) (hs' : IsPreconnected s) (hβ : β₀ ≠ 0) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
     t₀ + landauLogScale β₀ (f t₀) ∉ s := by
   intro hmem
-  have hne := hf.ne_zero hs hs' ht₀ h₀ _ hmem
+  have hne := hf.ne_zero hs' ht₀ h₀ _ hmem
   have h : (f (t₀ + landauLogScale β₀ (f t₀)))⁻¹
       = (f t₀)⁻¹ + β₀ * (t₀ + landauLogScale β₀ (f t₀) - t₀) :=
     hf.inv_eqOn hs hs' ht₀ h₀ hmem

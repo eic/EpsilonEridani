@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import TauCeti.Analysis.ODE.ExistUnique
+import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
 
 /-!
 # The two-loop running coupling
@@ -24,13 +24,16 @@ autonomous equation
 
 with `t = log (Q² / μ₀²)` and `a = a₄ = α_s / (4π)`, in the conventions of
 `EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling`; for `SU(N_c)` the coefficients are
-`EpsilonEridani.QFT.QCD.beta0` and `EpsilonEridani.QFT.QCD.beta1`. Unlike the one-loop equation it
-has no closed-form solution in `t`. What it does have is a closed form for `t` as a function of
-`a`: separating variables, `t` is an antiderivative of `1 / β(a)`, namely
+`EpsilonEridani.QFT.QCD.beta0` and `EpsilonEridani.QFT.QCD.beta1`. Unlike the one-loop equation its
+solution has no closed form in elementary functions of `t` (it can be written with the Lambert `W`
+function, which this file does not use). What it does have is an elementary closed form for `t`
+as a function of `a`: separating variables, `t` is an antiderivative of `1 / β(a)`, namely
 
-`twoLoopLogScale β₀ β₁ a = 1 / (β₀ a) + (β₁ / β₀²) log (a / (β₀ + β₁ a))`
+`twoLoopLogScaleOfA4 β₀ β₁ a = 1 / (β₀ a) + (β₁ / β₀²) log (a / (β₀ + β₁ a))`
 
-(`hasDerivAt_twoLoopLogScale`). For `β₁ = 0` it is `1 / (β₀ a)`, and the implicit solution below
+(`hasDerivAt_twoLoopLogScaleOfA4`); the name records that it is the log-scale as a function of the
+coupling `a₄`, the inverse of the direction of `oneLoopA4LogScale`. For `β₁ = 0` it is `1 / (β₀ a)`
+(`twoLoopLogScaleOfA4_zero_twoLoopCoeff`), and the implicit solution below
 reduces to the one-loop relation `1 / a(t) = 1 / a(t₀) + β₀ (t - t₀)`
 (`IsOneLoopRGSolution.inv_eqOn`).
 
@@ -38,10 +41,10 @@ This file states the two-loop solution in that implicit form and derives from it
 truncation is used for.
 
 * Away from the zeros `a = 0` and `β₀ + β₁ a = 0` of the right-hand side, a solution on a
-  preconnected set satisfies `twoLoopLogScale (a t) = twoLoopLogScale (a t₀) + (t - t₀)`
-  (`IsTwoLoopRGSolution.twoLoopLogScale_eqOn`). Conversely, by the inverse function theorem, a
+  preconnected set satisfies `twoLoopLogScaleOfA4 (a t) = twoLoopLogScaleOfA4 (a t₀) + (t - t₀)`
+  (`IsTwoLoopRGSolution.twoLoopLogScaleOfA4_eqOn`). Conversely, by the inverse function theorem, a
   continuous function satisfying this relation on an open set solves the equation
-  (`isTwoLoopRGSolution_of_twoLoopLogScale_eqOn`).
+  (`isTwoLoopRGSolution_of_twoLoopLogScaleOfA4_eqOn`); this is not an existence statement.
 * A solution that starts in the region `0 < a`, `0 < β₀ + β₁ a` stays there
   (`IsTwoLoopRGSolution.mapsTo`) and decreases with the scale
   (`IsTwoLoopRGSolution.strictAntiOn`).
@@ -94,21 +97,28 @@ private theorem neg_mul_sq_sub_mul_cube_ne_zero (ha : a ≠ 0) (hb : β₀ + β�
 
 /-- The evolution variable as a function of the two-loop coupling,
 `1 / (β₀ a) + (β₁ / β₀²) log (a / (β₀ + β₁ a))`: an antiderivative of `1 / β(a)` for the two-loop
-beta function `β(a) = -β₀ a² - β₁ a³` (`hasDerivAt_twoLoopLogScale`), so that along a solution of
-the two-loop equation it increases exactly as `t` does
-(`IsTwoLoopRGSolution.twoLoopLogScale_eqOn`). It is meaningful for `β₀ ≠ 0`, away from `a = 0`
+beta function `β(a) = -β₀ a² - β₁ a³` (`hasDerivAt_twoLoopLogScaleOfA4`), so that along a solution
+of the two-loop equation it increases exactly as `t` does
+(`IsTwoLoopRGSolution.twoLoopLogScaleOfA4_eqOn`). It is meaningful for `β₀ ≠ 0`, away from `a = 0`
 and `β₀ + β₁ a = 0`; there the logarithm, and for `a = 0` also the reciprocal, take Mathlib's junk
 value `0`. -/
-def twoLoopLogScale (β₀ β₁ a : ℝ) : ℝ := (β₀ * a)⁻¹ + β₁ / β₀ ^ 2 * Real.log (a / (β₀ + β₁ * a))
+def twoLoopLogScaleOfA4 (β₀ β₁ a : ℝ) : ℝ := (β₀ * a)⁻¹ + β₁ / β₀ ^ 2 * Real.log (a / (β₀ + β₁ * a))
 
-theorem twoLoopLogScale_def (β₀ β₁ a : ℝ) :
-    twoLoopLogScale β₀ β₁ a = (β₀ * a)⁻¹ + β₁ / β₀ ^ 2 * Real.log (a / (β₀ + β₁ * a)) :=
+theorem twoLoopLogScaleOfA4_def (β₀ β₁ a : ℝ) :
+    twoLoopLogScaleOfA4 β₀ β₁ a = (β₀ * a)⁻¹ + β₁ / β₀ ^ 2 * Real.log (a / (β₀ + β₁ * a)) :=
   (rfl)
 
-/-- **`twoLoopLogScale` integrates `1 / β`.** Away from the zeros of the two-loop beta function
-`-β₀ a² - β₁ a³`, the derivative of `twoLoopLogScale β₀ β₁` is its reciprocal. -/
-theorem hasDerivAt_twoLoopLogScale (hβ₀ : β₀ ≠ 0) (ha : a ≠ 0) (hb : β₀ + β₁ * a ≠ 0) :
-    HasDerivAt (twoLoopLogScale β₀ β₁) (-β₀ * a ^ 2 - β₁ * a ^ 3)⁻¹ a := by
+/-- With vanishing two-loop coefficient `β₁` the evolution variable is the one-loop `1 / (β₀ a)`,
+whose affine dependence on `t` is `IsOneLoopRGSolution.inv_eqOn`. -/
+@[simp]
+theorem twoLoopLogScaleOfA4_zero_twoLoopCoeff (β₀ a : ℝ) :
+    twoLoopLogScaleOfA4 β₀ 0 a = (β₀ * a)⁻¹ := by
+  simp [twoLoopLogScaleOfA4_def]
+
+/-- **`twoLoopLogScaleOfA4` integrates `1 / β`.** Away from the zeros of the two-loop beta function
+`-β₀ a² - β₁ a³`, the derivative of `twoLoopLogScaleOfA4 β₀ β₁` is its reciprocal. -/
+theorem hasDerivAt_twoLoopLogScaleOfA4 (hβ₀ : β₀ ≠ 0) (ha : a ≠ 0) (hb : β₀ + β₁ * a ≠ 0) :
+    HasDerivAt (twoLoopLogScaleOfA4 β₀ β₁) (-β₀ * a ^ 2 - β₁ * a ^ 3)⁻¹ a := by
   have hlin : HasDerivAt (fun x : ℝ => β₀ + β₁ * x) β₁ a := by
     simpa using ((hasDerivAt_id a).const_mul β₁).const_add β₀
   have hq : HasDerivAt (fun x : ℝ => x / (β₀ + β₁ * x))
@@ -117,10 +127,21 @@ theorem hasDerivAt_twoLoopLogScale (hβ₀ : β₀ ≠ 0) (ha : a ≠ 0) (hb : �
   have hinv : HasDerivAt (fun x : ℝ => (β₀ * x)⁻¹) (-(β₀ * 1) / (β₀ * a) ^ 2) a :=
     ((hasDerivAt_id a).const_mul β₀).inv (mul_ne_zero hβ₀ ha)
   refine (hinv.add ((hq.log (div_ne_zero ha hb)).const_mul (β₁ / β₀ ^ 2))).congr_deriv ?_
+  -- `field_simp` normalises the denominator `β₀ + β₁ a` to `β₀ + a β₁` and needs its
+  -- nonvanishing in that form as a hypothesis.
   have hb' : β₀ + a * β₁ ≠ 0 := by rwa [mul_comm a β₁]
   rw [neg_mul_sq_sub_mul_cube_eq]
   field_simp
   ring
+
+/-- For `β₀ > 0` the region `0 < a`, `0 < β₀ + β₁ a` is closed downwards in the positive
+couplings. Without `β₀ > 0` it is not: for `β₀ = -1`, `β₁ = 1` it is `a > 1`. -/
+private theorem mem_setOf_pos_and_pos_of_le {x y : ℝ} (hβ₀ : 0 < β₀) (hx : 0 < x) (hxy : x ≤ y)
+    (hy : y ∈ {a : ℝ | 0 < a ∧ 0 < β₀ + β₁ * a}) : x ∈ {a : ℝ | 0 < a ∧ 0 < β₀ + β₁ * a} := by
+  refine ⟨hx, ?_⟩
+  rcases le_total 0 β₁ with h | h
+  · nlinarith [mul_nonneg h hx.le]
+  · nlinarith [mul_le_mul_of_nonpos_left hxy h, hy.2]
 
 /-- The region `0 < a`, `0 < β₀ + β₁ a` is order-connected: it is an interval of couplings. -/
 private theorem ordConnected_setOf_pos_and_pos (β₀ β₁ : ℝ) :
@@ -130,26 +151,26 @@ private theorem ordConnected_setOf_pos_and_pos (β₀ β₁ : ℝ) :
   · nlinarith [hx.2, hz.1]
   · nlinarith [hy.2, hz.2]
 
-/-- For `β₀ > 0`, `twoLoopLogScale β₀ β₁` is strictly decreasing on the region `0 < a`,
-`0 < β₀ + β₁ a` where the two-loop beta function is negative. This is the region that a positive
-asymptotically free coupling occupies (`IsTwoLoopRGSolution.mapsTo`). -/
-theorem strictAntiOn_twoLoopLogScale (hβ₀ : 0 < β₀) :
-    StrictAntiOn (twoLoopLogScale β₀ β₁) {a | 0 < a ∧ 0 < β₀ + β₁ * a} := by
+/-- For `β₀ ≠ 0`, `twoLoopLogScaleOfA4 β₀ β₁` is strictly decreasing on the region `0 < a`,
+`0 < β₀ + β₁ a` where the two-loop beta function is negative. For `β₀ > 0` this is the region that
+a positive asymptotically free coupling occupies (`IsTwoLoopRGSolution.mapsTo`). -/
+theorem strictAntiOn_twoLoopLogScaleOfA4 (hβ₀ : β₀ ≠ 0) :
+    StrictAntiOn (twoLoopLogScaleOfA4 β₀ β₁) {a | 0 < a ∧ 0 < β₀ + β₁ * a} := by
   have hd : ∀ a ∈ {a : ℝ | 0 < a ∧ 0 < β₀ + β₁ * a},
-      HasDerivAt (twoLoopLogScale β₀ β₁) (-β₀ * a ^ 2 - β₁ * a ^ 3)⁻¹ a := fun a ha =>
-    hasDerivAt_twoLoopLogScale hβ₀.ne' ha.1.ne' ha.2.ne'
+      HasDerivAt (twoLoopLogScaleOfA4 β₀ β₁) (-β₀ * a ^ 2 - β₁ * a ^ 3)⁻¹ a := fun a ha =>
+    hasDerivAt_twoLoopLogScaleOfA4 hβ₀ ha.1.ne' ha.2.ne'
   refine strictAntiOn_of_hasDerivWithinAt_neg (ordConnected_setOf_pos_and_pos β₀ β₁).convex
     (fun a ha => (hd a ha).continuousAt.continuousWithinAt)
     (fun a ha => (hd a (interior_subset ha)).hasDerivWithinAt) fun a ha => ?_
   obtain ⟨ha, hb⟩ := interior_subset (s := {a : ℝ | 0 < a ∧ 0 < β₀ + β₁ * a}) ha
   rw [neg_mul_sq_sub_mul_cube_eq, inv_neg, neg_lt_zero, inv_pos]
-  positivity
+  exact mul_pos (pow_pos ha 2) hb
 
 /-- Near zero the two-loop evolution variable is dominated by its one-loop term: for `β₀ ≠ 0`,
-`a · twoLoopLogScale β₀ β₁ a → 1 / β₀` as `a → 0`, since the logarithm grows more slowly than
+`a · twoLoopLogScaleOfA4 β₀ β₁ a → 1 / β₀` as `a → 0`, since the logarithm grows more slowly than
 `1 / a`. -/
-theorem tendsto_mul_twoLoopLogScale_nhdsNE_zero (hβ₀ : β₀ ≠ 0) :
-    Tendsto (fun a => a * twoLoopLogScale β₀ β₁ a) (𝓝[≠] 0) (𝓝 β₀⁻¹) := by
+theorem tendsto_mul_twoLoopLogScaleOfA4_nhdsNE_zero (hβ₀ : β₀ ≠ 0) :
+    Tendsto (fun a => a * twoLoopLogScaleOfA4 β₀ β₁ a) (𝓝[≠] 0) (𝓝 β₀⁻¹) := by
   -- Write `a log (a / (β₀ + β₁ a))` as `(β₀ + β₁ a) · x log x` with `x = a / (β₀ + β₁ a)`, which
   -- is continuous at `a = 0` with value `0`.
   have hden : ContinuousAt (fun a : ℝ => β₀ + β₁ * a) 0 := by fun_prop
@@ -165,14 +186,14 @@ theorem tendsto_mul_twoLoopLogScale_nhdsNE_zero (hβ₀ : β₀ ≠ 0) :
   have hne : ∀ᶠ a in 𝓝 (0 : ℝ), β₀ + β₁ * a ≠ 0 :=
     hden.eventually_ne (by simpa using hβ₀)
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hne] with a (ha : a ≠ 0) hb
-  rw [twoLoopLogScale_def]
+  rw [twoLoopLogScaleOfA4_def]
   field_simp
 
 /-- For `β₀ > 0`, the two-loop evolution variable tends to `+∞` as the coupling tends to zero from
 above: small couplings correspond to large scales. -/
-theorem tendsto_twoLoopLogScale_nhdsGT_zero_atTop (hβ₀ : 0 < β₀) :
-    Tendsto (twoLoopLogScale β₀ β₁) (𝓝[>] 0) atTop := by
-  have h := ((tendsto_mul_twoLoopLogScale_nhdsNE_zero (β₁ := β₁) hβ₀.ne').mono_left
+theorem tendsto_twoLoopLogScaleOfA4_nhdsGT_zero_atTop (hβ₀ : 0 < β₀) :
+    Tendsto (twoLoopLogScaleOfA4 β₀ β₁) (𝓝[>] 0) atTop := by
+  have h := ((tendsto_mul_twoLoopLogScaleOfA4_nhdsNE_zero (β₁ := β₁) hβ₀.ne').mono_left
     (nhdsWithin_mono _ fun a (ha : a ∈ Ioi 0) => ne_of_gt ha)).pos_mul_atTop (inv_pos.2 hβ₀)
     tendsto_inv_nhdsGT_zero
   refine h.congr' ?_
@@ -185,7 +206,7 @@ theorem tendsto_twoLoopLogScale_nhdsGT_zero_atTop (hβ₀ : 0 < β₀) :
 equation `da/dt = -β₀ a² - β₁ a³` on `s`, where `t = log (Q² / μ₀²)`: it is an integral curve on
 `s` of the autonomous vector field `a ↦ -β₀ a² - β₁ a³` (`isTwoLoopRGSolution_iff`), so Mathlib's
 `IsIntegralCurveOn` API applies to it. For `β₁ = 0` it is `IsOneLoopRGSolution`
-(`isTwoLoopRGSolution_zero_iff`). -/
+(`isTwoLoopRGSolution_zero_iff_isOneLoopRGSolution`). -/
 def IsTwoLoopRGSolution (β₀ β₁ : ℝ) (s : Set ℝ) (f : ℝ → ℝ) : Prop :=
   IsIntegralCurveOn f (fun _ a => -β₀ * a ^ 2 - β₁ * a ^ 3) s
 
@@ -195,7 +216,7 @@ theorem isTwoLoopRGSolution_iff :
 
 /-- With vanishing two-loop coefficient the two-loop equation is the one-loop equation. -/
 @[simp]
-theorem isTwoLoopRGSolution_zero_iff :
+theorem isTwoLoopRGSolution_zero_iff_isOneLoopRGSolution :
     IsTwoLoopRGSolution β₀ 0 s f ↔ IsOneLoopRGSolution β₀ s f := by
   simp [isTwoLoopRGSolution_iff, isOneLoopRGSolution_iff]
 
@@ -213,10 +234,7 @@ that takes a value at a zero of the two-loop beta function is constant on the se
 theorem IsTwoLoopRGSolution.eqOn_const (hf : IsTwoLoopRGSolution β₀ β₁ s f)
     (hs : IsPreconnected s) (ht₁ : t₁ ∈ s) (hc : -β₀ * f t₁ ^ 2 - β₁ * f t₁ ^ 3 = 0) :
     EqOn f (fun _ => f t₁) s :=
-  (hs.ode_eqOn_of_contDiffAt (V := fun p : ℝ × ℝ => -β₀ * p.2 ^ 2 - β₁ * p.2 ^ 3)
-    (f := fun _ => f t₁) (g := f)
-    (fun _ _ => by fun_prop) ht₁ rfl (isTwoLoopRGSolution_iff.1 (isTwoLoopRGSolution_const hc))
-    (isTwoLoopRGSolution_iff.1 hf)).symm
+  IsIntegralCurveOn.eqOn_const_of_eq_zero (isTwoLoopRGSolution_iff.1 hf) hs ht₁ (by fun_prop) hc
 
 /-- A solution of the two-loop equation on a preconnected set that is nonzero somewhere on the set
 is nonzero everywhere on it. -/
@@ -268,20 +286,20 @@ theorem IsTwoLoopRGSolution.strictAntiOn (hf : IsTwoLoopRGSolution β₀ β₁ s
 
 /-- **The implicit two-loop solution.** Along a solution of the two-loop equation on a preconnected
 set that avoids the zeros of the beta function at one point (and hence everywhere), the evolution
-variable `twoLoopLogScale` of the coupling increases exactly as `t`: the separated form
+variable `twoLoopLogScaleOfA4` of the coupling increases exactly as `t`: the separated form
 `∫ da / β(a) = t - t₀` of the equation. -/
-theorem IsTwoLoopRGSolution.twoLoopLogScale_eqOn (hf : IsTwoLoopRGSolution β₀ β₁ s f)
+theorem IsTwoLoopRGSolution.twoLoopLogScaleOfA4_eqOn (hf : IsTwoLoopRGSolution β₀ β₁ s f)
     (hs : IsPreconnected s) (hβ₀ : β₀ ≠ 0) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0)
     (h₁ : β₀ + β₁ * f t₀ ≠ 0) :
-    EqOn (fun t => twoLoopLogScale β₀ β₁ (f t)) (fun t => twoLoopLogScale β₀ β₁ (f t₀) + (t - t₀))
-      s := by
-  -- `t ↦ twoLoopLogScale (f t) - t` has derivative zero within the convex set `s`.
-  have hd : ∀ t ∈ s, HasDerivWithinAt (fun t => twoLoopLogScale β₀ β₁ (f t) - t) 0 s t := by
+    EqOn (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t))
+      (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t₀) + (t - t₀)) s := by
+  -- `t ↦ twoLoopLogScaleOfA4 (f t) - t` has derivative zero within the convex set `s`.
+  have hd : ∀ t ∈ s, HasDerivWithinAt (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t) - t) 0 s t := by
     intro t ht
     have ha := hf.ne_zero hs ht₀ h₀ t ht
     have hb := hf.add_mul_ne_zero hs ht₀ h₁ t ht
     have hβ := neg_mul_sq_sub_mul_cube_ne_zero ha hb
-    have := ((hasDerivAt_twoLoopLogScale hβ₀ ha hb).comp_hasDerivWithinAt t
+    have := ((hasDerivAt_twoLoopLogScaleOfA4 hβ₀ ha hb).comp_hasDerivWithinAt t
       (isTwoLoopRGSolution_iff.1 hf t ht)).sub (hasDerivWithinAt_id t s)
     exact this.congr_deriv (by beta_reduce; rw [inv_mul_cancel₀ hβ, sub_self])
   intro t ht
@@ -292,21 +310,36 @@ theorem IsTwoLoopRGSolution.twoLoopLogScale_eqOn (hf : IsTwoLoopRGSolution β₀
   linarith
 
 /-- **The inverse function theorem for the two-loop coupling.** Conversely to
-`IsTwoLoopRGSolution.twoLoopLogScale_eqOn`, a function continuous on an open set, avoiding the
-zeros of the two-loop beta function there, along which `twoLoopLogScale` increases exactly as `t`,
-solves the two-loop equation: the coupling is determined as a function of `t` by inverting
-`twoLoopLogScale`. -/
-theorem isTwoLoopRGSolution_of_twoLoopLogScale_eqOn (hβ₀ : β₀ ≠ 0) (hs : IsOpen s)
+`IsTwoLoopRGSolution.twoLoopLogScaleOfA4_eqOn`, and with the relation in the same form: for
+`β₀ ≠ 0`, a function continuous on an open set, avoiding the zeros of the two-loop beta function
+there, along which `twoLoopLogScaleOfA4` increases exactly as `t` from its value at a point `t₀` of
+the set, solves the two-loop equation. Any continuous function satisfying the implicit relation is
+a solution; this proves neither that one exists nor that the relation can be inverted. -/
+theorem isTwoLoopRGSolution_of_twoLoopLogScaleOfA4_eqOn (hβ₀ : β₀ ≠ 0) (hs : IsOpen s)
     (hfc : ContinuousOn f s) (h₀ : ∀ t ∈ s, f t ≠ 0) (h₁ : ∀ t ∈ s, β₀ + β₁ * f t ≠ 0)
-    (hG : EqOn (fun t => twoLoopLogScale β₀ β₁ (f t)) (fun t => c + t) s) :
+    (hG : EqOn (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t))
+      (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t₀) + (t - t₀)) s) :
     IsTwoLoopRGSolution β₀ β₁ s f := by
   refine isTwoLoopRGSolution_iff.2 fun t ht => HasDerivAt.hasDerivWithinAt ?_
   have hβ := neg_mul_sq_sub_mul_cube_ne_zero (h₀ t ht) (h₁ t ht)
-  have hinv := HasDerivAt.of_local_left_inverse (f := fun a => twoLoopLogScale β₀ β₁ a - c)
+  have hinv := HasDerivAt.of_local_left_inverse
+    (f := fun a => twoLoopLogScaleOfA4 β₀ β₁ a - (twoLoopLogScaleOfA4 β₀ β₁ (f t₀) - t₀))
     (hfc.continuousAt (hs.mem_nhds ht))
-    ((hasDerivAt_twoLoopLogScale hβ₀ (h₀ t ht) (h₁ t ht)).sub_const c) (inv_ne_zero hβ)
+    ((hasDerivAt_twoLoopLogScaleOfA4 hβ₀ (h₀ t ht) (h₁ t ht)).sub_const _) (inv_ne_zero hβ)
     (Filter.mem_of_superset (hs.mem_nhds ht) fun y hy => by simp [hG hy])
   simpa using hinv
+
+/-- On a set containing all large `t`, the implicit two-loop solution says that eventually
+`twoLoopLogScaleOfA4 (f t)` is `t` up to a constant. -/
+theorem IsTwoLoopRGSolution.twoLoopLogScaleOfA4_eventuallyEq (hf : IsTwoLoopRGSolution β₀ β₁ s f)
+    (hs : IsPreconnected s) (hs' : s ∈ atTop) (hβ₀ : β₀ ≠ 0) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0)
+    (h₁ : β₀ + β₁ * f t₀ ≠ 0) :
+    (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t)) =ᶠ[atTop]
+      fun t => t + (twoLoopLogScaleOfA4 β₀ β₁ (f t₀) - t₀) := by
+  filter_upwards [hs'] with t ht
+  have h := hf.twoLoopLogScaleOfA4_eqOn hs hβ₀ ht₀ h₀ h₁ ht
+  beta_reduce at h
+  linarith
 
 /-! ### Asymptotic freedom at two loops -/
 
@@ -318,30 +351,21 @@ theorem IsTwoLoopRGSolution.tendsto_atTop_nhdsGT_zero (hf : IsTwoLoopRGSolution 
     (h₁ : 0 < β₀ + β₁ * f t₀) :
     Tendsto f atTop (𝓝[>] 0) := by
   have hmaps := hf.mapsTo hs ht₀ h₀ h₁
-  have hG := hf.twoLoopLogScale_eqOn hs hβ₀.ne' ht₀ h₀.ne' h₁.ne'
   -- Along the solution the evolution variable grows without bound.
-  have hGt : Tendsto (fun t => twoLoopLogScale β₀ β₁ (f t)) atTop atTop := by
-    refine (tendsto_atTop_add_const_left atTop (twoLoopLogScale β₀ β₁ (f t₀) - t₀)
-      tendsto_id).congr' ?_
-    filter_upwards [hs'] with t ht
-    have h := hG ht
-    dsimp only at h
-    rw [h, id]
-    ring
+  have hGt : Tendsto (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t)) atTop atTop :=
+    (tendsto_atTop_add_const_right atTop _ tendsto_id).congr'
+      (hf.twoLoopLogScaleOfA4_eventuallyEq hs hs' hβ₀.ne' ht₀ h₀.ne' h₁.ne').symm
   refine tendsto_nhdsWithin_iff.2 ⟨tendsto_order.2 ⟨fun b hb => ?_, fun b hb => ?_⟩, ?_⟩
   · filter_upwards [hs'] with t ht
     exact hb.trans (hmaps ht).1
-  · -- A coupling `ε ≤ f t₀` below `b` is in the region; past it `twoLoopLogScale` is too large.
+  · -- A coupling `ε ≤ f t₀` below `b` is in the region; past it `twoLoopLogScaleOfA4` is too large.
     have hε0 : 0 < min b (f t₀) := lt_min hb h₀
-    have hε : min b (f t₀) ∈ {a : ℝ | 0 < a ∧ 0 < β₀ + β₁ * a} := by
-      refine ⟨hε0, ?_⟩
-      rcases le_total 0 β₁ with h | h
-      · nlinarith [mul_nonneg h hε0.le]
-      · nlinarith [mul_le_mul_of_nonpos_left (min_le_right b (f t₀)) h]
-    filter_upwards [hs', hGt.eventually_gt_atTop (twoLoopLogScale β₀ β₁ (min b (f t₀)))]
+    have hε : min b (f t₀) ∈ {a : ℝ | 0 < a ∧ 0 < β₀ + β₁ * a} :=
+      mem_setOf_pos_and_pos_of_le hβ₀ hε0 (min_le_right b (f t₀)) ⟨h₀, h₁⟩
+    filter_upwards [hs', hGt.eventually_gt_atTop (twoLoopLogScaleOfA4 β₀ β₁ (min b (f t₀)))]
       with t ht hlt
-    exact ((strictAntiOn_twoLoopLogScale (β₁ := β₁) hβ₀).lt_iff_gt hε (hmaps ht)).1 hlt |>.trans_le
-      (min_le_left _ _)
+    exact ((strictAntiOn_twoLoopLogScaleOfA4 (β₁ := β₁) hβ₀.ne').lt_iff_gt hε (hmaps ht)).1 hlt
+      |>.trans_le (min_le_left _ _)
   · filter_upwards [hs'] with t ht
     exact (hmaps ht).1
 
@@ -353,19 +377,16 @@ theorem IsTwoLoopRGSolution.isEquivalent_inv (hf : IsTwoLoopRGSolution β₀ β�
     (h₁ : 0 < β₀ + β₁ * f t₀) :
     f ~[atTop] fun t => (β₀ * t)⁻¹ := by
   have hf0 := hf.tendsto_atTop_nhdsGT_zero hs hs' hβ₀ ht₀ h₀ h₁
-  have hG := hf.twoLoopLogScale_eqOn hs hβ₀.ne' ht₀ h₀.ne' h₁.ne'
-  -- `f t · twoLoopLogScale (f t) → 1 / β₀`, and `twoLoopLogScale (f t) = t + const`.
-  have hprod := (tendsto_mul_twoLoopLogScale_nhdsNE_zero (β₁ := β₁) hβ₀.ne').comp
+  -- `f t · twoLoopLogScaleOfA4 (f t) → 1 / β₀`, and `twoLoopLogScaleOfA4 (f t) = t + const`.
+  have hprod := (tendsto_mul_twoLoopLogScaleOfA4_nhdsNE_zero (β₁ := β₁) hβ₀.ne').comp
     (hf0.mono_right (nhdsWithin_mono _ fun a (ha : a ∈ Ioi 0) => ne_of_gt ha))
-  have hconst : Tendsto (fun t => f t * (twoLoopLogScale β₀ β₁ (f t₀) - t₀)) atTop (𝓝 0) := by
-    simpa using (tendsto_nhdsWithin_iff.1 hf0).1.mul_const (twoLoopLogScale β₀ β₁ (f t₀) - t₀)
+  have hconst : Tendsto (fun t => f t * (twoLoopLogScaleOfA4 β₀ β₁ (f t₀) - t₀)) atTop (𝓝 0) := by
+    simpa using (tendsto_nhdsWithin_iff.1 hf0).1.mul_const (twoLoopLogScaleOfA4 β₀ β₁ (f t₀) - t₀)
   have hlim : Tendsto (fun t => β₀ * t * f t) atTop (𝓝 1) := by
     have := (hprod.sub hconst).const_mul β₀
     rw [sub_zero, mul_inv_cancel₀ hβ₀.ne'] at this
     refine this.congr' ?_
-    filter_upwards [hs'] with t ht
-    have h := hG ht
-    dsimp only at h
+    filter_upwards [hf.twoLoopLogScaleOfA4_eventuallyEq hs hs' hβ₀.ne' ht₀ h₀.ne' h₁.ne'] with t h
     simp only [Function.comp_apply]
     rw [h]
     ring
