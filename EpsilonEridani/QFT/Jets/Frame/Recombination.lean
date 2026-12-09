@@ -293,9 +293,7 @@ theorem isAdditive_e0Scheme_iff : F.e0Scheme.IsAdditive ↔ ∀ p : V, F.spatial
 vanishing momentum into that spatial part, which carries no energy, gives the zero momentum. -/
 theorem not_isUnital_e0Scheme {p : V} (hp : F.spatialPart p ≠ 0) : ¬ F.e0Scheme.IsUnital :=
   fun h => hp (by
-    have hs := congrArg F.spatialPart (h.merge_zero_right (F.spatialPart p))
-    rwa [spatialPart_e0Scheme_merge, add_zero, energy_spatialPart, zero_div, zero_smul,
-      spatialPart_spatialPart, eq_comm] at hs)
+    simpa [eq_comm] using congrArg F.spatialPart (h.merge_zero_right (F.spatialPart p)))
 
 /-- The `E₀` scheme is not collinear exact on the whole momentum space when some momentum has a
 nonzero spatial part. -/
@@ -365,6 +363,7 @@ private local instance : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ
 /-- On a finite-dimensional momentum space with its canonical topology, merging a fixed pseudojet
 by the `p` scheme is continuous in the other momentum. -/
 theorem continuous_pScheme_merge (a : V) : Continuous (F.pScheme.merge a) := by
+  rw [funext (F.pScheme_merge a)]
   have ha : Continuous fun b : V => a + b := continuous_const_add a
   exact (((F.continuous_spatialNorm.comp ha).div_const _).smul continuous_const).add
     ((IsModuleTopology.continuous_of_linearMap F.spatialPart).comp ha)
@@ -374,6 +373,7 @@ theorem continuous_pScheme_merge (a : V) : Continuous (F.pScheme.merge a) := by
 spatial norm. -/
 theorem continuousAt_e0Scheme_merge {a b : V} (h : F.spatialNorm (a + b) ≠ 0) :
     ContinuousAt (F.e0Scheme.merge a) b := by
+  rw [funext (F.e0Scheme_merge a)]
   have ha : Continuous fun b : V => a + b := continuous_const_add a
   have hE := (IsModuleTopology.continuous_of_linearMap F.energy).comp ha
   exact (((hE.div_const _).smul continuous_const).continuousAt).add

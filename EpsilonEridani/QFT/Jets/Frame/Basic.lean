@@ -266,6 +266,7 @@ theorem continuous_spatialNorm [TopologicalSpace V] [IsModuleTopology ℝ V] [Mo
     Continuous F.spatialNorm := by
   have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
   have hs := IsModuleTopology.continuous_of_linearMap F.spatialPart
+  rw [funext F.spatialNorm_def]
   exact Real.continuous_sqrt.comp
     ((IsModuleTopology.continuous_bilinear_of_finite_left g).comp (hs.prodMk hs)).neg
 
