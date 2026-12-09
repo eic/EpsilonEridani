@@ -299,12 +299,12 @@ theorem tensorDivergence_smul_fieldStrengthSqDeriv_eq_of_bianchi {g : Matrix n n
   have hB : ∑ ρ, (g⁻¹ * (F * g⁻¹ * (G ρ)ᵀ)) ρ ν = ∑ ρ, ∑ β, P ρ β * G ρ ν β := by
     refine Finset.sum_congr rfl fun ρ _ => ?_
     rw [show g⁻¹ * (F * g⁻¹ * (G ρ)ᵀ) = P * (G ρ)ᵀ by simp only [hP_def, Matrix.mul_assoc],
-      mul_apply]
+      Matrix.mul_apply]
     simp only [transpose_apply]
   -- the trace term contracts with `g⁻¹ g = 1` to `(1/2) F^{ρβ} G_{νρβ}`
   have hC : fieldStrengthSqDeriv g F (G ν) = 2 * ∑ ρ, ∑ β, P ρ β * G ν ρ β := by
     rw [fieldStrengthSqDeriv_apply_of_isSymm hg, ← hP_def]
-    simp only [trace, diag_apply, mul_apply, transpose_apply]
+    simp only [trace, diag_apply, Matrix.mul_apply, transpose_apply]
   simp only [tensorDivergence_apply, Matrix.mul_smul, nonsing_inv_mul g hdet, Matrix.smul_apply,
     Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true, hB, hC, sum_sum_mul_eq_two_mul_of_bianchi hP hG hbianchi]

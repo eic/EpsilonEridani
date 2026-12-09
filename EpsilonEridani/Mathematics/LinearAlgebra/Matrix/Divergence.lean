@@ -55,8 +55,8 @@ theorem tensorDivergence_mul_right [DecidableEq n] (g : Matrix n n R) (X : n →
     tensorDivergence g (fun ρ => X ρ * M) = tensorDivergence g X ᵥ* M := by
   funext ν
   simp only [tensorDivergence_apply, ← Matrix.mul_assoc]
-  simp only [mul_apply (M := g⁻¹ * X _) (N := M), vecMul, dotProduct, tensorDivergence_apply,
-    Finset.sum_mul]
+  simp only [Matrix.mul_apply (M := g⁻¹ * X _) (N := M), vecMul, dotProduct,
+    tensorDivergence_apply, Finset.sum_mul]
   exact Finset.sum_comm
 
 end EpsilonEridani
