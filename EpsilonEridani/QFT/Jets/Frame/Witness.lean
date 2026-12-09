@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.Frame.Basic
+public import EpsilonEridani.QFT.Jets.Frame.Recombination
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 
 /-!
@@ -13,7 +13,8 @@ public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 
 The `+--` Minkowski form `gWit` on `ℝ × ℝ × ℝ`, already used as the DIS tensor witness, carries
 the rest frame `n = (1, 0, 0)`. In it the energy of `p` is its time component, and two
-back-to-back photons have opening angle `π`.
+back-to-back photons have opening angle `π`. Their sum `(2, 0, 0)` has no spatial part, so the
+`p` scheme merges them into the zero momentum and the `E₀` scheme into a massive pseudojet at rest.
 
 ## Main statements
 
@@ -56,6 +57,31 @@ theorem cosAngle_backToBack_restFrameWit_eq_neg_one :
     (a := ((1, 1, 0) : ℝ × ℝ × ℝ)) (b := (1, -1, 0)) (by norm_num) (by norm_num) (by norm_num)
   norm_num at h
   linarith
+
+/-- The sum of two back-to-back photons is at rest. -/
+private theorem backToBack_add_eq_smul_n :
+    ((1, 1, 0) : ℝ × ℝ × ℝ) + (1, -1, 0) = (2 : ℝ) • restFrameWit.n := by
+  simp only [restFrameWit_n, Prod.mk_add_mk, Prod.smul_mk, smul_eq_mul]
+  norm_num
+
+/-- The `p` scheme merges two back-to-back photons, `(1, 1, 0)` and `(1, -1, 0)`, into the zero
+momentum. Each of them is massless of positive energy, so the `p` scheme merges it with a
+vanishing momentum into itself (`Frame.isCollinearExactOn_pScheme`): the merged pseudojet of the
+pair is not the sum `(2, 0, 0)` of the merged pseudojets. -/
+theorem pScheme_merge_backToBack_restFrameWit :
+    restFrameWit.pScheme.merge ((1, 1, 0) : ℝ × ℝ × ℝ) (1, -1, 0) = 0 := by
+  rw [pScheme_merge, backToBack_add_eq_smul_n, spatialNorm_smul, spatialNorm_n, map_smul,
+    spatialPart_n]
+  simp
+
+/-- The `E₀` scheme merges two back-to-back photons, `(1, 1, 0)` and `(1, -1, 0)`, into their
+sum `(2, 0, 0)`, a massive pseudojet at rest. -/
+theorem e0Scheme_merge_backToBack_restFrameWit :
+    restFrameWit.e0Scheme.merge ((1, 1, 0) : ℝ × ℝ × ℝ) (1, -1, 0) = (2, 0, 0) := by
+  rw [e0Scheme_merge, backToBack_add_eq_smul_n, map_smul restFrameWit.spatialPart, spatialPart_n,
+    smul_zero, smul_zero, add_zero, map_smul, energy_n, smul_eq_mul,
+    mul_div_cancel_right₀ _ (Real.sqrt_pos.2 restFrameWit.timelike).ne']
+  simp
 
 end Witness
 end Frame

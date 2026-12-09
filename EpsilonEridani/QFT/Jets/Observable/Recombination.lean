@@ -55,7 +55,8 @@ of that set additively. A scheme that rescales the energy, or the spatial part, 
 to make it massless for a Minkowski bilinear form `g` cannot be exact on all of `V`, but can be
 exact on the momenta with `g p p = 0` (cf. `invariantMassSq`), a set closed under positive
 rescaling, which is what `IsCollinearExactOn` and
-`RecombinationScheme.IsPosHomogeneous.isCollinearExactOn_iff` are for.
+`RecombinationScheme.IsPosHomogeneous.isCollinearExactOn_iff` are for. The `p` and `E₀` schemes,
+which do this relative to a frame, are in `EpsilonEridani.QFT.Jets.Frame.Recombination`.
 
 ## References
 
