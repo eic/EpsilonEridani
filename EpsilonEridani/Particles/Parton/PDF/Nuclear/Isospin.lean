@@ -32,7 +32,7 @@ index: `Equiv.swap u d` for a density indexed by quark flavour (so that the boun
 indexed by parton species (`PDF.speciesSwapFlavor u d`). For an involution `τ` and a nucleus that
 is not isoscalar it singles out exactly one decomposition
 (`IsospinDecomposition.isospinSymmetric`, `IsospinDecomposition.eq_of_boundIsospinSymmetry`).
-For an isoscalar nucleus it can fail to: a shift by any `g` with `g ∘ τ = -g` preserves it
+For an isoscalar nucleus a shift by any `g` with `g ∘ τ = -g` preserves it
 (`IsospinDecomposition.boundIsospinSymmetry_shift_of_isIsoscalar`). Under it:
 
 * the isospin-even combination `f_i^A + f_{τ i}^A` is the bound proton's, whatever `Z` and `N`;
@@ -42,9 +42,8 @@ For an isoscalar nucleus it can fail to: a shift by any `g` with `g ∘ τ = -g`
   vanishes, and conversely they coincide only if the nucleus is isoscalar or the bound proton
   itself is isospin-symmetric at that point.
 
-For lead-208, `(Z - N) / A = -11 / 52`: under bound isospin symmetry its isovector combination
-`f_i^A - f_{τ i}^A` is the bound proton's scaled by `-11 / 52` (it vanishes for an isoscalar
-nucleus).
+For lead-208, `(Z - N) / A = -11 / 52`: under bound isospin symmetry for an involution `τ`, its
+isovector combination `f_i^A - f_{τ i}^A` is the bound proton's scaled by `-11 / 52`.
 
 ## Main definitions
 
@@ -393,7 +392,7 @@ theorem boundIsospinSymmetry_shift_iff (h : d.BoundIsospinSymmetry τ) {g : Pdf 
   rw [boundIsospinSymmetry_iff] at h ⊢
   simp [h, sub_eq_add_neg, neg_smul]
 
-/-- **Bound isospin symmetry leaves an isoscalar nucleus underdetermined.** For an isoscalar
+/-- **Odd shifts preserve bound isospin symmetry for an isoscalar nucleus.** For an isoscalar
 nucleus, a shift by any `g` that is odd under `τ`, `g ∘ τ = -g`, preserves bound isospin
 symmetry. -/
 theorem boundIsospinSymmetry_shift_of_isIsoscalar (h : d.BoundIsospinSymmetry τ)
@@ -404,16 +403,17 @@ theorem boundIsospinSymmetry_shift_of_isIsoscalar (h : d.BoundIsospinSymmetry τ
 
 /-- **Bound isospin symmetry removes the ambiguity away from isoscalar nuclei.** For an involution
 `τ` and a nucleus that is not isoscalar, at most one isospin decomposition satisfies bound isospin
-symmetry. For an isoscalar nucleus this can fail, by `boundIsospinSymmetry_shift_of_isIsoscalar`.
--/
+symmetry. For an isoscalar nucleus `boundIsospinSymmetry_shift_of_isIsoscalar` instead lets any
+`τ`-odd shift preserve it. -/
 theorem eq_of_boundIsospinSymmetry {d' : f.IsospinDecomposition} (hτ : Function.Involutive τ)
     (hnuc : ¬nuc.IsIsoscalar) (h : d.BoundIsospinSymmetry τ) (h' : d'.BoundIsospinSymmetry τ) :
     d = d' := by
   obtain ⟨g, rfl⟩ := d.exists_shift_eq d'
   -- Both symmetries together force `-Z g_i = N g_{τ i}` at every point.
   have hg (i : Flavor) (x Q2 : ℝ) :
-      -(nuc.protonNumber : ℝ) * g i x Q2 = nuc.neutronNumber * g (τ i) x Q2 :=
-    congrFun (congrFun (congrFun ((boundIsospinSymmetry_shift_iff h).1 h') i) x) Q2
+      -(nuc.protonNumber : ℝ) * g i x Q2 = nuc.neutronNumber * g (τ i) x Q2 := by
+    simpa [comap_apply, smul_eq_mul] using
+      congrFun (congrFun (congrFun ((boundIsospinSymmetry_shift_iff h).1 h') i) x) Q2
   have hZN : ((nuc.protonNumber : ℝ) - nuc.neutronNumber) * (nuc.protonNumber + nuc.neutronNumber)
       ≠ 0 :=
     mul_ne_zero (nuc.cast_protonNumber_sub_cast_neutronNumber_ne_zero hnuc) (by simp)
