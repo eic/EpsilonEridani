@@ -44,6 +44,7 @@ section to an observed one, and `R_μ⁻¹` is the regularised unfolding of a me
 
 * `ContinuousLinearMap.isUnit_adjoint_comp_self_add_smul_one`: `R† R + μ` is invertible for
   `μ > 0`.
+* `ContinuousLinearMap.adjoint_tikhonovInverse`: `(R_μ⁻¹)† = R (R† R + μ)⁻¹`.
 * `ContinuousLinearMap.tikhonovInverse_apply_eq_iff`: `R_μ⁻¹ y` is the unique solution of the
   regularised normal equation.
 * `ContinuousLinearMap.eq_tikhonovInverse_apply_iff_forall_le`: `R_μ⁻¹ y` is the unique minimiser
@@ -79,6 +80,12 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 theorem isUnit_adjoint_comp_self_add_smul_one (hμ : 0 < μ) : IsUnit (R† ∘L R + (μ : 𝕜) • 1) :=
   (isPositive_adjoint_comp_self R).isUnit_add_smul_one hμ
 
+/-- The real part of the quadratic form of `R† R + μ`, polarised:
+`re ⟪R† (R a) + μ a, z⟫ = re ⟪R a, R z⟫ + μ re ⟪a, z⟫`. -/
+theorem re_inner_adjoint_apply_apply_add_smul (μ : ℝ) (a z : E) :
+    re ⟪(R†) (R a) + (μ : 𝕜) • a, z⟫_𝕜 = re ⟪R a, R z⟫_𝕜 + μ * re ⟪a, z⟫_𝕜 := by
+  rw [inner_add_left, inner_smul_left, adjoint_inner_left, conj_ofReal, map_add, re_ofReal_mul]
+
 /-! ### The regularised inverse -/
 
 /-- The **Tikhonov regularised inverse** `R_μ⁻¹ = (R† R + μ)⁻¹ R†` of a bounded operator `R`
@@ -91,6 +98,15 @@ noncomputable def tikhonovInverse (μ : ℝ) : F →L[𝕜] E :=
 /-- The defining formula `R_μ⁻¹ = (R† R + μ)⁻¹ R†`, with the inverse taken by `Ring.inverse`. -/
 theorem tikhonovInverse_def (μ : ℝ) :
     R.tikhonovInverse μ = Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) ∘L R† := (rfl)
+
+/-- The adjoint of the regularised inverse is `(R_μ⁻¹)† = R (R† R + μ)⁻¹`, since `R† R + μ` is
+self-adjoint. -/
+theorem adjoint_tikhonovInverse (μ : ℝ) :
+    (R.tikhonovInverse μ)† = R ∘L Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) := by
+  have hA : (R† ∘L R + (μ : 𝕜) • 1)† = R† ∘L R + (μ : 𝕜) • 1 :=
+    ((isPositive_adjoint_comp_self R).isSelfAdjoint.add
+      ((show IsSelfAdjoint (μ : 𝕜) from conj_ofReal μ).smul (.one _))).adjoint_eq
+  rw [tikhonovInverse_def, adjoint_comp, adjoint_adjoint, ← ringInverse_adjoint, hA]
 
 /-- `R_μ⁻¹` solves the regularised normal equation: `(R† R + μ) R_μ⁻¹ = R†`. -/
 theorem adjoint_comp_self_add_smul_one_comp_tikhonovInverse (hμ : 0 < μ) :
@@ -107,8 +123,8 @@ theorem tikhonovInverse_apply_eq_iff (hμ : 0 < μ) {y : F} {x : E} :
     simpa using DFunLike.congr_fun (R.adjoint_comp_self_add_smul_one_comp_tikhonovInverse hμ) y
   · intro h
     have hx : (R† ∘L R + (μ : 𝕜) • 1) x = (R†) y := by simpa using h
-    rw [tikhonovInverse_def, comp_apply, ← hx, ← mul_apply_eq_comp,
-      Ring.inverse_mul_cancel _ (R.isUnit_adjoint_comp_self_add_smul_one hμ), one_apply_eq_self]
+    rw [tikhonovInverse_def, comp_apply, ← hx,
+      ringInverse_apply_apply (R.isUnit_adjoint_comp_self_add_smul_one hμ)]
 
 /-- The regularised normal equation, pointwise: `R† (R (R_μ⁻¹ y)) + μ R_μ⁻¹ y = R† y`. -/
 theorem adjoint_apply_apply_tikhonovInverse_apply_add_smul (hμ : 0 < μ) (y : F) :
@@ -129,11 +145,9 @@ theorem norm_apply_sub_sq_add_mul_norm_sq_eq_tikhonovInverse_add (hμ : 0 < μ) 
   have hnormal := R.adjoint_apply_apply_tikhonovInverse_apply_add_smul hμ y
   -- the cross term `re ⟪R a - y, R h⟫ + μ re ⟪a, h⟫` is `re ⟪R† (R a - y) + μ a, h⟫ = 0`
   have hcross : re ⟪R a - y, R h⟫_𝕜 + μ * re ⟪a, h⟫_𝕜 = 0 := by
-    have h0 : ⟪(R†) (R a) + (μ : 𝕜) • a - (R†) y, h⟫_𝕜 = 0 := by
-      rw [hnormal, sub_self, inner_zero_left]
-    have := congrArg re h0
-    simp only [inner_sub_left, inner_add_left, inner_smul_left, adjoint_inner_left, conj_ofReal,
-      map_sub, map_add, re_ofReal_mul, map_zero] at this ⊢
+    have h0 := R.re_inner_adjoint_apply_apply_add_smul μ a h
+    rw [hnormal, adjoint_inner_left] at h0
+    rw [inner_sub_left, map_sub]
     linarith
   have hRx : R x - y = (R a - y) + R h := by rw [hx, map_add]; abel
   rw [hRx, hx, @norm_add_sq 𝕜, @norm_add_sq 𝕜]
@@ -169,10 +183,9 @@ theorem norm_tikhonovInverse_apply_le (hμ : 0 < μ) (y : F) :
   have hnormal := R.adjoint_apply_apply_tikhonovInverse_apply_add_smul hμ y
   set x := R.tikhonovInverse μ y
   have hform : ‖R x‖ ^ 2 + μ * ‖x‖ ^ 2 ≤ ‖y‖ * ‖R x‖ := by
-    have h := congrArg (fun v => re ⟪v, x⟫_𝕜) hnormal
-    simp only [inner_add_left, inner_smul_left, adjoint_inner_left, conj_ofReal, map_add,
-      re_ofReal_mul, inner_self_eq_norm_sq] at h
-    rw [h]
+    have h := R.re_inner_adjoint_apply_apply_add_smul μ x x
+    rw [hnormal, adjoint_inner_left, @inner_self_eq_norm_sq 𝕜, @inner_self_eq_norm_sq 𝕜] at h
+    rw [← h]
     exact (re_le_norm _).trans (norm_inner_le_norm _ _)
   have hsqrt : 0 < √μ := Real.sqrt_pos.2 hμ
   rw [le_div_iff₀ (by positivity)]
@@ -198,30 +211,34 @@ theorem tikhonovInverse_comp_sub_one (hμ : 0 < μ) :
   rw [tikhonovInverse_def, comp_assoc, ← mul_def]
   set A := R† ∘L R + (μ : 𝕜) • 1
   have hRR : R† ∘L R = A - (μ : 𝕜) • 1 := (add_sub_cancel_right _ _).symm
-  rw [hRR, mul_sub, hA, mul_smul_comm, mul_one, neg_smul, sub_sub_cancel_left]
+  rw [hRR, mul_sub, hA, mul_smul_comm, mul_one]
+  module
+
+/-- The bias of the regularised inverse on a vector `x`:
+`R_μ⁻¹ (R x) - x = -μ (R† R + μ)⁻¹ x`. -/
+theorem tikhonovInverse_apply_apply_sub (hμ : 0 < μ) (x : E) :
+    R.tikhonovInverse μ (R x) - x = -(μ : 𝕜) • Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) x := by
+  have h := DFunLike.congr_fun (R.tikhonovInverse_comp_sub_one hμ) x
+  rwa [sub_apply, comp_apply, one_apply_eq_self, smul_apply] at h
 
 /-- The bias operator `R_μ⁻¹ R - 1`, the error of the regularised inverse on exact data, has norm
 at most one. -/
 theorem norm_tikhonovInverse_comp_sub_one_le (hμ : 0 < μ) :
-    ‖R.tikhonovInverse μ ∘L R - 1‖ ≤ 1 :=
-  opNorm_le_bound _ zero_le_one fun v => by
-    set A := R† ∘L R + (μ : 𝕜) • 1
-    have hle := (isPositive_adjoint_comp_self R).mul_norm_le_norm_add_smul_one_apply μ
-      (Ring.inverse A v)
-    rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel _ (R.isUnit_adjoint_comp_self_add_smul_one hμ),
-      one_apply_eq_self] at hle
-    simpa [R.tikhonovInverse_comp_sub_one hμ, norm_smul, abs_of_pos hμ, A] using hle
+    ‖R.tikhonovInverse μ ∘L R - 1‖ ≤ 1 := by
+  rw [R.tikhonovInverse_comp_sub_one hμ, norm_smul, norm_neg, norm_ofReal, abs_of_pos hμ]
+  calc μ * ‖Ring.inverse (R† ∘L R + (μ : 𝕜) • 1)‖ ≤ μ * μ⁻¹ :=
+        mul_le_mul_of_nonneg_left
+          ((isPositive_adjoint_comp_self R).norm_ringInverse_add_smul_one_le hμ) hμ.le
+    _ = 1 := mul_inv_cancel₀ hμ.ne'
 
 /-- On `x = R† w`, the range of the adjoint (the source condition of order one half), the bias
 of the regularised inverse is `O(√μ)`: `‖R_μ⁻¹ (R (R† w)) - R† w‖ ≤ √μ ‖w‖ / 2`. -/
 theorem norm_tikhonovInverse_apply_apply_adjoint_sub_le (hμ : 0 < μ) (w : F) :
     ‖R.tikhonovInverse μ (R ((R†) w)) - (R†) w‖ ≤ √μ * ‖w‖ / 2 := by
-  have he : R.tikhonovInverse μ (R ((R†) w)) - (R†) w = -((μ : 𝕜) • R.tikhonovInverse μ w) := by
-    simpa [tikhonovInverse_def] using
-      DFunLike.congr_fun (R.tikhonovInverse_comp_sub_one hμ) ((R†) w)
+  have he : Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) ((R†) w) = R.tikhonovInverse μ w := by
+    rw [tikhonovInverse_def, comp_apply]
   have hsqrt : 0 < √μ := Real.sqrt_pos.2 hμ
-  rw [he]
-  simp only [norm_neg, norm_smul, norm_ofReal, abs_of_pos hμ]
+  rw [R.tikhonovInverse_apply_apply_sub hμ, he, norm_smul, norm_neg, norm_ofReal, abs_of_pos hμ]
   refine (mul_le_mul_of_nonneg_left (R.norm_tikhonovInverse_apply_le hμ w) hμ.le).trans_eq ?_
   have := Real.sq_sqrt hμ.le
   field_simp

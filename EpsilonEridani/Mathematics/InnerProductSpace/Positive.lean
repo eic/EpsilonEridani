@@ -22,6 +22,8 @@ operators inverted in Tikhonov regularisation, where `T = R† R`.
 
 * `ContinuousLinearMap.IsPositive.mul_norm_le_norm_add_smul_one_apply`: `μ ‖x‖ ≤ ‖(T + μ) x‖`.
 * `ContinuousLinearMap.IsPositive.isUnit_add_smul_one`: `T + μ` is invertible for `μ > 0`.
+* `ContinuousLinearMap.IsPositive.norm_ringInverse_add_smul_one_le`: `‖(T + μ)⁻¹‖ ≤ μ⁻¹` for
+  `μ > 0`.
 -/
 
 public section
@@ -52,5 +54,12 @@ theorem IsPositive.mul_norm_le_norm_add_smul_one_apply (hT : T.IsPositive) (μ :
 theorem IsPositive.isUnit_add_smul_one [CompleteSpace E] (hT : T.IsPositive) {μ : ℝ}
     (hμ : 0 < μ) : IsUnit (T + (μ : 𝕜) • 1) :=
   isUnit_of_coercive _ hμ (hT.mul_norm_sq_le_re_inner_add_smul_one_apply μ)
+
+/-- The inverse of the shift `T + μ` of a positive operator by `μ > 0` has norm at most `μ⁻¹`. -/
+theorem IsPositive.norm_ringInverse_add_smul_one_le (hT : T.IsPositive) {μ : ℝ} (hμ : 0 < μ) :
+    ‖Ring.inverse (T + (μ : 𝕜) • 1)‖ ≤ μ⁻¹ :=
+  norm_ringInverse_le_of_forall_norm_le (inv_nonneg.2 hμ.le) fun x => by
+    rw [inv_mul_eq_div, le_div_iff₀ hμ, mul_comm]
+    exact hT.mul_norm_le_norm_add_smul_one_apply μ x
 
 end ContinuousLinearMap
