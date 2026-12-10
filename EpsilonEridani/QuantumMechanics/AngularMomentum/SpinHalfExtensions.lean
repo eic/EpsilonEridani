@@ -223,6 +223,7 @@ theorem Jsq_pauliSpinHalf : pauliSpinHalf.Jsq = (3 / 4 : ℂ) • 1 := by
 
 /-- The spin component of a spin-`1/2` particle along a real three-vector `b`:
 `S · b = (σ · b) / 2`. -/
+@[simp]
 theorem Jalong_pauliSpinHalf (b : Fin 3 → ℝ) :
     pauliSpinHalf.Jalong b = (2 : ℂ)⁻¹ • toEuclideanLin (vectorMatrix b) := by
   simp only [Jalong_def, pauliSpinHalf_Jx, pauliSpinHalf_Jy, pauliSpinHalf_Jz, pauliSpinGen_def,

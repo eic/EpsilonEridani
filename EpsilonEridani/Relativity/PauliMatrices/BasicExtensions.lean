@@ -141,7 +141,7 @@ theorem tensorProductMap_toEuclideanLin_vectorMatrix_mul_comm (a : Fin 3 → ℝ
         ((a ⬝ᵥ a : ℝ) : ℂ) • (1 - (TensorProduct.comm ℂ (EuclideanSpace ℂ (Fin 2))
           (EuclideanSpace ℂ (Fin 2))).toLinearMap) := by
   -- Compare the matrices of both sides in the product basis `eₐ ⊗ e_b`: each entry is a
-  -- polynomial identity in the components of `a`.
+  -- polynomial identity in the components of `a`, which holds in its real and imaginary parts.
   let b := (EuclideanSpace.basisFun (Fin 2) ℂ).toBasis
   apply (LinearMap.toMatrix (b.tensorProduct b) (b.tensorProduct b)).injective
   simp only [LinearMap.toMatrix_mul, map_add, map_smul, map_sub, LinearMap.toMatrix_one,
@@ -150,6 +150,6 @@ theorem tensorProductMap_toEuclideanLin_vectorMatrix_mul_comm (a : Fin 3 → ℝ
   ext ⟨α, α'⟩ ⟨β, β'⟩
   fin_cases α <;> fin_cases α' <;> fin_cases β <;> fin_cases β' <;>
     simp [Matrix.mul_apply, Fintype.sum_prod_type, vectorMatrix, Fin.sum_univ_three, pauliMatrix,
-      dotProduct, Matrix.one_apply] <;> ring_nf <;> simp [Complex.I_sq]
+      dotProduct, Matrix.one_apply, Complex.ext_iff] <;> grind
 
 end PauliMatrix

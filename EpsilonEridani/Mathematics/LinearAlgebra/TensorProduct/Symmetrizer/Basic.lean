@@ -63,6 +63,9 @@ antisymmetric parts; that rank statement is not formalised here.
   commute with the diagonal action `f ⊗ 1 + 1 ⊗ f` of an endomorphism `f` of `M`.
 * `TensorProduct.commute_map_self_comm`: the exchange commutes with the tensor square `f ⊗ f` of
   an endomorphism `f` of `M`.
+* `TensorProduct.commute_antisymmetrizer_of_commute_comm`,
+  `TensorProduct.commute_symmetrizer_of_commute_comm`: an endomorphism of `M ⊗[R] M` commuting
+  with the exchange commutes with the two projectors.
 -/
 
 public section
@@ -330,18 +333,30 @@ theorem trace_antisymmetrizer [Module.Free R M] [Module.Finite R M] :
 
 variable {R M}
 
+/-- An endomorphism of `M ⊗[R] M` that commutes with the exchange of the two factors commutes with
+the antisymmetrizer, so it preserves the antisymmetric part. -/
+theorem commute_antisymmetrizer_of_commute_comm {f : Module.End R (M ⊗[R] M)}
+    (h : Commute f (TensorProduct.comm R M M).toLinearMap) : Commute f (antisymmetrizer R M) :=
+  (commute_halfOneAdd R h.symm.neg_left).symm
+
+/-- An endomorphism of `M ⊗[R] M` that commutes with the exchange of the two factors commutes with
+the symmetrizer, so it preserves the symmetric part. -/
+theorem commute_symmetrizer_of_commute_comm {f : Module.End R (M ⊗[R] M)}
+    (h : Commute f (TensorProduct.comm R M M).toLinearMap) : Commute f (symmetrizer R M) :=
+  (commute_halfOneAdd R h.symm).symm
+
 /-- For every endomorphism `f` of `M`, the diagonal action `f ⊗ 1 + 1 ⊗ f` of `f` on
 `M ⊗[R] M` commutes with the antisymmetrizer, so the antisymmetric part is an invariant
 subspace. -/
 theorem commute_rTensor_add_lTensor_antisymmetrizer (f : Module.End R M) :
     Commute (f.rTensor M + f.lTensor M) (antisymmetrizer R M) :=
-  (commute_halfOneAdd R (commute_rTensor_add_lTensor_comm f).symm.neg_left).symm
+  commute_antisymmetrizer_of_commute_comm (commute_rTensor_add_lTensor_comm f)
 
 /-- For every endomorphism `f` of `M`, the diagonal action `f ⊗ 1 + 1 ⊗ f` of `f` on
 `M ⊗[R] M` commutes with the symmetrizer, so the symmetric part is an invariant subspace. -/
 theorem commute_rTensor_add_lTensor_symmetrizer (f : Module.End R M) :
     Commute (f.rTensor M + f.lTensor M) (symmetrizer R M) :=
-  (commute_halfOneAdd R (commute_rTensor_add_lTensor_comm f).symm).symm
+  commute_symmetrizer_of_commute_comm (commute_rTensor_add_lTensor_comm f)
 
 end Projectors
 
