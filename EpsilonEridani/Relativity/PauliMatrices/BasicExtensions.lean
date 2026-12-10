@@ -138,8 +138,8 @@ theorem trace_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
   rw [LinearMap.trace_eq_matrix_trace ℂ (EuclideanSpace.basisFun (Fin 2) ℂ).toBasis,
     toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin, trace_vectorMatrix]
 
-/-- The operator `a · σ` on `ℂ²` has determinant `-(a · a)`. -/
-@[simp]
+/-- The operator `a · σ` on `ℂ²` has determinant `-(a · a)`. Follows from the simp lemmas
+`LinearMap.det_toLpLin` and `PauliMatrix.det_vectorMatrix`, so it is not itself simp. -/
 theorem det_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
     LinearMap.det (toEuclideanLin (vectorMatrix a)) = -((a ⬝ᵥ a : ℝ) : ℂ) := by
   rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.det_toLin, det_vectorMatrix]
