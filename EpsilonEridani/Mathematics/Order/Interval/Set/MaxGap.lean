@@ -17,18 +17,18 @@ The *largest gap* `Set.maxGap s` of a set `s ⊆ ℝ` is the supremum of its *ga
 `Set.gapLengths s`, the lengths `b - a` of the open intervals `(a, b)` whose endpoints `a ≤ b` lie
 in `s` and which contain no point of `s`.
 For a finite set these are the lengths of the intervals between consecutive points, together with
-`0`, the length of the empty interval `(a, a)` at a point `a` of `s`; the largest gap is the
-length of the longest of them. It is the length of the largest interval free of points of `s`
-that lies between two points of `s`: an interval reaching beyond the least or the greatest point
-of `s` is free of points of `s` however long it is, so only intervals within the range of `s`
-are compared.
+`0`, the length of the empty interval `(a, a)` at a point `a` of `s` if `s` is nonempty; the
+largest gap is the length of the longest of them. It is the length of the largest interval free
+of points of `s` that lies between two points of `s`: an interval reaching beyond the least or the
+greatest point of `s` is free of points of `s` however long it is, so only intervals within the
+range of `s` are compared.
 
-For a finite set the supremum is attained by two points of `s` with no point of `s` between them
-(`Set.exists_maxGap_eq`), and it bounds the length of every open interval free of points of `s`
-that lies between two points of `s` (`Set.sub_le_maxGap_of_disjoint`); together, it is the
-greatest such length (`Set.isGreatest_maxGap`). Any nonnegative bound on the gap lengths bounds
-the largest gap (`Set.maxGap_le`). The largest gap is unchanged by a translation of
-the set (`Set.maxGap_preimage_add_const`) and by its reflection `-s` (`Set.maxGap_neg`). For the
+For a finite nonempty set the supremum is attained by two points of `s` with no point of `s`
+between them (`Set.exists_maxGap_eq`), and it bounds the length of every open interval free of
+points of `s` that lies between two points of `s` (`Set.sub_le_maxGap_of_disjoint`); together, it
+is the greatest such length (`Set.isGreatest_maxGap`). Any nonnegative bound on the gap lengths
+bounds the largest gap (`Set.maxGap_le`). The largest gap is unchanged by a translation of the
+set (`Set.maxGap_preimage_add_const`) and by its reflection `-s` (`Set.maxGap_neg`). For the
 empty set and for a singleton it is `0`.
 
 This is the shape of the rapidity gap of a scattering event: the largest interval of rapidity

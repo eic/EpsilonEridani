@@ -75,14 +75,14 @@ variable {d : ℕ} {ι : Type*}
 
 /-- The *rapidity gap* of a final state `p : ι → Lorentz.Vector d`, observed in the frame `Λ`
 along the axis `n`: the largest gap (`Set.maxGap`) of the set of rapidities
-`(Λ • p j).rapidity n`. For a finite final state it is the length of the largest interval of
-rapidity lying between two particles and containing no particle (`exists_rapidityGap_eq`,
-`sub_le_rapidityGap_of_disjoint`); otherwise it is the supremum of the lengths of the
-particle-free intervals whose endpoints are particle rapidities (`Set.gapLengths`), with the junk
-value `0` if these are unbounded.
-A massless particle moving exactly along the axis has
-infinite rapidity and enters with the junk value `0` of `Lorentz.Vector.rapidity`, so the gap is
-the physical one for final states inside the light cone along the axis. -/
+`(Λ • p j).rapidity n`. For a finite nonempty final state it is the length of the largest
+interval of rapidity lying between two particles and containing no particle
+(`exists_rapidityGap_eq`, `sub_le_rapidityGap_of_disjoint`), and the empty final state has gap
+`0`; otherwise it is the supremum of the lengths of the particle-free intervals whose endpoints
+are particle rapidities (`Set.gapLengths`), with the junk value `0` if these are unbounded.
+A massless particle moving exactly along the axis has infinite rapidity and enters with the junk
+value `0` of `Lorentz.Vector.rapidity`, so the gap is the physical one for final states inside the
+light cone along the axis. -/
 def rapidityGap (p : ι → Lorentz.Vector d) (Λ : LorentzGroup d) (n : EuclideanSpace ℝ (Fin d)) :
     ℝ :=
   (range fun j => (Λ • p j).rapidity n).maxGap
