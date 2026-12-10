@@ -10,8 +10,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.QCD.Basic
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Convex.Topology
 import Mathlib.Topology.Algebra.Order.Field
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
 
@@ -242,18 +240,10 @@ the separation of variables behind `IsOneLoopRGSolution.eqOn_oneLoopA4LogScale`.
 theorem IsOneLoopRGSolution.inv_eqOn {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
     (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
     EqOn (fun t => (f t)⁻¹) (fun t => (f t₀)⁻¹ + β₀ * (t - t₀)) s := by
-  -- `t ↦ (f t)⁻¹ - β₀ t` has derivative zero within the convex set `s`.
-  have hd : ∀ t ∈ s, HasDerivWithinAt (fun t => (f t)⁻¹ - β₀ * t) 0 s t := by
-    intro t ht
-    have hfne := hf.ne_zero hs ht₀ h₀ t ht
-    exact (((isOneLoopRGSolution_iff.1 hf t ht).inv hfne).sub
-      ((hasDerivWithinAt_id t s).const_mul β₀)).congr_deriv (by field_simp; ring)
-  intro t ht
-  have h := hs.convex.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd (fun _ _ => by simp)
-    ht₀ ht
-  simp only [zero_mul, norm_le_zero_iff, sub_eq_zero] at h
-  dsimp only
-  linarith
+  have hne := hf.ne_zero hs ht₀ h₀
+  exact (isOneLoopRGSolution_iff.1 hf).comp_eqOn_add_mul (G := fun a => a⁻¹)
+    (G' := fun a => -(a ^ 2)⁻¹) hs ht₀ (fun t ht => hasDerivAt_inv (hne t ht))
+    fun t ht => by field_simp [hne t ht]
 
 /-- **Uniqueness of the one-loop running coupling.** A solution of `da/dt = -β₀ a²` on a
 preconnected set agrees on that set with the one-loop coupling whose reference value is its own

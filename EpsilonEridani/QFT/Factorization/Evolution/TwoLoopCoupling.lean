@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.ODE.CenterEquation
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
 
 /-!
@@ -296,21 +297,14 @@ theorem IsTwoLoopRGSolution.twoLoopLogScaleOfA4_eqOn (hf : IsTwoLoopRGSolution �
     (h₁ : β₀ + β₁ * f t₀ ≠ 0) :
     EqOn (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t))
       (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t₀) + (t - t₀)) s := by
-  -- `t ↦ twoLoopLogScaleOfA4 (f t) - t` has derivative zero within the convex set `s`.
-  have hd : ∀ t ∈ s, HasDerivWithinAt (fun t => twoLoopLogScaleOfA4 β₀ β₁ (f t) - t) 0 s t := by
-    intro t ht
-    have ha := hf.ne_zero hs ht₀ h₀ t ht
-    have hb := hf.add_mul_ne_zero hs ht₀ h₁ t ht
-    have hβ := neg_mul_sq_sub_mul_cube_ne_zero ha hb
-    have := ((hasDerivAt_twoLoopLogScaleOfA4 hβ₀ ha hb).comp_hasDerivWithinAt t
-      (isTwoLoopRGSolution_iff.1 hf t ht)).sub (hasDerivWithinAt_id t s)
-    exact this.congr_deriv (by beta_reduce; rw [inv_mul_cancel₀ hβ, sub_self])
+  have ha := hf.ne_zero hs ht₀ h₀
+  have hb := hf.add_mul_ne_zero hs ht₀ h₁
+  have h := (isTwoLoopRGSolution_iff.1 hf).comp_eqOn_add_mul
+    (G' := fun a => (-β₀ * a ^ 2 - β₁ * a ^ 3)⁻¹) (c := 1) hs ht₀
+    (fun t ht => hasDerivAt_twoLoopLogScaleOfA4 hβ₀ (ha t ht) (hb t ht))
+    fun t ht => inv_mul_cancel₀ (neg_mul_sq_sub_mul_cube_ne_zero (ha t ht) (hb t ht))
   intro t ht
-  have h := hs.convex.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd (fun _ _ => by simp)
-    ht₀ ht
-  simp only [zero_mul, norm_le_zero_iff, sub_eq_zero] at h
-  dsimp only
-  linarith
+  simpa only [one_mul] using h ht
 
 /-- **The inverse function theorem for the two-loop coupling.** Conversely to
 `IsTwoLoopRGSolution.twoLoopLogScaleOfA4_eqOn`, and with the relation in the same form: for
@@ -374,29 +368,34 @@ theorem IsTwoLoopRGSolution.tendsto_atTop_nhdsGT_zero (hf : IsTwoLoopRGSolution 
 
 /-- **The rate of asymptotic freedom at two loops.** Under the hypotheses of
 `IsTwoLoopRGSolution.tendsto_atTop_nhdsGT_zero`, the two-loop coupling is asymptotically
-`1 / (β₀ t)`, as at one loop: neither the reference value nor `β₁` enters the leading term. -/
+`1 / (β₀ t)`, as at one loop: neither the reference value nor `β₁` enters the leading term. The
+two-loop equation is a centre equation `a' = F(a)` with `F(0) = F'(0) = 0` and `F''(0) = -2β₀`, so
+this is TauCeti's `TauCeti.IsCenterEquationSolution.isEquivalent`. -/
 theorem IsTwoLoopRGSolution.isEquivalent_inv (hf : IsTwoLoopRGSolution β₀ β₁ s f)
     (hs : IsPreconnected s) (hs' : s ∈ atTop) (hβ₀ : 0 < β₀) (ht₀ : t₀ ∈ s) (h₀ : 0 < f t₀)
     (h₁ : 0 < β₀ + β₁ * f t₀) :
     f ~[atTop] fun t => (β₀ * t)⁻¹ := by
-  have hf0 := hf.tendsto_atTop_nhdsGT_zero hs hs' hβ₀ ht₀ h₀ h₁
-  -- `f t · twoLoopLogScaleOfA4 (f t) → 1 / β₀`, and `twoLoopLogScaleOfA4 (f t) = t + const`.
-  have hprod := (tendsto_mul_twoLoopLogScaleOfA4_nhdsNE_zero (β₁ := β₁) hβ₀.ne').comp
-    (hf0.mono_right (nhdsWithin_mono _ fun a (ha : a ∈ Ioi 0) => ne_of_gt ha))
-  have hconst : Tendsto (fun t => f t * (twoLoopLogScaleOfA4 β₀ β₁ (f t₀) - t₀)) atTop (𝓝 0) := by
-    simpa using (tendsto_nhdsWithin_iff.1 hf0).1.mul_const (twoLoopLogScaleOfA4 β₀ β₁ (f t₀) - t₀)
-  have hlim : Tendsto (fun t => β₀ * t * f t) atTop (𝓝 1) := by
-    have := (hprod.sub hconst).const_mul β₀
-    rw [sub_zero, mul_inv_cancel₀ hβ₀.ne'] at this
-    refine this.congr' ?_
-    filter_upwards [hf.twoLoopLogScaleOfA4_eventuallyEq hs hs' hβ₀.ne' ht₀ h₀.ne' h₁.ne'] with t h
-    simp only [Function.comp_apply]
-    rw [h]
-    ring
-  refine isEquivalent_of_tendsto_one (hlim.congr' ?_)
-  filter_upwards [eventually_gt_atTop 0] with t ht
-  simp only [Pi.div_apply]
-  field_simp
+  -- `f` solves the autonomous centre equation `a' = F(a)` with `F(0) = F'(0) = 0` and
+  -- `F''(0) = -2β₀`, whose solutions tending to zero are asymptotic to `1 / (β₀ t)`.
+  obtain ⟨c, hc⟩ := mem_atTop_sets.1 hs'
+  have hmaps := hf.mapsTo hs ht₀ h₀ h₁
+  have hderiv : ∀ᶠ t in atTop, HasDerivAt f (-β₀ * f t ^ 2 - β₁ * f t ^ 3) t := by
+    filter_upwards [eventually_gt_atTop c] with t ht
+    exact (isTwoLoopRGSolution_iff.1 hf t (hc t ht.le)).hasDerivAt
+      (mem_of_superset (Ioi_mem_nhds ht) fun x hx => hc x (le_of_lt hx))
+  have hF : ∀ x : ℝ, HasDerivAt (fun a : ℝ => -β₀ * a ^ 2 - β₁ * a ^ 3)
+      (-β₀ * (2 * x) - β₁ * (3 * x ^ 2)) x := fun x =>
+    (((hasDerivAt_pow 2 x).const_mul (-β₀)).sub ((hasDerivAt_pow 3 x).const_mul β₁)).congr_deriv
+      (by norm_num)
+  have hF' : HasDerivAt (fun x : ℝ => -β₀ * (2 * x) - β₁ * (3 * x ^ 2)) (-(2 * β₀)) 0 :=
+    ((((hasDerivAt_id' 0).const_mul 2).const_mul (-β₀)).sub
+      (((hasDerivAt_pow 2 0).const_mul 3).const_mul β₁)).congr_deriv (by norm_num; ring)
+  have hne : ¬f =ᶠ[atTop] 0 := fun h =>
+    (h.and (Filter.eventually_of_mem hs' fun t ht => (hmaps ht).1)).exists.elim
+      fun t ht => ht.2.ne' ht.1
+  exact (TauCeti.isCenterEquationSolution_comp (Eventually.of_forall hF) (by simp) (by simp) hF'
+    hderiv ((hf.tendsto_atTop_nhdsGT_zero hs hs' hβ₀ ht₀ h₀ h₁).mono_right
+      nhdsWithin_le_nhds)).isEquivalent hβ₀ hne
 
 /-! ### The QCD coupling -/
 
