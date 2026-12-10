@@ -31,7 +31,9 @@ formula together with the properties that the forward-slope analysis of the tran
   `tendsto_impactParameterKernel_sub_one_div_sq`: `(K(Δ, b) - 1) / Δ² → -b² / 4` as `Δ → 0`;
 * `impactParameterKernel_zero_left`: `K(0, b) = 1`, so at `t = 0` the transform is the plain
   integral of the profile;
-* `contDiff_impactParameterKernel`: `K` is jointly smooth, in particular smooth in `Δ`;
+* `contDiff_impactParameterKernel`, `contDiff_impactParameterKernel_left` and
+  `contDiff_impactParameterKernel_right`: `K` is jointly smooth, hence smooth in `Δ` and in `b`,
+  and `continuous_impactParameterKernel_right`: `K` is continuous in `b`;
 * `one_sub_sq_div_four_le_impactParameterKernel`,
   `impactParameterKernel_le_one_sub_sq_div_four_add_pow_four_div` and
   `abs_impactParameterKernel_sub_le`: the second-order expansion
@@ -124,6 +126,12 @@ theorem contDiff_impactParameterKernel_right {n : WithTop ℕ∞} (Δ : ℝ) :
     ContDiff ℝ n (impactParameterKernel Δ) :=
   contDiff_impactParameterKernel.comp (contDiff_const.prodMk contDiff_id)
 
+/-- The kernel is continuous in the impact parameter. -/
+@[fun_prop]
+theorem continuous_impactParameterKernel_right (Δ : ℝ) :
+    Continuous (impactParameterKernel Δ) :=
+  (contDiff_impactParameterKernel_right (n := 0) Δ).continuous
+
 /-- The lower half of the second-order expansion of the kernel:
 `1 - (Δ b) ^ 2 / 4 ≤ K(Δ, b)`. -/
 theorem one_sub_sq_div_four_le_impactParameterKernel (Δ b : ℝ) :
@@ -145,14 +153,13 @@ theorem abs_impactParameterKernel_sub_le (Δ b : ℝ) :
 
 /-- The kernel is at most its forward value: `K(Δ, b) ≤ 1`. -/
 theorem impactParameterKernel_le_one (Δ b : ℝ) : impactParameterKernel Δ b ≤ 1 :=
-  (abs_le.mp (abs_impactParameterKernel_le_one Δ b)).2
+  Complex.re_besselJ_zero_left_ofReal_le_one _
 
 /-- The kernel departs from its forward value by at most the quadratic term:
 `|K(Δ, b) - 1| ≤ (Δ b) ^ 2 / 4`. -/
 theorem abs_impactParameterKernel_sub_one_le (Δ b : ℝ) :
-    |impactParameterKernel Δ b - 1| ≤ (Δ * b) ^ 2 / 4 := by
-  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (impactParameterKernel_le_one Δ b))]
-  linarith [one_sub_sq_div_four_le_impactParameterKernel Δ b]
+    |impactParameterKernel Δ b - 1| ≤ (Δ * b) ^ 2 / 4 :=
+  Complex.abs_re_besselJ_zero_left_ofReal_sub_one_le _
 
 /-- The kernel's departure from its forward value, divided by `Δ²`, is bounded uniformly in `Δ`:
 `|K(Δ, b) - 1| / Δ² ≤ b² / 4` (trivially at `Δ = 0`, where the left side is `0`). This is the

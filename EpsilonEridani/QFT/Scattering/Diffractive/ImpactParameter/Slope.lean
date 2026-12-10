@@ -66,15 +66,10 @@ theorem tendsto_impactParameterTransform_sub_div_sq {f : ℝ → E}
       (Δ ^ 2)⁻¹ • (impactParameterTransform f Δ - impactParameterTransform f 0) =
         (2 * π) • ∫ b in Ioi 0, ((impactParameterKernel Δ b - 1) / Δ ^ 2) • b • f b := by
     intro Δ
-    rw [impactParameterTransform_def, impactParameterTransform_def, ← smul_sub,
-      ← integral_sub (integrableOn_impactParameterKernel_smul h₁ Δ)
-        (integrableOn_impactParameterKernel_smul h₁ 0), smul_comm (Δ ^ 2)⁻¹ (2 * π),
+    rw [impactParameterTransform_apply_zero,
+      impactParameterTransform_sub_impactParameterMoment_zero h₁, smul_comm (Δ ^ 2)⁻¹ (2 * π),
       ← integral_smul]
-    congr 1
-    refine integral_congr_ae (ae_of_all _ fun b => ?_)
-    simp only [impactParameterKernel_zero_left, smul_smul, ← sub_smul]
-    congr 1
-    ring
+    simp only [smul_smul, div_eq_inv_mul, mul_assoc]
   -- Its limit is the transform of `-b² / 4`, which is `-M₂ / 4`.
   have hlim : (2 * π) • ∫ b in Ioi 0, (-(b ^ 2 / 4)) • b • f b =
       -(4⁻¹ : ℝ) • impactParameterMoment 2 f := by
@@ -90,8 +85,8 @@ theorem tendsto_impactParameterTransform_sub_div_sq {f : ℝ → E}
     (h₃.norm.div_const 4) (ae_of_all _ fun b =>
       (tendsto_impactParameterKernel_sub_one_div_sq b).smul_const _)
   · exact Eventually.of_forall fun Δ =>
-      ((((contDiff_impactParameterKernel_right (n := 0) Δ).continuous.sub
-        continuous_const).div_const _).aestronglyMeasurable).smul h₁.aestronglyMeasurable
+      ((((continuous_impactParameterKernel_right Δ).sub continuous_const).div_const
+        _).aestronglyMeasurable).smul h₁.aestronglyMeasurable
   · refine Eventually.of_forall fun Δ =>
       (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun b (hb : 0 < b) => ?_)
     simp only [norm_smul, Real.norm_eq_abs, abs_div, abs_pow, sq_abs, abs_of_pos hb]

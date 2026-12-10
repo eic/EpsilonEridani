@@ -31,6 +31,8 @@ This file defines the transform and the moments and proves their basic propertie
   is, so the transform is well defined;
 * `impactParameterTransform_smul`, `impactParameterTransform_add`, `impactParameterMoment_smul`
   and `impactParameterMoment_add`: the transform and the moments are linear in the profile;
+* `impactParameterTransform_sub_impactParameterMoment_zero`: `F(Δ) - M₀` is the transform of
+  `K(Δ, b) - 1`;
 * `norm_impactParameterTransform_le` and
   `abs_impactParameterTransform_le_impactParameterMoment_zero`: `F` is bounded by the integral of
   `|f|`, and for a non-negative profile `|F(Δ)| ≤ M₀ = F(0)`, so the coherent cross section is
@@ -120,7 +122,7 @@ kernel being bounded by `1`: the transform of a profile with a zeroth moment is 
 theorem integrableOn_impactParameterKernel_smul {f : ℝ → E}
     (h₁ : IntegrableOn (fun b => b • f b) (Ioi 0)) (Δ : ℝ) :
     IntegrableOn (fun b => impactParameterKernel Δ b • b • f b) (Ioi 0) :=
-  h₁.bdd_smul 1 (contDiff_impactParameterKernel_right (n := 0) Δ).continuous.aestronglyMeasurable
+  h₁.bdd_smul 1 (continuous_impactParameterKernel_right Δ).aestronglyMeasurable
     (ae_of_all _ fun b => by
       simpa only [Real.norm_eq_abs] using abs_impactParameterKernel_le_one Δ b)
 
@@ -132,6 +134,18 @@ theorem impactParameterTransform_add {f g : ℝ → E} (hf : IntegrableOn (fun b
   simp only [impactParameterTransform_def, Pi.add_apply, smul_add,
     integral_add (integrableOn_impactParameterKernel_smul hf Δ)
       (integrableOn_impactParameterKernel_smul hg Δ)]
+
+/-- The departure of the transform from its forward value is the transform of `K(Δ, b) - 1`:
+`F(Δ) - M₀ = 2π ∫₀^∞ (K(Δ, b) - 1) b f(b) db`, for a profile whose zeroth moment exists. -/
+theorem impactParameterTransform_sub_impactParameterMoment_zero {f : ℝ → E}
+    (h₁ : IntegrableOn (fun b => b • f b) (Ioi 0)) (Δ : ℝ) :
+    impactParameterTransform f Δ - impactParameterMoment 0 f =
+      (2 * π) • ∫ b in Ioi 0, (impactParameterKernel Δ b - 1) • b • f b := by
+  rw [← impactParameterTransform_apply_zero, impactParameterTransform_def,
+    impactParameterTransform_def, ← smul_sub,
+    ← integral_sub (integrableOn_impactParameterKernel_smul h₁ Δ)
+      (integrableOn_impactParameterKernel_smul h₁ 0)]
+  simp only [impactParameterKernel_zero_left, sub_smul, one_smul]
 
 /-- The transform is bounded by the integral of `|f|` over the transverse plane:
 `‖F(Δ)‖ ≤ 2π ∫₀^∞ ‖b f(b)‖ db`. -/

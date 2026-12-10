@@ -31,6 +31,9 @@ an azimuthally symmetric function uses, where `J₀(Δ b)` is the angular averag
   expansion with explicit remainder, `1 - x² / 4 ≤ J₀(x) ≤ 1 - x² / 4 + x⁴ / 64` for every real
   `x`, whence
   `Complex.abs_re_besselJ_zero_left_ofReal_sub_le`: `|J₀(x) - (1 - x² / 4)| ≤ x⁴ / 64`;
+* `Complex.re_besselJ_zero_left_ofReal_le_one` and
+  `Complex.abs_re_besselJ_zero_left_ofReal_sub_one_le`: `J₀(x) ≤ 1` and
+  `|J₀(x) - 1| ≤ x² / 4` for every real `x`;
 * `Complex.contDiff_re_besselJ_int_ofReal`: `x ↦ J_n(x)` is smooth on `ℝ` for integer order `n`.
 
 The constants are those of the power series `J₀(x) = 1 - x² / 4 + x⁴ / 64 - ⋯`: the bounds come
@@ -176,6 +179,17 @@ theorem abs_re_besselJ_zero_left_ofReal_sub_le (x : ℝ) :
   have h₂ := re_besselJ_zero_left_ofReal_le_one_sub_sq_div_four_add_pow_four_div x
   rw [abs_le]
   constructor <;> nlinarith [pow_two_nonneg (x ^ 2)]
+
+/-- `J₀(x) ≤ 1` for every real `x`: `J₀` is largest at the origin. -/
+theorem re_besselJ_zero_left_ofReal_le_one (x : ℝ) : (besselJ 0 (x : ℂ)).re ≤ 1 :=
+  (abs_le.mp (abs_re_besselJ_zero_left_ofReal_le_one x)).2
+
+/-- `J₀` departs from its value `1` at the origin by at most the quadratic term:
+`|J₀(x) - 1| ≤ x ^ 2 / 4` for every real `x`. -/
+theorem abs_re_besselJ_zero_left_ofReal_sub_one_le (x : ℝ) :
+    |(besselJ 0 (x : ℂ)).re - 1| ≤ x ^ 2 / 4 := by
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (re_besselJ_zero_left_ofReal_le_one x))]
+  linarith [one_sub_sq_div_four_le_re_besselJ_zero_left_ofReal x]
 
 /-- For every integer order `n`, `x ↦ J_n(x)` is smooth on `ℝ` (for its real part, which is the
 whole value by `ofReal_besselJ_int_ofReal_re`). -/
