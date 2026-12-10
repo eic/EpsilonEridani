@@ -49,7 +49,7 @@ hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
   transverse plane.
 * `Nucleus.DensityProfile.integral_thickness`: `∫ T_A(b) d²b = A`.
 * `Nucleus.DensityProfile.thickness_hardSphere`: the closed form of the hard-sphere thickness,
-  and `thickness_hardSphere_eq_zero_of_le`: it vanishes for `R ≤ ‖b‖`.
+  and `thickness_hardSphere_eq_zero_of_ge`: it vanishes for `R ≤ ‖b‖`.
 * `Nucleus.DensityProfile.thickness_hardSphere_zero`: the hard-sphere central thickness
   `3A / (2π R²)`.
 * `Nucleus.DensityProfile.thickness_hardSphere_zero_of_radiusCubeRootScaling`: under cube-root
@@ -130,7 +130,7 @@ theorem thickness_hardSphere (R : ℝ) (hR : 0 < R) (b : Space 2) :
     simp [hmiss, sqrt_eq_zero'.2 hneg]
 
 /-- The hard-sphere thickness vanishes on lines that miss or touch the sphere, `R ≤ ‖b‖`. -/
-theorem thickness_hardSphere_eq_zero_of_le (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R ≤ ‖b‖) :
+theorem thickness_hardSphere_eq_zero_of_ge (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R ≤ ‖b‖) :
     (hardSphere nuc R hR).thickness b = 0 := by
   rw [thickness_hardSphere, sqrt_eq_zero'.2 (by nlinarith), mul_zero]
 
