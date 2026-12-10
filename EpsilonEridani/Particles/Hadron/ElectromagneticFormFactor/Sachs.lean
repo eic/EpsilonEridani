@@ -9,7 +9,9 @@ public import EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic
 public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.SlopeExtensions
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
@@ -33,20 +35,23 @@ section has no interference term. The relation is linear in `(F₁, F₂)` at ea
 `ElectromagneticFormFactor.sachsMatrix M t = !![1, t / (4M²); 1, 1]` and determinant
 `1 - t / (4M²)` (`ElectromagneticFormFactor.det_sachsMatrix`). In the spacelike region `t ≤ 0` the
 determinant is at least `1` (`ElectromagneticFormFactor.one_le_det_sachsMatrix`), so the relation is
-invertible there, with the inverse given explicitly by `ElectromagneticFormFactor.diracOfSachs` and
-`ElectromagneticFormFactor.pauliOfSachs`. For `M ≠ 0` it degenerates exactly at the timelike point
-`t = 4M²` (`ElectromagneticFormFactor.det_sachsMatrix_eq_zero_iff`), where `G_E = G_M`
+invertible there (`ElectromagneticFormFactor.det_sachsMatrix_ne_zero_of_nonpos`), with the inverse
+given explicitly by `ElectromagneticFormFactor.diracOfSachs` and
+`ElectromagneticFormFactor.pauliOfSachs` (`ElectromagneticFormFactor.inv_sachsMatrix_mulVec`). For
+`M ≠ 0` it degenerates exactly at the timelike point `t = 4M²`
+(`ElectromagneticFormFactor.det_sachsMatrix_eq_zero_iff`), where `G_E = G_M`
 (`ElectromagneticFormFactor.sachsElectric_four_mul_sq`).
 
 ## Radii
 
-The squared charge radius is the slope `chargeRadiusSq` of
-`EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic` applied to `G_E`, which has
-`G_E(0) = F₁(0)`, the charge. It differs from the slope of the Dirac form factor by the *Foldy
-term* `3 F₂(0) / (2M²)` (`ElectromagneticFormFactor.chargeRadiusSq_sachsElectric`), which needs
-only continuity of `F₂` at `t = 0`. The magnetic radius is the slope of `G_M` normalised by the
-magnetic moment `G_M(0) = F₁(0) + F₂(0)` (`ElectromagneticFormFactor.magneticRadiusSq`), and it is
-the moment-weighted combination of the Dirac and Pauli slopes
+The squared charge radius is six times the slope at zero, `chargeRadiusSq` of
+`EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic`, applied to `G_E`, which has
+`G_E(0) = F₁(0)`, the charge. It differs from `chargeRadiusSq F₁`, six times the Dirac slope, by the
+*Foldy term* `3 F₂(0) / (2M²)` (`ElectromagneticFormFactor.chargeRadiusSq_sachsElectric`), which
+needs only continuity of `F₂` at `t = 0`. The squared magnetic radius is six times the slope of
+`G_M`, normalised by the magnetic moment `G_M(0) = F₁(0) + F₂(0)`
+(`ElectromagneticFormFactor.magneticRadiusSq`), and it is six times the sum of the Dirac and Pauli
+slopes, divided by the magnetic moment `F₁(0) + F₂(0)`
 (`ElectromagneticFormFactor.magneticRadiusSq_sachsMagnetic`).
 
 ## References
@@ -81,6 +86,9 @@ def sachsMagnetic : ℝ → ℝ := F₁ + F₂
 theorem sachsElectric_apply (t : ℝ) :
     sachsElectric M F₁ F₂ t = F₁ t + t / (4 * M ^ 2) * F₂ t := (rfl)
 
+/-- `sachsMagnetic F₁ F₂` unfolds to the sum `F₁ + F₂`. -/
+theorem sachsMagnetic_def : sachsMagnetic F₁ F₂ = F₁ + F₂ := (rfl)
+
 /-- `sachsMagnetic F₁ F₂ t` unfolds to `F₁ t + F₂ t`. -/
 theorem sachsMagnetic_apply (t : ℝ) : sachsMagnetic F₁ F₂ t = F₁ t + F₂ t := (rfl)
 
@@ -107,9 +115,7 @@ theorem sachsMatrix_def (t : ℝ) : sachsMatrix M t = !![1, t / (4 * M ^ 2); 1, 
 theorem sachsMatrix_mulVec (t : ℝ) :
     sachsMatrix M t *ᵥ ![F₁ t, F₂ t] = ![sachsElectric M F₁ F₂ t, sachsMagnetic F₁ F₂ t] := by
   ext i
-  fin_cases i <;>
-    simp [sachsMatrix_def, sachsElectric_apply, sachsMagnetic_apply, Matrix.mulVec,
-      dotProduct, Fin.sum_univ_two, mul_comm]
+  fin_cases i <;> simp [sachsMatrix_def, sachsElectric_apply, sachsMagnetic_apply, mul_comm]
 
 /-- The determinant of the relation is `1 - t / (4M²)`. -/
 theorem det_sachsMatrix (t : ℝ) : (sachsMatrix M t).det = 1 - t / (4 * M ^ 2) := by
@@ -120,6 +126,10 @@ relation between the Dirac–Pauli and the Sachs bases degenerates nowhere there
 theorem one_le_det_sachsMatrix {t : ℝ} (ht : t ≤ 0) : 1 ≤ (sachsMatrix M t).det := by
   rw [det_sachsMatrix, le_sub_self_iff]
   exact div_nonpos_of_nonpos_of_nonneg ht (by positivity)
+
+/-- In the spacelike region `t ≤ 0` the determinant of the relation is nonzero. -/
+theorem det_sachsMatrix_ne_zero_of_nonpos {t : ℝ} (ht : t ≤ 0) : (sachsMatrix M t).det ≠ 0 :=
+  (zero_lt_one.trans_le (one_le_det_sachsMatrix M ht)).ne'
 
 /-- For nonzero mass the relation degenerates exactly at the timelike point `t = 4M²`. -/
 theorem det_sachsMatrix_eq_zero_iff {M : ℝ} (hM : M ≠ 0) (t : ℝ) :
@@ -196,6 +206,14 @@ theorem sachsMagnetic_diracOfSachs_pauliOfSachs {GE GM : ℝ → ℝ}
   field_simp
   ring
 
+/-- Where the relation is non-degenerate, the inverse of `sachsMatrix M t` maps the Sachs pair
+`![G_E t, G_M t]` to the recovered Dirac and Pauli pair. -/
+theorem inv_sachsMatrix_mulVec {GE GM : ℝ → ℝ} (h : (sachsMatrix M t).det ≠ 0) :
+    (sachsMatrix M t)⁻¹ *ᵥ ![GE t, GM t] = ![diracOfSachs M GE GM t, pauliOfSachs M GE GM t] := by
+  refine mulVec_injective_of_det_ne_zero h ?_
+  rw [mulVec_mulVec, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 h), one_mulVec, sachsMatrix_mulVec,
+    sachsElectric_diracOfSachs_pauliOfSachs h, sachsMagnetic_diracOfSachs_pauliOfSachs h]
+
 /-- Where the relation is non-degenerate, the Sachs form factors at `t` determine the Dirac and
 Pauli form factors at `t`. -/
 theorem sachsElectric_eq_and_sachsMagnetic_eq_iff {F₁' F₂' : ℝ → ℝ}
@@ -203,16 +221,18 @@ theorem sachsElectric_eq_and_sachsMagnetic_eq_iff {F₁' F₂' : ℝ → ℝ}
     sachsElectric M F₁ F₂ t = sachsElectric M F₁' F₂' t ∧
         sachsMagnetic F₁ F₂ t = sachsMagnetic F₁' F₂' t ↔
       F₁ t = F₁' t ∧ F₂ t = F₂' t := by
-  refine ⟨fun ⟨hE, hM⟩ => ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ => ?_⟩
-  · rw [← diracOfSachs_sachsElectric_sachsMagnetic F₁ F₂ h,
-      ← diracOfSachs_sachsElectric_sachsMagnetic F₁' F₂' h, diracOfSachs_apply,
-      diracOfSachs_apply, hE, hM]
-  · rw [← pauliOfSachs_sachsElectric_sachsMagnetic F₁ F₂ h,
-      ← pauliOfSachs_sachsElectric_sachsMagnetic F₁' F₂' h, pauliOfSachs_apply,
-      pauliOfSachs_apply, hE, hM]
-  · simp only [sachsElectric_apply, sachsMagnetic_apply, h₁, h₂, and_self]
+  have := (mulVec_injective_of_det_ne_zero h).eq_iff (a := ![F₁ t, F₂ t]) (b := ![F₁' t, F₂' t])
+  simpa only [sachsMatrix_mulVec, Matrix.vecCons_inj, and_true] using this
 
 /-! ### The radii -/
+
+/-- The Sachs magnetic form factor has the sum of the Dirac and Pauli derivatives as its
+derivative. -/
+theorem hasDerivWithinAt_sachsMagnetic {s : Set ℝ} {x F₁' F₂' : ℝ}
+    (h₁ : HasDerivWithinAt F₁ F₁' s x) (h₂ : HasDerivWithinAt F₂ F₂' s x) :
+    HasDerivWithinAt (sachsMagnetic F₁ F₂) (F₁' + F₂') s x := by
+  rw [sachsMagnetic_def]
+  exact h₁.add h₂
 
 /-- The slope at zero of the Sachs electric form factor within a set `s` is the slope of the Dirac
 form factor plus `F₂(0) / (4M²)`. Only continuity of the Pauli form factor at zero is needed. -/
@@ -226,10 +246,11 @@ theorem hasDerivWithinAt_sachsElectric {s : Set ℝ} {F₁' : ℝ}
   rw [hE]
   exact (h₁.add (HasDerivWithinAt.const_mul _ h₂.hasDerivWithinAt_sub_smul)).congr_deriv (by ring)
 
-/-- **The Foldy term.** The slope `chargeRadiusSq` of the Sachs electric form factor is that of the
-Dirac form factor plus `3 F₂(0) / (2M²)`. As `G_E(0) = F₁(0)` is the charge, for a hadron of unit
-charge the left side is the squared charge radius, and for the neutron, of charge `0`, it is
-`3 κ / (2M²)` plus the Dirac slope, with `κ = F₂(0)` the anomalous magnetic moment. Only
+/-- **The Foldy term.** `chargeRadiusSq` (six times the slope at zero) of the Sachs electric form
+factor is that of the Dirac form factor plus `3 F₂(0) / (2M²)`. As `G_E(0) = F₁(0)` is the charge,
+for a hadron of unit charge the left side is the squared charge radius, and for the neutron, of
+charge `0`, it is `3 κ / (2M²)` plus `chargeRadiusSq F₁`, six times the Dirac slope, with
+`κ = F₂(0)` the anomalous magnetic moment. Only
 continuity of the Pauli form factor at zero is needed. -/
 theorem chargeRadiusSq_sachsElectric (h₁ : DifferentiableWithinAt ℝ F₁ (Iic 0) 0)
     (h₂ : ContinuousWithinAt F₂ (Iic 0) 0) :
@@ -253,17 +274,14 @@ theorem magneticRadiusSq_eq {G : ℝ → ℝ} {G' : ℝ} (h : HasDerivWithinAt G
     magneticRadiusSq G = 6 * G' / G 0 := by
   rw [magneticRadiusSq_def, chargeRadiusSq_eq h]
 
-/-- The squared magnetic radius of the Sachs magnetic form factor is the moment-weighted
-combination of the Dirac and Pauli slopes,
+/-- The squared magnetic radius of the Sachs magnetic form factor is six times the sum of the Dirac
+and Pauli slopes, divided by the magnetic moment `F₁(0) + F₂(0)`,
 `⟨r_M²⟩ = (6 F₁'(0) + 6 F₂'(0)) / (F₁(0) + F₂(0))`. -/
 theorem magneticRadiusSq_sachsMagnetic (h₁ : DifferentiableWithinAt ℝ F₁ (Iic 0) 0)
     (h₂ : DifferentiableWithinAt ℝ F₂ (Iic 0) 0) :
     magneticRadiusSq (sachsMagnetic F₁ F₂) =
       (chargeRadiusSq F₁ + chargeRadiusSq F₂) / (F₁ 0 + F₂ 0) := by
-  have h : HasDerivWithinAt (sachsMagnetic F₁ F₂)
-      (derivWithin F₁ (Iic 0) 0 + derivWithin F₂ (Iic 0) 0) (Iic 0) 0 :=
-    h₁.hasDerivWithinAt.add h₂.hasDerivWithinAt
-  rw [magneticRadiusSq_eq h,
+  rw [magneticRadiusSq_eq (hasDerivWithinAt_sachsMagnetic h₁.hasDerivWithinAt h₂.hasDerivWithinAt),
     chargeRadiusSq_eq h₁.hasDerivWithinAt, chargeRadiusSq_eq h₂.hasDerivWithinAt,
     sachsMagnetic_zero]
   ring

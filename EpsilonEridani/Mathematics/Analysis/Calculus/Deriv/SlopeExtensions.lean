@@ -34,8 +34,7 @@ theorem ContinuousWithinAt.hasDerivWithinAt_sub_smul (hf : ContinuousWithinAt f 
   rw [hasDerivWithinAt_iff_tendsto_slope]
   refine (hf.mono sdiff_subset).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with y hy
-  rw [slope_def_module, sub_self, zero_smul, sub_zero,
-    inv_smul_smul₀ (sub_ne_zero.2 (notMem_singleton_iff.1 hy.2))]
+  exact (slope_sub_smul f (Ne.symm (notMem_singleton_iff.1 hy.2))).symm
 
 /-- If `f` is continuous at `x`, then `y ↦ (y - x) • f y` has derivative `f x` at `x`; no
 differentiability of `f` is needed. -/
