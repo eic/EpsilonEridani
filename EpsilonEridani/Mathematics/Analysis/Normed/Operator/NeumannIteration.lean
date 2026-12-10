@@ -1,0 +1,197 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import Mathlib.Analysis.SpecificLimits.Normed
+public import Mathlib.Topology.MetricSpace.Contracting
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
+
+/-!
+# The Neumann iteration for an equation of the second kind
+
+For a bounded operator `C` on a normed space `E` and a datum `y : E`, the equation of the second
+kind `x + C x = y` is solved by iterating the affine map `x ↦ y - C x`, starting from `y`:
+
+`x₀ = y`, `xₙ₊₁ = y - C xₙ`.
+
+The `n`-th iterate is the `n`-th partial sum `∑ k ≤ n, (-C)ᵏ y` of the Neumann series of
+`(1 + C)⁻¹ y`. When `‖C‖ < 1` the step map is a contraction with constant `‖C‖`, its unique fixed
+point is the solution of the equation, and the iterates converge to it at the geometric rate
+`‖C‖ⁿ⁺¹ ‖y‖ / (1 - ‖C‖)`.
+
+This is the "correct the data, re-extract, repeat" scheme by which a Born cross section `x` is
+recovered from an observed one `y = (1 + C) x` when the radiative-correction operator is a small
+perturbation `C` of the identity; the statements here need only the norm bound on `C`.
+
+The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inverse` and
+`NormedRing.inverse_one_sub` give `(1 - T)⁻¹ = ∑ Tⁿ` for `‖T‖ < 1` in a complete normed ring, and
+`isUnit_one_sub_of_norm_lt_one` gives invertibility. The contraction mapping principle is
+`Mathlib.Topology.MetricSpace.Contracting`.
+
+## Main definitions
+
+- `ContinuousLinearMap.neumannIterate C y n`: the `n`-th iterate of `x ↦ y - C x` from `y`.
+
+## Main results
+
+- `ContinuousLinearMap.neumannIterate_eq_sum`: the iterates are the partial sums of the Neumann
+  series, `C.neumannIterate y n = ∑ k ∈ range (n + 1), (-C) ^ k y`.
+- `ContinuousLinearMap.neumannIterate_sub_eq`: for any solution `x` of `x + C x = y`, the error
+  of the `n`-th iterate is `-(-C) ^ (n + 1) x`.
+- `ContinuousLinearMap.norm_le_div_of_add_apply_eq`: the a priori bound
+  `‖x‖ ≤ ‖y‖ / (1 - q)` on a solution, for `‖C‖ ≤ q < 1`.
+- `ContinuousLinearMap.norm_neumannIterate_sub_le`: the geometric error bound
+  `‖C.neumannIterate y n - x‖ ≤ q ^ (n + 1) / (1 - q) * ‖y‖`.
+- `ContinuousLinearMap.contractingWith_sub_apply`: `x ↦ y - C x` is a contraction with constant
+  `‖C‖` when `‖C‖ < 1`.
+- `ContinuousLinearMap.inverse_one_add_apply_add_apply`: `Ring.inverse (1 + C) y` solves the
+  equation when `‖C‖ < 1`.
+- `ContinuousLinearMap.fixedPoint_sub_apply_eq_inverse_apply`: the fixed point of the contraction
+  is `Ring.inverse (1 + C) y`, the image of `y` under the inverse operator.
+- `ContinuousLinearMap.tendsto_iterate_sub_apply`: the iteration converges to that fixed point
+  from every starting point.
+
+## References
+
+* H. W. Engl, M. Hanke and A. Neubauer, *Regularization of Inverse Problems*, Kluwer (1996).
+* J. Blümlein, "Leading log radiative corrections to deep inelastic scattering at HERA",
+  Z. Phys. C 65 (1995) 293, for the iterative radiative-correction scheme.
+-/
+
+public section
+
+open Filter Topology
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The `n`-th iterate of the Neumann iteration `x ↦ y - C x` for the equation of the second kind
+`x + C x = y`, started at the datum `y`. -/
+def neumannIterate (C : E →L[𝕜] E) (y : E) (n : ℕ) : E :=
+  (fun x ↦ y - C x)^[n] y
+
+variable (C : E →L[𝕜] E) (y : E)
+
+@[simp]
+theorem neumannIterate_zero : C.neumannIterate y 0 = y :=
+  (rfl)
+
+@[simp]
+theorem neumannIterate_succ (n : ℕ) :
+    C.neumannIterate y (n + 1) = y - C (C.neumannIterate y n) := by
+  rw [neumannIterate, neumannIterate, Function.iterate_succ_apply']
+
+/-- The Neumann iterates are the partial sums of the Neumann series of `(1 + C)⁻¹ y`. -/
+theorem neumannIterate_eq_sum (n : ℕ) :
+    C.neumannIterate y n = ∑ k ∈ Finset.range (n + 1), ((-C) ^ k) y := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [neumannIterate_succ, ih, Finset.sum_range_succ' _ (n + 1), map_sum, pow_zero,
+      one_apply_eq_self, sub_eq_neg_add, ← Finset.sum_neg_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [pow_succ', mul_apply_eq_comp, _root_.neg_apply]
+
+/-- A point is fixed by the step map `x ↦ y - C x` exactly when it solves `x + C x = y`. -/
+theorem isFixedPt_sub_apply_iff {x : E} :
+    Function.IsFixedPt (fun x ↦ y - C x) x ↔ x + C x = y := by
+  rw [Function.IsFixedPt, sub_eq_iff_eq_add, add_comm, eq_comm]
+
+variable {C y}
+
+/-- The error of the `n`-th Neumann iterate against any solution `x` of `x + C x = y` is
+`-(-C) ^ (n + 1) x`. -/
+theorem neumannIterate_sub_eq {x : E} (hx : x + C x = y) (n : ℕ) :
+    C.neumannIterate y n - x = -(((-C) ^ (n + 1)) x) := by
+  induction n with
+  | zero => simp [← hx]
+  | succ n ih =>
+    have h : C.neumannIterate y (n + 1) - x = -C (C.neumannIterate y n - x) := by
+      rw [neumannIterate_succ, map_sub, ← hx]
+      abel
+    rw [h, ih, pow_succ' (-C) (n + 1), mul_apply_eq_comp, _root_.neg_apply, map_neg]
+
+/-- The a priori bound for the equation of the second kind: if `‖C‖ ≤ q < 1`, every solution of
+`x + C x = y` satisfies `‖x‖ ≤ ‖y‖ / (1 - q)`. In particular the solution is unique. -/
+theorem norm_le_div_of_add_apply_eq {q : ℝ} (hC : ‖C‖ ≤ q) (hq : q < 1) {x : E}
+    (hx : x + C x = y) : ‖x‖ ≤ ‖y‖ / (1 - q) := by
+  rw [le_div_iff₀ (sub_pos.mpr hq)]
+  have hxy : x = y - C x := eq_sub_of_add_eq hx
+  have h₁ : ‖x‖ ≤ ‖y‖ + ‖C x‖ := (congrArg norm hxy).trans_le (norm_sub_le _ _)
+  have h₂ : ‖C x‖ ≤ q * ‖x‖ :=
+    (C.le_opNorm x).trans (mul_le_mul_of_nonneg_right hC (norm_nonneg x))
+  nlinarith
+
+/-- The geometric error bound of the Neumann iteration: if `‖C‖ ≤ q < 1` and `x + C x = y`, then
+`‖C.neumannIterate y n - x‖ ≤ q ^ (n + 1) / (1 - q) * ‖y‖`. -/
+theorem norm_neumannIterate_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (hq : q < 1) {x : E}
+    (hx : x + C x = y) (n : ℕ) :
+    ‖C.neumannIterate y n - x‖ ≤ q ^ (n + 1) / (1 - q) * ‖y‖ := by
+  have hq₀ : 0 ≤ q := (norm_nonneg C).trans hC
+  have hpow : ‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1) :=
+    (norm_pow_le' (-C) n.succ_pos).trans
+      (pow_le_pow_left₀ (norm_nonneg _) ((norm_neg C).trans_le hC) _)
+  rw [neumannIterate_sub_eq hx, norm_neg, div_mul_eq_mul_div, mul_div_assoc]
+  calc ‖((-C) ^ (n + 1)) x‖ ≤ ‖(-C) ^ (n + 1)‖ * ‖x‖ := le_opNorm _ _
+    _ ≤ q ^ (n + 1) * (‖y‖ / (1 - q)) :=
+      mul_le_mul hpow (norm_le_div_of_add_apply_eq hC hq hx) (norm_nonneg _) (by positivity)
+
+/-- If `‖C‖ < 1`, the Neumann iterates converge to any solution of `x + C x = y`. -/
+theorem tendsto_neumannIterate (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y) :
+    Tendsto (C.neumannIterate y) atTop (𝓝 x) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hlim : Tendsto (fun n : ℕ ↦ ‖C‖ ^ (n + 1) / (1 - ‖C‖) * ‖y‖) atTop (𝓝 0) := by
+    have h := ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg C) hC).comp
+      (tendsto_add_atTop_nat 1)).div_const (1 - ‖C‖) |>.mul_const ‖y‖
+    simpa only [Function.comp_apply, zero_div, zero_mul] using h
+  exact squeeze_zero (fun n ↦ norm_nonneg _)
+    (fun n ↦ norm_neumannIterate_sub_le le_rfl hC hx n) hlim
+
+variable (y) in
+/-- If `‖C‖ < 1`, the step map `x ↦ y - C x` of the Neumann iteration is a contraction with
+constant `‖C‖`. -/
+theorem contractingWith_sub_apply (hC : ‖C‖ < 1) :
+    ContractingWith ‖C‖₊ (fun x ↦ y - C x) := by
+  refine ⟨by exact_mod_cast hC, LipschitzWith.of_dist_le_mul fun a b ↦ ?_⟩
+  rw [dist_eq_norm, sub_sub_sub_cancel_left, ← map_sub, coe_nnNorm, dist_comm, dist_eq_norm]
+  exact C.le_opNorm _
+
+variable (y) in
+/-- If `‖C‖ < 1` and geometric series of operators on `E` are summable (for instance, if `E` is a
+Banach space), then `Ring.inverse (1 + C) y` solves `x + C x = y`. -/
+theorem inverse_one_add_apply_add_apply [HasSummableGeomSeries (E →L[𝕜] E)] (hC : ‖C‖ < 1) :
+    Ring.inverse (1 + C) y + C (Ring.inverse (1 + C) y) = y := by
+  have hu : IsUnit (1 + C) := by
+    simpa only [sub_neg_eq_add] using isUnit_one_sub_of_norm_lt_one (x := -C) (by simpa)
+  have h := congrArg (fun T : E →L[𝕜] E ↦ T y) (Ring.mul_inverse_cancel _ hu)
+  simpa only [mul_apply_eq_comp, _root_.add_apply, one_apply_eq_self] using h
+
+section Complete
+
+variable [CompleteSpace E]
+
+variable (y) in
+/-- The fixed point of the contraction `x ↦ y - C x` is `Ring.inverse (1 + C) y`: the Neumann
+iteration computes the inverse of `1 + C` applied to the datum. -/
+theorem fixedPoint_sub_apply_eq_inverse_apply (hC : ‖C‖ < 1) :
+    ContractingWith.fixedPoint (fun x ↦ y - C x) (contractingWith_sub_apply y hC) =
+      Ring.inverse (1 + C) y :=
+  (ContractingWith.fixedPoint_unique _
+    ((isFixedPt_sub_apply_iff C y).mpr (inverse_one_add_apply_add_apply y hC))).symm
+
+variable (y) in
+/-- If `‖C‖ < 1`, the iteration `x ↦ y - C x` converges to `Ring.inverse (1 + C) y` from every
+starting point. -/
+theorem tendsto_iterate_sub_apply (hC : ‖C‖ < 1) (x₀ : E) :
+    Tendsto (fun n ↦ (fun x ↦ y - C x)^[n] x₀) atTop (𝓝 (Ring.inverse (1 + C) y)) := by
+  have h := (contractingWith_sub_apply y hC).tendsto_iterate_fixedPoint x₀
+  rwa [fixedPoint_sub_apply_eq_inverse_apply y hC] at h
+
+end Complete
+
+end ContinuousLinearMap
