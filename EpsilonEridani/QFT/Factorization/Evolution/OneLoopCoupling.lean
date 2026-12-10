@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.QCD.Basic
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Convex.Topology
 import Mathlib.Topology.Algebra.Order.Field
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
 
@@ -28,8 +30,8 @@ coupling in the normalisation `a = a₄ = α_s / (4π)` in which `β₀ = (11/3)
 `oneLoopA4LogScale β₀ a₀ t = a₀ / (1 + β₀ a₀ t)` is its solution with `a (0) = a₀`; the
 `A4` records that its value is `a₄ = α_s / (4π)`, not `α_s` (unlike `QCD.oneLoopAlphaS` and
 `RunningCoupling`), and the `LogScale` suffix that its argument is the log-scale `t`, not `Q²`.
-This file proves that it is a solution (`hasDerivAt_oneLoopA4LogScale`), that on an open
-connected set every solution is the one of these referenced at any point of the set
+This file proves that it is a solution (`hasDerivAt_oneLoopA4LogScale`), that on a
+preconnected set every solution is the one of these referenced at any point of the set
 (`IsOneLoopRGSolution.eqOn_oneLoopA4LogScale`), and the three qualitative facts the truncation
 is used for: the coupling decreases with the scale and tends to zero
 (`strictAntiOn_oneLoopA4LogScale`, `tendsto_oneLoopA4LogScale_atTop_zero`) at the
@@ -38,7 +40,7 @@ finite value `landauLogScale β₀ a₀ = -(β₀ a₀)⁻¹` of the evolution v
 (`tendsto_oneLoopA4LogScale_nhdsGT_landauLogScale`). These describe the solution through
 `a(0) = a₀` when `0 < β₀ a₀`; for `β₀ a₀ < 0` the limits at large `t` and above the Landau
 log-scale are those of the other branch of the formula. For `β₀ ≠ 0`, no nonzero solution on
-an open connected set has its own Landau log-scale in its domain, so this solution does not
+a preconnected set has its own Landau log-scale in its domain, so this solution does not
 continue through it (`IsOneLoopRGSolution.add_landauLogScale_notMem`); for `0 < β₀ f(t₀)` the
 domain lies strictly above it (`IsOneLoopRGSolution.subset_Ioi_add_landauLogScale`). The last is
 a property of the truncation, not of QCD.
@@ -177,7 +179,7 @@ theorem oneLoopA4LogScale_eq_inv (hβ : β₀ ≠ 0) (ha : a₀ ≠ 0) (t : ℝ)
 /-- `IsOneLoopRGSolution β₀ s f` says that `f` solves the one-loop renormalisation-group equation
 `da/dt = -β₀ a²` on `s`, where `t = log (Q² / μ₀²)`: it is an integral curve on `s` of the
 autonomous vector field `a ↦ -β₀ a²` (`isOneLoopRGSolution_iff`), so Mathlib's
-`IsIntegralCurveOn` API applies to it. On an open connected `s`, every solution is a one-loop
+`IsIntegralCurveOn` API applies to it. On a preconnected `s`, every solution is a one-loop
 coupling of `oneLoopA4LogScale`, by `isOneLoopRGSolution_oneLoopA4LogScale_Ioi` and
 `IsOneLoopRGSolution.eqOn_oneLoopA4LogScale`. -/
 def IsOneLoopRGSolution (β₀ : ℝ) (s : Set ℝ) (f : ℝ → ℝ) : Prop :=
@@ -234,54 +236,54 @@ theorem IsOneLoopRGSolution.ne_zero {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀
   h₀ (((isOneLoopRGSolution_iff.1 hf).eqOn_const_of_eq_zero hs ht (by fun_prop)
     (by simp [hz]) ht₀).trans hz)
 
-/-- The reciprocal of a solution of the one-loop renormalisation-group equation on an open
-connected set is affine in the evolution variable with slope `β₀`. This is the separation of
-variables behind `IsOneLoopRGSolution.eqOn_oneLoopA4LogScale`. -/
-theorem IsOneLoopRGSolution.inv_eqOn {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f) (hs : IsOpen s)
-    (hs' : IsPreconnected s) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
+/-- The reciprocal of a solution of the one-loop renormalisation-group equation on a preconnected
+set, nonzero at one point of the set, is affine in the evolution variable with slope `β₀`. This is
+the separation of variables behind `IsOneLoopRGSolution.eqOn_oneLoopA4LogScale`. -/
+theorem IsOneLoopRGSolution.inv_eqOn {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
     EqOn (fun t => (f t)⁻¹) (fun t => (f t₀)⁻¹ + β₀ * (t - t₀)) s := by
-  have hne := hf.ne_zero hs' ht₀ h₀
-  have hinv : ∀ t ∈ s, HasDerivAt (fun x => (f x)⁻¹) β₀ t := by
+  -- `t ↦ (f t)⁻¹ - β₀ t` has derivative zero within the convex set `s`.
+  have hd : ∀ t ∈ s, HasDerivWithinAt (fun t => (f t)⁻¹ - β₀ * t) 0 s t := by
     intro t ht
-    have hfne := hne t ht
-    exact (((isOneLoopRGSolution_iff.1 hf t ht).hasDerivAt (hs.mem_nhds ht)).inv hfne).congr_deriv
-      (by field_simp)
-  have haff : ∀ x : ℝ, HasDerivAt (fun y => (f t₀)⁻¹ + β₀ * (y - t₀)) β₀ x := fun x => by
-    simpa using (((hasDerivAt_id x).sub_const t₀).const_mul β₀).const_add ((f t₀)⁻¹)
-  exact hs.eqOn_of_deriv_eq hs'
-    (fun x hx => (hinv x hx).differentiableAt.differentiableWithinAt)
-    (fun x _ => (haff x).differentiableAt.differentiableWithinAt)
-    (fun x hx => ((hinv x hx).deriv).trans ((haff x).deriv).symm) ht₀ (by simp)
+    have hfne := hf.ne_zero hs ht₀ h₀ t ht
+    exact (((isOneLoopRGSolution_iff.1 hf t ht).inv hfne).sub
+      ((hasDerivWithinAt_id t s).const_mul β₀)).congr_deriv (by field_simp; ring)
+  intro t ht
+  have h := hs.convex.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd (fun _ _ => by simp)
+    ht₀ ht
+  simp only [zero_mul, norm_le_zero_iff, sub_eq_zero] at h
+  dsimp only
+  linarith
 
-/-- **Uniqueness of the one-loop running coupling.** A solution of `da/dt = -β₀ a²` on an open
-connected set agrees on that set with the one-loop coupling whose reference value is its own value
-at any point `t₀` of the set. Together with `isOneLoopRGSolution_oneLoopA4LogScale_Ioi` this
+/-- **Uniqueness of the one-loop running coupling.** A solution of `da/dt = -β₀ a²` on a
+preconnected set agrees on that set with the one-loop coupling whose reference value is its own
+value at any point `t₀` of the set. Together with `isOneLoopRGSolution_oneLoopA4LogScale_Ioi` this
 determines the one-loop coupling completely. -/
 theorem IsOneLoopRGSolution.eqOn_oneLoopA4LogScale {t₀ : ℝ}
-    (hf : IsOneLoopRGSolution β₀ s f) (hs : IsOpen s) (hs' : IsPreconnected s) (ht₀ : t₀ ∈ s) :
+    (hf : IsOneLoopRGSolution β₀ s f) (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) :
     EqOn f (fun t => oneLoopA4LogScale β₀ (f t₀) (t - t₀)) s := by
   intro t ht
   rcases eq_or_ne (f t₀) 0 with h₀ | h₀
   · simp only [h₀, oneLoopA4LogScale_zero_reference]
     by_contra h
-    exact hf.ne_zero hs' ht h t₀ ht₀ h₀
+    exact hf.ne_zero hs ht h t₀ ht₀ h₀
   · exact inv_injective
-      ((hf.inv_eqOn hs hs' ht₀ h₀ ht).trans (inv_oneLoopA4LogScale β₀ h₀ _).symm)
+      ((hf.inv_eqOn hs ht₀ h₀ ht).trans (inv_oneLoopA4LogScale β₀ h₀ _).symm)
 
 /-- **The one-loop solution does not extend past its Landau log-scale.** For `β₀ ≠ 0`, a
-solution of `da/dt = -β₀ a²` on an open connected set, nonzero at a point `t₀` of the set, does
+solution of `da/dt = -β₀ a²` on a preconnected set, nonzero at a point `t₀` of the set, does
 not have the Landau log-scale of its value at `t₀` in that set: a solution's domain stops short
 of its own Landau log-scale, so the divergence of
 `tendsto_oneLoopA4LogScale_nhdsGT_landauLogScale` cannot be removed by continuing the
 solution differently. -/
 theorem IsOneLoopRGSolution.add_landauLogScale_notMem {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
-    (hs : IsOpen s) (hs' : IsPreconnected s) (hβ : β₀ ≠ 0) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
+    (hs : IsPreconnected s) (hβ : β₀ ≠ 0) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
     t₀ + landauLogScale β₀ (f t₀) ∉ s := by
   intro hmem
-  have hne := hf.ne_zero hs' ht₀ h₀ _ hmem
+  have hne := hf.ne_zero hs ht₀ h₀ _ hmem
   have h : (f (t₀ + landauLogScale β₀ (f t₀)))⁻¹
       = (f t₀)⁻¹ + β₀ * (t₀ + landauLogScale β₀ (f t₀) - t₀) :=
-    hf.inv_eqOn hs hs' ht₀ h₀ hmem
+    hf.inv_eqOn hs ht₀ h₀ hmem
   have hzero : 1 + β₀ * f t₀ * landauLogScale β₀ (f t₀) = 0 :=
     one_add_mul_landauLogScale_eq_zero (mul_ne_zero hβ h₀)
   refine hne (inv_eq_zero.1 ?_)
@@ -290,20 +292,20 @@ theorem IsOneLoopRGSolution.add_landauLogScale_notMem {t₀ : ℝ} (hf : IsOneLo
   linear_combination hzero
 
 /-- **The one-loop solution does not extend below its Landau log-scale.** A solution of
-`da/dt = -β₀ a²` on an open connected set, with `β₀ f(t₀) > 0` at a point `t₀` of the set (for
+`da/dt = -β₀ a²` on a preconnected set, with `β₀ f(t₀) > 0` at a point `t₀` of the set (for
 instance `β₀ > 0` and `f(t₀) > 0`), lives strictly above the Landau log-scale of its value at
 `t₀`. -/
 theorem IsOneLoopRGSolution.subset_Ioi_add_landauLogScale {t₀ : ℝ}
-    (hf : IsOneLoopRGSolution β₀ s f) (hs : IsOpen s) (hs' : IsPreconnected s) (ht₀ : t₀ ∈ s)
+    (hf : IsOneLoopRGSolution β₀ s f) (hs : IsPreconnected s) (ht₀ : t₀ ∈ s)
     (h : 0 < β₀ * f t₀) :
     s ⊆ Ioi (t₀ + landauLogScale β₀ (f t₀)) := by
   intro x hx
   by_contra hle
   have hlt : t₀ + landauLogScale β₀ (f t₀) < t₀ := by
     linarith [landauLogScale_neg h]
-  exact hf.add_landauLogScale_notMem hs hs' (left_ne_zero_of_mul h.ne') ht₀
+  exact hf.add_landauLogScale_notMem hs (left_ne_zero_of_mul h.ne') ht₀
     (right_ne_zero_of_mul h.ne')
-    (hs'.ordConnected.out hx ht₀ ⟨not_lt.1 hle, hlt.le⟩)
+    (hs.ordConnected.out hx ht₀ ⟨not_lt.1 hle, hlt.le⟩)
 
 /-! ### Asymptotic freedom -/
 

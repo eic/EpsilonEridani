@@ -143,8 +143,10 @@ private theorem mem_setOf_pos_and_pos_of_le {x y : ℝ} (hβ₀ : 0 < β₀) (hx
   · nlinarith [mul_nonneg h hx.le]
   · nlinarith [mul_le_mul_of_nonpos_left hxy h, hy.2]
 
-/-- The region `0 < a`, `0 < β₀ + β₁ a` is order-connected: it is an interval of couplings. -/
-private theorem ordConnected_setOf_pos_and_pos (β₀ β₁ : ℝ) :
+/-- The region `0 < a`, `0 < β₀ + β₁ a` is order-connected: it is an interval of couplings. It is
+the region on which `strictAntiOn_twoLoopLogScaleOfA4` holds, and `IsTwoLoopRGSolution.mapsTo`
+keeps a solution that starts in it there. -/
+theorem ordConnected_setOf_pos_and_add_mul_pos (β₀ β₁ : ℝ) :
     OrdConnected {a : ℝ | 0 < a ∧ 0 < β₀ + β₁ * a} := by
   refine ⟨fun x hx y hy z hz => ⟨hx.1.trans_le hz.1, ?_⟩⟩
   rcases le_total 0 β₁ with h | h
@@ -159,7 +161,8 @@ theorem strictAntiOn_twoLoopLogScaleOfA4 (hβ₀ : β₀ ≠ 0) :
   have hd : ∀ a ∈ {a : ℝ | 0 < a ∧ 0 < β₀ + β₁ * a},
       HasDerivAt (twoLoopLogScaleOfA4 β₀ β₁) (-β₀ * a ^ 2 - β₁ * a ^ 3)⁻¹ a := fun a ha =>
     hasDerivAt_twoLoopLogScaleOfA4 hβ₀ ha.1.ne' ha.2.ne'
-  refine strictAntiOn_of_hasDerivWithinAt_neg (ordConnected_setOf_pos_and_pos β₀ β₁).convex
+  refine strictAntiOn_of_hasDerivWithinAt_neg
+    (ordConnected_setOf_pos_and_add_mul_pos β₀ β₁).convex
     (fun a ha => (hd a ha).continuousAt.continuousWithinAt)
     (fun a ha => (hd a (interior_subset ha)).hasDerivWithinAt) fun a ha => ?_
   obtain ⟨ha, hb⟩ := interior_subset (s := {a : ℝ | 0 < a ∧ 0 < β₀ + β₁ * a}) ha
