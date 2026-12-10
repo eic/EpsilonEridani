@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Radial integrals outside a ball
@@ -19,9 +18,9 @@ module records its tail form, over the separations beyond a radius `R ≥ 0`:
   `∫ x in {x | R < ‖x‖}, f ‖x‖ ∂μ =`
     `dim E • μ.real (ball 0 1) • ∫ y in Ioi R, y ^ (dim E - 1) • f y`
 
-(`MeasureTheory.setIntegral_lt_norm_fun_norm_addHaar`), and its specialisation to the Euclidean
-plane, where the prefactor is the circumference `2π` of the unit circle
-(`MeasureTheory.setIntegral_lt_norm_fun_norm_fin_two`).
+(`MeasureTheory.setIntegral_lt_norm_fun_norm_addHaar`), together with the matching tail form of
+the integrability criterion `MeasureTheory.integrable_fun_norm_addHaar`
+(`MeasureTheory.integrableOn_lt_norm_fun_norm_addHaar`).
 -/
 
 public section
@@ -41,26 +40,24 @@ theorem setIntegral_lt_norm_fun_norm_addHaar (μ : Measure E) [μ.IsAddHaarMeasu
     {R : ℝ} (hR : 0 ≤ R) :
     ∫ x in {x : E | R < ‖x‖}, f ‖x‖ ∂μ = Module.finrank ℝ E • μ.real (ball 0 1) •
       ∫ y in Ioi R, y ^ (Module.finrank ℝ E - 1) • f y := by
-  have hind : {x : E | R < ‖x‖}.indicator (fun x ↦ f ‖x‖) = fun x ↦ (Ioi R).indicator f ‖x‖ := by
-    ext x
-    by_cases h : R < ‖x‖ <;> simp [h]
-  have hradial : ∀ y : ℝ, y ^ (Module.finrank ℝ E - 1) • (Ioi R).indicator f y =
-      (Ioi R).indicator (fun y ↦ y ^ (Module.finrank ℝ E - 1) • f y) y := fun y ↦ by
-    by_cases h : R < y <;> simp [h]
+  have hind : {x : E | R < ‖x‖}.indicator (fun x ↦ f ‖x‖) = fun x ↦ (Ioi R).indicator f ‖x‖ :=
+    funext fun _ ↦ indicator_comp_right (s := Ioi R) (g := f) (‖·‖)
   rw [← integral_indicator (measurableSet_lt measurable_const measurable_norm), hind,
-    integral_fun_norm_addHaar μ]
-  simp only [hradial]
-  rw [setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, max_eq_right hR]
+    integral_fun_norm_addHaar μ, ← indicator_smul, setIntegral_indicator measurableSet_Ioi,
+    Ioi_inter_Ioi, max_eq_right hR]
 
-/-- **Polar coordinates outside a disc in the plane.** The integral of a radial function `f ‖x‖`
-over the points `x` of the Euclidean plane with `R < ‖x‖`, for `R ≥ 0`, is `2π` times the radial
-integral `∫ r in Ioi R, r • f r`. -/
-theorem setIntegral_lt_norm_fun_norm_fin_two (f : ℝ → F) {R : ℝ} (hR : 0 ≤ R) :
-    ∫ x in {x : EuclideanSpace ℝ (Fin 2) | R < ‖x‖}, f ‖x‖ = (2 * π) • ∫ r in Ioi R, r • f r := by
-  rw [setIntegral_lt_norm_fun_norm_addHaar volume f hR, finrank_euclideanSpace_fin,
-    measureReal_def, EuclideanSpace.volume_ball_fin_two]
-  simp only [ENNReal.ofReal_one, one_pow, one_mul, ENNReal.toReal_ofReal pi_pos.le]
-  rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, Nat.cast_ofNat, Nat.add_one_sub_one]
-  simp only [pow_one]
+/-- **Integrability in polar coordinates outside a ball.** A radial function `f ‖x‖` is
+integrable over the points `x` with `R < ‖x‖`, for `R ≥ 0`, if and only if
+`y ^ (dim E - 1) • f y` is integrable over `Ioi R`. -/
+theorem integrableOn_lt_norm_fun_norm_addHaar (μ : Measure E) [μ.IsAddHaarMeasure] {f : ℝ → F}
+    {R : ℝ} (hR : 0 ≤ R) :
+    IntegrableOn (fun x ↦ f ‖x‖) {x : E | R < ‖x‖} μ ↔
+      IntegrableOn (fun y ↦ y ^ (Module.finrank ℝ E - 1) • f y) (Ioi R) := by
+  have hind : {x : E | R < ‖x‖}.indicator (fun x ↦ f ‖x‖) = fun x ↦ (Ioi R).indicator f ‖x‖ :=
+    funext fun _ ↦ indicator_comp_right (s := Ioi R) (g := f) (‖·‖)
+  rw [← integrable_indicator_iff (measurableSet_lt measurable_const measurable_norm), hind,
+    integrable_fun_norm_addHaar μ, ← indicator_smul, IntegrableOn,
+    integrable_indicator_iff measurableSet_Ioi, IntegrableOn,
+    Measure.restrict_restrict measurableSet_Ioi, Ioi_inter_Ioi, max_eq_left hR, IntegrableOn]
 
 end MeasureTheory
