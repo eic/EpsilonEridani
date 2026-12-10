@@ -32,7 +32,7 @@ This module introduces tensor objects for inclusive DIS:
   which extends the spanning condition `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl`: every
   vector is a combination of `p_T` and `q` plus a spectator `g`-orthogonal to both.
 - The transverse hadron momentum `Hadronic.pTransverse`, the multiples of which are the vectors
-  of the `p`-`q` plane orthogonal to `q` (`Hadronic.exists_eq_smul_pTransverse_of_mem_span`),
+  of the `p`-`q` plane orthogonal to `q` (`Hadronic.exists_eq_smul_pTransverse_of_mem_span_pair`),
   and its `g`-norm `((p·q)² / Q²) (1 + 4 M² x² / Q²)` (`Hadronic.pTransverse_self_eq`).
 - An abstract hadronic tensor with explicit Lorentz-covariance, symmetry and
   current-conservation assumptions.
@@ -443,13 +443,13 @@ lemma apply_p_eq_apply_pTransverse {g : Bilin V} {K : DisKinematics V} {W : Bili
     add_zero]
 
 /-- The transverse hadron momentum lies in the plane of `p` and `q`. -/
-lemma pTransverse_mem_span (g : Bilin V) (K : DisKinematics V) :
+lemma pTransverse_mem_span_pair (g : Bilin V) (K : DisKinematics V) :
     pTransverse g K ∈ Submodule.span ℝ {K.p, K.q} :=
   g.orthogonalProjectionCompl_mem_span_pair K.q K.p
 
 /-- Within the plane of `p` and `q`, the vectors orthogonal to `q` are the multiples of `p_T`.
-This is the converse of `pTransverse_mem_span` together with `pTransverse_orthogonal_q`. -/
-lemma exists_eq_smul_pTransverse_of_mem_span {g : Bilin V} {K : DisKinematics V}
+This is the converse of `pTransverse_mem_span_pair` together with `pTransverse_orthogonal_q`. -/
+lemma exists_eq_smul_pTransverse_of_mem_span_pair {g : Bilin V} {K : DisKinematics V}
     (hQ2 : g K.q K.q ≠ 0) {v : V} (hv : g v K.q = 0)
     (hspan : v ∈ Submodule.span ℝ {K.p, K.q}) : ∃ a : ℝ, v = a • pTransverse g K :=
   g.exists_eq_smul_orthogonalProjectionCompl_of_mem_span_pair hQ2 hv hspan
@@ -464,8 +464,8 @@ lemma q_sq_mul_pTransverse_self (g : Bilin V) (K : DisKinematics V)
     hSymm.eq K.q K.p]
   field_simp
 
-/-- The same statement written with the hard scale: `Q² (p_T · p_T) = Q² M² + (p·q)²`. In the
-`+---` convention of `Kinematics` this is positive for a spacelike probe. -/
+/-- The same statement written with the hard scale: `Q² (p_T · p_T) = Q² M² + (p·q)²`. For a
+spacelike probe its sign is that of `p_T · p_T` (`pTransverse_self_pos_iff`). -/
 lemma Q2_mul_pTransverse_self (g : Bilin V) (K : DisKinematics V)
     (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
     K.Q2 g * g (pTransverse g K) (pTransverse g K)

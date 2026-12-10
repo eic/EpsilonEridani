@@ -94,11 +94,8 @@ lemma xBj_def (g : Bilin V) (K : DisKinematics V) : K.xBj g = K.Q2 g / (2 * g K.
 /-- The Bjorken variable cleared of its denominator: `2 x (p·q) = Q²`. -/
 lemma two_xBj_mul_pq (g : Bilin V) (K : DisKinematics V) (hpq : g K.p K.q ≠ 0) :
     2 * K.xBj g * g K.p K.q = K.Q2 g := by
-  have h2P : (2 : ℝ) * g K.p K.q ≠ 0 := mul_ne_zero (by norm_num) hpq
-  have hcancel : K.Q2 g / (2 * g K.p K.q) * (2 * g K.p K.q) = K.Q2 g := by
-    rw [div_eq_mul_inv, mul_assoc, inv_mul_cancel₀ h2P, mul_one]
-  unfold xBj
-  linear_combination hcancel
+  rw [xBj_def]
+  field_simp
 
 /-- The inelasticity variable `y := (p·q)/(p·k)`. -/
 noncomputable def yInel (g : Bilin V) (K : DisKinematics V) : ℝ :=

@@ -137,8 +137,7 @@ lemma orthogonalProjectionCompl_mem_span_pair (g : BilinForm K V) (u v : V) :
     rw [orthogonalProjectionCompl_apply, one_smul, neg_smul, sub_eq_add_neg]⟩
 
 /-- Within the plane of `v` and `u`, the vectors `w` with `g w u = 0` are the multiples of the
-projection of `v`: such a `w` is fixed by the projection, which annihilates `u`. This is the
-converse of `orthogonalProjectionCompl_mem_span_pair` together with
+projection of `v`. This is the converse of `orthogonalProjectionCompl_mem_span_pair` together with
 `apply_orthogonalProjectionCompl_eq_zero`. -/
 lemma exists_eq_smul_orthogonalProjectionCompl_of_mem_span_pair (g : BilinForm K V) {u v w : V}
     (hu : g u u ≠ 0) (hw : g w u = 0) (hspan : w ∈ Submodule.span K {v, u}) :

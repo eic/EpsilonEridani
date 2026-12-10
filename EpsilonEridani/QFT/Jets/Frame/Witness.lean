@@ -158,8 +158,8 @@ theorem xBj_disKinWit : disKinWit.xBj gWit = 1 := by
 /-- The rest frame of `gWit` is a Breit frame of `disKinWit`: `q` has no time component and the
 frame vector `(1, 0, 0) = p + q / 2` lies in the plane of `p` and `q`. -/
 theorem isBreit_restFrameWit : restFrameWit.IsBreit disKinWit where
-  apply_q_n := by norm_num
-  n_mem_span := Submodule.mem_span_pair.mpr ⟨1, 1 / 2, by norm_num⟩
+  apply_q_n_eq_zero := by norm_num
+  n_mem_span_pair := Submodule.mem_span_pair.mpr ⟨1, 1 / 2, by norm_num⟩
   apply_p_n_pos := by norm_num
 
 /-- The struck quark `x p + q = (1, 0, -1)` has energy `Q / 2 = 1` in the Breit frame. -/
