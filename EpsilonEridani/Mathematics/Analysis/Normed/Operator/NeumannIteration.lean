@@ -113,15 +113,11 @@ variable {C y}
 theorem neumannIterate_sub_eq {x : E} (hx : x + C x = y) (n : ℕ) :
     C.neumannIterate y n - x = -(((-C) ^ (n + 1)) x) := by
   subst hx
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h : C.neumannIterate (x + C x) (n + 1) - x =
-        -C (C.neumannIterate (x + C x) n - x) := by
-      rw [neumannIterate_succ, map_sub]
-      abel
-    rw [h, ih]
-    simp [pow_succ']
+  have h := congr($(geom_sum_mul_neg (-C) (n + 1)) x)
+  simp only [sub_neg_eq_add, mul_apply_eq_comp, _root_.sum_apply, _root_.add_apply,
+    _root_.sub_apply, one_apply_eq_self] at h
+  rw [neumannIterate_eq_sum, h]
+  abel
 
 private theorem norm_neg_pow_succ_le {q : ℝ} (hC : ‖C‖ ≤ q) (n : ℕ) :
     ‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1) :=
