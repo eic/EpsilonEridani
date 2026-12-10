@@ -109,7 +109,7 @@ theorem gapLengths_preimage_add_const (s : Set ℝ) (c : ℝ) :
     exact ⟨a - c, by simpa, b - c, by simpa, by linarith, by simpa, by ring⟩
 
 /-- **The gap lengths are invariant under translations**, for the translation `x ↦ c + x`
-written on the left, the form `simp` gives a left-translated set (`Set.image_const_add`). -/
+written on the left, the form `simp` gives a left-translated set (`Set.image_add_left`). -/
 @[simp]
 theorem gapLengths_preimage_const_add (s : Set ℝ) (c : ℝ) :
     ((fun x => c + x) ⁻¹' s).gapLengths = s.gapLengths := by
@@ -221,7 +221,7 @@ theorem maxGap_preimage_add_const (s : Set ℝ) (c : ℝ) :
   rw [maxGap_def, maxGap_def, gapLengths_preimage_add_const]
 
 /-- **The largest gap is invariant under translations**, for the translation `x ↦ c + x` written
-on the left, the form `simp` gives a left-translated set (`Set.image_const_add`). -/
+on the left, the form `simp` gives a left-translated set (`Set.image_add_left`). -/
 @[simp]
 theorem maxGap_preimage_const_add (s : Set ℝ) (c : ℝ) :
     ((fun x => c + x) ⁻¹' s).maxGap = s.maxGap := by
