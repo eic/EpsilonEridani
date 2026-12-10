@@ -40,11 +40,14 @@ of the transverse plane: it squares to minus the transverse projector
 (`EpsilonEridani.Relativity.LightConeBasis`).
 
 The material is stated for an arbitrary bilinear form over a commutative ring, except the
-dimension results, the relative transverse part (which divides by `v⁺`, and whose existence
-companion also needs characteristic `≠ 2`) and the raised transverse antisymmetric tensor, which
-need a field (and, for the latter and `finrank_transverse_add_two_eq`, finite-dimensionality),
-and the results on causal vectors, which need an ordered ring and a symmetric form that is
-negative semidefinite on the transverse subspace.
+following. The dimension results, the relative transverse part (which divides by `v⁺`), the
+existence of a vector with prescribed plus component, transverse part and square, the formula
+for the minus component from the square (these last two also need characteristic `≠ 2`) and the
+raised transverse antisymmetric tensor need a field (and, for the latter and
+`finrank_transverse_add_two_eq`, finite-dimensionality). The bound `v · v ≤ 2 v⁺ v⁻` needs an
+ordered ring and a reflexive form that is negative semidefinite on the transverse subspace; the
+transverse Cauchy–Schwarz inequality and the results on causal vectors need, in addition, that
+the form is symmetric.
 The pairing is required in both orders, so no symmetry of `B` is needed for the decomposition
 itself; the splitting `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T` of the scalar product uses only
 reflexivity.
@@ -100,8 +103,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.sq_bilinForm_le_mul_of_mem_transverse`: the Cauchy–Schwarz inequality on the
   transverse subspace of a symmetric form negative semidefinite there, from Mathlib's
   `LinearMap.BilinForm.apply_sq_le_of_symm`.
-* `LightConeBasis.bilinForm_self_le_two_mul_plus_mul_minus`: over an ordered ring, for a form
-  negative semidefinite on the transverse subspace, `v · v ≤ 2 v⁺ v⁻`.
+* `LightConeBasis.bilinForm_self_le_two_mul_plus_mul_minus`: over an ordered ring, for a
+  reflexive form negative semidefinite on the transverse subspace, `v · v ≤ 2 v⁺ v⁻`.
 * `LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`: over an ordered ring, for a
   symmetric form negative semidefinite on the transverse subspace, two causal vectors with
   non-negative light-cone components have a non-negative scalar product.
