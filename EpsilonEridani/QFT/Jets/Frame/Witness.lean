@@ -19,6 +19,9 @@ In this frame neither scheme is additive.
 
 ## Main statements
 
+* `Frame.Witness.apply_spatialPart_self_restFrameWit_nonpos`: the Minkowski form is nonpositive on
+  the spatial parts of its rest frame, so the bounds `|cos θ| ≤ 1` and the Durham-distance bounds
+  apply to it.
 * `Frame.Witness.cosAngle_backToBack_restFrameWit_eq_neg_one`: in the rest frame of the `+--`
   Minkowski form, two back-to-back photons have `cos θ = -1`.
 * `Frame.Witness.pScheme_merge_backToBack_restFrameWit`: the `p` scheme merges the back-to-back
@@ -40,7 +43,7 @@ namespace Jets
 namespace Frame
 namespace Witness
 
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gWit gWit_isSymm)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gWit gWit_apply gWit_isSymm)
 
 /-- The rest frame `n = (1, 0, 0)` of the Minkowski form `gWit`. -/
 def restFrameWit : Frame gWit where
@@ -56,6 +59,14 @@ theorem restFrameWit_n : restFrameWit.n = ((1, 0, 0) : ℝ × ℝ × ℝ) :=
 @[simp]
 theorem energy_restFrameWit_apply (p : ℝ × ℝ × ℝ) : restFrameWit.energy p = p.1 := by
   simp [energy_apply, restFrameWit_n]
+
+/-- The Minkowski form is nonpositive on the spatial parts of the rest frame: the hypothesis under
+which `cos θ` lies in `[-1, 1]` (`Frame.abs_cosAngle_le_one`) holds for `gWit`. -/
+theorem apply_spatialPart_self_restFrameWit_nonpos (v : ℝ × ℝ × ℝ) :
+    gWit (restFrameWit.spatialPart v) (restFrameWit.spatialPart v) ≤ 0 := by
+  simp only [spatialPart_apply, restFrameWit_n, gWit_apply]
+  norm_num
+  nlinarith [sq_nonneg v.2.1, sq_nonneg v.2.2]
 
 /-- Two back-to-back photons, `(1, 1, 0)` and `(1, -1, 0)`, have `cos θ = -1` in the rest
 frame. -/
