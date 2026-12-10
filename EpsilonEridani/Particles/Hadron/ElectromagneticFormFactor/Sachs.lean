@@ -112,12 +112,14 @@ theorem sachsMatrix_def (t : ℝ) : sachsMatrix M t = !![1, t / (4 * M ^ 2); 1, 
 
 /-- The Sachs form factors are the image of the Dirac and Pauli form factors under
 `sachsMatrix M t`. -/
+@[simp]
 theorem sachsMatrix_mulVec (t : ℝ) :
     sachsMatrix M t *ᵥ ![F₁ t, F₂ t] = ![sachsElectric M F₁ F₂ t, sachsMagnetic F₁ F₂ t] := by
   ext i
   fin_cases i <;> simp [sachsMatrix_def, sachsElectric_apply, sachsMagnetic_apply, mul_comm]
 
 /-- The determinant of the relation is `1 - t / (4M²)`. -/
+@[simp]
 theorem det_sachsMatrix (t : ℝ) : (sachsMatrix M t).det = 1 - t / (4 * M ^ 2) := by
   simp [sachsMatrix_def, Matrix.det_fin_two_of]
 
