@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # Radial integrals outside a ball
