@@ -10,19 +10,21 @@ public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Mathlib.LinearAlgebra.CrossProduct
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.EuclideanSpace
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 
 /-!
-# The tensor operator of two nucleons
+# The tensor operator of two spin-`1/2` particles
 
-The tensor force between two nucleons is carried by the operator
+The tensor force between two spin-`1/2` particles is carried by the operator
 
 `S₁₂(r̂) = 3 (σ(1) · r̂) (σ(2) · r̂) - σ(1) · σ(2)`
 
 on the spin space `ℂ² ⊗ ℂ²` of the pair, where `r̂` is the unit vector along the relative position
-and `σ(1)`, `σ(2)` are the Pauli matrices of the two nucleons. It is the contraction of the
-traceless symmetric rank-two tensor `3 r̂ᵢ r̂ⱼ - δᵢⱼ` with the spin tensor `σᵢ(1) σⱼ(2)`, and it is
-the operator that couples the `³S₁` and `³D₁` channels of the deuteron.
+and `σ(1)`, `σ(2)` are the Pauli matrices of the two particles. It is the contraction of the
+traceless symmetric rank-two tensor `3 r̂ᵢ r̂ⱼ - δᵢⱼ` with the spin tensor `σᵢ(1) σⱼ(2)`. Between
+two nucleons it is the operator that couples the `³S₁` and `³D₁` channels of the deuteron; between
+a heavy quark and antiquark it is the tensor term of the spin-dependent quarkonium potential.
 
 This file defines `tensorOperatorAt a`, for an arbitrary real three-vector `a`, as the homogeneous
 quadratic form `3 (σ(1) · a) (σ(2) · a) - (a · a) σ(1) · σ(2)`, so that `tensorOperatorAt r̂` is
@@ -38,13 +40,13 @@ The results are the spin-space properties of the tensor operator:
 
 * it is the traceless symmetric contraction `Σᵢⱼ (3 aᵢ aⱼ - (a · a) δᵢⱼ) σᵢ ⊗ σⱼ`
   (`tensorOperatorAt_eq_sum`), it is self-adjoint (`isSelfAdjoint_tensorOperatorAt`) and traceless
-  (`trace_tensorOperatorAt`), and it is symmetric under the exchange `P₁₂` of the two nucleons
+  (`trace_tensorOperatorAt`), and it is symmetric under the exchange `P₁₂` of the two particles
   (`commute_tensorOperatorAt_comm`);
 * it annihilates the spin singlet and preserves the spin triplet: its products with the
   antisymmetrizer of `ℂ² ⊗ ℂ²` vanish (`tensorOperatorAt_mul_antisymmetrizer`,
   `antisymmetrizer_mul_tensorOperatorAt`), and it is unchanged by the symmetrizer
   (`tensorOperatorAt_mul_symmetrizer`, `symmetrizer_mul_tensorOperatorAt`). So the tensor force acts
-  only between nucleons of total spin one;
+  only between particles of total spin one;
 * in terms of the total spin `S` of the pair, the angular momentum of
   `tensor pauliSpinHalf pauliSpinHalf`, and its component `S · a` along `a`
   (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jalong`),
@@ -56,7 +58,7 @@ The results are the spin-space properties of the tensor operator:
 The tensor operator does not commute with the total spin: rotating the spins alone about an axis
 `b` changes it, `[S · b, S₁₂(a)] = 3 i ((σ · (b × a)) ⊗ (σ · a) + (σ · a) ⊗ (σ · (b × a)))`
 (`Jalong_tensor_pauliSpinHalf_tensorOperatorAt_commutator`), which is nonzero in general
-(`not_commute_Jalong_tensor_pauliSpinHalf_tensorOperatorAt`). The change is exactly the one
+(`exists_not_commute_Jalong_tensor_pauliSpinHalf_tensorOperatorAt`). The change is exactly the one
 produced by rotating the vector `a` instead:
 `S₁₂(a + t (b × a)) = S₁₂(a) - i t [S · b, S₁₂(a)] + t² S₁₂(b × a)`
 (`tensorOperatorAt_add_smul_cross`), and `a + t (b × a)` is `a` rotated about the axis of `b` by
@@ -70,7 +72,7 @@ formalised here.
 
 ## Main definitions
 
-* `EpsilonEridani.Particles.Nuclei.tensorOperatorAt a`: the tensor operator
+* `EpsilonEridani.QuantumMechanics.SpinHalf.tensorOperatorAt a`: the tensor operator
   `3 (σ(1) · a) (σ(2) · a) - (a · a) σ(1) · σ(2)` at the vector `a`, on the spin space `ℂ² ⊗ ℂ²`.
 
 ## References
@@ -84,7 +86,7 @@ public section
 open Matrix TensorProduct PauliMatrix PhyslibAlpha.Sl2
 open PhyslibAlpha.Sl2.AngularMomentumRepresentation
 
-namespace EpsilonEridani.Particles.Nuclei
+namespace EpsilonEridani.QuantumMechanics.SpinHalf
 
 local notation "ℂ²" => EuclideanSpace ℂ (Fin 2)
 
@@ -92,9 +94,9 @@ local notation "P₁₂" => LinearEquiv.toLinearMap (TensorProduct.comm ℂ ℂ�
 
 /-! ### The tensor operator -/
 
-/-- The tensor operator `S₁₂ = 3 (σ(1) · a) (σ(2) · a) - (a · a) σ(1) · σ(2)` of two nucleons
-at a real three-vector `a`, on their spin space `ℂ² ⊗ ℂ²`. For a unit vector `a = r̂` along the
-relative position this is the operator `S₁₂(r̂)` of the tensor force; in general it is
+/-- The tensor operator `S₁₂ = 3 (σ(1) · a) (σ(2) · a) - (a · a) σ(1) · σ(2)` of two spin-`1/2`
+particles at a real three-vector `a`, on their spin space `ℂ² ⊗ ℂ²`. For a unit vector `a = r̂`
+along the relative position this is the operator `S₁₂(r̂)` of the tensor force; in general it is
 `|a|² S₁₂(a / |a|)`. -/
 noncomputable def tensorOperatorAt (a : Fin 3 → ℝ) : Module.End ℂ (ℂ² ⊗[ℂ] ℂ²) :=
   (3 : ℂ) • map (toEuclideanLin (vectorMatrix a)) (toEuclideanLin (vectorMatrix a)) -
@@ -135,9 +137,8 @@ depends on `a` only through its direction, up to the factor `|a|²`. -/
 @[simp]
 theorem tensorOperatorAt_smul (c : ℝ) (a : Fin 3 → ℝ) :
     tensorOperatorAt (c • a) = ((c : ℂ) ^ 2) • tensorOperatorAt a := by
-  rw [tensorOperatorAt_def, tensorOperatorAt_def, vectorMatrix_smul, map_smul, map_smul_left,
-    map_smul_right, smul_dotProduct, dotProduct_smul]
-  simp only [smul_eq_mul, Complex.ofReal_mul]
+  simp only [tensorOperatorAt_def, vectorMatrix_smul, map_smul, map_smul_left, map_smul_right,
+    smul_dotProduct, dotProduct_smul, smul_eq_mul, Complex.ofReal_mul]
   module
 
 /-- The tensor operator is even in its vector: `S₁₂(-a) = S₁₂(a)`, the parity invariance of the
@@ -170,7 +171,7 @@ theorem trace_tensorOperatorAt (a : Fin 3 → ℝ) :
 
 /-! ### Exchange symmetry and the spin singlet and triplet -/
 
-/-- The tensor operator is symmetric under the exchange of the two nucleons: it commutes with
+/-- The tensor operator is symmetric under the exchange of the two particles: it commutes with
 `P₁₂`. -/
 theorem commute_tensorOperatorAt_comm (a : Fin 3 → ℝ) : Commute (tensorOperatorAt a) P₁₂ := by
   rw [tensorOperatorAt_eq_map_sub_smul_comm]
@@ -182,10 +183,11 @@ theorem commute_tensorOperatorAt_comm (a : Fin 3 → ℝ) : Commute (tensorOpera
 @[simp]
 theorem tensorOperatorAt_mul_antisymmetrizer (a : Fin 3 → ℝ) :
     tensorOperatorAt a * antisymmetrizer ℂ ℂ² = 0 := by
-  have h := tensorProductMap_toEuclideanLin_vectorMatrix_mul_comm a
-  rw [tensorOperatorAt_eq_map_sub_smul_comm, antisymmetrizer_def]
-  simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, mul_one, one_mul, smul_sub, h,
-    comm_mul_comm]
+  have h := map_toEuclideanLin_mul_one_sub_comm (vectorMatrix a)
+  rw [det_vectorMatrix] at h
+  rw [tensorOperatorAt_eq_map_sub_smul_comm, antisymmetrizer_def, mul_smul_comm, sub_mul,
+    smul_mul_assoc, h]
+  simp only [smul_mul_assoc, sub_mul, mul_sub, mul_one, one_mul, comm_mul_comm]
   module
 
 /-- The spin singlet is orthogonal to the range of the tensor operator: `A S₁₂ = 0` for the
@@ -222,12 +224,12 @@ theorem tensorOperatorAt_mul_self (a : Fin 3 → ℝ) :
         (8 * ((a ⬝ᵥ a : ℝ) : ℂ) ^ 2) • symmetrizer ℂ ℂ² := by
   rw [tensorOperatorAt_eq_map_sub_smul_comm, symmetrizer_def]
   set B := map (toEuclideanLin (vectorMatrix a)) (toEuclideanLin (vectorMatrix a))
-  have hBP : B * P₁₂ = B + ((a ⬝ᵥ a : ℝ) : ℂ) • (1 - P₁₂) :=
-    tensorProductMap_toEuclideanLin_vectorMatrix_mul_comm a
+  have hBP : B * P₁₂ = B + ((a ⬝ᵥ a : ℝ) : ℂ) • (1 - P₁₂) := by
+    have h := map_toEuclideanLin_mul_one_sub_comm (vectorMatrix a)
+    rw [det_vectorMatrix, mul_sub, mul_one] at h
+    linear_combination (norm := module) -h
   have hPB : P₁₂ * B = B * P₁₂ := (commute_map_self_comm _).eq.symm
-  have hBB : B * B = ((a ⬝ᵥ a : ℝ) : ℂ) ^ 2 • 1 := by
-    rw [← TensorProduct.map_mul, toEuclideanLin_vectorMatrix_mul_self, map_smul_left,
-      map_smul_right, TensorProduct.map_one, smul_smul, pow_two]
+  have hBB : B * B = _ := tensorProductMap_toEuclideanLin_vectorMatrix_mul_self a a
   simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, mul_one, one_mul, smul_sub,
     hPB, hBP, hBB, comm_mul_comm, invOf_eq_inv]
   module
@@ -242,14 +244,9 @@ theorem tensorOperatorAt_eq_Jalong_tensor_pauliSpinHalf (a : Fin 3 → ℝ) :
       (2 * ((a ⬝ᵥ a : ℝ) : ℂ)) • (tensor pauliSpinHalf pauliSpinHalf).Jsq := by
   rw [Jalong_tensor_pauliSpinHalf, Jsq_tensor_pauliSpinHalf, symmetrizer_def,
     tensorOperatorAt_eq_map_sub_smul_comm]
+  have hrr := rTensor_toEuclideanLin_vectorMatrix_mul_self ℂ² a
+  have hll := lTensor_toEuclideanLin_vectorMatrix_mul_self ℂ² a
   set Y := toEuclideanLin (vectorMatrix a)
-  have hYY : Y * Y = ((a ⬝ᵥ a : ℝ) : ℂ) • 1 := toEuclideanLin_vectorMatrix_mul_self a
-  have hrr : Y.rTensor ℂ² * Y.rTensor ℂ² = ((a ⬝ᵥ a : ℝ) : ℂ) • 1 := by
-    rw [← LinearMap.rTensor_mul, hYY, LinearMap.rTensor_smul, Module.End.one_eq_id,
-      LinearMap.rTensor_id, Module.End.one_eq_id]
-  have hll : Y.lTensor ℂ² * Y.lTensor ℂ² = ((a ⬝ᵥ a : ℝ) : ℂ) • 1 := by
-    rw [← LinearMap.lTensor_mul, hYY, LinearMap.lTensor_smul, Module.End.one_eq_id,
-      LinearMap.lTensor_id, Module.End.one_eq_id]
   have hrl : Y.rTensor ℂ² * Y.lTensor ℂ² = map Y Y := by
     rw [Module.End.mul_eq_comp, LinearMap.rTensor_comp_lTensor]
   have hlr : Y.lTensor ℂ² * Y.rTensor ℂ² = map Y Y := by
@@ -309,18 +306,19 @@ theorem tensorOperatorAt_add_smul_cross (a b : Fin 3 → ℝ) (t : ℝ) :
     ring
   have hI : ((t : ℂ) * Complex.I) * (3 * Complex.I) = -(3 * t) := by
     linear_combination (3 * (t : ℂ)) * Complex.I_sq
-  rw [Jalong_tensor_pauliSpinHalf_tensorOperatorAt_commutator, smul_smul, hI, tensorOperatorAt_def,
-    tensorOperatorAt_def a, tensorOperatorAt_def (b ⨯₃ a), vectorMatrix_add, vectorMatrix_smul, hd]
-  simp only [map_add, map_smul, map_add_left, map_add_right, map_smul_left, map_smul_right,
-    Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_pow]
+  rw [Jalong_tensor_pauliSpinHalf_tensorOperatorAt_commutator, smul_smul, hI]
+  simp only [tensorOperatorAt_def, hd, vectorMatrix_add, vectorMatrix_smul, map_add, map_smul,
+    map_add_left, map_add_right, map_smul_left, map_smul_right, Complex.ofReal_add,
+    Complex.ofReal_mul, Complex.ofReal_pow]
   module
 
-/-- The tensor operator does not commute with the total spin: the spin component along the third
-axis does not commute with the tensor operator along the first axis. -/
-theorem not_commute_Jalong_tensor_pauliSpinHalf_tensorOperatorAt :
-    ¬ Commute ((tensor pauliSpinHalf pauliSpinHalf).Jalong ![0, 0, 1])
-      (tensorOperatorAt ![1, 0, 0]) := by
-  intro h
+/-- The tensor operator does not commute with the total spin: there are vectors `a` and `b` for
+which `S · b` does not commute with `S₁₂(a)`. For instance the spin component along the third axis
+does not commute with the tensor operator along the first axis. -/
+theorem exists_not_commute_Jalong_tensor_pauliSpinHalf_tensorOperatorAt :
+    ∃ a b : Fin 3 → ℝ,
+      ¬ Commute ((tensor pauliSpinHalf pauliSpinHalf).Jalong b) (tensorOperatorAt a) := by
+  refine ⟨![1, 0, 0], ![0, 0, 1], fun h ↦ ?_⟩
   have h' := Jalong_tensor_pauliSpinHalf_tensorOperatorAt_commutator ![1, 0, 0] ![0, 0, 1]
   rw [h.eq, sub_self] at h'
   -- Compare the entries `((1, 1), (0, 0))` of both sides in the product basis.
@@ -331,4 +329,4 @@ theorem not_commute_Jalong_tensor_pauliSpinHalf_tensorOperatorAt :
     toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin, b] at this
   simp [vectorMatrix, Fin.sum_univ_three, pauliMatrix, cross_apply] at this
 
-end EpsilonEridani.Particles.Nuclei
+end EpsilonEridani.QuantumMechanics.SpinHalf

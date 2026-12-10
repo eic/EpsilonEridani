@@ -9,7 +9,6 @@ public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Trace
-import Mathlib.LinearAlgebra.TensorProduct.Matrix
 
 /-!
 # The spatial Pauli matrices: the sum of their squares and the Pauli vector `a · σ`
@@ -23,12 +22,11 @@ For a real three-vector `a`, the matrix `a · σ = PauliMatrix.vectorMatrix a` i
 `a` (`vectorMatrix_add`, `vectorMatrix_smul`, `vectorMatrix_zero`, `vectorMatrix_neg`,
 `vectorMatrix_sub`), Hermitian and traceless. Acting on `ℂ² = EuclideanSpace ℂ (Fin 2)` through
 `Matrix.toEuclideanLin`, it is a self-adjoint operator that squares to `(a · a) 1` and whose
-commutators are those of `PauliMatrix.vectorMatrix_commutator`. Its tensor square
-`(a · σ) ⊗ (a · σ)` on `ℂ² ⊗ ℂ²` satisfies
-`((a · σ) ⊗ (a · σ)) P₁₂ = (a · σ) ⊗ (a · σ) + (a · a) (1 - P₁₂)`, where `P₁₂` exchanges the two
-factors. Equivalently, `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisymmetric part of
-`ℂ² ⊗ ℂ²`: on the spin singlet of two spin-`1/2` particles the two spin projections along any axis
-are opposite.
+commutators are those of `PauliMatrix.vectorMatrix_commutator`; its tensor lifts `(a · σ) ⊗ 1`,
+`1 ⊗ (a · σ)` and `(a · σ) ⊗ (b · σ)` square to scalars as well. Its determinant is `-(a · a)`,
+so by `TensorProduct.map_toEuclideanLin_mul_one_sub_comm` the tensor square `(a · σ) ⊗ (a · σ)`
+acts by `-(a · a)` on the antisymmetric part of `ℂ² ⊗ ℂ²`: on the spin singlet of two spin-`1/2`
+particles the two spin projections along any axis are opposite.
 
 ## Main results
 
@@ -36,14 +34,18 @@ are opposite.
 * `PauliMatrix.vectorMatrix_add`, `PauliMatrix.vectorMatrix_smul`: `a · σ` is real-linear in `a`.
 * `PauliMatrix.conjTranspose_vectorMatrix`, `PauliMatrix.trace_vectorMatrix`: `a · σ` is
   Hermitian and traceless.
+* `PauliMatrix.det_vectorMatrix`: `det (a · σ) = -(a · a)`.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_vectorMatrix`,
   `PauliMatrix.trace_toEuclideanLin_vectorMatrix`: the operator `a · σ` on `ℂ²` is self-adjoint
   and traceless.
 * `PauliMatrix.toEuclideanLin_vectorMatrix_mul_self`: `(a · σ)(a · σ) = (a · a) 1` on `ℂ²`.
 * `PauliMatrix.toEuclideanLin_vectorMatrix_commutator`:
   `(a · σ)(b · σ) - (b · σ)(a · σ) = 2 i (a × b) · σ` on `ℂ²`.
-* `PauliMatrix.tensorProductMap_toEuclideanLin_vectorMatrix_mul_comm`:
-  `((a · σ) ⊗ (a · σ)) P₁₂ = (a · σ) ⊗ (a · σ) + (a · a) (1 - P₁₂)` on `ℂ² ⊗ ℂ²`.
+* `PauliMatrix.rTensor_toEuclideanLin_vectorMatrix_mul_self`,
+  `PauliMatrix.lTensor_toEuclideanLin_vectorMatrix_mul_self`,
+  `PauliMatrix.tensorProductMap_toEuclideanLin_vectorMatrix_mul_self`: the squares of
+  `(a · σ) ⊗ 1`, `1 ⊗ (a · σ)` and `(a · σ) ⊗ (b · σ)` are `(a · a) 1`, `(a · a) 1` and
+  `(a · a) (b · b) 1`.
 -/
 
 @[expose] public section
@@ -100,6 +102,12 @@ theorem conjTranspose_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a)ᴴ = v
 theorem trace_vectorMatrix (a : Fin 3 → ℝ) : Matrix.trace (vectorMatrix a) = 0 := by
   simp [vectorMatrix, Fin.sum_univ_three]
 
+/-- The determinant of the Pauli vector is `det (a · σ) = -(a · a)`. -/
+@[simp]
+theorem det_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a).det = -((a ⬝ᵥ a : ℝ) : ℂ) := by
+  simp [det_fin_two, vectorMatrix, Fin.sum_univ_three, pauliMatrix, dotProduct, Complex.ext_iff]
+  constructor <;> ring
+
 /-- The operator `a · σ` on `ℂ²` is self-adjoint. -/
 theorem isSelfAdjoint_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
     IsSelfAdjoint (toEuclideanLin (vectorMatrix a)) := by
@@ -131,25 +139,29 @@ theorem toEuclideanLin_vectorMatrix_commutator (a b : Fin 3 → ℝ) :
   simp only [Module.End.mul_eq_comp, ← toLpLin_mul_same, ← map_sub, vectorMatrix_commutator,
     map_smul]
 
-/-- The tensor square of `a · σ` followed by the exchange `P₁₂` of the two factors of `ℂ² ⊗ ℂ²`:
-`((a · σ) ⊗ (a · σ)) P₁₂ = (a · σ) ⊗ (a · σ) + (a · a) (1 - P₁₂)`. Equivalently,
-`(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisymmetric part `(1 - P₁₂) / 2`. -/
-theorem tensorProductMap_toEuclideanLin_vectorMatrix_mul_comm (a : Fin 3 → ℝ) :
-    TensorProduct.map (toEuclideanLin (vectorMatrix a)) (toEuclideanLin (vectorMatrix a)) *
-        (TensorProduct.comm ℂ (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2))).toLinearMap =
-      TensorProduct.map (toEuclideanLin (vectorMatrix a)) (toEuclideanLin (vectorMatrix a)) +
-        ((a ⬝ᵥ a : ℝ) : ℂ) • (1 - (TensorProduct.comm ℂ (EuclideanSpace ℂ (Fin 2))
-          (EuclideanSpace ℂ (Fin 2))).toLinearMap) := by
-  -- Compare the matrices of both sides in the product basis `eₐ ⊗ e_b`: each entry is a
-  -- polynomial identity in the components of `a`, which holds in its real and imaginary parts.
-  let b := (EuclideanSpace.basisFun (Fin 2) ℂ).toBasis
-  apply (LinearMap.toMatrix (b.tensorProduct b) (b.tensorProduct b)).injective
-  simp only [LinearMap.toMatrix_mul, map_add, map_smul, map_sub, LinearMap.toMatrix_one,
-    TensorProduct.toMatrix_comm, TensorProduct.toMatrix_map, toEuclideanLin_eq_toLin_orthonormal,
-    LinearMap.toMatrix_toLin, b]
-  ext ⟨α, α'⟩ ⟨β, β'⟩
-  fin_cases α <;> fin_cases α' <;> fin_cases β <;> fin_cases β' <;>
-    simp [Matrix.mul_apply, Fintype.sum_prod_type, vectorMatrix, Fin.sum_univ_three, pauliMatrix,
-      dotProduct, Matrix.one_apply, Complex.ext_iff] <;> grind
+/-- The tensor lift `(a · σ) ⊗ 1` of `a · σ` to `ℂ² ⊗ M` squares to `(a · a) 1`. -/
+theorem rTensor_toEuclideanLin_vectorMatrix_mul_self (M : Type*) [AddCommMonoid M] [Module ℂ M]
+    (a : Fin 3 → ℝ) :
+    (toEuclideanLin (vectorMatrix a)).rTensor M * (toEuclideanLin (vectorMatrix a)).rTensor M =
+      ((a ⬝ᵥ a : ℝ) : ℂ) • 1 := by
+  simp only [← LinearMap.rTensor_mul, toEuclideanLin_vectorMatrix_mul_self, LinearMap.rTensor_smul,
+    Module.End.one_eq_id, LinearMap.rTensor_id]
+
+/-- The tensor lift `1 ⊗ (a · σ)` of `a · σ` to `M ⊗ ℂ²` squares to `(a · a) 1`. -/
+theorem lTensor_toEuclideanLin_vectorMatrix_mul_self (M : Type*) [AddCommMonoid M] [Module ℂ M]
+    (a : Fin 3 → ℝ) :
+    (toEuclideanLin (vectorMatrix a)).lTensor M * (toEuclideanLin (vectorMatrix a)).lTensor M =
+      ((a ⬝ᵥ a : ℝ) : ℂ) • 1 := by
+  simp only [← LinearMap.lTensor_mul, toEuclideanLin_vectorMatrix_mul_self, LinearMap.lTensor_smul,
+    Module.End.one_eq_id, LinearMap.lTensor_id]
+
+/-- The operator `(a · σ) ⊗ (b · σ)` on `ℂ² ⊗ ℂ²` squares to `(a · a) (b · b) 1`. -/
+theorem tensorProductMap_toEuclideanLin_vectorMatrix_mul_self (a b : Fin 3 → ℝ) :
+    TensorProduct.map (toEuclideanLin (vectorMatrix a)) (toEuclideanLin (vectorMatrix b)) *
+        TensorProduct.map (toEuclideanLin (vectorMatrix a)) (toEuclideanLin (vectorMatrix b)) =
+      (((a ⬝ᵥ a : ℝ) : ℂ) * ((b ⬝ᵥ b : ℝ) : ℂ)) • 1 := by
+  simp only [← TensorProduct.map_mul, toEuclideanLin_vectorMatrix_mul_self,
+    TensorProduct.map_smul_left, TensorProduct.map_smul_right, TensorProduct.map_one, smul_smul,
+    mul_comm]
 
 end PauliMatrix
