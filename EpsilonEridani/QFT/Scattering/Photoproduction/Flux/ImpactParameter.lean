@@ -146,16 +146,9 @@ theorem continuousOn_photonFluxImpact :
   simp_rw [photonFluxImpact_eq_mul_besselK_one_sq, mul_div_right_comm k _ s.gamma]
   refine continuousOn_const.mul fun b (hb : 0 < b) ↦ ContinuousAt.continuousWithinAt ?_
   refine ContinuousAt.pow ?_ 2
-  -- The Bessel argument `(k / γ) b` is either identically `0`, or nonzero at `b`, where `K₁` is
-  -- continuous: it is `0` on `(-∞, 0]`.
-  rcases lt_trichotomy (k / s.gamma) 0 with hc | hc | hc
-  · have hξ : k / s.gamma * b < 0 := mul_neg_of_neg_of_pos hc hb
-    refine (continuousAt_const : ContinuousAt (fun _ : ℝ ↦ (0 : ℝ)) b).congr ?_
-    filter_upwards [(continuous_const.mul continuous_id).continuousAt.preimage_mem_nhds
-      (Iio_mem_nhds hξ)] with y (hy : k / s.gamma * y < 0)
-    exact (besselK_of_nonpos 1 hy.le).symm
+  rcases eq_or_ne (k / s.gamma) 0 with hc | hc
   · simp only [hc, zero_mul, continuousAt_const]
-  · exact ((continuousOn_besselK 1).continuousAt (Ioi_mem_nhds (mul_pos hc hb))).comp
+  · exact (continuousAt_besselK_of_ne_zero 1 (mul_ne_zero hc hb.ne')).comp
       (continuous_const.mul continuous_id).continuousAt
 
 /-- **The impact-parameter flux is exponentially suppressed at large separation.** It is bounded
