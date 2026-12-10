@@ -56,11 +56,11 @@ The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inver
   `ContinuousLinearMap.tendsto_neumannIterate` is the case of the start `y`.
 - `ContinuousLinearMap.contractingWith_sub_apply`: `x ↦ y - C x` is a contraction with constant
   `‖C‖` when `‖C‖ < 1`.
-- `ContinuousLinearMap.inverse_one_add_apply_add_apply`: `Ring.inverse (1 + C) y` solves the
+- `ContinuousLinearMap.ringInverse_one_add_apply_add_apply`: `Ring.inverse (1 + C) y` solves the
   equation when `‖C‖ < 1`, if geometric series of operators on `E` are summable (e.g. `E`
   complete).
-- `ContinuousLinearMap.fixedPoint_sub_apply_eq_inverse_apply`: for complete `E`, the fixed point
-  of the contraction is `Ring.inverse (1 + C) y`, the image of `y` under the inverse operator.
+- `ContinuousLinearMap.fixedPoint_sub_apply_eq_ringInverse_apply`: for complete `E`, the fixed
+  point of the contraction is `Ring.inverse (1 + C) y`, the image of `y` under the inverse operator.
 - `ContinuousLinearMap.tendsto_iterate_sub_apply`: if geometric series of operators on `E` are
   summable, the iteration converges to `Ring.inverse (1 + C) y` from every starting point.
 
@@ -114,16 +114,24 @@ theorem isFixedPt_sub_apply_iff {x : E} :
 
 variable {C y}
 
+/-- The error of the iteration `z ↦ y - C z` after `n` steps from any starting point `x₀`, against
+any solution `x` of `x + C x = y`, is `(-C) ^ n (x₀ - x)`. -/
+theorem iterate_sub_apply_sub_eq {x : E} (hx : x + C x = y) (x₀ : E) (n : ℕ) :
+    (fun z ↦ y - C z)^[n] x₀ - x = ((-C) ^ n) (x₀ - x) := by
+  subst hx
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', pow_succ', mul_apply_eq_comp, ← ih]
+    simp only [_root_.neg_apply, map_sub]
+    abel
+
 /-- The error of the `n`-th Neumann iterate against any solution `x` of `x + C x = y` is
 `-(-C) ^ (n + 1) x`. -/
 theorem neumannIterate_sub_eq {x : E} (hx : x + C x = y) (n : ℕ) :
     C.neumannIterate y n - x = -(((-C) ^ (n + 1)) x) := by
-  subst hx
-  have h := congr($(geom_sum_mul_neg (-C) (n + 1)) x)
-  simp only [sub_neg_eq_add, mul_apply_eq_comp, _root_.sum_apply, _root_.add_apply,
-    _root_.sub_apply, one_apply_eq_self] at h
-  rw [neumannIterate_eq_sum, h]
-  abel
+  rw [neumannIterate_def, iterate_sub_apply_sub_eq hx, ← hx, add_sub_cancel_left]
+  simp [pow_succ, mul_apply_eq_comp]
 
 private theorem norm_neg_pow_succ_le {q : ℝ} (hC : ‖C‖ ≤ q) (n : ℕ) :
     ‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1) :=
@@ -178,18 +186,6 @@ theorem norm_neumannIterate_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (hq : q < 1) {
         (norm_nonneg _) (by positivity)
     _ = q ^ (n + 1) / (1 - q) * ‖y‖ := by ring
 
-/-- The error of the iteration `z ↦ y - C z` after `n` steps from any starting point `x₀`, against
-any solution `x` of `x + C x = y`, is `(-C) ^ n (x₀ - x)`. -/
-theorem iterate_sub_apply_sub_eq {x : E} (hx : x + C x = y) (x₀ : E) (n : ℕ) :
-    (fun z ↦ y - C z)^[n] x₀ - x = ((-C) ^ n) (x₀ - x) := by
-  subst hx
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', pow_succ', mul_apply_eq_comp, ← ih]
-    simp only [_root_.neg_apply, map_sub]
-    abel
-
 /-- If `‖C‖ < 1`, the iteration `z ↦ y - C z` converges from every starting point to any solution
 of `x + C x = y`. This needs no completeness. -/
 theorem tendsto_iterate_sub_apply_of_add_apply_eq (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y)
@@ -208,7 +204,7 @@ theorem tendsto_neumannIterate (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y) :
 variable (y) in
 /-- If `‖C‖ < 1` and geometric series of operators on `E` are summable (for instance, if `E` is a
 Banach space), then `Ring.inverse (1 + C) y` solves `x + C x = y`. -/
-theorem inverse_one_add_apply_add_apply [HasSummableGeomSeries (E →L[𝕜] E)] (hC : ‖C‖ < 1) :
+theorem ringInverse_one_add_apply_add_apply [HasSummableGeomSeries (E →L[𝕜] E)] (hC : ‖C‖ < 1) :
     Ring.inverse (1 + C) y + C (Ring.inverse (1 + C) y) = y := by
   have hu : IsUnit (1 + C) := by
     simpa only [sub_neg_eq_add] using isUnit_one_sub_of_norm_lt_one (x := -C) (by simpa)
@@ -221,7 +217,7 @@ Banach space), the iteration `x ↦ y - C x` converges to `Ring.inverse (1 + C) 
 starting point. -/
 theorem tendsto_iterate_sub_apply [HasSummableGeomSeries (E →L[𝕜] E)] (hC : ‖C‖ < 1) (x₀ : E) :
     Tendsto (fun n ↦ (fun x ↦ y - C x)^[n] x₀) atTop (𝓝 (Ring.inverse (1 + C) y)) :=
-  tendsto_iterate_sub_apply_of_add_apply_eq hC (inverse_one_add_apply_add_apply y hC) x₀
+  tendsto_iterate_sub_apply_of_add_apply_eq hC (ringInverse_one_add_apply_add_apply y hC) x₀
 
 section Complete
 
@@ -230,11 +226,11 @@ variable [CompleteSpace E]
 variable (y) in
 /-- The fixed point of the contraction `x ↦ y - C x` is `Ring.inverse (1 + C) y`: the Neumann
 iteration computes the inverse of `1 + C` applied to the datum. -/
-theorem fixedPoint_sub_apply_eq_inverse_apply (hC : ‖C‖ < 1) :
+theorem fixedPoint_sub_apply_eq_ringInverse_apply (hC : ‖C‖ < 1) :
     ContractingWith.fixedPoint (fun x ↦ y - C x) (contractingWith_sub_apply y hC) =
       Ring.inverse (1 + C) y :=
   (ContractingWith.fixedPoint_unique _
-    ((isFixedPt_sub_apply_iff C y).mpr (inverse_one_add_apply_add_apply y hC))).symm
+    ((isFixedPt_sub_apply_iff C y).mpr (ringInverse_one_add_apply_add_apply y hC))).symm
 
 end Complete
 
