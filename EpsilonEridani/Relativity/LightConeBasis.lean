@@ -54,8 +54,9 @@ The rapidity along the axis is `y = ½ log (k⁺ / k⁻)` for `k⁺ k⁻ > 0`
 `Lorentz.Vector.rapidity_boost_single` states. Physlib's boost lowers rapidities; the boost raising
 them by `ψ` (`Lorentz.Vector.rapidity_inv_boost_tanh_single`) and acting by
 `(k⁺, k⁻, k_T) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻, k_T)` (`minkowskiAxis_plus_inv_boost_tanh`,
-`minkowskiAxis_minus_inv_boost_tanh`), is the inverse of the boost with speed `tanh ψ`, that is the
-boost with speed `-tanh ψ` (`LorentzGroup.boost_inverse`).
+`minkowskiAxis_minus_inv_boost_tanh`, `minkowskiAxis_transverseProj_inv_boost_tanh`), is the
+inverse of the boost with speed `tanh ψ`, that is the boost with speed `-tanh ψ`
+(`LorentzGroup.boost_inverse`).
 
 The transverse antisymmetric tensor `ε_{T μν} = ε_{μνρσ} n₊^ρ n₋^σ` of a light-cone basis of
 Minkowski space, with its second index raised, has components
@@ -109,8 +110,10 @@ transverse-momentum-dependent distributions are written.
   `LightConeBasis.minkowskiAxis_transverseProj_boost`: the boost with speed `β` along the axis,
   of rapidity `ψ = artanh β`, acts by `(k⁺, k⁻, k_T) ↦ (e^{-ψ} k⁺, e^{ψ} k⁻, k_T)`.
 * `LightConeBasis.minkowskiAxis_plus_inv_boost_tanh`,
-  `LightConeBasis.minkowskiAxis_minus_inv_boost_tanh`: the inverse of the boost with speed
-  `tanh ψ`, which raises rapidities by `ψ`, acts by `(k⁺, k⁻) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻)`.
+  `LightConeBasis.minkowskiAxis_minus_inv_boost_tanh`,
+  `LightConeBasis.minkowskiAxis_transverseProj_inv_boost_tanh`: the inverse of the boost with
+  speed `tanh ψ`, which raises rapidities by `ψ`, acts by
+  `(k⁺, k⁻, k_T) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻, k_T)`.
 * `Lorentz.Vector.rapidity_single_eq_half_log_minkowskiAxis`: the rapidity along the axis is
   `½ log (k⁺ / k⁻)`.
 * `LightConeBasis.transverseEpsRaise_minkowskiProduct_apply`: the components
@@ -404,8 +407,10 @@ theorem minkowskiAxis_transverseProj_apply_inl (i : Fin d) (v : Vector d) (μ : 
 axis `i` vanishes. -/
 @[simp]
 theorem minkowskiAxis_transverseProj_apply_inr_self (i : Fin d) (v : Vector d) :
-    (minkowskiAxis i).transverseProj v (Sum.inr i) = 0 :=
-  ((mem_transverse_minkowskiAxis_iff i _).1 ((minkowskiAxis i).isProj_transverseProj.map_mem v)).2
+    (minkowskiAxis i).transverseProj v (Sum.inr i) = 0 := by
+  rw [← spatialPart_apply_eq_toCoord]
+  exact ((mem_transverse_minkowskiAxis_iff i _).1
+    ((minkowskiAxis i).isProj_transverseProj.map_mem v)).2
 
 /-- The transverse projector of the standard light-cone basis along axis `i` keeps every spatial
 component `vʲ`, `j ≠ i`; the time and `i`-th components of the transverse part vanish
@@ -427,6 +432,7 @@ theorem minkowskiAxis_plus_boost (i : Fin d) {β : ℝ} (hβ : |β| < 1) (v : Ve
       Real.exp (-Real.artanh β) * (minkowskiAxis i).plus v := by
   rw [minkowskiAxis_plus_apply, minkowskiAxis_plus_apply,
     ← LorentzGroup.γ_mul_one_sub_eq_exp_neg_artanh hβ]
+  rw [spatialPart_apply_eq_toCoord, spatialPart_apply_eq_toCoord]
   simp only [timeComponent, boost_time_eq, boost_inr_self_eq]
   ring
 
@@ -439,6 +445,7 @@ theorem minkowskiAxis_minus_boost (i : Fin d) {β : ℝ} (hβ : |β| < 1) (v : V
       Real.exp (Real.artanh β) * (minkowskiAxis i).minus v := by
   rw [minkowskiAxis_minus_apply, minkowskiAxis_minus_apply,
     ← LorentzGroup.γ_mul_one_add_eq_exp_artanh hβ]
+  rw [spatialPart_apply_eq_toCoord, spatialPart_apply_eq_toCoord]
   simp only [timeComponent, boost_time_eq, boost_inr_self_eq]
   ring
 
@@ -459,6 +466,7 @@ theorem minkowskiAxis_transverseProj_boost (i : Fin d) {β : ℝ} (hβ : |β| < 
 `e^{ψ}`.** The inverse of the boost with speed `tanh ψ` along the spatial axis `i`, which is the
 boost with speed `-tanh ψ` (`LorentzGroup.boost_inverse`) and raises rapidities along the axis by
 `ψ` (`Lorentz.Vector.rapidity_inv_boost_tanh_single`), multiplies the plus component by `e^{ψ}`. -/
+@[simp]
 theorem minkowskiAxis_plus_inv_boost_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) :
     (minkowskiAxis i).plus ((LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one ψ))⁻¹ • v) =
       Real.exp ψ * (minkowskiAxis i).plus v := by
@@ -468,11 +476,20 @@ theorem minkowskiAxis_plus_inv_boost_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) 
 /-- **The inverse boost of rapidity `ψ` along the axis rescales the minus component by
 `e^{-ψ}`.** The inverse of the boost with speed `tanh ψ` along the spatial axis `i`, the boost with
 speed `-tanh ψ`, multiplies the minus component by `e^{-ψ}`. -/
+@[simp]
 theorem minkowskiAxis_minus_inv_boost_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) :
     (minkowskiAxis i).minus ((LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one ψ))⁻¹ • v) =
       Real.exp (-ψ) * (minkowskiAxis i).minus v := by
   rw [LorentzGroup.boost_inverse, minkowskiAxis_minus_boost, Real.artanh_neg_eq_neg_artanh,
     Real.artanh_tanh]
+
+/-- **The inverse boost of rapidity `ψ` along the axis leaves the transverse part unchanged.** -/
+@[simp]
+theorem minkowskiAxis_transverseProj_inv_boost_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) :
+    (minkowskiAxis i).transverseProj
+        ((LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one ψ))⁻¹ • v) =
+      (minkowskiAxis i).transverseProj v := by
+  rw [LorentzGroup.boost_inverse, minkowskiAxis_transverseProj_boost]
 
 /-! ### The transverse antisymmetric tensor -/
 
