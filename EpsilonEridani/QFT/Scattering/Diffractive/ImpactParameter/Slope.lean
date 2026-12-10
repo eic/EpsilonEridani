@@ -68,7 +68,8 @@ theorem tendsto_impactParameterTransform_sub_div_sq {f : ℝ → E}
     intro Δ
     rw [impactParameterTransform_def, impactParameterTransform_def, ← smul_sub,
       ← integral_sub (integrableOn_impactParameterKernel_smul h₁ Δ)
-        (integrableOn_impactParameterKernel_smul h₁ 0), smul_comm, ← integral_smul]
+        (integrableOn_impactParameterKernel_smul h₁ 0), smul_comm (Δ ^ 2)⁻¹ (2 * π),
+      ← integral_smul]
     congr 1
     refine integral_congr_ae (ae_of_all _ fun b => ?_)
     simp only [impactParameterKernel_zero_left, smul_smul, ← sub_smul]
@@ -81,7 +82,7 @@ theorem tendsto_impactParameterTransform_sub_div_sq {f : ℝ → E}
       rw [smul_smul, smul_smul]
       congr 1
       ring
-    simp only [this, integral_smul, impactParameterMoment_def, smul_comm (2 * π)]
+    rw [funext this, integral_smul, impactParameterMoment_def, smul_comm (2 * π) (-(4⁻¹ : ℝ))]
   simp only [hquot, ← hlim]
   refine Tendsto.const_smul ?_ _
   -- Dominated convergence, with domination `|K(Δ, b) - 1| / Δ² ≤ b² / 4`.
@@ -89,16 +90,15 @@ theorem tendsto_impactParameterTransform_sub_div_sq {f : ℝ → E}
     (h₃.norm.div_const 4) (ae_of_all _ fun b =>
       (tendsto_impactParameterKernel_sub_one_div_sq b).smul_const _)
   · exact Eventually.of_forall fun Δ =>
-      ((((continuous_impactParameterKernel_right Δ).sub continuous_const).div_const
-        _).aestronglyMeasurable).smul h₁.aestronglyMeasurable
-  · filter_upwards [self_mem_nhdsWithin] with Δ (hΔ : Δ ≠ 0)
-    refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun b (hb : 0 < b) => ?_)
-    have hΔ2 : 0 < Δ ^ 2 := by positivity
-    simp only [norm_smul, Real.norm_eq_abs, abs_div, abs_pow, abs_of_pos hΔ2, abs_of_pos hb]
+      ((((contDiff_impactParameterKernel_right (n := 0) Δ).continuous.sub
+        continuous_const).div_const _).aestronglyMeasurable).smul h₁.aestronglyMeasurable
+  · refine Eventually.of_forall fun Δ =>
+      (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun b (hb : 0 < b) => ?_)
+    simp only [norm_smul, Real.norm_eq_abs, abs_div, abs_pow, sq_abs, abs_of_pos hb]
     calc |impactParameterKernel Δ b - 1| / Δ ^ 2 * (b * ‖f b‖)
         ≤ b ^ 2 / 4 * (b * ‖f b‖) := by
           gcongr ?_ * _
-          exact abs_impactParameterKernel_sub_one_div_sq_le Δ b hΔ
+          exact abs_impactParameterKernel_sub_one_div_sq_le Δ b
       _ = b ^ 3 * ‖f b‖ / 4 := by ring
 
 /-- The forward `t`-derivative of the amplitude: as a function of the momentum transfer `t ≤ 0`,

@@ -29,9 +29,12 @@ This file defines the transform and the moments and proves their basic propertie
 * `impactParameterMoment_nonneg`: the moments of a non-negative profile are non-negative;
 * `integrableOn_impactParameterKernel_smul`: the integrand of `F(Δ)` is integrable once `b f(b)`
   is, so the transform is well defined;
-* `norm_impactParameterTransform_le` and `abs_impactParameterTransform_le_apply_zero`: `F` is
-  bounded by the integral of `|f|`, and for a non-negative profile `|F(Δ)| ≤ F(0)`, so the
-  coherent cross section is largest in the forward direction.
+* `impactParameterTransform_smul`, `impactParameterTransform_add`, `impactParameterMoment_smul`
+  and `impactParameterMoment_add`: the transform and the moments are linear in the profile;
+* `norm_impactParameterTransform_le` and
+  `abs_impactParameterTransform_le_impactParameterMoment_zero`: `F` is bounded by the integral of
+  `|f|`, and for a non-negative profile `|F(Δ)| ≤ M₀ = F(0)`, so the coherent cross section is
+  largest in the forward direction.
 
 The forward slope of the transform is in
 `EpsilonEridani.QFT.Scattering.Diffractive.ImpactParameter.Slope`.
@@ -84,6 +87,27 @@ theorem impactParameterTransform_apply_zero (f : ℝ → E) :
   simp only [impactParameterTransform_def, impactParameterMoment_def,
     impactParameterKernel_zero_left, one_smul, zero_add, pow_one]
 
+/-- The transform is linear in the profile: it commutes with scalar multiplication. -/
+@[simp]
+theorem impactParameterTransform_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (Δ : ℝ) :
+    impactParameterTransform (c • f) Δ = c • impactParameterTransform f Δ := by
+  simp only [impactParameterTransform_def, Pi.smul_apply, smul_comm _ c, integral_smul]
+
+/-- The moments are linear in the profile: they commute with scalar multiplication. -/
+@[simp]
+theorem impactParameterMoment_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (n : ℕ) (c : 𝕜) (f : ℝ → E) :
+    impactParameterMoment n (c • f) = c • impactParameterMoment n f := by
+  simp only [impactParameterMoment_def, Pi.smul_apply, smul_comm _ c, integral_smul]
+
+/-- The moments are additive in the profile, for profiles whose moments exist. -/
+theorem impactParameterMoment_add (n : ℕ) {f g : ℝ → E}
+    (hf : IntegrableOn (fun b => b ^ (n + 1) • f b) (Ioi 0))
+    (hg : IntegrableOn (fun b => b ^ (n + 1) • g b) (Ioi 0)) :
+    impactParameterMoment n (f + g) = impactParameterMoment n f + impactParameterMoment n g := by
+  simp only [impactParameterMoment_def, Pi.add_apply, smul_add, integral_add hf hg]
+
 /-- The moments of a non-negative profile are non-negative. -/
 theorem impactParameterMoment_nonneg (n : ℕ) {f : ℝ → ℝ} (hf : ∀ b, 0 < b → 0 ≤ f b) :
     0 ≤ impactParameterMoment n f := by
@@ -96,9 +120,18 @@ kernel being bounded by `1`: the transform of a profile with a zeroth moment is 
 theorem integrableOn_impactParameterKernel_smul {f : ℝ → E}
     (h₁ : IntegrableOn (fun b => b • f b) (Ioi 0)) (Δ : ℝ) :
     IntegrableOn (fun b => impactParameterKernel Δ b • b • f b) (Ioi 0) :=
-  h₁.bdd_smul 1 (continuous_impactParameterKernel_right Δ).aestronglyMeasurable
+  h₁.bdd_smul 1 (contDiff_impactParameterKernel_right (n := 0) Δ).continuous.aestronglyMeasurable
     (ae_of_all _ fun b => by
       simpa only [Real.norm_eq_abs] using abs_impactParameterKernel_le_one Δ b)
+
+/-- The transform is additive in the profile, for profiles whose zeroth moments exist. -/
+theorem impactParameterTransform_add {f g : ℝ → E} (hf : IntegrableOn (fun b => b • f b) (Ioi 0))
+    (hg : IntegrableOn (fun b => b • g b) (Ioi 0)) (Δ : ℝ) :
+    impactParameterTransform (f + g) Δ =
+      impactParameterTransform f Δ + impactParameterTransform g Δ := by
+  simp only [impactParameterTransform_def, Pi.add_apply, smul_add,
+    integral_add (integrableOn_impactParameterKernel_smul hf Δ)
+      (integrableOn_impactParameterKernel_smul hg Δ)]
 
 /-- The transform is bounded by the integral of `|f|` over the transverse plane:
 `‖F(Δ)‖ ≤ 2π ∫₀^∞ ‖b f(b)‖ db`. -/
@@ -112,16 +145,16 @@ theorem norm_impactParameterTransform_le {f : ℝ → E}
   exact mul_le_of_le_one_left (norm_nonneg _) (abs_impactParameterKernel_le_one Δ b)
 
 /-- For a non-negative profile the transform is largest in the forward direction:
-`|F(Δ)| ≤ F(0)`. Hence the coherent cross section, proportional to `F(Δ)²`, is maximal at
+`|F(Δ)| ≤ M₀ = F(0)`. Hence the coherent cross section, proportional to `F(Δ)²`, is maximal at
 `t = 0`. -/
-theorem abs_impactParameterTransform_le_apply_zero {f : ℝ → ℝ} (hf : ∀ b, 0 < b → 0 ≤ f b)
-    (h₁ : IntegrableOn (fun b => b • f b) (Ioi 0)) (Δ : ℝ) :
-    |impactParameterTransform f Δ| ≤ impactParameterTransform f 0 := by
+theorem abs_impactParameterTransform_le_impactParameterMoment_zero {f : ℝ → ℝ}
+    (hf : ∀ b, 0 < b → 0 ≤ f b) (h₁ : IntegrableOn (fun b => b • f b) (Ioi 0)) (Δ : ℝ) :
+    |impactParameterTransform f Δ| ≤ impactParameterMoment 0 f := by
   calc |impactParameterTransform f Δ| = ‖impactParameterTransform f Δ‖ :=
         (Real.norm_eq_abs _).symm
     _ ≤ 2 * π * ∫ b in Ioi 0, ‖b • f b‖ := norm_impactParameterTransform_le h₁ Δ
-    _ = impactParameterTransform f 0 := by
-      rw [impactParameterTransform_apply_zero, impactParameterMoment_def, smul_eq_mul, zero_add]
+    _ = impactParameterMoment 0 f := by
+      rw [impactParameterMoment_def, smul_eq_mul, zero_add]
       congr 1
       refine setIntegral_congr_fun measurableSet_Ioi fun b hb => ?_
       rw [pow_one]

@@ -26,7 +26,7 @@ formula together with the properties that the forward-slope analysis of the tran
 * `abs_impactParameterKernel_le_one`: `|K(Δ, b)| ≤ 1`;
 * `impactParameterKernel_le_one` and `abs_impactParameterKernel_sub_one_le`: `K(Δ, b) ≤ 1` and
   `|K(Δ, b) - 1| ≤ (Δ b)² / 4`;
-* `abs_impactParameterKernel_sub_one_div_sq_le`: `|K(Δ, b) - 1| / Δ² ≤ b² / 4` for `Δ ≠ 0`, the
+* `abs_impactParameterKernel_sub_one_div_sq_le`: `|K(Δ, b) - 1| / Δ² ≤ b² / 4`, the
   domination that lets the forward slope be taken under an integral over `b`, and
   `tendsto_impactParameterKernel_sub_one_div_sq`: `(K(Δ, b) - 1) / Δ² → -b² / 4` as `Δ → 0`;
 * `impactParameterKernel_zero_left`: `K(0, b) = 1`, so at `t = 0` the transform is the plain
@@ -119,13 +119,10 @@ theorem contDiff_impactParameterKernel_left {n : WithTop ℕ∞} (b : ℝ) :
     ContDiff ℝ n fun Δ => impactParameterKernel Δ b :=
   contDiff_impactParameterKernel.comp (contDiff_id.prodMk contDiff_const)
 
-/-- The kernel is continuous in the impact parameter. -/
-theorem continuous_impactParameterKernel_right (Δ : ℝ) :
-    Continuous (impactParameterKernel Δ) := by
-  have h : impactParameterKernel Δ = fun x => impactParameterKernel x Δ :=
-    funext (impactParameterKernel_comm Δ)
-  rw [h]
-  exact (contDiff_impactParameterKernel_left (n := 0) Δ).continuous
+/-- The kernel is smooth in the impact parameter. -/
+theorem contDiff_impactParameterKernel_right {n : WithTop ℕ∞} (Δ : ℝ) :
+    ContDiff ℝ n (impactParameterKernel Δ) :=
+  contDiff_impactParameterKernel.comp (contDiff_const.prodMk contDiff_id)
 
 /-- The lower half of the second-order expansion of the kernel:
 `1 - (Δ b) ^ 2 / 4 ≤ K(Δ, b)`. -/
@@ -158,11 +155,11 @@ theorem abs_impactParameterKernel_sub_one_le (Δ b : ℝ) :
   linarith [one_sub_sq_div_four_le_impactParameterKernel Δ b]
 
 /-- The kernel's departure from its forward value, divided by `Δ²`, is bounded uniformly in `Δ`:
-`|K(Δ, b) - 1| / Δ² ≤ b² / 4` for `Δ ≠ 0`. This is the domination that lets the forward slope of
-the transform be taken under an integral over `b`. -/
-theorem abs_impactParameterKernel_sub_one_div_sq_le (Δ b : ℝ) (hΔ : Δ ≠ 0) :
+`|K(Δ, b) - 1| / Δ² ≤ b² / 4` (trivially at `Δ = 0`, where the left side is `0`). This is the
+domination that lets the forward slope of the transform be taken under an integral over `b`. -/
+theorem abs_impactParameterKernel_sub_one_div_sq_le (Δ b : ℝ) :
     |impactParameterKernel Δ b - 1| / Δ ^ 2 ≤ b ^ 2 / 4 := by
-  rw [div_le_iff₀ (by positivity)]
+  refine div_le_of_le_mul₀ (sq_nonneg Δ) (by positivity) ?_
   calc |impactParameterKernel Δ b - 1| ≤ (Δ * b) ^ 2 / 4 := abs_impactParameterKernel_sub_one_le Δ b
     _ = b ^ 2 / 4 * Δ ^ 2 := by ring
 
