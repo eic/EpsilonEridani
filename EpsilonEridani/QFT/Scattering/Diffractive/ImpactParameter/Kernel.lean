@@ -62,7 +62,7 @@ theorem impactParameterKernel_def (Δ b : ℝ) :
 /-- The kernel is real: its cast to `ℂ` is the Bessel function `J₀(Δ b)`. -/
 theorem ofReal_impactParameterKernel (Δ b : ℝ) :
     (impactParameterKernel Δ b : ℂ) = Complex.besselJ 0 ((Δ * b : ℝ) : ℂ) :=
-  Complex.ofReal_re_besselJ_zero_left_ofReal _
+  Complex.ofReal_besselJ_zero_left_ofReal_re _
 
 /-- The kernel is the angular average of the plane wave:
 `K(Δ, b) = (2π)⁻¹ ∫₀^{2π} cos (Δ b cos φ) dφ`. -/
