@@ -80,6 +80,12 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 theorem isUnit_adjoint_comp_self_add_smul_one (hμ : 0 < μ) : IsUnit (R† ∘L R + (μ : 𝕜) • 1) :=
   (isPositive_adjoint_comp_self R).isUnit_add_smul_one hμ
 
+/-- For real `μ` the operator `R† R + μ` is self-adjoint. -/
+theorem isSelfAdjoint_adjoint_comp_self_add_smul_one (μ : ℝ) :
+    IsSelfAdjoint (R† ∘L R + (μ : 𝕜) • 1) :=
+  (isPositive_adjoint_comp_self R).isSelfAdjoint.add
+    ((isSelfAdjoint_iff.2 (by rw [← starRingEnd_apply, conj_ofReal])).smul (.one _))
+
 /-- The real part of the quadratic form of `R† R + μ`, polarised:
 `re ⟪R† (R a) + μ a, z⟫ = re ⟪R a, R z⟫ + μ re ⟪a, z⟫`. -/
 theorem re_inner_adjoint_apply_apply_add_smul (μ : ℝ) (a z : E) :
@@ -103,10 +109,8 @@ theorem tikhonovInverse_def (μ : ℝ) :
 self-adjoint. -/
 theorem adjoint_tikhonovInverse (μ : ℝ) :
     (R.tikhonovInverse μ)† = R ∘L Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) := by
-  have hA : (R† ∘L R + (μ : 𝕜) • 1)† = R† ∘L R + (μ : 𝕜) • 1 :=
-    ((isPositive_adjoint_comp_self R).isSelfAdjoint.add
-      ((show IsSelfAdjoint (μ : 𝕜) from conj_ofReal μ).smul (.one _))).adjoint_eq
-  rw [tikhonovInverse_def, adjoint_comp, adjoint_adjoint, ← ringInverse_adjoint, hA]
+  rw [tikhonovInverse_def, adjoint_comp, adjoint_adjoint, ← ringInverse_adjoint,
+    (R.isSelfAdjoint_adjoint_comp_self_add_smul_one μ).adjoint_eq]
 
 /-- `R_μ⁻¹` solves the regularised normal equation: `(R† R + μ) R_μ⁻¹ = R†`. -/
 theorem adjoint_comp_self_add_smul_one_comp_tikhonovInverse (hμ : 0 < μ) :
@@ -203,6 +207,11 @@ theorem norm_tikhonovInverse_le (hμ : 0 < μ) : ‖R.tikhonovInverse μ‖ ≤ 
 
 /-! ### The bias and consistency -/
 
+/-- Scaling by `-μ` with `μ ≥ 0` multiplies norms by `μ`. -/
+private lemma norm_neg_ofReal_smul {G : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+    (hμ : 0 ≤ μ) (v : G) : ‖-(μ : 𝕜) • v‖ = μ * ‖v‖ := by
+  rw [norm_smul, norm_neg, norm_of_nonneg hμ]
+
 /-- The bias operator `R_μ⁻¹ R - 1`, the error of the regularised inverse on exact data, is
 `-μ (R† R + μ)⁻¹`. -/
 theorem tikhonovInverse_comp_sub_one (hμ : 0 < μ) :
@@ -225,7 +234,7 @@ theorem tikhonovInverse_apply_apply_sub (hμ : 0 < μ) (x : E) :
 at most one. -/
 theorem norm_tikhonovInverse_comp_sub_one_le (hμ : 0 < μ) :
     ‖R.tikhonovInverse μ ∘L R - 1‖ ≤ 1 := by
-  rw [R.tikhonovInverse_comp_sub_one hμ, norm_smul, norm_neg, norm_ofReal, abs_of_pos hμ]
+  rw [R.tikhonovInverse_comp_sub_one hμ, norm_neg_ofReal_smul (G := E →L[𝕜] E) hμ.le]
   calc μ * ‖Ring.inverse (R† ∘L R + (μ : 𝕜) • 1)‖ ≤ μ * μ⁻¹ :=
         mul_le_mul_of_nonneg_left
           ((isPositive_adjoint_comp_self R).norm_ringInverse_add_smul_one_le hμ) hμ.le
@@ -238,7 +247,7 @@ theorem norm_tikhonovInverse_apply_apply_adjoint_sub_le (hμ : 0 < μ) (w : F) :
   have he : Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) ((R†) w) = R.tikhonovInverse μ w := by
     rw [tikhonovInverse_def, comp_apply]
   have hsqrt : 0 < √μ := Real.sqrt_pos.2 hμ
-  rw [R.tikhonovInverse_apply_apply_sub hμ, he, norm_smul, norm_neg, norm_ofReal, abs_of_pos hμ]
+  rw [R.tikhonovInverse_apply_apply_sub hμ, he, norm_neg_ofReal_smul hμ.le]
   refine (mul_le_mul_of_nonneg_left (R.norm_tikhonovInverse_apply_le hμ w) hμ.le).trans_eq ?_
   have := Real.sq_sqrt hμ.le
   field_simp
