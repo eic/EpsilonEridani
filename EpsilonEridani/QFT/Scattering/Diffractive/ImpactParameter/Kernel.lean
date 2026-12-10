@@ -24,8 +24,10 @@ formula together with the properties that the forward-slope analysis of the tran
 
 * `impactParameterKernel_eq_integral`: the angular-average formula above;
 * `abs_impactParameterKernel_le_one`: `|K(Δ, b)| ≤ 1`;
-* `abs_impactParameterKernel_sub_one_le`: `0 ≤ 1 - K(Δ, b) ≤ (Δ b)² / 4`, the domination that
-  lets the forward slope be taken under an integral over `b`, and
+* `impactParameterKernel_le_one` and `abs_impactParameterKernel_sub_one_le`: `K(Δ, b) ≤ 1` and
+  `|K(Δ, b) - 1| ≤ (Δ b)² / 4`;
+* `abs_impactParameterKernel_sub_one_div_sq_le`: `|K(Δ, b) - 1| / Δ² ≤ b² / 4` for `Δ ≠ 0`, the
+  domination that lets the forward slope be taken under an integral over `b`, and
   `tendsto_impactParameterKernel_sub_one_div_sq`: `(K(Δ, b) - 1) / Δ² → -b² / 4` as `Δ → 0`;
 * `impactParameterKernel_zero_left`: `K(0, b) = 1`, so at `t = 0` the transform is the plain
   integral of the profile;
@@ -155,15 +157,23 @@ theorem abs_impactParameterKernel_sub_one_le (Δ b : ℝ) :
   rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (impactParameterKernel_le_one Δ b))]
   linarith [one_sub_sq_div_four_le_impactParameterKernel Δ b]
 
+/-- The kernel's departure from its forward value, divided by `Δ²`, is bounded uniformly in `Δ`:
+`|K(Δ, b) - 1| / Δ² ≤ b² / 4` for `Δ ≠ 0`. This is the domination that lets the forward slope of
+the transform be taken under an integral over `b`. -/
+theorem abs_impactParameterKernel_sub_one_div_sq_le (Δ b : ℝ) (hΔ : Δ ≠ 0) :
+    |impactParameterKernel Δ b - 1| / Δ ^ 2 ≤ b ^ 2 / 4 := by
+  rw [div_le_iff₀ (by positivity)]
+  calc |impactParameterKernel Δ b - 1| ≤ (Δ * b) ^ 2 / 4 := abs_impactParameterKernel_sub_one_le Δ b
+    _ = b ^ 2 / 4 * Δ ^ 2 := by ring
+
 /-- The forward curvature of the kernel: `(K(Δ, b) - 1) / Δ² → -b² / 4` as `Δ → 0` with `Δ ≠ 0`,
 the curvature in the momentum transfer that fixes the forward slope of the transform. -/
 theorem tendsto_impactParameterKernel_sub_one_div_sq (b : ℝ) :
     Tendsto (fun Δ => (impactParameterKernel Δ b - 1) / Δ ^ 2) (𝓝[≠] 0) (𝓝 (-(b ^ 2 / 4))) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hlim : Tendsto (fun Δ : ℝ => Δ ^ 2 * b ^ 4 / 64) (𝓝[≠] 0) (𝓝 0) := by
-    have : Tendsto (fun Δ : ℝ => Δ ^ 2 * b ^ 4 / 64) (𝓝 0) (𝓝 (0 ^ 2 * b ^ 4 / 64)) :=
-      ((continuous_pow 2).mul continuous_const).div_const _ |>.tendsto 0
-    simpa using this.mono_left nhdsWithin_le_nhds
+  have hlim : Tendsto (fun Δ : ℝ => Δ ^ 2 * b ^ 4 / 64) (𝓝[≠] 0) (𝓝 0) :=
+    ((by fun_prop : Continuous fun Δ : ℝ => Δ ^ 2 * b ^ 4 / 64).tendsto' 0 0 (by simp)).mono_left
+      nhdsWithin_le_nhds
   refine squeeze_zero_norm' ?_ hlim
   filter_upwards [self_mem_nhdsWithin] with Δ (hΔ : Δ ≠ 0)
   have hΔ2 : 0 < Δ ^ 2 := by positivity
@@ -171,7 +181,9 @@ theorem tendsto_impactParameterKernel_sub_one_div_sq (b : ℝ) :
       (impactParameterKernel Δ b - (1 - (Δ * b) ^ 2 / 4)) / Δ ^ 2 := by
     field_simp
     ring
-  rw [norm_norm, heq, Real.norm_eq_abs, abs_div, abs_of_pos hΔ2, div_le_iff₀ hΔ2]
+  rw [norm_norm, heq]
+  simp only [Real.norm_eq_abs, abs_div, abs_of_pos hΔ2]
+  rw [div_le_iff₀ hΔ2]
   calc |impactParameterKernel Δ b - (1 - (Δ * b) ^ 2 / 4)| ≤ (Δ * b) ^ 4 / 64 :=
         abs_impactParameterKernel_sub_le Δ b
     _ = Δ ^ 2 * b ^ 4 / 64 * Δ ^ 2 := by ring
