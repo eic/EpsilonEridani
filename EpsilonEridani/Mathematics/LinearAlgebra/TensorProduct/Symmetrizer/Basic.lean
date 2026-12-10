@@ -61,6 +61,8 @@ antisymmetric parts; that rank statement is not formalised here.
   `TensorProduct.commute_rTensor_add_lTensor_symmetrizer`,
   `TensorProduct.commute_rTensor_add_lTensor_antisymmetrizer`: the exchange and the two projectors
   commute with the diagonal action `f ⊗ 1 + 1 ⊗ f` of an endomorphism `f` of `M`.
+* `TensorProduct.commute_map_self_comm`: the exchange commutes with the tensor square `f ⊗ f` of
+  an endomorphism `f` of `M`.
 -/
 
 public section
@@ -91,6 +93,12 @@ theorem commute_rTensor_add_lTensor_comm (f : Module.End R M) :
     Commute (f.rTensor M + f.lTensor M) (TensorProduct.comm R M M).toLinearMap := by
   rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp, LinearMap.add_comp,
     LinearMap.comp_add, LinearMap.rTensor_comp_comm, LinearMap.lTensor_comp_comm, add_comm]
+
+/-- For every endomorphism `f` of `M`, the tensor square `f ⊗ f` commutes with the exchange of the
+two factors of `M ⊗[R] M`. -/
+theorem commute_map_self_comm (f : Module.End R M) :
+    Commute (map f f) (TensorProduct.comm R M M).toLinearMap := by
+  rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp, map_comp_comm_eq]
 
 end Semiring
 

@@ -10,6 +10,10 @@ public import PhyslibAlpha.QuantumMechanics.AngularMomentum.SpinOrbit
 public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Physlib.Relativity.PauliMatrices.Basic
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions
+public import Mathlib.Analysis.InnerProductSpace.TensorProduct
+import EpsilonEridani.Mathematics.RepresentationTheory.Sl2.TensorHighestWeightExtensions
+import EpsilonEridani.QuantumMechanics.AngularMomentum.AdditionExtensions
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
 
@@ -87,9 +91,14 @@ spin-`n/2` representation `standard n` of PhyslibAlpha.
 * `lie_pauliSpinGen_zero_one`, `lie_pauliSpinGen_one_two`, `lie_pauliSpinGen_two_zero`: the su(2)
   commutation relations.
 * `Jsq_pauliSpinHalf`: `J² = 3/4` for spin `1/2`.
+* `Jalong_pauliSpinHalf`, `isSelfAdjoint_Jalong_pauliSpinHalf`: the spin component along a real
+  three-vector `b` is `S · b = (σ · b) / 2`, a self-adjoint operator.
 * `dot_pauliSpinHalf_pauliSpinHalf`: `S(1) · S(2) = (2 P₁₂ - 1) / 4` on `ℂ² ⊗ ℂ²`.
 * `Jsq_tensor_pauliSpinHalf`: the total spin squared of two spin-`1/2` systems is twice the
   symmetrizer of `ℂ² ⊗ ℂ²`.
+* `Jalong_tensor_pauliSpinHalf`, `isSelfAdjoint_Jalong_tensor_pauliSpinHalf`: the total spin
+  component along `b` of two spin-`1/2` systems is `S · b = (σ(1) · b + σ(2) · b) / 2`, a
+  self-adjoint operator.
 * `Jsq_tensor_pauliSpinHalf_apply_of_mem_antisymmetricTensors`,
   `Jsq_tensor_pauliSpinHalf_apply_of_mem_symmetricTensors`: the total spin squared is `0` on an
   antisymmetric state and `2` on a symmetric state of `ℂ² ⊗ ℂ²`.
@@ -212,6 +221,21 @@ theorem Jsq_pauliSpinHalf : pauliSpinHalf.Jsq = (3 / 4 : ℂ) • 1 := by
   rw [AngularMomentumRepresentation.Jsq, ← sum_pauliSpinGen_mul_self,
     Fin.sum_univ_three, pauliSpinHalf_Jx, pauliSpinHalf_Jy, pauliSpinHalf_Jz]
 
+/-- The spin component of a spin-`1/2` particle along a real three-vector `b`:
+`S · b = (σ · b) / 2`. -/
+theorem Jalong_pauliSpinHalf (b : Fin 3 → ℝ) :
+    pauliSpinHalf.Jalong b = (2 : ℂ)⁻¹ • toEuclideanLin (vectorMatrix b) := by
+  simp only [Jalong_def, pauliSpinHalf_Jx, pauliSpinHalf_Jy, pauliSpinHalf_Jz, pauliSpinGen_def,
+    vectorMatrix, Fin.sum_univ_three, map_add, map_smul]
+  module
+
+/-- The spin component `S · b` of a spin-`1/2` particle along a real three-vector `b` is
+self-adjoint. -/
+theorem isSelfAdjoint_Jalong_pauliSpinHalf (b : Fin 3 → ℝ) :
+    IsSelfAdjoint (pauliSpinHalf.Jalong b) := by
+  rw [Jalong_pauliSpinHalf]
+  exact .smul (by simp [IsSelfAdjoint]) (isSelfAdjoint_toEuclideanLin_vectorMatrix b)
+
 /-- The scalar product of the spins of two spin-`1/2` systems, through the exchange identity:
 `S(1) · S(2) = (σ(1) · σ(2)) / 4 = (2 P₁₂ - 1) / 4`. -/
 theorem dot_pauliSpinHalf_pauliSpinHalf :
@@ -236,6 +260,23 @@ theorem Jsq_tensor_pauliSpinHalf :
   simp only [LinearMap.rTensor_smul, LinearMap.lTensor_smul, Module.End.one_eq_id,
     LinearMap.rTensor_id, LinearMap.lTensor_id, invOf_eq_inv]
   module
+
+/-- The total spin component along a real three-vector `b` of two spin-`1/2` systems, in terms of
+their Pauli matrices: `S · b = (σ(1) · b + σ(2) · b) / 2`. -/
+theorem Jalong_tensor_pauliSpinHalf (b : Fin 3 → ℝ) :
+    (AngularMomentumRepresentation.tensor pauliSpinHalf pauliSpinHalf).Jalong b =
+      (2 : ℂ)⁻¹ • ((toEuclideanLin (vectorMatrix b)).rTensor (EuclideanSpace ℂ (Fin 2)) +
+        (toEuclideanLin (vectorMatrix b)).lTensor (EuclideanSpace ℂ (Fin 2))) := by
+  rw [tensor_Jalong, Jalong_pauliSpinHalf, diagEnd_smul, diagEnd_eq_rTensor_add_lTensor]
+
+/-- The total spin component `S · b` of two spin-`1/2` systems along a real three-vector `b` is
+self-adjoint. -/
+theorem isSelfAdjoint_Jalong_tensor_pauliSpinHalf (b : Fin 3 → ℝ) :
+    IsSelfAdjoint
+      ((AngularMomentumRepresentation.tensor pauliSpinHalf pauliSpinHalf).Jalong b) := by
+  have h := LinearMap.isSelfAdjoint_iff'.mp (isSelfAdjoint_Jalong_pauliSpinHalf b)
+  rw [LinearMap.isSelfAdjoint_iff', tensor_Jalong, diagEnd_eq_rTensor_add_lTensor, map_add,
+    LinearMap.adjoint_rTensor, LinearMap.adjoint_lTensor, h]
 
 /-- The total spin squared of two spin-`1/2` systems vanishes on an antisymmetric state, which lies
 in the singlet channel: `S² x = 0`. -/
