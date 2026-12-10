@@ -96,6 +96,13 @@ for a cast into a characteristic-zero type, which `simp` first reduces to `A ≠
 lemma massNumber_ne_zero : nuc.massNumber ≠ 0 :=
   nuc.massNumber_pos.ne'
 
+/-- A nucleus has at least one nucleon, so one without protons has neutrons. -/
+lemma neutronNumber_ne_zero_of_protonNumber_eq_zero (h : nuc.protonNumber = 0) :
+    nuc.neutronNumber ≠ 0 := by
+  have := nuc.protonNumber_add_neutronNumber
+  have := nuc.massNumber_ne_zero
+  omega
+
 /-- A nucleus is *isoscalar* when it has equally many protons and neutrons, `2 Z = A`. -/
 def IsIsoscalar : Prop := 2 * nuc.protonNumber = nuc.massNumber
 
@@ -110,6 +117,13 @@ theorem isIsoscalar_iff_protonNumber_eq_neutronNumber :
   have := nuc.protonNumber_add_neutronNumber
   rw [isIsoscalar_def]
   omega
+
+/-- A nucleus is isoscalar exactly when its proton and neutron numbers agree after a cast into a
+characteristic-zero type, for instance as real numbers. -/
+theorem isIsoscalar_iff_cast_protonNumber_eq_cast_neutronNumber {α : Type*}
+    [AddMonoidWithOne α] [CharZero α] :
+    nuc.IsIsoscalar ↔ (nuc.protonNumber : α) = nuc.neutronNumber := by
+  rw [isIsoscalar_iff_protonNumber_eq_neutronNumber, Nat.cast_inj]
 
 /-! ### Worked instances -/
 
