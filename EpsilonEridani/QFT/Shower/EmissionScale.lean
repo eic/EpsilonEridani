@@ -254,7 +254,8 @@ theorem hasLaw_emissionLaw_of_isQuantileFunction (hK : ContinuousOn K (Iic T))
 /-! ### A kernel with an invertible primitive
 
 The scale sampler `Γ⁻¹(Γ T + log u)`: for a positive kernel `K` with primitive `Γ` below the hard
-scale, the integrated kernel `∫_x^T K` is `Γ T - Γ x` (`sudakov_eq_of_hasDerivAt`), so the
+scale, the integrated kernel `∫_x^T K` is `Γ T - Γ x`
+(`EpsilonEridani.integral_eq_sub_of_hasDerivAt_of_nonneg`), so the
 characterisation of a quantile function of `emissionCDF` reduces to the monotonicity of `Γ`. Only
 a right inverse `g` of `Γ` below `Γ T`, with values below `T`, is needed, since
 `Γ T + log u < Γ T` for every variate `u` in the open unit interval. -/
@@ -278,28 +279,32 @@ theorem isQuantileFunction_emissionCDF_of_hasDerivAt (hK0 : ∀ t ≤ T, 0 < K t
   rcases le_or_gt T x with hx | hx
   · rw [emissionCDF_of_ge hx]
     exact iff_of_true ((hgT _ hy).trans hx) hu.2.le
-  · rw [← hmono.le_iff_le (hgT _ hy) hx.le, hg _ hy, emissionCDF_of_le hx.le,
-      sudakov_eq_of_hasDerivAt (fun s hs => hΓ s ((uIcc_of_le hx.le ▸ hs).2))
-        (intervalIntegral.intervalIntegrable_deriv_of_nonneg
-          (fun s hs => (hΓ s ((uIcc_of_le hx.le ▸ hs).2)).continuousAt.continuousWithinAt)
-          (fun s hs => hΓ s (by rw [max_eq_right hx.le] at hs; exact hs.2.le))
-          (fun s hs => (hK0 s (by rw [max_eq_right hx.le] at hs; exact hs.2.le)).le)),
-      ← Real.log_le_iff_le_exp hu.1]
+  · rw [← hmono.le_iff_le (hgT _ hy) hx.le, hg _ hy, emissionCDF_of_le hx.le, sudakov,
+      integral_eq_sub_of_hasDerivAt_of_nonneg (fun s hs => (hK0 s hs.2).le) (fun s hs => hΓ s hs.2)
+        hx.le, ← Real.log_le_iff_le_exp hu.1]
     constructor <;> intro h <;> linarith
 
 /-- **The scale sampler for a kernel with an invertible primitive.** For a kernel `K` continuous
 and positive with primitive `Γ` below the hard scale, and `g` a right inverse of `Γ` below `Γ T`
 with values below `T`, the sampler `u ↦ g (Γ T + log u)` on `[0, 1]` with Lebesgue measure has
-law `emissionLaw K T`. The divergence of the integrated kernel is not assumed: it follows from
-`Γ` taking every value below `Γ T`
-(`EpsilonEridani.tendsto_integral_atBot_atTop_of_hasDerivAt_of_rightInvOn`). -/
+law `emissionLaw K T`. The divergence of the integrated kernel is not assumed: `Γ` takes every
+value below `Γ T`, so it tends to `-∞`, and the integrated kernel diverges with it
+(`EpsilonEridani.tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto`). -/
 theorem hasLaw_emissionLaw_of_hasDerivAt (hK : ContinuousOn K (Iic T)) (hK0 : ∀ t ≤ T, 0 < K t)
     (hΓ : ∀ t ≤ T, HasDerivAt Γ (K t) t) (hgT : ∀ y < Γ T, g y ≤ T)
     (hg : ∀ y < Γ T, Γ (g y) = y) :
-    HasLaw (fun u => g (Γ T + Real.log u)) (emissionLaw K T) (volume.restrict (Icc (0 : ℝ) 1)) :=
-  hasLaw_emissionLaw_of_isQuantileFunction hK (fun t ht => (hK0 t ht).le)
-    (tendsto_integral_atBot_atTop_of_hasDerivAt_of_rightInvOn (fun t ht => (hK0 t ht).le) hΓ hgT
-      hg)
+    HasLaw (fun u => g (Γ T + Real.log u)) (emissionLaw K T) (volume.restrict (Icc (0 : ℝ) 1)) := by
+  have hbot : Tendsto Γ atBot atBot := tendsto_atBot_atBot.2 fun M => by
+    have hy : min M (Γ T - 1) < Γ T := (min_le_right _ _).trans_lt (sub_one_lt _)
+    refine ⟨g (min M (Γ T - 1)), fun s hs => ?_⟩
+    have hgy := hgT _ hy
+    have hint := integral_eq_sub_of_hasDerivAt_of_nonneg
+      (fun t ht => (hK0 t (ht.2.trans hgy)).le) (fun t ht => hΓ t (ht.2.trans hgy)) hs
+    have hnn : 0 ≤ ∫ t in s..g (min M (Γ T - 1)), K t :=
+      intervalIntegral.integral_nonneg hs fun t ht => (hK0 t (ht.2.trans hgy)).le
+    linarith [hg _ hy, min_le_left M (Γ T - 1)]
+  exact hasLaw_emissionLaw_of_isQuantileFunction hK (fun t ht => (hK0 t ht).le)
+    (tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto (fun t ht => (hK0 t ht).le) hΓ hbot)
     (isQuantileFunction_emissionCDF_of_hasDerivAt hK0 hΓ hgT hg)
 
 /-! ### The constant kernel
@@ -311,12 +316,6 @@ primitive `Γ t = r * t`. The Sudakov factor is `exp (-(T - t) r)`
 (`emissionLaw_const`). -/
 
 variable {r : ℝ}
-
-/-- Below the hard scale, `emissionCDF` of a constant kernel of rate `r` is
-`exp (-((T - x) * r))`. -/
-theorem emissionCDF_const_of_le (hx : x ≤ T) :
-    emissionCDF (fun _ => r) T x = Real.exp (-((T - x) * r)) := by
-  rw [emissionCDF_of_le hx, sudakov_const]
 
 /-- The sampler `Γ⁻¹(Γ T + log u)` for the constant kernel, `Γ t = r * t`, is `T + log u / r`. -/
 private theorem add_log_div_eq (hr : 0 < r) (T : ℝ) :

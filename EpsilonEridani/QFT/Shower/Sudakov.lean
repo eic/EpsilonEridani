@@ -153,14 +153,6 @@ lemma tendsto_sudakov_atBot {K : ℝ → ℝ} {T : ℝ}
 lemma sudakov_const (r t T : ℝ) : sudakov (fun _ => r) t T = Real.exp (-((T - t) * r)) := by
   rw [sudakov, intervalIntegral.integral_const, smul_eq_mul]
 
-/-- The Sudakov form factor of a kernel with primitive `Γ` between `t` and `T`, in closed form:
-the integrated kernel is `Γ T - Γ t`. -/
-lemma sudakov_eq_of_hasDerivAt {K Γ : ℝ → ℝ} {t T : ℝ}
-    (hΓ : ∀ s ∈ Set.uIcc t T, HasDerivAt Γ (K s) s)
-    (hK : IntervalIntegrable K MeasureTheory.volume t T) :
-    sudakov K t T = Real.exp (-(Γ T - Γ t)) := by
-  rw [sudakov, intervalIntegral.integral_eq_sub_of_hasDerivAt hΓ hK]
-
 /-- The Sudakov form factor is continuous in the lower scale, for a continuous kernel. -/
 @[fun_prop]
 lemma continuous_sudakov {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.HasLaw
+public import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 
 /-!
 # The inverse-transform method
@@ -131,12 +132,6 @@ theorem IsQuantileFunction.aemeasurable (h : IsQuantileFunction F q) :
   rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
   exact aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
 
-/-- Lebesgue measure on `[0, 1]`, the source measure of every sampler in this file, is a
-probability measure. -/
-instance isProbabilityMeasure_volume_restrict_Icc_zero_one :
-    IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) :=
-  ⟨by simp⟩
-
 /-- **The law of a quantile function has distribution function `F`.** Pushing Lebesgue measure on
 `[0, 1]` forward along a quantile function of `F` gives `F x` as the measure of `Iic x`, provided
 `F x ≤ 1`, which every distribution function satisfies. -/
@@ -200,13 +195,6 @@ theorem hasLaw_neg_log_one_sub_div_expMeasure {r : ℝ} (hr : 0 < r) :
     HasLaw (fun u => -Real.log (1 - u) / r) (expMeasure r) (volume.restrict (Icc (0 : ℝ) 1)) :=
   haveI := isProbabilityMeasure_expMeasure hr
   (isQuantileFunction_cdf_expMeasure hr).hasLaw_cdf
-
-/-- Lebesgue measure on `[0, 1]` is invariant under the reflection `u ↦ 1 - u`. -/
-theorem measurePreserving_one_sub_volume_restrict_Icc :
-    MeasurePreserving (fun u : ℝ => 1 - u) (volume.restrict (Icc (0 : ℝ) 1))
-      (volume.restrict (Icc (0 : ℝ) 1)) := by
-  simpa using (volume.measurePreserving_sub_left (1 : ℝ)).restrict_preimage
-    (measurableSet_Icc (a := (0 : ℝ)) (b := 1))
 
 /-- The usual form of the exponential sampler: on `[0, 1]` with Lebesgue measure,
 `u ↦ -log u / r` also has the exponential law of rate `r`, because the reflection `u ↦ 1 - u`
