@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Topology.MetricSpace.Contracting
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # The Neumann iteration for an equation of the second kind
@@ -210,8 +211,7 @@ and geometric series of operators on `E` are summable (for instance, if `E` is a
 `isUnit_one_sub_of_norm_lt_one` applied to `-C` provides the invertibility. -/
 theorem ringInverse_one_add_apply_add_apply (hu : IsUnit (1 + C)) :
     Ring.inverse (1 + C) y + C (Ring.inverse (1 + C) y) = y := by
-  have h := congrArg (fun T : E →L[𝕜] E ↦ T y) (Ring.mul_inverse_cancel _ hu)
-  simpa only [mul_apply_eq_comp, _root_.add_apply, one_apply_eq_self] using h
+  simpa only [_root_.add_apply, one_apply_eq_self] using apply_ringInverse_apply hu y
 
 variable (y) in
 /-- If `‖C‖ < 1` and `1 + C` is invertible, the iteration `x ↦ y - C x` converges to
