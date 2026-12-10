@@ -6,14 +6,23 @@ Authors: Wouter Deconinck
 module
 
 public import PhyslibAlpha.QuantumMechanics.AngularMomentum.Basic
+public import Mathlib.LinearAlgebra.CrossProduct
 
 /-!
 # The component of angular momentum along a vector
 
 For an angular momentum representation `ρ` with Cartesian components `Jx, Jy, Jz`, the component
 of the angular momentum along a real three-vector `b` is `J · b = b₀ Jx + b₁ Jy + b₂ Jz`
-(`PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jalong`). It is real-linear in `b`; for a unit
-vector `b` it is the generator of rotations about `b`.
+(`PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jalong`). It is real-linear in `b`, it is `Jx`,
+`Jy`, `Jz` at the standard basis vectors, and its commutators are
+`[J · a, J · b] = i J · (a × b)`, the vector form of the commutation relations
+`[Jx, Jy] = i Jz` (cyclically). For a unit vector `b` it is the generator of rotations about `b`.
+
+## Implementation notes
+
+The commutation relation is stated for the commutator bracket of `LieRing.ofAssociativeRing` on
+`Module.End ℂ V`, in which PhyslibAlpha states the fields of
+`PhyslibAlpha.Sl2.AngularMomentumRepresentation`.
 
 ## Main definitions
 
@@ -24,6 +33,10 @@ vector `b` it is the generator of rotations about `b`.
 
 * `PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jalong_add`, `Jalong_smul`, `Jalong_zero`,
   `Jalong_neg`, `Jalong_sub`: `J · b` is real-linear in `b`.
+* `PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jalong_single_zero`, `Jalong_single_one`,
+  `Jalong_single_two`: `J · eₓ = Jx`, `J · e_y = Jy`, `J · e_z = Jz`.
+* `PhyslibAlpha.Sl2.AngularMomentumRepresentation.lie_Jalong_Jalong`:
+  `[J · a, J · b] = i J · (a × b)`.
 -/
 
 public section
@@ -74,5 +87,43 @@ theorem Jalong_neg (ρ : AngularMomentumRepresentation V) (b : Fin 3 → ℝ) :
 theorem Jalong_sub (ρ : AngularMomentumRepresentation V) (b c : Fin 3 → ℝ) :
     ρ.Jalong (b - c) = ρ.Jalong b - ρ.Jalong c := by
   rw [sub_eq_add_neg, Jalong_add, Jalong_neg, ← sub_eq_add_neg]
+
+/-- The component of the angular momentum along the first basis vector is `Jx`. -/
+@[simp]
+theorem Jalong_single_zero (ρ : AngularMomentumRepresentation V) :
+    ρ.Jalong (Pi.single 0 1) = ρ.Jx := by
+  simp [Jalong_def]
+
+/-- The component of the angular momentum along the second basis vector is `Jy`. -/
+@[simp]
+theorem Jalong_single_one (ρ : AngularMomentumRepresentation V) :
+    ρ.Jalong (Pi.single 1 1) = ρ.Jy := by
+  simp [Jalong_def]
+
+/-- The component of the angular momentum along the third basis vector is `Jz`. -/
+@[simp]
+theorem Jalong_single_two (ρ : AngularMomentumRepresentation V) :
+    ρ.Jalong (Pi.single 2 1) = ρ.Jz := by
+  simp [Jalong_def]
+
+section Lie
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+open Matrix
+
+/-- The commutation relations in vector form: `[J · a, J · b] = i J · (a × b)`. -/
+theorem lie_Jalong_Jalong (ρ : AngularMomentumRepresentation V) (a b : Fin 3 → ℝ) :
+    ⁅ρ.Jalong a, ρ.Jalong b⁆ = Complex.I • ρ.Jalong (a ⨯₃ b) := by
+  have hyx : ⁅ρ.Jy, ρ.Jx⁆ = -(Complex.I • ρ.Jz) := by rw [← lie_skew, ρ.comm_xy]
+  have hzy : ⁅ρ.Jz, ρ.Jy⁆ = -(Complex.I • ρ.Jx) := by rw [← lie_skew, ρ.comm_yz]
+  have hxz : ⁅ρ.Jx, ρ.Jz⁆ = -(Complex.I • ρ.Jy) := by rw [← lie_skew, ρ.comm_zx]
+  simp only [Jalong_def, add_lie, lie_add, smul_lie, lie_smul, lie_self, ρ.comm_xy, ρ.comm_yz,
+    ρ.comm_zx, hyx, hzy, hxz]
+  simp only [cross_apply, Fin.isValue, cons_val_zero, cons_val_one, cons_val, Complex.ofReal_sub,
+    Complex.ofReal_mul]
+  module
+
+end Lie
 
 end PhyslibAlpha.Sl2.AngularMomentumRepresentation
