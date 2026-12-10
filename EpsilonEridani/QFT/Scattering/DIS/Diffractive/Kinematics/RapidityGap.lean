@@ -21,6 +21,10 @@ gap `rapidityGap p Λ n` is the largest gap (`Set.maxGap`) of the set of rapidit
 `(Λ • p j).rapidity n` of the particles. In the hadronic centre-of-mass frame with the incoming
 target direction as axis, it is the gap of diffractive deep-inelastic scattering.
 
+Composing frames moves the outer factor into the momenta (`rapidityGap_mul`), and the gap does
+not depend on the orientation of the axis (`rapidityGap_neg_right`): reversing the axis reverses
+the sign of every rapidity, which reflects the set of rapidities.
+
 For a finite nonempty final state the gap is well defined in the strong sense that it is
 attained: two particles have rapidities `y₁ ≤ y₂` with no particle strictly between them and
 `y₂ - y₁` equal to the gap (`exists_rapidityGap_eq`), and no interval of rapidity between two
@@ -39,6 +43,7 @@ returns the junk value `0`.
 
 * `rapidityGap p Λ n`: the rapidity gap of the final state `p` in the frame `Λ` along the axis
   `n`.
+* `rapidityGap_neg_right`: the gap does not depend on the orientation of the axis.
 * `exists_rapidityGap_eq`: for a finite nonempty final state the gap is attained by two
   particles with no particle between them.
 * `rapidityGap_boost_mul`: the gap along a coordinate axis is invariant under boosts along that
@@ -62,13 +67,17 @@ namespace Diffractive
 namespace Kinematics
 
 open Set
+open scoped Pointwise
 
 variable {d : ℕ} {ι : Type*}
 
 /-- The *rapidity gap* of a final state `p : ι → Lorentz.Vector d`, observed in the frame `Λ`
 along the axis `n`: the largest gap (`Set.maxGap`) of the set of rapidities
-`(Λ • p j).rapidity n`, that is, the length of the largest interval of rapidity lying between two
-particles and containing no particle. A massless particle moving exactly along the axis has
+`(Λ • p j).rapidity n`. For a finite final state it is the length of the largest interval of
+rapidity lying between two particles and containing no particle (`exists_rapidityGap_eq`,
+`sub_le_rapidityGap_of_disjoint`); otherwise it is the supremum of the lengths of the
+particle-free intervals between two particles, with the junk value `0` if these are unbounded.
+A massless particle moving exactly along the axis has
 infinite rapidity and enters with the junk value `0` of `Lorentz.Vector.rapidity`, so the gap is
 the physical one for final states inside the light cone along the axis. -/
 def rapidityGap (p : ι → Lorentz.Vector d) (Λ : LorentzGroup d) (n : EuclideanSpace ℝ (Fin d)) :
@@ -86,6 +95,21 @@ theorem rapidityGap_nonneg (p : ι → Lorentz.Vector d) (Λ : LorentzGroup d)
     (n : EuclideanSpace ℝ (Fin d)) : 0 ≤ rapidityGap p Λ n :=
   maxGap_nonneg _
 
+/-- **Composing frames.** The rapidity gap in the frame `Λ₁ * Λ₂` is the gap in the frame `Λ₁`
+of the final state transformed by `Λ₂`. -/
+theorem rapidityGap_mul (p : ι → Lorentz.Vector d) (Λ₁ Λ₂ : LorentzGroup d)
+    (n : EuclideanSpace ℝ (Fin d)) :
+    rapidityGap p (Λ₁ * Λ₂) n = rapidityGap (fun j => Λ₂ • p j) Λ₁ n := by
+  simp only [rapidityGap_def, mul_smul]
+
+/-- **The rapidity gap does not depend on the orientation of the axis.** Reversing the axis
+reverses the sign of every rapidity (`Lorentz.Vector.rapidity_neg_right`), which reflects the
+set of rapidities and leaves its largest gap unchanged (`Set.maxGap_neg`). -/
+@[simp]
+theorem rapidityGap_neg_right (p : ι → Lorentz.Vector d) (Λ : LorentzGroup d)
+    (n : EuclideanSpace ℝ (Fin d)) : rapidityGap p Λ (-n) = rapidityGap p Λ n := by
+  simp only [rapidityGap_def, Lorentz.Vector.rapidity_neg_right, ← neg_range, maxGap_neg]
+
 /-- **The rapidity gap of a finite final state is attained.** For a finite nonempty final state
 there are two particles `j`, `k` with rapidities `y_j ≤ y_k`, no particle with rapidity strictly
 between them, and `y_k - y_j` equal to the rapidity gap. -/
@@ -99,13 +123,13 @@ theorem exists_rapidityGap_eq [Finite ι] [Nonempty ι] (p : ι → Lorentz.Vect
   exact ⟨j, k, hjk, fun l hl => Set.disjoint_left.1 h hl ⟨l, rfl⟩, hδ⟩
 
 /-- **No particle-free interval of rapidity is longer than the gap.** For a finite final state,
-an interval `(a, b)` of rapidity, `a ≤ b`, lying between the rapidities of two particles and
+an interval `(a, b)` of rapidity lying between the rapidities of two particles and
 containing the rapidity of no particle has length at most the rapidity gap. -/
 theorem sub_le_rapidityGap_of_disjoint [Finite ι] {Λ : LorentzGroup d}
     {n : EuclideanSpace ℝ (Fin d)} {p : ι → Lorentz.Vector d} {a b : ℝ} {j k : ι}
-    (hj : (Λ • p j).rapidity n ≤ a) (hk : b ≤ (Λ • p k).rapidity n) (hab : a ≤ b)
+    (hj : (Λ • p j).rapidity n ≤ a) (hk : b ≤ (Λ • p k).rapidity n)
     (h : ∀ l, (Λ • p l).rapidity n ∉ Ioo a b) : b - a ≤ rapidityGap p Λ n :=
-  sub_le_maxGap_of_disjoint (finite_range _) ⟨j, rfl⟩ ⟨k, rfl⟩ hj hk hab
+  sub_le_maxGap_of_disjoint (finite_range _) ⟨j, rfl⟩ ⟨k, rfl⟩ hj hk
     (Set.disjoint_left.2 <| by rintro _ hy ⟨l, rfl⟩; exact h l hy)
 
 /-- **The rapidity gap is invariant under boosts along the axis.** Composing the frame `Λ` with a
@@ -117,16 +141,12 @@ theorem rapidityGap_boost_mul (i : Fin d) {β : ℝ} (hβ : |β| < 1) (Λ : Lore
     (hp : ∀ j, |(Λ • p j) (Sum.inr i)| < |(Λ • p j) (Sum.inl 0)|) :
     rapidityGap p (LorentzGroup.boost i β hβ * Λ) (EuclideanSpace.single i 1) =
       rapidityGap p Λ (EuclideanSpace.single i 1) := by
-  have h : (range fun j => ((LorentzGroup.boost i β hβ * Λ) • p j).rapidity
-      (EuclideanSpace.single i 1)) =
-      (fun x => x + Real.artanh β) ⁻¹' range fun j =>
-        (Λ • p j).rapidity (EuclideanSpace.single i 1) := by
-    rw [← image_add_right', ← range_comp]
-    congr 1
-    funext j
-    rw [Function.comp_apply, mul_smul, Lorentz.Vector.rapidity_boost_single i hβ (hp j),
-      sub_eq_add_neg]
-  rw [rapidityGap_def, rapidityGap_def, h, maxGap_preimage_add_const]
+  rw [rapidityGap_mul, rapidityGap_def, rapidityGap_def]
+  convert maxGap_preimage_add_const _ (Real.artanh β) using 2
+  rw [← image_add_right', ← range_comp]
+  congr 1
+  funext j
+  rw [Function.comp_apply, Lorentz.Vector.rapidity_boost_single i hβ (hp j), sub_eq_add_neg]
 
 end Kinematics
 end Diffractive

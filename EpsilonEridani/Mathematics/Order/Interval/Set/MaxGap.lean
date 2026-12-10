@@ -26,7 +26,8 @@ For a finite set the supremum is attained by two points of `s` with no point of 
 (`Set.exists_maxGap_eq`), and it bounds the length of every open interval free of points of `s`
 that lies between two points of `s` (`Set.sub_le_maxGap_of_disjoint`); together, it is the
 greatest such length (`Set.isGreatest_maxGap`). The largest gap is unchanged by a translation of
-the set (`Set.maxGap_preimage_add_const`). For the empty set and for a singleton it is `0`.
+the set (`Set.maxGap_preimage_add_const`) and by its reflection `-s` (`Set.maxGap_neg`). For the
+empty set and for a singleton it is `0`.
 
 This is the shape of the rapidity gap of a scattering event: the largest interval of rapidity
 containing no final-state particle, which does not depend on the rapidity origin.
@@ -38,6 +39,7 @@ containing no final-state particle, which does not depend on the rapidity origin
 * `Set.isGreatest_maxGap`: for a finite nonempty set, the largest gap is the greatest length of
   an open interval free of points of the set and lying between two of its points.
 * `Set.maxGap_preimage_add_const`: the largest gap is invariant under translations.
+* `Set.maxGap_neg`: the largest gap is invariant under reflection.
 -/
 
 public section
@@ -45,6 +47,8 @@ public section
 noncomputable section
 
 namespace Set
+
+open scoped Pointwise
 
 /-- The *gap lengths* of a set `s` of reals: the lengths `b - a` of the open intervals `(a, b)`
 with endpoints `a ≤ b` in `s` containing no point of `s`. Its supremum is the largest gap
@@ -102,6 +106,17 @@ theorem gapLengths_preimage_add_const (s : Set ℝ) (c : ℝ) :
   · rintro ⟨a, ha, b, hb, hab, h, rfl⟩
     exact ⟨a - c, by simpa, b - c, by simpa, by linarith, by simpa, by ring⟩
 
+/-- **The gap lengths are invariant under reflection**: the reflection `-s` of `s` has the gap
+lengths of `s`, the gap `(a, b)` of `-s` being the reflection of the gap `(-b, -a)` of `s`. -/
+@[simp]
+theorem gapLengths_neg (s : Set ℝ) : (-s).gapLengths = s.gapLengths := by
+  suffices h : ∀ t : Set ℝ, (-t).gapLengths ⊆ t.gapLengths from
+    (h s).antisymm (by simpa using h (-s))
+  rintro t _ ⟨a, ha, b, hb, hab, h, rfl⟩
+  refine ⟨-b, hb, -a, ha, neg_le_neg hab, Set.disjoint_left.2 fun c hc hct => ?_, by ring⟩
+  have hc' : -c ∈ Ioo a b := ⟨by linarith [hc.2], by linarith [hc.1]⟩
+  exact Set.disjoint_left.1 h hc' (by simpa using hct)
+
 /-- The *largest gap* of a set `s` of reals: the supremum of its gap lengths `Set.gapLengths s`,
 the lengths `b - a` of the open intervals `(a, b)` with endpoints `a ≤ b` in `s` containing no
 point of `s`. For a finite nonempty set it is attained (`Set.exists_maxGap_eq`) and is the
@@ -130,12 +145,15 @@ theorem maxGap_empty : (∅ : Set ℝ).maxGap = 0 := by
 theorem maxGap_singleton (a : ℝ) : ({a} : Set ℝ).maxGap = 0 := by
   simp [maxGap_def]
 
-/-- For a finite set, every gap is at most the largest gap: if `a ≤ b` are points of `s` and the
-open interval `(a, b)` contains no point of `s`, then `b - a ≤ s.maxGap`. -/
+/-- For a finite set, every gap is at most the largest gap: if `a`, `b` are points of `s` and the
+open interval `(a, b)` contains no point of `s`, then `b - a ≤ s.maxGap`. For `b < a` this holds
+because the largest gap is nonnegative. -/
 theorem sub_le_maxGap {s : Set ℝ} (hs : s.Finite) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s)
-    (hab : a ≤ b) (h : Disjoint (Ioo a b) s) : b - a ≤ s.maxGap := by
-  rw [maxGap_def]
-  exact le_csSup (finite_gapLengths hs).bddAbove (mem_gapLengths.2 ⟨a, ha, b, hb, hab, h, rfl⟩)
+    (h : Disjoint (Ioo a b) s) : b - a ≤ s.maxGap := by
+  rcases le_or_gt a b with hab | hba
+  · rw [maxGap_def]
+    exact le_csSup (finite_gapLengths hs).bddAbove (mem_gapLengths.2 ⟨a, ha, b, hb, hab, h, rfl⟩)
+  · exact (sub_neg.2 hba).le.trans (maxGap_nonneg s)
 
 /-- **The largest gap of a finite set is attained.** For a finite nonempty set `s` there are
 points `a ≤ b` of `s` with no point of `s` strictly between them and `b - a = s.maxGap`. -/
@@ -145,12 +163,12 @@ theorem exists_maxGap_eq {s : Set ℝ} (hs : s.Finite) (hne : s.Nonempty) :
   exact hne.gapLengths.csSup_mem (finite_gapLengths hs)
 
 /-- **The largest gap bounds every interval free of points of the set.** For a finite set `s`,
-an open interval `(a, b)` with `a ≤ b` that contains no point of `s` and lies between two points
-`a₀ ≤ a` and `b ≤ b₀` of `s` has length at most `s.maxGap`. The endpoints `a`, `b` need not lie
+an open interval `(a, b)` that contains no point of `s` and lies between two points `a₀ ≤ a` and
+`b ≤ b₀` of `s` has length at most `s.maxGap`. The endpoints `a`, `b` need not lie
 in `s`: the interval is contained in the gap between the last point of `s` at or below `a` and the
 first point of `s` at or above `b`. -/
 theorem sub_le_maxGap_of_disjoint {s : Set ℝ} (hs : s.Finite) {a₀ b₀ a b : ℝ} (ha₀ : a₀ ∈ s)
-    (hb₀ : b₀ ∈ s) (ha₀a : a₀ ≤ a) (hbb₀ : b ≤ b₀) (hab : a ≤ b) (h : Disjoint (Ioo a b) s) :
+    (hb₀ : b₀ ∈ s) (ha₀a : a₀ ≤ a) (hbb₀ : b ≤ b₀) (h : Disjoint (Ioo a b) s) :
     b - a ≤ s.maxGap := by
   -- the last point `a'` of `s` at or below `a`, and the first point `b'` of `s` at or above `b`
   have hA : (s ∩ Iic a).Nonempty := ⟨a₀, ha₀, ha₀a⟩
@@ -166,7 +184,7 @@ theorem sub_le_maxGap_of_disjoint {s : Set ℝ} (hs : s.Finite) {a₀ b₀ a b :
     exact Set.disjoint_left.1 h ⟨hac, hcb⟩ hcs
   have ha'a : sSup (s ∩ Iic a) ≤ a := ha'.2
   have hbb' : b ≤ sInf (s ∩ Ici b) := hb'.2
-  have hle := sub_le_maxGap hs ha'.1 hb'.1 (ha'a.trans (hab.trans hbb')) hdisj
+  have hle := sub_le_maxGap hs ha'.1 hb'.1 hdisj
   linarith
 
 /-- **The largest gap is the largest interval free of points of the set.** For a finite nonempty
@@ -178,8 +196,8 @@ theorem isGreatest_maxGap {s : Set ℝ} (hs : s.Finite) (hne : s.Nonempty) :
   refine ⟨?_, ?_⟩
   · obtain ⟨a, ha, b, hb, hab, h, hδ⟩ := exists_maxGap_eq hs hne
     exact ⟨a, b, ⟨a, ha, le_rfl⟩, ⟨b, hb, le_rfl⟩, hab, h, hδ⟩
-  · rintro _ ⟨a, b, ⟨a₀, ha₀, ha₀a⟩, ⟨b₀, hb₀, hbb₀⟩, hab, h, rfl⟩
-    exact sub_le_maxGap_of_disjoint hs ha₀ hb₀ ha₀a hbb₀ hab h
+  · rintro _ ⟨a, b, ⟨a₀, ha₀, ha₀a⟩, ⟨b₀, hb₀, hbb₀⟩, -, h, rfl⟩
+    exact sub_le_maxGap_of_disjoint hs ha₀ hb₀ ha₀a hbb₀ h
 
 /-- **The largest gap is invariant under translations**: pulling `s` back along the translation
 `x ↦ x + c`, which translates every point of `s` by `-c`, does not change its largest gap. The
@@ -188,5 +206,11 @@ preimage is the form a translated set takes under `simp` (`Set.image_add_right`)
 theorem maxGap_preimage_add_const (s : Set ℝ) (c : ℝ) :
     ((fun x => x + c) ⁻¹' s).maxGap = s.maxGap := by
   rw [maxGap_def, maxGap_def, gapLengths_preimage_add_const]
+
+/-- **The largest gap is invariant under reflection**: the reflection `-s` of `s` has the
+largest gap of `s`. -/
+@[simp]
+theorem maxGap_neg (s : Set ℝ) : (-s).maxGap = s.maxGap := by
+  rw [maxGap_def, maxGap_def, gapLengths_neg]
 
 end Set

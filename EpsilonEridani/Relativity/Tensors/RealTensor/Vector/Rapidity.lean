@@ -6,8 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Artanh
-public import Physlib.Relativity.LorentzGroup.Boosts.Apply
-public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
+public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 public import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
@@ -327,20 +326,16 @@ theorem rapidity_boost_single (i : Fin d) {β : ℝ} (hβ : |β| < 1) {v : Vecto
     (LorentzGroup.boost i β hβ • v).rapidity (EuclideanSpace.single i 1) =
       v.rapidity (EuclideanSpace.single i 1) - artanh β := by
   have h0 : v (Sum.inl 0) ≠ 0 := abs_pos.1 ((abs_nonneg _).trans_lt hv)
-  have hγ : LorentzGroup.γ β ≠ 0 := (LorentzGroup.γ_pos hβ).ne'
-  -- `|β vⁱ| < |v⁰|`, so the boosted energy `γ (v⁰ - β vⁱ)` does not vanish
-  have hβv : v (Sum.inl 0) - β * v (Sum.inr i) ≠ 0 := by
-    refine sub_ne_zero.2 fun h => (lt_irrefl |v (Sum.inl 0)|) ?_
-    calc |v (Sum.inl 0)| = |β| * |v (Sum.inr i)| := by rw [h, abs_mul]
-      _ ≤ |v (Sum.inr i)| := mul_le_of_le_one_left (abs_nonneg _) hβ.le
-      _ < |v (Sum.inl 0)| := hv
-  have hβv' : 1 - v (Sum.inr i) / v (Sum.inl 0) * β ≠ 0 := fun h => hβv (by
+  -- the boosted energy `γ (v⁰ - β vⁱ)` does not vanish
+  have hβv := boost_time_ne_zero_of_abs_lt_abs i hβ hv
+  rw [Vector.boost_time_eq] at hβv
+  have hβv' : 1 - v (Sum.inr i) / v (Sum.inl 0) * β ≠ 0 := fun h => right_ne_zero_of_mul hβv (by
     field_simp at h
     linarith)
   rw [rapidity_single, rapidity_single, Vector.boost_inr_self_eq, Vector.boost_time_eq,
     Real.artanh_sub (div_mem_Ioo_neg_one_one_of_abs_lt_abs hv) (abs_lt.1 hβ)]
   congr 1
-  rw [div_eq_div_iff (mul_ne_zero hγ hβv) hβv']
+  rw [div_eq_div_iff hβv hβv']
   field_simp
 
 end Vector

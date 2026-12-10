@@ -23,6 +23,10 @@ it cannot when `|p⁰| ≤ |pⁱ|`, for instance for a spacelike or lightlike ve
   `β` along the axis `i`.
 * `Lorentz.Vector.boost_inr_self_pos_iff_of_abs_le_abs`: if `|p⁰| ≤ |pⁱ|`, the boost along the axis
   `i` does not change the sign of `pⁱ`.
+* `Lorentz.Vector.abs_boost_inr_self_lt_abs_boost_time`: a boost along the axis `i` keeps a vector
+  inside the light cone along that axis, `|pⁱ| < |p⁰|`.
+* `Lorentz.Vector.boost_time_ne_zero_of_abs_lt_abs`: in particular the boosted time component of
+  such a vector does not vanish.
 -/
 
 public section
@@ -57,5 +61,23 @@ lemma boost_inr_self_pos_iff_of_abs_le_abs (i : Fin d) {β : ℝ} (hβ : |β| < 
   · intro hpos
     rw [abs_of_pos hpos] at h
     exact (le_abs_self _).trans_lt (h.trans_lt (mul_lt_of_lt_one_left hpos hβ))
+
+/-- **A boost along an axis preserves the light cone along that axis.** If `|pⁱ| < |p⁰|`, then
+the boost with speed `β`, `|β| < 1`, along the axis `i` sends `p` to a vector with
+`|(Λ p)ⁱ| < |(Λ p)⁰|`: the difference `(p⁰)² - (pⁱ)²` is invariant under the boost. -/
+lemma abs_boost_inr_self_lt_abs_boost_time (i : Fin d) {β : ℝ} (hβ : |β| < 1) {p : Vector d}
+    (hp : |p (Sum.inr i)| < |p (Sum.inl 0)|) :
+    |(boost i β hβ • p) (Sum.inr i)| < |(boost i β hβ • p) (Sum.inl 0)| := by
+  rw [boost_inr_self_eq, boost_time_eq, abs_mul, abs_mul]
+  refine mul_lt_mul_of_pos_left ?_ (abs_pos.2 (γ_pos hβ).ne')
+  rw [← sq_lt_sq] at hp ⊢
+  have hβ2 : β ^ 2 < 1 := sq_lt_one_iff_abs_lt_one β |>.2 hβ
+  nlinarith [mul_pos (sub_pos.2 hβ2) (sub_pos.2 hp)]
+
+/-- A boost along the axis `i` does not make the time component of a vector inside the light cone
+along that axis, `|pⁱ| < |p⁰|`, vanish. -/
+lemma boost_time_ne_zero_of_abs_lt_abs (i : Fin d) {β : ℝ} (hβ : |β| < 1) {p : Vector d}
+    (hp : |p (Sum.inr i)| < |p (Sum.inl 0)|) : (boost i β hβ • p) (Sum.inl 0) ≠ 0 :=
+  abs_pos.1 ((abs_nonneg _).trans_lt (abs_boost_inr_self_lt_abs_boost_time i hβ hp))
 
 end Lorentz.Vector
