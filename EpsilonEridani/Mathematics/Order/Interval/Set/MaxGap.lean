@@ -16,7 +16,8 @@ public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 The *largest gap* `Set.maxGap s` of a set `s ⊆ ℝ` is the supremum of its *gap lengths*
 `Set.gapLengths s`, the lengths `b - a` of the open intervals `(a, b)` whose endpoints `a ≤ b` lie
 in `s` and which contain no point of `s`.
-For a finite set these are the intervals between consecutive points, and the largest gap is the
+For a finite set these are the lengths of the intervals between consecutive points, together with
+`0`, the length of the empty interval `(a, a)` at a point `a` of `s`; the largest gap is the
 length of the longest of them. It is the length of the largest interval free of points of `s`
 that lies between two points of `s`: an interval reaching beyond the least or the greatest point
 of `s` is free of points of `s` however long it is, so only intervals within the range of `s`
@@ -51,8 +52,9 @@ namespace Set
 open scoped Pointwise
 
 /-- The *gap lengths* of a set `s` of reals: the lengths `b - a` of the open intervals `(a, b)`
-with endpoints `a ≤ b` in `s` containing no point of `s`. Its supremum is the largest gap
-`Set.maxGap s`. -/
+with endpoints `a ≤ b` in `s` containing no point of `s`. For a finite set these are the lengths
+of the intervals between consecutive points of `s`, together with `0` (the empty interval `(a, a)`)
+if `s` is nonempty. Its supremum is the largest gap `Set.maxGap s`. -/
 def gapLengths (s : Set ℝ) : Set ℝ :=
   {δ | ∃ a ∈ s, ∃ b ∈ s, a ≤ b ∧ Disjoint (Ioo a b) s ∧ b - a = δ}
 
@@ -145,14 +147,15 @@ theorem maxGap_empty : (∅ : Set ℝ).maxGap = 0 := by
 theorem maxGap_singleton (a : ℝ) : ({a} : Set ℝ).maxGap = 0 := by
   simp [maxGap_def]
 
-/-- For a finite set, every gap is at most the largest gap: if `a`, `b` are points of `s` and the
-open interval `(a, b)` contains no point of `s`, then `b - a ≤ s.maxGap`. For `b < a` this holds
-because the largest gap is nonnegative. -/
-theorem sub_le_maxGap {s : Set ℝ} (hs : s.Finite) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s)
+/-- For a set whose gap lengths are bounded above, for instance a finite set
+(`Set.finite_gapLengths`), every gap is at most the largest gap: if `a`, `b` are points of `s`
+and the open interval `(a, b)` contains no point of `s`, then `b - a ≤ s.maxGap`. For `b < a` this
+holds because the largest gap is nonnegative. -/
+theorem sub_le_maxGap {s : Set ℝ} (hs : BddAbove s.gapLengths) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s)
     (h : Disjoint (Ioo a b) s) : b - a ≤ s.maxGap := by
   rcases le_or_gt a b with hab | hba
   · rw [maxGap_def]
-    exact le_csSup (finite_gapLengths hs).bddAbove (mem_gapLengths.2 ⟨a, ha, b, hb, hab, h, rfl⟩)
+    exact le_csSup hs (mem_gapLengths.2 ⟨a, ha, b, hb, hab, h, rfl⟩)
   · exact (sub_neg.2 hba).le.trans (maxGap_nonneg s)
 
 /-- **The largest gap of a finite set is attained.** For a finite nonempty set `s` there are
@@ -184,7 +187,7 @@ theorem sub_le_maxGap_of_disjoint {s : Set ℝ} (hs : s.Finite) {a₀ b₀ a b :
     exact Set.disjoint_left.1 h ⟨hac, hcb⟩ hcs
   have ha'a : sSup (s ∩ Iic a) ≤ a := ha'.2
   have hbb' : b ≤ sInf (s ∩ Ici b) := hb'.2
-  have hle := sub_le_maxGap hs ha'.1 hb'.1 hdisj
+  have hle := sub_le_maxGap (finite_gapLengths hs).bddAbove ha'.1 hb'.1 hdisj
   linarith
 
 /-- **The largest gap is the largest interval free of points of the set.** For a finite nonempty

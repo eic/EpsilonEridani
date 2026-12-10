@@ -76,7 +76,8 @@ along the axis `n`: the largest gap (`Set.maxGap`) of the set of rapidities
 `(Λ • p j).rapidity n`. For a finite final state it is the length of the largest interval of
 rapidity lying between two particles and containing no particle (`exists_rapidityGap_eq`,
 `sub_le_rapidityGap_of_disjoint`); otherwise it is the supremum of the lengths of the
-particle-free intervals between two particles, with the junk value `0` if these are unbounded.
+particle-free intervals whose endpoints are particle rapidities (`Set.gapLengths`), with the junk
+value `0` if these are unbounded.
 A massless particle moving exactly along the axis has
 infinite rapidity and enters with the junk value `0` of `Lorentz.Vector.rapidity`, so the gap is
 the physical one for final states inside the light cone along the axis. -/

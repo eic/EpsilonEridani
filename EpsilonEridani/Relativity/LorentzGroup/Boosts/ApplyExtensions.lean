@@ -9,13 +9,18 @@ public import Physlib.Relativity.LorentzGroup.Boosts.Apply
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 
 /-!
-# The sign of a boosted component
+# The sign of a boosted component and the light cone along the boost axis
 
 Physlib computes the components of a boosted four-vector: the boost with speed `β` along the
 spatial axis `i` sends `pⁱ` to `γ β (pⁱ - β p⁰)` (`Lorentz.Vector.boost_inr_self_eq`). Since the
 Lorentz factor is positive, the boosted component is positive exactly when `β p⁰ < pⁱ`. This is
 what decides whether a boost along an axis can reverse the direction of a vector along that axis:
 it cannot when `|p⁰| ≤ |pⁱ|`, for instance for a spacelike or lightlike vector along the axis.
+
+Conversely, a vector inside the light cone along the axis, `|pⁱ| < |p⁰|`, stays inside it under a
+boost along that axis, since `(p⁰)² - (pⁱ)²` is invariant under the boost; in particular its
+boosted time component does not vanish. This is what keeps the rapidity `artanh (pⁱ / p⁰)` along
+the axis well defined after such a boost.
 
 ## Main statements
 
