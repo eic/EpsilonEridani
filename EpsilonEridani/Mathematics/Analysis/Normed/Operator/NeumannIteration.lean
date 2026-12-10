@@ -19,9 +19,10 @@ kind `x + C x = y` is solved by iterating the affine map `x ↦ y - C x`, starti
 
 The `n`-th iterate is the `n`-th partial sum `∑ k ≤ n, (-C)ᵏ y` of the Neumann series of
 `(1 + C)⁻¹ y`. When `‖C‖ < 1` the step map is a contraction with constant `‖C‖`. Whenever the
-equation has a solution, the iterates converge to it at the geometric rate
-`‖C‖ⁿ⁺¹ ‖y‖ / (1 - ‖C‖)`. When moreover `E` is complete, the unique fixed point of the step map
-exists, is the solution of the equation, and equals `Ring.inverse (1 + C) y`.
+equation has a solution, the iteration converges to it from every starting point, and the iterates
+started at `y` do so at the geometric rate `‖C‖ⁿ⁺¹ ‖y‖ / (1 - ‖C‖)`. When moreover `E` is
+complete, the unique fixed point of the step map exists, is the solution of the equation, and
+equals `Ring.inverse (1 + C) y`.
 
 This is the "correct the data, re-extract, repeat" scheme by which a Born cross section `x` is
 recovered from an observed one `y = (1 + C) x` when the radiative-correction operator is a small
@@ -48,6 +49,11 @@ The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inver
   `‖x‖ ≤ ‖y‖ / (1 - q)` on a solution, for `‖C‖ ≤ q < 1`.
 - `ContinuousLinearMap.norm_neumannIterate_sub_le`: the geometric error bound
   `‖C.neumannIterate y n - x‖ ≤ q ^ (n + 1) / (1 - q) * ‖y‖`.
+- `ContinuousLinearMap.iterate_sub_apply_sub_eq`: from any starting point `x₀`, the error of the
+  `n`-th iterate against a solution `x` is `(-C) ^ n (x₀ - x)`.
+- `ContinuousLinearMap.tendsto_iterate_sub_apply_of_add_apply_eq`: for `‖C‖ < 1`, the iteration
+  converges to any solution from every starting point, with no completeness assumed;
+  `ContinuousLinearMap.tendsto_neumannIterate` is the case of the start `y`.
 - `ContinuousLinearMap.contractingWith_sub_apply`: `x ↦ y - C x` is a contraction with constant
   `‖C‖` when `‖C‖ < 1`.
 - `ContinuousLinearMap.inverse_one_add_apply_add_apply`: `Ring.inverse (1 + C) y` solves the
@@ -55,8 +61,8 @@ The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inver
   complete).
 - `ContinuousLinearMap.fixedPoint_sub_apply_eq_inverse_apply`: for complete `E`, the fixed point
   of the contraction is `Ring.inverse (1 + C) y`, the image of `y` under the inverse operator.
-- `ContinuousLinearMap.tendsto_iterate_sub_apply`: for complete `E`, the iteration converges to
-  that fixed point from every starting point.
+- `ContinuousLinearMap.tendsto_iterate_sub_apply`: if geometric series of operators on `E` are
+  summable, the iteration converges to `Ring.inverse (1 + C) y` from every starting point.
 
 ## References
 
@@ -172,16 +178,32 @@ theorem norm_neumannIterate_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (hq : q < 1) {
         (norm_nonneg _) (by positivity)
     _ = q ^ (n + 1) / (1 - q) * ‖y‖ := by ring
 
+/-- The error of the iteration `z ↦ y - C z` after `n` steps from any starting point `x₀`, against
+any solution `x` of `x + C x = y`, is `(-C) ^ n (x₀ - x)`. -/
+theorem iterate_sub_apply_sub_eq {x : E} (hx : x + C x = y) (x₀ : E) (n : ℕ) :
+    (fun z ↦ y - C z)^[n] x₀ - x = ((-C) ^ n) (x₀ - x) := by
+  subst hx
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', pow_succ', mul_apply_eq_comp, ← ih]
+    simp only [_root_.neg_apply, map_sub]
+    abel
+
+/-- If `‖C‖ < 1`, the iteration `z ↦ y - C z` converges from every starting point to any solution
+of `x + C x = y`. This needs no completeness. -/
+theorem tendsto_iterate_sub_apply_of_add_apply_eq (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y)
+    (x₀ : E) : Tendsto (fun n ↦ (fun z ↦ y - C z)^[n] x₀) atTop (𝓝 x) := by
+  have hpow := tendsto_pow_atTop_nhds_zero_of_norm_lt_one (x := -C) (by simpa using hC)
+  have h := (((apply 𝕜 E (x₀ - x)).continuous.tendsto 0).comp hpow).const_add x
+  rw [map_zero, add_zero] at h
+  refine h.congr fun n ↦ ?_
+  rw [Function.comp_apply, apply_apply, ← iterate_sub_apply_sub_eq hx, add_sub_cancel]
+
 /-- If `‖C‖ < 1`, the Neumann iterates converge to any solution of `x + C x = y`. -/
 theorem tendsto_neumannIterate (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y) :
     Tendsto (C.neumannIterate y) atTop (𝓝 x) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hlim : Tendsto (fun n : ℕ ↦ ‖C‖ ^ (n + 1) / (1 - ‖C‖) * ‖y‖) atTop (𝓝 0) := by
-    have h := ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg C) hC).comp
-      (tendsto_add_atTop_nat 1)).div_const (1 - ‖C‖) |>.mul_const ‖y‖
-    simpa only [Function.comp_apply, zero_div, zero_mul] using h
-  exact squeeze_zero (fun n ↦ norm_nonneg _)
-    (fun n ↦ norm_neumannIterate_sub_le le_rfl hC hx n) hlim
+  simpa only [← neumannIterate_def] using tendsto_iterate_sub_apply_of_add_apply_eq hC hx y
 
 variable (y) in
 /-- If `‖C‖ < 1` and geometric series of operators on `E` are summable (for instance, if `E` is a
@@ -192,6 +214,14 @@ theorem inverse_one_add_apply_add_apply [HasSummableGeomSeries (E →L[𝕜] E)]
     simpa only [sub_neg_eq_add] using isUnit_one_sub_of_norm_lt_one (x := -C) (by simpa)
   have h := congrArg (fun T : E →L[𝕜] E ↦ T y) (Ring.mul_inverse_cancel _ hu)
   simpa only [mul_apply_eq_comp, _root_.add_apply, one_apply_eq_self] using h
+
+variable (y) in
+/-- If `‖C‖ < 1` and geometric series of operators on `E` are summable (for instance, if `E` is a
+Banach space), the iteration `x ↦ y - C x` converges to `Ring.inverse (1 + C) y` from every
+starting point. -/
+theorem tendsto_iterate_sub_apply [HasSummableGeomSeries (E →L[𝕜] E)] (hC : ‖C‖ < 1) (x₀ : E) :
+    Tendsto (fun n ↦ (fun x ↦ y - C x)^[n] x₀) atTop (𝓝 (Ring.inverse (1 + C) y)) :=
+  tendsto_iterate_sub_apply_of_add_apply_eq hC (inverse_one_add_apply_add_apply y hC) x₀
 
 section Complete
 
@@ -205,14 +235,6 @@ theorem fixedPoint_sub_apply_eq_inverse_apply (hC : ‖C‖ < 1) :
       Ring.inverse (1 + C) y :=
   (ContractingWith.fixedPoint_unique _
     ((isFixedPt_sub_apply_iff C y).mpr (inverse_one_add_apply_add_apply y hC))).symm
-
-variable (y) in
-/-- If `‖C‖ < 1`, the iteration `x ↦ y - C x` converges to `Ring.inverse (1 + C) y` from every
-starting point. -/
-theorem tendsto_iterate_sub_apply (hC : ‖C‖ < 1) (x₀ : E) :
-    Tendsto (fun n ↦ (fun x ↦ y - C x)^[n] x₀) atTop (𝓝 (Ring.inverse (1 + C) y)) := by
-  have h := (contractingWith_sub_apply y hC).tendsto_iterate_fixedPoint x₀
-  rwa [fixedPoint_sub_apply_eq_inverse_apply y hC] at h
 
 end Complete
 
