@@ -10,6 +10,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.ODE.CenterEquation
@@ -228,10 +229,8 @@ theorem isTwoLoopRGSolution_zero_iff_isOneLoopRGSolution :
 zero solution, and for `β₁ ≠ 0` the fixed point `-β₀ / β₁`. -/
 theorem isTwoLoopRGSolution_const (hc : -β₀ * c ^ 2 - β₁ * c ^ 3 = 0) :
     IsTwoLoopRGSolution β₀ β₁ s fun _ => c :=
-  isTwoLoopRGSolution_iff.2 fun t _ => by
-    beta_reduce
-    rw [hc]
-    exact hasDerivWithinAt_const t s c
+  isTwoLoopRGSolution_iff.2 <| IsIntegralCurve.isIntegralCurveOn
+    (isIntegralCurve_const (v := fun _ a => -β₀ * a ^ 2 - β₁ * a ^ 3) fun _ => hc) s
 
 /-- **Fixed points are not reached.** A solution of the two-loop equation on a preconnected set
 that takes a value at a zero of the two-loop beta function is constant on the set. -/
@@ -260,8 +259,7 @@ function is negative, lies in that region on the whole set. -/
 theorem IsTwoLoopRGSolution.mapsTo (hf : IsTwoLoopRGSolution β₀ β₁ s f) (hs : IsPreconnected s)
     (ht₀ : t₀ ∈ s) (h₀ : 0 < f t₀) (h₁ : 0 < β₀ + β₁ * f t₀) :
     MapsTo f s {a | 0 < a ∧ 0 < β₀ + β₁ * a} := by
-  have hcont : ContinuousOn f s := fun t ht =>
-    ((isTwoLoopRGSolution_iff.1 hf) t ht).continuousWithinAt
+  have hcont : ContinuousOn f s := (isTwoLoopRGSolution_iff.1 hf).continuousOn
   intro t ht
   constructor
   · by_contra hle
@@ -279,7 +277,7 @@ theorem IsTwoLoopRGSolution.strictAntiOn (hf : IsTwoLoopRGSolution β₀ β₁ s
     (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (h₀ : 0 < f t₀) (h₁ : 0 < β₀ + β₁ * f t₀) :
     StrictAntiOn f s := by
   have hd := isTwoLoopRGSolution_iff.1 hf
-  refine strictAntiOn_of_hasDerivWithinAt_neg hs.convex (fun t ht => (hd t ht).continuousWithinAt)
+  refine strictAntiOn_of_hasDerivWithinAt_neg hs.convex hd.continuousOn
     (fun t ht => ((hd t (interior_subset ht)).mono interior_subset)) fun t ht => ?_
   obtain ⟨ha, hb⟩ := hf.mapsTo hs ht₀ h₀ h₁ (interior_subset ht)
   beta_reduce

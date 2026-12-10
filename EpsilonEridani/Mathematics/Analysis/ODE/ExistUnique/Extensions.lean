@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -43,7 +44,7 @@ theorem _root_.IsIntegralCurveOn.eqOn_const_of_eq_zero {v : E → E} {f : ℝ �
     EqOn f (fun _ => f t₁) s :=
   (hs.ode_eqOn_of_contDiffAt (V := fun p : ℝ × E => v p.2) (f := fun _ => f t₁) (g := f)
     (fun t _ => hv.comp (t, f t₁) contDiffAt_snd) ht₁ rfl
-    (fun t _ => by simpa [h] using hasDerivWithinAt_const t s (f t₁))
+    ((isIntegralCurve_const (v := fun _ => v) fun _ => h).isIntegralCurveOn s)
     -- `IsIntegralCurveOn f (fun _ => v) s` unfolds to `∀ t ∈ s, HasDerivWithinAt f (v (f t)) s t`.
     fun t ht => hf t ht).symm
 

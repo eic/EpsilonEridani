@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.QCD.Basic
+import Mathlib.Analysis.ODE.Transform
 import Mathlib.Topology.Algebra.Order.Field
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
 
@@ -191,7 +192,7 @@ theorem isOneLoopRGSolution_iff :
 `IsOneLoopRGSolution.ne_zero` it is the only solution on a preconnected set that vanishes
 somewhere on the set. -/
 theorem isOneLoopRGSolution_zero (β₀ : ℝ) (s : Set ℝ) : IsOneLoopRGSolution β₀ s fun _ => 0 :=
-  isOneLoopRGSolution_iff.2 fun t _ => by simpa using hasDerivWithinAt_const t s (0 : ℝ)
+  isOneLoopRGSolution_iff.2 <| (isIntegralCurve_const fun _ => by simp).isIntegralCurveOn s
 
 /-- **The one-loop renormalisation-group equation.** Away from its Landau log-scale, the one-loop
 coupling satisfies `da/dt = -β₀ a²`. -/
