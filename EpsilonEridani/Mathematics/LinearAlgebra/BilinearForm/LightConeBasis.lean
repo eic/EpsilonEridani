@@ -40,11 +40,14 @@ of the transverse plane: it squares to minus the transverse projector
 (`EpsilonEridani.Relativity.LightConeBasis`).
 
 The material is stated for an arbitrary bilinear form over a commutative ring, except the
-dimension results, the relative transverse part (which divides by `v⁺`, and whose existence
-companion also needs characteristic `≠ 2`) and the raised transverse antisymmetric tensor, which
-need a field (and, for the latter and `finrank_transverse_add_two_eq`, finite-dimensionality),
-and the results on causal vectors, which need an ordered ring and a symmetric form that is
-negative semidefinite on the transverse subspace.
+following. The dimension results, the relative transverse part (which divides by `v⁺`), the
+existence of a vector with prescribed plus component, transverse part and square, the formula
+for the minus component from the square (these last two also need characteristic `≠ 2`) and the
+raised transverse antisymmetric tensor need a field (and, for the latter and
+`finrank_transverse_add_two_eq`, finite-dimensionality). The bound `v · v ≤ 2 v⁺ v⁻` needs an
+ordered ring and a reflexive form that is negative semidefinite on the transverse subspace; the
+transverse Cauchy–Schwarz inequality and the results on causal vectors need, in addition, that
+the form is symmetric.
 The pairing is required in both orders, so no symmetry of `B` is needed for the decomposition
 itself; the splitting `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T` of the scalar product uses only
 reflexivity.
@@ -88,6 +91,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_add`: `v · v = 2 v⁺ v⁻ + v_T · v_T`.
 * `LightConeBasis.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero`: `v · v = v_T · v_T`
   when `v⁺ = 0`.
+* `LightConeBasis.minus_eq_bilinForm_self_sub_div_of_plus_ne_zero`: over a field of
+  characteristic not two, `v⁻ = (v · v - v_T · v_T) / (2 v⁺)` when `v⁺ ≠ 0`.
 * `LightConeBasis.relativeTransverse_mem_transverse`: the relative transverse part is a
   transverse vector.
 * `LightConeBasis.bilinForm_relativeTransverse_self_eq_bilinForm_sub_smul_self`: the square of
@@ -98,6 +103,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.sq_bilinForm_le_mul_of_mem_transverse`: the Cauchy–Schwarz inequality on the
   transverse subspace of a symmetric form negative semidefinite there, from Mathlib's
   `LinearMap.BilinForm.apply_sq_le_of_symm`.
+* `LightConeBasis.bilinForm_self_le_two_mul_plus_mul_minus`: over an ordered ring, for a
+  reflexive form negative semidefinite on the transverse subspace, `v · v ≤ 2 v⁺ v⁻`.
 * `LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`: over an ordered ring, for a
   symmetric form negative semidefinite on the transverse subspace, two causal vectors with
   non-negative light-cone components have a non-negative scalar product.
@@ -542,6 +549,14 @@ theorem exists_plus_eq_and_transverseProj_eq_and_bilinForm_self_eq [NeZero (2 : 
   field_simp
   ring
 
+/-- **The minus component from the square.** For a reflexive form over a field of characteristic
+not two and `v⁺ ≠ 0`, `v⁻ = (v · v - v_T · v_T) / (2 v⁺)`. -/
+theorem minus_eq_bilinForm_self_sub_div_of_plus_ne_zero [NeZero (2 : K)] (hB : B.IsRefl) {v : V}
+    (hv : L.plus v ≠ 0) :
+    L.minus v = (B v v - B (L.transverseProj v) (L.transverseProj v)) / (2 * L.plus v) := by
+  rw [eq_div_iff (mul_ne_zero two_ne_zero hv), L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB v]
+  ring
+
 end Field
 
 /-! ### Future-directed causal vectors -/
@@ -585,6 +600,13 @@ theorem bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg (hB : B.IsSymm)
       (L.plus u * L.minus v + L.minus u * L.plus v) ^ 2 := by
     nlinarith [sq_nonneg (L.plus u * L.minus v - L.minus u * L.plus v)]
   linarith [(abs_le_of_sq_le_sq' hsq hS).1]
+
+/-- For a reflexive form that is negative semidefinite on the transverse subspace, the square of
+a vector is at most twice the product of its light-cone components, `v · v ≤ 2 v⁺ v⁻`. -/
+theorem bilinForm_self_le_two_mul_plus_mul_minus (hB : B.IsRefl)
+    (htr : ∀ w ∈ L.transverse, B w w ≤ 0) (v : V) : B v v ≤ 2 * L.plus v * L.minus v := by
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB v]
+  exact add_le_of_nonpos_right (htr _ (L.isProj_transverseProj.map_mem v))
 
 end Ordered
 
