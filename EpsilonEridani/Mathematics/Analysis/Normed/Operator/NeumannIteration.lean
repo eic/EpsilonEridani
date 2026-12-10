@@ -42,6 +42,8 @@ The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inver
   series, `C.neumannIterate y n = ∑ k ∈ range (n + 1), (-C) ^ k y`.
 - `ContinuousLinearMap.neumannIterate_sub_eq`: for any solution `x` of `x + C x = y`, the error
   of the `n`-th iterate is `-(-C) ^ (n + 1) x`.
+- `ContinuousLinearMap.norm_neumannIterate_succ_sub_le`: successive iterates differ by at most
+  `q ^ (n + 1) * ‖y‖` when `‖C‖ ≤ q`, with no solution or completeness assumed.
 - `ContinuousLinearMap.norm_le_div_of_add_apply_eq`: the a priori bound
   `‖x‖ ≤ ‖y‖ / (1 - q)` on a solution, for `‖C‖ ≤ q < 1`.
 - `ContinuousLinearMap.norm_neumannIterate_sub_le`: the geometric error bound
@@ -121,6 +123,29 @@ theorem neumannIterate_sub_eq {x : E} (hx : x + C x = y) (n : ℕ) :
     rw [h, ih]
     simp [pow_succ']
 
+private theorem norm_neg_pow_succ_le {q : ℝ} (hC : ‖C‖ ≤ q) (n : ℕ) :
+    ‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1) :=
+  (norm_pow_le' (-C) n.succ_pos).trans
+    (pow_le_pow_left₀ (norm_nonneg _) ((norm_neg C).trans_le hC) _)
+
+variable (y) in
+/-- Consecutive Neumann iterates differ by the next term `(-C) ^ (n + 1) y` of the Neumann
+series. -/
+theorem neumannIterate_succ_sub (n : ℕ) :
+    C.neumannIterate y (n + 1) - C.neumannIterate y n = ((-C) ^ (n + 1)) y := by
+  rw [neumannIterate_eq_sum, neumannIterate_eq_sum, Finset.sum_range_succ]
+  abel
+
+variable (y) in
+/-- The geometric bound on successive Neumann iterates: if `‖C‖ ≤ q`, then
+`‖C.neumannIterate y (n + 1) - C.neumannIterate y n‖ ≤ q ^ (n + 1) * ‖y‖`. This needs neither a
+solution of the equation nor completeness. -/
+theorem norm_neumannIterate_succ_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (n : ℕ) :
+    ‖C.neumannIterate y (n + 1) - C.neumannIterate y n‖ ≤ q ^ (n + 1) * ‖y‖ := by
+  rw [neumannIterate_succ_sub]
+  exact (le_opNorm _ _).trans
+    (mul_le_mul_of_nonneg_right (norm_neg_pow_succ_le hC n) (norm_nonneg _))
+
 variable (y) in
 /-- If `‖C‖ < 1`, the step map `x ↦ y - C x` of the Neumann iteration is a contraction with
 constant `‖C‖`. -/
@@ -144,13 +169,11 @@ theorem norm_neumannIterate_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (hq : q < 1) {
     (hx : x + C x = y) (n : ℕ) :
     ‖C.neumannIterate y n - x‖ ≤ q ^ (n + 1) / (1 - q) * ‖y‖ := by
   have hq₀ : 0 ≤ q := (norm_nonneg C).trans hC
-  have hpow : ‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1) :=
-    (norm_pow_le' (-C) n.succ_pos).trans
-      (pow_le_pow_left₀ (norm_nonneg _) ((norm_neg C).trans_le hC) _)
   rw [neumannIterate_sub_eq hx, norm_neg]
   calc ‖((-C) ^ (n + 1)) x‖ ≤ ‖(-C) ^ (n + 1)‖ * ‖x‖ := le_opNorm _ _
     _ ≤ q ^ (n + 1) * (‖y‖ / (1 - q)) :=
-      mul_le_mul hpow (norm_le_div_of_add_apply_eq hC hq hx) (norm_nonneg _) (by positivity)
+      mul_le_mul (norm_neg_pow_succ_le hC n) (norm_le_div_of_add_apply_eq hC hq hx)
+        (norm_nonneg _) (by positivity)
     _ = q ^ (n + 1) / (1 - q) * ‖y‖ := by ring
 
 /-- If `‖C‖ < 1`, the Neumann iterates converge to any solution of `x + C x = y`. -/
