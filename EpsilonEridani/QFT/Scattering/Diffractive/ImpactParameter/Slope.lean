@@ -54,20 +54,19 @@ namespace EpsilonEridani.QFT.Scattering.Diffractive
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The forward expansion of the transform, `F(Δ) = M₀ - (Δ² / 4) M₂ + o(Δ²)`: the difference
-quotient `(F(Δ) - F(0)) / Δ²` tends to `-M₂ / 4` as `Δ → 0`, for a profile whose zeroth and second
+quotient `(F(Δ) - M₀) / Δ²` tends to `-M₂ / 4` as `Δ → 0`, for a profile whose zeroth and second
 moments exist. -/
 theorem tendsto_impactParameterTransform_sub_div_sq {f : ℝ → E}
     (h₁ : IntegrableOn (fun b => b • f b) (Ioi 0))
     (h₃ : IntegrableOn (fun b => b ^ 3 • f b) (Ioi 0)) :
-    Tendsto (fun Δ => (Δ ^ 2)⁻¹ • (impactParameterTransform f Δ - impactParameterTransform f 0))
+    Tendsto (fun Δ => (Δ ^ 2)⁻¹ • (impactParameterTransform f Δ - impactParameterMoment 0 f))
       (𝓝[≠] 0) (𝓝 (-(4⁻¹ : ℝ) • impactParameterMoment 2 f)) := by
   -- The difference quotient is the transform of `(K(Δ, b) - 1) / Δ²` against `b f(b)`.
   have hquot : ∀ Δ : ℝ,
-      (Δ ^ 2)⁻¹ • (impactParameterTransform f Δ - impactParameterTransform f 0) =
+      (Δ ^ 2)⁻¹ • (impactParameterTransform f Δ - impactParameterMoment 0 f) =
         (2 * π) • ∫ b in Ioi 0, ((impactParameterKernel Δ b - 1) / Δ ^ 2) • b • f b := by
     intro Δ
-    rw [impactParameterTransform_apply_zero,
-      impactParameterTransform_sub_impactParameterMoment_zero h₁, smul_comm (Δ ^ 2)⁻¹ (2 * π),
+    rw [impactParameterTransform_sub_impactParameterMoment_zero h₁, smul_comm (Δ ^ 2)⁻¹ (2 * π),
       ← integral_smul]
     simp only [smul_smul, div_eq_inv_mul, mul_assoc]
   -- Its limit is the transform of `-b² / 4`, which is `-M₂ / 4`.
@@ -117,7 +116,7 @@ theorem hasDerivWithinAt_impactParameterTransform_sqrt_neg {f : ℝ → E}
   filter_upwards [self_mem_nhdsWithin] with t (ht : t < 0)
   have hsq : √(-t) ^ 2 = -t := Real.sq_sqrt (neg_nonneg.2 ht.le)
   simp only [Function.comp_apply, slope_def_module, sub_zero, neg_zero, Real.sqrt_zero, hsq,
-    inv_neg, neg_smul, neg_neg]
+    impactParameterTransform_apply_zero, inv_neg, neg_smul, neg_neg]
 
 section InnerProductSpace
 

@@ -24,13 +24,14 @@ target's profile, and the coherent cross section `dσ/dt` is proportional to its
 
 This file defines the transform and the moments and proves their basic properties:
 
-* `impactParameterTransform_neg`: `F` is even in `Δ`, so it is a function of `t = -Δ²`;
+* `impactParameterTransform_apply_neg`: `F` is even in `Δ`, so it is a function of `t = -Δ²`;
 * `impactParameterTransform_apply_zero`: `F(0) = M₀`;
 * `impactParameterMoment_nonneg`: the moments of a non-negative profile are non-negative;
 * `integrableOn_impactParameterKernel_smul`: the integrand of `F(Δ)` is integrable once `b f(b)`
   is, so the transform is well defined;
-* `impactParameterTransform_smul`, `impactParameterTransform_add`, `impactParameterMoment_smul`
-  and `impactParameterMoment_add`: the transform and the moments are linear in the profile;
+* `impactParameterTransform_zero`, `impactParameterTransform_smul`, `impactParameterTransform_neg`,
+  `impactParameterTransform_add`, `impactParameterTransform_sub` and their `impactParameterMoment`
+  counterparts: the transform and the moments are linear in the profile;
 * `impactParameterTransform_sub_impactParameterMoment_zero`: `F(Δ) - M₀` is the transform of
   `K(Δ, b) - 1`;
 * `norm_impactParameterTransform_le` and
@@ -77,7 +78,7 @@ theorem impactParameterMoment_def (n : ℕ) (f : ℝ → E) :
 
 /-- The transform is even in the momentum transfer, so it is a function of `t = -Δ²`. -/
 @[simp]
-theorem impactParameterTransform_neg (f : ℝ → E) (Δ : ℝ) :
+theorem impactParameterTransform_apply_neg (f : ℝ → E) (Δ : ℝ) :
     impactParameterTransform f (-Δ) = impactParameterTransform f Δ := by
   simp only [impactParameterTransform_def, impactParameterKernel_neg_left]
 
@@ -89,17 +90,39 @@ theorem impactParameterTransform_apply_zero (f : ℝ → E) :
   simp only [impactParameterTransform_def, impactParameterMoment_def,
     impactParameterKernel_zero_left, one_smul, zero_add, pow_one]
 
+/-- The transform of the zero profile vanishes. -/
+@[simp]
+theorem impactParameterTransform_zero (Δ : ℝ) : impactParameterTransform (0 : ℝ → E) Δ = 0 := by
+  simp only [impactParameterTransform_def, Pi.zero_apply, smul_zero, integral_zero]
+
+/-- The moments of the zero profile vanish. -/
+@[simp]
+theorem impactParameterMoment_zero_right (n : ℕ) : impactParameterMoment n (0 : ℝ → E) = 0 := by
+  simp only [impactParameterMoment_def, Pi.zero_apply, smul_zero, integral_zero]
+
+/-- The transform is linear in the profile: it commutes with negation. -/
+@[simp]
+theorem impactParameterTransform_neg (f : ℝ → E) (Δ : ℝ) :
+    impactParameterTransform (-f) Δ = -impactParameterTransform f Δ := by
+  simp only [impactParameterTransform_def, Pi.neg_apply, smul_neg, integral_neg]
+
+/-- The moments are linear in the profile: they commute with negation. -/
+@[simp]
+theorem impactParameterMoment_neg (n : ℕ) (f : ℝ → E) :
+    impactParameterMoment n (-f) = -impactParameterMoment n f := by
+  simp only [impactParameterMoment_def, Pi.neg_apply, smul_neg, integral_neg]
+
 /-- The transform is linear in the profile: it commutes with scalar multiplication. -/
 @[simp]
-theorem impactParameterTransform_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
-    [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (Δ : ℝ) :
+theorem impactParameterTransform_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (Δ : ℝ) :
     impactParameterTransform (c • f) Δ = c • impactParameterTransform f Δ := by
   simp only [impactParameterTransform_def, Pi.smul_apply, smul_comm _ c, integral_smul]
 
 /-- The moments are linear in the profile: they commute with scalar multiplication. -/
 @[simp]
-theorem impactParameterMoment_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
-    [SMulCommClass ℝ 𝕜 E] (n : ℕ) (c : 𝕜) (f : ℝ → E) :
+theorem impactParameterMoment_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] (n : ℕ) (c : 𝕜) (f : ℝ → E) :
     impactParameterMoment n (c • f) = c • impactParameterMoment n f := by
   simp only [impactParameterMoment_def, Pi.smul_apply, smul_comm _ c, integral_smul]
 
@@ -109,6 +132,13 @@ theorem impactParameterMoment_add (n : ℕ) {f g : ℝ → E}
     (hg : IntegrableOn (fun b => b ^ (n + 1) • g b) (Ioi 0)) :
     impactParameterMoment n (f + g) = impactParameterMoment n f + impactParameterMoment n g := by
   simp only [impactParameterMoment_def, Pi.add_apply, smul_add, integral_add hf hg]
+
+/-- The moments are subtractive in the profile, for profiles whose moments exist. -/
+theorem impactParameterMoment_sub (n : ℕ) {f g : ℝ → E}
+    (hf : IntegrableOn (fun b => b ^ (n + 1) • f b) (Ioi 0))
+    (hg : IntegrableOn (fun b => b ^ (n + 1) • g b) (Ioi 0)) :
+    impactParameterMoment n (f - g) = impactParameterMoment n f - impactParameterMoment n g := by
+  simp only [impactParameterMoment_def, Pi.sub_apply, smul_sub, integral_sub hf hg]
 
 /-- The moments of a non-negative profile are non-negative. -/
 theorem impactParameterMoment_nonneg (n : ℕ) {f : ℝ → ℝ} (hf : ∀ b, 0 < b → 0 ≤ f b) :
@@ -133,6 +163,15 @@ theorem impactParameterTransform_add {f g : ℝ → E} (hf : IntegrableOn (fun b
       impactParameterTransform f Δ + impactParameterTransform g Δ := by
   simp only [impactParameterTransform_def, Pi.add_apply, smul_add,
     integral_add (integrableOn_impactParameterKernel_smul hf Δ)
+      (integrableOn_impactParameterKernel_smul hg Δ)]
+
+/-- The transform is subtractive in the profile, for profiles whose zeroth moments exist. -/
+theorem impactParameterTransform_sub {f g : ℝ → E} (hf : IntegrableOn (fun b => b • f b) (Ioi 0))
+    (hg : IntegrableOn (fun b => b • g b) (Ioi 0)) (Δ : ℝ) :
+    impactParameterTransform (f - g) Δ =
+      impactParameterTransform f Δ - impactParameterTransform g Δ := by
+  simp only [impactParameterTransform_def, Pi.sub_apply, smul_sub,
+    integral_sub (integrableOn_impactParameterKernel_smul hf Δ)
       (integrableOn_impactParameterKernel_smul hg Δ)]
 
 /-- The departure of the transform from its forward value is the transform of `K(Δ, b) - 1`:
