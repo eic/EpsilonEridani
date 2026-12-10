@@ -10,7 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.LinearAlgebra.Determinant
-import Mathlib.Analysis.Matrix.Hermitian
+import EpsilonEridani.Mathematics.Analysis.Matrix.Hermitian
+import EpsilonEridani.Mathematics.Analysis.Normed.Lp.Matrix
 
 /-!
 # The spatial Pauli matrices: the sum of their squares and the Pauli vector `a · σ`
@@ -116,30 +117,26 @@ theorem trace_vectorMatrix (a : Fin 3 → ℝ) : Matrix.trace (vectorMatrix a) =
 /-- The determinant of the Pauli vector is `det (a · σ) = -(a · a)`. -/
 @[simp]
 theorem det_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a).det = -((a ⬝ᵥ a : ℝ) : ℂ) := by
-  simp [det_fin_two, vectorMatrix, Fin.sum_univ_three, pauliMatrix, dotProduct, Complex.ext_iff]
-  constructor <;> ring
+  apply Complex.ext <;>
+    simp [det_fin_two, vectorMatrix, Fin.sum_univ_three, pauliMatrix, dotProduct] <;> ring
 
 /-- Each Pauli matrix acts on `ℂ²` as a self-adjoint operator. -/
 theorem isSelfAdjoint_toEuclideanLin_pauliMatrix (μ : Fin 1 ⊕ Fin 3) :
     IsSelfAdjoint (toEuclideanLin (pauliMatrix μ)) :=
-  (LinearMap.isSymmetric_iff_isSelfAdjoint _).mp
-    (isSymmetric_toEuclideanLin_iff.mpr (pauliMatrix_selfAdjoint μ))
+  isSelfAdjoint_toEuclideanLin_iff.mpr (pauliMatrix_selfAdjoint μ)
 
 /-- The operator `a · σ` on `ℂ²` is self-adjoint. -/
 theorem isSelfAdjoint_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
     IsSelfAdjoint (toEuclideanLin (vectorMatrix a)) :=
-  (LinearMap.isSymmetric_iff_isSelfAdjoint _).mp
-    (isSymmetric_toEuclideanLin_iff.mpr (conjTranspose_vectorMatrix a))
+  isSelfAdjoint_toEuclideanLin_iff.mpr (conjTranspose_vectorMatrix a)
 
 /-- The operator `a · σ` on `ℂ²` is traceless. -/
-@[simp]
 theorem trace_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
     LinearMap.trace ℂ (EuclideanSpace ℂ (Fin 2)) (toEuclideanLin (vectorMatrix a)) = 0 := by
-  rw [LinearMap.trace_eq_matrix_trace ℂ (EuclideanSpace.basisFun (Fin 2) ℂ).toBasis,
-    toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin, trace_vectorMatrix]
+  rw [LinearMap.trace_toLpLin, trace_vectorMatrix]
 
-/-- The operator `a · σ` on `ℂ²` has determinant `-(a · a)`. Follows from the simp lemmas
-`LinearMap.det_toLpLin` and `PauliMatrix.det_vectorMatrix`, so it is not itself simp. -/
+/-- The operator `a · σ` on `ℂ²` has determinant `-(a · a)`. -/
+-- Not simp: `LinearMap.det_toLpLin` and `PauliMatrix.det_vectorMatrix` already prove it.
 theorem det_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
     LinearMap.det (toEuclideanLin (vectorMatrix a)) = -((a ⬝ᵥ a : ℝ) : ℂ) := by
   rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.det_toLin, det_vectorMatrix]
@@ -149,9 +146,8 @@ theorem det_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
 theorem toEuclideanLin_vectorMatrix_mul_self (a : Fin 3 → ℝ) :
     toEuclideanLin (vectorMatrix a) * toEuclideanLin (vectorMatrix a) =
       ((a ⬝ᵥ a : ℝ) : ℂ) • 1 := by
-  rw [Module.End.mul_eq_comp, ← toLpLin_mul_same, vectorMatrix_sq, ← Complex.coe_smul,
-    map_smul, toLpLin_one, ← Module.End.one_eq_id]
-  simp [dotProduct, pow_two]
+  rw [Module.End.mul_eq_comp, ← toLpLin_mul_same, vectorMatrix_sq]
+  simp [dotProduct, pow_two, ← Complex.coe_smul, Module.End.one_eq_id]
 
 /-- The commutator of `a · σ` and `b · σ` acting on `ℂ²` is `2 i (a × b) · σ`: the operator form
 of `PauliMatrix.vectorMatrix_commutator`. -/

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Mathlib.LinearAlgebra.CrossProduct
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
-import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Matrix
+import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 
 /-!
 # The tensor operator of two spin-`1/2` particles
@@ -172,7 +172,7 @@ theorem isSelfAdjoint_tensorForceOperatorAt (a : Fin 3 → ℝ) :
 theorem trace_tensorForceOperatorAt (a : Fin 3 → ℝ) :
     LinearMap.trace ℂ (ℂ² ⊗[ℂ] ℂ²) (tensorForceOperatorAt a) = 0 := by
   norm_num [tensorForceOperatorAt_eq_map_sub_smul_comm, LinearMap.trace_tensorProduct', trace_comm,
-    finrank_euclideanSpace, Module.finrank_tensorProduct]
+    finrank_euclideanSpace, Module.finrank_tensorProduct, trace_toEuclideanLin_vectorMatrix]
 
 /-! ### Exchange symmetry and the spin singlet and triplet -/
 
@@ -196,16 +196,15 @@ theorem tensorForceOperatorAt_mul_antisymmetrizer (a : Fin 3 → ℝ) :
   module
 
 /-- The spin singlet is orthogonal to the range of the tensor operator: `A S₁₂ = 0` for the
-antisymmetrizer `A` of `ℂ² ⊗ ℂ²`. Since `S₁₂` commutes with `P₁₂`, it commutes with `A`, so this
-is `tensorForceOperatorAt_mul_antisymmetrizer`. -/
+antisymmetrizer `A` of `ℂ² ⊗ ℂ²`. -/
 @[simp]
 theorem antisymmetrizer_mul_tensorForceOperatorAt (a : Fin 3 → ℝ) :
     antisymmetrizer ℂ ℂ² * tensorForceOperatorAt a = 0 := by
   rw [← (commute_antisymmetrizer_of_commute_comm (commute_tensorForceOperatorAt_comm a)).eq,
     tensorForceOperatorAt_mul_antisymmetrizer]
 
-/-- The tensor operator preserves the spin triplet: `S₁₂ Π₁ = S₁₂` for the symmetrizer `Π₁` of
-`ℂ² ⊗ ℂ²`. -/
+/-- The tensor operator sees only the spin-triplet component of a state: `S₁₂ Π₁ = S₁₂` for the
+symmetrizer `Π₁` of `ℂ² ⊗ ℂ²`, so `S₁₂` factors through `Π₁`. -/
 @[simp]
 theorem tensorForceOperatorAt_mul_symmetrizer (a : Fin 3 → ℝ) :
     tensorForceOperatorAt a * symmetrizer ℂ ℂ² = tensorForceOperatorAt a := by

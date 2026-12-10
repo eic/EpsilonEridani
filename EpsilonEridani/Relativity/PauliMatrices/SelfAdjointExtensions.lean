@@ -7,7 +7,7 @@ module
 
 public import PhyslibAlpha.Relativity.PauliMatrices.SelfAdjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Matrix
+import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 
