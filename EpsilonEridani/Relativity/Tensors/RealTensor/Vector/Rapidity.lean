@@ -76,7 +76,8 @@ they reduce to `e^{2y} = u⁰ / v⁰`, `2 u⁰ = W e^{y}` and `2 v⁰ = W e^{-y}
 Along a coordinate axis `i` the rapidity is `artanh (vⁱ / v⁰)` (`Lorentz.Vector.rapidity_single`),
 and it is additive under boosts along that axis: the boost with speed `β` along the axis `i`
 lowers the rapidity along it by `artanh β` (`Lorentz.Vector.rapidity_boost_single`), for any `v`
-inside the light cone along the axis.
+inside the light cone along the axis; equivalently the boost with speed `-tanh ψ` raises it by `ψ`
+(`Lorentz.Vector.rapidity_boost_neg_tanh_single`).
 Rapidity differences along a coordinate axis are therefore unchanged by a boost along that axis,
 for vectors inside the light cone along it.
 
@@ -343,6 +344,16 @@ theorem rapidity_boost_single (i : Fin d) {β : ℝ} (hβ : |β| < 1) {v : Vecto
   congr 1
   rw [div_eq_div_iff hβv hβv']
   field_simp
+
+/-- **A boost of rapidity `ψ` along the axis raises the rapidity by `ψ`.** The boost with speed
+`-tanh ψ` along the coordinate axis `i` shifts the rapidity along that axis by `+ψ`, for any `v`
+inside the light cone along the axis, `|vⁱ| < |v⁰|`. -/
+theorem rapidity_boost_neg_tanh_single (i : Fin d) (ψ : ℝ) {v : Vector d}
+    (hv : |v (Sum.inr i)| < |v (Sum.inl 0)|) :
+    (LorentzGroup.boost i (-tanh ψ) ((abs_neg _).trans_lt (abs_tanh_lt_one ψ)) • v).rapidity
+        (EuclideanSpace.single i 1) =
+      v.rapidity (EuclideanSpace.single i 1) + ψ := by
+  rw [rapidity_boost_single i _ hv, artanh_neg_eq_neg_artanh, artanh_tanh, sub_neg_eq_add]
 
 end Vector
 end Lorentz

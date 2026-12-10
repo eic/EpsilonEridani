@@ -7,6 +7,7 @@ module
 
 public import Physlib.Relativity.LorentzGroup.Boosts.Basic
 public import Physlib.Relativity.LorentzGroup.Orthochronous.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Positivity of the Lorentz factor and the Doppler factors of a boost
@@ -20,7 +21,8 @@ non-negative.
 The boost with speed `β` along an axis rescales the two light-cone components along that axis
 by the Doppler factors `γ β (1 ∓ β)`. In terms of the rapidity `artanh β` of the boost these are
 `e^{∓ artanh β}` (`γ_mul_one_sub_eq_exp_neg_artanh`, `γ_mul_one_add_eq_exp_artanh`), which is the
-form in which a longitudinal boost acts on light-cone components.
+form in which a longitudinal boost acts on light-cone components. The proofs use TauCeti's
+`Real.one_sub_tanh` and `Real.one_add_tanh`, `1 ∓ tanh ψ = e^{∓ψ} / cosh ψ`.
 -/
 
 public section
@@ -43,14 +45,12 @@ theorem isOrthochronous_boost {d : ℕ} (i : Fin d) {β : ℝ} (hβ : |β| < 1) 
 theorem γ_mul_one_sub_eq_exp_neg_artanh {β : ℝ} (hβ : |β| < 1) :
     γ β * (1 - β) = Real.exp (-Real.artanh β) := by
   obtain ⟨ψ, rfl⟩ : ∃ ψ, Real.tanh ψ = β := ⟨_, Real.tanh_artanh (abs_lt.1 hβ)⟩
-  rw [γ_tanh, Real.artanh_tanh, ← Real.cosh_sub_sinh, Real.tanh_eq_sinh_div_cosh]
-  field_simp [(Real.cosh_pos ψ).ne']
+  rw [γ_tanh, Real.artanh_tanh, Real.one_sub_tanh, mul_div_cancel₀ _ (Real.cosh_pos ψ).ne']
 
 /-- The Doppler factor `γ β (1 + β) = e^{artanh β}` of a boost with speed `|β| < 1`. -/
 theorem γ_mul_one_add_eq_exp_artanh {β : ℝ} (hβ : |β| < 1) :
     γ β * (1 + β) = Real.exp (Real.artanh β) := by
   obtain ⟨ψ, rfl⟩ : ∃ ψ, Real.tanh ψ = β := ⟨_, Real.tanh_artanh (abs_lt.1 hβ)⟩
-  rw [γ_tanh, Real.artanh_tanh, ← Real.cosh_add_sinh, Real.tanh_eq_sinh_div_cosh]
-  field_simp [(Real.cosh_pos ψ).ne']
+  rw [γ_tanh, Real.artanh_tanh, Real.one_add_tanh, mul_div_cancel₀ _ (Real.cosh_pos ψ).ne']
 
 end LorentzGroup

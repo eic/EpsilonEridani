@@ -52,7 +52,10 @@ standard basis along that axis: it multiplies `k⁺` by `e^{-ψ}` and `k⁻` by 
 The rapidity along the axis is `y = ½ log (k⁺ / k⁻)` for `k⁺ k⁻ > 0`
 (`Lorentz.Vector.rapidity_single_eq_half_log_minkowskiAxis`), so the boost lowers it by `ψ`, as
 `Lorentz.Vector.rapidity_boost_single` states. Physlib's boost lowers rapidities; the boost raising
-them by `ψ`, `(k⁺, k⁻, k_T) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻, k_T)`, is the one with speed `-tanh ψ`.
+them by `ψ` (`Lorentz.Vector.rapidity_boost_neg_tanh_single`), and acting by
+`(k⁺, k⁻, k_T) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻, k_T)` (`minkowskiAxis_plus_boost_neg_tanh`,
+`minkowskiAxis_minus_boost_neg_tanh`, `minkowskiAxis_transverseProj_boost_neg_tanh`), is the one
+with speed `-tanh ψ`.
 
 The transverse antisymmetric tensor `ε_{T μν} = ε_{μνρσ} n₊^ρ n₋^σ` of a light-cone basis of
 Minkowski space, with its second index raised, has components
@@ -103,8 +106,12 @@ transverse-momentum-dependent distributions are written.
   `LightConeBasis.minkowskiProduct_self_eq_zero_and_minus_eq_zero_iff`: the light-like vectors
   with `k⁻ = 0` are the multiples of `n₊`.
 * `LightConeBasis.minkowskiAxis_plus_boost`, `LightConeBasis.minkowskiAxis_minus_boost`,
-  `LightConeBasis.minkowskiAxis_transverseProj_boost`: a boost of rapidity `ψ` along the axis acts
-  by `(k⁺, k⁻, k_T) ↦ (e^{-ψ} k⁺, e^{ψ} k⁻, k_T)`.
+  `LightConeBasis.minkowskiAxis_transverseProj_boost`: the boost with speed `β` along the axis,
+  of rapidity `ψ = artanh β`, acts by `(k⁺, k⁻, k_T) ↦ (e^{-ψ} k⁺, e^{ψ} k⁻, k_T)`.
+* `LightConeBasis.minkowskiAxis_plus_boost_neg_tanh`,
+  `LightConeBasis.minkowskiAxis_minus_boost_neg_tanh`,
+  `LightConeBasis.minkowskiAxis_transverseProj_boost_neg_tanh`: the boost with speed `-tanh ψ`,
+  which raises rapidities by `ψ`, acts by `(k⁺, k⁻, k_T) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻, k_T)`.
 * `Lorentz.Vector.rapidity_single_eq_half_log_minkowskiAxis`: the rapidity along the axis is
   `½ log (k⁺ / k⁻)`.
 * `LightConeBasis.transverseEpsRaise_minkowskiProduct_apply`: the components
@@ -330,8 +337,10 @@ theorem minkowskiProduct_self_eq_two_mul_plus_mul_minus_add
 theorem minkowskiProduct_self_le_two_mul_plus_mul_minus
     (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
     ⟪v, v⟫ₘ ≤ 2 * L.plus v * L.minus v := by
-  rw [L.minkowskiProduct_self_eq_two_mul_plus_mul_minus_add v]
-  linarith [L.minkowskiProduct_transverseProj_self_nonpos v]
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.bilinForm_self_le_two_mul_plus_mul_minus
+      EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl
+      (fun _ hw => L.minkowskiProduct_self_nonpos_of_mem_transverse hw) v
 
 /-- The bound `k² ≤ 2 k⁺ k⁻` is an equality exactly when the transverse part vanishes. -/
 theorem minkowskiProduct_self_eq_two_mul_plus_mul_minus_iff
@@ -347,9 +356,9 @@ theorem minus_eq_minkowskiProduct_self_sub_div_of_plus_ne_zero
     (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) {v : Vector d}
     (hv : L.plus v ≠ 0) :
     L.minus v = (⟪v, v⟫ₘ - ⟪L.transverseProj v, L.transverseProj v⟫ₘ) / (2 * L.plus v) := by
-  rw [eq_div_iff (mul_ne_zero two_ne_zero hv),
-    L.minkowskiProduct_self_eq_two_mul_plus_mul_minus_add v]
-  ring
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.minus_eq_bilinForm_self_sub_div_of_plus_ne_zero
+      EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl hv
 
 /-! ### Light-like vectors along a light-cone direction -/
 
@@ -397,7 +406,7 @@ theorem minkowskiAxis_transverseProj_apply_inr_of_ne {i j : Fin d} (hji : j ≠ 
 /-- **A boost along the axis rescales the plus component by `e^{-ψ}`.** The boost with speed
 `β`, `|β| < 1`, along the spatial axis `i` multiplies the plus component along that axis by
 `γ β (1 - β) = e^{-ψ}`, where `ψ = artanh β` is the rapidity of the boost, by which it lowers
-the rapidity of every vector (`Lorentz.Vector.rapidity_boost_single`). -/
+the rapidity of every vector with `|vⁱ| < |v⁰|` (`Lorentz.Vector.rapidity_boost_single`). -/
 @[simp]
 theorem minkowskiAxis_plus_boost (i : Fin d) {β : ℝ} (hβ : |β| < 1) (v : Vector d) :
     (minkowskiAxis i).plus (LorentzGroup.boost i β hβ • v) =
@@ -436,6 +445,30 @@ theorem minkowskiAxis_transverseProj_boost (i : Fin d) {β : ℝ} (hβ : |β| < 
     · exact h₁.2.trans h₂.2.symm
     · rw [minkowskiAxis_transverseProj_apply_inr_of_ne hji,
         minkowskiAxis_transverseProj_apply_inr_of_ne hji, boost_inr_other_eq i j hji]
+
+/-- **A boost of rapidity `ψ` along the axis rescales the plus component by `e^{ψ}`.** The boost
+with speed `-tanh ψ` along the spatial axis `i`, the one raising rapidities along it by `ψ`
+(`Lorentz.Vector.rapidity_boost_neg_tanh_single`), multiplies the plus component by `e^{ψ}`. -/
+theorem minkowskiAxis_plus_boost_neg_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) :
+    (minkowskiAxis i).plus
+        (LorentzGroup.boost i (-Real.tanh ψ) ((abs_neg _).trans_lt (Real.abs_tanh_lt_one ψ)) • v) =
+      Real.exp ψ * (minkowskiAxis i).plus v := by
+  rw [minkowskiAxis_plus_boost, Real.artanh_neg_eq_neg_artanh, Real.artanh_tanh, neg_neg]
+
+/-- **A boost of rapidity `ψ` along the axis rescales the minus component by `e^{-ψ}`.** The boost
+with speed `-tanh ψ` along the spatial axis `i` multiplies the minus component by `e^{-ψ}`. -/
+theorem minkowskiAxis_minus_boost_neg_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) :
+    (minkowskiAxis i).minus
+        (LorentzGroup.boost i (-Real.tanh ψ) ((abs_neg _).trans_lt (Real.abs_tanh_lt_one ψ)) • v) =
+      Real.exp (-ψ) * (minkowskiAxis i).minus v := by
+  rw [minkowskiAxis_minus_boost, Real.artanh_neg_eq_neg_artanh, Real.artanh_tanh]
+
+/-- **A boost of rapidity `ψ` along the axis leaves the transverse part unchanged.** -/
+theorem minkowskiAxis_transverseProj_boost_neg_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) :
+    (minkowskiAxis i).transverseProj
+        (LorentzGroup.boost i (-Real.tanh ψ) ((abs_neg _).trans_lt (Real.abs_tanh_lt_one ψ)) • v) =
+      (minkowskiAxis i).transverseProj v :=
+  minkowskiAxis_transverseProj_boost i _ v
 
 /-! ### The transverse antisymmetric tensor -/
 
@@ -535,14 +568,12 @@ theorem rapidity_single_eq_half_log_minkowskiAxis {d : ℕ} (i : Fin d) {v : Vec
     (hv : 0 < (minkowskiAxis i).plus v * (minkowskiAxis i).minus v) :
     v.rapidity (EuclideanSpace.single i 1) =
       1 / 2 * Real.log ((minkowskiAxis i).plus v / (minkowskiAxis i).minus v) := by
-  have hs : (√2) ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hs0 : √2 ≠ 0 := by positivity
   rw [minkowskiAxis_plus_apply, minkowskiAxis_minus_apply] at hv ⊢
   -- `v⁺ v⁻ = ((v⁰)² - (vⁱ)²) / 2`, so `v` is inside the light cone along the axis
   have hprod : (v.timeComponent + v.spatialPart i) / √2 * ((v.timeComponent - v.spatialPart i) / √2)
       = (v.timeComponent ^ 2 - v.spatialPart i ^ 2) / 2 := by
-    field_simp
-    rw [hs]
+    rw [div_mul_div_comm, Real.mul_self_sqrt zero_le_two]
     ring
   have hlt : |v.spatialPart i| < |v.timeComponent| := sq_lt_sq.1 (by nlinarith)
   rw [rapidity_eq_half_log (by simpa [EuclideanSpace.inner_single_right] using hlt)]
