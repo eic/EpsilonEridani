@@ -123,7 +123,7 @@ theorem genKtBeamDist_smul (p c : ℝ) (a : V) :
 
 /-- For `p > 0` the beam distance of a soft momentum vanishes in the limit. -/
 theorem tendsto_genKtBeamDist_nhds_zero [TopologicalSpace V] [IsModuleTopology ℝ V]
-    [Module.Finite ℝ V] {p : ℝ} (hp : 0 < p) : Tendsto (F.genKtBeamDist p) (𝓝 0) (𝓝 0) := by
+    {p : ℝ} (hp : 0 < p) : Tendsto (F.genKtBeamDist p) (𝓝 0) (𝓝 0) := by
   have hE := IsModuleTopology.continuous_of_linearMap F.energy
   have h : Tendsto (fun a => (F.energy a ^ 2) ^ p) (𝓝 0) (𝓝 ((F.energy 0 ^ 2) ^ p)) :=
     (Real.continuousAt_rpow_const _ p (Or.inr hp.le)).tendsto.comp ((hE.pow 2).tendsto (0 : V))
@@ -186,7 +186,7 @@ theorem genKtDist_smul_right_self (p R : ℝ) {a : V} (ha : F.spatialNorm a ≠ 
 /-- For `p > 0` the pair distance of a soft momentum from any fixed momentum vanishes in the
 limit. -/
 theorem tendsto_genKtDist_nhds_zero_left [TopologicalSpace V] [IsModuleTopology ℝ V]
-    [Module.Finite ℝ V] {p : ℝ} (hp : 0 < p) (R : ℝ) (b : V) :
+    {p : ℝ} (hp : 0 < p) (R : ℝ) (b : V) :
     Tendsto (fun a => F.genKtDist p R a b) (𝓝 0) (𝓝 0) := by
   have h := (F.tendsto_genKtBeamDist_nhds_zero hp).mul_const (Real.pi ^ 2 / R ^ 2)
   rw [zero_mul] at h
