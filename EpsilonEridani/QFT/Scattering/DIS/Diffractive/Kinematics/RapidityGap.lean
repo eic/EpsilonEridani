@@ -28,7 +28,9 @@ the sign of every rapidity, which reflects the set of rapidities.
 For a finite nonempty final state the gap is well defined in the strong sense that it is
 attained: two particles have rapidities `y₁ ≤ y₂` with no particle strictly between them and
 `y₂ - y₁` equal to the gap (`exists_rapidityGap_eq`), and no interval of rapidity between two
-particles that is free of particles is longer (`sub_le_rapidityGap_of_disjoint`).
+particles that is free of particles is longer (`sub_le_rapidityGap_of_disjoint`). Conversely, a
+nonnegative bound on the particle-free intervals between two particles bounds the gap, for any
+final state (`rapidityGap_le`).
 
 Along a coordinate axis `i`, rapidity is additive under boosts along that axis
 (`Lorentz.Vector.rapidity_boost_single`), so such a boost shifts every rapidity along the axis by
@@ -139,6 +141,20 @@ theorem sub_le_rapidityGap_of_disjoint [Finite ι] {Λ : LorentzGroup d}
     (h : ∀ l, (Λ • p l).rapidity n ∉ Ioo a b) : b - a ≤ rapidityGap p Λ n :=
   sub_le_maxGap_of_disjoint (finite_range _) ⟨j, rfl⟩ ⟨k, rfl⟩ hj hk
     (Set.disjoint_left.2 <| by rintro _ hy ⟨l, rfl⟩; exact h l hy)
+
+/-- **An upper bound on the rapidity gap.** If every particle-free interval of rapidity whose
+endpoints are the rapidities `y_j ≤ y_k` of two particles has length at most `c`, then so does the
+rapidity gap, provided `0 ≤ c`: this covers the empty final state, whose gap is `0`. No finiteness
+is needed. -/
+theorem rapidityGap_le {Λ : LorentzGroup d} {n : EuclideanSpace ℝ (Fin d)}
+    {p : ι → Lorentz.Vector d} {c : ℝ}
+    (h : ∀ j k, (Λ • p j).rapidity n ≤ (Λ • p k).rapidity n →
+      (∀ l, (Λ • p l).rapidity n ∉ Ioo ((Λ • p j).rapidity n) ((Λ • p k).rapidity n)) →
+      (Λ • p k).rapidity n - (Λ • p j).rapidity n ≤ c)
+    (hc : 0 ≤ c) : rapidityGap p Λ n ≤ c := by
+  refine maxGap_le (fun δ hδ => ?_) hc
+  obtain ⟨_, ⟨j, rfl⟩, _, ⟨k, rfl⟩, hjk, hd, rfl⟩ := mem_gapLengths.1 hδ
+  exact h j k hjk fun l hl => Set.disjoint_left.1 hd hl ⟨l, rfl⟩
 
 /-- **The rapidity gap is invariant under boosts along the axis.** Composing the frame `Λ` with a
 boost of speed `β`, `|β| < 1`, along the coordinate axis `i` does not change the rapidity gap
