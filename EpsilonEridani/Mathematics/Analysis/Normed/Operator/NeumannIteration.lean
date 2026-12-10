@@ -18,9 +18,10 @@ kind `x + C x = y` is solved by iterating the affine map `x ↦ y - C x`, starti
 `x₀ = y`, `xₙ₊₁ = y - C xₙ`.
 
 The `n`-th iterate is the `n`-th partial sum `∑ k ≤ n, (-C)ᵏ y` of the Neumann series of
-`(1 + C)⁻¹ y`. When `‖C‖ < 1` the step map is a contraction with constant `‖C‖`, its unique fixed
-point is the solution of the equation, and the iterates converge to it at the geometric rate
-`‖C‖ⁿ⁺¹ ‖y‖ / (1 - ‖C‖)`.
+`(1 + C)⁻¹ y`. When `‖C‖ < 1` the step map is a contraction with constant `‖C‖`. Whenever the
+equation has a solution, the iterates converge to it at the geometric rate
+`‖C‖ⁿ⁺¹ ‖y‖ / (1 - ‖C‖)`. When moreover `E` is complete, the unique fixed point of the step map
+exists, is the solution of the equation, and equals `Ring.inverse (1 + C) y`.
 
 This is the "correct the data, re-extract, repeat" scheme by which a Born cross section `x` is
 recovered from an observed one `y = (1 + C) x` when the radiative-correction operator is a small
@@ -48,11 +49,12 @@ The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inver
 - `ContinuousLinearMap.contractingWith_sub_apply`: `x ↦ y - C x` is a contraction with constant
   `‖C‖` when `‖C‖ < 1`.
 - `ContinuousLinearMap.inverse_one_add_apply_add_apply`: `Ring.inverse (1 + C) y` solves the
-  equation when `‖C‖ < 1`.
-- `ContinuousLinearMap.fixedPoint_sub_apply_eq_inverse_apply`: the fixed point of the contraction
-  is `Ring.inverse (1 + C) y`, the image of `y` under the inverse operator.
-- `ContinuousLinearMap.tendsto_iterate_sub_apply`: the iteration converges to that fixed point
-  from every starting point.
+  equation when `‖C‖ < 1`, if geometric series of operators on `E` are summable (e.g. `E`
+  complete).
+- `ContinuousLinearMap.fixedPoint_sub_apply_eq_inverse_apply`: for complete `E`, the fixed point
+  of the contraction is `Ring.inverse (1 + C) y`, the image of `y` under the inverse operator.
+- `ContinuousLinearMap.tendsto_iterate_sub_apply`: for complete `E`, the iteration converges to
+  that fixed point from every starting point.
 
 ## References
 
@@ -76,6 +78,10 @@ def neumannIterate (C : E →L[𝕜] E) (y : E) (n : ℕ) : E :=
 
 variable (C : E →L[𝕜] E) (y : E)
 
+/-- The Neumann iterate is the `n`-th iterate of the step map `x ↦ y - C x` applied to `y`. -/
+theorem neumannIterate_def (n : ℕ) : C.neumannIterate y n = (fun x ↦ y - C x)^[n] y :=
+  (rfl)
+
 @[simp]
 theorem neumannIterate_zero : C.neumannIterate y 0 = y :=
   (rfl)
@@ -83,7 +89,7 @@ theorem neumannIterate_zero : C.neumannIterate y 0 = y :=
 @[simp]
 theorem neumannIterate_succ (n : ℕ) :
     C.neumannIterate y (n + 1) = y - C (C.neumannIterate y n) := by
-  rw [neumannIterate, neumannIterate, Function.iterate_succ_apply']
+  rw [neumannIterate_def, neumannIterate_def, Function.iterate_succ_apply']
 
 /-- The Neumann iterates are the partial sums of the Neumann series of `(1 + C)⁻¹ y`. -/
 theorem neumannIterate_eq_sum (n : ℕ) :
@@ -91,11 +97,7 @@ theorem neumannIterate_eq_sum (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [neumannIterate_succ, ih, Finset.sum_range_succ' _ (n + 1), map_sum, pow_zero,
-      one_apply_eq_self, sub_eq_neg_add, ← Finset.sum_neg_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [pow_succ', mul_apply_eq_comp, _root_.neg_apply]
+    simp [ih, Finset.sum_range_succ' _ (n + 1), pow_succ', Finset.sum_neg_distrib, sub_eq_neg_add]
 
 /-- A point is fixed by the step map `x ↦ y - C x` exactly when it solves `x + C x = y`. -/
 theorem isFixedPt_sub_apply_iff {x : E} :
@@ -114,18 +116,25 @@ theorem neumannIterate_sub_eq {x : E} (hx : x + C x = y) (n : ℕ) :
     have h : C.neumannIterate y (n + 1) - x = -C (C.neumannIterate y n - x) := by
       rw [neumannIterate_succ, map_sub, ← hx]
       abel
-    rw [h, ih, pow_succ' (-C) (n + 1), mul_apply_eq_comp, _root_.neg_apply, map_neg]
+    rw [h, ih]
+    simp [pow_succ']
+
+variable (y) in
+/-- If `‖C‖ < 1`, the step map `x ↦ y - C x` of the Neumann iteration is a contraction with
+constant `‖C‖`. -/
+theorem contractingWith_sub_apply (hC : ‖C‖ < 1) :
+    ContractingWith ‖C‖₊ (fun x ↦ y - C x) := by
+  refine ⟨by exact_mod_cast hC, LipschitzWith.of_dist_le_mul fun a b ↦ ?_⟩
+  simpa [dist_eq_norm, ← map_sub, norm_sub_rev] using C.le_opNorm (b - a)
 
 /-- The a priori bound for the equation of the second kind: if `‖C‖ ≤ q < 1`, every solution of
 `x + C x = y` satisfies `‖x‖ ≤ ‖y‖ / (1 - q)`. In particular the solution is unique. -/
 theorem norm_le_div_of_add_apply_eq {q : ℝ} (hC : ‖C‖ ≤ q) (hq : q < 1) {x : E}
     (hx : x + C x = y) : ‖x‖ ≤ ‖y‖ / (1 - q) := by
-  rw [le_div_iff₀ (sub_pos.mpr hq)]
-  have hxy : x = y - C x := eq_sub_of_add_eq hx
-  have h₁ : ‖x‖ ≤ ‖y‖ + ‖C x‖ := (congrArg norm hxy).trans_le (norm_sub_le _ _)
-  have h₂ : ‖C x‖ ≤ q * ‖x‖ :=
-    (C.le_opNorm x).trans (mul_le_mul_of_nonneg_right hC (norm_nonneg x))
-  nlinarith
+  have h : ‖x‖ ≤ ‖y‖ / (1 - ‖C‖) := by
+    simpa using (contractingWith_sub_apply y (hC.trans_lt hq)).dist_le_of_fixedPoint 0
+      ((isFixedPt_sub_apply_iff C y).mpr hx)
+  exact h.trans (div_le_div_of_nonneg_left (norm_nonneg y) (sub_pos.mpr hq) (sub_le_sub_left hC 1))
 
 /-- The geometric error bound of the Neumann iteration: if `‖C‖ ≤ q < 1` and `x + C x = y`, then
 `‖C.neumannIterate y n - x‖ ≤ q ^ (n + 1) / (1 - q) * ‖y‖`. -/
@@ -151,15 +160,6 @@ theorem tendsto_neumannIterate (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y) :
     simpa only [Function.comp_apply, zero_div, zero_mul] using h
   exact squeeze_zero (fun n ↦ norm_nonneg _)
     (fun n ↦ norm_neumannIterate_sub_le le_rfl hC hx n) hlim
-
-variable (y) in
-/-- If `‖C‖ < 1`, the step map `x ↦ y - C x` of the Neumann iteration is a contraction with
-constant `‖C‖`. -/
-theorem contractingWith_sub_apply (hC : ‖C‖ < 1) :
-    ContractingWith ‖C‖₊ (fun x ↦ y - C x) := by
-  refine ⟨by exact_mod_cast hC, LipschitzWith.of_dist_le_mul fun a b ↦ ?_⟩
-  rw [dist_eq_norm, sub_sub_sub_cancel_left, ← map_sub, coe_nnNorm, dist_comm, dist_eq_norm]
-  exact C.le_opNorm _
 
 variable (y) in
 /-- If `‖C‖ < 1` and geometric series of operators on `E` are summable (for instance, if `E` is a
