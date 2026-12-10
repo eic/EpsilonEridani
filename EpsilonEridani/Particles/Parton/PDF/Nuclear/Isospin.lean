@@ -36,7 +36,7 @@ For an isoscalar nucleus it can fail to: a shift by any `g` with `g ∘ τ = -g`
 (`IsospinDecomposition.boundIsospinSymmetry_shift_of_isIsoscalar`). Under it:
 
 * the isospin-even combination `f_i^A + f_{τ i}^A` is the bound proton's, whatever `Z` and `N`;
-* the isospin-odd combination is the bound proton's, diluted by the neutron excess:
+* the isospin-odd combination is the bound proton's, diluted by the proton excess:
   `f_i^A - f_{τ i}^A = ((Z - N) / A) (f_i^{p/A} - f_{τ i}^{p/A})`;
 * hence for an isoscalar nucleus the up and down densities coincide and the isovector combination
   vanishes, and conversely they coincide only if the nucleus is isoscalar or the bound proton
@@ -353,7 +353,7 @@ theorem perNucleon_add_perNucleon_of_boundIsospinSymmetry (h : d.BoundIsospinSym
   field_simp
   ring
 
-/-- **The isospin-odd combination is the bound proton's, diluted by the neutron excess.** Under
+/-- **The isospin-odd combination is the bound proton's, diluted by the proton excess.** Under
 bound isospin symmetry for an involution `τ`,
 `f_i^A - f_{τ i}^A = ((Z - N) / A) (f_i^{p/A} - f_{τ i}^{p/A})`. -/
 theorem perNucleon_sub_perNucleon_of_boundIsospinSymmetry (h : d.BoundIsospinSymmetry τ)

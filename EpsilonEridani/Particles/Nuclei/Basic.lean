@@ -131,7 +131,7 @@ theorem isIsoscalar_iff_cast_protonNumber_eq_cast_neutronNumber {α : Type*}
     nuc.IsIsoscalar ↔ (nuc.protonNumber : α) = nuc.neutronNumber := by
   rw [isIsoscalar_iff_protonNumber_eq_neutronNumber, Nat.cast_inj]
 
-/-- A nucleus that is not isoscalar has a nonzero neutron excess `Z - N` in any
+/-- A nucleus that is not isoscalar has a nonzero proton excess `Z - N` in any
 characteristic-zero additive group, for instance as a real number. -/
 lemma cast_protonNumber_sub_cast_neutronNumber_ne_zero {α : Type*} [AddGroupWithOne α]
     [CharZero α] (h : ¬nuc.IsIsoscalar) : (nuc.protonNumber : α) - nuc.neutronNumber ≠ 0 :=
