@@ -53,7 +53,7 @@ The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inver
   `n`-th iterate against a solution `x` is `(-C) ^ n (x₀ - x)`.
 - `ContinuousLinearMap.tendsto_iterate_sub_apply_of_add_apply_eq`: for `‖C‖ < 1`, the iteration
   converges to any solution from every starting point, with no completeness assumed;
-  `ContinuousLinearMap.tendsto_neumannIterate` is the case of the start `y`.
+  `ContinuousLinearMap.tendsto_neumannIterate_of_add_apply_eq` is the case of the start `y`.
 - `ContinuousLinearMap.contractingWith_sub_apply`: `x ↦ y - C x` is a contraction with constant
   `‖C‖` when `‖C‖ < 1`.
 - `ContinuousLinearMap.ringInverse_one_add_apply_add_apply`: `Ring.inverse (1 + C) y` solves the
@@ -61,9 +61,9 @@ The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inver
   complete).
 - `ContinuousLinearMap.fixedPoint_sub_apply_eq_ringInverse_apply`: for complete `E`, the fixed
   point of the contraction is `Ring.inverse (1 + C) y`, the image of `y` under the inverse operator.
-- `ContinuousLinearMap.tendsto_iterate_sub_apply`: if geometric series of operators on `E` are
-  summable, the iteration converges to `Ring.inverse (1 + C) y` from every starting point;
-  `ContinuousLinearMap.tendsto_neumannIterate_ringInverse` is the case of the start `y`.
+- `ContinuousLinearMap.tendsto_iterate_sub_apply_ringInverse`: if geometric series of operators
+  on `E` are summable, the iteration converges to `Ring.inverse (1 + C) y` from every starting
+  point; `ContinuousLinearMap.tendsto_neumannIterate_ringInverse` is the case of the start `y`.
 
 ## References
 
@@ -123,7 +123,7 @@ theorem iterate_sub_apply_sub_eq {x : E} (hx : x + C x = y) (x₀ : E) (n : ℕ)
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply', pow_succ', mul_apply_eq_comp, ← ih]
+    simp only [Function.iterate_succ_apply', pow_succ', mul_apply_eq_comp, ← ih]
     simp only [_root_.neg_apply, map_sub]
     abel
 
@@ -131,8 +131,8 @@ theorem iterate_sub_apply_sub_eq {x : E} (hx : x + C x = y) (x₀ : E) (n : ℕ)
 `-(-C) ^ (n + 1) x`. -/
 theorem neumannIterate_sub_eq {x : E} (hx : x + C x = y) (n : ℕ) :
     C.neumannIterate y n - x = -(((-C) ^ (n + 1)) x) := by
-  rw [neumannIterate_def, iterate_sub_apply_sub_eq hx, ← hx, add_sub_cancel_left]
-  simp [pow_succ, mul_apply_eq_comp]
+  subst hx
+  simp [neumannIterate_def, iterate_sub_apply_sub_eq rfl, pow_succ, mul_apply_eq_comp]
 
 variable (y) in
 /-- Consecutive Neumann iterates differ by the next term `(-C) ^ (n + 1) y` of the Neumann
@@ -142,6 +142,12 @@ theorem neumannIterate_succ_sub (n : ℕ) :
   rw [neumannIterate_eq_sum, neumannIterate_eq_sum, Finset.sum_range_succ]
   abel
 
+/-- The operator-norm bound `‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1)` from `‖C‖ ≤ q`. -/
+private theorem norm_neg_pow_succ_le {q : ℝ} (hC : ‖C‖ ≤ q) (n : ℕ) :
+    ‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1) :=
+  (norm_pow_le' (-C) n.succ_pos).trans
+    (pow_le_pow_left₀ (norm_nonneg _) ((norm_neg C).trans_le hC) _)
+
 variable (y) in
 /-- The geometric bound on successive Neumann iterates: if `‖C‖ ≤ q`, then
 `‖C.neumannIterate y (n + 1) - C.neumannIterate y n‖ ≤ q ^ (n + 1) * ‖y‖`. This needs neither a
@@ -149,8 +155,8 @@ solution of the equation nor completeness. -/
 theorem norm_neumannIterate_succ_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (n : ℕ) :
     ‖C.neumannIterate y (n + 1) - C.neumannIterate y n‖ ≤ q ^ (n + 1) * ‖y‖ := by
   rw [neumannIterate_succ_sub]
-  exact (le_opNorm _ _).trans <| mul_le_mul_of_nonneg_right ((norm_pow_le' (-C) n.succ_pos).trans
-    (pow_le_pow_left₀ (norm_nonneg _) ((norm_neg C).trans_le hC) _)) (norm_nonneg _)
+  exact (le_opNorm _ _).trans
+    (mul_le_mul_of_nonneg_right (norm_neg_pow_succ_le hC n) (norm_nonneg _))
 
 variable (y) in
 /-- If `‖C‖ < 1`, the step map `x ↦ y - C x` of the Neumann iteration is a contraction with
@@ -178,9 +184,8 @@ theorem norm_neumannIterate_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (hq : q < 1) {
   rw [neumannIterate_sub_eq hx, norm_neg]
   calc ‖((-C) ^ (n + 1)) x‖ ≤ ‖(-C) ^ (n + 1)‖ * ‖x‖ := le_opNorm _ _
     _ ≤ q ^ (n + 1) * (‖y‖ / (1 - q)) :=
-      mul_le_mul ((norm_pow_le' (-C) n.succ_pos).trans
-          (pow_le_pow_left₀ (norm_nonneg _) ((norm_neg C).trans_le hC) _))
-        (norm_le_div_of_add_apply_eq hC hq hx) (norm_nonneg _) (by positivity)
+      mul_le_mul (norm_neg_pow_succ_le hC n) (norm_le_div_of_add_apply_eq hC hq hx)
+        (norm_nonneg _) (by positivity)
     _ = q ^ (n + 1) / (1 - q) * ‖y‖ := by ring
 
 /-- If `‖C‖ < 1`, the iteration `z ↦ y - C z` converges from every starting point to any solution
@@ -188,13 +193,13 @@ of `x + C x = y`. This needs no completeness. -/
 theorem tendsto_iterate_sub_apply_of_add_apply_eq (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y)
     (x₀ : E) : Tendsto (fun n ↦ (fun z ↦ y - C z)^[n] x₀) atTop (𝓝 x) := by
   have hpow := tendsto_pow_atTop_nhds_zero_of_norm_lt_one (x := -C) (by simpa using hC)
-  have h := (((apply 𝕜 E (x₀ - x)).continuous.tendsto 0).comp hpow).const_add x
-  rw [map_zero, add_zero] at h
-  refine h.congr fun n ↦ ?_
-  rw [Function.comp_apply, apply_apply, ← iterate_sub_apply_sub_eq hx, add_sub_cancel]
+  rw [← tendsto_sub_nhds_zero_iff]
+  simp_rw [iterate_sub_apply_sub_eq hx]
+  simpa only [map_zero, Function.comp_def, apply_apply] using
+    ((apply 𝕜 E (x₀ - x)).continuous.tendsto 0).comp hpow
 
 /-- If `‖C‖ < 1`, the Neumann iterates converge to any solution of `x + C x = y`. -/
-theorem tendsto_neumannIterate (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y) :
+theorem tendsto_neumannIterate_of_add_apply_eq (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y) :
     Tendsto (C.neumannIterate y) atTop (𝓝 x) := by
   simpa only [← neumannIterate_def] using tendsto_iterate_sub_apply_of_add_apply_eq hC hx y
 
@@ -212,7 +217,8 @@ variable (y) in
 /-- If `‖C‖ < 1` and geometric series of operators on `E` are summable (for instance, if `E` is a
 Banach space), the iteration `x ↦ y - C x` converges to `Ring.inverse (1 + C) y` from every
 starting point. -/
-theorem tendsto_iterate_sub_apply [HasSummableGeomSeries (E →L[𝕜] E)] (hC : ‖C‖ < 1) (x₀ : E) :
+theorem tendsto_iterate_sub_apply_ringInverse [HasSummableGeomSeries (E →L[𝕜] E)] (hC : ‖C‖ < 1)
+    (x₀ : E) :
     Tendsto (fun n ↦ (fun x ↦ y - C x)^[n] x₀) atTop (𝓝 (Ring.inverse (1 + C) y)) :=
   tendsto_iterate_sub_apply_of_add_apply_eq hC (ringInverse_one_add_apply_add_apply y hC) x₀
 
@@ -221,7 +227,7 @@ variable (y) in
 Banach space), the Neumann iterates converge to `Ring.inverse (1 + C) y`. -/
 theorem tendsto_neumannIterate_ringInverse [HasSummableGeomSeries (E →L[𝕜] E)] (hC : ‖C‖ < 1) :
     Tendsto (C.neumannIterate y) atTop (𝓝 (Ring.inverse (1 + C) y)) :=
-  tendsto_neumannIterate hC (ringInverse_one_add_apply_add_apply y hC)
+  tendsto_neumannIterate_of_add_apply_eq hC (ringInverse_one_add_apply_add_apply y hC)
 
 section Complete
 
