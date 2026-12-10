@@ -278,6 +278,18 @@ lemma comap_smul (σ : κ → ι) (c : ℝ) (f : Pdf ι) : comap σ (c • f) = 
   rfl
 
 @[simp]
+lemma comap_zero (σ : κ → ι) : comap σ (0 : Pdf ι) = 0 :=
+  rfl
+
+@[simp]
+lemma comap_neg (σ : κ → ι) (f : Pdf ι) : comap σ (-f) = -comap σ f :=
+  rfl
+
+@[simp]
+lemma comap_sub (σ : κ → ι) (f g : Pdf ι) : comap σ (f - g) = comap σ f - comap σ g :=
+  rfl
+
+@[simp]
 lemma mellinMoment_comap (σ : κ → ι) (f : Pdf ι) (n : ℕ) (k : κ) (Q2 : ℝ) :
     mellinMoment (comap σ f) n k Q2 = mellinMoment f n (σ k) Q2 :=
   mellinMoment_congr (fun _ _ => comap_apply σ f k _ Q2) n

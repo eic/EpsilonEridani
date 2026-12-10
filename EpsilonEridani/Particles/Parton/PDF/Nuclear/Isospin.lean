@@ -32,8 +32,7 @@ index: `Equiv.swap u d` for a density indexed by quark flavour (so that the boun
 indexed by parton species (`PDF.speciesSwapFlavor u d`). For an involution `τ` and a nucleus that
 is not isoscalar it singles out exactly one decomposition
 (`IsospinDecomposition.isospinSymmetric`, `IsospinDecomposition.eq_of_boundIsospinSymmetry`).
-For an isoscalar nucleus it can fail to: a shift by any `g` with `g ∘ τ = -g`, nonzero as soon as
-`τ` moves some parton, preserves it
+For an isoscalar nucleus it can fail to: a shift by any `g` with `g ∘ τ = -g` preserves it
 (`IsospinDecomposition.boundIsospinSymmetry_shift_of_isIsoscalar`). Under it:
 
 * the isospin-even combination `f_i^A + f_{τ i}^A` is the bound proton's, whatever `Z` and `N`;
@@ -270,7 +269,7 @@ theorem shift_injective : Function.Injective d.shift := by
   simp only [shift_boundProton, shift_boundNeutron, add_right_inj, sub_right_inj] at hp hn
   by_cases hZ : nuc.protonNumber = 0
   · have hN : (nuc.neutronNumber : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.2 (nuc.neutronNumber_ne_zero_of_protonNumber_eq_zero hZ)
+      nuc.cast_neutronNumber_ne_zero_of_protonNumber_eq_zero hZ
     exact smul_right_injective _ hN hp
   · exact smul_right_injective _ (Nat.cast_ne_zero.2 hZ) hn
 
@@ -289,7 +288,7 @@ theorem exists_shift_eq (d' : f.IsospinDecomposition) : ∃ g, d.shift g = d' :=
   by_cases hZ : nuc.protonNumber = 0
   · -- Without protons, the bound-neutron densities agree and the shift moves the bound protons.
     have hN : (nuc.neutronNumber : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.2 (nuc.neutronNumber_ne_zero_of_protonNumber_eq_zero hZ)
+      nuc.cast_neutronNumber_ne_zero_of_protonNumber_eq_zero hZ
     refine ⟨(nuc.neutronNumber : ℝ)⁻¹ • (d'.boundProton - d.boundProton), ?_⟩
     ext i x Q2
     · simp only [shift_boundProton, smul_smul, mul_inv_cancel₀ hN, one_smul,
@@ -392,12 +391,11 @@ theorem boundIsospinSymmetry_shift_iff (h : d.BoundIsospinSymmetry τ) {g : Pdf 
     (d.shift g).BoundIsospinSymmetry τ ↔
       -(nuc.protonNumber : ℝ) • g = (nuc.neutronNumber : ℝ) • comap τ g := by
   rw [boundIsospinSymmetry_iff] at h ⊢
-  rw [shift_boundNeutron, shift_boundProton, h, comap_add, comap_smul, sub_eq_add_neg,
-    add_right_inj, neg_smul]
+  simp [h, sub_eq_add_neg, neg_smul]
 
 /-- **Bound isospin symmetry leaves an isoscalar nucleus underdetermined.** For an isoscalar
-nucleus, a shift by any `g` that is odd under `τ`, `g ∘ τ = -g`, preserves bound isospin symmetry;
-such a `g` is nonzero as soon as `τ` moves some parton. -/
+nucleus, a shift by any `g` that is odd under `τ`, `g ∘ τ = -g`, preserves bound isospin
+symmetry. -/
 theorem boundIsospinSymmetry_shift_of_isIsoscalar (h : d.BoundIsospinSymmetry τ)
     (hnuc : nuc.IsIsoscalar) {g : Pdf Flavor} (hg : comap τ g = -g) :
     (d.shift g).BoundIsospinSymmetry τ := by
@@ -417,9 +415,8 @@ theorem eq_of_boundIsospinSymmetry {d' : f.IsospinDecomposition} (hτ : Function
       -(nuc.protonNumber : ℝ) * g i x Q2 = nuc.neutronNumber * g (τ i) x Q2 :=
     congrFun (congrFun (congrFun ((boundIsospinSymmetry_shift_iff h).1 h') i) x) Q2
   have hZN : ((nuc.protonNumber : ℝ) - nuc.neutronNumber) * (nuc.protonNumber + nuc.neutronNumber)
-      ≠ 0 := by
-    refine mul_ne_zero (sub_ne_zero.2 fun hZN => hnuc ?_) (by simp)
-    exact (nuc.isIsoscalar_iff_cast_protonNumber_eq_cast_neutronNumber).2 hZN
+      ≠ 0 :=
+    mul_ne_zero (nuc.cast_protonNumber_sub_cast_neutronNumber_ne_zero hnuc) (by simp)
   have hg0 : g = 0 := by
     funext i x Q2
     have h2 := hg (τ i) x Q2
@@ -441,18 +438,20 @@ def isospinSymmetric (hnuc : ¬nuc.IsIsoscalar) : f.IsospinDecomposition where
     nuc.neutronNumber * f.perNucleon i x Q2) / (nuc.protonNumber - nuc.neutronNumber)
   perNucleon_eq := by
     have hZN : (nuc.protonNumber : ℝ) - nuc.neutronNumber ≠ 0 :=
-      sub_ne_zero.2 (mt (nuc.isIsoscalar_iff_cast_protonNumber_eq_cast_neutronNumber).2 hnuc)
+      nuc.cast_protonNumber_sub_cast_neutronNumber_ne_zero hnuc
     funext i x Q2
     rw [nucleonAverage_apply, eq_div_iff (by simp)]
     field_simp
     simp only [Nucleus.cast_neutronNumber]
     ring
 
+@[simp]
 lemma isospinSymmetric_boundProton_apply (hnuc : ¬nuc.IsIsoscalar) (i : Flavor) (x Q2 : ℝ) :
     (isospinSymmetric f τ hnuc).boundProton i x Q2 = (nuc.protonNumber * f.perNucleon i x Q2 -
       nuc.neutronNumber * f.perNucleon (τ i) x Q2) / (nuc.protonNumber - nuc.neutronNumber) :=
   (rfl)
 
+@[simp]
 lemma isospinSymmetric_boundNeutron_apply (hnuc : ¬nuc.IsIsoscalar) (i : Flavor) (x Q2 : ℝ) :
     (isospinSymmetric f τ hnuc).boundNeutron i x Q2 = (nuc.protonNumber * f.perNucleon (τ i) x Q2 -
       nuc.neutronNumber * f.perNucleon i x Q2) / (nuc.protonNumber - nuc.neutronNumber) :=
