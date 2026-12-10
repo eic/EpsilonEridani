@@ -10,8 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Mathlib.LinearAlgebra.CrossProduct
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
-import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.EuclideanSpace
-import Mathlib.LinearAlgebra.TensorProduct.Matrix
+import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Matrix
 
 /-!
 # The tensor operator of two spin-`1/2` particles
@@ -156,9 +155,8 @@ theorem tensorOperatorAt_zero : tensorOperatorAt 0 = 0 := by
 /-- The tensor operator is self-adjoint. -/
 theorem isSelfAdjoint_tensorOperatorAt (a : Fin 3 → ℝ) : IsSelfAdjoint (tensorOperatorAt a) := by
   have hσ := LinearMap.isSelfAdjoint_iff'.mp (isSelfAdjoint_toEuclideanLin_vectorMatrix a)
-  have hi (i : Fin 3) : LinearMap.adjoint (toEuclideanLin (pauliMatrix (Sum.inr i))) =
-      toEuclideanLin (pauliMatrix (Sum.inr i)) := by
-    rw [← toEuclideanLin_conjTranspose_eq_adjoint, pauliMatrix_selfAdjoint]
+  have hi (i : Fin 3) := LinearMap.isSelfAdjoint_iff'.mp
+    (isSelfAdjoint_toEuclideanLin_pauliMatrix (Sum.inr i))
   rw [LinearMap.isSelfAdjoint_iff', tensorOperatorAt_def, map_sub, map_smulₛₗ, map_smulₛₗ, map_sum]
   simp only [TensorProduct.adjoint_map, hσ, hi, Complex.conj_ofReal, map_ofNat]
 
@@ -183,8 +181,8 @@ theorem commute_tensorOperatorAt_comm (a : Fin 3 → ℝ) : Commute (tensorOpera
 @[simp]
 theorem tensorOperatorAt_mul_antisymmetrizer (a : Fin 3 → ℝ) :
     tensorOperatorAt a * antisymmetrizer ℂ ℂ² = 0 := by
-  have h := map_toEuclideanLin_mul_one_sub_comm (vectorMatrix a)
-  rw [det_vectorMatrix] at h
+  have h := map_self_mul_one_sub_comm finrank_euclideanSpace_fin (toEuclideanLin (vectorMatrix a))
+  rw [det_toEuclideanLin_vectorMatrix] at h
   rw [tensorOperatorAt_eq_map_sub_smul_comm, antisymmetrizer_def, mul_smul_comm, sub_mul,
     smul_mul_assoc, h]
   simp only [smul_mul_assoc, sub_mul, mul_sub, mul_one, one_mul, comm_mul_comm]
@@ -225,8 +223,9 @@ theorem tensorOperatorAt_mul_self (a : Fin 3 → ℝ) :
   rw [tensorOperatorAt_eq_map_sub_smul_comm, symmetrizer_def]
   set B := map (toEuclideanLin (vectorMatrix a)) (toEuclideanLin (vectorMatrix a))
   have hBP : B * P₁₂ = B + ((a ⬝ᵥ a : ℝ) : ℂ) • (1 - P₁₂) := by
-    have h := map_toEuclideanLin_mul_one_sub_comm (vectorMatrix a)
-    rw [det_vectorMatrix, mul_sub, mul_one] at h
+    have h := map_self_mul_one_sub_comm finrank_euclideanSpace_fin
+      (toEuclideanLin (vectorMatrix a))
+    rw [det_toEuclideanLin_vectorMatrix, mul_sub, mul_one] at h
     linear_combination (norm := module) -h
   have hPB : P₁₂ * B = B * P₁₂ := (commute_map_self_comm _).eq.symm
   have hBB : B * B = _ := tensorProductMap_toEuclideanLin_vectorMatrix_mul_self a a
@@ -318,15 +317,19 @@ does not commute with the tensor operator along the first axis. -/
 theorem exists_not_commute_Jalong_tensor_pauliSpinHalf_tensorOperatorAt :
     ∃ a b : Fin 3 → ℝ,
       ¬ Commute ((tensor pauliSpinHalf pauliSpinHalf).Jalong b) (tensorOperatorAt a) := by
-  refine ⟨![1, 0, 0], ![0, 0, 1], fun h ↦ ?_⟩
-  have h' := Jalong_tensor_pauliSpinHalf_tensorOperatorAt_commutator ![1, 0, 0] ![0, 0, 1]
-  rw [h.eq, sub_self] at h'
+  refine ⟨Pi.single 0 1, Pi.single 2 1, fun h ↦ ?_⟩
+  have h' := Jalong_tensor_pauliSpinHalf_tensorOperatorAt_commutator (Pi.single 0 1)
+    (Pi.single 2 1)
+  have hc : (Pi.single 2 1 : Fin 3 → ℝ) ⨯₃ Pi.single 0 1 = Pi.single 1 1 := by
+    ext i
+    fin_cases i <;> simp [cross_apply]
+  rw [h.eq, sub_self, hc] at h'
   -- Compare the entries `((1, 1), (0, 0))` of both sides in the product basis.
   let b := (EuclideanSpace.basisFun (Fin 2) ℂ).toBasis
   have := congrFun (congrFun
     (congrArg (LinearMap.toMatrix (b.tensorProduct b) (b.tensorProduct b)) h') (1, 1)) (0, 0)
-  simp only [map_zero, map_smul, map_add, TensorProduct.toMatrix_map,
-    toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin, b] at this
-  simp [vectorMatrix, Fin.sum_univ_three, pauliMatrix, cross_apply] at this
+  simp only [map_zero, map_smul, map_add, b, TensorProduct.toMatrix_map_toEuclideanLin,
+    vectorMatrix_single] at this
+  simp [pauliMatrix] at this
 
 end EpsilonEridani.QuantumMechanics.SpinHalf

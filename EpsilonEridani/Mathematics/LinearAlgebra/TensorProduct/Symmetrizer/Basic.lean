@@ -11,8 +11,10 @@ public import Mathlib.RingTheory.Idempotents
 public import TauCeti.LinearAlgebra.TensorProduct.Symmetric
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
 public import Mathlib.RingTheory.TensorProduct.Finite
+public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Projection
+import Mathlib.LinearAlgebra.TensorProduct.Matrix
 
 /-!
 # The symmetrizer and antisymmetrizer on a tensor square
@@ -36,7 +38,9 @@ under it; this is the form in which an element of a Lie algebra acting on `M` ac
 square. For `M` finite free of rank `n`, the trace of the exchange operator is `n`, and the traces
 of the symmetrizer and the antisymmetrizer are `n (n + 1) / 2` and `n (n - 1) / 2` as elements of
 `R`. Over a field of characteristic zero these traces are the dimensions of the symmetric and
-antisymmetric parts; that rank statement is not formalised here.
+antisymmetric parts; that rank statement is not formalised here. For `M` free of rank two, the
+tensor square `f ⊗ f` of an endomorphism acts on the image of `1 - P`, the antisymmetric part, by
+the determinant of `f`.
 
 ## Main definitions
 
@@ -66,6 +70,7 @@ antisymmetric parts; that rank statement is not formalised here.
 * `TensorProduct.commute_antisymmetrizer_of_commute_comm`,
   `TensorProduct.commute_symmetrizer_of_commute_comm`: an endomorphism of `M ⊗[R] M` commuting
   with the exchange commutes with the two projectors.
+* `TensorProduct.map_self_mul_one_sub_comm`: in rank two, `(f ⊗ f) (1 - P) = det f (1 - P)`.
 -/
 
 public section
@@ -359,5 +364,33 @@ theorem commute_rTensor_add_lTensor_symmetrizer (f : Module.End R M) :
   commute_symmetrizer_of_commute_comm (commute_rTensor_add_lTensor_comm f)
 
 end Projectors
+
+/-! ### The tensor square in rank two -/
+
+variable {R M}
+
+/-- On the tensor square of a free module of rank two, the tensor square `f ⊗ f` of an
+endomorphism `f` acts on the image of `1 - P` by the determinant of `f`:
+`(f ⊗ f) (1 - P) = det f (1 - P)`, where `P` exchanges the two factors. -/
+theorem map_self_mul_one_sub_comm [Module.Free R M] [Module.Finite R M]
+    (h : Module.finrank R M = 2) (f : Module.End R M) :
+    map f f * (1 - (TensorProduct.comm R M M).toLinearMap) =
+      LinearMap.det f • (1 - (TensorProduct.comm R M M).toLinearMap) := by
+  -- `Module.finBasisOfFinrankEq` needs `StrongRankCondition R`, which `Nontrivial R` supplies;
+  -- over a trivial ring `M` is zero, so it does not have rank two.
+  cases subsingleton_or_nontrivial R
+  · have := Module.subsingleton R M
+    simp at h
+  -- Compare the matrices of both sides in the product basis `eₐ ⊗ e_b`: each entry is `0` or
+  -- `± det f` written out by `Matrix.det_fin_two`.
+  let b := Module.finBasisOfFinrankEq R M h
+  rw [← LinearMap.det_toMatrix b]
+  apply (LinearMap.toMatrix (b.tensorProduct b) (b.tensorProduct b)).injective
+  simp only [LinearMap.toMatrix_mul, map_smul, map_sub, LinearMap.toMatrix_one, toMatrix_comm,
+    toMatrix_map]
+  ext ⟨α, α'⟩ ⟨β, β'⟩
+  fin_cases α <;> fin_cases α' <;> fin_cases β <;> fin_cases β' <;>
+    simp [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply, Matrix.det_fin_two,
+      -LinearMap.det_toMatrix] <;> ring
 
 end TensorProduct

@@ -7,7 +7,7 @@ module
 
 public import PhyslibAlpha.Relativity.PauliMatrices.SelfAdjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.LinearAlgebra.TensorProduct.Matrix
+import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Matrix
 
 /-!
 # The spatial Pauli matrices: completeness and the exchange identity
@@ -76,7 +76,7 @@ theorem sum_tensorProductMap_toEuclideanLin_pauliMatrix_inr :
   let b := (EuclideanSpace.basisFun (Fin 2) ℂ).toBasis
   apply (LinearMap.toMatrix (b.tensorProduct b) (b.tensorProduct b)).injective
   simp only [map_sum, map_sub, map_smul, LinearMap.toMatrix_one, TensorProduct.toMatrix_comm,
-    TensorProduct.toMatrix_map, toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin, b]
+    b, TensorProduct.toMatrix_map_toEuclideanLin]
   ext ⟨α, α'⟩ ⟨β, β'⟩
   simp only [Matrix.sum_apply, kroneckerMap_apply,
     sum_pauliMatrix_inr_apply_mul_pauliMatrix_inr_apply, Matrix.sub_apply, Matrix.smul_apply,
