@@ -111,8 +111,8 @@ private theorem geomSum_apply_eq {g : WithConv (C →ₗ[R] A)}
   induction N, hN using Nat.le_induction with
   | base => rfl
   | succ N hN ih =>
-    rw [sum_range_succ, ofConv_add, LinearMap.add_apply, ih,
-      LinearMap.mem_ker.mp (piece_le_ker_convPow G hΔ hg (by omega) hx), add_zero]
+    simpa [sum_range_succ,
+      LinearMap.mem_ker.mp (piece_le_ker_convPow G hΔ hg (k := N) (by omega) hx)] using ih
 
 omit hΔ in
 /-- In the convolution ring, if `a` and `b` both send `x` to `0`, then `a + (1 - b)` sends `x` to
@@ -121,16 +121,17 @@ the value of the convolution unit. This is the partial-sum identity
 private theorem ofConv_apply_add_one_sub_eq_one {a b : WithConv (C →ₗ[R] A)} {x : C}
     (ha : a.ofConv x = 0) (hb : b.ofConv x = 0) :
     (a + (1 - b)).ofConv x = (1 : WithConv (C →ₗ[R] A)).ofConv x := by
-  rw [ofConv_add, LinearMap.add_apply, ofConv_sub, LinearMap.sub_apply, ha, zero_add, hb,
-    sub_zero]
+  simp [ha, hb]
 
 /-- The two-sided convolution inverse of a map agreeing with the convolution unit on the
 degree-zero piece, assembled degree by degree from truncated geometric series. -/
 private theorem exists_convInverse {g : WithConv (C →ₗ[R] A)}
-    (hg : G.piece 0 ≤ LinearMap.ker (1 - g).ofConv) :
+    (hg₀ : Set.EqOn g.ofConv (1 : WithConv (C →ₗ[R] A)).ofConv (G.piece 0)) :
     ∃ T : WithConv (C →ₗ[R] A), T * g = 1 ∧ g * T = 1 ∧
       ∀ n, ∀ x ∈ G.piece n, T.ofConv x = (∑ k ∈ range (n + 1), (1 - g) ^ k).ofConv x := by
   classical
+  have hg : G.piece 0 ≤ LinearMap.ker (1 - g).ofConv := fun x hx => by
+    simp [LinearMap.mem_ker, hg₀ hx]
   let s : ℕ → WithConv (C →ₗ[R] A) := fun N => ∑ k ∈ range N, (1 - g) ^ k
   let T : C →ₗ[R] A :=
     DirectSum.toModule R ℕ A (fun n => (s (n + 1)).ofConv ∘ₗ (G.piece n).subtype) ∘ₗ
@@ -170,8 +171,7 @@ private theorem exists_convInverse {g : WithConv (C →ₗ[R] A)}
 the convolution unit `η ∘ ε` on the degree-zero piece is a unit of the convolution ring. -/
 theorem isUnit_of_eqOn_piece_zero {g : WithConv (C →ₗ[R] A)}
     (hg : Set.EqOn g.ofConv (1 : WithConv (C →ₗ[R] A)).ofConv (G.piece 0)) : IsUnit g := by
-  obtain ⟨T, hTg, hgT, -⟩ := exists_convInverse G hΔ (g := g) fun x hx => by
-    simp [LinearMap.mem_ker, hg hx]
+  obtain ⟨T, hTg, hgT, -⟩ := exists_convInverse G hΔ hg
   exact ⟨⟨g, T, hgT, hTg⟩, rfl⟩
 
 /-- For a coalgebra whose comultiplication preserves an `ℕ`-grading, the convolution inverse of a
@@ -181,8 +181,7 @@ theorem ofConv_apply_eq_sum_of_convMul_eq_one_of_mem_piece {g h : WithConv (C �
     (hg : Set.EqOn g.ofConv (1 : WithConv (C →ₗ[R] A)).ofConv (G.piece 0)) (hhg : h * g = 1)
     {n : ℕ} {x : C} (hx : x ∈ G.piece n) :
     h.ofConv x = (∑ k ∈ range (n + 1), (1 - g) ^ k).ofConv x := by
-  obtain ⟨T, -, hgT, hT⟩ := exists_convInverse G hΔ (g := g) fun x hx => by
-    simp [LinearMap.mem_ker, hg hx]
+  obtain ⟨T, -, hgT, hT⟩ := exists_convInverse G hΔ hg
   rw [left_inv_eq_right_inv hhg hgT, hT n x hx]
 
 end Filtration
