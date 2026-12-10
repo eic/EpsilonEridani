@@ -102,7 +102,7 @@ theorem neumannIterate_eq_sum (n : ℕ) :
 /-- A point is fixed by the step map `x ↦ y - C x` exactly when it solves `x + C x = y`. -/
 theorem isFixedPt_sub_apply_iff {x : E} :
     Function.IsFixedPt (fun x ↦ y - C x) x ↔ x + C x = y := by
-  rw [Function.IsFixedPt, sub_eq_iff_eq_add, add_comm, eq_comm]
+  rw [Function.IsFixedPt, sub_eq_iff_eq_add, eq_comm]
 
 variable {C y}
 
@@ -110,11 +110,13 @@ variable {C y}
 `-(-C) ^ (n + 1) x`. -/
 theorem neumannIterate_sub_eq {x : E} (hx : x + C x = y) (n : ℕ) :
     C.neumannIterate y n - x = -(((-C) ^ (n + 1)) x) := by
+  subst hx
   induction n with
-  | zero => simp [← hx]
+  | zero => simp
   | succ n ih =>
-    have h : C.neumannIterate y (n + 1) - x = -C (C.neumannIterate y n - x) := by
-      rw [neumannIterate_succ, map_sub, ← hx]
+    have h : C.neumannIterate (x + C x) (n + 1) - x =
+        -C (C.neumannIterate (x + C x) n - x) := by
+      rw [neumannIterate_succ, map_sub]
       abel
     rw [h, ih]
     simp [pow_succ']
@@ -145,10 +147,11 @@ theorem norm_neumannIterate_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (hq : q < 1) {
   have hpow : ‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1) :=
     (norm_pow_le' (-C) n.succ_pos).trans
       (pow_le_pow_left₀ (norm_nonneg _) ((norm_neg C).trans_le hC) _)
-  rw [neumannIterate_sub_eq hx, norm_neg, div_mul_eq_mul_div, mul_div_assoc]
+  rw [neumannIterate_sub_eq hx, norm_neg]
   calc ‖((-C) ^ (n + 1)) x‖ ≤ ‖(-C) ^ (n + 1)‖ * ‖x‖ := le_opNorm _ _
     _ ≤ q ^ (n + 1) * (‖y‖ / (1 - q)) :=
       mul_le_mul hpow (norm_le_div_of_add_apply_eq hC hq hx) (norm_nonneg _) (by positivity)
+    _ = q ^ (n + 1) / (1 - q) * ‖y‖ := by ring
 
 /-- If `‖C‖ < 1`, the Neumann iterates converge to any solution of `x + C x = y`. -/
 theorem tendsto_neumannIterate (hC : ‖C‖ < 1) {x : E} (hx : x + C x = y) :
