@@ -102,7 +102,7 @@ theorem tensorProductMap_toEuclideanLin_vectorMatrix_mul_one_sub_comm (a : Fin 3
           (EuclideanSpace ℂ (Fin 2))).toLinearMap) =
       -((a ⬝ᵥ a : ℝ) : ℂ) • (1 - (TensorProduct.comm ℂ (EuclideanSpace ℂ (Fin 2))
         (EuclideanSpace ℂ (Fin 2))).toLinearMap) := by
-  rw [TensorProduct.map_self_mul_one_sub_comm finrank_euclideanSpace_fin,
-    det_toEuclideanLin_vectorMatrix]
+  rw [TensorProduct.map_self_mul_one_sub_comm finrank_euclideanSpace_fin, LinearMap.det_toLpLin,
+    det_vectorMatrix]
 
 end PauliMatrix

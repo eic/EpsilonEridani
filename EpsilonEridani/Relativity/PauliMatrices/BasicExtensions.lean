@@ -8,10 +8,7 @@ module
 public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.LinearAlgebra.Trace
-public import Mathlib.LinearAlgebra.Determinant
 import EpsilonEridani.Mathematics.Analysis.Matrix.Hermitian
-import EpsilonEridani.Mathematics.Analysis.Normed.Lp.Matrix
 
 /-!
 # The spatial Pauli matrices: the sum of their squares and the Pauli vector `a · σ`
@@ -41,9 +38,8 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 * `PauliMatrix.det_vectorMatrix`: `det (a · σ) = -(a · a)`.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_pauliMatrix`: each Pauli matrix acts on `ℂ²` as a
   self-adjoint operator.
-* `PauliMatrix.isSelfAdjoint_toEuclideanLin_vectorMatrix`,
-  `PauliMatrix.trace_toEuclideanLin_vectorMatrix`, `PauliMatrix.det_toEuclideanLin_vectorMatrix`:
-  the operator `a · σ` on `ℂ²` is self-adjoint and traceless, with determinant `-(a · a)`.
+* `PauliMatrix.isSelfAdjoint_toEuclideanLin_vectorMatrix`: the operator `a · σ` on `ℂ²` is
+  self-adjoint.
 * `PauliMatrix.toEuclideanLin_vectorMatrix_mul_self`: `(a · σ)(a · σ) = (a · a) 1` on `ℂ²`.
 * `PauliMatrix.toEuclideanLin_vectorMatrix_commutator`:
   `(a · σ)(b · σ) - (b · σ)(a · σ) = 2 i (a × b) · σ` on `ℂ²`.
@@ -129,17 +125,6 @@ theorem isSelfAdjoint_toEuclideanLin_pauliMatrix (μ : Fin 1 ⊕ Fin 3) :
 theorem isSelfAdjoint_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
     IsSelfAdjoint (toEuclideanLin (vectorMatrix a)) :=
   isSelfAdjoint_toEuclideanLin_iff.mpr (conjTranspose_vectorMatrix a)
-
-/-- The operator `a · σ` on `ℂ²` is traceless. -/
-theorem trace_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
-    LinearMap.trace ℂ (EuclideanSpace ℂ (Fin 2)) (toEuclideanLin (vectorMatrix a)) = 0 := by
-  rw [LinearMap.trace_toLpLin, trace_vectorMatrix]
-
-/-- The operator `a · σ` on `ℂ²` has determinant `-(a · a)`. -/
--- Not simp: `LinearMap.det_toLpLin` and `PauliMatrix.det_vectorMatrix` already prove it.
-theorem det_toEuclideanLin_vectorMatrix (a : Fin 3 → ℝ) :
-    LinearMap.det (toEuclideanLin (vectorMatrix a)) = -((a ⬝ᵥ a : ℝ) : ℂ) := by
-  rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.det_toLin, det_vectorMatrix]
 
 /-- The square of `a · σ` acting on `ℂ²` is `(a · a) 1`: the operator form of
 `PauliMatrix.vectorMatrix_sq`. -/

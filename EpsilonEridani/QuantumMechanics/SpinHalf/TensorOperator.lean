@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.CrossProduct
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
+import EpsilonEridani.Mathematics.Analysis.Normed.Lp.Matrix
 
 /-!
 # The tensor operator of two spin-`1/2` particles
@@ -172,7 +173,8 @@ theorem isSelfAdjoint_tensorForceOperatorAt (a : Fin 3 → ℝ) :
 theorem trace_tensorForceOperatorAt (a : Fin 3 → ℝ) :
     LinearMap.trace ℂ (ℂ² ⊗[ℂ] ℂ²) (tensorForceOperatorAt a) = 0 := by
   norm_num [tensorForceOperatorAt_eq_map_sub_smul_comm, LinearMap.trace_tensorProduct', trace_comm,
-    finrank_euclideanSpace, Module.finrank_tensorProduct, trace_toEuclideanLin_vectorMatrix]
+    finrank_euclideanSpace, Module.finrank_tensorProduct, LinearMap.trace_toLpLin,
+    trace_vectorMatrix]
 
 /-! ### Exchange symmetry and the spin singlet and triplet -/
 
