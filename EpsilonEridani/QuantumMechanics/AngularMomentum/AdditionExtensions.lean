@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import PhyslibAlpha.QuantumMechanics.AngularMomentum.Addition
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions
 
 /-!
 # Components of the coupled angular momentum
@@ -17,10 +18,15 @@ The coupled angular momentum `PhyslibAlpha.Sl2.AngularMomentumRepresentation.ten
 about `diagEnd`, such as its commutation with an operator on `V ⊗ W`, apply to the total angular
 momentum without unfolding `tensor`.
 
+The same holds for the component `J · b` along any real three-vector `b`
+(`PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jalong`).
+
 ## Main results
 
 * `PhyslibAlpha.Sl2.AngularMomentumRepresentation.tensor_Jx`, `tensor_Jy`, `tensor_Jz`:
   `(tensor ρ₁ ρ₂).Jx = diagEnd ρ₁.Jx ρ₂.Jx`, and likewise for `Jy` and `Jz`.
+* `PhyslibAlpha.Sl2.AngularMomentumRepresentation.tensor_Jalong`:
+  `(tensor ρ₁ ρ₂).Jalong b = diagEnd (ρ₁.Jalong b) (ρ₂.Jalong b)`.
 -/
 
 @[expose] public section
@@ -46,5 +52,13 @@ theorem tensor_Jy (ρ₁ : AngularMomentumRepresentation V) (ρ₂ : AngularMome
 theorem tensor_Jz (ρ₁ : AngularMomentumRepresentation V) (ρ₂ : AngularMomentumRepresentation W) :
     (tensor ρ₁ ρ₂).Jz = diagEnd ρ₁.Jz ρ₂.Jz :=
   (rfl)
+
+/-- The component along `b` of the coupled angular momentum is
+`ρ₁.Jalong b ⊗ 1 + 1 ⊗ ρ₂.Jalong b`. -/
+@[simp]
+theorem tensor_Jalong (ρ₁ : AngularMomentumRepresentation V)
+    (ρ₂ : AngularMomentumRepresentation W) (b : Fin 3 → ℝ) :
+    (tensor ρ₁ ρ₂).Jalong b = diagEnd (ρ₁.Jalong b) (ρ₂.Jalong b) := by
+  simp only [Jalong_def, tensor_Jx, tensor_Jy, tensor_Jz, diagEnd_add, diagEnd_smul]
 
 end PhyslibAlpha.Sl2.AngularMomentumRepresentation
