@@ -108,6 +108,14 @@ theorem gapLengths_preimage_add_const (s : Set ℝ) (c : ℝ) :
   · rintro ⟨a, ha, b, hb, hab, h, rfl⟩
     exact ⟨a - c, by simpa, b - c, by simpa, by linarith, by simpa, by ring⟩
 
+/-- **The gap lengths are invariant under translations**, for the translation `x ↦ c + x`
+written on the left, the form `simp` gives a left-translated set (`Set.image_const_add`). -/
+@[simp]
+theorem gapLengths_preimage_const_add (s : Set ℝ) (c : ℝ) :
+    ((fun x => c + x) ⁻¹' s).gapLengths = s.gapLengths := by
+  simp_rw [add_comm c]
+  exact gapLengths_preimage_add_const s c
+
 /-- **The gap lengths are invariant under reflection**: the reflection `-s` of `s` has the gap
 lengths of `s`, the gap `(a, b)` of `-s` being the reflection of the gap `(-b, -a)` of `s`. -/
 @[simp]
@@ -115,7 +123,8 @@ theorem gapLengths_neg (s : Set ℝ) : (-s).gapLengths = s.gapLengths := by
   suffices h : ∀ t : Set ℝ, (-t).gapLengths ⊆ t.gapLengths from
     (h s).antisymm (by simpa using h (-s))
   rintro t _ ⟨a, ha, b, hb, hab, h, rfl⟩
-  refine ⟨-b, hb, -a, ha, neg_le_neg hab, Set.disjoint_left.2 fun c hc hct => ?_, by ring⟩
+  refine ⟨-b, Set.mem_neg.1 hb, -a, Set.mem_neg.1 ha, neg_le_neg hab,
+    Set.disjoint_left.2 fun c hc hct => ?_, by ring⟩
   have hc' : -c ∈ Ioo a b := ⟨by linarith [hc.2], by linarith [hc.1]⟩
   exact Set.disjoint_left.1 h hc' (by simpa using hct)
 
@@ -204,11 +213,19 @@ theorem isGreatest_maxGap {s : Set ℝ} (hs : s.Finite) (hne : s.Nonempty) :
 
 /-- **The largest gap is invariant under translations**: pulling `s` back along the translation
 `x ↦ x + c`, which translates every point of `s` by `-c`, does not change its largest gap. The
-preimage is the form a translated set takes under `simp` (`Set.image_add_right`). -/
+preimage is the form a right-translated set takes under `simp` (`Set.image_add_right`); see
+`Set.maxGap_preimage_const_add` for the left translation. -/
 @[simp]
 theorem maxGap_preimage_add_const (s : Set ℝ) (c : ℝ) :
     ((fun x => x + c) ⁻¹' s).maxGap = s.maxGap := by
   rw [maxGap_def, maxGap_def, gapLengths_preimage_add_const]
+
+/-- **The largest gap is invariant under translations**, for the translation `x ↦ c + x` written
+on the left, the form `simp` gives a left-translated set (`Set.image_const_add`). -/
+@[simp]
+theorem maxGap_preimage_const_add (s : Set ℝ) (c : ℝ) :
+    ((fun x => c + x) ⁻¹' s).maxGap = s.maxGap := by
+  rw [maxGap_def, maxGap_def, gapLengths_preimage_const_add]
 
 /-- **The largest gap is invariant under reflection**: the reflection `-s` of `s` has the
 largest gap of `s`. -/

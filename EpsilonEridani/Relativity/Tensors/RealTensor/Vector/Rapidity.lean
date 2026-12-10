@@ -329,9 +329,15 @@ theorem rapidity_boost_single (i : Fin d) {β : ℝ} (hβ : |β| < 1) {v : Vecto
   -- the boosted energy `γ (v⁰ - β vⁱ)` does not vanish
   have hβv := boost_time_ne_zero_of_abs_lt_abs i hβ hv
   rw [Vector.boost_time_eq] at hβv
-  have hβv' : 1 - v (Sum.inr i) / v (Sum.inl 0) * β ≠ 0 := fun h => right_ne_zero_of_mul hβv (by
-    field_simp at h
-    linarith)
+  have hγ : LorentzGroup.γ β ≠ 0 := (LorentzGroup.γ_pos hβ).ne'
+  have hden : 1 - v (Sum.inr i) / v (Sum.inl 0) * β =
+      LorentzGroup.γ β * (v (Sum.inl 0) - β * v (Sum.inr i)) /
+        (LorentzGroup.γ β * v (Sum.inl 0)) := by
+    rw [mul_div_mul_left _ _ hγ]
+    field_simp
+  have hβv' : 1 - v (Sum.inr i) / v (Sum.inl 0) * β ≠ 0 := by
+    rw [hden]
+    exact div_ne_zero hβv (mul_ne_zero hγ h0)
   rw [rapidity_single, rapidity_single, Vector.boost_inr_self_eq, Vector.boost_time_eq,
     Real.artanh_sub (div_mem_Ioo_neg_one_one_of_abs_lt_abs hv) (abs_lt.1 hβ)]
   congr 1

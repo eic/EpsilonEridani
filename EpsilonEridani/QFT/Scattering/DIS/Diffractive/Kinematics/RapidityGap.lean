@@ -111,6 +111,13 @@ theorem rapidityGap_neg_right (p : ι → Lorentz.Vector d) (Λ : LorentzGroup d
     (n : EuclideanSpace ℝ (Fin d)) : rapidityGap p Λ (-n) = rapidityGap p Λ n := by
   simp only [rapidityGap_def, Lorentz.Vector.rapidity_neg_right, ← neg_range, maxGap_neg]
 
+/-- **The rapidity gap depends only on the direction of the axis.** Rescaling the axis by a
+positive factor leaves every rapidity unchanged (`Lorentz.Vector.rapidity_smul_right_of_pos`), so
+an unnormalised axis may be replaced by a unit one. -/
+theorem rapidityGap_smul_right_of_pos (p : ι → Lorentz.Vector d) (Λ : LorentzGroup d) {c : ℝ}
+    (hc : 0 < c) (n : EuclideanSpace ℝ (Fin d)) : rapidityGap p Λ (c • n) = rapidityGap p Λ n := by
+  simp only [rapidityGap_def, Lorentz.Vector.rapidity_smul_right_of_pos _ hc]
+
 /-- **The rapidity gap of a finite final state is attained.** For a finite nonempty final state
 there are two particles `j`, `k` with rapidities `y_j ≤ y_k`, no particle with rapidity strictly
 between them, and `y_k - y_j` equal to the rapidity gap. -/
