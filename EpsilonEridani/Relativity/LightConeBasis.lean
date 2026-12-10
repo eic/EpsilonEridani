@@ -370,16 +370,14 @@ theorem minus_eq_minkowskiProduct_self_sub_div_of_plus_ne_zero
 theorem minkowskiProduct_self_eq_zero_iff_eq_plus_smul_nPlus_of_minus_eq_zero
     (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) {v : Vector d}
     (hv : L.minus v = 0) : ⟪v, v⟫ₘ = 0 ↔ v = L.plus v • L.nPlus := by
-  have hdec := L.plus_smul_add_minus_smul_add_transverseProj_eq v
-  rw [hv, zero_smul, _root_.add_zero] at hdec
-  rw [L.minkowskiProduct_self_eq_two_mul_plus_mul_minus_add v, hv, MulZeroClass.mul_zero,
-    _root_.zero_add, minkowskiProduct_transverseProj_self_eq_zero_iff]
+  rw [L.minkowskiProduct_self_eq_two_mul_plus_mul_minus_add v, hv]
   constructor
   · intro h
-    rw [h, _root_.add_zero] at hdec
-    exact hdec.symm
+    have hT : L.transverseProj v = 0 := by simpa using h
+    simpa [hv, hT] using (L.plus_smul_add_minus_smul_add_transverseProj_eq v).symm
   · intro h
-    rw [h, map_smul, transverseProj_nPlus_eq_zero, _root_.smul_zero]
+    rw [h]
+    simp
 
 /-- **The light-like vectors with vanishing minus component are the multiples of `n₊`.** -/
 theorem minkowskiProduct_self_eq_zero_and_minus_eq_zero_iff
