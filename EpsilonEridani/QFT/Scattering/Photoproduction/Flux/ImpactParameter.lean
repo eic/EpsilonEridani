@@ -7,8 +7,8 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The equivalent-photon flux differential in impact parameter
@@ -26,7 +26,8 @@ and proves its basic properties and the normalisation that ties it to the integr
 
 The factor `ξ² / b²` is `k² / γ²`, so the flux is the single Bessel square
 `(Z² α k / (π² γ²)) K₁(k b / γ)²` (`ChargedSource.photonFluxImpact_eq_mul_besselK_one_sq`). Hence
-it is positive (`ChargedSource.photonFluxImpact_pos`) and strictly decreasing in the separation
+it is positive (`ChargedSource.photonFluxImpact_pos`), continuous
+(`ChargedSource.continuousOn_photonFluxImpact`) and strictly decreasing in the separation
 (`ChargedSource.strictAntiOn_photonFluxImpact`), and the decay bound of `K₁` makes it
 exponentially small at rate `2 k / γ` in `b` (`ChargedSource.photonFluxImpact_le_mul_exp_neg`);
 once `b` exceeds `γ / k` the algebraic prefactor is at most `4`
@@ -41,10 +42,12 @@ integral of `photonFluxImpact` over the separations beyond `b_min`. In polar for
 
 (`ChargedSource.photonFlux_eq_two_pi_mul_integral_photonFluxImpact`), obtained from the
 tail-integral form `Flux.photonFluxProfile_eq_integral` of the integrated profile by the
-substitution `t = k b / γ`. As an integral over the transverse plane `ℝ²` with its Lebesgue
-measure, the factor `2π` is no longer part of the statement
-(`ChargedSource.photonFlux_eq_integral_photonFluxImpact_norm`): it is the circumference of the unit
-circle, produced by the polar-coordinate formula for radial functions.
+substitution `t = k b / γ`, which also makes the integrand integrable
+(`ChargedSource.integrableOn_mul_photonFluxImpact_Ioi`). As an integral over the transverse
+plane `ℝ²` with its Lebesgue measure, the factor `2π` is no longer part of the statement
+(`ChargedSource.photonFlux_eq_integral_photonFluxImpact_norm`): it is the circumference of the
+unit circle, produced by the polar-coordinate formula for radial functions
+(`MeasureTheory.setIntegral_lt_norm_fun_norm_fin_two`).
 
 ## References
 
@@ -120,9 +123,9 @@ theorem photonFluxImpact_pos (hZ : s.charge ≠ 0) (hα : 0 < α) (hγ : 0 < s.g
   have := besselK_pos 1 (show 0 < k * bSep / s.gamma by positivity)
   positivity
 
-/-- **The impact-parameter flux decreases in the separation.** At positive coupling, Lorentz
-factor and photon energy, it is strictly decreasing in `bSep` on `(0, ∞)`, because `K₁` is
-positive and strictly decreasing there. -/
+/-- **The impact-parameter flux decreases in the separation.** For a charged source (`Z ≠ 0`), at
+positive coupling, Lorentz factor and photon energy, it is strictly decreasing in `bSep` on
+`(0, ∞)`, because `K₁` is positive and strictly decreasing there. -/
 theorem strictAntiOn_photonFluxImpact (hZ : s.charge ≠ 0) (hα : 0 < α) (hγ : 0 < s.gamma)
     (hk : 0 < k) : StrictAntiOn (fun bSep ↦ s.photonFluxImpact α bSep k) (Ioi 0) := by
   intro a (ha : 0 < a) b (hb : 0 < b) hab
@@ -134,6 +137,24 @@ theorem strictAntiOn_photonFluxImpact (hZ : s.charge ≠ 0) (hα : 0 < α) (hγ 
     strictAntiOn_besselK 1 hξa hξb (by gcongr)
   have hC : 0 < s.charge ^ 2 * α * k / (π ^ 2 * s.gamma ^ 2) := by positivity
   exact mul_lt_mul_of_pos_left (pow_lt_pow_left₀ hlt (besselK_nonneg 1 _) two_ne_zero) hC
+
+/-- The impact-parameter flux is continuous in the separation on `(0, ∞)`. -/
+theorem continuousOn_photonFluxImpact :
+    ContinuousOn (fun bSep ↦ s.photonFluxImpact α bSep k) (Ioi 0) := by
+  simp_rw [photonFluxImpact_eq_mul_besselK_one_sq, mul_div_right_comm k _ s.gamma]
+  refine continuousOn_const.mul fun b (hb : 0 < b) ↦ ContinuousAt.continuousWithinAt ?_
+  refine ContinuousAt.pow ?_ 2
+  -- The Bessel argument `(k / γ) b` is either identically `0`, or nonzero at `b`, where `K₁` is
+  -- continuous: it is `0` on `(-∞, 0]`.
+  rcases lt_trichotomy (k / s.gamma) 0 with hc | hc | hc
+  · have hξ : k / s.gamma * b < 0 := mul_neg_of_neg_of_pos hc hb
+    refine (continuousAt_const : ContinuousAt (fun _ : ℝ ↦ (0 : ℝ)) b).congr ?_
+    filter_upwards [(continuous_const.mul continuous_id).continuousAt.preimage_mem_nhds
+      (Iio_mem_nhds hξ)] with y (hy : k / s.gamma * y < 0)
+    exact (besselK_of_nonpos 1 hy.le).symm
+  · simp only [hc, zero_mul, continuousAt_const]
+  · exact ((continuousOn_besselK 1).continuousAt (Ioi_mem_nhds (mul_pos hc hb))).comp
+      (continuous_const.mul continuous_id).continuousAt
 
 /-- **The impact-parameter flux is exponentially suppressed at large separation.** It is bounded
 by `exp (-(2 k bSep / γ))`, up to the algebraic prefactor `(1 + γ / (k bSep))²`, at the rate set by
@@ -181,6 +202,21 @@ private theorem mul_photonFluxImpact_eq (hγ : s.gamma ≠ 0) :
   rw [photonFluxImpact_eq_mul_besselK_one_sq, div_mul_eq_mul_div k s.gamma bSep]
   field_simp
 
+/-- Weighted by the separation, the impact-parameter flux is integrable over the separations
+beyond a positive minimum separation, at positive Lorentz factor and photon energy. -/
+theorem integrableOn_mul_photonFluxImpact_Ioi (hγ : 0 < s.gamma) (hb : 0 < bMin) (hk : 0 < k) :
+    IntegrableOn (fun b ↦ b * s.photonFluxImpact α b k) (Ioi bMin) := by
+  have hc : 0 < k / s.gamma := div_pos hk hγ
+  -- `t K₁(t)²` is integrable on `(ξ, ∞)`: its integral there is the positive profile at `ξ`.
+  have hξ : 0 < k / s.gamma * bMin := mul_pos hc hb
+  have hint : IntegrableOn (fun t ↦ t * besselK 1 t ^ 2) (Ioi (k / s.gamma * bMin)) :=
+    Integrable.of_integral_ne_zero
+      (photonFluxProfile_eq_integral hξ ▸ (photonFluxProfile_pos hξ).ne')
+  refine (integrableOn_congr_fun (fun b _ ↦ (mul_photonFluxImpact_eq (α := α) hγ.ne').symm)
+    measurableSet_Ioi).1 ?_
+  exact ((integrableOn_Ioi_comp_mul_left_iff (fun t ↦ t * besselK 1 t ^ 2) bMin hc).2
+    hint).const_mul _
+
 /-- **Consistency of the two forms of the flux**, in polar form. For positive photon energy,
 Lorentz factor and minimum separation, the integrated flux is `2π` times the integral of the
 impact-parameter flux against `b db` over the separations beyond `b_min`. -/
@@ -203,22 +239,8 @@ theorem photonFlux_eq_integral_photonFluxImpact_norm (hγ : 0 < s.gamma) (hb : 0
     s.photonFlux α bMin k =
       ∫ b in {b : EuclideanSpace ℝ (Fin 2) | bMin < ‖b‖}, s.photonFluxImpact α ‖b‖ k := by
   rw [photonFlux_eq_two_pi_mul_integral_photonFluxImpact hγ hb hk α,
-    ← integral_indicator (measurableSet_lt measurable_const measurable_norm)]
-  have hind : {b : EuclideanSpace ℝ (Fin 2) | bMin < ‖b‖}.indicator
-      (fun b ↦ s.photonFluxImpact α ‖b‖ k) =
-      fun b ↦ (Ioi bMin).indicator (fun r ↦ s.photonFluxImpact α r k) ‖b‖ := by
-    ext b
-    by_cases h : bMin < ‖b‖ <;> simp [h]
-  have hradial : ∀ y : ℝ, y ^ (2 - 1) • (Ioi bMin).indicator (fun r ↦ s.photonFluxImpact α r k) y =
-      (Ioi bMin).indicator (fun r ↦ r * s.photonFluxImpact α r k) y := fun y ↦ by
-    by_cases h : bMin < y <;> simp [h]
-  rw [hind, integral_fun_norm_addHaar volume, finrank_euclideanSpace_fin]
-  simp only [hradial]
-  rw [setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, max_eq_right hb.le,
-    measureReal_def, EuclideanSpace.volume_ball_fin_two]
-  simp only [ENNReal.ofReal_one, one_pow, one_mul, ENNReal.toReal_ofReal pi_pos.le, nsmul_eq_mul,
-    smul_eq_mul, Nat.cast_ofNat]
-  ring
+    setIntegral_lt_norm_fun_norm_fin_two (fun r ↦ s.photonFluxImpact α r k) hb.le]
+  simp only [smul_eq_mul]
 
 end Kinematics.ChargedSource
 
