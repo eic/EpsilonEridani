@@ -26,9 +26,9 @@ For a real three-vector `a`, the matrix `a · σ = PauliMatrix.vectorMatrix a` i
 `Matrix.toEuclideanLin`, it is a self-adjoint operator that squares to `(a · a) 1` and whose
 commutators are those of `PauliMatrix.vectorMatrix_commutator`; its tensor lifts `(a · σ) ⊗ 1`,
 `1 ⊗ (a · σ)` and `(a · σ) ⊗ (b · σ)` square to scalars as well. Its determinant is `-(a · a)`,
-so by `TensorProduct.map_self_mul_one_sub_comm` the tensor square `(a · σ) ⊗ (a · σ)`
-acts by `-(a · a)` on the antisymmetric part of `ℂ² ⊗ ℂ²`: on the spin singlet of two spin-`1/2`
-particles the two spin projections along any axis are opposite.
+so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisymmetric part of
+`ℂ² ⊗ ℂ²` (`PauliMatrix.tensorProductMap_toEuclideanLin_vectorMatrix_mul_one_sub_comm`, in
+`EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions`).
 
 ## Main results
 

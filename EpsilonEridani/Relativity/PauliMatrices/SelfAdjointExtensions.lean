@@ -8,6 +8,8 @@ module
 public import PhyslibAlpha.Relativity.PauliMatrices.SelfAdjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Matrix
+import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.Basic
+import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 
 /-!
 # The spatial Pauli matrices: completeness and the exchange identity
@@ -29,12 +31,19 @@ factors. For two spin-`1/2` systems it gives the scalar product `S(1) · S(2) = 
 their spins (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.dot_pauliSpinHalf_pauliSpinHalf`, in
 `EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalfExtensions`).
 
+For a real three-vector `a`, the tensor square `(a · σ) ⊗ (a · σ)` acts on the antisymmetric part
+of `ℂ² ⊗ ℂ²` by `det (a · σ) = -(a · a)`: `((a · σ) ⊗ (a · σ)) (1 - P₁₂) = -(a · a) (1 - P₁₂)`.
+On the spin singlet of two spin-`1/2` particles the two spin projections along any axis are
+therefore opposite.
+
 ## Main results
 
 * `PauliMatrix.sum_pauliMatrix_inr_apply_mul_pauliMatrix_inr_apply`: the completeness relation of
   the spatial Pauli matrices.
 * `PauliMatrix.sum_tensorProductMap_toEuclideanLin_pauliMatrix_inr`: the exchange identity
   `Σᵢ σᵢ ⊗ σᵢ = 2 P₁₂ - 1` on `ℂ² ⊗ ℂ²`.
+* `PauliMatrix.tensorProductMap_toEuclideanLin_vectorMatrix_mul_one_sub_comm`:
+  `((a · σ) ⊗ (a · σ)) (1 - P₁₂) = -(a · a) (1 - P₁₂)` on `ℂ² ⊗ ℂ²`.
 
 ## References
 
@@ -82,5 +91,18 @@ theorem sum_tensorProductMap_toEuclideanLin_pauliMatrix_inr :
     sum_pauliMatrix_inr_apply_mul_pauliMatrix_inr_apply, Matrix.sub_apply, Matrix.smul_apply,
     submatrix_apply, Matrix.one_apply, Prod.swap_prod_mk, id, Prod.mk.injEq, smul_eq_mul]
   grind
+
+open Matrix in
+/-- On the antisymmetric part of `ℂ² ⊗ ℂ²` the tensor square of `a · σ` acts by its determinant
+`-(a · a)`: `((a · σ) ⊗ (a · σ)) (1 - P₁₂) = -(a · a) (1 - P₁₂)`, where `P₁₂` exchanges the two
+tensor factors. On the spin singlet the two spin projections along any axis are opposite. -/
+theorem tensorProductMap_toEuclideanLin_vectorMatrix_mul_one_sub_comm (a : Fin 3 → ℝ) :
+    TensorProduct.map (toEuclideanLin (vectorMatrix a)) (toEuclideanLin (vectorMatrix a)) *
+        (1 - (TensorProduct.comm ℂ (EuclideanSpace ℂ (Fin 2))
+          (EuclideanSpace ℂ (Fin 2))).toLinearMap) =
+      -((a ⬝ᵥ a : ℝ) : ℂ) • (1 - (TensorProduct.comm ℂ (EuclideanSpace ℂ (Fin 2))
+        (EuclideanSpace ℂ (Fin 2))).toLinearMap) := by
+  rw [TensorProduct.map_self_mul_one_sub_comm finrank_euclideanSpace_fin,
+    det_toEuclideanLin_vectorMatrix]
 
 end PauliMatrix
