@@ -36,8 +36,8 @@ energy `Q / 2 = 1`.
   `Frame.Witness.not_isAdditive_e0Scheme_restFrameWit`: in the rest frame neither the `p` nor the
   `E₀` scheme is additive.
 * `Frame.Witness.isBreit_restFrameWit`: the rest frame is the Breit frame of `disKinWit`.
-* `Frame.Witness.energy_struckQuark_restFrameWit`,
-  `Frame.Witness.spatialPart_struckQuark_restFrameWit`: the struck quark has energy `1 = Q / 2`
+* `Frame.Witness.energy_xBj_smul_p_add_q_restFrameWit`,
+  `Frame.Witness.spatialPart_xBj_smul_p_add_q_restFrameWit`: the struck quark has energy `1 = Q / 2`
   and spatial part `(0, 0, -1)`.
 -/
 
@@ -163,7 +163,7 @@ theorem isBreit_restFrameWit : restFrameWit.IsBreit disKinWit where
   apply_p_n_pos := by norm_num
 
 /-- The struck quark `x p + q = (1, 0, -1)` has energy `Q / 2 = 1` in the Breit frame. -/
-theorem energy_struckQuark_restFrameWit :
+theorem energy_xBj_smul_p_add_q_restFrameWit :
     restFrameWit.energy (disKinWit.xBj gWit • disKinWit.p + disKinWit.q) = 1 := by
   rw [isBreit_restFrameWit.energy_add_q,
     isBreit_restFrameWit.energy_xBj_smul_p_of_massless gWit_isSymm (by simp)
@@ -172,7 +172,7 @@ theorem energy_struckQuark_restFrameWit :
   norm_num
 
 /-- The struck quark recoils along `-z` in the Breit frame: its spatial part is `(0, 0, -1)`. -/
-theorem spatialPart_struckQuark_restFrameWit :
+theorem spatialPart_xBj_smul_p_add_q_restFrameWit :
     restFrameWit.spatialPart (disKinWit.xBj gWit • disKinWit.p + disKinWit.q) = (0, 0, -1) := by
   rw [isBreit_restFrameWit.spatialPart_xBj_smul_p_add_q gWit_isSymm (by simp)
     (by norm_num), breitAxis_def, Q2_disKinWit]

@@ -130,15 +130,6 @@ lemma orthogonalProjectionCompl_pairing (g : BilinForm K V) (u v w : V) :
   field_simp
   ring
 
-/-- A projected vector pairs with itself as it pairs with the unprojected one:
-`g (P v) (P v) = g (P v) v`. No symmetry of `g` and no hypothesis on `g u u` is needed. -/
-lemma orthogonalProjectionCompl_pairing_self (g : BilinForm K V) (u v : V) :
-    g (g.orthogonalProjectionCompl u v) (g.orthogonalProjectionCompl u v) =
-      g (g.orthogonalProjectionCompl u v) v := by
-  rw [orthogonalProjectionCompl_pairing, orthogonalProjectionCompl_apply, map_sub, map_smul,
-    LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
-  ring
-
 /-- The projection of `v` lies in the plane of `v` and `u`. -/
 lemma orthogonalProjectionCompl_mem_span_pair (g : BilinForm K V) (u v : V) :
     g.orthogonalProjectionCompl u v ∈ Submodule.span K {v, u} :=

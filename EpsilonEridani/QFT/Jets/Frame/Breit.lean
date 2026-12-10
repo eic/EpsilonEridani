@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
-public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 
 /-!
 # The Breit frame of a deep-inelastic configuration
@@ -93,9 +93,8 @@ namespace Jets
 
 open Scattering.DIS.Kinematics (Bilin DisKinematics)
 open Scattering.DIS.Tensors.Hadronic (pTransverse pTransverse_eq_sub_smul
-  pTransverse_orthogonal_q apply_p_pTransverse pTransverse_mem_span q_sq_eq_neg_Q2
-  q_sq_ne_zero_iff exists_eq_smul_pTransverse_of_mem_span)
-open Scattering.DIS.Tensors.Longitudinal (two_xBj_mul_pq pTransverse_self_eq
+  pTransverse_orthogonal_q apply_p_eq_apply_pTransverse pTransverse_mem_span q_sq_eq_neg_Q2
+  q_sq_ne_zero_iff exists_eq_smul_pTransverse_of_mem_span pTransverse_self_eq
   pTransverse_self_pos_iff)
 open Scattering.DIS.Kinematics.DisKinematics (M2_def Q2_def gammaSq_def)
 
@@ -163,7 +162,7 @@ theorem breitLongitudinal_p_pos (hQ : 0 < K.Q2 g) (hpq : 0 < g K.p K.q) :
 /-- The incoming parton `x p` has longitudinal momentum `√Q² / 2`, whatever the target mass. -/
 theorem breitLongitudinal_xBj_smul_p (hQ : 0 < K.Q2 g) (hpq : g K.p K.q ≠ 0) :
     breitLongitudinal g K (K.xBj g • K.p) = Real.sqrt (K.Q2 g) / 2 := by
-  have hx := two_xBj_mul_pq g K hpq
+  have hx := K.two_xBj_mul_pq g hpq
   have hs := Real.mul_self_sqrt hQ.le
   have hs0 := (Real.sqrt_pos.mpr hQ).ne'
   rw [map_smul, breitLongitudinal_apply, smul_eq_mul]
@@ -203,15 +202,17 @@ theorem isBreit_iff (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
     F.IsBreit K ↔ ∃ c : ℝ, 0 < c ∧ F.n = c • pTransverse g K := by
   constructor
   · rintro ⟨h0, hspan, hpos⟩
-    obtain ⟨a, hn⟩ := exists_eq_smul_pTransverse_of_mem_span hg hq h0 hspan
-    rw [hn, map_smul, smul_eq_mul, apply_p_pTransverse g K hg] at hpos
+    obtain ⟨a, hn⟩ := exists_eq_smul_pTransverse_of_mem_span hq (by rw [hg.eq]; exact h0) hspan
+    rw [hn, map_smul, smul_eq_mul, apply_p_eq_apply_pTransverse (W := g)
+      (by rw [hg.eq]; exact pTransverse_orthogonal_q g K hq)] at hpos
     exact ⟨a, pos_of_mul_pos_left hpos (F.timelike_of_n_eq_smul hn).le, hn⟩
   · rintro ⟨c, hc, hn⟩
     refine ⟨?_, ?_, ?_⟩
     · rw [hn, map_smul, hg.eq, pTransverse_orthogonal_q g K hq, smul_zero]
     · rw [hn]
       exact Submodule.smul_mem _ c (pTransverse_mem_span g K)
-    · rw [hn, map_smul, smul_eq_mul, apply_p_pTransverse g K hg]
+    · rw [hn, map_smul, smul_eq_mul, apply_p_eq_apply_pTransverse (W := g)
+        (by rw [hg.eq]; exact pTransverse_orthogonal_q g K hq)]
       exact mul_pos hc (F.timelike_of_n_eq_smul hn)
 
 /-- The transverse hadron momentum `p_T` of a configuration with a Breit frame is timelike. -/
@@ -221,34 +222,34 @@ theorem IsBreit.pTransverse_self_pos (hF : F.IsBreit K) (hg : g.IsSymm)
   exact F.timelike_of_n_eq_smul hn
 
 variable (K) in
-/-- **The Breit frame** of a configuration with `Q² > 0` and `0 < Q² M² + (p·q)²`: its vector is
-the transverse hadron momentum `p_T = p - (p·q / q²) q`, which these conditions make timelike.
-Every other Breit frame is a positive rescaling of it (`Frame.isBreit_iff`). -/
-def breit (hg : g.IsSymm) (hQ : 0 < K.Q2 g) (hsig : 0 < K.Q2 g * K.M2 g + g K.p K.q ^ 2) :
-    Frame g where
+/-- **The Breit frame** of a configuration whose transverse hadron momentum
+`p_T = p - (p·q / q²) q` is timelike: its vector is `p_T`. For `Q² > 0` this is the case exactly
+when `0 < Q² M² + (p·q)²` (`Frame.exists_isBreit_iff`), and it holds whenever the configuration
+has some Breit frame (`Frame.IsBreit.pTransverse_self_pos`). Every other Breit frame is a positive
+rescaling of it (`Frame.isBreit_iff`). -/
+def breit (h : 0 < g (pTransverse g K) (pTransverse g K)) : Frame g where
   n := pTransverse g K
-  timelike := (pTransverse_self_pos_iff g K hg hQ).mpr (by rw [← M2_def]; exact hsig)
+  timelike := h
 
 /-- The vector of the Breit frame is the transverse hadron momentum `p_T`. -/
 @[simp]
-theorem breit_n (hg : g.IsSymm) (hQ : 0 < K.Q2 g) (hsig : 0 < K.Q2 g * K.M2 g + g K.p K.q ^ 2) :
-    (breit K hg hQ hsig).n = pTransverse g K :=
+theorem breit_n (h : 0 < g (pTransverse g K) (pTransverse g K)) :
+    (breit K h).n = pTransverse g K :=
   (rfl)
 
 /-- The Breit frame is a Breit frame. -/
-theorem isBreit_breit (hg : g.IsSymm) (hQ : 0 < K.Q2 g)
-    (hsig : 0 < K.Q2 g * K.M2 g + g K.p K.q ^ 2) : (breit K hg hQ hsig).IsBreit K :=
-  (isBreit_iff hg ((q_sq_ne_zero_iff g K).mpr hQ.ne')).mpr
-    ⟨1, one_pos, by rw [breit_n, one_smul]⟩
+theorem isBreit_breit (hg : g.IsSymm) (hq : g K.q K.q ≠ 0)
+    (h : 0 < g (pTransverse g K) (pTransverse g K)) : (breit K h).IsBreit K :=
+  (isBreit_iff hg hq).mpr ⟨1, one_pos, by rw [breit_n, one_smul]⟩
 
 variable (K) in
 /-- **Existence of the Breit frame.** For `Q² > 0` a configuration has a Breit frame exactly when
 `0 < Q² M² + (p·q)²`, which says that `g` has signature `(1,1)` on the span of `p` and `q`. -/
 theorem exists_isBreit_iff (hg : g.IsSymm) (hQ : 0 < K.Q2 g) :
     (∃ F : Frame g, F.IsBreit K) ↔ 0 < K.Q2 g * K.M2 g + g K.p K.q ^ 2 := by
-  refine ⟨fun ⟨_, hF⟩ ↦ ?_, fun hsig ↦ ⟨breit K hg hQ hsig, isBreit_breit hg hQ hsig⟩⟩
+  have hq : g K.q K.q ≠ 0 := (q_sq_ne_zero_iff g K).mpr hQ.ne'
   rw [M2_def, ← pTransverse_self_pos_iff g K hg hQ]
-  exact hF.pTransverse_self_pos hg ((q_sq_ne_zero_iff g K).mpr hQ.ne')
+  exact ⟨fun ⟨_, hF⟩ ↦ hF.pTransverse_self_pos hg hq, fun h ↦ ⟨breit K h, isBreit_breit hg hq h⟩⟩
 
 /-! ### Uniqueness -/
 
@@ -326,10 +327,9 @@ theorem IsBreit.spatialPart_p (hF : F.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q
     F.spatialPart K.p = (g K.p K.q / g K.q K.q) • K.q := by
   obtain ⟨c, hc, hn⟩ := (isBreit_iff hg hq).mp hF
   have hT : F.spatialPart (pTransverse g K) = 0 := by
-    rw [show pTransverse g K = c⁻¹ • F.n by rw [hn, smul_smul, inv_mul_cancel₀ hc.ne', one_smul],
-      map_smul, spatialPart_n, smul_zero]
-  conv_lhs => rw [← sub_add_cancel K.p ((g K.p K.q / g K.q K.q) • K.q), ← pTransverse_eq_sub_smul]
-  rw [map_add, map_smul, hT, hF.spatialPart_q, zero_add]
+    rw [← inv_smul_smul₀ hc.ne' (pTransverse g K), ← hn, map_smul, spatialPart_n, smul_zero]
+  rw [pTransverse_eq_sub_smul, map_sub, map_smul, hF.spatialPart_q, sub_eq_zero] at hT
+  exact hT
 
 /-- **Momenta in the plane of `p` and `q` move along the Breit axis.** In a Breit frame, the
 spatial part of any `k` in the span of `p` and `q` is `k_z e_z`, so it has no transverse
@@ -350,14 +350,14 @@ theorem IsBreit.spatialPart_eq_breitLongitudinal_smul_breitAxis (hF : F.IsBreit 
 /-! ### Parton-model kinematics -/
 
 /-- The target energy in a Breit frame is `√(p_T · p_T)`, which for `Q² ≠ 0` equals
-`√(M² + (p·q)² / Q²)` (`Scattering.DIS.Tensors.Longitudinal.Q2_mul_pTransverse_self`). -/
+`√(M² + (p·q)² / Q²)` (`Scattering.DIS.Tensors.Hadronic.Q2_mul_pTransverse_self`). -/
 theorem IsBreit.energy_p (hF : F.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
     F.energy K.p = Real.sqrt (g (pTransverse g K) (pTransverse g K)) := by
   obtain ⟨c, hc, hn⟩ := (isBreit_iff hg hq).mp hF
-  let F₀ : Frame g := ⟨pTransverse g K, hF.pTransverse_self_pos hg hq⟩
-  have hF₀ : F₀.n = pTransverse g K := rfl
-  rw [F₀.energy_eq_of_n_eq_smul_of_pos F hc (by rw [hF₀]; exact hn), energy_apply, hF₀,
-    apply_p_pTransverse g K hg, Real.div_sqrt]
+  have h := hF.pTransverse_self_pos hg hq
+  rw [(breit K h).energy_eq_of_n_eq_smul_of_pos F hc (by rw [breit_n]; exact hn), energy_apply,
+    breit_n, apply_p_eq_apply_pTransverse (W := g)
+      (by rw [hg.eq]; exact pTransverse_orthogonal_q g K hq), Real.div_sqrt]
 
 /-- **The target in the Breit frame** has energy `(p·q / √Q²) √(1 + γ²)`, where
 `γ² = 4 M² x² / Q²` is the target-mass factor. -/
@@ -373,13 +373,10 @@ has energy `(√Q² / 2) √(1 + γ²)`, where `γ² = 4 M² x² / Q²` is the t
 theorem IsBreit.energy_xBj_smul_p (hF : F.IsBreit K) (hg : g.IsSymm) (hQ : 0 < K.Q2 g)
     (hpq : 0 < g K.p K.q) :
     F.energy (K.xBj g • K.p) = Real.sqrt (K.Q2 g) / 2 * Real.sqrt (1 + K.gammaSq g) := by
-  have hx := two_xBj_mul_pq g K hpq.ne'
-  have hs := Real.mul_self_sqrt hQ.le
-  have hs0 := (Real.sqrt_pos.mpr hQ).ne'
   rw [map_smul, hF.energy_p_eq_mul_sqrt_one_add_gammaSq hg hQ hpq, smul_eq_mul, ← mul_assoc]
   congr 1
-  field_simp
-  linear_combination hx - hs
+  rw [← breitLongitudinal_apply, ← smul_eq_mul, ← map_smul]
+  exact breitLongitudinal_xBj_smul_p K hQ hpq.ne'
 
 /-- For a massless target the incoming parton has energy exactly `√Q² / 2` in the Breit frame. -/
 theorem IsBreit.energy_xBj_smul_p_of_massless (hF : F.IsBreit K) (hg : g.IsSymm)
