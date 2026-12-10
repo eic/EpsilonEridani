@@ -56,14 +56,14 @@ theorem besselJ_int_ofReal_im (n : ℤ) (x : ℝ) : (besselJ n (x : ℂ)).im = 0
   wlog hn : 0 ≤ n
   · have h := this (-n) x (by omega)
     have hsign : (-1 : ℂ) ^ (-n) = (((-1 : ℝ) ^ (-n) : ℝ) : ℂ) := by push_cast; ring
-    rw [show (n : ℂ) = -((-n : ℤ) : ℂ) by push_cast; ring, besselJ_neg_int, hsign, im_ofReal_mul,
-      h, mul_zero]
+    rw [show (n : ℂ) = -((-n : ℤ) : ℂ) by push_cast; ring, besselJ_neg_int, hsign]
+    simp only [im_ofReal_mul, h, mul_zero]
   obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn
   have h := regularizedHGFun_zero_singleton_ofReal_im (m + 1) (-(x / 2) ^ 2)
-  have hpow : ((x : ℂ) / 2) ^ ((m : ℤ) : ℂ) = (((x / 2) ^ m : ℝ) : ℂ) := by
+  have hpow : ((x : ℂ) / 2) ^ (m : ℂ) = (((x / 2) ^ m : ℝ) : ℂ) := by
     simp
   push_cast at h
-  rw [besselJ, hpow, im_ofReal_mul, Int.cast_natCast, h, mul_zero]
+  simp only [besselJ_def, Int.cast_natCast, hpow, im_ofReal_mul, h, mul_zero]
 
 /-- At a real argument, the Bessel function `J_n` of integer order `n` is the cast of its real
 part. -/
