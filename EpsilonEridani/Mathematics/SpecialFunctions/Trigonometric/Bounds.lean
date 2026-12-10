@@ -22,6 +22,11 @@ also for every real `x` (`Real.cos_le_one_sub_sq_div_two_add_pow_four_div`). Tog
 bounds pin `cos x - (1 - x ^ 2 / 2)` between `0` and `x ^ 4 / 24` on the whole line, which is what
 turns an average of `cos (x f θ)` over `θ` into a second-order expansion in `x` with an explicit
 quartic remainder.
+
+The proof is adapted from the private lemma `cos_le_taylor` of PhyslibAlpha
+(`PhyslibAlpha/CondensedMatter/TightBindingChain/MaxCurrentState/LongChainMonotonicity.lean`, by
+Eduardo Nava-Hernandez), which proves the bound for `x ≥ 0` by the monotonicity of the gap; it is
+extended here to every real `x` by evenness (`wlog`).
 -/
 
 public section
@@ -47,8 +52,7 @@ theorem cos_le_one_sub_sq_div_two_add_pow_four_div (x : ℝ) :
     rw [hderiv]
     linarith [sin_ge_sub_cube (le_of_lt ht)]
   have h0 : f 0 ≤ f x := hmono (by simp) hx hx
-  simp only [f, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, sub_zero,
-    add_zero, cos_zero, sub_self] at h0
+  norm_num [f] at h0
   linarith
 
 end Real

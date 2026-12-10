@@ -27,7 +27,8 @@ formula together with the properties that the forward-slope analysis of the tran
 * `impactParameterKernel_zero_left`: `K(0, b) = 1`, so at `t = 0` the transform is the plain
   integral of the profile;
 * `contDiff_impactParameterKernel`: `K` is jointly smooth, in particular smooth in `Δ`;
-* `one_sub_sq_div_four_le_impactParameterKernel`, `impactParameterKernel_le` and
+* `one_sub_sq_div_four_le_impactParameterKernel`,
+  `impactParameterKernel_le_one_sub_sq_div_four_add_pow_four_div` and
   `abs_impactParameterKernel_sub_le`: the second-order expansion
   `K(Δ, b) = 1 - (Δ b)² / 4 + O((Δ b)⁴)`, with the explicit two-sided bound
   `0 ≤ K(Δ, b) - (1 - (Δ b)² / 4) ≤ (Δ b)⁴ / 64` for all real `Δ` and `b`.
@@ -102,8 +103,10 @@ theorem abs_impactParameterKernel_le_one (Δ b : ℝ) : |impactParameterKernel �
 
 /-- The kernel is jointly smooth in the momentum transfer and the impact parameter. -/
 theorem contDiff_impactParameterKernel {n : WithTop ℕ∞} :
-    ContDiff ℝ n fun p : ℝ × ℝ => impactParameterKernel p.1 p.2 :=
-  Complex.contDiff_re_besselJ_zero_left_ofReal.comp (contDiff_fst.mul contDiff_snd)
+    ContDiff ℝ n fun p : ℝ × ℝ => impactParameterKernel p.1 p.2 := by
+  have h := Complex.contDiff_re_besselJ_int_ofReal 0 (k := n)
+  rw [Int.cast_zero] at h
+  exact h.comp (contDiff_fst.mul contDiff_snd)
 
 /-- At fixed impact parameter the kernel is smooth in the momentum transfer. -/
 theorem contDiff_impactParameterKernel_left {n : WithTop ℕ∞} (b : ℝ) :
@@ -118,9 +121,9 @@ theorem one_sub_sq_div_four_le_impactParameterKernel (Δ b : ℝ) :
 
 /-- The upper half of the second-order expansion of the kernel:
 `K(Δ, b) ≤ 1 - (Δ b) ^ 2 / 4 + (Δ b) ^ 4 / 64`. -/
-theorem impactParameterKernel_le (Δ b : ℝ) :
+theorem impactParameterKernel_le_one_sub_sq_div_four_add_pow_four_div (Δ b : ℝ) :
     impactParameterKernel Δ b ≤ 1 - (Δ * b) ^ 2 / 4 + (Δ * b) ^ 4 / 64 :=
-  Complex.re_besselJ_zero_left_ofReal_le _
+  Complex.re_besselJ_zero_left_ofReal_le_one_sub_sq_div_four_add_pow_four_div _
 
 /-- The second-order expansion of the kernel with an explicit quartic remainder:
 `|K(Δ, b) - (1 - (Δ b) ^ 2 / 4)| ≤ (Δ b) ^ 4 / 64`, so

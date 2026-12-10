@@ -21,15 +21,17 @@ derives from them the real-variable facts about `J₀` that a two-dimensional Fo
 an azimuthally symmetric function uses, where `J₀(Δ b)` is the angular average of the plane wave
 `e^{i Δ b cos φ}`:
 
-* `Complex.besselJ_zero_left_ofReal_im`: `J₀(x)` is real for real `x`;
+* `Complex.besselJ_int_ofReal_im`: `J_n(x)` is real for real `x` and integer order `n`, with the
+  order-`0` case `Complex.besselJ_zero_left_ofReal_im`;
 * `Complex.re_besselJ_zero_left_ofReal_eq_integral`:
   `J₀(x) = (2π)⁻¹ ∫₀^{2π} cos (x cos θ) dθ` for real `x`;
 * `Complex.norm_besselJ_zero_left_ofReal_le_one`: `|J₀(x)| ≤ 1` for real `x`;
 * `Complex.one_sub_sq_div_four_le_re_besselJ_zero_left_ofReal` and
-  `Complex.re_besselJ_zero_left_ofReal_le`: the second-order expansion with explicit remainder,
-  `1 - x² / 4 ≤ J₀(x) ≤ 1 - x² / 4 + x⁴ / 64` for every real `x`, whence
+  `Complex.re_besselJ_zero_left_ofReal_le_one_sub_sq_div_four_add_pow_four_div`: the second-order
+  expansion with explicit remainder, `1 - x² / 4 ≤ J₀(x) ≤ 1 - x² / 4 + x⁴ / 64` for every real
+  `x`, whence
   `Complex.abs_re_besselJ_zero_left_ofReal_sub_le`: `|J₀(x) - (1 - x² / 4)| ≤ x⁴ / 64`;
-* `Complex.contDiff_re_besselJ_zero_left_ofReal`: `x ↦ J₀(x)` is smooth on `ℝ`.
+* `Complex.contDiff_re_besselJ_int_ofReal`: `x ↦ J_n(x)` is smooth on `ℝ` for integer order `n`.
 
 The constants are those of the power series `J₀(x) = 1 - x² / 4 + x⁴ / 64 - ⋯`: the bounds come
 from averaging `1 - u² / 2 ≤ cos u ≤ 1 - u² / 2 + u⁴ / 24` at `u = x cos θ`, using
@@ -49,18 +51,38 @@ open scoped Real
 
 namespace Complex
 
-/-- At a real argument, `J₀` is real. -/
+/-- At a real argument, the Bessel function `J_n` of integer order `n` is real. -/
+theorem besselJ_int_ofReal_im (n : ℤ) (x : ℝ) : (besselJ n (x : ℂ)).im = 0 := by
+  wlog hn : 0 ≤ n
+  · have h := this (-n) x (by omega)
+    have hsign : (-1 : ℂ) ^ (-n) = (((-1 : ℝ) ^ (-n) : ℝ) : ℂ) := by push_cast; ring
+    rw [show (n : ℂ) = -((-n : ℤ) : ℂ) by push_cast; ring, besselJ_neg_int, hsign, im_ofReal_mul,
+      h, mul_zero]
+  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+  have h := regularizedHGFun_zero_singleton_ofReal_im (m + 1) (-(x / 2) ^ 2)
+  have hpow : ((x : ℂ) / 2) ^ ((m : ℤ) : ℂ) = (((x / 2) ^ m : ℝ) : ℂ) := by
+    simp
+  push_cast at h
+  rw [besselJ, hpow, im_ofReal_mul, Int.cast_natCast, h, mul_zero]
+
+/-- At a real argument, the Bessel function `J_n` of integer order `n` is the cast of its real
+part. -/
+theorem ofReal_re_besselJ_int_ofReal (n : ℤ) (x : ℝ) :
+    ((besselJ n (x : ℂ)).re : ℂ) = besselJ n (x : ℂ) :=
+  ext (ofReal_re _) (by rw [ofReal_im, besselJ_int_ofReal_im])
+
+/-- At a real argument, `J₀` is real: the order-`0` case of `besselJ_int_ofReal_im`, stated with
+the literal order `0` so that `simp` can use it. -/
 @[simp]
 theorem besselJ_zero_left_ofReal_im (x : ℝ) : (besselJ 0 (x : ℂ)).im = 0 := by
-  have h := regularizedHGFun_zero_singleton_ofReal_im 1 (-(x / 2) ^ 2)
-  push_cast at h
-  rwa [besselJ, cpow_zero, one_mul, zero_add]
+  simpa using besselJ_int_ofReal_im 0 x
 
-/-- At a real argument, `J₀` is the cast of its real part. -/
+/-- At a real argument, `J₀` is the cast of its real part: the order-`0` case of
+`ofReal_re_besselJ_int_ofReal`, stated with the literal order `0` so that `simp` can use it. -/
 @[simp]
 theorem ofReal_re_besselJ_zero_left_ofReal (x : ℝ) :
-    ((besselJ 0 (x : ℂ)).re : ℂ) = besselJ 0 (x : ℂ) :=
-  ext (ofReal_re _) (by rw [ofReal_im, besselJ_zero_left_ofReal_im])
+    ((besselJ 0 (x : ℂ)).re : ℂ) = besselJ 0 (x : ℂ) := by
+  simpa using ofReal_re_besselJ_int_ofReal 0 x
 
 /-- **Bessel's integral for `J₀` at a real argument.**
 `J₀(x) = (2π)⁻¹ ∫₀^{2π} cos (x cos θ) dθ` for every real `x`. -/
@@ -76,8 +98,8 @@ theorem re_besselJ_zero_left_ofReal_eq_integral (x : ℝ) :
     refine intervalIntegral.integral_congr fun θ _ => ?_
     simp only [reCLM_apply]
     rw [← ofReal_mul, exp_ofReal_mul_I_re]
-  rw [besselJ_zero_left_eq_integral, ← hre, show (2 * π : ℂ)⁻¹ = (((2 * π)⁻¹ : ℝ) : ℂ) by
-    push_cast; rfl, re_ofReal_mul]
+  rw [besselJ_zero_left_eq_integral, ← hre,
+    show (2 * π : ℂ)⁻¹ = (((2 * π)⁻¹ : ℝ) : ℂ) by norm_cast, re_ofReal_mul]
 
 /-- `|J₀(x)| ≤ 1` for every real `x`: `J₀(x)` is an average of the unimodular `e^{i x cos θ}`. -/
 theorem norm_besselJ_zero_left_ofReal_le_one (x : ℝ) : ‖besselJ 0 (x : ℂ)‖ ≤ 1 := by
@@ -85,8 +107,8 @@ theorem norm_besselJ_zero_left_ofReal_le_one (x : ℝ) : ‖besselJ 0 (x : ℂ)�
     intervalIntegral.norm_integral_le_of_norm_le_const fun θ _ => by
       rw [← ofReal_mul, norm_exp_ofReal_mul_I]
   rw [one_mul, sub_zero, abs_of_pos Real.two_pi_pos] at h
-  rw [besselJ_zero_left_eq_integral, norm_mul, norm_inv, norm_mul, norm_ofNat, norm_real,
-    Real.norm_of_nonneg Real.pi_pos.le]
+  have h2π : ‖(2 * π : ℂ)⁻¹‖ = (2 * π)⁻¹ := by simp [abs_of_pos Real.pi_pos]
+  rw [besselJ_zero_left_eq_integral, norm_mul, h2π]
   calc (2 * π)⁻¹ * ‖∫ θ in (0 : ℝ)..2 * π, exp (x * Real.cos θ * I)‖
       ≤ (2 * π)⁻¹ * (2 * π) := by gcongr
     _ = 1 := inv_mul_cancel₀ Real.two_pi_pos.ne'
@@ -95,8 +117,9 @@ theorem norm_besselJ_zero_left_ofReal_le_one (x : ℝ) : ‖besselJ 0 (x : ℂ)�
 theorem abs_re_besselJ_zero_left_ofReal_le_one (x : ℝ) : |(besselJ 0 (x : ℂ)).re| ≤ 1 :=
   (abs_re_le_norm _).trans (norm_besselJ_zero_left_ofReal_le_one x)
 
-/-- The angular average of `1 - (x cos θ) ^ 2 / 2 + c (x cos θ) ^ 4` over a period is
-`2π (1 - x ^ 2 / 4 + 3 c x ^ 4 / 8)`. -/
+/-- The integral of `1 - (x cos θ) ^ 2 / 2 + c (x cos θ) ^ 4` over `[0, 2π]` is
+`2π (1 - x ^ 2 / 4 + 3 c x ^ 4 / 8)`; equivalently, its angular average is
+`1 - x ^ 2 / 4 + 3 c x ^ 4 / 8`. -/
 private theorem integral_one_sub_sq_div_two_add_mul_pow_four (x c : ℝ) :
     ∫ θ in (0 : ℝ)..2 * π, (1 - (x * Real.cos θ) ^ 2 / 2 + c * (x * Real.cos θ) ^ 4) =
       2 * π * (1 - x ^ 2 / 4 + 3 * c * x ^ 4 / 8) := by
@@ -106,17 +129,15 @@ private theorem integral_one_sub_sq_div_two_add_mul_pow_four (x c : ℝ) :
     rw [integral_cos_pow (n := 2), h2]
     simp only [Real.sin_two_pi, Real.sin_zero, mul_zero, sub_zero]
     ring
-  have hc : ∀ n : ℕ, IntervalIntegrable (fun θ => Real.cos θ ^ n) MeasureTheory.volume 0 (2 * π) :=
-    fun n => by apply Continuous.intervalIntegrable; fun_prop
-  simp_rw [mul_pow, sub_eq_add_neg, ← neg_div, div_eq_mul_inv]
-  rw [intervalIntegral.integral_add, intervalIntegral.integral_add]
-  · simp_rw [neg_mul, intervalIntegral.integral_neg, mul_comm (x ^ 2), mul_assoc,
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_mul_const,
-      intervalIntegral.integral_const, smul_eq_mul, h2, h4]
-    ring
-  all_goals first
-    | exact intervalIntegrable_const
-    | (apply Continuous.intervalIntegrable; fun_prop)
+  have hc (n : ℕ) : IntervalIntegrable (fun θ => Real.cos θ ^ n) MeasureTheory.volume 0 (2 * π) :=
+    (Real.continuous_cos.pow n).intervalIntegrable _ _
+  rw [intervalIntegral.integral_congr (g := fun θ =>
+      1 + (-(x ^ 2 / 2)) * Real.cos θ ^ 2 + (c * x ^ 4) * Real.cos θ ^ 4) fun θ _ => by ring]
+  rw [intervalIntegral.integral_add (intervalIntegrable_const.add ((hc 2).const_mul _))
+      ((hc 4).const_mul _), intervalIntegral.integral_add intervalIntegrable_const
+      ((hc 2).const_mul _), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const, h2, h4, smul_eq_mul]
+  ring
 
 /-- The lower half of the second-order expansion of `J₀`: `1 - x ^ 2 / 4 ≤ J₀(x)` for every real
 `x`. -/
@@ -134,7 +155,7 @@ theorem one_sub_sq_div_four_le_re_besselJ_zero_left_ofReal (x : ℝ) :
 
 /-- The upper half of the second-order expansion of `J₀`: `J₀(x) ≤ 1 - x ^ 2 / 4 + x ^ 4 / 64`
 for every real `x`. -/
-theorem re_besselJ_zero_left_ofReal_le (x : ℝ) :
+theorem re_besselJ_zero_left_ofReal_le_one_sub_sq_div_four_add_pow_four_div (x : ℝ) :
     (besselJ 0 (x : ℂ)).re ≤ 1 - x ^ 2 / 4 + x ^ 4 / 64 := by
   have hle : ∫ θ in (0 : ℝ)..2 * π, Real.cos (x * Real.cos θ) ≤
       ∫ θ in (0 : ℝ)..2 * π, (1 - (x * Real.cos θ) ^ 2 / 2 + 24⁻¹ * (x * Real.cos θ) ^ 4) := by
@@ -152,15 +173,14 @@ theorem re_besselJ_zero_left_ofReal_le (x : ℝ) :
 theorem abs_re_besselJ_zero_left_ofReal_sub_le (x : ℝ) :
     |(besselJ 0 (x : ℂ)).re - (1 - x ^ 2 / 4)| ≤ x ^ 4 / 64 := by
   have h₁ := one_sub_sq_div_four_le_re_besselJ_zero_left_ofReal x
-  have h₂ := re_besselJ_zero_left_ofReal_le x
+  have h₂ := re_besselJ_zero_left_ofReal_le_one_sub_sq_div_four_add_pow_four_div x
   rw [abs_le]
   constructor <;> nlinarith [pow_two_nonneg (x ^ 2)]
 
-/-- `x ↦ J₀(x)` is smooth on `ℝ`. -/
-theorem contDiff_re_besselJ_zero_left_ofReal {n : WithTop ℕ∞} :
-    ContDiff ℝ n fun x : ℝ => (besselJ 0 (x : ℂ)).re := by
-  have h := analyticOnNhd_besselJ_int 0
-  push_cast at h
-  exact (h.contDiff (n := n)).real_of_complex
+/-- For every integer order `n`, `x ↦ J_n(x)` is smooth on `ℝ` (for its real part, which is the
+whole value by `ofReal_re_besselJ_int_ofReal`). -/
+theorem contDiff_re_besselJ_int_ofReal (n : ℤ) {k : WithTop ℕ∞} :
+    ContDiff ℝ k fun x : ℝ => (besselJ n (x : ℂ)).re :=
+  (analyticOnNhd_besselJ_int n).contDiff.real_of_complex
 
 end Complex
