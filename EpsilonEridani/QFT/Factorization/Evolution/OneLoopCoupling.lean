@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.QCD.Basic
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Topology.Algebra.Order.Field
+import EpsilonEridani.Mathematics.Analysis.ODE.Basic.Extensions
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
 
 /-!

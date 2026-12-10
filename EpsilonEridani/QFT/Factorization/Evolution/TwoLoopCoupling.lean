@@ -14,6 +14,7 @@ import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.ODE.CenterEquation
+import EpsilonEridani.Mathematics.Analysis.ODE.Basic.Extensions
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
 
 /-!
