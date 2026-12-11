@@ -68,10 +68,12 @@ zero energy.
   of a pair in which either momentum has zero energy, are `0`; `Frame.genKtBeamDist_zero_right`
   and `Frame.genKtDist_zero_left/right` are the case of the zero momentum.
 * `Frame.genKtDist_eq_zero_of_angle_eq_zero`: the pair distance vanishes on a collinear pair, in
-  particular on two positive multiples of one momentum (`Frame.genKtDist_smul_smul_self`).
+  particular on two positive multiples of one momentum of nonzero spatial norm
+  (`Frame.genKtDist_smul_smul_self`).
 * `Frame.durhamDist_eq_zero_of_energy_eq_zero_left`, `Frame.durhamDist_eq_zero_of_cosAngle_eq_one`:
   the Durham distance vanishes when either momentum carries no energy, and on a collinear pair, in
-  particular on two positive multiples of one momentum (`Frame.durhamDist_smul_smul_self`);
+  particular on two positive multiples of one momentum of nonzero spatial norm
+  (`Frame.durhamDist_smul_smul_self`);
   `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
   `4 min (E(a)², E(b)²) / Q²`, hence at most `4 max (E(a)², E(b)²) / Q²`, for a symmetric `g`
   nonpositive on spatial momenta and `0 ≤ Q²`.
