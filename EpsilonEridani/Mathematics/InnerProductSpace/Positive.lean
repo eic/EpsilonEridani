@@ -20,6 +20,8 @@ operators inverted in Tikhonov regularisation, where `T = R† R`.
 
 ## Main statements
 
+* `IsSelfAdjoint.add_ofReal_smul_one`: the shift `T + μ` of a self-adjoint operator by a real `μ`
+  is self-adjoint.
 * `ContinuousLinearMap.IsPositive.mul_norm_le_norm_add_smul_one_apply`: `μ ‖x‖ ≤ ‖(T + μ) x‖`.
 * `ContinuousLinearMap.IsPositive.isUnit_add_smul_one`: `T + μ` is invertible for `μ > 0`.
 * `ContinuousLinearMap.IsPositive.norm_ringInverse_add_smul_one_le`: `‖(T + μ)⁻¹‖ ≤ μ⁻¹` for
@@ -35,6 +37,11 @@ namespace ContinuousLinearMap
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {T : E →L[𝕜] E}
+
+/-- The shift `T + μ` of a self-adjoint operator by a real `μ` is self-adjoint. -/
+theorem _root_.IsSelfAdjoint.add_ofReal_smul_one [CompleteSpace E] (hT : IsSelfAdjoint T)
+    (μ : ℝ) : IsSelfAdjoint (T + (μ : 𝕜) • 1) :=
+  hT.add (.smul (conj_ofReal μ) (.one _))
 
 /-- The quadratic form of the shift `T + μ` of a positive operator is at least `μ ‖x‖²`. -/
 theorem IsPositive.mul_norm_sq_le_re_inner_add_smul_one_apply (hT : T.IsPositive) (μ : ℝ)

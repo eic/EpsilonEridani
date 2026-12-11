@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.InnerProductSpace.Positive
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
 # Tikhonov regularisation of a bounded operator between Hilbert spaces
@@ -80,12 +81,6 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 theorem isUnit_adjoint_comp_self_add_smul_one (hμ : 0 < μ) : IsUnit (R† ∘L R + (μ : 𝕜) • 1) :=
   (isPositive_adjoint_comp_self R).isUnit_add_smul_one hμ
 
-/-- For real `μ` the operator `R† R + μ` is self-adjoint. -/
-theorem isSelfAdjoint_adjoint_comp_self_add_smul_one (μ : ℝ) :
-    IsSelfAdjoint (R† ∘L R + (μ : 𝕜) • 1) :=
-  (isPositive_adjoint_comp_self R).isSelfAdjoint.add
-    ((isSelfAdjoint_iff.2 (by rw [← starRingEnd_apply, conj_ofReal])).smul (.one _))
-
 /-- The real part of the quadratic form of `R† R + μ`, polarised:
 `re ⟪R† (R a) + μ a, z⟫ = re ⟪R a, R z⟫ + μ re ⟪a, z⟫`. -/
 theorem re_inner_adjoint_apply_apply_add_smul (μ : ℝ) (a z : E) :
@@ -105,18 +100,23 @@ noncomputable def tikhonovInverse (μ : ℝ) : F →L[𝕜] E :=
 theorem tikhonovInverse_def (μ : ℝ) :
     R.tikhonovInverse μ = Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) ∘L R† := (rfl)
 
+/-- The regularised inverse on a vector: `R_μ⁻¹ y = (R† R + μ)⁻¹ (R† y)`. -/
+theorem tikhonovInverse_apply (μ : ℝ) (y : F) :
+    R.tikhonovInverse μ y = Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) ((R†) y) := (rfl)
+
 /-- The adjoint of the regularised inverse is `(R_μ⁻¹)† = R (R† R + μ)⁻¹`, since `R† R + μ` is
 self-adjoint. -/
 theorem adjoint_tikhonovInverse (μ : ℝ) :
     (R.tikhonovInverse μ)† = R ∘L Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) := by
   rw [tikhonovInverse_def, adjoint_comp, adjoint_adjoint, ← ringInverse_adjoint,
-    (R.isSelfAdjoint_adjoint_comp_self_add_smul_one μ).adjoint_eq]
+    ((isPositive_adjoint_comp_self R).isSelfAdjoint.add_ofReal_smul_one μ).adjoint_eq]
 
 /-- `R_μ⁻¹` solves the regularised normal equation: `(R† R + μ) R_μ⁻¹ = R†`. -/
 theorem adjoint_comp_self_add_smul_one_comp_tikhonovInverse (hμ : 0 < μ) :
     (R† ∘L R + (μ : 𝕜) • 1) ∘L R.tikhonovInverse μ = R† := by
-  rw [tikhonovInverse_def, ← comp_assoc, ← mul_def,
-    Ring.mul_inverse_cancel _ (R.isUnit_adjoint_comp_self_add_smul_one hμ), one_def, id_comp]
+  ext y
+  rw [comp_apply, tikhonovInverse_apply,
+    apply_ringInverse_apply (R.isUnit_adjoint_comp_self_add_smul_one hμ)]
 
 /-- `R_μ⁻¹ y` is the unique solution `x` of the regularised normal equation
 `R† (R x) + μ x = R† y`. -/
@@ -127,7 +127,7 @@ theorem tikhonovInverse_apply_eq_iff (hμ : 0 < μ) {y : F} {x : E} :
     simpa using DFunLike.congr_fun (R.adjoint_comp_self_add_smul_one_comp_tikhonovInverse hμ) y
   · intro h
     have hx : (R† ∘L R + (μ : 𝕜) • 1) x = (R†) y := by simpa using h
-    rw [tikhonovInverse_def, comp_apply, ← hx,
+    rw [tikhonovInverse_apply, ← hx,
       ringInverse_apply_apply (R.isUnit_adjoint_comp_self_add_smul_one hμ)]
 
 /-- The regularised normal equation, pointwise: `R† (R (R_μ⁻¹ y)) + μ R_μ⁻¹ y = R† y`. -/
@@ -207,21 +207,15 @@ theorem norm_tikhonovInverse_le (hμ : 0 < μ) : ‖R.tikhonovInverse μ‖ ≤ 
 
 /-! ### The bias and consistency -/
 
-/-- Scaling by `-μ` with `μ ≥ 0` multiplies norms by `μ`. -/
-private lemma norm_neg_ofReal_smul {G : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
-    (hμ : 0 ≤ μ) (v : G) : ‖-(μ : 𝕜) • v‖ = μ * ‖v‖ := by
-  rw [norm_smul, norm_neg, norm_of_nonneg hμ]
-
 /-- The bias operator `R_μ⁻¹ R - 1`, the error of the regularised inverse on exact data, is
 `-μ (R† R + μ)⁻¹`. -/
 theorem tikhonovInverse_comp_sub_one (hμ : 0 < μ) :
     R.tikhonovInverse μ ∘L R - 1 = -(μ : 𝕜) • Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) := by
-  have hA := Ring.inverse_mul_cancel _ (R.isUnit_adjoint_comp_self_add_smul_one hμ)
-  rw [tikhonovInverse_def, comp_assoc, ← mul_def]
-  set A := R† ∘L R + (μ : 𝕜) • 1
-  have hRR : R† ∘L R = A - (μ : 𝕜) • 1 := (add_sub_cancel_right _ _).symm
-  rw [hRR, mul_sub, hA, mul_smul_comm, mul_one]
-  module
+  ext x
+  have hRR : (R†) (R x) = (R† ∘L R + (μ : 𝕜) • 1) x - (μ : 𝕜) • x := by simp
+  rw [sub_apply, comp_apply, tikhonovInverse_apply, hRR, map_sub, map_smul,
+    ringInverse_apply_apply (R.isUnit_adjoint_comp_self_add_smul_one hμ), one_apply_eq_self,
+    smul_apply, neg_smul, sub_sub_cancel_left]
 
 /-- The bias of the regularised inverse on a vector `x`:
 `R_μ⁻¹ (R x) - x = -μ (R† R + μ)⁻¹ x`. -/
@@ -234,7 +228,7 @@ theorem tikhonovInverse_apply_apply_sub (hμ : 0 < μ) (x : E) :
 at most one. -/
 theorem norm_tikhonovInverse_comp_sub_one_le (hμ : 0 < μ) :
     ‖R.tikhonovInverse μ ∘L R - 1‖ ≤ 1 := by
-  rw [R.tikhonovInverse_comp_sub_one hμ, norm_neg_ofReal_smul (G := E →L[𝕜] E) hμ.le]
+  rw [R.tikhonovInverse_comp_sub_one hμ, norm_smul, norm_neg, norm_of_nonneg hμ.le]
   calc μ * ‖Ring.inverse (R† ∘L R + (μ : 𝕜) • 1)‖ ≤ μ * μ⁻¹ :=
         mul_le_mul_of_nonneg_left
           ((isPositive_adjoint_comp_self R).norm_ringInverse_add_smul_one_le hμ) hμ.le
@@ -244,10 +238,9 @@ theorem norm_tikhonovInverse_comp_sub_one_le (hμ : 0 < μ) :
 of the regularised inverse is `O(√μ)`: `‖R_μ⁻¹ (R (R† w)) - R† w‖ ≤ √μ ‖w‖ / 2`. -/
 theorem norm_tikhonovInverse_apply_apply_adjoint_sub_le (hμ : 0 < μ) (w : F) :
     ‖R.tikhonovInverse μ (R ((R†) w)) - (R†) w‖ ≤ √μ * ‖w‖ / 2 := by
-  have he : Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) ((R†) w) = R.tikhonovInverse μ w := by
-    rw [tikhonovInverse_def, comp_apply]
   have hsqrt : 0 < √μ := Real.sqrt_pos.2 hμ
-  rw [R.tikhonovInverse_apply_apply_sub hμ, he, norm_neg_ofReal_smul hμ.le]
+  rw [R.tikhonovInverse_apply_apply_sub hμ, ← tikhonovInverse_apply, norm_smul, norm_neg,
+    norm_of_nonneg hμ.le]
   refine (mul_le_mul_of_nonneg_left (R.norm_tikhonovInverse_apply_le hμ w) hμ.le).trans_eq ?_
   have := Real.sq_sqrt hμ.le
   field_simp
@@ -258,40 +251,36 @@ solution `R_μ⁻¹ y` converges as `μ → 0⁺` to the orthogonal projection o
 which is the minimum-norm solution of `R x' = y`. -/
 theorem tendsto_tikhonovInverse_apply_apply (x : E) :
     Tendsto (fun μ => R.tikhonovInverse μ (R x)) (𝓝[>] 0) (𝓝 (R.kerᗮ.starProjection x)) := by
-  set p := R.kerᗮ.starProjection x
-  -- `x` and its projection have the same image, since `R` ignores its kernel component
   have := R.isClosed_ker.completeSpace_coe
-  have hRp : R x = R p := (DFunLike.congr_fun R.comp_starProjection_orthogonal_ker x).symm
-  -- `p` lies in `(ker R)ᗮ`, the closure of the range of `R†`
-  have hp : p ∈ closure (Set.range (R†)) := by
-    have hmem : p ∈ R.kerᗮ := R.kerᗮ.starProjection_apply_mem x
-    rw [orthogonal_ker, ← SetLike.mem_coe, Submodule.topologicalClosure_coe] at hmem
-    simpa [LinearMap.coe_range] using hmem
-  rw [hRp, Metric.tendsto_nhds]
-  intro ε hε
-  obtain ⟨_, ⟨w, rfl⟩, hw⟩ := Metric.mem_closure_iff.1 hp (ε / 2) (by positivity)
-  have hsmall : ∀ᶠ μ in 𝓝[>] (0 : ℝ), √μ * ‖w‖ / 2 < ε / 2 := by
-    have : Tendsto (fun μ : ℝ => √μ * ‖w‖ / 2) (𝓝[>] 0) (𝓝 (√0 * ‖w‖ / 2)) :=
-      ((Real.continuous_sqrt.tendsto 0).mul_const _ |>.div_const _).mono_left nhdsWithin_le_nhds
-    rw [Real.sqrt_zero, zero_mul, zero_div] at this
-    exact this.eventually (gt_mem_nhds (by positivity))
-  filter_upwards [hsmall, self_mem_nhdsWithin] with μ hμε (hμ : 0 < μ)
-  rw [dist_eq_norm]
-  -- split the error at `R† w`: the bias operator has norm at most one, and is `O(√μ)` on `R† w`
-  have hsplit : R.tikhonovInverse μ (R p) - p =
-      (R.tikhonovInverse μ ∘L R - 1) (p - (R†) w) +
-        (R.tikhonovInverse μ (R ((R†) w)) - (R†) w) := by
-    simp only [sub_apply, comp_apply, map_sub, one_apply_eq_self]
-    abel
-  have h1 : ‖(R.tikhonovInverse μ ∘L R - 1) (p - (R†) w)‖ ≤ ‖p - (R†) w‖ := by
-    simpa using le_of_opNorm_le _ (R.norm_tikhonovInverse_comp_sub_one_le hμ) (p - (R†) w)
-  have h2 := R.norm_tikhonovInverse_apply_apply_adjoint_sub_le hμ w
-  rw [dist_eq_norm] at hw
-  calc ‖R.tikhonovInverse μ (R p) - p‖
-      ≤ ‖(R.tikhonovInverse μ ∘L R - 1) (p - (R†) w)‖ +
-          ‖R.tikhonovInverse μ (R ((R†) w)) - (R†) w‖ := hsplit ▸ norm_add_le _ _
-    _ < ε / 2 + ε / 2 := by linarith
-    _ = ε := add_halves ε
+  -- `range R† + ker R` is dense, since the closure of `range R†` is `(ker R)ᗮ`
+  have hD : Dense (((R†).range ⊔ R.ker : Submodule 𝕜 E) : Set E) := by
+    rw [Submodule.dense_iff_topologicalClosure_eq_top, eq_top_iff,
+      ← Submodule.sup_orthogonal_of_hasOrthogonalProjection (K := R.ker), orthogonal_ker]
+    exact sup_le (Submodule.le_topologicalClosure _ |>.trans' le_sup_right)
+      (Submodule.topologicalClosure_mono le_sup_left)
+  -- the operators `R_μ⁻¹ R` are bounded by `2`, since the bias `R_μ⁻¹ R - 1` is bounded by `1`
+  have hbound : ∀ᶠ μ in 𝓝[>] (0 : ℝ), ‖R.tikhonovInverse μ ∘L R‖ ≤ 2 := by
+    filter_upwards [self_mem_nhdsWithin] with μ (hμ : 0 < μ)
+    calc ‖R.tikhonovInverse μ ∘L R‖ = ‖(R.tikhonovInverse μ ∘L R - 1) + 1‖ := by
+          rw [sub_add_cancel]
+      _ ≤ 1 + 1 := (norm_add_le _ _).trans
+          (add_le_add (R.norm_tikhonovInverse_comp_sub_one_le hμ) norm_id_le)
+      _ = 2 := one_add_one_eq_two
+  refine tendsto_apply_of_dense hD hbound (fun d hd => ?_) x
+  -- on `d = R† w + k` with `R k = 0`, the bias is `O(√μ)`
+  obtain ⟨_, ⟨w, rfl⟩, k, hk, rfl⟩ := Submodule.mem_sup.1 hd
+  have hw : (R†) w ∈ R.kerᗮ := orthogonal_ker R ▸ Submodule.le_topologicalClosure _ ⟨w, rfl⟩
+  have hk' : k ∈ R.kerᗮᗮ := Submodule.le_orthogonal_orthogonal _ hk
+  have hk0 : R k = 0 := hk
+  simp only [coe_coe, comp_apply, map_add, hk0, map_zero, add_zero,
+    Submodule.starProjection_eq_self_iff.2 hw, (Submodule.starProjection_apply_eq_zero_iff _).2 hk']
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hsqrt : Tendsto (fun μ : ℝ => √μ * ‖w‖ / 2) (𝓝[>] 0) (𝓝 0) := by
+    simpa using ((Real.continuous_sqrt.tendsto 0).mul_const ‖w‖ |>.div_const 2).mono_left
+      nhdsWithin_le_nhds
+  refine squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_ hsqrt
+  filter_upwards [self_mem_nhdsWithin] with μ (hμ : 0 < μ)
+    using R.norm_tikhonovInverse_apply_apply_adjoint_sub_le hμ w
 
 /-- For injective `R`, the regularised solution of `R x' = R x` converges to `x` as `μ → 0⁺`. -/
 theorem tendsto_tikhonovInverse_apply_apply_of_injective (hR : Function.Injective R) (x : E) :
