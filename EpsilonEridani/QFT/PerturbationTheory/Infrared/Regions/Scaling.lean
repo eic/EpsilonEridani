@@ -178,30 +178,33 @@ theorem virtExp_eq_two_mul_transverse {s : Scaling} (h : 2 * s.transverse ≤ s.
     s.virtExp = 2 * s.transverse :=
   min_eq_right h
 
-/-- A hard momentum has virtuality at most of order `Q ^ 2`. -/
+/-- The virtuality exponent of the hard scaling `(0, 0, 0)` is `0`; by
+`HasScalingLE.isBigO_bilinForm_self` a momentum bounded by it has `k² = O(Q ^ 2)`. -/
 @[simp]
 theorem virtExp_hard : hard.virtExp = 0 := by
   norm_num [virtExp_def]
 
-/-- A momentum collinear to `n₊` has virtuality at most of order `Q ^ 2 lam ^ 2`; it may be on
-shell. -/
+/-- The virtuality exponent of the collinear-plus scaling `(0, 2, 1)` is `2`; by
+`HasScalingLE.isBigO_bilinForm_self` a momentum bounded by it has `k² = O(Q ^ 2 lam ^ 2)`. -/
 @[simp]
 theorem virtExp_collinearPlus : collinearPlus.virtExp = 2 := by
   norm_num [virtExp_def]
 
-/-- A momentum collinear to `n₋` has virtuality at most of order `Q ^ 2 lam ^ 2`; it may be on
-shell. -/
+/-- The virtuality exponent of the collinear-minus scaling `(2, 0, 1)` is `2`; by
+`HasScalingLE.isBigO_bilinForm_self` a momentum bounded by it has `k² = O(Q ^ 2 lam ^ 2)`. -/
 @[simp]
 theorem virtExp_collinearMinus : collinearMinus.virtExp = 2 := by
   norm_num [virtExp_def]
 
-/-- A soft momentum has virtuality at most of order `Q ^ 2 lam ^ 2`, the same bound as a collinear
-one. -/
+/-- The virtuality exponent of the soft scaling `(1, 1, 1)` is `2`, the same as for the collinear
+scalings; by `HasScalingLE.isBigO_bilinForm_self` a momentum bounded by it has
+`k² = O(Q ^ 2 lam ^ 2)`. -/
 @[simp]
 theorem virtExp_soft : soft.virtExp = 2 := by
   norm_num [virtExp_def]
 
-/-- An ultrasoft momentum has virtuality at most of order `Q ^ 2 lam ^ 4`. -/
+/-- The virtuality exponent of the ultrasoft scaling `(2, 2, 2)` is `4`; by
+`HasScalingLE.isBigO_bilinForm_self` a momentum bounded by it has `k² = O(Q ^ 2 lam ^ 4)`. -/
 @[simp]
 theorem virtExp_ultrasoft : ultrasoft.virtExp = 4 := by
   norm_num [virtExp_def]
