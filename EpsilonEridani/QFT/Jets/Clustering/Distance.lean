@@ -27,10 +27,12 @@ of the resulting jets rests on.
   Cambridge–Aachen and `p = -1` anti-`k_T`. `Frame.genKtMeasure` packages them.
 * `Frame.durhamDist` is the Durham distance `y_ab = 2 min (E(a)², E(b)²) (1 - cos θ_ab) / Q²`,
   the formula the floating-point `EpsilonEridani.Generator.Jets.durhamY` evaluates in the rest
-  frame. The two agree only for momenta of nonzero spatial norm and `Q² > 0`: `durhamY` returns
-  `0` otherwise, while `durhamDist` keeps its formula, with `cos θ_ab = 0` at a zero spatial
-  norm. It is a pair distance only: the exclusive Durham algorithm clusters against a cut on
-  `y_ab` and has no beam distance.
+  frame. The two agree only for momenta of nonnegative energy and nonzero spatial norm and
+  `Q² > 0`: `durhamY` returns `0` at a zero spatial norm or `Q² ≤ 0`, while `durhamDist` keeps its
+  formula, with `cos θ_ab = 0` at a zero spatial norm; and `durhamY` squares the smaller energy,
+  while `durhamDist` takes the smaller square, which differ when an energy is negative. It is a
+  pair distance only: the exclusive Durham algorithm clusters against a cut on `y_ab` and has no
+  beam distance.
 
 The energy power is written `(E(a)²)^p` with the real power `Real.rpow`, which equals
 `E(a)^(2p)` for a momentum of nonnegative energy (`Frame.genKtBeamDist_of_energy_nonneg`) and is
@@ -64,7 +66,7 @@ therefore stated along momenta of nonzero energy approaching zero, never at zero
   particular on two positive multiples of one momentum (`Frame.durhamDist_smul_smul_self`);
   `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
   `4 min (E(a)², E(b)²) / Q²`, hence at most `4 max (E(a)², E(b)²) / Q²`, for a symmetric `g`
-  nonpositive on spatial momenta.
+  nonpositive on spatial momenta and `0 ≤ Q²`.
 
 ## References
 
