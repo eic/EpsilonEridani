@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Amplitude.Unitarity
 public import TauCeti.Analysis.Matrix.Cayley
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -51,7 +52,7 @@ K-matrix of the elastic amplitude `e^{iδ} sin δ / ρ` of phase shift `δ` is `
   invertible onto the amplitudes with `1 + i D T` invertible, with inverse `kMatrixOfAmplitude D`
   (`invOn_kMatrixOfAmplitude_kMatrixAmplitude`, `kMatrixOfAmplitude_kMatrixAmplitude`,
   `kMatrixAmplitude_kMatrixOfAmplitude`); in particular the amplitude determines the K-matrix
-  (`kMatrixAmplitude_injOn`).
+  (`injOn_kMatrixAmplitude`).
 * `inv_kMatrixAmplitude` and `inv_kMatrixOfAmplitude`: `T⁻¹ = K⁻¹ - i D` and `K⁻¹ = T⁻¹ + i D`, for
   `K` and `1 - i D K` (respectively `T` and `1 + i D T`) invertible.
 * `isUnit_det_one_sub_I_smul_phaseSpaceMatrix_mul`: for Hermitian `K` and `ρ ≥ 0`, `1 - i ρ K` is
@@ -59,7 +60,8 @@ K-matrix of the elastic amplitude `e^{iδ} sin δ / ρ` of phase shift `δ` is `
 * `sMatrix_kMatrixAmplitude`: the S-matrix of `K (1 - i ρ K)⁻¹` is the Cayley transform of
   `√ρ K √ρ`.
 * `sMatrix_kMatrixAmplitude_mem_unitaryGroup`: for `ρ ≥ 0`, a Hermitian K-matrix gives a unitary
-  S-matrix.
+  S-matrix, and `sMatrix_kMatrixAmplitude_map_ofReal_mem_unitaryGroup` the case of a real
+  symmetric K-matrix.
 * `sMatrix_mem_unitaryGroup_iff_isHermitian_kMatrixOfAmplitude`: for positive phase-space factors
   and `1 + i ρ T` invertible, the S-matrix of `T` is unitary iff its K-matrix `T (1 + i ρ T)⁻¹` is
   Hermitian.
@@ -131,17 +133,6 @@ theorem kMatrixOfAmplitude_mul_one_add_I_smul {D T : Matrix n n ℂ}
   rw [kMatrixOfAmplitude_def]
   exact nonsing_inv_mul_cancel_right _ T hT
 
-/-- If `A = 1 + c D K` is invertible, then `1 - c D (K A⁻¹) = A⁻¹`. With `c = -i` this is
-`1 + i D T = (1 - i D K)⁻¹`; with `c = i` it is `1 - i D K = (1 + i D T)⁻¹`. -/
-private theorem one_sub_smul_mul_mul_inv {D K : Matrix n n ℂ} {c : ℂ}
-    (hA : IsUnit (1 + c • (D * K)).det) :
-    1 - c • (D * (K * (1 + c • (D * K))⁻¹)) = (1 + c • (D * K))⁻¹ := by
-  set A := 1 + c • (D * K)
-  calc 1 - c • (D * (K * A⁻¹))
-      = (A - c • (D * K)) * A⁻¹ := by
-        rw [Matrix.sub_mul, mul_nonsing_inv _ hA, Matrix.smul_mul, Matrix.mul_assoc]
-    _ = A⁻¹ := by rw [add_sub_cancel_right, Matrix.one_mul]
-
 /-- Where `1 - i D K` is invertible, `1 + i D T = (1 - i D K)⁻¹` for the amplitude
 `T = K (1 - i D K)⁻¹`. -/
 theorem one_add_I_smul_mul_kMatrixAmplitude {D K : Matrix n n ℂ}
@@ -150,7 +141,7 @@ theorem one_add_I_smul_mul_kMatrixAmplitude {D K : Matrix n n ℂ}
   have h : (1 : Matrix n n ℂ) - I • (D * K) = 1 + (-I) • (D * K) := by
     rw [neg_smul, sub_eq_add_neg]
   rw [h] at hK ⊢
-  have h' := one_sub_smul_mul_mul_inv hK
+  have h' := one_sub_smul_mul_mul_nonsing_inv hK
   rw [neg_smul, sub_neg_eq_add] at h'
   rw [kMatrixAmplitude_def, h, h']
 
@@ -160,7 +151,7 @@ theorem one_sub_I_smul_mul_kMatrixOfAmplitude {D T : Matrix n n ℂ}
     (hT : IsUnit (1 + I • (D * T)).det) :
     1 - I • (D * kMatrixOfAmplitude D T) = (1 + I • (D * T))⁻¹ := by
   rw [kMatrixOfAmplitude_def]
-  exact one_sub_smul_mul_mul_inv hT
+  exact one_sub_smul_mul_mul_nonsing_inv hT
 
 /-- Where `1 - i D K` is invertible, so is `1 + i D T` for the amplitude `T = K (1 - i D K)⁻¹`. -/
 theorem isUnit_det_one_add_I_smul_mul_kMatrixAmplitude {D K : Matrix n n ℂ}
@@ -231,7 +222,7 @@ theorem bijOn_kMatrixAmplitude (D : Matrix n n ℂ) :
 /-- The K-matrix is determined by its amplitude, among the K-matrices with `1 - i D K` invertible;
 by `isUnit_det_one_sub_I_smul_phaseSpaceMatrix_mul` these include every Hermitian `K` when `D` is
 the phase-space matrix of non-negative phase-space factors. -/
-theorem kMatrixAmplitude_injOn (D : Matrix n n ℂ) :
+theorem injOn_kMatrixAmplitude (D : Matrix n n ℂ) :
     Set.InjOn (kMatrixAmplitude D) {K | IsUnit (1 - I • (D * K)).det} :=
   (bijOn_kMatrixAmplitude D).injOn
 
@@ -263,13 +254,6 @@ theorem isUnit_det_one_sub_I_smul_phaseSpaceMatrix_mul {ρ : n → ℝ} (hρ : �
 
 /-! ### The S-matrix of a K-matrix -/
 
-/-- If `X B = A Y` with `A` and `B` invertible, then `A⁻¹ X = Y B⁻¹`. -/
-private theorem nonsing_inv_mul_eq_mul_nonsing_inv {A B X Y : Matrix n n ℂ} (hA : IsUnit A.det)
-    (hB : IsUnit B.det) (h : X * B = A * Y) : A⁻¹ * X = Y * B⁻¹ :=
-  calc A⁻¹ * X = A⁻¹ * (X * B) * B⁻¹ := by
-        rw [Matrix.mul_assoc A⁻¹, mul_nonsing_inv_cancel_right _ _ hB]
-    _ = Y * B⁻¹ := by rw [h, nonsing_inv_mul_cancel_left _ _ hA]
-
 /-- The rescaled amplitude `√ρ T √ρ` of a K-matrix is `K' (1 - i K')⁻¹` for the rescaled
 K-matrix `K' = √ρ K √ρ`. -/
 theorem sqrtPhaseSpaceMatrix_mul_kMatrixAmplitude_mul_sqrtPhaseSpaceMatrix {ρ : n → ℝ}
@@ -288,7 +272,7 @@ theorem sqrtPhaseSpaceMatrix_mul_kMatrixAmplitude_mul_sqrtPhaseSpaceMatrix {ρ :
   have hinv : A⁻¹ * R = R * B⁻¹ := by
     by_cases hA : IsUnit A.det
     · have hB : IsUnit B.det := by rwa [← det_one_sub_I_smul_phaseSpaceMatrix_mul hρ]
-      exact nonsing_inv_mul_eq_mul_nonsing_inv hA hB hAR.symm
+      exact nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul hA hB hAR.symm
     · have hB : ¬IsUnit B.det := by rwa [← det_one_sub_I_smul_phaseSpaceMatrix_mul hρ]
       rw [nonsing_inv_apply_not_isUnit _ hA, nonsing_inv_apply_not_isUnit _ hB, Matrix.zero_mul,
         Matrix.mul_zero]
@@ -321,6 +305,14 @@ theorem sMatrix_kMatrixAmplitude_mem_unitaryGroup {ρ : n → ℝ} (hρ : ∀ i,
   rw [sMatrix_kMatrixAmplitude hρ (isUnit_det_one_sub_I_smul_phaseSpaceMatrix_mul hρ hK)]
   exact (isHermitian_sqrtPhaseSpaceMatrix_mul_mul ρ hK).cayley_mem_unitaryGroup
 
+/-- **Unitarity for a real symmetric K-matrix.** For non-negative phase-space factors, the
+S-matrix of the amplitude `K (1 - i ρ K)⁻¹` of a real symmetric K-matrix `K` is unitary. -/
+theorem sMatrix_kMatrixAmplitude_map_ofReal_mem_unitaryGroup {ρ : n → ℝ} (hρ : ∀ i, 0 ≤ ρ i)
+    {K : Matrix n n ℝ} (hK : K.IsSymm) :
+    sMatrix ρ (kMatrixAmplitude (phaseSpaceMatrix ρ) (K.map (↑))) ∈ unitaryGroup n ℂ :=
+  sMatrix_kMatrixAmplitude_mem_unitaryGroup hρ
+    ((isHermitian_iff_isSymm.2 hK).map _ fun x ↦ (conj_ofReal x).symm)
+
 /-- **Unitarity is Hermiticity of the K-matrix.** For positive phase-space factors and a T-matrix
 with `1 + i ρ T` invertible, the S-matrix of `T` is unitary iff its K-matrix `T (1 + i ρ T)⁻¹` is
 Hermitian. -/
@@ -340,7 +332,7 @@ theorem sMatrix_mem_unitaryGroup_iff_isHermitian_kMatrixOfAmplitude {ρ : n → 
         Matrix.mul_one, Matrix.one_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc] at h ⊢
       linear_combination (norm := module) -h
     rw [kMatrixOfAmplitude_def, IsHermitian, conjTranspose_mul, conjTranspose_nonsing_inv]
-    exact nonsing_inv_mul_eq_mul_nonsing_inv hBH hT key
+    exact nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul hBH hT key
   · intro hK
     rw [← kMatrixAmplitude_kMatrixOfAmplitude hT]
     exact sMatrix_kMatrixAmplitude_mem_unitaryGroup (fun i ↦ (hρ i).le) hK
