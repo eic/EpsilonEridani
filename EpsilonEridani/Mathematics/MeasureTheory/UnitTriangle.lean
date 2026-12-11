@@ -123,19 +123,6 @@ theorem mk_preimage_unitTriangle_eq_empty_of_notMem_Icc {y : ℝ} (hy : y ∉ Ic
     Prod.mk y ⁻¹' unitTriangle = ∅ :=
   eq_empty_of_forall_notMem fun _ ⟨hy0, hx, hxy⟩ => hy ⟨hy0, by linarith⟩
 
-/-- For a function `F` vanishing off the unit triangle, the integral of its slice `F (x, ·)` runs
-over the interval `[0, 1 - x]` only. For `x ∉ [0, 1]` the slice vanishes and both sides are zero. -/
-theorem integral_mk_eq_intervalIntegral_of_forall_compl_unitTriangle_eq_zero {F : ℝ × ℝ → E}
-    (hF : ∀ p, p ∉ unitTriangle → F p = 0) (x : ℝ) :
-    ∫ y, F (x, y) = ∫ y in 0..1 - x, F (x, y) := by
-  by_cases hx : x ∈ Icc (0 : ℝ) 1
-  · rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Prod.mk x ⁻¹' unitTriangle)
-      fun y hy => hF _ hy, mk_preimage_unitTriangle_of_nonneg hx.1, integral_Icc_eq_integral_Ioc,
-      intervalIntegral.integral_of_le (by linarith [hx.2])]
-  · have h0 (y : ℝ) : F (x, y) = 0 := hF _ fun hy =>
-      eq_empty_iff_forall_notMem.1 (mk_preimage_unitTriangle_eq_empty_of_notMem_Icc hx) y hy
-    simp only [h0, integral_zero, intervalIntegral.integral_zero]
-
 /-- The integral of `g (·, y)` over the slice of the unit triangle at `y`: the interval integral
 `∫_0^{1-y} dx g(x, y)` for `y ∈ [0, 1]`, and zero otherwise. -/
 private theorem setIntegral_mk_preimage_unitTriangle (g : ℝ × ℝ → E) (y : ℝ) :
@@ -146,6 +133,20 @@ private theorem setIntegral_mk_preimage_unitTriangle (g : ℝ × ℝ → E) (y :
       intervalIntegral.integral_of_le (by linarith [hy.2])]
   · rw [mk_preimage_unitTriangle_eq_empty_of_notMem_Icc hy, setIntegral_empty,
       indicator_of_notMem hy]
+
+/-- For a function `F` vanishing off the unit triangle, the integral of its slice `F (x, ·)` runs
+over the interval `[0, 1 - x]` only. For `x ∉ [0, 1]` the slice vanishes and both sides are zero. -/
+theorem integral_mk_eq_intervalIntegral_of_forall_compl_unitTriangle_eq_zero {F : ℝ × ℝ → E}
+    (hF : ∀ p, p ∉ unitTriangle → F p = 0) (x : ℝ) :
+    ∫ y, F (x, y) = ∫ y in 0..1 - x, F (x, y) := by
+  by_cases hx : x ∈ Icc (0 : ℝ) 1
+  · have hslice := setIntegral_mk_preimage_unitTriangle (fun p => F p.swap) x
+    simp only [Prod.swap_prod_mk, indicator_of_mem hx] at hslice
+    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Prod.mk x ⁻¹' unitTriangle)
+      fun y hy => hF _ hy, hslice]
+  · have h0 (y : ℝ) : F (x, y) = 0 := hF _ fun hy =>
+      eq_empty_iff_forall_notMem.1 (mk_preimage_unitTriangle_eq_empty_of_notMem_Icc hx) y hy
+    simp only [h0, integral_zero, intervalIntegral.integral_zero]
 
 /-- **Fubini on the unit triangle**, with the first coordinate integrated innermost:
 `∫_{triangle} g = ∫_0^1 dy ∫_0^{1-y} dx g(x, y)`. -/

@@ -259,7 +259,7 @@ theorem integral_pow_mul_ofRemnant (f : Pdf Flavor) (D : Frag Hadron Flavor) (n 
   simp only [pow_mul_ofRemnant f D n h i hx, intervalIntegral.integral_const_mul]
   -- the change of variables `u = ζ / (1 - x)`
   rw [intervalIntegral.integral_comp_div (fun u => u ^ n * D h i u Q2) hc]
-  simp [zMoment_eq_intervalIntegral, hc]
+  simp only [smul_eq_mul, zero_div, div_self hc, zMoment_eq_intervalIntegral]
   field_simp
 
 /-- The `n`-th `ζ`-moment integrand of the remnant model is integrable on `[0, 1 - x]` when the
