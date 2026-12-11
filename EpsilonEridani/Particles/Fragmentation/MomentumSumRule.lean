@@ -98,8 +98,8 @@ theorem MomentumSumRule.comap {Hadron' Flavor' : Type} [Fintype Hadron] [Fintype
     {D : Frag Hadron Flavor} (hD : MomentumSumRule D) {τ : Hadron' → Hadron}
     (hτ : Function.Bijective τ) (σ : Flavor' → Flavor) :
     MomentumSumRule (Fragmentation.comap τ σ D) := by
-  intro i Q2
-  obtain ⟨hint, hsum⟩ := hD (σ i) Q2
+  refine (momentumSumRule_iff _).2 fun i Q2 => ?_
+  obtain ⟨hint, hsum⟩ := (momentumSumRule_iff D).1 hD (σ i) Q2
   refine ⟨fun h => by simpa only [comap_apply] using hint (τ h), ?_⟩
   simp only [zMoment_comap]
   rw [hτ.sum_comp (fun h => zMoment D 1 h (σ i) Q2), hsum]

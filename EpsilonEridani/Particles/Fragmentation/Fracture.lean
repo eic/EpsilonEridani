@@ -21,9 +21,10 @@ observed hadron `h` carrying the fraction `ζ` of the target's light-cone moment
 The parton, the observed hadron and the unobserved rest of the remnant share the target's
 momentum, and none of them carries a negative fraction, so `(x, ζ)` lies in the unit triangle
 `x, ζ ≥ 0`, `x + ζ ≤ 1` (`EpsilonEridani.unitTriangle`). The coupling `x ≤ 1 - ζ` between the two
-arguments is part of what a fracture function is. In particular a fracture function is not a
-parton density in `x` times a profile in `ζ`: such a product does not vanish where both fractions
-are large (`Fracture.not_assumptions_mul`).
+arguments is part of what a fracture function is. In particular a product of a density in `x`
+and a profile in `ζ` is not a fracture function as soon as it is non-zero at one point with
+`x + ζ > 1` (`Fracture.not_assumptions_mul_of_one_sub_lt`), for instance when neither factor
+vanishes on the open unit interval (`Fracture.not_assumptions_mul`).
 
 Trentadue and Veneziano's momentum sum rule states that, once the parton is extracted, the
 target-region hadrons carry the remaining momentum `1 - x` of the target:
@@ -42,8 +43,8 @@ multiplied by a fragmentation family `D_h^i(u)` of the remnant, evaluated at the
 `n`-th `ζ`-moment is `(1 - x)ⁿ f_i(x)` times the `n`-th `z`-moment of `D`, and the fragmentation
 momentum sum rule of `D` gives the fracture momentum sum rule.
 
-The coupled support is assumed through `Fracture.Assumptions`, like the momentum sum rule, until it
-is derived from an operator definition of the target correlator.
+The coupled support is an assumption carried by `Fracture.Assumptions`, like the momentum sum rule,
+not derived from an operator definition of the target correlator.
 
 ## Main definitions
 
@@ -56,10 +57,11 @@ is derived from an operator definition of the target correlator.
 
 * `Fracture.Assumptions.eq_zero_of_one_sub_lt`: the coupled support carried by `Assumptions`, in
   the form that a fracture function vanishes for `x > 1 - ζ`.
-* `Fracture.not_assumptions_mul`: a density in `x` times a profile in `ζ`, neither vanishing on the
-  open unit interval, violates the coupled support.
-* `Fracture.MomentumSumRule.integral_mul_le`: under the momentum sum rule, each species carries at
-  most the momentum `(1 - x) f_i(x)` of the remnant.
+* `Fracture.not_assumptions_mul_of_one_sub_lt`, `Fracture.not_assumptions_mul`: a density in `x`
+  times a profile in `ζ` that is non-zero at one point with `x + ζ > 1`, in particular one whose
+  factors do not vanish on the open unit interval, violates the coupled support.
+* `Fracture.MomentumSumRule.integral_mul_le`: under the momentum sum rule and non-negativity of `M`
+  on `[0, 1 - x]`, each species carries at most the momentum `(1 - x) f_i(x)` of the remnant.
 * `Fracture.assumptions_ofRemnant`, `Fracture.integral_pow_mul_ofRemnant`,
   `Fracture.momentumSumRule_ofRemnant`: the remnant model satisfies the structural assumptions, its
   `n`-th `ζ`-moment is `(1 - x)ⁿ f_i(x)` times the `n`-th `z`-moment of `D`, and it satisfies the
@@ -125,8 +127,7 @@ variable {Hadron Flavor : Type}
 
 /-- A fracture function vanishes when `x > 1 - ζ`, where the parton and the observed hadron
 together would carry more than the target's momentum. This restates the `support` field of
-`Assumptions`: the coupled support is assumed through `Assumptions` until it is derived from an
-operator definition of the target correlator. -/
+`Assumptions`, an assumption rather than a consequence of an operator definition. -/
 theorem Assumptions.eq_zero_of_one_sub_lt {M : Fracture Hadron Flavor} (hM : Assumptions M)
     (h : Hadron) (i : Flavor) {x ζ : ℝ} (Q2 : ℝ) (hxζ : 1 - ζ < x) : M h i x ζ Q2 = 0 :=
   hM.support h i x ζ Q2 fun hmem => by
@@ -134,22 +135,22 @@ theorem Assumptions.eq_zero_of_one_sub_lt {M : Fracture Hadron Flavor} (hM : Ass
     linarith [hmem.2.2]
 
 /-- Any `ζ`-integral of a fracture function, against any weight `g`, runs over the interval
-`[0, 1 - x]` only. For `x > 1` both sides vanish. -/
+`[0, 1 - x]` only. For `x > 1` both sides vanish. It is the case of a fracture function of
+`integral_mk_eq_intervalIntegral_of_forall_compl_unitTriangle_eq_zero`. -/
 theorem Assumptions.integral_eq_intervalIntegral {M : Fracture Hadron Flavor} (hM : Assumptions M)
     (g : ℝ → ℝ) (h : Hadron) (i : Flavor) (x Q2 : ℝ) :
-    ∫ ζ, g ζ * M h i x ζ Q2 = ∫ ζ in 0..1 - x, g ζ * M h i x ζ Q2 := by
-  rcases le_or_gt x 1 with hx | hx
-  swap
-  · have h0 (ζ : ℝ) : g ζ * M h i x ζ Q2 = 0 :=
-      mul_eq_zero_of_right _ (hM.support h i x ζ Q2 fun hmem => by
-        linarith [(mem_unitTriangle.1 hmem).2.1, (mem_unitTriangle.1 hmem).2.2])
-    simp only [h0, integral_zero, intervalIntegral.integral_zero]
-  rw [intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc,
-    setIntegral_eq_integral_of_forall_compl_eq_zero]
-  intro ζ hζ
-  refine (mul_eq_zero_of_right _ (hM.support h i x ζ Q2 fun hmem => hζ ?_))
-  obtain ⟨-, hζ₀, hxζ⟩ := mem_unitTriangle.1 hmem
-  exact ⟨hζ₀, by linarith⟩
+    ∫ ζ, g ζ * M h i x ζ Q2 = ∫ ζ in 0..1 - x, g ζ * M h i x ζ Q2 :=
+  integral_mk_eq_intervalIntegral_of_forall_compl_unitTriangle_eq_zero
+    (F := fun p => g p.2 * M h i p.1 p.2 Q2)
+    (fun p hp => mul_eq_zero_of_right _ (hM.support h i p.1 p.2 Q2 hp)) x
+
+/-- **A product ansatz violates the coupled support** as soon as it is non-zero at one point with
+`x + ζ > 1`: if `f_i(x, Q²) ≠ 0` and `p_h(ζ) ≠ 0` for some hadron `h`, flavour `i`, scale `Q²` and
+`1 - ζ < x`, then the product `f_i(x) p_h(ζ)` is not a fracture function. -/
+theorem not_assumptions_mul_of_one_sub_lt {f : Pdf Flavor} {p : Hadron → ℝ → ℝ} {h : Hadron}
+    {i : Flavor} {x ζ Q2 : ℝ} (hxζ : 1 - ζ < x) (hf : f i x Q2 ≠ 0) (hp : p h ζ ≠ 0) :
+    ¬ Assumptions (fun h i x ζ Q2 => f i x Q2 * p h ζ : Fracture Hadron Flavor) :=
+  fun hM => mul_ne_zero hf hp (hM.eq_zero_of_one_sub_lt h i Q2 hxζ)
 
 /-- **A product ansatz violates the coupled support.** If, for one hadron `h`, flavour `i` and
 scale `Q²`, the parton density `f_i(x)` and the profile `p_h(ζ)` do not vanish on the open unit
@@ -158,10 +159,9 @@ non-zero although the two fractions add up to more than one. -/
 theorem not_assumptions_mul {f : Pdf Flavor} {p : Hadron → ℝ → ℝ} {h : Hadron} {i : Flavor}
     {Q2 : ℝ} (hf : ∀ x ∈ Ioo (0 : ℝ) 1, f i x Q2 ≠ 0) (hp : ∀ ζ ∈ Ioo (0 : ℝ) 1, p h ζ ≠ 0) :
     ¬ Assumptions (fun h i x ζ Q2 => f i x Q2 * p h ζ : Fracture Hadron Flavor) := by
-  intro hM
   have h34 : (3 / 4 : ℝ) ∈ Ioo (0 : ℝ) 1 := by norm_num
-  exact mul_ne_zero (hf _ h34) (hp _ h34)
-    (hM.eq_zero_of_one_sub_lt h i Q2 (x := 3 / 4) (ζ := 3 / 4) (by norm_num))
+  exact not_assumptions_mul_of_one_sub_lt (x := 3 / 4) (ζ := 3 / 4) (by norm_num) (hf _ h34)
+    (hp _ h34)
 
 /-! ### The momentum sum rule -/
 
@@ -256,10 +256,10 @@ theorem integral_pow_mul_ofRemnant (f : Pdf Flavor) (D : Frag Hadron Flavor) (n 
     ∫ ζ in 0..1 - x, ζ ^ n * ofRemnant f D h i x ζ Q2 =
       (1 - x) ^ n * f i x Q2 * zMoment D n h i Q2 := by
   have hc : 1 - x ≠ 0 := sub_ne_zero.2 hx.symm
-  simp only [pow_mul_ofRemnant f D n h i hx]
-  rw [intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_comp_div (fun u => u ^ n * D h i u Q2) hc, zero_div, div_self hc,
-    smul_eq_mul, zMoment_eq_intervalIntegral]
+  simp only [pow_mul_ofRemnant f D n h i hx, intervalIntegral.integral_const_mul]
+  -- the change of variables `u = ζ / (1 - x)`
+  rw [intervalIntegral.integral_comp_div (fun u => u ^ n * D h i u Q2) hc]
+  simp [zMoment_eq_intervalIntegral, hc]
   field_simp
 
 /-- The `n`-th `ζ`-moment integrand of the remnant model is integrable on `[0, 1 - x]` when the
@@ -282,7 +282,7 @@ theorem intervalIntegrable_pow_mul_ofRemnant (f : Pdf Flavor) {D : Frag Hadron F
 satisfies the fragmentation momentum sum rule: the hadrons share the remnant's momentum `1 - x`. -/
 theorem momentumSumRule_ofRemnant [Fintype Hadron] (f : Pdf Flavor) {D : Frag Hadron Flavor}
     (hD : Fragmentation.MomentumSumRule D) : MomentumSumRule (ofRemnant f D) f := by
-  intro i x Q2 _ hx₁
+  refine momentumSumRule_iff.2 fun i x Q2 _ hx₁ => ?_
   obtain ⟨hint, hsum⟩ := (Fragmentation.momentumSumRule_iff D).1 hD i Q2
   refine ⟨fun h => by
     simpa only [pow_one] using
