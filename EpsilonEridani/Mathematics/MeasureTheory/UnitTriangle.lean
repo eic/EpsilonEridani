@@ -45,7 +45,8 @@ transport along `Complex.measurableEquivRealProd` is needed.
 * `EpsilonEridani.setIntegral_unitTriangle_comp_swap`: integrals over the triangle are invariant
   under exchanging the two coordinates.
 * `EpsilonEridani.integral_mk_eq_intervalIntegral_of_forall_compl_unitTriangle_eq_zero`: for a
-  function vanishing off the triangle, the integral of its slice at `x` runs over `[0, 1 - x]`.
+  function whose slice at `x` vanishes off the triangle, the integral of that slice runs over
+  `[0, 1 - x]`.
 -/
 
 public section
@@ -134,17 +135,18 @@ private theorem setIntegral_mk_preimage_unitTriangle (g : ℝ × ℝ → E) (y :
   · rw [mk_preimage_unitTriangle_eq_empty_of_notMem_Icc hy, setIntegral_empty,
       indicator_of_notMem hy]
 
-/-- For a function `F` vanishing off the unit triangle, the integral of its slice `F (x, ·)` runs
-over the interval `[0, 1 - x]` only. For `x ∉ [0, 1]` the slice vanishes and both sides are zero. -/
+/-- For a function whose slice `F (x, ·)` at `x` vanishes off the unit triangle, the integral of
+that slice runs over the interval `[0, 1 - x]` only. For `x ∉ [0, 1]` the slice vanishes entirely
+and both sides are zero. -/
 theorem integral_mk_eq_intervalIntegral_of_forall_compl_unitTriangle_eq_zero {F : ℝ × ℝ → E}
-    (hF : ∀ p, p ∉ unitTriangle → F p = 0) (x : ℝ) :
+    (x : ℝ) (hF : ∀ y, (x, y) ∉ unitTriangle → F (x, y) = 0) :
     ∫ y, F (x, y) = ∫ y in 0..1 - x, F (x, y) := by
   by_cases hx : x ∈ Icc (0 : ℝ) 1
   · have hslice := setIntegral_mk_preimage_unitTriangle (fun p => F p.swap) x
     simp only [Prod.swap_prod_mk, indicator_of_mem hx] at hslice
     rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Prod.mk x ⁻¹' unitTriangle)
-      fun y hy => hF _ hy, hslice]
-  · have h0 (y : ℝ) : F (x, y) = 0 := hF _ fun hy =>
+      fun y hy => hF y hy, hslice]
+  · have h0 (y : ℝ) : F (x, y) = 0 := hF y fun hy =>
       eq_empty_iff_forall_notMem.1 (mk_preimage_unitTriangle_eq_empty_of_notMem_Icc hx) y hy
     simp only [h0, integral_zero, intervalIntegral.integral_zero]
 

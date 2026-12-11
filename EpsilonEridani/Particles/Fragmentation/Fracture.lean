@@ -67,7 +67,8 @@ not derived from an operator definition of the target correlator.
   `n`-th `ζ`-moment is `(1 - x)ⁿ f_i(x)` times the `n`-th `z`-moment of `D`, and it satisfies the
   momentum sum rule when `D` does.
 * `Fracture.exists_assumptions_momentumSumRule`: every parton density admits a fracture function
-  with the coupled support that satisfies the momentum sum rule against it.
+  with the coupled support that satisfies the momentum sum rule against it, for a single
+  target-region hadron species (`Hadron = Unit`).
 
 ## References
 
@@ -141,8 +142,8 @@ theorem Assumptions.integral_eq_intervalIntegral {M : Fracture Hadron Flavor} (h
     (g : ℝ → ℝ) (h : Hadron) (i : Flavor) (x Q2 : ℝ) :
     ∫ ζ, g ζ * M h i x ζ Q2 = ∫ ζ in 0..1 - x, g ζ * M h i x ζ Q2 :=
   integral_mk_eq_intervalIntegral_of_forall_compl_unitTriangle_eq_zero
-    (F := fun p => g p.2 * M h i p.1 p.2 Q2)
-    (fun p hp => mul_eq_zero_of_right _ (hM.support h i p.1 p.2 Q2 hp)) x
+    (F := fun p => g p.2 * M h i p.1 p.2 Q2) x
+    (fun ζ hζ => mul_eq_zero_of_right _ (hM.support h i x ζ Q2 hζ))
 
 /-- **A product ansatz violates the coupled support** as soon as it is non-zero at one point with
 `x + ζ > 1`: if `f_i(x, Q²) ≠ 0` and `p_h(ζ) ≠ 0` for some hadron `h`, flavour `i`, scale `Q²` and
@@ -271,12 +272,12 @@ theorem intervalIntegrable_pow_mul_ofRemnant (f : Pdf Flavor) {D : Frag Hadron F
     IntervalIntegrable (fun ζ => ζ ^ n * ofRemnant f D h i x ζ Q2) volume 0 (1 - x) := by
   rcases eq_or_ne x 1 with rfl | hx
   · simp
-  have hc : 1 - x ≠ 0 := sub_ne_zero.2 hx.symm
   simp only [pow_mul_ofRemnant f D n h i hx]
   refine IntervalIntegrable.const_mul ?_ _
-  have := ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hD).comp_mul_right
+  -- the change of variables `u = ζ / (1 - x)` rescales the interval `[0, 1 - x]` to `[0, 1]`
+  have hu := ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hD).comp_mul_right
     (c := (1 - x)⁻¹)
-  simpa [div_eq_mul_inv, hc] using this
+  simpa only [div_eq_mul_inv, zero_mul, one_mul, inv_inv] using hu
 
 /-- **The remnant model satisfies the momentum sum rule** whenever the remnant fragmentation family
 satisfies the fragmentation momentum sum rule: the hadrons share the remnant's momentum `1 - x`. -/
