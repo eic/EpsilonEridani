@@ -14,14 +14,18 @@ public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 
 Event shapes and hemisphere observables in deep-inelastic scattering are defined in the Breit
 frame. In that frame the momentum transfer `q` has no energy and points along `-z`,
-`q = (0, 0, 0, -Q)`, and the target momentum `p` travels along `+z`, with no momentum transverse
-to `q`. Over the abstract momentum space `(V, g)` of `DisKinematics` this becomes a condition on a
-`Frame` `F` (`Frame.IsBreit`):
+`q = (0, 0, 0, -Q)`, and the target momentum `p` has no momentum transverse to `q`. Over the
+abstract momentum space `(V, g)` of `DisKinematics` this becomes a condition on a `Frame` `F`
+(`Frame.IsBreit`):
 
 * `q` has zero energy, `g q n = 0`;
 * the frame vector lies in the plane of `p` and `q`, so that `p` has no momentum transverse to
   `q`;
 * the target has positive energy, `0 < g p n`.
+
+These conditions do not fix the sign of `p·q`. The target travels along `+z` exactly in the
+physical region `p·q > 0` (`breitLongitudinal_p_pos`); for `p·q < 0` it would move along `-z`,
+the same way as `q`.
 
 Within the plane of `p` and `q`, the directions orthogonal to `q` are the multiples of the
 transverse hadron momentum `p_T = p - (p·q / q²) q`
@@ -160,8 +164,8 @@ theorem breitLongitudinal_p_pos (hQ : 0 < K.Q2 g) (hpq : 0 < g K.p K.q) :
 /-- The incoming parton `x p` has longitudinal momentum `√Q² / 2`, whatever the target mass. -/
 theorem breitLongitudinal_xBj_smul_p (hpq : g K.p K.q ≠ 0) :
     breitLongitudinal g K (K.xBj g • K.p) = Real.sqrt (K.Q2 g) / 2 := by
-  have hx : K.xBj g * g K.p K.q = K.Q2 g / 2 := by linear_combination K.two_xBj_mul_pq g hpq / 2
-  rw [map_smul, breitLongitudinal_apply, smul_eq_mul, ← mul_div_assoc, hx, div_right_comm,
+  rw [map_smul, breitLongitudinal_apply, smul_eq_mul, ← mul_div_assoc,
+    eq_div_iff two_ne_zero, div_mul_eq_mul_div, mul_comm, ← mul_assoc, K.two_xBj_mul_pq g hpq,
     Real.div_sqrt]
 
 /-- The struck quark `x p + q` has longitudinal momentum `-√Q² / 2`: it recoils into the current
@@ -350,12 +354,11 @@ theorem IsBreit.spatialPart_eq_breitLongitudinal_smul_breitAxis (hF : F.IsBreit 
 theorem IsBreit.energy_p (hF : F.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
     F.energy K.p = Real.sqrt (g (pTransverse g K) (pTransverse g K)) := by
   obtain ⟨c, hc, hn⟩ := (isBreit_iff hg hq).mp hF
-  have h := hF.pTransverse_self_pos hg hq
-  have hT : (breit K h).energy (pTransverse g K) = (breit K h).energy K.p := by
-    rw [pTransverse_eq_sub_smul, map_sub, map_smul, (isBreit_breit hg hq h).energy_q, smul_zero,
-      sub_zero]
-  rw [(breit K h).energy_eq_of_n_eq_smul_of_pos F hc (by rw [breit_n]; exact hn), ← hT,
-    energy_apply, breit_n, Real.div_sqrt]
+  have hT : F.energy (pTransverse g K) = F.energy K.p := by
+    rw [pTransverse_eq_sub_smul, map_sub, map_smul, hF.energy_q, smul_zero, sub_zero]
+  simp only [← hT, energy_apply, hn, map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc]
+  rw [Real.sqrt_mul (mul_self_nonneg c), Real.sqrt_mul_self hc.le, mul_div_mul_left _ _ hc.ne',
+    Real.div_sqrt]
 
 /-- **The target in the Breit frame** has energy `(p·q / √Q²) √(1 + γ²)`, where
 `γ² = 4 M² x² / Q²` is the target-mass factor. -/
@@ -371,9 +374,11 @@ has energy `(√Q² / 2) √(1 + γ²)`, where `γ² = 4 M² x² / Q²` is the t
 theorem IsBreit.energy_xBj_smul_p (hF : F.IsBreit K) (hg : g.IsSymm) (hQ : 0 < K.Q2 g)
     (hpq : 0 < g K.p K.q) :
     F.energy (K.xBj g • K.p) = Real.sqrt (K.Q2 g) / 2 * Real.sqrt (1 + K.gammaSq g) := by
-  have hz := breitLongitudinal_xBj_smul_p K hpq.ne'
-  rw [map_smul, breitLongitudinal_apply, smul_eq_mul] at hz
-  rw [map_smul, hF.energy_p_eq_mul_sqrt_one_add_gammaSq hg hQ hpq, smul_eq_mul, ← mul_assoc, hz]
+  have hs0 := (Real.sqrt_pos.mpr hQ).ne'
+  rw [map_smul, hF.energy_p_eq_mul_sqrt_one_add_gammaSq hg hQ hpq, smul_eq_mul]
+  field_simp
+  linear_combination Real.sqrt (1 + K.gammaSq g) * K.two_xBj_mul_pq g hpq.ne' -
+    Real.sqrt (1 + K.gammaSq g) * Real.mul_self_sqrt hQ.le
 
 /-- For a massless target the incoming parton has energy exactly `√Q² / 2` in the Breit frame. -/
 theorem IsBreit.energy_xBj_smul_p_of_massless (hF : F.IsBreit K) (hg : g.IsSymm)
