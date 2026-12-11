@@ -20,8 +20,6 @@ operators inverted in Tikhonov regularisation, where `T = R† R`.
 
 ## Main statements
 
-* `IsSelfAdjoint.add_ofReal_smul_one`: the shift `a + μ` of a self-adjoint element of a star
-  algebra by a real `μ` is self-adjoint.
 * `ContinuousLinearMap.IsPositive.mul_norm_le_norm_add_smul_one_apply`: `μ ‖x‖ ≤ ‖(T + μ) x‖`.
 * `ContinuousLinearMap.IsPositive.isUnit_add_smul_one`: `T + μ` is invertible for `μ > 0`.
 * `ContinuousLinearMap.IsPositive.norm_ringInverse_add_smul_one_le`: `‖(T + μ)⁻¹‖ ≤ μ⁻¹` for
@@ -32,13 +30,6 @@ public section
 
 open RCLike
 open scoped InnerProductSpace
-
-/-- The shift `a + μ` of a self-adjoint element of a star algebra over `𝕜` by a real `μ` is
-self-adjoint. -/
-theorem IsSelfAdjoint.add_ofReal_smul_one {𝕜 A : Type*} [RCLike 𝕜] [Semiring A] [StarRing A]
-    [Module 𝕜 A] [StarModule 𝕜 A] {a : A} (ha : IsSelfAdjoint a) (μ : ℝ) :
-    IsSelfAdjoint (a + (μ : 𝕜) • 1) :=
-  ha.add (.smul (conj_ofReal μ) (.one _))
 
 namespace ContinuousLinearMap
 

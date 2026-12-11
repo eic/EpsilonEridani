@@ -109,7 +109,8 @@ self-adjoint. -/
 theorem adjoint_tikhonovInverse (μ : ℝ) :
     (R.tikhonovInverse μ)† = R ∘L Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) := by
   rw [tikhonovInverse_def, adjoint_comp, adjoint_adjoint, ← ringInverse_adjoint,
-    ((isPositive_adjoint_comp_self R).isSelfAdjoint.add_ofReal_smul_one μ).adjoint_eq]
+    ((isPositive_adjoint_comp_self R).isSelfAdjoint.add
+      (.smul (conj_ofReal μ) (.one _))).adjoint_eq]
 
 /-- `R_μ⁻¹` solves the regularised normal equation: `(R† R + μ) R_μ⁻¹ = R†`. -/
 theorem adjoint_comp_self_add_smul_one_comp_tikhonovInverse (hμ : 0 < μ) :
