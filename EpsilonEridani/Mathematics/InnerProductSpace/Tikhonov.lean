@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-import TauCeti.Analysis.InnerProductSpace.PartialIsometry
 import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
