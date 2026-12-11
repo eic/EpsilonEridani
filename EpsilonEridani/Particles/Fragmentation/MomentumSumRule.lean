@@ -42,6 +42,8 @@ completeness: `MomentumSumRule` is the identity itself.
 * `Fragmentation.MomentumSumRule.abs_zMoment_one_le_one`: if, at a fixed flavour and scale, a
   family is dominated in absolute value on the unit interval by one satisfying the sum rule,
   the first moment of each of its species is at most one in absolute value.
+* `Fragmentation.MomentumSumRule.comap`: a pullback along a bijection of the hadron species and
+  any map of the parton flavours preserves the momentum sum rule.
 * `Fragmentation.momentumSumRule_twoSpeciesFrag` and
   `Fragmentation.not_momentumSumRule_single_twoSpeciesFrag`: for `D₀(z) = 2z` and
   `D₁(z) = 2(1 - z)` the sum rule holds for the pair and fails for each member alone, so the sum
@@ -88,6 +90,19 @@ lemma momentumSumRule_iff [Fintype Hadron] (D : Frag Hadron Flavor) :
     MomentumSumRule D ↔ ∀ (i : Flavor) (Q2 : ℝ),
       (∀ h, IntegrableOn (fun z => z * D h i z Q2) (Icc 0 1)) ∧ ∑ h, zMoment D 1 h i Q2 = 1 :=
   (Iff.rfl)
+
+/-- A pullback along a bijection `τ` of the hadron species and any map `σ` of the parton flavours
+preserves the momentum sum rule: the species sum of the pulled-back family is the species sum of
+`D` at the flavour `σ i`. -/
+theorem MomentumSumRule.comap {Hadron' Flavor' : Type} [Fintype Hadron] [Fintype Hadron']
+    {D : Frag Hadron Flavor} (hD : MomentumSumRule D) {τ : Hadron' → Hadron}
+    (hτ : Function.Bijective τ) (σ : Flavor' → Flavor) :
+    MomentumSumRule (Fragmentation.comap τ σ D) := by
+  intro i Q2
+  obtain ⟨hint, hsum⟩ := hD (σ i) Q2
+  refine ⟨fun h => by simpa only [comap_apply] using hint (τ h), ?_⟩
+  simp only [zMoment_comap]
+  rw [hτ.sum_comp (fun h => zMoment D 1 h (σ i) Q2), hsum]
 
 /-- For a single species, the momentum sum rule says that its first moment is the integral of an
 integrable function and equals one. -/

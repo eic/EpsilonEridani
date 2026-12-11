@@ -39,8 +39,11 @@ species by the parton density at the same `x` (`Fracture.MomentumSumRule.integra
 The model `Fracture.ofRemnant f D` respects the coupled support: the parton density `f_i(x)` is
 multiplied by a fragmentation family `D_h^i(u)` of the remnant, evaluated at the fraction
 `u = ζ / (1 - x)` of the remnant's momentum carried by `h`, with the Jacobian `1 / (1 - x)`. Its
-`ζ`-moments are `x`-independent multiples of `f`, and the fragmentation momentum sum rule of `D`
-gives the fracture momentum sum rule.
+`n`-th `ζ`-moment is `(1 - x)ⁿ f_i(x)` times the `n`-th `z`-moment of `D`, and the fragmentation
+momentum sum rule of `D` gives the fracture momentum sum rule.
+
+The coupled support is assumed through `Fracture.Assumptions`, like the momentum sum rule, until it
+is derived from an operator definition of the target correlator.
 
 ## Main definitions
 
@@ -51,7 +54,8 @@ gives the fracture momentum sum rule.
 
 ## Main statements
 
-* `Fracture.Assumptions.eq_zero_of_one_sub_lt`: a fracture function vanishes for `x > 1 - ζ`.
+* `Fracture.Assumptions.eq_zero_of_one_sub_lt`: the coupled support carried by `Assumptions`, in
+  the form that a fracture function vanishes for `x > 1 - ζ`.
 * `Fracture.not_assumptions_mul`: a density in `x` times a profile in `ζ`, neither vanishing on the
   open unit interval, violates the coupled support.
 * `Fracture.MomentumSumRule.integral_mul_le`: under the momentum sum rule, each species carries at
@@ -119,19 +123,27 @@ variable {Hadron Flavor : Type}
 
 /-! ### The coupled support -/
 
-/-- **The coupled support**: a fracture function vanishes when `x > 1 - ζ`, where the parton and
-the observed hadron together would carry more than the target's momentum. -/
+/-- A fracture function vanishes when `x > 1 - ζ`, where the parton and the observed hadron
+together would carry more than the target's momentum. This restates the `support` field of
+`Assumptions`: the coupled support is assumed through `Assumptions` until it is derived from an
+operator definition of the target correlator. -/
 theorem Assumptions.eq_zero_of_one_sub_lt {M : Fracture Hadron Flavor} (hM : Assumptions M)
     (h : Hadron) (i : Flavor) {x ζ : ℝ} (Q2 : ℝ) (hxζ : 1 - ζ < x) : M h i x ζ Q2 = 0 :=
   hM.support h i x ζ Q2 fun hmem => by
     rw [mem_unitTriangle] at hmem
     linarith [hmem.2.2]
 
-/-- For `x ≤ 1`, any `ζ`-integral of a fracture function, against any weight `g`, runs over the
-interval `[0, 1 - x]` only. -/
+/-- Any `ζ`-integral of a fracture function, against any weight `g`, runs over the interval
+`[0, 1 - x]` only. For `x > 1` both sides vanish. -/
 theorem Assumptions.integral_eq_intervalIntegral {M : Fracture Hadron Flavor} (hM : Assumptions M)
-    (g : ℝ → ℝ) (h : Hadron) (i : Flavor) {x : ℝ} (Q2 : ℝ) (hx : x ≤ 1) :
+    (g : ℝ → ℝ) (h : Hadron) (i : Flavor) (x Q2 : ℝ) :
     ∫ ζ, g ζ * M h i x ζ Q2 = ∫ ζ in 0..1 - x, g ζ * M h i x ζ Q2 := by
+  rcases le_or_gt x 1 with hx | hx
+  swap
+  · have h0 (ζ : ℝ) : g ζ * M h i x ζ Q2 = 0 :=
+      mul_eq_zero_of_right _ (hM.support h i x ζ Q2 fun hmem => by
+        linarith [(mem_unitTriangle.1 hmem).2.1, (mem_unitTriangle.1 hmem).2.2])
+    simp only [h0, integral_zero, intervalIntegral.integral_zero]
   rw [intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc,
     setIntegral_eq_integral_of_forall_compl_eq_zero]
   intro ζ hζ
@@ -209,8 +221,7 @@ theorem assumptions_ofRemnant {f : Pdf Flavor} {D : Frag Hadron Flavor} (hf : Is
     · have hc : 0 < 1 - x := by linarith
       rw [hD.support h i _ Q2, mul_zero, zero_div]
       by_contra! hu
-      refine hxζ (mem_unitTriangle.2 ⟨hx, (div_nonneg_iff.1 hu.1).elim (·.1)
-        fun h' => by linarith [h'.2], ?_⟩)
+      refine hxζ (mem_unitTriangle.2 ⟨hx, by simpa using (le_div_iff₀ hc).1 hu.1, ?_⟩)
       have := (div_le_one hc).1 hu.2
       linarith
     · rcases hx₁.lt_or_eq with hx₁ | rfl
@@ -251,13 +262,15 @@ theorem integral_pow_mul_ofRemnant (f : Pdf Flavor) (D : Frag Hadron Flavor) (n 
     smul_eq_mul, zMoment_eq_intervalIntegral]
   field_simp
 
-/-- For `x ≠ 1`, the `n`-th `ζ`-moment integrand of the remnant model is integrable on
-`[0, 1 - x]` when the `n`-th `z`-moment integrand of the remnant family is integrable on the unit
-interval. -/
+/-- The `n`-th `ζ`-moment integrand of the remnant model is integrable on `[0, 1 - x]` when the
+`n`-th `z`-moment integrand of the remnant family is integrable on the unit interval. At `x = 1`
+the interval is degenerate. -/
 theorem intervalIntegrable_pow_mul_ofRemnant (f : Pdf Flavor) {D : Frag Hadron Flavor} {n : ℕ}
     {h : Hadron} {i : Flavor} {Q2 : ℝ} (hD : IntegrableOn (fun u => u ^ n * D h i u Q2) (Icc 0 1))
-    {x : ℝ} (hx : x ≠ 1) :
+    (x : ℝ) :
     IntervalIntegrable (fun ζ => ζ ^ n * ofRemnant f D h i x ζ Q2) volume 0 (1 - x) := by
+  rcases eq_or_ne x 1 with rfl | hx
+  · simp
   have hc : 1 - x ≠ 0 := sub_ne_zero.2 hx.symm
   simp only [pow_mul_ofRemnant f D n h i hx]
   refine IntervalIntegrable.const_mul ?_ _
@@ -273,24 +286,21 @@ theorem momentumSumRule_ofRemnant [Fintype Hadron] (f : Pdf Flavor) {D : Frag Ha
   obtain ⟨hint, hsum⟩ := (Fragmentation.momentumSumRule_iff D).1 hD i Q2
   refine ⟨fun h => by
     simpa only [pow_one] using
-      intervalIntegrable_pow_mul_ofRemnant f (n := 1) (by simpa only [pow_one] using hint h)
-        hx₁.ne, ?_⟩
+      intervalIntegrable_pow_mul_ofRemnant f (n := 1)
+        (by simpa only [pow_one] using hint h) x, ?_⟩
   have hmom := fun h => integral_pow_mul_ofRemnant f D 1 h i hx₁.ne Q2
   simp only [pow_one] at hmom
   rw [Finset.sum_congr rfl fun h _ => hmom h, ← Finset.mul_sum, hsum, mul_one]
 
 /-- **Every parton density admits a fracture function with the coupled support that satisfies the
 momentum sum rule against it**, for a single target-region hadron species: the remnant model with
-the remnant fragmenting as `2u` (the family `powerFrag 0`). -/
+the remnant fragmenting uniformly, with density `2` on the unit interval (the family
+`powerFrag 0`). -/
 theorem exists_assumptions_momentumSumRule {f : Pdf Flavor} (hf : IsPartonDensity f) :
     ∃ M : Fracture Unit Flavor, Assumptions M ∧ MomentumSumRule M f := by
-  let D : Frag Unit Flavor := comap id (fun _ => ()) (powerFrag 0)
-  have hD : Fragmentation.MomentumSumRule D := by
-    rw [Fragmentation.momentumSumRule_iff]
-    intro i Q2
-    simpa [D] using (Fragmentation.momentumSumRule_iff _).1 (momentumSumRule_powerFrag 0) () Q2
-  exact ⟨ofRemnant f D, assumptions_ofRemnant hf ((assumptions_powerFrag 0).comap _ _),
-    momentumSumRule_ofRemnant f hD⟩
+  exact ⟨ofRemnant f (comap id (fun _ => ()) (powerFrag 0)),
+    assumptions_ofRemnant hf ((assumptions_powerFrag 0).comap _ _),
+    momentumSumRule_ofRemnant f ((momentumSumRule_powerFrag 0).comap Function.bijective_id _)⟩
 
 end Fracture
 end Fragmentation
