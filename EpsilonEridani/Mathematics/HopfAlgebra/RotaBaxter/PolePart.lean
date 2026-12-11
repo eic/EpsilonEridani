@@ -41,11 +41,8 @@ variable {R : Type*} [Ring R]
 /-- The pole part of Laurent series is a Rota–Baxter operator of weight `-1`: an idempotent linear
 map whose range, the series with no term of non-negative degree, and whose kernel, the power
 series, are both closed under multiplication. -/
-theorem isRotaBaxter_polePart : IsRotaBaxter (-1 : R) (polePart R) := by
-  refine (isRotaBaxter_neg_one_iff_of_isIdempotentElem isIdempotentElem_polePart).mpr
-    ⟨fun _ hx _ hy => mul_mem_range_polePart hx hy, fun _ hx _ hy => ?_⟩
-  obtain ⟨F, rfl⟩ := polePart_eq_zero_iff.mp (mem_ker.mp hx)
-  obtain ⟨G, rfl⟩ := polePart_eq_zero_iff.mp (mem_ker.mp hy)
-  exact mem_ker.mpr (polePart_eq_zero_iff.mpr ⟨F * G, PowerSeries.coe_mul F G⟩)
+theorem isRotaBaxter_polePart : IsRotaBaxter (-1 : R) (polePart R) :=
+  (isRotaBaxter_neg_one_iff_of_isIdempotentElem isIdempotentElem_polePart).mpr
+    ⟨fun _ hx _ hy => mul_mem_range_polePart hx hy, fun _ hx _ hy => mul_mem_ker_polePart hx hy⟩
 
 end LaurentSeries

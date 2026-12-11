@@ -40,6 +40,8 @@ decomposition of a character of a connected graded Hopf algebra with values in L
 * `LaurentSeries.polePart_one`: the pole part of `1` is `0`.
 * `LaurentSeries.mul_mem_range_polePart`: the range of the pole part is closed under
   multiplication.
+* `LaurentSeries.mul_mem_ker_polePart`: the kernel of the pole part is closed under
+  multiplication.
 
 ## References
 
@@ -136,6 +138,14 @@ theorem mul_mem_range_polePart {x y : R⸨X⸩} (hx : x ∈ range (polePart R))
   have ha' : a < 0 := lt_of_not_ge fun h => ha (hx a h)
   have hb' : b < 0 := lt_of_not_ge fun h => hb (hy b h)
   omega
+
+/-- A product of two power series is a power series: the kernel of the pole part is closed under
+multiplication. -/
+theorem mul_mem_ker_polePart {x y : R⸨X⸩} (hx : x ∈ ker (polePart R))
+    (hy : y ∈ ker (polePart R)) : x * y ∈ ker (polePart R) := by
+  obtain ⟨F, rfl⟩ := polePart_eq_zero_iff.mp (mem_ker.mp hx)
+  obtain ⟨G, rfl⟩ := polePart_eq_zero_iff.mp (mem_ker.mp hy)
+  exact mem_ker.mpr (polePart_eq_zero_iff.mpr ⟨F * G, PowerSeries.coe_mul F G⟩)
 
 end Semiring
 

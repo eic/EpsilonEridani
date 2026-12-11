@@ -143,6 +143,7 @@ theorem mul_mem_ker (hT : IsRotaBaxter (-1 : R) T) (hT' : IsIdempotentElem T) {x
 end IsRotaBaxter
 
 /-- In weight `-1`, `id - T` is a Rota–Baxter operator if and only if `T` is. -/
+@[simp]
 theorem isRotaBaxter_id_sub_iff :
     IsRotaBaxter (-1 : R) (LinearMap.id - T) ↔ IsRotaBaxter (-1 : R) T :=
   ⟨fun h => by simpa using h.id_sub, IsRotaBaxter.id_sub⟩
