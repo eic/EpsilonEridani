@@ -29,9 +29,9 @@ constant `8 = 4 · 2` is the product of the rescaling of the weight and the Jaco
 once into the integral identity `integral_gegenbauerThreeHalvesMeasure_eq_integral_unitInterval`
 and into the `L²` isometry `gegenbauerThreeHalvesUnitIntervalL2Equiv`, which sends `f` to
 `√8 f(2u - 1)`. Transporting the Hilbert basis along that isometry makes the modes
-`√8 Ĉ_n(2u - 1)`, with `Ĉ_n` the normalized Gegenbauer mode, a Hilbert basis of the weighted space
-on the unit interval, so the Gegenbauer coefficients of a function of the fraction are a complete
-invariant of it.
+`√8 normalizedGegenbauerThreeHalves n (2u - 1)`, with `normalizedGegenbauerThreeHalves` the
+normalized Gegenbauer mode, a Hilbert basis of the weighted space on the unit interval, so the
+Gegenbauer coefficients of a function of the fraction are a complete invariant of it.
 
 ## Main definitions
 
@@ -41,7 +41,8 @@ invariant of it.
   `L²(gegenbauerThreeHalvesMeasure) ≃ₗᵢ L²(gegenbauerThreeHalvesUnitIntervalMeasure)`,
   `f ↦ √8 f(2u - 1)`.
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalHilbertBasis`: the Hilbert basis of
-  `L²(gegenbauerThreeHalvesUnitIntervalMeasure)` formed by the modes `√8 Ĉ_n(2u - 1)`.
+  `L²(gegenbauerThreeHalvesUnitIntervalMeasure)` formed by the modes
+  `√8 normalizedGegenbauerThreeHalves n (2u - 1)`.
 
 ## Main statements
 
@@ -61,10 +62,10 @@ invariant of it.
   `EpsilonEridani.coeFn_gegenbauerThreeHalvesUnitIntervalL2Equiv_symm`: the isometry and its
   inverse are `f ↦ √8 f(2u - 1)` and `g ↦ g((x + 1) / 2) / √8`.
 * `EpsilonEridani.coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis`: the basis vectors are the
-  modes `√8 Ĉ_n(2u - 1)`.
+  modes `√8 normalizedGegenbauerThreeHalves n (2u - 1)`.
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply`: the `n`-th
   coordinate of a function of the fraction is the weighted integral
-  `∫ √8 Ĉ_n(2u - 1) f(u) u (1 - u) du`.
+  `∫ √8 normalizedGegenbauerThreeHalves n (2u - 1) f(u) u (1 - u) du`.
 
 ## References
 
@@ -331,8 +332,9 @@ theorem gegenbauerThreeHalvesUnitIntervalHilbertBasis_apply (n : ℕ) :
   rw [gegenbauerThreeHalvesUnitIntervalHilbertBasis, HilbertBasis.mapₗᵢ_apply,
     coe_gegenbauerThreeHalvesHilbertBasis]
 
-/-- The `n`-th basis vector is the mode `√8 Ĉ_n(2u - 1)` of the fraction `u`, with `Ĉ_n` the
-normalized Gegenbauer mode. This pins the basis to the family. -/
+/-- The `n`-th basis vector is the mode `√8 normalizedGegenbauerThreeHalves n (2u - 1)` of the
+fraction `u`, with `normalizedGegenbauerThreeHalves` the normalized Gegenbauer mode. This pins
+the basis to the family. -/
 theorem coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis (n : ℕ) :
     ⇑(gegenbauerThreeHalvesUnitIntervalHilbertBasis 𝕜 n)
       =ᵐ[gegenbauerThreeHalvesUnitIntervalMeasure]
@@ -344,7 +346,8 @@ theorem coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis (n : ℕ) :
   rw [h₁, h₂, map_mul, RCLike.real_smul_eq_coe_mul, RCLike.algebraMap_eq_ofReal]
 
 /-- **The `n`-th Gegenbauer coefficient of a function of the fraction.** The `n`-th coordinate of
-`f` under the Hilbert basis on the unit interval is `∫₀¹ √8 Ĉ_n(2u - 1) f(u) u (1 - u) du`. -/
+`f` under the Hilbert basis on the unit interval is
+`∫₀¹ √8 normalizedGegenbauerThreeHalves n (2u - 1) f(u) u (1 - u) du`. -/
 theorem gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply
     (f : Lp 𝕜 2 gegenbauerThreeHalvesUnitIntervalMeasure) (n : ℕ) :
     (gegenbauerThreeHalvesUnitIntervalHilbertBasis 𝕜).repr f n =
