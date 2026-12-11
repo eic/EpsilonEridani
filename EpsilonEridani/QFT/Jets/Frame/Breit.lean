@@ -164,9 +164,9 @@ theorem breitLongitudinal_p_pos (hQ : 0 < K.Q2 g) (hpq : 0 < g K.p K.q) :
 /-- The incoming parton `x p` has longitudinal momentum `√Q² / 2`, whatever the target mass. -/
 theorem breitLongitudinal_xBj_smul_p (hpq : g K.p K.q ≠ 0) :
     breitLongitudinal g K (K.xBj g • K.p) = Real.sqrt (K.Q2 g) / 2 := by
-  rw [map_smul, breitLongitudinal_apply, smul_eq_mul, ← mul_div_assoc,
-    eq_div_iff two_ne_zero, div_mul_eq_mul_div, mul_comm, ← mul_assoc, K.two_xBj_mul_pq g hpq,
-    Real.div_sqrt]
+  rw [map_smul, breitLongitudinal_apply, smul_eq_mul]
+  calc _ = 2 * K.xBj g * g K.p K.q / Real.sqrt (K.Q2 g) / 2 := by ring
+    _ = _ := by rw [K.two_xBj_mul_pq g hpq, Real.div_sqrt]
 
 /-- The struck quark `x p + q` has longitudinal momentum `-√Q² / 2`: it recoils into the current
 hemisphere. -/
