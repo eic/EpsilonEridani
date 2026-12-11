@@ -149,12 +149,16 @@ theorem sachsElectric_four_mul_sq_eq_sachsMagnetic {M : ℝ} (hM : M ≠ 0) :
 /-! ### The inverse relation -/
 
 /-- The Dirac form factor recovered from the Sachs form factors,
-`F₁(t) = (G_E(t) - t / (4M²) G_M(t)) / (1 - t / (4M²))`. -/
+`F₁(t) = (G_E(t) - t / (4M²) G_M(t)) / (1 - t / (4M²))`, which recovers `F₁(t)` wherever
+`1 - t / (4M²) ≠ 0`, in particular in the spacelike region `t ≤ 0`; for `M ≠ 0`, at the
+degenerate point `t = 4M²` this is `0` by the convention of division by zero. -/
 noncomputable def diracOfSachs (GE GM : ℝ → ℝ) : ℝ → ℝ :=
   fun t => (GE t - t / (4 * M ^ 2) * GM t) / (1 - t / (4 * M ^ 2))
 
 /-- The Pauli form factor recovered from the Sachs form factors,
-`F₂(t) = (G_M(t) - G_E(t)) / (1 - t / (4M²))`. -/
+`F₂(t) = (G_M(t) - G_E(t)) / (1 - t / (4M²))`, which recovers `F₂(t)` wherever
+`1 - t / (4M²) ≠ 0`, in particular in the spacelike region `t ≤ 0`; for `M ≠ 0`, at the
+degenerate point `t = 4M²` this is `0` by the convention of division by zero. -/
 noncomputable def pauliOfSachs (GE GM : ℝ → ℝ) : ℝ → ℝ :=
   fun t => (GM t - GE t) / (1 - t / (4 * M ^ 2))
 
