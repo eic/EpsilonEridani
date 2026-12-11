@@ -211,7 +211,9 @@ transfer `p_X - p` from the lepton `leptonIn l` entering the hard scattering. -/
 theorem trueInvariants_toReconstructedInvariants_eq_ofTransfer (g : Bilin V) (l : EmissionLine) :
     (e.trueInvariants g l).toReconstructedInvariants =
       .ofTransfer g (e.leptonIn l) e.p (e.pX - e.p) := by
-  ext <;> simp [DisKinematics.xBj_def, DisKinematics.Q2_def, DisKinematics.yInel_def]
+  rw [trueInvariants_toReconstructedInvariants_eq_xBj_Q2_yInel,
+    ← ReconstructedInvariants.ofTransfer_eq_xBj_Q2_yInel, hardKinematics_k, hardKinematics_p,
+    hardKinematics_q, trueMomentumTransfer_def]
 
 /-- The true virtuality is `-q²`, for the true momentum transfer `q = p_X - p`. -/
 theorem trueInvariants_Q2_eq_neg_apply_pX_sub_p (g : Bilin V) (l : EmissionLine) :
