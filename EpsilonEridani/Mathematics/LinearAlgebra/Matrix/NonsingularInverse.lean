@@ -15,8 +15,8 @@ determinants rather than `Invertible` instances:
 
 * `Matrix.nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul`: an intertwining relation `X B = A Y`
   with `A` and `B` invertible gives `A⁻¹ X = Y B⁻¹`.
-* `Matrix.one_sub_smul_mul_mul_nonsing_inv`: for `A = 1 + c D K` invertible,
-  `1 - c D (K A⁻¹) = A⁻¹`, the matrix form of `1 - c d k / (1 + c d k) = 1 / (1 + c d k)`.
+* `Matrix.one_sub_mul_nonsing_inv_one_add`: for `1 + M` invertible,
+  `1 - M (1 + M)⁻¹ = (1 + M)⁻¹`, the matrix form of `1 - m / (1 + m) = 1 / (1 + m)`.
 -/
 
 public section
@@ -32,14 +32,11 @@ theorem nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul {A B X Y : Matrix n n �
         rw [Matrix.mul_assoc A⁻¹, mul_nonsing_inv_cancel_right _ _ hB]
     _ = Y * B⁻¹ := by rw [h, nonsing_inv_mul_cancel_left _ _ hA]
 
-/-- If `A = 1 + c D K` is invertible, then `1 - c D (K A⁻¹) = A⁻¹`. -/
-theorem one_sub_smul_mul_mul_nonsing_inv {c : α} {D K : Matrix n n α}
-    (hA : IsUnit (1 + c • (D * K)).det) :
-    1 - c • (D * (K * (1 + c • (D * K))⁻¹)) = (1 + c • (D * K))⁻¹ := by
-  set A := 1 + c • (D * K)
-  calc 1 - c • (D * (K * A⁻¹))
-      = (A - c • (D * K)) * A⁻¹ := by
-        rw [Matrix.sub_mul, mul_nonsing_inv _ hA, Matrix.smul_mul, Matrix.mul_assoc]
-    _ = A⁻¹ := by rw [add_sub_cancel_right, Matrix.one_mul]
+/-- If `1 + M` is invertible, then `1 - M (1 + M)⁻¹ = (1 + M)⁻¹`. -/
+theorem one_sub_mul_nonsing_inv_one_add {M : Matrix n n α} (h : IsUnit (1 + M).det) :
+    1 - M * (1 + M)⁻¹ = (1 + M)⁻¹ := by
+  calc 1 - M * (1 + M)⁻¹ = (1 + M - M) * (1 + M)⁻¹ := by
+        rw [Matrix.sub_mul, mul_nonsing_inv _ h]
+    _ = (1 + M)⁻¹ := by rw [add_sub_cancel_right, Matrix.one_mul]
 
 end Matrix

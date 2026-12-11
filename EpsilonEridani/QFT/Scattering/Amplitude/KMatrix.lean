@@ -102,9 +102,10 @@ theorem kMatrixAmplitude_zero (D : Matrix n n ℂ) : kMatrixAmplitude D 0 = 0 :=
   simp [kMatrixAmplitude_def]
 
 /-- The K-matrix `T (1 + i D T)⁻¹` of the partial-wave T-matrix `T`, inverting `kMatrixAmplitude`
-(`kMatrixOfAmplitude_kMatrixAmplitude`, `kMatrixAmplitude_kMatrixOfAmplitude`). For the open
+(`kMatrixOfAmplitude_kMatrixAmplitude`, `kMatrixAmplitude_kMatrixOfAmplitude`); it is the
+parametrisation itself at `-D` (`kMatrixOfAmplitude_eq_kMatrixAmplitude_neg`). For the open
 channels `n`, `D` is the phase-space matrix `phaseSpaceMatrix ρ`; then for positive phase-space
-factors the S-matrix of `T` is unitary iff this K-matrix is Hermitian
+factors and `1 + i ρ T` invertible, the S-matrix of `T` is unitary iff this K-matrix is Hermitian
 (`sMatrix_mem_unitaryGroup_iff_isHermitian_kMatrixOfAmplitude`). -/
 noncomputable def kMatrixOfAmplitude (D T : Matrix n n ℂ) : Matrix n n ℂ :=
   T * (1 + I • (D * T))⁻¹
@@ -113,9 +114,24 @@ theorem kMatrixOfAmplitude_def (D T : Matrix n n ℂ) :
     kMatrixOfAmplitude D T = T * (1 + I • (D * T))⁻¹ :=
   (rfl)
 
+private theorem one_sub_I_smul_neg_mul (D X : Matrix n n ℂ) :
+    1 - I • (-D * X) = 1 + I • (D * X) := by
+  rw [neg_mul, smul_neg, sub_neg_eq_add]
+
+private theorem one_add_I_smul_neg_mul (D X : Matrix n n ℂ) :
+    1 + I • (-D * X) = 1 - I • (D * X) := by
+  rw [neg_mul, smul_neg, ← sub_eq_add_neg]
+
+/-- The inverse map `T ↦ T (1 + i D T)⁻¹` is the K-matrix parametrisation at `-D`, so each of its
+properties is that of `kMatrixAmplitude` at `-D`. -/
+theorem kMatrixOfAmplitude_eq_kMatrixAmplitude_neg (D : Matrix n n ℂ) :
+    kMatrixOfAmplitude D = kMatrixAmplitude (-D) := by
+  funext T
+  rw [kMatrixOfAmplitude_def, kMatrixAmplitude_def, one_sub_I_smul_neg_mul]
+
 @[simp]
 theorem kMatrixOfAmplitude_zero (D : Matrix n n ℂ) : kMatrixOfAmplitude D 0 = 0 := by
-  simp [kMatrixOfAmplitude_def]
+  rw [kMatrixOfAmplitude_eq_kMatrixAmplitude_neg, kMatrixAmplitude_zero]
 
 /-- Where `1 - i D K` is invertible, the amplitude is characterised by
 `T (1 - i D K) = K`. -/
@@ -130,28 +146,29 @@ theorem kMatrixAmplitude_mul_one_sub_I_smul {D K : Matrix n n ℂ}
 theorem kMatrixOfAmplitude_mul_one_add_I_smul {D T : Matrix n n ℂ}
     (hT : IsUnit (1 + I • (D * T)).det) :
     kMatrixOfAmplitude D T * (1 + I • (D * T)) = T := by
-  rw [kMatrixOfAmplitude_def]
-  exact nonsing_inv_mul_cancel_right _ T hT
+  rw [← one_sub_I_smul_neg_mul] at hT ⊢
+  rw [kMatrixOfAmplitude_eq_kMatrixAmplitude_neg]
+  exact kMatrixAmplitude_mul_one_sub_I_smul hT
 
 /-- Where `1 - i D K` is invertible, `1 + i D T = (1 - i D K)⁻¹` for the amplitude
 `T = K (1 - i D K)⁻¹`. -/
 theorem one_add_I_smul_mul_kMatrixAmplitude {D K : Matrix n n ℂ}
     (hK : IsUnit (1 - I • (D * K)).det) :
     1 + I • (D * kMatrixAmplitude D K) = (1 - I • (D * K))⁻¹ := by
-  have h : (1 : Matrix n n ℂ) - I • (D * K) = 1 + (-I) • (D * K) := by
-    rw [neg_smul, sub_eq_add_neg]
-  rw [h] at hK ⊢
-  have h' := one_sub_smul_mul_mul_nonsing_inv hK
-  rw [neg_smul, sub_neg_eq_add] at h'
-  rw [kMatrixAmplitude_def, h, h']
+  -- `1 - M (1 + M)⁻¹ = (1 + M)⁻¹` for `M = -i D K`.
+  rw [sub_eq_add_neg] at hK ⊢
+  rw [← one_sub_mul_nonsing_inv_one_add hK, kMatrixAmplitude_def, sub_eq_add_neg, neg_mul,
+    sub_neg_eq_add, Matrix.smul_mul, Matrix.mul_assoc]
 
 /-- Where `1 + i D T` is invertible, `1 - i D K = (1 + i D T)⁻¹` for the K-matrix
 `K = T (1 + i D T)⁻¹`. -/
 theorem one_sub_I_smul_mul_kMatrixOfAmplitude {D T : Matrix n n ℂ}
     (hT : IsUnit (1 + I • (D * T)).det) :
     1 - I • (D * kMatrixOfAmplitude D T) = (1 + I • (D * T))⁻¹ := by
-  rw [kMatrixOfAmplitude_def]
-  exact one_sub_smul_mul_mul_nonsing_inv hT
+  rw [← one_sub_I_smul_neg_mul] at hT
+  rw [kMatrixOfAmplitude_eq_kMatrixAmplitude_neg, ← one_add_I_smul_neg_mul,
+    ← one_sub_I_smul_neg_mul D T]
+  exact one_add_I_smul_mul_kMatrixAmplitude hT
 
 /-- Where `1 - i D K` is invertible, so is `1 + i D T` for the amplitude `T = K (1 - i D K)⁻¹`. -/
 theorem isUnit_det_one_add_I_smul_mul_kMatrixAmplitude {D K : Matrix n n ℂ}
@@ -164,8 +181,9 @@ theorem isUnit_det_one_add_I_smul_mul_kMatrixAmplitude {D K : Matrix n n ℂ}
 theorem isUnit_det_one_sub_I_smul_mul_kMatrixOfAmplitude {D T : Matrix n n ℂ}
     (hT : IsUnit (1 + I • (D * T)).det) :
     IsUnit (1 - I • (D * kMatrixOfAmplitude D T)).det := by
-  rw [one_sub_I_smul_mul_kMatrixOfAmplitude hT]
-  exact isUnit_nonsing_inv_det _ hT
+  rw [← one_sub_I_smul_neg_mul] at hT
+  rw [kMatrixOfAmplitude_eq_kMatrixAmplitude_neg, ← one_add_I_smul_neg_mul]
+  exact isUnit_det_one_add_I_smul_mul_kMatrixAmplitude hT
 
 /-- **The inverse amplitude.** For an invertible K-matrix with `1 - i D K` invertible,
 `T⁻¹ = K⁻¹ - i D`. -/
@@ -182,10 +200,9 @@ theorem inv_kMatrixAmplitude {D K : Matrix n n ℂ} (hK : IsUnit K.det)
 theorem inv_kMatrixOfAmplitude {D T : Matrix n n ℂ} (hT : IsUnit T.det)
     (hB : IsUnit (1 + I • (D * T)).det) :
     (kMatrixOfAmplitude D T)⁻¹ = T⁻¹ + I • D := by
-  -- `K⁻¹ = (1 + i D T) T⁻¹`, and `D T T⁻¹ = D`.
-  rw [kMatrixOfAmplitude_def, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hB]
-  simp only [Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, Matrix.mul_assoc,
-    mul_nonsing_inv _ hT, Matrix.mul_one]
+  rw [← one_sub_I_smul_neg_mul] at hB
+  rw [kMatrixOfAmplitude_eq_kMatrixAmplitude_neg, inv_kMatrixAmplitude hT hB, smul_neg,
+    sub_neg_eq_add]
 
 /-- **The K-matrix is determined by the amplitude.** Where `1 - i D K` is invertible,
 `K = T (1 + i D T)⁻¹` for the amplitude `T = K (1 - i D K)⁻¹`. -/
@@ -199,8 +216,12 @@ theorem kMatrixOfAmplitude_kMatrixAmplitude {D K : Matrix n n ℂ}
 theorem kMatrixAmplitude_kMatrixOfAmplitude {D T : Matrix n n ℂ}
     (hT : IsUnit (1 + I • (D * T)).det) :
     kMatrixAmplitude D (kMatrixOfAmplitude D T) = T := by
-  rw [kMatrixAmplitude_def, one_sub_I_smul_mul_kMatrixOfAmplitude hT,
-    nonsing_inv_nonsing_inv _ hT, kMatrixOfAmplitude_mul_one_add_I_smul hT]
+  -- This is `kMatrixOfAmplitude_kMatrixAmplitude` at `-D`, as `kMatrixOfAmplitude (-D)` is
+  -- `kMatrixAmplitude D`.
+  rw [← one_sub_I_smul_neg_mul] at hT
+  have h := kMatrixOfAmplitude_kMatrixAmplitude hT
+  rwa [kMatrixOfAmplitude_eq_kMatrixAmplitude_neg, neg_neg,
+    ← kMatrixOfAmplitude_eq_kMatrixAmplitude_neg] at h
 
 /-- The K-matrix parametrisation and its inverse are inverse to each other on the K-matrices with
 `1 - i D K` invertible and the amplitudes with `1 + i D T` invertible. -/
@@ -353,33 +374,38 @@ theorem kMatrixAmplitude_diagonal {d k : n → ℂ} (hk : ∀ i, 1 - I * d i * k
     diagonal_mul_diagonal]
   simp_rw [div_eq_mul_inv]
 
-/-- **The K-matrix of a phase shift is `tan δ / ρ`.** For uncoupled channels with non-zero
-phase-space factors, the diagonal K-matrix `tan δᵢ / ρᵢ` has as amplitude the diagonal matrix of
-the phase-shift amplitudes `e^{iδᵢ} sin δᵢ / ρᵢ`, wherever `cos δᵢ ≠ 0`. -/
-theorem kMatrixAmplitude_diagonal_tan {ρ : n → ℝ} (hρ : ∀ i, ρ i ≠ 0) {δ : n → ℂ}
-    (hδ : ∀ i, cos (δ i) ≠ 0) :
+/-- **The K-matrix of a phase shift is `tan δ / ρ`.** For uncoupled channels, the diagonal
+K-matrix `tan δᵢ / ρᵢ` has as amplitude the diagonal matrix of the phase-shift amplitudes
+`e^{iδᵢ} sin δᵢ / ρᵢ`, wherever `cos δᵢ ≠ 0` in the channels with `ρᵢ ≠ 0`. In a channel with
+`ρᵢ = 0` both entries are `0` (by the convention `x / 0 = 0`). -/
+theorem kMatrixAmplitude_diagonal_tan {ρ : n → ℝ} {δ : n → ℂ}
+    (hδ : ∀ i, ρ i ≠ 0 → cos (δ i) ≠ 0) :
     kMatrixAmplitude (phaseSpaceMatrix ρ) (diagonal fun i ↦ tan (δ i) / ρ i) =
       diagonal fun i ↦ phaseShiftAmplitude (ρ i) (δ i) := by
   -- With `e^{iδ} = cos δ + i sin δ`, `1 - i tan δ = e^{-iδ} / cos δ` and `e^{iδ} e^{-iδ} = 1`.
   have hexp (z : ℂ) : exp (z * I) * (cos z - I * sin z) = 1 := by
     rw [mul_comm I, cos_sub_sin_I, ← exp_add]
     simp
-  have hρi (i : n) : (ρ i : ℂ) ≠ 0 := ofReal_ne_zero.2 (hρ i)
   have hsub (i : n) : cos (δ i) - I * sin (δ i) ≠ 0 :=
     right_ne_zero_of_mul_eq_one (hexp (δ i))
-  have hden (i : n) :
+  have hden (i : n) (hρi : (ρ i : ℂ) ≠ 0) :
       1 - I * ρ i * (tan (δ i) / ρ i) = (cos (δ i) - I * sin (δ i)) / cos (δ i) := by
     rw [tan_eq_sin_div_cos]
-    field_simp [hρi i, hδ i]
+    field_simp [hρi, hδ i (ofReal_ne_zero.1 hρi)]
+  -- In a channel with `ρᵢ = 0` the denominator is `1` and both entries vanish.
   have hk (i : n) : 1 - I * ρ i * (tan (δ i) / ρ i) ≠ 0 := by
-    rw [hden i]
-    exact div_ne_zero (hsub i) (hδ i)
+    by_cases hρi : (ρ i : ℂ) = 0
+    · simp [hρi]
+    rw [hden i hρi]
+    exact div_ne_zero (hsub i) (hδ i (ofReal_ne_zero.1 hρi))
   rw [phaseSpaceMatrix_def, kMatrixAmplitude_diagonal hk]
   congr 1
   funext i
-  rw [phaseShiftAmplitude_def, hden i, tan_eq_sin_div_cos, div_div_eq_mul_div,
-    div_eq_div_iff (hsub i) (hρi i)]
-  field_simp [hρi i, hδ i]
+  by_cases hρi : (ρ i : ℂ) = 0
+  · simp [phaseShiftAmplitude_def, hρi]
+  rw [phaseShiftAmplitude_def, hden i hρi, tan_eq_sin_div_cos, div_div_eq_mul_div,
+    div_eq_div_iff (hsub i) hρi]
+  field_simp [hρi, hδ i (ofReal_ne_zero.1 hρi)]
   linear_combination -sin (δ i) * hexp (δ i)
 
 end EpsilonEridani.QFT.Scattering.Amplitude
