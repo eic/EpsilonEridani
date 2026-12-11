@@ -990,14 +990,18 @@ theorem continuousAt_photonWaveFunctionSqT_zero_virtuality (hm : m ≠ 0) :
   exact ContinuousAt.photonWaveFunctionSqT continuousAt_const continuousAt_id continuousAt_const
     continuousAt_const (by simpa using hm) hr
 
-/-- The real-photon limit of the transverse wave function for a massless quark: for `0 < z < 1` and
-`r ≠ 0`, as `Q² → 0⁺` the scale `ε = √(z (1 - z) Q²)` tends to `0⁺` and `|Ψ_T|²` tends to
+/-- The real-photon limit of the transverse wave function for a massless quark: for `0 < z < 1`,
+as `Q² → 0⁺` the scale `ε = √(z (1 - z) Q²)` tends to `0⁺` and `|Ψ_T|²` tends to
 `(2 N_c α_em e_f² / π) (z² + (1-z)²) / ‖r‖²`, since `x K₁(x) → 1` as `x → 0⁺`
-(`tendsto_mul_besselK_one_nhdsGT_zero`). This is not the junk value `0` that `|Ψ_T|²` takes at
-`Q² = 0` (`photonWaveFunctionSqT_eq_zero_of_photonEpsilon_eq_zero`). -/
-theorem tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero (hz : z ∈ Ioo 0 1) (hr : r ≠ 0) :
+(`tendsto_mul_besselK_one_nhdsGT_zero`). For `r ≠ 0` this is not the junk value `0` that
+`|Ψ_T|²` takes at `Q² = 0` (`photonWaveFunctionSqT_eq_zero_of_photonEpsilon_eq_zero`); at `r = 0`
+both sides are the junk value `0`. -/
+theorem tendsto_photonWaveFunctionSqT_zero_mass_nhdsGT_zero (hz : z ∈ Ioo 0 1) :
     Tendsto (fun Q2 ↦ photonWaveFunctionSqT Nc αem e 0 Q2 z r) (𝓝[>] 0)
       (𝓝 (2 * Nc * αem * e ^ 2 / π * (z ^ 2 + (1 - z) ^ 2) / ‖r‖ ^ 2)) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simpa only [photonWaveFunctionSqT_zero_separation, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow, div_zero] using tendsto_const_nhds
   have hr' : 0 < ‖r‖ := norm_pos_iff.2 hr
   have hzz : 0 < z * (1 - z) := mul_pos hz.1 (sub_pos.2 hz.2)
   -- The argument `x = √(z (1 - z) Q²) ‖r‖` of `K₁` tends to `0⁺` with `Q²`.
