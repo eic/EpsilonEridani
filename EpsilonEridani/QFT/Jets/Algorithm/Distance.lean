@@ -38,7 +38,7 @@ The energy power is written `(E(a)²)^p` with the real power `Real.rpow`, which 
 `E(a)^(2p)` for a momentum of nonnegative energy (`Frame.genKtBeamDist_of_energy_nonneg`) and is
 nonnegative for every momentum. Mathlib's convention `0 ^ p = 0` for `p ≠ 0` makes the beam
 distance of a momentum of zero energy `0`, not `∞`, for `p < 0`
-(`Frame.genKtBeamDist_of_energy_eq_zero`, with
+(`Frame.genKtBeamDist_eq_zero_of_energy_eq_zero`, with
 `Frame.genKtDist_eq_zero_of_energy_eq_zero_left/right` for the pair distance); the soft limits
 for `p < 0` are therefore stated along momenta of nonzero energy approaching zero, never at
 zero energy.
@@ -62,7 +62,8 @@ zero energy.
   opening angle from `a` tends to zero, the pair distance from `a` tends to zero;
   `Frame.tendsto_genKtDist_nhds_self` is the case of a partner tending to `a`, for `a` of nonzero
   spatial norm on a finite-dimensional momentum space.
-* `Frame.genKtBeamDist_of_energy_eq_zero`, `Frame.genKtDist_eq_zero_of_energy_eq_zero_left/right`:
+* `Frame.genKtBeamDist_eq_zero_of_energy_eq_zero`,
+  `Frame.genKtDist_eq_zero_of_energy_eq_zero_left/right`:
   for a nonzero exponent the beam distance of a momentum of zero energy, and the pair distance
   of a pair in which either momentum has zero energy, are `0`; `Frame.genKtBeamDist_zero_right`
   and `Frame.genKtDist_zero_left/right` are the case of the zero momentum.
@@ -136,14 +137,14 @@ theorem genKtBeamDist_of_energy_nonneg (p : ℝ) {a : V} (ha : 0 ≤ F.energy a)
 
 /-- The beam distance of a momentum of zero energy is `0` for every nonzero exponent, by
 Mathlib's convention `0 ^ p = 0` for `p ≠ 0`; it is `0`, not `∞`, for `p < 0`. -/
-theorem genKtBeamDist_of_energy_eq_zero (p : ℝ) (hp : p ≠ 0) {a : V} (ha : F.energy a = 0) :
+theorem genKtBeamDist_eq_zero_of_energy_eq_zero (p : ℝ) (hp : p ≠ 0) {a : V} (ha : F.energy a = 0) :
     F.genKtBeamDist p a = 0 := by
   rw [genKtBeamDist_def, ha, zero_pow two_ne_zero, Real.zero_rpow hp]
 
 /-- The beam distance of the zero momentum is `0` for every nonzero exponent. -/
 @[simp]
 theorem genKtBeamDist_zero_right (p : ℝ) (hp : p ≠ 0) : F.genKtBeamDist p 0 = 0 :=
-  F.genKtBeamDist_of_energy_eq_zero p hp (map_zero _)
+  F.genKtBeamDist_eq_zero_of_energy_eq_zero p hp (map_zero _)
 
 /-- At exponent zero, the Cambridge–Aachen case, the beam distance is `1`. -/
 @[simp]
@@ -227,7 +228,7 @@ theorem genKtDist_le_left (p R : ℝ) (a b : V) :
 exponent. -/
 theorem genKtDist_eq_zero_of_energy_eq_zero_left (p R : ℝ) (hp : p ≠ 0) {a : V}
     (ha : F.energy a = 0) (b : V) : F.genKtDist p R a b = 0 := by
-  rw [genKtDist_def, F.genKtBeamDist_of_energy_eq_zero p hp ha,
+  rw [genKtDist_def, F.genKtBeamDist_eq_zero_of_energy_eq_zero p hp ha,
     min_eq_left (F.genKtBeamDist_nonneg p b)]
   simp
 
@@ -235,7 +236,7 @@ theorem genKtDist_eq_zero_of_energy_eq_zero_left (p R : ℝ) (hp : p ≠ 0) {a :
 exponent. -/
 theorem genKtDist_eq_zero_of_energy_eq_zero_right (p R : ℝ) (hp : p ≠ 0) (a : V) {b : V}
     (hb : F.energy b = 0) : F.genKtDist p R a b = 0 := by
-  rw [genKtDist_def, F.genKtBeamDist_of_energy_eq_zero p hp hb,
+  rw [genKtDist_def, F.genKtBeamDist_eq_zero_of_energy_eq_zero p hp hb,
     min_eq_right (F.genKtBeamDist_nonneg p a)]
   simp
 
