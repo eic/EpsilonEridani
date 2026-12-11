@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
+public import TauCeti.Algebra.DirectSum.HomogeneousExtend
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 
@@ -134,12 +135,9 @@ private theorem exists_convInverse {g : WithConv (C →ₗ[R] A)}
     simp [LinearMap.mem_ker, hg₀ hx]
   let s : ℕ → WithConv (C →ₗ[R] A) := fun N => ∑ k ∈ range N, (1 - g) ^ k
   let T : C →ₗ[R] A :=
-    DirectSum.toModule R ℕ A (fun n => (s (n + 1)).ofConv ∘ₗ (G.piece n).subtype) ∘ₗ
-      (DirectSum.decomposeLinearEquiv G.piece).toLinearMap
-  have hT : ∀ n, ∀ x ∈ G.piece n, T x = (s (n + 1)).ofConv x := by
-    intro n x hx
-    simp [T, DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem G.piece hx,
-      ← DirectSum.lof_eq_of R]
+    DirectSum.homogeneousExtend G.piece fun n => (s (n + 1)).ofConv ∘ₗ (G.piece n).subtype
+  have hT : ∀ n, ∀ x ∈ G.piece n, T x = (s (n + 1)).ofConv x := fun n x hx => by
+    simp [T, DirectSum.homogeneousExtend_of_mem G.piece _ hx]
   -- `toConv T` agrees with every truncation `s N` on the pieces of degree `< N`.
   have hTs : ∀ N, ∀ i < N, G.piece i ≤ LinearMap.ker (toConv T - s N).ofConv := by
     intro N i hi x hx
