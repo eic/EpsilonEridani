@@ -141,8 +141,10 @@ MARKER_RE = re.compile(r"<!--stuck:v1 (" + KEY_RE.pattern + r")-->\s*\Z")
 # ride out GitHub's routine scheduled-run delays without false-firing. For the
 # sub-daily crons the cadence is not what GitHub delivers: it drops most of a
 # frequent schedule under load, and in October 2026 the 15-minute, hourly and
-# two-hourly workflows all ran only every 3-9 hours. Those share one 12h floor,
-# which still catches a schedule that has genuinely stopped within half a day.
+# two-hourly workflows all ran only every 3-9 hours. By December 2026 the gaps had
+# grown to 19-27 hours, past the 12h floor first chosen here, so those crons now
+# share the daily workflows' 30h floor: still within about a day of a schedule
+# that has genuinely stopped, without crying wolf on throttling.
 BUMP_STUCK_HOURS = 24
 # A lint repair PR starts red by design and needs a worker round or two; two days open means the
 # worker is not getting it green on its own.
@@ -167,12 +169,12 @@ SCHEDULERS = {
     "update.yml":            ("daily mathlib bump",       30),
     "lint-full.yml":         ("daily full lint",          30),
     "pages.yml":             ("pages / doc-gen publish",  30),
-    "housekeeping.yml":      ("queue housekeeping",       12),
+    "housekeeping.yml":      ("queue housekeeping",       30),
     "mattermost-healthcheck.yml": ("mattermost healthcheck", 15),
-    "merge-sweep.yml":       ("merge sweep",              12),
+    "merge-sweep.yml":       ("merge sweep",              30),
     # Every 15 minutes, but GitHub delivers it every few hours; a push to main
     # also runs it, so the cron is only the backstop this watches.
-    "merge-conflicts.yml":   ("merge-conflict labels",    12),
+    "merge-conflicts.yml":   ("merge-conflict labels",    30),
 }
 # How many consecutive failed scheduled runs make a workflow "failing" rather than
 # flaky, and how many recent runs to read to decide. Two is one full cadence of
