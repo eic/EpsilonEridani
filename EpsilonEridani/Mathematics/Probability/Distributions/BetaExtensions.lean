@@ -23,6 +23,7 @@ namespace ProbabilityTheory
 
 /-- The normalizing constant of the beta distribution with shape parameters `2` and `2` is
 `Γ(2) Γ(2) / Γ(4) = 1 / 6`. -/
+@[simp]
 theorem beta_two_two : beta 2 2 = 1 / 6 := by
   rw [beta, show (2 : ℝ) + 2 = (3 : ℕ) + 1 by norm_num, Real.Gamma_nat_eq_factorial,
     Real.Gamma_two]
