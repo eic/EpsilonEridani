@@ -124,12 +124,14 @@ lemma nucleonAverage_eq_lineMap (nuc : Nucleus) (p n : M) :
   (rfl)
 
 /-- The nucleon average of functions is taken pointwise. -/
+@[simp]
 lemma pi_nucleonAverage_apply {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)]
     [∀ i, Module ℝ (M i)] (nuc : Nucleus) (p n : ∀ i, M i) (i : ι) :
     nucleonAverage nuc p n i = nucleonAverage nuc (p i) (n i) :=
   AffineMap.pi_lineMap_apply n p _ i
 
 /-- The nucleon average of two real numbers is `(Z a + N b) / A`. -/
+@[simp]
 lemma nucleonAverage_eq_div (nuc : Nucleus) (a b : ℝ) :
     nucleonAverage nuc a b = (nuc.protonNumber * a + nuc.neutronNumber * b) / nuc.massNumber := by
   have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
@@ -139,7 +141,6 @@ lemma nucleonAverage_eq_div (nuc : Nucleus) (a b : ℝ) :
   ring
 
 /-- The nucleon average is `(Z p_i + N n_i) / A` at each parton, momentum fraction and scale. -/
-@[simp]
 lemma nucleonAverage_apply (nuc : Nucleus) (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
     nucleonAverage nuc p n i x Q2 =
       (nuc.protonNumber * p i x Q2 + nuc.neutronNumber * n i x Q2) / nuc.massNumber := by
@@ -199,17 +200,18 @@ lemma isoscalarAverage_def (p n : M) : isoscalarAverage p n = midpoint ℝ n p :
   (rfl)
 
 /-- The isoscalar average of functions is taken pointwise. -/
+@[simp]
 lemma pi_isoscalarAverage_apply {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)]
     [∀ i, Module ℝ (M i)] (p n : ∀ i, M i) (i : ι) :
     isoscalarAverage p n i = isoscalarAverage (p i) (n i) :=
   pi_midpoint_apply n p i
 
 /-- The isoscalar average of two real numbers is `(a + b) / 2`. -/
+@[simp]
 lemma isoscalarAverage_eq_div (a b : ℝ) : isoscalarAverage a b = (a + b) / 2 := by
   rw [isoscalarAverage_def, midpoint_eq_add_div_two, add_comm]
 
 /-- The isoscalar average is `(p_i + n_i) / 2` at each parton, momentum fraction and scale. -/
-@[simp]
 lemma isoscalarAverage_apply (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
     isoscalarAverage p n i x Q2 = (p i x Q2 + n i x Q2) / 2 := by
   rw [pi_isoscalarAverage_apply, pi_isoscalarAverage_apply, pi_isoscalarAverage_apply,
