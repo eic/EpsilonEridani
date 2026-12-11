@@ -56,6 +56,8 @@ is `x (1 - 1/y)`, the derivative in the emitted fraction `1 - z` at `z = 1` of
 
 * `ReconstructedInvariants.hasDerivAt_ofTransfer_x` and its analogues for `Q²` and `y`: the
   first-order variation of the invariants of a momentum transfer moved along lines.
+* `RadiativeEvent.hasDerivAt_trueInvariants_x_addSMul` and its analogues for `Q²` and `y`: the
+  first-order variation of the true invariants along a line of events.
 * `RadiativeEvent.hasDerivAt_shiftXQ2_electronMethod_addSMul`,
   `RadiativeEvent.hasDerivAt_shiftXY_electronMethod_addSMul_initialState`,
   `RadiativeEvent.hasDerivAt_shiftXY_electronMethod_addSMul_finalState`: the first-order shift of
@@ -222,64 +224,68 @@ private theorem hadronicMethod_addSMul (t : ℝ) :
       ofTransfer g (e.k + t • δ.k) (e.p + t • δ.p) (e.pX - e.p + t • (δ.pX - δ.p)) := by
   rw [hadronicMethod_eq_ofTransfer, addSMul_pX_sub_p, addSMul_k, addSMul_p]
 
-/-- Along a line, the true invariants are the invariants of a momentum transfer moved along a
-line. -/
-private theorem trueInvariants_addSMul (l : EmissionLine) (t : ℝ) :
+/-! #### The true invariants along a line -/
+
+/-- Along a line of events, the true invariants are the invariants of the true momentum transfer
+`p_X - p` moved along `δ.pX - δ.p`, from the lepton `leptonIn l` moved along `δ.leptonIn l`. -/
+theorem trueInvariants_toReconstructedInvariants_addSMul (l : EmissionLine) (t : ℝ) :
     ((e.addSMul δ t).trueInvariants g l).toReconstructedInvariants =
       ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
         (e.pX - e.p + t • (δ.pX - δ.p)) := by
   rw [trueInvariants_toReconstructedInvariants_eq_ofTransfer, leptonIn_addSMul, addSMul_pX_sub_p,
     addSMul_p]
 
-/-! #### The true invariants -/
-
-/-- The true Bjorken variable along a line: its derivative is that of the hadronic momentum
-transfer `p_X - p` moved along `δ.pX - δ.p`. -/
-private theorem hasDerivAt_trueInvariants_x_addSMul (l : EmissionLine)
-    (hpq : g e.p (e.pX - e.p) ≠ 0) :
+/-- The first-order variation of the true Bjorken variable along a line of events through `e`,
+`dx = (dQ² - 2 x d(p·q)) / (2 p·q)` for the true momentum transfer `q = p_X - p` moved along
+`δ.pX - δ.p`. -/
+theorem hasDerivAt_trueInvariants_x_addSMul (l : EmissionLine) (hpq : g e.p (e.pX - e.p) ≠ 0) :
     HasDerivAt (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).x)
       ((-(g (e.pX - e.p) (δ.pX - δ.p) + g (δ.pX - δ.p) (e.pX - e.p)) -
-          2 * (ofTransfer g e.k e.p (e.pX - e.p)).x *
-            (g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p))) /
+          2 * (e.trueInvariants g l).x * (g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p))) /
         (2 * g e.p (e.pX - e.p))) 0 := by
   have hfun : (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).x) = fun t =>
       (ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
         (e.pX - e.p + t • (δ.pX - δ.p))).x := by
     funext t
-    rw [← TrueInvariants.toReconstructedInvariants_x, trueInvariants_addSMul]
-  rw [hfun]
-  refine (hasDerivAt_ofTransfer_x g _ _ _ _ _ _ hpq).congr_deriv ?_
-  rw [ofTransfer_x, ofTransfer_x]
+    rw [← TrueInvariants.toReconstructedInvariants_x,
+      trueInvariants_toReconstructedInvariants_addSMul]
+  rw [hfun, ← TrueInvariants.toReconstructedInvariants_x,
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer]
+  exact hasDerivAt_ofTransfer_x g _ _ _ _ _ _ hpq
 
-/-- The true virtuality along a line: its derivative is that of the hadronic momentum transfer
-`p_X - p` moved along `δ.pX - δ.p`. -/
-private theorem hasDerivAt_trueInvariants_Q2_addSMul (l : EmissionLine) :
+/-- The first-order variation of the true virtuality along a line of events through `e`,
+`dQ² = -(q·dq + dq·q)` for the true momentum transfer `q = p_X - p` moved along
+`dq = δ.pX - δ.p`. -/
+theorem hasDerivAt_trueInvariants_Q2_addSMul (l : EmissionLine) :
     HasDerivAt (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).Q2)
       (-(g (e.pX - e.p) (δ.pX - δ.p) + g (δ.pX - δ.p) (e.pX - e.p))) 0 := by
   have hfun : (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).Q2) = fun t =>
       (ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
         (e.pX - e.p + t • (δ.pX - δ.p))).Q2 := by
     funext t
-    rw [← TrueInvariants.toReconstructedInvariants_Q2, trueInvariants_addSMul]
+    rw [← TrueInvariants.toReconstructedInvariants_Q2,
+      trueInvariants_toReconstructedInvariants_addSMul]
   rw [hfun]
   exact hasDerivAt_ofTransfer_Q2 g _ _ _ _ _ _
 
-/-- The true inelasticity along a line through a Born event: its derivative is that of the
-hadronic momentum transfer `p_X - p` moved along `δ.pX - δ.p`, seen from the lepton `leptonIn l`
-moved along `δ.leptonIn l`. -/
-private theorem hasDerivAt_trueInvariants_y_addSMul (l : EmissionLine) (h0 : e.photon = 0)
-    (hpk : g e.p e.k ≠ 0) :
+/-- The first-order variation of the true inelasticity along a line of events through `e`,
+`dy = (d(p·q) - y d(p·k_hard)) / (p·k_hard)` for the true momentum transfer `q = p_X - p` moved
+along `δ.pX - δ.p` and the lepton `k_hard = leptonIn l` entering the hard scattering moved along
+`δ.leptonIn l`. -/
+theorem hasDerivAt_trueInvariants_y_addSMul (l : EmissionLine)
+    (hpk : g e.p (e.leptonIn l) ≠ 0) :
     HasDerivAt (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).y)
       ((g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p) -
-          (ofTransfer g e.k e.p (e.pX - e.p)).y * (g e.p (δ.leptonIn l) + g δ.p e.k)) /
-        g e.p e.k) 0 := by
+          (e.trueInvariants g l).y * (g e.p (δ.leptonIn l) + g δ.p (e.leptonIn l))) /
+        g e.p (e.leptonIn l)) 0 := by
   have hfun : (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).y) = fun t =>
-      (ofTransfer g (e.k + t • δ.leptonIn l) (e.p + t • δ.p)
+      (ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
         (e.pX - e.p + t • (δ.pX - δ.p))).y := by
     funext t
-    rw [← TrueInvariants.toReconstructedInvariants_y, trueInvariants_addSMul,
-      leptonIn_of_photon_eq_zero l h0]
-  rw [hfun]
+    rw [← TrueInvariants.toReconstructedInvariants_y,
+      trueInvariants_toReconstructedInvariants_addSMul]
+  rw [hfun, ← TrueInvariants.toReconstructedInvariants_y,
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer]
   exact hasDerivAt_ofTransfer_y g _ _ _ _ _ _ hpk
 
 /-! #### The reconstruction methods -/
@@ -331,7 +337,9 @@ private theorem hasDerivAt_sigmaMethod_x_addSMul (h0 : e.photon = 0)
             (g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p))) / (2 * g e.p (e.pX - e.p)))) 0 := by
   have hQ := hasDerivAt_electronMethod_Q2_addSMul δ g h0
   have hK := (g.hasDerivAt_apply_add_smul_add_smul e.p δ.p e.k δ.k 0).const_mul 2
-  have hY := hasDerivAt_trueInvariants_y_addSMul δ g .initialState h0 hpk
+  have hY := hasDerivAt_trueInvariants_y_addSMul δ g .initialState
+    (by rwa [leptonIn_of_photon_eq_zero _ h0])
+  rw [leptonIn_of_photon_eq_zero _ h0] at hY
   simp only [zero_smul, add_zero] at hK
   have hfun : (fun t : ℝ => (sigmaMethod g (e.addSMul δ t).k (e.addSMul δ t).p
       (e.addSMul δ t).kPrime (e.addSMul δ t).pX).x) = fun t =>
@@ -348,7 +356,6 @@ private theorem hasDerivAt_sigmaMethod_x_addSMul (h0 : e.photon = 0)
   · simp only [zero_smul, add_zero, addSMul_zero, hy0]
     exact mul_ne_zero (mul_ne_zero two_ne_zero hpk) (div_ne_zero hpq hpk)
   · simp only [zero_smul, add_zero, addSMul_zero, hy0, leptonIn_initialState, ofTransfer_x,
-      ofTransfer_y,
       electronMethod_eq_trueInvariants_of_photon_eq_zero g .initialState h0,
       TrueInvariants.toReconstructedInvariants_Q2, trueInvariants_Q2_eq_neg_apply_pX_sub_p]
     set q := e.pX - e.p
@@ -391,7 +398,9 @@ private theorem hasDerivAt_mixedMethod_x_addSMul (h0 : e.photon = 0)
 
 The method and the truth move with the same hadronic transfer `δ.pX - δ.p`, and, in `y`, with
 the same target recoil `δ.p`, so the recoil cancels from the derivative of each shifted component
-and only the photon direction `ℓ = δ.photon` survives. -/
+and only the photon direction `ℓ = δ.photon` survives. At the Born event the coefficients of the
+method and of the truth are compared through
+`trueInvariants_toReconstructedInvariants_eq_ofTransfer_of_photon_eq_zero`. -/
 
 /-- The first-order shift of the electron method in `Q²`: `-(q·ℓ + ℓ·q)`. -/
 private theorem hasDerivAt_electronMethod_Q2_sub_trueInvariants_Q2_addSMul (l : EmissionLine)
@@ -414,7 +423,7 @@ private theorem hasDerivAt_electronMethod_x_sub_trueInvariants_x_addSMul (l : Em
   refine ((hasDerivAt_electronMethod_x_addSMul δ g h0 hpq).fun_sub
     (hasDerivAt_trueInvariants_x_addSMul (e := e) δ g l hpq)).congr_deriv ?_
   rw [← TrueInvariants.toReconstructedInvariants_x,
-    trueInvariants_toReconstructedInvariants_eq_ofTransfer, leptonIn_of_photon_eq_zero l h0]
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer_of_photon_eq_zero g l h0]
   simp only [map_add, LinearMap.add_apply]
   ring
 
@@ -426,10 +435,10 @@ private theorem hasDerivAt_electronMethod_y_sub_trueInvariants_y_addSMul_initial
         (e.addSMul δ t).kPrime).y - ((e.addSMul δ t).trueInvariants g .initialState).y)
       ((1 - (e.trueInvariants g .initialState).y) * g e.p δ.photon / g e.p e.k) 0 := by
   refine ((hasDerivAt_electronMethod_y_addSMul δ g h0 hpk).fun_sub
-    (hasDerivAt_trueInvariants_y_addSMul δ g .initialState h0 hpk)).congr_deriv ?_
-  rw [← TrueInvariants.toReconstructedInvariants_y,
-    trueInvariants_toReconstructedInvariants_eq_ofTransfer,
-    leptonIn_of_photon_eq_zero .initialState h0]
+    (hasDerivAt_trueInvariants_y_addSMul δ g .initialState
+      (by rwa [leptonIn_of_photon_eq_zero _ h0]))).congr_deriv ?_
+  rw [leptonIn_of_photon_eq_zero .initialState h0, ← TrueInvariants.toReconstructedInvariants_y,
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer_of_photon_eq_zero g .initialState h0]
   simp only [leptonIn_initialState, map_add, map_sub]
   ring
 
@@ -441,7 +450,10 @@ private theorem hasDerivAt_electronMethod_y_sub_trueInvariants_y_addSMul_finalSt
         (e.addSMul δ t).kPrime).y - ((e.addSMul δ t).trueInvariants g .finalState).y)
       (g e.p δ.photon / g e.p e.k) 0 := by
   refine ((hasDerivAt_electronMethod_y_addSMul δ g h0 hpk).fun_sub
-    (hasDerivAt_trueInvariants_y_addSMul δ g .finalState h0 hpk)).congr_deriv ?_
+    (hasDerivAt_trueInvariants_y_addSMul δ g .finalState
+      (by rwa [leptonIn_of_photon_eq_zero _ h0]))).congr_deriv ?_
+  rw [leptonIn_of_photon_eq_zero .finalState h0, ← TrueInvariants.toReconstructedInvariants_y,
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer_of_photon_eq_zero g .finalState h0]
   simp only [leptonIn_finalState, map_add]
   ring
 
@@ -453,10 +465,10 @@ private theorem hasDerivAt_hadronicMethod_y_sub_trueInvariants_y_addSMul_initial
         (e.addSMul δ t).pX).y - ((e.addSMul δ t).trueInvariants g .initialState).y)
       (-((e.trueInvariants g .initialState).y * g e.p δ.photon / g e.p e.k)) 0 := by
   refine ((hasDerivAt_hadronicMethod_y_addSMul δ g hpk).fun_sub
-    (hasDerivAt_trueInvariants_y_addSMul δ g .initialState h0 hpk)).congr_deriv ?_
-  rw [← TrueInvariants.toReconstructedInvariants_y,
-    trueInvariants_toReconstructedInvariants_eq_ofTransfer,
-    leptonIn_of_photon_eq_zero .initialState h0]
+    (hasDerivAt_trueInvariants_y_addSMul δ g .initialState
+      (by rwa [leptonIn_of_photon_eq_zero _ h0]))).congr_deriv ?_
+  rw [leptonIn_of_photon_eq_zero .initialState h0, ← TrueInvariants.toReconstructedInvariants_y,
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer_of_photon_eq_zero g .initialState h0]
   simp only [leptonIn_initialState, map_sub]
   ring
 
@@ -470,7 +482,7 @@ private theorem hasDerivAt_sigmaMethod_x_sub_trueInvariants_x_addSMul (l : Emiss
   refine ((hasDerivAt_sigmaMethod_x_addSMul δ g h0 hpq hpk).fun_sub
     (hasDerivAt_trueInvariants_x_addSMul (e := e) δ g l hpq)).congr_deriv ?_
   rw [← TrueInvariants.toReconstructedInvariants_x,
-    trueInvariants_toReconstructedInvariants_eq_ofTransfer, leptonIn_of_photon_eq_zero l h0]
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer_of_photon_eq_zero g l h0]
   ring
 
 /-- The first-order shift of the Sigma method in `y` after final-state emission: `y p·ℓ / p·k`,
@@ -482,11 +494,12 @@ private theorem hasDerivAt_sigmaMethod_y_sub_trueInvariants_y_addSMul_finalState
           ((e.addSMul δ t).trueInvariants g .finalState).y)
       ((e.trueInvariants g .finalState).y * g e.p δ.photon / g e.p e.k) 0 := by
   simp only [sigmaMethod_y_eq_trueInvariants_y_initialState]
-  refine ((hasDerivAt_trueInvariants_y_addSMul δ g .initialState h0 hpk).fun_sub
-    (hasDerivAt_trueInvariants_y_addSMul δ g .finalState h0 hpk)).congr_deriv ?_
-  rw [← TrueInvariants.toReconstructedInvariants_y,
-    trueInvariants_toReconstructedInvariants_eq_ofTransfer,
-    leptonIn_of_photon_eq_zero .finalState h0]
+  refine ((hasDerivAt_trueInvariants_y_addSMul δ g .initialState
+    (by rwa [leptonIn_of_photon_eq_zero _ h0])).fun_sub
+    (hasDerivAt_trueInvariants_y_addSMul δ g .finalState
+      (by rwa [leptonIn_of_photon_eq_zero _ h0]))).congr_deriv ?_
+  rw [leptonIn_of_photon_eq_zero .initialState h0, leptonIn_of_photon_eq_zero .finalState h0,
+    trueInvariants_eq_of_photon_eq_zero g .initialState h0]
   simp only [leptonIn_initialState, leptonIn_finalState, map_sub]
   ring
 
@@ -498,6 +511,8 @@ private theorem hasDerivAt_mixedMethod_x_sub_trueInvariants_x_addSMul (l : Emiss
       (-(g (e.pX - e.p) δ.photon + g δ.photon (e.pX - e.p)) / (2 * g e.p (e.pX - e.p))) 0 := by
   refine ((hasDerivAt_mixedMethod_x_addSMul δ g h0 hpq).fun_sub
     (hasDerivAt_trueInvariants_x_addSMul (e := e) δ g l hpq)).congr_deriv ?_
+  rw [← TrueInvariants.toReconstructedInvariants_x,
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer_of_photon_eq_zero g l h0]
   ring
 
 /-! #### The first-order shifts -/

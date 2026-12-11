@@ -325,6 +325,13 @@ theorem trueInvariants_eq_of_photon_eq_zero (h : e.photon = 0) :
     e.trueInvariants g l = e.trueInvariants g .finalState := by
   simp only [trueInvariants, hardKinematics_eq_of_photon_eq_zero l h]
 
+/-- Without a photon, the true invariants are the invariants of the momentum transfer `p_X - p`
+from the beam lepton `k`. -/
+theorem trueInvariants_toReconstructedInvariants_eq_ofTransfer_of_photon_eq_zero
+    (h : e.photon = 0) :
+    (e.trueInvariants g l).toReconstructedInvariants = .ofTransfer g e.k e.p (e.pX - e.p) := by
+  rw [trueInvariants_toReconstructedInvariants_eq_ofTransfer, leptonIn_of_photon_eq_zero l h]
+
 /-- Without a photon, the electron method returns the true invariants. -/
 theorem electronMethod_eq_trueInvariants_of_photon_eq_zero (h : e.photon = 0) :
     electronMethod g e.k e.p e.kPrime = (e.trueInvariants g l).toReconstructedInvariants := by
