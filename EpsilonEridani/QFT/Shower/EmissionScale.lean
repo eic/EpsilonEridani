@@ -287,7 +287,7 @@ theorem hasLaw_emissionLaw_of_isQuantileFunction (hK0 : ∀ t < T, 0 ≤ K t)
 
 The scale sampler `Γ⁻¹(Γ T + log u)`: for a positive kernel `K` with primitive `Γ` below the hard
 scale, the Sudakov factor is `exp (Γ x - Γ T)`
-(`EpsilonEridani.QFT.Shower.sudakov_eq_of_hasDerivAt`), so the
+(`EpsilonEridani.QFT.Shower.eqOn_sudakov_of_hasDerivAt`), so the
 characterisation of a quantile function of `emissionCDF` reduces to the monotonicity of `Γ`. Only
 a right inverse `g` of `Γ` below `Γ T`, with values below `T`, is needed, since
 `Γ T + log u < Γ T` for every variate `u` in the open unit interval. -/
@@ -330,8 +330,8 @@ theorem isQuantileFunction_emissionCDF_of_hasDerivAt (hK0 : ∀ t < T, 0 < K t)
   · rw [emissionCDF_of_ge hx]
     exact iff_of_true ((hgT _ hy).trans hx) hu.2.le
   · rw [← hmono.le_iff_le (hgT _ hy) hx.le, hg _ hy, emissionCDF_of_le hx.le,
-      sudakov_eq_of_hasDerivAt (fun s hs => (hK0 s hs.2).le) (hc.mono Icc_subset_Iic_self)
-        (fun s hs => hΓ s hs.2) hx.le,
+      show sudakov K x T = Real.exp (Γ x - Γ T) from
+        eqOn_sudakov_of_hasDerivAt (fun s hs => (hK0 s hs).le) hΓc hΓ (mem_Iic.2 hx.le),
       ← Real.log_le_iff_le_exp hu.1]
     constructor <;> intro h <;> linarith
 
