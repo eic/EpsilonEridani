@@ -213,33 +213,38 @@ lemma hasDerivAt_sudakov_of_continuousOn {K : ℝ → ℝ} {t T : ℝ}
     ((hK.mono Set.Iio_subset_Iic_self).stronglyMeasurableAtFilter isOpen_Iio t ht)
     (hK.continuousAt (Iic_mem_nhds ht))
 
-/-- The Sudakov form factor of a kernel `K` non-negative with primitive `Γ` on `[t, T]` is
-`exp (Γ t - Γ T)`. -/
-lemma sudakov_eq_of_hasDerivAt {K Γ : ℝ → ℝ} {t T : ℝ} (hK0 : ∀ s ∈ Set.Icc t T, 0 ≤ K s)
-    (hΓ : ∀ s ∈ Set.Icc t T, HasDerivAt Γ (K s) s) (ht : t ≤ T) :
-    sudakov K t T = Real.exp (Γ t - Γ T) := by
-  rw [sudakov, integral_eq_sub_of_hasDerivAt_of_nonneg hK0 hΓ ht, neg_sub]
+/-- The Sudakov form factor of a kernel `K` non-negative with primitive `Γ` on `(t, T)`, `Γ`
+continuous on `[t, T]`, is `exp (Γ t - Γ T)`. -/
+lemma sudakov_eq_of_hasDerivAt {K Γ : ℝ → ℝ} {t T : ℝ} (hK0 : ∀ s ∈ Set.Ioo t T, 0 ≤ K s)
+    (hΓc : ContinuousOn Γ (Set.Icc t T)) (hΓ : ∀ s ∈ Set.Ioo t T, HasDerivAt Γ (K s) s)
+    (ht : t ≤ T) : sudakov K t T = Real.exp (Γ t - Γ T) := by
+  rw [sudakov, integral_eq_sub_of_hasDerivAt_of_nonneg ht hΓc hΓ hK0, neg_sub]
 
 /-- The derivative of the Sudakov form factor in its lower limit, at a scale `t` below `T`, for
-a kernel non-negative with a primitive on the scales up to `T`. No continuity of the kernel is
-assumed, and the kernel above `T` does not enter. -/
-lemma hasDerivAt_sudakov_of_hasDerivAt {K Γ : ℝ → ℝ} {t T : ℝ} (hK0 : ∀ s ≤ T, 0 ≤ K s)
-    (hΓ : ∀ s ≤ T, HasDerivAt Γ (K s) s) (ht : t < T) :
+a kernel non-negative with a primitive `Γ` on the scales below `T`, `Γ` continuous from the left
+at `T`. No continuity of the kernel is assumed, and the kernel at and above `T` does not enter. -/
+lemma hasDerivAt_sudakov_of_hasDerivAt {K Γ : ℝ → ℝ} {t T : ℝ} (hK0 : ∀ s < T, 0 ≤ K s)
+    (hΓc : ContinuousWithinAt Γ (Set.Iic T) T) (hΓ : ∀ s < T, HasDerivAt Γ (K s) s)
+    (ht : t < T) :
     HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t := by
+  have hc := continuousOn_Iic_of_continuousWithinAt hΓc fun s hs => (hΓ s hs).continuousAt
   have heq : (fun s => sudakov K s T) =ᶠ[nhds t] fun s => Real.exp (Γ s - Γ T) :=
     Filter.eventually_of_mem (Iic_mem_nhds ht) fun s hs =>
-      sudakov_eq_of_hasDerivAt (fun r hr => hK0 r hr.2) (fun r hr => hΓ r hr.2) hs
+      sudakov_eq_of_hasDerivAt (fun r hr => hK0 r hr.2) (hc.mono Set.Icc_subset_Iic_self)
+        (fun r hr => hΓ r hr.2) hs
   rw [heq.eq_of_nhds, mul_comm]
-  exact ((hΓ t ht.le).sub_const (Γ T)).exp.congr_of_eventuallyEq heq
+  exact ((hΓ t ht).sub_const (Γ T)).exp.congr_of_eventuallyEq heq
 
 /-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
-kernel non-negative with a primitive there. The kernel above `T` does not enter. -/
-lemma continuousOn_sudakov_of_hasDerivAt {K Γ : ℝ → ℝ} {T : ℝ} (hK0 : ∀ s ≤ T, 0 ≤ K s)
-    (hΓ : ∀ s ≤ T, HasDerivAt Γ (K s) s) :
-    ContinuousOn (fun t => sudakov K t T) (Set.Iic T) :=
-  ContinuousOn.congr (f := fun t => Real.exp (Γ t - Γ T))
-    (fun t ht => ((hΓ t ht).continuousAt.sub continuousAt_const).rexp.continuousWithinAt)
-    fun _ ht => sudakov_eq_of_hasDerivAt (fun r hr => hK0 r hr.2) (fun r hr => hΓ r hr.2) ht
+kernel non-negative with a primitive `Γ` below `T`, `Γ` continuous from the left at `T`. The
+kernel at and above `T` does not enter. -/
+lemma continuousOn_sudakov_of_hasDerivAt {K Γ : ℝ → ℝ} {T : ℝ} (hK0 : ∀ s < T, 0 ≤ K s)
+    (hΓc : ContinuousWithinAt Γ (Set.Iic T) T) (hΓ : ∀ s < T, HasDerivAt Γ (K s) s) :
+    ContinuousOn (fun t => sudakov K t T) (Set.Iic T) := by
+  have hc := continuousOn_Iic_of_continuousWithinAt hΓc fun s hs => (hΓ s hs).continuousAt
+  exact ContinuousOn.congr (f := fun t => Real.exp (Γ t - Γ T)) (hc.sub continuousOn_const).rexp
+    fun t ht => sudakov_eq_of_hasDerivAt (fun r hr => hK0 r hr.2)
+      (hc.mono Set.Icc_subset_Iic_self) (fun r hr => hΓ r hr.2) ht
 
 /-- The veto identity in the shower's own vocabulary: the veto chain built from the
 overestimate `G` sums to the Sudakov factor of the true kernel `K`. -/

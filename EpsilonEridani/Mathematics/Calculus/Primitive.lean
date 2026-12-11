@@ -12,14 +12,19 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 # Divergence of an integral through its primitive
 
-For a function `f` non-negative with primitive `F` on `[t, b]`, the integral `∫_t^b f` is
-`F b - F t`, with no separate integrability hypothesis: non-negativity of the derivative supplies
-it. Hence, for `f` non-negative with primitive `F` on the half-line `(-∞, b]`, the integral
-`∫_t^b f` diverges as `t → -∞` exactly when `F` does, and, when `F` instead has a limit `L` at
-`-∞`, `f` is integrable on `(-∞, b]` with integral `F b - L`.
+For a function `f` non-negative with primitive `F` on `(t, b)`, `F` continuous on `[t, b]`, the
+integral `∫_t^b f` is `F b - F t`, with no separate integrability hypothesis: non-negativity of the
+derivative supplies it. Hence, for `f` non-negative with primitive `F` below `b`, `F` continuous
+from the left at `b`, the integral `∫_t^b f` diverges as `t → -∞` exactly when `F` does, and, when
+`F` instead has a limit `L` at `-∞`, `f` is integrable on `(-∞, b]` with integral `F b - L`. As in
+Mathlib's `MeasureTheory.integral_Iic_of_hasDerivAt_of_tendsto`, nothing is assumed of `F` at `b`
+beyond continuity from the left.
 
 ## Main results
 
+* `EpsilonEridani.continuousOn_Iic_of_continuousWithinAt`: a function continuous at every point
+  below `b` and continuous from the left at `b` is continuous on `(-∞, b]`; this is the continuity
+  step shared by the statements below.
 * `EpsilonEridani.integral_eq_sub_of_hasDerivAt_of_nonneg`: the integral of a non-negative
   derivative is the increment of its primitive.
 * `EpsilonEridani.tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto`: the integral
@@ -41,31 +46,40 @@ open MeasureTheory Set Filter Topology
 
 namespace EpsilonEridani
 
+/-- A function continuous at every point below `a` and continuous from the left at `a` is
+continuous on `(-∞, a]`. -/
+theorem continuousOn_Iic_of_continuousWithinAt {α β : Type*} [TopologicalSpace α] [PartialOrder α]
+    [TopologicalSpace β] {g : α → β} {a : α} (ha : ContinuousWithinAt g (Iic a) a)
+    (hg : ∀ x ∈ Iio a, ContinuousAt g x) : ContinuousOn g (Iic a) := fun x hx => by
+  rcases (mem_Iic.1 hx).eq_or_lt with rfl | hx
+  · exact ha
+  · exact (hg x hx).continuousWithinAt
+
 variable {f F : ℝ → ℝ} {t b : ℝ}
 
 /-- **The integral of a non-negative derivative.** For `f` non-negative with primitive `F` on
-`[t, b]`, the integral `∫_t^b f` is `F b - F t`; the integrability of `f` is not assumed, since it
-follows from the sign of the derivative. -/
-theorem integral_eq_sub_of_hasDerivAt_of_nonneg (hf0 : ∀ s ∈ Icc t b, 0 ≤ f s)
-    (hF : ∀ s ∈ Icc t b, HasDerivAt F (f s) s) (ht : t ≤ b) :
-    ∫ s in t..b, f s = F b - F t := by
-  have hIoo : Ioo (min t b) (max t b) ⊆ Icc t b := by
-    rw [min_eq_left ht, max_eq_right ht]
-    exact Ioo_subset_Icc_self
-  exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s hs => hF s (uIcc_of_le ht ▸ hs))
-    (intervalIntegral.intervalIntegrable_deriv_of_nonneg
-      (fun s hs => (hF s (uIcc_of_le ht ▸ hs)).continuousAt.continuousWithinAt)
-      (fun s hs => hF s (hIoo hs)) (fun s hs => hf0 s (hIoo hs)))
+`(t, b)`, `F` continuous on `[t, b]`, the integral `∫_t^b f` is `F b - F t`; the integrability of
+`f` is not assumed, since it follows from the sign of the derivative. -/
+theorem integral_eq_sub_of_hasDerivAt_of_nonneg (ht : t ≤ b) (hcont : ContinuousOn F (Icc t b))
+    (hF : ∀ s ∈ Ioo t b, HasDerivAt F (f s) s) (hf0 : ∀ s ∈ Ioo t b, 0 ≤ f s) :
+    ∫ s in t..b, f s = F b - F t :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht hcont hF
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le ht).2
+      (intervalIntegral.integrableOn_deriv_of_nonneg hcont hF hf0))
 
 /-- **The integral diverges with its primitive.** For a function `f` non-negative with primitive
-`F` below `b`, and `F` tending to `-∞`, the integral `∫_t^b f` tends to `+∞` as `t` falls. -/
-theorem tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto (hf0 : ∀ t ≤ b, 0 ≤ f t)
-    (hF : ∀ t ≤ b, HasDerivAt F (f t) t) (hFbot : Tendsto F atBot atBot) :
-    Tendsto (fun t => ∫ s in t..b, f s) atBot atTop :=
-  (tendsto_atTop_add_const_left atBot (F b) (tendsto_neg_atBot_atTop.comp hFbot)).congr'
+`F` below `b`, `F` continuous from the left at `b` and tending to `-∞`, the integral `∫_t^b f`
+tends to `+∞` as `t` falls. -/
+theorem tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto
+    (hcont : ContinuousWithinAt F (Iic b) b) (hF : ∀ t ∈ Iio b, HasDerivAt F (f t) t)
+    (hf0 : ∀ t ∈ Iio b, 0 ≤ f t) (hFbot : Tendsto F atBot atBot) :
+    Tendsto (fun t => ∫ s in t..b, f s) atBot atTop := by
+  have hc := continuousOn_Iic_of_continuousWithinAt hcont fun t ht => (hF t ht).continuousAt
+  exact (tendsto_atTop_add_const_left atBot (F b) (tendsto_neg_atBot_atTop.comp hFbot)).congr'
     ((eventually_le_atBot b).mono fun t ht => by
-      simp only [Function.comp_apply, integral_eq_sub_of_hasDerivAt_of_nonneg
-        (fun s hs => hf0 s hs.2) (fun s hs => hF s hs.2) ht, sub_eq_add_neg])
+      simp only [Function.comp_apply, integral_eq_sub_of_hasDerivAt_of_nonneg ht
+        (hc.mono Icc_subset_Iic_self) (fun s hs => hF s hs.2) (fun s hs => hf0 s hs.2),
+        sub_eq_add_neg])
 
 /-- **A non-negative derivative is integrable on a left-infinite interval** when its primitive has
 a limit at `-∞`. For `f` non-negative with primitive `F` below `b`, `F` continuous within `(-∞, b]`
@@ -74,10 +88,7 @@ at `b` and tending to `L` at `-∞`, `f` is integrable on `(-∞, b]`. This is t
 theorem integrableOn_Iic_deriv_of_nonneg {L : ℝ} (hcont : ContinuousWithinAt F (Iic b) b)
     (hF : ∀ t ∈ Iio b, HasDerivAt F (f t) t) (hf0 : ∀ t ∈ Iio b, 0 ≤ f t)
     (hL : Tendsto F atBot (𝓝 L)) : IntegrableOn f (Iic b) := by
-  have hcont : ContinuousOn F (Iic b) := fun s hs => by
-    rcases (mem_Iic.1 hs).eq_or_lt with rfl | hs
-    · exact hcont
-    · exact (hF s hs).continuousAt.continuousWithinAt
+  have hcont := continuousOn_Iic_of_continuousWithinAt hcont fun t ht => (hF t ht).continuousAt
   have hIoc : ∀ y, IntegrableOn f (Ioc y b) := fun y =>
     intervalIntegral.integrableOn_deriv_of_nonneg (hcont.mono Icc_subset_Iic_self)
       (fun s hs => hF s hs.2) fun s hs => hf0 s hs.2
