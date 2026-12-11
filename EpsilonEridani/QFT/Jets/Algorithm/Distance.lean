@@ -26,7 +26,7 @@ of the resulting jets rests on.
   with `θ_ab` the opening angle `Frame.angle`; `p = 1` is the `k_T` algorithm, `p = 0`
   Cambridge–Aachen and `p = -1` anti-`k_T`. `Frame.genKtMeasure` packages them.
 * `Frame.durhamDist` is the Durham distance `y_ab = 2 min (E(a)², E(b)²) (1 - cos θ_ab) / Q²`,
-  the formula the floating-point `EpsilonEridani.Generator.Jets.durhamY` evaluates in the rest
+  the formula the floating-point `EpsilonEridani.Generator.durhamY` evaluates in the rest
   frame. The two agree only for momenta of nonnegative energy and nonzero spatial norm and
   `Q² > 0`: `durhamY` returns `0` at a zero spatial norm or `Q² ≤ 0`, while `durhamDist` keeps its
   formula, with `cos θ_ab = 0` at a zero spatial norm; and `durhamY` squares the smaller energy,
