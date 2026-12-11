@@ -52,7 +52,7 @@ whole real line need no domain hypothesis where `0` is harmless.
   `EpsilonEridani.hasDerivAt_besselK_one`: `K₁' = -K₀ - K₁/x`.
 * `EpsilonEridani.strictAntiOn_besselK`: `K_ν` is strictly decreasing on `(0, ∞)`.
 * `EpsilonEridani.measurable_besselK`: `K_ν` is measurable on the whole real line, and
-  `ContinuousAt.besselK`: `K_ν ∘ f` is continuous wherever `f` is continuous and positive.
+  `ContinuousAt.besselK`: `K_ν ∘ f` is continuous wherever `f` is continuous and nonzero.
 * `EpsilonEridani.besselK_le_exp_mul_besselK`: `K_ν(x) ≤ exp (-(x - x₀)) K_ν(x₀)` for
   `0 < x₀ ≤ x`.
 * `EpsilonEridani.besselK_one_half`: the closed form `K_{1/2}(x) = √(π / 2x) exp (-x)`
@@ -327,24 +327,6 @@ theorem hasDerivAt_besselK_one {x : ℝ} (hx : 0 < x) :
 theorem continuousOn_besselK (ν : ℝ) : ContinuousOn (besselK ν) (Ioi 0) :=
   fun _ hx ↦ (hasDerivAt_besselK ν hx).continuousAt.continuousWithinAt
 
-/-- `K_ν` is measurable: it is continuous on `(0, ∞)` and vanishes on `(-∞, 0]`. -/
-@[fun_prop]
-theorem measurable_besselK (ν : ℝ) : Measurable (besselK ν) := by
-  have : (Ioi 0).piecewise (besselK ν) 0 = besselK ν := by
-    ext x
-    by_cases hx : 0 < x
-    · exact piecewise_eq_of_mem _ _ _ hx
-    · rw [piecewise_eq_of_notMem _ _ _ hx, besselK_of_nonpos ν (not_lt.1 hx), Pi.zero_apply]
-  rw [← this]
-  exact (continuousOn_besselK ν).measurable_piecewise continuousOn_const measurableSet_Ioi
-
-/-- `K_ν ∘ f` is continuous at every point where `f` is continuous and positive. -/
-@[fun_prop]
-protected theorem _root_.ContinuousAt.besselK {X : Type*} [TopologicalSpace X] {f : X → ℝ}
-    {x : X} (ν : ℝ) (hf : ContinuousAt f x) (h : 0 < f x) :
-    ContinuousAt (fun y ↦ EpsilonEridani.besselK ν (f y)) x :=
-  ((continuousOn_besselK ν).continuousAt (Ioi_mem_nhds h)).comp hf
-
 /-- `K_ν` is continuous at every nonzero point: on `(0, ∞)` by `continuousOn_besselK`, and on
 `(-∞, 0)` because it vanishes there (`besselK_of_nonpos`). -/
 theorem continuousAt_besselK_of_ne_zero (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
@@ -354,6 +336,19 @@ theorem continuousAt_besselK_of_ne_zero (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
     filter_upwards [Iio_mem_nhds hx] with y (hy : y < 0)
     exact (besselK_of_nonpos ν hy.le).symm
   · exact (continuousOn_besselK ν).continuousAt (Ioi_mem_nhds hx)
+
+/-- `K_ν` is measurable: it is continuous away from `0`. -/
+@[fun_prop]
+theorem measurable_besselK (ν : ℝ) : Measurable (besselK ν) :=
+  measurable_of_continuousOn_compl_singleton 0 fun _ hx ↦
+    (continuousAt_besselK_of_ne_zero ν hx).continuousWithinAt
+
+/-- `K_ν ∘ f` is continuous at every point where `f` is continuous and nonzero. -/
+@[fun_prop]
+protected theorem _root_.ContinuousAt.besselK {X : Type*} [TopologicalSpace X] {f : X → ℝ}
+    {x : X} (ν : ℝ) (hf : ContinuousAt f x) (h : f x ≠ 0) :
+    ContinuousAt (fun y ↦ EpsilonEridani.besselK ν (f y)) x :=
+  (continuousAt_besselK_of_ne_zero ν h).comp hf
 
 /-- `K_ν` is strictly decreasing on `(0, ∞)`. -/
 theorem strictAntiOn_besselK (ν : ℝ) : StrictAntiOn (besselK ν) (Ioi 0) := by

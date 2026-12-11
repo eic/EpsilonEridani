@@ -888,7 +888,7 @@ private theorem continuousAt_besselK_photonEpsilon_mul {X : Type*} [TopologicalS
     (hz : ContinuousAt z x) (hρ : ContinuousAt ρ x) (hε : 0 < photonEpsilon (m x) (Q2 x) (z x))
     (hρ0 : 0 < ρ x) :
     ContinuousAt (fun y ↦ besselK ν (photonEpsilon (m y) (Q2 y) (z y) * ρ y)) x :=
-  ContinuousAt.besselK ν (by fun_prop) (mul_pos hε hρ0)
+  ContinuousAt.besselK ν (by fun_prop) (mul_pos hε hρ0).ne'
 
 /-- The radial profile of `|Ψ_T|²` depends continuously on the quark mass, the virtuality, the
 momentum fraction and the dipole size at every point where these do, provided `ε > 0` and `ρ > 0`
