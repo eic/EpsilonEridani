@@ -152,7 +152,7 @@ kernel being bounded by `1`: the transform of a profile with a zeroth moment is 
 theorem integrableOn_impactParameterKernel_smul {f : ℝ → E}
     (h₁ : IntegrableOn (fun b => b • f b) (Ioi 0)) (Δ : ℝ) :
     IntegrableOn (fun b => impactParameterKernel Δ b • b • f b) (Ioi 0) :=
-  h₁.bdd_smul 1 (continuous_impactParameterKernel_right Δ).aestronglyMeasurable
+  h₁.bdd_smul 1 (continuous_const.impactParameterKernel continuous_id).aestronglyMeasurable
     (ae_of_all _ fun b => by
       simpa only [Real.norm_eq_abs] using abs_impactParameterKernel_le_one Δ b)
 

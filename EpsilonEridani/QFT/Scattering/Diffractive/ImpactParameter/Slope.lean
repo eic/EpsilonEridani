@@ -84,8 +84,8 @@ theorem tendsto_impactParameterTransform_sub_div_sq {f : ℝ → E}
     (h₃.norm.div_const 4) (ae_of_all _ fun b =>
       (tendsto_impactParameterKernel_sub_one_div_sq b).smul_const _)
   · exact Eventually.of_forall fun Δ =>
-      ((((continuous_impactParameterKernel_right Δ).sub continuous_const).div_const
-        _).aestronglyMeasurable).smul h₁.aestronglyMeasurable
+      ((continuous_const.impactParameterKernel continuous_id |>.sub continuous_const).div_const
+        _).aestronglyMeasurable.smul h₁.aestronglyMeasurable
   · refine Eventually.of_forall fun Δ =>
       (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun b (hb : 0 < b) => ?_)
     simp only [norm_smul, Real.norm_eq_abs, abs_div, abs_pow, sq_abs, abs_of_pos hb]

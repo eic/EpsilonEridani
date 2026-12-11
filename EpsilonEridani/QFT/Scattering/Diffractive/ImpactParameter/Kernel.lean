@@ -31,9 +31,10 @@ formula together with the properties that the forward-slope analysis of the tran
   `tendsto_impactParameterKernel_sub_one_div_sq`: `(K(Δ, b) - 1) / Δ² → -b² / 4` as `Δ → 0`;
 * `impactParameterKernel_zero_left`: `K(0, b) = 1`, so at `t = 0` the transform is the plain
   integral of the profile;
-* `contDiff_impactParameterKernel`, `contDiff_impactParameterKernel_left` and
-  `contDiff_impactParameterKernel_right`: `K` is jointly smooth, hence smooth in `Δ` and in `b`,
-  and `continuous_impactParameterKernel_right`: `K` is continuous in `b`;
+* `contDiff_impactParameterKernel`: `K` is jointly smooth, and its `fun_prop` forms
+  `ContDiff.impactParameterKernel` and `Continuous.impactParameterKernel`: `x ↦ K(f x, g x)` is
+  smooth (continuous) for smooth (continuous) `f` and `g`, so `fun_prop` proves regularity of `K`
+  in `Δ`, in `b`, or jointly;
 * `one_sub_sq_div_four_le_impactParameterKernel`,
   `impactParameterKernel_le_one_sub_sq_div_four_add_pow_four_div` and
   `abs_impactParameterKernel_sub_le`: the second-order expansion
@@ -116,21 +117,21 @@ theorem contDiff_impactParameterKernel {n : WithTop ℕ∞} :
   rw [Int.cast_zero] at h
   exact h.comp (contDiff_fst.mul contDiff_snd)
 
-/-- At fixed impact parameter the kernel is smooth in the momentum transfer. -/
-theorem contDiff_impactParameterKernel_left {n : WithTop ℕ∞} (b : ℝ) :
-    ContDiff ℝ n fun Δ => impactParameterKernel Δ b :=
-  contDiff_impactParameterKernel.comp (contDiff_id.prodMk contDiff_const)
-
-/-- The kernel is smooth in the impact parameter. -/
-theorem contDiff_impactParameterKernel_right {n : WithTop ℕ∞} (Δ : ℝ) :
-    ContDiff ℝ n (impactParameterKernel Δ) :=
-  contDiff_impactParameterKernel.comp (contDiff_const.prodMk contDiff_id)
-
-/-- The kernel is continuous in the impact parameter. -/
+/-- The kernel composed with smooth functions is smooth: `x ↦ K(f x, g x)` is `C^n` when `f` and
+`g` are. With `fun_prop` this covers smoothness in `Δ`, in `b`, and jointly. -/
 @[fun_prop]
-theorem continuous_impactParameterKernel_right (Δ : ℝ) :
-    Continuous (impactParameterKernel Δ) :=
-  (contDiff_impactParameterKernel_right (n := 0) Δ).continuous
+theorem _root_.ContDiff.impactParameterKernel {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : WithTop ℕ∞} {f g : E → ℝ} (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) :
+    ContDiff ℝ n fun x => impactParameterKernel (f x) (g x) :=
+  contDiff_impactParameterKernel.comp (hf.prodMk hg)
+
+/-- The kernel composed with continuous functions is continuous: `x ↦ K(f x, g x)` is continuous
+when `f` and `g` are. With `fun_prop` this covers continuity in `Δ`, in `b`, and jointly. -/
+@[fun_prop]
+theorem _root_.Continuous.impactParameterKernel {X : Type*} [TopologicalSpace X] {f g : X → ℝ}
+    (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x => impactParameterKernel (f x) (g x) :=
+  (contDiff_impactParameterKernel (n := 0)).continuous.comp (hf.prodMk hg)
 
 /-- The lower half of the second-order expansion of the kernel:
 `1 - (Δ b) ^ 2 / 4 ≤ K(Δ, b)`. -/
