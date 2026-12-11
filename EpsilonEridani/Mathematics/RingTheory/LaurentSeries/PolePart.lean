@@ -6,22 +6,21 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.RingTheory.LaurentSeries
-public import EpsilonEridani.Mathematics.HopfAlgebra.RotaBaxter
 
 /-!
 # The pole part of a Laurent series
 
 The *pole part* of a formal Laurent series `x = ∑ₙ xₙ Xⁿ` keeps the terms of strictly negative
 degree, `polePart R x = ∑_{n < 0} xₙ Xⁿ`; it is `HahnSeries.truncLT 0` as an `R`-linear map. Read
-with `X` the dimensional regulator, it is the subtraction of minimal subtraction: it removes the
-poles of a regularised Feynman integral and keeps nothing of its finite part.
+with `X` the dimensional regulator, it is the subtraction of minimal subtraction: it extracts the
+poles of a regularised Feynman integral and discards its finite part; subtracting it,
+`id - polePart R`, removes the poles.
 
 The pole part is an idempotent linear map whose kernel is the image of the power series and whose
 range is the set of series with no term of non-negative degree. Both are closed under
-multiplication, so the pole part is a Rota–Baxter operator of weight `-1`
-(`EpsilonEridani.IsRotaBaxter`), with `polePart R 1 = 0`. These are the hypotheses on the
-subtraction operator in the algebraic Birkhoff decomposition of a character of a connected graded
-Hopf algebra with values in Laurent series.
+multiplication, and `polePart R 1 = 0`. These are the facts from which the pole part is shown to be
+a Rota–Baxter operator of weight `-1`, the subtraction operator in the algebraic Birkhoff
+decomposition of a character of a connected graded Hopf algebra with values in Laurent series.
 
 ## Main definitions
 
@@ -29,6 +28,7 @@ Hopf algebra with values in Laurent series.
 
 ## Main statements
 
+* `LaurentSeries.coe_polePart`: the pole part is `HahnSeries.truncLT 0`.
 * `LaurentSeries.coeff_polePart`: the coefficients of the pole part.
 * `LaurentSeries.isIdempotentElem_polePart`: the pole part is a projection.
 * `LaurentSeries.polePart_eq_zero_iff`: a Laurent series has no pole part if and only if it is a
@@ -38,22 +38,20 @@ Hopf algebra with values in Laurent series.
 * `LaurentSeries.mem_range_polePart_iff`: the range of the pole part is the set of Laurent series
   with no term of non-negative degree.
 * `LaurentSeries.polePart_one`: the pole part of `1` is `0`.
-* `LaurentSeries.isRotaBaxter_polePart`: the pole part is a Rota–Baxter operator of weight `-1`.
+* `LaurentSeries.mul_mem_range_polePart`: the range of the pole part is closed under
+  multiplication.
 
 ## References
 
 * A. Connes and D. Kreimer, "Renormalization in quantum field theory and the Riemann–Hilbert
   problem I", *Commun. Math. Phys.* **210** (2000) 249, §4. Minimal subtraction as the projection
   onto the pole part.
-* K. Ebrahimi-Fard, L. Guo and D. Kreimer, "Spitzer's identity and the algebraic Birkhoff
-  decomposition in pQFT", *J. Phys. A* **37** (2004) 11037. The pole part as a Rota–Baxter
-  operator of weight `-1`.
 -/
 
 public section
 
 open scoped PowerSeries
-open HahnSeries LinearMap EpsilonEridani
+open HahnSeries LinearMap
 
 namespace LaurentSeries
 
@@ -67,10 +65,15 @@ def polePart : R⸨X⸩ →ₗ[R] R⸨X⸩ :=
 
 variable {R}
 
+/-- The pole part is Mathlib's truncation `HahnSeries.truncLT 0` below degree `0`. -/
+theorem coe_polePart : ⇑(polePart R) = HahnSeries.truncLT 0 :=
+  (rfl)
+
+/-- The `n`-th coefficient of the pole part is that of `x` for `n < 0` and zero otherwise. -/
 @[simp]
 theorem coeff_polePart (x : R⸨X⸩) (n : ℤ) :
     (polePart R x).coeff n = if n < 0 then x.coeff n else 0 := by
-  rw [polePart, coe_truncLTLinearMap, HahnSeries.coeff_truncLT]
+  rw [coe_polePart, HahnSeries.coeff_truncLT]
 
 theorem coeff_polePart_of_neg (x : R⸨X⸩) {n : ℤ} (hn : n < 0) :
     (polePart R x).coeff n = x.coeff n := by
@@ -95,6 +98,7 @@ theorem polePart_coe (F : R⟦X⟧) : polePart R (F : R⸨X⸩) = 0 := by
   ext n
   by_cases hn : n < 0 <;> simp [PowerSeries.coeff_coe, hn]
 
+/-- The pole part of `1` vanishes: the unit is a power series. -/
 @[simp]
 theorem polePart_one : polePart R (1 : R⸨X⸩) = 0 := by
   simpa using polePart_coe (1 : R⟦X⟧)
@@ -144,16 +148,6 @@ theorem mem_range_id_sub_polePart_iff {x : R⸨X⸩} :
     x ∈ range (LinearMap.id - polePart R) ↔ ∃ F : R⟦X⟧, (F : R⸨X⸩) = x := by
   rw [← LinearMap.IsIdempotentElem.ker_eq_range isIdempotentElem_polePart, mem_ker,
     polePart_eq_zero_iff]
-
-/-- The pole part of Laurent series is a Rota–Baxter operator of weight `-1`: an idempotent linear
-map whose range, the series with no term of non-negative degree, and whose kernel, the power
-series, are both closed under multiplication. -/
-theorem isRotaBaxter_polePart : IsRotaBaxter (-1 : R) (polePart R) := by
-  refine (isRotaBaxter_neg_one_iff_of_isIdempotentElem isIdempotentElem_polePart).mpr
-    ⟨fun _ hx _ hy => mul_mem_range_polePart hx hy, fun _ hx _ hy => ?_⟩
-  obtain ⟨F, rfl⟩ := polePart_eq_zero_iff.mp (mem_ker.mp hx)
-  obtain ⟨G, rfl⟩ := polePart_eq_zero_iff.mp (mem_ker.mp hy)
-  exact mem_ker.mpr (polePart_eq_zero_iff.mpr ⟨F * G, PowerSeries.coe_mul F G⟩)
 
 end Ring
 
