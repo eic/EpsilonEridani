@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Contracting
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Analysis.Normed.Operator.Basic
 import EpsilonEridani.Mathematics.Analysis.Normed.Ring.Basic
+import EpsilonEridani.Mathematics.Analysis.SpecificLimits.Normed
 
 /-!
 # The Neumann iteration for an equation of the second kind
@@ -34,8 +35,8 @@ and a solution of the equation.
 
 The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inverse` and
 `NormedRing.inverse_one_sub` give `(1 - T)⁻¹ = ∑ Tⁿ` for `‖T‖ < 1` in a complete normed ring, and
-`isUnit_one_sub_of_norm_lt_one` gives invertibility. The contraction mapping principle is
-`Mathlib.Topology.MetricSpace.Contracting`.
+`isUnit_one_sub_of_norm_lt_one` gives invertibility, which `isUnit_one_add_of_norm_lt_one` states
+for `1 + T`. The contraction mapping principle is `Mathlib.Topology.MetricSpace.Contracting`.
 
 ## Main definitions
 
@@ -64,9 +65,8 @@ The operator-level Neumann series itself is Mathlib's: `hasSum_geom_series_inver
   equation whenever `1 + C` is invertible.
 - `ContinuousLinearMap.fixedPoint_sub_apply_eq_ringInverse_apply`: for complete `E`, the fixed
   point of the contraction is `Ring.inverse (1 + C) y`, the image of `y` under the inverse operator.
-- `ContinuousLinearMap.tendsto_iterate_sub_apply_ringInverse`: if `‖C‖ < 1` and `1 + C` is
-  invertible, the iteration converges to `Ring.inverse (1 + C) y` from every starting point;
-  `ContinuousLinearMap.tendsto_neumannIterate_ringInverse` is the case of the start `y`.
+- `ContinuousLinearMap.tendsto_neumannIterate_ringInverse`: if `‖C‖ < 1` and `1 + C` is
+  invertible, the Neumann iterates converge to `Ring.inverse (1 + C) y`.
 
 ## References
 
@@ -205,17 +205,10 @@ theorem tendsto_neumannIterate_of_add_apply_eq (hC : ‖C‖ < 1) {x : E} (hx : 
 variable (y) in
 /-- If `1 + C` is invertible, then `Ring.inverse (1 + C) y` solves `x + C x = y`. When `‖C‖ < 1`
 and geometric series of operators on `E` are summable (for instance, if `E` is a Banach space),
-`isUnit_one_sub_of_norm_lt_one` applied to `-C` provides the invertibility. -/
+`isUnit_one_add_of_norm_lt_one` provides the invertibility. -/
 theorem ringInverse_one_add_apply_add_apply (hu : IsUnit (1 + C)) :
     Ring.inverse (1 + C) y + C (Ring.inverse (1 + C) y) = y := by
   simpa only [_root_.add_apply, one_apply_eq_self] using apply_ringInverse_apply hu y
-
-variable (y) in
-/-- If `‖C‖ < 1` and `1 + C` is invertible, the iteration `x ↦ y - C x` converges to
-`Ring.inverse (1 + C) y` from every starting point. -/
-theorem tendsto_iterate_sub_apply_ringInverse (hC : ‖C‖ < 1) (hu : IsUnit (1 + C)) (x₀ : E) :
-    Tendsto (fun n ↦ (fun x ↦ y - C x)^[n] x₀) atTop (𝓝 (Ring.inverse (1 + C) y)) :=
-  tendsto_iterate_sub_apply_of_add_apply_eq hC (ringInverse_one_add_apply_add_apply y hu) x₀
 
 variable (y) in
 /-- If `‖C‖ < 1` and `1 + C` is invertible, the Neumann iterates converge to
@@ -235,8 +228,7 @@ theorem fixedPoint_sub_apply_eq_ringInverse_apply (hC : ‖C‖ < 1) :
     ContractingWith.fixedPoint (fun x ↦ y - C x) (contractingWith_sub_apply y hC) =
       Ring.inverse (1 + C) y :=
   (ContractingWith.fixedPoint_unique _ ((isFixedPt_sub_apply_iff C y).mpr
-    (ringInverse_one_add_apply_add_apply y (by
-      simpa only [sub_neg_eq_add] using isUnit_one_sub_of_norm_lt_one (x := -C) (by simpa))))).symm
+    (ringInverse_one_add_apply_add_apply y (isUnit_one_add_of_norm_lt_one hC)))).symm
 
 end Complete
 
