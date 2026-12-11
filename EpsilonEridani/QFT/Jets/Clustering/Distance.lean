@@ -52,12 +52,12 @@ therefore stated along momenta of nonzero energy approaching zero, never at zero
 * `Frame.tendsto_genKtDist_of_tendsto_angle`: for every `p`, along any filter on which the
   opening angle from `a` tends to zero, the pair distance from `a` tends to zero;
   `Frame.tendsto_genKtDist_nhds_self` is the case of a partner tending to `a`, for `a` of nonzero
-  spatial norm on a finite-dimensional momentum space. `Frame.genKtDist_of_angle_eq_zero`: the
-  pair distance vanishes on a collinear pair, in particular on two positive multiples of one
-  momentum (`Frame.genKtDist_smul_smul_self`).
-* `Frame.durhamDist_of_energy_eq_zero_left`, `Frame.durhamDist_of_cosAngle_eq_one`: the Durham
-  distance vanishes when either momentum carries no energy, and on a collinear pair, in particular
-  on two positive multiples of one momentum (`Frame.durhamDist_smul_smul_self`);
+  spatial norm on a finite-dimensional momentum space.
+* `Frame.genKtDist_eq_zero_of_angle_eq_zero`: the pair distance vanishes on a collinear pair, in
+  particular on two positive multiples of one momentum (`Frame.genKtDist_smul_smul_self`).
+* `Frame.durhamDist_eq_zero_of_energy_eq_zero_left`, `Frame.durhamDist_eq_zero_of_cosAngle_eq_one`:
+  the Durham distance vanishes when either momentum carries no energy, and on a collinear pair, in
+  particular on two positive multiples of one momentum (`Frame.durhamDist_smul_smul_self`);
   `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
   `4 min (E(a)², E(b)²) / Q²`, hence at most `4 max (E(a)², E(b)²) / Q²`, for a symmetric `g`
   nonpositive on spatial momenta.
@@ -154,16 +154,6 @@ theorem tendsto_genKtBeamDist_atTop_of_tendsto_energy {p : ℝ} (hp : p < 0) {l 
       exact pow_pos (abs_pos.2 ha) 2 |>.trans_eq (sq_abs _)
   exact ((tendsto_rpow_neg_nhdsGT_zero hp).comp hsq).congr fun a => (F.genKtBeamDist_def p a).symm
 
-/-- The energy of a momentum of nonzero energy, softened along its own direction, tends to zero
-through nonzero values. -/
-private theorem tendsto_energy_smul_nhdsGT_zero {a : V} (ha : F.energy a ≠ 0) :
-    Tendsto (fun c : ℝ => F.energy (c • a)) (𝓝[>] 0) (𝓝[≠] 0) := by
-  simp_rw [map_smul, smul_eq_mul]
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · simpa using (tendsto_id.mul_const (F.energy a)).mono_left (nhdsWithin_le_nhds (a := (0 : ℝ)))
-  · filter_upwards [self_mem_nhdsWithin] with c (hc : 0 < c)
-    exact mul_ne_zero hc.ne' ha
-
 /-- For `p < 0` the beam distance of a momentum of nonzero energy, softened along its own
 direction, diverges. -/
 theorem tendsto_genKtBeamDist_smul_nhdsGT_zero {p : ℝ} (hp : p < 0) {a : V}
@@ -209,7 +199,7 @@ theorem genKtDist_le_left (p R : ℝ) (a b : V) :
   exact min_le_left _ _
 
 /-- The pair distance vanishes on a collinear pair, one of opening angle zero. -/
-theorem genKtDist_of_angle_eq_zero (p R : ℝ) {a b : V} (h : F.angle a b = 0) :
+theorem genKtDist_eq_zero_of_angle_eq_zero (p R : ℝ) {a b : V} (h : F.angle a b = 0) :
     F.genKtDist p R a b = 0 := by
   rw [genKtDist_def, h]
   simp
@@ -218,7 +208,7 @@ theorem genKtDist_of_angle_eq_zero (p R : ℝ) {a b : V} (h : F.angle a b = 0) :
 such as the two partners `z • a` and `(1 - z) • a` of a collinear splitting. -/
 theorem genKtDist_smul_smul_self (p R : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) {c d : ℝ}
     (hc : 0 < c) (hd : 0 < d) : F.genKtDist p R (c • a) (d • a) = 0 :=
-  F.genKtDist_of_angle_eq_zero p R <| by
+  F.genKtDist_eq_zero_of_angle_eq_zero p R <| by
     rw [F.angle_smul_left_of_pos hc, F.angle_smul_right_of_pos hd, F.angle_self ha]
 
 /-- For `p > 0`, along any filter on which the energy of a momentum tends to zero, its pair
@@ -273,7 +263,7 @@ theorem tendsto_genKtDist_of_tendsto_angle (p R : ℝ) {a : V} {l : Filter V}
   rw [zero_pow two_ne_zero, mul_zero, zero_div] at h
   exact squeeze_zero (fun b => F.genKtDist_nonneg p R a b) (fun b => F.genKtDist_le_left p R a b) h
 
-/-- For every exponent, the pair distance from a momentum `a` of nonzero spatial part tends to
+/-- For every exponent, the pair distance from a momentum `a` of nonzero spatial norm tends to
 zero as the partner tends to `a`. -/
 theorem tendsto_genKtDist_nhds_self [TopologicalSpace V] [IsModuleTopology ℝ V]
     [Module.Finite ℝ V] (p R : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) :
@@ -324,27 +314,27 @@ theorem durhamDist_nonneg (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.sp
   positivity
 
 /-- The Durham distance vanishes when the first momentum carries no energy. -/
-theorem durhamDist_of_energy_eq_zero_left (Q2 : ℝ) {a : V} (ha : F.energy a = 0) (b : V) :
+theorem durhamDist_eq_zero_of_energy_eq_zero_left (Q2 : ℝ) {a : V} (ha : F.energy a = 0) (b : V) :
     F.durhamDist Q2 a b = 0 := by
   rw [durhamDist_def, ha, zero_pow two_ne_zero, min_eq_left (sq_nonneg _)]
   simp
 
 /-- The Durham distance vanishes when the second momentum carries no energy. -/
-theorem durhamDist_of_energy_eq_zero_right (Q2 : ℝ) (a : V) {b : V} (hb : F.energy b = 0) :
+theorem durhamDist_eq_zero_of_energy_eq_zero_right (Q2 : ℝ) (a : V) {b : V} (hb : F.energy b = 0) :
     F.durhamDist Q2 a b = 0 := by
   rw [durhamDist_def, hb, zero_pow two_ne_zero, min_eq_right (sq_nonneg _)]
   simp
 
 @[simp]
 theorem durhamDist_zero_left (Q2 : ℝ) (b : V) : F.durhamDist Q2 0 b = 0 :=
-  F.durhamDist_of_energy_eq_zero_left Q2 (map_zero _) b
+  F.durhamDist_eq_zero_of_energy_eq_zero_left Q2 (map_zero _) b
 
 @[simp]
 theorem durhamDist_zero_right (Q2 : ℝ) (a : V) : F.durhamDist Q2 a 0 = 0 :=
-  F.durhamDist_of_energy_eq_zero_right Q2 a (map_zero _)
+  F.durhamDist_eq_zero_of_energy_eq_zero_right Q2 a (map_zero _)
 
 /-- The Durham distance vanishes on a collinear pair, one with `cos θ_ab = 1`. -/
-theorem durhamDist_of_cosAngle_eq_one (Q2 : ℝ) {a b : V} (h : F.cosAngle a b = 1) :
+theorem durhamDist_eq_zero_of_cosAngle_eq_one (Q2 : ℝ) {a b : V} (h : F.cosAngle a b = 1) :
     F.durhamDist Q2 a b = 0 := by
   rw [durhamDist_def, h]
   simp
@@ -353,7 +343,7 @@ theorem durhamDist_of_cosAngle_eq_one (Q2 : ℝ) {a b : V} (h : F.cosAngle a b =
 such as the two partners `z • a` and `(1 - z) • a` of a collinear splitting. -/
 theorem durhamDist_smul_smul_self (Q2 : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) {c d : ℝ}
     (hc : 0 < c) (hd : 0 < d) : F.durhamDist Q2 (c • a) (d • a) = 0 :=
-  F.durhamDist_of_cosAngle_eq_one Q2 <| by
+  F.durhamDist_eq_zero_of_cosAngle_eq_one Q2 <| by
     rw [F.cosAngle_smul_left_of_pos hc, F.cosAngle_smul_right_of_pos hd, F.cosAngle_self ha]
 
 /-- The Durham distance is at most `4 min (E(a)², E(b)²) / Q²`, since `1 - cos θ_ab ≤ 2`. -/
