@@ -275,8 +275,8 @@ theorem isUnit_det_one_sub_I_smul_phaseSpaceMatrix_mul {ρ : n → ℝ} (hρ : �
 
 /-! ### The S-matrix of a K-matrix -/
 
-/-- The rescaled amplitude `√ρ T √ρ` of a K-matrix is `K' (1 - i K')⁻¹` for the rescaled
-K-matrix `K' = √ρ K √ρ`. -/
+/-- For non-negative phase-space factors, the rescaled amplitude `√ρ T √ρ` of a K-matrix is
+`K' (1 - i K')⁻¹` for the rescaled K-matrix `K' = √ρ K √ρ`. -/
 theorem sqrtPhaseSpaceMatrix_mul_kMatrixAmplitude_mul_sqrtPhaseSpaceMatrix {ρ : n → ℝ}
     (hρ : ∀ i, 0 ≤ ρ i) (K : Matrix n n ℂ) :
     sqrtPhaseSpaceMatrix ρ * kMatrixAmplitude (phaseSpaceMatrix ρ) K * sqrtPhaseSpaceMatrix ρ =
@@ -360,8 +360,8 @@ theorem sMatrix_mem_unitaryGroup_iff_isHermitian_kMatrixOfAmplitude {ρ : n → 
 
 /-! ### Uncoupled channels -/
 
-/-- **Uncoupled channels.** The amplitude of a diagonal K-matrix for a diagonal `D` is diagonal,
-channel by channel `kᵢ / (1 - i dᵢ kᵢ)`. -/
+/-- **Uncoupled channels.** Where every `1 - i dᵢ kᵢ ≠ 0`, the amplitude of a diagonal K-matrix
+for a diagonal `D` is diagonal, channel by channel `kᵢ / (1 - i dᵢ kᵢ)`. -/
 theorem kMatrixAmplitude_diagonal {d k : n → ℂ} (hk : ∀ i, 1 - I * d i * k i ≠ 0) :
     kMatrixAmplitude (diagonal d) (diagonal k) = diagonal fun i ↦ k i / (1 - I * d i * k i) := by
   have h : (1 : Matrix n n ℂ) - I • (diagonal d * diagonal k) =
