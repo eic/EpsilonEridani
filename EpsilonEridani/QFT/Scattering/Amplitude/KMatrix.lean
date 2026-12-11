@@ -47,11 +47,13 @@ K-matrix of the elastic amplitude `e^{iδ} sin δ / ρ` of phase shift `δ` is `
 
 ## Main results
 
-* `invOn_kMatrixOfAmplitude_kMatrixAmplitude`: the two maps are inverse to each other where
-  `1 - i D K` and `1 + i D T` are invertible (`kMatrixOfAmplitude_kMatrixAmplitude`,
+* `bijOn_kMatrixAmplitude`: the parametrisation is a bijection from the K-matrices with `1 - i D K`
+  invertible onto the amplitudes with `1 + i D T` invertible, with inverse `kMatrixOfAmplitude D`
+  (`invOn_kMatrixOfAmplitude_kMatrixAmplitude`, `kMatrixOfAmplitude_kMatrixAmplitude`,
   `kMatrixAmplitude_kMatrixOfAmplitude`); in particular the amplitude determines the K-matrix
   (`kMatrixAmplitude_injOn`).
-* `inv_kMatrixAmplitude`: `T⁻¹ = K⁻¹ - i D` for invertible `K`.
+* `inv_kMatrixAmplitude` and `inv_kMatrixOfAmplitude`: `T⁻¹ = K⁻¹ - i D` and `K⁻¹ = T⁻¹ + i D`, for
+  `K` and `1 - i D K` (respectively `T` and `1 + i D T`) invertible.
 * `isUnit_det_one_sub_I_smul_phaseSpaceMatrix_mul`: for Hermitian `K` and `ρ ≥ 0`, `1 - i ρ K` is
   invertible.
 * `sMatrix_kMatrixAmplitude`: the S-matrix of `K (1 - i ρ K)⁻¹` is the Cayley transform of
@@ -121,16 +123,16 @@ theorem kMatrixAmplitude_mul_one_sub_I_smul {D K : Matrix n n ℂ}
   rw [kMatrixAmplitude_def]
   exact nonsing_inv_mul_cancel_right _ K hK
 
-/-- **The inverse amplitude.** For an invertible K-matrix with `1 - i D K` invertible,
-`T⁻¹ = K⁻¹ - i D`. -/
-theorem inv_kMatrixAmplitude {D K : Matrix n n ℂ} (hK : IsUnit K.det)
-    (hA : IsUnit (1 - I • (D * K)).det) :
-    (kMatrixAmplitude D K)⁻¹ = K⁻¹ - I • D := by
-  rw [kMatrixAmplitude_def, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hA, Matrix.sub_mul,
-    Matrix.one_mul, Matrix.smul_mul, Matrix.mul_assoc, mul_nonsing_inv _ hK, Matrix.mul_one]
+/-- Where `1 + i D T` is invertible, the K-matrix is characterised by
+`K (1 + i D T) = T`. -/
+theorem kMatrixOfAmplitude_mul_one_add_I_smul {D T : Matrix n n ℂ}
+    (hT : IsUnit (1 + I • (D * T)).det) :
+    kMatrixOfAmplitude D T * (1 + I • (D * T)) = T := by
+  rw [kMatrixOfAmplitude_def]
+  exact nonsing_inv_mul_cancel_right _ T hT
 
 /-- If `A = 1 + c D K` is invertible, then `1 - c D (K A⁻¹) = A⁻¹`. With `c = -i` this is
-`1 + i D T = (1 - i D K)⁻¹`; with `c = i` it inverts the parametrisation. -/
+`1 + i D T = (1 - i D K)⁻¹`; with `c = i` it is `1 - i D K = (1 + i D T)⁻¹`. -/
 private theorem one_sub_smul_mul_mul_inv {D K : Matrix n n ℂ} {c : ℂ}
     (hA : IsUnit (1 + c • (D * K)).det) :
     1 - c • (D * (K * (1 + c • (D * K))⁻¹)) = (1 + c • (D * K))⁻¹ := by
@@ -152,8 +154,50 @@ theorem one_add_I_smul_mul_kMatrixAmplitude {D K : Matrix n n ℂ}
   rw [neg_smul, sub_neg_eq_add] at h'
   rw [kMatrixAmplitude_def, h, h']
 
-/-- **The K-matrix is determined by the amplitude.** Where `1 - i D K` is invertible, so is
-`1 + i D T` for `T = K (1 - i D K)⁻¹`, and `K = T (1 + i D T)⁻¹`. -/
+/-- Where `1 + i D T` is invertible, `1 - i D K = (1 + i D T)⁻¹` for the K-matrix
+`K = T (1 + i D T)⁻¹`. -/
+theorem one_sub_I_smul_mul_kMatrixOfAmplitude {D T : Matrix n n ℂ}
+    (hT : IsUnit (1 + I • (D * T)).det) :
+    1 - I • (D * kMatrixOfAmplitude D T) = (1 + I • (D * T))⁻¹ := by
+  rw [kMatrixOfAmplitude_def]
+  exact one_sub_smul_mul_mul_inv hT
+
+/-- Where `1 - i D K` is invertible, so is `1 + i D T` for the amplitude `T = K (1 - i D K)⁻¹`. -/
+theorem isUnit_det_one_add_I_smul_mul_kMatrixAmplitude {D K : Matrix n n ℂ}
+    (hK : IsUnit (1 - I • (D * K)).det) :
+    IsUnit (1 + I • (D * kMatrixAmplitude D K)).det := by
+  rw [one_add_I_smul_mul_kMatrixAmplitude hK]
+  exact isUnit_nonsing_inv_det _ hK
+
+/-- Where `1 + i D T` is invertible, so is `1 - i D K` for the K-matrix `K = T (1 + i D T)⁻¹`. -/
+theorem isUnit_det_one_sub_I_smul_mul_kMatrixOfAmplitude {D T : Matrix n n ℂ}
+    (hT : IsUnit (1 + I • (D * T)).det) :
+    IsUnit (1 - I • (D * kMatrixOfAmplitude D T)).det := by
+  rw [one_sub_I_smul_mul_kMatrixOfAmplitude hT]
+  exact isUnit_nonsing_inv_det _ hT
+
+/-- **The inverse amplitude.** For an invertible K-matrix with `1 - i D K` invertible,
+`T⁻¹ = K⁻¹ - i D`. -/
+theorem inv_kMatrixAmplitude {D K : Matrix n n ℂ} (hK : IsUnit K.det)
+    (hA : IsUnit (1 - I • (D * K)).det) :
+    (kMatrixAmplitude D K)⁻¹ = K⁻¹ - I • D := by
+  -- `T⁻¹ = (1 - i D K) K⁻¹`, and `D K K⁻¹ = D`.
+  rw [kMatrixAmplitude_def, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hA]
+  simp only [Matrix.sub_mul, Matrix.one_mul, Matrix.smul_mul, Matrix.mul_assoc,
+    mul_nonsing_inv _ hK, Matrix.mul_one]
+
+/-- **The inverse K-matrix.** For an invertible amplitude with `1 + i D T` invertible,
+`K⁻¹ = T⁻¹ + i D`. -/
+theorem inv_kMatrixOfAmplitude {D T : Matrix n n ℂ} (hT : IsUnit T.det)
+    (hB : IsUnit (1 + I • (D * T)).det) :
+    (kMatrixOfAmplitude D T)⁻¹ = T⁻¹ + I • D := by
+  -- `K⁻¹ = (1 + i D T) T⁻¹`, and `D T T⁻¹ = D`.
+  rw [kMatrixOfAmplitude_def, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hB]
+  simp only [Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, Matrix.mul_assoc,
+    mul_nonsing_inv _ hT, Matrix.mul_one]
+
+/-- **The K-matrix is determined by the amplitude.** Where `1 - i D K` is invertible,
+`K = T (1 + i D T)⁻¹` for the amplitude `T = K (1 - i D K)⁻¹`. -/
 theorem kMatrixOfAmplitude_kMatrixAmplitude {D K : Matrix n n ℂ}
     (hK : IsUnit (1 - I • (D * K)).det) :
     kMatrixOfAmplitude D (kMatrixAmplitude D K) = K := by
@@ -164,24 +208,32 @@ theorem kMatrixOfAmplitude_kMatrixAmplitude {D K : Matrix n n ℂ}
 theorem kMatrixAmplitude_kMatrixOfAmplitude {D T : Matrix n n ℂ}
     (hT : IsUnit (1 + I • (D * T)).det) :
     kMatrixAmplitude D (kMatrixOfAmplitude D T) = T := by
-  rw [kMatrixAmplitude_def, kMatrixOfAmplitude_def, one_sub_smul_mul_mul_inv hT,
-    nonsing_inv_nonsing_inv _ hT]
-  exact nonsing_inv_mul_cancel_right _ T hT
+  rw [kMatrixAmplitude_def, one_sub_I_smul_mul_kMatrixOfAmplitude hT,
+    nonsing_inv_nonsing_inv _ hT, kMatrixOfAmplitude_mul_one_add_I_smul hT]
 
-/-- The K-matrix parametrisation and its inverse are inverse to each other, between the K-matrices
-with `1 - i D K` invertible and the amplitudes with `1 + i D T` invertible. -/
+/-- The K-matrix parametrisation and its inverse are inverse to each other on the K-matrices with
+`1 - i D K` invertible and the amplitudes with `1 + i D T` invertible. -/
 theorem invOn_kMatrixOfAmplitude_kMatrixAmplitude (D : Matrix n n ℂ) :
     Set.InvOn (kMatrixOfAmplitude D) (kMatrixAmplitude D) {K | IsUnit (1 - I • (D * K)).det}
       {T | IsUnit (1 + I • (D * T)).det} :=
   ⟨fun _ hK ↦ kMatrixOfAmplitude_kMatrixAmplitude hK,
     fun _ hT ↦ kMatrixAmplitude_kMatrixOfAmplitude hT⟩
 
+/-- The K-matrix parametrisation is a bijection from the K-matrices with `1 - i D K` invertible
+onto the amplitudes with `1 + i D T` invertible, with inverse `kMatrixOfAmplitude D`. -/
+theorem bijOn_kMatrixAmplitude (D : Matrix n n ℂ) :
+    Set.BijOn (kMatrixAmplitude D) {K | IsUnit (1 - I • (D * K)).det}
+      {T | IsUnit (1 + I • (D * T)).det} :=
+  (invOn_kMatrixOfAmplitude_kMatrixAmplitude D).bijOn
+    (fun _ hK ↦ isUnit_det_one_add_I_smul_mul_kMatrixAmplitude hK)
+    (fun _ hT ↦ isUnit_det_one_sub_I_smul_mul_kMatrixOfAmplitude hT)
+
 /-- The K-matrix is determined by its amplitude, among the K-matrices with `1 - i D K` invertible;
 by `isUnit_det_one_sub_I_smul_phaseSpaceMatrix_mul` these include every Hermitian `K` when `D` is
 the phase-space matrix of non-negative phase-space factors. -/
 theorem kMatrixAmplitude_injOn (D : Matrix n n ℂ) :
     Set.InjOn (kMatrixAmplitude D) {K | IsUnit (1 - I • (D * K)).det} :=
-  (invOn_kMatrixOfAmplitude_kMatrixAmplitude D).1.injOn
+  (bijOn_kMatrixAmplitude D).injOn
 
 /-! ### Invertibility of `1 - i ρ K` -/
 
@@ -211,6 +263,13 @@ theorem isUnit_det_one_sub_I_smul_phaseSpaceMatrix_mul {ρ : n → ℝ} (hρ : �
 
 /-! ### The S-matrix of a K-matrix -/
 
+/-- If `X B = A Y` with `A` and `B` invertible, then `A⁻¹ X = Y B⁻¹`. -/
+private theorem nonsing_inv_mul_eq_mul_nonsing_inv {A B X Y : Matrix n n ℂ} (hA : IsUnit A.det)
+    (hB : IsUnit B.det) (h : X * B = A * Y) : A⁻¹ * X = Y * B⁻¹ :=
+  calc A⁻¹ * X = A⁻¹ * (X * B) * B⁻¹ := by
+        rw [Matrix.mul_assoc A⁻¹, mul_nonsing_inv_cancel_right _ _ hB]
+    _ = Y * B⁻¹ := by rw [h, nonsing_inv_mul_cancel_left _ _ hA]
+
 /-- The rescaled amplitude `√ρ T √ρ` of a K-matrix is `K' (1 - i K')⁻¹` for the rescaled
 K-matrix `K' = √ρ K √ρ`. -/
 theorem sqrtPhaseSpaceMatrix_mul_kMatrixAmplitude_mul_sqrtPhaseSpaceMatrix {ρ : n → ℝ}
@@ -229,9 +288,7 @@ theorem sqrtPhaseSpaceMatrix_mul_kMatrixAmplitude_mul_sqrtPhaseSpaceMatrix {ρ :
   have hinv : A⁻¹ * R = R * B⁻¹ := by
     by_cases hA : IsUnit A.det
     · have hB : IsUnit B.det := by rwa [← det_one_sub_I_smul_phaseSpaceMatrix_mul hρ]
-      calc A⁻¹ * R = A⁻¹ * (R * B) * B⁻¹ := by
-            rw [Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hB]
-        _ = R * B⁻¹ := by rw [← hAR, nonsing_inv_mul_cancel_left _ _ hA]
+      exact nonsing_inv_mul_eq_mul_nonsing_inv hA hB hAR.symm
     · have hB : ¬IsUnit B.det := by rwa [← det_one_sub_I_smul_phaseSpaceMatrix_mul hρ]
       rw [nonsing_inv_apply_not_isUnit _ hA, nonsing_inv_apply_not_isUnit _ hB, Matrix.zero_mul,
         Matrix.mul_zero]
@@ -283,9 +340,7 @@ theorem sMatrix_mem_unitaryGroup_iff_isHermitian_kMatrixOfAmplitude {ρ : n → 
         Matrix.mul_one, Matrix.one_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc] at h ⊢
       linear_combination (norm := module) -h
     rw [kMatrixOfAmplitude_def, IsHermitian, conjTranspose_mul, conjTranspose_nonsing_inv]
-    calc Bᴴ⁻¹ * Tᴴ = Bᴴ⁻¹ * (Tᴴ * B) * B⁻¹ := by
-          rw [Matrix.mul_assoc Bᴴ⁻¹, mul_nonsing_inv_cancel_right _ _ hT]
-      _ = T * B⁻¹ := by rw [key, nonsing_inv_mul_cancel_left _ _ hBH]
+    exact nonsing_inv_mul_eq_mul_nonsing_inv hBH hT key
   · intro hK
     rw [← kMatrixAmplitude_kMatrixOfAmplitude hT]
     exact sMatrix_kMatrixAmplitude_mem_unitaryGroup (fun i ↦ (hρ i).le) hK
