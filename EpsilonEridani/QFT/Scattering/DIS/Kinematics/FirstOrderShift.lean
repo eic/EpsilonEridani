@@ -413,7 +413,8 @@ private theorem hasDerivAt_electronMethod_x_sub_trueInvariants_x_addSMul (l : Em
           2 * (e.trueInvariants g l).x * g e.p δ.photon) / (2 * g e.p (e.pX - e.p))) 0 := by
   refine ((hasDerivAt_electronMethod_x_addSMul δ g h0 hpq).fun_sub
     (hasDerivAt_trueInvariants_x_addSMul (e := e) δ g l hpq)).congr_deriv ?_
-  rw [← e.hadronicMethod_x_eq_trueInvariants_x g l, hadronicMethod_eq_ofTransfer]
+  rw [← TrueInvariants.toReconstructedInvariants_x,
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer, leptonIn_of_photon_eq_zero l h0]
   simp only [map_add, LinearMap.add_apply]
   ring
 
@@ -427,8 +428,8 @@ private theorem hasDerivAt_electronMethod_y_sub_trueInvariants_y_addSMul_initial
   refine ((hasDerivAt_electronMethod_y_addSMul δ g h0 hpk).fun_sub
     (hasDerivAt_trueInvariants_y_addSMul δ g .initialState h0 hpk)).congr_deriv ?_
   rw [← TrueInvariants.toReconstructedInvariants_y,
-    ← hadronicMethod_eq_trueInvariants_of_photon_eq_zero g .initialState h0,
-    hadronicMethod_eq_ofTransfer]
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer,
+    leptonIn_of_photon_eq_zero .initialState h0]
   simp only [leptonIn_initialState, map_add, map_sub]
   ring
 
@@ -454,8 +455,8 @@ private theorem hasDerivAt_hadronicMethod_y_sub_trueInvariants_y_addSMul_initial
   refine ((hasDerivAt_hadronicMethod_y_addSMul δ g hpk).fun_sub
     (hasDerivAt_trueInvariants_y_addSMul δ g .initialState h0 hpk)).congr_deriv ?_
   rw [← TrueInvariants.toReconstructedInvariants_y,
-    ← hadronicMethod_eq_trueInvariants_of_photon_eq_zero g .initialState h0,
-    hadronicMethod_eq_ofTransfer]
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer,
+    leptonIn_of_photon_eq_zero .initialState h0]
   simp only [leptonIn_initialState, map_sub]
   ring
 
@@ -468,7 +469,8 @@ private theorem hasDerivAt_sigmaMethod_x_sub_trueInvariants_x_addSMul (l : Emiss
         (e.trueInvariants g l).x * g e.p δ.photon / g e.p e.k) 0 := by
   refine ((hasDerivAt_sigmaMethod_x_addSMul δ g h0 hpq hpk).fun_sub
     (hasDerivAt_trueInvariants_x_addSMul (e := e) δ g l hpq)).congr_deriv ?_
-  rw [← e.hadronicMethod_x_eq_trueInvariants_x g l, hadronicMethod_eq_ofTransfer]
+  rw [← TrueInvariants.toReconstructedInvariants_x,
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer, leptonIn_of_photon_eq_zero l h0]
   ring
 
 /-- The first-order shift of the Sigma method in `y` after final-state emission: `y p·ℓ / p·k`,
@@ -483,8 +485,8 @@ private theorem hasDerivAt_sigmaMethod_y_sub_trueInvariants_y_addSMul_finalState
   refine ((hasDerivAt_trueInvariants_y_addSMul δ g .initialState h0 hpk).fun_sub
     (hasDerivAt_trueInvariants_y_addSMul δ g .finalState h0 hpk)).congr_deriv ?_
   rw [← TrueInvariants.toReconstructedInvariants_y,
-    ← hadronicMethod_eq_trueInvariants_of_photon_eq_zero g .finalState h0,
-    hadronicMethod_eq_ofTransfer]
+    trueInvariants_toReconstructedInvariants_eq_ofTransfer,
+    leptonIn_of_photon_eq_zero .finalState h0]
   simp only [leptonIn_initialState, leptonIn_finalState, map_sub]
   ring
 
