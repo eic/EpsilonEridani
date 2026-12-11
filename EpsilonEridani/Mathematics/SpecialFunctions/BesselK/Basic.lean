@@ -42,8 +42,7 @@ whole real line need no domain hypothesis where `0` is harmless.
 
 * `EpsilonEridani.integrableOn_besselK_integrand`: the integral converges for `x > 0`.
 * `EpsilonEridani.besselK_pos`: `K_ν(x) > 0` for `x > 0`.
-* `EpsilonEridani.besselK_le_besselK`: `K_ν ≤ K_μ` when `|ν| ≤ |μ|`, and its square
-  `EpsilonEridani.besselK_sq_le_besselK_sq`.
+* `EpsilonEridani.besselK_le_besselK`: `K_ν ≤ K_μ` when `|ν| ≤ |μ|`.
 * `EpsilonEridani.besselK_add_one_sub_besselK_sub_one`: `K_{ν+1} - K_{ν-1} = (2ν/x) K_ν`.
 * `EpsilonEridani.hasDerivAt_besselK`: `K_ν' = -(K_{ν-1} + K_{ν+1}) / 2`, and
   `EpsilonEridani.hasDerivAt_besselK'`:
@@ -195,11 +194,6 @@ theorem besselK_le_besselK {ν μ : ℝ} (h : |ν| ≤ |μ|) (x : ℝ) : besselK
   gcongr
   rw [cosh_le_cosh, abs_mul, abs_mul]
   exact mul_le_mul_of_nonneg_right h (abs_nonneg t)
-
-/-- `besselK_le_besselK`, squared: `K_ν(x)² ≤ K_μ(x)²` for `|ν| ≤ |μ|`. -/
-theorem besselK_sq_le_besselK_sq {ν μ : ℝ} (h : |ν| ≤ |μ|) (x : ℝ) :
-    besselK ν x ^ 2 ≤ besselK μ x ^ 2 :=
-  pow_le_pow_left₀ (besselK_nonneg ν x) (besselK_le_besselK h x) 2
 
 /-! ### The recurrence in the order -/
 
@@ -549,8 +543,8 @@ theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (hc : c ≤ a 
   have ha : 0 ≤ a := ((pos_iff_pos_of_mul_pos hab).2 hb).le
   calc c * besselK ν (a * b) ^ 2 ≤ (a * besselK 1 (a * b)) ^ 2 := by
         rw [mul_pow]
-        exact mul_le_mul hc (besselK_sq_le_besselK_sq (by rwa [abs_one]) _) (sq_nonneg _)
-          (sq_nonneg _)
+        exact mul_le_mul hc (pow_le_pow_left₀ (besselK_nonneg _ _)
+          (besselK_le_besselK (by rwa [abs_one]) _) 2) (sq_nonneg _) (sq_nonneg _)
     _ ≤ ((a + b⁻¹) * exp (-(a * b))) ^ 2 :=
         pow_le_pow_left₀ (mul_nonneg ha (besselK_nonneg _ _))
           (mul_besselK_one_le_add_inv_mul_exp_neg ha hb) 2
