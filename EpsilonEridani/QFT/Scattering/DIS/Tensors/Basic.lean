@@ -474,10 +474,9 @@ lemma Q2_mul_pTransverse_self (g : Bilin V) (K : DisKinematics V)
   rw [q_sq_eq_neg_Q2 g K] at h
   linear_combination -h
 
-/-- **The length of the longitudinal direction.** The `g`-norm of the transverse hadron
-momentum is its massless value `(p·q)² / Q²` times the target-mass factor
-`1 + 4 M² x² / Q²`, with `M² = g p p`. The same factor is the one by which
-`Longitudinal.FLExact` weights `F₂` relative to `Longitudinal.FL`. -/
+/-- **The `g`-norm of the transverse hadron momentum.** The `g`-norm of `p_T` is its massless
+value `(p·q)² / Q²` times the target-mass factor `1 + 4 M² x² / Q²`, with `M² = g p p`. The same
+factor is the one by which `Longitudinal.FLExact` weights `F₂` relative to `Longitudinal.FL`. -/
 theorem pTransverse_self_eq (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
     (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0) :
     g (pTransverse g K) (pTransverse g K)
@@ -488,7 +487,7 @@ theorem pTransverse_self_eq (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSym
   field_simp
   linear_combination K.Q2 g * h1 - g K.p K.p * (2 * K.xBj g * g K.p K.q + K.Q2 g) * h2
 
-/-- For a spacelike probe the longitudinal direction is timelike exactly when
+/-- For a spacelike probe the transverse hadron momentum `p_T` is timelike exactly when
 `0 < Q² M² + (p·q)²`, with `M² = g p p`. -/
 lemma pTransverse_self_pos_iff (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
     (hQ2 : 0 < K.Q2 g) :
@@ -497,7 +496,7 @@ lemma pTransverse_self_pos_iff (g : Bilin V) (K : DisKinematics V) (hSymm : g.Is
     mul_pos_iff_of_pos_left hQ2]
 
 /-- For a spacelike probe that is not orthogonal to the target momentum (`p·q ≠ 0`) and a
-target of non-negative mass squared the longitudinal direction has positive `g`-norm. -/
+target of non-negative mass squared the transverse hadron momentum `p_T` has positive `g`-norm. -/
 lemma pTransverse_self_pos (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
     (hQ2 : 0 < K.Q2 g) (hpq : g K.p K.q ≠ 0) (hM : 0 ≤ g K.p K.p) :
     0 < g (pTransverse g K) (pTransverse g K) :=
