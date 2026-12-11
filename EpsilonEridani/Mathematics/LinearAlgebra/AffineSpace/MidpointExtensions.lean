@@ -13,8 +13,8 @@ public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 Extensions to `Mathlib.LinearAlgebra.AffineSpace.Midpoint`: in a field in which `2` is invertible,
 the midpoint of two scalars is their average, `midpoint R a b = (a + b) / 2`
 (`midpoint_eq_add_div_two`). Combined with `pi_midpoint_apply`, it evaluates the midpoint of two
-real-valued functions pointwise, as for the free proton and neutron structure functions
-(`EpsilonEridani.Particles.Parton.PDF.isoscalarCorrectedRatio_of_isIsoscalar`).
+real-valued functions pointwise, as for the isoscalar average of the free proton and neutron
+densities (`EpsilonEridani.Particles.Parton.PDF.isoscalarAverage_apply`).
 -/
 
 public section

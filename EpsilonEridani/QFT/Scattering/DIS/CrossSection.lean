@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # The leading-order neutral-current DIS cross section
@@ -30,7 +31,8 @@ completing the square, and `two_mul_yFactor` recovers the `1 + (1-y)²` form usu
 ## Relabelling flavours and limiting ratios of `F₂`
 
 `f2LO_comp` says that relabelling the flavours of the densities by a bijection is the same as
-relabelling the charges the other way. The limiting-ratio theorems `tendsto_f2LO_div_f2LO`,
+relabelling the charges the other way, and `f2LO_lineMap` that `F₂` is affine in the densities.
+The limiting-ratio theorems `tendsto_f2LO_div_f2LO`,
 `tendsto_f2LO_div_f2LO_of_tendsto_div` and `tendsto_f2LO_div_f2LO_of_tendsto_div_zero` give the
 limit of `F₂` with one charge assignment over `F₂` with another along a filter, such as `x → 1⁻`,
 on which the densities have known limiting ratios against a reference function. The limit depends
@@ -149,6 +151,18 @@ theorem f2LO_comp {ι κ : Type} [Fintype ι] [Fintype κ] (σ : κ ≃ ι) (cha
   simp only [f2LO_def, Function.comp_apply]
   rw [← σ.sum_comp fun i => charge (σ.symm i) ^ 2 * q i x Q2]
   simp
+
+/-- **The leading-order structure function is affine in the densities.** At the point
+`(1 - t) q₀ + t q₁` of the segment from `q₀` to `q₁`,
+`F₂[(1 - t) q₀ + t q₁] = (1 - t) F₂[q₀] + t F₂[q₁]`. -/
+theorem f2LO_lineMap {Flavor : Type} [Fintype Flavor] (charge : Flavor → ℝ)
+    (q₀ q₁ : Flavor → ℝ → ℝ → ℝ) (t : ℝ) :
+    f2LO charge (AffineMap.lineMap q₀ q₁ t) =
+      AffineMap.lineMap (f2LO charge q₀) (f2LO charge q₁) t := by
+  funext x Q2
+  simp only [f2LO_def, AffineMap.lineMap_apply_module, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    mul_add, Finset.mul_sum, Finset.sum_add_distrib]
+  congr 1 <;> refine Finset.sum_congr rfl fun i _ => ?_ <;> ring
 
 /-- `F₂` is non-negative wherever the parton densities are, which with `loNCdSigma_nonneg`
 gives a non-negative cross section. -/

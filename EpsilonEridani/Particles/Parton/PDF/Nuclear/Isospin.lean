@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Basic
+import EpsilonEridani.Mathematics.LinearAlgebra.AffineSpace.MidpointExtensions
 
 /-!
 # The isospin decomposition of nuclear parton densities
@@ -49,7 +50,8 @@ isovector combination `f_i^A - f_{τ i}^A` is the bound proton's scaled by `-11 
 ## Main definitions
 
 * `EpsilonEridani.Particles.Parton.PDF.nucleonAverage nuc p n`: the densities
-  `(Z p + N n) / A` of a nucleus whose bound protons and neutrons have densities `p` and `n`.
+  `(Z p + N n) / A` of a nucleus whose bound protons and neutrons have densities `p` and `n`;
+  defined in any real vector space, it also averages structure functions.
 * `EpsilonEridani.Particles.Parton.PDF.isoscalarAverage p n`: the densities `(p + n) / 2` of a free
   isoscalar nucleon pair, the nucleon average of every isoscalar nucleus.
 * `NuclearPdf.IsospinDecomposition f`: bound-proton and bound-neutron densities whose nucleon
@@ -104,32 +106,45 @@ namespace PDF
 
 open Nuclei Set
 
-variable {Flavor : Type}
+variable {Flavor : Type} {M : Type*} [AddCommGroup M] [Module ℝ M]
 
 /-! ### The nucleon average -/
 
-/-- The *nucleon average* `(Z p + N n) / A` of densities `p` and `n` over the nucleons of `nuc`:
-the per-nucleon densities of a nucleus with `Z` protons and `N` neutrons whose bound protons have
-densities `p` and whose bound neutrons have densities `n`. It is the point at the proton fraction
-`Z / A` of the segment from `n` to `p`. -/
-def nucleonAverage (nuc : Nucleus) (p n : Pdf Flavor) : Pdf Flavor :=
+/-- The *nucleon average* `(Z p + N n) / A` of `p` and `n` over the nucleons of `nuc`: for
+densities, the per-nucleon densities of a nucleus with `Z` protons and `N` neutrons whose bound
+protons have densities `p` and whose bound neutrons have densities `n`. It is the point at the
+proton fraction `Z / A` of the segment from `n` to `p`, in any real vector space, so it also
+averages structure functions. -/
+def nucleonAverage (nuc : Nucleus) (p n : M) : M :=
   AffineMap.lineMap n p ((nuc.protonNumber : ℝ) / nuc.massNumber)
 
-lemma nucleonAverage_eq_lineMap (nuc : Nucleus) (p n : Pdf Flavor) :
+lemma nucleonAverage_eq_lineMap (nuc : Nucleus) (p n : M) :
     nucleonAverage nuc p n =
       AffineMap.lineMap n p ((nuc.protonNumber : ℝ) / nuc.massNumber) :=
   (rfl)
+
+/-- The nucleon average of functions is taken pointwise. -/
+lemma pi_nucleonAverage_apply {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module ℝ (M i)] (nuc : Nucleus) (p n : ∀ i, M i) (i : ι) :
+    nucleonAverage nuc p n i = nucleonAverage nuc (p i) (n i) :=
+  AffineMap.pi_lineMap_apply n p _ i
+
+/-- The nucleon average of two real numbers is `(Z a + N b) / A`. -/
+lemma nucleonAverage_eq_div (nuc : Nucleus) (a b : ℝ) :
+    nucleonAverage nuc a b = (nuc.protonNumber * a + nuc.neutronNumber * b) / nuc.massNumber := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
+  rw [nucleonAverage_eq_lineMap, AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul,
+    Nucleus.cast_neutronNumber]
+  field_simp
+  ring
 
 /-- The nucleon average is `(Z p_i + N n_i) / A` at each parton, momentum fraction and scale. -/
 @[simp]
 lemma nucleonAverage_apply (nuc : Nucleus) (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
     nucleonAverage nuc p n i x Q2 =
       (nuc.protonNumber * p i x Q2 + nuc.neutronNumber * n i x Q2) / nuc.massNumber := by
-  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
-  rw [nucleonAverage_eq_lineMap, AffineMap.lineMap_apply_module]
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Nucleus.cast_neutronNumber]
-  field_simp
-  ring
+  rw [pi_nucleonAverage_apply, pi_nucleonAverage_apply, pi_nucleonAverage_apply,
+    nucleonAverage_eq_div]
 
 /-- Cleared of the denominator, the nucleon average reads `A f_i = Z p_i + N n_i`. -/
 lemma massNumber_mul_nucleonAverage (nuc : Nucleus) (p n : Pdf Flavor) (i : Flavor)
@@ -140,29 +155,29 @@ lemma massNumber_mul_nucleonAverage (nuc : Nucleus) (p n : Pdf Flavor) (i : Flav
 
 /-- If bound protons and bound neutrons have the same densities, so does the nucleus. -/
 @[simp]
-lemma nucleonAverage_self (nuc : Nucleus) (p : Pdf Flavor) : nucleonAverage nuc p p = p :=
+lemma nucleonAverage_self (nuc : Nucleus) (p : M) : nucleonAverage nuc p p = p :=
   AffineMap.lineMap_same_apply p _
 
 /-- A nucleus without neutrons has the densities of its bound protons. -/
 lemma nucleonAverage_of_neutronNumber_eq_zero {nuc : Nucleus} (h : nuc.neutronNumber = 0)
-    (p n : Pdf Flavor) : nucleonAverage nuc p n = p := by
+    (p n : M) : nucleonAverage nuc p n = p := by
   have hZ : nuc.protonNumber = nuc.massNumber := by
     simpa [h] using nuc.protonNumber_add_neutronNumber
   rw [nucleonAverage_eq_lineMap, hZ, div_self (by simp), AffineMap.lineMap_apply_one]
 
 /-- A nucleus without protons has the densities of its bound neutrons. -/
 lemma nucleonAverage_of_protonNumber_eq_zero {nuc : Nucleus} (h : nuc.protonNumber = 0)
-    (p n : Pdf Flavor) : nucleonAverage nuc p n = n := by
+    (p n : M) : nucleonAverage nuc p n = n := by
   rw [nucleonAverage_eq_lineMap, h, Nat.cast_zero, zero_div, AffineMap.lineMap_apply_zero]
 
 /-- The free proton is its own bound proton. -/
 @[simp]
-lemma nucleonAverage_proton (p n : Pdf Flavor) : nucleonAverage Nucleus.proton p n = p :=
+lemma nucleonAverage_proton (p n : M) : nucleonAverage Nucleus.proton p n = p :=
   nucleonAverage_of_neutronNumber_eq_zero Nucleus.proton_neutronNumber p n
 
 /-- The free neutron is its own bound neutron. -/
 @[simp]
-lemma nucleonAverage_neutron (p n : Pdf Flavor) : nucleonAverage Nucleus.neutron p n = n :=
+lemma nucleonAverage_neutron (p n : M) : nucleonAverage Nucleus.neutron p n = n :=
   nucleonAverage_of_protonNumber_eq_zero Nucleus.neutron_protonNumber p n
 
 /-- For an isoscalar nucleus the nucleon average is the plain average `(p_i + n_i) / 2`. -/
@@ -177,6 +192,14 @@ lemma nucleonAverage_apply_of_isIsoscalar {nuc : Nucleus} (h : nuc.IsIsoscalar)
     simp [hZ0] at hA
   rw [nucleonAverage_apply, ← hZN, hA]
   field_simp
+
+/-- The nucleon average is the midpoint of `n` and `p` exactly when the nucleus is isoscalar or
+`p = n`. -/
+lemma nucleonAverage_eq_midpoint_iff {nuc : Nucleus} {p n : M} :
+    nucleonAverage nuc p n = midpoint ℝ n p ↔ nuc.IsIsoscalar ∨ p = n := by
+  rw [nucleonAverage_eq_lineMap, midpoint, AffineMap.lineMap_eq_lineMap_iff, invOf_eq_inv,
+    ← nuc.isIsoscalar_iff_cast_protonNumber_div_cast_massNumber_eq_inv_two, eq_comm (a := n),
+    or_comm]
 
 /-- Relabelling the partons commutes with taking the nucleon average. -/
 @[simp]
@@ -198,15 +221,12 @@ lemma isoscalarAverage_def (p n : Pdf Flavor) : isoscalarAverage p n = midpoint 
 @[simp]
 lemma isoscalarAverage_apply (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
     isoscalarAverage p n i x Q2 = (p i x Q2 + n i x Q2) / 2 := by
-  simp only [isoscalarAverage_def, midpoint_eq_smul_add, Pi.smul_apply, Pi.add_apply,
-    smul_eq_mul, invOf_eq_inv]
-  ring
+  simp only [isoscalarAverage_def, pi_midpoint_apply, midpoint_eq_add_div_two, add_comm]
 
 /-- The nucleon average of an isoscalar nucleus is the isoscalar average. -/
 lemma nucleonAverage_eq_isoscalarAverage {nuc : Nucleus} (h : nuc.IsIsoscalar)
-    (p n : Pdf Flavor) : nucleonAverage nuc p n = isoscalarAverage p n := by
-  funext i x Q2
-  rw [nucleonAverage_apply_of_isIsoscalar h, isoscalarAverage_apply]
+    (p n : Pdf Flavor) : nucleonAverage nuc p n = isoscalarAverage p n :=
+  nucleonAverage_eq_midpoint_iff.2 (Or.inl h)
 
 /-- Relabelling the partons commutes with taking the isoscalar average. -/
 @[simp]
