@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Data.Nat.Cast.Order.Ring
-import Mathlib.Tactic.FieldSimp
 
 /-!
 # Nuclei as explicit data
@@ -137,10 +136,10 @@ theorem isIsoscalar_iff_cast_protonNumber_eq_cast_neutronNumber {α : Type*}
 characteristic-zero field, for instance the reals, is one half. -/
 theorem isIsoscalar_iff_cast_protonNumber_div_cast_massNumber_eq_inv_two {α : Type*} [Field α]
     [CharZero α] : nuc.IsIsoscalar ↔ (nuc.protonNumber : α) / nuc.massNumber = 2⁻¹ := by
-  rw [isIsoscalar_def]
-  field_simp
-  norm_cast
-  rw [mul_comm]
+  -- Clear the denominator `A ≠ 0`, then compare `2 Z = A` with `Z = 2⁻¹ A` in `α`.
+  rw [isIsoscalar_def, div_eq_iff (Nat.cast_ne_zero.2 nuc.massNumber_ne_zero),
+    ← Nat.cast_inj (R := α), Nat.cast_mul, Nat.cast_ofNat,
+    eq_inv_mul_iff_mul_eq₀ (by exact_mod_cast (two_ne_zero : (2 : ℕ) ≠ 0))]
 
 /-- A nucleus that is not isoscalar has a nonzero proton excess `Z - N` in any
 characteristic-zero additive group, for instance as a real number. -/
