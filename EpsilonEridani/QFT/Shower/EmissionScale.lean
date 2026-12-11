@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import EpsilonEridani.Mathematics.Calculus.Primitive
 public import EpsilonEridani.Mathematics.Probability.InverseTransform
