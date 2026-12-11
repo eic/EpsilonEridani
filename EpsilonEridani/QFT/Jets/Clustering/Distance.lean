@@ -37,19 +37,27 @@ therefore stated along momenta of nonzero energy approaching zero, never at zero
 
 ## Main statements
 
-* `Frame.tendsto_genKtDist_nhds_zero_left`: for `p > 0`, the distance of a momentum tending to
-  zero from any fixed momentum tends to zero, as does its beam distance
-  (`Frame.tendsto_genKtBeamDist_nhds_zero`).
-* `Frame.tendsto_genKtBeamDist_smul_atTop`: for `p < 0`, the beam distance of a momentum softened
-  along a fixed direction diverges, while its pair distance from a fixed momentum `b` is
-  eventually the `b`-weighted value `E(b)^(2p) θ_ab² / R²`
-  (`Frame.eventually_genKtDist_smul_left_eq`): for `p < 0` a soft momentum is never close to the
-  beam, and its pair distance is set by its harder partner.
-* `Frame.tendsto_genKtDist_nhds_self`: for every `p`, the distance from `a` tends to zero as the
-  partner tends to `a`, and `Frame.genKtDist_smul_right_self`: it vanishes on an exactly
-  collinear pair.
-* `Frame.durhamDist_of_energy_eq_zero_left`, `Frame.durhamDist_smul_right_self`: the Durham
-  distance vanishes when either momentum carries no energy, and on a collinear pair;
+* `Frame.tendsto_genKtDist_left_of_tendsto_energy`: for `p > 0`, along any filter on which the
+  energy of a momentum tends to zero, its pair distance from any fixed momentum tends to zero, as
+  does its beam distance (`Frame.tendsto_genKtBeamDist_of_tendsto_energy`); the limits as the
+  momentum itself tends to zero are `Frame.tendsto_genKtDist_nhds_zero_left` and
+  `Frame.tendsto_genKtBeamDist_nhds_zero`.
+* `Frame.tendsto_genKtBeamDist_atTop_of_tendsto_energy`: for `p < 0`, along any filter on which
+  the energy of a momentum tends to zero through nonzero values, its beam distance diverges,
+  while its pair distance from a fixed momentum `b` is eventually the `b`-weighted value
+  `(E(b)²)^p θ_ab² / R²` (`Frame.eventually_genKtDist_left_eq_of_tendsto_energy`): for `p < 0` a
+  soft momentum is never close to the beam, and its pair distance is set by its harder partner.
+  `Frame.tendsto_genKtBeamDist_smul_nhdsGT_zero` and `Frame.eventually_genKtDist_smul_left_eq`
+  are the case of a momentum softened along a fixed direction.
+* `Frame.tendsto_genKtDist_of_tendsto_angle`: for every `p`, along any filter on which the
+  opening angle from `a` tends to zero, the pair distance from `a` tends to zero;
+  `Frame.tendsto_genKtDist_nhds_self` is the case of a partner tending to `a`, for `a` of nonzero
+  spatial norm on a finite-dimensional momentum space. `Frame.genKtDist_of_angle_eq_zero`: the
+  pair distance vanishes on a collinear pair, in particular on two positive multiples of one
+  momentum (`Frame.genKtDist_smul_smul_self`).
+* `Frame.durhamDist_of_energy_eq_zero_left`, `Frame.durhamDist_of_cosAngle_eq_one`: the Durham
+  distance vanishes when either momentum carries no energy, and on a collinear pair, in particular
+  on two positive multiples of one momentum (`Frame.durhamDist_smul_smul_self`);
   `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
   `4 min (E(a)², E(b)²) / Q²`, hence at most `4 max (E(a)², E(b)²) / Q²`, for a symmetric `g`
   nonpositive on spatial momenta.
@@ -107,6 +115,7 @@ theorem genKtBeamDist_def (p : ℝ) (a : V) : F.genKtBeamDist p a = (F.energy a 
 theorem genKtBeamDist_nonneg (p : ℝ) (a : V) : 0 ≤ F.genKtBeamDist p a :=
   Real.rpow_nonneg (sq_nonneg _) p
 
+/-- For a momentum of nonnegative energy the beam distance is `E(a)^(2p)`. -/
 theorem genKtBeamDist_of_energy_nonneg (p : ℝ) {a : V} (ha : 0 ≤ F.energy a) :
     F.genKtBeamDist p a = F.energy a ^ (2 * p) := by
   rw [genKtBeamDist_def, ← Real.rpow_natCast, ← Real.rpow_mul ha, Nat.cast_ofNat]
@@ -121,26 +130,47 @@ theorem genKtBeamDist_smul (p c : ℝ) (a : V) :
   rw [genKtBeamDist_def, genKtBeamDist_def, map_smul, smul_eq_mul, mul_pow,
     Real.mul_rpow (sq_nonneg c) (sq_nonneg _)]
 
+/-- For `p > 0` the beam distance vanishes along any filter on which the energy tends to zero. -/
+theorem tendsto_genKtBeamDist_of_tendsto_energy {p : ℝ} (hp : 0 < p) {l : Filter V}
+    (h : Tendsto F.energy l (𝓝 0)) : Tendsto (F.genKtBeamDist p) l (𝓝 0) := by
+  have h2 := h.pow 2
+  rw [zero_pow two_ne_zero] at h2
+  exact (h2.rpow_const_nhds_zero hp).congr fun a => (F.genKtBeamDist_def p a).symm
+
 /-- For `p > 0` the beam distance of a soft momentum vanishes in the limit. -/
 theorem tendsto_genKtBeamDist_nhds_zero [TopologicalSpace V] [IsModuleTopology ℝ V]
-    {p : ℝ} (hp : 0 < p) : Tendsto (F.genKtBeamDist p) (𝓝 0) (𝓝 0) := by
-  have hE := IsModuleTopology.continuous_of_linearMap F.energy
-  have h : Tendsto (fun a => (F.energy a ^ 2) ^ p) (𝓝 0) (𝓝 ((F.energy 0 ^ 2) ^ p)) :=
-    (Real.continuousAt_rpow_const _ p (Or.inr hp.le)).tendsto.comp ((hE.pow 2).tendsto (0 : V))
-  rw [map_zero, zero_pow two_ne_zero, Real.zero_rpow hp.ne'] at h
-  exact h.congr fun a => (F.genKtBeamDist_def p a).symm
+    {p : ℝ} (hp : 0 < p) : Tendsto (F.genKtBeamDist p) (𝓝 0) (𝓝 0) :=
+  F.tendsto_genKtBeamDist_of_tendsto_energy hp
+    ((IsModuleTopology.continuous_of_linearMap F.energy).tendsto' 0 0 (map_zero _))
+
+/-- For `p < 0` the beam distance diverges along any filter on which the energy tends to zero
+through nonzero values. -/
+theorem tendsto_genKtBeamDist_atTop_of_tendsto_energy {p : ℝ} (hp : p < 0) {l : Filter V}
+    (h : Tendsto F.energy l (𝓝[≠] 0)) : Tendsto (F.genKtBeamDist p) l atTop := by
+  have hsq : Tendsto (fun a => F.energy a ^ 2) l (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · simpa using (h.mono_right nhdsWithin_le_nhds).pow 2
+    · filter_upwards [(tendsto_nhdsWithin_iff.1 h).2] with a (ha : F.energy a ≠ 0)
+      exact pow_pos (abs_pos.2 ha) 2 |>.trans_eq (sq_abs _)
+  exact ((tendsto_rpow_neg_nhdsGT_zero hp).comp hsq).congr fun a => (F.genKtBeamDist_def p a).symm
+
+/-- The energy of a momentum of nonzero energy, softened along its own direction, tends to zero
+through nonzero values. -/
+private theorem tendsto_energy_smul_nhdsGT_zero {a : V} (ha : F.energy a ≠ 0) :
+    Tendsto (fun c : ℝ => F.energy (c • a)) (𝓝[>] 0) (𝓝[≠] 0) := by
+  simp_rw [map_smul, smul_eq_mul]
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · simpa using (tendsto_id.mul_const (F.energy a)).mono_left (nhdsWithin_le_nhds (a := (0 : ℝ)))
+  · filter_upwards [self_mem_nhdsWithin] with c (hc : 0 < c)
+    exact mul_ne_zero hc.ne' ha
 
 /-- For `p < 0` the beam distance of a momentum of nonzero energy, softened along its own
 direction, diverges. -/
-theorem tendsto_genKtBeamDist_smul_atTop {p : ℝ} (hp : p < 0) {a : V} (ha : F.energy a ≠ 0) :
-    Tendsto (fun c : ℝ => F.genKtBeamDist p (c • a)) (𝓝[>] 0) atTop := by
-  simp_rw [genKtBeamDist_smul]
-  have hsq : Tendsto (fun c : ℝ => c ^ 2) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (((continuous_pow 2).tendsto' 0 0 (zero_pow two_ne_zero)).mono_left nhdsWithin_le_nhds)
-      (eventually_nhdsWithin_of_forall fun c (hc : 0 < c) => pow_pos hc 2)
-  exact ((tendsto_rpow_neg_nhdsGT_zero hp).comp hsq).atTop_mul_const
-    (Real.rpow_pos_of_pos (pow_pos (abs_pos.2 ha) 2 |>.trans_eq (sq_abs _)) p)
+theorem tendsto_genKtBeamDist_smul_nhdsGT_zero {p : ℝ} (hp : p < 0) {a : V}
+    (ha : F.energy a ≠ 0) :
+    Tendsto (fun c : ℝ => F.genKtBeamDist p (c • a)) (𝓝[>] 0) atTop :=
+  tendsto_map'_iff.1 (F.tendsto_genKtBeamDist_atTop_of_tendsto_energy hp
+    (tendsto_map'_iff.2 (F.tendsto_energy_smul_nhdsGT_zero ha)))
 
 /-! ### The generalised-`k_T` pair distance -/
 
@@ -166,29 +196,37 @@ theorem genKtDist_nonneg (p R : ℝ) (a b : V) : 0 ≤ F.genKtDist p R a b := by
   positivity
 
 /-- At exponent zero, the Cambridge–Aachen case, the pair distance is purely angular. -/
+@[simp]
 theorem genKtDist_zero (R : ℝ) (a b : V) : F.genKtDist 0 R a b = F.angle a b ^ 2 / R ^ 2 := by
   rw [genKtDist_def, genKtBeamDist_zero, genKtBeamDist_zero, min_self, one_mul]
 
-/-- The pair distance is at most the angular distance weighted by either beam distance; this is
-the bound through which every limit of the pair distance is controlled. -/
+/-- The pair distance is at most the angular distance `θ_ab² / R²` weighted by the beam distance
+of its first argument. -/
 theorem genKtDist_le_left (p R : ℝ) (a b : V) :
     F.genKtDist p R a b ≤ F.genKtBeamDist p a * F.angle a b ^ 2 / R ^ 2 := by
   rw [genKtDist_def]
   gcongr
   exact min_le_left _ _
 
-/-- The pair distance vanishes on an exactly collinear pair. -/
-theorem genKtDist_smul_right_self (p R : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) {c : ℝ}
-    (hc : 0 < c) : F.genKtDist p R a (c • a) = 0 := by
-  rw [genKtDist_def, F.angle_smul_right_of_pos hc, F.angle_self ha]
+/-- The pair distance vanishes on a collinear pair, one of opening angle zero. -/
+theorem genKtDist_of_angle_eq_zero (p R : ℝ) {a b : V} (h : F.angle a b = 0) :
+    F.genKtDist p R a b = 0 := by
+  rw [genKtDist_def, h]
   simp
 
-/-- For `p > 0` the pair distance of a soft momentum from any fixed momentum vanishes in the
-limit. -/
-theorem tendsto_genKtDist_nhds_zero_left [TopologicalSpace V] [IsModuleTopology ℝ V]
-    {p : ℝ} (hp : 0 < p) (R : ℝ) (b : V) :
-    Tendsto (fun a => F.genKtDist p R a b) (𝓝 0) (𝓝 0) := by
-  have h := (F.tendsto_genKtBeamDist_nhds_zero hp).mul_const (Real.pi ^ 2 / R ^ 2)
+/-- The pair distance vanishes on two positive multiples of a momentum of nonzero spatial norm,
+such as the two partners `z • a` and `(1 - z) • a` of a collinear splitting. -/
+theorem genKtDist_smul_smul_self (p R : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) {c d : ℝ}
+    (hc : 0 < c) (hd : 0 < d) : F.genKtDist p R (c • a) (d • a) = 0 :=
+  F.genKtDist_of_angle_eq_zero p R <| by
+    rw [F.angle_smul_left_of_pos hc, F.angle_smul_right_of_pos hd, F.angle_self ha]
+
+/-- For `p > 0`, along any filter on which the energy of a momentum tends to zero, its pair
+distance from any fixed momentum tends to zero. -/
+theorem tendsto_genKtDist_left_of_tendsto_energy {p : ℝ} (hp : 0 < p) (R : ℝ) (b : V)
+    {l : Filter V} (hl : Tendsto F.energy l (𝓝 0)) :
+    Tendsto (fun a => F.genKtDist p R a b) l (𝓝 0) := by
+  have h := (F.tendsto_genKtBeamDist_of_tendsto_energy hp hl).mul_const (Real.pi ^ 2 / R ^ 2)
   rw [zero_mul] at h
   refine squeeze_zero (fun a => F.genKtDist_nonneg p R a b) (fun a => ?_) h
   refine (F.genKtDist_le_left p R a b).trans ?_
@@ -198,29 +236,52 @@ theorem tendsto_genKtDist_nhds_zero_left [TopologicalSpace V] [IsModuleTopology 
   · exact F.angle_nonneg a b
   · exact F.angle_le_pi a b
 
-/-- For `p < 0` the pair distance of a momentum of nonzero energy, softened along its own
-direction, does not tend to zero: it is eventually `(E(b)²)^p θ_ab² / R²`, the angular distance
-weighted by the beam distance of the harder partner `b`. -/
+/-- For `p > 0` the pair distance of a soft momentum from any fixed momentum vanishes in the
+limit. -/
+theorem tendsto_genKtDist_nhds_zero_left [TopologicalSpace V] [IsModuleTopology ℝ V]
+    {p : ℝ} (hp : 0 < p) (R : ℝ) (b : V) :
+    Tendsto (fun a => F.genKtDist p R a b) (𝓝 0) (𝓝 0) :=
+  F.tendsto_genKtDist_left_of_tendsto_energy hp R b
+    ((IsModuleTopology.continuous_of_linearMap F.energy).tendsto' 0 0 (map_zero _))
+
+/-- For `p < 0`, along any filter on which the energy of a momentum tends to zero through nonzero
+values, its pair distance from a fixed momentum `b` is eventually `(E(b)²)^p θ_ab² / R²`, the
+angular distance weighted by the beam distance of the harder partner `b`. -/
+theorem eventually_genKtDist_left_eq_of_tendsto_energy {p : ℝ} (hp : p < 0) (R : ℝ) (b : V)
+    {l : Filter V} (hl : Tendsto F.energy l (𝓝[≠] 0)) :
+    ∀ᶠ a in l, F.genKtDist p R a b = F.genKtBeamDist p b * F.angle a b ^ 2 / R ^ 2 := by
+  filter_upwards [(F.tendsto_genKtBeamDist_atTop_of_tendsto_energy hp hl).eventually_ge_atTop
+    (F.genKtBeamDist p b)] with a ha
+  rw [genKtDist_def, min_eq_right ha]
+
+/-- For `p < 0` the pair distance of a momentum `a` of nonzero energy, softened along its own
+direction, from a fixed momentum `b` is eventually `(E(b)²)^p θ_ab² / R²`. -/
 theorem eventually_genKtDist_smul_left_eq {p : ℝ} (hp : p < 0) (R : ℝ) {a : V}
     (ha : F.energy a ≠ 0) (b : V) :
     ∀ᶠ c in 𝓝[>] (0 : ℝ),
       F.genKtDist p R (c • a) b = F.genKtBeamDist p b * F.angle a b ^ 2 / R ^ 2 := by
-  filter_upwards [(F.tendsto_genKtBeamDist_smul_atTop hp ha).eventually_ge_atTop
-    (F.genKtBeamDist p b), self_mem_nhdsWithin] with c hc (hc0 : 0 < c)
-  rw [genKtDist_def, min_eq_right hc, F.angle_smul_left_of_pos hc0]
+  filter_upwards [eventually_map.1 (F.eventually_genKtDist_left_eq_of_tendsto_energy hp R b
+    (tendsto_map'_iff.2 (F.tendsto_energy_smul_nhdsGT_zero ha))), self_mem_nhdsWithin]
+    with c hc (hc0 : 0 < c)
+  rw [hc, F.angle_smul_left_of_pos hc0]
+
+/-- For every exponent, along any filter on which the opening angle from `a` tends to zero, the
+pair distance from `a` tends to zero. -/
+theorem tendsto_genKtDist_of_tendsto_angle (p R : ℝ) {a : V} {l : Filter V}
+    (hθ : Tendsto (F.angle a) l (𝓝 0)) : Tendsto (F.genKtDist p R a) l (𝓝 0) := by
+  have h := ((hθ.pow 2).const_mul (F.genKtBeamDist p a)).div_const (R ^ 2)
+  rw [zero_pow two_ne_zero, mul_zero, zero_div] at h
+  exact squeeze_zero (fun b => F.genKtDist_nonneg p R a b) (fun b => F.genKtDist_le_left p R a b) h
 
 /-- For every exponent, the pair distance from a momentum `a` of nonzero spatial part tends to
 zero as the partner tends to `a`. -/
 theorem tendsto_genKtDist_nhds_self [TopologicalSpace V] [IsModuleTopology ℝ V]
     [Module.Finite ℝ V] (p R : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) :
     Tendsto (F.genKtDist p R a) (𝓝 a) (𝓝 0) := by
-  have hθ : Tendsto (F.angle a) (𝓝 a) (𝓝 0) := by
-    have h := (F.continuousAt_angle ha ha).tendsto.comp
-      ((continuous_const.prodMk continuous_id).tendsto a)
-    rwa [F.angle_self ha] at h
-  have h := ((hθ.pow 2).const_mul (F.genKtBeamDist p a)).div_const (R ^ 2)
-  rw [zero_pow two_ne_zero, mul_zero, zero_div] at h
-  exact squeeze_zero (fun b => F.genKtDist_nonneg p R a b) (fun b => F.genKtDist_le_left p R a b) h
+  refine F.tendsto_genKtDist_of_tendsto_angle p R ?_
+  have h := (F.continuousAt_angle ha ha).tendsto.comp
+    ((continuous_const.prodMk continuous_id).tendsto a)
+  rwa [F.angle_self ha] at h
 
 /-- The generalised-`k_T` clustering measure with exponent `p` and radius `R` relative to the
 frame, for a symmetric `g`: the pair distance `Frame.genKtDist` and the beam distance
@@ -282,11 +343,18 @@ theorem durhamDist_zero_left (Q2 : ℝ) (b : V) : F.durhamDist Q2 0 b = 0 :=
 theorem durhamDist_zero_right (Q2 : ℝ) (a : V) : F.durhamDist Q2 a 0 = 0 :=
   F.durhamDist_of_energy_eq_zero_right Q2 a (map_zero _)
 
-/-- The Durham distance vanishes on an exactly collinear pair. -/
-theorem durhamDist_smul_right_self (Q2 : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) {c : ℝ}
-    (hc : 0 < c) : F.durhamDist Q2 a (c • a) = 0 := by
-  rw [durhamDist_def, F.cosAngle_smul_right_of_pos hc, F.cosAngle_self ha]
+/-- The Durham distance vanishes on a collinear pair, one with `cos θ_ab = 1`. -/
+theorem durhamDist_of_cosAngle_eq_one (Q2 : ℝ) {a b : V} (h : F.cosAngle a b = 1) :
+    F.durhamDist Q2 a b = 0 := by
+  rw [durhamDist_def, h]
   simp
+
+/-- The Durham distance vanishes on two positive multiples of a momentum of nonzero spatial norm,
+such as the two partners `z • a` and `(1 - z) • a` of a collinear splitting. -/
+theorem durhamDist_smul_smul_self (Q2 : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) {c d : ℝ}
+    (hc : 0 < c) (hd : 0 < d) : F.durhamDist Q2 (c • a) (d • a) = 0 :=
+  F.durhamDist_of_cosAngle_eq_one Q2 <| by
+    rw [F.cosAngle_smul_left_of_pos hc, F.cosAngle_smul_right_of_pos hd, F.cosAngle_self ha]
 
 /-- The Durham distance is at most `4 min (E(a)², E(b)²) / Q²`, since `1 - cos θ_ab ≤ 2`. -/
 theorem durhamDist_le_four_mul_min_div (hg : g.IsSymm)

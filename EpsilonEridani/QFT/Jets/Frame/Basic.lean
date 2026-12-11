@@ -423,6 +423,8 @@ theorem angle_nonneg (a b : V) : 0 ≤ F.angle a b :=
 theorem angle_le_pi (a b : V) : F.angle a b ≤ Real.pi :=
   Real.arccos_le_pi _
 
+/-- For a symmetric `g` nonpositive on spatial momenta, the cosine of the opening angle
+`Frame.angle a b` is `Frame.cosAngle a b`. -/
 theorem cos_angle (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
     (a b : V) : Real.cos (F.angle a b) = F.cosAngle a b :=
   Real.cos_arccos (F.neg_one_le_cosAngle hg hs a b) (F.cosAngle_le_one hg hs a b)
