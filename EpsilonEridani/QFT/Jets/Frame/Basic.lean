@@ -335,12 +335,12 @@ theorem cosAngle_def (a b : V) :
     F.cosAngle a b = -g (F.spatialPart a) (F.spatialPart b) / (F.spatialNorm a * F.spatialNorm b) :=
   (rfl)
 
-/-- The opening angle only sees the spatial part of its first argument. -/
+/-- The cosine of the opening angle only sees the spatial part of its first argument. -/
 @[simp]
 theorem cosAngle_spatialPart_left (a b : V) : F.cosAngle (F.spatialPart a) b = F.cosAngle a b := by
   simp [cosAngle_def]
 
-/-- The opening angle only sees the spatial part of its second argument. -/
+/-- The cosine of the opening angle only sees the spatial part of its second argument. -/
 @[simp]
 theorem cosAngle_spatialPart_right (a b : V) :
     F.cosAngle a (F.spatialPart b) = F.cosAngle a b := by
@@ -534,7 +534,7 @@ theorem spatialNorm_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F
   ext p
   rw [spatialNorm_def, spatialNorm_def, F.spatialPart_eq_of_n_eq_smul F' h]
 
-/-- The opening angle is unchanged when the frame vector is rescaled. -/
+/-- The cosine of the opening angle is unchanged when the frame vector is rescaled. -/
 theorem cosAngle_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F.n) :
     F'.cosAngle = F.cosAngle := by
   ext a b
