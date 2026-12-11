@@ -23,7 +23,9 @@ vanishes below degree `p + q`.
 Consequently a linear map `g` agreeing with the convolution unit `η ∘ ε` on `C_0` is invertible:
 `1 - g` vanishes on `C_0`, so its `k`-th convolution power vanishes below degree `k`, and the
 geometric series `∑_k (1 - g)^k`, which is finite on every homogeneous piece, is a two-sided
-inverse of `g`. On `C_n` the inverse is the truncated sum `∑_{k ≤ n} (1 - g)^k`.
+inverse of `g`. On `C_n` the inverse is the truncated sum `∑_{k ≤ n} (1 - g)^k`. By the same
+filtration argument, a recursion `Y = c - S ∘ (Y * b)` with `b` vanishing on `C_0` determines `Y`
+degree by degree, so it has exactly one solution.
 
 For a bialgebra `H` whose degree-zero piece lies in the image of `R`, the identity map agrees with
 `η ∘ ε` on `H_0`, so it has a convolution inverse and `H` is a Hopf algebra. Its antipode is given
@@ -34,6 +36,8 @@ its characters form a group under convolution.
 
 ## Main statements
 
+* `EpsilonEridani.existsUnique_eq_of_eqOn_piece`: a self-map of the linear maps out of an
+  `ℕ`-graded module that is contracting for the degree filtration has a unique fixed point.
 * `EpsilonEridani.piece_le_ker_convMul`: the convolution filtration is multiplicative.
 * `EpsilonEridani.piece_le_ker_convPow`: a map vanishing on `C_0` has `k`-th convolution power
   vanishing below degree `k`.
@@ -41,6 +45,10 @@ its characters form a group under convolution.
   is a convolution unit.
 * `EpsilonEridani.ofConv_apply_eq_sum_of_convMul_eq_one_of_mem_piece`: its inverse on `C_n` is
   `∑_{k ≤ n} (1 - g)^k`.
+* `EpsilonEridani.existsUnique_sub_comp_convMul_eq`: Bogoliubov-type recursions
+  `Y = c - S ∘ (Y * b)` with `b` vanishing on `C_0` have a unique solution.
+* `EpsilonEridani.AlgHom.eqOn_toConv_one_submodule_one`: on a bialgebra, every algebra map agrees
+  with the convolution unit `η ∘ ε` on `R ∙ 1`.
 * `EpsilonEridani.HopfAlgebra.ofConnectedGrading`: a connected `ℕ`-graded bialgebra is a Hopf
   algebra.
 * `EpsilonEridani.HopfAlgebra.antipode_apply_eq_sum_of_mem_piece`: Takeuchi's formula for the
@@ -62,6 +70,53 @@ open scoped TensorProduct
 open TauCeti WithConv Finset
 
 namespace EpsilonEridani
+
+section FixedPoint
+
+variable {R C M : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [AddCommMonoid M]
+  [Module R M] (G : InternalGrading R C ℕ)
+
+/-- A self-map `Λ` of the linear maps out of an `ℕ`-graded module that is contracting for the degree
+filtration, in the sense that the values of `Λ f` in degree `n` depend only on the values of `f` in
+degrees `< n`, has exactly one fixed point. -/
+theorem existsUnique_eq_of_eqOn_piece (Λ : (C →ₗ[R] M) → C →ₗ[R] M)
+    (hΛ : ∀ n (f g : C →ₗ[R] M), (∀ i < n, Set.EqOn f g (G.piece i)) →
+      Set.EqOn (Λ f) (Λ g) (G.piece n)) :
+    ∃! f, Λ f = f := by
+  classical
+  -- The iterates `Y k = Λ^[k] 0` stabilise degree by degree.
+  let Y : ℕ → C →ₗ[R] M := fun k => Λ^[k] 0
+  have hY : ∀ k, ∀ i < k, Set.EqOn (Y k) (Y (k + 1)) (G.piece i) := by
+    intro k
+    induction k with
+    | zero => intro i hi; omega
+    | succ k ih =>
+      intro i hi
+      simpa only [Y, Function.iterate_succ_apply'] using
+        hΛ i (Y k) (Y (k + 1)) fun j hj => ih j (by omega)
+  have hYstab : ∀ i k, i < k → Set.EqOn (Y k) (Y (i + 1)) (G.piece i) := by
+    intro i k hk
+    induction k, hk using Nat.le_induction with
+    | base => exact Set.eqOn_refl _ _
+    | succ k hk ih => exact (hY k i (by omega)).symm.trans ih
+  let f : C →ₗ[R] M :=
+    DirectSum.homogeneousExtend G.piece fun n => Y (n + 1) ∘ₗ (G.piece n).subtype
+  have hf : ∀ n, Set.EqOn f (Y (n + 1)) (G.piece n) := fun n x hx => by
+    simp [f, DirectSum.homogeneousExtend_of_mem G.piece _ hx]
+  have hfix : Λ f = f := G.linearMap_ext fun n x hx => by
+    have hlt : ∀ i < n, Set.EqOn f (Y (n + 1)) (G.piece i) := fun i hi =>
+      (hf i).trans (hYstab i (n + 1) (by omega)).symm
+    rw [hΛ n f (Y (n + 1)) hlt hx, hf n hx]
+    simpa only [Y, Function.iterate_succ_apply'] using hYstab n (n + 2) (by omega) hx
+  refine ⟨f, hfix, fun g hg => G.linearMap_ext fun n x hx => ?_⟩
+  -- Two fixed points agree degree by degree, by strong induction on the degree.
+  have h : ∀ n, Set.EqOn g f (G.piece n) := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih => rw [← hg, ← hfix]; exact hΛ n g f ih
+  exact h n hx
+
+end FixedPoint
 
 section Filtration
 
@@ -182,20 +237,47 @@ theorem ofConv_apply_eq_sum_of_convMul_eq_one_of_mem_piece {g h : WithConv (C �
   obtain ⟨T, -, hgT, hT⟩ := exists_convInverse G hΔ hg
   rw [left_inv_eq_right_inv hhg hgT, hT n x hx]
 
+/-- **The Bogoliubov recursion has a unique solution.** On a coalgebra with an `ℕ`-grading
+preserved by the comultiplication, for linear maps `c` and `b` with `b` vanishing in degree zero
+and any linear map `S` of the coefficients, the equation `Y = c - S ∘ (Y * b)` has exactly one
+solution `Y` in the convolution algebra. -/
+theorem existsUnique_sub_comp_convMul_eq (S : A →ₗ[R] A) (c b : WithConv (C →ₗ[R] A))
+    (hb : G.piece 0 ≤ LinearMap.ker b.ofConv) :
+    ∃! Y : WithConv (C →ₗ[R] A), c - toConv (S ∘ₗ (Y * b).ofConv) = Y := by
+  obtain ⟨f, hf, hu⟩ := existsUnique_eq_of_eqOn_piece G
+    (fun f => (c - toConv (S ∘ₗ (toConv f * b).ofConv)).ofConv) fun n f g hfg x hx => by
+      have hvan : ∀ i < n, G.piece i ≤ LinearMap.ker (toConv f - toConv g).ofConv :=
+        fun i hi y hy => by simpa [sub_eq_zero] using hfg i hi hy
+      have h := piece_le_ker_convMul G hΔ hvan (q := 1) (fun j hj => by
+        rwa [Nat.lt_one_iff.mp hj]) (Nat.lt_succ_self n) hx
+      simp only [LinearMap.mem_ker, sub_mul, ofConv_sub, LinearMap.sub_apply,
+        sub_eq_zero] at h
+      simp [h]
+  exact ⟨toConv f, ofConv_injective hf, fun Y hY => ofConv_injective (hu Y.ofConv
+    (by simpa using congrArg ofConv hY))⟩
+
 end Filtration
 
 section Hopf
 
 variable {R H : Type*} [CommSemiring R]
 
-/-- On a bialgebra, the identity agrees with the convolution unit `η ∘ ε` on the image of the
-scalars, the submodule `R ∙ 1 ⊆ H`. -/
-theorem eqOn_toConv_id_one_submodule_one [Semiring H] [Bialgebra R H] :
-    Set.EqOn (toConv (LinearMap.id : H →ₗ[R] H)).ofConv (1 : WithConv (H →ₗ[R] H)).ofConv
+/-- On a bialgebra, every algebra map `φ` agrees with the convolution unit `η ∘ ε` on the image
+of the scalars, the submodule `R ∙ 1 ⊆ H`. -/
+theorem AlgHom.eqOn_toConv_one_submodule_one {A : Type*} [Semiring H] [Bialgebra R H] [Semiring A]
+    [Algebra R A] (φ : H →ₐ[R] A) :
+    Set.EqOn (toConv φ.toLinearMap).ofConv (1 : WithConv (H →ₗ[R] A)).ofConv
       ((1 : Submodule R H) : Set H) := by
   intro x hx
   obtain ⟨r, rfl⟩ := Submodule.mem_one.mp hx
   simp
+
+/-- On a bialgebra, the identity agrees with the convolution unit `η ∘ ε` on the image of the
+scalars, the submodule `R ∙ 1 ⊆ H`. -/
+theorem eqOn_toConv_id_one_submodule_one [Semiring H] [Bialgebra R H] :
+    Set.EqOn (toConv (LinearMap.id : H →ₗ[R] H)).ofConv (1 : WithConv (H →ₗ[R] H)).ofConv
+      ((1 : Submodule R H) : Set H) :=
+  AlgHom.eqOn_toConv_one_submodule_one (AlgHom.id R H)
 
 /-- A connected `ℕ`-graded bialgebra is a Hopf algebra: if the comultiplication preserves the
 grading and the degree-zero piece lies in the image of `R`, the identity has a two-sided
