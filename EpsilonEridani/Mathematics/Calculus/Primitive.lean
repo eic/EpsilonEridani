@@ -98,9 +98,8 @@ theorem integrableOn_Iic_deriv_of_nonneg {L : ℝ} (hcont : ContinuousWithinAt F
   have hnorm : ∫ s in y..b, ‖f s‖ = ∫ s in y..b, f s := by
     simp only [intervalIntegral.integral_of_le hy, integral_Ioc_eq_integral_Ioo]
     exact setIntegral_congr_fun measurableSet_Ioo fun s hs => Real.norm_of_nonneg (hf0 s hs.2)
-  rw [hnorm, intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hy
-    (hcont.mono Icc_subset_Iic_self) (fun s hs => hF s hs.2)
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hy).2 (hIoc y))]
+  rw [hnorm, integral_eq_sub_of_hasDerivAt_of_nonneg hy (hcont.mono Icc_subset_Iic_self)
+    (fun s hs => hF s hs.2) (fun s hs => hf0 s hs.2)]
 
 /-- **The integral of a non-negative derivative on a left-infinite interval.** For `f`
 non-negative with primitive `F` below `b`, `F` continuous within `(-∞, b]` at `b` and tending to

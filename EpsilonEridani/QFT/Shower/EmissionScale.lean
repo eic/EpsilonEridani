@@ -26,7 +26,7 @@ below the hard scale `T` (it has no mass above `T`). Its distribution function i
 
 This is an improper fundamental theorem of calculus: the density is the derivative in the lower
 limit of the Sudakov factor, whose limit at `-∞` is `0`. Without that limit the same computation
-gives `sudakov K x T - L` for the limit `L` (`emissionLaw_Iic_of_le`), and the measure is
+gives `sudakov K x T - L` for the limit `L` (`emissionLaw_Iic_of_tendsto`), and the measure is
 defective, with total mass `1 - L`.
 
 That `emissionLaw K T` is the law of the first emission scale of a shower, i.e. that the Sudakov
@@ -124,8 +124,8 @@ function of `emissionLaw K T` when the kernel is non-negative and either continu
 primitive below `T`, and its integral diverges as the scale falls (`emissionLaw_Iic`,
 `cdf_emissionLaw`, `emissionLaw_Iic_of_continuousOn`, `emissionLaw_Iic_of_hasDerivAt`). If the
 integrated kernel instead converges, so that the Sudakov factor tends to a limit `L` at `-∞`, the
-law is defective, with total mass `1 - L` (`emissionLaw_Iic_of_le`). The kernel above `T` does not
-enter. -/
+law is defective, with total mass `1 - L` (`emissionLaw_Iic_of_tendsto`). The kernel above `T`
+does not enter. -/
 noncomputable def emissionCDF (K : ℝ → ℝ) (T : ℝ) (x : ℝ) : ℝ := sudakov K (min x T) T
 
 /-- The value of `emissionCDF` at every scale: the Sudakov factor from the scale, capped at the
@@ -164,10 +164,9 @@ are the two cases. -/
 private theorem continuousWithinAt_sudakov_Iic
     (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
     (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) (hx : x ≤ T) :
-    ContinuousWithinAt (fun s => sudakov K s T) (Iic x) x := by
-  rcases hx.eq_or_lt with rfl | hx
-  · exact hc
-  · exact (hD x hx).continuousAt.continuousWithinAt
+    ContinuousWithinAt (fun s => sudakov K s T) (Iic x) x :=
+  ((continuousOn_Iic_of_continuousWithinAt hc fun t ht => (hD t ht).continuousAt) x hx).mono
+    (Iic_subset_Iic.2 hx)
 
 /-- The Sudakov density is integrable on every left-infinite interval of scales below the hard
 scale, when the Sudakov factor, with the Sudakov density as its derivative below `T`, has a limit
@@ -207,7 +206,7 @@ theorem emissionLaw_inter_Iic {s : Set ℝ} (hs : MeasurableSet s) :
 
 /-- Below the hard scale, `emissionLaw` gives a left-infinite interval the Sudakov factor at its
 end, less the limit `L` of the Sudakov factor at `-∞`. -/
-theorem emissionLaw_Iic_of_le (hK0 : ∀ t < T, 0 ≤ K t)
+theorem emissionLaw_Iic_of_tendsto (hK0 : ∀ t < T, 0 ≤ K t)
     (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
     (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) {L : ℝ}
     (hL : Tendsto (fun t => sudakov K t T) atBot (𝓝 L)) (hx : x ≤ T) :
@@ -234,8 +233,8 @@ theorem emissionLaw_Iic (hK0 : ∀ t < T, 0 ≤ K t)
     emissionLaw K T (Iic x) = ENNReal.ofReal (emissionCDF K T x) := by
   have hL := tendsto_sudakov_atBot hdiv
   rcases le_or_gt x T with hx | hx
-  · rw [emissionLaw_Iic_of_le hK0 hD hc hL hx, sub_zero, emissionCDF_of_le hx]
-  · rw [emissionLaw_Iic_of_ge hx.le, emissionLaw_Iic_of_le hK0 hD hc hL le_rfl, sub_zero,
+  · rw [emissionLaw_Iic_of_tendsto hK0 hD hc hL hx, sub_zero, emissionCDF_of_le hx]
+  · rw [emissionLaw_Iic_of_ge hx.le, emissionLaw_Iic_of_tendsto hK0 hD hc hL le_rfl, sub_zero,
       sudakov_self, emissionCDF_of_ge hx.le]
 
 /-- The distribution function of `emissionLaw` is `emissionCDF`, for a kernel continuous and
