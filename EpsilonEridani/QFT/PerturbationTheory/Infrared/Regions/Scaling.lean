@@ -24,10 +24,12 @@ that depends on which soft scaling is meant has to say so: in the literature "so
 The light-cone components are those of a `LinearMap.BilinForm.LightConeBasis`, so that
 `k² = 2 k⁺ k⁻ + k_T · k_T`. The size of the transverse part is measured by its square
 `k_T · k_T`, of order `Q ^ 2 lam ^ (2 c)`; for Minkowski space `k_T · k_T = -|k_T|²` is minus the
-Euclidean square of the transverse components, so this is the statement `|k_T| ~ Q lam ^ c`.
+Euclidean square of the transverse components, so this is the statement `|k_T| ≍ Q lam ^ c`.
 
 The *virtuality exponent* `virtExp (a, b, c) = min (a + b) (2 c)` is the power of `lam` that
-bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have the same order.
+bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have the same order. The
+named scalings all lie on the boundary `a + b = 2 c`, where the two terms can cancel, so for them
+the exponent is only an upper bound.
 
 ## Main definitions
 
@@ -47,13 +49,15 @@ bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have t
   `Scaling.virtExp_soft`, `Scaling.virtExp_ultrasoft`, `Scaling.virtExp_of_mem_glauber`: the
   table of virtuality exponents, `0, 2, 2, 2, 4` and `2` on the Glauber set.
 * `HasScalingLE.isBigO_bilinForm_self`: `k² = O(Q ^ 2 lam ^ virtExp s)`.
-* `HasScaling.isEquivalent_two_mul_plus_mul_minus`, `HasScaling.isEquivalent_transverseProj`:
-  when `a + b < 2 c` the virtuality is asymptotic to `2 k⁺ k⁻`, and when `2 c < a + b` to
-  `k_T · k_T`.
+* `HasScalingLE.bilinForm_self_isEquivalent_two_mul_plus_mul_minus`,
+  `HasScalingLE.bilinForm_self_isEquivalent_transverseProj_self`: when `a + b < 2 c` the
+  virtuality is asymptotic to `2 k⁺ k⁻`, and when `2 c < a + b` to `k_T · k_T`, given upper bounds
+  on the components and a lower bound on the dominant term only; the `HasScaling` forms follow.
 * `HasScaling.isTheta_bilinForm_self`: when `a + b ≠ 2 c` the bound is attained,
   `k² ≍ Q ^ 2 lam ^ virtExp s`.
-* `HasScaling.isEquivalent_transverseProj_of_mem_glauber`: the defining property of the Glauber
-  set, `k² = k_T · k_T (1 + o(1))`.
+* `HasScalingLE.bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber`: the defining
+  property of the Glauber set, `k² = k_T · k_T (1 + o(1))`; it needs no lower bound on the
+  longitudinal components, which may vanish identically.
 
 ## References
 
@@ -73,8 +77,8 @@ namespace PerturbationTheory
 namespace Infrared
 
 /-- A *scaling*: the exponents `(a, b, c)` with which the plus component, the minus component and
-the transverse part of a momentum shrink, `(k⁺, k⁻, |k_T|) ~ Q (lam ^ a, lam ^ b, lam ^ c)`, as
-the power-counting parameter `lam` tends to zero. -/
+the transverse part of a momentum shrink as the power-counting parameter `lam` tends to zero:
+`(k⁺, k⁻, |k_T|) ≍ Q (lam ^ a, lam ^ b, lam ^ c)`. -/
 @[ext]
 structure Scaling where
   /-- The exponent `a` of the plus component. -/
@@ -174,27 +178,30 @@ theorem virtExp_eq_two_mul_transverse {s : Scaling} (h : 2 * s.transverse ≤ s.
     s.virtExp = 2 * s.transverse :=
   min_eq_right h
 
-/-- A hard momentum has virtuality of order `Q ^ 2`. -/
+/-- A hard momentum has virtuality at most of order `Q ^ 2`. -/
 @[simp]
 theorem virtExp_hard : hard.virtExp = 0 := by
   norm_num [virtExp_def]
 
-/-- A momentum collinear to `n₊` has virtuality of order `Q ^ 2 lam ^ 2`. -/
+/-- A momentum collinear to `n₊` has virtuality at most of order `Q ^ 2 lam ^ 2`; it may be on
+shell. -/
 @[simp]
 theorem virtExp_collinearPlus : collinearPlus.virtExp = 2 := by
   norm_num [virtExp_def]
 
-/-- A momentum collinear to `n₋` has virtuality of order `Q ^ 2 lam ^ 2`. -/
+/-- A momentum collinear to `n₋` has virtuality at most of order `Q ^ 2 lam ^ 2`; it may be on
+shell. -/
 @[simp]
 theorem virtExp_collinearMinus : collinearMinus.virtExp = 2 := by
   norm_num [virtExp_def]
 
-/-- A soft momentum has virtuality of order `Q ^ 2 lam ^ 2`, the same as a collinear one. -/
+/-- A soft momentum has virtuality at most of order `Q ^ 2 lam ^ 2`, the same bound as a collinear
+one. -/
 @[simp]
 theorem virtExp_soft : soft.virtExp = 2 := by
   norm_num [virtExp_def]
 
-/-- An ultrasoft momentum has virtuality of order `Q ^ 2 lam ^ 4`. -/
+/-- An ultrasoft momentum has virtuality at most of order `Q ^ 2 lam ^ 4`. -/
 @[simp]
 theorem virtExp_ultrasoft : ultrasoft.virtExp = 4 := by
   norm_num [virtExp_def]
@@ -222,8 +229,8 @@ structure HasScalingLE (L : LightConeBasis B) (s : Scaling) (Q : ℝ) (k : ℝ �
 
 /-- `HasScaling L s Q k`: the momenta `k lam` have components of exactly the orders the scaling
 `s` prescribes as `lam → 0⁺`, `k⁺ ≍ Q lam ^ a`, `k⁻ ≍ Q lam ^ b` and
-`k_T · k_T ≍ Q ^ 2 lam ^ (2 c)`; that is, each is eventually bounded above and below by positive
-multiples of that power. -/
+`k_T · k_T ≍ Q ^ 2 lam ^ (2 c)`; that is, each is eventually bounded above and below, in absolute
+value, by positive multiples of the absolute value of that power. -/
 structure HasScaling (L : LightConeBasis B) (s : Scaling) (Q : ℝ) (k : ℝ → V) : Prop where
   /-- The plus component is of order `Q lam ^ a`. -/
   plus : (fun lam => L.plus (k lam)) =Θ[𝓝[>] 0] fun lam => Q * lam ^ s.plus
@@ -281,30 +288,53 @@ theorem HasScalingLE.isBigO_bilinForm_self (h : HasScalingLE L s Q k) :
   rw [bilinForm_self_eq_fun hB]
   exact hlong.add htrans
 
-/-- When the transverse square dominates, `2 c < a + b`, the virtuality of a momentum of scaling
-`s` is asymptotic to the square of its transverse part: `k² ~ k_T · k_T`. -/
-theorem HasScaling.isEquivalent_transverseProj (h : HasScaling L s Q k)
+/-- When the transverse square dominates, `2 c < a + b`, the virtuality of a momentum bounded by
+the scaling `s` whose transverse square is at least of order `Q ^ 2 lam ^ (2 c)` is asymptotic to
+that square: `k² ~ k_T · k_T`. No lower bound on `k⁺` or `k⁻` is needed. -/
+theorem HasScalingLE.bilinForm_self_isEquivalent_transverseProj_self (h : HasScalingLE L s Q k)
+    (hT : (fun lam => Q ^ 2 * lam ^ (2 * s.transverse)) =O[𝓝[>] 0]
+      fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)))
     (hs : 2 * s.transverse < s.plus + s.minus) :
     (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
       fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)) := by
-  have hlong := h.hasScalingLE.isBigO_two_mul_plus_mul_minus.trans_isLittleO <|
+  have hlong := h.isBigO_two_mul_plus_mul_minus.trans_isLittleO <|
     ((isBigO_refl (fun _ => Q ^ 2) _).mul_isLittleO
-      (IsLittleO.rpow_rpow_nhdsGT_zero_of_lt hs)).trans_isTheta h.transverse.symm
+      (IsLittleO.rpow_rpow_nhdsGT_zero_of_lt hs)).trans_isBigO hT
   rw [bilinForm_self_eq_fun hB]
   exact hlong.add_isEquivalent IsEquivalent.refl
 
-/-- When the longitudinal product dominates, `a + b < 2 c`, the virtuality of a momentum of
-scaling `s` is asymptotic to its longitudinal term: `k² ~ 2 k⁺ k⁻`. -/
-theorem HasScaling.isEquivalent_two_mul_plus_mul_minus (h : HasScaling L s Q k)
+/-- When the transverse square dominates, `2 c < a + b`, the virtuality of a momentum of scaling
+`s` is asymptotic to the square of its transverse part: `k² ~ k_T · k_T`. -/
+theorem HasScaling.bilinForm_self_isEquivalent_transverseProj_self (h : HasScaling L s Q k)
+    (hs : 2 * s.transverse < s.plus + s.minus) :
+    (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
+      fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)) :=
+  h.hasScalingLE.bilinForm_self_isEquivalent_transverseProj_self hB h.transverse.symm.isBigO hs
+
+/-- When the longitudinal product dominates, `a + b < 2 c`, the virtuality of a momentum bounded by
+the scaling `s` whose longitudinal term is at least of order `Q ^ 2 lam ^ (a + b)` is asymptotic
+to that term: `k² ~ 2 k⁺ k⁻`. No lower bound on the transverse square is needed. -/
+theorem HasScalingLE.bilinForm_self_isEquivalent_two_mul_plus_mul_minus
+    (h : HasScalingLE L s Q k)
+    (hlong : (fun lam => Q ^ 2 * lam ^ (s.plus + s.minus)) =O[𝓝[>] 0]
+      fun lam => 2 * L.plus (k lam) * L.minus (k lam))
     (hs : s.plus + s.minus < 2 * s.transverse) :
     (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (k lam) * L.minus (k lam) := by
-  have htrans := h.hasScalingLE.transverse.trans_isLittleO <|
+  have htrans := h.transverse.trans_isLittleO <|
     ((isBigO_refl (fun _ => Q ^ 2) _).mul_isLittleO
-      (IsLittleO.rpow_rpow_nhdsGT_zero_of_lt hs)).trans_isTheta
-        h.isTheta_two_mul_plus_mul_minus.symm
+      (IsLittleO.rpow_rpow_nhdsGT_zero_of_lt hs)).trans_isBigO hlong
   rw [bilinForm_self_eq_fun hB]
   exact IsEquivalent.refl.add_isLittleO htrans
+
+/-- When the longitudinal product dominates, `a + b < 2 c`, the virtuality of a momentum of
+scaling `s` is asymptotic to its longitudinal term: `k² ~ 2 k⁺ k⁻`. -/
+theorem HasScaling.bilinForm_self_isEquivalent_two_mul_plus_mul_minus (h : HasScaling L s Q k)
+    (hs : s.plus + s.minus < 2 * s.transverse) :
+    (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
+      fun lam => 2 * L.plus (k lam) * L.minus (k lam) :=
+  h.hasScalingLE.bilinForm_self_isEquivalent_two_mul_plus_mul_minus hB
+    h.isTheta_two_mul_plus_mul_minus.symm.isBigO hs
 
 /-- **The virtuality bound is attained.** When `a + b ≠ 2 c`, so that the two terms of
 `k² = 2 k⁺ k⁻ + k_T · k_T` cannot cancel at leading order, a momentum of scaling `s` has
@@ -314,18 +344,33 @@ theorem HasScaling.isTheta_bilinForm_self (h : HasScaling L s Q k)
     (fun lam => B (k lam) (k lam)) =Θ[𝓝[>] 0] fun lam => Q ^ 2 * lam ^ s.virtExp := by
   rcases hs.lt_or_gt with hs | hs
   · rw [Scaling.virtExp_eq_plus_add_minus hs.le]
-    exact (h.isEquivalent_two_mul_plus_mul_minus hB hs).isTheta.trans
+    exact (h.bilinForm_self_isEquivalent_two_mul_plus_mul_minus hB hs).isTheta.trans
       h.isTheta_two_mul_plus_mul_minus
   · rw [Scaling.virtExp_eq_two_mul_transverse hs.le]
-    exact (h.isEquivalent_transverseProj hB hs).isTheta.trans h.transverse
+    exact (h.bilinForm_self_isEquivalent_transverseProj_self hB hs).isTheta.trans h.transverse
 
-/-- **The defining property of the Glauber set.** A momentum whose scaling lies in the Glauber
-set has virtuality dominated by its transverse part, `k² = k_T · k_T (1 + o(1))`. -/
-theorem HasScaling.isEquivalent_transverseProj_of_mem_glauber (h : HasScaling L s Q k)
+/-- **The defining property of the Glauber set.** A momentum bounded by a scaling in the Glauber
+set, with transverse square at least of order `Q ^ 2 lam ^ 2`, has virtuality dominated by its
+transverse part, `k² = k_T · k_T (1 + o(1))`. The longitudinal components are only bounded above,
+so they may, for instance, vanish identically. -/
+theorem HasScalingLE.bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber
+    (h : HasScalingLE L s Q k)
+    (hT : (fun lam => Q ^ 2 * lam ^ (2 * s.transverse)) =O[𝓝[>] 0]
+      fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)))
     (hs : s ∈ Scaling.glauber) :
     (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
       fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)) :=
-  h.isEquivalent_transverseProj hB (Scaling.two_mul_transverse_lt_of_mem_glauber hs)
+  h.bilinForm_self_isEquivalent_transverseProj_self hB hT
+    (Scaling.two_mul_transverse_lt_of_mem_glauber hs)
+
+/-- **The defining property of the Glauber set**, for a momentum of scaling `s` in the Glauber
+set: `k² = k_T · k_T (1 + o(1))`. -/
+theorem HasScaling.bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber
+    (h : HasScaling L s Q k) (hs : s ∈ Scaling.glauber) :
+    (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
+      fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)) :=
+  h.bilinForm_self_isEquivalent_transverseProj_self hB
+    (Scaling.two_mul_transverse_lt_of_mem_glauber hs)
 
 end Infrared
 end PerturbationTheory

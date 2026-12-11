@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Comparing real powers as `x → 0⁺`
@@ -44,9 +44,7 @@ theorem IsLittleO.rpow_rpow_nhdsGT_zero_of_lt {a b : ℝ} (h : a < b) :
     (· ^ b : ℝ → ℝ) =o[𝓝[>] 0] (· ^ a) := by
   have hpos : ∀ᶠ x : ℝ in 𝓝[>] 0, 0 < x := eventually_mem_nhdsWithin
   rw [isLittleO_iff_tendsto' (hpos.mono fun x hx h0 => absurd h0 (Real.rpow_pos_of_pos hx a).ne')]
-  have hlim : Tendsto (fun x : ℝ => x ^ (b - a)) (𝓝[>] 0) (𝓝 0) := by
-    simpa [Real.zero_rpow (sub_pos.2 h).ne'] using
-      ((Real.continuous_rpow_const (sub_pos.2 h).le).tendsto 0).mono_left nhdsWithin_le_nhds
-  exact hlim.congr' (hpos.mono fun x hx => Real.rpow_sub hx b a)
+  exact (TauCeti.tendsto_rpow_nhdsGT_zero (sub_pos.2 h)).congr'
+    (hpos.mono fun x hx => Real.rpow_sub hx b a)
 
 end Asymptotics
