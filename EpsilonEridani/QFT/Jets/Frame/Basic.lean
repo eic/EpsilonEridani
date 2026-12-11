@@ -38,10 +38,14 @@ satisfy it, which is why the massless hypotheses are stated; for it the general 
 `cos θ_ab` above applies.
 
 No signature hypothesis on `g` is imposed in the definitions. The names "magnitude" and "opening
-angle" are justified when `g` is symmetric and nonpositive on the `g`-orthogonal complement of `n`,
-as for a Minkowski form: then the Cauchy–Schwarz inequality `|g a_s b_s| ≤ |a_s| |b_s|` holds, so
-`cos θ_ab ∈ [-1, 1]` and the **opening angle** `θ_ab = arccos (cos θ_ab)` has cosine `cos θ_ab`.
-Without that hypothesis `spatialNorm`, `cosAngle` and `angle` are just the stated formulas.
+angle" are justified when `g` is negative definite on the `g`-orthogonal complement of `n`, as for
+a Minkowski form; mere nonpositivity would not do, since a form that vanishes on the spatial
+parts makes `spatialNorm` `0` and `angle` `π/2` for every pair, collinear pairs included. The
+Cauchy–Schwarz inequality `|g a_s b_s| ≤ |a_s| |b_s|` and its consequences, the bound
+`|cos θ_ab| ≤ 1` and the fact that the **opening angle** `θ_ab = arccos (cos θ_ab)` has cosine
+`cos θ_ab`, need only `g` symmetric and nonpositive on the complement, the hypotheses `hg` and
+`hs` of `Frame.abs_apply_spatialPart_le`, `Frame.abs_cosAngle_le_one` and `Frame.cos_angle`.
+Without any such hypothesis `spatialNorm`, `cosAngle` and `angle` are just the stated formulas.
 
 ## Main definitions
 

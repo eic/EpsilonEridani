@@ -37,8 +37,11 @@ of the resulting jets rests on.
 The energy power is written `(E(a)²)^p` with the real power `Real.rpow`, which equals
 `E(a)^(2p)` for a momentum of nonnegative energy (`Frame.genKtBeamDist_of_energy_nonneg`) and is
 nonnegative for every momentum. Mathlib's convention `0 ^ p = 0` for `p ≠ 0` makes the beam
-distance of a momentum of zero energy `0`, not `∞`, for `p < 0`; the soft limits for `p < 0` are
-therefore stated along momenta of nonzero energy approaching zero, never at zero energy.
+distance of a momentum of zero energy `0`, not `∞`, for `p < 0`
+(`Frame.genKtBeamDist_of_energy_eq_zero`, with
+`Frame.genKtDist_eq_zero_of_energy_eq_zero_left/right` for the pair distance); the soft limits
+for `p < 0` are therefore stated along momenta of nonzero energy approaching zero, never at
+zero energy.
 
 ## Main statements
 
@@ -59,6 +62,10 @@ therefore stated along momenta of nonzero energy approaching zero, never at zero
   opening angle from `a` tends to zero, the pair distance from `a` tends to zero;
   `Frame.tendsto_genKtDist_nhds_self` is the case of a partner tending to `a`, for `a` of nonzero
   spatial norm on a finite-dimensional momentum space.
+* `Frame.genKtBeamDist_of_energy_eq_zero`, `Frame.genKtDist_eq_zero_of_energy_eq_zero_left/right`:
+  for a nonzero exponent the beam distance of a momentum of zero energy, and the pair distance
+  of a pair in which either momentum has zero energy, are `0`; `Frame.genKtBeamDist_zero_right`
+  and `Frame.genKtDist_zero_left/right` are the case of the zero momentum.
 * `Frame.genKtDist_eq_zero_of_angle_eq_zero`: the pair distance vanishes on a collinear pair, in
   particular on two positive multiples of one momentum (`Frame.genKtDist_smul_smul_self`).
 * `Frame.durhamDist_eq_zero_of_energy_eq_zero_left`, `Frame.durhamDist_eq_zero_of_cosAngle_eq_one`:
@@ -126,6 +133,17 @@ theorem genKtBeamDist_of_energy_nonneg (p : ℝ) {a : V} (ha : 0 ≤ F.energy a)
     F.genKtBeamDist p a = F.energy a ^ (2 * p) := by
   rw [genKtBeamDist_def, ← Real.rpow_natCast_mul ha]
   norm_num
+
+/-- The beam distance of a momentum of zero energy is `0` for every nonzero exponent, by
+Mathlib's convention `0 ^ p = 0` for `p ≠ 0`; it is `0`, not `∞`, for `p < 0`. -/
+theorem genKtBeamDist_of_energy_eq_zero (p : ℝ) (hp : p ≠ 0) {a : V} (ha : F.energy a = 0) :
+    F.genKtBeamDist p a = 0 := by
+  rw [genKtBeamDist_def, ha, zero_pow two_ne_zero, Real.zero_rpow hp]
+
+/-- The beam distance of the zero momentum is `0` for every nonzero exponent. -/
+@[simp]
+theorem genKtBeamDist_zero_right (p : ℝ) (hp : p ≠ 0) : F.genKtBeamDist p 0 = 0 :=
+  F.genKtBeamDist_of_energy_eq_zero p hp (map_zero _)
 
 /-- At exponent zero, the Cambridge–Aachen case, the beam distance is `1`. -/
 @[simp]
@@ -204,6 +222,32 @@ theorem genKtDist_le_left (p R : ℝ) (a b : V) :
   rw [genKtDist_def]
   gcongr
   exact min_le_left _ _
+
+/-- The pair distance vanishes when the first momentum carries no energy, for every nonzero
+exponent. -/
+theorem genKtDist_eq_zero_of_energy_eq_zero_left (p R : ℝ) (hp : p ≠ 0) {a : V}
+    (ha : F.energy a = 0) (b : V) : F.genKtDist p R a b = 0 := by
+  rw [genKtDist_def, F.genKtBeamDist_of_energy_eq_zero p hp ha,
+    min_eq_left (F.genKtBeamDist_nonneg p b)]
+  simp
+
+/-- The pair distance vanishes when the second momentum carries no energy, for every nonzero
+exponent. -/
+theorem genKtDist_eq_zero_of_energy_eq_zero_right (p R : ℝ) (hp : p ≠ 0) (a : V) {b : V}
+    (hb : F.energy b = 0) : F.genKtDist p R a b = 0 := by
+  rw [genKtDist_def, F.genKtBeamDist_of_energy_eq_zero p hp hb,
+    min_eq_right (F.genKtBeamDist_nonneg p a)]
+  simp
+
+/-- The pair distance from the zero momentum is `0` for every nonzero exponent. -/
+@[simp]
+theorem genKtDist_zero_left (p R : ℝ) (hp : p ≠ 0) (b : V) : F.genKtDist p R 0 b = 0 :=
+  F.genKtDist_eq_zero_of_energy_eq_zero_left p R hp (map_zero _) b
+
+/-- The pair distance to the zero momentum is `0` for every nonzero exponent. -/
+@[simp]
+theorem genKtDist_zero_right (p R : ℝ) (hp : p ≠ 0) (a : V) : F.genKtDist p R a 0 = 0 :=
+  F.genKtDist_eq_zero_of_energy_eq_zero_right p R hp a (map_zero _)
 
 /-- The pair distance vanishes on a collinear pair, one of opening angle zero. -/
 theorem genKtDist_eq_zero_of_angle_eq_zero (p R : ℝ) {a b : V} (h : F.angle a b = 0) :
