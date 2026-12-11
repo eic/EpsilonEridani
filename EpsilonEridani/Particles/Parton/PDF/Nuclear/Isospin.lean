@@ -15,7 +15,8 @@ densities of a bound proton and of a bound neutron, weighted by the number of ea
 `f_i^A = (Z f_i^{p/A} + N f_i^{n/A}) / A`. The right-hand side is the *nucleon average*
 `PDF.nucleonAverage`, the point of the segment from the bound-neutron to the bound-proton densities
 at the proton fraction `Z / A`; a free proton (`A = Z = 1`) is its own bound proton and a free
-neutron its own bound neutron.
+neutron its own bound neutron. For an isoscalar nucleus it is the midpoint `(p + n) / 2`, the
+*isoscalar average* `PDF.isoscalarAverage` (`nucleonAverage_eq_isoscalarAverage`).
 
 The decomposition is underdetermined: the bound-proton and bound-neutron densities are two unknown
 functions constrained by one equation. `NuclearPdf.IsospinDecomposition.shift` moves along the
@@ -49,6 +50,8 @@ isovector combination `f_i^A - f_{τ i}^A` is the bound proton's scaled by `-11 
 
 * `EpsilonEridani.Particles.Parton.PDF.nucleonAverage nuc p n`: the densities
   `(Z p + N n) / A` of a nucleus whose bound protons and neutrons have densities `p` and `n`.
+* `EpsilonEridani.Particles.Parton.PDF.isoscalarAverage p n`: the densities `(p + n) / 2` of a free
+  isoscalar nucleon pair, the nucleon average of every isoscalar nucleus.
 * `NuclearPdf.IsospinDecomposition f`: bound-proton and bound-neutron densities whose nucleon
   average is the per-nucleon density `f`.
 * `NuclearPdf.IsospinDecomposition.shift`: the decomposition moved by `(N g, -Z g)`.
@@ -181,6 +184,45 @@ lemma comap_nucleonAverage {κ : Type} (σ : κ → Flavor) (nuc : Nucleus) (p n
     comap σ (nucleonAverage nuc p n) = nucleonAverage nuc (comap σ p) (comap σ n) := by
   funext k x Q2
   simp only [comap_apply, nucleonAverage_apply]
+
+/-- The *isoscalar average* `(p + n) / 2` of free-proton densities `p` and free-neutron
+densities `n`: the per-nucleon densities of a free isoscalar nucleon pair. It is the `midpoint` of
+the segment from `n` to `p`, and the nucleon average of every isoscalar nucleus
+(`nucleonAverage_eq_isoscalarAverage`). -/
+def isoscalarAverage (p n : Pdf Flavor) : Pdf Flavor :=
+  midpoint ℝ n p
+
+lemma isoscalarAverage_def (p n : Pdf Flavor) : isoscalarAverage p n = midpoint ℝ n p :=
+  (rfl)
+
+@[simp]
+lemma isoscalarAverage_apply (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
+    isoscalarAverage p n i x Q2 = (p i x Q2 + n i x Q2) / 2 := by
+  simp only [isoscalarAverage_def, midpoint_eq_smul_add, Pi.smul_apply, Pi.add_apply,
+    smul_eq_mul, invOf_eq_inv]
+  ring
+
+/-- The nucleon average of an isoscalar nucleus is the isoscalar average. -/
+lemma nucleonAverage_eq_isoscalarAverage {nuc : Nucleus} (h : nuc.IsIsoscalar)
+    (p n : Pdf Flavor) : nucleonAverage nuc p n = isoscalarAverage p n := by
+  funext i x Q2
+  rw [nucleonAverage_apply_of_isIsoscalar h, isoscalarAverage_apply]
+
+/-- Relabelling the partons commutes with taking the isoscalar average. -/
+@[simp]
+lemma comap_isoscalarAverage {κ : Type} (σ : κ → Flavor) (p n : Pdf Flavor) :
+    comap σ (isoscalarAverage p n) = isoscalarAverage (comap σ p) (comap σ n) := by
+  funext k x Q2
+  simp only [comap_apply, isoscalarAverage_apply]
+
+/-- If the free neutron is the isospin rotation `τ` of the free proton, for an involution `τ`,
+the isoscalar average is invariant under `τ`. -/
+lemma comap_isoscalarAverage_comap_self {τ : Flavor → Flavor} (hτ : Function.Involutive τ)
+    (p : Pdf Flavor) :
+    comap τ (isoscalarAverage p (comap τ p)) = isoscalarAverage p (comap τ p) := by
+  funext i x Q2
+  simp only [comap_apply, isoscalarAverage_apply, hτ i]
+  ring
 
 namespace NuclearPdf
 

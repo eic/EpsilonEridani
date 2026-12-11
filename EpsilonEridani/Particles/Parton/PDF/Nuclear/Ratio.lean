@@ -18,8 +18,9 @@ file defines them and proves the relations among them.
   (`NuclearPdf.modificationRatio`) is the per-nucleon nuclear density of flavour `i` over the
   density of a free-nucleon reference `f^N`, at the same momentum fraction and scale. The reference
   is an argument, not a default: the free proton `p`, the free neutron `n` and the isoscalar
-  average `(p + n) / 2` (`isoscalarAverage`) give three different functions. The isoscalar one is
-  the harmonic mean of the other two (`inv_modificationRatio_isoscalarAverage`).
+  average `(p + n) / 2` (`isoscalarAverage`, in `Nuclear.Isospin`) give three different
+  functions. The inverse ratio is affine in the reference (`inv_modificationRatio_lineMap`), so the
+  isoscalar one is the harmonic mean of the other two (`inv_modificationRatio_isoscalarAverage`).
 * The **structure-function ratio** `R_{F₂}^A(x, Q²) = F₂^A(x / A, Q²) / (A F₂^N(x, Q²))`
   (`structureFunctionRatio`) is what an experiment reports. Here `F₂^A` is the structure function
   of the whole nucleus, a function of the momentum fraction `x_A = x / A` relative to the nuclear
@@ -33,25 +34,30 @@ They are different functions, and the theorems below relate them.
 * At leading order, `F₂ = x ∑_i e_i² f_i` (`QFT.Scattering.DIS.f2LO`), the per-nucleus structure
   function is `A` times the per-nucleon one (`NuclearPdf.f2LO_perNucleus_div`), so the
   structure-function ratio is the ratio of the per-nucleon structure functions
-  (`NuclearPdf.structureFunctionRatio_f2LO`). It is the average of the modification ratios
-  weighted by `e_i² f_i^N` (`NuclearPdf.structureFunctionRatio_f2LO_eq_sum_div`); hence it equals
-  a common value of the charged-flavour modification ratios
-  (`NuclearPdf.structureFunctionRatio_f2LO_of_forall_modificationRatio_eq`), and lies below (above)
+  (`NuclearPdf.structureFunctionRatio_f2LO`). It is the `Finset.centerMass` of the modification
+  ratios with weights `e_i² f_i^N` (`NuclearPdf.structureFunctionRatio_f2LO_eq_centerMass`); hence
+  it equals a common value of the charged-flavour modification ratios
+  (`NuclearPdf.structureFunctionRatio_f2LO_of_forall_modificationRatio_eq`), lies in every convex
+  set containing them (`NuclearPdf.structureFunctionRatio_f2LO_mem`), and so lies below (above)
   `r` when they all do (`NuclearPdf.structureFunctionRatio_f2LO_le`,
   `NuclearPdf.structureFunctionRatio_f2LO_lt`, `NuclearPdf.le_structureFunctionRatio_f2LO`,
   `NuclearPdf.lt_structureFunctionRatio_f2LO`). None of this needs an isospin assumption.
-* The isoscalar-corrected ratio and the ratio against the isoscalar average coincide exactly when
-  the nucleus is isoscalar or the free proton and neutron structure functions agree at that point
-  (`isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_iff`, which assumes only
+* The isoscalar-corrected ratio and the ratio against the midpoint `(F₂^p + F₂^n) / 2` of the
+  free-nucleon structure functions coincide exactly when the nucleus is isoscalar or the free proton
+  and neutron structure functions agree at that point
+  (`isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_iff`, which assumes only
   `F₂^A ≠ 0`); for lead-208 they differ wherever `F₂^A ≠ 0` and `F₂^p ≠ F₂^n`
   (`isoscalarCorrectedRatio_lead208_ne`). At leading order the structure function of the nucleon
-  average is the nucleon average of the structure functions (`f2LO_nucleonAverage`), and a nucleus
-  made of unmodified free nucleons has isoscalar-corrected ratio one
+  average is the nucleon average of the structure functions (`f2LO_nucleonAverage`), that of the
+  isoscalar average is the midpoint of the structure functions (`f2LO_isoscalarAverage`), and a
+  nucleus made of unmodified free nucleons has isoscalar-corrected ratio one
   (`NuclearPdf.isoscalarCorrectedRatio_f2LO_eq_one`): the isospin asymmetry of the nucleus is
   removed by construction.
-* For an isoscalar nucleus under bound isospin symmetry, with free neutron densities the isospin
-  rotation of the free proton's, the modification ratio against the isoscalar average is the same
-  for a parton and its isospin partner, so `R_u^A = R_d^A`
+* For an isoscalar nucleus under bound isospin symmetry, the modification ratio against any
+  reference unchanged by the isospin rotation is the same for a parton and its isospin partner
+  (`NuclearPdf.IsospinDecomposition.modificationRatio_apply_eq_of_comap_eq`). In particular, with
+  free neutron densities the isospin rotation of the free proton's, the ratio against the isoscalar
+  average has `R_u^A = R_d^A`
   (`NuclearPdf.IsospinDecomposition.modificationRatio_isoscalarAverage_apply_eq`).
 
 Beyond leading order the structure functions are convolutions of the densities, the gluon
@@ -60,7 +66,6 @@ modification ratios; that relation is not treated here.
 
 ## Main definitions
 
-* `isoscalarAverage p n`: the isoscalar free-nucleon densities `(p + n) / 2`.
 * `NuclearPdf.modificationRatio f fN i x Q2`: the modification ratio `f_i^A / f_i^N`.
 * `structureFunctionRatio nuc F2A F2N x Q2`: the ratio `F₂^A(x / A, Q²) / (A F₂^N(x, Q²))`.
 * `isoscalarCorrectedRatio nuc F2A F2p F2n x Q2`: the ratio `F₂^A(x / A, Q²) / (Z F₂^p + N F₂^n)`.
@@ -84,52 +89,6 @@ namespace PDF
 open Nuclei Set QFT.Scattering.DIS
 
 variable {Flavor : Type}
-
-/-! ### The isoscalar average -/
-
-/-- The *isoscalar average* `(p + n) / 2` of free-proton densities `p` and free-neutron
-densities `n`: the per-nucleon densities of a free isoscalar nucleon pair. -/
-def isoscalarAverage (p n : Pdf Flavor) : Pdf Flavor :=
-  midpoint ℝ n p
-
-lemma isoscalarAverage_def (p n : Pdf Flavor) : isoscalarAverage p n = midpoint ℝ n p :=
-  (rfl)
-
-@[simp]
-lemma isoscalarAverage_apply (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
-    isoscalarAverage p n i x Q2 = (p i x Q2 + n i x Q2) / 2 := by
-  simp only [isoscalarAverage_def, midpoint_eq_smul_add, Pi.smul_apply, Pi.add_apply,
-    smul_eq_mul, invOf_eq_inv]
-  ring
-
-lemma isoscalarAverage_comm (p n : Pdf Flavor) : isoscalarAverage p n = isoscalarAverage n p :=
-  midpoint_comm n p
-
-@[simp]
-lemma isoscalarAverage_self (p : Pdf Flavor) : isoscalarAverage p p = p :=
-  midpoint_self ℝ p
-
-/-- The nucleon average of an isoscalar nucleus is the isoscalar average. -/
-lemma nucleonAverage_eq_isoscalarAverage {nuc : Nucleus} (h : nuc.IsIsoscalar)
-    (p n : Pdf Flavor) : nucleonAverage nuc p n = isoscalarAverage p n := by
-  funext i x Q2
-  rw [nucleonAverage_apply_of_isIsoscalar h, isoscalarAverage_apply]
-
-/-- Relabelling the partons commutes with taking the isoscalar average. -/
-@[simp]
-lemma comap_isoscalarAverage {κ : Type} (σ : κ → Flavor) (p n : Pdf Flavor) :
-    comap σ (isoscalarAverage p n) = isoscalarAverage (comap σ p) (comap σ n) := by
-  funext k x Q2
-  simp only [comap_apply, isoscalarAverage_apply]
-
-/-- If the free neutron is the isospin rotation `τ` of the free proton, for an involution `τ`,
-the isoscalar average is invariant under `τ`. -/
-lemma comap_isoscalarAverage_comap_self {τ : Flavor → Flavor} (hτ : Function.Involutive τ)
-    (p : Pdf Flavor) :
-    comap τ (isoscalarAverage p (comap τ p)) = isoscalarAverage p (comap τ p) := by
-  funext i x Q2
-  simp only [comap_apply, isoscalarAverage_apply, hτ i]
-  ring
 
 namespace NuclearPdf
 
@@ -161,11 +120,14 @@ lemma modificationRatio_mul (h : fN i x Q2 ≠ 0) :
     f.modificationRatio fN i x Q2 * fN i x Q2 = f.perNucleon i x Q2 :=
   div_mul_cancel₀ _ h
 
-/-- The ratio of the nuclear densities to themselves is one wherever they do not vanish; for a free
-nucleon, `A = 1`, this is the statement that the free limit of the ratio is one. -/
-lemma modificationRatio_perNucleon (h : f.perNucleon i x Q2 ≠ 0) :
+/-- The ratio of the nuclear densities to themselves is one wherever they do not vanish. -/
+lemma modificationRatio_self (h : f.perNucleon i x Q2 ≠ 0) :
     f.modificationRatio f.perNucleon i x Q2 = 1 :=
   div_self h
+
+/-- The modification ratio is zero where the reference density vanishes. -/
+lemma modificationRatio_of_eq_zero (h : fN i x Q2 = 0) : f.modificationRatio fN i x Q2 = 0 := by
+  rw [modificationRatio_def, h, div_zero]
 
 /-- The modification ratio vanishes outside the support `(0, A]` of the nuclear densities. -/
 lemma modificationRatio_eq_zero_of_notMem (hx : x ∉ Ioc (0 : ℝ) nuc.massNumber) :
@@ -181,17 +143,41 @@ lemma modificationRatio_eq_perNucleus_div :
       f.perNucleus i (x / nuc.massNumber) Q2 / ((nuc.massNumber : ℝ) ^ 2 * fN i x Q2) := by
   rw [modificationRatio_def, f.perNucleon_eq_perNucleus_div, div_div]
 
+/-- **The inverse ratio is affine in the reference.** Against the point
+`(1 - t) n + t p` of the segment from `n` to `p`,
+`1 / R^{(1 - t) n + t p} = (1 - t) / R^n + t / R^p`. This covers the nucleon average
+(`nucleonAverage_eq_lineMap`). -/
+theorem inv_modificationRatio_lineMap (p n : Pdf Flavor) (t : ℝ) :
+    (f.modificationRatio (AffineMap.lineMap n p t) i x Q2)⁻¹ =
+      (1 - t) * (f.modificationRatio n i x Q2)⁻¹ + t * (f.modificationRatio p i x Q2)⁻¹ := by
+  simp only [modificationRatio_def, inv_div, AffineMap.lineMap_apply_module, Pi.add_apply,
+    Pi.smul_apply, smul_eq_mul]
+  ring
+
 /-- **The isoscalar ratio is the harmonic mean of the proton and neutron ratios**:
 `1 / R^{(p+n)/2} = (1 / R^p + 1 / R^n) / 2`. -/
 theorem inv_modificationRatio_isoscalarAverage (p n : Pdf Flavor) :
     (f.modificationRatio (isoscalarAverage p n) i x Q2)⁻¹ =
       ((f.modificationRatio p i x Q2)⁻¹ + (f.modificationRatio n i x Q2)⁻¹) / 2 := by
-  simp only [modificationRatio_def, inv_div, isoscalarAverage_apply]
+  rw [isoscalarAverage_def, midpoint, inv_modificationRatio_lineMap, invOf_eq_inv]
   ring
 
 namespace IsospinDecomposition
 
 variable {f} {d : f.IsospinDecomposition} {τ : Flavor → Flavor}
+
+/-- **For an isoscalar nucleus the ratio against an isospin-symmetric reference is
+isospin-symmetric.** Under bound isospin symmetry for an involution `τ`, an isoscalar nucleus,
+measured against any reference unchanged by `τ`, has the same modification ratio for a parton and
+its isospin partner. -/
+theorem modificationRatio_apply_eq_of_comap_eq (h : d.BoundIsospinSymmetry τ)
+    (hτ : Function.Involutive τ) (hnuc : nuc.IsIsoscalar) {fN : Pdf Flavor} (hN : comap τ fN = fN)
+    (i : Flavor) (x Q2 : ℝ) :
+    f.modificationRatio fN (τ i) x Q2 = f.modificationRatio fN i x Q2 := by
+  have hp := congrFun (congrFun (congrFun hN i) x) Q2
+  rw [comap_apply] at hp
+  rw [modificationRatio_def, modificationRatio_def, hp,
+    perNucleon_apply_eq_of_isIsoscalar h hτ hnuc]
 
 /-- **For an isoscalar nucleus the isoscalar ratio is isospin-symmetric.** Under bound isospin
 symmetry for an involution `τ`, an isoscalar nucleus, measured against the isoscalar average of free
@@ -201,11 +187,8 @@ theorem modificationRatio_isoscalarAverage_apply_eq (h : d.BoundIsospinSymmetry 
     (hτ : Function.Involutive τ) (hnuc : nuc.IsIsoscalar) (p : Pdf Flavor) (i : Flavor)
     (x Q2 : ℝ) :
     f.modificationRatio (isoscalarAverage p (comap τ p)) (τ i) x Q2 =
-      f.modificationRatio (isoscalarAverage p (comap τ p)) i x Q2 := by
-  have hp := congrFun (congrFun (congrFun (comap_isoscalarAverage_comap_self hτ p) i) x) Q2
-  rw [comap_apply] at hp
-  rw [modificationRatio_def, modificationRatio_def, hp,
-    perNucleon_apply_eq_of_isIsoscalar h hτ hnuc]
+      f.modificationRatio (isoscalarAverage p (comap τ p)) i x Q2 :=
+  modificationRatio_apply_eq_of_comap_eq h hτ hnuc (comap_isoscalarAverage_comap_self hτ p) i x Q2
 
 end IsospinDecomposition
 
@@ -254,34 +237,36 @@ lemma isoscalarCorrectedRatio_eq_div (nuc : Nucleus) (F2A F2p F2n : ℝ → ℝ 
   rw [isoscalarCorrectedRatio_def, structureFunctionRatio_def,
     mul_div_cancel₀ _ (Nat.cast_ne_zero.2 nuc.massNumber_ne_zero)]
 
-/-- For an isoscalar nucleus the isoscalar-corrected ratio is the ratio against the isoscalar
-average of the free nucleons. -/
+/-- The midpoint of two structure functions is their average at each point. -/
+private lemma midpoint_apply_apply (F2p F2n : ℝ → ℝ → ℝ) (x Q2 : ℝ) :
+    midpoint ℝ F2n F2p x Q2 = (F2p x Q2 + F2n x Q2) / 2 := by
+  rw [pi_midpoint_apply, pi_midpoint_apply, midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv]
+  ring
+
+/-- For an isoscalar nucleus the isoscalar-corrected ratio is the ratio against the midpoint
+`(F₂^p + F₂^n) / 2` of the free-nucleon structure functions. -/
 lemma isoscalarCorrectedRatio_of_isIsoscalar {nuc : Nucleus} (h : nuc.IsIsoscalar)
     (F2A F2p F2n : ℝ → ℝ → ℝ) (x Q2 : ℝ) :
     isoscalarCorrectedRatio nuc F2A F2p F2n x Q2 =
-      structureFunctionRatio nuc F2A (fun x Q2 => (F2p x Q2 + F2n x Q2) / 2) x Q2 := by
-  have hZ : (nuc.massNumber : ℝ) = 2 * nuc.protonNumber := by
-    exact_mod_cast (nuc.isIsoscalar_def.1 h).symm
-  have hZ0 : (nuc.protonNumber : ℝ) ≠ 0 := by
-    intro h0
-    simp [h0] at hZ
-  rw [isoscalarCorrectedRatio_def,
-    ← (nuc.isIsoscalar_iff_cast_protonNumber_eq_cast_neutronNumber).1 h, hZ]
+      structureFunctionRatio nuc F2A (midpoint ℝ F2n F2p) x Q2 := by
+  rw [isoscalarCorrectedRatio_def]
   congr 2
   funext x Q2
-  field_simp
+  simpa [midpoint_apply_apply] using
+    nucleonAverage_apply_of_isIsoscalar h (fun _ : Unit => F2p) (fun _ => F2n) () x Q2
 
 /-- **When the isoscalar correction does nothing.** Where the nuclear structure function does not
-vanish, the isoscalar-corrected ratio equals the ratio against the isoscalar average exactly when
-the nucleus is isoscalar or the free proton and neutron structure functions agree at that point. -/
-theorem isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_iff {nuc : Nucleus}
+vanish, the isoscalar-corrected ratio equals the ratio against the midpoint
+`(F₂^p + F₂^n) / 2` of the free-nucleon structure functions exactly when the nucleus is isoscalar
+or the free proton and neutron structure functions agree at that point. -/
+theorem isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_iff {nuc : Nucleus}
     {F2A F2p F2n : ℝ → ℝ → ℝ} {x Q2 : ℝ} (hA : F2A (x / nuc.massNumber) Q2 ≠ 0) :
     isoscalarCorrectedRatio nuc F2A F2p F2n x Q2 =
-        structureFunctionRatio nuc F2A (fun x Q2 => (F2p x Q2 + F2n x Q2) / 2) x Q2 ↔
+        structureFunctionRatio nuc F2A (midpoint ℝ F2n F2p) x Q2 ↔
       nuc.IsIsoscalar ∨ F2p x Q2 = F2n x Q2 := by
   have hAZN : (nuc.massNumber : ℝ) = nuc.protonNumber + nuc.neutronNumber := by
     exact_mod_cast nuc.protonNumber_add_neutronNumber.symm
-  rw [isoscalarCorrectedRatio_eq_div, structureFunctionRatio_def,
+  rw [isoscalarCorrectedRatio_eq_div, structureFunctionRatio_def, midpoint_apply_apply,
     div_eq_mul_inv (F2A (x / nuc.massNumber) Q2), div_eq_mul_inv (F2A (x / nuc.massNumber) Q2),
     mul_right_inj' hA, inv_inj, hAZN, ← sub_eq_zero,
     nuc.isIsoscalar_iff_cast_protonNumber_eq_cast_neutronNumber (α := ℝ)]
@@ -291,14 +276,14 @@ theorem isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_iff {
       (nuc.protonNumber - nuc.neutronNumber) * (F2p x Q2 - F2n x Q2) / 2 by ring]
   simp only [div_eq_zero_iff, two_ne_zero, or_false, mul_eq_zero, sub_eq_zero]
 
-/-- For lead-208 the isoscalar-corrected ratio differs from the ratio against the isoscalar average
-wherever the nuclear structure function does not vanish and the free proton and neutron structure
-functions differ. -/
+/-- For lead-208 the isoscalar-corrected ratio differs from the ratio against the midpoint of the
+free-nucleon structure functions wherever the nuclear structure function does not vanish and the
+free proton and neutron structure functions differ. -/
 theorem isoscalarCorrectedRatio_lead208_ne {F2A F2p F2n : ℝ → ℝ → ℝ} {x Q2 : ℝ}
     (hA : F2A (x / 208) Q2 ≠ 0) (hne : F2p x Q2 ≠ F2n x Q2) :
     isoscalarCorrectedRatio Nucleus.lead208 F2A F2p F2n x Q2 ≠
-      structureFunctionRatio Nucleus.lead208 F2A (fun x Q2 => (F2p x Q2 + F2n x Q2) / 2) x Q2 := by
-  rw [Ne, isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_iff
+      structureFunctionRatio Nucleus.lead208 F2A (midpoint ℝ F2n F2p) x Q2 := by
+  rw [Ne, isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_iff
     (by simpa using hA)]
   exact not_or.2 ⟨Nucleus.not_isIsoscalar_lead208, hne⟩
 
@@ -316,6 +301,17 @@ lemma f2LO_nucleonAverage (p n : Pdf Flavor) (x Q2 : ℝ) :
   simp only [f2LO_def, nucleonAverage_apply, Finset.mul_sum, ← Finset.sum_add_distrib,
     Finset.sum_div]
   refine Finset.sum_congr rfl fun i _ => ?_
+  ring
+
+/-- At leading order the structure function of the isoscalar average is the midpoint of the
+structure functions, `F₂[(p + n) / 2] = (F₂[p] + F₂[n]) / 2`. -/
+lemma f2LO_isoscalarAverage (p n : Pdf Flavor) :
+    f2LO e (isoscalarAverage p n) = midpoint ℝ (f2LO e n) (f2LO e p) := by
+  funext x Q2
+  simp only [midpoint_apply_apply, f2LO_def, isoscalarAverage_apply, ← mul_add,
+    ← Finset.sum_add_distrib]
+  rw [mul_div_assoc, Finset.sum_div]
+  refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)
   ring
 
 end f2LO
@@ -346,16 +342,19 @@ variable {f e} {fN : Pdf Flavor} {x Q2 : ℝ}
 
 /-- **The structure-function ratio is a charge-weighted average of the modification ratios.** At
 leading order, if the reference densities do not vanish on the charged flavours, `R_{F₂}^A` is the
-average of the modification ratios `R_i^A` weighted by `e_i² f_i^N`. -/
-theorem structureFunctionRatio_f2LO_eq_sum_div (hx : x ≠ 0) (hN : ∀ i, e i ≠ 0 → fN i x Q2 ≠ 0) :
+`Finset.centerMass` of the modification ratios `R_i^A` with weights `e_i² f_i^N`. -/
+theorem structureFunctionRatio_f2LO_eq_centerMass (hx : x ≠ 0)
+    (hN : ∀ i, e i ≠ 0 → fN i x Q2 ≠ 0) :
     structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 =
-      (∑ i, e i ^ 2 * fN i x Q2 * f.modificationRatio fN i x Q2) / ∑ i, e i ^ 2 * fN i x Q2 := by
-  rw [structureFunctionRatio_f2LO, f2LO_def, f2LO_def, mul_div_mul_left _ _ hx]
+      Finset.univ.centerMass (fun i => e i ^ 2 * fN i x Q2)
+        (fun i => f.modificationRatio fN i x Q2) := by
+  rw [structureFunctionRatio_f2LO, f2LO_def, f2LO_def, mul_div_mul_left _ _ hx, Finset.centerMass,
+    smul_eq_mul, ← div_eq_inv_mul]
   congr 1
   refine Finset.sum_congr rfl fun i _ => ?_
   by_cases he : e i = 0
   · simp [he]
-  · rw [mul_assoc, mul_comm (fN i x Q2), modificationRatio_mul (hN i he)]
+  · rw [smul_eq_mul, mul_assoc, mul_comm (fN i x Q2), modificationRatio_mul (hN i he)]
 
 /-- At leading order, if every charged flavour has the same modification ratio `r`, so does the
 structure function. -/
@@ -363,94 +362,64 @@ theorem structureFunctionRatio_f2LO_of_forall_modificationRatio_eq {r : ℝ} (hx
     (hN : ∀ i, e i ≠ 0 → fN i x Q2 ≠ 0) (hsum : ∑ i, e i ^ 2 * fN i x Q2 ≠ 0)
     (hr : ∀ i, e i ≠ 0 → f.modificationRatio fN i x Q2 = r) :
     structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 = r := by
-  rw [structureFunctionRatio_f2LO_eq_sum_div hx hN, div_eq_iff hsum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  by_cases he : e i = 0
-  · simp [he]
-  · rw [hr i he]
-    ring
+  rw [structureFunctionRatio_f2LO_eq_centerMass hx hN,
+    Finset.centerMass_congr_fun (z' := Function.const _ r)
+      fun i _ hi => hr i fun he => hi (by simp [he]),
+    Finset.centerMass_const hsum]
 
-/-- The structure-function ratio minus `r` is the charge-weighted average of the modification
-ratios minus `r`. -/
-private lemma structureFunctionRatio_f2LO_sub_eq (hx : x ≠ 0) (hN : ∀ i, e i ≠ 0 → fN i x Q2 ≠ 0)
-    (hsum : ∑ i, e i ^ 2 * fN i x Q2 ≠ 0) (r : ℝ) :
-    structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 - r =
-      (∑ i, e i ^ 2 * fN i x Q2 * (f.modificationRatio fN i x Q2 - r)) /
-        ∑ i, e i ^ 2 * fN i x Q2 := by
-  rw [structureFunctionRatio_f2LO_eq_sum_div hx hN, eq_div_iff hsum, sub_mul,
-    div_mul_cancel₀ _ hsum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  ring
-
-/-- With positive reference densities on the charged flavours, at least one of which exists, the
-sum of the weights `e_i² f_i^N` is positive. -/
-private lemma sum_sq_mul_pos (hN : ∀ i, e i ≠ 0 → 0 < fN i x Q2) (he : ∃ i, e i ≠ 0) :
-    0 < ∑ i, e i ^ 2 * fN i x Q2 := by
+/-- **The structure-function ratio lies in every convex set containing the charged-flavour
+modification ratios.** At leading order, with positive reference densities on the charged flavours,
+at least one of which exists, if every charged-flavour modification ratio lies in a convex set `s`,
+so does the structure-function ratio. -/
+theorem structureFunctionRatio_f2LO_mem {s : Set ℝ} (hs : Convex ℝ s) (hx : x ≠ 0)
+    (hN : ∀ i, e i ≠ 0 → 0 < fN i x Q2) (he : ∃ i, e i ≠ 0)
+    (hr : ∀ i, e i ≠ 0 → f.modificationRatio fN i x Q2 ∈ s) :
+    structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 ∈ s := by
+  classical
+  -- Each weight `e_i² f_i^N` is nonnegative, and nonzero only on charged flavours.
+  have hw : ∀ i, 0 ≤ e i ^ 2 * fN i x Q2 := fun i => by
+    by_cases hi : e i = 0
+    · simp [hi]
+    · exact mul_nonneg (sq_nonneg _) (hN i hi).le
+  have hc : ∀ i, e i ^ 2 * fN i x Q2 ≠ 0 → e i ≠ 0 := fun i hi he => hi (by simp [he])
   obtain ⟨j, hj⟩ := he
-  refine Finset.sum_pos' (fun i _ => ?_) ⟨j, Finset.mem_univ _, mul_pos (by positivity) (hN j hj)⟩
-  by_cases hi : e i = 0
-  · simp [hi]
-  · exact mul_nonneg (sq_nonneg _) (hN i hi).le
+  rw [structureFunctionRatio_f2LO_eq_centerMass hx fun i hi => (hN i hi).ne',
+    ← Finset.centerMass_filter_ne_zero]
+  refine hs.centerMass_mem (fun i _ => hw i) ?_ fun i hi => hr i (hc i (Finset.mem_filter.1 hi).2)
+  rw [Finset.sum_filter_ne_zero]
+  exact Finset.sum_pos' (fun i _ => hw i) ⟨j, Finset.mem_univ _, mul_pos (by positivity) (hN j hj)⟩
 
 /-- **Suppression in every charged flavour is suppression of the structure function.** At leading
 order, with positive reference densities on the charged flavours, at least one of which exists, if
 every charged-flavour modification ratio is at most `r`, so is the structure-function ratio. -/
 theorem structureFunctionRatio_f2LO_le {r : ℝ} (hx : x ≠ 0) (hN : ∀ i, e i ≠ 0 → 0 < fN i x Q2)
     (he : ∃ i, e i ≠ 0) (hr : ∀ i, e i ≠ 0 → f.modificationRatio fN i x Q2 ≤ r) :
-    structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 ≤ r := by
-  have hpos := sum_sq_mul_pos hN he
-  rw [← sub_nonpos, structureFunctionRatio_f2LO_sub_eq hx (fun i hi => (hN i hi).ne') hpos.ne' r]
-  refine div_nonpos_of_nonpos_of_nonneg (Finset.sum_nonpos fun i _ => ?_) hpos.le
-  by_cases hi : e i = 0
-  · simp [hi]
-  · exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (sq_nonneg _) (hN i hi).le)
-      (sub_nonpos.2 (hr i hi))
+    structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 ≤ r :=
+  structureFunctionRatio_f2LO_mem (convex_Iic r) hx hN he hr
 
 /-- At leading order, with positive reference densities on the charged flavours, at least one of
 which exists, if every charged-flavour modification ratio is at least `r`, so is the
 structure-function ratio. -/
 theorem le_structureFunctionRatio_f2LO {r : ℝ} (hx : x ≠ 0) (hN : ∀ i, e i ≠ 0 → 0 < fN i x Q2)
     (he : ∃ i, e i ≠ 0) (hr : ∀ i, e i ≠ 0 → r ≤ f.modificationRatio fN i x Q2) :
-    r ≤ structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 := by
-  have hpos := sum_sq_mul_pos hN he
-  rw [← sub_nonneg, structureFunctionRatio_f2LO_sub_eq hx (fun i hi => (hN i hi).ne') hpos.ne' r]
-  refine div_nonneg (Finset.sum_nonneg fun i _ => ?_) hpos.le
-  by_cases hi : e i = 0
-  · simp [hi]
-  · exact mul_nonneg (mul_nonneg (sq_nonneg _) (hN i hi).le) (sub_nonneg.2 (hr i hi))
+    r ≤ structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 :=
+  structureFunctionRatio_f2LO_mem (convex_Ici r) hx hN he hr
 
 /-- At leading order, with positive reference densities on the charged flavours, at least one of
 which exists, if every charged-flavour modification ratio is below `r`, so is the
 structure-function ratio. -/
 theorem structureFunctionRatio_f2LO_lt {r : ℝ} (hx : x ≠ 0) (hN : ∀ i, e i ≠ 0 → 0 < fN i x Q2)
     (he : ∃ i, e i ≠ 0) (hr : ∀ i, e i ≠ 0 → f.modificationRatio fN i x Q2 < r) :
-    structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 < r := by
-  have hpos := sum_sq_mul_pos hN he
-  obtain ⟨j, hj⟩ := he
-  rw [← sub_neg, structureFunctionRatio_f2LO_sub_eq hx (fun i hi => (hN i hi).ne') hpos.ne' r]
-  refine div_neg_of_neg_of_pos (Finset.sum_neg' (fun i _ => ?_)
-    ⟨j, Finset.mem_univ _, mul_neg_of_pos_of_neg (mul_pos (by positivity) (hN j hj))
-      (sub_neg.2 (hr j hj))⟩) hpos
-  by_cases hi : e i = 0
-  · simp [hi]
-  · exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (sq_nonneg _) (hN i hi).le)
-      (sub_nonpos.2 (hr i hi).le)
+    structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 < r :=
+  structureFunctionRatio_f2LO_mem (convex_Iio r) hx hN he hr
 
 /-- At leading order, with positive reference densities on the charged flavours, at least one of
 which exists, if every charged-flavour modification ratio is above `r`, so is the
 structure-function ratio. -/
 theorem lt_structureFunctionRatio_f2LO {r : ℝ} (hx : x ≠ 0) (hN : ∀ i, e i ≠ 0 → 0 < fN i x Q2)
     (he : ∃ i, e i ≠ 0) (hr : ∀ i, e i ≠ 0 → r < f.modificationRatio fN i x Q2) :
-    r < structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 := by
-  have hpos := sum_sq_mul_pos hN he
-  obtain ⟨j, hj⟩ := he
-  rw [← sub_pos, structureFunctionRatio_f2LO_sub_eq hx (fun i hi => (hN i hi).ne') hpos.ne' r]
-  refine div_pos (Finset.sum_pos' (fun i _ => ?_)
-    ⟨j, Finset.mem_univ _, mul_pos (mul_pos (by positivity) (hN j hj)) (sub_pos.2 (hr j hj))⟩)
-    hpos
-  by_cases hi : e i = 0
-  · simp [hi]
-  · exact mul_nonneg (mul_nonneg (sq_nonneg _) (hN i hi).le) (sub_nonneg.2 (hr i hi).le)
+    r < structureFunctionRatio nuc (f2LO e f.perNucleus) (f2LO e fN) x Q2 :=
+  structureFunctionRatio_f2LO_mem (convex_Ioi r) hx hN he hr
 
 variable (f e)
 
