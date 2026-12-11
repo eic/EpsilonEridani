@@ -24,9 +24,17 @@ formula together with the properties that the forward-slope analysis of the tran
 
 * `impactParameterKernel_eq_integral`: the angular-average formula above;
 * `abs_impactParameterKernel_le_one`: `|K(Δ, b)| ≤ 1`;
+* `impactParameterKernel_le_one` and `abs_impactParameterKernel_sub_one_le`: `K(Δ, b) ≤ 1` and
+  `|K(Δ, b) - 1| ≤ (Δ b)² / 4`;
+* `abs_impactParameterKernel_sub_one_div_sq_le`: `|K(Δ, b) - 1| / Δ² ≤ b² / 4`, the
+  domination that lets the forward slope be taken under an integral over `b`, and
+  `tendsto_impactParameterKernel_sub_one_div_sq`: `(K(Δ, b) - 1) / Δ² → -b² / 4` as `Δ → 0`;
 * `impactParameterKernel_zero_left`: `K(0, b) = 1`, so at `t = 0` the transform is the plain
   integral of the profile;
-* `contDiff_impactParameterKernel`: `K` is jointly smooth, in particular smooth in `Δ`;
+* `contDiff_impactParameterKernel`: `K` is jointly smooth, and its `fun_prop` forms
+  `ContDiff.impactParameterKernel` and `Continuous.impactParameterKernel`: `x ↦ K(f x, g x)` is
+  smooth (continuous) for smooth (continuous) `f` and `g`, so `fun_prop` proves regularity of `K`
+  in `Δ`, in `b`, or jointly;
 * `one_sub_sq_div_four_le_impactParameterKernel`,
   `impactParameterKernel_le_one_sub_sq_div_four_add_pow_four_div` and
   `abs_impactParameterKernel_sub_le`: the second-order expansion
@@ -45,6 +53,7 @@ profile a multiple of the profile's second moment in impact parameter.
 
 public section
 
+open Filter Topology
 open scoped Real
 
 namespace EpsilonEridani.QFT.Scattering.Diffractive
@@ -108,10 +117,21 @@ theorem contDiff_impactParameterKernel {n : WithTop ℕ∞} :
   rw [Int.cast_zero] at h
   exact h.comp (contDiff_fst.mul contDiff_snd)
 
-/-- At fixed impact parameter the kernel is smooth in the momentum transfer. -/
-theorem contDiff_impactParameterKernel_left {n : WithTop ℕ∞} (b : ℝ) :
-    ContDiff ℝ n fun Δ => impactParameterKernel Δ b :=
-  contDiff_impactParameterKernel.comp (contDiff_id.prodMk contDiff_const)
+/-- The kernel composed with smooth functions is smooth: `x ↦ K(f x, g x)` is `C^n` when `f` and
+`g` are. With `fun_prop` this covers smoothness in `Δ`, in `b`, and jointly. -/
+@[fun_prop]
+theorem _root_.ContDiff.impactParameterKernel {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : WithTop ℕ∞} {f g : E → ℝ} (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) :
+    ContDiff ℝ n fun x => impactParameterKernel (f x) (g x) :=
+  contDiff_impactParameterKernel.comp (hf.prodMk hg)
+
+/-- The kernel composed with continuous functions is continuous: `x ↦ K(f x, g x)` is continuous
+when `f` and `g` are. With `fun_prop` this covers continuity in `Δ`, in `b`, and jointly. -/
+@[fun_prop]
+theorem _root_.Continuous.impactParameterKernel {X : Type*} [TopologicalSpace X] {f g : X → ℝ}
+    (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x => impactParameterKernel (f x) (g x) :=
+  (contDiff_impactParameterKernel (n := 0)).continuous.comp (hf.prodMk hg)
 
 /-- The lower half of the second-order expansion of the kernel:
 `1 - (Δ b) ^ 2 / 4 ≤ K(Δ, b)`. -/
@@ -131,5 +151,46 @@ theorem impactParameterKernel_le_one_sub_sq_div_four_add_pow_four_div (Δ b : �
 theorem abs_impactParameterKernel_sub_le (Δ b : ℝ) :
     |impactParameterKernel Δ b - (1 - (Δ * b) ^ 2 / 4)| ≤ (Δ * b) ^ 4 / 64 :=
   Complex.abs_re_besselJ_zero_left_ofReal_sub_le _
+
+/-- The kernel is at most its forward value: `K(Δ, b) ≤ 1`. -/
+theorem impactParameterKernel_le_one (Δ b : ℝ) : impactParameterKernel Δ b ≤ 1 :=
+  Complex.re_besselJ_zero_left_ofReal_le_one _
+
+/-- The kernel departs from its forward value by at most the quadratic term:
+`|K(Δ, b) - 1| ≤ (Δ b) ^ 2 / 4`. -/
+theorem abs_impactParameterKernel_sub_one_le (Δ b : ℝ) :
+    |impactParameterKernel Δ b - 1| ≤ (Δ * b) ^ 2 / 4 :=
+  Complex.abs_re_besselJ_zero_left_ofReal_sub_one_le _
+
+/-- The kernel's departure from its forward value, divided by `Δ²`, is bounded uniformly in `Δ`:
+`|K(Δ, b) - 1| / Δ² ≤ b² / 4` (trivially at `Δ = 0`, where the left side is `0`). This is the
+domination that lets the forward slope of the transform be taken under an integral over `b`. -/
+theorem abs_impactParameterKernel_sub_one_div_sq_le (Δ b : ℝ) :
+    |impactParameterKernel Δ b - 1| / Δ ^ 2 ≤ b ^ 2 / 4 := by
+  refine div_le_of_le_mul₀ (sq_nonneg Δ) (by positivity) ?_
+  calc |impactParameterKernel Δ b - 1| ≤ (Δ * b) ^ 2 / 4 := abs_impactParameterKernel_sub_one_le Δ b
+    _ = b ^ 2 / 4 * Δ ^ 2 := by ring
+
+/-- The forward curvature of the kernel: `(K(Δ, b) - 1) / Δ² → -b² / 4` as `Δ → 0` with `Δ ≠ 0`,
+the curvature in the momentum transfer that fixes the forward slope of the transform. -/
+theorem tendsto_impactParameterKernel_sub_one_div_sq (b : ℝ) :
+    Tendsto (fun Δ => (impactParameterKernel Δ b - 1) / Δ ^ 2) (𝓝[≠] 0) (𝓝 (-(b ^ 2 / 4))) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hlim : Tendsto (fun Δ : ℝ => Δ ^ 2 * b ^ 4 / 64) (𝓝[≠] 0) (𝓝 0) :=
+    ((by fun_prop : Continuous fun Δ : ℝ => Δ ^ 2 * b ^ 4 / 64).tendsto' 0 0 (by simp)).mono_left
+      nhdsWithin_le_nhds
+  refine squeeze_zero_norm' ?_ hlim
+  filter_upwards [self_mem_nhdsWithin] with Δ (hΔ : Δ ≠ 0)
+  have hΔ2 : 0 < Δ ^ 2 := by positivity
+  have heq : (impactParameterKernel Δ b - 1) / Δ ^ 2 - -(b ^ 2 / 4) =
+      (impactParameterKernel Δ b - (1 - (Δ * b) ^ 2 / 4)) / Δ ^ 2 := by
+    field_simp
+    ring
+  rw [norm_norm, heq]
+  simp only [Real.norm_eq_abs, abs_div, abs_of_pos hΔ2]
+  rw [div_le_iff₀ hΔ2]
+  calc |impactParameterKernel Δ b - (1 - (Δ * b) ^ 2 / 4)| ≤ (Δ * b) ^ 4 / 64 :=
+        abs_impactParameterKernel_sub_le Δ b
+    _ = Δ ^ 2 * b ^ 4 / 64 * Δ ^ 2 := by ring
 
 end EpsilonEridani.QFT.Scattering.Diffractive
