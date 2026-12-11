@@ -124,7 +124,8 @@ theorem genKtBeamDist_nonneg (p : ℝ) (a : V) : 0 ≤ F.genKtBeamDist p a :=
 /-- For a momentum of nonnegative energy the beam distance is `E(a)^(2p)`. -/
 theorem genKtBeamDist_of_energy_nonneg (p : ℝ) {a : V} (ha : 0 ≤ F.energy a) :
     F.genKtBeamDist p a = F.energy a ^ (2 * p) := by
-  rw [genKtBeamDist_def, ← Real.rpow_natCast, ← Real.rpow_mul ha, Nat.cast_ofNat]
+  rw [genKtBeamDist_def, ← Real.rpow_natCast_mul ha]
+  norm_num
 
 /-- At exponent zero, the Cambridge–Aachen case, the beam distance is `1`. -/
 @[simp]
@@ -147,7 +148,7 @@ theorem tendsto_genKtBeamDist_of_tendsto_energy {p : ℝ} (hp : 0 < p) {l : Filt
 theorem tendsto_genKtBeamDist_nhds_zero [TopologicalSpace V] [IsModuleTopology ℝ V]
     {p : ℝ} (hp : 0 < p) : Tendsto (F.genKtBeamDist p) (𝓝 0) (𝓝 0) :=
   F.tendsto_genKtBeamDist_of_tendsto_energy hp
-    ((IsModuleTopology.continuous_of_linearMap F.energy).tendsto' 0 0 (map_zero _))
+    (F.continuous_energy.tendsto' 0 0 (map_zero _))
 
 /-- For `p < 0` the beam distance diverges along any filter on which the energy tends to zero
 through nonzero values. -/
@@ -238,7 +239,7 @@ theorem tendsto_genKtDist_nhds_zero_left [TopologicalSpace V] [IsModuleTopology 
     {p : ℝ} (hp : 0 < p) (R : ℝ) (b : V) :
     Tendsto (fun a => F.genKtDist p R a b) (𝓝 0) (𝓝 0) :=
   F.tendsto_genKtDist_left_of_tendsto_energy hp R b
-    ((IsModuleTopology.continuous_of_linearMap F.energy).tendsto' 0 0 (map_zero _))
+    (F.continuous_energy.tendsto' 0 0 (map_zero _))
 
 /-- For `p < 0`, along any filter on which the energy of a momentum tends to zero through nonzero
 values, its pair distance from a fixed momentum `b` is eventually `(E(b)²)^p θ_ab² / R²`, the

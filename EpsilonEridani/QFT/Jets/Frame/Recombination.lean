@@ -387,7 +387,7 @@ theorem continuous_pScheme_merge (a : V) : Continuous (F.pScheme.merge a) := by
   rw [funext (F.pScheme_merge a)]
   have ha : Continuous fun b : V => a + b := continuous_const_add a
   exact (((F.continuous_spatialNorm.comp ha).div_const _).smul continuous_const).add
-    ((IsModuleTopology.continuous_of_linearMap F.spatialPart).comp ha)
+    (F.continuous_spatialPart.comp ha)
 
 /-- On a finite-dimensional momentum space with its canonical topology, merging a fixed pseudojet
 `a` by the `E₀` scheme is continuous in the other momentum `b` wherever `a + b` has nonzero
@@ -396,10 +396,10 @@ theorem continuousAt_e0Scheme_merge {a b : V} (h : F.spatialNorm (a + b) ≠ 0) 
     ContinuousAt (F.e0Scheme.merge a) b := by
   rw [funext (F.e0Scheme_merge a)]
   have ha : Continuous fun b : V => a + b := continuous_const_add a
-  have hE := (IsModuleTopology.continuous_of_linearMap F.energy).comp ha
+  have hE := F.continuous_energy.comp ha
   exact (((hE.div_const _).smul continuous_const).continuousAt).add
     ((hE.continuousAt.div (F.continuous_spatialNorm.comp ha).continuousAt h).smul
-      ((IsModuleTopology.continuous_of_linearMap F.spatialPart).comp ha).continuousAt)
+      (F.continuous_spatialPart.comp ha).continuousAt)
 
 variable [TopologicalSpace X]
 

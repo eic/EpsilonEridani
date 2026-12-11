@@ -284,15 +284,32 @@ theorem spatialNorm_eq_sqrt_energy_sq_sub (hg : g.IsSymm) (p : V) :
   congr 1
   ring
 
+/-- With the canonical topology on the momentum space, the energy is continuous. -/
+theorem continuous_energy [TopologicalSpace V] [IsModuleTopology ℝ V] : Continuous F.energy :=
+  IsModuleTopology.continuous_of_linearMap F.energy
+
+/-- With the canonical topology on the momentum space, the spatial projection is continuous. -/
+theorem continuous_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V] :
+    Continuous F.spatialPart :=
+  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
+  IsModuleTopology.continuous_of_linearMap F.spatialPart
+
+/-- On a finite-dimensional momentum space with its canonical topology, the pairing
+`g (a_s, b_s)` of spatial parts is continuous in the pair `(a, b)`. -/
+theorem continuous_apply_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V]
+    [Module.Finite ℝ V] : Continuous fun x : V × V => g (F.spatialPart x.1) (F.spatialPart x.2) :=
+  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
+  (IsModuleTopology.continuous_bilinear_of_finite_left g).comp
+    ((F.continuous_spatialPart.comp continuous_fst).prodMk
+      (F.continuous_spatialPart.comp continuous_snd))
+
 /-- On a finite-dimensional momentum space with its canonical topology, the spatial norm is
 continuous. -/
 theorem continuous_spatialNorm [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V] :
     Continuous F.spatialNorm := by
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
-  have hs := IsModuleTopology.continuous_of_linearMap F.spatialPart
   rw [funext F.spatialNorm_def]
   exact Real.continuous_sqrt.comp
-    ((IsModuleTopology.continuous_bilinear_of_finite_left g).comp (hs.prodMk hs)).neg
+    (F.continuous_apply_spatialPart.comp (continuous_id.prodMk continuous_id)).neg
 
 /-- A massless momentum has spatial norm equal to the absolute value of its energy. -/
 theorem spatialNorm_eq_abs_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p p = 0) :
@@ -410,16 +427,11 @@ in the pair `(a, b)` wherever both spatial norms are nonzero. -/
 theorem continuousAt_cosAngle [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V]
     {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
     ContinuousAt (fun x : V × V => F.cosAngle x.1 x.2) (a, b) := by
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
-  have hs := IsModuleTopology.continuous_of_linearMap F.spatialPart
-  have hnum : Continuous fun x : V × V => -g (F.spatialPart x.1) (F.spatialPart x.2) :=
-    ((IsModuleTopology.continuous_bilinear_of_finite_left g).comp
-      ((hs.comp continuous_fst).prodMk (hs.comp continuous_snd))).neg
   have hden : Continuous fun x : V × V => F.spatialNorm x.1 * F.spatialNorm x.2 :=
     (F.continuous_spatialNorm.comp continuous_fst).mul
       (F.continuous_spatialNorm.comp continuous_snd)
   simp_rw [cosAngle_def]
-  exact hnum.continuousAt.div hden.continuousAt (mul_ne_zero ha hb)
+  exact F.continuous_apply_spatialPart.neg.continuousAt.div hden.continuousAt (mul_ne_zero ha hb)
 
 /-! ### The opening angle -/
 
