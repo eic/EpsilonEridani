@@ -345,6 +345,16 @@ protected theorem _root_.ContinuousAt.besselK {X : Type*} [TopologicalSpace X] {
     ContinuousAt (fun y ↦ EpsilonEridani.besselK ν (f y)) x :=
   ((continuousOn_besselK ν).continuousAt (Ioi_mem_nhds h)).comp hf
 
+/-- `K_ν` is continuous at every nonzero point: on `(0, ∞)` by `continuousOn_besselK`, and on
+`(-∞, 0)` because it vanishes there (`besselK_of_nonpos`). -/
+theorem continuousAt_besselK_of_ne_zero (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    ContinuousAt (besselK ν) x := by
+  rcases hx.lt_or_gt with hx | hx
+  · refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+    filter_upwards [Iio_mem_nhds hx] with y (hy : y < 0)
+    exact (besselK_of_nonpos ν hy.le).symm
+  · exact (continuousOn_besselK ν).continuousAt (Ioi_mem_nhds hx)
+
 /-- `K_ν` is strictly decreasing on `(0, ∞)`. -/
 theorem strictAntiOn_besselK (ν : ℝ) : StrictAntiOn (besselK ν) (Ioi 0) := by
   refine strictAntiOn_of_deriv_neg (convex_Ioi 0) (continuousOn_besselK ν) fun x hx ↦ ?_

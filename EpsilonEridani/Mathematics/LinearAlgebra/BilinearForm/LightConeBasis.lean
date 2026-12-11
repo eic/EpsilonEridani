@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Projection
 
@@ -26,9 +27,30 @@ light-cone components of hadron and parton momenta, and transverse momenta `k_T`
 respect to a light-cone basis aligned with the collision axis. The standard light-cone basis of
 Minkowski space, `n± = (e₀ ± eᵢ)/√2`, is constructed in `EpsilonEridani.Relativity.LightConeBasis`.
 
-The material is stated for an arbitrary bilinear form over a commutative ring. The pairing is
-required in both orders, so no symmetry of `B` is needed for the decomposition itself; the
-splitting `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T` of the scalar product uses only reflexivity.
+Contracting an alternating four-form `ε` with the two basis vectors gives the *transverse
+antisymmetric tensor* `ε_{T μν} = ε_{μνρσ} n₊^ρ n₋^σ`, the bilinear form
+`(u, v) ↦ ε(u, v, n₊, n₋)`. It is alternating, vanishes on the longitudinal subspace and only sees
+the transverse parts of its arguments. When `V` is finite-dimensional over a field and `B` is
+nondegenerate, its second index can be raised (`AlternatingMap.bilinMapRaise`), giving the
+endomorphism `E` with `B (E u) v = ε(u, v, n₊, n₋)`, i.e.
+`(E u)^μ = ε_{T ν}{}^{μ} u^ν = -ε_T^{μ}{}_{ν} u^ν`; it kills `n₊` and `n₋`, for a reflexive
+form it takes values in the transverse subspace, and for a symmetric form it is skew-adjoint. In
+four-dimensional Minkowski space, with `ε` the volume form, `E` is a rotation by a right angle
+of the transverse plane: it squares to minus the transverse projector
+(`EpsilonEridani.Relativity.LightConeBasis`).
+
+The material is stated for an arbitrary bilinear form over a commutative ring, except the
+following. The dimension results, the relative transverse part (which divides by `v⁺`), the
+existence of a vector with prescribed plus component, transverse part and square, the formula
+for the minus component from the square (these last two also need characteristic `≠ 2`) and the
+raised transverse antisymmetric tensor need a field (and, for the latter and
+`finrank_transverse_add_two_eq`, finite-dimensionality). The bound `v · v ≤ 2 v⁺ v⁻` needs an
+ordered ring and a reflexive form that is negative semidefinite on the transverse subspace; the
+transverse Cauchy–Schwarz inequality and the results on causal vectors need, in addition, that
+the form is symmetric.
+The pairing is required in both orders, so no symmetry of `B` is needed for the decomposition
+itself; the splitting `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T` of the scalar product uses only
+reflexivity.
 The transverse subspace is Mathlib's `LinearMap.BilinForm.orthogonal`, which puts the basis
 vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. The other order
 `B v n₊ = B v n₋ = 0` characterises it only when `B` is reflexive
@@ -38,10 +60,19 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 
 * `LinearMap.BilinForm.LightConeBasis B`: a light-cone basis `(n₊, n₋)` for `B`.
 * `LightConeBasis.plus`, `LightConeBasis.minus`: the light-cone components `v⁺`, `v⁻`.
+* `LightConeBasis.swap`: the light-cone basis `(n₋, n₊)` with the two vectors exchanged, which
+  exchanges `v⁺` and `v⁻` and has the same transverse projector.
 * `LightConeBasis.longitudinal`: the span of `n₊` and `n₋`.
 * `LightConeBasis.transverse`: the transverse subspace `{v | n₊ · v = n₋ · v = 0}`, the
   (right) orthogonal complement of the longitudinal subspace.
 * `LightConeBasis.transverseProj`: the transverse projector `v ↦ v_T`.
+* `LightConeBasis.transverseEps`: the transverse antisymmetric tensor `(u, v) ↦ ε(u, v, n₊, n₋)`.
+* `LightConeBasis.transverseEpsRaise`: the same tensor with its second index raised by a
+  nondegenerate form, the endomorphism `E` with `B (E u) v = ε(u, v, n₊, n₋)`.
+* `LightConeBasis.relativeTransverse`: the transverse part of `u` relative to `v`,
+  `u_T - (u⁺ / v⁺) v_T`, the light-cone-basis analogue of the relative transverse momentum
+  `Lorentz.Vector.relativeTransverse`, which is built from the standard Minkowski light-front
+  components and takes values in transverse coordinates.
 
 ## Main statements
 
@@ -54,9 +85,38 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.smul_add_smul_add_eq_iff`: uniqueness of the decomposition
   `v = v⁺ n₊ + v⁻ n₋ + v_T`.
 * `LightConeBasis.bilinForm_eq_plus_mul_minus_add`: `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`.
+* `LightConeBasis.exists_plus_eq_and_transverseProj_eq_and_bilinForm_self_eq`: over a field of
+  characteristic not two, a vector with prescribed non-zero plus component, transverse part and
+  square.
+* `LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_add`: `v · v = 2 v⁺ v⁻ + v_T · v_T`.
+* `LightConeBasis.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero`: `v · v = v_T · v_T`
+  when `v⁺ = 0`.
+* `LightConeBasis.minus_eq_bilinForm_self_sub_div_of_plus_ne_zero`: over a field of
+  characteristic not two, `v⁻ = (v · v - v_T · v_T) / (2 v⁺)` when `v⁺ ≠ 0`.
+* `LightConeBasis.relativeTransverse_mem_transverse`: the relative transverse part is a
+  transverse vector.
+* `LightConeBasis.bilinForm_relativeTransverse_self_eq_bilinForm_sub_smul_self`: the square of
+  the relative transverse part of `u` is that of `u - (u⁺ / v⁺) v`, for a reflexive form with
+  `v⁺ ≠ 0`.
 * `LightConeBasis.isSelfAdjoint_transverseProj`: for a reflexive form the transverse projector is
   self-adjoint.
+* `LightConeBasis.sq_bilinForm_le_mul_of_mem_transverse`: the Cauchy–Schwarz inequality on the
+  transverse subspace of a symmetric form negative semidefinite there, from Mathlib's
+  `LinearMap.BilinForm.apply_sq_le_of_symm`.
+* `LightConeBasis.bilinForm_self_le_two_mul_plus_mul_minus`: over an ordered ring, for a
+  reflexive form negative semidefinite on the transverse subspace, `v · v ≤ 2 v⁺ v⁻`.
+* `LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`: over an ordered ring, for a
+  symmetric form negative semidefinite on the transverse subspace, two causal vectors with
+  non-negative light-cone components have a non-negative scalar product.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
+* `LightConeBasis.transverseEps_transverseProj_left`,
+  `LightConeBasis.transverseEps_transverseProj_right`: the transverse antisymmetric tensor only
+  sees the transverse parts of its arguments.
+* `LightConeBasis.eq_transverseEpsRaise_iff`: `E u` is the unique vector `w` with
+  `B w v = ε(u, v, n₊, n₋)` for all `v`.
+* `LightConeBasis.transverseEpsRaise_mem_transverse`: for a reflexive form, `E` takes values in
+  the transverse subspace.
+* `LightConeBasis.isSkewAdjoint_transverseEpsRaise`: for a symmetric form `E` is skew-adjoint.
 
 ## References
 
@@ -245,6 +305,52 @@ theorem linearIndependent : LinearIndependent R ![L.nPlus, L.nMinus] := by
   · simpa using congrArg L.plus h
   · simpa using congrArg L.minus h
 
+/-! ### Exchanging `n₊` and `n₋` -/
+
+/-- The light-cone basis `(n₋, n₊)` obtained by exchanging the two light-like vectors. It
+exchanges the plus and minus components and leaves the transverse projector unchanged. -/
+def swap : LightConeBasis B where
+  nPlus := L.nMinus
+  nMinus := L.nPlus
+  nPlus_nPlus_eq_zero := L.nMinus_nMinus_eq_zero
+  nMinus_nMinus_eq_zero := L.nPlus_nPlus_eq_zero
+  nPlus_nMinus_eq_one := L.nMinus_nPlus_eq_one
+  nMinus_nPlus_eq_one := L.nPlus_nMinus_eq_one
+
+@[simp]
+theorem nPlus_swap : L.swap.nPlus = L.nMinus :=
+  (rfl)
+
+@[simp]
+theorem nMinus_swap : L.swap.nMinus = L.nPlus :=
+  (rfl)
+
+@[simp]
+theorem swap_swap : L.swap.swap = L :=
+  (rfl)
+
+@[simp]
+theorem plus_swap : L.swap.plus = L.minus :=
+  (rfl)
+
+@[simp]
+theorem minus_swap : L.swap.minus = L.plus :=
+  (rfl)
+
+@[simp]
+theorem transverseProj_swap : L.swap.transverseProj = L.transverseProj := by
+  ext v
+  simp only [transverseProj_apply, plus_swap, minus_swap, nPlus_swap, nMinus_swap]
+  abel
+
+@[simp]
+theorem longitudinal_swap : L.swap.longitudinal = L.longitudinal := by
+  simp only [longitudinal_def, nPlus_swap, nMinus_swap, Set.pair_comm]
+
+@[simp]
+theorem transverse_swap : L.swap.transverse = L.transverse := by
+  simp only [transverse_def, longitudinal_swap]
+
 /-! ### The scalar product in light-cone components -/
 
 section IsRefl
@@ -252,12 +358,28 @@ section IsRefl
 variable (hB : B.IsRefl)
 include hB
 
+/-- For a reflexive form, pairing with `n₊` in the right argument also gives the minus
+component, `v · n₊ = v⁻`. -/
+theorem bilinForm_nPlus_right_eq_minus (v : V) : B v L.nPlus = L.minus v := by
+  have hT : B (L.transverseProj v) L.nPlus = 0 :=
+    hB _ _ (by rw [← minus_apply, minus_transverseProj_eq_zero])
+  conv_lhs => rw [← L.plus_smul_add_minus_smul_add_transverseProj_eq v]
+  simp [hT]
+
+/-- For a reflexive form, pairing with `n₋` in the right argument also gives the plus
+component, `v · n₋ = v⁺`. -/
+theorem bilinForm_nMinus_right_eq_plus (v : V) : B v L.nMinus = L.plus v := by
+  have hT : B (L.transverseProj v) L.nMinus = 0 :=
+    hB _ _ (by rw [← plus_apply, plus_transverseProj_eq_zero])
+  conv_lhs => rw [← L.plus_smul_add_minus_smul_add_transverseProj_eq v]
+  simp [hT]
+
 /-- For a reflexive form, transversality can be tested with `n₊`, `n₋` in the right argument:
 `w` is transverse iff `w · n₊ = w · n₋ = 0`. -/
 theorem mem_transverse_iff_bilinForm_right_eq_zero {w : V} :
     w ∈ L.transverse ↔ B w L.nPlus = 0 ∧ B w L.nMinus = 0 := by
-  rw [mem_transverse_iff, plus_apply, minus_apply]
-  exact ⟨fun ⟨hp, hm⟩ => ⟨hB _ _ hm, hB _ _ hp⟩, fun ⟨hp, hm⟩ => ⟨hB _ _ hm, hB _ _ hp⟩⟩
+  rw [mem_transverse_iff, L.bilinForm_nPlus_right_eq_minus hB, L.bilinForm_nMinus_right_eq_plus hB]
+  exact and_comm
 
 /-- The scalar product in light-cone components, `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`. -/
 theorem bilinForm_eq_plus_mul_minus_add (u v : V) :
@@ -271,6 +393,18 @@ theorem bilinForm_eq_plus_mul_minus_add (u v : V) :
     ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1
       (L.isProj_transverseProj.map_mem _)).2,
     ← plus_apply, ← minus_apply]
+
+/-- The square of a vector in light-cone components, `v · v = 2 v⁺ v⁻ + v_T · v_T`. -/
+theorem bilinForm_self_eq_two_mul_plus_mul_minus_add (v : V) :
+    B v v = 2 * L.plus v * L.minus v + B (L.transverseProj v) (L.transverseProj v) := by
+  rw [L.bilinForm_eq_plus_mul_minus_add hB]
+  ring
+
+/-- A vector with vanishing plus component has the square of its transverse part:
+`v⁺ = 0 → v · v = v_T · v_T`. -/
+theorem bilinForm_self_eq_transverseProj_self_of_plus_eq_zero {v : V} (h : L.plus v = 0) :
+    B v v = B (L.transverseProj v) (L.transverseProj v) := by
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, h, mul_zero, zero_mul, zero_add]
 
 /-- The transverse projector is self-adjoint. -/
 theorem isSelfAdjoint_transverseProj : B.IsSelfAdjoint L.transverseProj := by
@@ -302,7 +436,333 @@ theorem finrank_transverse_add_two_eq [FiniteDimensional K V] :
   rw [← L.finrank_longitudinal_eq_two, add_comm]
   exact Submodule.finrank_add_eq_of_isCompl L.isCompl_longitudinal_transverse
 
+/-! ### Relative transverse vectors -/
+
+/-- The transverse part of `u` relative to `v`, `u_T - (u⁺ / v⁺) v_T`: the transverse part of
+`u - (u⁺ / v⁺) v`, that is, of `u` once its component along `v` is removed. For `v⁺ ≠ 0` this is
+the transverse part of `u` in the light-front frame in which `v` has no transverse component;
+the definition covers `v⁺ = 0` only through the division convention. It is the light-cone-basis
+analogue of `Lorentz.Vector.relativeTransverse`, which is built from the standard Minkowski
+light-front components and takes values in transverse coordinates. -/
+def relativeTransverse (u v : V) : V :=
+  L.transverseProj u - (L.plus u / L.plus v) • L.transverseProj v
+
+/-- Defining expression for `relativeTransverse`. -/
+theorem relativeTransverse_def (u v : V) :
+    L.relativeTransverse u v =
+      L.transverseProj u - (L.plus u / L.plus v) • L.transverseProj v :=
+  (rfl)
+
+/-- The transverse part of `u` relative to `v` is the transverse part of `u - (u⁺ / v⁺) v`. -/
+theorem relativeTransverse_eq_transverseProj_sub_smul (u v : V) :
+    L.relativeTransverse u v = L.transverseProj (u - (L.plus u / L.plus v) • v) := by
+  rw [relativeTransverse_def, map_sub, map_smul]
+
+/-- The transverse part relative to `v` is additive in the vector it is taken of. -/
+@[simp]
+theorem relativeTransverse_add (u u' v : V) :
+    L.relativeTransverse (u + u') v = L.relativeTransverse u v + L.relativeTransverse u' v := by
+  simp only [relativeTransverse_def, map_add, add_div, add_smul]
+  abel
+
+/-- The transverse part relative to `v` is homogeneous in the vector it is taken of. -/
+@[simp]
+theorem relativeTransverse_smul (c : K) (u v : V) :
+    L.relativeTransverse (c • u) v = c • L.relativeTransverse u v := by
+  simp only [relativeTransverse_def, map_smul, smul_eq_mul, mul_div_assoc, smul_sub, smul_smul]
+
+/-- The transverse part of `0` relative to any `v` vanishes. -/
+@[simp]
+theorem relativeTransverse_zero (v : V) : L.relativeTransverse 0 v = 0 := by
+  simpa using L.relativeTransverse_smul 0 0 v
+
+/-- The transverse part relative to `v` commutes with negation. -/
+@[simp]
+theorem relativeTransverse_neg (u v : V) :
+    L.relativeTransverse (-u) v = -L.relativeTransverse u v := by
+  simpa using L.relativeTransverse_smul (-1) u v
+
+/-- The transverse part relative to `v` commutes with subtraction. -/
+@[simp]
+theorem relativeTransverse_sub (u u' v : V) :
+    L.relativeTransverse (u - u') v = L.relativeTransverse u v - L.relativeTransverse u' v := by
+  simp [sub_eq_add_neg]
+
+/-- The transverse part of `u` relative to `v` has no plus component. -/
+@[simp]
+theorem plus_relativeTransverse_eq_zero (u v : V) : L.plus (L.relativeTransverse u v) = 0 := by
+  simp [relativeTransverse_def]
+
+/-- The transverse part of `u` relative to `v` has no minus component. -/
+@[simp]
+theorem minus_relativeTransverse_eq_zero (u v : V) : L.minus (L.relativeTransverse u v) = 0 := by
+  simp [relativeTransverse_def]
+
+/-- The transverse part of `u` relative to `v` is a transverse vector. -/
+theorem relativeTransverse_mem_transverse (u v : V) :
+    L.relativeTransverse u v ∈ L.transverse := by
+  simp
+
+/-- The transverse part of `v` relative to itself vanishes when `v⁺ ≠ 0`. -/
+@[simp]
+theorem relativeTransverse_self_eq_zero {v : V} (hv : L.plus v ≠ 0) :
+    L.relativeTransverse v v = 0 := by
+  rw [relativeTransverse_def, div_self hv, one_smul, sub_self]
+
+/-- The transverse part of a vector `u` with no plus component, relative to any `v`, is the
+transverse part of `u`. -/
+theorem relativeTransverse_eq_transverseProj_of_plus_eq_zero {u : V} (h : L.plus u = 0) (v : V) :
+    L.relativeTransverse u v = L.transverseProj u := by
+  rw [relativeTransverse_def, h, zero_div, zero_smul, sub_zero]
+
+/-- Relative to a vector `v` with no transverse part, the transverse part of `u` relative to
+`v` is the transverse part of `u`. -/
+theorem relativeTransverse_eq_transverseProj_of_transverseProj_eq_zero (u : V) {v : V}
+    (h : L.transverseProj v = 0) : L.relativeTransverse u v = L.transverseProj u := by
+  rw [relativeTransverse_def, h, smul_zero, sub_zero]
+
+/-- For a reflexive form and non-vanishing `v⁺`, the square of the transverse part of `u`
+relative to `v` is the square of `u - (u⁺ / v⁺) v`: at the relative coefficient `u⁺ / v⁺` the
+vector `u - (u⁺ / v⁺) v` has no plus component, so its square is that of its transverse part. -/
+theorem bilinForm_relativeTransverse_self_eq_bilinForm_sub_smul_self (hB : B.IsRefl) (u v : V)
+    (hv : L.plus v ≠ 0) :
+    B (L.relativeTransverse u v) (L.relativeTransverse u v) =
+      B (u - (L.plus u / L.plus v) • v) (u - (L.plus u / L.plus v) • v) := by
+  have h : L.plus (u - (L.plus u / L.plus v) • v) = 0 := by
+    rw [map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hv, sub_self]
+  rw [L.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero hB h,
+    L.relativeTransverse_eq_transverseProj_sub_smul]
+
+/-! ### Vectors with prescribed components and square -/
+
+/-- For a reflexive form over a field of characteristic not two, there is a vector with any
+prescribed non-zero plus component `a`, transverse part `w` and square `m`: the minus component
+is fixed by `m = 2 a v⁻ + w · w`. In kinematics this puts a momentum with given plus and transverse
+components on the mass shell `v · v = m`. -/
+theorem exists_plus_eq_and_transverseProj_eq_and_bilinForm_self_eq [NeZero (2 : K)] (hB : B.IsRefl)
+    {a : K} (ha : a ≠ 0) {w : V} (hw : w ∈ L.transverse) (m : K) :
+    ∃ v, L.plus v = a ∧ L.transverseProj v = w ∧ B v v = m := by
+  set v := a • L.nPlus + ((m - B w w) / (2 * a)) • L.nMinus + w with hv
+  obtain ⟨hp, hm, hT⟩ := (L.smul_add_smul_add_eq_iff hw).1 hv.symm
+  refine ⟨v, hp.symm, hT.symm, ?_⟩
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, ← hp, ← hm, ← hT]
+  field_simp
+  ring
+
+/-- **The minus component from the square.** For a reflexive form over a field of characteristic
+not two and `v⁺ ≠ 0`, `v⁻ = (v · v - v_T · v_T) / (2 v⁺)`. -/
+theorem minus_eq_bilinForm_self_sub_div_of_plus_ne_zero [NeZero (2 : K)] (hB : B.IsRefl) {v : V}
+    (hv : L.plus v ≠ 0) :
+    L.minus v = (B v v - B (L.transverseProj v) (L.transverseProj v)) / (2 * L.plus v) := by
+  rw [eq_div_iff (mul_ne_zero two_ne_zero hv), L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB v]
+  ring
+
 end Field
+
+/-! ### Future-directed causal vectors -/
+
+section Ordered
+
+variable {R V : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup V]
+  [Module R V] {B : BilinForm R V} (L : LightConeBasis B)
+
+/-- The Cauchy–Schwarz inequality on the transverse subspace of a symmetric form that is negative
+semidefinite there: `(a · b)² ≤ (a · a)(b · b)` for transverse `a`, `b`. This is Mathlib's
+`LinearMap.BilinForm.apply_sq_le_of_symm` for the restriction of `-B` to the transverse
+subspace. -/
+theorem sq_bilinForm_le_mul_of_mem_transverse (hB : B.IsSymm)
+    (htr : ∀ w ∈ L.transverse, B w w ≤ 0) {a b : V} (ha : a ∈ L.transverse)
+    (hb : b ∈ L.transverse) : B a b ^ 2 ≤ B a a * B b b := by
+  have h := ((-B).restrict L.transverse).apply_sq_le_of_symm
+    (fun w => neg_nonneg.mpr (htr w w.2)) ⟨fun x y => by simp [hB.eq (x : V) y]⟩ ⟨a, ha⟩ ⟨b, hb⟩
+  simpa using h
+
+/-- **Two future-directed causal vectors have a non-negative scalar product.** For a symmetric
+form that is negative semidefinite on the transverse subspace, if `u · u ≥ 0` and `v · v ≥ 0` and
+the light-cone components `u⁺`, `u⁻`, `v⁺`, `v⁻` are non-negative, then `u · v ≥ 0`. -/
+theorem bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg (hB : B.IsSymm)
+    (htr : ∀ w ∈ L.transverse, B w w ≤ 0) {u v : V} (hu : 0 ≤ B u u) (hup : 0 ≤ L.plus u)
+    (hum : 0 ≤ L.minus u) (hv : 0 ≤ B v v) (hvp : 0 ≤ L.plus v) (hvm : 0 ≤ L.minus v) :
+    0 ≤ B u v := by
+  have ha := L.isProj_transverseProj.map_mem u
+  have hb := L.isProj_transverseProj.map_mem v
+  have hcs := L.sq_bilinForm_le_mul_of_mem_transverse hB htr ha hb
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB.isRefl] at hu hv
+  rw [L.bilinForm_eq_plus_mul_minus_add hB.isRefl]
+  -- `(u_T · v_T)² ≤ (u_T²)(v_T²) ≤ (2 u⁺ u⁻)(2 v⁺ v⁻) ≤ (u⁺ v⁻ + u⁻ v⁺)²`
+  have hprod : B (L.transverseProj u) (L.transverseProj u) *
+      B (L.transverseProj v) (L.transverseProj v) ≤
+        2 * L.plus u * L.minus u * (2 * L.plus v * L.minus v) := by
+    rw [← neg_mul_neg]
+    exact mul_le_mul (by linarith) (by linarith) (neg_nonneg.mpr (htr _ hb)) (by positivity)
+  have hS : 0 ≤ L.plus u * L.minus v + L.minus u * L.plus v := by positivity
+  have hsq : B (L.transverseProj u) (L.transverseProj v) ^ 2 ≤
+      (L.plus u * L.minus v + L.minus u * L.plus v) ^ 2 := by
+    nlinarith [sq_nonneg (L.plus u * L.minus v - L.minus u * L.plus v)]
+  linarith [(abs_le_of_sq_le_sq' hsq hS).1]
+
+/-- For a reflexive form that is negative semidefinite on the transverse subspace, the square of
+a vector is at most twice the product of its light-cone components, `v · v ≤ 2 v⁺ v⁻`. -/
+theorem bilinForm_self_le_two_mul_plus_mul_minus (hB : B.IsRefl)
+    (htr : ∀ w ∈ L.transverse, B w w ≤ 0) (v : V) : B v v ≤ 2 * L.plus v * L.minus v := by
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB v]
+  exact add_le_of_nonpos_right (htr _ (L.isProj_transverseProj.map_mem v))
+
+end Ordered
+
+/-! ### The transverse antisymmetric tensor -/
+
+section TransverseEps
+
+section CommRing
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {B : BilinForm R V}
+  (L : LightConeBasis B) (ε : V [⋀^Fin 4]→ₗ[R] R)
+
+/-- The transverse antisymmetric tensor `ε_{T μν} = ε_{μνρσ} n₊^ρ n₋^σ` of a light-cone basis with
+respect to an alternating four-form `ε`: the bilinear form `(u, v) ↦ ε(u, v, n₊, n₋)`. -/
+def transverseEps : BilinForm R V :=
+  ε.bilinMap ![L.nPlus, L.nMinus]
+
+/-- Unfolding lemma for `transverseEps`, whose body is not exposed. -/
+theorem transverseEps_def : L.transverseEps ε = ε.bilinMap ![L.nPlus, L.nMinus] :=
+  (rfl)
+
+theorem transverseEps_apply (u v : V) :
+    L.transverseEps ε u v = ε ![u, v, L.nPlus, L.nMinus] :=
+  ε.bilinMap_apply _ u v
+
+/-- The transverse antisymmetric tensor is alternating. -/
+theorem isAlt_transverseEps : (L.transverseEps ε).IsAlt :=
+  ε.isAlt_bilinMap _
+
+@[simp]
+theorem transverseEps_apply_self (u : V) : L.transverseEps ε u u = 0 :=
+  L.isAlt_transverseEps ε u
+
+/-- The transverse antisymmetric tensor is antisymmetric. -/
+theorem transverseEps_apply_swap (u v : V) :
+    L.transverseEps ε u v = -L.transverseEps ε v u :=
+  ((L.isAlt_transverseEps ε).neg_eq v u).symm
+
+@[simp]
+theorem transverseEps_nPlus_left_eq_zero (v : V) : L.transverseEps ε L.nPlus v = 0 :=
+  ε.bilinMap_apply_left_eq_zero ![L.nPlus, L.nMinus] 0 v
+
+@[simp]
+theorem transverseEps_nMinus_left_eq_zero (v : V) : L.transverseEps ε L.nMinus v = 0 :=
+  ε.bilinMap_apply_left_eq_zero ![L.nPlus, L.nMinus] 1 v
+
+@[simp]
+theorem transverseEps_nPlus_right_eq_zero (u : V) : L.transverseEps ε u L.nPlus = 0 :=
+  ε.bilinMap_apply_right_eq_zero ![L.nPlus, L.nMinus] 0 u
+
+@[simp]
+theorem transverseEps_nMinus_right_eq_zero (u : V) : L.transverseEps ε u L.nMinus = 0 :=
+  ε.bilinMap_apply_right_eq_zero ![L.nPlus, L.nMinus] 1 u
+
+/-- The transverse antisymmetric tensor only sees the transverse part of its first argument. -/
+@[simp]
+theorem transverseEps_transverseProj_left (u v : V) :
+    L.transverseEps ε (L.transverseProj u) v = L.transverseEps ε u v := by
+  simp [transverseProj_apply, LinearMap.sub_apply]
+
+/-- The transverse antisymmetric tensor only sees the transverse part of its second argument. -/
+@[simp]
+theorem transverseEps_transverseProj_right (u v : V) :
+    L.transverseEps ε u (L.transverseProj v) = L.transverseEps ε u v := by
+  simp [transverseProj_apply]
+
+@[simp]
+theorem transverseEps_smul (c : R) : L.transverseEps (c • ε) = c • L.transverseEps ε :=
+  ε.smul_bilinMap _ c
+
+end CommRing
+
+section Field
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  {B : BilinForm K V} (L : LightConeBasis B) (ε : V [⋀^Fin 4]→ₗ[K] K) (hB : B.Nondegenerate)
+
+/-- The transverse antisymmetric tensor with its second index raised by a nondegenerate form `B`:
+the endomorphism `E` of `V` with `B (E u) v = ε(u, v, n₊, n₋)`, i.e.
+`(E u)^μ = ε_{T ν}{}^{μ} u^ν = -ε_T^{μ}{}_{ν} u^ν`. -/
+noncomputable def transverseEpsRaise : V →ₗ[K] V :=
+  ε.bilinMapRaise ![L.nPlus, L.nMinus] hB
+
+/-- Unfolding lemma for `transverseEpsRaise`, whose body is not exposed. -/
+theorem transverseEpsRaise_def :
+    L.transverseEpsRaise ε hB = ε.bilinMapRaise ![L.nPlus, L.nMinus] hB :=
+  (rfl)
+
+/-- The characteristic property of the raised transverse antisymmetric tensor. -/
+@[simp]
+theorem bilinForm_transverseEpsRaise_apply (u v : V) :
+    B (L.transverseEpsRaise ε hB u) v = L.transverseEps ε u v :=
+  ε.bilinForm_bilinMapRaise_apply _ hB u v
+
+/-- `E u` is the unique vector `w` with `B w v = ε(u, v, n₊, n₋)` for all `v`. -/
+theorem eq_transverseEpsRaise_iff {u w : V} :
+    w = L.transverseEpsRaise ε hB u ↔ ∀ v, B w v = L.transverseEps ε u v :=
+  ε.eq_bilinMapRaise_iff _ hB
+
+theorem bilinForm_transverseEpsRaise_apply_swap (u v : V) :
+    B (L.transverseEpsRaise ε hB u) v = -B (L.transverseEpsRaise ε hB v) u :=
+  ε.bilinForm_bilinMapRaise_apply_swap _ hB u v
+
+@[simp]
+theorem transverseEpsRaise_nPlus_eq_zero : L.transverseEpsRaise ε hB L.nPlus = 0 :=
+  ε.bilinMapRaise_apply_eq_zero ![L.nPlus, L.nMinus] hB 0
+
+@[simp]
+theorem transverseEpsRaise_nMinus_eq_zero : L.transverseEpsRaise ε hB L.nMinus = 0 :=
+  ε.bilinMapRaise_apply_eq_zero ![L.nPlus, L.nMinus] hB 1
+
+/-- The raised transverse antisymmetric tensor only sees the transverse part of its argument. -/
+@[simp]
+theorem transverseEpsRaise_transverseProj (u : V) :
+    L.transverseEpsRaise ε hB (L.transverseProj u) = L.transverseEpsRaise ε hB u :=
+  ((L.eq_transverseEpsRaise_iff ε hB).2 fun v => by simp).symm
+
+theorem transverseEpsRaise_comp_transverseProj :
+    L.transverseEpsRaise ε hB ∘ₗ L.transverseProj = L.transverseEpsRaise ε hB :=
+  LinearMap.ext (L.transverseEpsRaise_transverseProj ε hB)
+
+@[simp]
+theorem transverseEpsRaise_smul (c : K) :
+    L.transverseEpsRaise (c • ε) hB = c • L.transverseEpsRaise ε hB :=
+  ε.smul_bilinMapRaise _ hB c
+
+section IsRefl
+
+variable (hB' : B.IsRefl)
+include hB'
+
+/-- For a reflexive form the raised transverse antisymmetric tensor takes values in the transverse
+subspace. -/
+theorem transverseEpsRaise_mem_transverse (u : V) : L.transverseEpsRaise ε hB u ∈ L.transverse := by
+  rw [L.mem_transverse_iff_bilinForm_right_eq_zero hB']
+  simp
+
+@[simp]
+theorem transverseProj_transverseEpsRaise (u : V) :
+    L.transverseProj (L.transverseEpsRaise ε hB u) = L.transverseEpsRaise ε hB u :=
+  L.isProj_transverseProj.map_id _ (L.transverseEpsRaise_mem_transverse ε hB hB' u)
+
+theorem transverseProj_comp_transverseEpsRaise :
+    L.transverseProj ∘ₗ L.transverseEpsRaise ε hB = L.transverseEpsRaise ε hB :=
+  LinearMap.ext (L.transverseProj_transverseEpsRaise ε hB hB')
+
+end IsRefl
+
+/-- For a symmetric form the raised transverse antisymmetric tensor is skew-adjoint. -/
+theorem isSkewAdjoint_transverseEpsRaise (hB' : B.IsSymm) :
+    B.IsSkewAdjoint (L.transverseEpsRaise ε hB) :=
+  ε.isSkewAdjoint_bilinMapRaise _ hB hB'
+
+end Field
+
+end TransverseEps
 
 end LightConeBasis
 

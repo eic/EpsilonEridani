@@ -31,10 +31,11 @@ The organising identity is `photonFluxProfile_eq_integral`: for `ξ > 0`,
   `photonFluxProfile ξ = ∫_ξ^∞ t K₁(t)² dt`,
 
 a consequence of `hasDerivAt_photonFluxProfile`, which says that the derivative of the bracket is
-`-ξ K₁(ξ)²`. Everything else follows: the profile is positive on `(0, ∞)`
-(`photonFluxProfile_pos`) and strictly decreasing there (`strictAntiOn_photonFluxProfile`); it is
-suppressed at least like `exp (-2ξ)` at large `ξ`, up to an algebraic prefactor
-(`abs_photonFluxProfile_le_mul_exp_neg`, and
+`-ξ K₁(ξ)²`; the same derivative makes the integrand integrable there
+(`integrableOn_mul_besselK_one_sq_Ioi`). Everything else follows: the profile is positive on
+`(0, ∞)` (`photonFluxProfile_pos`) and strictly decreasing there
+(`strictAntiOn_photonFluxProfile`); it is suppressed at least like `exp (-2ξ)` at large `ξ`, up to
+an algebraic prefactor (`abs_photonFluxProfile_le_mul_exp_neg`, and
 `ChargedSource.abs_photonFlux_le_mul_exp_neg` for the spectrum), which is the coherence
 cutoff appearing as a decay rather than as a sharp edge; and it grows like `-log ξ` at small
 `ξ` (`isEquivalent_photonFluxProfile_neg_log`), so the spectrum behaves as the inverse photon
@@ -177,6 +178,14 @@ theorem photonFluxProfile_eq_integral {ξ : ℝ} (hξ : 0 < ξ) :
     (fun _ ht ↦ hasDerivAt_neg_photonFluxProfile (hξ.trans ht))
     (fun _ ↦ id_mul_besselK_one_sq_nonneg hξ) tendsto_neg_photonFluxProfile_atTop_nhds_zero]
   ring
+
+/-- The integrand `t K₁(t)²` of `photonFluxProfile_eq_integral` is integrable on `(ξ, ∞)` for
+`ξ > 0`. -/
+theorem integrableOn_mul_besselK_one_sq_Ioi {ξ : ℝ} (hξ : 0 < ξ) :
+    IntegrableOn (fun t ↦ t * besselK 1 t ^ 2) (Ioi ξ) :=
+  integrableOn_Ioi_deriv_of_nonneg (continuousWithinAt_neg_photonFluxProfile hξ)
+    (fun _ ht ↦ hasDerivAt_neg_photonFluxProfile (hξ.trans ht))
+    (fun _ ↦ id_mul_besselK_one_sq_nonneg hξ) tendsto_neg_photonFluxProfile_atTop_nhds_zero
 
 /-- The profile is strictly decreasing on `(0, ∞)`. -/
 theorem strictAntiOn_photonFluxProfile : StrictAntiOn photonFluxProfile (Ioi 0) := by

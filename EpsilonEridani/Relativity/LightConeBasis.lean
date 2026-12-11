@@ -6,6 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Rapidity
+public import Physlib.Relativity.Causality.TimeLike
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 
 /-!
@@ -31,6 +35,43 @@ four dimensions (`finrank_transverse_minkowskiProduct_eq_two`). This is the kine
 transverse-momentum-dependent and higher-twist factorisation: transverse momenta `k_T` are the
 transverse parts of momenta with respect to such a basis.
 
+The transverse subspace is spacelike: a nonzero transverse vector is orthogonal to the timelike
+vector `n₊ + n₋`, so it has negative square (`minkowskiProduct_self_neg_of_mem_transverse`, from
+Physlib's `Lorentz.Vector.minkowskiProduct_self_neg_of_timeLike_orthogonal`). Hence
+`k² = 2 k⁺ k⁻ + k_T · k_T` with `k_T · k_T ≤ 0`, and `k_T · k_T = 0` only for `k_T = 0`. This
+gives the bound `k² ≤ 2 k⁺ k⁻`, with equality exactly for `k_T = 0`; the minus component
+`k⁻ = (k² - k_T · k_T) / (2 k⁺)` of a momentum with `k⁺ ≠ 0`, which on the mass shell `k² = m²` is
+`(|k_T|² + m²) / (2 k⁺)`; and the description of the light-like vectors with `k⁻ = 0` as the
+multiples of `n₊`. These are the facts about the light-cone decomposition of a loop momentum that
+the classification of its momentum regions by the scaling of `(k⁺, k⁻, k_T)` rests on.
+
+A boost with speed `β` along the axis `i` acts diagonally on the light-cone components of the
+standard basis along that axis: it multiplies `k⁺` by `e^{-ψ}` and `k⁻` by `e^{ψ}`, where
+`ψ = artanh β` is the rapidity of the boost, and leaves `k_T` unchanged
+(`minkowskiAxis_plus_boost`, `minkowskiAxis_minus_boost`, `minkowskiAxis_transverseProj_boost`).
+The rapidity along the axis is `y = ½ log (k⁺ / k⁻)` for `k⁺ k⁻ > 0`
+(`Lorentz.Vector.rapidity_single_eq_half_log_minkowskiAxis`), so the boost lowers it by `ψ`, as
+`Lorentz.Vector.rapidity_boost_single` states. Physlib's boost lowers rapidities; the boost raising
+them by `ψ` (`Lorentz.Vector.rapidity_inv_boost_tanh_single`) and acting by
+`(k⁺, k⁻, k_T) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻, k_T)` (`minkowskiAxis_plus_inv_boost_tanh`,
+`minkowskiAxis_minus_inv_boost_tanh`, `minkowskiAxis_transverseProj_inv_boost_tanh`), is the
+inverse of the boost with speed `tanh ψ`, that is the boost with speed `-tanh ψ`
+(`LorentzGroup.boost_inverse`).
+
+The transverse antisymmetric tensor `ε_{T μν} = ε_{μνρσ} n₊^ρ n₋^σ` of a light-cone basis of
+Minkowski space, with its second index raised, has components
+`(ε_T u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)` (`transverseEpsRaise_minkowskiProduct_apply`) and pairs as
+`⟪ε_T u, v⟫ₘ = ε_T(u, v) = ε(u, v, n₊, n₋)` (`minkowskiProduct_transverseEpsRaise`). In four
+dimensions, built from the volume form `EpsilonEridani.minkowskiVolumeForm` (`ε^{0123} = +1`,
+`EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm`), it squares to minus the
+transverse projector, `ε_T^{μν} ε_{Tν}{}^{ρ} = -g_T^{μρ}`
+(`transverseEpsRaise_minkowskiVolumeForm_comp_self_apply`): it is a
+rotation by a right angle of the transverse plane. For an alternating four-form with another
+normalisation `c = ε(e₀, e₁, e₂, e₃)` the square is `-c²` times the projector
+(`transverseEpsRaise_minkowskiProduct_comp_self`), so the identity is insensitive to the sign
+convention chosen for the Levi-Civita tensor. This is the tensor in which the T-odd structures of
+transverse-momentum-dependent distributions are written.
+
 ## Main definitions
 
 * `LightConeBasis.minkowskiAxis i`: the standard light-cone basis `(n₊, n₋)`, `n± = (e₀ ± eᵢ)/√2`,
@@ -42,10 +83,48 @@ transverse parts of momenta with respect to such a basis.
   the light-cone components `v± = (v⁰ ± vⁱ)/√2`.
 * `LightConeBasis.mem_transverse_minkowskiAxis_iff`: a vector is transverse to the standard
   light-cone basis along axis `i` iff its time and `i`-th spatial components vanish.
+* `LightConeBasis.minkowskiProduct_nPlus_eq_minus`,
+  `LightConeBasis.minkowskiProduct_nMinus_eq_plus`,
+  `LightConeBasis.minkowskiProduct_eq_plus_mul_minus_add`: for any light-cone basis of Minkowski
+  space, `n₊ · v = v⁻`, `n₋ · v = v⁺` and `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_add_one_eq`: in `d + 1`-dimensional
   Minkowski space the transverse projector of any light-cone basis has rank `d - 1`.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_eq_two`: in four-dimensional Minkowski
   space the transverse projector has rank two.
+* `LightConeBasis.minkowskiProduct_self_neg_of_mem_transverse`,
+  `LightConeBasis.minkowskiProduct_self_nonpos_of_mem_transverse`: transverse vectors are
+  spacelike or zero.
+* `LightConeBasis.minkowskiProduct_transverseProj_self_nonpos`,
+  `LightConeBasis.minkowskiProduct_transverseProj_self_eq_zero_iff`: `k_T · k_T ≤ 0`, with
+  equality only for `k_T = 0`.
+* `LightConeBasis.minkowskiProduct_self_eq_two_mul_plus_mul_minus_add`: `k² = 2 k⁺ k⁻ + k_T · k_T`.
+* `LightConeBasis.minkowskiProduct_self_le_two_mul_plus_mul_minus`,
+  `LightConeBasis.minkowskiProduct_self_eq_two_mul_plus_mul_minus_iff`: `k² ≤ 2 k⁺ k⁻`, with
+  equality exactly when `k_T = 0`.
+* `LightConeBasis.minus_eq_minkowskiProduct_self_sub_div_of_plus_ne_zero`: the minus component
+  `k⁻ = (k² - k_T · k_T) / (2 k⁺)`.
+* `LightConeBasis.minkowskiProduct_self_eq_zero_iff_eq_plus_smul_nPlus_of_minus_eq_zero`,
+  `LightConeBasis.minkowskiProduct_self_eq_zero_and_minus_eq_zero_iff`: the light-like vectors
+  with `k⁻ = 0` are the multiples of `n₊`.
+* `LightConeBasis.minkowskiAxis_plus_boost`, `LightConeBasis.minkowskiAxis_minus_boost`,
+  `LightConeBasis.minkowskiAxis_transverseProj_boost`: the boost with speed `β` along the axis,
+  of rapidity `ψ = artanh β`, acts by `(k⁺, k⁻, k_T) ↦ (e^{-ψ} k⁺, e^{ψ} k⁻, k_T)`.
+* `LightConeBasis.minkowskiAxis_plus_inv_boost_tanh`,
+  `LightConeBasis.minkowskiAxis_minus_inv_boost_tanh`,
+  `LightConeBasis.minkowskiAxis_transverseProj_inv_boost_tanh`: the inverse of the boost with
+  speed `tanh ψ`, which raises rapidities by `ψ`, acts by
+  `(k⁺, k⁻, k_T) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻, k_T)`.
+* `Lorentz.Vector.rapidity_single_eq_half_log_minkowskiAxis`: the rapidity along the axis is
+  `½ log (k⁺ / k⁻)`.
+* `LightConeBasis.transverseEpsRaise_minkowskiProduct_apply`: the components
+  `(ε_T u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)` of the raised transverse antisymmetric tensor.
+* `LightConeBasis.minkowskiProduct_transverseEpsRaise`: its characteristic property
+  `⟪ε_T u, v⟫ₘ = ε_T(u, v)`.
+* `LightConeBasis.transverseEpsRaise_minkowskiVolumeForm_comp_self_apply`,
+  `LightConeBasis.transverseEpsRaise_minkowskiVolumeForm_comp_self`: the transverse antisymmetric
+  tensor squares to minus the transverse projector, `ε_T ∘ ε_T = -g_T`.
+* `LightConeBasis.transverseEpsRaise_minkowskiProduct_comp_self`: for an alternating four-form
+  with normalisation `c = ε(e₀, e₁, e₂, e₃)`, the square is `-c²` times the transverse projector.
 
 ## References
 
@@ -146,6 +225,42 @@ theorem mem_transverse_minkowskiAxis_iff (i : Fin d) (v : Vector d) :
     div_eq_zero_iff, or_iff_left h, or_iff_left h]
   constructor <;> rintro ⟨h₁, h₂⟩ <;> exact ⟨by linarith, by linarith⟩
 
+/-- For any light-cone basis of Minkowski space, `n₊ · v = v⁻`. -/
+@[simp]
+theorem minkowskiProduct_nPlus_eq_minus (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm)
+    (v : Vector d) : ⟪L.nPlus, v⟫ₘ = L.minus v := by
+  rw [minus_apply, ContinuousLinearMap.toBilinForm_apply]
+
+/-- For any light-cone basis of Minkowski space, `n₋ · v = v⁺`. -/
+@[simp]
+theorem minkowskiProduct_nMinus_eq_plus (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm)
+    (v : Vector d) : ⟪L.nMinus, v⟫ₘ = L.plus v := by
+  rw [plus_apply, ContinuousLinearMap.toBilinForm_apply]
+
+/-- For any light-cone basis of Minkowski space, `v · n₊ = v⁻`. -/
+@[simp]
+theorem minkowskiProduct_nPlus_right_eq_minus
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
+    ⟪v, L.nPlus⟫ₘ = L.minus v := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.bilinForm_nPlus_right_eq_minus EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl v
+
+/-- For any light-cone basis of Minkowski space, `v · n₋ = v⁺`. -/
+@[simp]
+theorem minkowskiProduct_nMinus_right_eq_plus
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
+    ⟪v, L.nMinus⟫ₘ = L.plus v := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.bilinForm_nMinus_right_eq_plus EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl v
+
+/-- The Minkowski product in light-cone components, `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`. -/
+theorem minkowskiProduct_eq_plus_mul_minus_add
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (u v : Vector d) :
+    ⟪u, v⟫ₘ = L.plus u * L.minus v + L.minus u * L.plus v +
+      ⟪L.transverseProj u, L.transverseProj v⟫ₘ := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.bilinForm_eq_plus_mul_minus_add EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl u v
+
 /-- For any light-cone basis of `d + 1`-dimensional Minkowski space the transverse subspace, the
 range of the transverse projector (`L.isProj_transverseProj.range`), has dimension `d - 1`. -/
 theorem finrank_transverse_minkowskiProduct_add_one_eq
@@ -163,8 +278,326 @@ theorem finrank_transverse_minkowskiProduct_eq_two
   have h := L.finrank_transverse_minkowskiProduct_add_one_eq
   omega
 
+/-! ### Transverse vectors are spacelike -/
+
+/-- **A nonzero transverse vector is spacelike.** For any light-cone basis of Minkowski space, a
+nonzero vector of the transverse subspace has negative square: it is orthogonal to the timelike
+vector `n₊ + n₋`. -/
+theorem minkowskiProduct_self_neg_of_mem_transverse
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) {w : Vector d}
+    (hw : w ∈ L.transverse) (hw0 : w ≠ 0) : ⟪w, w⟫ₘ < 0 := by
+  -- `n₊ + n₋` is timelike, `(n₊ + n₋)² = 2`, and `w` is orthogonal to it
+  have ht : causalCharacter (L.nPlus + L.nMinus) = .timeLike := by
+    rw [timeLike_iff_norm_sq_pos]
+    simp only [map_add, _root_.add_apply, minkowskiProduct_nPlus_eq_minus,
+      minkowskiProduct_nMinus_eq_plus, minus_nPlus_eq_zero, minus_nMinus_eq_one,
+      plus_nPlus_eq_one, plus_nMinus_eq_zero]
+    norm_num
+  refine minkowskiProduct_self_neg_of_timeLike_orthogonal ht hw0 ?_
+  rw [mem_transverse_iff] at hw
+  simp [minkowskiProduct_nPlus_eq_minus, minkowskiProduct_nMinus_eq_plus, hw.1, hw.2]
+
+/-- For any light-cone basis of Minkowski space, the Minkowski product is negative semidefinite
+on the transverse subspace. This is the hypothesis `∀ w ∈ L.transverse, B w w ≤ 0` of the
+general results on light-cone bases, such as
+`LinearMap.BilinForm.LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`. -/
+theorem minkowskiProduct_self_nonpos_of_mem_transverse
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) {w : Vector d}
+    (hw : w ∈ L.transverse) : ⟪w, w⟫ₘ ≤ 0 := by
+  rcases eq_or_ne w 0 with rfl | hw0
+  · simp
+  · exact (L.minkowskiProduct_self_neg_of_mem_transverse hw hw0).le
+
+/-- The transverse part of a vector is spacelike or zero: `k_T · k_T ≤ 0`. -/
+theorem minkowskiProduct_transverseProj_self_nonpos
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
+    ⟪L.transverseProj v, L.transverseProj v⟫ₘ ≤ 0 :=
+  L.minkowskiProduct_self_nonpos_of_mem_transverse (L.isProj_transverseProj.map_mem v)
+
+/-- The square of the transverse part of a vector vanishes only when the transverse part does:
+`k_T · k_T = 0 ↔ k_T = 0`. -/
+@[simp]
+theorem minkowskiProduct_transverseProj_self_eq_zero_iff
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
+    ⟪L.transverseProj v, L.transverseProj v⟫ₘ = 0 ↔ L.transverseProj v = 0 := by
+  refine ⟨fun h => by_contra fun h0 => ?_, fun h => by simp [h]⟩
+  exact (L.minkowskiProduct_self_neg_of_mem_transverse (L.isProj_transverseProj.map_mem v) h0).ne h
+
+/-! ### The square of a vector in light-cone components -/
+
+/-- The square of a vector in light-cone components, `k² = 2 k⁺ k⁻ + k_T · k_T`, for any
+light-cone basis of Minkowski space. -/
+theorem minkowskiProduct_self_eq_two_mul_plus_mul_minus_add
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
+    ⟪v, v⟫ₘ = 2 * L.plus v * L.minus v + ⟪L.transverseProj v, L.transverseProj v⟫ₘ := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.bilinForm_self_eq_two_mul_plus_mul_minus_add
+      EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl v
+
+/-- The square of a vector is at most twice the product of its light-cone components,
+`k² ≤ 2 k⁺ k⁻`, since its transverse part is spacelike or zero. -/
+theorem minkowskiProduct_self_le_two_mul_plus_mul_minus
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
+    ⟪v, v⟫ₘ ≤ 2 * L.plus v * L.minus v := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.bilinForm_self_le_two_mul_plus_mul_minus
+      EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl
+      (fun _ hw => L.minkowskiProduct_self_nonpos_of_mem_transverse hw) v
+
+/-- The bound `k² ≤ 2 k⁺ k⁻` is an equality exactly when the transverse part vanishes. -/
+theorem minkowskiProduct_self_eq_two_mul_plus_mul_minus_iff
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
+    ⟪v, v⟫ₘ = 2 * L.plus v * L.minus v ↔ L.transverseProj v = 0 := by
+  rw [L.minkowskiProduct_self_eq_two_mul_plus_mul_minus_add v, add_eq_left,
+    minkowskiProduct_transverseProj_self_eq_zero_iff]
+
+/-- **The minus component of a momentum from its square.** For `k⁺ ≠ 0`,
+`k⁻ = (k² - k_T · k_T) / (2 k⁺)`; on the mass shell `k² = m²` this is the relation
+`k⁻ = (|k_T|² + m²) / (2 k⁺)`, with `|k_T|² = -k_T · k_T ≥ 0`. -/
+theorem minus_eq_minkowskiProduct_self_sub_div_of_plus_ne_zero
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) {v : Vector d}
+    (hv : L.plus v ≠ 0) :
+    L.minus v = (⟪v, v⟫ₘ - ⟪L.transverseProj v, L.transverseProj v⟫ₘ) / (2 * L.plus v) := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    L.minus_eq_bilinForm_self_sub_div_of_plus_ne_zero
+      EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl hv
+
+/-! ### Light-like vectors along a light-cone direction -/
+
+/-- **A light-like vector with vanishing minus component lies along `n₊`.** For a vector with
+`k⁻ = 0`, `k² = k_T · k_T`, which vanishes only for `k_T = 0`; so `k` is light-like exactly when
+`k = k⁺ n₊`. -/
+theorem minkowskiProduct_self_eq_zero_iff_eq_plus_smul_nPlus_of_minus_eq_zero
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) {v : Vector d}
+    (hv : L.minus v = 0) : ⟪v, v⟫ₘ = 0 ↔ v = L.plus v • L.nPlus := by
+  rw [L.minkowskiProduct_self_eq_two_mul_plus_mul_minus_add v, hv]
+  constructor
+  · intro h
+    have hT : L.transverseProj v = 0 := by simpa using h
+    simpa [hv, hT] using (L.plus_smul_add_minus_smul_add_transverseProj_eq v).symm
+  · intro h
+    rw [h]
+    simp
+
+/-- **The light-like vectors with vanishing minus component are the multiples of `n₊`.** -/
+theorem minkowskiProduct_self_eq_zero_and_minus_eq_zero_iff
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (v : Vector d) :
+    ⟪v, v⟫ₘ = 0 ∧ L.minus v = 0 ↔ ∃ c : ℝ, v = c • L.nPlus := by
+  constructor
+  · rintro ⟨h, hv⟩
+    exact ⟨_, (L.minkowskiProduct_self_eq_zero_iff_eq_plus_smul_nPlus_of_minus_eq_zero hv).1 h⟩
+  · rintro ⟨c, rfl⟩
+    have h := L.nPlus_nPlus_eq_zero
+    rw [ContinuousLinearMap.toBilinForm_apply] at h
+    simp [h]
+
+/-! ### Boosts along the axis of the standard light-cone basis -/
+
+/-- The time component of the transverse part along the standard light-cone basis vanishes. -/
+@[simp]
+theorem minkowskiAxis_transverseProj_apply_inl (i : Fin d) (v : Vector d) (μ : Fin 1) :
+    (minkowskiAxis i).transverseProj v (Sum.inl μ) = 0 := by
+  obtain rfl : μ = 0 := Subsingleton.elim _ _
+  exact ((mem_transverse_minkowskiAxis_iff i _).1
+    ((minkowskiAxis i).isProj_transverseProj.map_mem v)).1
+
+/-- The `i`-th spatial component of the transverse part along the standard light-cone basis along
+axis `i` vanishes. -/
+@[simp]
+theorem minkowskiAxis_transverseProj_apply_inr_self (i : Fin d) (v : Vector d) :
+    (minkowskiAxis i).transverseProj v (Sum.inr i) = 0 := by
+  rw [← spatialPart_apply_eq_toCoord]
+  exact ((mem_transverse_minkowskiAxis_iff i _).1
+    ((minkowskiAxis i).isProj_transverseProj.map_mem v)).2
+
+/-- The transverse projector of the standard light-cone basis along axis `i` keeps every spatial
+component `vʲ`, `j ≠ i`; the time and `i`-th components of the transverse part vanish
+(`mem_transverse_minkowskiAxis_iff`). -/
+@[simp]
+theorem minkowskiAxis_transverseProj_apply_inr_of_ne {i j : Fin d} (hji : j ≠ i)
+    (v : Vector d) :
+    (minkowskiAxis i).transverseProj v (Sum.inr j) = v (Sum.inr j) := by
+  rw [transverseProj_apply, minkowskiAxis_nPlus_eq_smul_add, minkowskiAxis_nMinus_eq_smul_sub]
+  simp [basis_apply, Ne.symm hji]
+
+/-- **A boost along the axis rescales the plus component by `e^{-ψ}`.** The boost with speed
+`β`, `|β| < 1`, along the spatial axis `i` multiplies the plus component along that axis by
+`γ β (1 - β) = e^{-ψ}`, where `ψ = artanh β` is the rapidity of the boost, by which it lowers
+the rapidity of every vector with `|vⁱ| < |v⁰|` (`Lorentz.Vector.rapidity_boost_single`). -/
+@[simp]
+theorem minkowskiAxis_plus_boost (i : Fin d) {β : ℝ} (hβ : |β| < 1) (v : Vector d) :
+    (minkowskiAxis i).plus (LorentzGroup.boost i β hβ • v) =
+      Real.exp (-Real.artanh β) * (minkowskiAxis i).plus v := by
+  rw [minkowskiAxis_plus_apply, minkowskiAxis_plus_apply,
+    ← LorentzGroup.γ_mul_one_sub_eq_exp_neg_artanh hβ]
+  rw [spatialPart_apply_eq_toCoord, spatialPart_apply_eq_toCoord]
+  simp only [timeComponent, boost_time_eq, boost_inr_self_eq]
+  ring
+
+/-- **A boost along the axis rescales the minus component by `e^{ψ}`.** The boost with speed
+`β`, `|β| < 1`, along the spatial axis `i` multiplies the minus component along that axis by
+`γ β (1 + β) = e^{ψ}`, where `ψ = artanh β` is the rapidity of the boost. -/
+@[simp]
+theorem minkowskiAxis_minus_boost (i : Fin d) {β : ℝ} (hβ : |β| < 1) (v : Vector d) :
+    (minkowskiAxis i).minus (LorentzGroup.boost i β hβ • v) =
+      Real.exp (Real.artanh β) * (minkowskiAxis i).minus v := by
+  rw [minkowskiAxis_minus_apply, minkowskiAxis_minus_apply,
+    ← LorentzGroup.γ_mul_one_add_eq_exp_artanh hβ]
+  rw [spatialPart_apply_eq_toCoord, spatialPart_apply_eq_toCoord]
+  simp only [timeComponent, boost_time_eq, boost_inr_self_eq]
+  ring
+
+/-- **A boost along the axis leaves the transverse part unchanged.** -/
+@[simp]
+theorem minkowskiAxis_transverseProj_boost (i : Fin d) {β : ℝ} (hβ : |β| < 1) (v : Vector d) :
+    (minkowskiAxis i).transverseProj (LorentzGroup.boost i β hβ • v) =
+      (minkowskiAxis i).transverseProj v := by
+  ext μ
+  rcases μ with μ | j
+  · simp
+  · rcases eq_or_ne j i with rfl | hji
+    · simp
+    · rw [minkowskiAxis_transverseProj_apply_inr_of_ne hji,
+        minkowskiAxis_transverseProj_apply_inr_of_ne hji, boost_inr_other_eq i j hji]
+
+/-- **The inverse boost of rapidity `ψ` along the axis rescales the plus component by
+`e^{ψ}`.** The inverse of the boost with speed `tanh ψ` along the spatial axis `i`, which is the
+boost with speed `-tanh ψ` (`LorentzGroup.boost_inverse`) and raises rapidities along the axis by
+`ψ` (`Lorentz.Vector.rapidity_inv_boost_tanh_single`), multiplies the plus component by `e^{ψ}`. -/
+@[simp]
+theorem minkowskiAxis_plus_inv_boost_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) :
+    (minkowskiAxis i).plus ((LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one ψ))⁻¹ • v) =
+      Real.exp ψ * (minkowskiAxis i).plus v := by
+  rw [LorentzGroup.boost_inverse, minkowskiAxis_plus_boost, Real.artanh_neg_eq_neg_artanh,
+    Real.artanh_tanh, neg_neg]
+
+/-- **The inverse boost of rapidity `ψ` along the axis rescales the minus component by
+`e^{-ψ}`.** The inverse of the boost with speed `tanh ψ` along the spatial axis `i`, the boost with
+speed `-tanh ψ`, multiplies the minus component by `e^{-ψ}`. -/
+@[simp]
+theorem minkowskiAxis_minus_inv_boost_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) :
+    (minkowskiAxis i).minus ((LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one ψ))⁻¹ • v) =
+      Real.exp (-ψ) * (minkowskiAxis i).minus v := by
+  rw [LorentzGroup.boost_inverse, minkowskiAxis_minus_boost, Real.artanh_neg_eq_neg_artanh,
+    Real.artanh_tanh]
+
+/-- **The inverse boost of rapidity `ψ` along the axis leaves the transverse part unchanged.** -/
+@[simp]
+theorem minkowskiAxis_transverseProj_inv_boost_tanh (i : Fin d) (ψ : ℝ) (v : Vector d) :
+    (minkowskiAxis i).transverseProj
+        ((LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one ψ))⁻¹ • v) =
+      (minkowskiAxis i).transverseProj v := by
+  rw [LorentzGroup.boost_inverse, minkowskiAxis_transverseProj_boost]
+
+/-! ### The transverse antisymmetric tensor -/
+
+section TransverseEps
+
+open EpsilonEridani (nondegenerate_toBilinForm_minkowskiProduct
+  minkowskiVolumeForm minkowskiVolumeForm_bilinMapRaise_comp_self_apply)
+
+/-- The raised transverse antisymmetric tensor of Minkowski space in components, for any
+alternating four-form `ε`: `(E u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)`. -/
+theorem transverseEpsRaise_minkowskiProduct_apply
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (ε : Vector d [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (u : Vector d) (μ : Fin 1 ⊕ Fin d) :
+    L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct u μ =
+      minkowskiMatrix μ μ * ε ![u, basis μ, L.nPlus, L.nMinus] := by
+  rw [transverseEpsRaise_def, AlternatingMap.bilinMapRaise_minkowskiProduct_apply]
+
+/-- The characteristic property of the raised transverse antisymmetric tensor of Minkowski space,
+stated with the Minkowski product: `⟪E u, v⟫ₘ = ε_T(u, v)`, which `transverseEps_apply` unfolds to
+`ε(u, v, n₊, n₋)`. The right-hand side is kept as `transverseEps`, so that `simp` goes on to use its
+alternation and vanishing lemmas. -/
+@[simp]
+theorem minkowskiProduct_transverseEpsRaise
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (ε : Vector d [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (u v : Vector d) :
+    ⟪L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct u, v⟫ₘ =
+      L.transverseEps ε u v := by
+  rw [transverseEpsRaise_def, AlternatingMap.minkowskiProduct_bilinMapRaise, transverseEps_def]
+
+variable (L : LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
+
+/-- The transverse antisymmetric tensor of Minkowski space squares to minus the transverse
+projector, `ε_T^{μν} ε_{Tν}{}^{ρ} = -g_T^{μρ}`. -/
+@[simp]
+theorem transverseEpsRaise_minkowskiVolumeForm_comp_self_apply
+    (u : Vector 3) :
+    L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct
+      (L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct u) =
+      -L.transverseProj u := by
+  simp only [transverseEpsRaise_def, minkowskiVolumeForm_bilinMapRaise_comp_self_apply,
+    minkowskiProduct_nPlus_eq_minus, minkowskiProduct_nMinus_eq_plus, minus_nPlus_eq_zero,
+    plus_nMinus_eq_zero, minus_nMinus_eq_one, transverseProj_apply]
+  module
+
+/-- The transverse antisymmetric tensor of Minkowski space squares to minus the transverse
+projector, as an identity of endomorphisms: `ε_T ∘ ε_T = -g_T`. -/
+theorem transverseEpsRaise_minkowskiVolumeForm_comp_self :
+    L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct ∘ₗ
+      L.transverseEpsRaise minkowskiVolumeForm nondegenerate_toBilinForm_minkowskiProduct =
+      -L.transverseProj :=
+  LinearMap.ext (L.transverseEpsRaise_minkowskiVolumeForm_comp_self_apply)
+
+/-- For any alternating four-form `ε` on four-dimensional Minkowski space, with normalisation
+`c = ε(e₀, e₁, e₂, e₃)`, the raised transverse antisymmetric tensor squares to `-c²` times the
+transverse projector. In particular the square does not depend on the sign convention for `ε`. -/
+theorem transverseEpsRaise_minkowskiProduct_comp_self_apply
+    (ε : Vector 3 [⋀^Fin 4]→ₗ[ℝ] ℝ) (u : Vector 3) :
+    L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct
+      (L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct u) =
+      -(ε basisFin4 ^ 2) • L.transverseProj u := by
+  obtain ⟨c, rfl⟩ : ∃ c : ℝ, ε = c • minkowskiVolumeForm := ⟨_, ε.eq_smul_minkowskiVolumeForm⟩
+  simp only [transverseEpsRaise_smul, LinearMap.smul_apply, map_smul,
+    transverseEpsRaise_minkowskiVolumeForm_comp_self_apply, smul_apply,
+    EpsilonEridani.minkowskiVolumeForm_basisFin4_eq_neg_one]
+  module
+
+/-- For any alternating four-form `ε` on four-dimensional Minkowski space, with normalisation
+`c = ε(e₀, e₁, e₂, e₃)`, `E ∘ E = -c² g_T`; for the volume form, `c = -1` and `ε_T ∘ ε_T = -g_T`. -/
+theorem transverseEpsRaise_minkowskiProduct_comp_self (ε : Vector 3 [⋀^Fin 4]→ₗ[ℝ] ℝ) :
+    L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct ∘ₗ
+      L.transverseEpsRaise ε nondegenerate_toBilinForm_minkowskiProduct =
+      -(ε basisFin4 ^ 2) • L.transverseProj :=
+  LinearMap.ext (L.transverseEpsRaise_minkowskiProduct_comp_self_apply ε)
+
+end TransverseEps
+
 end LightConeBasis
 
 end Minkowski
 
 end LinearMap.BilinForm
+
+/-! ### The rapidity in light-cone components -/
+
+namespace Lorentz.Vector
+
+open LinearMap.BilinForm.LightConeBasis
+
+/-- **The rapidity along a coordinate axis is half the logarithm of the ratio of the light-cone
+components along it.** For a vector with `v⁺ v⁻ > 0` along the axis `i`, that is inside the
+light cone along the axis in either time direction, `y = ½ log (v⁺ / v⁻)`. By
+`LinearMap.BilinForm.LightConeBasis.minkowskiAxis_plus_boost` and
+`LinearMap.BilinForm.LightConeBasis.minkowskiAxis_minus_boost`, a boost of rapidity `ψ` along the
+axis multiplies `v⁺ / v⁻` by `e^{-2ψ}`, so it shifts this rapidity by `-ψ`, as
+`Lorentz.Vector.rapidity_boost_single` states. -/
+theorem rapidity_single_eq_half_log_minkowskiAxis {d : ℕ} (i : Fin d) {v : Vector d}
+    (hv : 0 < (minkowskiAxis i).plus v * (minkowskiAxis i).minus v) :
+    v.rapidity (EuclideanSpace.single i 1) =
+      1 / 2 * Real.log ((minkowskiAxis i).plus v / (minkowskiAxis i).minus v) := by
+  have hs0 : √2 ≠ 0 := by positivity
+  rw [minkowskiAxis_plus_apply, minkowskiAxis_minus_apply] at hv ⊢
+  -- `v⁺ v⁻ = ((v⁰)² - (vⁱ)²) / 2`, so `v` is inside the light cone along the axis
+  have hprod : (v.timeComponent + v.spatialPart i) / √2 * ((v.timeComponent - v.spatialPart i) / √2)
+      = (v.timeComponent ^ 2 - v.spatialPart i ^ 2) / 2 := by
+    rw [div_mul_div_comm, Real.mul_self_sqrt zero_le_two]
+    ring
+  have hlt : |v.spatialPart i| < |v.timeComponent| := sq_lt_sq.1 (by nlinarith)
+  rw [rapidity_eq_half_log (by simpa [EuclideanSpace.inner_single_right] using hlt)]
+  simp only [PiLp.norm_single, norm_one, one_mul, EuclideanSpace.inner_single_right,
+    conj_trivial]
+  rw [div_div_div_cancel_right₀ hs0]
+
+end Lorentz.Vector

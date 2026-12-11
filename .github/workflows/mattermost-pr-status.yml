@@ -33,7 +33,7 @@ jobs:
       !(github.event.workflow_run.name == 'Review' && github.event.action == 'requested')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v2.2.1; v1 ignores permission-* inputs
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v2.2.1; v1 ignores permission-* inputs
         id: app-token
         with:
           client-id: ${{ secrets.APP_CLIENT_ID }}
@@ -66,7 +66,7 @@ jobs:
           else
             echo "Found PR #$PR"; echo "pr=$PR" >> "$GITHUB_OUTPUT"; echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         if: steps.pr.outputs.skip != 'true'
         with:
           sparse-checkout: scripts/pr_status
