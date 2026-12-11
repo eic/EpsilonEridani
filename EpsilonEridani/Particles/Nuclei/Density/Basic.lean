@@ -392,10 +392,15 @@ namespace RadiusCubeRootScaling
 
 variable {radius : Nucleus → ℝ} {r₀ : ℝ}
 
+/-- Under cube-root scaling, the radius of each nucleus is `r₀ A^{1/3}`. -/
+theorem eq (h : RadiusCubeRootScaling radius r₀) (nuc : Nucleus) :
+    radius nuc = r₀ * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) :=
+  h nuc
+
 /-- Under cube-root scaling with a positive length `r₀`, every nuclear radius is positive. -/
 theorem pos (h : RadiusCubeRootScaling radius r₀) (hr₀ : 0 < r₀) (nuc : Nucleus) :
     0 < radius nuc := by
-  rw [h nuc]
+  rw [h.eq nuc]
   exact mul_pos hr₀ (Real.rpow_pos_of_pos nuc.cast_massNumber_pos _)
 
 end RadiusCubeRootScaling

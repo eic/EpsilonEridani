@@ -154,7 +154,7 @@ theorem thickness_hardSphere_zero_of_radiusCubeRootScaling {radius : Nucleus →
     refine ⟨_, rpow_pos_of_pos nuc.cast_massNumber_pos _, rfl, ?_⟩
     rw [← rpow_natCast, ← rpow_mul (Nat.cast_nonneg _)]
     norm_num
-  have hrad := (radiusCubeRootScaling_def radius r₀).1 h nuc
+  have hrad := h.eq nuc
   have hr₀ : r₀ ≠ 0 := by
     rintro rfl
     simp [hrad] at hR
