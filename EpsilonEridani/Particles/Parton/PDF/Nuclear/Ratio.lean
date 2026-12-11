@@ -44,18 +44,20 @@ They are different functions, and the theorems below relate them.
   (`NuclearPdf.structureFunctionRatio_f2LO_le`, `NuclearPdf.structureFunctionRatio_f2LO_lt`,
   `NuclearPdf.le_structureFunctionRatio_f2LO`, `NuclearPdf.lt_structureFunctionRatio_f2LO`). None
   of this needs an isospin assumption.
-* The isoscalar-corrected ratio and the ratio against the midpoint `(F₂^p + F₂^n) / 2` of the
-  free-nucleon structure functions coincide exactly when the nucleus is isoscalar or the free proton
-  and neutron structure functions agree at that point
-  (`isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_iff`, which assumes only
+* The isoscalar-corrected ratio and the ratio against the isoscalar average `(F₂^p + F₂^n) / 2` of
+  the free-nucleon structure functions coincide exactly when the nucleus is isoscalar or the free
+  proton and neutron structure functions agree at that point
+  (`isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_iff`, which assumes only
   `F₂^A ≠ 0`); for lead-208 they differ wherever `F₂^A ≠ 0` and `F₂^p ≠ F₂^n`
   (`isoscalarCorrectedRatio_lead208_ne`). The "if" direction holds without `F₂^A ≠ 0`
-  (`isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_of_isIsoscalar_or_eq`, with the
-  isoscalar case `isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_of_isIsoscalar`), and
-  both rest on `nucleonAverage_eq_midpoint_iff`. At leading order the structure function is
+  (`isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_of_isIsoscalar_or_eq`, with
+  the isoscalar case
+  `isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_of_isIsoscalar`), and both
+  rest on `nucleonAverage_eq_isoscalarAverage_iff`. At leading order the structure function is
   affine in the densities (`QFT.Scattering.DIS.f2LO_lineMap`), so that of the nucleon average
   is the nucleon average of the structure functions (`f2LO_nucleonAverage`), that of the
-  isoscalar average is the midpoint of the structure functions (`f2LO_isoscalarAverage`), and a
+  isoscalar average is the isoscalar average of the structure functions
+  (`f2LO_isoscalarAverage`), and a
   nucleus made of unmodified free nucleons has isoscalar-corrected ratio one
   (`NuclearPdf.isoscalarCorrectedRatio_f2LO_eq_one`): the isospin asymmetry of the nucleus is
   removed by construction.
@@ -242,6 +244,14 @@ lemma structureFunctionRatio_eq_zero_of_eq_zero (h : F2N x Q2 = 0) :
     structureFunctionRatio nuc F2A F2N x Q2 = 0 := by
   rw [structureFunctionRatio_def, h, mul_zero, div_zero]
 
+/-- Where the nuclear structure function does not vanish, two references give the same
+structure-function ratio exactly when they agree at that point. -/
+lemma structureFunctionRatio_right_inj {G H : ℝ → ℝ → ℝ} (hA : F2A (x / nuc.massNumber) Q2 ≠ 0) :
+    structureFunctionRatio nuc F2A G x Q2 = structureFunctionRatio nuc F2A H x Q2 ↔
+      G x Q2 = H x Q2 := by
+  rw [structureFunctionRatio_def, structureFunctionRatio_def, div_eq_mul_inv (F2A _ Q2),
+    div_eq_mul_inv (F2A _ Q2), mul_right_inj' hA, inv_inj, mul_right_inj' (by simp)]
+
 /-! ### The isoscalar-corrected ratio -/
 
 /-- The *isoscalar-corrected ratio*: the structure-function ratio with the free-nucleon reference
@@ -265,50 +275,46 @@ lemma isoscalarCorrectedRatio_eq_div (nuc : Nucleus) (F2A F2p F2n : ℝ → ℝ 
     mul_div_cancel₀ _ (Nat.cast_ne_zero.2 nuc.massNumber_ne_zero)]
 
 /-- If the nucleus is isoscalar or the free proton and neutron structure functions agree at a
-point, there the isoscalar-corrected ratio is the ratio against the midpoint `(F₂^p + F₂^n) / 2` of
-the free-nucleon structure functions. -/
-lemma isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_of_isIsoscalar_or_eq
+point, there the isoscalar-corrected ratio is the ratio against the isoscalar average
+`(F₂^p + F₂^n) / 2` of the free-nucleon structure functions. -/
+lemma isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_of_isIsoscalar_or_eq
     {nuc : Nucleus} {F2A F2p F2n : ℝ → ℝ → ℝ} {x Q2 : ℝ}
     (h : nuc.IsIsoscalar ∨ F2p x Q2 = F2n x Q2) :
     isoscalarCorrectedRatio nuc F2A F2p F2n x Q2 =
-      structureFunctionRatio nuc F2A (midpoint ℝ F2n F2p) x Q2 := by
-  rw [isoscalarCorrectedRatio_def, structureFunctionRatio_def, structureFunctionRatio_def,
-    pi_nucleonAverage_apply, pi_nucleonAverage_apply, pi_midpoint_apply, pi_midpoint_apply,
-    nucleonAverage_eq_midpoint_iff.2 h]
+      structureFunctionRatio nuc F2A (isoscalarAverage F2p F2n) x Q2 := by
+  simp only [isoscalarCorrectedRatio_def, structureFunctionRatio_def, pi_nucleonAverage_apply,
+    pi_isoscalarAverage_apply, nucleonAverage_eq_isoscalarAverage_iff.2 h]
 
-/-- For an isoscalar nucleus the isoscalar-corrected ratio is the ratio against the midpoint
-`(F₂^p + F₂^n) / 2` of the free-nucleon structure functions. -/
-lemma isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_of_isIsoscalar {nuc : Nucleus}
-    (h : nuc.IsIsoscalar) (F2A F2p F2n : ℝ → ℝ → ℝ) (x Q2 : ℝ) :
+/-- For an isoscalar nucleus the isoscalar-corrected ratio is the ratio against the isoscalar
+average `(F₂^p + F₂^n) / 2` of the free-nucleon structure functions. -/
+lemma isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_of_isIsoscalar
+    {nuc : Nucleus} (h : nuc.IsIsoscalar) (F2A F2p F2n : ℝ → ℝ → ℝ) (x Q2 : ℝ) :
     isoscalarCorrectedRatio nuc F2A F2p F2n x Q2 =
-      structureFunctionRatio nuc F2A (midpoint ℝ F2n F2p) x Q2 :=
-  isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_of_isIsoscalar_or_eq (Or.inl h)
+      structureFunctionRatio nuc F2A (isoscalarAverage F2p F2n) x Q2 :=
+  isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_of_isIsoscalar_or_eq
+    (Or.inl h)
 
 /-- **When the isoscalar correction does nothing.** Where the nuclear structure function does not
-vanish, the isoscalar-corrected ratio equals the ratio against the midpoint
+vanish, the isoscalar-corrected ratio equals the ratio against the isoscalar average
 `(F₂^p + F₂^n) / 2` of the free-nucleon structure functions exactly when the nucleus is isoscalar
 or the free proton and neutron structure functions agree at that point. -/
-theorem isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_iff {nuc : Nucleus}
+theorem isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_iff {nuc : Nucleus}
     {F2A F2p F2n : ℝ → ℝ → ℝ} {x Q2 : ℝ} (hA : F2A (x / nuc.massNumber) Q2 ≠ 0) :
     isoscalarCorrectedRatio nuc F2A F2p F2n x Q2 =
-        structureFunctionRatio nuc F2A (midpoint ℝ F2n F2p) x Q2 ↔
+        structureFunctionRatio nuc F2A (isoscalarAverage F2p F2n) x Q2 ↔
       nuc.IsIsoscalar ∨ F2p x Q2 = F2n x Q2 := by
-  refine ⟨fun h => ?_,
-    isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_of_isIsoscalar_or_eq⟩
-  rw [isoscalarCorrectedRatio_def, structureFunctionRatio_def, structureFunctionRatio_def,
-    div_eq_mul_inv (F2A _ Q2), div_eq_mul_inv (F2A _ Q2), mul_right_inj' hA, inv_inj,
-    mul_right_inj' (Nat.cast_ne_zero.2 nuc.massNumber_ne_zero), pi_nucleonAverage_apply,
-    pi_nucleonAverage_apply, pi_midpoint_apply, pi_midpoint_apply] at h
-  exact nucleonAverage_eq_midpoint_iff.1 h
+  rw [isoscalarCorrectedRatio_def, structureFunctionRatio_right_inj hA, pi_nucleonAverage_apply,
+    pi_nucleonAverage_apply, pi_isoscalarAverage_apply, pi_isoscalarAverage_apply,
+    nucleonAverage_eq_isoscalarAverage_iff]
 
-/-- For lead-208 the isoscalar-corrected ratio differs from the ratio against the midpoint of the
-free-nucleon structure functions wherever the nuclear structure function does not vanish and the
-free proton and neutron structure functions differ. -/
+/-- For lead-208 the isoscalar-corrected ratio differs from the ratio against the isoscalar average
+of the free-nucleon structure functions wherever the nuclear structure function does not vanish and
+the free proton and neutron structure functions differ. -/
 theorem isoscalarCorrectedRatio_lead208_ne {F2A F2p F2n : ℝ → ℝ → ℝ} {x Q2 : ℝ}
     (hA : F2A (x / 208) Q2 ≠ 0) (hne : F2p x Q2 ≠ F2n x Q2) :
     isoscalarCorrectedRatio Nucleus.lead208 F2A F2p F2n x Q2 ≠
-      structureFunctionRatio Nucleus.lead208 F2A (midpoint ℝ F2n F2p) x Q2 := by
-  rw [Ne, isoscalarCorrectedRatio_eq_structureFunctionRatio_midpoint_iff
+      structureFunctionRatio Nucleus.lead208 F2A (isoscalarAverage F2p F2n) x Q2 := by
+  rw [Ne, isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_iff
     (by simpa using hA)]
   exact not_or.2 ⟨Nucleus.not_isIsoscalar_lead208, hne⟩
 
@@ -324,11 +330,11 @@ lemma f2LO_nucleonAverage (p n : Pdf Flavor) :
     f2LO e (nucleonAverage nuc p n) = nucleonAverage nuc (f2LO e p) (f2LO e n) := by
   rw [nucleonAverage_eq_lineMap, nucleonAverage_eq_lineMap, f2LO_lineMap]
 
-/-- At leading order the structure function of the isoscalar average is the midpoint of the
-structure functions, `F₂[(p + n) / 2] = (F₂[p] + F₂[n]) / 2`. -/
+/-- At leading order the structure function of the isoscalar average is the isoscalar average of
+the structure functions, `F₂[(p + n) / 2] = (F₂[p] + F₂[n]) / 2`. -/
 lemma f2LO_isoscalarAverage (p n : Pdf Flavor) :
-    f2LO e (isoscalarAverage p n) = midpoint ℝ (f2LO e n) (f2LO e p) := by
-  rw [isoscalarAverage_def, midpoint, midpoint, f2LO_lineMap]
+    f2LO e (isoscalarAverage p n) = isoscalarAverage (f2LO e p) (f2LO e n) := by
+  rw [isoscalarAverage_def, isoscalarAverage_def, midpoint, midpoint, f2LO_lineMap]
 
 end f2LO
 

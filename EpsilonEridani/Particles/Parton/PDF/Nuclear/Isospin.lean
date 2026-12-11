@@ -180,27 +180,6 @@ lemma nucleonAverage_proton (p n : M) : nucleonAverage Nucleus.proton p n = p :=
 lemma nucleonAverage_neutron (p n : M) : nucleonAverage Nucleus.neutron p n = n :=
   nucleonAverage_of_protonNumber_eq_zero Nucleus.neutron_protonNumber p n
 
-/-- For an isoscalar nucleus the nucleon average is the plain average `(p_i + n_i) / 2`. -/
-lemma nucleonAverage_apply_of_isIsoscalar {nuc : Nucleus} (h : nuc.IsIsoscalar)
-    (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
-    nucleonAverage nuc p n i x Q2 = (p i x Q2 + n i x Q2) / 2 := by
-  have hZN := (nuc.isIsoscalar_iff_protonNumber_eq_neutronNumber).1 h
-  have hA : (nuc.massNumber : ℝ) = 2 * nuc.protonNumber := by
-    exact_mod_cast (nuc.isIsoscalar_def.1 h).symm
-  have hZ : (nuc.protonNumber : ℝ) ≠ 0 := by
-    intro hZ0
-    simp [hZ0] at hA
-  rw [nucleonAverage_apply, ← hZN, hA]
-  field_simp
-
-/-- The nucleon average is the midpoint of `n` and `p` exactly when the nucleus is isoscalar or
-`p = n`. -/
-lemma nucleonAverage_eq_midpoint_iff {nuc : Nucleus} {p n : M} :
-    nucleonAverage nuc p n = midpoint ℝ n p ↔ nuc.IsIsoscalar ∨ p = n := by
-  rw [nucleonAverage_eq_lineMap, midpoint, AffineMap.lineMap_eq_lineMap_iff, invOf_eq_inv,
-    ← nuc.isIsoscalar_iff_cast_protonNumber_div_cast_massNumber_eq_inv_two, eq_comm (a := n),
-    or_comm]
-
 /-- Relabelling the partons commutes with taking the nucleon average. -/
 @[simp]
 lemma comap_nucleonAverage {κ : Type} (σ : κ → Flavor) (nuc : Nucleus) (p n : Pdf Flavor) :
@@ -208,25 +187,52 @@ lemma comap_nucleonAverage {κ : Type} (σ : κ → Flavor) (nuc : Nucleus) (p n
   funext k x Q2
   simp only [comap_apply, nucleonAverage_apply]
 
-/-- The *isoscalar average* `(p + n) / 2` of free-proton densities `p` and free-neutron
-densities `n`: the per-nucleon densities of a free isoscalar nucleon pair. It is the `midpoint` of
-the segment from `n` to `p`, and the nucleon average of every isoscalar nucleus
+/-- The *isoscalar average* `(p + n) / 2` of `p` and `n`: for free-proton densities `p` and
+free-neutron densities `n`, the per-nucleon densities of a free isoscalar nucleon pair. It is the
+`midpoint` of the segment from `n` to `p`, in any real vector space, so it also averages structure
+functions, and it is the nucleon average of every isoscalar nucleus
 (`nucleonAverage_eq_isoscalarAverage`). -/
-def isoscalarAverage (p n : Pdf Flavor) : Pdf Flavor :=
+def isoscalarAverage (p n : M) : M :=
   midpoint ℝ n p
 
-lemma isoscalarAverage_def (p n : Pdf Flavor) : isoscalarAverage p n = midpoint ℝ n p :=
+lemma isoscalarAverage_def (p n : M) : isoscalarAverage p n = midpoint ℝ n p :=
   (rfl)
 
+/-- The isoscalar average of functions is taken pointwise. -/
+lemma pi_isoscalarAverage_apply {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module ℝ (M i)] (p n : ∀ i, M i) (i : ι) :
+    isoscalarAverage p n i = isoscalarAverage (p i) (n i) :=
+  pi_midpoint_apply n p i
+
+/-- The isoscalar average of two real numbers is `(a + b) / 2`. -/
+lemma isoscalarAverage_eq_div (a b : ℝ) : isoscalarAverage a b = (a + b) / 2 := by
+  rw [isoscalarAverage_def, midpoint_eq_add_div_two, add_comm]
+
+/-- The isoscalar average is `(p_i + n_i) / 2` at each parton, momentum fraction and scale. -/
 @[simp]
 lemma isoscalarAverage_apply (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
     isoscalarAverage p n i x Q2 = (p i x Q2 + n i x Q2) / 2 := by
-  simp only [isoscalarAverage_def, pi_midpoint_apply, midpoint_eq_add_div_two, add_comm]
+  rw [pi_isoscalarAverage_apply, pi_isoscalarAverage_apply, pi_isoscalarAverage_apply,
+    isoscalarAverage_eq_div]
+
+/-- The nucleon average is the isoscalar average exactly when the nucleus is isoscalar or
+`p = n`. -/
+lemma nucleonAverage_eq_isoscalarAverage_iff {nuc : Nucleus} {p n : M} :
+    nucleonAverage nuc p n = isoscalarAverage p n ↔ nuc.IsIsoscalar ∨ p = n := by
+  rw [nucleonAverage_eq_lineMap, isoscalarAverage_def, midpoint, AffineMap.lineMap_eq_lineMap_iff,
+    invOf_eq_inv, ← nuc.isIsoscalar_iff_cast_protonNumber_div_cast_massNumber_eq_inv_two,
+    eq_comm (a := n), or_comm]
 
 /-- The nucleon average of an isoscalar nucleus is the isoscalar average. -/
-lemma nucleonAverage_eq_isoscalarAverage {nuc : Nucleus} (h : nuc.IsIsoscalar)
-    (p n : Pdf Flavor) : nucleonAverage nuc p n = isoscalarAverage p n :=
-  nucleonAverage_eq_midpoint_iff.2 (Or.inl h)
+lemma nucleonAverage_eq_isoscalarAverage {nuc : Nucleus} (h : nuc.IsIsoscalar) (p n : M) :
+    nucleonAverage nuc p n = isoscalarAverage p n :=
+  nucleonAverage_eq_isoscalarAverage_iff.2 (Or.inl h)
+
+/-- For an isoscalar nucleus the nucleon average is the plain average `(p_i + n_i) / 2`. -/
+lemma nucleonAverage_apply_of_isIsoscalar {nuc : Nucleus} (h : nuc.IsIsoscalar)
+    (p n : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
+    nucleonAverage nuc p n i x Q2 = (p i x Q2 + n i x Q2) / 2 := by
+  rw [nucleonAverage_eq_isoscalarAverage h, isoscalarAverage_apply]
 
 /-- Relabelling the partons commutes with taking the isoscalar average. -/
 @[simp]
