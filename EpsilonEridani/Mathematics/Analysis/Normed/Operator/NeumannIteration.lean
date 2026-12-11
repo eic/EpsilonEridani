@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Topology.MetricSpace.Contracting
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Analysis.Normed.Operator.Basic
+import EpsilonEridani.Mathematics.Analysis.Normed.Ring.Basic
 
 /-!
 # The Neumann iteration for an equation of the second kind
@@ -144,12 +145,6 @@ theorem neumannIterate_succ_sub (n : ℕ) :
   rw [neumannIterate_eq_sum, neumannIterate_eq_sum, Finset.sum_range_succ]
   abel
 
-/-- The operator-norm bound `‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1)` from `‖C‖ ≤ q`. -/
-private theorem norm_neg_pow_succ_le {q : ℝ} (hC : ‖C‖ ≤ q) (n : ℕ) :
-    ‖(-C) ^ (n + 1)‖ ≤ q ^ (n + 1) :=
-  (norm_pow_le' (-C) n.succ_pos).trans
-    (pow_le_pow_left₀ (norm_nonneg _) ((norm_neg C).trans_le hC) _)
-
 variable (y) in
 /-- The geometric bound on successive Neumann iterates: if `‖C‖ ≤ q`, then
 `‖C.neumannIterate y (n + 1) - C.neumannIterate y n‖ ≤ q ^ (n + 1) * ‖y‖`. This needs neither a
@@ -158,7 +153,8 @@ theorem norm_neumannIterate_succ_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (n : ℕ)
     ‖C.neumannIterate y (n + 1) - C.neumannIterate y n‖ ≤ q ^ (n + 1) * ‖y‖ := by
   rw [neumannIterate_succ_sub]
   exact (le_opNorm _ _).trans
-    (mul_le_mul_of_nonneg_right (norm_neg_pow_succ_le hC n) (norm_nonneg _))
+    (mul_le_mul_of_nonneg_right
+      (norm_pow_le_pow_of_norm_le ((norm_neg C).trans_le hC) n.succ_pos) (norm_nonneg _))
 
 variable (y) in
 /-- If `‖C‖ < 1`, the step map `x ↦ y - C x` of the Neumann iteration is a contraction with
@@ -186,7 +182,8 @@ theorem norm_neumannIterate_sub_le {q : ℝ} (hC : ‖C‖ ≤ q) (hq : q < 1) {
   rw [neumannIterate_sub_eq hx, norm_neg]
   calc ‖((-C) ^ (n + 1)) x‖ ≤ ‖(-C) ^ (n + 1)‖ * ‖x‖ := le_opNorm _ _
     _ ≤ q ^ (n + 1) * (‖y‖ / (1 - q)) :=
-      mul_le_mul (norm_neg_pow_succ_le hC n) (norm_le_div_of_add_apply_eq hC hq hx)
+      mul_le_mul (norm_pow_le_pow_of_norm_le ((norm_neg C).trans_le hC) n.succ_pos)
+        (norm_le_div_of_add_apply_eq hC hq hx)
         (norm_nonneg _) (by positivity)
     _ = q ^ (n + 1) / (1 - q) * ‖y‖ := by ring
 
