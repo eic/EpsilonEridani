@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Nuclei.Density.Basic
+public import EpsilonEridani.Particles.Nuclei.Radius
 public import Physlib.SpaceAndTime.Space.Slice
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
@@ -34,7 +35,7 @@ thickness `T_A(0) = 3A / (2π R²)`.
 
 The `A^{1/3}` growth of nuclear thickness is not a law but a consequence of a geometric
 hypothesis on the radius, `R_A = r₀ A^{1/3}`; that hypothesis is the predicate
-`RadiusCubeRootScaling` (in `EpsilonEridani.Particles.Nuclei.Density.Basic`), and under it the
+`RadiusCubeRootScaling` (in `EpsilonEridani.Particles.Nuclei.Radius`), and under it the
 hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
 
 ## Main definitions
@@ -48,11 +49,11 @@ hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
 * `Nucleus.DensityProfile.integrable_thickness`: the thickness function is integrable over the
   transverse plane.
 * `Nucleus.DensityProfile.integral_thickness`: `∫ T_A(b) d²b = A`.
-* `Nucleus.DensityProfile.thickness_hardSphere`: the closed form of the hard-sphere thickness,
-  and `thickness_hardSphere_eq_zero_of_ge`: it vanishes for `R ≤ ‖b‖`.
-* `Nucleus.DensityProfile.thickness_hardSphere_zero`: the hard-sphere central thickness
+* `Nucleus.DensityProfile.hardSphere_thickness`: the closed form of the hard-sphere thickness,
+  and `hardSphere_thickness_eq_zero_of_ge`: it vanishes for `R ≤ ‖b‖`.
+* `Nucleus.DensityProfile.hardSphere_thickness_zero`: the hard-sphere central thickness
   `3A / (2π R²)`.
-* `Nucleus.DensityProfile.thickness_hardSphere_zero_of_radiusCubeRootScaling`: under cube-root
+* `Nucleus.DensityProfile.hardSphere_thickness_zero_of_radiusCubeRootScaling`: under cube-root
   radius scaling, the hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
 
 ## References
@@ -106,7 +107,7 @@ theorem integral_thickness : ∫ b, ρ.thickness b = nuc.massNumber := by
 /-- The thickness function of the hard sphere of radius `R`:
 `T_A(b) = (3A / 2π R³) √(R² - ‖b‖²)`. The square root vanishes for `‖b‖ ≥ R`, so this single
 formula covers both the chord through the sphere and the lines that miss it. -/
-theorem thickness_hardSphere (R : ℝ) (hR : 0 < R) (b : Space 2) :
+theorem hardSphere_thickness (R : ℝ) (hR : 0 < R) (b : Space 2) :
     (hardSphere nuc R hR).thickness b =
       3 * nuc.massNumber / (2 * π * R ^ 3) * √(R ^ 2 - ‖b‖ ^ 2) := by
   simp only [thickness_def, hardSphere_density_apply, hardSphereDensity_def]
@@ -130,20 +131,19 @@ theorem thickness_hardSphere (R : ℝ) (hR : 0 < R) (b : Space 2) :
     simp [hmiss, sqrt_eq_zero'.2 hneg]
 
 /-- The hard-sphere thickness vanishes on lines that miss or touch the sphere, `R ≤ ‖b‖`. -/
-theorem thickness_hardSphere_eq_zero_of_ge (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R ≤ ‖b‖) :
+theorem hardSphere_thickness_eq_zero_of_ge (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R ≤ ‖b‖) :
     (hardSphere nuc R hR).thickness b = 0 := by
-  rw [thickness_hardSphere, sqrt_eq_zero'.2 (by nlinarith), mul_zero]
+  rw [hardSphere_thickness, sqrt_eq_zero'.2 (by nlinarith), mul_zero]
 
 /-- The central thickness of the hard sphere of radius `R`, `T_A(0) = 3A / (2π R²)`. -/
-theorem thickness_hardSphere_zero (R : ℝ) (hR : 0 < R) :
+theorem hardSphere_thickness_zero (R : ℝ) (hR : 0 < R) :
     (hardSphere nuc R hR).thickness 0 = 3 * nuc.massNumber / (2 * π * R ^ 2) := by
-  rw [thickness_hardSphere]
-  simp [sqrt_sq hR.le]
+  rw [hardSphere_thickness, norm_zero, zero_pow two_ne_zero, sub_zero, sqrt_sq hR.le]
   field_simp
 
 /-- Under cube-root radius scaling `R_A = r₀ A^{1/3}`, the central thickness of the hard sphere
 grows as the cube root of the mass number: `T_A(0) = (3 / 2π r₀²) A^{1/3}`. -/
-theorem thickness_hardSphere_zero_of_radiusCubeRootScaling {radius : Nucleus → ℝ} {r₀ : ℝ}
+theorem hardSphere_thickness_zero_of_radiusCubeRootScaling {radius : Nucleus → ℝ} {r₀ : ℝ}
     (h : RadiusCubeRootScaling radius r₀) (nuc : Nucleus) (hR : 0 < radius nuc) :
     (hardSphere nuc (radius nuc) hR).thickness 0 =
       3 / (2 * π * r₀ ^ 2) * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) := by
@@ -158,7 +158,7 @@ theorem thickness_hardSphere_zero_of_radiusCubeRootScaling {radius : Nucleus →
   have hr₀ : r₀ ≠ 0 := by
     rintro rfl
     simp [hrad] at hR
-  rw [thickness_hardSphere_zero, hrad, hT, hA]
+  rw [hardSphere_thickness_zero, hrad, hT, hA]
   field_simp
 
 end Nucleus.DensityProfile

@@ -56,8 +56,6 @@ All declarations live in the namespace `EpsilonEridani.Particles.Nuclei`.
   to `m`.
 * `Nucleus.DensityProfile.hardSphere`, `gaussian`, `woodsSaxon`: the bundled profiles of a
   nucleus.
-* `RadiusCubeRootScaling radius r₀`: the hypothesis that the nuclear radius assignment `radius`
-  is `r₀ A^{1/3}` for every nucleus.
 
 ## Main statements
 
@@ -373,37 +371,6 @@ lemma woodsSaxon_density_apply (R a : ℝ) (ha : 0 < a) (x : Space) :
       woodsSaxonDensity (woodsSaxonCentralDensity nuc.massNumber R a) R a ‖x‖ := (rfl)
 
 end Nucleus.DensityProfile
-
-/-! ### Cube-root scaling of the nuclear radius -/
-
-/-- The hypothesis that a nuclear radius assignment scales as the cube root of the mass number,
-`R_A = r₀ A^{1/3}` for every nucleus, with a fixed length `r₀`. It is a geometric hypothesis on
-`radius`, expressing a mass-number-independent interior density, not a law; every `A^{1/3}`
-derived from it carries it. -/
-def RadiusCubeRootScaling (radius : Nucleus → ℝ) (r₀ : ℝ) : Prop :=
-  ∀ nuc : Nucleus, radius nuc = r₀ * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ)
-
-lemma radiusCubeRootScaling_def (radius : Nucleus → ℝ) (r₀ : ℝ) :
-    RadiusCubeRootScaling radius r₀ ↔
-      ∀ nuc : Nucleus, radius nuc = r₀ * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) :=
-  Iff.rfl
-
-namespace RadiusCubeRootScaling
-
-variable {radius : Nucleus → ℝ} {r₀ : ℝ}
-
-/-- Under cube-root scaling, the radius of each nucleus is `r₀ A^{1/3}`. -/
-theorem eq (h : RadiusCubeRootScaling radius r₀) (nuc : Nucleus) :
-    radius nuc = r₀ * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) :=
-  h nuc
-
-/-- Under cube-root scaling with a positive length `r₀`, every nuclear radius is positive. -/
-theorem pos (h : RadiusCubeRootScaling radius r₀) (hr₀ : 0 < r₀) (nuc : Nucleus) :
-    0 < radius nuc := by
-  rw [h.eq nuc]
-  exact mul_pos hr₀ (Real.rpow_pos_of_pos nuc.cast_massNumber_pos _)
-
-end RadiusCubeRootScaling
 
 end Nuclei
 end Particles
