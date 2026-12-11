@@ -40,7 +40,7 @@ given explicitly by `ElectromagneticFormFactor.diracOfSachs` and
 `ElectromagneticFormFactor.pauliOfSachs` (`ElectromagneticFormFactor.inv_sachsMatrix_mulVec`). For
 `M ≠ 0` it degenerates exactly at the timelike point `t = 4M²`
 (`ElectromagneticFormFactor.det_sachsMatrix_eq_zero_iff`), where `G_E = G_M`
-(`ElectromagneticFormFactor.sachsElectric_four_mul_sq`).
+(`ElectromagneticFormFactor.sachsElectric_four_mul_sq_eq_sachsMagnetic`).
 
 ## Radii
 
@@ -141,7 +141,7 @@ theorem det_sachsMatrix_eq_zero_iff {M : ℝ} (hM : M ≠ 0) (t : ℝ) :
 
 /-- At the degenerate point `t = 4M²` the two Sachs form factors coincide, so they carry only the
 sum `F₁ + F₂` there. -/
-theorem sachsElectric_four_mul_sq {M : ℝ} (hM : M ≠ 0) :
+theorem sachsElectric_four_mul_sq_eq_sachsMagnetic {M : ℝ} (hM : M ≠ 0) :
     sachsElectric M F₁ F₂ (4 * M ^ 2) = sachsMagnetic F₁ F₂ (4 * M ^ 2) := by
   have h4 : 4 * M ^ 2 ≠ 0 := by positivity
   rw [sachsElectric_apply, sachsMagnetic_apply, div_self h4, one_mul]
@@ -238,7 +238,7 @@ theorem hasDerivWithinAt_sachsMagnetic {s : Set ℝ} {x F₁' F₂' : ℝ}
 
 /-- The slope at zero of the Sachs electric form factor within a set `s` is the slope of the Dirac
 form factor plus `F₂(0) / (4M²)`. Only continuity of the Pauli form factor at zero is needed. -/
-theorem hasDerivWithinAt_sachsElectric {s : Set ℝ} {F₁' : ℝ}
+theorem hasDerivWithinAt_sachsElectric_zero {s : Set ℝ} {F₁' : ℝ}
     (h₁ : HasDerivWithinAt F₁ F₁' s 0) (h₂ : ContinuousWithinAt F₂ s 0) :
     HasDerivWithinAt (sachsElectric M F₁ F₂) (F₁' + F₂ 0 / (4 * M ^ 2)) s 0 := by
   have hE : sachsElectric M F₁ F₂ = F₁ + fun y => 1 / (4 * M ^ 2) * (y - 0) • F₂ y := by
@@ -257,7 +257,7 @@ continuity of the Pauli form factor at zero is needed. -/
 theorem chargeRadiusSq_sachsElectric (h₁ : DifferentiableWithinAt ℝ F₁ (Iic 0) 0)
     (h₂ : ContinuousWithinAt F₂ (Iic 0) 0) :
     chargeRadiusSq (sachsElectric M F₁ F₂) = chargeRadiusSq F₁ + 3 * F₂ 0 / (2 * M ^ 2) := by
-  rw [chargeRadiusSq_eq (hasDerivWithinAt_sachsElectric h₁.hasDerivWithinAt h₂),
+  rw [chargeRadiusSq_eq (hasDerivWithinAt_sachsElectric_zero h₁.hasDerivWithinAt h₂),
     chargeRadiusSq_eq h₁.hasDerivWithinAt]
   ring
 
