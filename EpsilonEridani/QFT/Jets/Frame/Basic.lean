@@ -353,7 +353,7 @@ theorem cosAngle_spatialPart_right (a b : V) :
 theorem cosAngle_comm (hg : g.IsSymm) (a b : V) : F.cosAngle a b = F.cosAngle b a := by
   rw [cosAngle_def, cosAngle_def, hg.eq, mul_comm]
 
-/-- A momentum of nonzero spatial norm makes angle zero with itself. -/
+/-- For a momentum of nonzero spatial norm, the cosine of its opening angle with itself is `1`. -/
 theorem cosAngle_self {p : V} (hp : F.spatialNorm p ≠ 0) : F.cosAngle p p = 1 := by
   have hpos : 0 < -g (F.spatialPart p) (F.spatialPart p) :=
     neg_pos.mpr ((F.spatialNorm_pos_iff p).mp ((F.spatialNorm_nonneg p).lt_of_ne' hp))
