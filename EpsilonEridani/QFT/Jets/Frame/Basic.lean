@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 
 /-!
 # Reference frames: energy, spatial part and opening angle
@@ -36,22 +37,29 @@ measures rest. A massive pseudojet, such as the `E`-scheme sum of two massless m
 satisfy it, which is why the massless hypotheses are stated; for it the general formula for
 `cos θ_ab` above applies.
 
-No signature hypothesis on `g` is imposed. The names "magnitude" and "opening angle" are justified
-when `g` is negative definite on the `g`-orthogonal complement of `n`, as for a Minkowski form;
-without that hypothesis `spatialNorm` and `cosAngle` are just the stated formulas.
+No signature hypothesis on `g` is imposed in the definitions. The names "magnitude" and "opening
+angle" are justified when `g` is negative definite on the `g`-orthogonal complement of `n`, as for
+a Minkowski form; mere nonpositivity would not do, since a form that vanishes on the spatial
+parts makes `spatialNorm` `0` and `angle` `π/2` for every pair, collinear pairs included. The
+Cauchy–Schwarz inequality `|g a_s b_s| ≤ |a_s| |b_s|` and its consequences, the bound
+`|cos θ_ab| ≤ 1` and the fact that the **opening angle** `θ_ab = arccos (cos θ_ab)` has cosine
+`cos θ_ab`, need only `g` symmetric and nonpositive on the complement, the hypotheses `hg` and
+`hs` of `Frame.abs_apply_spatialPart_le`, `Frame.abs_cosAngle_le_one` and `Frame.cos_angle`.
+Without any such hypothesis `spatialNorm`, `cosAngle` and `angle` are just the stated formulas.
 
 ## Main definitions
 
 * `EpsilonEridani.QFT.Jets.Frame g`: a reference vector `n` with `0 < g n n` (timelike in the
   signature `(+,-,-,-)`) for the bilinear form `g`.
 * `Frame.energy`, `Frame.spatialPart`: the energy functional and the spatial projection of a frame.
-* `Frame.spatialNorm`, `Frame.cosAngle`: the magnitude of the spatial part and the cosine of the
-  opening angle between two momenta.
+* `Frame.spatialNorm`, `Frame.cosAngle`, `Frame.angle`: the magnitude of the spatial part, and the
+  cosine of the opening angle and the opening angle between two momenta.
 
 The frame vector is data only up to positive rescaling: `Frame.energy_eq_of_n_eq_smul_of_pos`,
-`Frame.spatialPart_eq_of_n_eq_smul`, `Frame.spatialNorm_eq_of_n_eq_smul` and
-`Frame.cosAngle_eq_of_n_eq_smul` show that all four are unchanged when `n` is replaced by `c • n`
-with `0 < c`; the last three hold for any `c` such that `c • n` is again a frame.
+`Frame.spatialPart_eq_of_n_eq_smul`, `Frame.spatialNorm_eq_of_n_eq_smul`,
+`Frame.cosAngle_eq_of_n_eq_smul` and `Frame.angle_eq_of_n_eq_smul` show that all five are
+unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for any `c` such that
+`c • n` is again a frame.
 
 ## Main statements
 
@@ -71,6 +79,15 @@ with `0 < c`; the last three hold for any `c` such that `c • n` is again a fra
 * `Frame.cosAngle_eq_energy_mul_sub_div`: `cos θ_ab = (E(a) E(b) - g a b) / (|a_s| |b_s|)`.
 * `Frame.one_sub_cosAngle_of_massless`: `1 - cos θ_ab = g a b / (E(a) E(b))` for massless `a`, `b`
   with `0 < E(a) E(b)`.
+* `Frame.abs_apply_spatialPart_le`, `Frame.abs_cosAngle_le_one`, `Frame.cos_angle`: for a symmetric
+  `g` nonpositive on spatial momenta, the Cauchy–Schwarz inequality for spatial parts, the bound
+  `|cos θ_ab| ≤ 1`, and `cos θ_ab` as the cosine of the opening angle.
+* `Frame.continuousAt_cosAngle`, `Frame.continuousAt_angle`: on a finite-dimensional momentum space
+  the opening angle is continuous in the pair wherever both spatial norms are nonzero.
+* `Frame.angle_eq_zero_iff_cosAngle_eq_one`: for a symmetric `g` nonpositive on spatial momenta,
+  the opening angle vanishes exactly when `cos θ_ab = 1`.
+* `Frame.tendsto_energy_smul_nhdsGT_zero`: a momentum of nonzero energy softened along its own
+  direction has energy tending to zero through nonzero values.
 
 A concrete frame, the rest frame of the `+--` Minkowski form, is in
 `EpsilonEridani.QFT.Jets.Frame.Witness`.
@@ -128,6 +145,17 @@ theorem energy_n_pos : 0 < F.energy F.n := by
 /-- A momentum carries no energy exactly when it is `g`-orthogonal to the frame vector. -/
 theorem energy_eq_zero_iff {p : V} : F.energy p = 0 ↔ g p F.n = 0 := by
   rw [energy_apply, div_eq_zero_iff, or_iff_left (Real.sqrt_pos.mpr F.timelike).ne']
+
+open Filter Topology in
+/-- A momentum of nonzero energy softened along its own direction, `c • a` with `c → 0⁺`, has
+energy tending to zero through nonzero values. -/
+theorem tendsto_energy_smul_nhdsGT_zero {a : V} (ha : F.energy a ≠ 0) :
+    Tendsto (fun c : ℝ => F.energy (c • a)) (𝓝[>] 0) (𝓝[≠] 0) := by
+  simp_rw [map_smul, smul_eq_mul]
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · simpa using (tendsto_id.mul_const (F.energy a)).mono_left (nhdsWithin_le_nhds (a := (0 : ℝ)))
+  · filter_upwards [self_mem_nhdsWithin] with c (hc : 0 < c)
+    exact mul_ne_zero hc.ne' ha
 
 /-- The frame vector is nonzero. -/
 theorem n_ne_zero : F.n ≠ 0 :=
@@ -260,15 +288,32 @@ theorem spatialNorm_eq_sqrt_energy_sq_sub (hg : g.IsSymm) (p : V) :
   congr 1
   ring
 
+/-- With the canonical topology on the momentum space, the energy is continuous. -/
+theorem continuous_energy [TopologicalSpace V] [IsModuleTopology ℝ V] : Continuous F.energy :=
+  IsModuleTopology.continuous_of_linearMap F.energy
+
+/-- With the canonical topology on the momentum space, the spatial projection is continuous. -/
+theorem continuous_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V] :
+    Continuous F.spatialPart :=
+  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
+  IsModuleTopology.continuous_of_linearMap F.spatialPart
+
+/-- On a finite-dimensional momentum space with its canonical topology, the pairing
+`g (a_s, b_s)` of spatial parts is continuous in the pair `(a, b)`. -/
+theorem continuous_apply_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V]
+    [Module.Finite ℝ V] : Continuous fun x : V × V => g (F.spatialPart x.1) (F.spatialPart x.2) :=
+  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
+  (IsModuleTopology.continuous_bilinear_of_finite_left g).comp
+    ((F.continuous_spatialPart.comp continuous_fst).prodMk
+      (F.continuous_spatialPart.comp continuous_snd))
+
 /-- On a finite-dimensional momentum space with its canonical topology, the spatial norm is
 continuous. -/
 theorem continuous_spatialNorm [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V] :
     Continuous F.spatialNorm := by
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
-  have hs := IsModuleTopology.continuous_of_linearMap F.spatialPart
   rw [funext F.spatialNorm_def]
   exact Real.continuous_sqrt.comp
-    ((IsModuleTopology.continuous_bilinear_of_finite_left g).comp (hs.prodMk hs)).neg
+    (F.continuous_apply_spatialPart.comp (continuous_id.prodMk continuous_id)).neg
 
 /-- A massless momentum has spatial norm equal to the absolute value of its energy. -/
 theorem spatialNorm_eq_abs_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p p = 0) :
@@ -294,12 +339,12 @@ theorem cosAngle_def (a b : V) :
     F.cosAngle a b = -g (F.spatialPart a) (F.spatialPart b) / (F.spatialNorm a * F.spatialNorm b) :=
   (rfl)
 
-/-- The opening angle only sees the spatial part of its first argument. -/
+/-- The cosine of the opening angle only sees the spatial part of its first argument. -/
 @[simp]
 theorem cosAngle_spatialPart_left (a b : V) : F.cosAngle (F.spatialPart a) b = F.cosAngle a b := by
   simp [cosAngle_def]
 
-/-- The opening angle only sees the spatial part of its second argument. -/
+/-- The cosine of the opening angle only sees the spatial part of its second argument. -/
 @[simp]
 theorem cosAngle_spatialPart_right (a b : V) :
     F.cosAngle a (F.spatialPart b) = F.cosAngle a b := by
@@ -308,7 +353,7 @@ theorem cosAngle_spatialPart_right (a b : V) :
 theorem cosAngle_comm (hg : g.IsSymm) (a b : V) : F.cosAngle a b = F.cosAngle b a := by
   rw [cosAngle_def, cosAngle_def, hg.eq, mul_comm]
 
-/-- A momentum of nonzero spatial norm makes angle zero with itself. -/
+/-- For a momentum of nonzero spatial norm, the cosine of its opening angle with itself is `1`. -/
 theorem cosAngle_self {p : V} (hp : F.spatialNorm p ≠ 0) : F.cosAngle p p = 1 := by
   have hpos : 0 < -g (F.spatialPart p) (F.spatialPart p) :=
     neg_pos.mpr ((F.spatialNorm_pos_iff p).mp ((F.spatialNorm_nonneg p).lt_of_ne' hp))
@@ -351,6 +396,123 @@ theorem one_sub_cosAngle_of_massless (hg : g.IsSymm) {a b : V} (ha : g a a = 0)
     F.spatialNorm_eq_abs_energy_of_massless hg hb, ← abs_mul, abs_of_pos hE, sub_div,
     div_self hE.ne', sub_sub_cancel]
 
+/-- The **Cauchy–Schwarz inequality** for spatial parts, `|g a_s b_s| ≤ |a_s| |b_s|`, for a
+symmetric `g` that is nonpositive on spatial momenta, as a Minkowski form is. -/
+theorem abs_apply_spatialPart_le (hg : g.IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
+    |g (F.spatialPart a) (F.spatialPart b)| ≤ F.spatialNorm a * F.spatialNorm b := by
+  -- `-g` restricted to spatial parts is a positive semidefinite symmetric form.
+  let B : Bilin V := -g.compl₁₂ F.spatialPart F.spatialPart
+  have hB (x y : V) : B x y = -g (F.spatialPart x) (F.spatialPart y) := by simp [B]
+  have hBs : LinearMap.IsSymm B := LinearMap.isSymm_def.2 fun x y => by
+    rw [RingHom.id_apply, hB, hB, LinearMap.BilinForm.isSymm_def.1 hg]
+  have h := B.apply_sq_le_of_symm (fun x => by rw [hB]; exact neg_nonneg.2 (hs x)) hBs a b
+  rw [hB, hB, hB, neg_sq] at h
+  rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs a))]
+  exact Real.abs_le_sqrt h
+
+/-- For a symmetric `g` that is nonpositive on spatial momenta, `cos θ_ab` lies in `[-1, 1]`. -/
+theorem abs_cosAngle_le_one (hg : g.IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) : |F.cosAngle a b| ≤ 1 := by
+  have hn := mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b)
+  rw [cosAngle_def, abs_div, abs_neg, abs_of_nonneg hn]
+  exact div_le_one_of_le₀ (F.abs_apply_spatialPart_le hg hs a b) hn
+
+theorem cosAngle_le_one (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+    (a b : V) : F.cosAngle a b ≤ 1 :=
+  (abs_le.1 (F.abs_cosAngle_le_one hg hs a b)).2
+
+theorem neg_one_le_cosAngle (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+    (a b : V) : -1 ≤ F.cosAngle a b :=
+  (abs_le.1 (F.abs_cosAngle_le_one hg hs a b)).1
+
+/-- On a finite-dimensional momentum space with its canonical topology, `cos θ_ab` is continuous
+in the pair `(a, b)` wherever both spatial norms are nonzero. -/
+theorem continuousAt_cosAngle [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V]
+    {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
+    ContinuousAt (fun x : V × V => F.cosAngle x.1 x.2) (a, b) := by
+  have hden : Continuous fun x : V × V => F.spatialNorm x.1 * F.spatialNorm x.2 :=
+    (F.continuous_spatialNorm.comp continuous_fst).mul
+      (F.continuous_spatialNorm.comp continuous_snd)
+  simp_rw [cosAngle_def]
+  exact F.continuous_apply_spatialPart.neg.continuousAt.div hden.continuousAt (mul_ne_zero ha hb)
+
+/-! ### The opening angle -/
+
+/-- The opening angle `θ_ab = arccos (cos θ_ab)` between two momenta in the frame, in `[0, π]`.
+When `cos θ_ab` lies in `[-1, 1]` (`Frame.abs_cosAngle_le_one`) its cosine is `cos θ_ab`
+(`Frame.cos_angle`). -/
+def angle (a b : V) : ℝ :=
+  Real.arccos (F.cosAngle a b)
+
+theorem angle_def (a b : V) : F.angle a b = Real.arccos (F.cosAngle a b) :=
+  (rfl)
+
+@[simp]
+theorem angle_nonneg (a b : V) : 0 ≤ F.angle a b :=
+  Real.arccos_nonneg _
+
+theorem angle_le_pi (a b : V) : F.angle a b ≤ Real.pi :=
+  Real.arccos_le_pi _
+
+/-- For a symmetric `g` nonpositive on spatial momenta, the cosine of the opening angle
+`Frame.angle a b` is `Frame.cosAngle a b`. -/
+theorem cos_angle (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+    (a b : V) : Real.cos (F.angle a b) = F.cosAngle a b :=
+  Real.cos_arccos (F.neg_one_le_cosAngle hg hs a b) (F.cosAngle_le_one hg hs a b)
+
+theorem angle_comm (hg : g.IsSymm) (a b : V) : F.angle a b = F.angle b a := by
+  rw [angle_def, angle_def, F.cosAngle_comm hg]
+
+@[simp]
+theorem angle_spatialPart_left (a b : V) : F.angle (F.spatialPart a) b = F.angle a b := by
+  rw [angle_def, angle_def, cosAngle_spatialPart_left]
+
+@[simp]
+theorem angle_spatialPart_right (a b : V) : F.angle a (F.spatialPart b) = F.angle a b := by
+  rw [angle_def, angle_def, cosAngle_spatialPart_right]
+
+/-- Reversing a momentum replaces the opening angle by its supplement. -/
+@[simp]
+theorem angle_neg_left (a b : V) : F.angle (-a) b = Real.pi - F.angle a b := by
+  rw [angle_def, angle_def, cosAngle_neg_left, Real.arccos_neg]
+
+/-- Reversing a momentum replaces the opening angle by its supplement. -/
+@[simp]
+theorem angle_neg_right (a b : V) : F.angle a (-b) = Real.pi - F.angle a b := by
+  rw [angle_def, angle_def, cosAngle_neg_right, Real.arccos_neg]
+
+theorem angle_eq_zero_iff {a b : V} : F.angle a b = 0 ↔ 1 ≤ F.cosAngle a b := by
+  rw [angle_def, Real.arccos_eq_zero]
+
+/-- For a symmetric `g` nonpositive on spatial momenta, the opening angle vanishes exactly when
+`cos θ_ab = 1`. -/
+theorem angle_eq_zero_iff_cosAngle_eq_one (hg : g.IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {a b : V} :
+    F.angle a b = 0 ↔ F.cosAngle a b = 1 := by
+  rw [angle_eq_zero_iff, le_antisymm_iff, and_iff_right (F.cosAngle_le_one hg hs a b)]
+
+/-- A momentum of nonzero spatial norm makes angle zero with itself. -/
+theorem angle_self {p : V} (hp : F.spatialNorm p ≠ 0) : F.angle p p = 0 := by
+  rw [angle_def, F.cosAngle_self hp, Real.arccos_one]
+
+/-- Rescaling a momentum by a positive factor does not change the opening angle. -/
+theorem angle_smul_left_of_pos {c : ℝ} (hc : 0 < c) (a b : V) :
+    F.angle (c • a) b = F.angle a b := by
+  rw [angle_def, angle_def, F.cosAngle_smul_left_of_pos hc]
+
+/-- Rescaling a momentum by a positive factor does not change the opening angle. -/
+theorem angle_smul_right_of_pos {c : ℝ} (hc : 0 < c) (a b : V) :
+    F.angle a (c • b) = F.angle a b := by
+  rw [angle_def, angle_def, F.cosAngle_smul_right_of_pos hc]
+
+/-- On a finite-dimensional momentum space with its canonical topology, the opening angle is
+continuous in the pair `(a, b)` wherever both spatial norms are nonzero. -/
+theorem continuousAt_angle [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V]
+    {a b : V} (ha : F.spatialNorm a ≠ 0) (hb : F.spatialNorm b ≠ 0) :
+    ContinuousAt (fun x : V × V => F.angle x.1 x.2) (a, b) :=
+  Real.continuous_arccos.continuousAt.comp (F.continuousAt_cosAngle ha hb)
+
 /-! ### Rescaling the frame vector -/
 
 /-- A vector of which the frame vector is a multiple is itself timelike: if `n = c • v` then
@@ -383,12 +545,18 @@ theorem spatialNorm_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F
   ext p
   rw [spatialNorm_def, spatialNorm_def, F.spatialPart_eq_of_n_eq_smul F' h]
 
-/-- The opening angle is unchanged when the frame vector is rescaled. -/
+/-- The cosine of the opening angle is unchanged when the frame vector is rescaled. -/
 theorem cosAngle_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F.n) :
     F'.cosAngle = F.cosAngle := by
   ext a b
   rw [cosAngle_def, cosAngle_def, F.spatialPart_eq_of_n_eq_smul F' h,
     F.spatialNorm_eq_of_n_eq_smul F' h]
+
+/-- The opening angle is unchanged when the frame vector is rescaled. -/
+theorem angle_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F.n) :
+    F'.angle = F.angle := by
+  ext a b
+  rw [angle_def, angle_def, F.cosAngle_eq_of_n_eq_smul F' h]
 
 end Frame
 

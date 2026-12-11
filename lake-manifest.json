@@ -25,7 +25,7 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "a710980296f52359659be8abd30a2b1b3b254713",
+   "rev": "75b21373e4186e9ba004fcd09d7dc6b23001565c",
    "name": "Physlib",
    "manifestFile": "lake-manifest.json",
    "inputRev": "master",
