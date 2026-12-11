@@ -26,8 +26,11 @@ of the resulting jets rests on.
   with `θ_ab` the opening angle `Frame.angle`; `p = 1` is the `k_T` algorithm, `p = 0`
   Cambridge–Aachen and `p = -1` anti-`k_T`. `Frame.genKtMeasure` packages them.
 * `Frame.durhamDist` is the Durham distance `y_ab = 2 min (E(a)², E(b)²) (1 - cos θ_ab) / Q²`,
-  the real-valued counterpart of `EpsilonEridani.Generator.Jets.durhamY`. It is a pair distance
-  only: the exclusive Durham algorithm clusters against a cut on `y_ab` and has no beam distance.
+  the formula the floating-point `EpsilonEridani.Generator.Jets.durhamY` evaluates in the rest
+  frame. The two agree only for momenta of nonzero spatial norm and `Q² > 0`: `durhamY` returns
+  `0` otherwise, while `durhamDist` keeps its formula, with `cos θ_ab = 0` at a zero spatial
+  norm. It is a pair distance only: the exclusive Durham algorithm clusters against a cut on
+  `y_ab` and has no beam distance.
 
 The energy power is written `(E(a)²)^p` with the real power `Real.rpow`, which equals
 `E(a)^(2p)` for a momentum of nonnegative energy (`Frame.genKtBeamDist_of_energy_nonneg`) and is
@@ -46,7 +49,8 @@ therefore stated along momenta of nonzero energy approaching zero, never at zero
   the energy of a momentum tends to zero through nonzero values, its beam distance diverges,
   while its pair distance from a fixed momentum `b` is eventually the `b`-weighted value
   `(E(b)²)^p θ_ab² / R²` (`Frame.eventually_genKtDist_left_eq_of_tendsto_energy`): for `p < 0` a
-  soft momentum is never close to the beam, and its pair distance is set by its harder partner.
+  soft momentum of nonzero energy is far from the beam, and its pair distance is set by its harder
+  partner.
   `Frame.tendsto_genKtBeamDist_smul_nhdsGT_zero` and `Frame.eventually_genKtDist_smul_left_eq`
   are the case of a momentum softened along a fixed direction.
 * `Frame.tendsto_genKtDist_of_tendsto_angle`: for every `p`, along any filter on which the
