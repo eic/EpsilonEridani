@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.Tactic.FieldSimp
@@ -45,12 +46,14 @@ zero. The real family is `gegenbauerThreeHalves ℝ`.
 ## Main definitions
 
 * `EpsilonEridani.gegenbauerThreeHalves R n`: the Gegenbauer polynomial `C_n^{(3/2)}` in `R[X]`.
+* `EpsilonEridani.gegenbauerThreeHalvesSequence R`: the family as a `Polynomial.Sequence`.
 
 ## Main statements
 
 * `EpsilonEridani.C_mul_gegenbauerThreeHalves_add_two`: the division-free three-term recurrence.
 * `EpsilonEridani.natDegree_gegenbauerThreeHalves`: `C_n^{(3/2)}` has degree `n`.
 * `EpsilonEridani.leadingCoeff_gegenbauerThreeHalves`: its leading coefficient is `(2n + 1)‼ / n!`.
+* `EpsilonEridani.span_range_gegenbauerThreeHalves`: the family spans every polynomial.
 * `EpsilonEridani.gegenbauerThreeHalves_comp_neg_X`: the parity
   `C_n^{(3/2)}(-X) = (-1)ⁿ C_n^{(3/2)}(X)`.
 * `EpsilonEridani.coeff_gegenbauerThreeHalves_eq_zero_of_odd`: `C_n^{(3/2)}` has only monomials of
@@ -244,6 +247,23 @@ theorem degree_gegenbauerThreeHalves (n : ℕ) : (gegenbauerThreeHalves R n).deg
 theorem leadingCoeff_gegenbauerThreeHalves (n : ℕ) :
     (gegenbauerThreeHalves R n).leadingCoeff = ((2 * n + 1)‼ : ℕ) / (n ! : ℕ) := by
   rw [leadingCoeff, natDegree_gegenbauerThreeHalves, coeff_gegenbauerThreeHalves_self]
+
+/-- The Gegenbauer polynomials of index `3/2` as a `Polynomial.Sequence`, `C_n^{(3/2)}` having
+degree exactly `n`. -/
+noncomputable def gegenbauerThreeHalvesSequence : Polynomial.Sequence R :=
+  ⟨gegenbauerThreeHalves R, degree_gegenbauerThreeHalves R⟩
+
+@[simp]
+theorem gegenbauerThreeHalvesSequence_apply (n : ℕ) :
+    gegenbauerThreeHalvesSequence R n = gegenbauerThreeHalves R n :=
+  (rfl)
+
+/-- **The Gegenbauer polynomials of index `3/2` span all polynomials**, the family having exact
+degrees and invertible leading coefficients. -/
+theorem span_range_gegenbauerThreeHalves :
+    Submodule.span R (Set.range (gegenbauerThreeHalves R)) = ⊤ :=
+  (gegenbauerThreeHalvesSequence R).span fun i =>
+    (leadingCoeff_ne_zero.2 ((gegenbauerThreeHalvesSequence R).ne_zero i)).isUnit
 
 /-! ### Derivatives and the differential equation -/
 

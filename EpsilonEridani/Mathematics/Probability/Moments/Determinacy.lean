@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Probability.Moments.VanishingMoments
 
@@ -38,6 +39,8 @@ them.
 
 - `ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero` and
   `ae_eq_of_forall_setIntegral_Icc_pow_mul_eq`: **moment determinacy.**
+- `ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero`: the same from the integrals against any
+  `Polynomial.Sequence`, a family of exact degrees.
 - `polynomialMomentsIcc`: the moments of order `0, …, N` of a polynomial against a measure `μ`,
   as a linear map.
 - `mem_ker_polynomialMomentsIcc_iff`: membership in its kernel, as vanishing of the moments.
@@ -53,6 +56,11 @@ them.
 * N. I. Akhiezer, *The Classical Moment Problem*, Hafner (1965), Chapter 2, for the Hausdorff
   moment problem. The analytic input here is instead TauCeti's complex moment-generating-function
   argument, not an approximation by polynomials.
+* `TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness`, whose weighted-`L²` completeness
+  argument (`TauCeti.orthogonal_span_range_bareNormalizedLp_eq_bot`: a spanning family, the
+  vanishing integrals transferred along the span, then moment determinacy) is the plan of
+  `ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero`, transposed to `L¹` on a compact
+  interval.
 
 Nothing in this file is physics-specific.
 -/
@@ -96,6 +104,35 @@ theorem ae_eq_of_forall_setIntegral_Icc_pow_mul_eq (hf : IntegrableOn f (Icc a b
     rw [integral_sub (integrableOn_Icc_pow_mul hf n) (integrableOn_Icc_pow_mul hg n), hmom n,
       sub_self]
   filter_upwards [hdiff] with x hx using by simpa [sub_eq_zero] using hx
+
+/-- **Determinacy from the integrals against a polynomial sequence.** An integrable function on a
+compact interval whose integral against every member of a `Polynomial.Sequence` vanishes is almost
+everywhere zero: the sequence has exact degrees, so it spans every polynomial and in particular
+every monomial `xᵏ`, and all moments of the function vanish. No orthogonality and no weight
+enter. -/
+theorem ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero (S : Polynomial.Sequence ℝ)
+    (hf : IntegrableOn f (Icc a b) μ) (h : ∀ n, ∫ x in Icc a b, (S n).eval x * f x ∂μ = 0) :
+    f =ᵐ[μ.restrict (Icc a b)] 0 := by
+  refine ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero hf fun k => ?_
+  have hint (q : Polynomial ℝ) : IntegrableOn (fun x => q.eval x * f x) (Icc a b) μ :=
+    hf.continuousOn_mul q.continuous.continuousOn isCompact_Icc
+  have hmem : Polynomial.X ^ k ∈ Submodule.span ℝ (range S) := by
+    rw [S.span fun i => (Polynomial.leadingCoeff_ne_zero.2 (S.ne_zero i)).isUnit]
+    exact Submodule.mem_top
+  suffices ∀ q ∈ Submodule.span ℝ (range S), ∫ x in Icc a b, q.eval x * f x ∂μ = 0 by
+    simpa using this _ hmem
+  intro q hq
+  induction hq using Submodule.span_induction with
+  | mem p hp =>
+    obtain ⟨n, rfl⟩ := hp
+    exact h n
+  | zero => simp
+  | add p r _ _ hp hr =>
+    simp only [Polynomial.eval_add, add_mul]
+    rw [integral_add (hint p) (hint r), hp, hr, add_zero]
+  | smul c p _ hp =>
+    simp only [Polynomial.eval_smul, smul_eq_mul, mul_assoc]
+    rw [integral_const_mul, hp, mul_zero]
 
 /-! ### Failure of determinacy from finitely many moments -/
 

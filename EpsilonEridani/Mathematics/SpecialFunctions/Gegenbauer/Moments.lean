@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gegenbauer.UnitInterval
-import Mathlib.Algebra.Polynomial.Sequence
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -120,7 +119,7 @@ having exact degrees. -/
 theorem integral_gegenbauerThreeHalves_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]}
     (hq : q.degree < n) :
     ∫ x, (gegenbauerThreeHalves ℝ n).eval x * q.eval x ∂gegenbauerThreeHalvesMeasure = 0 := by
-  let S : Polynomial.Sequence ℝ := ⟨gegenbauerThreeHalves ℝ, degree_gegenbauerThreeHalves ℝ⟩
+  let S := gegenbauerThreeHalvesSequence ℝ
   have hmem : q ∈ Submodule.span ℝ (S '' Set.Iio n) := by
     rw [S.span_degreeLT fun i _ => (leadingCoeff_ne_zero.2 (S.ne_zero i)).isUnit]
     exact mem_degreeLT.2 hq
@@ -128,6 +127,7 @@ theorem integral_gegenbauerThreeHalves_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[
   induction hmem using Submodule.span_induction with
   | mem p hp =>
     obtain ⟨i, hi, rfl⟩ := hp
+    rw [gegenbauerThreeHalvesSequence_apply]
     exact integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_of_ne (ne_of_gt hi)
   | zero => simp
   | add p r _ _ hp hr =>
