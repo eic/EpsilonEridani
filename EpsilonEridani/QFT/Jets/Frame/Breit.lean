@@ -67,8 +67,9 @@ the natural hard scale of current-hemisphere observables.
   `p_T`.
 * `Frame.exists_isBreit_iff`: for `Q² > 0` a Breit frame exists if and only if
   `0 < Q² M² + (p·q)²`.
-* `Frame.IsBreit.energy_eq`, `.spatialPart_eq`, `.spatialNorm_eq`, `.cosAngle_eq`: any two Breit
-  frames give the same energies, spatial parts, spatial norms and angles.
+* `Frame.IsBreit.energy_eq`, `.spatialPart_eq`, `.spatialNorm_eq`, `.cosAngle_eq`, `.angle_eq`:
+  any two Breit frames give the same energies, spatial parts, spatial norms, cosines of opening
+  angles and opening angles.
 * `Frame.IsBreit.spatialPart_eq_breitLongitudinal_smul_breitAxis`: momenta in the plane of `p`
   and `q` move along the Breit axis.
 * `Frame.IsBreit.energy_p_eq_mul_sqrt_one_add_gammaSq`: the target has energy
@@ -278,11 +279,17 @@ theorem IsBreit.spatialNorm_eq (hF : F.IsBreit K) (hF' : F'.IsBreit K) (hg : g.I
   obtain ⟨c, -, hn⟩ := hF.exists_pos_n_eq_smul_n hF' hg hq
   exact F.spatialNorm_eq_of_n_eq_smul F' hn
 
-/-- Any two Breit frames of a configuration assign the same opening angles. -/
+/-- Any two Breit frames of a configuration assign the same cosines of opening angles. -/
 theorem IsBreit.cosAngle_eq (hF : F.IsBreit K) (hF' : F'.IsBreit K) (hg : g.IsSymm)
     (hq : g K.q K.q ≠ 0) : F'.cosAngle = F.cosAngle := by
   obtain ⟨c, -, hn⟩ := hF.exists_pos_n_eq_smul_n hF' hg hq
   exact F.cosAngle_eq_of_n_eq_smul F' hn
+
+/-- Any two Breit frames of a configuration assign the same opening angles. -/
+theorem IsBreit.angle_eq (hF : F.IsBreit K) (hF' : F'.IsBreit K) (hg : g.IsSymm)
+    (hq : g K.q K.q ≠ 0) : F'.angle = F.angle := by
+  obtain ⟨c, -, hn⟩ := hF.exists_pos_n_eq_smul_n hF' hg hq
+  exact F.angle_eq_of_n_eq_smul F' hn
 
 /-! ### The Breit axis in a Breit frame -/
 
