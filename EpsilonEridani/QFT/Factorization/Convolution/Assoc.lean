@@ -29,7 +29,7 @@ Written out, the left-hand side is the iterated integral
 ```
 over the ordered triangle `x ≤ y ≤ u ≤ 1` (`EpsilonEridani.orderedTriangle x 1`). Exchanging
 the order of integration on that triangle
-(`EpsilonEridani.integral_Icc_integral_Icc_swap_of_integrableOn_orderedTriangle`) and
+(`EpsilonEridani.setIntegral_Icc_setIntegral_Icc_swap_of_integrableOn_orderedTriangle`) and
 substituting `y = u v` in the inner integral (`MeasureTheory.Measure.setIntegral_comp_smul_of_pos`)
 gives
 ```
@@ -140,7 +140,7 @@ theorem mellinConv_assoc_apply {f g h : ℝ → ℝ} {x : ℝ}
       have hu0 : 0 < u := hy0.trans_le hu.1
       field_simp
     rw [setIntegral_congr_fun measurableSet_Icc hleft,
-      integral_Icc_integral_Icc_swap_of_integrableOn_orderedTriangle hint']
+      setIntegral_Icc_setIntegral_Icc_swap_of_integrableOn_orderedTriangle hint']
     exact setIntegral_congr_fun measurableSet_Icc fun u hu =>
       setIntegral_Icc_mellinConv_assoc_inner f g h hx.1 hu
   · rw [mellinConv_apply_eq_zero_of_notMem _ _ hx, mellinConv_apply_eq_zero_of_notMem _ _ hx]
@@ -164,33 +164,33 @@ private theorem enorm_mellinConvAssocIntegrand_le {f g h : ℝ → ℝ} {x Cf : 
   obtain ⟨hy, hyu, hu⟩ := mem_orderedTriangle.mp hp
   have hy0 : 0 < p.1 := hx.trans_le hy
   have hu0 : 0 < p.2 := hy0.trans_le hyu
-  have hfu : ‖f p.2‖ ≤ Cf := hfC p.2 ⟨hy.trans hyu, hu⟩
+  have hfu : ‖f p.2‖ ≤ Cf := (Real.norm_eq_abs _).trans_le (hfC p.2 ⟨hy.trans hyu, hu⟩)
   have hCf : 0 ≤ Cf := (norm_nonneg _).trans hfu
-  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [mellinConvAssocIntegrand_apply, norm_div, norm_mul, norm_mul,
-    Real.norm_of_nonneg (by positivity : 0 ≤ p.2 * p.1)]
-  calc ‖f p.2‖ * ‖g (p.1 / p.2)‖ * ‖h (x / p.1)‖ / (p.2 * p.1)
-      = ‖f p.2‖ * (p.1⁻¹ * ‖h (x / p.1)‖) * (p.2⁻¹ * ‖g (p.1 / p.2)‖) := by field_simp
-    _ ≤ Cf * (p.1⁻¹ * ‖h (x / p.1)‖) * (p.2⁻¹ * ‖g (p.1 / p.2)‖) := by gcongr
+  have hreal : ‖mellinConvAssocIntegrand f g h x p‖ ≤
+      Cf * (p.1⁻¹ * ‖h (x / p.1)‖) * (p.2⁻¹ * ‖g (p.1 / p.2)‖) := by
+    rw [mellinConvAssocIntegrand_apply, norm_div, norm_mul, norm_mul,
+      Real.norm_of_nonneg (by positivity : 0 ≤ p.2 * p.1)]
+    calc ‖f p.2‖ * ‖g (p.1 / p.2)‖ * ‖h (x / p.1)‖ / (p.2 * p.1)
+        = ‖f p.2‖ * (p.1⁻¹ * ‖h (x / p.1)‖) * (p.2⁻¹ * ‖g (p.1 / p.2)‖) := by field_simp
+      _ ≤ Cf * (p.1⁻¹ * ‖h (x / p.1)‖) * (p.2⁻¹ * ‖g (p.1 / p.2)‖) := by gcongr
+  rw [← ofReal_norm]
+  refine (ENNReal.ofReal_le_ofReal hreal).trans_eq ?_
+  simp (disch := positivity) only [ENNReal.ofReal_mul, ofReal_norm]
 
 /-- For measurable densities with `f` bounded and `g`, `h` integrable on `[x, 1]`, the integrand
 `(y, u) ↦ f(u) g(y/u) h(x/y) / (u y)` of `((f ⊗ g) ⊗ h) (x)` is integrable on the triangle
-`x ≤ y ≤ u ≤ 1`, for `x ∈ (0,1]`. Only `[x, 1]` enters, so the densities may be singular near
-`0`, and `g`, `h` may have integrable singularities in `[x, 1]`. -/
+`x ≤ y ≤ u ≤ 1`, for `0 < x`. Only `[x, 1]` enters, so the densities may be singular near `0`,
+and `g`, `h` may have integrable singularities in `[x, 1]`. -/
 theorem integrableOn_mellinConvAssocIntegrand_of_bounded_of_integrableOn {f g h : ℝ → ℝ}
-    (hf : Measurable f) (hg : Measurable g) (hh : Measurable h) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
-    {Cf : ℝ} (hfC : ∀ y ∈ Icc x 1, |f y| ≤ Cf) (hgi : IntegrableOn g (Icc x 1))
+    (hf : Measurable f) (hg : Measurable g) (hh : Measurable h) {x : ℝ} (hx : 0 < x) {Cf : ℝ}
+    (hfC : ∀ y ∈ Icc x 1, |f y| ≤ Cf) (hgi : IntegrableOn g (Icc x 1))
     (hhi : IntegrableOn h (Icc x 1)) :
     IntegrableOn (mellinConvAssocIntegrand f g h x) (orderedTriangle x 1) := by
-  have hx0 : 0 < x := hx.1
   have hmeas : Measurable (mellinConvAssocIntegrand f g h x) := by
     unfold mellinConvAssocIntegrand
     fun_prop
-  have hgfin := setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top hx0 hgi
-  have hhfin := setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top hx0 hhi
+  have hgfin := setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top hx hgi
+  have hhfin := setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top hx hhi
   set Ig := ∫⁻ u in Icc x 1, ENNReal.ofReal u⁻¹ * ‖g u‖ₑ
   refine ⟨hmeas.aestronglyMeasurable, ?_⟩
   rw [Measure.volume_eq_prod]
@@ -198,7 +198,7 @@ theorem integrableOn_mellinConvAssocIntegrand_of_bounded_of_integrableOn {f g h 
       ≤ ∫⁻ p in orderedTriangle x 1, ENNReal.ofReal Cf * (ENNReal.ofReal p.1⁻¹ *
           ‖h (x / p.1)‖ₑ) * (ENNReal.ofReal p.2⁻¹ * ‖g (p.1 / p.2)‖ₑ) ∂volume.prod volume :=
         setLIntegral_mono' (measurableSet_orderedTriangle x 1) fun p hp =>
-          enorm_mellinConvAssocIntegrand_le hx0 hfC hp
+          enorm_mellinConvAssocIntegrand_le hx hfC hp
     _ = ∫⁻ y in Icc x 1, ∫⁻ u in Icc y 1, ENNReal.ofReal Cf * (ENNReal.ofReal y⁻¹ *
           ‖h (x / y)‖ₑ) * (ENNReal.ofReal u⁻¹ * ‖g (y / u)‖ₑ) :=
         setLIntegral_orderedTriangle (by fun_prop)
@@ -206,13 +206,13 @@ theorem integrableOn_mellinConvAssocIntegrand_of_bounded_of_integrableOn {f g h 
         refine setLIntegral_mono' measurableSet_Icc fun y hy => ?_
         -- Substitute `a = y / u` in the inner integral.
         rw [lintegral_const_mul' _ _ (by finiteness),
-          setLIntegral_Icc_comp_div_div (fun a => ‖g a‖ₑ) (hx0.trans_le hy.1)]
+          setLIntegral_Icc_comp_div_div (fun a => ‖g a‖ₑ) (hx.trans_le hy.1)]
         gcongr
         exact lintegral_mono_set (Icc_subset_Icc_left hy.1)
     _ = ENNReal.ofReal Cf * (∫⁻ y in Icc x 1, ENNReal.ofReal y⁻¹ * ‖h y‖ₑ) * Ig := by
         -- Substitute `b = x / y` in the outer integral.
         rw [lintegral_mul_const' _ _ hgfin.ne, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          setLIntegral_Icc_comp_div_div (fun b => ‖h b‖ₑ) hx0]
+          setLIntegral_Icc_comp_div_div (fun b => ‖h b‖ₑ) hx]
     _ < ⊤ := ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hhfin) hgfin
 
 /-- **Associativity of the Mellin convolution for locally bounded and integrable densities**: if
@@ -227,7 +227,7 @@ theorem mellinConv_assoc_of_bounded_of_integrableOn {f g h : ℝ → ℝ} (hf : 
     mellinConv (mellinConv f g) h = mellinConv f (mellinConv g h) :=
   mellinConv_assoc fun x hx => by
     obtain ⟨Cf, hCf⟩ := hfC x hx
-    exact integrableOn_mellinConvAssocIntegrand_of_bounded_of_integrableOn hf hg hh hx hCf
+    exact integrableOn_mellinConvAssocIntegrand_of_bounded_of_integrableOn hf hg hh hx.1 hCf
       (hgi x hx) (hhi x hx)
 
 end Convolution

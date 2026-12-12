@@ -30,15 +30,16 @@ order of the two integrations over it, by the slice-by-slice Fubini theorem
   `EpsilonEridani.setIntegral_mk_preimage_preimage_swap_orderedTriangle` write the integrals over
   the slices as indicators of the interval integrals.
 * `EpsilonEridani.setLIntegral_orderedTriangle`: Tonelli on the ordered triangle,
-  `∫⁻_{triangle} F = ∫⁻_{[a,b]} dy ∫⁻_{[y,b]} du F`, for `ℝ≥0∞`-valued `F`.
+  `∫⁻_{triangle} F = ∫⁻_{[a,b]} dy ∫⁻_{[y,b]} du F`, for `ℝ≥0∞`-valued `F`; the closed-slice,
+  general-`γ` counterpart of TauCeti's `MeasureTheory.setLIntegral_regionBetween`.
 * `EpsilonEridani.setIntegral_orderedTriangle`, `EpsilonEridani.setIntegral_orderedTriangle_symm`:
   Fubini on the ordered triangle in either order,
   `∫_{triangle} F = ∫_{[a,b]} dy ∫_{[y,b]} du F = ∫_{[a,b]} du ∫_{[a,u]} dy F`, with the
   integrability of the outer integrands
   (`EpsilonEridani.integrableOn_Icc_setIntegral_Icc_of_integrableOn_orderedTriangle` and its
   `_symm` variant).
-* `EpsilonEridani.integral_Icc_integral_Icc_swap_of_integrableOn_orderedTriangle`: the exchange
-  of the two iterated integrals,
+* `EpsilonEridani.setIntegral_Icc_setIntegral_Icc_swap_of_integrableOn_orderedTriangle`: the
+  exchange of the two iterated integrals,
   `∫_{[a,b]} dy ∫_{[y,b]} du F = ∫_{[a,b]} du ∫_{[a,u]} dy F`.
 -/
 
@@ -139,12 +140,15 @@ theorem measure_orderedTriangle_lt_top [CompactIccSpace γ] [IsLocallyFiniteMeas
 omit [SFinite μ] in
 /-- **Tonelli on an ordered triangle**, with the second coordinate integrated innermost: for
 `F : γ × γ → ℝ≥0∞`, `∫⁻_{triangle} F = ∫⁻_{[a,b]} dy ∫⁻_{[y,b]} du F (y, u)`. No integrability
-is needed. -/
-theorem setLIntegral_orderedTriangle {F : γ × γ → ℝ≥0∞} (hF : AEMeasurable F (μ.prod ν)) :
+is needed. TauCeti's `MeasureTheory.setLIntegral_regionBetween` is Tonelli on a region between two
+graphs over `ℝ`-valued functions, with open slices `Ioo (f x) (g x)`; this is the triangle with
+closed slices `[y, b]`, over any ordered `γ` and any s-finite `ν`. -/
+theorem setLIntegral_orderedTriangle {F : γ × γ → ℝ≥0∞}
+    (hF : AEMeasurable F ((μ.prod ν).restrict (orderedTriangle a b))) :
     ∫⁻ p in orderedTriangle a b, F p ∂μ.prod ν =
       ∫⁻ y in Icc a b, ∫⁻ u in Icc y b, F (y, u) ∂ν ∂μ := by
   rw [← lintegral_indicator (measurableSet_orderedTriangle a b),
-    lintegral_prod _ (hF.indicator (measurableSet_orderedTriangle a b)),
+    lintegral_prod _ ((aemeasurable_indicator_iff (measurableSet_orderedTriangle a b)).mpr hF),
     ← lintegral_indicator measurableSet_Icc]
   refine lintegral_congr fun y => ?_
   rw [lintegral_indicator_comp_mk (measurableSet_orderedTriangle a b)]
@@ -200,7 +204,7 @@ integral of `F` over the triangle (`setIntegral_orderedTriangle`,
 `setIntegral_orderedTriangle_symm`). TauCeti's `TauCeti.Green.integral_verticalRegion` and
 `TauCeti.Green.integral_horizontalRegion` slice graph cells in `ℂ` with respect to Lebesgue
 measure; this is the form on `γ × γ` for any s-finite product measure. -/
-theorem integral_Icc_integral_Icc_swap_of_integrableOn_orderedTriangle
+theorem setIntegral_Icc_setIntegral_Icc_swap_of_integrableOn_orderedTriangle
     (hF : IntegrableOn F (orderedTriangle a b) (μ.prod ν)) :
     ∫ y in Icc a b, ∫ u in Icc y b, F (y, u) ∂ν ∂μ =
       ∫ u in Icc a b, ∫ y in Icc a u, F (y, u) ∂μ ∂ν :=
