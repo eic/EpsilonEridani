@@ -18,7 +18,8 @@ lower endpoint `x`, as used for densities on the momentum-fraction interval.
 ## Main results
 
 - `setIntegral_Icc_comp_div_div`: the measure `dy / y` on `[x,1]` is invariant under
-  `y ↦ x / y`, i.e. `∫_x^1 y⁻¹ • h (x / y) dy = ∫_x^1 y⁻¹ • h y dy` for `0 < x`.
+  `y ↦ x / y`, i.e. `∫_x^1 y⁻¹ • h (x / y) dy = ∫_x^1 y⁻¹ • h y dy` for `0 < x`;
+  `setLIntegral_Icc_comp_div_div` is the same statement for lower integrals.
 - `tendsto_setIntegral_Icc_nhdsLT`: the tail integral `∫ y in Icc x b, h y` tends to `0` as
   `x → b⁻`, for every `h`.
 
@@ -27,36 +28,54 @@ Nothing in this file is physics-specific.
 
 public section
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory Set Filter Topology ENNReal
 
 namespace EpsilonEridani
+
+/-- The inversion `y ↦ x / y` maps `[x,1]` onto itself, for `0 < x`. -/
+private theorem image_div_Icc {x : ℝ} (hx : 0 < x) : (fun u => x / u) '' Icc x 1 = Icc x 1 := by
+  refine Subset.antisymm ?_ fun v hv => ?_
+  · rintro _ ⟨u, hu, rfl⟩
+    exact ⟨(le_div_iff₀ (hx.trans_le hu.1)).mpr (by nlinarith [hu.2]),
+      (div_le_one (hx.trans_le hu.1)).mpr hu.1⟩
+  · refine ⟨x / v, ⟨(le_div_iff₀ (hx.trans_le hv.1)).mpr (by nlinarith [hv.2]),
+      (div_le_one (hx.trans_le hv.1)).mpr hv.1⟩, div_div_cancel₀ hx.ne'⟩
+
+private theorem hasDerivWithinAt_div_Icc {x : ℝ} (hx : 0 < x) :
+    ∀ u ∈ Icc x 1, HasDerivWithinAt (fun u => x / u) (-x / u ^ 2) (Icc x 1) u := fun u hu => by
+  convert ((hasDerivAt_inv (hx.trans_le hu.1).ne').const_mul x).hasDerivWithinAt using 1
+  · funext y
+    exact div_eq_mul_inv x y
+  · ring
+
+private theorem injOn_div_Icc {x : ℝ} (hx : 0 < x) : InjOn (fun u => x / u) (Icc x 1) :=
+  fun u _ v _ huv => by simpa [div_div_cancel₀ hx.ne'] using congrArg (x / ·) huv
 
 /-- The measure `dy / y` on `[x,1]` is invariant under `y ↦ x / y`: for `0 < x`,
 `∫_{[x,1]} y⁻¹ • h (x / y) dy = ∫_{[x,1]} y⁻¹ • h y dy`. -/
 theorem setIntegral_Icc_comp_div_div {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (h : ℝ → E) {x : ℝ} (hx : 0 < x) :
     ∫ y in Icc x 1, y⁻¹ • h (x / y) = ∫ y in Icc x 1, y⁻¹ • h y := by
-  have himage : (fun u => x / u) '' Icc x 1 = Icc x 1 := by
-    refine Subset.antisymm ?_ fun v hv => ?_
-    · rintro _ ⟨u, hu, rfl⟩
-      exact ⟨(le_div_iff₀ (hx.trans_le hu.1)).mpr (by nlinarith [hu.2]),
-        (div_le_one (hx.trans_le hu.1)).mpr hu.1⟩
-    · refine ⟨x / v, ⟨(le_div_iff₀ (hx.trans_le hv.1)).mpr (by nlinarith [hv.2]),
-        (div_le_one (hx.trans_le hv.1)).mpr hv.1⟩, div_div_cancel₀ hx.ne'⟩
-  have hderiv : ∀ u ∈ Icc x 1,
-      HasDerivWithinAt (fun u => x / u) (-x / u ^ 2) (Icc x 1) u := fun u hu => by
-    convert ((hasDerivAt_inv (hx.trans_le hu.1).ne').const_mul x).hasDerivWithinAt using 1
-    · funext y
-      exact div_eq_mul_inv x y
-    · ring
-  have hinj : InjOn (fun u => x / u) (Icc x 1) := fun u _ v _ huv => by
-    simpa [div_div_cancel₀ hx.ne'] using congrArg (x / ·) huv
-  conv_rhs =>
-    rw [← himage, integral_image_eq_integral_abs_deriv_smul measurableSet_Icc hderiv hinj]
+  conv_rhs => rw [← image_div_Icc hx, integral_image_eq_integral_abs_deriv_smul measurableSet_Icc
+    (hasDerivWithinAt_div_Icc hx) (injOn_div_Icc hx)]
   refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
   have hu0 : 0 < u := hx.trans_le hu.1
   rw [neg_div, abs_neg, abs_of_pos (by positivity : 0 < x / u ^ 2), smul_smul]
   congr 1
+  field_simp
+
+/-- The measure `dy / y` on `[x,1]` is invariant under `y ↦ x / y`, for lower integrals: for
+`0 < x` and `h : ℝ → ℝ≥0∞`, `∫⁻_{[x,1]} y⁻¹ h (x / y) dy = ∫⁻_{[x,1]} y⁻¹ h y dy`. -/
+theorem setLIntegral_Icc_comp_div_div (h : ℝ → ℝ≥0∞) {x : ℝ} (hx : 0 < x) :
+    ∫⁻ y in Icc x 1, ENNReal.ofReal y⁻¹ * h (x / y) =
+      ∫⁻ y in Icc x 1, ENNReal.ofReal y⁻¹ * h y := by
+  conv_rhs => rw [← image_div_Icc hx, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Icc
+    (hasDerivWithinAt_div_Icc hx) (injOn_div_Icc hx)]
+  refine setLIntegral_congr_fun measurableSet_Icc fun u hu => ?_
+  have hu0 : 0 < u := hx.trans_le hu.1
+  rw [neg_div, abs_neg, abs_of_pos (by positivity : 0 < x / u ^ 2), ← mul_assoc,
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 2
   field_simp
 
 /-- The tail integral `∫ y in Icc x b, h y` tends to `0` as `x` tends to `b` from the left, for
