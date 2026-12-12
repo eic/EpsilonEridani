@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Set integrals over a subset of a product, slice by slice
@@ -23,7 +23,7 @@ together with the integrability of the outer integrand. A concrete region then o
 its slices. It also gives the invariance of set integrals and integrability over an arbitrary
 subset under exchanging the two factors, which Mathlib states only for rectangles
 (`MeasureTheory.setIntegral_prod_swap`). Combining the two, it exchanges the order of the two
-integrations over the triangle `{(y, u) | a ≤ y ≤ u ≤ b}` in `ℝ × ℝ`.
+integrations over the ordered triangle `{(y, u) | a ≤ y ≤ u ≤ b}` in `α × α`.
 
 ## Main statements
 
@@ -34,8 +34,10 @@ integrations over the triangle `{(y, u) | a ≤ y ≤ u ≤ b}` in `ℝ × ℝ`.
 * `EpsilonEridani.setIntegral_preimage_swap`, `EpsilonEridani.integrableOn_preimage_swap_iff`:
   set integrals and integrability over a subset of a product are invariant under exchanging the
   factors.
-* `EpsilonEridani.integral_Icc_integral_Icc_swap`: Fubini on the triangle
-  `{(y, u) | a ≤ y ≤ u ≤ b}`, `∫_a^b dy ∫_y^b du F = ∫_a^b du ∫_a^u dy F`.
+* `EpsilonEridani.orderedTriangle`: the ordered triangle `{(y, u) | a ≤ y ≤ u ≤ b}` in `α × α`,
+  a measurable set (`EpsilonEridani.measurableSet_orderedTriangle`).
+* `EpsilonEridani.integral_Icc_integral_Icc_swap`: Fubini on the ordered triangle,
+  `∫_a^b dy ∫_y^b du F = ∫_a^b du ∫_a^u dy F`.
 -/
 
 public section
@@ -89,61 +91,79 @@ theorem integrableOn_preimage_swap_iff [SFinite μ] [SFinite ν] {S : Set (β ×
   Measure.measurePreserving_swap.integrableOn_comp_preimage
     MeasurableEquiv.prodComm.measurableEmbedding
 
-/-- The triangle `{(y, u) | a ≤ y ≤ u ≤ b}` in `ℝ × ℝ` is measurable. -/
-theorem measurableSet_triangle (a b : ℝ) :
-    MeasurableSet {p : ℝ × ℝ | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b} := by
-  simp only [ofPred_and]
-  exact (measurableSet_le measurable_const measurable_fst).inter
+section OrderedTriangle
+
+variable {γ : Type*}
+
+/-- The ordered triangle `{(y, u) | a ≤ y ≤ u ≤ b}` in `γ × γ`: the pairs of points of `[a, b]`
+whose first coordinate is at most the second. Its slices are `[y, b]` at fixed first coordinate
+`y` and `[a, u]` at fixed second coordinate `u`. -/
+def orderedTriangle [LE γ] (a b : γ) : Set (γ × γ) := {p | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b}
+
+@[simp]
+theorem mem_orderedTriangle [LE γ] {a b : γ} {p : γ × γ} :
+    p ∈ orderedTriangle a b ↔ a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b :=
+  Iff.rfl
+
+theorem orderedTriangle_subset_Icc_prod_Icc [Preorder γ] (a b : γ) :
+    orderedTriangle a b ⊆ Icc a b ×ˢ Icc a b := fun _ ⟨h1, h12, h2⟩ =>
+  ⟨⟨h1, h12.trans h2⟩, ⟨h1.trans h12, h2⟩⟩
+
+variable [TopologicalSpace γ] [PartialOrder γ] [OrderClosedTopology γ]
+  [SecondCountableTopology γ] [MeasurableSpace γ] [OpensMeasurableSpace γ]
+
+/-- The ordered triangle `{(y, u) | a ≤ y ≤ u ≤ b}` is measurable. -/
+@[simp, measurability]
+theorem measurableSet_orderedTriangle (a b : γ) : MeasurableSet (orderedTriangle a b) :=
+  (measurableSet_le measurable_const measurable_fst).inter
     ((measurableSet_le measurable_fst measurable_snd).inter
       (measurableSet_le measurable_snd measurable_const))
 
-/-- **Fubini on a triangle.** For `F` integrable on the triangle `{(y, u) | a ≤ y ≤ u ≤ b}`, the
-two orders of iterated integration agree:
+/-- **Fubini on an ordered triangle.** For `F` integrable on the triangle
+`{(y, u) | a ≤ y ≤ u ≤ b}`, the two orders of iterated integration agree:
 `∫_{[a,b]} dy ∫_{[y,b]} du F (y, u) = ∫_{[a,b]} du ∫_{[a,u]} dy F (y, u)`. Both sides are the
 integral of `F` over the triangle. TauCeti's
 `TauCeti.Green.integral_verticalRegion` and `TauCeti.Green.integral_horizontalRegion` slice graph
-cells in `ℂ` with respect to Lebesgue measure; this is the form on `ℝ × ℝ` for any s-finite
+cells in `ℂ` with respect to Lebesgue measure; this is the form on `γ × γ` for any s-finite
 product measure. -/
-theorem integral_Icc_integral_Icc_swap {μ ν : Measure ℝ} [SFinite μ] [SFinite ν] {a b : ℝ}
-    {F : ℝ × ℝ → E} (hF : IntegrableOn F {p | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b} (μ.prod ν)) :
+theorem integral_Icc_integral_Icc_swap {μ ν : Measure γ} [SFinite μ] [SFinite ν] {a b : γ}
+    {F : γ × γ → E} (hF : IntegrableOn F (orderedTriangle a b) (μ.prod ν)) :
     ∫ y in Icc a b, ∫ u in Icc y b, F (y, u) ∂ν ∂μ =
       ∫ u in Icc a b, ∫ y in Icc a u, F (y, u) ∂μ ∂ν := by
-  have hS := measurableSet_triangle a b
-  have hS' : MeasurableSet (Prod.swap ⁻¹' {p : ℝ × ℝ | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b}) :=
-    measurable_swap hS
-  have hF' : IntegrableOn (fun q => F q.swap)
-      (Prod.swap ⁻¹' {p : ℝ × ℝ | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b}) (ν.prod μ) :=
+  have hS := measurableSet_orderedTriangle a b
+  have hS' : MeasurableSet (Prod.swap ⁻¹' orderedTriangle a b) := measurable_swap hS
+  have hF' : IntegrableOn (fun q => F q.swap) (Prod.swap ⁻¹' orderedTriangle a b) (ν.prod μ) :=
     integrableOn_preimage_swap_iff.mpr hF
   rw [← integral_indicator measurableSet_Icc, ← integral_indicator measurableSet_Icc]
   have h₁ : ∀ y, (Icc a b).indicator (fun y => ∫ u in Icc y b, F (y, u) ∂ν) y =
-      ∫ u in Prod.mk y ⁻¹' {p : ℝ × ℝ | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b}, F (y, u) ∂ν := by
+      ∫ u in Prod.mk y ⁻¹' orderedTriangle a b, F (y, u) ∂ν := by
     intro y
     by_cases hy : y ∈ Icc a b
-    · have : Prod.mk y ⁻¹' {p : ℝ × ℝ | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b} = Icc y b := by
+    · have : Prod.mk y ⁻¹' orderedTriangle a b = Icc y b := by
         ext u
         simp [hy.1]
       rw [indicator_of_mem hy, this]
     · rw [indicator_of_notMem hy]
-      have : Prod.mk y ⁻¹' {p : ℝ × ℝ | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b} = ∅ :=
+      have : Prod.mk y ⁻¹' orderedTriangle a b = ∅ :=
         eq_empty_of_forall_notMem fun u hu => hy ⟨hu.1, hu.2.1.trans hu.2.2⟩
       rw [this, Measure.restrict_empty, integral_zero_measure]
   have h₂ : ∀ u, (Icc a b).indicator (fun u => ∫ y in Icc a u, F (y, u) ∂μ) u =
-      ∫ y in Prod.mk u ⁻¹' (Prod.swap ⁻¹' {p : ℝ × ℝ | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b}),
-        F (u, y).swap ∂μ := by
+      ∫ y in Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b), F (u, y).swap ∂μ := by
     intro u
     by_cases hu : u ∈ Icc a b
-    · have : Prod.mk u ⁻¹' (Prod.swap ⁻¹' {p : ℝ × ℝ | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b}) =
-          Icc a u := by
+    · have : Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b) = Icc a u := by
         ext y
         simp [hu.2]
       rw [indicator_of_mem hu, this]
       simp only [Prod.swap_prod_mk]
     · rw [indicator_of_notMem hu]
-      have : Prod.mk u ⁻¹' (Prod.swap ⁻¹' {p : ℝ × ℝ | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b}) = ∅ :=
+      have : Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b) = ∅ :=
         eq_empty_of_forall_notMem fun y hy => hu ⟨hy.1.trans hy.2.1, hy.2.2⟩
       rw [this, Measure.restrict_empty, integral_zero_measure]
   simp only [h₁, h₂]
   rw [← setIntegral_prod_eq_integral_setIntegral_mk_preimage hS hF,
     ← setIntegral_prod_eq_integral_setIntegral_mk_preimage hS' hF', setIntegral_preimage_swap]
+
+end OrderedTriangle
 
 end EpsilonEridani
