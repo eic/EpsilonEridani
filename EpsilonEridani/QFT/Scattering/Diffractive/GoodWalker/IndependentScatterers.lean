@@ -8,25 +8,34 @@ module
 public import EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic
 public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.Moments.SampleMean
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.PiExtensions
 
 /-!
 # Coherent and incoherent diffraction off a nucleus of independent nucleons
 
 A nucleus of mass number `A` is modelled by `A` nucleons, labelled by a finite type `ι` with
-`Fintype.card ι = A`, whose configurations are drawn independently from one nucleon
-configuration measure `ν` on `Ω`. A nucleon configuration records whatever the amplitude off one
-nucleon depends on: its transverse position relative to the probe's impact parameter, and its
-internal state. The nuclear configuration measure is the product `Measure.pi fun _ : ι ↦ ν`, and
-the Good–Walker cross sections of `EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic` are
-taken against it. Given the amplitude `a : Ω → E` off one nucleon in a fixed configuration, two
-nuclear amplitudes are considered.
+`Fintype.card ι = A`, whose configurations are drawn independently. A nucleon configuration
+records whatever the amplitude off one nucleon depends on: its transverse position relative to the
+probe's impact parameter, and its internal state. Nucleon `i` has its own configuration measure
+`μ i`, so that, for instance, protons and neutrons or nucleons in different shell-model orbitals
+may be distributed differently. The nuclear configuration measure is the product `Measure.pi μ`,
+and the Good–Walker cross sections of `EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic`
+are taken against it. Identical nucleons, each drawn from one configuration measure `ν` on `Ω`,
+are the special case `Measure.pi fun _ : ι ↦ ν`. Given the amplitude `a i` off nucleon `i` in a
+fixed configuration (one amplitude `a : Ω → E` for identical nucleons), two nuclear amplitudes are
+considered.
 
-* **The impulse approximation** `ω ↦ ∑ i, a (ω i)`: the nucleons scatter additively. Here the
-  scaling with `A`, at fixed nucleon configuration measure `ν`, is exact. The coherent cross
-  section is `A²` times that of one nucleon (`coherentCrossSection_pi_sum`). The incoherent cross
-  section is `A` times that of one nucleon (`incoherentCrossSection_pi_sum`), because the
-  variances of independent amplitudes add.
-* **The eikonal (Glauber) form** `ω ↦ 1 - ∏ i, (1 - a (ω i))`, for a complex amplitude: the
+* **The impulse approximation** `ω ↦ ∑ i, a i (ω i)`: the nucleons scatter additively. The
+  coherent cross section is the squared norm of the summed average nucleon amplitudes, and the
+  incoherent cross section is the sum of the nucleon incoherent cross sections, because the
+  variances of independent amplitudes add (`coherentCrossSection_pi_sum`,
+  `incoherentCrossSection_pi_sum`, for non-identical nucleons). For identical nucleons the
+  scaling with `A`, at fixed nucleon configuration measure `ν`, is exact: the coherent cross
+  section is `A²` times that of one nucleon and the incoherent one is `A` times
+  (`coherentCrossSection_pi_sum_eq_mul`, `incoherentCrossSection_pi_sum_eq_mul`).
+* **The eikonal (Glauber) form** `ω ↦ 1 - ∏ i, (1 - a (ω i))`, for a complex amplitude off
+  identical nucleons: the
   nucleon S-matrix elements `1 - a` multiply. The cross sections are then known in closed form
   for every `A`. Write `s = 1 - a` for the nucleon S-matrix element. The coherent cross section is
   `‖1 - (∫ s dν)^A‖²` (`coherentCrossSection_pi_one_sub_prod`). The incoherent cross section is
@@ -53,11 +62,12 @@ deviation from them is the explicit multiplicity factor.
 
 ## Main results
 
-* `coherentCrossSection_pi_sum`, `incoherentCrossSection_pi_sum`: the `A²` and `A` scalings of
-  the impulse approximation.
+* `coherentCrossSection_pi_sum`, `incoherentCrossSection_pi_sum`: the impulse approximation for
+  independent, not necessarily identical, nucleons; `coherentCrossSection_pi_sum_eq_mul`,
+  `incoherentCrossSection_pi_sum_eq_mul`: its `A²` and `A` scalings for identical nucleons.
 * `coherentCrossSection_pi_prod`, `totalDiffractiveCrossSection_pi_prod`,
   `incoherentCrossSection_pi_prod`: the cross sections of a product of independent nucleon
-  factors.
+  factors, and their powers `..._eq_pow` for identical factors.
 * `coherentCrossSection_pi_one_sub_prod`, `incoherentCrossSection_pi_one_sub_prod`: the eikonal
   cross sections in closed form, and their factorised forms `..._eq_mul`.
 * `coherentCrossSection_pi_one_sub_prod_le`, `incoherentCrossSection_pi_one_sub_prod_le`: under
@@ -90,58 +100,76 @@ section Impulse
 
 /-! ### The impulse approximation -/
 
-variable {E : Type*} [NormedAddCommGroup E] [IsProbabilityMeasure ν] {a : Ω → E}
+variable {E : Type*} [NormedAddCommGroup E]
+
+section Heterogeneous
+
+variable {X : ι → Type*} {mX : ∀ i, MeasurableSpace (X i)} {μ : (i : ι) → Measure (X i)}
+  [∀ i, IsProbabilityMeasure (μ i)] {a : (i : ι) → X i → E}
 
 /-- In the impulse approximation, where the amplitude off a nucleus of independent nucleons is
-the sum `∑ i, a (ω i)` of the nucleon amplitudes, the coherent cross section is `A²` times the
-coherent cross section off one nucleon, for `A = Fintype.card ι` nucleons. -/
-theorem coherentCrossSection_pi_sum [NormedSpace ℝ E] (ha : Integrable a ν) :
-    coherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ ∑ i, a (ω i)) =
-      (Fintype.card ι : ℝ) ^ 2 * coherentCrossSection ν a := by
-  rw [coherentCrossSection_def, coherentCrossSection_def,
-    integral_finsetSum _ fun i _ ↦ integrable_comp_eval ha]
-  simp_rw [integral_comp_eval (X := fun _ : ι ↦ Ω) (μ := fun _ ↦ ν) ha.aestronglyMeasurable]
-  rw [sum_const, card_univ, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, mul_pow, Real.norm_natCast]
+the sum `∑ i, a i (ω i)` of the nucleon amplitudes, the coherent cross section is the squared norm
+`‖∑ i, ∫ a i d(μ i)‖²` of the sum of the configuration-averaged nucleon amplitudes. The nucleon
+`i` has its own configuration measure `μ i` and amplitude `a i`. -/
+theorem coherentCrossSection_pi_sum [NormedSpace ℝ E] (ha : ∀ i, Integrable (a i) (μ i)) :
+    coherentCrossSection (Measure.pi μ) (fun ω ↦ ∑ i, a i (ω i)) =
+      ‖∑ i, ∫ x, a i x ∂(μ i)‖ ^ 2 := by
+  rw [coherentCrossSection_def, integral_fintype_sum_eq_sum ha]
 
 /-- In the impulse approximation, where the amplitude off a nucleus of independent nucleons is
-the sum `∑ i, a (ω i)` of the nucleon amplitudes, the incoherent cross section is `A` times the
-incoherent cross section off one nucleon, for `A = Fintype.card ι` nucleons: the variances of
-independent amplitudes add. -/
-theorem incoherentCrossSection_pi_sum [InnerProductSpace ℝ E] [CompleteSpace E] (ha : MemLp a 2 ν) :
-    incoherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ ∑ i, a (ω i)) =
-      Fintype.card ι * incoherentCrossSection ν a := by
+the sum `∑ i, a i (ω i)` of the nucleon amplitudes, the incoherent cross section is the sum of
+the incoherent cross sections off the separate nucleons: the variances of independent amplitudes
+add. The nucleon `i` has its own configuration measure `μ i` and amplitude `a i`. -/
+theorem incoherentCrossSection_pi_sum [InnerProductSpace ℝ E] [CompleteSpace E]
+    (ha : ∀ i, MemLp (a i) 2 (μ i)) :
+    incoherentCrossSection (Measure.pi μ) (fun ω ↦ ∑ i, a i (ω i)) =
+      ∑ i, incoherentCrossSection (μ i) (a i) := by
   borelize E
-  set m := ∫ x, a x ∂ν
-  have hcoord : ∀ i, MemLp (fun ω : ι → Ω ↦ a (ω i)) 2 (Measure.pi fun _ : ι ↦ ν) :=
-    fun i ↦ ha.comp_measurePreserving (measurePreserving_eval _ i)
-  have hint : Integrable a ν := ha.integrable one_le_two
-  have hsum : ∫ ω, ∑ i, a (ω i) ∂(Measure.pi fun _ : ι ↦ ν) = (Fintype.card ι : ℝ) • m := by
-    rw [integral_finsetSum _ fun i _ ↦ integrable_comp_eval hint]
-    simp_rw [integral_comp_eval (X := fun _ : ι ↦ Ω) (μ := fun _ ↦ ν) hint.aestronglyMeasurable]
-    rw [sum_const, card_univ, ← Nat.cast_smul_eq_nsmul ℝ]
+  have hcoord : ∀ i, MemLp (fun ω : (i : ι) → X i ↦ a i (ω i)) 2 (Measure.pi μ) :=
+    fun i ↦ (ha i).comp_measurePreserving (measurePreserving_eval _ i)
+  have hint : ∀ i, Integrable (a i) (μ i) := fun i ↦ (ha i).integrable one_le_two
   -- The deviation of the nuclear amplitude is the sum of the nucleon deviations, which are
   -- centred, square-integrable and independent, so Bienaymé's identity applies.
-  have hdev : ∀ ω : ι → Ω, ∑ i, a (ω i) - (Fintype.card ι : ℝ) • m = ∑ i, (a (ω i) - m) := by
-    intro ω
-    rw [sum_sub_distrib, sum_const, card_univ, Nat.cast_smul_eq_nsmul]
-  have hindep : iIndepFun (fun i (ω : ι → Ω) ↦ a (ω i) - m) (Measure.pi fun _ : ι ↦ ν) :=
-    iIndepFun_pi (X := fun _ x ↦ a x - m) fun _ ↦
-      (hint.aestronglyMeasurable.sub aestronglyMeasurable_const).aemeasurable
+  have hindep : iIndepFun (fun i (ω : (i : ι) → X i) ↦ a i (ω i) - ∫ x, a i x ∂(μ i))
+      (Measure.pi μ) :=
+    iIndepFun_pi (X := fun i x ↦ a i x - ∫ x, a i x ∂(μ i)) fun i ↦
+      ((hint i).aestronglyMeasurable.sub aestronglyMeasurable_const).aemeasurable
   rw [incoherentCrossSection_eq_integral_norm_sub_integral_sq
-      (memLp_finsetSum _ fun i _ ↦ hcoord i),
-    incoherentCrossSection_eq_integral_norm_sub_integral_sq ha, hsum]
-  simp_rw [hdev]
+      (memLp_finsetSum _ fun i _ ↦ hcoord i), integral_fintype_sum_eq_sum hint]
+  simp_rw [← sum_sub_distrib]
   rw [TauCeti.integral_norm_sum_sq_of_pairwise_indepFun
-    (X := fun i (ω : ι → Ω) ↦ a (ω i) - m) (fun i _ ↦ (hcoord i).sub (memLp_const m))
-    (fun i _ ↦ ?_) (fun i _ j _ hij ↦ hindep.indepFun hij)]
-  · have hdevm : AEStronglyMeasurable (fun x ↦ ‖a x - m‖ ^ 2) ν :=
-      (hint.aestronglyMeasurable.sub aestronglyMeasurable_const).norm.pow 2
-    simp_rw [integral_comp_eval (X := fun _ : ι ↦ Ω) (μ := fun _ ↦ ν) hdevm]
-    rw [sum_const, card_univ, nsmul_eq_mul]
-  · rw [integral_sub (integrable_comp_eval hint) (integrable_const m),
-      integral_comp_eval (X := fun _ : ι ↦ Ω) (μ := fun _ ↦ ν) hint.aestronglyMeasurable,
-      integral_const, probReal_univ, one_smul,
-      sub_self]
+    (X := fun i (ω : (i : ι) → X i) ↦ a i (ω i) - ∫ x, a i x ∂(μ i))
+    (fun i _ ↦ (hcoord i).sub (memLp_const _)) (fun i _ ↦ ?_)
+    (fun i _ j _ hij ↦ hindep.indepFun hij)]
+  · refine sum_congr rfl fun i _ ↦ ?_
+    rw [incoherentCrossSection_eq_integral_norm_sub_integral_sq (ha i)]
+    exact integral_comp_eval
+      (((hint i).aestronglyMeasurable.sub aestronglyMeasurable_const).norm.pow 2)
+  · rw [integral_sub_const _ (integrable_comp_eval (hint i)),
+      integral_comp_eval (hint i).aestronglyMeasurable, sub_self]
+
+end Heterogeneous
+
+variable [IsProbabilityMeasure ν] {a : Ω → E}
+
+/-- In the impulse approximation, where the amplitude off a nucleus of identical independent
+nucleons is the sum `∑ i, a (ω i)` of the nucleon amplitudes, the coherent cross section is `A²`
+times the coherent cross section off one nucleon, for `A = Fintype.card ι` nucleons. -/
+theorem coherentCrossSection_pi_sum_eq_mul [NormedSpace ℝ E] (ha : Integrable a ν) :
+    coherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ ∑ i, a (ω i)) =
+      (Fintype.card ι : ℝ) ^ 2 * coherentCrossSection ν a := by
+  rw [coherentCrossSection_pi_sum (a := fun _ ↦ a) fun _ ↦ ha, sum_const, card_univ,
+    ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, mul_pow, Real.norm_natCast, coherentCrossSection_def]
+
+/-- In the impulse approximation, where the amplitude off a nucleus of identical independent
+nucleons is the sum `∑ i, a (ω i)` of the nucleon amplitudes, the incoherent cross section is `A`
+times the incoherent cross section off one nucleon, for `A = Fintype.card ι` nucleons. -/
+theorem incoherentCrossSection_pi_sum_eq_mul [InnerProductSpace ℝ E] [CompleteSpace E]
+    (ha : MemLp a 2 ν) :
+    incoherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ ∑ i, a (ω i)) =
+      Fintype.card ι * incoherentCrossSection ν a := by
+  rw [incoherentCrossSection_pi_sum (a := fun _ ↦ a) fun _ ↦ ha, sum_const, card_univ,
+    nsmul_eq_mul]
 
 end Impulse
 
@@ -149,34 +177,64 @@ section Product
 
 /-! ### Products of independent nucleon factors -/
 
+section Heterogeneous
+
+variable {X : ι → Type*} {mX : ∀ i, MeasurableSpace (X i)} {μ : (i : ι) → Measure (X i)}
+  [∀ i, SigmaFinite (μ i)] (s : (i : ι) → X i → ℂ)
+
+/-- The coherent cross section of a product `∏ i, s i (ω i)` of independent nucleon factors is
+the product of the coherent cross sections of the factors. -/
+theorem coherentCrossSection_pi_prod :
+    coherentCrossSection (Measure.pi μ) (fun ω ↦ ∏ i, s i (ω i)) =
+      ∏ i, coherentCrossSection (μ i) (s i) := by
+  simp_rw [coherentCrossSection_def, integral_fintype_prod_eq_prod, norm_prod, prod_pow]
+
+/-- The total diffractive cross section of a product `∏ i, s i (ω i)` of independent nucleon
+factors is the product of the total diffractive cross sections of the factors. -/
+theorem totalDiffractiveCrossSection_pi_prod :
+    totalDiffractiveCrossSection (Measure.pi μ) (fun ω ↦ ∏ i, s i (ω i)) =
+      ∏ i, totalDiffractiveCrossSection (μ i) (s i) := by
+  simp_rw [totalDiffractiveCrossSection_def, norm_prod, ← prod_pow]
+  exact integral_fintype_prod_eq_prod fun i x ↦ ‖s i x‖ ^ 2
+
+/-- The incoherent cross section of a product `∏ i, s i (ω i)` of independent nucleon factors is
+`∏ i, T i - ∏ i, C i`, where `T i` and `C i` are the total diffractive and coherent cross
+sections of the factor `s i`. -/
+theorem incoherentCrossSection_pi_prod :
+    incoherentCrossSection (Measure.pi μ) (fun ω ↦ ∏ i, s i (ω i)) =
+      ∏ i, totalDiffractiveCrossSection (μ i) (s i) -
+        ∏ i, coherentCrossSection (μ i) (s i) := by
+  rw [incoherentCrossSection_def, totalDiffractiveCrossSection_pi_prod,
+    coherentCrossSection_pi_prod]
+
+end Heterogeneous
+
 variable [SigmaFinite ν] (s : Ω → ℂ)
 
-/-- The coherent cross section of a product `∏ i, s (ω i)` of independent nucleon factors is the
-`A`-th power of the coherent cross section of one factor, for `A = Fintype.card ι`. -/
-theorem coherentCrossSection_pi_prod :
+/-- The coherent cross section of a product `∏ i, s (ω i)` of identical independent nucleon
+factors is the `A`-th power of the coherent cross section of one factor, for
+`A = Fintype.card ι`. -/
+theorem coherentCrossSection_pi_prod_eq_pow :
     coherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ ∏ i, s (ω i)) =
       coherentCrossSection ν s ^ Fintype.card ι := by
-  rw [coherentCrossSection_def, coherentCrossSection_def, integral_fintype_prod_eq_pow, norm_pow,
-    ← pow_mul, ← pow_mul, mul_comm]
+  rw [coherentCrossSection_pi_prod fun _ ↦ s, prod_const, card_univ]
 
-/-- The total diffractive cross section of a product `∏ i, s (ω i)` of independent nucleon
-factors is the `A`-th power of the total diffractive cross section of one factor, for
+/-- The total diffractive cross section of a product `∏ i, s (ω i)` of identical independent
+nucleon factors is the `A`-th power of the total diffractive cross section of one factor, for
 `A = Fintype.card ι`. -/
-theorem totalDiffractiveCrossSection_pi_prod :
+theorem totalDiffractiveCrossSection_pi_prod_eq_pow :
     totalDiffractiveCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ ∏ i, s (ω i)) =
       totalDiffractiveCrossSection ν s ^ Fintype.card ι := by
-  simp_rw [totalDiffractiveCrossSection_def, norm_prod, ← prod_pow]
-  exact integral_fintype_prod_eq_pow fun x ↦ ‖s x‖ ^ 2
+  rw [totalDiffractiveCrossSection_pi_prod fun _ ↦ s, prod_const, card_univ]
 
-/-- The incoherent cross section of a product `∏ i, s (ω i)` of independent nucleon factors is
-`T^A - C^A`, where `T` and `C` are the total diffractive and coherent cross sections of one
-factor and `A = Fintype.card ι`. -/
-theorem incoherentCrossSection_pi_prod :
+/-- The incoherent cross section of a product `∏ i, s (ω i)` of identical independent nucleon
+factors is `T^A - C^A`, where `T` and `C` are the total diffractive and coherent cross sections
+of one factor and `A = Fintype.card ι`. -/
+theorem incoherentCrossSection_pi_prod_eq_pow :
     incoherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ ∏ i, s (ω i)) =
       totalDiffractiveCrossSection ν s ^ Fintype.card ι -
         coherentCrossSection ν s ^ Fintype.card ι := by
-  rw [incoherentCrossSection_def, totalDiffractiveCrossSection_pi_prod,
-    coherentCrossSection_pi_prod]
+  rw [incoherentCrossSection_pi_prod fun _ ↦ s, prod_const, prod_const, card_univ]
 
 end Product
 
@@ -185,6 +243,14 @@ section Eikonal
 /-! ### The eikonal form -/
 
 variable [IsProbabilityMeasure ν] {a : Ω → ℂ}
+
+/-- A nucleon amplitude whose S-matrix element obeys the unitarity bound `‖1 - a‖ ≤ 1` is
+square-integrable. -/
+private lemma memLp_two_of_norm_one_sub_le_one (ha : AEStronglyMeasurable a ν)
+    (hunit : ∀ᵐ x ∂ν, ‖1 - a x‖ ≤ 1) : MemLp a 2 ν := by
+  have h : MemLp (fun x ↦ 1 - (1 - a x)) 2 ν :=
+    (memLp_const 1).sub (.of_bound (aestronglyMeasurable_const.sub ha) 1 hunit)
+  simpa using h
 
 /-- The coherent cross section of the eikonal amplitude `1 - ∏ i, (1 - a (ω i))` off a nucleus of
 `A = Fintype.card ι` independent nucleons is `‖1 - (1 - ∫ a dν)^A‖²`. -/
@@ -227,7 +293,7 @@ theorem incoherentCrossSection_pi_one_sub_prod (ha : MemLp a 2 ν) :
     exact Integrable.fintype_prod (f := fun _ x ↦ ‖1 - a x‖ ^ 2)
       fun _ ↦ (memLp_two_iff_integrable_sq_norm hs.aestronglyMeasurable).1 hs
   rw [incoherentCrossSection_const_sub hP]
-  exact incoherentCrossSection_pi_prod fun x ↦ 1 - a x
+  exact incoherentCrossSection_pi_prod_eq_pow fun x ↦ 1 - a x
 
 /-- The incoherent cross section of the eikonal amplitude off a nucleus of `A = Fintype.card ι`
 independent nucleons is the incoherent cross section off one nucleon times the multiplicity
@@ -246,21 +312,17 @@ theorem incoherentCrossSection_pi_one_sub_prod_eq_mul (ha : MemLp a 2 ν) :
 the unitarity bound `‖1 - a‖ ≤ 1`, the coherent cross section of the eikonal amplitude off a
 nucleus of `A = Fintype.card ι` independent nucleons is at most `A²` times the coherent cross
 section off one nucleon, its value in the impulse approximation
-(`coherentCrossSection_pi_sum`). -/
+(`coherentCrossSection_pi_sum_eq_mul`). -/
 theorem coherentCrossSection_pi_one_sub_prod_le (ha : AEStronglyMeasurable a ν)
     (hunit : ∀ᵐ x ∂ν, ‖1 - a x‖ ≤ 1) :
     coherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ 1 - ∏ i, (1 - a (ω i))) ≤
       (Fintype.card ι : ℝ) ^ 2 * coherentCrossSection ν a := by
-  have hs : MemLp (fun x ↦ 1 - a x) 2 ν :=
-    .of_bound (aestronglyMeasurable_const.sub ha) 1 hunit
-  have hint : Integrable a ν := by
-    have h : MemLp (fun x ↦ 1 - (1 - a x)) 2 ν := (memLp_const 1).sub hs
-    simpa using h.integrable one_le_two
+  have hint : Integrable a ν :=
+    (memLp_two_of_norm_one_sub_le_one ha hunit).integrable one_le_two
   -- The ratio `z = 1 - ∫ a dν = ∫ (1 - a) dν` of the geometric sum has norm at most one.
   have hz : ‖1 - ∫ x, a x ∂ν‖ ≤ 1 := by
     have h := norm_integral_le_of_norm_le_const (μ := ν) hunit
-    rwa [integral_sub (integrable_const 1) hint, integral_const, probReal_univ, one_smul,
-      one_mul] at h
+    rwa [integral_const_sub 1 hint, one_mul, probReal_univ] at h
   have hsum : ‖∑ k ∈ range (Fintype.card ι), (1 - ∫ x, a x ∂ν) ^ k‖ ≤ Fintype.card ι :=
     calc ‖∑ k ∈ range (Fintype.card ι), (1 - ∫ x, a x ∂ν) ^ k‖
         ≤ ∑ k ∈ range (Fintype.card ι), ‖1 - ∫ x, a x ∂ν‖ ^ k := by
@@ -278,16 +340,13 @@ theorem coherentCrossSection_pi_one_sub_prod_le (ha : AEStronglyMeasurable a ν)
 the unitarity bound `‖1 - a‖ ≤ 1`, the incoherent cross section of the eikonal amplitude off a
 nucleus of `A = Fintype.card ι` independent nucleons is at most `A` times the incoherent cross
 section off one nucleon, its value in the impulse approximation
-(`incoherentCrossSection_pi_sum`). -/
+(`incoherentCrossSection_pi_sum_eq_mul`). -/
 theorem incoherentCrossSection_pi_one_sub_prod_le (ha : AEStronglyMeasurable a ν)
     (hunit : ∀ᵐ x ∂ν, ‖1 - a x‖ ≤ 1) :
     incoherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ 1 - ∏ i, (1 - a (ω i))) ≤
       Fintype.card ι * incoherentCrossSection ν a := by
-  have hs : MemLp (fun x ↦ 1 - a x) 2 ν :=
-    .of_bound (aestronglyMeasurable_const.sub ha) 1 hunit
-  have ha2 : MemLp a 2 ν := by
-    have h : MemLp (fun x ↦ 1 - (1 - a x)) 2 ν := (memLp_const 1).sub hs
-    simpa using h
+  have ha2 : MemLp a 2 ν := memLp_two_of_norm_one_sub_le_one ha hunit
+  have hs : MemLp (fun x ↦ 1 - a x) 2 ν := (memLp_const 1).sub ha2
   set T := totalDiffractiveCrossSection ν (fun x ↦ 1 - a x)
   set C := coherentCrossSection ν (fun x ↦ 1 - a x)
   have hT : T ≤ 1 := by
@@ -329,10 +388,10 @@ theorem tendsto_coherentCrossSection_pi_one_sub_prod_smul_div_sq (ha : Integrabl
   have key : ∀ r : ℝ, r ≠ 0 → G r = coherentCrossSection (Measure.pi fun _ : ι ↦ ν)
       (fun ω ↦ 1 - ∏ i, (1 - r • a (ω i))) / r ^ 2 := by
     intro r hr
+    simp only [G, m]
     rw [coherentCrossSection_pi_one_sub_prod_eq_mul (a := fun x ↦ r • a x) (ha.smul r),
-      coherentCrossSection_smul, integral_smul]
+      coherentCrossSection_smul, integral_smul, Real.norm_eq_abs, sq_abs]
     field_simp
-    rfl
   rw [← hG0]
   exact (tendsto_nhdsWithin_of_tendsto_nhds (hG.tendsto 0)).congr'
     (eventually_nhdsWithin_of_forall key)
@@ -346,28 +405,29 @@ theorem tendsto_incoherentCrossSection_pi_one_sub_prod_smul_div_sq (ha : MemLp a
         (fun ω ↦ 1 - ∏ i, (1 - r • a (ω i))) / r ^ 2) (𝓝[≠] 0)
       (𝓝 (Fintype.card ι * incoherentCrossSection ν a)) := by
   set m := ∫ x, a x ∂ν
-  set I := incoherentCrossSection ν a
   -- The coherent and total diffractive cross sections of the S-matrix element `1 - r • a`.
   set C : ℝ → ℝ := fun r ↦ ‖1 - r • m‖ ^ 2
-  set G : ℝ → ℝ := fun r ↦ I * ∑ k ∈ range (Fintype.card ι),
-    (C r + r ^ 2 * I) ^ k * C r ^ (Fintype.card ι - 1 - k)
+  set G : ℝ → ℝ := fun r ↦ incoherentCrossSection ν a * ∑ k ∈ range (Fintype.card ι),
+    (C r + r ^ 2 * incoherentCrossSection ν a) ^ k * C r ^ (Fintype.card ι - 1 - k)
   have hG : Continuous G := by fun_prop
-  have hG0 : G 0 = Fintype.card ι * I := by
+  have hG0 : G 0 = Fintype.card ι * incoherentCrossSection ν a := by
     simp [G, C, mul_comm]
   have key : ∀ r : ℝ, r ≠ 0 → G r = incoherentCrossSection (Measure.pi fun _ : ι ↦ ν)
       (fun ω ↦ 1 - ∏ i, (1 - r • a (ω i))) / r ^ 2 := by
     intro r hr
     have hra : MemLp (fun x ↦ r • a x) 2 ν := ha.const_smul r
     have hcoh : coherentCrossSection ν (fun x ↦ 1 - r • a x) = C r := by
-      rw [coherentCrossSection_def, integral_sub (integrable_const 1)
-        (hra.integrable one_le_two), integral_const, probReal_univ, one_smul, integral_smul]
-    have htot : totalDiffractiveCrossSection ν (fun x ↦ 1 - r • a x) = C r + r ^ 2 * I := by
+      rw [coherentCrossSection_def, integral_const_sub 1 (hra.integrable one_le_two),
+        integral_smul]
+    have htot : totalDiffractiveCrossSection ν (fun x ↦ 1 - r • a x) =
+        C r + r ^ 2 * incoherentCrossSection ν a := by
       rw [← coherentCrossSection_add_incoherentCrossSection, hcoh,
-        incoherentCrossSection_const_sub hra, incoherentCrossSection_smul]
+        incoherentCrossSection_const_sub hra, incoherentCrossSection_smul, Real.norm_eq_abs,
+        sq_abs]
+    simp only [G]
     rw [incoherentCrossSection_pi_one_sub_prod_eq_mul (a := fun x ↦ r • a x) hra, htot, hcoh,
-      incoherentCrossSection_smul]
+      incoherentCrossSection_smul, Real.norm_eq_abs, sq_abs]
     field_simp
-    rfl
   rw [← hG0]
   exact (tendsto_nhdsWithin_of_tendsto_nhds (hG.tendsto 0)).congr'
     (eventually_nhdsWithin_of_forall key)
