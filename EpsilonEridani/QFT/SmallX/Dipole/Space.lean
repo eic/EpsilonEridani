@@ -48,7 +48,7 @@ continuous functions.
 - `SmallX.dipoleSpace`: the closed subspace of bounded uniformly continuous functions of two
   transverse positions vanishing on the diagonal; as a type it is a real Banach space.
 - `SmallX.toAmplitude`: an element of the dipole space as an amplitude `N x y`, a continuous
-  linear map.
+  linear map, injective by `SmallX.toAmplitude_injective`.
 - `SmallX.admissibleSet`: the elements of the dipole space whose amplitude is admissible.
 - `SmallX.golecBiernatWusthoffBUC`: the Golec-Biernat-Wüsthoff amplitude as an element of the
   dipole space.
@@ -125,6 +125,17 @@ theorem toAmplitude_apply (f : dipoleSpace) (x y : EuclideanSpace ℝ (Fin 2)) :
     toAmplitude f x y = (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y) :=
   (rfl)
 
+/-- An element of the dipole space is determined by its amplitude. -/
+theorem toAmplitude_injective : Function.Injective toAmplitude := fun f g h =>
+  Subtype.ext <| BoundedContinuousFunction.ext fun ⟨x, y⟩ => by
+    simpa using congrFun₂ h x y
+
+/-- Two elements of the dipole space with the same amplitude are equal. -/
+@[ext]
+theorem dipoleSpace_ext {f g : dipoleSpace} (h : ∀ x y, toAmplitude f x y = toAmplitude g x y) :
+    f = g :=
+  toAmplitude_injective <| funext fun x => funext (h x)
+
 /-- The **admissible set**: the elements of the dipole space whose amplitude is admissible,
 `SmallX.IsAdmissible`. -/
 def admissibleSet : Set dipoleSpace :=
@@ -170,15 +181,11 @@ are non-negative, so `N` and `c • N` with `c < 0` are both admissible only for
 theorem smul_notMem_admissibleSet {f : dipoleSpace} (hf : f ∈ admissibleSet) (hf₀ : f ≠ 0)
     {c : ℝ} (hc : c < 0) : c • f ∉ admissibleSet := by
   intro hcf
-  refine hf₀ (Subtype.ext (BoundedContinuousFunction.ext ?_))
-  rintro ⟨x, y⟩
+  refine hf₀ (dipoleSpace_ext fun x y => ?_)
   have h₁ := (mem_admissibleSet_iff.1 hf).nonneg x y
   have h₂ := (mem_admissibleSet_iff.1 hcf).nonneg x y
-  rw [map_smul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul] at h₂
-  have h₃ : toAmplitude f x y ≤ 0 := nonpos_of_mul_nonneg_right h₂ hc
-  rw [toAmplitude_apply] at h₁ h₃
-  simp only [ZeroMemClass.coe_zero, zero_apply]
-  linarith
+  simp only [map_smul, map_zero, Pi.smul_apply, Pi.zero_apply, smul_eq_mul] at h₂ ⊢
+  nlinarith
 
 /-- The Golec-Biernat-Wüsthoff amplitude is uniformly continuous in the pair of endpoints. For a
 nonzero saturation scale its S-matrix `exp (-Q_s² ‖x - y‖² / 4)` is a continuous function of the
@@ -233,8 +240,7 @@ theorem golecBiernatWusthoffBUC_ne_zero {Qs : ℝ} (hQs : Qs ≠ 0) :
   obtain ⟨x, hx⟩ := exists_ne (0 : EuclideanSpace ℝ (Fin 2))
   intro h
   have h₁ : golecBiernatWusthoff Qs x 0 = 0 := by
-    rw [← golecBiernatWusthoffBUC_apply, h]
-    simp only [ZeroMemClass.coe_zero, zero_apply]
+    simpa using congrFun₂ (congrArg toAmplitude h) x 0
   have h₂ : Real.exp (-(Qs ^ 2 / 4 * ‖x‖ ^ 2)) < 1 :=
     Real.exp_lt_one_iff.2 (neg_neg_of_pos (by positivity))
   simp only [golecBiernatWusthoff_def, sub_zero] at h₁
