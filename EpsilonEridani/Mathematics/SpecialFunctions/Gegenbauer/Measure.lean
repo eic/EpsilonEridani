@@ -6,11 +6,14 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gegenbauer.Basic
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import EpsilonEridani.Mathematics.Calculus.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # The weight measure and orthogonality of the Gegenbauer polynomials of index `3/2`
@@ -53,9 +56,14 @@ distinct. The squared norms then follow from the three-term recurrence, paired w
 * `EpsilonEridani.gegenbauerThreeHalvesMeasure_univ`,
   `EpsilonEridani.gegenbauerThreeHalvesMeasure_real_univ`: the measure has total mass `4 / 3`,
   in `ℝ≥0∞` and in `ℝ`; in particular it is a finite measure.
+* `EpsilonEridani.isNegInvariant_gegenbauerThreeHalvesMeasure`: the measure is invariant under
+  `x ↦ -x`.
 * `ContinuousOn.integrable_gegenbauerThreeHalvesMeasure`: a function continuous on `[-1, 1]` is
   integrable for the measure, with
-  `EpsilonEridani.integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure` its exponential instance.
+  `EpsilonEridani.integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure` its exponential instance
+  and `EpsilonEridani.integrable_eval_mul_eval_gegenbauerThreeHalvesMeasure` its polynomial one.
+* `EpsilonEridani.integral_gegenbauerThreeHalves_add_two_mul`: the three-term recurrence,
+  integrated against an arbitrary polynomial.
 * `EpsilonEridani.integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves`: the orthogonality
   relation, with the squared norms `EpsilonEridani.integral_gegenbauerThreeHalves_mul_self`.
 
@@ -150,6 +158,15 @@ instance : IsFiniteMeasure gegenbauerThreeHalvesMeasure where
     rw [gegenbauerThreeHalvesMeasure_univ]
     exact ENNReal.div_lt_top (by norm_num) (by norm_num)
 
+/-- `gegenbauerThreeHalvesMeasure` is invariant under `x ↦ -x`: the weight `1 - x²` is even, and
+`(-1, 1]` agrees with the symmetric interval `[-1, 1]` up to a Lebesgue null set. -/
+instance isNegInvariant_gegenbauerThreeHalvesMeasure :
+    gegenbauerThreeHalvesMeasure.IsNegInvariant := by
+  rw [gegenbauerThreeHalvesMeasure_eq_withDensity, Measure.restrict_congr_set Ioc_ae_eq_Icc]
+  have : (volume.restrict (Set.Icc (-1 : ℝ) 1)).IsNegInvariant :=
+    Measure.isNegInvariant_restrict (by simp [Set.neg_Icc])
+  exact Measure.isNegInvariant_withDensity fun x => by simp
+
 /-- A function continuous on `[-1, 1]` is integrable for `gegenbauerThreeHalvesMeasure`; in
 particular every polynomial is. -/
 theorem _root_.ContinuousOn.integrable_gegenbauerThreeHalvesMeasure {E : Type*}
@@ -170,7 +187,7 @@ theorem integrable_exp_mul_abs_gegenbauerThreeHalvesMeasure (a : ℝ) :
     (continuous_const.mul continuous_abs)).continuousOn.integrable_gegenbauerThreeHalvesMeasure
 
 /-- A product of polynomial evaluations is integrable for `gegenbauerThreeHalvesMeasure`. -/
-private theorem integrable_eval_mul_eval (p q : ℝ[X]) :
+theorem integrable_eval_mul_eval_gegenbauerThreeHalvesMeasure (p q : ℝ[X]) :
     Integrable (fun x => p.eval x * q.eval x) gegenbauerThreeHalvesMeasure :=
   (p.continuous.mul q.continuous).continuousOn.integrable_gegenbauerThreeHalvesMeasure
 
@@ -214,27 +231,25 @@ theorem integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_of_ne {m n : �
   exact (mul_eq_zero.mp (by linear_combination hs)).resolve_left hne
 
 /-- The three-term recurrence `(n + 2) C_{n+2} = (2n + 5) X C_{n+1} - (n + 3) C_n`, integrated
-against `C_j^{(3/2)}`. -/
-private theorem integral_gegenbauerThreeHalves_add_two_mul (n j : ℕ) :
-    ((n : ℝ) + 2) * ∫ x, (gegenbauerThreeHalves ℝ (n + 2)).eval x *
-        (gegenbauerThreeHalves ℝ j).eval x ∂gegenbauerThreeHalvesMeasure =
-      (2 * n + 5) * (∫ x, (X * gegenbauerThreeHalves ℝ (n + 1)).eval x *
-          (gegenbauerThreeHalves ℝ j).eval x ∂gegenbauerThreeHalvesMeasure) -
-        (n + 3) * ∫ x, (gegenbauerThreeHalves ℝ n).eval x *
-          (gegenbauerThreeHalves ℝ j).eval x ∂gegenbauerThreeHalvesMeasure := by
-  have hrec : ∀ x, ((n : ℝ) + 2) * ((gegenbauerThreeHalves ℝ (n + 2)).eval x *
-      (gegenbauerThreeHalves ℝ j).eval x) =
-        (2 * n + 5) * ((X * gegenbauerThreeHalves ℝ (n + 1)).eval x *
-          (gegenbauerThreeHalves ℝ j).eval x) -
-        (n + 3) * ((gegenbauerThreeHalves ℝ n).eval x * (gegenbauerThreeHalves ℝ j).eval x) :=
+against an arbitrary polynomial `q`. -/
+theorem integral_gegenbauerThreeHalves_add_two_mul (n : ℕ) (q : ℝ[X]) :
+    ((n : ℝ) + 2) * ∫ x, (gegenbauerThreeHalves ℝ (n + 2)).eval x * q.eval x
+        ∂gegenbauerThreeHalvesMeasure =
+      (2 * n + 5) * (∫ x, (X * gegenbauerThreeHalves ℝ (n + 1)).eval x * q.eval x
+          ∂gegenbauerThreeHalvesMeasure) -
+        (n + 3) * ∫ x, (gegenbauerThreeHalves ℝ n).eval x * q.eval x
+          ∂gegenbauerThreeHalvesMeasure := by
+  have hrec : ∀ x, ((n : ℝ) + 2) * ((gegenbauerThreeHalves ℝ (n + 2)).eval x * q.eval x) =
+        (2 * n + 5) * ((X * gegenbauerThreeHalves ℝ (n + 1)).eval x * q.eval x) -
+        (n + 3) * ((gegenbauerThreeHalves ℝ n).eval x * q.eval x) :=
     fun x => by
       have := congrArg (eval x) (C_mul_gegenbauerThreeHalves_add_two ℝ n)
       simp only [eval_mul, eval_sub, eval_C, eval_X] at this ⊢
-      linear_combination (gegenbauerThreeHalves ℝ j).eval x * this
+      linear_combination q.eval x * this
   rw [← MeasureTheory.integral_const_mul, integral_congr_ae (ae_of_all _ hrec),
-    integral_sub ((integrable_eval_mul_eval _ _).const_mul _)
-      ((integrable_eval_mul_eval _ _).const_mul _), MeasureTheory.integral_const_mul,
-    MeasureTheory.integral_const_mul]
+    integral_sub ((integrable_eval_mul_eval_gegenbauerThreeHalvesMeasure _ _).const_mul _)
+      ((integrable_eval_mul_eval_gegenbauerThreeHalvesMeasure _ _).const_mul _),
+    MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul]
 
 /-- The squared norms satisfy
 `(n + 2) (2n + 7) ‖C_{n+2}^{(3/2)}‖² = (2n + 5) (n + 4) ‖C_{n+1}^{(3/2)}‖²`, from the three-term
@@ -244,8 +259,9 @@ private theorem integral_gegenbauerThreeHalves_mul_self_add_two (n : ℕ) :
         (gegenbauerThreeHalves ℝ (n + 2)).eval x ∂gegenbauerThreeHalvesMeasure =
       (2 * n + 5) * (n + 4) * ∫ x, (gegenbauerThreeHalves ℝ (n + 1)).eval x *
         (gegenbauerThreeHalves ℝ (n + 1)).eval x ∂gegenbauerThreeHalvesMeasure := by
-  have h₁ := integral_gegenbauerThreeHalves_add_two_mul n (n + 2)
-  have h₂ := integral_gegenbauerThreeHalves_add_two_mul (n + 1) (n + 1)
+  have h₁ := integral_gegenbauerThreeHalves_add_two_mul n (gegenbauerThreeHalves ℝ (n + 2))
+  have h₂ :=
+    integral_gegenbauerThreeHalves_add_two_mul (n + 1) (gegenbauerThreeHalves ℝ (n + 1))
   rw [integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_of_ne (m := n) (n := n + 2)
     (by omega)] at h₁
   rw [integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_of_ne (by omega)] at h₂
