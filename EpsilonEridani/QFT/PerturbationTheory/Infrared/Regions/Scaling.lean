@@ -286,10 +286,9 @@ include hB
 theorem HasScalingLE.isBigO_bilinForm_self (h : HasScalingLE L s Q k) :
     (fun lam => B (k lam) (k lam)) =O[𝓝[>] 0] fun lam => Q ^ 2 * lam ^ s.virtExp := by
   have hlong := (h.isBigO_two_mul_plus_mul_minus h).trans <|
-    (isBigO_refl (fun _ => Q ^ 2) _).mul
-      (IsBigO.rpow_rpow_nhdsGT_zero_of_le s.virtExp_le_plus_add_minus)
-  have htrans := h.transverse.trans <| (isBigO_refl (fun _ => Q ^ 2) _).mul
-    (IsBigO.rpow_rpow_nhdsGT_zero_of_le s.virtExp_le_two_mul_transverse)
+    IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ s.virtExp_le_plus_add_minus
+  have htrans := h.transverse.trans <|
+    IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ s.virtExp_le_two_mul_transverse
   rw [funext fun lam => L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB (k lam)]
   exact hlong.add htrans
 
@@ -306,8 +305,7 @@ theorem bilinForm_self_isEquivalent_transverseProj_self_of_isBigO
     (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
       fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)) := by
   have hlong := hlong.trans_isLittleO <|
-    ((isBigO_refl (fun _ => Q ^ 2) _).mul_isLittleO
-      (IsLittleO.rpow_rpow_nhdsGT_zero_of_lt hs)).trans_isBigO hT
+    (IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt _ hs).trans_isBigO hT
   rw [funext fun lam => L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB (k lam)]
   exact hlong.add_isEquivalent IsEquivalent.refl
 
@@ -333,8 +331,7 @@ theorem bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO
     (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (k lam) * L.minus (k lam) := by
   have htrans := htr.trans_isLittleO <|
-    ((isBigO_refl (fun _ => Q ^ 2) _).mul_isLittleO
-      (IsLittleO.rpow_rpow_nhdsGT_zero_of_lt hs)).trans_isBigO hlong
+    (IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt _ hs).trans_isBigO hlong
   rw [funext fun lam => L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB (k lam)]
   exact IsEquivalent.refl.add_isLittleO htrans
 
