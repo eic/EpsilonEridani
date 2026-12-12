@@ -110,9 +110,25 @@ noncomputable def sachsMatrix (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![1, t 
 /-- `sachsMatrix M t` unfolds to `!![1, t / (4 * M ^ 2); 1, 1]`. -/
 theorem sachsMatrix_def (t : ℝ) : sachsMatrix M t = !![1, t / (4 * M ^ 2); 1, 1] := (rfl)
 
-/-- The Sachs form factors are the image of the Dirac and Pauli form factors under
-`sachsMatrix M t`. -/
+/-- The top-left entry of `sachsMatrix M t` is `1`. -/
 @[simp]
+theorem sachsMatrix_apply_zero_zero (t : ℝ) : sachsMatrix M t 0 0 = 1 := (rfl)
+
+/-- The top-right entry of `sachsMatrix M t` is `t / (4 * M ^ 2)`. -/
+@[simp]
+theorem sachsMatrix_apply_zero_one (t : ℝ) : sachsMatrix M t 0 1 = t / (4 * M ^ 2) := (rfl)
+
+/-- The bottom-left entry of `sachsMatrix M t` is `1`. -/
+@[simp]
+theorem sachsMatrix_apply_one_zero (t : ℝ) : sachsMatrix M t 1 0 = 1 := (rfl)
+
+/-- The bottom-right entry of `sachsMatrix M t` is `1`. -/
+@[simp]
+theorem sachsMatrix_apply_one_one (t : ℝ) : sachsMatrix M t 1 1 = 1 := (rfl)
+
+/-- The Sachs form factors are the image of the Dirac and Pauli form factors under
+`sachsMatrix M t`. Not a `simp` lemma: `Matrix.mulVec_fin_two` unfolds the left-hand side
+out of simp normal form, so the rewrite must be requested explicitly. -/
 theorem sachsMatrix_mulVec (t : ℝ) :
     sachsMatrix M t *ᵥ ![F₁ t, F₂ t] = ![sachsElectric M F₁ F₂ t, sachsMagnetic F₁ F₂ t] := by
   ext i
