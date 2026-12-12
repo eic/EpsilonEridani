@@ -110,7 +110,8 @@ theorem adjoint_tikhonovInverse (μ : ℝ) :
     (R.tikhonovInverse μ)† = R ∘L Ring.inverse (R† ∘L R + (μ : 𝕜) • 1) := by
   rw [tikhonovInverse_def, adjoint_comp, adjoint_adjoint, ← ringInverse_adjoint,
     ((isPositive_adjoint_comp_self R).isSelfAdjoint.add
-      (.smul (conj_ofReal μ) (.one _))).adjoint_eq]
+      (.smul (isSelfAdjoint_iff.2 ((starRingEnd_apply _).symm.trans (conj_ofReal μ)))
+        (.one _))).adjoint_eq]
 
 /-- `R_μ⁻¹` solves the regularised normal equation: `(R† R + μ) R_μ⁻¹ = R†`. -/
 theorem adjoint_comp_self_add_smul_one_comp_tikhonovInverse (hμ : 0 < μ) :
@@ -264,7 +265,8 @@ theorem tendsto_tikhonovInverse_apply_apply (x : E) :
     calc ‖R.tikhonovInverse μ ∘L R‖ = ‖(R.tikhonovInverse μ ∘L R - 1) + 1‖ := by
           rw [sub_add_cancel]
       _ ≤ 1 + 1 := (norm_add_le _ _).trans
-          (add_le_add (R.norm_tikhonovInverse_comp_sub_one_le hμ) norm_id_le)
+          (add_le_add (R.norm_tikhonovInverse_comp_sub_one_le hμ)
+            (by rw [one_def]; exact norm_id_le))
       _ = 2 := one_add_one_eq_two
   refine tendsto_apply_of_dense hD hbound (fun d hd => ?_) x
   -- on `d = R† w + k` with `R k = 0`, the bias is `O(√μ)`
