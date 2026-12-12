@@ -29,9 +29,9 @@ integral with the **smallest** variable outermost:
 Fixing the smallest coordinate at `x` leaves the remaining `n` coordinates ranging over the
 same ordered region with lower endpoint `x`, which is exactly this recursion.  The main
 result is `orderedProdIntegral_eq`; through it, the iterated integral of a continuous `f` is
-continuous in its lower endpoint (`continuous_orderedProdIntegral`) and non-negative where `f` is
-(`orderedProdIntegral_nonneg`), and its recursion holds as a lower integral
-(`ofReal_orderedProdIntegral_succ`).
+continuous in its lower endpoint (`continuous_orderedProdIntegral`) and its recursion holds as a
+lower integral (`ofReal_orderedProdIntegral_succ`).  For any `f`, the iterated integral is
+non-negative where `f` is (`orderedProdIntegral_nonneg`).
 
 ## The proof, and why not symmetrization
 
@@ -209,11 +209,15 @@ lemma continuous_orderedProdIntegral (hf : Continuous f) (T : ℝ) (n : ℕ) :
   rw [heq]
   exact ((continuous_integral_lower hf T).pow n).div_const _
 
-/-- The ordered integral of a continuous `f`, non-negative on `[t, T]`, is non-negative. -/
-lemma orderedProdIntegral_nonneg (hf : Continuous f) {T t : ℝ} (ht : t ≤ T)
+/-- The ordered integral of an `f` non-negative on `[t, T]` is non-negative. -/
+lemma orderedProdIntegral_nonneg {T t : ℝ} (ht : t ≤ T)
     (hf0 : ∀ s ∈ Set.Icc t T, 0 ≤ f s) (n : ℕ) : 0 ≤ orderedProdIntegral f T n t := by
-  rw [orderedProdIntegral_eq hf]
-  exact div_nonneg (pow_nonneg (intervalIntegral.integral_nonneg ht hf0) n) (Nat.cast_nonneg _)
+  induction n generalizing t with
+  | zero => simp [orderedProdIntegral_zero]
+  | succ n ih =>
+    rw [orderedProdIntegral_succ]
+    exact intervalIntegral.integral_nonneg ht fun x hx =>
+      mul_nonneg (hf0 x hx) (ih hx.2 fun s hs => hf0 s ⟨hx.1.trans hs.1, hs.2⟩)
 
 /-- The recursion `orderedProdIntegral_succ` as a lower integral: for a continuous `f`,
 non-negative on `[t, T]`, the ordered integral of `n + 1` factors is the lower integral over
@@ -227,7 +231,7 @@ lemma ofReal_orderedProdIntegral_succ (hf : Continuous f) {T t : ℝ} (ht : t �
     ← integral_Icc_eq_integral_Ioc, ofReal_integral_eq_lintegral_ofReal
       (hc.continuousOn.integrableOn_compact isCompact_Icc)
       ((ae_restrict_mem measurableSet_Icc).mono fun u hu =>
-        mul_nonneg (hf0 u hu) (orderedProdIntegral_nonneg hf hu.2
+        mul_nonneg (hf0 u hu) (orderedProdIntegral_nonneg hu.2
           (fun s hs => hf0 s ⟨hu.1.trans hs.1, hs.2⟩) n))]
 
 /-! ### The ordered region and the Fubini identification -/

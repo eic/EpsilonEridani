@@ -325,7 +325,7 @@ private theorem bind_thinnedKernel {h : ℝ → ℝ} (hh : Continuous h) (hh0 : 
         have hpt : ∀ u ∈ Icc t T, F u t = ENNReal.ofReal (h t * sudakov G t T) *
             ENNReal.ofReal ((G u - K u) * P u) := fun u hu =>
           ofReal_mul_sudakov_mul_ofReal_mul_sudakov hG (sub_nonneg.2 (hKG u))
-            (orderedProdIntegral_nonneg (hG.fun_sub hK) hu.2 (fun s _ => sub_nonneg.2 (hKG s)) n)
+            (orderedProdIntegral_nonneg hu.2 (fun s _ => sub_nonneg.2 (hKG s)) n)
             (hh0 t) t u T
         rw [setLIntegral_congr_fun measurableSet_Icc hpt,
           lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
