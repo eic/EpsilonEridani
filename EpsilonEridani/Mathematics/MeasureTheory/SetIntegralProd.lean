@@ -36,6 +36,10 @@ integrations over the ordered triangle `{(y, u) | a ≤ y ≤ u ≤ b}` in `α �
   factors.
 * `EpsilonEridani.orderedTriangle`: the ordered triangle `{(y, u) | a ≤ y ≤ u ≤ b}` in `α × α`,
   a measurable set (`EpsilonEridani.measurableSet_orderedTriangle`).
+* `EpsilonEridani.mk_preimage_orderedTriangle_of_mem`,
+  `EpsilonEridani.mk_preimage_swap_preimage_orderedTriangle_of_mem`: the slices of the ordered
+  triangle at a point of `[a, b]` are the intervals `[y, b]` and `[a, u]`; the
+  `_eq_empty_of_notMem` variants state that the slices off `[a, b]` are empty.
 * `EpsilonEridani.integral_Icc_integral_Icc_swap`: Fubini on the ordered triangle,
   `∫_a^b dy ∫_y^b du F = ∫_a^b du ∫_a^u dy F`.
 -/
@@ -97,13 +101,39 @@ variable {γ : Type*}
 
 /-- The ordered triangle `{(y, u) | a ≤ y ≤ u ≤ b}` in `γ × γ`: the pairs of points of `[a, b]`
 whose first coordinate is at most the second. Its slices are `[y, b]` at fixed first coordinate
-`y` and `[a, u]` at fixed second coordinate `u`. -/
+`y` and `[a, u]` at fixed second coordinate `u`, and empty off `[a, b]`
+(`mk_preimage_orderedTriangle_of_mem`, `mk_preimage_swap_preimage_orderedTriangle_of_mem`). -/
 def orderedTriangle [LE γ] (a b : γ) : Set (γ × γ) := {p | a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b}
 
 @[simp]
 theorem mem_orderedTriangle [LE γ] {a b : γ} {p : γ × γ} :
     p ∈ orderedTriangle a b ↔ a ≤ p.1 ∧ p.1 ≤ p.2 ∧ p.2 ≤ b :=
   Iff.rfl
+
+/-- The slice of the ordered triangle at fixed first coordinate `y ∈ [a, b]` is `[y, b]`. -/
+theorem mk_preimage_orderedTriangle_of_mem [Preorder γ] {a b y : γ} (hy : y ∈ Icc a b) :
+    Prod.mk y ⁻¹' orderedTriangle a b = Icc y b := by
+  ext u
+  simp [hy.1]
+
+/-- The slice of the ordered triangle at fixed first coordinate `y` is empty off `[a, b]`. -/
+theorem mk_preimage_orderedTriangle_eq_empty_of_notMem [Preorder γ] {a b y : γ}
+    (hy : y ∉ Icc a b) : Prod.mk y ⁻¹' orderedTriangle a b = ∅ :=
+  eq_empty_of_forall_notMem fun _ hu => hy ⟨hu.1, hu.2.1.trans hu.2.2⟩
+
+/-- The slice of the ordered triangle at fixed second coordinate `u ∈ [a, b]` is `[a, u]`: the
+preimage of the reflected triangle `Prod.swap ⁻¹' orderedTriangle a b` under `Prod.mk u`. -/
+theorem mk_preimage_swap_preimage_orderedTriangle_of_mem [Preorder γ] {a b u : γ}
+    (hu : u ∈ Icc a b) :
+    Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b) = Icc a u := by
+  ext y
+  simp [hu.2]
+
+/-- The slice of the ordered triangle at fixed second coordinate `u` is empty off `[a, b]`. -/
+theorem mk_preimage_swap_preimage_orderedTriangle_eq_empty_of_notMem [Preorder γ] {a b u : γ}
+    (hu : u ∉ Icc a b) :
+    Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b) = ∅ :=
+  eq_empty_of_forall_notMem fun _ hy => hu ⟨hy.1.trans hy.2.1, hy.2.2⟩
 
 theorem orderedTriangle_subset_Icc_prod_Icc [Preorder γ] (a b : γ) :
     orderedTriangle a b ⊆ Icc a b ×ˢ Icc a b := fun _ ⟨h1, h12, h2⟩ =>
@@ -139,27 +169,18 @@ theorem integral_Icc_integral_Icc_swap {μ ν : Measure γ} [SFinite μ] [SFinit
       ∫ u in Prod.mk y ⁻¹' orderedTriangle a b, F (y, u) ∂ν := by
     intro y
     by_cases hy : y ∈ Icc a b
-    · have : Prod.mk y ⁻¹' orderedTriangle a b = Icc y b := by
-        ext u
-        simp [hy.1]
-      rw [indicator_of_mem hy, this]
-    · rw [indicator_of_notMem hy]
-      have : Prod.mk y ⁻¹' orderedTriangle a b = ∅ :=
-        eq_empty_of_forall_notMem fun u hu => hy ⟨hu.1, hu.2.1.trans hu.2.2⟩
-      rw [this, Measure.restrict_empty, integral_zero_measure]
+    · rw [indicator_of_mem hy, mk_preimage_orderedTriangle_of_mem hy]
+    · rw [indicator_of_notMem hy, mk_preimage_orderedTriangle_eq_empty_of_notMem hy,
+        Measure.restrict_empty, integral_zero_measure]
   have h₂ : ∀ u, (Icc a b).indicator (fun u => ∫ y in Icc a u, F (y, u) ∂μ) u =
       ∫ y in Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b), F (u, y).swap ∂μ := by
     intro u
     by_cases hu : u ∈ Icc a b
-    · have : Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b) = Icc a u := by
-        ext y
-        simp [hu.2]
-      rw [indicator_of_mem hu, this]
+    · rw [indicator_of_mem hu, mk_preimage_swap_preimage_orderedTriangle_of_mem hu]
       simp only [Prod.swap_prod_mk]
-    · rw [indicator_of_notMem hu]
-      have : Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b) = ∅ :=
-        eq_empty_of_forall_notMem fun y hy => hu ⟨hy.1.trans hy.2.1, hy.2.2⟩
-      rw [this, Measure.restrict_empty, integral_zero_measure]
+    · rw [indicator_of_notMem hu,
+        mk_preimage_swap_preimage_orderedTriangle_eq_empty_of_notMem hu,
+        Measure.restrict_empty, integral_zero_measure]
   simp only [h₁, h₂]
   rw [← setIntegral_prod_eq_integral_setIntegral_mk_preimage hS hF,
     ← setIntegral_prod_eq_integral_setIntegral_mk_preimage hS' hF', setIntegral_preimage_swap]
