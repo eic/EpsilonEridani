@@ -165,7 +165,7 @@ theorem totalDiffractiveCrossSection_le_sq_of_norm_le [IsProbabilityMeasure μ] 
 theorem coherentCrossSection_const_sub [CompleteSpace E] [IsProbabilityMeasure μ] {A : Ω → E}
     (hA : Integrable A μ) (c : E) :
     coherentCrossSection μ (fun ω ↦ c - A ω) = ‖c - ∫ ω, A ω ∂μ‖ ^ 2 := by
-  rw [coherentCrossSection_def, integral_const_sub c hA]
+  rw [coherentCrossSection_def, integral_const_sub c hA, probReal_univ, one_smul]
 
 /-- A configuration-independent amplitude produces no incoherent diffraction. -/
 @[simp]
@@ -250,7 +250,7 @@ theorem incoherentCrossSection_const_sub (hA : MemLp A 2 μ) (c : E) :
   have hcA : MemLp (fun ω ↦ c - A ω) 2 μ := (memLp_const c).sub hA
   rw [incoherentCrossSection_eq_integral_norm_sub_integral_sq hcA,
     incoherentCrossSection_eq_integral_norm_sub_integral_sq hA]
-  rw [integral_const_sub c (hA.integrable one_le_two)]
+  rw [integral_const_sub c (hA.integrable one_le_two), probReal_univ, one_smul]
   congr 1 with ω
   rw [sub_sub_sub_cancel_left, norm_sub_rev]
 

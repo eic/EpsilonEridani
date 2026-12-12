@@ -7,11 +7,12 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic
 public import Mathlib.MeasureTheory.Integral.Pi
-public import TauCeti.Probability.Moments.SampleMean
 import EpsilonEridani.Mathematics.MeasureTheory.Function.LpSeminorm.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.PiExtensions
 import TauCeti.Analysis.InnerProductSpace.L2.Pi
+import TauCeti.Analysis.Normed.Ring.ProdSubProd
+import TauCeti.Probability.Moments.SampleMean
 
 /-!
 # Coherent and incoherent diffraction off a nucleus of independent nucleons
@@ -52,9 +53,11 @@ considered.
 The two forms are compared under the unitarity bound `‖1 - a i‖ ≤ 1`: the probability
 `‖1 - a i‖²` that the probe crosses nucleon `i` without interacting is at most one. Multiple
 scattering can then only reduce the incoherent cross section below its impulse value, the sum of
-the nucleon incoherent cross sections (`incoherentCrossSection_pi_one_sub_prod_le_sum`). For
-identical nucleons the multiplicity factors are at most `A²` and `A`, so the coherent cross
-section stays at most `A²` times the nucleon's and the incoherent one at most `A` times
+the nucleon incoherent cross sections (`incoherentCrossSection_pi_one_sub_prod_le_sum`), and the
+coherent cross section stays at most `(∑ i, ‖∫ a i d(μ i)‖)²`
+(`coherentCrossSection_pi_one_sub_prod_le_sum`). Both follow from the telescoping bound on a
+difference of products of unit-ball factors. For identical nucleons the coherent cross section is
+thus at most `A²` times the nucleon's and the incoherent one at most `A` times, their impulse values
 (`coherentCrossSection_pi_one_sub_prod_le`, `incoherentCrossSection_pi_one_sub_prod_le`).
 
 The two agree in the **dilute limit** of weak nucleon amplitudes. For the amplitudes `r • a i`
@@ -79,9 +82,10 @@ deviation from them is the explicit multiplicity factor.
 * `coherentCrossSection_pi_one_sub_prod`, `incoherentCrossSection_pi_one_sub_prod`: the eikonal
   cross sections in closed form; for identical nucleons their powers `..._eq_pow` and factorised
   forms `..._eq_mul`.
-* `incoherentCrossSection_pi_one_sub_prod_le_sum`: under unitarity, the eikonal incoherent cross
-  section is bounded by its impulse value; `coherentCrossSection_pi_one_sub_prod_le`,
-  `incoherentCrossSection_pi_one_sub_prod_le`: the bounds for identical nucleons.
+* `coherentCrossSection_pi_one_sub_prod_le_sum`, `incoherentCrossSection_pi_one_sub_prod_le_sum`:
+  under unitarity, the eikonal cross sections are bounded, the incoherent one by its impulse value;
+  `coherentCrossSection_pi_one_sub_prod_le`, `incoherentCrossSection_pi_one_sub_prod_le`: the
+  bounds for identical nucleons, both by their impulse values.
 * `tendsto_coherentCrossSection_pi_one_sub_prod_smul_div_sq_sum`,
   `tendsto_incoherentCrossSection_pi_one_sub_prod_smul_div_sq_sum`: the dilute limit; the
   versions without `_sum` specialise it to identical nucleons.
@@ -156,7 +160,7 @@ theorem incoherentCrossSection_pi_sum [InnerProductSpace ℝ E] [CompleteSpace E
     rw [incoherentCrossSection_eq_integral_norm_sub_integral_sq (ha i)]
     exact integral_comp_eval
       (((hint i).aestronglyMeasurable.sub aestronglyMeasurable_const).norm.pow 2)
-  · rw [integral_sub_const _ (integrable_comp_eval (hint i)),
+  · rw [integral_sub_const _ (integrable_comp_eval (hint i)), probReal_univ, one_smul,
       integral_comp_eval (hint i).aestronglyMeasurable, sub_self]
 
 end Heterogeneous
@@ -272,7 +276,7 @@ theorem coherentCrossSection_pi_one_sub_prod (ha : ∀ i, Integrable (a i) (μ i
       (Integrable.fintype_prod_dep (f := fun i x ↦ 1 - a i x) fun i ↦
         (integrable_const 1).sub (ha i)) 1,
     integral_fintype_prod_eq_prod fun i x ↦ 1 - a i x,
-    prod_congr rfl fun i _ ↦ integral_const_sub 1 (ha i)]
+    prod_congr rfl fun i _ ↦ by rw [integral_const_sub 1 (ha i), probReal_univ, one_smul]]
 
 /-- The incoherent cross section of the eikonal amplitude `1 - ∏ i, (1 - a i (ω i))` off a
 nucleus of independent nucleons is `∏ i, T i - ∏ i, C i`, where `T i` and `C i` are the total
@@ -285,6 +289,30 @@ theorem incoherentCrossSection_pi_one_sub_prod (ha : ∀ i, MemLp (a i) 2 (μ i)
   rw [incoherentCrossSection_const_sub
     (TauCeti.memLp_pi_prod (f := fun i x ↦ 1 - a i x) fun i ↦ (memLp_const 1).sub (ha i))]
   exact incoherentCrossSection_pi_prod fun i x ↦ 1 - a i x
+
+/-- **Multiple scattering bounds coherent diffraction.** If each nucleon S-matrix element obeys
+the unitarity bound `‖1 - a i‖ ≤ 1`, the coherent cross section of the eikonal amplitude off a
+nucleus of independent nucleons is at most `(∑ i, ‖∫ a i d(μ i)‖)²`, the square of the sum of the
+nucleon coherent amplitudes' norms. The nucleon `i` has its own configuration measure `μ i` and
+amplitude `a i`. -/
+theorem coherentCrossSection_pi_one_sub_prod_le_sum
+    (ha : ∀ i, AEStronglyMeasurable (a i) (μ i)) (hunit : ∀ i, ∀ᵐ x ∂μ i, ‖1 - a i x‖ ≤ 1) :
+    coherentCrossSection (Measure.pi μ) (fun ω ↦ 1 - ∏ i, (1 - a i (ω i))) ≤
+      (∑ i, ‖∫ x, a i x ∂(μ i)‖) ^ 2 := by
+  have hint : ∀ i, Integrable (a i) (μ i) := fun i ↦
+    memLp_one_iff_integrable.1 (.of_bound_const_sub (ha i) 1 1 (hunit i))
+  -- Each averaged S-matrix element `1 - ∫ a i d(μ i) = ∫ (1 - a i) d(μ i)` has norm at most one.
+  have hz : ∀ i, ‖1 - ∫ x, a i x ∂(μ i)‖ ≤ 1 := fun i ↦ by
+    have h := norm_integral_le_of_norm_le_const (hunit i)
+    rwa [integral_const_sub 1 (hint i), probReal_univ, one_smul, mul_one] at h
+  rw [coherentCrossSection_pi_one_sub_prod hint]
+  gcongr
+  -- The telescoping bound `‖∏ 1 - ∏ z i‖ ≤ ∑ ‖1 - z i‖` for factors in the closed unit ball.
+  calc ‖1 - ∏ i, (1 - ∫ x, a i x ∂(μ i))‖
+      = ‖∏ _i : ι, (1 : 𝕜) - ∏ i, (1 - ∫ x, a i x ∂(μ i))‖ := by rw [prod_const_one]
+    _ ≤ ∑ i, ‖1 - (1 - ∫ x, a i x ∂(μ i))‖ :=
+        TauCeti.norm_prod_sub_prod_le_sum_norm_sub _ (fun _ _ ↦ norm_one.le) fun i _ ↦ hz i
+    _ = ∑ i, ‖∫ x, a i x ∂(μ i)‖ := by simp_rw [sub_sub_cancel]
 
 /-- **Multiple scattering reduces incoherent diffraction.** If each nucleon S-matrix element obeys
 the unitarity bound `‖1 - a i‖ ≤ 1`, the incoherent cross section of the eikonal amplitude off a
@@ -307,22 +335,14 @@ theorem incoherentCrossSection_pi_one_sub_prod_le_sum
   -- `T i - C i` is the incoherent cross section of `1 - a i`, which is that of `a i`.
   have hI : ∀ i, incoherentCrossSection (μ i) (a i) = T i - C i := fun i ↦ by
     rw [← incoherentCrossSection_const_sub (ha2 i) 1, incoherentCrossSection_def]
-  -- Expanding `∏ T = ∏ (C + (T - C))` along an ordering of the nucleons writes `∏ T - ∏ C` as a
-  -- sum of the terms `(T i - C i) * ∏_{j<i} T j * ∏_{j>i} C j`, each at most `T i - C i`.
-  let : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
-  have hexp := prod_add_ordered univ C fun i ↦ T i - C i
-  simp_rw [add_sub_cancel] at hexp
-  rw [incoherentCrossSection_pi_one_sub_prod ha2, hexp, add_sub_cancel_left]
-  refine sum_le_sum fun i _ ↦ ?_
-  have hTC : 0 ≤ T i - C i := sub_nonneg.2 (hCT i)
-  have hTprod : ∏ j with j < i, T j ≤ 1 :=
-    prod_le_one₀ (fun j _ ↦ (hC j).trans (hCT j)) fun j _ ↦ hT j
-  have hCprod₀ : 0 ≤ ∏ j with i < j, C j := prod_nonneg fun j _ ↦ hC j
-  have hCprod : ∏ j with i < j, C j ≤ 1 :=
-    prod_le_one₀ (fun j _ ↦ hC j) fun j _ ↦ (hCT j).trans (hT j)
-  calc (T i - C i) * (∏ j with j < i, T j) * ∏ j with i < j, C j
-      ≤ (T i - C i) * 1 * 1 := by gcongr
-    _ = incoherentCrossSection (μ i) (a i) := by rw [hI, mul_one, mul_one]
+  -- The telescoping bound `|∏ T - ∏ C| ≤ ∑ |T i - C i|` for factors in `[-1, 1]`.
+  rw [incoherentCrossSection_pi_one_sub_prod ha2]
+  calc ∏ i, T i - ∏ i, C i ≤ |∏ i, T i - ∏ i, C i| := le_abs_self _
+    _ ≤ ∑ i, |T i - C i| := TauCeti.abs_prod_sub_prod_le_sum_abs_sub _
+        (fun i _ ↦ abs_le.2 ⟨by linarith [hC i, hCT i], hT i⟩)
+        (fun i _ ↦ abs_le.2 ⟨by linarith [hC i], (hCT i).trans (hT i)⟩)
+    _ = ∑ i, incoherentCrossSection (μ i) (a i) :=
+        sum_congr rfl fun i _ ↦ by rw [hI, abs_of_nonneg (sub_nonneg.2 (hCT i))]
 
 /-- **The dilute limit of coherent diffraction.** For the nucleon amplitudes `r • a i` with
 `r → 0`, the coherent cross section of the eikonal amplitude off a nucleus of independent
@@ -405,8 +425,8 @@ theorem coherentCrossSection_pi_one_sub_prod_eq_pow (ha : Integrable a ν) :
   rw [coherentCrossSection_pi_one_sub_prod (a := fun _ ↦ a) fun _ ↦ ha, prod_const, card_univ]
 
 /-- The coherent cross section of the eikonal amplitude off a nucleus of `A = Fintype.card ι`
-independent nucleons is the coherent cross section off one nucleon times the multiplicity
-factor `‖∑_{k<A} (1 - ∫ a dν)^k‖²`. -/
+identical independent nucleons is the coherent cross section off one nucleon times the
+multiplicity factor `‖∑_{k<A} (1 - ∫ a dν)^k‖²`. -/
 theorem coherentCrossSection_pi_one_sub_prod_eq_mul (ha : Integrable a ν) :
     coherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ 1 - ∏ i, (1 - a (ω i))) =
       coherentCrossSection ν a *
@@ -428,9 +448,9 @@ theorem incoherentCrossSection_pi_one_sub_prod_eq_pow (ha : MemLp a 2 ν) :
     card_univ]
 
 /-- The incoherent cross section of the eikonal amplitude off a nucleus of `A = Fintype.card ι`
-independent nucleons is the incoherent cross section off one nucleon times the multiplicity
-factor `∑_{k<A} T^k C^(A-1-k)`, where `T` and `C` are the total diffractive and coherent cross
-sections of the nucleon S-matrix element `1 - a`. -/
+identical independent nucleons is the incoherent cross section off one nucleon times the
+multiplicity factor `∑_{k<A} T^k C^(A-1-k)`, where `T` and `C` are the total diffractive and
+coherent cross sections of the nucleon S-matrix element `1 - a`. -/
 theorem incoherentCrossSection_pi_one_sub_prod_eq_mul (ha : MemLp a 2 ν) :
     incoherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ 1 - ∏ i, (1 - a (ω i))) =
       incoherentCrossSection ν a *
@@ -442,39 +462,21 @@ theorem incoherentCrossSection_pi_one_sub_prod_eq_mul (ha : MemLp a 2 ν) :
 
 /-- **Multiple scattering reduces coherent diffraction.** If the nucleon S-matrix element obeys
 the unitarity bound `‖1 - a‖ ≤ 1`, the coherent cross section of the eikonal amplitude off a
-nucleus of `A = Fintype.card ι` independent nucleons is at most `A²` times the coherent cross
-section off one nucleon, its value in the impulse approximation
+nucleus of `A = Fintype.card ι` identical independent nucleons is at most `A²` times the coherent
+cross section off one nucleon, its value in the impulse approximation
 (`coherentCrossSection_pi_sum_eq_mul`). -/
 theorem coherentCrossSection_pi_one_sub_prod_le (ha : AEStronglyMeasurable a ν)
     (hunit : ∀ᵐ x ∂ν, ‖1 - a x‖ ≤ 1) :
     coherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ 1 - ∏ i, (1 - a (ω i))) ≤
       (Fintype.card ι : ℝ) ^ 2 * coherentCrossSection ν a := by
-  have ha2 : MemLp a 2 ν := .of_bound_const_sub ha 1 1 hunit
-  have hint : Integrable a ν := ha2.integrable one_le_two
-  -- The ratio `z = 1 - ∫ a dν = ∫ (1 - a) dν` of the geometric sum has norm at most one, since
-  -- `‖z‖²` is the coherent cross section of `1 - a`, at most its total one, at most one.
-  have hz : ‖1 - ∫ x, a x ∂ν‖ ≤ 1 := by
-    have hs : MemLp (fun x ↦ 1 - a x) 2 ν := (memLp_const 1).sub ha2
-    have h := (coherentCrossSection_le_totalDiffractiveCrossSection hs).trans
-      ((totalDiffractiveCrossSection_le_sq_of_norm_le hunit).trans_eq (one_pow 2))
-    rwa [coherentCrossSection_const_sub hint 1, sq_le_one_iff₀ (norm_nonneg _)] at h
-  have hsum : ‖∑ k ∈ range (Fintype.card ι), (1 - ∫ x, a x ∂ν) ^ k‖ ≤ Fintype.card ι :=
-    calc ‖∑ k ∈ range (Fintype.card ι), (1 - ∫ x, a x ∂ν) ^ k‖
-        ≤ ∑ k ∈ range (Fintype.card ι), ‖1 - ∫ x, a x ∂ν‖ ^ k := by
-          refine (norm_sum_le _ _).trans_eq ?_
-          simp_rw [norm_pow]
-      _ ≤ ∑ _k ∈ range (Fintype.card ι), (1 : ℝ) := by
-          gcongr with k
-          exact pow_le_one₀ (norm_nonneg _) hz
-      _ = Fintype.card ι := by simp
-  rw [coherentCrossSection_pi_one_sub_prod_eq_mul hint, mul_comm]
-  gcongr
-  exact coherentCrossSection_nonneg ν a
+  have h := coherentCrossSection_pi_one_sub_prod_le_sum (ι := ι) (μ := fun _ ↦ ν)
+    (a := fun _ ↦ a) (fun _ ↦ ha) fun _ ↦ hunit
+  rwa [sum_const, card_univ, nsmul_eq_mul, mul_pow, ← coherentCrossSection_def] at h
 
 /-- **Multiple scattering reduces incoherent diffraction.** If the nucleon S-matrix element obeys
 the unitarity bound `‖1 - a‖ ≤ 1`, the incoherent cross section of the eikonal amplitude off a
-nucleus of `A = Fintype.card ι` independent nucleons is at most `A` times the incoherent cross
-section off one nucleon, its value in the impulse approximation
+nucleus of `A = Fintype.card ι` identical independent nucleons is at most `A` times the
+incoherent cross section off one nucleon, its value in the impulse approximation
 (`incoherentCrossSection_pi_sum_eq_mul`). -/
 theorem incoherentCrossSection_pi_one_sub_prod_le (ha : AEStronglyMeasurable a ν)
     (hunit : ∀ᵐ x ∂ν, ‖1 - a x‖ ≤ 1) :
@@ -486,8 +488,8 @@ theorem incoherentCrossSection_pi_one_sub_prod_le (ha : AEStronglyMeasurable a �
 
 /-- **The dilute limit of coherent diffraction.** For the nucleon amplitude `r • a` with `r → 0`,
 the coherent cross section of the eikonal amplitude off a nucleus of `A = Fintype.card ι`
-independent nucleons, divided by `r²`, tends to `A²` times the coherent cross section of `a` off
-one nucleon: the eikonal form reduces to the impulse approximation. -/
+identical independent nucleons, divided by `r²`, tends to `A²` times the coherent cross section of
+`a` off one nucleon: the eikonal form reduces to the impulse approximation. -/
 theorem tendsto_coherentCrossSection_pi_one_sub_prod_smul_div_sq (ha : Integrable a ν) :
     Tendsto (fun r : ℝ ↦ coherentCrossSection (Measure.pi fun _ : ι ↦ ν)
         (fun ω ↦ 1 - ∏ i, (1 - r • a (ω i))) / r ^ 2) (𝓝[≠] 0)
@@ -499,8 +501,9 @@ theorem tendsto_coherentCrossSection_pi_one_sub_prod_smul_div_sq (ha : Integrabl
 
 /-- **The dilute limit of incoherent diffraction.** For the nucleon amplitude `r • a` with
 `r → 0`, the incoherent cross section of the eikonal amplitude off a nucleus of
-`A = Fintype.card ι` independent nucleons, divided by `r²`, tends to `A` times the incoherent
-cross section of `a` off one nucleon: the eikonal form reduces to the impulse approximation. -/
+`A = Fintype.card ι` identical independent nucleons, divided by `r²`, tends to `A` times the
+incoherent cross section of `a` off one nucleon: the eikonal form reduces to the impulse
+approximation. -/
 theorem tendsto_incoherentCrossSection_pi_one_sub_prod_smul_div_sq (ha : MemLp a 2 ν) :
     Tendsto (fun r : ℝ ↦ incoherentCrossSection (Measure.pi fun _ : ι ↦ ν)
         (fun ω ↦ 1 - ∏ i, (1 - r • a (ω i))) / r ^ 2) (𝓝[≠] 0)
