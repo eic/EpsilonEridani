@@ -353,7 +353,7 @@ This is the analysis half of the veto argument end to end: no step between the o
 identifies the sum of the composed-trial kernels of the veto algorithm with the emission law of
 `K`; the form at the first-acceptance stopping time is open.  See the module docstring. -/
 lemma sudakov_veto_ordered {K G : ℝ → ℝ} (hK : Continuous K) (hG : Continuous G) (t T : ℝ) :
-    ∑' n : ℕ, Real.exp (-(∫ s in t..T, G s)) *
+    ∑' n : ℕ, sudakov G t T *
         OrderedSimplex.orderedProdIntegral (fun s => G s - K s) T n t = sudakov K t T := by
   rw [← sudakov_veto_eq K G t T]
   exact tsum_congr fun n => vetoWeight_eq_ordered hK hG t T n

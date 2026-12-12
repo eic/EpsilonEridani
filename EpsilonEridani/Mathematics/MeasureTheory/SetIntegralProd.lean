@@ -32,6 +32,9 @@ subset under exchanging the two factors, which Mathlib states only for rectangle
 * `EpsilonEridani.setIntegral_preimage_swap`, `EpsilonEridani.integrableOn_preimage_swap_iff`:
   set integrals and integrability over a subset of a product are invariant under exchanging the
   factors.
+* `EpsilonEridani.setLIntegral_setLIntegral_eq_lintegral_lintegral_indicator`: an iterated lower
+  integral over `x ∈ A` and then `y ∈ B x` is the iterated lower integral over the whole space of
+  the extension by zero off the region `{(x, y) | x ∈ A, y ∈ B x}`.
 * `EpsilonEridani.setLIntegral_Iic_setLIntegral_inter_Iic_swap`: the two orders of iterated lower
   integration over a triangle `{(u, t) | t ∈ s, t ≤ u ≤ T}` of the square of a linear order
   agree.
@@ -92,7 +95,7 @@ theorem integrableOn_preimage_swap_iff [SFinite μ] [SFinite ν] {S : Set (β ×
 
 /-- An iterated lower integral over `x ∈ A` and then `y ∈ B x` is the iterated lower integral
 over the whole space of the extension by zero off the region `{(x, y) | x ∈ A, y ∈ B x}`. -/
-private theorem setLIntegral_setLIntegral_eq_lintegral_lintegral_indicator {A : Set α}
+theorem setLIntegral_setLIntegral_eq_lintegral_lintegral_indicator {A : Set α}
     {B : α → Set β} (hA : MeasurableSet A) (hB : ∀ x, MeasurableSet (B x))
     (f : α → β → ℝ≥0∞) :
     ∫⁻ x in A, ∫⁻ y in B x, f x y ∂ν ∂μ =
@@ -105,8 +108,8 @@ private theorem setLIntegral_setLIntegral_eq_lintegral_lintegral_indicator {A : 
   · rw [indicator_of_mem hx, ← lintegral_indicator (hB x)]
     refine lintegral_congr fun y => ?_
     by_cases hy : y ∈ B x
-    · rw [indicator_of_mem hy, indicator_of_mem (show (x, y) ∈ R from ⟨hx, hy⟩)]
-      rfl
+    · rw [indicator_of_mem hy, indicator_of_mem (show (x, y) ∈ R from ⟨hx, hy⟩),
+        Function.uncurry_apply_pair]
     · rw [indicator_of_notMem hy, indicator_of_notMem (s := R) fun h => hy h.2]
   · rw [indicator_of_notMem hx]
     exact ((lintegral_congr fun y => indicator_of_notMem (s := R) (fun h => hx h.1) _).trans
@@ -138,7 +141,7 @@ theorem setLIntegral_Iic_setLIntegral_inter_Iic_swap [LinearOrder α] [Topologic
       fun ⟨⟨hts, _⟩, htu, huT⟩ => ⟨huT, hts, htu⟩⟩
   by_cases h : (u, t) ∈ R
   · rw [indicator_of_mem h, indicator_of_mem (hmem.1 h)]
-    rfl
+    simp only [Function.uncurry_apply_pair]
   · rw [indicator_of_notMem h, indicator_of_notMem (mt hmem.2 h)]
 
 end EpsilonEridani

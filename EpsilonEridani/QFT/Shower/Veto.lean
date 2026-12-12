@@ -8,8 +8,9 @@ module
 public import Mathlib.Probability.Kernel.Composition.Comp
 public import Mathlib.Probability.Kernel.WithDensity
 public import EpsilonEridani.Mathematics.MeasureTheory.SetIntegralProd
-public import EpsilonEridani.Mathematics.Probability.Distributions.Uniform.Basic
+public import EpsilonEridani.Mathematics.Probability.AcceptReject
 public import EpsilonEridani.QFT.Shower.EmissionScale
+public import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
 # The law of the veto algorithm
@@ -28,10 +29,11 @@ The algorithm is written as a composition of Markov kernels on the scales, in th
 `emissionLaw G T` into an accepted part and a rejected part. Both are instances of
 `thinnedKernel G h`, the kernel whose value at `T` has density `h t * sudakov G t T` on the scales
 below `T`: the accepted part is `thinnedKernel G K` and the rejected part is
-`thinnedKernel G (G - K)`. That these are the two halves of the trial — the proposal of
-`emissionLaw G T` paired with an independent uniform variate, restricted to `u ≤ K s / G s` and
-to its complement — is `thinnedKernel_apply_eq_fst_restrict_le` and
-`thinnedKernel_sub_apply_eq_fst_restrict_lt`. Then
+`thinnedKernel G (G - K)`. That these are the two halves of the trial — the
+acceptance–rejection trial `AcceptReject.trialLaw` with proposal `emissionLaw G T`, restricted to
+its acceptance event `u ≤ K s / G s` and to the complement — is
+`thinnedKernel_apply_eq_fst_restrict_le` and `thinnedKernel_sub_apply_eq_fst_restrict_lt`. These
+one-trial statements need only a measurable, locally integrable overestimate. Then
 
 * the power `thinnedKernel G (G - K) ^ n`, in the composition monoid of kernels, composes `n`
   rejected trials: its value at `T` is the law of the `n`-th rejected scale on the event that the
@@ -104,8 +106,9 @@ namespace Shower
 
 /-! ### One trial -/
 
-private theorem measurable_uncurry_thinnedDensity {G h : ℝ → ℝ} (hG : Continuous G)
-    (hh : Measurable h) : Measurable (Function.uncurry fun T t =>
+private theorem measurable_uncurry_thinnedDensity {G h : ℝ → ℝ}
+    (hGi : ∀ a b, IntervalIntegrable G volume a b) (hh : Measurable h) :
+    Measurable (Function.uncurry fun T t =>
       (Iic T).indicator (fun t => ENNReal.ofReal (h t * sudakov G t T)) t) := by
   have heq : (Function.uncurry fun T t =>
       (Iic T).indicator (fun t => ENNReal.ofReal (h t * sudakov G t T)) t) =
@@ -116,8 +119,7 @@ private theorem measurable_uncurry_thinnedDensity {G h : ℝ → ℝ} (hG : Cont
   rw [heq]
   refine Measurable.indicator ?_ (measurableSet_le measurable_snd measurable_fst)
   exact ENNReal.measurable_ofReal.comp ((hh.comp measurable_snd).mul
-    ((continuous_uncurry_sudakov fun a b => hG.intervalIntegrable a b).measurable.comp
-      measurable_swap))
+    ((continuous_uncurry_sudakov hGi).measurable.comp measurable_swap))
 
 /-- The kernel on the scales whose value at `T` has density `h t * sudakov G t T` against
 Lebesgue measure on the scales `t ≤ T`. For `h = G` it is the Sudakov emission law of `G`
@@ -143,23 +145,24 @@ variable {K G h : ℝ → ℝ}
 
 /-- The value of `thinnedKernel G h` at the scale `T`: the density `h t * sudakov G t T` on the
 scales below `T`. -/
-theorem thinnedKernel_apply (hG : Continuous G) (hh : Measurable h) (T : ℝ) :
+theorem thinnedKernel_apply (hGi : ∀ a b, IntervalIntegrable G volume a b) (hh : Measurable h)
+    (T : ℝ) :
     thinnedKernel G h T =
       (volume.restrict (Iic T)).withDensity fun t => ENNReal.ofReal (h t * sudakov G t T) := by
-  rw [thinnedKernel_def, Kernel.withDensity_apply _ (measurable_uncurry_thinnedDensity hG hh),
+  rw [thinnedKernel_def, Kernel.withDensity_apply _ (measurable_uncurry_thinnedDensity hGi hh),
     Kernel.const_apply, withDensity_indicator measurableSet_Iic]
 
 /-- The kernel thinned to the full rate `G` is the Sudakov emission law of `G`: the proposal
 law of the veto algorithm. -/
-theorem thinnedKernel_self (hG : Continuous G) (T : ℝ) :
-    thinnedKernel G G T = emissionLaw G T := by
-  rw [thinnedKernel_apply hG hG.measurable, emissionLaw_def]
+theorem thinnedKernel_self (hGm : Measurable G) (hGi : ∀ a b, IntervalIntegrable G volume a b)
+    (T : ℝ) : thinnedKernel G G T = emissionLaw G T := by
+  rw [thinnedKernel_apply hGi hGm, emissionLaw_def]
 
 /-- The mass `thinnedKernel G h T` gives to a measurable set. -/
-theorem thinnedKernel_apply' (hG : Continuous G) (hh : Measurable h) (T : ℝ) {s : Set ℝ}
-    (hs : MeasurableSet s) :
+theorem thinnedKernel_apply' (hGi : ∀ a b, IntervalIntegrable G volume a b) (hh : Measurable h)
+    (T : ℝ) {s : Set ℝ} (hs : MeasurableSet s) :
     thinnedKernel G h T s = ∫⁻ t in s ∩ Iic T, ENNReal.ofReal (h t * sudakov G t T) := by
-  rw [thinnedKernel_apply hG hh, withDensity_apply _ hs, Measure.restrict_restrict hs]
+  rw [thinnedKernel_apply hGi hh, withDensity_apply _ hs, Measure.restrict_restrict hs]
 
 /-- The density identities of the two halves of a trial: for `0 ≤ k ≤ g`, thinning the rate `g`
 by the acceptance fraction `min (k / g) 1` leaves `k`, and by the rejection fraction
@@ -175,29 +178,44 @@ private theorem mul_min_div_one {k g : ℝ} (hk : 0 ≤ k) (hkg : k ≤ g) :
 
 /-- **The accepted part of one trial.** Propose `s` from the Sudakov emission law of the
 overestimate `G`, draw an independent standard uniform variate `u`, and accept when
-`u ≤ K s / G s`. The accepted trials, projected to their proposal, form `thinnedKernel G K T`. -/
-theorem thinnedKernel_apply_eq_fst_restrict_le (hK : Measurable K) (hG : Continuous G)
-    (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t) (T : ℝ) :
-    thinnedKernel G K T = (((emissionLaw G T).prod (uniformMeasure 0 1)).restrict
-      {p | p.2 ≤ K p.1 / G p.1}).fst := by
-  rw [Measure.fst_restrict_setOf_le_prod_uniformMeasure_zero_one _
-      (a := fun t => K t / G t) (hK.div hG.measurable), emissionLaw_def,
-    ← withDensity_mul _ (by fun_prop) (by fun_prop), thinnedKernel_apply hG hK]
+`u ≤ K s / G s`: the acceptance–rejection trial `AcceptReject.trialLaw` with proposal
+`emissionLaw G T` and acceptance ratio `K / G`. The accepted trials, projected to their proposal,
+form `thinnedKernel G K T`. -/
+theorem thinnedKernel_apply_eq_fst_restrict_le (hK : Measurable K) (hGm : Measurable G)
+    (hGi : ∀ a b, IntervalIntegrable G volume a b) (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t)
+    (T : ℝ) :
+    thinnedKernel G K T = ((AcceptReject.trialLaw (emissionLaw G T) fun _ => 1).restrict
+      (AcceptReject.acceptSet (fun t => K t / G t) (fun _ => 1) 1)).fst := by
+  have hS : Measurable fun t => sudakov G t T :=
+    ((continuous_uncurry_sudakov hGi).comp (continuous_id.prodMk continuous_const)).measurable
+  rw [AcceptReject.fst_restrict_trialLaw_acceptSet (f := fun t => K t / G t) one_pos
+      (hK.div hGm) measurable_const, emissionLaw_def,
+    ← withDensity_mul _ (by fun_prop) (by fun_prop), thinnedKernel_apply hGi hK]
   congr 1
   funext t
   rw [Pi.mul_apply, ← ENNReal.ofReal_mul (mul_sudakov_nonneg ((hK0 t).trans (hKG t)) T),
-    mul_right_comm, (mul_min_div_one (hK0 t) (hKG t)).1]
+    mul_one, div_one, mul_right_comm, (mul_min_div_one (hK0 t) (hKG t)).1]
 
-/-- **The rejected part of one trial.** The trials of `thinnedKernel_apply_eq_fst_restrict_le` with
-`K s / G s < u`, projected to their proposal, form `thinnedKernel G (G - K) T`. -/
-theorem thinnedKernel_sub_apply_eq_fst_restrict_lt (hK : Measurable K) (hG : Continuous G)
-    (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t) (T : ℝ) :
-    thinnedKernel G (fun t => G t - K t) T = (((emissionLaw G T).prod (uniformMeasure 0 1)).restrict
-      {p | K p.1 / G p.1 < p.2}).fst := by
-  rw [Measure.fst_restrict_setOf_lt_prod_uniformMeasure_zero_one _
-      (a := fun t => K t / G t) (hK.div hG.measurable), emissionLaw_def,
+/-- **The rejected part of one trial.** The trials of `thinnedKernel_apply_eq_fst_restrict_le`
+outside the acceptance event, those with `K s / G s < u`, projected to their proposal, form
+`thinnedKernel G (G - K) T`. -/
+theorem thinnedKernel_sub_apply_eq_fst_restrict_lt (hK : Measurable K) (hGm : Measurable G)
+    (hGi : ∀ a b, IntervalIntegrable G volume a b) (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t)
+    (T : ℝ) :
+    thinnedKernel G (fun t => G t - K t) T =
+      ((AcceptReject.trialLaw (emissionLaw G T) fun _ => 1).restrict
+        (AcceptReject.acceptSet (fun t => K t / G t) (fun _ => 1) 1)ᶜ).fst := by
+  have hrej : (AcceptReject.acceptSet (fun t => K t / G t) (fun _ => 1) 1)ᶜ =
+      {p : ℝ × ℝ | K p.1 / G p.1 < p.2} := by
+    ext p
+    simp
+  have hS : Measurable fun t => sudakov G t T :=
+    ((continuous_uncurry_sudakov hGi).comp (continuous_id.prodMk continuous_const)).measurable
+  rw [AcceptReject.trialLaw_one, hrej,
+    Measure.fst_restrict_setOf_lt_prod_uniformMeasure_zero_one _
+      (a := fun t => K t / G t) (hK.div hGm), emissionLaw_def,
     ← withDensity_mul _ (by fun_prop) (by fun_prop),
-    thinnedKernel_apply hG (hG.measurable.fun_sub hK)]
+    thinnedKernel_apply hGi (hGm.fun_sub hK)]
   congr 1
   funext t
   rw [Pi.mul_apply, ← ENNReal.ofReal_mul (mul_sudakov_nonneg ((hK0 t).trans (hKG t)) T),
@@ -224,6 +242,16 @@ theorem vetoBranchKernel_def (K G : ℝ → ℝ) (n : ℕ) :
 
 theorem vetoLaw_def (K G : ℝ → ℝ) : vetoLaw K G = Kernel.sum (vetoBranchKernel K G) :=
   (rfl)
+
+/-- `vetoBranchKernel K G n` is s-finite: it composes s-finite kernels. -/
+instance (K G : ℝ → ℝ) (n : ℕ) : IsSFiniteKernel (vetoBranchKernel K G n) := by
+  rw [vetoBranchKernel_def]
+  infer_instance
+
+/-- `vetoLaw K G` is s-finite: it is a countable sum of s-finite kernels. -/
+instance (K G : ℝ → ℝ) : IsSFiniteKernel (vetoLaw K G) := by
+  rw [vetoLaw_def]
+  infer_instance
 
 /-- With no rejection, the veto algorithm keeps the first proposal when it is accepted. -/
 @[simp]
@@ -287,7 +315,7 @@ private theorem bind_thinnedKernel {h : ℝ → ℝ} (hh : Continuous h) (hh0 : 
         thinnedKernel G h u s
       = ∫⁻ u in Iic T, ∫⁻ t in s ∩ Iic u, F u t := by
         refine lintegral_congr fun u => ?_
-        rw [thinnedKernel_apply' hG hh.measurable u hs,
+        rw [thinnedKernel_apply' (fun a b => hG.intervalIntegrable a b) hh.measurable u hs,
           ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     _ = ∫⁻ t in s ∩ Iic T, ∫⁻ u in Icc t T, F u t :=
         setLIntegral_Iic_setLIntegral_inter_Iic_swap hFm hs T
@@ -312,7 +340,8 @@ private theorem thinnedKernel_sub_pow_succ_apply_orderedProdIntegral (T : ℝ) (
         (sudakov G t T * orderedProdIntegral (fun s => G s - K s) T n t)) := by
   induction n generalizing T with
   | zero =>
-    rw [zero_add, pow_one, thinnedKernel_apply hG (hG.fun_sub hK).measurable]
+    rw [zero_add, pow_one,
+      thinnedKernel_apply (fun a b => hG.intervalIntegrable a b) (hG.fun_sub hK).measurable]
     simp
   | succ n ih =>
     rw [add_comm (n + 1) 1, Kernel.pow_add, pow_one, Kernel.comp_apply, ih,
@@ -326,7 +355,8 @@ private theorem vetoBranchKernel_apply_orderedProdIntegral (T : ℝ) (n : ℕ) :
       ENNReal.ofReal (K t * (sudakov G t T * orderedProdIntegral (fun s => G s - K s) T n t)) := by
   cases n with
   | zero =>
-    rw [vetoBranchKernel_zero, thinnedKernel_apply hG hK.measurable]
+    rw [vetoBranchKernel_zero, thinnedKernel_apply (fun a b => hG.intervalIntegrable a b)
+      hK.measurable]
     simp
   | succ n =>
     rw [vetoBranchKernel_def, Kernel.comp_apply,
