@@ -35,7 +35,7 @@ separations is therefore the product of the integrals of the two thickness funct
 
 * `Nucleus.DensityProfile.overlap_eq_integral`: `T_AB(bSep) = ∫ T_A(s) T_B(s - bSep) d²s`.
 * `Nucleus.DensityProfile.overlap_nonneg`: `0 ≤ T_AB(bSep)`.
-* `Nucleus.DensityProfile.overlap_neg`: `T_BA(-bSep) = T_AB(bSep)`.
+* `Nucleus.DensityProfile.overlap_swap_neg`: `T_BA(-bSep) = T_AB(bSep)`.
 * `Nucleus.DensityProfile.integrable_overlap`: `T_AB` is integrable over the transverse plane.
 * `Nucleus.DensityProfile.integral_overlap`: `∫ T_AB(bSep) d²bSep = A B`.
 * `Nucleus.DensityProfile.tendsto_overlap_cocompact`: if `T_B` is bounded and vanishes at
@@ -88,7 +88,7 @@ theorem overlap_nonneg (bSep : Space 2) : 0 ≤ ρA.overlap ρB bSep := by
   exact integral_nonneg fun s => mul_nonneg (ρA.thickness_nonneg s) (ρB.thickness_nonneg _)
 
 /-- Exchanging the two nuclei reverses the separation, `T_BA(-bSep) = T_AB(bSep)`. -/
-theorem overlap_neg (bSep : Space 2) : ρB.overlap ρA (-bSep) = ρA.overlap ρB bSep := by
+theorem overlap_swap_neg (bSep : Space 2) : ρB.overlap ρA (-bSep) = ρA.overlap ρB bSep := by
   rw [overlap_eq_integral, overlap_eq_integral,
     ← integral_add_right_eq_self (fun s => ρA.thickness s * ρB.thickness (s - bSep)) bSep]
   simp [mul_comm]
@@ -104,8 +104,9 @@ plane, `∫ T_AB(bSep) d²bSep = A B`. -/
 @[simp]
 theorem integral_overlap : ∫ bSep, ρA.overlap ρB bSep =
     (nucA.massNumber : ℝ) * nucB.massNumber := by
-  rw [overlap_def, integral_convolution _ ρA.integrable_thickness ρB.integrable_thickness.comp_neg,
-    integral_neg_eq_self, integral_thickness, integral_thickness, ContinuousLinearMap.mul_apply']
+  rw [overlap_def,
+    integral_convolution _ ρA.integrable_thickness ρB.integrable_thickness.comp_neg]
+  simp [integral_neg_eq_self]
 
 /-- If the thickness function of `B` is bounded and vanishes at infinity in the transverse
 plane, then the overlap function vanishes at large separation. -/

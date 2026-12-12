@@ -42,6 +42,8 @@ so that there the black disk of radius `R_A + R_B` differs from it only on the d
 ## Main statements
 
 * `survivalFactor_pos`, `survivalFactor_le_one`: the survival factor lies in `(0, 1]`.
+* `blackDiskSurvival_nonneg`, `blackDiskSurvival_le_one`: the black-disk approximation lies in
+  `[0, 1]`.
 * `one_sub_survivalFactor_le`: `1 - P_surv(bSep) ≤ σ_NN T_AB(bSep)`.
 * `tendsto_survivalFactor_cocompact`: the survival factor tends to one at large separation.
 * `abs_survivalFactor_sub_blackDiskSurvival_le`: beyond the black-disk radius the two
@@ -97,9 +99,9 @@ theorem survivalFactor_le_one (hσ : 0 ≤ σNN) (bSep : Space 2) :
   exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hσ (ρA.overlap_nonneg ρB bSep)))
 
 /-- Exchanging the two nuclei reverses the separation. -/
-theorem survivalFactor_neg (bSep : Space 2) :
+theorem survivalFactor_swap_neg (bSep : Space 2) :
     survivalFactor σNN ρB ρA (-bSep) = survivalFactor σNN ρA ρB bSep := by
-  rw [survivalFactor_def, survivalFactor_def, ρA.overlap_neg ρB]
+  rw [survivalFactor_def, survivalFactor_def, ρA.overlap_swap_neg ρB]
 
 /-- The probability of a hadronic interaction is at most the mean number
 `σ_NN T_AB(bSep)` of inelastic nucleon–nucleon collisions. -/
@@ -136,6 +138,14 @@ def blackDiskSurvival (R : ℝ) (bSep : Space 2) : ℝ :=
 theorem blackDiskSurvival_def (R : ℝ) :
     blackDiskSurvival R = {b : Space 2 | R < ‖b‖}.indicator 1 :=
   (rfl)
+
+/-- The black-disk approximation is non-negative. -/
+theorem blackDiskSurvival_nonneg {R : ℝ} {bSep : Space 2} : 0 ≤ blackDiskSurvival R bSep :=
+  indicator_nonneg (fun _ _ => zero_le_one) bSep
+
+/-- The black-disk approximation is at most one. -/
+theorem blackDiskSurvival_le_one {R : ℝ} {bSep : Space 2} : blackDiskSurvival R bSep ≤ 1 :=
+  indicator_le_self' (fun _ _ => zero_le_one) bSep
 
 /-- Beyond the black-disk radius the black-disk approximation is one. -/
 @[simp]
