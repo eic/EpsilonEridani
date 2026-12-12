@@ -158,10 +158,9 @@ theorem kMatrixOfAmplitude_mul_one_add_I_smul {D T : Matrix n n ℂ}
 theorem one_add_I_smul_mul_kMatrixAmplitude {D K : Matrix n n ℂ}
     (hK : IsUnit (1 - I • (D * K)).det) :
     1 + I • (D * kMatrixAmplitude D K) = (1 - I • (D * K))⁻¹ := by
-  -- `1 - M (1 + M)⁻¹ = (1 + M)⁻¹` for `M = -i D K`.
-  rw [sub_eq_add_neg] at hK ⊢
-  rw [← one_sub_mul_nonsing_inv_one_add hK, kMatrixAmplitude_def, sub_eq_add_neg, neg_mul,
-    sub_neg_eq_add, Matrix.smul_mul, Matrix.mul_assoc]
+  -- `1 + M (1 - M)⁻¹ = (1 - M)⁻¹` for `M = i D K`.
+  rw [kMatrixAmplitude_def, ← Matrix.mul_assoc, ← Matrix.smul_mul,
+    one_add_mul_nonsing_inv_one_sub hK]
 
 /-- Where `1 + i D T` is invertible, `1 - i D K = (1 + i D T)⁻¹` for the K-matrix
 `K = T (1 + i D T)⁻¹`. -/
@@ -339,7 +338,8 @@ theorem sMatrix_kMatrixAmplitude_map_ofReal_mem_unitaryGroup {ρ : n → ℝ} (h
 
 /-- **Hermiticity of the K-matrix in quadratic form.** For a Hermitian `D` and `1 + i D T`
 invertible, the K-matrix `T (1 + i D T)⁻¹` is Hermitian iff `T - Tᴴ = 2 i Tᴴ D T`; for the
-phase-space matrix this is unitarity (`sMatrix_mem_unitaryGroup_iff`). -/
+phase-space matrix of positive phase-space factors this is unitarity
+(`sMatrix_mem_unitaryGroup_iff`). -/
 theorem isHermitian_kMatrixOfAmplitude_iff {D T : Matrix n n ℂ} (hD : D.IsHermitian)
     (hT : IsUnit (1 + I • (D * T)).det) :
     (kMatrixOfAmplitude D T).IsHermitian ↔ T - Tᴴ = (2 * I) • (Tᴴ * D * T) := by
@@ -355,8 +355,8 @@ theorem isHermitian_kMatrixOfAmplitude_iff {D T : Matrix n n ℂ} (hD : D.IsHerm
   · linear_combination (norm := module) -h
 
 /-- For Hermitian `D` and `K` with `1 - i D K` invertible, the amplitude `T = K (1 - i D K)⁻¹`
-satisfies `T - Tᴴ = 2 i Tᴴ D T`; for the phase-space matrix this is unitarity
-(`sMatrix_mem_unitaryGroup_iff`). -/
+satisfies `T - Tᴴ = 2 i Tᴴ D T`; for the phase-space matrix of positive phase-space factors
+this is unitarity (`sMatrix_mem_unitaryGroup_iff`). -/
 theorem kMatrixAmplitude_sub_conjTranspose_of_isHermitian {D K : Matrix n n ℂ}
     (hD : D.IsHermitian) (hK : K.IsHermitian) (hA : IsUnit (1 - I • (D * K)).det) :
     kMatrixAmplitude D K - (kMatrixAmplitude D K)ᴴ =
@@ -399,7 +399,8 @@ theorem kMatrixAmplitude_diagonal_tan {ρ : n → ℝ} {δ : n → ℂ}
     (hδ : ∀ i, ρ i ≠ 0 → cos (δ i) ≠ 0) :
     kMatrixAmplitude (phaseSpaceMatrix ρ) (diagonal fun i ↦ tan (δ i) / ρ i) =
       diagonal fun i ↦ phaseShiftAmplitude (ρ i) (δ i) := by
-  -- With `e^{iδ} = cos δ + i sin δ`, `1 - i tan δ = e^{-iδ} / cos δ` and `e^{iδ} e^{-iδ} = 1`.
+  -- `e^{iδ} (cos δ - i sin δ) = 1` (`hexp`), so `e^{iδ} = (cos δ - i sin δ)⁻¹`; with `hden` and
+  -- `tan δ = sin δ / cos δ` both sides of the entry identity become the same product.
   have hexp (z : ℂ) : exp (z * I) * (cos z - I * sin z) = 1 := by
     rw [mul_comm I, cos_sub_sin_I, ← exp_add]
     simp
@@ -420,9 +421,8 @@ theorem kMatrixAmplitude_diagonal_tan {ρ : n → ℝ} {δ : n → ℂ}
   funext i
   by_cases hρi : (ρ i : ℂ) = 0
   · simp [phaseShiftAmplitude_def, hρi]
-  rw [phaseShiftAmplitude_def, hden i hρi, tan_eq_sin_div_cos, div_div_eq_mul_div,
-    div_eq_div_iff (hsub i) hρi]
-  field_simp [hρi, hδ i (ofReal_ne_zero.1 hρi)]
-  linear_combination -sin (δ i) * hexp (δ i)
+  rw [phaseShiftAmplitude_def, hden i hρi, tan_eq_sin_div_cos,
+    eq_inv_of_mul_eq_one_left (hexp (δ i))]
+  field_simp [hδ i (ofReal_ne_zero.1 hρi)]
 
 end EpsilonEridani.QFT.Scattering.Amplitude
