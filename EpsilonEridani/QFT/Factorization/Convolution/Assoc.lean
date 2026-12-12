@@ -5,8 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.MeasureTheory.SetIntegralProd
+public import EpsilonEridani.Mathematics.MeasureTheory.OrderedTriangle
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Rescale
 
 /-!
 # Associativity of the Mellin convolution
@@ -29,7 +30,7 @@ Written out, the left-hand side is the iterated integral
 ```
 over the ordered triangle `x ≤ y ≤ u ≤ 1` (`EpsilonEridani.orderedTriangle x 1`). Exchanging
 the order of integration on that triangle (`EpsilonEridani.integral_Icc_integral_Icc_swap`) and
-substituting `y = u v` in the inner integral (`EpsilonEridani.setIntegral_Icc_comp_mul_left`)
+substituting `y = u v` in the inner integral (`EpsilonEridani.integral_comp_mul_left_Icc`)
 gives
 ```
 ∫_x^1 du f(u) / u ∫_{x/u}^1 dv  g(v) h(x/(u v)) / v = (f ⊗ (g ⊗ h)) (x).
@@ -86,10 +87,12 @@ private theorem setIntegral_Icc_mellinConv_assoc_inner (f g h : ℝ → ℝ) {x 
       f u * mellinConv g h (x / u) / u := by
   have hu0 : 0 < u := hx.trans_le hu.1
   have hxu : x / u ∈ Ioc (0 : ℝ) 1 := ⟨div_pos hx hu0, (div_le_one hu0).mpr hu.1⟩
-  have hIcc : Icc x u = Icc (u * (x / u)) (u * 1) := by
-    rw [mul_div_cancel₀ x hu0.ne', mul_one]
-  rw [hIcc, setIntegral_Icc_comp_mul_left _ hu0, mellinConv_apply_of_mem g h hxu, smul_eq_mul,
-    ← integral_const_mul, mul_div_right_comm, ← integral_const_mul]
+  -- Substitute `y = u v`, so that `[x, u]` becomes `[x / u, 1]`.
+  have hsub := integral_comp_mul_left_Icc
+    (fun y => f u * g (y / u) * h (x / y) / (u * y)) hu0 (x / u) 1
+  rw [mul_div_cancel₀ x hu0.ne', mul_one, eq_inv_smul_iff₀ hu0.ne'] at hsub
+  rw [← hsub, mellinConv_apply_of_mem g h hxu]
+  simp only [smul_eq_mul, ← integral_const_mul, ← integral_div]
   refine setIntegral_congr_fun measurableSet_Icc fun v hv => ?_
   have hv0 : 0 < v := hxu.1.trans_le hv.1
   field_simp

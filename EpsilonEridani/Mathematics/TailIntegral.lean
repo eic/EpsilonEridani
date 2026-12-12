@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Algebra.Order.Field.Pointwise
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Integrals over a tail interval `[x, b]`
@@ -21,8 +19,6 @@ lower endpoint `x`, as used for densities on the momentum-fraction interval.
 
 - `setIntegral_Icc_comp_div_div`: the measure `dy / y` on `[x,1]` is invariant under
   `y ↦ x / y`, i.e. `∫_x^1 y⁻¹ • h (x / y) dy = ∫_x^1 y⁻¹ • h y dy` for `0 < x`.
-- `setIntegral_Icc_comp_mul_left`: linear rescaling of a set integral over a closed interval,
-  `∫_{[u a, u b]} F y dy = u • ∫_{[a,b]} F (u v) dv` for `0 < u`.
 - `tendsto_setIntegral_Icc_nhdsLT`: the tail integral `∫ y in Icc x b, h y` tends to `0` as
   `x → b⁻`, for every `h`.
 
@@ -62,17 +58,6 @@ theorem setIntegral_Icc_comp_div_div {E : Type*} [NormedAddCommGroup E] [NormedS
   rw [neg_div, abs_neg, abs_of_pos (by positivity : 0 < x / u ^ 2), smul_smul]
   congr 1
   field_simp
-
-/-- **Linear rescaling of a set integral over a closed interval**: for `0 < u`,
-`∫_{[u a, u b]} F y dy = u • ∫_{[a,b]} F (u v) dv`. This is the `[a, b]` case of Mathlib's
-`MeasureTheory.Measure.setIntegral_comp_smul_of_pos`. -/
-theorem setIntegral_Icc_comp_mul_left {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (F : ℝ → E) {u : ℝ} (hu : 0 < u) (a b : ℝ) :
-    ∫ y in Icc (u * a) (u * b), F y = u • ∫ v in Icc a b, F (u * v) := by
-  have h := Measure.setIntegral_comp_smul_of_pos volume F (Icc a b) hu
-  simp only [smul_eq_mul, Module.finrank_self, pow_one,
-    LinearOrderedField.smul_Icc hu] at h
-  rw [h, smul_inv_smul₀ hu.ne']
 
 /-- The tail integral `∫ y in Icc x b, h y` tends to `0` as `x` tends to `b` from the left, for
 every `h`. -/
