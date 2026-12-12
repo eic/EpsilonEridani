@@ -30,8 +30,8 @@ Fixing the smallest coordinate at `x` leaves the remaining `n` coordinates rangi
 same ordered region with lower endpoint `x`, which is exactly this recursion.  The main
 result is `orderedProdIntegral_eq`; through it, the iterated integral of a continuous `f` is
 continuous in its lower endpoint (`continuous_orderedProdIntegral`) and its recursion holds as a
-lower integral (`ofReal_orderedProdIntegral_succ`).  For any `f`, the iterated integral is
-non-negative where `f` is (`orderedProdIntegral_nonneg`).
+lower integral (`ofReal_orderedProdIntegral_succ`).  For `t ≤ T` and `f` non-negative on
+`[t, T]`, the iterated integral is non-negative (`orderedProdIntegral_nonneg`).
 
 ## The proof, and why not symmetrization
 
@@ -209,7 +209,7 @@ lemma continuous_orderedProdIntegral (hf : Continuous f) (T : ℝ) (n : ℕ) :
   rw [heq]
   exact ((continuous_integral_lower hf T).pow n).div_const _
 
-/-- The ordered integral of an `f` non-negative on `[t, T]` is non-negative. -/
+/-- For `t ≤ T`, the ordered integral of an `f` non-negative on `[t, T]` is non-negative. -/
 lemma orderedProdIntegral_nonneg {T t : ℝ} (ht : t ≤ T)
     (hf0 : ∀ s ∈ Set.Icc t T, 0 ≤ f s) (n : ℕ) : 0 ≤ orderedProdIntegral f T n t := by
   induction n generalizing t with

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Probability.Kernel.Composition.Comp
 public import Mathlib.Probability.Kernel.WithDensity
-public import EpsilonEridani.Mathematics.MeasureTheory.SetIntegralProd
 public import EpsilonEridani.Mathematics.Probability.AcceptReject
 public import EpsilonEridani.QFT.Shower.EmissionScale
+public import TauCeti.MeasureTheory.Measure.Mixture.Basic
 public import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -296,41 +296,44 @@ private theorem bind_thinnedKernel {h : ℝ → ℝ} (hh : Continuous h) (hh0 : 
       (thinnedKernel G h) =
     (volume.restrict (Iic T)).withDensity fun t => ENNReal.ofReal
         (h t * (sudakov G t T * orderedProdIntegral (fun s => G s - K s) T (n + 1) t)) := by
-  have hP := continuous_orderedProdIntegral (hG.fun_sub hK) T n
-  have hS := continuous_uncurry_sudakov fun a b => hG.intervalIntegrable a b
   set P := orderedProdIntegral (fun s => G s - K s) T n
-  set F : ℝ → ℝ → ℝ≥0∞ := fun u t =>
-    ENNReal.ofReal ((G u - K u) * (sudakov G u T * P u)) *
-      ENNReal.ofReal (h t * sudakov G t u)
-  have hFm : Measurable (Function.uncurry F) := by
-    refine (ENNReal.measurable_ofReal.comp ?_).mul (ENNReal.measurable_ofReal.comp ?_)
-    · exact (((hG.fun_sub hK).mul ((continuous_sudakov hG T).mul hP)).comp
-        continuous_fst).measurable
-    · exact ((hh.comp continuous_snd).mul (hS.comp continuous_swap)).measurable
-  ext s hs
-  rw [Measure.bind_apply hs (Kernel.aemeasurable _),
-    lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (Kernel.measurable_coe _ hs),
-    withDensity_apply _ hs, Measure.restrict_restrict hs]
-  calc ∫⁻ u in Iic T, ENNReal.ofReal ((G u - K u) * (sudakov G u T * P u)) *
-        thinnedKernel G h u s
-      = ∫⁻ u in Iic T, ∫⁻ t in s ∩ Iic u, F u t := by
-        refine lintegral_congr fun u => ?_
-        rw [thinnedKernel_apply' (fun a b => hG.intervalIntegrable a b) hh.measurable u hs,
-          ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    _ = ∫⁻ t in s ∩ Iic T, ∫⁻ u in Icc t T, F u t :=
-        setLIntegral_Iic_setLIntegral_inter_Iic_swap hFm hs T
-    _ = _ := by
-        refine setLIntegral_congr_fun (hs.inter measurableSet_Iic) fun t ht => ?_
-        have htT : t ≤ T := ht.2
-        have hpt : ∀ u ∈ Icc t T, F u t = ENNReal.ofReal (h t * sudakov G t T) *
-            ENNReal.ofReal ((G u - K u) * P u) := fun u hu =>
-          ofReal_mul_sudakov_mul_ofReal_mul_sudakov hG (sub_nonneg.2 (hKG u))
-            (orderedProdIntegral_nonneg hu.2 (fun s _ => sub_nonneg.2 (hKG s)) n)
-            (hh0 t) t u T
-        rw [setLIntegral_congr_fun measurableSet_Icc hpt,
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          ← ofReal_orderedProdIntegral_succ (hG.fun_sub hK) htT (fun s _ => sub_nonneg.2 (hKG s)),
-          ← ENNReal.ofReal_mul (mul_nonneg (hh0 t) (sudakov_pos G t T).le), mul_assoc]
+  have hP : Continuous P := continuous_orderedProdIntegral (hG.fun_sub hK) T n
+  have hGi : ∀ a b, IntervalIntegrable G volume a b := fun a b => hG.intervalIntegrable a b
+  -- Each trial has a density against Lebesgue measure, so the mixture has the integrated one.
+  have hker : ∀ u, thinnedKernel G h u = volume.withDensity
+      ((Iic u).indicator fun t => ENNReal.ofReal (h t * sudakov G t u)) := fun u => by
+    rw [thinnedKernel_def, Kernel.withDensity_apply _
+      (measurable_uncurry_thinnedDensity hGi hh.measurable), Kernel.const_apply]
+  rw [funext hker,
+    Measure.bind_withDensity _ _ (measurable_uncurry_thinnedDensity hGi hh.measurable)]
+  conv_rhs => rw [← withDensity_indicator measurableSet_Iic]
+  congr 1
+  funext t
+  rw [lintegral_withDensity_eq_lintegral_mul _ (by fun_prop)
+    (measurable_uncurry_thinnedDensity hGi hh.measurable).of_uncurry_right]
+  -- The trial from `u` reaches `t` only for `t ≤ u ≤ T`.
+  have hind : ∀ u, ((fun u => ENNReal.ofReal ((G u - K u) * (sudakov G u T * P u))) *
+      fun u => (Iic u).indicator (fun t => ENNReal.ofReal (h t * sudakov G t u)) t) u =
+      (Ici t).indicator (fun u => ENNReal.ofReal ((G u - K u) * (sudakov G u T * P u)) *
+        ENNReal.ofReal (h t * sudakov G t u)) u := fun u => by
+    by_cases htu : t ≤ u <;> simp [indicator_apply, htu]
+  simp_rw [hind]
+  rw [lintegral_indicator measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici,
+    Ici_inter_Iic]
+  by_cases htT : t ≤ T
+  · have hpt : ∀ u ∈ Icc t T, ENNReal.ofReal ((G u - K u) * (sudakov G u T * P u)) *
+        ENNReal.ofReal (h t * sudakov G t u) = ENNReal.ofReal (h t * sudakov G t T) *
+          ENNReal.ofReal ((G u - K u) * P u) := fun u hu =>
+      ofReal_mul_sudakov_mul_ofReal_mul_sudakov hG (sub_nonneg.2 (hKG u))
+        (orderedProdIntegral_nonneg hu.2 (fun s _ => sub_nonneg.2 (hKG s)) n)
+        (hh0 t) t u T
+    rw [setLIntegral_congr_fun measurableSet_Icc hpt,
+      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+      ← ofReal_orderedProdIntegral_succ (hG.fun_sub hK) htT (fun s _ => sub_nonneg.2 (hKG s)),
+      ← ENNReal.ofReal_mul (mul_nonneg (hh0 t) (sudakov_pos G t T).le), mul_assoc,
+      indicator_of_mem (show t ∈ Iic T from htT)]
+  · rw [Icc_eq_empty htT, Measure.restrict_empty, lintegral_zero_measure,
+      indicator_of_notMem (show t ∉ Iic T from htT)]
 
 include hK hG hKG in
 /-- The density of `n + 1` rejected trials, through the ordered integral of the excess rate. -/
