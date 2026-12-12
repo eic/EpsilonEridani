@@ -161,8 +161,8 @@ times the coherent cross section off one nucleon, for `A = Fintype.card ι` nucl
 theorem coherentCrossSection_pi_sum_eq_mul [NormedSpace ℝ E] (ha : Integrable a ν) :
     coherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ ∑ i, a (ω i)) =
       (Fintype.card ι : ℝ) ^ 2 * coherentCrossSection ν a := by
-  rw [coherentCrossSection_pi_sum (a := fun _ ↦ a) fun _ ↦ ha, sum_const, card_univ,
-    ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, mul_pow, Real.norm_natCast, coherentCrossSection_def]
+  simp [coherentCrossSection_pi_sum (a := fun _ ↦ a) fun _ ↦ ha, coherentCrossSection_def,
+    RCLike.norm_nsmul (K := ℝ), mul_pow]
 
 /-- In the impulse approximation, where the amplitude off a nucleus of identical independent
 nucleons is the sum `∑ i, a (ω i)` of the nucleon amplitudes, the incoherent cross section is `A`
@@ -256,9 +256,9 @@ configuration measure `μ i` and amplitude `a i`. -/
 theorem coherentCrossSection_pi_one_sub_prod (ha : ∀ i, Integrable (a i) (μ i)) :
     coherentCrossSection (Measure.pi μ) (fun ω ↦ 1 - ∏ i, (1 - a i (ω i))) =
       ‖1 - ∏ i, (1 - ∫ x, a i x ∂(μ i))‖ ^ 2 := by
-  rw [coherentCrossSection_def, integral_const_sub 1
+  rw [coherentCrossSection_const_sub
       (Integrable.fintype_prod_dep (f := fun i x ↦ 1 - a i x) fun i ↦
-        (integrable_const 1).sub (ha i)),
+        (integrable_const 1).sub (ha i)) 1,
     integral_fintype_prod_eq_prod fun i x ↦ 1 - a i x,
     prod_congr rfl fun i _ ↦ integral_const_sub 1 (ha i)]
 
@@ -300,8 +300,11 @@ theorem coherentCrossSection_pi_one_sub_prod_eq_mul (ha : Integrable a ν) :
     coherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ 1 - ∏ i, (1 - a (ω i))) =
       coherentCrossSection ν a *
         ‖∑ k ∈ range (Fintype.card ι), (1 - ∫ x, a x ∂ν) ^ k‖ ^ 2 := by
-  rw [coherentCrossSection_pi_one_sub_prod_eq_pow ha, ← mul_neg_geom_sum, sub_sub_cancel, norm_mul,
-    mul_pow, coherentCrossSection_def]
+  -- The geometric-sum factorisation `1 - z^A = (1 - z) ∑_{k<A} z^k`, at `z = 1 - ∫ a dν`.
+  have hgeom : 1 - (1 - ∫ x, a x ∂ν) ^ Fintype.card ι =
+      (∫ x, a x ∂ν) * ∑ k ∈ range (Fintype.card ι), (1 - ∫ x, a x ∂ν) ^ k := by
+    rw [← mul_neg_geom_sum, sub_sub_cancel]
+  simp [coherentCrossSection_pi_one_sub_prod_eq_pow ha, hgeom, mul_pow, coherentCrossSection_def]
 
 /-- The incoherent cross section of the eikonal amplitude `1 - ∏ i, (1 - a (ω i))` off a nucleus
 of `A = Fintype.card ι` identical independent nucleons is `T^A - C^A`, where `T` and `C` are the
@@ -343,7 +346,7 @@ theorem coherentCrossSection_pi_one_sub_prod_le (ha : AEStronglyMeasurable a ν)
     have hs : MemLp (fun x ↦ 1 - a x) 2 ν := (memLp_const 1).sub ha2
     have h := (coherentCrossSection_le_totalDiffractiveCrossSection hs).trans
       ((totalDiffractiveCrossSection_le_sq_of_norm_le hunit).trans_eq (one_pow 2))
-    rwa [coherentCrossSection_def, integral_const_sub 1 hint, sq_le_one_iff₀ (norm_nonneg _)] at h
+    rwa [coherentCrossSection_const_sub hint 1, sq_le_one_iff₀ (norm_nonneg _)] at h
   have hsum : ‖∑ k ∈ range (Fintype.card ι), (1 - ∫ x, a x ∂ν) ^ k‖ ≤ Fintype.card ι :=
     calc ‖∑ k ∈ range (Fintype.card ι), (1 - ∫ x, a x ∂ν) ^ k‖
         ≤ ∑ k ∈ range (Fintype.card ι), ‖1 - ∫ x, a x ∂ν‖ ^ k := by
@@ -378,10 +381,8 @@ theorem incoherentCrossSection_pi_one_sub_prod_le (ha : AEStronglyMeasurable a �
     calc ∑ k ∈ range (Fintype.card ι), T ^ k * C ^ (Fintype.card ι - 1 - k)
         ≤ ∑ _k ∈ range (Fintype.card ι), (1 : ℝ) := by
           gcongr with k
-          calc T ^ k * C ^ (Fintype.card ι - 1 - k) ≤ 1 * 1 :=
-                mul_le_mul (pow_le_one₀ (hC.trans hCT) hT) (pow_le_one₀ hC (hCT.trans hT))
-                  (pow_nonneg hC _) zero_le_one
-            _ = 1 := one_mul 1
+          exact (mul_le_of_le_one_left (pow_nonneg hC _) (pow_le_one₀ (hC.trans hCT) hT)).trans
+            (pow_le_one₀ hC (hCT.trans hT))
       _ = Fintype.card ι := by simp
   rw [incoherentCrossSection_pi_one_sub_prod_eq_mul ha2, mul_comm]
   gcongr
@@ -433,8 +434,7 @@ theorem tendsto_incoherentCrossSection_pi_one_sub_prod_smul_div_sq (ha : MemLp a
     intro r hr
     have hra : MemLp (fun x ↦ r • a x) 2 ν := ha.const_smul r
     have hcoh : coherentCrossSection ν (fun x ↦ 1 - r • a x) = C r := by
-      rw [coherentCrossSection_def, integral_const_sub 1 (hra.integrable one_le_two),
-        integral_smul]
+      rw [coherentCrossSection_const_sub (hra.integrable one_le_two) 1, integral_smul]
     have htot : totalDiffractiveCrossSection ν (fun x ↦ 1 - r • a x) =
         C r + r ^ 2 * incoherentCrossSection ν a := by
       rw [← coherentCrossSection_add_incoherentCrossSection, hcoh,

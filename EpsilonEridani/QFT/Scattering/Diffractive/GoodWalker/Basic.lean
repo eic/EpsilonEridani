@@ -62,7 +62,8 @@ for `0 < p < 1` exactly when the two amplitudes agree.
 * `incoherentCrossSection_eq_zero_iff`: incoherent diffraction vanishes if and only if the
   amplitude is almost everywhere constant.
 * `incoherentCrossSection_smul`, `incoherentCrossSection_const_sub`: the incoherent cross section
-  scales quadratically with the amplitude and is unchanged by `A ↦ c - A`.
+  scales quadratically with the amplitude and is unchanged by `A ↦ c - A`; the coherent one
+  becomes `‖c - ∫ A dμ‖²` (`coherentCrossSection_const_sub`).
 * `incoherentCrossSection_bernoulliMeasure`: the two-configuration target in closed form.
 
 ## References
@@ -159,6 +160,12 @@ theorem totalDiffractiveCrossSection_le_sq_of_norm_le [IsProbabilityMeasure μ] 
         integral_mono_of_nonneg (ae_of_all _ fun _ ↦ by positivity) (integrable_const _)
           (hA.mono fun _ h ↦ pow_le_pow_left₀ (norm_nonneg _) h 2)
     _ = c ^ 2 := by simp
+
+/-- Replacing the amplitude `A` by `c - A` gives the coherent cross section `‖c - ∫ A dμ‖²`. -/
+theorem coherentCrossSection_const_sub [CompleteSpace E] [IsProbabilityMeasure μ] {A : Ω → E}
+    (hA : Integrable A μ) (c : E) :
+    coherentCrossSection μ (fun ω ↦ c - A ω) = ‖c - ∫ ω, A ω ∂μ‖ ^ 2 := by
+  rw [coherentCrossSection_def, integral_const_sub c hA]
 
 /-- A configuration-independent amplitude produces no incoherent diffraction. -/
 @[simp]
