@@ -356,9 +356,9 @@ theorem IsBreit.energy_p (hF : F.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q ≠ 
   obtain ⟨c, hc, hn⟩ := (isBreit_iff hg hq).mp hF
   have hT : F.energy (pTransverse g K) = F.energy K.p := by
     rw [pTransverse_eq_sub_smul, map_sub, map_smul, hF.energy_q, smul_zero, sub_zero]
-  simp only [← hT, energy_apply, hn, map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc]
-  rw [Real.sqrt_mul (mul_self_nonneg c), Real.sqrt_mul_self hc.le, mul_div_mul_left _ _ hc.ne',
-    Real.div_sqrt]
+  have h := hF.pTransverse_self_pos hg hq
+  rw [← hT, (breit K h).energy_eq_of_n_eq_smul_of_pos F hc (by rw [breit_n]; exact hn)]
+  exact (breit K h).energy_n
 
 /-- **The target in the Breit frame** has energy `(p·q / √Q²) √(1 + γ²)`, where
 `γ² = 4 M² x² / Q²` is the target-mass factor. -/
