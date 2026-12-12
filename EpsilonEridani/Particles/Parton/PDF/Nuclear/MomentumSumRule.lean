@@ -35,7 +35,7 @@ condition on where the reference densities vanish, the momentum-weighted average
 (`NuclearPdf.MomentumSumRule.sum_integral_mul_modificationRatio_sub_one_nonpos`).
 
 This gives the **crossing theorem**. With non-negative nuclear densities, the modification ratios
-cannot all exceed one almost everywhere on `(0, 1]`
+cannot all exceed one almost everywhere on `(0, 1]` wherever the reference densities do not vanish
 (`NuclearPdf.MomentumSumRule.not_forall_ae_one_lt_modificationRatio`). If moreover the nuclear
 partons carry no momentum beyond `x = 1`, the reference densities are non-negative on `(0, 1]`,
 and the nuclear densities vanish wherever the reference ones do there, the ratios cannot all lie
@@ -282,14 +282,16 @@ theorem sum_integral_mul_modificationRatio_sub_one_nonpos
 omit hf hN hfi hNi in
 /-- If the momentum-weighted deviations of the ratios, multiplied by a common nonzero sign `s`,
 are non-negative almost everywhere on `(0, 1]` and have non-positive summed integral, and no ratio
-is one almost everywhere there, then the reference carries no momentum. -/
+is one almost everywhere on the support of the reference there, then the reference carries no
+momentum. -/
 private lemma sum_mellinMoment_one_eq_zero (s : ℝ) (hs : s ≠ 0)
     (hi : ∀ i, IntervalIntegrable (fun x => x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1))
       volume 0 1)
     (hpos : ∀ i, ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
       0 ≤ s * (x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1)))
     (hsum : s * ∑ i, ∫ x in (0 : ℝ)..1, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) ≤ 0)
-    (hne : ∀ i, ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), f.modificationRatio fN i x Q2 ≠ 1) :
+    (hne : ∀ i, ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
+      fN i x Q2 ≠ 0 → f.modificationRatio fN i x Q2 ≠ 1) :
     ∑ i, mellinMoment fN 1 i Q2 = 0 := by
   -- Each signed integral is non-negative, and their sum is not positive, so each vanishes.
   have hnn j : 0 ≤ ∫ x in (0 : ℝ)..1,
@@ -309,24 +311,30 @@ private lemma sum_mellinMoment_one_eq_zero (s : ℝ) (hs : s ≠ 0)
     intervalIntegral.integral_zero
   rw [uIoc_of_le zero_le_one, ← ae_restrict_iff' measurableSet_Ioc]
   filter_upwards [hz, hne i] with x hx hx1
-  simpa [hs, sub_ne_zero.2 hx1, mul_assoc] using hx
+  rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
+  · simp [h0]
+  · simpa [hs, sub_ne_zero.2 (hx1 h0), mul_assoc] using hx
 
 /-- **The crossing theorem: the ratios cannot all exceed one.** Under the momentum sum rules of the
 nucleus and of a free-nucleon reference, with non-negative nuclear densities, it is impossible that
-every modification ratio `R_i^A` exceeds one almost everywhere on the free-nucleon support
-`(0, 1]`. -/
+every modification ratio `R_i^A` exceeds one almost everywhere on `(0, 1]` wherever the reference
+density `f_i^N` does not vanish, that is, almost everywhere with respect to the momentum
+distribution `x f_i^N(x) dx` of the free nucleon. -/
 theorem not_forall_ae_one_lt_modificationRatio (hA0 : ∀ i x, 0 ≤ f.perNucleon i x Q2) :
-    ¬∀ i, ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), 1 < f.modificationRatio fN i x Q2 := by
+    ¬∀ i, ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
+      fN i x Q2 ≠ 0 → 1 < f.modificationRatio fN i x Q2 := by
   intro hR
   have hnonpos := sum_integral_mul_modificationRatio_sub_one_nonpos hf hN hfi hNi hA0
   have hpos i : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
       0 ≤ 1 * (x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1)) := by
     filter_upwards [hR i, ae_restrict_mem measurableSet_Ioc] with x hx hmem
     rw [one_mul]
-    exact mul_nonneg (mul_nonneg hmem.1.le (pos_of_one_lt_modificationRatio (hA0 i x) hx).le)
-      (sub_nonneg.2 hx.le)
+    rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
+    · simp [h0]
+    exact mul_nonneg (mul_nonneg hmem.1.le (pos_of_one_lt_modificationRatio (hA0 i x) (hx h0)).le)
+      (sub_nonneg.2 (hx h0).le)
   have h0 := sum_mellinMoment_one_eq_zero 1 one_ne_zero (intervalIntegrable_deviation hfi hNi)
-    hpos (by simpa using hnonpos) fun i => (hR i).mono fun x hx => hx.ne'
+    hpos (by simpa using hnonpos) fun i => (hR i).mono fun x hx h0 => (hx h0).ne'
   rw [hN] at h0
   exact one_ne_zero h0
 
@@ -350,7 +358,7 @@ theorem not_forall_ae_modificationRatio_lt_one
   have h0 := sum_mellinMoment_one_eq_zero (-1) (by norm_num)
     (intervalIntegrable_deviation hfi hNi) hpos
     (by rw [sum_integral_mul_modificationRatio_sub_one hf hN hfi hNi hsupp, h1]; simp)
-    fun i => (hR i).mono fun x hx => hx.ne
+    fun i => (hR i).mono fun x hx _ => hx.ne
   rw [hN] at h0
   exact one_ne_zero h0
 
