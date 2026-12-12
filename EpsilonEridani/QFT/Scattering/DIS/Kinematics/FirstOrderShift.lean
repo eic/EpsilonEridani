@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.BilinearForm
+public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Bilinear
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Radiative
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -48,14 +48,10 @@ initial-state photon along the incoming lepton, `ℓ = k`, and massless leptons,
 is `x (1 - 1/y)`, the derivative in the emitted fraction `1 - z` at `z = 1` of
 `x_e = x y / (1 - z (1 - y))` (`RadiativeEvent.electronMethod_x_of_collinear_initialState`).
 
-## Main definitions
-
-* `RadiativeEvent.addSMul`: the event `e + t δ`, for events `e` and `δ` and a real `t`.
-
 ## Main statements
 
-* `ReconstructedInvariants.hasDerivAt_ofTransfer_x` and its analogues for `Q²` and `y`: the
-  first-order variation of the invariants of a momentum transfer moved along lines.
+* `ReconstructedInvariants.hasDerivAt_ofTransfer_x_add_smul` and its analogues for `Q²` and
+  `y`: the first-order variation of the invariants of a momentum transfer moved along lines.
 * `RadiativeEvent.hasDerivAt_trueInvariants_x_addSMul` and its analogues for `Q²` and `y`: the
   first-order variation of the true invariants along a line of events.
 * `RadiativeEvent.hasDerivAt_shiftXQ2_electronMethod_addSMul`,
@@ -103,7 +99,7 @@ variable (g : Bilin V) (k p q dk dp dq : V)
 
 /-- The first-order variation of the virtuality of a momentum transfer moved along a line:
 `d(-q²) = -(q·dq + dq·q)`. -/
-theorem hasDerivAt_ofTransfer_Q2 :
+theorem hasDerivAt_ofTransfer_Q2_add_smul :
     HasDerivAt (fun t : ℝ => (ofTransfer g (k + t • dk) (p + t • dp) (q + t • dq)).Q2)
       (-(g q dq + g dq q)) 0 := by
   simp only [ofTransfer_Q2]
@@ -111,7 +107,7 @@ theorem hasDerivAt_ofTransfer_Q2 :
 
 /-- The first-order variation of the inelasticity of a momentum transfer moved along a line,
 `dy = (d(p·q) - y d(p·k)) / (p·k)`. -/
-theorem hasDerivAt_ofTransfer_y (hpk : g p k ≠ 0) :
+theorem hasDerivAt_ofTransfer_y_add_smul (hpk : g p k ≠ 0) :
     HasDerivAt (fun t : ℝ => (ofTransfer g (k + t • dk) (p + t • dp) (q + t • dq)).y)
       ((g p dq + g dp q - (ofTransfer g k p q).y * (g p dk + g dp k)) / g p k) 0 := by
   have hq := g.hasDerivAt_apply_add_smul_add_smul p dp q dq 0
@@ -125,10 +121,10 @@ theorem hasDerivAt_ofTransfer_y (hpk : g p k ≠ 0) :
 
 /-- The first-order variation of the Bjorken variable of a momentum transfer moved along a line,
 `dx = (dQ² - 2 x d(p·q)) / (2 p·q)`. -/
-theorem hasDerivAt_ofTransfer_x (hpq : g p q ≠ 0) :
+theorem hasDerivAt_ofTransfer_x_add_smul (hpq : g p q ≠ 0) :
     HasDerivAt (fun t : ℝ => (ofTransfer g (k + t • dk) (p + t • dp) (q + t • dq)).x)
       ((-(g q dq + g dq q) - 2 * (ofTransfer g k p q).x * (g p dq + g dp q)) / (2 * g p q)) 0 := by
-  have hQ := hasDerivAt_ofTransfer_Q2 g k p q dk dp dq
+  have hQ := hasDerivAt_ofTransfer_Q2_add_smul g k p q dk dp dq
   have hP := (g.hasDerivAt_apply_add_smul_add_smul p dp q dq 0).const_mul 2
   simp only [ofTransfer_Q2] at hQ
   simp only [zero_smul, add_zero] at hP
@@ -140,65 +136,9 @@ theorem hasDerivAt_ofTransfer_x (hpq : g p q ≠ 0) :
 
 end ReconstructedInvariants
 
-/-! ### Lines of radiative events -/
-
 namespace RadiativeEvent
 
-/-- The event `e + t δ`: every momentum of `e` displaced by `t` times the corresponding momentum
-of `δ`. It conserves momentum because `e` and `δ` do. For a Born event `e` (`e.photon = 0`) it
-carries the photon `t δ.photon`, so that `t ↦ e.addSMul δ t` is a line of radiative events
-through `e` along which the shift of a reconstruction method is expanded. -/
-def addSMul (e δ : RadiativeEvent V) (t : ℝ) : RadiativeEvent V where
-  k := e.k + t • δ.k
-  p := e.p + t • δ.p
-  kPrime := e.kPrime + t • δ.kPrime
-  photon := e.photon + t • δ.photon
-  pX := e.pX + t • δ.pX
-  conservation := by
-    linear_combination (norm := module) e.conservation + t • δ.conservation
-
 variable (e δ : RadiativeEvent V)
-
-/-- The incoming lepton of `e + t δ`. -/
-@[simp] theorem addSMul_k (t : ℝ) : (e.addSMul δ t).k = e.k + t • δ.k := (rfl)
-
-/-- The target of `e + t δ`. -/
-@[simp] theorem addSMul_p (t : ℝ) : (e.addSMul δ t).p = e.p + t • δ.p := (rfl)
-
-/-- The scattered lepton of `e + t δ`. -/
-@[simp] theorem addSMul_kPrime (t : ℝ) : (e.addSMul δ t).kPrime = e.kPrime + t • δ.kPrime := (rfl)
-
-/-- The photon of `e + t δ`. -/
-@[simp] theorem addSMul_photon (t : ℝ) : (e.addSMul δ t).photon = e.photon + t • δ.photon := (rfl)
-
-/-- The hadronic final state of `e + t δ`. -/
-@[simp] theorem addSMul_pX (t : ℝ) : (e.addSMul δ t).pX = e.pX + t • δ.pX := (rfl)
-
-/-- The line of events through `e` passes through `e` at `t = 0`. -/
-@[simp] theorem addSMul_zero : e.addSMul δ 0 = e := by
-  ext <;> simp
-
-/-- The lepton entering the hard scattering moves along the line with the events. -/
-@[simp] theorem leptonIn_addSMul (l : EmissionLine) (t : ℝ) :
-    (e.addSMul δ t).leptonIn l = e.leptonIn l + t • δ.leptonIn l := by
-  cases l
-  · simp only [leptonIn_initialState, addSMul_k, addSMul_photon]
-    module
-  · simp only [leptonIn_finalState, addSMul_k]
-
-/-- The momentum transferred to the hadrons moves along the line with the events. -/
-theorem addSMul_pX_sub_p (t : ℝ) :
-    (e.addSMul δ t).pX - (e.addSMul δ t).p = e.pX - e.p + t • (δ.pX - δ.p) := by
-  simp only [addSMul_pX, addSMul_p]
-  module
-
-/-- Along a line through a Born event, the lepton momentum transfer `k - k'` is the hadronic one
-`p_X - p` of the Born event displaced by `t` times the hadronic transfer of `δ` plus its photon. -/
-theorem addSMul_k_sub_kPrime_of_photon_eq_zero (h0 : e.photon = 0) (t : ℝ) :
-    (e.addSMul δ t).k - (e.addSMul δ t).kPrime = e.pX - e.p + t • (δ.pX - δ.p + δ.photon) := by
-  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, δ.pX_sub_p_eq_k_sub_kPrime_sub_photon, h0,
-    addSMul_k, addSMul_kPrime]
-  module
 
 /-! ### The first-order shifts -/
 
@@ -219,15 +159,6 @@ private theorem electronMethod_addSMul (h0 : e.photon = 0) (t : ℝ) :
 
 /-! #### The true invariants along a line -/
 
-/-- Along a line of events, the true invariants are the invariants of the true momentum transfer
-`p_X - p` moved along `δ.pX - δ.p`, from the lepton `leptonIn l` moved along `δ.leptonIn l`. -/
-theorem trueInvariants_toReconstructedInvariants_addSMul (l : EmissionLine) (t : ℝ) :
-    ((e.addSMul δ t).trueInvariants g l).toReconstructedInvariants =
-      ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
-        (e.pX - e.p + t • (δ.pX - δ.p)) := by
-  rw [trueInvariants_toReconstructedInvariants_eq_ofTransfer, leptonIn_addSMul, addSMul_pX_sub_p,
-    addSMul_p]
-
 /-- The first-order variation of the true Bjorken variable along a line of events through `e`,
 `dx = (dQ² - 2 x d(p·q)) / (2 p·q)` for the true momentum transfer `q = p_X - p` moved along
 `δ.pX - δ.p`. -/
@@ -236,14 +167,9 @@ theorem hasDerivAt_trueInvariants_x_addSMul (l : EmissionLine) (hpq : g e.p (e.p
       ((-(g (e.pX - e.p) (δ.pX - δ.p) + g (δ.pX - δ.p) (e.pX - e.p)) -
           2 * (e.trueInvariants g l).x * (g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p))) /
         (2 * g e.p (e.pX - e.p))) 0 := by
-  have hfun : (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).x) = fun t =>
-      (ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
-        (e.pX - e.p + t • (δ.pX - δ.p))).x :=
-    funext fun t => (TrueInvariants.toReconstructedInvariants_x _).symm.trans
-      (congrArg ReconstructedInvariants.x
-        (trueInvariants_toReconstructedInvariants_addSMul δ g l t))
-  rw [hfun, trueInvariants_x_eq_ofTransfer_x]
-  exact hasDerivAt_ofTransfer_x g _ _ _ _ _ _ hpq
+  simp only [trueInvariants_x_addSMul]
+  rw [trueInvariants_x_eq_ofTransfer_x]
+  exact hasDerivAt_ofTransfer_x_add_smul g _ _ _ _ _ _ hpq
 
 /-- The first-order variation of the true virtuality along a line of events through `e`,
 `dQ² = -(q·dq + dq·q)` for the true momentum transfer `q = p_X - p` moved along
@@ -251,14 +177,8 @@ theorem hasDerivAt_trueInvariants_x_addSMul (l : EmissionLine) (hpq : g e.p (e.p
 theorem hasDerivAt_trueInvariants_Q2_addSMul (l : EmissionLine) :
     HasDerivAt (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).Q2)
       (-(g (e.pX - e.p) (δ.pX - δ.p) + g (δ.pX - δ.p) (e.pX - e.p))) 0 := by
-  have hfun : (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).Q2) = fun t =>
-      (ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
-        (e.pX - e.p + t • (δ.pX - δ.p))).Q2 :=
-    funext fun t => (TrueInvariants.toReconstructedInvariants_Q2 _).symm.trans
-      (congrArg ReconstructedInvariants.Q2
-        (trueInvariants_toReconstructedInvariants_addSMul δ g l t))
-  rw [hfun]
-  exact hasDerivAt_ofTransfer_Q2 g _ _ _ _ _ _
+  simp only [trueInvariants_Q2_addSMul]
+  exact hasDerivAt_ofTransfer_Q2_add_smul g _ _ _ _ _ _
 
 /-- The first-order variation of the true inelasticity along a line of events through `e`,
 `dy = (d(p·q) - y d(p·k_hard)) / (p·k_hard)` for the true momentum transfer `q = p_X - p` moved
@@ -270,14 +190,9 @@ theorem hasDerivAt_trueInvariants_y_addSMul (l : EmissionLine)
       ((g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p) -
           (e.trueInvariants g l).y * (g e.p (δ.leptonIn l) + g δ.p (e.leptonIn l))) /
         g e.p (e.leptonIn l)) 0 := by
-  have hfun : (fun t : ℝ => ((e.addSMul δ t).trueInvariants g l).y) = fun t =>
-      (ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
-        (e.pX - e.p + t • (δ.pX - δ.p))).y :=
-    funext fun t => (TrueInvariants.toReconstructedInvariants_y _).symm.trans
-      (congrArg ReconstructedInvariants.y
-        (trueInvariants_toReconstructedInvariants_addSMul δ g l t))
-  rw [hfun, trueInvariants_y_eq_ofTransfer_y]
-  exact hasDerivAt_ofTransfer_y g _ _ _ _ _ _ hpk
+  simp only [trueInvariants_y_addSMul]
+  rw [trueInvariants_y_eq_ofTransfer_y]
+  exact hasDerivAt_ofTransfer_y_add_smul g _ _ _ _ _ _ hpk
 
 /-- At a Born event, the true Bjorken variable is that of the momentum transfer `p_X - p` from
 the beam lepton `k`. -/
@@ -314,14 +229,14 @@ private theorem hasDerivAt_electronMethod_x_addSMul (l : EmissionLine) (h0 : e.p
         (2 * g e.p (e.pX - e.p))) 0 := by
   rw [trueInvariants_x_of_photon_eq_zero g l h0]
   simp only [electronMethod_addSMul δ g h0]
-  exact hasDerivAt_ofTransfer_x g _ _ _ _ _ _ hpq
+  exact hasDerivAt_ofTransfer_x_add_smul g _ _ _ _ _ _ hpq
 
 private theorem hasDerivAt_electronMethod_Q2_addSMul (h0 : e.photon = 0) :
     HasDerivAt (fun t : ℝ => (electronMethod g (e.addSMul δ t).k (e.addSMul δ t).p
         (e.addSMul δ t).kPrime).Q2)
       (-(g (e.pX - e.p) (δ.pX - δ.p + δ.photon) + g (δ.pX - δ.p + δ.photon) (e.pX - e.p))) 0 := by
   simp only [electronMethod_addSMul δ g h0]
-  exact hasDerivAt_ofTransfer_Q2 g _ _ _ _ _ _
+  exact hasDerivAt_ofTransfer_Q2_add_smul g _ _ _ _ _ _
 
 private theorem hasDerivAt_electronMethod_y_addSMul (l : EmissionLine) (h0 : e.photon = 0)
     (hpk : g e.p e.k ≠ 0) :
@@ -331,7 +246,7 @@ private theorem hasDerivAt_electronMethod_y_addSMul (l : EmissionLine) (h0 : e.p
           (e.trueInvariants g l).y * (g e.p δ.k + g δ.p e.k)) / g e.p e.k) 0 := by
   rw [trueInvariants_y_of_photon_eq_zero g l h0]
   simp only [electronMethod_addSMul δ g h0]
-  exact hasDerivAt_ofTransfer_y g _ _ _ _ _ _ hpk
+  exact hasDerivAt_ofTransfer_y_add_smul g _ _ _ _ _ _ hpk
 
 /-- The Bjorken variable `x_Σ = Q²_e / (2 (p·k) y_Σ)` of the Sigma method along a line, whose
 inelasticity `y_Σ` is the true one for initial-state emission. -/
