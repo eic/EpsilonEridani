@@ -395,15 +395,15 @@ theorem abs_h1_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) : |D.h1| ≤ D.f
 
 end Triple
 
-/-- If the triple `(f₁, g_{1L}, h₁)` satisfies the Soffer bound `2 ‖h₁‖ ≤ f₁ + g_{1L}` and
+/-- If the triple `(f₁, g_{1L}, h₁)` satisfies the Soffer bound `2 |h₁| ≤ f₁ + g_{1L}` and
 `g_{1L} ≤ f₁`, the conditions under which the collinear helicity-amplitude matrix
 `PDF.SpinDensityC.ofCollinear` of the triple exists, then at `κ = 0` the leading-twist
 spin-density matrix is twice that collinear matrix. Both conditions hold when the matrix is
 positive semidefinite at some `κ`, by `soffer_bound` and `abs_g1L_le_f1`. -/
 theorem spinDensityMatrix_zero_eq_two_smul_mat_ofCollinear {D : LeadingTwist}
-    (hS : 2 * ‖(D.h1 : ℂ)‖ ≤ D.f1 + D.g1L) (hdq : D.g1L ≤ D.f1) :
-    D.spinDensityMatrix 0 =
-      (2 : ℂ) • (PDF.SpinDensityC.ofCollinear D.f1 D.g1L D.h1 hS hdq).mat := by
+    (hS : 2 * |D.h1| ≤ D.f1 + D.g1L) (hdq : D.g1L ≤ D.f1) :
+    D.spinDensityMatrix 0 = (2 : ℂ) • (PDF.SpinDensityC.ofCollinear D.f1 D.g1L D.h1
+      (by rwa [Complex.norm_real, Real.norm_eq_abs]) hdq).mat := by
   rw [spinDensityMatrix_zero, PDF.SpinDensityC.mat_ofCollinear]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [mul_div_cancel₀]
