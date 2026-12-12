@@ -22,6 +22,9 @@ parameter is weakened to a lower power or shown to be subleading.
   `x → 0⁺`.
 * `Asymptotics.IsLittleO.rpow_rpow_nhdsGT_zero_of_lt`: if `a < b`, then `x ^ b = o(x ^ a)` as
   `x → 0⁺`.
+* `Asymptotics.IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le` and
+  `Asymptotics.IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt`: the same comparisons
+  with both powers multiplied by a constant `c`.
 -/
 
 public section
@@ -46,5 +49,15 @@ theorem IsLittleO.rpow_rpow_nhdsGT_zero_of_lt {a b : ℝ} (h : a < b) :
   rw [isLittleO_iff_tendsto' (hpos.mono fun x hx h0 => absurd h0 (Real.rpow_pos_of_pos hx a).ne')]
   exact (TauCeti.tendsto_rpow_nhdsGT_zero (sub_pos.2 h)).congr'
     (hpos.mono fun x hx => Real.rpow_sub hx b a)
+
+/-- If `a ≤ b`, then `c * x ^ b = O(c * x ^ a)` as `x → 0⁺`, for any constant `c`. -/
+theorem IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le (c : ℝ) {a b : ℝ} (h : a ≤ b) :
+    (fun x : ℝ => c * x ^ b) =O[𝓝[>] 0] fun x => c * x ^ a :=
+  (isBigO_refl (fun _ => c) _).mul (rpow_rpow_nhdsGT_zero_of_le h)
+
+/-- If `a < b`, then `c * x ^ b = o(c * x ^ a)` as `x → 0⁺`, for any constant `c`. -/
+theorem IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt (c : ℝ) {a b : ℝ} (h : a < b) :
+    (fun x : ℝ => c * x ^ b) =o[𝓝[>] 0] fun x => c * x ^ a :=
+  (isBigO_refl (fun _ => c) _).mul_isLittleO (rpow_rpow_nhdsGT_zero_of_lt h)
 
 end Asymptotics
