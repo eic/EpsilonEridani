@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Tactic.Linarith
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+public import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 
 
 /-!
@@ -19,6 +20,9 @@ matrix and its image under `ℝ → 𝕜`. It also records that a diagonal entry
 positive-semidefinite matrix is at most its trace, and that a diagonal matrix unit `single i i r`
 is positive semidefinite exactly when `0 ≤ r`; `single i i 1` is the density matrix of a pure
 basis state.
+A `2 × 2` hermitian matrix with real diagonal `a`, `c` and off-diagonal entry `b` is positive
+semidefinite exactly when `0 ≤ a`, `0 ≤ c` and `‖b‖ ^ 2 ≤ a * c`; this is how the positivity of a
+block-diagonal spin-density matrix is read off its blocks.
 
 A positive-semidefinite matrix `M` over `RCLike 𝕜` carries two entrywise bounds:
 
@@ -66,6 +70,8 @@ admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.re_star_dotProduct_map_ofReal_mulVec`: the real part of the quadratic form of a real
   matrix on a vector over `𝕜`, split along the real and imaginary parts of the vector.
 - `Matrix.posSemidef_map_ofReal_iff`: positive semidefiniteness is unchanged by `ℝ → 𝕜`.
+- `Matrix.posSemidef_fin_two_iff`: a `2 × 2` hermitian matrix with real diagonal is positive
+  semidefinite exactly when its diagonal is nonnegative and `‖b‖ ^ 2 ≤ a * c`.
 - `Matrix.PosSemidef.apply_self_le_trace`: a diagonal entry is at most the trace.
 - `Matrix.posSemidef_single_self_iff`: positive semidefiniteness of diagonal matrix units.
 
@@ -174,6 +180,29 @@ lemma posSemidef_map_ofReal_iff {M : Matrix n n ℝ} :
   rw [Matrix.submatrix_map, RCLike.nonneg_iff, re_star_dotProduct_map_ofReal_mulVec]
   exact ⟨add_nonneg (by simpa using hM'.dotProduct_mulVec_nonneg _)
     (by simpa using hM'.dotProduct_mulVec_nonneg _), hH.im_star_dotProduct_mulVec_self x⟩
+
+/-- **Positive semidefiniteness of a `2 × 2` hermitian matrix.** A `2 × 2` matrix with real
+diagonal entries `a`, `c` and off-diagonal entries `b`, `star b` is positive semidefinite exactly
+when both diagonal entries are nonnegative and `‖b‖ ^ 2 ≤ a * c`. This extends
+`Matrix.posSemidef_fin_two_ofReal_iff`, whose off-diagonal entry is real, to an off-diagonal entry
+in `𝕜`. -/
+lemma posSemidef_fin_two_iff (a c : ℝ) (b : 𝕜) :
+    (!![(a : 𝕜), b; star b, (c : 𝕜)]).PosSemidef ↔ 0 ≤ a ∧ 0 ≤ c ∧ ‖b‖ ^ 2 ≤ a * c := by
+  have hH : (!![(a : 𝕜), b; star b, (c : 𝕜)]).IsHermitian := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [conjTranspose_apply]
+  refine ⟨fun h ↦ ?_, fun ⟨ha, hc, hb⟩ ↦ ?_⟩
+  · have ha := h.re_apply_self_nonneg 0
+    have hc := h.re_apply_self_nonneg 1
+    have hb := h.normSq_le 0 1
+    simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one, RCLike.ofReal_re]
+      at ha hc hb
+    exact ⟨ha, hc, by rwa [RCLike.normSq_eq_def'] at hb⟩
+  · rw [hH.posSemidef_iff_trace_nonneg_and_det_nonneg, trace_fin_two, det_fin_two]
+    simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one, RCLike.star_def,
+      RCLike.mul_conj, ← RCLike.ofReal_add, ← RCLike.ofReal_mul, ← RCLike.ofReal_pow,
+      ← RCLike.ofReal_sub, RCLike.ofReal_nonneg]
+    constructor <;> nlinarith
 
 end RCLike
 
