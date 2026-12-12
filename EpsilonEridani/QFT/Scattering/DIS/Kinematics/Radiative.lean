@@ -233,6 +233,28 @@ theorem trueInvariants_y_eq_div_leptonIn (g : Bilin V) (l : EmissionLine) :
   rw [trueInvariants_y, DisKinematics.yInel_def, hardKinematics_p, hardKinematics_q,
     hardKinematics_k, trueMomentumTransfer_def]
 
+/-- The true Bjorken variable is that of the true momentum transfer `p_X - p` from the lepton
+`leptonIn l` entering the hard scattering. -/
+theorem trueInvariants_x_eq_ofTransfer_x (g : Bilin V) (l : EmissionLine) :
+    (e.trueInvariants g l).x =
+      (ReconstructedInvariants.ofTransfer g (e.leptonIn l) e.p (e.pX - e.p)).x := by
+  rw [ReconstructedInvariants.ofTransfer_x, trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p,
+    trueInvariants_Q2_eq_neg_apply_pX_sub_p]
+
+/-- The true virtuality is that of the true momentum transfer `p_X - p` from the lepton
+`leptonIn l` entering the hard scattering. -/
+theorem trueInvariants_Q2_eq_ofTransfer_Q2 (g : Bilin V) (l : EmissionLine) :
+    (e.trueInvariants g l).Q2 =
+      (ReconstructedInvariants.ofTransfer g (e.leptonIn l) e.p (e.pX - e.p)).Q2 := by
+  rw [ReconstructedInvariants.ofTransfer_Q2, trueInvariants_Q2_eq_neg_apply_pX_sub_p]
+
+/-- The true inelasticity is that of the true momentum transfer `p_X - p` from the lepton
+`leptonIn l` entering the hard scattering. -/
+theorem trueInvariants_y_eq_ofTransfer_y (g : Bilin V) (l : EmissionLine) :
+    (e.trueInvariants g l).y =
+      (ReconstructedInvariants.ofTransfer g (e.leptonIn l) e.p (e.pX - e.p)).y := by
+  rw [ReconstructedInvariants.ofTransfer_y, trueInvariants_y_eq_div_leptonIn]
+
 /-! ### The hadronic method -/
 
 section Hadronic
