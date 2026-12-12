@@ -62,6 +62,9 @@ K-matrix of the elastic amplitude `e^{iδ} sin δ / ρ` of phase shift `δ` is `
 * `sMatrix_kMatrixAmplitude_mem_unitaryGroup`: for `ρ ≥ 0`, a Hermitian K-matrix gives a unitary
   S-matrix, and `sMatrix_kMatrixAmplitude_map_ofReal_mem_unitaryGroup` the case of a real
   symmetric K-matrix.
+* `isHermitian_kMatrixOfAmplitude_iff`: for Hermitian `D` and `1 + i D T` invertible, the K-matrix
+  is Hermitian iff `T - Tᴴ = 2 i Tᴴ D T`; `kMatrixAmplitude_sub_conjTranspose_of_isHermitian` is
+  the same relation for the amplitude of a Hermitian K-matrix.
 * `sMatrix_mem_unitaryGroup_iff_isHermitian_kMatrixOfAmplitude`: for positive phase-space factors
   and `1 + i ρ T` invertible, the S-matrix of `T` is unitary iff its K-matrix `T (1 + i ρ T)⁻¹` is
   Hermitian.
@@ -293,7 +296,7 @@ theorem sqrtPhaseSpaceMatrix_mul_kMatrixAmplitude_mul_sqrtPhaseSpaceMatrix {ρ :
   have hinv : A⁻¹ * R = R * B⁻¹ := by
     by_cases hA : IsUnit A.det
     · have hB : IsUnit B.det := by rwa [← det_one_sub_I_smul_phaseSpaceMatrix_mul hρ]
-      exact nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul hA hB hAR.symm
+      exact (nonsing_inv_mul_eq_mul_nonsing_inv_iff_mul_eq_mul hA hB).2 hAR.symm
     · have hB : ¬IsUnit B.det := by rwa [← det_one_sub_I_smul_phaseSpaceMatrix_mul hρ]
       rw [nonsing_inv_apply_not_isUnit _ hA, nonsing_inv_apply_not_isUnit _ hB, Matrix.zero_mul,
         Matrix.mul_zero]
@@ -334,6 +337,34 @@ theorem sMatrix_kMatrixAmplitude_map_ofReal_mem_unitaryGroup {ρ : n → ℝ} (h
   sMatrix_kMatrixAmplitude_mem_unitaryGroup hρ
     ((isHermitian_iff_isSymm.2 hK).map _ fun x ↦ (conj_ofReal x).symm)
 
+/-- **Hermiticity of the K-matrix in quadratic form.** For a Hermitian `D` and `1 + i D T`
+invertible, the K-matrix `T (1 + i D T)⁻¹` is Hermitian iff `T - Tᴴ = 2 i Tᴴ D T`; for the
+phase-space matrix this is unitarity (`sMatrix_mem_unitaryGroup_iff`). -/
+theorem isHermitian_kMatrixOfAmplitude_iff {D T : Matrix n n ℂ} (hD : D.IsHermitian)
+    (hT : IsUnit (1 + I • (D * T)).det) :
+    (kMatrixOfAmplitude D T).IsHermitian ↔ T - Tᴴ = (2 * I) • (Tᴴ * D * T) := by
+  have hBH : IsUnit (1 + I • (D * T))ᴴ.det := by rwa [det_conjTranspose, isUnit_star]
+  -- With `B = 1 + i D T`, `K = T B⁻¹` is Hermitian iff `Tᴴ B = Bᴴ T`.
+  rw [kMatrixOfAmplitude_def, IsHermitian, conjTranspose_mul, conjTranspose_nonsing_inv,
+    nonsing_inv_mul_eq_mul_nonsing_inv_iff_mul_eq_mul hBH hT]
+  simp only [conjTranspose_add, conjTranspose_one, conjTranspose_smul, conjTranspose_mul, hD.eq,
+    star_def, conj_I, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.one_mul,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+  constructor <;> intro h
+  · linear_combination (norm := module) -h
+  · linear_combination (norm := module) -h
+
+/-- For Hermitian `D` and `K` with `1 - i D K` invertible, the amplitude `T = K (1 - i D K)⁻¹`
+satisfies `T - Tᴴ = 2 i Tᴴ D T`; for the phase-space matrix this is unitarity
+(`sMatrix_mem_unitaryGroup_iff`). -/
+theorem kMatrixAmplitude_sub_conjTranspose_of_isHermitian {D K : Matrix n n ℂ}
+    (hD : D.IsHermitian) (hK : K.IsHermitian) (hA : IsUnit (1 - I • (D * K)).det) :
+    kMatrixAmplitude D K - (kMatrixAmplitude D K)ᴴ =
+      (2 * I) • ((kMatrixAmplitude D K)ᴴ * D * kMatrixAmplitude D K) := by
+  rw [← isHermitian_kMatrixOfAmplitude_iff hD (isUnit_det_one_add_I_smul_mul_kMatrixAmplitude hA),
+    kMatrixOfAmplitude_kMatrixAmplitude hA]
+  exact hK
+
 /-- **Unitarity is Hermiticity of the K-matrix.** For positive phase-space factors and a T-matrix
 with `1 + i ρ T` invertible, the S-matrix of `T` is unitary iff its K-matrix `T (1 + i ρ T)⁻¹` is
 Hermitian. -/
@@ -341,22 +372,8 @@ theorem sMatrix_mem_unitaryGroup_iff_isHermitian_kMatrixOfAmplitude {ρ : n → 
     (hρ : ∀ i, 0 < ρ i) {T : Matrix n n ℂ}
     (hT : IsUnit (1 + I • (phaseSpaceMatrix ρ * T)).det) :
     sMatrix ρ T ∈ unitaryGroup n ℂ ↔ (kMatrixOfAmplitude (phaseSpaceMatrix ρ) T).IsHermitian := by
-  set B := 1 + I • (phaseSpaceMatrix ρ * T)
-  constructor
-  · rw [sMatrix_mem_unitaryGroup_iff hρ]
-    intro h
-    have hBH : IsUnit Bᴴ.det := by rwa [det_conjTranspose, isUnit_star]
-    -- `Tᴴ B = Bᴴ T` is the quadratic form `T - Tᴴ = 2 i Tᴴ ρ T` of unitarity.
-    have key : Tᴴ * B = Bᴴ * T := by
-      simp only [B, conjTranspose_add, conjTranspose_one, conjTranspose_smul, conjTranspose_mul,
-        conjTranspose_phaseSpaceMatrix, star_def, conj_I, Matrix.mul_add, Matrix.add_mul,
-        Matrix.mul_one, Matrix.one_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc] at h ⊢
-      linear_combination (norm := module) -h
-    rw [kMatrixOfAmplitude_def, IsHermitian, conjTranspose_mul, conjTranspose_nonsing_inv]
-    exact nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul hBH hT key
-  · intro hK
-    rw [← kMatrixAmplitude_kMatrixOfAmplitude hT]
-    exact sMatrix_kMatrixAmplitude_mem_unitaryGroup (fun i ↦ (hρ i).le) hK
+  rw [sMatrix_mem_unitaryGroup_iff hρ, isHermitian_kMatrixOfAmplitude_iff
+    (isHermitian_phaseSpaceMatrix ρ) hT]
 
 /-! ### Uncoupled channels -/
 

@@ -13,8 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 Two identities for `Matrix.inv` over a commutative ring, stated with `IsUnit` hypotheses on the
 determinants rather than `Invertible` instances:
 
-* `Matrix.nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul`: an intertwining relation `X B = A Y`
-  with `A` and `B` invertible gives `A⁻¹ X = Y B⁻¹`.
+* `Matrix.nonsing_inv_mul_eq_mul_nonsing_inv_iff_mul_eq_mul`: for `A` and `B` invertible,
+  `A⁻¹ X = Y B⁻¹` iff the intertwining relation `X B = A Y` holds.
 * `Matrix.one_sub_mul_nonsing_inv_one_add`: for `1 + M` invertible,
   `1 - M (1 + M)⁻¹ = (1 + M)⁻¹`, the matrix form of `1 - m / (1 + m) = 1 / (1 + m)`.
 -/
@@ -25,12 +25,17 @@ namespace Matrix
 
 variable {n α : Type*} [Fintype n] [DecidableEq n] [CommRing α]
 
-/-- If `X B = A Y` with `A` and `B` invertible, then `A⁻¹ X = Y B⁻¹`. -/
-theorem nonsing_inv_mul_eq_mul_nonsing_inv_of_mul_eq_mul {A B X Y : Matrix n n α}
-    (hA : IsUnit A.det) (hB : IsUnit B.det) (h : X * B = A * Y) : A⁻¹ * X = Y * B⁻¹ :=
-  calc A⁻¹ * X = A⁻¹ * (X * B) * B⁻¹ := by
-        rw [Matrix.mul_assoc A⁻¹, mul_nonsing_inv_cancel_right _ _ hB]
-    _ = Y * B⁻¹ := by rw [h, nonsing_inv_mul_cancel_left _ _ hA]
+/-- For `A` and `B` invertible, `A⁻¹ X = Y B⁻¹` iff `X B = A Y`. -/
+theorem nonsing_inv_mul_eq_mul_nonsing_inv_iff_mul_eq_mul {A B X Y : Matrix n n α}
+    (hA : IsUnit A.det) (hB : IsUnit B.det) : A⁻¹ * X = Y * B⁻¹ ↔ X * B = A * Y := by
+  constructor
+  · intro h
+    calc X * B = A * (A⁻¹ * X) * B := by rw [mul_nonsing_inv_cancel_left _ _ hA]
+      _ = A * Y := by rw [h, Matrix.mul_assoc A, nonsing_inv_mul_cancel_right _ _ hB]
+  · intro h
+    calc A⁻¹ * X = A⁻¹ * (X * B) * B⁻¹ := by
+          rw [Matrix.mul_assoc A⁻¹, mul_nonsing_inv_cancel_right _ _ hB]
+      _ = Y * B⁻¹ := by rw [h, nonsing_inv_mul_cancel_left _ _ hA]
 
 /-- If `1 + M` is invertible, then `1 - M (1 + M)⁻¹ = (1 + M)⁻¹`. -/
 theorem one_sub_mul_nonsing_inv_one_add {M : Matrix n n α} (h : IsUnit (1 + M).det) :
