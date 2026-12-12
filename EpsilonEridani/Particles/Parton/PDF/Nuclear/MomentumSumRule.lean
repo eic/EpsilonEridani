@@ -47,7 +47,8 @@ while another is enhanced.
 The momentum beyond `x = 1` is not a technicality. A deuteron with a single parton flavour, whose
 density is half the free one on all of `(0, 1]` and which carries the missing half of its momentum
 on `(1, 2]`, satisfies every other hypothesis of the second crossing statement and has ratio
-`1 / 2` on all of `(0, 1]` (`NuclearPdf.exists_forall_ae_modificationRatio_lt_one`).
+`1 / 2` on all of `(0, 1]`
+(`NuclearPdf.exists_momentumSumRule_forall_ae_modificationRatio_lt_one`).
 
 ## Main definitions
 
@@ -61,8 +62,8 @@ on `(1, 2]`, satisfies every other hypothesis of the second crossing statement a
   zero.
 * `NuclearPdf.MomentumSumRule.not_forall_ae_one_lt_modificationRatio`,
   `NuclearPdf.MomentumSumRule.not_forall_ae_modificationRatio_lt_one`: the crossing theorem.
-* `NuclearPdf.exists_forall_ae_modificationRatio_lt_one`: without its hypothesis on the momentum
-  beyond `x = 1`, the second statement fails.
+* `NuclearPdf.exists_momentumSumRule_forall_ae_modificationRatio_lt_one`: without its hypothesis
+  on the momentum beyond `x = 1`, the second statement fails.
 
 ## References
 
@@ -121,24 +122,7 @@ end SumRule
 
 section Flavour
 
-variable {f : NuclearPdf nuc Flavor} {fN : Pdf Flavor} {i : Flavor} {x Q2 : ℝ}
-
-/-- Where the nuclear density vanishes whenever the reference one does, `f_i^N (R_i^A - 1)` is
-the difference `f_i^A - f_i^N` of the densities. -/
-lemma mul_modificationRatio_sub_one (h : fN i x Q2 = 0 → f.perNucleon i x Q2 = 0) :
-    fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) = f.perNucleon i x Q2 - fN i x Q2 := by
-  rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
-  · simp [h0, h h0]
-  · rw [mul_sub, mul_comm, modificationRatio_mul_cancel h0, mul_one]
-
-/-- Where the nuclear density is non-negative, `f_i^N (R_i^A - 1)` is at most the difference
-`f_i^A - f_i^N` of the densities: the two differ only where `f_i^N` vanishes and the ratio is set
-to zero. -/
-lemma mul_modificationRatio_sub_one_le (h : 0 ≤ f.perNucleon i x Q2) :
-    fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) ≤ f.perNucleon i x Q2 - fN i x Q2 := by
-  rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
-  · simpa [h0] using h
-  · rw [mul_modificationRatio_sub_one fun h' => absurd h' h0]
+variable {f : NuclearPdf nuc Flavor} {fN : Pdf Flavor} {i : Flavor} {Q2 : ℝ}
 
 variable (f fN i Q2)
 
@@ -188,20 +172,24 @@ theorem integral_mul_modificationRatio_sub_one {a b : ℝ}
   refine intervalIntegral.integral_congr_ae (Filter.Eventually.of_forall fun x hx => ?_)
   rw [mul_assoc, mul_modificationRatio_sub_one (h x hx), mul_sub]
 
-/-- Where the nuclear density is non-negative on `(0, 1]`, the integral of `x f_i^N (R_i^A - 1)`
-over `(0, 1]` is at most the difference of the momenta `∫_0^1 x f_i^A - ∫_0^1 x f_i^N`. -/
-theorem integral_mul_modificationRatio_sub_one_le
-    (hA : IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume 0 1)
-    (hN : IntervalIntegrable (fun x => x * fN i x Q2) volume 0 1)
-    (h : ∀ x ∈ Ioc (0 : ℝ) 1, 0 ≤ f.perNucleon i x Q2) :
-    ∫ x in (0 : ℝ)..1, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) ≤
-      (∫ x in (0 : ℝ)..1, x * f.perNucleon i x Q2) - ∫ x in (0 : ℝ)..1, x * fN i x Q2 := by
+/-- Where the nuclear density is non-negative on `(a, b]`, the integral of `x f_i^N (R_i^A - 1)`
+over `(a, b]` is at most the difference of the momenta `∫_a^b x f_i^A - ∫_a^b x f_i^N`. -/
+theorem integral_mul_modificationRatio_sub_one_le {a b : ℝ} (hab : a ≤ b)
+    (hA : IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume a b)
+    (hN : IntervalIntegrable (fun x => x * fN i x Q2) volume a b)
+    (h : ∀ x ∈ Ioc a b, 0 ≤ f.perNucleon i x Q2) :
+    ∫ x in a..b, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) ≤
+      (∫ x in a..b, x * f.perNucleon i x Q2) - ∫ x in a..b, x * fN i x Q2 := by
   rw [← intervalIntegral.integral_sub hA hN]
-  refine intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one
+  refine intervalIntegral.integral_mono_on_of_le_Ioo hab
     (intervalIntegrable_mul_modificationRatio_sub_one hA hN) (hA.sub hN) fun x hx => ?_
   rw [mul_assoc, ← mul_sub]
-  exact mul_le_mul_of_nonneg_left
-    (mul_modificationRatio_sub_one_le (h x (Ioo_subset_Ioc_self hx))) hx.1.le
+  rcases le_or_gt x 0 with hx0 | hx0
+  · -- For `x ≤ 0` the nuclear density vanishes, and the bound holds with equality.
+    rw [mul_modificationRatio_sub_one fun _ =>
+      f.perNucleon_eq_zero_of_notMem i x Q2 fun hmem => hx0.not_gt hmem.1]
+  · exact mul_le_mul_of_nonneg_left
+      (mul_modificationRatio_sub_one_le (h x (Ioo_subset_Ioc_self hx))) hx0.le
 
 end Flavour
 
@@ -214,9 +202,9 @@ variable {f : NuclearPdf nuc Flavor} {fN : Pdf Flavor} {Q2 : ℝ}
 /-- The momentum densities `x f_i^A` are integrable on `(0, 1]` when they are on `(0, A]`. -/
 private lemma intervalIntegrable_zero_one
     (hfi : ∀ i, IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume 0 nuc.massNumber)
-    (i : Flavor) : IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume 0 1 := by
-  have hA : (1 : ℝ) ≤ nuc.massNumber := Nat.one_le_cast.2 nuc.massNumber_pos
-  exact (hfi i).mono_set (uIcc_subset_uIcc_left (by simp [uIcc_of_le, hA, zero_le_one]))
+    (i : Flavor) : IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume 0 1 :=
+  (hfi i).mono_set (uIcc_subset_uIcc_left
+    (by simp [uIcc_of_le, nuc.one_le_cast_massNumber, zero_le_one]))
 
 /-- The momentum-weighted deviations `x f_i^N (R_i^A - 1)` are integrable on `(0, 1]`. -/
 private lemma intervalIntegrable_deviation
@@ -234,12 +222,10 @@ private lemma sum_integral_zero_one (hf : f.MomentumSumRule Q2)
     (hfi : ∀ i, IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume 0 nuc.massNumber) :
     ∑ i, ∫ x in (0 : ℝ)..1, x * f.perNucleon i x Q2 =
       1 - ∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 := by
-  have hA : (1 : ℝ) ≤ nuc.massNumber := Nat.one_le_cast.2 nuc.massNumber_pos
   rw [eq_sub_iff_add_eq, ← Finset.sum_add_distrib]
   refine Eq.trans (Finset.sum_congr rfl fun i _ => intervalIntegral.integral_add_adjacent_intervals
-    ((hfi i).mono_set ?_) ((hfi i).mono_set ?_)) hf
-  · exact uIcc_subset_uIcc_left (by simp [uIcc_of_le, hA, zero_le_one])
-  · exact uIcc_subset_uIcc_right (by simp [uIcc_of_le, hA, zero_le_one])
+    (intervalIntegrable_zero_one hfi i) ((hfi i).mono_set ?_)) hf
+  exact uIcc_subset_uIcc_right (by simp [uIcc_of_le, nuc.one_le_cast_massNumber, zero_le_one])
 
 /-- The free-nucleon momentum sum rule, written as a sum of interval integrals. -/
 private lemma sum_integral_eq_one (hN : ∑ i, mellinMoment fN 1 i Q2 = 1) :
@@ -275,7 +261,7 @@ theorem sum_integral_mul_modificationRatio_sub_one_le
     ∑ i, ∫ x in (0 : ℝ)..1, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) ≤
       -∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 := by
   calc _ ≤ ∑ i, ((∫ x in (0 : ℝ)..1, x * f.perNucleon i x Q2) - ∫ x in (0 : ℝ)..1, x * fN i x Q2) :=
-        Finset.sum_le_sum fun i _ => integral_mul_modificationRatio_sub_one_le
+        Finset.sum_le_sum fun i _ => integral_mul_modificationRatio_sub_one_le zero_le_one
           (intervalIntegrable_zero_one hfi i) (hNi i) (hA0 i)
     _ = _ := by
       rw [Finset.sum_sub_distrib, sum_integral_zero_one hf hfi, sum_integral_eq_one hN]
@@ -288,10 +274,9 @@ a free-nucleon reference, with non-negative nuclear densities, the momentum-weig
 theorem sum_integral_mul_modificationRatio_sub_one_nonpos
     (hA0 : ∀ i x, 0 ≤ f.perNucleon i x Q2) :
     ∑ i, ∫ x in (0 : ℝ)..1, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) ≤ 0 := by
-  have hA : (1 : ℝ) ≤ nuc.massNumber := Nat.one_le_cast.2 nuc.massNumber_pos
   refine (sum_integral_mul_modificationRatio_sub_one_le hf hN hfi hNi fun i x _ => hA0 i x).trans ?_
   refine neg_nonpos.2 (Finset.sum_nonneg fun i _ =>
-    intervalIntegral.integral_nonneg hA fun x hx => mul_nonneg ?_ (hA0 i x))
+    intervalIntegral.integral_nonneg nuc.one_le_cast_massNumber fun x hx => mul_nonneg ?_ (hA0 i x))
   exact zero_le_one.trans hx.1
 
 omit hf hN hfi hNi in
@@ -334,19 +319,16 @@ theorem not_forall_ae_one_lt_modificationRatio (hA0 : ∀ i x, 0 ≤ f.perNucleo
     ¬∀ i, ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), 1 < f.modificationRatio fN i x Q2 := by
   intro hR
   have hnonpos := sum_integral_mul_modificationRatio_sub_one_nonpos hf hN hfi hNi hA0
-  have h0 := sum_mellinMoment_one_eq_zero 1 one_ne_zero (intervalIntegrable_deviation hfi hNi)
-    (fun i => ?_) (by simpa using hnonpos) fun i => (hR i).mono fun x hx => hx.ne'
-  · rw [hN] at h0
-    exact one_ne_zero h0
-  · filter_upwards [hR i, ae_restrict_mem measurableSet_Ioc] with x hx hmem
-    -- A ratio above one of a non-negative density forces a positive reference density.
-    have hN0 : 0 < fN i x Q2 := by
-      by_contra h
-      have := div_nonpos_iff.2 (Or.inl ⟨hA0 i x, not_lt.1 h⟩)
-      rw [← modificationRatio_def] at this
-      linarith
+  have hpos i : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
+      0 ≤ 1 * (x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1)) := by
+    filter_upwards [hR i, ae_restrict_mem measurableSet_Ioc] with x hx hmem
     rw [one_mul]
-    exact mul_nonneg (mul_nonneg hmem.1.le hN0.le) (sub_nonneg.2 hx.le)
+    exact mul_nonneg (mul_nonneg hmem.1.le (pos_of_one_lt_modificationRatio (hA0 i x) hx).le)
+      (sub_nonneg.2 hx.le)
+  have h0 := sum_mellinMoment_one_eq_zero 1 one_ne_zero (intervalIntegrable_deviation hfi hNi)
+    hpos (by simpa using hnonpos) fun i => (hR i).mono fun x hx => hx.ne'
+  rw [hN] at h0
+  exact one_ne_zero h0
 
 /-- **The crossing theorem: the ratios cannot all lie below one.** Under the momentum sum rules of
 the nucleus and of a free-nucleon reference, with non-negative reference densities on `(0, 1]`,
@@ -359,16 +341,18 @@ theorem not_forall_ae_modificationRatio_lt_one
     (h1 : ∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 = 0) :
     ¬∀ i, ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), f.modificationRatio fN i x Q2 < 1 := by
   intro hR
-  have h0 := sum_mellinMoment_one_eq_zero (-1) (by norm_num)
-    (intervalIntegrable_deviation hfi hNi) (fun i => ?_)
-    (by rw [sum_integral_mul_modificationRatio_sub_one hf hN hfi hNi hsupp, h1]; simp)
-    fun i => (hR i).mono fun x hx => hx.ne
-  · rw [hN] at h0
-    exact one_ne_zero h0
-  · filter_upwards [hR i, ae_restrict_mem measurableSet_Ioc] with x hx hmem
+  have hpos i : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
+      0 ≤ -1 * (x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1)) := by
+    filter_upwards [hR i, ae_restrict_mem measurableSet_Ioc] with x hx hmem
     rw [neg_one_mul, neg_nonneg]
     exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hmem.1.le (hN0 i x hmem))
       (sub_nonpos.2 hx.le)
+  have h0 := sum_mellinMoment_one_eq_zero (-1) (by norm_num)
+    (intervalIntegrable_deviation hfi hNi) hpos
+    (by rw [sum_integral_mul_modificationRatio_sub_one hf hN hfi hNi hsupp, h1]; simp)
+    fun i => (hR i).mono fun x hx => hx.ne
+  rw [hN] at h0
+  exact one_ne_zero h0
 
 end MomentumSumRule
 
@@ -385,8 +369,9 @@ private def halfReference : Pdf Unit := fun _ x _ => if x ∈ Ioc (0 : ℝ) 1 th
 private def halfDeuteron : NuclearPdf Nucleus.deuteron Unit where
   perNucleon _ x _ := if x ∈ Ioc (0 : ℝ) 1 then 1 else if x ∈ Ioc (1 : ℝ) 2 then 1 / 3 else 0
   perNucleon_eq_zero_of_notMem _ x _ hx := by
-    have h1 : x ∉ Ioc (0 : ℝ) 1 := fun h => hx ⟨h.1, by simp; linarith [h.2]⟩
-    have h2 : x ∉ Ioc (1 : ℝ) 2 := fun h => hx ⟨by linarith [h.1], by simpa using h.2⟩
+    rw [Nucleus.deuteron_massNumber, Nat.cast_ofNat] at hx
+    have h1 : x ∉ Ioc (0 : ℝ) 1 := fun h => hx ⟨h.1, h.2.trans one_le_two⟩
+    have h2 : x ∉ Ioc (1 : ℝ) 2 := fun h => hx ⟨zero_lt_one.trans h.1, h.2⟩
     simp [h1, h2]
 
 private lemma halfDeuteron_of_mem_left {x Q2 : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (i : Unit) :
@@ -448,7 +433,7 @@ private lemma sum_mellinMoment_halfReference (Q2 : ℝ) :
 non-negative deuteron densities and free-nucleon densities, satisfying every hypothesis of
 `NuclearPdf.MomentumSumRule.not_forall_ae_modificationRatio_lt_one` except the absence of momentum
 beyond `x = 1`, whose single modification ratio lies below one on all of `(0, 1]`. -/
-theorem exists_forall_ae_modificationRatio_lt_one (Q2 : ℝ) :
+theorem exists_momentumSumRule_forall_ae_modificationRatio_lt_one (Q2 : ℝ) :
     ∃ (f : NuclearPdf Nucleus.deuteron Unit) (fN : Pdf Unit),
       f.MomentumSumRule Q2 ∧ ∑ i, mellinMoment fN 1 i Q2 = 1 ∧
       (∀ i, IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume 0
