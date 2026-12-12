@@ -248,8 +248,10 @@ structure-function ratio exactly when they agree at that point. -/
 lemma structureFunctionRatio_right_inj {G H : ℝ → ℝ → ℝ} (hA : F2A (x / nuc.massNumber) Q2 ≠ 0) :
     structureFunctionRatio nuc F2A G x Q2 = structureFunctionRatio nuc F2A H x Q2 ↔
       G x Q2 = H x Q2 := by
-  rw [structureFunctionRatio_def, structureFunctionRatio_def, div_eq_mul_inv (F2A _ Q2),
-    div_eq_mul_inv (F2A _ Q2), mul_right_inj' hA, inv_inj, mul_right_inj' (by simp)]
+  rw [structureFunctionRatio_def, structureFunctionRatio_def]
+  refine ⟨fun h => ?_, fun h => by rw [h]⟩
+  -- Divide the nonzero numerator by both sides to recover `A G = A H`.
+  simpa [hA] using congrArg (F2A (x / nuc.massNumber) Q2 / ·) h
 
 /-! ### The isoscalar-corrected ratio -/
 
@@ -269,9 +271,8 @@ lemma isoscalarCorrectedRatio_eq_div (nuc : Nucleus) (F2A F2p F2n : ℝ → ℝ 
     isoscalarCorrectedRatio nuc F2A F2p F2n x Q2 =
       F2A (x / nuc.massNumber) Q2 /
         (nuc.protonNumber * F2p x Q2 + nuc.neutronNumber * F2n x Q2) := by
-  rw [isoscalarCorrectedRatio_def, structureFunctionRatio_def, pi_nucleonAverage_apply,
-    pi_nucleonAverage_apply, nucleonAverage_eq_div,
-    mul_div_cancel₀ _ (Nat.cast_ne_zero.2 nuc.massNumber_ne_zero)]
+  simp [isoscalarCorrectedRatio_def, structureFunctionRatio_def]
+  field_simp
 
 /-- If the nucleus is isoscalar or the free proton and neutron structure functions agree at a
 point, there the isoscalar-corrected ratio is the ratio against the isoscalar average
