@@ -226,37 +226,12 @@ theorem trueInvariants_y_eq_div_leptonIn (g : Bilin V) (l : EmissionLine) :
   rw [trueInvariants_y, DisKinematics.yInel_def, hardKinematics_p, hardKinematics_q,
     hardKinematics_k, trueMomentumTransfer_def]
 
-/-- The true Bjorken variable is that of the true momentum transfer `p_X - p` from the lepton
-`leptonIn l` entering the hard scattering. -/
-theorem trueInvariants_x_eq_ofTransfer_x (g : Bilin V) (l : EmissionLine) :
-    (e.trueInvariants g l).x =
-      (ReconstructedInvariants.ofTransfer g (e.leptonIn l) e.p (e.pX - e.p)).x := by
-  rw [ReconstructedInvariants.ofTransfer_x, trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p,
-    trueInvariants_Q2_eq_neg_apply_pX_sub_p]
-
-/-- The true virtuality is that of the true momentum transfer `p_X - p` from the lepton
-`leptonIn l` entering the hard scattering. -/
-theorem trueInvariants_Q2_eq_ofTransfer_Q2 (g : Bilin V) (l : EmissionLine) :
-    (e.trueInvariants g l).Q2 =
-      (ReconstructedInvariants.ofTransfer g (e.leptonIn l) e.p (e.pX - e.p)).Q2 := by
-  rw [ReconstructedInvariants.ofTransfer_Q2, trueInvariants_Q2_eq_neg_apply_pX_sub_p]
-
 /-- The true inelasticity is that of the true momentum transfer `p_X - p` from the lepton
 `leptonIn l` entering the hard scattering. -/
 theorem trueInvariants_y_eq_ofTransfer_y (g : Bilin V) (l : EmissionLine) :
     (e.trueInvariants g l).y =
       (ReconstructedInvariants.ofTransfer g (e.leptonIn l) e.p (e.pX - e.p)).y := by
   rw [ReconstructedInvariants.ofTransfer_y, trueInvariants_y_eq_div_leptonIn]
-
-/-- An exact measurement of the true invariants returns the invariants of the true momentum
-transfer `p_X - p` from the lepton `leptonIn l` entering the hard scattering. -/
-theorem trueInvariants_toReconstructedInvariants_eq_ofTransfer (g : Bilin V) (l : EmissionLine) :
-    (e.trueInvariants g l).toReconstructedInvariants =
-      .ofTransfer g (e.leptonIn l) e.p (e.pX - e.p) := by
-  ext <;> simp only [TrueInvariants.toReconstructedInvariants_x,
-    TrueInvariants.toReconstructedInvariants_Q2, TrueInvariants.toReconstructedInvariants_y,
-    trueInvariants_x_eq_ofTransfer_x, trueInvariants_Q2_eq_ofTransfer_Q2,
-    trueInvariants_y_eq_ofTransfer_y]
 
 /-! ### The hadronic method -/
 
@@ -639,8 +614,10 @@ section Lines
 /-- The event `e + t δ`: every momentum of `e` displaced by `t` times the corresponding momentum
 of `δ`. It conserves momentum because `e` and `δ` do. For a Born event `e` (`e.photon = 0`) it
 carries the photon `t δ.photon`, so that `t ↦ e.addSMul δ t` is a line of radiative events
-through `e` along which the shift of a reconstruction method is expanded. -/
-def addSMul (e δ : RadiativeEvent V) (t : ℝ) : RadiativeEvent V where
+through `e` along which the shift of a reconstruction method is expanded. Its body is not
+exposed outside this module; the projections `addSMul_k`, `addSMul_p`, `addSMul_kPrime`,
+`addSMul_photon` and `addSMul_pX` characterize it. -/
+@[no_expose] def addSMul (e δ : RadiativeEvent V) (t : ℝ) : RadiativeEvent V where
   k := e.k + t • δ.k
   p := e.p + t • δ.p
   kPrime := e.kPrime + t • δ.kPrime
@@ -684,29 +661,36 @@ theorem addSMul_pX_sub_p (t : ℝ) :
   simp only [addSMul_pX, addSMul_p]
   module
 
-/-- Along a line through a Born event, the lepton momentum transfer `k - k'` is the hadronic one
-`p_X - p` of the Born event displaced by `t` times the hadronic transfer of `δ` plus its photon. -/
-theorem addSMul_k_sub_kPrime_of_photon_eq_zero (h0 : e.photon = 0) (t : ℝ) :
-    (e.addSMul δ t).k - (e.addSMul δ t).kPrime = e.pX - e.p + t • (δ.pX - δ.p + δ.photon) := by
-  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, δ.pX_sub_p_eq_k_sub_kPrime_sub_photon, h0,
-    addSMul_k, addSMul_kPrime]
+/-- Along a line of events, the lepton momentum transfer `k - k'` is the hadronic one `p_X - p`
+plus the photon, each displaced by `t` times the corresponding momentum of `δ`. -/
+theorem addSMul_k_sub_kPrime (t : ℝ) :
+    (e.addSMul δ t).k - (e.addSMul δ t).kPrime =
+      e.pX - e.p + e.photon + t • (δ.pX - δ.p + δ.photon) := by
+  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, δ.pX_sub_p_eq_k_sub_kPrime_sub_photon, addSMul_k,
+    addSMul_kPrime]
   module
 
 /-- Along a line of events, the true Bjorken variable is that of the true momentum transfer
-`p_X - p` moved along `δ.pX - δ.p`, from the lepton `leptonIn l` moved along `δ.leptonIn l`. -/
+`p_X - p` moved along `δ.pX - δ.p`, from the beam lepton `k` moved along `δ.k`: the `x` of a
+momentum transfer does not depend on the lepton, so this is
+`hadronicMethod_x_eq_trueInvariants_x` along the line. -/
 theorem trueInvariants_x_addSMul (g : Bilin V) (l : EmissionLine) (t : ℝ) :
     ((e.addSMul δ t).trueInvariants g l).x =
-      (ReconstructedInvariants.ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
+      (ReconstructedInvariants.ofTransfer g (e.k + t • δ.k) (e.p + t • δ.p)
         (e.pX - e.p + t • (δ.pX - δ.p))).x := by
-  rw [trueInvariants_x_eq_ofTransfer_x, leptonIn_addSMul, addSMul_pX_sub_p, addSMul_p]
+  rw [← hadronicMethod_x_eq_trueInvariants_x _ g l, hadronicMethod_eq_ofTransfer, addSMul_k,
+    addSMul_pX_sub_p, addSMul_p]
 
 /-- Along a line of events, the true virtuality is that of the true momentum transfer
-`p_X - p` moved along `δ.pX - δ.p`, from the lepton `leptonIn l` moved along `δ.leptonIn l`. -/
+`p_X - p` moved along `δ.pX - δ.p`, from the beam lepton `k` moved along `δ.k`: the `Q²` of a
+momentum transfer does not depend on the lepton, so this is
+`hadronicMethod_Q2_eq_trueInvariants_Q2` along the line. -/
 theorem trueInvariants_Q2_addSMul (g : Bilin V) (l : EmissionLine) (t : ℝ) :
     ((e.addSMul δ t).trueInvariants g l).Q2 =
-      (ReconstructedInvariants.ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
+      (ReconstructedInvariants.ofTransfer g (e.k + t • δ.k) (e.p + t • δ.p)
         (e.pX - e.p + t • (δ.pX - δ.p))).Q2 := by
-  rw [trueInvariants_Q2_eq_ofTransfer_Q2, leptonIn_addSMul, addSMul_pX_sub_p, addSMul_p]
+  rw [← hadronicMethod_Q2_eq_trueInvariants_Q2 _ g l, hadronicMethod_eq_ofTransfer, addSMul_k,
+    addSMul_pX_sub_p, addSMul_p]
 
 /-- Along a line of events, the true inelasticity is that of the true momentum transfer
 `p_X - p` moved along `δ.pX - δ.p`, from the lepton `leptonIn l` moved along `δ.leptonIn l`. -/
