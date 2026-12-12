@@ -35,7 +35,8 @@ separations is therefore the product of the integrals of the two thickness funct
 
 * `Nucleus.DensityProfile.overlap_eq_integral`: `T_AB(bSep) = ∫ T_A(s) T_B(s - bSep) d²s`.
 * `Nucleus.DensityProfile.overlap_nonneg`: `0 ≤ T_AB(bSep)`.
-* `Nucleus.DensityProfile.overlap_comm`: `T_AB(bSep) = T_BA(-bSep)`.
+* `Nucleus.DensityProfile.overlap_neg`: `T_BA(-bSep) = T_AB(bSep)`.
+* `Nucleus.DensityProfile.integrable_overlap`: `T_AB` is integrable over the transverse plane.
 * `Nucleus.DensityProfile.integral_overlap`: `∫ T_AB(bSep) d²bSep = A B`.
 * `Nucleus.DensityProfile.tendsto_overlap_cocompact`: if `T_B` is bounded and vanishes at
   infinity, then the overlap vanishes at large separation.
@@ -86,11 +87,17 @@ theorem overlap_nonneg (bSep : Space 2) : 0 ≤ ρA.overlap ρB bSep := by
   rw [overlap_eq_integral]
   exact integral_nonneg fun s => mul_nonneg (ρA.thickness_nonneg s) (ρB.thickness_nonneg _)
 
-/-- Exchanging the two nuclei reverses the separation, `T_AB(bSep) = T_BA(-bSep)`. -/
-theorem overlap_comm (bSep : Space 2) : ρA.overlap ρB bSep = ρB.overlap ρA (-bSep) := by
+/-- Exchanging the two nuclei reverses the separation, `T_BA(-bSep) = T_AB(bSep)`. -/
+theorem overlap_neg (bSep : Space 2) : ρB.overlap ρA (-bSep) = ρA.overlap ρB bSep := by
   rw [overlap_eq_integral, overlap_eq_integral,
     ← integral_add_right_eq_self (fun s => ρA.thickness s * ρB.thickness (s - bSep)) bSep]
   simp [mul_comm]
+
+/-- The overlap function is integrable over the transverse plane. -/
+@[fun_prop]
+theorem integrable_overlap : Integrable (ρA.overlap ρB) := by
+  rw [overlap_def]
+  exact ρA.integrable_thickness.integrable_convolution _ ρB.integrable_thickness.comp_neg
 
 /-- The overlap function integrates to the product of the mass numbers over the transverse
 plane, `∫ T_AB(bSep) d²bSep = A B`. -/
@@ -110,17 +117,19 @@ theorem tendsto_overlap_cocompact (hbdd : BddAbove (range ρB.thickness))
   -- which equals the cocompact one in the proper space `Space 2`.
   rw [← Metric.cobounded_eq_cocompact] at hlim ⊢
   rw [show ρA.overlap ρB = _ from funext (ρA.overlap_eq_integral ρB)]
-  have hzero : (0 : ℝ) = ∫ s : Space 2, ρA.thickness s * 0 := by simp
-  rw [hzero]
-  refine tendsto_integral_filter_of_dominated_convergence (fun s => ρA.thickness s * C)
-    (Eventually.of_forall fun b => ?_) (Eventually.of_forall fun b => ?_)
-    (ρA.integrable_thickness.mul_const C) (Eventually.of_forall fun s => ?_)
-  · exact ρA.integrable_thickness.aestronglyMeasurable.mul
-      (ρB.integrable_thickness.comp_sub_right b).aestronglyMeasurable
-  · refine Eventually.of_forall fun s => ?_
-    rw [Real.norm_of_nonneg (mul_nonneg (ρA.thickness_nonneg s) (ρB.thickness_nonneg _))]
-    exact mul_le_mul_of_nonneg_left (hC (mem_range_self _)) (ρA.thickness_nonneg s)
-  · exact tendsto_const_nhds.mul (hlim.comp (tendsto_const_sub_cobounded s))
+  -- Dominated convergence gives the limit `∫ T_A(s) * 0 d²s`, which is `0`.
+  have h := tendsto_integral_filter_of_dominated_convergence (μ := volume)
+    (F := fun b s => ρA.thickness s * ρB.thickness (s - b)) (f := fun s => ρA.thickness s * 0)
+    (fun s => ρA.thickness s * C)
+    (Eventually.of_forall fun b => ρA.integrable_thickness.aestronglyMeasurable.mul
+      (ρB.integrable_thickness.comp_sub_right b).aestronglyMeasurable)
+    (Eventually.of_forall fun b => Eventually.of_forall fun s => by
+      rw [Real.norm_of_nonneg (mul_nonneg (ρA.thickness_nonneg s) (ρB.thickness_nonneg _))]
+      exact mul_le_mul_of_nonneg_left (hC (mem_range_self _)) (ρA.thickness_nonneg s))
+    (ρA.integrable_thickness.mul_const C)
+    (Eventually.of_forall fun s =>
+      tendsto_const_nhds.mul (hlim.comp (tendsto_const_sub_cobounded s)))
+  simpa using h
 
 /-! ### Hard spheres -/
 

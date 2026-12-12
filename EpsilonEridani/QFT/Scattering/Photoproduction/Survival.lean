@@ -97,9 +97,9 @@ theorem survivalFactor_le_one (hσ : 0 ≤ σNN) (bSep : Space 2) :
   exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hσ (ρA.overlap_nonneg ρB bSep)))
 
 /-- Exchanging the two nuclei reverses the separation. -/
-theorem survivalFactor_comm (bSep : Space 2) :
-    survivalFactor σNN ρA ρB bSep = survivalFactor σNN ρB ρA (-bSep) := by
-  rw [survivalFactor_def, survivalFactor_def, ρA.overlap_comm ρB]
+theorem survivalFactor_neg (bSep : Space 2) :
+    survivalFactor σNN ρB ρA (-bSep) = survivalFactor σNN ρA ρB bSep := by
+  rw [survivalFactor_def, survivalFactor_def, ρA.overlap_neg ρB]
 
 /-- The probability of a hadronic interaction is at most the mean number
 `σ_NN T_AB(bSep)` of inelastic nucleon–nucleon collisions. -/
@@ -133,17 +133,21 @@ two nuclear radii in the usual choice. -/
 def blackDiskSurvival (R : ℝ) (bSep : Space 2) : ℝ :=
   {b : Space 2 | R < ‖b‖}.indicator 1 bSep
 
+theorem blackDiskSurvival_def (R : ℝ) :
+    blackDiskSurvival R = {b : Space 2 | R < ‖b‖}.indicator 1 :=
+  (rfl)
+
 /-- Beyond the black-disk radius the black-disk approximation is one. -/
 @[simp]
 theorem blackDiskSurvival_of_lt {R : ℝ} {bSep : Space 2} (h : R < ‖bSep‖) :
-    blackDiskSurvival R bSep = 1 :=
-  indicator_of_mem (s := {b : Space 2 | R < ‖b‖}) h 1
+    blackDiskSurvival R bSep = 1 := by
+  simp [blackDiskSurvival_def, h]
 
 /-- Within the black-disk radius the black-disk approximation is zero. -/
 @[simp]
 theorem blackDiskSurvival_of_le {R : ℝ} {bSep : Space 2} (h : ‖bSep‖ ≤ R) :
-    blackDiskSurvival R bSep = 0 :=
-  indicator_of_notMem (s := {b : Space 2 | R < ‖b‖}) (not_lt.2 h) 1
+    blackDiskSurvival R bSep = 0 := by
+  simp [blackDiskSurvival_def, not_lt.2 h]
 
 /-- Beyond the black-disk radius, the black-disk approximation differs from the survival factor
 by at most the mean number `σ_NN T_AB(bSep)` of inelastic nucleon–nucleon collisions. -/
