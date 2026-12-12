@@ -515,6 +515,13 @@ theorem continuousAt_angle [TopologicalSpace V] [IsModuleTopology ℝ V] [Module
 
 /-! ### Rescaling the frame vector -/
 
+/-- A vector of which the frame vector is a multiple is itself timelike: if `n = c • v` then
+`0 < g v v`. -/
+theorem timelike_of_n_eq_smul {c : ℝ} {v : V} (h : F.n = c • v) : 0 < g v v := by
+  have htl := F.timelike
+  rw [h, LinearMap.BilinForm.smul_left, LinearMap.BilinForm.smul_right, ← mul_assoc] at htl
+  exact pos_of_mul_pos_right htl (mul_self_nonneg c)
+
 /-- The energy is unchanged when the frame vector is rescaled by a positive factor. -/
 theorem energy_eq_of_n_eq_smul_of_pos (F' : Frame g) {c : ℝ} (hc : 0 < c) (h : F'.n = c • F.n) :
     F'.energy = F.energy := by

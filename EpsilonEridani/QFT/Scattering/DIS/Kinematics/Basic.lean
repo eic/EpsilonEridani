@@ -91,6 +91,12 @@ noncomputable def xBj (g : Bilin V) (K : DisKinematics V) : ℝ :=
 
 lemma xBj_def (g : Bilin V) (K : DisKinematics V) : K.xBj g = K.Q2 g / (2 * g K.p K.q) := (rfl)
 
+/-- The Bjorken variable cleared of its denominator: `2 x (p·q) = Q²`. -/
+lemma two_xBj_mul_pq (g : Bilin V) (K : DisKinematics V) (hpq : g K.p K.q ≠ 0) :
+    2 * K.xBj g * g K.p K.q = K.Q2 g := by
+  rw [xBj_def]
+  field_simp
+
 /-- The inelasticity variable `y := (p·q)/(p·k)`. -/
 noncomputable def yInel (g : Bilin V) (K : DisKinematics V) : ℝ :=
   g K.p K.q / g K.p K.k

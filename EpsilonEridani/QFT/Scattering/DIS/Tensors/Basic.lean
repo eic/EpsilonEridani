@@ -31,6 +31,9 @@ This module introduces tensor objects for inclusive DIS:
   pair stabilizer `LinearMap.BilinForm.IsPairStabilizer`, and `Hadronic.SpectatorAssumptions`,
   which extends the spanning condition `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl`: every
   vector is a combination of `p_T` and `q` plus a spectator `g`-orthogonal to both.
+- The transverse hadron momentum `Hadronic.pTransverse`, the multiples of which are the vectors
+  of the `p`-`q` plane orthogonal to `q` (`Hadronic.exists_eq_smul_pTransverse_of_mem_span_pair`),
+  and its `g`-norm `((p·q)² / Q²) (1 + 4 M² x² / Q²)` (`Hadronic.pTransverse_self_eq`).
 - An abstract hadronic tensor with explicit Lorentz-covariance, symmetry and
   current-conservation assumptions.
 - The *transverse* basis `{-g + q ⊗ q / q², p_T ⊗ p_T}` and the decomposition interface in
@@ -438,6 +441,66 @@ lemma apply_p_eq_apply_pTransverse {g : Bilin V} {K : DisKinematics V} {W : Bili
     rw [pTransverse_eq_sub_smul, sub_add_cancel]
   rw [hp, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hleft, smul_zero,
     add_zero]
+
+/-- The transverse hadron momentum lies in the plane of `p` and `q`. -/
+lemma pTransverse_mem_span_pair (g : Bilin V) (K : DisKinematics V) :
+    pTransverse g K ∈ Submodule.span ℝ {K.p, K.q} :=
+  g.orthogonalProjectionCompl_mem_span_pair K.q K.p
+
+/-- Within the plane of `p` and `q`, the vectors orthogonal to `q` are the multiples of `p_T`.
+This is the converse of `pTransverse_mem_span_pair` together with `pTransverse_orthogonal_q`. -/
+lemma exists_eq_smul_pTransverse_of_mem_span_pair {g : Bilin V} {K : DisKinematics V}
+    (hQ2 : g K.q K.q ≠ 0) {v : V} (hv : g v K.q = 0)
+    (hspan : v ∈ Submodule.span ℝ {K.p, K.q}) : ∃ a : ℝ, v = a • pTransverse g K :=
+  g.exists_eq_smul_orthogonalProjectionCompl_of_mem_span_pair hQ2 hv hspan
+
+/-- The `g`-norm of the transverse hadron momentum, in division-free form:
+`q² (p_T · p_T) = q² M² - (p·q)²`. -/
+lemma q_sq_mul_pTransverse_self (g : Bilin V) (K : DisKinematics V)
+    (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
+    g K.q K.q * g (pTransverse g K) (pTransverse g K)
+      = g K.q K.q * g K.p K.p - g K.p K.q ^ 2 := by
+  rw [pTransverse_def, g.orthogonalProjectionCompl_pairing K.q K.p K.p,
+    hSymm.eq K.q K.p]
+  field_simp
+
+/-- The same statement written with the hard scale: `Q² (p_T · p_T) = Q² M² + (p·q)²`. For a
+spacelike probe its sign is that of `p_T · p_T` (`pTransverse_self_pos_iff`). -/
+lemma Q2_mul_pTransverse_self (g : Bilin V) (K : DisKinematics V)
+    (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
+    K.Q2 g * g (pTransverse g K) (pTransverse g K)
+      = K.Q2 g * g K.p K.p + g K.p K.q ^ 2 := by
+  have h := q_sq_mul_pTransverse_self g K hSymm hQ2
+  rw [q_sq_eq_neg_Q2 g K] at h
+  linear_combination -h
+
+/-- **The `g`-norm of the transverse hadron momentum.** The `g`-norm of `p_T` is its massless
+value `(p·q)² / Q²` times the target-mass factor `1 + 4 M² x² / Q²`, with `M² = g p p`. The same
+factor is the one by which `Longitudinal.FLExact` weights `F₂` relative to `Longitudinal.FL`. -/
+theorem pTransverse_self_eq (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
+    (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0) :
+    g (pTransverse g K) (pTransverse g K)
+      = g K.p K.q ^ 2 / K.Q2 g * (1 + 4 * g K.p K.p * K.xBj g ^ 2 / K.Q2 g) := by
+  have hQne : K.Q2 g ≠ 0 := (q_sq_ne_zero_iff g K).mp hQ2
+  have h1 := Q2_mul_pTransverse_self g K hSymm hQ2
+  have h2 := K.two_xBj_mul_pq g hpq
+  field_simp
+  linear_combination K.Q2 g * h1 - g K.p K.p * (2 * K.xBj g * g K.p K.q + K.Q2 g) * h2
+
+/-- For a spacelike probe the transverse hadron momentum `p_T` is timelike exactly when
+`0 < Q² M² + (p·q)²`, with `M² = g p p`. -/
+lemma pTransverse_self_pos_iff (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
+    (hQ2 : 0 < K.Q2 g) :
+    0 < g (pTransverse g K) (pTransverse g K) ↔ 0 < K.Q2 g * g K.p K.p + g K.p K.q ^ 2 := by
+  rw [← Q2_mul_pTransverse_self g K hSymm ((q_sq_ne_zero_iff g K).mpr hQ2.ne'),
+    mul_pos_iff_of_pos_left hQ2]
+
+/-- For a spacelike probe that is not orthogonal to the target momentum (`p·q ≠ 0`) and a
+target of non-negative mass squared the transverse hadron momentum `p_T` has positive `g`-norm. -/
+lemma pTransverse_self_pos (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
+    (hQ2 : 0 < K.Q2 g) (hpq : g K.p K.q ≠ 0) (hM : 0 ≤ g K.p K.p) :
+    0 < g (pTransverse g K) (pTransverse g K) :=
+  (pTransverse_self_pos_iff g K hSymm hQ2).mpr (by positivity)
 
 /-!
 

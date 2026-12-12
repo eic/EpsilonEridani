@@ -32,6 +32,8 @@ the projection, along a light-cone pair, is `LinearMap.BilinForm.LightConeBasis.
   projection is an idempotent with kernel `K ∙ u` and range `g.flip.orthogonal (K ∙ u)`.
 * `LinearMap.BilinForm.orthogonalProjectionCompl_pairing`:
   `g (P v) (P w) = g v w - g v u * g u w / g u u`.
+* `LinearMap.BilinForm.exists_eq_smul_orthogonalProjectionCompl_of_mem_span_pair`: in the plane
+  of `v` and `u`, the vectors `g`-orthogonal to `u` are the multiples of `P v`.
 -/
 
 public section
@@ -127,6 +129,23 @@ lemma orthogonalProjectionCompl_pairing (g : BilinForm K V) (u v w : V) :
   rw [orthogonalProjectionCompl_apply, orthogonalProjectionCompl_apply, apply_sub_smul_sub_smul]
   field_simp
   ring
+
+/-- The projection of `v` lies in the plane of `v` and `u`. -/
+lemma orthogonalProjectionCompl_mem_span_pair (g : BilinForm K V) (u v : V) :
+    g.orthogonalProjectionCompl u v ∈ Submodule.span K {v, u} :=
+  Submodule.mem_span_pair.mpr ⟨1, -(g v u / g u u), by
+    rw [orthogonalProjectionCompl_apply, one_smul, neg_smul, sub_eq_add_neg]⟩
+
+/-- Within the plane of `v` and `u`, the vectors `w` with `g w u = 0` are the multiples of the
+projection of `v`. This is the converse of `orthogonalProjectionCompl_mem_span_pair` together with
+`apply_orthogonalProjectionCompl_eq_zero`. -/
+lemma exists_eq_smul_orthogonalProjectionCompl_of_mem_span_pair (g : BilinForm K V) {u v w : V}
+    (hu : g u u ≠ 0) (hw : g w u = 0) (hspan : w ∈ Submodule.span K {v, u}) :
+    ∃ a : K, w = a • g.orthogonalProjectionCompl u v := by
+  obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.mp hspan
+  refine ⟨a, ?_⟩
+  rw [← (g.orthogonalProjectionCompl_eq_self_iff hu).mpr hw, map_add, map_smul, map_smul,
+    g.orthogonalProjectionCompl_apply_self hu, smul_zero, add_zero]
 
 /-- The projection depends on `u` only through the line `K ∙ u`. -/
 lemma orthogonalProjectionCompl_smul_eq (g : BilinForm K V) {c : K} (hc : c ≠ 0) (u : V) :

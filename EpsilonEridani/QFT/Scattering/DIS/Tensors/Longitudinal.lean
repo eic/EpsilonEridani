@@ -51,8 +51,9 @@ absorbed into `F_L^{exact}`:
 
   `2 x W(p_T, p_T) = (p_T · p_T) F_L^{exact}`,  `p_T · p_T = ((p·q)² / Q²) (1 + 4 x² M² / Q²)`
 
-(`two_xBj_mul_apply_pTransverse`, `pTransverse_self_eq`). The factor `1 + 4 x² M² / Q²` is the
-amount by which the longitudinal direction is longer than its massless value, and since
+(`two_xBj_mul_apply_pTransverse`, `Hadronic.pTransverse_self_eq`). The factor
+`1 + 4 x² M² / Q²` is the amount by which the longitudinal direction is longer than its massless
+value, and since
 `p_T · p_T > 0` in the physical region, `F_L^{exact}` has the sign and the zeros of the
 longitudinal absorption (`FLExact_nonneg_iff_apply_pTransverse_nonneg`,
 `FLExact_eq_zero_iff_apply_pTransverse_eq_zero`), whereas `F_L` has them in general only at
@@ -224,35 +225,6 @@ The results below contract a decomposed hadronic tensor into that direction.
 
 -/
 
-/-- The `g`-norm of the transverse hadron momentum, in division-free form:
-`q² (p_T · p_T) = q² M² - (p·q)²`. -/
-lemma q_sq_mul_pTransverse_self (g : Bilin V) (K : DisKinematics V)
-    (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
-    g K.q K.q * g (pTransverse g K) (pTransverse g K)
-      = g K.q K.q * g K.p K.p - g K.p K.q ^ 2 := by
-  rw [pTransverse_def, g.orthogonalProjectionCompl_pairing K.q K.p K.p,
-    hSymm.eq K.q K.p]
-  field_simp
-
-/-- The same statement written with the hard scale: `Q² (p_T · p_T) = Q² M² + (p·q)²`. In the
-`+---` convention of `Kinematics` this is positive for a spacelike probe. -/
-lemma Q2_mul_pTransverse_self (g : Bilin V) (K : DisKinematics V)
-    (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
-    K.Q2 g * g (pTransverse g K) (pTransverse g K)
-      = K.Q2 g * g K.p K.p + g K.p K.q ^ 2 := by
-  have h := q_sq_mul_pTransverse_self g K hSymm hQ2
-  rw [q_sq_eq_neg_Q2 g K] at h
-  linear_combination -h
-
-/-- The Bjorken variable cleared of its denominator: `2 x (p·q) = Q²`. -/
-lemma two_xBj_mul_pq (g : Bilin V) (K : DisKinematics V) (hpq : g K.p K.q ≠ 0) :
-    2 * K.xBj g * g K.p K.q = K.Q2 g := by
-  have h2P : (2 : ℝ) * g K.p K.q ≠ 0 := mul_ne_zero (by norm_num) hpq
-  have hcancel : K.Q2 g / (2 * g K.p K.q) * (2 * g K.p K.q) = K.Q2 g := by
-    rw [div_eq_mul_inv, mul_assoc, inv_mul_cancel₀ h2P, mul_one]
-  unfold Kinematics.DisKinematics.xBj
-  linear_combination hcancel
-
 /-- **The longitudinal projection, exactly.** Contracting a decomposed hadronic tensor into
 the longitudinal polarization direction `p_T` gives the longitudinal structure function
 together with its exact target-mass term:
@@ -272,7 +244,7 @@ theorem two_xBj_mul_Q2_mul_apply_pTransverse (g : Bilin V) (K : DisKinematics V)
           + 4 * K.xBj g ^ 2 * g K.p K.p * structureF2 g K F2c) := by
   have hdec := apply_pTransverse_self g K W hSymm hQ2 F1 F2c hW
   have h1 := Q2_mul_pTransverse_self g K hSymm hQ2
-  have h2 := two_xBj_mul_pq g K hpq
+  have h2 := K.two_xBj_mul_pq g hpq
   rw [hdec]
   unfold FL structureF2
   linear_combination
@@ -286,39 +258,14 @@ theorem two_xBj_mul_Q2_mul_apply_pTransverse (g : Bilin V) (K : DisKinematics V)
 
 -/
 
-/-- **The length of the longitudinal direction.** The `g`-norm of the transverse hadron
-momentum is its massless value `(p·q)² / Q²` times the target-mass factor
-`1 + 4 M² x² / Q²`, with `M² = g p p`. The same factor is the one by which `FLExact` weights
-`F₂` relative to `FL`. -/
-theorem pTransverse_self_eq (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
-    (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0) :
-    g (pTransverse g K) (pTransverse g K)
-      = g K.p K.q ^ 2 / K.Q2 g * (1 + 4 * g K.p K.p * K.xBj g ^ 2 / K.Q2 g) := by
-  have hQne : K.Q2 g ≠ 0 := (q_sq_ne_zero_iff g K).mp hQ2
-  have h1 := Q2_mul_pTransverse_self g K hSymm hQ2
-  have h2 := two_xBj_mul_pq g K hpq
-  field_simp
-  linear_combination K.Q2 g * h1 - g K.p K.p * (2 * K.xBj g * g K.p K.q + K.Q2 g) * h2
-
-/-- For a spacelike probe that is not orthogonal to the target momentum (`p·q ≠ 0`) and a
-target of non-negative mass squared the longitudinal direction has positive `g`-norm. -/
-lemma pTransverse_self_pos (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
-    (hQ2 : 0 < K.Q2 g) (hpq : g K.p K.q ≠ 0) (hM : 0 ≤ g K.p K.p) :
-    0 < g (pTransverse g K) (pTransverse g K) := by
-  have h1 := Q2_mul_pTransverse_self g K hSymm ((q_sq_ne_zero_iff g K).mpr hQ2.ne')
-  have h : 0 < K.Q2 g * g (pTransverse g K) (pTransverse g K) := by
-    rw [h1]
-    positivity
-  exact pos_of_mul_pos_right h hQ2.le
-
 /-- **`FLExact` is the longitudinal absorption.** Contracting a decomposed hadronic tensor into
 the longitudinal polarization direction `p_T` gives the target-mass-exact longitudinal
 structure function, with no target-mass term left over:
 
   `2 x W(p_T, p_T) = (p_T · p_T) F_L^{exact}`,
 
-where `M² = g p p`. The factor `p_T · p_T` is evaluated by `pTransverse_self_eq` and is
-positive in the physical region (`pTransverse_self_pos`). -/
+where `M² = g p p`. The factor `p_T · p_T` is evaluated by `Hadronic.pTransverse_self_eq` and is
+positive in the physical region (`Hadronic.pTransverse_self_pos`). -/
 theorem two_xBj_mul_apply_pTransverse (g : Bilin V) (K : DisKinematics V) (W : Bilin V)
     (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0) {M : ℝ}
     (hM : g K.p K.p = M ^ 2) (F1 F2c : ℝ) (hW : IsF1F2Decomposition g K W F1 F2c) :

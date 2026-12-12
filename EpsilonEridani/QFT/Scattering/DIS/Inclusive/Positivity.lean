@@ -478,7 +478,7 @@ theorem forall_apply_self_nonneg_iff_exists_isHelicityMatrixOf (g : Bilin V)
   have hqq : g K.q K.q ≠ 0 := (Tensors.Hadronic.q_sq_ne_zero_iff g K).mpr hQ2.ne'
   have hpq := K.pq_ne_zero_of_xBj_ne_zero g hx.ne'
   have hTT : 0 < g T T :=
-    Tensors.Longitudinal.pTransverse_self_pos g K hSymm hQ2 hpq (hM ▸ sq_nonneg M)
+    Tensors.Hadronic.pTransverse_self_pos g K hSymm hQ2 hpq (hM ▸ sq_nonneg M)
   refine ⟨fun h => ⟨?_, h T⟩, fun ⟨hF1, hL⟩ v => ?_⟩
   · have hWe := h e
     rw [Tensors.Hadronic.apply_self_of_isF1F2Decomposition_of_spectator g K hW hqe hTe] at hWe
