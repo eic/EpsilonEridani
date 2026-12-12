@@ -147,14 +147,11 @@ theorem setLIntegral_orderedTriangle {F : γ × γ → ℝ≥0∞} (hF : AEMeasu
     lintegral_prod _ (hF.indicator (measurableSet_orderedTriangle a b)),
     ← lintegral_indicator measurableSet_Icc]
   refine lintegral_congr fun y => ?_
+  rw [lintegral_indicator_comp_mk (measurableSet_orderedTriangle a b)]
   by_cases hy : y ∈ Icc a b
-  · rw [indicator_of_mem hy, ← mk_preimage_orderedTriangle_of_mem hy,
-      ← lintegral_indicator (measurable_prodMk_left (measurableSet_orderedTriangle a b))]
-    rfl
-  · rw [indicator_of_notMem hy]
-    exact (lintegral_congr fun u => indicator_of_notMem
-      (fun hp : (y, u) ∈ orderedTriangle a b => hy ⟨hp.1, hp.2.1.trans hp.2.2⟩) _).trans
-      lintegral_zero
+  · rw [indicator_of_mem hy, mk_preimage_orderedTriangle_of_mem hy]
+  · rw [indicator_of_notMem hy, mk_preimage_orderedTriangle_eq_empty_of_notMem_Icc hy,
+      Measure.restrict_empty, lintegral_zero_measure]
 
 /-- **Fubini on an ordered triangle**, with the second coordinate integrated innermost:
 `∫_{triangle} F = ∫_{[a,b]} dy ∫_{[y,b]} du F (y, u)`. -/

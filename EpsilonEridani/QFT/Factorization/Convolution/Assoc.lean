@@ -154,6 +154,28 @@ theorem mellinConv_assoc {f g h : ℝ → ℝ}
     mellinConv (mellinConv f g) h = mellinConv f (mellinConv g h) :=
   funext fun x => mellinConv_assoc_apply (hint x)
 
+/-- On the triangle `x ≤ y ≤ u ≤ 1`, with `|f| ≤ Cf` on `[x, 1]`, the integrand is bounded by
+`Cf (|h (x / y)| / y) (|g (y / u)| / u)`, a product of `dy / y` and `du / u` densities. -/
+private theorem enorm_mellinConvAssocIntegrand_le {f g h : ℝ → ℝ} {x Cf : ℝ} (hx : 0 < x)
+    (hfC : ∀ y ∈ Icc x 1, |f y| ≤ Cf) {p : ℝ × ℝ} (hp : p ∈ orderedTriangle x 1) :
+    ‖mellinConvAssocIntegrand f g h x p‖ₑ ≤
+      ENNReal.ofReal Cf * (ENNReal.ofReal p.1⁻¹ * ‖h (x / p.1)‖ₑ) *
+        (ENNReal.ofReal p.2⁻¹ * ‖g (p.1 / p.2)‖ₑ) := by
+  obtain ⟨hy, hyu, hu⟩ := mem_orderedTriangle.mp hp
+  have hy0 : 0 < p.1 := hx.trans_le hy
+  have hu0 : 0 < p.2 := hy0.trans_le hyu
+  have hfu : ‖f p.2‖ ≤ Cf := hfC p.2 ⟨hy.trans hyu, hu⟩
+  have hCf : 0 ≤ Cf := (norm_nonneg _).trans hfu
+  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [mellinConvAssocIntegrand_apply, norm_div, norm_mul, norm_mul,
+    Real.norm_of_nonneg (by positivity : 0 ≤ p.2 * p.1)]
+  calc ‖f p.2‖ * ‖g (p.1 / p.2)‖ * ‖h (x / p.1)‖ / (p.2 * p.1)
+      = ‖f p.2‖ * (p.1⁻¹ * ‖h (x / p.1)‖) * (p.2⁻¹ * ‖g (p.1 / p.2)‖) := by field_simp
+    _ ≤ Cf * (p.1⁻¹ * ‖h (x / p.1)‖) * (p.2⁻¹ * ‖g (p.1 / p.2)‖) := by gcongr
+
 /-- For measurable densities with `f` bounded and `g`, `h` integrable on `[x, 1]`, the integrand
 `(y, u) ↦ f(u) g(y/u) h(x/y) / (u y)` of `((f ⊗ g) ⊗ h) (x)` is integrable on the triangle
 `x ≤ y ≤ u ≤ 1`, for `x ∈ (0,1]`. Only `[x, 1]` enters, so the densities may be singular near
@@ -163,46 +185,20 @@ theorem integrableOn_mellinConvAssocIntegrand_of_bounded_of_integrableOn {f g h 
     {Cf : ℝ} (hfC : ∀ y ∈ Icc x 1, |f y| ≤ Cf) (hgi : IntegrableOn g (Icc x 1))
     (hhi : IntegrableOn h (Icc x 1)) :
     IntegrableOn (mellinConvAssocIntegrand f g h x) (orderedTriangle x 1) := by
-  unfold mellinConvAssocIntegrand
   have hx0 : 0 < x := hx.1
-  have hCf : 0 ≤ Cf := (abs_nonneg _).trans (hfC 1 ⟨hx.2, le_rfl⟩)
-  -- The `[x, 1]` integrals of `|g| / u` and `|h| / u` are finite.
-  have hfin {k : ℝ → ℝ} (hk : IntegrableOn k (Icc x 1)) :
-      ∫⁻ u in Icc x 1, ENNReal.ofReal u⁻¹ * ‖k u‖ₑ < ⊤ := by
-    calc ∫⁻ u in Icc x 1, ENNReal.ofReal u⁻¹ * ‖k u‖ₑ
-        ≤ ∫⁻ u in Icc x 1, ENNReal.ofReal x⁻¹ * ‖k u‖ₑ :=
-          setLIntegral_mono' measurableSet_Icc fun u hu => by
-            gcongr
-            exact hu.1
-      _ < ⊤ := by
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-          exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hk.2
+  have hmeas : Measurable (mellinConvAssocIntegrand f g h x) := by
+    unfold mellinConvAssocIntegrand
+    fun_prop
+  have hgfin := setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top hx0 hgi
+  have hhfin := setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top hx0 hhi
   set Ig := ∫⁻ u in Icc x 1, ENNReal.ofReal u⁻¹ * ‖g u‖ₑ
-  -- Pointwise bound on the triangle by `Cf (|h (x / y)| / y) (|g (y / u)| / u)`.
-  have hbound : ∀ p ∈ orderedTriangle x 1,
-      ‖f p.2 * g (p.1 / p.2) * h (x / p.1) / (p.2 * p.1)‖ₑ ≤
-        ENNReal.ofReal Cf * (ENNReal.ofReal p.1⁻¹ * ‖h (x / p.1)‖ₑ) *
-          (ENNReal.ofReal p.2⁻¹ * ‖g (p.1 / p.2)‖ₑ) := fun p hp => by
-    obtain ⟨hy, hyu, hu⟩ := mem_orderedTriangle.mp hp
-    have hy0 : 0 < p.1 := hx0.trans_le hy
-    have hu0 : 0 < p.2 := hy0.trans_le hyu
-    have hfu : ‖f p.2‖ ≤ Cf := hfC p.2 ⟨hy.trans hyu, hu⟩
-    rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [norm_div, norm_mul, norm_mul, Real.norm_of_nonneg (by positivity : 0 ≤ p.2 * p.1)]
-    calc ‖f p.2‖ * ‖g (p.1 / p.2)‖ * ‖h (x / p.1)‖ / (p.2 * p.1)
-        = ‖f p.2‖ * (p.1⁻¹ * ‖h (x / p.1)‖) * (p.2⁻¹ * ‖g (p.1 / p.2)‖) := by field_simp
-      _ ≤ Cf * (p.1⁻¹ * ‖h (x / p.1)‖) * (p.2⁻¹ * ‖g (p.1 / p.2)‖) := by gcongr
-  refine ⟨(by fun_prop : Measurable fun p : ℝ × ℝ =>
-    f p.2 * g (p.1 / p.2) * h (x / p.1) / (p.2 * p.1)).aestronglyMeasurable, ?_⟩
+  refine ⟨hmeas.aestronglyMeasurable, ?_⟩
   rw [Measure.volume_eq_prod]
-  calc ∫⁻ p in orderedTriangle x 1, ‖f p.2 * g (p.1 / p.2) * h (x / p.1) / (p.2 * p.1)‖ₑ
-        ∂volume.prod volume
+  calc ∫⁻ p in orderedTriangle x 1, ‖mellinConvAssocIntegrand f g h x p‖ₑ ∂volume.prod volume
       ≤ ∫⁻ p in orderedTriangle x 1, ENNReal.ofReal Cf * (ENNReal.ofReal p.1⁻¹ *
           ‖h (x / p.1)‖ₑ) * (ENNReal.ofReal p.2⁻¹ * ‖g (p.1 / p.2)‖ₑ) ∂volume.prod volume :=
-        setLIntegral_mono' (measurableSet_orderedTriangle x 1) hbound
+        setLIntegral_mono' (measurableSet_orderedTriangle x 1) fun p hp =>
+          enorm_mellinConvAssocIntegrand_le hx0 hfC hp
     _ = ∫⁻ y in Icc x 1, ∫⁻ u in Icc y 1, ENNReal.ofReal Cf * (ENNReal.ofReal y⁻¹ *
           ‖h (x / y)‖ₑ) * (ENNReal.ofReal u⁻¹ * ‖g (y / u)‖ₑ) :=
         setLIntegral_orderedTriangle (by fun_prop)
@@ -215,9 +211,9 @@ theorem integrableOn_mellinConvAssocIntegrand_of_bounded_of_integrableOn {f g h 
         exact lintegral_mono_set (Icc_subset_Icc_left hy.1)
     _ = ENNReal.ofReal Cf * (∫⁻ y in Icc x 1, ENNReal.ofReal y⁻¹ * ‖h y‖ₑ) * Ig := by
         -- Substitute `b = x / y` in the outer integral.
-        rw [lintegral_mul_const' _ _ (hfin hgi).ne, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+        rw [lintegral_mul_const' _ _ hgfin.ne, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
           setLIntegral_Icc_comp_div_div (fun b => ‖h b‖ₑ) hx0]
-    _ < ⊤ := ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hfin hhi)) (hfin hgi)
+    _ < ⊤ := ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hhfin) hgfin
 
 /-- **Associativity of the Mellin convolution for locally bounded and integrable densities**: if
 `f`, `g` and `h` are measurable, `f` is bounded on every `[x, 1]` with `x ∈ (0,1]`, and `g`, `h`

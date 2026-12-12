@@ -20,6 +20,8 @@ lower endpoint `x`, as used for densities on the momentum-fraction interval.
 - `setIntegral_Icc_comp_div_div`: the measure `dy / y` on `[x,1]` is invariant under
   `y ↦ x / y`, i.e. `∫_x^1 y⁻¹ • h (x / y) dy = ∫_x^1 y⁻¹ • h y dy` for `0 < x`;
   `setLIntegral_Icc_comp_div_div` is the same statement for lower integrals.
+- `setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top`: a function integrable on `[x, b]` with `0 < x`
+  stays integrable against `dy / y` there, as a finite lower integral.
 - `tendsto_setIntegral_Icc_nhdsLT`: the tail integral `∫ y in Icc x b, h y` tends to `0` as
   `x → b⁻`, for every `h`.
 
@@ -77,6 +79,20 @@ theorem setLIntegral_Icc_comp_div_div (h : ℝ → ℝ≥0∞) {x : ℝ} (hx : 0
     ← ENNReal.ofReal_mul (by positivity)]
   congr 2
   field_simp
+
+/-- A function integrable on `[x, b]` with `0 < x` has finite lower integral against `dy / y`
+there: `∫⁻_{[x,b]} y⁻¹ ‖h y‖ dy < ∞`, since `y⁻¹ ≤ x⁻¹` on `[x, b]`. -/
+theorem setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top {E : Type*} [NormedAddCommGroup E]
+    {h : ℝ → E} {x b : ℝ} (hx : 0 < x) (hh : IntegrableOn h (Icc x b)) :
+    ∫⁻ y in Icc x b, ENNReal.ofReal y⁻¹ * ‖h y‖ₑ < ⊤ :=
+  calc ∫⁻ y in Icc x b, ENNReal.ofReal y⁻¹ * ‖h y‖ₑ
+      ≤ ∫⁻ y in Icc x b, ENNReal.ofReal x⁻¹ * ‖h y‖ₑ :=
+        setLIntegral_mono' measurableSet_Icc fun y hy => by
+          gcongr
+          exact hy.1
+    _ < ⊤ := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hh.2
 
 /-- The tail integral `∫ y in Icc x b, h y` tends to `0` as `x` tends to `b` from the left, for
 every `h`. -/
