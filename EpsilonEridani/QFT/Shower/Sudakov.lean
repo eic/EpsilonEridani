@@ -51,7 +51,7 @@ it is meant to, with no hypotheses beyond `a` and `b` being real numbers.  That 
 the whole content of the claim, and `sudakov_veto_eq` and `vetoDensity_eq` state it in the
 shower's own vocabulary.
 
-**The ordered-integral step is now proved; the probabilistic step is not.** The per-term
+**The ordered-integral step.** The per-term
 formula above comes from an *ordered* `n`-fold integral,
 
   `∫_{T > t₁ > ... > tₙ > t} ∏ᵢ (G - K) tᵢ dt₁ ... dtₙ = (1/n!) (∫_t^T (G - K))^n`,
@@ -70,12 +70,14 @@ identification with the Lebesgue integral of the product over the region display
 the coordinates listed smallest first,
 `EpsilonEridani.OrderedSimplex.setIntegral_orderedRegion_eq_orderedProdIntegral`), proved in
 `OrderedSimplexIntegral.lean` by Fubini for `t ≤ T`, the physically relevant case; for `T < t`
-the region is empty when `n ≥ 1`, while the iterated integral is signed.  What the chain does
-**not** establish, and should not be read into it, is anything probabilistic: there is no
-probability space anywhere in this file, and that the veto algorithm's output law *is* the
-ordered rejection integral remains arithmetic done on paper, because the sampler itself is not
-modelled in `Lean`.  The analysis and measure-theoretic halves of the gap are closed; the
-probabilistic half is not.
+the region is empty when `n ≥ 1`, while the iterated integral is signed.
+
+Everything in this file is an identity between real numbers: there is no probability space here.
+That the veto algorithm's output *law* is the sum of these terms is proved in
+`EpsilonEridani.QFT.Shower.Veto`, where the algorithm is a composition of Markov kernels on the
+scales and `EpsilonEridani.QFT.Shower.vetoLaw_apply` identifies the law of its accepted scale with
+the Sudakov emission law of the true kernel.  The multiplicativity `sudakov_mul_sudakov` of the
+Sudakov factor over adjacent scale intervals is what lets the rejected trials compose there.
 
 Everything here is real-valued.  The executable shower is a `Float` transcription and is
 not connected to these theorems by any proof; see the generator plan for why that bridge is
@@ -165,6 +167,29 @@ lemma sudakov_const (r t T : ℝ) : sudakov (fun _ => r) t T = Real.exp (-((T - 
 lemma continuous_sudakov {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
     Continuous fun t => sudakov K t T := by
   simpa [sudakov] using (OrderedSimplex.continuous_integral_lower hK T).neg.rexp
+
+/-- The Sudakov form factor is jointly continuous in its two scales, for a continuous kernel. -/
+lemma continuous_uncurry_sudakov {K : ℝ → ℝ} (hK : Continuous K) :
+    Continuous (Function.uncurry (sudakov K)) := by
+  have hprim := intervalIntegral.continuous_primitive
+    (fun a b => hK.intervalIntegrable (μ := MeasureTheory.volume) a b) 0
+  have heq : Function.uncurry (sudakov K) = fun p : ℝ × ℝ =>
+      Real.exp (-((∫ s in (0 : ℝ)..p.2, K s) - ∫ s in (0 : ℝ)..p.1, K s)) := by
+    funext p
+    rw [Function.uncurry_apply_pair, sudakov, intervalIntegral.integral_interval_sub_left
+      (hK.intervalIntegrable _ _) (hK.intervalIntegrable _ _)]
+  rw [heq]
+  exact ((hprim.comp continuous_snd).sub (hprim.comp continuous_fst)).neg.rexp
+
+/-- **The Sudakov form factors of adjacent scale intervals multiply**: the factor from `t` to `T`
+is the factor from `t` to `u` times the factor from `u` to `T`, for a kernel integrable on both
+intervals. -/
+lemma sudakov_mul_sudakov {K : ℝ → ℝ} {t u T : ℝ}
+    (htu : IntervalIntegrable K MeasureTheory.volume t u)
+    (huT : IntervalIntegrable K MeasureTheory.volume u T) :
+    sudakov K t u * sudakov K u T = sudakov K t T := by
+  rw [sudakov, sudakov, sudakov, ← Real.exp_add,
+    ← intervalIntegral.integral_add_adjacent_intervals htu huT, neg_add]
 
 /-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
 kernel that is integrable between each of those scales and `T`. The kernel above `T` does not
@@ -314,9 +339,8 @@ lemma vetoWeight_eq_ordered {K G : ℝ → ℝ} (hK : Continuous K) (hG : Contin
 over the number of rejections gives the Sudakov form factor of the *true* kernel.
 
 This is the analysis half of the veto argument end to end: no step between the ordered
-`n`-fold integrals and `Δ_K` is left on paper.  The step that remains on paper is
-probabilistic — that the algorithm's output law is this sum — and is not addressed here;
-see the module docstring. -/
+`n`-fold integrals and `Δ_K` is left on paper.  That the algorithm's output law is this sum
+is `EpsilonEridani.QFT.Shower.vetoLaw_apply`; see the module docstring. -/
 lemma sudakov_veto_ordered {K G : ℝ → ℝ} (hK : Continuous K) (hG : Continuous G) (t T : ℝ) :
     ∑' n : ℕ, Real.exp (-(∫ s in t..T, G s)) *
         OrderedSimplex.orderedProdIntegral (fun s => G s - K s) T n t = sudakov K t T := by

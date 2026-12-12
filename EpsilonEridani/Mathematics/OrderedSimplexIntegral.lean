@@ -28,7 +28,9 @@ integral with the **smallest** variable outermost:
 
 Fixing the smallest coordinate at `x` leaves the remaining `n` coordinates ranging over the
 same ordered region with lower endpoint `x`, which is exactly this recursion.  The main
-result is `orderedProdIntegral_eq`.
+result is `orderedProdIntegral_eq`; through it, the iterated integral of a continuous `f` is
+continuous in its lower endpoint (`continuous_orderedProdIntegral`) and non-negative where `f` is
+(`orderedProdIntegral_nonneg`).
 
 ## The proof, and why not symmetrization
 
@@ -196,6 +198,20 @@ lemma orderedProdIntegral_eq (hf : Continuous f) (T : ℝ) (n : ℕ) (t : ℝ) :
       div_div]
     push_cast
     ring
+
+/-- The ordered integral of a continuous `f` is continuous in its lower endpoint. -/
+lemma continuous_orderedProdIntegral (hf : Continuous f) (T : ℝ) (n : ℕ) :
+    Continuous (orderedProdIntegral f T n) := by
+  have heq : orderedProdIntegral f T n = fun t => (∫ s in t..T, f s) ^ n / n ! :=
+    funext (orderedProdIntegral_eq hf T n)
+  rw [heq]
+  exact ((continuous_integral_lower hf T).pow n).div_const _
+
+/-- The ordered integral of a continuous `f`, non-negative on `[t, T]`, is non-negative. -/
+lemma orderedProdIntegral_nonneg (hf : Continuous f) {T t : ℝ} (ht : t ≤ T)
+    (hf0 : ∀ s ∈ Set.Icc t T, 0 ≤ f s) (n : ℕ) : 0 ≤ orderedProdIntegral f T n t := by
+  rw [orderedProdIntegral_eq hf]
+  exact div_nonneg (pow_nonneg (intervalIntegral.integral_nonneg ht hf0) n) (Nat.cast_nonneg _)
 
 /-! ### The ordered region and the Fubini identification -/
 

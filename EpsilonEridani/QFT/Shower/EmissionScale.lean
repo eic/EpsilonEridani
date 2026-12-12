@@ -55,9 +55,9 @@ the inverse is the sampler `Γ⁻¹(Γ T + log u)` (`isQuantileFunction_emission
 below `T`). For a constant kernel of rate `r` this is `u ↦ T + log u / r`
 (`hasLaw_add_log_div_emissionLaw_const`).
 
-The veto algorithm, which samples this same law through an overestimating kernel whose inverse is
-available, is the subject of `EpsilonEridani.QFT.Shower.Sudakov`; the identity that makes it
-unbiased is proved there, and the law of its output is not treated here.
+The veto algorithm samples this same law through an overestimating kernel whose inverse is
+available. The identity that makes it unbiased is proved in `EpsilonEridani.QFT.Shower.Sudakov`,
+and the law of its output is identified with `emissionLaw` in `EpsilonEridani.QFT.Shower.Veto`.
 
 ## Main definitions
 

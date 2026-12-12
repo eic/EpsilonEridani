@@ -32,6 +32,8 @@ subset under exchanging the two factors, which Mathlib states only for rectangle
 * `EpsilonEridani.setIntegral_preimage_swap`, `EpsilonEridani.integrableOn_preimage_swap_iff`:
   set integrals and integrability over a subset of a product are invariant under exchanging the
   factors.
+* `EpsilonEridani.setLIntegral_Iic_setLIntegral_inter_Iic_swap`: the two orders of iterated lower
+  integration over a triangle `{(u, t) | t ∈ s, t ≤ u ≤ T}` of the real plane agree.
 -/
 
 public section
@@ -41,6 +43,8 @@ noncomputable section
 namespace EpsilonEridani
 
 open MeasureTheory Set
+
+open scoped ENNReal
 
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
   {ν : Measure β} [NormedAddCommGroup E] [NormedSpace ℝ E] {S : Set (α × β)}
@@ -84,5 +88,55 @@ theorem integrableOn_preimage_swap_iff [SFinite μ] [SFinite ν] {S : Set (β ×
     IntegrableOn (fun p => g p.swap) (Prod.swap ⁻¹' S) (μ.prod ν) ↔ IntegrableOn g S (ν.prod μ) :=
   Measure.measurePreserving_swap.integrableOn_comp_preimage
     MeasurableEquiv.prodComm.measurableEmbedding
+
+/-- **Tonelli on a triangle.** For a measurable `F ≥ 0` of two real variables, integrating
+`F u t` first over `t ∈ s` with `t ≤ u` and then over `u ≤ T` gives the same as integrating first
+over `u ∈ [t, T]` and then over `t ∈ s` with `t ≤ T`: both are the integral over the triangle
+`{(u, t) | t ∈ s, t ≤ u ≤ T}`. -/
+theorem setLIntegral_Iic_setLIntegral_inter_Iic_swap {μ : Measure ℝ} [SFinite μ]
+    {F : ℝ → ℝ → ℝ≥0∞} (hF : Measurable (Function.uncurry F)) {s : Set ℝ} (hs : MeasurableSet s)
+    (T : ℝ) :
+    ∫⁻ u in Iic T, ∫⁻ t in s ∩ Iic u, F u t ∂μ ∂μ =
+      ∫⁻ t in s ∩ Iic T, ∫⁻ u in Icc t T, F u t ∂μ ∂μ := by
+  classical
+  let R : Set (ℝ × ℝ) := {p | p.1 ≤ T ∧ p.2 ∈ s ∧ p.2 ≤ p.1}
+  have hR : MeasurableSet R := (measurableSet_le measurable_fst measurable_const).inter
+    ((measurable_snd hs).inter (measurableSet_le measurable_snd measurable_fst))
+  have hRi : ∀ u t, R.indicator (Function.uncurry F) (u, t) =
+      if u ≤ T ∧ t ∈ s ∧ t ≤ u then F u t else 0 := fun u t => by
+    simp only [R, indicator_apply, mem_ofPred_eq, Function.uncurry_apply_pair]
+  -- Both sides are the iterated integral of the extension of `F` by zero off the triangle `R`.
+  have h₁ : ∫⁻ u in Iic T, ∫⁻ t in s ∩ Iic u, F u t ∂μ ∂μ =
+      ∫⁻ u, ∫⁻ t, R.indicator (Function.uncurry F) (u, t) ∂μ ∂μ := by
+    rw [← lintegral_indicator measurableSet_Iic]
+    refine lintegral_congr fun u => ?_
+    rw [indicator_apply, ← lintegral_indicator (hs.inter measurableSet_Iic)]
+    split_ifs with hu
+    · refine lintegral_congr fun t => ?_
+      rw [hRi, indicator_apply]
+      simp only [mem_inter_iff, mem_Iic]
+      split_ifs <;> first | rfl | (exfalso; simp_all)
+    · refine (lintegral_eq_zero_of_ae_eq_zero (Filter.Eventually.of_forall fun t => ?_)).symm
+      rw [hRi, Pi.zero_apply]
+      simp only [ite_eq_right_iff, and_imp]
+      exact fun huT => absurd huT hu
+  have h₂ : ∫⁻ t in s ∩ Iic T, ∫⁻ u in Icc t T, F u t ∂μ ∂μ =
+      ∫⁻ t, ∫⁻ u, R.indicator (Function.uncurry F) (u, t) ∂μ ∂μ := by
+    rw [← lintegral_indicator (hs.inter measurableSet_Iic)]
+    refine lintegral_congr fun t => ?_
+    rw [indicator_apply]
+    split_ifs with ht
+    · rw [← lintegral_indicator measurableSet_Icc]
+      refine lintegral_congr fun u => ?_
+      rw [hRi, indicator_apply]
+      simp only [mem_Icc]
+      split_ifs <;> first | rfl | (exfalso; simp_all)
+    · refine (lintegral_eq_zero_of_ae_eq_zero (Filter.Eventually.of_forall fun u => ?_)).symm
+      rw [hRi, Pi.zero_apply]
+      simp only [mem_inter_iff, mem_Iic, not_and] at ht
+      simp only [ite_eq_right_iff, and_imp]
+      exact fun huT hts htu => absurd (htu.trans huT) (ht hts)
+  rw [h₁, h₂, lintegral_lintegral_swap
+    (f := fun u t => R.indicator (Function.uncurry F) (u, t)) (hF.indicator hR).aemeasurable]
 
 end EpsilonEridani

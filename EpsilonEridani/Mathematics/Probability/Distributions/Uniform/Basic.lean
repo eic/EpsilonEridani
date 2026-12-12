@@ -37,6 +37,9 @@ examples there integrate continuous targets against the standard uniform law.
   below `a x` multiplies its law by the density `min (a x) 1`, clipped at `0`. It specialises
   `MeasureTheory.Measure.map_fst_restrict_prod_eq_withDensity` from
   `TauCeti.MeasureTheory.Measure.Prod` to the slice `Set.Iic (a x)` of the standard uniform law.
+* `MeasureTheory.Measure.fst_restrict_setOf_lt_prod_uniformMeasure_zero_one`: the complementary
+  thinning. Keeping `x` when the uniform variate lies above `a x` multiplies its law by the
+  density `min (1 - a x) 1`, clipped at `0`; the two thinnings partition the proposal.
 -/
 
 public section
@@ -125,5 +128,33 @@ theorem fst_restrict_setOf_le_prod_uniformMeasure_zero_one (ν : Measure α) {a 
     simp
   rw [hslice, EpsilonEridani.uniformMeasure_Iic zero_lt_one]
   simp
+
+/-- **Thinning by the complementary event.** Draw `x` from `ν` and an independent standard
+uniform variate `u`, and keep `x` when `a x < u`, the event that
+`fst_restrict_setOf_le_prod_uniformMeasure_zero_one` discards. The kept part of the law of `x` is
+`ν` with density `min (1 - a x) 1`, read as `0` where `1 - a x` is negative. -/
+theorem fst_restrict_setOf_lt_prod_uniformMeasure_zero_one (ν : Measure α) {a : α → ℝ}
+    (ha : Measurable a) :
+    ((ν.prod (uniformMeasure 0 1)).restrict {p | a p.1 < p.2}).fst =
+      ν.withDensity fun x => ENNReal.ofReal (min (1 - a x) 1) := by
+  have hs : MeasurableSet {p : α × ℝ | a p.1 < p.2} :=
+    measurableSet_lt (ha.comp measurable_fst) measurable_snd
+  rw [Measure.fst, map_fst_restrict_prod_eq_withDensity ν (uniformMeasure 0 1) hs]
+  congr 1
+  funext x
+  have hslice : Prod.mk x ⁻¹' {p : α × ℝ | a p.1 < p.2} = (Set.Iic (a x))ᶜ := by
+    ext u
+    simp
+  rw [hslice, measure_compl measurableSet_Iic (measure_ne_top _ _), measure_univ,
+    EpsilonEridani.uniformMeasure_Iic zero_lt_one, sub_zero, sub_zero, div_one]
+  rcases le_total (a x) 0 with h | h
+  · rw [ENNReal.ofReal_of_nonpos (min_le_of_left_le h), tsub_zero,
+      min_eq_right (by linarith), ENNReal.ofReal_one]
+  · rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (le_min h zero_le_one),
+      min_eq_left (by linarith : 1 - a x ≤ 1)]
+    rcases le_total (a x) 1 with h1 | h1
+    · rw [min_eq_left h1]
+    · rw [min_eq_right h1, sub_self, ENNReal.ofReal_zero,
+        ENNReal.ofReal_of_nonpos (by linarith)]
 
 end MeasureTheory.Measure
