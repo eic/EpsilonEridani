@@ -111,8 +111,8 @@ noncomputable def sachsMatrix (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![1, t 
 theorem sachsMatrix_def (t : ℝ) : sachsMatrix M t = !![1, t / (4 * M ^ 2); 1, 1] := (rfl)
 
 /-- The Sachs form factors are the image of the Dirac and Pauli form factors under
-`sachsMatrix M t`. -/
-@[simp]
+`sachsMatrix M t`. Not a `simp` lemma: `Matrix.mulVec_fin_two` unfolds the left-hand side
+out of simp normal form, so the rewrite must be requested explicitly. -/
 theorem sachsMatrix_mulVec (t : ℝ) :
     sachsMatrix M t *ᵥ ![F₁ t, F₂ t] = ![sachsElectric M F₁ F₂ t, sachsMagnetic F₁ F₂ t] := by
   ext i
