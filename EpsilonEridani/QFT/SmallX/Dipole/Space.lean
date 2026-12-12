@@ -118,7 +118,6 @@ theorem mem_admissibleSet_iff {f : dipoleSpace} :
   Iff.rfl
 
 /-- The zero amplitude, a completely transparent target, is admissible. -/
-@[simp]
 theorem zero_mem_admissibleSet : (0 : dipoleSpace) ∈ admissibleSet := by
   rw [mem_admissibleSet_iff]
   convert isAdmissible_zero using 1
