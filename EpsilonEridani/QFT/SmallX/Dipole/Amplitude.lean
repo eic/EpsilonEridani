@@ -175,8 +175,9 @@ theorem mem_Icc (hN : IsAdmissible N) (x y : EuclideanSpace ℝ (Fin 2)) :
 
 /-- An admissible amplitude has absolute value at most one, by the unitarity bound
 `IsAdmissible.mem_Icc`. -/
-theorem norm_le_one (hN : IsAdmissible N) (x y : EuclideanSpace ℝ (Fin 2)) : ‖N x y‖ ≤ 1 :=
-  abs_le.2 ⟨by linarith [hN.nonneg x y], hN.le_one x y⟩
+theorem norm_le_one (hN : IsAdmissible N) (x y : EuclideanSpace ℝ (Fin 2)) : ‖N x y‖ ≤ 1 := by
+  rw [Real.norm_eq_abs, abs_le]
+  exact ⟨by linarith [hN.nonneg x y], hN.le_one x y⟩
 
 end IsAdmissible
 
