@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
-public import EpsilonEridani.Mathematics.Analysis.Complex.NormExtensions
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
 public import EpsilonEridani.Particles.Parton.PDF.SpinDensityC
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
@@ -334,7 +333,7 @@ private lemma posSemidef_block_iff (s : ℝ) :
         a ^ 2 * ((D.g1T - s * D.h1Lperp) ^ 2 + (D.f1Tperp - s * D.h1perp) ^ 2) ≤
           (D.f1 + D.g1L + s * (2 * D.h1)) * (D.f1 - D.g1L - s * (a ^ 2 * D.h1Tperp)) := by
   have hb (x y : ℝ) : ‖(a : ℂ) * (x + y * I)‖ ^ 2 = a ^ 2 * (x ^ 2 + y ^ 2) := by
-    simp [mul_pow, sq_norm_add_mul_I]
+    simp [mul_pow, Complex.sq_norm, Complex.normSq_add_mul_I]
   rw [block, ← hb]
   exact posSemidef_fin_two_iff _ _ _
 
@@ -476,7 +475,7 @@ theorem sq_norm_mul_g1T_sq_add_f1Tperp_sq_le (hD : (D.spinDensityMatrix κ).PosS
   have h := hD.normSq_le 0 2
   rw [spinDensityMatrix_apply_zero_two, spinDensityMatrix_apply_zero_zero,
     spinDensityMatrix_apply_two_two] at h
-  simpa [Complex.normSq_eq_norm_sq, mul_pow, sq_norm_add_mul_I] using h
+  simpa [mul_pow, Complex.sq_norm, Complex.normSq_add_mul_I] using h
 
 /-- The two-by-two minor coupling the chiral-odd functions `h_{1L}^⊥` and `h₁^⊥` to the
 diagonal: `‖κ‖² (h_{1L}^⊥² + h₁^⊥²) ≤ (f₁ + g_{1L}) (f₁ - g_{1L})`. -/
@@ -485,7 +484,7 @@ theorem sq_norm_mul_h1Lperp_sq_add_h1perp_sq_le (hD : (D.spinDensityMatrix κ).P
   have h := hD.normSq_le 0 1
   rw [spinDensityMatrix_apply_zero_one, spinDensityMatrix_apply_zero_zero,
     spinDensityMatrix_apply_one_one] at h
-  simpa [Complex.normSq_eq_norm_sq, mul_pow, sq_norm_add_mul_I] using h
+  simpa [mul_pow, Complex.sq_norm, Complex.normSq_add_mul_I] using h
 
 /-- **The Sivers bound**, `‖κ‖ |f_{1T}^⊥| ≤ f₁`, that is `(|k_T| / M) |f_{1T}^⊥| ≤ f₁`. -/
 theorem norm_mul_abs_f1Tperp_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :
