@@ -90,55 +90,55 @@ theorem integrableOn_preimage_swap_iff [SFinite μ] [SFinite ν] {S : Set (β ×
   Measure.measurePreserving_swap.integrableOn_comp_preimage
     MeasurableEquiv.prodComm.measurableEmbedding
 
+/-- An iterated lower integral over `x ∈ A` and then `y ∈ B x` is the iterated lower integral
+over the whole space of the extension by zero off the region `{(x, y) | x ∈ A, y ∈ B x}`. -/
+private theorem setLIntegral_setLIntegral_eq_lintegral_lintegral_indicator {A : Set α}
+    {B : α → Set β} (hA : MeasurableSet A) (hB : ∀ x, MeasurableSet (B x))
+    (f : α → β → ℝ≥0∞) :
+    ∫⁻ x in A, ∫⁻ y in B x, f x y ∂ν ∂μ =
+      ∫⁻ x, ∫⁻ y, {p : α × β | p.1 ∈ A ∧ p.2 ∈ B p.1}.indicator (Function.uncurry f) (x, y)
+        ∂ν ∂μ := by
+  set R := {p : α × β | p.1 ∈ A ∧ p.2 ∈ B p.1}
+  rw [← lintegral_indicator hA]
+  refine lintegral_congr fun x => ?_
+  by_cases hx : x ∈ A
+  · rw [indicator_of_mem hx, ← lintegral_indicator (hB x)]
+    refine lintegral_congr fun y => ?_
+    by_cases hy : y ∈ B x
+    · rw [indicator_of_mem hy, indicator_of_mem (show (x, y) ∈ R from ⟨hx, hy⟩)]
+      rfl
+    · rw [indicator_of_notMem hy, indicator_of_notMem (s := R) fun h => hy h.2]
+  · rw [indicator_of_notMem hx]
+    exact ((lintegral_congr fun y => indicator_of_notMem (s := R) (fun h => hx h.1) _).trans
+      lintegral_zero).symm
+
 /-- **Tonelli on a triangle.** For a measurable `F ≥ 0` of two variables in a linear order,
 integrating `F u t` first over `t ∈ s` with `t ≤ u` and then over `u ≤ T` gives the same as
 integrating first over `u ∈ [t, T]` and then over `t ∈ s` with `t ≤ T`: both are the integral over
 the triangle `{(u, t) | t ∈ s, t ≤ u ≤ T}`. -/
 theorem setLIntegral_Iic_setLIntegral_inter_Iic_swap [LinearOrder α] [TopologicalSpace α]
-    [OrderClosedTopology α] [SecondCountableTopology α] [OpensMeasurableSpace α] [SFinite μ]
-    {F : α → α → ℝ≥0∞} (hF : Measurable (Function.uncurry F)) {s : Set α} (hs : MeasurableSet s)
-    (T : α) :
-    ∫⁻ u in Iic T, ∫⁻ t in s ∩ Iic u, F u t ∂μ ∂μ =
-      ∫⁻ t in s ∩ Iic T, ∫⁻ u in Icc t T, F u t ∂μ ∂μ := by
-  classical
-  let R : Set (α × α) := {p | p.1 ≤ T ∧ p.2 ∈ s ∧ p.2 ≤ p.1}
+    [OrderClosedTopology α] [SecondCountableTopology α] [OpensMeasurableSpace α]
+    {μ ν : Measure α} [SFinite μ] [SFinite ν] {F : α → α → ℝ≥0∞}
+    (hF : Measurable (Function.uncurry F)) {s : Set α} (hs : MeasurableSet s) (T : α) :
+    ∫⁻ u in Iic T, ∫⁻ t in s ∩ Iic u, F u t ∂ν ∂μ =
+      ∫⁻ t in s ∩ Iic T, ∫⁻ u in Icc t T, F u t ∂μ ∂ν := by
+  let R : Set (α × α) := {p | p.1 ∈ Iic T ∧ p.2 ∈ s ∩ Iic p.1}
   have hR : MeasurableSet R := (measurableSet_le measurable_fst measurable_const).inter
     ((measurable_snd hs).inter (measurableSet_le measurable_snd measurable_fst))
-  have hRi : ∀ u t, R.indicator (Function.uncurry F) (u, t) =
-      if u ≤ T ∧ t ∈ s ∧ t ≤ u then F u t else 0 := fun u t => by
-    simp only [R, indicator_apply, mem_ofPred_eq, Function.uncurry_apply_pair]
   -- Both sides are the iterated integral of the extension of `F` by zero off the triangle `R`.
-  have h₁ : ∫⁻ u in Iic T, ∫⁻ t in s ∩ Iic u, F u t ∂μ ∂μ =
-      ∫⁻ u, ∫⁻ t, R.indicator (Function.uncurry F) (u, t) ∂μ ∂μ := by
-    rw [← lintegral_indicator measurableSet_Iic]
-    refine lintegral_congr fun u => ?_
-    rw [indicator_apply, ← lintegral_indicator (hs.inter measurableSet_Iic)]
-    split_ifs with hu
-    · refine lintegral_congr fun t => ?_
-      rw [hRi, indicator_apply]
-      simp only [mem_inter_iff, mem_Iic]
-      split_ifs <;> first | rfl | (exfalso; simp_all)
-    · refine (lintegral_eq_zero_of_ae_eq_zero (Filter.Eventually.of_forall fun t => ?_)).symm
-      rw [hRi, Pi.zero_apply]
-      simp only [ite_eq_right_iff, and_imp]
-      exact fun huT => absurd huT hu
-  have h₂ : ∫⁻ t in s ∩ Iic T, ∫⁻ u in Icc t T, F u t ∂μ ∂μ =
-      ∫⁻ t, ∫⁻ u, R.indicator (Function.uncurry F) (u, t) ∂μ ∂μ := by
-    rw [← lintegral_indicator (hs.inter measurableSet_Iic)]
-    refine lintegral_congr fun t => ?_
-    rw [indicator_apply]
-    split_ifs with ht
-    · rw [← lintegral_indicator measurableSet_Icc]
-      refine lintegral_congr fun u => ?_
-      rw [hRi, indicator_apply]
-      simp only [mem_Icc]
-      split_ifs <;> first | rfl | (exfalso; simp_all)
-    · refine (lintegral_eq_zero_of_ae_eq_zero (Filter.Eventually.of_forall fun u => ?_)).symm
-      rw [hRi, Pi.zero_apply]
-      simp only [mem_inter_iff, mem_Iic, not_and] at ht
-      simp only [ite_eq_right_iff, and_imp]
-      exact fun huT hts htu => absurd (htu.trans huT) (ht hts)
-  rw [h₁, h₂, lintegral_lintegral_swap
-    (f := fun u t => R.indicator (Function.uncurry F) (u, t)) (hF.indicator hR).aemeasurable]
+  rw [setLIntegral_setLIntegral_eq_lintegral_lintegral_indicator measurableSet_Iic
+      (fun u => hs.inter measurableSet_Iic),
+    setLIntegral_setLIntegral_eq_lintegral_lintegral_indicator (hs.inter measurableSet_Iic)
+      (fun t => measurableSet_Icc),
+    lintegral_lintegral_swap (f := fun u t => R.indicator (Function.uncurry F) (u, t))
+      (hF.indicator hR).aemeasurable]
+  refine lintegral_congr fun t => lintegral_congr fun u => ?_
+  have hmem : (u, t) ∈ R ↔ (t, u) ∈ {p : α × α | p.1 ∈ s ∩ Iic T ∧ p.2 ∈ Icc p.1 T} :=
+    ⟨fun ⟨huT, hts, htu⟩ => ⟨⟨hts, htu.trans huT⟩, htu, huT⟩,
+      fun ⟨⟨hts, _⟩, htu, huT⟩ => ⟨huT, hts, htu⟩⟩
+  by_cases h : (u, t) ∈ R
+  · rw [indicator_of_mem h, indicator_of_mem (hmem.1 h)]
+    rfl
+  · rw [indicator_of_notMem h, indicator_of_notMem (mt hmem.2 h)]
 
 end EpsilonEridani

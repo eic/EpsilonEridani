@@ -164,16 +164,17 @@ lemma tendsto_sudakov_atBot {K : ℝ → ℝ} {T : ℝ}
 lemma sudakov_const (r t T : ℝ) : sudakov (fun _ => r) t T = Real.exp (-((T - t) * r)) := by
   rw [sudakov, intervalIntegral.integral_const, smul_eq_mul]
 
-/-- The Sudakov form factor is jointly continuous in its two scales, for a continuous kernel. -/
-lemma continuous_uncurry_sudakov {K : ℝ → ℝ} (hK : Continuous K) :
+/-- The Sudakov form factor is jointly continuous in its two scales, for a kernel that is
+integrable on every bounded interval. -/
+lemma continuous_uncurry_sudakov {K : ℝ → ℝ}
+    (hK : ∀ a b, IntervalIntegrable K MeasureTheory.volume a b) :
     Continuous (Function.uncurry (sudakov K)) := by
-  have hprim := intervalIntegral.continuous_primitive
-    (fun a b => hK.intervalIntegrable (μ := MeasureTheory.volume) a b) 0
+  have hprim := intervalIntegral.continuous_primitive hK 0
   have heq : Function.uncurry (sudakov K) = fun p : ℝ × ℝ =>
       Real.exp (-((∫ s in (0 : ℝ)..p.2, K s) - ∫ s in (0 : ℝ)..p.1, K s)) := by
     funext p
-    rw [Function.uncurry_apply_pair, sudakov, intervalIntegral.integral_interval_sub_left
-      (hK.intervalIntegrable _ _) (hK.intervalIntegrable _ _)]
+    rw [Function.uncurry_apply_pair, sudakov,
+      intervalIntegral.integral_interval_sub_left (hK _ _) (hK _ _)]
   rw [heq]
   exact ((hprim.comp continuous_snd).sub (hprim.comp continuous_fst)).neg.rexp
 
@@ -181,7 +182,8 @@ lemma continuous_uncurry_sudakov {K : ℝ → ℝ} (hK : Continuous K) :
 @[fun_prop]
 lemma continuous_sudakov {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
     Continuous fun t => sudakov K t T :=
-  (continuous_uncurry_sudakov hK).comp (continuous_id.prodMk continuous_const)
+  (continuous_uncurry_sudakov fun a b => hK.intervalIntegrable a b).comp
+    (continuous_id.prodMk continuous_const)
 
 /-- **The Sudakov form factors of adjacent scale intervals multiply**: the factor from `t` to `T`
 is the factor from `t` to `u` times the factor from `u` to `T`, for a kernel integrable on both
@@ -319,6 +321,13 @@ lemma vetoWeight_summable (b d : ℝ) : Summable (vetoWeight b d) := by
   unfold vetoWeight
   exact (Real.summable_pow_div_factorial d).mul_right _
 
+/-- The veto weight of `n` rejections depends continuously on the two integrated kernels. -/
+@[fun_prop]
+lemma continuous_vetoWeight {α : Type*} [TopologicalSpace α] {b d : α → ℝ} (hb : Continuous b)
+    (hd : Continuous d) (n : ℕ) : Continuous fun x => vetoWeight (b x) (d x) n := by
+  unfold vetoWeight
+  fun_prop
+
 /-- The weight of the veto chain with exactly `n` rejections, *derived* from the ordered
 `n`-fold integral of the excess `G - K` rather than postulated.
 
@@ -329,11 +338,10 @@ Continuity of `K` and `G` is what `EpsilonEridani.OrderedSimplex.orderedProdInte
 it also turns `∫ (G - K)` into `∫ G - ∫ K`. -/
 lemma vetoWeight_eq_ordered {K G : ℝ → ℝ} (hK : Continuous K) (hG : Continuous G)
     (t T : ℝ) (n : ℕ) :
-    Real.exp (-(∫ s in t..T, G s)) *
-        OrderedSimplex.orderedProdIntegral (fun s => G s - K s) T n t
+    sudakov G t T * OrderedSimplex.orderedProdIntegral (fun s => G s - K s) T n t
       = vetoWeight (∫ s in t..T, G s) ((∫ s in t..T, G s) - ∫ s in t..T, K s) n := by
   have hGK : Continuous fun s => G s - K s := hG.fun_sub hK
-  rw [vetoWeight, OrderedSimplex.orderedProdIntegral_eq hGK,
+  rw [sudakov, vetoWeight, OrderedSimplex.orderedProdIntegral_eq hGK,
     intervalIntegral.integral_sub (hG.intervalIntegrable _ _) (hK.intervalIntegrable _ _)]
   ring
 

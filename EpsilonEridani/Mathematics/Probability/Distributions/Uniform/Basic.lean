@@ -142,12 +142,12 @@ theorem fst_restrict_setOf_lt_prod_uniformMeasure_zero_one (ν : Measure α) {a 
   rw [Measure.fst, map_fst_restrict_prod_eq_withDensity ν (uniformMeasure 0 1) hs]
   congr 1
   funext x
-  have hslice : Prod.mk x ⁻¹' {p : α × ℝ | a p.1 < p.2} ∩ Set.Ioc 0 1 =
-      Set.Ioc (a x) 1 ∩ Set.Ioc 0 1 := by
-    ext u
-    simp +contextual
-  rw [uniformMeasure_apply, hslice, ← uniformMeasure_apply,
-    EpsilonEridani.uniformMeasure_Ioc zero_lt_one, min_self, sub_zero, div_one,
-    ← min_sub_sub_left, sub_zero]
+  -- The uniform law lives on `Set.Ioc 0 1`, where the slice `Set.Ioi (a x)` is `Set.Ioc (a x) 1`.
+  have hslice : Prod.mk x ⁻¹' {p : α × ℝ | a p.1 < p.2} =ᵐ[uniformMeasure 0 1]
+      Set.Ioc (a x) 1 := by
+    filter_upwards [ae_mem_Ioc_uniformMeasure] with u hu
+    simp [hu.2]
+  rw [measure_congr hslice, EpsilonEridani.uniformMeasure_Ioc zero_lt_one]
+  simp [← min_sub_sub_left]
 
 end MeasureTheory.Measure
