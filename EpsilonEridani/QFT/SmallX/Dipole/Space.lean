@@ -1,0 +1,246 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.QFT.SmallX.Dipole.Amplitude
+public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Topology.UniformSpace.HeineCantor
+public import TauCeti.Topology.ContinuousMap.Bounded.UniformContinuous
+
+/-!
+# The dipole space and its admissible set
+
+Rapidity evolution of the colour dipole amplitude `N x y` — the linear BFKL equation and the
+non-linear Balitsky-Kovchegov equation — is posed as an evolution equation on a Banach space of
+amplitudes. This file constructs that space and the subset on which unitarity holds.
+
+The *dipole space* `SmallX.dipoleSpace` consists of the bounded uniformly continuous real
+functions `N (x, y)` of the two transverse endpoints that vanish on the diagonal, `N (x, x) = 0`,
+with the supremum norm. It is the intersection of the closed subspace of bounded uniformly
+continuous functions (`BoundedContinuousFunction.uniformContinuousSubmodule`) with the kernels of
+the evaluations on the diagonal, so it is a closed subspace of a Banach space and hence itself a
+Banach space: the diagonal constraint, colour transparency, survives every limit in the supremum
+norm. The supremum norm is used, rather than an `L²` norm, because the unitarity bound
+`0 ≤ N x y ≤ 1` is a pointwise statement, and in this norm it describes a closed, bounded set.
+
+The *admissible set* `SmallX.admissibleSet` consists of the elements of the dipole space that are
+admissible amplitudes in the sense of `SmallX.IsAdmissible`: their S-matrix `1 - N` is a
+positive-semidefinite kernel with values in `[0, 1]`. It is closed, convex and bounded, but it is
+not a linear subspace: an admissible amplitude is non-negative, so its negative is admissible
+only when it vanishes. Unitarity of a rapidity evolution is therefore a statement that this set is
+invariant, not that some subspace is preserved.
+
+The Golec-Biernat-Wüsthoff amplitude is uniformly continuous and gives an element
+`SmallX.golecBiernatWusthoffBUC` of the admissible set, nonzero for a nonzero saturation scale.
+The black disc `SmallX.blackDisc`, although admissible, is discontinuous on the diagonal and does
+not lie in the dipole space.
+
+See Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 4, for the
+dipole amplitude and its evolution, and Engel and Nagel, *One-Parameter Semigroups for Linear
+Evolution Equations*, Springer 2000, ch. I, for semigroups on spaces of bounded uniformly
+continuous functions.
+
+## Main definitions
+
+- `SmallX.dipoleSpace`: the closed subspace of bounded uniformly continuous functions of two
+  transverse positions vanishing on the diagonal; as a type it is a real Banach space.
+- `SmallX.admissibleSet`: the admissible amplitudes in the dipole space.
+- `SmallX.golecBiernatWusthoffBUC`: the Golec-Biernat-Wüsthoff amplitude as an element of the
+  dipole space.
+
+## Main results
+
+- `SmallX.mem_dipoleSpace_iff`: membership in the dipole space, with
+  `SmallX.uniformContinuous_coe_dipoleSpace` and `SmallX.coe_dipoleSpace_apply_self` its
+  consequences for an element.
+- `SmallX.isClosed_admissibleSet`, `SmallX.convex_admissibleSet` and
+  `SmallX.isBounded_admissibleSet`: the admissible set is closed, convex and bounded, with
+  `SmallX.norm_le_one_of_mem_admissibleSet` the explicit bound.
+- `SmallX.smul_notMem_admissibleSet` and `SmallX.not_exists_submodule_coe_eq_admissibleSet`: a
+  negative multiple of a nonzero admissible amplitude is not admissible, so the admissible set is
+  not a linear subspace.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani
+namespace QFT
+namespace SmallX
+
+open BoundedContinuousFunction Filter
+
+/-- The **dipole space**: the bounded uniformly continuous real functions `N (x, y)` of the quark
+position `x` and the antiquark position `y` in the transverse plane that vanish on the diagonal,
+`N (x, x) = 0`, with the supremum norm. It is a closed subspace of the bounded continuous
+functions, so as a type it is a real Banach space. -/
+def dipoleSpace :
+    ClosedSubmodule ℝ (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) :=
+  uniformContinuousSubmodule ℝ _ ℝ ⊓
+    ⨅ x : EuclideanSpace ℝ (Fin 2), (⊥ : ClosedSubmodule ℝ ℝ).comap (evalCLM ℝ (x, x))
+
+/-- A bounded continuous function of two transverse positions lies in the dipole space if and only
+if it is uniformly continuous and vanishes on the diagonal. -/
+@[simp]
+theorem mem_dipoleSpace_iff {f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ} :
+    f ∈ dipoleSpace ↔ UniformContinuous f ∧ ∀ x, f (x, x) = 0 := by
+  simp [dipoleSpace]
+
+/-- An element of the dipole space is uniformly continuous in the pair of endpoints. -/
+theorem uniformContinuous_coe_dipoleSpace (f : dipoleSpace) :
+    UniformContinuous (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) :=
+  (mem_dipoleSpace_iff.1 f.2).1
+
+/-- An element of the dipole space vanishes on the diagonal: a dipole of zero size does not
+scatter. -/
+@[simp]
+theorem coe_dipoleSpace_apply_self (f : dipoleSpace) (x : EuclideanSpace ℝ (Fin 2)) :
+    (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, x) = 0 :=
+  (mem_dipoleSpace_iff.1 f.2).2 x
+
+/-- The **admissible set**: the elements of the dipole space that are admissible dipole
+amplitudes, `SmallX.IsAdmissible`. -/
+def admissibleSet : Set dipoleSpace :=
+  {f | IsAdmissible fun x y =>
+    (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y)}
+
+/-- An element of the dipole space lies in the admissible set if and only if it is an admissible
+dipole amplitude. -/
+@[simp]
+theorem mem_admissibleSet_iff {f : dipoleSpace} :
+    f ∈ admissibleSet ↔
+      IsAdmissible fun x y =>
+        (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y) :=
+  Iff.rfl
+
+/-- The zero amplitude, a completely transparent target, is admissible. -/
+theorem zero_mem_admissibleSet : (0 : dipoleSpace) ∈ admissibleSet := by
+  rw [mem_admissibleSet_iff]
+  convert isAdmissible_zero using 1
+  funext x y
+  simp
+
+/-- The admissible set is closed in the dipole space: a limit in the supremum norm is in
+particular a pointwise limit, and admissibility is preserved by pointwise limits
+(`SmallX.isClosed_setOf_isAdmissible`). -/
+theorem isClosed_admissibleSet : IsClosed admissibleSet :=
+  isClosed_setOf_isAdmissible.preimage <| continuous_pi fun x => continuous_pi fun y =>
+    (continuous_eval_const (x, y)).comp continuous_subtype_val
+
+/-- The admissible set is convex: a mixture of two admissible amplitudes is admissible
+(`SmallX.convex_setOf_isAdmissible`). -/
+theorem convex_admissibleSet : Convex ℝ admissibleSet := by
+  intro f hf g hg a b ha hb hab
+  rw [mem_admissibleSet_iff] at hf hg ⊢
+  have h : (fun x y => ((a • f + b • g : dipoleSpace) :
+      EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y)) =
+      a • (fun x y => (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y)) +
+        b • fun x y => (g : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y) := by
+    funext x y
+    simp
+  rw [h]
+  exact convex_setOf_isAdmissible hf hg ha hb hab
+
+/-- An admissible amplitude has supremum norm at most one: it takes values in `[0, 1]`. -/
+theorem norm_le_one_of_mem_admissibleSet {f : dipoleSpace} (hf : f ∈ admissibleSet) :
+    ‖f‖ ≤ 1 := by
+  rw [← ClosedSubmodule.norm_coe, norm_le zero_le_one]
+  rintro ⟨x, y⟩
+  have h := (mem_admissibleSet_iff.1 hf).mem_Icc x y
+  rw [Real.norm_eq_abs, abs_le]
+  constructor <;> linarith [h.1, h.2]
+
+/-- The admissible set is bounded in the dipole space, by the bound
+`SmallX.norm_le_one_of_mem_admissibleSet`. -/
+theorem isBounded_admissibleSet : Bornology.IsBounded admissibleSet :=
+  isBounded_iff_forall_norm_le.2 ⟨1, fun _ hf => norm_le_one_of_mem_admissibleSet hf⟩
+
+/-- A negative multiple of a nonzero admissible amplitude is not admissible: admissible amplitudes
+are non-negative, so `N` and `c • N` with `c < 0` are both admissible only for `N = 0`. -/
+theorem smul_notMem_admissibleSet {f : dipoleSpace} (hf : f ∈ admissibleSet) (hf₀ : f ≠ 0)
+    {c : ℝ} (hc : c < 0) : c • f ∉ admissibleSet := by
+  intro hcf
+  refine hf₀ (Subtype.ext (BoundedContinuousFunction.ext ?_))
+  rintro ⟨x, y⟩
+  have h₁ := (mem_admissibleSet_iff.1 hf).nonneg x y
+  have h₂ := (mem_admissibleSet_iff.1 hcf).nonneg x y
+  rw [SetLike.val_smul, smul_apply, smul_eq_mul] at h₂
+  have h₃ : (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y) ≤ 0 :=
+    nonpos_of_mul_nonneg_right h₂ hc
+  simp only [ZeroMemClass.coe_zero, zero_apply]
+  linarith
+
+/-- The Golec-Biernat-Wüsthoff amplitude is uniformly continuous in the pair of endpoints. For a
+nonzero saturation scale its S-matrix `exp (-Q_s² ‖x - y‖² / 4)` is a continuous function of the
+dipole size that vanishes at infinity, hence uniformly continuous. -/
+theorem uniformContinuous_golecBiernatWusthoff (Qs : ℝ) :
+    UniformContinuous fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) =>
+      golecBiernatWusthoff Qs p.1 p.2 := by
+  rcases eq_or_ne Qs 0 with rfl | hQs
+  · simpa using uniformContinuous_const
+  have hc : 0 < Qs ^ 2 / 4 := by positivity
+  -- The S-matrix as a function of the dipole size vanishes at infinity.
+  have hS : UniformContinuous fun r : EuclideanSpace ℝ (Fin 2) =>
+      Real.exp (-(Qs ^ 2 / 4 * ‖r‖ ^ 2)) := by
+    refine Continuous.uniformContinuous_of_tendsto_cocompact (x := 0) (by fun_prop) ?_
+    exact Real.tendsto_exp_atBot.comp <| tendsto_neg_atTop_atBot.comp <|
+      ((tendsto_pow_atTop two_ne_zero).const_mul_atTop hc).comp tendsto_norm_cocompact_atTop
+  simp only [golecBiernatWusthoff_def]
+  exact uniformContinuous_const.sub (hS.comp (uniformContinuous_fst.sub uniformContinuous_snd))
+
+/-- The **Golec-Biernat-Wüsthoff amplitude** `N x y = 1 - exp (-Q_s² ‖x - y‖² / 4)` at
+saturation scale `Q_s`, as an element of the dipole space. -/
+def golecBiernatWusthoffBUC (Qs : ℝ) : dipoleSpace :=
+  ⟨ofNormedAddCommGroup (fun p => golecBiernatWusthoff Qs p.1 p.2)
+      (uniformContinuous_golecBiernatWusthoff Qs).continuous 1 fun p => by
+        have h := (isAdmissible_golecBiernatWusthoff Qs).mem_Icc p.1 p.2
+        rw [Real.norm_eq_abs, abs_le]
+        constructor <;> linarith [h.1, h.2],
+    mem_dipoleSpace_iff.2 ⟨uniformContinuous_golecBiernatWusthoff Qs, fun x => by simp⟩⟩
+
+/-- The values of the Golec-Biernat-Wüsthoff element of the dipole space. -/
+@[simp]
+theorem golecBiernatWusthoffBUC_apply (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
+    (golecBiernatWusthoffBUC Qs : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ)
+      (x, y) = golecBiernatWusthoff Qs x y :=
+  (rfl)
+
+/-- The Golec-Biernat-Wüsthoff amplitude lies in the admissible set
+(`SmallX.isAdmissible_golecBiernatWusthoff`). -/
+theorem golecBiernatWusthoffBUC_mem_admissibleSet (Qs : ℝ) :
+    golecBiernatWusthoffBUC Qs ∈ admissibleSet := by
+  simpa using isAdmissible_golecBiernatWusthoff Qs
+
+/-- For a nonzero saturation scale the Golec-Biernat-Wüsthoff amplitude is nonzero: a dipole of
+nonzero size scatters. -/
+theorem golecBiernatWusthoffBUC_ne_zero {Qs : ℝ} (hQs : Qs ≠ 0) :
+    golecBiernatWusthoffBUC Qs ≠ 0 := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : EuclideanSpace ℝ (Fin 2))
+  intro h
+  have h₁ : golecBiernatWusthoff Qs x 0 = 0 := by
+    rw [← golecBiernatWusthoffBUC_apply, h]
+    simp only [ZeroMemClass.coe_zero, zero_apply]
+  have h₂ : 0 < Qs ^ 2 / 4 * ‖x - 0‖ ^ 2 := by
+    rw [sub_zero]
+    positivity
+  rw [golecBiernatWusthoff_def, sub_eq_zero, eq_comm, Real.exp_eq_one_iff] at h₁
+  linarith
+
+/-- The admissible set is **not a linear subspace** of the dipole space: it contains the nonzero
+Golec-Biernat-Wüsthoff amplitude but not its negative (`SmallX.smul_notMem_admissibleSet`). -/
+theorem not_exists_submodule_coe_eq_admissibleSet :
+    ¬ ∃ p : Submodule ℝ dipoleSpace, (p : Set dipoleSpace) = admissibleSet := by
+  rintro ⟨p, hp⟩
+  have hg := golecBiernatWusthoffBUC_mem_admissibleSet 1
+  refine smul_notMem_admissibleSet hg (golecBiernatWusthoffBUC_ne_zero one_ne_zero)
+    (neg_one_lt_zero (R := ℝ)) ?_
+  rw [← hp, SetLike.mem_coe] at hg ⊢
+  exact p.smul_mem (-1) hg
+
+end SmallX
+end QFT
+end EpsilonEridani
