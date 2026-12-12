@@ -35,12 +35,14 @@ cancelling identically.  `vetoDensity_eq` restates it as the emission density be
 
 `cascade` below is the algorithm that theorem is about.  The correspondence runs one way
 only: the theorem says *if* you draw the next scale from the overestimate's Sudakov and
-accept with the ratio, *then* the result is distributed by the true kernel.  It does not
-certify this code — the gap named in the plan's Phase 2, that the algorithm's output law
-equals the series, is the modelling of the sampler itself: no probability space connects this
-code's draws to that law.  The ordered-integral identity it relies on is
-`EpsilonEridani.OrderedSimplex.setIntegral_descendingRegion_eq_orderedProdIntegral`.  What it
-does buy is that the acceptance rule is pinned rather than tunable: getting it wrong is a bug.
+accept with the ratio, *then* the result is distributed by the true kernel.
+`EpsilonEridani.QFT.Shower.vetoLaw_apply` models the real-valued algorithm, for continuous
+kernels, as a composition of Markov kernels on the scales, and identifies the law of that model
+with the series.  The probabilistic gap named in the plan's Phase 2 is still partly open: the
+algorithm is not yet realised on a trajectory space, with its output the scale at the
+first-acceptance stopping time.  Nor does any of this certify this code: no proof connects this
+code's `Float` draws to that law.  What it does buy is that the acceptance rule is pinned
+rather than tunable: getting it wrong is a bug.
 
 The line carrying the whole argument is the rejection branch, which continues **from the
 rejected scale**.  Restarting from the original scale would sample the overestimate's
