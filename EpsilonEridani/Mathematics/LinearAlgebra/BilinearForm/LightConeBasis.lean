@@ -91,6 +91,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_add`: `v · v = 2 v⁺ v⁻ + v_T · v_T`.
 * `LightConeBasis.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero`: `v · v = v_T · v_T`
   when `v⁺ = 0`.
+* `LightConeBasis.bilinForm_add_self_sub_bilinForm_self_eq`: for a symmetric form,
+  `(u + v) · (u + v) - u · u = 2 u⁺ v⁻ + (2 v⁺ u⁻ + 2 u_T · v_T + v²)`, the eikonal term of a mixed
+  denominator plus the three terms it has to dominate.
 * `LightConeBasis.minus_eq_bilinForm_self_sub_div_of_plus_ne_zero`: over a field of
   characteristic not two, `v⁻ = (v · v - v_T · v_T) / (2 v⁺)` when `v⁺ ≠ 0`.
 * `LightConeBasis.relativeTransverse_mem_transverse`: the relative transverse part is a
@@ -413,6 +416,19 @@ theorem isSelfAdjoint_transverseProj : B.IsSelfAdjoint L.transverseProj := by
   simp
 
 end IsRefl
+
+/-- The exact identity behind the eikonal expansion of a mixed denominator: for a symmetric form
+the square of `u + v` minus the square of `u` is the eikonal term `2 u⁺ v⁻` plus the three terms
+it has to dominate, `2 v⁺ u⁻ + 2 u_T · v_T + v²`. -/
+theorem bilinForm_add_self_sub_bilinForm_self_eq (hB : B.IsSymm) (u v : V) :
+    B (u + v) (u + v) - B u u =
+      2 * L.plus u * L.minus v +
+        (2 * L.plus v * L.minus u + 2 * B (L.transverseProj u) (L.transverseProj v) + B v v) := by
+  have h : B (u + v) (u + v) - B u u = B u v + B v u + B v v := by
+    simp only [map_add, LinearMap.add_apply]
+    ring
+  rw [h, hB.eq v u, L.bilinForm_eq_plus_mul_minus_add hB.isRefl u v]
+  ring
 
 end CommRing
 

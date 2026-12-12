@@ -281,14 +281,14 @@ theorem HasScalingLE.isBigO_bilinForm_add_sub_bilinForm_sub_two_mul_plus_mul_min
     (fun lam => B (p lam + k lam) (p lam + k lam) - B (p lam) (p lam) -
         2 * L.plus (p lam) * L.minus (k lam)) =O[𝓝[>] 0]
       fun lam => Q ^ 2 * lam ^ t.eikonalRemainderExp s := by
-  -- `R = 2 k⁺ p⁻ + 2 p_T · k_T + k²`, from `2 p · k = 2 p⁺ k⁻ + 2 p⁻ k⁺ + 2 p_T · k_T`.
+  -- `R = 2 k⁺ p⁻ + 2 p_T · k_T + k²`, the non-eikonal terms of the identity
+  -- `LightConeBasis.bilinForm_add_self_sub_bilinForm_self_eq`.
   have hR : (fun lam => B (p lam + k lam) (p lam + k lam) - B (p lam) (p lam) -
       2 * L.plus (p lam) * L.minus (k lam)) = fun lam =>
         2 * L.plus (k lam) * L.minus (p lam) +
           2 * B (L.transverseProj (p lam)) (L.transverseProj (k lam)) + B (k lam) (k lam) := by
     funext lam
-    simp only [map_add, LinearMap.add_apply]
-    rw [hB.eq (k lam) (p lam), L.bilinForm_eq_plus_mul_minus_add hB.isRefl (p lam) (k lam)]
+    rw [L.bilinForm_add_self_sub_bilinForm_self_eq hB (p lam) (k lam)]
     ring
   rw [hR]
   exact (((hk.isBigO_two_mul_plus_mul_minus hp).trans
