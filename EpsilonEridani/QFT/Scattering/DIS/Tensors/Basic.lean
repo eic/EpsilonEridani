@@ -540,6 +540,20 @@ lemma IsLorentzCovariant.isProperLorentzCovariant {g : Bilin V} {K : DisKinemati
     {W : Bilin V} (hW : IsLorentzCovariant g K W) : IsProperLorentzCovariant g K W :=
   fun f hf _ => hW f hf
 
+/-- Covariance is preserved by differences. -/
+lemma IsLorentzCovariant.sub {g : Bilin V} {K : DisKinematics V} {W W' : Bilin V}
+    (hW : IsLorentzCovariant g K W) (hW' : IsLorentzCovariant g K W') :
+    IsLorentzCovariant g K (W - W') := by
+  intro f hf v w
+  simp only [LinearMap.sub_apply, hW f hf v w, hW' f hf v w]
+
+/-- Covariance is preserved by exchanging the two slots. -/
+lemma IsLorentzCovariant.flip {g : Bilin V} {K : DisKinematics V} {W : Bilin V}
+    (hW : IsLorentzCovariant g K W) : IsLorentzCovariant g K W.flip := by
+  intro f hf v w
+  simp only [LinearMap.BilinForm.flip_apply]
+  exact hW f hf w v
+
 /-- Proper covariance is preserved by scalar multiples. -/
 lemma IsProperLorentzCovariant.smul {g : Bilin V} {K : DisKinematics V} {W : Bilin V}
     (hW : IsProperLorentzCovariant g K W) (c : ℝ) : IsProperLorentzCovariant g K (c • W) := by
