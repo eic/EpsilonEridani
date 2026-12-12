@@ -5,6 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
+public import EpsilonEridani.Mathematics.Analysis.Complex.NormExtensions
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
 public import EpsilonEridani.Particles.Parton.PDF.SpinDensityC
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
@@ -217,6 +219,59 @@ lemma spinDensityMatrix_apply_zero_two :
 lemma spinDensityMatrix_apply_zero_three : D.spinDensityMatrix κ 0 3 = 2 * (D.h1 : ℂ) :=
   (rfl)
 
+/-- The `(+-, ++)` entry of the leading-twist spin-density matrix, `κ (h_{1L}^⊥ - i h₁^⊥)`. -/
+@[simp]
+lemma spinDensityMatrix_apply_one_zero :
+    D.spinDensityMatrix κ 1 0 = κ * (D.h1Lperp - D.h1perp * I) :=
+  (rfl)
+
+/-- The `(+-, -+)` entry of the leading-twist spin-density matrix, the pretzelosity entry
+`κ² h_{1T}^⊥`. -/
+@[simp]
+lemma spinDensityMatrix_apply_one_two : D.spinDensityMatrix κ 1 2 = κ ^ 2 * D.h1Tperp :=
+  (rfl)
+
+/-- The `(+-, --)` entry of the leading-twist spin-density matrix, `-κ (g_{1T} - i f_{1T}^⊥)`. -/
+@[simp]
+lemma spinDensityMatrix_apply_one_three :
+    D.spinDensityMatrix κ 1 3 = -(κ * (D.g1T - D.f1Tperp * I)) :=
+  (rfl)
+
+/-- The `(-+, ++)` entry of the leading-twist spin-density matrix, `κ* (g_{1T} - i f_{1T}^⊥)`. -/
+@[simp]
+lemma spinDensityMatrix_apply_two_zero :
+    D.spinDensityMatrix κ 2 0 = conj κ * (D.g1T - D.f1Tperp * I) :=
+  (rfl)
+
+/-- The `(-+, +-)` entry of the leading-twist spin-density matrix, `κ*² h_{1T}^⊥`. -/
+@[simp]
+lemma spinDensityMatrix_apply_two_one : D.spinDensityMatrix κ 2 1 = conj κ ^ 2 * D.h1Tperp :=
+  (rfl)
+
+/-- The `(-+, --)` entry of the leading-twist spin-density matrix,
+`-κ* (h_{1L}^⊥ - i h₁^⊥)`. -/
+@[simp]
+lemma spinDensityMatrix_apply_two_three :
+    D.spinDensityMatrix κ 2 3 = -(conj κ * (D.h1Lperp - D.h1perp * I)) :=
+  (rfl)
+
+/-- The `(--, ++)` entry of the leading-twist spin-density matrix, the double-flip entry `2 h₁`. -/
+@[simp]
+lemma spinDensityMatrix_apply_three_zero : D.spinDensityMatrix κ 3 0 = 2 * (D.h1 : ℂ) :=
+  (rfl)
+
+/-- The `(--, +-)` entry of the leading-twist spin-density matrix, `-κ* (g_{1T} + i f_{1T}^⊥)`. -/
+@[simp]
+lemma spinDensityMatrix_apply_three_one :
+    D.spinDensityMatrix κ 3 1 = -(conj κ * (D.g1T + D.f1Tperp * I)) :=
+  (rfl)
+
+/-- The `(--, -+)` entry of the leading-twist spin-density matrix, `-κ (h_{1L}^⊥ + i h₁^⊥)`. -/
+@[simp]
+lemma spinDensityMatrix_apply_three_two :
+    D.spinDensityMatrix κ 3 2 = -(κ * (D.h1Lperp + D.h1perp * I)) :=
+  (rfl)
+
 end Entries
 
 /-- At `κ = 0` only the diagonal and the double-flip entries of the leading-twist spin-density
@@ -258,7 +313,7 @@ private lemma spinDensityMatrix_eq_smul_sum_block (hu : conj u * u = 1) :
   ext i j
   simp only [Fin.sum_univ_two, Matrix.smul_apply, Matrix.add_apply, Matrix.mul_apply,
     conjTranspose_apply]
-  fin_cases i <;> fin_cases j <;> simp [spinDensityMatrix_def, blockVecs, block, hu'] <;>
+  fin_cases i <;> fin_cases j <;> simp [blockVecs, block, hu'] <;>
     field_simp <;> ring
 
 /-- For a phase `u`, compressing the spin-density matrix at `κ = a u` to the subspace of the
@@ -279,7 +334,7 @@ private lemma posSemidef_block_iff (s : ℝ) :
         a ^ 2 * ((D.g1T - s * D.h1Lperp) ^ 2 + (D.f1Tperp - s * D.h1perp) ^ 2) ≤
           (D.f1 + D.g1L + s * (2 * D.h1)) * (D.f1 - D.g1L - s * (a ^ 2 * D.h1Tperp)) := by
   have hb (x y : ℝ) : ‖(a : ℂ) * (x + y * I)‖ ^ 2 = a ^ 2 * (x ^ 2 + y ^ 2) := by
-    simp [mul_pow, Complex.sq_norm, Complex.normSq_add_mul_I]
+    simp [mul_pow, sq_norm_add_mul_I]
   rw [block, ← hb]
   exact posSemidef_fin_two_iff _ _ _
 
@@ -418,30 +473,19 @@ theorem abs_two_mul_h1_sub_sq_norm_mul_h1Tperp_le_two_mul_f1
 diagonal: `‖κ‖² (g_{1T}² + f_{1T}^⊥²) ≤ (f₁ + g_{1L}) (f₁ - g_{1L})`. -/
 theorem sq_norm_mul_g1T_sq_add_f1Tperp_sq_le (hD : (D.spinDensityMatrix κ).PosSemidef) :
     ‖κ‖ ^ 2 * (D.g1T ^ 2 + D.f1Tperp ^ 2) ≤ (D.f1 + D.g1L) * (D.f1 - D.g1L) := by
-  have hz : ‖(D.g1T : ℂ) + D.f1Tperp * I‖ ^ 2 = D.g1T ^ 2 + D.f1Tperp ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_add_mul_I]
   have h := hD.normSq_le 0 2
   rw [spinDensityMatrix_apply_zero_two, spinDensityMatrix_apply_zero_zero,
     spinDensityMatrix_apply_two_two] at h
-  simpa [Complex.normSq_eq_norm_sq, mul_pow, hz] using h
+  simpa [Complex.normSq_eq_norm_sq, mul_pow, sq_norm_add_mul_I] using h
 
 /-- The two-by-two minor coupling the chiral-odd functions `h_{1L}^⊥` and `h₁^⊥` to the
 diagonal: `‖κ‖² (h_{1L}^⊥² + h₁^⊥²) ≤ (f₁ + g_{1L}) (f₁ - g_{1L})`. -/
 theorem sq_norm_mul_h1Lperp_sq_add_h1perp_sq_le (hD : (D.spinDensityMatrix κ).PosSemidef) :
     ‖κ‖ ^ 2 * (D.h1Lperp ^ 2 + D.h1perp ^ 2) ≤ (D.f1 + D.g1L) * (D.f1 - D.g1L) := by
-  have hz : ‖(D.h1Lperp : ℂ) + D.h1perp * I‖ ^ 2 = D.h1Lperp ^ 2 + D.h1perp ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_add_mul_I]
   have h := hD.normSq_le 0 1
   rw [spinDensityMatrix_apply_zero_one, spinDensityMatrix_apply_zero_zero,
     spinDensityMatrix_apply_one_one] at h
-  simpa [Complex.normSq_eq_norm_sq, mul_pow, hz] using h
-
-/-- From `k² (x² + y²) ≤ (f + g) (f - g)` with `0 ≤ k` and `0 ≤ f`, the bound `k |x| ≤ f`. -/
-private lemma mul_abs_le_of_sq_mul_sq_add_sq_le {k x y f g : ℝ} (hk : 0 ≤ k) (hf : 0 ≤ f)
-    (h : k ^ 2 * (x ^ 2 + y ^ 2) ≤ (f + g) * (f - g)) : k * |x| ≤ f := by
-  refine (sq_le_sq₀ (by positivity) hf).1 ?_
-  rw [mul_pow, sq_abs]
-  nlinarith [mul_nonneg (sq_nonneg k) (sq_nonneg y), sq_nonneg g]
+  simpa [Complex.normSq_eq_norm_sq, mul_pow, sq_norm_add_mul_I] using h
 
 /-- **The Sivers bound**, `‖κ‖ |f_{1T}^⊥| ≤ f₁`, that is `(|k_T| / M) |f_{1T}^⊥| ≤ f₁`. -/
 theorem norm_mul_abs_f1Tperp_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :
