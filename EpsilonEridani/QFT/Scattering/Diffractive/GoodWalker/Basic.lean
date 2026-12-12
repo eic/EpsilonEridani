@@ -59,6 +59,8 @@ for `0 < p < 1` exactly when the two amplitudes agree.
 * `incoherentCrossSection_nonneg`, `coherentCrossSection_le_totalDiffractiveCrossSection`.
 * `incoherentCrossSection_eq_zero_iff`: incoherent diffraction vanishes if and only if the
   amplitude is almost everywhere constant.
+* `incoherentCrossSection_smul`, `incoherentCrossSection_const_sub`: the incoherent cross section
+  scales quadratically with the amplitude and is unchanged by `A ↦ c - A`.
 * `incoherentCrossSection_bernoulliMeasure`: the two-configuration target in closed form.
 
 ## References
@@ -151,6 +153,26 @@ theorem incoherentCrossSection_const [CompleteSpace E] [IsProbabilityMeasure μ]
     incoherentCrossSection μ (fun _ ↦ c) = 0 := by
   simp [incoherentCrossSection_def]
 
+/-- Rescaling the amplitude by a real factor `c` rescales the coherent cross section by `c²`. -/
+theorem coherentCrossSection_smul (μ : Measure Ω) (A : Ω → E) (c : ℝ) :
+    coherentCrossSection μ (fun ω ↦ c • A ω) = c ^ 2 * coherentCrossSection μ A := by
+  rw [coherentCrossSection_def, coherentCrossSection_def, integral_smul, norm_smul, mul_pow,
+    Real.norm_eq_abs, sq_abs]
+
+/-- Rescaling the amplitude by a real factor `c` rescales the total diffractive cross section by
+`c²`. -/
+theorem totalDiffractiveCrossSection_smul (μ : Measure Ω) (A : Ω → E) (c : ℝ) :
+    totalDiffractiveCrossSection μ (fun ω ↦ c • A ω) =
+      c ^ 2 * totalDiffractiveCrossSection μ A := by
+  simp_rw [totalDiffractiveCrossSection_def, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+    integral_const_mul]
+
+/-- Rescaling the amplitude by a real factor `c` rescales the incoherent cross section by `c²`. -/
+theorem incoherentCrossSection_smul (μ : Measure Ω) (A : Ω → E) (c : ℝ) :
+    incoherentCrossSection μ (fun ω ↦ c • A ω) = c ^ 2 * incoherentCrossSection μ A := by
+  rw [incoherentCrossSection_def, incoherentCrossSection_def, totalDiffractiveCrossSection_smul,
+    coherentCrossSection_smul, mul_sub]
+
 /-- The coherent cross section of a square-integrable amplitude is at most the total diffractive
 cross section. -/
 theorem coherentCrossSection_le_totalDiffractiveCrossSection [IsProbabilityMeasure μ]
@@ -193,6 +215,18 @@ theorem incoherentCrossSection_eq_zero_iff (hA : MemLp A 2 μ) :
     hA.integral_norm_sub_integral_sq_eq_zero_iff]
   refine ⟨fun h ↦ ⟨_, h⟩, fun ⟨c, hc⟩ ↦ ?_⟩
   rwa [integral_congr_ae hc, integral_const, probReal_univ, one_smul]
+
+/-- The incoherent cross section is unchanged when the amplitude `A` is replaced by `c - A`: a
+configuration-independent shift and a reflection leave its fluctuations unchanged. -/
+theorem incoherentCrossSection_const_sub (hA : MemLp A 2 μ) (c : E) :
+    incoherentCrossSection μ (fun ω ↦ c - A ω) = incoherentCrossSection μ A := by
+  have hcA : MemLp (fun ω ↦ c - A ω) 2 μ := (memLp_const c).sub hA
+  rw [incoherentCrossSection_eq_integral_norm_sub_integral_sq hcA,
+    incoherentCrossSection_eq_integral_norm_sub_integral_sq hA,
+    integral_sub (integrable_const c) (hA.integrable one_le_two), integral_const, probReal_univ,
+    one_smul]
+  congr 1 with ω
+  rw [sub_sub_sub_cancel_left, norm_sub_rev]
 
 end GoodWalker
 
