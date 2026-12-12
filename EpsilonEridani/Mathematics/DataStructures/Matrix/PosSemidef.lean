@@ -22,7 +22,8 @@ is positive semidefinite exactly when `0 ≤ r`; `single i i 1` is the density m
 basis state.
 A `2 × 2` hermitian matrix with real diagonal `a`, `c` and off-diagonal entry `b` is positive
 semidefinite exactly when `0 ≤ a`, `0 ≤ c` and `‖b‖ ^ 2 ≤ a * c`; this is how the positivity of a
-block-diagonal spin-density matrix is read off its blocks.
+block-diagonal spin-density matrix is read off its blocks. A matrix `M = c • ∑ i, Vᵢ Nᵢ Vᵢᴴ`
+with `Vᵢᴴ M Vᵢ = d • Nᵢ` is positive semidefinite exactly when every block `Nᵢ` is.
 
 A positive-semidefinite matrix `M` over `RCLike 𝕜` carries two entrywise bounds:
 
@@ -72,6 +73,8 @@ admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.posSemidef_map_ofReal_iff`: positive semidefiniteness is unchanged by `ℝ → 𝕜`.
 - `Matrix.posSemidef_fin_two_iff`: a `2 × 2` hermitian matrix with real diagonal is positive
   semidefinite exactly when its diagonal is nonnegative and `‖b‖ ^ 2 ≤ a * c`.
+- `Matrix.posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`: a matrix that decomposes into
+  blocks `N i` along matrices `V i` is positive semidefinite exactly when every block is.
 - `Matrix.PosSemidef.apply_self_le_trace`: a diagonal entry is at most the trace.
 - `Matrix.posSemidef_single_self_iff`: positive semidefiniteness of diagonal matrix units.
 
@@ -200,9 +203,25 @@ lemma posSemidef_fin_two_iff (a c : ℝ) (b : 𝕜) :
     exact ⟨ha, hc, by rwa [RCLike.normSq_eq_def'] at hb⟩
   · rw [hH.posSemidef_iff_trace_nonneg_and_det_nonneg, trace_fin_two, det_fin_two]
     simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one, RCLike.star_def,
-      RCLike.mul_conj, ← RCLike.ofReal_add, ← RCLike.ofReal_mul, ← RCLike.ofReal_pow,
-      ← RCLike.ofReal_sub, RCLike.ofReal_nonneg]
+      RCLike.mul_conj]
+    norm_cast
     constructor <;> nlinarith
+
+/-- **Positive semidefiniteness through a block decomposition.** If
+`M = c • ∑ i, V i * N i * (V i)ᴴ` and `(V i)ᴴ * M * V i = d • N i` for every `i`, with real
+`0 ≤ c` and `0 < d`, then `M` is positive semidefinite exactly when every block `N i` is. This is
+how positivity of a matrix is read off its diagonal blocks in a basis adapted to the
+decomposition, the columns of the `V i` spanning the block subspaces. -/
+lemma posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose [Fintype n] {m ι : Type*} [Fintype m]
+    [Fintype ι] {M : Matrix n n 𝕜} {V : ι → Matrix n m 𝕜} {N : ι → Matrix m m 𝕜} {c d : ℝ}
+    (hc : 0 ≤ c) (hd : 0 < d) (hM : M = c • ∑ i, V i * N i * (V i)ᴴ)
+    (hN : ∀ i, (V i)ᴴ * M * V i = d • N i) :
+    M.PosSemidef ↔ ∀ i, (N i).PosSemidef := by
+  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
+  · have := (h.conjTranspose_mul_mul_same (V i)).smul (inv_nonneg.2 hd.le)
+    rwa [hN, smul_smul, inv_mul_cancel₀ hd.ne', one_smul] at this
+  · rw [hM]
+    exact (posSemidef_sum _ fun i _ ↦ (h i).mul_mul_conjTranspose_same (V i)).smul hc
 
 end RCLike
 
