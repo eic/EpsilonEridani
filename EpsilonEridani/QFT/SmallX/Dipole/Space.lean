@@ -115,7 +115,7 @@ theorem mem_admissibleSet_iff {f : dipoleSpace} :
     f ∈ admissibleSet ↔
       IsAdmissible fun x y =>
         (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y) :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- The zero amplitude, a completely transparent target, is admissible. -/
 theorem zero_mem_admissibleSet : (0 : dipoleSpace) ∈ admissibleSet := by
@@ -149,10 +149,7 @@ theorem convex_admissibleSet : Convex ℝ admissibleSet := by
 theorem norm_le_one_of_mem_admissibleSet {f : dipoleSpace} (hf : f ∈ admissibleSet) :
     ‖f‖ ≤ 1 := by
   rw [← ClosedSubmodule.norm_coe, norm_le zero_le_one]
-  rintro ⟨x, y⟩
-  have h := (mem_admissibleSet_iff.1 hf).mem_Icc x y
-  rw [Real.norm_eq_abs, abs_le]
-  constructor <;> linarith [h.1, h.2]
+  exact fun ⟨x, y⟩ => (mem_admissibleSet_iff.1 hf).norm_le_one x y
 
 /-- The admissible set is bounded in the dipole space, by the bound
 `SmallX.norm_le_one_of_mem_admissibleSet`. -/
@@ -196,10 +193,8 @@ theorem uniformContinuous_golecBiernatWusthoff (Qs : ℝ) :
 saturation scale `Q_s`, as an element of the dipole space. -/
 def golecBiernatWusthoffBUC (Qs : ℝ) : dipoleSpace :=
   ⟨ofNormedAddCommGroup (fun p => golecBiernatWusthoff Qs p.1 p.2)
-      (uniformContinuous_golecBiernatWusthoff Qs).continuous 1 fun p => by
-        have h := (isAdmissible_golecBiernatWusthoff Qs).mem_Icc p.1 p.2
-        rw [Real.norm_eq_abs, abs_le]
-        constructor <;> linarith [h.1, h.2],
+      (uniformContinuous_golecBiernatWusthoff Qs).continuous 1 fun p =>
+        (isAdmissible_golecBiernatWusthoff Qs).norm_le_one p.1 p.2,
     mem_dipoleSpace_iff.2 ⟨uniformContinuous_golecBiernatWusthoff Qs, fun x => by simp⟩⟩
 
 /-- The values of the Golec-Biernat-Wüsthoff element of the dipole space. -/

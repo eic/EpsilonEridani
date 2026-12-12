@@ -73,7 +73,8 @@ dipole amplitude and its unitarity bound.
   kernel `N` to be symmetric, for a kernel on an arbitrary index type.
 - `SmallX.IsAdmissible.apply_comm`: an admissible amplitude is symmetric in its endpoints.
 - `SmallX.IsAdmissible.mem_Icc`: the unitarity bound `N x y ∈ [0, 1]`, whose lower half is
-  derived and whose upper half is the `le_one` field of admissibility.
+  derived and whose upper half is the `le_one` field of admissibility, with
+  `SmallX.IsAdmissible.norm_le_one` its consequence `‖N x y‖ ≤ 1`.
 - `SmallX.convex_setOf_isAdmissible` and `SmallX.isClosed_setOf_isAdmissible`: the admissible
   amplitudes form a convex set, closed for pointwise convergence.
 - `SmallX.dipoleSMatrix_blackDisc_eq_one` and `SmallX.dipoleSMatrix_golecBiernatWusthoff`: the
@@ -171,6 +172,11 @@ admissibility, since positive semidefiniteness alone gives only `N x y ≤ 2`
 theorem mem_Icc (hN : IsAdmissible N) (x y : EuclideanSpace ℝ (Fin 2)) :
     N x y ∈ Set.Icc (0 : ℝ) 1 :=
   ⟨hN.nonneg x y, hN.le_one x y⟩
+
+/-- An admissible amplitude has absolute value at most one, by the unitarity bound
+`IsAdmissible.mem_Icc`. -/
+theorem norm_le_one (hN : IsAdmissible N) (x y : EuclideanSpace ℝ (Fin 2)) : ‖N x y‖ ≤ 1 :=
+  abs_le.2 ⟨by linarith [hN.nonneg x y], hN.le_one x y⟩
 
 end IsAdmissible
 
