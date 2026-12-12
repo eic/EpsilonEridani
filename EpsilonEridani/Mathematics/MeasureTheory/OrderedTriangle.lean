@@ -24,8 +24,17 @@ order of the two integrations over it, by the slice-by-slice Fubini theorem
 * `EpsilonEridani.mk_preimage_orderedTriangle_of_mem`,
   `EpsilonEridani.mk_preimage_swap_preimage_orderedTriangle_of_mem`: the slices of the ordered
   triangle at a point of `[a, b]` are the intervals `[y, b]` and `[a, u]`; the
-  `_eq_empty_of_notMem` variants state that the slices off `[a, b]` are empty.
-* `EpsilonEridani.integral_Icc_integral_Icc_swap`: Fubini on the ordered triangle,
+  `_eq_empty_of_notMem` variants state that the slices off `[a, b]` are empty, and
+  `EpsilonEridani.setIntegral_mk_preimage_orderedTriangle`,
+  `EpsilonEridani.setIntegral_mk_preimage_swap_preimage_orderedTriangle` write the integrals over
+  the slices as indicators of the interval integrals.
+* `EpsilonEridani.setIntegral_orderedTriangle`, `EpsilonEridani.setIntegral_orderedTriangle_symm`:
+  Fubini on the ordered triangle in either order,
+  `∫_{triangle} F = ∫_a^b dy ∫_y^b du F = ∫_a^b du ∫_a^u dy F`, with the integrability of the
+  outer integrands
+  (`EpsilonEridani.integrableOn_Icc_setIntegral_Icc_of_integrableOn_orderedTriangle` and its
+  `_symm` variant).
+* `EpsilonEridani.integral_Icc_integral_Icc_swap`: the exchange of the two iterated integrals,
   `∫_a^b dy ∫_y^b du F = ∫_a^b du ∫_a^u dy F`.
 -/
 
@@ -80,6 +89,28 @@ theorem orderedTriangle_subset_Icc_prod_Icc [Preorder γ] (a b : γ) :
     orderedTriangle a b ⊆ Icc a b ×ˢ Icc a b := fun _ ⟨h1, h12, h2⟩ =>
   ⟨⟨h1, h12.trans h2⟩, ⟨h1.trans h12, h2⟩⟩
 
+/-- The integral over the slice of the ordered triangle at fixed first coordinate `y` is the
+integral over `[y, b]` when `y ∈ [a, b]`, and `0` otherwise. -/
+theorem setIntegral_mk_preimage_orderedTriangle [Preorder γ] [MeasurableSpace γ]
+    (ν : Measure γ) (a b : γ) (F : γ × γ → E) (y : γ) :
+    ∫ u in Prod.mk y ⁻¹' orderedTriangle a b, F (y, u) ∂ν =
+      (Icc a b).indicator (fun y => ∫ u in Icc y b, F (y, u) ∂ν) y := by
+  by_cases hy : y ∈ Icc a b
+  · rw [indicator_of_mem hy, mk_preimage_orderedTriangle_of_mem hy]
+  · rw [indicator_of_notMem hy, mk_preimage_orderedTriangle_eq_empty_of_notMem hy,
+      Measure.restrict_empty, integral_zero_measure]
+
+/-- The integral over the slice of the ordered triangle at fixed second coordinate `u` is the
+integral over `[a, u]` when `u ∈ [a, b]`, and `0` otherwise. -/
+theorem setIntegral_mk_preimage_swap_preimage_orderedTriangle [Preorder γ] [MeasurableSpace γ]
+    (μ : Measure γ) (a b : γ) (F : γ × γ → E) (u : γ) :
+    ∫ y in Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b), F (y, u) ∂μ =
+      (Icc a b).indicator (fun u => ∫ y in Icc a u, F (y, u) ∂μ) u := by
+  by_cases hu : u ∈ Icc a b
+  · rw [indicator_of_mem hu, mk_preimage_swap_preimage_orderedTriangle_of_mem hu]
+  · rw [indicator_of_notMem hu, mk_preimage_swap_preimage_orderedTriangle_eq_empty_of_notMem hu,
+      Measure.restrict_empty, integral_zero_measure]
+
 variable [TopologicalSpace γ] [PartialOrder γ] [OrderClosedTopology γ]
   [SecondCountableTopology γ] [MeasurableSpace γ] [OpensMeasurableSpace γ]
 
@@ -90,40 +121,58 @@ theorem measurableSet_orderedTriangle (a b : γ) : MeasurableSet (orderedTriangl
     ((measurableSet_le measurable_fst measurable_snd).inter
       (measurableSet_le measurable_snd measurable_const))
 
-/-- **Fubini on an ordered triangle.** For `F` integrable on the triangle
-`{(y, u) | a ≤ y ≤ u ≤ b}`, the two orders of iterated integration agree:
+variable {μ ν : Measure γ} [SFinite μ] [SFinite ν] {a b : γ} {F : γ × γ → E}
+
+/-- **Fubini on an ordered triangle**, with the second coordinate integrated innermost:
+`∫_{triangle} F = ∫_{[a,b]} dy ∫_{[y,b]} du F (y, u)`. -/
+theorem setIntegral_orderedTriangle (hF : IntegrableOn F (orderedTriangle a b) (μ.prod ν)) :
+    ∫ p in orderedTriangle a b, F p ∂μ.prod ν = ∫ y in Icc a b, ∫ u in Icc y b, F (y, u) ∂ν ∂μ := by
+  rw [setIntegral_prod_eq_integral_setIntegral_mk_preimage (measurableSet_orderedTriangle a b) hF,
+    ← integral_indicator measurableSet_Icc]
+  simp only [setIntegral_mk_preimage_orderedTriangle]
+
+/-- **Fubini on an ordered triangle**, with the first coordinate integrated innermost:
+`∫_{triangle} F = ∫_{[a,b]} du ∫_{[a,u]} dy F (y, u)`. -/
+theorem setIntegral_orderedTriangle_symm
+    (hF : IntegrableOn F (orderedTriangle a b) (μ.prod ν)) :
+    ∫ p in orderedTriangle a b, F p ∂μ.prod ν = ∫ u in Icc a b, ∫ y in Icc a u, F (y, u) ∂μ ∂ν := by
+  rw [← setIntegral_preimage_swap, setIntegral_prod_eq_integral_setIntegral_mk_preimage
+    (measurable_swap (measurableSet_orderedTriangle a b)) (integrableOn_preimage_swap_iff.mpr hF),
+    ← integral_indicator measurableSet_Icc]
+  simp only [Prod.swap_prod_mk, setIntegral_mk_preimage_swap_preimage_orderedTriangle]
+
+omit [SFinite μ] in
+/-- The outer integrand `y ↦ ∫_{[y,b]} du F (y, u)` of `setIntegral_orderedTriangle` is
+integrable on `[a, b]`. -/
+theorem integrableOn_Icc_setIntegral_Icc_of_integrableOn_orderedTriangle
+    (hF : IntegrableOn F (orderedTriangle a b) (μ.prod ν)) :
+    IntegrableOn (fun y => ∫ u in Icc y b, F (y, u) ∂ν) (Icc a b) μ := by
+  rw [← integrable_indicator_iff measurableSet_Icc]
+  refine (integrable_setIntegral_mk_preimage (measurableSet_orderedTriangle a b) hF).congr
+    (Filter.Eventually.of_forall fun y => ?_)
+  simp only [setIntegral_mk_preimage_orderedTriangle]
+
+/-- The outer integrand `u ↦ ∫_{[a,u]} dy F (y, u)` of `setIntegral_orderedTriangle_symm` is
+integrable on `[a, b]`. -/
+theorem integrableOn_Icc_setIntegral_Icc_of_integrableOn_orderedTriangle_symm
+    (hF : IntegrableOn F (orderedTriangle a b) (μ.prod ν)) :
+    IntegrableOn (fun u => ∫ y in Icc a u, F (y, u) ∂μ) (Icc a b) ν := by
+  rw [← integrable_indicator_iff measurableSet_Icc]
+  refine (integrable_setIntegral_mk_preimage (g := fun q => F q.swap)
+    (measurable_swap (measurableSet_orderedTriangle a b))
+    (integrableOn_preimage_swap_iff.mpr hF)).congr (Filter.Eventually.of_forall fun u => ?_)
+  simp only [Prod.swap_prod_mk, setIntegral_mk_preimage_swap_preimage_orderedTriangle]
+
+/-- **Exchanging the order of integration on an ordered triangle.** For `F` integrable on the
+triangle `{(y, u) | a ≤ y ≤ u ≤ b}`, the two orders of iterated integration agree:
 `∫_{[a,b]} dy ∫_{[y,b]} du F (y, u) = ∫_{[a,b]} du ∫_{[a,u]} dy F (y, u)`. Both sides are the
-integral of `F` over the triangle. TauCeti's
-`TauCeti.Green.integral_verticalRegion` and `TauCeti.Green.integral_horizontalRegion` slice graph
-cells in `ℂ` with respect to Lebesgue measure; this is the form on `γ × γ` for any s-finite
-product measure. -/
-theorem integral_Icc_integral_Icc_swap {μ ν : Measure γ} [SFinite μ] [SFinite ν] {a b : γ}
-    {F : γ × γ → E} (hF : IntegrableOn F (orderedTriangle a b) (μ.prod ν)) :
+integral of `F` over the triangle (`setIntegral_orderedTriangle`,
+`setIntegral_orderedTriangle_symm`). TauCeti's `TauCeti.Green.integral_verticalRegion` and
+`TauCeti.Green.integral_horizontalRegion` slice graph cells in `ℂ` with respect to Lebesgue
+measure; this is the form on `γ × γ` for any s-finite product measure. -/
+theorem integral_Icc_integral_Icc_swap (hF : IntegrableOn F (orderedTriangle a b) (μ.prod ν)) :
     ∫ y in Icc a b, ∫ u in Icc y b, F (y, u) ∂ν ∂μ =
-      ∫ u in Icc a b, ∫ y in Icc a u, F (y, u) ∂μ ∂ν := by
-  have hS := measurableSet_orderedTriangle a b
-  have hS' : MeasurableSet (Prod.swap ⁻¹' orderedTriangle a b) := measurable_swap hS
-  have hF' : IntegrableOn (fun q => F q.swap) (Prod.swap ⁻¹' orderedTriangle a b) (ν.prod μ) :=
-    integrableOn_preimage_swap_iff.mpr hF
-  rw [← integral_indicator measurableSet_Icc, ← integral_indicator measurableSet_Icc]
-  have h₁ : ∀ y, (Icc a b).indicator (fun y => ∫ u in Icc y b, F (y, u) ∂ν) y =
-      ∫ u in Prod.mk y ⁻¹' orderedTriangle a b, F (y, u) ∂ν := by
-    intro y
-    by_cases hy : y ∈ Icc a b
-    · rw [indicator_of_mem hy, mk_preimage_orderedTriangle_of_mem hy]
-    · rw [indicator_of_notMem hy, mk_preimage_orderedTriangle_eq_empty_of_notMem hy,
-        Measure.restrict_empty, integral_zero_measure]
-  have h₂ : ∀ u, (Icc a b).indicator (fun u => ∫ y in Icc a u, F (y, u) ∂μ) u =
-      ∫ y in Prod.mk u ⁻¹' (Prod.swap ⁻¹' orderedTriangle a b), F (u, y).swap ∂μ := by
-    intro u
-    by_cases hu : u ∈ Icc a b
-    · rw [indicator_of_mem hu, mk_preimage_swap_preimage_orderedTriangle_of_mem hu]
-      simp only [Prod.swap_prod_mk]
-    · rw [indicator_of_notMem hu,
-        mk_preimage_swap_preimage_orderedTriangle_eq_empty_of_notMem hu,
-        Measure.restrict_empty, integral_zero_measure]
-  simp only [h₁, h₂]
-  rw [← setIntegral_prod_eq_integral_setIntegral_mk_preimage hS hF,
-    ← setIntegral_prod_eq_integral_setIntegral_mk_preimage hS' hF', setIntegral_preimage_swap]
+      ∫ u in Icc a b, ∫ y in Icc a u, F (y, u) ∂μ ∂ν :=
+  (setIntegral_orderedTriangle hF).symm.trans (setIntegral_orderedTriangle_symm hF)
 
 end EpsilonEridani
