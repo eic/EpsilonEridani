@@ -208,15 +208,6 @@ theorem trueInvariants_toReconstructedInvariants_eq_xBj_Q2_yInel (g : Bilin V) (
       ⟨(e.hardKinematics l).xBj g, (e.hardKinematics l).Q2 g, (e.hardKinematics l).yInel g⟩ := by
   ext <;> simp
 
-/-- An exact measurement of the true invariants returns the invariants of the true momentum
-transfer `p_X - p` from the lepton `leptonIn l` entering the hard scattering. -/
-theorem trueInvariants_toReconstructedInvariants_eq_ofTransfer (g : Bilin V) (l : EmissionLine) :
-    (e.trueInvariants g l).toReconstructedInvariants =
-      .ofTransfer g (e.leptonIn l) e.p (e.pX - e.p) := by
-  rw [trueInvariants_toReconstructedInvariants_eq_xBj_Q2_yInel,
-    ← ReconstructedInvariants.ofTransfer_eq_xBj_Q2_yInel, hardKinematics_k, hardKinematics_p,
-    hardKinematics_q, trueMomentumTransfer_def]
-
 /-- The true virtuality is `-q²`, for the true momentum transfer `q = p_X - p`. -/
 theorem trueInvariants_Q2_eq_neg_apply_pX_sub_p (g : Bilin V) (l : EmissionLine) :
     (e.trueInvariants g l).Q2 = -g (e.pX - e.p) (e.pX - e.p) := by
@@ -256,6 +247,16 @@ theorem trueInvariants_y_eq_ofTransfer_y (g : Bilin V) (l : EmissionLine) :
     (e.trueInvariants g l).y =
       (ReconstructedInvariants.ofTransfer g (e.leptonIn l) e.p (e.pX - e.p)).y := by
   rw [ReconstructedInvariants.ofTransfer_y, trueInvariants_y_eq_div_leptonIn]
+
+/-- An exact measurement of the true invariants returns the invariants of the true momentum
+transfer `p_X - p` from the lepton `leptonIn l` entering the hard scattering. -/
+theorem trueInvariants_toReconstructedInvariants_eq_ofTransfer (g : Bilin V) (l : EmissionLine) :
+    (e.trueInvariants g l).toReconstructedInvariants =
+      .ofTransfer g (e.leptonIn l) e.p (e.pX - e.p) := by
+  ext <;> simp only [TrueInvariants.toReconstructedInvariants_x,
+    TrueInvariants.toReconstructedInvariants_Q2, TrueInvariants.toReconstructedInvariants_y,
+    trueInvariants_x_eq_ofTransfer_x, trueInvariants_Q2_eq_ofTransfer_Q2,
+    trueInvariants_y_eq_ofTransfer_y]
 
 /-! ### The hadronic method -/
 
