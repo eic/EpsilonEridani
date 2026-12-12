@@ -210,15 +210,19 @@ theorem adler_sumRule (hu : ∫ x in (0 : ℝ)..1, (f (.quark u) x Q2 - f (.anti
 /-- **The Adler sum rule for the `1/x`-sea model.** `PDF.invSeaModelPdf a` obeys the Adler sum
 rule for every sea asymmetry `a`, although none of its quark or antiquark densities is integrable
 on the unit interval (`PDF.not_intervalIntegrable_invSeaModelPdf`): the sum rule sees only the
-valence densities, which are integrable. -/
+valence densities, which are integrable. The integrand is the no-mixing structure-function
+difference `F₂^{W⁻} - F₂^{W⁺}` of `adler_sumRule`, in the expanded form that `f2CCMinusLO_one`
+and `f2CCPlusLO_one` give for the up and the down flavour. -/
 @[simp]
 theorem momentF_inv_f2CCMinusLO_sub_f2CCPlusLO_invSeaModelPdf (a Q2 : ℝ) :
     momentF (fun x Q2 =>
-        f2CCMinusLO (1 : Matrix Unit Unit ℂ) (fun _ => u) (fun _ => d) (invSeaModelPdf a) x Q2 -
-          f2CCPlusLO (1 : Matrix Unit Unit ℂ) (fun _ => u) (fun _ => d) (invSeaModelPdf a) x Q2)
+        2 * x * (invSeaModelPdf a (.quark u) x Q2 + invSeaModelPdf a (.antiquark d) x Q2) -
+          2 * x * (invSeaModelPdf a (.quark d) x Q2 + invSeaModelPdf a (.antiquark u) x Q2))
         (fun x => x⁻¹) Q2
-      = 2 :=
-  adler_sumRule (by simp) (by simp)
+      = 2 := by
+  simpa only [f2CCMinusLO_one, f2CCPlusLO_one, Finset.univ_unique, PUnit.default_eq_unit,
+    Finset.sum_const, Finset.card_singleton, smul_add, one_smul] using
+    adler_sumRule (by simp) (by simp)
 
 end LightFlavor
 
