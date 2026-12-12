@@ -49,11 +49,12 @@ above (right-handed chirality is positive quark helicity). The T-odd functions `
 `h₁ = h_{1T} + (k_T² / 2M²) h_{1T}^⊥`, the coefficient of `S_T^i` once the `k_T`-dependent
 transverse-spin structure is made traceless.
 
-A positive-semidefinite spin-density matrix is a collinear helicity-amplitude matrix
-`PDF.SpinDensityC` in the same basis (`LeadingTwist.toSpinDensityC`), with unpolarised density,
-helicity density and transversity `2 f₁`, `2 g_{1L}` and `2 h₁`. At `κ = 0` it is twice the
-collinear matrix `PDF.SpinDensityC.ofCollinear` of the triple `(f₁, g_{1L}, h₁)`, with diagonal
-`(f₁ ± g_{1L}) / 2` and double-flip entry `h₁`
+The four bounds on the triple `(f₁, g_{1L}, h₁)` — `f1_nonneg`, `abs_g1L_le_f1`, `soffer_bound`
+and `abs_h1_le_f1` — are the pointwise analogues, at fixed `(x, k_T)`, of the collinear bounds of
+`PDF.SpinDensityC`; they follow from the entrywise positivity lemmas of
+`EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef` alone. At `κ = 0` the matrix is
+twice the collinear matrix `PDF.SpinDensityC.ofCollinear` of the triple `(f₁, g_{1L}, h₁)`, with
+diagonal `(f₁ ± g_{1L}) / 2` and double-flip entry `h₁`
 (`LeadingTwist.spinDensityMatrix_zero_eq_two_smul_mat_ofCollinear`).
 
 ## Main results
@@ -74,8 +75,8 @@ from positive semidefiniteness alone:
 
 * `LeadingTwist.f1_nonneg`: `0 ≤ f₁`, and `LeadingTwist.abs_g1L_le_f1`: `|g_{1L}| ≤ f₁`;
 * `LeadingTwist.soffer_bound`: the Soffer bound `2 |h₁| ≤ f₁ + g_{1L}`, and
-  `LeadingTwist.abs_h1_le_f1`; these four are the collinear bounds of `PDF.SpinDensityC` read
-  through `LeadingTwist.toSpinDensityC`;
+  `LeadingTwist.abs_h1_le_f1`; these four are the pointwise analogues, at fixed `(x, k_T)`, of
+  the collinear bounds of `PDF.SpinDensityC`;
 * `LeadingTwist.sq_norm_mul_abs_h1Tperp_le_f1_sub_g1L`: the pretzelosity bound
   `‖κ‖² |h_{1T}^⊥| ≤ f₁ - g_{1L}`;
 * `LeadingTwist.abs_two_mul_h1_sub_sq_norm_mul_h1Tperp_le_two_mul_f1`: `|h_{1T}| ≤ f₁`;
@@ -326,6 +327,11 @@ private lemma conjTranspose_blockVecs_mul_mul {s : ℝ} (hu : conj u * u = 1)
     simp [spinDensityMatrix_def, blockVecs, block, Fin.sum_univ_four, Matrix.mul_apply, hu'] <;>
     field_simp <;> ring
 
+/-- The squared norm of `z * (x + y * I)` for real `x` and `y`. -/
+private lemma sq_norm_mul_add_mul_I (z : ℂ) (x y : ℝ) :
+    ‖z * (x + y * I)‖ ^ 2 = ‖z‖ ^ 2 * (x ^ 2 + y ^ 2) := by
+  simp [mul_pow, Complex.sq_norm, Complex.normSq_add_mul_I]
+
 /-- Positivity of a block, by `Matrix.posSemidef_fin_two_iff`. -/
 private lemma posSemidef_block_iff (s : ℝ) :
     (D.block a s).PosSemidef ↔
@@ -333,18 +339,25 @@ private lemma posSemidef_block_iff (s : ℝ) :
         a ^ 2 * ((D.g1T - s * D.h1Lperp) ^ 2 + (D.f1Tperp - s * D.h1perp) ^ 2) ≤
           (D.f1 + D.g1L + s * (2 * D.h1)) * (D.f1 - D.g1L - s * (a ^ 2 * D.h1Tperp)) := by
   have hb (x y : ℝ) : ‖(a : ℂ) * (x + y * I)‖ ^ 2 = a ^ 2 * (x ^ 2 + y ^ 2) := by
-    simp [mul_pow, Complex.sq_norm, Complex.normSq_add_mul_I]
+    rw [sq_norm_mul_add_mul_I, Complex.norm_real, Real.norm_eq_abs, sq_abs]
   rw [block, ← hb]
   exact posSemidef_fin_two_iff _ _ _
 
 end Blocks
 
 /-- **Positivity of the leading-twist spin-density matrix.** The matrix is positive semidefinite
-exactly when its two `2 × 2` diagonal blocks are: the one on `(1, 0, 0, 1), (0, -u, u*, 0)`, with
-diagonal `f₁ + g_{1L} + 2 h₁`, `f₁ - g_{1L} - ‖κ‖² h_{1T}^⊥`, and the one on
-`(1, 0, 0, -1), (0, u, u*, 0)`, with the signs of `h₁` and `h_{1T}^⊥` reversed, where `u` is the
-phase of `κ`. These conditions are equivalent to the nonnegativity of the four eigenvalues
-computed by Bacchetta, Boglione, Henneman and Mulders. -/
+exactly when the six scalar inequalities
+
+* `0 ≤ f₁ + g_{1L} + 2 h₁`, `0 ≤ f₁ - g_{1L} - ‖κ‖² h_{1T}^⊥` and
+  `‖κ‖² ((g_{1T} - h_{1L}^⊥)² + (f_{1T}^⊥ - h₁^⊥)²) ≤
+    (f₁ + g_{1L} + 2 h₁) (f₁ - g_{1L} - ‖κ‖² h_{1T}^⊥)`, and
+* the same three with the signs of `h₁`, `h_{1T}^⊥`, `h_{1L}^⊥` and `h₁^⊥` reversed
+
+hold. Behind them the matrix is the direct sum of two `2 × 2` blocks, on the pairs of vectors
+`(1, 0, 0, 1), (0, -u, u*, 0)` and `(1, 0, 0, -1), (0, u, u*, 0)`, where `u` is the phase of
+`κ`; the six inequalities are the positivity of those blocks, and are equivalent to the
+nonnegativity of the four eigenvalues computed by Bacchetta, Boglione, Henneman and Mulders,
+eqs. (23)-(26) there. -/
 theorem posSemidef_spinDensityMatrix_iff (D : LeadingTwist) (κ : ℂ) :
     (D.spinDensityMatrix κ).PosSemidef ↔
       (0 ≤ D.f1 + D.g1L + 2 * D.h1 ∧ 0 ≤ D.f1 - D.g1L - ‖κ‖ ^ 2 * D.h1Tperp ∧
@@ -365,76 +378,55 @@ theorem posSemidef_spinDensityMatrix_iff (D : LeadingTwist) (κ : ℂ) :
   simp only [cons_val_zero, cons_val_one, cons_val_fin_one, one_mul, neg_one_mul, sub_neg_eq_add,
     ← sub_eq_add_neg]
 
-/-! ### The collinear helicity-amplitude matrix -/
+/-! ### Bounds on the triple `(f₁, g_{1L}, h₁)` -/
 
-section Collinear
+section Triple
 
 variable {D : LeadingTwist} {κ : ℂ}
 
-/-- A positive-semidefinite leading-twist spin-density matrix as a collinear helicity-amplitude
-matrix `PDF.SpinDensityC`, in the same basis `idxPP, idxPM, idxMP, idxMM`. Its unpolarised
-density, helicity density and transversity are `2 f₁`, `2 g_{1L}` and `2 h₁`
-(`f1_toSpinDensityC`, `deltaQ_toSpinDensityC`, `transversity_toSpinDensityC`), so the collinear
-bounds of `PDF.SpinDensityC` apply at every `κ`. -/
-def toSpinDensityC (hD : (D.spinDensityMatrix κ).PosSemidef) : PDF.SpinDensityC :=
-  ⟨D.spinDensityMatrix κ, hD⟩
-
-variable (hD : (D.spinDensityMatrix κ).PosSemidef)
-include hD
-
-/-- The matrix of `toSpinDensityC` is the leading-twist spin-density matrix. -/
-@[simp]
-lemma mat_toSpinDensityC : (toSpinDensityC hD).mat = D.spinDensityMatrix κ := (rfl)
-
-/-- The unpolarised density of `toSpinDensityC` is `2 f₁`. -/
-@[simp]
-lemma f1_toSpinDensityC : (toSpinDensityC hD).f1 = 2 * D.f1 := by
-  simp [PDF.SpinDensityC.f1_def, PDF.idxPP, PDF.idxPM, PDF.idxMP, PDF.idxMM]
-  ring
-
-/-- The helicity density of `toSpinDensityC` is `2 g_{1L}`. -/
-@[simp]
-lemma deltaQ_toSpinDensityC : (toSpinDensityC hD).deltaQ = 2 * D.g1L := by
-  simp [PDF.SpinDensityC.deltaQ_def, PDF.idxPP, PDF.idxPM, PDF.idxMP, PDF.idxMM]
-  ring
-
-/-- The transversity of `toSpinDensityC` is `2 h₁`. -/
-@[simp]
-lemma transversity_toSpinDensityC : (toSpinDensityC hD).transversity = 2 * D.h1 := by
-  simp [PDF.SpinDensityC.transversity_def, PDF.idxPP, PDF.idxMM]
-
-omit hD in
-/-- The norm of `2 x` for real `x`, the form in which the transversity `2 h₁` of
-`toSpinDensityC` enters the collinear bounds. -/
+/-- The norm of `2 x` for real `x`, the form in which the double-flip entry `2 h₁` of the
+spin-density matrix enters the Soffer bound. -/
 private lemma norm_two_mul_ofReal (x : ℝ) : ‖(2 * x : ℂ)‖ = 2 * |x| := by
   simp
 
-/-- Positivity of the unpolarised distribution, `0 ≤ f₁`: `PDF.SpinDensityC.f1_nonneg`. -/
-theorem f1_nonneg : 0 ≤ D.f1 := by
-  linarith [(toSpinDensityC hD).f1_nonneg, f1_toSpinDensityC hD]
-
-/-- Helicity dominance, `|g_{1L}| ≤ f₁`: `PDF.SpinDensityC.abs_deltaQ_le_f1`. -/
-theorem abs_g1L_le_f1 : |D.g1L| ≤ D.f1 := by
-  have h := (toSpinDensityC hD).abs_deltaQ_le_f1
-  rw [deltaQ_toSpinDensityC, f1_toSpinDensityC, abs_mul, abs_two] at h
+/-- **Positivity of the unpolarised distribution**, `0 ≤ f₁` at fixed `(x, k_T)`: the pointwise
+analogue of the collinear `PDF.SpinDensityC.f1_nonneg`. -/
+theorem f1_nonneg (hD : (D.spinDensityMatrix κ).PosSemidef) : 0 ≤ D.f1 := by
+  have h₀ := hD.re_apply_self_nonneg 0
+  have h₁ := hD.re_apply_self_nonneg 1
+  rw [spinDensityMatrix_apply_zero_zero] at h₀
+  rw [spinDensityMatrix_apply_one_one] at h₁
+  simp only [RCLike.re_to_complex, Complex.ofReal_re] at h₀ h₁
   linarith
+
+/-- **Helicity dominance**, `|g_{1L}| ≤ f₁` at fixed `(x, k_T)`: the pointwise analogue of the
+collinear `PDF.SpinDensityC.abs_deltaQ_le_f1`. -/
+theorem abs_g1L_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) : |D.g1L| ≤ D.f1 := by
+  have h₀ := hD.re_apply_self_nonneg 0
+  have h₁ := hD.re_apply_self_nonneg 1
+  rw [spinDensityMatrix_apply_zero_zero] at h₀
+  rw [spinDensityMatrix_apply_one_one] at h₁
+  simp only [RCLike.re_to_complex, Complex.ofReal_re] at h₀ h₁
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- **The Soffer bound** on the transversity distribution, `2 |h₁| ≤ f₁ + g_{1L}`, at fixed
-transverse momentum: `PDF.SpinDensityC.soffer_bound`. -/
-theorem soffer_bound : 2 * |D.h1| ≤ D.f1 + D.g1L := by
-  have h := (toSpinDensityC hD).soffer_bound
-  rw [transversity_toSpinDensityC, f1_toSpinDensityC, deltaQ_toSpinDensityC,
-    norm_two_mul_ofReal] at h
+`(x, k_T)`: the pointwise analogue of the collinear `PDF.SpinDensityC.soffer_bound`. -/
+theorem soffer_bound (hD : (D.spinDensityMatrix κ).PosSemidef) :
+    2 * |D.h1| ≤ D.f1 + D.g1L := by
+  have h := hD.two_mul_norm_apply_le 0 3
+  rw [spinDensityMatrix_apply_zero_three, spinDensityMatrix_apply_zero_zero,
+    spinDensityMatrix_apply_three_three, norm_two_mul_ofReal] at h
+  simp only [RCLike.re_to_complex, Complex.ofReal_re] at h
   linarith
 
-/-- The transversity distribution is dominated by the unpolarised one, `|h₁| ≤ f₁`:
+/-- The transversity distribution is dominated by the unpolarised one, `|h₁| ≤ f₁`, at fixed
+`(x, k_T)`: the pointwise analogue of the collinear
 `PDF.SpinDensityC.norm_transversity_le_f1`. -/
-theorem abs_h1_le_f1 : |D.h1| ≤ D.f1 := by
-  have h := (toSpinDensityC hD).norm_transversity_le_f1
-  rw [transversity_toSpinDensityC, f1_toSpinDensityC, norm_two_mul_ofReal] at h
-  linarith
+theorem abs_h1_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) : |D.h1| ≤ D.f1 := by
+  obtain ⟨hg₁, hg₂⟩ := abs_le.1 (abs_g1L_le_f1 hD)
+  linarith [soffer_bound hD]
 
-end Collinear
+end Triple
 
 /-- At `κ = 0` the leading-twist spin-density matrix is twice the collinear helicity-amplitude
 matrix `PDF.SpinDensityC.ofCollinear` of the triple `(f₁, g_{1L}, h₁)`. -/
@@ -475,7 +467,9 @@ theorem sq_norm_mul_g1T_sq_add_f1Tperp_sq_le (hD : (D.spinDensityMatrix κ).PosS
   have h := hD.normSq_le 0 2
   rw [spinDensityMatrix_apply_zero_two, spinDensityMatrix_apply_zero_zero,
     spinDensityMatrix_apply_two_two] at h
-  simpa [mul_pow, Complex.sq_norm, Complex.normSq_add_mul_I] using h
+  simp only [RCLike.normSq_to_complex, ← Complex.sq_norm, sq_norm_mul_add_mul_I,
+    RCLike.re_to_complex, Complex.ofReal_re] at h
+  exact h
 
 /-- The two-by-two minor coupling the chiral-odd functions `h_{1L}^⊥` and `h₁^⊥` to the
 diagonal: `‖κ‖² (h_{1L}^⊥² + h₁^⊥²) ≤ (f₁ + g_{1L}) (f₁ - g_{1L})`. -/
@@ -484,31 +478,69 @@ theorem sq_norm_mul_h1Lperp_sq_add_h1perp_sq_le (hD : (D.spinDensityMatrix κ).P
   have h := hD.normSq_le 0 1
   rw [spinDensityMatrix_apply_zero_one, spinDensityMatrix_apply_zero_zero,
     spinDensityMatrix_apply_one_one] at h
-  simpa [mul_pow, Complex.sq_norm, Complex.normSq_add_mul_I] using h
+  simp only [RCLike.normSq_to_complex, ← Complex.sq_norm, sq_norm_mul_add_mul_I,
+    Complex.norm_conj, RCLike.re_to_complex, Complex.ofReal_re] at h
+  exact h
 
 /-- **The Sivers bound**, `‖κ‖ |f_{1T}^⊥| ≤ f₁`, that is `(|k_T| / M) |f_{1T}^⊥| ≤ f₁`. -/
 theorem norm_mul_abs_f1Tperp_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :
-    ‖κ‖ * |D.f1Tperp| ≤ D.f1 :=
-  mul_abs_le_of_sq_mul_sq_add_sq_le (y := D.g1T) (g := D.g1L) (norm_nonneg κ) (f1_nonneg hD)
-    (by rw [add_comm]; exact sq_norm_mul_g1T_sq_add_f1Tperp_sq_le hD)
+    ‖κ‖ * |D.f1Tperp| ≤ D.f1 := by
+  have h := hD.two_mul_norm_apply_le 0 2
+  rw [spinDensityMatrix_apply_zero_two, spinDensityMatrix_apply_zero_zero,
+    spinDensityMatrix_apply_two_two] at h
+  simp only [RCLike.re_to_complex, Complex.ofReal_re] at h
+  have him : |D.f1Tperp| ≤ ‖((D.g1T : ℝ) : ℂ) + D.f1Tperp * I‖ := by
+    simpa using Complex.abs_im_le_norm (((D.g1T : ℝ) : ℂ) + D.f1Tperp * I)
+  calc ‖κ‖ * |D.f1Tperp|
+      ≤ ‖κ‖ * ‖((D.g1T : ℝ) : ℂ) + D.f1Tperp * I‖ :=
+        mul_le_mul_of_nonneg_left him (norm_nonneg κ)
+    _ = ‖κ * (((D.g1T : ℝ) : ℂ) + D.f1Tperp * I)‖ := (norm_mul _ _).symm
+    _ ≤ D.f1 := by linarith
 
 /-- **The Boer-Mulders bound**, `‖κ‖ |h₁^⊥| ≤ f₁`, that is `(|k_T| / M) |h₁^⊥| ≤ f₁`. -/
 theorem norm_mul_abs_h1perp_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :
-    ‖κ‖ * |D.h1perp| ≤ D.f1 :=
-  mul_abs_le_of_sq_mul_sq_add_sq_le (y := D.h1Lperp) (g := D.g1L) (norm_nonneg κ) (f1_nonneg hD)
-    (by rw [add_comm]; exact sq_norm_mul_h1Lperp_sq_add_h1perp_sq_le hD)
+    ‖κ‖ * |D.h1perp| ≤ D.f1 := by
+  have h := hD.two_mul_norm_apply_le 1 0
+  rw [spinDensityMatrix_apply_one_zero, spinDensityMatrix_apply_one_one,
+    spinDensityMatrix_apply_zero_zero] at h
+  simp only [RCLike.re_to_complex, Complex.ofReal_re] at h
+  have him : |D.h1perp| ≤ ‖((D.h1Lperp : ℝ) : ℂ) - D.h1perp * I‖ := by
+    simpa using Complex.abs_im_le_norm (((D.h1Lperp : ℝ) : ℂ) - D.h1perp * I)
+  calc ‖κ‖ * |D.h1perp|
+      ≤ ‖κ‖ * ‖((D.h1Lperp : ℝ) : ℂ) - D.h1perp * I‖ :=
+        mul_le_mul_of_nonneg_left him (norm_nonneg κ)
+    _ = ‖κ * (((D.h1Lperp : ℝ) : ℂ) - D.h1perp * I)‖ := (norm_mul _ _).symm
+    _ ≤ D.f1 := by linarith
 
 /-- The bound `‖κ‖ |g_{1T}| ≤ f₁` on the worm-gear function `g_{1T}`. -/
 theorem norm_mul_abs_g1T_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :
-    ‖κ‖ * |D.g1T| ≤ D.f1 :=
-  mul_abs_le_of_sq_mul_sq_add_sq_le (norm_nonneg κ) (f1_nonneg hD)
-    (sq_norm_mul_g1T_sq_add_f1Tperp_sq_le hD)
+    ‖κ‖ * |D.g1T| ≤ D.f1 := by
+  have h := hD.two_mul_norm_apply_le 0 2
+  rw [spinDensityMatrix_apply_zero_two, spinDensityMatrix_apply_zero_zero,
+    spinDensityMatrix_apply_two_two] at h
+  simp only [RCLike.re_to_complex, Complex.ofReal_re] at h
+  have hre : |D.g1T| ≤ ‖((D.g1T : ℝ) : ℂ) + D.f1Tperp * I‖ := by
+    simpa using Complex.abs_re_le_norm (((D.g1T : ℝ) : ℂ) + D.f1Tperp * I)
+  calc ‖κ‖ * |D.g1T|
+      ≤ ‖κ‖ * ‖((D.g1T : ℝ) : ℂ) + D.f1Tperp * I‖ :=
+        mul_le_mul_of_nonneg_left hre (norm_nonneg κ)
+    _ = ‖κ * (((D.g1T : ℝ) : ℂ) + D.f1Tperp * I)‖ := (norm_mul _ _).symm
+    _ ≤ D.f1 := by linarith
 
 /-- The bound `‖κ‖ |h_{1L}^⊥| ≤ f₁` on the worm-gear function `h_{1L}^⊥`. -/
 theorem norm_mul_abs_h1Lperp_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :
-    ‖κ‖ * |D.h1Lperp| ≤ D.f1 :=
-  mul_abs_le_of_sq_mul_sq_add_sq_le (norm_nonneg κ) (f1_nonneg hD)
-    (sq_norm_mul_h1Lperp_sq_add_h1perp_sq_le hD)
+    ‖κ‖ * |D.h1Lperp| ≤ D.f1 := by
+  have h := hD.two_mul_norm_apply_le 1 0
+  rw [spinDensityMatrix_apply_one_zero, spinDensityMatrix_apply_one_one,
+    spinDensityMatrix_apply_zero_zero] at h
+  simp only [RCLike.re_to_complex, Complex.ofReal_re] at h
+  have hre : |D.h1Lperp| ≤ ‖((D.h1Lperp : ℝ) : ℂ) - D.h1perp * I‖ := by
+    simpa using Complex.abs_re_le_norm (((D.h1Lperp : ℝ) : ℂ) - D.h1perp * I)
+  calc ‖κ‖ * |D.h1Lperp|
+      ≤ ‖κ‖ * ‖((D.h1Lperp : ℝ) : ℂ) - D.h1perp * I‖ :=
+        mul_le_mul_of_nonneg_left hre (norm_nonneg κ)
+    _ = ‖κ * (((D.h1Lperp : ℝ) : ℂ) - D.h1perp * I)‖ := (norm_mul _ _).symm
+    _ ≤ D.f1 := by linarith
 
 end Bounds
 
