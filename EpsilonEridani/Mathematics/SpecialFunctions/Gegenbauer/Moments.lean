@@ -165,13 +165,6 @@ theorem integral_pow_mul_gegenbauerThreeHalves_of_odd {k n : ℕ} (h : Odd (n + 
 
 /-! ### The closed form -/
 
-/-- `(2j + 1)! = (2j + 1)‼ 2ʲ j!`, the odd factors of `(2j + 1)!` times its even ones. -/
-private theorem natCast_factorial_two_mul_add_one (j : ℕ) :
-    ((2 * j + 1)! : ℝ) = (2 * j + 1)‼ * (2 ^ j * j !) := by
-  rw [Nat.factorial_eq_mul_doubleFactorial, Nat.doubleFactorial_two_mul]
-  push_cast
-  ring
-
 /-- **The moments of the Gegenbauer polynomials of index `3/2`.** For all `n` and `j`,
 `∫₋₁¹ x^{n+2j} C_n^{(3/2)}(x) (1 - x²) dx = 2 (n + 1) (n + 2) (n + 2j)! / (2ʲ j! (2n + 2j + 3)‼)`.
 Together with `integral_pow_mul_gegenbauerThreeHalves_of_lt` and
@@ -181,9 +174,10 @@ theorem integral_pow_mul_gegenbauerThreeHalves : ∀ n j : ℕ,
     ∫ x, x ^ (n + 2 * j) * (gegenbauerThreeHalves ℝ n).eval x ∂gegenbauerThreeHalvesMeasure =
       2 * ((n : ℝ) + 1) * (n + 2) * (n + 2 * j)! / (2 ^ j * j ! * (2 * n + 2 * j + 3)‼)
   | 0, j => by
-    -- the moments of the weight, with `(2j + 1)! = (2j + 1)‼ 2ʲ j!`
-    have hd := natCast_factorial_two_mul_add_one j
-    rw [Nat.factorial_succ] at hd
+    -- the moments of the weight, with `(2j + 1)! = (2j + 1)‼ (2j)‼ = (2j + 1)‼ 2ʲ j!`
+    have hd := Nat.factorial_eq_mul_doubleFactorial (2 * j)
+    rw [Nat.doubleFactorial_two_mul, Nat.factorial_succ] at hd
+    replace hd := congrArg (Nat.cast : ℕ → ℝ) hd
     simp only [gegenbauerThreeHalves_zero, eval_one, mul_one, zero_add, Nat.cast_zero, mul_zero,
       integral_pow_gegenbauerThreeHalvesMeasure, even_two_mul, ite_true,
       Nat.doubleFactorial_add_two]
@@ -198,7 +192,7 @@ theorem integral_pow_mul_gegenbauerThreeHalves : ∀ n j : ℕ,
       ring
     simp only [hm, integral_const_mul, integral_pow_gegenbauerThreeHalvesMeasure,
       show Even (2 * j + 2) from (even_two_mul j).add even_two, ite_true]
-    rw [add_comm 1, natCast_factorial_two_mul_add_one,
+    rw [Nat.add_comm 1 (2 * j), Nat.factorial_eq_mul_doubleFactorial, Nat.doubleFactorial_two_mul,
       show 2 * 1 + 2 * j + 3 = 2 * j + 1 + 2 + 2 by ring, Nat.doubleFactorial_add_two,
       Nat.doubleFactorial_add_two]
     push_cast
