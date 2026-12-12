@@ -33,6 +33,8 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
 * `RadiativeEvent.hardKinematics`, `RadiativeEvent.trueInvariants`: the kinematics of the hard
   scattering, whose lepton enters with `k - ℓ` after initial-state emission and leaves with
   `k' + ℓ` after final-state emission, and its invariants.
+* `RadiativeEvent.addSMul`: the event `e + t δ`, for events `e` and `δ` and a real `t`, so that
+  `t ↦ e.addSMul δ t` is a line of radiative events through `e`.
 
 ## Main statements
 
@@ -223,6 +225,13 @@ theorem trueInvariants_y_eq_div_leptonIn (g : Bilin V) (l : EmissionLine) :
     (e.trueInvariants g l).y = g e.p (e.pX - e.p) / g e.p (e.leptonIn l) := by
   rw [trueInvariants_y, DisKinematics.yInel_def, hardKinematics_p, hardKinematics_q,
     hardKinematics_k, trueMomentumTransfer_def]
+
+/-- The true inelasticity is that of the true momentum transfer `p_X - p` from the lepton
+`leptonIn l` entering the hard scattering. -/
+theorem trueInvariants_y_eq_ofTransfer_y (g : Bilin V) (l : EmissionLine) :
+    (e.trueInvariants g l).y =
+      (ReconstructedInvariants.ofTransfer g (e.leptonIn l) e.p (e.pX - e.p)).y := by
+  rw [ReconstructedInvariants.ofTransfer_y, trueInvariants_y_eq_div_leptonIn]
 
 /-! ### The hadronic method -/
 
@@ -597,6 +606,101 @@ theorem electronMethod_Q2_of_collinear_finalState_of_apply_kPrime_self_eq_zero (
     apply_leptonOut_self_eq_zero_of_collinear_finalState g hk' hcol hz, mul_zero, add_zero]
 
 end FinalState
+
+/-! ### Lines of events -/
+
+section Lines
+
+/-- The event `e + t δ`: every momentum of `e` displaced by `t` times the corresponding momentum
+of `δ`. It conserves momentum because `e` and `δ` do. For a Born event `e` (`e.photon = 0`) it
+carries the photon `t δ.photon`, so that `t ↦ e.addSMul δ t` is a line of radiative events
+through `e` along which the shift of a reconstruction method is expanded. Its body is not
+exposed outside this module; the projections `addSMul_k`, `addSMul_p`, `addSMul_kPrime`,
+`addSMul_photon` and `addSMul_pX` characterize it. -/
+@[no_expose] def addSMul (e δ : RadiativeEvent V) (t : ℝ) : RadiativeEvent V where
+  k := e.k + t • δ.k
+  p := e.p + t • δ.p
+  kPrime := e.kPrime + t • δ.kPrime
+  photon := e.photon + t • δ.photon
+  pX := e.pX + t • δ.pX
+  conservation := by
+    linear_combination (norm := module) e.conservation + t • δ.conservation
+
+variable (δ : RadiativeEvent V)
+
+/-- The incoming lepton of `e + t δ`. -/
+@[simp] theorem addSMul_k (t : ℝ) : (e.addSMul δ t).k = e.k + t • δ.k := (rfl)
+
+/-- The target of `e + t δ`. -/
+@[simp] theorem addSMul_p (t : ℝ) : (e.addSMul δ t).p = e.p + t • δ.p := (rfl)
+
+/-- The scattered lepton of `e + t δ`. -/
+@[simp] theorem addSMul_kPrime (t : ℝ) : (e.addSMul δ t).kPrime = e.kPrime + t • δ.kPrime := (rfl)
+
+/-- The photon of `e + t δ`. -/
+@[simp] theorem addSMul_photon (t : ℝ) : (e.addSMul δ t).photon = e.photon + t • δ.photon := (rfl)
+
+/-- The hadronic final state of `e + t δ`. -/
+@[simp] theorem addSMul_pX (t : ℝ) : (e.addSMul δ t).pX = e.pX + t • δ.pX := (rfl)
+
+/-- The line of events through `e` passes through `e` at `t = 0`. -/
+@[simp] theorem addSMul_zero : e.addSMul δ 0 = e := by
+  ext <;> simp
+
+/-- The lepton entering the hard scattering moves along the line with the events. -/
+@[simp] theorem leptonIn_addSMul (l : EmissionLine) (t : ℝ) :
+    (e.addSMul δ t).leptonIn l = e.leptonIn l + t • δ.leptonIn l := by
+  cases l
+  · simp only [leptonIn_initialState, addSMul_k, addSMul_photon]
+    module
+  · simp only [leptonIn_finalState, addSMul_k]
+
+/-- The momentum transferred to the hadrons moves along the line with the events. -/
+theorem addSMul_pX_sub_p (t : ℝ) :
+    (e.addSMul δ t).pX - (e.addSMul δ t).p = e.pX - e.p + t • (δ.pX - δ.p) := by
+  simp only [addSMul_pX, addSMul_p]
+  module
+
+/-- Along a line of events, the lepton momentum transfer `k - k'` is the hadronic one `p_X - p`
+plus the photon, each displaced by `t` times the corresponding momentum of `δ`. -/
+theorem addSMul_k_sub_kPrime (t : ℝ) :
+    (e.addSMul δ t).k - (e.addSMul δ t).kPrime =
+      e.pX - e.p + e.photon + t • (δ.pX - δ.p + δ.photon) := by
+  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, δ.pX_sub_p_eq_k_sub_kPrime_sub_photon, addSMul_k,
+    addSMul_kPrime]
+  module
+
+/-- Along a line of events, the true Bjorken variable is that of the true momentum transfer
+`p_X - p` moved along `δ.pX - δ.p`, from the beam lepton `k` moved along `δ.k`: the `x` of a
+momentum transfer does not depend on the lepton, so this is
+`hadronicMethod_x_eq_trueInvariants_x` along the line. -/
+theorem trueInvariants_x_addSMul (g : Bilin V) (l : EmissionLine) (t : ℝ) :
+    ((e.addSMul δ t).trueInvariants g l).x =
+      (ReconstructedInvariants.ofTransfer g (e.k + t • δ.k) (e.p + t • δ.p)
+        (e.pX - e.p + t • (δ.pX - δ.p))).x := by
+  rw [← hadronicMethod_x_eq_trueInvariants_x _ g l, hadronicMethod_eq_ofTransfer, addSMul_k,
+    addSMul_pX_sub_p, addSMul_p]
+
+/-- Along a line of events, the true virtuality is that of the true momentum transfer
+`p_X - p` moved along `δ.pX - δ.p`, from the beam lepton `k` moved along `δ.k`: the `Q²` of a
+momentum transfer does not depend on the lepton, so this is
+`hadronicMethod_Q2_eq_trueInvariants_Q2` along the line. -/
+theorem trueInvariants_Q2_addSMul (g : Bilin V) (l : EmissionLine) (t : ℝ) :
+    ((e.addSMul δ t).trueInvariants g l).Q2 =
+      (ReconstructedInvariants.ofTransfer g (e.k + t • δ.k) (e.p + t • δ.p)
+        (e.pX - e.p + t • (δ.pX - δ.p))).Q2 := by
+  rw [← hadronicMethod_Q2_eq_trueInvariants_Q2 _ g l, hadronicMethod_eq_ofTransfer, addSMul_k,
+    addSMul_pX_sub_p, addSMul_p]
+
+/-- Along a line of events, the true inelasticity is that of the true momentum transfer
+`p_X - p` moved along `δ.pX - δ.p`, from the lepton `leptonIn l` moved along `δ.leptonIn l`. -/
+theorem trueInvariants_y_addSMul (g : Bilin V) (l : EmissionLine) (t : ℝ) :
+    ((e.addSMul δ t).trueInvariants g l).y =
+      (ReconstructedInvariants.ofTransfer g (e.leptonIn l + t • δ.leptonIn l) (e.p + t • δ.p)
+        (e.pX - e.p + t • (δ.pX - δ.p))).y := by
+  rw [trueInvariants_y_eq_ofTransfer_y, leptonIn_addSMul, addSMul_pX_sub_p, addSMul_p]
+
+end Lines
 
 end RadiativeEvent
 
