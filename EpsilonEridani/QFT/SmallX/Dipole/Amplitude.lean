@@ -74,11 +74,14 @@ dipole amplitude and its unitarity bound.
 - `SmallX.IsAdmissible.apply_comm`: an admissible amplitude is symmetric in its endpoints.
 - `SmallX.IsAdmissible.mem_Icc`: the unitarity bound `N x y ∈ [0, 1]`, whose lower half is
   derived and whose upper half is the `le_one` field of admissibility.
+- `SmallX.convex_setOf_isAdmissible` and `SmallX.isClosed_setOf_isAdmissible`: the admissible
+  amplitudes form a convex set, closed for pointwise convergence.
 - `SmallX.dipoleSMatrix_blackDisc_eq_one` and `SmallX.dipoleSMatrix_golecBiernatWusthoff`: the
   S-matrix of the black disc is the identity kernel, and that of the Golec-Biernat-Wüsthoff
   amplitude is a Gaussian kernel.
-- `SmallX.isAdmissible_blackDisc` and `SmallX.isAdmissible_golecBiernatWusthoff`: the black disc
-  and the Golec-Biernat-Wüsthoff amplitude are admissible.
+- `SmallX.isAdmissible_blackDisc`, `SmallX.isAdmissible_golecBiernatWusthoff` and
+  `SmallX.isAdmissible_zero`: the black disc, the Golec-Biernat-Wüsthoff amplitude and the zero
+  amplitude are admissible.
 -/
 
 public section
@@ -171,6 +174,42 @@ theorem mem_Icc (hN : IsAdmissible N) (x y : EuclideanSpace ℝ (Fin 2)) :
 
 end IsAdmissible
 
+/-- The admissible amplitudes form a convex set: a mixture `a N + b M` of two admissible
+amplitudes, with `a, b ≥ 0` and `a + b = 1`, has S-matrix `a (1 - N) + b (1 - M)`, a non-negative
+combination of positive-semidefinite kernels. Physically, a statistical mixture of two targets
+is a target. -/
+theorem convex_setOf_isAdmissible : Convex ℝ {N | IsAdmissible N} := by
+  intro N hN M hM a b ha hb hab
+  refine ⟨fun x => by simp [hN.apply_self x, hM.apply_self x], ?_, fun x y => ?_⟩
+  · have h : dipoleSMatrix (a • N + b • M) = a • dipoleSMatrix N + b • dipoleSMatrix M := by
+      ext x y
+      simp only [dipoleSMatrix_apply, Matrix.add_apply, Matrix.smul_apply, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul]
+      linear_combination -hab
+    rw [h]
+    exact (hN.posSemidef_dipoleSMatrix.smul ha).add (hM.posSemidef_dipoleSMatrix.smul hb)
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    linarith [mul_le_mul_of_nonneg_left (hN.le_one x y) ha,
+      mul_le_mul_of_nonneg_left (hM.le_one x y) hb]
+
+/-- The admissible amplitudes form a closed set for the topology of pointwise convergence:
+colour transparency, positive semidefiniteness of the S-matrix and the bound `N x y ≤ 1` are each
+preserved by pointwise limits. -/
+theorem isClosed_setOf_isAdmissible : IsClosed {N | IsAdmissible N} := by
+  have h : {N | IsAdmissible N} = (⋂ x, {N | N x x = 0}) ∩
+      (dipoleSMatrix ⁻¹' {S | S.PosSemidef}) ∩ ⋂ x, ⋂ y, {N | N x y ≤ 1} := by
+    ext N
+    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, Set.mem_preimage]
+    exact ⟨fun hN => ⟨⟨hN.1, hN.2⟩, hN.3⟩, fun ⟨⟨h₁, h₂⟩, h₃⟩ => ⟨h₁, h₂, h₃⟩⟩
+  have hS : Continuous (dipoleSMatrix (α := EuclideanSpace ℝ (Fin 2))) :=
+    continuous_pi fun x => continuous_pi fun y => by
+      simp only [dipoleSMatrix_apply]
+      fun_prop
+  rw [h]
+  exact ((isClosed_iInter fun x => isClosed_eq (by fun_prop) continuous_const).inter
+    (isClosed_setOfPred_posSemidef.preimage hS)).inter
+    (isClosed_iInter fun x => isClosed_iInter fun y => isClosed_le (by fun_prop) continuous_const)
+
 /-- The **black disc** dipole amplitude: the dipole scatters maximally, `N x y = 1`, for every
 nonzero dipole size, and is colour transparent. Its S-matrix is the identity kernel.
 
@@ -246,6 +285,16 @@ theorem isAdmissible_golecBiernatWusthoff (Qs : ℝ) :
     exact posSemidef_rexp_neg_mul_sq_norm (c := Qs ^ 2 / 4) (by positivity)
   · rw [golecBiernatWusthoff_def]
     linarith [Real.exp_pos (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2))]
+
+/-- At vanishing saturation scale the Golec-Biernat-Wüsthoff amplitude is the zero amplitude: the
+target is completely transparent. -/
+@[simp] lemma golecBiernatWusthoff_zero : golecBiernatWusthoff 0 = 0 := by
+  funext x y
+  simp [golecBiernatWusthoff_def]
+
+/-- The zero amplitude, describing a completely transparent target, is admissible. -/
+theorem isAdmissible_zero : IsAdmissible 0 := by
+  simpa using isAdmissible_golecBiernatWusthoff 0
 
 end SmallX
 end QFT
