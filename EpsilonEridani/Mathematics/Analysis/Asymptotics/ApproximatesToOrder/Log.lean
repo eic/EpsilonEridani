@@ -5,10 +5,9 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.Asymptotics.ApproximatesToOrder.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import EpsilonEridani.Mathematics.Analysis.Asymptotics.TruncatedExpansion
-import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.Asymptotics.Defs
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
 
 /-!
 # Approximations to a given order up to powers of a logarithm
@@ -20,10 +19,11 @@ be accurate to order `λ ^ n` can fail by exactly such a logarithm. This module 
 `ApproximatesToOrder` accordingly.
 
 `ApproximatesToOrderLog W Wapp n m` states that `W λ - Wapp λ = O(λ ^ n |log λ| ^ m)` as
-`λ → 0⁺`. The gauge functions `λ ^ n |log λ| ^ m` are ordered lexicographically near `0⁺`: a
-higher power of `λ` beats every power of the logarithm, and at a fixed power of `λ` a lower
-power of `|log λ|` is smaller. Everything below is a consequence of that ordering, which is
-proved first.
+`λ → 0⁺`. The gauge functions `λ ^ n |log λ| ^ m` are ordered lexicographically near `0⁺`
+(`Asymptotics.isLittleO_pow_mul_abs_log_pow`): a higher power of `λ` beats every power of the
+logarithm, and at a fixed power of `λ` a lower power of `|log λ|` is smaller. Everything below is
+a consequence of that ordering. The case `m = 0` is `ApproximatesToOrder`, whose API is derived
+from this one.
 
 ## Main definitions
 
@@ -32,20 +32,18 @@ proved first.
 
 ## Main results
 
-* `isLittleO_pow_mul_abs_log_pow`: `λ ^ n' |log λ| ^ m' = o(λ ^ n |log λ| ^ m)` as `λ → 0⁺`
-  whenever `n < n'`, or `n = n'` and `m' < m`.
-* `approximatesToOrderLog_zero`: with no logarithm the relation is `ApproximatesToOrder`.
+* `ApproximatesToOrderLog.refl`, `ApproximatesToOrderLog.symm`, `ApproximatesToOrderLog.trans`:
+  the relation at fixed indices is reflexive, symmetric and transitive, and
+  `ApproximatesToOrderLog.congr_sub` depends on the two functions only through their difference.
 * `ApproximatesToOrderLog.mono`, `ApproximatesToOrderLog.mono_of_lt`: the relation weakens as the
   power of `λ` decreases and as the power of the logarithm increases, and a strict decrease of the
   power of `λ` absorbs any power of the logarithm.
-* `ApproximatesToOrderLog.approximatesToOrder`: an approximation to order `λ ^ (n + 1)` up to
-  logarithms is accurate to order `λ ^ n`.
 * `ApproximatesToOrderLog.add`, `ApproximatesToOrderLog.mul_left`: closure under sums and under
   multiplication by a function bounded by a power of `|log λ|`, which raises the power of the
   logarithm by that amount.
 * `ApproximatesToOrderLog.coeff_unique`: the coefficient of `λ ^ n |log λ| ^ m` in an expansion
-  whose remainder is of strictly smaller order is unique, extending
-  `ApproximatesToOrder.coeff_unique`.
+  whose remainder is of strictly smaller order is unique; `ApproximatesToOrder.coeff_unique` is
+  the case `m = m' = 0`, `n' = n + 1`.
 * `ApproximatesToOrderLog.not_of_coeff_ne_zero`: a nonvanishing such coefficient is detectable;
   `not_approximatesToOrderLog_pow_mul_abs_log_pow_succ` shows in particular that the power of the
   logarithm is not decoration: `λ ^ n |log λ| ^ (m + 1)` is not `O(λ ^ n |log λ| ^ m)`.
@@ -61,62 +59,6 @@ public section
 open Filter Topology Asymptotics Real
 
 namespace EpsilonEridani
-
-/-! ### The gauge functions `λ ^ n |log λ| ^ m` near `0⁺` -/
-
-/-- `|log x|` tends to infinity as `x → 0⁺`. -/
-theorem tendsto_abs_log_nhdsGT_zero : Tendsto (fun x : ℝ => |log x|) (𝓝[>] 0) atTop :=
-  tendsto_abs_atBot_atTop.comp tendsto_log_nhdsGT_zero
-
-/-- At a fixed power of `x`, fewer powers of the logarithm are asymptotically smaller as `x → 0⁺`:
-`x ^ n |log x| ^ m' = o(x ^ n |log x| ^ m)` for `m' < m`. -/
-theorem isLittleO_pow_mul_abs_log_pow_of_lt_right (n : ℕ) {m m' : ℕ} (hm : m' < m) :
-    (fun x : ℝ => x ^ n * |log x| ^ m') =o[𝓝[>] 0] fun x => x ^ n * |log x| ^ m :=
-  (isBigO_refl (fun x : ℝ => x ^ n) _).mul_isLittleO
-    ((isLittleO_pow_pow_atTop_of_lt hm).comp_tendsto tendsto_abs_log_nhdsGT_zero)
-
-/-- The gauge functions are monotone near `0⁺`: `x ^ n' |log x| ^ m = O(x ^ n |log x| ^ m')` when
-`n ≤ n'` and `m ≤ m'`. -/
-theorem isBigO_pow_mul_abs_log_pow {n n' m m' : ℕ} (hn : n ≤ n') (hm : m ≤ m') :
-    (fun x : ℝ => x ^ n' * |log x| ^ m) =O[𝓝[>] 0] fun x => x ^ n * |log x| ^ m' := by
-  refine ((isBigO_pow_pow hn).mono nhdsWithin_le_nhds).mul ?_
-  rcases hm.eq_or_lt with rfl | hm
-  · exact isBigO_refl _ _
-  · exact (isLittleO_pow_pow_atTop_of_lt hm).isBigO.comp_tendsto tendsto_abs_log_nhdsGT_zero
-
-/-- A higher power of `x` beats every power of the logarithm as `x → 0⁺`:
-`x ^ n' |log x| ^ m' = o(x ^ n |log x| ^ m)` for `n < n'`, whatever `m` and `m'` are. -/
-theorem isLittleO_pow_mul_abs_log_pow_of_lt_left {n n' : ℕ} (hn : n < n') (m m' : ℕ) :
-    (fun x : ℝ => x ^ n' * |log x| ^ m') =o[𝓝[>] 0] fun x => x ^ n * |log x| ^ m := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hn
-  -- `x |log x| ^ m' → 0`, from Mathlib's `|log x| ^ m' = o(x⁻¹)`.
-  have hlog : (fun x : ℝ => x * |log x| ^ m') =o[𝓝[>] 0] fun _ => (1 : ℝ) := by
-    refine ((isBigO_refl (fun x : ℝ => x) _).mul_isLittleO
-      (isLittleO_abs_log_rpow_rpow_nhdsGT_zero (m' : ℝ) (s := -1) (by norm_num))).congr' ?_ ?_
-    · exact Eventually.of_forall fun x => by simp [rpow_natCast]
-    · filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-      rw [rpow_neg_one, mul_inv_cancel₀ hx.ne']
-  -- The remaining power `x ^ k`, `n' = n + k + 1`, is bounded near `0`.
-  have hpow : (fun x : ℝ => x ^ k) =O[𝓝[>] 0] fun _ => (1 : ℝ) :=
-    ((continuous_pow _).tendsto' 0 _ rfl).isBigO_one ℝ |>.mono nhdsWithin_le_nhds
-  have hsmall := (isBigO_pow_mul_abs_log_pow (n := n) le_rfl (Nat.zero_le m)).mul_isLittleO
-    (hpow.mul_isLittleO hlog)
-  exact hsmall.congr (fun x => by ring) fun x => by simp
-
-/-- **The gauge functions are ordered lexicographically near `0⁺`.**
-`x ^ n' |log x| ^ m' = o(x ^ n |log x| ^ m)` whenever `n < n'`, or `n = n'` and `m' < m`. -/
-theorem isLittleO_pow_mul_abs_log_pow {n n' m m' : ℕ} (h : n < n' ∨ n = n' ∧ m' < m) :
-    (fun x : ℝ => x ^ n' * |log x| ^ m') =o[𝓝[>] 0] fun x => x ^ n * |log x| ^ m := by
-  rcases h with hn | ⟨rfl, hm⟩
-  · exact isLittleO_pow_mul_abs_log_pow_of_lt_left hn m m'
-  · exact isLittleO_pow_mul_abs_log_pow_of_lt_right n hm
-
-/-- The gauge functions do not vanish near `0⁺`. -/
-theorem eventually_pow_mul_abs_log_pow_ne_zero (n m : ℕ) :
-    ∀ᶠ x : ℝ in 𝓝[>] 0, x ^ n * |log x| ^ m ≠ 0 := by
-  filter_upwards [self_mem_nhdsWithin, tendsto_abs_log_nhdsGT_zero.eventually_ge_atTop 1]
-    with x (hx : 0 < x) hlog
-  positivity
 
 /-! ### The relation -/
 
@@ -134,12 +76,6 @@ theorem approximatesToOrderLog_def :
       (fun lam => W lam - Wapp lam) =O[𝓝[>] 0] fun lam => lam ^ n * |log lam| ^ m :=
   Iff.rfl
 
-/-- With no power of the logarithm, `ApproximatesToOrderLog` is `ApproximatesToOrder`. -/
-@[simp]
-theorem approximatesToOrderLog_zero :
-    ApproximatesToOrderLog W Wapp n 0 ↔ ApproximatesToOrder W Wapp n := by
-  simp only [approximatesToOrderLog_def, approximatesToOrder_def, pow_zero, mul_one]
-
 namespace ApproximatesToOrderLog
 
 /-- Every function approximates itself to every order. -/
@@ -154,12 +90,12 @@ theorem congr_sub {W' Wapp' : ℝ → ℝ} (h : ApproximatesToOrderLog W Wapp n 
 
 /-- The relation is symmetric in the two functions. -/
 theorem symm (h : ApproximatesToOrderLog W Wapp n m) : ApproximatesToOrderLog Wapp W n m :=
-  h.neg_left.congr_left fun lam => neg_sub (W lam) (Wapp lam)
+  (IsBigO.neg_left h).congr_left fun lam => neg_sub (W lam) (Wapp lam)
 
 /-- The relation to a fixed order is transitive. -/
 theorem trans (h₁₂ : ApproximatesToOrderLog W₁ W₂ n m) (h₂₃ : ApproximatesToOrderLog W₂ W₃ n m) :
     ApproximatesToOrderLog W₁ W₃ n m :=
-  (h₁₂.add h₂₃).congr_left fun _ => sub_add_sub_cancel _ _ _
+  (IsBigO.add h₁₂ h₂₃).congr_left fun _ => sub_add_sub_cancel _ _ _
 
 /-- **Closure under sums.** Approximations to the same order add. -/
 theorem add (h₁ : ApproximatesToOrderLog W₁ V₁ n m) (h₂ : ApproximatesToOrderLog W₂ V₂ n m) :
@@ -187,18 +123,13 @@ theorem mono_of_lt (h : ApproximatesToOrderLog W Wapp n m) (hn : n' < n) (m' : �
     ApproximatesToOrderLog W Wapp n' m' :=
   IsBigO.trans h (isLittleO_pow_mul_abs_log_pow_of_lt_left hn m' m).isBigO
 
-/-- An approximation to order `λ ^ (n + 1)` up to logarithms is accurate to order `λ ^ n`. -/
-theorem approximatesToOrder (h : ApproximatesToOrderLog W Wapp (n + 1) m) :
-    ApproximatesToOrder W Wapp n :=
-  approximatesToOrderLog_zero.1 (h.mono_of_lt n.lt_succ_self 0)
-
 /-! ### Uniqueness of the coefficient of `λ ^ n |log λ| ^ m` -/
 
 /-- **The coefficient of `λ ^ n |log λ| ^ m` is unique.** If two coefficients each give an
 approximation whose remainder `O(λ ^ n' |log λ| ^ m')` is of strictly smaller order than
 `λ ^ n |log λ| ^ m` (that is, `n < n'`, or `n = n'` and `m' < m`), they are equal.
 
-With `m = 0`, `n' = n + 1` and `m' = 0` this recovers `ApproximatesToOrder.coeff_unique`. -/
+With `m = 0`, `n' = n + 1` and `m' = 0` this is `ApproximatesToOrder.coeff_unique`. -/
 theorem coeff_unique {Wlp : ℝ → ℝ} {c₁ c₂ : ℝ} (hlt : n < n' ∨ n = n' ∧ m' < m)
     (h₁ : ApproximatesToOrderLog W (fun lam => Wlp lam + c₁ * (lam ^ n * |log lam| ^ m)) n' m')
     (h₂ : ApproximatesToOrderLog W (fun lam => Wlp lam + c₂ * (lam ^ n * |log lam| ^ m)) n' m') :
