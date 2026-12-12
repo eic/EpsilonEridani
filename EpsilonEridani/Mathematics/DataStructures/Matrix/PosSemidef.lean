@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 
 
 /-!
-# Entrywise bounds and real/complex transfer for positive-semidefinite matrices
+# Entrywise bounds, real/complex transfer and block criteria for positive-semidefinite matrices
 
 This file proves entrywise bounds for positive-semidefinite matrices and transfers positive
 semidefiniteness from a matrix over `RCLike 𝕜` to its entrywise real part, and between a real
@@ -86,10 +86,15 @@ The arithmetic-mean bound is stated over `RCLike 𝕜` because a genuinely compl
 needs it: the off-diagonal entries of a spin density matrix carry the vector polarization in
 their imaginary parts.
 
-These lemmas are stated for a general index type rather than for `Fin n`, and are candidates
-for upstreaming: the `RCLike` lemmas (`re_apply_self_nonneg`, `two_mul_norm_apply_le`, the
-quadratic-form identities, `map_re`, `posSemidef_map_ofReal_iff`) and their real specialisations
-`sq_apply_le` and `two_mul_abs_apply_le` to `Mathlib/Analysis/Matrix/PosDef.lean`, and the
+These lemmas are stated for a general index type rather than for `Fin n`, with one exception:
+the `2 × 2` criterion `posSemidef_fin_two_iff` is specific to `Fin 2`. All of them are
+candidates for upstreaming: the `RCLike` lemmas (`re_apply_self_nonneg`, `two_mul_norm_apply_le`,
+the quadratic-form identities, `map_re`, `posSemidef_map_ofReal_iff`,
+`posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`) and the real specialisations
+`sq_apply_le` and `two_mul_abs_apply_le` to `Mathlib/Analysis/Matrix/PosDef.lean`;
+`posSemidef_fin_two_iff` to `TauCeti/Analysis/Matrix/PosSemidef/FinTwo.lean`, beside the
+real-off-diagonal `Matrix.posSemidef_fin_two_ofReal_iff` it extends and the
+`IsHermitian.posSemidef_iff_trace_nonneg_and_det_nonneg` criterion its proof uses; and the
 ring-level lemmas (`of_submatrix_dotProduct_mulVec_nonneg`, `apply_self_le_trace`,
 `posSemidef_single_self_iff`) to `Mathlib/LinearAlgebra/Matrix/PosDef.lean`.
 -/
