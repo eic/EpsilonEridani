@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.Moments.SampleMean
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.PiExtensions
+import TauCeti.Analysis.InnerProductSpace.L2.Pi
 
 /-!
 # Coherent and incoherent diffraction off a nucleus of independent nucleons
@@ -271,7 +272,7 @@ theorem incoherentCrossSection_pi_one_sub_prod (ha : ∀ i, MemLp (a i) 2 (μ i)
       ∏ i, totalDiffractiveCrossSection (μ i) (fun x ↦ 1 - a i x) -
         ∏ i, coherentCrossSection (μ i) (fun x ↦ 1 - a i x) := by
   rw [incoherentCrossSection_const_sub
-    (memLp_two_pi_prod (f := fun i x ↦ 1 - a i x) fun i ↦ (memLp_const 1).sub (ha i))]
+    (TauCeti.memLp_pi_prod (f := fun i x ↦ 1 - a i x) fun i ↦ (memLp_const 1).sub (ha i))]
   exact incoherentCrossSection_pi_prod fun i x ↦ 1 - a i x
 
 end Heterogeneous
