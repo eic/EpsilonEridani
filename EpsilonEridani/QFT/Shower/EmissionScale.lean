@@ -57,7 +57,9 @@ below `T`). For a constant kernel of rate `r` this is `u ↦ T + log u / r`
 
 The veto algorithm samples this same law through an overestimating kernel whose inverse is
 available. The identity that makes it unbiased is proved in `EpsilonEridani.QFT.Shower.Sudakov`,
-and the law of its output is identified with `emissionLaw` in `EpsilonEridani.QFT.Shower.Veto`.
+and `EpsilonEridani.QFT.Shower.Veto` identifies the law of its kernel-composition model, for
+continuous kernels, with `emissionLaw`. That this is the law of the scale accepted at the first
+acceptance, as a stopping time on a trajectory space, is not yet proved.
 
 ## Main definitions
 

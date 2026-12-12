@@ -142,19 +142,12 @@ theorem fst_restrict_setOf_lt_prod_uniformMeasure_zero_one (ν : Measure α) {a 
   rw [Measure.fst, map_fst_restrict_prod_eq_withDensity ν (uniformMeasure 0 1) hs]
   congr 1
   funext x
-  have hslice : Prod.mk x ⁻¹' {p : α × ℝ | a p.1 < p.2} = (Set.Iic (a x))ᶜ := by
+  have hslice : Prod.mk x ⁻¹' {p : α × ℝ | a p.1 < p.2} ∩ Set.Ioc 0 1 =
+      Set.Ioc (a x) 1 ∩ Set.Ioc 0 1 := by
     ext u
-    simp
-  rw [hslice, measure_compl measurableSet_Iic (measure_ne_top _ _), measure_univ,
-    EpsilonEridani.uniformMeasure_Iic zero_lt_one, sub_zero, sub_zero, div_one]
-  rcases le_total (a x) 0 with h | h
-  · rw [ENNReal.ofReal_of_nonpos (min_le_of_left_le h), tsub_zero,
-      min_eq_right (by linarith), ENNReal.ofReal_one]
-  · rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (le_min h zero_le_one),
-      min_eq_left (by linarith : 1 - a x ≤ 1)]
-    rcases le_total (a x) 1 with h1 | h1
-    · rw [min_eq_left h1]
-    · rw [min_eq_right h1, sub_self, ENNReal.ofReal_zero,
-        ENNReal.ofReal_of_nonpos (by linarith)]
+    simp +contextual
+  rw [uniformMeasure_apply, hslice, ← uniformMeasure_apply,
+    EpsilonEridani.uniformMeasure_Ioc zero_lt_one, min_self, sub_zero, div_one,
+    ← min_sub_sub_left, sub_zero]
 
 end MeasureTheory.Measure

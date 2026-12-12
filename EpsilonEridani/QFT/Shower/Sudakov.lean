@@ -73,11 +73,13 @@ the coordinates listed smallest first,
 the region is empty when `n ≥ 1`, while the iterated integral is signed.
 
 Everything in this file is an identity between real numbers: there is no probability space here.
-That the veto algorithm's output *law* is the sum of these terms is proved in
-`EpsilonEridani.QFT.Shower.Veto`, where the algorithm is a composition of Markov kernels on the
-scales and `EpsilonEridani.QFT.Shower.vetoLaw_apply` identifies the law of its accepted scale with
-the Sudakov emission law of the true kernel.  The multiplicativity `sudakov_mul_sudakov` of the
-Sudakov factor over adjacent scale intervals is what lets the rejected trials compose there.
+`EpsilonEridani.QFT.Shower.Veto` models the veto algorithm, for continuous kernels, as a
+composition of Markov kernels on the scales, one composite for each number of rejections, and
+`EpsilonEridani.QFT.Shower.vetoLaw_apply` identifies the sum of those composites with the Sudakov
+emission law of the true kernel.  The multiplicativity `sudakov_mul_sudakov` of the Sudakov factor
+over adjacent scale intervals is what lets the rejected trials compose there.  Still open is the
+identification of that sum with the law of the scale the algorithm accepts, as a process on a
+trajectory space stopped at its first acceptance.
 
 Everything here is real-valued.  The executable shower is a `Float` transcription and is
 not connected to these theorems by any proof; see the generator plan for why that bridge is
@@ -162,12 +164,6 @@ lemma tendsto_sudakov_atBot {K : ℝ → ℝ} {T : ℝ}
 lemma sudakov_const (r t T : ℝ) : sudakov (fun _ => r) t T = Real.exp (-((T - t) * r)) := by
   rw [sudakov, intervalIntegral.integral_const, smul_eq_mul]
 
-/-- The Sudakov form factor is continuous in the lower scale, for a continuous kernel. -/
-@[fun_prop]
-lemma continuous_sudakov {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
-    Continuous fun t => sudakov K t T := by
-  simpa [sudakov] using (OrderedSimplex.continuous_integral_lower hK T).neg.rexp
-
 /-- The Sudakov form factor is jointly continuous in its two scales, for a continuous kernel. -/
 lemma continuous_uncurry_sudakov {K : ℝ → ℝ} (hK : Continuous K) :
     Continuous (Function.uncurry (sudakov K)) := by
@@ -180,6 +176,12 @@ lemma continuous_uncurry_sudakov {K : ℝ → ℝ} (hK : Continuous K) :
       (hK.intervalIntegrable _ _) (hK.intervalIntegrable _ _)]
   rw [heq]
   exact ((hprim.comp continuous_snd).sub (hprim.comp continuous_fst)).neg.rexp
+
+/-- The Sudakov form factor is continuous in the lower scale, for a continuous kernel. -/
+@[fun_prop]
+lemma continuous_sudakov {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
+    Continuous fun t => sudakov K t T :=
+  (continuous_uncurry_sudakov hK).comp (continuous_id.prodMk continuous_const)
 
 /-- **The Sudakov form factors of adjacent scale intervals multiply**: the factor from `t` to `T`
 is the factor from `t` to `u` times the factor from `u` to `T`, for a kernel integrable on both
@@ -339,8 +341,9 @@ lemma vetoWeight_eq_ordered {K G : ℝ → ℝ} (hK : Continuous K) (hG : Contin
 over the number of rejections gives the Sudakov form factor of the *true* kernel.
 
 This is the analysis half of the veto argument end to end: no step between the ordered
-`n`-fold integrals and `Δ_K` is left on paper.  That the algorithm's output law is this sum
-is `EpsilonEridani.QFT.Shower.vetoLaw_apply`; see the module docstring. -/
+`n`-fold integrals and `Δ_K` is left on paper.  `EpsilonEridani.QFT.Shower.vetoLaw_apply`
+identifies the sum of the composed-trial kernels of the veto algorithm with the emission law of
+`K`; the form at the first-acceptance stopping time is open.  See the module docstring. -/
 lemma sudakov_veto_ordered {K G : ℝ → ℝ} (hK : Continuous K) (hG : Continuous G) (t T : ℝ) :
     ∑' n : ℕ, Real.exp (-(∫ s in t..T, G s)) *
         OrderedSimplex.orderedProdIntegral (fun s => G s - K s) T n t = sudakov K t T := by

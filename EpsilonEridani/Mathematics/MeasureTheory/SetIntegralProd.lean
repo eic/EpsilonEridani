@@ -33,7 +33,8 @@ subset under exchanging the two factors, which Mathlib states only for rectangle
   set integrals and integrability over a subset of a product are invariant under exchanging the
   factors.
 * `EpsilonEridani.setLIntegral_Iic_setLIntegral_inter_Iic_swap`: the two orders of iterated lower
-  integration over a triangle `{(u, t) | t ∈ s, t ≤ u ≤ T}` of the real plane agree.
+  integration over a triangle `{(u, t) | t ∈ s, t ≤ u ≤ T}` of the square of a linear order
+  agree.
 -/
 
 public section
@@ -89,17 +90,18 @@ theorem integrableOn_preimage_swap_iff [SFinite μ] [SFinite ν] {S : Set (β ×
   Measure.measurePreserving_swap.integrableOn_comp_preimage
     MeasurableEquiv.prodComm.measurableEmbedding
 
-/-- **Tonelli on a triangle.** For a measurable `F ≥ 0` of two real variables, integrating
-`F u t` first over `t ∈ s` with `t ≤ u` and then over `u ≤ T` gives the same as integrating first
-over `u ∈ [t, T]` and then over `t ∈ s` with `t ≤ T`: both are the integral over the triangle
-`{(u, t) | t ∈ s, t ≤ u ≤ T}`. -/
-theorem setLIntegral_Iic_setLIntegral_inter_Iic_swap {μ : Measure ℝ} [SFinite μ]
-    {F : ℝ → ℝ → ℝ≥0∞} (hF : Measurable (Function.uncurry F)) {s : Set ℝ} (hs : MeasurableSet s)
-    (T : ℝ) :
+/-- **Tonelli on a triangle.** For a measurable `F ≥ 0` of two variables in a linear order,
+integrating `F u t` first over `t ∈ s` with `t ≤ u` and then over `u ≤ T` gives the same as
+integrating first over `u ∈ [t, T]` and then over `t ∈ s` with `t ≤ T`: both are the integral over
+the triangle `{(u, t) | t ∈ s, t ≤ u ≤ T}`. -/
+theorem setLIntegral_Iic_setLIntegral_inter_Iic_swap [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [SecondCountableTopology α] [OpensMeasurableSpace α] [SFinite μ]
+    {F : α → α → ℝ≥0∞} (hF : Measurable (Function.uncurry F)) {s : Set α} (hs : MeasurableSet s)
+    (T : α) :
     ∫⁻ u in Iic T, ∫⁻ t in s ∩ Iic u, F u t ∂μ ∂μ =
       ∫⁻ t in s ∩ Iic T, ∫⁻ u in Icc t T, F u t ∂μ ∂μ := by
   classical
-  let R : Set (ℝ × ℝ) := {p | p.1 ≤ T ∧ p.2 ∈ s ∧ p.2 ≤ p.1}
+  let R : Set (α × α) := {p | p.1 ≤ T ∧ p.2 ∈ s ∧ p.2 ≤ p.1}
   have hR : MeasurableSet R := (measurableSet_le measurable_fst measurable_const).inter
     ((measurable_snd hs).inter (measurableSet_le measurable_snd measurable_fst))
   have hRi : ∀ u t, R.indicator (Function.uncurry F) (u, t) =

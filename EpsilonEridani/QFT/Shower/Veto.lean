@@ -19,7 +19,7 @@ overestimate `G ≥ K` whose emission law can be sampled directly. From the curr
 proposes a scale `s` from `emissionLaw G T`, draws an independent standard uniform variate `u`,
 and accepts `s` when `u ≤ K s / G s`; on rejection it repeats from `s`, the rejected scale, not
 from `T`. This file proves that the accepted scale has law `emissionLaw K T`, for every
-overestimate.
+continuous overestimate `G ≥ K ≥ 0` of a continuous kernel.
 
 The algorithm is written as a composition of Markov kernels on the scales, in the sense of
 `ProbabilityTheory.Kernel.comp`. One trial from the scale `T` splits the proposal law
@@ -48,14 +48,17 @@ produces exactly the recursion `OrderedSimplex.orderedProdIntegral_succ` of the 
 `vetoWeight_eq_ordered` evaluates that ordered integral. Summing over `n` by `sudakov_veto_eq` gives
 the main theorem, `vetoLaw_apply`: the law of the accepted scale is `emissionLaw K T`, the
 overestimate `G` having dropped out. When the integrated kernel diverges as the scale falls, that
-law is a probability measure (`isProbabilityMeasure_vetoLaw`), so the algorithm stops with
-probability one.
+law is a probability measure (`isProbabilityMeasure_vetoLaw`): the masses of the branches with
+`n` rejections add up to one, so the law of the accepted scale has no defect.
 
 The densities take both kernels continuous, which is what the ordered-integral identity
 `EpsilonEridani.OrderedSimplex.orderedProdIntegral_eq` needs, with `0 ≤ K ≤ G` at every scale.
-The law of a composite is the Giry composition of its steps; the realisation of the same chain as
-a process on a trajectory space, with the accepted scale its value at the first acceptance, is not
-constructed here.
+This is the continuous case of the correctness of the veto algorithm; the case of a measurable
+kernel under a measurable overestimate with a primitive is not proved here. The law of a
+composite is the Giry composition of its steps; the realisation of the same chain as a process on
+a trajectory space, with the accepted scale its value at the first-acceptance stopping time, is
+not constructed here, so neither that identification nor the almost-sure termination of that
+process is proved.
 
 ## Main definitions
 
@@ -72,9 +75,9 @@ constructed here.
 * `EpsilonEridani.QFT.Shower.thinnedKernel_sub_pow_succ_apply` and
   `EpsilonEridani.QFT.Shower.vetoKernel_apply`: their densities, through `vetoWeight`.
 * `EpsilonEridani.QFT.Shower.vetoLaw_apply`: **the veto algorithm samples the Sudakov emission
-  law of the true kernel, for every overestimate.**
-* `EpsilonEridani.QFT.Shower.isProbabilityMeasure_vetoLaw`: it stops with probability one when
-  the integrated kernel diverges.
+  law of the true kernel, for every continuous overestimate `G ≥ K ≥ 0` of a continuous kernel.**
+* `EpsilonEridani.QFT.Shower.isProbabilityMeasure_vetoLaw`: the masses of the branches with `n`
+  rejections add up to one when the integrated kernel diverges.
 
 ## References
 
@@ -120,6 +123,11 @@ noncomputable def thinnedKernel (G h : ℝ → ℝ) : Kernel ℝ ℝ :=
   (Kernel.const ℝ volume).withDensity fun T t =>
     (Iic T).indicator (fun t => ENNReal.ofReal (h t * sudakov G t T)) t
 
+theorem thinnedKernel_def (G h : ℝ → ℝ) :
+    thinnedKernel G h = (Kernel.const ℝ volume).withDensity fun T t =>
+      (Iic T).indicator (fun t => ENNReal.ofReal (h t * sudakov G t T)) t :=
+  (rfl)
+
 variable {K G h : ℝ → ℝ}
 
 /-- The value of `thinnedKernel G h` at the scale `T`: the density `h t * sudakov G t T` on the
@@ -127,7 +135,7 @@ scales below `T`. -/
 theorem thinnedKernel_apply (hG : Continuous G) (hh : Measurable h) (T : ℝ) :
     thinnedKernel G h T =
       (volume.restrict (Iic T)).withDensity fun t => ENNReal.ofReal (h t * sudakov G t T) := by
-  rw [thinnedKernel, Kernel.withDensity_apply _ (measurable_uncurry_thinnedDensity hG hh),
+  rw [thinnedKernel_def, Kernel.withDensity_apply _ (measurable_uncurry_thinnedDensity hG hh),
     Kernel.const_apply, withDensity_indicator measurableSet_Iic]
 
 /-- The kernel thinned to the full rate `G` is the Sudakov emission law of `G`: the proposal
@@ -142,6 +150,18 @@ theorem thinnedKernel_apply' (hG : Continuous G) (hh : Measurable h) (T : ℝ) {
     thinnedKernel G h T s = ∫⁻ t in s ∩ Iic T, ENNReal.ofReal (h t * sudakov G t T) := by
   rw [thinnedKernel_apply hG hh, withDensity_apply _ hs, Measure.restrict_restrict hs]
 
+/-- The density identities of the two halves of a trial: for `0 ≤ k ≤ g`, thinning the rate `g`
+by the acceptance fraction `min (k / g) 1` leaves `k`, and by the rejection fraction
+`min (1 - k / g) 1` leaves `g - k`. -/
+private theorem mul_min_div_one {k g : ℝ} (hk : 0 ≤ k) (hkg : k ≤ g) :
+    g * min (k / g) 1 = k ∧ g * min (1 - k / g) 1 = g - k := by
+  rcases (hk.trans hkg).eq_or_lt with hg0 | hgpos
+  · have hk0 : k = 0 := le_antisymm (hg0 ▸ hkg) hk
+    simp [hk0, ← hg0]
+  · rw [min_eq_left ((div_le_one hgpos).2 hkg),
+      min_eq_left (sub_le_self _ (div_nonneg hk hgpos.le))]
+    constructor <;> field_simp
+
 /-- **The accepted part of one trial.** Propose `s` from the Sudakov emission law of the
 overestimate `G`, draw an independent standard uniform variate `u`, and accept when
 `u ≤ K s / G s`. The accepted trials, projected to their proposal, form `thinnedKernel G K T`. -/
@@ -154,13 +174,8 @@ theorem thinnedKernel_eq_fst_restrict_le (hK : Measurable K) (hG : Continuous G)
     ← withDensity_mul _ (by fun_prop) (by fun_prop), thinnedKernel_apply hG hK]
   congr 1
   funext t
-  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (mul_sudakov_nonneg ((hK0 t).trans (hKG t)) T)]
-  congr 1
-  rcases ((hK0 t).trans (hKG t)).eq_or_lt with hG0 | hGpos
-  · have hK0' : K t = 0 := le_antisymm (hG0 ▸ hKG t) (hK0 t)
-    simp [hK0', ← hG0]
-  · rw [min_eq_left ((div_le_one hGpos).2 (hKG t))]
-    field_simp
+  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (mul_sudakov_nonneg ((hK0 t).trans (hKG t)) T),
+    mul_right_comm, (mul_min_div_one (hK0 t) (hKG t)).1]
 
 /-- **The rejected part of one trial.** The trials of `thinnedKernel_eq_fst_restrict_le` with
 `K s / G s < u`, projected to their proposal, form `thinnedKernel G (G - K) T`. -/
@@ -174,13 +189,8 @@ theorem thinnedKernel_sub_eq_fst_restrict_lt (hK : Measurable K) (hG : Continuou
     thinnedKernel_apply hG (hG.measurable.fun_sub hK)]
   congr 1
   funext t
-  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (mul_sudakov_nonneg ((hK0 t).trans (hKG t)) T)]
-  congr 1
-  rcases ((hK0 t).trans (hKG t)).eq_or_lt with hG0 | hGpos
-  · have hK0' : K t = 0 := le_antisymm (hG0 ▸ hKG t) (hK0 t)
-    simp [hK0', ← hG0]
-  · rw [min_eq_left (sub_le_self _ (div_nonneg (hK0 t) hGpos.le))]
-    field_simp
+  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (mul_sudakov_nonneg ((hK0 t).trans (hKG t)) T),
+    mul_right_comm, (mul_min_div_one (hK0 t) (hKG t)).2]
 
 /-! ### Composing trials -/
 
@@ -260,37 +270,30 @@ private theorem bind_thinnedKernel {h : ℝ → ℝ} (hh : Continuous h) (hh0 : 
     _ = _ := by
         refine setLIntegral_congr_fun (hs.inter measurableSet_Iic) fun t ht => ?_
         have htT : t ≤ T := ht.2
+        have hPu : ∀ u ∈ Icc t T, 0 ≤ P u := fun u hu =>
+          orderedProdIntegral_nonneg (hG.fun_sub hK) hu.2 (fun s _ => sub_nonneg.2 (hKG s)) n
         -- On `t ≤ u ≤ T` the Sudakov factors combine, leaving the integrand of
         -- `orderedProdIntegral_succ` times a factor independent of `u`.
         have hpt : ∀ u ∈ Icc t T, F u t = ENNReal.ofReal (h t * sudakov G t T) *
             ENNReal.ofReal ((G u - K u) * P u) := by
           intro u hu
-          have hPu : 0 ≤ P u := orderedProdIntegral_nonneg (hG.fun_sub hK) hu.2
-              (fun s _ => sub_nonneg.2 (hKG s)) n
           simp only [hF_def]
           rw [← ENNReal.ofReal_mul (mul_nonneg (sub_nonneg.2 (hKG u))
-              (mul_nonneg (sudakov_pos G u T).le hPu)),
+              (mul_nonneg (sudakov_pos G u T).le (hPu u hu))),
             ← ENNReal.ofReal_mul (mul_nonneg (hh0 t) (sudakov_pos G t T).le),
             ← sudakov_mul_sudakov (hG.intervalIntegrable t u) (hG.intervalIntegrable u T)]
-          ring_nf
+          congr 1
+          ring
         have hint : IntegrableOn (fun u => (G u - K u) * P u) (Icc t T) :=
           ((hG.fun_sub hK).mul hP).continuousOn.integrableOn_compact isCompact_Icc
         have hnn : 0 ≤ᵐ[volume.restrict (Icc t T)] fun u => (G u - K u) * P u :=
           (ae_restrict_mem measurableSet_Icc).mono fun u hu =>
-            have hPu : 0 ≤ P u := orderedProdIntegral_nonneg (hG.fun_sub hK) hu.2
-              (fun s _ => sub_nonneg.2 (hKG s)) n
-            mul_nonneg (sub_nonneg.2 (hKG u)) hPu
+            mul_nonneg (sub_nonneg.2 (hKG u)) (hPu u hu)
         rw [setLIntegral_congr_fun measurableSet_Icc hpt,
           lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
           ← ofReal_integral_eq_lintegral_ofReal hint hnn, integral_Icc_eq_integral_Ioc,
           ← intervalIntegral.integral_of_le htT, ← orderedProdIntegral_succ,
           ← ENNReal.ofReal_mul (mul_nonneg (hh0 t) (sudakov_pos G t T).le), mul_assoc]
-
-/-- `n + 1` steps of a kernel are `n` steps followed by one more, as a Giry composition. -/
-private theorem pow_succ_apply_eq_bind (κ : Kernel ℝ ℝ) (n : ℕ) (T : ℝ) :
-    (κ ^ (n + 1)) T = ((κ ^ n) T).bind κ := by
-  ext s hs
-  rw [Kernel.pow_succ_apply_eq_lintegral _ _ _ hs, Measure.bind_apply hs (Kernel.aemeasurable _)]
 
 include hK hG hKG in
 /-- The density of `n + 1` rejected trials, through the ordered integral of the excess rate. -/
@@ -303,7 +306,7 @@ private theorem thinnedKernel_sub_pow_succ_apply_orderedProdIntegral (T : ℝ) (
     rw [zero_add, pow_one, thinnedKernel_apply hG (hG.fun_sub hK).measurable]
     simp
   | succ n ih =>
-    rw [pow_succ_apply_eq_bind, ih,
+    rw [add_comm (n + 1) 1, Kernel.pow_add, pow_one, Kernel.comp_apply, ih,
       bind_thinnedKernel hK hG hKG (hG.fun_sub hK) (fun t => sub_nonneg.2 (hKG t))]
 
 include hK hG hK0 hKG in
@@ -372,8 +375,10 @@ theorem vetoLaw_apply (T : ℝ) : vetoLaw K G T = emissionLaw K T := by
     tsum_mul_left, sudakov_veto_eq]
 
 include hK hG hK0 hKG in
-/-- **The veto algorithm stops with probability one** when the integrated kernel diverges as the
-scale falls: the law of its accepted scale is then a probability measure. -/
+/-- **The law of the accepted scale has no defect** when the integrated kernel diverges as the
+scale falls: the masses of the branches with `n` rejections then add up to one, so `vetoLaw K G T`
+is a probability measure. The almost-sure termination of the algorithm, realised as a process on
+a trajectory space, is not proved here. -/
 theorem isProbabilityMeasure_vetoLaw {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     IsProbabilityMeasure (vetoLaw K G T) := by
