@@ -25,8 +25,9 @@ An antineutrino emits a `W⁻` and a neutrino a `W⁺`, so in the quark-parton m
 
 where `u_i`, `d_j` are the up-type and down-type flavours of the charged current and `rᵢ`, `cⱼ`
 are the squared norms of the rows and columns of the mixing matrix `V`. When every row and every
-column of `V` has unit norm the mixing drops out, and for a proton, with up and down valence
-numbers `2` and `1`, this is the **Adler sum rule**
+column of `V` has unit norm the mixing drops out, and for a proton, with up-type and down-type
+valence integrals `∫₀¹ Σᵢ (u_i - ubar_i) = 2` and `∫₀¹ Σⱼ (d_j - dbar_j) = 1`, this is the
+**Adler sum rule**
 
   `S_A = 2 (2 - 1) = 2`,
 
@@ -36,9 +37,9 @@ which is `4 I₃` for the target isospin `I₃ = 1/2`.
 
 The `1/x` weight is the one that can fail to converge: a sea rising like `1/x` at small `x` has
 no zeroth moment, so neither `∫₀¹ (dx / x) F₂^{νbar p}` nor `∫₀¹ (dx / x) F₂^{ν p}` need exist.
-The sum rule needs only the valence densities `q - qbar` of the active flavours to be integrable
-on the unit interval, and for the proton not even that has to be assumed: the up and down
-valence integrals are prescribed and nonzero, which already makes the valence densities
+The sum rule needs only the summed up-type and down-type valence densities `Σᵢ (u_i - ubar_i)`
+and `Σⱼ (d_j - dbar_j)` to be integrable on the unit interval, and for the proton not even that
+has to be assumed: their integrals are prescribed and nonzero, which already makes them
 integrable. `PDF.invSeaModelPdf`, a density no species of which is integrable, therefore obeys
 the sum rule (`momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_invSeaModelPdf`).
 
@@ -55,11 +56,11 @@ correction, being a consequence of the isospin current algebra, is not proved he
   and `momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_sum_valenceNumber`: the same in terms of
   `PDF.valenceNumber` when the quark and antiquark densities are separately integrable.
 * `momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_of_sum_norm_sq_eq_one`: with unit-norm rows and columns
-  of the mixing matrix and integrable valence densities of the active flavours,
-  `S_A = 2 (Σᵢ ∫₀¹ (u_i - ubar_i) - Σⱼ ∫₀¹ (d_j - dbar_j))`.
-* `momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_two`: the Adler sum rule `S_A = 2` for the charged
-  current joining an up-type flavour `u` and a down-type flavour `d` without mixing, and a target
-  with `∫₀¹ (u - ubar) = 2` and `∫₀¹ (d - dbar) = 1`, with no convergence hypothesis on the sea.
+  of the mixing matrix and integrable summed valence densities `Σᵢ (u_i - ubar_i)` and
+  `Σⱼ (d_j - dbar_j)`, `S_A = 2 (∫₀¹ Σᵢ (u_i - ubar_i) - ∫₀¹ Σⱼ (d_j - dbar_j))`.
+* `momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_two`: the Adler sum rule `S_A = 2` for a mixing
+  matrix with unit-norm rows and columns and a target with `∫₀¹ Σᵢ (u_i - ubar_i) = 2` and
+  `∫₀¹ Σⱼ (d_j - dbar_j) = 1`, with no convergence hypothesis on the sea.
 * `momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_invSeaModelPdf`: the sum rule holds for
   `PDF.invSeaModelPdf`, a density none of whose species is integrable.
 
@@ -146,21 +147,22 @@ theorem momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_sum_integral
   simp only [intervalIntegral.integral_const_mul]
 
 /-- **The Adler sum with unit-norm rows and columns.** When every row and every column of the
-mixing matrix has unit norm, as for a unitary matrix, and the valence densities of the active
-flavours are integrable, the mixing drops out:
-`∫₀¹ (dx / x) (F₂^{W⁻} - F₂^{W⁺}) = 2 (Σᵢ ∫₀¹ (u_i - ubar_i) - Σⱼ ∫₀¹ (d_j - dbar_j))`. -/
+mixing matrix has unit norm, as for a unitary matrix, the mixing drops out, and when the summed
+up-type and down-type valence densities are integrable,
+`∫₀¹ (dx / x) (F₂^{W⁻} - F₂^{W⁺}) = 2 (∫₀¹ Σᵢ (u_i - ubar_i) - ∫₀¹ Σⱼ (d_j - dbar_j))`. Only the
+two sums are assumed integrable, not the valence density of each flavour. -/
 theorem momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_of_sum_norm_sq_eq_one
     (hrow : ∀ i, ∑ j, ‖V i j‖ ^ 2 = 1) (hcol : ∀ j, ∑ i, ‖V i j‖ ^ 2 = 1)
-    (hup : ∀ i, IntervalIntegrable
-      (fun x => f (.quark (up i)) x Q2 - f (.antiquark (up i)) x Q2) volume 0 1)
-    (hdown : ∀ j, IntervalIntegrable
-      (fun x => f (.quark (down j)) x Q2 - f (.antiquark (down j)) x Q2) volume 0 1) :
+    (hup : IntervalIntegrable
+      (fun x => ∑ i, (f (.quark (up i)) x Q2 - f (.antiquark (up i)) x Q2)) volume 0 1)
+    (hdown : IntervalIntegrable
+      (fun x => ∑ j, (f (.quark (down j)) x Q2 - f (.antiquark (down j)) x Q2)) volume 0 1) :
     momentF (fun x Q2 => f2CCMinusLO V up down f x Q2 - f2CCPlusLO V up down f x Q2)
         (fun x => x⁻¹) Q2
-      = 2 * (∑ i, (∫ x in (0 : ℝ)..1, (f (.quark (up i)) x Q2 - f (.antiquark (up i)) x Q2)) -
-          ∑ j, (∫ x in (0 : ℝ)..1, (f (.quark (down j)) x Q2 - f (.antiquark (down j)) x Q2))) := by
-  simp only [momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_sum_integral hup hdown, hrow, hcol,
-    one_mul]
+      = 2 * ((∫ x in (0 : ℝ)..1, ∑ i, (f (.quark (up i)) x Q2 - f (.antiquark (up i)) x Q2)) -
+          ∫ x in (0 : ℝ)..1, ∑ j, (f (.quark (down j)) x Q2 - f (.antiquark (down j)) x Q2)) := by
+  simp only [momentF_f2CCMinusLO_sub_f2CCPlusLO_inv, hrow, hcol, one_mul,
+    intervalIntegral.integral_sub hup hdown]
 
 /-- **The Adler sum in terms of valence numbers.** When the quark and the antiquark densities of
 every active flavour are separately integrable on the unit interval, the `dx / x` moment of
@@ -180,23 +182,23 @@ theorem momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_sum_valenceNumber
     valenceNumber_eq_intervalIntegral (hqu _) (hqbaru _),
     valenceNumber_eq_intervalIntegral (hqd _) (hqbard _)]
 
-/-- **The Adler sum rule.** For the charged current joining the up-type flavour `u` and the
-down-type flavour `d` without mixing, and a target with `∫₀¹ (u - ubar) = 2` and
-`∫₀¹ (d - dbar) = 1`, such as the proton, `∫₀¹ (dx / x) (F₂^{νbar p} - F₂^{ν p}) = 2`, which is
-`4 I₃` for the proton isospin `I₃ = 1/2`. The sea is arbitrary and needs no convergence
-hypothesis: the two valence integrals are nonzero, so the valence densities are integrable, and the
-sea enters only through them. -/
-theorem momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_two {u d : Flavor}
-    (hu : ∫ x in (0 : ℝ)..1, (f (.quark u) x Q2 - f (.antiquark u) x Q2) = 2)
-    (hd : ∫ x in (0 : ℝ)..1, (f (.quark d) x Q2 - f (.antiquark d) x Q2) = 1) :
-    momentF (fun x Q2 => f2CCMinusLO (1 : Matrix Unit Unit ℂ) (fun _ => u) (fun _ => d) f x Q2 -
-        f2CCPlusLO (1 : Matrix Unit Unit ℂ) (fun _ => u) (fun _ => d) f x Q2) (fun x => x⁻¹) Q2
+/-- **The Adler sum rule.** For a charged current whose mixing matrix has unit-norm rows and
+columns, as for a unitary matrix, and a target with up-type and down-type valence integrals
+`∫₀¹ Σᵢ (u_i - ubar_i) = 2` and `∫₀¹ Σⱼ (d_j - dbar_j) = 1`, such as the proton,
+`∫₀¹ (dx / x) (F₂^{νbar p} - F₂^{ν p}) = 2`, which is `4 I₃` for the proton isospin `I₃ = 1/2`.
+The sea is arbitrary and needs no convergence hypothesis: the two valence integrals are nonzero,
+so the summed valence densities are integrable, and the sea enters only through them. -/
+theorem momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_two
+    (hrow : ∀ i, ∑ j, ‖V i j‖ ^ 2 = 1) (hcol : ∀ j, ∑ i, ‖V i j‖ ^ 2 = 1)
+    (hu : ∫ x in (0 : ℝ)..1, ∑ i, (f (.quark (up i)) x Q2 - f (.antiquark (up i)) x Q2) = 2)
+    (hd : ∫ x in (0 : ℝ)..1, ∑ j, (f (.quark (down j)) x Q2 - f (.antiquark (down j)) x Q2)
+      = 1) :
+    momentF (fun x Q2 => f2CCMinusLO V up down f x Q2 - f2CCPlusLO V up down f x Q2)
+        (fun x => x⁻¹) Q2
       = 2 := by
-  rw [momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_of_sum_norm_sq_eq_one
-    Matrix.sum_norm_sq_one_row_eq_one Matrix.sum_norm_sq_one_col_eq_one
-    (fun _ => intervalIntegral.intervalIntegrable_of_integral_ne_zero (by rw [hu]; norm_num))
-    (fun _ => intervalIntegral.intervalIntegrable_of_integral_ne_zero (by rw [hd]; norm_num))]
-  simp only [Fintype.sum_unique, hu, hd]
+  rw [momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_of_sum_norm_sq_eq_one hrow hcol
+    (intervalIntegral.intervalIntegrable_of_integral_ne_zero (by rw [hu]; norm_num))
+    (intervalIntegral.intervalIntegrable_of_integral_ne_zero (by rw [hd]; norm_num)), hu, hd]
   norm_num
 
 end General
@@ -210,17 +212,19 @@ section LightFlavor
 open Particles.Parton.LightFlavor
 
 /-- **The Adler sum rule for the `1/x`-sea model.** `PDF.invSeaModelPdf a` obeys the Adler sum
-rule `momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_two` for the up and the down flavour and every sea
-asymmetry `a`, although none of its quark or antiquark densities is integrable on the unit
-interval (`PDF.not_intervalIntegrable_invSeaModelPdf`): the sum rule sees only the valence
-densities, which are integrable. -/
+rule `momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_two` for the charged current joining the up and
+the down flavour without mixing, and every sea asymmetry `a`, although none of its quark or
+antiquark densities is integrable on the unit interval
+(`PDF.not_intervalIntegrable_invSeaModelPdf`): the sum rule sees only the valence densities,
+which are integrable. -/
 theorem momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_invSeaModelPdf (a Q2 : ℝ) :
     momentF (fun x Q2 =>
         f2CCMinusLO (1 : Matrix Unit Unit ℂ) (fun _ => u) (fun _ => d) (invSeaModelPdf a) x Q2 -
           f2CCPlusLO (1 : Matrix Unit Unit ℂ) (fun _ => u) (fun _ => d) (invSeaModelPdf a) x Q2)
         (fun x => x⁻¹) Q2
       = 2 :=
-  momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_two (by simp) (by simp)
+  momentF_f2CCMinusLO_sub_f2CCPlusLO_inv_eq_two Matrix.sum_norm_sq_one_row_eq_one
+    Matrix.sum_norm_sq_one_col_eq_one (by simp) (by simp)
 
 end LightFlavor
 
