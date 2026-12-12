@@ -57,7 +57,8 @@ for `0 < p < 1` exactly when the two amplitudes agree.
 
 * `incoherentCrossSection_eq_integral_norm_sub_integral_sq`: the Good–Walker identity.
 * `coherentCrossSection_add_incoherentCrossSection`: coherent plus incoherent is total.
-* `incoherentCrossSection_nonneg`, `coherentCrossSection_le_totalDiffractiveCrossSection`.
+* `incoherentCrossSection_nonneg`, `coherentCrossSection_le_totalDiffractiveCrossSection`,
+  `totalDiffractiveCrossSection_le_sq_of_norm_le`.
 * `incoherentCrossSection_eq_zero_iff`: incoherent diffraction vanishes if and only if the
   amplitude is almost everywhere constant.
 * `incoherentCrossSection_smul`, `incoherentCrossSection_const_sub`: the incoherent cross section
@@ -147,6 +148,17 @@ omit [NormedSpace ℝ E] in
 theorem totalDiffractiveCrossSection_const [IsProbabilityMeasure μ] (c : E) :
     totalDiffractiveCrossSection μ (fun _ ↦ c) = ‖c‖ ^ 2 := by
   simp [totalDiffractiveCrossSection_def]
+
+omit [NormedSpace ℝ E] in
+/-- An amplitude whose norm is almost everywhere at most `c` has total diffractive cross section
+at most `c²`. -/
+theorem totalDiffractiveCrossSection_le_sq_of_norm_le [IsProbabilityMeasure μ] {A : Ω → E}
+    {c : ℝ} (hA : ∀ᵐ ω ∂μ, ‖A ω‖ ≤ c) : totalDiffractiveCrossSection μ A ≤ c ^ 2 :=
+  calc totalDiffractiveCrossSection μ A = ∫ ω, ‖A ω‖ ^ 2 ∂μ := totalDiffractiveCrossSection_def _ _
+    _ ≤ ∫ _ω, c ^ 2 ∂μ :=
+        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ by positivity) (integrable_const _)
+          (hA.mono fun _ h ↦ pow_le_pow_left₀ (norm_nonneg _) h 2)
+    _ = c ^ 2 := by simp
 
 /-- A configuration-independent amplitude produces no incoherent diffraction. -/
 @[simp]
