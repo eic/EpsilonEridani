@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic
 public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.Moments.SampleMean
+import EpsilonEridani.Mathematics.MeasureTheory.Function.LpSeminorm.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.PiExtensions
 import TauCeti.Analysis.InnerProductSpace.L2.Pi
@@ -35,7 +36,7 @@ considered.
   scaling with `A`, at fixed nucleon configuration measure `ν`, is exact: the coherent cross
   section is `A²` times that of one nucleon and the incoherent one is `A` times
   (`coherentCrossSection_pi_sum_eq_mul`, `incoherentCrossSection_pi_sum_eq_mul`).
-* **The eikonal (Glauber) form** `ω ↦ 1 - ∏ i, (1 - a i (ω i))`, for complex amplitudes: the
+* **The eikonal (Glauber) form** `ω ↦ 1 - ∏ i, (1 - a i (ω i))`, for real or complex amplitudes: the
   nucleon S-matrix elements `1 - a i` multiply. The cross sections are then known in closed form:
   the coherent one is `‖1 - ∏ i, ∫ (1 - a i) d(μ i)‖²` (`coherentCrossSection_pi_one_sub_prod`), and
   the incoherent one is `∏ i, T i - ∏ i, C i`, where `T i` and `C i` are the total diffractive
@@ -187,10 +188,12 @@ section Product
 
 /-! ### Products of independent nucleon factors -/
 
+variable {𝕜 : Type*} [RCLike 𝕜]
+
 section Heterogeneous
 
 variable {X : ι → Type*} {mX : ∀ i, MeasurableSpace (X i)} {μ : (i : ι) → Measure (X i)}
-  [∀ i, SigmaFinite (μ i)] (s : (i : ι) → X i → ℂ)
+  [∀ i, SigmaFinite (μ i)] (s : (i : ι) → X i → 𝕜)
 
 /-- The coherent cross section of a product `∏ i, s i (ω i)` of independent nucleon factors is
 the product of the coherent cross sections of the factors. -/
@@ -219,7 +222,7 @@ theorem incoherentCrossSection_pi_prod :
 
 end Heterogeneous
 
-variable [SigmaFinite ν] (s : Ω → ℂ)
+variable [SigmaFinite ν] (s : Ω → 𝕜)
 
 /-- The coherent cross section of a product `∏ i, s (ω i)` of identical independent nucleon
 factors is the `A`-th power of the coherent cross section of one factor, for
@@ -252,18 +255,12 @@ section Eikonal
 
 /-! ### The eikonal form -/
 
-/-- A nucleon amplitude whose S-matrix element obeys the unitarity bound `‖1 - b‖ ≤ 1` is
-square-integrable. -/
-private lemma memLp_two_of_norm_one_sub_le_one [IsFiniteMeasure ν] {b : Ω → ℂ}
-    (hb : AEStronglyMeasurable b ν) (hunit : ∀ᵐ x ∂ν, ‖1 - b x‖ ≤ 1) : MemLp b 2 ν := by
-  have h : MemLp (fun x ↦ 1 - (1 - b x)) 2 ν :=
-    (memLp_const 1).sub (.of_bound (aestronglyMeasurable_const.sub hb) 1 hunit)
-  simpa using h
+variable {𝕜 : Type*} [RCLike 𝕜]
 
 section Heterogeneous
 
 variable {X : ι → Type*} {mX : ∀ i, MeasurableSpace (X i)} {μ : (i : ι) → Measure (X i)}
-  [∀ i, IsProbabilityMeasure (μ i)] {a : (i : ι) → X i → ℂ}
+  [∀ i, IsProbabilityMeasure (μ i)] {a : (i : ι) → X i → 𝕜}
 
 /-- The coherent cross section of the eikonal amplitude `1 - ∏ i, (1 - a i (ω i))` off a nucleus
 of independent nucleons is `‖1 - ∏ i, (1 - ∫ a i d(μ i))‖²`. The nucleon `i` has its own
@@ -299,7 +296,7 @@ theorem incoherentCrossSection_pi_one_sub_prod_le_sum
     incoherentCrossSection (Measure.pi μ) (fun ω ↦ 1 - ∏ i, (1 - a i (ω i))) ≤
       ∑ i, incoherentCrossSection (μ i) (a i) := by
   have ha2 : ∀ i, MemLp (a i) 2 (μ i) := fun i ↦
-    memLp_two_of_norm_one_sub_le_one (ha i) (hunit i)
+    .of_bound_const_sub (ha i) 1 1 (hunit i)
   set T := fun i ↦ totalDiffractiveCrossSection (μ i) (fun x ↦ 1 - a i x)
   set C := fun i ↦ coherentCrossSection (μ i) (fun x ↦ 1 - a i x)
   have hT : ∀ i, T i ≤ 1 := fun i ↦
@@ -317,11 +314,15 @@ theorem incoherentCrossSection_pi_one_sub_prod_le_sum
   simp_rw [add_sub_cancel] at hexp
   rw [incoherentCrossSection_pi_one_sub_prod ha2, hexp, add_sub_cancel_left]
   refine sum_le_sum fun i _ ↦ ?_
-  rw [hI, mul_assoc]
-  refine mul_le_of_le_one_right (sub_nonneg.2 (hCT i)) ((mul_le_mul
-    (prod_le_one₀ (fun j _ ↦ (hC j).trans (hCT j)) fun j _ ↦ hT j)
-    (prod_le_one₀ (fun j _ ↦ hC j) fun j _ ↦ (hCT j).trans (hT j))
-    (prod_nonneg fun j _ ↦ hC j) zero_le_one).trans_eq (mul_one 1))
+  have hTC : 0 ≤ T i - C i := sub_nonneg.2 (hCT i)
+  have hTprod : ∏ j with j < i, T j ≤ 1 :=
+    prod_le_one₀ (fun j _ ↦ (hC j).trans (hCT j)) fun j _ ↦ hT j
+  have hCprod₀ : 0 ≤ ∏ j with i < j, C j := prod_nonneg fun j _ ↦ hC j
+  have hCprod : ∏ j with i < j, C j ≤ 1 :=
+    prod_le_one₀ (fun j _ ↦ hC j) fun j _ ↦ (hCT j).trans (hT j)
+  calc (T i - C i) * (∏ j with j < i, T j) * ∏ j with i < j, C j
+      ≤ (T i - C i) * 1 * 1 := by gcongr
+    _ = incoherentCrossSection (μ i) (a i) := by rw [hI, mul_one, mul_one]
 
 /-- **The dilute limit of coherent diffraction.** For the nucleon amplitudes `r • a i` with
 `r → 0`, the coherent cross section of the eikonal amplitude off a nucleus of independent
@@ -336,18 +337,18 @@ theorem tendsto_coherentCrossSection_pi_one_sub_prod_smul_div_sq_sum
   let : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
   set m := fun i ↦ ∫ x, a i x ∂(μ i)
   -- `1 - ∏ i, (1 - r • m i) = r • G r`, expanding the product along an ordering of the nucleons.
-  set G : ℝ → ℂ := fun r ↦ ∑ i, m i * ∏ j with j < i, (1 - r • m j)
+  set G : ℝ → 𝕜 := fun r ↦ ∑ i, m i * ∏ j with j < i, (1 - r • m j)
   have hG : Continuous fun r ↦ ‖G r‖ ^ 2 := by fun_prop
   have hG0 : ‖G 0‖ ^ 2 = ‖∑ i, m i‖ ^ 2 := by simp [G]
+  have hfac : ∀ r : ℝ, 1 - ∏ i, (1 - r • m i) = r • G r := fun r ↦ by
+    rw [prod_one_sub_ordered, sub_sub_cancel, smul_sum]
+    simp_rw [smul_mul_assoc]
   have key : ∀ r : ℝ, r ≠ 0 → ‖G r‖ ^ 2 = coherentCrossSection (Measure.pi μ)
       (fun ω ↦ 1 - ∏ i, (1 - r • a i (ω i))) / r ^ 2 := by
     intro r hr
-    simp only [G, m]
     rw [coherentCrossSection_pi_one_sub_prod (a := fun i x ↦ r • a i x) fun i ↦ (ha i).smul r]
     simp_rw [integral_smul]
-    rw [prod_one_sub_ordered, sub_sub_cancel]
-    simp_rw [smul_mul_assoc]
-    rw [← smul_sum, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+    rw [hfac, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
     field_simp
   rw [← hG0]
   exact (tendsto_nhdsWithin_of_tendsto_nhds (hG.tendsto 0)).congr'
@@ -394,7 +395,7 @@ theorem tendsto_incoherentCrossSection_pi_one_sub_prod_smul_div_sq_sum
 
 end Heterogeneous
 
-variable [IsProbabilityMeasure ν] {a : Ω → ℂ}
+variable [IsProbabilityMeasure ν] {a : Ω → 𝕜}
 
 /-- The coherent cross section of the eikonal amplitude `1 - ∏ i, (1 - a (ω i))` off a nucleus of
 `A = Fintype.card ι` identical independent nucleons is `‖1 - (1 - ∫ a dν)^A‖²`. -/
@@ -448,7 +449,7 @@ theorem coherentCrossSection_pi_one_sub_prod_le (ha : AEStronglyMeasurable a ν)
     (hunit : ∀ᵐ x ∂ν, ‖1 - a x‖ ≤ 1) :
     coherentCrossSection (Measure.pi fun _ : ι ↦ ν) (fun ω ↦ 1 - ∏ i, (1 - a (ω i))) ≤
       (Fintype.card ι : ℝ) ^ 2 * coherentCrossSection ν a := by
-  have ha2 : MemLp a 2 ν := memLp_two_of_norm_one_sub_le_one ha hunit
+  have ha2 : MemLp a 2 ν := .of_bound_const_sub ha 1 1 hunit
   have hint : Integrable a ν := ha2.integrable one_le_two
   -- The ratio `z = 1 - ∫ a dν = ∫ (1 - a) dν` of the geometric sum has norm at most one, since
   -- `‖z‖²` is the coherent cross section of `1 - a`, at most its total one, at most one.

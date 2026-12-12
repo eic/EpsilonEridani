@@ -175,6 +175,7 @@ theorem incoherentCrossSection_const [CompleteSpace E] [IsProbabilityMeasure μ]
 
 /-- Rescaling the amplitude by a scalar `c`, such as a complex phase, rescales the coherent cross
 section by `‖c‖²`. -/
+@[simp]
 theorem coherentCrossSection_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
     [SMulCommClass ℝ 𝕜 E] (μ : Measure Ω) (A : Ω → E) (c : 𝕜) :
     coherentCrossSection μ (fun ω ↦ c • A ω) = ‖c‖ ^ 2 * coherentCrossSection μ A := by
@@ -183,6 +184,7 @@ theorem coherentCrossSection_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace
 omit [NormedSpace ℝ E] in
 /-- Rescaling the amplitude by a scalar `c`, such as a complex phase, rescales the total
 diffractive cross section by `‖c‖²`. -/
+@[simp]
 theorem totalDiffractiveCrossSection_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
     (μ : Measure Ω) (A : Ω → E) (c : 𝕜) :
     totalDiffractiveCrossSection μ (fun ω ↦ c • A ω) =
@@ -191,6 +193,7 @@ theorem totalDiffractiveCrossSection_smul {𝕜 : Type*} [NormedField 𝕜] [Nor
 
 /-- Rescaling the amplitude by a scalar `c`, such as a complex phase, rescales the incoherent
 cross section by `‖c‖²`. -/
+@[simp]
 theorem incoherentCrossSection_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
     [SMulCommClass ℝ 𝕜 E] (μ : Measure Ω) (A : Ω → E) (c : 𝕜) :
     incoherentCrossSection μ (fun ω ↦ c • A ω) = ‖c‖ ^ 2 * incoherentCrossSection μ A := by
