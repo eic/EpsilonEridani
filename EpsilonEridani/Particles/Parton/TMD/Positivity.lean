@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Complex.NormExtensions
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
 public import EpsilonEridani.Particles.Parton.PDF.SpinDensityC
+public import EpsilonEridani.Particles.Parton.TMD.LeadingTwist
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -18,14 +19,15 @@ leading-twist quark transverse-momentum-dependent distributions of a spin-1/2 ta
 
   `f₁, g_{1L}, h₁, f_{1T}^⊥, h₁^⊥, g_{1T}, h_{1L}^⊥, h_{1T}^⊥`
 
-(`LeadingTwist`, with the Mulders-Tangerman names of the fields), are the entries of one
+(`LeadingTwist`, defined in `EpsilonEridani.Particles.Parton.TMD.LeadingTwist` with the
+Mulders-Tangerman names of the fields), are the entries of one
 `4 × 4` hermitian matrix on the tensor product of the quark chirality and the target spin
 spaces: the transpose of the light-cone projected correlator, `(Φ γ⁺)ᵀ`. The probability
 interpretation of the correlator makes this matrix positive semidefinite, and the pointwise
 inequalities among the eight functions are consequences of that one statement. This file
 introduces the matrix, characterises its positive semidefiniteness, and derives those
 inequalities. Positive semidefiniteness itself is not derived here from a correlator: every
-theorem takes it as its only hypothesis.
+bound takes it as its only hypothesis.
 
 ## The matrix
 
@@ -118,29 +120,6 @@ namespace TMD
 
 open Complex ComplexConjugate Matrix
 open scoped ComplexOrder
-
-/-- The values of the eight leading-twist quark transverse-momentum-dependent distributions of a
-spin-1/2 target at one flavour, one momentum fraction `x`, one transverse momentum `k_T` and one
-gauge-link path, named after Mulders and Tangerman. The field `h1` is the transversity
-`h₁ = h_{1T} + (k_T² / 2M²) h_{1T}^⊥`. -/
-@[ext]
-structure LeadingTwist where
-  /-- The unpolarised distribution `f₁`. -/
-  f1 : ℝ
-  /-- The helicity distribution `g_{1L}`. -/
-  g1L : ℝ
-  /-- The transversity distribution `h₁`. -/
-  h1 : ℝ
-  /-- The Sivers function `f_{1T}^⊥` (T-odd). -/
-  f1Tperp : ℝ
-  /-- The Boer-Mulders function `h₁^⊥` (T-odd). -/
-  h1perp : ℝ
-  /-- The worm-gear function `g_{1T}`. -/
-  g1T : ℝ
-  /-- The worm-gear function `h_{1L}^⊥`. -/
-  h1Lperp : ℝ
-  /-- The pretzelosity function `h_{1T}^⊥`. -/
-  h1Tperp : ℝ
 
 namespace LeadingTwist
 
@@ -473,20 +452,28 @@ theorem sq_norm_mul_h1Lperp_sq_add_h1perp_sq_le (hD : (D.spinDensityMatrix κ).P
     Complex.norm_conj, RCLike.re_to_complex, Complex.ofReal_re] at h
   exact h
 
-/-- The off-diagonal entry `κ (g_{1T} + i f_{1T}^⊥)` is bounded by `f₁`, from the two-by-two
-minor `sq_norm_mul_g1T_sq_add_f1Tperp_sq_le` and `(f₁ + g_{1L}) (f₁ - g_{1L}) ≤ f₁²`. -/
+/-- The off-diagonal entry `κ (g_{1T} + i f_{1T}^⊥)` is bounded by `f₁`: twice its norm is at most
+the sum `(f₁ + g_{1L}) + (f₁ - g_{1L}) = 2 f₁` of the two diagonal entries it couples
+(`Matrix.PosSemidef.two_mul_norm_apply_le` at `(0, 2)`). -/
 private lemma norm_mul_norm_g1T_add_f1Tperp_mul_I_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :
     ‖κ‖ * ‖(D.g1T : ℂ) + D.f1Tperp * I‖ ≤ D.f1 := by
-  rw [← norm_mul, ← sq_le_sq₀ (norm_nonneg _) (f1_nonneg hD), Complex.sq_norm_mul_add_mul_I]
-  nlinarith [sq_norm_mul_g1T_sq_add_f1Tperp_sq_le hD, sq_nonneg D.g1L]
+  have h := hD.two_mul_norm_apply_le 0 2
+  rw [spinDensityMatrix_apply_zero_two, spinDensityMatrix_apply_zero_zero,
+    spinDensityMatrix_apply_two_two, norm_mul] at h
+  simp only [RCLike.re_to_complex, Complex.ofReal_re] at h
+  linarith
 
-/-- The off-diagonal entry `κ* (h_{1L}^⊥ + i h₁^⊥)` is bounded by `f₁`, from the two-by-two
-minor `sq_norm_mul_h1Lperp_sq_add_h1perp_sq_le` and `(f₁ + g_{1L}) (f₁ - g_{1L}) ≤ f₁²`. -/
+/-- The off-diagonal entry `κ* (h_{1L}^⊥ + i h₁^⊥)` is bounded by `f₁`: twice its norm is at most
+the sum `(f₁ + g_{1L}) + (f₁ - g_{1L}) = 2 f₁` of the two diagonal entries it couples
+(`Matrix.PosSemidef.two_mul_norm_apply_le` at `(0, 1)`). -/
 private lemma norm_mul_norm_h1Lperp_add_h1perp_mul_I_le_f1
     (hD : (D.spinDensityMatrix κ).PosSemidef) :
     ‖κ‖ * ‖(D.h1Lperp : ℂ) + D.h1perp * I‖ ≤ D.f1 := by
-  rw [← norm_mul, ← sq_le_sq₀ (norm_nonneg _) (f1_nonneg hD), Complex.sq_norm_mul_add_mul_I]
-  nlinarith [sq_norm_mul_h1Lperp_sq_add_h1perp_sq_le hD, sq_nonneg D.g1L]
+  have h := hD.two_mul_norm_apply_le 0 1
+  rw [spinDensityMatrix_apply_zero_one, spinDensityMatrix_apply_zero_zero,
+    spinDensityMatrix_apply_one_one, norm_mul, Complex.norm_conj] at h
+  simp only [RCLike.re_to_complex, Complex.ofReal_re] at h
+  linarith
 
 /-- **The Sivers bound**, `‖κ‖ |f_{1T}^⊥| ≤ f₁`, that is `(|k_T| / M) |f_{1T}^⊥| ≤ f₁`. -/
 theorem norm_mul_abs_f1Tperp_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :

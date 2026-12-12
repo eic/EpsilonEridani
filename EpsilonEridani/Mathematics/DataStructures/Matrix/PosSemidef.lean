@@ -21,9 +21,10 @@ positive-semidefinite matrix is at most its trace, and that a diagonal matrix un
 is positive semidefinite exactly when `0 ≤ r`; `single i i 1` is the density matrix of a pure
 basis state.
 A `2 × 2` hermitian matrix with real diagonal `a`, `c` and off-diagonal entry `b` is positive
-semidefinite exactly when `0 ≤ a`, `0 ≤ c` and `‖b‖ ^ 2 ≤ a * c`; this is how the positivity of a
-block-diagonal spin-density matrix is read off its blocks. A matrix `M = c • ∑ i, Vᵢ Nᵢ Vᵢᴴ`
-with `Vᵢᴴ M Vᵢ = d • Nᵢ` is positive semidefinite exactly when every block `Nᵢ` is.
+semidefinite exactly when `0 ≤ a`, `0 ≤ c` and `‖b‖ ^ 2 ≤ a * c`; this tests a single `2 × 2`
+block. A matrix `M = c • ∑ i, Vᵢ Nᵢ Vᵢᴴ` with `0 ≤ c`, whose compressions satisfy
+`Vᵢᴴ M Vᵢ = d • Nᵢ` with `0 < d`, is positive semidefinite exactly when every block `Nᵢ` is; this
+is how the positivity of a block-diagonal spin-density matrix is read off its blocks.
 
 A positive-semidefinite matrix `M` over `RCLike 𝕜` carries two entrywise bounds:
 
@@ -73,8 +74,9 @@ admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.posSemidef_map_ofReal_iff`: positive semidefiniteness is unchanged by `ℝ → 𝕜`.
 - `Matrix.posSemidef_fin_two_iff`: a `2 × 2` hermitian matrix with real diagonal is positive
   semidefinite exactly when its diagonal is nonnegative and `‖b‖ ^ 2 ≤ a * c`.
-- `Matrix.posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`: a matrix that decomposes into
-  blocks `N i` along matrices `V i` is positive semidefinite exactly when every block is.
+- `Matrix.posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`: if `M = c • ∑ i, Vᵢ Nᵢ Vᵢᴴ` with
+  `0 ≤ c` and `Vᵢᴴ M Vᵢ = d • Nᵢ` with `0 < d`, then `M` is positive semidefinite exactly when
+  every `Nᵢ` is.
 - `Matrix.PosSemidef.apply_self_le_trace`: a diagonal entry is at most the trace.
 - `Matrix.posSemidef_single_self_iff`: positive semidefiniteness of diagonal matrix units.
 
