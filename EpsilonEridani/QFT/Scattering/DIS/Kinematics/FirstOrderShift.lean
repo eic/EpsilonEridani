@@ -233,8 +233,7 @@ private theorem hasDerivAt_electronMethod_y_addSMul (l : EmissionLine) (h0 : e.p
         (e.addSMul δ t).kPrime).y)
       ((g e.p (δ.pX - δ.p + δ.photon) + g δ.p (e.pX - e.p) -
           (e.trueInvariants g l).y * (g e.p δ.k + g δ.p e.k)) / g e.p e.k) 0 := by
-  rw [← TrueInvariants.toReconstructedInvariants_y,
-    ← hadronicMethod_eq_trueInvariants_of_photon_eq_zero g l h0, hadronicMethod_eq_ofTransfer]
+  rw [trueInvariants_y_eq_ofTransfer_y, leptonIn_of_photon_eq_zero l h0]
   simp only [electronMethod_addSMul δ g h0]
   exact hasDerivAt_ofTransfer_y_add_smul g _ _ _ _ _ _ hpk
 
@@ -263,16 +262,15 @@ private theorem hasDerivAt_sigmaMethod_x_addSMul (l : EmissionLine) (h0 : e.phot
     rw [sigmaMethod_x_eq_Q2_div, sigmaMethod_Q2, sigmaMethod_y_eq_trueInvariants_y_initialState,
       addSMul_p, addSMul_k]
   have hy0 : (e.trueInvariants g .initialState).y = g e.p (e.pX - e.p) / g e.p e.k := by
-    rw [← TrueInvariants.toReconstructedInvariants_y,
-      ← hadronicMethod_eq_trueInvariants_of_photon_eq_zero g .initialState h0,
-      hadronicMethod_eq_ofTransfer, ofTransfer_y]
+    rw [trueInvariants_y_eq_ofTransfer_y, leptonIn_of_photon_eq_zero .initialState h0,
+      ofTransfer_y]
   rw [hfun]
   refine (hQ.fun_div (hK.fun_mul hY) ?_).congr_deriv ?_
   · simp only [zero_smul, add_zero, addSMul_zero, hy0]
     exact mul_ne_zero (mul_ne_zero two_ne_zero hpk) (div_ne_zero hpq hpk)
   · simp only [zero_smul, add_zero, addSMul_zero, hy0, leptonIn_initialState, ofTransfer_x,
-      electronMethod_eq_trueInvariants_of_photon_eq_zero g .initialState h0,
-      TrueInvariants.toReconstructedInvariants_Q2, trueInvariants_Q2_eq_neg_apply_pX_sub_p]
+      electronMethod_Q2_eq_trueInvariants_Q2_of_photon_eq_zero g l h0,
+      trueInvariants_Q2_eq_neg_apply_pX_sub_p]
     set q := e.pX - e.p
     set dq := δ.pX - δ.p
     simp only [map_add, map_sub, LinearMap.add_apply]
@@ -302,8 +300,8 @@ private theorem hasDerivAt_mixedMethod_x_addSMul (l : EmissionLine) (h0 : e.phot
   refine (hQ.fun_div hP ?_).congr_deriv ?_
   · simpa using hpq
   · simp only [zero_smul, add_zero, addSMul_zero, ofTransfer_x,
-      electronMethod_eq_trueInvariants_of_photon_eq_zero g .initialState h0,
-      TrueInvariants.toReconstructedInvariants_Q2, trueInvariants_Q2_eq_neg_apply_pX_sub_p]
+      electronMethod_Q2_eq_trueInvariants_Q2_of_photon_eq_zero g l h0,
+      trueInvariants_Q2_eq_neg_apply_pX_sub_p]
     set q := e.pX - e.p
     set dq := δ.pX - δ.p
     simp only [map_add, LinearMap.add_apply]
