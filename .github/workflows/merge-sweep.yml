@@ -53,7 +53,7 @@ jobs:
     needs: pin
     # Pinned to a EpsilonEridaniReview commit; bump deliberately. The reusable workflow receives the App
     # secrets, so a floating @main would be a supply-chain risk.
-    uses: eic/EpsilonEridaniReview/.github/workflows/merge-sweep.yml@1a79533ce6c63c91f3d90a68ed9a134df60c759e
+    uses: eic/EpsilonEridaniReview/.github/workflows/merge-sweep.yml@77d1f6ad8efbc7fc26196bbf61841d2dfe7a45f0
     with:
       dry_run: ${{ inputs.dry-run || false }}
       review_ref: ${{ needs.pin.outputs.review_ref }}
