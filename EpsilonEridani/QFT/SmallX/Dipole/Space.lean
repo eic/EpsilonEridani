@@ -6,8 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.SmallX.Dipole.Amplitude
-public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.Topology.UniformSpace.HeineCantor
 public import TauCeti.Topology.ContinuousMap.Bounded.UniformContinuous
 
 /-!
@@ -63,8 +61,8 @@ continuous functions.
 - `SmallX.isClosed_admissibleSet`, `SmallX.convex_admissibleSet` and
   `SmallX.isBounded_admissibleSet`: the admissible set is closed, convex and bounded, with
   `SmallX.norm_le_one_of_mem_admissibleSet` the explicit bound.
-- `SmallX.norm_le_iff` and `SmallX.norm_toAmplitude_apply_le`: the supremum norm in terms of the
-  values of the amplitude.
+- `SmallX.dipoleSpace.norm_le_iff` and `SmallX.norm_toAmplitude_apply_le`: the supremum norm in
+  terms of the values of the amplitude.
 - `SmallX.smul_notMem_admissibleSet` and `SmallX.not_exists_submodule_coe_eq_admissibleSet`: a
   negative multiple of a nonzero admissible amplitude is not admissible, so the admissible set is
   not a linear subspace.
@@ -155,6 +153,15 @@ theorem toAmplitude_ofAmplitude (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpa
     (h0 : ∀ x, N x x = 0) : toAmplitude (ofAmplitude N hN C hC h0) = N :=
   (rfl)
 
+/-- The values of `SmallX.ofAmplitude N` as a bounded continuous function are those of `N`. -/
+@[simp]
+theorem coe_ofAmplitude_apply (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
+    (hN : UniformContinuous (Function.uncurry N)) (C : ℝ) (hC : ∀ x y, ‖N x y‖ ≤ C)
+    (h0 : ∀ x, N x x = 0) (x y : EuclideanSpace ℝ (Fin 2)) :
+    (ofAmplitude N hN C hC h0 : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y) =
+      N x y :=
+  (rfl)
+
 /-- Each value of the amplitude of an element of the dipole space is bounded by its supremum
 norm. -/
 theorem norm_toAmplitude_apply_le (f : dipoleSpace) (x y : EuclideanSpace ℝ (Fin 2)) :
@@ -164,7 +171,7 @@ theorem norm_toAmplitude_apply_le (f : dipoleSpace) (x y : EuclideanSpace ℝ (F
 
 /-- The supremum norm of an element of the dipole space is at most `C ≥ 0` if and only if every
 value of its amplitude is. -/
-theorem norm_le_iff {f : dipoleSpace} {C : ℝ} (hC : 0 ≤ C) :
+theorem dipoleSpace.norm_le_iff {f : dipoleSpace} {C : ℝ} (hC : 0 ≤ C) :
     ‖f‖ ≤ C ↔ ∀ x y, ‖toAmplitude f x y‖ ≤ C := by
   rw [← ClosedSubmodule.norm_coe, BoundedContinuousFunction.norm_le hC, Prod.forall]
   simp only [toAmplitude_apply]
@@ -200,7 +207,7 @@ theorem convex_admissibleSet : Convex ℝ admissibleSet :=
 /-- An admissible amplitude has supremum norm at most one: it takes values in `[0, 1]`. -/
 theorem norm_le_one_of_mem_admissibleSet {f : dipoleSpace} (hf : f ∈ admissibleSet) :
     ‖f‖ ≤ 1 :=
-  (norm_le_iff zero_le_one).2 (mem_admissibleSet_iff.1 hf).norm_le_one
+  (dipoleSpace.norm_le_iff zero_le_one).2 (mem_admissibleSet_iff.1 hf).norm_le_one
 
 /-- The admissible set is bounded in the dipole space, by the bound
 `SmallX.norm_le_one_of_mem_admissibleSet`. -/
@@ -218,28 +225,10 @@ theorem smul_notMem_admissibleSet {f : dipoleSpace} (hf : f ∈ admissibleSet) (
   simp only [map_smul, map_zero, Pi.smul_apply, Pi.zero_apply, smul_eq_mul] at h₂ ⊢
   nlinarith
 
-/-- The Golec-Biernat-Wüsthoff amplitude is uniformly continuous in the pair of endpoints. For a
-nonzero saturation scale its S-matrix `exp (-Q_s² ‖x - y‖² / 4)` is a continuous function of the
-dipole size that vanishes at infinity, hence uniformly continuous. -/
-theorem uniformContinuous_golecBiernatWusthoff (Qs : ℝ) :
-    UniformContinuous fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) =>
-      golecBiernatWusthoff Qs p.1 p.2 := by
-  rcases eq_or_ne Qs 0 with rfl | hQs
-  · simpa using uniformContinuous_const
-  have hc : 0 < Qs ^ 2 / 4 := by positivity
-  -- The S-matrix as a function of the dipole size vanishes at infinity.
-  have hS : UniformContinuous fun r : EuclideanSpace ℝ (Fin 2) =>
-      Real.exp (-(Qs ^ 2 / 4 * ‖r‖ ^ 2)) := by
-    refine Continuous.uniformContinuous_of_tendsto_cocompact (x := 0) (by fun_prop) ?_
-    exact Real.tendsto_exp_atBot.comp <| tendsto_neg_atTop_atBot.comp <|
-      ((tendsto_pow_atTop two_ne_zero).const_mul_atTop hc).comp tendsto_norm_cocompact_atTop
-  simp only [golecBiernatWusthoff_def]
-  exact uniformContinuous_const.sub (hS.comp (uniformContinuous_fst.sub uniformContinuous_snd))
-
 /-- The **Golec-Biernat-Wüsthoff amplitude** `N x y = 1 - exp (-Q_s² ‖x - y‖² / 4)` at
 saturation scale `Q_s`, as an element of the dipole space. -/
 def golecBiernatWusthoffDipole (Qs : ℝ) : dipoleSpace :=
-  ofAmplitude (golecBiernatWusthoff Qs) (uniformContinuous_golecBiernatWusthoff Qs) 1
+  ofAmplitude (golecBiernatWusthoff Qs) (uniformContinuous_uncurry_golecBiernatWusthoff Qs) 1
     (isAdmissible_golecBiernatWusthoff Qs).norm_le_one (golecBiernatWusthoff_self Qs)
 
 /-- The values of the Golec-Biernat-Wüsthoff element of the dipole space. -/
@@ -247,14 +236,14 @@ def golecBiernatWusthoffDipole (Qs : ℝ) : dipoleSpace :=
 theorem golecBiernatWusthoffDipole_apply (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
     (golecBiernatWusthoffDipole Qs : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ)
       (x, y) = golecBiernatWusthoff Qs x y :=
-  (rfl)
+  coe_ofAmplitude_apply _ _ _ _ _ x y
 
 /-- The amplitude of the Golec-Biernat-Wüsthoff element of the dipole space is the
 Golec-Biernat-Wüsthoff amplitude. -/
 @[simp]
 theorem toAmplitude_golecBiernatWusthoffDipole (Qs : ℝ) :
     toAmplitude (golecBiernatWusthoffDipole Qs) = golecBiernatWusthoff Qs :=
-  funext fun x => funext fun y => golecBiernatWusthoffDipole_apply Qs x y
+  toAmplitude_ofAmplitude _ _ _ _ _
 
 /-- The Golec-Biernat-Wüsthoff amplitude lies in the admissible set
 (`SmallX.isAdmissible_golecBiernatWusthoff`). -/
