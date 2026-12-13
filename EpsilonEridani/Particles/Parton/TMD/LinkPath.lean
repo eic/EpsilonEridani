@@ -186,8 +186,8 @@ theorem pathLink_cutoffPath_of_sub_mem_span_singleton (W : GaugeLink V G) (L : L
   have key (c : ℝ) : W.pathLink (staplePath (c • n) (x + s • n - x) x (x + s • n)) =
       W x (x + s • n) := by
     have e₁ : x + c • n + (x + s • n - x) = x + (c + s) • n := by module
-    rw [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, e₁,
-      W.apply_add_smul_add_smul x n c, W.apply_add_smul_add_smul x n (c + s)]
+    simp only [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, e₁,
+      W.apply_add_smul_add_smul x n]
     group
   cases L
   · exact key Λ
@@ -260,12 +260,12 @@ private theorem pathLink_staplePath_arctanLink {f g : Module.Dual ℝ V} {n x y 
   have hy : y - (x + c • n + (y - x)) = (-c) • n := by module
   have hf : f (x + c • n) = f (x + c • n + (y - x)) := by simp [hfw]
   have hc : f (x + c • n + (y - x)) - f x = c := by simp [hfw, hfn]
-  rw [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, arctanLink,
-    GaugeLink.ofSeparable_apply_of_apply_sub_eq_zero _ _ _ _ (x := x) (by simp [hgn]),
-    GaugeLink.ofSeparable_apply_of_apply_sub_eq_zero _ _ _ _ (y := y)
-      (by rw [hy, map_smul, hgn, smul_zero]),
-    one_mul, mul_one, GaugeLink.ofSeparable_apply]
-  simp only [hf, ↓reduceIte, add_sub_cancel_left, hgw, hc, one_mul]
+  have hout : g (x + c • n - x) = 0 := by simp [hgn]
+  have hret : g (y - (x + c • n + (y - x))) = 0 := by simp [hy, hgn]
+  simp only [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, arctanLink,
+    GaugeLink.ofSeparable_apply_of_apply_sub_eq_zero _ _ _ _ hout,
+    GaugeLink.ofSeparable_apply_of_apply_sub_eq_zero _ _ _ _ hret, GaugeLink.ofSeparable_apply,
+    hf, ↓reduceIte, add_sub_cancel_left, hgw, hc, one_mul, mul_one]
 
 /-- For linear forms with `f (y - x) = 0`, the straight link from `x` to `y` in
 `arctanLink f g x` is trivial. -/

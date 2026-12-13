@@ -464,7 +464,7 @@ theorem exists_isAxialGauge_pathLink_staplePath_ne_one {n w : V} (hw : w ∉ ℝ
   have htrans : (ofBilin B).transverseLink (L • n) w 0 = Circle.exp (-(1 / 2) : ℝ) := by
     have hsum : 0 + L • n + (0 + L • n + w) = (2 * L) • n + w := by module
     have hdiff : 0 + L • n - (0 + L • n + w) = -w := by module
-    rw [transverseLink_def, ofBilin_apply, hsum, hdiff, hB, hf, map_neg, hgw]
+    simp only [transverseLink_def, ofBilin_apply, hsum, hdiff, hB, hf, map_neg, hgw]
     congr 1
     ring
   have hexp : Circle.exp (-(1 / 2) : ℝ) ≠ 1 := by
