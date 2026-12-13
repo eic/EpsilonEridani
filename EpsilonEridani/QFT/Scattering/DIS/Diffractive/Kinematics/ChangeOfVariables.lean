@@ -24,10 +24,11 @@ homeomorphism `betaCoord` of `ℝ × ℝ × ℝ × ℝ` with source and target `
 
 * on the diffractive region in parameter space (`parameterRegion`), `betaCoord` sends the
   invariants `(x, Q², ξ, t)` of an event to its invariants `(β, Q², ξ, t)`
-  (`betaCoord_xBj_Q2_xi_tMom`), and it is a bijection of `parameterRegion g M M_Y` onto the
-  region `betaParameterRegion g M M_Y` of values of `(β, Q², ξ, t)` taken on the physical region
-  (`image_betaCoord_parameterRegion`, `bijOn_betaCoord_parameterRegion`), so that either set of
-  variables may be used;
+  (`betaCoord_xBj_Q2_xi_tMom_of_mem_physicalRegion`; `betaCoord_xBj_Q2_xi_tMom` is the
+  version for any event with `Δ·q ≠ 0` and `P·q ≠ 0`), and it is a bijection of
+  `parameterRegion g M M_Y` onto the region `betaParameterRegion g M M_Y` of values of
+  `(β, Q², ξ, t)` taken on the physical region (`image_betaCoord_parameterRegion`,
+  `bijOn_betaCoord_parameterRegion`), so that either set of variables may be used;
 * the Jacobian: `betaCoord` has derivative `fderivBetaCoord v` at every `v` with `ξ ≠ 0`
   (`hasFDerivAt_betaCoord`), of determinant `∂(β, Q², ξ, t)/∂(x, Q², ξ, t) = 1 / ξ`
   (`det_fderivBetaCoord`);
@@ -37,8 +38,17 @@ homeomorphism `betaCoord` of `ℝ × ℝ × ℝ × ℝ` with source and target `
   `∫ over betaCoord '' s of f(β, Q², ξ, t) = ∫ over s of |ξ|⁻¹ f(x / ξ, Q², ξ, t)`
   (`integral_image_betaCoord`, `lintegral_image_betaCoord`), which is the relation
   `dσ/(dx dQ² dξ dt) = ξ⁻¹ dσ/(dβ dQ² dξ dt)` between the two differential cross sections;
-* the limit `ξ → x` sends `β → 1`: at a point `(x, Q², x, t)` with `x ≠ 0` the `β` coordinate
-  tends to `1`, jointly in all four variables (`tendsto_betaCoord_fst_nhds_one`).
+* the limit `ξ → x` sends `β → 1`: at a point `(x, Q², x, t)` of the hyperplane `ξ = x` of `ℝ⁴`
+  with `x ≠ 0` the `β` coordinate tends to `1`, jointly in all four variables
+  (`tendsto_betaCoord_fst_nhds_one`).
+
+## Implementation notes
+
+The construction and its API follow Mathlib's polar coordinates (`polarCoord`,
+`fderivPolarCoordSymm`, `hasFDerivAt_polarCoord_symm`, `integral_comp_polarCoord_symm` in
+`Mathlib/Analysis/SpecialFunctions/PolarCoord.lean`): an open partial homeomorphism, a named
+derivative, its determinant, and the change of variables formula from
+`Mathlib/MeasureTheory/Function/Jacobian.lean`.
 
 ## References
 
@@ -114,17 +124,14 @@ theorem fderivBetaCoord_apply (v w : ℝ × ℝ × ℝ × ℝ) :
 `fderivBetaCoord`. -/
 theorem hasFDerivAt_betaCoord {v : ℝ × ℝ × ℝ × ℝ} (hv : v.2.2.1 ≠ 0) :
     HasFDerivAt betaCoord (fderivBetaCoord v) v := by
-  -- the `ξ` coordinate, as a continuous linear map
-  let π : (ℝ × ℝ × ℝ × ℝ) →L[ℝ] ℝ := (ContinuousLinearMap.fst ℝ ℝ ℝ).comp
-    ((ContinuousLinearMap.snd ℝ ℝ (ℝ × ℝ)).comp (ContinuousLinearMap.snd ℝ ℝ (ℝ × ℝ × ℝ)))
-  have h := (hasFDerivAt_fst (p := v)).mul
-    ((hasDerivAt_inv hv).comp_hasFDerivAt v π.hasFDerivAt)
-  have hf : (betaCoord : ℝ × ℝ × ℝ × ℝ → ℝ × ℝ × ℝ × ℝ) = fun w => (w.1 * (π w)⁻¹, w.2) :=
-    funext fun w => by simp [π, div_eq_mul_inv]
+  have hξ : HasFDerivAt (fun w : ℝ × ℝ × ℝ × ℝ => w.2.2.1) (_ : (ℝ × ℝ × ℝ × ℝ) →L[ℝ] ℝ) v :=
+    hasFDerivAt_snd.snd.fst
+  have h := (hasFDerivAt_fst (p := v)).mul ((hasDerivAt_inv hv).comp_hasFDerivAt v hξ)
+  have hf : (betaCoord : ℝ × ℝ × ℝ × ℝ → ℝ × ℝ × ℝ × ℝ) = fun w => (w.1 * w.2.2.1⁻¹, w.2) :=
+    funext fun w => by simp [div_eq_mul_inv]
   rw [hf]
   refine (h.prodMk (hasFDerivAt_snd (p := v))).congr_fderiv ?_
-  ext <;> simp [π]
-  ring
+  ext <;> simp [div_eq_mul_inv]
 
 /-- **The Jacobian of the change of variables**: `∂(β, Q², ξ, t)/∂(x, Q², ξ, t) = 1 / ξ`. -/
 @[simp]
@@ -178,13 +185,14 @@ end Integral
 
 /-! ### The limit `ξ → x` -/
 
-/-- **The limit `ξ → x` sends `β → 1`**: at a point `(x, Q², x, t)` of the edge `ξ = x`, with
-`x ≠ 0`, the `β` coordinate tends to `1`, jointly in all four variables. -/
+/-- **The limit `ξ → x` sends `β → 1`**: at a point `(x, Q², x, t)` of the hyperplane `ξ = x` of
+`ℝ⁴`, with `x ≠ 0`, the `β` coordinate tends to `1`, jointly in all four variables. This is a
+statement about `ℝ⁴`, not about the physical region. -/
 theorem tendsto_betaCoord_fst_nhds_one {x : ℝ} (hx : x ≠ 0) (Q2 t : ℝ) :
     Tendsto (fun v => (betaCoord v).1) (𝓝 (x, Q2, x, t)) (𝓝 1) := by
   have h : ContinuousAt (fun v : ℝ × ℝ × ℝ × ℝ => v.1 / v.2.2.1) (x, Q2, x, t) :=
     continuousAt_fst.div (by fun_prop) hx
-  simpa [ContinuousAt, div_self hx] using h
+  simpa [div_self hx] using h.tendsto
 
 /-! ### The change of variables on the diffractive region -/
 
@@ -241,16 +249,11 @@ theorem betaParameterRegion_subset_betaCoord_target (hg : g.IsSymm) (M MY : ℝ)
 `(β, Q², ξ, t)`. -/
 theorem image_betaCoord_parameterRegion (hg : g.IsSymm) (M MY : ℝ) :
     betaCoord '' parameterRegion g M MY = betaParameterRegion g M MY := by
-  ext w
-  constructor
-  · rintro ⟨v, hv, rfl⟩
-    obtain ⟨K, hK, rfl⟩ := mem_parameterRegion_iff.mp hv
-    exact mem_betaParameterRegion_iff.mpr
-      ⟨K, hK, (betaCoord_xBj_Q2_xi_tMom_of_mem_physicalRegion hg hK).symm⟩
-  · intro hw
-    obtain ⟨K, hK, rfl⟩ := mem_betaParameterRegion_iff.mp hw
-    exact ⟨_, mem_parameterRegion_iff.mpr ⟨K, hK, rfl⟩,
-      betaCoord_xBj_Q2_xi_tMom_of_mem_physicalRegion hg hK⟩
+  have hP : parameterRegion g M MY = (fun K : DisKinematics V =>
+      (K.xBj g, K.Q2 g, xi g K, tMom g K)) '' physicalRegion g M MY :=
+    Set.ext fun _ => mem_parameterRegion_iff
+  rw [hP, betaParameterRegion, Set.image_image]
+  exact Set.image_congr fun K hK => betaCoord_xBj_Q2_xi_tMom_of_mem_physicalRegion hg hK
 
 /-- **`(x, Q², ξ, t) ↦ (β, Q², ξ, t)` is a bijection of the diffractive region onto its image**,
 so that either set of variables may be used on the region. -/
