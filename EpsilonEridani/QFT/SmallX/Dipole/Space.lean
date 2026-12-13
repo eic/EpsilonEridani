@@ -233,7 +233,7 @@ def golecBiernatWusthoffDipole (Qs : ℝ) : dipoleSpace :=
 
 /-- The values of the Golec-Biernat-Wüsthoff element of the dipole space. -/
 @[simp]
-theorem golecBiernatWusthoffDipole_apply (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
+theorem coe_golecBiernatWusthoffDipole_apply (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
     (golecBiernatWusthoffDipole Qs : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ)
       (x, y) = golecBiernatWusthoff Qs x y :=
   coe_ofAmplitude_apply _ _ _ _ _ x y
