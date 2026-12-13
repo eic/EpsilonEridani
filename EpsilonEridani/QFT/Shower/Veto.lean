@@ -32,8 +32,9 @@ below `T`: the accepted part is `thinnedKernel G K` and the rejected part is
 `thinnedKernel G (G - K)`. That these are the two halves of the trial — the
 acceptance–rejection trial `AcceptReject.trialLaw` with proposal `emissionLaw G T`, restricted to
 its acceptance event `u ≤ K s / G s` and to the complement — is
-`thinnedKernel_apply_eq_fst_restrict_le` and `thinnedKernel_sub_apply_eq_fst_restrict_lt`. These
-one-trial statements need only a measurable, locally integrable overestimate. Then
+`thinnedKernel_apply_eq_fst_restrict_trialLaw_acceptSet` and
+`thinnedKernel_sub_apply_eq_fst_restrict_trialLaw_acceptSet_compl`. These one-trial statements
+need only a measurable, locally integrable overestimate. Then
 
 * the power `thinnedKernel G (G - K) ^ n`, in the composition monoid of kernels, composes `n`
   rejected trials: its value at `T` models the law of the `n`-th rejected scale on the event that
@@ -76,9 +77,9 @@ process is proved.
 
 ## Main results
 
-* `EpsilonEridani.QFT.Shower.thinnedKernel_apply_eq_fst_restrict_le` and
-  `EpsilonEridani.QFT.Shower.thinnedKernel_sub_apply_eq_fst_restrict_lt`: the accepted and the
-  rejected part of one trial.
+* `EpsilonEridani.QFT.Shower.thinnedKernel_apply_eq_fst_restrict_trialLaw_acceptSet` and
+  `EpsilonEridani.QFT.Shower.thinnedKernel_sub_apply_eq_fst_restrict_trialLaw_acceptSet_compl`:
+  the accepted and the rejected part of one trial.
 * `EpsilonEridani.QFT.Shower.thinnedKernel_sub_pow_succ_apply` and
   `EpsilonEridani.QFT.Shower.vetoBranchKernel_apply`: their densities, through `vetoWeight`.
 * `EpsilonEridani.QFT.Shower.vetoLaw_apply`: **the sum over the number of rejections of the
@@ -127,7 +128,8 @@ private theorem measurable_uncurry_thinnedDensity {G h : ℝ → ℝ}
 /-- The kernel on the scales whose value at `T` has density `h t * sudakov G t T` against
 Lebesgue measure on the scales `t ≤ T`. For `h = G` it is the Sudakov emission law of `G`
 (`thinnedKernel_self`); for `0 ≤ h ≤ G` it is the part of that law kept when a proposal `t` is
-retained with probability `h t / G t` (`thinnedKernel_apply_eq_fst_restrict_le`). -/
+retained with probability `h t / G t`
+(`thinnedKernel_apply_eq_fst_restrict_trialLaw_acceptSet`). -/
 noncomputable def thinnedKernel (G h : ℝ → ℝ) : Kernel ℝ ℝ :=
   (Kernel.const ℝ volume).withDensity fun T t =>
     (Iic T).indicator (fun t => ENNReal.ofReal (h t * sudakov G t T)) t
@@ -184,7 +186,8 @@ overestimate `G`, draw an independent standard uniform variate `u`, and accept w
 `u ≤ K s / G s`: the acceptance–rejection trial `AcceptReject.trialLaw` with proposal
 `emissionLaw G T` and acceptance ratio `K / G`. The accepted trials, projected to their proposal,
 form `thinnedKernel G K T`. -/
-theorem thinnedKernel_apply_eq_fst_restrict_le (hK : Measurable K) (hGm : Measurable G)
+theorem thinnedKernel_apply_eq_fst_restrict_trialLaw_acceptSet (hK : Measurable K)
+    (hGm : Measurable G)
     (hGi : ∀ a b, IntervalIntegrable G volume a b) (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t)
     (T : ℝ) :
     thinnedKernel G K T = ((AcceptReject.trialLaw (emissionLaw G T) fun _ => 1).restrict
@@ -199,10 +202,11 @@ theorem thinnedKernel_apply_eq_fst_restrict_le (hK : Measurable K) (hGm : Measur
   rw [Pi.mul_apply, ← ENNReal.ofReal_mul (mul_sudakov_nonneg ((hK0 t).trans (hKG t)) T),
     mul_one, div_one, mul_right_comm, (mul_min_div_one (hK0 t) (hKG t)).1]
 
-/-- **The rejected part of one trial.** The trials of `thinnedKernel_apply_eq_fst_restrict_le`
-outside the acceptance event, those with `K s / G s < u`, projected to their proposal, form
-`thinnedKernel G (G - K) T`. -/
-theorem thinnedKernel_sub_apply_eq_fst_restrict_lt (hK : Measurable K) (hGm : Measurable G)
+/-- **The rejected part of one trial.** The trials of
+`thinnedKernel_apply_eq_fst_restrict_trialLaw_acceptSet` outside the acceptance event, those with
+`K s / G s < u`, projected to their proposal, form `thinnedKernel G (G - K) T`. -/
+theorem thinnedKernel_sub_apply_eq_fst_restrict_trialLaw_acceptSet_compl (hK : Measurable K)
+    (hGm : Measurable G)
     (hGi : ∀ a b, IntervalIntegrable G volume a b) (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t)
     (T : ℝ) :
     thinnedKernel G (fun t => G t - K t) T =
