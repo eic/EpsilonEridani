@@ -55,6 +55,21 @@ namespace TauCeti.meromorphicGerms
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : 𝕜}
 
+/-- A meromorphic germ of order `0` has a Laurent expansion of order `0`: it is the germ of an
+analytic function not vanishing at `a`, whose Taylor series has nonzero constant coefficient. -/
+private theorem orderTop_laurentSeries_of_order_eq_zero {ψ : meromorphicGerms 𝕜 a}
+    (hψ : order ψ = 0) : (laurentSeries a ψ).orderTop = 0 := by
+  obtain ⟨f, hf, rfl⟩ := exists_mk ψ
+  rw [order_mk] at hψ
+  -- Near `a`, `f = (z - a) ^ 0 • g = g` with `g` analytic and `g a ≠ 0`.
+  obtain ⟨g, hg, hga, hfg⟩ := (meromorphicOrderAt_eq_int_iff hf).1 hψ
+  have hfg' : mk f hf = mk g hg.meromorphicAt := by
+    rw [mk_eq_mk_iff]
+    filter_upwards [hfg] with z hz
+    rw [hz, zpow_zero, one_smul]
+  rw [hfg', laurentSeries_mk_of_analyticAt hg, PowerSeries.orderTop_coe,
+    order_taylorSeries_eq_zero_iff.2 hga, ENat.map_zero, Nat.cast_zero, WithTop.coe_zero]
+
 /-- **The Laurent expansion preserves the order.** The order of the Laurent expansion of a
 meromorphic germ is the order of the germ: for a germ represented by `f`, it is
 `meromorphicOrderAt f a`. -/
@@ -63,29 +78,17 @@ theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
     (laurentSeries a φ).orderTop = order φ := by
   rcases eq_or_ne φ 0 with rfl | hφ
   · simp
-  obtain ⟨f, hf, rfl⟩ := exists_mk φ
   obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 ((order_eq_top_iff _).not.2 hφ)
-  rw [order_mk] at hn
-  -- Near `a`, `f = (z - a) ^ n • g` with `g` analytic and `g a ≠ 0`.
-  obtain ⟨g, hg, hga, hfg⟩ := (meromorphicOrderAt_eq_int_iff hf).1 hn.symm
-  have hm : MeromorphicAt (fun z : 𝕜 ↦ (z - a) ^ n) a :=
-    ((MeromorphicAt.id a).sub (.const a a)).zpow n
-  have hc : coordinate a ^ n = mk (fun z : 𝕜 ↦ (z - a) ^ n) hm := Subtype.ext <| by
-    rw [coe_zpow, coe_coordinate, coe_mk]
-    exact (Germ.coe_pow (fun z : 𝕜 ↦ z - a) n).symm
-  have hφg : mk f hf = coordinate a ^ n * mk g hg.meromorphicAt := by
-    rw [hc, ← mk_mul, mk_eq_mk_iff]
-    filter_upwards [hfg] with z hz
-    rw [hz, smul_eq_mul, Pi.mul_apply]
-  -- The Taylor series of `g` has constant coefficient `g a ≠ 0`, hence order `0`.
-  have hTg : (taylorSeries g a).order = 0 := by
-    rw [← not_ne_iff, PowerSeries.order_ne_zero_iff_constCoeff_eq_zero,
-      ← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_taylorSeries,
-      Function.iterate_zero_apply]
-    exact hga
-  rw [order_mk, ← hn, hφg, map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow,
-    laurentSeries_mk_of_analyticAt hg, orderTop_mul, orderTop_single one_ne_zero,
-    PowerSeries.orderTop_coe, hTg]
+  -- `φ = (z - a) ^ n * ψ` with `ψ` of order `0`.
+  set ψ := coordinate a ^ (-n) * φ with hψ_def
+  have hψ : order ψ = 0 := by
+    rw [hψ_def, order_mul, order_coordinate_zpow, ← hn, ← WithTop.coe_add, neg_add_cancel,
+      WithTop.coe_zero]
+  have hφψ : φ = coordinate a ^ n * ψ := by
+    rw [hψ_def, ← mul_assoc, ← zpow_add₀ (coordinate_ne_zero a), add_neg_cancel, zpow_zero,
+      one_mul]
+  rw [← hn, hφψ, map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow,
+    orderTop_mul, orderTop_single one_ne_zero, orderTop_laurentSeries_of_order_eq_zero hψ]
   simp
 
 /-- **The pole part of the Laurent expansion.** The pole part of the Laurent expansion of a
