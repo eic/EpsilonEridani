@@ -25,7 +25,7 @@ homeomorphism `betaCoord` of `ℝ × ℝ × ℝ × ℝ` with source and target `
 * on the diffractive region in parameter space (`parameterRegion`), `betaCoord` sends the
   invariants `(x, Q², ξ, t)` of an event to its invariants `(β, Q², ξ, t)`
   (`betaCoord_xBj_Q2_xi_tMom_of_mem_physicalRegion`; `betaCoord_xBj_Q2_xi_tMom` is the
-  version for any event with `Δ·q ≠ 0` and `P·q ≠ 0`), and it is a bijection of
+  version for any event with `P·q ≠ 0`), and it is a bijection of
   `parameterRegion g M M_Y` onto the region `betaParameterRegion g M M_Y` of values of
   `(β, Q², ξ, t)` taken on the physical region (`image_betaCoord_parameterRegion`,
   `bijOn_betaCoord_parameterRegion`), so that either set of variables may be used;
@@ -201,11 +201,13 @@ theorem tendsto_betaCoord_fst_nhds_one {x : ℝ} (hx : x ≠ 0) (Q2 t : ℝ) :
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V}
 
-/-- On an event with `Δ·q ≠ 0` and `P·q ≠ 0`, `betaCoord` sends the invariants `(x, Q², ξ, t)` to
-`(β, Q², ξ, t)`: `x / ξ = β` by `x = ξ β`. -/
-theorem betaCoord_xBj_Q2_xi_tMom (K : DisKinematics V) (hΔq : g (deltaLost K) K.q ≠ 0)
-    (hpq : g K.p K.q ≠ 0) :
+/-- On an event with `P·q ≠ 0`, `betaCoord` sends the invariants `(x, Q², ξ, t)` to
+`(β, Q², ξ, t)`: `x / ξ = β` by `x = ξ β` when `Δ·q ≠ 0`, and both sides are `0` (division by
+zero) when `Δ·q = 0`. -/
+theorem betaCoord_xBj_Q2_xi_tMom (K : DisKinematics V) (hpq : g K.p K.q ≠ 0) :
     betaCoord (K.xBj g, K.Q2 g, xi g K, tMom g K) = (beta g K, K.Q2 g, xi g K, tMom g K) := by
+  by_cases hΔq : g (deltaLost K) K.q = 0
+  · simp [betaCoord_apply, xi_def, beta_def, hΔq]
   have hξ : xi g K ≠ 0 := by
     rw [xi_def]
     exact div_ne_zero hΔq hpq
@@ -225,13 +227,10 @@ theorem mem_betaParameterRegion_iff {M MY : ℝ} {w : ℝ × ℝ × ℝ × ℝ} 
   (Iff.rfl)
 
 /-- On an event of the physical region, `betaCoord` sends `(x, Q², ξ, t)` to `(β, Q², ξ, t)`. -/
-theorem betaCoord_xBj_Q2_xi_tMom_of_mem_physicalRegion (hg : g.IsSymm) {M MY : ℝ}
+theorem betaCoord_xBj_Q2_xi_tMom_of_mem_physicalRegion {M MY : ℝ}
     {K : DisKinematics V} (hK : K ∈ physicalRegion g M MY) :
     betaCoord (K.xBj g, K.Q2 g, xi g K, tMom g K) = (beta g K, K.Q2 g, xi g K, tMom g K) :=
-  betaCoord_xBj_Q2_xi_tMom K
-    (apply_deltaLost_q_pos hg K (Q2_pos_of_mem_physicalRegion hK)
-      (tMom_le_MX2_of_mem_physicalRegion hg hK)).ne'
-    (apply_p_q_pos_of_mem_physicalRegion hK).ne'
+  betaCoord_xBj_Q2_xi_tMom K (apply_p_q_pos_of_mem_physicalRegion hK).ne'
 
 /-- The diffractive region in parameter space lies in the source `{ξ ≠ 0}` of `betaCoord`. -/
 theorem parameterRegion_subset_betaCoord_source (hg : g.IsSymm) (M MY : ℝ) :
@@ -250,19 +249,19 @@ theorem betaParameterRegion_subset_betaCoord_target (hg : g.IsSymm) (M MY : ℝ)
 
 /-- `betaCoord` maps the diffractive region in `(x, Q², ξ, t)` onto the diffractive region in
 `(β, Q², ξ, t)`. -/
-theorem image_betaCoord_parameterRegion (hg : g.IsSymm) (M MY : ℝ) :
+theorem image_betaCoord_parameterRegion (M MY : ℝ) :
     betaCoord '' parameterRegion g M MY = betaParameterRegion g M MY := by
   have hP : parameterRegion g M MY = (fun K : DisKinematics V =>
       (K.xBj g, K.Q2 g, xi g K, tMom g K)) '' physicalRegion g M MY :=
     Set.ext fun _ => mem_parameterRegion_iff
   rw [hP, betaParameterRegion, Set.image_image]
-  exact Set.image_congr fun K hK => betaCoord_xBj_Q2_xi_tMom_of_mem_physicalRegion hg hK
+  exact Set.image_congr fun K hK => betaCoord_xBj_Q2_xi_tMom_of_mem_physicalRegion hK
 
 /-- **`(x, Q², ξ, t) ↦ (β, Q², ξ, t)` is a bijection of the diffractive region onto its image**,
 so that either set of variables may be used on the region. -/
 theorem bijOn_betaCoord_parameterRegion (hg : g.IsSymm) (M MY : ℝ) :
     BijOn betaCoord (parameterRegion g M MY) (betaParameterRegion g M MY) := by
-  rw [← image_betaCoord_parameterRegion hg]
+  rw [← image_betaCoord_parameterRegion]
   exact (betaCoord.injOn.mono (parameterRegion_subset_betaCoord_source hg M MY)).bijOn_image
 
 end Kinematics
