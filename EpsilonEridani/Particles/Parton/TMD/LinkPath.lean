@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
 
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
-import EpsilonEridani.Mathematics.LinearAlgebra.Dual.LemmasExtensions
 import TauCeti.LinearAlgebra.Span.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
@@ -263,9 +262,9 @@ private theorem pathLink_staplePath_arctanLink {f g : Module.Dual ℝ V} {n x y 
   have hout : g (x + c • n - x) = 0 := by simp [hgn]
   have hret : g (y - (x + c • n + (y - x))) = 0 := by simp [hy, hgn]
   simp only [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, arctanLink,
-    GaugeLink.ofSeparable_apply_of_apply_sub_eq_zero _ _ _ _ hout,
-    GaugeLink.ofSeparable_apply_of_apply_sub_eq_zero _ _ _ _ hret, GaugeLink.ofSeparable_apply,
-    hf, ↓reduceIte, add_sub_cancel_left, hgw, hc, one_mul, mul_one]
+    GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ hout,
+    GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ hret,
+    GaugeLink.ofSeparable_apply, hf, ↓reduceIte, add_sub_cancel_left, hgw, hc, one_mul, mul_one]
 
 /-- For linear forms with `f (y - x) = 0`, the straight link from `x` to `y` in
 `arctanLink f g x` is trivial. -/
@@ -288,12 +287,14 @@ theorem exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne {n x y : V} (hn : n �
     ∃ W : GaugeLink V Circle, W.IsAxialGauge n ∧ ∀ L : LinkPath, L ≠ straight →
       ∃ U : Circle, Tendsto (fun Λ => W.pathLink (L.cutoffPath n Λ x y)) atTop (𝓝 U) ∧
         U ≠ W x y := by
-  obtain ⟨g, hg, hgw⟩ := Submodule.exists_dual_forall_apply_eq_zero_and_apply_eq_one_of_notMem hxy
-  have hgn : g n = 0 := hg n (Submodule.mem_span_singleton_self n)
-  obtain ⟨f, hf, hfn⟩ := Submodule.exists_dual_forall_apply_eq_zero_and_apply_eq_one_of_notMem
-    fun h => hxy (Submodule.mem_of_mem_span_singleton_of_ne_zero _
-      (Submodule.mem_span_singleton_self n) hn h)
-  have hfw : f (y - x) = 0 := hf _ (Submodule.mem_span_singleton_self _)
+  obtain ⟨g, hg, hgw⟩ := LinearMap.exists_extend_of_notMem (0 : (ℝ ∙ n) →ₗ[ℝ] ℝ) hxy 1
+  have hgn : g n = 0 := by
+    simpa using LinearMap.congr_fun hg ⟨n, Submodule.mem_span_singleton_self n⟩
+  obtain ⟨f, hf, hfn⟩ := LinearMap.exists_extend_of_notMem (0 : (ℝ ∙ (y - x)) →ₗ[ℝ] ℝ)
+    (fun h => hxy (Submodule.mem_of_mem_span_singleton_of_ne_zero _
+      (Submodule.mem_span_singleton_self n) hn h)) 1
+  have hfw : f (y - x) = 0 := by
+    simpa using LinearMap.congr_fun hf ⟨y - x, Submodule.mem_span_singleton_self _⟩
   have harctan := tendsto_nhds_of_tendsto_nhdsWithin Real.tendsto_arctan_atTop
   refine ⟨arctanLink f g x, GaugeLink.isAxialGauge_ofSeparable _ _ hgn, fun L hL => ?_⟩
   rw [arctanLink_apply_eq_one hfw]

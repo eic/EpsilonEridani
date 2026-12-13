@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Between
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import EpsilonEridani.Mathematics.LinearAlgebra.Dual.LemmasExtensions
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Gauge links along piecewise-linear paths
@@ -449,8 +449,9 @@ theorem exists_isAxialGauge_pathLink_staplePath_ne_one {n w : V} (hw : w ∉ ℝ
       W.transverseLink (L • n) w 0 ≠ 1 := by
   -- A linear form `g` vanishing on `n` with `g w = 1`, and a linear form `f` equal to `1` at
   -- `(2 * L) • n + w`, the sum of the two ends of the transverse segment, which is non-zero.
-  obtain ⟨g, hg, hgw⟩ := Submodule.exists_dual_forall_apply_eq_zero_and_apply_eq_one_of_notMem hw
-  have hgn : g n = 0 := hg n (Submodule.mem_span_singleton_self n)
+  obtain ⟨g, hg, hgw⟩ := LinearMap.exists_extend_of_notMem (0 : (ℝ ∙ n) →ₗ[ℝ] ℝ) hw 1
+  have hgn : g n = 0 := by
+    simpa using LinearMap.congr_fun hg ⟨n, Submodule.mem_span_singleton_self n⟩
   have hne : (2 * L) • n + w ≠ 0 := by
     intro h
     apply hw
@@ -550,15 +551,15 @@ theorem ofSeparable_apply (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) (x y :
 
 /-- The straight link of a separable abelian potential is trivial along a segment whose direction
 `y - x` lies in the kernel of the linear form `g`. -/
-theorem ofSeparable_apply_of_apply_sub_eq_zero (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) {x y : V}
-    (h : g (y - x) = 0) : ofSeparable φ Ψ f g x y = 1 := by
+theorem ofSeparable_apply_eq_one_of_apply_sub_eq_zero (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V)
+    {x y : V} (h : g (y - x) = 0) : ofSeparable φ Ψ f g x y = 1 := by
   rw [ofSeparable_apply]
   split_ifs <;> simp [h]
 
 /-- The gauge link of a separable abelian potential with `g n = 0` is in axial gauge for `n`. -/
 theorem isAxialGauge_ofSeparable (φ Ψ : ℝ → ℝ) {f g : Module.Dual ℝ V} {n : V} (hg : g n = 0) :
     (ofSeparable φ Ψ f g).IsAxialGauge n := fun x t =>
-  ofSeparable_apply_of_apply_sub_eq_zero φ Ψ f g (by simp [hg])
+  ofSeparable_apply_eq_one_of_apply_sub_eq_zero φ Ψ f g (by simp [hg])
 
 end GaugeLink
 
