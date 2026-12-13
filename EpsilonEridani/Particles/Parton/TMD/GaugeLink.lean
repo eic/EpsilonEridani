@@ -449,8 +449,8 @@ theorem exists_isAxialGauge_pathLink_staplePath_ne_one {n w : V} (hw : w ∉ ℝ
       W.transverseLink (L • n) w 0 ≠ 1 := by
   -- A linear form `g` vanishing on `n` with `g w = 1`, and a linear form `f` equal to `1` at
   -- `(2 * L) • n + w`, the sum of the two ends of the transverse segment, which is non-zero.
-  obtain ⟨g, hgn, hgw⟩ :=
-    Submodule.exists_dual_apply_eq_zero_and_apply_eq_one_of_notMem_span_singleton hw
+  obtain ⟨g, hg, hgw⟩ := Submodule.exists_dual_forall_apply_eq_zero_and_apply_eq_one_of_notMem hw
+  have hgn : g n = 0 := hg n (Submodule.mem_span_singleton_self n)
   have hne : (2 * L) • n + w ≠ 0 := by
     intro h
     apply hw
@@ -543,6 +543,7 @@ def ofProd (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) : GaugeLink V Circle 
   toFun_mul_toFun' x y m hm := by
     rw [← Circle.exp_add, ← neg_add, prodPhase_add_of_mem_segment φ Ψ f g hm]
 
+@[simp]
 theorem ofProd_apply (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) (x y : V) :
     ofProd φ Ψ f g x y = Circle.exp (-if f x = f y then g (y - x) * φ (f x)
       else g (y - x) * (Ψ (f y) - Ψ (f x)) / (f y - f x)) := (rfl)

@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
 
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.Dual.LemmasExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.Span.BasicExtensions
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 /-!
@@ -288,11 +289,11 @@ theorem exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne {n x y : V} (hn : n �
     ∃ W : GaugeLink V Circle, W.IsAxialGauge n ∧ ∀ L : LinkPath, L ≠ straight →
       ∃ U : Circle, Tendsto (fun Λ => W.pathLink (L.cutoffPath n Λ x y)) atTop (𝓝 U) ∧
         U ≠ W x y := by
-  obtain ⟨g, hgn, hgw⟩ :=
-    Submodule.exists_dual_apply_eq_zero_and_apply_eq_one_of_notMem_span_singleton hxy
-  obtain ⟨f, hfw, hfn⟩ :=
-    Submodule.exists_dual_apply_eq_zero_and_apply_eq_one_of_notMem_span_singleton fun h =>
-      hxy (Submodule.mem_span_singleton_of_mem_span_singleton_of_ne_zero h hn)
+  obtain ⟨g, hg, hgw⟩ := Submodule.exists_dual_forall_apply_eq_zero_and_apply_eq_one_of_notMem hxy
+  have hgn : g n = 0 := hg n (Submodule.mem_span_singleton_self n)
+  obtain ⟨f, hf, hfn⟩ := Submodule.exists_dual_forall_apply_eq_zero_and_apply_eq_one_of_notMem
+    fun h => hxy (Submodule.mem_span_singleton_of_mem_span_singleton_of_ne_zero h hn)
+  have hfw : f (y - x) = 0 := hf _ (Submodule.mem_span_singleton_self _)
   have harctan := tendsto_nhds_of_tendsto_nhdsWithin Real.tendsto_arctan_atTop
   refine ⟨arctanLink f g x, GaugeLink.isAxialGauge_ofProd _ _ hgn, fun L hL => ?_⟩
   rw [arctanLink_apply_eq_one hfw]
