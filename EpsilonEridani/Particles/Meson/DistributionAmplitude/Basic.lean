@@ -146,7 +146,8 @@ theorem integrable (Q2 : ℝ) : Integrable fun u => φ u Q2 :=
     φ.eq_zero_of_notMem_Icc hu Q2
 
 /-- A distribution amplitude vanishes at `1 - u` when `u` lies outside the unit interval. -/
-theorem eq_zero_of_one_sub_notMem_Icc (hu : u ∉ Icc (0 : ℝ) 1) (Q2 : ℝ) : φ (1 - u) Q2 = 0 :=
+theorem apply_one_sub_eq_zero_of_notMem_Icc (hu : u ∉ Icc (0 : ℝ) 1) (Q2 : ℝ) :
+    φ (1 - u) Q2 = 0 :=
   φ.eq_zero_of_notMem_Icc (sub_mem_Icc_zero_iff_right.not.2 hu) Q2
 
 /-- Against a distribution amplitude, integrals over the unit interval are integrals over the
@@ -172,11 +173,11 @@ theorem integral_eq_one (Q2 : ℝ) : ∫ u, φ u Q2 = 1 := by
 quark and the valence antiquark. -/
 def reflect : DistributionAmplitude where
   toFun u Q2 := φ (1 - u) Q2
-  eq_zero_of_notMem_Icc' _ hu Q2 := φ.eq_zero_of_one_sub_notMem_Icc hu Q2
+  eq_zero_of_notMem_Icc' _ hu Q2 := φ.apply_one_sub_eq_zero_of_notMem_Icc hu Q2
   integrableOn_Icc' Q2 := ((φ.integrable Q2).comp_sub_left 1).integrableOn
   setIntegral_Icc_eq_one' Q2 := by
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hu =>
-      φ.eq_zero_of_one_sub_notMem_Icc hu Q2,
+      φ.apply_one_sub_eq_zero_of_notMem_Icc hu Q2,
       integral_sub_left_eq_self (fun u => φ u Q2), integral_eq_one]
 
 @[simp]
@@ -197,6 +198,10 @@ def IsReflectionInvariant : Prop :=
 theorem IsReflectionInvariant.reflect_eq {φ : DistributionAmplitude}
     (h : φ.IsReflectionInvariant) : φ.reflect = φ :=
   h
+
+/-- An amplitude is reflection invariant exactly when it equals its reflection. -/
+theorem isReflectionInvariant_iff_reflect_eq : φ.IsReflectionInvariant ↔ φ.reflect = φ :=
+  Iff.rfl
 
 theorem isReflectionInvariant_iff :
     φ.IsReflectionInvariant ↔ ∀ u Q2, φ (1 - u) Q2 = φ u Q2 := by
@@ -226,8 +231,7 @@ theorem integrableOn_Icc_gegenbauerThreeHalves_mul (n : ℕ) (Q2 : ℝ) :
 /-- The **zeroth Gegenbauer coefficient is one**: it is the unit normalisation of the amplitude. -/
 @[simp]
 theorem gegenbauerCoeff_zero (Q2 : ℝ) : φ.gegenbauerCoeff 0 Q2 = 1 := by
-  simp [gegenbauerCoeff_def]
-  norm_num
+  norm_num [gegenbauerCoeff_def]
 
 /-- **The Gegenbauer coefficients determine the amplitude.** Two distribution amplitudes have the
 same Gegenbauer coefficients at the scale `Q²` if and only if they agree almost everywhere at that
@@ -246,11 +250,10 @@ theorem forall_gegenbauerCoeff_eq_iff_ae_eq :
       rw [integral_sub (φ.integrableOn_Icc_gegenbauerThreeHalves_mul n Q2)
         (ψ.integrableOn_Icc_gegenbauerThreeHalves_mul n Q2),
         mul_left_cancel₀ (by positivity) hn, sub_self]
-    rw [Filter.EventuallyEq, ← Measure.restrict_add_restrict_compl (μ := volume)
-      (measurableSet_Icc (a := (0 : ℝ)) (b := 1)), ae_add_measure_iff]
-    refine ⟨hIcc.mono fun u hu => sub_eq_zero.1 hu, ?_⟩
-    refine ae_restrict_of_forall_mem measurableSet_Icc.compl fun u hu => ?_
-    rw [φ.eq_zero_of_notMem_Icc hu, ψ.eq_zero_of_notMem_Icc hu]
+    exact ae_of_ae_restrict_of_ae_restrict_compl (Icc 0 1)
+      (hIcc.mono fun u hu => sub_eq_zero.1 hu)
+      (ae_restrict_of_forall_mem measurableSet_Icc.compl fun u hu =>
+        (φ.eq_zero_of_notMem_Icc hu Q2).trans (ψ.eq_zero_of_notMem_Icc hu Q2).symm)
   · intro h n
     rw [gegenbauerCoeff_def, gegenbauerCoeff_def]
     congr 1
@@ -313,22 +316,9 @@ theorem isReflectionInvariant_iff_forall_odd_gegenbauerCoeff_eq_zero
     have hc' : ContinuousOn (fun u => φ (1 - u) Q2) (Icc 0 1) :=
       (hc Q2).comp (by fun_prop) fun v hv => sub_mem_Icc_zero_iff_right.2 hv
     exact Measure.eqOn_Icc_of_ae_eq volume zero_ne_one (ae_restrict_of_ae hae) hc' (hc Q2) hu
-  · rw [φ.eq_zero_of_notMem_Icc hu, φ.eq_zero_of_one_sub_notMem_Icc hu]
+  · rw [φ.eq_zero_of_notMem_Icc hu, φ.apply_one_sub_eq_zero_of_notMem_Icc hu]
 
 /-! ### The asymptotic amplitude -/
-
-/-- The integral of `C_n^{(3/2)}(2u - 1)` against `6 u (1 - u)` on the unit interval is six times
-its integral against the unit-interval Gegenbauer measure. -/
-private theorem setIntegral_Icc_gegenbauerThreeHalves_mul_indicator (n : ℕ) :
-    ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) *
-        (Icc (0 : ℝ) 1).indicator (fun u => 6 * u * (1 - u)) u =
-      6 * ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1)
-        ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure, intervalIntegral.integral_of_le
-    zero_le_one, ← integral_Icc_eq_integral_Ioc, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
-  rw [indicator_of_mem hu, smul_eq_mul]
-  ring
 
 /-- The **asymptotic amplitude** `6 u (1 - u)` on the unit interval, independent of the scale. -/
 def asymptotic : DistributionAmplitude where
@@ -338,8 +328,9 @@ def asymptotic : DistributionAmplitude where
     ((by fun_prop : Continuous fun u : ℝ => 6 * u * (1 - u)).integrableOn_Icc).congr_fun
       (fun _ hu => (indicator_of_mem hu (fun u : ℝ => 6 * u * (1 - u))).symm) measurableSet_Icc
   setIntegral_Icc_eq_one' _ := by
-    simpa [integral_gegenbauerThreeHalves_two_mul_sub_one] using
-      setIntegral_Icc_gegenbauerThreeHalves_mul_indicator 0
+    rw [setIntegral_congr_fun measurableSet_Icc fun _ hu =>
+      indicator_of_mem hu (fun u : ℝ => 6 * u * (1 - u))]
+    simpa using setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub 0
 
 theorem asymptotic_apply (u Q2 : ℝ) :
     asymptotic u Q2 = (Icc (0 : ℝ) 1).indicator (fun u => 6 * u * (1 - u)) u :=
@@ -357,17 +348,16 @@ theorem isReflectionInvariant_asymptotic : asymptotic.IsReflectionInvariant := b
   by_cases hu : u ∈ Icc (0 : ℝ) 1
   · rw [asymptotic_apply_of_mem hu, asymptotic_apply_of_mem (sub_mem_Icc_zero_iff_right.2 hu)]
     ring
-  · rw [asymptotic.eq_zero_of_notMem_Icc hu, asymptotic.eq_zero_of_one_sub_notMem_Icc hu]
+  · rw [asymptotic.eq_zero_of_notMem_Icc hu, asymptotic.apply_one_sub_eq_zero_of_notMem_Icc hu]
 
 /-- **The Gegenbauer coefficients of the asymptotic amplitude** are `δ_{n0}`: every coefficient
 beyond the zeroth vanishes. -/
 @[simp]
 theorem gegenbauerCoeff_asymptotic (n : ℕ) (Q2 : ℝ) :
     asymptotic.gegenbauerCoeff n Q2 = if n = 0 then 1 else 0 := by
-  rw [gegenbauerCoeff_def]
-  simp_rw [asymptotic_apply]
-  rw [setIntegral_Icc_gegenbauerThreeHalves_mul_indicator,
-    integral_gegenbauerThreeHalves_two_mul_sub_one]
+  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc fun u hu => by
+      rw [asymptotic_apply_of_mem hu],
+    setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub]
   split_ifs with hn
   · subst hn
     norm_num

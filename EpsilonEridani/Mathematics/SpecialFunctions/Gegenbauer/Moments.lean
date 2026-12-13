@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gegenbauer.UnitInterval
+import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -62,6 +63,8 @@ weights given by `integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul
 * `EpsilonEridani.integral_gegenbauerThreeHalves`:
   `∫₋₁¹ C_n^{(3/2)}(x) (1 - x²) dx = (4 / 3) δ_{n0}`.
 * `EpsilonEridani.integral_gegenbauerThreeHalves_two_mul_sub_one`,
+  `EpsilonEridani.setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub`
+  (the same against `6 u (1 - u) du` on `[0, 1]`),
   `EpsilonEridani.integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul_sub_one`, with
   its vanishing cases `…_of_lt` and `…_of_odd`: the same on the unit interval, against
   `u (1 - u) du`, as functions of `2u - 1`.
@@ -123,20 +126,13 @@ theorem integral_gegenbauerThreeHalves_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[
   have hmem : q ∈ Submodule.span ℝ (S '' Set.Iio n) := by
     rw [S.span_degreeLT fun i _ => (leadingCoeff_ne_zero.2 (S.ne_zero i)).isUnit]
     exact mem_degreeLT.2 hq
-  clear hq
-  induction hmem using Submodule.span_induction with
-  | mem p hp =>
-    obtain ⟨i, hi, rfl⟩ := hp
-    rw [gegenbauerThreeHalvesSequence_apply]
-    exact integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_of_ne (ne_of_gt hi)
-  | zero => simp
-  | add p r _ _ hp hr =>
-    simp only [eval_add, mul_add]
-    rw [integral_add (integrable_eval_mul_eval_gegenbauerThreeHalvesMeasure _ _)
-      (integrable_eval_mul_eval_gegenbauerThreeHalvesMeasure _ _), hp, hr, add_zero]
-  | smul c p _ hp =>
-    simp only [eval_smul, smul_eq_mul, mul_left_comm _ c]
-    rw [integral_const_mul, hp, mul_zero]
+  have h := integral_eval_mul_eq_zero_of_mem_span
+    (fun p => integrable_eval_mul_eval_gegenbauerThreeHalvesMeasure p (gegenbauerThreeHalves ℝ n))
+    (by
+      rintro _ ⟨i, hi, rfl⟩
+      rw [gegenbauerThreeHalvesSequence_apply]
+      exact integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_of_ne (ne_of_lt hi)) hmem
+  simpa only [mul_comm] using h
 
 /-- The pairing of a polynomial `p` with `Xᵐ` against the weight, written as the moment
 `∫₋₁¹ xᵐ p(x) (1 - x²) dx`. -/
@@ -252,6 +248,20 @@ theorem integral_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
       fun x => (gegenbauerThreeHalves ℝ n).eval x
   rw [integral_gegenbauerThreeHalves, smul_eq_mul] at h
   split_ifs at h ⊢ <;> linarith
+
+/-- **The integral of `C_n^{(3/2)}(2u - 1)` against `6 u (1 - u)` over the unit interval**:
+`∫₀¹ C_n^{(3/2)}(2u - 1) 6 u (1 - u) du = δ_{n0}`, `integral_gegenbauerThreeHalves_two_mul_sub_one`
+written as a set integral for Lebesgue measure. -/
+theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub (n : ℕ) :
+    ∫ u in Set.Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u)) =
+      if n = 0 then 1 else 0 := by
+  have h := integral_gegenbauerThreeHalves_two_mul_sub_one n
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    ← integral_Icc_eq_integral_Ioc] at h
+  rw [show (fun u : ℝ => (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u))) =
+      fun u => 6 * ((u * (1 - u)) • (gegenbauerThreeHalves ℝ n).eval (2 * u - 1)) from
+    funext fun u => by rw [smul_eq_mul]; ring, integral_const_mul, h]
+  split_ifs <;> norm_num
 
 /-- **The moments on the unit interval.** In the variable `ξ = 2u - 1`,
 `∫₀¹ ξ^{n+2j} C_n^{(3/2)}(ξ) u (1 - u) du = (n + 1) (n + 2) (n + 2j)! / (4 · 2ʲ j! (2n + 2j + 3)‼)`,

@@ -16,9 +16,10 @@ An integrable function on `[-1, 1]` whose integral against every Gegenbauer poly
 the polynomials `C_n^{(3/2)}(2u - 1)` of the light-cone fraction `u`. No weight and no square
 integrability enter: the integrals `∫ C_n^{(3/2)}(x) f(x) dx` are finite for every integrable `f`
 on the compact interval, and the polynomials `C_n^{(3/2)}` have exact degree `n`, so they span every
-polynomial and the statement is the determinacy from the integrals against a polynomial sequence,
-`EpsilonEridani.ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero`, at
-`EpsilonEridani.gegenbauerThreeHalvesSequence` and at its composite with `2u - 1`.
+polynomial and the statement is the determinacy from the integrals against a spanning family of
+polynomials, `EpsilonEridani.ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero`, at
+`EpsilonEridani.gegenbauerThreeHalves` and at the shifted family
+`EpsilonEridani.shiftedGegenbauerThreeHalvesSequence`.
 
 This is the form of completeness used for a light-cone distribution amplitude, which is integrable
 but in general not square integrable against the weight `1 / (u (1 - u))` that the Hilbert-basis
@@ -56,8 +57,7 @@ theorem ae_eq_zero_of_forall_setIntegral_Icc_gegenbauerThreeHalves_mul_eq_zero
     (hf : IntegrableOn f (Icc (-1) 1) μ)
     (h : ∀ n, ∫ x in Icc (-1) 1, (gegenbauerThreeHalves ℝ n).eval x * f x ∂μ = 0) :
     f =ᵐ[μ.restrict (Icc (-1) 1)] 0 :=
-  ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero (gegenbauerThreeHalvesSequence ℝ) hf
-    fun n => by rw [gegenbauerThreeHalvesSequence_apply]; exact h n
+  ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero _ (span_range_gegenbauerThreeHalves ℝ) hf h
 
 /-- **Completeness of the Gegenbauer polynomials of index `3/2` in `L¹[0, 1]`.** An integrable
 function on the unit interval whose integral against every `C_n^{(3/2)}(2u - 1)` vanishes is almost
@@ -66,14 +66,11 @@ theorem ae_eq_zero_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_o
     (hf : IntegrableOn f (Icc 0 1) μ)
     (h : ∀ n, ∫ u in Icc 0 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * f u ∂μ = 0) :
     f =ᵐ[μ.restrict (Icc 0 1)] 0 := by
-  have hdeg : 0 < (C 2 * X - 1 : ℝ[X]).degree := by
-    rw [degree_sub_eq_left_of_degree_lt] <;> simp
-  let S : Polynomial.Sequence ℝ :=
-    ⟨fun n => (gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1), fun n => by
-      rw [degree_comp hdeg, degree_gegenbauerThreeHalves,
-        degree_sub_eq_left_of_degree_lt (by simp)]
-      simp⟩
-  refine ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero S hf fun n => ?_
-  simpa [S] using h n
+  let S := shiftedGegenbauerThreeHalvesSequence ℝ
+  refine ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero S
+    (S.span fun i => (leadingCoeff_ne_zero.2 (S.ne_zero i)).isUnit) hf fun n => ?_
+  simp only [S, shiftedGegenbauerThreeHalvesSequence_apply, eval_comp, eval_sub, eval_mul, eval_C,
+    eval_X, eval_one]
+  exact h n
 
 end EpsilonEridani
