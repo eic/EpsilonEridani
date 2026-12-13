@@ -68,7 +68,8 @@ private theorem orderTop_laurentSeries_of_order_eq_zero {ψ : meromorphicGerms �
     filter_upwards [hfg] with z hz
     rw [hz, zpow_zero, one_smul]
   rw [hfg', laurentSeries_mk_of_analyticAt hg, PowerSeries.orderTop_coe,
-    order_taylorSeries_eq_zero_iff.2 hga, ENat.map_zero, Nat.cast_zero, WithTop.coe_zero]
+    order_taylorSeries_eq_zero_iff.2 hga]
+  simp
 
 /-- **The Laurent expansion preserves the order.** The order of the Laurent expansion of a
 meromorphic germ is the order of the germ: for a germ represented by `f`, it is
@@ -82,11 +83,11 @@ theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
   -- `φ = (z - a) ^ n * ψ` with `ψ` of order `0`.
   set ψ := coordinate a ^ (-n) * φ with hψ_def
   have hψ : order ψ = 0 := by
-    rw [hψ_def, order_mul, order_coordinate_zpow, ← hn, ← WithTop.coe_add, neg_add_cancel,
-      WithTop.coe_zero]
+    rw [hψ_def, order_mul, order_coordinate_zpow, ← hn]
+    simp
   have hφψ : φ = coordinate a ^ n * ψ := by
-    rw [hψ_def, ← mul_assoc, ← zpow_add₀ (coordinate_ne_zero a), add_neg_cancel, zpow_zero,
-      one_mul]
+    rw [hψ_def, ← mul_assoc, ← zpow_add₀ (coordinate_ne_zero a)]
+    simp
   rw [← hn, hφψ, map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow,
     orderTop_mul, orderTop_single one_ne_zero, orderTop_laurentSeries_of_order_eq_zero hψ]
   simp

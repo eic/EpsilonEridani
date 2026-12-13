@@ -41,24 +41,16 @@ open scoped PowerSeries
 
 namespace TauCeti
 
-variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedCommRing A] [NormedAlgebra 𝕜 A]
-  [CompleteSpace A] {f : 𝕜 → A} {a : 𝕜}
+variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] {f : 𝕜 → A} {a : 𝕜}
 
-omit [CompleteSpace A] in
-/-- The power series of `deriv f` built from a power series `p` of `f`, namely `p.derivSeries`
-evaluated at `1`, has `n`-th coefficient `(n + 1) • p.coeff (n + 1)`. Adapted from the proof of
-TauCeti's `HasFPowerSeriesOnBall.deriv_ofScalars`. -/
-private theorem coeff_apply_one_derivSeries (p : FormalMultilinearSeries 𝕜 𝕜 A) (n : ℕ) :
-    ((ContinuousLinearMap.apply 𝕜 A (1 : 𝕜)).compFormalMultilinearSeries p.derivSeries).coeff n =
-      (n + 1) • p.coeff (n + 1) := by
-  -- Composing with evaluation at `1` turns the `n`-th coefficient, the value at `(1, …, 1)`,
-  -- into the value of `p.derivSeries n (1, …, 1)` at `1`, which is `p.derivSeries.coeff n 1`.
-  change p.derivSeries.coeff n 1 = _
-  exact p.derivSeries_coeff_one n
+section NormedCommRing
+
+variable [NormedCommRing A] [NormedAlgebra 𝕜 A] [CompleteSpace A]
 
 /-- **Termwise differentiation of Taylor series.** For `f` analytic at `a` with values in a
 complete normed commutative algebra, the Taylor series of `deriv f` at `a` is the formal
 derivative of the Taylor series of `f` at `a`. -/
+@[simp]
 theorem taylorSeries_deriv (hf : AnalyticAt 𝕜 f a) :
     taylorSeries (deriv f) a = d⁄dX (taylorSeries f a) := by
   obtain ⟨p, r, hp⟩ := hf
@@ -67,11 +59,18 @@ theorem taylorSeries_deriv (hf : AnalyticAt 𝕜 f a) :
       ((ContinuousLinearMap.apply 𝕜 A (1 : 𝕜)).compFormalMultilinearSeries p.derivSeries) a r :=
     (ContinuousLinearMap.apply 𝕜 A (1 : 𝕜)).comp_hasFPowerSeriesOnBall hp.fderiv
   ext n
+  -- The `n`-th coefficient of `hd`'s series is the value of `p.derivSeries n (1, …, 1)` at `1`,
+  -- that is, `p.derivSeries.coeff n 1`, which Mathlib computes as `(n + 1) • p.coeff (n + 1)`.
   rw [PowerSeries.coeff_derivative, hd.hasFPowerSeriesAt.coeff_taylorSeries,
-    hp.hasFPowerSeriesAt.coeff_taylorSeries, coeff_apply_one_derivSeries, nsmul_eq_mul, mul_comm,
-    Nat.cast_succ]
+    hp.hasFPowerSeriesAt.coeff_taylorSeries, FormalMultilinearSeries.coeff,
+    ContinuousLinearMap.compFormalMultilinearSeries_apply', ContinuousLinearMap.apply_apply,
+    ← FormalMultilinearSeries.coeff, p.derivSeries_coeff_one n]
+  ring
 
-omit [CompleteSpace A] in
+end NormedCommRing
+
+variable [NormedRing A] [NormedAlgebra 𝕜 A]
+
 /-- The Taylor series of `f` at `a` has order `0` exactly when `f a ≠ 0`: its constant
 coefficient is `f a`. -/
 theorem order_taylorSeries_eq_zero_iff : (taylorSeries f a).order = 0 ↔ f a ≠ 0 := by
