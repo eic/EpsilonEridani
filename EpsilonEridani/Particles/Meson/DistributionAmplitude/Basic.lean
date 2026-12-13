@@ -58,6 +58,8 @@ zeroth all vanish, and up to null sets the only one.
 ## Main statements
 
 * `DistributionAmplitude.gegenbauerCoeff_zero`: `a₀(Q²) = 1`.
+* `DistributionAmplitude.gegenbauerCoeff_eq_of_eqOn`: the coefficients of an amplitude
+  `6 u (1 - u) ∑_{k < N} b_k C_k^{(3/2)}(2u - 1)` are the `b_n` for `n < N` and vanish beyond.
 * `DistributionAmplitude.forall_gegenbauerCoeff_eq_iff_ae_eq`: two amplitudes have the same
   Gegenbauer coefficients at a scale if and only if they agree almost everywhere at that scale.
 * `DistributionAmplitude.gegenbauerCoeff_reflect`: reflection multiplies `aₙ` by `(-1)ⁿ`.
@@ -233,6 +235,36 @@ theorem integrableOn_Icc_gegenbauerThreeHalves_mul (n : ℕ) (Q2 : ℝ) :
 theorem gegenbauerCoeff_zero (Q2 : ℝ) : φ.gegenbauerCoeff 0 Q2 = 1 := by
   norm_num [gegenbauerCoeff_def]
 
+/-- **The Gegenbauer coefficients of a truncated expansion.** If at the scale `Q²` the amplitude is
+`φ(u, Q²) = 6 u (1 - u) ∑_{k < N} b_k C_k^{(3/2)}(2u - 1)` on the unit interval, then its `n`-th
+Gegenbauer coefficient is `b_n` for `n < N` and zero otherwise, by the orthogonality of the
+`C_k^{(3/2)}(2u - 1)` for the weight `u (1 - u)`. -/
+theorem gegenbauerCoeff_eq_of_eqOn {N : ℕ} {b : ℕ → ℝ}
+    (h : EqOn (fun u => φ u Q2)
+      (fun u => 6 * u * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1))
+    (n : ℕ) : φ.gegenbauerCoeff n Q2 = if n < N then b n else 0 := by
+  have hint : ∀ u ∈ Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2 =
+      6 * ((u * (1 - u)) • ∑ k ∈ Finset.range N, b k * ((gegenbauerThreeHalves ℝ n).eval
+        (2 * u - 1) * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1))) := fun u hu => by
+    have hu' : φ u Q2 = 6 * u * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := h hu
+    simp_rw [hu', smul_eq_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ => by ring
+  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc hint, integral_const_mul,
+    integral_Icc_eq_integral_Ioc,
+    ← integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    integral_finsetSum _ fun k _ =>
+      (ContinuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure (by fun_prop)).const_mul _]
+  simp_rw [integral_const_mul,
+    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_gegenbauerThreeHalves_two_mul_sub_one,
+    mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_range]
+  split_ifs
+  · rw [gegenbauerThreeHalvesNormSq_def]
+    field_simp
+    ring
+  · simp
+
 /-- **The Gegenbauer coefficients determine the amplitude.** Two distribution amplitudes have the
 same Gegenbauer coefficients at the scale `Q²` if and only if they agree almost everywhere at that
 scale. -/
@@ -351,13 +383,9 @@ beyond the zeroth vanishes. -/
 @[simp]
 theorem gegenbauerCoeff_asymptotic (n : ℕ) (Q2 : ℝ) :
     asymptotic.gegenbauerCoeff n Q2 = if n = 0 then 1 else 0 := by
-  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc fun u hu => by
-      rw [asymptotic_apply_of_mem hu],
-    setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub]
-  split_ifs with hn
-  · subst hn
-    norm_num
-  · simp
+  rw [asymptotic.gegenbauerCoeff_eq_of_eqOn (N := 1) (b := fun _ => 1) (fun u hu => by
+    simp [asymptotic_apply_of_mem hu]) n]
+  simp
 
 /-- **The asymptotic amplitude is the only one without higher Gegenbauer coefficients**: a
 distribution amplitude agrees with `6 u (1 - u)` almost everywhere at the scale `Q²` if and only if
