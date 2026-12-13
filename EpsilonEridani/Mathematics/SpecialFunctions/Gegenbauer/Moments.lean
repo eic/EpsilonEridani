@@ -252,6 +252,7 @@ theorem integral_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
 /-- **The integral of `C_n^{(3/2)}(2u - 1)` against `6 u (1 - u)` over the unit interval**:
 `∫₀¹ C_n^{(3/2)}(2u - 1) 6 u (1 - u) du = δ_{n0}`, `integral_gegenbauerThreeHalves_two_mul_sub_one`
 written as a set integral for Lebesgue measure. -/
+@[simp]
 theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub (n : ℕ) :
     ∫ u in Set.Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u)) =
       if n = 0 then 1 else 0 := by

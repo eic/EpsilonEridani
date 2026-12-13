@@ -205,7 +205,7 @@ theorem isReflectionInvariant_iff_reflect_eq : φ.IsReflectionInvariant ↔ φ.r
 
 theorem isReflectionInvariant_iff :
     φ.IsReflectionInvariant ↔ ∀ u Q2, φ (1 - u) Q2 = φ u Q2 := by
-  rw [IsReflectionInvariant, DistributionAmplitude.ext_iff]
+  rw [isReflectionInvariant_iff_reflect_eq, DistributionAmplitude.ext_iff]
   simp
 
 /-! ### Gegenbauer coefficients -/
@@ -241,17 +241,13 @@ theorem forall_gegenbauerCoeff_eq_iff_ae_eq :
       (fun u => φ u Q2) =ᵐ[volume] fun u => ψ u Q2 := by
   constructor
   · intro h
-    have hIcc : (fun u => φ u Q2 - ψ u Q2) =ᵐ[volume.restrict (Icc 0 1)] 0 := by
-      refine ae_eq_zero_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq_zero
-        ((φ.integrableOn_Icc Q2).sub (ψ.integrableOn_Icc Q2)) fun n => ?_
-      have hn := h n
-      rw [gegenbauerCoeff_def, gegenbauerCoeff_def] at hn
-      simp_rw [mul_sub]
-      rw [integral_sub (φ.integrableOn_Icc_gegenbauerThreeHalves_mul n Q2)
-        (ψ.integrableOn_Icc_gegenbauerThreeHalves_mul n Q2),
-        mul_left_cancel₀ (by positivity) hn, sub_self]
-    exact ae_of_ae_restrict_of_ae_restrict_compl (Icc 0 1)
-      (hIcc.mono fun u hu => sub_eq_zero.1 hu)
+    have hIcc : (fun u => φ u Q2) =ᵐ[volume.restrict (Icc 0 1)] fun u => ψ u Q2 :=
+      ae_eq_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq
+        (φ.integrableOn_Icc Q2) (ψ.integrableOn_Icc Q2) fun n => by
+          have hn := h n
+          rw [gegenbauerCoeff_def, gegenbauerCoeff_def] at hn
+          exact mul_left_cancel₀ (by positivity) hn
+    exact ae_of_ae_restrict_of_ae_restrict_compl (Icc 0 1) hIcc
       (ae_restrict_of_forall_mem measurableSet_Icc.compl fun u hu =>
         (φ.eq_zero_of_notMem_Icc hu Q2).trans (ψ.eq_zero_of_notMem_Icc hu Q2).symm)
   · intro h n

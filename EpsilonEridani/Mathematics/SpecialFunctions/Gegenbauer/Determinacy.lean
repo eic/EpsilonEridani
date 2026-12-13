@@ -32,7 +32,10 @@ the quotient of the amplitude by `6 u (1 - u)`.
   integrable function on `[-1, 1]` with vanishing integrals against every `C_n^{(3/2)}` is almost
   everywhere zero there.
 * `ae_eq_zero_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq_zero`:
-  the same on `[0, 1]` for `C_n^{(3/2)}(2u - 1)`.
+  the same on `[0, 1]` for `C_n^{(3/2)}(2u - 1)`, and
+  `ae_eq_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq`: two integrable
+  functions on `[0, 1]` with equal integrals against every `C_n^{(3/2)}(2u - 1)` agree almost
+  everywhere there.
 
 ## References
 
@@ -68,6 +71,20 @@ theorem ae_eq_zero_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_o
     f =ᵐ[μ.restrict (Icc 0 1)] 0 := by
   refine ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero _
     (span_range_shiftedGegenbauerThreeHalvesSequence ℝ) hf fun n => ?_
+  simp only [shiftedGegenbauerThreeHalvesSequence_apply, eval_comp, eval_sub, eval_mul, eval_C,
+    eval_X, eval_one]
+  exact h n
+
+/-- **The integrals against `C_n^{(3/2)}(2u - 1)` determine an integrable function on `[0, 1]`.**
+Two integrable functions on the unit interval with equal integrals against every
+`C_n^{(3/2)}(2u - 1)` agree almost everywhere on `[0, 1]`. -/
+theorem ae_eq_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq {g : ℝ → ℝ}
+    (hf : IntegrableOn f (Icc 0 1) μ) (hg : IntegrableOn g (Icc 0 1) μ)
+    (h : ∀ n, ∫ u in Icc 0 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * f u ∂μ =
+      ∫ u in Icc 0 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * g u ∂μ) :
+    f =ᵐ[μ.restrict (Icc 0 1)] g := by
+  refine ae_eq_of_forall_setIntegral_Icc_eval_mul_eq _
+    (span_range_shiftedGegenbauerThreeHalvesSequence ℝ) hf hg fun n => ?_
   simp only [shiftedGegenbauerThreeHalvesSequence_apply, eval_comp, eval_sub, eval_mul, eval_C,
     eval_X, eval_one]
   exact h n

@@ -40,8 +40,9 @@ them.
   `ae_eq_of_forall_setIntegral_Icc_pow_mul_eq`: **moment determinacy.**
 - `integral_eval_mul_eq_zero_of_mem_span`: integrals against polynomials that vanish on a set
   vanish on its span.
-- `ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero`: the same from the integrals against any
-  family of polynomials spanning all polynomials, such as a `Polynomial.Sequence`.
+- `ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero` and
+  `ae_eq_of_forall_setIntegral_Icc_eval_mul_eq`: the same from the integrals against any family of
+  polynomials spanning all polynomials, such as a `Polynomial.Sequence`.
 - `polynomialMomentsIcc`: the moments of order `0, …, N` of a polynomial against a measure `μ`,
   as a linear map.
 - `mem_ker_polynomialMomentsIcc_iff`: membership in its kernel, as vanishing of the moments.
@@ -137,6 +138,21 @@ theorem ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero {ι : Type*}
     (fun q => hf.continuousOn_mul q.continuous.continuousOn isCompact_Icc)
     (forall_mem_range.2 h) (hp ▸ Submodule.mem_top : Polynomial.X ^ k ∈ _)
   simpa using hk
+
+/-- **An integrable function on a compact interval is determined by its integrals against a
+spanning family of polynomials.** Two integrable functions on `[a, b]` with equal integrals against
+every member of a family of polynomials spanning all polynomials agree almost everywhere there. -/
+theorem ae_eq_of_forall_setIntegral_Icc_eval_mul_eq {ι : Type*}
+    (p : ι → Polynomial ℝ) (hp : Submodule.span ℝ (range p) = ⊤)
+    (hf : IntegrableOn f (Icc a b) μ) (hg : IntegrableOn g (Icc a b) μ)
+    (h : ∀ i, ∫ x in Icc a b, (p i).eval x * f x ∂μ = ∫ x in Icc a b, (p i).eval x * g x ∂μ) :
+    f =ᵐ[μ.restrict (Icc a b)] g := by
+  have hdiff : (fun x => f x - g x) =ᵐ[μ.restrict (Icc a b)] 0 := by
+    refine ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero p hp (hf.sub hg) fun i => ?_
+    simp_rw [mul_sub]
+    rw [integral_sub (hf.continuousOn_mul (p i).continuous.continuousOn isCompact_Icc)
+      (hg.continuousOn_mul (p i).continuous.continuousOn isCompact_Icc), h i, sub_self]
+  filter_upwards [hdiff] with x hx using by simpa [sub_eq_zero] using hx
 
 /-! ### Failure of determinacy from finitely many moments -/
 
