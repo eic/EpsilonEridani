@@ -9,7 +9,7 @@ public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
 
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.Dual.LemmasExtensions
-import EpsilonEridani.Mathematics.LinearAlgebra.Span.BasicExtensions
+import TauCeti.LinearAlgebra.Span.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 /-!
@@ -44,7 +44,7 @@ zero transverse separation the three agree. Off that line the straight line is n
 either staple: as soon as `n ≠ 0` and `y - x ∉ ℝ ∙ n` there is a gauge link in axial gauge for
 `n` (light-cone gauge for light-like `n`) whose staple links both converge as `Λ → ∞`, to limits
 different from the straight link (`LinkPath.exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne`).
-It is the link `GaugeLink.ofProd` of the abelian potential `A(z) · w = arctan (f (z - x)) g w`,
+It is the link `GaugeLink.ofSeparable` of the abelian potential `A(z) · w = arctan (f (z - x)) g w`,
 for linear forms with `f n = 1`, `f (y - x) = 0`, `g n = 0` and `g (y - x) = 1`, whose field
 strength is integrable over the strip swept by the staple. A linear abelian gauge potential
 (`GaugeLink.ofBilin`) cannot serve: its staple link is the straight link times the phase
@@ -177,8 +177,7 @@ variable {G : Type*} [Group G]
 
 /-- **At separation along the legs every path gives the straight link.** When the field points
 `x` and `y` are separated along the leg direction `n` — at zero transverse separation — every
-corner of every link path lies on the line through `x` and `y`, so the staples give the link of
-the straight line `W x y`, at every cutoff. -/
+link path gives the straight link `W x y`, at every cutoff. -/
 theorem pathLink_cutoffPath_of_sub_mem_span_singleton (W : GaugeLink V G) (L : LinkPath) {n x y : V}
     (h : y - x ∈ ℝ ∙ n) (Λ : ℝ) :
     W.pathLink (L.cutoffPath n Λ x y) = W x y := by
@@ -249,7 +248,7 @@ theorem tendsto_pathLink_cutoffPath_ofBilin_iff (B : V →ₗ[ℝ] V →ₗ[ℝ]
 `Ψ t = s arctan s - log (1 + s²) / 2` for `s = t - f x`, an antiderivative of
 `t ↦ arctan (t - f x)`. -/
 private def arctanLink (f g : Module.Dual ℝ V) (x : V) : GaugeLink V Circle :=
-  GaugeLink.ofProd (fun t => Real.arctan (t - f x))
+  GaugeLink.ofSeparable (fun t => Real.arctan (t - f x))
     (fun t => (t - f x) * Real.arctan (t - f x) - Real.log (1 + (t - f x) ^ 2) / 2) f g
 
 /-- For linear forms with `f n = 1`, `f (y - x) = 0`, `g n = 0` and `g (y - x) = 1`, the staple
@@ -262,10 +261,10 @@ private theorem pathLink_staplePath_arctanLink {f g : Module.Dual ℝ V} {n x y 
   have hf : f (x + c • n) = f (x + c • n + (y - x)) := by simp [hfw]
   have hc : f (x + c • n + (y - x)) - f x = c := by simp [hfw, hfn]
   rw [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, arctanLink,
-    GaugeLink.ofProd_apply_of_apply_sub_eq_zero _ _ _ _ (x := x) (by simp [hgn]),
-    GaugeLink.ofProd_apply_of_apply_sub_eq_zero _ _ _ _ (y := y)
+    GaugeLink.ofSeparable_apply_of_apply_sub_eq_zero _ _ _ _ (x := x) (by simp [hgn]),
+    GaugeLink.ofSeparable_apply_of_apply_sub_eq_zero _ _ _ _ (y := y)
       (by rw [hy, map_smul, hgn, smul_zero]),
-    one_mul, mul_one, GaugeLink.ofProd_apply]
+    one_mul, mul_one, GaugeLink.ofSeparable_apply]
   simp only [hf, ↓reduceIte, add_sub_cancel_left, hgw, hc, one_mul]
 
 /-- For linear forms with `f (y - x) = 0`, the straight link from `x` to `y` in
@@ -273,7 +272,7 @@ private theorem pathLink_staplePath_arctanLink {f g : Module.Dual ℝ V} {n x y 
 private theorem arctanLink_apply_eq_one {f g : Module.Dual ℝ V} {x y : V} (hfw : f (y - x) = 0) :
     arctanLink f g x x y = 1 := by
   have hf : f x = f y := by rw [map_sub, sub_eq_zero] at hfw; exact hfw.symm
-  simp [arctanLink, GaugeLink.ofProd_apply, hf]
+  simp [arctanLink, GaugeLink.ofSeparable_apply, hf]
 
 /-- **The straight line is not the limit of either staple.** For a non-zero leg direction `n` and
 field points whose separation `y - x` does not lie along `n`, there is a gauge link, in axial
@@ -292,10 +291,11 @@ theorem exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne {n x y : V} (hn : n �
   obtain ⟨g, hg, hgw⟩ := Submodule.exists_dual_forall_apply_eq_zero_and_apply_eq_one_of_notMem hxy
   have hgn : g n = 0 := hg n (Submodule.mem_span_singleton_self n)
   obtain ⟨f, hf, hfn⟩ := Submodule.exists_dual_forall_apply_eq_zero_and_apply_eq_one_of_notMem
-    fun h => hxy (Submodule.mem_span_singleton_of_mem_span_singleton_of_ne_zero h hn)
+    fun h => hxy (Submodule.mem_of_mem_span_singleton_of_ne_zero _
+      (Submodule.mem_span_singleton_self n) hn h)
   have hfw : f (y - x) = 0 := hf _ (Submodule.mem_span_singleton_self _)
   have harctan := tendsto_nhds_of_tendsto_nhdsWithin Real.tendsto_arctan_atTop
-  refine ⟨arctanLink f g x, GaugeLink.isAxialGauge_ofProd _ _ hgn, fun L hL => ?_⟩
+  refine ⟨arctanLink f g x, GaugeLink.isAxialGauge_ofSeparable _ _ hgn, fun L hL => ?_⟩
   rw [arctanLink_apply_eq_one hfw]
   cases L
   · refine ⟨Circle.exp (-(Real.pi / 2)), ?_, Circle.exp_neg_pi_div_two_ne_one⟩
