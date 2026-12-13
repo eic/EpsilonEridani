@@ -66,10 +66,9 @@ theorem ae_eq_zero_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_o
     (hf : IntegrableOn f (Icc 0 1) μ)
     (h : ∀ n, ∫ u in Icc 0 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * f u ∂μ = 0) :
     f =ᵐ[μ.restrict (Icc 0 1)] 0 := by
-  let S := shiftedGegenbauerThreeHalvesSequence ℝ
-  refine ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero S
-    (S.span fun i => (leadingCoeff_ne_zero.2 (S.ne_zero i)).isUnit) hf fun n => ?_
-  simp only [S, shiftedGegenbauerThreeHalvesSequence_apply, eval_comp, eval_sub, eval_mul, eval_C,
+  refine ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero _
+    (span_range_shiftedGegenbauerThreeHalvesSequence ℝ) hf fun n => ?_
+  simp only [shiftedGegenbauerThreeHalvesSequence_apply, eval_comp, eval_sub, eval_mul, eval_C,
     eval_X, eval_one]
   exact h n
 

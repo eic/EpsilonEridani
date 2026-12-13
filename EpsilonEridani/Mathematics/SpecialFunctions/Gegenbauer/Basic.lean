@@ -55,7 +55,9 @@ zero. The real family is `gegenbauerThreeHalves ℝ`.
 * `EpsilonEridani.C_mul_gegenbauerThreeHalves_add_two`: the division-free three-term recurrence.
 * `EpsilonEridani.natDegree_gegenbauerThreeHalves`: `C_n^{(3/2)}` has degree `n`.
 * `EpsilonEridani.leadingCoeff_gegenbauerThreeHalves`: its leading coefficient is `(2n + 1)‼ / n!`.
-* `EpsilonEridani.span_range_gegenbauerThreeHalves`: the family spans every polynomial.
+* `EpsilonEridani.span_range_gegenbauerThreeHalves`,
+  `EpsilonEridani.span_range_shiftedGegenbauerThreeHalvesSequence`: the family, and its shift
+  `C_n^{(3/2)}(2X - 1)` to the unit interval, span every polynomial.
 * `EpsilonEridani.gegenbauerThreeHalves_comp_neg_X`: the parity
   `C_n^{(3/2)}(-X) = (-1)ⁿ C_n^{(3/2)}(X)`.
 * `EpsilonEridani.coeff_gegenbauerThreeHalves_eq_zero_of_odd`: `C_n^{(3/2)}` has only monomials of
@@ -267,22 +269,26 @@ theorem span_range_gegenbauerThreeHalves :
   (gegenbauerThreeHalvesSequence R).span fun i =>
     (leadingCoeff_ne_zero.2 ((gegenbauerThreeHalvesSequence R).ne_zero i)).isUnit
 
-/-- The affine change of variable `2X - 1` from the unit interval to `[-1, 1]` has degree one. -/
-private theorem degree_C_two_mul_X_sub_one : (C 2 * X - 1 : R[X]).degree = 1 := by
-  rw [degree_sub_eq_left_of_degree_lt] <;> simp
-
 /-- The **shifted Gegenbauer polynomials** `C_n^{(3/2)}(2X - 1)` of index `3/2`, the family in the
 variable of the unit interval, as a `Polynomial.Sequence`: composing with the degree-one polynomial
 `2X - 1` keeps the degree of `C_n^{(3/2)}` exactly `n`. -/
 noncomputable def shiftedGegenbauerThreeHalvesSequence : Polynomial.Sequence R :=
   ⟨fun n => (gegenbauerThreeHalves R n).comp (C 2 * X - 1), fun n => by
-    rw [degree_comp (by rw [degree_C_two_mul_X_sub_one]; exact zero_lt_one),
-      degree_gegenbauerThreeHalves, degree_C_two_mul_X_sub_one, mul_one]⟩
+    have h : (C 2 * X - 1 : R[X]).degree = 1 := by
+      rw [sub_eq_add_neg, ← C_1, ← C_neg, degree_linear two_ne_zero]
+    rw [degree_comp (by rw [h]; exact zero_lt_one), degree_gegenbauerThreeHalves, h, mul_one]⟩
 
 @[simp]
 theorem shiftedGegenbauerThreeHalvesSequence_apply (n : ℕ) :
     shiftedGegenbauerThreeHalvesSequence R n = (gegenbauerThreeHalves R n).comp (C 2 * X - 1) :=
   (rfl)
+
+/-- **The shifted Gegenbauer polynomials of index `3/2` span all polynomials**, the family having
+exact degrees and invertible leading coefficients. -/
+theorem span_range_shiftedGegenbauerThreeHalvesSequence :
+    Submodule.span R (Set.range (shiftedGegenbauerThreeHalvesSequence R)) = ⊤ :=
+  (shiftedGegenbauerThreeHalvesSequence R).span fun i =>
+    (leadingCoeff_ne_zero.2 ((shiftedGegenbauerThreeHalvesSequence R).ne_zero i)).isUnit
 
 /-! ### Derivatives and the differential equation -/
 
