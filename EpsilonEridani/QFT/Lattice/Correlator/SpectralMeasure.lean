@@ -7,7 +7,8 @@ module
 
 public import EpsilonEridani.QFT.Lattice.Correlator.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-public import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
+public import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
+public import TauCeti.Probability.Moments.ComplexMGF
 
 /-!
 # The spectral measure of a Euclidean two-point correlator
@@ -25,8 +26,8 @@ natural object behind the correlator:
   (`SpectralData.twoPoint_eq_integral`), and the spectral sum converges at `t` exactly when the
   kernel `e^{-E t}` is `ρ`-integrable (`SpectralData.integrable_exp_spectralMeasure_iff`);
 * the spectral measure is determined by the correlator on any half-line `t > t₀`: two spectral
-  decompositions with energies bounded below, possibly over different index types, whose
-  two-point correlators converge and agree at all times `t > t₀` have the same spectral measure
+  decompositions, possibly over different index types, whose two-point correlators converge and
+  agree at all times `t > t₀` have the same spectral measure
   (`SpectralData.spectralMeasure_eq_of_eqOn_Ioi`). A correlator known only at large Euclidean
   times therefore still fixes the energies of all states with a nonzero overlap, and the summed
   squared overlap at each of these energies.
@@ -35,12 +36,16 @@ For nonnegative energies, the case of a spectrum measured from the vacuum, the s
 pushed forward to `ℝ≥0` represents `C₂` in the sense of `TauCeti.RepresentsLaplaceOnIoi`
 (`SpectralData.representsLaplaceOnIoi_twoPoint`). The measure need not be finite: only the
 convergence of the spectral sum at positive times is assumed, matching the conventions of
-`EpsilonEridani.QFT.Lattice.Correlator.Basic`. Through this representation the uniqueness
-statement reduces to the uniqueness of Laplace-representing measures,
-`TauCeti.RepresentsLaplaceOnIoi.unique`, and the easy direction of Bernstein's theorem makes the
-correlator completely monotone on `(0, ∞)` (`SpectralData.isCompletelyMonotoneOnIoi_twoPoint`).
-Positivity of the spectral weights is part of the data here, not derived from a
-reflection-positive construction.
+`EpsilonEridani.QFT.Lattice.Correlator.Basic`. Through this representation the easy direction of
+Bernstein's theorem makes the correlator completely monotone on `(0, ∞)`
+(`SpectralData.isCompletelyMonotoneOnIoi_twoPoint`). Positivity of the spectral weights is part of
+the data here, not derived from a reflection-positive construction.
+
+The uniqueness statement needs no lower bound on the energies. Weighting the spectral measure by
+`e^{-E s}` at a time `s > t₀` gives a finite measure whose moment-generating function
+`u ↦ C₂(s - u)` is finite near `0`. Analytic continuation (`TauCeti.eqOn_complexMGF_of_eqOn_mgf`)
+extends agreement of these functions to the imaginary axis, where finite measures are separated by
+their characteristic functions (`MeasureTheory.Measure.ext_of_charFun`).
 
 ## References
 
@@ -60,7 +65,7 @@ namespace SpectralData
 open MeasureTheory Set TauCeti
 open scoped ENNReal NNReal
 
-variable {ι κ : Type*} (S : SpectralData ι)
+variable {ι κ F : Type*} [NormedAddCommGroup F] (S : SpectralData ι)
 
 /-- The spectral measure `ρ = ∑ₙ |Z n|² δ_{E n}` of the spectral data on the energy axis: the
 weight it gives a set of energies is the summed squared overlap of the states whose energy lies in
@@ -82,6 +87,7 @@ theorem spectralMeasure_apply {s : Set ℝ} (hs : MeasurableSet s) :
   simp [spectralMeasure_def, Measure.sum_apply _ hs, Measure.dirac_apply' _ hs]
 
 /-- The lower integral against the spectral measure is the weighted sum over states. -/
+@[simp]
 theorem lintegral_spectralMeasure (f : ℝ → ℝ≥0∞) :
     ∫⁻ E, f E ∂S.spectralMeasure =
       ∑' n, ((‖S.overlap n‖₊ ^ 2 : ℝ≥0) : ℝ≥0∞) * f (S.energy n) := by
@@ -98,7 +104,7 @@ theorem ae_spectralMeasure_iff {p : ℝ → Prop} (hp : MeasurableSet {E | p E})
 /-- A function is integrable for the spectral measure exactly when the sum over states of the
 squared overlaps times its norm at the energies converges. Unlike `integrable_sum_dirac_iff`, this
 needs no countability of the index type of the states. -/
-theorem integrable_spectralMeasure_iff {f : ℝ → ℝ}
+theorem integrable_spectralMeasure_iff {f : ℝ → F}
     (hf : AEStronglyMeasurable f S.spectralMeasure) :
     Integrable f S.spectralMeasure ↔ Summable fun n => ‖S.overlap n‖ ^ 2 * ‖f (S.energy n)‖ := by
   rw [Integrable, and_iff_right hf, HasFiniteIntegral, lintegral_spectralMeasure,
@@ -108,16 +114,18 @@ theorem integrable_spectralMeasure_iff {f : ℝ → ℝ}
   simp
 
 /-- The integral of a function against the spectral measure is the weighted sum over states of
-its values at the energies. Both sides are `0` when the sum does not converge absolutely. -/
-theorem integral_spectralMeasure {f : ℝ → ℝ} (hf : AEStronglyMeasurable f S.spectralMeasure) :
-    ∫ E, f E ∂S.spectralMeasure = ∑' n, ‖S.overlap n‖ ^ 2 * f (S.energy n) := by
+its values at the energies. Both sides are `0` when the sum does not converge absolutely; the
+codomain is finite-dimensional so that a convergent sum converges absolutely. -/
+theorem integral_spectralMeasure [NormedSpace ℝ F] [FiniteDimensional ℝ F] {f : ℝ → F}
+    (hf : AEStronglyMeasurable f S.spectralMeasure) :
+    ∫ E, f E ∂S.spectralMeasure = ∑' n, ‖S.overlap n‖ ^ 2 • f (S.energy n) := by
   by_cases hi : Integrable f S.spectralMeasure
   · rw [spectralMeasure_def] at hi ⊢
     rw [integral_sum_measure hi]
     simp [integral_smul_measure]
   · rw [integral_undef hi, tsum_eq_zero_of_not_summable]
     rw [S.integrable_spectralMeasure_iff hf] at hi
-    exact fun h => hi (by simpa using h.norm)
+    exact fun h => hi (by simpa only [norm_smul, norm_pow, norm_norm] using h.norm)
 
 /-- The spectral sum of the two-point correlator converges at time `t` exactly when the Laplace
 kernel `e^{-E t}` is integrable for the spectral measure. -/
@@ -132,20 +140,13 @@ theorem integrable_exp_spectralMeasure_iff (t : ℝ) :
 diverges). -/
 theorem twoPoint_eq_integral (t : ℝ) :
     S.twoPoint t = ∫ E, Real.exp (-(E * t)) ∂S.spectralMeasure := by
-  rw [S.integral_spectralMeasure (by fun_prop), twoPoint_def]
+  rw [S.integral_spectralMeasure (f := fun E => Real.exp (-(E * t))) (by fun_prop), twoPoint_def]
+  simp_rw [smul_eq_mul]
 
 /-- For nonnegative energies, the spectral measure is concentrated on `[0, ∞)`. -/
 theorem ae_nonneg_spectralMeasure (hE : ∀ n, 0 ≤ S.energy n) :
     ∀ᵐ E ∂S.spectralMeasure, 0 ≤ E :=
   (S.ae_spectralMeasure_iff measurableSet_Ici).2 fun n _ => hE n
-
-/-- For nonnegative energies, the spectral measure is recovered from its pushforward to `ℝ≥0`. -/
-theorem map_coe_map_toNNReal_spectralMeasure (hE : ∀ n, 0 ≤ S.energy n) :
-    (S.spectralMeasure.map Real.toNNReal).map ((↑) : ℝ≥0 → ℝ) = S.spectralMeasure := by
-  rw [Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal]
-  conv_rhs => rw [← Measure.map_id (μ := S.spectralMeasure)]
-  refine Measure.map_congr ?_
-  filter_upwards [S.ae_nonneg_spectralMeasure hE] with E hE using Real.coe_toNNReal E hE
 
 /-- For nonnegative energies, the two-point correlator is, at every real time, the Laplace
 transform `TauCeti.laplaceTransform` of the spectral measure pushed forward to `ℝ≥0`. -/
@@ -153,7 +154,7 @@ theorem laplaceTransform_map_toNNReal_spectralMeasure (hE : ∀ n, 0 ≤ S.energ
     laplaceTransform (S.spectralMeasure.map Real.toNNReal) t = S.twoPoint t := by
   rw [laplaceTransform_apply, integral_map measurable_real_toNNReal.aemeasurable (by fun_prop),
     S.integral_spectralMeasure (by fun_prop), twoPoint_def]
-  simp_rw [Real.coe_toNNReal _ (hE _), mul_comm t]
+  simp_rw [smul_eq_mul, Real.coe_toNNReal _ (hE _), mul_comm t]
 
 /-- For nonnegative energies and a spectral sum converging at every positive time, the spectral
 measure pushed forward to `ℝ≥0` represents the two-point correlator by its Laplace transform on
@@ -174,84 +175,121 @@ theorem isCompletelyMonotoneOnIoi_twoPoint (hE : ∀ n, 0 ≤ S.energy n)
     IsCompletelyMonotoneOnIoi S.twoPoint :=
   (S.representsLaplaceOnIoi_twoPoint hE hS).isCompletelyMonotoneOnIoi
 
-/-- The spectral data with energies measured from `E₀` and the interpolating operator evolved by
-half the Euclidean time `s`, that is with energies `E n - E₀` and overlaps `Z n e^{-E n s / 2}`:
-its two-point correlator is `t ↦ e^{E₀ t} C₂(t + s)` (`twoPoint_shift`). -/
-private noncomputable def shift (E₀ s : ℝ) : SpectralData ι where
-  energy n := S.energy n - E₀
+/-- The spectral data with the interpolating operator evolved by half the Euclidean time `s`,
+that is with overlaps `Z n e^{-E n s / 2}`: its two-point correlator is `t ↦ C₂(t + s)`
+(`twoPoint_evolve`), and its spectral measure is `e^{-E s} dρ(E)`. -/
+private noncomputable def evolve (s : ℝ) : SpectralData ι where
+  energy := S.energy
   overlap n := S.overlap n * (Real.exp (-(S.energy n * s / 2)) : ℂ)
 
-private theorem energy_shift (E₀ s : ℝ) (n : ι) : (S.shift E₀ s).energy n = S.energy n - E₀ :=
+private theorem energy_evolve (s : ℝ) : (S.evolve s).energy = S.energy :=
   (rfl)
 
-private theorem sq_norm_overlap_shift (E₀ s : ℝ) (n : ι) :
-    ‖(S.shift E₀ s).overlap n‖ ^ 2 = ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * s)) := by
-  simp only [shift, norm_mul, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp, mul_pow,
+private theorem sq_norm_overlap_evolve (s : ℝ) (n : ι) :
+    ‖(S.evolve s).overlap n‖ ^ 2 = ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * s)) := by
+  simp only [evolve, norm_mul, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp, mul_pow,
     ← Real.exp_nat_mul]
   ring_nf
 
-private theorem summand_shift (E₀ s t : ℝ) (n : ι) :
-    ‖(S.shift E₀ s).overlap n‖ ^ 2 * Real.exp (-((S.shift E₀ s).energy n * t)) =
-      Real.exp (E₀ * t) * (‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * (t + s)))) := by
-  rw [sq_norm_overlap_shift, energy_shift, mul_assoc, ← Real.exp_add, mul_left_comm,
-    ← Real.exp_add]
-  ring_nf
+/-- Dividing the evolved squared overlap by its weight `e^{-E s}` recovers the original one. -/
+private theorem sq_norm_overlap_evolve_mul_exp (s : ℝ) (n : ι) :
+    ‖(S.evolve s).overlap n‖ ^ 2 * Real.exp (S.energy n * s) = ‖S.overlap n‖ ^ 2 := by
+  rw [sq_norm_overlap_evolve, mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
 
-private theorem twoPoint_shift (E₀ s t : ℝ) :
-    (S.shift E₀ s).twoPoint t = Real.exp (E₀ * t) * S.twoPoint (t + s) := by
-  simp only [twoPoint_def, summand_shift, tsum_mul_left]
+/-- Evolving by `s` and then by `t` is evolving by `t + s`. -/
+private theorem exp_mul_exp_eq (E s t : ℝ) :
+    Real.exp (-(E * s)) * Real.exp (-(E * t)) = Real.exp (-(E * (t + s))) := by
+  rw [← Real.exp_add]
+  congr 1
+  ring
 
-/-- The spectral measure is recovered from that of the shifted data by translating the energies
-back by `E₀` and dividing out the weight `e^{-E s}`. -/
-private theorem spectralMeasure_apply_eq_lintegral_shift (E₀ s : ℝ) {A : Set ℝ}
+private theorem summand_evolve (s t : ℝ) (n : ι) :
+    ‖(S.evolve s).overlap n‖ ^ 2 * Real.exp (-((S.evolve s).energy n * t)) =
+      ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * (t + s))) := by
+  rw [sq_norm_overlap_evolve, energy_evolve, mul_assoc, exp_mul_exp_eq]
+
+private theorem twoPoint_evolve (s t : ℝ) : (S.evolve s).twoPoint t = S.twoPoint (t + s) := by
+  simp only [twoPoint_def, summand_evolve]
+
+/-- If the spectral sum converges at time `s`, the evolved spectral measure is finite. -/
+private theorem isFiniteMeasure_spectralMeasure_evolve {s : ℝ}
+    (hs : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * s))) :
+    IsFiniteMeasure (S.evolve s).spectralMeasure := by
+  have h : Integrable (fun _ => (1 : ℝ)) (S.evolve s).spectralMeasure := by
+    rw [integrable_spectralMeasure_iff _ aestronglyMeasurable_const]
+    simpa [sq_norm_overlap_evolve] using hs
+  exact (integrable_const_iff.1 h).resolve_left one_ne_zero
+
+/-- The exponential moment `e^{u E}` of the evolved spectral measure is integrable when the
+spectral sum converges at time `s - u`. -/
+private theorem mem_integrableExpSet_evolve {s u : ℝ}
+    (hs : Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * (s - u)))) :
+    u ∈ ProbabilityTheory.integrableExpSet id (S.evolve s).spectralMeasure := by
+  have h := ((S.evolve s).integrable_exp_spectralMeasure_iff (-u)).2
+    (by simpa only [summand_evolve, neg_add_eq_sub] using hs)
+  simp only [mul_neg, neg_neg, mul_comm _ u] at h
+  exact h
+
+/-- The moment-generating function of the evolved spectral measure is the time-reversed
+correlator, `u ↦ C₂(s - u)`. -/
+private theorem mgf_spectralMeasure_evolve (s u : ℝ) :
+    ProbabilityTheory.mgf id (S.evolve s).spectralMeasure u = S.twoPoint (s - u) := by
+  rw [← neg_add_eq_sub, ← twoPoint_evolve, twoPoint_eq_integral, ProbabilityTheory.mgf]
+  simp only [id, mul_neg, neg_neg, mul_comm u]
+
+/-- The spectral measure is recovered from the evolved one by dividing out the weight
+`e^{-E s}`. -/
+private theorem spectralMeasure_apply_eq_lintegral_evolve (s : ℝ) {A : Set ℝ}
     (hA : MeasurableSet A) :
     S.spectralMeasure A =
-      ∫⁻ E, ((· + E₀) ⁻¹' A).indicator (fun E => ENNReal.ofReal (Real.exp ((E + E₀) * s))) E
-        ∂(S.shift E₀ s).spectralMeasure := by
+      ∫⁻ E, A.indicator (fun E => ENNReal.ofReal (Real.exp (E * s))) E
+        ∂(S.evolve s).spectralMeasure := by
   rw [S.spectralMeasure_apply hA, lintegral_spectralMeasure]
   refine tsum_congr fun n => ?_
   have hw : ∀ z : ℂ, ((‖z‖₊ ^ 2 : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal (‖z‖ ^ 2) := fun z => by
     rw [← ENNReal.ofReal_coe_nnreal]
     simp
   by_cases hn : S.energy n ∈ A
-  · have hn' : (S.shift E₀ s).energy n ∈ (· + E₀) ⁻¹' A := by simpa [energy_shift] using hn
-    rw [indicator_of_mem hn, indicator_of_mem hn', hw, hw, sq_norm_overlap_shift, energy_shift,
-      sub_add_cancel, ← ENNReal.ofReal_mul (by positivity), mul_assoc, ← Real.exp_add]
-    simp
-  · have hn' : (S.shift E₀ s).energy n ∉ (· + E₀) ⁻¹' A := by simpa [energy_shift] using hn
-    simp [indicator_of_notMem hn, indicator_of_notMem hn']
+  · rw [indicator_of_mem hn, indicator_of_mem (by exact hn), Pi.one_apply, mul_one, hw, hw,
+      ← ENNReal.ofReal_mul (by positivity), energy_evolve, sq_norm_overlap_evolve_mul_exp]
+  · simp [indicator_of_notMem hn, indicator_of_notMem (show (S.evolve s).energy n ∉ A from hn)]
 
 /-- **The spectral measure is determined by the correlator on any half-line.** Two spectral
-decompositions with energies bounded below by a common `E₀`, possibly over different index types,
-whose two-point correlators converge and agree at every time `t > t₀` have the same spectral
-measure. -/
-theorem spectralMeasure_eq_of_eqOn_Ioi {S' : SpectralData κ} {E₀ t₀ : ℝ}
-    (hE : ∀ n, E₀ ≤ S.energy n) (hE' : ∀ n, E₀ ≤ S'.energy n)
+decompositions, possibly over different index types, whose two-point correlators converge and
+agree at every time `t > t₀` have the same spectral measure. No lower bound on the energies is
+needed. -/
+theorem spectralMeasure_eq_of_eqOn_Ioi {S' : SpectralData κ} {t₀ : ℝ}
     (hS : ∀ t, t₀ < t → Summable fun n => ‖S.overlap n‖ ^ 2 * Real.exp (-(S.energy n * t)))
     (hS' : ∀ t, t₀ < t → Summable fun n => ‖S'.overlap n‖ ^ 2 * Real.exp (-(S'.energy n * t)))
     (h : EqOn S.twoPoint S'.twoPoint (Ioi t₀)) :
     S.spectralMeasure = S'.spectralMeasure := by
-  -- Measure energies from `E₀` and shift time by `s = max t₀ 0 ≥ 0`: the shifted data have
-  -- nonnegative energies, and agreement on `(t₀, ∞)` becomes agreement of the shifted correlators
-  -- on `(0, ∞)`, where Laplace-representing measures are unique.
-  set s := max t₀ 0
-  have hlt : ∀ {t : ℝ}, 0 < t → t₀ < t + s := fun ht => by
-    have := le_max_left t₀ 0
+  -- Weight both spectral measures by `e^{-E s}` at the time `s = t₀ + 1`. The weighted measures
+  -- are finite, and their moment-generating functions `u ↦ C₂(s - u)` are finite and agree for
+  -- `u < 1`. By analytic continuation their complex moment-generating functions agree on the
+  -- strip `re z < 1`, which contains the imaginary axis, so their characteristic functions agree.
+  set s := t₀ + 1
+  have hu : ∀ {u : ℝ}, u ∈ Iio 1 → t₀ < s - u := fun hu => by
+    rw [mem_Iio] at hu
     linarith
-  have hT : ∀ n, 0 ≤ (S.shift E₀ s).energy n := fun n => by simpa [energy_shift] using hE n
-  have hT' : ∀ n, 0 ≤ (S'.shift E₀ s).energy n := fun n => by simpa [energy_shift] using hE' n
-  have hmap := ((S.shift E₀ s).representsLaplaceOnIoi_twoPoint hT
-      fun t ht => by simpa only [summand_shift] using (hS (t + s) (hlt ht)).mul_left _).unique
-    (((S'.shift E₀ s).representsLaplaceOnIoi_twoPoint hT'
-      fun t ht => by simpa only [summand_shift] using (hS' (t + s) (hlt ht)).mul_left _).congr
-        fun t ht => by
-      rw [twoPoint_shift, twoPoint_shift, h (hlt ht)])
-  have hshift : (S.shift E₀ s).spectralMeasure = (S'.shift E₀ s).spectralMeasure := by
-    rw [← (S.shift E₀ s).map_coe_map_toNNReal_spectralMeasure hT,
-      ← (S'.shift E₀ s).map_coe_map_toNNReal_spectralMeasure hT', hmap]
+  have := S.isFiniteMeasure_spectralMeasure_evolve (hS s (by linarith))
+  have := S'.isFiniteMeasure_spectralMeasure_evolve (hS' s (by linarith))
+  have hI : Iio 1 ⊆ ProbabilityTheory.integrableExpSet id (S.evolve s).spectralMeasure :=
+    fun _ hu' => S.mem_integrableExpSet_evolve (hS _ (hu hu'))
+  have hI' : Iio 1 ⊆ ProbabilityTheory.integrableExpSet id (S'.evolve s).spectralMeasure :=
+    fun _ hu' => S'.mem_integrableExpSet_evolve (hS' _ (hu hu'))
+  have hc := eqOn_complexMGF_of_eqOn_mgf isOpen_Iio (convex_Iio 1) hI
+    (ProbabilityTheory.analyticOnNhd_complexMGF.mono fun _ hz =>
+      interior_maximal hI' isOpen_Iio hz)
+    fun u hu' => by
+      rw [ProbabilityTheory.complexMGF_ofReal, mgf_spectralMeasure_evolve,
+        mgf_spectralMeasure_evolve, h (hu hu')]
+  have hevolve : (S.evolve s).spectralMeasure = (S'.evolve s).spectralMeasure :=
+    Measure.ext_of_charFun <| funext fun t => by
+      rw [← ProbabilityTheory.complexMGF_id_mul_I, ← ProbabilityTheory.complexMGF_id_mul_I]
+      exact hc (by simp)
   ext A hA
-  rw [S.spectralMeasure_apply_eq_lintegral_shift E₀ s hA,
-    S'.spectralMeasure_apply_eq_lintegral_shift E₀ s hA, hshift]
+  rw [S.spectralMeasure_apply_eq_lintegral_evolve s hA,
+    S'.spectralMeasure_apply_eq_lintegral_evolve s hA, hevolve]
 
 end SpectralData
 end Correlator
