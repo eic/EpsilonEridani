@@ -42,14 +42,14 @@ semidefinite there, as the Minkowski product is.
 ## Main results
 
 * `HasScalingLE.isBigO_bilinForm_transverseProj`: `p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`.
-* `HasScalingLE.isBigO_bilinForm_add_sub_bilinForm_sub_two_mul_plus_mul_minus`: **the
+* `HasScalingLE.isBigO_bilinForm_add_self_sub_bilinForm_self_sub_two_mul_plus_mul_minus`: **the
   mixed-denominator lemma**, `(p + k)² - p² - 2 p⁺ k⁻ = O(Q ^ 2 lam ^ eikonalRemainderExp t s)`.
-* `bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus_of_isBigO` and its `HasScaling`
-  form: when the eikonal term is of order `lam ^ (t⁺ + s⁻)` with `t⁺ + s⁻` below the remainder
-  exponent, `(p + k)² - p² ~ 2 p⁺ k⁻`.
+* `bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO` and its
+  `HasScaling` form: when the eikonal term is of order `lam ^ (t⁺ + s⁻)` with `t⁺ + s⁻` below the
+  remainder exponent, `(p + k)² - p² ~ 2 p⁺ k⁻`.
 * `isLittleO_bilinForm_self_two_mul_plus_mul_minus_of_isBigO` and its `isBigO` and `HasScaling`
   forms: when `t⁺ + s⁻` is below (at most) `virtExp t`, `p² = o(2 p⁺ k⁻)` (`p² = O(2 p⁺ k⁻)`);
-  with both comparisons strict, `bilinForm_add_isEquivalent_two_mul_plus_mul_minus_of_isBigO`
+  with both comparisons strict, `bilinForm_add_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO`
   and its `HasScaling` form give the mixed denominator itself, `(p + k)² ~ 2 p⁺ k⁻`.
 * `HasScalingLE.not_isLittleO_transverseProj_self_two_mul_plus_mul_minus`: when
   `2 s_T ≤ t⁺ + s⁻` and `Q ≠ 0`, `k_T · k_T` is not `o(2 p⁺ k⁻)`.
@@ -276,7 +276,7 @@ theorem HasScalingLE.isBigO_bilinForm_transverseProj (hp : HasScalingLE L t Q p)
 momentum `k` bounded by the scaling `s`, the mixed denominator minus the virtuality of `p`,
 `(p + k)² - p²`, is the eikonal term up to a remainder bounded by the eikonal remainder exponent:
 `(p + k)² - p² - 2 p⁺ k⁻ = O(Q ^ 2 lam ^ eikonalRemainderExp t s)`. -/
-theorem HasScalingLE.isBigO_bilinForm_add_sub_bilinForm_sub_two_mul_plus_mul_minus
+theorem HasScalingLE.isBigO_bilinForm_add_self_sub_bilinForm_self_sub_two_mul_plus_mul_minus
     (hp : HasScalingLE L t Q p) (hk : HasScalingLE L s Q k) :
     (fun lam => B (p lam + k lam) (p lam + k lam) - B (p lam) (p lam) -
         2 * L.plus (p lam) * L.minus (k lam)) =O[𝓝[>] 0]
@@ -305,14 +305,14 @@ theorem HasScalingLE.isBigO_bilinForm_add_sub_bilinForm_sub_two_mul_plus_mul_min
 if the eikonal term is at least of order `2 p⁺ k⁻ ≳ Q ^ 2 lam ^ (t⁺ + s⁻)` and that exponent is
 below the eikonal remainder exponent, then the mixed denominator minus the virtuality of `p` is
 asymptotic to the eikonal term: `(p + k)² - p² ~ 2 p⁺ k⁻`. -/
-theorem bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus_of_isBigO
+theorem bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO
     (hp : HasScalingLE L t Q p) (hk : HasScalingLE L s Q k)
     (heik : (fun lam => Q ^ 2 * lam ^ (t.plus + s.minus)) =O[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam))
     (hts : t.plus + s.minus < t.eikonalRemainderExp s) :
     (fun lam => B (p lam + k lam) (p lam + k lam) - B (p lam) (p lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam) := by
-  have hR := (hp.isBigO_bilinForm_add_sub_bilinForm_sub_two_mul_plus_mul_minus hB htr
+  have hR := (hp.isBigO_bilinForm_add_self_sub_bilinForm_self_sub_two_mul_plus_mul_minus hB htr
     hk).trans_isLittleO <|
       (IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt _ hts).trans_isBigO heik
   exact (IsEquivalent.refl.add_isLittleO hR).congr_left
@@ -320,104 +320,113 @@ theorem bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus_of_isBig
 
 /-- **Eikonal dominance** for momenta `p` of scaling `t` and `k` of scaling `s`: when
 `t⁺ + s⁻` is below the eikonal remainder exponent, `(p + k)² - p² ~ 2 p⁺ k⁻`. -/
-theorem HasScaling.bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus
+theorem HasScaling.bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus
     (hp : HasScaling L t Q p) (hk : HasScaling L s Q k)
     (hts : t.plus + s.minus < t.eikonalRemainderExp s) :
     (fun lam => B (p lam + k lam) (p lam + k lam) - B (p lam) (p lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam) :=
-  bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus_of_isBigO hB htr
+  bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO hB htr
     hp.hasScalingLE hk.hasScalingLE (hp.isTheta_two_mul_plus_mul_minus hk).symm.isBigO hts
 
 /-! ### The soft and ultrasoft cases -/
 
 /-- For `p` collinear to the plus direction and `k` soft, the mixed denominator minus the
 virtuality of `p` is asymptotic to the eikonal term, `(p + k)² - p² ~ 2 p⁺ k⁻`. -/
-theorem HasScaling.bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus_of_soft
+theorem HasScaling.bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_soft
     (hp : HasScaling L collinearPlus Q p) (hk : HasScaling L soft Q k) :
     (fun lam => B (p lam + k lam) (p lam + k lam) - B (p lam) (p lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam) :=
-  hp.bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus hB htr hk (by norm_num)
+  hp.bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus hB htr hk
+    (by norm_num)
+
+namespace HasScaling
 
 /-- For `p` collinear to the plus direction and `k` ultrasoft, the mixed denominator minus the
 virtuality of `p` is asymptotic to the eikonal term, `(p + k)² - p² ~ 2 p⁺ k⁻`. The mixed
 denominator `(p + k)²` itself need not be: `p²` can be of the same order as `2 p⁺ k⁻`
 (`HasScaling.isBigO_bilinForm_self_two_mul_plus_mul_minus_of_ultrasoft`). -/
-theorem HasScaling.bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus_of_ultrasoft
+theorem bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_ultrasoft
     (hp : HasScaling L collinearPlus Q p) (hk : HasScaling L ultrasoft Q k) :
     (fun lam => B (p lam + k lam) (p lam + k lam) - B (p lam) (p lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam) :=
-  hp.bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus hB htr hk (by norm_num)
+  hp.bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus hB htr hk
+    (by norm_num)
+
+end HasScaling
 
 /-- **Eikonal dominance of the mixed denominator.** For a momentum `p` bounded by `t` and a
 momentum `k` bounded by `s`, if the eikonal term is at least of order
 `2 p⁺ k⁻ ≳ Q ^ 2 lam ^ (t⁺ + s⁻)` and `t⁺ + s⁻` is below both the eikonal remainder exponent and
 the virtuality exponent of `p`, then `(p + k)² ~ 2 p⁺ k⁻` along the family. -/
-theorem bilinForm_add_isEquivalent_two_mul_plus_mul_minus_of_isBigO
+theorem bilinForm_add_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO
     (hp : HasScalingLE L t Q p) (hk : HasScalingLE L s Q k)
     (heik : (fun lam => Q ^ 2 * lam ^ (t.plus + s.minus)) =O[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam))
     (hts : t.plus + s.minus < t.eikonalRemainderExp s) (hv : t.plus + s.minus < t.virtExp) :
     (fun lam => B (p lam + k lam) (p lam + k lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam) :=
-  ((bilinForm_add_sub_bilinForm_isEquivalent_two_mul_plus_mul_minus_of_isBigO hB htr hp hk heik
-    hts).add_isLittleO
+  ((bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO hB htr hp hk
+    heik hts).add_isLittleO
     (isLittleO_bilinForm_self_two_mul_plus_mul_minus_of_isBigO hB.isRefl hp heik hv)).congr_left
     (.of_forall fun lam => by simp only [Pi.add_apply, sub_add_cancel])
 
 /-- **Eikonal dominance of the mixed denominator** for momenta `p` of scaling `t` and `k` of
 scaling `s`: when `t⁺ + s⁻` is below both the eikonal remainder exponent and the virtuality
 exponent of `p`, `(p + k)² ~ 2 p⁺ k⁻` along the family. -/
-theorem HasScaling.bilinForm_add_isEquivalent_two_mul_plus_mul_minus
+theorem HasScaling.bilinForm_add_self_isEquivalent_two_mul_plus_mul_minus
     (hp : HasScaling L t Q p) (hk : HasScaling L s Q k)
     (hts : t.plus + s.minus < t.eikonalRemainderExp s) (hv : t.plus + s.minus < t.virtExp) :
     (fun lam => B (p lam + k lam) (p lam + k lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam) :=
-  bilinForm_add_isEquivalent_two_mul_plus_mul_minus_of_isBigO hB htr hp.hasScalingLE
+  bilinForm_add_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO hB htr hp.hasScalingLE
     hk.hasScalingLE (hp.isTheta_two_mul_plus_mul_minus hk).symm.isBigO hts hv
 
 /-- For `p` collinear to the plus direction and `k` soft, the mixed denominator itself is
 asymptotic to the eikonal term, `(p + k)² ~ 2 p⁺ k⁻`. -/
-theorem HasScaling.bilinForm_add_isEquivalent_two_mul_plus_mul_minus_of_soft
+theorem HasScaling.bilinForm_add_self_isEquivalent_two_mul_plus_mul_minus_of_soft
     (hp : HasScaling L collinearPlus Q p) (hk : HasScaling L soft Q k) :
     (fun lam => B (p lam + k lam) (p lam + k lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam) :=
-  hp.bilinForm_add_isEquivalent_two_mul_plus_mul_minus hB htr hk (by norm_num) (by norm_num)
+  hp.bilinForm_add_self_isEquivalent_two_mul_plus_mul_minus hB htr hk (by norm_num) (by norm_num)
 
 end IsSymm
 
 
-/-- For a momentum `p` bounded by `t` and a momentum `k` of scaling `s` with
-`2 s_T ≤ t⁺ + s⁻`, the transverse square `k_T · k_T`, one of the terms of the remainder `R` of the
-mixed-denominator lemma, is not negligible against the eikonal term `2 p⁺ k⁻` (provided
-`Q ≠ 0`): the eikonal term is `O(Q ^ 2 lam ^ (t⁺ + s⁻))` while
-`k_T · k_T ≍ Q ^ 2 lam ^ (2 s_T)`. -/
+/-- For a momentum `p` bounded by `t` and a momentum `k` bounded by `s` whose transverse square
+is at least of order `k_T · k_T ≳ Q ^ 2 lam ^ (2 s_T)`, with `2 s_T ≤ t⁺ + s⁻`, the transverse
+square `k_T · k_T`, one of the terms of the remainder `R` of the mixed-denominator lemma, is not
+negligible against the eikonal term `2 p⁺ k⁻` (provided `Q ≠ 0`): the eikonal term is
+`O(Q ^ 2 lam ^ (t⁺ + s⁻))`. -/
 theorem HasScalingLE.not_isLittleO_transverseProj_self_two_mul_plus_mul_minus
-    (hp : HasScalingLE L t Q p) (hk : HasScaling L s Q k)
+    (hp : HasScalingLE L t Q p) (hk : HasScalingLE L s Q k)
+    (hT : (fun lam => Q ^ 2 * lam ^ (2 * s.transverse)) =O[𝓝[>] 0]
+      fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)))
     (h : 2 * s.transverse ≤ t.plus + s.minus) (hQ : Q ≠ 0) :
     ¬ (fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam))) =o[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam) := by
   have hbig : (fun lam => 2 * L.plus (p lam) * L.minus (k lam)) =O[𝓝[>] 0]
       fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)) :=
-    (hp.isBigO_two_mul_plus_mul_minus hk.hasScalingLE).trans <|
-      (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ h).trans
-        hk.transverse.symm.isBigO
+    (hp.isBigO_two_mul_plus_mul_minus hk).trans <|
+      (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ h).trans hT
   have hne : ∀ᶠ lam in 𝓝[>] (0 : ℝ),
       B (L.transverseProj (k lam)) (L.transverseProj (k lam)) ≠ 0 := by
-    filter_upwards [hk.transverse.symm.isBigO.eq_zero_imp, self_mem_nhdsWithin] with lam h0
+    filter_upwards [hT.eq_zero_imp, self_mem_nhdsWithin] with lam h0
       (hlam : 0 < lam) hz
     exact mul_ne_zero (pow_ne_zero 2 hQ) (Real.rpow_pos_of_pos hlam _).ne' (h0 hz)
   exact fun ho => isLittleO_irrefl hne.frequently (ho.trans_isBigO hbig)
 
-/-- For `p` bounded by the collinear scaling and `k` of a Glauber scaling `(a, b, 1)` with
-`b ≥ 2`, the transverse square `k_T · k_T`, one of the terms of the remainder `R` of the
-mixed-denominator lemma, is not negligible against the eikonal term `2 p⁺ k⁻` (provided `Q ≠ 0`):
-the eikonal term is `O(Q ^ 2 lam ^ b)` while `k_T · k_T ≍ Q ^ 2 lam ^ 2`. -/
+/-- For `p` bounded by the collinear scaling and `k` bounded by a Glauber scaling `(a, b, 1)` with
+`b ≥ 2` and with `k_T · k_T ≳ Q ^ 2 lam ^ 2`, the transverse square `k_T · k_T`, one of the terms
+of the remainder `R` of the mixed-denominator lemma, is not negligible against the eikonal term
+`2 p⁺ k⁻` (provided `Q ≠ 0`): the eikonal term is `O(Q ^ 2 lam ^ b)`. -/
 theorem HasScalingLE.not_isLittleO_transverseProj_self_two_mul_plus_mul_minus_of_mem_glauber
-    (hp : HasScalingLE L collinearPlus Q p) (hk : HasScaling L s Q k) (hs : s ∈ glauber)
+    (hp : HasScalingLE L collinearPlus Q p) (hk : HasScalingLE L s Q k) (hs : s ∈ glauber)
+    (hT : (fun lam => Q ^ 2 * lam ^ (2 * s.transverse)) =O[𝓝[>] 0]
+      fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)))
     (hb : 2 ≤ s.minus) (hQ : Q ≠ 0) :
     ¬ (fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam))) =o[𝓝[>] 0]
       fun lam => 2 * L.plus (p lam) * L.minus (k lam) :=
-  hp.not_isLittleO_transverseProj_self_two_mul_plus_mul_minus hk
+  hp.not_isLittleO_transverseProj_self_two_mul_plus_mul_minus hk hT
     (by rw [(mem_glauber.1 hs).1, collinearPlus_plus]; linarith) hQ
 
 end Infrared
