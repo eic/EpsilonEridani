@@ -21,7 +21,8 @@ is opposite to the exclusive layer's `ExclKinematics.delta = P' - P`), this file
 * `β = Q² / (2 Δ·q)`, the fraction of the exchange momentum carried by the struck parton
   (`beta`);
 * `M_X² = (q + Δ)²` and `M_Y² = P'²`, the invariant masses squared of the diffractive system
-  and of the target-side system (`MX2`, `MY2`),
+  and of the target-side system (`MX2`, `MY2`);
+* `M_Y = √(M_Y²)`, the invariant mass of the target-side system (`targetSideMass`),
 
 and proves, with no mass or high-energy approximation,
 
@@ -120,6 +121,21 @@ def MY2 (g : Bilin V) (K : DisKinematics V) : ℝ :=
   g K.pPrime K.pPrime
 
 lemma MY2_def (g : Bilin V) (K : DisKinematics V) : MY2 g K = g K.pPrime K.pPrime := (rfl)
+
+/-- The invariant mass of the target-side system, `M_Y = √(P'²)`. -/
+noncomputable def targetSideMass (g : Bilin V) (K : DisKinematics V) : ℝ :=
+  √(MY2 g K)
+
+lemma targetSideMass_def (g : Bilin V) (K : DisKinematics V) :
+    targetSideMass g K = √(MY2 g K) := (rfl)
+
+lemma targetSideMass_nonneg (g : Bilin V) (K : DisKinematics V) : 0 ≤ targetSideMass g K :=
+  Real.sqrt_nonneg _
+
+/-- The target-side mass squares to `M_Y² = P'²` whenever `P'` is not space-like. -/
+lemma sq_targetSideMass {g : Bilin V} {K : DisKinematics V} (h : 0 ≤ MY2 g K) :
+    targetSideMass g K ^ 2 = MY2 g K :=
+  Real.sq_sqrt h
 
 /-- Products with `Δ` in the first slot, in terms of the momenta: `Δ·v = P·v - P'·v`. -/
 lemma apply_deltaLost_left (g : Bilin V) (K : DisKinematics V) (v : V) :

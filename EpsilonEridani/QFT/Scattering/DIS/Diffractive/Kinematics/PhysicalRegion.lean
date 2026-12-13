@@ -182,6 +182,12 @@ theorem mem_physicalRegion_iff {M MY : ℝ} {K : DisKinematics V} :
             0 ≤ L.minus (pX K) :=
   (Iff.rfl)
 
+/-- The physical region depends on the target-side mass `M_Y` only through `M_Y²`. -/
+theorem physicalRegion_congr_sq {M MY MY' : ℝ} (h : MY ^ 2 = MY' ^ 2) :
+    physicalRegion g M MY = physicalRegion g M MY' := by
+  ext K
+  rw [mem_physicalRegion_iff, mem_physicalRegion_iff, h]
+
 /-- **The diffractive region proper**: the events of the physical region satisfying the open
 condition `t < M_X²`, which removes the exclusive edge `β = 1`
 (`mem_physicalRegionProper_iff_beta_lt_one`). -/

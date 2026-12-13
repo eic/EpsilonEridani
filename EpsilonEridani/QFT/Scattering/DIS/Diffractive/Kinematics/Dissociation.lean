@@ -16,10 +16,10 @@ invariant mass `M_Y > M`. The physical region `physicalRegion g M M_Y` fixes the
 mass; this file assembles these regions over all target-side masses and splits the result
 according to the two possibilities.
 
-* `targetSideMass g K = √(M_Y²)` is the invariant mass of the target-side system of an event.
 * `diffractiveRegion g M` is the union over all target-side masses of the physical regions for a
-  target of mass `M`; an event lies in it exactly when it lies in the physical region for its own
-  target-side mass (`mem_diffractiveRegion_iff`), and on it `M ≤ M_Y`
+  target of mass `M` (`mem_diffractiveRegion_iff`); an event lies in it exactly when it lies in
+  the physical region for its own target-side mass `targetSideMass g K = √(M_Y²)`
+  (`mem_diffractiveRegion_iff_mem_physicalRegion_targetSideMass`), and on it `M ≤ M_Y`
   (`le_targetSideMass_of_mem_diffractiveRegion`).
 * `targetDissociativeRegion g M` is the part of it with `M² < M_Y²`.
 
@@ -56,20 +56,6 @@ open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} {M : ℝ} {K : DisKinematics V}
 
-/-- The invariant mass of the target-side system, `M_Y = √(P'²)`. -/
-def targetSideMass (g : Bilin V) (K : DisKinematics V) : ℝ :=
-  √(MY2 g K)
-
-lemma targetSideMass_def (g : Bilin V) (K : DisKinematics V) :
-    targetSideMass g K = √(MY2 g K) := (rfl)
-
-lemma targetSideMass_nonneg (g : Bilin V) (K : DisKinematics V) : 0 ≤ targetSideMass g K :=
-  Real.sqrt_nonneg _
-
-/-- The target-side mass squares to `M_Y² = P'²` whenever `P'` is not space-like. -/
-lemma sq_targetSideMass (h : 0 ≤ MY2 g K) : targetSideMass g K ^ 2 = MY2 g K :=
-  Real.sq_sqrt h
-
 /-- On the physical region for a target-side mass `M_Y`, the target-side system has invariant
 mass `|M_Y|`. -/
 theorem targetSideMass_of_mem_physicalRegion {MY : ℝ} (hK : K ∈ physicalRegion g M MY) :
@@ -82,16 +68,25 @@ target-dissociative `M_Y > M` together. -/
 def diffractiveRegion (g : Bilin V) (M : ℝ) : Set (DisKinematics V) :=
   ⋃ MY : ℝ, physicalRegion g M MY
 
+lemma diffractiveRegion_def (g : Bilin V) (M : ℝ) :
+    diffractiveRegion g M = ⋃ MY : ℝ, physicalRegion g M MY := (rfl)
+
+/-- Membership in the diffractive region: the event lies in the physical region for some
+target-side mass. -/
+@[simp]
+theorem mem_diffractiveRegion_iff :
+    K ∈ diffractiveRegion g M ↔ ∃ MY : ℝ, K ∈ physicalRegion g M MY :=
+  Set.mem_iUnion
+
 /-- An event is in the diffractive region exactly when it is in the physical region for its own
 target-side mass. -/
-theorem mem_diffractiveRegion_iff :
+theorem mem_diffractiveRegion_iff_mem_physicalRegion_targetSideMass :
     K ∈ diffractiveRegion g M ↔ K ∈ physicalRegion g M (targetSideMass g K) := by
-  refine ⟨fun hK => ?_, fun hK => Set.mem_iUnion.mpr ⟨_, hK⟩⟩
-  obtain ⟨MY, hK⟩ := Set.mem_iUnion.mp hK
-  have hMY : targetSideMass g K ^ 2 = MY ^ 2 := by
+  refine ⟨fun hK => ?_, fun hK => mem_diffractiveRegion_iff.mpr ⟨_, hK⟩⟩
+  obtain ⟨MY, hK⟩ := mem_diffractiveRegion_iff.mp hK
+  have hsq : targetSideMass g K ^ 2 = MY ^ 2 := by
     rw [targetSideMass_of_mem_physicalRegion hK, sq_abs]
-  rw [mem_physicalRegion_iff] at hK ⊢
-  rwa [hMY]
+  rwa [physicalRegion_congr_sq hsq]
 
 /-- Each physical region for a target of mass `M` lies in the diffractive region. -/
 theorem physicalRegion_subset_diffractiveRegion (g : Bilin V) (M MY : ℝ) :
@@ -102,7 +97,7 @@ theorem physicalRegion_subset_diffractiveRegion (g : Bilin V) (M MY : ℝ) :
 `M² ≤ M_Y²`. -/
 theorem sq_le_MY2_of_mem_diffractiveRegion (hK : K ∈ diffractiveRegion g M) :
     M ^ 2 ≤ MY2 g K := by
-  obtain ⟨MY, hK⟩ := Set.mem_iUnion.mp hK
+  obtain ⟨MY, hK⟩ := mem_diffractiveRegion_iff.mp hK
   rw [MY2_of_mem_physicalRegion hK]
   exact sq_le_sq_of_mem_physicalRegion hK
 
@@ -111,9 +106,7 @@ theorem sq_le_MY2_of_mem_diffractiveRegion (hK : K ∈ diffractiveRegion g M) :
 theorem le_targetSideMass_of_mem_diffractiveRegion (hK : K ∈ diffractiveRegion g M) :
     M ≤ targetSideMass g K := by
   rw [targetSideMass_def]
-  calc M ≤ |M| := le_abs_self M
-    _ = √(M ^ 2) := (Real.sqrt_sq_eq_abs M).symm
-    _ ≤ √(MY2 g K) := Real.sqrt_le_sqrt (sq_le_MY2_of_mem_diffractiveRegion hK)
+  exact Real.le_sqrt_of_sq_le (sq_le_MY2_of_mem_diffractiveRegion hK)
 
 /-- **The target-dissociative region** for a target of mass `M`: the events of the diffractive
 region whose target-side system is strictly heavier than the target, `M² < M_Y²`. -/
@@ -133,7 +126,7 @@ theorem targetDissociativeRegion_eq_iUnion (g : Bilin V) (M : ℝ) :
   simp only [mem_targetDissociativeRegion_iff, Set.mem_iUnion, exists_prop]
   constructor
   · rintro ⟨hK, hlt⟩
-    obtain ⟨MY, hK⟩ := Set.mem_iUnion.mp hK
+    obtain ⟨MY, hK⟩ := mem_diffractiveRegion_iff.mp hK
     exact ⟨MY, by rwa [← MY2_of_mem_physicalRegion hK], hK⟩
   · rintro ⟨MY, hlt, hK⟩
     exact ⟨physicalRegion_subset_diffractiveRegion g M MY hK,
@@ -150,10 +143,9 @@ theorem mem_physicalRegion_self_iff :
     K ∈ physicalRegion g M M ↔ K ∈ diffractiveRegion g M ∧ MY2 g K = M ^ 2 :=
   ⟨fun hK => ⟨physicalRegion_subset_diffractiveRegion g M M hK, MY2_of_mem_physicalRegion hK⟩,
     fun ⟨hK, hMY⟩ => by
-      obtain ⟨MY, hK⟩ := Set.mem_iUnion.mp hK
+      obtain ⟨MY, hK⟩ := mem_diffractiveRegion_iff.mp hK
       have hsq : MY ^ 2 = M ^ 2 := by rw [← MY2_of_mem_physicalRegion hK, hMY]
-      rw [mem_physicalRegion_iff] at hK ⊢
-      rwa [hsq] at hK⟩
+      rwa [physicalRegion_congr_sq hsq] at hK⟩
 
 /-- The target-elastic and target-dissociative regions are disjoint. -/
 theorem disjoint_physicalRegion_targetDissociativeRegion (g : Bilin V) (M : ℝ) :

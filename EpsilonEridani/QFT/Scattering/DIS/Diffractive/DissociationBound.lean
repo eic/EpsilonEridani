@@ -11,10 +11,11 @@ public import Mathlib.MeasureTheory.Measure.Restrict
 
 # The diffractive cross section with a dissociation bound
 
-A measured diffractive cross section never separates the target-elastic events, in which the
-target survives intact with `M_Y = M`, from the target-dissociative events with a low-mass
-system `M_Y > M`: it accepts every event with `M_Y ≤ M_Y^max` for some bound `M_Y^max`. This
-file makes that bound explicit data of the cross section.
+A large-rapidity-gap measurement of the diffractive cross section does not separate the
+target-elastic events, in which the target survives intact with `M_Y = M`, from the
+target-dissociative events with a low-mass system `M_Y > M`: it accepts every event with
+`M_Y ≤ M_Y^max` for some bound `M_Y^max`. This file makes that bound explicit data of the cross
+section.
 
 The cross section is a measure `σ` on a space of events, the distribution in which the
 differential cross section in any set of kinematic variables is a density, together with the
@@ -39,8 +40,10 @@ The main results are
   (`massBoundedCrossSection_eq_add_dissociativeCrossSection`), so that the cross section with
   bound `M_Y^max` is the target-elastic cross section plus the dissociative cross section with
   `M < M_Y ≤ M_Y^max`, and more generally the elastic part plus the sum over the bands of any
-  finite partition of `(M, M_Y^max]` by `M_Y`
-  (`massBoundedCrossSection_eq_add_sum_dissociativeCrossSection`);
+  finite partition of `(M, M_Y^max]` into mass bands
+  (`massBoundedCrossSection_eq_add_sum_dissociativeCrossSection`); the dissociative cross
+  section of `(a, b]` is the sum of the contributions of the parts of any countable measurable
+  partition of `(a, b]` by `M_Y` (`dissociativeCrossSection_eq_sum_restrict_preimage`);
 * monotonicity in the bound (`massBoundedCrossSection_mono`);
 * the elastic fraction relates an elastic prediction to a mass-bounded measurement,
   `σ_el(s) = f_el(s) σ_{≤ M_Y^max}(s)` (`elasticFraction_mul_massBoundedCrossSection`); it lies
@@ -138,14 +141,26 @@ sections of the bands `(m i, m (i + 1)]`. With `m 0 = M` the target mass, this s
 cross section with bound `m n` into its target-elastic part and the contributions of the mass
 bands of the partition. -/
 theorem massBoundedCrossSection_eq_add_sum_dissociativeCrossSection (hmY : AEMeasurable mY σ)
-    {m : ℕ → ℝ} (hm : Monotone m) (n : ℕ) :
+    {m : ℕ → ℝ} {n : ℕ} (hm : ∀ i < n, m i ≤ m (i + 1)) :
     massBoundedCrossSection σ mY (m n) = massBoundedCrossSection σ mY (m 0) +
       ∑ i ∈ Finset.range n, dissociativeCrossSection σ mY (m i) (m (i + 1)) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [massBoundedCrossSection_eq_add_dissociativeCrossSection hmY (hm n.le_succ), ih,
-      Finset.sum_range_succ, add_assoc]
+    rw [massBoundedCrossSection_eq_add_dissociativeCrossSection hmY (hm n n.lt_succ_self),
+      ih fun i hi => hm i (hi.trans n.lt_succ_self), Finset.sum_range_succ, add_assoc]
+
+open Function in
+/-- **Additivity over a measurable partition by mass.** If the mass band `(a, b]` is the union of
+countably many pairwise disjoint measurable sets of masses `B i`, the dissociative cross section of
+the band is the sum of the restrictions of `σ` to the events with `M_Y ∈ B i`. -/
+theorem dissociativeCrossSection_eq_sum_restrict_preimage {ι : Type*} [Countable ι]
+    (hmY : AEMeasurable mY σ) {a b : ℝ} {B : ι → Set ℝ} (hB : ∀ i, MeasurableSet (B i))
+    (hdisj : Pairwise (Disjoint on B)) (hunion : ⋃ i, B i = Ioc a b) :
+    dissociativeCrossSection σ mY a b = Measure.sum fun i => σ.restrict (mY ⁻¹' B i) := by
+  rw [dissociativeCrossSection_def, ← hunion, preimage_iUnion]
+  exact Measure.restrict_iUnion_ae (fun i j hij => ((hdisj hij).preimage mY).aedisjoint)
+    fun i => hmY.nullMeasurableSet_preimage (hB i)
 
 /-- **The target-elastic cross section.** When the event distribution is carried by events with
 `M ≤ M_Y`, the cross section with dissociation bound equal to `M` is the distribution of the
@@ -153,7 +168,7 @@ events with `M_Y = M`. -/
 theorem massBoundedCrossSection_eq_restrict_preimage_singleton {M : ℝ}
     (hσ : ∀ᵐ ω ∂σ, M ≤ mY ω) :
     massBoundedCrossSection σ mY M = σ.restrict (mY ⁻¹' {M}) := by
-  refine Measure.restrict_congr_set (hσ.mono fun ω hω => ?_)
+  refine Measure.restrict_congr_set (hσ.mono fun ω hω => ?_).set_eq
   simp only [mem_preimage, mem_Iic, mem_singleton_iff]
   exact ⟨fun h => le_antisymm h hω, le_of_eq⟩
 
@@ -216,20 +231,13 @@ open DIS.Kinematics (Bilin DisKinematics)
 variable {V : Type} [AddCommGroup V] [Module ℝ V] [MeasurableSpace (DisKinematics V)]
   {g : Bilin V} {σ : Measure (DisKinematics V)} {M : ℝ}
 
-/-- On a distribution of diffractive events, the target-side system is at least as heavy as the
-target almost everywhere: the support condition of
-`massBoundedCrossSection_eq_restrict_preimage_singleton`. -/
-theorem ae_le_targetSideMass (hσ : ∀ᵐ K ∂σ, K ∈ diffractiveRegion g M) :
-    ∀ᵐ K ∂σ, M ≤ targetSideMass g K :=
-  hσ.mono fun _ => le_targetSideMass_of_mem_diffractiveRegion
-
 /-- **The target-elastic case of the dissociation bound.** For a distribution of diffractive
 events off a target of non-negative mass `M`, the cross section with dissociation bound `M` is
 the distribution of the target-elastic events `physicalRegion g M M`. -/
 theorem massBoundedCrossSection_targetSideMass_self (hM : 0 ≤ M)
     (hσ : ∀ᵐ K ∂σ, K ∈ diffractiveRegion g M) :
     massBoundedCrossSection σ (targetSideMass g) M = σ.restrict (physicalRegion g M M) := by
-  refine Measure.restrict_congr_set (hσ.mono fun K hK => ?_)
+  refine Measure.restrict_congr_set (hσ.mono fun K hK => ?_).set_eq
   simp only [mem_preimage, mem_Iic]
   exact targetSideMass_le_iff_mem_physicalRegion_self hM hK
 
@@ -240,7 +248,7 @@ theorem dissociativeCrossSection_targetSideMass (hM : 0 ≤ M) (MYmax : ℝ)
     (hσ : ∀ᵐ K ∂σ, K ∈ diffractiveRegion g M) :
     dissociativeCrossSection σ (targetSideMass g) M MYmax =
       σ.restrict (targetDissociativeRegion g M ∩ targetSideMass g ⁻¹' Iic MYmax) := by
-  refine Measure.restrict_congr_set (hσ.mono fun K hK => ?_)
+  refine Measure.restrict_congr_set (hσ.mono fun K hK => ?_).set_eq
   simp only [mem_preimage, mem_Ioc, mem_inter_iff, mem_Iic,
     mem_targetDissociativeRegion_iff_lt_targetSideMass hM, and_iff_right hK]
 
