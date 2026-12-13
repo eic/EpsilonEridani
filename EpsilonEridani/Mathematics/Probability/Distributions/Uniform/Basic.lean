@@ -37,6 +37,9 @@ examples there integrate continuous targets against the standard uniform law.
   below `a x` multiplies its law by the density `min (a x) 1`, clipped at `0`. It specialises
   `MeasureTheory.Measure.map_fst_restrict_prod_eq_withDensity` from
   `TauCeti.MeasureTheory.Measure.Prod` to the slice `Set.Iic (a x)` of the standard uniform law.
+* `MeasureTheory.Measure.fst_restrict_setOf_lt_prod_uniformMeasure_zero_one`: the complementary
+  thinning. Keeping `x` when the uniform variate lies above `a x` multiplies its law by the
+  density `min (1 - a x) 1`, clipped at `0`; the two thinnings partition the proposal.
 -/
 
 public section
@@ -125,5 +128,26 @@ theorem fst_restrict_setOf_le_prod_uniformMeasure_zero_one (ν : Measure α) {a 
     simp
   rw [hslice, EpsilonEridani.uniformMeasure_Iic zero_lt_one]
   simp
+
+/-- **Thinning by the complementary event.** Draw `x` from `ν` and an independent standard
+uniform variate `u`, and keep `x` when `a x < u`, the event that
+`fst_restrict_setOf_le_prod_uniformMeasure_zero_one` discards. The kept part of the law of `x` is
+`ν` with density `min (1 - a x) 1`, read as `0` where `1 - a x` is negative. -/
+theorem fst_restrict_setOf_lt_prod_uniformMeasure_zero_one (ν : Measure α) {a : α → ℝ}
+    (ha : Measurable a) :
+    ((ν.prod (uniformMeasure 0 1)).restrict {p | a p.1 < p.2}).fst =
+      ν.withDensity fun x => ENNReal.ofReal (min (1 - a x) 1) := by
+  have hs : MeasurableSet {p : α × ℝ | a p.1 < p.2} :=
+    measurableSet_lt (ha.comp measurable_fst) measurable_snd
+  rw [Measure.fst, map_fst_restrict_prod_eq_withDensity ν (uniformMeasure 0 1) hs]
+  congr 1
+  funext x
+  -- The uniform law lives on `Set.Ioc 0 1`, where the slice `Set.Ioi (a x)` is `Set.Ioc (a x) 1`.
+  have hslice : Prod.mk x ⁻¹' {p : α × ℝ | a p.1 < p.2} =ᵐ[uniformMeasure 0 1]
+      Set.Ioc (a x) 1 := by
+    filter_upwards [ae_mem_Ioc_uniformMeasure] with u hu
+    simp [hu.2]
+  rw [measure_congr hslice, EpsilonEridani.uniformMeasure_Ioc zero_lt_one]
+  simp [← min_sub_sub_left]
 
 end MeasureTheory.Measure
