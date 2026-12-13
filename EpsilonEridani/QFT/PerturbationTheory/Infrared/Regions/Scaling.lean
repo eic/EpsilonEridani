@@ -245,7 +245,7 @@ structure HasScaling (L : LightConeBasis B) (s : Scaling) (Q : ℝ) (k : ℝ →
   transverse : (fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam))) =Θ[𝓝[>] 0]
     fun lam => Q ^ 2 * lam ^ (2 * s.transverse)
 
-variable {L : LightConeBasis B} {s : Scaling} {Q : ℝ} {k : ℝ → V}
+variable {L : LightConeBasis B} {s t : Scaling} {Q : ℝ} {k p : ℝ → V}
 
 /-- A momentum of scaling `s` is bounded by `s`. -/
 theorem HasScaling.hasScalingLE (h : HasScaling L s Q k) : HasScalingLE L s Q k :=
@@ -259,18 +259,23 @@ private theorem mul_rpow_mul_mul_rpow_eventuallyEq (a b : ℝ) :
   rw [Real.rpow_add hlam]
   ring
 
-/-- The longitudinal term of the virtuality is bounded: `2 k⁺ k⁻ = O(Q ^ 2 lam ^ (a + b))`. -/
-theorem HasScalingLE.isBigO_two_mul_plus_mul_minus (h : HasScalingLE L s Q k) :
-    (fun lam => 2 * L.plus (k lam) * L.minus (k lam)) =O[𝓝[>] 0]
-      fun lam => Q ^ 2 * lam ^ (s.plus + s.minus) :=
-  ((h.plus.const_mul_left 2).mul h.minus).congr' .rfl (mul_rpow_mul_mul_rpow_eventuallyEq _ _)
+/-- The product of the plus component of a momentum bounded by `s` and the minus component of a
+momentum bounded by `t` is bounded: `2 k⁺ p⁻ = O(Q ^ 2 lam ^ (s⁺ + t⁻))`. For `p = k` this bounds
+the longitudinal term `2 k⁺ k⁻` of the virtuality. -/
+theorem HasScalingLE.isBigO_two_mul_plus_mul_minus (h : HasScalingLE L s Q k)
+    (h' : HasScalingLE L t Q p) :
+    (fun lam => 2 * L.plus (k lam) * L.minus (p lam)) =O[𝓝[>] 0]
+      fun lam => Q ^ 2 * lam ^ (s.plus + t.minus) :=
+  ((h.plus.const_mul_left 2).mul h'.minus).congr' .rfl (mul_rpow_mul_mul_rpow_eventuallyEq _ _)
 
-/-- The longitudinal term of the virtuality has the order its scaling prescribes:
-`2 k⁺ k⁻ ≍ Q ^ 2 lam ^ (a + b)`. -/
-theorem HasScaling.isTheta_two_mul_plus_mul_minus (h : HasScaling L s Q k) :
-    (fun lam => 2 * L.plus (k lam) * L.minus (k lam)) =Θ[𝓝[>] 0]
-      fun lam => Q ^ 2 * lam ^ (s.plus + s.minus) :=
-  ((h.plus.const_mul_left two_ne_zero).mul h.minus).trans_eventuallyEq
+/-- The product of the plus component of a momentum of scaling `s` and the minus component of a
+momentum of scaling `t` has the order the scalings prescribe: `2 k⁺ p⁻ ≍ Q ^ 2 lam ^ (s⁺ + t⁻)`.
+For `p = k` this is the order of the longitudinal term `2 k⁺ k⁻` of the virtuality. -/
+theorem HasScaling.isTheta_two_mul_plus_mul_minus (h : HasScaling L s Q k)
+    (h' : HasScaling L t Q p) :
+    (fun lam => 2 * L.plus (k lam) * L.minus (p lam)) =Θ[𝓝[>] 0]
+      fun lam => Q ^ 2 * lam ^ (s.plus + t.minus) :=
+  ((h.plus.const_mul_left two_ne_zero).mul h'.minus).trans_eventuallyEq
     (mul_rpow_mul_mul_rpow_eventuallyEq _ _)
 
 variable (hB : B.IsRefl)
@@ -280,10 +285,10 @@ include hB
 `k² = O(Q ^ 2 lam ^ virtExp s)`, since each of the two terms of `k² = 2 k⁺ k⁻ + k_T · k_T` is. -/
 theorem HasScalingLE.isBigO_bilinForm_self (h : HasScalingLE L s Q k) :
     (fun lam => B (k lam) (k lam)) =O[𝓝[>] 0] fun lam => Q ^ 2 * lam ^ s.virtExp := by
-  have hlong := h.isBigO_two_mul_plus_mul_minus.trans <| (isBigO_refl (fun _ => Q ^ 2) _).mul
-    (IsBigO.rpow_rpow_nhdsGT_zero_of_le s.virtExp_le_plus_add_minus)
-  have htrans := h.transverse.trans <| (isBigO_refl (fun _ => Q ^ 2) _).mul
-    (IsBigO.rpow_rpow_nhdsGT_zero_of_le s.virtExp_le_two_mul_transverse)
+  have hlong := (h.isBigO_two_mul_plus_mul_minus h).trans <|
+    IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ s.virtExp_le_plus_add_minus
+  have htrans := h.transverse.trans <|
+    IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ s.virtExp_le_two_mul_transverse
   rw [funext fun lam => L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB (k lam)]
   exact hlong.add htrans
 
@@ -300,8 +305,7 @@ theorem bilinForm_self_isEquivalent_transverseProj_self_of_isBigO
     (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
       fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)) := by
   have hlong := hlong.trans_isLittleO <|
-    ((isBigO_refl (fun _ => Q ^ 2) _).mul_isLittleO
-      (IsLittleO.rpow_rpow_nhdsGT_zero_of_lt hs)).trans_isBigO hT
+    (IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt _ hs).trans_isBigO hT
   rw [funext fun lam => L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB (k lam)]
   exact hlong.add_isEquivalent IsEquivalent.refl
 
@@ -312,7 +316,7 @@ theorem HasScaling.bilinForm_self_isEquivalent_transverseProj_self (h : HasScali
     (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
       fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)) :=
   bilinForm_self_isEquivalent_transverseProj_self_of_isBigO hB
-    h.hasScalingLE.isBigO_two_mul_plus_mul_minus h.transverse.symm.isBigO hs
+    (h.hasScalingLE.isBigO_two_mul_plus_mul_minus h.hasScalingLE) h.transverse.symm.isBigO hs
 
 /-- When the longitudinal product dominates, `a + b < 2 c`, a momentum whose transverse square is
 `k_T · k_T = O(Q ^ 2 lam ^ (2 c))` and whose longitudinal term is at least of order
@@ -327,8 +331,7 @@ theorem bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO
     (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (k lam) * L.minus (k lam) := by
   have htrans := htr.trans_isLittleO <|
-    ((isBigO_refl (fun _ => Q ^ 2) _).mul_isLittleO
-      (IsLittleO.rpow_rpow_nhdsGT_zero_of_lt hs)).trans_isBigO hlong
+    (IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt _ hs).trans_isBigO hlong
   rw [funext fun lam => L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB (k lam)]
   exact IsEquivalent.refl.add_isLittleO htrans
 
@@ -339,7 +342,7 @@ theorem HasScaling.bilinForm_self_isEquivalent_two_mul_plus_mul_minus (h : HasSc
     (fun lam => B (k lam) (k lam)) ~[𝓝[>] 0]
       fun lam => 2 * L.plus (k lam) * L.minus (k lam) :=
   bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO hB h.transverse.isBigO
-    h.isTheta_two_mul_plus_mul_minus.symm.isBigO hs
+    (h.isTheta_two_mul_plus_mul_minus h).symm.isBigO hs
 
 /-- **The virtuality bound is attained.** When `a + b ≠ 2 c`, so that the two terms of
 `k² = 2 k⁺ k⁻ + k_T · k_T` cannot cancel at leading order, a momentum of scaling `s` has
@@ -350,7 +353,7 @@ theorem HasScaling.isTheta_bilinForm_self (h : HasScaling L s Q k)
   rcases hs.lt_or_gt with hs | hs
   · rw [Scaling.virtExp_eq_plus_add_minus hs.le]
     exact (h.bilinForm_self_isEquivalent_two_mul_plus_mul_minus hB hs).isTheta.trans
-      h.isTheta_two_mul_plus_mul_minus
+      (h.isTheta_two_mul_plus_mul_minus h)
   · rw [Scaling.virtExp_eq_two_mul_transverse hs.le]
     exact (h.bilinForm_self_isEquivalent_transverseProj_self hB hs).isTheta.trans h.transverse
 
