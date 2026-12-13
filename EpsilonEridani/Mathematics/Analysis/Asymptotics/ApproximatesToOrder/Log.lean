@@ -20,10 +20,12 @@ be accurate to order `λ ^ n` can fail by exactly such a logarithm. This module 
 
 `ApproximatesToOrderLog W Wapp n m` states that `W λ - Wapp λ = O(λ ^ n |log λ| ^ m)` as
 `λ → 0⁺`. The gauge functions `λ ^ n |log λ| ^ m` are ordered lexicographically near `0⁺`
-(`Asymptotics.isLittleO_pow_mul_abs_log_pow`): a higher power of `λ` beats every power of the
-logarithm, and at a fixed power of `λ` a lower power of `|log λ|` is smaller. Everything below is
-a consequence of that ordering. The case `m = 0` is `ApproximatesToOrder`, whose API is derived
-from this one.
+(`Asymptotics.isLittleO_pow_mul_abs_log_pow_nhdsGT_zero`): a higher power of `λ` beats every
+power of the logarithm, and at a fixed power of `λ` a lower power of `|log λ|` is smaller. The
+uniqueness and detectability of coefficients (`ApproximatesToOrderLog.coeff_unique`,
+`ApproximatesToOrderLog.of_add_mul`, `ApproximatesToOrderLog.not_of_coeff_ne_zero`)
+and `ApproximatesToOrderLog.mono_of_lt` rest on that ordering. The case `m = 0` is
+`ApproximatesToOrder`, whose API is derived from this one.
 
 ## Main definitions
 
@@ -114,14 +116,14 @@ accurate to order `λ ^ n' |log λ| ^ m'` for every lower power `n' ≤ n` of `�
 power `m ≤ m'` of the logarithm. -/
 theorem mono (h : ApproximatesToOrderLog W Wapp n m) (hn : n' ≤ n) (hm : m ≤ m') :
     ApproximatesToOrderLog W Wapp n' m' :=
-  IsBigO.trans h (isBigO_pow_mul_abs_log_pow hn hm)
+  IsBigO.trans h (isBigO_pow_mul_abs_log_pow_nhdsGT_zero hn hm)
 
 /-- A strictly lower power of `λ` absorbs every power of the logarithm: an approximation accurate
 to order `λ ^ n |log λ| ^ m` is accurate to order `λ ^ n' |log λ| ^ m'` for `n' < n` and every
 `m'`. -/
 theorem mono_of_lt (h : ApproximatesToOrderLog W Wapp n m) (hn : n' < n) (m' : ℕ) :
     ApproximatesToOrderLog W Wapp n' m' :=
-  IsBigO.trans h (isLittleO_pow_mul_abs_log_pow_of_lt_left hn m' m).isBigO
+  IsBigO.trans h (isLittleO_pow_mul_abs_log_pow_nhdsGT_zero_of_lt_left hn m' m).isBigO
 
 /-! ### Uniqueness of the coefficient of `λ ^ n |log λ| ^ m` -/
 
@@ -136,10 +138,11 @@ theorem coeff_unique {Wlp : ℝ → ℝ} {c₁ c₂ : ℝ} (hlt : n < n' ∨ n =
     c₁ = c₂ := by
   have hdiff : (fun lam : ℝ => (c₁ - c₂) * (lam ^ n * |log lam| ^ m)) =o[𝓝[>] 0]
       fun lam => lam ^ n * |log lam| ^ m :=
-    (IsBigO.trans_isLittleO (h₁.symm.trans h₂) (isLittleO_pow_mul_abs_log_pow hlt)).congr_left
+    (IsBigO.trans_isLittleO (h₁.symm.trans h₂)
+      (isLittleO_pow_mul_abs_log_pow_nhdsGT_zero hlt)).congr_left
       fun _ => by ring
   by_contra hne
-  exact isLittleO_irrefl (eventually_pow_mul_abs_log_pow_ne_zero n m).frequently
+  exact isLittleO_irrefl (eventually_pow_mul_abs_log_pow_ne_zero_nhdsGT_zero n m).frequently
     ((isLittleO_const_mul_left_iff (sub_ne_zero.2 hne)).1 hdiff)
 
 /-- **The lower-order approximation keeps its own accuracy.** If adding `c λ ^ n |log λ| ^ m` gives
@@ -148,7 +151,7 @@ accurate to order `λ ^ n |log λ| ^ m`. -/
 theorem of_add_mul {Wlp : ℝ → ℝ} {c : ℝ} (hlt : n < n' ∨ n = n' ∧ m' < m)
     (h : ApproximatesToOrderLog W (fun lam => Wlp lam + c * (lam ^ n * |log lam| ^ m)) n' m') :
     ApproximatesToOrderLog W Wlp n m :=
-  (IsBigO.add (IsBigO.trans h (isLittleO_pow_mul_abs_log_pow hlt).isBigO)
+  (IsBigO.add (IsBigO.trans h (isLittleO_pow_mul_abs_log_pow_nhdsGT_zero hlt).isBigO)
     ((isBigO_refl (fun lam : ℝ => lam ^ n * |log lam| ^ m) _).const_mul_left c)).congr_left
     fun _ => by ring
 
