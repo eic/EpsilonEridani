@@ -283,6 +283,13 @@ theorem shiftedGegenbauerThreeHalvesSequence_apply (n : ℕ) :
     shiftedGegenbauerThreeHalvesSequence R n = (gegenbauerThreeHalves R n).comp (C 2 * X - 1) :=
   (rfl)
 
+/-- The shifted Gegenbauer polynomial `C_n^{(3/2)}(2X - 1)` evaluated at `x` is `C_n^{(3/2)}`
+evaluated at `2x - 1`. -/
+theorem eval_shiftedGegenbauerThreeHalvesSequence (n : ℕ) (x : R) :
+    (shiftedGegenbauerThreeHalvesSequence R n).eval x =
+      (gegenbauerThreeHalves R n).eval (2 * x - 1) := by
+  simp
+
 /-- **The shifted Gegenbauer polynomials of index `3/2` span all polynomials**, the family having
 exact degrees and invertible leading coefficients. -/
 theorem span_range_shiftedGegenbauerThreeHalvesSequence :

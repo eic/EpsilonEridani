@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Probability.Moments.VanishingMoments
 
@@ -95,18 +96,6 @@ theorem ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero (hf : IntegrableOn 
   TauCeti.ae_eq_zero_of_forall_moment_eq_zero f
     ⟨1, one_pos, IntegrableOn.continuousOn_mul (by fun_prop) hf isCompact_Icc⟩ hmom
 
-/-- **An integrable function on a compact interval is determined by its moments.** -/
-theorem ae_eq_of_forall_setIntegral_Icc_pow_mul_eq (hf : IntegrableOn f (Icc a b) μ)
-    (hg : IntegrableOn g (Icc a b) μ)
-    (hmom : ∀ n : ℕ, ∫ x in Icc a b, x ^ n * f x ∂μ = ∫ x in Icc a b, x ^ n * g x ∂μ) :
-    f =ᵐ[μ.restrict (Icc a b)] g := by
-  have hdiff : (fun x => f x - g x) =ᵐ[μ.restrict (Icc a b)] 0 := by
-    refine ae_eq_zero_of_forall_setIntegral_Icc_pow_mul_eq_zero (hf.sub hg) fun n => ?_
-    simp_rw [mul_sub]
-    rw [integral_sub (integrableOn_Icc_pow_mul hf n) (integrableOn_Icc_pow_mul hg n), hmom n,
-      sub_self]
-  filter_upwards [hdiff] with x hx using by simpa [sub_eq_zero] using hx
-
 /-- **Vanishing integrals against polynomials extend along their span.** The integral
 `∫ q(x) f(x) dμ(x)` is linear in the polynomial `q`, so if it vanishes for every member of a set `s`
 of polynomials it vanishes on the span of `s`. -/
@@ -153,6 +142,16 @@ theorem ae_eq_of_forall_setIntegral_Icc_eval_mul_eq {ι : Type*}
     rw [integral_sub (hf.continuousOn_mul (p i).continuous.continuousOn isCompact_Icc)
       (hg.continuousOn_mul (p i).continuous.continuousOn isCompact_Icc), h i, sub_self]
   filter_upwards [hdiff] with x hx using by simpa [sub_eq_zero] using hx
+
+/-- **An integrable function on a compact interval is determined by its moments.** This is
+`ae_eq_of_forall_setIntegral_Icc_eval_mul_eq` for the monomials `xⁿ`. -/
+theorem ae_eq_of_forall_setIntegral_Icc_pow_mul_eq (hf : IntegrableOn f (Icc a b) μ)
+    (hg : IntegrableOn g (Icc a b) μ)
+    (hmom : ∀ n : ℕ, ∫ x in Icc a b, x ^ n * f x ∂μ = ∫ x in Icc a b, x ^ n * g x ∂μ) :
+    f =ᵐ[μ.restrict (Icc a b)] g :=
+  ae_eq_of_forall_setIntegral_Icc_eval_mul_eq (fun n => Polynomial.X ^ n)
+    (by simpa [Polynomial.coe_basisMonomials, ← Polynomial.X_pow_eq_monomial] using
+      (Polynomial.basisMonomials ℝ).span_eq) hf hg (by simpa using hmom)
 
 /-! ### Failure of determinacy from finitely many moments -/
 

@@ -71,8 +71,7 @@ theorem ae_eq_zero_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_o
     f =ᵐ[μ.restrict (Icc 0 1)] 0 := by
   refine ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero _
     (span_range_shiftedGegenbauerThreeHalvesSequence ℝ) hf fun n => ?_
-  simp only [shiftedGegenbauerThreeHalvesSequence_apply, eval_comp, eval_sub, eval_mul, eval_C,
-    eval_X, eval_one]
+  simp_rw [eval_shiftedGegenbauerThreeHalvesSequence]
   exact h n
 
 /-- **The integrals against `C_n^{(3/2)}(2u - 1)` determine an integrable function on `[0, 1]`.**
@@ -85,8 +84,7 @@ theorem ae_eq_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mu
     f =ᵐ[μ.restrict (Icc 0 1)] g := by
   refine ae_eq_of_forall_setIntegral_Icc_eval_mul_eq _
     (span_range_shiftedGegenbauerThreeHalvesSequence ℝ) hf hg fun n => ?_
-  simp only [shiftedGegenbauerThreeHalvesSequence_apply, eval_comp, eval_sub, eval_mul, eval_C,
-    eval_X, eval_one]
+  simp_rw [eval_shiftedGegenbauerThreeHalvesSequence]
   exact h n
 
 end EpsilonEridani

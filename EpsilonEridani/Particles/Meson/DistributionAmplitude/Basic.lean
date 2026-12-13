@@ -63,7 +63,7 @@ zeroth all vanish, and up to null sets the only one.
 * `DistributionAmplitude.forall_gegenbauerCoeff_eq_iff_ae_eq`: two amplitudes have the same
   Gegenbauer coefficients at a scale if and only if they agree almost everywhere at that scale.
 * `DistributionAmplitude.gegenbauerCoeff_reflect`: reflection multiplies `aₙ` by `(-1)ⁿ`.
-* `DistributionAmplitude.ae_reflect_eq_iff_forall_odd_gegenbauerCoeff_eq_zero`: at a given scale,
+* `DistributionAmplitude.reflect_ae_eq_iff_forall_odd_gegenbauerCoeff_eq_zero`: at a given scale,
   the amplitude is almost everywhere reflection invariant if and only if its odd coefficients
   vanish.
 * `DistributionAmplitude.isReflectionInvariant_iff_forall_odd_gegenbauerCoeff_eq_zero`: for an
@@ -226,7 +226,7 @@ theorem gegenbauerCoeff_def (n : ℕ) (Q2 : ℝ) :
 
 /-- The integrand `C_n^{(3/2)}(2u - 1) φ(u, Q²)` of a Gegenbauer coefficient is integrable on the
 unit interval. -/
-theorem integrableOn_Icc_gegenbauerThreeHalves_mul (n : ℕ) (Q2 : ℝ) :
+theorem integrableOn_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul (n : ℕ) (Q2 : ℝ) :
     IntegrableOn (fun u => (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2) (Icc 0 1) :=
   (φ.integrableOn_Icc Q2).continuousOn_mul (by fun_prop) isCompact_Icc
 
@@ -315,10 +315,9 @@ theorem IsReflectionInvariant.gegenbauerCoeff_eq_zero_of_odd {φ : DistributionA
 
 /-- **Reflection invariance at a scale, up to null sets, is the vanishing of the odd Gegenbauer
 coefficients.** -/
-theorem ae_reflect_eq_iff_forall_odd_gegenbauerCoeff_eq_zero :
-    (fun u => φ (1 - u) Q2) =ᵐ[volume] (fun u => φ u Q2) ↔
+theorem reflect_ae_eq_iff_forall_odd_gegenbauerCoeff_eq_zero :
+    (fun u => φ.reflect u Q2) =ᵐ[volume] (fun u => φ u Q2) ↔
       ∀ n, Odd n → φ.gegenbauerCoeff n Q2 = 0 := by
-  simp_rw [← reflect_apply]
   rw [← forall_gegenbauerCoeff_eq_iff_ae_eq]
   refine forall_congr' fun n => ?_
   rw [gegenbauerCoeff_reflect]
@@ -339,7 +338,7 @@ theorem isReflectionInvariant_iff_forall_odd_gegenbauerCoeff_eq_zero
   rw [isReflectionInvariant_iff]
   intro u Q2
   by_cases hu : u ∈ Icc (0 : ℝ) 1
-  · have hae := (φ.ae_reflect_eq_iff_forall_odd_gegenbauerCoeff_eq_zero (Q2 := Q2)).2
+  · have hae := (φ.reflect_ae_eq_iff_forall_odd_gegenbauerCoeff_eq_zero (Q2 := Q2)).2
       fun n hn => h n hn Q2
     have hc' : ContinuousOn (fun u => φ (1 - u) Q2) (Icc 0 1) :=
       (hc Q2).comp (by fun_prop) fun v hv => sub_mem_Icc_zero_iff_right.2 hv
