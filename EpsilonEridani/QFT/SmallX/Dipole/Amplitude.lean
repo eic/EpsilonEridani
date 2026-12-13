@@ -77,8 +77,8 @@ dipole amplitude and its unitarity bound.
 - `SmallX.IsAdmissible.mem_Icc`: the unitarity bound `N x y ∈ [0, 1]`, whose lower half is
   derived and whose upper half is the `le_one` field of admissibility, with
   `SmallX.IsAdmissible.norm_le_one` its consequence `‖N x y‖ ≤ 1`.
-- `SmallX.convex_setOf_isAdmissible` and `SmallX.isClosed_setOf_isAdmissible`: the admissible
-  amplitudes form a convex set, closed for pointwise convergence.
+- `SmallX.convex_setOfPred_isAdmissible` and `SmallX.isClosed_setOfPred_isAdmissible`: the
+  admissible amplitudes form a convex set, closed for pointwise convergence.
 - `SmallX.dipoleSMatrix_blackDisc_eq_one` and `SmallX.dipoleSMatrix_golecBiernatWusthoff`: the
   S-matrix of the black disc is the identity kernel, and that of the Golec-Biernat-Wüsthoff
   amplitude is a Gaussian kernel.
@@ -189,7 +189,7 @@ end IsAdmissible
 amplitudes, with `a, b ≥ 0` and `a + b = 1`, has S-matrix `a (1 - N) + b (1 - M)`, a non-negative
 combination of positive-semidefinite kernels. Physically, a statistical mixture of two targets
 is a target. -/
-theorem convex_setOf_isAdmissible : Convex ℝ {N | IsAdmissible N} := by
+theorem convex_setOfPred_isAdmissible : Convex ℝ {N | IsAdmissible N} := by
   intro N hN M hM a b ha hb hab
   refine ⟨fun x => by simp [hN.apply_self x, hM.apply_self x], ?_, fun x y => ?_⟩
   · have h : dipoleSMatrix (a • N + b • M) = a • dipoleSMatrix N + b • dipoleSMatrix M := by
@@ -206,7 +206,7 @@ theorem convex_setOf_isAdmissible : Convex ℝ {N | IsAdmissible N} := by
 /-- The admissible amplitudes form a closed set for the topology of pointwise convergence:
 colour transparency, positive semidefiniteness of the S-matrix and the bound `N x y ≤ 1` are each
 preserved by pointwise limits. -/
-theorem isClosed_setOf_isAdmissible : IsClosed {N | IsAdmissible N} := by
+theorem isClosed_setOfPred_isAdmissible : IsClosed {N | IsAdmissible N} := by
   have h : {N | IsAdmissible N} = (⋂ x, {N | N x x = 0}) ∩
       (dipoleSMatrix ⁻¹' {S | S.PosSemidef}) ∩ ⋂ x, ⋂ y, {N | N x y ≤ 1} := by
     ext N

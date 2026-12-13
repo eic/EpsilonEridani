@@ -110,16 +110,9 @@ theorem coe_dipoleSpace_apply_self (f : dipoleSpace) (x : EuclideanSpace ℝ (Fi
 positions, the form in which `SmallX.IsAdmissible` takes it. As a map into the amplitudes with
 the topology of pointwise convergence it is continuous and linear. -/
 def toAmplitude :
-    dipoleSpace →L[ℝ] (EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ) where
-  toFun f x y := (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, y)
-  map_add' f g := by
-    funext x y
-    simp
-  map_smul' c f := by
-    funext x y
-    simp
-  cont := continuous_pi fun x => continuous_pi fun y =>
-    (continuous_eval_const (x, y)).comp continuous_subtype_val
+    dipoleSpace →L[ℝ] (EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ) :=
+  ContinuousLinearMap.pi fun x => ContinuousLinearMap.pi fun y =>
+    (evalCLM ℝ (x, y)).comp dipoleSpace.toSubmodule.subtypeL
 
 /-- The values of the amplitude of an element of the dipole space. -/
 @[simp]
@@ -170,7 +163,7 @@ theorem norm_toAmplitude_apply_le (f : dipoleSpace) (x y : EuclideanSpace ℝ (F
   exact norm_coe_le_norm _ (x, y)
 
 /-- The supremum norm of an element of the dipole space is at most `C ≥ 0` if and only if every
-value of its amplitude is. -/
+value of its amplitude has absolute value at most `C`. -/
 theorem dipoleSpace.norm_le_iff {f : dipoleSpace} {C : ℝ} (hC : 0 ≤ C) :
     ‖f‖ ≤ C ↔ ∀ x y, ‖toAmplitude f x y‖ ≤ C := by
   rw [← ClosedSubmodule.norm_coe, BoundedContinuousFunction.norm_le hC, Prod.forall]
@@ -195,14 +188,14 @@ theorem zero_mem_admissibleSet : (0 : dipoleSpace) ∈ admissibleSet := by
 
 /-- The admissible set is closed in the dipole space: a limit in the supremum norm is in
 particular a pointwise limit, and admissibility is preserved by pointwise limits
-(`SmallX.isClosed_setOf_isAdmissible`). -/
+(`SmallX.isClosed_setOfPred_isAdmissible`). -/
 theorem isClosed_admissibleSet : IsClosed admissibleSet :=
-  isClosed_setOf_isAdmissible.preimage toAmplitude.continuous
+  isClosed_setOfPred_isAdmissible.preimage toAmplitude.continuous
 
 /-- The admissible set is convex: a mixture of two admissible amplitudes is admissible
-(`SmallX.convex_setOf_isAdmissible`). -/
+(`SmallX.convex_setOfPred_isAdmissible`). -/
 theorem convex_admissibleSet : Convex ℝ admissibleSet :=
-  convex_setOf_isAdmissible.linear_preimage toAmplitude.toLinearMap
+  convex_setOfPred_isAdmissible.linear_preimage toAmplitude.toLinearMap
 
 /-- An admissible amplitude has supremum norm at most one: it takes values in `[0, 1]`. -/
 theorem norm_le_one_of_mem_admissibleSet {f : dipoleSpace} (hf : f ∈ admissibleSet) :
