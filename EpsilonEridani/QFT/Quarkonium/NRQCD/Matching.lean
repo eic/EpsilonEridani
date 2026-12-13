@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.Asymptotics.ApproximatesToOrder
+public import EpsilonEridani.Mathematics.Analysis.Asymptotics.ApproximatesToOrder.Basic
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PowerCounting
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import EpsilonEridani.Mathematics.Analysis.Asymptotics.TruncatedExpansion
