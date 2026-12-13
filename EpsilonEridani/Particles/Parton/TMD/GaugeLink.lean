@@ -35,8 +35,10 @@ extends from the segment to every point of the line through `x` and `y`
 (`GaugeLink.apply_mul_apply_of_mem_affineSpan_pair`), so a corner may be inserted into or
 removed from a path at any point of the line through a segment, beyond its endpoints too
 (`pathLink_subdivide_of_mem_affineSpan_pair`): a path that overshoots `y` and back-tracks along
-the same line has the link of the segment `[x, y]`. The concrete link `GaugeLink.ofBilin` of a
-linear abelian gauge potential and its flux formula are a witness, not a consequence of them.
+the same line has the link of the segment `[x, y]`. Along the line through `x` in a direction
+`n`, the link between any two points is the quotient of their links from `x`
+(`GaugeLink.apply_add_smul_add_smul`). The concrete link `GaugeLink.ofBilin` of a linear abelian
+gauge potential and its flux formula are a witness, not a consequence of them.
 
 A piecewise-linear path is recorded by the list of its corners, and the link along it,
 `GaugeLink.pathLink`, is the ordered product of the links of its segments. The file proves the
@@ -167,6 +169,17 @@ theorem apply_mul_apply_of_mem_segment (W : GaugeLink V G) {x y m : V} (hm : m �
 @[simp]
 theorem apply_self (W : GaugeLink V G) (x : V) : W x x = 1 := by
   simpa using W.apply_mul_apply_of_mem_segment (left_mem_segment ℝ x x)
+
+/-- Along the line through `x` in the direction `n`, the link between two points is the quotient
+of their links from `x`. -/
+theorem apply_add_smul_add_smul (W : GaugeLink V G) (x n : V) (a b : ℝ) :
+    W (x + a • n) (x + b • n) = (W x (x + a • n))⁻¹ * W x (x + b • n) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · rw [zero_smul, add_zero, W.apply_swap_eq_inv x, W.apply_self, mul_one]
+  rw [eq_inv_mul_iff_mul_eq, W.apply_mul_apply_of_mem_affineSpan_pair]
+  convert AffineMap.lineMap_mem_affineSpan_pair (k := ℝ) (a / b) x (x + b • n) using 1
+  rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, add_sub_cancel_left, smul_smul,
+    div_mul_cancel₀ a hb, add_comm]
 
 /-! ### Gauge transformations -/
 
