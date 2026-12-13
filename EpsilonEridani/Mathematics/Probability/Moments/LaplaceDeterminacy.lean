@@ -72,16 +72,10 @@ theorem Measure.ext_of_integral_exp_eqOn_Ioi {μ ν : Measure ℝ} {t₀ : ℝ}
         rw [hmgf, hmgf]
         exact h (hlt hu))
   -- Dividing out the weight recovers the original measures.
-  have huntilt : ∀ ρ : Measure ℝ,
-      (ρ.withDensity fun E => w E).withDensity (fun E => ENNReal.ofReal (Real.exp (E * s))) =
-        ρ := fun ρ => by
-    rw [← withDensity_mul _ (by fun_prop) (by fun_prop)]
-    conv_rhs => rw [← withDensity_one (μ := ρ)]
-    congr 1
-    funext E
-    rw [Pi.mul_apply, Pi.one_apply, ← ENNReal.ofReal_coe_nnreal,
-      Real.coe_toNNReal _ (Real.exp_pos _).le, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
-      ← Real.exp_add, neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one]
+  have huntilt := fun ρ : Measure ℝ => withDensity_inv_same (μ := ρ)
+    (f := fun E => (w E : ℝ≥0∞)) (by fun_prop)
+    (ae_of_all _ fun E => ENNReal.coe_ne_zero.2 (Real.toNNReal_pos.2 (Real.exp_pos _)).ne')
+    (ae_of_all _ fun _ => ENNReal.coe_ne_top)
   rw [← huntilt μ, ← huntilt ν, htilt]
 
 end EpsilonEridani
