@@ -160,7 +160,7 @@ theorem incoherentCrossSection_pi_sum [InnerProductSpace ℝ E] [CompleteSpace E
     rw [incoherentCrossSection_eq_integral_norm_sub_integral_sq (ha i)]
     exact integral_comp_eval
       (((hint i).aestronglyMeasurable.sub aestronglyMeasurable_const).norm.pow 2)
-  · rw [integral_sub_const _ (integrable_comp_eval (hint i)), probReal_univ, one_smul,
+  · rw [integral_sub_const_of_isProbabilityMeasure _ (integrable_comp_eval (hint i)),
       integral_comp_eval (hint i).aestronglyMeasurable, sub_self]
 
 end Heterogeneous
@@ -276,7 +276,7 @@ theorem coherentCrossSection_pi_one_sub_prod (ha : ∀ i, Integrable (a i) (μ i
       (Integrable.fintype_prod_dep (f := fun i x ↦ 1 - a i x) fun i ↦
         (integrable_const 1).sub (ha i)) 1,
     integral_fintype_prod_eq_prod fun i x ↦ 1 - a i x,
-    prod_congr rfl fun i _ ↦ by rw [integral_const_sub 1 (ha i), probReal_univ, one_smul]]
+    prod_congr rfl fun i _ ↦ by rw [integral_const_sub_of_isProbabilityMeasure 1 (ha i)]]
 
 /-- The incoherent cross section of the eikonal amplitude `1 - ∏ i, (1 - a i (ω i))` off a
 nucleus of independent nucleons is `∏ i, T i - ∏ i, C i`, where `T i` and `C i` are the total
@@ -304,7 +304,7 @@ theorem coherentCrossSection_pi_one_sub_prod_le_sum
   -- Each averaged S-matrix element `1 - ∫ a i d(μ i) = ∫ (1 - a i) d(μ i)` has norm at most one.
   have hz : ∀ i, ‖1 - ∫ x, a i x ∂(μ i)‖ ≤ 1 := fun i ↦ by
     have h := norm_integral_le_of_norm_le_const (hunit i)
-    rwa [integral_const_sub 1 (hint i), probReal_univ, one_smul, mul_one] at h
+    rwa [integral_const_sub_of_isProbabilityMeasure 1 (hint i), probReal_univ, mul_one] at h
   rw [coherentCrossSection_pi_one_sub_prod hint]
   gcongr
   -- The telescoping bound `‖∏ 1 - ∏ z i‖ ≤ ∑ ‖1 - z i‖` for factors in the closed unit ball.
