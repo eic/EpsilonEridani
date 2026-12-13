@@ -162,11 +162,11 @@ theorem norm_toAmplitude_apply_le (f : dipoleSpace) (x y : EuclideanSpace ℝ (F
   rw [toAmplitude_apply, ← ClosedSubmodule.norm_coe]
   exact norm_coe_le_norm _ (x, y)
 
-/-- The supremum norm of an element of the dipole space is at most `C ≥ 0` if and only if every
+/-- The supremum norm of an element of the dipole space is at most `C` if and only if every
 value of its amplitude has absolute value at most `C`. -/
-theorem dipoleSpace.norm_le_iff {f : dipoleSpace} {C : ℝ} (hC : 0 ≤ C) :
+theorem dipoleSpace.norm_le_iff {f : dipoleSpace} {C : ℝ} :
     ‖f‖ ≤ C ↔ ∀ x y, ‖toAmplitude f x y‖ ≤ C := by
-  rw [← ClosedSubmodule.norm_coe, BoundedContinuousFunction.norm_le hC, Prod.forall]
+  rw [← ClosedSubmodule.norm_coe, BoundedContinuousFunction.norm_le_of_nonempty, Prod.forall]
   simp only [toAmplitude_apply]
 
 /-- The **admissible set**: the elements of the dipole space whose amplitude is admissible,
@@ -200,7 +200,7 @@ theorem convex_admissibleSet : Convex ℝ admissibleSet :=
 /-- An admissible amplitude has supremum norm at most one: it takes values in `[0, 1]`. -/
 theorem norm_le_one_of_mem_admissibleSet {f : dipoleSpace} (hf : f ∈ admissibleSet) :
     ‖f‖ ≤ 1 :=
-  (dipoleSpace.norm_le_iff zero_le_one).2 (mem_admissibleSet_iff.1 hf).norm_le_one
+  dipoleSpace.norm_le_iff.2 (mem_admissibleSet_iff.1 hf).norm_le_one
 
 /-- The admissible set is bounded in the dipole space, by the bound
 `SmallX.norm_le_one_of_mem_admissibleSet`. -/
