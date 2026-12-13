@@ -51,12 +51,13 @@ semidefinite there, as the Minkowski product is.
   forms: when `t⁺ + s⁻` is below (at most) `virtExp t`, `p² = o(2 p⁺ k⁻)` (`p² = O(2 p⁺ k⁻)`);
   with both comparisons strict, `bilinForm_add_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO`
   and its `HasScaling` form give the mixed denominator itself, `(p + k)² ~ 2 p⁺ k⁻`.
-* `HasScalingLE.not_isLittleO_transverseProj_self_two_mul_plus_mul_minus`: when
-  `2 s_T ≤ t⁺ + s⁻` and `Q ≠ 0`, `k_T · k_T` is not `o(2 p⁺ k⁻)`.
+* `HasScalingLE.not_isLittleO_transverseProj_self_two_mul_plus_mul_minus`: for `k` whose
+  transverse square is at least of order `Q ^ 2 lam ^ (2 s_T)`, when `2 s_T ≤ t⁺ + s⁻` and
+  `Q ≠ 0`, `k_T · k_T` is not `o(2 p⁺ k⁻)`.
 * The three cases for a collinear `p`: for a soft `k`, `p² = o(2 p⁺ k⁻)` and
   `(p + k)² ~ 2 p⁺ k⁻`; for an ultrasoft `k`, `(p + k)² - p² ~ 2 p⁺ k⁻` and `p² = O(2 p⁺ k⁻)`;
-  for `k` in the Glauber set with `b ≥ 2`, the remainder exponent is at most `b` and
-  `k_T · k_T` is not `o(2 p⁺ k⁻)`.
+  for `k` in the Glauber set with `b ≥ 2`, the remainder exponent is at most `b` and, if
+  `k_T · k_T ≳ Q ^ 2 lam ^ 2` and `Q ≠ 0`, `k_T · k_T` is not `o(2 p⁺ k⁻)`.
 
 ## References
 
@@ -413,7 +414,7 @@ theorem HasScalingLE.not_isLittleO_transverseProj_self_two_mul_plus_mul_minus
     filter_upwards [hT.eq_zero_imp, self_mem_nhdsWithin] with lam h0
       (hlam : 0 < lam) hz
     exact mul_ne_zero (pow_ne_zero 2 hQ) (Real.rpow_pos_of_pos hlam _).ne' (h0 hz)
-  exact fun ho => isLittleO_irrefl hne.frequently (ho.trans_isBigO hbig)
+  exact fun ho => ho.not_isBigO hne.frequently hbig
 
 /-- For `p` bounded by the collinear scaling and `k` bounded by a Glauber scaling `(a, b, 1)` with
 `b ≥ 2` and with `k_T · k_T ≳ Q ^ 2 lam ^ 2`, the transverse square `k_T · k_T`, one of the terms
