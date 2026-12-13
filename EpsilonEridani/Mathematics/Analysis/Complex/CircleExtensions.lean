@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Complex.Circle
 # Circle extensions
 
 Extensions to `Mathlib.Analysis.Complex.Circle`: the phase `t ↦ Circle.exp (t * c)` has a limit
-as `t → ∞` only when it is constant, `Circle.tendsto_exp_mul_atTop_iff`. Shifting `t` by `π / c`
-multiplies the phase by `Circle.exp π ≠ 1`, so a limit would be fixed by that multiplication.
+as `t → ∞` only when it is constant, `Circle.tendsto_exp_mul_atTop_iff`, and the quarter turns
+`Circle.exp (± π / 2)` are not `1`, `Circle.exp_pi_div_two_ne_one` and
+`Circle.exp_neg_pi_div_two_ne_one`.
 -/
 
 public section
@@ -20,6 +21,17 @@ public section
 open Filter Topology
 
 namespace Circle
+
+/-- The quarter turn `exp(i π / 2)` is not `1`. -/
+theorem exp_pi_div_two_ne_one : exp (Real.pi / 2) ≠ 1 := by
+  intro h
+  apply exp_pi_ne_one
+  rw [← add_halves Real.pi, exp_add, h, mul_one]
+
+/-- The quarter turn `exp(-i π / 2)` is not `1`. -/
+theorem exp_neg_pi_div_two_ne_one : exp (-(Real.pi / 2)) ≠ 1 := by
+  rw [exp_neg, inv_ne_one]
+  exact exp_pi_div_two_ne_one
 
 /-- The phase `t ↦ exp(i t c)` tends to `a` as `t → ∞` exactly when `c = 0` and `a = 1`. -/
 theorem tendsto_exp_mul_atTop_iff {c : ℝ} {a : Circle} :

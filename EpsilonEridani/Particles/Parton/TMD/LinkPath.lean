@@ -34,19 +34,20 @@ infinity are the limits `Λ → ∞` of these, which are not constructed here (t
 for a general gauge link, `TMD.GaugeLink`).
 
 Reversal `LinkPath.reverse` exchanges the two staples and fixes the straight line; it is an
-involution, and on the realized paths it is the reversal `n ↦ -n` of the light-cone direction of
-the legs (`LinkPath.cutoffPath_reverse`), the effect of time reversal on the legs of a staple.
+involution, and on the realized paths it is the reversal `n ↦ -n` of the direction of the legs
+(`LinkPath.cutoffPath_reverse`).
 
 The three paths are genuinely different. When the field points are separated along `n`, every
-path gives the straight link (`LinkPath.pathLink_cutoffPath_of_sub_mem_span`), so at zero
-transverse separation the three agree. Off that line the straight line is not the limit of
-either staple: as soon as `n ≠ 0` and `y - x ∉ ℝ ∙ n` there is a gauge link in light-cone gauge
-whose staple links both converge as `Λ → ∞`, to limits different from the straight link
-(`LinkPath.exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne`). It is the link of the abelian
-potential `A(z) · w = arctan (f (z - x)) g w`, for linear forms with `f n = 1`, `f (y - x) = 0`,
-`g n = 0` and `g (y - x) = 1`, whose field strength is integrable over the strip swept by the
-staple. A linear abelian gauge potential (`GaugeLink.ofBilin`) cannot serve: its staple link
-is the straight link times the phase `exp(∓ i Λ F(n, y - x))` of the flux through the staple
+path gives the straight link (`LinkPath.pathLink_cutoffPath_of_sub_mem_span_singleton`), so at
+zero transverse separation the three agree. Off that line the straight line is not the limit of
+either staple: as soon as `n ≠ 0` and `y - x ∉ ℝ ∙ n` there is a gauge link in axial gauge for
+`n` (light-cone gauge for light-like `n`) whose staple links both converge as `Λ → ∞`, to limits
+different from the straight link (`LinkPath.exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne`).
+It is the link `GaugeLink.ofProd` of the abelian potential `A(z) · w = arctan (f (z - x)) g w`,
+for linear forms with `f n = 1`, `f (y - x) = 0`, `g n = 0` and `g (y - x) = 1`, whose field
+strength is integrable over the strip swept by the staple. A linear abelian gauge potential
+(`GaugeLink.ofBilin`) cannot serve: its staple link is the straight link times the phase
+`exp(∓ i Λ F(n, y - x))` of the flux through the staple
 (`LinkPath.pathLink_cutoffPath_stapleFuture_ofBilin`), which has a limit as `Λ → ∞`, namely the
 straight link, only when `F(n, y - x) = 0` (`LinkPath.tendsto_pathLink_cutoffPath_ofBilin_iff`
 and `Circle.tendsto_exp_mul_atTop_iff`).
@@ -62,9 +63,9 @@ and `Circle.tendsto_exp_mul_atTop_iff`).
 
 * `TMD.LinkPath.reverse_reverse`, `TMD.LinkPath.reverse_eq_self_iff`: reversal is an
   involution whose only fixed point is the straight line.
-* `TMD.LinkPath.cutoffPath_reverse`: reversal reverses the light-cone direction of the legs.
-* `TMD.LinkPath.pathLink_cutoffPath_of_sub_mem_span`: at separation along `n` every path gives
-  the straight link.
+* `TMD.LinkPath.cutoffPath_reverse`: reversal reverses the direction `n` of the legs.
+* `TMD.LinkPath.pathLink_cutoffPath_of_sub_mem_span_singleton`: at separation along `n` every
+  path gives the straight link.
 * `TMD.LinkPath.exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne`: the straight line is not
   the limit of either staple.
 * `TMD.LinkPath.tendsto_pathLink_cutoffPath_ofBilin_iff`: for a linear abelian potential the
@@ -177,7 +178,7 @@ variable {G : Type*} [Group G]
 `x` and `y` are separated along the leg direction `n` — at zero transverse separation — every
 corner of every link path lies on the line through `x` and `y`, so the staples give the link of
 the straight line `W x y`, at every cutoff. -/
-theorem pathLink_cutoffPath_of_sub_mem_span (W : GaugeLink V G) (L : LinkPath) {n x y : V}
+theorem pathLink_cutoffPath_of_sub_mem_span_singleton (W : GaugeLink V G) (L : LinkPath) {n x y : V}
     (h : y - x ∈ ℝ ∙ n) (Λ : ℝ) :
     W.pathLink (L.cutoffPath n Λ x y) = W x y := by
   obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.1 h
@@ -243,69 +244,35 @@ theorem tendsto_pathLink_cutoffPath_ofBilin_iff (B : V →ₗ[ℝ] V →ₗ[ℝ]
 
 /-! ### A staple at light-cone infinity that differs from the straight line -/
 
-/-- The phase `∫ A · dz` along the segment from `x` to `y` of the abelian gauge potential
-`A(z) · w = φ (f z) * g w`, for an antiderivative `Ψ` of `φ`: `g (y - x)` times the divided
-difference of `Ψ` between `f x` and `f y`, or `g (y - x) * φ (f x)` when `f x = f y`. -/
-private def prodPhase (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) (x y : V) : ℝ :=
-  if f x = f y then g (y - x) * φ (f x) else g (y - x) * (Ψ (f y) - Ψ (f x)) / (f y - f x)
+/-- The gauge link of the abelian potential `A(z) · w = arctan (f (z - x)) g w`, with
+`Ψ t = s arctan s - log (1 + s²) / 2` for `s = t - f x`, an antiderivative of
+`t ↦ arctan (t - f x)`. -/
+private def arctanLink (f g : Module.Dual ℝ V) (x : V) : GaugeLink V Circle :=
+  GaugeLink.ofProd (fun t => Real.arctan (t - f x))
+    (fun t => (t - f x) * Real.arctan (t - f x) - Real.log (1 + (t - f x) ^ 2) / 2) f g
 
-private theorem prodPhase_of_apply_eq_zero (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) {x y : V}
-    (h : g (y - x) = 0) : prodPhase φ Ψ f g x y = 0 := by
-  unfold prodPhase
-  split_ifs <;> simp [h]
+/-- For linear forms with `f n = 1`, `f (y - x) = 0`, `g n = 0` and `g (y - x) = 1`, the staple
+with legs `c • n` has the link `exp(-i arctan c)` in `arctanLink f g x`. -/
+private theorem pathLink_staplePath_arctanLink {f g : Module.Dual ℝ V} {n x y : V} (hfn : f n = 1)
+    (hfw : f (y - x) = 0) (hgn : g n = 0) (hgw : g (y - x) = 1) (c : ℝ) :
+    (arctanLink f g x).pathLink (staplePath (c • n) (y - x) x y) =
+      Circle.exp (-Real.arctan c) := by
+  have hy : y - (x + c • n + (y - x)) = (-c) • n := by module
+  have hf : f (x + c • n) = f (x + c • n + (y - x)) := by simp [hfw]
+  have hc : f (x + c • n + (y - x)) - f x = c := by simp [hfw, hfn]
+  rw [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, arctanLink,
+    GaugeLink.ofProd_apply_of_apply_sub_eq_zero _ _ _ _ (x := x) (by simp [hgn]),
+    GaugeLink.ofProd_apply_of_apply_sub_eq_zero _ _ _ _ (y := y)
+      (by rw [hy, map_smul, hgn, smul_zero]),
+    one_mul, mul_one, GaugeLink.ofProd_apply]
+  simp only [hf, ↓reduceIte, add_sub_cancel_left, hgw, hc, one_mul]
 
-private theorem prodPhase_swap (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) (x y : V) :
-    prodPhase φ Ψ f g y x = -prodPhase φ Ψ f g x y := by
-  have hg : g (x - y) = -g (y - x) := by rw [← map_neg, neg_sub]
-  unfold prodPhase
-  rcases eq_or_ne (f x) (f y) with h | h
-  · simp only [h, ↓reduceIte, hg]
-    ring
-  · have h₁ := sub_ne_zero.2 h
-    have h₂ := sub_ne_zero.2 (Ne.symm h)
-    simp only [h, Ne.symm h, ↓reduceIte, hg]
-    field_simp
-    ring
-
-private theorem prodPhase_add_of_mem_segment (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) {x y m : V}
-    (hm : m ∈ segment ℝ x y) :
-    prodPhase φ Ψ f g x m + prodPhase φ Ψ f g m y = prodPhase φ Ψ f g x y := by
-  obtain ⟨a, b, -, -, hab, rfl⟩ := hm
-  obtain rfl : a = 1 - b := by linarith
-  have hfm : f ((1 - b) • x + b • y) = f x + b * (f y - f x) := by
-    simp only [map_add, map_smul, smul_eq_mul]
-    ring
-  have hgx : g ((1 - b) • x + b • y - x) = b * g (y - x) := by
-    simp only [map_sub, map_add, map_smul, smul_eq_mul]
-    ring
-  have hgy : g (y - ((1 - b) • x + b • y)) = (1 - b) * g (y - x) := by
-    simp only [map_sub, map_add, map_smul, smul_eq_mul]
-    ring
-  unfold prodPhase
-  rw [hfm, hgx, hgy]
-  rcases eq_or_ne (f x) (f y) with h | h
-  · simp only [← h, sub_self, mul_zero, add_zero, ↓reduceIte]
-    ring
-  have hd : f y - f x ≠ 0 := sub_ne_zero.2 (Ne.symm h)
-  rcases eq_or_ne b 0 with rfl | hb
-  · simp [h]
-  rcases eq_or_ne b 1 with rfl | hb'
-  · simp [h]
-  have h₁ : f x ≠ f x + b * (f y - f x) := by simpa using mul_ne_zero hb hd
-  have h₂ : f x + b * (f y - f x) ≠ f y := by
-    intro h₂
-    exact mul_ne_zero (sub_ne_zero.2 (Ne.symm hb')) hd (by linear_combination -h₂)
-  simp only [h₁, h₂, h, ↓reduceIte]
-  field_simp
-  ring
-
-/-- The gauge link `exp(-i ∫ A · dz)` of the abelian gauge potential `A(z) · w = φ (f z) * g w`,
-for an antiderivative `Ψ` of `φ`. -/
-private def prodLink (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) : GaugeLink V Circle where
-  toFun x y := Circle.exp (-prodPhase φ Ψ f g x y)
-  toFun_swap_eq_inv' x y := by rw [prodPhase_swap, Circle.exp_neg]
-  toFun_mul_toFun' x y m hm := by
-    rw [← Circle.exp_add, ← neg_add, prodPhase_add_of_mem_segment φ Ψ f g hm]
+/-- For linear forms with `f (y - x) = 0`, the straight link from `x` to `y` in
+`arctanLink f g x` is trivial. -/
+private theorem arctanLink_apply_eq_one {f g : Module.Dual ℝ V} {x y : V} (hfw : f (y - x) = 0) :
+    arctanLink f g x x y = 1 := by
+  have hf : f x = f y := by rw [map_sub, sub_eq_zero] at hfw; exact hfw.symm
+  simp [arctanLink, GaugeLink.ofProd_apply, hf]
 
 /-- **The straight line is not the limit of either staple.** For a non-zero leg direction `n` and
 field points whose separation `y - x` does not lie along `n`, there is a gauge link, in axial
@@ -315,7 +282,7 @@ abelian potential `A(z) · w = arctan (f (z - x)) g w`, for linear forms with `f
 `f (y - x) = 0`, `g n = 0` and `g (y - x) = 1`: its staple links tend to `exp(∓ i π / 2)` and its
 straight link is `1`. Both hypotheses are needed: for `n = 0` the staples degenerate to the segment
 `[x, y]`, and for `y - x ∈ ℝ ∙ n` every path gives the straight link
-(`pathLink_cutoffPath_of_sub_mem_span`). -/
+(`pathLink_cutoffPath_of_sub_mem_span_singleton`). -/
 theorem exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne {n x y : V} (hn : n ≠ 0)
     (hxy : y - x ∉ ℝ ∙ n) :
     ∃ W : GaugeLink V Circle, W.IsAxialGauge n ∧ ∀ L : LinkPath, L ≠ straight →
@@ -323,50 +290,19 @@ theorem exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne {n x y : V} (hn : n �
         U ≠ W x y := by
   obtain ⟨g, hgn, hgw⟩ :=
     Submodule.exists_dual_apply_eq_zero_and_apply_eq_one_of_notMem_span_singleton hxy
-  have hn' : n ∉ ℝ ∙ (y - x) := by
-    intro h
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 h
-    exact hxy (Submodule.mem_span_singleton.2
-      ⟨a⁻¹, by rw [smul_smul, inv_mul_cancel₀ (left_ne_zero_of_smul hn), one_smul]⟩)
   obtain ⟨f, hfw, hfn⟩ :=
-    Submodule.exists_dual_apply_eq_zero_and_apply_eq_one_of_notMem_span_singleton hn'
-  set W := prodLink (fun t => Real.arctan (t - f x))
-    (fun t => (t - f x) * Real.arctan (t - f x) - Real.log (1 + (t - f x) ^ 2) / 2) f g
-  -- The links along `n` are trivial, since `g n = 0`.
-  have hphase (a b : V) (h : g (b - a) = 0) : W a b = 1 := by
-    simp [W, prodLink, prodPhase_of_apply_eq_zero _ _ _ _ h]
-  have hleg (z : V) (t : ℝ) : W z (z + t • n) = 1 := hphase _ _ (by simp [hgn])
-  -- The staple with legs `c • n` has the link `exp(-i arctan c)`, the straight line `1`.
-  have hstaple (c : ℝ) :
-      W.pathLink (staplePath (c • n) (y - x) x y) = Circle.exp (-Real.arctan c) := by
-    have hy : y - (x + c • n + (y - x)) = (-c) • n := by module
-    have hf : f (x + c • n) = f (x + c • n + (y - x)) := by simp [hfw]
-    have hg : g (x + c • n + (y - x) - (x + c • n)) = 1 := by rw [add_sub_cancel_left, hgw]
-    have hc : f (x + c • n + (y - x)) - f x = c := by simp [hfw, hfn]
-    rw [GaugeLink.pathLink_staplePath, GaugeLink.transverseLink_def, hleg,
-      hphase _ y (by rw [hy, map_smul, hgn, smul_zero]), one_mul, mul_one]
-    simp only [W, prodLink, GaugeLink.coe_mk, prodPhase, hf, ↓reduceIte, hg, hc, one_mul]
-  have hstraight : W x y = 1 := by
-    have hf : f x = f y := by rw [map_sub, sub_eq_zero] at hfw; exact hfw.symm
-    simp [W, prodLink, prodPhase, hf]
+    Submodule.exists_dual_apply_eq_zero_and_apply_eq_one_of_notMem_span_singleton fun h =>
+      hxy (Submodule.mem_span_singleton_of_mem_span_singleton_of_ne_zero h hn)
   have harctan := tendsto_nhds_of_tendsto_nhdsWithin Real.tendsto_arctan_atTop
-  have hexp (s : ℝ) (hs : s = Real.pi / 2 ∨ s = -(Real.pi / 2)) : Circle.exp s ≠ 1 := by
-    intro h
-    obtain ⟨k, hk⟩ := Circle.exp_eq_one.1 h
-    have : (4 * k : ℝ) = 1 ∨ (4 * k : ℝ) = -1 := by
-      rcases hs with rfl | rfl
-      · left; nlinarith [Real.pi_pos]
-      · right; nlinarith [Real.pi_pos]
-    norm_cast at this
-    omega
-  refine ⟨W, GaugeLink.isAxialGauge_iff.2 hleg, fun L hL => ?_⟩
-  rw [hstraight]
+  refine ⟨arctanLink f g x, GaugeLink.isAxialGauge_ofProd _ _ hgn, fun L hL => ?_⟩
+  rw [arctanLink_apply_eq_one hfw]
   cases L
-  · refine ⟨Circle.exp (-(Real.pi / 2)), ?_, hexp _ (.inr rfl)⟩
-    simp_rw [cutoffPath_stapleFuture, hstaple]
+  · refine ⟨Circle.exp (-(Real.pi / 2)), ?_, Circle.exp_neg_pi_div_two_ne_one⟩
+    simp_rw [cutoffPath_stapleFuture, pathLink_staplePath_arctanLink hfn hfw hgn hgw]
     exact (Circle.exp.continuous.tendsto _).comp harctan.neg
-  · refine ⟨Circle.exp (Real.pi / 2), ?_, hexp _ (.inl rfl)⟩
-    simp_rw [cutoffPath_staplePast, hstaple, Real.arctan_neg, neg_neg]
+  · refine ⟨Circle.exp (Real.pi / 2), ?_, Circle.exp_pi_div_two_ne_one⟩
+    simp_rw [cutoffPath_staplePast, pathLink_staplePath_arctanLink hfn hfw hgn hgw,
+      Real.arctan_neg, neg_neg]
     exact (Circle.exp.continuous.tendsto _).comp harctan
   · exact absurd rfl hL
 
