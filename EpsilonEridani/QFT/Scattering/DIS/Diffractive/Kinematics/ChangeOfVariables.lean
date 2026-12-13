@@ -106,8 +106,9 @@ theorem betaCoord_target : betaCoord.target = {w : ℝ × ℝ × ℝ × ℝ | w.
 
 /-! ### The Jacobian -/
 
-/-- The derivative of `betaCoord` at `v = (x, Q², ξ, t)`: the linear map
-`(dx, dQ², dξ, dt) ↦ (dx / ξ - x dξ / ξ², dQ², dξ, dt)` (`hasFDerivAt_betaCoord`). -/
+/-- The linear map `(dx, dQ², dξ, dt) ↦ (dx / ξ - x dξ / ξ², dQ², dξ, dt)` attached to
+`v = (x, Q², ξ, t)`. For `ξ ≠ 0` it is the derivative of `betaCoord` at `v`
+(`hasFDerivAt_betaCoord`); at `ξ = 0` it is a junk value. -/
 def fderivBetaCoord (v : ℝ × ℝ × ℝ × ℝ) : (ℝ × ℝ × ℝ × ℝ) →L[ℝ] ℝ × ℝ × ℝ × ℝ :=
   (v.2.2.1⁻¹ • ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ × ℝ) -
     (v.1 / v.2.2.1 ^ 2) • ((ContinuousLinearMap.fst ℝ ℝ ℝ).comp
@@ -133,7 +134,9 @@ theorem hasFDerivAt_betaCoord {v : ℝ × ℝ × ℝ × ℝ} (hv : v.2.2.1 ≠ 0
   refine (h.prodMk (hasFDerivAt_snd (p := v))).congr_fderiv ?_
   ext <;> simp [div_eq_mul_inv]
 
-/-- **The Jacobian of the change of variables**: `∂(β, Q², ξ, t)/∂(x, Q², ξ, t) = 1 / ξ`. -/
+/-- The determinant of `fderivBetaCoord v` is `ξ⁻¹`. On the source `ξ ≠ 0` this is
+**the Jacobian of the change of variables**, `∂(β, Q², ξ, t)/∂(x, Q², ξ, t) = 1 / ξ`; at
+`ξ = 0` both sides are junk values. -/
 @[simp]
 theorem det_fderivBetaCoord (v : ℝ × ℝ × ℝ × ℝ) : (fderivBetaCoord v).det = v.2.2.1⁻¹ := by
   let b := (Module.Basis.singleton Unit ℝ).prod (Module.Free.chooseBasis ℝ (ℝ × ℝ × ℝ))
