@@ -29,9 +29,10 @@ integral with the **smallest** variable outermost:
 Fixing the smallest coordinate at `x` leaves the remaining `n` coordinates ranging over the
 same ordered region with lower endpoint `x`, which is exactly this recursion.  The main
 result is `orderedProdIntegral_eq`; through it, the iterated integral of a continuous `f` is
-continuous in its lower endpoint (`continuous_orderedProdIntegral`) and its recursion holds as a
-lower integral (`ofReal_orderedProdIntegral_succ`).  For `t ≤ T` and `f` non-negative on
-`[t, T]`, the iterated integral is non-negative (`orderedProdIntegral_nonneg`).
+continuous in its lower endpoint (`continuous_orderedProdIntegral`) and, for `t ≤ T` and `f`
+non-negative on `[t, T]`, its recursion holds as a lower integral
+(`ofReal_orderedProdIntegral_succ`).  Under the same two hypotheses, without continuity, the
+iterated integral is non-negative (`orderedProdIntegral_nonneg`).
 
 ## The proof, and why not symmetrization
 
@@ -219,8 +220,8 @@ lemma orderedProdIntegral_nonneg {T t : ℝ} (ht : t ≤ T)
     exact intervalIntegral.integral_nonneg ht fun x hx =>
       mul_nonneg (hf0 x hx) (ih hx.2 fun s hs => hf0 s ⟨hx.1.trans hs.1, hs.2⟩)
 
-/-- The recursion `orderedProdIntegral_succ` as a lower integral: for a continuous `f`,
-non-negative on `[t, T]`, the ordered integral of `n + 1` factors is the lower integral over
+/-- The recursion `orderedProdIntegral_succ` as a lower integral: for `t ≤ T` and a continuous
+`f` non-negative on `[t, T]`, the ordered integral of `n + 1` factors is the lower integral over
 `u ∈ [t, T]` of `f u` times the ordered integral of `n` factors from `u`. -/
 lemma ofReal_orderedProdIntegral_succ (hf : Continuous f) {T t : ℝ} (ht : t ≤ T)
     (hf0 : ∀ s ∈ Set.Icc t T, 0 ≤ f s) (n : ℕ) :
