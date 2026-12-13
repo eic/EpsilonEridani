@@ -256,12 +256,10 @@ written as a set integral for Lebesgue measure. -/
 theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub (n : ℕ) :
     ∫ u in Set.Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u)) =
       if n = 0 then 1 else 0 := by
-  have h := integral_gegenbauerThreeHalves_two_mul_sub_one n
-  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
-    ← integral_Icc_eq_integral_Ioc] at h
-  rw [show (fun u : ℝ => (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u))) =
-      fun u => 6 * ((u * (1 - u)) • (gegenbauerThreeHalves ℝ n).eval (2 * u - 1)) from
-    funext fun u => by rw [smul_eq_mul]; ring, integral_const_mul, h]
+  have h := setIntegral_Icc_six_mul_mul_one_sub_smul fun u =>
+    (gegenbauerThreeHalves ℝ n).eval (2 * u - 1)
+  simp only [smul_eq_mul, integral_gegenbauerThreeHalves_two_mul_sub_one] at h
+  simp_rw [mul_comm ((gegenbauerThreeHalves ℝ n).eval _), h]
   split_ifs <;> norm_num
 
 /-- **The moments on the unit interval.** In the variable `ξ = 2u - 1`,

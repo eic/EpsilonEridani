@@ -245,15 +245,14 @@ theorem gegenbauerCoeff_eq_of_eqOn {N : ℕ} {b : ℕ → ℝ}
         ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1))
     (n : ℕ) : φ.gegenbauerCoeff n Q2 = if n < N then b n else 0 := by
   have hint : ∀ u ∈ Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2 =
-      6 * ((u * (1 - u)) • ∑ k ∈ Finset.range N, b k * ((gegenbauerThreeHalves ℝ n).eval
-        (2 * u - 1) * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1))) := fun u hu => by
+      (6 * u * (1 - u)) • ∑ k ∈ Finset.range N, b k * ((gegenbauerThreeHalves ℝ n).eval
+        (2 * u - 1) * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) := fun u hu => by
     have hu' : φ u Q2 = 6 * u * (1 - u) *
         ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := h hu
     simp_rw [hu', smul_eq_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun k _ => by ring
-  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc hint, integral_const_mul,
-    integral_Icc_eq_integral_Ioc,
-    ← integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc hint,
+    setIntegral_Icc_six_mul_mul_one_sub_smul, smul_eq_mul,
     integral_finsetSum _ fun k _ =>
       (ContinuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure (by fun_prop)).const_mul _]
   simp_rw [integral_const_mul,
