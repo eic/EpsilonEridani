@@ -186,8 +186,7 @@ theorem thinnedKernel_apply_eq_fst_restrict_le (hK : Measurable K) (hGm : Measur
     (T : ℝ) :
     thinnedKernel G K T = ((AcceptReject.trialLaw (emissionLaw G T) fun _ => 1).restrict
       (AcceptReject.acceptSet (fun t => K t / G t) (fun _ => 1) 1)).fst := by
-  have hS : Measurable fun t => sudakov G t T :=
-    ((continuous_uncurry_sudakov hGi).comp (continuous_id.prodMk continuous_const)).measurable
+  have hS : Measurable fun t => sudakov G t T := (continuous_sudakov hGi T).measurable
   rw [AcceptReject.fst_restrict_trialLaw_acceptSet (f := fun t => K t / G t) one_pos
       (hK.div hGm) measurable_const, emissionLaw_def,
     ← withDensity_mul _ (by fun_prop) (by fun_prop), thinnedKernel_apply hGi hK]
@@ -205,21 +204,15 @@ theorem thinnedKernel_sub_apply_eq_fst_restrict_lt (hK : Measurable K) (hGm : Me
     thinnedKernel G (fun t => G t - K t) T =
       ((AcceptReject.trialLaw (emissionLaw G T) fun _ => 1).restrict
         (AcceptReject.acceptSet (fun t => K t / G t) (fun _ => 1) 1)ᶜ).fst := by
-  have hrej : (AcceptReject.acceptSet (fun t => K t / G t) (fun _ => 1) 1)ᶜ =
-      {p : ℝ × ℝ | K p.1 / G p.1 < p.2} := by
-    ext p
-    simp
-  have hS : Measurable fun t => sudakov G t T :=
-    ((continuous_uncurry_sudakov hGi).comp (continuous_id.prodMk continuous_const)).measurable
-  rw [AcceptReject.trialLaw_one, hrej,
-    Measure.fst_restrict_setOf_lt_prod_uniformMeasure_zero_one _
-      (a := fun t => K t / G t) (hK.div hGm), emissionLaw_def,
+  have hS : Measurable fun t => sudakov G t T := (continuous_sudakov hGi T).measurable
+  rw [AcceptReject.fst_restrict_trialLaw_acceptSet_compl (f := fun t => K t / G t) one_pos
+      (hK.div hGm) measurable_const, emissionLaw_def,
     ← withDensity_mul _ (by fun_prop) (by fun_prop),
     thinnedKernel_apply hGi (hGm.fun_sub hK)]
   congr 1
   funext t
   rw [Pi.mul_apply, ← ENNReal.ofReal_mul (mul_sudakov_nonneg ((hK0 t).trans (hKG t)) T),
-    mul_right_comm, (mul_min_div_one (hK0 t) (hKG t)).2]
+    div_one, mul_right_comm, (mul_min_div_one (hK0 t) (hKG t)).2]
 
 /-! ### Composing trials -/
 
