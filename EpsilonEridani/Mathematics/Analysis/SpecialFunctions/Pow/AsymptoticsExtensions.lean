@@ -6,10 +6,11 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
-# Comparing real powers as `x → 0⁺`
+# Comparing powers and powers of logarithms as `x → 0⁺`
 
 For real exponents `a ≤ b`, the power `x ^ b` is no larger than `x ^ a` on `(0, 1]`, and for
 `a < b` it is negligible against it as `x → 0⁺`. Mathlib states the first comparison along
@@ -25,11 +26,32 @@ parameter is weakened to a lower power or shown to be subleading.
 * `Asymptotics.IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le` and
   `Asymptotics.IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt`: the same comparisons
   with both powers multiplied by a constant `c`.
+
+This file also compares the gauge functions `x ^ n |log x| ^ m` (`n m : ℕ`) as `x → 0⁺`, in
+which the remainder of an expansion in a small positive parameter is measured when its terms carry
+powers of a logarithm. They are ordered lexicographically: a higher power of `x` beats every power
+of the logarithm, and at a fixed power of `x` a lower power of `|log x|` is smaller.
+
+* `Real.tendsto_abs_log_nhdsGT_zero`: `|log x| → ∞` as `x → 0⁺`.
+* `Asymptotics.isBigO_pow_mul_abs_log_pow_nhdsGT_zero`: the gauge functions are monotone in both
+  exponents.
+* `Asymptotics.isLittleO_pow_mul_abs_log_pow_nhdsGT_zero`:
+  `x ^ n' |log x| ^ m' = o(x ^ n |log x| ^ m)` whenever `n < n'`, or `n = n'` and `m' < m`.
+* `Asymptotics.eventually_pow_mul_abs_log_pow_ne_zero_nhdsGT_zero`: the gauge functions do not
+  vanish near `0⁺`.
 -/
 
 public section
 
 open Filter Topology Set
+
+namespace Real
+
+/-- `|log x|` tends to infinity as `x → 0⁺`. -/
+theorem tendsto_abs_log_nhdsGT_zero : Tendsto (fun x : ℝ => |log x|) (𝓝[>] 0) atTop :=
+  tendsto_abs_atBot_atTop.comp tendsto_log_nhdsGT_zero
+
+end Real
 
 namespace Asymptotics
 
@@ -59,5 +81,67 @@ theorem IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le (c : ℝ) {a b : 
 theorem IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt (c : ℝ) {a b : ℝ} (h : a < b) :
     (fun x : ℝ => c * x ^ b) =o[𝓝[>] 0] fun x => c * x ^ a :=
   (isBigO_refl (fun _ => c) _).mul_isLittleO (rpow_rpow_nhdsGT_zero_of_lt h)
+
+/-! ### The gauge functions `x ^ n |log x| ^ m` near `0⁺` -/
+
+section LogGauge
+
+open Real
+
+/-- At a fixed power of `x`, fewer powers of the logarithm are asymptotically smaller as `x → 0⁺`:
+`x ^ n |log x| ^ m' = o(x ^ n |log x| ^ m)` for `m' < m`. -/
+theorem isLittleO_pow_mul_abs_log_pow_nhdsGT_zero_of_lt_right (n : ℕ) {m m' : ℕ}
+    (hm : m' < m) :
+    (fun x : ℝ => x ^ n * |log x| ^ m') =o[𝓝[>] 0] fun x => x ^ n * |log x| ^ m :=
+  (isBigO_refl (fun x : ℝ => x ^ n) _).mul_isLittleO
+    ((isLittleO_pow_pow_atTop_of_lt hm).comp_tendsto tendsto_abs_log_nhdsGT_zero)
+
+/-- The gauge functions are monotone near `0⁺`: `x ^ n' |log x| ^ m = O(x ^ n |log x| ^ m')` when
+`n ≤ n'` and `m ≤ m'`. -/
+theorem isBigO_pow_mul_abs_log_pow_nhdsGT_zero {n n' m m' : ℕ} (hn : n ≤ n') (hm : m ≤ m') :
+    (fun x : ℝ => x ^ n' * |log x| ^ m) =O[𝓝[>] 0] fun x => x ^ n * |log x| ^ m' := by
+  refine IsBigO.mul ?_ ?_
+  · simpa only [rpow_natCast] using IsBigO.rpow_rpow_nhdsGT_zero_of_le (Nat.cast_le.2 hn)
+  · rcases hm.eq_or_lt with rfl | hm
+    · exact isBigO_refl _ _
+    · exact (isLittleO_pow_pow_atTop_of_lt hm).isBigO.comp_tendsto tendsto_abs_log_nhdsGT_zero
+
+/-- A higher power of `x` beats every power of the logarithm as `x → 0⁺`:
+`x ^ n' |log x| ^ m' = o(x ^ n |log x| ^ m)` for `n < n'`, whatever `m` and `m'` are. -/
+theorem isLittleO_pow_mul_abs_log_pow_nhdsGT_zero_of_lt_left {n n' : ℕ} (hn : n < n')
+    (m m' : ℕ) :
+    (fun x : ℝ => x ^ n' * |log x| ^ m') =o[𝓝[>] 0] fun x => x ^ n * |log x| ^ m := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hn
+  -- `x |log x| ^ m' → 0`, from Mathlib's `|log x| ^ m' = o(x⁻¹)`.
+  have hlog : (fun x : ℝ => x * |log x| ^ m') =o[𝓝[>] 0] fun _ => (1 : ℝ) := by
+    refine ((isBigO_refl (fun x : ℝ => x) _).mul_isLittleO
+      (isLittleO_abs_log_rpow_rpow_nhdsGT_zero (m' : ℝ) (s := -1) (by norm_num))).congr' ?_ ?_
+    · exact Eventually.of_forall fun x => by simp [rpow_natCast]
+    · filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
+      rw [rpow_neg_one, mul_inv_cancel₀ hx.ne']
+  -- The remaining power `x ^ k`, `n' = n + k + 1`, is bounded near `0`.
+  have hpow : (fun x : ℝ => x ^ k) =O[𝓝[>] 0] fun _ => (1 : ℝ) :=
+    ((continuous_pow _).tendsto' 0 _ rfl).isBigO_one ℝ |>.mono nhdsWithin_le_nhds
+  have hsmall := (isBigO_pow_mul_abs_log_pow_nhdsGT_zero (n := n) le_rfl
+    (Nat.zero_le m)).mul_isLittleO (hpow.mul_isLittleO hlog)
+  exact hsmall.congr (fun x => by ring) fun x => by simp
+
+/-- **The gauge functions are ordered lexicographically near `0⁺`.**
+`x ^ n' |log x| ^ m' = o(x ^ n |log x| ^ m)` whenever `n < n'`, or `n = n'` and `m' < m`. -/
+theorem isLittleO_pow_mul_abs_log_pow_nhdsGT_zero {n n' m m' : ℕ}
+    (h : n < n' ∨ n = n' ∧ m' < m) :
+    (fun x : ℝ => x ^ n' * |log x| ^ m') =o[𝓝[>] 0] fun x => x ^ n * |log x| ^ m := by
+  rcases h with hn | ⟨rfl, hm⟩
+  · exact isLittleO_pow_mul_abs_log_pow_nhdsGT_zero_of_lt_left hn m m'
+  · exact isLittleO_pow_mul_abs_log_pow_nhdsGT_zero_of_lt_right n hm
+
+/-- The gauge functions do not vanish near `0⁺`. -/
+theorem eventually_pow_mul_abs_log_pow_ne_zero_nhdsGT_zero (n m : ℕ) :
+    ∀ᶠ x : ℝ in 𝓝[>] 0, x ^ n * |log x| ^ m ≠ 0 := by
+  filter_upwards [self_mem_nhdsWithin, tendsto_abs_log_nhdsGT_zero.eventually_ge_atTop 1]
+    with x (hx : 0 < x) hlog
+  positivity
+
+end LogGauge
 
 end Asymptotics

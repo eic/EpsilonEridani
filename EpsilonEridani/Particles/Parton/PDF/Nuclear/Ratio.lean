@@ -138,6 +138,30 @@ lemma modificationRatio_eq_zero_of_eq_zero (h : fN i x Q2 = 0) :
     f.modificationRatio fN i x Q2 = 0 := by
   rw [modificationRatio_def, h, div_zero]
 
+/-- Where the nuclear density vanishes whenever the reference one does, `f_i^N (R_i^A - 1)` is
+the difference `f_i^A - f_i^N` of the densities. -/
+lemma mul_modificationRatio_sub_one (h : fN i x Q2 = 0 → f.perNucleon i x Q2 = 0) :
+    fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) = f.perNucleon i x Q2 - fN i x Q2 := by
+  rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
+  · simp [h0, h h0]
+  · rw [mul_sub, mul_comm, modificationRatio_mul_cancel h0, mul_one]
+
+/-- Where the nuclear density is non-negative, `f_i^N (R_i^A - 1)` is at most the difference
+`f_i^A - f_i^N` of the densities: the two differ only where `f_i^N` vanishes and the ratio is set
+to zero. -/
+lemma mul_modificationRatio_sub_one_le (h : 0 ≤ f.perNucleon i x Q2) :
+    fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) ≤ f.perNucleon i x Q2 - fN i x Q2 := by
+  rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
+  · simpa [h0] using h
+  · rw [mul_modificationRatio_sub_one fun h' => absurd h' h0]
+
+/-- A modification ratio above one of a non-negative nuclear density forces a positive reference
+density. -/
+lemma pos_of_one_lt_modificationRatio (h : 0 ≤ f.perNucleon i x Q2)
+    (hR : 1 < f.modificationRatio fN i x Q2) : 0 < fN i x Q2 := by
+  rw [modificationRatio_def] at hR
+  exact lt_of_not_ge fun hN => hR.not_ge ((div_nonpos_of_nonneg_of_nonpos h hN).trans zero_le_one)
+
 /-- The modification ratio vanishes outside the support `(0, A]` of the nuclear densities. -/
 lemma modificationRatio_eq_zero_of_notMem (hx : x ∉ Ioc (0 : ℝ) nuc.massNumber) :
     f.modificationRatio fN i x Q2 = 0 := by
