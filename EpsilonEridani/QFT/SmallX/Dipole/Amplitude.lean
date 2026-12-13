@@ -300,6 +300,7 @@ target is completely transparent. -/
   simp [golecBiernatWusthoff_def]
 
 /-- The zero amplitude, describing a completely transparent target, is admissible. -/
+@[simp]
 theorem isAdmissible_zero : IsAdmissible 0 := by
   simpa using isAdmissible_golecBiernatWusthoff 0
 
