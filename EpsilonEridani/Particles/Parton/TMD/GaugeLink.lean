@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Between
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import EpsilonEridani.Mathematics.LinearAlgebra.Dual.LemmasExtensions
 
 /-!
 # Gauge links along piecewise-linear paths
@@ -178,8 +178,7 @@ theorem apply_add_smul_add_smul (W : GaugeLink V G) (x n : V) (a b : ℝ) :
   · rw [zero_smul, add_zero, W.apply_swap_eq_inv x, W.apply_self, mul_one]
   rw [eq_inv_mul_iff_mul_eq, W.apply_mul_apply_of_mem_affineSpan_pair]
   convert AffineMap.lineMap_mem_affineSpan_pair (k := ℝ) (a / b) x (x + b • n) using 1
-  rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, add_sub_cancel_left, smul_smul,
-    div_mul_cancel₀ a hb, add_comm]
+  simp [AffineMap.lineMap_apply_module', smul_smul, hb, add_comm]
 
 /-! ### Gauge transformations -/
 
@@ -447,24 +446,22 @@ theorem exists_isAxialGauge_pathLink_staplePath_ne_one {n w : V} (hw : w ∉ ℝ
       W.transverseLink (L • n) w 0 ≠ 1 := by
   -- A linear form `g` vanishing on `n` with `g w = 1`, and a linear form `f` equal to `1` at
   -- `(2 * L) • n + w`, the sum of the two ends of the transverse segment, which is non-zero.
-  obtain ⟨g₀, hg₀w, hg₀n⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hw inferInstance
-  have hg₀n' : g₀ n = 0 := (Submodule.eq_bot_iff _).1 hg₀n _
-    (Submodule.mem_map_of_mem (Submodule.mem_span_singleton_self n))
+  obtain ⟨g, hgn, hgw⟩ :=
+    Submodule.exists_dual_apply_eq_zero_and_apply_eq_one_of_notMem_span_singleton hw
   have hne : (2 * L) • n + w ≠ 0 := by
     intro h
     apply hw
     rw [eq_neg_of_add_eq_zero_right h]
     exact neg_mem (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self n))
   obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one ℝ hne
-  set B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ := (LinearMap.mul ℝ ℝ).compl₁₂ f ((g₀ w)⁻¹ • g₀)
-  have hB (z u : V) : B z u = f z * ((g₀ w)⁻¹ * g₀ u) := by simp [B]
-  have hW : (ofBilin B).IsAxialGauge n := isAxialGauge_ofBilin fun z => by simp [hB, hg₀n']
+  set B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ := (LinearMap.mul ℝ ℝ).compl₁₂ f g
+  have hB (z u : V) : B z u = f z * g u := by simp [B]
+  have hW : (ofBilin B).IsAxialGauge n := isAxialGauge_ofBilin fun z => by simp [hB, hgn]
   -- The transverse link is `exp(-i f((2 * L) • n + w) g(w) / 2) = exp(-i / 2)`.
   have htrans : (ofBilin B).transverseLink (L • n) w 0 = Circle.exp (-(1 / 2) : ℝ) := by
     have hsum : 0 + L • n + (0 + L • n + w) = (2 * L) • n + w := by module
     have hdiff : 0 + L • n - (0 + L • n + w) = -w := by module
-    rw [transverseLink_def, ofBilin_apply, hsum, hdiff, hB, hf, map_neg, mul_neg,
-      inv_mul_cancel₀ hg₀w]
+    rw [transverseLink_def, ofBilin_apply, hsum, hdiff, hB, hf, map_neg, hgw]
     congr 1
     ring
   have hexp : Circle.exp (-(1 / 2) : ℝ) ≠ 1 := by
