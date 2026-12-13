@@ -24,9 +24,9 @@ two doublets.
 
 The valence content is stated over any quark-flavour type `Flavor`, with the up, the down and the
 strange flavour `u d s : Flavor` as parameters, and the isospin reflection is `Equiv.swap u d`, the
-convention of `PDF.isospinConj`. Each kaon has two net valence flavours, its light flavour
-`Kaon.lightFlavor u d` and the strange flavour (`isNetValenceFlavor_kaon_iff`). At `LightFlavor`
-the valence content of `K⁺` and `K⁻` is that of `kPlus` and `kMinus`
+convention of `PDF.isospinConj`. Each kaon has two net valence flavours, its non-strange flavour
+`Kaon.nonstrangeFlavor u d` and the strange flavour (`isNetValenceFlavor_kaon_iff`). At
+`LightFlavor` the valence content of `K⁺` and `K⁻` is that of `kPlus` and `kMinus`
 (`Kaon.valence_plus_eq_kPlus`, `Kaon.valence_minus_eq_kMinus`).
 
 ## Main definitions
@@ -36,17 +36,18 @@ the valence content of `K⁺` and `K⁻` is that of `kPlus` and `kMinus`
 * `EpsilonEridani.Particles.Meson.Kaon.isospinConj`: the action of the isospin reflection on
   the quartet.
 * `EpsilonEridani.Particles.Meson.Kaon.valence`: the valence content of the kaons.
-* `EpsilonEridani.Particles.Meson.Kaon.lightFlavor`: the light (up or down) valence flavour of a
-  kaon.
+* `EpsilonEridani.Particles.Meson.Kaon.nonstrangeFlavor`: the non-strange (up or down) valence
+  flavour of a kaon.
 
 ## Main statements
 
 * `Kaon.sum_univ`: a sum over the kaon quartet is the sum of its values on the four kaons.
-* `Kaon.apply_lightFlavor_eq_apply_plus_up` and `Kaon.apply_eq_apply_plus_of_ne_of_ne`: a function
-  of a kaon and a flavour invariant under charge conjugation and the isospin reflection is
-  determined, at the light flavour and at the strange flavour, by its values on the positive kaon.
-* `isNetValenceFlavor_kaon_iff`: the net valence flavours of a kaon are its light flavour and the
-  strange flavour.
+* `Kaon.apply_nonstrangeFlavor_eq_apply_plus_up` and `Kaon.apply_eq_apply_plus_of_ne_of_ne`: a
+  function of a kaon and a flavour invariant under charge conjugation and the isospin reflection is
+  determined, at the non-strange flavour and at the strange flavour, by its values on the positive
+  kaon.
+* `isNetValenceFlavor_kaon_iff`: the net valence flavours of a kaon are its non-strange flavour and
+  the strange flavour.
 * `valenceInvariant_kaon_chargeConj` and `valenceInvariant_kaon_isospinConj`: the valence
   content of the kaon quartet is compatible with charge conjugation and with the isospin
   reflection.
@@ -168,45 +169,57 @@ theorem chargeConj_isospinConj (k : Kaon) :
 
 variable {Flavor : Type}
 
-/-- The light valence flavour of a kaon: the up flavour for the charged kaons and the down flavour
-for the neutral ones. -/
-def lightFlavor (u d : Flavor) : Kaon → Flavor
+/-- The non-strange valence flavour of a kaon: the up flavour for the charged kaons and the down
+flavour for the neutral ones. -/
+def nonstrangeFlavor (u d : Flavor) : Kaon → Flavor
   | plus => u
   | neutral => d
   | antineutral => d
   | minus => u
 
 @[simp]
-theorem lightFlavor_plus (u d : Flavor) : lightFlavor u d plus = u :=
+theorem nonstrangeFlavor_plus (u d : Flavor) : nonstrangeFlavor u d plus = u :=
   (rfl)
 
 @[simp]
-theorem lightFlavor_neutral (u d : Flavor) : lightFlavor u d neutral = d :=
+theorem nonstrangeFlavor_neutral (u d : Flavor) : nonstrangeFlavor u d neutral = d :=
   (rfl)
 
 @[simp]
-theorem lightFlavor_antineutral (u d : Flavor) : lightFlavor u d antineutral = d :=
+theorem nonstrangeFlavor_antineutral (u d : Flavor) : nonstrangeFlavor u d antineutral = d :=
   (rfl)
 
 @[simp]
-theorem lightFlavor_minus (u d : Flavor) : lightFlavor u d minus = u :=
+theorem nonstrangeFlavor_minus (u d : Flavor) : nonstrangeFlavor u d minus = u :=
   (rfl)
+
+/-- A kaon and its antiparticle have the same non-strange flavour. -/
+@[simp]
+theorem nonstrangeFlavor_chargeConj (u d : Flavor) (k : Kaon) :
+    nonstrangeFlavor u d (chargeConj k) = nonstrangeFlavor u d k := by
+  cases k <;> rfl
+
+/-- The isospin reflection of a kaon exchanges its non-strange flavour by `Equiv.swap u d`. -/
+@[simp]
+theorem nonstrangeFlavor_isospinConj [DecidableEq Flavor] (u d : Flavor) (k : Kaon) :
+    nonstrangeFlavor u d (isospinConj k) = Equiv.swap u d (nonstrangeFlavor u d k) := by
+  cases k <;> simp
 
 /-- A function of a kaon and a flavour that is unchanged by charge conjugation of the kaon, and by
 the isospin reflection of the kaon together with the exchange `Equiv.swap u d` of the flavour,
-takes the same value at every kaon and its light flavour as at the positive kaon and the up
+takes the same value at every kaon and its non-strange flavour as at the positive kaon and the up
 flavour. -/
-theorem apply_lightFlavor_eq_apply_plus_up [DecidableEq Flavor] {α : Type*} {u d : Flavor}
+theorem apply_nonstrangeFlavor_eq_apply_plus_up [DecidableEq Flavor] {α : Type*} {u d : Flavor}
     {F : Kaon → Flavor → α}
     (hC : ∀ k i, F (chargeConj k) i = F k i)
     (hI : ∀ k i, F (isospinConj k) (Equiv.swap u d i) = F k i) (k : Kaon) :
-    F k (lightFlavor u d k) = F plus u := by
+    F k (nonstrangeFlavor u d k) = F plus u := by
   have h₀ : F neutral d = F plus u := by simpa using hI plus u
   cases k
-  · rw [lightFlavor_plus]
-  · rw [lightFlavor_neutral, h₀]
-  · rw [lightFlavor_antineutral, ← chargeConj_neutral, hC, h₀]
-  · rw [lightFlavor_minus, ← chargeConj_plus, hC]
+  · rw [nonstrangeFlavor_plus]
+  · rw [nonstrangeFlavor_neutral, h₀]
+  · rw [nonstrangeFlavor_antineutral, ← chargeConj_neutral, hC, h₀]
+  · rw [nonstrangeFlavor_minus, ← chargeConj_plus, hC]
 
 /-- A function of a kaon and a flavour that is unchanged by charge conjugation of the kaon, and by
 the isospin reflection of the kaon together with the exchange `Equiv.swap u d` of the flavour,
@@ -270,17 +283,17 @@ end Kaon
 
 variable {Flavor : Type} [DecidableEq Flavor] {u d s : Flavor}
 
-/-- The net valence flavours of a kaon are its light flavour and the strange flavour: for each of
-the two, exactly one of the quark and the antiquark is a valence constituent, and every other
+/-- The net valence flavours of a kaon are its non-strange flavour and the strange flavour: for each
+of the two, exactly one of the quark and the antiquark is a valence constituent, and every other
 flavour occurs in neither form. -/
 theorem isNetValenceFlavor_kaon_iff (hus : u ≠ s) (hds : d ≠ s) {k : Kaon} {i : Flavor} :
-    IsNetValenceFlavor (Kaon.valence u d s) k i ↔ i = Kaon.lightFlavor u d k ∨ i = s := by
+    IsNetValenceFlavor (Kaon.valence u d s) k i ↔ i = Kaon.nonstrangeFlavor u d k ∨ i = s := by
   rw [isNetValenceFlavor_iff]
   cases k <;> simp <;> grind
 
-/-- The light flavour of a kaon is a net valence flavour of it. -/
-theorem isNetValenceFlavor_kaon_lightFlavor (hus : u ≠ s) (hds : d ≠ s) (k : Kaon) :
-    IsNetValenceFlavor (Kaon.valence u d s) k (Kaon.lightFlavor u d k) :=
+/-- The non-strange flavour of a kaon is a net valence flavour of it. -/
+theorem isNetValenceFlavor_kaon_nonstrangeFlavor (hus : u ≠ s) (hds : d ≠ s) (k : Kaon) :
+    IsNetValenceFlavor (Kaon.valence u d s) k (Kaon.nonstrangeFlavor u d k) :=
   (isNetValenceFlavor_kaon_iff hus hds).2 (.inl rfl)
 
 /-- The strange flavour is a net valence flavour of every kaon. -/
