@@ -180,11 +180,17 @@ lemma continuous_uncurry_sudakov {K : ℝ → ℝ}
 
 /-- The Sudakov form factor is continuous in the lower scale, for a kernel that is integrable on
 every bounded interval. -/
-@[fun_prop]
-lemma continuous_sudakov {K : ℝ → ℝ}
+lemma continuous_sudakov_of_intervalIntegrable {K : ℝ → ℝ}
     (hK : ∀ a b, IntervalIntegrable K MeasureTheory.volume a b) (T : ℝ) :
     Continuous fun t => sudakov K t T :=
   (continuous_uncurry_sudakov hK).comp (continuous_id.prodMk continuous_const)
+
+/-- The Sudakov form factor is continuous in the lower scale, for a continuous kernel. This is the
+`fun_prop` form of `continuous_sudakov_of_intervalIntegrable`. -/
+@[fun_prop]
+lemma continuous_sudakov {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
+    Continuous fun t => sudakov K t T :=
+  continuous_sudakov_of_intervalIntegrable (fun _ _ => hK.intervalIntegrable _ _) T
 
 /-- **The Sudakov form factors of adjacent scale intervals multiply**: the factor from `t` to `T`
 is the factor from `t` to `u` times the factor from `u` to `T`, for a kernel integrable on both

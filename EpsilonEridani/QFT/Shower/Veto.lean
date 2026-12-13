@@ -36,12 +36,15 @@ its acceptance event `u ≤ K s / G s` and to the complement — is
 one-trial statements need only a measurable, locally integrable overestimate. Then
 
 * the power `thinnedKernel G (G - K) ^ n`, in the composition monoid of kernels, composes `n`
-  rejected trials: its value at `T` is the law of the `n`-th rejected scale on the event that the
-  first `n` trials are all rejected;
-* `vetoBranchKernel K G n` follows those with one accepted trial: its value at `T` is the law of
-  the accepted scale on the event that exactly `n` proposals are rejected before it;
-* `vetoLaw K G` sums `vetoBranchKernel K G n` over the number of rejections `n`: the law of the
-  accepted scale on the event that the algorithm stops.
+  rejected trials: its value at `T` models the law of the `n`-th rejected scale on the event that
+  the first `n` trials are all rejected;
+* `vetoBranchKernel K G n` follows those with one accepted trial: its value at `T` models the law
+  of the accepted scale on the event that exactly `n` proposals are rejected before it;
+* `vetoLaw K G` sums `vetoBranchKernel K G n` over the number of rejections `n`, modelling the law
+  of the accepted scale on the event that the algorithm stops.
+
+These event readings are the intended interpretation of the composites; as said below, their
+identification with the algorithm run as a process is not proved here.
 
 The densities of these kernels are the terms of the veto series (`thinnedKernel_sub_pow_succ_apply`,
 `vetoBranchKernel_apply`): with exactly `n` rejections, the accepted scale `t` has density
@@ -186,7 +189,8 @@ theorem thinnedKernel_apply_eq_fst_restrict_le (hK : Measurable K) (hGm : Measur
     (T : ℝ) :
     thinnedKernel G K T = ((AcceptReject.trialLaw (emissionLaw G T) fun _ => 1).restrict
       (AcceptReject.acceptSet (fun t => K t / G t) (fun _ => 1) 1)).fst := by
-  have hS : Measurable fun t => sudakov G t T := (continuous_sudakov hGi T).measurable
+  have hS : Measurable fun t => sudakov G t T :=
+    (continuous_sudakov_of_intervalIntegrable hGi T).measurable
   rw [AcceptReject.fst_restrict_trialLaw_acceptSet (f := fun t => K t / G t) one_pos
       (hK.div hGm) measurable_const, emissionLaw_def,
     ← withDensity_mul _ (by fun_prop) (by fun_prop), thinnedKernel_apply hGi hK]
@@ -204,7 +208,8 @@ theorem thinnedKernel_sub_apply_eq_fst_restrict_lt (hK : Measurable K) (hGm : Me
     thinnedKernel G (fun t => G t - K t) T =
       ((AcceptReject.trialLaw (emissionLaw G T) fun _ => 1).restrict
         (AcceptReject.acceptSet (fun t => K t / G t) (fun _ => 1) 1)ᶜ).fst := by
-  have hS : Measurable fun t => sudakov G t T := (continuous_sudakov hGi T).measurable
+  have hS : Measurable fun t => sudakov G t T :=
+    (continuous_sudakov_of_intervalIntegrable hGi T).measurable
   rw [AcceptReject.fst_restrict_trialLaw_acceptSet_compl (f := fun t => K t / G t) one_pos
       (hK.div hGm) measurable_const, emissionLaw_def,
     ← withDensity_mul _ (by fun_prop) (by fun_prop),
@@ -218,8 +223,8 @@ theorem thinnedKernel_sub_apply_eq_fst_restrict_lt (hK : Measurable K) (hGm : Me
 
 /-- The veto algorithm with exactly `n` rejections: `n` rejected trials, the `n`-th power
 `thinnedKernel G (G - K) ^ n` of the rejected part of a trial in the composition monoid of kernels,
-followed by an accepted one. The value at `T` is the law of the accepted scale, on the event that
-exactly `n` proposals from `T` are rejected before it. -/
+followed by an accepted one. The value at `T` is the kernel-composition model of the law of the
+accepted scale on the event that exactly `n` proposals from `T` are rejected before it. -/
 noncomputable def vetoBranchKernel (K G : ℝ → ℝ) (n : ℕ) : Kernel ℝ ℝ :=
   thinnedKernel G K ∘ₖ (thinnedKernel G (fun t => G t - K t) ^ n)
 
@@ -360,9 +365,10 @@ private theorem vetoBranchKernel_apply_orderedProdIntegral (T : ℝ) (n : ℕ) :
       bind_thinnedKernel hK hG hKG hK hK0]
 
 include hK hG hKG in
-/-- **The law of `n + 1` rejected trials.** On the event that the first `n + 1` trials from `T`
-are all rejected, the last rejected scale `t` has density
-`(G t - K t) * vetoWeight (∫ G) (∫ G - ∫ K) n` below `T`, the integrals running from `t` to `T`. -/
+/-- **The composite of `n + 1` rejected trials.** The `(n + 1)`-th power of the rejected part of a
+trial, the model of the law of the last rejected scale on the event that the first `n + 1` trials
+from `T` are all rejected, has density `(G t - K t) * vetoWeight (∫ G) (∫ G - ∫ K) n` at the scale
+`t` below `T`, the integrals running from `t` to `T`. -/
 theorem thinnedKernel_sub_pow_succ_apply (T : ℝ) (n : ℕ) :
     (thinnedKernel G (fun t => G t - K t) ^ (n + 1)) T =
       (volume.restrict (Iic T)).withDensity fun t =>
@@ -372,10 +378,11 @@ theorem thinnedKernel_sub_pow_succ_apply (T : ℝ) (n : ℕ) :
   simp_rw [vetoWeight_eq_ordered hK hG]
 
 include hK hG hK0 hKG in
-/-- **The law of the accepted scale after exactly `n` rejections.** On the event that exactly `n`
-proposals from `T` are rejected, the accepted scale `t` has density
-`K t * vetoWeight (∫ G) (∫ G - ∫ K) n` below `T`, the integrals running from `t` to `T`: the
-`n`-th term of the veto series of `sudakov_veto_eq`, times the true kernel. -/
+/-- **The composite of exactly `n` rejections and one acceptance.** `vetoBranchKernel K G n`, the
+model of the law of the accepted scale on the event that exactly `n` proposals from `T` are
+rejected, has density `K t * vetoWeight (∫ G) (∫ G - ∫ K) n` at the scale `t` below `T`, the
+integrals running from `t` to `T`: the `n`-th term of the veto series of `sudakov_veto_eq`, times
+the true kernel. -/
 theorem vetoBranchKernel_apply (T : ℝ) (n : ℕ) :
     vetoBranchKernel K G n T = (volume.restrict (Iic T)).withDensity fun t =>
       ENNReal.ofReal (K t *
