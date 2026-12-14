@@ -22,8 +22,9 @@ differential cross section in any set of kinematic variables is a density, toget
 target-side mass `mY` of each event. Then
 
 * `massBoundedCrossSection σ mY MYmax` is `σ` restricted to the events with `M_Y ≤ M_Y^max`;
-* `dissociativeCrossSection σ mY a b` is `σ` restricted to the events with `a < M_Y ≤ b`, the
-  dissociative contribution of the mass band `(a, b]`;
+* `massBandCrossSection σ mY a b` is `σ` restricted to the events with `a < M_Y ≤ b`, the
+  contribution of the mass band `(a, b]`, which is dissociative when `a` is at least the target
+  mass `M`;
 * `elasticFraction σ mY M MYmax s` is the ratio of the cross sections with bounds `M` and
   `M_Y^max` on a set `s` of events.
 
@@ -31,20 +32,21 @@ The target-elastic cross section is the instance with the bound equal to the tar
 `σ` is carried by events with `M ≤ M_Y`, the bound `M_Y^max = M` selects exactly the events with
 `M_Y = M` (`massBoundedCrossSection_eq_restrict_preimage_singleton`), and for diffractive DIS
 events these are the target-elastic events `physicalRegion g M M`
-(`massBoundedCrossSection_targetSideMass_self`), while each band above `M` is carried by the
-target-dissociative events (`dissociativeCrossSection_targetSideMass`).
+(`massBoundedCrossSection_targetSideMass_self_eq_restrict_physicalRegion`), while each band above
+`M` is carried by the target-dissociative events
+(`massBandCrossSection_targetSideMass_eq_restrict_targetDissociativeRegion_inter`).
 
 The main results are
 
 * additivity, `σ_{≤ b} = σ_{≤ a} + σ_{(a, b]}` for `a ≤ b`
-  (`massBoundedCrossSection_eq_add_dissociativeCrossSection`), so that the cross section with
-  bound `M_Y^max` is the target-elastic cross section plus the dissociative cross section with
-  `M < M_Y ≤ M_Y^max`, and more generally the elastic part plus the sum over the bands of any
+  (`massBoundedCrossSection_eq_add_massBandCrossSection`), so that the cross section with
+  bound `M_Y^max` is the target-elastic cross section plus the dissociative cross section of the
+  band `M < M_Y ≤ M_Y^max`, and more generally the elastic part plus the sum over the bands of any
   finite partition of `(M, M_Y^max]` into mass bands
-  (`massBoundedCrossSection_eq_add_sum_dissociativeCrossSection`); the dissociative cross
-  section of `(a, b]` is the sum of the contributions of the parts of any countable measurable
-  partition of `(a, b]` by `M_Y` (`dissociativeCrossSection_eq_sum_restrict_preimage`);
-* monotonicity in the bound (`massBoundedCrossSection_mono`);
+  (`massBoundedCrossSection_eq_add_sum_massBandCrossSection`); the cross section of a band
+  `(a, b]` is the sum of the contributions of the parts of any countable measurable
+  partition of `(a, b]` by `M_Y` (`massBandCrossSection_eq_sum_restrict_preimage`);
+* monotonicity in the bound (`massBoundedCrossSection_monotone`);
 * the elastic fraction relates an elastic prediction to a mass-bounded measurement,
   `σ_el(s) = f_el(s) σ_{≤ M_Y^max}(s)` (`elasticFraction_mul_massBoundedCrossSection`); it lies
   in `[0, 1]` (`elasticFraction_le_one`), decreases as the bound is raised
@@ -91,30 +93,30 @@ lemma massBoundedCrossSection_apply (MYmax : ℝ) (hs : MeasurableSet s) :
     massBoundedCrossSection σ mY MYmax s = σ (s ∩ mY ⁻¹' Iic MYmax) := by
   rw [massBoundedCrossSection_def, Measure.restrict_apply hs]
 
-/-- **The dissociative cross section of the mass band `(a, b]`**: the event distribution `σ`
-restricted to the events with `a < M_Y ≤ b`. For `a = M` the target mass, it is the dissociative
-contribution to the cross section with dissociation bound `b`. -/
-def dissociativeCrossSection (σ : Measure Ω) (mY : Ω → ℝ) (a b : ℝ) : Measure Ω :=
+/-- **The cross section of the mass band `(a, b]`**: the event distribution `σ` restricted to the
+events with `a < M_Y ≤ b`. For `a = M` the target mass, it is the dissociative contribution to the
+cross section with dissociation bound `b`. -/
+def massBandCrossSection (σ : Measure Ω) (mY : Ω → ℝ) (a b : ℝ) : Measure Ω :=
   σ.restrict (mY ⁻¹' Ioc a b)
 
-lemma dissociativeCrossSection_def (σ : Measure Ω) (mY : Ω → ℝ) (a b : ℝ) :
-    dissociativeCrossSection σ mY a b = σ.restrict (mY ⁻¹' Ioc a b) := (rfl)
+lemma massBandCrossSection_def (σ : Measure Ω) (mY : Ω → ℝ) (a b : ℝ) :
+    massBandCrossSection σ mY a b = σ.restrict (mY ⁻¹' Ioc a b) := (rfl)
 
-/-- The dissociative cross section of the band `(a, b]` of a measurable set of events. -/
+/-- The cross section of the mass band `(a, b]` of a measurable set of events. -/
 @[simp]
-lemma dissociativeCrossSection_apply (a b : ℝ) (hs : MeasurableSet s) :
-    dissociativeCrossSection σ mY a b s = σ (s ∩ mY ⁻¹' Ioc a b) := by
-  rw [dissociativeCrossSection_def, Measure.restrict_apply hs]
+lemma massBandCrossSection_apply (a b : ℝ) (hs : MeasurableSet s) :
+    massBandCrossSection σ mY a b s = σ (s ∩ mY ⁻¹' Ioc a b) := by
+  rw [massBandCrossSection_def, Measure.restrict_apply hs]
 
 /-- An empty mass band carries no cross section. -/
 @[simp]
-lemma dissociativeCrossSection_eq_zero_of_le {a b : ℝ} (h : b ≤ a) :
-    dissociativeCrossSection σ mY a b = 0 := by
-  rw [dissociativeCrossSection_def, Ioc_eq_empty (not_lt.mpr h), preimage_empty,
+lemma massBandCrossSection_eq_zero_of_le {a b : ℝ} (h : b ≤ a) :
+    massBandCrossSection σ mY a b = 0 := by
+  rw [massBandCrossSection_def, Ioc_eq_empty (not_lt.mpr h), preimage_empty,
     Measure.restrict_empty]
 
 /-- **Monotonicity in the dissociation bound**: raising `M_Y^max` admits more events. -/
-theorem massBoundedCrossSection_mono (σ : Measure Ω) (mY : Ω → ℝ) :
+theorem massBoundedCrossSection_monotone (σ : Measure Ω) (mY : Ω → ℝ) :
     Monotone (massBoundedCrossSection σ mY) :=
   fun _ _ h => Measure.restrict_mono_set σ (preimage_mono (Iic_subset_Iic.mpr h))
 
@@ -123,42 +125,42 @@ theorem massBoundedCrossSection_le (MYmax : ℝ) : massBoundedCrossSection σ mY
   Measure.restrict_le_self
 
 /-- **Additivity in the dissociation bound.** For `a ≤ b`, the cross section with bound `b` is
-the cross section with bound `a` plus the dissociative cross section of the band `(a, b]`. With
+the cross section with bound `a` plus the cross section of the mass band `(a, b]`. With
 `a = M` the target mass, it is the target-elastic cross section plus the dissociative cross
 section with `M < M_Y ≤ b`. -/
-theorem massBoundedCrossSection_eq_add_dissociativeCrossSection (hmY : AEMeasurable mY σ)
+theorem massBoundedCrossSection_eq_add_massBandCrossSection (hmY : AEMeasurable mY σ)
     {a b : ℝ} (h : a ≤ b) :
     massBoundedCrossSection σ mY b =
-      massBoundedCrossSection σ mY a + dissociativeCrossSection σ mY a b := by
-  rw [massBoundedCrossSection_def, massBoundedCrossSection_def, dissociativeCrossSection_def,
+      massBoundedCrossSection σ mY a + massBandCrossSection σ mY a b := by
+  rw [massBoundedCrossSection_def, massBoundedCrossSection_def, massBandCrossSection_def,
     ← Measure.restrict_union₀ _ (hmY.nullMeasurableSet_preimage measurableSet_Ioc),
     ← preimage_union, Iic_union_Ioc_eq_Iic h]
   exact (Disjoint.preimage mY (Iic_disjoint_Ioc le_rfl)).aedisjoint
 
 /-- **Additivity over a partition by mass.** For bounds `m 0 ≤ m 1 ≤ ⋯ ≤ m n`, the cross
-section with bound `m n` is the cross section with bound `m 0` plus the dissociative cross
-sections of the bands `(m i, m (i + 1)]`. With `m 0 = M` the target mass, this splits the
+section with bound `m n` is the cross section with bound `m 0` plus the cross sections of the
+mass bands `(m i, m (i + 1)]`. With `m 0 = M` the target mass, this splits the
 cross section with bound `m n` into its target-elastic part and the contributions of the mass
 bands of the partition. -/
-theorem massBoundedCrossSection_eq_add_sum_dissociativeCrossSection (hmY : AEMeasurable mY σ)
+theorem massBoundedCrossSection_eq_add_sum_massBandCrossSection (hmY : AEMeasurable mY σ)
     {m : ℕ → ℝ} {n : ℕ} (hm : ∀ i < n, m i ≤ m (i + 1)) :
     massBoundedCrossSection σ mY (m n) = massBoundedCrossSection σ mY (m 0) +
-      ∑ i ∈ Finset.range n, dissociativeCrossSection σ mY (m i) (m (i + 1)) := by
+      ∑ i ∈ Finset.range n, massBandCrossSection σ mY (m i) (m (i + 1)) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [massBoundedCrossSection_eq_add_dissociativeCrossSection hmY (hm n n.lt_succ_self),
+    rw [massBoundedCrossSection_eq_add_massBandCrossSection hmY (hm n n.lt_succ_self),
       ih fun i hi => hm i (hi.trans n.lt_succ_self), Finset.sum_range_succ, add_assoc]
 
 open Function in
 /-- **Additivity over a measurable partition by mass.** If the mass band `(a, b]` is the union of
-countably many pairwise disjoint measurable sets of masses `B i`, the dissociative cross section of
-the band is the sum of the restrictions of `σ` to the events with `M_Y ∈ B i`. -/
-theorem dissociativeCrossSection_eq_sum_restrict_preimage {ι : Type*} [Countable ι]
+countably many pairwise disjoint measurable sets of masses `B i`, the cross section of the band
+is the sum of the restrictions of `σ` to the events with `M_Y ∈ B i`. -/
+theorem massBandCrossSection_eq_sum_restrict_preimage {ι : Type*} [Countable ι]
     (hmY : AEMeasurable mY σ) {a b : ℝ} {B : ι → Set ℝ} (hB : ∀ i, MeasurableSet (B i))
     (hdisj : Pairwise (Disjoint on B)) (hunion : ⋃ i, B i = Ioc a b) :
-    dissociativeCrossSection σ mY a b = Measure.sum fun i => σ.restrict (mY ⁻¹' B i) := by
-  rw [dissociativeCrossSection_def, ← hunion, preimage_iUnion]
+    massBandCrossSection σ mY a b = Measure.sum fun i => σ.restrict (mY ⁻¹' B i) := by
+  rw [massBandCrossSection_def, ← hunion, preimage_iUnion]
   exact Measure.restrict_iUnion_ae (fun i j hij => ((hdisj hij).preimage mY).aedisjoint)
     fun i => hmY.nullMeasurableSet_preimage (hB i)
 
@@ -189,7 +191,7 @@ lemma elasticFraction_def (σ : Measure Ω) (mY : Ω → ℝ) (M MYmax : ℝ) (s
 /-- The elastic fraction is at most one. -/
 theorem elasticFraction_le_one {M MYmax : ℝ} (h : M ≤ MYmax) :
     elasticFraction σ mY M MYmax s ≤ 1 :=
-  ENNReal.div_le_of_le_mul (by rw [one_mul]; exact massBoundedCrossSection_mono σ mY h s)
+  ENNReal.div_le_of_le_mul (by rw [one_mul]; exact massBoundedCrossSection_monotone σ mY h s)
 
 /-- **Elastic prediction versus mass-bounded measurement.** The target-elastic cross section is
 the elastic fraction times the cross section with dissociation bound `M_Y^max`, whenever the
@@ -199,24 +201,24 @@ theorem elasticFraction_mul_massBoundedCrossSection {M MYmax : ℝ} (h : M ≤ M
     elasticFraction σ mY M MYmax s * massBoundedCrossSection σ mY MYmax s =
       massBoundedCrossSection σ mY M s :=
   ENNReal.div_mul_cancel'
-    (fun h0 => le_antisymm (h0 ▸ massBoundedCrossSection_mono σ mY h s) (zero_le))
+    (fun h0 => le_antisymm (h0 ▸ massBoundedCrossSection_monotone σ mY h s) (zero_le))
     (fun htop => absurd htop hfin)
 
 /-- The elastic fraction decreases as the dissociation bound is raised. -/
 theorem elasticFraction_antitone (σ : Measure Ω) (mY : Ω → ℝ) (M : ℝ) (s : Set Ω) :
     Antitone fun MYmax => elasticFraction σ mY M MYmax s :=
-  fun _ _ h => ENNReal.div_le_div_left (massBoundedCrossSection_mono σ mY h s) _
+  fun _ _ h => ENNReal.div_le_div_left (massBoundedCrossSection_monotone σ mY h s) _
 
-/-- **The elastic fraction is one exactly when there is no dissociation.** For a measurable set
-of events with non-zero, finite cross section with bound `M_Y^max ≥ M`, the elastic fraction is
-`1` exactly when the dissociative cross section with `M < M_Y ≤ M_Y^max` vanishes on it. -/
+/-- **The elastic fraction is one exactly when there is no dissociation.** For a set of events
+with non-zero, finite cross section with bound `M_Y^max ≥ M`, the elastic fraction is `1` exactly
+when the dissociative cross section of the band `M < M_Y ≤ M_Y^max` vanishes on it. -/
 theorem elasticFraction_eq_one_iff (hmY : AEMeasurable mY σ) {M MYmax : ℝ} (h : M ≤ MYmax)
     (h0 : massBoundedCrossSection σ mY MYmax s ≠ 0)
     (hfin : massBoundedCrossSection σ mY MYmax s ≠ ∞) :
-    elasticFraction σ mY M MYmax s = 1 ↔ dissociativeCrossSection σ mY M MYmax s = 0 := by
-  have hadd := massBoundedCrossSection_eq_add_dissociativeCrossSection hmY h
+    elasticFraction σ mY M MYmax s = 1 ↔ massBandCrossSection σ mY M MYmax s = 0 := by
+  have hadd := massBoundedCrossSection_eq_add_massBandCrossSection hmY h
   have hfinM : massBoundedCrossSection σ mY M s ≠ ∞ :=
-    ne_top_of_le_ne_top hfin (massBoundedCrossSection_mono σ mY h s)
+    ne_top_of_le_ne_top hfin (massBoundedCrossSection_monotone σ mY h s)
   rw [elasticFraction_def, ENNReal.div_eq_one_iff h0 hfin, hadd, FunLike.coe_add, Pi.add_apply]
   refine ⟨fun h' => (ENNReal.add_right_inj hfinM).1 (h'.symm.trans (add_zero _).symm),
     fun h' => by rw [h', add_zero]⟩
@@ -234,19 +236,19 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] [MeasurableSpace (DisKinemat
 /-- **The target-elastic case of the dissociation bound.** For a distribution of diffractive
 events off a target of non-negative mass `M`, the cross section with dissociation bound `M` is
 the distribution of the target-elastic events `physicalRegion g M M`. -/
-theorem massBoundedCrossSection_targetSideMass_self (hM : 0 ≤ M)
-    (hσ : ∀ᵐ K ∂σ, K ∈ diffractiveRegion g M) :
+theorem massBoundedCrossSection_targetSideMass_self_eq_restrict_physicalRegion (hM : 0 ≤ M)
+    (hσ : ∀ᵐ K ∂σ, K ∈ physicalRegionUnion g M) :
     massBoundedCrossSection σ (targetSideMass g) M = σ.restrict (physicalRegion g M M) := by
   refine Measure.restrict_congr_set (hσ.mono fun K hK => ?_).set_eq
   simp only [mem_preimage, mem_Iic]
   exact targetSideMass_le_iff_mem_physicalRegion_self hM hK
 
 /-- **The dissociative bands.** For a distribution of diffractive events off a target of
-non-negative mass `M`, the dissociative cross section with `M < M_Y ≤ M_Y^max` is the
+non-negative mass `M`, the cross section of the mass band `M < M_Y ≤ M_Y^max` is the
 distribution of the target-dissociative events with `M_Y ≤ M_Y^max`. -/
-theorem dissociativeCrossSection_targetSideMass (hM : 0 ≤ M) (MYmax : ℝ)
-    (hσ : ∀ᵐ K ∂σ, K ∈ diffractiveRegion g M) :
-    dissociativeCrossSection σ (targetSideMass g) M MYmax =
+theorem massBandCrossSection_targetSideMass_eq_restrict_targetDissociativeRegion_inter
+    (hM : 0 ≤ M) (MYmax : ℝ) (hσ : ∀ᵐ K ∂σ, K ∈ physicalRegionUnion g M) :
+    massBandCrossSection σ (targetSideMass g) M MYmax =
       σ.restrict (targetDissociativeRegion g M ∩ targetSideMass g ⁻¹' Iic MYmax) := by
   refine Measure.restrict_congr_set (hσ.mono fun K hK => ?_).set_eq
   simp only [mem_preimage, mem_Ioc, mem_inter_iff, mem_Iic,
