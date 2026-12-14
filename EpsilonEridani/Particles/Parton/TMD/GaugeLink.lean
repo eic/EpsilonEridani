@@ -35,8 +35,11 @@ extends from the segment to every point of the line through `x` and `y`
 (`GaugeLink.apply_mul_apply_of_mem_affineSpan_pair`), so a corner may be inserted into or
 removed from a path at any point of the line through a segment, beyond its endpoints too
 (`pathLink_subdivide_of_mem_affineSpan_pair`): a path that overshoots `y` and back-tracks along
-the same line has the link of the segment `[x, y]`. The concrete link `GaugeLink.ofBilin` of a
-linear abelian gauge potential and its flux formula are a witness, not a consequence of them.
+the same line has the link of the segment `[x, y]`. Along the line through `x` in a direction
+`n`, the link between any two points is the quotient of their links from `x`
+(`GaugeLink.apply_add_smul_add_smul`). The concrete link `GaugeLink.ofBilin` of a linear abelian
+gauge potential and its flux formula are a witness, not a consequence of them, as is the link
+`GaugeLink.ofSeparable` of a separable abelian gauge potential `A(z) · w = φ (f z) * g w`.
 
 A piecewise-linear path is recorded by the list of its corners, and the link along it,
 `GaugeLink.pathLink`, is the ordered product of the links of its segments. The file proves the
@@ -87,6 +90,8 @@ notions are expressible relative to a light-cone basis of a bilinear form, in
 * `GaugeLink.IsAxialGauge`: the links along a direction `n` are trivial (light-cone gauge for
   light-like `n`).
 * `GaugeLink.ofBilin`: the gauge link of the linear abelian gauge potential `A(z) · w = B z w`.
+* `GaugeLink.ofSeparable`: the gauge link of the separable abelian gauge potential
+  `A(z) · w = φ (f z) * g w`.
 
 ## References
 
@@ -167,6 +172,16 @@ theorem apply_mul_apply_of_mem_segment (W : GaugeLink V G) {x y m : V} (hm : m �
 @[simp]
 theorem apply_self (W : GaugeLink V G) (x : V) : W x x = 1 := by
   simpa using W.apply_mul_apply_of_mem_segment (left_mem_segment ℝ x x)
+
+/-- Along the line through `x` in the direction `n`, the link between two points is the quotient
+of their links from `x`. -/
+theorem apply_add_smul_add_smul (W : GaugeLink V G) (x n : V) (a b : ℝ) :
+    W (x + a • n) (x + b • n) = (W x (x + a • n))⁻¹ * W x (x + b • n) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · rw [zero_smul, add_zero, W.apply_swap_eq_inv x, W.apply_self, mul_one]
+  rw [eq_inv_mul_iff_mul_eq, W.apply_mul_apply_of_mem_affineSpan_pair]
+  convert AffineMap.lineMap_mem_affineSpan_pair (k := ℝ) (a / b) x (x + b • n) using 1
+  simp [AffineMap.lineMap_apply_module', smul_smul, hb, add_comm]
 
 /-! ### Gauge transformations -/
 
@@ -434,24 +449,23 @@ theorem exists_isAxialGauge_pathLink_staplePath_ne_one {n w : V} (hw : w ∉ ℝ
       W.transverseLink (L • n) w 0 ≠ 1 := by
   -- A linear form `g` vanishing on `n` with `g w = 1`, and a linear form `f` equal to `1` at
   -- `(2 * L) • n + w`, the sum of the two ends of the transverse segment, which is non-zero.
-  obtain ⟨g₀, hg₀w, hg₀n⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hw inferInstance
-  have hg₀n' : g₀ n = 0 := (Submodule.eq_bot_iff _).1 hg₀n _
-    (Submodule.mem_map_of_mem (Submodule.mem_span_singleton_self n))
+  obtain ⟨g, hg, hgw⟩ := LinearMap.exists_extend_of_notMem (0 : (ℝ ∙ n) →ₗ[ℝ] ℝ) hw 1
+  have hgn : g n = 0 := by
+    simpa using LinearMap.congr_fun hg ⟨n, Submodule.mem_span_singleton_self n⟩
   have hne : (2 * L) • n + w ≠ 0 := by
     intro h
     apply hw
     rw [eq_neg_of_add_eq_zero_right h]
     exact neg_mem (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self n))
   obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one ℝ hne
-  set B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ := (LinearMap.mul ℝ ℝ).compl₁₂ f ((g₀ w)⁻¹ • g₀)
-  have hB (z u : V) : B z u = f z * ((g₀ w)⁻¹ * g₀ u) := by simp [B]
-  have hW : (ofBilin B).IsAxialGauge n := isAxialGauge_ofBilin fun z => by simp [hB, hg₀n']
+  set B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ := (LinearMap.mul ℝ ℝ).compl₁₂ f g
+  have hB (z u : V) : B z u = f z * g u := by simp [B]
+  have hW : (ofBilin B).IsAxialGauge n := isAxialGauge_ofBilin fun z => by simp [hB, hgn]
   -- The transverse link is `exp(-i f((2 * L) • n + w) g(w) / 2) = exp(-i / 2)`.
   have htrans : (ofBilin B).transverseLink (L • n) w 0 = Circle.exp (-(1 / 2) : ℝ) := by
     have hsum : 0 + L • n + (0 + L • n + w) = (2 * L) • n + w := by module
     have hdiff : 0 + L • n - (0 + L • n + w) = -w := by module
-    rw [transverseLink_def, ofBilin_apply, hsum, hdiff, hB, hf, map_neg, mul_neg,
-      inv_mul_cancel₀ hg₀w]
+    simp only [transverseLink_def, ofBilin_apply, hsum, hdiff, hB, hf, map_neg, hgw]
     congr 1
     ring
   have hexp : Circle.exp (-(1 / 2) : ℝ) ≠ 1 := by
@@ -465,6 +479,87 @@ theorem exists_isAxialGauge_pathLink_staplePath_ne_one {n w : V} (hw : w ∉ ℝ
   refine ⟨ofBilin B, hW, ?_, ?_⟩
   · rw [hstaple, htrans]; exact hexp
   · rw [htrans]; exact hexp
+
+/-! ### The gauge link of a separable abelian gauge potential -/
+
+/-- The phase `∫ A · dz` along the segment from `x` to `y` of the abelian gauge potential
+`A(z) · w = φ (f z) * g w`, for an antiderivative `Ψ` of `φ`: `g (y - x)` times the divided
+difference of `Ψ` between `f x` and `f y`, or `g (y - x) * φ (f x)` when `f x = f y`. -/
+private def separablePhase (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) (x y : V) : ℝ :=
+  if f x = f y then g (y - x) * φ (f x) else g (y - x) * (Ψ (f y) - Ψ (f x)) / (f y - f x)
+
+private theorem separablePhase_swap (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) (x y : V) :
+    separablePhase φ Ψ f g y x = -separablePhase φ Ψ f g x y := by
+  have hg : g (x - y) = -g (y - x) := by rw [← map_neg, neg_sub]
+  unfold separablePhase
+  rcases eq_or_ne (f x) (f y) with h | h
+  · simp only [h, ↓reduceIte, hg]
+    ring
+  · have h₁ := sub_ne_zero.2 h
+    have h₂ := sub_ne_zero.2 (Ne.symm h)
+    simp only [h, Ne.symm h, ↓reduceIte, hg]
+    field_simp
+    ring
+
+private theorem separablePhase_add_of_mem_segment (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V)
+    {x y m : V} (hm : m ∈ segment ℝ x y) :
+    separablePhase φ Ψ f g x m + separablePhase φ Ψ f g m y = separablePhase φ Ψ f g x y := by
+  obtain ⟨a, b, -, -, hab, rfl⟩ := hm
+  obtain rfl : a = 1 - b := by linarith
+  have hfm : f ((1 - b) • x + b • y) = f x + b * (f y - f x) := by
+    simp only [map_add, map_smul, smul_eq_mul]
+    ring
+  have hgx : g ((1 - b) • x + b • y - x) = b * g (y - x) := by
+    simp only [map_sub, map_add, map_smul, smul_eq_mul]
+    ring
+  have hgy : g (y - ((1 - b) • x + b • y)) = (1 - b) * g (y - x) := by
+    simp only [map_sub, map_add, map_smul, smul_eq_mul]
+    ring
+  unfold separablePhase
+  rw [hfm, hgx, hgy]
+  rcases eq_or_ne (f x) (f y) with h | h
+  · simp only [← h, sub_self, mul_zero, add_zero, ↓reduceIte]
+    ring
+  have hd : f y - f x ≠ 0 := sub_ne_zero.2 (Ne.symm h)
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp [h]
+  rcases eq_or_ne b 1 with rfl | hb'
+  · simp [h]
+  have h₁ : f x ≠ f x + b * (f y - f x) := by simpa using mul_ne_zero hb hd
+  have h₂ : f x + b * (f y - f x) ≠ f y := by
+    intro h₂
+    exact mul_ne_zero (sub_ne_zero.2 (Ne.symm hb')) hd (by linear_combination -h₂)
+  simp only [h₁, h₂, h, ↓reduceIte]
+  field_simp
+  ring
+
+/-- The gauge link of the separable abelian gauge potential `A(z) · w = φ (f z) * g w`, valued in
+the circle group `U(1)` and with the coupling absorbed into `φ`. It is a gauge link for every
+function `Ψ`; when `Ψ` is an antiderivative of `φ` it is the link `exp(-i ∫ A · dz)` of that
+potential, whose phase along the segment from `x` to `y` is `g (y - x)` times the divided
+difference of `Ψ` between `f x` and `f y`, or `g (y - x) * φ (f x)` when `f x = f y`. -/
+def ofSeparable (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) : GaugeLink V Circle where
+  toFun x y := Circle.exp (-separablePhase φ Ψ f g x y)
+  toFun_swap_eq_inv' x y := by rw [separablePhase_swap, Circle.exp_neg]
+  toFun_mul_toFun' x y m hm := by
+    rw [← Circle.exp_add, ← neg_add, separablePhase_add_of_mem_segment φ Ψ f g hm]
+
+@[simp]
+theorem ofSeparable_apply (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V) (x y : V) :
+    ofSeparable φ Ψ f g x y = Circle.exp (-if f x = f y then g (y - x) * φ (f x)
+      else g (y - x) * (Ψ (f y) - Ψ (f x)) / (f y - f x)) := (rfl)
+
+/-- The straight link of a separable abelian potential is trivial along a segment whose direction
+`y - x` lies in the kernel of the linear form `g`. -/
+theorem ofSeparable_apply_eq_one_of_apply_sub_eq_zero (φ Ψ : ℝ → ℝ) (f g : Module.Dual ℝ V)
+    {x y : V} (h : g (y - x) = 0) : ofSeparable φ Ψ f g x y = 1 := by
+  rw [ofSeparable_apply]
+  split_ifs <;> simp [h]
+
+/-- The gauge link of a separable abelian potential with `g n = 0` is in axial gauge for `n`. -/
+theorem isAxialGauge_ofSeparable (φ Ψ : ℝ → ℝ) {f g : Module.Dual ℝ V} {n : V} (hg : g n = 0) :
+    (ofSeparable φ Ψ f g).IsAxialGauge n := fun x t =>
+  ofSeparable_apply_eq_one_of_apply_sub_eq_zero φ Ψ f g (by simp [hg])
 
 end GaugeLink
 
