@@ -69,10 +69,11 @@ puts the coupling inside the kernel, at a dipole-size-dependent scale; that is a
 
 Four honest gaps, none of them papered over:
 
-1. `E` is an abstract Banach space. The dipole space -- functions of the transverse dipole
-   vector `r` and impact parameter `b` -- is not constructed, and neither is the physical
-   BK kernel as an operator on it. Every statement below is about the algebraic shape of the
-   equation, not about the leading-order kernel.
+1. `E` is an abstract Banach space. The dipole space is constructed as
+   `SmallX.dipoleSpace` (in `EpsilonEridani.QFT.SmallX.Dipole.Space`), but `E` is not
+   specialised to it here, and the physical BK kernel is not built as an operator on it.
+   Every statement below is about the algebraic shape of the equation, not about the
+   leading-order kernel.
 2. `bfklKernel` is *bounded*. The physical LO BFKL operator is not bounded on the natural
    sup-norm dipole space: its eigenvalues `χ (γ) = 2 ψ (1) - ψ (γ) - ψ (1 - γ)` are
    unbounded as `γ → 0` or `γ → 1`. Boundedness is therefore a genuine restriction, met
