@@ -33,6 +33,10 @@ when a function of a regulator is expanded about the point where the regulator i
   `TauCeti.meromorphicGerms.principalPart` of the germ: the projection keeping the terms of
   negative degree may equally be taken on germs or on series.
 
+For a pole of order at most one, written `f(z) = (z - a)⁻¹ • g(z)` with `g` analytic, the file also
+reads the coefficients of `X⁻¹` and `X⁰` off `g`: they are `g(a)` and `g'(a)`. These are the
+residue and the finite part of a quantity with at most a simple pole in the regulator.
+
 ## Main statements
 
 * `TauCeti.meromorphicGerms.orderTop_laurentSeries`: the Laurent expansion preserves the order.
@@ -40,6 +44,11 @@ when a function of a regulator is expanded about the point where the regulator i
   differentiation.
 * `TauCeti.meromorphicGerms.polePart_laurentSeries`: the pole part of the Laurent expansion is
   the Laurent expansion of the principal part.
+* `TauCeti.meromorphicGerms.coeff_laurentSeries_mk_natCast_sub_one`: for
+  `f(z) = (z - a)⁻¹ • g(z)` with `g` analytic, the Laurent coefficients of `f` are the Taylor
+  coefficients of `g`, shifted by one; in particular the coefficient of `X⁻¹` is `g(a)`
+  (`coeff_laurentSeries_mk_neg_one`) and the constant one is `g'(a)`
+  (`coeff_laurentSeries_mk_zero`).
 
 ## References
 
@@ -48,7 +57,7 @@ when a function of a regulator is expanded about the point where the regulator i
 
 public section
 
-open Filter HahnSeries
+open Filter HahnSeries Topology
 open scoped LaurentSeries
 
 namespace TauCeti.meromorphicGerms
@@ -109,6 +118,40 @@ theorem polePart_laurentSeries (φ : meromorphicGerms 𝕜 a) :
       rw [Nat.cast_zero, neg_zero, coeff_zero_principalPart] at h0
       rw [Nat.cast_zero, h0]
     · rw [coeff_laurentSeries_evalInvSub_of_pos _ (by exact_mod_cast hk)]
+
+section SimplePole
+
+variable {f g : 𝕜 → 𝕜}
+
+/-- **The Laurent coefficients at a pole of order at most one.** If `f(z) = (z - a)⁻¹ • g(z)` near
+`a` with `g` analytic at `a`, then the coefficient of `X ^ (n - 1)` in the Laurent expansion of `f`
+at `a` is the `n`-th Taylor coefficient of `g` at `a`. -/
+theorem coeff_laurentSeries_mk_natCast_sub_one (hf : MeromorphicAt f a) (hg : AnalyticAt 𝕜 g a)
+    (hfg : ∀ᶠ z in 𝓝[≠] a, f z = (z - a)⁻¹ • g z) (n : ℕ) :
+    (laurentSeries a (mk f hf)).coeff (n - 1) = PowerSeries.coeff n (taylorSeries g a) := by
+  have hrep : ((mk f hf : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) =
+      (fun z ↦ ((z - a) ^ 1)⁻¹ * g z : 𝕜 → 𝕜) := by
+    rw [coe_mk]
+    exact Germ.coe_eq.2 (hfg.mono fun z hz ↦ by simp [hz])
+  rw [laurentSeries_eq hg hrep, Nat.cast_one, sub_eq_add_neg, coeff_single_mul_add, one_mul,
+    ofPowerSeries_apply_coeff]
+
+/-- **The residue at a pole of order at most one.** If `f(z) = (z - a)⁻¹ • g(z)` near `a` with `g`
+analytic at `a`, then the coefficient of `X⁻¹` in the Laurent expansion of `f` at `a` is `g(a)`. -/
+theorem coeff_laurentSeries_mk_neg_one (hf : MeromorphicAt f a) (hg : AnalyticAt 𝕜 g a)
+    (hfg : ∀ᶠ z in 𝓝[≠] a, f z = (z - a)⁻¹ • g z) :
+    (laurentSeries a (mk f hf)).coeff (-1) = g a := by
+  simpa using coeff_laurentSeries_mk_natCast_sub_one hf hg hfg 0
+
+/-- **The finite part at a pole of order at most one.** If `f(z) = (z - a)⁻¹ • g(z)` near `a` with
+`g` analytic at `a`, then the constant coefficient of the Laurent expansion of `f` at `a` is
+`g'(a)`. -/
+theorem coeff_laurentSeries_mk_zero (hf : MeromorphicAt f a) (hg : AnalyticAt 𝕜 g a)
+    (hfg : ∀ᶠ z in 𝓝[≠] a, f z = (z - a)⁻¹ • g z) :
+    (laurentSeries a (mk f hf)).coeff 0 = deriv g a := by
+  simpa [dslope_same] using coeff_laurentSeries_mk_natCast_sub_one hf hg hfg 1
+
+end SimplePole
 
 section Derivation
 
