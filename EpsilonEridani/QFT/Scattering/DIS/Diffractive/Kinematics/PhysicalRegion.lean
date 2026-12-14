@@ -182,6 +182,12 @@ theorem mem_physicalRegion_iff {M MY : ℝ} {K : DisKinematics V} :
             0 ≤ L.minus (pX K) :=
   (Iff.rfl)
 
+/-- The physical region depends on the target-side mass `M_Y` only through `M_Y²`. -/
+theorem physicalRegion_congr_sq {M MY MY' : ℝ} (h : MY ^ 2 = MY' ^ 2) :
+    physicalRegion g M MY = physicalRegion g M MY' := by
+  ext K
+  rw [mem_physicalRegion_iff, mem_physicalRegion_iff, h]
+
 /-- **The diffractive region proper**: the events of the physical region satisfying the open
 condition `t < M_X²`, which removes the exclusive edge `β = 1`
 (`mem_physicalRegionProper_iff_beta_lt_one`). -/
@@ -233,6 +239,12 @@ theorem apply_p_p_of_mem_physicalRegion (hK : K ∈ physicalRegion g M MY) :
 /-- On the physical region the target-side system is on shell, `P'² = M_Y²`. -/
 theorem MY2_of_mem_physicalRegion (hK : K ∈ physicalRegion g M MY) : MY2 g K = MY ^ 2 :=
   (mem_physicalRegion_iff.mp hK).2.2.2.1
+
+/-- On the physical region for a target-side mass `M_Y`, the target-side system has invariant
+mass `|M_Y|`. -/
+theorem targetSideMass_of_mem_physicalRegion (hK : K ∈ physicalRegion g M MY) :
+    targetSideMass g K = |MY| := by
+  rw [targetSideMass_def, MY2_of_mem_physicalRegion hK, Real.sqrt_sq_eq_abs]
 
 /-- A non-empty physical region has a target-side system at least as heavy as the target,
 `M² ≤ M_Y²`. -/
