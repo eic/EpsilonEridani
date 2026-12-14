@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Analysis.Meromorphic.LaurentSeries
 public import EpsilonEridani.Mathematics.Analysis.Meromorphic.SimplePole
 public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.Basic
 public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Complex.RealDeriv
 
 /-!
 # The Laurent record of a function meromorphic in the regulator
@@ -28,8 +29,8 @@ determines `f` only when `c₋₁` is real, as it is for the integrals of real E
 
 The renormalisation literature writes the dimension as `d = 4 - 2 eps`, so `ε = 2 eps`, and a
 function `F` of `eps` is the function `ε ↦ F (ε / 2)` of the regulator of the record. Its pole
-coefficient is twice the coefficient of `eps⁻¹` in the expansion of `F`, and its finite part is
-the constant coefficient of that expansion.
+coefficient is twice the real part of the coefficient of `eps⁻¹` in the expansion of `F`, and its
+finite part is the constant coefficient of that expansion, whatever the order of the pole of `F`.
 
 ## Main statements
 
@@ -39,11 +40,12 @@ the constant coefficient of that expansion.
 * `LaurentExpansionAtZero.isBigO_regularPart_ofMeromorphicAt`: for a pole of order at most one,
   the remainder is `O(ε)` as `ε → 0`; in particular it tends to `0`
   (`LaurentExpansionAtZero.tendsto_regularPart_ofMeromorphicAt`).
-* `LaurentExpansionAtZero.isRegular_ofMeromorphicAt_iff`: the record is regular exactly when `f`
-  has no pole.
+* `LaurentExpansionAtZero.isRegular_ofMeromorphicAt_iff`: for at most a simple pole with a real
+  coefficient of `ε⁻¹`, the record is regular exactly when `f` has no pole.
 * `LaurentExpansionAtZero.poleCoeff_ofMeromorphicAt_comp_half` and
-  `LaurentExpansionAtZero.finitePart_ofMeromorphicAt_comp_half`: the coefficients of the record
-  of a function of `eps = ε / 2`.
+  `LaurentExpansionAtZero.finitePart_ofMeromorphicAt_comp_half`: the pole coefficient of the
+  record of a function `F` of `eps = ε / 2` is twice the real part of the coefficient of `eps⁻¹`
+  of `F`, and its finite part is the constant coefficient of `F`.
 
 ## References
 
@@ -117,13 +119,6 @@ theorem eval_ofMeromorphicAt
     regularPart_ofMeromorphicAt]
   ring
 
-/-- The real regulator approaches `0` in the complex plane through nonzero values. -/
-private theorem tendsto_ofReal_nhdsNE_zero :
-    Tendsto (fun ε : ℝ => (ε : ℂ)) (𝓝[≠] 0) (𝓝[≠] 0) :=
-  tendsto_nhdsWithin_iff.2
-    ⟨(Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero).mono_left nhdsWithin_le_nhds,
-      eventually_nhdsWithin_of_forall fun _ hε => Complex.ofReal_ne_zero.2 hε⟩
-
 /-- **The remainder is of order `ε`.** If `f` has at most a simple pole at `0`, the remainder of
 its record is `O(ε)` as `ε → 0`. -/
 theorem isBigO_regularPart_ofMeromorphicAt (hord : -1 ≤ meromorphicOrderAt f 0) :
@@ -144,12 +139,15 @@ theorem isBigO_regularPart_ofMeromorphicAt (hord : -1 ≤ meromorphicOrderAt f 0
   have hreal : (fun ε : ℝ => (ε : ℂ)) =O[𝓝 0] fun ε : ℝ => ε :=
     isBigO_of_le _ fun ε => by simp
   refine ((hinc.trans hreal).mono nhdsWithin_le_nhds).congr' ?_ EventuallyEq.rfl
-  filter_upwards [tendsto_ofReal_nhdsNE_zero.eventually hrem] with ε hε
+  -- The real regulator approaches `0` in the complex plane through nonzero values.
+  have hreal_ne : Tendsto (fun ε : ℝ => (ε : ℂ)) (𝓝[≠] 0) (𝓝[≠] 0) := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp).tendsto_nhdsNE one_ne_zero
+  filter_upwards [hreal_ne.eventually hrem] with ε hε
   rw [hε, regularPart_ofMeromorphicAt, coeff_laurentSeries_mk_neg_one hf hg hfg,
     coeff_laurentSeries_mk_zero hf hg hfg]
 
-/-- **The remainder vanishes at `ε = 0`.** If `f` has at most a simple pole at `0`, the remainder
-of its record tends to `0` as `ε → 0`. -/
+/-- **The remainder tends to `0` as `ε → 0`.** If `f` has at most a simple pole at `0`, the
+remainder of its record tends to `0` as `ε → 0`. -/
 theorem tendsto_regularPart_ofMeromorphicAt (hord : -1 ≤ meromorphicOrderAt f 0) :
     Tendsto (ofMeromorphicAt f hf).regularPart (𝓝[≠] 0) (𝓝 0) :=
   (isBigO_regularPart_ofMeromorphicAt hord).trans_tendsto
@@ -189,51 +187,32 @@ theorem isRegular_ofMeromorphicAt_iff (hord : -1 ≤ meromorphicOrderAt f 0)
 
 variable {F : ℂ → ℂ}
 
-/-- A presentation `F(w) = w⁻¹ g(w)` near `0` gives the presentation
-`F(w / 2) = w⁻¹ (2 g(w / 2))`. -/
-private theorem eventually_comp_half_eq {g : ℂ → ℂ}
-    (hFg : ∀ᶠ w in 𝓝[≠] (0 : ℂ), F w = (w - 0)⁻¹ • g w) :
-    ∀ᶠ w in 𝓝[≠] (0 : ℂ), F (w / 2) = (w - 0)⁻¹ • (2 * g (w / 2)) := by
-  have ht : Tendsto (fun w : ℂ => w / 2) (𝓝[≠] 0) (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_iff.2
-      ⟨((continuous_id.div_const 2).tendsto' 0 0 (zero_div 2)).mono_left nhdsWithin_le_nhds,
-        eventually_nhdsWithin_of_forall fun _ hw => div_ne_zero hw two_ne_zero⟩
-  filter_upwards [ht.eventually hFg] with w hw
-  rw [hw, sub_zero, sub_zero, smul_eq_mul, smul_eq_mul, inv_div]
-  ring
+/-- The germ of `ε ↦ F (ε / 2)` is the germ of `ε ↦ F (2⁻¹ * ε)`. -/
+private theorem mk_comp_half (h : MeromorphicAt (fun ε => F (ε / 2)) 0) :
+    meromorphicGerms.mk (fun ε => F (ε / 2)) h =
+      meromorphicGerms.mk (fun ε => F (2⁻¹ * ε)) (by simpa only [div_eq_inv_mul] using h) := by
+  simp only [div_eq_inv_mul]
 
-/-- **Pole coefficient in the regulator `eps = ε / 2`.** If `F` has at most a simple pole at
-`eps = 0`, the pole coefficient of the record of `ε ↦ F (ε / 2)` is twice the real part of the
-coefficient of `eps⁻¹` in the Laurent expansion of `F`. -/
+/-- **Pole coefficient in the regulator `eps = ε / 2`.** The pole coefficient of the record of
+`ε ↦ F (ε / 2)` is twice the real part of the coefficient of `eps⁻¹` in the Laurent expansion of
+`F`, at every order of the pole of `F`. -/
 theorem poleCoeff_ofMeromorphicAt_comp_half (hF : MeromorphicAt F 0)
-    (hord : -1 ≤ meromorphicOrderAt F 0) (h : MeromorphicAt (fun ε => F (ε / 2)) 0) :
+    (h : MeromorphicAt (fun ε => F (ε / 2)) 0) :
     (ofMeromorphicAt (fun ε => F (ε / 2)) h).poleCoeff =
       2 * ((laurentSeries 0 (meromorphicGerms.mk F hF)).coeff (-1)).re := by
-  obtain ⟨g, hg, hFg⟩ := hF.neg_one_le_meromorphicOrderAt_iff.1 hord
-  have hg2 : AnalyticAt ℂ (fun w => 2 * g (w / 2)) 0 :=
-    analyticAt_const.mul (hg.comp_of_eq (by fun_prop) (zero_div (2 : ℂ)))
-  rw [poleCoeff_ofMeromorphicAt,
-    coeff_laurentSeries_mk_neg_one h hg2 (eventually_comp_half_eq hFg),
-    coeff_laurentSeries_mk_neg_one hF hg hFg, zero_div]
+  rw [poleCoeff_ofMeromorphicAt, mk_comp_half,
+    meromorphicGerms.coeff_laurentSeries_mk_comp_mul_left (by norm_num) hF]
   simp
 
-/-- **Finite part in the regulator `eps = ε / 2`.** If `F` has at most a simple pole at `eps = 0`,
-the finite part of the record of `ε ↦ F (ε / 2)` is the constant coefficient of the Laurent
-expansion of `F`. -/
+/-- **Finite part in the regulator `eps = ε / 2`.** The finite part of the record of
+`ε ↦ F (ε / 2)` is the constant coefficient of the Laurent expansion of `F`, at every order of the
+pole of `F`. -/
 theorem finitePart_ofMeromorphicAt_comp_half (hF : MeromorphicAt F 0)
-    (hord : -1 ≤ meromorphicOrderAt F 0) (h : MeromorphicAt (fun ε => F (ε / 2)) 0) :
+    (h : MeromorphicAt (fun ε => F (ε / 2)) 0) :
     (ofMeromorphicAt (fun ε => F (ε / 2)) h).finitePart =
       (laurentSeries 0 (meromorphicGerms.mk F hF)).coeff 0 := by
-  obtain ⟨g, hg, hFg⟩ := hF.neg_one_le_meromorphicOrderAt_iff.1 hord
-  have hg2 : AnalyticAt ℂ (fun w => 2 * g (w / 2)) 0 :=
-    analyticAt_const.mul (hg.comp_of_eq (by fun_prop) (zero_div (2 : ℂ)))
-  have hd : HasDerivAt (fun w => 2 * g (w / 2)) (deriv g 0) 0 := by
-    have h1 : HasDerivAt (fun w : ℂ => w / 2) (1 / 2) 0 := (hasDerivAt_id 0).div_const 2
-    exact ((hg.differentiableAt.hasDerivAt.comp_of_eq 0 h1 (zero_div (2 : ℂ)).symm).const_mul
-      2).congr_deriv (by ring)
-  rw [finitePart_ofMeromorphicAt,
-    coeff_laurentSeries_mk_zero h hg2 (eventually_comp_half_eq hFg),
-    coeff_laurentSeries_mk_zero hF hg hFg, hd.deriv]
+  rw [finitePart_ofMeromorphicAt, mk_comp_half,
+    meromorphicGerms.coeff_laurentSeries_mk_comp_mul_left (by norm_num) hF, zpow_zero, one_mul]
 
 end LaurentExpansionAtZero
 
