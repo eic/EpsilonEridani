@@ -278,19 +278,12 @@ theorem exists_isChargeConjInvariant_and_isFlavorSymmetryInvariant_kaon_up_ne_st
   have hu := isNetValenceFlavor_kaon_nonstrangeFlavor hus hds .plus
   rw [Kaon.nonstrangeFlavor_plus] at hu
   have hsv := isNetValenceFlavor_kaon_strange hus hds .plus
-  have hz₀ : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   refine ⟨flavorStepFrag (Kaon.valence u d s) s, assumptions_flavorStepFrag _ _,
     invariant_flavorStepFrag _ (valenceInvariant_kaon_chargeConj u d s) fun p => ?_,
-    invariant_flavorStepFrag _ (valenceInvariant_kaon_isospinConj hus hds) fun p => ?_, ?_, ?_⟩
+    invariant_flavorStepFrag _ (valenceInvariant_kaon_isospinConj hus hds) fun p => ?_,
+    favored_flavorStepFrag_ne_of_ne hu hsv hus, unfavored_flavorStepFrag_ne_of_ne hu hsv hus⟩
   · cases p <;> simp
   · cases p <;> simp [Equiv.swap_apply_eq_iff, hs]
-  -- At `z = 0` the non-strange combinations are `1` and the strange ones `0`.
-  · refine fun heq => absurd (congr_fun (congr_fun heq 0) 0) ?_
-    rw [favored_flavorStepFrag_of_ne hu hus hz₀, favored_flavorStepFrag_self hsv hz₀]
-    norm_num
-  · refine fun heq => absurd (congr_fun (congr_fun heq 0) 0) ?_
-    rw [unfavored_flavorStepFrag_of_ne hu hus hz₀, unfavored_flavorStepFrag_self hsv hz₀]
-    norm_num
 
 end Fragmentation
 end Particles

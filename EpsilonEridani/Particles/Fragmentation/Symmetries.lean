@@ -34,8 +34,10 @@ as `D^{π⁰} = (D^{π⁺} + D^{π⁻}) / 2`, which are not covered here. Neithe
 definition of a
 fragmentation function as an interface, so both are hypotheses of the theorems that use them. Where
 both hold with the same permutation of the multiplet, `Invariant.apply_eq_apply` relates the
-relabelled and the conjugate parton inside a single hadron; this is what reduces the number of
-independent light-hadron fragmentation functions.
+relabelled and the conjugate parton inside a single hadron; this is one way the two invariances
+reduce the number of independent light-hadron fragmentation functions. Where they act on the
+multiplet by different permutations, they instead relate the combinations of different hadrons of
+the multiplet.
 
 For a hadron `h` and a quark flavour `i`, the *favoured* combination collects the fragmentation
 into `h` of those species of flavour `i` that are valence constituents of `h`, and the
@@ -50,7 +52,11 @@ flavour and the unfavoured one vanishes, so the two are not separated
 
 The pion triplet is worked out as an instance in the module
 `EpsilonEridani.Particles.Fragmentation.Pion`, where the familiar `D_u^{π⁺} = D_{dbar}^{π⁺}` is
-derived from the two invariances rather than assumed.
+derived from the two invariances rather than assumed. The kaon quartet is a second instance, in
+the module `EpsilonEridani.Particles.Fragmentation.Kaon`: there charge conjugation and the isospin
+reflection act by different involutions, relating the doublet partners and the two doublets, and
+every kaon's combinations at its non-strange and its strange flavour reduce to those of `K⁺`
+without `Invariant.apply_eq_apply`.
 
 ## Main definitions
 
@@ -83,6 +89,9 @@ derived from the two invariances rather than assumed.
   hadron.
 * `Fragmentation.favored_valenceStepFrag_ne_unfavored`: the two combinations of `valenceStepFrag`
   differ at every net valence flavour.
+* `Fragmentation.favored_flavorStepFrag_ne_of_ne` and
+  `Fragmentation.unfavored_flavorStepFrag_ne_of_ne`: the combinations of `flavorStepFrag` at `j`
+  differ from those at every other net valence flavour.
 
 ## References
 
@@ -546,6 +555,30 @@ theorem unfavored_flavorStepFrag_of_ne {j : Flavor} (hi : IsNetValenceFlavor val
       flavorStepFrag_apply_of_notMem valence hz (by simp [hij])]
   · rw [unfavored_eq_of_antiquark_mem hq' hq,
       flavorStepFrag_apply_of_notMem valence hz (by simp [hij])]
+
+/-- For net valence flavours `i ≠ j`, the favoured combination of `flavorStepFrag` at `i` differs
+from that at `j`, in any two hadrons: at `z = 0` the first is `1` and the second is `0`. -/
+theorem favored_flavorStepFrag_ne_of_ne {j : Flavor} {h' : Hadron}
+    (hi : IsNetValenceFlavor valence h i) (hj : IsNetValenceFlavor valence h' j) (hij : i ≠ j) :
+    favored valence (flavorStepFrag valence j) h i
+      ≠ favored valence (flavorStepFrag valence j) h' j := by
+  intro heq
+  have h₀ := congr_fun (congr_fun heq 0) 0
+  rw [favored_flavorStepFrag_of_ne hi hij (by norm_num),
+    favored_flavorStepFrag_self hj (by norm_num)] at h₀
+  norm_num at h₀
+
+/-- For net valence flavours `i ≠ j`, the unfavoured combination of `flavorStepFrag` at `i`
+differs from that at `j`, in any two hadrons: at `z = 0` the first is `1` and the second is `0`. -/
+theorem unfavored_flavorStepFrag_ne_of_ne {j : Flavor} {h' : Hadron}
+    (hi : IsNetValenceFlavor valence h i) (hj : IsNetValenceFlavor valence h' j) (hij : i ≠ j) :
+    unfavored valence (flavorStepFrag valence j) h i
+      ≠ unfavored valence (flavorStepFrag valence j) h' j := by
+  intro heq
+  have h₀ := congr_fun (congr_fun heq 0) 0
+  rw [unfavored_flavorStepFrag_of_ne hi hij (by norm_num),
+    unfavored_flavorStepFrag_self hj (by norm_num)] at h₀
+  norm_num at h₀
 
 end Fragmentation
 end Particles
