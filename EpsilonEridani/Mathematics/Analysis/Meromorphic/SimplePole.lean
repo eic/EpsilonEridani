@@ -96,12 +96,8 @@ theorem MeromorphicAt.neg_one_le_meromorphicOrderAt_iff (hf : MeromorphicAt f z)
     rw [← meromorphicOrderAt_id_sub_const (x := z)]
     exact meromorphicOrderAt_smul (f := fun w => w - z) (by fun_prop) hf
   have hiff : -1 ≤ meromorphicOrderAt f z ↔ 0 ≤ 1 + meromorphicOrderAt f z := by
-    cases meromorphicOrderAt f z with
-    | top => simp
-    | coe n =>
-      rw [← (by norm_cast : ((-1 : ℤ) : WithTop ℤ) = -1)]
-      norm_cast
-      omega
+    rw [← WithTop.add_le_add_iff_left WithTop.one_ne_top]
+    norm_num
   rw [hiff, ← hord, MeromorphicAt.meromorphicOrderAt_nonneg_iff (by fun_prop)]
   refine exists_congr fun g => and_congr_right fun _ => ⟨fun h => ?_, fun h => ?_⟩
   · filter_upwards [h, self_mem_nhdsWithin] with w hw (hne : w ≠ z)

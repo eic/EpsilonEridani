@@ -23,7 +23,8 @@ This is the coefficient identity from which differentiation of a meromorphic ger
 the formal derivative of its Laurent series.
 
 The file also records how the Taylor series behaves under a rescaling of the variable: the `n`-th
-Taylor coefficient of `w ↦ f (c * w)` at `a` is `cⁿ` times that of `f` at `c * a`.
+Taylor coefficient of `w ↦ f (c * w)` at `a` is `cⁿ` times that of `f` at `c * a`; multiplying
+`f` by a constant `k` multiplies its Taylor series by `k`.
 
 ## Main statements
 
@@ -31,8 +32,11 @@ Taylor coefficient of `w ↦ f (c * w)` at `a` is `cⁿ` times that of `f` at `c
   `f`.
 * `TauCeti.order_taylorSeries_eq_zero_iff`: the Taylor series of `f` at `a` has order `0` exactly
   when `f a ≠ 0`.
+* `TauCeti.dslope_smul_comp_mul_left`: one divided difference of `w ↦ k • f (c * w)` is `k * c`
+  times a divided difference of `f`.
 * `TauCeti.coeff_taylorSeries_comp_mul_left`: the Taylor coefficients of `w ↦ f (c * w)` are those
   of `f`, multiplied by powers of `c`.
+* `TauCeti.taylorSeries_const_smul`: the Taylor series of `w ↦ k • f w` is `k` times that of `f`.
 
 ## Implementation notes
 
@@ -84,9 +88,9 @@ theorem order_taylorSeries_eq_zero_iff : (taylorSeries f a).order = 0 ↔ f a �
     ← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_taylorSeries,
     Function.iterate_zero_apply]
 
-/-- One divided difference of `w ↦ k • f (c * w)` at `a` is `k * c` times the divided difference of
-`f` at `c * a`, evaluated at `c * w`. -/
-private theorem dslope_smul_comp_mul_left (f : 𝕜 → A) (k c a w : 𝕜) :
+/-- **Divided differences of a rescaled function.** One divided difference of `w ↦ k • f (c * w)`
+at `a` is `k * c` times the divided difference of `f` at `c * a`, evaluated at `c * w`. -/
+theorem dslope_smul_comp_mul_left (f : 𝕜 → A) (k c a w : 𝕜) :
     dslope (fun w ↦ k • f (c * w)) a w = (k * c) • dslope f (c * a) (c * w) := by
   rcases eq_or_ne w a with rfl | hw
   · rw [dslope_same, dslope_same, deriv_fun_const_smul_field,
@@ -95,7 +99,9 @@ private theorem dslope_smul_comp_mul_left (f : 𝕜 → A) (k c a w : 𝕜) :
   · simp [dslope_of_ne _ hw, slope_def_module]
   have hcw : c * w ≠ c * a := fun h ↦ hw (mul_left_cancel₀ hc h)
   rw [dslope_of_ne _ hw, dslope_of_ne _ hcw, slope_def_module, slope_def_module, ← smul_sub,
-    smul_smul, smul_smul, ← mul_sub, mul_inv, mul_assoc k, mul_inv_cancel_left₀ hc, mul_comm]
+    smul_smul, smul_smul]
+  congr 1
+  field_simp
 
 /-- The iterated divided differences of `w ↦ f (c * w)` at `a` are those of `f` at `c * a`,
 evaluated at `c * w` and multiplied by powers of `c`. -/
@@ -115,5 +121,21 @@ theorem coeff_taylorSeries_comp_mul_left (f : 𝕜 → A) (c a : 𝕜) (n : ℕ)
     PowerSeries.coeff n (taylorSeries (fun w ↦ f (c * w)) a) =
       c ^ n • PowerSeries.coeff n (taylorSeries f (c * a)) := by
   rw [coeff_taylorSeries, coeff_taylorSeries, iterate_dslope_comp_mul_left]
+
+/-- **Taylor series of a constant multiple.** The Taylor series of `w ↦ k • f w` at `a` is `k`
+times the Taylor series of `f` at `a`, for every function `f`. -/
+@[simp]
+theorem taylorSeries_const_smul (k : 𝕜) (f : 𝕜 → A) (a : 𝕜) :
+    taylorSeries (fun w ↦ k • f w) a = k • taylorSeries f a := by
+  ext n
+  rw [PowerSeries.coeff_smul]
+  induction n generalizing f with
+  | zero => simp
+  | succ n ih =>
+    -- One divided difference of `k • f` is `k` times that of `f`.
+    have hd : Function.swap dslope a (fun w ↦ k • f w) = fun w ↦ k • dslope f a w := by
+      ext w
+      simpa using dslope_smul_comp_mul_left f k 1 a w
+    simpa only [coeff_taylorSeries, Function.iterate_succ_apply, hd] using ih (dslope f a)
 
 end TauCeti

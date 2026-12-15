@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.Analysis.Meromorphic.SimplePole
 public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.Basic
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Order.SuccPred.Int
 
 /-!
 # The Laurent record of a function meromorphic in the regulator
@@ -169,15 +170,10 @@ theorem isRegular_ofMeromorphicAt_iff (hord : -1 ≤ meromorphicOrderAt f 0)
   constructor
   · intro h
     by_contra hneg
-    -- An order in `[-1, 0)` is `-1`, whose coefficient is the leading one and so nonzero.
-    have heq : L.orderTop = ((-1 : ℤ) : WithTop ℤ) := by
-      cases hL : L.orderTop with
-      | top => simp [hL] at hneg
-      | coe n =>
-        rw [hL, ← (by norm_cast : ((-1 : ℤ) : WithTop ℤ) = -1)] at hord
-        rw [hL] at hneg
-        norm_cast at hord hneg ⊢
-        omega
+    -- An order in `[-1, 0)` is `-1`, the successor of `-1` being `0`; the coefficient of `X⁻¹`
+    -- is then the leading one and so nonzero.
+    have heq : L.orderTop = ((-1 : ℤ) : WithTop ℤ) :=
+      le_antisymm (Order.le_of_lt_succ (not_le.1 hneg)) hord
     exact HahnSeries.coeff_orderTop_ne heq h
   · intro h
     exact HahnSeries.coeff_eq_zero_of_lt_orderTop

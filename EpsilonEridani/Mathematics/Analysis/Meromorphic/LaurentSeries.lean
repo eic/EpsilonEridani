@@ -36,8 +36,9 @@ when a function of a regulator is expanded about the point where the regulator i
 For a germ written `f(z) = ((z - a) ^ N)⁻¹ • g(z)` with `g` analytic, the file also reads the
 Laurent coefficients of `f` off the Taylor coefficients of `g`. For a pole of order at most one the
 coefficients of `X⁻¹` and `X⁰` are `g(a)` and `g'(a)`: the residue and the finite part of a
-quantity with at most a simple pole in the regulator. Rescaling the variable, `w ↦ f (c * w)`,
-multiplies the coefficient of `Xⁿ` by `cⁿ`, at every order of the pole.
+quantity with at most a simple pole in the regulator. For `c ≠ 0`, rescaling the variable,
+`w ↦ f (c * w)`, multiplies the coefficient of `Xⁿ` in the expansion at `0` by `cⁿ`, at every
+order of the pole.
 
 ## Main statements
 
@@ -176,22 +177,21 @@ theorem coeff_laurentSeries_mk_comp_mul_left {c : 𝕜} (hc : c ≠ 0) (hf : Mer
   have hfg : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), f z = ((z - 0) ^ K)⁻¹ • g z := by
     filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
     rw [inv_smul_smul₀ (pow_ne_zero _ (sub_ne_zero.2 hz))]
-  -- Then `f(c * w) = (w ^ K)⁻¹ • ((c ^ K)⁻¹ * g(c * w))`.
-  have hgc' : AnalyticAt 𝕜 (fun w ↦ g (c * w)) 0 := hg.comp_of_eq (by fun_prop) (mul_zero c)
-  have hgc : AnalyticAt 𝕜 (fun w ↦ (c ^ K)⁻¹ * g (c * w)) 0 := analyticAt_const.mul hgc'
-  have hfgc : ∀ᶠ w in 𝓝[≠] (0 : 𝕜), f (c * w) = ((w - 0) ^ K)⁻¹ • ((c ^ K)⁻¹ * g (c * w)) := by
+  -- Then `f(c * w) = (w ^ K)⁻¹ • ((c ^ K)⁻¹ • g(c * w))`.
+  have hgc : AnalyticAt 𝕜 (fun w ↦ (c ^ K)⁻¹ • g (c * w)) 0 :=
+    (hg.comp_of_eq (by fun_prop) (mul_zero c)).fun_const_smul
+  have hfgc : ∀ᶠ w in 𝓝[≠] (0 : 𝕜), f (c * w) = ((w - 0) ^ K)⁻¹ • ((c ^ K)⁻¹ • g (c * w)) := by
     have ht : Tendsto (fun w ↦ c * w) (𝓝[≠] 0) (𝓝[≠] 0) := by
       simpa using ((hasDerivAt_id (0 : 𝕜)).const_mul c).tendsto_nhdsNE (by simpa using hc)
     filter_upwards [ht.eventually hfg] with w hw
-    rw [hw, smul_eq_mul, smul_eq_mul, sub_zero, sub_zero, mul_pow, mul_inv]
+    rw [hw]
+    simp only [smul_eq_mul, sub_zero, mul_pow, mul_inv]
     ring
   obtain ⟨m, hm⟩ : ∃ m : ℕ, n = m - K := ⟨(n + K).toNat, by omega⟩
   rw [hm, coeff_laurentSeries_mk_natCast_sub hfc hgc hfgc,
-    coeff_laurentSeries_mk_natCast_sub hf hg hfg,
-    show (fun w ↦ (c ^ K)⁻¹ * g (c * w)) = (fun _ ↦ (c ^ K)⁻¹) * fun w ↦ g (c * w) from rfl,
-    taylorSeries_mul analyticAt_const hgc',
-    taylorSeries_const, PowerSeries.coeff_C_mul, coeff_taylorSeries_comp_mul_left, mul_zero,
-    smul_eq_mul, zpow_sub₀ hc, zpow_natCast, zpow_natCast]
+    coeff_laurentSeries_mk_natCast_sub hf hg hfg, taylorSeries_const_smul,
+    PowerSeries.coeff_smul, coeff_taylorSeries_comp_mul_left, mul_zero]
+  simp only [smul_eq_mul, zpow_sub₀ hc, zpow_natCast]
   ring
 
 end Representation
