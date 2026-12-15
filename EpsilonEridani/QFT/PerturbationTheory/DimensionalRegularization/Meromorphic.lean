@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Analysis.Meromorphic.LaurentSeries
 public import EpsilonEridani.Mathematics.Analysis.Meromorphic.SimplePole
 public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.Basic
 public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Complex.Asymptotics
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Order.SuccPred.Int
 
@@ -137,9 +138,8 @@ theorem isBigO_regularPart_ofMeromorphicAt (hord : -1 ≤ meromorphicOrderAt f 0
     have h := ((hg.dslope 0).differentiableAt.isBigO_sub).comp_tendsto
       (Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero)
     simpa [Function.comp_def] using h
-  have hreal : (fun ε : ℝ => (ε : ℂ)) =O[𝓝 0] fun ε : ℝ => ε :=
-    isBigO_of_le _ fun ε => by simp
-  refine ((hinc.trans hreal).mono nhdsWithin_le_nhds).congr' ?_ EventuallyEq.rfl
+  refine ((Complex.isBigO_ofReal_right.1 hinc).mono nhdsWithin_le_nhds).congr' ?_
+    EventuallyEq.rfl
   -- The real regulator approaches `0` in the complex plane through nonzero values.
   have hreal_ne : Tendsto (fun ε : ℝ => (ε : ℂ)) (𝓝[≠] 0) (𝓝[≠] 0) := by
     simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp).tendsto_nhdsNE one_ne_zero

@@ -53,6 +53,39 @@ namespace TauCeti
 
 variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] {f : 𝕜 → A} {a : 𝕜}
 
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- **Divided differences of a rescaled function.** One divided difference of `w ↦ k • f (c * w)`
+at `a` is `k * c` times the divided difference of `f` at `c * a`, evaluated at `c * w`. -/
+theorem dslope_smul_comp_mul_left (f : 𝕜 → E) (k c a w : 𝕜) :
+    dslope (fun w ↦ k • f (c * w)) a w = (k * c) • dslope f (c * a) (c * w) := by
+  rcases eq_or_ne w a with rfl | hw
+  · rw [dslope_same, dslope_same, deriv_fun_const_smul_field,
+      deriv_comp_mul_left (f := f) (c := c) (x := w), mul_smul]
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [dslope_of_ne _ hw, slope_def_module]
+  have hcw : c * w ≠ c * a := fun h ↦ hw (mul_left_cancel₀ hc h)
+  rw [dslope_of_ne _ hw, dslope_of_ne _ hcw, slope_def_module, slope_def_module, ← smul_sub,
+    smul_smul, smul_smul]
+  congr 1
+  field_simp
+
+/-- The iterated divided differences of `w ↦ f (c * w)` at `a` are those of `f` at `c * a`,
+evaluated at `c * w` and multiplied by powers of `c`. -/
+theorem iterate_dslope_comp_mul_left (f : 𝕜 → E) (c a : 𝕜) (n : ℕ) :
+    (Function.swap dslope a)^[n] (fun w ↦ f (c * w)) =
+      fun w ↦ c ^ n • (Function.swap dslope (c * a))^[n] f (c * w) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    ext w
+    rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply', Function.swap,
+      dslope_smul_comp_mul_left, pow_succ]
+
+end NormedSpace
+
 section NormedCommRing
 
 variable [NormedCommRing A] [NormedAlgebra 𝕜 A] [CompleteSpace A]
@@ -87,33 +120,6 @@ theorem order_taylorSeries_eq_zero_iff : (taylorSeries f a).order = 0 ↔ f a �
   rw [← not_ne_iff, PowerSeries.order_ne_zero_iff_constCoeff_eq_zero,
     ← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_taylorSeries,
     Function.iterate_zero_apply]
-
-/-- **Divided differences of a rescaled function.** One divided difference of `w ↦ k • f (c * w)`
-at `a` is `k * c` times the divided difference of `f` at `c * a`, evaluated at `c * w`. -/
-theorem dslope_smul_comp_mul_left (f : 𝕜 → A) (k c a w : 𝕜) :
-    dslope (fun w ↦ k • f (c * w)) a w = (k * c) • dslope f (c * a) (c * w) := by
-  rcases eq_or_ne w a with rfl | hw
-  · rw [dslope_same, dslope_same, deriv_fun_const_smul_field,
-      deriv_comp_mul_left (f := f) (c := c) (x := w), mul_smul]
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp [dslope_of_ne _ hw, slope_def_module]
-  have hcw : c * w ≠ c * a := fun h ↦ hw (mul_left_cancel₀ hc h)
-  rw [dslope_of_ne _ hw, dslope_of_ne _ hcw, slope_def_module, slope_def_module, ← smul_sub,
-    smul_smul, smul_smul]
-  congr 1
-  field_simp
-
-/-- The iterated divided differences of `w ↦ f (c * w)` at `a` are those of `f` at `c * a`,
-evaluated at `c * w` and multiplied by powers of `c`. -/
-theorem iterate_dslope_comp_mul_left (f : 𝕜 → A) (c a : 𝕜) (n : ℕ) :
-    (Function.swap dslope a)^[n] (fun w ↦ f (c * w)) =
-      fun w ↦ c ^ n • (Function.swap dslope (c * a))^[n] f (c * w) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    ext w
-    rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply', Function.swap,
-      dslope_smul_comp_mul_left, pow_succ]
 
 /-- **Taylor coefficients of a rescaled function.** The `n`-th Taylor coefficient of
 `w ↦ f (c * w)` at `a` is `cⁿ` times the `n`-th Taylor coefficient of `f` at `c * a`. -/
