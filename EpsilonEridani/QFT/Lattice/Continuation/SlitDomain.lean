@@ -47,8 +47,10 @@ statement about a boundary. This file proves:
 ## The argument for connectedness
 
 Every point of `ComplexSeparation d` is `continuation a + i continuation b` for real Euclidean
-separations `a` and `b`, and then `-z² = ‖a‖² - ‖b‖² + 2i⟪a, b⟫`. Along the segment
-`s ↦ continuation a + i s continuation b`, `s ∈ [0, 1]`, the invariant is
+separations `a` and `b` (`exists_continuation_add_I_smul_continuation`), and then
+`-z² = ‖a‖² - ‖b‖² + 2i⟪a, b⟫` (`re_neg_complexMinkowskiProduct_continuation_add_I_smul`,
+`im_neg_complexMinkowskiProduct_continuation_add_I_smul`). Along the segment
+`s ↦ continuation a + i continuation (s b)`, `s ∈ [0, 1]`, the invariant is
 `‖a‖² - s²‖b‖² + 2is⟪a, b⟫`, which stays in the slit plane if it starts there at `s = 1`. So
 every point of the slit domain is joined inside it to the continuation of a nonzero Euclidean
 separation, and these form a path-connected set once the Euclidean space has dimension at least
@@ -154,49 +156,22 @@ theorem ofMinkowski_mem_frontier_slitDomain_of_lightLike {v : Vector d}
 
 /-! ### Connectedness -/
 
-/-- Every complexified separation is `continuation a + i continuation b` for real Euclidean
-separations `a` and `b`. -/
-private theorem exists_continuation_add_I_smul_continuation (z : ComplexSeparation d) :
-    ∃ a b : EuclideanSeparation d, continuation a + I • continuation b = z := by
-  refine ⟨WithLp.toLp 2 (Sum.elim (fun _ => -(z (Sum.inl 0)).im) fun i => (z (Sum.inr i)).re),
-    WithLp.toLp 2 (Sum.elim (fun _ => (z (Sum.inl 0)).re) fun i => (z (Sum.inr i)).im),
-    funext fun μ => ?_⟩
-  rcases μ with a | i
-  · rw [Subsingleton.elim a 0]
-    apply Complex.ext <;> simp
-  · apply Complex.ext <;> simp
-
-/-- The invariant of `continuation a + c continuation b`. -/
-private theorem neg_complexMinkowskiProduct_continuation_add_smul (a b : EuclideanSeparation d)
-    (c : ℂ) :
-    -complexMinkowskiProduct (continuation a + c • continuation b)
-        (continuation a + c • continuation b) =
-      ((‖a‖ ^ 2 : ℝ) : ℂ) + 2 * c * ((inner ℝ a b : ℝ) : ℂ) + c ^ 2 * ((‖b‖ ^ 2 : ℝ) : ℂ) := by
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-    complexMinkowskiProduct_continuation, real_inner_self_eq_norm_sq, real_inner_comm a b]
-  ring
-
-/-- Along the segment from `continuation a` to `continuation a + i continuation b`, the slit
-domain is never left. -/
-private theorem continuation_add_smul_mem_slitDomain {a b : EuclideanSeparation d}
-    (h : continuation a + I • continuation b ∈ slitDomain d) {s : ℝ} (hs₀ : 0 ≤ s)
-    (hs₁ : s ≤ 1) :
-    continuation a + ((s : ℂ) * I) • continuation b ∈ slitDomain d := by
-  have hI : I • continuation b = (((1 : ℝ) : ℂ) * I) • continuation b := by simp
-  rw [hI] at h
-  rw [mem_slitDomain_iff, neg_complexMinkowskiProduct_continuation_add_smul,
-    mem_slitPlane_iff] at h ⊢
-  simp only [add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, re_ofNat,
-    im_ofNat, sq, mul_zero, mul_one, zero_mul, sub_zero, add_zero, zero_add, zero_sub] at h ⊢
+/-- Scaling `b` by `s ∈ [0, 1]` in `continuation a + i continuation b` never leaves the slit
+domain: the invariant `‖a‖² - s²‖b‖² + 2is⟪a, b⟫` stays in the slit plane. -/
+private theorem continuation_add_I_smul_continuation_smul_mem_slitDomain
+    {a b : EuclideanSeparation d} (h : continuation a + I • continuation b ∈ slitDomain d) {s : ℝ}
+    (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
+    continuation a + I • continuation (s • b) ∈ slitDomain d := by
+  rw [mem_slitDomain_iff, mem_slitPlane_iff, re_neg_complexMinkowskiProduct_continuation_add_I_smul,
+    im_neg_complexMinkowskiProduct_continuation_add_I_smul] at h ⊢
+  rw [norm_smul, Real.norm_of_nonneg hs₀, inner_smul_right]
   by_cases hab : inner ℝ a b = 0
-  · simp only [hab, mul_zero, ne_eq, not_true_eq_false, or_false] at h ⊢
-    nlinarith [mul_le_mul hs₁ hs₁ hs₀ zero_le_one, sq_nonneg ‖b‖]
+  · have h' := h.resolve_right (by simp [hab])
+    exact Or.inl (by nlinarith [mul_le_mul hs₁ hs₁ hs₀ zero_le_one, sq_nonneg ‖b‖])
   · rcases hs₀.eq_or_lt with rfl | hs
-    · left
-      have ha : a ≠ 0 := by rintro rfl; simp at hab
-      simpa using norm_pos_iff.2 ha
-    · right
-      exact mul_ne_zero (mul_ne_zero two_ne_zero hs.ne') hab
+    · have ha : a ≠ 0 := by rintro rfl; simp at hab
+      exact Or.inl (by simpa using pow_pos (norm_pos_iff.2 ha) 2)
+    · exact Or.inr (mul_ne_zero two_ne_zero (mul_ne_zero hs.ne' hab))
 
 /-- The slit domain is path-connected once there is at least one spatial dimension. -/
 theorem isPathConnected_slitDomain [NeZero d] : IsPathConnected (slitDomain d) := by
@@ -213,12 +188,12 @@ theorem isPathConnected_slitDomain [NeZero d] : IsPathConnected (slitDomain d) :
   refine ⟨x₀, hED hx₀, fun {z} hz => ?_⟩
   obtain ⟨a, b, rfl⟩ := exists_continuation_add_I_smul_continuation z
   have ha : continuation a ∈ slitDomain d := by
-    simpa using continuation_add_smul_mem_slitDomain hz le_rfl zero_le_one
+    simpa using continuation_add_I_smul_continuation_smul_mem_slitDomain hz le_rfl zero_le_one
   refine ((hjoin ⟨a, continuation_mem_slitDomain_iff.1 ha, rfl⟩).mono hED).trans
-    (JoinedIn.ofLine (f := fun s : ℝ => continuation a + ((s : ℂ) * I) • continuation b)
+    (JoinedIn.ofLine (f := fun s : ℝ => continuation a + I • continuation (s • b))
       (by fun_prop) (by simp) (by simp) ?_)
   rintro _ ⟨s, hs, rfl⟩
-  exact continuation_add_smul_mem_slitDomain hz hs.1 hs.2
+  exact continuation_add_I_smul_continuation_smul_mem_slitDomain hz hs.1 hs.2
 
 /-- **Uniqueness on the slit domain.** Two functions holomorphic on the slit domain that agree at
 the continuation of every nonzero Euclidean separation agree on all of it. -/

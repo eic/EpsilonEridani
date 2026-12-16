@@ -6,19 +6,19 @@ Authors: Wouter Deconinck
 module
 
 public import Physlib.Relativity.Causality.LightLike
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+public import EpsilonEridani.Relativity.Causality.BasicExtensions
 
 /-!
 # Extensions to Physlib's light-like vectors
 
-A light-like vector is a limit of spacelike ones: shrinking the time component of a nonzero
-light-like vector by any factor strictly between `0` and `2` gives a spacelike vector. This
-complements Physlib's `Physlib.Relativity.Causality.LightLike`.
+A light-like vector is a limit of spacelike ones: replacing the time component `v⁰` of a nonzero
+light-like vector by `(1 - t) v⁰` with `0 < t < 2` (a factor of absolute value less than one)
+gives a spacelike vector. This complements Physlib's `Physlib.Relativity.Causality.LightLike`.
 
 ## Main results
 
 * `Lorentz.Vector.timeComponent_ne_zero_of_lightLike`: a nonzero light-like vector has nonzero
-  time component.
+  time component (the light-like case of `Lorentz.Vector.timeComponent_ne_zero_of_ne_spaceLike`).
 * `Lorentz.Vector.causalCharacter_sub_ofTemporalComponent_eq_spaceLike_of_lightLike`: for a
   nonzero light-like `v` and `0 < t < 2`, the vector `v - t v⁰ e₀` is spacelike.
 -/
@@ -33,14 +33,12 @@ variable {d : ℕ}
 /-- A nonzero light-like vector has nonzero time component. -/
 lemma timeComponent_ne_zero_of_lightLike {v : Vector d}
     (hv : causalCharacter v = CausalCharacter.lightLike) (hne : v ≠ 0) :
-    v.timeComponent ≠ 0 := by
-  intro h0
-  rw [lightLike_iff_norm_sq_zero, minkowskiProduct_self_eq_sq_sub, h0] at hv
-  have hs : ‖v.spatialPart‖ = 0 := by nlinarith [norm_nonneg v.spatialPart]
-  exact hne (eq_zero_of_timeComponent_of_spatialPart h0 (norm_eq_zero.1 hs))
+    v.timeComponent ≠ 0 :=
+  timeComponent_ne_zero_of_ne_spaceLike (by simp [hv]) hne
 
-/-- Shrinking the time component of a nonzero light-like vector `v` by a factor `1 - t` with
-`0 < t < 2` gives a spacelike vector: `v - t v⁰ e₀` is spacelike. -/
+/-- Multiplying the time component of a nonzero light-like vector `v` by `1 - t` with
+`0 < t < 2`, a factor of absolute value less than one, gives a spacelike vector: `v - t v⁰ e₀` is
+spacelike. -/
 lemma causalCharacter_sub_ofTemporalComponent_eq_spaceLike_of_lightLike {v : Vector d}
     (hv : causalCharacter v = CausalCharacter.lightLike) (hne : v ≠ 0) {t : ℝ} (ht₀ : 0 < t)
     (ht₂ : t < 2) :

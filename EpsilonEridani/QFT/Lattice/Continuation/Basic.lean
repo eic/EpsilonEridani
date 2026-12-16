@@ -36,7 +36,9 @@ of `ComplexSeparation d` that multiplies the time component by `-i`. It carries 
 onto the Euclidean section (`wickRotation_ofReal`), and the points it carries onto the Euclidean
 section are exactly those of the Minkowski section (`preimage_wickRotation_euclideanSection`). So
 the Euclidean section is a maximal totally real subspace of `ComplexSeparation d`, which is what
-makes a holomorphic function determined by its values there.
+makes a holomorphic function determined by its values there; in particular every point is
+`continuation a + i continuation b` for real Euclidean separations `a` and `b`
+(`exists_continuation_add_I_smul_continuation`).
 
 Euclidean and Minkowski vectors are kept as distinct types, and the continuation is a named map,
 so that the sign of the invariant square is never lost by rereading one as the other.
@@ -47,6 +49,11 @@ so that the sign of the invariant square is never lost by rereading one as the o
   into minus the Minkowski product, `(continuation x)·(continuation y) = -⟪x, y⟫`. In particular the
   continuation of a nonzero Euclidean vector has strictly negative Minkowski square
   (`complexMinkowskiProduct_continuation_self_re_neg`): it is strictly spacelike.
+* `neg_complexMinkowskiProduct_continuation_add_smul`: the invariant of
+  `continuation a + c continuation b` is `‖a‖² + 2c⟪a, b⟫ + c²‖b‖²`; for `c = i` its real and
+  imaginary parts are `‖a‖² - ‖b‖²` and `2⟪a, b⟫`
+  (`re_neg_complexMinkowskiProduct_continuation_add_I_smul`,
+  `im_neg_complexMinkowskiProduct_continuation_add_I_smul`).
 * `eq_zero_of_mem_closure_euclideanSection_of_complexMinkowskiProduct_self_eq_zero`: the only
   null vector in the closure of the Euclidean section is the origin.
 * `ofMinkowski_mem_euclideanSection_iff`: the real Minkowski vectors on the Euclidean section are
@@ -271,6 +278,19 @@ theorem preimage_wickRotation_euclideanSection :
   ext z
   simp [Sum.forall, Fin.forall_fin_one]
 
+/-- Every complexified separation is `continuation a + i continuation b` for real Euclidean
+separations `a` and `b`: the Euclidean section spans `ComplexSeparation d` over `ℂ`. The
+separations `a` and `b` are the real and imaginary parts of the inverse Wick rotation of `z`. -/
+theorem exists_continuation_add_I_smul_continuation (z : ComplexSeparation d) :
+    ∃ a b : EuclideanSeparation d, continuation a + I • continuation b = z := by
+  refine ⟨WithLp.toLp 2 fun μ => (wickRotation.symm z μ).re,
+    WithLp.toLp 2 fun μ => (wickRotation.symm z μ).im, ?_⟩
+  rw [← wickRotation_ofReal, ← wickRotation_ofReal, ← map_smul, ← map_add,
+    ← wickRotation.apply_symm_apply z]
+  congr 1
+  funext μ
+  simp [mul_comm I, re_add_im]
+
 /-! ### The null-separation obstruction -/
 
 /-- The continuation turns the Euclidean inner product into minus the Minkowski product. -/
@@ -291,6 +311,32 @@ length. -/
 theorem complexMinkowskiProduct_continuation_self (x : EuclideanSeparation d) :
     complexMinkowskiProduct (continuation x) (continuation x) = -((‖x‖ ^ 2 : ℝ) : ℂ) := by
   rw [complexMinkowskiProduct_continuation, real_inner_self_eq_norm_sq]
+
+/-- The invariant `-z·z` of `z = continuation a + c continuation b` is
+`‖a‖² + 2c⟪a, b⟫ + c²‖b‖²`. -/
+theorem neg_complexMinkowskiProduct_continuation_add_smul (a b : EuclideanSeparation d) (c : ℂ) :
+    -complexMinkowskiProduct (continuation a + c • continuation b)
+        (continuation a + c • continuation b) =
+      ((‖a‖ ^ 2 : ℝ) : ℂ) + 2 * c * ((inner ℝ a b : ℝ) : ℂ) + c ^ 2 * ((‖b‖ ^ 2 : ℝ) : ℂ) := by
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+    complexMinkowskiProduct_continuation, real_inner_self_eq_norm_sq, real_inner_comm a b]
+  ring
+
+/-- The real part of the invariant `-z·z` of `z = continuation a + i continuation b` is
+`‖a‖² - ‖b‖²`. -/
+theorem re_neg_complexMinkowskiProduct_continuation_add_I_smul (a b : EuclideanSeparation d) :
+    (-complexMinkowskiProduct (continuation a + I • continuation b)
+        (continuation a + I • continuation b)).re = ‖a‖ ^ 2 - ‖b‖ ^ 2 := by
+  rw [neg_complexMinkowskiProduct_continuation_add_smul]
+  simp [-ofReal_pow, sub_eq_add_neg]
+
+/-- The imaginary part of the invariant `-z·z` of `z = continuation a + i continuation b` is
+`2⟪a, b⟫`. -/
+theorem im_neg_complexMinkowskiProduct_continuation_add_I_smul (a b : EuclideanSeparation d) :
+    (-complexMinkowskiProduct (continuation a + I • continuation b)
+        (continuation a + I • continuation b)).im = 2 * inner ℝ a b := by
+  rw [neg_complexMinkowskiProduct_continuation_add_smul]
+  simp [-ofReal_pow]
 
 /-- **The image of the continuation is strictly spacelike**: the continuation of a nonzero
 Euclidean separation has strictly negative Minkowski square. -/
