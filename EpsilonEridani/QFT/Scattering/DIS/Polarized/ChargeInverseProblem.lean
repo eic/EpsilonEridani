@@ -54,6 +54,9 @@ with components `0, 1` the proton and the neutron.
   lies in the kernel;
   `HelicityCharges.partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff` restates
   this as sharing `a₃` and `4 a₀ + a₈` there;
+  `HelicityCharges.forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff`
+  describes the records with the same moments as `a` at every scale as the shifts
+  `ofAxialCharges (a₀ + t) a₃ (a₈ − 4 t)` for `t : ℝ → ℝ`;
   `HelicityCharges.exists_ne_forall_partonFirstMomentG1_eq` exhibits, for every record, a different
   one with the same moments at every scale, and
   `HelicityCharges.axialChargeVector_eq_of_partonFirstMomentG1_eq_of_a8_eq` (at one scale) and
@@ -290,19 +293,42 @@ theorem partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff (a b :
   simp only [Pi.sub_apply, axialChargeVector_zero, axialChargeVector_one, axialChargeVector_two]
   constructor <;> rintro ⟨_, _⟩ <;> constructor <;> linarith
 
+/-- **The records with the same moments at every scale.** A charge record `b` has the same proton
+and neutron parton-model first moments as `a` at every scale exactly when it is `a` shifted along
+the kernel direction at each scale: its singlet charge raised by some `t(Q²)`, its octet charge
+lowered by `4 t(Q²)` and its isovector charge unchanged. -/
+theorem forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff
+    (a b : HelicityCharges) :
+    (∀ Q2, b.partonFirstMomentG1 Q2 = a.partonFirstMomentG1 Q2 ∧
+        b.isospinConj.partonFirstMomentG1 Q2 = a.isospinConj.partonFirstMomentG1 Q2) ↔
+      ∃ t : ℝ → ℝ, b = ofAxialCharges (a.a0 + t) a.a3 (a.a8 - 4 • t) := by
+  simp only [partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff]
+  constructor
+  · intro h
+    refine ⟨b.a0 - a.a0, ext_a0_a3_a8 _ _ ?_ ?_ ?_⟩
+    · rw [a0_ofAxialCharges, add_sub_cancel]
+    · rw [a3_ofAxialCharges]
+      exact funext fun Q2 => (h Q2).1
+    · rw [a8_ofAxialCharges]
+      funext Q2
+      simp only [Pi.sub_apply, Pi.mul_apply, Pi.ofNat_apply, nsmul_eq_mul, Nat.cast_ofNat]
+      linarith [(h Q2).2]
+  · rintro ⟨t, rfl⟩ Q2
+    simp only [a0_ofAxialCharges, a3_ofAxialCharges, a8_ofAxialCharges, Pi.add_apply, Pi.sub_apply,
+      Pi.mul_apply, Pi.ofNat_apply, nsmul_eq_mul, Nat.cast_ofNat, true_and]
+    ring
+
 /-- **The moments do not determine the charges.** Every charge record has a different one, its
 singlet charge raised by `1` and its octet charge lowered by `4`, with the same proton and neutron
 parton-model first moments at every scale. -/
 theorem exists_ne_forall_partonFirstMomentG1_eq (a : HelicityCharges) :
     ∃ b : HelicityCharges, b ≠ a ∧ ∀ Q2, b.partonFirstMomentG1 Q2 = a.partonFirstMomentG1 Q2 ∧
       b.isospinConj.partonFirstMomentG1 Q2 = a.isospinConj.partonFirstMomentG1 Q2 := by
-  refine ⟨ofAxialCharges (fun Q2 => a.a0 Q2 + 1) a.a3 (fun Q2 => a.a8 Q2 - 4), fun h => ?_,
-    fun Q2 => (partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff _ _ Q2).2 ?_⟩
-  · have h0 := congrFun (congrArg HelicityCharges.a0 h) 0
-    rw [a0_ofAxialCharges] at h0
-    linarith
-  · rw [a0_ofAxialCharges, a3_ofAxialCharges, a8_ofAxialCharges]
-    exact ⟨rfl, by ring⟩
+  refine ⟨ofAxialCharges (a.a0 + 1) a.a3 (a.a8 - 4 • 1), fun h => ?_,
+    (forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff a _).2 ⟨1, rfl⟩⟩
+  have h0 := congrFun (congrArg HelicityCharges.a0 h) 0
+  rw [a0_ofAxialCharges, Pi.add_apply, Pi.one_apply] at h0
+  linarith
 
 /-- **The octet charge fixes the charges at one scale.** Two charge records with the same proton
 and neutron parton-model first moments at `Q²` and the same octet charge `a₈` there have the same
