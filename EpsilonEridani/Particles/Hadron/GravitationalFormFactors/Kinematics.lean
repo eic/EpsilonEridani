@@ -42,7 +42,7 @@ the form factors are written.
   (`ElasticKinematics.tMom_nonpos`) is proved from the mass shell and positive
   energy, by the reverse Cauchy–Schwarz inequality `M² ≤ p · p'`, and `t = 0` exactly in the forward
   direction `p = p'` (`ElasticKinematics.tMom_eq_zero_iff`). Every `Q² ≥ 0` is attained once there
-  is a spatial dimension (`ElasticKinematics.surjective_Q2`). A non-zero vector orthogonal to `P` is
+  is a spatial dimension (`ElasticKinematics.Q2_surjective`). A non-zero vector orthogonal to `P` is
   space-like
   (`ElasticKinematics.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero`), and
   with two spatial dimensions every transition has a *spectator*, a space-like vector orthogonal
@@ -250,7 +250,7 @@ instance : Nonempty (ElasticKinematics T d) :=
 /-- With at least one spatial dimension every `Q² ≥ 0` is the momentum transfer of an elastic
 transition of `T`: the transition with energies `√(M² + Q² / 4)` and opposite three-momenta of
 length `√Q² / 2`. -/
-theorem surjective_Q2 (hd : 1 ≤ d) : Function.Surjective (Q2 : ElasticKinematics T d → ℝ≥0) := by
+theorem Q2_surjective (hd : 1 ≤ d) : Function.Surjective (Q2 : ElasticKinematics T d → ℝ≥0) := by
   intro q
   set E := √(T.mass ^ 2 + q / 4)
   set s : EuclideanSpace ℝ (Fin d) := (√(q : ℝ) / 2) • EuclideanSpace.single ⟨0, hd⟩ 1
