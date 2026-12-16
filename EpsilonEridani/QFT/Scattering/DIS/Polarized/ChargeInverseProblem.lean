@@ -51,7 +51,8 @@ with components `0, 1` the proton and the neutron.
   (`ker_axialChargeMomentMap_inf_ker_proj_one_ne_bot`).
 * `HelicityCharges.axialChargeVector_sub_mem_ker_axialChargeMomentMap_iff`: two charge records
   have the same proton and neutron moments at `Q²` exactly when the difference of their charges
-  lies in the kernel; `HelicityCharges.partonFirstMomentG1_eq_and_isospinConj_eq_iff` restates
+  lies in the kernel;
+  `HelicityCharges.partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff` restates
   this as sharing `a₃` and `4 a₀ + a₈` there;
   `HelicityCharges.exists_ne_forall_partonFirstMomentG1_eq` exhibits, for every record, a different
   one with the same moments at every scale, and
@@ -163,6 +164,13 @@ theorem axialChargeKernelVector_def : axialChargeKernelVector = ![1, 0, -4] :=
 theorem axialChargeKernelVector_ne_zero : axialChargeKernelVector ≠ 0 := fun h => by
   simpa [axialChargeKernelVector_def] using congrFun h 0
 
+/-- The kernel direction is invisible to both first moments. -/
+@[simp]
+theorem axialChargeMomentMap_axialChargeKernelVector :
+    axialChargeMomentMap axialChargeKernelVector = 0 := by
+  ext i
+  fin_cases i <;> norm_num [axialChargeKernelVector_def]
+
 /-- A charge triple is invisible to both first moments exactly when its isovector component
 vanishes and its octet component is `−4` times its singlet component. -/
 theorem mem_ker_axialChargeMomentMap_iff (c : Fin 3 → ℝ) :
@@ -273,7 +281,8 @@ theorem axialChargeVector_sub_mem_ker_axialChargeMomentMap_iff (a b : HelicityCh
 /-- **What the proton and neutron moments determine.** Two charge records have the same
 parton-model first moments, and the same for their isospin conjugates, at `Q²` exactly when they
 have the same isovector charge `a₃` and the same singlet-octet combination `4 a₀ + a₈` there. -/
-theorem partonFirstMomentG1_eq_and_isospinConj_eq_iff (a b : HelicityCharges) (Q2 : ℝ) :
+theorem partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff (a b : HelicityCharges)
+    (Q2 : ℝ) :
     a.partonFirstMomentG1 Q2 = b.partonFirstMomentG1 Q2 ∧
         a.isospinConj.partonFirstMomentG1 Q2 = b.isospinConj.partonFirstMomentG1 Q2 ↔
       a.a3 Q2 = b.a3 Q2 ∧ 4 * a.a0 Q2 + a.a8 Q2 = 4 * b.a0 Q2 + b.a8 Q2 := by
@@ -288,7 +297,7 @@ theorem exists_ne_forall_partonFirstMomentG1_eq (a : HelicityCharges) :
     ∃ b : HelicityCharges, b ≠ a ∧ ∀ Q2, b.partonFirstMomentG1 Q2 = a.partonFirstMomentG1 Q2 ∧
       b.isospinConj.partonFirstMomentG1 Q2 = a.isospinConj.partonFirstMomentG1 Q2 := by
   refine ⟨ofAxialCharges (fun Q2 => a.a0 Q2 + 1) a.a3 (fun Q2 => a.a8 Q2 - 4), fun h => ?_,
-    fun Q2 => (partonFirstMomentG1_eq_and_isospinConj_eq_iff _ _ Q2).2 ?_⟩
+    fun Q2 => (partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff _ _ Q2).2 ?_⟩
   · have h0 := congrFun (congrArg HelicityCharges.a0 h) 0
     rw [a0_ofAxialCharges] at h0
     linarith
@@ -332,7 +341,7 @@ theorem a3_eq_and_four_mul_a0_add_a8_eq_of_firstMomentG1 {Gp Gn : StructureFunct
     (hnb : firstMomentG1 Gn Q2 = b.isospinConj.partonFirstMomentG1 Q2 * (1 + correction Q2))
     (hc : 1 + correction Q2 ≠ 0) :
     a.a3 Q2 = b.a3 Q2 ∧ 4 * a.a0 Q2 + a.a8 Q2 = 4 * b.a0 Q2 + b.a8 Q2 :=
-  (partonFirstMomentG1_eq_and_isospinConj_eq_iff a b Q2).1
+  (partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff a b Q2).1
     ⟨mul_right_cancel₀ hc (hpa.symm.trans hpb), mul_right_cancel₀ hc (hna.symm.trans hnb)⟩
 
 end Polarized
