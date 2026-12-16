@@ -301,7 +301,7 @@ theorem forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff
     (a b : HelicityCharges) :
     (∀ Q2, b.partonFirstMomentG1 Q2 = a.partonFirstMomentG1 Q2 ∧
         b.isospinConj.partonFirstMomentG1 Q2 = a.isospinConj.partonFirstMomentG1 Q2) ↔
-      ∃ t : ℝ → ℝ, b = ofAxialCharges (a.a0 + t) a.a3 (a.a8 - 4 • t) := by
+      ∃ t : ℝ → ℝ, b = ofAxialCharges (a.a0 + t) a.a3 (a.a8 - 4 * t) := by
   simp only [partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff]
   constructor
   · intro h
@@ -311,11 +311,11 @@ theorem forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff
       exact funext fun Q2 => (h Q2).1
     · rw [a8_ofAxialCharges]
       funext Q2
-      simp only [Pi.sub_apply, Pi.mul_apply, Pi.ofNat_apply, nsmul_eq_mul, Nat.cast_ofNat]
+      simp only [Pi.sub_apply, Pi.mul_apply, Pi.ofNat_apply]
       linarith [(h Q2).2]
   · rintro ⟨t, rfl⟩ Q2
     simp only [a0_ofAxialCharges, a3_ofAxialCharges, a8_ofAxialCharges, Pi.add_apply, Pi.sub_apply,
-      Pi.mul_apply, Pi.ofNat_apply, nsmul_eq_mul, Nat.cast_ofNat, true_and]
+      Pi.mul_apply, Pi.ofNat_apply, true_and]
     ring
 
 /-- **The moments do not determine the charges.** Every charge record has a different one, its
@@ -324,7 +324,7 @@ parton-model first moments at every scale. -/
 theorem exists_ne_forall_partonFirstMomentG1_eq (a : HelicityCharges) :
     ∃ b : HelicityCharges, b ≠ a ∧ ∀ Q2, b.partonFirstMomentG1 Q2 = a.partonFirstMomentG1 Q2 ∧
       b.isospinConj.partonFirstMomentG1 Q2 = a.isospinConj.partonFirstMomentG1 Q2 := by
-  refine ⟨ofAxialCharges (a.a0 + 1) a.a3 (a.a8 - 4 • 1), fun h => ?_,
+  refine ⟨ofAxialCharges (a.a0 + 1) a.a3 (a.a8 - 4 * 1), fun h => ?_,
     (forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff a _).2 ⟨1, rfl⟩⟩
   have h0 := congrFun (congrArg HelicityCharges.a0 h) 0
   rw [a0_ofAxialCharges, Pi.add_apply, Pi.one_apply] at h0
