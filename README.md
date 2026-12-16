@@ -141,7 +141,7 @@ Finally, we understand that participating in AI-assisted physics research requir
 
 Generated API documentation for every declaration in EpsilonEridani, hyperlinked into its Mathlib
 dependencies, is published at
-[epsiloneridaniproject.github.io/EpsilonEridani/docs](https://epsiloneridaniproject.github.io/EpsilonEridani/docs/). It is
+[eic.github.io/EpsilonEridani/docs](https://eic.github.io/EpsilonEridani/docs/). It is
 scheduled for regeneration every three hours from `main` with
 [`doc-gen4`](https://github.com/leanprover/doc-gen4), alongside the
 [project website](https://epsiloneridaniproject.github.io/EpsilonEridani/).
