@@ -311,8 +311,8 @@ the kernel direction at each scale: its singlet charge raised by some `t(Q²)`, 
 lowered by `4 t(Q²)` and its isovector charge unchanged. -/
 theorem forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff
     (a b : HelicityCharges) :
-    (∀ Q2, b.partonFirstMomentG1 Q2 = a.partonFirstMomentG1 Q2 ∧
-        b.isospinConj.partonFirstMomentG1 Q2 = a.isospinConj.partonFirstMomentG1 Q2) ↔
+    (∀ Q2, a.partonFirstMomentG1 Q2 = b.partonFirstMomentG1 Q2 ∧
+        a.isospinConj.partonFirstMomentG1 Q2 = b.isospinConj.partonFirstMomentG1 Q2) ↔
       ∃ t : ℝ → ℝ, b = ofAxialCharges (a.a0 + t) a.a3 (a.a8 - 4 * t) := by
   simp only [partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff]
   constructor
@@ -320,7 +320,7 @@ theorem forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff
     refine ⟨b.a0 - a.a0, ext_a0_a3_a8 _ _ ?_ ?_ ?_⟩
     · rw [a0_ofAxialCharges, add_sub_cancel]
     · rw [a3_ofAxialCharges]
-      exact funext fun Q2 => (h Q2).1
+      exact funext fun Q2 => (h Q2).1.symm
     · rw [a8_ofAxialCharges]
       funext Q2
       simp only [Pi.sub_apply, Pi.mul_apply, Pi.ofNat_apply]
@@ -334,8 +334,8 @@ theorem forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff
 singlet charge raised by `1` and its octet charge lowered by `4`, with the same proton and neutron
 parton-model first moments at every scale. -/
 theorem exists_ne_forall_partonFirstMomentG1_eq (a : HelicityCharges) :
-    ∃ b : HelicityCharges, b ≠ a ∧ ∀ Q2, b.partonFirstMomentG1 Q2 = a.partonFirstMomentG1 Q2 ∧
-      b.isospinConj.partonFirstMomentG1 Q2 = a.isospinConj.partonFirstMomentG1 Q2 := by
+    ∃ b : HelicityCharges, b ≠ a ∧ ∀ Q2, a.partonFirstMomentG1 Q2 = b.partonFirstMomentG1 Q2 ∧
+      a.isospinConj.partonFirstMomentG1 Q2 = b.isospinConj.partonFirstMomentG1 Q2 := by
   refine ⟨ofAxialCharges (a.a0 + 1) a.a3 (a.a8 - 4 * 1), fun h => ?_,
     (forall_partonFirstMomentG1_eq_and_partonFirstMomentG1_isospinConj_eq_iff a _).2 ⟨1, rfl⟩⟩
   have h0 := congrFun (congrArg HelicityCharges.a0 h) 0
