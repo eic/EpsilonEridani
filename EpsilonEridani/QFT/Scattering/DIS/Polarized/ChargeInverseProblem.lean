@@ -38,7 +38,8 @@ with components `0, 1` the proton and the neutron.
 
 * `axialChargeMomentMap_axialChargeVector`: the map with matrix `axialChargeMomentMatrix` sends the
   axial charges of `a` to the parton-model first moments of `a` and of its isospin conjugate.
-* `ker_axialChargeMomentMap`: its kernel is `ℝ ∙ (1, 0, −4)`; `finrank_ker_axialChargeMomentMap` and
+* `ker_axialChargeMomentMap`: its kernel is `ℝ ∙ (1, 0, −4)`, the line through
+  `axialChargeKernelVector`; `finrank_ker_axialChargeMomentMap` and
   `index_axialChargeMomentMap` record that the kernel is one-dimensional and that, as a Fredholm
   operator (`isFredholm_axialChargeMomentMap`), the map has index `1`.
 * `blindSubspace_axialChargeMomentExperiment`: the same statement in the vocabulary of
@@ -48,12 +49,15 @@ with components `0, 1` the proton and the neutron.
   resolves the ambiguity exactly when `φ (1, 0, −4) ≠ 0`; the octet charge does
   (`ker_axialChargeMomentMap_inf_ker_proj_two_eq_bot`) and the isovector charge does not
   (`ker_axialChargeMomentMap_inf_ker_proj_one_ne_bot`).
-* `HelicityCharges.partonFirstMomentG1_eq_and_isospinConj_eq_iff`: two charge records have the same
-  proton and neutron moments at `Q²` exactly when they share `a₃` and `4 a₀ + a₈` there;
+* `HelicityCharges.axialChargeVector_sub_mem_ker_axialChargeMomentMap_iff`: two charge records
+  have the same proton and neutron moments at `Q²` exactly when the difference of their charges
+  lies in the kernel; `HelicityCharges.partonFirstMomentG1_eq_and_isospinConj_eq_iff` restates
+  this as sharing `a₃` and `4 a₀ + a₈` there;
   `HelicityCharges.exists_ne_forall_partonFirstMomentG1_eq` exhibits, for every record, a different
   one with the same moments at every scale, and
-  `HelicityCharges.eq_of_forall_partonFirstMomentG1_eq_of_a8_eq` shows that adding the octet charge
-  restores uniqueness.
+  `HelicityCharges.axialChargeVector_eq_of_partonFirstMomentG1_eq_of_a8_eq` (at one scale) and
+  `HelicityCharges.eq_of_forall_partonFirstMomentG1_eq_of_a8_eq` (at every scale) show that adding
+  the octet charge restores uniqueness.
 * `a3_eq_and_four_mul_a0_add_a8_eq_of_firstMomentG1`: the same identifiability statement for
   measured moments carrying a common nonzero radiative-correction factor `1 + Δ`.
 
@@ -84,6 +88,11 @@ the proton, `Γ₁ᵖ = (1/9) a₀ + (1/12) a₃ + (1/36) a₈`, and row `1` the
 the isovector charge `a₃` reversed. Columns are `a₀, a₃, a₈` in that order. -/
 def axialChargeMomentMatrix : Matrix (Fin 2) (Fin 3) ℝ :=
   !![1 / 9, 1 / 12, 1 / 36; 1 / 9, -(1 / 12), 1 / 36]
+
+/-- The entries of the charge-to-moment matrix. -/
+theorem axialChargeMomentMatrix_def :
+    axialChargeMomentMatrix = !![1 / 9, 1 / 12, 1 / 36; 1 / 9, -(1 / 12), 1 / 36] :=
+  (rfl)
 
 /-- The leading-twist map from the axial charges `(a₀, a₃, a₈)` to the proton and neutron first
 moments of `g₁`, the continuous linear map with matrix `axialChargeMomentMatrix`. -/
@@ -141,42 +150,48 @@ theorem axialChargeMomentMap_axialChargeVector (a : HelicityCharges) (Q2 : ℝ) 
 
 /-! ### The kernel -/
 
+/-- The kernel direction `(a₀, a₃, a₈) = (1, 0, −4)` of the charge-to-moment map: the singlet
+charge raised by `1` and the octet charge lowered by `4`. -/
+def axialChargeKernelVector : Fin 3 → ℝ :=
+  ![1, 0, -4]
+
+/-- The components of the kernel direction. -/
+theorem axialChargeKernelVector_def : axialChargeKernelVector = ![1, 0, -4] :=
+  (rfl)
+
+/-- The kernel direction is a nonzero vector. -/
+theorem axialChargeKernelVector_ne_zero : axialChargeKernelVector ≠ 0 := fun h => by
+  simpa [axialChargeKernelVector_def] using congrFun h 0
+
 /-- A charge triple is invisible to both first moments exactly when its isovector component
 vanishes and its octet component is `−4` times its singlet component. -/
 theorem mem_ker_axialChargeMomentMap_iff (c : Fin 3 → ℝ) :
     c ∈ axialChargeMomentMap.ker ↔ c 1 = 0 ∧ c 2 = -4 * c 0 := by
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, funext_iff, Fin.forall_fin_two,
-    axialChargeMomentMap_apply_zero, axialChargeMomentMap_apply_one, Pi.zero_apply, Pi.zero_apply]
-  constructor
-  · rintro ⟨hp, hn⟩
-    constructor <;> linarith
-  · rintro ⟨h1, h2⟩
-    rw [h1, h2]
-    constructor <;> ring
+  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, funext_iff, Fin.forall_fin_two,
+    axialChargeMomentMap_apply_zero, axialChargeMomentMap_apply_one, Pi.zero_apply]
+  constructor <;> rintro ⟨_, _⟩ <;> constructor <;> linarith
 
-/-- **The kernel of the charge-to-moment map is the line through `(1, 0, −4)`**: shifting the
-singlet charge by `t` and the octet charge by `−4t` changes neither first moment, and these are
-the only invisible changes. -/
-theorem ker_axialChargeMomentMap : axialChargeMomentMap.ker = ℝ ∙ ![1, 0, -4] := by
+/-- **The kernel of the charge-to-moment map is the line through `axialChargeKernelVector`**,
+`(1, 0, −4)`: shifting the singlet charge by `t` and the octet charge by `−4t` changes neither
+first moment, and these are the only invisible changes. -/
+theorem ker_axialChargeMomentMap : axialChargeMomentMap.ker = ℝ ∙ axialChargeKernelVector := by
   ext c
   rw [mem_ker_axialChargeMomentMap_iff, Submodule.mem_span_singleton]
   constructor
   · rintro ⟨h1, h2⟩
     refine ⟨c 0, ?_⟩
     ext i
-    fin_cases i <;> simp [h1, h2, mul_comm]
+    fin_cases i <;> simp [axialChargeKernelVector_def, h1, h2, mul_comm]
   · rintro ⟨t, rfl⟩
-    simp [mul_comm]
+    simp [axialChargeKernelVector_def, mul_comm]
 
 /-- The kernel of the charge-to-moment map is one-dimensional. -/
 theorem finrank_ker_axialChargeMomentMap : finrank ℝ axialChargeMomentMap.ker = 1 := by
-  rw [ker_axialChargeMomentMap, finrank_span_singleton]
-  intro h
-  simpa using congrFun h 0
+  rw [ker_axialChargeMomentMap, finrank_span_singleton axialChargeKernelVector_ne_zero]
 
 /-- The charge-to-moment map is onto: every pair of proton and neutron first moments is the
 leading-twist value of some charges. -/
-theorem surjective_axialChargeMomentMap : Function.Surjective axialChargeMomentMap := by
+theorem axialChargeMomentMap_surjective : Function.Surjective axialChargeMomentMap := by
   intro m
   refine ⟨![(9 / 2) * (m 0 + m 1), 6 * (m 0 - m 1), 0], ?_⟩
   ext i
@@ -184,12 +199,12 @@ theorem surjective_axialChargeMomentMap : Function.Surjective axialChargeMomentM
 
 /-- The charge-to-moment map is a Fredholm operator. -/
 theorem isFredholm_axialChargeMomentMap : axialChargeMomentMap.IsFredholm :=
-  ContinuousLinearMap.IsFredholm.of_surjective surjective_axialChargeMomentMap
+  ContinuousLinearMap.IsFredholm.of_surjective axialChargeMomentMap_surjective
 
 /-- **The charge-to-moment map has index `1`**: a one-dimensional kernel and no cokernel. Two
 moments leave exactly one direction of the three charges undetermined. -/
 theorem index_axialChargeMomentMap : axialChargeMomentMap.index = 1 := by
-  rw [ContinuousLinearMap.index_of_surjective _ surjective_axialChargeMomentMap,
+  rw [ContinuousLinearMap.index_of_surjective _ axialChargeMomentMap_surjective,
     finrank_ker_axialChargeMomentMap, Nat.cast_one]
 
 /-- The two first-moment measurements of the charges, as an `Experiment` on charge space: the
@@ -197,46 +212,63 @@ proton moment and the neutron moment. -/
 def axialChargeMomentExperiment : Experiment (Fin 3 → ℝ) 2 :=
   fun i => (ContinuousLinearMap.proj i).comp axialChargeMomentMap
 
+/-- The `i`-th first-moment measurement is the `i`-th component of the charge-to-moment map. -/
+@[simp]
+theorem axialChargeMomentExperiment_apply (i : Fin 2) (c : Fin 3 → ℝ) :
+    axialChargeMomentExperiment i c = axialChargeMomentMap c i := by
+  simp [axialChargeMomentExperiment]
+
 /-- The predictions of the two first-moment measurements are the charge-to-moment map. -/
 theorem predictLin_axialChargeMomentExperiment :
     predictLin axialChargeMomentExperiment =
       (axialChargeMomentMap : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ)) :=
-  LinearMap.ext fun _ => (rfl)
+  LinearMap.ext fun c => funext fun i => by simp
 
 /-- **The blind subspace of the proton and neutron first moments** in charge space is the line
-through `(a₀, a₃, a₈) = (1, 0, −4)`. -/
+through `axialChargeKernelVector`, `(a₀, a₃, a₈) = (1, 0, −4)`. -/
 theorem blindSubspace_axialChargeMomentExperiment :
-    blindSubspace axialChargeMomentExperiment = ℝ ∙ ![1, 0, -4] := by
+    blindSubspace axialChargeMomentExperiment = ℝ ∙ axialChargeKernelVector := by
   rw [blindSubspace, predictLin_axialChargeMomentExperiment, ← ker_axialChargeMomentMap]
 
 /-! ### Resolving the ambiguity with a third input -/
 
 /-- **Which third measurement resolves the charges.** A further linear measurement `φ` of the
 charges, together with the two first moments, determines the charges exactly when it does not
-vanish on the kernel direction `(1, 0, −4)`. -/
+vanish on the kernel direction `axialChargeKernelVector`, `(1, 0, −4)`. -/
 theorem ker_axialChargeMomentMap_inf_ker_eq_bot_iff (φ : (Fin 3 → ℝ) →ₗ[ℝ] ℝ) :
-    axialChargeMomentMap.ker ⊓ LinearMap.ker φ = ⊥ ↔ φ ![1, 0, -4] ≠ 0 := by
-  have hv : (![1, 0, -4] : Fin 3 → ℝ) ≠ 0 := fun h => by simpa using congrFun h 0
+    axialChargeMomentMap.ker ⊓ LinearMap.ker φ = ⊥ ↔ φ axialChargeKernelVector ≠ 0 := by
   rw [ker_axialChargeMomentMap, ← disjoint_iff, disjoint_comm,
-    Submodule.disjoint_span_singleton' hv, LinearMap.mem_ker]
+    Submodule.disjoint_span_singleton' axialChargeKernelVector_ne_zero, LinearMap.mem_ker]
 
 /-- The octet charge `a₈` resolves the ambiguity: the two first moments and `a₈` determine all
 three charges. -/
 theorem ker_axialChargeMomentMap_inf_ker_proj_two_eq_bot :
     axialChargeMomentMap.ker ⊓ LinearMap.ker (LinearMap.proj 2 : (Fin 3 → ℝ) →ₗ[ℝ] ℝ) = ⊥ := by
   rw [ker_axialChargeMomentMap_inf_ker_eq_bot_iff]
-  norm_num
+  norm_num [axialChargeKernelVector_def]
 
 /-- The isovector charge `a₃` does not resolve the ambiguity: it is already fixed by the two
 first moments. -/
 theorem ker_axialChargeMomentMap_inf_ker_proj_one_ne_bot :
     axialChargeMomentMap.ker ⊓ LinearMap.ker (LinearMap.proj 1 : (Fin 3 → ℝ) →ₗ[ℝ] ℝ) ≠ ⊥ := by
   rw [Ne, ker_axialChargeMomentMap_inf_ker_eq_bot_iff]
-  simp
+  simp [axialChargeKernelVector_def]
 
 /-! ### Charge records with the same moments -/
 
 namespace HelicityCharges
+
+/-- **The moment ambiguity of charge records is the kernel.** The difference of the axial charges
+of `a` and `b` at `Q²` lies in the kernel of the charge-to-moment map exactly when the two records
+have the same parton-model first moments, and the same for their isospin conjugates, there. -/
+theorem axialChargeVector_sub_mem_ker_axialChargeMomentMap_iff (a b : HelicityCharges)
+    (Q2 : ℝ) :
+    a.axialChargeVector Q2 - b.axialChargeVector Q2 ∈ axialChargeMomentMap.ker ↔
+      a.partonFirstMomentG1 Q2 = b.partonFirstMomentG1 Q2 ∧
+        a.isospinConj.partonFirstMomentG1 Q2 = b.isospinConj.partonFirstMomentG1 Q2 := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, sub_eq_zero,
+    axialChargeMomentMap_axialChargeVector, axialChargeMomentMap_axialChargeVector]
+  simp [Matrix.vecCons_inj]
 
 /-- **What the proton and neutron moments determine.** Two charge records have the same
 parton-model first moments, and the same for their isospin conjugates, at `Q²` exactly when they
@@ -245,13 +277,9 @@ theorem partonFirstMomentG1_eq_and_isospinConj_eq_iff (a b : HelicityCharges) (Q
     a.partonFirstMomentG1 Q2 = b.partonFirstMomentG1 Q2 ∧
         a.isospinConj.partonFirstMomentG1 Q2 = b.isospinConj.partonFirstMomentG1 Q2 ↔
       a.a3 Q2 = b.a3 Q2 ∧ 4 * a.a0 Q2 + a.a8 Q2 = 4 * b.a0 Q2 + b.a8 Q2 := by
-  rw [partonFirstMomentG1_eq_axialCharges, partonFirstMomentG1_eq_axialCharges,
-    partonFirstMomentG1_isospinConj, partonFirstMomentG1_isospinConj]
-  constructor
-  · rintro ⟨hp, hn⟩
-    constructor <;> linarith
-  · rintro ⟨h3, h08⟩
-    constructor <;> linarith
+  rw [← axialChargeVector_sub_mem_ker_axialChargeMomentMap_iff, mem_ker_axialChargeMomentMap_iff]
+  simp only [Pi.sub_apply, axialChargeVector_zero, axialChargeVector_one, axialChargeVector_two]
+  constructor <;> rintro ⟨_, _⟩ <;> constructor <;> linarith
 
 /-- **The moments do not determine the charges.** Every charge record has a different one, its
 singlet charge raised by `1` and its octet charge lowered by `4`, with the same proton and neutron
@@ -267,17 +295,26 @@ theorem exists_ne_forall_partonFirstMomentG1_eq (a : HelicityCharges) :
   · rw [a0_ofAxialCharges, a3_ofAxialCharges, a8_ofAxialCharges]
     exact ⟨rfl, by ring⟩
 
+/-- **The octet charge fixes the charges at one scale.** Two charge records with the same proton
+and neutron parton-model first moments at `Q²` and the same octet charge `a₈` there have the same
+axial charges at `Q²`. -/
+theorem axialChargeVector_eq_of_partonFirstMomentG1_eq_of_a8_eq {a b : HelicityCharges} {Q2 : ℝ}
+    (h : a.partonFirstMomentG1 Q2 = b.partonFirstMomentG1 Q2 ∧
+      a.isospinConj.partonFirstMomentG1 Q2 = b.isospinConj.partonFirstMomentG1 Q2)
+    (h8 : a.a8 Q2 = b.a8 Q2) : a.axialChargeVector Q2 = b.axialChargeVector Q2 := by
+  rw [← sub_eq_zero, ← Submodule.mem_bot ℝ, ← ker_axialChargeMomentMap_inf_ker_proj_two_eq_bot]
+  exact ⟨(axialChargeVector_sub_mem_ker_axialChargeMomentMap_iff a b Q2).2 h, by simp [h8]⟩
+
 /-- **The octet charge restores uniqueness.** Two charge records with the same proton and neutron
 parton-model first moments at every scale and the same octet charge `a₈` are equal. -/
 theorem eq_of_forall_partonFirstMomentG1_eq_of_a8_eq {a b : HelicityCharges}
     (h : ∀ Q2, a.partonFirstMomentG1 Q2 = b.partonFirstMomentG1 Q2 ∧
       a.isospinConj.partonFirstMomentG1 Q2 = b.isospinConj.partonFirstMomentG1 Q2)
     (h8 : a.a8 = b.a8) : a = b := by
-  have h' := fun Q2 => (partonFirstMomentG1_eq_and_isospinConj_eq_iff a b Q2).1 (h Q2)
-  refine ext_a0_a3_a8 _ _ (funext fun Q2 => ?_) (funext fun Q2 => (h' Q2).1) h8
-  have := (h' Q2).2
-  rw [congrFun h8 Q2] at this
-  linarith
+  have hv Q2 := axialChargeVector_eq_of_partonFirstMomentG1_eq_of_a8_eq (h Q2) (congrFun h8 Q2)
+  refine ext_a0_a3_a8 _ _ (funext fun Q2 => ?_) (funext fun Q2 => ?_) h8
+  · simpa using congrFun (hv Q2) 0
+  · simpa using congrFun (hv Q2) 1
 
 end HelicityCharges
 
