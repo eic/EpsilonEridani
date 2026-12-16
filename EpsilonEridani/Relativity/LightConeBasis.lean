@@ -267,7 +267,7 @@ theorem finrank_transverse_minkowskiProduct_add_one_eq
     (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) :
     finrank ℝ L.transverse + 1 = d := by
   have h := L.finrank_transverse_add_two_eq
-  rw [finrank_eq_card_basis basis, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin] at h
+  rw [Lorentz.Vector.finrank_eq] at h
   omega
 
 /-- In four-dimensional Minkowski space the transverse projector of any light-cone basis has

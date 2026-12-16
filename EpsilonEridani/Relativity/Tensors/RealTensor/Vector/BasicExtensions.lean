@@ -52,6 +52,9 @@ public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
   determinant in this basis. The definition and its `_apply_*` lemmas mirror, for real Lorentz
   vectors, Physlib's `Lorentz.ComplexVector.basisFin4` and its `_apply_*` lemmas in
   `Physlib.Relativity.Tensors.ComplexTensor.Vector.Basic`.
+
+* The dimension of the space of Lorentz vectors, `finrank ℝ (Vector d) = 1 + d`
+  (`finrank_eq`), the size of the index type of `Lorentz.Vector.basis`.
 -/
 
 public section
@@ -254,6 +257,11 @@ theorem basisFin4_apply_succ (i : Fin 3) :
   have hsucc : i.succ = i.natAdd 1 :=
     Fin.ext (by simp only [Fin.val_succ, Fin.val_natAdd]; omega)
   rw [hsucc, finSumFinEquiv_symm_apply_natAdd]
+
+/-- Lorentz vectors in `d` spatial dimensions form a space of dimension `1 + d`, the size of the
+index type `Fin 1 ⊕ Fin d` of `Lorentz.Vector.basis`. -/
+theorem finrank_eq {d : ℕ} : Module.finrank ℝ (Vector d) = 1 + d := by
+  simp [Module.finrank_eq_card_basis basis]
 
 end Vector
 end Lorentz

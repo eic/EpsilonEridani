@@ -42,13 +42,13 @@ the form factors are written.
   (`ElasticKinematics.tMom_nonpos`) is proved from the mass shell and positive
   energy, by the reverse Cauchy–Schwarz inequality `M² ≤ p · p'`, and `t = 0` exactly in the forward
   direction `p = p'` (`ElasticKinematics.tMom_eq_zero_iff`). Every `Q² ≥ 0` is attained once there
-  is a spatial dimension (`ElasticKinematics.range_Q2`). A non-zero vector orthogonal to `P` is
+  is a spatial dimension (`ElasticKinematics.surjective_Q2`). A non-zero vector orthogonal to `P` is
   space-like
   (`ElasticKinematics.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero`), and
   with two spatial dimensions every transition has a *spectator*, a space-like vector orthogonal
   to both `P` and `Δ` (`ElasticKinematics.exists_spectator`); a forward transition has one with a
   single spatial dimension (`ElasticKinematics.exists_spectator_of_p_eq_pPrime`). Evaluating a
-  tensor on a spectator isolates its metric part.
+  tensor built from `P`, `Δ` and the metric on a spectator isolates its metric part.
 * `ElasticKinematics.IsBreitFrame` is the frame in which `P` has no spatial part. In it
   `Δ⁰ = 0`, `p = (E, -Δ/2)`, `p' = (E, Δ/2)` with `E = √(M² + Q²/4)`, and `Q² = |Δ|²` is the
   square of the three-momentum transfer
@@ -250,8 +250,8 @@ instance : Nonempty (ElasticKinematics T d) :=
 /-- With at least one spatial dimension every `Q² ≥ 0` is the momentum transfer of an elastic
 transition of `T`: the transition with energies `√(M² + Q² / 4)` and opposite three-momenta of
 length `√Q² / 2`. -/
-theorem range_Q2 (hd : 1 ≤ d) : range (Q2 : ElasticKinematics T d → ℝ≥0) = univ := by
-  refine eq_univ_of_forall fun q => ?_
+theorem surjective_Q2 (hd : 1 ≤ d) : Function.Surjective (Q2 : ElasticKinematics T d → ℝ≥0) := by
+  intro q
   set E := √(T.mass ^ 2 + q / 4)
   set s : EuclideanSpace ℝ (Fin d) := (√(q : ℝ) / 2) • EuclideanSpace.single ⟨0, hd⟩ 1
   have hs : ⟪s, s⟫_ℝ = q / 4 := by
@@ -279,11 +279,6 @@ theorem range_Q2 (hd : 1 ≤ d) : range (Q2 : ElasticKinematics T d → ℝ≥0)
     simp only [hmink, inner_neg_left, inner_neg_right, neg_neg, hs]
     ring
 
-/-- With at least one spatial dimension, every `Q² ≥ 0` is the momentum transfer of some
-elastic transition of `T`. -/
-theorem exists_Q2_eq (hd : 1 ≤ d) (q : ℝ≥0) : ∃ K : ElasticKinematics T d, K.Q2 = q :=
-  Set.range_eq_univ.mp (range_Q2 (T := T) hd) q
-
 /-! ### Spectators -/
 
 /-- A non-zero vector Minkowski-orthogonal to the average momentum is space-like, since the
@@ -298,7 +293,8 @@ vector Minkowski-orthogonal to the average momentum `P` and to the transfer `Δ`
 theorem exists_spectator (hd : 2 ≤ d) :
     ∃ e : Vector d, ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪K.delta, e⟫ₘ = 0 ∧ ⟪e, e⟫ₘ < 0 := by
   obtain ⟨e, he, h⟩ :=
-    exists_ne_zero_forall_minkowskiProduct_eq_zero (by omega) ![K.avgMomentum, K.delta]
+    exists_ne_zero_forall_minkowskiProduct_eq_zero (by rw [Fintype.card_fin]; omega)
+      ![K.avgMomentum, K.delta]
   have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simpa using h 0
   exact ⟨e, hP, by simpa using h 1,
     K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩
@@ -308,7 +304,8 @@ transfer vanishes, so a space-like vector orthogonal to `P = p` suffices. -/
 theorem exists_spectator_of_p_eq_pPrime (hd : 1 ≤ d) (h : K.p = K.pPrime) :
     ∃ e : Vector d, ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪K.delta, e⟫ₘ = 0 ∧ ⟪e, e⟫ₘ < 0 := by
   obtain ⟨e, he, h'⟩ :=
-    exists_ne_zero_forall_minkowskiProduct_eq_zero (by omega) ![K.avgMomentum]
+    exists_ne_zero_forall_minkowskiProduct_eq_zero (by rw [Fintype.card_fin]; omega)
+      ![K.avgMomentum]
   have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simpa using h' 0
   exact ⟨e, hP, by simp [K.delta_eq_zero_iff.mpr h],
     K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩

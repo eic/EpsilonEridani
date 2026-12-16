@@ -87,6 +87,7 @@ def tMom : ℝ := ⟪K.delta, K.delta⟫ₘ
 lemma tMom_def : K.tMom = ⟪K.delta, K.delta⟫ₘ := (rfl)
 
 /-- The momentum transfer vanishes exactly in the forward direction `p = p'`. -/
+@[simp]
 lemma delta_eq_zero_iff : K.delta = 0 ↔ K.p = K.pPrime := by
   rw [delta_def, sub_eq_zero]
   exact eq_comm
