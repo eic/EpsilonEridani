@@ -53,15 +53,16 @@ A rank-two tensor is a bilinear form on `Lorentz.Vector d`, the tensor `X^{μν}
 
 * `SpinZero.FormFactors ι` records `gffA`, `gffC`, `gffCbar`, each a function of a part label
   `a : ι` and of `Q² ≥ 0`. The non-conserved term `gffCbar` is a field for every part.
-* `SpinZero.HasFormFactors Θ F` says that the family `Θ a K` of matrix elements of the part `a`
-  over the elastic transitions `K` of the target is the decomposition above with the values of
-  `F` at `Q² = K.Q2`, and that the form factors of every part are continuous in `Q²`. As for the
-  electromagnetic form factor of
+* `SpinZero.HasFormFactors Θ F` says that the target is spin-zero, `T.twiceSpin = 0`, that the
+  family `Θ a K` of matrix elements of the part `a` over the elastic transitions `K` of the
+  target is the decomposition above with the values of `F` at `Q² = K.Q2`, and that the form
+  factors of every part are continuous in `Q²`. As for the electromagnetic form factor of
   `EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.SpinZero`, that the coefficients
-  depend on the transition only through `Q²`, and that the three structures exhaust what
-  covariance, hermiticity and time reversal allow, are assumed by this predicate and not proved
-  here; so is the continuity, which is what makes the form factors of a family unique. The two
-  parts are recovered by `SpinZero.HasFormFactors.apply_eq` and
+  depend on the transition only through `Q²` is assumed; unlike there, where the single structure
+  is proved, that the three structures exhaust what covariance, hermiticity and time reversal
+  allow is also assumed here and not proved, and so is the continuity, which is what makes the
+  form factors of a family unique. The parts are recovered by
+  `SpinZero.HasFormFactors.twiceSpin_eq_zero`, `SpinZero.HasFormFactors.apply_eq` and
   `SpinZero.HasFormFactors.continuous_gffA`, `continuous_gffC`, `continuous_gffCbar`, and a
   predicate is built from them by `SpinZero.hasFormFactors_formFactorTensor`.
 * Uniqueness: two form-factor data of one family have the same `gffA` and `gffCbar`
@@ -71,8 +72,9 @@ A rank-two tensor is a bilinear form on `Lorentz.Vector d`, the tensor `X^{μν}
   `HasFormFactors` assumes fixes it, so a family has at most one set of form factors
   (`SpinZero.HasFormFactors.eq`). With the structure `(Δ^μ Δ^ν - g^{μν} Δ²) / 2` the `D`-term
   of the part is `gffC a 0` itself, not `4 * gffC a 0`. For the same `D` this `gffC` is four
-  times the spin-half `gff_C`, whose `D`-term is `4 * gff_C 0`, so that spin-half formula is not
-  to be applied to the spin-zero `gffC`. The relation to the spin-half structures is not proved
+  times the spin-half form factor `C` of the structure `C (Δ^μ Δ^ν - g^{μν} Δ²) / M` between
+  Dirac spinors, whose `D`-term is `4 C(0)`, so that spin-half formula is not to be applied to
+  the spin-zero `gffC`. The relation to the spin-half structures is not proved
   here.
 * Conservation: the sum over a set of parts is conserved at every transition exactly when the
   `gffCbar` of those parts sum to zero at every `Q²`
@@ -295,8 +297,9 @@ structure FormFactors (ι : Type*) where
   gffA : ι → ℝ≥0 → ℝ
   /-- The stress form factor `C_a(Q²)`. With the structure `(Δ^μ Δ^ν - g^{μν} Δ²) / 2` the
   `D`-term of the part is `C_a(0)` itself, not `4 C_a(0)`: for the same `D` this `gffC` is four
-  times the spin-half `gff_C`, whose `D`-term is `4 * gff_C 0`, so that spin-half formula is not
-  to be applied here. The relation to the spin-half structures is not proved here. -/
+  times the spin-half form factor `C` of the structure `C (Δ^μ Δ^ν - g^{μν} Δ²) / M` between
+  Dirac spinors, whose `D`-term is `4 C(0)`, so that spin-half formula is not to be applied
+  here. The relation to the spin-half structures is not proved here. -/
   gffC : ι → ℝ≥0 → ℝ
   /-- The non-conserved form factor `Cbar_a(Q²)`, which cancels in the conserved total. -/
   gffCbar : ι → ℝ≥0 → ℝ
@@ -305,9 +308,9 @@ variable {ι : Type*}
 
 /-- A family `Θ a K` of matrix elements `⟨p'| T_a^{μν} |p⟩` of the parts `a : ι` of the
 energy-momentum tensor between states of the target, indexed by the elastic transitions `K`, has
-the gravitational form factors `F` if at every transition it is the spin-zero decomposition with
-coefficients the values of `F` at `Q² = K.Q2`, and the form factors of every part are continuous
-functions of `Q²`.
+the gravitational form factors `F` if the target is spin-zero, `T.twiceSpin = 0`, at every
+transition the family is the spin-zero decomposition with coefficients the values of `F` at
+`Q² = K.Q2`, and the form factors of every part are continuous functions of `Q²`.
 
 That the coefficients depend on the transition only through `Q²`, that the three structures
 exhaust the symmetric tensors allowed by covariance, hermiticity and time reversal, and the
@@ -315,47 +318,52 @@ continuity, are part of this assumption and are not derived here. The continuity
 the form factors unique: it fixes `gffC a 0`, the `D`-term, which no matrix element sees. -/
 def HasFormFactors (Θ : ι → ElasticKinematics T d → BilinForm ℝ (Vector d))
     (F : FormFactors ι) : Prop :=
-  (∀ a K, Θ a K = formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2)) ∧
+  T.twiceSpin = 0 ∧
+    (∀ a K, Θ a K = formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2)) ∧
     ∀ a, Continuous (F.gffA a) ∧ Continuous (F.gffC a) ∧ Continuous (F.gffCbar a)
 
-/-- `HasFormFactors Θ F` unfolds to the decomposition at every part and transition, and to the
-continuity of the form factors. -/
+/-- `HasFormFactors Θ F` unfolds to the spin of the target being zero, the decomposition at every
+part and transition, and the continuity of the form factors. -/
 theorem hasFormFactors_iff (Θ : ι → ElasticKinematics T d → BilinForm ℝ (Vector d))
     (F : FormFactors ι) :
-    HasFormFactors Θ F ↔ (∀ a K,
+    HasFormFactors Θ F ↔ T.twiceSpin = 0 ∧ (∀ a K,
       Θ a K = formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2)) ∧
       ∀ a, Continuous (F.gffA a) ∧ Continuous (F.gffC a) ∧ Continuous (F.gffCbar a) :=
   Iff.rfl
 
-/-- Every triple of functions of `Q²`, continuous in each part, is the set of form factors of
-the family it defines. -/
-theorem hasFormFactors_formFactorTensor (F : FormFactors ι)
+/-- For a spin-zero target, every triple of functions of `Q²`, continuous in each part, is the set
+of form factors of the family it defines. -/
+theorem hasFormFactors_formFactorTensor (hT : T.twiceSpin = 0) (F : FormFactors ι)
     (h : ∀ a, Continuous (F.gffA a) ∧ Continuous (F.gffC a) ∧ Continuous (F.gffCbar a)) :
     HasFormFactors (fun a (K : ElasticKinematics T d) =>
       formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2)) F :=
-  ⟨fun _ _ => rfl, h⟩
+  ⟨hT, fun _ _ => rfl, h⟩
 
 namespace HasFormFactors
 
 variable {Θ : ι → ElasticKinematics T d → BilinForm ℝ (Vector d)} {F F' : FormFactors ι}
 
+/-- A target with spin-zero gravitational form factors has spin zero. -/
+theorem twiceSpin_eq_zero (hF : HasFormFactors Θ F) : T.twiceSpin = 0 :=
+  hF.1
+
 /-- The matrix element of a part at a transition is the decomposition with the values of the form
 factors at its `Q²`. -/
 theorem apply_eq (hF : HasFormFactors Θ F) (a : ι) (K : ElasticKinematics T d) :
     Θ a K = formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2) :=
-  hF.1 a K
+  hF.2.1 a K
 
 /-- The momentum form factor of every part is continuous in `Q²`. -/
 theorem continuous_gffA (hF : HasFormFactors Θ F) (a : ι) : Continuous (F.gffA a) :=
-  (hF.2 a).1
+  (hF.2.2 a).1
 
 /-- The stress form factor of every part is continuous in `Q²`. -/
 theorem continuous_gffC (hF : HasFormFactors Θ F) (a : ι) : Continuous (F.gffC a) :=
-  (hF.2 a).2.1
+  (hF.2.2 a).2.1
 
 /-- The non-conserved form factor of every part is continuous in `Q²`. -/
 theorem continuous_gffCbar (hF : HasFormFactors Θ F) (a : ι) : Continuous (F.gffCbar a) :=
-  (hF.2 a).2.2
+  (hF.2.2 a).2.2
 
 /-- The sum of the matrix elements over a set of parts is the decomposition with the summed form
 factors. -/
