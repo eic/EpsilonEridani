@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
 
 /-!
 # Extensions of the Minkowski product on Lorentz vectors
@@ -85,6 +86,9 @@ declaration order, the file contains:
   transverse part. This is the inequality behind lower bounds on momentum transfers at fixed
   light-cone momentum fractions, such as the minimal momentum transfer of off-forward parton
   kinematics;
+* the existence of a non-zero vector Minkowski-orthogonal to each of a finite family of fewer
+  than `d + 1` given vectors (`exists_ne_zero_forall_minkowskiProduct_eq_zero`), the Minkowski
+  instance of the dimension count `LinearMap.exists_ne_zero_forall_apply_eq_zero`;
 * in at least two spatial dimensions, the existence of two vectors on the mass shell with
   prescribed energies above the mass and a prescribed angle between their spatial parts
   (`exists_massShell_pair_angle_eq`);
@@ -355,6 +359,21 @@ namespace EpsilonEridani
 
 open Real InnerProductGeometry Lorentz.Vector
 open scoped InnerProductSpace Lorentz.Vector
+
+/-- A finite family of fewer than `d + 1` vectors in `d + 1`-dimensional Minkowski space has a
+common non-zero Minkowski-orthogonal vector: the Minkowski products with the given vectors are
+fewer linear functionals than the dimension of the space
+(`LinearMap.exists_ne_zero_forall_apply_eq_zero`). With two spatial dimensions
+this supplies the *spectator* of every elastic transition
+(`ElasticKinematics.exists_spectator`). -/
+theorem exists_ne_zero_forall_minkowskiProduct_eq_zero {d : ℕ} {ι : Type*} [Fintype ι]
+    (hn : Fintype.card ι < d + 1) (a : ι → Lorentz.Vector d) :
+    ∃ e : Lorentz.Vector d, e ≠ 0 ∧ ∀ i, ⟪a i, e⟫ₘ = 0 := by
+  obtain ⟨e, he, hfe⟩ := LinearMap.exists_ne_zero_forall_apply_eq_zero
+    (fun i => (minkowskiProduct (a i)).toLinearMap) (by
+      rw [Lorentz.Vector.finrank_eq]
+      omega)
+  exact ⟨e, he, fun i => hfe i⟩
 
 /-- In at least two spatial dimensions, for energies `E`, `E'` above `|m|` and an angle
 `θ ∈ [0, π]`, there are two vectors on the mass shell `⟪p, p⟫ₘ = m²` with time components `E` and
