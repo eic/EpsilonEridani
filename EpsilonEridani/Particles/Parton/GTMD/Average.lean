@@ -52,10 +52,10 @@ transverse circle average `circleAverageTransverse` of
   `TMD.Regularity`.
 * `tmdAssumptions_azimuthalAverage`: the azimuthal average of a `VectorTmd.Assumptions` TMD
   satisfies `TMD.Assumptions`, so it can be used with every consumer that takes one.
-* `integrateTransverse_azimuthalAverage`: integrating the azimuthal average against the
-  transverse measure `2 π k_T dk_T` up to `ktMax` is the Lebesgue integral of the vector-argument
-  TMD over the disc `‖kT‖ ≤ ktMax`, so the Jacobian `2 π k_T` of `TMD.integrateTransverse` is
-  exactly the circle measure and nothing is lost on the way to the collinear density.
+* `integrateTransverse_azimuthalAverage`: for a slice integrable on the disc `‖kT‖ ≤ ktMax`,
+  integrating the azimuthal average against the transverse measure `2 π k_T dk_T` up to `ktMax`
+  is the Lebesgue integral of the vector-argument TMD over that disc, so the Jacobian `2 π k_T`
+  of `TMD.integrateTransverse` is exactly the circle measure.
 
 ## References
 

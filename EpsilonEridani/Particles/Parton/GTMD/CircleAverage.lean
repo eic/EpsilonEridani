@@ -45,8 +45,8 @@ Mathlib's circle average, with no parton-physics content.
 * `stronglyMeasurable_circleAverageTransverse`: the average of a strongly
   measurable function is strongly measurable in the radius; the transport of
   `MeasureTheory.StronglyMeasurable.circleAverage`.
-* `setIntegral_closedBall_eq_integral_circleAverageTransverse`: the integral of a function over
-  the disc `‖w‖ ≤ R` of the transverse plane, with Lebesgue measure, is
+* `setIntegral_closedBall_eq_integral_circleAverageTransverse`: the integral of a function
+  integrable on the disc `‖w‖ ≤ R` of the transverse plane, with Lebesgue measure, is
   `∫_{0 ≤ r ≤ R} 2 π r · circleAverageTransverse g r`; the transport of
   `MeasureTheory.IntegrableOn.setIntegral_closedBall_eq_integral_circleAverage`.
 -/
