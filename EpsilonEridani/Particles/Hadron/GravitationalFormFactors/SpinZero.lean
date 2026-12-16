@@ -19,9 +19,9 @@ between states of a spin-zero target is written with three gravitational form fa
 
 with `P = (p + p') / 2`, `Δ = p' - p`, `Δ² = t = -Q²`. This file states the decomposition, shows
 that it determines the form factors, and proves the two statements that do not depend on what
-the operator is: the total tensor is conserved exactly when the `Cbar` terms of the parts cancel,
-and it has the forward matrix element `2 p^μ p^ν` exactly when the `A` form factors of the parts
-sum to one and their `Cbar` form factors to zero.
+the operator is: the total tensor is conserved exactly when the `Cbar` terms of the parts cancel
+at every `Q² ≠ 0`, and it has the forward matrix element `2 p^μ p^ν` exactly when the `A` form
+factors of the parts sum to one and their `Cbar` form factors to zero.
 
 A rank-two tensor is a bilinear form on `Lorentz.Vector d`, the tensor `X^{μν}` being read as
 `(v, w) ↦ X^{μν} v_μ w_ν`, with the indices of `v` and `w` lowered by the Minkowski metric; so
@@ -55,19 +55,28 @@ A rank-two tensor is a bilinear form on `Lorentz.Vector d`, the tensor `X^{μν}
   `a : ι` and of `Q² ≥ 0`. The non-conserved term `gffCbar` is a field for every part.
 * `SpinZero.HasFormFactors Θ F` says that the family `Θ a K` of matrix elements of the part `a`
   over the elastic transitions `K` of the target is the decomposition above with the values of
-  `F` at `Q² = K.Q2`. As for the electromagnetic form factor of
+  `F` at `Q² = K.Q2`, and that the form factors of every part are continuous in `Q²`. As for the
+  electromagnetic form factor of
   `EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.SpinZero`, that the coefficients
   depend on the transition only through `Q²`, and that the three structures exhaust what
   covariance, hermiticity and time reversal allow, are assumed by this predicate and not proved
-  here.
+  here; so is the continuity, which is what makes the form factors of a family unique.
 * Uniqueness: two form-factor data of one family have the same `gffA` and `gffCbar`
   (`SpinZero.HasFormFactors.gffA_eq`, `SpinZero.HasFormFactors.gffCbar_eq`) and the same
   `gffC` at every `Q² ≠ 0` (`SpinZero.HasFormFactors.gffC_eq_of_ne_zero`). The value of `gffC`
-  at `Q² = 0`, which is the `D`-term up to a factor four, is not seen by any matrix element and is
-  fixed by continuity (`SpinZero.HasFormFactors.eq_of_continuous`).
+  at `Q² = 0`, the `D`-term, is not seen by any matrix element; the continuity that
+  `HasFormFactors` assumes fixes it, so a family has at most one set of form factors
+  (`SpinZero.HasFormFactors.eq`). The `D`-term of the part is `gffC a 0` in this normalisation:
+  the spin-half decomposition writes the same operator matrix element with the structure
+  `gff_C (Δ^μ Δ^ν - g^{μν} Δ²) / M` between spinors, and the spin-independent projection of that
+  bilinear is `2 M`, so its `gff_C` is one fourth of the spin-zero `gffC` and its `D`-term
+  `4 gff_C 0` the same number as `gffC a 0`.
 * Conservation: the sum over a set of parts is conserved at every transition exactly when the
   `gffCbar` of those parts sum to zero at every `Q² ≠ 0`
-  (`SpinZero.HasFormFactors.forall_sum_apply_delta_left_eq_zero_iff`). For a single part this
+  (`SpinZero.HasFormFactors.forall_sum_apply_delta_left_eq_zero_iff`); at `Q² = 0` the
+  contraction with `Δ` is vacuous, and the cancellation of the `gffCbar` there follows from the
+  momentum sum rule (`SpinZero.HasFormFactors.forall_sum_apply_eq_of_p_eq_pPrime_iff`) or from
+  the continuity of the form factors. For a single part this
   says that a conserved part has only the two form factors `gffA`, `gffC`; for all parts it is
   the cancellation `Σ_a Cbar_a = 0` that the conserved total tensor requires.
 * Normalisation: with states normalised as `⟨p'|p⟩ = 2 E (2π)³ δ³(p' - p)`, the four-momentum
@@ -203,7 +212,7 @@ theorem formFactorTensor_apply_avgMomentum_self (A C Cbar : ℝ) :
 `C`. -/
 theorem formFactorTensor_eq_of_Q2_eq_zero (hK : K.Q2 = 0) (A C C' Cbar : ℝ) :
     formFactorTensor K A C Cbar = formFactorTensor K A C' Cbar := by
-  have hΔ : K.delta = 0 := by rw [delta_def, (K.Q2_eq_zero_iff.mp hK), sub_self]
+  have hΔ : K.delta = 0 := K.delta_eq_zero_iff.mpr (K.Q2_eq_zero_iff.mp hK)
   ext v w
   simp [formFactorTensor_apply, hΔ, tMom_eq_neg_Q2, hK]
 
@@ -267,9 +276,8 @@ theorem formFactorTensor_apply_of_p_eq_pPrime (h : K.p = K.pPrime) (A C Cbar : �
     (v w : Vector d) :
     formFactorTensor K A C Cbar v w =
       2 * A * (⟪K.p, v⟫ₘ * ⟪K.p, w⟫ₘ) + 2 * T.mass ^ 2 * Cbar * ⟪v, w⟫ₘ := by
-  have hP : K.avgMomentum = K.p := by
-    rw [avgMomentum_def, ← h, ← two_smul ℝ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-  have hΔ : K.delta = 0 := by rw [delta_def, h, sub_self]
+  have hP : K.avgMomentum = K.p := K.avgMomentum_eq_p_of_p_eq_pPrime h
+  have hΔ : K.delta = 0 := K.delta_eq_zero_iff.mpr h
   simp [formFactorTensor_apply, hP, hΔ, tMom_def]
 
 end Transition
@@ -283,7 +291,9 @@ term `gffCbar a`. -/
 structure FormFactors (ι : Type*) where
   /-- The momentum form factor `A_a(Q²)`. -/
   gffA : ι → ℝ≥0 → ℝ
-  /-- The stress form factor `C_a(Q²)`; the `D`-term of the part is `4 C_a(0)`. -/
+  /-- The stress form factor `C_a(Q²)`. In this normalisation the `D`-term of the part is
+  `C_a(0)` itself, the same number as the spin-half `D`-term `4 gff_C(0)` of the same operator
+  matrix element. -/
   gffC : ι → ℝ≥0 → ℝ
   /-- The non-conserved form factor `Cbar_a(Q²)`, which cancels in the conserved total. -/
   gffCbar : ι → ℝ≥0 → ℝ
@@ -293,27 +303,34 @@ variable {ι : Type*}
 /-- A family `Θ a K` of matrix elements `⟨p'| T_a^{μν} |p⟩` of the parts `a : ι` of the
 energy-momentum tensor between states of the target, indexed by the elastic transitions `K`, has
 the gravitational form factors `F` if at every transition it is the spin-zero decomposition with
-coefficients the values of `F` at `Q² = K.Q2`.
+coefficients the values of `F` at `Q² = K.Q2`, and the form factors of every part are continuous
+functions of `Q²`.
 
-That the coefficients depend on the transition only through `Q²`, and that the three structures
-exhaust the symmetric tensors allowed by covariance, hermiticity and time reversal, are part of
-this assumption and are not derived here. -/
+That the coefficients depend on the transition only through `Q²`, that the three structures
+exhaust the symmetric tensors allowed by covariance, hermiticity and time reversal, and the
+continuity, are part of this assumption and are not derived here. The continuity is what makes
+the form factors unique: it fixes `gffC a 0`, the `D`-term, which no matrix element sees. -/
 def HasFormFactors (Θ : ι → ElasticKinematics T d → BilinForm ℝ (Vector d))
     (F : FormFactors ι) : Prop :=
-  ∀ a K, Θ a K = formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2)
+  (∀ a K, Θ a K = formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2)) ∧
+    ∀ a, Continuous (F.gffA a) ∧ Continuous (F.gffC a) ∧ Continuous (F.gffCbar a)
 
-/-- `HasFormFactors Θ F` unfolds to the decomposition at every part and transition. -/
+/-- `HasFormFactors Θ F` unfolds to the decomposition at every part and transition, and to the
+continuity of the form factors. -/
 theorem hasFormFactors_iff (Θ : ι → ElasticKinematics T d → BilinForm ℝ (Vector d))
     (F : FormFactors ι) :
-    HasFormFactors Θ F ↔ ∀ a K,
-      Θ a K = formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2) :=
+    HasFormFactors Θ F ↔ (∀ a K,
+      Θ a K = formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2)) ∧
+      ∀ a, Continuous (F.gffA a) ∧ Continuous (F.gffC a) ∧ Continuous (F.gffCbar a) :=
   Iff.rfl
 
-/-- Every triple of functions of `Q²` is the set of form factors of the family it defines. -/
-theorem hasFormFactors_formFactorTensor (F : FormFactors ι) :
+/-- Every triple of functions of `Q²`, continuous in each part, is the set of form factors of
+the family it defines. -/
+theorem hasFormFactors_formFactorTensor (F : FormFactors ι)
+    (h : ∀ a, Continuous (F.gffA a) ∧ Continuous (F.gffC a) ∧ Continuous (F.gffCbar a)) :
     HasFormFactors (fun a (K : ElasticKinematics T d) =>
       formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2)) F :=
-  fun _ _ => rfl
+  ⟨fun _ _ => rfl, h⟩
 
 namespace HasFormFactors
 
@@ -324,21 +341,21 @@ factors. -/
 theorem sum_eq (hF : HasFormFactors Θ F) (s : Finset ι) (K : ElasticKinematics T d) :
     ∑ a ∈ s, Θ a K = formFactorTensor K (∑ a ∈ s, F.gffA a K.Q2) (∑ a ∈ s, F.gffC a K.Q2)
       (∑ a ∈ s, F.gffCbar a K.Q2) := by
-  simp only [hF _ K, sum_formFactorTensor]
+  simp only [hF.1 _ K, sum_formFactorTensor]
 
 /-- The coefficients at one transition, read off with the uniqueness theorem. -/
 private theorem eq_of_hasFormFactors (hd : 2 ≤ d) (hF : HasFormFactors Θ F)
     (hF' : HasFormFactors Θ F') (a : ι) (K : ElasticKinematics T d) :
     F.gffA a K.Q2 = F'.gffA a K.Q2 ∧ F.gffCbar a K.Q2 = F'.gffCbar a K.Q2 ∧
       (K.Q2 ≠ 0 → F.gffC a K.Q2 = F'.gffC a K.Q2) :=
-  (formFactorTensor_eq_formFactorTensor_iff K hd).mp ((hF a K).symm.trans (hF' a K))
+  (formFactorTensor_eq_formFactorTensor_iff K hd).mp ((hF.1 a K).symm.trans (hF'.1 a K))
 
 /-- **Uniqueness of `gffA`.** With at least two spatial dimensions, the momentum form factors of
 a family are determined by it at every `Q² ≥ 0`. -/
 theorem gffA_eq (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') :
     F.gffA = F'.gffA := by
   funext a q
-  obtain ⟨K, rfl⟩ := Set.range_eq_univ.mp (ElasticKinematics.range_Q2 (T := T) (by omega : 1 ≤ d)) q
+  obtain ⟨K, rfl⟩ := ElasticKinematics.exists_Q2_eq (T := T) (by omega : 1 ≤ d) q
   exact (eq_of_hasFormFactors hd hF hF' a K).1
 
 /-- **Uniqueness of `gffCbar`.** With at least two spatial dimensions, the non-conserved form
@@ -346,24 +363,24 @@ factors of a family are determined by it at every `Q² ≥ 0`. -/
 theorem gffCbar_eq (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') :
     F.gffCbar = F'.gffCbar := by
   funext a q
-  obtain ⟨K, rfl⟩ := Set.range_eq_univ.mp (ElasticKinematics.range_Q2 (T := T) (by omega : 1 ≤ d)) q
+  obtain ⟨K, rfl⟩ := ElasticKinematics.exists_Q2_eq (T := T) (by omega : 1 ≤ d) q
   exact (eq_of_hasFormFactors hd hF hF' a K).2.1
 
 /-- **Uniqueness of `gffC` off the forward direction.** With at least two spatial dimensions, the
 stress form factors of a family are determined by it at every `Q² ≠ 0`. -/
 theorem gffC_eq_of_ne_zero (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F')
     (a : ι) {q : ℝ≥0} (hq : q ≠ 0) : F.gffC a q = F'.gffC a q := by
-  obtain ⟨K, rfl⟩ := Set.range_eq_univ.mp (ElasticKinematics.range_Q2 (T := T) (by omega : 1 ≤ d)) q
+  obtain ⟨K, rfl⟩ := ElasticKinematics.exists_Q2_eq (T := T) (by omega : 1 ≤ d) q
   exact (eq_of_hasFormFactors hd hF hF' a K).2.2 hq
 
-/-- **Uniqueness of the form factors.** With at least two spatial dimensions, two sets of form
-factors of one family whose stress form factors `gffC` are continuous in `Q²` are equal. The
-continuity fixes `gffC a 0`, the `D`-term up to a factor four, which no matrix element sees
-(`formFactorTensor_eq_of_Q2_eq_zero`). -/
-theorem eq_of_continuous (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F')
-    (hC : ∀ a, Continuous (F.gffC a)) (hC' : ∀ a, Continuous (F'.gffC a)) : F = F' := by
+/-- **Uniqueness of the form factors.** With at least two spatial dimensions, a family has at
+most one set of gravitational form factors: the momentum and non-conserved form factors are
+determined by the matrix elements at every `Q²`, and the stress form factor at `Q² = 0` — the
+`D`-term, which no matrix element sees (`formFactorTensor_eq_of_Q2_eq_zero`) — by the
+continuity that `HasFormFactors` assumes. -/
+theorem eq (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') : F = F' := by
   refine FormFactors.ext (gffA_eq hd hF hF') (funext fun a => ?_) (gffCbar_eq hd hF hF')
-  exact (hC a).ext_on (dense_compl_singleton 0) (hC' a)
+  exact ((hF.2 a).2.1).ext_on (dense_compl_singleton 0) ((hF'.2 a).2.1)
     fun q hq => gffC_eq_of_ne_zero hd hF hF' a hq
 
 /-- **Conservation and the non-conserved form factors.** With at least one spatial dimension, the
@@ -376,12 +393,12 @@ theorem forall_sum_apply_delta_left_eq_zero_iff (hd : 1 ≤ d) (hF : HasFormFact
       ∀ q : ℝ≥0, q ≠ 0 → ∑ a ∈ s, F.gffCbar a q = 0 := by
   simp only [hF.sum_eq s]
   refine ⟨fun h q hq => ?_, fun h K w => ?_⟩
-  · obtain ⟨K, rfl⟩ := Set.range_eq_univ.mp (ElasticKinematics.range_Q2 (T := T) hd) q
+  · obtain ⟨K, rfl⟩ := ElasticKinematics.exists_Q2_eq (T := T) hd q
     exact (forall_formFactorTensor_apply_delta_left_eq_zero_iff K
       (fun hK => hq (K.Q2_eq_zero_iff.mpr hK)) _ _ _).mp (h K)
   · rw [formFactorTensor_apply_delta_left]
     by_cases hK : K.Q2 = 0
-    · simp [delta_def, K.Q2_eq_zero_iff.mp hK]
+    · simp [K.delta_eq_zero_iff.mpr (K.Q2_eq_zero_iff.mp hK)]
     · rw [h _ hK, mul_zero, zero_mul]
 
 /-- **The momentum sum rule.** With at least one spatial dimension, the sum of the matrix elements
@@ -408,16 +425,10 @@ theorem forall_sum_apply_eq_of_p_eq_pPrime_iff (hd : 1 ≤ d) (hF : HasFormFacto
       formFactorTensor_eq_formFactorTensor_iff_of_spectator K hPe hΔe he.ne, ne_eq,
       not_true_eq_false, IsEmpty.forall_iff, and_true]
   refine ⟨fun h => ?_, fun h K hK => (key K hK).mpr h⟩
-  -- a forward transition: both momenta equal to the incoming momentum of any transition
-  let K₀ : ElasticKinematics T d := Classical.arbitrary _
-  let K : ElasticKinematics T d :=
-    { p := K₀.p
-      pPrime := K₀.p
-      minkowskiProduct_p_self := K₀.minkowskiProduct_p_self
-      minkowskiProduct_pPrime_self := K₀.minkowskiProduct_p_self
-      timeComponent_p_pos := K₀.timeComponent_p_pos
-      timeComponent_pPrime_pos := K₀.timeComponent_p_pos }
-  exact (key K rfl).mp (h K rfl)
+  -- a forward transition exists: `Q² = 0` is attained, and there `p = p'`
+  obtain ⟨K, hK⟩ := ElasticKinematics.exists_Q2_eq (T := T) hd 0
+  have hpp : K.p = K.pPrime := K.Q2_eq_zero_iff.mp hK
+  exact (key K hpp).mp (h K hpp)
 
 end HasFormFactors
 

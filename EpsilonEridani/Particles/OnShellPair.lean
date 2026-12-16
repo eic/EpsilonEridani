@@ -32,7 +32,9 @@ cannot reorient a pairing.
 The spatial part of `P` is the average of those of `p` and `p'` (`spatialPart_avgMomentum_eq`),
 and under a Lorentz transformation `Λ` of the pair, `P`, `Δ` and `t` transform accordingly:
 `P` and `Δ` are carried by `Λ` (`avgMomentum_eq_of_smul`, `delta_eq_of_smul`) and `t` is invariant
-(`tMom_eq_of_smul`).
+(`tMom_eq_of_smul`). The transfer vanishes exactly in the forward direction `p = p'`
+(`delta_eq_zero_iff`), where the average momentum is the momentum itself
+(`avgMomentum_eq_p_of_p_eq_pPrime`).
 
 ## References
 
@@ -83,6 +85,16 @@ lemma delta_def : K.delta = K.pPrime - K.p := (rfl)
 def tMom : ℝ := ⟪K.delta, K.delta⟫ₘ
 
 lemma tMom_def : K.tMom = ⟪K.delta, K.delta⟫ₘ := (rfl)
+
+/-- The momentum transfer vanishes exactly in the forward direction `p = p'`. -/
+lemma delta_eq_zero_iff : K.delta = 0 ↔ K.p = K.pPrime := by
+  rw [delta_def, sub_eq_zero]
+  exact eq_comm
+
+/-- In the forward direction `p = p'` the average momentum is the momentum itself, `P = p`. -/
+lemma avgMomentum_eq_p_of_p_eq_pPrime (h : K.p = K.pPrime) : K.avgMomentum = K.p := by
+  rw [avgMomentum_def, ← h]
+  module
 
 /-- The invariant square of the momentum transfer is `t`, `Δ² = t`. -/
 @[simp]

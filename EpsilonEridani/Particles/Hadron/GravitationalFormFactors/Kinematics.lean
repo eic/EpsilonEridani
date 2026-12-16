@@ -279,6 +279,11 @@ theorem range_Q2 (hd : 1 ≤ d) : range (Q2 : ElasticKinematics T d → ℝ≥0)
     simp only [hmink, inner_neg_left, inner_neg_right, neg_neg, hs]
     ring
 
+/-- With at least one spatial dimension, every `Q² ≥ 0` is the momentum transfer of some
+elastic transition of `T`. -/
+theorem exists_Q2_eq (hd : 1 ≤ d) (q : ℝ≥0) : ∃ K : ElasticKinematics T d, K.Q2 = q :=
+  Set.range_eq_univ.mp (range_Q2 (T := T) hd) q
+
 /-! ### Spectators -/
 
 /-- A non-zero vector Minkowski-orthogonal to the average momentum is space-like, since the
@@ -305,7 +310,7 @@ theorem exists_spectator_of_p_eq_pPrime (hd : 1 ≤ d) (h : K.p = K.pPrime) :
   obtain ⟨e, he, h'⟩ :=
     exists_ne_zero_forall_minkowskiProduct_eq_zero (by omega) ![K.avgMomentum]
   have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simpa using h' 0
-  exact ⟨e, hP, by simp [delta_def, h],
+  exact ⟨e, hP, by simp [K.delta_eq_zero_iff.mpr h],
     K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩
 
 /-! ### Lorentz invariance of the momentum transfer -/

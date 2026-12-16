@@ -9,10 +9,11 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.Dimension.FinrankExtensions
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Extensions of the Minkowski product on Lorentz vectors
@@ -87,7 +88,8 @@ declaration order, the file contains:
   light-cone momentum fractions, such as the minimal momentum transfer of off-forward parton
   kinematics;
 * the existence of a non-zero vector Minkowski-orthogonal to each of fewer than `d + 1` given
-  vectors (`exists_ne_zero_forall_minkowskiProduct_eq_zero`), by counting dimensions;
+  vectors (`exists_ne_zero_forall_minkowskiProduct_eq_zero`), the Minkowski instance of the
+  dimension count `LinearMap.exists_ne_zero_forall_apply_eq_zero`;
 * in at least two spatial dimensions, the existence of two vectors on the mass shell with
   prescribed energies above the mass and a prescribed angle between their spatial parts
   (`exists_massShell_pair_angle_eq`);
@@ -351,19 +353,6 @@ lemma minkowskiProduct_self_nonpos_of_causal_of_orthogonal {d : ℕ} (w : Vector
   -- by `(n⁰)² > 0` gives `(w⁰)² ≤ ⟪t, t⟫`
   nlinarith [mul_le_mul_of_nonneg_right hn hw]
 
-/-- Fewer than `d + 1` vectors in `d + 1`-dimensional Minkowski space have a common non-zero
-Minkowski-orthogonal vector. -/
-lemma exists_ne_zero_forall_minkowskiProduct_eq_zero {d n : ℕ} (hn : n < d + 1)
-    (a : Fin n → Vector d) : ∃ e : Vector d, e ≠ 0 ∧ ∀ i, ⟪a i, e⟫ₘ = 0 := by
-  let f : Vector d →ₗ[ℝ] Fin n → ℝ := LinearMap.pi fun i => (minkowskiProduct (a i)).toLinearMap
-  have hrank : Module.finrank ℝ (Fin n → ℝ) < Module.finrank ℝ (Vector d) := by
-    rw [Module.finrank_fin_fun, Module.finrank_eq_card_basis basis, Fintype.card_sum,
-      Fintype.card_fin, Fintype.card_fin, add_comm]
-    exact hn
-  obtain ⟨e, he, he0⟩ := (Submodule.ne_bot_iff _).mp (LinearMap.ker_ne_bot_of_finrank_lt hrank)
-  have hfe : f e = 0 := he
-  exact ⟨e, he0, fun i => by simpa [f] using congrFun hfe i⟩
-
 end Vector
 end Lorentz
 
@@ -371,6 +360,20 @@ namespace EpsilonEridani
 
 open Real InnerProductGeometry Lorentz.Vector
 open scoped InnerProductSpace Lorentz.Vector
+
+/-- Fewer than `d + 1` vectors in `d + 1`-dimensional Minkowski space have a common non-zero
+Minkowski-orthogonal vector: the Minkowski products with the given vectors are fewer linear
+functionals than the dimension of the space
+(`LinearMap.exists_ne_zero_forall_apply_eq_zero`). With two spatial dimensions
+this supplies the *spectator* of every elastic transition
+(`ElasticKinematics.exists_spectator`). -/
+theorem exists_ne_zero_forall_minkowskiProduct_eq_zero {d n : ℕ} (hn : n < d + 1)
+    (a : Fin n → Lorentz.Vector d) : ∃ e : Lorentz.Vector d, e ≠ 0 ∧ ∀ i, ⟪a i, e⟫ₘ = 0 := by
+  obtain ⟨e, he, hfe⟩ := LinearMap.exists_ne_zero_forall_apply_eq_zero
+    (fun i => (minkowskiProduct (a i)).toLinearMap) (by
+      rw [Module.finrank_eq_card_basis basis, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
+      omega)
+  exact ⟨e, he, fun i => hfe i⟩
 
 /-- In at least two spatial dimensions, for energies `E`, `E'` above `|m|` and an angle
 `θ ∈ [0, π]`, there are two vectors on the mass shell `⟪p, p⟫ₘ = m²` with time components `E` and
