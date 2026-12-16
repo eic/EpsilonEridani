@@ -60,15 +60,20 @@ A rank-two tensor is a bilinear form on `Lorentz.Vector d`, the tensor `X^{μν}
   `EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.SpinZero`, that the coefficients
   depend on the transition only through `Q²`, and that the three structures exhaust what
   covariance, hermiticity and time reversal allow, are assumed by this predicate and not proved
-  here; so is the continuity, which is what makes the form factors of a family unique.
+  here; so is the continuity, which is what makes the form factors of a family unique. The two
+  parts are recovered by `SpinZero.HasFormFactors.apply_eq` and
+  `SpinZero.HasFormFactors.continuous_gffA`, `continuous_gffC`, `continuous_gffCbar`, and a
+  predicate is built from them by `SpinZero.hasFormFactors_formFactorTensor`.
 * Uniqueness: two form-factor data of one family have the same `gffA` and `gffCbar`
   (`SpinZero.HasFormFactors.gffA_eq`, `SpinZero.HasFormFactors.gffCbar_eq`) and the same
   `gffC` at every `Q² ≠ 0` (`SpinZero.HasFormFactors.gffC_eq_of_ne_zero`). The value of `gffC`
   at `Q² = 0`, the `D`-term, is not seen by any matrix element; the continuity that
   `HasFormFactors` assumes fixes it, so a family has at most one set of form factors
-  (`SpinZero.HasFormFactors.eq`). The structures are normalised so that the `D`-term of the
-  part is `gffC a 0`, matching the convention `D = 4 gff_C(0)` of the spin-half decomposition;
-  the relation to the spin-half structures is not proved here.
+  (`SpinZero.HasFormFactors.eq`). With the structure `(Δ^μ Δ^ν - g^{μν} Δ²) / 2` the `D`-term
+  of the part is `gffC a 0` itself, not `4 * gffC a 0`. For the same `D` this `gffC` is four
+  times the spin-half `gff_C`, whose `D`-term is `4 * gff_C 0`, so that spin-half formula is not
+  to be applied to the spin-zero `gffC`. The relation to the spin-half structures is not proved
+  here.
 * Conservation: the sum over a set of parts is conserved at every transition exactly when the
   `gffCbar` of those parts sum to zero at every `Q²`
   (`SpinZero.HasFormFactors.forall_sum_apply_delta_left_eq_zero_iff`). The matrix elements force
@@ -288,9 +293,10 @@ term `gffCbar a`. -/
 structure FormFactors (ι : Type*) where
   /-- The momentum form factor `A_a(Q²)`. -/
   gffA : ι → ℝ≥0 → ℝ
-  /-- The stress form factor `C_a(Q²)`, normalised so that the `D`-term of the part is `C_a(0)`
-  itself, matching the convention `D = 4 gff_C(0)` of the spin-half decomposition; the relation
-  to the spin-half structures is not proved here. -/
+  /-- The stress form factor `C_a(Q²)`. With the structure `(Δ^μ Δ^ν - g^{μν} Δ²) / 2` the
+  `D`-term of the part is `C_a(0)` itself, not `4 C_a(0)`: for the same `D` this `gffC` is four
+  times the spin-half `gff_C`, whose `D`-term is `4 * gff_C 0`, so that spin-half formula is not
+  to be applied here. The relation to the spin-half structures is not proved here. -/
   gffC : ι → ℝ≥0 → ℝ
   /-- The non-conserved form factor `Cbar_a(Q²)`, which cancels in the conserved total. -/
   gffCbar : ι → ℝ≥0 → ℝ
@@ -333,19 +339,38 @@ namespace HasFormFactors
 
 variable {Θ : ι → ElasticKinematics T d → BilinForm ℝ (Vector d)} {F F' : FormFactors ι}
 
+/-- The matrix element of a part at a transition is the decomposition with the values of the form
+factors at its `Q²`. -/
+theorem apply_eq (hF : HasFormFactors Θ F) (a : ι) (K : ElasticKinematics T d) :
+    Θ a K = formFactorTensor K (F.gffA a K.Q2) (F.gffC a K.Q2) (F.gffCbar a K.Q2) :=
+  hF.1 a K
+
+/-- The momentum form factor of every part is continuous in `Q²`. -/
+theorem continuous_gffA (hF : HasFormFactors Θ F) (a : ι) : Continuous (F.gffA a) :=
+  (hF.2 a).1
+
+/-- The stress form factor of every part is continuous in `Q²`. -/
+theorem continuous_gffC (hF : HasFormFactors Θ F) (a : ι) : Continuous (F.gffC a) :=
+  (hF.2 a).2.1
+
+/-- The non-conserved form factor of every part is continuous in `Q²`. -/
+theorem continuous_gffCbar (hF : HasFormFactors Θ F) (a : ι) : Continuous (F.gffCbar a) :=
+  (hF.2 a).2.2
+
 /-- The sum of the matrix elements over a set of parts is the decomposition with the summed form
 factors. -/
 theorem sum_eq (hF : HasFormFactors Θ F) (s : Finset ι) (K : ElasticKinematics T d) :
     ∑ a ∈ s, Θ a K = formFactorTensor K (∑ a ∈ s, F.gffA a K.Q2) (∑ a ∈ s, F.gffC a K.Q2)
       (∑ a ∈ s, F.gffCbar a K.Q2) := by
-  simp only [hF.1 _ K, sum_formFactorTensor]
+  simp only [hF.apply_eq _ K, sum_formFactorTensor]
 
 /-- The coefficients at one transition, read off with the uniqueness theorem. -/
 private theorem eq_of_hasFormFactors (hd : 2 ≤ d) (hF : HasFormFactors Θ F)
     (hF' : HasFormFactors Θ F') (a : ι) (K : ElasticKinematics T d) :
     F.gffA a K.Q2 = F'.gffA a K.Q2 ∧ F.gffCbar a K.Q2 = F'.gffCbar a K.Q2 ∧
       (K.Q2 ≠ 0 → F.gffC a K.Q2 = F'.gffC a K.Q2) :=
-  (formFactorTensor_eq_formFactorTensor_iff K hd).mp ((hF.1 a K).symm.trans (hF'.1 a K))
+  (formFactorTensor_eq_formFactorTensor_iff K hd).mp
+    ((hF.apply_eq a K).symm.trans (hF'.apply_eq a K))
 
 /-- **Uniqueness of `gffA`.** With at least two spatial dimensions, the momentum form factors of
 a family are determined by it at every `Q² ≥ 0`. -/
@@ -377,7 +402,7 @@ determined by the matrix elements at every `Q²`, and the stress form factor at 
 continuity that `HasFormFactors` assumes. -/
 theorem eq (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') : F = F' := by
   refine FormFactors.ext (gffA_eq hd hF hF') (funext fun a => ?_) (gffCbar_eq hd hF hF')
-  exact ((hF.2 a).2.1).ext_on (dense_compl_singleton 0) ((hF'.2 a).2.1)
+  exact (hF.continuous_gffC a).ext_on (dense_compl_singleton 0) (hF'.continuous_gffC a)
     fun q hq => gffC_eq_of_ne_zero hd hF hF' a hq
 
 /-- **Conservation and the non-conserved form factors.** With at least one spatial dimension, the
@@ -399,7 +424,7 @@ theorem forall_sum_apply_delta_left_eq_zero_iff (hd : 1 ≤ d) (hF : HasFormFact
         (fun hK => hq (K.Q2_eq_zero_iff.mpr hK)) _ _ _).mp (h K)
     -- extends to `Q² = 0` by continuity, `{0}ᶜ` being dense
     have hcont : Continuous fun q => ∑ a ∈ s, F.gffCbar a q :=
-      continuous_finsetSum s fun a _ => (hF.2 a).2.2
+      continuous_finsetSum s fun a _ => hF.continuous_gffCbar a
     exact congrFun (hcont.ext_on (dense_compl_singleton 0) continuous_const hne)
   · rw [formFactorTensor_apply_delta_left, h, mul_zero, zero_mul]
 
