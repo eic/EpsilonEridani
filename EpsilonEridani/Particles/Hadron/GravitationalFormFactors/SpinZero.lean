@@ -61,9 +61,11 @@ A rank-two tensor is a bilinear form on `Lorentz.Vector d`, the tensor `X^{μν}
   `EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.SpinZero`, that the coefficients
   depend on the transition only through `Q²` is assumed; unlike there, where the single structure
   is proved, that the three structures exhaust what covariance, hermiticity and time reversal
-  allow is also assumed here and not proved, and so is the continuity, which with at least two
-  spatial dimensions is what makes the form factors of a family unique. `gffA` is not assumed
-  continuous: the matrix elements fix it at every `Q²`. The parts are recovered by
+  allow is also assumed here and not proved, and so is the continuity. The matrix elements fix
+  `gffA` and `gffCbar` at every `Q²` and `gffC` at every `Q² ≠ 0`; with at least two spatial
+  dimensions the continuity of `gffC` is what makes the form factors of a family unique, while
+  the continuity of `gffCbar` is what the conservation criterion below needs at `Q² = 0`.
+  `gffA` is not assumed continuous. The parts are recovered by
   `SpinZero.HasFormFactors.twiceSpin_eq_zero`, `SpinZero.HasFormFactors.apply_eq`,
   `SpinZero.HasFormFactors.continuous_gffC` and `continuous_gffCbar`, and a
   predicate is built from them by `SpinZero.hasFormFactors_formFactorTensor`.
@@ -71,9 +73,9 @@ A rank-two tensor is a bilinear form on `Lorentz.Vector d`, the tensor `X^{μν}
   same `gffA` and `gffCbar`
   (`SpinZero.HasFormFactors.gffA_eq`, `SpinZero.HasFormFactors.gffCbar_eq`) and the same
   `gffC` at every `Q² ≠ 0` (`SpinZero.HasFormFactors.gffC_eq_of_ne_zero`). The value of `gffC`
-  at `Q² = 0`, the `D`-term, is not seen by any matrix element; the continuity that
+  at `Q² = 0`, the `D`-term, is not seen by any matrix element; the continuity of `gffC` that
   `HasFormFactors` assumes fixes it, so a family has at most one set of form factors
-  (`SpinZero.HasFormFactors.eq`). With the structure `(Δ^μ Δ^ν - g^{μν} Δ²) / 2` the `D`-term
+  (`SpinZero.HasFormFactors.unique`). With the structure `(Δ^μ Δ^ν - g^{μν} Δ²) / 2` the `D`-term
   of the part is `gffC a 0` itself, not `4 * gffC a 0`. For the same `D` this `gffC` is four
   times the spin-half form factor `C` of the structure `C (Δ^μ Δ^ν - g^{μν} Δ²) / M` between
   Dirac spinors, whose `D`-term is `4 C(0)`, so that spin-half formula is not to be applied to
@@ -319,10 +321,13 @@ functions of `Q²`.
 
 That the coefficients depend on the transition only through `Q²`, that the three structures
 exhaust the symmetric tensors allowed by covariance, hermiticity and time reversal, and the
-continuity, are part of this assumption and are not derived here. With at least two spatial
-dimensions, the continuity is what makes the form factors unique: it fixes `gffC a 0`, the
-`D`-term, which no matrix element sees. `gffA` is not assumed continuous, since the matrix
-elements fix it at every `Q²`. -/
+continuity, are part of this assumption and are not derived here. The matrix elements fix
+`gffA` and `gffCbar` at every `Q²` and `gffC` at every `Q² ≠ 0`. With at least two spatial
+dimensions, the continuity of `gffC` is what makes the form factors unique: it fixes `gffC a 0`,
+the `D`-term, which no matrix element sees. The continuity of `gffCbar` is assumed only so that
+conservation forces `Σ_a gffCbar a 0 = 0`
+(`HasFormFactors.forall_sum_apply_delta_left_eq_zero_iff`), where the contraction with `Δ` is
+vacuous. `gffA` is not assumed continuous. -/
 def HasFormFactors (Θ : ι → ElasticKinematics T d → BilinForm ℝ (Vector d))
     (F : FormFactors ι) : Prop :=
   T.twiceSpin = 0 ∧
@@ -410,8 +415,8 @@ theorem gffC_eq_of_ne_zero (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasF
 most one set of gravitational form factors: the momentum and non-conserved form factors are
 determined by the matrix elements at every `Q²`, and the stress form factor at `Q² = 0` — the
 `D`-term, which no matrix element sees (`formFactorTensor_eq_of_Q2_eq_zero`) — by the
-continuity that `HasFormFactors` assumes. -/
-theorem eq (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') : F = F' := by
+continuity of `gffC` that `HasFormFactors` assumes. -/
+theorem unique (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') : F = F' := by
   refine FormFactors.ext (gffA_eq hd hF hF') (funext fun a => ?_) (gffCbar_eq hd hF hF')
   exact (hF.continuous_gffC a).ext_on (dense_compl_singleton 0) (hF'.continuous_gffC a)
     fun q hq => gffC_eq_of_ne_zero hd hF hF' a hq
@@ -420,8 +425,8 @@ theorem eq (hd : 2 ≤ d) (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F'
 sum of the matrix elements over a set of parts is conserved at every transition,
 `Δ_μ Σ_a ⟨p'| T_a^{μν} |p⟩ = 0`, exactly when the non-conserved form factors of those parts sum
 to zero at every `Q²`. The matrix elements force the cancellation at every `Q² ≠ 0`; at
-`Q² = 0`, where the contraction with `Δ` is vacuous, it follows from the continuity of the form
-factors that `HasFormFactors` assumes. -/
+`Q² = 0`, where the contraction with `Δ` is vacuous, it follows from the continuity of
+`gffCbar` that `HasFormFactors` assumes. -/
 theorem forall_sum_apply_delta_left_eq_zero_iff (hd : 1 ≤ d) (hF : HasFormFactors Θ F)
     (s : Finset ι) :
     (∀ (K : ElasticKinematics T d) w, (∑ a ∈ s, Θ a K) K.delta w = 0) ↔
