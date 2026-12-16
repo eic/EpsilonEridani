@@ -42,7 +42,7 @@ statement about a boundary. This file proves:
   (`tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain`). So the null point lies
   on the frontier and is approached from inside the domain along `v - t v⁰ e₀`: a value there can
   only be defined as a limit from inside the domain, and the uniqueness theorem, which speaks
-  about points of the domain, does not determine it.
+  about points of the domain, does not assign it a value.
 * **Uniqueness on the slit domain.** For `d ≥ 1`, two functions holomorphic on `slitDomain d`
   that agree at the continuation of every nonzero Euclidean separation agree on all of it
   (`eqOn_slitDomain_of_eq_continuation`).
