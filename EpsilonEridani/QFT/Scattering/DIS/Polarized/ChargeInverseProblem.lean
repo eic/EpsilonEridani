@@ -163,16 +163,28 @@ def axialChargeKernelVector : Fin 3 → ℝ :=
 theorem axialChargeKernelVector_def : axialChargeKernelVector = ![1, 0, -4] :=
   (rfl)
 
+/-- The singlet component of the kernel direction. -/
+@[simp]
+theorem axialChargeKernelVector_zero : axialChargeKernelVector 0 = 1 := (rfl)
+
+/-- The isovector component of the kernel direction. -/
+@[simp]
+theorem axialChargeKernelVector_one : axialChargeKernelVector 1 = 0 := (rfl)
+
+/-- The octet component of the kernel direction. -/
+@[simp]
+theorem axialChargeKernelVector_two : axialChargeKernelVector 2 = -4 := (rfl)
+
 /-- The kernel direction is a nonzero vector. -/
 theorem axialChargeKernelVector_ne_zero : axialChargeKernelVector ≠ 0 := fun h => by
-  simpa [axialChargeKernelVector_def] using congrFun h 0
+  simpa using congrFun h 0
 
 /-- The kernel direction is invisible to both first moments. -/
 @[simp]
 theorem axialChargeMomentMap_axialChargeKernelVector :
     axialChargeMomentMap axialChargeKernelVector = 0 := by
   ext i
-  fin_cases i <;> norm_num [axialChargeKernelVector_def]
+  fin_cases i <;> norm_num
 
 /-- A charge triple is invisible to both first moments exactly when its isovector component
 vanishes and its octet component is `−4` times its singlet component. -/
@@ -192,9 +204,9 @@ theorem ker_axialChargeMomentMap : axialChargeMomentMap.ker = ℝ ∙ axialCharg
   · rintro ⟨h1, h2⟩
     refine ⟨c 0, ?_⟩
     ext i
-    fin_cases i <;> simp [axialChargeKernelVector_def, h1, h2, mul_comm]
+    fin_cases i <;> simp [h1, h2, mul_comm]
   · rintro ⟨t, rfl⟩
-    simp [axialChargeKernelVector_def, mul_comm]
+    simp [mul_comm]
 
 /-- The kernel of the charge-to-moment map is one-dimensional. -/
 theorem finrank_ker_axialChargeMomentMap : finrank ℝ axialChargeMomentMap.ker = 1 := by
@@ -256,14 +268,14 @@ three charges. -/
 theorem ker_axialChargeMomentMap_inf_ker_proj_two_eq_bot :
     axialChargeMomentMap.ker ⊓ LinearMap.ker (LinearMap.proj 2 : (Fin 3 → ℝ) →ₗ[ℝ] ℝ) = ⊥ := by
   rw [ker_axialChargeMomentMap_inf_ker_eq_bot_iff]
-  norm_num [axialChargeKernelVector_def]
+  norm_num
 
 /-- The isovector charge `a₃` does not resolve the ambiguity: it is already fixed by the two
 first moments. -/
 theorem ker_axialChargeMomentMap_inf_ker_proj_one_ne_bot :
     axialChargeMomentMap.ker ⊓ LinearMap.ker (LinearMap.proj 1 : (Fin 3 → ℝ) →ₗ[ℝ] ℝ) ≠ ⊥ := by
   rw [Ne, ker_axialChargeMomentMap_inf_ker_eq_bot_iff]
-  simp [axialChargeKernelVector_def]
+  simp
 
 /-! ### Charge records with the same moments -/
 
