@@ -39,10 +39,10 @@ statement about a boundary. This file proves:
   `slitDomain d` exactly when it is not spacelike (`ofMinkowski_mem_frontier_slitDomain_iff`), so
   every light-like separation does. A nonzero light-like separation `v` is the limit, within
   `slitDomain d`, of the spacelike separations obtained by shrinking its time component
-  (`tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain`). So the null point lies
-  on the frontier and is approached from inside the domain along `v - t v⁰ e₀`: a value there can
-  only be defined as a limit from inside the domain, and the uniqueness theorem, which speaks
-  about points of the domain, does not assign it a value.
+  (`tendsto_ofMinkowski_sub_ofTemporalComponent_mul_timeComponent_nhdsWithin_slitDomain`). So
+  the null point lies on the frontier and is approached from inside the domain along
+  `v - t v⁰ e₀`: a value there can only be defined as a limit from inside the domain, and the
+  uniqueness theorem, which speaks about points of the domain, does not assign it a value.
 * **Uniqueness on the slit domain.** For `d ≥ 1`, two functions holomorphic on `slitDomain d`
   that agree at the continuation of every nonzero Euclidean separation agree on all of it
   (`eqOn_slitDomain_of_eq_continuation`).
@@ -51,8 +51,8 @@ statement about a boundary. This file proves:
 
 Every point of `ComplexSeparation d` is `continuation a + i continuation b` for real Euclidean
 separations `a` and `b` (`exists_continuation_add_I_smul_continuation`), and then
-`-z² = ‖a‖² - ‖b‖² + 2i⟪a, b⟫` (`neg_complexMinkowskiProduct_continuation_add_I_smul_re`,
-`neg_complexMinkowskiProduct_continuation_add_I_smul_im`). Along the segment
+`-z² = ‖a‖² - ‖b‖² + 2i⟪a, b⟫` (`neg_complexMinkowskiProduct_continuation_add_I_smul_self_re`,
+`neg_complexMinkowskiProduct_continuation_add_I_smul_self_im`). Along the segment
 `s ↦ continuation a + i continuation (s b)`, `s ∈ [0, 1]`, the invariant is
 `‖a‖² - s²‖b‖² + 2is⟪a, b⟫`, which stays in the slit plane if it starts there at `s = 1`. So
 every point of the slit domain is joined inside it to the continuation of a nonzero Euclidean
@@ -140,8 +140,8 @@ theorem ofMinkowski_mem_slitDomain_iff {v : Vector d} :
 /-- **A null separation is approached through the slit domain.** Shrinking the time component of
 a nonzero light-like separation `v` gives spacelike separations `v - t v⁰ e₀`, `0 < t < 2`, in the
 slit domain, and these tend to `v` as `t → 0⁺`. -/
-theorem tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain {v : Vector d}
-    (hv : causalCharacter v = .lightLike) (hne : v ≠ 0) :
+theorem tendsto_ofMinkowski_sub_ofTemporalComponent_mul_timeComponent_nhdsWithin_slitDomain
+    {v : Vector d} (hv : causalCharacter v = .lightLike) (hne : v ≠ 0) :
     Tendsto (fun t : ℝ => ofMinkowski (v - ofTemporalComponent (t * v.timeComponent)))
       (𝓝[>] 0) (𝓝[slitDomain d] (ofMinkowski v)) := by
   have hc : Continuous fun t : ℝ => ofMinkowski (v - ofTemporalComponent (t * v.timeComponent)) :=
@@ -150,7 +150,8 @@ theorem tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain {v : V
   · simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
   · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 2 by norm_num)] with t ht
     exact ofMinkowski_mem_slitDomain_iff.2
-      (causalCharacter_sub_ofTemporalComponent_eq_spaceLike_of_lightLike hv hne ht.1 ht.2)
+      (causalCharacter_sub_ofTemporalComponent_mul_timeComponent_eq_spaceLike_of_lightLike hv hne
+        ht.1 ht.2)
 
 /-- **Null separations are boundary points of the slit domain.** A real Minkowski separation lies
 on the frontier of the slit domain exactly when it is not spacelike; in particular every
@@ -167,8 +168,9 @@ private theorem continuation_add_I_smul_continuation_smul_mem_slitDomain
     {a b : EuclideanSeparation d} (h : continuation a + I • continuation b ∈ slitDomain d) {s : ℝ}
     (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
     continuation a + I • continuation (s • b) ∈ slitDomain d := by
-  rw [mem_slitDomain_iff, mem_slitPlane_iff, neg_complexMinkowskiProduct_continuation_add_I_smul_re,
-    neg_complexMinkowskiProduct_continuation_add_I_smul_im] at h ⊢
+  rw [mem_slitDomain_iff, mem_slitPlane_iff,
+    neg_complexMinkowskiProduct_continuation_add_I_smul_self_re,
+    neg_complexMinkowskiProduct_continuation_add_I_smul_self_im] at h ⊢
   rw [norm_smul, Real.norm_of_nonneg hs₀, inner_smul_right]
   by_cases hab : inner ℝ a b = 0
   · have h' := h.resolve_right (by simp [hab])

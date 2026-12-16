@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Relativity.Causality.BasicExtensions
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import Physlib.Relativity.Causality.Basic
 /-!
 
@@ -50,11 +51,11 @@ so that the sign of the invariant square is never lost by rereading one as the o
   into minus the Minkowski product, `(continuation x)·(continuation y) = -⟪x, y⟫`. In particular the
   continuation of a nonzero Euclidean vector has strictly negative Minkowski square
   (`complexMinkowskiProduct_continuation_self_re_neg`): it is strictly spacelike.
-* `neg_complexMinkowskiProduct_continuation_add_smul`: the invariant of
+* `neg_complexMinkowskiProduct_continuation_add_smul_self`: the invariant of
   `continuation a + c continuation b` is `‖a‖² + 2c⟪a, b⟫ + c²‖b‖²`; for `c = i` its real and
   imaginary parts are `‖a‖² - ‖b‖²` and `2⟪a, b⟫`
-  (`neg_complexMinkowskiProduct_continuation_add_I_smul_re`,
-  `neg_complexMinkowskiProduct_continuation_add_I_smul_im`).
+  (`neg_complexMinkowskiProduct_continuation_add_I_smul_self_re`,
+  `neg_complexMinkowskiProduct_continuation_add_I_smul_self_im`).
 * `eq_zero_of_mem_closure_euclideanSection_of_complexMinkowskiProduct_self_eq_zero`: the only
   null vector in the closure of the Euclidean section is the origin.
 * `ofMinkowski_mem_euclideanSection_iff`: the real Minkowski vectors on the Euclidean section are
@@ -121,11 +122,10 @@ theorem isSymm_complexMinkowskiProduct : (complexMinkowskiProduct (d := d)).IsSy
 components. -/
 theorem analyticOnNhd_complexMinkowskiProduct_self :
     AnalyticOnNhd ℂ (fun z : ComplexSeparation d => complexMinkowskiProduct z z) Set.univ := by
-  simp_rw [complexMinkowskiProduct_apply]
   intro z _
-  have h : ∀ μ, AnalyticAt ℂ (fun z : ComplexSeparation d => z μ) z := fun μ =>
-    (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 1 ⊕ Fin d => ℂ) μ).analyticAt z
-  exact ((h _).mul (h _)).sub (Finset.analyticAt_fun_sum _ fun i _ => (h _).mul (h _))
+  simp only [← LinearMap.toContinuousBilinearMap_apply]
+  exact (complexMinkowskiProduct.toContinuousBilinearMap.analyticAt_bilinear (z, z)).comp
+    (f := fun x => (x, x)) (analyticAt_id.prod analyticAt_id)
 
 /-- The Minkowski square `z·z` is continuous in `z`. -/
 theorem continuous_complexMinkowskiProduct_self :
@@ -342,7 +342,8 @@ theorem complexMinkowskiProduct_continuation_self (x : EuclideanSeparation d) :
 
 /-- The invariant `-z·z` of `z = continuation a + c continuation b` is
 `‖a‖² + 2c⟪a, b⟫ + c²‖b‖²`. -/
-theorem neg_complexMinkowskiProduct_continuation_add_smul (a b : EuclideanSeparation d) (c : ℂ) :
+theorem neg_complexMinkowskiProduct_continuation_add_smul_self (a b : EuclideanSeparation d)
+    (c : ℂ) :
     -complexMinkowskiProduct (continuation a + c • continuation b)
         (continuation a + c • continuation b) =
       ((‖a‖ ^ 2 : ℝ) : ℂ) + 2 * c * ((inner ℝ a b : ℝ) : ℂ) + c ^ 2 * ((‖b‖ ^ 2 : ℝ) : ℂ) := by
@@ -352,18 +353,18 @@ theorem neg_complexMinkowskiProduct_continuation_add_smul (a b : EuclideanSepara
 
 /-- The real part of the invariant `-z·z` of `z = continuation a + i continuation b` is
 `‖a‖² - ‖b‖²`. -/
-theorem neg_complexMinkowskiProduct_continuation_add_I_smul_re (a b : EuclideanSeparation d) :
+theorem neg_complexMinkowskiProduct_continuation_add_I_smul_self_re (a b : EuclideanSeparation d) :
     (-complexMinkowskiProduct (continuation a + I • continuation b)
         (continuation a + I • continuation b)).re = ‖a‖ ^ 2 - ‖b‖ ^ 2 := by
-  rw [neg_complexMinkowskiProduct_continuation_add_smul]
+  rw [neg_complexMinkowskiProduct_continuation_add_smul_self]
   simp [-ofReal_pow, sub_eq_add_neg]
 
 /-- The imaginary part of the invariant `-z·z` of `z = continuation a + i continuation b` is
 `2⟪a, b⟫`. -/
-theorem neg_complexMinkowskiProduct_continuation_add_I_smul_im (a b : EuclideanSeparation d) :
+theorem neg_complexMinkowskiProduct_continuation_add_I_smul_self_im (a b : EuclideanSeparation d) :
     (-complexMinkowskiProduct (continuation a + I • continuation b)
         (continuation a + I • continuation b)).im = 2 * inner ℝ a b := by
-  rw [neg_complexMinkowskiProduct_continuation_add_smul]
+  rw [neg_complexMinkowskiProduct_continuation_add_smul_self]
   simp [-ofReal_pow]
 
 /-- **The image of the continuation is strictly spacelike**: the continuation of a nonzero

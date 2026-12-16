@@ -17,8 +17,8 @@ one) gives a spacelike vector. This complements Physlib's `Physlib.Relativity.Ca
 
 ## Main result
 
-* `Lorentz.Vector.causalCharacter_sub_ofTemporalComponent_eq_spaceLike_of_lightLike`: for a
-  nonzero light-like `v` and `0 < t < 2`, the vector `v - t v⁰ e₀` is spacelike.
+* `causalCharacter_sub_ofTemporalComponent_mul_timeComponent_eq_spaceLike_of_lightLike`:
+  for a nonzero light-like `v` and `0 < t < 2`, the vector `v - t v⁰ e₀` is spacelike.
 -/
 
 public section
@@ -31,9 +31,9 @@ variable {d : ℕ}
 /-- Multiplying the time component of a nonzero light-like vector `v` by `1 - t` with
 `0 < t < 2`, a factor of absolute value less than one, gives a spacelike vector: `v - t v⁰ e₀` is
 spacelike. -/
-lemma causalCharacter_sub_ofTemporalComponent_eq_spaceLike_of_lightLike {v : Vector d}
-    (hv : causalCharacter v = CausalCharacter.lightLike) (hne : v ≠ 0) {t : ℝ} (ht₀ : 0 < t)
-    (ht₂ : t < 2) :
+lemma causalCharacter_sub_ofTemporalComponent_mul_timeComponent_eq_spaceLike_of_lightLike
+    {v : Vector d} (hv : causalCharacter v = CausalCharacter.lightLike) (hne : v ≠ 0) {t : ℝ}
+    (ht₀ : 0 < t) (ht₂ : t < 2) :
     causalCharacter (v - ofTemporalComponent (t * v.timeComponent)) =
       CausalCharacter.spaceLike := by
   have h0 := timeComponent_ne_zero_of_ne_spaceLike (by simp [hv]) hne
