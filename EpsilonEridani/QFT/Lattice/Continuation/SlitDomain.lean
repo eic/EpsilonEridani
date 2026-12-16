@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Lattice.Continuation.Uniqueness
 public import EpsilonEridani.Relativity.Causality.LightLikeExtensions
 public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Complex.OpenMapping
 public import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
@@ -26,19 +27,20 @@ statement about a boundary. This file proves:
 
 * `slitDomain d` is open (`isOpen_slitDomain`), and for `d ≥ 1` path-connected
   (`isPathConnected_slitDomain`). For `d = 0` it is the complement of the real line in `ℂ`, which
-  is not connected.
+  is not connected. It is dense (`dense_slitDomain`), so its frontier is its complement
+  (`frontier_slitDomain`).
 * Its Euclidean points are exactly the continuations of nonzero Euclidean separations
   (`continuation_mem_slitDomain_iff`), and its real points are exactly the spacelike Minkowski
   separations (`ofMinkowski_mem_slitDomain_iff`). So it contains everything a Euclidean
   calculation evaluates except the origin, together with every spacelike separation.
 * A function of `-z²` that is holomorphic on the slit plane is holomorphic on `slitDomain d`
   (`analyticOnNhd_slitDomain_of_differentiableOn`).
-* **Null separations are boundary points.** A nonzero light-like separation `v` is not in
-  `slitDomain d` but is the limit, within `slitDomain d`, of the spacelike separations obtained by
-  shrinking its time component
-  (`tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain`).
-  So it lies on the frontier (`ofMinkowski_mem_frontier_slitDomain_of_lightLike`): a value at a
-  null separation is a boundary value, reached as a limit along a path in the domain, and the
+* **Null separations are boundary points.** A real Minkowski separation lies on the frontier of
+  `slitDomain d` exactly when it is not spacelike (`ofMinkowski_mem_frontier_slitDomain_iff`), so
+  every light-like separation does. A nonzero light-like separation `v` is the limit, within
+  `slitDomain d`, of the spacelike separations obtained by shrinking its time component
+  (`tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain`): a value at a null
+  separation is a boundary value, reached as a limit along a path in the domain, and the
   uniqueness theorem, which speaks about points of the domain, does not supply it.
 * **Uniqueness on the slit domain.** For `d ≥ 1`, two functions holomorphic on `slitDomain d`
   that agree at the continuation of every nonzero Euclidean separation agree on all of it
@@ -86,31 +88,34 @@ theorem mem_slitDomain_iff {z : ComplexSeparation d} :
     z ∈ slitDomain d ↔ -complexMinkowskiProduct z z ∈ slitPlane :=
   Iff.rfl
 
-/-- The invariant `-z·z` is a polynomial in the components of `z`. -/
-private theorem neg_complexMinkowskiProduct_self_eq :
-    (fun z : ComplexSeparation d => -complexMinkowskiProduct z z) =
-      fun z => -(z (Sum.inl 0) * z (Sum.inl 0) - ∑ i, z (Sum.inr i) * z (Sum.inr i)) :=
-  funext fun z => by rw [complexMinkowskiProduct_apply]
-
 /-- The slit domain is open. -/
-theorem isOpen_slitDomain : IsOpen (slitDomain d) := by
-  have hc : Continuous fun z : ComplexSeparation d => -complexMinkowskiProduct z z := by
-    rw [neg_complexMinkowskiProduct_self_eq]
-    fun_prop
-  exact isOpen_slitPlane.preimage hc
+theorem isOpen_slitDomain : IsOpen (slitDomain d) :=
+  isOpen_slitPlane.preimage continuous_complexMinkowskiProduct_self.neg
+
+/-- The slit domain is dense: the invariant `-z·z` is a nonconstant analytic function, hence an
+open map, and the slit plane contains the dense set of non-real numbers. -/
+theorem dense_slitDomain : Dense (slitDomain d) := by
+  have hopen : IsOpenMap fun z : ComplexSeparation d => -complexMinkowskiProduct z z := by
+    refine analyticOnNhd_complexMinkowskiProduct_self.neg.is_constant_or_isOpenMap.resolve_left ?_
+    -- `-z·z` is `0` at the origin and `‖e₀‖² = 1` at the continuation of a unit vector `e₀`.
+    rintro ⟨w, hw⟩
+    have h := (hw (continuation (EuclideanSpace.single (Sum.inl 0) 1))).trans (hw 0).symm
+    simp at h
+  exact (((dense_compl_singleton (0 : ℝ)).preimage isOpenMap_im).mono
+    fun w hw => Or.inr hw).preimage hopen
+
+/-- The frontier of the slit domain is its complement: the separations `z` whose invariant `-z·z`
+lies on the half-line `(-∞, 0]`. -/
+theorem frontier_slitDomain : frontier (slitDomain d) = (slitDomain d)ᶜ := by
+  rw [isOpen_slitDomain.frontier_eq, dense_slitDomain.closure_eq, ← compl_eq_univ_sdiff]
 
 /-- A function of the invariant `-z·z` that is holomorphic on the slit plane is holomorphic on the
 slit domain. -/
 theorem analyticOnNhd_slitDomain_of_differentiableOn {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] [CompleteSpace F] {g : ℂ → F} (hg : DifferentiableOn ℂ g slitPlane) :
     AnalyticOnNhd ℂ (fun z => g (-complexMinkowskiProduct z z)) (slitDomain d) := by
-  have hq : AnalyticOnNhd ℂ (fun z : ComplexSeparation d => -complexMinkowskiProduct z z) univ := by
-    rw [neg_complexMinkowskiProduct_self_eq]
-    intro z _
-    have h : ∀ μ, AnalyticAt ℂ (fun z : ComplexSeparation d => z μ) z := fun μ =>
-      (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 1 ⊕ Fin d => ℂ) μ).analyticAt z
-    exact (((h _).mul (h _)).sub (Finset.analyticAt_fun_sum _ fun i _ => (h _).mul (h _))).neg
-  exact (hg.analyticOnNhd isOpen_slitPlane).comp (hq.mono (subset_univ _)) fun z hz => hz
+  exact (hg.analyticOnNhd isOpen_slitPlane).comp
+    (analyticOnNhd_complexMinkowskiProduct_self.neg.mono (subset_univ _)) fun z hz => hz
 
 /-- The continuation of a Euclidean separation lies in the slit domain exactly when the separation
 is nonzero. -/
@@ -137,22 +142,19 @@ theorem tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain {v : V
     Tendsto (fun t : ℝ => ofMinkowski (v - ofTemporalComponent (t * v.timeComponent)))
       (𝓝[>] 0) (𝓝[slitDomain d] (ofMinkowski v)) := by
   have hc : Continuous fun t : ℝ => ofMinkowski (v - ofTemporalComponent (t * v.timeComponent)) :=
-    (LinearMap.continuous_of_finiteDimensional _).comp (by fun_prop)
+    continuous_ofMinkowski.comp (by fun_prop)
   refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
   · simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
   · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 2 by norm_num)] with t ht
     exact ofMinkowski_mem_slitDomain_iff.2
       (causalCharacter_sub_ofTemporalComponent_eq_spaceLike_of_lightLike hv hne ht.1 ht.2)
 
-/-- **A null separation is a boundary point of the slit domain.** A nonzero light-like
-separation is not in the slit domain but lies in its closure, so it lies on its frontier. -/
-theorem ofMinkowski_mem_frontier_slitDomain_of_lightLike {v : Vector d}
-    (hv : causalCharacter v = .lightLike) (hne : v ≠ 0) :
-    ofMinkowski v ∈ frontier (slitDomain d) := by
-  rw [isOpen_slitDomain.frontier_eq]
-  refine ⟨mem_closure_iff_nhdsWithin_neBot.2 ?_, ?_⟩
-  · exact (tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain hv hne).neBot
-  · simp [hv]
+/-- **Null separations are boundary points of the slit domain.** A real Minkowski separation lies
+on the frontier of the slit domain exactly when it is not spacelike; in particular every
+light-like separation does. -/
+theorem ofMinkowski_mem_frontier_slitDomain_iff {v : Vector d} :
+    ofMinkowski v ∈ frontier (slitDomain d) ↔ causalCharacter v ≠ .spaceLike := by
+  rw [frontier_slitDomain, mem_compl_iff, ofMinkowski_mem_slitDomain_iff]
 
 /-! ### Connectedness -/
 
@@ -175,12 +177,13 @@ private theorem continuation_add_I_smul_continuation_smul_mem_slitDomain
 
 /-- The slit domain is path-connected once there is at least one spatial dimension. -/
 theorem isPathConnected_slitDomain [NeZero d] : IsPathConnected (slitDomain d) := by
-  have hc : Continuous (continuation (d := d)) := LinearMap.continuous_of_finiteDimensional _
   have hrank : 1 < Module.rank ℝ (EuclideanSeparation d) := by
-    rw [← Module.finrank_eq_rank, finrank_euclideanSpace, Fintype.card_sum, Fintype.card_fin,
-      Fintype.card_fin]
-    exact_mod_cast Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero (NeZero.ne d))
-  have hE := (isPathConnected_compl_singleton_of_one_lt_rank hrank 0).image hc
+    have := NeZero.pos d
+    rw [← Module.finrank_eq_rank]
+    norm_cast
+    simp
+    omega
+  have hE := (isPathConnected_compl_singleton_of_one_lt_rank hrank 0).image continuous_continuation
   have hED : continuation '' {0}ᶜ ⊆ slitDomain d := by
     rintro _ ⟨x, hx, rfl⟩
     exact continuation_mem_slitDomain_iff.2 hx
@@ -205,8 +208,7 @@ theorem eqOn_slitDomain_of_eq_continuation [NeZero d] {F : Type*} [NormedAddComm
   have hx : (EuclideanSpace.single (Sum.inl 0) 1 : EuclideanSeparation d) ≠ 0 := by simp
   refine eqOn_of_eqOn_euclideanSection hf hg isOpen_slitDomain
     isPathConnected_slitDomain.isConnected.isPreconnected
-    ⟨_, continuation_mem_slitDomain_iff.2 hx, by
-      rw [SetLike.mem_coe, euclideanSection_def]; exact LinearMap.mem_range_self _ _⟩ ?_
+    ⟨_, continuation_mem_slitDomain_iff.2 hx, continuation_mem_euclideanSection _⟩ ?_
   rintro _ ⟨hz, hzE⟩
   rw [SetLike.mem_coe, euclideanSection_def] at hzE
   obtain ⟨x, rfl⟩ := hzE

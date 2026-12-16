@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Relativity.Causality.BasicExtensions
+public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Physlib.Relativity.Causality.Basic
 /-!
@@ -116,6 +117,22 @@ theorem complexMinkowskiProduct_apply (z w : ComplexSeparation d) :
 theorem isSymm_complexMinkowskiProduct : (complexMinkowskiProduct (d := d)).IsSymm :=
   Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.IsSymm.map minkowskiMatrix.eq_transpose _)
 
+/-- The Minkowski square `z·z` is an analytic function of `z`: it is a polynomial in the
+components. -/
+theorem analyticOnNhd_complexMinkowskiProduct_self :
+    AnalyticOnNhd ℂ (fun z : ComplexSeparation d => complexMinkowskiProduct z z) Set.univ := by
+  simp_rw [complexMinkowskiProduct_apply]
+  intro z _
+  have h : ∀ μ, AnalyticAt ℂ (fun z : ComplexSeparation d => z μ) z := fun μ =>
+    (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 1 ⊕ Fin d => ℂ) μ).analyticAt z
+  exact ((h _).mul (h _)).sub (Finset.analyticAt_fun_sum _ fun i _ => (h _).mul (h _))
+
+/-- The Minkowski square `z·z` is continuous in `z`. -/
+theorem continuous_complexMinkowskiProduct_self :
+    Continuous fun z : ComplexSeparation d => complexMinkowskiProduct z z :=
+  continuous_iff_continuousAt.2 fun z =>
+    (analyticOnNhd_complexMinkowskiProduct_self z (Set.mem_univ z)).continuousAt
+
 /-! ### The Minkowski section -/
 
 /-- The inclusion of real Minkowski vectors into the complexified separation space. -/
@@ -136,6 +153,11 @@ theorem ofMinkowski_apply (v : Vector d) (μ : Fin 1 ⊕ Fin d) : ofMinkowski v 
 theorem ofMinkowski_injective : Function.Injective (ofMinkowski (d := d)) := fun v w h => by
   ext μ
   simpa using congrFun h μ
+
+/-- The inclusion of real Minkowski vectors is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_ofMinkowski : Continuous (ofMinkowski (d := d)) :=
+  LinearMap.continuous_of_finiteDimensional _
 
 /-- On real Minkowski vectors the complex Minkowski product is Physlib's `⟪·, ·⟫ₘ`. -/
 @[simp]
@@ -197,6 +219,11 @@ theorem continuation_injective : Function.Injective (continuation (d := d)) := f
     exact_mod_cast this
   · simpa using congrFun h (Sum.inr i)
 
+/-- The continuation is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_continuation : Continuous (continuation (d := d)) :=
+  LinearMap.continuous_of_finiteDimensional _
+
 /-- The *Euclidean section*: the continuations of real Euclidean separations. -/
 noncomputable def euclideanSection (d : ℕ) : Submodule ℝ (ComplexSeparation d) :=
   LinearMap.range continuation
@@ -204,6 +231,11 @@ noncomputable def euclideanSection (d : ℕ) : Submodule ℝ (ComplexSeparation 
 /-- The Euclidean section is the range of `continuation`. -/
 theorem euclideanSection_def : euclideanSection d = LinearMap.range continuation :=
   (rfl)
+
+/-- The continuation of a real Euclidean separation lies on the Euclidean section. -/
+theorem continuation_mem_euclideanSection (x : EuclideanSeparation d) :
+    continuation x ∈ euclideanSection d :=
+  LinearMap.mem_range_self _ x
 
 /-- A point of the complexified separation space lies on the Euclidean section exactly when its
 time component is purely imaginary and its spatial components are real. -/
@@ -286,8 +318,7 @@ theorem exists_continuation_add_I_smul_continuation (z : ComplexSeparation d) :
   refine ⟨WithLp.toLp 2 fun μ => (wickRotation.symm z μ).re,
     WithLp.toLp 2 fun μ => (wickRotation.symm z μ).im, ?_⟩
   rw [← wickRotation_ofReal, ← wickRotation_ofReal, ← map_smul, ← map_add,
-    ← wickRotation.apply_symm_apply z]
-  congr 1
+    ← ContinuousLinearEquiv.eq_symm_apply]
   funext μ
   simp [mul_comm I, re_add_im]
 

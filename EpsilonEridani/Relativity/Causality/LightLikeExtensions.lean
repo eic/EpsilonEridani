@@ -15,10 +15,8 @@ A light-like vector is a limit of spacelike ones: replacing the time component `
 light-like vector by `(1 - t) v⁰` with `0 < t < 2` (a factor of absolute value less than one)
 gives a spacelike vector. This complements Physlib's `Physlib.Relativity.Causality.LightLike`.
 
-## Main results
+## Main result
 
-* `Lorentz.Vector.timeComponent_ne_zero_of_lightLike`: a nonzero light-like vector has nonzero
-  time component (the light-like case of `Lorentz.Vector.timeComponent_ne_zero_of_ne_spaceLike`).
 * `Lorentz.Vector.causalCharacter_sub_ofTemporalComponent_eq_spaceLike_of_lightLike`: for a
   nonzero light-like `v` and `0 < t < 2`, the vector `v - t v⁰ e₀` is spacelike.
 -/
@@ -30,12 +28,6 @@ namespace Vector
 
 variable {d : ℕ}
 
-/-- A nonzero light-like vector has nonzero time component. -/
-lemma timeComponent_ne_zero_of_lightLike {v : Vector d}
-    (hv : causalCharacter v = CausalCharacter.lightLike) (hne : v ≠ 0) :
-    v.timeComponent ≠ 0 :=
-  timeComponent_ne_zero_of_ne_spaceLike (by simp [hv]) hne
-
 /-- Multiplying the time component of a nonzero light-like vector `v` by `1 - t` with
 `0 < t < 2`, a factor of absolute value less than one, gives a spacelike vector: `v - t v⁰ e₀` is
 spacelike. -/
@@ -44,7 +36,7 @@ lemma causalCharacter_sub_ofTemporalComponent_eq_spaceLike_of_lightLike {v : Vec
     (ht₂ : t < 2) :
     causalCharacter (v - ofTemporalComponent (t * v.timeComponent)) =
       CausalCharacter.spaceLike := by
-  have h0 := timeComponent_ne_zero_of_lightLike hv hne
+  have h0 := timeComponent_ne_zero_of_ne_spaceLike (by simp [hv]) hne
   rw [lightLike_iff_norm_sq_zero, minkowskiProduct_self_eq_sq_sub] at hv
   have ht : (v - ofTemporalComponent (t * v.timeComponent)).timeComponent =
       (1 - t) * v.timeComponent := by
