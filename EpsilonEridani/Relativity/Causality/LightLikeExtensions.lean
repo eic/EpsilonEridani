@@ -11,9 +11,9 @@ public import EpsilonEridani.Relativity.Causality.BasicExtensions
 /-!
 # Extensions to Physlib's light-like vectors
 
-A light-like vector is a limit of spacelike ones: replacing the time component `v⁰` of a nonzero
-light-like vector by `(1 - t) v⁰` with `0 < t < 2` (a factor of absolute value less than one)
-gives a spacelike vector. This complements Physlib's `Physlib.Relativity.Causality.LightLike`.
+A nonzero light-like vector is a limit of spacelike ones: replacing the time component `v⁰` of a
+nonzero light-like vector by `(1 - t) v⁰` with `0 < t < 2` (a factor of absolute value less than
+one) gives a spacelike vector. This complements Physlib's `Physlib.Relativity.Causality.LightLike`.
 
 ## Main result
 
