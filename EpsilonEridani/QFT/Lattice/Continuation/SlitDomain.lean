@@ -39,9 +39,10 @@ statement about a boundary. This file proves:
   `slitDomain d` exactly when it is not spacelike (`ofMinkowski_mem_frontier_slitDomain_iff`), so
   every light-like separation does. A nonzero light-like separation `v` is the limit, within
   `slitDomain d`, of the spacelike separations obtained by shrinking its time component
-  (`tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain`): a value at a null
-  separation is a boundary value, reached as a limit along a path in the domain, and the
-  uniqueness theorem, which speaks about points of the domain, does not supply it.
+  (`tendsto_ofMinkowski_sub_ofTemporalComponent_nhdsWithin_slitDomain`). So the null point lies
+  on the frontier and is approached from inside the domain along `v - t v⁰ e₀`: a value there can
+  only be defined as a limit from inside the domain, and the uniqueness theorem, which speaks
+  about points of the domain, does not determine it.
 * **Uniqueness on the slit domain.** For `d ≥ 1`, two functions holomorphic on `slitDomain d`
   that agree at the continuation of every nonzero Euclidean separation agree on all of it
   (`eqOn_slitDomain_of_eq_continuation`).
@@ -92,9 +93,10 @@ theorem mem_slitDomain_iff {z : ComplexSeparation d} :
 theorem isOpen_slitDomain : IsOpen (slitDomain d) :=
   isOpen_slitPlane.preimage continuous_complexMinkowskiProduct_self.neg
 
-/-- The slit domain is dense: the invariant `-z·z` is a nonconstant analytic function, hence an
-open map, and the slit plane contains the dense set of non-real numbers. -/
+/-- The slit domain is dense in `ComplexSeparation d`. -/
 theorem dense_slitDomain : Dense (slitDomain d) := by
+  -- The invariant `-z·z` is a nonconstant analytic function, hence an open map, and the slit
+  -- plane contains the dense set of non-real numbers.
   have hopen : IsOpenMap fun z : ComplexSeparation d => -complexMinkowskiProduct z z := by
     refine analyticOnNhd_complexMinkowskiProduct_self.neg.is_constant_or_isOpenMap.resolve_left ?_
     -- `-z·z` is `0` at the origin and `‖e₀‖² = 1` at the continuation of a unit vector `e₀`.

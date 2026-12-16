@@ -317,10 +317,8 @@ theorem exists_continuation_add_I_smul_continuation (z : ComplexSeparation d) :
     ∃ a b : EuclideanSeparation d, continuation a + I • continuation b = z := by
   refine ⟨WithLp.toLp 2 fun μ => (wickRotation.symm z μ).re,
     WithLp.toLp 2 fun μ => (wickRotation.symm z μ).im, ?_⟩
-  rw [← wickRotation_ofReal, ← wickRotation_ofReal, ← map_smul, ← map_add,
-    ← ContinuousLinearEquiv.eq_symm_apply]
   funext μ
-  simp [mul_comm I, re_add_im]
+  rcases μ with a | i <;> apply Complex.ext <;> simp
 
 /-! ### The null-separation obstruction -/
 
