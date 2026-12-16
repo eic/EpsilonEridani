@@ -14,7 +14,9 @@ public import Physlib.Relativity.Causality.Basic
 Facts about `Physlib`'s causal character `Lorentz.Vector.causalCharacter` that go beyond
 `Physlib`'s own API: the spatial part of a spacelike vector does not vanish
 (`spatialPart_ne_zero_of_spaceLike`), a nonzero vector with vanishing time component is
-spacelike (`causalCharacter_eq_spaceLike_of_timeComponent_eq_zero`), and the equal-time
+spacelike (`causalCharacter_eq_spaceLike_of_timeComponent_eq_zero`), so a nonzero vector that is
+not spacelike has nonzero time component (`timeComponent_ne_zero_of_ne_spaceLike`), and the
+equal-time
 projection `v - ofTemporalComponent v.timeComponent` of a vector with nonzero spatial part is
 spacelike
 (`causalCharacter_sub_ofTemporalComponent_timeComponent_eq_spaceLike_of_spatialPart_ne_zero`).
@@ -45,6 +47,12 @@ lemma causalCharacter_eq_spaceLike_of_timeComponent_eq_zero {d : ℕ} {v : Vecto
   refine (spaceLike_iff_norm_sq_neg v).mpr ?_
   rw [minkowskiProduct_self_eq_sq_sub, h0, zero_pow two_ne_zero, zero_sub, neg_lt_zero]
   exact pow_pos (norm_pos_iff.mpr hsp) 2
+
+/-- A nonzero Lorentz vector that is not spacelike has nonzero time component. -/
+lemma timeComponent_ne_zero_of_ne_spaceLike {d : ℕ} {v : Vector d}
+    (hv : causalCharacter v ≠ CausalCharacter.spaceLike) (hne : v ≠ 0) :
+    v.timeComponent ≠ 0 :=
+  fun h0 => hv (causalCharacter_eq_spaceLike_of_timeComponent_eq_zero h0 hne)
 
 /-- The equal-time projection `v - v⁰ e₀` of a vector with nonzero spatial part is spacelike. -/
 lemma causalCharacter_sub_ofTemporalComponent_timeComponent_eq_spaceLike_of_spatialPart_ne_zero
