@@ -104,7 +104,7 @@ theorem dense_slitDomain : Dense (slitDomain d) := by
     have h := (hw (continuation (EuclideanSpace.single (Sum.inl 0) 1))).trans (hw 0).symm
     simp at h
   exact (((dense_compl_singleton (0 : ℝ)).preimage isOpenMap_im).mono
-    fun w hw => Or.inr hw).preimage hopen
+    fun _ hw => mem_slitPlane_iff.2 (Or.inr hw)).preimage hopen
 
 /-- The frontier of the slit domain is its complement: the separations `z` whose invariant `-z·z`
 lies on the half-line `(-∞, 0]`. -/
@@ -115,9 +115,10 @@ theorem frontier_slitDomain : frontier (slitDomain d) = (slitDomain d)ᶜ := by
 slit domain. -/
 theorem analyticOnNhd_slitDomain_of_differentiableOn {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] [CompleteSpace F] {g : ℂ → F} (hg : DifferentiableOn ℂ g slitPlane) :
-    AnalyticOnNhd ℂ (fun z => g (-complexMinkowskiProduct z z)) (slitDomain d) := by
-  exact (hg.analyticOnNhd isOpen_slitPlane).comp
-    (analyticOnNhd_complexMinkowskiProduct_self.neg.mono (subset_univ _)) fun z hz => hz
+    AnalyticOnNhd ℂ (fun z => g (-complexMinkowskiProduct z z)) (slitDomain d) :=
+  (hg.analyticOnNhd isOpen_slitPlane).comp
+    (analyticOnNhd_complexMinkowskiProduct_self.neg.mono (subset_univ _))
+    fun _ => mem_slitDomain_iff.1
 
 /-- The continuation of a Euclidean separation lies in the slit domain exactly when the separation
 is nonzero. -/
@@ -181,9 +182,9 @@ private theorem continuation_add_I_smul_continuation_smul_mem_slitDomain
 theorem isPathConnected_slitDomain [NeZero d] : IsPathConnected (slitDomain d) := by
   have hrank : 1 < Module.rank ℝ (EuclideanSeparation d) := by
     have := NeZero.pos d
-    rw [← Module.finrank_eq_rank]
+    rw [← Module.finrank_eq_rank, finrank_euclideanSpace, Fintype.card_sum, Fintype.card_fin,
+      Fintype.card_fin]
     norm_cast
-    simp
     omega
   have hE := (isPathConnected_compl_singleton_of_one_lt_rank hrank 0).image continuous_continuation
   have hED : continuation '' {0}ᶜ ⊆ slitDomain d := by
