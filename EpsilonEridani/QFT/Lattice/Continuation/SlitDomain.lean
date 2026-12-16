@@ -51,8 +51,8 @@ statement about a boundary. This file proves:
 
 Every point of `ComplexSeparation d` is `continuation a + i continuation b` for real Euclidean
 separations `a` and `b` (`exists_continuation_add_I_smul_continuation`), and then
-`-z² = ‖a‖² - ‖b‖² + 2i⟪a, b⟫` (`re_neg_complexMinkowskiProduct_continuation_add_I_smul`,
-`im_neg_complexMinkowskiProduct_continuation_add_I_smul`). Along the segment
+`-z² = ‖a‖² - ‖b‖² + 2i⟪a, b⟫` (`neg_complexMinkowskiProduct_continuation_add_I_smul_re`,
+`neg_complexMinkowskiProduct_continuation_add_I_smul_im`). Along the segment
 `s ↦ continuation a + i continuation (s b)`, `s ∈ [0, 1]`, the invariant is
 `‖a‖² - s²‖b‖² + 2is⟪a, b⟫`, which stays in the slit plane if it starts there at `s = 1`. So
 every point of the slit domain is joined inside it to the continuation of a nonzero Euclidean
@@ -167,8 +167,8 @@ private theorem continuation_add_I_smul_continuation_smul_mem_slitDomain
     {a b : EuclideanSeparation d} (h : continuation a + I • continuation b ∈ slitDomain d) {s : ℝ}
     (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
     continuation a + I • continuation (s • b) ∈ slitDomain d := by
-  rw [mem_slitDomain_iff, mem_slitPlane_iff, re_neg_complexMinkowskiProduct_continuation_add_I_smul,
-    im_neg_complexMinkowskiProduct_continuation_add_I_smul] at h ⊢
+  rw [mem_slitDomain_iff, mem_slitPlane_iff, neg_complexMinkowskiProduct_continuation_add_I_smul_re,
+    neg_complexMinkowskiProduct_continuation_add_I_smul_im] at h ⊢
   rw [norm_smul, Real.norm_of_nonneg hs₀, inner_smul_right]
   by_cases hab : inner ℝ a b = 0
   · have h' := h.resolve_right (by simp [hab])

@@ -53,8 +53,8 @@ so that the sign of the invariant square is never lost by rereading one as the o
 * `neg_complexMinkowskiProduct_continuation_add_smul`: the invariant of
   `continuation a + c continuation b` is `‖a‖² + 2c⟪a, b⟫ + c²‖b‖²`; for `c = i` its real and
   imaginary parts are `‖a‖² - ‖b‖²` and `2⟪a, b⟫`
-  (`re_neg_complexMinkowskiProduct_continuation_add_I_smul`,
-  `im_neg_complexMinkowskiProduct_continuation_add_I_smul`).
+  (`neg_complexMinkowskiProduct_continuation_add_I_smul_re`,
+  `neg_complexMinkowskiProduct_continuation_add_I_smul_im`).
 * `eq_zero_of_mem_closure_euclideanSection_of_complexMinkowskiProduct_self_eq_zero`: the only
   null vector in the closure of the Euclidean section is the origin.
 * `ofMinkowski_mem_euclideanSection_iff`: the real Minkowski vectors on the Euclidean section are
@@ -130,8 +130,7 @@ theorem analyticOnNhd_complexMinkowskiProduct_self :
 /-- The Minkowski square `z·z` is continuous in `z`. -/
 theorem continuous_complexMinkowskiProduct_self :
     Continuous fun z : ComplexSeparation d => complexMinkowskiProduct z z :=
-  continuous_iff_continuousAt.2 fun z =>
-    (analyticOnNhd_complexMinkowskiProduct_self z (Set.mem_univ z)).continuousAt
+  analyticOnNhd_complexMinkowskiProduct_self.continuous
 
 /-! ### The Minkowski section -/
 
@@ -353,7 +352,7 @@ theorem neg_complexMinkowskiProduct_continuation_add_smul (a b : EuclideanSepara
 
 /-- The real part of the invariant `-z·z` of `z = continuation a + i continuation b` is
 `‖a‖² - ‖b‖²`. -/
-theorem re_neg_complexMinkowskiProduct_continuation_add_I_smul (a b : EuclideanSeparation d) :
+theorem neg_complexMinkowskiProduct_continuation_add_I_smul_re (a b : EuclideanSeparation d) :
     (-complexMinkowskiProduct (continuation a + I • continuation b)
         (continuation a + I • continuation b)).re = ‖a‖ ^ 2 - ‖b‖ ^ 2 := by
   rw [neg_complexMinkowskiProduct_continuation_add_smul]
@@ -361,7 +360,7 @@ theorem re_neg_complexMinkowskiProduct_continuation_add_I_smul (a b : EuclideanS
 
 /-- The imaginary part of the invariant `-z·z` of `z = continuation a + i continuation b` is
 `2⟪a, b⟫`. -/
-theorem im_neg_complexMinkowskiProduct_continuation_add_I_smul (a b : EuclideanSeparation d) :
+theorem neg_complexMinkowskiProduct_continuation_add_I_smul_im (a b : EuclideanSeparation d) :
     (-complexMinkowskiProduct (continuation a + I • continuation b)
         (continuation a + I • continuation b)).im = 2 * inner ℝ a b := by
   rw [neg_complexMinkowskiProduct_continuation_add_smul]
