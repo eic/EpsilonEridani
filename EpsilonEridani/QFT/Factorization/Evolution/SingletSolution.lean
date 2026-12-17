@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 public import Mathlib.RingTheory.Idempotents
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
+import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import EpsilonEridani.Mathematics.RingTheory.Idempotents
 
@@ -196,9 +197,12 @@ theorem singletProjMinus_def (N : ℂ) :
 /-- Off the degenerate locus, `P_+(N)` and `P_-(N)` are a complete pair of orthogonal
 idempotents: `P_± P_± = P_±`, `P_+ P_- = P_- P_+ = 0` and `P_+ + P_- = 1`. -/
 theorem completeOrthogonalIdempotents_singletProj {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
-    CompleteOrthogonalIdempotents ![singletProjPlus c N, singletProjMinus c N] :=
-  CompleteOrthogonalIdempotents.of_sub_mul_sub_eq_zero
-    (mt (gammaPlus_eq_gammaMinus_iff c N).1 h) (gammaS_sub_mul_gammaS_sub_eq_zero c N)
+    CompleteOrthogonalIdempotents ![singletProjPlus c N, singletProjMinus c N] := by
+  have h' := gammaS_sub_mul_gammaS_sub_eq_zero c N
+  rw [singletProjPlus_def, singletProjMinus_def]
+  simp only [← algebraMap_self_eq_scalar] at h' ⊢
+  exact CompleteOrthogonalIdempotents.of_sub_mul_sub_eq_zero
+    (mt (gammaPlus_eq_gammaMinus_iff c N).1 h) h'
 
 /-- Off the degenerate locus, `P_+(N)` is idempotent. -/
 theorem isIdempotentElem_singletProjPlus {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
@@ -228,8 +232,10 @@ theorem singletProjPlus_add_singletProjMinus {N : ℂ} (h : (gammaS c N).discr �
 /-- **The spectral decomposition of `γ^S`.** Off the degenerate locus,
 `γ^S(N) = γ_+(N) P_+(N) + γ_-(N) P_-(N)`. -/
 theorem gammaPlus_smul_add_gammaMinus_smul {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
-    gammaPlus c N • singletProjPlus c N + gammaMinus c N • singletProjMinus c N = gammaS c N :=
-  smul_add_smul_eq_self_of_ne (mt (gammaPlus_eq_gammaMinus_iff c N).1 h)
+    gammaPlus c N • singletProjPlus c N + gammaMinus c N • singletProjMinus c N = gammaS c N := by
+  rw [singletProjPlus_def, singletProjMinus_def]
+  simp only [← algebraMap_self_eq_scalar]
+  exact smul_add_smul_eq_self_of_ne (mt (gammaPlus_eq_gammaMinus_iff c N).1 h)
 
 /-- `P_+(N)` projects onto the `γ_+`-eigenspace: off the degenerate locus,
 `γ^S(N) P_+(N) = γ_+(N) P_+(N)`. -/
@@ -313,6 +319,12 @@ private theorem gap_two_ne_zero (hc : 2 * c.cF + c.nF * c.tF ≠ 0) :
   push_cast at h
   exact h
 
+/-- For `2 C_F + n_f T_F ≠ 0`, the denominator `4 C_F + 2 n_f T_F` of the asymptotic gluon
+fraction is non-zero in `ℂ`. -/
+private theorem four_mul_cF_add_two_mul_nF_mul_tF_ne_zero (hc : 2 * c.cF + c.nF * c.tF ≠ 0) :
+    4 * (c.cF : ℂ) + 2 * c.nF * c.tF ≠ 0 := fun h0 =>
+  gap_two_ne_zero c hc (by linear_combination h0 / 3)
+
 /-- The discriminant of `γ^S(2)` is the square of its trace `-(4/3) C_F - (2/3) n_f T_F`, since
 the momentum sum rule makes `det γ^S(2) = 0`. -/
 theorem discr_gammaS_two :
@@ -382,8 +394,7 @@ theorem asymptoticGluonFraction_def :
 eigenvalue zero. -/
 theorem gammaS_two_mulVec_asymptoticGluonFraction_eq_zero (hc : 2 * c.cF + c.nF * c.tF ≠ 0) :
     gammaS c 2 *ᵥ ![1 - (asymptoticGluonFraction c : ℂ), asymptoticGluonFraction c] = 0 := by
-  have h : 4 * (c.cF : ℂ) + 2 * c.nF * c.tF ≠ 0 := fun h0 =>
-    gap_two_ne_zero c hc (by linear_combination h0 / 3)
+  have h := four_mul_cF_add_two_mul_nF_mul_tF_ne_zero c hc
   rw [gammaS_two, asymptoticGluonFraction_def]
   ext i
   fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two] <;> field_simp <;> ring
@@ -394,7 +405,7 @@ theorem singletProjPlus_two_mulVec (hc : 0 < 2 * c.cF + c.nF * c.tF) (v : Fin 2 
     singletProjPlus c 2 *ᵥ v =
       (v 0 + v 1) • ![1 - (asymptoticGluonFraction c : ℂ), asymptoticGluonFraction c] := by
   have hs := gap_two_ne_zero c hc.ne'
-  have h : 4 * (c.cF : ℂ) + 2 * c.nF * c.tF ≠ 0 := fun h0 => hs (by linear_combination h0 / 3)
+  have h := four_mul_cF_add_two_mul_nF_mul_tF_ne_zero c hc.ne'
   rw [singletProjPlus_def, gammaPlus_sub_gammaMinus_two c hc, gammaMinus_two c hc, gammaS_two,
     asymptoticGluonFraction_def]
   refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>

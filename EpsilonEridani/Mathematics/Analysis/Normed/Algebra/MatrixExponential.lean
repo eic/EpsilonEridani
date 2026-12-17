@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Topology.UniformSpace.Matrix
+import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential
 
@@ -162,17 +163,19 @@ variable [Fintype m] [DecidableEq m] [RCLike 𝕂]
 theorem exp_smul_eq_of_sub_mul_sub_eq_zero {A : Matrix m m 𝕂} {a b : 𝕂} (hab : a ≠ b)
     (h : (A - scalar m a) * (A - scalar m b) = 0) (t : 𝕂) :
     NormedSpace.exp (t • A) = NormedSpace.exp (t * a) • ((a - b)⁻¹ • (A - scalar m b)) +
-      NormedSpace.exp (t * b) • ((b - a)⁻¹ • (A - scalar m a)) :=
+      NormedSpace.exp (t * b) • ((b - a)⁻¹ • (A - scalar m a)) := by
+  simp only [← algebraMap_self_eq_scalar] at h ⊢
   open scoped Norms.Operator in
-  NormedSpace.exp_smul_eq_of_sub_mul_sub_eq_zero hab h t
+  exact NormedSpace.exp_smul_eq_of_sub_mul_sub_eq_zero hab h t
 
 /-- **The exponential of a matrix with a double eigenvalue.** If `(A - a)² = 0`, then
 `exp (t • A) = exp (t a) (1 + t (A - a))`. -/
 theorem exp_smul_eq_of_sub_sq_eq_zero {A : Matrix m m 𝕂} {a : 𝕂} (h : (A - scalar m a) ^ 2 = 0)
     (t : 𝕂) :
-    NormedSpace.exp (t • A) = NormedSpace.exp (t * a) • (1 + t • (A - scalar m a)) :=
+    NormedSpace.exp (t • A) = NormedSpace.exp (t * a) • (1 + t • (A - scalar m a)) := by
+  simp only [← algebraMap_self_eq_scalar] at h ⊢
   open scoped Norms.Operator in
-  NormedSpace.exp_smul_eq_of_sub_sq_eq_zero h t
+  exact NormedSpace.exp_smul_eq_of_sub_sq_eq_zero h t
 
 end Matrix
 
