@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import TauCeti.RingTheory.MvPolynomial.Harmonic
+
+/-!
+# Powers of the polynomial Laplacian
+
+TauCeti's `MvPolynomial.laplacian` is the Laplacian `Δ = ∑ᵢ ∂²/∂Xᵢ²` on polynomials in finitely
+many variables, and `MvPolynomial.normSq` is `r² = ∑ᵢ Xᵢ²`. This file records how the powers
+`Δ ^ k` act on the homogeneous polynomials `P_d` of degree `d`, the algebraic input for
+integrating polynomials over the unit sphere.
+
+* `Δ ^ k` lowers the degree by `2 k`, and kills `P_d` once `d < 2 k`.
+* For `q ∈ P_(e + 2 j)`, the commutator of `Δ ^ (j + 1)` with multiplication by `r²` is
+
+  `Δ ^ (j + 1) (r² q) = r² Δ ^ (j + 1) q + (j + 1) (2 n + 4 e + 4 j) Δ ^ j q`,
+
+  where `n` is the number of variables. For `q ∈ P_(2 j)` the first term vanishes, so
+  `Δ ^ (j + 1) (r² q) = 2 (j + 1) (n + 2 j) Δ ^ j q`.
+* The partial derivatives commute with `Δ`, so they preserve harmonicity. Since
+  `Δ (p q) = 2 ∑ᵢ ∂ᵢp ∂ᵢq` for harmonic `p` and `q`, induction shows that `Δ ^ k (p q) = 0` when
+  `p` is harmonic and homogeneous of degree `l < k` and `q` is harmonic.
+
+## Main statements
+
+* `MvPolynomial.laplacian_pderiv`: `Δ (∂ᵢ p) = ∂ᵢ (Δ p)`.
+* `MvPolynomial.IsHomogeneous.laplacian_pow`,
+  `MvPolynomial.IsHomogeneous.laplacian_pow_eq_zero_of_lt`: the degree of `Δ ^ k p`.
+* `MvPolynomial.IsHomogeneous.laplacian_pow_succ_normSq_mul`: the commutator of `Δ ^ (j + 1)` with
+  `r²`.
+* `MvPolynomial.IsHomogeneous.laplacian_pow_mul_eq_zero`: `Δ ^ k (p q) = 0` for harmonic `p`,
+  `q` with `p` homogeneous of degree less than `k`.
+* `MvPolynomial.IsHomogeneous.exists_eq_add_normSq_mul`: the Fischer decomposition
+  `P_(e+2) = H_(e+2) + r² P_e` of TauCeti's `MvPolynomial.harmonicSubmodule_sup_map_mulLeft_normSq`,
+  stated for a single polynomial.
+
+## References
+
+* S. Axler, P. Bourdon and W. Ramey, *Harmonic Function Theory*, 2nd ed., Springer GTM 137
+  (2001), Chapter 5.
+-/
+
+public section
+
+namespace MvPolynomial
+
+variable {σ R : Type*} [CommSemiring R] [Fintype σ]
+
+/-- The partial derivatives commute with the Laplacian. -/
+theorem laplacian_pderiv (i : σ) (p : MvPolynomial σ R) :
+    laplacian (pderiv i p) = pderiv i (laplacian p) := by
+  simp only [laplacian_apply, map_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [pderiv_comm j i, pderiv_comm j i]
+
+/-- A power `Δ ^ k` of the Laplacian lowers the degree of a homogeneous polynomial by `2 k`. -/
+protected theorem IsHomogeneous.laplacian_pow {p : MvPolynomial σ R} {d : ℕ}
+    (hp : p.IsHomogeneous d) (k : ℕ) : ((laplacian ^ k) p).IsHomogeneous (d - 2 * k) := by
+  induction k with
+  | zero => simpa using hp
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp]
+    simpa [Nat.sub_sub, mul_add] using ih.laplacian
+
+/-- `Δ ^ k` kills the homogeneous polynomials of degree `d < 2 k`. -/
+theorem IsHomogeneous.laplacian_pow_eq_zero_of_lt {p : MvPolynomial σ R} {d k : ℕ}
+    (hp : p.IsHomogeneous d) (hdk : d < 2 * k) : (laplacian ^ k) p = 0 := by
+  obtain ⟨k, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  rw [pow_succ', mul_apply_eq_comp]
+  exact (hp.laplacian_pow k).laplacian_eq_zero_of_le_one (by omega)
+
+/-- **The commutator of `Δ ^ (j + 1)` with `r²`**: for `q` homogeneous of degree `e + 2 j` in `n`
+variables, `Δ ^ (j + 1) (r² q) = r² Δ ^ (j + 1) q + (j + 1) (2 n + 4 e + 4 j) Δ ^ j q`. -/
+theorem IsHomogeneous.laplacian_pow_succ_normSq_mul {q : MvPolynomial σ R} {e j : ℕ}
+    (hq : q.IsHomogeneous (e + 2 * j)) :
+    (laplacian ^ (j + 1)) (normSq σ R * q) =
+      normSq σ R * (laplacian ^ (j + 1)) q +
+        ((j + 1) * (2 * Fintype.card σ + 4 * e + 4 * j)) • (laplacian ^ j) q := by
+  induction j generalizing e with
+  | zero => simpa using laplacian_normSq_mul hq
+  | succ j ih =>
+    have hdeg : ((laplacian ^ (j + 1)) q).IsHomogeneous e := by
+      simpa using hq.laplacian_pow (j + 1)
+    have h := ih ((by ring : e + 2 * (j + 1) = e + 2 + 2 * j) ▸ hq)
+    have hc : 2 * Fintype.card σ + 4 * e + (j + 1) * (2 * Fintype.card σ + 4 * (e + 2) + 4 * j) =
+        (j + 1 + 1) * (2 * Fintype.card σ + 4 * e + 4 * (j + 1)) := by
+      ring
+    simp only [pow_succ' laplacian (j + 1), pow_succ' laplacian j, mul_apply_eq_comp] at h hdeg ⊢
+    rw [h, map_add, map_nsmul, laplacian_normSq_mul hdeg, add_assoc, ← add_nsmul, hc]
+
+/-- For `q` homogeneous of degree `2 j` in `n` variables,
+`Δ ^ (j + 1) (r² q) = 2 (j + 1) (n + 2 j) Δ ^ j q`. -/
+theorem IsHomogeneous.laplacian_pow_succ_normSq_mul_eq_nsmul {q : MvPolynomial σ R} {j : ℕ}
+    (hq : q.IsHomogeneous (2 * j)) :
+    (laplacian ^ (j + 1)) (normSq σ R * q) =
+      (2 * (j + 1) * (Fintype.card σ + 2 * j)) • (laplacian ^ j) q := by
+  rw [(by simpa using hq : q.IsHomogeneous (0 + 2 * j)).laplacian_pow_succ_normSq_mul,
+    hq.laplacian_pow_eq_zero_of_lt (by omega), mul_zero, zero_add]
+  congr 1
+  ring
+
+/-- `Δ ^ k (p q) = 0` when `p` and `q` are harmonic and `p` is homogeneous of degree `l < k`. -/
+theorem IsHomogeneous.laplacian_pow_mul_eq_zero {p q : MvPolynomial σ R} {l k : ℕ}
+    (hp : p.IsHomogeneous l) (hpΔ : laplacian p = 0) (hqΔ : laplacian q = 0) (hlk : l < k) :
+    (laplacian ^ k) (p * q) = 0 := by
+  induction k generalizing p q l with
+  | zero => omega
+  | succ k ih =>
+    suffices h : ∀ i, (laplacian ^ k) (pderiv i p * pderiv i q) = 0 by
+      rw [pow_succ, mul_apply_eq_comp]
+      simp [laplacian_mul, hpΔ, hqΔ, two_mul, h]
+    intro i
+    rcases l with _ | l
+    · rw [← totalDegree_zero_iff_isHomogeneous, totalDegree_eq_zero_iff_eq_C] at hp
+      rw [hp, pderiv_C, zero_mul, map_zero]
+    · exact ih (by simpa using hp.pderiv) (by rw [laplacian_pderiv, hpΔ, map_zero])
+        (by rw [laplacian_pderiv, hqΔ, map_zero]) (by omega)
+
+/-- **The Fischer decomposition**, elementwise: over a field of characteristic zero, every
+homogeneous polynomial of degree `e + 2` is `h + r² q` with `h` harmonic and homogeneous of degree
+`e + 2` and `q` homogeneous of degree `e`. -/
+theorem IsHomogeneous.exists_eq_add_normSq_mul {K : Type*} [Field K] [CharZero K]
+    {p : MvPolynomial σ K} {e : ℕ} (hp : p.IsHomogeneous (e + 2)) :
+    ∃ h q, h ∈ harmonicSubmodule σ K (e + 2) ∧ q.IsHomogeneous e ∧ p = h + normSq σ K * q := by
+  have hp' := (mem_homogeneousSubmodule (e + 2) p).2 hp
+  rw [← harmonicSubmodule_sup_map_mulLeft_normSq, Submodule.mem_sup] at hp'
+  obtain ⟨h, hh, _, ⟨q, hq, rfl⟩, rfl⟩ := hp'
+  exact ⟨h, q, hh, (mem_homogeneousSubmodule e q).1 hq, rfl⟩
+
+end MvPolynomial
