@@ -75,6 +75,34 @@ theorem chiralAdjoint_chiralAdjoint (A : Module.End ℂ Dirac) :
   apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
   simp
 
+@[simp]
+theorem chiralAdjoint_zero : chiralAdjoint (0 : Module.End ℂ Dirac) = 0 := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  simp
+
+@[simp]
+theorem chiralAdjoint_one : chiralAdjoint (1 : Module.End ℂ Dirac) = 1 := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  simp [LinearMap.toMatrix_one]
+
+@[simp]
+theorem chiralAdjoint_add (A B : Module.End ℂ Dirac) :
+    chiralAdjoint (A + B) = chiralAdjoint A + chiralAdjoint B := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  simp
+
+@[simp]
+theorem chiralAdjoint_smul (c : ℂ) (A : Module.End ℂ Dirac) :
+    chiralAdjoint (c • A) = (star c) • chiralAdjoint A := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  simp
+
+@[simp]
+theorem chiralAdjoint_mul (A B : Module.End ℂ Dirac) :
+    chiralAdjoint (A * B) = chiralAdjoint B * chiralAdjoint A := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  simp [LinearMap.toMatrix_mul]
+
 /-- The spin endomorphism `γ⁰ γ·v` used in the vector bilinear. -/
 noncomputable def vectorSpinInsertion : Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=
   (LinearMap.mulLeft ℝ (gamma (Sum.inl 0))).comp gammaMatrix

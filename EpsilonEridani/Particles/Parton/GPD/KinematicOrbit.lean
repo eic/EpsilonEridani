@@ -6,9 +6,10 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics
-public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Extension
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 import Mathlib.LinearAlgebra.Basis.Bilinear
 import Physlib.Relativity.Causality.TimeLike
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Extension
 
 /-!
 # Lorentz orbits of normalized off-forward kinematics

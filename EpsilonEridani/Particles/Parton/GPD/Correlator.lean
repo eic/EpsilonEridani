@@ -64,19 +64,20 @@ theorem quarkBilocal_def (a b : Lorentz.Vector) (v u : H) :
       ∑ i, ⟪ψ f a v (chiralBasis.coord i),
         ρ (W a b) (QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i))⟫_ℂ := (rfl)
 
+private theorem chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :
+    chiralBasis.coord i ∘ₗ A =
+      ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j • chiralBasis.coord j := by
+  apply chiralBasis.ext
+  intro j
+  simp [LinearMap.toMatrix_apply, Module.Basis.coord_apply, Finsupp.single_apply]
+
 /-- The bilocal expanded in chiral spin components. -/
 theorem quarkBilocal_eq_sum (a b : Lorentz.Vector) (v u : H) :
     quarkBilocal W ρ ψ A f a b v u =
       ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
         ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
-  rw [quarkBilocal_def]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have h : chiralBasis.coord i ∘ₗ A =
-      ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j • chiralBasis.coord j := by
-    apply chiralBasis.ext
-    intro j
-    simp [LinearMap.toMatrix_apply, Module.Basis.coord_apply, Finsupp.single_apply]
-  simp [QuarkSpinor.endLift_apply, h, inner_sum, inner_smul_right]
+  simp [quarkBilocal_def, QuarkSpinor.endLift_apply, chiralBasis_coord_comp, inner_sum,
+    inner_smul_right]
 
 /-- Rescaling the spin insertion rescales the bilocal matrix element. -/
 @[simp]
@@ -100,6 +101,20 @@ theorem quarkBilocal_swap (a b : Lorentz.Vector) (v u : H) :
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   rw [inner_conj_symm, W.apply_swap_eq_inv a b, map_inv, LinearIsometryEquiv.coe_inv,
     ← LinearIsometryEquiv.inner_map_eq_flip]
+
+private theorem quarkBilocal_endLift (S : Module.End ℂ Dirac) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocal W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f a b v u =
+      quarkBilocal W ρ ψ (chiralAdjoint S * (A * S)) f a b v u := by
+  simp only [quarkBilocal_def, LinearMap.comp_apply, QuarkSpinor.endLift_endLift]
+  simp_rw [QuarkSpinor.endLift_apply, chiralBasis_coord_comp S, map_sum, map_smul,
+    sum_inner, inner_smul_left]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp only [chiralBasis_coord_comp (chiralAdjoint S * (A * S)),
+    chiralBasis_coord_comp (A * S), LinearMap.toMatrix_mul, chiralAdjoint_toMatrix,
+    Matrix.mul_apply, Matrix.conjTranspose_apply, map_sum, map_smul, inner_sum, inner_smul_right,
+    Finset.sum_mul, Finset.mul_sum, mul_assoc, starRingEnd_apply]
+  rw [Finset.sum_comm]
 
 /-- Simultaneous gauge transformation of the link and quark fields preserves the bilocal. -/
 @[simp]
@@ -133,6 +148,24 @@ theorem MomentumEigenstate.val_cast {p q : Lorentz.Vector} (h : p = q)
 
 variable (K : OffForwardKinematics 3 M)
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)
+
+/-- In a translation-covariant background, shifting both endpoints gives the relative
+translation phase of the outgoing and incoming states. -/
+theorem quarkBilocal_translate (a b c : Lorentz.Vector)
+    (hlink : W (a + c) (b + c) = W a b)
+    (hfield : ∀ z w, ψ f (z + c) (T (Multiplicative.ofAdd c) w) = ψ f z w) :
+    quarkBilocal W ρ ψ A f a b v.val u.val =
+      (conj (Complex.exp (↑⟪K.pPrime, c⟫ₘ * Complex.I)) *
+        Complex.exp (↑⟪K.p, c⟫ₘ * Complex.I)) *
+        quarkBilocal W ρ ψ A f (a + c) (b + c) v.val u.val := by
+  have heq : quarkBilocal W ρ ψ A f (a + c) (b + c)
+      (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
+      quarkBilocal W ρ ψ A f a b v.val u.val := by
+    simp only [quarkBilocal_def, hlink, hfield]
+  rw [v.property c, u.property c] at heq
+  rw [← heq]
+  simp only [quarkBilocal_def, map_smul, LinearMap.smul_apply, inner_smul_left, inner_smul_right,
+    Finset.mul_sum, mul_assoc, mul_left_comm]
 
 /-- The quark bilocal at symmetric endpoints along the normalized light-cone direction,
 between the outgoing state of momentum `p'` and the incoming state of momentum `p`. -/
@@ -264,10 +297,9 @@ theorem quarkCorrelator_vector_swap (x : ℝ) :
     quarkCorrelator_swap W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection)
       f K v u x
 
-/-- A scalar channel whose bilocal profile is invariant under simultaneous Lorentz transport
-of the momenta and normalized null direction gives a function of `ξ` and `t` at each fixed
-`x` and scale. The covariance hypothesis concerns the supplied state families, spin insertion
-and background link together, including any polarization projection used to form the channel. -/
+/-- A scalar channel with covariantly transported fields, link, external states and spin
+insertion gives a correlator depending on `ξ` and `t` at each fixed `x` and scale.
+The spin insertion transforms by inverse congruence with the Dirac spin transformation. -/
 theorem quarkCorrelator_factorsThrough_invariants
     (spin : OffForwardKinematics 3 M → Module.End ℂ Dirac)
     (outgoing incoming : (p : Lorentz.Vector) → MomentumEigenstate T p)
@@ -276,8 +308,12 @@ theorem quarkCorrelator_factorsThrough_invariants
         (minkowskiProduct (d := 3)).toBilinForm.toQuadraticMap),
       e K₁.p = K₂.p → e K₁.pPrime = K₂.pPrime →
       e K₁.normalizedLightConeDirection = K₂.normalizedLightConeDirection →
-      ∀ s, quarkLightConeProfile W ρ ψ (spin K₁) f K₁ (outgoing K₁.pPrime) (incoming K₁.p) s =
-        quarkLightConeProfile W ρ ψ (spin K₂) f K₂ (outgoing K₂.pPrime) (incoming K₂.p) s)
+      ∃ (U : H ≃ₗ[ℂ] H) (S : Dirac ≃ₗ[ℂ] Dirac),
+        (∀ a b, W (e a) (e b) = W a b) ∧
+        (∀ z w, ψ f (e z) (U w) = QuarkSpinor.endLift S.toLinearMap (ψ f z w)) ∧
+        U (outgoing K₁.pPrime).val = (outgoing K₂.pPrime).val ∧
+        U (incoming K₁.p).val = (incoming K₂.p).val ∧
+        spin K₁ = chiralAdjoint S.toLinearMap * (spin K₂ * S.toLinearMap))
     (x : ℝ) :
     Function.FactorsThrough
       (fun K₀ => quarkCorrelator W ρ ψ (spin K₀) f K₀ (outgoing K₀.pPrime) (incoming K₀.p) x)
@@ -286,6 +322,17 @@ theorem quarkCorrelator_factorsThrough_invariants
   obtain ⟨e, hp, hp', hn⟩ :=
     OffForwardKinematics.exists_isometryEquiv_of_skewness_eq_of_tMom_eq
       (congrArg Prod.fst h) (congrArg Prod.snd h)
-  simp only [quarkCorrelator_def, funext (hcov K₁ K₂ e hp hp' hn)]
+  obtain ⟨U, S, hlink, hfield, hv, hu, hspin⟩ := hcov K₁ K₂ e hp hp' hn
+  simp only [quarkCorrelator_def]
+  congr 1
+  apply congrArg (fun g : ℝ → ℂ => 𝓕⁻ g (x / (2 * Real.pi)))
+  funext s
+  rw [quarkLightConeProfile_def, quarkLightConeProfile_def, ← hn, ← map_smul, ← map_smul,
+    ← hv, ← hu, hspin]
+  symm
+  simpa only [quarkBilocal_def, hlink, hfield, LinearMap.comp_apply] using
+    quarkBilocal_endLift W ρ ψ (spin K₂) f S.toLinearMap
+      (-(s / 2) • K₁.normalizedLightConeDirection) ((s / 2) • K₁.normalizedLightConeDirection)
+      (outgoing K₁.pPrime).val (incoming K₁.p).val
 
 end EpsilonEridani.Particles.Parton.GPD
