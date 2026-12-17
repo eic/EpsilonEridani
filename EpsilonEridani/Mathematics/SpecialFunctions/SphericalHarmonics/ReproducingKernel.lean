@@ -102,6 +102,19 @@ theorem integral_sphericalHarmonicKernel_mul_of_mem {l : ℕ} {f : C(𝕊, ℝ)}
   integral_sphericalHarmonicKernel_mul_of_eq_starProjection
     (Submodule.starProjection_eq_self_iff.mpr hf).symm x
 
+/-- A kernel with degree-`l` harmonic sections is uniquely determined by reproducing
+every continuous spherical harmonic of degree `l`. -/
+theorem eq_sphericalHarmonicKernel_of_reproducing {l : ℕ} {k : 𝕊 → C(𝕊, ℝ)}
+    (hk : ∀ x, ContinuousMap.toLp 2 μ.toSphere ℝ (k x) ∈ sphericalHarmonicSubmodule (Fin 3) μ l)
+    (hrep : ∀ x (f : C(𝕊, ℝ)),
+      ContinuousMap.toLp 2 μ.toSphere ℝ f ∈ sphericalHarmonicSubmodule (Fin 3) μ l →
+        ∫ y, k x y * f y ∂μ.toSphere = f x) :
+    k = sphericalHarmonicKernel μ l := by
+  ext x y
+  rw [← integral_sphericalHarmonicKernel_mul_of_mem (hk x) y, sphericalHarmonicKernel_comm μ l x y]
+  simpa only [mul_comm] using
+    hrep x _ (toLp_sphericalHarmonicKernel_mem_sphericalHarmonicSubmodule μ l y)
+
 /-- The kernel annihilates every continuous function orthogonal to the degree-`l` subspace. -/
 theorem integral_sphericalHarmonicKernel_mul_of_mem_orthogonal {l : ℕ} {f : C(𝕊, ℝ)}
     (hf : ContinuousMap.toLp 2 μ.toSphere ℝ f ∈ (sphericalHarmonicSubmodule (Fin 3) μ l)ᗮ)
