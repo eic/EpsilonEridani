@@ -24,9 +24,10 @@ link-free quark matrix element used in QCD.
 The light-cone separation is `z = s n̂`, with `P · n̂ = 1`. The two fields are evaluated at
 `-z/2` and `z/2` and Fourier transformed with phase `exp(i x s)` and measure `ds/(4π)`.
 For the vector insertion, `γ⁺ dz⁻` becomes `γ·n̂ ds`. Rescaling the original direction
-leaves this normalized formula invariant. The kinematics supplies the normalized direction.
-The bra and ket are arbitrary external states supplied with the field at a fixed scale.
-The momentum-space formula applies to integrable bilocal profiles.
+leaves this normalized formula invariant. The regular correlator takes a separation direction,
+arbitrary external states supplied with the field at a fixed scale, and a proof that the
+bilocal profile is integrable. The light-cone gauge and vector formulas specialize the
+direction using off-forward kinematics.
 
 ## References
 
@@ -109,24 +110,35 @@ theorem quarkBilocal_gaugeLink_smul (Ω : Lorentz.Vector → G) (a b : Lorentz.V
     LinearIsometryEquiv.coe_mul, Function.comp_apply, map_inv, LinearIsometryEquiv.coe_inv,
     LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.inner_map_map]
 
-variable {M : ℝ} (K : OffForwardKinematics 3 M) (v u : H)
+variable (nHat : Lorentz.Vector) (v u : H)
 
-/-- The regular momentum-space correlator between arbitrary states along the normalized
-direction of `K`.
-The inverse Fourier transform is evaluated at `x/(2π)` to use the phase `exp(i x s)`.
-As for Mathlib's Bochner integral, integrability of the bilocal profile is needed to interpret
-the result as a Fourier integral. -/
-def quarkCorrelator (x : ℝ) : ℂ :=
-  (4 * (Real.pi : ℂ))⁻¹ * 𝓕⁻
-    (fun s : ℝ => quarkBilocal W ρ ψ A f (-(s / 2) • K.normalizedLightConeDirection)
-      ((s / 2) • K.normalizedLightConeDirection) v u) (x / (2 * Real.pi))
+/-- The quark bilocal at symmetric endpoints along the separation direction `nHat`. -/
+def quarkLightConeProfile (s : ℝ) : ℂ :=
+  quarkBilocal W ρ ψ A f (-(s / 2) • nHat) ((s / 2) • nHat) v u
+
+theorem quarkLightConeProfile_def (s : ℝ) :
+    quarkLightConeProfile W ρ ψ A f nHat v u s =
+      quarkBilocal W ρ ψ A f (-(s / 2) • nHat) ((s / 2) • nHat) v u := (rfl)
+
+/-- Taking the spin adjoint and exchanging the states conjugates and reflects the profile. -/
+theorem quarkLightConeProfile_swap (s : ℝ) :
+    quarkLightConeProfile W ρ ψ (chiralAdjoint A) f nHat u v s =
+      conj (quarkLightConeProfile W ρ ψ A f nHat v u (-s)) := by
+  simp only [quarkLightConeProfile_def, neg_div, neg_neg, quarkBilocal_swap]
+
+variable (h : Integrable (quarkLightConeProfile W ρ ψ A f nHat v u))
+
+/-- The regular momentum-space correlator between arbitrary states along `nHat`.
+The inverse Fourier transform of the integrable bilocal profile is evaluated at `x/(2π)`
+to use the phase `exp(i x s)`. -/
+def quarkCorrelator (_h : Integrable (quarkLightConeProfile W ρ ψ A f nHat v u)) (x : ℝ) : ℂ :=
+  (4 * (Real.pi : ℂ))⁻¹ * 𝓕⁻ (quarkLightConeProfile W ρ ψ A f nHat v u) (x / (2 * Real.pi))
 
 /-- The light-cone correlator uses the symmetric endpoints and the phase `exp(i x s)`. -/
 theorem quarkCorrelator_eq_integral (x : ℝ) :
-    quarkCorrelator W ρ ψ A f K v u x =
+    quarkCorrelator W ρ ψ A f nHat v u h x =
       (4 * (Real.pi : ℂ))⁻¹ * ∫ s : ℝ, Complex.exp (↑(x * s) * Complex.I) *
-        quarkBilocal W ρ ψ A f (-(s / 2) • K.normalizedLightConeDirection)
-          ((s / 2) • K.normalizedLightConeDirection) v u := by
+        quarkLightConeProfile W ρ ψ A f nHat v u s := by
   rw [quarkCorrelator, Real.fourierInv_eq']
   congr 1
   refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
@@ -135,22 +147,75 @@ theorem quarkCorrelator_eq_integral (x : ℝ) :
   congr 3
   field_simp [Real.pi_ne_zero]
 
+/-- Rescaling the spin insertion preserves integrability of the bilocal profile. -/
+theorem integrable_quarkLightConeProfile_smul_spin
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f nHat v u)) (c : ℂ) :
+    Integrable (quarkLightConeProfile W ρ ψ (c • A) f nHat v u) := by
+  unfold quarkLightConeProfile at h ⊢
+  simpa only [quarkBilocal_smul_spin] using h.const_mul c
+
 /-- Rescaling the spin insertion rescales the momentum-space correlator. -/
 @[simp]
 theorem quarkCorrelator_smul_spin (c : ℂ) (x : ℝ) :
-    quarkCorrelator W ρ ψ (c • A) f K v u x = c * quarkCorrelator W ρ ψ A f K v u x := by
-  simp only [quarkCorrelator_eq_integral, quarkBilocal_smul_spin, mul_left_comm _ c,
-    integral_const_mul]
+    quarkCorrelator W ρ ψ (c • A) f nHat v u
+      (integrable_quarkLightConeProfile_smul_spin W ρ ψ A f nHat v u h c) x =
+        c * quarkCorrelator W ρ ψ A f nHat v u h x := by
+  simp only [quarkCorrelator_eq_integral, quarkLightConeProfile_def, quarkBilocal_smul_spin,
+    mul_left_comm _ c, integral_const_mul]
+
+/-- Simultaneous gauge transformation of the link and quark fields preserves integrability. -/
+theorem integrable_quarkLightConeProfile_gaugeLink_smul
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f nHat v u)) (Ω : Lorentz.Vector → G) :
+    Integrable (quarkLightConeProfile (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      A f nHat v u) := by
+  unfold quarkLightConeProfile at h ⊢
+  simpa only [quarkBilocal_gaugeLink_smul] using h
+
+/-- Simultaneous gauge transformation of the link and fields preserves the correlator. -/
+@[simp]
+theorem quarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : ℝ) :
+    quarkCorrelator (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      A f nHat v u (integrable_quarkLightConeProfile_gaugeLink_smul W ρ ψ A f nHat v u h Ω) x =
+        quarkCorrelator W ρ ψ A f nHat v u h x := by
+  simp only [quarkCorrelator_eq_integral, quarkLightConeProfile_def, quarkBilocal_gaugeLink_smul]
+
+/-- The exchanged profile with adjoint spin insertion is integrable. -/
+theorem integrable_quarkLightConeProfile_swap
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f nHat v u)) :
+    Integrable (quarkLightConeProfile W ρ ψ (chiralAdjoint A) f nHat u v) := by
+  change Integrable (fun s => quarkLightConeProfile W ρ ψ (chiralAdjoint A) f nHat u v s)
+  simp only [quarkLightConeProfile_swap]
+  have hNeg := (Measure.measurePreserving_neg (volume : Measure ℝ)).integrable_comp_of_integrable h
+  exact Complex.conjCLE.toContinuousLinearMap.integrable_comp hNeg
+
+/-- Exchanging bra and ket and taking the spin adjoint conjugates the correlator. -/
+theorem quarkCorrelator_swap (x : ℝ) :
+    quarkCorrelator W ρ ψ (chiralAdjoint A) f nHat u v
+      (integrable_quarkLightConeProfile_swap W ρ ψ A f nHat v u h) x =
+        conj (quarkCorrelator W ρ ψ A f nHat v u h x) := by
+  rw [quarkCorrelator_eq_integral, quarkCorrelator_eq_integral, map_mul, ← integral_conj]
+  congr 1
+  · simp [map_ofNat]
+  · rw [← integral_neg_eq_self _ volume]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
+    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg, ← Complex.exp_conj,
+      quarkLightConeProfile_swap, Complex.ofReal_neg, neg_mul, neg_neg]
+
+variable {M : ℝ} (K : OffForwardKinematics 3 M)
 
 /-- In light-cone gauge, both endpoints lie on the gauge direction and the link drops out of
 the Fourier integrand. -/
-theorem quarkCorrelator_eq_integral_of_isAxialGauge (hW : W.IsAxialGauge K.n) (x : ℝ) :
-    quarkCorrelator W ρ ψ A f K v u x =
+theorem quarkCorrelator_eq_integral_of_isAxialGauge (hW : W.IsAxialGauge K.n)
+    (hK : Integrable (quarkLightConeProfile W ρ ψ A f K.normalizedLightConeDirection v u)) (x : ℝ) :
+    quarkCorrelator W ρ ψ A f K.normalizedLightConeDirection v u hK x =
       (4 * (Real.pi : ℂ))⁻¹ * ∫ s : ℝ, Complex.exp (↑(x * s) * Complex.I) *
         ∑ i, ⟪ψ f (-(s / 2) • K.normalizedLightConeDirection) v (chiralBasis.coord i),
           QuarkSpinor.endLift A (ψ f ((s / 2) • K.normalizedLightConeDirection) u)
             (chiralBasis.coord i)⟫_ℂ := by
   rw [quarkCorrelator_eq_integral]
+  simp only [quarkLightConeProfile_def]
   congr 1
   refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
   dsimp only
@@ -160,62 +225,45 @@ theorem quarkCorrelator_eq_integral_of_isAxialGauge (hW : W.IsAxialGauge K.n) (x
   congr 1
   ring
 
-/-- Simultaneous gauge transformation of the link and fields preserves the correlator. -/
-@[simp]
-theorem quarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : ℝ) :
-    quarkCorrelator (Ω • W) ρ
-      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
-      A f K v u x = quarkCorrelator W ρ ψ A f K v u x := by
-  simp [quarkCorrelator_eq_integral]
-
-/-- Exchanging bra and ket and taking the spin adjoint conjugates the correlator. The
-kinematics swap preserves the normalized direction of the separation. -/
-theorem quarkCorrelator_swap (x : ℝ) :
-    quarkCorrelator W ρ ψ (chiralAdjoint A) f K.swap u v x =
-      conj (quarkCorrelator W ρ ψ A f K v u x) := by
-  rw [quarkCorrelator_eq_integral, quarkCorrelator_eq_integral, map_mul, ← integral_conj]
-  congr 1
-  · simp [map_ofNat]
-  · rw [← integral_neg_eq_self _ volume]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
-    simp only [OffForwardKinematics.normalizedLightConeDirection_swap, map_mul,
-      Complex.conj_ofReal, Complex.conj_I, mul_neg, ← Complex.exp_conj, ← quarkBilocal_swap,
-      neg_div, neg_neg, Complex.ofReal_neg, neg_mul]
-
 /-- The vector correlator in the original light-cone coordinate `z^-` along `n`.
 The change of variables `s = (n · P) z^-` cancels the inverse momentum in `n̂` against the
 Jacobian of the integral. -/
-theorem quarkCorrelator_vector_eq_integral (x : ℝ) :
-    quarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection) f K v u x =
+theorem quarkCorrelator_vector_eq_integral
+    (hK : Integrable (quarkLightConeProfile W ρ ψ
+      (vectorSpinInsertion K.normalizedLightConeDirection) f K.normalizedLightConeDirection v u))
+    (x : ℝ) :
+    quarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection) f
+        K.normalizedLightConeDirection v u hK x =
       (4 * (Real.pi : ℂ))⁻¹ * ∫ z : ℝ,
         Complex.exp (↑(x * ⟪K.n, K.avgMomentum⟫ₘ * z) * Complex.I) *
           quarkBilocal W ρ ψ (vectorSpinInsertion K.n) f (-(z / 2) • K.n) ((z / 2) • K.n) v u := by
   set pPlus := ⟪K.n, K.avgMomentum⟫ₘ with hpPlus
   have hp : 0 < pPlus := K.minkowskiProduct_n_avgMomentum_pos
-  rw [K.normalizedLightConeDirection_def, ← hpPlus, vectorSpinInsertion_smul,
-    quarkCorrelator_smul_spin, quarkCorrelator_eq_integral, Complex.ofReal_inv]
-  have hj (g : ℝ → ℂ) : (pPlus : ℂ)⁻¹ * ((4 * (Real.pi : ℂ))⁻¹ * ∫ s, g s) =
-      (4 * (Real.pi : ℂ))⁻¹ * ∫ z, g (pPlus * z) := by
-    rw [Measure.integral_comp_mul_left, abs_of_pos (inv_pos.mpr hp)]
-    rw [Complex.real_smul, Complex.ofReal_inv, mul_left_comm]
-  rw [hj]
+  rw [quarkCorrelator_eq_integral]
+  simp only [quarkLightConeProfile_def]
   congr 1
+  have hpℂ : (pPlus : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hp.ne'
+  have hj (g : ℝ → ℂ) : (∫ s, g s) = (pPlus : ℂ) * ∫ z, g (pPlus * z) := by
+    rw [Measure.integral_comp_mul_left, abs_of_pos (inv_pos.mpr hp)]
+    simp only [Complex.real_smul, Complex.ofReal_inv]
+    field_simp
+  rw [hj, ← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
   dsimp only
   have hz : pPlus * z / 2 * pPlus⁻¹ = z / 2 := by
     field_simp [hp.ne']
-  simp only [K.normalizedLightConeDirection_def, ← hpPlus, smul_smul, neg_mul, hz, mul_assoc]
+  simp only [K.normalizedLightConeDirection_def, ← hpPlus, vectorSpinInsertion_smul,
+    Complex.ofReal_inv, smul_smul, neg_mul, hz, quarkBilocal_smul_spin, mul_assoc]
+  field_simp
 
 /-- Exchanging bra and ket conjugates the vector correlator with the same spin insertion. -/
-theorem quarkCorrelator_vector_swap (x : ℝ) :
-    quarkCorrelator W ρ ψ (vectorSpinInsertion K.swap.normalizedLightConeDirection) f K.swap u v x =
-      conj (quarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection) f K v u x) :=
-  by
-  have hA : chiralAdjoint (vectorSpinInsertion K.normalizedLightConeDirection) =
-      vectorSpinInsertion K.normalizedLightConeDirection := by
-    apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
-    rw [chiralAdjoint_toMatrix, (isHermitian_vectorSpinInsertion _).eq]
-  simpa only [OffForwardKinematics.normalizedLightConeDirection_swap, hA] using
-    quarkCorrelator_swap W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection) f K v u x
+theorem quarkCorrelator_vector_swap
+    (hV : Integrable (quarkLightConeProfile W ρ ψ (vectorSpinInsertion nHat) f nHat v u)) (x : ℝ) :
+    quarkCorrelator W ρ ψ (vectorSpinInsertion nHat) f nHat u v
+      (by simpa only [chiralAdjoint_vectorSpinInsertion] using
+        integrable_quarkLightConeProfile_swap W ρ ψ (vectorSpinInsertion nHat) f nHat v u hV) x =
+        conj (quarkCorrelator W ρ ψ (vectorSpinInsertion nHat) f nHat v u hV x) := by
+  simpa only [chiralAdjoint_vectorSpinInsertion] using
+    quarkCorrelator_swap W ρ ψ (vectorSpinInsertion nHat) f nHat v u hV x
 
 end EpsilonEridani.Particles.Parton.GPD

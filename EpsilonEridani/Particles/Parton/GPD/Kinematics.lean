@@ -241,7 +241,8 @@ lemma minkowskiProduct_avgMomentum_normalizedLightConeDirection :
 
 /-- Rescaling the light-like direction at fixed average momentum gives the same
 normalized direction. -/
-lemma normalizedLightConeDirection_eq_of_n_eq_smul {K' : OffForwardKinematics d M} {c : ℝ}
+lemma normalizedLightConeDirection_eq_of_n_eq_smul_of_avgMomentum_eq
+    {K' : OffForwardKinematics d M} {c : ℝ}
     (hn : K'.n = c • K.n) (hP : K'.avgMomentum = K.avgMomentum) :
     K'.normalizedLightConeDirection = K.normalizedLightConeDirection := by
   have hc : c ≠ 0 := by

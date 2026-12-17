@@ -101,4 +101,11 @@ theorem isHermitian_vectorSpinInsertion (v : Lorentz.Vector) :
   simp [IsHermitian, fromBlocks_conjTranspose, conjTranspose_sum, conjTranspose_smul,
     PauliMatrix.pauliMatrix_selfAdjoint]
 
+/-- The vector insertion is fixed by the chiral adjoint. -/
+@[simp]
+theorem chiralAdjoint_vectorSpinInsertion (v : Lorentz.Vector) :
+    chiralAdjoint (vectorSpinInsertion v) = vectorSpinInsertion v := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  rw [chiralAdjoint_toMatrix, (isHermitian_vectorSpinInsertion v).eq]
+
 end EpsilonEridani
