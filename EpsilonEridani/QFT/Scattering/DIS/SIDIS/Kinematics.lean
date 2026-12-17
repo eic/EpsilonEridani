@@ -66,7 +66,10 @@ theorem hadronEnergyFraction_mem_Icc (K : DisKinematics V)
   simp only [apply_sub, apply_add] at hRecoil
   linarith
 
-private lemma recoil_square (K : DisKinematics V) (hp : K.p.spatialPart = 0)
+/-- The squared recoil mass in the target rest frame for a photon with zero transverse momentum.
+Its dependence on the observed hadron's longitudinal momentum is linear at fixed hadron energy
+and invariant mass. -/
+lemma minkowskiProduct_recoil_self_eq (K : DisKinematics V) (hp : K.p.spatialPart = 0)
     (hq : K.q.transversePart = 0) (pH : V) :
     ⟪K.p + K.q - pH, K.p + K.q - pH⟫ₘ =
       K.W2 η + ⟪pH, pH⟫ₘ - 2 * (K.p.timeComponent + K.q.timeComponent) * pH.timeComponent +
@@ -109,7 +112,8 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
     rw [hadronEnergyFraction_eq_timeComponent_div { K with pPrime := pH } hp hM, div_eq_iff hν]
   have hlong (pH : V) (hE : pH.timeComponent = E) (hm : ⟪pH, pH⟫ₘ = mH ^ 2) :
       mX ^ 2 ≤ ⟪K.p + K.q - pH, K.p + K.q - pH⟫ₘ ↔ L ≤ pH (Sum.inr 2) := by
-    rw [recoil_square K hp hq pH, hm, hE, div_le_iff₀ (by positivity : 0 < 2 * K.q (Sum.inr 2))]
+    rw [minkowskiProduct_recoil_self_eq K hp hq pH, hm, hE,
+      div_le_iff₀ (by positivity : 0 < 2 * K.q (Sum.inr 2))]
     dsimp only [T]
     constructor <;> intro h <;> linarith
   constructor
@@ -129,7 +133,7 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
     have hℓ : ℓ ^ 2 = E ^ 2 - mH ^ 2 - ‖PhT‖ ^ 2 :=
       Real.sq_sqrt (by nlinarith [sq_nonneg (max 0 L)])
     let pH := ofLightFront ((E + ℓ) / √2) ((E - ℓ) / √2) PhT
-    have hp0 : pH.timeComponent = E := timeComponent_ofLightFront_add_sub E ℓ PhT
+    have hp0 : pH.timeComponent = E := ofLightFront_add_sub_inl_zero E ℓ PhT
     have hp3 : pH (Sum.inr 2) = ℓ := ofLightFront_add_sub_inr_two E ℓ PhT
     have hpT : pH.transversePart = PhT := transversePart_ofLightFront _ _ _
     have hm : ⟪pH, pH⟫ₘ = mH ^ 2 := by

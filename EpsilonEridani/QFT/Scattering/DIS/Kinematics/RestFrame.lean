@@ -30,11 +30,13 @@ local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3
 /-- At fixed Bjorken `x` and virtuality `Q²`, the photon energy in the target rest frame
 is `ν = Q² / (2 M x)`. -/
 lemma timeComponent_q_eq_Q2_div (K : DisKinematics V) (hp : K.p.spatialPart = 0)
-    (hM : K.p.timeComponent ≠ 0) (hx : K.xBj η ≠ 0) :
+    (hx : K.xBj η ≠ 0) :
     K.q.timeComponent = K.Q2 η / (2 * K.p.timeComponent * K.xBj η) := by
-  have h := K.two_xBj_mul_pq η (K.pq_ne_zero_of_xBj_ne_zero η hx)
+  have hpq := K.pq_ne_zero_of_xBj_ne_zero η hx
+  have h := K.two_xBj_mul_pq η hpq
   rw [ContinuousLinearMap.toBilinForm_apply,
-    minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero _ _ hp] at h
+    minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero _ _ hp] at hpq h
+  have hM := (mul_ne_zero_iff.mp hpq).1
   apply (eq_div_iff (mul_ne_zero (mul_ne_zero two_ne_zero hM) hx)).2
   linear_combination h
 

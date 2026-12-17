@@ -283,11 +283,13 @@ lemma ofLightFront_inr_two (a b : ℝ) (kT : E²) :
     ofLightFront a b kT (Sum.inr 2) = (a - b) / √2 := (rfl)
 
 /-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `t`. -/
-lemma timeComponent_ofLightFront_add_sub (t z : ℝ) (kT : E²) :
-    (ofLightFront ((t + z) / √2) ((t - z) / √2) kT).timeComponent = t := by
-  rw [timeComponent, ofLightFront_inl, add_div_sqrt_two_add_sub_div_sqrt_two]
+@[simp high]
+lemma ofLightFront_add_sub_inl_zero (t z : ℝ) (kT : E²) :
+    ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inl 0) = t := by
+  rw [ofLightFront_inl, add_div_sqrt_two_add_sub_div_sqrt_two]
 
 /-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `z`. -/
+@[simp high]
 lemma ofLightFront_add_sub_inr_two (t z : ℝ) (kT : E²) :
     ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inr 2) = z := by
   rw [ofLightFront_inr_two, add_div_sqrt_two_sub_sub_div_sqrt_two]
