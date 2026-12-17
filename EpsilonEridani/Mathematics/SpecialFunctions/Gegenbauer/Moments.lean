@@ -122,17 +122,15 @@ having exact degrees. -/
 theorem integral_gegenbauerThreeHalves_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]}
     (hq : q.degree < n) :
     ∫ x, (gegenbauerThreeHalves ℝ n).eval x * q.eval x ∂gegenbauerThreeHalvesMeasure = 0 := by
-  let S := gegenbauerThreeHalvesSequence ℝ
-  have hmem : q ∈ Submodule.span ℝ (S '' Set.Iio n) := by
-    rw [S.span_degreeLT fun i _ => (leadingCoeff_ne_zero.2 (S.ne_zero i)).isUnit]
-    exact mem_degreeLT.2 hq
-  have h := integral_eval_mul_eq_zero_of_mem_span
-    (fun p => integrable_eval_mul_eval_gegenbauerThreeHalvesMeasure p (gegenbauerThreeHalves ℝ n))
-    (by
-      rintro _ ⟨i, hi, rfl⟩
+  have h := integral_eval_mul_eq_zero_of_degree_lt (S := gegenbauerThreeHalvesSequence ℝ)
+    (μ := gegenbauerThreeHalvesMeasure)
+    (fun p => by
       rw [gegenbauerThreeHalvesSequence_apply]
-      exact integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_of_ne (ne_of_lt hi)) hmem
-  simpa only [mul_comm] using h
+      exact integrable_eval_mul_eval_gegenbauerThreeHalvesMeasure p (gegenbauerThreeHalves ℝ n))
+    (fun i hi => by
+      simp only [gegenbauerThreeHalvesSequence_apply]
+      exact integral_gegenbauerThreeHalves_mul_gegenbauerThreeHalves_of_ne (ne_of_lt hi)) hq
+  rwa [gegenbauerThreeHalvesSequence_apply] at h
 
 /-- The pairing of a polynomial `p` with `Xᵐ` against the weight, written as the moment
 `∫₋₁¹ xᵐ p(x) (1 - x²) dx`. -/

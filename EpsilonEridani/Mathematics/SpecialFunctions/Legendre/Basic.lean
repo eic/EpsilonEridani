@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Calculus.Polynomial
+public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -26,6 +27,7 @@ unique.
 ## Main definitions
 
 * `EpsilonEridani.Polynomial.legendre n`: the Legendre polynomial `Pₙ`.
+* `EpsilonEridani.Polynomial.legendreSequence`: the family as a `Polynomial.Sequence`.
 
 ## Main statements
 
@@ -204,6 +206,14 @@ private theorem coeff_legendre_self_ne_zero (n : ℕ) : (legendre n).coeff n ≠
 /-- `Pₙ` has degree exactly `n`. -/
 @[simp] theorem degree_legendre (n : ℕ) : (legendre n).degree = n :=
   (degree_eq_iff_natDegree_eq (legendre_ne_zero n)).mpr (natDegree_legendre n)
+
+/-- The Legendre polynomials as a `Polynomial.Sequence`, `Pₙ` having degree exactly `n`. -/
+noncomputable def legendreSequence : Sequence ℝ :=
+  ⟨legendre, degree_legendre⟩
+
+@[simp]
+theorem legendreSequence_apply (n : ℕ) : legendreSequence n = legendre n :=
+  (rfl)
 
 /-- The leading coefficient of `Pₙ` is `(2n choose n) / 2ⁿ`. -/
 @[simp] theorem leadingCoeff_legendre (n : ℕ) :

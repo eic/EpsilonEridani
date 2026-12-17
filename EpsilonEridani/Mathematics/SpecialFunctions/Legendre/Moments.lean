@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Basic
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
-import Mathlib.Algebra.Polynomial.Sequence
 
 /-!
 # The moments of the Legendre polynomials below their degree
@@ -50,19 +49,13 @@ open _root_.Polynomial MeasureTheory Set
 polynomial is a combination of `P₀, …, Pₙ₋₁`, the family having exact degrees. -/
 theorem integral_legendre_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]} (hq : q.degree < n) :
     ∫ x in (-1 : ℝ)..1, (legendre n).eval x * q.eval x = 0 := by
-  let S : Sequence ℝ := ⟨legendre, degree_legendre⟩
-  have hmem : q ∈ Submodule.span ℝ (S '' Iio n) := by
-    rw [S.span_degreeLT fun i _ => (leadingCoeff_ne_zero.2 (S.ne_zero i)).isUnit]
-    exact mem_degreeLT.2 hq
   rw [intervalIntegral.integral_of_le (by norm_num)]
-  have h := integral_eval_mul_eq_zero_of_mem_span (μ := volume.restrict (Ioc (-1) 1))
-    (f := fun x => (legendre n).eval x)
+  refine integral_eval_mul_eq_zero_of_degree_lt (S := legendreSequence)
     (fun p => (by fun_prop : Continuous fun x => p.eval x * (legendre n).eval x).integrableOn_Ioc)
-    (by
-      rintro _ ⟨i, hi, rfl⟩
-      rw [← intervalIntegral.integral_of_le (by norm_num)]
-      exact integral_legendre_mul_legendre_of_ne (ne_of_lt hi)) hmem
-  simpa only [mul_comm] using h
+    (fun i hi => ?_) hq
+  simp only [legendreSequence_apply]
+  rw [← intervalIntegral.integral_of_le (by norm_num)]
+  exact integral_legendre_mul_legendre_of_ne (ne_of_lt hi)
 
 /-- **The moments of `Pₙ` below its degree vanish**: `∫₋₁¹ xᵏ Pₙ (x) dx = 0` for `k < n`. -/
 theorem integral_pow_mul_legendre_of_lt {k n : ℕ} (h : k < n) :
