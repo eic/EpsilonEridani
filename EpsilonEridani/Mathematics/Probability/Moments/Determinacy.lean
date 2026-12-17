@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Algebra.Polynomial.Basis
+public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Probability.Moments.VanishingMoments
 
@@ -41,6 +42,8 @@ them.
   `ae_eq_of_forall_setIntegral_Icc_pow_mul_eq`: **moment determinacy.**
 - `integral_eval_mul_eq_zero_of_mem_span`: integrals against polynomials that vanish on a set
   vanish on its span.
+- `integral_eval_mul_eq_zero_of_degree_lt`: a member of a `Polynomial.Sequence` orthogonal to its
+  predecessors is orthogonal to every polynomial of lower degree.
 - `ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero` and
   `ae_eq_of_forall_setIntegral_Icc_eval_mul_eq`: the same from the integrals against any family of
   polynomials spanning all polynomials, such as a `Polynomial.Sequence`.
@@ -112,6 +115,21 @@ theorem integral_eval_mul_eq_zero_of_mem_span {s : Set (Polynomial ℝ)}
   | smul c p _ hp =>
     simp only [Polynomial.eval_smul, smul_eq_mul, mul_assoc]
     rw [integral_const_mul, hp, mul_zero]
+
+/-- **A member of a polynomial sequence orthogonal to its predecessors is orthogonal to every
+polynomial of lower degree.** If `∫ Sᵢ Sₙ dμ = 0` for every `i < n`, then `∫ Sₙ q dμ = 0` for every
+polynomial `q` of degree less than `n`: such a `q` is a combination of `S₀, …, Sₙ₋₁`, the sequence
+having exact degrees (`Polynomial.Sequence.span_degreeLT`). -/
+theorem integral_eval_mul_eq_zero_of_degree_lt {S : Polynomial.Sequence ℝ} {n : ℕ}
+    (hint : ∀ q : Polynomial ℝ, Integrable (fun x => q.eval x * (S n).eval x) μ)
+    (horth : ∀ i < n, ∫ x, (S i).eval x * (S n).eval x ∂μ = 0) {q : Polynomial ℝ}
+    (hq : q.degree < n) : ∫ x, (S n).eval x * q.eval x ∂μ = 0 := by
+  have hmem : q ∈ Submodule.span ℝ (S '' Iio n) := by
+    rw [S.span_degreeLT fun i _ => (Polynomial.leadingCoeff_ne_zero.2 (S.ne_zero i)).isUnit]
+    exact Polynomial.mem_degreeLT.2 hq
+  have h := integral_eval_mul_eq_zero_of_mem_span hint
+    (by rintro _ ⟨i, hi, rfl⟩; exact horth i hi) hmem
+  simpa only [mul_comm] using h
 
 /-- **Determinacy from the integrals against a spanning family of polynomials.** An integrable
 function on a compact interval whose integral against every member of a family of polynomials
