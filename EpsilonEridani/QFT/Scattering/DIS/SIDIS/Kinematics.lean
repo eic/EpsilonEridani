@@ -5,8 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.RestFrame
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
@@ -33,6 +33,31 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Scattering.DIS.Kinematics.DisKinematics
 
+section
+
+variable {V : Type} [AddCommGroup V] [Module ℝ V]
+
+/-- The SIDIS energy fraction `z_h = (P · P_h) / (P · q)` of the observed hadron `pPrime`. -/
+noncomputable def hadronEnergyFraction (g : Bilin V) (K : DisKinematics V) : ℝ :=
+  g K.p K.pPrime / g K.p K.q
+
+/-- The invariant expression for the SIDIS hadron energy fraction. -/
+lemma hadronEnergyFraction_def (g : Bilin V) (K : DisKinematics V) :
+    K.hadronEnergyFraction g = g K.p K.pPrime / g K.p K.q := (rfl)
+
+/-- The SIDIS fraction multiplied by `P · q` recovers `P · P_h`. -/
+lemma hadronEnergyFraction_mul_pq (g : Bilin V) (K : DisKinematics V) (hpq : g K.p K.q ≠ 0) :
+    K.hadronEnergyFraction g * g K.p K.q = g K.p K.pPrime :=
+  (div_mul_cancel₀ _ hpq)
+
+/-- A nonzero SIDIS fraction requires a nonzero `P · q`. -/
+lemma pq_ne_zero_of_hadronEnergyFraction_ne_zero (g : Bilin V) (K : DisKinematics V)
+    (hz : K.hadronEnergyFraction g ≠ 0) : g K.p K.q ≠ 0 := by
+  intro hpq
+  exact hz (by simp [hadronEnergyFraction_def, hpq])
+
+end
+
 open Lorentz.Vector EpsilonEridani.LightFront
 open scoped Lorentz.Vector Real InnerProductSpace
 
@@ -46,6 +71,11 @@ lemma hadronEnergyFraction_eq_timeComponent_div (K : DisKinematics V)
     K.hadronEnergyFraction η = K.pPrime.timeComponent / K.q.timeComponent := by
   simp only [hadronEnergyFraction_def, ContinuousLinearMap.toBilinForm_apply,
     minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero _ _ hp, mul_div_mul_left _ _ hM]
+
+private lemma timeComponent_add_sub {d : ℕ} (p q r : Lorentz.Vector d) :
+    (p + q - r).timeComponent = p.timeComponent + q.timeComponent - r.timeComponent := by
+  rw [← timeComponent_add]
+  exact apply_sub _ _ _
 
 /-- At a positive energy transfer in the target rest frame, the observed hadron and recoil
 mass thresholds bound the SIDIS fraction from below and above, respectively. -/
@@ -64,7 +94,7 @@ theorem hadronEnergyFraction_mem_Icc (K : DisKinematics V)
   refine ⟨div_le_div_of_nonneg_right hHadron hν.le, ?_⟩
   rw [← div_self hν.ne', ← add_div]
   apply div_le_div_of_nonneg_right _ hν.le
-  simp only [apply_sub, apply_add] at hRecoil
+  rw [timeComponent_add_sub] at hRecoil
   linarith
 
 /-- The squared recoil mass in the target rest frame for a photon with zero transverse momentum.
@@ -126,26 +156,52 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
     -- The recoil condition bounds the signed momentum, and the shell uses its magnitude.
     have hmax : max 0 L ≤ |pH (Sum.inr 2)| :=
       max_le (abs_nonneg _) (hL.trans (le_abs_self _))
-    exact ⟨hz' ▸ hE, by simpa only [apply_sub, apply_add, hz', T, sub_nonneg] using hEX,
-      by nlinarith [pow_le_pow_left₀ (le_max_left 0 L) hmax 2, sq_abs (pH (Sum.inr 2))]⟩
+    exact ⟨hz' ▸ hE, by simpa only [timeComponent_add_sub, hz', T, sub_nonneg] using hEX,
+      by linarith [pow_le_pow_left₀ (le_max_left 0 L) hmax 2, sq_abs (pH (Sum.inr 2))]⟩
   · rintro ⟨hE, hEX, hbound⟩
     -- Choose the forward solution of the hadron mass shell.
     let ℓ := √(E ^ 2 - mH ^ 2 - ‖PhT‖ ^ 2)
     have hℓ : ℓ ^ 2 = E ^ 2 - mH ^ 2 - ‖PhT‖ ^ 2 :=
-      Real.sq_sqrt (by nlinarith [sq_nonneg (max 0 L)])
+      Real.sq_sqrt (by linarith [sq_nonneg (max 0 L)])
     let pH := ofLightFront ((E + ℓ) / √2) ((E - ℓ) / √2) PhT
-    have hp0 : pH.timeComponent = E := ofLightFront_add_sub_inl_zero E ℓ PhT
+    have hp0 : pH.timeComponent = E := ofLightFront_add_sub_inl E ℓ PhT 0
     have hp3 : pH (Sum.inr 2) = ℓ := ofLightFront_add_sub_inr_two E ℓ PhT
     have hpT : pH.transversePart = PhT := transversePart_ofLightFront _ _ _
     have hm : ⟪pH, pH⟫ₘ = mH ^ 2 := by
       rw [minkowskiProduct_self_eq_timeComponent_inr_two_transversePart, hp0, hp3, hpT, hℓ]
       ring
     refine ⟨pH, (henergy pH).2 hp0, hpT, hp0 ▸ hE, hm, ?_, (hlong pH hp0 hm).2 ?_⟩
-    · simpa only [apply_sub, apply_add, hp0, T, sub_nonneg] using hEX
+    · simpa only [timeComponent_add_sub, hp0, T, sub_nonneg] using hEX
     · rw [hp3]
       apply (le_max_right 0 L).trans
       apply (sq_le_sq₀ (le_max_left 0 L) (Real.sqrt_nonneg _)).mp
       rw [hℓ]
       linarith
+
+/-- The exact transverse phase-space bound at fixed fraction `z` and virtuality `Q²`, for
+energy transfer `ν` and target rest energy `M`. The photon longitudinal momentum is
+`√(ν² + Q²)` and the recoil bound uses the hadronic invariant mass `M² + 2 M ν - Q²`. -/
+theorem exists_hadronMomentum_iff_of_Q2 (K : DisKinematics V)
+    (hp : K.p.spatialPart = 0) (hM : K.p.timeComponent ≠ 0)
+    (hq : K.q.transversePart = 0) (hqz : 0 < K.q (Sum.inr 2))
+    (hν : K.q.timeComponent ≠ 0) (z mH mX : ℝ) (PhT : E²) :
+    let M := K.p.timeComponent
+    let ν := K.q.timeComponent
+    let E := z * ν
+    let T := M + ν
+    let L := (mX ^ 2 - (M ^ 2 + 2 * M * ν - K.Q2 η) - mH ^ 2 + 2 * T * E) /
+      (2 * √(ν ^ 2 + K.Q2 η))
+    (∃ pH : V, ({ K with pPrime := pH } : DisKinematics V).hadronEnergyFraction η = z ∧
+      pH.transversePart = PhT ∧ 0 ≤ pH.timeComponent ∧ ⟪pH, pH⟫ₘ = mH ^ 2 ∧
+      0 ≤ (K.p + K.q - pH).timeComponent ∧
+      mX ^ 2 ≤ ⟪K.p + K.q - pH, K.p + K.q - pH⟫ₘ) ↔
+      0 ≤ E ∧ E ≤ T ∧ ‖PhT‖ ^ 2 + (max 0 L) ^ 2 ≤ E ^ 2 - mH ^ 2 := by
+  have hW : K.W2 η = K.p.timeComponent ^ 2 +
+      2 * K.p.timeComponent * K.q.timeComponent - K.Q2 η := by
+    rw [W2_eq_with_Q2 _ _ isSymm_toBilinForm_minkowskiProduct, pow_two]
+    simp only [ContinuousLinearMap.toBilinForm_apply,
+      minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero _ _ hp, mul_assoc]
+  simpa only [hW, K.q_inr_two_eq_sqrt hq hqz.le] using
+    K.exists_hadronMomentum_iff hp hM hq hqz hν z mH mX PhT
 
 end EpsilonEridani.QFT.Scattering.DIS.Kinematics.DisKinematics

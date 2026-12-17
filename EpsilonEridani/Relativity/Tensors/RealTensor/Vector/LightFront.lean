@@ -284,8 +284,8 @@ lemma ofLightFront_inr_two (a b : ℝ) (kT : E²) :
 
 /-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `t`. -/
 @[simp high]
-lemma ofLightFront_add_sub_inl_zero (t z : ℝ) (kT : E²) :
-    ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inl 0) = t := by
+lemma ofLightFront_add_sub_inl (t z : ℝ) (kT : E²) (i : Fin 1) :
+    ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inl i) = t := by
   rw [ofLightFront_inl, add_div_sqrt_two_add_sub_div_sqrt_two]
 
 /-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `z`. -/
@@ -327,6 +327,15 @@ lemma minkowskiProduct_self_eq_timeComponent_inr_two_transversePart (p : Lorentz
     ⟪p, p⟫ₘ = p.timeComponent ^ 2 - p (Sum.inr 2) ^ 2 - ‖p.transversePart‖ ^ 2 := by
   rw [minkowskiProduct_eq_timeComponent_inr_two_transversePart, real_inner_self_eq_norm_sq,
     pow_two p.timeComponent, pow_two (p (Sum.inr 2))]
+
+/-- For a vector with zero transverse part and nonnegative longitudinal component, the
+longitudinal component is determined by the time component and Minkowski square. -/
+lemma inr_two_eq_sqrt_of_transversePart_eq_zero {p : Lorentz.Vector 3}
+    (hT : p.transversePart = 0) (hz : 0 ≤ p (Sum.inr 2)) :
+    p (Sum.inr 2) = √(p.timeComponent ^ 2 - ⟪p, p⟫ₘ) := by
+  rw [minkowskiProduct_self_eq_timeComponent_inr_two_transversePart, hT, norm_zero]
+  rw [show p.timeComponent ^ 2 - (p.timeComponent ^ 2 - p (Sum.inr 2) ^ 2 - 0 ^ 2) =
+    p (Sum.inr 2) ^ 2 by ring, Real.sqrt_sq hz]
 
 end LightFront
 end EpsilonEridani

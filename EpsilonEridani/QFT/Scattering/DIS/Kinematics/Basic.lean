@@ -103,14 +103,6 @@ noncomputable def yInel (g : Bilin V) (K : DisKinematics V) : ℝ :=
 
 lemma yInel_def (g : Bilin V) (K : DisKinematics V) : K.yInel g = g K.p K.q / g K.p K.k := (rfl)
 
-/-- The SIDIS energy fraction `z_h = (P · P_h) / (P · q)` of the observed hadron `pPrime`. -/
-noncomputable def hadronEnergyFraction (g : Bilin V) (K : DisKinematics V) : ℝ :=
-  g K.p K.pPrime / g K.p K.q
-
-/-- The invariant expression for the SIDIS hadron energy fraction. -/
-lemma hadronEnergyFraction_def (g : Bilin V) (K : DisKinematics V) :
-    K.hadronEnergyFraction g = g K.p K.pPrime / g K.p K.q := (rfl)
-
 /-- The hadronic invariant mass squared `W2 := (p + q)^2`. -/
 def W2 (g : Bilin V) (K : DisKinematics V) : ℝ :=
   g (K.p + K.q) (K.p + K.q)
