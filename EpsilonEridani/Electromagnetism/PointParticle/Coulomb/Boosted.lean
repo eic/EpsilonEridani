@@ -92,14 +92,6 @@ theorem boostedCoulombElectricField_def (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x
       FieldStrength.electricField (boostedCoulombFieldStrength q hβ x) :=
   (rfl)
 
-/-- The electric component read from the boosted field strength in Physlib's convention. -/
-@[simp]
-theorem boostedCoulombElectricField_apply (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime)
-    (i : Fin 3) :
-    boostedCoulombElectricField q hβ x i =
-      -toScalar {boostedCoulombFieldStrength q hβ x | [Sum.inl 0] [Sum.inr i]}ᵀ := by
-  rw [boostedCoulombElectricField_def, FieldStrength.electricField_apply]
-
 /-- The magnetic field of the moving point charge in the lab frame. -/
 def boostedCoulombMagneticField (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     EuclideanSpace ℝ (Fin 3) :=
@@ -110,14 +102,6 @@ theorem boostedCoulombMagneticField_def (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x
     boostedCoulombMagneticField q hβ x =
       FieldStrength.magneticField (boostedCoulombFieldStrength q hβ x) :=
   (rfl)
-
-/-- The magnetic component read from the boosted field strength using cyclic spatial indices. -/
-@[simp]
-theorem boostedCoulombMagneticField_apply (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime)
-    (i : Fin 3) :
-    boostedCoulombMagneticField q hβ x i =
-      -toScalar {boostedCoulombFieldStrength q hβ x | [Sum.inr (i + 1)] [Sum.inr (i + 2)]}ᵀ := by
-  rw [boostedCoulombMagneticField_def, FieldStrength.magneticField_apply]
 
 private abbrev spatialPosition (x : SpaceTime) : Lorentz.Vector 3 :=
   Vector.ofSpatialComponent x.spatialPart
@@ -158,7 +142,8 @@ theorem boostedCoulombElectricField_eq (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x 
     boostedCoulombElectricField q hβ x = (q * γ β / coulombRestRadius β x ^ 3) •
       WithLp.toLp 2 ![x (Sum.inr 0) - β * x (Sum.inl 0), x (Sum.inr 1), x (Sum.inr 2)] := by
   ext i
-  rw [boostedCoulombElectricField_apply, boostedCoulombFieldStrength_eval]
+  rw [boostedCoulombElectricField_def, FieldStrength.electricField_apply,
+    boostedCoulombFieldStrength_eval]
   simp only [PiLp.smul_apply, smul_eq_mul, Sum.elim_inl, Sum.elim_inr]
   fin_cases i
   · simp
@@ -202,7 +187,6 @@ theorem boostedCoulombTransverseElectricField_def (q : ℝ) {β : ℝ} (hβ : |�
       FieldStrength.transverseElectricField (boostedCoulombFieldStrength q hβ x) := (rfl)
 
 /-- In beam coordinates, the transverse field keeps exactly the last two electric components. -/
-@[simp]
 theorem boostedCoulombTransverseElectricField_eq_electricField (q : ℝ) {β : ℝ} (hβ : |β| < 1)
     (x : SpaceTime) :
     boostedCoulombTransverseElectricField q hβ x =

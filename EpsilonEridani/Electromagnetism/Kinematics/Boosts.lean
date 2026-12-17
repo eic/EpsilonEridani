@@ -54,7 +54,7 @@ theorem magneticField_inv_x_boost_eq :
   simp only [Vector.toScalar_eval_eval_eq_tensorProduct_repr] at hF hskew
   fin_cases i <;>
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      boost_inverse, EpsilonEridani.LorentzGroup.tensorProduct_repr_smul] <;>
+      boost_inverse, EpsilonEridani.tensorProduct_repr_smul] <;>
     simp (disch := decide) [Fintype.sum_sum_type, Fin.sum_univ_three, boost_inr_other_inl_0,
       boost_inr_self_inr_other, boost_inr_other_inr, hF, hskew] <;> ring
 

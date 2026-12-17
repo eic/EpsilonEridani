@@ -19,7 +19,7 @@ public section
 
 open Lorentz TensorProduct TensorSpecies Tensor Tensorial
 
-namespace EpsilonEridani.LorentzGroup
+namespace EpsilonEridani
 
 -- Adapted from the tensor induction in Physlib's
 -- Electromagnetism.ElectromagneticPotential.toFieldStrength_eval_equivariant.
@@ -42,4 +42,4 @@ theorem tensorProduct_repr_smul {d : ℕ} (Λ : LorentzGroup d)
   | add F G hF hG =>
     simp [smul_add, hF, hG, mul_add, Finset.sum_add_distrib]
 
-end EpsilonEridani.LorentzGroup
+end EpsilonEridani
