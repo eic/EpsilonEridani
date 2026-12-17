@@ -118,6 +118,12 @@ theorem inv_oneLoopA4LogScale (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
   rw [oneLoopA4LogScale_def, inv_div]
   field_simp
 
+/-- The one-loop coupling relative to its reference value is the reciprocal of the denominator
+`1 + β₀ a₀ t`. For `β₀ ≠ 0`, at the Landau log-scale both sides are `0`. -/
+theorem oneLoopA4LogScale_div_self (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
+    oneLoopA4LogScale β₀ a₀ t / a₀ = (1 + β₀ * a₀ * t)⁻¹ := by
+  rw [oneLoopA4LogScale_def, div_right_comm, div_self ha, one_div]
+
 /-- The Landau log-scale of the one-loop coupling: for `β₀ a₀ ≠ 0`, the value `-(β₀ a₀)⁻¹` of
 the evolution variable at which the denominator of `oneLoopA4LogScale β₀ a₀` vanishes
 (`one_add_mul_eq_zero_iff_eq_landauLogScale`); for `β₀ a₀ = 0` the denominator never vanishes and
@@ -261,6 +267,22 @@ theorem IsOneLoopRGSolution.eqOn_oneLoopA4LogScale {t₀ : ℝ}
     exact hf.ne_zero hs ht h t₀ ht₀ h₀
   · exact inv_injective
       ((hf.inv_eqOn hs ht₀ h₀ ht).trans (inv_oneLoopA4LogScale β₀ h₀ _).symm)
+
+/-- Along a solution of the one-loop renormalisation-group equation on a preconnected set, the
+denominator `1 + β₀ f(t₀) (t - t₀)` of the solution re-referenced at a point `t₀` of the set does
+not vanish anywhere on the set: the set contains no Landau log-scale of the solution, so the
+formula of `IsOneLoopRGSolution.eqOn_oneLoopA4LogScale` never takes its junk value there. -/
+theorem IsOneLoopRGSolution.one_add_mul_sub_ne_zero {t₀ t : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
+    1 + β₀ * f t₀ * (t - t₀) ≠ 0 := by
+  rcases eq_or_ne (f t₀) 0 with h₀ | h₀
+  · simp [h₀]
+  · have hne := hf.ne_zero hs ht₀ h₀ t ht
+    have h : (f t)⁻¹ = (f t₀)⁻¹ + β₀ * (t - t₀) := hf.inv_eqOn hs ht₀ h₀ ht
+    have key : f t₀ * (f t)⁻¹ = 1 + β₀ * f t₀ * (t - t₀) := by
+      rw [h]
+      field_simp
+    exact key ▸ mul_ne_zero h₀ (inv_ne_zero hne)
 
 /-- **The one-loop solution does not extend past its Landau log-scale.** For `β₀ ≠ 0`, a
 solution of `da/dt = -β₀ a²` on a preconnected set, nonzero at a point `t₀` of the set, does
