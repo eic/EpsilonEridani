@@ -122,7 +122,7 @@ theorem inv_oneLoopA4LogScale (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
 
 /-- The one-loop coupling relative to its reference value is the reciprocal of the denominator
 `1 + β₀ a₀ t`. For `β₀ ≠ 0`, at the Landau log-scale both sides are `0`. -/
-theorem oneLoopA4LogScale_div_self (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
+theorem oneLoopA4LogScale_div_eq_inv (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
     oneLoopA4LogScale β₀ a₀ t / a₀ = (1 + β₀ * a₀ * t)⁻¹ := by
   rw [oneLoopA4LogScale_def, div_right_comm, div_self ha, one_div]
 
