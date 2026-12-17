@@ -62,6 +62,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.plus`, `LightConeBasis.minus`: the light-cone components `v⁺`, `v⁻`.
 * `LightConeBasis.swap`: the light-cone basis `(n₋, n₊)` with the two vectors exchanged, which
   exchanges `v⁺` and `v⁻` and has the same transverse projector.
+* `LightConeBasis.rescale`: the light-cone basis `(c n₊, c⁻¹ n₋)` for a unit `c`, which rescales
+  `v⁺` by `c⁻¹` and `v⁻` by `c` and has the same transverse projector; it is the frame change
+  effected by a boost along the light-cone axis.
 * `LightConeBasis.longitudinal`: the span of `n₊` and `n₋`.
 * `LightConeBasis.transverse`: the transverse subspace `{v | n₊ · v = n₋ · v = 0}`, the
   (right) orthogonal complement of the longitudinal subspace.
@@ -353,6 +356,53 @@ theorem longitudinal_swap : L.swap.longitudinal = L.longitudinal := by
 @[simp]
 theorem transverse_swap : L.swap.transverse = L.transverse := by
   simp only [transverse_def, longitudinal_swap]
+
+/-! ### Rescaling `n₊` and `n₋` -/
+
+/-- The light-cone basis `(c n₊, c⁻¹ n₋)` for a unit `c`. It rescales the plus component by
+`c⁻¹` and the minus component by `c` and leaves the transverse projector unchanged. For
+`c = e^{-η}` the components change as `v⁺ ↦ e^{η} v⁺`, `v⁻ ↦ e^{-η} v⁻`, as under a boost of
+rapidity `η` along the light-cone axis. -/
+def rescale (c : Rˣ) : LightConeBasis B where
+  nPlus := (c : R) • L.nPlus
+  nMinus := (↑c⁻¹ : R) • L.nMinus
+  nPlus_nPlus_eq_zero := by simp
+  nMinus_nMinus_eq_zero := by simp
+  nPlus_nMinus_eq_one := by simp
+  nMinus_nPlus_eq_one := by simp
+
+@[simp]
+theorem nPlus_rescale (c : Rˣ) : (L.rescale c).nPlus = (c : R) • L.nPlus :=
+  (rfl)
+
+@[simp]
+theorem nMinus_rescale (c : Rˣ) : (L.rescale c).nMinus = (↑c⁻¹ : R) • L.nMinus :=
+  (rfl)
+
+@[simp]
+theorem plus_rescale (c : Rˣ) : (L.rescale c).plus = (↑c⁻¹ : R) • L.plus := by
+  ext v
+  simp [plus_apply]
+
+@[simp]
+theorem minus_rescale (c : Rˣ) : (L.rescale c).minus = (c : R) • L.minus := by
+  ext v
+  simp [minus_apply]
+
+@[simp]
+theorem transverseProj_rescale (c : Rˣ) : (L.rescale c).transverseProj = L.transverseProj := by
+  ext v
+  simp [transverseProj_apply, smul_smul, mul_comm]
+
+@[simp]
+theorem transverse_rescale (c : Rˣ) : (L.rescale c).transverse = L.transverse := by
+  ext v
+  simp
+
+@[simp]
+theorem longitudinal_rescale (c : Rˣ) : (L.rescale c).longitudinal = L.longitudinal := by
+  rw [← ker_transverseProj_eq_longitudinal, transverseProj_rescale,
+    ker_transverseProj_eq_longitudinal]
 
 /-! ### The scalar product in light-cone components -/
 

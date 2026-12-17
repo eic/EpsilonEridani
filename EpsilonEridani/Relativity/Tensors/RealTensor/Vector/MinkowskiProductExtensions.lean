@@ -27,7 +27,7 @@ declaration order, the file contains:
 * the symmetry of the Minkowski product as a bilinear form
   (`EpsilonEridani.isSymm_toBilinForm_minkowskiProduct`), the witness that supplies the `IsRefl`
   hypothesis of the reflexive-form results about light-cone bases in
-  `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis`, and the symmetry
+  `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`, and the symmetry
   hypothesis of the polarization identity below;
 * the product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`
   (`minkowskiProduct_add_sub_eq`), and, for two vectors `u`, `v` on a common shell

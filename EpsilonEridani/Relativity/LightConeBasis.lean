@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Rapidity
@@ -17,10 +17,10 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 
 The light-cone basis `n± = (e₀ ± eᵢ)/√2` of `d + 1`-dimensional Minkowski space along a spatial
 axis `i` is `LightConeBasis.minkowskiAxis i`, a light-cone basis in the sense of
-`EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis`. Its light-cone components
-are the combinations `v⁺ = (v⁰ + vⁱ)/√2` and `v⁻ = (v⁰ - vⁱ)/√2` of the time and `i`-th spatial
-components of a vector (`minkowskiAxis_plus_apply`, `minkowskiAxis_minus_apply`), and a vector is
-transverse exactly when those two components vanish (`mem_transverse_minkowskiAxis_iff`).
+`EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`. Its light-cone
+components are the combinations `v⁺ = (v⁰ + vⁱ)/√2` and `v⁻ = (v⁰ - vⁱ)/√2` of the time and `i`-th
+spatial components of a vector (`minkowskiAxis_plus_apply`, `minkowskiAxis_minus_apply`), and a
+vector is transverse exactly when those two components vanish (`mem_transverse_minkowskiAxis_iff`).
 
 The Minkowski product is symmetric
 (`EpsilonEridani.isSymm_toBilinForm_minkowskiProduct` in
