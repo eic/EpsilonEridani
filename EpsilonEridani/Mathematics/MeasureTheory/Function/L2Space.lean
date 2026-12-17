@@ -28,7 +28,7 @@ theorem sum_mul_integral_eq_of_eq_starProjection
     {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
     {ν : Measure X} [IsFiniteMeasure ν] [ν.IsOpenPosMeasure]
     {K : Submodule ℝ (Lp ℝ 2 ν)} [K.HasOrthogonalProjection]
-    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ K)
+    {ι : Type*} [Fintype ι] {b : OrthonormalBasis ι ℝ K}
     (Y : ι → C(X, ℝ)) (hY : ∀ i, ContinuousMap.toLp 2 ν ℝ (Y i) = b i)
     {f g : C(X, ℝ)} (hg : ContinuousMap.toLp 2 ν ℝ g =
       K.starProjection (ContinuousMap.toLp 2 ν ℝ f)) (x : X) :

@@ -53,7 +53,7 @@ theorem sphericalHarmonicKernel_comm (l : ℕ) (x y : 𝕊) :
 
 /-- The kernel is jointly continuous on the product of two spheres. -/
 @[fun_prop]
-theorem continuous_sphericalHarmonicKernel (l : ℕ) :
+theorem continuous_uncurry_sphericalHarmonicKernel (l : ℕ) :
     Continuous (fun p : 𝕊 × 𝕊 ↦ sphericalHarmonicKernel μ l p.1 p.2) := by
   simp_rw [sphericalHarmonicKernel_apply]
   fun_prop
@@ -92,7 +92,7 @@ theorem integral_sphericalHarmonicKernel_mul_of_eq_starProjection {l : ℕ}
         (ContinuousMap.toLp 2 μ.toSphere ℝ f)) (x : 𝕊) :
     ∫ y, sphericalHarmonicKernel μ l x y * f y ∂μ.toSphere = g x := by
   rw [integral_sphericalHarmonicKernel_mul_eq_sum μ l x (f.integrable μ.toSphere)]
-  exact sum_mul_integral_eq_of_eq_starProjection (sphericalHarmonicBasis μ l)
+  exact sum_mul_integral_eq_of_eq_starProjection (b := sphericalHarmonicBasis μ l)
     (fun m ↦ sphericalHarmonic μ ⟨l, m⟩) (by simp) hg x
 
 /-- The kernel reproduces every continuous spherical harmonic of degree `l` pointwise. -/
@@ -117,7 +117,7 @@ theorem sphericalHarmonicKernel_eq_sum {l : ℕ} {ι : Type*} [Fintype ι]
     (Y : ι → C(𝕊, ℝ)) (hY : ∀ i, ContinuousMap.toLp 2 μ.toSphere ℝ (Y i) = b i)
     (x y : 𝕊) : sphericalHarmonicKernel μ l x y = ∑ i, Y i x * Y i y := by
   have hx := toLp_sphericalHarmonicKernel_mem_sphericalHarmonicSubmodule μ l x
-  rw [← sum_mul_integral_eq_of_eq_starProjection b Y hY
+  rw [← sum_mul_integral_eq_of_eq_starProjection Y hY
     (Submodule.starProjection_eq_self_iff.mpr hx).symm y]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hi := integral_sphericalHarmonicKernel_mul_of_mem (μ := μ) (l := l) (f := Y i)
