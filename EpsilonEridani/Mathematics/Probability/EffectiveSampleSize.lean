@@ -6,7 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Algebra.Field.Basic
-public import EpsilonEridani.Mathematics.Algebra.Order.Group.PosPart
+public import EpsilonEridani.Mathematics.Algebra.Order.BigOperators.Group.Finset
+public import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 public import EpsilonEridani.Mathematics.Probability.Moments.Variance
 public import Mathlib.Algebra.Order.Chebyshev
 public import TauCeti.Probability.Process.EmpiricalMeasure
@@ -99,10 +100,12 @@ theorem effectiveSampleSize_nonneg : 0 ≤ effectiveSampleSize w :=
 /-- The effective sample size vanishes exactly when the weights sum to zero. -/
 @[simp]
 theorem effectiveSampleSize_eq_zero_iff : effectiveSampleSize w = 0 ↔ ∑ i, w i = 0 := by
-  simp only [effectiveSampleSize_def, div_eq_zero_iff, ne_eq, OfNat.ofNat_ne_zero,
-    not_false_eq_true, pow_eq_zero_iff, sum_eq_zero_iff_of_nonneg fun i _ => sq_nonneg (w i),
-    mem_univ, forall_const]
-  exact ⟨fun h => h.elim id fun h0 => by simp [h0], Or.inl⟩
+  rw [effectiveSampleSize_def, div_eq_zero_iff, sq_eq_zero_iff]
+  refine ⟨fun h => h.elim id fun h0 => ?_, Or.inl⟩
+  -- A vanishing sum of squares forces every weight, hence their sum, to vanish.
+  have hw (i : ι) : w i = 0 :=
+    sq_eq_zero_iff.1 ((sum_eq_zero_iff_of_nonneg fun i _ => sq_nonneg (w i)).1 h0 i (mem_univ i))
+  simp [hw]
 
 /-- The effective sample size is positive exactly when the weights do not sum to zero. -/
 @[simp]
@@ -139,7 +142,8 @@ theorem effectiveSampleSize_le_card : effectiveSampleSize w ≤ Fintype.card ι 
 
 /-- The **magnitude-weighted negative fraction** `ε = (∑ w⁻) / ∑ |w|` of the weights `w i`, where
 `w⁻ = max (-w) 0` is the negative part: the share of the total absolute weight carried by
-negative-weight events, whose absolute weight `∑ w⁻ = ∑_{w < 0} |w|`. For weights of a common
+negative-weight events, whose absolute weight `∑ w⁻ = ∑_{w < 0} |w|`
+(`negativeFraction_eq_sum_filter_lt`). For weights of a common
 magnitude it is the fraction of negative events (`negativeFraction_of_abs_eq`). For a sample whose
 weights are all zero it is `0`. -/
 def negativeFraction : ℝ := (∑ i, (w i)⁻) / ∑ i, |w i|
@@ -147,9 +151,11 @@ def negativeFraction : ℝ := (∑ i, (w i)⁻) / ∑ i, |w i|
 /-- `negativeFraction w` unfolds to `(∑ w⁻) / ∑ |w|`. -/
 theorem negativeFraction_def : negativeFraction w = (∑ i, (w i)⁻) / ∑ i, |w i| := (rfl)
 
-/-- The negative weight is at most the total absolute weight. -/
-private lemma sum_negPart_le_sum_abs : ∑ i, (w i)⁻ ≤ ∑ i, |w i| :=
-  sum_le_sum fun i _ => negPart_le_abs (w i)
+/-- The negative fraction is the absolute weight of the negative-weight events over the total
+absolute weight. -/
+theorem negativeFraction_eq_sum_filter_lt :
+    negativeFraction w = (∑ i with w i < 0, |w i|) / ∑ i, |w i| := by
+  simp only [negativeFraction_def, negPart_eq_ite_lt_abs, sum_filter]
 
 /-- The negative fraction is non-negative. -/
 theorem negativeFraction_nonneg : 0 ≤ negativeFraction w :=
@@ -157,7 +163,7 @@ theorem negativeFraction_nonneg : 0 ≤ negativeFraction w :=
 
 /-- The negative fraction is at most one. -/
 theorem negativeFraction_le_one : negativeFraction w ≤ 1 :=
-  div_le_one_of_le₀ (sum_negPart_le_sum_abs w) (sum_nonneg fun _ _ => abs_nonneg _)
+  div_le_one_of_le₀ (sum_negPart_le_sum_abs w univ) (sum_nonneg fun _ _ => abs_nonneg _)
 
 /-- The negative fraction vanishes exactly when no weight is negative. -/
 @[simp]
@@ -184,7 +190,7 @@ theorem sum_eq_one_sub_two_mul_negativeFraction_mul_sum_abs :
     ∑ i, w i = (1 - 2 * negativeFraction w) * ∑ i, |w i| := by
   -- If the total absolute weight vanishes, so does the absolute weight of the negative ones.
   have h0 (h : ∑ i, |w i| = 0) : ∑ i, (w i)⁻ = 0 :=
-    le_antisymm (h ▸ sum_negPart_le_sum_abs w) (sum_nonneg fun _ _ => negPart_nonneg _)
+    le_antisymm (h ▸ sum_negPart_le_sum_abs w univ) (sum_nonneg fun _ _ => negPart_nonneg _)
   rw [negativeFraction_def, ← sub_mul_eq_one_sub_mul_div_mul_of_imp 2 h0, mul_sum,
     ← sum_sub_distrib]
   -- Each weight is its magnitude less twice its negative part.
@@ -360,7 +366,8 @@ theorem effectiveSampleSizeFraction_map_abs (W : Measure ℝ) :
 
 /-- The **negative mass fraction** `ε = (∫ x⁻) / ∫ |x|` of a measure `W` of weights, where
 `x⁻ = max (-x) 0` is the negative part: the share of the total magnitude carried by negative
-weights, the law-level form of the magnitude-weighted negative fraction
+weights, `∫ x⁻ = ∫_{x < 0} |x|` (`negativeMassFraction_eq_setIntegral_Iio`). It is the
+law-level form of the magnitude-weighted negative fraction
 (`negativeMassFraction_empiricalFiniteMeasure`). For weights of a common magnitude it is the
 probability of a negative weight (`negativeMassFraction_of_abs_eq`). -/
 def negativeMassFraction (W : Measure ℝ) : ℝ := (∫ x, x⁻ ∂W) / ∫ x, |x| ∂W
@@ -369,11 +376,12 @@ def negativeMassFraction (W : Measure ℝ) : ℝ := (∫ x, x⁻ ∂W) / ∫ x, 
 theorem negativeMassFraction_def (W : Measure ℝ) :
     negativeMassFraction W = (∫ x, x⁻ ∂W) / ∫ x, |x| ∂W := (rfl)
 
-/-- The negative mass of a law with a first moment is at most its total magnitude. -/
-private lemma integral_negPart_le_integral_abs {W : Measure ℝ} (h : Integrable (|·|) W) :
-    ∫ x, x⁻ ∂W ≤ ∫ x, |x| ∂W :=
-  integral_mono_of_nonneg (.of_forall fun x => negPart_nonneg x) h
-    (.of_forall fun x => negPart_le_abs x)
+/-- The negative mass fraction is the magnitude carried by the negative weights over the total
+magnitude. -/
+theorem negativeMassFraction_eq_setIntegral_Iio (W : Measure ℝ) :
+    negativeMassFraction W = (∫ x in Set.Iio 0, |x| ∂W) / ∫ x, |x| ∂W := by
+  rw [negativeMassFraction_def, ← integral_indicator measurableSet_Iio]
+  simp only [Set.indicator_apply, Set.mem_Iio, ← negPart_eq_ite_lt_abs]
 
 /-- The negative mass fraction is non-negative. -/
 theorem negativeMassFraction_nonneg (W : Measure ℝ) : 0 ≤ negativeMassFraction W :=
@@ -440,8 +448,10 @@ theorem integral_eq_one_sub_two_mul_negativeMassFraction_mul_integral_abs (W : M
     rw [negativeMassFraction_def, ← sub_mul_eq_one_sub_mul_div_mul_of_imp 2 h0]
     linarith [integral_abs_eq_two_mul_integral_negPart_add_integral hint]
   · -- Without a first moment, the mean and the mean magnitude both vanish.
-    rw [integral_undef hint, integral_undef
-      (mt (integrable_norm_iff aestronglyMeasurable_id).1 hint : ¬Integrable (|·|) W), mul_zero]
+    -- `|x| = ‖x‖` on `ℝ`, and `x ↦ ‖x‖` is integrable exactly when `x ↦ x` is.
+    have habs : ¬Integrable (fun x : ℝ => |x|) W := fun h => hint
+      ((integrable_norm_iff aestronglyMeasurable_id).1 (by simpa only [id, Real.norm_eq_abs]))
+    rw [integral_undef hint, integral_undef habs, mul_zero]
 
 /-- **The effective-sample-size fraction in terms of the negative mass fraction**: it is
 `(1 - 2ε)²` times the effective-sample-size fraction of the law of the magnitudes `|x|`. -/

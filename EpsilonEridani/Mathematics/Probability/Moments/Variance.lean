@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Probability.Moments.Variance
 
 /-!
 # The variance of a function with values in a real inner product space
@@ -200,12 +201,15 @@ theorem variance_centerMass (s : Finset ι) (w : ι → ℝ) {X : ι → Ω → 
     Var[fun ω => s.centerMass w fun i => X i ω; μ] =
       (∑ i ∈ s, w i ^ 2 * Var[X i; μ]) / (∑ i ∈ s, w i) ^ 2 := by
   have hfun : (fun ω => s.centerMass w fun i => X i ω) =
-      fun ω => (∑ i ∈ s, w i)⁻¹ * (∑ i ∈ s, fun ω => w i * X i ω) ω := by
+      fun ω => (∑ i ∈ s, w i)⁻¹ * ∑ i : s, w i * X i ω := by
     ext ω
-    simp [Finset.centerMass, Finset.sum_apply, smul_eq_mul]
-  rw [hfun, variance_const_mul, IndepFun.variance_sum (fun i hi => (hX i hi).const_mul _)
-    fun i hi j hj hij => (hindep hi hj hij).comp (by fun_prop) (by fun_prop)]
-  simp only [variance_const_mul]
+    rw [Finset.sum_coe_sort s fun i => w i * X i ω]
+    simp [Finset.centerMass, smul_eq_mul]
+  -- TauCeti's variance of a weighted sum, for the family indexed by the subtype `↥s`.
+  rw [hfun, variance_const_mul, TauCeti.Probability.variance_weighted_coordinate_sum
+    (fun i : s => w i) (fun i => hX i i.2)
+    fun i j hij => hindep i.2 j.2 (Subtype.coe_injective.ne hij),
+    Finset.sum_coe_sort s fun i => w i ^ 2 * Var[X i; μ]]
   ring
 
 end WeightedMean

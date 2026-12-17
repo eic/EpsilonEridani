@@ -6,9 +6,10 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import EpsilonEridani.Mathematics.Algebra.Order.Group.PosPart
 
 /-!
-# Moments of the norm under a dilation, and integrals of constant shifts
+# Moments of the norm under a dilation, integrals of constant shifts, and of negative parts
 
 The image of a measure `μ` on a normed space under the dilation `x ↦ c • x` has its moments of the
 norm scaled by the corresponding power of `‖c‖`:
@@ -23,6 +24,10 @@ integrable `f` (`MeasureTheory.integral_const_sub`, `MeasureTheory.integral_sub_
 probability measure these read `∫ (c - f) dμ = c - ∫ f dμ` and `∫ (f - c) dμ = ∫ f dμ - c`
 (`MeasureTheory.integral_const_sub_of_isProbabilityMeasure`,
 `MeasureTheory.integral_sub_const_of_isProbabilityMeasure`).
+
+The integral of the negative part of a real function is at most the integral of its absolute
+value (`MeasureTheory.integral_negPart_le_integral_abs`), the companion of Mathlib's
+`MeasureTheory.abs_integral_le_integral_abs`.
 -/
 
 public section
@@ -67,5 +72,18 @@ theorem integral_sub_const_of_isProbabilityMeasure [IsProbabilityMeasure μ] (c 
   rw [integral_sub_const c hf, probReal_univ, one_smul]
 
 end ConstShift
+
+section NegPart
+
+variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+
+/-- The integral of the negative part of a real function is at most the integral of its absolute
+value, provided the absolute value is integrable. -/
+theorem integral_negPart_le_integral_abs {f : α → ℝ} (hf : Integrable (fun x => |f x|) μ) :
+    ∫ x, (f x)⁻ ∂μ ≤ ∫ x, |f x| ∂μ :=
+  integral_mono_of_nonneg (.of_forall fun x => negPart_nonneg (f x)) hf
+    (.of_forall fun x => negPart_le_abs (f x))
+
+end NegPart
 
 end MeasureTheory
