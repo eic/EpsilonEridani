@@ -188,8 +188,9 @@ theorem invariantLength_def (z : ComplexSeparation d) :
 /-- The invariant length squares to the invariant `-z·z`. -/
 @[simp]
 theorem invariantLength_sq (z : ComplexSeparation d) :
-    invariantLength z ^ 2 = -complexMinkowskiProduct z z :=
-  Complex.sq_sqrt _
+    invariantLength z ^ 2 = -complexMinkowskiProduct z z := by
+  rw [invariantLength_def]
+  exact Complex.sq_sqrt _
 
 /-- The real part of the invariant length: for `s = -z·z`, `Re √s = √((‖s‖ + Re s) / 2)`. -/
 theorem re_invariantLength (z : ComplexSeparation d) :
@@ -199,8 +200,9 @@ theorem re_invariantLength (z : ComplexSeparation d) :
 
 /-- The real part of the invariant length is nonnegative. -/
 @[simp]
-theorem re_invariantLength_nonneg (z : ComplexSeparation d) : 0 ≤ (invariantLength z).re :=
-  Complex.sqrt_re_nonneg _
+theorem re_invariantLength_nonneg (z : ComplexSeparation d) : 0 ≤ (invariantLength z).re := by
+  rw [invariantLength_def]
+  exact Complex.sqrt_re_nonneg _
 
 /-- The real part of the invariant length is continuous on all of `ComplexSeparation d`, across
 the cut of the square root as well. -/
@@ -211,11 +213,14 @@ theorem continuous_re_invariantLength :
   fun_prop
 
 /-- The real part of the invariant length is positive exactly on the slit domain. -/
+@[simp]
 theorem re_invariantLength_pos_iff {z : ComplexSeparation d} :
-    0 < (invariantLength z).re ↔ z ∈ slitDomain d :=
-  Complex.sqrt_re_pos_iff _
+    0 < (invariantLength z).re ↔ z ∈ slitDomain d := by
+  rw [invariantLength_def, mem_slitDomain_iff]
+  exact Complex.sqrt_re_pos_iff _
 
 /-- The real part of the invariant length vanishes exactly on the frontier of the slit domain. -/
+@[simp]
 theorem re_invariantLength_eq_zero_iff {z : ComplexSeparation d} :
     (invariantLength z).re = 0 ↔ z ∈ frontier (slitDomain d) := by
   rw [frontier_slitDomain, mem_compl_iff, ← re_invariantLength_pos_iff, not_lt]
@@ -253,8 +258,9 @@ theorem invariantLength_ofMinkowski_of_minkowskiProduct_self_nonpos {v : Vector 
 
 /-- The invariant length is holomorphic on the slit domain. -/
 theorem analyticOnNhd_invariantLength :
-    AnalyticOnNhd ℂ (invariantLength (d := d)) (slitDomain d) :=
-  analyticOnNhd_slitDomain_of_differentiableOn Complex.differentiableOn_sqrt
+    AnalyticOnNhd ℂ (invariantLength (d := d)) (slitDomain d) := by
+  rw [funext invariantLength_def]
+  exact analyticOnNhd_slitDomain_of_differentiableOn Complex.differentiableOn_sqrt
 
 /-! ### Connectedness -/
 
