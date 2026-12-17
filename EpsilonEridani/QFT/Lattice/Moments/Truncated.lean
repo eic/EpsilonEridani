@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
-import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Bound
 import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Moments
 import EpsilonEridani.QFT.Factorization.Convolution.Strip
@@ -48,10 +47,10 @@ determined by finitely many moments among nonnegative densities.
   vanish for `n < N`;
 * `mellinDis_add_mul_legendre_two_mul_sub_one_of_lt`: adding `c P_N (2x - 1)` does not change the
   Mellin moments of order below `N`;
-* `exists_not_ae_eq_mellinDis_eq_and_abs_sub_le`: for every `N`, every density and every `ε ≥ 0`
+* `exists_not_ae_eq_mellinDis_eq_and_abs_sub_le`: for every `N`, every density and every `ε > 0`
   there is a density with the same first `N` moments, differing from the original by a function
   continuous on the unit interval with supremum exactly `ε` there, and not almost everywhere equal
-  to the original when `0 < ε`.
+  to the original.
 
 ## References
 
@@ -94,33 +93,33 @@ theorem mellinDis_add_mul_legendre_two_mul_sub_one_of_lt (f : ℝ → ℝ) {n N 
     mellinDis_legendre_two_mul_sub_one_of_lt h, mul_zero]
 
 /-- **The truncated Mellin moment problem is not uniquely solvable, explicitly.** For every `N`,
-every `f : ℝ → ℝ` and every `ε ≥ 0`, there is a `g` with the same Mellin moments
+every `f : ℝ → ℝ` and every `ε > 0`, there is a `g` with the same Mellin moments
 `mellinDis · (n + 1)`, `n < N`, such that `g - f` is continuous on the unit interval with
 supremum exactly `ε` there: `|g - f| ≤ ε` on `[0, 1]`, with equality at `x = 1`. Because `g - f`
 is continuous, this is also its essential supremum on `[0, 1]`, so the separation is not an
-artefact of a single point; and when `0 < ε`, `g` is not almost everywhere equal to `f` on the
+artefact of a single point; in particular `g` is not almost everywhere equal to `f` on the
 unit interval. The function `g` is `f + ε P_N (2x - 1)`
 (`mellinDis_add_mul_legendre_two_mul_sub_one_of_lt`, `abs_eval_legendre_two_mul_sub_one_le_one`,
 `not_eval_legendre_two_mul_sub_one_ae_eq_zero`). In particular, if `f ≥ ε` on `[0, 1]` then
 `g ≥ 0` there, so positivity does not single out `f` either. -/
-theorem exists_not_ae_eq_mellinDis_eq_and_abs_sub_le (N : ℕ) (f : ℝ → ℝ) {ε : ℝ} (hε : 0 ≤ ε) :
+theorem exists_not_ae_eq_mellinDis_eq_and_abs_sub_le (N : ℕ) (f : ℝ → ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∃ g : ℝ → ℝ, (∀ n < N, mellinDis g ((n : ℂ) + 1) = mellinDis f ((n : ℂ) + 1)) ∧
       ContinuousOn (fun x => g x - f x) (Icc (0 : ℝ) 1) ∧
       (∀ x ∈ Icc (0 : ℝ) 1, |g x - f x| ≤ ε) ∧ |g 1 - f 1| = ε ∧
-      (0 < ε → ¬ g =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] f) := by
+      ¬ g =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] f := by
   refine ⟨fun x => f x + ε * (legendre N).eval (2 * x - 1),
     fun n hn => mellinDis_add_mul_legendre_two_mul_sub_one_of_lt f hn ε, ?_, fun x hx => ?_, ?_,
-    fun hεpos hae => not_eval_legendre_two_mul_sub_one_ae_eq_zero N zero_lt_one <|
+    fun hae => not_eval_legendre_two_mul_sub_one_ae_eq_zero N zero_lt_one <|
       hae.mono fun x hx => ?_⟩
   · simp only [add_sub_cancel_left]
     fun_prop
-  · simpa only [add_sub_cancel_left, abs_mul, abs_of_nonneg hε] using
-      mul_le_of_le_one_right hε (abs_eval_legendre_two_mul_sub_one_le_one N hx)
-  · norm_num [abs_of_nonneg hε]
+  · simpa only [add_sub_cancel_left, abs_mul, abs_of_pos hε] using
+      mul_le_of_le_one_right hε.le (abs_eval_legendre_two_mul_sub_one_le_one N hx)
+  · norm_num [abs_of_pos hε]
   · -- `f + ε P_N (2x - 1) = f` at `x` forces `P_N (2x - 1) = 0` there, since `ε ≠ 0`
     have hx' : f x + ε * (legendre N).eval (2 * x - 1) = f x := hx
     exact (mul_eq_zero.1 (by linarith : ε * (legendre N).eval (2 * x - 1) = 0)).resolve_left
-      hεpos.ne'
+      hε.ne'
 
 end Moments
 end Lattice
