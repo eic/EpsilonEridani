@@ -40,10 +40,11 @@ described by this flow.
 * `IsCouplingFlowSolution b₁ b₂ s f`: `f` is an integral curve of `couplingBeta b₁ b₂` on `s`.
 * `couplingFlow b₁ b₂ a t`: the solution through `a` at `t = 0`, componentwise
   `oneLoopA4LogScale`.
-* `sinSqThetaW a = a₁ / (a₁ + a₂)` and `emA4 a = a₁ a₂ / (a₁ + a₂)`: `sin² θ_W` and the
-  electromagnetic coupling `e² / (16 π²)` of a coupling vector (`sinSqThetaW_couplings`,
-  `emA4_couplings` relate them to `weakMixingAngle`).
-* `runningSinSqThetaW b₁ b₂ s₀ e₀ t = (s₀ + b₂ e₀ t) / (1 + (b₁ + b₂) e₀ t)`: the running
+* `sin2ThetaW a = a₁ / (a₁ + a₂)` and `emA4 a = a₁ a₂ / (a₁ + a₂)`: `sin² θ_W` and the
+  electromagnetic coupling `e² / (16 π²)` of a coupling vector
+  (`sin2ThetaW_eq_sin_sq_weakMixingAngle`, `emA4_eq_mul_sin_weakMixingAngle_sq_div` relate them
+  to `weakMixingAngle`).
+* `runningSin2ThetaW b₁ b₂ s₀ e₀ t = (s₀ + b₂ e₀ t) / (1 + (b₁ + b₂) e₀ t)`: the running
   mixing angle in terms of its value `s₀` and the electromagnetic coupling `e₀` at `t = 0`.
 
 ## Main statements
@@ -54,16 +55,16 @@ described by this flow.
   of the flow wherever neither coupling meets its Landau log-scale, and uniqueness of solutions on
   any preconnected set, with the solution determined by its value at any one point.
 * `couplingFlow_couplingFlow_sub`: the flow property under a change of reference scale.
-* `contDiffAt_couplingFlow`, `contDiffAt_runningSinSqThetaW`: smooth dependence of the couplings
+* `contDiffAt_couplingFlow`, `contDiffAt_runningSin2ThetaW`: smooth dependence of the couplings
   and of the angle at one scale on their values at another.
-* `IsCouplingFlowSolution.hasDerivWithinAt_sinSqThetaW`: the flow equation of the mixing angle,
+* `IsCouplingFlowSolution.hasDerivWithinAt_sin2ThetaW`: the flow equation of the mixing angle,
   `d sin² θ_W / dt = a_em (b₂ cos² θ_W - b₁ sin² θ_W)`.
 * `IsCouplingFlowSolution.isOneLoopRGSolution_emA4`: the electromagnetic coupling obeys the
   one-loop equation with coefficient `b₁ + b₂`.
-* `IsCouplingFlowSolution.sinSqThetaW_eqOn`, `IsCouplingFlowSolution.emA4_eqOn`: along any
+* `IsCouplingFlowSolution.sin2ThetaW_eqOn`, `IsCouplingFlowSolution.emA4_eqOn`: along any
   solution the angle and the electromagnetic coupling at one scale are the closed-form functions
   of their values at another.
-* `IsCouplingFlowSolution.sinSqThetaW_sub_sinSqThetaW`: **stability of the running angle.** For
+* `IsCouplingFlowSolution.sin2ThetaW_sub_sin2ThetaW`: **stability of the running angle.** For
   two solutions with the same electromagnetic coupling at `t₀`, the difference of their mixing
   angles at `t` is exactly `a_em(t) / a_em(t₀)` times their difference at `t₀`. This is the
   precise sense in which a determination of the angle at one scale constrains it at another
@@ -119,6 +120,11 @@ def IsCouplingFlowSolution (b₁ b₂ : ℝ) (s : Set ℝ) (f : ℝ → ℝ × �
 theorem isCouplingFlowSolution_iff :
     IsCouplingFlowSolution b₁ b₂ s f ↔ IsIntegralCurveOn f (fun _ a => couplingBeta b₁ b₂ a) s :=
   Iff.rfl
+
+/-- A solution of the one-loop flow on `s` is a solution on any subset of `s`. -/
+theorem IsCouplingFlowSolution.mono {s' : Set ℝ} (hf : IsCouplingFlowSolution b₁ b₂ s f)
+    (h : s' ⊆ s) : IsCouplingFlowSolution b₁ b₂ s' f :=
+  IsIntegralCurveOn.mono hf h
 
 /-- **The one-loop flow decouples.** A curve in coupling space solves the electroweak flow
 exactly when its hypercharge component solves the one-loop equation with coefficient `b₁` and
@@ -177,6 +183,15 @@ theorem isCouplingFlowSolution_couplingFlow (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
       (couplingFlow b₁ b₂ a) :=
   fun _ ht => (hasDerivAt_couplingFlow ht.1 ht.2).hasDerivWithinAt
 
+/-- **Existence of the flow on an interval.** The flow through `a` solves the one-loop flow of the
+electroweak couplings on the set of log-scales at which both one-loop denominators are positive.
+That set is an intersection of two open half-lines containing `t = 0`, hence an interval on which
+`IsCouplingFlowSolution.eqOn_couplingFlow` applies. -/
+theorem isCouplingFlowSolution_couplingFlow_pos (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
+    IsCouplingFlowSolution b₁ b₂ {t | 0 < 1 + b₁ * a.1 * t ∧ 0 < 1 + b₂ * a.2 * t}
+      (couplingFlow b₁ b₂ a) :=
+  (isCouplingFlowSolution_couplingFlow b₁ b₂ a).mono fun _ ht => ⟨ht.1.ne', ht.2.ne'⟩
+
 /-- **Uniqueness of the flow.** A solution of the one-loop flow of the electroweak couplings on a
 preconnected set agrees on that set with the flow through its own value at any point `t₀` of the
 set. -/
@@ -197,7 +212,7 @@ theorem couplingFlow_couplingFlow_sub (h₁ : 1 + b₁ * a.1 * u ≠ 0) (h₂ : 
 
 /-- **Smooth dependence on the initial couplings.** At a fixed log-scale `t`, the coupling vector
 reached by the flow is a smooth function of the initial coupling vector, near any initial value
-for which neither coupling meets its Landau log-scale before `t`. -/
+for which neither coupling's one-loop denominator vanishes at `t`. -/
 theorem contDiffAt_couplingFlow {n : WithTop ℕ∞} (h₁ : 1 + b₁ * a.1 * t ≠ 0)
     (h₂ : 1 + b₂ * a.2 * t ≠ 0) :
     ContDiffAt ℝ n (fun a => couplingFlow b₁ b₂ a t) a := by
@@ -207,26 +222,27 @@ theorem contDiffAt_couplingFlow {n : WithTop ℕ∞} (h₁ : 1 + b₁ * a.1 * t 
 /-! ### The mixing angle and the electromagnetic coupling of a coupling vector -/
 
 /-- The squared sine of the weak mixing angle of the coupling vector `a = (a₁, a₂)`,
-`sin² θ_W = g'² / (g² + g'²) = a₁ / (a₁ + a₂)` (`sinSqThetaW_couplings`). It is the
+`sin² θ_W = g'² / (g² + g'²) = a₁ / (a₁ + a₂)` (`sin2ThetaW_eq_sin_sq_weakMixingAngle`). It is the
 scale-dependent `MS-bar` angle when `a` is the vector of running couplings. -/
-def sinSqThetaW (a : ℝ × ℝ) : ℝ := a.1 / (a.1 + a.2)
+def sin2ThetaW (a : ℝ × ℝ) : ℝ := a.1 / (a.1 + a.2)
 
-theorem sinSqThetaW_def (a : ℝ × ℝ) : sinSqThetaW a = a.1 / (a.1 + a.2) :=
+theorem sin2ThetaW_def (a : ℝ × ℝ) : sin2ThetaW a = a.1 / (a.1 + a.2) :=
   (rfl)
 
 /-- The angle of the coupling vector of gauge couplings `g`, `g'` is the squared sine of their
 weak mixing angle `arctan (g'/g)`. -/
-theorem sinSqThetaW_couplings {g : ℝ} (hg : g ≠ 0) (g' : ℝ) :
-    sinSqThetaW (g' ^ 2 / (16 * π ^ 2), g ^ 2 / (16 * π ^ 2)) =
+theorem sin2ThetaW_eq_sin_sq_weakMixingAngle {g : ℝ} (hg : g ≠ 0) (g' : ℝ) :
+    sin2ThetaW (g' ^ 2 / (16 * π ^ 2), g ^ 2 / (16 * π ^ 2)) =
       sin (weakMixingAngle g g') ^ 2 := by
   have hgg : g ^ 2 + g' ^ 2 ≠ 0 := by positivity
-  rw [sin_sq_weakMixingAngle hg, sinSqThetaW_def]
+  rw [sin_sq_weakMixingAngle hg, sin2ThetaW_def]
   field_simp
   ring
 
 /-- The electromagnetic coupling `e² / (16 π²) = a₁ a₂ / (a₁ + a₂)` of the coupling vector
 `a = (a₁, a₂)`, in the normalisation `α_em / (4 π)` of the gauge couplings: since
-`e = g sin θ_W`, it is `a₂ sin² θ_W` (`emA4_eq_mul_sinSqThetaW`, `emA4_couplings`). -/
+`e = g sin θ_W`, it is `a₂ sin² θ_W` (`emA4_eq_mul_sin2ThetaW`,
+`emA4_eq_mul_sin_weakMixingAngle_sq_div`). -/
 def emA4 (a : ℝ × ℝ) : ℝ := a.1 * a.2 / (a.1 + a.2)
 
 theorem emA4_def (a : ℝ × ℝ) : emA4 a = a.1 * a.2 / (a.1 + a.2) :=
@@ -234,15 +250,19 @@ theorem emA4_def (a : ℝ × ℝ) : emA4 a = a.1 * a.2 / (a.1 + a.2) :=
 
 /-- `e² = g² sin² θ_W`: the electromagnetic coupling is the `SU(2)` coupling times the squared
 sine of the mixing angle. -/
-theorem emA4_eq_mul_sinSqThetaW (a : ℝ × ℝ) : emA4 a = a.2 * sinSqThetaW a := by
-  rw [emA4_def, sinSqThetaW_def, mul_comm a.1, mul_div_assoc]
+theorem emA4_eq_mul_sin2ThetaW (a : ℝ × ℝ) : emA4 a = a.2 * sin2ThetaW a := by
+  rw [emA4_def, sin2ThetaW_def, mul_comm a.1, mul_div_assoc]
+
+/-- A coupling vector with nonzero electromagnetic coupling has couplings not summing to zero. -/
+theorem fst_add_snd_ne_zero_of_emA4_ne_zero (h : emA4 a ≠ 0) : a.1 + a.2 ≠ 0 :=
+  fun h' => h (by rw [emA4_def, h', div_zero])
 
 /-- The electromagnetic coupling of the coupling vector of gauge couplings `g`, `g'` is
 `(g sin θ_W)² / (16 π²)`, with `θ_W` their weak mixing angle. -/
-theorem emA4_couplings {g : ℝ} (hg : g ≠ 0) (g' : ℝ) :
+theorem emA4_eq_mul_sin_weakMixingAngle_sq_div {g : ℝ} (hg : g ≠ 0) (g' : ℝ) :
     emA4 (g' ^ 2 / (16 * π ^ 2), g ^ 2 / (16 * π ^ 2)) =
       (g * sin (weakMixingAngle g g')) ^ 2 / (16 * π ^ 2) := by
-  rw [emA4_eq_mul_sinSqThetaW, sinSqThetaW_couplings hg, mul_pow]
+  rw [emA4_eq_mul_sin2ThetaW, sin2ThetaW_eq_sin_sq_weakMixingAngle hg, mul_pow]
   ring
 
 /-! ### The flow equations of the angle and of the electromagnetic coupling -/
@@ -250,15 +270,15 @@ theorem emA4_couplings {g : ℝ} (hg : g ≠ 0) (g' : ℝ) :
 /-- **The flow equation of the mixing angle.** Along a solution of the one-loop flow, at a point
 where the couplings do not sum to zero,
 `d sin² θ_W / dt = a_em (b₂ (1 - sin² θ_W) - b₁ sin² θ_W)`, with `a_em = emA4`. -/
-theorem IsCouplingFlowSolution.hasDerivWithinAt_sinSqThetaW
+theorem IsCouplingFlowSolution.hasDerivWithinAt_sin2ThetaW
     (hf : IsCouplingFlowSolution b₁ b₂ s f) (ht : t ∈ s) (hne : (f t).1 + (f t).2 ≠ 0) :
-    HasDerivWithinAt (fun t => sinSqThetaW (f t))
-      (emA4 (f t) * (b₂ * (1 - sinSqThetaW (f t)) - b₁ * sinSqThetaW (f t))) s t := by
+    HasDerivWithinAt (fun t => sin2ThetaW (f t))
+      (emA4 (f t) * (b₂ * (1 - sin2ThetaW (f t)) - b₁ * sin2ThetaW (f t))) s t := by
   obtain ⟨h₁, h₂⟩ := isCouplingFlowSolution_iff_isOneLoopRGSolution.1 hf
   have h₁t := isOneLoopRGSolution_iff.1 h₁ t ht
   have h₂t := isOneLoopRGSolution_iff.1 h₂ t ht
   refine (h₁t.div (h₁t.add h₂t) hne).congr_deriv ?_
-  simp only [Pi.add_apply, emA4_def, sinSqThetaW_def]
+  simp only [Pi.add_apply, emA4_def, sin2ThetaW_def]
   field_simp
   ring
 
@@ -283,80 +303,80 @@ theorem IsCouplingFlowSolution.isOneLoopRGSolution_emA4 (hf : IsCouplingFlowSolu
 /-- The one-loop running mixing angle `(s₀ + b₂ e₀ t) / (1 + (b₁ + b₂) e₀ t)` at the log-scale
 `t`, in terms of the angle `s₀ = sin² θ_W` and the electromagnetic coupling `e₀ = α_em / (4 π)`
 at `t = 0`: along the flow, `sin² θ_W (t)` is this function of its initial data
-(`sinSqThetaW_couplingFlow`, `IsCouplingFlowSolution.sinSqThetaW_eqOn`). Where the denominator
+(`sin2ThetaW_couplingFlow`, `IsCouplingFlowSolution.sin2ThetaW_eqOn`). Where the denominator
 vanishes, at the Landau log-scale of the electromagnetic coupling, the value `0` is junk. -/
-def runningSinSqThetaW (b₁ b₂ s₀ e₀ t : ℝ) : ℝ := (s₀ + b₂ * e₀ * t) / (1 + (b₁ + b₂) * e₀ * t)
+def runningSin2ThetaW (b₁ b₂ s₀ e₀ t : ℝ) : ℝ := (s₀ + b₂ * e₀ * t) / (1 + (b₁ + b₂) * e₀ * t)
 
-theorem runningSinSqThetaW_def (b₁ b₂ s₀ e₀ t : ℝ) :
-    runningSinSqThetaW b₁ b₂ s₀ e₀ t = (s₀ + b₂ * e₀ * t) / (1 + (b₁ + b₂) * e₀ * t) :=
+theorem runningSin2ThetaW_def (b₁ b₂ s₀ e₀ t : ℝ) :
+    runningSin2ThetaW b₁ b₂ s₀ e₀ t = (s₀ + b₂ * e₀ * t) / (1 + (b₁ + b₂) * e₀ * t) :=
   (rfl)
 
 /-- The running mixing angle takes its initial value at `t = 0`. -/
 @[simp]
-theorem runningSinSqThetaW_zero (b₁ b₂ s₀ e₀ : ℝ) : runningSinSqThetaW b₁ b₂ s₀ e₀ 0 = s₀ := by
-  simp [runningSinSqThetaW_def]
-
-/-- The sum of the two one-loop couplings of the flow, over a common denominator. -/
-private lemma div_add_div_flow {x y : ℝ} (h₁ : 1 + b₁ * x * t ≠ 0) (h₂ : 1 + b₂ * y * t ≠ 0) :
-    x / (1 + b₁ * x * t) + y / (1 + b₂ * y * t) =
-      (x + y + (b₁ + b₂) * x * y * t) / ((1 + b₁ * x * t) * (1 + b₂ * y * t)) := by
-  rw [div_add_div _ _ h₁ h₂]
-  ring
-
-/-- The denominator of the running angle, for the initial couplings `(x, y)`. -/
-private lemma one_add_mul_emA4_mul {x y : ℝ} (ha : x + y ≠ 0) :
-    1 + (b₁ + b₂) * (x * y / (x + y)) * t = (x + y + (b₁ + b₂) * x * y * t) / (x + y) := by
-  field_simp
-
-/-- The numerator of the running angle, for the initial couplings `(x, y)`. -/
-private lemma sinSq_add_mul_emA4_mul {x y : ℝ} (ha : x + y ≠ 0) :
-    x / (x + y) + b₂ * (x * y / (x + y)) * t = x * (1 + b₂ * y * t) / (x + y) := by
-  field_simp
+theorem runningSin2ThetaW_zero (b₁ b₂ s₀ e₀ : ℝ) : runningSin2ThetaW b₁ b₂ s₀ e₀ 0 = s₀ := by
+  simp [runningSin2ThetaW_def]
 
 /-- **The mixing angle along the flow.** If the initial couplings do not sum to zero, the mixing
-angle of the flow at the log-scale `t`, before either coupling meets its Landau log-scale, is the
+angle of the flow at a log-scale `t` at which neither coupling is at its Landau log-scale is the
 running mixing angle of the initial angle and electromagnetic coupling. -/
-theorem sinSqThetaW_couplingFlow (h₁ : 1 + b₁ * a.1 * t ≠ 0) (h₂ : 1 + b₂ * a.2 * t ≠ 0)
+theorem sin2ThetaW_couplingFlow (h₁ : 1 + b₁ * a.1 * t ≠ 0) (h₂ : 1 + b₂ * a.2 * t ≠ 0)
     (ha : a.1 + a.2 ≠ 0) :
-    sinSqThetaW (couplingFlow b₁ b₂ a t) = runningSinSqThetaW b₁ b₂ (sinSqThetaW a) (emA4 a) t := by
+    sin2ThetaW (couplingFlow b₁ b₂ a t) = runningSin2ThetaW b₁ b₂ (sin2ThetaW a) (emA4 a) t := by
   obtain ⟨x, y⟩ := a
   simp only at h₁ h₂ ha
-  rw [sinSqThetaW_def, couplingFlow_fst, couplingFlow_snd, oneLoopA4LogScale_def,
-    oneLoopA4LogScale_def, runningSinSqThetaW_def, sinSqThetaW_def, emA4_def,
-    div_add_div_flow h₁ h₂, one_add_mul_emA4_mul ha, sinSq_add_mul_emA4_mul ha,
-    div_div_div_cancel_right₀ ha]
-  rcases eq_or_ne (x + y + (b₁ + b₂) * x * y * t) 0 with hD | hD
-  · simp [hD]
-  · rw [div_div_eq_mul_div, div_mul_eq_mul_div, mul_comm (1 + b₁ * x * t), ← mul_assoc,
-      mul_div_cancel_right₀ _ h₁]
+  have hr : 1 + (b₁ + b₂) * (x * y / (x + y)) * t =
+      (x * (1 + b₂ * y * t) + (1 + b₁ * x * t) * y) / (x + y) := by
+    field_simp
+    ring
+  simp only [sin2ThetaW_def, couplingFlow_fst, couplingFlow_snd, oneLoopA4LogScale_def,
+    runningSin2ThetaW_def, emA4_def, hr]
+  -- `field_simp` does not match `h₁`, `h₂` against its normal form of the one-loop
+  -- denominators, so they are made atoms before clearing denominators.
+  generalize hA : 1 + b₁ * x * t = A at h₁ ⊢
+  generalize hB : 1 + b₂ * y * t = B at h₂ ⊢
+  rcases eq_or_ne (x * B + A * y) 0 with h | h
+  · have hl : x / A + y / B = 0 := by rw [div_add_div _ _ h₁ h₂, h, zero_div]
+    simp [hl, h]
+  · field_simp
+    rw [← hB]
+    ring
 
 /-- **The electromagnetic coupling along the flow.** If the initial couplings do not sum to zero,
-the electromagnetic coupling of the flow at the log-scale `t`, before either coupling meets its
-Landau log-scale, is the one-loop coupling with coefficient `b₁ + b₂` and initial value the
+the electromagnetic coupling of the flow at a log-scale `t` at which neither coupling is at its
+Landau log-scale is the one-loop coupling with coefficient `b₁ + b₂` and initial value the
 initial electromagnetic coupling. -/
 theorem emA4_couplingFlow (h₁ : 1 + b₁ * a.1 * t ≠ 0) (h₂ : 1 + b₂ * a.2 * t ≠ 0)
     (ha : a.1 + a.2 ≠ 0) :
     emA4 (couplingFlow b₁ b₂ a t) = oneLoopA4LogScale (b₁ + b₂) (emA4 a) t := by
   obtain ⟨x, y⟩ := a
   simp only at h₁ h₂ ha
-  rw [emA4_def, couplingFlow_fst, couplingFlow_snd, oneLoopA4LogScale_def,
-    oneLoopA4LogScale_def, oneLoopA4LogScale_def, emA4_def, div_add_div_flow h₁ h₂,
-    one_add_mul_emA4_mul ha, div_div_div_cancel_right₀ ha, div_mul_div_comm,
-    div_div_div_cancel_right₀ (mul_ne_zero h₁ h₂)]
+  have hr : 1 + (b₁ + b₂) * (x * y / (x + y)) * t =
+      (x * (1 + b₂ * y * t) + (1 + b₁ * x * t) * y) / (x + y) := by
+    field_simp
+    ring
+  simp only [emA4_def, couplingFlow_fst, couplingFlow_snd, oneLoopA4LogScale_def, hr]
+  -- `field_simp` does not match `h₁`, `h₂` against its normal form of the one-loop
+  -- denominators, so they are made atoms before clearing denominators.
+  generalize hA : 1 + b₁ * x * t = A at h₁ ⊢
+  generalize hB : 1 + b₂ * y * t = B at h₂ ⊢
+  rcases eq_or_ne (x * B + A * y) 0 with h | h
+  · have hl : x / A + y / B = 0 := by rw [div_add_div _ _ h₁ h₂, h, zero_div]
+    simp [hl, h]
+  · field_simp
 
 /-- **The mixing angle along any solution.** Along a solution of the one-loop flow on a
 preconnected set, the mixing angle at any point `t` of the set is the running mixing angle, over
 the interval `t - t₀`, of the angle and the electromagnetic coupling at any point `t₀` of the set
 at which the couplings do not sum to zero. -/
-theorem IsCouplingFlowSolution.sinSqThetaW_eqOn (hf : IsCouplingFlowSolution b₁ b₂ s f)
+theorem IsCouplingFlowSolution.sin2ThetaW_eqOn (hf : IsCouplingFlowSolution b₁ b₂ s f)
     (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (h₀ : (f t₀).1 + (f t₀).2 ≠ 0) :
-    EqOn (fun t => sinSqThetaW (f t))
-      (fun t => runningSinSqThetaW b₁ b₂ (sinSqThetaW (f t₀)) (emA4 (f t₀)) (t - t₀)) s := by
+    EqOn (fun t => sin2ThetaW (f t))
+      (fun t => runningSin2ThetaW b₁ b₂ (sin2ThetaW (f t₀)) (emA4 (f t₀)) (t - t₀)) s := by
   obtain ⟨h₁, h₂⟩ := isCouplingFlowSolution_iff_isOneLoopRGSolution.1 hf
   intro t ht
   simp only
   rw [hf.eqOn_couplingFlow hs ht₀ ht]
-  exact sinSqThetaW_couplingFlow (h₁.one_add_mul_sub_ne_zero hs ht₀ ht)
+  exact sin2ThetaW_couplingFlow (h₁.one_add_mul_sub_ne_zero hs ht₀ ht)
     (h₂.one_add_mul_sub_ne_zero hs ht₀ ht) h₀
 
 /-- **The electromagnetic coupling along any solution.** Along a solution of the one-loop flow on
@@ -377,10 +397,10 @@ theorem IsCouplingFlowSolution.emA4_eqOn (hf : IsCouplingFlowSolution b₁ b₂ 
 running mixing angle is a smooth function of the initial angle and electromagnetic coupling,
 near any initial value for which the electromagnetic coupling does not meet its Landau
 log-scale at `t`. -/
-theorem contDiffAt_runningSinSqThetaW {n : WithTop ℕ∞} {p : ℝ × ℝ}
+theorem contDiffAt_runningSin2ThetaW {n : WithTop ℕ∞} {p : ℝ × ℝ}
     (h : 1 + (b₁ + b₂) * p.2 * t ≠ 0) :
-    ContDiffAt ℝ n (fun p : ℝ × ℝ => runningSinSqThetaW b₁ b₂ p.1 p.2 t) p := by
-  simp only [runningSinSqThetaW]
+    ContDiffAt ℝ n (fun p : ℝ × ℝ => runningSin2ThetaW b₁ b₂ p.1 p.2 t) p := by
+  simp only [runningSin2ThetaW]
   exact ContDiffAt.div (by fun_prop) (by fun_prop) h
 
 /-! ### Stability of the running angle -/
@@ -389,28 +409,29 @@ theorem contDiffAt_runningSinSqThetaW {n : WithTop ℕ∞} {p : ℝ × ℝ}
 the difference of the running mixing angles of two initial angles is their initial difference
 times `(1 + (b₁ + b₂) e₀ t)⁻¹`, which is `a_em(t) / a_em(0)` for `e₀ ≠ 0`
 (`oneLoopA4LogScale_div_self`). -/
-theorem runningSinSqThetaW_sub_runningSinSqThetaW (b₁ b₂ s₀ s₀' e₀ t : ℝ) :
-    runningSinSqThetaW b₁ b₂ s₀ e₀ t - runningSinSqThetaW b₁ b₂ s₀' e₀ t =
+theorem runningSin2ThetaW_sub_runningSin2ThetaW (b₁ b₂ s₀ s₀' e₀ t : ℝ) :
+    runningSin2ThetaW b₁ b₂ s₀ e₀ t - runningSin2ThetaW b₁ b₂ s₀' e₀ t =
       (1 + (b₁ + b₂) * e₀ * t)⁻¹ * (s₀ - s₀') := by
-  rw [runningSinSqThetaW_def, runningSinSqThetaW_def, div_sub_div_same, div_eq_inv_mul]
+  rw [runningSin2ThetaW_def, runningSin2ThetaW_def, div_sub_div_same, div_eq_inv_mul]
   ring
 
 /-- **Stability of the running mixing angle.** Let `f` and `f'` solve the one-loop flow on a
-preconnected set containing `t₀` and `t`, with couplings not summing to zero at `t₀` and with the
-same nonzero electromagnetic coupling there. Then the difference of their mixing angles at `t` is
+preconnected set containing `t₀` and `t`, with the same nonzero electromagnetic coupling at
+`t₀`. Then the difference of their mixing angles at `t` is
 exactly their difference at `t₀` scaled by the running of the electromagnetic coupling,
 `a_em(t) / a_em(t₀)`: an uncertainty on `sin² θ_W` at one scale is transported to another only
 through the running. -/
-theorem IsCouplingFlowSolution.sinSqThetaW_sub_sinSqThetaW (hf : IsCouplingFlowSolution b₁ b₂ s f)
+theorem IsCouplingFlowSolution.sin2ThetaW_sub_sin2ThetaW (hf : IsCouplingFlowSolution b₁ b₂ s f)
     (hf' : IsCouplingFlowSolution b₁ b₂ s f') (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (ht : t ∈ s)
-    (h₀ : (f t₀).1 + (f t₀).2 ≠ 0) (h₀' : (f' t₀).1 + (f' t₀).2 ≠ 0)
     (he : emA4 (f t₀) = emA4 (f' t₀)) (he₀ : emA4 (f t₀) ≠ 0) :
-    sinSqThetaW (f t) - sinSqThetaW (f' t) =
-      emA4 (f t) / emA4 (f t₀) * (sinSqThetaW (f t₀) - sinSqThetaW (f' t₀)) := by
-  have hs₁ : sinSqThetaW (f t) = _ := hf.sinSqThetaW_eqOn hs ht₀ h₀ ht
-  have hs₂ : sinSqThetaW (f' t) = _ := hf'.sinSqThetaW_eqOn hs ht₀ h₀' ht
+    sin2ThetaW (f t) - sin2ThetaW (f' t) =
+      emA4 (f t) / emA4 (f t₀) * (sin2ThetaW (f t₀) - sin2ThetaW (f' t₀)) := by
+  have h₀ := fst_add_snd_ne_zero_of_emA4_ne_zero he₀
+  have h₀' := fst_add_snd_ne_zero_of_emA4_ne_zero (he ▸ he₀)
+  have hs₁ : sin2ThetaW (f t) = _ := hf.sin2ThetaW_eqOn hs ht₀ h₀ ht
+  have hs₂ : sin2ThetaW (f' t) = _ := hf'.sin2ThetaW_eqOn hs ht₀ h₀' ht
   have he₁ : emA4 (f t) = _ := hf.emA4_eqOn hs ht₀ h₀ ht
-  rw [hs₁, hs₂, ← he, runningSinSqThetaW_sub_runningSinSqThetaW, he₁,
+  rw [hs₁, hs₂, ← he, runningSin2ThetaW_sub_runningSin2ThetaW, he₁,
     oneLoopA4LogScale_div_self _ he₀]
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak

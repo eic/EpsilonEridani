@@ -292,18 +292,10 @@ of its own Landau log-scale, so the divergence of
 solution differently. -/
 theorem IsOneLoopRGSolution.add_landauLogScale_notMem {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
     (hs : IsPreconnected s) (hβ : β₀ ≠ 0) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
-    t₀ + landauLogScale β₀ (f t₀) ∉ s := by
-  intro hmem
-  have hne := hf.ne_zero hs ht₀ h₀ _ hmem
-  have h : (f (t₀ + landauLogScale β₀ (f t₀)))⁻¹
-      = (f t₀)⁻¹ + β₀ * (t₀ + landauLogScale β₀ (f t₀) - t₀) :=
-    hf.inv_eqOn hs ht₀ h₀ hmem
-  have hzero : 1 + β₀ * f t₀ * landauLogScale β₀ (f t₀) = 0 :=
-    one_add_mul_landauLogScale_eq_zero (mul_ne_zero hβ h₀)
-  refine hne (inv_eq_zero.1 ?_)
-  rw [h]
-  field_simp
-  linear_combination hzero
+    t₀ + landauLogScale β₀ (f t₀) ∉ s := fun hmem =>
+  hf.one_add_mul_sub_ne_zero hs ht₀ hmem (by
+    rw [add_sub_cancel_left]
+    exact one_add_mul_landauLogScale_eq_zero (mul_ne_zero hβ h₀))
 
 /-- **The one-loop solution does not extend below its Landau log-scale.** A solution of
 `da/dt = -β₀ a²` on a preconnected set, with `β₀ f(t₀) > 0` at a point `t₀` of the set (for
