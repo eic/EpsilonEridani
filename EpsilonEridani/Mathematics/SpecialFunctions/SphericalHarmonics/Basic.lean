@@ -62,10 +62,10 @@ for every such choice.
   dimension is `2 l + 1`.
 * `EpsilonEridani.isOrtho_sphericalHarmonicSubmodule`: spherical harmonics of different degrees are
   orthogonal in `L²(S)`.
-* `EpsilonEridani.orthonormal_sphericalHarmonic`: the family `sphericalHarmonicLp μ` on `S²` is
+* `EpsilonEridani.orthonormal_sphericalHarmonicLp`: the family `sphericalHarmonicLp μ` on `S²` is
   orthonormal in `L²(S², μ.toSphere)`.
-* `EpsilonEridani.integral_sphericalHarmonic_mul`: the same orthonormality as integrals of the
-  continuous spherical harmonics against `μ.toSphere`.
+* `EpsilonEridani.integral_sphericalHarmonic_mul_sphericalHarmonic`: the same orthonormality as
+  integrals of the continuous spherical harmonics against `μ.toSphere`.
 * `EpsilonEridani.toLp_eq_sphericalHarmonicLp_iff`: `sphericalHarmonic μ i` is the unique
   continuous function whose `L²` class is `sphericalHarmonicLp μ i`.
 
@@ -166,15 +166,17 @@ are `sphericalHarmonic μ i`. -/
 noncomputable def sphericalHarmonicLp (i : Σ l : ℕ, Fin (2 * l + 1)) : Lp ℝ 2 μ.toSphere :=
   sphericalHarmonicBasis μ i.1 i.2
 
+/-- The vectors of the basis `sphericalHarmonicBasis μ l`, viewed in `L²` of the sphere, are the
+spherical harmonics `sphericalHarmonicLp μ ⟨l, m⟩`. -/
 @[simp]
-theorem sphericalHarmonicLp_mk (l : ℕ) (m : Fin (2 * l + 1)) :
-    sphericalHarmonicLp μ ⟨l, m⟩ = sphericalHarmonicBasis μ l m :=
+theorem coe_sphericalHarmonicBasis (l : ℕ) (m : Fin (2 * l + 1)) :
+    (sphericalHarmonicBasis μ l m : Lp ℝ 2 μ.toSphere) = sphericalHarmonicLp μ ⟨l, m⟩ :=
   (rfl)
 
 /-- The spherical harmonic `sphericalHarmonicLp μ ⟨l, m⟩` has degree `l`. -/
 theorem sphericalHarmonicLp_mem_sphericalHarmonicSubmodule (l : ℕ) (m : Fin (2 * l + 1)) :
     sphericalHarmonicLp μ ⟨l, m⟩ ∈ sphericalHarmonicSubmodule (Fin 3) μ l := by
-  rw [sphericalHarmonicLp_mk]
+  rw [← coe_sphericalHarmonicBasis]
   exact SetLike.coe_mem _
 
 /-- The **spherical harmonic** `sphericalHarmonic μ i` as a continuous function on the two-sphere:
@@ -229,20 +231,18 @@ theorem span_sphericalHarmonicLp (l : ℕ) :
       sphericalHarmonicSubmodule (Fin 3) μ l :=
   (Submodule.span_range_subtype_eq_top_iff _
     (sphericalHarmonicLp_mem_sphericalHarmonicSubmodule μ l)).1
-    (by simpa using (sphericalHarmonicBasis μ l).toBasis.span_eq)
+    (by simpa [← coe_sphericalHarmonicBasis] using (sphericalHarmonicBasis μ l).toBasis.span_eq)
 
 /-- **Orthonormality of the spherical harmonics**: the family `sphericalHarmonicLp μ` on the
 two-sphere is orthonormal in `L²(S², μ.toSphere)`, across all degrees `l` and all
 `m : Fin (2 l + 1)`. -/
-theorem orthonormal_sphericalHarmonic : Orthonormal ℝ (sphericalHarmonicLp μ) := by
+theorem orthonormal_sphericalHarmonicLp : Orthonormal ℝ (sphericalHarmonicLp μ) := by
   have hV := orthogonalFamily_sphericalHarmonicSubmodule (σ := Fin 3) (μ := μ)
   have h := hV.orthonormal_sigma_orthonormal fun l ↦ (sphericalHarmonicBasis μ l).orthonormal
-  -- `sphericalHarmonicLp` is not exposed, so match it to the shape of `h` by its defining equation.
-  have heq : sphericalHarmonicLp μ = fun i ↦
-      (sphericalHarmonicSubmodule (Fin 3) μ i.1).subtypeₗᵢ (sphericalHarmonicBasis μ i.1 i.2) :=
-    funext fun i ↦ sphericalHarmonicLp_mk μ i.1 i.2
-  rw [heq]
-  exact h
+  -- `h` is about `fun i ↦ (V i.1).subtypeₗᵢ (sphericalHarmonicBasis μ i.1 i.2)`; `subtypeₗᵢ`
+  -- acts as the coercion (`Submodule.coe_subtypeₗᵢ`), which `coe_sphericalHarmonicBasis` turns
+  -- into `sphericalHarmonicLp μ ⟨i.1, i.2⟩`.
+  simpa [Submodule.coe_subtypeₗᵢ] using h
 
 /-- The `L²` class `sphericalHarmonicLp μ i` agrees almost everywhere with the continuous spherical
 harmonic `sphericalHarmonic μ i`. -/
@@ -253,10 +253,10 @@ theorem coeFn_sphericalHarmonicLp (i : Σ l : ℕ, Fin (2 * l + 1)) :
 
 /-- **Orthonormality of the spherical harmonics with respect to the sphere measure**: the
 continuous spherical harmonics satisfy `∫ Y_i Y_j dμ.toSphere = δ_ij`. -/
-theorem integral_sphericalHarmonic_mul (i j : Σ l : ℕ, Fin (2 * l + 1)) :
+theorem integral_sphericalHarmonic_mul_sphericalHarmonic (i j : Σ l : ℕ, Fin (2 * l + 1)) :
     ∫ x, sphericalHarmonic μ i x * sphericalHarmonic μ j x ∂μ.toSphere =
       if i = j then 1 else 0 := by
-  have h := orthonormal_iff_ite.1 (orthonormal_sphericalHarmonic μ) i j
+  have h := orthonormal_iff_ite.1 (orthonormal_sphericalHarmonicLp μ) i j
   rw [← toLp_sphericalHarmonic μ i, ← toLp_sphericalHarmonic μ j, ContinuousMap.inner_toLp] at h
   simpa [mul_comm] using h
 
