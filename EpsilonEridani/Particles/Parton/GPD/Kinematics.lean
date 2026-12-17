@@ -33,8 +33,8 @@ The Minkowski pairings among these vectors are stated once, with the arguments i
 `minkowskiProduct_delta_deltaOrthN_eq`); the other order follows from
 `Lorentz.Vector.minkowskiProduct_symm`. Since `simp` cannot reorient a pairing, these one-sided
 pairings are rewrite lemmas, not `@[simp]`. The exceptions are the squares, such as
-`⟪P, P⟫ₘ = M² - t / 4`, and `P · Δ = 0`, which is stated in both orders because both are used;
-these are `@[simp]`.
+`⟪P, P⟫ₘ = M² - t / 4`, and the two pairings `P · Δ = 0` and `n̂ · P = 1`, which are stated
+in both orders. These are `@[simp]`.
 
 The main results are:
 
@@ -229,10 +229,15 @@ lemma minkowskiProduct_normalizedLightConeDirection_self :
   simp [normalizedLightConeDirection_def]
 
 @[simp]
+lemma minkowskiProduct_normalizedLightConeDirection_avgMomentum :
+    ⟪K.normalizedLightConeDirection, K.avgMomentum⟫ₘ = 1 := by
+  rw [normalizedLightConeDirection_def, map_smul, _root_.smul_apply, smul_eq_mul,
+    inv_mul_cancel₀ K.minkowskiProduct_n_avgMomentum_pos.ne']
+
+@[simp]
 lemma minkowskiProduct_avgMomentum_normalizedLightConeDirection :
-    ⟪K.avgMomentum, K.normalizedLightConeDirection⟫ₘ = 1 := by
-  rw [normalizedLightConeDirection_def, map_smul, smul_eq_mul,
-    minkowskiProduct_symm K.avgMomentum, inv_mul_cancel₀ K.minkowskiProduct_n_avgMomentum_pos.ne']
+    ⟪K.avgMomentum, K.normalizedLightConeDirection⟫ₘ = 1 :=
+  (minkowskiProduct_symm _ _).trans K.minkowskiProduct_normalizedLightConeDirection_avgMomentum
 
 /-- Rescaling the light-like direction at fixed average momentum gives the same
 normalized direction. -/
@@ -242,42 +247,25 @@ lemma normalizedLightConeDirection_eq_of_n_eq_smul {K' : OffForwardKinematics d 
   have hc : c ≠ 0 := by
     rintro rfl
     exact K'.n_ne_zero (by simpa using hn)
-  rw [normalizedLightConeDirection_def, normalizedLightConeDirection_def, hn, hP,
-    minkowskiProduct_symm (c • K.n), map_smul, smul_eq_mul,
-    minkowskiProduct_symm K.avgMomentum, smul_smul, mul_inv, mul_right_comm,
-    inv_mul_cancel₀ hc, one_mul]
+  rw [normalizedLightConeDirection_def, normalizedLightConeDirection_def, hn, hP]
+  simp only [map_smul, _root_.smul_apply, smul_eq_mul, smul_smul]
+  congr 1
+  field_simp [hc, K.minkowskiProduct_n_avgMomentum_pos.ne']
 
 /-- Exchange the initial and final hadrons while keeping the light-like direction fixed. -/
 def swap : OffForwardKinematics d M where
-  p := K.pPrime
-  pPrime := K.p
-  minkowskiProduct_p_self := K.minkowskiProduct_pPrime_self
-  minkowskiProduct_pPrime_self := K.minkowskiProduct_p_self
+  toOnShellPair := K.toOnShellPair.swap
   n := K.n
   minkowskiProduct_n_self := K.minkowskiProduct_n_self
-  minkowskiProduct_n_p_pos := K.minkowskiProduct_n_pPrime_pos
-  minkowskiProduct_n_pPrime_pos := K.minkowskiProduct_n_p_pos
+  minkowskiProduct_n_p_pos := by simpa using K.minkowskiProduct_n_pPrime_pos
+  minkowskiProduct_n_pPrime_pos := by simpa using K.minkowskiProduct_n_p_pos
 
-@[simp] lemma p_swap : K.swap.p = K.pPrime := (rfl)
-@[simp] lemma pPrime_swap : K.swap.pPrime = K.p := (rfl)
+@[simp] lemma toOnShellPair_swap : K.swap.toOnShellPair = K.toOnShellPair.swap := (rfl)
 @[simp] lemma n_swap : K.swap.n = K.n := (rfl)
 
 @[simp]
 lemma swap_swap : K.swap.swap = K := by
   ext <;> simp
-
-@[simp]
-lemma avgMomentum_swap : K.swap.avgMomentum = K.avgMomentum := by
-  simp [avgMomentum_def, add_comm]
-
-@[simp]
-lemma delta_swap : K.swap.delta = -K.delta := by
-  simp [delta_def, neg_sub]
-
-@[simp]
-lemma tMom_swap : K.swap.tMom = K.tMom := by
-  rw [tMom_def, tMom_def, delta_swap, ← neg_one_smul ℝ K.delta, minkowskiProduct_smul_self]
-  norm_num
 
 @[simp]
 lemma skewness_swap : K.swap.skewness = -K.skewness := by
