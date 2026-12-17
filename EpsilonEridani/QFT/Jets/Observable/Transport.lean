@@ -1,0 +1,128 @@
+/-
+Copyright (c) 2026 Epsilon Eridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import EpsilonEridani.QFT.Jets.Observable.Basic
+
+/-!
+# Transport of final-state observables
+
+A linear change of momentum coordinates transports an observable by applying the inverse
+change to each momentum before evaluating the observable. Collinear safety uses linearity,
+whereas infrared safety uses only continuity at zero. Invertibility makes each safety
+condition equivalent in the two coordinate systems when both directions are continuous.
+-/
+
+public section
+
+namespace EpsilonEridani.QFT.Jets
+
+open Filter Topology
+
+variable {V W U X : Type*}
+
+section Collinear
+
+variable [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+
+/-- Pulling a collinear-safe observable back along a linear map on momenta preserves
+collinear safety. -/
+theorem IsCollinearSafe.comp_multisetMap {O : Multiset W → X} (hO : IsCollinearSafe O)
+    (f : V →ₗ[ℝ] W) : IsCollinearSafe (fun s => O (s.map f)) :=
+  isCollinearSafe_def.mpr fun s p z hz => by
+    simpa only [Multiset.map_cons, map_smul] using
+      isCollinearSafe_def.mp hO (s.map f) (f p) z hz
+
+/-- Transport an observable to the target of a linear equivalence by evaluating it on
+the inverse images of the target momenta. -/
+def transportObservable (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) : Multiset W → X :=
+  fun s => O (s.map e.symm)
+
+/-- Evaluation of a transported observable on a target final state. -/
+theorem transportObservable_apply (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) (s : Multiset W) :
+    transportObservable e O s = O (s.map e.symm) :=
+  (rfl)
+
+/-- Simultaneously transporting the observable and the final state preserves the value. -/
+@[simp]
+theorem transportObservable_apply_map (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) (s : Multiset V) :
+    transportObservable e O (s.map e) = O s := by
+  simp [transportObservable_apply, Multiset.map_map]
+
+/-- Transport along the identity fixes the observable. -/
+@[simp]
+theorem transportObservable_refl (O : Multiset V → X) :
+    transportObservable (LinearEquiv.refl ℝ V) O = O := by
+  ext s
+  rw [transportObservable_apply, LinearEquiv.refl_symm]
+  exact congrArg O ((Multiset.map_congr rfl fun p _ => LinearEquiv.refl_apply (R := ℝ) p).trans
+    (Multiset.map_id s))
+
+/-- Transport along successive changes of coordinates is transport along their composition. -/
+theorem transportObservable_trans [AddCommGroup U] [Module ℝ U]
+    (e : V ≃ₗ[ℝ] W) (f : W ≃ₗ[ℝ] U) (O : Multiset V → X) :
+    transportObservable (e.trans f) O = transportObservable f (transportObservable e O) := by
+  ext s
+  simp only [transportObservable_apply, Multiset.map_map]
+  exact congrArg O (Multiset.map_congr rfl fun p _ =>
+    LinearEquiv.symm_trans_apply (e₁₂ := e) (e₂₃ := f) p)
+
+/-- Collinear safety is invariant under invertible linear changes of momentum coordinates. -/
+@[simp]
+theorem isCollinearSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) :
+    IsCollinearSafe (transportObservable e O) ↔ IsCollinearSafe O := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · simpa only [LinearEquiv.coe_coe, transportObservable_apply_map] using
+      h.comp_multisetMap e.toLinearMap
+  · exact h.comp_multisetMap e.symm.toLinearMap
+
+end Collinear
+
+section Infrared
+
+variable [Zero V] [Zero W] [TopologicalSpace V] [TopologicalSpace W] [TopologicalSpace X]
+
+/-- Pulling an infrared-safe observable back along a momentum map that tends to zero
+at zero preserves infrared safety. -/
+theorem IsInfraredSafe.comp_multisetMap {O : Multiset W → X} (hO : IsInfraredSafe O)
+    {f : V → W} (hf : Tendsto f (𝓝 0) (𝓝 0)) :
+    IsInfraredSafe (fun s => O (s.map f)) :=
+  isInfraredSafe_def.mpr fun s => by
+    convert (isInfraredSafe_def.mp hO (s.map f)).comp hf using 1
+    funext p
+    rw [Multiset.map_cons, Function.comp_apply]
+
+end Infrared
+
+variable [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+  [TopologicalSpace V] [IsModuleTopology ℝ V] [TopologicalSpace W] [IsModuleTopology ℝ W]
+  [TopologicalSpace X]
+
+/-- Infrared safety is invariant under invertible linear changes of momentum coordinates
+in the real module topologies. -/
+@[simp]
+theorem isInfraredSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) :
+    IsInfraredSafe (transportObservable e O) ↔ IsInfraredSafe O := by
+  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
+  have : ContinuousAdd W := IsModuleTopology.toContinuousAdd ℝ W
+  have he : Tendsto e (𝓝 0) (𝓝 0) := by
+    simpa only [LinearEquiv.coe_coe, map_zero] using
+      (IsModuleTopology.continuous_of_linearMap e.toLinearMap).tendsto (0 : V)
+  have he' : Tendsto e.symm (𝓝 0) (𝓝 0) := by
+    simpa only [LinearEquiv.coe_coe, map_zero] using
+      (IsModuleTopology.continuous_of_linearMap e.symm.toLinearMap).tendsto (0 : W)
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · simpa only [transportObservable_apply_map] using h.comp_multisetMap he
+  · exact h.comp_multisetMap he'
+
+/-- Transport preserves and reflects infrared and collinear safety. -/
+@[simp]
+theorem isIRCSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) :
+    IsIRCSafe (transportObservable e O) ↔ IsIRCSafe O :=
+  ⟨fun h => ⟨by simpa using h.collinear, by simpa using h.infrared⟩,
+    fun h => ⟨by simpa using h.collinear, by simpa using h.infrared⟩⟩
+
+end EpsilonEridani.QFT.Jets
