@@ -5,7 +5,7 @@ Authors: Joseph Tooby-Smith, Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 
 /-!
