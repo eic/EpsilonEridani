@@ -38,6 +38,8 @@ integrating polynomials over the unit sphere.
 * `MvPolynomial.IsHomogeneous.exists_eq_add_normSq_mul`: the Fischer decomposition
   `P_(e+2) = H_(e+2) + r² P_e` of TauCeti's `MvPolynomial.harmonicSubmodule_sup_map_mulLeft_normSq`,
   stated for a single polynomial.
+* `MvPolynomial.finrank_harmonicSubmodule_of_card_eq_three`: in three variables the harmonic
+  homogeneous polynomials of degree `l` form a space of dimension `2 l + 1`.
 
 ## References
 
@@ -130,5 +132,24 @@ theorem IsHomogeneous.exists_eq_add_normSq_mul {K : Type*} [Field K] [CharZero K
   rw [← harmonicSubmodule_sup_map_mulLeft_normSq, Submodule.mem_sup] at hp'
   obtain ⟨h, hh, _, ⟨q, hq, rfl⟩, rfl⟩ := hp'
   exact ⟨h, q, hh, (mem_homogeneousSubmodule e q).1 hq, rfl⟩
+
+/-- **The dimension of the harmonic polynomials in three variables**: over a field of
+characteristic zero, the harmonic homogeneous polynomials of degree `l` in three variables form a
+space of dimension `2 l + 1`. This specialises TauCeti's `finrank_harmonicSubmodule_add_two` and
+`finrank_harmonicSubmodule_of_le_one`, since `3.multichoose (e + 2) - 3.multichoose e = 2 e + 5`. -/
+theorem finrank_harmonicSubmodule_of_card_eq_three {K : Type*} [Field K] [CharZero K]
+    (h3 : Fintype.card σ = 3) (l : ℕ) :
+    Module.finrank K (harmonicSubmodule σ K l) = 2 * l + 1 := by
+  match l with
+  | 0 => rw [finrank_harmonicSubmodule_of_le_one zero_le_one, Nat.multichoose_zero_right]
+  | 1 => rw [finrank_harmonicSubmodule_of_le_one le_rfl, h3, Nat.multichoose_one_right]
+  | e + 2 =>
+    have h₁ : Nat.multichoose 3 (e + 2) = Nat.multichoose 2 (e + 2) + Nat.multichoose 3 (e + 1) :=
+      Nat.multichoose_succ_succ 2 (e + 1)
+    have h₂ : Nat.multichoose 3 (e + 1) = Nat.multichoose 2 (e + 1) + Nat.multichoose 3 e :=
+      Nat.multichoose_succ_succ 2 e
+    rw [Nat.multichoose_two] at h₁ h₂
+    rw [finrank_harmonicSubmodule_add_two, h3]
+    omega
 
 end MvPolynomial
