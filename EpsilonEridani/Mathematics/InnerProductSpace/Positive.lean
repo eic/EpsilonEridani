@@ -24,6 +24,8 @@ operators inverted in Tikhonov regularisation, where `T = R† R`.
 * `ContinuousLinearMap.IsPositive.isUnit_add_smul_one`: `T + μ` is invertible for `μ > 0`.
 * `ContinuousLinearMap.IsPositive.norm_ringInverse_add_smul_one_le`: `‖(T + μ)⁻¹‖ ≤ μ⁻¹` for
   `μ > 0`.
+* `ContinuousLinearMap.IsPositive.norm_ringInverse_add_smul_one_apply_apply_le`:
+  `‖(T + μ)⁻¹ (T x)‖ ≤ ‖x‖` for `μ > 0`.
 -/
 
 public section
@@ -61,5 +63,23 @@ theorem IsPositive.norm_ringInverse_add_smul_one_le (hT : T.IsPositive) {μ : �
   norm_ringInverse_le_of_forall_norm_le (inv_nonneg.2 hμ.le) fun x => by
     rw [inv_mul_eq_div, le_div_iff₀ hμ, mul_comm]
     exact hT.mul_norm_le_norm_add_smul_one_apply μ x
+
+/-- For a positive operator `T` and `μ > 0`, `‖(T + μ)⁻¹ (T x)‖ ≤ ‖x‖`. -/
+theorem IsPositive.norm_ringInverse_add_smul_one_apply_apply_le [CompleteSpace E]
+    (hT : T.IsPositive) {μ : ℝ} (hμ : 0 < μ) (x : E) :
+    ‖Ring.inverse (T + (μ : 𝕜) • 1) (T x)‖ ≤ ‖x‖ := by
+  -- `u = (T + μ)⁻¹ (T x)` solves `T u + μ u = T x`, so `T (x - u) = μ u`
+  have hu := apply_ringInverse_apply (hT.isUnit_add_smul_one hμ) (T x)
+  generalize Ring.inverse (T + (μ : 𝕜) • 1) (T x) = u at hu ⊢
+  rw [add_apply, smul_apply, one_apply_eq_self] at hu
+  have hTu : T (x - u) = (μ : 𝕜) • u := by rw [map_sub, ← hu, add_sub_cancel_left]
+  -- positivity of `T` at `x - u` gives `μ (re ⟪u, x⟫ - ‖u‖²) ≥ 0`, so `‖u‖² ≤ ‖u‖ ‖x‖`
+  have hpos := hT.re_inner_nonneg_left (x - u)
+  rw [hTu, inner_smul_left, conj_ofReal, re_ofReal_mul, inner_sub_right, map_sub,
+    @inner_self_eq_norm_sq 𝕜] at hpos
+  have hle : ‖u‖ ^ 2 ≤ ‖u‖ * ‖x‖ :=
+    (sub_nonneg.1 (nonneg_of_mul_nonneg_right hpos hμ)).trans
+      ((re_le_norm _).trans (norm_inner_le_norm u x))
+  nlinarith [norm_nonneg x]
 
 end ContinuousLinearMap
