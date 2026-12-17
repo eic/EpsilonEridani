@@ -5,8 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
-import Mathlib.Init
-import Mathlib.Order.Notation
+-- Scoped CI lint imports only changed modules. This registers `subsetDotNotationLinter`
+-- even when the formatter is the only module in scope.
+meta import Mathlib.Tactic.SetNotationForOrder
 
 /-!
 # Exact fixed-precision decimal rendering of `Float`
