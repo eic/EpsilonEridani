@@ -118,6 +118,9 @@ transverse-momentum-dependent distributions are written.
   `(k⁺, k⁻, k_T) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻, k_T)`.
 * `Lorentz.Vector.rapidity_single_eq_half_log_minkowskiAxis`: the rapidity along the axis is
   `½ log (k⁺ / k⁻)`.
+* `Lorentz.Vector.log_div_le_rapidity_sub_rapidity_single_minkowskiAxis`: two vectors with
+  transverse masses at least `m_u`, `m_v` are separated in rapidity by at least
+  `log (m_u m_v / (2 u⁺ v⁻))`.
 * `LightConeBasis.transverseEpsRaise_minkowskiProduct_apply`: the components
   `(ε_T u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)` of the raised transverse antisymmetric tensor.
 * `LightConeBasis.minkowskiProduct_transverseEpsRaise`: its characteristic property
@@ -636,5 +639,41 @@ theorem rapidity_single_eq_half_log_minkowskiAxis {d : ℕ} (i : Fin d) {v : Vec
   simp only [PiLp.norm_single, norm_one, one_mul, EuclideanSpace.inner_single_right,
     conj_trivial]
   rw [div_div_div_cancel_right₀ hs0]
+
+/-- **A lower bound on a rapidity difference from transverse masses.** Along the axis `i`, let
+`u` and `v` have transverse masses at least `m_u > 0` and `m_v > 0`, in the form
+`m_u² ≤ 2 u⁺ u⁻ = (u⁰)² - (uⁱ)²` and `m_v² ≤ 2 v⁺ v⁻`, with `u⁺ > 0` and `v⁻ > 0`. Then `v` lies
+at least `log (m_u m_v / (2 u⁺ v⁻))` higher in rapidity than `u`. Since
+`y = ½ log (k⁺ / k⁻)`, this is the statement that a small plus momentum of `u` and a small minus
+momentum of `v` separate them in rapidity. By
+`LinearMap.BilinForm.LightConeBasis.minkowskiProduct_self_le_two_mul_plus_mul_minus`, invariant
+masses `m_u² ≤ ⟪u, u⟫ₘ` and `m_v² ≤ ⟪v, v⟫ₘ` suffice. -/
+theorem log_div_le_rapidity_sub_rapidity_single_minkowskiAxis {d : ℕ} (i : Fin d) {u v : Vector d}
+    {mu mv : ℝ} (hmu : 0 < mu) (hmv : 0 < mv) (hup : 0 < (minkowskiAxis i).plus u)
+    (hvm : 0 < (minkowskiAxis i).minus v)
+    (hu : mu ^ 2 ≤ 2 * (minkowskiAxis i).plus u * (minkowskiAxis i).minus u)
+    (hv : mv ^ 2 ≤ 2 * (minkowskiAxis i).plus v * (minkowskiAxis i).minus v) :
+    Real.log (mu * mv / (2 * (minkowskiAxis i).plus u * (minkowskiAxis i).minus v)) ≤
+      v.rapidity (EuclideanSpace.single i 1) - u.rapidity (EuclideanSpace.single i 1) := by
+  set up := (minkowskiAxis i).plus u
+  set um := (minkowskiAxis i).minus u
+  set vp := (minkowskiAxis i).plus v
+  set vm := (minkowskiAxis i).minus v
+  have hu' : 0 < up * um := by nlinarith [pow_pos hmu 2]
+  have hv' : 0 < vp * vm := by nlinarith [pow_pos hmv 2]
+  have hum : 0 < um := pos_of_mul_pos_right hu' hup.le
+  have hvp : 0 < vp := pos_of_mul_pos_left hv' hvm.le
+  rw [rapidity_single_eq_half_log_minkowskiAxis i hv',
+    rapidity_single_eq_half_log_minkowskiAxis i hu', ← mul_sub,
+    ← Real.log_div (by positivity) (by positivity)]
+  -- the square of the bound is at most the ratio `(v⁺ / v⁻) / (u⁺ / u⁻)`
+  have hsq : (mu * mv / (2 * up * vm)) ^ 2 ≤ vp / vm / (up / um) := by
+    rw [div_pow, div_div_div_eq, div_le_div_iff₀ (by positivity) (by positivity)]
+    have := mul_le_mul hu hv (by positivity) (by positivity)
+    nlinarith [mul_pos hup hvm]
+  have := Real.log_le_log (by positivity) hsq
+  rw [Real.log_pow] at this
+  push_cast at this
+  linarith
 
 end Lorentz.Vector
