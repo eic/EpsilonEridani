@@ -209,6 +209,13 @@ theorem toLp_sphericalHarmonic (i : Σ l : ℕ, Fin (2 * l + 1)) :
   obtain ⟨_, _, _, h⟩ := sphericalHarmonic_spec μ i
   exact h
 
+/-- The `L²` class of each degree-`l` basis harmonic belongs to the degree-`l` subspace. -/
+theorem toLp_sphericalHarmonic_mem_sphericalHarmonicSubmodule (l : ℕ) (m : Fin (2 * l + 1)) :
+    ContinuousMap.toLp 2 μ.toSphere ℝ (sphericalHarmonic μ ⟨l, m⟩) ∈
+      sphericalHarmonicSubmodule (Fin 3) μ l := by
+  rw [toLp_sphericalHarmonic]
+  exact sphericalHarmonicLp_mem_sphericalHarmonicSubmodule μ l m
+
 /-- A continuous function on the two-sphere represents `sphericalHarmonicLp μ i` in `L²` exactly
 when it is the spherical harmonic `sphericalHarmonic μ i`. -/
 theorem toLp_eq_sphericalHarmonicLp_iff {i : Σ l : ℕ, Fin (2 * l + 1)}
