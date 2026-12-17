@@ -5,8 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
--- Scoped CI lint imports only changed modules. This registers `subsetDotNotationLinter`
--- even when the formatter is the only module in scope.
+-- When only this file changes, LintEnvDriver loads just its import closure and requires
+-- `subsetDotNotationLinter`. Mathlib.Init omits it. Keep this private meta import until
+-- the driver loads the linter's defining module independently.
 meta import Mathlib.Tactic.SetNotationForOrder
 
 /-!
