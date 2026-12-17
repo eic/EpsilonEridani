@@ -14,6 +14,14 @@ public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 The inverse of the underlying linear equivalence acts by the inverse bilinear isometry.
 This identifies the inverse maps used by constructions that take either type of equivalence.
 The underlying bilinear isometries compose to the identity on the source and on the target.
+
+## Main statements
+
+* `EpsilonEridani.coe_bilinFormIsometryEquiv_symm_toLinearEquiv` identifies the inverse functions.
+* `EpsilonEridani.bilinFormIsometryEquiv_symm_toIsometry_comp_toIsometry` cancels on the source.
+* `EpsilonEridani.bilinFormIsometryEquiv_toIsometry_comp_symm_toIsometry` cancels on the target.
+
+All three lemmas are available to `simp` after importing this module.
 -/
 
 public section
