@@ -31,7 +31,10 @@ form of the statement that no finite set of moments determines a function on a c
 * `EpsilonEridani.Polynomial.integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt`:
   `Pₙ (2u - 1)` is orthogonal on `[0, 1]` to every polynomial of degree less than `n`;
 * `EpsilonEridani.Polynomial.integral_pow_mul_legendre_two_mul_sub_one_of_lt`:
-  `∫₀¹ uᵏ Pₙ (2u - 1) du = 0` for `k < n`.
+  `∫₀¹ uᵏ Pₙ (2u - 1) du = 0` for `k < n`;
+* `EpsilonEridani.Polynomial.not_eval_legendre_two_mul_sub_one_ae_eq_zero`: `Pₙ (2x - 1)` is not
+  almost everywhere zero on a nondegenerate interval, so adding a nonzero multiple of it changes a
+  function on a set of positive measure.
 
 ## References
 
@@ -72,20 +75,16 @@ polynomial of degree less than `n`**: under `x = 2u - 1` a polynomial `q (u)` be
 theorem integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]}
     (hq : q.degree < n) :
     ∫ u in (0 : ℝ)..1, (legendre n).eval (2 * u - 1) * q.eval u = 0 := by
-  -- `q (u) = r (2u - 1)` with `r = q ∘ ((X + 1) / 2)`
+  -- `q (u) = r (2u - 1)` with `r = q ∘ ((X + 1) / 2)`, of the same degree as `q`
   obtain ⟨r, hr⟩ : ∃ r : ℝ[X], r = q.comp (C (1 / 2 : ℝ) * (X + 1)) := ⟨_, rfl⟩
+  have hlin : (C (1 / 2 : ℝ) * (X + 1)).degree = 1 := by
+    rw [mul_add, mul_one, degree_linear (by norm_num)]
   have hrdeg : r.degree < n := by
-    rcases eq_or_ne q 0 with rfl | hq0
-    · simp [hr]
-    have h1 : (C (1 / 2 : ℝ) * (X + 1)).natDegree ≤ 1 := by compute_degree
-    have h2 : r.natDegree ≤ q.natDegree :=
-      hr ▸ natDegree_comp_le.trans (by simpa using Nat.mul_le_mul_left q.natDegree h1)
-    exact degree_le_natDegree.trans_lt
-      (by exact_mod_cast h2.trans_lt ((natDegree_lt_iff_degree_lt hq0).2 hq))
+    rwa [hr, degree_comp (by rw [hlin]; exact zero_lt_one), hlin, mul_one]
   have hu : ∀ u : ℝ, (legendre n).eval (2 * u - 1) * q.eval u =
       (legendre n).eval (2 * u - 1) * r.eval (2 * u - 1) := fun u => by
-    rw [hr, eval_comp, eval_mul, eval_C, eval_add, eval_X, eval_one,
-      show (1 / 2 : ℝ) * (2 * u - 1 + 1) = u by ring]
+    simp only [hr, eval_comp, eval_mul, eval_C, eval_add, eval_X, eval_one]
+    ring_nf
   have key := intervalIntegral.integral_comp_mul_sub (a := 0) (b := 1)
     (fun x => (legendre n).eval x * r.eval x) two_ne_zero 1
   rw [intervalIntegral.integral_congr fun u _ => hu u, key]
@@ -98,6 +97,18 @@ theorem integral_pow_mul_legendre_two_mul_sub_one_of_lt {k n : ℕ} (h : k < n) 
   have h₀ := integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt (q := X ^ k)
     (by rw [degree_X_pow]; exact_mod_cast h)
   simpa only [eval_pow, eval_X, mul_comm] using h₀
+
+/-- **The shifted Legendre polynomial is not almost everywhere zero** on any nondegenerate
+interval `[a, b]`: `Pₙ (2x - 1)` is a nonzero polynomial in `x`, taking the value `1` at `x = 1`. -/
+theorem not_eval_legendre_two_mul_sub_one_ae_eq_zero (n : ℕ) {a b : ℝ} (hab : a < b) :
+    ¬ (fun x => (legendre n).eval (2 * x - 1)) =ᵐ[volume.restrict (Icc a b)] 0 := by
+  have heval : ∀ x, ((legendre n).comp (2 * X - 1)).eval x = (legendre n).eval (2 * x - 1) :=
+    fun x => by simp
+  have hne : (legendre n).comp (2 * X - 1) ≠ 0 := fun h0 => by
+    have h1 := heval 1
+    norm_num [h0] at h1
+  have h := not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero hab hne
+  rwa [funext heval] at h
 
 end Polynomial
 

@@ -172,21 +172,17 @@ lemma mellinDis_finsetSum {ι : Type*} (s : Finset ι) (g : ι → ℝ → ℝ) 
 
 -/
 
-/-- At index `n + 1` with `n : ℕ` the complex Mellin integrand `x ^ (N - 1) f(x)` is the
-complexification of the real `x ^ n f(x)`. -/
-private lemma mellinDis_integrand_natCast_add_one (f : ℝ → ℝ) (n : ℕ) :
-    (fun x : ℝ => (x : ℂ) ^ (((n : ℂ) + 1) - 1) * (f x : ℂ))
-      = fun x : ℝ => ((x ^ n * f x : ℝ) : ℂ) := by
-  funext x
-  rw [add_sub_cancel_right, Complex.cpow_natCast]
-  push_cast
-  ring
-
 /-- At index `n + 1` with `n : ℕ` the complex weight collapses to the real monomial `x ^ n`;
 this is the identity that makes the natural-moment corollaries free of complex analysis. -/
 lemma mellinDis_natCast_add_one (f : ℝ → ℝ) (n : ℕ) :
     mellinDis f ((n : ℂ) + 1) = ∫ x in Set.Ioc (0 : ℝ) 1, ((x ^ n * f x : ℝ) : ℂ) := by
-  rw [mellinDis, mellinDis_integrand_natCast_add_one]
+  have h : (fun x : ℝ => (x : ℂ) ^ (((n : ℂ) + 1) - 1) * (f x : ℂ))
+      = fun x : ℝ => ((x ^ n * f x : ℝ) : ℂ) := by
+    funext x
+    rw [add_sub_cancel_right, Complex.cpow_natCast]
+    push_cast
+    ring
+  rw [mellinDis, h]
 
 /-- At natural indices the Mellin transform is the complexification of a real integral. -/
 lemma mellinDis_natCast_add_one_eq_ofReal (f : ℝ → ℝ) (n : ℕ) :
@@ -194,15 +190,6 @@ lemma mellinDis_natCast_add_one_eq_ofReal (f : ℝ → ℝ) (n : ℕ) :
       = ((∫ x in Set.Ioc (0 : ℝ) 1, x ^ n * f x : ℝ) : ℂ) := by
   rw [mellinDis_natCast_add_one]
   exact integral_ofReal
-
-/-- A function integrable on `(0, 1]` has an absolutely convergent Mellin transform at every
-natural index `n + 1`: there the weight is the monomial `x ^ n`, bounded by `1` on `(0, 1]`. -/
-lemma mellinDisConvergent_natCast_add_one_of_integrableOn {f : ℝ → ℝ}
-    (hf : MeasureTheory.IntegrableOn f (Set.Ioc 0 1)) (n : ℕ) :
-    MellinDisConvergent f ((n : ℂ) + 1) := by
-  rw [mellinDisConvergent_def, mellinDis_integrand_natCast_add_one]
-  exact (hf.continuousOn_mul_of_subset (continuousOn_pow n) isCompact_Icc measurableSet_Ioc
-    Set.Ioc_subset_Icc_self).ofReal
 
 /-- **Bridge to the repository's integer moments.** `mellinMoment f n` is
 `∫_{[0,1]} x ^ n * f x dx`, so it is the Mellin transform at index `n + 1`, *not* at index `n`.
