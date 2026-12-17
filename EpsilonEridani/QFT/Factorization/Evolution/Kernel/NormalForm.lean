@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Asymptotics.Inv
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
-public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
+public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 
 /-!
 # Splitting kernels in distributional normal form
@@ -59,6 +59,9 @@ converges.
   powers.
 * `KernelForm.mellinDis_regular_eq_moment`: for a kernel without plus and delta parts the moment
   is the Mellin transform `Convolution.mellinDis` of its regular part.
+* `KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne`: the pairing is the
+  coefficient functional `ofRegular r + p • plusOneMinus + deltaAtOne d` of
+  `EpsilonEridani.QFT.Factorization.Convolution.Functional`.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
   plus distribution `[p / (1 - z) + r]₊` plus `(d + ∫₀¹ r z dz) δ(1 - z)`.
 * `KernelForm.pairing_congr_ae_left`, `KernelForm.pairing_congr_ae_right`,
@@ -121,6 +124,18 @@ theorem pairing_def (P : KernelForm) (φ : ℝ → ℝ) :
       (∫ z in (0 : ℝ)..1, P.regular z * φ z) + P.plusCoeff * plusOneMinus φ +
         P.deltaCoeff * φ 1 :=
   (rfl)
+
+/-- **A kernel in normal form is a coefficient functional.** Acting on test functions, the kernel
+`r(z) + p [1 / (1 - z)]₊ + d δ(1 - z)` is the sum of the coefficient functionals
+`CoefficientFunctional.ofRegular r`, `p • plusOneMinus` and `CoefficientFunctional.deltaAtOne d`.
+-/
+theorem pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne (P : KernelForm) :
+    P.pairing = CoefficientFunctional.ofRegular P.regular + P.plusCoeff • plusOneMinus +
+      CoefficientFunctional.deltaAtOne P.deltaCoeff := by
+  ext φ
+  simp only [pairing_def, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    CoefficientFunctional.ofRegular_apply, CoefficientFunctional.deltaAtOne_apply,
+    intervalIntegral.integral_of_le zero_le_one, integral_Icc_eq_integral_Ioc]
 
 /-- The Mellin moment `M[P](N) = ⟨P, z ^ (N - 1)⟩` of a kernel, at a real index `N`. Quark
 number is the moment at `N = 1` and the momentum fraction the moment at `N = 2`: this is the
