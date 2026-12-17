@@ -5,6 +5,7 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.Particles.Parton.QuarkSpinor
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -46,36 +47,13 @@ namespace EpsilonEridani.Particles.Parton.HigherTwist
 open Fermion Fermion.Dirac LinearMap.BilinForm MeasureTheory
 open Lorentz.Vector (minkowskiProduct basis)
 
-/-- A Dirac spinor with colour space `C`, presented by its colour-valued spin components.
-Testing against `ℓ : Dirac*` extracts a colour vector, so a spin endomorphism `A` acts by
-precomposition of the test with `A`. This is the linear-map model of `Dirac ⊗ C`. -/
-abbrev QuarkSpinor (C : Type*) [AddCommGroup C] [Module ℂ C] :=
-  Module.Dual ℂ Dirac →ₗ[ℂ] C
-
 variable (L : LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
 
 namespace QuarkSpinor
 
+open EpsilonEridani.Particles.Parton.QuarkSpinor (endLift endLift_apply endLift_endLift)
+
 variable {C : Type*} [AddCommGroup C] [Module ℂ C]
-
-/-- The action of Dirac endomorphisms on the spin factor of a coloured spinor.
-The test functional transforms by the dual map. -/
-def endLift : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ (QuarkSpinor C) :=
-  -- Evaluating the flipped composition on ψ and ℓ gives ψ (ℓ ∘ₗ A) definitionally.
-  -- Both laws are reflexive since multiplication in Module.End is composition.
-  AlgHom.ofLinearMap
-    ((LinearMap.llcomp ℂ (Module.Dual ℂ Dirac) (Module.Dual ℂ Dirac) C).flip.comp
-      Module.Dual.transpose) rfl (fun _ _ => rfl)
-
-@[simp]
-theorem endLift_apply (A : Module.End ℂ Dirac) (ψ : QuarkSpinor C) (ℓ : Module.Dual ℂ Dirac) :
-    endLift A ψ ℓ = ψ (ℓ ∘ₗ A) := (rfl)
-
-/-- Successive spin actions combine in matrix product order. Use this explicitly, as
-`map_mul` and `mul_apply_eq_comp` simplify the right-hand side back to the left. -/
-theorem endLift_endLift (A B : Module.End ℂ Dirac) (ψ : QuarkSpinor C) :
-    endLift A (endLift B ψ) = endLift (A * B) ψ := by
-  rw [map_mul, mul_apply_eq_comp]
 
 /-- The good (twist-one) component of a quark spinor in the light-cone basis `L`. -/
 def goodComponent : Module.End ℂ (QuarkSpinor C) :=
@@ -89,11 +67,13 @@ variable (ψ : QuarkSpinor C)
 
 @[simp]
 theorem goodComponent_apply (ℓ : Module.Dual ℂ Dirac) :
-    goodComponent L ψ ℓ = ψ (ℓ ∘ₗ L.goodProjector) := (rfl)
+    goodComponent L ψ ℓ = ψ (ℓ ∘ₗ L.goodProjector) :=
+  endLift_apply _ _ _
 
 @[simp]
 theorem badComponent_apply (ℓ : Module.Dual ℂ Dirac) :
-    badComponent L ψ ℓ = ψ (ℓ ∘ₗ L.badProjector) := (rfl)
+    badComponent L ψ ℓ = ψ (ℓ ∘ₗ L.badProjector) :=
+  endLift_apply _ _ _
 
 /-- The two light-cone components recover the full quark spinor. -/
 @[simp]
@@ -121,7 +101,7 @@ theorem badComponent_goodComponent : badComponent L (goodComponent L ψ) = 0 := 
 
 end QuarkSpinor
 
-open QuarkSpinor
+open HigherTwist.QuarkSpinor
 
 variable {G C : Type*} [Group G] [NormedAddCommGroup C] [NormedSpace ℂ C]
   (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* (C →L[ℂ] C)) (m : ℝ)

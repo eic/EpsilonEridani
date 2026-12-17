@@ -68,6 +68,13 @@ theorem chiralAdjoint_toMatrix (A : Module.End ℂ Dirac) :
       (LinearMap.toMatrix chiralBasis chiralBasis A)ᴴ :=
   LinearMap.toMatrix_toLin _ _ _
 
+/-- The chiral adjoint is involutive. -/
+@[simp]
+theorem chiralAdjoint_chiralAdjoint (A : Module.End ℂ Dirac) :
+    chiralAdjoint (chiralAdjoint A) = A := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  simp
+
 /-- The spin endomorphism `γ⁰ γ·v` used in the vector bilinear. -/
 noncomputable def vectorSpinInsertion : Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=
   (LinearMap.mulLeft ℝ (gamma (Sum.inl 0))).comp gammaMatrix
