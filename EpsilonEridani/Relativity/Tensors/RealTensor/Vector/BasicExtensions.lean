@@ -20,7 +20,8 @@ public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
 
 * The additivity of the time component and of the spatial part, `(u + v)⁰ = u⁰ + v⁰` and
   `(u + v).spatialPart = u.spatialPart + v.spatialPart` (`timeComponent_add`, `spatialPart_add`),
-  and their behaviour under negation (`timeComponent_neg`, `spatialPart_neg`);
+  the time component of a difference (`EpsilonEridani.timeComponent_sub`), and the behaviour of
+  both projections under negation (`timeComponent_neg`, `spatialPart_neg`);
   the closure of collinearity under sums, `(u + v).spatialPart = (a + b) • n` when
   `u.spatialPart = a • n` and `v.spatialPart = b • n`
   (`spatialPart_add_eq_smul_of_spatialPart_eq_smul`); and the component `⟪v.spatialPart, n⟫ = a`
@@ -136,6 +137,14 @@ This is not a `@[simp]` lemma: the reducible `timeComponent` head unfolds to a c
 lemma timeComponent_add {d : ℕ} (u v : Vector d) :
     (u + v).timeComponent = u.timeComponent + v.timeComponent :=
   apply_add u v (Sum.inl 0)
+
+/-- The time component of a difference is the difference of the time components.
+
+This is not a `@[simp]` lemma because `apply_sub` already rewrites the component to which
+`timeComponent` reduces. -/
+lemma _root_.EpsilonEridani.timeComponent_sub {d : ℕ} (u v : Vector d) :
+    (u - v).timeComponent = u.timeComponent - v.timeComponent :=
+  apply_sub u v (Sum.inl 0)
 
 /-- The spatial part of a sum is the sum of the spatial parts.
 
