@@ -235,6 +235,7 @@ variable {L W ρ m ψ}
 
 open scoped Topology
 
+variable (L W ρ m) in
 /-- Only the germ of the field at the base point enters the transverse derivatives
 and the mass term of the source. -/
 theorem badComponentSource_congr {χ : Lorentz.Vector → QuarkSpinor C} {x : Lorentz.Vector}
@@ -251,6 +252,7 @@ theorem badComponentSource_congr {χ : Lorentz.Vector → QuarkSpinor C} {x : Lo
     exact congrArg (fun z : QuarkSpinor C => ρ (W x (x + s • v)) (z k)) hs
   simp only [badComponentSource_apply, hd, h.eq_of_nhds]
 
+variable (L) in
 /-- The local constraint `D⁺ ψ₋ = (2i)⁻¹ (i /D_T + m) γ⁺ ψ₊`, with the link based at
 the point where the derivative is taken. -/
 theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent_zero {x : Lorentz.Vector}
@@ -273,6 +275,7 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent_zero {x : Lorentz.Vecto
   rw [inv_smul_eq_iff₀ (mul_ne_zero two_ne_zero Complex.I_ne_zero)]
   module
 
+variable (L) in
 /-- After parallel transport to a common base point, the covariant constraint is an
 ordinary derivative in the light-cone parameter. -/
 theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent {x : Lorentz.Vector} {t : ℝ}
@@ -281,7 +284,7 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent {x : Lorentz.Vector} {t
       (badComponent L (ψ (x + s • L.nMinus)) ℓ))
       (ρ (W x (x + t • L.nMinus)) (badComponentSource L W ρ m ψ (x + t • L.nMinus) ℓ)) t := by
   -- Move the local derivative from zero to t, then compose the two collinear links.
-  have hd := h.hasDerivAt_badComponent_zero (L := L) ℓ
+  have hd := h.hasDerivAt_badComponent_zero L ℓ
   have ht := ((ρ (W x (x + t • L.nMinus))).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
     (HasDerivAt.comp_sub_const t t (by simpa only [sub_self] using hd))
   have he (s : ℝ) : x + t • L.nMinus + (s - t) • L.nMinus = x + s • L.nMinus := by
@@ -302,7 +305,8 @@ theorem badComponent_eq_of_badComponentSource_eq {χ : Lorentz.Vector → QuarkS
     badComponent L (ψ (x + b • L.nMinus)) = badComponent L (χ (x + b • L.nMinus)) := by
   refine LinearMap.ext fun ℓ => ?_
   have hd (t) (ht : t ∈ Set.uIcc 0 b) := by
-    have h := ((hψ t ht).hasDerivAt_badComponent ℓ).sub ((hχ t ht).hasDerivAt_badComponent ℓ)
+    have h := ((hψ t ht).hasDerivAt_badComponent L ℓ).sub
+      ((hχ t ht).hasDerivAt_badComponent L ℓ)
     rw [hs t ht, sub_self] at h
     exact h
   have bound := (convex_uIcc (𝕜 := ℝ) 0 b).norm_image_sub_le_of_norm_hasDerivWithin_le
@@ -326,7 +330,7 @@ theorem badComponent_eq_of_goodComponent_eq {χ : Lorentz.Vector → QuarkSpinor
   apply badComponent_eq_of_badComponentSource_eq hψ hχ _ hb
   intro t ht
   simpa only [badComponentSource_goodComponent] using
-    badComponentSource_congr (L := L) (W := W) (ρ := ρ) (m := m) (hg t ht)
+    badComponentSource_congr L W ρ m (hg t ht)
 
 variable [CompleteSpace C]
 
@@ -342,7 +346,7 @@ theorem badComponent_eq_add_integral {x : Lorentz.Vector} {b : ℝ}
       badComponent L (ψ x) ℓ + ∫ t in (0 : ℝ)..b, ρ (W x (x + t • L.nMinus))
         (badComponentSource L W ρ m ψ (x + t • L.nMinus) ℓ) := by
   have ht := intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun t ht => (h t ht).hasDerivAt_badComponent ℓ) hi
+    (fun t ht => (h t ht).hasDerivAt_badComponent L ℓ) hi
   simp [ht]
 
 /-- In light-cone gauge the longitudinal transport drops out of the inverse derivative.
