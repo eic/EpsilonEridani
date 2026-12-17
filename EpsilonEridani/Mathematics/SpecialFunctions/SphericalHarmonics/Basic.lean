@@ -64,6 +64,8 @@ for every such choice.
   orthogonal in `L²(S)`.
 * `EpsilonEridani.orthonormal_sphericalHarmonic`: the family `sphericalHarmonicLp μ` on `S²` is
   orthonormal in `L²(S², μ.toSphere)`.
+* `EpsilonEridani.integral_sphericalHarmonic_mul`: the same orthonormality as integrals of the
+  continuous spherical harmonics against `μ.toSphere`.
 * `EpsilonEridani.toLp_eq_sphericalHarmonicLp_iff`: `sphericalHarmonic μ i` is the unique
   continuous function whose `L²` class is `sphericalHarmonicLp μ i`.
 
@@ -130,6 +132,8 @@ theorem isOrtho_sphericalHarmonicSubmodule {l m : ℕ} (hlm : l ≠ m) :
   rintro _ hf _ hg
   obtain ⟨p, hp, rfl⟩ := mem_sphericalHarmonicSubmodule_iff.1 hf
   obtain ⟨q, hq, rfl⟩ := mem_sphericalHarmonicSubmodule_iff.1 hg
+  -- `ContinuousMap.inner_toLp` puts the second argument first (`g x * conj (f x)`), so the
+  -- orthogonality lemma is applied with `q` before `p`.
   simpa [ContinuousMap.inner_toLp] using integral_sphereEval_mul_eq_zero_of_ne μ hq hp hlm.symm
 
 /-- The spherical harmonics of the various degrees form an orthogonal family of subspaces of
@@ -182,9 +186,11 @@ noncomputable def sphericalHarmonic (i : Σ l : ℕ, Fin (2 * l + 1)) :
   sphereEval (mem_sphericalHarmonicSubmodule_iff.1
     (sphericalHarmonicLp_mem_sphericalHarmonicSubmodule μ i.1 i.2)).choose
 
-/-- The defining property of `sphericalHarmonic μ i`: it is the restriction to the sphere of a
-harmonic homogeneous polynomial of degree `i.1`, and its `L²` class is `sphericalHarmonicLp μ i`. -/
-theorem sphericalHarmonic_spec (i : Σ l : ℕ, Fin (2 * l + 1)) :
+/-- The defining property of `sphericalHarmonic μ i`, unpacked once from the choice: it is the
+restriction to the sphere of a harmonic homogeneous polynomial of degree `i.1`, and its `L²` class
+is `sphericalHarmonicLp μ i`. The public API is `exists_sphereEval_eq_sphericalHarmonic` and
+`toLp_sphericalHarmonic`. -/
+private theorem sphericalHarmonic_spec (i : Σ l : ℕ, Fin (2 * l + 1)) :
     ∃ p ∈ harmonicSubmodule (Fin 3) ℝ i.1, sphereEval p = sphericalHarmonic μ i ∧
       ContinuousMap.toLp 2 μ.toSphere ℝ (sphericalHarmonic μ i) = sphericalHarmonicLp μ i := by
   -- `sphericalHarmonic μ i` unfolds to `sphereEval` of the chosen polynomial, and
@@ -237,6 +243,22 @@ theorem orthonormal_sphericalHarmonic : Orthonormal ℝ (sphericalHarmonicLp μ)
     funext fun i ↦ sphericalHarmonicLp_mk μ i.1 i.2
   rw [heq]
   exact h
+
+/-- The `L²` class `sphericalHarmonicLp μ i` agrees almost everywhere with the continuous spherical
+harmonic `sphericalHarmonic μ i`. -/
+theorem coeFn_sphericalHarmonicLp (i : Σ l : ℕ, Fin (2 * l + 1)) :
+    sphericalHarmonicLp μ i =ᵐ[μ.toSphere] sphericalHarmonic μ i := by
+  rw [← toLp_sphericalHarmonic μ i]
+  exact ContinuousMap.coeFn_toLp (𝕜 := ℝ) μ.toSphere _
+
+/-- **Orthonormality of the spherical harmonics with respect to the sphere measure**: the
+continuous spherical harmonics satisfy `∫ Y_i Y_j dμ.toSphere = δ_ij`. -/
+theorem integral_sphericalHarmonic_mul (i j : Σ l : ℕ, Fin (2 * l + 1)) :
+    ∫ x, sphericalHarmonic μ i x * sphericalHarmonic μ j x ∂μ.toSphere =
+      if i = j then 1 else 0 := by
+  have h := orthonormal_iff_ite.1 (orthonormal_sphericalHarmonic μ) i j
+  rw [← toLp_sphericalHarmonic μ i, ← toLp_sphericalHarmonic μ j, ContinuousMap.inner_toLp] at h
+  simpa [mul_comm] using h
 
 end Three
 
