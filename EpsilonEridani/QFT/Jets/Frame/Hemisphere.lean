@@ -194,9 +194,11 @@ theorem targetHemisphere_add (s t : Multiset V) :
     targetHemisphere g K (s + t) = targetHemisphere g K s + targetHemisphere g K t :=
   Multiset.filter_add _ _ _
 
+@[simp]
 theorem currentHemisphere_le (s : Multiset V) : currentHemisphere g K s ≤ s :=
   Multiset.filter_le _ _
 
+@[simp]
 theorem targetHemisphere_le (s : Multiset V) : targetHemisphere g K s ≤ s :=
   Multiset.filter_le _ _
 

@@ -96,22 +96,6 @@ theorem particleMultiplicity_add (s t : Multiset V) :
     particleMultiplicity (s + t) = particleMultiplicity s + particleMultiplicity t := by
   simp [particleMultiplicity_def]
 
-/-- The particle multiplicity is not collinear safe: splitting a particle adds one. -/
-theorem not_isCollinearSafe_particleMultiplicity [AddCommGroup V] [Module ℝ V] :
-    ¬ IsCollinearSafe (particleMultiplicity : Observable V) := by
-  intro h
-  have := isCollinearSafe_def.1 h 0 0 (1 / 2) ⟨by norm_num, by norm_num⟩
-  simp at this
-
-/-- The particle multiplicity is not infrared safe: adding a momentum, however soft, adds one
-particle. -/
-theorem not_isInfraredSafe_particleMultiplicity [Zero V] [TopologicalSpace V] :
-    ¬ IsInfraredSafe (particleMultiplicity : Observable V) := by
-  intro h
-  have := isInfraredSafe_def.1 h 0
-  simp only [particleMultiplicity_cons, particleMultiplicity_zero, zero_add] at this
-  exact one_ne_zero (tendsto_const_nhds_iff.1 this)
-
 /-- The number of particles selected by a predicate is collinear safe exactly when the predicate
 selects no momentum: splitting a selected momentum `p` in halves gives two equal fragments, both
 selected or both dropped, so the count changes from `1` to `2` or `0`. -/
@@ -142,6 +126,19 @@ theorem isInfraredSafe_particleMultiplicity_comp_filter_iff [Zero V] [Topologica
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [h] with p hp
     rw [Multiset.filter_cons_of_neg _ hp]
+
+/-- The particle multiplicity is not collinear safe: splitting a particle adds one. -/
+theorem not_isCollinearSafe_particleMultiplicity [AddCommGroup V] [Module ℝ V] :
+    ¬ IsCollinearSafe (particleMultiplicity : Observable V) := fun h =>
+  (isCollinearSafe_particleMultiplicity_comp_filter_iff (V := V) (P := fun _ => True)).1
+    (by simpa using h) 0 trivial
+
+/-- The particle multiplicity is not infrared safe: adding a momentum, however soft, adds one
+particle. -/
+theorem not_isInfraredSafe_particleMultiplicity [Zero V] [TopologicalSpace V] :
+    ¬ IsInfraredSafe (particleMultiplicity : Observable V) := fun h =>
+  (isInfraredSafe_particleMultiplicity_comp_filter_iff (V := V) (P := fun _ => True).1
+    (by simpa using h)).self_of_nhds trivial
 
 /-! ### The leading-particle energy -/
 

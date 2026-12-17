@@ -106,16 +106,12 @@ theorem IsPosScaleClosed.smul_iff {P : V → Prop} (hP : IsPosScaleClosed P) {c 
 
 /-- The momenta on which a linear functional is negative are closed under positive rescaling. -/
 theorem isPosScaleClosed_apply_neg (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => f p < 0 :=
-  fun c hc p (hp : f p < 0) => show f (c • p) < 0 by
-    rw [map_smul, smul_eq_mul]
-    exact mul_neg_of_pos_of_neg hc hp
+  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_neg_of_pos_of_neg hc hp
 
 /-- The momenta on which a linear functional is nonnegative are closed under positive
 rescaling. -/
 theorem isPosScaleClosed_apply_nonneg (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => 0 ≤ f p :=
-  fun c hc p (hp : 0 ≤ f p) => show 0 ≤ f (c • p) by
-    rw [map_smul, smul_eq_mul]
-    exact mul_nonneg hc.le hp
+  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_nonneg hc.le hp
 
 /-- The restriction of a collinear safe observable to the particles selected by a predicate closed
 under positive rescaling is collinear safe, provided the observable does not see an added zero
