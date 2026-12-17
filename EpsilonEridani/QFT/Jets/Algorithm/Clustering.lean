@@ -33,20 +33,24 @@ is therefore never paired with itself.
 
 ## Main statements
 
-* `ClusterStep.card_pseudojets`: every step removes exactly one pseudojet, so the clustering
-  terminates (`wellFounded_swap_clusterStep`).
+* `ClusterStep.card_pseudojets_add_one`: every step removes exactly one pseudojet, so the
+  clustering terminates (`wellFounded_swap_clusterStep`).
 * `exists_clusterStep` and `forall_not_clusterStep_iff`: a step applies exactly when a pseudojet
   remains, so the states on which no step applies are those with no pseudojets left.
 * `exists_reflTransGen_clusterStep`: from every state a history of steps reaches such a terminal
   state.
-* `ClusterStep.eq_of_isSeparated` and `eq_of_reflTransGen_of_isSeparated`: when the pair and beam
-  distances are pairwise distinct (`IsSeparated`) at every state a history passes through, the step
-  is unique and so is the terminal state.
-* `exists_reflTransGen_clusterStep_jets_card_ne`: without the separation hypothesis the terminal
-  state is not unique, even in its number of jets; a tie between two pair distances decides which
-  pair is merged first, and the two choices end with one and with two jets.
-* `jets_sum_eq_of_reflTransGen_eScheme`: in the `E` scheme the completed jets of a terminal state
-  reached from `ClusterState.init s` add up to the total momentum `s.sum` of the input.
+* `ClusterStep.eq_or_join_of_isPairTieFree` and `eq_of_reflTransGen_clusterStep_of_isPairTieFree`:
+  when no pair distance is tied with another pair distance or with a beam distance
+  (`IsPairTieFree`) at every state a history passes through, two steps from a state agree or are
+  joined by one further step each, and the terminal state is unique. Ties between beam distances
+  are allowed, so this covers a constant beam distance, as in the exclusive algorithms above and
+  the Cambridge–Aachen algorithm.
+* `reflTransGen_clusterStep_absSub_tie` and `exists_reflTransGen_clusterStep_jets_card_ne`: with a
+  tie between two pair distances the terminal state is not unique, even in its number of jets; the
+  tie decides which pair is merged first, and the two choices end with one and with two jets.
+* `jets_sum_eq_of_reflTransGen_clusterStep_eScheme`: in the `E` scheme the completed jets of a
+  terminal state reached from `ClusterState.init s` add up to the total momentum `s.sum` of the
+  input.
 
 ## References
 
@@ -124,14 +128,14 @@ variable {m : ClusteringMeasure V} {R : RecombinationScheme V} {yCut : WithTop �
 namespace ClusterStep
 
 /-- Every step removes exactly one pseudojet. -/
-theorem card_pseudojets (h : ClusterStep m R yCut s t) :
+theorem card_pseudojets_add_one (h : ClusterStep m R yCut s t) :
     t.pseudojets.card + 1 = s.pseudojets.card := by
   cases h <;> simp
 
 /-- Every step decreases the number of pseudojets, the measure of the termination argument. -/
 theorem card_pseudojets_lt (h : ClusterStep m R yCut s t) :
     t.pseudojets.card < s.pseudojets.card := by
-  simp [← h.card_pseudojets]
+  simp [← h.card_pseudojets_add_one]
 
 /-- A step applies only while a pseudojet remains. -/
 theorem pseudojets_ne_zero (h : ClusterStep m R yCut s t) : s.pseudojets ≠ 0 := by
@@ -160,7 +164,8 @@ theorem wellFounded_swap_clusterStep (m : ClusteringMeasure V) (R : Recombinatio
     (InvImage.wf (fun s : ClusterState V => s.pseudojets.card) wellFounded_lt)
 
 /-- A step applies to every state with a pseudojet left. -/
-theorem exists_clusterStep (h : s.pseudojets ≠ 0) : ∃ t, ClusterStep m R yCut s t := by
+theorem exists_clusterStep (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ)
+    (h : s.pseudojets ≠ 0) : ∃ t, ClusterStep m R yCut s t := by
   classical
   rcases s with ⟨P, J⟩
   -- a pseudojet `a` of smallest beam distance
@@ -173,17 +178,15 @@ theorem exists_clusterStep (h : s.pseudojets ≠ 0) : ∃ t, ClusterStep m R yCu
   push Not at hp
   obtain ⟨c, d, r, hcd, hcb, hcc⟩ := hp
   -- some pair calls for a merge, so a pair of smallest pair distance does
-  have hfin : {x : V × V × Multiset V | x.1 ::ₘ x.2.1 ::ₘ x.2.2 = a ::ₘ rest}.Finite := by
-    refine (((a ::ₘ rest).toFinset ×ˢ (a ::ₘ rest).toFinset).finite_toSet.image
-      fun x : V × V => (x.1, x.2, ((a ::ₘ rest).erase x.1).erase x.2)).subset ?_
-    rintro ⟨e, f, r'⟩ (he : e ::ₘ f ::ₘ r' = a ::ₘ rest)
-    refine ⟨(e, f), ?_, ?_⟩ <;> simp [← he]
-  obtain ⟨⟨a', b', r'⟩, hx, hmin⟩ := Set.exists_min_image _
-    (fun x : V × V × Multiset V => m.pairDist x.1 x.2.1) hfin ⟨(c, d, r), hcd⟩
-  simp only [Set.mem_ofPred_eq] at hx hmin
-  have hle : m.pairDist a' b' ≤ m.pairDist c d := hmin (c, d, r) hcd
+  obtain ⟨⟨a', b'⟩, hx, hmin⟩ := ((a ::ₘ rest).toFinset ×ˢ (a ::ₘ rest).toFinset |>.filter
+      fun x : V × V => ∃ r', x.1 ::ₘ x.2 ::ₘ r' = a ::ₘ rest).exists_min_image
+    (fun x : V × V => m.pairDist x.1 x.2) ⟨(c, d), by simp [← hcd]⟩
+  have hmem : ∀ (e f : V) (r'' : Multiset V), e ::ₘ f ::ₘ r'' = a ::ₘ rest →
+      m.pairDist a' b' ≤ m.pairDist e f := fun e f r'' he => hmin (e, f) (by simp [← he])
+  obtain ⟨r', hx⟩ := (Finset.mem_filter.1 hx).2
+  have hle : m.pairDist a' b' ≤ m.pairDist c d := hmem c d r hcd
   rw [← hx]
-  refine ⟨_, .merge a' b' r' J (fun e f r'' he => hmin (e, f, r'') (he.trans hx))
+  refine ⟨_, .merge a' b' r' J (fun e f r'' he => hmem e f r'' (he.trans hx))
     (fun e he => (hle.trans hcb.le).trans (hamin e (hx ▸ he))) ?_⟩
   exact (WithTop.coe_le_coe.2 hle).trans_lt hcc
 
@@ -192,7 +195,7 @@ those whose pseudojets have all been completed into jets. -/
 theorem forall_not_clusterStep_iff : (∀ t, ¬ ClusterStep m R yCut s t) ↔ s.pseudojets = 0 := by
   refine ⟨fun h => ?_, fun h t ht => ht.pseudojets_ne_zero h⟩
   by_contra hs
-  obtain ⟨t, ht⟩ := exists_clusterStep (m := m) (R := R) (yCut := yCut) hs
+  obtain ⟨t, ht⟩ := exists_clusterStep m R yCut hs
   exact h t ht
 
 /-- Existence of an output: from every state a finite history of steps reaches a state with no
@@ -204,25 +207,25 @@ theorem exists_reflTransGen_clusterStep (m : ClusteringMeasure V) (R : Recombina
   | _ s ih =>
     by_cases hs : s.pseudojets = 0
     · exact ⟨s, .refl, hs⟩
-    obtain ⟨t, hst⟩ := exists_clusterStep (m := m) (R := R) (yCut := yCut) hs
+    obtain ⟨t, hst⟩ := exists_clusterStep m R yCut hs
     obtain ⟨u, htu, hu⟩ := ih t hst
     exact ⟨u, .head hst htu, hu⟩
 
 /-- Along a history the number of pseudojets and jets together does not increase. -/
-theorem card_add_card_le_of_reflTransGen (h : ReflTransGen (ClusterStep m R yCut) s t) :
+theorem card_add_card_le_of_reflTransGen_clusterStep (h : ReflTransGen (ClusterStep m R yCut) s t) :
     t.pseudojets.card + t.jets.card ≤ s.pseudojets.card + s.jets.card := by
   induction h with
   | refl => exact le_rfl
   | tail _ hst ih => exact hst.card_add_card_le.trans ih
 
 /-- A clustering of the final state `s` completes at most as many jets as `s` has particles. -/
-theorem card_jets_le_of_reflTransGen_init {s : Multiset V}
+theorem card_jets_le_of_reflTransGen_clusterStep_init {s : Multiset V}
     (h : ReflTransGen (ClusterStep m R yCut) (.init s) t) : t.jets.card ≤ s.card := by
-  simpa using (card_add_card_le_of_reflTransGen h).trans' (Nat.le_add_left _ _)
+  simpa using (card_add_card_le_of_reflTransGen_clusterStep h).trans' (Nat.le_add_left _ _)
 
 /-- In the `E` scheme a history conserves the total momentum of the pseudojets and jets
 together. -/
-theorem sum_add_sum_of_reflTransGen_eScheme [AddCommMonoid V]
+theorem sum_add_sum_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V]
     (h : ReflTransGen (ClusterStep m (eScheme V) yCut) s t) :
     t.pseudojets.sum + t.jets.sum = s.pseudojets.sum + s.jets.sum := by
   induction h with
@@ -231,31 +234,42 @@ theorem sum_add_sum_of_reflTransGen_eScheme [AddCommMonoid V]
 
 /-- Conservation of momentum in the `E` scheme: the completed jets of a terminal state reached by
 clustering the final state `s` add up to the total momentum of `s`. -/
-theorem jets_sum_eq_of_reflTransGen_eScheme [AddCommMonoid V] {s : Multiset V}
+theorem jets_sum_eq_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V] {s : Multiset V}
     (h : ReflTransGen (ClusterStep m (eScheme V) yCut) (.init s) t)
     (ht : t.pseudojets = 0) : t.jets.sum = s.sum := by
-  simpa [ht] using sum_add_sum_of_reflTransGen_eScheme h
+  simpa [ht] using sum_add_sum_of_reflTransGen_clusterStep_eScheme h
 
-/-! ### Uniqueness under separated distances -/
 
-/-- The pair and beam distances of a multiset `P` of pseudojets are *separated*: two pairs at
-distinct positions of `P` have equal pair distances only if they are the same pair of momenta,
-two members of `P` have equal beam distances only if they are equal, and no pair distance equals
-a beam distance. -/
-structure IsSeparated (m : ClusteringMeasure V) (P : Multiset V) : Prop where
-  /-- Equal pair distances come from the same pair of momenta. -/
-  pairDist_inj : ∀ (a b c d : V) (r r' : Multiset V), a ::ₘ b ::ₘ r = P → c ::ₘ d ::ₘ r' = P →
-    m.pairDist a b = m.pairDist c d → a = c ∧ b = d ∨ a = d ∧ b = c
-  /-- Equal beam distances come from the same momentum. -/
-  beamDist_inj : ∀ a ∈ P, ∀ c ∈ P, m.beamDist a = m.beamDist c → a = c
+/-! ### Uniqueness when no pair distance is tied -/
+
+/-- No pair distance of a multiset `P` of pseudojets is *tied*: two pairs at distinct positions of
+`P` have equal pair distances only if they are the same unordered pair of momenta, and no pair
+distance equals a beam distance. Ties between beam distances are allowed. -/
+structure IsPairTieFree (m : ClusteringMeasure V) (P : Multiset V) : Prop where
+  /-- Equal pair distances come from the same unordered pair of momenta. -/
+  eq_of_pairDist_eq : ∀ (a b c d : V) (r r' : Multiset V), a ::ₘ b ::ₘ r = P →
+    c ::ₘ d ::ₘ r' = P → m.pairDist a b = m.pairDist c d → s(a, b) = s(c, d)
   /-- No pair distance equals a beam distance. -/
   pairDist_ne_beamDist : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → ∀ c ∈ P,
     m.pairDist a b ≠ m.beamDist c
 
-/-- Determinism of the clustering at separated distances: at a state whose pseudojets have
-separated pair and beam distances, at most one step applies. -/
-theorem ClusterStep.eq_of_isSeparated (hP : IsSeparated m s.pseudojets)
-    (h₁ : ClusterStep m R yCut s t₁) (h₂ : ClusterStep m R yCut s t₂) : t₁ = t₂ := by
+/-- When no pair distance is tied, a merge of `a` with `b` and a beam step on a member `c` do not
+both apply: the beam condition of `c` on the pair `a`, `b` contradicts the merge conditions. -/
+theorem IsPairTieFree.not_merge_and_beam {a b c : V} {rest : Multiset V}
+    (hP : IsPairTieFree m (a ::ₘ b ::ₘ rest))
+    (hb : ∀ e ∈ a ::ₘ b ::ₘ rest, m.pairDist a b ≤ m.beamDist e)
+    (hc : (m.pairDist a b : WithTop ℝ) < yCut) (hcP : c ∈ a ::ₘ b ::ₘ rest) :
+    ¬ (m.beamDist c ≤ m.pairDist a b ∨ yCut ≤ (m.pairDist a b : WithTop ℝ)) := by
+  rintro (h | h)
+  · exact hP.pairDist_ne_beamDist a b rest rfl c hcP (le_antisymm (hb c hcP) h)
+  · exact absurd hc (not_lt.2 h)
+
+/-- The local confluence of the clustering when no pair distance is tied: two steps from a state
+whose pair distances are not tied either agree, or are beam steps on two pseudojets of equal
+smallest beam distance, which are joined by completing the other one next. -/
+theorem ClusterStep.eq_or_join_of_isPairTieFree (hP : IsPairTieFree m s.pseudojets)
+    (h₁ : ClusterStep m R yCut s t₁) (h₂ : ClusterStep m R yCut s t₂) :
+    t₁ = t₂ ∨ Join (ClusterStep m R yCut) t₁ t₂ := by
   cases h₁ with
   | merge a b rest jets hp hb hc =>
     generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = s' at h₂ hP
@@ -264,7 +278,9 @@ theorem ClusterStep.eq_of_isSeparated (hP : IsSeparated m s.pseudojets)
       simp only [ClusterState.mk.injEq] at hs hP
       obtain ⟨hs, rfl⟩ := hs
       have heq := le_antisymm (hp c d rest' hs.symm) (hp' a b rest hs)
-      rcases hP.pairDist_inj a b c d rest rest' hs rfl heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      left
+      rcases Sym2.eq_iff.1 (hP.eq_of_pairDist_eq a b c d rest rest' hs rfl heq) with
+        ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rw [Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
         rw [hs]
       · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
@@ -273,10 +289,7 @@ theorem ClusterStep.eq_of_isSeparated (hP : IsSeparated m s.pseudojets)
       simp only [ClusterState.mk.injEq] at hs hP
       obtain ⟨hs, rfl⟩ := hs
       have hcP : c ∈ a ::ₘ b ::ₘ rest := hs ▸ Multiset.mem_cons_self c rest'
-      refine absurd ?_ (hP.pairDist_ne_beamDist a b rest hs c (hs ▸ hcP))
-      rcases hp' a b rest hs with h | h
-      · exact le_antisymm (hb c hcP) h
-      · exact absurd hc (not_lt.2 h)
+      exact absurd (hp' a b rest hs) ((hs ▸ hP).not_merge_and_beam hb hc hcP)
   | beam a rest jets hb hp =>
     generalize hs : (⟨a ::ₘ rest, jets⟩ : ClusterState V) = s' at h₂ hP
     cases h₂ with
@@ -284,106 +297,143 @@ theorem ClusterStep.eq_of_isSeparated (hP : IsSeparated m s.pseudojets)
       simp only [ClusterState.mk.injEq] at hs hP
       obtain ⟨hs, rfl⟩ := hs
       have haP : a ∈ c ::ₘ d ::ₘ rest' := hs ▸ Multiset.mem_cons_self a rest
-      refine absurd ?_ (hP.pairDist_ne_beamDist c d rest' rfl a haP)
-      rcases hp c d rest' hs.symm with h | h
-      · exact le_antisymm (hb' a haP) h
-      · exact absurd hc' (not_lt.2 h)
+      exact absurd (hp c d rest' hs.symm) (hP.not_merge_and_beam hb' hc' haP)
     | beam c rest' jets' hb' hp' =>
       simp only [ClusterState.mk.injEq] at hs hP
       obtain ⟨hs, rfl⟩ := hs
-      have haP : a ∈ c ::ₘ rest' := hs ▸ Multiset.mem_cons_self a rest
-      have hcP : c ∈ c ::ₘ rest' := Multiset.mem_cons_self c rest'
-      obtain rfl := hP.beamDist_inj a haP c hcP
-        (le_antisymm (hb c (hs ▸ hcP)) (hb' a haP))
-      rw [Multiset.cons_inj_right] at hs
-      rw [hs]
+      have hac : m.beamDist a = m.beamDist c :=
+        le_antisymm (hb c (hs ▸ Multiset.mem_cons_self c rest'))
+          (hb' a (hs ▸ Multiset.mem_cons_self a rest))
+      rcases Multiset.cons_eq_cons.1 hs with ⟨rfl, rfl⟩ | ⟨hne, r, rfl, rfl⟩
+      · exact .inl rfl
+      right
+      refine ⟨⟨r, c ::ₘ a ::ₘ jets⟩, .beam c r _ (fun e he => hb' e ?_) ?_, ?_⟩
+      · simp only [Multiset.mem_cons] at he ⊢
+        tauto
+      · intro e f r'' he
+        rw [← hac]
+        exact hp e f (a ::ₘ r'') (by rw [← he]; simp only [Multiset.cons_swap a])
+      · rw [Multiset.cons_swap c a]
+        refine .beam a r _ (fun e he => hb e ?_) fun e f r'' he => ?_
+        · simp only [Multiset.mem_cons] at he ⊢
+          tauto
+        rw [hac]
+        exact hp' e f (c ::ₘ r'') (by rw [← he]; simp only [Multiset.cons_swap c])
 
-/-- Uniqueness of the output: if the pair and beam distances are separated at every state a
-history from `s` passes through, then any two histories from `s` that leave no pseudojet end in
-the same state. -/
-theorem eq_of_reflTransGen_of_isSeparated
-    (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) s u → IsSeparated m u.pseudojets)
+/-- Uniqueness of the output: if no pair distance is tied at any state a history from `s` passes
+through, then any two histories from `s` that leave no pseudojet end in the same state. -/
+theorem eq_of_reflTransGen_clusterStep_of_isPairTieFree
+    (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) s u → IsPairTieFree m u.pseudojets)
     (h₁ : ReflTransGen (ClusterStep m R yCut) s t₁) (ht₁ : t₁.pseudojets = 0)
     (h₂ : ReflTransGen (ClusterStep m R yCut) s t₂) (ht₂ : t₂.pseudojets = 0) : t₁ = t₂ := by
-  revert hsep h₂
-  induction h₁ using ReflTransGen.head_induction_on with
-  | refl =>
-    intro _ h₂
-    rcases h₂.cases_head with rfl | ⟨u, hu, -⟩
-    · rfl
-    · exact absurd ht₁ hu.pseudojets_ne_zero
-  | head hsu _ ih =>
-    intro hsep h₂
-    rcases h₂.cases_head with rfl | ⟨u, hu, hut⟩
-    · exact absurd ht₂ hsu.pseudojets_ne_zero
-    · obtain rfl := hsu.eq_of_isSeparated (hsep _ .refl) hu
-      exact ih (fun v hv => hsep v (.head hsu hv)) hut
+  induction s using (wellFounded_swap_clusterStep m R yCut).induction generalizing t₁ t₂ with
+  | _ s ih =>
+    rcases h₁.cases_head with rfl | ⟨u₁, hsu₁, hu₁⟩
+    · rcases h₂.cases_head with rfl | ⟨u, hu, -⟩
+      · rfl
+      · exact absurd ht₁ hu.pseudojets_ne_zero
+    rcases h₂.cases_head with rfl | ⟨u₂, hsu₂, hu₂⟩
+    · exact absurd ht₂ hsu₁.pseudojets_ne_zero
+    have hsep' {u} (hsu : ClusterStep m R yCut s u) :
+        ∀ v, ReflTransGen (ClusterStep m R yCut) u v → IsPairTieFree m v.pseudojets :=
+      fun v hv => hsep v (.head hsu hv)
+    rcases hsu₁.eq_or_join_of_isPairTieFree (hsep _ .refl) hsu₂ with rfl | ⟨w, hw₁, hw₂⟩
+    · exact ih u₁ hsu₁ (hsep' hsu₁) hu₁ ht₁ hu₂ ht₂
+    obtain ⟨t, hwt, ht⟩ := exists_reflTransGen_clusterStep m R yCut w
+    exact (ih u₁ hsu₁ (hsep' hsu₁) hu₁ ht₁ (.head hw₁ hwt) ht).trans
+      (ih u₂ hsu₂ (hsep' hsu₂) hu₂ ht₂ (.head hw₂ hwt) ht).symm
 
-/-- The separation hypothesis of `eq_of_reflTransGen_of_isSeparated` cannot be dropped: for the
-pair distance `|a - b|` on momenta in `ℝ`, a constant beam distance and the `E` scheme, the final
-state `{0, 1, 2}` has a tie between its pair distances `|0 - 1|` and `|1 - 2|`, and with the cut
-`3 / 2` merging `0` with `1` first ends with the single jet `3`, while merging `1` with `2` first
-ends with the two jets `0` and `3`. -/
+/-! ### An explicit tie -/
+
+/-- The clustering measure on momenta in `ℝ` with pair distance `|a - b|` and the constant beam
+distance `d`. -/
+@[expose] def ClusteringMeasure.absSub (d : ℝ) : ClusteringMeasure ℝ where
+  pairDist a b := |a - b|
+  beamDist _ := d
+  pairDist_comm := abs_sub_comm
+  pairDist_nonneg _ _ := abs_nonneg _
+
+@[simp]
+theorem ClusteringMeasure.absSub_pairDist (d a b : ℝ) :
+    (ClusteringMeasure.absSub d).pairDist a b = |a - b| :=
+  rfl
+
+@[simp]
+theorem ClusteringMeasure.absSub_beamDist (d a : ℝ) : (ClusteringMeasure.absSub d).beamDist a = d :=
+  rfl
+
+/-- Two members at distinct positions of a multiset `X ⊆ {0, 1, 2, 3}` without repetitions are at
+pair distance at least `1`. -/
+private theorem one_le_abs_sub_of_cons_cons_eq {X : Multiset ℝ} {c d : ℝ} {r : Multiset ℝ}
+    (h : c ::ₘ d ::ₘ r = X) (hX : X.Nodup) (hX' : ∀ x ∈ X, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3) :
+    1 ≤ |c - d| := by
+  subst h
+  have hne : c ≠ d := fun h => Multiset.nodup_iff_ne_cons_cons.1 hX c r (by rw [h])
+  rcases hX' c (by simp) with rfl | rfl | rfl | rfl <;>
+    rcases hX' d (by simp) with rfl | rfl | rfl | rfl <;>
+    first | exact absurd rfl hne | norm_num
+
+/-- In a multiset `a ::ₘ rest ⊆ {0, 3}` without repetitions the pseudojet `a` is completed. -/
+private theorem clusterStep_absSub_beam (a : ℝ) (rest jets : Multiset ℝ) (hX : (a ::ₘ rest).Nodup)
+    (hX' : ∀ x ∈ a ::ₘ rest, x = 0 ∨ x = 3) :
+    ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ)
+      ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩ := by
+  refine .beam a rest jets (fun _ _ => le_rfl) fun c d r h => Or.inr ?_
+  rw [← h] at hX hX'
+  have hne : c ≠ d := fun h => Multiset.nodup_iff_ne_cons_cons.1 hX c r (by rw [h])
+  rcases hX' c (by simp) with rfl | rfl <;> rcases hX' d (by simp) with rfl | rfl <;>
+    first | exact absurd rfl hne | exact WithTop.coe_le_coe.2 (by norm_num)
+
+/-- In a multiset `a ::ₘ b ::ₘ rest ⊆ {0, 1, 2, 3}` without repetitions, the pair `a`, `b` at pair
+distance `1` is merged. -/
+private theorem clusterStep_absSub_merge (a b : ℝ) (rest : Multiset ℝ)
+    (hX : (a ::ₘ b ::ₘ rest).Nodup) (hX' : ∀ x ∈ a ::ₘ b ::ₘ rest, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3)
+    (hab : |a - b| = 1) :
+    ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ)
+      ⟨a ::ₘ b ::ₘ rest, 0⟩ ⟨(a + b) ::ₘ rest, 0⟩ := by
+  rw [← eScheme_merge]
+  refine .merge a b rest 0 (fun c d r h => ?_) (fun _ _ => ?_) ?_ <;>
+    simp only [ClusteringMeasure.absSub_pairDist, ClusteringMeasure.absSub_beamDist, hab]
+  · exact one_le_abs_sub_of_cons_cons_eq h hX hX'
+  · norm_num
+  · exact WithTop.coe_lt_coe.2 (by norm_num)
+
+/-- An explicit tie: for the measure `ClusteringMeasure.absSub 10`, the `E` scheme and the cut
+`3 / 2`, the final state `{0, 1, 2}` has a tie between its pair distances `|0 - 1|` and `|1 - 2|`.
+Merging `0` with `1` first ends with the single jet `3`, while merging `1` with `2` first ends with
+the two jets `0` and `3`. -/
+theorem reflTransGen_clusterStep_absSub_tie :
+    ReflTransGen (ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ))
+        (.init (0 ::ₘ 1 ::ₘ 2 ::ₘ 0)) ⟨0, {3}⟩ ∧
+      ReflTransGen (ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ))
+        (.init (0 ::ₘ 1 ::ₘ 2 ::ₘ 0)) ⟨0, {0, 3}⟩ := by
+  constructor
+  · -- merge `0` with `1`, then `1` with `2`, and complete the jet `3`
+    have h₁ := clusterStep_absSub_merge 0 1 (2 ::ₘ 0) (by norm_num) (by simp) (by norm_num)
+    have h₂ := clusterStep_absSub_merge 1 2 0 (by norm_num) (by simp) (by norm_num)
+    have h₃ := clusterStep_absSub_beam 3 0 0 (by simp) (by simp)
+    norm_num only at h₁ h₂
+    exact .head h₁ (.head h₂ (.single h₃))
+  · -- merge `1` with `2`, and complete the jets `3` and `0`
+    have h₁ := clusterStep_absSub_merge 1 2 (0 ::ₘ 0) (by norm_num) (by simp) (by norm_num)
+    have h₂ := clusterStep_absSub_beam 3 (0 ::ₘ 0) 0 (by norm_num) (by simp)
+    have h₃ := clusterStep_absSub_beam 0 0 (3 ::ₘ 0) (by simp) (by simp)
+    norm_num only at h₁
+    have hs : ClusterState.init (0 ::ₘ 1 ::ₘ 2 ::ₘ (0 : Multiset ℝ)) = ⟨1 ::ₘ 2 ::ₘ 0 ::ₘ 0, 0⟩ :=
+      ClusterState.ext (by rw [ClusterState.init_pseudojets, Multiset.cons_swap 0 1,
+        Multiset.cons_swap 0 2]) (ClusterState.init_jets _)
+    rw [hs]
+    exact .head h₁ (.head h₂ (.single h₃))
+
+/-- The hypothesis of `eq_of_reflTransGen_clusterStep_of_isPairTieFree` cannot be dropped: in the
+tie `reflTransGen_clusterStep_absSub_tie`, where only two pair distances are tied, the two merge
+orders end with different numbers of jets. -/
 theorem exists_reflTransGen_clusterStep_jets_card_ne :
     ∃ (m : ClusteringMeasure ℝ) (yCut : WithTop ℝ) (s : Multiset ℝ) (t₁ t₂ : ClusterState ℝ),
       ReflTransGen (ClusterStep m (eScheme ℝ) yCut) (.init s) t₁ ∧ t₁.pseudojets = 0 ∧
       ReflTransGen (ClusterStep m (eScheme ℝ) yCut) (.init s) t₂ ∧ t₂.pseudojets = 0 ∧
-      t₁.jets.card ≠ t₂.jets.card := by
-  let m : ClusteringMeasure ℝ :=
-    { pairDist := fun a b => |a - b|
-      beamDist := fun _ => 10
-      pairDist_comm := abs_sub_comm
-      pairDist_nonneg := fun _ _ => abs_nonneg _ }
-  let y : WithTop ℝ := ((3 / 2 : ℝ) : WithTop ℝ)
-  -- two members at distinct positions of `X ⊆ {0, 1, 2, 3}` without repetitions are at pair
-  -- distance at least `1`
-  have hpair : ∀ (X : Multiset ℝ) (c d : ℝ) (r : Multiset ℝ), c ::ₘ d ::ₘ r = X → X.Nodup →
-      (∀ x ∈ X, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3) → 1 ≤ m.pairDist c d := by
-    rintro X c d r rfl hX hX'
-    have hne : c ≠ d := fun h => (Multiset.nodup_cons.1 hX).1 (by simp [h])
-    have hc := hX' c (by simp)
-    have hd := hX' d (by simp)
-    simp only [m]
-    rcases hc with rfl | rfl | rfl | rfl <;> rcases hd with rfl | rfl | rfl | rfl <;>
-      first | exact absurd rfl hne | norm_num
-  -- a pseudojet alone, or with partners at pair distance at least the cut, is completed
-  have hbeam : ∀ (a : ℝ) (rest jets : Multiset ℝ), (a ::ₘ rest).Nodup →
-      (∀ x ∈ a ::ₘ rest, x = 0 ∨ x = 3) →
-      ClusterStep m (eScheme ℝ) y ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩ := by
-    refine fun a rest jets hX hX' => .beam a rest jets (fun _ _ => le_rfl) fun c d r h => Or.inr ?_
-    rw [← h] at hX hX'
-    have hne : c ≠ d := fun h => (Multiset.nodup_cons.1 hX).1 (by simp [h])
-    have hc := hX' c (by simp)
-    have hd := hX' d (by simp)
-    simp only [m, y]
-    rcases hc with rfl | rfl <;> rcases hd with rfl | rfl <;>
-      first | exact absurd rfl hne | exact WithTop.coe_le_coe.2 (by norm_num)
-  -- the merge of `a` and `b`, at pair distance `1`, in a multiset `X ⊆ {0, 1, 2, 3}` without
-  -- repetitions
-  have hmerge : ∀ (a b : ℝ) (rest : Multiset ℝ), (a ::ₘ b ::ₘ rest).Nodup →
-      (∀ x ∈ a ::ₘ b ::ₘ rest, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3) → m.pairDist a b = 1 →
-      ClusterStep m (eScheme ℝ) y ⟨a ::ₘ b ::ₘ rest, 0⟩ ⟨(a + b) ::ₘ rest, 0⟩ := by
-    intro a b rest hX hX' hab
-    rw [← eScheme_merge]
-    refine .merge a b rest 0 (fun c d r h => hab ▸ hpair _ c d r h hX hX') (fun _ _ => ?_) ?_
-    · rw [hab]
-      norm_num [m]
-    · rw [hab]
-      norm_num [y]
-  refine ⟨m, y, 0 ::ₘ 1 ::ₘ 2 ::ₘ 0, ⟨0, 3 ::ₘ 0⟩, ⟨0, 0 ::ₘ 3 ::ₘ 0⟩, ?_, rfl, ?_, rfl,
-    by simp⟩
-  · -- merge `0` with `1`, then `1` with `2`, and complete the jet `3`
-    have h₁ := hmerge 0 1 (2 ::ₘ 0) (by norm_num) (by simp) (by norm_num [m])
-    have h₂ := hmerge 1 2 0 (by norm_num) (by simp) (by norm_num [m])
-    have h₃ := hbeam 3 0 0 (by simp) (by simp)
-    norm_num only at h₁ h₂
-    exact .head h₁ (.head h₂ (.single h₃))
-  · -- merge `1` with `2`, and complete the jets `3` and `0`
-    have h₁ := hmerge 1 2 (0 ::ₘ 0) (by norm_num) (by simp) (by norm_num [m])
-    have h₂ := hbeam 3 (0 ::ₘ 0) 0 (by norm_num) (by simp)
-    have h₃ := hbeam 0 0 (3 ::ₘ 0) (by simp) (by simp)
-    norm_num only at h₁
-    rw [ClusterState.init, Multiset.cons_swap 0 1, Multiset.cons_swap 0 2]
-    exact .head h₁ (.head h₂ (.single h₃))
+      t₁.jets.card ≠ t₂.jets.card :=
+  ⟨_, _, _, _, _, reflTransGen_clusterStep_absSub_tie.1, rfl,
+    reflTransGen_clusterStep_absSub_tie.2, rfl, by simp⟩
 
 end EpsilonEridani.QFT.Jets
