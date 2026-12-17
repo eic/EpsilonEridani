@@ -162,6 +162,11 @@ theorem breitLongitudinal_p_pos (hQ : 0 < K.Q2 g) (hpq : 0 < g K.p K.q) :
   rw [breitLongitudinal_apply]
   exact div_pos hpq (Real.sqrt_pos.mpr hQ)
 
+/-- For `Q² > 0` the momentum transfer points along `-z`, in the current hemisphere. -/
+theorem breitLongitudinal_q_neg (hQ : 0 < K.Q2 g) : breitLongitudinal g K K.q < 0 := by
+  rw [breitLongitudinal_q]
+  exact neg_neg_of_pos (Real.sqrt_pos.mpr hQ)
+
 /-- The incoming parton `x p` has longitudinal momentum `√Q² / 2`, whatever the target mass. -/
 theorem breitLongitudinal_xBj_smul_p (hpq : g K.p K.q ≠ 0) :
     breitLongitudinal g K (K.xBj g • K.p) = Real.sqrt (K.Q2 g) / 2 := by
@@ -328,6 +333,13 @@ is the spatial momentum along the Breit axis `e_z`. -/
 theorem IsBreit.breitLongitudinal_spatialPart (hF : F.IsBreit K) (hg : g.IsSymm) (k : V) :
     breitLongitudinal g K (F.spatialPart k) = breitLongitudinal g K k := by
   simp [breitLongitudinal_apply, spatialPart_apply, hg.eq F.n K.q, hF.apply_q_n_eq_zero]
+
+/-- The frame vector of a Breit frame has no longitudinal momentum: it lies in the plane `k_z = 0`
+transverse to the Breit axis. -/
+@[simp]
+theorem IsBreit.breitLongitudinal_n (hF : F.IsBreit K) (hg : g.IsSymm) :
+    breitLongitudinal g K F.n = 0 := by
+  rw [breitLongitudinal_apply, hg.eq F.n K.q, hF.apply_q_n_eq_zero, zero_div]
 
 /-- The target moves along the Breit axis: its spatial part is `p - p_T = (p·q / q²) q`. -/
 theorem IsBreit.spatialPart_p (hF : F.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
