@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Decomposition
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Metrics.LeviCivita
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
+import TauCeti.LinearAlgebra.Alternating.Contraction
 
 /-!
 # The Levi-Civita structure of the hadronic tensor
@@ -62,14 +63,24 @@ theorem aOfAlt_ne_zero_iff (hdim : Module.finrank ℝ V = 4) :
         ← AlternatingMap.curryLeft_apply_apply]
       exact ((ε.curryLeft v).curryLeft w).map_linearDependent _ hpq
   · rintro ⟨hε, hpq⟩ h
-    obtain ⟨w, hw⟩ := exists_linearIndependent_cons_of_lt_finrank hpq (by omega)
-    obtain ⟨v, hv⟩ := exists_linearIndependent_cons_of_lt_finrank hw (by omega)
-    have hne := (ε.map_basis_ne_zero_iff
-      (basisOfLinearIndependentOfCardEqFinrank hv (by simp [hdim]))).mpr hε
-    rw [coe_basisOfLinearIndependentOfCardEqFinrank] at hne
-    apply hne
-    simpa only [Matrix.vecCons, aOfAlt_apply, LinearMap.zero_apply] using
-      LinearMap.congr_fun₂ h v w
+    obtain ⟨hq, hp⟩ : K.q ≠ 0 ∧ K.p ∉ Submodule.span ℝ {K.q} := by
+      simpa [linearIndependent_fin2, Submodule.mem_span_singleton] using hpq
+    have hqε : ε.curryLeft K.q ≠ 0 :=
+      fun hz => hε (ε.eq_zero_of_curryLeft_eq_zero hdim hq hz)
+    -- After contracting with q, the three-form has top degree on the quotient by its span.
+    have := Module.finite_of_finrank_eq_succ hdim
+    have hrank := (Submodule.span ℝ {K.q}).finrank_quotient_add_finrank
+    rw [finrank_span_singleton hq, hdim] at hrank
+    have hcon := Submodule.curryLeft_mem_conormalForms
+      (W := ⊥) (α := ε) (by simp [Submodule.conormalForms_bot]) K.q
+    rw [bot_sup_eq] at hcon
+    apply Submodule.curryLeft_ne_zero_of_notMem (by omega) hcon hqε hp
+    ext u
+    have hrev : Matrix.vecCons K.q (Matrix.vecCons K.p u) =
+        ![u 1, u 0, K.p, K.q] ∘ Fin.revPerm := by
+      ext i
+      fin_cases i <;> rfl
+    simp [AlternatingMap.curryLeft_apply_apply, hrev, ε.map_perm, ← aOfAlt_apply, h]
 
 /-- For non-null transfer, the Levi-Civita structure of a volume form vanishes exactly
 when the target momentum has zero projection transverse to the transfer. -/
