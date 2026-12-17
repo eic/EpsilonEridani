@@ -474,20 +474,12 @@ theorem forall_apply_self_nonneg_iff_exists_isHelicityMatrixOf (g : Bilin V)
   rw [exists_isHelicityMatrixOf_iff hx, abs_zero, mul_zero,
     Tensors.Longitudinal.FLExact_nonneg_iff_apply_pTransverse_nonneg g K W hSymm hQ2 hM hx F1
       F2c hW]
-  set T := pTransverse g K
-  have hqq : g K.q K.q ≠ 0 := (Tensors.Hadronic.q_sq_ne_zero_iff g K).mpr hQ2.ne'
+  have hqq := (Tensors.Hadronic.q_sq_ne_zero_iff g K).mpr hQ2.ne'
   have hpq := K.pq_ne_zero_of_xBj_ne_zero g hx.ne'
-  have hTT : 0 < g T T :=
-    Tensors.Hadronic.pTransverse_self_pos g K hSymm hQ2 hpq (hM ▸ sq_nonneg M)
-  refine ⟨fun h => ⟨?_, h T⟩, fun ⟨hF1, hL⟩ v => ?_⟩
-  · have hWe := h e
-    rw [Tensors.Hadronic.apply_self_of_isF1F2Decomposition_of_spectator g K hW hqe hTe] at hWe
-    nlinarith
-  obtain ⟨u, hqu, hTu, hWv⟩ :=
-    Tensors.Hadronic.exists_apply_self_eq_of_isF1F2Decomposition g K hSymm hqq hTT.ne' hW v
-  rw [hWv]
-  exact add_nonneg (mul_nonneg (neg_nonneg.mpr (hspec u hqu hTu)) (by linarith))
-    (mul_nonneg (sq_nonneg _) hL)
+  have hTT := Tensors.Hadronic.pTransverse_self_pos g K hSymm hQ2 hpq (hM ▸ sq_nonneg M)
+  rw [mul_nonneg_iff_of_pos_left (zero_lt_two : (0 : ℝ) < 2)]
+  exact hW.forall_apply_self_nonneg_iff_F1_nonneg_and_apply_pTransverse_nonneg
+    hSymm hqq hTT.ne' hspec hqe hTe hee
 
 end Tensor
 

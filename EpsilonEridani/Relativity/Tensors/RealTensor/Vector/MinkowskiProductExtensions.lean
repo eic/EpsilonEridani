@@ -360,6 +360,17 @@ namespace EpsilonEridani
 open Real InnerProductGeometry Lorentz.Vector
 open scoped InnerProductSpace Lorentz.Vector
 
+/-- Contracting a Minkowski product against the inverse metric evaluates the first
+slot of a bilinear map at the paired vector. -/
+theorem sum_minkowskiMatrix_smul_minkowskiProduct_smul {d : ℕ} {V E : Type*}
+    [AddCommMonoid V] [Module ℝ V] [AddCommMonoid E] [Module ℝ E]
+    (B : Lorentz.Vector d →ₗ[ℝ] V →ₗ[ℝ] E) (v : Lorentz.Vector d) (w : V) :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • (minkowskiProduct v (basis μ) •
+      B (basis μ) w) = B v w := by
+  simpa only [minkowskiProduct_basis_right, smul_smul, ← mul_assoc,
+    minkowskiMatrix.η_apply_mul_η_apply_diag, one_mul, map_sum, map_smul,
+    LinearMap.flip_apply, basis_repr_apply] using congrArg (B.flip w) (basis.sum_repr v)
+
 /-- If the left vector has zero spatial part, the Minkowski product is the product of the
 two time components. -/
 lemma minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero {d : ℕ} (p q : Lorentz.Vector d)

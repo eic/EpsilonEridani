@@ -87,6 +87,8 @@ transverse-momentum-dependent distributions are written.
   `LightConeBasis.minkowskiProduct_nMinus_eq_plus`,
   `LightConeBasis.minkowskiProduct_eq_plus_mul_minus_add`: for any light-cone basis of Minkowski
   space, `n₊ · v = v⁻`, `n₋ · v = v⁺` and `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`.
+* `EpsilonEridani.sum_minkowskiMatrix_smul_eq_add_transverseProj`
+  splits a bilinear contraction with the inverse metric into longitudinal and transverse terms.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_add_one_eq`: in `d + 1`-dimensional
   Minkowski space the transverse projector of any light-cone basis has rank `d - 1`.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_eq_two`: in four-dimensional Minkowski
@@ -569,6 +571,41 @@ end LightConeBasis
 end Minkowski
 
 end LinearMap.BilinForm
+
+namespace EpsilonEridani
+
+open LinearMap.BilinForm
+open Lorentz.Vector (minkowskiProduct basis)
+
+variable {d : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
+  (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm)
+  (B : LinearMap.BilinMap ℝ (Lorentz.Vector d) E)
+
+/-- Projecting the second slot of a bilinear map removes both longitudinal terms
+from its contraction with the inverse Minkowski metric. -/
+theorem sum_minkowskiMatrix_smul_transverseProj_right :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (L.transverseProj (basis μ)) =
+      (∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (basis μ)) -
+        B L.nMinus L.nPlus - B L.nPlus L.nMinus := by
+  simp only [L.transverseProj_apply, map_sub, map_smul, smul_sub, Finset.sum_sub_distrib,
+    ← L.minkowskiProduct_nMinus_eq_plus, ← L.minkowskiProduct_nPlus_eq_minus,
+    sum_minkowskiMatrix_smul_minkowskiProduct_smul]
+
+/-- The inverse Minkowski metric splits into its two null pairings and the contraction
+of the transverse projections in both slots. -/
+theorem sum_minkowskiMatrix_smul_eq_add_transverseProj :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (basis μ) =
+      B L.nMinus L.nPlus + B L.nPlus L.nMinus +
+        ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ •
+          B (L.transverseProj (basis μ)) (L.transverseProj (basis μ)) := by
+  have h := sum_minkowskiMatrix_smul_transverseProj_right L (B.flip.comp L.transverseProj)
+  simp only [LinearMap.comp_apply, LinearMap.flip_apply, L.transverseProj_nMinus_eq_zero,
+    L.transverseProj_nPlus_eq_zero, map_zero, LinearMap.zero_apply, sub_zero,
+    sum_minkowskiMatrix_smul_transverseProj_right L B] at h
+  rw [h]
+  abel
+
+end EpsilonEridani
 
 /-! ### The rapidity in light-cone components -/
 
