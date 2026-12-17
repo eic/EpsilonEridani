@@ -5,6 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
+import Mathlib.Init
+import Mathlib.Tactic.SetNotationForOrder
+
 /-!
 # Exact fixed-precision decimal rendering of `Float`
 
