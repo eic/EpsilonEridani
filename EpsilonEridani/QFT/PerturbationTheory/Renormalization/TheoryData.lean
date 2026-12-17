@@ -85,26 +85,31 @@ theorem Field.isDirac_fermion {F : Type*} (i : F) :
 theorem Field.isDirac_antifermion {F : Type*} (i : F) :
     isDirac ((antifermion i) : Field F) = true := (rfl)
 
-/-- The photon interaction with each charged fermion flavour in a nonempty flavour type. -/
-def theoryDatum (F : Type*) [Fintype F] [DecidableEq F] [Nonempty F] : TheoryDatum (Field F) where
-  fieldDim d f := if f.isDirac then ((d : ℚ) - 1) / 2 else ((d : ℚ) - 2) / 2
-  vertices := Finset.univ.image fun i : F => ⟨{.photon, .fermion i, .antifermion i}, 0⟩
+/-- The photon interaction with each charged fermion flavour, with at least one interaction
+vertex supplied by the nonempty flavour type. -/
+def theoryDatum (F : Type*) [Fintype F] [DecidableEq F] [Nonempty F] :
+    { T : TheoryDatum (Field F) // T.vertices.Nonempty } :=
+  ⟨{ fieldDim := fun d f => if f.isDirac then ((d : ℚ) - 1) / 2 else ((d : ℚ) - 2) / 2
+     vertices := Finset.univ.image fun i : F => ⟨{.photon, .fermion i, .antifermion i}, 0⟩ },
+    (Finset.univ_nonempty (α := F)).image _⟩
 
 variable {F : Type*} [Fintype F] [DecidableEq F] [Nonempty F]
 
 @[simp]
 theorem fieldDim_theoryDatum (d : ℕ) (f : Field F) :
-    (theoryDatum F).fieldDim d f =
+    (theoryDatum F).val.fieldDim d f =
       if f.isDirac then ((d : ℚ) - 1) / 2 else ((d : ℚ) - 2) / 2 := (rfl)
 
 @[simp]
 theorem mem_vertices_theoryDatum {v : VertexType (Field F)} :
-    v ∈ (theoryDatum F).vertices ↔ ∃ i : F, v = ⟨{.photon, .fermion i, .antifermion i}, 0⟩ := by
+    v ∈ (theoryDatum F).val.vertices ↔
+      ∃ i : F, v = ⟨{.photon, .fermion i, .antifermion i}, 0⟩ := by
   simp only [theoryDatum, Finset.mem_image, Finset.mem_univ, true_and]
   simp only [eq_comm (a := v)]
 
 /-- The photon–fermion couplings are dimensionless in four dimensions. -/
-theorem isStrictlyRenormalizable_theoryDatum : (theoryDatum F).IsStrictlyRenormalizable 4 := by
+theorem isStrictlyRenormalizable_theoryDatum :
+    (theoryDatum F).val.IsStrictlyRenormalizable 4 := by
   rw [TheoryDatum.isStrictlyRenormalizable_iff]
   intro v hv
   obtain ⟨i, rfl⟩ := mem_vertices_theoryDatum.mp hv
@@ -114,7 +119,7 @@ theorem isStrictlyRenormalizable_theoryDatum : (theoryDatum F).IsStrictlyRenorma
 or up to one photon leg with two Dirac legs. -/
 @[simp]
 theorem mem_renormalizationStructures_theoryDatum {legs : Multiset (Field F)} :
-    legs ∈ (theoryDatum F).renormalizationStructures 4 ↔
+    legs ∈ (theoryDatum F).val.renormalizationStructures 4 ↔
       (legs.countP (·.isDirac) = 0 ∧ legs.card ≤ 4) ∨
       (legs.countP (·.isDirac) = 1 ∧ legs.card ≤ 3) ∨
       (legs.countP (·.isDirac) = 2 ∧ legs.card ≤ 3) := by
