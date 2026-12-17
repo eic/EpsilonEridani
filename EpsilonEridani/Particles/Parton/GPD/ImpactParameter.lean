@@ -256,48 +256,39 @@ theorem integral_impactParameterTransform {H : Gpd Flavor} {i : Flavor} {x : ℝ
 is the Gaussian `Δ⊥ ↦ q exp(-B ‖Δ⊥‖²)`. -/
 lemma zeroSkewnessProfile_eq_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
     (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) :
-    zeroSkewnessProfile H i x = fun Δ => (q : ℂ) * Complex.exp (-(B * ‖Δ‖ ^ 2 : ℝ)) := by
+    zeroSkewnessProfile H i x = (q : ℂ) • fun Δ => Complex.exp (-(B * ‖Δ‖ ^ 2 : ℝ)) := by
   funext Δ
-  rw [zeroSkewnessProfile_apply, hH _ (by simpa only [neg_nonpos] using sq_nonneg ‖Δ‖), mul_neg,
-    ofReal_mul, ofReal_exp, ofReal_neg]
+  rw [zeroSkewnessProfile_apply, hH _ (by simpa only [neg_nonpos] using sq_nonneg ‖Δ‖),
+    Pi.smul_apply, smul_eq_mul, mul_neg, ofReal_mul, ofReal_exp, ofReal_neg]
 
 /-- An exponential `t`-profile gives a continuous zero-skewness profile. -/
 lemma continuous_zeroSkewnessProfile_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
     (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) :
     Continuous (zeroSkewnessProfile H i x) := by
   rw [zeroSkewnessProfile_eq_of_exp hH]
-  exact continuous_const.mul (TauCeti.continuous_cexp_neg_mul_sq_norm B)
+  exact (TauCeti.continuous_cexp_neg_mul_sq_norm B).const_smul _
 
 /-- An exponential `t`-profile with slope `B > 0` gives an integrable zero-skewness profile. -/
 lemma integrable_zeroSkewnessProfile_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
     (hB : 0 < B) (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) :
     Integrable (zeroSkewnessProfile H i x) := by
   rw [zeroSkewnessProfile_eq_of_exp hH]
-  exact (TauCeti.integrable_cexp_neg_mul_sq_norm hB).const_mul _
+  exact (TauCeti.integrable_cexp_neg_mul_sq_norm hB).smul _
 
 /-- For an exponential `t`-profile `H(x, 0, t) = q e^{B t}` with slope `B > 0`, the
 impact-parameter transform is the Gaussian `q (π / B) exp(-π² ‖b‖² / B)`. -/
 theorem impactParameterTransform_eq_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
     (hB : 0 < B) (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) (b : Transverse) :
     impactParameterTransform H i x b = q * (π / B) * Real.exp (-(π ^ 2 * ‖b‖ ^ 2 / B)) := by
-  have hBre : 0 < (B : ℂ).re := by simpa using hB
-  have hprof : zeroSkewnessProfile H i x =
-      (q : ℂ) • fun Δ : Transverse => Complex.exp (-(B : ℂ) * (‖Δ‖ : ℂ) ^ 2) := by
-    rw [zeroSkewnessProfile_eq_of_exp hH]
-    funext Δ
-    rw [Pi.smul_apply, smul_eq_mul]
-    congr 2
-    push_cast
-    ring
-  have hgauss : (π / (B : ℂ)) ^ ((2 : ℕ) / 2 : ℂ) * Complex.exp (-(π : ℂ) ^ 2 * (‖b‖ : ℂ) ^ 2 / B) =
+  -- The Fourier transform of the Gaussian `Δ ↦ exp(-B ‖Δ‖²)` on the transverse plane.
+  have hF : 𝓕 (fun Δ : Transverse => Complex.exp (-(B * ‖Δ‖ ^ 2 : ℝ))) b =
       ((π / B * Real.exp (-(π ^ 2 * ‖b‖ ^ 2 / B)) : ℝ) : ℂ) := by
-    norm_num only [Nat.cast_ofNat, div_self, cpow_one]
+    have h := fourier_gaussian_innerProductSpace (V := Transverse) (b := B) (by simpa using hB) b
+    norm_num [finrank_euclideanSpace_fin] at h
     push_cast
-    congr 2
-    ring
-  rw [impactParameterTransform_def, hprof, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
-    fourier_gaussian_innerProductSpace hBre, finrank_euclideanSpace_fin, hgauss, ← ofReal_mul,
-    ofReal_re, mul_assoc]
+    rw [h, neg_div]
+  rw [impactParameterTransform_def, zeroSkewnessProfile_eq_of_exp hH, Real.fourier_const_smul,
+    Pi.smul_apply, hF, smul_eq_mul, ← ofReal_mul, ofReal_re, mul_assoc]
 
 /-- For an exponential `t`-profile with non-negative forward value `q` and slope `B ≥ 0`, the
 zero-skewness profile is positive definite: the hypothesis of `impactParameterTransform_nonneg`
@@ -321,12 +312,12 @@ integrable. -/
 theorem integrable_impactParameterTransform_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
     (hB : 0 < B) (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) :
     Integrable (impactParameterTransform H i x) := by
-  have hc : 0 < π ^ 2 / B := by positivity
-  have hG := ((TauCeti.integrable_cexp_neg_mul_sq_norm (V := Transverse) hc).re).const_mul
-    (q * (π / B))
-  refine hG.congr (ae_of_all _ fun b => ?_)
-  simp only [RCLike.re_to_complex, ← ofReal_neg, exp_ofReal_re]
-  rw [impactParameterTransform_eq_of_exp hB hH, mul_div_right_comm]
+  have hG := (TauCeti.integrable_cexp_neg_mul_sq_norm (V := Transverse)
+    (c := π ^ 2 / B) (by positivity)).norm
+  simp only [Complex.norm_exp, neg_re, ofReal_re, div_mul_eq_mul_div] at hG
+  rw [show impactParameterTransform H i x = _ from
+    funext (impactParameterTransform_eq_of_exp hB hH)]
+  exact hG.const_mul _
 
 /-- **Normalisation.** For an exponential `t`-profile `H(x, 0, t) = q e^{B t}` with slope `B > 0`,
 the impact-parameter transform integrates to the forward value `q`. -/
