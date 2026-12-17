@@ -13,6 +13,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Decomposition
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.LeviCivita
 public import EpsilonEridani.Particles.Parton.Basic
 public import EpsilonEridani.QFT.Factorization.DIS.LO
 public import EpsilonEridani.QFT.Factorization.DIS.DiagrammaticHardKernel
