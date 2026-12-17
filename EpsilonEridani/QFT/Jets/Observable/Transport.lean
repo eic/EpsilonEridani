@@ -43,15 +43,15 @@ def transportObservable (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) : Multiset 
   fun s => O (s.map e.symm)
 
 /-- Evaluation of a transported observable on a target final state. -/
+@[simp]
 theorem transportObservable_apply (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) (s : Multiset W) :
     transportObservable e O s = O (s.map e.symm) :=
   (rfl)
 
 /-- Simultaneously transporting the observable and the final state preserves the value. -/
-@[simp]
 theorem transportObservable_apply_map (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) (s : Multiset V) :
     transportObservable e O (s.map e) = O s := by
-  simp [transportObservable_apply, Multiset.map_map]
+  simp
 
 /-- Transport along the identity fixes the observable. -/
 @[simp]
@@ -67,10 +67,10 @@ theorem transportObservable_trans [AddCommGroup U] [Module ℝ U]
     (e : V ≃ₗ[ℝ] W) (f : W ≃ₗ[ℝ] U) (O : Multiset V → X) :
     transportObservable f (transportObservable e O) = transportObservable (e.trans f) O := by
   ext s
-  rw [transportObservable_apply, transportObservable_apply, transportObservable_apply,
-    Multiset.map_map]
-  change O (s.map (e.symm ∘ f.symm)) = O (s.map fun p => (e.trans f).symm p)
-  simp only [Function.comp_def, LinearEquiv.symm_trans_apply]
+  simp only [transportObservable_apply, Multiset.map_map]
+  have hinv : (⇑(e.trans f).symm : U → V) = e.symm ∘ f.symm :=
+    funext fun p => LinearEquiv.symm_trans_apply p
+  rw [hinv]
 
 /-- Collinear safety is invariant under invertible linear changes of momentum coordinates. -/
 @[simp]

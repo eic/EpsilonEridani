@@ -80,6 +80,7 @@ theorem energy_map (F : Frame g) (e : g →bᵢ h) (p : V) :
   simp only [energy_apply, map_n, e.map_app]
 
 /-- Energy in the transported frame is evaluated on the inverse image of the momentum. -/
+@[simp]
 theorem energy_map_apply (F : Frame g) (e : g.IsometryEquiv h) (q : W) :
     (F.map e.toIsometry).energy q = F.energy (e.symm q) := by
   conv_lhs => rw [← e.toLinearEquiv.apply_symm_apply q]
@@ -93,6 +94,7 @@ theorem spatialPart_map (F : Frame g) (e : g →bᵢ h) (p : V) :
 
 /-- The spatial projection in the transported frame is the image of the spatial projection
 of the inverse momentum. -/
+@[simp]
 theorem spatialPart_map_apply (F : Frame g) (e : g.IsometryEquiv h) (q : W) :
     (F.map e.toIsometry).spatialPart q = e (F.spatialPart (e.symm q)) := by
   conv_lhs => rw [← e.toLinearEquiv.apply_symm_apply q]
