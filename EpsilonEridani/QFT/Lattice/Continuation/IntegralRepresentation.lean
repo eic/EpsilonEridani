@@ -36,7 +36,7 @@ theorem exists_two_pi_i_inv_smul_circleIntegral_sub_inv_smul_eq
     ∃ b ∈ sphere c r, ∃ w ∈ ball (0 : ℂ) 1, lineMap c b w = x ∧
       ∀ g, EqOn f g (sphere c r) →
         ((2 * Real.pi * I : ℂ)⁻¹ • ∮ z in C(0, 1), (z - w)⁻¹ • g (lineMap c b z)) = f x :=
-  exists_cauchyIntegral_eq_of_mem_ball
+  exists_two_pi_i_inv_smul_circleIntegral_sub_inv_smul_eq_of_mem_ball
     (hf.differentiableOn.diffContOnCl_ball hball) hx
 
 end EpsilonEridani.QFT.Lattice.Continuation

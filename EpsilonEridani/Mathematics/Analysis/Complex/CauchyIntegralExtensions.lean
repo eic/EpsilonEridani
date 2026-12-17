@@ -28,7 +28,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- Cauchy's integral formula on the complex disc with centre `c` and boundary point `b`.
 The integrand can use any function `g` agreeing with `f` on the sphere of the ambient ball. -/
-theorem cauchyIntegral_lineMap
+theorem two_pi_i_inv_smul_circleIntegral_sub_inv_smul_lineMap
     {f g : E → F} {c b : E} {r : ℝ} {w : ℂ} (hf : DiffContOnCl ℂ f (ball c r))
     (hr : 0 < r) (hb : b ∈ sphere c r) (hw : w ∈ ball (0 : ℂ) 1)
     (hfg : EqOn f g (sphere c r)) :
@@ -80,7 +80,7 @@ theorem exists_lineMap_eq_of_mem_ball [Nontrivial E] {c x : E} {r : ℝ} (hx : x
 /-- For each interior point `x` of a ball, there is a complex disc through `x` whose boundary
 lies on the sphere. Cauchy's formula on that disc recovers `f x` from any function agreeing
 with `f` on the sphere. -/
-theorem exists_cauchyIntegral_eq_of_mem_ball [Nontrivial E]
+theorem exists_two_pi_i_inv_smul_circleIntegral_sub_inv_smul_eq_of_mem_ball [Nontrivial E]
     {f : E → F} {c x : E} {r : ℝ} (hf : DiffContOnCl ℂ f (ball c r)) (hx : x ∈ ball c r) :
     ∃ b ∈ sphere c r, ∃ w ∈ ball (0 : ℂ) 1, lineMap c b w = x ∧
       ∀ g, EqOn f g (sphere c r) →
@@ -88,6 +88,6 @@ theorem exists_cauchyIntegral_eq_of_mem_ball [Nontrivial E]
   have hr : 0 < r := nonempty_ball.mp ⟨x, hx⟩
   obtain ⟨b, hb, w, hw, rfl⟩ := exists_lineMap_eq_of_mem_ball hx
   exact ⟨b, hb, w, hw, rfl, fun _ hfg =>
-    cauchyIntegral_lineMap hf hr hb hw hfg⟩
+    two_pi_i_inv_smul_circleIntegral_sub_inv_smul_lineMap hf hr hb hw hfg⟩
 
 end EpsilonEridani
