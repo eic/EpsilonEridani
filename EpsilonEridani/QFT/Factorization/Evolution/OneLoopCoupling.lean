@@ -124,7 +124,8 @@ theorem inv_oneLoopA4LogScale (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
 `1 + β₀ a₀ t`. For `β₀ ≠ 0`, at the Landau log-scale both sides are `0`. -/
 theorem oneLoopA4LogScale_div_eq_inv (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
     oneLoopA4LogScale β₀ a₀ t / a₀ = (1 + β₀ * a₀ * t)⁻¹ := by
-  rw [oneLoopA4LogScale_def, div_right_comm, div_self ha, one_div]
+  rw [oneLoopA4LogScale_def]
+  field_simp
 
 /-- **Smooth dependence on the reference value.** At a fixed log-scale `t`, the one-loop coupling
 is a smooth function of its reference value `a₀`, near any `a₀` whose denominator

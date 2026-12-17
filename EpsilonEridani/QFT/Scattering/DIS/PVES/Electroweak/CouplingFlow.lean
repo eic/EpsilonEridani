@@ -191,7 +191,7 @@ theorem isCouplingFlowSolution_couplingFlow (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
 electroweak couplings on the set of log-scales at which both one-loop denominators are positive.
 That set is convex and contains `t = 0`, so `IsCouplingFlowSolution.eqOn_couplingFlow` applies on
 it. -/
-theorem isCouplingFlowSolution_couplingFlow_of_one_add_mul_pos (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
+theorem isCouplingFlowSolution_couplingFlow_setOf_one_add_mul_pos (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
     IsCouplingFlowSolution b₁ b₂ {t | 0 < 1 + b₁ * a.1 * t ∧ 0 < 1 + b₂ * a.2 * t}
       (couplingFlow b₁ b₂ a) :=
   (isCouplingFlowSolution_couplingFlow b₁ b₂ a).mono fun _ ht => ⟨ht.1.ne', ht.2.ne'⟩
@@ -255,7 +255,8 @@ theorem emA4_def (a : ℝ × ℝ) : emA4 a = a.1 * a.2 / (a.1 + a.2) :=
 /-- `e² = g² sin² θ_W`: the electromagnetic coupling is the `SU(2)` coupling times the squared
 sine of the mixing angle. -/
 theorem emA4_eq_mul_couplingSin2ThetaW (a : ℝ × ℝ) : emA4 a = a.2 * couplingSin2ThetaW a := by
-  rw [emA4_def, couplingSin2ThetaW_def, mul_comm a.1, mul_div_assoc]
+  rw [emA4_def, couplingSin2ThetaW_def]
+  ring
 
 /-- A coupling vector with nonzero electromagnetic coupling has couplings not summing to zero. -/
 theorem fst_add_snd_ne_zero_of_emA4_ne_zero (h : emA4 a ≠ 0) : a.1 + a.2 ≠ 0 :=
@@ -367,11 +368,8 @@ private lemma couplingSin2ThetaW_div_div {x y d₁ d₂ : ℝ} (h₁ : d₁ ≠ 
 denominator. -/
 private lemma emA4_div_div {x y d₁ d₂ : ℝ} (h₁ : d₁ ≠ 0) (h₂ : d₂ ≠ 0) :
     emA4 (x / d₁, y / d₂) = x * y / (x * d₂ + d₁ * y) := by
-  rw [emA4_def]
-  rcases eq_or_ne (x * d₂ + d₁ * y) 0 with h | h
-  · rw [div_add_div _ _ h₁ h₂, h]
-    simp
-  · field_simp
+  rw [emA4_eq_mul_couplingSin2ThetaW, couplingSin2ThetaW_div_div h₁ h₂]
+  field_simp
 
 /-- **The mixing angle along the flow.** If the initial couplings do not sum to zero, the mixing
 angle of the flow at a log-scale `t` at which neither coupling is at its Landau log-scale is the
@@ -395,7 +393,8 @@ theorem emA4_couplingFlow (h₁ : 1 + b₁ * a.1 * t ≠ 0) (h₂ : 1 + b₂ * a
     (ha : a.1 + a.2 ≠ 0) :
     emA4 (couplingFlow b₁ b₂ a t) = oneLoopA4LogScale (b₁ + b₂) (emA4 a) t := by
   simp only [couplingFlow, oneLoopA4LogScale_def]
-  rw [emA4_div_div h₁ h₂, one_add_mul_emA4_mul ha, emA4_def, div_div_div_cancel_right₀ ha]
+  rw [emA4_div_div h₁ h₂, one_add_mul_emA4_mul ha, emA4_def]
+  field_simp
 
 /-- Along a solution of the one-loop flow on a preconnected set, neither component of the flow
 re-referenced at a point `t₀` of the set meets its Landau log-scale anywhere on the set:
