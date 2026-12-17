@@ -15,10 +15,11 @@ public import Physlib.Relativity.Fermions.Dirac.GammaMatrices
 /-!
 # Straight-link quark light-cone correlators
 
-The bilocal is the matrix element of `q̄(a) Γ W(a,b) q(b)`. The field components act on
-external states and take values in a complex inner-product space carrying a unitary colour
-representation. We specify the spin insertion as the chiral-basis matrix of `γ⁰Γ`, so the
-inner product on the field values supplies the conjugation in the Dirac adjoint.
+The bilocal is the matrix element with `Γ W(a,b)` between the Dirac adjoint at `a` and the
+quark field at `b`. The field components act on external states and take values in a complex
+inner-product space carrying a unitary colour representation. We specify the spin insertion
+as the chiral-basis matrix of `γ⁰Γ`, so the inner product on the field values supplies the
+conjugation in the Dirac adjoint.
 `TMD.GaugeLink` supplies the straight transport from `b` to `a`.
 
 The light-cone separation is `z = λ n̂`, with `P · n̂ = 1`. The two fields are evaluated at
