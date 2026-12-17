@@ -675,6 +675,30 @@ def IsF1F2Decomposition
   ∀ v w : V, W v w = F1 * transverseMetric g K v w
     + F2 * (g (pTransverse g K) v * g (pTransverse g K) w)
 
+open LinearMap (applyₗ)
+
+/-- Transverse absorption along a spectator `e`, divided by its squared spatial length. -/
+noncomputable def projectedF1 (g : Bilin V) (e : V) : Bilin V →ₗ[ℝ] ℝ :=
+  (-g e e)⁻¹ • (applyₗ e ∘ₗ applyₗ e)
+
+@[simp] lemma projectedF1_apply (g : Bilin V) (e : V) (W : Bilin V) :
+    projectedF1 g e W = W e e / (-g e e) := by
+  simp [projectedF1, div_eq_inv_mul]
+
+/-- The coefficient of `p_T ⊗ p_T` obtained from the longitudinal measurement and `F₁`.
+Multiplication by `p·q` gives the physical `F₂`. The coefficient itself requires no
+division by `p·q`. -/
+noncomputable def projectedF2Coeff (g : Bilin V) (K : DisKinematics V) (e : V) :
+    Bilin V →ₗ[ℝ] ℝ :=
+  let t := pTransverse g K
+  (g t t)⁻¹ • ((g t t)⁻¹ • (applyₗ t ∘ₗ applyₗ t) + projectedF1 g e)
+
+@[simp] lemma projectedF2Coeff_apply (g : Bilin V) (K : DisKinematics V) (e : V) (W : Bilin V) :
+    projectedF2Coeff g K e W =
+      (W (pTransverse g K) (pTransverse g K) / g (pTransverse g K) (pTransverse g K) +
+        projectedF1 g e W) / g (pTransverse g K) (pTransverse g K) := by
+  simp [projectedF2Coeff, div_eq_inv_mul, mul_add]
+
 /-- One concrete representative built from `F1` and `F2` coefficients in the transverse
 basis. `F2` carries the literature's `1/(p·q)` normalization. -/
 noncomputable def fromF1F2
@@ -1006,12 +1030,13 @@ theorem exists_isF1F2Decomposition (g : Bilin V) (K : DisKinematics V) (W : Bili
     covariant_spectator_offDiagonal_zero g K W hSymm hA.covariant
       (hS.isAnisotropicOrthogonalCompl.apply_self_ne_zero u huT huq) huq huT (by rw [hSymm.eq, huT])
   -- By `transitive` and polarization, `W = F1 • (-g)` on the spectator subspace.
-  obtain ⟨F1, hF1⟩ : ∃ F1 : ℝ, ∀ u u' : V, g K.q u = 0 → g t u = 0 → g K.q u' = 0 →
-      g t u' = 0 → W u u' = F1 * -g u u' := by
+  obtain ⟨e, hF1⟩ : ∃ e : V, ∀ u u' : V, g K.q u = 0 → g t u = 0 → g K.q u' = 0 →
+      g t u' = 0 → W u u' = projectedF1 g e W * -g u u' := by
     by_cases hne : ∃ e, g K.q e = 0 ∧ g t e = 0 ∧ e ≠ 0
     · obtain ⟨e, heq, heT, he⟩ := hne
       have hee := (hS.definite e heT heq he).ne
-      refine ⟨-(W e e / g e e), fun u u' huq huT hu'q hu'T => ?_⟩
+      refine ⟨e, fun u u' huq huT hu'q hu'T => ?_⟩
+      rw [projectedF1_apply, div_neg_eq_neg_div]
       have h := covariant_spectator_apply g K W hSymm hA.symm hS hA.covariant heq heT he
         huq huT hu'q hu'T
       field_simp
@@ -1019,17 +1044,17 @@ theorem exists_isF1F2Decomposition (g : Bilin V) (K : DisKinematics V) (W : Bili
     · push Not at hne
       exact ⟨0, fun u u' huq huT _ _ => by simp [hne u huq huT]⟩
   -- The `p_T ⊗ p_T` component. If `p_T` is null it is a spectator, hence zero by `definite`.
-  set F2 := (W t t + F1 * g t t) / g t t ^ 2
-  have hWtt : W t t = F1 * -g t t + F2 * (g t t * g t t) := by
+  have hWtt : W t t = projectedF1 g e W * -g t t +
+      projectedF2Coeff g K e W * (g t t * g t t) := by
     by_cases htt : g t t = 0
     · have ht0 : t = 0 := by
         by_contra ht0
         exact (hS.definite t htt hqt ht0).ne htt
       simp [ht0]
-    · simp only [F2]
+    · rw [projectedF2Coeff_apply, ← ht]
       field_simp
       ring
-  refine ⟨F1, F2, fun v w => ?_⟩
+  refine ⟨projectedF1 g e W, projectedF2Coeff g K e W, fun v w => ?_⟩
   obtain ⟨a, b, u, huT, huq, rfl⟩ := hS.span v
   obtain ⟨a', b', u', hu'T, hu'q, rfl⟩ := hS.span w
   rw [← ht] at huT hu'T ⊢

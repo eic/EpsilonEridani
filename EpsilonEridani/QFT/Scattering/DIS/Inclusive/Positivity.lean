@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.CrossSection
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.StructureFunctions
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
 
 /-!
@@ -64,6 +65,8 @@ alone, as theorems rather than assumptions.
   equivalent to the existence of a positive-semidefinite helicity matrix for its structure
   functions with `F₃ = 0`. This derives the transverse and longitudinal identifications of the
   diagonal entries from the tensor.
+* `IsF1F2Decomposition.forall_apply_self_nonneg_iff_projectedF1_nonneg_and_projectedFL_nonneg`
+  gives the same positivity test directly in terms of the two measured absorptions.
 
 ## Conventions
 
@@ -449,12 +452,40 @@ positivity of the tensor is then equivalent to the existence of a helicity matri
 `F₃ = 0`.
 -/
 
+end Inclusive
+
 section Tensor
 
 open Kinematics (Bilin DisKinematics)
 open Tensors.Hadronic (IsF1F2Decomposition pTransverse)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
+
+namespace Tensors.Hadronic.IsF1F2Decomposition
+
+/-- On a negative semidefinite spectator subspace with a spacelike direction, the sign
+of `F₁` and the longitudinal diagonal entry determine positivity of the whole tensor. -/
+theorem forall_apply_self_nonneg_iff_F1_nonneg_and_apply_pTransverse_nonneg
+    {g W : Bilin V} {K : DisKinematics V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
+    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
+    (hspec : ∀ u : V, g K.q u = 0 → g (pTransverse g K) u = 0 → g u u ≤ 0) {e : V}
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (hee : g e e < 0) :
+    (∀ v, 0 ≤ W v v) ↔ 0 ≤ F1 ∧ 0 ≤ W (pTransverse g K) (pTransverse g K) := by
+  refine ⟨fun h => ⟨?_, h _⟩, fun ⟨hF1, hL⟩ v => ?_⟩
+  · rw [← hW.projectedF1_eq hqe hTe hee.ne]
+    exact projectedF1_nonneg hee.le (h e)
+  obtain ⟨u, hqu, hTu, hWv⟩ :=
+    exists_apply_self_eq_of_isF1F2Decomposition g K hSymm hqq hTT hW v
+  rw [hWv]
+  exact add_nonneg (mul_nonneg (neg_nonneg.mpr (hspec u hqu hTu)) hF1)
+    (mul_nonneg (sq_nonneg _) hL)
+
+end Tensors.Hadronic.IsF1F2Decomposition
+
+namespace Inclusive
+
+open Tensors.Longitudinal (structureF2)
 
 /-- **Positivity of a parity-even hadronic tensor is the existence of its helicity matrix.**
 Let `W` be a tensor in the transverse basis with coefficients `F₁` and `F₂ / (p·q)`, in the
@@ -474,24 +505,36 @@ theorem forall_apply_self_nonneg_iff_exists_isHelicityMatrixOf (g : Bilin V)
   rw [exists_isHelicityMatrixOf_iff hx, abs_zero, mul_zero,
     Tensors.Longitudinal.FLExact_nonneg_iff_apply_pTransverse_nonneg g K W hSymm hQ2 hM hx F1
       F2c hW]
-  set T := pTransverse g K
-  have hqq : g K.q K.q ≠ 0 := (Tensors.Hadronic.q_sq_ne_zero_iff g K).mpr hQ2.ne'
+  have hqq := (Tensors.Hadronic.q_sq_ne_zero_iff g K).mpr hQ2.ne'
   have hpq := K.pq_ne_zero_of_xBj_ne_zero g hx.ne'
-  have hTT : 0 < g T T :=
-    Tensors.Hadronic.pTransverse_self_pos g K hSymm hQ2 hpq (hM ▸ sq_nonneg M)
-  refine ⟨fun h => ⟨?_, h T⟩, fun ⟨hF1, hL⟩ v => ?_⟩
-  · have hWe := h e
-    rw [Tensors.Hadronic.apply_self_of_isF1F2Decomposition_of_spectator g K hW hqe hTe] at hWe
-    nlinarith
-  obtain ⟨u, hqu, hTu, hWv⟩ :=
-    Tensors.Hadronic.exists_apply_self_eq_of_isF1F2Decomposition g K hSymm hqq hTT.ne' hW v
-  rw [hWv]
-  exact add_nonneg (mul_nonneg (neg_nonneg.mpr (hspec u hqu hTu)) (by linarith))
-    (mul_nonneg (sq_nonneg _) hL)
+  have hTT := Tensors.Hadronic.pTransverse_self_pos g K hSymm hQ2 hpq (hM ▸ sq_nonneg M)
+  rw [mul_nonneg_iff_of_pos_left (zero_lt_two : (0 : ℝ) < 2)]
+  exact hW.forall_apply_self_nonneg_iff_F1_nonneg_and_apply_pTransverse_nonneg
+    hSymm hqq hTT.ne' hspec hqe hTe hee
+
+end Inclusive
+
+namespace Tensors.Hadronic.IsF1F2Decomposition
+
+/-- At positive Bjorken `x` with timelike `p_T`, positivity of the tensor is equivalent
+to nonnegative transverse and longitudinal absorption. Both probes lie in the physical
+polarisation subspace orthogonal to `q`. -/
+theorem forall_apply_self_nonneg_iff_projectedF1_nonneg_and_projectedFL_nonneg
+    {g W : Bilin V} {K : DisKinematics V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
+    (hSymm : g.IsSymm) (hx : 0 < K.xBj g)
+    (hTT : 0 < g (pTransverse g K) (pTransverse g K))
+    (hspec : ∀ u : V, g K.q u = 0 → g (pTransverse g K) u = 0 → g u u ≤ 0) {e : V}
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (hee : g e e < 0) :
+    (∀ v, 0 ≤ W v v) ↔ 0 ≤ projectedF1 g e W ∧ 0 ≤ projectedFL g K W := by
+  rw [hW.projectedF1_eq hqe hTe hee.ne, projectedFL_apply,
+    mul_nonneg_iff_of_pos_left (div_pos (mul_pos zero_lt_two hx) hTT)]
+  exact hW.forall_apply_self_nonneg_iff_F1_nonneg_and_apply_pTransverse_nonneg
+    hSymm (K.q_sq_ne_zero_of_xBj_ne_zero g hx.ne') hTT.ne' hspec hqe hTe hee
+
+end Tensors.Hadronic.IsF1F2Decomposition
 
 end Tensor
 
-end Inclusive
 end DIS
 end Scattering
 end QFT
