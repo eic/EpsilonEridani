@@ -15,8 +15,9 @@ A sampled matrix element comes with a Euclidean separation, a hadron Lorentz mom
 renormalization scale and scheme, a lattice spacing and spatial extent, and labels for the
 operator channel. The parameter records of a `EuclideanObservationDataset` are indexed by the same
 finite type as the central values and covariance, so each row of a design operator can use the
-parameters of the corresponding measurement. Sampled rows have strictly positive spacing,
-and continuum rows have zero spacing.
+parameters of the corresponding measurement. The dataset is parameterized by its admissible
+spacings. Choosing `Set.Ioi 0` models sampled rows with strictly positive spacing, and choosing
+`{0}` models continuum rows with zero spacing.
 
 In a continuum extrapolation the spacing tends to zero from above. Each observation index
 keeps its own separation, momentum, scale, scheme, extent and operator labels fixed near zero.
