@@ -28,7 +28,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- Cauchy's integral formula on the complex disc with centre `c` and boundary point `b`.
 The integrand can use any function `g` agreeing with `f` on the sphere of the ambient ball. -/
-theorem two_pi_i_inv_smul_circleIntegral_sub_inv_smul_lineMap
+theorem _root_.DiffContOnCl.two_pi_i_inv_smul_circleIntegral_sub_inv_smul_lineMap
     {f g : E → F} {c b : E} {r : ℝ} {w : ℂ} (hf : DiffContOnCl ℂ f (ball c r))
     (hr : 0 < r) (hb : b ∈ sphere c r) (hw : w ∈ ball (0 : ℂ) 1)
     (hfg : EqOn f g (sphere c r)) :
@@ -77,17 +77,18 @@ theorem exists_lineMap_eq_of_mem_ball [Nontrivial E] {c x : E} {r : ℝ} (hx : x
       field_simp [hr.ne', hpos.ne']
     exact ⟨b, hb, w, hw, by simp only [b, lineMap_lineMap_right, hmul, lineMap_apply_one]⟩
 
-/-- For each interior point `x` of a ball, there is a complex disc through `x` whose boundary
-lies on the sphere. Cauchy's formula on that disc recovers `f x` from any function agreeing
-with `f` on the sphere. -/
+/-- Each interior point `x` of a ball lies in a complex disc whose boundary lies on the sphere.
+The disc is chosen from the geometry of the ball and `x`. For every `f` differentiable on the
+ball and continuous on its closure, Cauchy's formula on that disc recovers `f x` from any
+function agreeing with `f` on the sphere. -/
 theorem exists_two_pi_i_inv_smul_circleIntegral_sub_inv_smul_eq_of_mem_ball [Nontrivial E]
-    {f : E → F} {c x : E} {r : ℝ} (hf : DiffContOnCl ℂ f (ball c r)) (hx : x ∈ ball c r) :
+    {c x : E} {r : ℝ} (hx : x ∈ ball c r) :
     ∃ b ∈ sphere c r, ∃ w ∈ ball (0 : ℂ) 1, lineMap c b w = x ∧
-      ∀ g, EqOn f g (sphere c r) →
+      ∀ f : E → F, DiffContOnCl ℂ f (ball c r) → ∀ g, EqOn f g (sphere c r) →
         ((2 * Real.pi * I : ℂ)⁻¹ • ∮ z in C(0, 1), (z - w)⁻¹ • g (lineMap c b z)) = f x := by
   have hr : 0 < r := nonempty_ball.mp ⟨x, hx⟩
   obtain ⟨b, hb, w, hw, rfl⟩ := exists_lineMap_eq_of_mem_ball hx
-  exact ⟨b, hb, w, hw, rfl, fun _ hfg =>
-    two_pi_i_inv_smul_circleIntegral_sub_inv_smul_lineMap hf hr hb hw hfg⟩
+  exact ⟨b, hb, w, hw, rfl, fun _ hf _ hfg =>
+    hf.two_pi_i_inv_smul_circleIntegral_sub_inv_smul_lineMap hr hb hw hfg⟩
 
 end EpsilonEridani
