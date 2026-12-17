@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.HarmonicExtensions
 import TauCeti.Analysis.MvPolynomial.Laplacian
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 
 /-!
@@ -66,10 +67,6 @@ namespace MvPolynomial
 
 variable {σ : Type*} [Fintype σ] (μ : Measure (EuclideanSpace ℝ σ)) [μ.IsAddHaarMeasure]
 
-/-- The restriction of a polynomial to the unit sphere is integrable. -/
-theorem integrable_sphereEval (p : MvPolynomial σ ℝ) : Integrable (sphereEval p) μ.toSphere :=
-  (sphereEval p).continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-
 /-- **The mean-value property for harmonic polynomials.** The integral over the unit sphere of a
 harmonic homogeneous polynomial of positive degree is zero, its value at the origin. -/
 theorem integral_sphereEval_eq_zero_of_mem_harmonicSubmodule {p : MvPolynomial σ ℝ} {d : ℕ}
@@ -79,9 +76,11 @@ theorem integral_sphereEval_eq_zero_of_mem_harmonicSubmodule {p : MvPolynomial �
   have h := ((harmonicOnNhd_eval_euclidean_iff p).2 hp.2).mono
     (subset_univ (closedBall 0 1))
   have hmean := InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq (μ := μ) h zero_le_one
-  have h0 : constantCoeff p = 0 := by
-    rw [constantCoeff_eq, hp.1.coeff_eq_zero (by simpa using hd.symm)]
-  simpa [sphereEval_apply, h0] using hmean
+  have h0 : eval (WithLp.ofLp (0 : EuclideanSpace ℝ σ)) p = 0 := by
+    rw [WithLp.ofLp_zero, eval_zero, constantCoeff_eq,
+      hp.1.coeff_eq_zero (by simpa using hd.symm)]
+  simp only [zero_add, one_smul, h0, smul_zero] at hmean
+  exact (integral_congr_ae (ae_of_all _ fun x ↦ sphereEval_apply p x)).trans hmean
 
 /-- The integral over the unit sphere of `h + r² q`, for `h` harmonic and homogeneous of positive
 degree, is the integral of `q`. -/
@@ -89,7 +88,7 @@ private theorem integral_sphereEval_add_normSq_mul {h q : MvPolynomial σ ℝ} {
     (hh : h ∈ harmonicSubmodule σ ℝ d) (hd : d ≠ 0) :
     ∫ x, sphereEval (h + normSq σ ℝ * q) x ∂μ.toSphere = ∫ x, sphereEval q x ∂μ.toSphere := by
   simp_rw [map_add, ContinuousMap.add_apply]
-  rw [integral_add (integrable_sphereEval μ _) (integrable_sphereEval μ _),
+  rw [integral_add ((sphereEval _).integrable _) ((sphereEval _).integrable _),
     integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ hh hd, zero_add]
   simp
 
@@ -123,10 +122,11 @@ theorem IsHomogeneous.prod_mul_integral_sphereEval {p : MvPolynomial σ ℝ} {k 
   | succ k ih =>
     have hp' : p.IsHomogeneous (2 * k + 2) := (by omega : 2 * (k + 1) = 2 * k + 2) ▸ hp
     obtain ⟨h, q, hh, hq, rfl⟩ := hp'.exists_eq_add_normSq_mul
-    have hhk : (laplacian ^ (k + 1)) h = 0 := by
-      rw [pow_succ, mul_apply_eq_comp, (mem_harmonicSubmodule_iff.1 hh).2, map_zero]
-    rw [integral_sphereEval_add_normSq_mul μ hh (by omega), map_add, hhk, zero_add,
-      hq.laplacian_pow_succ_normSq_mul_eq_nsmul, map_nsmul, nsmul_eq_mul,
+    have hΔ : (laplacian ^ (k + 1)) (h + normSq σ ℝ * q) =
+        (2 * (k + 1) * (Fintype.card σ + 2 * k)) • (laplacian ^ k) q := by
+      rw [map_add, hq.laplacian_pow_succ_normSq_mul_eq_nsmul, pow_succ, mul_apply_eq_comp,
+        (mem_harmonicSubmodule_iff.1 hh).2, map_zero, zero_add]
+    rw [integral_sphereEval_add_normSq_mul μ hh (by omega), hΔ, map_nsmul, nsmul_eq_mul,
       Finset.prod_range_succ, mul_right_comm, ih hq]
     push_cast
     ring
@@ -137,10 +137,7 @@ theorem IsHomogeneous.integral_sphereEval_eq_zero_of_laplacian_pow_eq_zero
     {p : MvPolynomial σ ℝ} {k : ℕ} (hp : p.IsHomogeneous (2 * k)) (hΔ : (laplacian ^ k) p = 0) :
     ∫ x, sphereEval p x ∂μ.toSphere = 0 := by
   rcases isEmpty_or_nonempty σ with hσ | hσ
-  · have : IsEmpty (sphere (0 : EuclideanSpace ℝ σ) 1) :=
-      ⟨fun x ↦ by
-        simpa [Subsingleton.elim (x : EuclideanSpace ℝ σ) 0] using norm_eq_of_mem_sphere x⟩
-    simp [Measure.eq_zero_of_isEmpty μ.toSphere]
+  · simp [μ.toSphere_eq_zero_iff.2 inferInstance]
   have hn : (0 : ℝ) < Fintype.card σ := by exact_mod_cast Fintype.card_pos
   have h := hp.prod_mul_integral_sphereEval μ
   rw [hΔ, map_zero, mul_zero] at h

@@ -86,11 +86,8 @@ theorem IsHomogeneous.laplacian_pow_succ_normSq_mul {q : MvPolynomial σ R} {e j
     have hdeg : ((laplacian ^ (j + 1)) q).IsHomogeneous e := by
       simpa using hq.laplacian_pow (j + 1)
     have h := ih ((by ring : e + 2 * (j + 1) = e + 2 + 2 * j) ▸ hq)
-    have hsucc (m : ℕ) (x : MvPolynomial σ R) :
-        laplacian ((laplacian ^ m) x) = (laplacian ^ (m + 1)) x := by
-      rw [pow_succ', mul_apply_eq_comp]
-    rw [← hsucc, h, map_add, map_nsmul, laplacian_normSq_mul hdeg, hsucc, hsucc, add_assoc,
-      ← add_nsmul]
+    rw [pow_succ', mul_apply_eq_comp, h, map_add, map_nsmul, laplacian_normSq_mul hdeg]
+    simp only [← mul_apply_eq_comp, ← pow_succ', add_assoc, ← add_nsmul]
     congr 2
     ring
 
@@ -112,9 +109,9 @@ theorem laplacian_pow_mul_eq_zero {p q : MvPolynomial σ R} {l k : ℕ} (hp : p.
   induction k generalizing p q l with
   | zero => omega
   | succ k ih =>
-    rw [pow_succ, mul_apply_eq_comp, laplacian_mul, hpΔ, hqΔ, zero_mul, mul_zero, zero_add,
-      add_zero, two_mul, map_add, map_sum]
-    suffices h : ∀ i, (laplacian ^ k) (pderiv i p * pderiv i q) = 0 by simp [h]
+    suffices h : ∀ i, (laplacian ^ k) (pderiv i p * pderiv i q) = 0 by
+      rw [pow_succ, mul_apply_eq_comp]
+      simp [laplacian_mul, hpΔ, hqΔ, two_mul, h]
     intro i
     rcases l with _ | l
     · rw [← totalDegree_zero_iff_isHomogeneous, totalDegree_eq_zero_iff_eq_C] at hp
@@ -128,9 +125,9 @@ homogeneous polynomial of degree `e + 2` is `h + r² q` with `h` harmonic and ho
 theorem IsHomogeneous.exists_eq_add_normSq_mul {K : Type*} [Field K] [CharZero K]
     {p : MvPolynomial σ K} {e : ℕ} (hp : p.IsHomogeneous (e + 2)) :
     ∃ h q, h ∈ harmonicSubmodule σ K (e + 2) ∧ q.IsHomogeneous e ∧ p = h + normSq σ K * q := by
-  have hp' : p ∈ homogeneousSubmodule σ K (e + 2) := hp
+  have hp' := (mem_homogeneousSubmodule (e + 2) p).2 hp
   rw [← harmonicSubmodule_sup_map_mulLeft_normSq, Submodule.mem_sup] at hp'
   obtain ⟨h, hh, _, ⟨q, hq, rfl⟩, rfl⟩ := hp'
-  exact ⟨h, q, hh, hq, rfl⟩
+  exact ⟨h, q, hh, (mem_homogeneousSubmodule e q).1 hq, rfl⟩
 
 end MvPolynomial
