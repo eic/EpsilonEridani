@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.CrossSection
-public import EpsilonEridani.QFT.Scattering.DIS.Tensors.StructureFunctions
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
 
 /-!

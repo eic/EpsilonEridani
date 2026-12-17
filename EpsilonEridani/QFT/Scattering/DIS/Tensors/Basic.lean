@@ -844,6 +844,27 @@ lemma exists_apply_self_eq_of_isF1F2Decomposition (g : Bilin V) (K : DisKinemati
   field_simp
   ring
 
+/-- When the spectator subspace is negative semidefinite and contains a spacelike direction,
+the tensor is nonnegative on every vector exactly when `F₁` and its longitudinal diagonal
+entry are nonnegative. -/
+theorem IsF1F2Decomposition.forall_apply_self_nonneg_iff_F1_nonneg_and_apply_pTransverse_nonneg
+    {g W : Bilin V} {K : DisKinematics V} {e : V} {F1 F2c : ℝ}
+    (hW : IsF1F2Decomposition g K W F1 F2c)
+    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
+    (hspec : ∀ u : V, g K.q u = 0 → g (pTransverse g K) u = 0 → g u u ≤ 0)
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (hee : g e e < 0) :
+    (∀ v, 0 ≤ W v v) ↔ 0 ≤ F1 ∧ 0 ≤ W (pTransverse g K) (pTransverse g K) := by
+  refine ⟨fun h => ⟨?_, h _⟩, fun ⟨hF1, hL⟩ v => ?_⟩
+  · have hWe := h e
+    rw [apply_self_of_isF1F2Decomposition_of_spectator g K hW hqe hTe] at hWe
+    nlinarith
+  obtain ⟨u, hqu, hTu, hWv⟩ :=
+    exists_apply_self_eq_of_isF1F2Decomposition g K hSymm hqq hTT hW v
+  rw [hWv]
+  exact add_nonneg (mul_nonneg (neg_nonneg.mpr (hspec u hqu hTu)) hF1)
+    (mul_nonneg (sq_nonneg _) hL)
+
 /-- Assumptions that separate `F1` and `F2` coefficients via probe vectors, stated against
 the transverse basis: one pair of vectors sees the projector but not `p_T ⊗ p_T`, and one
 pair does the reverse. Its `.linearIndependent` discharges the linear-independence hypothesis

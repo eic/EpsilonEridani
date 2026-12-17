@@ -117,38 +117,22 @@ theorem IsF1F2Decomposition.projectedFL_eq_FLExact (hW : IsF1F2Decomposition g K
   field_simp
   linear_combination Longitudinal.two_xBj_mul_apply_pTransverse g K W hSymm hqq hpq hM F1 F2c hW
 
-/-- Nonnegative absorption along a spacelike spectator gives nonnegative `F₁`. -/
+/-- If `g e e ≤ 0` and `W e e ≥ 0`, the transverse projection along `e` is nonnegative.
+See `IsF1F2Decomposition.projectedF1_eq` for its identification with `F₁`. -/
 theorem projectedF1_nonneg (hee : g e e ≤ 0) (hpos : 0 ≤ W e e) :
     0 ≤ projectedF1 g e W := by
   rw [projectedF1_apply]
   exact div_nonneg hpos (neg_nonneg.mpr hee)
 
-/-- Nonnegative absorption along the timelike longitudinal direction gives nonnegative
-`F_L` at nonnegative Bjorken `x`. -/
+/-- At nonnegative Bjorken `x`, if `g p_T p_T ≥ 0` and `W p_T p_T ≥ 0`, the longitudinal
+projection is nonnegative. See `IsF1F2Decomposition.projectedFL_eq_FLExact` for its
+identification with the target-mass-exact `F_L`. -/
 theorem projectedFL_nonneg (hx : 0 ≤ K.xBj g) (hTT : 0 ≤ g (pTransverse g K) (pTransverse g K))
     (hpos : 0 ≤ W (pTransverse g K) (pTransverse g K)) : 0 ≤ projectedFL g K W := by
   rw [projectedFL_apply]
   exact mul_nonneg (div_nonneg (by positivity) hTT) hpos
 
 namespace IsF1F2Decomposition
-
-/-- On a negative semidefinite spectator subspace with a spacelike direction, the sign
-of `F₁` and the longitudinal diagonal entry determine positivity of the whole tensor. -/
-theorem forall_apply_self_nonneg_iff_F1_nonneg_and_apply_pTransverse_nonneg
-    (hW : IsF1F2Decomposition g K W F1 F2c)
-    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
-    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
-    (hspec : ∀ u : V, g K.q u = 0 → g (pTransverse g K) u = 0 → g u u ≤ 0)
-    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (hee : g e e < 0) :
-    (∀ v, 0 ≤ W v v) ↔ 0 ≤ F1 ∧ 0 ≤ W (pTransverse g K) (pTransverse g K) := by
-  refine ⟨fun h => ⟨?_, h _⟩, fun ⟨hF1, hL⟩ v => ?_⟩
-  · rw [← hW.projectedF1_eq hqe hTe hee.ne]
-    exact projectedF1_nonneg hee.le (h e)
-  obtain ⟨u, hqu, hTu, hWv⟩ :=
-    exists_apply_self_eq_of_isF1F2Decomposition g K hSymm hqq hTT hW v
-  rw [hWv]
-  exact add_nonneg (mul_nonneg (neg_nonneg.mpr (hspec u hqu hTu)) hF1)
-    (mul_nonneg (sq_nonneg _) hL)
 
 /-- At positive Bjorken `x` with timelike `p_T`, positivity of the tensor is equivalent
 to nonnegative transverse and longitudinal absorption. Both probes lie in the physical
