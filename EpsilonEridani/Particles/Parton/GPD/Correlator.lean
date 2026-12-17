@@ -12,6 +12,7 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.RepresentationTheory.Basic
+import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
 
 /-!
 # Straight-link quark light-cone correlators
@@ -184,14 +185,10 @@ theorem quarkLightConeProfile_swap (s : ℝ) :
 
 /-- A tempered distribution represents the light-cone profile by integration against
 Schwartz test functions. -/
+@[expose]
 def RepresentsQuarkLightConeProfile (D : 𝓢'(ℝ, ℂ)) : Prop :=
   ∀ φ : 𝓢(ℝ, ℂ), Integrable (fun s => φ s * quarkLightConeProfile W ρ ψ A f K v u s) ∧
     D φ = ∫ s, φ s * quarkLightConeProfile W ρ ψ A f K v u s
-
-theorem representsQuarkLightConeProfile_iff (D : 𝓢'(ℝ, ℂ)) :
-    RepresentsQuarkLightConeProfile W ρ ψ A f K v u D ↔
-      ∀ φ : 𝓢(ℝ, ℂ), Integrable (fun s => φ s * quarkLightConeProfile W ρ ψ A f K v u s) ∧
-        D φ = ∫ s, φ s * quarkLightConeProfile W ρ ψ A f K v u s := Iff.rfl
 
 /-- An integrable profile is represented by its Mathlib `L¹` tempered distribution. -/
 theorem representsQuarkLightConeProfile_of_integrable
@@ -204,9 +201,6 @@ theorem representsQuarkLightConeProfile_of_integrable
   filter_upwards [(memLp_one_iff_integrable.mpr h).coeFn_toLp] with s hs
   rw [hs, smul_eq_mul]
 
-private def momentumFractionScaling : ℝ ≃L[ℝ] ℝ :=
-  ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity))
-
 /-- The off-forward correlator as a tempered distribution in the momentum fraction.
 The inverse Fourier transform is pulled back along `x ↦ x/(2π)`. In the pairing with a
 test function this rescales its argument by `2π` and supplies the Jacobian `2π`,
@@ -214,26 +208,16 @@ leaving the prefactor `1/2` from the original measure `ds/(4π)`. -/
 def quarkCorrelator (D : 𝓢'(ℝ, ℂ)) (_hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D) :
     𝓢'(ℝ, ℂ) :=
   (2 : ℂ)⁻¹ • PointwiseConvergenceCLM.precomp ℂ
-    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ momentumFractionScaling) (𝓕⁻ D)
+    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity)))) (𝓕⁻ D)
 
-private theorem quarkCorrelator_apply_fourierInv (D : 𝓢'(ℝ, ℂ))
+/-- Pairing the inverse Fourier correlator with a test function rescales the test
+argument by `2π` and applies the inverse Fourier transform before evaluating the profile. -/
+theorem quarkCorrelator_def (D : 𝓢'(ℝ, ℂ))
     (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D) (φ : 𝓢(ℝ, ℂ)) :
     quarkCorrelator W ρ ψ A f K v u D hD φ =
       (2 : ℂ)⁻¹ * D (𝓕⁻ (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-        momentumFractionScaling φ)) := (rfl)
-
-private theorem fourierInv_momentumFractionScaling (φ : 𝓢(ℝ, ℂ)) (s : ℝ) :
-    (𝓕⁻ (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ momentumFractionScaling φ)) s =
-      (2 * (Real.pi : ℂ))⁻¹ * ∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x := by
-  have hp : 0 < 2 * Real.pi := by positivity
-  rw [SchwartzMap.fourierInv_coe, Real.fourierInv_eq']
-  simp only [Real.inner_apply, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
-    Function.comp_apply, momentumFractionScaling, ContinuousLinearEquiv.smulLeft_apply_apply,
-    Units.smul_mk0, smul_eq_mul]
-  let g (x : ℝ) := Complex.exp (↑(x * s) * Complex.I) * φ x
-  convert Measure.integral_comp_mul_left g (2 * Real.pi) using 1
-  · simp [g, mul_assoc]
-  · simp [g]
+        (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity))) φ)) := (rfl)
 
 /-- Pair the off-forward correlator with a Schwartz function of the momentum fraction.
 The test function is integrated against the phase `exp(i x s)` before pairing with the
@@ -244,19 +228,9 @@ theorem quarkCorrelator_apply (D : 𝓢'(ℝ, ℂ))
       (4 * (Real.pi : ℂ))⁻¹ * ∫ s,
         (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x) *
           quarkLightConeProfile W ρ ψ A f K v u s := by
-  rw [quarkCorrelator_apply_fourierInv, (hD _).2]
-  simp only [fourierInv_momentumFractionScaling, mul_assoc, integral_const_mul]
+  rw [quarkCorrelator_def, (hD _).2]
+  simp only [fourierInv_compCLMOfContinuousLinearEquiv_two_pi, mul_assoc, integral_const_mul]
   ring
-
-private theorem fourier_apply_momentumFraction (φ : 𝓢(ℝ, ℂ)) (x₀ : ℝ) :
-    (𝓕 φ) (x₀ / (2 * Real.pi)) =
-      ∫ s : ℝ, φ s * Complex.exp (↑(-(x₀ * s)) * Complex.I) := by
-  rw [SchwartzMap.fourier_coe, Real.fourier_eq']
-  refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
-  simp only [Real.inner_apply, smul_eq_mul]
-  have hfreq : -2 * Real.pi * (s * (x₀ / (2 * Real.pi))) = -(x₀ * s) := by
-    field_simp [Real.pi_ne_zero]
-  rw [hfreq, mul_comm]
 
 /-- Every plane-wave profile has a tempered representative, given by a Fourier-transformed
 delta scaled by the wave amplitude. -/
@@ -273,7 +247,7 @@ theorem representsQuarkLightConeProfile_of_planeWave (c : ℂ) (x₀ : ℝ)
     exact φ.integrable.mul_bdd (by fun_prop) hb
   · -- Evaluate the scalar multiple of the Fourier-transformed delta on the test function.
     change c * (𝓕 φ) (x₀ / (2 * Real.pi)) = _
-    simp only [fourier_apply_momentumFraction, ← integral_const_mul, hw, mul_left_comm]
+    simp only [fourier_apply_div_two_pi, ← integral_const_mul, hw, mul_left_comm]
 
 /-- A plane-wave profile with phase `exp(-i x₀ s)` gives a delta at `x₀` with half its
 amplitude, by inverse Fourier inversion and the measure `ds/(4π)`. -/
@@ -284,14 +258,14 @@ theorem quarkCorrelator_of_planeWave (D : 𝓢'(ℝ, ℂ))
     quarkCorrelator W ρ ψ A f K v u D hD = ((2 : ℂ)⁻¹ * c) • TemperedDistribution.delta x₀ := by
   have he (φ : 𝓢(ℝ, ℂ)) :
       D φ = c * (𝓕 φ) (x₀ / (2 * Real.pi)) := by
-    simp only [(hD φ).2, fourier_apply_momentumFraction, hw, ← integral_const_mul,
+    simp only [(hD φ).2, fourier_apply_div_two_pi, hw, ← integral_const_mul,
       mul_left_comm]
   ext φ
   -- Expose the scalar action on delta before applying Fourier inversion to the test function.
   change quarkCorrelator W ρ ψ A f K v u D hD φ = (2 : ℂ)⁻¹ * c * φ x₀
-  rw [quarkCorrelator_apply_fourierInv, he, FourierTransform.fourier_fourierInv_eq]
+  rw [quarkCorrelator_def, he, FourierTransform.fourier_fourierInv_eq]
   simp only [SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
-    momentumFractionScaling, ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0,
+    ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0,
     smul_eq_mul]
   rw [mul_div_cancel₀ _ (show 2 * Real.pi ≠ 0 by positivity), mul_assoc]
 
@@ -563,7 +537,7 @@ include hcov
 /-- At fixed mass and scale, covariantly transported fields, link, external states and spin
 insertion give the same light-cone profile at equal skewness and momentum transfer. The
 spin insertion transforms by inverse congruence with the Dirac spin transformation. -/
-theorem quarkLightConeProfile_factorsThrough_invariants :
+theorem quarkLightConeProfile_factorsThrough_skewness_tMom :
     Function.FactorsThrough
       (fun L => quarkLightConeProfile W ρ ψ (spin L) f L
         (outgoing L.pPrime) (incoming L.p))
@@ -584,7 +558,7 @@ theorem quarkLightConeProfile_factorsThrough_invariants :
 
 /-- The tempered scalar correlator in a covariantly transported channel depends on skewness
 and momentum transfer at fixed mass and scale. -/
-theorem quarkCorrelator_factorsThrough_invariants
+theorem quarkCorrelator_factorsThrough_skewness_tMom
     (D : OffForwardKinematics 3 M → 𝓢'(ℝ, ℂ))
     (hD : ∀ L, RepresentsQuarkLightConeProfile W ρ ψ (spin L) f L
       (outgoing L.pPrime) (incoming L.p) (D L)) :
@@ -593,14 +567,14 @@ theorem quarkCorrelator_factorsThrough_invariants
         (outgoing L.pPrime) (incoming L.p) (D L) (hD L))
       (fun L : OffForwardKinematics 3 M => (L.skewness, L.tMom)) := by
   intro L L' hEq
-  have hProfile := quarkLightConeProfile_factorsThrough_invariants W ρ ψ f
+  have hProfile := quarkLightConeProfile_factorsThrough_skewness_tMom W ρ ψ f
     spin outgoing incoming hcov hEq
   ext φ
   simp only [quarkCorrelator_apply, hProfile]
 
 /-- The ordinary scalar correlator in a covariantly transported channel depends on skewness
 and momentum transfer at fixed momentum fraction, mass and scale. -/
-theorem regularQuarkCorrelator_factorsThrough_invariants
+theorem regularQuarkCorrelator_factorsThrough_skewness_tMom
     (hInt : ∀ L : OffForwardKinematics 3 M,
       Integrable (quarkLightConeProfile W ρ ψ (spin L) f L
         (outgoing L.pPrime) (incoming L.p))) (x : ℝ) :
@@ -609,7 +583,7 @@ theorem regularQuarkCorrelator_factorsThrough_invariants
         (outgoing L.pPrime) (incoming L.p) (hInt L) x)
       (fun K₀ : OffForwardKinematics 3 M => (K₀.skewness, K₀.tMom)) := by
   intro L L' hEq
-  have hProfile := quarkLightConeProfile_factorsThrough_invariants W ρ ψ f
+  have hProfile := quarkLightConeProfile_factorsThrough_skewness_tMom W ρ ψ f
     spin outgoing incoming hcov hEq
   simp only [regularQuarkCorrelator_def, hProfile]
 

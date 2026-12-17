@@ -13,7 +13,8 @@ import TauCeti.LinearAlgebra.QuadraticForm.Witt.Extension
 # Minkowski geometry of timelike vectors
 
 A span containing a timelike vector has nondegenerate restricted Minkowski form. The
-Witt extension theorem then extends an isometry of such spans to the ambient space.
+Witt extension theorem (as formalized in TauCeti) extends an isometry of such spans
+to the ambient space.
 -/
 
 public section

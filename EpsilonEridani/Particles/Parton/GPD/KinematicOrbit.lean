@@ -13,9 +13,9 @@ import Mathlib.LinearAlgebra.Basis.Bilinear
 # Lorentz orbits of normalized off-forward kinematics
 
 The momentum pair and normalized null direction lie in the same Lorentz orbit whenever
-the skewness and momentum transfer agree at fixed mass. Their Gram matrices agree, and
-their spans contain timelike vectors, so TauCeti's Witt extension theorem applies even
-when the three vectors are linearly dependent.
+the skewness and momentum transfer agree at fixed mass. A quantity invariant under
+simultaneous Lorentz transport of these data can therefore be expressed in terms of just
+skewness and momentum transfer.
 -/
 
 public section
