@@ -16,10 +16,10 @@ The Legendre polynomial `Pₙ` is orthogonal on `[-1, 1]` to every polynomial of
 In particular its moments `∫₋₁¹ xᵏ Pₙ (x) dx` vanish for `k < n`.
 
 After the affine change of variable `x = 2u - 1`, which maps the unit interval onto `[-1, 1]`,
-the same holds for the shifted polynomials `Pₙ (2u - 1)` and the moments `∫₀¹ uᵏ Pₙ (2u - 1) du`,
-`k < n`. Adding a multiple of `Pₙ (2u - 1)` to a function on the unit interval therefore leaves
-its moments of order `0, …, n - 1` unchanged: this is the explicit form of the statement that no
-finite set of moments determines a function on a compact interval
+the same holds for the shifted polynomials `Pₙ (2u - 1)` on `[0, 1]`, and in particular for the
+moments `∫₀¹ uᵏ Pₙ (2u - 1) du`, `k < n`. Adding a multiple of `Pₙ (2u - 1)` to a function on the
+unit interval therefore leaves its moments of order `0, …, n - 1` unchanged: this is the explicit
+form of the statement that no finite set of moments determines a function on a compact interval
 (`EpsilonEridani.exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_zero`).
 
 ## Main statements
@@ -28,6 +28,8 @@ finite set of moments determines a function on a compact interval
   `[-1, 1]` to every polynomial of degree less than `n`;
 * `EpsilonEridani.Polynomial.integral_pow_mul_legendre_of_lt`: `∫₋₁¹ xᵏ Pₙ (x) dx = 0` for
   `k < n`;
+* `EpsilonEridani.Polynomial.integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt`:
+  `Pₙ (2u - 1)` is orthogonal on `[0, 1]` to every polynomial of degree less than `n`;
 * `EpsilonEridani.Polynomial.integral_pow_mul_legendre_two_mul_sub_one_of_lt`:
   `∫₀¹ uᵏ Pₙ (2u - 1) du = 0` for `k < n`.
 
@@ -64,27 +66,38 @@ theorem integral_pow_mul_legendre_of_lt {k n : ℕ} (h : k < n) :
     (by rw [degree_X_pow]; exact_mod_cast h)
   simpa only [eval_pow, eval_X, mul_comm] using h₀
 
+/-- **The shifted Legendre polynomial `Pₙ (2u - 1)` is orthogonal on `[0, 1]` to every
+polynomial of degree less than `n`**: under `x = 2u - 1` a polynomial `q (u)` becomes
+`q ((x + 1) / 2)`, of degree at most that of `q`, to which `Pₙ` is orthogonal on `[-1, 1]`. -/
+theorem integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]}
+    (hq : q.degree < n) :
+    ∫ u in (0 : ℝ)..1, (legendre n).eval (2 * u - 1) * q.eval u = 0 := by
+  -- `q (u) = r (2u - 1)` with `r = q ∘ ((X + 1) / 2)`
+  obtain ⟨r, hr⟩ : ∃ r : ℝ[X], r = q.comp (C (1 / 2 : ℝ) * (X + 1)) := ⟨_, rfl⟩
+  have hrdeg : r.degree < n := by
+    rcases eq_or_ne q 0 with rfl | hq0
+    · simp [hr]
+    have h1 : (C (1 / 2 : ℝ) * (X + 1)).natDegree ≤ 1 := by compute_degree
+    have h2 : r.natDegree ≤ q.natDegree :=
+      hr ▸ natDegree_comp_le.trans (by simpa using Nat.mul_le_mul_left q.natDegree h1)
+    exact degree_le_natDegree.trans_lt
+      (by exact_mod_cast h2.trans_lt ((natDegree_lt_iff_degree_lt hq0).2 hq))
+  have hu : ∀ u : ℝ, (legendre n).eval (2 * u - 1) * q.eval u =
+      (legendre n).eval (2 * u - 1) * r.eval (2 * u - 1) := fun u => by
+    rw [hr, eval_comp, eval_mul, eval_C, eval_add, eval_X, eval_one,
+      show (1 / 2 : ℝ) * (2 * u - 1 + 1) = u by ring]
+  have key := intervalIntegral.integral_comp_mul_sub (a := 0) (b := 1)
+    (fun x => (legendre n).eval x * r.eval x) two_ne_zero 1
+  rw [intervalIntegral.integral_congr fun u _ => hu u, key]
+  norm_num [integral_legendre_mul_eval_of_degree_lt hrdeg]
+
 /-- **The moments of the shifted Legendre polynomial below its degree vanish**:
-`∫₀¹ uᵏ Pₙ (2u - 1) du = 0` for `k < n`. Under `x = 2u - 1` the monomial `uᵏ` becomes the
-polynomial `((x + 1) / 2)ᵏ` of degree `k`, to which `Pₙ` is orthogonal on `[-1, 1]`. -/
+`∫₀¹ uᵏ Pₙ (2u - 1) du = 0` for `k < n`. -/
 theorem integral_pow_mul_legendre_two_mul_sub_one_of_lt {k n : ℕ} (h : k < n) :
     ∫ u in (0 : ℝ)..1, u ^ k * (legendre n).eval (2 * u - 1) = 0 := by
-  -- `uᵏ = q (2u - 1)` with `q = (1 / 2)ᵏ (X + 1)ᵏ` of degree `k`
-  set q : ℝ[X] := C ((1 / 2 : ℝ) ^ k) * (X + 1) ^ k with hq_def
-  have hq : q.degree < n := by
-    have hk : q.degree ≤ k := by
-      rw [hq_def]
-      compute_degree
-      exact le_rfl
-    exact hk.trans_lt (by exact_mod_cast h)
-  have hu : ∀ u : ℝ, u ^ k * (legendre n).eval (2 * u - 1) =
-      (legendre n).eval (2 * u - 1) * q.eval (2 * u - 1) := fun u => by
-    simp only [hq_def, eval_mul, eval_C, eval_pow, eval_add, eval_X, eval_one, ← mul_pow]
-    ring
-  have key := intervalIntegral.integral_comp_mul_sub (a := 0) (b := 1)
-    (fun x => (legendre n).eval x * q.eval x) two_ne_zero 1
-  rw [intervalIntegral.integral_congr fun u _ => hu u, key]
-  norm_num [integral_legendre_mul_eval_of_degree_lt hq]
+  have h₀ := integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt (q := X ^ k)
+    (by rw [degree_X_pow]; exact_mod_cast h)
+  simpa only [eval_pow, eval_X, mul_comm] using h₀
 
 end Polynomial
 

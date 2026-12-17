@@ -137,6 +137,23 @@ lemma mellinDis_add (f g : ℝ → ℝ) (N : ℂ)
     ring
   rw [mellinDis, h, MeasureTheory.integral_add hf hg, mellinDis, mellinDis]
 
+/-- **Adding a function with vanishing transform.** If `g` has a convergent Mellin transform that
+vanishes at `N`, adding `g` does not change the transform of any `f` at `N`. No convergence
+hypothesis on `f` is needed: if the transform of `f` diverges, so does that of `f + g`, and both
+sides are `0`. -/
+lemma mellinDis_add_of_mellinDis_eq_zero {f g : ℝ → ℝ} {N : ℂ} (hg : MellinDisConvergent g N)
+    (hg0 : mellinDis g N = 0) : mellinDis (fun x => f x + g x) N = mellinDis f N := by
+  by_cases hf : MellinDisConvergent f N
+  · rw [mellinDis_add f g N hf hg, hg0, add_zero]
+  · have hfg : ¬ MellinDisConvergent (fun x => f x + g x) N := by
+      intro hfg
+      rw [mellinDisConvergent_def] at hf hfg hg
+      exact hf <| MeasureTheory.IntegrableOn.congr_fun (MeasureTheory.IntegrableOn.sub hfg hg)
+        (fun x _ => by simp only [Pi.sub_apply]; push_cast; ring) measurableSet_Ioc
+    rw [mellinDisConvergent_def] at hf hfg
+    rw [mellinDis_def, mellinDis_def, MeasureTheory.integral_undef hf,
+      MeasureTheory.integral_undef hfg]
+
 /-- The Mellin transform commutes with finite sums on the convergence strip. This is the form
 needed by flavor sums, in particular by the DGLAP operator. -/
 lemma mellinDis_finsetSum {ι : Type*} (s : Finset ι) (g : ι → ℝ → ℝ) (N : ℂ)
