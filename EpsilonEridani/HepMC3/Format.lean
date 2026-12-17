@@ -5,10 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
--- When only this file changes, LintEnvDriver loads just its import closure and requires
--- `subsetDotNotationLinter`. Mathlib.Init omits it. Keep this private meta import until
--- the driver loads the linter's defining module independently.
-meta import Mathlib.Tactic.SetNotationForOrder
+public import Mathlib.Algebra.Group.Nat.Even
 
 /-!
 # Exact fixed-precision decimal rendering of `Float`
@@ -83,7 +80,7 @@ def divRoundHalfEven (num den : Nat) : Nat :=
   let r := num % den
   if 2 * r > den then q + 1
   else if 2 * r < den then q
-  else if q % 2 == 0 then q else q + 1
+  else if Even q then q else q + 1
 
 /-- Walk `E` downward until `10^E ≤ m·2^e`, returning `none` if the fuel runs out first.
 
