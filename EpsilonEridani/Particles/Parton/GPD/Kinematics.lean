@@ -50,6 +50,10 @@ The main results are:
   attainable pairs `(ξ, t)` is exactly `physicalRegion M = {(ξ, t) | |ξ| < 1 ∧ t ≤ t₀(ξ)}`; in
   particular `t₀(ξ)` is attained (`isGreatest_tZero`), and the region is non-empty.
 
+`OffForwardKinematics.normalizedLightConeDirection` gives the direction with `P · n̂ = 1`
+used to parametrize light-cone separations. Exchanging the hadrons via
+`OffForwardKinematics.swap` negates the skewness and preserves `t` and `n̂`.
+
 The bound `t ≤ t₀(ξ)` is why `|t|` cannot be taken to zero at non-zero skewness, and hence why
 the impact-parameter interpretation of a generalized parton distribution is clean only at
 `ξ = 0`.
@@ -210,6 +214,79 @@ lemma n_ne_zero : K.n ≠ 0 := by
   intro hn
   have h := K.minkowskiProduct_n_p_pos
   simp [hn] at h
+
+/-- The light-like direction rescaled to satisfy `n̂ · P = 1`. Null separation along this
+direction is parametrized by its pairing with the average momentum. -/
+def normalizedLightConeDirection : Vector d :=
+  ⟪K.n, K.avgMomentum⟫ₘ⁻¹ • K.n
+
+lemma normalizedLightConeDirection_def :
+    K.normalizedLightConeDirection = ⟪K.n, K.avgMomentum⟫ₘ⁻¹ • K.n := (rfl)
+
+@[simp]
+lemma minkowskiProduct_normalizedLightConeDirection_self :
+    ⟪K.normalizedLightConeDirection, K.normalizedLightConeDirection⟫ₘ = 0 := by
+  simp [normalizedLightConeDirection_def]
+
+@[simp]
+lemma minkowskiProduct_avgMomentum_normalizedLightConeDirection :
+    ⟪K.avgMomentum, K.normalizedLightConeDirection⟫ₘ = 1 := by
+  rw [normalizedLightConeDirection_def, map_smul, smul_eq_mul,
+    minkowskiProduct_symm K.avgMomentum, inv_mul_cancel₀ K.minkowskiProduct_n_avgMomentum_pos.ne']
+
+/-- Rescaling the light-like direction at fixed average momentum gives the same
+normalized direction. -/
+lemma normalizedLightConeDirection_eq_of_n_eq_smul {K' : OffForwardKinematics d M} {c : ℝ}
+    (hn : K'.n = c • K.n) (hP : K'.avgMomentum = K.avgMomentum) :
+    K'.normalizedLightConeDirection = K.normalizedLightConeDirection := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    exact K'.n_ne_zero (by simpa using hn)
+  rw [normalizedLightConeDirection_def, normalizedLightConeDirection_def, hn, hP,
+    minkowskiProduct_symm (c • K.n), map_smul, smul_eq_mul,
+    minkowskiProduct_symm K.avgMomentum, smul_smul, mul_inv, mul_right_comm,
+    inv_mul_cancel₀ hc, one_mul]
+
+/-- Exchange the initial and final hadrons while keeping the light-like direction fixed. -/
+def swap : OffForwardKinematics d M where
+  p := K.pPrime
+  pPrime := K.p
+  minkowskiProduct_p_self := K.minkowskiProduct_pPrime_self
+  minkowskiProduct_pPrime_self := K.minkowskiProduct_p_self
+  n := K.n
+  minkowskiProduct_n_self := K.minkowskiProduct_n_self
+  minkowskiProduct_n_p_pos := K.minkowskiProduct_n_pPrime_pos
+  minkowskiProduct_n_pPrime_pos := K.minkowskiProduct_n_p_pos
+
+@[simp] lemma p_swap : K.swap.p = K.pPrime := (rfl)
+@[simp] lemma pPrime_swap : K.swap.pPrime = K.p := (rfl)
+@[simp] lemma n_swap : K.swap.n = K.n := (rfl)
+
+@[simp]
+lemma swap_swap : K.swap.swap = K := by
+  ext <;> simp
+
+@[simp]
+lemma avgMomentum_swap : K.swap.avgMomentum = K.avgMomentum := by
+  simp [avgMomentum_def, add_comm]
+
+@[simp]
+lemma delta_swap : K.swap.delta = -K.delta := by
+  simp [delta_def, neg_sub]
+
+@[simp]
+lemma tMom_swap : K.swap.tMom = K.tMom := by
+  rw [tMom_def, tMom_def, delta_swap, ← neg_one_smul ℝ K.delta, minkowskiProduct_smul_self]
+  norm_num
+
+@[simp]
+lemma skewness_swap : K.swap.skewness = -K.skewness := by
+  simp [skewness_def, neg_div]
+
+@[simp]
+lemma normalizedLightConeDirection_swap :
+    K.swap.normalizedLightConeDirection = K.normalizedLightConeDirection := by
+  simp [normalizedLightConeDirection_def]
 
 /-- The skewness in terms of the two plus-momenta, `ξ = (p⁺ - p'⁺) / (p⁺ + p'⁺)`. -/
 lemma skewness_eq_div :
