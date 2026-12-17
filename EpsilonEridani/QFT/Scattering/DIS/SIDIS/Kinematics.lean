@@ -10,7 +10,7 @@ import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
-# Phase space of semi-inclusive DIS
+# Rest-frame kinematic bounds for semi-inclusive DIS
 
 In `ℓ P → ℓ' P_h X`, the observed hadron has energy fraction
 `z_h = (P · P_h) / (P · q)`. In the target rest frame its energy is `z_h ν`, where `ν = q⁰`.
@@ -21,7 +21,9 @@ The hadron mass shell fixes the magnitude of the longitudinal momentum at given 
 `P_hT`. Of its two possible signs, the forward choice maximizes the squared recoil mass
 `(P + q - P_h)²`. This yields a necessary and sufficient transverse-momentum bound at any
 specified recoil-mass threshold, with separate energy conditions for the observed hadron and
-the recoil.
+the recoil. The bounds characterize these algebraic constraints for fixed initial kinematics.
+For physical DIS, the target rest energy, energy transfer, and spacelike virtuality additionally
+satisfy `M > 0`, `ν > 0`, and `Q² > 0`.
 
 The invariant conventions follow Bacchetta et al., *Semi-inclusive deep inelastic scattering
 at small transverse momentum*, JHEP **02** (2007) 093, §2.
@@ -75,7 +77,8 @@ lemma hadronEnergyFraction_eq_timeComponent_div (K : DisKinematics V)
 
 /-- At a positive energy transfer in the target rest frame, the observed hadron and recoil
 squared mass thresholds bound the SIDIS fraction from below and above, respectively. The
-endpoints use `|mH|` and `|mX|`, the nonnegative square roots of those thresholds. -/
+endpoints use `|mH|` and `|mX|`, the nonnegative square roots of those thresholds. This
+algebraic bound uses only the nonvanishing of the target rest energy. -/
 theorem hadronEnergyFraction_mem_Icc (K : DisKinematics V)
     (hp : K.p.spatialPart = 0) (hM : K.p.timeComponent ≠ 0)
     (hν : 0 < K.q.timeComponent) {mH mX : ℝ}
@@ -114,8 +117,9 @@ lemma minkowskiProduct_recoil_self_eq (K : DisKinematics V) (hp : K.p.spatialPar
   rw [minkowskiProduct_sub_self, DisKinematics.W2, ContinuousLinearMap.toBilinForm_apply, hprod]
   ring
 
-/-- The exact transverse phase space at fixed `z_h` for an observed hadron of mass `mH`
-and a squared recoil-mass threshold `mX²`. The target is at rest and the photon
+/-- The exact transverse-momentum bound from the hadron mass shell and recoil constraints
+at fixed `z_h`, with squared mass `mH²` and squared recoil-mass threshold `mX²`.
+The target is at rest and the photon
 points along the positive third axis. Write `E = z_h ν` and `W² = (P + q)²`. The recoil
 threshold requires a longitudinal hadron momentum of at least
 `(mX² - W² - mH² + 2 (M + ν) E) / (2 q³)`. Only its positive part reduces the maximum
@@ -178,7 +182,7 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
       rw [hℓ]
       linarith
 
-/-- The exact transverse phase-space bound at fixed fraction `z` and virtuality `Q²`, for
+/-- The same mass-shell and recoil bound at fixed fraction `z` and virtuality `Q²`, for
 energy transfer `ν` and target rest energy `M`. The photon longitudinal momentum is
 `√(ν² + Q²)` and the recoil bound uses the hadronic invariant mass `M² + 2 M ν - Q²`. -/
 theorem exists_hadronMomentum_iff_of_Q2 (K : DisKinematics V)
