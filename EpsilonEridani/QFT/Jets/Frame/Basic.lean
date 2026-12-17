@@ -530,17 +530,38 @@ theorem energy_eq_of_n_eq_smul_of_pos (F' : Frame g) {c : ℝ} (hc : 0 < c) (h :
   rw [← mul_assoc, Real.sqrt_mul (mul_self_nonneg c), Real.sqrt_mul_self hc.le,
     mul_div_mul_left _ _ hc.ne']
 
+/-- For a right-separating form, two frames have equal energy functionals exactly when their
+reference vectors differ by a positive scale factor. -/
+theorem energy_eq_iff_exists_pos_smul (F' : Frame g) (hg : g.SeparatingRight) :
+    F'.energy = F.energy ↔ ∃ c : ℝ, 0 < c ∧ F'.n = c • F.n := by
+  constructor
+  · intro hE
+    have hpos := Real.sqrt_pos.mpr F.timelike
+    have hpos' := Real.sqrt_pos.mpr F'.timelike
+    refine ⟨_, div_pos hpos' hpos, ?_⟩
+    apply LinearMap.ker_eq_bot.mp (LinearMap.separatingRight_iff_flip_ker_eq_bot.mp hg)
+    ext p
+    have hp := LinearMap.congr_fun hE p
+    rw [energy_apply, energy_apply, div_eq_iff hpos'.ne'] at hp
+    rw [LinearMap.flip_apply, map_smul, LinearMap.smul_apply, LinearMap.flip_apply, smul_eq_mul]
+    refine hp.trans ?_
+    simp only [div_eq_mul_inv]
+    ac_rfl
+  · rintro ⟨c, hc, hn⟩
+    exact F.energy_eq_of_n_eq_smul_of_pos F' hc hn
+
 /-- For a right-separating form, two frames with the same squared reference-vector norm
 have equal energy functionals exactly when their reference vectors agree. -/
 theorem energy_eq_iff_n_eq (F' : Frame g) (hg : g.SeparatingRight)
     (hnorm : g F'.n F'.n = g F.n F.n) : F'.energy = F.energy ↔ F'.n = F.n := by
   constructor
   · intro hE
-    apply LinearMap.ker_eq_bot.mp (LinearMap.separatingRight_iff_flip_ker_eq_bot.mp hg)
-    ext p
-    have hp := LinearMap.congr_fun hE p
-    rw [energy_apply, energy_apply, hnorm] at hp
-    exact (div_left_inj₀ (Real.sqrt_pos.mpr F.timelike).ne').mp hp
+    obtain ⟨c, _, hn⟩ := (F.energy_eq_iff_exists_pos_smul F' hg).mp hE
+    have hc : c * F.energy F.n = 1 * F.energy F.n := calc
+      c * F.energy F.n = F.energy F'.n := by rw [← smul_eq_mul, ← map_smul, ← hn]
+      _ = F'.energy F'.n := LinearMap.congr_fun hE.symm _
+      _ = 1 * F.energy F.n := by rw [one_mul, energy_n, energy_n, hnorm]
+    simpa only [mul_right_cancel₀ F.energy_n_pos.ne' hc, one_smul] using hn
   · intro hn
     rw [Frame.ext hn]
 

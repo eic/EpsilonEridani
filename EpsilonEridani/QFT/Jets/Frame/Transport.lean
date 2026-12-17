@@ -5,9 +5,10 @@ Authors: Codex
 -/
 module
 
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.IsometryEquiv
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Transport
-public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 
 /-!
 # Transport of jet observables between frames
@@ -63,15 +64,19 @@ theorem map_map [AddCommGroup U] [Module ℝ U] {i : Bilin U} (F : Frame g)
 @[simp]
 theorem map_symm_comp (F : Frame g) (e : g.IsometryEquiv h) :
     F.map (e.symm.toIsometry.comp e.toIsometry) = F := by
-  apply Frame.ext
-  exact e.toLinearEquiv.symm_apply_apply F.n
+  ext
+  simp only [map_n, LinearMap.BilinForm.Isometry.comp_apply,
+    LinearMap.BilinForm.IsometryEquiv.toIsometry_apply,
+    LinearMap.BilinForm.IsometryEquiv.symm_apply_apply]
 
 /-- Transport back along the original isometry recovers the target frame. -/
 @[simp]
 theorem map_comp_symm (F : Frame h) (e : g.IsometryEquiv h) :
     F.map (e.toIsometry.comp e.symm.toIsometry) = F := by
-  apply Frame.ext
-  exact e.toLinearEquiv.apply_symm_apply F.n
+  ext
+  simp only [map_n, LinearMap.BilinForm.Isometry.comp_apply,
+    LinearMap.BilinForm.IsometryEquiv.toIsometry_apply,
+    LinearMap.BilinForm.IsometryEquiv.apply_symm_apply]
 
 /-- Energy is unchanged when both the momentum and the frame are transported. -/
 @[simp]
@@ -83,8 +88,7 @@ theorem energy_map (F : Frame g) (e : g →bᵢ h) (p : V) :
 @[simp]
 theorem energy_map_apply (F : Frame g) (e : g.IsometryEquiv h) (q : W) :
     (F.map e.toIsometry).energy q = F.energy (e.symm q) := by
-  conv_lhs => rw [← e.toLinearEquiv.apply_symm_apply q]
-  exact F.energy_map e.toIsometry (e.symm q)
+  simpa only [e.toIsometry_apply, e.apply_symm_apply] using F.energy_map e.toIsometry (e.symm q)
 
 /-- The spatial projection transforms by the same isometry as the momentum. -/
 @[simp]
@@ -97,8 +101,8 @@ of the inverse momentum. -/
 @[simp]
 theorem spatialPart_map_apply (F : Frame g) (e : g.IsometryEquiv h) (q : W) :
     (F.map e.toIsometry).spatialPart q = e (F.spatialPart (e.symm q)) := by
-  conv_lhs => rw [← e.toLinearEquiv.apply_symm_apply q]
-  exact F.spatialPart_map e.toIsometry (e.symm q)
+  simpa only [e.toIsometry_apply, e.apply_symm_apply] using
+    F.spatialPart_map e.toIsometry (e.symm q)
 
 /-- The magnitude of the spatial momentum is unchanged under simultaneous transport. -/
 @[simp]
@@ -106,11 +110,25 @@ theorem spatialNorm_map (F : Frame g) (e : g →bᵢ h) (p : V) :
     (F.map e).spatialNorm (e p) = F.spatialNorm p := by
   simp only [spatialNorm_def, spatialPart_map, e.map_app]
 
+/-- The spatial magnitude in the transported frame is evaluated on the inverse momentum. -/
+@[simp]
+theorem spatialNorm_map_apply (F : Frame g) (e : g.IsometryEquiv h) (q : W) :
+    (F.map e.toIsometry).spatialNorm q = F.spatialNorm (e.symm q) := by
+  simpa only [e.toIsometry_apply, e.apply_symm_apply] using
+    F.spatialNorm_map e.toIsometry (e.symm q)
+
 /-- The cosine of the opening angle is unchanged under simultaneous transport. -/
 @[simp]
 theorem cosAngle_map (F : Frame g) (e : g →bᵢ h) (p q : V) :
     (F.map e).cosAngle (e p) (e q) = F.cosAngle p q := by
   simp only [cosAngle_def, spatialPart_map, spatialNorm_map, e.map_app]
+
+/-- The cosine in the transported frame is evaluated on the inverse images of both momenta. -/
+@[simp]
+theorem cosAngle_map_apply (F : Frame g) (e : g.IsometryEquiv h) (q q' : W) :
+    (F.map e.toIsometry).cosAngle q q' = F.cosAngle (e.symm q) (e.symm q') := by
+  simpa only [e.toIsometry_apply, e.apply_symm_apply] using
+    F.cosAngle_map e.toIsometry (e.symm q) (e.symm q')
 
 /-- The opening angle is unchanged under simultaneous transport. -/
 @[simp]
@@ -118,14 +136,22 @@ theorem angle_map (F : Frame g) (e : g →bᵢ h) (p q : V) :
     (F.map e).angle (e p) (e q) = F.angle p q := by
   simp only [angle_def, cosAngle_map]
 
+/-- The opening angle in the transported frame is evaluated on the inverse images of both
+momenta. -/
+@[simp]
+theorem angle_map_apply (F : Frame g) (e : g.IsometryEquiv h) (q q' : W) :
+    (F.map e.toIsometry).angle q q' = F.angle (e.symm q) (e.symm q') := by
+  simpa only [e.toIsometry_apply, e.apply_symm_apply] using
+    F.angle_map e.toIsometry (e.symm q) (e.symm q')
+
 /-- The total-energy observable in the transported frame agrees with transport by inverse
 image of the momenta. -/
 theorem transportObservable_energy_sum (F : Frame g) (e : g.IsometryEquiv h) :
     transportObservable e.toLinearEquiv (fun s => F.energy s.sum) =
       fun s => (F.map e.toIsometry).energy s.sum := by
   ext s
-  rw [transportObservable_apply, ← map_multiset_sum, energy_map_apply]
-  rfl
+  rw [transportObservable_apply, ← map_multiset_sum, energy_map_apply,
+    coe_bilinFormIsometryEquiv_symm_toLinearEquiv]
 
 /-- If the metric is right-separating (`g.SeparatingRight`), transporting the frame leaves
 its energy functional unchanged exactly when the isometry fixes the reference vector. -/

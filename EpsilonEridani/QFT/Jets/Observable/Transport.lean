@@ -58,8 +58,9 @@ theorem transportObservable_apply_map (e : V ≃ₗ[ℝ] W) (O : Multiset V → 
 theorem transportObservable_refl (O : Multiset V → X) :
     transportObservable (LinearEquiv.refl ℝ V) O = O := by
   ext s
-  rw [transportObservable_apply, LinearEquiv.refl_symm]
-  exact congrArg O (Multiset.map_id s)
+  have hrefl : (⇑(LinearEquiv.refl ℝ V)) = fun x => x :=
+    funext fun x => LinearEquiv.refl_apply x
+  simp only [transportObservable_apply, LinearEquiv.refl_symm, hrefl, Multiset.map_id']
 
 /-- Transport along successive changes of coordinates is transport along their composition. -/
 @[simp]
@@ -130,26 +131,26 @@ theorem isIRCSafe_transportObservable_iff_of_tendsto (e : V ≃ₗ[ℝ] W)
 
 variable [IsModuleTopology ℝ V] [IsModuleTopology ℝ W]
 
-private theorem tendsto_zero_of_isModuleTopology (f : V →ₗ[ℝ] W) :
-    Tendsto f (𝓝 0) (𝓝 0) := by
-  have : ContinuousAdd W := IsModuleTopology.toContinuousAdd ℝ W
-  simpa only [map_zero] using (IsModuleTopology.continuous_of_linearMap f).tendsto (0 : V)
-
 /-- Infrared safety is invariant under invertible linear changes of momentum coordinates
 in the real module topologies. -/
 @[simp]
 theorem isInfraredSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) :
-    IsInfraredSafe (transportObservable e O) ↔ IsInfraredSafe O :=
-  isInfraredSafe_transportObservable_iff_of_tendsto e O
-    (tendsto_zero_of_isModuleTopology e.toLinearMap)
-    (tendsto_zero_of_isModuleTopology e.symm.toLinearMap)
+    IsInfraredSafe (transportObservable e O) ↔ IsInfraredSafe O := by
+  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
+  have : ContinuousAdd W := IsModuleTopology.toContinuousAdd ℝ W
+  apply isInfraredSafe_transportObservable_iff_of_tendsto e O
+  · simpa only [map_zero, LinearEquiv.coe_coe] using
+      (IsModuleTopology.continuous_of_linearMap e.toLinearMap).tendsto (0 : V)
+  · simpa only [map_zero, LinearEquiv.coe_coe] using
+      (IsModuleTopology.continuous_of_linearMap e.symm.toLinearMap).tendsto (0 : W)
 
 /-- Transport preserves and reflects IRC safety in the real module topologies. -/
 @[simp]
 theorem isIRCSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) :
-    IsIRCSafe (transportObservable e O) ↔ IsIRCSafe O :=
-  isIRCSafe_transportObservable_iff_of_tendsto e O
-    (tendsto_zero_of_isModuleTopology e.toLinearMap)
-    (tendsto_zero_of_isModuleTopology e.symm.toLinearMap)
+    IsIRCSafe (transportObservable e O) ↔ IsIRCSafe O := by
+  have hIR := isInfraredSafe_transportObservable_iff e O
+  have hC := isCollinearSafe_transportObservable_iff e O
+  exact ⟨fun h => ⟨hC.mp h.collinear, hIR.mp h.infrared⟩,
+    fun h => ⟨hC.mpr h.collinear, hIR.mpr h.infrared⟩⟩
 
 end EpsilonEridani.QFT.Jets
