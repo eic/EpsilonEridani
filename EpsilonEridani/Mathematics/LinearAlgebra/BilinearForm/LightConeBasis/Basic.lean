@@ -380,6 +380,18 @@ theorem nMinus_rescale (c : Rˣ) : (L.rescale c).nMinus = (↑c⁻¹ : R) • L.
   (rfl)
 
 @[simp]
+theorem rescale_one : L.rescale 1 = L := by
+  ext <;> simp
+
+@[simp]
+theorem rescale_rescale (c d : Rˣ) : (L.rescale c).rescale d = L.rescale (c * d) := by
+  ext <;> simp [smul_smul, mul_comm]
+
+@[simp]
+theorem swap_rescale (c : Rˣ) : (L.rescale c).swap = L.swap.rescale c⁻¹ := by
+  ext <;> simp
+
+@[simp]
 theorem plus_rescale (c : Rˣ) : (L.rescale c).plus = (↑c⁻¹ : R) • L.plus := by
   ext v
   simp [plus_apply]
