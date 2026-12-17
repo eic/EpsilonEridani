@@ -174,6 +174,20 @@ lemma mellinDis_natCast_add_one_eq_ofReal (f : ℝ → ℝ) (n : ℕ) :
   rw [mellinDis_natCast_add_one]
   exact integral_ofReal
 
+/-- A function continuous on `[0, 1]` has an absolutely convergent Mellin transform at every
+natural index `n + 1`: there the weight is the bounded monomial `x ^ n`. -/
+lemma mellinDisConvergent_natCast_add_one_of_continuousOn {f : ℝ → ℝ}
+    (hf : ContinuousOn f (Set.Icc 0 1)) (n : ℕ) : MellinDisConvergent f ((n : ℂ) + 1) := by
+  have h : (fun x : ℝ => (x : ℂ) ^ (((n : ℂ) + 1) - 1) * (f x : ℂ))
+      = fun x : ℝ => ((x ^ n * f x : ℝ) : ℂ) := by
+    funext x
+    rw [add_sub_cancel_right, Complex.cpow_natCast]
+    push_cast
+    ring
+  rw [mellinDisConvergent_def, h]
+  exact (Complex.continuous_ofReal.comp_continuousOn ((continuousOn_pow n).mul hf)).integrableOn_Icc
+    |>.mono_set Set.Ioc_subset_Icc_self
+
 /-- **Bridge to the repository's integer moments.** `mellinMoment f n` is
 `∫_{[0,1]} x ^ n * f x dx`, so it is the Mellin transform at index `n + 1`, *not* at index `n`.
 Note that no assumption on the PDF is needed: the two domains `[0,1]` and `(0,1]` differ by a
