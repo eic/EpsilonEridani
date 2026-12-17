@@ -13,16 +13,16 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.Tensorial
 The Lorentz group acts on each index of a rank-two contravariant tensor. The component formula
 applies to arbitrary elements of `Vector d ⊗[ℝ] Vector d`, including electromagnetic field
 strengths at a point.
-
-The proof adapts the tensor induction in Physlib's
-`Electromagnetism.ElectromagneticPotential.toFieldStrength_eval_equivariant`.
 -/
 
 public section
 
 open Lorentz TensorProduct TensorSpecies Tensor Tensorial
 
-namespace EpsilonEridani
+namespace EpsilonEridani.LorentzGroup
+
+-- Adapted from the tensor induction in Physlib's
+-- Electromagnetism.ElectromagneticPotential.toFieldStrength_eval_equivariant.
 
 /-- Compute the transformed basis coefficients of an arbitrary rank-two contravariant tensor
 by applying the Lorentz matrix to each index. -/
@@ -42,4 +42,4 @@ theorem tensorProduct_repr_smul {d : ℕ} (Λ : LorentzGroup d)
   | add F G hF hG =>
     simp [smul_add, hF, hG, mul_add, Finset.sum_add_distrib]
 
-end EpsilonEridani
+end EpsilonEridani.LorentzGroup

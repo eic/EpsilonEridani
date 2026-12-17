@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import EpsilonEridani.Electromagnetism.Kinematics.Boosts
+public import EpsilonEridani.Electromagnetism.PointParticle.Coulomb.Basic
 public import Physlib.SpaceAndTime.SpaceTime.Boosts
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
@@ -33,49 +34,9 @@ public section
 noncomputable section
 
 open Lorentz LorentzGroup TensorProduct TensorSpecies Tensor Tensorial
+open scoped InnerProductSpace
 
 namespace EpsilonEridani.Electromagnetism
-
-private abbrev timeAxis : Lorentz.Vector 3 := Vector.basis (Sum.inl 0)
-
-private abbrev spatialPosition (x : SpaceTime) : Lorentz.Vector 3 :=
-  Vector.ofSpatialComponent x.spatialPart
-
-/-- The static Coulomb field strength in the Physlib convention `F⁰ⁱ = -Eᵢ` with `c = 1`.
-The Coulomb coefficient `q` includes the electrostatic constant. The field formula applies away
-from the origin, where the denominator is nonzero. -/
-def coulombFieldStrength (q : ℝ) (x : SpaceTime) : Lorentz.Vector 3 ⊗[ℝ] Lorentz.Vector 3 :=
-  (q / ‖x.space‖ ^ 3) • (spatialPosition x ⊗ₜ[ℝ] timeAxis - timeAxis ⊗ₜ[ℝ] spatialPosition x)
-
-/-- The coefficient of the static Coulomb field strength at spacetime indices `μ, ν`. -/
-theorem coulombFieldStrength_eval (q : ℝ) (x : SpaceTime) (μ ν : Fin 1 ⊕ Fin 3) :
-    toScalar {coulombFieldStrength q x | [μ] [ν]}ᵀ =
-      (q / ‖x.space‖ ^ 3) * (μ.elim (fun _ ↦ 0) (fun i ↦ x (Sum.inr i)) *
-        ν.elim (fun _ ↦ 1) (fun _ ↦ 0) - μ.elim (fun _ ↦ 1) (fun _ ↦ 0) *
-        ν.elim (fun _ ↦ 0) (fun i ↦ x (Sum.inr i))) := by
-  rw [Vector.toScalar_eval_eval_eq_tensorProduct_repr, coulombFieldStrength]
-  cases μ <;> cases ν <;>
-    simp [Module.Basis.tensorProduct_repr_tmul_apply, spatialPosition, timeAxis,
-      Vector.ofSpatialComponent, Finsupp.single_apply, Fin.eq_zero, eq_comm]
-
-/-- The static Coulomb field has no spatial-spatial field-strength components. -/
-theorem coulombFieldStrength_eval_inr_inr (q : ℝ) (x : SpaceTime) (i j : Fin 3) :
-    toScalar {coulombFieldStrength q x | [Sum.inr i] [Sum.inr j]}ᵀ = 0 := by
-  rw [coulombFieldStrength_eval]
-  simp
-
-/-- The static Coulomb field strength is antisymmetric in its spacetime indices. -/
-theorem coulombFieldStrength_eval_antisymm (q : ℝ) (x : SpaceTime) (μ ν : Fin 1 ⊕ Fin 3) :
-    toScalar {coulombFieldStrength q x | [μ] [ν]}ᵀ =
-      -toScalar {coulombFieldStrength q x | [ν] [μ]}ᵀ := by
-  rw [coulombFieldStrength_eval, coulombFieldStrength_eval]
-  ring
-
-/-- The space-time component of the rest tensor is the negative of its time-space component. -/
-theorem coulombFieldStrength_eval_inr_inl (q : ℝ) (x : SpaceTime) (i : Fin 3) :
-    toScalar {coulombFieldStrength q x | [Sum.inr i] [Sum.inl 0]}ᵀ =
-      -toScalar {coulombFieldStrength q x | [Sum.inl 0] [Sum.inr i]}ᵀ :=
-  coulombFieldStrength_eval_antisymm q x (Sum.inr i) (Sum.inl 0)
 
 /-- The field strength of a charge moving with signed speed `β` along spatial coordinate zero.
 The inverse of Physlib's boost with parameter `β` sends the rest time axis to the worldline. -/
@@ -160,6 +121,11 @@ theorem boostedCoulombMagneticField_apply (q : ℝ) {β : ℝ} (hβ : |β| < 1) 
       -toScalar {boostedCoulombFieldStrength q hβ x | [Sum.inr (i + 1)] [Sum.inr (i + 2)]}ᵀ := by
   rw [boostedCoulombMagneticField_def, FieldStrength.magneticField_apply]
 
+private abbrev timeAxis : Lorentz.Vector 3 := Vector.basis (Sum.inl 0)
+
+private abbrev spatialPosition (x : SpaceTime) : Lorentz.Vector 3 :=
+  Vector.ofSpatialComponent x.spatialPart
+
 private theorem inv_boost_timeAxis_apply {β : ℝ} (hβ : |β| < 1) (μ : Fin 1 ⊕ Fin 3) :
     ((boost (0 : Fin 3) β hβ)⁻¹ • timeAxis) μ =
       μ.elim (fun _ ↦ γ β) ![γ β * β, 0, 0] := by
@@ -190,7 +156,7 @@ theorem boostedCoulombFieldStrength_eval (q : ℝ) {β : ℝ} (hβ : |β| < 1)
       (q / coulombRestRadius β x ^ 3) * (w μ * u ν - u μ * w ν) := by
   dsimp only
   rw [Vector.toScalar_eval_eval_eq_tensorProduct_repr, boostedCoulombFieldStrength_def,
-    coulombFieldStrength, coulombRestRadius_eq_norm β hβ]
+    coulombFieldStrength_def, coulombRestRadius_eq_norm β hβ]
   simp [smul_comm, smul_sub, smul_prod, Module.Basis.tensorProduct_repr_tmul_apply,
     Vector.basis_repr_apply, inv_boost_timeAxis_apply, inv_boost_spatialPosition_apply]
   ring
@@ -231,5 +197,70 @@ theorem boostedCoulombMagneticField_eq (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x 
 theorem boostedCoulombMagneticField_zero_speed (q : ℝ) (x : SpaceTime) :
     boostedCoulombMagneticField q (β := 0) (by simp) x = 0 := by
   simp [boostedCoulombMagneticField_eq]
+
+/-- The transverse projection of the electric field, embedded in lab space with its beam-axis
+component set to zero. -/
+def boostedCoulombTransverseElectricField (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+    EuclideanSpace ℝ (Fin 3) :=
+  FieldStrength.transverseElectricField (boostedCoulombFieldStrength q hβ x)
+
+/-- In beam coordinates, the transverse field keeps exactly the last two electric components. -/
+@[simp]
+theorem boostedCoulombTransverseElectricField_def (q : ℝ) {β : ℝ} (hβ : |β| < 1)
+    (x : SpaceTime) :
+    boostedCoulombTransverseElectricField q hβ x =
+      WithLp.toLp 2 ![0, boostedCoulombElectricField q hβ x 1,
+        boostedCoulombElectricField q hβ x 2] := by
+  rw [boostedCoulombTransverseElectricField, FieldStrength.transverseElectricField_eq,
+    boostedCoulombElectricField_def]
+
+/-- The transverse electric field points radially in the transverse plane and is scaled
+by the inverse cube of the rest-frame distance. -/
+theorem boostedCoulombTransverseElectricField_eq (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+    boostedCoulombTransverseElectricField q hβ x = (q * γ β / coulombRestRadius β x ^ 3) •
+      WithLp.toLp 2 ![0, x (Sum.inr 1), x (Sum.inr 2)] := by
+  rw [boostedCoulombTransverseElectricField_def, boostedCoulombElectricField_eq]
+  ext i
+  fin_cases i <;> simp [PiLp.smul_apply]
+
+/-- The transverse electric field and the magnetic field are exactly orthogonal. -/
+theorem inner_boostedCoulombTransverseElectricField_boostedCoulombMagneticField (q : ℝ) {β : ℝ}
+    (hβ : |β| < 1) (x : SpaceTime) :
+    ⟪boostedCoulombTransverseElectricField q hβ x, boostedCoulombMagneticField q hβ x⟫_ℝ = 0 := by
+  rw [boostedCoulombTransverseElectricField, boostedCoulombMagneticField_def,
+    boostedCoulombFieldStrength_def]
+  exact FieldStrength.inner_transverseElectricField_magneticField_inv_x_boost hβ _
+    (coulombFieldStrength_eval_inr_inr q _) (coulombFieldStrength_eval_inr_inl q _)
+
+/-- The magnetic field magnitude is `|β|` times that of the transverse electric field. -/
+theorem norm_boostedCoulombMagneticField_eq (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+    ‖boostedCoulombMagneticField q hβ x‖ =
+      |β| * ‖boostedCoulombTransverseElectricField q hβ x‖ := by
+  rw [boostedCoulombTransverseElectricField, boostedCoulombMagneticField_def,
+    boostedCoulombFieldStrength_def]
+  exact FieldStrength.norm_magneticField_inv_x_boost_eq hβ _
+    (coulombFieldStrength_eval_inr_inr q _) (coulombFieldStrength_eval_inr_inl q _)
+
+/-- The magnitude mismatch is the transverse electric magnitude divided by
+`γ² (1 + |β|)`. -/
+theorem norm_boostedCoulombTransverseElectricField_sub_norm_boostedCoulombMagneticField (q : ℝ)
+    {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+    ‖boostedCoulombTransverseElectricField q hβ x‖ - ‖boostedCoulombMagneticField q hβ x‖ =
+      ‖boostedCoulombTransverseElectricField q hβ x‖ / γ β ^ 2 / (1 + |β|) := by
+  rw [boostedCoulombTransverseElectricField, boostedCoulombMagneticField_def,
+    boostedCoulombFieldStrength_def]
+  exact FieldStrength.norm_transverseElectricField_sub_norm_magneticField_inv_x_boost hβ _
+    (coulombFieldStrength_eval_inr_inr q _) (coulombFieldStrength_eval_inr_inl q _)
+
+/-- Relative to the transverse electric field magnitude, the difference between the electric and
+magnetic magnitudes is at most `1 / γ²`. This form also holds at points where both fields vanish. -/
+theorem norm_boostedCoulombTransverseElectricField_sub_norm_boostedCoulombMagneticField_le (q : ℝ)
+    {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+    ‖boostedCoulombTransverseElectricField q hβ x‖ - ‖boostedCoulombMagneticField q hβ x‖ ≤
+      ‖boostedCoulombTransverseElectricField q hβ x‖ / γ β ^ 2 := by
+  rw [boostedCoulombTransverseElectricField, boostedCoulombMagneticField_def,
+    boostedCoulombFieldStrength_def]
+  exact FieldStrength.norm_transverseElectricField_sub_norm_magneticField_inv_x_boost_le hβ _
+    (coulombFieldStrength_eval_inr_inr q _) (coulombFieldStrength_eval_inr_inl q _)
 
 end EpsilonEridani.Electromagnetism

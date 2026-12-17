@@ -16,8 +16,9 @@ An inverse boost along spatial coordinate zero induces a magnetic field perpendi
 the transverse electric field, with magnitude `|β|` times its magnitude. These are pointwise
 statements about the tensor in units with light speed one, so they also apply to fields
 with singular sources. For the differentiable-potential formulation, see Physlib's
-`ElectromagneticPotential.magneticFieldMatrix_x_boost_of_rest_zero`. The tensor component
-calculation uses `EpsilonEridani.tensorProduct_repr_smul`.
+`ElectromagneticPotential.magneticFieldMatrix_x_boost_of_rest_zero`. These identities give
+the magnetic field and its magnitude directly in terms of the transformed transverse electric
+field.
 -/
 
 public section
@@ -53,7 +54,7 @@ theorem magneticField_inv_x_boost_eq :
   simp only [Vector.toScalar_eval_eval_eq_tensorProduct_repr] at hF hskew
   fin_cases i <;>
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      boost_inverse, tensorProduct_repr_smul] <;>
+      boost_inverse, EpsilonEridani.LorentzGroup.tensorProduct_repr_smul] <;>
     simp (disch := decide) [Fintype.sum_sum_type, Fin.sum_univ_three, boost_inr_other_inl_0,
       boost_inr_self_inr_other, boost_inr_other_inr, hF, hskew] <;> ring
 
