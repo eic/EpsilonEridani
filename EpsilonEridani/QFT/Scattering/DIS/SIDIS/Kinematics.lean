@@ -5,8 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.RestFrame
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
@@ -40,30 +39,12 @@ local notation "V" => Lorentz.Vector 3
 local notation "E²" => EuclideanSpace ℝ (Fin 2)
 local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3))
 
-/-- The SIDIS energy fraction `z_h = (P · P_h) / (P · q)` of the observed hadron `pPrime`. -/
-def hadronEnergyFraction (K : DisKinematics V) : ℝ := ⟪K.p, K.pPrime⟫ₘ / ⟪K.p, K.q⟫ₘ
-
-/-- The invariant expression for the SIDIS hadron energy fraction. -/
-lemma hadronEnergyFraction_def (K : DisKinematics V) :
-    K.hadronEnergyFraction = ⟪K.p, K.pPrime⟫ₘ / ⟪K.p, K.q⟫ₘ := (rfl)
-
 /-- In the target rest frame, `z_h` is the hadron energy divided by the photon energy. -/
 lemma hadronEnergyFraction_eq_timeComponent_div (K : DisKinematics V)
     (hp : K.p.spatialPart = 0) (hM : K.p.timeComponent ≠ 0) :
-    K.hadronEnergyFraction = K.pPrime.timeComponent / K.q.timeComponent := by
-  simp only [hadronEnergyFraction_def, minkowskiProduct_eq_timeComponent_spatialPart,
-    hp, inner_zero_left, sub_zero, mul_div_mul_left _ _ hM]
-
-/-- At fixed Bjorken `x` and virtuality `Q²`, the photon energy in the target rest frame
-is `ν = Q² / (2 M x)`. -/
-lemma timeComponent_q_eq (K : DisKinematics V) (hp : K.p.spatialPart = 0)
-    (hM : K.p.timeComponent ≠ 0) (hx : K.xBj η ≠ 0) :
-    K.q.timeComponent = K.Q2 η / (2 * K.p.timeComponent * K.xBj η) := by
-  have h := K.two_xBj_mul_pq η (K.pq_ne_zero_of_xBj_ne_zero η hx)
-  rw [ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_eq_timeComponent_spatialPart,
-    hp, inner_zero_left, sub_zero] at h
-  apply (eq_div_iff (mul_ne_zero (mul_ne_zero two_ne_zero hM) hx)).2
-  linear_combination h
+    K.hadronEnergyFraction η = K.pPrime.timeComponent / K.q.timeComponent := by
+  simp only [hadronEnergyFraction_def, ContinuousLinearMap.toBilinForm_apply,
+    minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero _ _ hp, mul_div_mul_left _ _ hM]
 
 /-- At a positive energy transfer in the target rest frame, the observed hadron and recoil
 mass thresholds bound the SIDIS fraction from below and above, respectively. -/
@@ -73,7 +54,7 @@ theorem hadronEnergyFraction_mem_Icc (K : DisKinematics V)
     (hH : mH ^ 2 ≤ ⟪K.pPrime, K.pPrime⟫ₘ) (hE : 0 ≤ K.pPrime.timeComponent)
     (hX : mX ^ 2 ≤ ⟪K.p + K.q - K.pPrime, K.p + K.q - K.pPrime⟫ₘ)
     (hEX : 0 ≤ (K.p + K.q - K.pPrime).timeComponent) :
-    K.hadronEnergyFraction ∈
+    K.hadronEnergyFraction η ∈
       Set.Icc (mH / K.q.timeComponent)
         (1 + (K.p.timeComponent - mX) / K.q.timeComponent) := by
   rw [hadronEnergyFraction_eq_timeComponent_div K hp hM, Set.mem_Icc]
@@ -85,19 +66,6 @@ theorem hadronEnergyFraction_mem_Icc (K : DisKinematics V)
   simp only [apply_sub, apply_add] at hRecoil
   linarith
 
-/-- For a photon directed along the positive third axis, its longitudinal momentum has magnitude
-`√(ν² + Q²)`, where `ν` is its energy. -/
-lemma longitudinalMomentum_q_eq (K : DisKinematics V) (hq : K.q.transversePart = 0)
-    (hqz : 0 ≤ K.q (Sum.inr 2)) :
-    K.q (Sum.inr 2) = √(K.q.timeComponent ^ 2 + K.Q2 η) := by
-  calc
-    K.q (Sum.inr 2) = √((K.q (Sum.inr 2)) ^ 2) := (Real.sqrt_sq hqz).symm
-    _ = √(K.q.timeComponent ^ 2 + K.Q2 η) := by
-      congr 1
-      rw [K.Q2_def, ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_self_eq_lightFront, hq]
-      simp only [norm_zero, zero_pow two_ne_zero, sub_zero]
-      linear_combination 2 * plusComponent_mul_minusComponent K.q
-
 private lemma recoil_square (K : DisKinematics V) (hp : K.p.spatialPart = 0)
     (hq : K.q.transversePart = 0) (pH : V) :
     ⟪K.p + K.q - pH, K.p + K.q - pH⟫ₘ =
@@ -107,16 +75,14 @@ private lemma recoil_square (K : DisKinematics V) (hp : K.p.spatialPart = 0)
       (K.p.timeComponent + K.q.timeComponent) * pH.timeComponent -
         K.q (Sum.inr 2) * pH (Sum.inr 2) := by
     simp only [map_add, _root_.add_apply,
-      minkowskiProduct_eq_timeComponent_spatialPart K.p, minkowskiProduct_eq_lightFront K.q,
-      hp, inner_zero_left, sub_zero, hq, plusComponent_def, minusComponent_def]
-    field_simp
-    rw [Real.sq_sqrt zero_le_two]
+      minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero _ _ hp,
+      minkowskiProduct_eq_timeComponent_inr_two_transversePart K.q, hq, inner_zero_left, sub_zero]
     ring
   rw [minkowskiProduct_sub_self, DisKinematics.W2, ContinuousLinearMap.toBilinForm_apply, hprod]
   ring
 
 /-- The exact transverse phase space at fixed `z_h` for an observed hadron of mass `mH`
-and a recoil with invariant mass at least `mX ≥ 0`. The target is at rest and the photon
+and a squared recoil-mass threshold `mX²`. The target is at rest and the photon
 points along the positive third axis. Write `E = z_h ν` and `W² = (P + q)²`. The recoil
 threshold requires a longitudinal hadron momentum of at least
 `(mX² - W² - mH² + 2 (M + ν) E) / (2 q³)`. Only its positive part reduces the maximum
@@ -128,7 +94,7 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
     let E := z * K.q.timeComponent
     let T := K.p.timeComponent + K.q.timeComponent
     let L := (mX ^ 2 - K.W2 η - mH ^ 2 + 2 * T * E) / (2 * K.q (Sum.inr 2))
-    (∃ pH : V, ({ K with pPrime := pH } : DisKinematics V).hadronEnergyFraction = z ∧
+    (∃ pH : V, ({ K with pPrime := pH } : DisKinematics V).hadronEnergyFraction η = z ∧
       pH.transversePart = PhT ∧ 0 ≤ pH.timeComponent ∧ ⟪pH, pH⟫ₘ = mH ^ 2 ∧
       0 ≤ (K.p + K.q - pH).timeComponent ∧
       mX ^ 2 ≤ ⟪K.p + K.q - pH, K.p + K.q - pH⟫ₘ) ↔
@@ -138,7 +104,7 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
   set T := K.p.timeComponent + K.q.timeComponent
   set L := (mX ^ 2 - K.W2 η - mH ^ 2 + 2 * T * E) / (2 * K.q (Sum.inr 2))
   have henergy (pH : V) :
-      ({ K with pPrime := pH } : DisKinematics V).hadronEnergyFraction = z ↔
+      ({ K with pPrime := pH } : DisKinematics V).hadronEnergyFraction η = z ↔
         pH.timeComponent = E := by
     rw [hadronEnergyFraction_eq_timeComponent_div { K with pPrime := pH } hp hM, div_eq_iff hν]
   have hlong (pH : V) (hE : pH.timeComponent = E) (hm : ⟪pH, pH⟫ₘ = mH ^ 2) :
@@ -146,15 +112,10 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
     rw [recoil_square K hp hq pH, hm, hE, div_le_iff₀ (by positivity : 0 < 2 * K.q (Sum.inr 2))]
     dsimp only [T]
     constructor <;> intro h <;> linarith
-  have hsquare (pH : V) :
-      ⟪pH, pH⟫ₘ =
-        pH.timeComponent ^ 2 - pH (Sum.inr 2) ^ 2 - ‖pH.transversePart‖ ^ 2 := by
-    rw [minkowskiProduct_self_eq_lightFront]
-    linear_combination 2 * plusComponent_mul_minusComponent pH
   constructor
   · rintro ⟨pH, hz, hT, hE, hm, hEX, hX⟩
     have hz' := (henergy pH).mp hz
-    have hm' := hsquare pH
+    have hm' := minkowskiProduct_self_eq_timeComponent_sq_sub pH
     rw [hz', hT, hm] at hm'
     have hL : L ≤ pH (Sum.inr 2) := (hlong pH hz' hm).mp hX
     -- The recoil condition bounds the signed momentum, and the shell uses its magnitude.
@@ -168,14 +129,12 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
     have hℓ : ℓ ^ 2 = E ^ 2 - mH ^ 2 - ‖PhT‖ ^ 2 :=
       Real.sq_sqrt (by nlinarith [sq_nonneg (max 0 L)])
     let pH := ofLightFront ((E + ℓ) / √2) ((E - ℓ) / √2) PhT
-    have hp0 : pH.timeComponent = E := by
-      rw [timeComponent, ofLightFront_inl, ← add_div, div_div, Real.mul_self_sqrt zero_le_two]
-      ring
-    have hp3 : pH (Sum.inr 2) = ℓ := by
-      rw [ofLightFront_inr_two, ← sub_div, div_div, Real.mul_self_sqrt zero_le_two]
-      ring
+    have hp0 : pH.timeComponent = E := timeComponent_ofLightFront_add_sub E ℓ PhT
+    have hp3 : pH (Sum.inr 2) = ℓ := ofLightFront_add_sub_inr_two E ℓ PhT
     have hpT : pH.transversePart = PhT := transversePart_ofLightFront _ _ _
-    have hm : ⟪pH, pH⟫ₘ = mH ^ 2 := by rw [hsquare, hp0, hp3, hpT, hℓ]; ring
+    have hm : ⟪pH, pH⟫ₘ = mH ^ 2 := by
+      rw [minkowskiProduct_self_eq_timeComponent_sq_sub, hp0, hp3, hpT, hℓ]
+      ring
     refine ⟨pH, (henergy pH).2 hp0, hpT, hp0 ▸ hE, hm, ?_, (hlong pH hp0 hm).2 ?_⟩
     · simpa only [apply_sub, apply_add, hp0, T, sub_nonneg] using hEX
     · rw [hp3]

@@ -282,6 +282,16 @@ lemma ofLightFront_inr_one (a b : ℝ) (kT : E²) : ofLightFront a b kT (Sum.inr
 lemma ofLightFront_inr_two (a b : ℝ) (kT : E²) :
     ofLightFront a b kT (Sum.inr 2) = (a - b) / √2 := (rfl)
 
+/-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `t`. -/
+lemma timeComponent_ofLightFront_add_sub (t z : ℝ) (kT : E²) :
+    (ofLightFront ((t + z) / √2) ((t - z) / √2) kT).timeComponent = t := by
+  rw [timeComponent, ofLightFront_inl, add_div_sqrt_two_add_sub_div_sqrt_two]
+
+/-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `z`. -/
+lemma ofLightFront_add_sub_inr_two (t z : ℝ) (kT : E²) :
+    ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inr 2) = z := by
+  rw [ofLightFront_inr_two, add_div_sqrt_two_sub_sub_div_sqrt_two]
+
 /-! ### Light-front components as coordinates -/
 
 @[simp]
@@ -300,6 +310,21 @@ lemma transversePart_ofLightFront (a b : ℝ) (kT : E²) :
     transversePart (ofLightFront a b kT) = kT := by
   ext i
   fin_cases i <;> simp
+
+/-- The Minkowski product split into time, longitudinal and transverse contributions. -/
+lemma minkowskiProduct_eq_timeComponent_inr_two_transversePart (p q : Lorentz.Vector 3) :
+    ⟪p, q⟫ₘ = p.timeComponent * q.timeComponent - p (Sum.inr 2) * q (Sum.inr 2) -
+      inner ℝ p.transversePart q.transversePart := by
+  simp only [minkowskiProduct_eq_timeComponent_spatialPart, EuclideanSpace.real_inner_eq_sum,
+    Fin.sum_univ_three, Fin.sum_univ_two, transversePart_apply_zero, transversePart_apply_one]
+  ring
+
+/-- The Minkowski square is the time component squared minus the squared longitudinal and
+transverse momenta. -/
+lemma minkowskiProduct_self_eq_timeComponent_sq_sub (p : Lorentz.Vector 3) :
+    ⟪p, p⟫ₘ = p.timeComponent ^ 2 - p (Sum.inr 2) ^ 2 - ‖p.transversePart‖ ^ 2 := by
+  rw [minkowskiProduct_eq_timeComponent_inr_two_transversePart, real_inner_self_eq_norm_sq,
+    pow_two p.timeComponent, pow_two (p (Sum.inr 2))]
 
 end LightFront
 end EpsilonEridani
