@@ -147,14 +147,17 @@ def negativeFraction : ℝ := (∑ i, (w i)⁻) / ∑ i, |w i|
 /-- `negativeFraction w` unfolds to `(∑ w⁻) / ∑ |w|`. -/
 theorem negativeFraction_def : negativeFraction w = (∑ i, (w i)⁻) / ∑ i, |w i| := (rfl)
 
+/-- The negative weight is at most the total absolute weight. -/
+private lemma sum_negPart_le_sum_abs : ∑ i, (w i)⁻ ≤ ∑ i, |w i| :=
+  sum_le_sum fun i _ => negPart_le_abs (w i)
+
 /-- The negative fraction is non-negative. -/
 theorem negativeFraction_nonneg : 0 ≤ negativeFraction w :=
   div_nonneg (sum_nonneg fun _ _ => negPart_nonneg _) (sum_nonneg fun _ _ => abs_nonneg _)
 
 /-- The negative fraction is at most one. -/
 theorem negativeFraction_le_one : negativeFraction w ≤ 1 :=
-  div_le_one_of_le₀ (sum_le_sum fun i _ => negPart_le_abs (w i))
-    (sum_nonneg fun _ _ => abs_nonneg _)
+  div_le_one_of_le₀ (sum_negPart_le_sum_abs w) (sum_nonneg fun _ _ => abs_nonneg _)
 
 /-- The negative fraction vanishes exactly when no weight is negative. -/
 @[simp]
@@ -181,8 +184,7 @@ theorem sum_eq_one_sub_two_mul_negativeFraction_mul_sum_abs :
     ∑ i, w i = (1 - 2 * negativeFraction w) * ∑ i, |w i| := by
   -- If the total absolute weight vanishes, so does the absolute weight of the negative ones.
   have h0 (h : ∑ i, |w i| = 0) : ∑ i, (w i)⁻ = 0 :=
-    le_antisymm (h ▸ sum_le_sum fun i _ => negPart_le_abs (w i))
-      (sum_nonneg fun _ _ => negPart_nonneg _)
+    le_antisymm (h ▸ sum_negPart_le_sum_abs w) (sum_nonneg fun _ _ => negPart_nonneg _)
   rw [negativeFraction_def, ← sub_mul_eq_one_sub_mul_div_mul_of_imp 2 h0, mul_sum,
     ← sum_sub_distrib]
   -- Each weight is its magnitude less twice its negative part.
@@ -199,11 +201,7 @@ theorem negativeFraction_of_abs_eq {c : ℝ} (hw : ∀ i, |w i| = c) :
       filter_eq_empty_iff.2 fun i _ => by simp [abs_eq_zero.1 (hw i)]
     simp [negativeFraction_def, hw, h0]
   -- A negative weight has negative part `c`, a non-negative one `0`.
-  have hneg (i : ι) : (w i)⁻ = if w i < 0 then c else 0 := by
-    rw [negPart_eq_ite_lt, ← hw i]
-    split_ifs with h
-    exacts [(abs_of_neg h).symm, rfl]
-  simp [negativeFraction_def, hneg, hw, ← sum_filter, mul_div_mul_right _ _ hc]
+  simp [negativeFraction_def, negPart_eq_ite_lt_abs, hw, ← sum_filter, mul_div_mul_right _ _ hc]
 
 /-! ### The price of negative weights -/
 
@@ -371,6 +369,12 @@ def negativeMassFraction (W : Measure ℝ) : ℝ := (∫ x, x⁻ ∂W) / ∫ x, 
 theorem negativeMassFraction_def (W : Measure ℝ) :
     negativeMassFraction W = (∫ x, x⁻ ∂W) / ∫ x, |x| ∂W := (rfl)
 
+/-- The negative mass of a law with a first moment is at most its total magnitude. -/
+private lemma integral_negPart_le_integral_abs {W : Measure ℝ} (h : Integrable (|·|) W) :
+    ∫ x, x⁻ ∂W ≤ ∫ x, |x| ∂W :=
+  integral_mono_of_nonneg (.of_forall fun x => negPart_nonneg x) h
+    (.of_forall fun x => negPart_le_abs x)
+
 /-- The negative mass fraction is non-negative. -/
 theorem negativeMassFraction_nonneg (W : Measure ℝ) : 0 ≤ negativeMassFraction W :=
   div_nonneg (integral_nonneg fun x => negPart_nonneg x) (integral_nonneg fun x => abs_nonneg x)
@@ -378,8 +382,8 @@ theorem negativeMassFraction_nonneg (W : Measure ℝ) : 0 ≤ negativeMassFracti
 /-- The negative mass fraction is at most one. -/
 theorem negativeMassFraction_le_one (W : Measure ℝ) : negativeMassFraction W ≤ 1 := by
   by_cases h : Integrable (fun x : ℝ => |x|) W
-  · exact div_le_one_of_le₀ (integral_mono_of_nonneg (.of_forall fun x => negPart_nonneg x) h
-      (.of_forall fun x => negPart_le_abs x)) (integral_nonneg fun x => abs_nonneg x)
+  · exact div_le_one_of_le₀ (integral_negPart_le_integral_abs h)
+      (integral_nonneg fun x => abs_nonneg x)
   · -- Without a first moment, `∫ |x| = 0` and the fraction is `0`.
     rw [negativeMassFraction_def, integral_undef h, div_zero]
     exact zero_le_one
@@ -420,9 +424,7 @@ theorem negativeMassFraction_of_abs_eq {W : Measure ℝ} [IsProbabilityMeasure W
     simp [negativeMassFraction_def, integral_congr_ae hW, measureReal_def, h0]
   -- A negative weight has negative part `c`, a non-negative one `0`.
   have hneg : (fun x : ℝ => x⁻) =ᵐ[W] (Set.Iio 0).indicator fun _ => c := hW.mono fun x hx => by
-    simp only [negPart_eq_ite_lt, Set.indicator_apply, Set.mem_Iio, ← hx]
-    split_ifs with h
-    exacts [(abs_of_neg h).symm, rfl]
+    simp only [negPart_eq_ite_lt_abs, Set.indicator_apply, Set.mem_Iio, hx]
   simp [negativeMassFraction_def, integral_congr_ae hneg, integral_congr_ae hW,
     integral_indicator_const _ measurableSet_Iio, hc]
 
@@ -433,8 +435,8 @@ theorem integral_eq_one_sub_two_mul_negativeMassFraction_mul_integral_abs (W : M
   by_cases hint : Integrable (fun x : ℝ => x) W
   · -- If the total magnitude vanishes, so does the negative mass.
     have h0 (h : ∫ x, |x| ∂W = 0) : ∫ x, x⁻ ∂W = 0 :=
-      le_antisymm (h ▸ integral_mono_of_nonneg (.of_forall fun x => negPart_nonneg x) hint.abs
-        (.of_forall fun x => negPart_le_abs x)) (integral_nonneg fun x => negPart_nonneg x)
+      le_antisymm (h ▸ integral_negPart_le_integral_abs hint.abs)
+        (integral_nonneg fun x => negPart_nonneg x)
     rw [negativeMassFraction_def, ← sub_mul_eq_one_sub_mul_div_mul_of_imp 2 h0]
     linarith [integral_abs_eq_two_mul_integral_negPart_add_integral hint]
   · -- Without a first moment, the mean and the mean magnitude both vanish.
