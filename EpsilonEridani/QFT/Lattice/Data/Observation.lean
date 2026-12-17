@@ -56,6 +56,14 @@ structure EuclideanObservationParameters (d : ℕ) (Scheme Dirac Color : Type*) 
   /-- The color structure label. -/
   color : Color
 
+private theorem EuclideanObservationParameters.eq_of_with_latticeSpacing_eq
+    {d : ℕ} {Scheme Dirac Color : Type*} {p q : EuclideanObservationParameters d Scheme Dirac Color}
+    {a : ℝ≥0} (h : { p with latticeSpacing := a } = { q with latticeSpacing := a })
+    (hs : p.latticeSpacing = q.latticeSpacing) : p = q := by
+  cases p
+  cases q
+  simp_all
+
 /-- The real central value of a renormalized matrix element with its parameters and operator
 labels. -/
 @[ext]
@@ -181,18 +189,58 @@ positive side, the parameters in each row of `F a` are the parameters of the cor
 limit row with its spacing set to `a` (viewed as a nonnegative real). The central values and
 covariance converge. -/
 structure HasContinuumLimit
-    (F : ℝ → EuclideanObservationDataset ι d Scheme Dirac Color (Set.Ioi 0))
+    (F : ℝ → EuclideanObservationDataset ι d Scheme Dirac Color spacings)
     (D : EuclideanObservationDataset ι d Scheme Dirac Color {0}) : Prop where
   /-- Each row's parameters vary only through the spacing in a right neighborhood of zero. -/
   eventually_parameters_eq : ∀ᶠ a : ℝ in 𝓝[>] 0,
     ∀ i, (F a).parameters i = { D.parameters i with latticeSpacing := a.toNNReal }
   /-- The limit of the numerical data, including the covariance. -/
-  toEuclideanDataset :
+  hasContinuumLimit_toEuclideanDataset :
     EuclideanDataset.HasContinuumLimit (fun a => (F a).toEuclideanDataset) D.toEuclideanDataset
+
+section ofTendsto
+
+variable (F : ℝ → EuclideanObservationDataset ι d Scheme Dirac Color spacings)
+  (p : ι → EuclideanObservationParameters d Scheme Dirac Color) (v : ι → ℝ)
+  {C : Matrix ι ι ℝ} (hC : Tendsto (fun a => (F a).covariance) (𝓝[>] 0) (𝓝 C))
+
+/-- The continuum dataset with parameters `p` at zero spacing, central values `v`, and
+covariance the limit of the covariances of `F a` as `a → 0⁺`.
+`EuclideanDataset.ofTendsto` supplies positive semidefiniteness of the limit covariance. -/
+def ofTendsto : EuclideanObservationDataset ι d Scheme Dirac Color {0} where
+  toEuclideanDataset := EuclideanDataset.ofTendsto v (.of_forall fun a =>
+    (F a).posSemidef_covariance) hC
+  parameters i := { p i with latticeSpacing := 0 }
+  latticeSpacing_mem _ := Set.mem_singleton _
+
+@[simp]
+theorem ofTendsto_parameters :
+    (ofTendsto F p v hC).parameters = fun i => { p i with latticeSpacing := 0 } :=
+  (rfl)
+
+@[simp]
+theorem ofTendsto_value : (ofTendsto F p v hC).value = v :=
+  EuclideanDataset.ofTendsto_value v (.of_forall fun a => (F a).posSemidef_covariance) hC
+
+@[simp]
+theorem ofTendsto_covariance : (ofTendsto F p v hC).covariance = C :=
+  EuclideanDataset.ofTendsto_covariance v (.of_forall fun a => (F a).posSemidef_covariance) hC
+
+variable {F p v} in
+/-- If the row parameters vary only through spacing near zero and the central values and
+covariance converge, `ofTendsto` is the fixed-parameter continuum limit. -/
+theorem hasContinuumLimit_ofTendsto
+    (hp : ∀ᶠ a : ℝ in 𝓝[>] 0, ∀ i, (F a).parameters i = { p i with latticeSpacing := a.toNNReal })
+    (hv : Tendsto (fun a => (F a).value) (𝓝[>] 0) (𝓝 v)) :
+    HasContinuumLimit F (ofTendsto F p v hC) where
+  eventually_parameters_eq := hp
+  hasContinuumLimit_toEuclideanDataset := EuclideanDataset.hasContinuumLimit_ofTendsto hv hC
+
+end ofTendsto
 
 namespace HasContinuumLimit
 
-variable {F : ℝ → EuclideanObservationDataset ι d Scheme Dirac Color (Set.Ioi 0)}
+variable {F : ℝ → EuclideanObservationDataset ι d Scheme Dirac Color spacings}
   {D D' : EuclideanObservationDataset ι d Scheme Dirac Color {0}}
 
 /-- Reindexing the observations commutes with the fixed-parameter continuum limit. -/
@@ -201,23 +249,18 @@ theorem comp (h : HasContinuumLimit F D) (e : κ → ι) :
   eventually_parameters_eq := by
     filter_upwards [h.eventually_parameters_eq] with a ha k
     simpa using ha (e k)
-  toEuclideanDataset := by simpa using h.toEuclideanDataset.comp e
+  hasContinuumLimit_toEuclideanDataset := by
+    simpa using h.hasContinuumLimit_toEuclideanDataset.comp e
 
 /-- The limit is unique as a dataset with parameters. -/
 theorem unique (h : HasContinuumLimit F D) (h' : HasContinuumLimit F D') : D = D' := by
-  apply EuclideanObservationDataset.ext (h.toEuclideanDataset.unique h'.toEuclideanDataset)
+  apply EuclideanObservationDataset.ext
+    (h.hasContinuumLimit_toEuclideanDataset.unique h'.hasContinuumLimit_toEuclideanDataset)
   obtain ⟨a, ha, ha'⟩ := (h.eventually_parameters_eq.and h'.eventually_parameters_eq).exists
   funext i
-  have hp := congrArg (fun p : EuclideanObservationParameters d Scheme Dirac Color =>
-    { p with latticeSpacing := 0 }) ((ha i).symm.trans (ha' i))
-  have hD : (D.parameters i).latticeSpacing = 0 := D.latticeSpacing_mem i
-  have hD' : (D'.parameters i).latticeSpacing = 0 := D'.latticeSpacing_mem i
-  calc
-    D.parameters i = { D.parameters i with latticeSpacing := 0 } :=
-      congrArg (fun a => { D.parameters i with latticeSpacing := a }) hD
-    _ = { D'.parameters i with latticeSpacing := 0 } := hp
-    _ = D'.parameters i :=
-      congrArg (fun a => { D'.parameters i with latticeSpacing := a }) hD'.symm
+  exact EuclideanObservationParameters.eq_of_with_latticeSpacing_eq ((ha i).symm.trans (ha' i))
+    ((Set.mem_singleton_iff.mp (D.latticeSpacing_mem i)).trans
+      (Set.mem_singleton_iff.mp (D'.latticeSpacing_mem i)).symm)
 
 end HasContinuumLimit
 end EuclideanObservationDataset
