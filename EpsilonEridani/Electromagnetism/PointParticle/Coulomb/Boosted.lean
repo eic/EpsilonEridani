@@ -66,6 +66,7 @@ theorem coulombRestRadius_nonneg (β : ℝ) (x : SpaceTime) : 0 ≤ coulombRestR
   Real.sqrt_nonneg _
 
 /-- The rest-frame radius vanishes exactly on the moving charge's worldline. -/
+@[simp]
 theorem coulombRestRadius_eq_zero_iff {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     coulombRestRadius β x = 0 ↔
       x (Sum.inr 0) = β * x (Sum.inl 0) ∧ x (Sum.inr 1) = 0 ∧ x (Sum.inr 2) = 0 := by

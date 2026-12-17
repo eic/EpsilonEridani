@@ -53,7 +53,9 @@ theorem coulombFieldStrength_eval (q : ℝ) (x : SpaceTime) (μ ν : Fin 1 ⊕ F
     simp [Module.Basis.tensorProduct_repr_tmul_apply, Vector.ofSpatialComponent,
       Finsupp.single_apply, Fin.eq_zero, eq_comm]
 
+-- Apply the component rules before `Fin.succAbove_zero` simplifies the implicit tensor indices.
 /-- The static Coulomb field has no spatial-spatial field-strength components. -/
+@[simp↓]
 theorem coulombFieldStrength_eval_inr_inr (q : ℝ) (x : SpaceTime) (i j : Fin 3) :
     toScalar {coulombFieldStrength q x | [Sum.inr i] [Sum.inr j]}ᵀ = 0 := by
   rw [coulombFieldStrength_eval]
@@ -67,6 +69,7 @@ theorem coulombFieldStrength_eval_antisymm (q : ℝ) (x : SpaceTime) (μ ν : Fi
   ring
 
 /-- The space-time component of the rest tensor is the negative of its time-space component. -/
+@[simp↓]
 theorem coulombFieldStrength_eval_inr_inl (q : ℝ) (x : SpaceTime) (i : Fin 3) :
     toScalar {coulombFieldStrength q x | [Sum.inr i] [Sum.inl 0]}ᵀ =
       -toScalar {coulombFieldStrength q x | [Sum.inl 0] [Sum.inr i]}ᵀ :=
