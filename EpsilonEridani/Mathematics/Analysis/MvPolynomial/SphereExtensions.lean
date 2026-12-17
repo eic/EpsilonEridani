@@ -41,6 +41,8 @@ then `min l m < k`, so `Δ ^ k (p q) = 0` and Pizzetti's formula gives `∫_S p 
 
 ## Main statements
 
+* `MvPolynomial.integral_sphereEval_of_laplacian_eq_zero`: the mean-value property, the integral
+  over `S` of a harmonic polynomial `p` is `|S| p(0)`.
 * `MvPolynomial.integral_sphereEval_eq_zero_of_mem_harmonicSubmodule`: the integral over `S` of
   a harmonic homogeneous polynomial of positive degree is zero.
 * `MvPolynomial.IsHomogeneous.integral_sphereEval_eq_zero_of_odd`: the integral over `S` of a
@@ -68,19 +70,23 @@ namespace MvPolynomial
 variable {σ : Type*} [Fintype σ] (μ : Measure (EuclideanSpace ℝ σ)) [μ.IsAddHaarMeasure]
 
 /-- **The mean-value property for harmonic polynomials.** The integral over the unit sphere of a
-harmonic homogeneous polynomial of positive degree is zero, its value at the origin. -/
+harmonic polynomial `p` is `|S| p(0)`, where `|S|` is the total surface measure and
+`p(0) = constantCoeff p`. -/
+theorem integral_sphereEval_of_laplacian_eq_zero {p : MvPolynomial σ ℝ} (hΔ : laplacian p = 0) :
+    ∫ x, sphereEval p x ∂μ.toSphere = μ.toSphere.real univ * constantCoeff p := by
+  have h := ((harmonicOnNhd_eval_euclidean_iff p).2 hΔ).mono (subset_univ (closedBall 0 1))
+  have hmean := InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq (μ := μ) h zero_le_one
+  simp only [zero_add, one_smul, WithLp.ofLp_zero, eval_zero, smul_eq_mul] at hmean
+  exact (integral_congr_ae (ae_of_all _ fun x ↦ sphereEval_apply p x)).trans hmean
+
+/-- The integral over the unit sphere of a harmonic homogeneous polynomial of positive degree is
+zero, its value at the origin. -/
 theorem integral_sphereEval_eq_zero_of_mem_harmonicSubmodule {p : MvPolynomial σ ℝ} {d : ℕ}
     (hp : p ∈ harmonicSubmodule σ ℝ d) (hd : d ≠ 0) :
     ∫ x, sphereEval p x ∂μ.toSphere = 0 := by
   rw [mem_harmonicSubmodule_iff] at hp
-  have h := ((harmonicOnNhd_eval_euclidean_iff p).2 hp.2).mono
-    (subset_univ (closedBall 0 1))
-  have hmean := InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq (μ := μ) h zero_le_one
-  have h0 : eval (WithLp.ofLp (0 : EuclideanSpace ℝ σ)) p = 0 := by
-    rw [WithLp.ofLp_zero, eval_zero, constantCoeff_eq,
-      hp.1.coeff_eq_zero (by simpa using hd.symm)]
-  simp only [zero_add, one_smul, h0, smul_zero] at hmean
-  exact (integral_congr_ae (ae_of_all _ fun x ↦ sphereEval_apply p x)).trans hmean
+  rw [integral_sphereEval_of_laplacian_eq_zero μ hp.2, constantCoeff_eq,
+    hp.1.coeff_eq_zero (by simpa using hd.symm), mul_zero]
 
 /-- The integral over the unit sphere of `h + r² q`, for `h` harmonic and homogeneous of positive
 degree, is the integral of `q`. -/
@@ -89,8 +95,8 @@ private theorem integral_sphereEval_add_normSq_mul {h q : MvPolynomial σ ℝ} {
     ∫ x, sphereEval (h + normSq σ ℝ * q) x ∂μ.toSphere = ∫ x, sphereEval q x ∂μ.toSphere := by
   simp_rw [map_add, ContinuousMap.add_apply]
   rw [integral_add ((sphereEval _).integrable _) ((sphereEval _).integrable _),
-    integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ hh hd, zero_add]
-  simp
+    integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ hh hd, zero_add, map_mul,
+    sphereEval_normSq, one_mul]
 
 /-- The integral over the unit sphere of a homogeneous polynomial of odd degree is zero. -/
 theorem IsHomogeneous.integral_sphereEval_eq_zero_of_odd {p : MvPolynomial σ ℝ} {d : ℕ}

@@ -86,10 +86,11 @@ theorem IsHomogeneous.laplacian_pow_succ_normSq_mul {q : MvPolynomial σ R} {e j
     have hdeg : ((laplacian ^ (j + 1)) q).IsHomogeneous e := by
       simpa using hq.laplacian_pow (j + 1)
     have h := ih ((by ring : e + 2 * (j + 1) = e + 2 + 2 * j) ▸ hq)
-    rw [pow_succ', mul_apply_eq_comp, h, map_add, map_nsmul, laplacian_normSq_mul hdeg]
-    simp only [← mul_apply_eq_comp, ← pow_succ', add_assoc, ← add_nsmul]
-    congr 2
-    ring
+    have hc : 2 * Fintype.card σ + 4 * e + (j + 1) * (2 * Fintype.card σ + 4 * (e + 2) + 4 * j) =
+        (j + 1 + 1) * (2 * Fintype.card σ + 4 * e + 4 * (j + 1)) := by
+      ring
+    simp only [pow_succ' laplacian (j + 1), pow_succ' laplacian j, mul_apply_eq_comp] at h hdeg ⊢
+    rw [h, map_add, map_nsmul, laplacian_normSq_mul hdeg, add_assoc, ← add_nsmul, hc]
 
 /-- For `q` homogeneous of degree `2 j` in `n` variables,
 `Δ ^ (j + 1) (r² q) = 2 (j + 1) (n + 2 j) Δ ^ j q`. -/
