@@ -329,6 +329,13 @@ theorem IsBreit.breitLongitudinal_spatialPart (hF : F.IsBreit K) (hg : g.IsSymm)
     breitLongitudinal g K (F.spatialPart k) = breitLongitudinal g K k := by
   simp [breitLongitudinal_apply, spatialPart_apply, hg.eq F.n K.q, hF.apply_q_n_eq_zero]
 
+/-- The frame vector of a Breit frame has no longitudinal momentum: it lies in the plane `k_z = 0`
+transverse to the Breit axis. -/
+@[simp]
+theorem IsBreit.breitLongitudinal_n (hF : F.IsBreit K) (hg : g.IsSymm) :
+    breitLongitudinal g K F.n = 0 := by
+  rw [breitLongitudinal_apply, hg.eq F.n K.q, hF.apply_q_n_eq_zero, zero_div]
+
 /-- The target moves along the Breit axis: its spatial part is `p - p_T = (p·q / q²) q`. -/
 theorem IsBreit.spatialPart_p (hF : F.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
     F.spatialPart K.p = (g K.p K.q / g K.q K.q) • K.q := by
