@@ -6,12 +6,14 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 
 /-!
-# Inverse bilinear isometries as linear equivalences
+# Inverses of bilinear isometry equivalences
 
 The inverse of the underlying linear equivalence acts by the inverse bilinear isometry.
 This identifies the inverse maps used by constructions that take either type of equivalence.
+The underlying bilinear isometries compose to the identity on the source and on the target.
 -/
 
 public section
@@ -26,5 +28,17 @@ variable {R V W : Type*} [CommSemiring R] [AddCommMonoid V] [AddCommMonoid W]
 theorem coe_bilinFormIsometryEquiv_symm_toLinearEquiv (e : g.IsometryEquiv h) :
     ⇑e.toLinearEquiv.symm = e.symm :=
   (rfl)
+
+/-- Composing a bilinear isometry with its inverse gives the identity on the source. -/
+@[simp]
+theorem bilinFormIsometryEquiv_toIsometry_symm_comp (e : g.IsometryEquiv h) :
+    e.symm.toIsometry.comp e.toIsometry = .id g :=
+  LinearMap.BilinForm.Isometry.ext fun x => by simp
+
+/-- Composing the inverse with the original bilinear isometry gives the identity on the target. -/
+@[simp]
+theorem bilinFormIsometryEquiv_toIsometry_comp_symm (e : g.IsometryEquiv h) :
+    e.toIsometry.comp e.symm.toIsometry = .id h :=
+  LinearMap.BilinForm.Isometry.ext fun x => by simp
 
 end EpsilonEridani

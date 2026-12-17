@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.IsometryEquiv
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Transport
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 
 /-!
 # Transport of jet observables between frames
@@ -59,24 +58,6 @@ theorem map_map [AddCommGroup U] [Module ℝ U] {i : Bilin U} (F : Frame g)
     (e : g →bᵢ h) (f : h →bᵢ i) : (F.map e).map f = F.map (f.comp e) := by
   ext
   simp
-
-/-- Transport back along the inverse isometry recovers the source frame. -/
-@[simp]
-theorem map_symm_comp (F : Frame g) (e : g.IsometryEquiv h) :
-    F.map (e.symm.toIsometry.comp e.toIsometry) = F := by
-  ext
-  simp only [map_n, LinearMap.BilinForm.Isometry.comp_apply,
-    LinearMap.BilinForm.IsometryEquiv.toIsometry_apply,
-    LinearMap.BilinForm.IsometryEquiv.symm_apply_apply]
-
-/-- Transport back along the original isometry recovers the target frame. -/
-@[simp]
-theorem map_comp_symm (F : Frame h) (e : g.IsometryEquiv h) :
-    F.map (e.toIsometry.comp e.symm.toIsometry) = F := by
-  ext
-  simp only [map_n, LinearMap.BilinForm.Isometry.comp_apply,
-    LinearMap.BilinForm.IsometryEquiv.toIsometry_apply,
-    LinearMap.BilinForm.IsometryEquiv.apply_symm_apply]
 
 /-- Energy is unchanged when both the momentum and the frame are transported. -/
 @[simp]
