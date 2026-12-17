@@ -7,12 +7,13 @@ module
 
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space
 public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalHarmonics.Basic
+public import TauCeti.MeasureTheory.Integral.Kernel.FiniteRank
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # The reproducing kernel of spherical harmonics of fixed degree
 
-The kernel is a finite sum of products of the chosen degree-`l` basis harmonics.
+The kernel is `TauCeti.finiteRankKernel` applied to the chosen degree-`l` basis harmonics.
 Integration against it recovers every continuous degree-`l` harmonic and vanishes on
 the orthogonal complement. Expanding the kernel in any orthonormal basis gives the
 same sum of products. This basis independence is a step toward the addition theorem,
@@ -25,7 +26,7 @@ Chapter IV, Section 2.
 
 public section
 
-open MeasureTheory
+open MeasureTheory TauCeti
 open scoped InnerProductSpace
 
 namespace EpsilonEridani
@@ -37,32 +38,40 @@ local notation "𝕊" => Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
 /-- The degree-`l` reproducing kernel on the two-sphere, built from the continuous
 representatives of the chosen orthonormal basis `sphericalHarmonicBasis μ l`. -/
 noncomputable def sphericalHarmonicKernel (l : ℕ) (x : 𝕊) : C(𝕊, ℝ) :=
-  ∑ m : Fin (2 * l + 1), sphericalHarmonic μ ⟨l, m⟩ x • sphericalHarmonic μ ⟨l, m⟩
+  ⟨finiteRankKernel (fun m y ↦ sphericalHarmonic μ ⟨l, m⟩ y) x,
+    (continuous_finiteRankKernel (fun m ↦ (sphericalHarmonic μ ⟨l, m⟩).continuous)).comp
+      (continuous_const.prodMk continuous_id)⟩
 
 /-- Pointwise formula for the kernel in the chosen basis. -/
+@[simp]
 theorem sphericalHarmonicKernel_apply (l : ℕ) (x y : 𝕊) :
     sphericalHarmonicKernel μ l x y =
       ∑ m : Fin (2 * l + 1),
         sphericalHarmonic μ ⟨l, m⟩ x * sphericalHarmonic μ ⟨l, m⟩ y := by
-  simp [sphericalHarmonicKernel, ContinuousMap.sum_apply]
+  simp only [sphericalHarmonicKernel, ContinuousMap.coe_mk, finiteRankKernel_def, star_trivial]
 
 /-- The kernel is symmetric in its two arguments. -/
 theorem sphericalHarmonicKernel_comm (l : ℕ) (x y : 𝕊) :
     sphericalHarmonicKernel μ l x y = sphericalHarmonicKernel μ l y x := by
-  simp only [sphericalHarmonicKernel_apply, mul_comm]
+  simpa only [sphericalHarmonicKernel, ContinuousMap.coe_mk, star_trivial] using
+    star_finiteRankKernel (fun m z ↦ sphericalHarmonic μ ⟨l, m⟩ z) x y
 
 /-- The kernel is jointly continuous on the product of two spheres. -/
 @[fun_prop]
 theorem continuous_uncurry_sphericalHarmonicKernel (l : ℕ) :
     Continuous (fun p : 𝕊 × 𝕊 ↦ sphericalHarmonicKernel μ l p.1 p.2) := by
-  simp_rw [sphericalHarmonicKernel_apply]
-  fun_prop
+  simp only [sphericalHarmonicKernel, ContinuousMap.coe_mk]
+  exact continuous_finiteRankKernel fun m ↦ (sphericalHarmonic μ ⟨l, m⟩).continuous
 
 /-- Each section of the kernel is a spherical harmonic of degree `l`. -/
 theorem toLp_sphericalHarmonicKernel_mem_sphericalHarmonicSubmodule (l : ℕ) (x : 𝕊) :
     ContinuousMap.toLp 2 μ.toSphere ℝ (sphericalHarmonicKernel μ l x) ∈
       sphericalHarmonicSubmodule (Fin 3) μ l := by
-  rw [sphericalHarmonicKernel, map_sum]
+  have hx : sphericalHarmonicKernel μ l x =
+      ∑ m : Fin (2 * l + 1), sphericalHarmonic μ ⟨l, m⟩ x • sphericalHarmonic μ ⟨l, m⟩ := by
+    ext y
+    simp [ContinuousMap.sum_apply]
+  rw [hx, map_sum]
   exact Submodule.sum_mem _ fun m _ ↦ by
     rw [map_smul]
     exact Submodule.smul_mem _ _ (toLp_sphericalHarmonic_mem_sphericalHarmonicSubmodule μ l m)
@@ -140,17 +149,22 @@ theorem sphericalHarmonicKernel_eq_sum {l : ℕ} {ι : Type*} [Fintype ι]
 
 variable (μ)
 
+-- Simplify these integrals before `sphericalHarmonicKernel_apply` expands their integrands.
 /-- The degree-`l` kernel reproduces every basis spherical harmonic of degree `l`. -/
-@[simp]
+@[simp↓]
 theorem integral_sphericalHarmonicKernel_mul_sphericalHarmonic (l : ℕ)
     (m : Fin (2 * l + 1)) (x : 𝕊) :
     ∫ y, sphericalHarmonicKernel μ l x y * sphericalHarmonic μ ⟨l, m⟩ y ∂μ.toSphere =
-      sphericalHarmonic μ ⟨l, m⟩ x :=
-  integral_sphericalHarmonicKernel_mul_of_mem
-    (toLp_sphericalHarmonic_mem_sphericalHarmonicSubmodule μ l m) x
+      sphericalHarmonic μ ⟨l, m⟩ x := by
+  simp only [sphericalHarmonicKernel, ContinuousMap.coe_mk]
+  refine integral_finiteRankKernel_mul_generator
+    (φ := fun i y ↦ sphericalHarmonic μ ⟨l, i⟩ y)
+    (fun i ↦ (sphericalHarmonic μ ⟨l, i⟩).memLp μ.toSphere ℝ) ?_ x m
+  intro i j
+  simp [integral_sphericalHarmonic_mul_sphericalHarmonic]
 
 /-- The degree-`l` kernel annihilates every basis spherical harmonic of a different degree. -/
-@[simp]
+@[simp↓]
 theorem integral_sphericalHarmonicKernel_mul_sphericalHarmonic_of_ne
     {l k : ℕ} (h : l ≠ k) (m : Fin (2 * k + 1)) (x : 𝕊) :
     ∫ y, sphericalHarmonicKernel μ l x y * sphericalHarmonic μ ⟨k, m⟩ y ∂μ.toSphere =
