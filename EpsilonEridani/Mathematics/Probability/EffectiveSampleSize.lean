@@ -23,7 +23,8 @@ statistical power such a sample carries, and proves the relations between them. 
 
 * `WeightedSample.effectiveSampleSize w := (∑ w)² / ∑ w²`, Kish's effective sample size. When
   the weights do not sum to zero, it is the number of unweighted events that would give the same
-  precision. `EpsilonEridani.ProbabilityTheory.variance_centerMass` computes the variance of the
+  precision for independent observables of a common variance, with the weights held fixed.
+  `EpsilonEridani.ProbabilityTheory.variance_centerMass` computes the variance of the
   weighted mean `univ.centerMass w O = (∑ w O) / ∑ w` of independent observable values `O i`.
   That variance is at most `σ² / effectiveSampleSize w` when every `O i` has variance at most `σ²`
   (`variance_centerMass_le_div_effectiveSampleSize`), and equal to it for a common variance `σ²`
@@ -40,9 +41,11 @@ The price of negative weights follows. For any weights the effective sample size
 `(1 - 2ε)² N` (`effectiveSampleSize_le_one_sub_two_mul_negativeFraction_sq_mul_card`). For
 weights of a common non-zero magnitude, in particular unit weights `±1`, it is exactly
 `(1 - 2ε)² N` (`effectiveSampleSize_eq_one_sub_two_mul_negativeFraction_sq_mul_card_of_abs_eq`),
-with `ε` then the plain fraction of negative events (`negativeFraction_of_abs_eq`). So a sample
-with a fraction `ε` of negative weights needs at least `(1 - 2ε)⁻²` times as many events as an
-unweighted one for the same precision, exactly that factor for weights of a common magnitude: for
+with `ε` then the plain fraction of negative events (`negativeFraction_of_abs_eq`). So, for
+independent observables of a common variance and with the weights held fixed
+(`variance_centerMass_eq_div_effectiveSampleSize`), a sample with a fraction `ε` of negative
+weights needs at least `(1 - 2ε)⁻²` times as many events as an unweighted one for the same
+precision, exactly that factor for weights of a common magnitude: for
 `ε = 1/10` (`negativeFraction_one_neg_nine_pos`), the factor `25/16 = 1.5625`
 (`card_div_effectiveSampleSize_one_neg_nine_pos`).
 
@@ -85,7 +88,8 @@ variable {ι : Type*} [Fintype ι] (w : ι → ℝ)
 
 /-- **Kish's effective sample size** `(∑ w)² / ∑ w²` of the weights `w i` of a weighted sample.
 When the weights do not sum to zero, it is the number of unweighted events with the same
-statistical precision as the weighted sample (`variance_centerMass_eq_div_effectiveSampleSize`),
+statistical precision as the weighted sample, for independent observables of a common variance
+and with the weights held fixed (`variance_centerMass_eq_div_effectiveSampleSize`),
 and it equals the number of events for an unweighted sample (`effectiveSampleSize_const`). It is
 `0` exactly when the weights sum to zero (`effectiveSampleSize_eq_zero_iff`). -/
 def effectiveSampleSize : ℝ := (∑ i, w i) ^ 2 / ∑ i, w i ^ 2
@@ -123,6 +127,7 @@ theorem effectiveSampleSize_const_mul {c : ℝ} (hc : c ≠ 0) :
 
 /-- An unweighted sample, all of whose weights equal the same non-zero `c`, has effective sample
 size equal to its number of events. -/
+@[simp]
 theorem effectiveSampleSize_const {c : ℝ} (hc : c ≠ 0) :
     effectiveSampleSize (fun _ : ι => c) = Fintype.card ι := by
   simp only [effectiveSampleSize_def, sum_const, card_univ, nsmul_eq_mul]
@@ -221,9 +226,11 @@ theorem effectiveSampleSize_eq_one_sub_two_mul_negativeFraction_sq_mul_effective
   rw [sum_eq_one_sub_two_mul_negativeFraction_mul_sum_abs, mul_pow, mul_div_assoc]
 
 /-- **The price of negative weights.** A weighted sample of `N` events with magnitude-weighted
-negative fraction `ε` has effective sample size at most `(1 - 2ε)² N`: it carries the precision
-of at most `(1 - 2ε)² N` unweighted events, so at least `(1 - 2ε)⁻²` times as many events are
-needed (exactly that many for weights of a common non-zero magnitude,
+negative fraction `ε` has effective sample size at most `(1 - 2ε)² N`. For independent observables
+of a common variance, with the weights held fixed
+(`variance_centerMass_eq_div_effectiveSampleSize`), it carries the precision of at most
+`(1 - 2ε)² N` unweighted events, so at least `(1 - 2ε)⁻²` times as many events are needed
+(exactly that many for weights of a common non-zero magnitude,
 `effectiveSampleSize_eq_one_sub_two_mul_negativeFraction_sq_mul_card_of_abs_eq`). -/
 theorem effectiveSampleSize_le_one_sub_two_mul_negativeFraction_sq_mul_card :
     effectiveSampleSize w ≤ (1 - 2 * negativeFraction w) ^ 2 * Fintype.card ι := by
@@ -240,11 +247,23 @@ theorem effectiveSampleSize_eq_one_sub_two_mul_negativeFraction_sq_mul_card_of_a
   rw [effectiveSampleSize_eq_one_sub_two_mul_negativeFraction_sq_mul_effectiveSampleSize_abs,
     funext hw, effectiveSampleSize_const hc]
 
+/-- **The price of negative weights in terms of the count of negative events.** A sample of `N`
+events whose weights all have the same non-zero magnitude `c` — unit weights `±1` when `c = 1` —
+has effective sample size exactly `(1 - 2 #{i | w i < 0} / N)² N`. -/
+theorem
+    effectiveSampleSize_eq_one_sub_two_mul_card_filter_neg_div_card_sq_mul_card_of_abs_eq {c : ℝ}
+    (hc : c ≠ 0) (hw : ∀ i, |w i| = c) :
+    effectiveSampleSize w =
+      (1 - 2 * ((#{i | w i < 0} : ℝ) / Fintype.card ι)) ^ 2 * Fintype.card ι := by
+  rw [effectiveSampleSize_eq_one_sub_two_mul_negativeFraction_sq_mul_card_of_abs_eq w hc hw,
+    negativeFraction_of_abs_eq w hw]
+
 /-! ### Example: one negative weight in ten
 
 One event of weight `-1` and nine of weight `1` have negative fraction `1/10` and effective sample
-size `(1 - 2/10)² · 10 = 32/5`, so `25/16 = 1.5625` times as many such events as unweighted ones
-are needed for the same precision. -/
+size `(1 - 2/10)² · 10 = 32/5`, so, for independent observables of a common variance
+(`variance_centerMass_eq_div_effectiveSampleSize`), `25/16 = 1.5625` times as many such events as
+unweighted ones are needed for the same precision. -/
 
 /-- The weights of the example all have magnitude one. -/
 private lemma abs_one_neg_nine_pos (i : Fin 10) : |(if i = 0 then -1 else 1 : ℝ)| = 1 := by
@@ -268,7 +287,8 @@ theorem effectiveSampleSize_one_neg_nine_pos :
   norm_num
 
 /-- One weight `-1` among ten unit weights needs `25/16 = 1.5625` times as many events as an
-unweighted sample for the same precision. -/
+unweighted sample for the same precision, for independent observables of a common variance
+(`variance_centerMass_eq_div_effectiveSampleSize`). -/
 theorem card_div_effectiveSampleSize_one_neg_nine_pos :
     (Fintype.card (Fin 10) : ℝ) / effectiveSampleSize (fun i : Fin 10 => if i = 0 then -1 else 1)
       = 25 / 16 := by
@@ -331,6 +351,27 @@ theorem effectiveSampleSizeFraction_def (W : Measure ℝ) :
 /-- The effective-sample-size fraction is non-negative. -/
 theorem effectiveSampleSizeFraction_nonneg (W : Measure ℝ) : 0 ≤ effectiveSampleSizeFraction W :=
   div_nonneg (sq_nonneg _) (integral_nonneg fun _ => sq_nonneg _)
+
+/-- For a law of weights with a finite second moment, the effective-sample-size fraction
+vanishes exactly when the mean weight does. -/
+theorem effectiveSampleSizeFraction_eq_zero_iff {W : Measure ℝ}
+    (hint : Integrable (fun x => x ^ 2) W) :
+    effectiveSampleSizeFraction W = 0 ↔ ∫ x, x ∂W = 0 := by
+  rw [effectiveSampleSizeFraction_def, div_eq_zero_iff, sq_eq_zero_iff]
+  refine ⟨fun h => h.elim id fun h0 => ?_, Or.inl⟩
+  -- A vanishing second moment forces the weights, hence their mean, to vanish almost surely.
+  have hW : ∀ᵐ x ∂W, x = 0 :=
+    ((integral_eq_zero_iff_of_nonneg (fun x => sq_nonneg x) hint).1 h0).mono fun x hx => by
+      simpa using hx
+  simp [integral_congr_ae hW]
+
+/-- For a law of weights with a finite second moment, the effective-sample-size fraction is
+positive exactly when the mean weight is non-zero. -/
+theorem effectiveSampleSizeFraction_pos_iff {W : Measure ℝ}
+    (hint : Integrable (fun x => x ^ 2) W) :
+    0 < effectiveSampleSizeFraction W ↔ ∫ x, x ∂W ≠ 0 :=
+  (effectiveSampleSizeFraction_nonneg W).lt_iff_ne'.trans
+    (effectiveSampleSizeFraction_eq_zero_iff hint).not
 
 /-- **The effective-sample-size fraction of a probability law is at most one.** This is the
 Cauchy–Schwarz inequality `(E w)² ≤ E w²`, the law-level form of `effectiveSampleSize_le_card`. -/
@@ -485,5 +526,14 @@ theorem effectiveSampleSizeFraction_eq_one_sub_two_mul_negativeMassFraction_sq_o
     integral_congr_ae (hW.mono fun x (hx : |x| = c) => by rw [← sq_abs, hx] :
       ∀ᵐ x ∂W, x ^ 2 = c ^ 2)]
   simp [hc]
+
+/-- **The price of negative weights in terms of the probability of a negative weight.** For a
+probability law of weights of a common non-zero magnitude `c` — unit weights `±1` when `c = 1` —
+the effective-sample-size fraction is exactly `(1 - 2 P(w < 0))²`. -/
+theorem effectiveSampleSizeFraction_eq_one_sub_two_mul_measureReal_Iio_sq_of_abs_eq
+    {W : Measure ℝ} [IsProbabilityMeasure W] {c : ℝ} (hc : c ≠ 0) (hW : ∀ᵐ x ∂W, |x| = c) :
+    effectiveSampleSizeFraction W = (1 - 2 * W.real (Set.Iio 0)) ^ 2 := by
+  rw [effectiveSampleSizeFraction_eq_one_sub_two_mul_negativeMassFraction_sq_of_abs_eq hc hW,
+    negativeMassFraction_of_abs_eq hW]
 
 end EpsilonEridani.WeightedSample
