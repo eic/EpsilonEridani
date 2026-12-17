@@ -29,12 +29,12 @@ integrating polynomials over the unit sphere.
 ## Main statements
 
 * `MvPolynomial.laplacian_pderiv`: `Δ (∂ᵢ p) = ∂ᵢ (Δ p)`.
-* `MvPolynomial.IsHomogeneous.laplacian_pow`, `MvPolynomial.IsHomogeneous.laplacian_pow_eq_zero`:
-  the degree of `Δ ^ k p`.
+* `MvPolynomial.IsHomogeneous.laplacian_pow`,
+  `MvPolynomial.IsHomogeneous.laplacian_pow_eq_zero_of_lt`: the degree of `Δ ^ k p`.
 * `MvPolynomial.IsHomogeneous.laplacian_pow_succ_normSq_mul`: the commutator of `Δ ^ (j + 1)` with
   `r²`.
-* `MvPolynomial.laplacian_pow_mul_eq_zero`: `Δ ^ k (p q) = 0` for harmonic `p`, `q` with `p`
-  homogeneous of degree less than `k`.
+* `MvPolynomial.IsHomogeneous.laplacian_pow_mul_eq_zero`: `Δ ^ k (p q) = 0` for harmonic `p`,
+  `q` with `p` homogeneous of degree less than `k`.
 * `MvPolynomial.IsHomogeneous.exists_eq_add_normSq_mul`: the Fischer decomposition
   `P_(e+2) = H_(e+2) + r² P_e` of TauCeti's `MvPolynomial.harmonicSubmodule_sup_map_mulLeft_normSq`,
   stated for a single polynomial.
@@ -67,7 +67,7 @@ protected theorem IsHomogeneous.laplacian_pow {p : MvPolynomial σ R} {d : ℕ}
     simpa [Nat.sub_sub, mul_add] using ih.laplacian
 
 /-- `Δ ^ k` kills the homogeneous polynomials of degree `d < 2 k`. -/
-theorem IsHomogeneous.laplacian_pow_eq_zero {p : MvPolynomial σ R} {d k : ℕ}
+theorem IsHomogeneous.laplacian_pow_eq_zero_of_lt {p : MvPolynomial σ R} {d k : ℕ}
     (hp : p.IsHomogeneous d) (hdk : d < 2 * k) : (laplacian ^ k) p = 0 := by
   obtain ⟨k, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
   rw [pow_succ', mul_apply_eq_comp]
@@ -99,13 +99,13 @@ theorem IsHomogeneous.laplacian_pow_succ_normSq_mul_eq_nsmul {q : MvPolynomial �
     (laplacian ^ (j + 1)) (normSq σ R * q) =
       (2 * (j + 1) * (Fintype.card σ + 2 * j)) • (laplacian ^ j) q := by
   rw [(by simpa using hq : q.IsHomogeneous (0 + 2 * j)).laplacian_pow_succ_normSq_mul,
-    hq.laplacian_pow_eq_zero (by omega), mul_zero, zero_add]
+    hq.laplacian_pow_eq_zero_of_lt (by omega), mul_zero, zero_add]
   congr 1
   ring
 
 /-- `Δ ^ k (p q) = 0` when `p` and `q` are harmonic and `p` is homogeneous of degree `l < k`. -/
-theorem laplacian_pow_mul_eq_zero {p q : MvPolynomial σ R} {l k : ℕ} (hp : p.IsHomogeneous l)
-    (hpΔ : laplacian p = 0) (hqΔ : laplacian q = 0) (hlk : l < k) :
+theorem IsHomogeneous.laplacian_pow_mul_eq_zero {p q : MvPolynomial σ R} {l k : ℕ}
+    (hp : p.IsHomogeneous l) (hpΔ : laplacian p = 0) (hqΔ : laplacian q = 0) (hlk : l < k) :
     (laplacian ^ k) (p * q) = 0 := by
   induction k generalizing p q l with
   | zero => omega

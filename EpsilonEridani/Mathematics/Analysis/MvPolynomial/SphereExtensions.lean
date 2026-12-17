@@ -162,9 +162,9 @@ theorem integral_sphereEval_mul_eq_zero_of_ne {p q : MvPolynomial σ ℝ} {l m :
   · refine IsHomogeneous.integral_sphereEval_eq_zero_of_laplacian_pow_eq_zero μ (k := k)
       (by rwa [two_mul, ← hk]) ?_
     rcases lt_or_gt_of_ne hlm with h | h
-    · exact laplacian_pow_mul_eq_zero hp.1 hp.2 hq.2 (by omega)
+    · exact hp.1.laplacian_pow_mul_eq_zero hp.2 hq.2 (by omega)
     · rw [mul_comm]
-      exact laplacian_pow_mul_eq_zero hq.1 hq.2 hp.2 (by omega)
+      exact hq.1.laplacian_pow_mul_eq_zero hq.2 hp.2 (by omega)
   · exact hpq.integral_sphereEval_eq_zero_of_odd μ hodd
 
 end MvPolynomial
