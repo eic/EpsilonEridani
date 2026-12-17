@@ -70,10 +70,12 @@ lemma hadronEnergyFraction_eq_timeComponent_div (K : DisKinematics V)
     (hp : K.p.spatialPart = 0) (hM : K.p.timeComponent ≠ 0) :
     K.hadronEnergyFraction η = K.pPrime.timeComponent / K.q.timeComponent := by
   simp only [hadronEnergyFraction_def, ContinuousLinearMap.toBilinForm_apply,
-    minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero _ _ hp, mul_div_mul_left _ _ hM]
+    minkowskiProduct_eq_timeComponent_spatialPart, hp, inner_zero_left, sub_zero,
+    mul_div_mul_left _ _ hM]
 
 /-- At a positive energy transfer in the target rest frame, the observed hadron and recoil
-mass thresholds bound the SIDIS fraction from below and above, respectively. -/
+squared mass thresholds bound the SIDIS fraction from below and above, respectively. The
+endpoints use `|mH|` and `|mX|`, the nonnegative square roots of those thresholds. -/
 theorem hadronEnergyFraction_mem_Icc (K : DisKinematics V)
     (hp : K.p.spatialPart = 0) (hM : K.p.timeComponent ≠ 0)
     (hν : 0 < K.q.timeComponent) {mH mX : ℝ}
@@ -81,9 +83,11 @@ theorem hadronEnergyFraction_mem_Icc (K : DisKinematics V)
     (hX : mX ^ 2 ≤ ⟪K.p + K.q - K.pPrime, K.p + K.q - K.pPrime⟫ₘ)
     (hEX : 0 ≤ (K.p + K.q - K.pPrime).timeComponent) :
     K.hadronEnergyFraction η ∈
-      Set.Icc (mH / K.q.timeComponent)
-        (1 + (K.p.timeComponent - mX) / K.q.timeComponent) := by
+      Set.Icc (|mH| / K.q.timeComponent)
+        (1 + (K.p.timeComponent - |mX|) / K.q.timeComponent) := by
   rw [hadronEnergyFraction_eq_timeComponent_div K hp hM, Set.mem_Icc]
+  rw [← sq_abs mH] at hH
+  rw [← sq_abs mX] at hX
   have hHadron := le_of_sq_le_sq (hH.trans (minkowskiProduct_self_le_timeComponent_sq _)) hE
   have hRecoil := le_of_sq_le_sq (hX.trans (minkowskiProduct_self_le_timeComponent_sq _)) hEX
   refine ⟨div_le_div_of_nonneg_right hHadron hν.le, ?_⟩
@@ -104,8 +108,8 @@ lemma minkowskiProduct_recoil_self_eq (K : DisKinematics V) (hp : K.p.spatialPar
       (K.p.timeComponent + K.q.timeComponent) * pH.timeComponent -
         K.q (Sum.inr 2) * pH (Sum.inr 2) := by
     simp only [map_add, _root_.add_apply,
-      minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero _ _ hp,
       minkowskiProduct_eq_timeComponent_inr_two_transversePart K.q, hq, inner_zero_left, sub_zero]
+    rw [minkowskiProduct_eq_timeComponent_spatialPart K.p, hp, inner_zero_left, sub_zero]
     ring
   rw [minkowskiProduct_sub_self, DisKinematics.W2, ContinuousLinearMap.toBilinForm_apply, hprod]
   ring
@@ -196,7 +200,7 @@ theorem exists_hadronMomentum_iff_of_Q2 (K : DisKinematics V)
       2 * K.p.timeComponent * K.q.timeComponent - K.Q2 η := by
     rw [W2_eq_with_Q2 _ _ isSymm_toBilinForm_minkowskiProduct, pow_two]
     simp only [ContinuousLinearMap.toBilinForm_apply,
-      minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero _ _ hp, mul_assoc]
+      minkowskiProduct_eq_timeComponent_spatialPart, hp, inner_zero_left, sub_zero, mul_assoc]
   simpa only [hW, K.q_inr_two_eq_sqrt hq hqz.le] using
     K.exists_hadronMomentum_iff hp hM hq hqz hν z mH mX PhT
 

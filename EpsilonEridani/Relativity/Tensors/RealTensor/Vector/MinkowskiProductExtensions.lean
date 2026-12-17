@@ -371,12 +371,6 @@ theorem sum_minkowskiMatrix_smul_minkowskiProduct_smul {d : ℕ} {V E : Type*}
     minkowskiMatrix.η_apply_mul_η_apply_diag, one_mul, map_sum, map_smul,
     LinearMap.flip_apply, basis_repr_apply] using congrArg (B.flip w) (basis.sum_repr v)
 
-/-- If the left vector has zero spatial part, the Minkowski product is the product of the
-two time components. -/
-lemma minkowskiProduct_eq_timeComponent_mul_of_spatialPart_eq_zero {d : ℕ} (p q : Lorentz.Vector d)
-    (hp : p.spatialPart = 0) : ⟪p, q⟫ₘ = p.timeComponent * q.timeComponent := by
-  rw [minkowskiProduct_eq_timeComponent_spatialPart, hp, inner_zero_left, sub_zero]
-
 /-- A finite family of fewer than `d + 1` vectors in `d + 1`-dimensional Minkowski space has a
 common non-zero Minkowski-orthogonal vector: the Minkowski products with the given vectors are
 fewer linear functionals than the dimension of the space
