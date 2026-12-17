@@ -10,13 +10,15 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Topology.UniformSpace.Matrix
+import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
+import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential
 
 /-!
-# Derivatives and unmixed rows of the matrix exponential
+# Derivatives, unmixed rows and two-eigenvalue closed forms of the matrix exponential
 
-This file extends `Mathlib.Analysis.Normed.Algebra.MatrixExponential` with two facts about the
-exponential of a matrix `A` with entries in a complete normed algebra `𝔸`:
+This file extends `Mathlib.Analysis.Normed.Algebra.MatrixExponential` with three facts about the
+exponential of a matrix `A`, the first two with entries in a complete normed algebra `𝔸`:
 
 * its derivative along a scalar path, `u ↦ exp (u • A)`: this says that `exp (u • A)` solves
   the linear system `x' = A x` in matrix form;
@@ -24,7 +26,14 @@ exponential of a matrix `A` with entries in a complete normed algebra `𝔸`:
   `exp (A i i)` on the diagonal and zero elsewhere. This is the closed form of a component of a
   linear system whose evolution receives no contribution from any other component, e.g. a
   non-singlet channel of DGLAP evolution in moment space, inside a system whose other components
-  mix.
+  mix;
+* its closed form when `A` has entries in `𝕂 = ℝ` or `ℂ` and is annihilated by a split quadratic
+  polynomial, with distinct roots `a ≠ b` (`exp (t • A) = exp (t a) P_a + exp (t b) P_b` with
+  the spectral projectors `P_a = (A - b) / (a - b)`, `P_b = (A - a) / (b - a)`) or with a double
+  root `a` (`exp (t • A) = exp (t a) (1 + t (A - a))`). These are the matrix forms of
+  `NormedSpace.exp_smul_eq_of_sub_mul_sub_eq_zero` and
+  `NormedSpace.exp_smul_eq_of_sub_sq_eq_zero`; every `2 × 2` matrix over `ℂ` is in one of the
+  two cases (`Matrix.sub_scalar_mul_sub_scalar_eq_zero_of_sq_eq_discr`).
 
 Mathlib computes the derivative in a normed algebra (`hasDerivAt_exp_smul_const'`), and
 matrices carry no global norm instance. `HasDerivAt` itself needs only a topological vector space
@@ -44,6 +53,10 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
   `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
 - `Matrix.exp_apply_of_row_apply_eq_zero_of_ne`: if the off-diagonal entries of row `i` of `A`
   vanish, row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere.
+- `Matrix.exp_smul_eq_of_sub_mul_sub_eq_zero`: if `(A - a) (A - b) = 0` with `a ≠ b`, then
+  `exp (t • A) = exp (t a) P_a + exp (t b) P_b`.
+- `Matrix.exp_smul_eq_of_sub_sq_eq_zero`: if `(A - a)² = 0`, then
+  `exp (t • A) = exp (t a) (1 + t (A - a))`.
 
 ## References
 
@@ -137,3 +150,33 @@ theorem exp_apply_of_row_apply_eq_zero_of_ne {A : Matrix m m 𝔸} {i : m}
   · exact hasSum_zero
 
 end Matrix
+
+section TwoEigenvalues
+
+namespace Matrix
+
+variable [Fintype m] [DecidableEq m] [RCLike 𝕂]
+
+/-- **The exponential of a matrix with two distinct eigenvalues.** If `(A - a) (A - b) = 0` with
+`a ≠ b`, then `exp (t • A) = exp (t a) P_a + exp (t b) P_b`, with the spectral projectors
+`P_a = (a - b)⁻¹ (A - b)` and `P_b = (b - a)⁻¹ (A - a)`. -/
+theorem exp_smul_eq_of_sub_mul_sub_eq_zero {A : Matrix m m 𝕂} {a b : 𝕂} (hab : a ≠ b)
+    (h : (A - scalar m a) * (A - scalar m b) = 0) (t : 𝕂) :
+    NormedSpace.exp (t • A) = NormedSpace.exp (t * a) • ((a - b)⁻¹ • (A - scalar m b)) +
+      NormedSpace.exp (t * b) • ((b - a)⁻¹ • (A - scalar m a)) := by
+  simp only [← algebraMap_self_eq_scalar] at h ⊢
+  open scoped Norms.Operator in
+  exact NormedSpace.exp_smul_eq_of_sub_mul_sub_eq_zero hab h t
+
+/-- **The exponential of a matrix with a double eigenvalue.** If `(A - a)² = 0`, then
+`exp (t • A) = exp (t a) (1 + t (A - a))`. -/
+theorem exp_smul_eq_of_sub_sq_eq_zero {A : Matrix m m 𝕂} {a : 𝕂} (h : (A - scalar m a) ^ 2 = 0)
+    (t : 𝕂) :
+    NormedSpace.exp (t • A) = NormedSpace.exp (t * a) • (1 + t • (A - scalar m a)) := by
+  simp only [← algebraMap_self_eq_scalar] at h ⊢
+  open scoped Norms.Operator in
+  exact NormedSpace.exp_smul_eq_of_sub_sq_eq_zero h t
+
+end Matrix
+
+end TwoEigenvalues
