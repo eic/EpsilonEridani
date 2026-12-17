@@ -52,6 +52,8 @@ of a nuclear modification a probe of the path-length dependence of the underlyin
   (`memLp_id_pathLengthDistribution`, `integrable_pow_pathLengthDistribution`).
 * `pathLengthDistribution_dirac`: for a deterministic direction `v`, the path-length distribution
   is the law of `geometricPathLength S x v` for `x ∼ μ`.
+* `pathLengthDistribution_eq_of_ae_map_eq`: if that law is the same for almost every direction of
+  a probability measure `ν`, it is the path-length distribution.
 * `integral_pathLengthDistribution`, `moment_id_pathLengthDistribution`: the geometry average of
   a function of the path length, and in particular each moment, is the integral of that function
   of `geometricPathLength S x v` over production points and directions.
@@ -221,6 +223,23 @@ theorem pathLengthDistribution_dirac [SFinite μ] (hS : MeasurableSet S) (v : E)
     pathLengthDistribution S μ (Measure.dirac v) = μ.map (geometricPathLength S · v) := by
   rw [pathLengthDistribution_def, Measure.prod_dirac,
     Measure.map_map (measurable_geometricPathLength hS) measurable_prodMk_right, Function.comp_def]
+
+/-- If, for almost every direction `v` drawn from a probability measure `ν`, the law of the path
+length `geometricPathLength S x v` under `x ∼ μ` is one and the same measure `ρ`, then the
+path-length distribution is `ρ`: averaging over the direction changes nothing. -/
+theorem pathLengthDistribution_eq_of_ae_map_eq [SFinite μ] [IsProbabilityMeasure ν]
+    (hS : MeasurableSet S) {ρ : Measure ℝ}
+    (h : ∀ᵐ v ∂ν, μ.map (geometricPathLength S · v) = ρ) :
+    pathLengthDistribution S μ ν = ρ := by
+  ext s hs
+  rw [pathLengthDistribution_def, Measure.map_apply (measurable_geometricPathLength hS) hs,
+    Measure.prod_apply_symm (measurable_geometricPathLength hS hs), ← mul_one (ρ s),
+    ← measure_univ (μ := ν), ← lintegral_const]
+  refine lintegral_congr_ae ?_
+  filter_upwards [h] with v hv
+  have hm : Measurable fun x => geometricPathLength S x v :=
+    measurable_id.geometricPathLength measurable_const hS
+  rw [← hv, Measure.map_apply hm hs, preimage_preimage]
 
 /-- For a bounded support and almost surely unit directions, the path-length distribution is
 supported in `[0, diam S]`. -/
