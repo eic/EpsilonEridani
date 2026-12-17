@@ -312,6 +312,12 @@ theorem IsInfraredSafe.apply_zero_cons [T1Space X] {O : Multiset V → X} (hO : 
     (s : Multiset V) : O (0 ::ₘ s) = O s :=
   pure_le_nhds_iff.1 ((hO s).mono_left (pure_le_nhds 0))
 
+/-- In a T1 codomain an infrared safe observable takes the same value on the final state `{0}` as
+on the empty one. -/
+theorem IsInfraredSafe.apply_singleton_zero [T1Space X] {O : Multiset V → X}
+    (hO : IsInfraredSafe O) : O {0} = O 0 := by
+  simpa using hO.apply_zero_cons 0
+
 theorem isInfraredSafe_const (x : X) : IsInfraredSafe (fun _ : Multiset V => x) :=
   fun _ => tendsto_const_nhds
 

@@ -341,10 +341,10 @@ theorem isCollinearExactOn_e0Scheme (hg : g.IsSymm) :
 
 /-- The massless momenta whose energy satisfies `P` are closed under positive rescaling when `P`
 is. -/
-private theorem smul_mem_massless {P : ℝ → Prop} (hP : ∀ c : ℝ, 0 < c → ∀ E, P E → P (c * E)) :
+private theorem smul_mem_massless {P : ℝ → Prop} (hP : IsPosScaleClosed P) :
     IsPosScaleClosed (· ∈ {p : V | g p p = 0 ∧ P (F.energy p)}) :=
   IsPosScaleClosed.and (isPosScaleClosed_def.2 fun _ _ _ hp => by simp [hp])
-    (isPosScaleClosed_def.2 fun c hc _ hp => by simpa using hP c hc _ hp)
+    (isPosScaleClosed_def.2 fun _ hc _ hp => by simpa using hP.smul hc hp)
 
 variable {X : Type*}
 
@@ -358,7 +358,7 @@ theorem apply_smul_cons_one_sub_smul_cons_of_pScheme (hg : g.IsSymm) {J : Multis
     {p : V} (hp : g p p = 0) (hE : 0 ≤ F.energy p) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
     J (z • p ::ₘ (1 - z) • p ::ₘ s) = J (p ::ₘ s) :=
   (F.isCollinearExactOn_pScheme hg).apply_smul_cons_one_sub_smul_cons
-    (F.smul_mem_massless fun _ hc _ hE => mul_nonneg hc.le hE) s
+    (F.smul_mem_massless (isPosScaleClosed_def.2 fun _ hc _ hE => mul_nonneg hc.le hE)) s
     (fun a ha => hJ a ha.1 ha.2) ⟨hp, hE⟩ hz
 
 /-- For a symmetric `g`, an observable unchanged when a pair of parallel massless momenta of
@@ -371,7 +371,7 @@ theorem apply_smul_cons_one_sub_smul_cons_of_e0Scheme (hg : g.IsSymm) {J : Multi
     {p : V} (hp : g p p = 0) (hE : 0 < F.energy p) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
     J (z • p ::ₘ (1 - z) • p ::ₘ s) = J (p ::ₘ s) :=
   (F.isCollinearExactOn_e0Scheme hg).apply_smul_cons_one_sub_smul_cons
-    (F.smul_mem_massless fun _ hc _ hE => mul_pos hc hE) s
+    (F.smul_mem_massless (isPosScaleClosed_def.2 fun _ hc _ hE => mul_pos hc hE)) s
     (fun a ha => hJ a ha.1 ha.2) ⟨hp, hE⟩ hz
 
 section Continuity

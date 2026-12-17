@@ -20,10 +20,11 @@ with observables that fail them. This file records the standard ones.
 * The particle multiplicity `particleMultiplicity s = (Multiset.card s : ℝ)` is neither collinear
   safe (`not_isCollinearSafe_particleMultiplicity`) nor infrared safe
   (`not_isInfraredSafe_particleMultiplicity`): a collinear splitting and a soft addition each add
-  exactly one particle. Counting only the particles selected by a predicate `P` does not help: the
-  count is collinear safe only when `P` selects nothing
-  (`isCollinearSafe_particleMultiplicity_filter_iff`), and infrared safe exactly when `P`
-  selects no momentum near zero (`isInfraredSafe_particleMultiplicity_filter_iff`).
+  exactly one particle. Counting only the particles selected by a predicate `P` does not help
+  collinear safety: the count is collinear safe only when `P` selects nothing
+  (`isCollinearSafe_particleMultiplicity_filter_iff`). It helps infrared safety only when `P`
+  selects no momentum near zero, exactly the case in which the count is infrared safe
+  (`isInfraredSafe_particleMultiplicity_filter_iff`).
 * The leading-particle energy `leadingEnergy E`, the least upper bound of `0` and the values of an
   energy function `E` on the particles of a final state, is infrared safe whenever `E p → 0` as
   `p → 0` (`isInfraredSafe_leadingEnergy`), but for a nonzero linear energy functional it is not

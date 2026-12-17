@@ -46,11 +46,12 @@ sense of `EpsilonEridani.QFT.Jets.Observable.Restriction`:
   `IsInfraredSafe.comp_targetHemisphere`).
 
 The hemisphere split is nevertheless not a continuous function of the final state: a momentum `k`
-in the plane `k_z = 0` belongs to the target hemisphere, while `k + t q` belongs to the current
-hemisphere for every `t > 0`, so the current-hemisphere momentum jumps by `k` as the momentum
-crosses the plane (`not_continuousAt_sum_currentHemisphere`). Safety of the hemisphere energy
-therefore does not come from continuity, and it does not extend to every hemisphere observable:
-the number of particles in either hemisphere is neither collinear nor infrared safe
+in the plane `k_z = 0` belongs to the target hemisphere, while for `Q² > 0` the momentum `k + t q`
+belongs to the current hemisphere for every `t > 0`, so the current-hemisphere momentum jumps by
+`k` as the momentum crosses the plane (`not_continuousAt_sum_currentHemisphere`). Safety of the
+hemisphere energy therefore does not come from continuity, and it does not extend to every
+hemisphere observable: the number of particles in the target hemisphere, and for `Q² > 0` in the
+current hemisphere, is neither collinear nor infrared safe
 (`not_isCollinearSafe_particleMultiplicity_currentHemisphere`,
 `not_isInfraredSafe_particleMultiplicity_currentHemisphere` and their target counterparts).
 
@@ -271,7 +272,7 @@ theorem IsIRCSafe.comp_currentHemisphere {O : Multiset V → X} (hO : IsIRCSafe 
 /-- The restriction to the target hemisphere of an infrared and collinear safe observable is
 infrared and collinear safe, provided the observable takes the same value on the final state `{0}`
 as on the empty one, as every one with values in a T1 space does
-(`IsInfraredSafe.apply_zero_cons`). -/
+(`IsInfraredSafe.apply_singleton_zero`). -/
 theorem IsIRCSafe.comp_targetHemisphere {O : Multiset V → X} (hO : IsIRCSafe O)
     (hO0 : O {0} = O 0) : IsIRCSafe fun s => O (targetHemisphere g K s) :=
   hO.comp_filter (fun _ => hO0) isPosScaleClosed_breitLongitudinal_nonneg
