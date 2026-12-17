@@ -51,9 +51,20 @@ def transverseElectricField (F : Vector 3 ⊗[ℝ] Vector 3) :
   WithLp.toLp 2 ![0, electricField F 1, electricField F 2]
 
 /-- The transverse field keeps exactly the last two components of the electric field. -/
-@[simp]
-theorem transverseElectricField_eq (F : Vector 3 ⊗[ℝ] Vector 3) :
+theorem transverseElectricField_def (F : Vector 3 ⊗[ℝ] Vector 3) :
     transverseElectricField F = WithLp.toLp 2 ![0, electricField F 1, electricField F 2] :=
   (rfl)
+
+/-- The transverse electric field vanishes along spatial coordinate zero. -/
+@[simp]
+theorem transverseElectricField_apply_zero (F : Vector 3 ⊗[ℝ] Vector 3) :
+    transverseElectricField F 0 = 0 :=
+  (rfl)
+
+/-- Away from spatial coordinate zero, the transverse field keeps the electric component. -/
+@[simp]
+theorem transverseElectricField_apply_of_ne_zero (F : Vector 3 ⊗[ℝ] Vector 3) (i : Fin 3)
+    (hi : i ≠ 0) : transverseElectricField F i = electricField F i := by
+  fin_cases i <;> simp_all [transverseElectricField_def]
 
 end EpsilonEridani.Electromagnetism.FieldStrength

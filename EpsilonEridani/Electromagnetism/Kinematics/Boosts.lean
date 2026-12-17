@@ -48,7 +48,7 @@ theorem magneticField_inv_x_boost_eq :
         transverseElectricField F' 1] := by
   classical
   ext i
-  simp only [magneticField_apply, transverseElectricField_eq,
+  simp only [magneticField_apply, transverseElectricField_def,
     electricField_apply, PiLp.toLp_apply, PiLp.smul_apply, smul_eq_mul,
     Vector.toScalar_eval_eval_eq_tensorProduct_repr]
   simp only [Vector.toScalar_eval_eval_eq_tensorProduct_repr] at hF hskew

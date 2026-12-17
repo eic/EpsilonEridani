@@ -163,7 +163,7 @@ theorem boostedCoulombMagneticField_eq (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x 
   rw [boostedCoulombMagneticField_def, boostedCoulombFieldStrength_def]
   rw [FieldStrength.magneticField_inv_x_boost_eq hβ _ (coulombFieldStrength_eval_inr_inr q _)
     (coulombFieldStrength_eval_inr_inl q _)]
-  rw [← boostedCoulombFieldStrength_def q hβ x, FieldStrength.transverseElectricField_eq,
+  rw [← boostedCoulombFieldStrength_def q hβ x, FieldStrength.transverseElectricField_def,
     ← boostedCoulombElectricField_def, boostedCoulombElectricField_eq]
   ext i
   fin_cases i <;> simp [PiLp.smul_apply, mul_assoc]
@@ -192,7 +192,7 @@ theorem boostedCoulombTransverseElectricField_eq_electricField (q : ℝ) {β : �
     boostedCoulombTransverseElectricField q hβ x =
       WithLp.toLp 2 ![0, boostedCoulombElectricField q hβ x 1,
         boostedCoulombElectricField q hβ x 2] := by
-  rw [boostedCoulombTransverseElectricField_def, FieldStrength.transverseElectricField_eq,
+  rw [boostedCoulombTransverseElectricField_def, FieldStrength.transverseElectricField_def,
     boostedCoulombElectricField_def]
 
 /-- The transverse electric field points radially in the transverse plane and is scaled
