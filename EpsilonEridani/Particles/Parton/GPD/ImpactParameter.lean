@@ -51,8 +51,9 @@ value (`integral_impactParameterTransform`).
 
 * `fourier_zeroSkewnessProfile`: reality — the complex Fourier transform of the profile is the
   real function `impactParameterTransform H i x`, because the profile is real and even in `Δ⊥`.
-* `impactParameterTransform_map_linearIsometryEquiv`: the transform is invariant under every
-  linear isometry of the transverse plane, in particular under rotations and under `b ↦ -b`.
+* `isRadial_impactParameterTransform`, `impactParameterTransform_map_linearIsometryEquiv`: the
+  transform is radial, so invariant under every linear isometry of the transverse plane, in
+  particular under rotations and under `b ↦ -b`.
 * `impactParameterTransform_nonneg`: non-negativity — if the profile is continuous and positive
   definite on the additive group of the transverse plane, the transform is non-negative, by the
   analytic half of Bochner's theorem (`TauCeti.fourier_re_nonneg_of_posSemidef`). Positive
@@ -64,9 +65,11 @@ value (`integral_impactParameterTransform`).
   inversion recovers the profile from the transform, and the transform integrates to the forward
   value `H(x, 0, 0)`; `integrable_impactParameterTransform` supplies the integrability of the
   transform under the positive-definiteness hypothesis.
-* `impactParameterTransform_of_exp`, `posSemidef_zeroSkewnessProfile_of_exp`: for an exponential
-  `t`-profile `H(x, 0, t) = q e^{B t}` the transform is the Gaussian
-  `q (π / B) exp(-π² ‖b‖² / B)`, and the profile satisfies the positive-definiteness hypothesis.
+* `impactParameterTransform_eq_of_exp`, `posSemidef_zeroSkewnessProfile_of_exp`: for an
+  exponential `t`-profile `H(x, 0, t) = q e^{B t}` the transform is the Gaussian
+  `q (π / B) exp(-π² ‖b‖² / B)`, and the profile satisfies the positive-definiteness hypothesis;
+  `impactParameterTransform_nonneg_of_exp` and `integral_impactParameterTransform_of_exp` apply
+  the general non-negativity and normalisation theorems to it.
 
 ## References
 
@@ -112,13 +115,11 @@ lemma zeroSkewnessProfile_zero (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
     zeroSkewnessProfile H i x 0 = (H i x 0 0 : ℂ) := by
   simp
 
-/-- The profile is invariant under every linear isometry of the transverse plane, since it
-depends on `Δ⊥` only through `‖Δ⊥‖`. -/
-lemma zeroSkewnessProfile_comp_linearIsometryEquiv (H : Gpd Flavor) (i : Flavor) (x : ℝ)
-    (R : Transverse ≃ₗᵢ[ℝ] Transverse) :
-    zeroSkewnessProfile H i x ∘ R = zeroSkewnessProfile H i x := by
-  funext Δ
-  simp
+/-- The profile is radial: it depends on `Δ⊥` only through `‖Δ⊥‖`, so it is invariant under every
+linear isometry of the transverse plane (`Function.isRadial_iff_comp_linearIsometryEquiv`). -/
+lemma isRadial_zeroSkewnessProfile (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
+    (zeroSkewnessProfile H i x).IsRadial :=
+  Function.IsRadial.comp_norm fun r => (H i x 0 (-r ^ 2) : ℂ)
 
 /-- The profile is even in the transverse momentum transfer. -/
 lemma zeroSkewnessProfile_neg (H : Gpd Flavor) (i : Flavor) (x : ℝ) (Δ : Transverse) :
@@ -134,6 +135,11 @@ lemma continuous_zeroSkewnessProfile {H : Gpd Flavor} {i : Flavor} {x : ℝ}
     hH.comp_continuous (by fun_prop) fun Δ => by
       simpa only [Set.mem_Iic, neg_nonpos] using sq_nonneg ‖Δ‖
   exact continuous_ofReal.comp hcomp
+
+/-- The profile is integrable exactly when the real function `Δ⊥ ↦ H(x, 0, -‖Δ⊥‖²)` is. -/
+lemma integrable_zeroSkewnessProfile_iff {H : Gpd Flavor} {i : Flavor} {x : ℝ} :
+    Integrable (zeroSkewnessProfile H i x) ↔ Integrable fun Δ : Transverse => H i x 0 (-‖Δ‖ ^ 2) :=
+  ⟨fun h => by simpa using h.re, fun h => h.ofReal⟩
 
 /-! ### The impact-parameter transform -/
 
@@ -152,14 +158,15 @@ lemma impactParameterTransform_def (H : Gpd Flavor) (i : Flavor) (x : ℝ) (b : 
 /-- **Reality.** The Fourier transform of the zero-skewness profile is real: it is the coercion
 of `impactParameterTransform H i x`. The profile is real and even in `Δ⊥`, hence
 conjugate-symmetric. No integrability is needed. -/
+@[simp]
 theorem fourier_zeroSkewnessProfile (H : Gpd Flavor) (i : Flavor) (x : ℝ) (b : Transverse) :
     𝓕 (zeroSkewnessProfile H i x) b = (impactParameterTransform H i x b : ℂ) :=
   TauCeti.fourier_eq_re_of_map_neg_eq_conj _ (fun Δ => by simp) b
 
-/-- The transform as a complex-valued function is the Fourier transform of the profile. -/
-lemma ofReal_comp_impactParameterTransform (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
-    (fun b => (impactParameterTransform H i x b : ℂ)) = 𝓕 (zeroSkewnessProfile H i x) :=
-  funext fun b => (fourier_zeroSkewnessProfile H i x b).symm
+/-- The Fourier transform of the profile is the transform, as a complex-valued function. -/
+lemma fourier_zeroSkewnessProfile_eq (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
+    𝓕 (zeroSkewnessProfile H i x) = fun b => (impactParameterTransform H i x b : ℂ) :=
+  funext (fourier_zeroSkewnessProfile H i x)
 
 /-- **Transverse isotropy.** The transform is invariant under every linear isometry of the
 transverse plane: it depends on `b` only through `‖b‖`. -/
@@ -168,7 +175,8 @@ theorem impactParameterTransform_map_linearIsometryEquiv (H : Gpd Flavor) (i : F
     (R : Transverse ≃ₗᵢ[ℝ] Transverse) (b : Transverse) :
     impactParameterTransform H i x (R b) = impactParameterTransform H i x b := by
   rw [impactParameterTransform_def, impactParameterTransform_def,
-    ← Real.fourier_comp_linearIsometry, zeroSkewnessProfile_comp_linearIsometryEquiv]
+    ← Real.fourier_comp_linearIsometry,
+    (Function.isRadial_iff_comp_linearIsometryEquiv _).1 (isRadial_zeroSkewnessProfile H i x) R]
 
 /-- The transform is even in the transverse position. -/
 @[simp]
@@ -176,13 +184,12 @@ lemma impactParameterTransform_neg (H : Gpd Flavor) (i : Flavor) (x : ℝ) (b : 
     impactParameterTransform H i x (-b) = impactParameterTransform H i x b :=
   impactParameterTransform_map_linearIsometryEquiv H i x (LinearIsometryEquiv.neg ℝ) b
 
-/-- The transform depends on the transverse position only through its length: two positions of
-equal length carry the same value. -/
-theorem impactParameterTransform_eq_of_norm_eq (H : Gpd Flavor) (i : Flavor) (x : ℝ)
-    {b b' : Transverse} (h : ‖b‖ = ‖b'‖) :
-    impactParameterTransform H i x b = impactParameterTransform H i x b' := by
-  -- The reflection in the line orthogonal to `b - b'` carries `b` to `b'`.
-  rw [← Submodule.reflection_sub h, impactParameterTransform_map_linearIsometryEquiv]
+/-- The transform is radial: it depends on the transverse position only through its length, so
+two positions of equal length carry the same value (`Function.isRadial_def`). -/
+theorem isRadial_impactParameterTransform (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
+    (impactParameterTransform H i x).IsRadial :=
+  (Function.isRadial_iff_comp_linearIsometryEquiv _).2 fun R =>
+    funext (impactParameterTransform_map_linearIsometryEquiv H i x R)
 
 /-- **Non-negativity.** If the zero-skewness profile is continuous and positive definite on the
 additive group of the transverse plane, its impact-parameter transform is non-negative, so it is a
@@ -229,7 +236,7 @@ theorem fourierInv_impactParameterTransform_apply {H : Gpd Flavor} {i : Flavor} 
     (hΔ : ContinuousAt (zeroSkewnessProfile H i x) Δ) :
     𝓕⁻ (fun b => (impactParameterTransform H i x b : ℂ)) Δ = (H i x 0 (-‖Δ‖ ^ 2) : ℂ) := by
   have hFint' : Integrable fun b => (impactParameterTransform H i x b : ℂ) := hFint.ofReal
-  rw [ofReal_comp_impactParameterTransform] at hFint' ⊢
+  rw [← fourier_zeroSkewnessProfile_eq] at hFint' ⊢
   exact hint.fourierInv_fourier_eq hFint' hΔ
 
 /-- **Normalisation.** The impact-parameter transform integrates over the transverse plane to the
@@ -251,35 +258,46 @@ lemma zeroSkewnessProfile_eq_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
     (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) :
     zeroSkewnessProfile H i x = fun Δ => (q : ℂ) * Complex.exp (-(B * ‖Δ‖ ^ 2 : ℝ)) := by
   funext Δ
-  rw [zeroSkewnessProfile_apply, hH _ (by simpa only [neg_nonpos] using sq_nonneg ‖Δ‖)]
-  push_cast
-  ring_nf
+  rw [zeroSkewnessProfile_apply, hH _ (by simpa only [neg_nonpos] using sq_nonneg ‖Δ‖), mul_neg,
+    ofReal_mul, ofReal_exp, ofReal_neg]
+
+/-- An exponential `t`-profile gives a continuous zero-skewness profile. -/
+lemma continuous_zeroSkewnessProfile_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
+    (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) :
+    Continuous (zeroSkewnessProfile H i x) := by
+  rw [zeroSkewnessProfile_eq_of_exp hH]
+  exact continuous_const.mul (TauCeti.continuous_cexp_neg_mul_sq_norm B)
+
+/-- An exponential `t`-profile with slope `B > 0` gives an integrable zero-skewness profile. -/
+lemma integrable_zeroSkewnessProfile_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
+    (hB : 0 < B) (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) :
+    Integrable (zeroSkewnessProfile H i x) := by
+  rw [zeroSkewnessProfile_eq_of_exp hH]
+  exact (TauCeti.integrable_cexp_neg_mul_sq_norm hB).const_mul _
 
 /-- For an exponential `t`-profile `H(x, 0, t) = q e^{B t}` with slope `B > 0`, the
 impact-parameter transform is the Gaussian `q (π / B) exp(-π² ‖b‖² / B)`. -/
-theorem impactParameterTransform_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ} (hB : 0 < B)
-    (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) (b : Transverse) :
+theorem impactParameterTransform_eq_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
+    (hB : 0 < B) (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) (b : Transverse) :
     impactParameterTransform H i x b = q * (π / B) * Real.exp (-(π ^ 2 * ‖b‖ ^ 2 / B)) := by
   have hBre : 0 < (B : ℂ).re := by simpa using hB
   have hprof : zeroSkewnessProfile H i x =
-      fun Δ : Transverse => (q : ℂ) * Complex.exp (-(B : ℂ) * (‖Δ‖ : ℂ) ^ 2) := by
+      (q : ℂ) • fun Δ : Transverse => Complex.exp (-(B : ℂ) * (‖Δ‖ : ℂ) ^ 2) := by
     rw [zeroSkewnessProfile_eq_of_exp hH]
     funext Δ
+    rw [Pi.smul_apply, smul_eq_mul]
+    congr 2
     push_cast
-    ring_nf
-  have hconst : 𝓕 (fun Δ : Transverse => (q : ℂ) * Complex.exp (-(B : ℂ) * (‖Δ‖ : ℂ) ^ 2)) b =
-      q * 𝓕 (fun Δ : Transverse => Complex.exp (-(B : ℂ) * (‖Δ‖ : ℂ) ^ 2)) b := by
-    simp only [Real.fourier_eq, Circle.smul_def, smul_eq_mul, ← integral_const_mul,
-      mul_left_comm (q : ℂ)]
-  rw [impactParameterTransform_def, hprof, hconst, fourier_gaussian_innerProductSpace hBre,
-    finrank_euclideanSpace_fin]
-  have hexp : Complex.exp (-(π : ℂ) ^ 2 * (‖b‖ : ℂ) ^ 2 / B) =
-      (Real.exp (-(π ^ 2 * ‖b‖ ^ 2 / B)) : ℂ) := by
+    ring
+  have hgauss : (π / (B : ℂ)) ^ ((2 : ℕ) / 2 : ℂ) * Complex.exp (-(π : ℂ) ^ 2 * (‖b‖ : ℂ) ^ 2 / B) =
+      ((π / B * Real.exp (-(π ^ 2 * ‖b‖ ^ 2 / B)) : ℝ) : ℂ) := by
+    norm_num only [Nat.cast_ofNat, div_self, cpow_one]
     push_cast
-    ring_nf
-  rw [hexp, show ((2 : ℕ) : ℂ) / 2 = 1 by norm_num, cpow_one, ← ofReal_div, ← ofReal_mul,
-    ← ofReal_mul, ofReal_re]
-  ring
+    congr 2
+    ring
+  rw [impactParameterTransform_def, hprof, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
+    fourier_gaussian_innerProductSpace hBre, finrank_euclideanSpace_fin, hgauss, ← ofReal_mul,
+    ofReal_re, mul_assoc]
 
 /-- For an exponential `t`-profile with non-negative forward value `q` and slope `B ≥ 0`, the
 zero-skewness profile is positive definite: the hypothesis of `impactParameterTransform_nonneg`
@@ -289,6 +307,36 @@ theorem posSemidef_zeroSkewnessProfile_of_exp {H : Gpd Flavor} {i : Flavor} {x q
     Matrix.PosSemidef fun a b : Transverse => zeroSkewnessProfile H i x (a - b) := by
   rw [zeroSkewnessProfile_eq_of_exp hH]
   exact (TauCeti.posSemidef_cexp_neg_mul_sq_norm (V := Transverse) hB).smul hq
+
+/-- For an exponential `t`-profile with non-negative forward value `q` and slope `B ≥ 0`, the
+impact-parameter transform is non-negative, by `impactParameterTransform_nonneg`. -/
+theorem impactParameterTransform_nonneg_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
+    (hq : 0 ≤ q) (hB : 0 ≤ B) (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) (b : Transverse) :
+    0 ≤ impactParameterTransform H i x b :=
+  impactParameterTransform_nonneg (posSemidef_zeroSkewnessProfile_of_exp hq hB hH)
+    (continuous_zeroSkewnessProfile_of_exp hH) b
+
+/-- For an exponential `t`-profile with slope `B > 0`, the impact-parameter transform is
+integrable. -/
+theorem integrable_impactParameterTransform_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
+    (hB : 0 < B) (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) :
+    Integrable (impactParameterTransform H i x) := by
+  have hc : 0 < π ^ 2 / B := by positivity
+  have hG := ((TauCeti.integrable_cexp_neg_mul_sq_norm (V := Transverse) hc).re).const_mul
+    (q * (π / B))
+  refine hG.congr (ae_of_all _ fun b => ?_)
+  simp only [RCLike.re_to_complex, ← ofReal_neg, exp_ofReal_re]
+  rw [impactParameterTransform_eq_of_exp hB hH, mul_div_right_comm]
+
+/-- **Normalisation.** For an exponential `t`-profile `H(x, 0, t) = q e^{B t}` with slope `B > 0`,
+the impact-parameter transform integrates to the forward value `q`. -/
+theorem integral_impactParameterTransform_of_exp {H : Gpd Flavor} {i : Flavor} {x q B : ℝ}
+    (hB : 0 < B) (hH : ∀ t ≤ 0, H i x 0 t = q * Real.exp (B * t)) :
+    ∫ b, impactParameterTransform H i x b = q := by
+  rw [integral_impactParameterTransform (integrable_zeroSkewnessProfile_of_exp hB hH)
+    (integrable_impactParameterTransform_of_exp hB hH)
+    (continuous_zeroSkewnessProfile_of_exp hH).continuousAt, hH 0 le_rfl, mul_zero, Real.exp_zero,
+    mul_one]
 
 end GPD
 end Parton
