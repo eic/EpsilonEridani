@@ -147,7 +147,6 @@ theorem satisfiesDiracEquationAt_iff {x : Lorentz.Vector} :
           D (minkowskiMatrix μ μ • basis μ) (ℓ ∘ₗ gammaMatrix (basis μ))) =
           (m : ℂ) • ψ x ℓ := Iff.rfl
 
-open EpsilonEridani.Relativity in
 variable {W ρ m ψ} in
 /-- The Cartesian slash contraction splits as `γ⁻ D⁺ + γ⁺ D⁻ + /D_T` in any light-cone
 basis. Projecting both slots of the inverse metric gives its transverse part. -/
@@ -171,7 +170,7 @@ theorem satisfiesDiracEquationAt_iff_lightCone {x : Lorentz.Vector} :
     simp only [F, test, LinearMap.comp_apply, LinearMap.lcomp_apply,
       LinearMap.restrictScalarsₗ_apply, LinearMap.restrictScalars_apply, LinearMap.compRight_apply]
   simp only [← he, map_smul, LinearMap.smul_apply,
-    L.sum_minkowskiMatrix_smul_eq_add_transverseProj F]
+    EpsilonEridani.sum_minkowskiMatrix_smul_eq_add_transverseProj L F]
 
 /-- The source `(2i)⁻¹ (i /D_T + m) γ⁺ ψ` for the twist-two quark component, tested
 against `ℓ`. Only the twist-one projection of `ψ` contributes. The transverse derivatives
