@@ -53,8 +53,10 @@ domain.
 * `hasStabilityEstimate_continuation`: the estimate is not vacuous: at the continuation of a
   sampled separation it holds with `C = 1` and `α = 1`.
 
-That some estimate with a positive exponent does hold at each interior point, by a two-constants
-argument, is not proved here; the content of this file is the negative statement.
+That, for `d ≥ 1`, some estimate with a positive exponent does hold at each interior point when
+`K` contains a nonempty open subset of the Euclidean section (so that Euclidean data on `K`
+determine the continuation), by a two-constants argument, is not proved here; the content of this
+file is the negative statement.
 
 ## References
 
