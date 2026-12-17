@@ -323,7 +323,7 @@ lemma minkowskiProduct_eq_timeComponent_inr_two_transversePart (p q : Lorentz.Ve
 
 /-- The Minkowski square is the time component squared minus the squared longitudinal and
 transverse momenta. -/
-lemma minkowskiProduct_self_eq_timeComponent_sq_sub (p : Lorentz.Vector 3) :
+lemma minkowskiProduct_self_eq_timeComponent_inr_two_transversePart (p : Lorentz.Vector 3) :
     ⟪p, p⟫ₘ = p.timeComponent ^ 2 - p (Sum.inr 2) ^ 2 - ‖p.transversePart‖ ^ 2 := by
   rw [minkowskiProduct_eq_timeComponent_inr_two_transversePart, real_inner_self_eq_norm_sq,
     pow_two p.timeComponent, pow_two (p (Sum.inr 2))]

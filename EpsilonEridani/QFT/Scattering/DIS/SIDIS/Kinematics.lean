@@ -5,7 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.RestFrame
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
@@ -119,7 +120,7 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
   constructor
   · rintro ⟨pH, hz, hT, hE, hm, hEX, hX⟩
     have hz' := (henergy pH).mp hz
-    have hm' := minkowskiProduct_self_eq_timeComponent_sq_sub pH
+    have hm' := minkowskiProduct_self_eq_timeComponent_inr_two_transversePart pH
     rw [hz', hT, hm] at hm'
     have hL : L ≤ pH (Sum.inr 2) := (hlong pH hz' hm).mp hX
     -- The recoil condition bounds the signed momentum, and the shell uses its magnitude.
@@ -137,7 +138,7 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
     have hp3 : pH (Sum.inr 2) = ℓ := ofLightFront_add_sub_inr_two E ℓ PhT
     have hpT : pH.transversePart = PhT := transversePart_ofLightFront _ _ _
     have hm : ⟪pH, pH⟫ₘ = mH ^ 2 := by
-      rw [minkowskiProduct_self_eq_timeComponent_sq_sub, hp0, hp3, hpT, hℓ]
+      rw [minkowskiProduct_self_eq_timeComponent_inr_two_transversePart, hp0, hp3, hpT, hℓ]
       ring
     refine ⟨pH, (henergy pH).2 hp0, hpT, hp0 ▸ hE, hm, ?_, (hlong pH hp0 hm).2 ?_⟩
     · simpa only [apply_sub, apply_add, hp0, T, sub_nonneg] using hEX

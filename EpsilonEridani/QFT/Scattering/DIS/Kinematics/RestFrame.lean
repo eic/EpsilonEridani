@@ -50,7 +50,7 @@ lemma q_inr_two_eq_sqrt (K : DisKinematics V) (hq : K.q.transversePart = 0)
     _ = √(K.q.timeComponent ^ 2 + K.Q2 η) := by
       congr 1
       rw [K.Q2_def, ContinuousLinearMap.toBilinForm_apply,
-        minkowskiProduct_self_eq_timeComponent_sq_sub, hq, norm_zero]
+        minkowskiProduct_self_eq_timeComponent_inr_two_transversePart, hq, norm_zero]
       ring
 
 end EpsilonEridani.QFT.Scattering.DIS.Kinematics.DisKinematics
