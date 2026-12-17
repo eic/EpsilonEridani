@@ -57,6 +57,14 @@ namespace EpsilonEridani
 
 open Fermion Fermion.Dirac Matrix
 
+/-- The chiral coordinate of a Dirac endomorphism is the corresponding row of its matrix. -/
+theorem chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :
+    chiralBasis.coord i ∘ₗ A =
+      ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j • chiralBasis.coord j := by
+  apply chiralBasis.ext
+  intro j
+  simp [LinearMap.toMatrix_apply, Module.Basis.coord_apply, Finsupp.single_apply]
+
 /-- The adjoint of a Dirac endomorphism for the Hermitian product in which the chiral basis
 is orthonormal. -/
 noncomputable def chiralAdjoint (A : Module.End ℂ Dirac) : Module.End ℂ Dirac :=
