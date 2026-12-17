@@ -6,10 +6,12 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.QCD.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Topology.Algebra.Order.Field
 import EpsilonEridani.Mathematics.Analysis.ODE.Basic.Extensions
@@ -117,6 +119,21 @@ theorem inv_oneLoopA4LogScale (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
     (oneLoopA4LogScale β₀ a₀ t)⁻¹ = a₀⁻¹ + β₀ * t := by
   rw [oneLoopA4LogScale_def, inv_div]
   field_simp
+
+/-- The one-loop coupling relative to its reference value is the reciprocal of the denominator
+`1 + β₀ a₀ t`. For `β₀ ≠ 0`, at the Landau log-scale both sides are `0`. -/
+theorem oneLoopA4LogScale_div_eq_inv (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
+    oneLoopA4LogScale β₀ a₀ t / a₀ = (1 + β₀ * a₀ * t)⁻¹ := by
+  rw [oneLoopA4LogScale_def]
+  field_simp
+
+/-- **Smooth dependence on the reference value.** At a fixed log-scale `t`, the one-loop coupling
+is a smooth function of its reference value `a₀`, near any `a₀` whose denominator
+`1 + β₀ a₀ t` does not vanish. -/
+theorem contDiffAt_oneLoopA4LogScale {n : WithTop ℕ∞} (h : 1 + β₀ * a₀ * t ≠ 0) :
+    ContDiffAt ℝ n (fun a => oneLoopA4LogScale β₀ a t) a₀ := by
+  simp only [oneLoopA4LogScale_def]
+  exact contDiffAt_id.div (by fun_prop) h
 
 /-- The Landau log-scale of the one-loop coupling: for `β₀ a₀ ≠ 0`, the value `-(β₀ a₀)⁻¹` of
 the evolution variable at which the denominator of `oneLoopA4LogScale β₀ a₀` vanishes
@@ -262,6 +279,22 @@ theorem IsOneLoopRGSolution.eqOn_oneLoopA4LogScale {t₀ : ℝ}
   · exact inv_injective
       ((hf.inv_eqOn hs ht₀ h₀ ht).trans (inv_oneLoopA4LogScale β₀ h₀ _).symm)
 
+/-- Along a solution of the one-loop renormalisation-group equation on a preconnected set, the
+denominator `1 + β₀ f(t₀) (t - t₀)` of the solution re-referenced at a point `t₀` of the set does
+not vanish anywhere on the set: the set contains no Landau log-scale of the solution, so the
+formula of `IsOneLoopRGSolution.eqOn_oneLoopA4LogScale` never takes its junk value there. -/
+theorem IsOneLoopRGSolution.one_add_mul_sub_ne_zero {t₀ t : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
+    1 + β₀ * f t₀ * (t - t₀) ≠ 0 := by
+  rcases eq_or_ne (f t₀) 0 with h₀ | h₀
+  · simp [h₀]
+  · have hne := hf.ne_zero hs ht₀ h₀ t ht
+    have h : (f t)⁻¹ = (f t₀)⁻¹ + β₀ * (t - t₀) := hf.inv_eqOn hs ht₀ h₀ ht
+    have key : f t₀ * (f t)⁻¹ = 1 + β₀ * f t₀ * (t - t₀) := by
+      rw [h]
+      field_simp
+    exact key ▸ mul_ne_zero h₀ (inv_ne_zero hne)
+
 /-- **The one-loop solution does not extend past its Landau log-scale.** For `β₀ ≠ 0`, a
 solution of `da/dt = -β₀ a²` on a preconnected set, nonzero at a point `t₀` of the set, does
 not have the Landau log-scale of its value at `t₀` in that set: a solution's domain stops short
@@ -270,18 +303,10 @@ of its own Landau log-scale, so the divergence of
 solution differently. -/
 theorem IsOneLoopRGSolution.add_landauLogScale_notMem {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
     (hs : IsPreconnected s) (hβ : β₀ ≠ 0) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
-    t₀ + landauLogScale β₀ (f t₀) ∉ s := by
-  intro hmem
-  have hne := hf.ne_zero hs ht₀ h₀ _ hmem
-  have h : (f (t₀ + landauLogScale β₀ (f t₀)))⁻¹
-      = (f t₀)⁻¹ + β₀ * (t₀ + landauLogScale β₀ (f t₀) - t₀) :=
-    hf.inv_eqOn hs ht₀ h₀ hmem
-  have hzero : 1 + β₀ * f t₀ * landauLogScale β₀ (f t₀) = 0 :=
-    one_add_mul_landauLogScale_eq_zero (mul_ne_zero hβ h₀)
-  refine hne (inv_eq_zero.1 ?_)
-  rw [h]
-  field_simp
-  linear_combination hzero
+    t₀ + landauLogScale β₀ (f t₀) ∉ s := fun hmem =>
+  hf.one_add_mul_sub_ne_zero hs ht₀ hmem (by
+    rw [add_sub_cancel_left]
+    exact one_add_mul_landauLogScale_eq_zero (mul_ne_zero hβ h₀))
 
 /-- **The one-loop solution does not extend below its Landau log-scale.** A solution of
 `da/dt = -β₀ a²` on a preconnected set, with `β₀ f(t₀) > 0` at a point `t₀` of the set (for
