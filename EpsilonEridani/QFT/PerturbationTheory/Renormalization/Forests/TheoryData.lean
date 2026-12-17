@@ -117,12 +117,12 @@ theorem Field.isDirac_fermion {F : Type*} (i : F) :
 theorem Field.isDirac_antifermion {F : Type*} (i : F) :
     isDirac ((antifermion i) : Field F) = true := (rfl)
 
-/-- The photon interaction with each charged fermion flavour. -/
-def theoryDatum (F : Type*) [Fintype F] [DecidableEq F] : TheoryDatum (Field F) where
+/-- The photon interaction with each charged fermion flavour in a nonempty flavour type. -/
+def theoryDatum (F : Type*) [Fintype F] [DecidableEq F] [Nonempty F] : TheoryDatum (Field F) where
   fieldDim d f := if f.isDirac then ((d : ℚ) - 1) / 2 else ((d : ℚ) - 2) / 2
   vertices := Finset.univ.image fun i : F => ⟨{.photon, .fermion i, .antifermion i}, 0⟩
 
-variable {F : Type*} [Fintype F] [DecidableEq F]
+variable {F : Type*} [Fintype F] [DecidableEq F] [Nonempty F]
 
 @[simp]
 theorem fieldDim_theoryDatum (d : ℕ) (f : Field F) :
