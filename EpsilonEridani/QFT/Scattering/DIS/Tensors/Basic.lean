@@ -678,7 +678,7 @@ def IsF1F2Decomposition
 open LinearMap (applyₗ)
 
 /-- Transverse absorption along a spectator `e`, divided by its squared spatial length. -/
-noncomputable def projectedF1 (g : Bilin V) (e : V) : Bilin V →ₗ[ℝ] ℝ :=
+@[no_expose] noncomputable def projectedF1 (g : Bilin V) (e : V) : Bilin V →ₗ[ℝ] ℝ :=
   (-g e e)⁻¹ • (applyₗ e ∘ₗ applyₗ e)
 
 @[simp] lemma projectedF1_apply (g : Bilin V) (e : V) (W : Bilin V) :
@@ -688,7 +688,7 @@ noncomputable def projectedF1 (g : Bilin V) (e : V) : Bilin V →ₗ[ℝ] ℝ :=
 /-- The coefficient of `p_T ⊗ p_T` obtained from the longitudinal measurement and `F₁`.
 Multiplication by `p·q` gives the physical `F₂`. The coefficient itself requires no
 division by `p·q`. -/
-noncomputable def projectedF2Coeff (g : Bilin V) (K : DisKinematics V) (e : V) :
+@[no_expose] noncomputable def projectedF2Coeff (g : Bilin V) (K : DisKinematics V) (e : V) :
     Bilin V →ₗ[ℝ] ℝ :=
   let t := pTransverse g K
   (g t t)⁻¹ • ((g t t)⁻¹ • (applyₗ t ∘ₗ applyₗ t) + projectedF1 g e)
