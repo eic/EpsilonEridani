@@ -26,38 +26,6 @@ public section
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
 
-namespace TheoryDatum
-
-/-- For four-dimensional theories with fields of dimension one and Dirac fields of dimension
-three halves, the number of Dirac legs determines the maximum total number of legs. The
-predicate `p` selects the dimension-three-halves fields, including their conjugates. -/
-theorem IsRenormalizable.mem_renormalizationStructures_iff_of_fieldDim_eq_ite
-    {F : Type*} {T : TheoryDatum F} (h : T.IsRenormalizable 4)
-    (p : F → Prop) [DecidablePred p]
-    (hdim : ∀ f, T.fieldDim 4 f = if p f then 3 / 2 else 1) (legs : Multiset F) :
-    legs ∈ T.renormalizationStructures 4 ↔
-      (legs.countP p = 0 ∧ legs.card ≤ 4) ∨
-      (legs.countP p = 1 ∧ legs.card ≤ 3) ∨
-      (legs.countP p = 2 ∧ legs.card ≤ 3) := by
-  have hsum : (legs.map (T.fieldDim 4)).sum = (legs.card : ℚ) + (legs.countP p : ℚ) / 2 := by
-    induction legs using Multiset.induction_on with
-    | empty => simp
-    | cons f legs ih =>
-      rw [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons, Multiset.countP_cons, ih, hdim]
-      by_cases hf : p f <;> simp [hf] <;> ring
-  rw [h.mem_renormalizationStructures_iff, hsum]
-  norm_num only [Nat.cast_ofNat]
-  have hbound : (legs.card : ℚ) + (legs.countP p : ℚ) / 2 ≤ 4 ↔
-      2 * legs.card + legs.countP p ≤ 8 := by
-    rw [← Nat.cast_le (α := ℚ), Nat.cast_add, Nat.cast_mul]
-    norm_num
-    constructor <;> intro hle <;> linarith
-  rw [hbound]
-  have hcount := Multiset.countP_le_card p legs
-  omega
-
-end TheoryDatum
-
 namespace Phi4
 
 /-- The quartic interaction of one real scalar, of canonical dimension `(d − 2) / 2`. -/

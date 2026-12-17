@@ -163,6 +163,34 @@ theorem IsRenormalizable.mem_renormalizationStructures_iff (h : T.IsRenormalizab
   exact ⟨fun ⟨vs, hv⟩ => sub_nonneg.mp (hv.trans (h.labelDegree_le legs vs)),
     fun hl => ⟨0, by simpa using sub_nonneg.mpr hl⟩⟩
 
+/-- For four-dimensional theories with fields of dimension one and Dirac fields of dimension
+three halves, the number of Dirac legs determines the maximum total number of legs. The
+predicate `p` selects the dimension-three-halves fields, including their conjugates. -/
+theorem IsRenormalizable.mem_renormalizationStructures_iff_of_fieldDim_eq_ite
+    (h : T.IsRenormalizable 4)
+    (p : F → Prop) [DecidablePred p]
+    (hdim : ∀ f, T.fieldDim 4 f = if p f then 3 / 2 else 1) (legs : Multiset F) :
+    legs ∈ T.renormalizationStructures 4 ↔
+      (legs.countP p = 0 ∧ legs.card ≤ 4) ∨
+      (legs.countP p = 1 ∧ legs.card ≤ 3) ∨
+      (legs.countP p = 2 ∧ legs.card ≤ 3) := by
+  have hsum : (legs.map (T.fieldDim 4)).sum = (legs.card : ℚ) + (legs.countP p : ℚ) / 2 := by
+    induction legs using Multiset.induction_on with
+    | empty => simp
+    | cons f legs ih =>
+      rw [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons, Multiset.countP_cons, ih, hdim]
+      by_cases hf : p f <;> simp [hf] <;> ring
+  rw [h.mem_renormalizationStructures_iff, hsum]
+  norm_num only [Nat.cast_ofNat]
+  have hbound : (legs.card : ℚ) + (legs.countP p : ℚ) / 2 ≤ 4 ↔
+      2 * legs.card + legs.countP p ≤ 8 := by
+    rw [← Nat.cast_le (α := ℚ), Nat.cast_add, Nat.cast_mul]
+    norm_num
+    constructor <;> intro hle <;> linarith
+  rw [hbound]
+  have hcount := Multiset.countP_le_card p legs
+  omega
+
 /-- With a negative-dimensional coupling, arbitrarily many copies of its vertex can
 compensate any external dimension in the label expression. -/
 theorem renormalizationStructures_eq_univ (h : ¬ T.IsRenormalizable d) :
