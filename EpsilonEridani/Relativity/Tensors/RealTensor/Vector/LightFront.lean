@@ -333,9 +333,10 @@ longitudinal component is determined by the time component and Minkowski square.
 lemma inr_two_eq_sqrt_of_transversePart_eq_zero {p : Lorentz.Vector 3}
     (hT : p.transversePart = 0) (hz : 0 ≤ p (Sum.inr 2)) :
     p (Sum.inr 2) = √(p.timeComponent ^ 2 - ⟪p, p⟫ₘ) := by
-  rw [minkowskiProduct_self_eq_timeComponent_inr_two_transversePart, hT, norm_zero]
-  ring_nf
-  rw [Real.sqrt_sq hz]
+  have hradicand : p.timeComponent ^ 2 - ⟪p, p⟫ₘ = p (Sum.inr 2) ^ 2 := by
+    rw [minkowskiProduct_self_eq_timeComponent_inr_two_transversePart, hT, norm_zero]
+    ring
+  rw [hradicand, Real.sqrt_sq hz]
 
 end LightFront
 end EpsilonEridani
