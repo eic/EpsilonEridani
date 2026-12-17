@@ -96,7 +96,7 @@ theorem hadronEnergyFraction_mem_Icc (K : DisKinematics V)
   refine ⟨div_le_div_of_nonneg_right hHadron hν.le, ?_⟩
   rw [← div_self hν.ne', ← add_div]
   apply div_le_div_of_nonneg_right _ hν.le
-  rw [timeComponent_sub, timeComponent_add] at hRecoil
+  simp only [apply_sub, timeComponent_add] at hRecoil
   linarith
 
 /-- The squared recoil mass in the target rest frame for a photon with zero transverse momentum.
@@ -160,7 +160,7 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
     have hmax : max 0 L ≤ |pH (Sum.inr 2)| :=
       max_le (abs_nonneg _) (hL.trans (le_abs_self _))
     exact ⟨hz' ▸ hE,
-      by simpa only [timeComponent_sub, timeComponent_add, hz', T, sub_nonneg] using hEX,
+      by simpa only [apply_sub, timeComponent_add, hz', T, sub_nonneg] using hEX,
       by linarith [pow_le_pow_left₀ (le_max_left 0 L) hmax 2, sq_abs (pH (Sum.inr 2))]⟩
   · rintro ⟨hE, hEX, hbound⟩
     -- Choose the forward solution of the hadron mass shell.
@@ -175,7 +175,7 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
       rw [minkowskiProduct_self_eq_timeComponent_inr_two_transversePart, hp0, hp3, hpT, hℓ]
       ring
     refine ⟨pH, (henergy pH).2 hp0, hpT, hp0 ▸ hE, hm, ?_, (hlong pH hp0 hm).2 ?_⟩
-    · simpa only [timeComponent_sub, timeComponent_add, hp0, T, sub_nonneg] using hEX
+    · simpa only [apply_sub, timeComponent_add, hp0, T, sub_nonneg] using hEX
     · rw [hp3]
       apply (le_max_right 0 L).trans
       apply (sq_le_sq₀ (le_max_left 0 L) (Real.sqrt_nonneg _)).mp
