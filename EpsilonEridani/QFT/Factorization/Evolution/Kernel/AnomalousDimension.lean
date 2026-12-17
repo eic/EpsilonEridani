@@ -58,7 +58,7 @@ the real index `N` decreases to `1`.
 * `gammaGQ_ofReal_eq_moment`, `gammaQG_ofReal_eq_moment`, `gammaQGSinglet_ofReal_eq_moment`: the
   continuations agree with the kernel moments on the real half-lines `N > 1` and `N > 0`.
 * `gammaS_zero_zero`, `gammaS_zero_one`, `gammaS_one_zero`, `gammaS_one_one`: the entries of
-  `γ^S(N)`.
+  `γ^S(N)`, and `trace_gammaS`, `det_gammaS` its trace and determinant.
 * `gammaS_natCast_eq_moment`: `γ^S(N)` is the matrix of the kernel moments at natural `N ≥ 2`.
 * `gammaQQ_one`: quark-number conservation, `γ_qq(1) = 0`.
 * `meromorphic_gammaQQ`, `meromorphic_gammaGQ`, `meromorphic_gammaQG`, `meromorphic_gammaGG`,
@@ -79,6 +79,7 @@ the real index `N` decreases to `1`.
   acts on `(Σ, g)`.
 * `one_vecMul_gammaS_two_eq_zero`: `(1, 1)` is a left null vector of `γ^S(2)`, the momentum sum
   rule.
+* `gammaS_two`: the explicit matrix `γ^S(2)`.
 
 ## References
 
@@ -434,6 +435,17 @@ theorem gammaS_one_zero (N : ℂ) : gammaS c N 1 0 = gammaGQ c N := by
 theorem gammaS_one_one (N : ℂ) : gammaS c N 1 1 = gammaGG c N := by
   rw [gammaS_apply, Particles.Parton.Species.singletGluonMatrix_one_one]
 
+/-- The trace of `γ^S(N)` is `γ_qq(N) + γ_gg(N)`. -/
+@[simp]
+theorem trace_gammaS (N : ℂ) : (gammaS c N).trace = gammaQQ c N + gammaGG c N := by
+  simp [trace_fin_two]
+
+/-- The determinant of `γ^S(N)` is `γ_qq(N) γ_gg(N) - 2 n_f γ_qg(N) γ_gq(N)`. -/
+@[simp]
+theorem det_gammaS (N : ℂ) :
+    (gammaS c N).det = gammaQQ c N * gammaGG c N - gammaQGSinglet c N * gammaGQ c N := by
+  simp [det_fin_two]
+
 open Particles.Parton.Species in
 /-- When `n_f` is the number of quark flavours, `γ^S(N)` is the matrix by which the
 flavour-blind matrix of the four anomalous dimensions acts on the pair `(Σ, g)`. -/
@@ -473,6 +485,17 @@ theorem one_vecMul_gammaS_two_eq_zero : 1 ᵥ* gammaS c 2 = 0 := by
       map_apply, of_apply, cons_val_zero, cons_val_one]
   · exact_mod_cast moment_pqq_two_add_moment_pgq_two_eq_zero c
   · exact_mod_cast (add_comm _ _).trans (moment_pgg_two_add_moment_pqgSinglet_two_eq_zero c)
+
+/-- The singlet matrix at the momentum index,
+`γ^S(2) = !![-(4/3) C_F, (2/3) n_f T_F; (4/3) C_F, -(2/3) n_f T_F]`. -/
+theorem gammaS_two :
+    gammaS c 2 =
+      !![-(4 / 3) * (c.cF : ℂ), 2 / 3 * c.nF * c.tF; 4 / 3 * c.cF, -(2 / 3) * c.nF * c.tF] := by
+  have h := gammaS_natCast_eq_moment c (le_refl 2)
+  push_cast at h
+  rw [h, moment_pqq_two, moment_pqgSinglet_two, moment_pgq_two, moment_pgg_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 end Evolution
 end Factorization

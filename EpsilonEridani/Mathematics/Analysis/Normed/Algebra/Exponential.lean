@@ -23,16 +23,16 @@ form, in the two cases of distinct and of coinciding roots.
 * If `(x - a)² = 0`, then `x = a + n` with `n = x - a` square-zero and commuting with `a`, so
   `exp (t • x) = exp (t a) (1 + t n)`.
 
-For a matrix these are `Matrix.exp_smul_eq_of_mul_eq_zero` and
-`Matrix.exp_smul_eq_of_sq_eq_zero`. A `2 × 2` matrix over `ℂ` is always in one of the two cases,
+For a matrix these are `Matrix.exp_smul_eq_of_sub_mul_sub_eq_zero` and
+`Matrix.exp_smul_eq_of_sub_sq_eq_zero`. A `2 × 2` matrix over `ℂ` is always in one of the two cases,
 according as its discriminant is non-zero or zero
 (`Matrix.sub_scalar_mul_sub_scalar_eq_zero_of_sq_eq_discr`), and the two formulas are then the
 closed form of the flow of a two-component linear system `u' = x u`.
 
 ## Main results
 
-* `NormedSpace.exp_smul_eq_of_mul_eq_zero`: the spectral form for distinct roots.
-* `NormedSpace.exp_smul_eq_of_sq_eq_zero`: the Jordan form for a double root.
+* `NormedSpace.exp_smul_eq_of_sub_mul_sub_eq_zero`: the spectral form for distinct roots.
+* `NormedSpace.exp_smul_eq_of_sub_sq_eq_zero`: the Jordan form for a double root.
 
 ## References
 
@@ -49,7 +49,7 @@ variable {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedRing 𝔸] [NormedAlgebra 𝕂
 /-- **The exponential of an element with two distinct eigenvalues.** If `(x - a) (x - b) = 0`
 with `a ≠ b`, then `exp (t • x) = exp (t a) P_a + exp (t b) P_b`, with the complementary
 idempotents `P_a = (a - b)⁻¹ (x - b)` and `P_b = (b - a)⁻¹ (x - a)`. -/
-theorem exp_smul_eq_of_mul_eq_zero {x : 𝔸} {a b : 𝕂} (hab : a ≠ b)
+theorem exp_smul_eq_of_sub_mul_sub_eq_zero {x : 𝔸} {a b : 𝕂} (hab : a ≠ b)
     (h : (x - algebraMap 𝕂 𝔸 a) * (x - algebraMap 𝕂 𝔸 b) = 0) (t : 𝕂) :
     exp (t • x) = exp (t * a) • ((a - b)⁻¹ • (x - algebraMap 𝕂 𝔸 b)) +
       exp (t * b) • ((b - a)⁻¹ • (x - algebraMap 𝕂 𝔸 a)) := by
@@ -76,7 +76,7 @@ theorem exp_smul_eq_of_mul_eq_zero {x : 𝔸} {a b : 𝕂} (hab : a ≠ b)
     fun_prop
   have hx : t • x = φ (t * a, t * b) := by
     change t • x = (t * a) • P + (t * b) • Q
-    rw [mul_smul, mul_smul, ← smul_add, smul_add_smul_eq_of_sub_mul_sub_eq_zero hab]
+    rw [mul_smul, mul_smul, ← smul_add, smul_add_smul_eq_self_of_ne hab]
   rw [hx, ← map_exp_of_mem_ball (𝕂 := 𝕂) φ hφ _
     ((expSeries_radius_eq_top 𝕂 (𝕂 × 𝕂)).symm ▸ edist_lt_top _ _)]
   change (exp (t * a, t * b)).1 • P + (exp (t * a, t * b)).2 • Q = _
@@ -84,7 +84,7 @@ theorem exp_smul_eq_of_mul_eq_zero {x : 𝔸} {a b : 𝕂} (hab : a ≠ b)
 
 /-- **The exponential of an element with a double eigenvalue.** If `(x - a)² = 0`, then
 `exp (t • x) = exp (t a) (1 + t (x - a))`: the exponential of a Jordan block. -/
-theorem exp_smul_eq_of_sq_eq_zero [CompleteSpace 𝔸] {x : 𝔸} {a : 𝕂}
+theorem exp_smul_eq_of_sub_sq_eq_zero [CompleteSpace 𝔸] {x : 𝔸} {a : 𝕂}
     (h : (x - algebraMap 𝕂 𝔸 a) ^ 2 = 0) (t : 𝕂) :
     exp (t • x) = exp (t * a) • (1 + t • (x - algebraMap 𝕂 𝔸 a)) := by
   have hr {y : 𝔸} : y ∈ Metric.eball (0 : 𝔸) (expSeries 𝕂 𝔸).radius :=

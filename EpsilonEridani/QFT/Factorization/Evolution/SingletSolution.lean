@@ -60,18 +60,23 @@ eigenvalue zero.
 
 * `charpoly_gammaS`: the characteristic polynomial of `γ^S(N)` is `(X - γ_+) (X - γ_-)`.
 * `gammaPlus_eq_gammaMinus_iff`: the eigenvalues coincide exactly on the zero set of
-  `disc γ^S(N)`, computed in `discr_gammaS`.
-* `completeOrthogonalIdempotents_singletProj`, `gammaPlus_smul_add_gammaMinus_smul`,
+  `disc γ^S(N)`, computed in `discr_gammaS` from `trace_gammaS` and `det_gammaS` of
+  `Kernel.AnomalousDimension`.
+* `completeOrthogonalIdempotents_singletProj` (with its components
+  `isIdempotentElem_singletProjPlus`, `singletProjPlus_mul_singletProjMinus`,
+  `singletProjPlus_add_singletProjMinus`, …), `gammaPlus_smul_add_gammaMinus_smul`,
   `gammaS_mul_singletProjPlus`, `gammaS_mul_singletProjMinus`: off that set, `P_±` are
   complementary orthogonal idempotents onto the two eigenspaces, and
   `γ^S = γ_+ P_+ + γ_- P_-`.
 * `exp_smul_gammaS`: the spectral form of `exp (τ γ^S(N))` off the degenerate locus, and
   `momentEvolution_eq_of_gamma_eq_gammaS` for the evolution operator of a moment-space system
   with singlet anomalous dimension `γ^S`.
-* `exp_smul_gammaS_of_discr_eq_zero`: the Jordan form on the degenerate locus.
+* `exp_smul_gammaS_of_discr_eq_zero`, `momentEvolution_eq_of_gamma_eq_gammaS_of_discr_eq_zero`:
+  the Jordan form on the degenerate locus.
 * `gammaPlus_two`, `gammaMinus_two`: `γ_+(2) = 0` and `γ_-(2) = -(4/3) C_F - (2/3) n_f T_F`.
-* `gammaS_two_mulVec_asymptotic`, `singletProjPlus_two_mulVec`: the asymptotic partition is the
-  zero-eigenvector of `γ^S(2)`, and `P_+(2)` sends `(Σ, g)` to `(Σ + g)` times it.
+* `gammaS_two_mulVec_asymptoticGluonFraction_eq_zero`, `singletProjPlus_two_mulVec`: the
+  asymptotic partition is the zero-eigenvector of `γ^S(2)`, and `P_+(2)` sends `(Σ, g)` to
+  `(Σ + g)` times it.
 * `tendsto_exp_smul_gammaS_two_mulVec`: as `τ → ∞` the evolved second moments tend to that
   partition of the conserved total momentum.
 
@@ -97,18 +102,7 @@ open Complex Filter Matrix Polynomial Topology QCD
 
 variable (c : ColorFactors)
 
-/-! ### Trace, determinant and discriminant of `γ^S` -/
-
-/-- The trace of `γ^S(N)` is `γ_qq(N) + γ_gg(N)`. -/
-@[simp]
-theorem trace_gammaS (N : ℂ) : (gammaS c N).trace = gammaQQ c N + gammaGG c N := by
-  simp [trace_fin_two]
-
-/-- The determinant of `γ^S(N)` is `γ_qq(N) γ_gg(N) - 2 n_f γ_qg(N) γ_gq(N)`. -/
-@[simp]
-theorem det_gammaS (N : ℂ) :
-    (gammaS c N).det = gammaQQ c N * gammaGG c N - gammaQGSinglet c N * gammaGQ c N := by
-  simp [det_fin_two]
+/-! ### The discriminant of `γ^S` -/
 
 /-- The discriminant of `γ^S(N)` is `(γ_qq(N) - γ_gg(N))² + 4 · 2 n_f γ_qg(N) · γ_gq(N)`. -/
 theorem discr_gammaS (N : ℂ) :
@@ -156,20 +150,14 @@ theorem sq_gammaPlus_sub_gammaMinus (N : ℂ) :
 
 /-- The eigenvalues multiply to the determinant, `γ_+ γ_- = det γ^S`. -/
 theorem gammaPlus_mul_gammaMinus (N : ℂ) :
-    gammaPlus c N * gammaMinus c N = (gammaS c N).det := by
-  have h := sq_gammaPlus_sub_gammaMinus c N
-  have hs : gammaPlus c N + gammaMinus c N = (gammaS c N).trace := by
-    rw [gammaPlus_def, gammaMinus_def]
-    ring
-  rw [discr_fin_two] at h
-  linear_combination (-1 / 4 : ℂ) * h +
-    (gammaPlus c N + gammaMinus c N + (gammaS c N).trace) / 4 * hs
+    gammaPlus c N * gammaMinus c N = (gammaS c N).det :=
+  trace_add_div_two_mul_trace_sub_div_two (cpow_ofNat_inv_pow _ 2)
 
 /-- **The degenerate locus.** The two eigenvalues of `γ^S(N)` coincide exactly where its
 discriminant vanishes. -/
 theorem gammaPlus_eq_gammaMinus_iff (N : ℂ) :
-    gammaPlus c N = gammaMinus c N ↔ (gammaS c N).discr = 0 := by
-  rw [← sub_eq_zero, ← sq_gammaPlus_sub_gammaMinus, sq_eq_zero_iff]
+    gammaPlus c N = gammaMinus c N ↔ (gammaS c N).discr = 0 :=
+  trace_add_div_two_eq_trace_sub_div_two_iff (cpow_ofNat_inv_pow _ 2)
 
 /-- **The eigenvalues are the roots of the characteristic polynomial**:
 `charpoly γ^S(N) = (X - γ_+(N)) (X - γ_-(N))`. -/
@@ -212,31 +200,52 @@ theorem completeOrthogonalIdempotents_singletProj {N : ℂ} (h : (gammaS c N).di
   CompleteOrthogonalIdempotents.of_sub_mul_sub_eq_zero
     (mt (gammaPlus_eq_gammaMinus_iff c N).1 h) (gammaS_sub_mul_gammaS_sub_eq_zero c N)
 
+/-- Off the degenerate locus, `P_+(N)` is idempotent. -/
+theorem isIdempotentElem_singletProjPlus {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
+    IsIdempotentElem (singletProjPlus c N) :=
+  (completeOrthogonalIdempotents_singletProj c h).idem 0
+
+/-- Off the degenerate locus, `P_-(N)` is idempotent. -/
+theorem isIdempotentElem_singletProjMinus {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
+    IsIdempotentElem (singletProjMinus c N) :=
+  (completeOrthogonalIdempotents_singletProj c h).idem 1
+
+/-- Off the degenerate locus, `P_+(N) P_-(N) = 0`. -/
+theorem singletProjPlus_mul_singletProjMinus {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
+    singletProjPlus c N * singletProjMinus c N = 0 :=
+  (CompleteOrthogonalIdempotents.pair_iff'ₛ.1 (completeOrthogonalIdempotents_singletProj c h)).1
+
+/-- Off the degenerate locus, `P_-(N) P_+(N) = 0`. -/
+theorem singletProjMinus_mul_singletProjPlus {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
+    singletProjMinus c N * singletProjPlus c N = 0 :=
+  (CompleteOrthogonalIdempotents.pair_iff'ₛ.1 (completeOrthogonalIdempotents_singletProj c h)).2.1
+
+/-- Off the degenerate locus, `P_+(N) + P_-(N) = 1`. -/
+theorem singletProjPlus_add_singletProjMinus {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
+    singletProjPlus c N + singletProjMinus c N = 1 :=
+  (CompleteOrthogonalIdempotents.pair_iff'ₛ.1 (completeOrthogonalIdempotents_singletProj c h)).2.2
+
 /-- **The spectral decomposition of `γ^S`.** Off the degenerate locus,
 `γ^S(N) = γ_+(N) P_+(N) + γ_-(N) P_-(N)`. -/
 theorem gammaPlus_smul_add_gammaMinus_smul {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
     gammaPlus c N • singletProjPlus c N + gammaMinus c N • singletProjMinus c N = gammaS c N :=
-  smul_add_smul_eq_of_sub_mul_sub_eq_zero (mt (gammaPlus_eq_gammaMinus_iff c N).1 h)
+  smul_add_smul_eq_self_of_ne (mt (gammaPlus_eq_gammaMinus_iff c N).1 h)
 
 /-- `P_+(N)` projects onto the `γ_+`-eigenspace: off the degenerate locus,
 `γ^S(N) P_+(N) = γ_+(N) P_+(N)`. -/
 theorem gammaS_mul_singletProjPlus {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
     gammaS c N * singletProjPlus c N = gammaPlus c N • singletProjPlus c N := by
-  have hC := completeOrthogonalIdempotents_singletProj c h
   conv_lhs => rw [← gammaPlus_smul_add_gammaMinus_smul c h]
-  obtain ⟨-, h10, -⟩ := CompleteOrthogonalIdempotents.pair_iff'ₛ.1 hC
-  have hP : IsIdempotentElem (singletProjPlus c N) := by simpa using hC.idem 0
-  rw [add_mul, smul_mul_assoc, smul_mul_assoc, hP.eq, h10, smul_zero, add_zero]
+  rw [add_mul, smul_mul_assoc, smul_mul_assoc, (isIdempotentElem_singletProjPlus c h).eq,
+    singletProjMinus_mul_singletProjPlus c h, smul_zero, add_zero]
 
 /-- `P_-(N)` projects onto the `γ_-`-eigenspace: off the degenerate locus,
 `γ^S(N) P_-(N) = γ_-(N) P_-(N)`. -/
 theorem gammaS_mul_singletProjMinus {N : ℂ} (h : (gammaS c N).discr ≠ 0) :
     gammaS c N * singletProjMinus c N = gammaMinus c N • singletProjMinus c N := by
-  have hC := completeOrthogonalIdempotents_singletProj c h
   conv_lhs => rw [← gammaPlus_smul_add_gammaMinus_smul c h]
-  obtain ⟨h01, -, -⟩ := CompleteOrthogonalIdempotents.pair_iff'ₛ.1 hC
-  have hP : IsIdempotentElem (singletProjMinus c N) := by simpa using hC.idem 1
-  rw [add_mul, smul_mul_assoc, smul_mul_assoc, hP.eq, h01, smul_zero, zero_add]
+  rw [add_mul, smul_mul_assoc, smul_mul_assoc, (isIdempotentElem_singletProjMinus c h).eq,
+    singletProjPlus_mul_singletProjMinus c h, smul_zero, zero_add]
 
 /-! ### The exponential -/
 
@@ -247,7 +256,7 @@ theorem exp_smul_gammaS {N : ℂ} (h : (gammaS c N).discr ≠ 0) (τ : ℂ) :
       Complex.exp (τ * gammaPlus c N) • singletProjPlus c N +
         Complex.exp (τ * gammaMinus c N) • singletProjMinus c N := by
   rw [Complex.exp_eq_exp_ℂ]
-  exact exp_smul_eq_of_mul_eq_zero (mt (gammaPlus_eq_gammaMinus_iff c N).1 h)
+  exact exp_smul_eq_of_sub_mul_sub_eq_zero (mt (gammaPlus_eq_gammaMinus_iff c N).1 h)
     (gammaS_sub_mul_gammaS_sub_eq_zero c N) τ
 
 /-- **The singlet solution on the degenerate locus.** Where the discriminant of `γ^S(N)`
@@ -257,11 +266,9 @@ theorem exp_smul_gammaS_of_discr_eq_zero {N : ℂ} (h : (gammaS c N).discr = 0) 
     NormedSpace.exp (τ • gammaS c N) =
       Complex.exp (τ * gammaPlus c N) •
         (1 + τ • (gammaS c N - scalar (Fin 2) (gammaPlus c N))) := by
-  have hsq : (gammaS c N - scalar (Fin 2) (gammaPlus c N)) ^ 2 = 0 := by
-    have h' := gammaS_sub_mul_gammaS_sub_eq_zero c N
-    rwa [← (gammaPlus_eq_gammaMinus_iff c N).2 h, ← sq] at h'
   rw [Complex.exp_eq_exp_ℂ]
-  exact exp_smul_eq_of_sq_eq_zero hsq τ
+  exact exp_smul_eq_of_sub_sq_eq_zero
+    (sub_scalar_sq_eq_zero_of_sq_eq_discr_of_discr_eq_zero (cpow_ofNat_inv_pow _ 2) h) τ
 
 /-- **The singlet evolution operator.** For a moment-space system whose anomalous-dimension
 matrix at `N` is the singlet matrix `γ^S(N)`, off the degenerate locus the evolution operator from
@@ -276,20 +283,38 @@ theorem momentEvolution_eq_of_gamma_eq_gammaS {S : DglapMomentSystem (Fin 2)} {N
           singletProjMinus c N := by
   rw [momentEvolution_def, hS, exp_smul_gammaS c h]
 
+/-- **The singlet evolution operator on the degenerate locus.** For a moment-space system whose
+anomalous-dimension matrix at `N` is the singlet matrix `γ^S(N)`, where the discriminant of
+`γ^S(N)` vanishes the evolution operator from `τ₀` to `τ` is the exponential of a Jordan block,
+`exp (T γ_+(N)) (1 + T (γ^S(N) - γ_+(N)))`, with `T = ∫_{τ₀}^{τ} α_s / (2π)` the integrated
+coupling. -/
+theorem momentEvolution_eq_of_gamma_eq_gammaS_of_discr_eq_zero {S : DglapMomentSystem (Fin 2)}
+    {N : ℂ} (hS : S.gamma N = gammaS c N) (h : (gammaS c N).discr = 0) (τ₀ τ : ℝ) :
+    momentEvolution S N τ₀ τ =
+      Complex.exp (integratedCouplingLogScale S.alphaSLogScale τ₀ τ * gammaPlus c N) •
+        (1 + (integratedCouplingLogScale S.alphaSLogScale τ₀ τ : ℂ) •
+          (gammaS c N - scalar (Fin 2) (gammaPlus c N))) := by
+  rw [momentEvolution_def, hS, exp_smul_gammaS_of_discr_eq_zero c h]
+
 /-! ### The momentum index `N = 2` -/
 
-/-- The singlet matrix at the momentum index,
-`γ^S(2) = !![-(4/3) C_F, (2/3) n_f T_F; (4/3) C_F, -(2/3) n_f T_F]`. -/
-theorem gammaS_two :
-    gammaS c 2 =
-      !![-(4 / 3) * (c.cF : ℂ), 2 / 3 * c.nF * c.tF; 4 / 3 * c.cF, -(2 / 3) * c.nF * c.tF] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [gammaQQ_apply, gammaGQ_apply, gammaQG_apply, gammaGG_apply, gammaQGSinglet_apply] <;>
-    ring
+/-- For `2 C_F + n_f T_F > 0`, the eigenvalue gap `(4/3) C_F + (2/3) n_f T_F` at `N = 2` is
+positive. -/
+private theorem gap_two_pos (hc : 0 < 2 * c.cF + c.nF * c.tF) :
+    0 < 4 / 3 * c.cF + 2 / 3 * c.nF * c.tF := by
+  linarith
 
-/-- `γ^S(2)` has trace `-(4/3) C_F - (2/3) n_f T_F` and vanishing determinant: the momentum sum
-rule forces the eigenvalue `0`. -/
+/-- For `2 C_F + n_f T_F ≠ 0`, the eigenvalue gap `(4/3) C_F + (2/3) n_f T_F` at `N = 2` is
+non-zero in `ℂ`. -/
+private theorem gap_two_ne_zero (hc : 2 * c.cF + c.nF * c.tF ≠ 0) :
+    4 / 3 * (c.cF : ℂ) + 2 / 3 * c.nF * c.tF ≠ 0 := by
+  have h : ((4 / 3 * c.cF + 2 / 3 * c.nF * c.tF : ℝ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 fun h0 => hc (by linarith)
+  push_cast at h
+  exact h
+
+/-- The discriminant of `γ^S(2)` is the square of its trace `-(4/3) C_F - (2/3) n_f T_F`, since
+the momentum sum rule makes `det γ^S(2) = 0`. -/
 theorem discr_gammaS_two :
     (gammaS c 2).discr = (-(4 / 3) * (c.cF : ℂ) - 2 / 3 * c.nF * c.tF) ^ 2 := by
   rw [discr_fin_two, trace_fin_two, det_fin_two, gammaS_two]
@@ -311,7 +336,7 @@ private theorem cpow_two_inv_discr_gammaS_two (hc : 0 < 2 * c.cF + c.nF * c.tF) 
     rw [discr_gammaS_two]
     push_cast
     ring
-  rw [h, sq_cpow_two_inv (by rw [ofReal_re]; linarith)]
+  rw [h, sq_cpow_two_inv (by rw [ofReal_re]; exact gap_two_pos c hc)]
   push_cast
   ring
 
@@ -331,11 +356,14 @@ theorem gammaMinus_two (hc : 0 < 2 * c.cF + c.nF * c.tF) :
 /-- For `2 C_F + n_f T_F > 0`, `γ^S(2)` is off the degenerate locus. -/
 theorem discr_gammaS_two_ne_zero (hc : 0 < 2 * c.cF + c.nF * c.tF) : (gammaS c 2).discr ≠ 0 := by
   rw [discr_gammaS_two]
-  refine pow_ne_zero 2 fun h0 => ?_
-  have h : ((-(2 / 3) * (2 * c.cF + c.nF * c.tF) : ℝ) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (mul_neg_of_neg_of_pos (by norm_num) hc).ne
-  push_cast at h
-  exact h (by linear_combination h0)
+  exact pow_ne_zero 2 fun h0 => gap_two_ne_zero c hc.ne' (by linear_combination -h0)
+
+/-- For `2 C_F + n_f T_F > 0`, the eigenvalue gap at `N = 2` is
+`γ_+(2) - γ_-(2) = (4/3) C_F + (2/3) n_f T_F`. -/
+private theorem gammaPlus_sub_gammaMinus_two (hc : 0 < 2 * c.cF + c.nF * c.tF) :
+    gammaPlus c 2 - gammaMinus c 2 = 4 / 3 * c.cF + 2 / 3 * c.nF * c.tF := by
+  rw [gammaPlus_two c hc, gammaMinus_two c hc]
+  ring
 
 /-! ### The asymptotic partition of momentum -/
 
@@ -352,12 +380,10 @@ theorem asymptoticGluonFraction_def :
 /-- **The asymptotic partition is the zero mode of `γ^S(2)`.** The momentum partition
 `(1 - f_g, f_g)` with the asymptotic gluon fraction `f_g` is an eigenvector of `γ^S(2)` with
 eigenvalue zero. -/
-theorem gammaS_two_mulVec_asymptotic (hc : 2 * c.cF + c.nF * c.tF ≠ 0) :
+theorem gammaS_two_mulVec_asymptoticGluonFraction_eq_zero (hc : 2 * c.cF + c.nF * c.tF ≠ 0) :
     gammaS c 2 *ᵥ ![1 - (asymptoticGluonFraction c : ℂ), asymptoticGluonFraction c] = 0 := by
-  have h : ((4 * c.cF + 2 * c.nF * c.tF : ℝ) : ℂ) ≠ 0 := by
-    rw [ofReal_ne_zero]
-    exact fun h0 => hc (by linarith)
-  push_cast at h
+  have h : 4 * (c.cF : ℂ) + 2 * c.nF * c.tF ≠ 0 := fun h0 =>
+    gap_two_ne_zero c hc (by linear_combination h0 / 3)
   rw [gammaS_two, asymptoticGluonFraction_def]
   ext i
   fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two] <;> field_simp <;> ring
@@ -367,23 +393,16 @@ moments `(Σ, g)` to the total momentum `Σ + g` times the asymptotic partition 
 theorem singletProjPlus_two_mulVec (hc : 0 < 2 * c.cF + c.nF * c.tF) (v : Fin 2 → ℂ) :
     singletProjPlus c 2 *ᵥ v =
       (v 0 + v 1) • ![1 - (asymptoticGluonFraction c : ℂ), asymptoticGluonFraction c] := by
-  -- the eigenvalue gap `γ_+(2) - γ_-(2) = (4/3) C_F + (2/3) n_f T_F`, as simp writes it
-  have hs : (2 / 3 * (c.nF : ℂ) * c.tF + 4 / 3 * c.cF) ≠ 0 := by
-    have h : ((2 / 3 * c.nF * c.tF + 4 / 3 * c.cF : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (by linarith)
-    push_cast at h
-    exact h
-  have hX := inv_mul_cancel₀ hs
-  have hf : 4 * (c.cF : ℂ) / (4 * c.cF + 2 * c.nF * c.tF) =
-      4 / 3 * c.cF * (2 / 3 * (c.nF : ℂ) * c.tF + 4 / 3 * c.cF)⁻¹ := by
-    rw [div_eq_mul_inv, show 4 * (c.cF : ℂ) + 2 * c.nF * c.tF =
-      3 * (2 / 3 * (c.nF : ℂ) * c.tF + 4 / 3 * c.cF) by ring, mul_inv]
-    ring
-  rw [singletProjPlus_def, gammaPlus_two c hc, gammaMinus_two c hc, gammaS_two,
+  have hs := gap_two_ne_zero c hc.ne'
+  have h : 4 * (c.cF : ℂ) + 2 * c.nF * c.tF ≠ 0 := fun h0 => hs (by linear_combination h0 / 3)
+  rw [singletProjPlus_def, gammaPlus_sub_gammaMinus_two c hc, gammaMinus_two c hc, gammaS_two,
     asymptoticGluonFraction_def]
-  ext i
-  fin_cases i <;> simp only [mulVec, dotProduct, Fin.sum_univ_two] <;> simp [hf]
-  · linear_combination (v 0 + v 1) * hX
-  · ring
+  refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>
+    simp only [mulVec, dotProduct, Fin.sum_univ_two, Matrix.smul_apply, Matrix.sub_apply,
+      scalar_apply, diagonal_apply_eq, diagonal_apply_ne, of_apply, cons_val_zero, cons_val_one,
+      Pi.smul_apply, smul_eq_mul, ofReal_div, ofReal_mul, ofReal_add, ofReal_ofNat, ne_eq,
+      zero_ne_one, one_ne_zero, not_false_eq_true] <;>
+    field_simp <;> ring
 
 /-- **The asymptotic partition of momentum.** For `2 C_F + n_f T_F > 0`, as the integrated
 coupling `τ` grows the evolved second moments `exp (τ γ^S(2)) (Σ, g)` tend to the conserved total
@@ -393,7 +412,7 @@ theorem tendsto_exp_smul_gammaS_two_mulVec (hc : 0 < 2 * c.cF + c.nF * c.tF) (v 
       (𝓝 ((v 0 + v 1) • ![1 - (asymptoticGluonFraction c : ℂ), asymptoticGluonFraction c])) := by
   -- the `γ_-` mode decays, because `γ_-(2)` is real and negative
   have hlim : Tendsto (fun τ : ℝ => Complex.exp (τ * gammaMinus c 2)) atTop (𝓝 0) := by
-    have hs : 0 < 4 / 3 * c.cF + 2 / 3 * c.nF * c.tF := by linarith
+    have hs := gap_two_pos c hc
     have he (τ : ℝ) : Complex.exp (τ * gammaMinus c 2) =
         (Real.exp (-((4 / 3 * c.cF + 2 / 3 * c.nF * c.tF) * τ)) : ℂ) := by
       rw [gammaMinus_two c hc, ofReal_exp]
