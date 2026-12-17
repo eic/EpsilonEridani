@@ -10,6 +10,8 @@ public import EpsilonEridani.Relativity.Causality.LightLikeExtensions
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Complex.OpenMapping
 public import Mathlib.Analysis.Normed.Module.Connected
+public import Mathlib.Analysis.Complex.SqrtDeriv
+public import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # The slit domain of a separation and null separations on its boundary
@@ -43,6 +45,15 @@ statement about a boundary. This file proves:
   the null point lies on the frontier and is approached from inside the domain along
   `v - t v⁰ e₀`: a value there can only be defined as a limit from inside the domain, and the
   uniqueness theorem, which speaks about points of the domain, does not assign it a value.
+* **The invariant length.** The principal square root `√(-z·z)` of the invariant (`invariantLength`)
+  is holomorphic on `slitDomain d` (`analyticOnNhd_invariantLength`). It is `‖x‖` at the
+  continuation of a Euclidean separation `x` (`invariantLength_continuation`), its real part at a
+  real Minkowski separation `v` is `√(-v·v)`: the proper length if `v` is spacelike, and `0`
+  otherwise (`re_invariantLength_ofMinkowski`; the invariant length itself is `√(-v·v)` when
+  `v·v ≤ 0`, `invariantLength_ofMinkowski_of_minkowskiProduct_self_nonpos`), it squares to the
+  invariant (`invariantLength_sq`), and its real part is continuous, positive exactly on the slit
+  domain (`re_invariantLength_pos_iff`) and zero exactly on its frontier
+  (`re_invariantLength_eq_zero_iff`).
 * **Uniqueness on the slit domain.** For `d ≥ 1`, two functions holomorphic on `slitDomain d`
   that agree at the continuation of every nonzero Euclidean separation agree on all of it
   (`eqOn_slitDomain_of_eq_continuation`).
@@ -159,6 +170,97 @@ light-like separation does. -/
 theorem ofMinkowski_mem_frontier_slitDomain_iff {v : Vector d} :
     ofMinkowski v ∈ frontier (slitDomain d) ↔ causalCharacter v ≠ .spaceLike := by
   rw [frontier_slitDomain, mem_compl_iff, ofMinkowski_mem_slitDomain_iff]
+
+/-! ### The invariant length -/
+
+/-- The *invariant length* `√(-z·z)` of a complexified separation: the principal square root of
+its invariant `-z·z`. It is the Euclidean length at the continuation of a Euclidean separation and
+the proper length `√(-v·v)` at a spacelike Minkowski separation `v`; it is holomorphic on the slit
+domain, where its real part is positive. -/
+noncomputable def invariantLength (z : ComplexSeparation d) : ℂ :=
+  Complex.sqrt (-complexMinkowskiProduct z z)
+
+/-- The invariant length as the principal square root of the invariant. -/
+theorem invariantLength_def (z : ComplexSeparation d) :
+    invariantLength z = Complex.sqrt (-complexMinkowskiProduct z z) :=
+  (rfl)
+
+/-- The invariant length squares to the invariant `-z·z`. -/
+@[simp]
+theorem invariantLength_sq (z : ComplexSeparation d) :
+    invariantLength z ^ 2 = -complexMinkowskiProduct z z := by
+  rw [invariantLength_def]
+  exact Complex.sq_sqrt _
+
+/-- The real part of the invariant length: for `s = -z·z`, `Re √s = √((‖s‖ + Re s) / 2)`. -/
+theorem re_invariantLength (z : ComplexSeparation d) :
+    (invariantLength z).re =
+      √((‖-complexMinkowskiProduct z z‖ + (-complexMinkowskiProduct z z).re) / 2) := by
+  rw [invariantLength_def, Complex.sqrt, cpow_inv_two_re]
+
+/-- The real part of the invariant length is nonnegative. -/
+@[simp]
+theorem re_invariantLength_nonneg (z : ComplexSeparation d) : 0 ≤ (invariantLength z).re := by
+  rw [invariantLength_def]
+  exact Complex.sqrt_re_nonneg _
+
+/-- The real part of the invariant length is continuous on all of `ComplexSeparation d`, across
+the cut of the square root as well. -/
+theorem continuous_re_invariantLength :
+    Continuous fun z : ComplexSeparation d => (invariantLength z).re := by
+  simp_rw [re_invariantLength]
+  have := continuous_complexMinkowskiProduct_self (d := d)
+  fun_prop
+
+/-- The real part of the invariant length is positive exactly on the slit domain. -/
+@[simp]
+theorem re_invariantLength_pos_iff {z : ComplexSeparation d} :
+    0 < (invariantLength z).re ↔ z ∈ slitDomain d := by
+  rw [invariantLength_def, mem_slitDomain_iff]
+  exact Complex.sqrt_re_pos_iff _
+
+/-- The real part of the invariant length vanishes exactly on the frontier of the slit domain. -/
+@[simp]
+theorem re_invariantLength_eq_zero_iff {z : ComplexSeparation d} :
+    (invariantLength z).re = 0 ↔ z ∈ frontier (slitDomain d) := by
+  rw [frontier_slitDomain, mem_compl_iff, ← re_invariantLength_pos_iff, not_lt]
+  exact (re_invariantLength_nonneg z).ge_iff_eq'.symm
+
+/-- Near a frontier point of the slit domain, the real part of the invariant length tends to
+`0`. -/
+theorem tendsto_re_invariantLength_of_mem_frontier {z₀ : ComplexSeparation d}
+    (hz₀ : z₀ ∈ frontier (slitDomain d)) :
+    Tendsto (fun z => (invariantLength z).re) (𝓝 z₀) (𝓝 0) := by
+  have h := continuous_re_invariantLength.tendsto z₀
+  rwa [re_invariantLength_eq_zero_iff.2 hz₀] at h
+
+/-- The invariant length of a continued Euclidean separation is its Euclidean length. -/
+@[simp]
+theorem invariantLength_continuation (x : EuclideanSeparation d) :
+    invariantLength (continuation x) = ‖x‖ := by
+  simp [invariantLength_def, Complex.sqrt_of_nonneg, -ofReal_pow]
+
+/-- At a real Minkowski separation `v`, the real part of the invariant length is `√(-v·v)`: the
+proper length if `v` is spacelike, and `0` otherwise. -/
+@[simp]
+theorem re_invariantLength_ofMinkowski (v : Vector d) :
+    (invariantLength (ofMinkowski v)).re = √(-⟪v, v⟫ₘ) := by
+  rw [invariantLength_def, complexMinkowskiProduct_ofMinkowski, ← ofReal_neg,
+    Complex.re_sqrt_ofReal]
+
+/-- At a real Minkowski separation `v` with `v·v ≤ 0` (spacelike or light-like), the invariant
+length is the real number `√(-v·v)`: the proper length of `v`, and `0` if `v` is light-like. -/
+@[simp]
+theorem invariantLength_ofMinkowski_of_minkowskiProduct_self_nonpos {v : Vector d}
+    (hv : ⟪v, v⟫ₘ ≤ 0) : invariantLength (ofMinkowski v) = √(-⟪v, v⟫ₘ) := by
+  rw [invariantLength_def, complexMinkowskiProduct_ofMinkowski, ← ofReal_neg,
+    Complex.sqrt_of_nonneg (zero_le_real.2 (neg_nonneg.2 hv)), ofReal_re]
+
+/-- The invariant length is holomorphic on the slit domain. -/
+theorem analyticOnNhd_invariantLength :
+    AnalyticOnNhd ℂ (invariantLength (d := d)) (slitDomain d) := by
+  rw [funext invariantLength_def]
+  exact analyticOnNhd_slitDomain_of_differentiableOn Complex.differentiableOn_sqrt
 
 /-! ### Connectedness -/
 
