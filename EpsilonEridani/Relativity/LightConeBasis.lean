@@ -570,6 +570,40 @@ end Minkowski
 
 end LinearMap.BilinForm
 
+namespace EpsilonEridani
+
+open LinearMap.BilinForm
+open Lorentz.Vector (minkowskiProduct basis)
+
+variable {d : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
+  (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm)
+  (B : Lorentz.Vector d →ₗ[ℝ] Lorentz.Vector d →ₗ[ℝ] E)
+
+/-- Projecting the second slot of a bilinear map removes both longitudinal terms
+from its contraction with the inverse Minkowski metric. -/
+theorem sum_minkowskiMatrix_smul_transverseProj_right :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (L.transverseProj (basis μ)) =
+      (∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (basis μ)) -
+        B L.nMinus L.nPlus - B L.nPlus L.nMinus := by
+  simp only [L.transverseProj_apply, map_sub, map_smul, smul_sub, Finset.sum_sub_distrib,
+    ← L.minkowskiProduct_nMinus_eq_plus, ← L.minkowskiProduct_nPlus_eq_minus,
+    sum_minkowskiMatrix_smul_minkowskiProduct_smul]
+
+/-- The inverse Minkowski metric splits into its two null pairings and the contraction
+of the transverse projections in both slots. -/
+theorem sum_minkowskiMatrix_smul_eq_add_transverseProj :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (basis μ) =
+      B L.nMinus L.nPlus + B L.nPlus L.nMinus +
+        ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ •
+          B (L.transverseProj (basis μ)) (L.transverseProj (basis μ)) := by
+  have h := sum_minkowskiMatrix_smul_transverseProj_right L (B.flip.comp L.transverseProj)
+  simp only [LinearMap.comp_apply, LinearMap.flip_apply, L.transverseProj_nMinus_eq_zero,
+    L.transverseProj_nPlus_eq_zero, map_zero, LinearMap.zero_apply, sub_zero,
+    sum_minkowskiMatrix_smul_transverseProj_right L B] at h
+  rw [h, ← sub_add_eq_sub_sub, add_sub_cancel]
+
+end EpsilonEridani
+
 /-! ### The rapidity in light-cone components -/
 
 namespace Lorentz.Vector
