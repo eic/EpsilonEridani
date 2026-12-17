@@ -61,6 +61,8 @@ variable {C : Type*} [AddCommGroup C] [Module ℂ C]
 /-- The action of Dirac endomorphisms on the spin factor of a coloured spinor.
 The test functional transforms by the dual map. -/
 def endLift : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ (QuarkSpinor C) :=
+  -- Evaluating the flipped composition on ψ and ℓ gives ψ (ℓ ∘ₗ A) definitionally.
+  -- Both laws are reflexive since multiplication in Module.End is composition.
   AlgHom.ofLinearMap
     ((LinearMap.llcomp ℂ (Module.Dual ℂ Dirac) (Module.Dual ℂ Dirac) C).flip.comp
       Module.Dual.transpose) rfl (fun _ _ => rfl)
@@ -69,9 +71,11 @@ def endLift : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ (QuarkSpinor C) :=
 theorem endLift_apply (A : Module.End ℂ Dirac) (ψ : QuarkSpinor C) (ℓ : Module.Dual ℂ Dirac) :
     endLift A ψ ℓ = ψ (ℓ ∘ₗ A) := (rfl)
 
-/-- Successive spin actions on a test functional combine in matrix product order. -/
-theorem comp_comp_eq_comp_mul (ℓ : Module.Dual ℂ Dirac) (A B : Module.End ℂ Dirac) :
-    (ℓ ∘ₗ A) ∘ₗ B = ℓ ∘ₗ (A * B) := (rfl)
+/-- Successive spin actions combine in matrix product order. -/
+@[simp]
+theorem endLift_endLift (A B : Module.End ℂ Dirac) (ψ : QuarkSpinor C) :
+    endLift A (endLift B ψ) = endLift (A * B) ψ := by
+  rw [map_mul, mul_apply_eq_comp]
 
 /-- The good (twist-one) component of a quark spinor in the light-cone basis `L`. -/
 def goodComponent : Module.End ℂ (QuarkSpinor C) :=
@@ -94,26 +98,24 @@ theorem badComponent_apply (ℓ : Module.Dual ℂ Dirac) :
 /-- The two light-cone components recover the full quark spinor. -/
 @[simp]
 theorem goodComponent_add_badComponent : goodComponent L ψ + badComponent L ψ = ψ := by
-  rw [goodComponent, badComponent, ← LinearMap.add_apply, ← map_add,
-    L.goodProjector_add_badProjector, map_one, one_apply_eq_self]
+  rw [goodComponent, badComponent, ← LinearMap.add_apply, ← map_add]
+  simp
 
 @[simp]
 theorem goodComponent_goodComponent : goodComponent L (goodComponent L ψ) = goodComponent L ψ := by
-  rw [goodComponent, ← mul_apply_eq_comp, ← map_mul, L.goodProjector_mul_self]
+  simp [goodComponent]
 
 @[simp]
 theorem badComponent_badComponent : badComponent L (badComponent L ψ) = badComponent L ψ := by
-  rw [badComponent, ← mul_apply_eq_comp, ← map_mul, L.badProjector_mul_self]
+  simp [badComponent]
 
 @[simp]
 theorem goodComponent_badComponent : goodComponent L (badComponent L ψ) = 0 := by
-  rw [goodComponent, badComponent, ← mul_apply_eq_comp, ← map_mul,
-    L.goodProjector_mul_badProjector_eq_zero, map_zero, LinearMap.zero_apply]
+  simp [goodComponent, badComponent]
 
 @[simp]
 theorem badComponent_goodComponent : badComponent L (goodComponent L ψ) = 0 := by
-  rw [badComponent, goodComponent, ← mul_apply_eq_comp, ← map_mul,
-    L.badProjector_mul_goodProjector_eq_zero, map_zero, LinearMap.zero_apply]
+  simp [badComponent, goodComponent]
 
 end QuarkSpinor
 
@@ -143,6 +145,7 @@ theorem satisfiesDiracEquationAt_iff {x : Lorentz.Vector} :
           D (minkowskiMatrix μ μ • basis μ) (ℓ ∘ₗ gammaMatrix (basis μ))) =
           (m : ℂ) • ψ x ℓ := Iff.rfl
 
+open EpsilonEridani.Relativity in
 variable {W ρ m ψ} in
 /-- The Cartesian slash contraction splits as `γ⁻ D⁺ + γ⁺ D⁻ + /D_T` in any light-cone
 basis. Projecting both slots of the inverse metric gives its transverse part. -/
@@ -166,7 +169,7 @@ theorem satisfiesDiracEquationAt_iff_lightCone {x : Lorentz.Vector} :
     simp only [F, test, LinearMap.comp_apply, LinearMap.lcomp_apply,
       LinearMap.restrictScalarsₗ_apply, LinearMap.restrictScalars_apply, LinearMap.compRight_apply]
   simp only [← he, map_smul, LinearMap.smul_apply,
-    sum_minkowskiMatrix_smul_eq_add_transverseProj L F]
+    L.sum_minkowskiMatrix_smul_eq_add_transverseProj F]
 
 /-- The source `(2i)⁻¹ (i /D_T + m) γ⁺ ψ` for the twist-two quark component, tested
 against `ℓ`. Only the twist-one projection of `ψ` contributes. The transverse derivatives
@@ -195,15 +198,15 @@ theorem badComponentSource_goodComponent :
     badComponentSource L W ρ m (fun y => goodComponent L (ψ y)) =
       badComponentSource L W ρ m ψ := by
   funext x ℓ
-  simp only [badComponentSource_apply, goodComponent_apply, comp_comp_eq_comp_mul,
-    mul_assoc, L.gammaMatrix_nMinus_mul_goodProjector]
+  simp only [badComponentSource_apply, goodComponent_apply, LinearMap.comp_assoc,
+    ← Module.End.mul_eq_comp, mul_assoc, L.gammaMatrix_nMinus_mul_goodProjector]
 
 /-- A purely bad field contributes no source. -/
 @[simp]
 theorem badComponentSource_badComponent :
     badComponentSource L W ρ m (fun y => badComponent L (ψ y)) = 0 := by
   funext x ℓ
-  simp [badComponentSource_apply, comp_comp_eq_comp_mul, mul_assoc,
+  simp [badComponentSource_apply, LinearMap.comp_assoc, ← Module.End.mul_eq_comp, mul_assoc,
     L.gammaMatrix_nMinus_mul_badProjector_eq_zero]
 
 /-- Projecting the output onto the bad subspace leaves the source unchanged. -/
@@ -211,7 +214,9 @@ theorem badComponentSource_badComponent :
 theorem badComponentSource_comp_badProjector (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
     badComponentSource L W ρ m ψ x (ℓ ∘ₗ L.badProjector) =
       badComponentSource L W ρ m ψ x ℓ := by
-  simp only [badComponentSource_apply, comp_comp_eq_comp_mul,
+  -- Keep explicit proofs of composition rewrites so the kernel need not reduce gamma matrices.
+  simp -implicitDefEqProofs only [badComponentSource_apply, LinearMap.comp_assoc,
+    ← Module.End.mul_eq_comp,
     (L.commute_badProjector_gammaMatrix_of_mem_transverse
       (L.isProj_transverseProj.map_mem _)).left_comm, L.badProjector_mul_gammaMatrix_nMinus]
 
@@ -219,7 +224,8 @@ theorem badComponentSource_comp_badProjector (x : Lorentz.Vector) (ℓ : Module.
 @[simp]
 theorem badComponentSource_comp_goodProjector (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
     badComponentSource L W ρ m ψ x (ℓ ∘ₗ L.goodProjector) = 0 := by
-  simp [badComponentSource_apply, comp_comp_eq_comp_mul,
+  simp -implicitDefEqProofs [badComponentSource_apply, LinearMap.comp_assoc,
+    ← Module.End.mul_eq_comp,
     (L.commute_goodProjector_gammaMatrix_of_mem_transverse
       (L.isProj_transverseProj.map_mem _)).left_comm,
     L.goodProjector_mul_gammaMatrix_nMinus_eq_zero]
@@ -253,7 +259,8 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent_zero {x : Lorentz.Vecto
   obtain ⟨D, hD, hEq⟩ := (satisfiesDiracEquationAt_iff_lightCone L).mp h
   -- Apply γ⁺ to the full equation. It kills the D⁻ term and anticommutes through /D_T.
   have he := hEq (ℓ ∘ₗ gammaMatrix L.nMinus)
-  simp only [comp_comp_eq_comp_mul, L.gammaMatrix_nMinus_mul_self_eq_zero,
+  simp -implicitDefEqProofs only [LinearMap.comp_assoc, ← Module.End.mul_eq_comp,
+    L.gammaMatrix_nMinus_mul_self_eq_zero,
     L.gammaMatrix_nMinus_mul_gammaMatrix_nPlus_eq_two_smul_badProjector, two_smul ℂ,
     L.gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero
       (L.plus_transverseProj_eq_zero _), LinearMap.comp_neg, LinearMap.comp_add,
@@ -274,15 +281,12 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent {x : Lorentz.Vector} {t
       (ρ (W x (x + t • L.nMinus)) (badComponentSource L W ρ m ψ (x + t • L.nMinus) ℓ)) t := by
   -- Move the local derivative from zero to t, then compose the two collinear links.
   have hd := h.hasDerivAt_badComponent_zero (L := L) ℓ
-  conv at hd => arg 3; rw [← sub_self t]
   have ht := ((ρ (W x (x + t • L.nMinus))).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
-    (hd.comp_sub_const t t)
+    (HasDerivAt.comp_sub_const t t (by simpa only [sub_self] using hd))
   have he (s : ℝ) : x + t • L.nMinus + (s - t) • L.nMinus = x + s • L.nMinus := by
     module
-  have hρ (g k : G) (z : C) : ρ g (ρ k z) = ρ (g * k) z := by
-    rw [map_mul, mul_apply_eq_comp]
   simp only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars', he,
-    hρ, W.apply_add_smul_add_smul, mul_inv_cancel_left] at ht
+    W.map_apply_map_apply_add_smul ρ] at ht
   exact ht
 
 /-- Equal sources on the null segment and equal initial bad components determine equal
@@ -304,8 +308,7 @@ theorem badComponent_eq_of_badComponentSource_eq {χ : Lorentz.Vector → QuarkS
     (fun t ht => (hd t ht).hasDerivWithinAt) (fun _ _ => norm_zero.le)
     Set.left_mem_uIcc Set.right_mem_uIcc
   have h₀ := LinearMap.congr_fun hb ℓ
-  apply (ContinuousLinearMap.isHomeomorph_of_isUnit
-    ((Group.isUnit (W x (x + b • L.nMinus))).map ρ)).injective
+  apply W.map_apply_injective ρ x (x + b • L.nMinus)
   rw [zero_mul, norm_le_zero_iff, sub_eq_zero] at bound
   simpa only [Pi.sub_apply, zero_smul, add_zero, h₀, sub_self, sub_eq_zero] using bound
 
@@ -339,8 +342,7 @@ theorem badComponent_eq_add_integral {x : Lorentz.Vector} {b : ℝ}
         (badComponentSource L W ρ m ψ (x + t • L.nMinus) ℓ) := by
   have ht := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun t ht => (h t ht).hasDerivAt_badComponent ℓ) hi
-  rw [ht, zero_smul, add_zero, W.apply_self, map_one, one_apply_eq_self,
-    add_sub_cancel]
+  simp [ht]
 
 /-- In light-cone gauge the longitudinal transport drops out of the inverse derivative.
 The transverse links in the source remain. -/

@@ -87,6 +87,8 @@ transverse-momentum-dependent distributions are written.
   `LightConeBasis.minkowskiProduct_nMinus_eq_plus`,
   `LightConeBasis.minkowskiProduct_eq_plus_mul_minus_add`: for any light-cone basis of Minkowski
   space, `n₊ · v = v⁻`, `n₋ · v = v⁺` and `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`.
+* With `open EpsilonEridani.Relativity`, `L.sum_minkowskiMatrix_smul_eq_add_transverseProj`
+  splits a bilinear contraction with the inverse metric into longitudinal and transverse terms.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_add_one_eq`: in `d + 1`-dimensional
   Minkowski space the transverse projector of any light-cone basis has rank `d - 1`.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_eq_two`: in four-dimensional Minkowski
@@ -570,9 +572,10 @@ end Minkowski
 
 end LinearMap.BilinForm
 
-namespace EpsilonEridani
+namespace EpsilonEridani.Relativity.LinearMap.BilinForm.LightConeBasis
 
-open LinearMap.BilinForm
+open EpsilonEridani.Relativity
+open _root_.LinearMap.BilinForm
 open Lorentz.Vector (minkowskiProduct basis)
 
 variable {d : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
@@ -596,13 +599,14 @@ theorem sum_minkowskiMatrix_smul_eq_add_transverseProj :
       B L.nMinus L.nPlus + B L.nPlus L.nMinus +
         ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ •
           B (L.transverseProj (basis μ)) (L.transverseProj (basis μ)) := by
-  have h := sum_minkowskiMatrix_smul_transverseProj_right L (B.flip.comp L.transverseProj)
+  have h := L.sum_minkowskiMatrix_smul_transverseProj_right (B.flip.comp L.transverseProj)
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, L.transverseProj_nMinus_eq_zero,
     L.transverseProj_nPlus_eq_zero, map_zero, LinearMap.zero_apply, sub_zero,
-    sum_minkowskiMatrix_smul_transverseProj_right L B] at h
-  rw [h, ← sub_add_eq_sub_sub, add_sub_cancel]
+    L.sum_minkowskiMatrix_smul_transverseProj_right B] at h
+  rw [h]
+  abel
 
-end EpsilonEridani
+end EpsilonEridani.Relativity.LinearMap.BilinForm.LightConeBasis
 
 /-! ### The rapidity in light-cone components -/
 
