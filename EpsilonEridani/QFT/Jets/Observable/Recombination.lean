@@ -319,8 +319,7 @@ theorem IsPosHomogeneous.isCollinearExactOn_iff (hhom : R.IsPosHomogeneous) {S :
 additively. -/
 theorem IsPosHomogeneous.isCollinearExact_iff (hhom : R.IsPosHomogeneous) :
     R.IsCollinearExact ↔ ∀ t : ℝ, 0 ≤ t → ∀ p : V, R.merge p (t • p) = (1 + t) • p := by
-  rw [← isCollinearExactOn_univ, hhom.isCollinearExactOn_iff
-    (isPosScaleClosed_def.2 fun _ _ _ _ => Set.mem_univ _)]
+  rw [← isCollinearExactOn_univ, hhom.isCollinearExactOn_iff isPosScaleClosed_true]
   simp
 
 end Homogeneous
@@ -501,8 +500,7 @@ theorem RecombinationScheme.IsCollinearExact.isCollinearSafe (hR : R.IsCollinear
     IsCollinearSafe J :=
   isCollinearSafe_def.2 fun s p _ hz =>
     (hR.isCollinearExactOn Set.univ).apply_smul_cons_one_sub_smul_cons
-      (isPosScaleClosed_def.2 fun _ _ _ _ => Set.mem_univ _) s (fun a _ => hJ s a)
-      (Set.mem_univ p) hz
+      isPosScaleClosed_true s (fun a _ => hJ s a) (Set.mem_univ p) hz
 
 end CollinearSafety
 

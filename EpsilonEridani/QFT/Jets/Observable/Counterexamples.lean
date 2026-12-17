@@ -22,8 +22,8 @@ with observables that fail them. This file records the standard ones.
   (`not_isInfraredSafe_particleMultiplicity`): a collinear splitting and a soft addition each add
   exactly one particle. Counting only the particles selected by a predicate `P` does not help: the
   count is collinear safe only when `P` selects nothing
-  (`isCollinearSafe_particleMultiplicity_comp_filter_iff`), and infrared safe exactly when `P`
-  selects no momentum near zero (`isInfraredSafe_particleMultiplicity_comp_filter_iff`).
+  (`isCollinearSafe_particleMultiplicity_filter_iff`), and infrared safe exactly when `P`
+  selects no momentum near zero (`isInfraredSafe_particleMultiplicity_filter_iff`).
 * The leading-particle energy `leadingEnergy E`, the least upper bound of `0` and the values of an
   energy function `E` on the particles of a final state, is infrared safe whenever `E p → 0` as
   `p → 0` (`isInfraredSafe_leadingEnergy`), but for a nonzero linear energy functional it is not
@@ -101,7 +101,7 @@ theorem particleMultiplicity_add (s t : Multiset V) :
 /-- The number of particles selected by a predicate is collinear safe exactly when the predicate
 selects no momentum: splitting a selected momentum `p` in halves gives two equal fragments, both
 selected or both dropped, so the count changes from `1` to `2` or `0`. -/
-theorem isCollinearSafe_particleMultiplicity_comp_filter_iff [AddCommGroup V] [Module ℝ V]
+theorem isCollinearSafe_particleMultiplicity_filter_iff [AddCommGroup V] [Module ℝ V]
     {P : V → Prop} [DecidablePred P] :
     IsCollinearSafe (fun s => particleMultiplicity (s.filter P)) ↔ ∀ p, ¬ P p := by
   refine ⟨fun h p hp => ?_, fun h => ?_⟩
@@ -123,7 +123,7 @@ theorem isCollinearSafe_particleMultiplicity_comp_filter_iff [AddCommGroup V] [M
 
 /-- The number of particles selected by a predicate is infrared safe exactly when the predicate
 selects no momentum in some neighbourhood of zero. -/
-theorem isInfraredSafe_particleMultiplicity_comp_filter_iff [Zero V] [TopologicalSpace V]
+theorem isInfraredSafe_particleMultiplicity_filter_iff [Zero V] [TopologicalSpace V]
     {P : V → Prop} [DecidablePred P] :
     IsInfraredSafe (fun s => particleMultiplicity (s.filter P)) ↔ ∀ᶠ p in 𝓝 (0 : V), ¬ P p := by
   refine ⟨fun h => ?_, fun h => isInfraredSafe_def.2 fun s => ?_⟩
@@ -138,14 +138,14 @@ theorem isInfraredSafe_particleMultiplicity_comp_filter_iff [Zero V] [Topologica
 /-- The particle multiplicity is not collinear safe: splitting a particle adds one. -/
 theorem not_isCollinearSafe_particleMultiplicity [AddCommGroup V] [Module ℝ V] :
     ¬ IsCollinearSafe (particleMultiplicity : Observable V) := fun h =>
-  (isCollinearSafe_particleMultiplicity_comp_filter_iff (V := V) (P := fun _ => True)).1
+  (isCollinearSafe_particleMultiplicity_filter_iff (V := V) (P := fun _ => True)).1
     (by simpa using h) 0 trivial
 
 /-- The particle multiplicity is not infrared safe: adding a momentum, however soft, adds one
 particle. -/
 theorem not_isInfraredSafe_particleMultiplicity [Zero V] [TopologicalSpace V] :
     ¬ IsInfraredSafe (particleMultiplicity : Observable V) := fun h =>
-  (isInfraredSafe_particleMultiplicity_comp_filter_iff (V := V) (P := fun _ => True).1
+  (isInfraredSafe_particleMultiplicity_filter_iff (V := V) (P := fun _ => True).1
     (by simpa using h)).self_of_nhds trivial
 
 /-! ### The leading-particle energy -/
@@ -291,7 +291,7 @@ theorem isInfraredSafe_thresholdCount [Zero V] [TopologicalSpace V] {E : V → �
     (hE : Tendsto E (𝓝 0) (𝓝 0)) {E₀ : ℝ} (hE₀ : 0 < E₀) :
     IsInfraredSafe (thresholdCount E E₀) := by
   rw [thresholdCount_eq_particleMultiplicity_filter]
-  exact isInfraredSafe_particleMultiplicity_comp_filter_iff.2
+  exact isInfraredSafe_particleMultiplicity_filter_iff.2
     ((hE.eventually (eventually_lt_nhds hE₀)).mono fun _ h => not_lt.2 h.le)
 
 section Linear
@@ -304,7 +304,7 @@ energy `E₀ + 1`, and a count selecting any momentum is not collinear safe. -/
 theorem not_isCollinearSafe_thresholdCount {E : V →ₗ[ℝ] ℝ} (hE : E ≠ 0) (E₀ : ℝ) :
     ¬ IsCollinearSafe (thresholdCount E E₀) := by
   rw [thresholdCount_eq_particleMultiplicity_filter,
-    isCollinearSafe_particleMultiplicity_comp_filter_iff]
+    isCollinearSafe_particleMultiplicity_filter_iff]
   obtain ⟨p, hp⟩ := LinearMap.surjective hE (E₀ + 1)
   exact fun h => h p (by simp [hp])
 
@@ -315,12 +315,11 @@ theorem not_isInfraredSafe_thresholdCount [TopologicalSpace V] [ContinuousSMul �
     {E : V →ₗ[ℝ] ℝ} (hE : E ≠ 0) {E₀ : ℝ} (hE₀ : E₀ ≤ 0) :
     ¬ IsInfraredSafe (thresholdCount E E₀) := by
   rw [thresholdCount_eq_particleMultiplicity_filter,
-    isInfraredSafe_particleMultiplicity_comp_filter_iff, not_eventually]
+    isInfraredSafe_particleMultiplicity_filter_iff, not_eventually]
   simp only [not_not]
   obtain ⟨p, hp⟩ := LinearMap.surjective hE 1
-  -- The soft momenta selected are those of positive energy, on which `-E` is negative.
-  exact ((isPosScaleClosed_apply_neg (-E)).frequently_nhds_zero (p := p) (by simp [hp])).mono
-    fun q hq => hE₀.trans_lt (by simpa using hq)
+  exact ((isPosScaleClosed_apply_pos E).frequently_nhds_zero (p := p) (by simp [hp])).mono
+    fun q hq => hE₀.trans_lt hq
 
 /-- For a nonzero linear energy functional that is continuous at `0`, the number of particles above
 a threshold `E₀` is infrared safe if and only if the threshold is positive. -/

@@ -27,17 +27,17 @@ exactly when `p` is, and the restricted state is itself split collinearly
 (`IsCollinearSafe.comp_filter`). The endpoint fractions `z = 0` and `z = 1` produce a zero
 momentum, which `P` may select even when it drops `p`. Collinear safety of `O` already ignores an
 added zero momentum on a nonempty final state, so when `P 0` holds that case needs only
-`O {0} = O 0`, which every infrared safe observable with values in a T1 space satisfies, so an
-infrared and collinear safe observable with values in a T1 space restricts to a safe one
-(`IsIRCSafe.comp_filter`).
+`O {0} = O 0`, which every infrared safe observable with values in a T1 space satisfies
+(`IsInfraredSafe.apply_zero_cons`). Under the same condition an infrared and collinear safe
+observable restricts to a safe one (`IsIRCSafe.comp_filter`).
 
 The closure condition cannot be dropped. For the total momentum of the selected particles it is
 exactly the condition for collinear safety (`isCollinearSafe_multisetSum_filter_iff`): if some `p`
 is selected and some positive multiple of it is not, splitting `p` collinearly changes the selected
 momentum. And restricting does not rescue an observable that is unsafe to begin with: the number
 of selected particles is collinear safe only when `P` selects nothing, and infrared safe exactly
-when `P` selects no momentum near zero (`isCollinearSafe_particleMultiplicity_comp_filter_iff` and
-`isInfraredSafe_particleMultiplicity_comp_filter_iff`, in
+when `P` selects no momentum near zero (`isCollinearSafe_particleMultiplicity_filter_iff` and
+`isInfraredSafe_particleMultiplicity_filter_iff`, in
 `EpsilonEridani.QFT.Jets.Observable.Counterexamples`). So the same selection makes the selected
 energy safe and the selected multiplicity unsafe.
 
@@ -179,15 +179,17 @@ end Collinear
 
 section IRC
 
-variable [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [TopologicalSpace X] [T1Space X]
+variable [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [TopologicalSpace X]
 
-/-- The restriction of an infrared and collinear safe observable with values in a T1 space to the
-particles selected by a predicate closed under positive rescaling is infrared and collinear
-safe. -/
+/-- The restriction of an infrared and collinear safe observable to the particles selected by a
+predicate closed under positive rescaling is infrared and collinear safe, provided the observable
+takes the same value on the final state `{0}` as on the empty one whenever the predicate selects
+the zero momentum. With values in a T1 space that condition always holds
+(`IsInfraredSafe.apply_zero_cons`). -/
 theorem IsIRCSafe.comp_filter {O : Multiset V → X} (hO : IsIRCSafe O) {P : V → Prop}
-    [DecidablePred P] (hP : IsPosScaleClosed P) :
+    [DecidablePred P] (hO0 : P 0 → O {0} = O 0) (hP : IsPosScaleClosed P) :
     IsIRCSafe fun s => O (s.filter P) :=
-  ⟨hO.collinear.comp_filter (fun _ => hO.infrared.apply_zero_cons 0) hP, hO.infrared.comp_filter P⟩
+  ⟨hO.collinear.comp_filter hO0 hP, hO.infrared.comp_filter P⟩
 
 end IRC
 

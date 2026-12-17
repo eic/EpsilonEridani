@@ -343,7 +343,8 @@ theorem isCollinearExactOn_e0Scheme (hg : g.IsSymm) :
 is. -/
 private theorem smul_mem_massless {P : ℝ → Prop} (hP : ∀ c : ℝ, 0 < c → ∀ E, P E → P (c * E)) :
     IsPosScaleClosed (· ∈ {p : V | g p p = 0 ∧ P (F.energy p)}) :=
-  isPosScaleClosed_def.2 fun c hc _ hp => ⟨by simp [hp.1], by simpa using hP c hc _ hp.2⟩
+  IsPosScaleClosed.and (isPosScaleClosed_def.2 fun _ _ _ hp => by simp [hp])
+    (isPosScaleClosed_def.2 fun c hc _ hp => by simpa using hP c hc _ hp)
 
 variable {X : Type*}
 
