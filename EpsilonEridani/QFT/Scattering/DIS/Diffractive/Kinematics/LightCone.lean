@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.Basic
 /-!
 

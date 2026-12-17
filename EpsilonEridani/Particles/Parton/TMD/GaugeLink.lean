@@ -76,7 +76,7 @@ The space `V` carries no metric here, so "light-like", "transverse" and "light-c
 the intended physical reading of the arbitrary vectors `n`, `w` and scalar `L`, not hypotheses of
 any result: no statement below requires `n` to be light-like or `w` to be transverse. These
 notions are expressible relative to a light-cone basis of a bilinear form, in
-`EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis`.
+`EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`.
 
 ## Main definitions
 
