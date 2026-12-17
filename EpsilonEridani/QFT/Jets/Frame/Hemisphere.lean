@@ -260,9 +260,9 @@ theorem IsInfraredSafe.comp_targetHemisphere {O : Multiset V → X} (hO : IsInfr
     IsInfraredSafe fun s => O (targetHemisphere g K s) :=
   hO.comp_filter _
 
-/-- The restriction of an infrared and collinear safe observable with values in a T1 space to the
-current hemisphere is infrared and collinear safe. -/
-theorem IsIRCSafe.comp_currentHemisphere [T1Space X] {O : Multiset V → X} (hO : IsIRCSafe O) :
+/-- The restriction of an infrared and collinear safe observable to the current hemisphere is
+infrared and collinear safe. -/
+theorem IsIRCSafe.comp_currentHemisphere {O : Multiset V → X} (hO : IsIRCSafe O) :
     IsIRCSafe fun s => O (currentHemisphere g K s) :=
   ⟨hO.collinear.comp_currentHemisphere, hO.infrared.comp_currentHemisphere⟩
 
