@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 
 /-!
 # Inverses of bilinear isometry equivalences

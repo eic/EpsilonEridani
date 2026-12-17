@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.IsometryEquiv
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Transport
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 
 /-!
 # Transport of jet observables between frames

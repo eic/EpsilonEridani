@@ -200,6 +200,15 @@ theorem IsCollinearSafe.map {O : Multiset V → X} (f : X → Y) (hO : IsColline
     IsCollinearSafe (f ∘ O) :=
   fun s p z hz => congrArg f (hO s p z hz)
 
+/-- Pulling a collinear-safe observable back along a linear map on momenta preserves
+collinear safety. -/
+theorem IsCollinearSafe.comp_multisetMap {W : Type*} [AddCommGroup W] [Module ℝ W]
+    {O : Multiset W → X} (hO : IsCollinearSafe O)
+    (f : V →ₗ[ℝ] W) : IsCollinearSafe (fun s => O (s.map f)) :=
+  isCollinearSafe_def.mpr fun s p z hz => by
+    simpa only [Multiset.map_cons, map_smul] using
+      isCollinearSafe_def.mp hO (s.map f) (f p) z hz
+
 theorem IsCollinearSafe.prodMk {O₁ : Multiset V → X} {O₂ : Multiset V → Y}
     (h₁ : IsCollinearSafe O₁) (h₂ : IsCollinearSafe O₂) :
     IsCollinearSafe (fun s => (O₁ s, O₂ s)) :=
@@ -334,6 +343,17 @@ theorem IsInfraredSafe.map {O : Multiset V → X} {f : X → Y} (hf : Continuous
     (hO : IsInfraredSafe O) : IsInfraredSafe (f ∘ O) :=
   fun s => (hf.tendsto _).comp (hO s)
 
+/-- Pulling an infrared-safe observable back along a momentum map that tends to zero
+at zero preserves infrared safety. -/
+theorem IsInfraredSafe.comp_multisetMap {W : Type*} [Zero W] [TopologicalSpace W]
+    {O : Multiset W → X} (hO : IsInfraredSafe O)
+    {f : V → W} (hf : Tendsto f (𝓝 0) (𝓝 0)) :
+    IsInfraredSafe (fun s => O (s.map f)) :=
+  isInfraredSafe_def.mpr fun s => by
+    convert (isInfraredSafe_def.mp hO (s.map f)).comp hf using 1
+    funext p
+    rw [Multiset.map_cons, Function.comp_apply]
+
 theorem IsInfraredSafe.prodMk {O₁ : Multiset V → X} {O₂ : Multiset V → Y}
     (h₁ : IsInfraredSafe O₁) (h₂ : IsInfraredSafe O₂) :
     IsInfraredSafe (fun s => (O₁ s, O₂ s)) :=
@@ -387,6 +407,14 @@ theorem isIRCSafe_const (x : X) : IsIRCSafe (fun _ : Multiset V => x) :=
 theorem IsIRCSafe.map {O : Multiset V → X} {f : X → Y} (hf : Continuous f) (hO : IsIRCSafe O) :
     IsIRCSafe (f ∘ O) :=
   ⟨hO.collinear.map f, hO.infrared.map hf⟩
+
+/-- Pulling an IRC-safe observable back along a linear map on momenta that tends to zero
+at zero preserves IRC safety. -/
+theorem IsIRCSafe.comp_multisetMap {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+    {O : Multiset W → X} (hO : IsIRCSafe O)
+    (f : V →ₗ[ℝ] W) (hf : Tendsto f (𝓝 0) (𝓝 0)) :
+    IsIRCSafe (fun s => O (s.map f)) :=
+  ⟨hO.collinear.comp_multisetMap f, hO.infrared.comp_multisetMap hf⟩
 
 theorem IsIRCSafe.prodMk {O₁ : Multiset V → X} {O₂ : Multiset V → Y} (h₁ : IsIRCSafe O₁)
     (h₂ : IsIRCSafe O₂) : IsIRCSafe (fun s => (O₁ s, O₂ s)) :=

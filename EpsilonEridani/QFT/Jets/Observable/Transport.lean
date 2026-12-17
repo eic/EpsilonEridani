@@ -29,14 +29,6 @@ section Collinear
 
 variable [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
 
-/-- Pulling a collinear-safe observable back along a linear map on momenta preserves
-collinear safety. -/
-theorem IsCollinearSafe.comp_multisetMap {O : Multiset W → X} (hO : IsCollinearSafe O)
-    (f : V →ₗ[ℝ] W) : IsCollinearSafe (fun s => O (s.map f)) :=
-  isCollinearSafe_def.mpr fun s p z hz => by
-    simpa only [Multiset.map_cons, map_smul] using
-      isCollinearSafe_def.mp hO (s.map f) (f p) z hz
-
 /-- Transport an observable to the target of a linear equivalence by evaluating it on
 the inverse images of the target momenta. -/
 def transportObservable (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) : Multiset W → X :=
@@ -84,31 +76,8 @@ theorem isCollinearSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multi
 
 end Collinear
 
-section Infrared
-
-variable [Zero V] [Zero W] [TopologicalSpace V] [TopologicalSpace W] [TopologicalSpace X]
-
-/-- Pulling an infrared-safe observable back along a momentum map that tends to zero
-at zero preserves infrared safety. -/
-theorem IsInfraredSafe.comp_multisetMap {O : Multiset W → X} (hO : IsInfraredSafe O)
-    {f : V → W} (hf : Tendsto f (𝓝 0) (𝓝 0)) :
-    IsInfraredSafe (fun s => O (s.map f)) :=
-  isInfraredSafe_def.mpr fun s => by
-    convert (isInfraredSafe_def.mp hO (s.map f)).comp hf using 1
-    funext p
-    rw [Multiset.map_cons, Function.comp_apply]
-
-end Infrared
-
 variable [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
   [TopologicalSpace V] [TopologicalSpace W] [TopologicalSpace X]
-
-/-- Pulling an IRC-safe observable back along a linear map on momenta that tends to zero
-at zero preserves IRC safety. -/
-theorem IsIRCSafe.comp_multisetMap {O : Multiset W → X} (hO : IsIRCSafe O)
-    (f : V →ₗ[ℝ] W) (hf : Tendsto f (𝓝 0) (𝓝 0)) :
-    IsIRCSafe (fun s => O (s.map f)) :=
-  ⟨hO.collinear.comp_multisetMap f, hO.infrared.comp_multisetMap hf⟩
 
 /-- A linear equivalence that is continuous at zero in both directions preserves and reflects
 infrared safety. -/
