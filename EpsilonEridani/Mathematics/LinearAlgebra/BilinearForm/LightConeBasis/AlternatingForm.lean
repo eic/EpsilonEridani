@@ -139,66 +139,83 @@ theorem purelyTransverse_apply (u v : V) :
 /-! ### The transverse components only see transverse parts -/
 
 @[simp]
+theorem plusTransverse_transverseProj_eq (v : V) :
+    L.plusTransverse F (L.transverseProj v) = L.plusTransverse F v := by
+  simp [plusTransverse_apply]
+
+@[simp]
+theorem minusTransverse_transverseProj_eq (v : V) :
+    L.minusTransverse F (L.transverseProj v) = L.minusTransverse F v := by
+  simp [minusTransverse_apply]
+
+@[simp]
+theorem purelyTransverse_transverseProj_left_eq (u v : V) :
+    L.purelyTransverse F (L.transverseProj u) v = L.purelyTransverse F u v := by
+  simp [purelyTransverse_apply]
+
+@[simp]
+theorem purelyTransverse_transverseProj_right_eq (u v : V) :
+    L.purelyTransverse F u (L.transverseProj v) = L.purelyTransverse F u v := by
+  simp [purelyTransverse_apply]
+
+@[simp]
 theorem plusTransverse_comp_transverseProj :
     L.plusTransverse F ∘ₗ L.transverseProj = L.plusTransverse F := by
   ext v
-  simp [plusTransverse_apply]
+  simp
 
 @[simp]
 theorem minusTransverse_comp_transverseProj :
     L.minusTransverse F ∘ₗ L.transverseProj = L.minusTransverse F := by
   ext v
-  simp [minusTransverse_apply]
+  simp
 
 @[simp]
 theorem purelyTransverse_purelyTransverse :
     L.purelyTransverse (L.purelyTransverse F) = L.purelyTransverse F := by
   ext u v
-  simp [purelyTransverse_apply]
+  rw [purelyTransverse_apply]
+  simp
 
 @[simp]
-theorem plusTransverse_apply_nPlus : L.plusTransverse F L.nPlus = 0 := by
+theorem plusTransverse_nPlus_eq_zero : L.plusTransverse F L.nPlus = 0 := by
   simp [plusTransverse_apply]
 
 @[simp]
-theorem plusTransverse_apply_nMinus : L.plusTransverse F L.nMinus = 0 := by
+theorem plusTransverse_nMinus_eq_zero : L.plusTransverse F L.nMinus = 0 := by
   simp [plusTransverse_apply]
 
 @[simp]
-theorem minusTransverse_apply_nPlus : L.minusTransverse F L.nPlus = 0 := by
+theorem minusTransverse_nPlus_eq_zero : L.minusTransverse F L.nPlus = 0 := by
   simp [minusTransverse_apply]
 
 @[simp]
-theorem minusTransverse_apply_nMinus : L.minusTransverse F L.nMinus = 0 := by
+theorem minusTransverse_nMinus_eq_zero : L.minusTransverse F L.nMinus = 0 := by
   simp [minusTransverse_apply]
 
 @[simp]
-theorem purelyTransverse_apply_nPlus : L.purelyTransverse F L.nPlus = 0 := by
+theorem purelyTransverse_nPlus_left_eq_zero : L.purelyTransverse F L.nPlus = 0 := by
   ext v
   simp [purelyTransverse_apply]
 
 @[simp]
-theorem purelyTransverse_apply_nMinus : L.purelyTransverse F L.nMinus = 0 := by
+theorem purelyTransverse_nMinus_left_eq_zero : L.purelyTransverse F L.nMinus = 0 := by
   ext v
   simp [purelyTransverse_apply]
 
 @[simp]
-theorem purelyTransverse_apply_apply_nPlus (u : V) : L.purelyTransverse F u L.nPlus = 0 := by
+theorem purelyTransverse_nPlus_right_eq_zero (u : V) : L.purelyTransverse F u L.nPlus = 0 := by
   simp [purelyTransverse_apply]
 
 @[simp]
-theorem purelyTransverse_apply_apply_nMinus (u : V) : L.purelyTransverse F u L.nMinus = 0 := by
+theorem purelyTransverse_nMinus_right_eq_zero (u : V) : L.purelyTransverse F u L.nMinus = 0 := by
   simp [purelyTransverse_apply]
 
 /-- The purely transverse components of an alternating map are alternating. -/
 theorem isAlt_purelyTransverse {F : BilinMap R V M} (hF : F.IsAlt) :
-    (L.purelyTransverse F).IsAlt :=
-  fun v => hF (L.transverseProj v)
-
-/-- For an alternating map, `F (n₊, n₋) = - F^{+-}`. -/
-theorem apply_nPlus_nMinus_eq_neg_plusMinus {F : BilinMap R V M} (hF : F.IsAlt) :
-    F L.nPlus L.nMinus = -L.plusMinus F :=
-  (LinearMap.IsAlt.neg hF _ _).symm
+    (L.purelyTransverse F).IsAlt := by
+  intro v
+  simpa [purelyTransverse_apply] using hF (L.transverseProj v)
 
 /-! ### Exchanging `n₊` and `n₋` -/
 
@@ -223,7 +240,8 @@ theorem purelyTransverse_swap :
 /-- Exchanging `n₊` and `n₋` reverses the sign of `F^{+-}` for an alternating map. -/
 theorem plusMinus_swap {F : BilinMap R V M} (hF : F.IsAlt) :
     L.swap.plusMinus F = -L.plusMinus F := by
-  simpa [plusMinus_apply] using L.apply_nPlus_nMinus_eq_neg_plusMinus hF
+  rw [plusMinus_apply, plusMinus_apply, nPlus_swap, nMinus_swap]
+  exact (hF.neg _ _).symm
 
 /-! ### Boost weights -/
 
@@ -333,9 +351,12 @@ theorem ofComponents_plusMinus_plusTransverse_minusTransverse_purelyTransverse
   have h₁ := LinearMap.IsAlt.neg hF L.nPlus L.nMinus
   have h₂ := LinearMap.IsAlt.neg hF (L.transverseProj u) L.nPlus
   have h₃ := LinearMap.IsAlt.neg hF (L.transverseProj u) L.nMinus
-  simp only [ofComponents_apply, plusMinus_apply, plusTransverse_apply, minusTransverse_apply,
-    purelyTransverse_apply, transverseProj_transverseProj_eq, map_add, map_smul,
-    LinearMap.add_apply, LinearMap.smul_apply, hF.self_eq_zero, ← h₁, ← h₂, ← h₃]
+  simp only [ofComponents_apply, plusTransverse_transverseProj_eq,
+    minusTransverse_transverseProj_eq, purelyTransverse_transverseProj_left_eq,
+    purelyTransverse_transverseProj_right_eq]
+  simp only [plusMinus_apply, plusTransverse_apply, minusTransverse_apply, purelyTransverse_apply,
+    map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hF.self_eq_zero, ← h₁, ← h₂,
+    ← h₃]
   module
 
 /-- Two alternating maps with the same light-cone components are equal. -/
