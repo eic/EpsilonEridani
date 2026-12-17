@@ -125,6 +125,7 @@ theorem angle_map_apply (F : Frame g) (e : g.IsometryEquiv h) (q q' : W) :
   simpa only [e.toIsometry_apply, e.apply_symm_apply] using
     F.angle_map e.toIsometry (e.symm q) (e.symm q')
 
+open EpsilonEridani in
 /-- The total-energy observable in the transported frame agrees with transport by inverse
 image of the momenta. -/
 theorem transportObservable_energy_sum (F : Frame g) (e : g.IsometryEquiv h) :
@@ -132,7 +133,7 @@ theorem transportObservable_energy_sum (F : Frame g) (e : g.IsometryEquiv h) :
       fun s => (F.map e.toIsometry).energy s.sum := by
   ext s
   rw [transportObservable_apply, ← map_multiset_sum, energy_map_apply,
-    coe_bilinFormIsometryEquiv_symm_toLinearEquiv]
+    e.coe_symm_toLinearEquiv]
 
 /-- If the metric is right-separating (`g.SeparatingRight`), transporting the frame leaves
 its energy functional unchanged exactly when the isometry fixes the reference vector. -/

@@ -14,32 +14,33 @@ public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 The inverse of the underlying linear equivalence acts by the inverse bilinear isometry.
 This identifies the inverse maps used by constructions that take either type of equivalence.
 The underlying bilinear isometries compose to the identity on the source and on the target.
+Open `EpsilonEridani` to use these lemmas with dot notation on an isometry equivalence.
 -/
 
 public section
 
-namespace EpsilonEridani
+namespace EpsilonEridani.LinearMap.BilinForm.IsometryEquiv
 
 variable {R V W : Type*} [CommSemiring R] [AddCommMonoid V] [AddCommMonoid W]
   [Module R V] [Module R W] {g : LinearMap.BilinForm R V} {h : LinearMap.BilinForm R W}
 
 /-- The inverse of the underlying linear equivalence acts by the inverse bilinear isometry. -/
 @[simp]
-theorem coe_bilinFormIsometryEquiv_symm_toLinearEquiv (e : g.IsometryEquiv h) :
+theorem coe_symm_toLinearEquiv (e : g.IsometryEquiv h) :
     ⇑e.toLinearEquiv.symm = e.symm := by
   funext x
   exact e.toLinearEquiv.symm_apply_eq.mpr (by simp only [e.coe_toLinearEquiv, e.apply_symm_apply])
 
 /-- Composing a bilinear isometry with its inverse gives the identity on the source. -/
 @[simp]
-theorem bilinFormIsometryEquiv_toIsometry_symm_comp (e : g.IsometryEquiv h) :
+theorem symm_toIsometry_comp_toIsometry (e : g.IsometryEquiv h) :
     e.symm.toIsometry.comp e.toIsometry = .id g :=
   LinearMap.BilinForm.Isometry.ext fun x => by simp
 
 /-- Composing the inverse with the original bilinear isometry gives the identity on the target. -/
 @[simp]
-theorem bilinFormIsometryEquiv_toIsometry_comp_symm (e : g.IsometryEquiv h) :
+theorem toIsometry_comp_symm_toIsometry (e : g.IsometryEquiv h) :
     e.toIsometry.comp e.symm.toIsometry = .id h :=
   LinearMap.BilinForm.Isometry.ext fun x => by simp
 
-end EpsilonEridani
+end EpsilonEridani.LinearMap.BilinForm.IsometryEquiv
