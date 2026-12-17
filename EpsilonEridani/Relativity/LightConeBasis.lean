@@ -580,7 +580,7 @@ open Lorentz.Vector (minkowskiProduct basis)
 
 variable {d : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
   (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm)
-  (B : Lorentz.Vector d →ₗ[ℝ] Lorentz.Vector d →ₗ[ℝ] E)
+  (B : LinearMap.BilinMap ℝ (Lorentz.Vector d) E)
 
 /-- Projecting the second slot of a bilinear map removes both longitudinal terms
 from its contraction with the inverse Minkowski metric. -/

@@ -71,8 +71,8 @@ def endLift : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ (QuarkSpinor C) :=
 theorem endLift_apply (A : Module.End ℂ Dirac) (ψ : QuarkSpinor C) (ℓ : Module.Dual ℂ Dirac) :
     endLift A ψ ℓ = ψ (ℓ ∘ₗ A) := (rfl)
 
-/-- Successive spin actions combine in matrix product order. -/
-@[simp]
+/-- Successive spin actions combine in matrix product order. Use this explicitly, as
+`map_mul` and `mul_apply_eq_comp` simplify the right-hand side back to the left. -/
 theorem endLift_endLift (A B : Module.End ℂ Dirac) (ψ : QuarkSpinor C) :
     endLift A (endLift B ψ) = endLift (A * B) ψ := by
   rw [map_mul, mul_apply_eq_comp]
@@ -103,19 +103,21 @@ theorem goodComponent_add_badComponent : goodComponent L ψ + badComponent L ψ 
 
 @[simp]
 theorem goodComponent_goodComponent : goodComponent L (goodComponent L ψ) = goodComponent L ψ := by
-  simp [goodComponent]
+  rw [goodComponent, endLift_endLift, L.goodProjector_mul_self]
 
 @[simp]
 theorem badComponent_badComponent : badComponent L (badComponent L ψ) = badComponent L ψ := by
-  simp [badComponent]
+  rw [badComponent, endLift_endLift, L.badProjector_mul_self]
 
 @[simp]
 theorem goodComponent_badComponent : goodComponent L (badComponent L ψ) = 0 := by
-  simp [goodComponent, badComponent]
+  rw [goodComponent, badComponent, endLift_endLift, L.goodProjector_mul_badProjector_eq_zero,
+    map_zero, LinearMap.zero_apply]
 
 @[simp]
 theorem badComponent_goodComponent : badComponent L (goodComponent L ψ) = 0 := by
-  simp [badComponent, goodComponent]
+  rw [badComponent, goodComponent, endLift_endLift, L.badProjector_mul_goodProjector_eq_zero,
+    map_zero, LinearMap.zero_apply]
 
 end QuarkSpinor
 
