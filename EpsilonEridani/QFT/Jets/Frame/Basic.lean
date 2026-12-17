@@ -530,6 +530,20 @@ theorem energy_eq_of_n_eq_smul_of_pos (F' : Frame g) {c : ℝ} (hc : 0 < c) (h :
   rw [← mul_assoc, Real.sqrt_mul (mul_self_nonneg c), Real.sqrt_mul_self hc.le,
     mul_div_mul_left _ _ hc.ne']
 
+/-- For a right-separating form, two frames with the same squared reference-vector norm
+have equal energy functionals exactly when their reference vectors agree. -/
+theorem energy_eq_iff_n_eq (F' : Frame g) (hg : g.SeparatingRight)
+    (hnorm : g F'.n F'.n = g F.n F.n) : F'.energy = F.energy ↔ F'.n = F.n := by
+  constructor
+  · intro hE
+    apply LinearMap.ker_eq_bot.mp (LinearMap.separatingRight_iff_flip_ker_eq_bot.mp hg)
+    ext p
+    have hp := LinearMap.congr_fun hE p
+    rw [energy_apply, energy_apply, hnorm] at hp
+    exact (div_left_inj₀ (Real.sqrt_pos.mpr F.timelike).ne').mp hp
+  · intro hn
+    rw [Frame.ext hn]
+
 /-- The spatial part is unchanged when the frame vector is rescaled by any factor; the factor is
 nonzero because `F'.n` is timelike. -/
 theorem spatialPart_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F.n) :
