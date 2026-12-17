@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Algebra.Field.Basic
 public import EpsilonEridani.Mathematics.Algebra.Order.BigOperators.Group.Finset
+public import EpsilonEridani.Mathematics.Algebra.Order.Ring.PosPart
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 public import EpsilonEridani.Mathematics.Probability.Moments.Variance
 public import Mathlib.Algebra.Order.Chebyshev

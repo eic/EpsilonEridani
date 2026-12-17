@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Algebra.Order.Group.PosPart
-public import Mathlib.Algebra.Order.Ring.Unbundled.Basic
 
 /-!
 # Extensions of the positive and negative parts
@@ -22,8 +21,6 @@ negative members.
   `negPart_le_abs`: both parts are bounded by the absolute value.
 * `leOnePart_eq_ite_lt_mabs` and its additive version `negPart_eq_ite_lt_abs`: in a linear order
   the negative part of `a` is `|a|` when `a < 0`, and `0` otherwise.
-* `posPart_mul_of_nonneg_left`, `negPart_mul_of_nonneg_left`: in a linearly ordered ring, scaling
-  by a non-negative factor commutes with taking the positive and negative parts.
 -/
 
 public section
@@ -56,17 +53,3 @@ lemma leOnePart_eq_ite_lt_mabs (a : α) : a⁻ᵐ = if a < 1 then |a|ₘ else 1 
   exacts [(mabs_of_lt_one h).symm, rfl]
 
 end LinearOrder
-
-section Ring
-
-variable [Ring α] [LinearOrder α] [PosMulMono α] {c : α}
-
-/-- Scaling by a non-negative factor commutes with taking the positive part. -/
-lemma posPart_mul_of_nonneg_left (hc : 0 ≤ c) (a : α) : (c * a)⁺ = c * a⁺ := by
-  simp only [posPart_def, mul_max_of_nonneg _ _ hc, mul_zero]
-
-/-- Scaling by a non-negative factor commutes with taking the negative part. -/
-lemma negPart_mul_of_nonneg_left (hc : 0 ≤ c) (a : α) : (c * a)⁻ = c * a⁻ := by
-  simp only [negPart_def, mul_max_of_nonneg _ _ hc, mul_neg, mul_zero]
-
-end Ring
