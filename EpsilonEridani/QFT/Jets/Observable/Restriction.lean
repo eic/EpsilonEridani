@@ -86,15 +86,6 @@ section Collinear
 
 variable [AddCommGroup V] [Module ℝ V]
 
-/-- A predicate closed under positive rescaling that selects some momentum `p` selects momenta
-arbitrarily close to zero: it selects the multiples `t • p` with `t > 0`, which tend to zero. -/
-theorem IsPosScaleClosed.frequently_nhds_zero [TopologicalSpace V] [ContinuousSMul ℝ V]
-    {P : V → Prop} (hP : IsPosScaleClosed P) {p : V} (hp : P p) : ∃ᶠ q in 𝓝 (0 : V), P q := by
-  have hsoft : Tendsto (fun t : ℝ => t • p) (𝓝[>] 0) (𝓝 0) := by
-    simpa using (tendsto_nhdsWithin_of_tendsto_nhds (tendsto_id (x := 𝓝 (0 : ℝ)))).smul_const p
-  exact hsoft.frequently
-    (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) => hP.smul ht hp).frequently
-
 /-- The restriction of a collinear safe observable to the particles selected by a predicate closed
 under positive rescaling is collinear safe, provided the observable takes the same value on the
 final state `{0}` as on the empty one whenever the predicate selects the zero momentum. -/

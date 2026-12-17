@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.Jets.Observable.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Leading
-public import EpsilonEridani.QFT.Jets.Observable.Restriction
 public import Mathlib.Algebra.Module.LinearMap.DivisionRing
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 

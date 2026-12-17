@@ -288,6 +288,15 @@ rescaling. -/
 theorem isPosScaleClosed_apply_nonpos (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => f p ≤ 0 :=
   isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_nonpos_of_nonneg_of_nonpos hc.le hp
 
+/-- A predicate closed under positive rescaling that selects some momentum `p` selects momenta
+arbitrarily close to zero: it selects the multiples `t • p` with `t > 0`, which tend to zero. -/
+theorem IsPosScaleClosed.frequently_nhds_zero [TopologicalSpace V] [ContinuousSMul ℝ V]
+    {P : V → Prop} (hP : IsPosScaleClosed P) {p : V} (hp : P p) : ∃ᶠ q in 𝓝 (0 : V), P q := by
+  have hsoft : Tendsto (fun t : ℝ => t • p) (𝓝[>] 0) (𝓝 0) := by
+    simpa using (tendsto_nhdsWithin_of_tendsto_nhds (tendsto_id (x := 𝓝 (0 : ℝ)))).smul_const p
+  exact hsoft.frequently
+    (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) => hP.smul ht hp).frequently
+
 end PosScaleClosed
 
 section Infrared
