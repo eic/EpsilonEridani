@@ -45,11 +45,11 @@ statement about a boundary. This file proves:
   the null point lies on the frontier and is approached from inside the domain along
   `v - t v⁰ e₀`: a value there can only be defined as a limit from inside the domain, and the
   uniqueness theorem, which speaks about points of the domain, does not assign it a value.
-* **The invariant length.** The principal square root `√(-z·z)` of the invariant
-  (`invariantLength`) is holomorphic on `slitDomain d` (`analyticOnNhd_invariantLength`). It is
-  `‖x‖` at the continuation of a Euclidean separation `x` (`invariantLength_continuation`), its
-  real part is the proper length `√(-v·v)` at a real Minkowski separation `v`
-  (`re_invariantLength_ofMinkowski`; the invariant length itself is `√(-v·v)` when
+* **The invariant length.** The principal square root `√(-z·z)` of the invariant (`invariantLength`)
+  is holomorphic on `slitDomain d` (`analyticOnNhd_invariantLength`). It is `‖x‖` at the
+  continuation of a Euclidean separation `x` (`invariantLength_continuation`), its real part at a
+  real Minkowski separation `v` is `√(-v·v)`: the proper length if `v` is spacelike, and `0`
+  otherwise (`re_invariantLength_ofMinkowski`; the invariant length itself is `√(-v·v)` when
   `v·v ≤ 0`, `invariantLength_ofMinkowski_of_minkowskiProduct_self_nonpos`), it squares to the
   invariant (`invariantLength_sq`), and its real part is continuous, positive exactly on the slit
   domain (`re_invariantLength_pos_iff`) and zero exactly on its frontier

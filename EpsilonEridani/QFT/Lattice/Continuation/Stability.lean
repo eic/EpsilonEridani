@@ -14,8 +14,9 @@ For `d ≥ 1`, two functions holomorphic on the slit domain that agree at the co
 nonzero Euclidean separation agree everywhere on it (`eqOn_slitDomain_of_eq_continuation`), so
 Euclidean data determine the continuation. This file proves that they do not determine it *stably*,
 uniformly up to the boundary: any estimate of the continued function at a point `z` in terms of its
-size on the Euclidean data degrades without bound as `z` approaches the frontier of the domain, in
-particular as it approaches a null separation.
+size on Euclidean data bounded away from the origin (for instance on any compact subset of the
+Euclidean section inside the domain) degrades without bound as `z` approaches the frontier of the
+domain, in particular as it approaches a null separation.
 
 The estimates considered are of Hölder type. Data on a set `K` of Euclidean separations *control
 the continuation at `z` with constant `C` and exponent `α`*, `HasStabilityEstimate K z C α`, if
@@ -40,12 +41,14 @@ domain.
   `e^{s (α r - Re √(-z·z))} ≤ C` for every `s ≥ 0`.
 * `HasStabilityEstimate.mul_le_re_invariantLength`: hence the exponent is bounded by
   `α r ≤ Re √(-z·z)`. At a real Minkowski separation `v` this reads `α r ≤ √(-v·v)`
-  (`HasStabilityEstimate.mul_le_sqrt_neg_minkowskiProduct_self`): the admissible exponent is at most
-  the proper length of `v` over the shortest sampled Euclidean separation, and tends to `0` at the
-  light cone.
-* `eventually_not_hasStabilityEstimate_of_mem_frontier`: **no uniform stability.** For a fixed
-  positive exponent and any constant, the estimate fails at every point of the slit domain close
-  enough to a given frontier point, in particular close enough to a light-like separation
+  (`HasStabilityEstimate.mul_le_sqrt_neg_minkowskiProduct_self`), where `√(-v·v)` is the proper
+  length of `v` if `v` is spacelike and `0` otherwise: the admissible exponent is at most the proper
+  length of `v` over the shortest sampled Euclidean separation, tends to `0` at the light cone, and
+  `α r ≤ 0` at a timelike `v`.
+* `eventually_not_hasStabilityEstimate_of_mem_frontier`: **no uniform stability.** For data on
+  separations of length at least `r`, a fixed exponent `α` with `α r > 0`, and any constant, the
+  estimate fails at every point of the slit domain close enough to a given frontier point, in
+  particular close enough to a light-like separation
   (`eventually_not_hasStabilityEstimate_of_lightLike`).
 * `hasStabilityEstimate_continuation`: the estimate is not vacuous: at the continuation of a
   sampled separation it holds with `C = 1` and `α = 1`.
@@ -154,8 +157,8 @@ theorem HasStabilityEstimate.mul_le_re_invariantLength (h : HasStabilityEstimate
 
 /-- **The admissible exponent at a Minkowski separation.** If Euclidean data on separations of
 length at least `r` control the continuation at a real Minkowski separation `v` with exponent
-`α`, then `α r ≤ √(-v·v)`: at most the proper length of `v`, which tends to `0` at the light
-cone. -/
+`α`, then `α r ≤ √(-v·v)`. Here `√(-v·v)` is the proper length of `v` if `v` is spacelike, which
+tends to `0` at the light cone, and `0` otherwise. -/
 theorem HasStabilityEstimate.mul_le_sqrt_neg_minkowskiProduct_self {v : Vector d}
     (h : HasStabilityEstimate K (ofMinkowski v) C α) (hK : ∀ x ∈ K, r ≤ ‖x‖) :
     α * r ≤ √(-⟪v, v⟫ₘ) :=
