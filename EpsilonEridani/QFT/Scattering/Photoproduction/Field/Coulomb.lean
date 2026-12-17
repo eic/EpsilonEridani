@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.Electromagnetism.PointParticle.Boosted
+public import EpsilonEridani.Electromagnetism.PointParticle.Coulomb.Boosted
 
 /-!
 # Transverse Coulomb pulse for photoproduction
@@ -38,6 +38,7 @@ def boostedCoulombTransverseElectricField (q : ℝ) {β : ℝ} (hβ : |β| < 1) 
   FieldStrength.transverseElectricField (boostedCoulombFieldStrength q hβ x)
 
 /-- In beam coordinates, the transverse field keeps exactly the last two electric components. -/
+@[simp]
 theorem boostedCoulombTransverseElectricField_def (q : ℝ) {β : ℝ} (hβ : |β| < 1)
     (x : SpaceTime) :
     boostedCoulombTransverseElectricField q hβ x =

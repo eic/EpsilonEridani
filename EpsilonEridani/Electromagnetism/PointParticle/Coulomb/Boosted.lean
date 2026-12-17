@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import EpsilonEridani.Electromagnetism.Kinematics.Boosts
+public import Physlib.SpaceAndTime.SpaceTime.Boosts
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 
@@ -133,6 +134,7 @@ theorem boostedCoulombElectricField_def (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x
   (rfl)
 
 /-- The electric component read from the boosted field strength in Physlib's convention. -/
+@[simp]
 theorem boostedCoulombElectricField_apply (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime)
     (i : Fin 3) :
     boostedCoulombElectricField q hβ x i =
@@ -151,6 +153,7 @@ theorem boostedCoulombMagneticField_def (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x
   (rfl)
 
 /-- The magnetic component read from the boosted field strength using cyclic spatial indices. -/
+@[simp]
 theorem boostedCoulombMagneticField_apply (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime)
     (i : Fin 3) :
     boostedCoulombMagneticField q hβ x i =

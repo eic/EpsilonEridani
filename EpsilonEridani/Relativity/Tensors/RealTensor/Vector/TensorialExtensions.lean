@@ -10,8 +10,12 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.Tensorial
 /-!
 # Components of Lorentz-transformed rank-two tensors
 
-The component formula for the tensor product of two Lorentz vectors extracts the tensor induction
-from Physlib's `Electromagnetism.ElectromagneticPotential.toFieldStrength_eval_equivariant`.
+The Lorentz group acts on each index of a rank-two contravariant tensor. The component formula
+applies to arbitrary elements of `Vector d ⊗[ℝ] Vector d`, including electromagnetic field
+strengths at a point.
+
+The proof adapts the tensor induction in Physlib's
+`Electromagnetism.ElectromagneticPotential.toFieldStrength_eval_equivariant`.
 -/
 
 public section
@@ -20,7 +24,7 @@ open Lorentz TensorProduct TensorSpecies Tensor Tensorial
 
 namespace EpsilonEridani
 
-/-- The basis coefficient of a Lorentz-transformed tensor product of two vectors is obtained
+/-- Compute the transformed basis coefficients of an arbitrary rank-two contravariant tensor
 by applying the Lorentz matrix to each index. -/
 theorem tensorProduct_repr_smul {d : ℕ} (Λ : LorentzGroup d)
     (F : Vector d ⊗[ℝ] Vector d) (μ ν : Fin 1 ⊕ Fin d) :

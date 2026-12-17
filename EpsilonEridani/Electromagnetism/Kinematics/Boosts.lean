@@ -5,7 +5,8 @@ Authors: Codex
 -/
 module
 
-public import Physlib.Electromagnetism.Kinematics.Boosts
+public import Physlib.Relativity.LorentzGroup.Boosts.Basic
+public import EpsilonEridani.Electromagnetism.Kinematics.FieldStrength
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.TensorialExtensions
 
 /-!
@@ -27,38 +28,6 @@ open Lorentz LorentzGroup TensorProduct TensorSpecies Tensor Tensorial
 open scoped InnerProductSpace
 
 namespace EpsilonEridani.Electromagnetism.FieldStrength
-
-/-- The electric field at one point, read from `F⁰ⁱ` in Physlib's convention with `c = 1`. -/
-def electricField {d : ℕ} (F : Vector d ⊗[ℝ] Vector d) :
-    EuclideanSpace ℝ (Fin d) :=
-  WithLp.toLp 2 fun i ↦ -toScalar {F | [Sum.inl 0] [Sum.inr i]}ᵀ
-
-/-- An electric-field component in terms of the time-space tensor component. -/
-@[simp]
-theorem electricField_apply {d : ℕ} (F : Vector d ⊗[ℝ] Vector d) (i : Fin d) :
-    electricField F i = -toScalar {F | [Sum.inl 0] [Sum.inr i]}ᵀ :=
-  (rfl)
-
-/-- The magnetic field at one point, using Physlib's cyclic spatial index convention. -/
-def magneticField (F : Vector 3 ⊗[ℝ] Vector 3) :
-    EuclideanSpace ℝ (Fin 3) :=
-  WithLp.toLp 2 fun i ↦ -toScalar {F | [Sum.inr (i + 1)] [Sum.inr (i + 2)]}ᵀ
-
-/-- A magnetic-field component in terms of the cyclic spatial tensor component. -/
-@[simp]
-theorem magneticField_apply (F : Vector 3 ⊗[ℝ] Vector 3) (i : Fin 3) :
-    magneticField F i = -toScalar {F | [Sum.inr (i + 1)] [Sum.inr (i + 2)]}ᵀ :=
-  (rfl)
-
-/-- The electric field with its component along spatial coordinate zero set to zero. -/
-def transverseElectricField (F : Vector 3 ⊗[ℝ] Vector 3) :
-    EuclideanSpace ℝ (Fin 3) :=
-  WithLp.toLp 2 ![0, electricField F 1, electricField F 2]
-
-/-- The transverse field keeps exactly the last two components of the electric field. -/
-theorem transverseElectricField_eq (F : Vector 3 ⊗[ℝ] Vector 3) :
-    transverseElectricField F = WithLp.toLp 2 ![0, electricField F 1, electricField F 2] :=
-  (rfl)
 
 variable {β : ℝ} (hβ : |β| < 1) (F : Vector 3 ⊗[ℝ] Vector 3)
   (hF : ∀ i j : Fin 3, toScalar {F | [Sum.inr i] [Sum.inr j]}ᵀ = 0)
@@ -85,7 +54,8 @@ theorem magneticField_inv_x_boost_eq :
   fin_cases i <;>
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       boost_inverse, tensorProduct_repr_smul] <;>
-    simp [Fintype.sum_sum_type, Fin.sum_univ_three, boost, hF, hskew] <;> ring
+    simp (disch := decide) [Fintype.sum_sum_type, Fin.sum_univ_three, boost_inr_other_inl_0,
+      boost_inr_self_inr_other, boost_inr_other_inr, hF, hskew] <;> ring
 
 /-- The transverse electric and magnetic fields of a boosted purely electric rest tensor
 are orthogonal. -/
@@ -101,7 +71,6 @@ theorem norm_magneticField_inv_x_boost_eq :
     ‖magneticField F'‖ = |β| * ‖transverseElectricField F'‖ := by
   rw [magneticField_inv_x_boost_eq hβ F hF hskew]
   simp [-electricField_apply, norm_smul, EuclideanSpace.norm_eq, Fin.sum_univ_three,
-    transverseElectricField_eq,
     add_comm]
 
 /-- The magnitude mismatch of the transverse electric and magnetic fields of a boosted
