@@ -10,12 +10,12 @@ public import EpsilonEridani.QFT.Lattice.Continuation.SlitDomain
 /-!
 # No uniform stability of the continuation from Euclidean data
 
-Two functions holomorphic on the slit domain that agree at every Euclidean separation agree
-everywhere on it (`eqOn_slitDomain_of_eq_continuation`), so Euclidean data determine the
-continuation. This file proves that they do not determine it *stably*, uniformly up to the
-boundary: any estimate of the continued function at a point `z` in terms of its size on the
-Euclidean data degrades without bound as `z` approaches the frontier of the domain, in particular
-as it approaches a null separation.
+For `d ≥ 1`, two functions holomorphic on the slit domain that agree at the continuation of every
+nonzero Euclidean separation agree everywhere on it (`eqOn_slitDomain_of_eq_continuation`), so
+Euclidean data determine the continuation. This file proves that they do not determine it *stably*,
+uniformly up to the boundary: any estimate of the continued function at a point `z` in terms of its
+size on the Euclidean data degrades without bound as `z` approaches the frontier of the domain, in
+particular as it approaches a null separation.
 
 The estimates considered are of Hölder type. Data on a set `K` of Euclidean separations *control
 the continuation at `z` with constant `C` and exponent `α`*, `HasStabilityEstimate K z C α`, if
@@ -27,9 +27,11 @@ The a priori bound `‖f‖ ≤ 1` on the whole domain is the normalisation unde
 are posed (John). The test functions are `f_s(z) = exp(-s √(-z·z))`, `s ≥ 0`, built from the
 invariant length `invariantLength z = √(-z·z)`. They are bounded by one on the slit domain, equal
 `e^{-s ‖x‖}` at the continuation of a Euclidean separation `x`, and have modulus
-`e^{-s Re √(-z·z)}` at `z`. Since `Re √(-z·z)` vanishes on the frontier of the slit domain, the
-data `e^{-s r}` on separations of length at least `r` become arbitrarily small as `s` grows, while
-the value at points near the frontier does not.
+`e^{-s Re √(-z·z)}` at `z`. On separations of length at least `r` the data are at most `e^{-s r}`,
+so an estimate with exponent `α` bounds the value at `z` by `C e^{-s α r}`. The value at `z` decays
+only like `e^{-s Re √(-z·z)}`, more slowly than that when `Re √(-z·z) < α r`, so no constant
+serves as `s` grows; and `Re √(-z·z)` tends to `0` as `z` approaches the frontier of the slit
+domain.
 
 ## Main results
 
@@ -38,7 +40,7 @@ the value at points near the frontier does not.
   `e^{s (α r - Re √(-z·z))} ≤ C` for every `s ≥ 0`.
 * `HasStabilityEstimate.mul_le_re_invariantLength`: hence the exponent is bounded by
   `α r ≤ Re √(-z·z)`. At a real Minkowski separation `v` this reads `α r ≤ √(-v·v)`
-  (`HasStabilityEstimate.mul_le_sqrt_neg_minkowskiProduct`): the admissible exponent is at most
+  (`HasStabilityEstimate.mul_le_sqrt_neg_minkowskiProduct_self`): the admissible exponent is at most
   the proper length of `v` over the shortest sampled Euclidean separation, and tends to `0` at the
   light cone.
 * `eventually_not_hasStabilityEstimate_of_mem_frontier`: **no uniform stability.** For a fixed
@@ -154,7 +156,7 @@ theorem HasStabilityEstimate.mul_le_re_invariantLength (h : HasStabilityEstimate
 length at least `r` control the continuation at a real Minkowski separation `v` with exponent
 `α`, then `α r ≤ √(-v·v)`: at most the proper length of `v`, which tends to `0` at the light
 cone. -/
-theorem HasStabilityEstimate.mul_le_sqrt_neg_minkowskiProduct {v : Vector d}
+theorem HasStabilityEstimate.mul_le_sqrt_neg_minkowskiProduct_self {v : Vector d}
     (h : HasStabilityEstimate K (ofMinkowski v) C α) (hK : ∀ x ∈ K, r ≤ ‖x‖) :
     α * r ≤ √(-⟪v, v⟫ₘ) :=
   re_invariantLength_ofMinkowski v ▸ h.mul_le_re_invariantLength hK
