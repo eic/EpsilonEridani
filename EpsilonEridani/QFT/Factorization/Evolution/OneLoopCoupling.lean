@@ -6,10 +6,12 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.QCD.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Topology.Algebra.Order.Field
 import EpsilonEridani.Mathematics.Analysis.ODE.Basic.Extensions
@@ -123,6 +125,14 @@ theorem inv_oneLoopA4LogScale (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
 theorem oneLoopA4LogScale_div_self (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
     oneLoopA4LogScale β₀ a₀ t / a₀ = (1 + β₀ * a₀ * t)⁻¹ := by
   rw [oneLoopA4LogScale_def, div_right_comm, div_self ha, one_div]
+
+/-- **Smooth dependence on the reference value.** At a fixed log-scale `t`, the one-loop coupling
+is a smooth function of its reference value `a₀`, near any `a₀` whose denominator
+`1 + β₀ a₀ t` does not vanish. -/
+theorem contDiffAt_oneLoopA4LogScale {n : WithTop ℕ∞} (h : 1 + β₀ * a₀ * t ≠ 0) :
+    ContDiffAt ℝ n (fun a => oneLoopA4LogScale β₀ a t) a₀ := by
+  simp only [oneLoopA4LogScale_def]
+  exact contDiffAt_id.div (by fun_prop) h
 
 /-- The Landau log-scale of the one-loop coupling: for `β₀ a₀ ≠ 0`, the value `-(β₀ a₀)⁻¹` of
 the evolution variable at which the denominator of `oneLoopA4LogScale β₀ a₀` vanishes
