@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.Variance
-public import TauCeti.Probability.Moments.Variance
 
 /-!
 # The variance of a function with values in a real inner product space
@@ -62,8 +61,8 @@ probability space, the mean of a quadratic `a X² + b X + c` differs from its va
   random variable of nonzero mean on a probability space, `⟨X²⟩ / ⟨X⟩² = 1 + Var[X] / ⟨X⟩²`,
   hence at least `1`.
 * `EpsilonEridani.ProbabilityTheory.variance_centerMass`: the weighted mean
-  `(∑ w X) / ∑ w` of pairwise independent square-integrable random variables `X i` with fixed
-  weights `w i` has variance `(∑ w² Var[X]) / (∑ w)²`.
+  `(∑ i ∈ s, w X) / ∑ i ∈ s, w` of pairwise independent square-integrable random variables `X i`
+  with fixed weights `w i` has variance `(∑ i ∈ s, w² Var[X]) / (∑ i ∈ s, w)²`.
 -/
 
 public section
@@ -189,22 +188,24 @@ end Probability
 
 section WeightedMean
 
-variable {ι : Type*} [Fintype ι]
+variable {ι : Type*}
 
-/-- **The variance of a weighted mean.** For pairwise independent square-integrable random
-variables `X i` and fixed weights `w i`, the weighted mean
-`Finset.univ.centerMass w (X · ω) = (∑ w X) / ∑ w` has variance `(∑ w² Var[X]) / (∑ w)²`. When
-the weights sum to zero the weighted mean is `0` by the convention of `Finset.centerMass`, and
-both sides vanish. -/
-theorem variance_centerMass (w : ι → ℝ) {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 μ)
-    (hindep : Pairwise fun i j => IndepFun (X i) (X j) μ) :
-    Var[fun ω => Finset.univ.centerMass w fun i => X i ω; μ] =
-      (∑ i, w i ^ 2 * Var[X i; μ]) / (∑ i, w i) ^ 2 := by
-  have hfun : (fun ω => Finset.univ.centerMass w fun i => X i ω) =
-      fun ω => (∑ i, w i)⁻¹ * ∑ i, w i * X i ω := by
+/-- **The variance of a weighted mean.** For random variables `X i`, `i ∈ s`, that are pairwise
+independent and square-integrable, and fixed weights `w i`, the weighted mean
+`s.centerMass w (X · ω) = (∑ i ∈ s, w i X i) / ∑ i ∈ s, w i` has variance
+`(∑ i ∈ s, w i² Var[X i]) / (∑ i ∈ s, w i)²`. When the weights sum to zero the weighted mean is
+`0` by the convention of `Finset.centerMass`, and both sides vanish. -/
+theorem variance_centerMass (s : Finset ι) (w : ι → ℝ) {X : ι → Ω → ℝ}
+    (hX : ∀ i ∈ s, MemLp (X i) 2 μ) (hindep : Set.Pairwise ↑s fun i j => X i ⟂ᵢ[μ] X j) :
+    Var[fun ω => s.centerMass w fun i => X i ω; μ] =
+      (∑ i ∈ s, w i ^ 2 * Var[X i; μ]) / (∑ i ∈ s, w i) ^ 2 := by
+  have hfun : (fun ω => s.centerMass w fun i => X i ω) =
+      fun ω => (∑ i ∈ s, w i)⁻¹ * (∑ i ∈ s, fun ω => w i * X i ω) ω := by
     ext ω
-    simp [Finset.centerMass, smul_eq_mul]
-  rw [hfun, variance_const_mul, TauCeti.Probability.variance_weighted_coordinate_sum w hX hindep]
+    simp [Finset.centerMass, Finset.sum_apply, smul_eq_mul]
+  rw [hfun, variance_const_mul, IndepFun.variance_sum (fun i hi => (hX i hi).const_mul _)
+    fun i hi j hj hij => (hindep hi hj hij).comp (by fun_prop) (by fun_prop)]
+  simp only [variance_const_mul]
   ring
 
 end WeightedMean

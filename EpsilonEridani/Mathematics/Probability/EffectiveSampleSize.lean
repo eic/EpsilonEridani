@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Algebra.Field.Basic
+public import EpsilonEridani.Mathematics.Algebra.Order.Group.PosPart
 public import EpsilonEridani.Mathematics.Probability.Moments.Variance
 public import Mathlib.Algebra.Order.Chebyshev
 public import TauCeti.Probability.Process.EmpiricalMeasure
@@ -146,17 +147,13 @@ def negativeFraction : ℝ := (∑ i, (w i)⁻) / ∑ i, |w i|
 /-- `negativeFraction w` unfolds to `(∑ w⁻) / ∑ |w|`. -/
 theorem negativeFraction_def : negativeFraction w = (∑ i, (w i)⁻) / ∑ i, |w i| := (rfl)
 
-/-- The negative part of a real number is at most its absolute value. -/
-private lemma negPart_le_abs' (a : ℝ) : a⁻ ≤ |a| := by
-  linarith [posPart_add_negPart a, posPart_nonneg a]
-
 /-- The negative fraction is non-negative. -/
 theorem negativeFraction_nonneg : 0 ≤ negativeFraction w :=
   div_nonneg (sum_nonneg fun _ _ => negPart_nonneg _) (sum_nonneg fun _ _ => abs_nonneg _)
 
 /-- The negative fraction is at most one. -/
 theorem negativeFraction_le_one : negativeFraction w ≤ 1 :=
-  div_le_one_of_le₀ (sum_le_sum fun i _ => negPart_le_abs' (w i))
+  div_le_one_of_le₀ (sum_le_sum fun i _ => negPart_le_abs (w i))
     (sum_nonneg fun _ _ => abs_nonneg _)
 
 /-- The negative fraction vanishes exactly when no weight is negative. -/
@@ -173,11 +170,8 @@ theorem negativeFraction_eq_zero_iff : negativeFraction w = 0 ↔ ∀ i, 0 ≤ w
 @[simp]
 theorem negativeFraction_const_mul {c : ℝ} (hc : 0 < c) :
     negativeFraction (fun i => c * w i) = negativeFraction w := by
-  have hneg (a : ℝ) : (c * a)⁻ = c * a⁻ := by
-    rcases le_total a 0 with h | h
-    · rw [negPart_eq_neg.2 (mul_nonpos_of_nonneg_of_nonpos hc.le h), negPart_eq_neg.2 h, mul_neg]
-    · rw [negPart_eq_zero.2 (mul_nonneg hc.le h), negPart_eq_zero.2 h, mul_zero]
-  simp only [negativeFraction_def, abs_mul, abs_of_pos hc, ← mul_sum, hneg]
+  simp only [negativeFraction_def, abs_mul, abs_of_pos hc, ← mul_sum,
+    negPart_mul_of_nonneg_left hc.le]
   exact mul_div_mul_left _ _ hc.ne'
 
 /-- **The sum of the weights is `(1 - 2ε)` times the total absolute weight**, for `ε` the
@@ -187,7 +181,7 @@ theorem sum_eq_one_sub_two_mul_negativeFraction_mul_sum_abs :
     ∑ i, w i = (1 - 2 * negativeFraction w) * ∑ i, |w i| := by
   -- If the total absolute weight vanishes, so does the absolute weight of the negative ones.
   have h0 (h : ∑ i, |w i| = 0) : ∑ i, (w i)⁻ = 0 :=
-    le_antisymm (h ▸ sum_le_sum fun i _ => negPart_le_abs' (w i))
+    le_antisymm (h ▸ sum_le_sum fun i _ => negPart_le_abs (w i))
       (sum_nonneg fun _ _ => negPart_nonneg _)
   rw [negativeFraction_def, ← sub_mul_eq_one_sub_mul_div_mul_of_imp 2 h0, mul_sum,
     ← sum_sub_distrib]
@@ -206,9 +200,9 @@ theorem negativeFraction_of_abs_eq {c : ℝ} (hw : ∀ i, |w i| = c) :
     simp [negativeFraction_def, hw, h0]
   -- A negative weight has negative part `c`, a non-negative one `0`.
   have hneg (i : ι) : (w i)⁻ = if w i < 0 then c else 0 := by
+    rw [negPart_eq_ite_lt, ← hw i]
     split_ifs with h
-    · rw [negPart_eq_neg.2 h.le, ← abs_of_neg h, hw i]
-    · exact negPart_eq_zero.2 (not_lt.1 h)
+    exacts [(abs_of_neg h).symm, rfl]
   simp [negativeFraction_def, hneg, hw, ← sum_filter, mul_div_mul_right _ _ hc]
 
 /-! ### The price of negative weights -/
@@ -291,7 +285,8 @@ theorem variance_centerMass_le_div_effectiveSampleSize {Ω : Type*} [MeasurableS
     (hO : ∀ i, MemLp (O i) 2 P) (hindep : Pairwise fun i j => O i ⟂ᵢ[P] O j)
     {σsq : ℝ} (hvar : ∀ i, variance (O i) P ≤ σsq) :
     variance (fun ω => univ.centerMass w fun i => O i ω) P ≤ σsq / effectiveSampleSize w := by
-  rw [variance_centerMass w hO hindep, effectiveSampleSize_def, div_div_eq_mul_div, mul_sum]
+  rw [variance_centerMass univ w (fun i _ => hO i) (hindep.set_pairwise _), effectiveSampleSize_def,
+    div_div_eq_mul_div, mul_sum]
   refine div_le_div_of_nonneg_right (sum_le_sum fun i _ => ?_) (sq_nonneg _)
   rw [mul_comm σsq]
   exact mul_le_mul_of_nonneg_left (hvar i) (sq_nonneg _)
@@ -309,7 +304,8 @@ theorem variance_centerMass_eq_div_effectiveSampleSize {Ω : Type*} [MeasurableS
     (hO : ∀ i, MemLp (O i) 2 P) (hindep : Pairwise fun i j => O i ⟂ᵢ[P] O j)
     {σsq : ℝ} (hvar : ∀ i, variance (O i) P = σsq) :
     variance (fun ω => univ.centerMass w fun i => O i ω) P = σsq / effectiveSampleSize w := by
-  rw [variance_centerMass w hO hindep, effectiveSampleSize_def, div_div_eq_mul_div]
+  rw [variance_centerMass univ w (fun i _ => hO i) (hindep.set_pairwise _), effectiveSampleSize_def,
+    div_div_eq_mul_div]
   simp only [hvar, ← sum_mul]
   ring
 
@@ -375,11 +371,6 @@ def negativeMassFraction (W : Measure ℝ) : ℝ := (∫ x, x⁻ ∂W) / ∫ x, 
 theorem negativeMassFraction_def (W : Measure ℝ) :
     negativeMassFraction W = (∫ x, x⁻ ∂W) / ∫ x, |x| ∂W := (rfl)
 
-/-- A real function is integrable exactly when its absolute value is. -/
-private lemma integrable_abs_iff' {W : Measure ℝ} :
-    Integrable (fun x : ℝ => |x|) W ↔ Integrable (fun x : ℝ => x) W :=
-  integrable_norm_iff (f := fun x : ℝ => x) aestronglyMeasurable_id
-
 /-- The negative mass fraction is non-negative. -/
 theorem negativeMassFraction_nonneg (W : Measure ℝ) : 0 ≤ negativeMassFraction W :=
   div_nonneg (integral_nonneg fun x => negPart_nonneg x) (integral_nonneg fun x => abs_nonneg x)
@@ -388,7 +379,7 @@ theorem negativeMassFraction_nonneg (W : Measure ℝ) : 0 ≤ negativeMassFracti
 theorem negativeMassFraction_le_one (W : Measure ℝ) : negativeMassFraction W ≤ 1 := by
   by_cases h : Integrable (fun x : ℝ => |x|) W
   · exact div_le_one_of_le₀ (integral_mono_of_nonneg (.of_forall fun x => negPart_nonneg x) h
-      (.of_forall fun x => negPart_le_abs' x)) (integral_nonneg fun x => abs_nonneg x)
+      (.of_forall fun x => negPart_le_abs x)) (integral_nonneg fun x => abs_nonneg x)
   · -- Without a first moment, `∫ |x| = 0` and the fraction is `0`.
     rw [negativeMassFraction_def, integral_undef h, div_zero]
     exact zero_le_one
@@ -426,15 +417,12 @@ theorem negativeMassFraction_of_abs_eq {W : Measure ℝ} [IsProbabilityMeasure W
   · -- All weights vanish almost surely, so there are almost surely no negative ones.
     have h0 : W (Set.Iio 0) = 0 :=
       measure_eq_zero_iff_ae_notMem.2 (hW.mono fun x hx => by simp [abs_eq_zero.1 hx])
-    simp [negativeMassFraction_def, integral_congr_ae hW, Measure.real, h0]
+    simp [negativeMassFraction_def, integral_congr_ae hW, measureReal_def, h0]
   -- A negative weight has negative part `c`, a non-negative one `0`.
   have hneg : (fun x : ℝ => x⁻) =ᵐ[W] (Set.Iio 0).indicator fun _ => c := hW.mono fun x hx => by
-    rcases lt_or_ge x 0 with h | h
-    · rw [Set.indicator_of_mem (show x ∈ Set.Iio 0 from h)]
-      dsimp only
-      rw [negPart_eq_neg.2 h.le, ← abs_of_neg h, hx]
-    · rw [Set.indicator_of_notMem (show x ∉ Set.Iio 0 from not_lt.2 h)]
-      exact negPart_eq_zero.2 h
+    simp only [negPart_eq_ite_lt, Set.indicator_apply, Set.mem_Iio, ← hx]
+    split_ifs with h
+    exacts [(abs_of_neg h).symm, rfl]
   simp [negativeMassFraction_def, integral_congr_ae hneg, integral_congr_ae hW,
     integral_indicator_const _ measurableSet_Iio, hc]
 
@@ -446,11 +434,12 @@ theorem integral_eq_one_sub_two_mul_negativeMassFraction_mul_integral_abs (W : M
   · -- If the total magnitude vanishes, so does the negative mass.
     have h0 (h : ∫ x, |x| ∂W = 0) : ∫ x, x⁻ ∂W = 0 :=
       le_antisymm (h ▸ integral_mono_of_nonneg (.of_forall fun x => negPart_nonneg x) hint.abs
-        (.of_forall fun x => negPart_le_abs' x)) (integral_nonneg fun x => negPart_nonneg x)
+        (.of_forall fun x => negPart_le_abs x)) (integral_nonneg fun x => negPart_nonneg x)
     rw [negativeMassFraction_def, ← sub_mul_eq_one_sub_mul_div_mul_of_imp 2 h0]
     linarith [integral_abs_eq_two_mul_integral_negPart_add_integral hint]
   · -- Without a first moment, the mean and the mean magnitude both vanish.
-    rw [integral_undef hint, integral_undef (integrable_abs_iff'.not.2 hint), mul_zero]
+    rw [integral_undef hint, integral_undef
+      (mt (integrable_norm_iff aestronglyMeasurable_id).1 hint : ¬Integrable (|·|) W), mul_zero]
 
 /-- **The effective-sample-size fraction in terms of the negative mass fraction**: it is
 `(1 - 2ε)²` times the effective-sample-size fraction of the law of the magnitudes `|x|`. -/
