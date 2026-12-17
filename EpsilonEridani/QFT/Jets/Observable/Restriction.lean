@@ -84,36 +84,6 @@ section Collinear
 
 variable [AddCommGroup V] [Module ℝ V]
 
-/-- A predicate on momenta is *closed under positive rescaling* if it selects every positive
-multiple `c • p` of a momentum `p` it selects. Selecting particles by such a predicate keeps or
-drops both fragments of a collinear splitting with `0 < z < 1` together with the split momentum. -/
-def IsPosScaleClosed (P : V → Prop) : Prop :=
-  ∀ c : ℝ, 0 < c → ∀ p, P p → P (c • p)
-
-theorem isPosScaleClosed_def {P : V → Prop} :
-    IsPosScaleClosed P ↔ ∀ c : ℝ, 0 < c → ∀ p, P p → P (c • p) :=
-  Iff.rfl
-
-theorem IsPosScaleClosed.smul {P : V → Prop} (hP : IsPosScaleClosed P) {c : ℝ} (hc : 0 < c)
-    {p : V} (hp : P p) : P (c • p) :=
-  hP c hc p hp
-
-/-- A positive multiple of a momentum is selected by a predicate closed under positive rescaling
-exactly when the momentum is. -/
-theorem IsPosScaleClosed.smul_iff {P : V → Prop} (hP : IsPosScaleClosed P) {c : ℝ} (hc : 0 < c)
-    {p : V} : P (c • p) ↔ P p :=
-  ⟨fun h => by simpa [smul_smul, inv_mul_cancel₀ hc.ne'] using hP.smul (inv_pos.2 hc) h,
-    hP.smul hc⟩
-
-/-- The momenta on which a linear functional is negative are closed under positive rescaling. -/
-theorem isPosScaleClosed_apply_neg (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => f p < 0 :=
-  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_neg_of_pos_of_neg hc hp
-
-/-- The momenta on which a linear functional is nonnegative are closed under positive
-rescaling. -/
-theorem isPosScaleClosed_apply_nonneg (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => 0 ≤ f p :=
-  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_nonneg hc.le hp
-
 /-- A predicate closed under positive rescaling that selects some momentum `p` selects momenta
 arbitrarily close to zero: it selects the multiples `t • p` with `t > 0`, which tend to zero. -/
 theorem IsPosScaleClosed.frequently_nhds_zero [TopologicalSpace V] [ContinuousSMul ℝ V]
@@ -161,7 +131,7 @@ private theorem sum_filter_smul_cons (P : V → Prop) [DecidablePred P] (a : ℝ
 
 /-- If the total momentum of the particles selected by `P` is collinear safe, then for
 `0 < z < 1` the predicate selects `z • p` exactly when it selects the nonzero momentum `p`. -/
-theorem IsCollinearSafe.filter_smul_iff_of_multisetSum {P : V → Prop} [DecidablePred P]
+theorem IsCollinearSafe.smul_iff_of_multisetSum_filter {P : V → Prop} [DecidablePred P]
     (h : IsCollinearSafe fun s : Multiset V => (s.filter P).sum) {p : V} (hp : p ≠ 0) {z : ℝ}
     (hz0 : 0 < z) (hz1 : z < 1) : P (z • p) ↔ P p := by
   -- Splitting `p` on its own: the selected multiples of `p` on the two sides agree.
@@ -196,9 +166,9 @@ theorem isCollinearSafe_multisetSum_filter_iff {P : V → Prop} [DecidablePred P
   rcases eq_or_ne p 0 with rfl | hp0
   · simpa using hp
   rcases lt_trichotomy c 1 with hc1 | rfl | hc1
-  · exact (h.filter_smul_iff_of_multisetSum hp0 hc hc1).2 hp
+  · exact (h.smul_iff_of_multisetSum_filter hp0 hc hc1).2 hp
   · simpa using hp
-  · have := h.filter_smul_iff_of_multisetSum (smul_ne_zero hc.ne' hp0) (inv_pos.2 hc)
+  · have := h.smul_iff_of_multisetSum_filter (smul_ne_zero hc.ne' hp0) (inv_pos.2 hc)
       (inv_lt_one_of_one_lt₀ hc1)
     rw [inv_smul_smul₀ hc.ne'] at this
     exact this.1 hp

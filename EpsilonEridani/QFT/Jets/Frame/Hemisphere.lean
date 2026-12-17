@@ -36,8 +36,9 @@ sense of `EpsilonEridani.QFT.Jets.Observable.Restriction`:
   `isIRCSafe_multisetSum_targetHemisphere`), nor to its energy
   (`Frame.isIRCSafe_multisetSum_map_energy_currentHemisphere`,
   `Frame.isIRCSafe_multisetSum_map_energy_targetHemisphere`);
-* more generally, the restriction of an infrared and collinear safe observable to either hemisphere
-  is safe (`IsIRCSafe.comp_currentHemisphere`, `IsIRCSafe.comp_targetHemisphere`), and so is the
+* more generally, the restriction of an infrared and collinear safe observable to the current
+  hemisphere, and of one with values in a T1 space to the target hemisphere, is safe
+  (`IsIRCSafe.comp_currentHemisphere`, `IsIRCSafe.comp_targetHemisphere`), and so is the
   restriction of a collinear safe observable (`IsCollinearSafe.comp_currentHemisphere`, and
   `IsCollinearSafe.comp_targetHemisphere` for one with `O {0} = O 0`) or of
   an infrared safe one (`IsInfraredSafe.comp_currentHemisphere`,
@@ -312,25 +313,25 @@ theorem Frame.isIRCSafe_multisetSum_map_energy_targetHemisphere [TopologicalSpac
 /-! ### What the hemisphere split does not give -/
 
 /-- **The hemisphere split is discontinuous.** A nonzero momentum `k` in the plane `k_z = 0`
-belongs to the target hemisphere, but `k + t q` belongs to the current hemisphere for every
-`t > 0`, so the total momentum of the current hemisphere of `{k + t q}` jumps from `0` to `k` at
+belongs to the target hemisphere, but for any direction `v` with `v_z < 0`, such as the momentum
+transfer `q` (`breitLongitudinal_q_neg`), `k + t v` belongs to the current hemisphere for every
+`t > 0`, so the total momentum of the current hemisphere of `{k + t v}` jumps from `0` to `k` at
 `t = 0`. -/
 theorem not_continuousAt_sum_currentHemisphere [TopologicalSpace V] [T2Space V]
-    [ContinuousAdd V] [ContinuousSMul ℝ V] (hQ : 0 < K.Q2 g) {k : V}
+    [ContinuousAdd V] [ContinuousSMul ℝ V] {v : V} (hv : breitLongitudinal g K v < 0) {k : V}
     (hk : breitLongitudinal g K k = 0) (hk0 : k ≠ 0) :
-    ¬ ContinuousAt (fun t : ℝ => (currentHemisphere g K {k + t • K.q}).sum) 0 := by
+    ¬ ContinuousAt (fun t : ℝ => (currentHemisphere g K {k + t • v}).sum) 0 := by
   intro h
-  have hsmul : Tendsto (fun t : ℝ => t • K.q) (𝓝[>] 0) (𝓝 0) := by
-    simpa using (tendsto_nhdsWithin_of_tendsto_nhds (tendsto_id (x := 𝓝 (0 : ℝ)))).smul_const K.q
-  have hlin : Tendsto (fun t : ℝ => k + t • K.q) (𝓝[>] 0) (𝓝 k) := by
-    simpa using tendsto_const_nhds.add hsmul
-  have hlim : Tendsto (fun t : ℝ => (currentHemisphere g K {k + t • K.q}).sum) (𝓝[>] 0)
+  have hlin : Tendsto (fun t : ℝ => k + t • v) (𝓝[>] 0) (𝓝 k) :=
+    ((continuous_const.add (continuous_id.smul continuous_const)).tendsto' 0 k
+      (by simp)).mono_left nhdsWithin_le_nhds
+  have hlim : Tendsto (fun t : ℝ => (currentHemisphere g K {k + t • v}).sum) (𝓝[>] 0)
       (𝓝 k) := by
     refine hlin.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    have hneg : breitLongitudinal g K (k + t • K.q) < 0 := by
+    have hneg : breitLongitudinal g K (k + t • v) < 0 := by
       rw [map_add, hk, zero_add]
-      exact breitLongitudinal_smul_q_neg K hQ ht
+      exact isPosScaleClosed_breitLongitudinal_neg.smul ht hv
     rw [currentHemisphere_singleton_of_neg hneg, Multiset.sum_singleton]
   have h0 : (currentHemisphere g K {k}).sum = 0 := by
     rw [currentHemisphere_singleton_of_nonneg hk.ge, Multiset.sum_zero]

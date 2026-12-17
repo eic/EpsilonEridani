@@ -167,12 +167,6 @@ theorem breitLongitudinal_q_neg (hQ : 0 < K.Q2 g) : breitLongitudinal g K K.q < 
   rw [breitLongitudinal_q]
   exact neg_neg_of_pos (Real.sqrt_pos.mpr hQ)
 
-/-- For `Q² > 0` every positive multiple of the momentum transfer points along `-z`. -/
-theorem breitLongitudinal_smul_q_neg (hQ : 0 < K.Q2 g) {t : ℝ} (ht : 0 < t) :
-    breitLongitudinal g K (t • K.q) < 0 := by
-  rw [map_smul, smul_eq_mul]
-  exact mul_neg_of_pos_of_neg ht (breitLongitudinal_q_neg K hQ)
-
 /-- The incoming parton `x p` has longitudinal momentum `√Q² / 2`, whatever the target mass. -/
 theorem breitLongitudinal_xBj_smul_p (hpq : g K.p K.q ≠ 0) :
     breitLongitudinal g K (K.xBj g • K.p) = Real.sqrt (K.Q2 g) / 2 := by

@@ -33,6 +33,11 @@ and the safety conditions themselves:
 that it needs no decidable equality on `V`; `isCollinearSafe_iff_splitCollinear` restates it with
 `splitCollinear`.
 
+A predicate on momenta is closed under positive rescaling (`IsPosScaleClosed P`) if it selects
+`c • p` for every `c > 0` whenever it selects `p`, as the sign condition of a linear functional
+does (`isPosScaleClosed_apply_neg`, `isPosScaleClosed_apply_nonneg`). Such a predicate keeps or
+drops the two fragments of a collinear splitting with `0 < z < 1` together with the split momentum.
+
 Infrared safety is a limit condition, not continuity of `O` in the final state: `IsInfraredSafe`
 constrains only the limit of adding a momentum at each fixed `s`, so a safe observable need not be
 continuous as a function of the momenta. The limit is taken over the full neighbourhood filter
@@ -225,6 +230,44 @@ theorem IsCollinearSafe.mul [Mul X] {O₁ O₂ : Multiset V → X} (h₁ : IsCol
   h₁.map₂ (· * ·) h₂
 
 end Collinear
+
+/-! ### Selections closed under positive rescaling -/
+
+section PosScaleClosed
+
+variable [AddCommGroup V] [Module ℝ V]
+
+/-- A predicate on momenta is *closed under positive rescaling* if it selects every positive
+multiple `c • p` of a momentum `p` it selects. Selecting particles by such a predicate keeps or
+drops both fragments of a collinear splitting with `0 < z < 1` together with the split momentum. -/
+def IsPosScaleClosed (P : V → Prop) : Prop :=
+  ∀ c : ℝ, 0 < c → ∀ p, P p → P (c • p)
+
+theorem isPosScaleClosed_def {P : V → Prop} :
+    IsPosScaleClosed P ↔ ∀ c : ℝ, 0 < c → ∀ p, P p → P (c • p) :=
+  Iff.rfl
+
+theorem IsPosScaleClosed.smul {P : V → Prop} (hP : IsPosScaleClosed P) {c : ℝ} (hc : 0 < c)
+    {p : V} (hp : P p) : P (c • p) :=
+  hP c hc p hp
+
+/-- A positive multiple of a momentum is selected by a predicate closed under positive rescaling
+exactly when the momentum is. -/
+theorem IsPosScaleClosed.smul_iff {P : V → Prop} (hP : IsPosScaleClosed P) {c : ℝ} (hc : 0 < c)
+    {p : V} : P (c • p) ↔ P p :=
+  ⟨fun h => by simpa [smul_smul, inv_mul_cancel₀ hc.ne'] using hP.smul (inv_pos.2 hc) h,
+    hP.smul hc⟩
+
+/-- The momenta on which a linear functional is negative are closed under positive rescaling. -/
+theorem isPosScaleClosed_apply_neg (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => f p < 0 :=
+  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_neg_of_pos_of_neg hc hp
+
+/-- The momenta on which a linear functional is nonnegative are closed under positive
+rescaling. -/
+theorem isPosScaleClosed_apply_nonneg (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => 0 ≤ f p :=
+  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_nonneg hc.le hp
+
+end PosScaleClosed
 
 section Infrared
 

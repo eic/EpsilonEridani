@@ -341,10 +341,9 @@ theorem isCollinearExactOn_e0Scheme (hg : g.IsSymm) :
 
 /-- The massless momenta whose energy satisfies `P` are closed under positive rescaling when `P`
 is. -/
-private theorem smul_mem_massless {P : ℝ → Prop} (hP : ∀ c : ℝ, 0 < c → ∀ E, P E → P (c * E))
-    (c : ℝ) (hc : 0 < c) (p : V) (hp : p ∈ {p : V | g p p = 0 ∧ P (F.energy p)}) :
-    c • p ∈ {p : V | g p p = 0 ∧ P (F.energy p)} :=
-  ⟨by simp [hp.1], by simpa using hP c hc _ hp.2⟩
+private theorem smul_mem_massless {P : ℝ → Prop} (hP : ∀ c : ℝ, 0 < c → ∀ E, P E → P (c * E)) :
+    IsPosScaleClosed (· ∈ {p : V | g p p = 0 ∧ P (F.energy p)}) :=
+  isPosScaleClosed_def.2 fun c hc _ hp => ⟨by simp [hp.1], by simpa using hP c hc _ hp.2⟩
 
 variable {X : Type*}
 

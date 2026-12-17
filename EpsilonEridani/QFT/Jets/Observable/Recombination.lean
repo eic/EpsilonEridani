@@ -310,16 +310,17 @@ theorem IsPosHomogeneous.isCollinearExactOn_of_merge_smul (hhom : R.IsPosHomogen
 exactly when it merges parallel momenta of that set additively. This is the criterion a scheme
 that is not additive has to meet. -/
 theorem IsPosHomogeneous.isCollinearExactOn_iff (hhom : R.IsPosHomogeneous) {S : Set V}
-    (hS : ∀ c : ℝ, 0 < c → ∀ p ∈ S, c • p ∈ S) :
+    (hS : IsPosScaleClosed (· ∈ S)) :
     R.IsCollinearExactOn S ↔ ∀ t : ℝ, 0 ≤ t → ∀ p ∈ S, R.merge p (t • p) = (1 + t) • p :=
-  ⟨fun hR _ ht _ hp => hR.merge_smul_eq_one_add_smul ht (hS _ (by linarith) _ hp),
+  ⟨fun hR _ ht _ hp => hR.merge_smul_eq_one_add_smul ht (hS.smul (by linarith) hp),
     hhom.isCollinearExactOn_of_merge_smul⟩
 
 /-- A positively homogeneous scheme is collinear exact exactly when it merges parallel momenta
 additively. -/
 theorem IsPosHomogeneous.isCollinearExact_iff (hhom : R.IsPosHomogeneous) :
     R.IsCollinearExact ↔ ∀ t : ℝ, 0 ≤ t → ∀ p : V, R.merge p (t • p) = (1 + t) • p := by
-  rw [← isCollinearExactOn_univ, hhom.isCollinearExactOn_iff fun _ _ _ _ => Set.mem_univ _]
+  rw [← isCollinearExactOn_univ, hhom.isCollinearExactOn_iff
+    (isPosScaleClosed_def.2 fun _ _ _ _ => Set.mem_univ _)]
   simp
 
 end Homogeneous
@@ -476,7 +477,7 @@ variable [AddCommGroup V] [Module ℝ V] {R : RecombinationScheme V}
 is unchanged when a pair of parallel momenta `a`, `t • a` with `a ∈ S` is replaced by its merged
 pseudojet is invariant under the collinear splittings of every member of `S`. -/
 theorem RecombinationScheme.IsCollinearExactOn.apply_smul_cons_one_sub_smul_cons {S : Set V}
-    (hR : R.IsCollinearExactOn S) (hS : ∀ c : ℝ, 0 < c → ∀ p ∈ S, c • p ∈ S)
+    (hR : R.IsCollinearExactOn S) (hS : IsPosScaleClosed (· ∈ S))
     {J : Multiset V → X} (s : Multiset V)
     (hJ : ∀ a ∈ S, ∀ t : ℝ, 0 ≤ t → J (a ::ₘ t • a ::ₘ s) = J (R.merge a (t • a) ::ₘ s))
     {p : V} (hp : p ∈ S) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
@@ -488,7 +489,7 @@ theorem RecombinationScheme.IsCollinearExactOn.apply_smul_cons_one_sub_smul_cons
     rw [zero_smul, sub_zero, one_smul, Multiset.cons_swap]
     exact h
   · rw [one_sub_smul_eq_div_smul_smul hzpos,
-      hJ _ (hS z hzpos p hp) _ (div_nonneg (by linarith) hz0),
+      hJ _ (hS.smul hzpos hp) _ (div_nonneg (by linarith) hz0),
       ← one_sub_smul_eq_div_smul_smul hzpos, hR.merge_smul_one_sub_smul hp z ⟨hz0, hz1⟩]
 
 /-- For a collinear exact scheme, an observable that is unchanged when a pair of parallel momenta
@@ -500,7 +501,8 @@ theorem RecombinationScheme.IsCollinearExact.isCollinearSafe (hR : R.IsCollinear
     IsCollinearSafe J :=
   isCollinearSafe_def.2 fun s p _ hz =>
     (hR.isCollinearExactOn Set.univ).apply_smul_cons_one_sub_smul_cons
-      (fun _ _ _ _ => Set.mem_univ _) s (fun a _ => hJ s a) (Set.mem_univ p) hz
+      (isPosScaleClosed_def.2 fun _ _ _ _ => Set.mem_univ _) s (fun a _ => hJ s a)
+      (Set.mem_univ p) hz
 
 end CollinearSafety
 
