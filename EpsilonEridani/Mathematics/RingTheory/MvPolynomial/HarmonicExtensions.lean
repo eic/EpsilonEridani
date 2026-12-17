@@ -26,6 +26,10 @@ integrating polynomials over the unit sphere.
   `Δ (p q) = 2 ∑ᵢ ∂ᵢp ∂ᵢq` for harmonic `p` and `q`, induction shows that `Δ ^ k (p q) = 0` when
   `p` is harmonic and homogeneous of degree `l < k` and `q` is harmonic.
 
+The file also records two consequences of TauCeti's Fischer decomposition
+`P_(e+2) = H_(e+2) ⊕ r² P_e`: its elementwise form, and the dimension count `dim H_l = 2 l + 1`
+of the harmonic homogeneous polynomials of degree `l` in three variables.
+
 ## Main statements
 
 * `MvPolynomial.laplacian_pderiv`: `Δ (∂ᵢ p) = ∂ᵢ (Δ p)`.
@@ -136,7 +140,7 @@ theorem IsHomogeneous.exists_eq_add_normSq_mul {K : Type*} [Field K] [CharZero K
 /-- **The dimension of the harmonic polynomials in three variables**: over a field of
 characteristic zero, the harmonic homogeneous polynomials of degree `l` in three variables form a
 space of dimension `2 l + 1`. This specialises TauCeti's `finrank_harmonicSubmodule_add_two` and
-`finrank_harmonicSubmodule_of_le_one`, since `3.multichoose (e + 2) - 3.multichoose e = 2 e + 5`. -/
+`finrank_harmonicSubmodule_of_le_one` to three variables. -/
 theorem finrank_harmonicSubmodule_of_card_eq_three {K : Type*} [Field K] [CharZero K]
     (h3 : Fintype.card σ = 3) (l : ℕ) :
     Module.finrank K (harmonicSubmodule σ K l) = 2 * l + 1 := by

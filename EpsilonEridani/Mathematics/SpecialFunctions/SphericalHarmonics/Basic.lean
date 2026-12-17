@@ -48,10 +48,11 @@ for every such choice.
   subspace of `L²(S, μ.toSphere)`.
 * `EpsilonEridani.sphericalHarmonicBasis μ l`: an orthonormal basis of
   `sphericalHarmonicSubmodule (Fin 3) μ l`, indexed by `Fin (2 l + 1)`.
-* `EpsilonEridani.sphericalHarmonic μ`: the family `(l, m) ↦ sphericalHarmonicBasis μ l m` of all
-  these basis vectors.
-* `EpsilonEridani.sphericalHarmonicFun μ i`: the continuous function on `S²` representing
-  `sphericalHarmonic μ i`.
+* `EpsilonEridani.sphericalHarmonicLp μ`: the family `(l, m) ↦ sphericalHarmonicBasis μ l m` of all
+  these basis vectors, as elements of `L²(S², μ.toSphere)`.
+* `EpsilonEridani.sphericalHarmonic μ i`: the continuous function on `S²` representing
+  `sphericalHarmonicLp μ i`, giving the spherical harmonics pointwise values (as Mathlib's
+  `fourier` represents `fourierLp`).
 
 ## Main statements
 
@@ -61,10 +62,10 @@ for every such choice.
   dimension is `2 l + 1`.
 * `EpsilonEridani.isOrtho_sphericalHarmonicSubmodule`: spherical harmonics of different degrees are
   orthogonal in `L²(S)`.
-* `EpsilonEridani.orthonormal_sphericalHarmonic`: the family `sphericalHarmonic μ` on `S²` is
+* `EpsilonEridani.orthonormal_sphericalHarmonic`: the family `sphericalHarmonicLp μ` on `S²` is
   orthonormal in `L²(S², μ.toSphere)`.
-* `EpsilonEridani.toLp_eq_sphericalHarmonic_iff`: `sphericalHarmonicFun μ i` is the unique
-  continuous function whose `L²` class is `sphericalHarmonic μ i`.
+* `EpsilonEridani.toLp_eq_sphericalHarmonicLp_iff`: `sphericalHarmonic μ i` is the unique
+  continuous function whose `L²` class is `sphericalHarmonicLp μ i`.
 
 ## References
 
@@ -156,81 +157,84 @@ noncomputable def sphericalHarmonicBasis (l : ℕ) :
 /-- The **spherical harmonics** on the two-sphere, indexed by the pairs `(l, m)` with
 `m : Fin (2 l + 1)`, as elements of `L²(S², μ.toSphere)`: the vectors of the chosen orthonormal
 bases `sphericalHarmonicBasis μ l` of the spherical harmonics of each degree `l`. These are real
-and need not be the standard complex spherical harmonics `Y_lm`. -/
-noncomputable def sphericalHarmonic (i : Σ l : ℕ, Fin (2 * l + 1)) : Lp ℝ 2 μ.toSphere :=
+and need not be the standard complex spherical harmonics `Y_lm`. Their continuous representatives
+are `sphericalHarmonic μ i`. -/
+noncomputable def sphericalHarmonicLp (i : Σ l : ℕ, Fin (2 * l + 1)) : Lp ℝ 2 μ.toSphere :=
   sphericalHarmonicBasis μ i.1 i.2
 
 @[simp]
-theorem sphericalHarmonic_mk (l : ℕ) (m : Fin (2 * l + 1)) :
-    sphericalHarmonic μ ⟨l, m⟩ = sphericalHarmonicBasis μ l m :=
+theorem sphericalHarmonicLp_mk (l : ℕ) (m : Fin (2 * l + 1)) :
+    sphericalHarmonicLp μ ⟨l, m⟩ = sphericalHarmonicBasis μ l m :=
   (rfl)
 
-/-- The spherical harmonic `sphericalHarmonic μ ⟨l, m⟩` has degree `l`. -/
-theorem sphericalHarmonic_mem_sphericalHarmonicSubmodule (l : ℕ) (m : Fin (2 * l + 1)) :
-    sphericalHarmonic μ ⟨l, m⟩ ∈ sphericalHarmonicSubmodule (Fin 3) μ l := by
-  rw [sphericalHarmonic_mk]
+/-- The spherical harmonic `sphericalHarmonicLp μ ⟨l, m⟩` has degree `l`. -/
+theorem sphericalHarmonicLp_mem_sphericalHarmonicSubmodule (l : ℕ) (m : Fin (2 * l + 1)) :
+    sphericalHarmonicLp μ ⟨l, m⟩ ∈ sphericalHarmonicSubmodule (Fin 3) μ l := by
+  rw [sphericalHarmonicLp_mk]
   exact SetLike.coe_mem _
 
-/-- The continuous function on the two-sphere representing the spherical harmonic
-`sphericalHarmonic μ i`: the restriction to the sphere of a harmonic homogeneous polynomial of
-degree `i.1` whose `L²` class is `sphericalHarmonic μ i`. It is the only continuous
-representative (`toLp_eq_sphericalHarmonic_iff`), so it gives pointwise values to
-`sphericalHarmonic μ i`. -/
-noncomputable def sphericalHarmonicFun (i : Σ l : ℕ, Fin (2 * l + 1)) :
+/-- The **spherical harmonic** `sphericalHarmonic μ i` as a continuous function on the two-sphere:
+the restriction to the sphere of a harmonic homogeneous polynomial of degree `i.1` whose `L²` class
+is `sphericalHarmonicLp μ i`. It is the only continuous representative of `sphericalHarmonicLp μ i`
+(`toLp_eq_sphericalHarmonicLp_iff`), so it gives the spherical harmonics pointwise values. -/
+noncomputable def sphericalHarmonic (i : Σ l : ℕ, Fin (2 * l + 1)) :
     C(Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, ℝ) :=
   sphereEval (mem_sphericalHarmonicSubmodule_iff.1
-    (sphericalHarmonic_mem_sphericalHarmonicSubmodule μ i.1 i.2)).choose
+    (sphericalHarmonicLp_mem_sphericalHarmonicSubmodule μ i.1 i.2)).choose
 
-/-- The `L²` class of `sphericalHarmonicFun μ i` is the spherical harmonic
-`sphericalHarmonic μ i`. -/
+/-- The defining property of `sphericalHarmonic μ i`: it is the restriction to the sphere of a
+harmonic homogeneous polynomial of degree `i.1`, and its `L²` class is `sphericalHarmonicLp μ i`. -/
+theorem sphericalHarmonic_spec (i : Σ l : ℕ, Fin (2 * l + 1)) :
+    ∃ p ∈ harmonicSubmodule (Fin 3) ℝ i.1, sphereEval p = sphericalHarmonic μ i ∧
+      ContinuousMap.toLp 2 μ.toSphere ℝ (sphericalHarmonic μ i) = sphericalHarmonicLp μ i := by
+  -- `sphericalHarmonic μ i` unfolds to `sphereEval` of the chosen polynomial, and
+  -- `⟨i.1, i.2⟩ = i` holds by structure eta.
+  obtain ⟨hp, hpf⟩ := (mem_sphericalHarmonicSubmodule_iff.1
+    (sphericalHarmonicLp_mem_sphericalHarmonicSubmodule μ i.1 i.2)).choose_spec
+  exact ⟨_, hp, rfl, hpf⟩
+
+/-- The `L²` class of the spherical harmonic `sphericalHarmonic μ i` is
+`sphericalHarmonicLp μ i`. -/
 @[simp]
-theorem toLp_sphericalHarmonicFun (i : Σ l : ℕ, Fin (2 * l + 1)) :
-    ContinuousMap.toLp 2 μ.toSphere ℝ (sphericalHarmonicFun μ i) = sphericalHarmonic μ i :=
-  (mem_sphericalHarmonicSubmodule_iff.1
-    (sphericalHarmonic_mem_sphericalHarmonicSubmodule μ i.1 i.2)).choose_spec.2
+theorem toLp_sphericalHarmonic (i : Σ l : ℕ, Fin (2 * l + 1)) :
+    ContinuousMap.toLp 2 μ.toSphere ℝ (sphericalHarmonic μ i) = sphericalHarmonicLp μ i := by
+  obtain ⟨_, _, _, h⟩ := sphericalHarmonic_spec μ i
+  exact h
 
-/-- A continuous function on the two-sphere represents the spherical harmonic
-`sphericalHarmonic μ i` in `L²` exactly when it is `sphericalHarmonicFun μ i`. -/
-theorem toLp_eq_sphericalHarmonic_iff {i : Σ l : ℕ, Fin (2 * l + 1)}
+/-- A continuous function on the two-sphere represents `sphericalHarmonicLp μ i` in `L²` exactly
+when it is the spherical harmonic `sphericalHarmonic μ i`. -/
+theorem toLp_eq_sphericalHarmonicLp_iff {i : Σ l : ℕ, Fin (2 * l + 1)}
     {f : C(Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, ℝ)} :
-    ContinuousMap.toLp 2 μ.toSphere ℝ f = sphericalHarmonic μ i ↔ f = sphericalHarmonicFun μ i := by
-  rw [← toLp_sphericalHarmonicFun μ i]
+    ContinuousMap.toLp 2 μ.toSphere ℝ f = sphericalHarmonicLp μ i ↔ f = sphericalHarmonic μ i := by
+  rw [← toLp_sphericalHarmonic μ i]
   exact (ContinuousMap.toLp_injective μ.toSphere).eq_iff
 
-/-- The continuous representative `sphericalHarmonicFun μ ⟨l, m⟩` is the restriction to the
-sphere of a harmonic homogeneous polynomial of degree `l`. -/
-theorem exists_sphereEval_eq_sphericalHarmonicFun (l : ℕ) (m : Fin (2 * l + 1)) :
-    ∃ p ∈ harmonicSubmodule (Fin 3) ℝ l, sphereEval p = sphericalHarmonicFun μ ⟨l, m⟩ :=
-  ⟨_, (mem_sphericalHarmonicSubmodule_iff.1
-    (sphericalHarmonic_mem_sphericalHarmonicSubmodule μ l m)).choose_spec.1, rfl⟩
+/-- The spherical harmonic `sphericalHarmonic μ ⟨l, m⟩` is the restriction to the sphere of a
+harmonic homogeneous polynomial of degree `l`. -/
+theorem exists_sphereEval_eq_sphericalHarmonic (l : ℕ) (m : Fin (2 * l + 1)) :
+    ∃ p ∈ harmonicSubmodule (Fin 3) ℝ l, sphereEval p = sphericalHarmonic μ ⟨l, m⟩ := by
+  obtain ⟨p, hp, hpf, _⟩ := sphericalHarmonic_spec μ ⟨l, m⟩
+  exact ⟨p, hp, hpf⟩
 
-/-- Each spherical harmonic `sphericalHarmonic μ ⟨l, m⟩` is the `L²` class of the restriction to
-the sphere of a harmonic homogeneous polynomial of degree `l`. -/
-theorem exists_toLp_sphereEval_eq_sphericalHarmonic (l : ℕ) (m : Fin (2 * l + 1)) :
-    ∃ p ∈ harmonicSubmodule (Fin 3) ℝ l,
-      ContinuousMap.toLp 2 μ.toSphere ℝ (sphereEval p) = sphericalHarmonic μ ⟨l, m⟩ := by
-  obtain ⟨p, hp, hpf⟩ := exists_sphereEval_eq_sphericalHarmonicFun μ l m
-  exact ⟨p, hp, (toLp_eq_sphericalHarmonic_iff μ).2 hpf⟩
-
-/-- The spherical harmonics `sphericalHarmonic μ ⟨l, m⟩`, `m : Fin (2 l + 1)`, span the spherical
-harmonics of degree `l`. -/
-theorem span_sphericalHarmonic (l : ℕ) :
-    Submodule.span ℝ (Set.range fun m ↦ sphericalHarmonic μ ⟨l, m⟩) =
+/-- The spherical harmonics `sphericalHarmonicLp μ ⟨l, m⟩`, `m : Fin (2 l + 1)`, span the
+spherical harmonics of degree `l`. -/
+theorem span_sphericalHarmonicLp (l : ℕ) :
+    Submodule.span ℝ (Set.range fun m ↦ sphericalHarmonicLp μ ⟨l, m⟩) =
       sphericalHarmonicSubmodule (Fin 3) μ l :=
   (Submodule.span_range_subtype_eq_top_iff _
-    (sphericalHarmonic_mem_sphericalHarmonicSubmodule μ l)).1
+    (sphericalHarmonicLp_mem_sphericalHarmonicSubmodule μ l)).1
     (by simpa using (sphericalHarmonicBasis μ l).toBasis.span_eq)
 
-/-- **Orthonormality of the spherical harmonics**: the family `sphericalHarmonic μ` on the
+/-- **Orthonormality of the spherical harmonics**: the family `sphericalHarmonicLp μ` on the
 two-sphere is orthonormal in `L²(S², μ.toSphere)`, across all degrees `l` and all
 `m : Fin (2 l + 1)`. -/
-theorem orthonormal_sphericalHarmonic : Orthonormal ℝ (sphericalHarmonic μ) := by
+theorem orthonormal_sphericalHarmonic : Orthonormal ℝ (sphericalHarmonicLp μ) := by
   have hV := orthogonalFamily_sphericalHarmonicSubmodule (σ := Fin 3) (μ := μ)
   have h := hV.orthonormal_sigma_orthonormal fun l ↦ (sphericalHarmonicBasis μ l).orthonormal
-  -- `sphericalHarmonic` is not exposed, so match it to the shape of `h` by its defining equation.
-  have heq : sphericalHarmonic μ = fun i ↦
+  -- `sphericalHarmonicLp` is not exposed, so match it to the shape of `h` by its defining equation.
+  have heq : sphericalHarmonicLp μ = fun i ↦
       (sphericalHarmonicSubmodule (Fin 3) μ i.1).subtypeₗᵢ (sphericalHarmonicBasis μ i.1 i.2) :=
-    funext fun i ↦ sphericalHarmonic_mk μ i.1 i.2
+    funext fun i ↦ sphericalHarmonicLp_mk μ i.1 i.2
   rw [heq]
   exact h
 
