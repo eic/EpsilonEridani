@@ -149,7 +149,7 @@ theorem effectiveSampleSize_le_card : effectiveSampleSize w ≤ Fintype.card ι 
 /-- The **magnitude-weighted negative fraction** `ε = (∑ w⁻) / ∑ |w|` of the weights `w i`, where
 `w⁻ = max (-w) 0` is the negative part: the share of the total absolute weight carried by
 negative-weight events, whose absolute weight `∑ w⁻ = ∑_{w < 0} |w|`
-(`negativeFraction_eq_sum_filter_lt`). For weights of a common
+(`negativeFraction_eq_sum_filter_neg`). For weights of a common
 magnitude it is the fraction of negative events (`negativeFraction_of_abs_eq`). For a sample whose
 weights are all zero it is `0`. -/
 def negativeFraction : ℝ := (∑ i, (w i)⁻) / ∑ i, |w i|
@@ -159,7 +159,7 @@ theorem negativeFraction_def : negativeFraction w = (∑ i, (w i)⁻) / ∑ i, |
 
 /-- The negative fraction is the absolute weight of the negative-weight events over the total
 absolute weight. -/
-theorem negativeFraction_eq_sum_filter_lt :
+theorem negativeFraction_eq_sum_filter_neg :
     negativeFraction w = (∑ i with w i < 0, |w i|) / ∑ i, |w i| := by
   simp only [negativeFraction_def, negPart_eq_ite_lt_abs, sum_filter]
 
