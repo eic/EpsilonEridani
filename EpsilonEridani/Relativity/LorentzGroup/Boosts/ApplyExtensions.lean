@@ -77,9 +77,8 @@ lemma boost_time_sq_sub_boost_inr_self_sq (i : Fin d) {β : ℝ} (hβ : |β| < 1
     (boost i β hβ • p) (Sum.inl 0) ^ 2 - (boost i β hβ • p) (Sum.inr i) ^ 2 =
       p (Sum.inl 0) ^ 2 - p (Sum.inr i) ^ 2 := by
   rw [boost_time_eq, boost_inr_self_eq]
-  have hγ : γ β ^ 2 * (1 - β ^ 2) = 1 := by
-    rw [γ_sq β hβ, one_div, inv_mul_cancel₀ (γ_det_not_zero β hβ)]
-  linear_combination (p (Sum.inl 0) ^ 2 - p (Sum.inr i) ^ 2) * hγ
+  linear_combination
+    (p (Sum.inl 0) ^ 2 - p (Sum.inr i) ^ 2) * EpsilonEridani.γ_sq_mul_one_sub_sq hβ
 
 /-- **A boost along an axis preserves the light cone along that axis.** The boost with speed `β`,
 `|β| < 1`, along the axis `i` sends `p` inside the light cone along that axis,

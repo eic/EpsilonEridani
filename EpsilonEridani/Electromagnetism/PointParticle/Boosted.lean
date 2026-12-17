@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import EpsilonEridani.Electromagnetism.Kinematics.Boosts
+import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 
 /-!
@@ -69,9 +70,15 @@ theorem coulombFieldStrength_eval_antisymm (q : ℝ) (x : SpaceTime) (μ ν : Fi
   rw [coulombFieldStrength_eval, coulombFieldStrength_eval]
   ring
 
+/-- The space-time component of the rest tensor is the negative of its time-space component. -/
+theorem coulombFieldStrength_eval_inr_inl (q : ℝ) (x : SpaceTime) (i : Fin 3) :
+    toScalar {coulombFieldStrength q x | [Sum.inr i] [Sum.inl 0]}ᵀ =
+      -toScalar {coulombFieldStrength q x | [Sum.inl 0] [Sum.inr i]}ᵀ :=
+  coulombFieldStrength_eval_antisymm q x (Sum.inr i) (Sum.inl 0)
+
 /-- The field strength of a charge moving with signed speed `β` along spatial coordinate zero.
 The inverse of Physlib's boost with parameter `β` sends the rest time axis to the worldline. -/
-@[expose] def boostedCoulombFieldStrength (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+def boostedCoulombFieldStrength (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     Lorentz.Vector 3 ⊗[ℝ] Lorentz.Vector 3 :=
   (boost (0 : Fin 3) β hβ)⁻¹ • coulombFieldStrength q (boost (0 : Fin 3) β hβ • x)
 
@@ -96,10 +103,6 @@ theorem coulombRestRadius_def (β : ℝ) (x : SpaceTime) :
 theorem coulombRestRadius_nonneg (β : ℝ) (x : SpaceTime) : 0 ≤ coulombRestRadius β x :=
   Real.sqrt_nonneg _
 
-private theorem γ_sq_mul_one_sub_sq {β : ℝ} (hβ : |β| < 1) :
-    γ β ^ 2 * (1 - β ^ 2) = 1 := by
-  rw [γ_sq β hβ, one_div_mul_cancel (γ_det_not_zero β hβ)]
-
 /-- The rest-frame radius vanishes exactly on the moving charge's worldline. -/
 theorem coulombRestRadius_eq_zero_iff {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     coulombRestRadius β x = 0 ↔
@@ -119,26 +122,40 @@ theorem coulombRestRadius_eq_norm (β : ℝ) (hβ : |β| < 1) (x : SpaceTime) :
   simp [coulombRestRadius_def, Space.norm_eq, Fin.sum_univ_three]
 
 /-- The electric field of the moving point charge in the lab frame. -/
-@[expose] def boostedCoulombElectricField (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+def boostedCoulombElectricField (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     EuclideanSpace ℝ (Fin 3) :=
   FieldStrength.electricField (boostedCoulombFieldStrength q hβ x)
+
+/-- The electric field is read from the boosted field-strength tensor. -/
+theorem boostedCoulombElectricField_def (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+    boostedCoulombElectricField q hβ x =
+      FieldStrength.electricField (boostedCoulombFieldStrength q hβ x) :=
+  (rfl)
 
 /-- The electric component read from the boosted field strength in Physlib's convention. -/
 theorem boostedCoulombElectricField_apply (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime)
     (i : Fin 3) :
     boostedCoulombElectricField q hβ x i =
-      -toScalar {boostedCoulombFieldStrength q hβ x | [Sum.inl 0] [Sum.inr i]}ᵀ := (rfl)
+      -toScalar {boostedCoulombFieldStrength q hβ x | [Sum.inl 0] [Sum.inr i]}ᵀ := by
+  rw [boostedCoulombElectricField_def, FieldStrength.electricField_apply]
 
 /-- The magnetic field of the moving point charge in the lab frame. -/
-@[expose] def boostedCoulombMagneticField (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+def boostedCoulombMagneticField (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     EuclideanSpace ℝ (Fin 3) :=
   FieldStrength.magneticField (boostedCoulombFieldStrength q hβ x)
+
+/-- The magnetic field is read from the boosted field-strength tensor. -/
+theorem boostedCoulombMagneticField_def (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+    boostedCoulombMagneticField q hβ x =
+      FieldStrength.magneticField (boostedCoulombFieldStrength q hβ x) :=
+  (rfl)
 
 /-- The magnetic component read from the boosted field strength using cyclic spatial indices. -/
 theorem boostedCoulombMagneticField_apply (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime)
     (i : Fin 3) :
     boostedCoulombMagneticField q hβ x i =
-      -toScalar {boostedCoulombFieldStrength q hβ x | [Sum.inr (i + 1)] [Sum.inr (i + 2)]}ᵀ := (rfl)
+      -toScalar {boostedCoulombFieldStrength q hβ x | [Sum.inr (i + 1)] [Sum.inr (i + 2)]}ᵀ := by
+  rw [boostedCoulombMagneticField_def, FieldStrength.magneticField_apply]
 
 private theorem inv_boost_timeAxis_apply {β : ℝ} (hβ : |β| < 1) (μ : Fin 1 ⊕ Fin 3) :
     ((boost (0 : Fin 3) β hβ)⁻¹ • timeAxis) μ =
@@ -198,13 +215,11 @@ positive `β`. -/
 theorem boostedCoulombMagneticField_eq (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     boostedCoulombMagneticField q hβ x = (β * (q * γ β / coulombRestRadius β x ^ 3)) •
       WithLp.toLp 2 ![0, -x (Sum.inr 2), x (Sum.inr 1)] := by
-  let y := boost (0 : Fin 3) β hβ • x
-  change FieldStrength.magneticField ((boost (0 : Fin 3) β hβ)⁻¹ • coulombFieldStrength q y) = _
-  rw [FieldStrength.magneticField_inv_boost_eq hβ _ (coulombFieldStrength_eval_inr_inr q y)
-    (fun i ↦ coulombFieldStrength_eval_antisymm q y (Sum.inr i) (Sum.inl 0))]
-  change β • WithLp.toLp 2 ![0, -boostedCoulombElectricField q hβ x 2,
-    boostedCoulombElectricField q hβ x 1] = _
-  rw [boostedCoulombElectricField_eq]
+  rw [boostedCoulombMagneticField_def, boostedCoulombFieldStrength_def]
+  rw [FieldStrength.magneticField_inv_x_boost_eq hβ _ (coulombFieldStrength_eval_inr_inr q _)
+    (coulombFieldStrength_eval_inr_inl q _)]
+  rw [← boostedCoulombFieldStrength_def q hβ x, FieldStrength.transverseElectricField_eq,
+    ← boostedCoulombElectricField_def, boostedCoulombElectricField_eq]
   ext i
   fin_cases i <;> simp [PiLp.smul_apply, mul_assoc]
 

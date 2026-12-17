@@ -42,7 +42,9 @@ theorem boostedCoulombTransverseElectricField_def (q : ℝ) {β : ℝ} (hβ : |�
     (x : SpaceTime) :
     boostedCoulombTransverseElectricField q hβ x =
       WithLp.toLp 2 ![0, boostedCoulombElectricField q hβ x 1,
-        boostedCoulombElectricField q hβ x 2] := (rfl)
+        boostedCoulombElectricField q hβ x 2] := by
+  rw [boostedCoulombTransverseElectricField, FieldStrength.transverseElectricField_eq,
+    boostedCoulombElectricField_def]
 
 /-- The transverse electric field points radially in the transverse plane and is scaled
 by the inverse cube of the rest-frame distance. -/
@@ -66,36 +68,41 @@ theorem boostedCoulombTransverseElectricField_at_plane (q : ℝ) {β : ℝ} (hβ
 /-- The transverse electric field and the magnetic field are exactly orthogonal. -/
 theorem inner_boostedCoulombTransverseElectricField_boostedCoulombMagneticField (q : ℝ) {β : ℝ}
     (hβ : |β| < 1) (x : SpaceTime) :
-    ⟪boostedCoulombTransverseElectricField q hβ x, boostedCoulombMagneticField q hβ x⟫_ℝ = 0 :=
-  FieldStrength.inner_transverseElectricField_magneticField_inv_boost hβ _
-    (coulombFieldStrength_eval_inr_inr q _)
-    (fun i ↦ coulombFieldStrength_eval_antisymm q _ (Sum.inr i) (Sum.inl 0))
+    ⟪boostedCoulombTransverseElectricField q hβ x, boostedCoulombMagneticField q hβ x⟫_ℝ = 0 := by
+  rw [boostedCoulombTransverseElectricField, boostedCoulombMagneticField_def,
+    boostedCoulombFieldStrength_def]
+  exact FieldStrength.inner_transverseElectricField_magneticField_inv_x_boost hβ _
+    (coulombFieldStrength_eval_inr_inr q _) (coulombFieldStrength_eval_inr_inl q _)
 
 /-- The magnetic field magnitude is `|β|` times that of the transverse electric field. -/
 theorem norm_boostedCoulombMagneticField_eq (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
-    ‖boostedCoulombMagneticField q hβ x‖ = |β| * ‖boostedCoulombTransverseElectricField q hβ x‖ :=
-  FieldStrength.norm_magneticField_inv_boost_eq hβ _
-    (coulombFieldStrength_eval_inr_inr q _)
-    (fun i ↦ coulombFieldStrength_eval_antisymm q _ (Sum.inr i) (Sum.inl 0))
+    ‖boostedCoulombMagneticField q hβ x‖ =
+      |β| * ‖boostedCoulombTransverseElectricField q hβ x‖ := by
+  rw [boostedCoulombTransverseElectricField, boostedCoulombMagneticField_def,
+    boostedCoulombFieldStrength_def]
+  exact FieldStrength.norm_magneticField_inv_x_boost_eq hβ _
+    (coulombFieldStrength_eval_inr_inr q _) (coulombFieldStrength_eval_inr_inl q _)
 
 /-- The magnitude mismatch is the transverse electric magnitude divided by
 `γ² (1 + |β|)`. -/
 theorem norm_boostedCoulombTransverseElectricField_sub_norm_boostedCoulombMagneticField (q : ℝ)
     {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     ‖boostedCoulombTransverseElectricField q hβ x‖ - ‖boostedCoulombMagneticField q hβ x‖ =
-      ‖boostedCoulombTransverseElectricField q hβ x‖ / γ β ^ 2 / (1 + |β|) :=
-  FieldStrength.norm_transverseElectricField_sub_norm_magneticField_inv_boost hβ _
-    (coulombFieldStrength_eval_inr_inr q _)
-    (fun i ↦ coulombFieldStrength_eval_antisymm q _ (Sum.inr i) (Sum.inl 0))
+      ‖boostedCoulombTransverseElectricField q hβ x‖ / γ β ^ 2 / (1 + |β|) := by
+  rw [boostedCoulombTransverseElectricField, boostedCoulombMagneticField_def,
+    boostedCoulombFieldStrength_def]
+  exact FieldStrength.norm_transverseElectricField_sub_norm_magneticField_inv_x_boost hβ _
+    (coulombFieldStrength_eval_inr_inr q _) (coulombFieldStrength_eval_inr_inl q _)
 
 /-- Relative to the transverse electric field magnitude, the difference between the electric and
 magnetic magnitudes is at most `1 / γ²`. This form also holds at points where both fields vanish. -/
 theorem norm_boostedCoulombTransverseElectricField_sub_norm_boostedCoulombMagneticField_le (q : ℝ)
     {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     ‖boostedCoulombTransverseElectricField q hβ x‖ - ‖boostedCoulombMagneticField q hβ x‖ ≤
-      ‖boostedCoulombTransverseElectricField q hβ x‖ / γ β ^ 2 :=
-  FieldStrength.norm_transverseElectricField_sub_norm_magneticField_inv_boost_le hβ _
-    (coulombFieldStrength_eval_inr_inr q _)
-    (fun i ↦ coulombFieldStrength_eval_antisymm q _ (Sum.inr i) (Sum.inl 0))
+      ‖boostedCoulombTransverseElectricField q hβ x‖ / γ β ^ 2 := by
+  rw [boostedCoulombTransverseElectricField, boostedCoulombMagneticField_def,
+    boostedCoulombFieldStrength_def]
+  exact FieldStrength.norm_transverseElectricField_sub_norm_magneticField_inv_x_boost_le hβ _
+    (coulombFieldStrength_eval_inr_inr q _) (coulombFieldStrength_eval_inr_inl q _)
 
 end EpsilonEridani.QFT.Scattering.Photoproduction
