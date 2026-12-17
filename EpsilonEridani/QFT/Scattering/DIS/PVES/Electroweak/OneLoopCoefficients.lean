@@ -147,6 +147,12 @@ theorem oneLoopCoefficients_eq (n : ℕ) (scalar : ℝ × ℝ) :
     su2NormalizedData_colorInvariants, beta0, ColorInvariants.toColorFactors]
   ext <;> simp <;> ring
 
+/-- Interchanging the two quark singlets leaves both one-loop coefficients unchanged. -/
+@[simp]
+theorem oneLoopCoefficients_swapQuarkSinglets (n : ℕ) (scalar : ℝ × ℝ) :
+    a.swapQuarkSinglets.oneLoopCoefficients n scalar = a.oneLoopCoefficients n scalar := by
+  simp only [oneLoopCoefficients_eq, hyperchargeIndex_swapQuarkSinglets]
+
 variable {a} in
 /-- For an anomaly-free generation with nonzero lepton-doublet hypercharge, the abelian
 fermion term scales with `YL²` and the weak fermion term is independent of `YL`. -/
