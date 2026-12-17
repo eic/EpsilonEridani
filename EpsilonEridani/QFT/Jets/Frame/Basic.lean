@@ -542,11 +542,10 @@ theorem energy_eq_iff_exists_pos_smul (F' : Frame g) (hg : g.SeparatingRight) :
     apply LinearMap.ker_eq_bot.mp (LinearMap.separatingRight_iff_flip_ker_eq_bot.mp hg)
     ext p
     have hp := LinearMap.congr_fun hE p
-    rw [energy_apply, energy_apply, div_eq_iff hpos'.ne'] at hp
-    rw [LinearMap.flip_apply, map_smul, LinearMap.smul_apply, LinearMap.flip_apply, smul_eq_mul]
-    refine hp.trans ?_
-    simp only [div_eq_mul_inv]
-    ac_rfl
+    simp only [energy_apply, div_eq_iff hpos'.ne'] at hp
+    simp only [LinearMap.flip_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    rw [hp]
+    ring
   · rintro ⟨c, hc, hn⟩
     exact F.energy_eq_of_n_eq_smul_of_pos F' hc hn
 

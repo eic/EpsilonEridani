@@ -26,8 +26,9 @@ variable {R V W : Type*} [CommSemiring R] [AddCommMonoid V] [AddCommMonoid W]
 /-- The inverse of the underlying linear equivalence acts by the inverse bilinear isometry. -/
 @[simp]
 theorem coe_bilinFormIsometryEquiv_symm_toLinearEquiv (e : g.IsometryEquiv h) :
-    ⇑e.toLinearEquiv.symm = e.symm :=
-  (rfl)
+    ⇑e.toLinearEquiv.symm = e.symm := by
+  funext x
+  exact e.toLinearEquiv.symm_apply_eq.mpr (by simp only [e.coe_toLinearEquiv, e.apply_symm_apply])
 
 /-- Composing a bilinear isometry with its inverse gives the identity on the source. -/
 @[simp]
