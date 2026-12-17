@@ -12,9 +12,9 @@ public import EpsilonEridani.QFT.Jets.Observable.Basic
 
 A linear change of momentum coordinates transports an observable by applying the inverse
 change to each momentum before evaluating the observable. Collinear safety is invariant
-under any linear equivalence. Infrared safety is invariant under a linear equivalence when
-both momentum spaces carry their real module topologies. Composing transport with its
-inverse simplifies to identity transport via the inverse laws for linear equivalences.
+under any linear equivalence. Infrared safety is invariant when the equivalence and its inverse
+are continuous at zero, as they are for the real module topologies. Composing transport with
+its inverse simplifies to identity transport via the inverse laws for linear equivalences.
 -/
 
 public section
@@ -109,30 +109,47 @@ theorem IsIRCSafe.comp_multisetMap {O : Multiset W → X} (hO : IsIRCSafe O)
     IsIRCSafe (fun s => O (s.map f)) :=
   ⟨hO.collinear.comp_multisetMap f, hO.infrared.comp_multisetMap hf⟩
 
+/-- A linear equivalence that is continuous at zero in both directions preserves and reflects
+infrared safety. -/
+theorem isInfraredSafe_transportObservable_iff_of_tendsto (e : V ≃ₗ[ℝ] W)
+    (O : Multiset V → X) (he : Tendsto e (𝓝 0) (𝓝 0))
+    (he' : Tendsto e.symm (𝓝 0) (𝓝 0)) :
+    IsInfraredSafe (transportObservable e O) ↔ IsInfraredSafe O := by
+  refine ⟨fun h => ?_, fun h => h.comp_multisetMap he'⟩
+  simpa only [transportObservable_apply_map] using h.comp_multisetMap he
+
+/-- A linear equivalence that is continuous at zero in both directions preserves and reflects
+IRC safety. -/
+theorem isIRCSafe_transportObservable_iff_of_tendsto (e : V ≃ₗ[ℝ] W)
+    (O : Multiset V → X) (he : Tendsto e (𝓝 0) (𝓝 0))
+    (he' : Tendsto e.symm (𝓝 0) (𝓝 0)) :
+    IsIRCSafe (transportObservable e O) ↔ IsIRCSafe O := by
+  refine ⟨fun h => ?_, fun h => h.comp_multisetMap e.symm.toLinearMap he'⟩
+  simpa only [LinearEquiv.coe_coe, transportObservable_apply_map] using
+    h.comp_multisetMap e.toLinearMap he
+
 variable [IsModuleTopology ℝ V] [IsModuleTopology ℝ W]
+
+private theorem tendsto_zero_of_isModuleTopology (f : V →ₗ[ℝ] W) :
+    Tendsto f (𝓝 0) (𝓝 0) := by
+  have : ContinuousAdd W := IsModuleTopology.toContinuousAdd ℝ W
+  simpa only [map_zero] using (IsModuleTopology.continuous_of_linearMap f).tendsto (0 : V)
 
 /-- Infrared safety is invariant under invertible linear changes of momentum coordinates
 in the real module topologies. -/
 @[simp]
 theorem isInfraredSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) :
-    IsInfraredSafe (transportObservable e O) ↔ IsInfraredSafe O := by
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
-  have : ContinuousAdd W := IsModuleTopology.toContinuousAdd ℝ W
-  have he : Tendsto e (𝓝 0) (𝓝 0) := by
-    simpa only [LinearEquiv.coe_coe, map_zero] using
-      (IsModuleTopology.continuous_of_linearMap e.toLinearMap).tendsto (0 : V)
-  have he' : Tendsto e.symm (𝓝 0) (𝓝 0) := by
-    simpa only [LinearEquiv.coe_coe, map_zero] using
-      (IsModuleTopology.continuous_of_linearMap e.symm.toLinearMap).tendsto (0 : W)
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · simpa only [transportObservable_apply_map] using h.comp_multisetMap he
-  · exact h.comp_multisetMap he'
+    IsInfraredSafe (transportObservable e O) ↔ IsInfraredSafe O :=
+  isInfraredSafe_transportObservable_iff_of_tendsto e O
+    (tendsto_zero_of_isModuleTopology e.toLinearMap)
+    (tendsto_zero_of_isModuleTopology e.symm.toLinearMap)
 
-/-- Transport preserves and reflects infrared and collinear safety. -/
+/-- Transport preserves and reflects IRC safety in the real module topologies. -/
 @[simp]
 theorem isIRCSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) :
     IsIRCSafe (transportObservable e O) ↔ IsIRCSafe O :=
-  ⟨fun h => ⟨by simpa using h.collinear, by simpa using h.infrared⟩,
-    fun h => ⟨by simpa using h.collinear, by simpa using h.infrared⟩⟩
+  isIRCSafe_transportObservable_iff_of_tendsto e O
+    (tendsto_zero_of_isModuleTopology e.toLinearMap)
+    (tendsto_zero_of_isModuleTopology e.symm.toLinearMap)
 
 end EpsilonEridani.QFT.Jets
