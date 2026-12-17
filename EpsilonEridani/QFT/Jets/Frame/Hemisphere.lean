@@ -320,9 +320,8 @@ theorem not_continuousAt_sum_currentHemisphere [TopologicalSpace V] [T2Space V]
     (hk : breitLongitudinal g K k = 0) (hk0 : k ≠ 0) :
     ¬ ContinuousAt (fun t : ℝ => (currentHemisphere g K {k + t • K.q}).sum) 0 := by
   intro h
-  have hsmul : Tendsto (fun t : ℝ => t • K.q) (𝓝[>] 0) (𝓝 0) :=
-    ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ K.q)).mono_left
-      nhdsWithin_le_nhds
+  have hsmul : Tendsto (fun t : ℝ => t • K.q) (𝓝[>] 0) (𝓝 0) := by
+    simpa using (tendsto_nhdsWithin_of_tendsto_nhds (tendsto_id (x := 𝓝 (0 : ℝ)))).smul_const K.q
   have hlin : Tendsto (fun t : ℝ => k + t • K.q) (𝓝[>] 0) (𝓝 k) := by
     simpa using tendsto_const_nhds.add hsmul
   have hlim : Tendsto (fun t : ℝ => (currentHemisphere g K {k + t • K.q}).sum) (𝓝[>] 0)
@@ -356,13 +355,9 @@ theorem not_isInfraredSafe_particleMultiplicity_currentHemisphere [TopologicalSp
     [ContinuousSMul ℝ V] (hQ : 0 < K.Q2 g) :
     ¬ IsInfraredSafe fun s => particleMultiplicity (currentHemisphere g K s) := by
   simp only [currentHemisphere_def]
-  rw [isInfraredSafe_particleMultiplicity_comp_filter_iff]
-  intro h
-  have hsmul : Tendsto (fun t : ℝ => t • K.q) (𝓝[>] 0) (𝓝 0) :=
-    ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ K.q)).mono_left
-      nhdsWithin_le_nhds
-  obtain ⟨t, ht, ht0⟩ := ((hsmul.eventually h).and self_mem_nhdsWithin).exists
-  exact ht (breitLongitudinal_smul_q_neg K hQ ht0)
+  rw [isInfraredSafe_particleMultiplicity_comp_filter_iff, not_eventually]
+  simp only [not_not]
+  exact isPosScaleClosed_breitLongitudinal_neg.frequently_nhds_zero (breitLongitudinal_q_neg K hQ)
 
 /-- The number of particles in the target hemisphere is not infrared safe: a zero momentum lies
 in the target hemisphere. -/

@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Jets.Observable.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Leading
+public import EpsilonEridani.QFT.Jets.Observable.Restriction
 public import Mathlib.Algebra.Module.LinearMap.DivisionRing
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 
@@ -314,14 +315,12 @@ theorem not_isInfraredSafe_thresholdCount [TopologicalSpace V] [ContinuousSMul �
     {E : V →ₗ[ℝ] ℝ} (hE : E ≠ 0) {E₀ : ℝ} (hE₀ : E₀ ≤ 0) :
     ¬ IsInfraredSafe (thresholdCount E E₀) := by
   rw [thresholdCount_eq_particleMultiplicity_filter,
-    isInfraredSafe_particleMultiplicity_comp_filter_iff]
-  intro h
+    isInfraredSafe_particleMultiplicity_comp_filter_iff, not_eventually]
+  simp only [not_not]
   obtain ⟨p, hp⟩ := LinearMap.surjective hE 1
-  have hsoft : Tendsto (fun t : ℝ => t • p) (𝓝[>] 0) (𝓝 0) :=
-    ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ p)).mono_left
-      nhdsWithin_le_nhds
-  obtain ⟨t, ht, ht0⟩ := ((hsoft.eventually h).and self_mem_nhdsWithin).exists
-  exact ht (by simpa [hp] using hE₀.trans_lt ht0)
+  -- The soft momenta selected are those of positive energy, on which `-E` is negative.
+  exact ((isPosScaleClosed_apply_neg (-E)).frequently_nhds_zero (p := p) (by simp [hp])).mono
+    fun q hq => hE₀.trans_lt (by simpa using hq)
 
 /-- For a nonzero linear energy functional that is continuous at `0`, the number of particles above
 a threshold `E₀` is infrared safe if and only if the threshold is positive. -/
