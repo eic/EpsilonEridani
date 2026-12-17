@@ -360,6 +360,17 @@ namespace EpsilonEridani
 open Real InnerProductGeometry Lorentz.Vector
 open scoped InnerProductSpace Lorentz.Vector
 
+/-- Contracting a Minkowski product against the inverse metric evaluates the first
+slot of a bilinear map at the paired vector. -/
+theorem sum_minkowskiMatrix_smul_minkowskiProduct_smul {d : ℕ} {V E : Type*}
+    [AddCommMonoid V] [Module ℝ V] [AddCommMonoid E] [Module ℝ E]
+    (B : Lorentz.Vector d →ₗ[ℝ] V →ₗ[ℝ] E) (v : Lorentz.Vector d) (w : V) :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • (minkowskiProduct v (basis μ) •
+      B (basis μ) w) = B v w := by
+  simpa only [minkowskiProduct_basis_right, smul_smul, ← mul_assoc,
+    minkowskiMatrix.η_apply_mul_η_apply_diag, one_mul, map_sum, map_smul,
+    LinearMap.flip_apply, basis_repr_apply] using congrArg (B.flip w) (basis.sum_repr v)
+
 /-- A finite family of fewer than `d + 1` vectors in `d + 1`-dimensional Minkowski space has a
 common non-zero Minkowski-orthogonal vector: the Minkowski products with the given vectors are
 fewer linear functionals than the dimension of the space

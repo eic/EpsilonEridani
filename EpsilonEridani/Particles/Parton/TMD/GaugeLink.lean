@@ -183,6 +183,24 @@ theorem apply_add_smul_add_smul (W : GaugeLink V G) (x n : V) (a b : ℝ) :
   convert AffineMap.lineMap_mem_affineSpan_pair (k := ℝ) (a / b) x (x + b • n) using 1
   simp [AffineMap.lineMap_apply_module', smul_smul, hb, add_comm]
 
+section Representation
+
+variable {C F : Type*} [FunLike F C C] [Monoid F] [IsMulApplyEqComp F]
+  (W : GaugeLink V G) (ρ : G →* F)
+
+/-- Transport along a line in a representation composes through any intermediate parameter. -/
+theorem map_apply_map_apply_add_smul (x n : V) (a b : ℝ) (z : C) :
+    ρ (W x (x + a • n)) (ρ (W (x + a • n) (x + b • n)) z) = ρ (W x (x + b • n)) z := by
+  rw [← mul_apply_eq_comp, ← map_mul, W.apply_add_smul_add_smul, mul_inv_cancel_left]
+
+/-- Transport by a represented link is injective, with inverse given by the reversed link. -/
+theorem map_apply_injective [IsOneApplyEqSelf F] (x y : V) : Function.Injective (ρ (W x y)) := by
+  refine Function.LeftInverse.injective (g := ρ (W y x)) fun z => ?_
+  rw [← mul_apply_eq_comp, ← map_mul, W.apply_swap_eq_inv x y, inv_mul_cancel,
+    map_one, one_apply_eq_self]
+
+end Representation
+
 /-! ### Gauge transformations -/
 
 /-- A gauge transformation `Ω : V → G` acts on gauge links by conjugation with its values at the
