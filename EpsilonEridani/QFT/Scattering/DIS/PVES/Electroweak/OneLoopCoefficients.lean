@@ -25,9 +25,9 @@ from `QCD.RepresentationColor.u1NormalizedData` and `QCD.RepresentationColor.su2
 This is a computation from the universal one-loop formula and the representation content.
 It does not evaluate loop integrals.
 
-The scalar term is a separate input. Under the hypothesis that it has the value
-`higgsDoubletContribution` for one complex Higgs doublet, three Standard Model generations
-give `(-41/6, 19/6)`. In fact anomaly cancellation and `YL = -1` suffice to fix this pair
+The scalar term is a separate input. For one complex Higgs doublet we assume the value
+`higgsDoubletOneLoopCoefficients`. With this input, three Standard Model generations
+give `(-41/6, 19/6)`. In fact anomaly cancellation and `YL² = 1` suffice to fix this pair
 even before distinguishing the two quark singlets. The resulting mixing-angle equation
 uses the same `emA4` as the general coupling flow.
 
@@ -52,10 +52,10 @@ open EpsilonEridani.QFT.QCD QCD.RepresentationColor
 In the Machacek–Vaughn formula the complex scalar multiplier is `-1/3`. Both indices
 are `1/2`, since the doublet has two components with `Y/2 = 1/2` and the weak generators
 are `σᵃ/2`. Identifying the scalar input with this pair is a hypothesis. -/
-def higgsDoubletContribution : ℝ × ℝ := (-1 / 6, -1 / 6)
+def higgsDoubletOneLoopCoefficients : ℝ × ℝ := (-1 / 6, -1 / 6)
 
-theorem higgsDoubletContribution_def :
-    higgsDoubletContribution = (-1 / 6, -1 / 6) := (rfl)
+theorem higgsDoubletOneLoopCoefficients_def :
+    higgsDoubletOneLoopCoefficients = (-1 / 6, -1 / 6) := (rfl)
 
 namespace GenerationAssignments
 
@@ -147,40 +147,51 @@ theorem oneLoopCoefficients_eq (n : ℕ) (scalar : ℝ × ℝ) :
     su2NormalizedData_colorInvariants, beta0, ColorInvariants.toColorFactors]
   ext <;> simp <;> ring
 
+variable {a} in
+/-- For an anomaly-free generation with nonzero lepton-doublet hypercharge, the abelian
+fermion term scales with `YL²` and the weak fermion term is independent of `YL`. -/
+theorem IsAnomalyFree.oneLoopCoefficients_eq (ha : a.IsAnomalyFree) (hL : a.YL ≠ 0)
+    (n : ℕ) (scalar : ℝ × ℝ) :
+    a.oneLoopCoefficients n scalar =
+      (-(20 / 9) * (a.YL : ℝ) ^ 2 * n + scalar.1, 22 / 3 - 4 / 3 * n + scalar.2) := by
+  rw [GenerationAssignments.oneLoopCoefficients_eq, ha.hyperchargeIndex_eq hL]
+  congr 1
+  ring
+
 /-- With Standard Model hypercharges the fermion terms per generation are
 `-20/9` for hypercharge and `-4/3` for weak isospin. -/
 @[simp]
 theorem oneLoopCoefficients_standardModel (n : ℕ) (scalar : ℝ × ℝ) :
     standardModel.oneLoopCoefficients n scalar =
       (-(20 / 9) * n + scalar.1, 22 / 3 - 4 / 3 * n + scalar.2) := by
-  rw [oneLoopCoefficients_eq, hyperchargeIndex_standardModel]
-  congr 1
-  ring
+  simpa using isAnomalyFree_standardModel.oneLoopCoefficients_eq (by simp) n scalar
 
 variable {a} in
-/-- Anomaly cancellation with `YL = -1` fixes the coefficients for three copies of the
-generation, conditional on the scalar-loop contribution of one Higgs doublet. -/
-theorem IsAnomalyFree.oneLoopCoefficients_three (ha : a.IsAnomalyFree) (hL : a.YL = -1)
-    {scalar : ℝ × ℝ} (hScalar : scalar = higgsDoubletContribution) :
-    a.oneLoopCoefficients 3 scalar = (-41 / 6, 19 / 6) := by
-  rw [oneLoopCoefficients_eq, ha.hyperchargeIndex_eq (by simp [hL])]
-  norm_num [hL, hScalar, higgsDoubletContribution_def]
+/-- Anomaly cancellation with `YL² = 1` fixes the coefficients for three copies of the
+generation, assuming the scalar-loop contribution of one Higgs doublet. -/
+theorem IsAnomalyFree.oneLoopCoefficients_three (ha : a.IsAnomalyFree)
+    (hL : (a.YL : ℝ) ^ 2 = 1) :
+    a.oneLoopCoefficients 3 higgsDoubletOneLoopCoefficients = (-41 / 6, 19 / 6) := by
+  have hne : a.YL ≠ 0 := by
+    intro h
+    simp [h] at hL
+  rw [ha.oneLoopCoefficients_eq hne, hL]
+  norm_num [higgsDoubletOneLoopCoefficients_def]
 
 end GenerationAssignments
 
-open GenerationAssignments
-
-/-- For three Standard Model generations, assuming the one-doublet scalar term, the
-squared sine `s` of the mixing angle obeys `ds/dt = a_em (19 + 22 s) / 6`. -/
-theorem IsCouplingFlowSolution.hasDerivWithinAt_couplingSin2ThetaW_standardModel
-    {scalar : ℝ × ℝ} {S : Set ℝ} {f : ℝ → ℝ × ℝ} {t : ℝ}
-    (hf : IsCouplingFlowSolution (standardModel.oneLoopCoefficients 3 scalar).1
-      (standardModel.oneLoopCoefficients 3 scalar).2 S f)
-    (hScalar : scalar = higgsDoubletContribution) (ht : t ∈ S)
-    (hne : (f t).1 + (f t).2 ≠ 0) :
+/-- Consider a coupling flow for three copies of an anomaly-free generation with `YL² = 1`,
+assuming the scalar term of one Higgs doublet. Along a solution at any `t ∈ S` where the
+couplings do not sum to zero, `s = sin² θ_W` satisfies `ds/dt = a_em (19 + 22 s) / 6` within `S`. -/
+theorem IsCouplingFlowSolution.hasDerivWithinAt_couplingSin2ThetaW_of_isAnomalyFree
+    {a : GenerationAssignments} {S : Set ℝ} {f : ℝ → ℝ × ℝ} {t : ℝ}
+    (hf : IsCouplingFlowSolution (a.oneLoopCoefficients 3 higgsDoubletOneLoopCoefficients).1
+      (a.oneLoopCoefficients 3 higgsDoubletOneLoopCoefficients).2 S f)
+    (ha : a.IsAnomalyFree) (hL : (a.YL : ℝ) ^ 2 = 1)
+    (ht : t ∈ S) (hne : (f t).1 + (f t).2 ≠ 0) :
     HasDerivWithinAt (fun u => couplingSin2ThetaW (f u))
       (emA4 (f t) * (19 + 22 * couplingSin2ThetaW (f t)) / 6) S t := by
-  rw [isAnomalyFree_standardModel.oneLoopCoefficients_three standardModel_YL hScalar] at hf
+  rw [ha.oneLoopCoefficients_three hL] at hf
   refine (hf.hasDerivWithinAt_couplingSin2ThetaW ht hne).congr_deriv ?_
   ring
 
