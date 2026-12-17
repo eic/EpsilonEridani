@@ -184,7 +184,8 @@ theorem exists_hadronMomentum_iff (K : DisKinematics V)
 
 /-- The same mass-shell and recoil bound at fixed fraction `z` and virtuality `Q²`, for
 energy transfer `ν` and target rest energy `M`. The photon longitudinal momentum is
-`√(ν² + Q²)` and the recoil bound uses the hadronic invariant mass `M² + 2 M ν - Q²`. -/
+`√(ν² + Q²)` and the recoil bound uses the squared hadronic invariant mass
+`W² = M² + 2 M ν - Q²`. -/
 theorem exists_hadronMomentum_iff_with_Q2 (K : DisKinematics V)
     (hp : K.p.spatialPart = 0) (hM : K.p.timeComponent ≠ 0)
     (hq : K.q.transversePart = 0) (hqz : 0 < K.q (Sum.inr 2))
