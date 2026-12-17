@@ -206,12 +206,12 @@ theorem boostedCoulombTransverseElectricField_eq (q : ℝ) {β : ℝ} (hβ : |β
   fin_cases i <;> simp [PiLp.smul_apply]
 
 /-- The transverse electric field and the magnetic field are exactly orthogonal. -/
-theorem inner_boostedCoulombTransverseElectricField_boostedCoulombMagneticField (q : ℝ) {β : ℝ}
-    (hβ : |β| < 1) (x : SpaceTime) :
+theorem inner_boostedCoulombTransverseElectricField_boostedCoulombMagneticField_eq_zero
+    (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     ⟪boostedCoulombTransverseElectricField q hβ x, boostedCoulombMagneticField q hβ x⟫_ℝ = 0 := by
   rw [boostedCoulombTransverseElectricField_def, boostedCoulombMagneticField_def,
     boostedCoulombFieldStrength_def]
-  exact FieldStrength.inner_transverseElectricField_magneticField_inv_x_boost hβ _
+  exact FieldStrength.inner_transverseElectricField_magneticField_inv_x_boost_eq_zero hβ _
     (coulombFieldStrength_eval_inr_inr q _) (coulombFieldStrength_eval_inr_inl q _)
 
 /-- The magnetic field magnitude is `|β|` times that of the transverse electric field. -/

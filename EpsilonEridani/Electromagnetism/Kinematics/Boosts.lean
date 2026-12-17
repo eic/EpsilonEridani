@@ -60,7 +60,7 @@ theorem magneticField_inv_x_boost_eq :
 
 /-- The transverse electric and magnetic fields of a boosted purely electric rest tensor
 are orthogonal. -/
-theorem inner_transverseElectricField_magneticField_inv_x_boost :
+theorem inner_transverseElectricField_magneticField_inv_x_boost_eq_zero :
     ⟪transverseElectricField F', magneticField F'⟫_ℝ = 0 := by
   rw [magneticField_inv_x_boost_eq hβ F hF hskew]
   simp [PiLp.inner_apply, PiLp.smul_apply, Fin.sum_univ_three]
