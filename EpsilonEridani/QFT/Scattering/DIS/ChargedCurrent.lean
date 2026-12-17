@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.Diagonal
 public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
+public import EpsilonEridani.Particles.Parton.PDF.Isospin
 public import EpsilonEridani.QFT.Scattering.DIS.CrossSection
 public import Mathlib.Analysis.Complex.Basic
 
@@ -65,6 +66,10 @@ The quark-parton model makes the following consequences exact at leading order.
   unit norm, the average of `F₂^{W⁻}` and `F₂^{W⁺}` is the neutral-current `F₂` with every charge
   equal to one (`f2CCMinusLO_add_f2CCPlusLO_eq_two_mul_f2LO`), so the two hard kernels are
   normalised the same way.
+* *Isospin.* For a current joining one up-type flavour `u` to one down-type flavour `d`,
+  exchanging `u` and `d` in the target exchanges the `W⁻` and `W⁺` structure functions
+  (`f2CCPlusLO_speciesSwapFlavor`, `xf3CCPlusLO_speciesSwapFlavor` and their `W⁻` versions), so
+  under exact isospin symmetry `F^{ν n} = F^{νbar p}`.
 
 ## Main definitions
 
@@ -90,7 +95,8 @@ namespace DIS
 
 open Particles.Parton (Species)
 open Particles.Parton.Species (quark antiquark)
-open Particles.Parton.PDF (Pdf chargeConj chargeConj_apply)
+open Particles.Parton.PDF (Pdf chargeConj chargeConj_apply speciesSwapFlavor
+  speciesSwapFlavor_apply)
 
 variable {Flavor ι κ : Type} [Fintype ι] [Fintype κ]
 
@@ -478,6 +484,54 @@ theorem f2CCMinusLO_add_f2CCPlusLO_eq_two_mul_f2LO [Fintype Flavor]
   simp only [hrow, hcol, one_pow, one_mul]
   rw [← hsum]
   ring
+
+/-!
+## Isospin: the neutron seen by a one-generation current
+
+For a charged current joining a single up-type flavour `u` to a single down-type flavour `d`,
+exchanging `u` and `d` in the target exchanges the roles of `W⁻` and `W⁺`: the `W⁺` structure
+functions of the isospin partner `PDF.speciesSwapFlavor u d f` are the `W⁻` structure functions of
+`f`, and conversely. Under exact isospin symmetry the neutron is the isospin partner of the proton,
+so `F^{ν n} = F^{νbar p}` and `F^{νbar n} = F^{ν p}` for this current.
+-/
+
+section Isospin
+
+variable [DecidableEq Flavor] (u d : Flavor)
+
+/-- **`F₂^{W⁺}` of the isospin partner.** For a current joining `u` to `d`, `F₂^{W⁺}` of the
+target with `u` and `d` exchanged is `F₂^{W⁻}` of the target: `F₂^{ν n} = F₂^{νbar p}`. -/
+theorem f2CCPlusLO_speciesSwapFlavor :
+    f2CCPlusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
+      f2CCMinusLO V (fun _ => u) (fun _ => d) f x Q2 := by
+  simp only [f2CCPlusLO_def, f2CCMinusLO_def, speciesSwapFlavor_apply, Species.map_quark,
+    Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right, add_comm]
+
+/-- **`x F₃^{W⁺}` of the isospin partner.** For a current joining `u` to `d`, `x F₃^{W⁺}` of the
+target with `u` and `d` exchanged is `x F₃^{W⁻}` of the target: `x F₃^{ν n} = x F₃^{νbar p}`. -/
+theorem xf3CCPlusLO_speciesSwapFlavor :
+    xf3CCPlusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
+      xf3CCMinusLO V (fun _ => u) (fun _ => d) f x Q2 := by
+  simp only [xf3CCPlusLO_def, xf3CCMinusLO_def, speciesSwapFlavor_apply, Species.map_quark,
+    Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right]
+
+/-- **`F₂^{W⁻}` of the isospin partner.** For a current joining `u` to `d`, `F₂^{W⁻}` of the
+target with `u` and `d` exchanged is `F₂^{W⁺}` of the target: `F₂^{νbar n} = F₂^{ν p}`. -/
+theorem f2CCMinusLO_speciesSwapFlavor :
+    f2CCMinusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
+      f2CCPlusLO V (fun _ => u) (fun _ => d) f x Q2 := by
+  simp only [f2CCPlusLO_def, f2CCMinusLO_def, speciesSwapFlavor_apply, Species.map_quark,
+    Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right, add_comm]
+
+/-- **`x F₃^{W⁻}` of the isospin partner.** For a current joining `u` to `d`, `x F₃^{W⁻}` of the
+target with `u` and `d` exchanged is `x F₃^{W⁺}` of the target: `x F₃^{νbar n} = x F₃^{ν p}`. -/
+theorem xf3CCMinusLO_speciesSwapFlavor :
+    xf3CCMinusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
+      xf3CCPlusLO V (fun _ => u) (fun _ => d) f x Q2 := by
+  simp only [xf3CCPlusLO_def, xf3CCMinusLO_def, speciesSwapFlavor_apply, Species.map_quark,
+    Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right]
+
+end Isospin
 
 end DIS
 end Scattering
