@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space
 public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalHarmonics.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -63,8 +64,8 @@ theorem toLp_sphericalHarmonicKernel_mem_sphericalHarmonicSubmodule (l : ℕ) (x
       sphericalHarmonicSubmodule (Fin 3) μ l := by
   rw [sphericalHarmonicKernel, map_sum]
   exact Submodule.sum_mem _ fun m _ ↦ by
-    rw [map_smul, toLp_sphericalHarmonic]
-    exact Submodule.smul_mem _ _ (sphericalHarmonicLp_mem_sphericalHarmonicSubmodule μ l m)
+    rw [map_smul]
+    exact Submodule.smul_mem _ _ (toLp_sphericalHarmonic_mem_sphericalHarmonicSubmodule μ l m)
 
 /-- Integration against the kernel sums the degree-`l` Fourier coefficients of any
 integrable function against the corresponding basis harmonics. -/
@@ -83,21 +84,6 @@ theorem integral_sphericalHarmonicKernel_mul_eq_sum (l : ℕ) (x : 𝕊)
 
 variable {μ}
 
-/-- Pointwise expansion of the continuous representative `g` of the orthogonal projection
-of `f` onto degree `l`, using continuous representatives `Y` of an orthonormal basis. -/
-theorem sum_mul_integral_eq_of_sphericalHarmonicBasis {l : ℕ} {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (sphericalHarmonicSubmodule (Fin 3) μ l))
-    (Y : ι → C(𝕊, ℝ)) (hY : ∀ i, ContinuousMap.toLp 2 μ.toSphere ℝ (Y i) = b i)
-    {f g : C(𝕊, ℝ)} (hg : ContinuousMap.toLp 2 μ.toSphere ℝ g =
-      (sphericalHarmonicSubmodule (Fin 3) μ l).starProjection
-        (ContinuousMap.toLp 2 μ.toSphere ℝ f)) (x : 𝕊) :
-    ∑ i, Y i x * ∫ y, Y i y * f y ∂μ.toSphere = g x := by
-  have he : ∑ i, (∫ y, Y i y * f y ∂μ.toSphere) • Y i = g := by
-    apply ContinuousMap.toLp_injective μ.toSphere (p := 2) (𝕜 := ℝ)
-    rw [hg, Submodule.starProjection_apply, b.orthogonalProjectionOnto_apply_eq_sum]
-    simp [map_sum, ← hY, ContinuousMap.inner_toLp, mul_comm]
-  simpa [ContinuousMap.sum_apply, mul_comm] using DFunLike.congr_fun he x
-
 /-- Integrating against the kernel evaluates the continuous representative `g` of the
 degree-`l` orthogonal projection of a continuous function `f`. -/
 theorem integral_sphericalHarmonicKernel_mul_of_eq_starProjection {l : ℕ}
@@ -106,7 +92,7 @@ theorem integral_sphericalHarmonicKernel_mul_of_eq_starProjection {l : ℕ}
         (ContinuousMap.toLp 2 μ.toSphere ℝ f)) (x : 𝕊) :
     ∫ y, sphericalHarmonicKernel μ l x y * f y ∂μ.toSphere = g x := by
   rw [integral_sphericalHarmonicKernel_mul_eq_sum μ l x (f.integrable μ.toSphere)]
-  exact sum_mul_integral_eq_of_sphericalHarmonicBasis (sphericalHarmonicBasis μ l)
+  exact sum_mul_integral_eq_of_eq_starProjection (sphericalHarmonicBasis μ l)
     (fun m ↦ sphericalHarmonic μ ⟨l, m⟩) (by simp) hg x
 
 /-- The kernel reproduces every continuous spherical harmonic of degree `l` pointwise. -/
@@ -131,7 +117,7 @@ theorem sphericalHarmonicKernel_eq_sum {l : ℕ} {ι : Type*} [Fintype ι]
     (Y : ι → C(𝕊, ℝ)) (hY : ∀ i, ContinuousMap.toLp 2 μ.toSphere ℝ (Y i) = b i)
     (x y : 𝕊) : sphericalHarmonicKernel μ l x y = ∑ i, Y i x * Y i y := by
   have hx := toLp_sphericalHarmonicKernel_mem_sphericalHarmonicSubmodule μ l x
-  rw [← sum_mul_integral_eq_of_sphericalHarmonicBasis b Y hY
+  rw [← sum_mul_integral_eq_of_eq_starProjection b Y hY
     (Submodule.starProjection_eq_self_iff.mpr hx).symm y]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hi := integral_sphericalHarmonicKernel_mul_of_mem (μ := μ) (l := l) (f := Y i)
@@ -146,10 +132,9 @@ variable (μ)
 theorem integral_sphericalHarmonicKernel_mul_sphericalHarmonic (l : ℕ)
     (m : Fin (2 * l + 1)) (x : 𝕊) :
     ∫ y, sphericalHarmonicKernel μ l x y * sphericalHarmonic μ ⟨l, m⟩ y ∂μ.toSphere =
-      sphericalHarmonic μ ⟨l, m⟩ x := by
-  apply integral_sphericalHarmonicKernel_mul_of_mem
-  rw [toLp_sphericalHarmonic]
-  exact sphericalHarmonicLp_mem_sphericalHarmonicSubmodule μ l m
+      sphericalHarmonic μ ⟨l, m⟩ x :=
+  integral_sphericalHarmonicKernel_mul_of_mem
+    (toLp_sphericalHarmonic_mem_sphericalHarmonicSubmodule μ l m) x
 
 /-- The degree-`l` kernel annihilates every basis spherical harmonic of a different degree. -/
 @[simp]
@@ -158,8 +143,7 @@ theorem integral_sphericalHarmonicKernel_mul_sphericalHarmonic_of_ne
     ∫ y, sphericalHarmonicKernel μ l x y * sphericalHarmonic μ ⟨k, m⟩ y ∂μ.toSphere =
       0 := by
   apply integral_sphericalHarmonicKernel_mul_of_mem_orthogonal
-  rw [toLp_sphericalHarmonic]
   exact (isOrtho_sphericalHarmonicSubmodule h).ge
-    (sphericalHarmonicLp_mem_sphericalHarmonicSubmodule μ k m)
+    (toLp_sphericalHarmonic_mem_sphericalHarmonicSubmodule μ k m)
 
 end EpsilonEridani
