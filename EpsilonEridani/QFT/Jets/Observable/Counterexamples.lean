@@ -104,9 +104,15 @@ theorem isCollinearSafe_particleMultiplicity_comp_filter_iff [AddCommGroup V] [M
     IsCollinearSafe (fun s => particleMultiplicity (s.filter P)) ↔ ∀ p, ¬ P p := by
   refine ⟨fun h p hp => ?_, fun h => ?_⟩
   · have e := isCollinearSafe_def.1 h 0 p (1 / 2) ⟨by norm_num, by norm_num⟩
-    by_cases hhalf : P ((1 / 2 : ℝ) • p) <;>
-      norm_num [Multiset.filter_cons, Multiset.filter_singleton, hhalf, hp,
-        particleMultiplicity_def] at e
+    rw [show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num, Multiset.filter_cons_of_pos _ hp] at e
+    by_cases hhalf : P ((1 / 2 : ℝ) • p)
+    · -- Both halves are selected: two particles against one.
+      simp only [Multiset.filter_cons_of_pos _ hhalf, particleMultiplicity_cons] at e
+      linarith
+    · -- Neither half is selected: no particle against one.
+      simp only [Multiset.filter_cons_of_neg _ hhalf, Multiset.filter_zero,
+        particleMultiplicity_cons, particleMultiplicity_zero] at e
+      linarith
   · have hO : (fun s : Multiset V => particleMultiplicity (s.filter P)) = fun _ => 0 := by
       ext s
       rw [Multiset.filter_eq_nil.2 fun p _ => h p, particleMultiplicity_zero]

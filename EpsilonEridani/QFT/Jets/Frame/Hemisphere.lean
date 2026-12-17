@@ -39,7 +39,7 @@ sense of `EpsilonEridani.QFT.Jets.Observable.Restriction`:
 * more generally, the restriction of an infrared and collinear safe observable to either hemisphere
   is safe (`IsIRCSafe.comp_currentHemisphere`, `IsIRCSafe.comp_targetHemisphere`), and so is the
   restriction of a collinear safe observable (`IsCollinearSafe.comp_currentHemisphere`, and
-  `IsCollinearSafe.comp_targetHemisphere` for one that does not see an added zero momentum) or of
+  `IsCollinearSafe.comp_targetHemisphere` for one with `O {0} = O 0`) or of
   an infrared safe one (`IsInfraredSafe.comp_currentHemisphere`,
   `IsInfraredSafe.comp_targetHemisphere`).
 
@@ -121,21 +121,25 @@ theorem targetHemisphere_zero : targetHemisphere g K 0 = 0 :=
   Multiset.filter_zero _
 
 /-- A momentum with `k_z < 0` joins the current hemisphere. -/
+@[simp]
 theorem currentHemisphere_cons_of_neg {k : V} (hk : breitLongitudinal g K k < 0)
     (s : Multiset V) : currentHemisphere g K (k ::ₘ s) = k ::ₘ currentHemisphere g K s :=
   Multiset.filter_cons_of_pos _ hk
 
 /-- A momentum with `0 ≤ k_z` does not join the current hemisphere. -/
+@[simp]
 theorem currentHemisphere_cons_of_nonneg {k : V} (hk : 0 ≤ breitLongitudinal g K k)
     (s : Multiset V) : currentHemisphere g K (k ::ₘ s) = currentHemisphere g K s :=
   Multiset.filter_cons_of_neg _ hk.not_gt
 
 /-- A momentum with `0 ≤ k_z` joins the target hemisphere. -/
+@[simp]
 theorem targetHemisphere_cons_of_nonneg {k : V} (hk : 0 ≤ breitLongitudinal g K k)
     (s : Multiset V) : targetHemisphere g K (k ::ₘ s) = k ::ₘ targetHemisphere g K s :=
   Multiset.filter_cons_of_pos _ hk
 
 /-- A momentum with `k_z < 0` does not join the target hemisphere. -/
+@[simp]
 theorem targetHemisphere_cons_of_neg {k : V} (hk : breitLongitudinal g K k < 0)
     (s : Multiset V) : targetHemisphere g K (k ::ₘ s) = targetHemisphere g K s :=
   Multiset.filter_cons_of_neg _ hk.not_ge
@@ -235,10 +239,11 @@ theorem IsCollinearSafe.comp_currentHemisphere {O : Multiset V → X} (hO : IsCo
     IsCollinearSafe fun s => O (currentHemisphere g K s) :=
   hO.comp_filter (fun h => absurd h (by simp)) isPosScaleClosed_breitLongitudinal_neg
 
-/-- The restriction to the target hemisphere of a collinear safe observable that does not see an
-added zero momentum is collinear safe. -/
+/-- The restriction to the target hemisphere of a collinear safe observable is collinear safe,
+provided the observable takes the same value on the final state `{0}` as on the empty one: the
+target hemisphere contains the zero momentum. -/
 theorem IsCollinearSafe.comp_targetHemisphere {O : Multiset V → X} (hO : IsCollinearSafe O)
-    (hO0 : ∀ s, O (0 ::ₘ s) = O s) : IsCollinearSafe fun s => O (targetHemisphere g K s) :=
+    (hO0 : O {0} = O 0) : IsCollinearSafe fun s => O (targetHemisphere g K s) :=
   hO.comp_filter (fun _ => hO0) isPosScaleClosed_breitLongitudinal_nonneg
 
 section Topology
@@ -265,7 +270,7 @@ theorem IsIRCSafe.comp_currentHemisphere [T1Space X] {O : Multiset V → X} (hO 
 target hemisphere is infrared and collinear safe. -/
 theorem IsIRCSafe.comp_targetHemisphere [T1Space X] {O : Multiset V → X} (hO : IsIRCSafe O) :
     IsIRCSafe fun s => O (targetHemisphere g K s) :=
-  ⟨hO.collinear.comp_targetHemisphere hO.infrared.apply_zero_cons,
+  ⟨hO.collinear.comp_targetHemisphere (hO.infrared.apply_zero_cons 0),
     hO.infrared.comp_targetHemisphere⟩
 
 end Topology
@@ -285,7 +290,7 @@ theorem isIRCSafe_multisetSum_currentHemisphere :
 /-- **The total momentum of the target hemisphere is infrared and collinear safe.** -/
 theorem isIRCSafe_multisetSum_targetHemisphere :
     IsIRCSafe fun s => (targetHemisphere g K s).sum :=
-  ⟨isCollinearSafe_multisetSum.comp_targetHemisphere fun _ => by simp,
+  ⟨isCollinearSafe_multisetSum.comp_targetHemisphere (by simp),
     isInfraredSafe_multisetSum.comp_targetHemisphere⟩
 
 end IRC
@@ -315,16 +320,18 @@ theorem not_continuousAt_sum_currentHemisphere [TopologicalSpace V] [T2Space V]
     (hk : breitLongitudinal g K k = 0) (hk0 : k ≠ 0) :
     ¬ ContinuousAt (fun t : ℝ => (currentHemisphere g K {k + t • K.q}).sum) 0 := by
   intro h
+  have hsmul : Tendsto (fun t : ℝ => t • K.q) (𝓝[>] 0) (𝓝 0) :=
+    ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ K.q)).mono_left
+      nhdsWithin_le_nhds
   have hlin : Tendsto (fun t : ℝ => k + t • K.q) (𝓝[>] 0) (𝓝 k) := by
-    have hc : Continuous fun t : ℝ => k + t • K.q :=
-      continuous_const.add (continuous_id.smul continuous_const)
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    simpa using tendsto_const_nhds.add hsmul
   have hlim : Tendsto (fun t : ℝ => (currentHemisphere g K {k + t • K.q}).sum) (𝓝[>] 0)
       (𝓝 k) := by
     refine hlin.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
     have hneg : breitLongitudinal g K (k + t • K.q) < 0 := by
-      simpa [hk] using isPosScaleClosed_breitLongitudinal_neg.smul ht (breitLongitudinal_q_neg K hQ)
+      rw [map_add, hk, zero_add]
+      exact breitLongitudinal_smul_q_neg K hQ ht
     rw [currentHemisphere_singleton_of_neg hneg, Multiset.sum_singleton]
   have h0 : (currentHemisphere g K {k}).sum = 0 := by
     rw [currentHemisphere_singleton_of_nonneg hk.ge, Multiset.sum_zero]
@@ -351,11 +358,11 @@ theorem not_isInfraredSafe_particleMultiplicity_currentHemisphere [TopologicalSp
   simp only [currentHemisphere_def]
   rw [isInfraredSafe_particleMultiplicity_comp_filter_iff]
   intro h
-  have hsmul : Tendsto (fun t : ℝ => t • K.q) (𝓝[>] 0) (𝓝 0) := by
-    have hc : Continuous fun t : ℝ => t • K.q := continuous_id.smul continuous_const
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hsmul : Tendsto (fun t : ℝ => t • K.q) (𝓝[>] 0) (𝓝 0) :=
+    ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ K.q)).mono_left
+      nhdsWithin_le_nhds
   obtain ⟨t, ht, ht0⟩ := ((hsmul.eventually h).and self_mem_nhdsWithin).exists
-  exact ht (isPosScaleClosed_breitLongitudinal_neg.smul ht0 (breitLongitudinal_q_neg K hQ))
+  exact ht (breitLongitudinal_smul_q_neg K hQ ht0)
 
 /-- The number of particles in the target hemisphere is not infrared safe: a zero momentum lies
 in the target hemisphere. -/

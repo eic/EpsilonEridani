@@ -25,9 +25,10 @@ of a linear functional (`isPosScaleClosed_apply_neg`, `isPosScaleClosed_apply_no
 two fragments `z • p` and `(1 - z) • p` of a collinear splitting with `0 < z < 1` are selected
 exactly when `p` is, and the restricted state is itself split collinearly
 (`IsCollinearSafe.comp_filter`). The endpoint fractions `z = 0` and `z = 1` produce a zero
-momentum, which `P` may select even when it drops `p`; when `P 0` holds that case needs
-`O (0 ::ₘ s) = O s`, which every infrared safe observable with values in a T1 space satisfies, so
-an infrared and collinear safe observable with values in a T1 space restricts to a safe one
+momentum, which `P` may select even when it drops `p`. Collinear safety of `O` already ignores an
+added zero momentum on a nonempty final state, so when `P 0` holds that case needs only
+`O {0} = O 0`, which every infrared safe observable with values in a T1 space satisfies, so an
+infrared and collinear safe observable with values in a T1 space restricts to a safe one
 (`IsIRCSafe.comp_filter`).
 
 The closure condition cannot be dropped. For the total momentum of the selected particles it is
@@ -114,15 +115,19 @@ theorem isPosScaleClosed_apply_nonneg (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed
   isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_nonneg hc.le hp
 
 /-- The restriction of a collinear safe observable to the particles selected by a predicate closed
-under positive rescaling is collinear safe, provided the observable does not see an added zero
-momentum whenever the predicate selects it. -/
+under positive rescaling is collinear safe, provided the observable takes the same value on the
+final state `{0}` as on the empty one whenever the predicate selects the zero momentum. -/
 theorem IsCollinearSafe.comp_filter {O : Multiset V → X} (hO : IsCollinearSafe O)
-    {P : V → Prop} [DecidablePred P] (hO0 : P 0 → ∀ s, O (0 ::ₘ s) = O s)
+    {P : V → Prop} [DecidablePred P] (hO0 : P 0 → O {0} = O 0)
     (hP : IsPosScaleClosed P) : IsCollinearSafe fun s => O (s.filter P) := by
-  -- The endpoint `z = 0` adds a zero momentum, which `P` may or may not select.
+  -- The endpoint `z = 0` adds a zero momentum, which `P` may or may not select. On a nonempty
+  -- selected state collinear safety already ignores it; on the empty one `hO0` does.
   have hzero : ∀ s p, O ((0 ::ₘ p ::ₘ s).filter P) = O ((p ::ₘ s).filter P) := fun s p => by
     by_cases h0 : P 0
-    · rw [Multiset.filter_cons_of_pos _ h0, hO0 h0]
+    · rw [Multiset.filter_cons_of_pos _ h0]
+      rcases eq_or_ne ((p ::ₘ s).filter P) 0 with ht | ht
+      · rw [ht, Multiset.cons_zero, hO0 h0]
+      · exact hO.apply_zero_cons ht
     · rw [Multiset.filter_cons_of_neg _ h0]
   refine isCollinearSafe_def.2 fun s p z ⟨hz0, hz1⟩ => ?_
   rcases hz0.eq_or_lt with rfl | hz0
@@ -137,41 +142,55 @@ theorem IsCollinearSafe.comp_filter {O : Multiset V → X} (hO : IsCollinearSafe
   · simp only [Multiset.filter_cons_of_neg _ (mt (hP.smul_iff hz0).1 hp),
       Multiset.filter_cons_of_neg _ (mt (hP.smul_iff h1).1 hp), Multiset.filter_cons_of_neg _ hp]
 
+/-- The total momentum of the particles of `a • p ::ₘ t` selected by `P`. -/
+private theorem sum_filter_smul_cons (P : V → Prop) [DecidablePred P] (a : ℝ) (p : V)
+    (t : Multiset V) :
+    ((a • p ::ₘ t).filter P).sum = (if P (a • p) then a else 0) • p + (t.filter P).sum := by
+  split_ifs with ha
+  · rw [Multiset.filter_cons_of_pos _ ha, Multiset.sum_cons]
+  · rw [Multiset.filter_cons_of_neg _ ha, zero_smul, zero_add]
+
+/-- If the total momentum of the particles selected by `P` is collinear safe, then for
+`0 < z < 1` the predicate selects `z • p` exactly when it selects the nonzero momentum `p`. -/
+theorem IsCollinearSafe.filter_smul_iff_of_multisetSum {P : V → Prop} [DecidablePred P]
+    (h : IsCollinearSafe fun s : Multiset V => (s.filter P).sum) {p : V} (hp : p ≠ 0) {z : ℝ}
+    (hz0 : 0 < z) (hz1 : z < 1) : P (z • p) ↔ P p := by
+  -- Splitting `p` on its own: the selected multiples of `p` on the two sides agree.
+  have e := isCollinearSafe_def.1 h 0 p z ⟨hz0.le, hz1.le⟩
+  have e1 := sum_filter_smul_cons P 1 p 0
+  rw [one_smul] at e1
+  rw [sum_filter_smul_cons, sum_filter_smul_cons, e1] at e
+  simp only [Multiset.filter_zero, Multiset.sum_zero, add_zero, ← add_smul] at e
+  have hcoef := smul_left_injective ℝ hp e
+  -- The fragment `(1 - z) • p` contributes a coefficient in `[0, 1 - z]`, so `[0, 1)`.
+  have hb : 0 ≤ (if P ((1 - z) • p) then 1 - z else 0) ∧
+      (if P ((1 - z) • p) then 1 - z else 0) < 1 := by
+    split_ifs <;> constructor <;> linarith
+  constructor
+  · -- If `z • p` is selected the left side is at least `z > 0`, so `p` is selected.
+    intro h1
+    by_contra h3
+    simp only [h1, h3, ↓reduceIte] at hcoef
+    linarith [hb.1]
+  · -- If `p` is selected the right side is `1`, which the second fragment alone cannot reach.
+    intro h3
+    by_contra h1
+    simp only [h1, h3, ↓reduceIte] at hcoef
+    linarith [hb.2]
+
 /-- **Restriction to a safely selected subset.** The total momentum of the particles selected by a
 predicate `P` is collinear safe exactly when `P` is closed under positive rescaling. -/
 theorem isCollinearSafe_multisetSum_filter_iff {P : V → Prop} [DecidablePred P] :
     IsCollinearSafe (fun s : Multiset V => (s.filter P).sum) ↔ IsPosScaleClosed P := by
-  refine ⟨fun h => ?_, fun hP => isCollinearSafe_multisetSum.comp_filter (fun _ _ => by simp) hP⟩
-  -- Splitting a nonzero `p` with `0 < z < 1` forces `z • p` to be selected exactly when `p` is.
-  have key : ∀ p : V, p ≠ 0 → ∀ z : ℝ, 0 < z → z < 1 → (P (z • p) ↔ P p) := by
-    intro p hp z hz0 hz1
-    have hc : ∀ c : ℝ, c • p = 0 → c = 0 := fun c hc => (smul_eq_zero.1 hc).resolve_right hp
-    have hsum : ∀ (a : ℝ) (t : Multiset V),
-        ((a • p ::ₘ t).filter P).sum = (if P (a • p) then a else 0) • p + (t.filter P).sum := by
-      intro a t
-      split_ifs with ha
-      · rw [Multiset.filter_cons_of_pos _ ha, Multiset.sum_cons]
-      · rw [Multiset.filter_cons_of_neg _ ha, zero_smul, zero_add]
-    have e := isCollinearSafe_def.1 h 0 p z ⟨hz0.le, hz1.le⟩
-    have e1 := hsum 1 0
-    rw [one_smul] at e1
-    rw [hsum, hsum, e1] at e
-    simp only [Multiset.filter_zero, Multiset.sum_zero, add_zero, ← add_smul] at e
-    have h0 := hc ((if P (z • p) then z else 0) + (if P ((1 - z) • p) then 1 - z else 0) -
-      (if P p then 1 else 0)) (by rw [sub_smul, e, sub_self])
-    by_cases h1 : P (z • p) <;> by_cases h2 : P ((1 - z) • p) <;> by_cases h3 : P p <;>
-      simp only [h1, h2, h3, ↓reduceIte] at h0 <;>
-      first
-      | exact iff_of_true h1 h3
-      | exact iff_of_false h1 h3
-      | (exfalso; linarith)
+  refine ⟨fun h => ?_, fun hP => isCollinearSafe_multisetSum.comp_filter (fun _ => by simp) hP⟩
   refine isPosScaleClosed_def.2 fun c hc p hp => ?_
   rcases eq_or_ne p 0 with rfl | hp0
   · simpa using hp
   rcases lt_trichotomy c 1 with hc1 | rfl | hc1
-  · exact (key p hp0 c hc hc1).2 hp
+  · exact (h.filter_smul_iff_of_multisetSum hp0 hc hc1).2 hp
   · simpa using hp
-  · have := key (c • p) (smul_ne_zero hc.ne' hp0) c⁻¹ (inv_pos.2 hc) (inv_lt_one_of_one_lt₀ hc1)
+  · have := h.filter_smul_iff_of_multisetSum (smul_ne_zero hc.ne' hp0) (inv_pos.2 hc)
+      (inv_lt_one_of_one_lt₀ hc1)
     rw [inv_smul_smul₀ hc.ne'] at this
     exact this.1 hp
 
@@ -189,7 +208,7 @@ safe. -/
 theorem IsIRCSafe.comp_filter {O : Multiset V → X} (hO : IsIRCSafe O) {P : V → Prop}
     [DecidablePred P] (hP : IsPosScaleClosed P) :
     IsIRCSafe fun s => O (s.filter P) :=
-  ⟨hO.collinear.comp_filter (fun _ => hO.infrared.apply_zero_cons) hP, hO.infrared.comp_filter P⟩
+  ⟨hO.collinear.comp_filter (fun _ => hO.infrared.apply_zero_cons 0) hP, hO.infrared.comp_filter P⟩
 
 end IRC
 
