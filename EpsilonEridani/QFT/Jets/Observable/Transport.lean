@@ -34,6 +34,12 @@ the inverse images of the target momenta. -/
 def transportObservable (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) : Multiset W → X :=
   fun s => O (s.map e.symm)
 
+/-- The transported observable is the original observable precomposed with mapping momenta
+along the inverse linear equivalence. -/
+theorem transportObservable_eq (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) :
+    transportObservable e O = fun s => O (s.map e.symm) :=
+  (rfl)
+
 /-- Evaluation of a transported observable on a target final state. -/
 @[simp]
 theorem transportObservable_apply (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) (s : Multiset W) :
@@ -72,7 +78,8 @@ theorem isCollinearSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multi
   refine ⟨fun h => ?_, fun h => ?_⟩
   · simpa only [LinearEquiv.coe_coe, transportObservable_apply_map] using
       h.comp_multisetMap e.toLinearMap
-  · exact h.comp_multisetMap e.symm.toLinearMap
+  · simpa only [transportObservable_eq, LinearEquiv.coe_coe] using
+      h.comp_multisetMap e.symm.toLinearMap
 
 end Collinear
 
@@ -85,8 +92,9 @@ theorem isInfraredSafe_transportObservable_iff_of_tendsto (e : V ≃ₗ[ℝ] W)
     (O : Multiset V → X) (he : Tendsto e (𝓝 0) (𝓝 0))
     (he' : Tendsto e.symm (𝓝 0) (𝓝 0)) :
     IsInfraredSafe (transportObservable e O) ↔ IsInfraredSafe O := by
-  refine ⟨fun h => ?_, fun h => h.comp_multisetMap he'⟩
-  simpa only [transportObservable_apply_map] using h.comp_multisetMap he
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · simpa only [transportObservable_apply_map] using h.comp_multisetMap he
+  · simpa only [transportObservable_eq] using h.comp_multisetMap he'
 
 /-- A linear equivalence that is continuous at zero in both directions preserves and reflects
 IRC safety. -/
