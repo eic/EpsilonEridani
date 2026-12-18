@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.GluonPart
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.QuarkPart
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
+import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
 
@@ -138,16 +139,6 @@ theorem tensorPartialDeriv_gluonSuperpotential {F : (n → ℝ) → ι → Matri
   rw [← neg_add, ← Finset.sum_add_distrib]
   simpa only [zero_smul, add_zero] using h
 
-omit [DecidableEq n] in
-/-- Contracting over the two spacetime indices commutes with the colour contraction. -/
-private lemma sum_sum_dotProduct {R : Type*} [Semiring R] (w : Matrix n n R)
-    (u : n → n → ι → R) (v : n → ι → R) :
-    (∑ a, ∑ ρ, ∑ κ, w ρ κ * u ρ κ a * v ρ a) =
-      ∑ ρ, ∑ κ, w ρ κ * (u ρ κ ⬝ᵥ v ρ) := by
-  simp only [dotProduct, Finset.mul_sum, mul_assoc]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun ρ _ => Finset.sum_comm
-
 /-- For a symmetric metric and antisymmetric field strengths, the improved gluon tensor is
 `gluonCanonicalPart` with the potential derivatives `∂_ν A_ρ` replaced by `F_{νρ}`. -/
 theorem gluonPart_eq_gluonCanonicalPart_self (g : Matrix n n ℝ) (hg : g.IsSymm)
@@ -163,7 +154,7 @@ theorem gluonPart_eq_gluonCanonicalPart_self (g : Matrix n n ℝ) (hg : g.IsSymm
   simp only [Matrix.mul_apply, transpose_apply, Finset.sum_mul, h, neg_mul, Finset.sum_neg_distrib,
     neg_neg, hs]
   congr 1
-  rw [← sum_sum_dotProduct g⁻¹ (fun _ κ a => F a κ μ) (fun ρ a => F a ν ρ)]
+  rw [sum_sum_mul_dotProduct (fun _ κ a => F a κ μ) (fun ρ _ a => F a ν ρ) g⁻¹]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun ρ _ =>
     Finset.sum_congr rfl fun κ _ => ?_
   ring
@@ -213,7 +204,7 @@ theorem gluonPart_eq_gluonCanonicalPart_add_divergence_add_current
       rw [← hJ a, tensorDivergence_apply]
       simp only [Matrix.mul_apply]
     simpa only [dotProduct, hJ', Finset.sum_mul] using
-      sum_sum_dotProduct g⁻¹ (fun ρ κ a => DF ρ a κ μ) (fun _ => A x ν)
+      (sum_sum_mul_dotProduct (fun ρ κ a => DF ρ a κ μ) (fun _ _ => A x ν) g⁻¹).symm
   have hsum :
       (∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => F x a κ μ) ⬝ᵥ fun a => F x a ν ρ)) =
         (∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => F x a κ μ) ⬝ᵥ dA ν ρ)) +

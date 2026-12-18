@@ -8,12 +8,13 @@ module
 public import Mathlib.Data.Matrix.Mul
 
 /-!
-# Powers of a matrix with an unmixed row
+# Matrix powers and sums of dot products
 
 If the off-diagonal entries of row `i` of a square matrix `A` vanish, then row `i` of every power
 `A ^ k` is `A i i ^ k` on the diagonal and zero elsewhere
 (`Matrix.pow_apply_of_row_apply_eq_zero_of_ne`). This is the algebraic input to the entrywise
-computation of the matrix exponential of such a matrix.
+computation of the matrix exponential of such a matrix. We also express weighted sums of
+dot products by summing first over the two other indices.
 -/
 
 public section
@@ -38,3 +39,18 @@ theorem pow_apply_of_row_apply_eq_zero_of_ne {A : Matrix m m R} {i : m}
     rw [pow_succ' A k, hmul, ih, mul_ite, mul_zero, pow_succ' (A i i) k]
 
 end Matrix
+
+namespace EpsilonEridani
+
+/-- A weighted double sum of dot products can be expanded with the dot-product index as the
+outer summation index. -/
+theorem sum_sum_mul_dotProduct {m n ι R : Type*} [Fintype m] [Fintype n] [Fintype ι]
+    [NonUnitalSemiring R] (u v : m → n → ι → R) (w : Matrix m n R) :
+    (∑ i, ∑ j, w i j * (u i j ⬝ᵥ v i j)) =
+      ∑ a, ∑ i, ∑ j, w i j * u i j a * v i j a := by
+  simp only [dotProduct, Finset.mul_sum, mul_assoc]
+  symm
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ => Finset.sum_comm
+
+end EpsilonEridani

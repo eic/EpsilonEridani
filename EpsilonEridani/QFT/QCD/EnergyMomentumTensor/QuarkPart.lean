@@ -14,6 +14,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
 public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
 public import EpsilonEridani.Relativity.Fermions.Dirac.Operator
+public import EpsilonEridani.QFT.QCD.GaugeField
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -83,7 +84,6 @@ are taken as in `EpsilonEridani.tensorPartialDeriv`, and the divergence `∂^μ 
 * `quarkPart β γ ψ Dψ`: the quark part `T_q`, the symmetric part of `quarkKinetic`.
 * `quarkForceDensity g β γ ψ X`: the force density `Re (ψ‾ γ^ρ i X_{ρν} ψ)` of a curvature `X` on
   the quark field.
-* `quarkCovariantDeriv T ψ dψ A`: the covariant derivative of the quark field.
 * `quarkColorCurrent β γ T ψ`: the colour current `J^a_μ = - Re (ψ‾ γ_μ i T_a ψ)` for colour
   generators `T_a`.
 
@@ -457,20 +457,7 @@ theorem quarkPart_add_mulVec_add_quarkPart_add_mulVec {A : Matrix m m ℂ}
   simp only [quarkPart_def, ← smul_add, add_add_add_comm _ (quarkKinetic β γ _ _)ᵀ,
     ← transpose_add, hK]
 
-/-! ### Covariant derivatives and the colour current -/
-
-omit [Fintype n] [DecidableEq n] in
-/-- The quark covariant derivative at a point in the representation with generators `T a`,
-for ordinary derivatives `dψ` and connection coefficients `A ν a`. -/
-def quarkCovariantDeriv {ι : Type*} [Fintype ι] (T : ι → Matrix m m ℂ) (ψ : m → ℂ)
-    (dψ : n → m → ℂ) (A : n → ι → ℝ) : n → m → ℂ :=
-  fun ν => dψ ν + (∑ a, (A ν a : ℂ) • T a) *ᵥ ψ
-
-omit [Fintype n] [DecidableEq n] in
-@[simp]
-lemma quarkCovariantDeriv_apply {ι : Type*} [Fintype ι] (T : ι → Matrix m m ℂ) (ψ : m → ℂ)
-    (dψ : n → m → ℂ) (A : n → ι → ℝ) (ν : n) :
-    quarkCovariantDeriv T ψ dψ A ν = dψ ν + (∑ a, (A ν a : ℂ) • T a) *ᵥ ψ := (rfl)
+/-! ### The colour current -/
 
 omit [Fintype n] [DecidableEq n] in
 /-- The colour current `J^a_μ = - Re (ψ‾ γ_μ i T_a ψ)` of a quark field `ψ` for colour generators
