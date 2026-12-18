@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
+public import Mathlib.LinearAlgebra.BilinearForm.Isometry
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
@@ -29,6 +30,8 @@ declaration order, the file contains:
   hypothesis of the reflexive-form results about light-cone bases in
   `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`, and the symmetry
   hypothesis of the polarization identity below;
+* the Lorentz action as an isometry of the Minkowski product (`actionIsometry`), through which
+  statements about isometries of abstract bilinear forms apply to a change of Lorentz frame;
 * the product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`
   (`minkowskiProduct_add_sub_eq`), and, for two vectors `u`, `v` on a common shell
   `⟪u, u⟫ₘ = ⟪v, v⟫ₘ = m`, the products in terms of `⟪v - u, v - u⟫ₘ`:
@@ -125,6 +128,21 @@ of `LightConeBasis.bilinForm_eq_plus_mul_minus_add` and
 theorem _root_.EpsilonEridani.isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
     (minkowskiProduct (d := d)).toBilinForm.IsSymm :=
   ⟨minkowskiProduct_symm⟩
+
+/-- The Lorentz action `p ↦ Λ • p` as an isometry of the Minkowski product, which it preserves
+(`minkowskiProduct_invariant`). Through it, statements about isometries `g →bᵢ h` of abstract
+bilinear forms apply to a change of Lorentz frame. -/
+def actionIsometry {d : ℕ} (Λ : LorentzGroup d) :
+    (minkowskiProduct (d := d)).toBilinForm →bᵢ (minkowskiProduct (d := d)).toBilinForm where
+  toLinearMap := actionCLM Λ
+  map_app' p q := by
+    simpa only [ContinuousLinearMap.toBilinForm_apply, LinearMap.toFun_eq_coe,
+      ContinuousLinearMap.coe_coe, actionCLM_apply] using minkowskiProduct_invariant p q Λ
+
+/-- The Lorentz isometry `actionIsometry Λ` acts as `Λ`. Not a `simp` lemma: rewriting
+`actionIsometry Λ p` to `Λ • p` would stop the `simp` lemmas about isometries from firing. -/
+lemma actionIsometry_apply {d : ℕ} (Λ : LorentzGroup d) (p : Vector d) :
+    actionIsometry Λ p = Λ • p := (rfl)
 
 /-! ### Two vectors of equal Minkowski square
 
