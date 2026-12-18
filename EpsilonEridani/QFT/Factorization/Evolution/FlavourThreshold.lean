@@ -46,7 +46,8 @@ Matching two one-loop couplings at the scale `m²` relates their `Λ` parameters
 
 For three colours this gives the familiar one-loop relations
 `Λ₄ = Λ₅ (m_b / Λ₅) ^ (2/25)` at the bottom threshold and `Λ₃ = Λ₄ (m_c / Λ₄) ^ (2/27)` at the
-charm threshold, here stated for the squared scales.
+charm threshold, here stated for the squared scales. Chaining the two through the coupling at the
+charm mass gives `Λ₄ / Λ₅ = (m_b / m_c) ^ (2/23) (m_c / Λ₃) ^ (54/575)`.
 
 ## Main definitions
 
@@ -70,7 +71,8 @@ charm threshold, here stated for the squared scales.
 * `eqOn_thresholdOneLoopA4LogScale`: uniqueness of the composite flow.
 * `landauScaleSq_eq_mul_div_rpow`: the relation between the `Λ` parameters on the two sides of
   a threshold, and `landauScaleSq_beta0_suN_three_four`, `landauScaleSq_beta0_suN_three_three`
-  for the bottom and charm thresholds of three-colour QCD.
+  for the bottom and charm thresholds of three-colour QCD, and
+  `landauScaleSq_beta0_suN_three_four_div_five` for `Λ₄ / Λ₅` in the charm and bottom masses.
 
 ## References
 
@@ -401,6 +403,33 @@ theorem landauScaleSq_beta0_suN_three_three {a mcsq : ℝ} :
   rw [landauScaleSq_eq_mul_div_rpow (β₀' := (11 / 3) * 3 - (2 / 3) * 4) (by norm_num)
     (by norm_num)]
   norm_num
+
+/-- **`Λ₄ / Λ₅` in the charm and bottom masses.** Chain the charm and bottom thresholds of
+three-colour QCD through common reference data: the coupling `a` at the charm mass `m_c²`, where
+the three- and four-flavour couplings agree. The four-flavour coupling is run from `m_c²` to the
+bottom mass `m_b²` and matched there to the five-flavour one. Then
+`Λ₄² / Λ₅² = (m_b² / m_c²) ^ (2/23) (m_c² / Λ₃²) ^ (54/575)`, with `Λ₃²` and `Λ₄²` the Landau
+scales referenced at `m_c²` and `Λ₅²` the one referenced at `m_b²`. That is
+`Λ₄ / Λ₅ = (m_b / m_c) ^ (2/23) (m_c / Λ₃) ^ (54/575)`. -/
+theorem landauScaleSq_beta0_suN_three_four_div_five {a mcsq mbsq : ℝ} (ha : a ≠ 0)
+    (hmc : 0 < mcsq) (hmb : 0 < mbsq) :
+    landauScaleSq (beta0 (suNColorFactors 3 4)) a mcsq /
+        landauScaleSq (beta0 (suNColorFactors 3 5))
+          (oneLoopA4LogScale (beta0 (suNColorFactors 3 4)) a (Real.log (mbsq / mcsq))) mbsq =
+      (mbsq / mcsq) ^ (2 / 23 : ℝ) *
+        (mcsq / landauScaleSq (beta0 (suNColorFactors 3 3)) a mcsq) ^ (54 / 575 : ℝ) := by
+  set u := Real.log (mbsq / mcsq)
+  have hb : mbsq = mcsq * Real.exp u := by
+    rw [Real.exp_log (div_pos hmb hmc)]
+    field_simp
+  simp only [landauScaleSq_def, landauLogScale_def, mul_inv,
+    inv_oneLoopA4LogScale (beta0 (suNColorFactors 3 4)) ha u]
+  rw [hb, mul_div_cancel_left₀ _ hmc.ne', div_mul_cancel_left₀ hmc.ne', ← Real.exp_neg,
+    ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add, mul_assoc, ← Real.exp_add,
+    div_eq_iff (by positivity), mul_left_comm, ← Real.exp_add]
+  congr 2
+  simp only [beta0_suNColorFactors]
+  ring
 
 end Evolution
 end Factorization
