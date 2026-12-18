@@ -297,6 +297,15 @@ theorem map_map {U : Type} [AddCommGroup U] {G : Type*} [FunLike G W U]
 @[simp] theorem map_isometryId (g : Bilin V) : e.map (LinearMap.BilinForm.Isometry.id g) = e := by
   ext <;> simp
 
+/-- Carrying an event along an isometry `f` and then along an isometry `f'` is carrying it along
+the composite isometry `f'.comp f`, so two successive changes of Lorentz frame merge into one
+(`Lorentz.Vector.actionIsometry_mul`). It is not `@[simp]`, like `map_map`, so that the
+frame-independence `_map` lemmas fire on each layer. -/
+theorem map_isometryComp [Module ℝ W] {U : Type} [AddCommGroup U] [Module ℝ U] {g : Bilin V}
+    {h : Bilin W} {k : Bilin U} (f : g →bᵢ h) (f' : h →bᵢ k) :
+    (e.map f).map f' = e.map (f'.comp f) := by
+  ext <;> simp
+
 omit [Module ℝ V] in
 /-- The hard incoming lepton of the image of an event is the image of its hard incoming lepton. -/
 @[simp] theorem leptonIn_map (f : F) (l : EmissionLine) :
