@@ -27,8 +27,8 @@ mass of `v`. This `ξ` is the light-cone fraction that is also the argument of t
 in `t`; it is distinct from the invariant fraction `xi g K = Δ·q / P·q`. The axis is oriented
 along the incoming target, in the sense that the photon has no positive plus momentum,
 `q⁺ ≤ 0`; in the hadronic centre-of-mass frame with the target moving along the axis this holds
-strictly, since `q · q = -Q² < 0` and `q⁻ > 0`
-(`LinearMap.BilinForm.LightConeBasis.plus_neg_of_transverseProj_eq_zero`).
+strictly: there `q · q = -Q² < 0` gives `q⁺ q⁻ < 0`
+(`LinearMap.BilinForm.LightConeBasis.plus_mul_minus_neg_of_transverseProj_eq_zero`), and `q⁻ > 0`.
 
 The argument is the light-cone one, and its core uses no DIS kinematics. For any final state
 split by `s` into parts with momenta `p_X = ∑ j ∈ s, p j` and `p_Y = ∑ j ∈ sᶜ, p j`, a particle
