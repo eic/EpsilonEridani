@@ -15,8 +15,9 @@ import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 # The unintegrated off-forward quark correlator
 
 The generalized transverse-momentum-dependent parton distributions (GTMDs) of a quark are the
-amplitudes of the off-forward quark correlator that is integrated over neither the light-cone
-nor the transverse separation of the two quark fields,
+amplitudes of the off-forward quark correlator, Fourier transformed over both the light-cone and
+the transverse separation of the two quark fields, so that the conjugate momentum variables — the
+momentum fraction `x` and the transverse parton momentum `k_T` — are not integrated over,
 
 `W^[Γ](x, k_T) = (1/2) ∫ dz⁻ d²z_T / (2π)³ e^{i k·z} ⟨p'| ψ‾(-z/2) Γ 𝒲[-z/2, z/2] ψ(z/2) |p⟩`
 
