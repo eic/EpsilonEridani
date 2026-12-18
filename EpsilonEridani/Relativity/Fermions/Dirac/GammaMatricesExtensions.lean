@@ -24,7 +24,9 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
   (`gammaMatrix_add_smul_one_mul_gammaMatrix_sub_smul_one`);
 * since `γ⁵` anticommutes with every `/v`, `(/u γ⁵)(/v γ⁵) = -(/u /v)`
   (`gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5`);
-* `/v γ⁵` anticommutes with `γ⁵` (`gammaMatrix_mul_gamma5_mul_gamma5`);
+* for Minkowski-orthogonal `u, v`, `/u γ⁵` and `/v γ⁵` anticommute
+  (`gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5_eq_neg_mul_of_minkowskiProduct_eq_zero`);
+* `/v γ⁵` anticommutes with `γ⁵` (`gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul`);
 * `γ⁵` is invertible (`isUnit_gamma5`), and so is `/v` for a non-null `v`, `v · v ≠ 0`
   (`isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero`).
 
@@ -72,12 +74,22 @@ theorem gammaMatrix_add_smul_one_mul_gammaMatrix_sub_smul_one (v : Lorentz.Vecto
 sign, `(/u γ⁵)(/v γ⁵) = -(/u /v)`. -/
 theorem gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5 (u v : Lorentz.Vector) :
     gammaMatrix u * gamma5 * (gammaMatrix v * gamma5) = -(gammaMatrix u * gammaMatrix v) := by
-  rw [mul_assoc, ← mul_assoc gamma5, gamma5_mul_gammaMatrix, neg_mul, mul_assoc, gamma5_mul_self,
-    mul_one, mul_neg]
+  rw [mul_assoc, ← mul_assoc gamma5, gamma5_mul_gammaMatrix]
+  simp only [neg_mul, mul_neg, mul_assoc, gamma5_mul_self, mul_one]
+
+/-- For Minkowski-orthogonal `u` and `v`, `/u γ⁵` and `/v γ⁵` anticommute. -/
+theorem
+    gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5_eq_neg_mul_of_minkowskiProduct_eq_zero
+    {u v : Lorentz.Vector} (h : ⟪u, v⟫ₘ = 0) :
+    gammaMatrix u * gamma5 * (gammaMatrix v * gamma5) =
+      -(gammaMatrix v * gamma5 * (gammaMatrix u * gamma5)) := by
+  rw [gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5,
+    gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5,
+    gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h]
 
 /-- Clifford multiplication followed by chirality anticommutes with chirality,
 `(/v γ⁵) γ⁵ = -(γ⁵ (/v γ⁵))`. -/
-theorem gammaMatrix_mul_gamma5_mul_gamma5 (v : Lorentz.Vector) :
+theorem gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul (v : Lorentz.Vector) :
     gammaMatrix v * gamma5 * gamma5 = -(gamma5 * (gammaMatrix v * gamma5)) := by
   rw [← mul_assoc, gamma5_mul_gammaMatrix, neg_mul, neg_neg]
 

@@ -423,6 +423,22 @@ theorem goodProjector_mul_gammaMatrix_nPlus :
   simpa only [goodProjector_swap, badProjector_swap, nPlus_swap, nMinus_swap] using
     L.swap.badProjector_mul_gammaMatrix_nMinus
 
+/-- The good projector annihilates `Γ` exactly when `γ⁺` does: `P₊ = ½ γ⁻ γ⁺` and
+`γ⁺ P₊ = γ⁺`. -/
+theorem goodProjector_mul_eq_zero_iff {Γ : Module.End ℂ Dirac} :
+    L.goodProjector * Γ = 0 ↔ gammaMatrix L.nMinus * Γ = 0 := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [← gammaMatrix_nMinus_mul_goodProjector, mul_assoc, h, mul_zero]
+  · rw [goodProjector_def, smul_mul_assoc, mul_assoc, h, mul_zero, smul_zero]
+
+/-- `Γ` is annihilated by the bad projector on the right exactly when it is by `γ⁺`:
+`P₋ = ½ γ⁺ γ⁻` and `P₋ γ⁺ = γ⁺`. -/
+theorem mul_badProjector_eq_zero_iff {Γ : Module.End ℂ Dirac} :
+    Γ * L.badProjector = 0 ↔ Γ * gammaMatrix L.nMinus = 0 := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [← badProjector_mul_gammaMatrix_nMinus, ← mul_assoc, h, zero_mul]
+  · rw [badProjector_def, mul_smul_comm, ← mul_assoc, h, zero_mul, smul_zero]
+
 /-- `P₋ γ⁺ ψ = γ⁺ ψ`. -/
 @[simp]
 theorem badProjector_gammaMatrix_nMinus_apply (ψ : Dirac) :
@@ -517,6 +533,16 @@ theorem goodProjector_ne_zero : L.goodProjector ≠ 0 := fun h => by
 /-- The bad projector is nonzero: its trace is two. -/
 theorem badProjector_ne_zero : L.badProjector ≠ 0 := fun h => by
   simpa [h] using L.trace_badProjector_eq_two
+
+/-- Against the good projector, a multiple of a unit vanishes only for a zero coefficient. -/
+theorem goodProjector_mul_smul_eq_zero_iff {e : Module.End ℂ Dirac} (he : IsUnit e) {a : ℂ} :
+    L.goodProjector * (a • e) = 0 ↔ a = 0 := by
+  rw [mul_smul_comm, smul_eq_zero, or_iff_left (he.mul_left_eq_zero.not.2 L.goodProjector_ne_zero)]
+
+/-- Against the bad projector, a multiple of a unit vanishes only for a zero coefficient. -/
+theorem badProjector_mul_smul_eq_zero_iff {e : Module.End ℂ Dirac} (he : IsUnit e) {a : ℂ} :
+    L.badProjector * (a • e) = 0 ↔ a = 0 := by
+  rw [mul_smul_comm, smul_eq_zero, or_iff_left (he.mul_left_eq_zero.not.2 L.badProjector_ne_zero)]
 
 /-- The good spinors form a two-dimensional space. -/
 @[simp]
@@ -707,12 +733,9 @@ theorem linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pa
     rw [← h, hγ]; simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one]; module
   -- `/t₁ γ⁵` commutes with `P` and anticommutes with `/u γ⁵`
   have h₁ := L.isUnit_gammaMatrix_mul_gamma5_of_mem_transverse ht₁ ht₁₀
-  have hu₁ : gammaMatrix u * gamma5 * (gammaMatrix t₁ * gamma5) =
-      -(gammaMatrix t₁ * gamma5 * (gammaMatrix u * gamma5)) := by
-    rw [gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5,
-      gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5,
-      gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero
-        (by rwa [Lorentz.Vector.minkowskiProduct_symm])]
+  have hu₁ :=
+    gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5_eq_neg_mul_of_minkowskiProduct_eq_zero
+      (u := u) (v := t₁) (by rwa [Lorentz.Vector.minkowskiProduct_symm])
   have hP₂ : Commute P (gammaMatrix t₁ * gamma5) :=
     (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht₁).mul_right
       L.commute_goodProjector_gamma5
@@ -725,25 +748,25 @@ theorem linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pa
       L.commute_goodProjector_gamma5
       (((Commute.one_left _).smul_left _).add_left ((Commute.refl _).smul_left _))
       (by simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-        gammaMatrix_mul_gamma5_mul_gamma5, smul_neg, neg_add])).1
+        gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul, smul_neg, neg_add])).1
       (by rw [← add_assoc]; exact h)
   have hr₁ := h₁.isRegular.left
   obtain ⟨h0, h1⟩ := (hr₁.mul_add_eq_zero_iff_of_commute_of_anticommute
     (y := c 0 • 1) (x := c 1 • gamma5) hP₂ ((Commute.one_left _).smul_left _)
-    (by simp only [smul_mul_assoc, mul_smul_comm, gammaMatrix_mul_gamma5_mul_gamma5, smul_neg,
-      neg_neg])).1 hL
+    (by simp only [smul_mul_assoc, mul_smul_comm,
+      gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul, smul_neg, neg_neg])).1 hL
   obtain ⟨h2, h3⟩ := (hr₁.mul_add_eq_zero_iff_of_commute_of_anticommute
     (y := (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5)) (x := c 3 • (gammaMatrix u * gamma5)) hP₂
     ((Commute.refl _).smul_left _)
     (by simp only [smul_mul_assoc, mul_smul_comm, hu₁, smul_neg])).1 hT
   -- cancel each unit against the nonzero `P`
-  have hc : ∀ {e : Module.End ℂ Dirac} {a : ℂ}, IsUnit e → P * (a • e) = 0 → a = 0 :=
-    fun he ha => (smul_eq_zero.1 (by rwa [mul_smul_comm] at ha)).resolve_right
-      (he.mul_left_eq_zero.not.2 L.goodProjector_ne_zero)
-  have c3 := hc (L.isUnit_gammaMatrix_mul_gamma5_of_mem_transverse hu hu₀) h3
+  have c3 := (L.goodProjector_mul_smul_eq_zero_iff
+    (L.isUnit_gammaMatrix_mul_gamma5_of_mem_transverse hu hu₀)).1 h3
   intro i
   fin_cases i
-  exacts [hc isUnit_one h0, hc isUnit_gamma5 h1, by simpa [c3] using hc h₁ h2, c3]
+  exacts [(L.goodProjector_mul_smul_eq_zero_iff isUnit_one).1 h0,
+    (L.goodProjector_mul_smul_eq_zero_iff isUnit_gamma5).1 h1,
+    by simpa [c3] using (L.goodProjector_mul_smul_eq_zero_iff h₁).1 h2, c3]
 
 /-! ### The Dirac equation in light-cone components -/
 

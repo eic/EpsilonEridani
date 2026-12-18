@@ -18,7 +18,7 @@ components twist two, so `\bar{ψ}₊ Γ ψ₊` is the twist-two part of the bil
 contains a bad component, has twist at least three, and is power-suppressed in the hard scale.
 Since the Dirac conjugate of the good projector is the bad projector, `\bar{ψ}₊ = \bar{ψ} P₋`,
 the twist-two part of `\bar{ψ} Γ ψ` is `\bar{ψ} (P₋ Γ P₊) ψ`
-(`chiralAdjoint_goodProjector_mul_gamma_inl_zero_mul`, from
+(`chiralAdjoint_goodProjector_mul_gamma_inl_zero_mul_mul_goodProjector`, from
 `LightConeBasis.chiralAdjoint_goodProjector`). This module calls `P₋ Γ P₊` the *leading-twist
 part* of the Dirac structure `Γ`.
 
@@ -53,8 +53,8 @@ by a transverse vector, and `γ⁻` have no leading-twist part.
 
 ## Main statements
 
-* `chiralAdjoint_goodProjector_mul_gamma_inl_zero_mul`: `P₊† γ⁰ Γ P₊ = γ⁰ P₋ Γ P₊`, the operator
-  form of `\bar{ψ}₊ Γ ψ₊ = \bar{ψ} (P₋ Γ P₊) ψ`.
+* `chiralAdjoint_goodProjector_mul_gamma_inl_zero_mul_mul_goodProjector`:
+  `P₊† γ⁰ Γ P₊ = γ⁰ P₋ Γ P₊`, the operator form of `\bar{ψ}₊ Γ ψ₊ = \bar{ψ} (P₋ Γ P₊) ψ`.
 * `leadingTwistPart_eq_self_iff`: `Γ` is a leading-twist structure iff `γ⁺ Γ = Γ γ⁺ = 0`; for
   `Γ = γ⁺ Γ'` this reduces to `γ⁺ Γ' γ⁺ = 0`
   (`leadingTwistPart_gammaMatrix_nMinus_mul_eq_self_iff`).
@@ -111,7 +111,8 @@ theorem leadingTwistPart_apply (Γ : Module.End ℂ Dirac) :
 /-- **The leading-twist part is what the good components see.** In operator form,
 `P₊† γ⁰ Γ P₊ = γ⁰ (P₋ Γ P₊)`, which is `\bar{ψ}₊ Γ ψ₊ = \bar{ψ} (P₋ Γ P₊) ψ` for
 `\bar{ψ} = ψ† γ⁰`. -/
-theorem chiralAdjoint_goodProjector_mul_gamma_inl_zero_mul (Γ : Module.End ℂ Dirac) :
+theorem chiralAdjoint_goodProjector_mul_gamma_inl_zero_mul_mul_goodProjector
+    (Γ : Module.End ℂ Dirac) :
     chiralAdjoint L.goodProjector * gamma (Sum.inl 0) * Γ * L.goodProjector =
       gamma (Sum.inl 0) * leadingTwistPart L Γ := by
   rw [L.chiralAdjoint_goodProjector, leadingTwistPart_apply]
@@ -150,12 +151,11 @@ theorem leadingTwistPart_eq_self_iff {Γ : Module.End ℂ Dirac} :
     · simp only [← mul_assoc, gammaMatrix_nMinus_mul_badProjector_eq_zero, zero_mul]
     · simp only [mul_assoc, goodProjector_mul_gammaMatrix_nMinus_eq_zero, mul_zero]
   · rintro ⟨h₁, h₂⟩
-    have hP : L.goodProjector * Γ = 0 := by
-      rw [goodProjector_def, smul_mul_assoc, mul_assoc, h₁, mul_zero, smul_zero]
-    have hP' : Γ * L.badProjector = 0 := by
-      rw [badProjector_def, mul_smul_comm, ← mul_assoc, h₂, zero_mul, smul_zero]
-    rw [badProjector_eq_one_sub, sub_mul, one_mul, hP, sub_zero, goodProjector_eq_one_sub,
-      mul_sub, mul_one, hP', sub_zero]
+    -- `P₋ = 1 - P₊` and `P₊ = 1 - P₋`, with `P₊ Γ = 0` and `Γ P₋ = 0`
+    simp only [badProjector_eq_one_sub, sub_mul, one_mul, L.goodProjector_mul_eq_zero_iff.2 h₁,
+      sub_zero]
+    simp only [goodProjector_eq_one_sub, mul_sub, mul_one, L.mul_badProjector_eq_zero_iff.2 h₂,
+      sub_zero]
 
 /-- A structure `γ⁺ Γ` is a leading-twist structure exactly when `γ⁺ Γ γ⁺ = 0`. -/
 theorem leadingTwistPart_gammaMatrix_nMinus_mul_eq_self_iff {Γ : Module.End ℂ Dirac} :
