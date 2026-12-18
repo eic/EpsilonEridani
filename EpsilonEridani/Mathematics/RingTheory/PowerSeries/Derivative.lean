@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 # The Euler operator `X * d/dX` on formal power series
 
 The operator `f ↦ X * f'` multiplies the coefficient of `X ^ n` by `n`. It therefore preserves
-divisibility by every power of `X`, and over a ring without additive torsion it reflects it on
+divisibility by every power of `X`, and over a semiring without additive torsion it reflects it on
 series with vanishing constant term. These are the facts used to bound the order of a power series
 from a differential equation it satisfies.
 
@@ -19,8 +19,8 @@ from a differential equation it satisfies.
 
 * `PowerSeries.coeff_X_mul_derivative`: `[X^n] (X * f') = n [X^n] f`.
 * `PowerSeries.X_pow_dvd_X_mul_derivative`: `X ^ k ∣ f` implies `X ^ k ∣ X * f'`.
-* `PowerSeries.X_pow_dvd_X_mul_derivative_iff`: for `f` with zero constant term over a ring
-  without additive torsion, `X ^ k ∣ X * f'` if and only if `X ^ k ∣ f`.
+* `PowerSeries.X_pow_dvd_X_mul_derivative_iff`: for `f` with zero constant term over a
+  semiring without additive torsion, `X ^ k ∣ X * f'` if and only if `X ^ k ∣ f`.
 -/
 
 public section
@@ -45,16 +45,10 @@ theorem X_pow_dvd_X_mul_derivative {k : ℕ} {f : R⟦X⟧} (hf : X ^ k ∣ f) :
   intro m hm
   rw [coeff_X_mul_derivative, hf m hm, zero_mul]
 
-end CommSemiring
-
-section CommRing
-
-variable {R : Type*} [CommRing R] [HasUniqueDiv R]
-
-/-- Over a ring without additive torsion, a power series with zero constant term is divisible by
-`X ^ k` exactly when its image under the Euler operator `X * d/dX` is. -/
-theorem X_pow_dvd_X_mul_derivative_iff {k : ℕ} {f : R⟦X⟧} (hf : constantCoeff f = 0) :
-    X ^ k ∣ X * d⁄dX f ↔ X ^ k ∣ f := by
+/-- Over a semiring without additive torsion, a power series with zero constant term is divisible
+by `X ^ k` exactly when its image under the Euler operator `X * d/dX` is. -/
+theorem X_pow_dvd_X_mul_derivative_iff [HasUniqueDiv R] {k : ℕ} {f : R⟦X⟧}
+    (hf : constantCoeff f = 0) : X ^ k ∣ X * d⁄dX f ↔ X ^ k ∣ f := by
   refine ⟨fun h => ?_, X_pow_dvd_X_mul_derivative⟩
   rw [X_pow_dvd_iff] at h ⊢
   intro m hm
@@ -65,6 +59,6 @@ theorem X_pow_dvd_X_mul_derivative_iff {k : ℕ} {f : R⟦X⟧} (hf : constantCo
     rw [coeff_X_mul_derivative, mul_comm, ← nsmul_eq_mul] at hm'
     exact nsmul_right_injective m.succ_ne_zero (hm'.trans (nsmul_zero _).symm)
 
-end CommRing
+end CommSemiring
 
 end PowerSeries

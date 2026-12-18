@@ -30,7 +30,9 @@ multiplied by `u` this is the identity `(u β - a) ∂ₐZ = u γ Z` of power se
 * **the residue formula** `γ = - a dZ⁽¹⁾/da`: the anomalous dimension is determined by the simple
   pole alone (`HasAnomalousDimension.eq_neg_X_mul_derivative`);
 * **the pole equations** `a dZ⁽ᵏ⁺¹⁾/da = β dZ⁽ᵏ⁾/da - γ Z⁽ᵏ⁾`, so every higher pole is determined
-  by `β` and the simple pole (`hasAnomalousDimension_iff`, `HasAnomalousDimension.unique`).
+  by `β` and the simple pole up to its constant term in `a`; once those constant terms are fixed
+  (in minimal subtraction they vanish), the higher poles are unique
+  (`hasAnomalousDimension_iff`, `HasAnomalousDimension.unique`).
 
 The coupling itself is renormalised by `a₀ = μ^{2 eps} a Z_a(a, eps)`, and the bare coupling `a₀`
 is independent of `μ` exactly when `eps a Z_a + (- eps a + β) ∂ₐ(a Z_a) = 0`
@@ -68,7 +70,7 @@ The coupling is normalised as `a = α_s / (4π)`, and the beta function as
 * `HasAnomalousDimension.eq_neg_X_mul_derivative`,
   `IsBareCouplingScaleIndependent.eq_X_sq_mul_derivative`: the residue formulas.
 * `HasAnomalousDimension.unique`, `IsBareCouplingScaleIndependent.eq_of_apply_one_eq`: the higher
-  poles are determined by the simple pole.
+  poles are determined by the simple pole and their constant terms.
 * `HasAnomalousDimension.X_pow_dvd`, `IsBareCouplingScaleIndependent.coeff_apply_self`: the order
   of the poles in the coupling and the leading poles.
 
@@ -100,12 +102,18 @@ def HasAnomalousDimension (β γ : R⟦X⟧) (z : ℕ → R⟦X⟧) : Prop :=
 
 variable {β γ : R⟦X⟧} {z : ℕ → R⟦X⟧}
 
+/-- The defining identity `(u β - a) ∂ₐZ = u γ Z` of `HasAnomalousDimension`, with no normalisation
+of the leading term `z 0`. -/
+theorem hasAnomalousDimension_def :
+    HasAnomalousDimension β γ z ↔ (X * C β - C X) * mk (fun k => d⁄dX (z k)) = X * C γ * mk z :=
+  Iff.rfl
+
 /-- **The pole equations** for a multiplicative renormalisation constant:
 `a dZ⁽ᵏ⁺¹⁾/da = β dZ⁽ᵏ⁾/da - γ Z⁽ᵏ⁾` for every `k`. -/
 theorem hasAnomalousDimension_iff (hz : z 0 = 1) :
     HasAnomalousDimension β γ z ↔
       ∀ k, X * d⁄dX (z (k + 1)) = β * d⁄dX (z k) - γ * z k := by
-  rw [HasAnomalousDimension, PowerSeries.ext_iff]
+  rw [hasAnomalousDimension_def, PowerSeries.ext_iff]
   simp only [sub_mul, mul_assoc, map_sub, coeff_C_mul, coeff_mk]
   refine ⟨fun h k => ?_, fun h k => ?_⟩
   · have hk := h (k + 1)
@@ -172,7 +180,9 @@ theorem X_pow_dvd [HasUniqueDiv R] (h : HasAnomalousDimension β γ z) (hz : z 0
 
 /-- **The leading poles.** Under the hypotheses of `HasAnomalousDimension.X_pow_dvd`, the
 leading coefficients `cₖ = [aᵏ] Z⁽ᵏ⁾` obey `(k + 1) cₖ₊₁ = (c₁ - k β₀) cₖ`: they are fixed by the
-one-loop coefficients `c₁` of the anomalous dimension and `β₀` of the beta function. -/
+leading coefficient `c₁` of the simple pole, which is minus the one-loop coefficient `[a] γ` of the
+anomalous dimension (`HasAnomalousDimension.coeff_eq`), and the one-loop coefficient `β₀` of the
+beta function. -/
 theorem coeff_succ_apply_succ [HasUniqueDiv R] (h : HasAnomalousDimension β γ z) (hz : z 0 = 1)
     (hβ : X ^ 2 ∣ β) (hc : ∀ k, constantCoeff (z (k + 1)) = 0) (k : ℕ) :
     coeff (k + 1) (z (k + 1)) * (k + 1) =
@@ -182,7 +192,9 @@ theorem coeff_succ_apply_succ [HasUniqueDiv R] (h : HasAnomalousDimension β γ 
   -- The coefficient of `aᵏ⁺¹` in `β dZ⁽ᵏ⁾/da` is that of `aᵏ⁺²` in `β (a dZ⁽ᵏ⁾/da)`, and only
   -- `[a²] β` contributes to it, since `X ^ 2 ∣ β` and `X ^ k ∣ a dZ⁽ᵏ⁾/da`.
   have hβk : coeff (k + 1) (β * d⁄dX (z k)) = coeff 2 β * (coeff k (z k) * k) := by
-    rw [← coeff_succ_X_mul, mul_left_comm, show k + 1 + 1 = 2 + k by omega,
+    -- `coeff_mul_of_X_pow_dvd` reads off the coefficient of index `n + k`, here with `n = 2`.
+    have hidx : k + 1 + 1 = 2 + k := by omega
+    rw [← coeff_succ_X_mul, mul_left_comm, hidx,
       coeff_mul_of_X_pow_dvd (X_pow_dvd_X_mul_derivative hzk)]
     simp [Finset.Nat.sum_antidiagonal_succ, coeff_X_mul_derivative,
       X_pow_dvd_iff.mp hβ 0 (by omega), X_pow_dvd_iff.mp hβ 1 (by omega)]
@@ -207,12 +219,19 @@ power series in `u` with coefficients in `R⟦X⟧`: `a Z_a + (u β - a) ∂ₐ(
 def IsBareCouplingScaleIndependent (β : R⟦X⟧) (z : ℕ → R⟦X⟧) : Prop :=
   C X * mk z + (X * C β - C X) * mk (fun k => d⁄dX (X * z k)) = 0
 
+/-- The defining identity `a Z_a + (u β - a) ∂ₐ(a Z_a) = 0` of `IsBareCouplingScaleIndependent`,
+with no normalisation of the leading term `z 0`. -/
+theorem isBareCouplingScaleIndependent_def :
+    IsBareCouplingScaleIndependent β z ↔
+      C X * mk z + (X * C β - C X) * mk (fun k => d⁄dX (X * z k)) = 0 :=
+  Iff.rfl
+
 /-- **The pole equations** for the coupling: `a² dZ_a⁽ᵏ⁺¹⁾/da = β d(a Z_a⁽ᵏ⁾)/da` for every
 `k`. -/
 theorem isBareCouplingScaleIndependent_iff (hz : z 0 = 1) :
     IsBareCouplingScaleIndependent β z ↔
       ∀ k, X ^ 2 * d⁄dX (z (k + 1)) = β * d⁄dX (X * z k) := by
-  rw [IsBareCouplingScaleIndependent, PowerSeries.ext_iff]
+  rw [isBareCouplingScaleIndependent_def, PowerSeries.ext_iff]
   simp only [sub_mul, mul_assoc, map_add, map_sub, coeff_C_mul, coeff_mk, map_zero,
     Derivation.leibniz, derivative_X, smul_eq_mul, mul_one]
   refine ⟨fun h k => ?_, fun h k => ?_⟩
@@ -310,8 +329,8 @@ theorem isBareCouplingScaleIndependent_geometric (c : R) :
     IsBareCouplingScaleIndependent (C c * X ^ 2) fun k => (C c * X) ^ k := by
   rw [isBareCouplingScaleIndependent_iff (pow_zero _)]
   intro k
-  rw [pow_succ' (C c * X) k, show C c * X * (C c * X) ^ k = C c * (X * (C c * X) ^ k) by ring,
-    Derivation.leibniz, derivative_C, smul_zero, add_zero, smul_eq_mul]
+  rw [pow_succ' (C c * X) k, mul_assoc (C c) X, Derivation.leibniz, derivative_C, smul_zero,
+    add_zero, smul_eq_mul]
   ring
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization
