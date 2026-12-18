@@ -129,7 +129,8 @@ theorem pathLengthDistribution_closedBall_cond {ν : Measure F} [IsProbabilityMe
   have h1 := T.measurePreserving.restrict_preimage (μa := volume) (μb := volume)
     (measurableSet_closedBall (x := (0 : F)) (ε := R))
   rw [LinearIsometryEquiv.preimage_closedBall, map_zero] at h1
-  exact (h1.smul_measure _).map_eq
+  rw [ProbabilityTheory.cond]
+  exact (h1.smul_measure (volume (closedBall (0 : F) R))⁻¹).map_eq
 
 end InnerProductSpace
 
