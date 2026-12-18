@@ -119,8 +119,7 @@ theorem dipoleSMatrix_integratedDipoleAmplitude_apply [IsProbabilityMeasure μ]
     integral_sub (integrable_const _) (integrable_dipoleS h)]
   simp
 
-/-- Averaging over a target preserves positive semidefiniteness of its dipole S-matrix.
-Every finite principal submatrix is an entrywise integral of positive-semidefinite matrices. -/
+/-- Averaging over a target preserves positive semidefiniteness of its dipole S-matrix. -/
 theorem posSemidef_dipoleSMatrix_integratedDipoleAmplitude [IsProbabilityMeasure μ]
     (h : ∀ x y, AEStronglyMeasurable (fun ω => dipoleS (U ω) x y) μ) :
     (dipoleSMatrix (integratedDipoleAmplitude μ U)).PosSemidef := by
