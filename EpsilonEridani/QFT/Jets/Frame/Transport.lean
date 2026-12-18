@@ -69,6 +69,20 @@ theorem map_map [AddCommGroup U] [Module ℝ U] {i : Bilin U} (F : Frame g)
   ext
   simp
 
+/-- Transport along an isometric equivalence followed by its inverse fixes the source frame. -/
+@[simp]
+theorem map_symm_comp (F : Frame g) (e : g.IsometryEquiv h) :
+    F.map (e.symm.toIsometry.comp e.toIsometry) = F := by
+  ext
+  simp
+
+/-- Transport along the inverse followed by the original equivalence fixes the target frame. -/
+@[simp]
+theorem map_comp_symm (F : Frame h) (e : g.IsometryEquiv h) :
+    F.map (e.toIsometry.comp e.symm.toIsometry) = F := by
+  ext
+  simp
+
 /-- Energy is unchanged when both the momentum and the frame are transported. -/
 @[simp]
 theorem energy_map (F : Frame g) (e : g →bᵢ h) (p : V) :
