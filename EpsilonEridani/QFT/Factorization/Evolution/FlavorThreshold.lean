@@ -71,8 +71,10 @@ charm mass gives `Λ₄ / Λ₅ = (m_b / m_c) ^ (2/23) (m_c / Λ₃) ^ (54/575)`
 * `eqOn_thresholdOneLoopA4LogScale`: uniqueness of the composite flow.
 * `landauScaleSq_eq_mul_div_rpow`: the relation between the `Λ` parameters on the two sides of
   a threshold, and `landauScaleSq_beta0_suN_three_four`, `landauScaleSq_beta0_suN_three_three`
-  for the bottom and charm thresholds of three-colour QCD, and
-  `landauScaleSq_beta0_suN_three_four_div_five` for `Λ₄ / Λ₅` in the charm and bottom masses.
+  for the bottom and charm thresholds of three-colour QCD.
+* `landauScaleSq_div_landauScaleSq_oneLoopA4LogScale`: two thresholds chained through the
+  coupling at the lower one, and `landauScaleSq_beta0_suN_three_four_div_five` for `Λ₄ / Λ₅` in
+  the charm and bottom masses.
 
 ## References
 
@@ -378,9 +380,44 @@ theorem landauScaleSq_eq_mul_div_rpow {β₀ β₀' a msq : ℝ} (hβ : β₀ �
     linarith
   rcases eq_or_ne msq 0 with rfl | hm
   · simp [landauScaleSq_def]
-  rw [landauScaleSq_def, landauScaleSq_def, div_mul_cancel_left₀ hm, ← Real.exp_neg,
-    ← Real.exp_mul, mul_assoc, ← Real.exp_add, hL]
-  ring_nf
+  have hpow : (msq / landauScaleSq β₀' a msq) ^ (1 - β₀' / β₀) =
+      Real.exp (-landauLogScale β₀' a * (1 - β₀' / β₀)) := by
+    rw [Real.exp_mul, Real.exp_neg, landauScaleSq_def, div_mul_cancel_left₀ hm]
+  rw [hpow, landauScaleSq_def, landauScaleSq_def, mul_assoc, ← Real.exp_add, hL]
+  congr 2
+  ring
+
+/-- **Two thresholds chained through common reference data.** Take one-loop couplings with
+coefficients `β₀`, `β₀'` and `β₀''`. The first two take the same value `a` at the lower matching
+scale `m_c²`; the one with `β₀'` is run to the upper matching scale `m_b²` and matched there to
+the one with `β₀''`. Then the Landau scales `Λ'²` (referenced at `m_c²`) and `Λ''²` (referenced
+at `m_b²`) satisfy
+`Λ'² / Λ''² = (m_b² / m_c²) ^ (β₀' / β₀'' - 1) (m_c² / Λ²) ^ (β₀ / β₀'' - β₀ / β₀')`,
+a closed form in the two matching scales and the Landau scale `Λ²` of the lowest coupling,
+referenced at `m_c²`. Only `β₀ ≠ 0` is needed: for `β₀' = 0` or `β₀'' = 0` the identity also
+holds for the junk values of `landauScaleSq`. -/
+theorem landauScaleSq_div_landauScaleSq_oneLoopA4LogScale {β₀ β₀' β₀'' a mcsq mbsq : ℝ}
+    (hβ : β₀ ≠ 0) (ha : a ≠ 0) (hmc : 0 < mcsq) (hmb : 0 < mbsq) :
+    landauScaleSq β₀' a mcsq /
+        landauScaleSq β₀'' (oneLoopA4LogScale β₀' a (Real.log (mbsq / mcsq))) mbsq =
+      (mbsq / mcsq) ^ (β₀' / β₀'' - 1) *
+        (mcsq / landauScaleSq β₀ a mcsq) ^ (β₀ / β₀'' - β₀ / β₀') := by
+  set u := Real.log (mbsq / mcsq)
+  have hu : mbsq / mcsq = Real.exp u := (Real.exp_log (div_pos hmb hmc)).symm
+  have hΛ : mcsq / landauScaleSq β₀ a mcsq = Real.exp (β₀⁻¹ * a⁻¹) := by
+    rw [landauScaleSq_def, div_mul_cancel_left₀ hmc.ne', ← Real.exp_neg, landauLogScale_def,
+      neg_neg, mul_inv]
+  have hΛ' : landauScaleSq β₀' a mcsq / landauScaleSq β₀'' (oneLoopA4LogScale β₀' a u) mbsq =
+      Real.exp (-(β₀'⁻¹ * a⁻¹) - u + β₀''⁻¹ * (a⁻¹ + β₀' * u)) := by
+    rw [landauScaleSq_def, landauScaleSq_def, mul_div_mul_comm, ← inv_div, hu, ← Real.exp_neg,
+      ← Real.exp_sub, ← Real.exp_add]
+    congr 1
+    simp only [landauLogScale_def, mul_inv, inv_oneLoopA4LogScale _ ha]
+    ring
+  rw [hΛ', hu, hΛ, ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add]
+  congr 1
+  field_simp
+  ring
 
 /-- **The bottom threshold of three-colour QCD.** Matching the one-loop couplings with four and
 five active flavours at the bottom mass `m_b²`, `Λ₄² = Λ₅² (m_b² / Λ₅²) ^ (2/25)`, that is
@@ -420,18 +457,9 @@ theorem landauScaleSq_beta0_suN_three_four_div_five {a mcsq mbsq : ℝ} (ha : a 
           (oneLoopA4LogScale (beta0 (suNColorFactors 3 4)) a (Real.log (mbsq / mcsq))) mbsq =
       (mbsq / mcsq) ^ (2 / 23 : ℝ) *
         (mcsq / landauScaleSq (beta0 (suNColorFactors 3 3)) a mcsq) ^ (54 / 575 : ℝ) := by
-  set u := Real.log (mbsq / mcsq)
-  have hb : mbsq = mcsq * Real.exp u := by
-    rw [Real.exp_log (div_pos hmb hmc)]
-    field_simp
-  simp only [landauScaleSq_def, landauLogScale_def, mul_inv,
-    inv_oneLoopA4LogScale (beta0 (suNColorFactors 3 4)) ha u]
-  rw [hb, mul_div_cancel_left₀ _ hmc.ne', div_mul_cancel_left₀ hmc.ne', ← Real.exp_neg,
-    ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add, mul_assoc, ← Real.exp_add,
-    div_eq_iff (by positivity), mul_left_comm, ← Real.exp_add]
-  congr 2
-  simp only [beta0_suNColorFactors]
-  ring
+  rw [landauScaleSq_div_landauScaleSq_oneLoopA4LogScale (β₀ := beta0 (suNColorFactors 3 3))
+    (by norm_num [beta0_suNColorFactors]) ha hmc hmb]
+  norm_num [beta0_suNColorFactors]
 
 end Evolution
 end Factorization
