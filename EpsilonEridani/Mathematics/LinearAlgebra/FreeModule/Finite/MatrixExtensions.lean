@@ -41,7 +41,7 @@ theorem finrank_range_mulLeftRight :
   -- the composite of `P` with a map from the range of `P` to the range of `Q`
   let E : (range P →ₗ[K] range Q) →ₗ[K] Module.End K V :=
     compRight K (range Q).subtype ∘ₗ lcomp K (range Q) P.rangeRestrict
-  have hE : ∀ f ψ, E f ψ = f (P.rangeRestrict ψ) := fun _ _ => rfl
+  have hE : ∀ f ψ, E f ψ = f (P.rangeRestrict ψ) := fun _ _ => by simp [E]
   have hinj : Function.Injective E := by
     intro f g h
     ext ⟨x, ψ, rfl⟩ : 1
@@ -55,17 +55,12 @@ theorem finrank_range_mulLeftRight :
       obtain ⟨s, hs⟩ := Q.rangeRestrict.exists_rightInverse_of_surjective Q.range_rangeRestrict
       obtain ⟨Γ', hΓ⟩ := LinearMap.exists_extend (s ∘ₗ f)
       have hQs : ∀ y : range Q, Q (s y) = (y : V) := fun y => by
-        have h4 : Q.rangeRestrict (s y) = y := LinearMap.congr_fun hs y
-        calc Q (s y) = (Q.rangeRestrict (s y) : V) := rfl
-          _ = (y : V) := by rw [h4]
+        simpa using congrArg Subtype.val (LinearMap.congr_fun hs y)
       refine ⟨Γ', LinearMap.ext fun ψ => ?_⟩
       calc mulLeftRight K (Q, P) Γ' ψ = Q (Γ' (P ψ)) := by
             rw [mulLeftRight_apply, mul_apply_eq_comp, mul_apply_eq_comp]
-        _ = Q (Γ' ((range P).subtype (P.rangeRestrict ψ))) := rfl
         _ = Q (s (f (P.rangeRestrict ψ))) := by
-            rw [show s (f (P.rangeRestrict ψ)) = (s ∘ₗ f) (P.rangeRestrict ψ) from
-              (LinearMap.comp_apply s f (P.rangeRestrict ψ)).symm,
-              ← LinearMap.congr_fun hΓ (P.rangeRestrict ψ), LinearMap.comp_apply]
+            simpa using congrArg Q (LinearMap.congr_fun hΓ (P.rangeRestrict ψ))
         _ = (f (P.rangeRestrict ψ) : V) := hQs _
     · rintro ⟨Γ, rfl⟩
       exact ⟨(Q * Γ).codRestrict (range Q) (fun ψ => mem_range_self _ _) ∘ₗ (range P).subtype,

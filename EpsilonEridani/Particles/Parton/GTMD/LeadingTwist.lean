@@ -69,7 +69,7 @@ by a transverse vector, and `γ⁻` have no leading-twist part.
   `span_leadingTwistProjections_eq_range_leadingTwistPart`: `γ⁺`, `γ⁺γ⁵` and `iσ^{j+}γ⁵` for
   the two directions of a transverse basis form a basis of the leading-twist structures. The
   independence rests on that of `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` on the good spinors
-  (`LightConeBasis.linearIndependent_goodProjector_mul_gamma5_gammaMatrix_mul_gamma5`).
+  (`LightConeBasis.linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pair`).
 
 ## References
 
@@ -99,6 +99,10 @@ variable (L : LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
 `\bar{ψ} Γ ψ` seen by the good components, `\bar{ψ}₊ Γ ψ₊ = \bar{ψ} (P₋ Γ P₊) ψ`. -/
 def leadingTwistPart : Module.End ℂ Dirac →ₗ[ℂ] Module.End ℂ Dirac :=
   LinearMap.mulLeftRight ℂ (L.badProjector, L.goodProjector)
+
+theorem leadingTwistPart_def :
+    leadingTwistPart L = LinearMap.mulLeftRight ℂ (L.badProjector, L.goodProjector) :=
+  (rfl)
 
 theorem leadingTwistPart_apply (Γ : Module.End ℂ Dirac) :
     leadingTwistPart L Γ = L.badProjector * Γ * L.goodProjector :=
@@ -240,7 +244,7 @@ theorem leadingTwistPart_sigmaMatrix_mul_gamma5 {t : Lorentz.Vector} (ht : L.plu
 /-- **The leading-twist structures form a four-dimensional space**: a leading-twist structure is
 a map from the two good components to the two bad ones, extended by zero on the bad components. -/
 theorem finrank_range_leadingTwistPart_eq_four : finrank ℂ (range (leadingTwistPart L)) = 4 := by
-  rw [leadingTwistPart, finrank_range_mulLeftRight,
+  rw [leadingTwistPart_def, finrank_range_mulLeftRight,
     finrank_range_goodProjector_eq_two, finrank_range_badProjector_eq_two]
 
 /-! ### Exhaustion -/
@@ -283,7 +287,7 @@ theorem linearIndependent_leadingTwistProjections {t₁ t₂ : Lorentz.Vector}
     (ht₁ : t₁ ∈ L.transverse) (ht₂ : t₂ ∈ L.transverse) (ht : LinearIndependent ℝ ![t₁, t₂]) :
     LinearIndependent ℂ (leadingTwistProjections L t₁ t₂) := by
   have hgood := Fintype.linearIndependent_iff.1
-    (L.linearIndependent_goodProjector_mul_gamma5_gammaMatrix_mul_gamma5 ht₁ ht₂ ht)
+    (L.linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pair ht₁ ht₂ ht)
   rw [leadingTwistProjections_def,
     L.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero
       (L.mem_transverse_iff.1 ht₁).1,

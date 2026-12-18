@@ -23,7 +23,9 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
 * the Dirac operator factorises the Klein–Gordon operator, `(/v + m)(/v - m) = v · v - m²`
   (`gammaMatrix_add_smul_one_mul_gammaMatrix_sub_smul_one`);
 * since `γ⁵` anticommutes with every `/v`, `(/u γ⁵)(/v γ⁵) = -(/u /v)`
-  (`gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5`).
+  (`gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5`);
+* `γ⁵` is invertible (`isUnit_gamma5`), and so is `/v` for a non-null `v`, `v · v ≠ 0`
+  (`isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero`).
 
 The spin tensor `σ^{vw} = (i/2) [/v, /w]` is bundled as the real-bilinear map
 `EpsilonEridani.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
@@ -69,6 +71,17 @@ theorem gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5 (u v : Lorentz.Vector)
     gammaMatrix u * gamma5 * (gammaMatrix v * gamma5) = -(gammaMatrix u * gammaMatrix v) := by
   rw [mul_assoc, ← mul_assoc gamma5, gamma5_mul_gammaMatrix, neg_mul, mul_assoc, gamma5_mul_self,
     mul_one, mul_neg]
+
+/-- Chirality is invertible: `γ⁵` is its own inverse. -/
+theorem isUnit_gamma5 : IsUnit (gamma5 : Module.End ℂ Dirac) :=
+  ⟨⟨gamma5, gamma5, gamma5_mul_self, gamma5_mul_self⟩, rfl⟩
+
+/-- Clifford multiplication by a non-null vector is invertible, with inverse `(v · v)⁻¹ /v`. -/
+theorem isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero {v : Lorentz.Vector}
+    (h : ⟪v, v⟫ₘ ≠ 0) : IsUnit (gammaMatrix v) :=
+  ⟨⟨gammaMatrix v, (⟪v, v⟫ₘ⁻¹ : ℝ) • gammaMatrix v,
+    by rw [mul_smul_comm, gammaMatrix_mul_self, smul_smul, inv_mul_cancel₀ h, one_smul],
+    by rw [smul_mul_assoc, gammaMatrix_mul_self, smul_smul, inv_mul_cancel₀ h, one_smul]⟩, rfl⟩
 
 end Fermion.Dirac
 
