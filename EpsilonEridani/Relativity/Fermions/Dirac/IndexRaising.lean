@@ -84,13 +84,6 @@ theorem commute_gammaUp {γ : n → Matrix m m ℂ} {A : Matrix m m ℂ} (h : �
   rw [gammaUp_def]
   exact Commute.sum_right _ _ _ fun μ _ => (h μ).smul_right _
 
-omit [Fintype n] [DecidableEq n] in
-/-- A matrix commuting with two gamma matrices also commutes with their commutator. -/
-theorem commute_gamma_commutator {γ : n → Matrix m m ℂ} {X : Matrix m m ℂ} {μ ν : n}
-    (hμ : Commute X (γ μ)) (hν : Commute X (γ ν)) :
-    Commute X (γ μ * γ ν - γ ν * γ μ) :=
-  (hμ.mul_right hν).sub_right (hν.mul_right hμ)
-
 /-- The contraction `γ^ρ v_ρ` of the raised gamma matrices with a family of vectors is
 `g^{ρμ} γ_μ v_ρ`. -/
 lemma sum_gammaUp_mulVec (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (v : n → m → ℂ) :

@@ -282,7 +282,8 @@ theorem tensorDivergence_tensorPartialDeriv_quarkSpinCurrent {g : Matrix n n ℝ
   have hH := isHermitian_spinMatrix hβ (hβγ κ) (hβγ μ) (hβγ ν)
   set C := γ μ * γ ν - γ ν * γ μ with hC_def
   set B := γ κ * C + C * γ κ with hB_def
-  have hC : Commute (A ρ) C := commute_gamma_commutator (hAγ ρ μ) (hAγ ρ ν)
+  have hC : Commute (A ρ) C :=
+    ((hAγ ρ μ).mul_right (hAγ ρ ν)).sub_right ((hAγ ρ ν).mul_right (hAγ ρ μ))
   have hcomm : Commute (A ρ) B :=
     ((hAγ ρ κ).mul_right hC).add_right (hC.mul_right (hAγ ρ κ))
   have hAβ : (A ρ)ᴴ * β = -(β * A ρ) := by
