@@ -501,13 +501,11 @@ limit, in which the kaon is degenerate with the pion. It has the valence content
 the net valence numbers of the physical `kPlus`, from which it differs only in its mass and decay
 constant. -/
 
-@[simp]
 theorem piPlus_swapFlavor_d_s_valenceQuark :
     (piPlus.swapFlavor LightFlavor.charge d s).valenceQuark = u := by
   rw [PseudoscalarMeson.swapFlavor_valenceQuark, piPlus_valenceQuark,
     Equiv.swap_apply_of_ne_of_ne (by decide) (by decide)]
 
-@[simp]
 theorem piPlus_swapFlavor_d_s_valenceAntiquark :
     (piPlus.swapFlavor LightFlavor.charge d s).valenceAntiquark = s := by
   rw [PseudoscalarMeson.swapFlavor_valenceAntiquark, piPlus_valenceAntiquark,
@@ -515,7 +513,6 @@ theorem piPlus_swapFlavor_d_s_valenceAntiquark :
 
 /-- The down-strange partner of `π⁺` has charge `+1`: down and strange carry the same charge
 `-1/3`, so the exchange shifts nothing. -/
-@[simp]
 theorem piPlus_swapFlavor_d_s_charge :
     (piPlus.swapFlavor LightFlavor.charge d s).charge = 1 := by
   rw [PseudoscalarMeson.swapFlavor_charge, piPlus_charge, piPlus_valenceQuark,
