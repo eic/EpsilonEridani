@@ -214,9 +214,9 @@ theorem ofRegular_apply_eq_convolveAt (K φ : ℝ → ℝ) (x : ℝ) :
 -/
 
 /-- The collinear convolution `(C ⊗ f) (x)` of a coefficient functional `C` with a density `f`:
-`C` paired with the test function `z ↦ f (x / z) / z` on `[x, ∞)`. For a regular kernel this is
-`mellinConv K f x`, which is `∫_x^1 (dz / z) K z f (x / z)` for `0 < x ≤ 1` and `0` above `1`
-(`convolve_ofRegular_eq_mellinConv`). -/
+`C` paired with the test function `z ↦ f (x / z) / z` on `[x, ∞)`. For a regular kernel and
+`0 < x` this is `mellinConv K f x`, which is `∫_x^1 (dz / z) K z f (x / z)` for `x ≤ 1` and `0`
+above `1` (`convolve_ofRegular_eq_mellinConv`). -/
 def convolve (C : CoefficientFunctional) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
   C (mellinTestFunction f x)
 
