@@ -37,6 +37,12 @@ def invariantRelativeSpeed (p q : Lorentz.Vector d) : ℝ :=
 lemma invariantRelativeSpeed_def (p q : Lorentz.Vector d) :
     invariantRelativeSpeed p q = Real.sqrt (1 - ⟪p, p⟫ₘ * ⟪q, q⟫ₘ / ⟪p, q⟫ₘ ^ 2) := (rfl)
 
+/-- Exchanging the two momenta preserves their relative speed. -/
+theorem invariantRelativeSpeed_comm (p q : Lorentz.Vector d) :
+    invariantRelativeSpeed p q = invariantRelativeSpeed q p := by
+  rw [invariantRelativeSpeed_def, invariantRelativeSpeed_def, minkowskiProduct_symm p q,
+    mul_comm ⟪p, p⟫ₘ ⟪q, q⟫ₘ]
+
 /-- A simultaneous Lorentz transformation of the two momenta preserves their relative speed. -/
 @[simp] theorem invariantRelativeSpeed_invariant (p q : Lorentz.Vector d) (Λ : LorentzGroup d) :
     invariantRelativeSpeed (Λ • p) (Λ • q) = invariantRelativeSpeed p q := by

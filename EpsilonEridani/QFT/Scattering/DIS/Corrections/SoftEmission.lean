@@ -242,6 +242,11 @@ lemma chargedLineNullCoefficient_def (p p' : Lorentz.Vector 3) :
     chargedLineNullCoefficient p p' =
       chargedLineAngularAverage (invariantRelativeSpeed p p') 1 := (rfl)
 
+/-- Exchanging the charged momenta preserves the null coefficient. -/
+theorem chargedLineNullCoefficient_comm (p p' : Lorentz.Vector 3) :
+    chargedLineNullCoefficient p p' = chargedLineNullCoefficient p' p := by
+  rw [chargedLineNullCoefficient_def, chargedLineNullCoefficient_def, invariantRelativeSpeed_comm]
+
 /-- The null coefficient is unchanged by a simultaneous Lorentz transformation of the momenta. -/
 @[simp] theorem chargedLineNullCoefficient_invariant (p p' : Lorentz.Vector 3)
     (Λ : LorentzGroup 3) : chargedLineNullCoefficient (Λ • p) (Λ • p') =
