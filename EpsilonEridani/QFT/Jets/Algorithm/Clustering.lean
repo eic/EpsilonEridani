@@ -253,9 +253,10 @@ structure IsPairTieFree (m : ClusteringMeasure V) (P : Multiset V) : Prop where
   pairDist_ne_beamDist : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → ∀ c ∈ P,
     m.pairDist a b ≠ m.beamDist c
 
-/-- When no pair distance is tied, a merge of `a` with `b` and a beam step on a member `c` do not
-both apply: the beam condition of `c` on the pair `a`, `b` contradicts the merge conditions. -/
-theorem IsPairTieFree.not_merge_and_beam {a b c : V} {rest : Multiset V}
+/-- When no pair distance is tied and the pair `a`, `b` meets the merge conditions, the beam
+condition of a member `c` fails on that pair, so a merge of `a` with `b` and a beam step on `c` do
+not both apply. -/
+theorem IsPairTieFree.not_beamDist_le_pairDist_or_le_pairDist {a b c : V} {rest : Multiset V}
     (hP : IsPairTieFree m (a ::ₘ b ::ₘ rest))
     (hb : ∀ e ∈ a ::ₘ b ::ₘ rest, m.pairDist a b ≤ m.beamDist e)
     (hc : (m.pairDist a b : WithTop ℝ) < yCut) (hcP : c ∈ a ::ₘ b ::ₘ rest) :
@@ -263,6 +264,21 @@ theorem IsPairTieFree.not_merge_and_beam {a b c : V} {rest : Multiset V}
   rintro (h | h)
   · exact hP.pairDist_ne_beamDist a b rest rfl c hcP (le_antisymm (hb c hcP) h)
   · exact absurd hc (not_lt.2 h)
+
+/-- Beam steps on two pseudojets of equal smallest beam distance commute: if `a` meets the beam
+conditions in `a ::ₘ c ::ₘ rest` and `c` has the beam distance of `a`, then once `a` is completed,
+`c` meets them in `c ::ₘ rest`. -/
+theorem ClusterStep.beam_of_beamDist_eq {a c : V} {rest : Multiset V} (jets : Multiset V)
+    (hbeam : ∀ e ∈ a ::ₘ c ::ₘ rest, m.beamDist a ≤ m.beamDist e)
+    (hpair : ∀ (e f : V) (rest' : Multiset V), e ::ₘ f ::ₘ rest' = a ::ₘ c ::ₘ rest →
+      m.beamDist a ≤ m.pairDist e f ∨ yCut ≤ (m.pairDist e f : WithTop ℝ))
+    (hac : m.beamDist a = m.beamDist c) :
+    ClusterStep m R yCut ⟨c ::ₘ rest, jets⟩ ⟨rest, c ::ₘ jets⟩ := by
+  rw [hac] at hbeam hpair
+  refine .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
+    fun e f r he => hpair e f (a ::ₘ r) ?_
+  rw [← he]
+  simp only [Multiset.cons_swap a]
 
 /-- The local confluence of the clustering when no pair distance is tied: two steps from a state
 whose pair distances are not tied either agree, or are beam steps on two pseudojets of equal
@@ -289,7 +305,7 @@ theorem ClusterStep.eq_or_join_of_isPairTieFree (hP : IsPairTieFree m s.pseudoje
       simp only [ClusterState.mk.injEq] at hs hP
       obtain ⟨hs, rfl⟩ := hs
       have hcP : c ∈ a ::ₘ b ::ₘ rest := hs ▸ Multiset.mem_cons_self c rest'
-      exact absurd (hp' a b rest hs) ((hs ▸ hP).not_merge_and_beam hb hc hcP)
+      exact absurd (hp' a b rest hs) ((hs ▸ hP).not_beamDist_le_pairDist_or_le_pairDist hb hc hcP)
   | beam a rest jets hb hp =>
     generalize hs : (⟨a ::ₘ rest, jets⟩ : ClusterState V) = s' at h₂ hP
     cases h₂ with
@@ -297,7 +313,7 @@ theorem ClusterStep.eq_or_join_of_isPairTieFree (hP : IsPairTieFree m s.pseudoje
       simp only [ClusterState.mk.injEq] at hs hP
       obtain ⟨hs, rfl⟩ := hs
       have haP : a ∈ c ::ₘ d ::ₘ rest' := hs ▸ Multiset.mem_cons_self a rest
-      exact absurd (hp c d rest' hs.symm) (hP.not_merge_and_beam hb' hc' haP)
+      exact absurd (hp c d rest' hs.symm) (hP.not_beamDist_le_pairDist_or_le_pairDist hb' hc' haP)
     | beam c rest' jets' hb' hp' =>
       simp only [ClusterState.mk.injEq] at hs hP
       obtain ⟨hs, rfl⟩ := hs
@@ -306,19 +322,9 @@ theorem ClusterStep.eq_or_join_of_isPairTieFree (hP : IsPairTieFree m s.pseudoje
           (hb' a (hs ▸ Multiset.mem_cons_self a rest))
       rcases Multiset.cons_eq_cons.1 hs with ⟨rfl, rfl⟩ | ⟨hne, r, rfl, rfl⟩
       · exact .inl rfl
-      right
-      refine ⟨⟨r, c ::ₘ a ::ₘ jets⟩, .beam c r _ (fun e he => hb' e ?_) ?_, ?_⟩
-      · simp only [Multiset.mem_cons] at he ⊢
-        tauto
-      · intro e f r'' he
-        rw [← hac]
-        exact hp e f (a ::ₘ r'') (by rw [← he]; simp only [Multiset.cons_swap a])
-      · rw [Multiset.cons_swap c a]
-        refine .beam a r _ (fun e he => hb e ?_) fun e f r'' he => ?_
-        · simp only [Multiset.mem_cons] at he ⊢
-          tauto
-        rw [hac]
-        exact hp' e f (c ::ₘ r'') (by rw [← he]; simp only [Multiset.cons_swap c])
+      refine .inr ⟨⟨r, c ::ₘ a ::ₘ jets⟩, .beam_of_beamDist_eq _ hb hp hac, ?_⟩
+      rw [Multiset.cons_swap c a]
+      exact .beam_of_beamDist_eq _ hb' hp' hac.symm
 
 /-- Uniqueness of the output: if no pair distance is tied at any state a history from `s` passes
 through, then any two histories from `s` that leave no pseudojet end in the same state. -/
@@ -347,7 +353,7 @@ theorem eq_of_reflTransGen_clusterStep_of_isPairTieFree
 
 /-- The clustering measure on momenta in `ℝ` with pair distance `|a - b|` and the constant beam
 distance `d`. -/
-@[expose] def ClusteringMeasure.absSub (d : ℝ) : ClusteringMeasure ℝ where
+def ClusteringMeasure.absSub (d : ℝ) : ClusteringMeasure ℝ where
   pairDist a b := |a - b|
   beamDist _ := d
   pairDist_comm := abs_sub_comm
@@ -356,11 +362,11 @@ distance `d`. -/
 @[simp]
 theorem ClusteringMeasure.absSub_pairDist (d a b : ℝ) :
     (ClusteringMeasure.absSub d).pairDist a b = |a - b| :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem ClusteringMeasure.absSub_beamDist (d a : ℝ) : (ClusteringMeasure.absSub d).beamDist a = d :=
-  rfl
+  (rfl)
 
 /-- Two members at distinct positions of a multiset `X ⊆ {0, 1, 2, 3}` without repetitions are at
 pair distance at least `1`. -/
