@@ -10,8 +10,8 @@ public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
-import EpsilonEridani.Mathematics.Distribution.TestFunction
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import EpsilonEridani.Mathematics.Analysis.Distribution.TestFunctionExtensions
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 
@@ -104,6 +104,11 @@ converges.
   298.
 * R. K. Ellis, W. J. Stirling and B. R. Webber, *QCD and Collider Physics*, Cambridge University
   Press (1996), §4.3.
+* The test functions `𝓓((0, ∞), ℝ)` are the bundled test functions of
+  `Mathlib.Analysis.Distribution.TestFunction` (Luigi Massacci, Anatole Dedecker), and the
+  uniqueness argument is driven by its fundamental lemma of the calculus of variations,
+  `IsOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero` of
+  `Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff` (Sébastien Gouëzel).
 -/
 
 public section
@@ -267,8 +272,9 @@ theorem pairing_eq_integral_of_apply_one_eq_zero (P : KernelForm) {φ : ℝ → 
     (hrφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
     (hφ₁ : IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
     P.pairing φ = ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) * φ z := by
-  rw [pairing_def, plusOneMinus_def, plusFunctional_eq_integral_of_apply_one_eq_zero _ h1, h1,
-    mul_zero, add_zero, ← intervalIntegral.integral_const_mul,
+  simp only [pairing_def, plusOneMinus_def, plusFunctional_def, h1, sub_zero, mul_zero,
+    add_zero]
+  rw [← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_add hrφ (hφ₁.const_mul _)]
   congr 1 with z
   ring
@@ -410,19 +416,14 @@ theorem deltaCoeff_eq_of_forall_pairing_eq {P Q : KernelForm}
     (hP : LocallyIntegrableOn P.regular (Ioc 0 1)) (hQ : LocallyIntegrableOn Q.regular (Ioc 0 1))
     (h : ∀ φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ), P.pairing φ = Q.pairing φ) :
     P.deltaCoeff = Q.deltaCoeff := by
-  -- Test against a bump equal to `1` at `z = 1` and supported in `[1/2, 3/2]`.
-  let b : ContDiffBump (1 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
-  let ψ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ) :=
-    ⟨b, b.contDiff, b.hasCompactSupport, by
-      rw [b.tsupport_eq]
-      intro z hz
-      have hb : b.rOut = 1 / 2 := rfl
-      rw [Metric.mem_closedBall, Real.dist_eq, abs_le, hb] at hz
-      rw [Opens.coe_mk, mem_Ioi]
-      linarith [hz.1]⟩
+  -- Test against a test function equal to `1` at `z = 1`, compactly supported in `(0, ∞)`.
+  obtain ⟨g, hgsub, hgcomp, hgdiff, -, hg1⟩ :=
+    exists_contDiff_tsupport_subset (s := Ioi (0 : ℝ)) (x := (1 : ℝ)) (n := ⊤)
+      (isOpen_Ioi.mem_nhds one_pos)
+  let ψ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ) := ⟨g, hgdiff, hgcomp, hgsub⟩
   have hb1 : ψ 1 = 1 := by
     rw [TestFunction.coe_mk]
-    exact b.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num))
+    exact hg1
   have hpair := h ψ
   rw [pairing_congr_ae_left (Q := ⟨Q.regular, Q.plusCoeff, P.deltaCoeff⟩)
     (regular_ae_eq_of_forall_pairing_eq (Q := Q) hP hQ h)

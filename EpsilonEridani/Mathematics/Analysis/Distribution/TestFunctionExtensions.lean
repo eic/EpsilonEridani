@@ -5,17 +5,18 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.HalfLine
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import EpsilonEridani.Mathematics.HalfLine
 
 /-!
 # Pairing test functions with locally integrable functions on an interval
 
 A function locally integrable on a half-open interval `(a, b]` need not be integrable near `a`,
-but a test function supported in `(a, ∞)` vanishes near `a`. This file records that the product
-is then integrable on `[a, b]`, which is what lets such a function be paired with test functions
-by an interval integral.
+but a test function supported in `(a, ∞)` vanishes near `a`. This file extends the bundled test
+functions `𝓓^{n}((a, ∞), ℝ)` of `Mathlib.Analysis.Distribution.TestFunction` with the fact that
+the product is then integrable on `[a, b]`, which is what lets such a function be paired with
+test functions by an interval integral.
 
 ## Main results
 

@@ -61,8 +61,6 @@ object.
   `z [1 / (1 - z)]₊ = [1 / (1 - z)]₊ - 1`.
 * `EpsilonEridani.plusFunctional_eq_sub_of_intervalIntegrable`: for an integrable kernel,
   `⟨[K]₊, φ⟩ = ∫₀¹ K z φ z dz - φ 1 ∫₀¹ K z dz`.
-* `EpsilonEridani.plusFunctional_eq_integral_of_apply_one_eq_zero`: for a test function vanishing
-  at `1`, `⟨[K]₊, φ⟩ = ∫₀¹ K z φ z dz`.
 * `EpsilonEridani.plusOneMinus_pow`: the moments of the plus distribution are harmonic numbers,
   `⟨[1 / (1 - z)]₊, z ^ n⟩ = -H_n`.
 * `EpsilonEridani.plusOneMinus_one_sub_pow_succ`: its shifted monomial moments are
@@ -300,12 +298,6 @@ theorem plusFunctional_finsetSum_right {ι : Type*} {s : Finset ι} {K : ℝ →
     plusFunctional K (fun z => ∑ i ∈ s, φ i z) = ∑ i ∈ s, plusFunctional K (φ i) := by
   simp only [plusFunctional_def, ← Finset.sum_sub_distrib, Finset.mul_sum]
   exact intervalIntegral.integral_finsetSum hφ
-
-/-- A plus functional acts on a test function vanishing at `z = 1` as the plain integral
-`∫₀¹ K z * φ z dz`: there is nothing to subtract. -/
-theorem plusFunctional_eq_integral_of_apply_one_eq_zero (K : ℝ → ℝ) {φ : ℝ → ℝ} (h1 : φ 1 = 0) :
-    plusFunctional K φ = ∫ z in (0 : ℝ)..1, K z * φ z := by
-  simp only [plusFunctional_def, h1, sub_zero]
 
 /-- **The plus functional of an integrable kernel splits.** If `K` and `K φ` are integrable on
 `[0, 1]`, the subtraction at `z = 1` can be carried out term by term:
