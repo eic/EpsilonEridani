@@ -142,8 +142,8 @@ theorem transportObservable_energy_sum (F : Frame g) (e : g.IsometryEquiv h) :
     transportObservable e.toLinearEquiv (fun s => F.energy s.sum) =
       fun s => (F.map e.toIsometry).energy s.sum := by
   ext s
-  rw [transportObservable_apply, ← map_multiset_sum, energy_map_apply,
-    e.coe_symm_toLinearEquiv]
+  have hinv : ⇑e.toLinearEquiv.symm = e.symm := e.symm.coe_toLinearEquiv
+  rw [transportObservable_apply, ← map_multiset_sum, energy_map_apply, hinv]
 
 /-- If the metric is right-separating (`g.SeparatingRight`), transporting the frame leaves
 its energy functional unchanged exactly when the isometry fixes the reference vector. -/
