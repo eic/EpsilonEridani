@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
+import EpsilonEridani.Mathematics.MeasureTheory.Group.ProdExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
@@ -62,6 +63,8 @@ helicities gives the correlator as a matrix in the helicity indices,
   exchanging the hadrons is `GTMD.Kinematics.reverse`.
 * `GTMD.quarkCorrelator_gaugeLink_smul`, `GTMD.quarkCorrelatorMatrix_gaugeLink_smul`: the
   correlator and its helicity matrix are gauge invariant along every link path.
+* `GTMD.quarkCorrelator_endLift`, `GTMD.quarkCorrelatorMatrix_endLift`: acting by a spin
+  endomorphism `S` on both fields turns the insertion `A` into `S† A S`.
 * `GTMD.quarkCorrelator_ofMomenta`: at the kinematics `GTMD.Kinematics.ofMomenta p p' k` with no
   transverse average momentum, the correlator is evaluated at `k⁺ / P⁺` and the transverse part of
   `k`.
@@ -139,13 +142,13 @@ theorem quarkLinkBilocal_endLift (S : Module.End ℂ Dirac) (n : Lorentz.Vector)
 @[simp]
 theorem quarkLinkBilocal_straight (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
     quarkLinkBilocal W ρ ψ A f .straight n Λ a b v u = GPD.quarkBilocal W ρ ψ A f a b v u := by
-  simp [quarkLinkBilocal_def, GPD.quarkBilocal_eq_quarkBilocalOfLink]
+  simp [quarkLinkBilocal_def, GPD.quarkBilocal_def]
 
 /-- **At separation along the legs every link path gives the straight-link bilocal.** -/
 theorem quarkLinkBilocal_of_sub_mem_span_singleton {n a b : Lorentz.Vector} (h : b - a ∈ ℝ ∙ n)
     (Λ : ℝ) (v u : H) :
     quarkLinkBilocal W ρ ψ A f L n Λ a b v u = GPD.quarkBilocal W ρ ψ A f a b v u := by
-  rw [quarkLinkBilocal_def, GPD.quarkBilocal_eq_quarkBilocalOfLink,
+  rw [quarkLinkBilocal_def, GPD.quarkBilocal_def,
     TMD.LinkPath.pathLink_cutoffPath_of_sub_mem_span_singleton W L h]
 
 /-- Conjugation exchanges the states and the field points, keeps the link path, and takes the
@@ -231,27 +234,28 @@ theorem quarkLightFrontProfile_mk_zero {M : ℝ} (hp : ⟪p, p⟫ₘ = M ^ 2) (h
   have hP : plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0 := by
     rw [plusComponent_smul, plusComponent_add]
     positivity
-  have hpt (c : ℝ) : ofLightFront 0 c 0 = c • ofLightFront 0 1 0 := by
-    simpa using ofLightFront_smul c 0 1 0
   have hmem : ofLightFront 0 (s / 2) ((2 : ℝ)⁻¹ • (0 : Transverse)) -
       ofLightFront 0 (-(s / 2)) (-((2 : ℝ)⁻¹ • (0 : Transverse))) ∈ ℝ ∙ ofLightFront 0 1 0 := by
-    simp only [_root_.smul_zero, neg_zero, hpt (s / 2), hpt (-(s / 2))]
-    exact Submodule.sub_mem _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-      (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
+    refine Submodule.mem_span_singleton.2 ⟨s, ?_⟩
+    simp only [_root_.smul_zero, neg_zero, ofLightFront_zero_eq_smul (s / 2),
+      ofLightFront_zero_eq_smul (-(s / 2))]
+    module
   rw [quarkLightFrontProfile_def, quarkLinkBilocal_of_sub_mem_span_singleton W ρ ψ A f L hmem,
     GPD.quarkLightConeProfile_def,
     GPD.OffForwardKinematics.normalizedLightConeDirection_ofLightFrontMomenta]
-  simp only [_root_.smul_zero, neg_zero, MomentumEigenstate.val_cast, smul_smul, hpt (s / 2),
-    hpt (-(s / 2))]
+  simp only [_root_.smul_zero, neg_zero, MomentumEigenstate.val_cast, smul_smul,
+    ofLightFront_zero_eq_smul (s / 2), ofLightFront_zero_eq_smul (-(s / 2))]
   generalize plusComponent ((2⁻¹ : ℝ) • (p + p')) = P at hP ⊢
   congr 2 <;> field_simp
 
 /-! ### The correlator -/
 
-/-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is invariant under the reflection
-`z ↦ -z`, which exchanges the two field points. -/
-instance : (volume : Measure (ℝ × Transverse)).IsNegInvariant :=
-  Measure.IsAddHaarMeasure.isNegInvariant_of_regular ((volume : Measure ℝ).prod volume)
+/-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is invariant under `z ↦ -z`, as the
+product of negation-invariant measures (`MeasureTheory.Measure.prod.instIsNegInvariant`). The
+instance is local and spelled out because instance search exhausts its budget on this product
+before it reaches the general instance. -/
+local instance : (volume : Measure (ℝ × Transverse)).IsNegInvariant :=
+  Measure.prod.instIsNegInvariant _ _
 
 /-- Rescaling the spin insertion preserves integrability of the profile. -/
 theorem integrable_quarkLightFrontProfile_smul_spin
@@ -280,6 +284,16 @@ theorem integrable_quarkLightFrontProfile_gaugeLink_smul
   convert h using 1
   funext z
   exact quarkLightFrontProfile_gaugeLink_smul W ρ ψ A f L Λ v u Ω z
+
+/-- Acting by the same spin endomorphism `S` on both fields preserves integrability of the profile
+with the congruent insertion `S† A S`. -/
+theorem integrable_quarkLightFrontProfile_endLift (S : Module.End ℂ Dirac)
+    (h : Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u)) :
+    Integrable (quarkLightFrontProfile W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z))
+      A f L Λ v u) := by
+  convert h using 1
+  funext z
+  exact quarkLightFrontProfile_endLift W ρ ψ A f L Λ v u S z
 
 variable (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u))
 
@@ -363,6 +377,16 @@ theorem quarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : ℝ) (kT
       quarkCorrelator W ρ ψ A f L Λ v u h x kT := by
   simp [quarkCorrelator_def]
 
+/-- Acting by the same spin endomorphism `S` on both fields transforms the insertion of the
+correlator by congruence. -/
+theorem quarkCorrelator_endLift (S : Module.End ℂ Dirac)
+    (hS : Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u)) (x : ℝ)
+    (kT : Transverse) :
+    quarkCorrelator W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u
+        (integrable_quarkLightFrontProfile_endLift W ρ ψ A f L Λ v u S hS) x kT =
+      quarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u hS x kT := by
+  simp only [quarkCorrelator_def, quarkLightFrontProfile_endLift]
+
 /-! ### The helicity matrix -/
 
 variable {ι κ : Type*}
@@ -439,6 +463,19 @@ theorem quarkCorrelatorMatrix_vectorSpinInsertion_swap (w : Lorentz.Vector)
   simpa only [quarkCorrelatorMatrix_apply, Matrix.conjTranspose_apply, Complex.star_def,
     chiralAdjoint_vectorSpinInsertion] using
     quarkCorrelator_swap W ρ ψ (vectorSpinInsertion w) f L Λ (v i) (u j) (h i j) x kT
+
+/-- Acting by the same spin endomorphism `S` on both fields transforms the insertion of the
+helicity matrix by congruence. -/
+theorem quarkCorrelatorMatrix_endLift (S : Module.End ℂ Dirac) (v : ι → MomentumEigenstate T p')
+    (u : κ → MomentumEigenstate T p)
+    (h : ∀ i j,
+      Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint S * (A * S)) f L Λ (v i) (u j)))
+    (x : ℝ) (kT : Transverse) :
+    quarkCorrelatorMatrix W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u
+        (fun i j => integrable_quarkLightFrontProfile_endLift W ρ ψ A f L Λ _ _ S (h i j)) x kT =
+      quarkCorrelatorMatrix W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u h x kT := by
+  ext i j
+  exact quarkCorrelator_endLift W ρ ψ A f L Λ (v i) (u j) S (h i j) x kT
 
 /-- Simultaneous gauge transformation of the link and of the quark fields preserves the helicity
 matrix. -/

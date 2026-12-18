@@ -143,13 +143,8 @@ def quarkBilocal (a b : Lorentz.Vector) (v u : H) : ℂ :=
   quarkBilocalOfLink ρ ψ A f (W a b) a b v u
 
 /-- The straight-link bilocal is the bilocal with the link element `W a b`. -/
-theorem quarkBilocal_eq_quarkBilocalOfLink (a b : Lorentz.Vector) (v u : H) :
-    quarkBilocal W ρ ψ A f a b v u = quarkBilocalOfLink ρ ψ A f (W a b) a b v u := (rfl)
-
 theorem quarkBilocal_def (a b : Lorentz.Vector) (v u : H) :
-    quarkBilocal W ρ ψ A f a b v u =
-      ∑ i, ⟪ψ f a v (chiralBasis.coord i),
-        ρ (W a b) (QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i))⟫_ℂ := (rfl)
+    quarkBilocal W ρ ψ A f a b v u = quarkBilocalOfLink ρ ψ A f (W a b) a b v u := (rfl)
 
 /-- The bilocal expanded in chiral spin components. -/
 theorem quarkBilocal_eq_sum (a b : Lorentz.Vector) (v u : H) :
@@ -169,12 +164,12 @@ theorem quarkBilocal_of_link_eq_one {a b : Lorentz.Vector} (h : W a b = 1) (v u 
     quarkBilocal W ρ ψ A f a b v u =
       ∑ i, ⟪ψ f a v (chiralBasis.coord i),
         QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i)⟫_ℂ := by
-  rw [quarkBilocal_eq_quarkBilocalOfLink, h, quarkBilocalOfLink_one]
+  rw [quarkBilocal_def, h, quarkBilocalOfLink_one]
 
 /-- Conjugation exchanges the states and endpoints and takes the adjoint of the spin insertion. -/
 theorem quarkBilocal_swap (a b : Lorentz.Vector) (v u : H) :
     quarkBilocal W ρ ψ (chiralAdjoint A) f b a u v = conj (quarkBilocal W ρ ψ A f a b v u) := by
-  rw [quarkBilocal_eq_quarkBilocalOfLink, W.apply_swap_eq_inv a b]
+  rw [quarkBilocal_def, W.apply_swap_eq_inv a b]
   exact quarkBilocalOfLink_swap ρ ψ A f (W a b) a b v u
 
 /-- Acting by the same spin endomorphism on both fields transforms the insertion by congruence. -/
@@ -189,7 +184,7 @@ theorem quarkBilocal_gaugeLink_smul (Ω : Lorentz.Vector → G) (a b : Lorentz.V
     quarkBilocal (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f a b v u = quarkBilocal W ρ ψ A f a b v u := by
-  rw [quarkBilocal_eq_quarkBilocalOfLink, TMD.GaugeLink.smul_apply]
+  rw [quarkBilocal_def, TMD.GaugeLink.smul_apply]
   exact quarkBilocalOfLink_mul_mul_inv ρ ψ A f Ω (W a b) a b v u
 
 variable {M : ℝ} {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
@@ -208,11 +203,11 @@ theorem quarkBilocal_translate {p p' : Lorentz.Vector}
   have heq : quarkBilocal W ρ ψ A f (a + c) (b + c)
       (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
       quarkBilocal W ρ ψ A f a b v.val u.val := by
-    simp only [quarkBilocal_def, hlink, hbra, hket]
+    simp only [quarkBilocal_def, quarkBilocalOfLink_def, hlink, hbra, hket]
   rw [v.property c, u.property c] at heq
   rw [← heq]
-  simp only [quarkBilocal_def, map_smul, LinearMap.smul_apply, inner_smul_left, inner_smul_right,
-    Finset.mul_sum, mul_assoc, mul_left_comm]
+  simp only [quarkBilocal_def, quarkBilocalOfLink_def, map_smul, LinearMap.smul_apply,
+    inner_smul_left, inner_smul_right, Finset.mul_sum, mul_assoc, mul_left_comm]
 
 variable (K : OffForwardKinematics 3 M)
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)
@@ -623,7 +618,7 @@ theorem quarkLightConeProfile_factorsThrough_skewness_tMom :
   simp only [quarkLightConeProfile_def]
   rw [← hn, ← map_smul, ← map_smul, ← hv, ← hu, hspin]
   symm
-  simpa only [quarkBilocal_def, hlink, hfield, LinearMap.comp_apply] using
+  simpa only [quarkBilocal_def, quarkBilocalOfLink_def, hlink, hfield, LinearMap.comp_apply] using
     quarkBilocal_endLift W ρ ψ (spin K₂) f S.toLinearMap
       (-(s / 2) • K₁.normalizedLightConeDirection) ((s / 2) • K₁.normalizedLightConeDirection)
       (outgoing K₁.pPrime).val (incoming K₁.p).val

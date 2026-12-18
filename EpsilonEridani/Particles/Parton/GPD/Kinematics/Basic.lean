@@ -511,9 +511,7 @@ lemma minkowskiProduct_n_ofLightFrontMomenta (q : Lorentz.Vector 3) :
 lemma normalizedLightConeDirection_ofLightFrontMomenta :
     (ofLightFrontMomenta hp hp' hpos hpos').normalizedLightConeDirection =
       (plusComponent ((2⁻¹ : ℝ) • (p + p')))⁻¹ • ofLightFront 0 1 0 := by
-  rw [normalizedLightConeDirection_def, minkowskiProduct_n_ofLightFrontMomenta,
-    OnShellPair.avgMomentum_def, n_ofLightFrontMomenta, p_ofLightFrontMomenta,
-    pPrime_ofLightFrontMomenta]
+  simp [normalizedLightConeDirection_def, OnShellPair.avgMomentum_def, n_ofLightFrontMomenta]
 
 end
 
