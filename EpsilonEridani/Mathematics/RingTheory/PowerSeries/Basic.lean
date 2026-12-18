@@ -8,16 +8,22 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 
 /-!
-# Coefficients of a product with a power series divisible by a power of `X`
+# Coefficients of products of power series
 
 When `g` is divisible by `X ^ k`, its coefficients of `X⁰, …, X^{k-1}` vanish, so the Cauchy
 product formula for the coefficient of `X ^ (n + k)` in `f * g` only involves the coefficients
 of `g` from `X ^ k` on.
 
+The constant coefficient of a unit power series and that of its inverse multiply to one, the
+form in which the constant term of a unit enters coefficient comparisons.
+
 ## Main statements
 
 * `PowerSeries.coeff_mul_of_X_pow_dvd`:
   `[X^{n+k}] (f * g) = ∑_{i+j=n} [X^i] f [X^{j+k}] g` when `X ^ k ∣ g`.
+* `PowerSeries.constantCoeff_mul_constantCoeff_inv`,
+  `PowerSeries.constantCoeff_inv_mul_constantCoeff`: `ζ(0) ζ⁻¹(0) = ζ⁻¹(0) ζ(0) = 1` for a
+  unit `ζ`.
 -/
 
 @[expose] public section
@@ -34,5 +40,16 @@ theorem coeff_mul_of_X_pow_dvd {k : ℕ} {g : R⟦X⟧} (hg : X ^ k ∣ g) (f : 
   obtain ⟨γ, rfl⟩ := hg
   rw [← mul_assoc, (commute_X_pow f k).eq, mul_assoc, coeff_X_pow_mul, coeff_mul]
   simp only [coeff_X_pow_mul]
+
+/-- The constant coefficients of a unit power series and of its inverse multiply to one. -/
+theorem constantCoeff_mul_constantCoeff_inv (ζ : R⟦X⟧ˣ) :
+    constantCoeff (ζ : R⟦X⟧) * constantCoeff (↑ζ⁻¹ : R⟦X⟧) = 1 := by
+  rw [← map_mul, Units.mul_inv, map_one]
+
+/-- The constant coefficients of the inverse of a unit power series and of the unit multiply to
+one. -/
+theorem constantCoeff_inv_mul_constantCoeff (ζ : R⟦X⟧ˣ) :
+    constantCoeff (↑ζ⁻¹ : R⟦X⟧) * constantCoeff (ζ : R⟦X⟧) = 1 := by
+  rw [← map_mul, Units.inv_mul, map_one]
 
 end PowerSeries

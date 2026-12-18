@@ -174,6 +174,18 @@ lemma subst_toPowerSeries_inv_right (F : SubstGroup R) :
     F.toPowerSeries.subst F⁻¹.toPowerSeries = X :=
   subst_substInvOfIsUnit_right _ F.constantCoeff_toPowerSeries _
 
+/-- Substituting `F⁻¹` and then `F` into a power series gives it back: `f(F⁻¹(F(X))) = f(X)`. -/
+@[simp]
+lemma subst_subst_inv (F : SubstGroup R) (f : R⟦X⟧) :
+    subst F.toPowerSeries (f.subst F⁻¹.toPowerSeries) = f := by
+  rw [subst_comp_subst_apply F⁻¹.hasSubst F.hasSubst, subst_toPowerSeries_inv_left, X_subst]
+
+/-- Substituting `F` and then `F⁻¹` into a power series gives it back: `f(F(F⁻¹(X))) = f(X)`. -/
+@[simp]
+lemma subst_inv_subst (F : SubstGroup R) (f : R⟦X⟧) :
+    subst F⁻¹.toPowerSeries (f.subst F.toPowerSeries) = f := by
+  rw [subst_comp_subst_apply F.hasSubst F⁻¹.hasSubst, subst_toPowerSeries_inv_right, X_subst]
+
 /-- The power series without constant term and with invertible linear coefficient form a group
 under substitution. -/
 instance : Group (SubstGroup R) where

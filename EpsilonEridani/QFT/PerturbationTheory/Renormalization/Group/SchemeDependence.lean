@@ -51,15 +51,20 @@ the transformation law of the first three coefficients of the beta function in
 
 * `transformAnomalousDimension_eq_iff`: `transformAnomalousDimension F ζ β γ` is the unique `γ'`
   with `γ'(F(a)) ζ(a) = γ(a) ζ(a) + β(a) ζ'(a)`.
+* `transformAnomalousDimension_one_left`, `transformAnomalousDimension_one_right`: an unchanged
+  coupling or an unchanged quantity.
+* `transformAnomalousDimension_mul`: successive finite renormalisations compose, and
+  `transformAnomalousDimension_inv_transformAnomalousDimension` undoes one.
 * `coeff_zero_transformAnomalousDimension`, `X_pow_dvd_transformAnomalousDimension`: the constant
   term is unchanged, so an anomalous dimension without constant term stays one.
 * `coeff_one_transformAnomalousDimension`, `coeff_two_transformAnomalousDimension`: the
   transformation of `γ₀` and `γ₁` under any finite renormalisation.
 * `coeff_one_transformAnomalousDimension_of_coeff_one_eq_one`: `γ₀` is invariant under a change of
   scheme.
-* `coeff_two_transformAnomalousDimension_of_coeff_one_eq_one`: `γ₁' = γ₁ - c₁ γ₀ - β₀ z₁`.
-* `forall_coeff_two_transformAnomalousDimension_eq_iff`: `γ₁` is invariant under every change of
-  scheme exactly when `γ₀ = β₀ = 0`.
+* `coeff_two_transformAnomalousDimension_of_coeff_one_eq_one_of_constantCoeff_eq_one`:
+  `γ₁' = γ₁ - c₁ γ₀ - β₀ z₁`.
+* `forall_coeff_one_eq_one_constantCoeff_eq_one_coeff_two_transformAnomalousDimension_eq_iff`:
+  `γ₁` is invariant under every change of scheme exactly when `γ₀ = β₀ = 0`.
 * `coeff_transformAnomalousDimension_substGroupRescale`: under a change of normalisation `a' = u a`
   of the coupling the coefficients scale as `[aⁿ] γ' = u⁻ⁿ [aⁿ] γ`.
 
@@ -93,8 +98,7 @@ lemma transformAnomalousDimension_def (F : SubstGroup R) (ζ : R⟦X⟧ˣ) (β �
 theorem subst_transformAnomalousDimension (F : SubstGroup R) (ζ : R⟦X⟧ˣ) (β γ : R⟦X⟧) :
     (transformAnomalousDimension F ζ β γ).subst F.toPowerSeries =
       γ + β * d⁄dX (ζ : R⟦X⟧) * ↑ζ⁻¹ := by
-  rw [transformAnomalousDimension_def, subst_comp_subst_apply F⁻¹.hasSubst F.hasSubst,
-    SubstGroup.subst_toPowerSeries_inv_left, X_subst]
+  rw [transformAnomalousDimension_def, SubstGroup.subst_subst_inv]
 
 /-- `transformAnomalousDimension F ζ β γ` is the unique power series `γ'` with
 `γ'(F(a)) ζ(a) = γ(a) ζ(a) + β(a) ζ'(a)`, the product and chain rules for `d(ζ(a) O)/dt`. -/
@@ -105,8 +109,7 @@ theorem transformAnomalousDimension_eq_iff {F : SubstGroup R} {ζ : R⟦X⟧ˣ} 
     rw [add_mul, mul_assoc γ, Units.mul_inv, mul_one]
   rw [← Units.eq_mul_inv_iff_mul_eq, ← key]
   refine ⟨fun h => h ▸ subst_transformAnomalousDimension F ζ β γ, fun h => ?_⟩
-  rw [transformAnomalousDimension_def, ← h, subst_comp_subst_apply F.hasSubst F⁻¹.hasSubst,
-    SubstGroup.subst_toPowerSeries_inv_right, X_subst]
+  rw [transformAnomalousDimension_def, ← h, SubstGroup.subst_inv_subst]
 
 /-- The defining identity `γ'(F(a)) ζ(a) = γ(a) ζ(a) + β(a) ζ'(a)` of the transformed anomalous
 dimension. -/
@@ -122,11 +125,66 @@ theorem transformAnomalousDimension_one_left (ζ : R⟦X⟧ˣ) (β γ : R⟦X⟧
   rw [← X_subst (transformAnomalousDimension 1 ζ β γ), ← SubstGroup.toPowerSeries_one,
     subst_transformAnomalousDimension]
 
-/-- Leaving the coupling and the quantity unchanged leaves the anomalous dimension unchanged. -/
+/-- Leaving the quantity unchanged, the anomalous dimension as a function of the redefined coupling
+`a' = F(a)` is `γ'(a') = γ(F⁻¹(a'))`, whatever the beta function. -/
 @[simp]
+theorem transformAnomalousDimension_one_right (F : SubstGroup R) (β γ : R⟦X⟧) :
+    transformAnomalousDimension F 1 β γ = γ.subst F⁻¹.toPowerSeries := by
+  simp [transformAnomalousDimension_def]
+
+/-- Leaving the coupling and the quantity unchanged leaves the anomalous dimension unchanged. -/
 theorem transformAnomalousDimension_one_one (β γ : R⟦X⟧) :
     transformAnomalousDimension 1 1 β γ = γ := by
-  simp [transformAnomalousDimension_one_left]
+  simp
+
+/-- Redefining the coupling by `G` and the quantity by `ζ₁`, and then the coupling by `F` and the
+quantity by `ζ₂`, is redefining the coupling by `F * G`, `a ↦ F(G(a))`, and the quantity by
+`ζ₂(G(a)) ζ₁(a)`. -/
+theorem transformAnomalousDimension_mul (F G : SubstGroup R) (ζ₂ ζ₁ : R⟦X⟧ˣ) (β γ : R⟦X⟧) :
+    transformAnomalousDimension (F * G)
+        (Units.map (substAlgHom (R := R) G.hasSubst : R⟦X⟧ →* R⟦X⟧) ζ₂ * ζ₁) β γ =
+      transformAnomalousDimension F ζ₂ (transformBeta G β)
+        (transformAnomalousDimension G ζ₁ β γ) := by
+  have hF := subst_transformAnomalousDimension_mul F ζ₂ (transformBeta G β)
+    (transformAnomalousDimension G ζ₁ β γ)
+  have hG := subst_transformAnomalousDimension_mul G ζ₁ β γ
+  have hFG := congrArg (subst G.toPowerSeries) hF
+  simp only [subst_mul G.hasSubst, subst_add G.hasSubst, subst_transformBeta] at hFG
+  rw [transformAnomalousDimension_eq_iff, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass,
+    coe_substAlgHom, SubstGroup.toPowerSeries_mul, ← subst_comp_subst_apply F.hasSubst G.hasSubst,
+    Derivation.leibniz, smul_eq_mul, smul_eq_mul, derivative_subst G.hasSubst]
+  linear_combination (↑ζ₁ : R⟦X⟧) * hFG + (ζ₂ : R⟦X⟧).subst G.toPowerSeries * hG
+
+/-- Redefining the coupling by `F` and the quantity by `ζ`, and then back by `F⁻¹` and by
+`1 / ζ(F⁻¹(a'))`, recovers the original anomalous dimension. -/
+@[simp]
+theorem transformAnomalousDimension_inv_transformAnomalousDimension (F : SubstGroup R)
+    (ζ : R⟦X⟧ˣ) (β γ : R⟦X⟧) :
+    transformAnomalousDimension F⁻¹
+        (Units.map (substAlgHom (R := R) F⁻¹.hasSubst : R⟦X⟧ →* R⟦X⟧) ζ)⁻¹
+        (transformBeta F β) (transformAnomalousDimension F ζ β γ) = γ := by
+  have hζ : Units.map (substAlgHom (R := R) F.hasSubst : R⟦X⟧ →* R⟦X⟧)
+      (Units.map (substAlgHom (R := R) F⁻¹.hasSubst : R⟦X⟧ →* R⟦X⟧) ζ)⁻¹ * ζ = 1 := by
+    ext1
+    simp [coe_substAlgHom]
+  rw [← transformAnomalousDimension_mul, inv_mul_cancel, hζ, transformAnomalousDimension_one_one]
+
+/-- Redefining the coupling by `F⁻¹` and the quantity by `ζ`, and then back by `F` and by
+`1 / ζ(F(a'))`, recovers the original anomalous dimension. -/
+@[simp]
+theorem transformAnomalousDimension_transformAnomalousDimension_inv (F : SubstGroup R)
+    (ζ : R⟦X⟧ˣ) (β γ : R⟦X⟧) :
+    transformAnomalousDimension F
+        (Units.map (substAlgHom (R := R) F.hasSubst : R⟦X⟧ →* R⟦X⟧) ζ)⁻¹
+        (transformBeta F⁻¹ β) (transformAnomalousDimension F⁻¹ ζ β γ) = γ := by
+  simpa using transformAnomalousDimension_inv_transformAnomalousDimension F⁻¹ ζ β γ
+
+/-- A finite renormalisation determines the original anomalous dimension from the new one. -/
+theorem transformAnomalousDimension_injective (F : SubstGroup R) (ζ : R⟦X⟧ˣ) (β : R⟦X⟧) :
+    Function.Injective (transformAnomalousDimension F ζ β) :=
+  fun γ γ' h => by
+    rw [← transformAnomalousDimension_inv_transformAnomalousDimension F ζ β γ, h,
+      transformAnomalousDimension_inv_transformAnomalousDimension]
 
 /-- A power series divisible by `X ^ n` stays so under a finite renormalisation when the beta
 function is divisible by `X ^ n`. In particular an anomalous dimension without constant term stays
@@ -149,11 +207,6 @@ theorem coeff_zero_transformAnomalousDimension (F : SubstGroup R) (ζ : R⟦X⟧
   rw [transformAnomalousDimension_def, coeff_subst_eq_sum_range F⁻¹.constantCoeff_toPowerSeries]
   rw [coeff_zero_eq_constantCoeff_apply] at hβ
   simp [mul_assoc, hβ]
-
-/-- The constant coefficient of a series and of its inverse multiply to one. -/
-private theorem constantCoeff_mul_constantCoeff_inv (ζ : R⟦X⟧ˣ) :
-    constantCoeff (ζ : R⟦X⟧) * constantCoeff (↑ζ⁻¹ : R⟦X⟧) = 1 := by
-  rw [← map_mul, Units.mul_inv, map_one]
 
 /-- The coefficients of `a` and `a²` of the defining identity
 `γ'(F(a)) ζ(a) = γ(a) ζ(a) + β(a) ζ'(a)`, for `β` without constant or linear term. -/
@@ -251,8 +304,9 @@ theorem coeff_one_transformAnomalousDimension_of_coeff_one_eq_one {F : SubstGrou
 
 /-- The two-loop coefficient of an anomalous dimension under the change of scheme
 `a ↦ a + c₁ a² + ⋯`, `O ↦ (1 + z₁ a + ⋯) O`: `γ₁' = γ₁ - c₁ γ₀ - β₀ z₁`. -/
-theorem coeff_two_transformAnomalousDimension_of_coeff_one_eq_one {F : SubstGroup R}
-    (hF : coeff 1 F.toPowerSeries = 1) {ζ : R⟦X⟧ˣ} (hζ : constantCoeff (ζ : R⟦X⟧) = 1)
+theorem coeff_two_transformAnomalousDimension_of_coeff_one_eq_one_of_constantCoeff_eq_one
+    {F : SubstGroup R} (hF : coeff 1 F.toPowerSeries = 1) {ζ : R⟦X⟧ˣ}
+    (hζ : constantCoeff (ζ : R⟦X⟧) = 1)
     {β γ : R⟦X⟧} (hβ : X ^ 2 ∣ β) :
     coeff 2 (transformAnomalousDimension F ζ β γ) =
       coeff 2 γ - coeff 2 F.toPowerSeries * coeff 1 γ - betaCoeff β 0 * coeff 1 (ζ : R⟦X⟧) := by
@@ -264,19 +318,23 @@ theorem coeff_two_transformAnomalousDimension_of_coeff_one_eq_one {F : SubstGrou
 /-- **`γ₁` is scheme dependent**: the two-loop coefficient of an anomalous dimension is invariant
 under every change of renormalisation scheme exactly when the one-loop coefficients `γ₀` of the
 anomalous dimension and `β₀` of the beta function vanish. -/
-theorem forall_coeff_two_transformAnomalousDimension_eq_iff {β γ : R⟦X⟧} (hβ : X ^ 2 ∣ β) :
+theorem forall_coeff_one_eq_one_constantCoeff_eq_one_coeff_two_transformAnomalousDimension_eq_iff
+    {β γ : R⟦X⟧} (hβ : X ^ 2 ∣ β) :
     (∀ (F : SubstGroup R) (ζ : R⟦X⟧ˣ), coeff 1 F.toPowerSeries = 1 →
         constantCoeff (ζ : R⟦X⟧) = 1 → coeff 2 (transformAnomalousDimension F ζ β γ) = coeff 2 γ) ↔
       coeff 1 γ = 0 ∧ betaCoeff β 0 = 0 := by
   refine ⟨fun h => ⟨?_, ?_⟩, fun ⟨h₀, h₁⟩ F ζ hF hζ => ?_⟩
   · have h₀ := h (cubicSchemeChange 1 0) 1 (by simp) (by simp)
-    rw [coeff_two_transformAnomalousDimension_of_coeff_one_eq_one (by simp) (by simp) hβ] at h₀
+    rw [coeff_two_transformAnomalousDimension_of_coeff_one_eq_one_of_constantCoeff_eq_one (by simp)
+      (by simp) hβ] at h₀
     simpa [coeff_one] using h₀
   · have hX : IsUnit (1 + X : R⟦X⟧) := isUnit_iff_constantCoeff.mpr (by simp)
     have h₁ := h (cubicSchemeChange 0 0) hX.unit (by simp) (by simp)
-    rw [coeff_two_transformAnomalousDimension_of_coeff_one_eq_one (by simp) (by simp) hβ] at h₁
+    rw [coeff_two_transformAnomalousDimension_of_coeff_one_eq_one_of_constantCoeff_eq_one (by simp)
+      (by simp) hβ] at h₁
     simpa [coeff_one, coeff_X] using h₁
-  · rw [coeff_two_transformAnomalousDimension_of_coeff_one_eq_one hF hζ hβ, h₀, h₁]
+  · rw [coeff_two_transformAnomalousDimension_of_coeff_one_eq_one_of_constantCoeff_eq_one hF hζ
+      hβ, h₀, h₁]
     ring
 
 /-! ### Changes of normalisation -/
@@ -285,8 +343,7 @@ theorem forall_coeff_two_transformAnomalousDimension_eq_iff {β γ : R⟦X⟧} (
 anomalous dimension becomes `γ'(a') = γ(a' / u)`. -/
 theorem transformAnomalousDimension_substGroupRescale (u : Rˣ) (β γ : R⟦X⟧) :
     transformAnomalousDimension (SubstGroup.rescale u) 1 β γ = rescale (↑u⁻¹ : R) γ := by
-  rw [transformAnomalousDimension_def, ← map_inv, SubstGroup.subst_toPowerSeries_rescale]
-  simp
+  rw [transformAnomalousDimension_one_right, ← map_inv, SubstGroup.subst_toPowerSeries_rescale]
 
 /-- Under the change of normalisation `a' = u a` of the coupling the coefficients of an anomalous
 dimension scale as `[aⁿ] γ' = u⁻ⁿ [aⁿ] γ`; for `a = α_s/(4π)` and `a' = α_s/(2π)`, `u = 2`. -/
