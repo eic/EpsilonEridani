@@ -286,7 +286,8 @@ theorem mk_le_mk {a b c a' b' c' : ℝ} :
 instance : Lattice Scaling :=
   Function.Injective.lattice (fun s : Scaling => (s.plus, s.minus, s.transverse))
     (fun s t h => by simp only [Prod.mk.injEq] at h; exact Scaling.ext h.1 h.2.1 h.2.2)
-    .rfl .rfl (fun _ _ => rfl) (fun _ _ => rfl)
+    .rfl (lt_iff_le_not_ge.trans (and_congr .rfl (not_congr .rfl))) (fun _ _ => rfl)
+    (fun _ _ => rfl)
 
 end Scaling
 

@@ -87,7 +87,7 @@ theorem IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt (c : ℝ) {a b
   (isBigO_refl (fun _ => c) _).mul_isLittleO (rpow_rpow_nhdsGT_zero_of_lt h)
 
 /-- `x ^ b = O(x ^ a)` as `x → 0⁺` exactly when `a ≤ b`: a power is bounded near `0⁺` by the
-powers with smaller exponents and by no others. -/
+powers with exponents at most its own, and by no others. -/
 theorem isBigO_rpow_rpow_nhdsGT_zero_iff {a b : ℝ} :
     (· ^ b : ℝ → ℝ) =O[𝓝[>] 0] (· ^ a) ↔ a ≤ b := by
   refine ⟨fun h => le_of_not_gt fun hba => ?_, IsBigO.rpow_rpow_nhdsGT_zero_of_le⟩
