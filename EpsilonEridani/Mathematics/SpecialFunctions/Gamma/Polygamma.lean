@@ -51,7 +51,7 @@ facts that turn them into the meromorphic continuation of the harmonic sums
 * NIST Digital Library of Mathematical Functions, §5.15, https://dlmf.nist.gov/5.15.
 -/
 
-@[expose] public section
+public section
 
 open Complex Filter Topology
 open scoped Nat Real

@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gamma.Polygamma
+import EpsilonEridani.Mathematics.Algebra.Field.Basic
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Algebra.Ring.Parity
 
@@ -64,7 +65,7 @@ functions of a complex moment variable, as the inversion contour of the Mellin t
   Phys. Rev. D 60 (1999) 014018, arXiv:hep-ph/9810241.
 -/
 
-@[expose] public section
+public section
 
 open Complex Filter Topology
 open scoped Nat Real
@@ -96,14 +97,6 @@ theorem complexSingleHarmonicSum_succ (m : ℕ) (s : ℂ) :
       (-1) ^ m / (m ! : ℂ) * (polygamma m (s + 1) - polygamma m 1) :=
   (rfl)
 
-/-- The prefactor `(-1)^m / m!` of the continuation inverts the factor `(-1)^m m!` of the
-polygamma recurrence. -/
-private theorem neg_one_pow_div_factorial_mul (m : ℕ) :
-    (-1 : ℂ) ^ m / (m ! : ℂ) * ((-1) ^ m * m !) = 1 := by
-  have hm : (m ! : ℂ) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
-  rw [div_mul_eq_mul_div, div_eq_one_iff_eq hm]
-  linear_combination (m ! : ℂ) * TauCeti.neg_one_pow_mul_neg_one_pow_mul (α := ℂ) m 1
-
 /-- At weight one the continuation is the continuation `ψ(s + 1) + γ` of the first harmonic sum. -/
 @[simp]
 theorem complexSingleHarmonicSum_one : complexSingleHarmonicSum 1 = complexHarmonic := by
@@ -117,7 +110,9 @@ theorem complexSingleHarmonicSum_natCast (a : ℕ) (n : ℕ) :
   obtain _ | m := a
   · simp [harmonicSum_eq_zero_of_zero_mem]
   rw [complexSingleHarmonicSum_succ, polygamma_nat_add_one,
-    add_sub_cancel_left, ← mul_assoc, neg_one_pow_div_factorial_mul, one_mul, harmonicSum_cons]
+    add_sub_cancel_left, ← mul_assoc,
+    neg_one_pow_div_mul_neg_one_pow_mul m (Nat.cast_ne_zero.2 m.factorial_ne_zero), one_mul,
+    harmonicSum_cons]
   push_cast
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [HarmonicSum.term_of_pos (by omega)]
@@ -136,7 +131,8 @@ theorem complexSingleHarmonicSum_add_nat {a : ℕ} (ha : a ≠ 0) {s : ℂ}
   obtain ⟨m, rfl⟩ : ∃ m, a = m + 1 := ⟨a - 1, by omega⟩
   rw [complexSingleHarmonicSum_succ, complexSingleHarmonicSum_succ,
     add_right_comm s (n : ℂ) 1, polygamma_apply_add_nat m (add_one_ne_neg_natCast hs)]
-  have h := neg_one_pow_div_factorial_mul m
+  have h := neg_one_pow_div_mul_neg_one_pow_mul m
+    (Nat.cast_ne_zero.2 m.factorial_ne_zero : (m ! : ℂ) ≠ 0)
   simp_rw [add_right_comm s 1]
   linear_combination (∑ k ∈ Finset.range n, 1 / (s + k + 1) ^ (m + 1)) * h
 
