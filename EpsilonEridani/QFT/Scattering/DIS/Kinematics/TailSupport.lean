@@ -168,7 +168,8 @@ theorem exists_mem_tailSupport_electronMethod_toReconstructedInvariants_eq (hg :
   have hpX : e.pX - e.p = k - kPrime := by rw [hepX, hep, add_sub_cancel_left]
   -- Its invariant mass exceeds the target mass by `2 p·q_e (1 - x_e) ≥ 0`.
   have hW : g e.pX e.pX = g p p + 2 * g p (k - kPrime) - (electronMethod g k p kPrime).Q2 := by
-    rw [e.apply_pX_pX g hg l, trueInvariants_Q2_eq_neg_apply_pX_sub_p, hpX, hep, electronMethod_Q2]
+    rw [e.apply_pX_self g hg l, trueInvariants_Q2_eq_neg_apply_pX_sub_p, hpX, hep,
+      electronMethod_Q2]
   have hQ : (electronMethod g k p kPrime).Q2 ≤ 2 * g p (k - kPrime) := by
     rw [electronMethod_x, div_le_one (by positivity)] at hx
     rwa [electronMethod_Q2]
@@ -220,7 +221,7 @@ theorem mk_mem_tailSupport_electronMethod_initialState (hg : g.IsSymm) (hk : g k
     ring
   -- The hadrons have the invariant mass `W² = p² + 2 p·q - Q²` of the hard scattering.
   have hWt : g e.pX e.pX = g p p + 2 * (z * a - b) - z * Q := by
-    rw [e.apply_pX_pX g hg .initialState, hQt, hpqt, hep]
+    rw [e.apply_pX_self g hg .initialState, hQt, hpqt, hep]
   refine mem_tailSupport_iff.2 ⟨e, ?_, hm, ?_⟩
   · rw [mem_tailEvents_iff, hekp, hel]
     refine ⟨hek, hep, by rw [hk', hk], by rwa [hb], by simp [hk], ?_, ?_, ?_, by linarith⟩
