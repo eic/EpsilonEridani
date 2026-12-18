@@ -131,13 +131,14 @@ theorem hasAnomalousDimension_iff :
   rw [hasAnomalousDimension_def, PowerSeries.ext_iff]
   have h0 : coeff 0 ((X * C β - C X) * mk fun k => d⁄dX (z k)) = coeff 0 (X * C γ * mk z) ↔
       d⁄dX (z 0) = 0 := by
-    rw [coeff_zero_X_mul_C_sub_C_mul, mul_assoc, coeff_zero_X_mul, coeff_mk, neg_eq_zero]
+    simp only [sub_mul, map_sub, mul_assoc, coeff_zero_X_mul, coeff_C_mul, coeff_mk, zero_sub,
+      neg_eq_zero]
     exact ⟨fun h => X_mul_cancel (h.trans (mul_zero X).symm), fun h => by rw [h, mul_zero]⟩
   have hs (k : ℕ) :
       coeff (k + 1) ((X * C β - C X) * mk fun k => d⁄dX (z k)) =
           coeff (k + 1) (X * C γ * mk z) ↔
         X * d⁄dX (z (k + 1)) = β * d⁄dX (z k) - γ * z k := by
-    simp only [coeff_succ_X_mul_C_sub_C_mul, mul_assoc, coeff_succ_X_mul, coeff_C_mul, coeff_mk]
+    simp only [sub_mul, map_sub, mul_assoc, coeff_succ_X_mul, coeff_C_mul, coeff_mk]
     constructor <;> intro h <;> linear_combination -h
   constructor
   · intro h
@@ -290,8 +291,8 @@ theorem isBareCouplingScaleIndependent_iff :
   rw [isBareCouplingScaleIndependent_def, PowerSeries.ext_iff]
   have h0 : coeff 0 (C X * mk z + (X * C β - C X) * mk fun k => d⁄dX (X * z k)) = coeff 0 0 ↔
       d⁄dX (z 0) = 0 := by
-    simp only [map_add, coeff_C_mul, coeff_mk, coeff_zero_X_mul_C_sub_C_mul, derivative_X_mul,
-      map_zero]
+    simp only [map_add, sub_mul, map_sub, mul_assoc, coeff_zero_X_mul, coeff_C_mul, coeff_mk,
+      zero_sub, derivative_X_mul, map_zero]
     refine ⟨fun h => X_pow_mul_cancel (k := 2) ?_, fun h => ?_⟩
     · linear_combination -h
     · rw [h]
@@ -300,8 +301,8 @@ theorem isBareCouplingScaleIndependent_iff :
       coeff (k + 1) (C X * mk z + (X * C β - C X) * mk fun k => d⁄dX (X * z k)) =
           coeff (k + 1) 0 ↔
         X ^ 2 * d⁄dX (z (k + 1)) = β * d⁄dX (X * z k) := by
-    simp only [map_add, coeff_C_mul, coeff_mk, coeff_succ_X_mul_C_sub_C_mul, map_zero,
-      derivative_X_mul]
+    simp only [map_add, sub_mul, map_sub, mul_assoc, coeff_succ_X_mul, coeff_C_mul, coeff_mk,
+      map_zero, derivative_X_mul]
     constructor <;> intro h <;> linear_combination -h
   constructor
   · intro h
