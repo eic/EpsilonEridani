@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.IsometryEquiv
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.IsometryEquivExtensions
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Transport
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
@@ -13,14 +13,24 @@ import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 /-!
 # Transport of jet observables between frames
 
-Mathlib's `LinearMap.BilinForm.Isometry` transports a frame by sending its reference
-vector to the target space. Energies, spatial projections and opening angles are covariant
+`Frame.map F e` transports a frame along a bilinear isometry `e : g →bᵢ h`
+(Mathlib's `LinearMap.BilinForm.Isometry`) by sending its reference vector to the target
+space. Energies, spatial projections and opening angles are covariant
 when the frame and the momenta are transformed together. For an isometric equivalence,
 including Lorentz transformations, total energy in the transported frame is the transport
 of the original total-energy observable.
 
 If the form is right-separating (`g.SeparatingRight`), a self-isometry leaves the energy
 functional unchanged exactly when it fixes the frame's reference vector.
+
+## Main definitions and statements
+
+* `Frame.map` transports a frame along a bilinear isometry.
+* `Frame.energy_map`, `Frame.spatialPart_map`, `Frame.spatialNorm_map`, `Frame.cosAngle_map`
+  and `Frame.angle_map` establish covariance, with corresponding `*_map_apply` lemmas
+  for isometric equivalences.
+* `Frame.transportObservable_energy_sum` identifies the transported total-energy observable.
+* `Frame.energy_map_eq_iff` characterizes when frame transport fixes the energy functional.
 -/
 
 public section
@@ -133,13 +143,13 @@ theorem transportObservable_energy_sum (F : Frame g) (e : g.IsometryEquiv h) :
       fun s => (F.map e.toIsometry).energy s.sum := by
   ext s
   rw [transportObservable_apply, ← map_multiset_sum, energy_map_apply,
-    coe_bilinFormIsometryEquiv_symm_toLinearEquiv]
+    e.coe_symm_toLinearEquiv]
 
 /-- If the metric is right-separating (`g.SeparatingRight`), transporting the frame leaves
 its energy functional unchanged exactly when the isometry fixes the reference vector. -/
 theorem energy_map_eq_iff (F : Frame g) (e : g →bᵢ g) (hg : g.SeparatingRight) :
-    (F.map e).energy = F.energy ↔ e F.n = F.n :=
-  F.energy_eq_iff_n_eq (F.map e) hg (e.map_app _ _)
+    (F.map e).energy = F.energy ↔ e F.n = F.n := by
+  simpa only [map_n] using F.energy_eq_iff_n_eq (F.map e) hg (by rw [map_n, e.map_app])
 
 end Frame
 
