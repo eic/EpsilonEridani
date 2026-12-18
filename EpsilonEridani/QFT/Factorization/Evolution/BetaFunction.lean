@@ -108,15 +108,13 @@ lemma transformBeta_def (F : SubstGroup R) (β : R⟦X⟧) :
 rule for `da'/dt` with `a' = F(a)`. -/
 theorem subst_transformBeta (F : SubstGroup R) (β : R⟦X⟧) :
     (transformBeta F β).subst F.toPowerSeries = d⁄dX F.toPowerSeries * β := by
-  rw [transformBeta_def, subst_comp_subst_apply F⁻¹.hasSubst F.hasSubst,
-    SubstGroup.subst_toPowerSeries_inv_left, X_subst]
+  rw [transformBeta_def, SubstGroup.subst_subst_inv]
 
 /-- `transformBeta F β` is the unique power series `β'` with `β'(F(a)) = F'(a) β(a)`. -/
 theorem transformBeta_eq_iff {F : SubstGroup R} {β β' : R⟦X⟧} :
     transformBeta F β = β' ↔ β'.subst F.toPowerSeries = d⁄dX F.toPowerSeries * β := by
   refine ⟨fun h => h ▸ subst_transformBeta F β, fun h => ?_⟩
-  rw [transformBeta_def, ← h, subst_comp_subst_apply F.hasSubst F⁻¹.hasSubst,
-    SubstGroup.subst_toPowerSeries_inv_right, X_subst]
+  rw [transformBeta_def, ← h, SubstGroup.subst_inv_subst]
 
 /-- Leaving the coupling unchanged leaves its beta function unchanged. -/
 @[simp]
