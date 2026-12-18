@@ -99,10 +99,8 @@ theorem integratedCouplingLogScale_eq_two_div_mul_log_of_isOneLoopRGSolution (h�
     intro s hs
     have h := ha.eqOn_oneLoopA4LogScale isPreconnected_uIcc h₀ hs
     simp only [ha₀, oneLoopA4LogScale_def] at h
-    rw [div_eq_iff (by positivity)] at h
-    simp only [h]
-    field_simp
-    ring
+    dsimp only
+    rw [show a s / (2 * π) = 2 * (a s / (4 * π)) by field_simp; ring, h, mul_div_assoc]
   -- and it is the derivative of `(2/β₀) log (1 + β₀ a₀ (s - τ₀))`
   have hderiv (s : ℝ) (hs : s ∈ uIcc τ₀ τ) :
       HasDerivAt (fun s => 2 / β₀ * Real.log (1 + β₀ * a₀ * (s - τ₀)))
@@ -126,14 +124,11 @@ theorem integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolu
     (h₀ : a τ₀ ≠ 0) :
     integratedCouplingLogScale a τ₀ τ = -(2 / β₀) * Real.log (a τ / a τ₀) := by
   rw [integratedCouplingLogScale_eq_two_div_mul_log_of_isOneLoopRGSolution hβ ha]
-  have hD := ha.one_add_mul_sub_ne_zero isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
-  have h := ha.eqOn_oneLoopA4LogScale isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
-  simp only [oneLoopA4LogScale_def] at h hD
   -- `a(τ) / a(τ₀)` is the inverse of the one-loop denominator
   have hr : a τ / a τ₀ = (1 + β₀ * (a τ₀ / (4 * π)) * (τ - τ₀))⁻¹ := by
-    rw [div_eq_iff (by positivity)] at h
-    rw [h]
-    field_simp
+    have h := ha.div_eq_inv isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
+      (div_ne_zero h₀ (by positivity))
+    rwa [div_div_div_cancel_right₀ (by positivity)] at h
   rw [hr, Real.log_inv]
   ring
 
