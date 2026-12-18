@@ -15,9 +15,9 @@ For massless leptons, contracting the transverse projector and the transverse ta
 with the leptonic tensor produces the two parity-even coefficients of the inclusive cross
 section. The alternating tensors give the parity-odd coefficient, with the mixed terms
 vanishing by symmetry. The coefficients `F1`, `F2c` and `F3c` of the real hadronic tensor
-are arbitrary. In the physical specialization in `Inclusive.Contraction`, they are
-F₁, F₂/(p·q), and −F₃/(2 p·q). The minus sign incorporates the factor i² = -1
-from the two omitted parity-odd factors of i.
+are arbitrary. In the physical specialization in `Inclusive.Contraction`, the hadronic
+coefficients are F₁, F₂/(p·q), and F₃/(2 p·q). The transposed hadronic argument incorporates
+the factor i² = -1 from the two omitted parity-odd factors of i.
 -/
 
 public section

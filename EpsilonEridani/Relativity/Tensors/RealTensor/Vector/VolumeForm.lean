@@ -10,6 +10,7 @@ import EpsilonEridani.Relativity.Tensors.RealTensor.Metrics.LeviCivita
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BilinearContraction
 public import Mathlib.LinearAlgebra.Determinant
 public import PhyslibAlpha.Mathematics.LeviCivita.Basic
+import Mathlib.LinearAlgebra.Multilinear.Basis
 
 /-!
 # The volume form of four-dimensional Minkowski space
@@ -261,11 +262,11 @@ theorem minkowskiContract_minkowskiVolumeForm_bilinMap (a b c d : Vector 3) :
       minkowskiVolumeForm.bilinMap ![basisFin4 k, basisFin4 l] (basisFin4 i) (basisFin4 j) =
         (realLorentzTensor.leviCivita4UpInt i j k l : ℝ) := by
     rw [AlternatingMap.bilinMap_apply]
-    rw [show Matrix.vecCons (basisFin4 i) (Matrix.vecCons (basisFin4 j)
-      ![basisFin4 k, basisFin4 l]) = fun n => basisFin4 (![i, j, k, l] n) by
-        ext n
-        fin_cases n <;> rfl]
-    rw [minkowskiVolumeForm_basisFin4_comp_eq_neg_leviCivitaSymbol,
+    have hTuple : Matrix.vecCons (basisFin4 i) (Matrix.vecCons (basisFin4 j)
+        ![basisFin4 k, basisFin4 l]) = fun n => basisFin4 (![i, j, k, l] n) := by
+      ext n
+      fin_cases n <;> rfl
+    rw [hTuple, minkowskiVolumeForm_basisFin4_comp_eq_neg_leviCivitaSymbol,
       realLorentzTensor.leviCivita4UpInt_eq_neg, Int.cast_neg, neg_inj]
     -- Both integer symbols are the determinant of the same Kronecker-delta matrix.
     congr 1
@@ -331,31 +332,27 @@ theorem minkowskiContract_minkowskiVolumeForm_bilinMap (a b c d : Vector 3) :
         simpa only [hUpdate] using minkowskiVolumeForm.bilinMap_update_smul ![u, v] 0 r u)
       (fun u v w => minkowskiVolumeForm.bilinMap_pair_add_snd u v w)
       (fun r u v => minkowskiVolumeForm.bilinMap_pair_smul_snd u v r)
-  have hInd (P : Vector 3 → Prop) (hB : ∀ i, P (basisFin4 i)) (h0 : P 0)
-      (hAdd : ∀ x y, P x → P y → P (x + y)) (hSmul : ∀ (r : ℝ) x, P x → P (r • x))
-      (v : Vector 3) : P v := by
-    have hv : v ∈ Submodule.span ℝ (Set.range basisFin4) := by rw [basisFin4.span_eq]; trivial
-    exact Submodule.span_induction (fun x ⟨i, hi⟩ => hi ▸ hB i) h0
-      (fun x y _ _ => hAdd x y) (fun r x _ => hSmul r x) hv
-  let P (a b c d : Vector 3) : Prop :=
-    minkowskiContract (E a b) (E c d) =
-      -2 * (⟪a, c⟫ₘ * ⟪b, d⟫ₘ - ⟪a, d⟫ₘ * ⟪b, c⟫ₘ)
-  -- `E` packages the fixed slots of the alternating form as a bilinear map.
-  change P a b c d
-  refine hInd (fun a => P a b c d)
-    (fun i => hInd (fun b => P (basisFin4 i) b c d)
-      (fun j => hInd (fun c => P (basisFin4 i) (basisFin4 j) c d)
-        (fun k => hInd (P (basisFin4 i) (basisFin4 j) (basisFin4 k))
-          (fun l => hBasis i j k l) ?_ ?_ ?_ d) ?_ ?_ ?_ c) ?_ ?_ ?_ b) ?_ ?_ ?_ a
-  all_goals
-    dsimp only [P] at *
-    first
-    | (simp; done)
-    | intro x y hx hy
-      simp only [map_add, LinearMap.add_apply, _root_.add_apply] at *
-      linear_combination hx + hy
-    | intro r x hx
-      simp only [map_smul, LinearMap.smul_apply, _root_.smul_apply, smul_eq_mul] at *
-      linear_combination r * hx
+  -- The difference of the two contractions is a multilinear map in the external vectors.
+  let D : (Fin 4 → Vector 3) →ₘₗ[ℝ] ℝ :=
+    { toFun := fun v => minkowskiContract (E (v 0) (v 1)) (E (v 2) (v 3)) -
+        -2 * (⟪v 0, v 2⟫ₘ * ⟪v 1, v 3⟫ₘ - ⟪v 0, v 3⟫ₘ * ⟪v 1, v 2⟫ₘ)
+      map_update_add' := by
+        intro _ v i x y
+        have hi : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+        rcases hi with rfl | rfl | rfl | rfl <;>
+          simp (disch := omega) only [Function.update_self, Function.update_of_ne,
+            map_add, LinearMap.add_apply, _root_.add_apply] <;> ring
+      map_update_smul' := by
+        intro _ v i r x
+        have hi : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+        rcases hi with rfl | rfl | rfl | rfl <;>
+          simp (disch := omega) only [Function.update_self, Function.update_of_ne,
+            map_smul, LinearMap.smul_apply, _root_.smul_apply, smul_eq_mul,
+            RingHom.id_apply] <;> ring }
+  have hD : D = 0 := Module.Basis.ext_multilinear (fun _ => basisFin4) fun v => by
+    simpa only [D, E, MultilinearMap.coe_mk, LinearMap.mk₂_apply, _root_.zero_apply,
+      sub_eq_zero] using hBasis (v 0) (v 1) (v 2) (v 3)
+  simpa only [D, E, MultilinearMap.coe_mk, LinearMap.mk₂_apply, _root_.zero_apply,
+    sub_eq_zero, Matrix.cons_val] using DFunLike.congr_fun hD ![a, b, c, d]
 
 end EpsilonEridani
