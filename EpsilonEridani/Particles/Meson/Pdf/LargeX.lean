@@ -187,15 +187,15 @@ theorem chargeConj_countingRuleModelPdf :
 
 /-- **The counting-rule model of the meson with two flavours exchanged is the counting-rule model
 with those flavours exchanged over the species**, as for the valence model
-(`swapFlavor_valenceModelPdf`): the shape is flavour-independent and the weight relabels by
-`swapFlavor_valenceModelWeight`. -/
+(`swapFlavor_valenceModelPdf`): its flavour-independent shape is invariant
+(`weight_swapFlavor_valenceModelWeight_of_speciesSwapFlavor_eq`). -/
 @[simp]
 theorem swapFlavor_countingRuleModelPdf (e : Flavor → ℝ) (i j : Flavor) :
     (M.swapFlavor e i j).countingRuleModelPdf =
       PDF.speciesSwapFlavor i j M.countingRuleModelPdf := by
-  rw [countingRuleModelPdf_eq_weight, countingRuleModelPdf_eq_weight,
-    PDF.speciesSwapFlavor_weight, PDF.speciesSwapFlavor_eq_comap,
-    PDF.comap_momentMatchedExponentTwoModelPdf, swapFlavor_valenceModelWeight]
+  rw [countingRuleModelPdf_eq_weight, countingRuleModelPdf_eq_weight]
+  exact M.weight_swapFlavor_valenceModelWeight_of_speciesSwapFlavor_eq e <| by
+    rw [PDF.speciesSwapFlavor_eq_comap, PDF.comap_momentMatchedExponentTwoModelPdf]
 
 /-- The counting-rule model satisfies the density assumptions `PDF.Assumptions`: it is a
 non-negative weighting, species by species, of a density that does. -/

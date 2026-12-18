@@ -58,7 +58,9 @@ More generally, any density whose valence quark and valence antiquark carry numb
 rescaled by the valence-model weight, has the valence numbers of the meson
 (`hasValenceNumbers_weight_valenceModelWeight`).
 Conjugating the meson conjugates the rescaling of any charge-conjugation invariant density, and so
-the model (`weight_chargeConj_valenceModelWeight_of_chargeConj_eq`, `chargeConj_valenceModelPdf`).
+the model (`weight_chargeConj_valenceModelWeight_of_chargeConj_eq`, `chargeConj_valenceModelPdf`);
+exchanging two flavours of the meson likewise exchanges them in the rescaling of any density
+invariant under the exchange (`weight_swapFlavor_valenceModelWeight_of_speciesSwapFlavor_eq`).
 
 An assignment `F` of a density to each meson is charge-conjugation covariant,
 `IsChargeConjCovariant F`, when the densities of the charge-conjugate meson are the charge
@@ -107,6 +109,8 @@ siblings, apply to them.
   flavour exchange carries the valence assignment of a meson to its exchanged partner.
 * `PseudoscalarMeson.weight_chargeConj_valenceModelWeight_of_chargeConj_eq`: rescaling a
   charge-conjugation invariant density commutes with conjugating the meson.
+* `PseudoscalarMeson.weight_swapFlavor_valenceModelWeight_of_speciesSwapFlavor_eq`: rescaling a
+  density invariant under a flavour exchange commutes with exchanging the flavours of the meson.
 * `PseudoscalarMeson.hasValenceNumbers_valenceModelPdf`,
   `PseudoscalarMeson.sum_mellinMoment_one_valenceModelPdf`: the valence model has the valence
   numbers of its meson and obeys the momentum sum rule.
@@ -442,15 +446,26 @@ theorem swapFlavor_valenceModelWeight (e : Flavor → ℝ) (i j : Flavor) :
   funext s
   cases s <;> simp [Equiv.swap_apply_eq_iff]
 
+/-- **Rescaling a density invariant under the exchange of `i` and `j` by the valence-model weight
+of the meson with `i` and `j` exchanged gives the exchange of its rescaling by the weight of `M`**:
+the density `g` is unchanged by the exchange and the weight relabels by
+`swapFlavor_valenceModelWeight`. -/
+theorem weight_swapFlavor_valenceModelWeight_of_speciesSwapFlavor_eq (e : Flavor → ℝ)
+    {i j : Flavor} {g : PDF.Pdf (Species Flavor)} (hg : PDF.speciesSwapFlavor i j g = g) :
+    PDF.weight (M.swapFlavor e i j).valenceModelWeight g =
+      PDF.speciesSwapFlavor i j (PDF.weight M.valenceModelWeight g) := by
+  rw [PDF.speciesSwapFlavor_weight, hg, swapFlavor_valenceModelWeight]
+
 /-- **The valence model of the meson with two flavours exchanged is the valence model with those
-flavours exchanged over the species**: the shape is flavour-independent and the weight relabels by
-`swapFlavor_valenceModelWeight`. At the light-quark charges and up, down this is the isospin
-covariance of the valence model, whatever the quark masses. -/
+flavours exchanged over the species**: the shape is flavour-independent
+(`weight_swapFlavor_valenceModelWeight_of_speciesSwapFlavor_eq`). At the light-quark charges and
+up, down this is the isospin covariance of the valence model, whatever the quark masses. -/
 @[simp]
 theorem swapFlavor_valenceModelPdf (e : Flavor → ℝ) (i j : Flavor) :
     (M.swapFlavor e i j).valenceModelPdf = PDF.speciesSwapFlavor i j M.valenceModelPdf := by
-  rw [valenceModelPdf, valenceModelPdf, PDF.speciesSwapFlavor_weight,
-    PDF.speciesSwapFlavor_eq_comap, PDF.comap_modelPdf, swapFlavor_valenceModelWeight]
+  rw [valenceModelPdf_eq_weight, valenceModelPdf_eq_weight]
+  exact M.weight_swapFlavor_valenceModelWeight_of_speciesSwapFlavor_eq e <| by
+    rw [PDF.speciesSwapFlavor_eq_comap, PDF.comap_modelPdf]
 
 /-- The Mellin moments of the valence model: the species weight times the moment
 `1 / ((n + 1) (n + 2))` of the shape `1 - x`. -/
