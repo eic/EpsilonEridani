@@ -27,7 +27,8 @@ which for `a = 1` is the continuation `ψ(s + 1) + γ` of the first harmonic sum
 in particular `S₂(s) = π²/6 - ψ'(s + 1)` at weight two. This file defines that continuation,
 `complexSingleHarmonicSum`, and develops its basic theory:
 
-* it restricts to `harmonicSum [a]` on the natural numbers;
+* it restricts to `harmonicSum [a]` on the natural numbers, including at the degenerate index
+  `a = 0`, where both vanish;
 * it satisfies the recurrence `S_a(s + 1) = S_a(s) + 1/(s + 1)^a`;
 * it is meromorphic on `ℂ`, analytic away from the negative integers, and has a pole of order `a`
   with leading coefficient `-1` at each negative integer `-(m + 1)`.
@@ -42,7 +43,7 @@ functions of a complex moment variable, as the inversion contour of the Mellin t
 
 ## Main statements
 
-* `EpsilonEridani.complexSingleHarmonicSum_natCast`: `S_a(n) = harmonicSum [a] n` for `a ≠ 0`.
+* `EpsilonEridani.complexSingleHarmonicSum_natCast`: `S_a(n) = harmonicSum [a] n`.
 * `EpsilonEridani.complexSingleHarmonicSum_one`: at weight one the continuation is
   `complexHarmonic`.
 * `EpsilonEridani.complexSingleHarmonicSum_eq_riemannZeta_sub`: the closed form through `ζ(a)` for
@@ -70,29 +71,38 @@ open scoped Nat Real
 namespace EpsilonEridani
 
 /-- The meromorphic continuation of the single harmonic sum `S_a(N) = ∑_{i=1}^{N} 1/i^a` to complex
-argument via the polygamma function, `S_a(s) = (-1)^(a-1) / (a-1)! · (ψ⁽ᵃ⁻¹⁾(s + 1) - ψ⁽ᵃ⁻¹⁾(1))`.
-For `a ≥ 1` it agrees with `harmonicSum [a]` on `ℕ` (`complexSingleHarmonicSum_natCast`) and
-inherits the recurrence of `ψ⁽ᵃ⁻¹⁾` (`complexSingleHarmonicSum_add_one`); at `a = 1` it is
-`complexHarmonic` (`complexSingleHarmonicSum_one`).
+argument via the polygamma function, `S_a(s) = (-1)^(a-1) / (a-1)! · (ψ⁽ᵃ⁻¹⁾(s + 1) - ψ⁽ᵃ⁻¹⁾(1))`
+for `a ≥ 1`. At the degenerate index `a = 0` it is the zero function, matching
+`harmonicSum [0] = 0` (the summand `HarmonicSum.term 0` vanishes). It agrees with `harmonicSum [a]`
+on `ℕ` (`complexSingleHarmonicSum_natCast`) and, for `a ≥ 1`, inherits the recurrence of `ψ⁽ᵃ⁻¹⁾`
+(`complexSingleHarmonicSum_add_one`); at `a = 1` it is `complexHarmonic`
+(`complexSingleHarmonicSum_one`).
 
 As for `complexHarmonic`, this is the standard continuation used in the literature: the values on
 `ℕ` alone do not determine an analytic extension. -/
-noncomputable def complexSingleHarmonicSum (a : ℕ) (s : ℂ) : ℂ :=
-  (-1) ^ (a + 1) / ((a - 1)! : ℂ) * (polygamma (a - 1) (s + 1) - polygamma (a - 1) 1)
+noncomputable def complexSingleHarmonicSum : ℕ → ℂ → ℂ
+  | 0, _ => 0
+  | m + 1, s => (-1) ^ m / (m ! : ℂ) * (polygamma m (s + 1) - polygamma m 1)
 
-theorem complexSingleHarmonicSum_apply (a : ℕ) (s : ℂ) :
-    complexSingleHarmonicSum a s =
-      (-1) ^ (a + 1) / ((a - 1)! : ℂ) * (polygamma (a - 1) (s + 1) - polygamma (a - 1) 1) :=
+/-- At the degenerate index `0` the continuation is zero, as `harmonicSum [0]` is. -/
+@[simp]
+theorem complexSingleHarmonicSum_zero_left : complexSingleHarmonicSum 0 = 0 :=
   (rfl)
 
-/-- The prefactor `(-1)^(m+2) / m!` of the continuation inverts the factor `(-1)^m m!` of the
+/-- The closed form at a positive index `m + 1`, through `ψ⁽ᵐ⁾`. -/
+theorem complexSingleHarmonicSum_succ (m : ℕ) (s : ℂ) :
+    complexSingleHarmonicSum (m + 1) s =
+      (-1) ^ m / (m ! : ℂ) * (polygamma m (s + 1) - polygamma m 1) :=
+  (rfl)
+
+/-- The prefactor `(-1)^m / m!` of the continuation inverts the factor `(-1)^m m!` of the
 polygamma recurrence. -/
 private theorem neg_one_pow_mul_neg_one_pow (m : ℕ) : (-1 : ℂ) ^ m * (-1) ^ m = 1 := by
   rw [← mul_pow]
   simp
 
 private theorem neg_one_pow_div_factorial_mul (m : ℕ) :
-    (-1 : ℂ) ^ (m + 1 + 1) / (m ! : ℂ) * ((-1) ^ m * m !) = 1 := by
+    (-1 : ℂ) ^ m / (m ! : ℂ) * ((-1) ^ m * m !) = 1 := by
   have hm : (m ! : ℂ) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
   rw [div_mul_eq_mul_div, div_eq_one_iff_eq hm]
   linear_combination (m ! : ℂ) * neg_one_pow_mul_neg_one_pow m
@@ -101,14 +111,15 @@ private theorem neg_one_pow_div_factorial_mul (m : ℕ) :
 @[simp]
 theorem complexSingleHarmonicSum_one : complexSingleHarmonicSum 1 = complexHarmonic := by
   funext s
-  simp [complexSingleHarmonicSum_apply, complexHarmonic_apply, digamma_one]
+  simp [complexSingleHarmonicSum_succ, complexHarmonic_apply, digamma_one]
 
 /-- The continuation restricts to the single harmonic sums on the natural numbers. -/
 @[simp]
-theorem complexSingleHarmonicSum_natCast {a : ℕ} (ha : a ≠ 0) (n : ℕ) :
+theorem complexSingleHarmonicSum_natCast (a : ℕ) (n : ℕ) :
     complexSingleHarmonicSum a n = harmonicSum [(a : ℤ)] n := by
-  obtain ⟨m, rfl⟩ : ∃ m, a = m + 1 := ⟨a - 1, by omega⟩
-  rw [complexSingleHarmonicSum_apply, Nat.add_sub_cancel, polygamma_natCast_add_one,
+  obtain _ | m := a
+  · simp [harmonicSum_eq_zero_of_zero_mem]
+  rw [complexSingleHarmonicSum_succ, polygamma_natCast_add_one,
     add_sub_cancel_left, ← mul_assoc, neg_one_pow_div_factorial_mul, one_mul, harmonicSum_cons]
   push_cast
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -118,7 +129,7 @@ theorem complexSingleHarmonicSum_natCast {a : ℕ} (ha : a ≠ 0) (n : ℕ) :
 
 @[simp]
 theorem complexSingleHarmonicSum_zero_right (a : ℕ) : complexSingleHarmonicSum a 0 = 0 := by
-  simp [complexSingleHarmonicSum_apply]
+  obtain _ | m := a <;> simp [complexSingleHarmonicSum_succ]
 
 /-- Away from the negative integers, `s + 1` avoids the poles `0, -1, -2, …` of `ψ⁽ᵐ⁾`. -/
 private theorem add_one_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m + 1)) (m : ℕ) :
@@ -131,7 +142,7 @@ theorem complexSingleHarmonicSum_add_nat {a : ℕ} (ha : a ≠ 0) {s : ℂ}
     complexSingleHarmonicSum a (s + n) =
       complexSingleHarmonicSum a s + ∑ k ∈ Finset.range n, 1 / (s + k + 1) ^ a := by
   obtain ⟨m, rfl⟩ : ∃ m, a = m + 1 := ⟨a - 1, by omega⟩
-  rw [complexSingleHarmonicSum_apply, complexSingleHarmonicSum_apply, Nat.add_sub_cancel,
+  rw [complexSingleHarmonicSum_succ, complexSingleHarmonicSum_succ,
     add_right_comm s (n : ℂ) 1, polygamma_apply_add_nat m (add_one_ne_neg_natCast hs)]
   have h := neg_one_pow_div_factorial_mul m
   simp_rw [add_right_comm s 1]
@@ -149,7 +160,7 @@ theorem complexSingleHarmonicSum_eq_riemannZeta_sub {a : ℕ} (ha : 2 ≤ a) (s 
       riemannZeta a - (-1) ^ a / ((a - 1)! : ℂ) * polygamma (a - 1) (s + 1) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' ha
   have hm : ((m + 1)! : ℂ) ≠ 0 := by exact_mod_cast (m + 1).factorial_ne_zero
-  rw [complexSingleHarmonicSum_apply, show m + 2 - 1 = m + 1 by omega, polygamma_succ_one]
+  rw [complexSingleHarmonicSum_succ, show m + 2 - 1 = m + 1 by omega, polygamma_succ_one]
   push_cast
   field_simp
   linear_combination (((m + 1)! : ℂ) * riemannZeta (m + 2)) * neg_one_pow_mul_neg_one_pow m
@@ -163,7 +174,9 @@ theorem complexSingleHarmonicSum_two (s : ℂ) :
 @[fun_prop]
 theorem meromorphic_complexSingleHarmonicSum (a : ℕ) :
     Meromorphic (complexSingleHarmonicSum a) := by
-  have h : Meromorphic fun s => polygamma (a - 1) (s + 1) :=
+  obtain _ | m := a
+  · exact fun s => MeromorphicAt.const 0 s
+  have h : Meromorphic fun s => polygamma m (s + 1) :=
     Meromorphic.meromorphic_fun_comp_add_const_iff_meromorphic.2 (meromorphic_polygamma _)
   exact fun s => (MeromorphicAt.const _ s).mul ((h s).sub (MeromorphicAt.const _ s))
 
@@ -171,7 +184,9 @@ theorem meromorphic_complexSingleHarmonicSum (a : ℕ) :
 @[fun_prop]
 theorem analyticAt_complexSingleHarmonicSum (a : ℕ) {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m + 1)) :
     AnalyticAt ℂ (complexSingleHarmonicSum a) s := by
-  have h : AnalyticAt ℂ (fun s => polygamma (a - 1) (s + 1)) s :=
+  obtain _ | m := a
+  · exact analyticAt_const
+  have h : AnalyticAt ℂ (fun s => polygamma m (s + 1)) s :=
     (analyticAt_polygamma _ (add_one_ne_neg_natCast hs)).comp_of_eq (f := fun z => z + 1)
       (by fun_prop) rfl
   exact analyticAt_const.mul (h.sub analyticAt_const)
