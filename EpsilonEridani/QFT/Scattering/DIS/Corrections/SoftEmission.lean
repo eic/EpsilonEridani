@@ -349,6 +349,15 @@ lemma massivePhotonSpeed_def (r : ℝ) :
 lemma massivePhotonSpeed_nonneg (r : ℝ) : 0 ≤ massivePhotonSpeed r :=
   Real.sqrt_nonneg _
 
+/-- At and above the photon mass threshold, the squared speed is one minus the squared
+mass-to-energy ratio. -/
+lemma massivePhotonSpeed_sq {r : ℝ} (hr : 1 ≤ r) :
+    massivePhotonSpeed r ^ 2 = 1 - r⁻¹ ^ 2 := by
+  rw [massivePhotonSpeed_def]
+  apply Real.sq_sqrt_one_sub_sq
+  rw [abs_inv]
+  exact inv_le_one_of_one_le₀ (hr.trans (le_abs_self r))
+
 @[simp] lemma massivePhotonSpeed_one : massivePhotonSpeed 1 = 0 := by
   simp [massivePhotonSpeed_def]
 
@@ -402,10 +411,7 @@ theorem exists_abs_chargedLineSoftWeight_sub_le {β : ℝ} (hβ : |β| < 1) :
   let v := massivePhotonSpeed r
   have hv₀ : 0 ≤ v := massivePhotonSpeed_nonneg r
   have hv₁ : v ≤ 1 := (massivePhotonSpeed_mem_Icc r).2
-  have hvsq : v ^ 2 = 1 - r⁻¹ ^ 2 := by
-    exact Real.sq_sqrt_one_sub_sq (by
-      rw [abs_inv]
-      exact inv_le_one_of_one_le₀ (hr.trans (le_abs_self r)))
+  have hvsq : v ^ 2 = 1 - r⁻¹ ^ 2 := massivePhotonSpeed_sq hr
   have hvsub : 1 - v ≤ r⁻¹ ^ 2 := by nlinarith [mul_nonneg hv₀ (sub_nonneg.mpr hv₁)]
   have hdist := hK.dist_le_mul v (massivePhotonSpeed_mem_Icc r) 1 (by norm_num)
   rw [Real.dist_eq, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hv₁), neg_sub] at hdist

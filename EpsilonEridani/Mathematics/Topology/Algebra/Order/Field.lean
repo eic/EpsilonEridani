@@ -11,7 +11,8 @@ public import Mathlib.Topology.Algebra.Order.Field
 # Limits of division in ordered fields
 
 A positive constant divided by a variable tending to zero from the right tends to positive
-infinity.
+infinity. In regulated integrals this lets an upper endpoint expressed as a positive fixed
+cutoff divided by the regulator tend to infinity as the regulator tends to zero.
 -/
 
 public section
