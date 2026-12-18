@@ -259,6 +259,33 @@ theorem finrank_range_leadingTwistPart : finrank ℂ (range L.leadingTwistPart) 
 
 /-! ### Exhaustion -/
 
+/-- **The parity split.** If `e * e = s • 1` with `s ≠ 0`, then conjugating by `e` negates
+exactly the part anticommuting with `e`: when `P` commutes with `e`, a vanishing
+`P * (y + x) = 0` with `y` commuting with `e` and `x` anticommuting with it splits into
+`P * y = 0` and `P * x = 0` separately. -/
+private theorem parity_split {A : Type*} [Ring A] [Algebra ℂ A] {P e x y : A} {s : ℂ}
+    (hs : s ≠ 0) (he : e * e = s • 1) (hP : Commute P e) (hy : Commute y e)
+    (hx : x * e = -(e * x)) (h : P * (y + x) = 0) : P * y = 0 ∧ P * x = 0 := by
+  have hyx : e * (y + x) * e = s • (y - x) := by
+    rw [mul_add, add_mul, mul_assoc e y, hy.eq, mul_assoc e x, hx, ← mul_assoc, he, mul_neg,
+      ← mul_assoc, he, smul_one_mul, smul_one_mul, smul_sub, sub_eq_add_neg]
+  have hconj : P * (e * (y + x) * e) = 0 := by
+    rw [← mul_assoc, ← mul_assoc, hP.eq, mul_assoc e P, h, mul_zero, zero_mul]
+  rw [hyx, mul_smul_comm, smul_eq_zero, or_iff_right hs, mul_sub] at hconj
+  have hy' : (2 : ℂ) • (P * y) = 0 := by
+    rw [mul_add] at h
+    rw [two_smul]; linear_combination (norm := module) h + hconj
+  have hy'' := (smul_eq_zero.1 hy').resolve_left two_ne_zero
+  exact ⟨hy'', by rwa [mul_add, hy'', zero_add] at h⟩
+
+/-- A vanishing multiple `P * (c • e) = 0` of an element `e` with `e * e = s • 1` and `s ≠ 0`
+has `c = 0`, provided `P ≠ 0`. -/
+private theorem eq_zero_of_mul_smul_eq_zero {A : Type*} [Ring A] [Algebra ℂ A] {P e : A}
+    {s c : ℂ} (hP : P ≠ 0) (hs : s ≠ 0) (he : e * e = s • 1) (h : P * (c • e) = 0) : c = 0 := by
+  have h' := congrArg (· * e) h
+  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc, he, mul_one, smul_smul, zero_mul] at h'
+  simpa [hP, hs] using h'
+
 /-- **On the good spinors, `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` are linearly independent.** For an
 orthogonal pair of nonzero transverse vectors, the three structures `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵`
 commute with `P₊`, pairwise anticommute and square to nonzero scalars, so on the two good
@@ -279,29 +306,8 @@ theorem linearIndependent_goodProjector_mul {t₁ t₂ : Lorentz.Vector} (ht₁ 
   replace h : P * (c 0 • 1 + c 1 • gamma5 + c 2 • (gammaMatrix t₁ * gamma5) +
       c 3 • (gammaMatrix t₂ * gamma5)) = 0 := by
     rw [← h]; simp only [mul_add, mul_smul_comm, mul_one]
-  -- Parity splitting: conjugating by an `e` with `e * e = s ≠ 0` that commutes with `P` turns
-  -- `P (y + x) = 0` into `P (y - x) = 0` when `y` commutes and `x` anticommutes with `e`.
-  have split : ∀ {e x y : Module.End ℂ Dirac} {s : ℂ}, s ≠ 0 → e * e = s • 1 → Commute P e →
-      Commute y e → x * e = -(e * x) → P * (y + x) = 0 → P * y = 0 ∧ P * x = 0 := by
-    intro e x y s hs he hP hy hx h
-    have hyx : e * (y + x) * e = s • (y - x) := by
-      rw [mul_add, add_mul, mul_assoc e y, hy.eq, mul_assoc e x, hx, ← mul_assoc, he, mul_neg,
-        ← mul_assoc, he, smul_one_mul, smul_one_mul, smul_sub, sub_eq_add_neg]
-    have hconj : P * (e * (y + x) * e) = 0 := by
-      rw [← mul_assoc, ← mul_assoc, hP.eq, mul_assoc e P, h, mul_zero, zero_mul]
-    rw [hyx, mul_smul_comm, smul_eq_zero, or_iff_right hs, mul_sub] at hconj
-    have hy' : (2 : ℂ) • (P * y) = 0 := by
-      rw [mul_add] at h
-      rw [two_smul]; linear_combination (norm := module) h + hconj
-    have hy'' := (smul_eq_zero.1 hy').resolve_left two_ne_zero
-    exact ⟨hy'', by rwa [mul_add, hy'', zero_add] at h⟩
-  -- a vanishing multiple `P (c e)` with `e * e = s ≠ 0` has `c = 0`, since `P ≠ 0`
+  -- the good projector itself is nonzero
   have hP : P ≠ 0 := fun h => by simpa [P, h] using L.trace_goodProjector_eq_two
-  have cancel : ∀ {e : Module.End ℂ Dirac} {s c : ℂ}, s ≠ 0 → e * e = s • 1 →
-      P * (c • e) = 0 → c = 0 := fun {e s c} hs he h => by
-    have := congrArg (· * e) h
-    simp only [mul_smul_comm, smul_mul_assoc, mul_assoc, he, mul_one, smul_smul, zero_mul] at this
-    simpa [hP, hs] using this
   -- `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` commute with `P`, pairwise anticommute and square to scalars
   have hs : ∀ {u : Lorentz.Vector}, u ∈ L.transverse → u ≠ 0 → (-(⟪u, u⟫ₘ : ℂ)) ≠ 0 :=
     fun hu hu₀ => neg_ne_zero.2 (Complex.ofReal_ne_zero.2
@@ -324,24 +330,26 @@ theorem linearIndependent_goodProjector_mul {t₁ t₂ : Lorentz.Vector} (ht₁ 
     (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht₁).mul_right
       L.commute_goodProjector_gamma5
   -- split off the transverse part with `γ⁵`, then each pair with `/t₁ γ⁵`
-  obtain ⟨hL, hT⟩ := split (y := c 0 • 1 + c 1 • gamma5)
+  obtain ⟨hL, hT⟩ := parity_split (y := c 0 • 1 + c 1 • gamma5)
     (x := c 2 • (gammaMatrix t₁ * gamma5) + c 3 • (gammaMatrix t₂ * gamma5))
     one_ne_zero h5 L.commute_goodProjector_gamma5
     (((Commute.one_left _).smul_left _).add_left ((Commute.refl _).smul_left _))
     (by rw [add_mul, mul_add, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, mul_smul_comm, hanti,
       hanti, smul_neg, smul_neg, neg_add])
     (by rw [← add_assoc]; exact h)
-  obtain ⟨h0, h1⟩ := split (y := c 0 • 1) (x := c 1 • gamma5) (hs ht₁ ht₁₀) (hsq t₁) hP₂
+  obtain ⟨h0, h1⟩ := parity_split (y := c 0 • 1) (x := c 1 • gamma5) (hs ht₁ ht₁₀) (hsq t₁) hP₂
     ((Commute.one_left _).smul_left _)
     (by rw [smul_mul_assoc, mul_smul_comm, hanti t₁, smul_neg, neg_neg]) hL
-  obtain ⟨h2, h3⟩ := split (y := c 2 • (gammaMatrix t₁ * gamma5))
+  obtain ⟨h2, h3⟩ := parity_split (y := c 2 • (gammaMatrix t₁ * gamma5))
     (x := c 3 • (gammaMatrix t₂ * gamma5)) (hs ht₁ ht₁₀) (hsq t₁) hP₂
     ((Commute.refl _).smul_left _)
     (by rw [smul_mul_assoc, mul_smul_comm, h₂₃, smul_neg]) hT
   intro i
   fin_cases i
-  exacts [cancel one_ne_zero (by rw [mul_one, one_smul]) h0, cancel one_ne_zero h5 h1,
-    cancel (hs ht₁ ht₁₀) (hsq t₁) h2, cancel (hs ht₂ ht₂₀) (hsq t₂) h3]
+  exacts [eq_zero_of_mul_smul_eq_zero hP one_ne_zero (by rw [mul_one, one_smul]) h0,
+    eq_zero_of_mul_smul_eq_zero hP one_ne_zero h5 h1,
+    eq_zero_of_mul_smul_eq_zero hP (hs ht₁ ht₁₀) (hsq t₁) h2,
+    eq_zero_of_mul_smul_eq_zero hP (hs ht₂ ht₂₀) (hsq t₂) h3]
 
 /-- **The leading-twist projections are linearly independent.** For an orthogonal pair of nonzero
 transverse vectors, `γ⁺`, `γ⁺γ⁵`, `iσ^{t₁+}γ⁵` and `iσ^{t₂+}γ⁵` are linearly independent. -/

@@ -25,8 +25,9 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
 * since `γ⁵` anticommutes with every `/v`, `(/u γ⁵)(/v γ⁵) = -(/u /v)`
   (`gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5`).
 
-The spin tensor `σ^{vw} = (i/2) [/v, /w]` is `Fermion.Dirac.sigmaMatrix v w`; it is antisymmetric,
-and for Minkowski-orthogonal `v, w` it is `i /v /w`
+The spin tensor `σ^{vw} = (i/2) [/v, /w]` is bundled as the real-bilinear map
+`Fermion.Dirac.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
+(`sigmaMatrix_swap`), and for Minkowski-orthogonal `v, w` it is `i /v /w`
 (`sigmaMatrix_of_minkowskiProduct_eq_zero`). With `γ⁵` it gives the tensor (transversity)
 projection `i σ^{j+} γ⁵` of a quark bilinear.
 
@@ -70,10 +71,13 @@ theorem gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5 (u v : Lorentz.Vector)
 
 /-! ### The spin tensor `σ^{μν}` -/
 
-/-- The spin tensor `σ^{vw} = (i/2) [/v, /w]` contracted with two Lorentz vectors, the generator
-of Lorentz transformations on Dirac spinors in the plane of `v` and `w`. -/
-noncomputable def sigmaMatrix (v w : Lorentz.Vector) : Module.End ℂ Dirac :=
-  (Complex.I / 2) • (gammaMatrix v * gammaMatrix w - gammaMatrix w * gammaMatrix v)
+/-- The spin tensor `σ^{vw} = (i/2) [/v, /w]` contracted with two Lorentz vectors, as a
+real-bilinear map: `sigmaMatrix` is real-linear in each of `v` and `w`. Half of it,
+`σ^{vw}/2 = (i/4) [/v, /w]`, is the generator of Lorentz transformations on Dirac spinors in
+the plane of `v` and `w`. -/
+noncomputable def sigmaMatrix : Lorentz.Vector →ₗ[ℝ] Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=
+  (Complex.I / 2) • ((LinearMap.mul ℝ (Module.End ℂ Dirac)).compl₁₂ gammaMatrix gammaMatrix -
+      ((LinearMap.mul ℝ (Module.End ℂ Dirac)).compl₁₂ gammaMatrix gammaMatrix).flip)
 
 theorem sigmaMatrix_def (v w : Lorentz.Vector) :
     sigmaMatrix v w =
@@ -86,7 +90,7 @@ theorem sigmaMatrix_self (v : Lorentz.Vector) : sigmaMatrix v v = 0 := by
   rw [sigmaMatrix_def, sub_self, smul_zero]
 
 /-- The spin tensor is antisymmetric, `σ^{wv} = -σ^{vw}`. -/
-theorem sigmaMatrix_comm (v w : Lorentz.Vector) : sigmaMatrix w v = -sigmaMatrix v w := by
+theorem sigmaMatrix_swap (v w : Lorentz.Vector) : sigmaMatrix w v = -sigmaMatrix v w := by
   rw [sigmaMatrix_def, sigmaMatrix_def, ← smul_neg, neg_sub]
 
 /-- For Minkowski-orthogonal vectors the commutator is twice the product,
