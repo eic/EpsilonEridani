@@ -128,12 +128,13 @@ theorem quarkBilocal_gaugeLink_smul (Ω : Lorentz.Vector → G) (a b : Lorentz.V
 
 variable {M : ℝ} {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
 
-/-- In a translation-covariant background, shifting both endpoints gives the relative
-translation phase of the outgoing and incoming states. -/
+/-- When the link and the fields at both endpoints obey translation covariance, shifting both
+endpoints gives the relative translation phase of the outgoing and incoming states. -/
 theorem quarkBilocal_translate {p p' : Lorentz.Vector}
     (v : MomentumEigenstate T p') (u : MomentumEigenstate T p) (a b c : Lorentz.Vector)
     (hlink : W (a + c) (b + c) = W a b)
-    (hfield : ∀ z w, ψ f (z + c) (T (Multiplicative.ofAdd c) w) = ψ f z w) :
+    (hbra : ψ f (a + c) (T (Multiplicative.ofAdd c) v.val) = ψ f a v.val)
+    (hket : ψ f (b + c) (T (Multiplicative.ofAdd c) u.val) = ψ f b u.val) :
     quarkBilocal W ρ ψ A f a b v.val u.val =
       (conj (Complex.exp (↑⟪p', c⟫ₘ * Complex.I)) *
         Complex.exp (↑⟪p, c⟫ₘ * Complex.I)) *
@@ -141,7 +142,7 @@ theorem quarkBilocal_translate {p p' : Lorentz.Vector}
   have heq : quarkBilocal W ρ ψ A f (a + c) (b + c)
       (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
       quarkBilocal W ρ ψ A f a b v.val u.val := by
-    simp only [quarkBilocal_def, hlink, hfield]
+    simp only [quarkBilocal_def, hlink, hbra, hket]
   rw [v.property c, u.property c] at heq
   rw [← heq]
   simp only [quarkBilocal_def, map_smul, LinearMap.smul_apply, inner_smul_left, inner_smul_right,
