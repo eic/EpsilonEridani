@@ -63,7 +63,8 @@ value (`integral_impactParameterTransform`).
   by the Riemann–Lebesgue lemma.
 * `fourierInv_impactParameterTransform_apply`, `integral_impactParameterTransform`: Fourier
   inversion recovers the profile from the transform, and the transform integrates to the forward
-  value `H(x, 0, 0)`; `integrable_impactParameterTransform` supplies the integrability of the
+  value `H(x, 0, 0)`; `integral_cos_mul_impactParameterTransform` is the real cosine form of the
+  inversion; `integrable_impactParameterTransform` supplies the integrability of the
   transform under the positive-definiteness hypothesis.
 * `impactParameterTransform_eq_of_exp`, `posSemidef_zeroSkewnessProfile_of_exp`: for an
   exponential `t`-profile `H(x, 0, t) = q e^{B t}` the transform is the Gaussian

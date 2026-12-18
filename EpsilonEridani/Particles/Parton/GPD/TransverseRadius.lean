@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.GPD.ImpactParameter
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.AsymptoticsExtensions
 import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -16,11 +17,13 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 # The transverse radius of a GPD as a function of the momentum fraction
 
 At zero skewness the impact-parameter transform `q(x, b) = impactParameterTransform H i x b` of a
-generalized parton distribution is the distribution of the struck parton in the rescaled
-transverse position `b = b⊥ / (2π)`, at fixed momentum fraction `x`
-(`EpsilonEridani.Particles.Parton.GPD.ImpactParameter`; see the Convention section below).
-The mean squared transverse radius `⟨b⊥²⟩(x)` of the parton at that momentum fraction, the
-`x`-dependent size of the hadron, is `(2π)²` times the normalised second moment of `q`.
+generalized parton distribution is a function of the rescaled transverse position
+`b = b⊥ / (2π)` at fixed momentum fraction `x`
+(`EpsilonEridani.Particles.Parton.GPD.ImpactParameter`; see the Convention section below). Under
+the positive-definiteness hypothesis of `impactParameterTransform_nonneg` it is non-negative, the
+distribution of the struck parton in the transverse plane; in general (for `gpdE`, say) it is
+signed. The mean squared transverse radius `⟨b⊥²⟩(x)` of the parton at that momentum fraction,
+the `x`-dependent size of the hadron, is `(2π)²` times the normalised second moment of `q`.
 This module defines it and proves that it is fixed by the slope of `H(x, 0, t)` at `t = 0`:
 
 `⟨b⊥²⟩(x) = 4 ∂ₜ log H(x, 0, t) |_{t = 0}`.
@@ -56,6 +59,8 @@ of the slope formula comes from, independently of the convention.
 * `impactParameterSecondMoment_nonneg`, `meanSquareTransverseRadius_nonneg`: under the
   positive-definiteness hypothesis that makes the transform a density, the second moment and the
   radius are non-negative.
+* `meanSquareTransverseRadius_eq_div_forward`: the radius normalised by the forward value
+  `H(x, 0, 0)`.
 * `impactParameterSecondMoment_of_exp`, `meanSquareTransverseRadius_of_exp`: for the exponential
   profile `H(x, 0, t) = q e^{B t}` the second moment is `q B / π²` and the radius is `4 B`.
 
@@ -106,8 +111,10 @@ lemma impactParameterSecondMoment_def (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
   (rfl)
 
 /-- The mean squared transverse radius `⟨b⊥²⟩(x)` of the parton at momentum fraction `x`: the
-second moment of the impact-parameter density divided by its normalisation, in the physical
-impact parameter `2π b`. -/
+second moment of the impact-parameter transform divided by its normalisation `∫ q`, in the
+physical impact parameter `2π b`. It is the mean of `b⊥²` when the transform is a density (under
+the hypothesis of `impactParameterTransform_nonneg`); for a signed transform it is only a
+normalised second moment, and it is `0` when `∫ q = 0`. -/
 def meanSquareTransverseRadius (H : Gpd Flavor) (i : Flavor) (x : ℝ) : ℝ :=
   (2 * π) ^ 2 * impactParameterSecondMoment H i x / ∫ b, impactParameterTransform H i x b
 
@@ -115,6 +122,16 @@ lemma meanSquareTransverseRadius_def (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
     meanSquareTransverseRadius H i x =
       (2 * π) ^ 2 * impactParameterSecondMoment H i x / ∫ b, impactParameterTransform H i x b :=
   (rfl)
+
+/-- The mean squared transverse radius normalised by the forward value `H(x, 0, 0)`, under the
+hypotheses of `integral_impactParameterTransform`. -/
+theorem meanSquareTransverseRadius_eq_div_forward
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hFint : Integrable (impactParameterTransform H i x))
+    (h0 : ContinuousAt (zeroSkewnessProfile H i x) 0) :
+    meanSquareTransverseRadius H i x =
+      (2 * π) ^ 2 * impactParameterSecondMoment H i x / H i x 0 0 := by
+  rw [meanSquareTransverseRadius_def, integral_impactParameterTransform hint hFint h0]
 
 /-- Under the positive-definiteness hypothesis of `impactParameterTransform_nonneg`, the second
 moment is non-negative. -/
@@ -199,22 +216,13 @@ private lemma tendsto_integral_sinc_sq_mul {ρ : Transverse → ℝ} (hρ : AESt
       continuousAt_const
 
 /-- An integrable zero-skewness profile whose impact-parameter transform has a finite second
-moment has an integrable transform: the transform is continuous, hence integrable on the unit
-ball, and outside the ball it is dominated by its second moment. -/
+moment has an integrable transform. -/
 theorem integrable_impactParameterTransform_of_integrable_norm_sq_mul
     (hint : Integrable (zeroSkewnessProfile H i x))
     (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b) :
-    Integrable (impactParameterTransform H i x) := by
-  have hc := continuous_impactParameterTransform hint
-  rw [← integrableOn_univ, ← union_compl_self (Metric.closedBall (0 : Transverse) 1)]
-  refine (hc.continuousOn.integrableOn_compact (isCompact_closedBall _ _)).union
-    (Integrable.mono hmom.integrableOn hc.aestronglyMeasurable.restrict
-      (ae_restrict_of_forall_mem measurableSet_closedBall.compl fun b hb => ?_))
-  have hb : 1 ≤ ‖b‖ := by
-    simp only [mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le] at hb
-    exact hb.le
-  rw [norm_mul, norm_pow, norm_norm]
-  exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ hb)
+    Integrable (impactParameterTransform H i x) :=
+  (continuous_impactParameterTransform hint).locallyIntegrable
+    |>.integrable_of_integrable_norm_pow_smul 2 hmom
 
 /-- **The `t`-slope is the second moment.** If the zero-skewness profile is integrable, its
 impact-parameter transform has a finite second moment, and the profile is continuous near
@@ -274,7 +282,7 @@ theorem hasDerivWithinAt_log_gpd_zeroSkewness
     HasDerivWithinAt (fun t => log (H i x 0 t)) (meanSquareTransverseRadius H i x / 4)
       (Iic 0) 0 := by
   convert (hasDerivWithinAt_gpd_zeroSkewness hint hmom hcont).log h0 using 1
-  rw [meanSquareTransverseRadius_def, integral_impactParameterTransform hint
+  rw [meanSquareTransverseRadius_eq_div_forward hint
     (integrable_impactParameterTransform_of_integrable_norm_sq_mul hint hmom) hcont.self_of_nhds]
   ring
 
@@ -330,8 +338,10 @@ mean squared transverse radius is `4 B`: four times the logarithmic `t`-slope `B
 theorem meanSquareTransverseRadius_of_exp (hq : q ≠ 0) (hB : 0 < B)
     (hH : ∀ t ≤ 0, H i x 0 t = q * exp (B * t)) :
     meanSquareTransverseRadius H i x = 4 * B := by
-  rw [meanSquareTransverseRadius_def, impactParameterSecondMoment_of_exp hB hH,
-    integral_impactParameterTransform_of_exp hB hH]
+  rw [meanSquareTransverseRadius_eq_div_forward (integrable_zeroSkewnessProfile_of_exp hB hH)
+    (integrable_impactParameterTransform_of_exp hB hH)
+    (continuous_zeroSkewnessProfile_of_exp hH).continuousAt,
+    impactParameterSecondMoment_of_exp hB hH, hH 0 le_rfl, mul_zero, exp_zero, mul_one]
   field_simp
   ring
 
