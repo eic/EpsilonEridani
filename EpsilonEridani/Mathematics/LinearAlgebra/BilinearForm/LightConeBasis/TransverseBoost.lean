@@ -18,22 +18,30 @@ a transverse vector `a`, the pair
   `(n₊, n₋ + a - ½ (a · a) n₊)`
 
 is again a light-cone basis with the same `n₊` (`LightConeBasis.transverseBoost`). In Minkowski
-space the change of frame it describes is a *transverse boost*, a null rotation about `n₊`: one of
-the light-front Galilean transformations of Kogut and Soper, which together with the boosts along
-the light-cone axis (`LightConeBasis.rescale`) and the rotations of the transverse plane make up
-the transformations preserving the direction of `n₊`. Since a light-cone basis is determined by
-the two vectors `n₊` and `n₋`, a rotation of the transverse plane, which fixes both, leaves the
-basis unchanged; the frames sharing `n₊` with a given one are exactly its transverse boosts, and
-the frames whose `n₊` is a unit multiple of a given one are exactly the transverse boosts of its
-rescalings.
+space the change of frame it describes is a *transverse boost* preserving the hadron direction,
+the null rotation fixing `n₊`. Together with the rescalings along the light-cone axis
+(`LightConeBasis.rescale`, boosts along the axis for positive parameter) and the isometries of the
+transverse plane it makes up the transformations preserving the line of `n₊`. Since a light-cone
+basis is determined by the two vectors `n₊` and `n₋`, an isometry of the transverse plane, which
+fixes both, leaves the basis unchanged; the frames sharing `n₊` with a given one are exactly its
+transverse boosts, and the frames whose `n₊` is a unit multiple of a given one are exactly the
+transverse boosts of its rescalings.
+
+This is not the light-front transverse boost of Kogut and Soper, formalised for Minkowski space as
+`EpsilonEridani.LightFront.transverseBoost`. That boost keeps the plus component of every vector
+and shifts transverse momenta by a multiple of it, so it is the null rotation fixing the other
+null direction; for a light-cone basis it corresponds to `L.swap.transverseBoost`. The results
+here are the counterparts, for an arbitrary form and with the roles of `n₊` and `n₋` exchanged, of
+`LightFront.transverseBoost_zero`, `LightFront.transverseBoost_add`,
+`LightFront.minkowskiProduct_transverseBoost` and `LightFront.relativeTransverse_transverseBoost`.
 
 The residual invariance group itself is stated for the transformations. For a symmetric form,
-the boost along the axis (`LightConeBasis.rescaleMap`) and the transverse boost
+the rescaling along the axis (`LightConeBasis.rescaleMap`) and the transverse boost
 (`LightConeBasis.transverseBoostMap`) are isometries of `B` taking `L` to `L.rescale c` and to
-`L.transverseBoost hB a`. An isometry `g` preserves the direction of `n₊`, `g n₊ = c n₊` for a unit
-`c`, iff it is a boost along the axis after a transverse boost after an isometry fixing `n₊` and
-`n₋`. That last factor maps the transverse subspace to itself, so it is a rotation of the
-transverse plane.
+`L.transverseBoost hB a`. An isometry `g` maps `n₊` to a unit multiple `c n₊` of itself iff it is a
+rescaling along the axis after a transverse boost after an isometry fixing `n₊` and `n₋`
+(`LinearMap.BilinForm.IsPairStabilizer`). That last factor maps the transverse subspace to itself,
+so it acts as an isometry of the transverse plane: a rotation or a reflection in Minkowski space.
 
 In the boosted frame the minus component `v⁻ = n₊ · v` of a vector is unchanged, its plus component
 becomes `v⁺ + a · v - ½ (a · a) v⁻`, and its transverse part becomes
@@ -50,8 +58,6 @@ frame.
 
 * `LightConeBasis.transverseBoost`: the light-cone basis `(n₊, n₋ + a - ½ (a · a) n₊)` for a
   transverse vector `a`.
-* `LightConeBasis.map`: the image `(g n₊, g n₋)` of a light-cone basis under an isometry `g`.
-* `LightConeBasis.rescaleMap`: the boost along the light-cone axis, `v ↦ c v⁺ n₊ + c⁻¹ v⁻ n₋ + v_T`.
 * `LightConeBasis.transverseBoostMap`: the transverse boost as a linear map, the null rotation
   `v ↦ v + v⁻ a - (a · v + ½ (a · a) v⁻) n₊`.
 
@@ -72,19 +78,21 @@ frame.
   multiple of that of `L` are exactly the transverse boosts of the rescalings of `L`.
 * `LightConeBasis.transverseBoost_transverseBoost`: transverse boosts compose by adding the
   transverse parts of their parameters.
-* `LightConeBasis.isOrthogonal_rescaleMap`, `LightConeBasis.isOrthogonal_transverseBoostMap`,
-  `LightConeBasis.map_rescaleMap`, `LightConeBasis.map_transverseBoostMap`: both maps are isometries
-  and take `L` to `L.rescale c` and to `L.transverseBoost hB a`. `rescaleMap_comp_rescaleMap` and
-  `transverseBoostMap_comp_transverseBoostMap` give their composition laws.
-* `LightConeBasis.map_mem_transverse_of_isOrthogonal`: an isometry fixing `n₊` and `n₋` maps the
-  transverse subspace to itself.
+* `LightConeBasis.minus_transverseBoostMap`, `LightConeBasis.plus_transverseBoostMap`,
+  `LightConeBasis.transverseProj_transverseBoostMap`: the components of the boosted vector.
+* `LightConeBasis.isOrthogonal_transverseBoostMap`, `LightConeBasis.map_transverseBoostMap`: for a
+  symmetric form the transverse boost is an isometry and takes `L` to `L.transverseBoost hB a`;
+  `transverseBoostMap_comp_transverseBoostMap` is its composition law. The rescaling counterparts
+  `isOrthogonal_rescaleMap` and `map_rescaleMap` are in `LightConeBasis/Basic.lean`.
 * `LightConeBasis.isOrthogonal_and_exists_apply_nPlus_eq_smul_iff`: **the residual invariance
-  group**. For a symmetric form the isometries preserving the direction of `n₊` are exactly the
-  composites `rescaleMap c ∘ transverseBoostMap a ∘ r`, where `r` is an isometry fixing `n₊` and
-  `n₋`, a rotation of the transverse plane.
+  group**. For a symmetric form the isometries mapping `n₊` to a unit multiple of itself are
+  exactly the composites `rescaleMap c ∘ transverseBoostMap a ∘ r`, where `r` is an isometry fixing
+  `n₊` and `n₋`, an isometry of the transverse plane
+  (`apply_mem_transverse_of_isPairStabilizer`).
 * `LightConeBasis.transverseProj_relativeTransverse_swap_transverseBoost`: the transverse part
   relative to a vector with non-vanishing minus component, taken with respect to the minus
-  components, is invariant under a transverse boost.
+  components, is invariant under a transverse boost. Its proof follows that of
+  `EpsilonEridani.LightFront.relativeTransverse_transverseBoost`.
 
 ## References
 
@@ -216,7 +224,7 @@ theorem exists_eq_transverseBoost_iff {L' : LightConeBasis B} :
 
 /-- **The light-cone bases with `n₊` along a given direction.** A light-cone basis has `n₊` a
 unit multiple of that of `L` iff it is a transverse boost of a rescaling of `L`. This classifies
-frames; for the transformations themselves, including the rotations of the transverse plane, see
+frames; for the transformations themselves, including the isometries of the transverse plane, see
 `isOrthogonal_and_exists_apply_nPlus_eq_smul_iff`. -/
 theorem exists_eq_transverseBoost_rescale_iff {L' : LightConeBasis B} :
     (∃ (c : Rˣ) (a : (L.rescale c).transverse), L' = (L.rescale c).transverseBoost hB a) ↔
@@ -238,106 +246,12 @@ end CommRing
 
 /-! ### The residual invariance group
 
-The transformations preserving the direction of `n₊` are the isometries `g` of `B` with
-`g n₊ = c n₊` for a unit `c`. Each is a boost along the light-cone axis (`rescaleMap`) after a
-transverse boost (`transverseBoostMap`) after an isometry fixing both `n₊` and `n₋`; the last maps
-the transverse subspace to itself (`map_mem_transverse_of_isOrthogonal`), so it is a rotation of
-the transverse plane. -/
-
-section Isometry
-
-variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {B : BilinForm R V}
-  (L : LightConeBasis B)
-
-/-- The image of a light-cone basis under an isometry `g` of `B`: the light-cone basis
-`(g n₊, g n₋)`. -/
-def map (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) : LightConeBasis B where
-  nPlus := g L.nPlus
-  nMinus := g L.nMinus
-  nPlus_nPlus_eq_zero := by rw [hg, nPlus_nPlus_eq_zero]
-  nMinus_nMinus_eq_zero := by rw [hg, nMinus_nMinus_eq_zero]
-  nPlus_nMinus_eq_one := by rw [hg, nPlus_nMinus_eq_one]
-  nMinus_nPlus_eq_one := by rw [hg, nMinus_nPlus_eq_one]
-
-@[simp]
-theorem nPlus_map (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) : (L.map g hg).nPlus = g L.nPlus :=
-  (rfl)
-
-@[simp]
-theorem nMinus_map (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) : (L.map g hg).nMinus = g L.nMinus :=
-  (rfl)
-
-/-- The **boost along the light-cone axis** by a unit `c` as a linear map,
-`v ↦ c v⁺ n₊ + c⁻¹ v⁻ n₋ + v_T`. It maps `L` to `L.rescale c` (`map_rescaleMap`). -/
-def rescaleMap (c : Rˣ) : V →ₗ[R] V :=
-  ((c : R) • L.plus).smulRight L.nPlus + ((↑c⁻¹ : R) • L.minus).smulRight L.nMinus +
-    L.transverseProj
-
-theorem rescaleMap_apply (c : Rˣ) (v : V) :
-    L.rescaleMap c v =
-      ((c : R) * L.plus v) • L.nPlus + ((↑c⁻¹ : R) * L.minus v) • L.nMinus + L.transverseProj v :=
-  (rfl)
-
-@[simp]
-theorem plus_rescaleMap (c : Rˣ) (v : V) : L.plus (L.rescaleMap c v) = (c : R) * L.plus v := by
-  simp [rescaleMap_apply]
-
-@[simp]
-theorem minus_rescaleMap (c : Rˣ) (v : V) :
-    L.minus (L.rescaleMap c v) = (↑c⁻¹ : R) * L.minus v := by
-  simp [rescaleMap_apply]
-
-@[simp]
-theorem transverseProj_rescaleMap (c : Rˣ) (v : V) :
-    L.transverseProj (L.rescaleMap c v) = L.transverseProj v := by
-  simp [rescaleMap_apply]
-
-@[simp]
-theorem rescaleMap_nPlus (c : Rˣ) : L.rescaleMap c L.nPlus = (c : R) • L.nPlus := by
-  simp [rescaleMap_apply]
-
-@[simp]
-theorem rescaleMap_nMinus (c : Rˣ) : L.rescaleMap c L.nMinus = (↑c⁻¹ : R) • L.nMinus := by
-  simp [rescaleMap_apply]
-
-@[simp]
-theorem rescaleMap_one : L.rescaleMap 1 = LinearMap.id := by
-  ext v
-  simp [rescaleMap_apply, L.plus_smul_add_minus_smul_add_transverseProj_eq]
-
-/-- Boosts along the light-cone axis compose by multiplying their parameters. -/
-@[simp]
-theorem rescaleMap_comp_rescaleMap (c d : Rˣ) :
-    L.rescaleMap c ∘ₗ L.rescaleMap d = L.rescaleMap (c * d) := by
-  ext v
-  simp only [LinearMap.comp_apply, rescaleMap_apply (v := L.rescaleMap d v), plus_rescaleMap,
-    minus_rescaleMap, transverseProj_rescaleMap, rescaleMap_apply (c := c * d), Units.val_mul,
-    mul_inv_rev]
-  module
-
-/-- For a reflexive form, a boost along the light-cone axis is an isometry. -/
-theorem isOrthogonal_rescaleMap (hB : B.IsRefl) (c : Rˣ) : B.IsOrthogonal (L.rescaleMap c) := by
-  intro v w
-  rw [L.bilinForm_eq_plus_mul_minus_add hB, L.bilinForm_eq_plus_mul_minus_add hB v]
-  simp only [plus_rescaleMap, minus_rescaleMap, transverseProj_rescaleMap]
-  linear_combination (L.plus v * L.minus w + L.minus v * L.plus w) * c.mul_inv
-
-@[simp]
-theorem map_rescaleMap (hB : B.IsRefl) (c : Rˣ) :
-    L.map (L.rescaleMap c) (L.isOrthogonal_rescaleMap hB c) = L.rescale c := by
-  ext <;> simp
-
-/-- An isometry fixing `n₊` and `n₋` maps the transverse subspace to itself: it is a rotation of
-the transverse plane. -/
-theorem map_mem_transverse_of_isOrthogonal {r : V →ₗ[R] V} (hr : B.IsOrthogonal r)
-    (hp : r L.nPlus = L.nPlus) (hm : r L.nMinus = L.nMinus) {v : V} (hv : v ∈ L.transverse) :
-    r v ∈ L.transverse := by
-  rw [mem_transverse_iff, plus_apply, minus_apply] at hv ⊢
-  rw [← hp, ← hm, hr, hr]
-  exact hv
-
-
-end Isometry
+The transformations preserving the line of `n₊` are the isometries `g` of `B` with `g n₊ = c n₊`
+for a unit `c`. Each is a rescaling along the light-cone axis (`rescaleMap`, a boost along the
+axis for `c > 0`) after a transverse boost (`transverseBoostMap`) after an isometry fixing both
+`n₊` and `n₋` (`IsPairStabilizer`). The last maps the transverse subspace to itself
+(`apply_mem_transverse_of_isPairStabilizer`), so it acts as an isometry of the transverse plane, a
+rotation or a reflection in Minkowski space. -/
 
 section ResidualGroup
 
@@ -345,9 +259,9 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {B : BilinForm
   (L : LightConeBasis B) [Invertible (2 : R)] (a : L.transverse)
 
 /-- The **transverse boost** by a transverse vector `a` as a linear map, the null rotation
-`v ↦ v + v⁻ a - (a · v + ½ (a · a) v⁻) n₊`. It maps `L` to `L.transverseBoost hB a`
-(`map_transverseBoostMap`). -/
-def transverseBoostMap (a : L.transverse) : V →ₗ[R] V :=
+`v ↦ v + v⁻ a - (a · v + ½ (a · a) v⁻) n₊`. It fixes `n₊` and maps `L` to
+`L.transverseBoost hB a` (`map_transverseBoostMap`). -/
+def transverseBoostMap : V →ₗ[R] V :=
   LinearMap.id + L.minus.smulRight (a : V) - (B a + (⅟2 * B a a) • L.minus).smulRight L.nPlus
 
 theorem transverseBoostMap_apply (v : V) :
@@ -355,13 +269,31 @@ theorem transverseBoostMap_apply (v : V) :
       v + L.minus v • (a : V) - (B a v + ⅟2 * B a a * L.minus v) • L.nPlus :=
   (rfl)
 
+/-- The minus component `v⁻` is unchanged by a transverse boost. -/
+@[simp]
+theorem minus_transverseBoostMap (v : V) : L.minus (L.transverseBoostMap a v) = L.minus v := by
+  simp [transverseBoostMap_apply, (L.mem_transverse_iff.1 a.2).2]
+
+/-- The plus component after a transverse boost, `v⁺ - a · v - ½ (a · a) v⁻`. -/
+@[simp]
+theorem plus_transverseBoostMap (v : V) :
+    L.plus (L.transverseBoostMap a v) = L.plus v - B a v - ⅟2 * B a a * L.minus v := by
+  simp [transverseBoostMap_apply, (L.mem_transverse_iff.1 a.2).1]
+  ring
+
+/-- The transverse part after a transverse boost, `v_T + v⁻ a`. -/
+@[simp]
+theorem transverseProj_transverseBoostMap (v : V) :
+    L.transverseProj (L.transverseBoostMap a v) = L.transverseProj v + L.minus v • (a : V) := by
+  simp [transverseBoostMap_apply, L.isProj_transverseProj.map_id _ a.2]
+
 @[simp]
 theorem transverseBoostMap_nPlus (hB : B.IsRefl) : L.transverseBoostMap a L.nPlus = L.nPlus := by
   simp [transverseBoostMap_apply, ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.2).1]
 
 @[simp]
 theorem transverseBoostMap_nMinus (hB : B.IsRefl) :
-    L.transverseBoostMap a L.nMinus = (L.transverseBoost hB a).nMinus := by
+    L.transverseBoostMap a L.nMinus = L.nMinus + (a : V) - (⅟2 * B a a) • L.nPlus := by
   simp [transverseBoostMap_apply, ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.2).2]
 
 @[simp]
@@ -377,7 +309,21 @@ theorem transverseBoostMap_comp_transverseBoostMap (hS : B.IsSymm) (b : L.transv
   ext v
   simp only [LinearMap.comp_apply, transverseBoostMap_apply, Submodule.coe_add, map_add,
     map_sub, map_smul, LinearMap.add_apply, hb, hm, minus_nPlus_eq_zero, hS.eq (b : V) a]
+  -- the cross term `(a · b) v⁻ n₊` comes as `2 · ½ (a · b) v⁻ n₊` from `½ (a + b) · (a + b)`
   linear_combination (norm := module) (L.minus v * B a b * mul_invOf_self (2 : R)) • L.nPlus
+
+/-- For a symmetric form, the transverse boost by `-a` undoes the transverse boost by `a`. -/
+@[simp]
+theorem transverseBoostMap_transverseBoostMap_neg (hS : B.IsSymm) (v : V) :
+    L.transverseBoostMap a (L.transverseBoostMap (-a) v) = v := by
+  rw [← LinearMap.comp_apply, L.transverseBoostMap_comp_transverseBoostMap a hS, add_neg_cancel,
+    transverseBoostMap_zero, LinearMap.id_apply]
+
+/-- For a symmetric form, the transverse boost by `a` undoes the transverse boost by `-a`. -/
+@[simp]
+theorem transverseBoostMap_neg_transverseBoostMap (hS : B.IsSymm) (v : V) :
+    L.transverseBoostMap (-a) (L.transverseBoostMap a v) = v := by
+  simpa using L.transverseBoostMap_transverseBoostMap_neg (-a) hS v
 
 /-- For a symmetric form, a transverse boost is an isometry. -/
 theorem isOrthogonal_transverseBoostMap (hS : B.IsSymm) :
@@ -395,45 +341,44 @@ theorem isOrthogonal_transverseBoostMap (hS : B.IsSymm) :
 theorem map_transverseBoostMap (hS : B.IsSymm) :
     L.map (L.transverseBoostMap a) (L.isOrthogonal_transverseBoostMap a hS) =
       L.transverseBoost hS.isRefl a := by
-  ext <;> simp [L.transverseBoostMap_nPlus a hS.isRefl, L.transverseBoostMap_nMinus a hS.isRefl]
+  ext <;> simp [hS.isRefl]
 
 /-- **The residual invariance group.** For a symmetric form, the isometries `g` that preserve the
-direction of `n₊`, `g n₊ = c n₊` for a unit `c`, are exactly the composites of a boost along the
-light-cone axis, a transverse boost and an isometry `r` fixing `n₊` and `n₋`, which is a rotation
-of the transverse plane (`map_mem_transverse_of_isOrthogonal`). -/
+line of `n₊`, `g n₊ = c n₊` for a unit `c`, are exactly the composites of a rescaling along the
+light-cone axis (a boost for `c > 0`), a transverse boost and an isometry `r` fixing `n₊` and
+`n₋`. The last acts as an isometry of the transverse plane
+(`apply_mem_transverse_of_isPairStabilizer`), a rotation or a reflection in Minkowski space. -/
 theorem isOrthogonal_and_exists_apply_nPlus_eq_smul_iff (hS : B.IsSymm) (g : V →ₗ[R] V) :
     (B.IsOrthogonal g ∧ ∃ c : Rˣ, g L.nPlus = (c : R) • L.nPlus) ↔
-      ∃ (c : Rˣ) (a : L.transverse) (r : V →ₗ[R] V), B.IsOrthogonal r ∧ r L.nPlus = L.nPlus ∧
-        r L.nMinus = L.nMinus ∧ g = L.rescaleMap c ∘ₗ L.transverseBoostMap a ∘ₗ r := by
-  have hcomp {f h : V →ₗ[R] V} (hf : B.IsOrthogonal f) (hh : B.IsOrthogonal h) :
-      B.IsOrthogonal (f ∘ₗ h) := fun x y => by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, hf, hh]
-  refine ⟨fun ⟨hg, c, hc⟩ => ?_, fun ⟨c, a, r, hr, hp, hm, h⟩ => ?_⟩
+      ∃ (c : Rˣ) (a : L.transverse) (r : V →ₗ[R] V), B.IsPairStabilizer L.nPlus L.nMinus r ∧
+        g = L.rescaleMap c ∘ₗ L.transverseBoostMap a ∘ₗ r := by
+  have hD := L.isOrthogonal_rescaleMap hS.isRefl
+  refine ⟨fun ⟨hg, c, hc⟩ => ?_, fun ⟨c, a, r, hr, h⟩ => ?_⟩
   · -- `h = D_{c⁻¹} g` fixes `n₊`, so it maps `L` to the transverse boost of `L` by `a`.
     set h := L.rescaleMap c⁻¹ ∘ₗ g with hh_def
-    have hh : B.IsOrthogonal h := hcomp (L.isOrthogonal_rescaleMap hS.isRefl _) hg
+    have hh : B.IsOrthogonal h := by
+      rw [hh_def, LinearMap.coe_comp]
+      exact (hD _).comp hg
     have hhp : h L.nPlus = L.nPlus := by
       simp [hh_def, hc, smul_smul]
     set a := L.isProj_transverseProj.codRestrict (h L.nMinus)
     have hhm : h L.nMinus = L.transverseBoostMap a L.nMinus := by
       have := (L.eq_transverseBoost_iff hS.isRefl a (L' := L.map h hh)).2
-        ⟨hhp, by rw [nMinus_map, LinearMap.IsProj.codRestrict_apply]⟩
-      rw [L.transverseBoostMap_nMinus a hS.isRefl, ← this, nMinus_map]
-    have hinv : L.transverseBoostMap a ∘ₗ L.transverseBoostMap (-a) = LinearMap.id := by
-      rw [transverseBoostMap_comp_transverseBoostMap _ _ hS, add_neg_cancel,
-        transverseBoostMap_zero]
-    refine ⟨c, a, L.transverseBoostMap (-a) ∘ₗ h,
-      hcomp (L.isOrthogonal_transverseBoostMap _ hS) hh, ?_, ?_, ?_⟩
+        ⟨by rw [nPlus_map, hhp], by rw [nMinus_map, LinearMap.IsProj.codRestrict_apply]⟩
+      rw [L.transverseBoostMap_nMinus a hS.isRefl, ← L.nMinus_transverseBoost hS.isRefl a, ← this,
+        nMinus_map]
+    refine ⟨c, a, L.transverseBoostMap (-a) ∘ₗ h, ⟨?_, ?_, ?_⟩, ?_⟩
+    · rw [LinearMap.coe_comp]
+      exact (L.isOrthogonal_transverseBoostMap _ hS).comp hh
     · rw [LinearMap.comp_apply, hhp, L.transverseBoostMap_nPlus _ hS.isRefl]
-    · rw [LinearMap.comp_apply, hhm, ← LinearMap.comp_apply (L.transverseBoostMap (-a)),
-        transverseBoostMap_comp_transverseBoostMap _ _ hS, neg_add_cancel,
-        transverseBoostMap_zero, LinearMap.id_apply]
-    · rw [← LinearMap.comp_assoc h, hinv, LinearMap.id_comp, hh_def, ← LinearMap.comp_assoc g,
-        rescaleMap_comp_rescaleMap, mul_inv_cancel, rescaleMap_one, LinearMap.id_comp]
+    · rw [LinearMap.comp_apply, hhm, L.transverseBoostMap_neg_transverseBoostMap a hS]
+    · ext v
+      simp [hh_def, L.transverseBoostMap_transverseBoostMap_neg a hS]
   · subst h
-    refine ⟨hcomp (L.isOrthogonal_rescaleMap hS.isRefl c)
-      (hcomp (L.isOrthogonal_transverseBoostMap a hS) hr), c, ?_⟩
-    simp [hp, hS.isRefl]
+    refine ⟨?_, c, ?_⟩
+    · rw [LinearMap.coe_comp, LinearMap.coe_comp]
+      exact (hD c).comp ((L.isOrthogonal_transverseBoostMap a hS).comp hr.isOrthogonal)
+    · simp [hr.fixes_left, hS.isRefl]
 
 end ResidualGroup
 
@@ -458,7 +403,9 @@ theorem transverseProj_transverseProj_transverseBoost_of_plus_ne_zero {v : V}
 /-- **The relative transverse part is invariant under a transverse boost.** For `v⁻ ≠ 0`, the
 transverse part of `u` relative to `v` taken with respect to the minus components,
 `u_T - (u⁻ / v⁻) v_T` (`L.swap.relativeTransverse u v`), is the same in the frame boosted by `a`,
-seen in the original frame. -/
+seen in the original frame. This is the counterpart, with `n₊` and `n₋` exchanged, of the
+Minkowski-space `EpsilonEridani.LightFront.relativeTransverse_transverseBoost`, whose proof this
+one follows. -/
 theorem transverseProj_relativeTransverse_swap_transverseBoost (u : V) {v : V}
     (hv : L.minus v ≠ 0) :
     L.transverseProj ((L.transverseBoost hB a).swap.relativeTransverse u v) =

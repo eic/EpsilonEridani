@@ -6,8 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
+public import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Projection
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Light-cone bases and the transverse projector
@@ -65,6 +67,10 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.rescale`: the light-cone basis `(c n₊, c⁻¹ n₋)` for a unit `c`, which rescales
   `v⁺` by `c⁻¹` and `v⁻` by `c` and has the same transverse projector; it is the frame change
   effected by a boost along the light-cone axis.
+* `LightConeBasis.map`: the image `(g n₊, g n₋)` of a light-cone basis under an isometry `g` of `B`.
+* `LightConeBasis.rescaleMap`: the rescaling `v ↦ c v⁺ n₊ + c⁻¹ v⁻ n₋ + v_T` along the light-cone
+  axis as a linear map, which takes `L` to `L.rescale c` (`LightConeBasis.map_rescaleMap`) and is an
+  isometry for a reflexive form (`LightConeBasis.isOrthogonal_rescaleMap`).
 * `LightConeBasis.longitudinal`: the span of `n₊` and `n₋`.
 * `LightConeBasis.transverse`: the transverse subspace `{v | n₊ · v = n₋ · v = 0}`, the
   (right) orthogonal complement of the longitudinal subspace.
@@ -106,6 +112,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
   `v⁺ ≠ 0`.
 * `LightConeBasis.isSelfAdjoint_transverseProj`: for a reflexive form the transverse projector is
   self-adjoint.
+* `LightConeBasis.apply_mem_transverse_of_isPairStabilizer`: an isometry fixing `n₊` and `n₋`
+  maps the transverse subspace to itself.
 * `LightConeBasis.sq_bilinForm_le_mul_of_mem_transverse`: the Cauchy–Schwarz inequality on the
   transverse subspace of a symmetric form negative semidefinite there, from Mathlib's
   `LinearMap.BilinForm.apply_sq_le_of_symm`.
@@ -491,6 +499,111 @@ theorem bilinForm_add_self_sub_bilinForm_self_eq (hB : B.IsSymm) (u v : V) :
     ring
   rw [h, hB.eq v u, L.bilinForm_eq_plus_mul_minus_add hB.isRefl u v]
   ring
+
+/-! ### Isometries -/
+
+/-- The image of a light-cone basis under an isometry `g` of `B`: the light-cone basis
+`(g n₊, g n₋)`. -/
+def map (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) : LightConeBasis B where
+  nPlus := g L.nPlus
+  nMinus := g L.nMinus
+  nPlus_nPlus_eq_zero := by rw [hg, nPlus_nPlus_eq_zero]
+  nMinus_nMinus_eq_zero := by rw [hg, nMinus_nMinus_eq_zero]
+  nPlus_nMinus_eq_one := by rw [hg, nPlus_nMinus_eq_one]
+  nMinus_nPlus_eq_one := by rw [hg, nMinus_nPlus_eq_one]
+
+@[simp]
+theorem nPlus_map (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) : (L.map g hg).nPlus = g L.nPlus :=
+  (rfl)
+
+@[simp]
+theorem nMinus_map (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) : (L.map g hg).nMinus = g L.nMinus :=
+  (rfl)
+
+@[simp]
+theorem map_id : L.map LinearMap.id (fun _ _ => rfl) = L :=
+  (rfl)
+
+@[simp]
+theorem map_map (g f : V →ₗ[R] V) (hg : B.IsOrthogonal g) (hf : B.IsOrthogonal f) :
+    (L.map g hg).map f hf =
+      L.map (f ∘ₗ g) (fun x y => by rw [LinearMap.comp_apply, LinearMap.comp_apply, hf, hg]) :=
+  (rfl)
+
+/-- An isometry fixing `n₊` and `n₋` maps the transverse subspace to itself: it acts as an
+isometry of the transverse plane (a rotation or a reflection in Minkowski space). -/
+theorem apply_mem_transverse_of_isPairStabilizer {r : V →ₗ[R] V}
+    (hr : B.IsPairStabilizer L.nPlus L.nMinus r) {v : V} (hv : v ∈ L.transverse) :
+    r v ∈ L.transverse := by
+  rw [mem_transverse_iff, plus_apply, minus_apply] at hv ⊢
+  rw [← hr.fixes_left, ← hr.fixes_right, hr.isOrthogonal, hr.isOrthogonal]
+  exact hv
+
+/-- The rescaling along the light-cone axis by a unit `c` as a linear map,
+`v ↦ c v⁺ n₊ + c⁻¹ v⁻ n₋ + v_T`. It maps `L` to `L.rescale c` (`map_rescaleMap`). For
+`c = e^{-η}` it is the boost of rapidity `-η` along the axis; over an ordered ring a negative `c`
+also reverses `n₊` and `n₋`. -/
+def rescaleMap (c : Rˣ) : V →ₗ[R] V :=
+  ((c : R) • L.plus).smulRight L.nPlus + ((↑c⁻¹ : R) • L.minus).smulRight L.nMinus +
+    L.transverseProj
+
+theorem rescaleMap_apply (c : Rˣ) (v : V) :
+    L.rescaleMap c v =
+      ((c : R) * L.plus v) • L.nPlus + ((↑c⁻¹ : R) * L.minus v) • L.nMinus + L.transverseProj v :=
+  (rfl)
+
+@[simp]
+theorem plus_rescaleMap (c : Rˣ) (v : V) : L.plus (L.rescaleMap c v) = (c : R) * L.plus v := by
+  simp [rescaleMap_apply]
+
+@[simp]
+theorem minus_rescaleMap (c : Rˣ) (v : V) :
+    L.minus (L.rescaleMap c v) = (↑c⁻¹ : R) * L.minus v := by
+  simp [rescaleMap_apply]
+
+@[simp]
+theorem transverseProj_rescaleMap (c : Rˣ) (v : V) :
+    L.transverseProj (L.rescaleMap c v) = L.transverseProj v := by
+  simp [rescaleMap_apply]
+
+@[simp]
+theorem rescaleMap_nPlus (c : Rˣ) : L.rescaleMap c L.nPlus = (c : R) • L.nPlus := by
+  simp [rescaleMap_apply]
+
+@[simp]
+theorem rescaleMap_nMinus (c : Rˣ) : L.rescaleMap c L.nMinus = (↑c⁻¹ : R) • L.nMinus := by
+  simp [rescaleMap_apply]
+
+@[simp]
+theorem rescaleMap_one : L.rescaleMap 1 = LinearMap.id := by
+  ext v
+  simp [rescaleMap_apply, L.plus_smul_add_minus_smul_add_transverseProj_eq]
+
+/-- Rescalings along the light-cone axis compose by multiplying their parameters. -/
+@[simp]
+theorem rescaleMap_rescaleMap (c d : Rˣ) (v : V) :
+    L.rescaleMap c (L.rescaleMap d v) = L.rescaleMap (c * d) v := by
+  simp only [rescaleMap_apply (v := L.rescaleMap d v), plus_rescaleMap, minus_rescaleMap,
+    transverseProj_rescaleMap, rescaleMap_apply (c := c * d), Units.val_mul, mul_inv_rev]
+  module
+
+/-- Rescalings along the light-cone axis compose by multiplying their parameters. -/
+@[simp]
+theorem rescaleMap_comp_rescaleMap (c d : Rˣ) :
+    L.rescaleMap c ∘ₗ L.rescaleMap d = L.rescaleMap (c * d) :=
+  LinearMap.ext (L.rescaleMap_rescaleMap c d)
+
+/-- For a reflexive form, a rescaling along the light-cone axis is an isometry. -/
+theorem isOrthogonal_rescaleMap (hB : B.IsRefl) (c : Rˣ) : B.IsOrthogonal (L.rescaleMap c) := by
+  intro v w
+  rw [L.bilinForm_eq_plus_mul_minus_add hB, L.bilinForm_eq_plus_mul_minus_add hB v]
+  simp only [plus_rescaleMap, minus_rescaleMap, transverseProj_rescaleMap]
+  linear_combination (L.plus v * L.minus w + L.minus v * L.plus w) * c.mul_inv
+
+@[simp]
+theorem map_rescaleMap (hB : B.IsRefl) (c : Rˣ) :
+    L.map (L.rescaleMap c) (L.isOrthogonal_rescaleMap hB c) = L.rescale c := by
+  ext <;> simp
 
 end CommRing
 
