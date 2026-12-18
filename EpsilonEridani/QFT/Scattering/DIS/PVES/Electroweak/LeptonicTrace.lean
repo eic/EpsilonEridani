@@ -29,7 +29,7 @@ vector/axial tensor, restoring the factor of `i` in the antisymmetric part.
 The massless approximation enters in the spin densities used in the trace. The algebraic
 identities themselves hold for arbitrary momentum vectors. In the charged-current case the
 vertex is `(slash v) P_L`, and the positive-helicity fermion trace vanishes by
-projector orthogonality.
+projector orthogonality (`trace_rightChiralProjector_mul_slash_mul_leftChiralProjector_eq_zero`).
 
 References: Halzen and Martin, *Quarks and Leptons* (1984); Devenish and Cooper-Sarkar,
 *Deep Inelastic Scattering* (2004), ch. 3.
@@ -132,14 +132,6 @@ def helicityLeptonicTrace (K : DisKinematics (Vector 3)) (h : Bool)
     (slash K.k * slash v * (c.gV • 1 - c.gA • γ5)) *
     (slash K.kPrime * slash w * (d.gV • 1 - d.gA • γ5)))
 
-/-- The Dirac trace defining the helicity-resolved leptonic tensor. -/
-theorem helicityLeptonicTrace_def (K : DisKinematics (Vector 3)) (h : Bool)
-    (c d : FermionNeutralCurrentCouplings) (v w : Vector 3) :
-    helicityLeptonicTrace K h c d v w =
-      Matrix.trace (helicityProjector h *
-        (slash K.k * slash v * (c.gV • 1 - c.gA • γ5)) *
-        (slash K.kPrime * slash w * (d.gV • 1 - d.gA • γ5))) := (rfl)
-
 /-- Both vector/axial vertices contribute their own helicity coupling, multiplying the same
 kinematic trace. This holds also for distinct currents in an interference term. -/
 theorem helicityLeptonicTrace_eq (K : DisKinematics (Vector 3)) (h : Bool)
@@ -161,7 +153,7 @@ theorem helicityLeptonicTrace_eq (K : DisKinematics (Vector 3)) (h : Bool)
   have hPC : helicityProjector h * (A * C) =
       (c.helicityCoupling h : ℂ) • (helicityProjector h * A) := by
     rw [← mul_assoc, hA, mul_assoc, hC, mul_smul_comm, ← hA]
-  rw [helicityLeptonicTrace_def]
+  rw [helicityLeptonicTrace]
   calc
     _ = Matrix.trace (D * helicityProjector h * (A * C) * B) := by
       simpa only [mul_assoc, A, B, C, D] using
@@ -212,19 +204,5 @@ theorem helicityLeptonicTrace_true_add_false_vector (K : DisKinematics (Vector 3
         4 * (q : ℂ) * (q' : ℂ) * (lMuNu (minkowskiProduct (d := 3)).toBilinForm K v w : ℂ) := by
   rw [helicityLeptonicTrace_true_add_false]
   simp [mul_assoc]
-
-/-- For a purely left-handed charged-current vertex, the right-handed incoming fermion
-trace vanishes. The unit-normalized vertex is `(slash v) P_L`. -/
-@[simp]
-theorem trace_rightChiralProjector_mul_slash_mul_leftChiralProjector_eq_zero
-    (k k' v w : Vector 3) :
-    Matrix.trace (rightChiralProjector * (slash k * slash v * leftChiralProjector) *
-      (slash k' * slash w * leftChiralProjector)) = 0 := by
-  have hc : rightChiralProjector * (slash k * slash v) =
-      (slash k * slash v) * rightChiralProjector := by
-    simpa only [helicityProjector_true] using
-      helicityProjector_mul_slash_mul_slash true k v
-  rw [← mul_assoc rightChiralProjector, hc, mul_assoc (slash k * slash v),
-    rightChiralProjector_mul_leftChiralProjector, mul_zero, zero_mul, Matrix.trace_zero]
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak
