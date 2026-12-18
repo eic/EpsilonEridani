@@ -172,7 +172,7 @@ end Average
 
 /-- A dipole amplitude with positive-semidefinite S-matrix and colour transparency at two
 endpoints is half the squared distance between their canonical Kolmogorov feature vectors. -/
-theorem norm_kolmogorovFeature_sub_sq_dipoleSMatrix {α : Type*} {N : α → α → ℝ}
+theorem norm_kolmogorovFeature_sub_sq_dipoleSMatrix {α : Type*} (N : α → α → ℝ)
     (hS : (dipoleSMatrix N).PosSemidef) {x y : α} (hx : N x x = 0) (hy : N y y = 0) :
     ‖hS.kolmogorovFeature x - hS.kolmogorovFeature y‖ ^ 2 = 2 * N x y := by
   rw [hS.norm_kolmogorovFeature_sub_sq]
