@@ -118,81 +118,6 @@ theorem momentumSumRule_iff_sum_mellinMoment_perNucleon_of_massNumber_eq_one
 
 end SumRule
 
-/-! ### The momentum-weighted deviation of a modification ratio -/
-
-section Flavour
-
-variable {f : NuclearPdf nuc Flavor} {fN : Pdf Flavor} {i : Flavor} {Q2 : ℝ}
-
-variable (f fN i Q2)
-
-/-- At every `x`, the momentum-weighted deviation `x f_i^N (R_i^A - 1)` of a modification ratio
-equals `x f_i^N ((x f_i^A) / (x f_i^N) - 1)`, a form built from the two momentum densities. -/
-private lemma mul_modificationRatio_sub_one_eq_div (x : ℝ) :
-    x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) =
-      x * fN i x Q2 * (x * f.perNucleon i x Q2 / (x * fN i x Q2) - 1) := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · rw [mul_div_mul_left _ _ hx, modificationRatio_def]
-
-variable {f fN i Q2}
-
-/-- The momentum-weighted deviation `x f_i^N (R_i^A - 1)` of a modification ratio is integrable on
-every interval on which both momentum densities `x f_i^A` and `x f_i^N` are. -/
-theorem intervalIntegrable_mul_modificationRatio_sub_one {a b : ℝ}
-    (hA : IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume a b)
-    (hN : IntervalIntegrable (fun x => x * fN i x Q2) volume a b) :
-    IntervalIntegrable (fun x => x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1))
-      volume a b := by
-  refine (hA.norm.add hN.norm).mono_fun' ?_ (Filter.Eventually.of_forall fun x => ?_)
-  · -- Measurability, from the quotient form of the integrand.
-    simp_rw [mul_modificationRatio_sub_one_eq_div f fN i Q2]
-    have hA' := hA.def'.aestronglyMeasurable.aemeasurable
-    have hN' := hN.def'.aestronglyMeasurable.aemeasurable
-    exact (hN'.mul ((hA'.div hN').sub_const 1)).aestronglyMeasurable
-  · -- The bound `|x f^N (R - 1)| ≤ |x f^A| + |x f^N|`.
-    rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
-    · simp only [h0, mul_zero, zero_mul, norm_zero]
-      positivity
-    · -- Beta-reduce both sides of the bound before rewriting.
-      dsimp only
-      rw [mul_assoc, mul_modificationRatio_sub_one fun h' => absurd h' h0, mul_sub]
-      exact norm_sub_le _ _
-
-/-- **The momentum-weighted deviation of a modification ratio.** Where the nuclear density vanishes
-whenever the reference one does, the integral of `x f_i^N (R_i^A - 1)` is the difference of the
-momenta `∫ x f_i^A - ∫ x f_i^N` carried by the flavour in the nucleus and in the reference. -/
-theorem integral_mul_modificationRatio_sub_one {a b : ℝ}
-    (hA : IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume a b)
-    (hN : IntervalIntegrable (fun x => x * fN i x Q2) volume a b)
-    (h : ∀ x ∈ uIoc a b, fN i x Q2 = 0 → f.perNucleon i x Q2 = 0) :
-    ∫ x in a..b, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) =
-      (∫ x in a..b, x * f.perNucleon i x Q2) - ∫ x in a..b, x * fN i x Q2 := by
-  rw [← intervalIntegral.integral_sub hA hN]
-  refine intervalIntegral.integral_congr_ae (Filter.Eventually.of_forall fun x hx => ?_)
-  rw [mul_assoc, mul_modificationRatio_sub_one (h x hx), mul_sub]
-
-/-- Where the nuclear density is non-negative on `(a, b]`, the integral of `x f_i^N (R_i^A - 1)`
-over `(a, b]` is at most the difference of the momenta `∫_a^b x f_i^A - ∫_a^b x f_i^N`. -/
-theorem integral_mul_modificationRatio_sub_one_le {a b : ℝ} (hab : a ≤ b)
-    (hA : IntervalIntegrable (fun x => x * f.perNucleon i x Q2) volume a b)
-    (hN : IntervalIntegrable (fun x => x * fN i x Q2) volume a b)
-    (h : ∀ x ∈ Ioc a b, 0 ≤ f.perNucleon i x Q2) :
-    ∫ x in a..b, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) ≤
-      (∫ x in a..b, x * f.perNucleon i x Q2) - ∫ x in a..b, x * fN i x Q2 := by
-  rw [← intervalIntegral.integral_sub hA hN]
-  refine intervalIntegral.integral_mono_on_of_le_Ioo hab
-    (intervalIntegrable_mul_modificationRatio_sub_one hA hN) (hA.sub hN) fun x hx => ?_
-  rw [mul_assoc, ← mul_sub]
-  rcases le_or_gt x 0 with hx0 | hx0
-  · -- For `x ≤ 0` the nuclear density vanishes, and the bound holds with equality.
-    rw [mul_modificationRatio_sub_one fun _ =>
-      f.perNucleon_eq_zero_of_notMem i x Q2 fun hmem => hx0.not_gt hmem.1]
-  · exact mul_le_mul_of_nonneg_left
-      (mul_modificationRatio_sub_one_le (h x (Ioo_subset_Ioc_self hx))) hx0.le
-
-end Flavour
-
 /-! ### The crossing theorem -/
 
 namespace MomentumSumRule
@@ -262,7 +187,7 @@ theorem sum_integral_mul_modificationRatio_sub_one_le
       -∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 := by
   calc _ ≤ ∑ i, ((∫ x in (0 : ℝ)..1, x * f.perNucleon i x Q2) - ∫ x in (0 : ℝ)..1, x * fN i x Q2) :=
         Finset.sum_le_sum fun i _ => integral_mul_modificationRatio_sub_one_le zero_le_one
-          (intervalIntegrable_zero_one hfi i) (hNi i) (hA0 i)
+          (intervalIntegrable_zero_one hfi i) (hNi i) (fun _ hx => hx.1.le) (hA0 i)
     _ = _ := by
       rw [Finset.sum_sub_distrib, sum_integral_zero_one hf hfi, sum_integral_eq_one hN]
       ring
