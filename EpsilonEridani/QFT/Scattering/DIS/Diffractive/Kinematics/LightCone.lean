@@ -17,6 +17,8 @@ light-cone fraction `ξ = Δ⁺/P⁺` of its plus momentum (`xiLC`), where `Δ =
 This is the argument of the boundaries `tMin` and `tMinElastic` in `t`, and is distinct from the
 invariant fraction `Invariants.xi = Δ·q / P·q`.
 
+The plus momenta split as `p_X⁺ = q⁺ + Δ⁺` (`plus_pX_eq_plus_q_add_plus_deltaLost`) and
+`P⁺ = P'⁺ + Δ⁺` (`plus_p_eq_plus_pPrime_add_plus_deltaLost`).
 This file relates `ξ` to the plus momenta, `1 - ξ = P'⁺/P⁺` (`one_sub_xiLC`,
 `plus_pPrime_eq`), with the converse `xiLC_eq_iff`, and characterises `ξ ≠ 1` as `P'⁺ ≠ 0`
 (`plus_pPrime_ne_zero_iff`). It bounds `ξ < 1` for positive plus momenta (`xiLC_lt_one`) and
@@ -58,6 +60,19 @@ def xiLC (L : LightConeBasis g) (K : DisKinematics V) : ℝ :=
 /-- Defining expression for `xiLC`. -/
 theorem xiLC_def (L : LightConeBasis g) (K : DisKinematics V) :
     xiLC L K = L.plus (deltaLost K) / L.plus K.p := (rfl)
+
+/-- The plus momentum of the diffractive system splits as that of the photon and that lost by the
+target, `p_X⁺ = q⁺ + Δ⁺`. -/
+theorem plus_pX_eq_plus_q_add_plus_deltaLost (L : LightConeBasis g) (K : DisKinematics V) :
+    L.plus (pX K) = L.plus K.q + L.plus (deltaLost K) := by
+  rw [pX_def, map_add]
+
+/-- The plus momentum of the target splits as that retained by the target-side system and that
+lost, `P⁺ = P'⁺ + Δ⁺`. -/
+theorem plus_p_eq_plus_pPrime_add_plus_deltaLost (L : LightConeBasis g) (K : DisKinematics V) :
+    L.plus K.p = L.plus K.pPrime + L.plus (deltaLost K) := by
+  rw [deltaLost_def, map_sub]
+  ring
 
 /-- The plus momentum retained by the target-side system is the fraction `1 - ξ` of the
 target's: `1 - ξ = P'⁺/P⁺`. -/

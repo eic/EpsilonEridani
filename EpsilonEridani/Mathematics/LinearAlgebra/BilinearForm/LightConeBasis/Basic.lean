@@ -114,6 +114,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`: over an ordered ring, for a
   symmetric form negative semidefinite on the transverse subspace, two causal vectors with
   non-negative light-cone components have a non-negative scalar product.
+* `LightConeBasis.plus_pos_of_sq_le_two_mul_plus_mul_minus`,
+  `LightConeBasis.minus_pos_of_sq_le_two_mul_plus_mul_minus`: over an ordered ring, if
+  `m² ≤ 2 v⁺ v⁻` with `m ≠ 0`, one positive light-cone component forces the other positive.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
 * `LightConeBasis.transverseEps_transverseProj_left`,
   `LightConeBasis.transverseEps_transverseProj_right`: the transverse antisymmetric tensor only
@@ -685,6 +688,22 @@ theorem bilinForm_self_le_two_mul_plus_mul_minus (hB : B.IsRefl)
     (htr : ∀ w ∈ L.transverse, B w w ≤ 0) (v : V) : B v v ≤ 2 * L.plus v * L.minus v := by
   rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB v]
   exact add_le_of_nonpos_right (htr _ (L.isProj_transverseProj.map_mem v))
+
+/-- A vector whose light-cone components bound a non-zero square from above,
+`m² ≤ 2 v⁺ v⁻` with `m ≠ 0`, and whose minus component is positive, has positive plus component.
+For Minkowski space `2 v⁺ v⁻` is the squared transverse mass, so this applies to a particle of
+transverse mass at least `|m|`. -/
+theorem plus_pos_of_sq_le_two_mul_plus_mul_minus {m : R} (hm : m ≠ 0) {v : V}
+    (h : m ^ 2 ≤ 2 * L.plus v * L.minus v) (hv : 0 < L.minus v) : 0 < L.plus v :=
+  pos_of_mul_pos_right (pos_of_mul_pos_left ((sq_pos_iff.2 hm).trans_le h) hv.le)
+    zero_le_two
+
+/-- A vector whose light-cone components bound a non-zero square from above,
+`m² ≤ 2 v⁺ v⁻` with `m ≠ 0`, and whose plus component is positive, has positive minus component;
+the mirror of `plus_pos_of_sq_le_two_mul_plus_mul_minus`. -/
+theorem minus_pos_of_sq_le_two_mul_plus_mul_minus {m : R} (hm : m ≠ 0) {v : V}
+    (h : m ^ 2 ≤ 2 * L.plus v * L.minus v) (hv : 0 < L.plus v) : 0 < L.minus v :=
+  pos_of_mul_pos_right ((sq_pos_iff.2 hm).trans_le h) (mul_nonneg zero_le_two hv.le)
 
 end Ordered
 

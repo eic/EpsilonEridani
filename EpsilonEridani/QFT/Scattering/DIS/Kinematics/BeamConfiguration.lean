@@ -49,6 +49,8 @@ zero (that is, of positive energy), it is the polar angle itself, the opening an
   polar angle `θ`, `E (1 - cos θ) = √2 v⁻ = E - p_z` and `E (1 + cos θ) = √2 v⁺ = E + p_z`.
 * `BeamConfiguration.transverseMomentumSq_eq_of_leptonBeam_add_hadronBeam_eq`: transverse balance,
   the final state `k + p - k'` has the transverse momentum of `k'`.
+* `DisKinematics.plus_q_neg_of_transverseProj_q_eq_zero`: a photon with no transverse momentum,
+  `Q² > 0` and `q⁻ > 0` has `q⁺ < 0`.
 
 ## References
 
@@ -286,6 +288,18 @@ theorem energy_lightConeFrame_mul_one_add_cos_lightConeAngle (hg : g.IsSymm) {v 
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   field_simp
   linear_combination (-L.plus v) * h2
+
+/-- **The photon has negative plus momentum in the hadronic frame.** For a reflexive form and a
+light-cone basis `L`, if the photon has no momentum transverse to `L`, `Q² > 0` and `q⁻ > 0`, as
+in the hadronic centre-of-mass frame with the incoming target moving along `n₊`, then `q⁺ < 0`:
+the square `q · q = 2 q⁺ q⁻ = -Q²` is negative. -/
+theorem DisKinematics.plus_q_neg_of_transverseProj_q_eq_zero (hg : g.IsRefl)
+    (K : DisKinematics V) (hT : L.transverseProj K.q = 0) (hQ2 : 0 < K.Q2 g)
+    (hq : 0 < L.minus K.q) : L.plus K.q < 0 := by
+  have h := L.bilinForm_self_eq_two_mul_plus_mul_minus_add hg K.q
+  rw [hT, map_zero, add_zero] at h
+  rw [DisKinematics.Q2_def, h] at hQ2
+  nlinarith
 
 end LightCone
 
