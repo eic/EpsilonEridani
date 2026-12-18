@@ -16,8 +16,8 @@ leptonic–hadronic contraction. Both real parity-odd tensor models omit the fac
 so the odd–odd contraction acquires a factor i² = -1. For massless leptons and nonzero p·q
 and p·k the kinematic factor is (p·q)/y², up to the overall vector/axial-vector coupling.
 This relates the tensor calculation to the exact target-mass bracket of Inclusive.CrossSection.
-The dimensionless odd
-structure function is normalised as F₃ = 2 (p·q) times the coefficient of ε(·, ·, p, q).
+The dimensionless odd structure function is normalised as F₃ = 2 (p·q) times the coefficient
+of ε(·, ·, p, q).
 -/
 
 public section
@@ -38,7 +38,8 @@ variable (K : DisKinematics (Vector 3))
 y²/(p·q). Negating the real hadronic odd term in `minkowskiContract` restores the factor
 i² = -1 in the odd–odd contraction. The leptons are massless and the target has mass M.
 For leptonic odd coefficient s, the bracket's sign parameter is -s. -/
-theorem yInel_sq_mul_minkowskiContract_eq_crossSectionBracket (M s F1 F2 F3 : ℝ)
+theorem yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBracket
+    (M s F1 F2 F3 : ℝ)
     (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
     (hpq : η K.p K.q ≠ 0) (hpk : η K.p K.k ≠ 0) :
     K.yInel η ^ 2 *
@@ -58,28 +59,40 @@ theorem yInel_sq_mul_minkowskiContract_eq_crossSectionBracket (M s F1 F2 F3 : �
   have hpk' : η K.p K.kPrime = η K.p K.k - η K.p K.q := by
     rw [K.q_eq_sub, sub_right]
     ring
-  rw [minkowskiContract_add_smul_odd, minkowskiContract_lMuNu_fromF1F2 K _ _ hk hk',
-    minkowskiContract_lMuNuOdd_aOfAlt, hkq, hk'q, hs.eq K.k K.p, hs.eq K.kPrime K.p, hpk', hp,
-    crossSectionBracket_def, Yminus_def, DisKinematics.yInel_def, DisKinematics.xBj_def]
   have hkk' : η K.k K.kPrime = K.Q2 η / 2 := by linarith
-  rw [hkk']
+  -- Reduce each real tensor contraction to Q², p·k, p·q and the target mass.
+  have hEven : minkowskiContract (lMuNu η K) (fromF1F2 η K F1 (F2 / η K.p K.q)) =
+      K.Q2 η * F1 + (2 * η K.p K.k * (η K.p K.k - η K.p K.q) - K.Q2 η / 2 * M ^ 2) *
+        (F2 / η K.p K.q) := by
+    rw [minkowskiContract_lMuNu_fromF1F2 K _ _ hk hk', hkk', hpk', hp]
+    ring
+  have hOdd : minkowskiContract (lMuNuOdd minkowskiVolumeForm K) (aOfAlt minkowskiVolumeForm K) =
+      -K.Q2 η * (2 * η K.p K.k - η K.p K.q) := by
+    rw [minkowskiContract_lMuNuOdd_aOfAlt, hkq, hk'q, hs.eq K.k K.p, hs.eq K.kPrime K.p,
+      hpk', hkk']
+    ring
+  rw [minkowskiContract_add_smul_odd, hEven, hOdd]
+  -- Express the result in Bjorken variables and cancel the kinematic denominators.
+  rw [crossSectionBracket_def, Yminus_def, DisKinematics.yInel_def, DisKinematics.xBj_def]
   field_simp [hpq, hpk]
   ring
 
 /-- The physical contraction for vector/axial-vector exchange has the same bracket, with
 overall coupling cV² + cA² and leptonic odd coefficient 2 cV cA/(cV² + cA²).
 The factor i² = -1 gives the opposite sign in the bracket parameter. -/
-theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_crossSectionBracket
+theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_mul_minkowskiProduct_mul_crossSectionBracket
     (M cV cA F1 F2 F3 : ℝ)
     (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
-    (hpq : η K.p K.q ≠ 0) (hpk : η K.p K.k ≠ 0)
-    (hc : cV ^ 2 + cA ^ 2 ≠ 0) :
+    (hpq : η K.p K.q ≠ 0) (hpk : η K.p K.k ≠ 0) :
     K.yInel η ^ 2 * minkowskiContract (lMuNuVA η minkowskiVolumeForm K cV cA)
         (fromF1F2 η K F1 (F2 / η K.p K.q) +
           (-(F3 / (2 * η K.p K.q))) • aOfAlt minkowskiVolumeForm K) =
       (cV ^ 2 + cA ^ 2) * (η K.p K.q *
         crossSectionBracket M (-(2 * cV * cA / (cV ^ 2 + cA ^ 2)))
           (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3) := by
+  by_cases hc : cV ^ 2 + cA ^ 2 = 0
+  · obtain ⟨hV, hA⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg cV) (sq_nonneg cA)).mp hc
+    simp [sq_eq_zero_iff.mp hV, sq_eq_zero_iff.mp hA, lMuNuVA_def]
   have hL : lMuNuVA η minkowskiVolumeForm K cV cA =
       (cV ^ 2 + cA ^ 2) • (lMuNu η K +
         (2 * cV * cA / (cV ^ 2 + cA ^ 2)) • lMuNuOdd minkowskiVolumeForm K) := by
@@ -88,6 +101,7 @@ theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_crossSectionBracket
     simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
     field_simp [hc]
   rw [hL, smul_left (B := minkowskiContract), ← mul_left_comm,
-    yInel_sq_mul_minkowskiContract_eq_crossSectionBracket K _ _ _ _ _ hk hk' hp hpq hpk]
+    yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBracket K _ _ _ _ _
+      hk hk' hp hpq hpk]
 
 end EpsilonEridani.QFT.Scattering.DIS.Inclusive

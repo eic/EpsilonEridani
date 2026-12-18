@@ -41,7 +41,6 @@ This module introduces tensor objects for inclusive DIS:
 - A uniqueness theorem for decomposition coefficients under linear independence of the two
   transverse structures, with probe vectors built from one non-null spectator
   (`uniquenessAssumptionsOfSpectator`).
-- Pointwise contraction lemmas used by later cross-section derivations.
 
 ## Conventions
 
@@ -1299,29 +1298,6 @@ lemma isLorentzCovariant_line (W : Bilin ℝ) : IsLorentzCovariant gLine kLine W
 end Witness
 
 end Hadronic
-
-namespace Contraction
-
-variable {V}
-
-open Kinematics
-open Hadronic
-
-/-- Pointwise scalar contraction proxy used to state contraction identities. -/
-def contractAt (L W : Bilin V) (v w : V) : ℝ := L v w * W v w
-
-/-- The leptonic-hadronic contraction of a decomposed hadronic tensor, in the transverse
-basis. -/
-lemma contractAt_withF1F2
-    (g : Bilin V) (K : Kinematics.DisKinematics V) (L W : Bilin V)
-    (F1 F2 : ℝ) (hW : IsF1F2Decomposition g K W F1 F2)
-    (v w : V) :
-    contractAt L W v w
-      = L v w * (F1 * transverseMetric g K v w
-        + F2 * (g (pTransverse g K) v * g (pTransverse g K) w)) := by
-  simp [contractAt, hW v w]
-
-end Contraction
 
 end Tensors
 end DIS
