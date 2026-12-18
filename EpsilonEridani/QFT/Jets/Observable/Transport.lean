@@ -96,10 +96,11 @@ theorem isIRCSafe_transportObservable_iff_of_tendsto (e : V ≃ₗ[ℝ] W)
     (O : Multiset V → X) (he : Tendsto e (𝓝 0) (𝓝 0))
     (he' : Tendsto e.symm (𝓝 0) (𝓝 0)) :
     IsIRCSafe (transportObservable e O) ↔ IsIRCSafe O := by
-  have hC := isCollinearSafe_transportObservable_iff e O
-  have hIR := isInfraredSafe_transportObservable_iff_of_tendsto e O he he'
-  exact ⟨fun h => ⟨hC.mp h.collinear, hIR.mp h.infrared⟩,
-    fun h => ⟨hC.mpr h.collinear, hIR.mpr h.infrared⟩⟩
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · simpa only [LinearEquiv.coe_coe, transportObservable_apply_map] using
+      h.comp_multisetMap e.toLinearMap he
+  · simpa only [LinearEquiv.coe_coe, ← transportObservable_apply] using
+      h.comp_multisetMap e.symm.toLinearMap he'
 
 variable [IsModuleTopology ℝ V] [IsModuleTopology ℝ W]
 
