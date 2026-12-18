@@ -97,10 +97,11 @@ theorem exists_forall_apply_nonneg_and_forall_apply_pos_iff (g : ι → Dual K W
     -- `g j` and `h i`, so its `g`-part is zero.
     have hrel : ∑ j, x (.inl j) • g j + ∑ i, x (.inr i) • h i = 0 := by
       ext v
-      simpa [a, Φ, Fintype.sum_sum_type] using LinearMap.congr_fun hsum ⟨Φ v, v, rfl⟩
+      simpa [a, Φ, Fintype.sum_sum_type] using
+        LinearMap.congr_fun hsum ⟨Φ v, LinearMap.mem_range_self Φ v⟩
     have hx0 := H (fun j => x (.inl j)) (fun i => x (.inr i)) (fun j => hx _) (fun i => hx _) hrel
     -- The functional `y` on `Dual K R` is evaluation at a point of `R`, the image of some `v`.
-    obtain ⟨v, hv⟩ := ((evalEquiv K R).symm y).2
+    obtain ⟨v, hv⟩ := LinearMap.mem_range.1 ((evalEquiv K R).symm y).2
     have hyv : ∀ k, y (a k) = Sum.elim g h k v := fun k => by
       rw [← apply_evalEquiv_symm_apply]
       simp only [a, LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.proj_apply, ← hv, Φ,
