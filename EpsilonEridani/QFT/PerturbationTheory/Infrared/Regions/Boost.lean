@@ -55,12 +55,13 @@ the Lorentz boosts along a coordinate axis of Minkowski space.
 * `HasScaling.hasScaling_iff_eq_boost`, `HasScaling.not_hasScaling_of_boost_of_ne_zero`: for
   `Q ≠ 0` the boosted family has no scaling other than the boosted one, so a boost by `r ≠ 0`
   preserves no scaling.
-* `hasScalingLE_boost_minkowskiAxis_inv_boost_tanh_iff`,
-  `hasScaling_boost_minkowskiAxis_inv_boost_tanh_iff`: the same for the Lorentz boosts of rapidity
-  `ψ lam` with `e^{ψ lam} ≍ lam ^ (-r)` along a coordinate axis of Minkowski space;
-  `hasScalingLE_minkowskiAxis_boost_iff`, `hasScaling_minkowskiAxis_boost_iff` for a fixed boost of
-  any speed, and `hasScalingLE_minkowskiAxis_inv_boost_tanh_iff`,
-  `hasScaling_minkowskiAxis_inv_boost_tanh_iff` for its inverse-boost form at fixed rapidity.
+* `hasScalingLE_boost_minkowskiAxis_boost_iff`, `hasScaling_boost_minkowskiAxis_boost_iff`: the
+  same for the Lorentz boosts with speed `β lam` along a coordinate axis of Minkowski space, with
+  `e^{-artanh (β lam)} ≍ lam ^ (-r)`; `hasScalingLE_boost_minkowskiAxis_inv_boost_tanh_iff`,
+  `hasScaling_boost_minkowskiAxis_inv_boost_tanh_iff` for the inverse boosts of rapidity `ψ lam`
+  with `e^{ψ lam} ≍ lam ^ (-r)`; `hasScalingLE_minkowskiAxis_boost_iff`,
+  `hasScaling_minkowskiAxis_boost_iff`, `hasScalingLE_minkowskiAxis_inv_boost_iff` and
+  `hasScaling_minkowskiAxis_inv_boost_iff`: a fixed boost, or its inverse, preserves every scaling.
 * `hasScaling_soft_minkowskiAxis_inv_boost_tanh_log_iff` and
   `not_hasScaling_soft_minkowskiAxis_inv_boost_tanh_neg_log`: boosting a collinear momentum by the
   rapidity `log lam` gives a soft momentum, and boosting it by `-log lam` does not.
@@ -325,35 +326,61 @@ section Minkowski
 
 open LinearMap.BilinForm.LightConeBasis
 
-variable {d : ℕ} {s : Scaling} {Q r : ℝ} {ψ : ℝ → ℝ} {k : ℝ → Lorentz.Vector d}
+variable {d : ℕ} {s : Scaling} {Q r : ℝ} {β ψ : ℝ → ℝ} {k : ℝ → Lorentz.Vector d}
 
-/-- **Boosting along a coordinate axis.** The inverse Lorentz boosts of rapidity `ψ lam` along the
-spatial axis `i`, which raise rapidities along the axis by `ψ lam`, with `e^{ψ lam} ≍ lam ^ (-r)`
-as `lam → 0⁺`, map the momenta bounded by the scaling `s` in the light-cone basis of that axis to
-those bounded by `s.boost r`. -/
+/-- **Boosting along a coordinate axis.** The Lorentz boosts with speed `β lam`, `|β lam| < 1`,
+along the spatial axis `i`, which multiply the plus components along the axis by
+`e^{-artanh (β lam)}`, with `e^{-artanh (β lam)} ≍ lam ^ (-r)` as `lam → 0⁺`, map the momenta
+bounded by the scaling `s` in the light-cone basis of that axis to those bounded by `s.boost r`. -/
+theorem hasScalingLE_boost_minkowskiAxis_boost_iff (i : Fin d) (hβ : ∀ lam, |β lam| < 1)
+    (hρ : (fun lam => Real.exp (-Real.artanh (β lam))) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
+    HasScalingLE (minkowskiAxis i) (s.boost r) Q
+        (fun lam => LorentzGroup.boost i (β lam) (hβ lam) • k lam) ↔
+      HasScalingLE (minkowskiAxis i) s Q k :=
+  hasScalingLE_boost_iff hρ (.of_forall fun _ => minkowskiAxis_plus_boost _ _ _)
+    (.of_forall fun _ => by rw [minkowskiAxis_minus_boost, Real.exp_neg, inv_inv])
+    (.of_forall fun _ => minkowskiAxis_transverseProj_boost _ _ _)
+
+/-- **Boosting along a coordinate axis.** The Lorentz boosts with speed `β lam`, `|β lam| < 1`,
+along the spatial axis `i`, which multiply the plus components along the axis by
+`e^{-artanh (β lam)}`, with `e^{-artanh (β lam)} ≍ lam ^ (-r)` as `lam → 0⁺`, map the momenta of
+scaling `s` in the light-cone basis of that axis to those of scaling `s.boost r`. -/
+theorem hasScaling_boost_minkowskiAxis_boost_iff (i : Fin d) (hβ : ∀ lam, |β lam| < 1)
+    (hρ : (fun lam => Real.exp (-Real.artanh (β lam))) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
+    HasScaling (minkowskiAxis i) (s.boost r) Q
+        (fun lam => LorentzGroup.boost i (β lam) (hβ lam) • k lam) ↔
+      HasScaling (minkowskiAxis i) s Q k :=
+  hasScaling_boost_iff hρ (.of_forall fun _ => minkowskiAxis_plus_boost _ _ _)
+    (.of_forall fun _ => by rw [minkowskiAxis_minus_boost, Real.exp_neg, inv_inv])
+    (.of_forall fun _ => minkowskiAxis_transverseProj_boost _ _ _)
+
+/-- **Boosting along a coordinate axis, by rapidity.** The inverse Lorentz boosts of rapidity
+`ψ lam` along the spatial axis `i`, which raise rapidities along the axis by `ψ lam`, with
+`e^{ψ lam} ≍ lam ^ (-r)` as `lam → 0⁺`, map the momenta bounded by the scaling `s` in the
+light-cone basis of that axis to those bounded by `s.boost r`. -/
 theorem hasScalingLE_boost_minkowskiAxis_inv_boost_tanh_iff (i : Fin d)
     (hψ : (fun lam => Real.exp (ψ lam)) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
     HasScalingLE (minkowskiAxis i) (s.boost r) Q
         (fun lam => (LorentzGroup.boost i (Real.tanh (ψ lam)) (Real.abs_tanh_lt_one _))⁻¹ •
           k lam) ↔
-      HasScalingLE (minkowskiAxis i) s Q k :=
-  hasScalingLE_boost_iff hψ (.of_forall fun _ => minkowskiAxis_plus_inv_boost_tanh _ _ _)
-    (.of_forall fun _ => by rw [minkowskiAxis_minus_inv_boost_tanh, Real.exp_neg])
-    (.of_forall fun _ => minkowskiAxis_transverseProj_inv_boost_tanh _ _ _)
+      HasScalingLE (minkowskiAxis i) s Q k := by
+  simp only [LorentzGroup.boost_inverse]
+  exact hasScalingLE_boost_minkowskiAxis_boost_iff i _ <| by
+    simpa only [Real.artanh_neg_eq_neg_artanh, Real.artanh_tanh, neg_neg] using hψ
 
-/-- **Boosting along a coordinate axis.** The inverse Lorentz boosts of rapidity `ψ lam` along the
-spatial axis `i`, which raise rapidities along the axis by `ψ lam`, with `e^{ψ lam} ≍ lam ^ (-r)`
-as `lam → 0⁺`, map the momenta of scaling `s` in the light-cone basis of that axis to those of
-scaling `s.boost r`. -/
+/-- **Boosting along a coordinate axis, by rapidity.** The inverse Lorentz boosts of rapidity
+`ψ lam` along the spatial axis `i`, which raise rapidities along the axis by `ψ lam`, with
+`e^{ψ lam} ≍ lam ^ (-r)` as `lam → 0⁺`, map the momenta of scaling `s` in the light-cone basis of
+that axis to those of scaling `s.boost r`. -/
 theorem hasScaling_boost_minkowskiAxis_inv_boost_tanh_iff (i : Fin d)
     (hψ : (fun lam => Real.exp (ψ lam)) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
     HasScaling (minkowskiAxis i) (s.boost r) Q
         (fun lam => (LorentzGroup.boost i (Real.tanh (ψ lam)) (Real.abs_tanh_lt_one _))⁻¹ •
           k lam) ↔
-      HasScaling (minkowskiAxis i) s Q k :=
-  hasScaling_boost_iff hψ (.of_forall fun _ => minkowskiAxis_plus_inv_boost_tanh _ _ _)
-    (.of_forall fun _ => by rw [minkowskiAxis_minus_inv_boost_tanh, Real.exp_neg])
-    (.of_forall fun _ => minkowskiAxis_transverseProj_inv_boost_tanh _ _ _)
+      HasScaling (minkowskiAxis i) s Q k := by
+  simp only [LorentzGroup.boost_inverse]
+  exact hasScaling_boost_minkowskiAxis_boost_iff i _ <| by
+    simpa only [Real.artanh_neg_eq_neg_artanh, Real.artanh_tanh, neg_neg] using hψ
 
 /-- **Every bound by a scaling is invariant under a fixed boost** along the axis: the Lorentz boost
 with speed `β`, `|β| < 1`, along the spatial axis `i` rescales the plus and minus components by the
@@ -362,11 +389,8 @@ constants `e^{∓ artanh β}`, which are absorbed in the order relations. -/
 theorem hasScalingLE_minkowskiAxis_boost_iff (i : Fin d) {β : ℝ} (hβ : |β| < 1) :
     HasScalingLE (minkowskiAxis i) s Q (fun lam => LorentzGroup.boost i β hβ • k lam) ↔
       HasScalingLE (minkowskiAxis i) s Q k := by
-  simpa using hasScalingLE_boost_iff (s := s) (Q := Q) (k := k) (r := 0)
-    (ρ := fun _ => Real.exp (-Real.artanh β)) (by simp)
-    (.of_forall fun _ => minkowskiAxis_plus_boost _ _ _)
-    (.of_forall fun _ => by rw [minkowskiAxis_minus_boost, Real.exp_neg, inv_inv])
-    (.of_forall fun _ => minkowskiAxis_transverseProj_boost _ _ _)
+  simpa using hasScalingLE_boost_minkowskiAxis_boost_iff (s := s) (Q := Q) (k := k) (r := 0)
+    (β := fun _ => β) i (fun _ => hβ) (by simp)
 
 /-- **Every scaling is invariant under a fixed boost** along the axis: the Lorentz boost with speed
 `β`, `|β| < 1`, along the spatial axis `i` rescales the plus and minus components by the constants
@@ -375,25 +399,22 @@ theorem hasScalingLE_minkowskiAxis_boost_iff (i : Fin d) {β : ℝ} (hβ : |β| 
 theorem hasScaling_minkowskiAxis_boost_iff (i : Fin d) {β : ℝ} (hβ : |β| < 1) :
     HasScaling (minkowskiAxis i) s Q (fun lam => LorentzGroup.boost i β hβ • k lam) ↔
       HasScaling (minkowskiAxis i) s Q k := by
-  simpa using hasScaling_boost_iff (s := s) (Q := Q) (k := k) (r := 0)
-    (ρ := fun _ => Real.exp (-Real.artanh β)) (by simp)
-    (.of_forall fun _ => minkowskiAxis_plus_boost _ _ _)
-    (.of_forall fun _ => by rw [minkowskiAxis_minus_boost, Real.exp_neg, inv_inv])
-    (.of_forall fun _ => minkowskiAxis_transverseProj_boost _ _ _)
+  simpa using hasScaling_boost_minkowskiAxis_boost_iff (s := s) (Q := Q) (k := k) (r := 0)
+    (β := fun _ => β) i (fun _ => hβ) (by simp)
 
-/-- **Every bound by a scaling is invariant under a boost of fixed rapidity** `ψ` along the
-axis, in the inverse-boost form of `hasScalingLE_boost_minkowskiAxis_inv_boost_tanh_iff`. -/
-theorem hasScalingLE_minkowskiAxis_inv_boost_tanh_iff (i : Fin d) (ψ : ℝ) :
-    HasScalingLE (minkowskiAxis i) s Q
-        (fun lam => (LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one _))⁻¹ • k lam) ↔
+/-- **Every bound by a scaling is invariant under a fixed inverse boost** along the axis, the
+boost with speed `-β` (`LorentzGroup.boost_inverse`). -/
+@[simp]
+theorem hasScalingLE_minkowskiAxis_inv_boost_iff (i : Fin d) {β : ℝ} (hβ : |β| < 1) :
+    HasScalingLE (minkowskiAxis i) s Q (fun lam => (LorentzGroup.boost i β hβ)⁻¹ • k lam) ↔
       HasScalingLE (minkowskiAxis i) s Q k := by
   simp only [LorentzGroup.boost_inverse, hasScalingLE_minkowskiAxis_boost_iff]
 
-/-- **Every scaling is invariant under a boost of fixed rapidity** `ψ` along the axis, in the
-inverse-boost form of `hasScaling_boost_minkowskiAxis_inv_boost_tanh_iff`. -/
-theorem hasScaling_minkowskiAxis_inv_boost_tanh_iff (i : Fin d) (ψ : ℝ) :
-    HasScaling (minkowskiAxis i) s Q
-        (fun lam => (LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one _))⁻¹ • k lam) ↔
+/-- **Every scaling is invariant under a fixed inverse boost** along the axis, the boost with
+speed `-β` (`LorentzGroup.boost_inverse`). -/
+@[simp]
+theorem hasScaling_minkowskiAxis_inv_boost_iff (i : Fin d) {β : ℝ} (hβ : |β| < 1) :
+    HasScaling (minkowskiAxis i) s Q (fun lam => (LorentzGroup.boost i β hβ)⁻¹ • k lam) ↔
       HasScaling (minkowskiAxis i) s Q k := by
   simp only [LorentzGroup.boost_inverse, hasScaling_minkowskiAxis_boost_iff]
 
