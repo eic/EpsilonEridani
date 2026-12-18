@@ -21,7 +21,7 @@ not finite free `LinearMap.trace` is zero by convention.
 ## Main results
 
 * `LinearMap.trace_eq_zero_of_lie_eq_smul`: if `⁅a, b⁆ = r • c` with `r ≠ 0`, then `tr c = 0`.
-* `LinearMap.trace_map_eq_zero_of_lie_eq_smul`: if `⁅a, b⁆ = r • c` with `r ≠ 0`, then
+* `LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul`: if `⁅a, b⁆ = r • c` with `r ≠ 0`, then
   `tr (c ⊗ d) = 0` on `M ⊗ N` for every endomorphism `d` of `N`.
 -/
 
@@ -45,7 +45,7 @@ theorem trace_eq_zero_of_lie_eq_smul {a b c : Module.End R M} {r : R} (hr : r �
 /-- If `⁅a, b⁆ = r • c` with `r ≠ 0` over a ring without zero divisors, then `c ⊗ d` is
 traceless on `M ⊗ N` for every endomorphism `d` of `N`: `r • (c ⊗ d) = ⁅a ⊗ 1, b ⊗ d⁆` is a
 commutator. No finiteness hypothesis on `M` or `N` is needed. -/
-theorem trace_map_eq_zero_of_lie_eq_smul {a b c : Module.End R M} {d : Module.End R N}
+theorem trace_tensorProduct_eq_zero_of_lie_eq_smul {a b c : Module.End R M} {d : Module.End R N}
     {r : R} (hr : r ≠ 0) (h : ⁅a, b⁆ = r • c) :
     trace R (M ⊗[R] N) (TensorProduct.map c d) = 0 := by
   have hlie : r • TensorProduct.map c d = ⁅a.rTensor N, TensorProduct.map b d⁆ := by

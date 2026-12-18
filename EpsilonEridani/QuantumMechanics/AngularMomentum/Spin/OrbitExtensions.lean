@@ -24,10 +24,10 @@ centre of gravity of the multiplet unchanged, in two forms.
   (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_Jx`, `trace_Jy`, `trace_Jz` in
   `EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions`), and so is each term
   `Lᵢ ⊗ Sᵢ` of `L · S`, stated for an arbitrary endomorphism on the second factor
-  (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_map_Jx_left`, `trace_map_Jy_left`,
-  `trace_map_Jz_left` there). The argument needs no finiteness hypothesis; the statements have
-  content for finite-dimensional `V` and `W`, `LinearMap.trace` being zero by convention
-  otherwise.
+  (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_tensorProduct_Jx_left`,
+  `trace_tensorProduct_Jy_left`, `trace_tensorProduct_Jz_left` there). The argument needs no
+  finiteness hypothesis; the statements have content for finite-dimensional `V` and `W`,
+  `LinearMap.trace` being zero by convention otherwise.
 * **Level form.** The eigenvalues of `L · S` on the levels `J = l + s, l + s - 1, …, |l - s|`,
   weighted by the multiplicities `2J + 1`, sum to zero:
   `∑_J (2J + 1) (J(J + 1) - l(l + 1) - s(s + 1)) / 2 = 0` (`sum_mul_spinOrbitValue_eq_zero`).
@@ -72,8 +72,8 @@ momenta (zero by convention when `V ⊗ W` is infinite-dimensional). -/
 @[simp]
 theorem trace_dot (ρ₁ : AngularMomentumRepresentation V) (ρ₂ : AngularMomentumRepresentation W) :
     LinearMap.trace ℂ (V ⊗[ℂ] W) (dot ρ₁ ρ₂) = 0 := by
-  -- Each term `Lᵢ ⊗ Sᵢ` of `L · S` is traceless (`trace_map_Jx_left`, `trace_map_Jy_left`,
-  -- `trace_map_Jz_left`), hence so is the sum.
+  -- Each term `Lᵢ ⊗ Sᵢ` of `L · S` is traceless (`trace_tensorProduct_Jx_left`,
+  -- `trace_tensorProduct_Jy_left`, `trace_tensorProduct_Jz_left`), hence so is the sum.
   simp [dot]
 
 end AngularMomentumRepresentation
