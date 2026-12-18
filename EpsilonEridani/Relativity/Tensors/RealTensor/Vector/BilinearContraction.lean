@@ -42,7 +42,7 @@ theorem minkowskiContract_apply (L W : LinearMap.BilinForm ℝ (Vector d)) :
   simp [minkowskiContract]
 
 /-- The contraction is symmetric in its two tensor arguments. -/
-theorem minkowskiContract_isSymm :
+theorem isSymm_minkowskiContract :
     (minkowskiContract (d := d)).IsSymm := by
   constructor
   intro L W

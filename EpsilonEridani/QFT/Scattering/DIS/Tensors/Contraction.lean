@@ -70,10 +70,10 @@ theorem minkowskiContract_lMuNu_fromF1F2 (F1 F2c : ℝ)
     rw [← apply_p_eq_apply_pTransverse (g := η) (K := K) (hq _),
       pTransverse_eq_sub_smul]
     simp [LinearMap.map_sub, hq']
-  rw [minkowskiContract_isSymm.eq, fromF1F2, transverseMetric]
+  rw [isSymm_minkowskiContract.eq, fromF1F2, transverseMetric]
   simp only [add_left (B := minkowskiContract), smul_left (B := minkowskiContract),
     minkowskiContract_linMulLin, hq, mul_zero, add_zero, ht]
-  rw [minkowskiContract_isSymm.eq η, minkowskiContract_lMuNu_metric]
+  rw [isSymm_minkowskiContract.eq η, minkowskiContract_lMuNu_metric]
   simp only [lMuNu_apply, isSymm_toBilinForm_minkowskiProduct.eq K.k K.p,
     isSymm_toBilinForm_minkowskiProduct.eq K.kPrime K.p]
   ring
@@ -110,7 +110,7 @@ theorem minkowskiContract_add_smul_odd (s F1 F2c F3c : ℝ) :
   have h₂ := minkowskiContract_eq_zero_of_isSymm_of_isAlt
     (fromF1F2_isSymm η K isSymm_toBilinForm_minkowskiProduct F1 F2c)
     (isAlt_lMuNuOdd minkowskiVolumeForm K)
-  rw [minkowskiContract_isSymm.eq] at h₂
+  rw [isSymm_minkowskiContract.eq] at h₂
   simp only [add_left (B := minkowskiContract), smul_left (B := minkowskiContract),
     add_right (B := minkowskiContract),
     smul_right (B := minkowskiContract), h₁, h₂]
