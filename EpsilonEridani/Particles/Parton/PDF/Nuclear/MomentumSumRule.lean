@@ -62,6 +62,10 @@ on `(1, 2]`, satisfies every other hypothesis of the second crossing statement a
 
 ## Main statements
 
+* `NuclearPdf.sum_integral_mul_perNucleon_eq_of_isMomentSolution`: the total per-nucleon momentum
+  is conserved between positive hard scales under momentum-conserving moment-space evolution.
+* `NuclearPdf.MomentumSumRule.of_isMomentSolution`: under the same evolution hypotheses, the
+  momentum sum rule at one positive hard scale holds at every positive hard scale.
 * `NuclearPdf.MomentumSumRule.sum_integral_mul_modificationRatio_sub_one`: the momentum-weighted
   deviation of the ratios from one is minus the momentum beyond `x = 1`.
 * `NuclearPdf.MomentumSumRule.sum_integral_mul_modificationRatio_sub_one_nonpos`: it is at most
