@@ -44,9 +44,10 @@ theorem conjTranspose_eq_mul_mul_of_isHermitian_mul [DecidableEq m] {β A : Matr
 
 /-- If `β`, `β * A` and `β * B` are Hermitian, then `β * (A * B - B * A)` is
 skew-Hermitian. -/
-theorem conjTranspose_mul_sub_mul_eq_neg_of_isHermitian_mul {R : Type*} [Ring R] [StarRing R]
-    {β A B : Matrix m m R} (hβ : β.IsHermitian) (hA : (β * A).IsHermitian)
-    (hB : (β * B).IsHermitian) : (β * (A * B - B * A))ᴴ = -(β * (A * B - B * A)) := by
+theorem conjTranspose_mul_sub_mul_eq_neg_of_isHermitian_mul {R : Type*}
+    [NonUnitalRing R] [StarRing R] {β A B : Matrix m m R} (hβ : β.IsHermitian)
+    (hA : (β * A).IsHermitian) (hB : (β * B).IsHermitian) :
+    (β * (A * B - B * A))ᴴ = -(β * (A * B - B * A)) := by
   have hAβ : Aᴴ * β = β * A := by simpa only [conjTranspose_mul, hβ.eq] using hA.eq
   have hBβ : Bᴴ * β = β * B := by simpa only [conjTranspose_mul, hβ.eq] using hB.eq
   simp only [Matrix.mul_sub, conjTranspose_sub, conjTranspose_mul, hβ.eq, Matrix.mul_assoc,

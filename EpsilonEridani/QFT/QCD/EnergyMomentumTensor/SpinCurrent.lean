@@ -6,10 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.QuarkPart
-import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Matrix.Hermitian
-import Mathlib.LinearAlgebra.Complex.Module
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
