@@ -11,8 +11,9 @@ public import Mathlib.Data.Matrix.Mul
 /-!
 # QCD gauge fields
 
-Pointwise expressions for the curvature of a colour connection and the covariant derivative
-of a quark field, with the gauge coupling absorbed into the connection coefficients.
+Pointwise expressions for colour rotations of field strengths, the curvature of a colour
+connection and the covariant derivative of a quark field, with the gauge coupling absorbed into
+the connection coefficients.
 The adjoint action of the connection `A ρ` is `ω ρ`, while its action on the quark field is
 `Σ_a A ρ a • T a` for colour generators `T a`. These expressions supply the field strength
 and the quark derivative in the Dirac–Yang–Mills equations and energy-momentum tensors.
@@ -30,6 +31,20 @@ noncomputable section
 namespace EpsilonEridani.QFT.QCD
 
 open Matrix
+
+/-- A colour multiplet rotated by `R : Matrix ι ι ℝ`, `F^a ↦ Σ_b R_{ab} F^b`, the linear action of
+an arbitrary `R`. For an orthogonal `R` in the adjoint representation it is a finite gauge
+rotation. For an antisymmetric `R = ω` in the Lie algebra, such as the adjoint action of the
+gauge potential `A_ρ`, it is an infinitesimal rotation, the generator `δF = ω F` of
+`F ↦ F + ε ω F` that gives the connection term of the gauge-covariant derivative. -/
+def gaugeRotate {n ι : Type*} [Fintype ι] (R : Matrix ι ι ℝ) (F : ι → Matrix n n ℝ) :
+    ι → Matrix n n ℝ :=
+  fun a => ∑ b, R a b • F b
+
+@[simp]
+lemma gaugeRotate_apply {n ι : Type*} [Fintype ι] (R : Matrix ι ι ℝ)
+    (F : ι → Matrix n n ℝ) (a : ι) :
+    gaugeRotate R F a = ∑ b, R a b • F b := (rfl)
 
 /-- The curvature at a point of the colour connection `A`, with ordinary derivatives
 `dA ν ρ a` and adjoint actions `ω ρ`. Its components are
