@@ -264,13 +264,13 @@ theorem isBareCouplingScaleIndependent_iff (hz : z 0 = 1) :
   refine ⟨fun h k => ?_, fun h k => ?_⟩
   · have hk := h (k + 1)
     simp only [map_add, coeff_C_mul, coeff_mk, coeff_succ_X_mul_C_sub_C_X_mul_mk, map_zero,
-      Derivation.leibniz, derivative_X, smul_eq_mul, mul_one] at hk ⊢
+      derivative_X_mul] at hk ⊢
     linear_combination -hk
   · cases k with
     | zero => simp [hz]
     | succ k =>
       simp only [map_add, coeff_C_mul, coeff_mk, coeff_succ_X_mul_C_sub_C_X_mul_mk, map_zero,
-        Derivation.leibniz, derivative_X, smul_eq_mul, mul_one] at h ⊢
+        derivative_X_mul] at h ⊢
       linear_combination -h k
 
 namespace IsBareCouplingScaleIndependent
@@ -296,12 +296,12 @@ theorem isBareCouplingScaleIndependent_iff_hasAnomalousDimension (hz : z 0 = 1) 
       β = X ^ 2 * d⁄dX (z 1) ∧ HasAnomalousDimension β (-(X * d⁄dX (z 1))) z := by
   refine ⟨fun h => ⟨h.eq_X_sq_mul_derivative hz, ?_⟩, fun ⟨hβ, h⟩ => ?_⟩
   · have hk := (isBareCouplingScaleIndependent_iff hz).mp h
-    simp only [Derivation.leibniz, derivative_X, smul_eq_mul, mul_one] at hk
+    simp only [derivative_X_mul] at hk
     refine (hasAnomalousDimension_iff hz).mpr fun k => X_mul_cancel ?_
     linear_combination hk k + z k * h.eq_X_sq_mul_derivative hz
   · have hk := (hasAnomalousDimension_iff hz).mp h
     refine (isBareCouplingScaleIndependent_iff hz).mpr fun k => ?_
-    simp only [Derivation.leibniz, derivative_X, smul_eq_mul, mul_one]
+    rw [derivative_X_mul]
     linear_combination X * hk k - z k * hβ
 
 namespace IsBareCouplingScaleIndependent
@@ -360,7 +360,9 @@ theorem isBareCouplingScaleIndependent_geometric (c : R) :
     IsBareCouplingScaleIndependent (C c * X ^ 2) fun k => (C c * X) ^ k := by
   rw [isBareCouplingScaleIndependent_iff (pow_zero _)]
   intro k
-  simp only [pow_succ', mul_assoc, Derivation.leibniz, derivative_C, smul_eq_mul]
+  -- `d⁄dX` is `R`-linear, so the constant `C c` passes through it as the scalar `c`.
+  rw [pow_succ' (C c * X) k, mul_assoc (C c) X, ← smul_eq_C_mul (X * (C c * X) ^ k) c,
+    Derivation.map_smul, smul_eq_C_mul, derivative_X_mul]
   ring
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization

@@ -17,6 +17,7 @@ from a differential equation it satisfies.
 
 ## Main statements
 
+* `PowerSeries.derivative_X_mul`: the product rule `(X f)' = f + X f'`.
 * `PowerSeries.coeff_X_mul_derivative`: `[X^n] (X * f') = n [X^n] f`.
 * `PowerSeries.X_pow_dvd_X_mul_derivative`: `X ^ k ∣ f` implies `X ^ k ∣ X * f'`.
 * `PowerSeries.X_pow_dvd_X_mul_derivative_iff`: for `f` with zero constant term over a
@@ -30,6 +31,10 @@ namespace PowerSeries
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
+
+/-- The product rule for multiplication by `X`: `(X f)' = f + X f'`. -/
+theorem derivative_X_mul (f : R⟦X⟧) : d⁄dX (X * f) = f + X * d⁄dX f := by
+  rw [Derivation.leibniz, derivative_X, smul_eq_mul, smul_eq_mul, mul_one, add_comm]
 
 /-- The Euler operator `X * d/dX` multiplies the coefficient of `X ^ n` by `n`. -/
 theorem coeff_X_mul_derivative (f : R⟦X⟧) (n : ℕ) :
