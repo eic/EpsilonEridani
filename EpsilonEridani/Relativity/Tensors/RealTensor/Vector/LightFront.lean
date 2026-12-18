@@ -531,7 +531,8 @@ lemma ofLightFront_zero : ofLightFront 0 0 (0 : E²) = 0 :=
 
 /-- The four-vector with light-front components `(0, b, 0)` is `b` times the light-like direction
 `ofLightFront 0 1 0`. -/
-lemma ofLightFront_zero_eq_smul (b : ℝ) : ofLightFront 0 b (0 : E²) = b • ofLightFront 0 1 0 := by
+lemma ofLightFront_zero_left_zero_right_eq_smul (b : ℝ) :
+    ofLightFront 0 b (0 : E²) = b • ofLightFront 0 1 0 := by
   simpa using ofLightFront_smul b 0 1 0
 
 /-- The Minkowski product with the four-vector of light-front components `(a, b, kT)`:
