@@ -108,9 +108,9 @@ theorem neg_apply_eikonalCurrent_eikonalCurrent_chargedLine_eq_chargedLineAngula
     simp [ContinuousLinearMap.toBilinForm_apply,
       minkowskiProduct_eq_timeComponent_inr_two_transversePart, hp'T, hp'z, hlz]
     ring
-  simp only [eikonalCurrent_chargedLine, map_smul, LinearMap.smul_apply, map_sub,
-    LinearMap.sub_apply, smul_eq_mul, hpp, hpp', hp'p, hp'p', hpl, hp'l,
-    chargedLineAngularWeight_def]
+  simp only [apply_eikonalCurrent_eikonalCurrent, Fin.sum_univ_two, chargedLine_zero,
+    chargedLine_one, ChargedLeg.signedCharge_mk, LegDirection.sign_incoming,
+    LegDirection.sign_outgoing, hpp, hpp', hp'p, hp'p', hpl, hp'l, chargedLineAngularWeight_def]
   field_simp
   ring
 
