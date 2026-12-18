@@ -247,15 +247,49 @@ variable {W : Type} [AddCommGroup W] {F : Type*} [FunLike F V W] [AddMonoidHomCl
 
 omit [Module ℝ V] in
 /-- The radiative event whose momenta are the images of those of `e` under an additive map `f`,
-such as a change of frame; momentum conservation is carried along. -/
-@[simps]
-def map (f : F) : RadiativeEvent W where
+such as a change of frame; momentum conservation is carried along. Its body is not exposed
+outside this module; the projections `map_k`, `map_p`, `map_kPrime`, `map_photon` and `map_pX`
+characterize it. -/
+@[no_expose] def map (f : F) : RadiativeEvent W where
   k := f e.k
   p := f e.p
   kPrime := f e.kPrime
   photon := f e.photon
   pX := f e.pX
   conservation := by simp only [← map_add, e.conservation]
+
+omit [Module ℝ V] in
+/-- The incoming lepton of the image of an event. -/
+@[simp] theorem map_k (f : F) : (e.map f).k = f e.k := (rfl)
+
+omit [Module ℝ V] in
+/-- The target of the image of an event. -/
+@[simp] theorem map_p (f : F) : (e.map f).p = f e.p := (rfl)
+
+omit [Module ℝ V] in
+/-- The scattered lepton of the image of an event. -/
+@[simp] theorem map_kPrime (f : F) : (e.map f).kPrime = f e.kPrime := (rfl)
+
+omit [Module ℝ V] in
+/-- The photon of the image of an event. -/
+@[simp] theorem map_photon (f : F) : (e.map f).photon = f e.photon := (rfl)
+
+omit [Module ℝ V] in
+/-- The hadronic final state of the image of an event. -/
+@[simp] theorem map_pX (f : F) : (e.map f).pX = f e.pX := (rfl)
+
+omit [Module ℝ V] in
+/-- Carrying an event along the identity leaves it unchanged. -/
+@[simp] theorem map_id : e.map (AddMonoidHom.id V) = e := by
+  ext <;> simp
+
+omit [Module ℝ V] in
+/-- Carrying an event along `f` and then along `f'` is carrying it along their composite, so
+two successive changes of frame merge into one. -/
+@[simp] theorem map_map {U : Type} [AddCommGroup U] {G : Type*} [FunLike G W U]
+    [AddMonoidHomClass G W U] (f : F) (f' : G) :
+    (e.map f).map f' = e.map ((f' : W →+ U).comp (f : V →+ W)) := by
+  ext <;> simp
 
 omit [Module ℝ V] in
 /-- The hard incoming lepton of the image of an event is the image of its hard incoming lepton. -/
