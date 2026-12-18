@@ -27,7 +27,9 @@ parameter is weakened to a lower power or shown to be subleading.
   `Asymptotics.IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt`: the same comparisons
   with both powers multiplied by a constant `c`.
 * `Real.rpow_add_eventuallyEq_nhdsGT_zero`: `x ^ (a + b) = x ^ a * x ^ b` eventually as `x → 0⁺`,
-  with no positivity hypothesis.
+  with no positivity hypothesis; `Real.rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero` and
+  `Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero` for products of power-law
+  bounds.
 * `Asymptotics.IsTheta.inv_rpow_neg_nhdsGT_zero`: if `f x ≍ x ^ (-r)` as `x → 0⁺`, then
   `(f x)⁻¹ ≍ x ^ r`.
 * `Asymptotics.isBigO_rpow_rpow_nhdsGT_zero_iff` and
@@ -65,6 +67,21 @@ theorem rpow_add_eventuallyEq_nhdsGT_zero (a b : ℝ) :
     (fun x : ℝ => x ^ (a + b)) =ᶠ[𝓝[>] 0] fun x => x ^ a * x ^ b := by
   filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
   exact rpow_add hx a b
+
+/-- `x ^ a * (c * x ^ b) = c * x ^ (a + b)` eventually as `x → 0⁺`: a power-law bound
+`c * x ^ b` multiplied by the power `x ^ a`. -/
+theorem rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero (c a b : ℝ) :
+    (fun x : ℝ => x ^ a * (c * x ^ b)) =ᶠ[𝓝[>] 0] fun x => c * x ^ (a + b) := by
+  filter_upwards [rpow_add_eventuallyEq_nhdsGT_zero a b] with x h
+  rw [h, mul_left_comm]
+
+/-- `c * x ^ a * (d * x ^ b) = c * d * x ^ (a + b)` eventually as `x → 0⁺`: the product of two
+power-law bounds. -/
+theorem const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero (c d a b : ℝ) :
+    (fun x : ℝ => c * x ^ a * (d * x ^ b)) =ᶠ[𝓝[>] 0] fun x => c * d * x ^ (a + b) := by
+  filter_upwards [rpow_add_eventuallyEq_nhdsGT_zero a b] with x h
+  rw [h]
+  ring
 
 end Real
 
