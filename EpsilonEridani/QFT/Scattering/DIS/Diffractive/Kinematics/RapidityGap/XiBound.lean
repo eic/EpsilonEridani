@@ -165,8 +165,10 @@ theorem log_inv_xiLC_sub_rapidityGapLowerError_le_rapidityGap (i : Fin d)
   -- the light-cone momenta entering `ξ` and `c₁` are positive
   have hYp : 0 < L.plus K.pPrime := by
     rw [hY, map_sum]
-    exact Finset.sum_pos (fun j hj => L.plus_pos_of_sq_le_two_mul_plus_mul_minus hmY.ne'
-      (hmYs j (Finset.mem_compl.1 hj)) (hminus j (Finset.mem_compl.1 hj))) hsc
+    refine Finset.sum_pos (fun j hj => ?_) hsc
+    have hjs := Finset.mem_compl.1 hj
+    have hpm : 0 < L.plus (p j) * L.minus (p j) := by linarith [pow_pos hmY 2, hmYs j hjs]
+    exact (pos_iff_pos_of_mul_pos hpm).2 (hminus j hjs)
   have hYm : 0 < L.minus K.pPrime := by
     rw [hY, map_sum]
     exact Finset.sum_pos (fun j hj => hminus j (Finset.mem_compl.1 hj)) hsc

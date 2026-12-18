@@ -659,12 +659,10 @@ theorem log_div_le_rapidity_sub_rapidity_single_minkowskiAxis {d : ℕ} (i : Fin
   set um := (minkowskiAxis i).minus u
   set vp := (minkowskiAxis i).plus v
   set vm := (minkowskiAxis i).minus v
-  have hum : 0 < um :=
-    (minkowskiAxis i).minus_pos_of_sq_le_two_mul_plus_mul_minus hmu.ne' hu hup
-  have hvp : 0 < vp :=
-    (minkowskiAxis i).plus_pos_of_sq_le_two_mul_plus_mul_minus hmv.ne' hv hvm
-  have hu' : 0 < up * um := mul_pos hup hum
-  have hv' : 0 < vp * vm := mul_pos hvp hvm
+  have hu' : 0 < up * um := by linarith [pow_pos hmu 2]
+  have hv' : 0 < vp * vm := by linarith [pow_pos hmv 2]
+  have hum : 0 < um := (pos_iff_pos_of_mul_pos hu').1 hup
+  have hvp : 0 < vp := (pos_iff_pos_of_mul_pos hv').2 hvm
   rw [rapidity_single_eq_half_log_minkowskiAxis i hv',
     rapidity_single_eq_half_log_minkowskiAxis i hu', ← mul_sub,
     ← Real.log_div (by positivity) (by positivity)]
