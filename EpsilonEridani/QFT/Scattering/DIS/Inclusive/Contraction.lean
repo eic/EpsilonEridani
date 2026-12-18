@@ -16,6 +16,7 @@ The two parity-even and one parity-odd invariant coefficients give the full phys
 leptonic–hadronic contraction. Both real parity-odd tensor models omit the factor i,
 so the odd–odd contraction acquires a factor i² = -1. For massless leptons and nonzero p·q
 and p·k the kinematic factor is (p·q)/y², up to the overall vector/axial-vector coupling.
+The scaled identity also holds at p·q = 0, where both sides vanish.
 This relates the tensor calculation to the exact target-mass bracket of Inclusive.CrossSection.
 The coefficient of ε(·, ·, p, q) in the real hadronic tensor is F₃/(2 p·q).
 The physical contraction of the real encodings is `minkowskiContract L W.flip`:
@@ -44,19 +45,21 @@ local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3
 
 variable (K : DisKinematics (Vector 3))
 
-/-- The cross-section bracket is exactly the physical tensor contraction, multiplied by
-y²/(p·q). Transposing the real hadronic form in `minkowskiContract` restores the factor
+/-- The physical tensor contraction multiplied by y² equals the cross-section bracket multiplied
+by p·q. Transposing the real hadronic form in `minkowskiContract` restores the factor
 i² = -1 in the odd–odd contraction. The leptons are massless and the target has mass M.
 For leptonic odd coefficient s, the bracket's sign parameter is -s. -/
 theorem yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBracket
     (M s F1 F2 F3 : ℝ)
     (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
-    (hpq : η K.p K.q ≠ 0) (hpk : η K.p K.k ≠ 0) :
+    (hpk : η K.p K.k ≠ 0) :
     K.yInel η ^ 2 *
       minkowskiContract (lMuNu η K + s • lMuNuOdd minkowskiVolumeForm K)
         (fromF1F2 η K F1 (F2 / η K.p K.q) +
           (F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K).flip =
       η K.p K.q * crossSectionBracket M (-s) (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3 := by
+  by_cases hpq : η K.p K.q = 0
+  · simp [DisKinematics.yInel_def, hpq]
   have hs := isSymm_toBilinForm_minkowskiProduct (d := 3)
   have hkk : K.Q2 η = 2 * η K.k K.kPrime := by
     rw [DisKinematics.Q2_def, K.q_eq_sub,
@@ -99,7 +102,7 @@ The factor i² = -1 gives the opposite sign in the bracket parameter. -/
 theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_mul_minkowskiProduct_mul_crossSectionBracket
     (M cV cA F1 F2 F3 : ℝ)
     (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
-    (hpq : η K.p K.q ≠ 0) (hpk : η K.p K.k ≠ 0) :
+    (hpk : η K.p K.k ≠ 0) :
     K.yInel η ^ 2 * minkowskiContract (lMuNuVA η minkowskiVolumeForm K cV cA)
         (fromF1F2 η K F1 (F2 / η K.p K.q) +
           (F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K).flip =
@@ -118,6 +121,6 @@ theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_mul_minkowskiProduct_mul_cross
     field_simp [hc]
   rw [hL, smul_left (B := minkowskiContract), ← mul_left_comm,
     yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBracket K _ _ _ _ _
-      hk hk' hp hpq hpk]
+      hk hk' hp hpk]
 
 end EpsilonEridani.QFT.Scattering.DIS.Inclusive
