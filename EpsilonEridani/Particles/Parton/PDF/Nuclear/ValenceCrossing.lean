@@ -12,7 +12,7 @@ public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Ratio
 # The valence crossing theorem
 
 The number sum rule of a nucleus fixes the integral of each valence density
-`f_{q_v}^A = f_q^A - f_q̄^A` over `(0, A]` to a count `c_A` per nucleon
+`f_{q_v}^A = f_q^A - f_qbar^A` over `(0, A]` to a count `c_A` per nucleon
 (`NuclearPdf.NumberSumRule`): `(2Z + N)/A` for up quarks and `(Z + 2N)/A` for down quarks. A
 free-nucleon reference `f_{q_v}^N`, whose valence densities live on `(0, 1]`, has its own count
 `c_N`. For the isoscalar nucleon `(p + n)/2` it is `3/2` for both up and down, the average of
