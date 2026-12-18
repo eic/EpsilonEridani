@@ -101,6 +101,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
   characteristic not two, a vector with prescribed non-zero plus component, transverse part and
   square.
 * `LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_add`: `v · v = 2 v⁺ v⁻ + v_T · v_T`.
+* `LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero`:
+  `v · v = 2 v⁺ v⁻` when `v_T = 0`.
 * `LightConeBasis.bilinForm_self_eq_transverseProj_self_of_plus_eq_zero`: `v · v = v_T · v_T`
   when `v⁺ = 0`.
 * `LightConeBasis.bilinForm_add_self_sub_bilinForm_self_eq`: for a symmetric form,
@@ -134,6 +136,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
   of opposite signs, `v⁺ v⁻ < 0`.
 * `LightConeBasis.plus_pos_iff_minus_pos_of_sq_le`: over an ordered ring, a vector with
   `m² ≤ 2 v⁺ v⁻` for some `m ≠ 0` has `v⁺ > 0` exactly when `v⁻ > 0`.
+* `LightConeBasis.plus_mul_minus_le_plus_sum_mul_minus_sum`: over an ordered ring, for a family
+  with non-negative light-cone components, `(p k)⁺ (p j)⁻ ≤ (∑ p)⁺ (∑ p)⁻`.
 * `LightConeBasis.sq_le_two_mul_plus_sum_mul_minus_sum`: over an ordered ring, the bound
   `m² ≤ 2 v⁺ v⁻` passes from the members of a nonempty family with positive plus components to
   their sum.
@@ -493,6 +497,12 @@ theorem bilinForm_self_eq_two_mul_plus_mul_minus_add (v : V) :
 theorem bilinForm_self_eq_transverseProj_self_of_plus_eq_zero {v : V} (h : L.plus v = 0) :
     B v v = B (L.transverseProj v) (L.transverseProj v) := by
   rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, h, mul_zero, zero_mul, zero_add]
+
+/-- A vector with no transverse part has square twice the product of its light-cone components:
+`v_T = 0 → v · v = 2 v⁺ v⁻`. -/
+theorem bilinForm_self_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero {v : V}
+    (h : L.transverseProj v = 0) : B v v = 2 * L.plus v * L.minus v := by
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, h, map_zero, add_zero]
 
 /-- The transverse projector is self-adjoint. -/
 theorem isSelfAdjoint_transverseProj : B.IsSelfAdjoint L.transverseProj := by
@@ -862,7 +872,7 @@ light-cone components of opposite signs, `v⁺ v⁻ < 0`, since then `v · v = 2
 `mul_neg_iff`, a positive minus component forces a negative plus component and vice versa. -/
 theorem plus_mul_minus_neg_of_transverseProj_eq_zero (hB : B.IsRefl) {v : V}
     (hT : L.transverseProj v = 0) (hv : B v v < 0) : L.plus v * L.minus v < 0 := by
-  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, hT, map_zero, add_zero] at hv
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero hB hT] at hv
   linarith
 
 /-- If a vector has transverse mass at least `m ≠ 0`, in the form `m² ≤ 2 v⁺ v⁻`, its light-cone
@@ -873,6 +883,30 @@ theorem plus_pos_iff_minus_pos_of_sq_le {v : V} {m : R} (hm : m ≠ 0)
   have hm2 : 0 < m ^ 2 := by positivity
   exact pos_iff_pos_of_mul_pos (by linarith)
 
+/-- A member of a family with non-negative plus components carries at most the plus component of
+the sum: `(p j)⁺ ≤ (∑ p)⁺`. -/
+theorem plus_le_plus_sum {ι : Type*} {s : Finset ι} {p : ι → V} {j : ι}
+    (h : ∀ l ∈ s, 0 ≤ L.plus (p l)) (hj : j ∈ s) : L.plus (p j) ≤ L.plus (∑ l ∈ s, p l) := by
+  rw [map_sum]
+  exact Finset.single_le_sum h hj
+
+/-- A member of a family with non-negative minus components carries at most the minus component
+of the sum: `(p j)⁻ ≤ (∑ p)⁻`. -/
+theorem minus_le_minus_sum {ι : Type*} {s : Finset ι} {p : ι → V} {j : ι}
+    (h : ∀ l ∈ s, 0 ≤ L.minus (p l)) (hj : j ∈ s) : L.minus (p j) ≤ L.minus (∑ l ∈ s, p l) := by
+  rw [map_sum]
+  exact Finset.single_le_sum h hj
+
+/-- For a family with non-negative light-cone components, the plus component of one member times
+the minus component of another is at most the product of the light-cone components of the sum:
+`(p k)⁺ (p j)⁻ ≤ (∑ p)⁺ (∑ p)⁻`. -/
+theorem plus_mul_minus_le_plus_sum_mul_minus_sum {ι : Type*} {s : Finset ι} {p : ι → V} {j k : ι}
+    (hplus : ∀ l ∈ s, 0 ≤ L.plus (p l)) (hminus : ∀ l ∈ s, 0 ≤ L.minus (p l)) (hk : k ∈ s)
+    (hj : j ∈ s) :
+    L.plus (p k) * L.minus (p j) ≤ L.plus (∑ l ∈ s, p l) * L.minus (∑ l ∈ s, p l) :=
+  mul_le_mul (L.plus_le_plus_sum hplus hk) (L.minus_le_minus_sum hminus hj) (hminus j hj)
+    ((hplus k hk).trans (L.plus_le_plus_sum hplus hk))
+
 /-- **A transverse-mass bound passes to a sum.** If every vector `p j`, `j ∈ s`, of a nonempty
 family has positive plus component and transverse mass at least `m ≠ 0`, in the form
 `m² ≤ 2 (p j)⁺ (p j)⁻`, then so does their sum: `m² ≤ 2 (∑ p)⁺ (∑ p)⁻`. -/
@@ -881,17 +915,10 @@ theorem sq_le_two_mul_plus_sum_mul_minus_sum {ι : Type*} {s : Finset ι} {p : �
     (hms : ∀ j ∈ s, m ^ 2 ≤ 2 * L.plus (p j) * L.minus (p j)) :
     m ^ 2 ≤ 2 * L.plus (∑ j ∈ s, p j) * L.minus (∑ j ∈ s, p j) := by
   obtain ⟨j, hj⟩ := hs
-  have hminus : ∀ l ∈ s, 0 < L.minus (p l) := fun l hl =>
-    (L.plus_pos_iff_minus_pos_of_sq_le hm (hms l hl)).1 (hplus l hl)
-  -- the sum carries at least the plus and minus components of `p j`
-  have hP : L.plus (p j) ≤ L.plus (∑ l ∈ s, p l) := by
-    rw [map_sum]
-    exact Finset.single_le_sum (fun l hl => (hplus l hl).le) hj
-  have hM : L.minus (p j) ≤ L.minus (∑ l ∈ s, p l) := by
-    rw [map_sum]
-    exact Finset.single_le_sum (fun l hl => (hminus l hl).le) hj
-  refine (hms j hj).trans (mul_le_mul (by linarith) hM (hminus j hj).le ?_)
-  linarith [hplus j hj]
+  have hminus : ∀ l ∈ s, 0 ≤ L.minus (p l) := fun l hl =>
+    ((L.plus_pos_iff_minus_pos_of_sq_le hm (hms l hl)).1 (hplus l hl)).le
+  have h := L.plus_mul_minus_le_plus_sum_mul_minus_sum (fun l hl => (hplus l hl).le) hminus hj hj
+  linarith [hms j hj]
 
 end Ordered
 

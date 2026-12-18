@@ -64,7 +64,8 @@ whole final state. A particle with transverse mass at least `m` has rapidity at 
 and the gap is at most `log (2 P_tot⁺ P_tot⁻ / m²)` for the total momentum `P_tot`
 (`rapidityGap_le_log_div`). In a deep-inelastic event `P_tot = P + q`, and in a frame where the
 hadronic final state has no transverse momentum, such as its centre-of-mass frame with the target
-along the axis, `2 P_tot⁺ P_tot⁻ = W²` (`W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero`),
+along the axis, `2 P_tot⁺ P_tot⁻ = W²`
+(`LightConeBasis.bilinForm_self_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero`),
 so the gap is at most `log (W² / m²)` (`rapidityGap_le_log_W2_div`). Here `ξ` is the invariant
 fraction `xi g K = Δ·q / P·q`, and the exact relation `ξ = (Q² + M_X² - t) / (Q² + W² - M²)`
 (`xi_eq_Q2_add_MX2_sub_tMom_div`) splits `log (W² / m²)` as `ln(1/ξ) + c₂`
@@ -87,8 +88,6 @@ that does not involve `W`.
 * `rapidityGap_le_log_div`: for any final state the gap is at most `log (2 P_tot⁺ P_tot⁻ / m²)`.
 * `rapidityGap_le_log_W2_div`: in the hadronic centre-of-mass frame of a deep-inelastic event the
   gap is at most `log (W² / m²)`.
-* `W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero`: `W² = 2 (P + q)⁺ (P + q)⁻` when the
-  hadronic final state has no transverse momentum.
 * `rapidityGap_le_log_inv_xi_add_rapidityGapUpperError`: the gap is at most `ln(1/ξ) + c₂`, for
   the invariant fraction `ξ = Δ·q / P·q` (`xi`).
 
@@ -110,8 +109,7 @@ namespace DIS
 namespace Diffractive
 namespace Kinematics
 
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
-open LinearMap.BilinForm (LightConeBasis)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics (DisKinematics)
 open LinearMap.BilinForm.LightConeBasis (minkowskiAxis)
 open Lorentz
 open Lorentz.Vector (minkowskiProduct)
@@ -149,13 +147,11 @@ theorem log_div_le_rapidityGap (i : Fin d) (p : ι → Vector d) {s : Finset ι}
       rapidityGap p 1 (EuclideanSpace.single i 1) := by
   set L := minkowskiAxis i
   -- each particle of `X` carries at most the plus momentum of `X`
-  have hplusX : ∀ j ∈ s, L.plus (p j) ≤ L.plus (∑ l ∈ s, p l) := fun j hj => by
-    rw [map_sum]
-    exact Finset.single_le_sum (fun l hl => (hplus l hl).le) hj
+  have hplusX : ∀ j ∈ s, L.plus (p j) ≤ L.plus (∑ l ∈ s, p l) := fun j hj =>
+    L.plus_le_plus_sum (fun l hl => (hplus l hl).le) hj
   -- each particle of `Y` carries at most the minus momentum of `Y`
-  have hminusY : ∀ j ∉ s, L.minus (p j) ≤ L.minus (∑ l ∈ sᶜ, p l) := fun j hj => by
-    rw [map_sum]
-    exact Finset.single_le_sum (fun l hl => (hminus l (Finset.mem_compl.1 hl)).le)
+  have hminusY : ∀ j ∉ s, L.minus (p j) ≤ L.minus (∑ l ∈ sᶜ, p l) := fun j hj =>
+    L.minus_le_minus_sum (fun l hl => (hminus l (Finset.mem_compl.1 hl)).le)
       (Finset.mem_compl.2 hj)
   refine le_rapidityGap_of_forall_le_sub (s := (s : Set ι)) hs
     (by rw [← Finset.coe_compl]; exact Finset.coe_nonempty.2 hsc)
@@ -294,13 +290,6 @@ theorem rapidityGap_le_log_div (i : Fin d) (p : ι → Vector d)
   set L := minkowskiAxis i
   have hminus : ∀ j, 0 < L.minus (p j) := fun j =>
     (L.plus_pos_iff_minus_pos_of_sq_le hm.ne' (hms j)).1 (hplus j)
-  -- each particle carries at most the total plus and minus momentum
-  have hplusP : ∀ j, L.plus (p j) ≤ L.plus (∑ l, p l) := fun j => by
-    rw [map_sum]
-    exact Finset.single_le_sum (fun l _ => (hplus l).le) (Finset.mem_univ j)
-  have hminusP : ∀ j, L.minus (p j) ≤ L.minus (∑ l, p l) := fun j => by
-    rw [map_sum]
-    exact Finset.single_le_sum (fun l _ => (hminus l).le) (Finset.mem_univ j)
   refine rapidityGap_le (fun j k _ _ => ?_) ?_
   · rw [one_smul, one_smul]
     refine (Lorentz.Vector.rapidity_sub_rapidity_single_minkowskiAxis_le_log_div i hm hm
@@ -308,23 +297,16 @@ theorem rapidityGap_le_log_div (i : Fin d) (p : ι → Vector d)
     rw [← sq]
     have hk := hplus k
     have hj := hminus j
+    -- the particles carry at most the total plus and minus momentum
+    have hP := L.plus_mul_minus_le_plus_sum_mul_minus_sum (fun l _ => (hplus l).le)
+      (fun l _ => (hminus l).le) (Finset.mem_univ k) (Finset.mem_univ j)
     refine Real.log_le_log (by positivity) (div_le_div_of_nonneg_right ?_ (by positivity))
-    exact mul_le_mul (by linarith [hplusP k]) (hminusP j) hj.le (by linarith [hplusP k])
+    linarith
   · rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
     · simp
     · exact Real.log_nonneg ((one_le_div (by positivity)).2
         (L.sq_le_two_mul_plus_sum_mul_minus_sum hm.ne' ⟨j, Finset.mem_univ j⟩
           (fun l _ => hplus l) (fun l _ => hms l)))
-
-/-- For a reflexive form, if the hadronic final state of a deep-inelastic event has no momentum
-transverse to a light-cone basis, `(P + q)_T = 0`, its squared invariant mass is twice the product
-of its light-cone components, `W² = 2 (P + q)⁺ (P + q)⁻`. -/
-theorem W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero {V : Type} [AddCommGroup V]
-    [Module ℝ V] {g : Bilin V} (hg : g.IsRefl) (L : LightConeBasis g) (K : DisKinematics V)
-    (hT : L.transverseProj (K.p + K.q) = 0) :
-    K.W2 g = 2 * L.plus (K.p + K.q) * L.minus (K.p + K.q) := by
-  rw [DisKinematics.W2, L.bilinForm_self_eq_two_mul_plus_mul_minus_add hg, hT, map_zero,
-    add_zero]
 
 omit [DecidableEq ι] in
 /-- **The rapidity gap is at most the rapidity range `log (W² / m²)`.** Let a finite final state
@@ -340,8 +322,8 @@ theorem rapidityGap_le_log_W2_div (i : Fin d) (K : DisKinematics (Vector d)) (p 
     rapidityGap p 1 (EuclideanSpace.single i 1) ≤
       Real.log (K.W2 (minkowskiProduct (d := d)).toBilinForm / m ^ 2) := by
   have h := rapidityGap_le_log_div i p hplus hm hms
-  rwa [hp, ← W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero
-    isSymm_toBilinForm_minkowskiProduct.isRefl (minkowskiAxis i) K hT] at h
+  rwa [hp, ← (minkowskiAxis i).bilinForm_self_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero
+    isSymm_toBilinForm_minkowskiProduct.isRefl hT, ← DisKinematics.W2] at h
 
 omit [DecidableEq ι] in
 /-- **The upper gap–`ξ` bound.** Let a finite nonempty final state `p` carry the hadronic momentum
@@ -371,8 +353,8 @@ theorem rapidityGap_le_log_inv_xi_add_rapidityGapUpperError [Nonempty ι] (i : F
   set L := minkowskiAxis i
   -- `W² = 2 (P + q)⁺ (P + q)⁻ ≥ m²` is positive, the final state being nonempty
   have hW2 : 0 < K.W2 g := by
-    rw [W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero
-      isSymm_toBilinForm_minkowskiProduct.isRefl L K hT, ← hp]
+    rw [DisKinematics.W2, L.bilinForm_self_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero
+      isSymm_toBilinForm_minkowskiProduct.isRefl hT, ← hp]
     exact (pow_pos hm 2).trans_le (L.sq_le_two_mul_plus_sum_mul_minus_sum hm.ne'
       Finset.univ_nonempty (fun l _ => hplus l) (fun l _ => hms l))
   -- `ξ = N / D` with `N = Q² + M_X² - t` and `D = Q² + W² - M²`, both non-zero since `ξ ≠ 0`
