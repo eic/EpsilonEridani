@@ -55,9 +55,9 @@ theorem exists_minkowskiIsometryEquiv_of_pullback_eq {d : ℕ} {E : Type*}
   let e := F.quotKerEquivRange.symm ≪≫ₗ Submodule.quotEquivOfEq _ _ hker ≪≫ₗ
     F'.quotKerEquivRange
   have he (x : E) : (e (F.rangeRestrict x) : Vector d) = F' x := by
-    -- Display the range element as an image for quotKerEquivRange_symm_apply_image.
-    rw [show F.rangeRestrict x = ⟨F x, F.mem_range_self x⟩ from rfl]
-    simp [e]
+    have hquot : F.quotKerEquivRange.symm (F.rangeRestrict x) = F.ker.mkQ x :=
+      F.quotKerEquivRange_symm_apply_image x _
+    simp [e, hquot]
   let iso : (Q.restrict F.range).IsometryEquiv (Q.restrict F'.range) :=
     { toLinearEquiv := e
       map_app' := by
