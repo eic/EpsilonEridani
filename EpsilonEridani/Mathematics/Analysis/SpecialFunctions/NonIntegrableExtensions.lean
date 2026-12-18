@@ -1,0 +1,48 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+
+/-!
+# Non-integrability of `f(x) / x` at `0⁺`
+
+Mathlib proves that `x ↦ x⁻¹` is not interval integrable across `0` (`intervalIntegrable_inv_iff`).
+By comparison, the same holds for `x ↦ f(x) / x` on any right neighbourhood of `0` as soon as
+`|f|` stays above a positive constant as `x → 0⁺`: a function divided by `x` is integrable at `0`
+only if it does not stay away from zero there. This is the obstruction to finiteness of an
+inverse moment `∫₀¹ f(x) / x dx` for a function that does not vanish at the endpoint.
+
+* `not_integrableOn_div_of_eventually_le_abs`: if `c ≤ |f x|` for some `c > 0` and all small
+  positive `x`, then `x ↦ f x / x` is not integrable on any `s ∈ 𝓝[>] 0`.
+-/
+
+public section
+
+open MeasureTheory Set Filter Topology
+
+/-- **A function bounded away from zero at `0⁺`, divided by `x`, is not integrable there**: if
+`c ≤ |f x|` for some `c > 0` and all small positive `x`, then `x ↦ f x / x` is not integrable on
+any right neighbourhood `s` of `0`, by comparison with `x⁻¹`. -/
+theorem not_integrableOn_div_of_eventually_le_abs {f : ℝ → ℝ} {s : Set ℝ} {c : ℝ} (hc : 0 < c)
+    (hf : ∀ᶠ x in 𝓝[>] 0, c ≤ |f x|) (hs : s ∈ 𝓝[>] (0 : ℝ)) :
+    ¬ IntegrableOn (fun x => f x / x) s := by
+  intro hint
+  obtain ⟨δ, hδ, hδ'⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.1 (hf.and hs)
+  -- on `(0, δ)` the function `x⁻¹` is dominated by `|f x / x| / c`
+  have hinv : IntegrableOn (fun x : ℝ => x⁻¹) (Ioo 0 δ) := by
+    refine Integrable.mono' ((hint.mono_set fun x hx => (hδ' hx).2).norm.const_mul c⁻¹)
+      measurable_inv.aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioo).2
+        (Eventually.of_forall fun x hx => ?_))
+    rw [Real.norm_eq_abs, abs_inv, abs_of_pos hx.1, norm_div, Real.norm_eq_abs,
+      Real.norm_eq_abs, abs_of_pos hx.1, ← mul_div_assoc, le_div_iff₀ hx.1,
+      inv_mul_cancel₀ hx.1.ne', le_inv_mul_iff₀ hc, mul_one]
+    exact (hδ' hx).1
+  have hII := (intervalIntegrable_iff_integrableOn_Ioo_of_le hδ.le).2 hinv
+  rw [intervalIntegrable_inv_iff] at hII
+  rcases hII with h0 | h0
+  · exact hδ.ne h0
+  · exact h0 left_mem_uIcc
