@@ -39,7 +39,7 @@ For an amplitude given at a scale by a finite Gegenbauer expansion
 
 An amplitude that does not vanish at the endpoint has a divergent inverse moment: if `φ(·, Q²)`
 is continuous at `0` with `φ(0, Q²) ≠ 0`, then `φ(u, Q²) / u` is not integrable, by comparison
-with `1 / u` (`not_integrableOn_div_of_eventually_le_abs`). The flat amplitude `φ(u) = 1` on
+with `1 / u` (`not_integrableOn_div_of_continuousWithinAt`). The flat amplitude `φ(u) = 1` on
 `[0, 1]` (`DistributionAmplitude.flat`) is the example: it is a reflection-invariant distribution
 amplitude whose even Gegenbauer coefficients `2 (2n + 3) / (3 (n + 1) (n + 2))` decay only like
 `1 / n`, and its inverse moment diverges.
@@ -62,9 +62,8 @@ amplitude whose even Gegenbauer coefficients `2 (2n + 3) / (3 (n + 1) (n + 2))` 
 * `DistributionAmplitude.inverseMoment_eq_of_eqOn` and
   `DistributionAmplitude.setIntegral_Icc_div_one_sub_eq_of_eqOn`: the inverse moment of a finite
   Gegenbauer expansion is `3 ∑ (-1)ᵏ a_k`, and its mirror is `3 ∑ a_k`.
-* `DistributionAmplitude.not_integrableOn_div_of_continuousWithinAt`: an amplitude continuous and
-  non-zero at `u = 0` has a divergent inverse moment; in particular the flat amplitude
-  (`DistributionAmplitude.not_integrableOn_div_flat`).
+* `DistributionAmplitude.not_integrableOn_div_flat`: the flat amplitude, continuous and non-zero
+  at `u = 0`, has a divergent inverse moment.
 
 ## References
 
@@ -314,32 +313,15 @@ theorem setIntegral_Icc_div_one_sub_eq_of_eqOn
 
 end Gegenbauer
 
-/-! ### Divergence at the endpoints -/
-
-/-- **An amplitude continuous and non-zero at `u = 0` has a divergent inverse moment**: near `0`
-it stays above `|φ(0, Q²)| / 2`, so `φ(u, Q²) / u` is not integrable on the unit interval
-(`not_integrableOn_div_of_eventually_le_abs`). -/
-theorem not_integrableOn_div_of_continuousWithinAt
-    (hc : ContinuousWithinAt (fun u => φ u Q2) (Icc 0 1) 0) (h0 : φ 0 Q2 ≠ 0) :
-    ¬ IntegrableOn (fun u => φ u Q2 / u) (Icc 0 1) := by
-  have hlim : ∀ᶠ u in 𝓝[Icc 0 1] 0, |φ 0 Q2| / 2 < |φ u Q2| :=
-    (continuous_abs.continuousAt.comp_continuousWithinAt hc).eventually_const_lt
-      (half_lt_self (abs_pos.2 h0))
-  have hsub : 𝓝[>] (0 : ℝ) ≤ 𝓝[Icc 0 1] 0 := by
-    rw [← nhdsWithin_Ioc_eq_nhdsGT zero_lt_one]
-    exact nhdsWithin_mono _ Ioc_subset_Icc_self
-  exact not_integrableOn_div_of_eventually_le_abs (by positivity)
-    ((hlim.filter_mono hsub).mono fun u hu => hu.le) (hsub self_mem_nhdsWithin)
-
 /-! ### The flat amplitude -/
 
 /-- **The inverse moment of the flat amplitude diverges.** -/
 theorem not_integrableOn_div_flat (Q2 : ℝ) :
     ¬ IntegrableOn (fun u => flat u Q2 / u) (Icc 0 1) :=
-  flat.not_integrableOn_div_of_continuousWithinAt
+  not_integrableOn_div_of_continuousWithinAt
     (continuousWithinAt_const.congr (fun _ hu => flat_apply_of_mem hu Q2)
       (flat_apply_of_mem (left_mem_Icc.2 zero_le_one) Q2))
-    (by simp)
+    (by simp) (Icc_mem_nhdsGT zero_lt_one)
 
 end DistributionAmplitude
 

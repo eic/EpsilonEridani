@@ -346,6 +346,7 @@ private theorem intervalIntegral_gegenbauerThreeHalves_succ (n : ℕ) :
 
 /-- **The integral of `C_n^{(3/2)}` over `[-1, 1]`** is `1 + (-1)ⁿ`: it is `2` for even `n` and
 vanishes for odd `n`. -/
+@[simp]
 theorem intervalIntegral_gegenbauerThreeHalves :
     ∀ n : ℕ, ∫ x in (-1 : ℝ)..1, (gegenbauerThreeHalves ℝ n).eval x = 1 + (-1) ^ n
   | 0 => by norm_num
@@ -372,6 +373,7 @@ theorem intervalIntegral_gegenbauerThreeHalves :
 
 /-- **The integral of `x C_n^{(3/2)}(x)` over `[-1, 1]`** is `1 - (-1)ⁿ`: it vanishes for even `n`
 and is `2` for odd `n`. -/
+@[simp]
 theorem intervalIntegral_mul_gegenbauerThreeHalves (n : ℕ) :
     ∫ x in (-1 : ℝ)..1, x * (gegenbauerThreeHalves ℝ n).eval x = 1 - (-1) ^ n := by
   rw [← intervalIntegral_gegenbauerThreeHalves_succ, intervalIntegral_gegenbauerThreeHalves,
@@ -379,6 +381,7 @@ theorem intervalIntegral_mul_gegenbauerThreeHalves (n : ℕ) :
   ring
 
 /-- **The integral of `C_n^{(3/2)}(2u - 1)` over the unit interval** is `(1 + (-1)ⁿ) / 2`. -/
+@[simp]
 theorem intervalIntegral_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
     ∫ u in (0 : ℝ)..1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) = (1 + (-1) ^ n) / 2 := by
   rw [intervalIntegral.integral_comp_mul_sub (fun x => (gegenbauerThreeHalves ℝ n).eval x)
@@ -387,6 +390,7 @@ theorem intervalIntegral_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
   ring
 
 /-- **The integral of `u C_n^{(3/2)}(2u - 1)` over the unit interval** is `1 / 2` for every `n`. -/
+@[simp]
 theorem intervalIntegral_mul_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
     ∫ u in (0 : ℝ)..1, u * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) = 1 / 2 := by
   have h : ∀ u : ℝ, u * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) =
@@ -405,6 +409,7 @@ theorem intervalIntegral_mul_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
   ring
 
 /-- **The integral of `(1 - u) C_n^{(3/2)}(2u - 1)` over the unit interval** is `(-1)ⁿ / 2`. -/
+@[simp]
 theorem intervalIntegral_one_sub_mul_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
     ∫ u in (0 : ℝ)..1, (1 - u) * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) = (-1) ^ n / 2 := by
   simp_rw [sub_mul, one_mul]

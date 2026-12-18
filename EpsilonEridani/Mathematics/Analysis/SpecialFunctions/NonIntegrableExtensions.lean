@@ -18,6 +18,8 @@ inverse moment `∫₀¹ f(x) / x dx` for a function that does not vanish at the
 
 * `EpsilonEridani.not_integrableOn_div_of_eventually_le_abs`: if `c ≤ |f x|` for some `c > 0`
   and all small positive `x`, then `x ↦ f x / x` is not integrable on any `s ∈ 𝓝[>] 0`.
+* `EpsilonEridani.not_integrableOn_div_of_continuousWithinAt`: in particular, if `f` is continuous
+  at `0` within such an `s` and `f 0 ≠ 0`, then `x ↦ f x / x` is not integrable on `s`.
 -/
 
 public section
@@ -48,5 +50,17 @@ theorem not_integrableOn_div_of_eventually_le_abs {f : ℝ → ℝ} {s : Set ℝ
   rcases hII with h0 | h0
   · exact hδ.ne h0
   · exact h0 left_mem_uIcc
+
+/-- **A function continuous and non-zero at `0`, divided by `x`, is not integrable at `0⁺`**: if
+`f` is continuous at `0` within a right neighbourhood `s` of `0` and `f 0 ≠ 0`, then
+`x ↦ f x / x` is not integrable on `s`, since `|f|` stays above `|f 0| / 2` near `0`. -/
+theorem not_integrableOn_div_of_continuousWithinAt {f : ℝ → ℝ} {s : Set ℝ}
+    (hc : ContinuousWithinAt f s 0) (h0 : f 0 ≠ 0) (hs : s ∈ 𝓝[>] (0 : ℝ)) :
+    ¬ IntegrableOn (fun x => f x / x) s := by
+  have hlim : ∀ᶠ x in 𝓝[s] 0, |f 0| / 2 < |f x| :=
+    (continuous_abs.continuousAt.comp_continuousWithinAt hc).eventually_const_lt
+      (half_lt_self (abs_pos.2 h0))
+  exact not_integrableOn_div_of_eventually_le_abs (half_pos (abs_pos.2 h0))
+    ((hlim.filter_mono (nhdsWithin_le_of_mem hs)).mono fun x hx => hx.le) hs
 
 end EpsilonEridani
