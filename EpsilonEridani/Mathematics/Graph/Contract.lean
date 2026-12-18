@@ -65,7 +65,6 @@ theorem edgeSet_contract (G : Graph α β) (F : Set β) :
   simp [contract]
 
 /-- The vertex map lands in the vertex set of the contraction exactly on original vertices. -/
-@[simp]
 theorem contractVertex_mem_vertexSet_iff : G.contractVertex F x ∈ V(G.contract F) ↔ x ∈ V(G) := by
   rw [vertexSet_contract]
   constructor
