@@ -15,20 +15,22 @@ An experiment that measures the invariants `r` by a reconstruction method collec
 radiative event whose reconstruction is `r`, and the hard scatterings of those events take place
 at true invariants that in general differ from `r`. The observed cross section at `r` is therefore
 an integral of the Born cross section over the set of those true invariants, the *tail support*
-of the method at `r`. This module defines that set and computes where it reaches.
+of the method at `r`. This module defines that set, shows that the hadronic method's support lies
+at the measured `(x, Q²)`, and shows that the electron method's support contains the collinear
+initial-state tail and reaches the elastic line.
 
 The events admitted are those of `tailEvents g k p ω`: the beams are the fixed momenta `k` and
 `p`, the scattered lepton is on the lepton mass shell with positive energy, the photon is real,
 `ℓ² = 0`, with `0 ≤ p·ℓ ≤ ω`, and the hadronic final state has positive energy and an invariant
 mass at least that of the target, `W² = p_X² ≥ p²`. In the target rest frame `p·ℓ = M E_γ` is the
-target mass times the photon energy, so `ω` is a bound on the photon energy. With signature
+target mass times the photon energy, so `ω / M` is a bound on the photon energy. With signature
 `(+,-,-,-)`, a target of positive mass and a null `ℓ`, `0 ≤ p·ℓ` says that the photon is
 future-directed, and `0 < p·k'`, `0 < p·p_X` say the same for the scattered lepton and the hadrons.
 
 ## Main definitions
 
-* `tailEvents g k p ω`: the physical radiative events with beams `k`, `p` and photon energy
-  bound `p·ℓ ≤ ω`.
+* `tailEvents g k p ω`: the physical radiative events with beams `k`, `p` and the bound
+  `p·ℓ ≤ ω`, which bounds the photon energy by `ω / M`.
 * `tailSupport g l m k p ω r`: the true invariants, for emission from the line `l`, of the events
   of `tailEvents g k p ω` that the method `m` reconstructs as `r`.
 
@@ -47,11 +49,12 @@ future-directed, and `0 < p·k'`, `0 < p·p_X` say the same for the scattered le
   elastic threshold within the photon energy bound.
 * `exists_mem_tailSupport_electronMethod_mem_elasticLine`: for massless leptons the electron-method
   tail support at measured `(x_e, Q²_e, y_e)` with `0 < y_e < 1`, `x_e ≤ 1` and `Q²_e > 0` meets
-  the elastic line whenever the photon energy bound is at least
-  `p·ℓ = y_e (1 - x_e) / (1 - x_e y_e) · p·k`, the energy that an initial-state photon collinear
-  with the beam lepton must carry to make the hard scattering elastic. Without a bound on the
-  photon energy the elastic line is therefore reached at every such measured point: the
-  electron-method tail there includes elastic scattering accompanied by a hard photon.
+  the elastic line whenever the bound `ω` on `p·ℓ` is at least `(1 - z) p·k` with
+  `1 - z = y_e (1 - x_e) / (1 - x_e y_e)`, the fraction of the beam-lepton energy that an
+  initial-state photon collinear with the beam lepton must carry to make the hard scattering
+  elastic. Without a bound on the photon energy the elastic line is therefore reached at every
+  such measured point: the electron-method tail there includes elastic scattering accompanied by
+  a hard photon.
 
 ## References
 
@@ -78,10 +81,11 @@ open RadiativeEvent
 
 /-! ### The events of a radiative tail -/
 
-/-- The physical radiative events with incoming lepton `k`, target `p` and photon energy bound
-`ω` on `p·ℓ`: the scattered lepton is on the lepton mass shell, `k'² = k²`, with `0 < p·k'`; the
-photon is real, `ℓ² = 0`, with `0 ≤ p·ℓ ≤ ω`; and the hadronic final state has `0 < p·p_X` and
-an invariant mass at least that of the target, `p² ≤ p_X²`. -/
+/-- The physical radiative events with incoming lepton `k`, target `p` and the bound `ω` on
+`p·ℓ`, the target mass times the photon energy in the target rest frame: the scattered lepton
+is on the lepton mass shell, `k'² = k²`, with `0 < p·k'`; the photon is real, `ℓ² = 0`, with
+`0 ≤ p·ℓ ≤ ω`; and the hadronic final state has `0 < p·p_X` and an invariant mass at least that
+of the target, `p² ≤ p_X²`. -/
 def tailEvents (g : Bilin V) (k p : V) (ω : ℝ) : Set (RadiativeEvent V) :=
   {e | e.k = k ∧ e.p = p ∧ g e.kPrime e.kPrime = g k k ∧ 0 < g p e.kPrime ∧
     g e.photon e.photon = 0 ∧ 0 ≤ g p e.photon ∧ g p e.photon ≤ ω ∧
@@ -164,10 +168,7 @@ theorem exists_mem_tailSupport_electronMethod_toReconstructedInvariants_eq (hg :
   have hpX : e.pX - e.p = k - kPrime := by rw [hepX, hep, add_sub_cancel_left]
   -- Its invariant mass exceeds the target mass by `2 p·q_e (1 - x_e) ≥ 0`.
   have hW : g e.pX e.pX = g p p + 2 * g p (k - kPrime) - (electronMethod g k p kPrime).Q2 := by
-    have h := (e.hardKinematics l).W2_eq_with_Q2 g hg
-    rw [DisKinematics.W2, DisKinematics.Q2_def, hardKinematics_p, hardKinematics_q,
-      trueMomentumTransfer_def, add_sub_cancel, hpX, hep] at h
-    rw [h, electronMethod_Q2]
+    rw [e.apply_pX_pX g hg l, trueInvariants_Q2_eq_neg_apply_pX_sub_p, hpX, hep, electronMethod_Q2]
   have hQ : (electronMethod g k p kPrime).Q2 ≤ 2 * g p (k - kPrime) := by
     rw [electronMethod_x, div_le_one (by positivity)] at hx
     rwa [electronMethod_Q2]
@@ -219,10 +220,7 @@ theorem mk_mem_tailSupport_electronMethod_initialState (hg : g.IsSymm) (hk : g k
     ring
   -- The hadrons have the invariant mass `W² = p² + 2 p·q - Q²` of the hard scattering.
   have hWt : g e.pX e.pX = g p p + 2 * (z * a - b) - z * Q := by
-    have h := (e.hardKinematics .initialState).W2_eq_with_Q2 g hg
-    rw [DisKinematics.W2, ← trueInvariants_Q2, hQt, hardKinematics_p, hardKinematics_q,
-      trueMomentumTransfer_def, add_sub_cancel, hpqt, hep] at h
-    exact h
+    rw [e.apply_pX_pX g hg .initialState, hQt, hpqt, hep]
   refine mem_tailSupport_iff.2 ⟨e, ?_, hm, ?_⟩
   · rw [mem_tailEvents_iff, hekp, hel]
     refine ⟨hek, hep, by rw [hk', hk], by rwa [hb], by simp [hk], ?_, ?_, ?_, by linarith⟩
@@ -239,10 +237,11 @@ theorem mk_mem_tailSupport_electronMethod_initialState (hg : g.IsSymm) (hk : g k
 
 /-- For massless leptons and a symmetric `g`, the electron-method tail support for initial-state
 emission at the measured invariants `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` meets the elastic line
-`x = 1`, `0 < Q² ≤ 2 p·k`, whenever the photon energy bound is at least
-`p·ℓ = y_e (1 - x_e) / (1 - x_e y_e) · p·k`. This is the energy of the initial-state photon
-collinear with the beam lepton that makes the hard scattering elastic: it carries the fraction
-`1 - z` of `k` with `z = (1 - y_e) / (1 - x_e y_e)`, the endpoint of the collinear tail of
+`x = 1`, `0 < Q² ≤ 2 p·k`, whenever the bound `ω` on `p·ℓ` is at least
+`(1 - z) p·k = y_e (1 - x_e) / (1 - x_e y_e) · p·k`. This is the value of `p·ℓ` for the
+initial-state photon collinear with the beam lepton that makes the hard scattering elastic: it
+carries the fraction `1 - z = y_e (1 - x_e) / (1 - x_e y_e)` of the beam-lepton energy, with
+`z = (1 - y_e) / (1 - x_e y_e)`, the endpoint of the collinear tail of
 `mk_mem_tailSupport_electronMethod_initialState`. The bound is sufficient and is not asserted to be
 the least one. The hypotheses are `0 < p·k'`, `0 ≤ p²`,
 `0 < p·(k - k')`, `x_e ≤ 1` and `Q²_e > 0`, which say that `0 < y_e < 1` and that `(x_e, Q²_e)`
