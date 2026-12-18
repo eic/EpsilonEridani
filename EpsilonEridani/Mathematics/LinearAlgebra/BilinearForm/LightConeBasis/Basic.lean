@@ -67,7 +67,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.rescale`: the light-cone basis `(c n₊, c⁻¹ n₋)` for a unit `c`, which rescales
   `v⁺` by `c⁻¹` and `v⁻` by `c` and has the same transverse projector; it is the frame change
   effected by a boost along the light-cone axis.
-* `LightConeBasis.map`: the image `(g n₊, g n₋)` of a light-cone basis under an isometry `g` of `B`.
+* `LightConeBasis.map`: the image `(g n₊, g n₋)` of a light-cone basis under an isometry `g` of `B`,
+  which is the basis itself iff `g` fixes `n₊` and `n₋` (`LightConeBasis.map_eq_self_iff`).
 * `LightConeBasis.rescaleMap`: the rescaling `v ↦ c v⁺ n₊ + c⁻¹ v⁻ n₋ + v_T` along the light-cone
   axis as a linear map, which takes `L` to `L.rescale c` (`LightConeBasis.map_rescaleMap`), is an
   isometry for a reflexive form (`LightConeBasis.isOrthogonal_rescaleMap`) and, for a symmetric
@@ -535,6 +536,13 @@ theorem map_map (g f : V →ₗ[R] V) (hg : B.IsOrthogonal g) (hf : B.IsOrthogon
     (L.map g hg).map f hf =
       L.map (f ∘ₗ g) (hf.comp hg) :=
   (rfl)
+
+/-- An isometry leaves a light-cone basis unchanged iff it fixes both `n₊` and `n₋`, i.e. lies in
+the stabilizer of the pair. -/
+theorem map_eq_self_iff (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) :
+    L.map g hg = L ↔ B.IsPairStabilizer L.nPlus L.nMinus g := by
+  rw [LightConeBasis.ext_iff, nPlus_map, nMinus_map]
+  exact ⟨fun h => ⟨hg, h.1, h.2⟩, fun h => ⟨h.fixes_left, h.fixes_right⟩⟩
 
 /-- The plus component in the image frame of the image of `v` is the plus component of `v`. -/
 @[simp]

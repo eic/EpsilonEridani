@@ -26,9 +26,9 @@ the null rotation fixing `n₊`. Together with the rescalings along the light-co
 (`LightConeBasis.rescale`, boosts along the axis for positive parameter) and the isometries of the
 transverse plane it makes up the transformations preserving the line of `n₊`. Since a light-cone
 basis is determined by the two vectors `n₊` and `n₋`, an isometry of the transverse plane, which
-fixes both, leaves the basis unchanged; the frames sharing `n₊` with a given one are exactly its
-transverse boosts, and the frames whose `n₊` is a unit multiple of a given one are exactly the
-transverse boosts of its rescalings.
+fixes both, leaves the basis unchanged (`LightConeBasis.map_eq_self_iff`); the frames sharing `n₊`
+with a given one are exactly its transverse boosts, and the frames whose `n₊` is a unit multiple
+of a given one are exactly the transverse boosts of its rescalings.
 
 This is not the light-front transverse boost of Kogut and Soper, formalised for Minkowski space as
 `EpsilonEridani.LightFront.transverseBoost`. That boost keeps the plus component of every vector
@@ -376,6 +376,7 @@ theorem transverseBoostMap_transverseBoostMap (hS : B.IsSymm) (b : L.transverse)
   rw [← LinearMap.comp_apply, L.transverseBoostMap_comp_transverseBoostMap a hS]
 
 /-- For a reflexive form, the transverse boost by `a` undoes the transverse boost by `-a`. -/
+@[simp]
 theorem transverseBoostMap_neg_transverseBoostMap (hB : B.IsRefl) (v : V) :
     L.transverseBoostMap (-a) (L.transverseBoostMap a v) = v := by
   have ha : B a L.nPlus = 0 := ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.2).1
@@ -385,6 +386,7 @@ theorem transverseBoostMap_neg_transverseBoostMap (hB : B.IsRefl) (v : V) :
   linear_combination (norm := module) (-(B a a * L.minus v)) • (invOf_mul_self (2 : R)) • L.nPlus
 
 /-- For a reflexive form, the transverse boost by `-a` undoes the transverse boost by `a`. -/
+@[simp]
 theorem transverseBoostMap_transverseBoostMap_neg (hB : B.IsRefl) (v : V) :
     L.transverseBoostMap a (L.transverseBoostMap (-a) v) = v := by
   simpa using L.transverseBoostMap_neg_transverseBoostMap (-a) hB v
