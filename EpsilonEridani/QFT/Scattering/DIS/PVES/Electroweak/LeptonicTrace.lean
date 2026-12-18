@@ -79,22 +79,22 @@ theorem helicityProjector_mul_slash_mul_slash (h : Bool) (a b : Vector 3) :
 /-- The vector/axial factor acts on the incoming helicity projector by the chiral coupling. -/
 @[simp]
 theorem helicityProjector_mul_va (h : Bool) (c : FermionNeutralCurrentCouplings) :
-    helicityProjector h * ((c.gV : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) - (c.gA : ℂ) • γ5) =
-      (c.helicityCoupling h : ℂ) • helicityProjector h := by
+    helicityProjector h * (c.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) - c.gA • γ5) =
+      c.helicityCoupling h • helicityProjector h := by
   rw [mul_sub, mul_smul_comm, mul_one, mul_smul_comm, helicityProjector_mul_γ5,
-    FermionNeutralCurrentCouplings.helicityCoupling_def, ofReal_sub, ofReal_mul]
+    Complex.coe_smul, FermionNeutralCurrentCouplings.helicityCoupling_def]
   module
 
 /-- The same chiral coupling multiplies the projector when the vector/axial factor is on
 its left. -/
 @[simp]
 theorem va_mul_helicityProjector (h : Bool) (c : FermionNeutralCurrentCouplings) :
-    ((c.gV : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) - (c.gA : ℂ) • γ5) * helicityProjector h =
-      (c.helicityCoupling h : ℂ) • helicityProjector h := by
+    (c.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) - c.gA • γ5) * helicityProjector h =
+      c.helicityCoupling h • helicityProjector h := by
   rw [← helicityProjector_mul_va h c]
   -- Both factors are polynomials in γ⁵.
-  simp only [helicityProjector_eq, mul_smul_comm, smul_mul_assoc, mul_sub, sub_mul,
-    mul_add, add_mul, one_mul, mul_one, γ5_mul_self, smul_smul]
+  simp only [← Complex.coe_smul, helicityProjector_eq, mul_smul_comm, smul_mul_assoc,
+    mul_sub, sub_mul, mul_add, add_mul, one_mul, mul_one, γ5_mul_self, smul_smul]
   module
 
 private theorem minkowskiVolumeForm_leptonic_order (k k' v w : Vector 3) :
@@ -128,16 +128,16 @@ spin, with real vector/axial coupling pairs c and d at the two vertices. -/
 def helicityLeptonicTrace (K : DisKinematics (Vector 3)) (h : Bool)
     (c d : FermionNeutralCurrentCouplings) (v w : Vector 3) : ℂ :=
   Matrix.trace (helicityProjector h *
-    (slash K.k * slash v * ((c.gV : ℂ) • 1 - (c.gA : ℂ) • γ5)) *
-    (slash K.kPrime * slash w * ((d.gV : ℂ) • 1 - (d.gA : ℂ) • γ5)))
+    (slash K.k * slash v * (c.gV • 1 - c.gA • γ5)) *
+    (slash K.kPrime * slash w * (d.gV • 1 - d.gA • γ5)))
 
 /-- The Dirac trace defining the helicity-resolved leptonic tensor. -/
 theorem helicityLeptonicTrace_def (K : DisKinematics (Vector 3)) (h : Bool)
     (c d : FermionNeutralCurrentCouplings) (v w : Vector 3) :
     helicityLeptonicTrace K h c d v w =
       Matrix.trace (helicityProjector h *
-        (slash K.k * slash v * ((c.gV : ℂ) • 1 - (c.gA : ℂ) • γ5)) *
-        (slash K.kPrime * slash w * ((d.gV : ℂ) • 1 - (d.gA : ℂ) • γ5))) := (rfl)
+        (slash K.k * slash v * (c.gV • 1 - c.gA • γ5)) *
+        (slash K.kPrime * slash w * (d.gV • 1 - d.gA • γ5))) := (rfl)
 
 /-- Both vector/axial vertices contribute their own helicity coupling, multiplying the same
 kinematic trace. This holds also for distinct currents in an interference term. -/
@@ -149,14 +149,14 @@ theorem helicityLeptonicTrace_eq (K : DisKinematics (Vector 3)) (h : Bool)
           I * (helicitySign h : ℂ) * (lMuNuOdd minkowskiVolumeForm K v w : ℂ))) := by
   let A := slash K.k * slash v
   let B := slash K.kPrime * slash w
-  let C := (c.gV : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) - (c.gA : ℂ) • γ5
-  let D := (d.gV : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) - (d.gA : ℂ) • γ5
+  let C := c.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) - c.gA • γ5
+  let D := d.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) - d.gA • γ5
   have hA : helicityProjector h * A = A * helicityProjector h :=
     helicityProjector_mul_slash_mul_slash h K.k v
-  have hC : helicityProjector h * C = (c.helicityCoupling h : ℂ) • helicityProjector h :=
-    helicityProjector_mul_va h c
-  have hD : D * helicityProjector h = (d.helicityCoupling h : ℂ) • helicityProjector h :=
-    va_mul_helicityProjector h d
+  have hC : helicityProjector h * C = (c.helicityCoupling h : ℂ) • helicityProjector h := by
+    simpa only [Complex.coe_smul, C] using helicityProjector_mul_va h c
+  have hD : D * helicityProjector h = (d.helicityCoupling h : ℂ) • helicityProjector h := by
+    simpa only [Complex.coe_smul, D] using va_mul_helicityProjector h d
   have hPC : helicityProjector h * (A * C) =
       (c.helicityCoupling h : ℂ) • (helicityProjector h * A) := by
     rw [← mul_assoc, hA, mul_assoc, hC, mul_smul_comm, ← hA]
