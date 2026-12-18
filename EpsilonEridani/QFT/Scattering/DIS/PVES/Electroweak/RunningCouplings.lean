@@ -98,7 +98,7 @@ def CanEvolve (b₁ b₂ : ℝ) (ν : Ioi (0 : ℝ)) : Prop :=
   0 < 1 + b₂ * a.values.2 * (log (ν : ℝ) - log (μ : ℝ))
 
 /-- Admissibility is equivalent to positivity of both endpoint denominators. -/
-theorem canEvolve_iff : a.CanEvolve b₁ b₂ ν ↔
+theorem canEvolve_def : a.CanEvolve b₁ b₂ ν ↔
     0 < 1 + b₁ * a.values.1 * (log (ν : ℝ) - log (μ : ℝ)) ∧
     0 < 1 + b₂ * a.values.2 * (log (ν : ℝ) - log (μ : ℝ)) :=
   Iff.rfl
@@ -106,7 +106,7 @@ theorem canEvolve_iff : a.CanEvolve b₁ b₂ ν ↔
 /-- The reference scale squared belongs to the branch through itself. -/
 @[simp]
 theorem canEvolve_self (b₁ b₂ : ℝ) : a.CanEvolve b₁ b₂ μ := by
-  simp [canEvolve_iff]
+  simp [canEvolve_def]
 
 /-- The endpoint test is equivalent to positivity of the two denominators throughout the
 closed interval of relative log-scales between the reference and destination. -/
@@ -116,9 +116,9 @@ theorem canEvolve_iff_forall_mem_uIcc : a.CanEvolve b₁ b₂ ν ↔
   constructor
   · intro h t ht
     exact (ordConnected_setOf_one_add_mul_pos b₁ b₂ a.values).uIcc_subset
-      (by simp) ((a.canEvolve_iff).mp h) ht
+      (by simp) ((a.canEvolve_def).mp h) ht
   · intro h
-    exact (a.canEvolve_iff).mpr (h _ right_mem_uIcc)
+    exact (a.canEvolve_def).mpr (h _ right_mem_uIcc)
 
 /-- The one-loop flow of the reference couplings solves the electroweak ODE throughout
 the log-scale interval to any admissible destination. -/
@@ -164,8 +164,8 @@ theorem canEvolve_evolve_iff (h : a.CanEvolve b₁ b₂ ν) :
     (a.evolve h).CanEvolve b₁ b₂ ρ ↔ a.CanEvolve b₁ b₂ ρ := by
   have hlog : log (ρ : ℝ) - log (ν : ℝ) =
       (log (ρ : ℝ) - log (μ : ℝ)) - (log (ν : ℝ) - log (μ : ℝ)) := by ring
-  obtain ⟨h₁, h₂⟩ := (a.canEvolve_iff).mp h
-  simp only [canEvolve_iff, evolve_values, couplingFlow_fst, couplingFlow_snd]
+  obtain ⟨h₁, h₂⟩ := (a.canEvolve_def).mp h
+  simp only [canEvolve_def, evolve_values, couplingFlow_fst, couplingFlow_snd]
   -- Shift the time origin to the new reference scale in each denominator.
   conv_lhs => rw [hlog, one_add_mul_oneLoopA4LogScale_sub h₁.ne',
     one_add_mul_oneLoopA4LogScale_sub h₂.ne']
@@ -179,7 +179,7 @@ theorem evolve_evolve (h : a.CanEvolve b₁ b₂ ν) (h' : (a.evolve h).CanEvolv
   simp only [evolve_values]
   have hlog : log (ρ : ℝ) - log (ν : ℝ) =
       (log (ρ : ℝ) - log (μ : ℝ)) - (log (ν : ℝ) - log (μ : ℝ)) := by ring
-  obtain ⟨h₁, h₂⟩ := (a.canEvolve_iff).mp h
+  obtain ⟨h₁, h₂⟩ := (a.canEvolve_def).mp h
   rw [hlog, couplingFlow_couplingFlow_sub h₁.ne' h₂.ne']
 
 /-- The evolved couplings are the values of any solution of the one-loop electroweak ODE
@@ -198,7 +198,7 @@ theorem evolve_mixingAngle_sin2ThetaW (h : a.CanEvolve b₁ b₂ ν) :
     (a.evolve h).mixingAngle.sin2ThetaW =
       runningSin2ThetaW b₁ b₂ a.mixingAngle.sin2ThetaW (emA4 a.values)
         (log (ν : ℝ) - log (μ : ℝ)) := by
-  obtain ⟨h₁, h₂⟩ := (a.canEvolve_iff).mp h
+  obtain ⟨h₁, h₂⟩ := (a.canEvolve_def).mp h
   simpa only [mixingAngle_sin2ThetaW, evolve_values] using
     couplingSin2ThetaW_couplingFlow h₁.ne' h₂.ne' a.fst_add_snd_pos.ne'
 
