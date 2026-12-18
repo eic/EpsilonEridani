@@ -12,6 +12,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
 public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
+public import EpsilonEridani.Relativity.Fermions.Dirac.IndexRaising
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -37,8 +38,9 @@ from `ψ` and `D_ν ψ` only, and that is what makes it gauge invariant.
 
 The file also computes the divergence of the quark part on solutions of the Dirac equation: it is
 the force density `Re (ψ‾ γ^ρ i F_{ρν} ψ)` that the curvature `F_{ρν} = [D_ρ, D_ν]` exerts on the
-quark field, so the quark part alone is not conserved. Together with the divergence of the gluon
-part (`EpsilonEridani.QFT.QCD.EnergyMomentumTensor.tensorDivergence_tensorPartialDeriv_gluonPart`)
+quark field. This force density can be nonzero, so the quark part alone is generally not
+conserved. Together with the divergence of the gluon part
+(`EpsilonEridani.QFT.QCD.EnergyMomentumTensor.tensorDivergence_tensorPartialDeriv_gluonPart`)
 this gives the conservation of the total tensor
 (`EpsilonEridani.QFT.QCD.EnergyMomentumTensor.tensorDivergence_tensorPartialDeriv_total_eq_zero`).
 
@@ -108,8 +110,8 @@ are taken as in `EpsilonEridani.tensorPartialDeriv`, and the divergence `∂^μ 
   derivatives is `quarkForceDensity`. The divergence along the first index of the kinetic tensor
   uses only the Dirac equation; along the second index it also needs the Clifford relation.
 * `tensorDivergence_tensorPartialDeriv_quarkPart`: for a quark field on spacetime,
-  `∂^μ T_q{}_{μν} = Re (ψ‾ γ^ρ i F_{ρν} ψ)`, a named operator that is not zero: the quark part
-  alone is not conserved.
+  `∂^μ T_q{}_{μν} = Re (ψ‾ γ^ρ i F_{ρν} ψ)`, a named operator that can be nonzero: the quark part
+  alone is generally not conserved.
 
 ## References
 
@@ -467,6 +469,7 @@ def quarkForceDensity (g : Matrix n n ℝ) (β : Matrix m m ℂ) (γ : n → Mat
     (X : n → n → Matrix m m ℂ) : n → ℝ :=
   fun ν => ∑ ρ, ∑ μ, g⁻¹ ρ μ * (star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • X ρ ν *ᵥ ψ)).re
 
+@[simp]
 lemma quarkForceDensity_apply (g : Matrix n n ℝ) (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
     (ψ : m → ℂ) (X : n → n → Matrix m m ℂ) (ν : n) :
     quarkForceDensity g β γ ψ X ν =
@@ -483,13 +486,10 @@ def quarkColorCurrent {ι : Type*} (β : Matrix m m ℂ) (γ : n → Matrix m m 
   fun a μ => -(star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • T a *ᵥ ψ)).re
 
 omit [Fintype n] [DecidableEq n] in
+@[simp]
 lemma quarkColorCurrent_apply {ι : Type*} (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
     (T : ι → Matrix m m ℂ) (ψ : m → ℂ) (a : ι) (μ : n) :
     quarkColorCurrent β γ T ψ a μ = -(star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • T a *ᵥ ψ)).re := (rfl)
-
-/-- The gamma matrices `γ^ρ = g^{ρμ} γ_μ` with an upper index. -/
-private def gammaUp (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (ρ : n) : Matrix m m ℂ :=
-  ∑ μ, (g⁻¹ ρ μ : ℂ) • γ μ
 
 omit [DecidableEq n] in
 /-- Real coefficients `c ρ μ` contracted with the bilinears `ψ‾ γ_μ φ_ρ` move inside. -/
@@ -513,7 +513,7 @@ private lemma sum_sum_star_dotProduct (hβγ : ∀ μ, (β * γ μ).IsHermitian)
 /-- `g^{ρμ} γ_μ v_ρ = γ^ρ v_ρ`. -/
 private lemma sum_sum_smul_mulVec (g : Matrix n n ℝ) (v : n → m → ℂ) :
     ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • γ μ *ᵥ v ρ = ∑ ρ, gammaUp g γ ρ *ᵥ v ρ := by
-  simp only [gammaUp, sum_mulVec, smul_mulVec]
+  simp only [gammaUp_def, sum_mulVec, smul_mulVec]
 
 /-- The Dirac equation `i γ^ρ D_ρ ψ = M ψ` solved for `γ^ρ D_ρ ψ`. -/
 private lemma sum_sum_smul_mulVec_eq_of_diracEq {g : Matrix n n ℝ} {M : Matrix m m ℂ}
@@ -561,30 +561,6 @@ private lemma tensorDivergence_quarkKinetic_add_quarkKinetic_apply
 
 variable [DecidableEq m]
 
-/-- The Clifford relation `{γ_μ, γ_ν} = 2 g_{μν}` with one index raised:
-`{γ^ρ, γ_ν} = 2 δ^ρ_ν`. -/
-private lemma gammaUp_mul_add_mul_gammaUp_of_clifford {g : Matrix n n ℝ} (hdet : IsUnit g.det)
-    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1) (ρ ν : n) :
-    gammaUp g γ ρ * γ ν + γ ν * gammaUp g γ ρ = (2 * (1 : Matrix n n ℝ) ρ ν : ℂ) • 1 := by
-  rw [← nonsing_inv_mul g hdet, Matrix.mul_apply]
-  simp only [gammaUp, Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm,
-    ← Finset.sum_add_distrib, ← smul_add, hcliff, smul_smul, ← Finset.sum_smul, ofReal_sum,
-    ofReal_mul, Finset.mul_sum]
-  congr 1
-  exact Finset.sum_congr rfl fun _ _ => by ring
-
-/-- The Clifford relation with both indices raised: `{γ^ρ, γ^μ} = 2 g^{ρμ}`. -/
-private lemma gammaUp_mul_gammaUp_add {g : Matrix n n ℝ} (hg : g.IsSymm) (hdet : IsUnit g.det)
-    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1) (ρ μ : n) :
-    gammaUp g γ ρ * gammaUp g γ μ + gammaUp g γ μ * gammaUp g γ ρ = (2 * g⁻¹ ρ μ : ℂ) • 1 := by
-  have hμ : gammaUp g γ μ = ∑ α, (g⁻¹ μ α : ℂ) • γ α := (rfl)
-  rw [hμ]
-  simp only [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc,
-    ← Finset.sum_add_distrib, ← smul_add, gammaUp_mul_add_mul_gammaUp_of_clifford hdet hcliff,
-    smul_smul, ← Finset.sum_smul]
-  congr 1
-  simp [Matrix.one_apply, hg.inv.apply μ ρ, apply_ite, mul_comm]
-
 /-- The covariant d'Alembertian `D^μ D_μ ψ` on solutions of the Dirac equation
 `i γ^μ D_μ ψ = M ψ` whose covariant derivatives obey `i γ^μ D_ρ D_μ ψ = M D_ρ ψ`: squaring the
 Dirac operator with the Clifford relation gives `D^μ D_μ ψ = -M² ψ - (1/2) γ^ρ γ^μ [D_ρ, D_μ] ψ`. -/
@@ -595,8 +571,9 @@ private lemma sum_sum_smul_eq_of_diracEq {g : Matrix n n ℝ} (hg : g.IsSymm) (h
     (hdirac' : ∀ ρ, diracOpApply g γ (DDψ ρ) = M *ᵥ Dψ ρ) :
     ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • DDψ ρ μ = -((M * M) *ᵥ ψ) -
       (1 / 2 : ℂ) • ∑ ρ, ∑ μ, (gammaUp g γ ρ * gammaUp g γ μ) *ᵥ (DDψ ρ μ - DDψ μ ρ) := by
-  have hMΓ (ρ : n) : gammaUp g γ ρ * M = M * gammaUp g γ ρ :=
-    (Commute.sum_right _ _ _ fun μ _ => (hMγ μ).smul_right _).eq.symm
+  have hMΓ (ρ : n) : gammaUp g γ ρ * M = M * gammaUp g γ ρ := by
+    rw [gammaUp_def]
+    exact (Commute.sum_right _ _ _ fun μ _ => (hMγ μ).smul_right _).eq.symm
   -- the square of the Dirac operator, computed from the Dirac equation and its derivative
   have hS1 : ∑ ρ, ∑ μ, (gammaUp g γ ρ * gammaUp g γ μ) *ᵥ DDψ ρ μ = -((M * M) *ᵥ ψ) :=
     calc ∑ ρ, ∑ μ, (gammaUp g γ ρ * gammaUp g γ μ) *ᵥ DDψ ρ μ
@@ -626,42 +603,6 @@ private lemma sum_sum_smul_eq_of_diracEq {g : Matrix n n ℝ} (hg : g.IsSymm) (h
   simp only [mulVec_sub, Finset.sum_sub_distrib]
   linear_combination (norm := module) (-(1 / 2 : ℂ)) • hS2
 
-/-- The commutator of `γ_ν` with `γ^ρ γ^μ`, from the Clifford relation:
-`[γ_ν, γ^ρ γ^μ] = 2 δ^ρ_ν γ^μ - 2 δ^μ_ν γ^ρ`. -/
-private lemma gammaDown_mul_gammaUp_mul_gammaUp_sub {g : Matrix n n ℝ} (hdet : IsUnit g.det)
-    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1) (ν ρ μ : n) :
-    γ ν * gammaUp g γ ρ * gammaUp g γ μ - gammaUp g γ ρ * gammaUp g γ μ * γ ν =
-      (2 * (1 : Matrix n n ℝ) ρ ν : ℂ) • gammaUp g γ μ -
-        (2 * (1 : Matrix n n ℝ) μ ν : ℂ) • gammaUp g γ ρ := by
-  have h (α : n) := eq_sub_of_add_eq' (gammaUp_mul_add_mul_gammaUp_of_clifford hdet hcliff α ν)
-  rw [h ρ]
-  simp only [sub_mul, smul_mul_assoc, Matrix.one_mul, Matrix.mul_assoc, h μ, mul_sub,
-    mul_smul_comm, Matrix.mul_one]
-  abel
-
-/-- Contracted with an antisymmetric `X_{ρμ}`, `γ_ν γ^ρ γ^μ` splits into its part symmetrised
-with `γ^ρ γ^μ γ_ν` and the commutator term `-2 γ^ρ X_{ρν}`. -/
-private lemma sum_sum_gammaDown_mul_gammaUp_mul_gammaUp {g : Matrix n n ℝ} (hdet : IsUnit g.det)
-    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1) {X : n → n → Matrix m m ℂ}
-    (hX : ∀ ρ μ, X μ ρ = -X ρ μ) (ν : n) :
-    ∑ ρ, ∑ μ, γ ν * (gammaUp g γ ρ * gammaUp g γ μ) * X ρ μ =
-      (1 / 2 : ℂ) • ∑ ρ, ∑ μ, (γ ν * gammaUp g γ ρ * gammaUp g γ μ +
-        gammaUp g γ ρ * gammaUp g γ μ * γ ν) * X ρ μ - (2 : ℂ) • ∑ ρ, gammaUp g γ ρ * X ρ ν := by
-  have h (ρ μ : n) : γ ν * (gammaUp g γ ρ * gammaUp g γ μ) =
-      (1 / 2 : ℂ) • (γ ν * gammaUp g γ ρ * gammaUp g γ μ + gammaUp g γ ρ * gammaUp g γ μ * γ ν) +
-      (1 / 2 : ℂ) • (γ ν * gammaUp g γ ρ * gammaUp g γ μ -
-        gammaUp g γ ρ * gammaUp g γ μ * γ ν) := by
-    rw [← smul_add, add_add_sub_cancel, ← two_smul ℂ, smul_smul, Matrix.mul_assoc]
-    norm_num
-  have hδ (f : n → Matrix m m ℂ) :
-      ∑ ρ, (2 * (1 : Matrix n n ℝ) ρ ν : ℂ) • f ρ = (2 : ℂ) • f ν := by
-    rw [Finset.sum_eq_single ν (fun ρ _ hρ => by simp [Matrix.one_apply_ne hρ]) (by simp)]
-    simp
-  simp only [h, gammaDown_mul_gammaUp_mul_gammaUp_sub hdet hcliff, add_mul, sub_mul,
-    smul_mul_assoc, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.smul_sum]
-  simp only [hδ, ← Finset.smul_sum, hX ν, mul_neg, Finset.sum_neg_distrib]
-  module
-
 /-- The symmetrised part `β (γ_ν γ^ρ γ^μ + γ^ρ γ^μ γ_ν) X_{ρμ}`, summed against an antisymmetric
 anti-Hermitian `X_{ρμ}` commuting with `β` and the gamma matrices, is Hermitian when `β` is a
 Hermitian involution and each `β γ_μ` is Hermitian, as for `β = γ⁰` and the Dirac matrices. -/
@@ -678,13 +619,14 @@ private lemma isHermitian_mul_sum_sum (hβ : β.IsHermitian) (hββ : β * β = 
     rw [conjTranspose_mul, hβ.eq] at this
     rw [← this, Matrix.mul_assoc, hββ, mul_one]
   have hΓH (ρ : n) : (gammaUp g γ ρ)ᴴ = β * gammaUp g γ ρ * β := by
-    simp only [gammaUp, conjTranspose_sum, conjTranspose_smul, hγH, Finset.mul_sum,
+    simp only [gammaUp_def, conjTranspose_sum, conjTranspose_smul, hγH, Finset.mul_sum,
       Finset.sum_mul, Complex.star_def, conj_ofReal, mul_smul_comm, smul_mul_assoc]
   have h3 {A B C : Matrix m m ℂ} (hA : Aᴴ = β * A * β) (hB : Bᴴ = β * B * β)
       (hC : Cᴴ = β * C * β) : (β * (A * B * C))ᴴ = β * (C * B * A) := by
     simp only [conjTranspose_mul, hA, hB, hC, hβ.eq, Matrix.mul_assoc, hββ', hββ, mul_one]
-  have hXΓ (ρ μ α : n) : Commute (X ρ μ) (gammaUp g γ α) :=
-    Commute.sum_right _ _ _ fun κ _ => (hXγ ρ μ κ).smul_right _
+  have hXΓ (ρ μ α : n) : Commute (X ρ μ) (gammaUp g γ α) := by
+    rw [gammaUp_def]
+    exact Commute.sum_right _ _ _ fun κ _ => (hXγ ρ μ κ).smul_right _
   have hterm (ρ μ : n) : (β * ((γ ν * gammaUp g γ ρ * gammaUp g γ μ +
       gammaUp g γ ρ * gammaUp g γ μ * γ ν) * X ρ μ))ᴴ =
       β * ((γ ν * gammaUp g γ μ * gammaUp g γ ρ +
@@ -804,7 +746,8 @@ symmetric invertible metric, let `β` be a Hermitian involution with each `β γ
 `β = γ⁰` is), and let `β M` be Hermitian with `M` commuting with the gamma matrices. Then the
 divergence of the variation `T_q(D_ρ ψ, Dψ) + T_q(ψ, D_ρ Dψ)` of the quark part along the
 covariant derivatives is the force density `Re (ψ‾ γ^ρ i X_{ρν} ψ)` of the curvature on the quark
-field (`quarkForceDensity`), which is not zero: the quark part alone is not conserved. -/
+field (`quarkForceDensity`), which can be nonzero: the quark part alone is generally not
+conserved. -/
 theorem tensorDivergence_quarkPart_add_quarkPart {g : Matrix n n ℝ} (hg : g.IsSymm)
     (hdet : IsUnit g.det) (hβ : β.IsHermitian) (hββ : β * β = 1)
     (hβγ : ∀ μ, (β * γ μ).IsHermitian)
