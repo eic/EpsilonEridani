@@ -17,7 +17,8 @@ section. The alternating tensors give the parity-odd coefficient, with the mixed
 vanishing by symmetry. The hadronic coefficients are normalised as
 F₁, F₂/(p·q), and F₃/(2 p·q).
 
-The relative sign of the parity-odd contribution is included in the leptonic coefficient.
+These are contractions of real tensor models. The physical odd–odd contraction additionally
+requires the factor i² = -1, since both parity-odd models omit i.
 -/
 
 public section
@@ -95,7 +96,7 @@ theorem minkowskiContract_lMuNuOdd_aOfAlt :
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     minkowskiContract_minkowskiVolumeForm_bilinMap K.k K.kPrime K.p K.q
 
-/-- The full contraction separates the even and odd sectors. The mixed products
+/-- The real tensor contraction separates the even and odd sectors. The mixed products
 vanish for any value of the structure functions and any odd leptonic coefficient. -/
 theorem minkowskiContract_add_smul_odd (s F1 F2c F3c : ℝ) :
     minkowskiContract (lMuNu η K + s • lMuNuOdd minkowskiVolumeForm K)

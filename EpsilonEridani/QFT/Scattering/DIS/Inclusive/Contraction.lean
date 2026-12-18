@@ -11,10 +11,12 @@ public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Contraction
 /-!
 # Inclusive cross section from the tensor contraction
 
-The sum of the two parity-even and one parity-odd invariant coefficients gives the full
-leptonic–hadronic contraction. For massless leptons and nonzero p·q and p·k its kinematic
-factor is (p·q)/y², up to the overall vector/axial-vector coupling. This relates the tensor
-calculation to the exact target-mass bracket of Inclusive.CrossSection. The dimensionless odd
+The two parity-even and one parity-odd invariant coefficients give the full physical
+leptonic–hadronic contraction. Both real parity-odd tensor models omit the factor i,
+so the odd–odd contraction acquires a factor i² = -1. For massless leptons and nonzero p·q
+and p·k the kinematic factor is (p·q)/y², up to the overall vector/axial-vector coupling.
+This relates the tensor calculation to the exact target-mass bracket of Inclusive.CrossSection.
+The dimensionless odd
 structure function is normalised as F₃ = 2 (p·q) times the coefficient of ε(·, ·, p, q).
 -/
 
@@ -32,17 +34,18 @@ local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3
 
 variable (K : DisKinematics (Vector 3))
 
-/-- The cross-section bracket is exactly the invariant tensor contraction, multiplied by
-y²/(p·q). The leptons are massless and the target has mass M. The odd coefficient s
-contains the relative vector/axial-vector coupling and the beam sign. -/
+/-- The cross-section bracket is exactly the physical tensor contraction, multiplied by
+y²/(p·q). Negating the real hadronic odd term in `minkowskiContract` restores the factor
+i² = -1 in the odd–odd contraction. The leptons are massless and the target has mass M.
+For leptonic odd coefficient s, the bracket's sign parameter is -s. -/
 theorem yInel_sq_mul_minkowskiContract_eq_crossSectionBracket (M s F1 F2 F3 : ℝ)
     (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
     (hpq : η K.p K.q ≠ 0) (hpk : η K.p K.k ≠ 0) :
     K.yInel η ^ 2 *
       minkowskiContract (lMuNu η K + s • lMuNuOdd minkowskiVolumeForm K)
         (fromF1F2 η K F1 (F2 / η K.p K.q) +
-          (F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K) =
-      η K.p K.q * crossSectionBracket M s (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3 := by
+          (-(F3 / (2 * η K.p K.q))) • aOfAlt minkowskiVolumeForm K) =
+      η K.p K.q * crossSectionBracket M (-s) (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3 := by
   have hs := isSymm_toBilinForm_minkowskiProduct (d := 3)
   have hkk : K.Q2 η = 2 * η K.k K.kPrime := by
     rw [DisKinematics.Q2_def, K.q_eq_sub,
@@ -63,9 +66,9 @@ theorem yInel_sq_mul_minkowskiContract_eq_crossSectionBracket (M s F1 F2 F3 : �
   field_simp [hpq, hpk]
   ring
 
-/-- The tensor of vector/axial-vector exchange has the same bracket, with its overall
-coupling cV² + cA² and relative odd coefficient 2 cV cA/(cV² + cA²).
-The sign convention is that of lMuNuVA. -/
+/-- The physical contraction for vector/axial-vector exchange has the same bracket, with
+overall coupling cV² + cA² and leptonic odd coefficient 2 cV cA/(cV² + cA²).
+The factor i² = -1 gives the opposite sign in the bracket parameter. -/
 theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_crossSectionBracket
     (M cV cA F1 F2 F3 : ℝ)
     (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
@@ -73,9 +76,9 @@ theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_crossSectionBracket
     (hc : cV ^ 2 + cA ^ 2 ≠ 0) :
     K.yInel η ^ 2 * minkowskiContract (lMuNuVA η minkowskiVolumeForm K cV cA)
         (fromF1F2 η K F1 (F2 / η K.p K.q) +
-          (F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K) =
+          (-(F3 / (2 * η K.p K.q))) • aOfAlt minkowskiVolumeForm K) =
       (cV ^ 2 + cA ^ 2) * (η K.p K.q *
-        crossSectionBracket M (2 * cV * cA / (cV ^ 2 + cA ^ 2))
+        crossSectionBracket M (-(2 * cV * cA / (cV ^ 2 + cA ^ 2)))
           (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3) := by
   have hL : lMuNuVA η minkowskiVolumeForm K cV cA =
       (cV ^ 2 + cA ^ 2) • (lMuNu η K +
