@@ -55,19 +55,20 @@ of both structures (`spinStructureOne_neg_orientation`, `spinStructureTwo_neg_or
 of `fromG1G2` (`fromG1G2_neg_orientation`), hence of every asymmetry built from them
 (`IsG1G2Decomposition.neg_orientation`), so these signs are meaningful only once `ε` is fixed.
 
-## Not included
+## Geometric non-degeneracy
 
-On a four-dimensional `V` with `p`, `q`, `S` linearly independent, `Q² ≠ 0` and `S·q ≠ 0`, the
-alternating forms that are conserved in both slots, linear in `S`, and covariant under the
-isometries fixing `p` and `q` — the spin-dependent analogue of
-`Tensors.Hadronic.IsLorentzCovariant`, with `S` transformed along with the arguments — form a
-two-dimensional space spanned by `E₁` and `E₂`; the alternating, `S`-linear candidate
-`ε(v, w, p, S)` is excluded because it is not conserved. The hypothesis `S·q ≠ 0` is needed:
-at `S·q = 0` the two structures degenerate, `E₂ = (p·q) E₁`
-(`spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero`). This uniqueness statement is not
-proved here; uniqueness of the coefficients `g₁`, `g₂` is proved only when `E₁`, `E₂` are
-linearly independent. Without the restriction to `S`-linear forms the count is wrong: the
-alternating forms vanishing on `q` already form a three-dimensional space.
+`Polarized.Tensor.Uniqueness` establishes independence of the spin structures
+for independent `p, q, S` on a four-dimensional space, a nonzero volume form
+and `S·q ≠ 0`. At `S·q = 0` the structures degenerate, `E₂ = (p·q) E₁`
+(`spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero`).
+
+The alternating forms vanishing on `q` form a three-dimensional space.
+For a parity-conserving spin-linear tensor family, spin transforms as an axial vector.
+Under the physical spectator anisotropy hypothesis this forces its value on
+`(p, S)` to vanish. The resulting two-dimensional space at fixed spin is
+characterised in `Polarized.Tensor.Uniqueness`, which also proves the axial
+covariance of the two spin structures and exhibits the failure of current
+conservation for the candidate `ε(v, w, p, S)`.
 
 ## References
 
