@@ -6,13 +6,15 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Algebra.Order.Ring.Abs
+public import Mathlib.Order.Interval.Set.Defs
 
 /-!
 # Extensions of the absolute-value order lemmas
 
 Elementary order bounds in a linearly ordered ring, expressed through the absolute value. The
 denominator `1 - a²` is positive in the range `|a| < 1` and non-zero away from `|a| = 1`.
-We also bound `1 - a * b` when `|a| < 1` and `|b| ≤ 1`.
+We also bound `1 - a * b` when `|a| < 1` and `|b| ≤ 1`, and show that the interval
+`[-1, 1]` is closed under multiplication.
 
 Such bounds control the light-cone momentum fractions of parton kinematics, where `a` is a
 skewness `ξ`: `1 - ξ²` is the denominator of the minimal momentum transfer of off-forward parton
@@ -42,6 +44,13 @@ lemma one_sub_sq_pos {a : α} (h : |a| < 1) : 0 < 1 - a ^ 2 :=
   sub_pos.mpr ((sq_lt_one_iff_abs_lt_one a).mpr h)
 
 namespace EpsilonEridani
+
+/-- The interval `[-1, 1]` is closed under multiplication in a linearly ordered ring. -/
+lemma mul_mem_Icc_neg_one_one {a b : α} (ha : a ∈ Set.Icc (-1) 1) (hb : b ∈ Set.Icc (-1) 1) :
+    a * b ∈ Set.Icc (-1) 1 := by
+  apply abs_le.mp
+  rw [abs_mul]
+  exact (mul_le_of_le_one_left (abs_nonneg b) (abs_le.mpr ha)).trans (abs_le.mpr hb)
 
 /-- `1 - a * b` is positive when `|a| < 1` and `|b| ≤ 1`. -/
 lemma one_sub_mul_pos_of_abs_lt_of_abs_le {a b : α} (ha : |a| < 1) (hb : |b| ≤ 1) :

@@ -6,8 +6,11 @@ Authors: Codex
 module
 
 public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
+public import EpsilonEridani.Mathematics.Analysis.Asymptotics.Inv
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Eikonal
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.RelativeSpeed
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Angular integration of soft radiation from a charged line
@@ -129,12 +132,6 @@ lemma chargedLineAngularAverage_def (β v : ℝ) :
   simp [chargedLineAngularAverage_def]
   ring
 
-private lemma mul_mem_Icc_neg_one_one {v t : ℝ} (hv : v ∈ Icc (-1) 1) (ht : t ∈ Icc (-1) 1) :
-    v * t ∈ Icc (-1) 1 := by
-  apply abs_le.mp
-  rw [abs_mul]
-  exact (mul_le_of_le_one_left (abs_nonneg t) (abs_le.mpr hv)).trans (abs_le.mpr ht)
-
 /-- For nonzero `β v` of magnitude less than one, the normalized angular average is a logarithm
 and a rational term. This includes the finite-photon-mass angular integral. -/
 theorem chargedLineAngularAverage_eq_log {β v : ℝ} (hs : |β * v| < 1)
@@ -239,38 +236,26 @@ theorem chargedLineAngularAverage_one_pos {β : ℝ} (hβ : |β| < 1) (hn : β �
 The speed entering the angular average is the magnitude of the relative velocity, expressed
 through Minkowski products as `√(1 - p² p'² / (p · p')²)`. -/
 def chargedLineNullCoefficient (p p' : Lorentz.Vector 3) : ℝ :=
-  chargedLineAngularAverage (Real.sqrt (1 - ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ / ⟪p, p'⟫ₘ ^ 2)) 1
+  chargedLineAngularAverage (invariantRelativeSpeed p p') 1
 
 lemma chargedLineNullCoefficient_def (p p' : Lorentz.Vector 3) :
     chargedLineNullCoefficient p p' =
-      chargedLineAngularAverage (Real.sqrt (1 - ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ / ⟪p, p'⟫ₘ ^ 2)) 1 := (rfl)
+      chargedLineAngularAverage (invariantRelativeSpeed p p') 1 := (rfl)
 
 /-- The null coefficient is unchanged by a simultaneous Lorentz transformation of the momenta. -/
 @[simp] theorem chargedLineNullCoefficient_invariant (p p' : Lorentz.Vector 3)
     (Λ : LorentzGroup 3) : chargedLineNullCoefficient (Λ • p) (Λ • p') =
       chargedLineNullCoefficient p p' := by
-  simp only [chargedLineNullCoefficient_def, minkowskiProduct_invariant]
-
-private lemma chargedLineRelativeSpeed_mem_Ioo {p p' : Lorentz.Vector 3}
-    (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ)
-    (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) :
-    Real.sqrt (1 - ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ / ⟪p, p'⟫ₘ ^ 2) ∈ Ioo (0 : ℝ) 1 := by
-  have hprod := mul_pos hp hp'
-  have hcross := hprod.trans hrel
-  have hratio : 0 < ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ / ⟪p, p'⟫ₘ ^ 2 := div_pos hprod hcross
-  have hrad := sub_pos.mpr ((div_lt_one hcross).mpr hrel)
-  refine ⟨Real.sqrt_pos.mpr hrad, (Real.sqrt_lt' zero_lt_one).mpr ?_⟩
-  rw [one_pow]
-  exact sub_lt_self _ hratio
+  simp only [chargedLineNullCoefficient_def, invariantRelativeSpeed_invariant]
 
 /-- The null coefficient has the logarithmic closed form in the invariant relative speed `β`.
 The strict invariant inequality excludes vanishing relative velocity for massive momenta. -/
 theorem chargedLineNullCoefficient_eq_log {p p' : Lorentz.Vector 3}
     (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ)
     (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) :
-    let β := Real.sqrt (1 - ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ / ⟪p, p'⟫ₘ ^ 2)
+    let β := invariantRelativeSpeed p p'
     chargedLineNullCoefficient p p' = Real.log ((1 + β) / (1 - β)) / β - 2 := by
-  have hβ := chargedLineRelativeSpeed_mem_Ioo hp hp' hrel
+  have hβ := invariantRelativeSpeed_mem_Ioo hp hp' hrel
   rw [chargedLineNullCoefficient_def]
   exact chargedLineAngularAverage_one (by rw [abs_of_pos hβ.1]; exact hβ.2) hβ.1.ne'
 
@@ -279,7 +264,7 @@ theorem chargedLineNullCoefficient_pos {p p' : Lorentz.Vector 3}
     (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ)
     (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) :
     0 < chargedLineNullCoefficient p p' := by
-  have hβ := chargedLineRelativeSpeed_mem_Ioo hp hp' hrel
+  have hβ := invariantRelativeSpeed_mem_Ioo hp hp' hrel
   rw [chargedLineNullCoefficient_def]
   exact chargedLineAngularAverage_one_pos (by rw [abs_of_pos hβ.1]; exact hβ.2) hβ.1.ne'
 
@@ -287,7 +272,7 @@ theorem chargedLineNullCoefficient_pos {p p' : Lorentz.Vector 3}
 theorem chargedLineNullCoefficient_eq_zero {p p' : Lorentz.Vector 3}
     (hcross : ⟪p, p'⟫ₘ ≠ 0) (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ = ⟪p, p'⟫ₘ ^ 2) :
     chargedLineNullCoefficient p p' = 0 := by
-  simp [chargedLineNullCoefficient_def, hrel, hcross]
+  simp [chargedLineNullCoefficient_def, invariantRelativeSpeed_def, hrel, hcross]
 
 /-- The invariant null coefficient agrees with the angular coefficient computed in the incoming
 rest frame, with outgoing velocity `β` along the third axis. -/
@@ -302,7 +287,7 @@ theorem chargedLineNullCoefficient_eq_chargedLineAngularAverage
       minkowskiProduct_eq_timeComponent_inr_two_transversePart, hpT, hpz, hp'T, hp'z]
     field_simp
     ring
-  rw [chargedLineNullCoefficient_def, hsq, Real.sqrt_sq_eq_abs]
+  rw [chargedLineNullCoefficient_def, invariantRelativeSpeed_def, hsq, Real.sqrt_sq_eq_abs]
   rcases le_total 0 β with h | h
   · rw [abs_of_nonneg h]
   · rw [abs_of_nonpos h, chargedLineAngularAverage_neg_left]
@@ -349,14 +334,6 @@ lemma massivePhotonSpeed_nonneg (r : ℝ) : 0 ≤ massivePhotonSpeed r :=
 
 @[simp] lemma massivePhotonSpeed_one : massivePhotonSpeed 1 = 0 := by
   simp [massivePhotonSpeed_def]
-
-/-- The square of the massive-photon speed for an energy ratio of magnitude at least one. -/
-lemma sq_massivePhotonSpeed {r : ℝ} (hr : 1 ≤ |r|) :
-    massivePhotonSpeed r ^ 2 = 1 - r⁻¹ ^ 2 := by
-  rw [massivePhotonSpeed_def, Real.sq_sqrt]
-  apply sub_nonneg.mpr
-  rw [sq_le_one_iff_abs_le_one, abs_inv]
-  exact inv_le_one_of_one_le₀ hr
 
 /-- The regulated photon speed lies in the causal interval of the angular average. -/
 lemma massivePhotonSpeed_mem_Icc (r : ℝ) :
@@ -408,7 +385,10 @@ theorem exists_abs_chargedLineSoftWeight_sub_le {β : ℝ} (hβ : |β| < 1) :
   let v := massivePhotonSpeed r
   have hv₀ : 0 ≤ v := massivePhotonSpeed_nonneg r
   have hv₁ : v ≤ 1 := (massivePhotonSpeed_mem_Icc r).2
-  have hvsq : v ^ 2 = 1 - r⁻¹ ^ 2 := sq_massivePhotonSpeed (hr.trans (le_abs_self r))
+  have hvsq : v ^ 2 = 1 - r⁻¹ ^ 2 := by
+    exact Real.sq_sqrt_one_sub_sq (by
+      rw [abs_inv]
+      exact inv_le_one_of_one_le₀ (hr.trans (le_abs_self r)))
   have hvsub : 1 - v ≤ r⁻¹ ^ 2 := by nlinarith [mul_nonneg hv₀ (sub_nonneg.mpr hv₁)]
   have hdist := hK.dist_le_mul v (massivePhotonSpeed_mem_Icc r) 1 (by norm_num)
   rw [Real.dist_eq, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hv₁), neg_sub] at hdist
@@ -530,10 +510,6 @@ lemma chargedLineSoftRemainder_def (β : ℝ) :
     chargedLineSoftRemainder β =
       ∫ r in Ioi 1, (chargedLineSoftWeight β r - chargedLineAngularAverage β 1) / r := (rfl)
 
-private lemma tendsto_div_nhdsGT_zero_atTop {ω₀ : ℝ} (hω : 0 < ω₀) :
-    Tendsto (fun lam : ℝ => ω₀ / lam) (𝓝[>] 0) atTop := by
-  simpa only [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop hω
-
 /-- The soft-real integral at fixed positive cutoff has a finite remainder after subtracting
 its infrared logarithm, whose coefficient is the null angular average. The remainder is the
 integral of the subtracted radial weight over energy ratios greater than one. -/
@@ -586,7 +562,8 @@ theorem exists_abs_chargedLineSoftIntegral_sub_log_sub_le {β : ℝ} (hβ : |β|
       rw [MeasureTheory.integral_const_mul,
         integral_Ioi_rpow_of_lt (by norm_num : (-3 : ℝ) < -1) hpos]
       have hpow : (ω₀ / lam) ^ ((-3 : ℝ) + 1) = (lam / ω₀) ^ 2 := by
-        rw [show (-3 : ℝ) + 1 = -(2 : ℝ) by norm_num, Real.rpow_neg hpos.le,
+        have hexp : (-3 : ℝ) + 1 = -(2 : ℝ) := by norm_num
+        rw [hexp, Real.rpow_neg hpos.le,
           Real.rpow_ofNat, ← inv_pow, inv_div]
       rw [hpow]
       ring
