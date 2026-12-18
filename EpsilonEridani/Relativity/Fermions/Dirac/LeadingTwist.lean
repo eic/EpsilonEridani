@@ -11,13 +11,13 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 /-!
 # The leading-twist Dirac structures
 
-A quark bilinear `ψ̄ Γ ψ` of a light-cone correlator splits under the good/bad decomposition
+A quark bilinear `\bar{ψ} Γ ψ` of a light-cone correlator splits under the good/bad decomposition
 `ψ = ψ₊ + ψ₋` of `EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors` into four terms,
-and only `ψ̄₊ Γ ψ₊` is built from good components alone. Good components have twist one and bad
-components twist two, so `ψ̄₊ Γ ψ₊` is the twist-two part of the bilinear; every other term
+and only `\bar{ψ}₊ Γ ψ₊` is built from good components alone. Good components have twist one and bad
+components twist two, so `\bar{ψ}₊ Γ ψ₊` is the twist-two part of the bilinear; every other term
 contains a bad component, has twist at least three, and is power-suppressed in the hard scale.
-Since the Dirac conjugate of the good projector
-is the bad projector, `ψ̄₊ = ψ̄ P₋`, the twist-two part of `ψ̄ Γ ψ` is `ψ̄ (P₋ Γ P₊) ψ`
+Since the Dirac conjugate of the good projector is the bad projector, `\bar{ψ}₊ = \bar{ψ} P₋`,
+the twist-two part of `\bar{ψ} Γ ψ` is `\bar{ψ} (P₋ Γ P₊) ψ`
 (`LightConeBasis.chiralAdjoint_goodProjector_mul_gamma_inl_zero_mul`). This module calls
 `P₋ Γ P₊` the *leading-twist part* of the Dirac structure `Γ`.
 
@@ -46,7 +46,7 @@ part.
 ## Main statements
 
 * `LightConeBasis.chiralAdjoint_goodProjector_mul_gamma_inl_zero_mul`: `P₊† γ⁰ Γ P₊ = γ⁰ P₋ Γ P₊`,
-  the operator form of `ψ̄₊ Γ ψ₊ = ψ̄ (P₋ Γ P₊) ψ`.
+  the operator form of `\bar{ψ}₊ Γ ψ₊ = \bar{ψ} (P₋ Γ P₊) ψ`.
 * `LightConeBasis.leadingTwistPart_eq_self_iff`: `Γ` is a leading-twist structure iff
   `γ⁺ Γ = Γ γ⁺ = 0`.
 * `LightConeBasis.finrank_range_leadingTwistPart`: the leading-twist structures form a
@@ -86,8 +86,8 @@ variable (L : LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
 
 /-! ### The leading-twist part of a Dirac structure -/
 
-/-- The leading-twist part `P₋ Γ P₊` of a Dirac structure `Γ`: the part of the bilinear `ψ̄ Γ ψ`
-seen by the good components, `ψ̄₊ Γ ψ₊ = ψ̄ (P₋ Γ P₊) ψ`. -/
+/-- The leading-twist part `P₋ Γ P₊` of a Dirac structure `Γ`: the part of the bilinear
+`\bar{ψ} Γ ψ` seen by the good components, `\bar{ψ}₊ Γ ψ₊ = \bar{ψ} (P₋ Γ P₊) ψ`. -/
 def leadingTwistPart : Module.End ℂ Dirac →ₗ[ℂ] Module.End ℂ Dirac :=
   LinearMap.mulLeft ℂ L.badProjector ∘ₗ LinearMap.mulRight ℂ L.goodProjector
 
@@ -105,7 +105,8 @@ theorem chiralAdjoint_goodProjector :
   simp only [← mul_assoc, gamma_inl_zero_mul_self, one_mul]
 
 /-- **The leading-twist part is what the good components see.** In operator form,
-`P₊† γ⁰ Γ P₊ = γ⁰ (P₋ Γ P₊)`, which is `ψ̄₊ Γ ψ₊ = ψ̄ (P₋ Γ P₊) ψ` for `ψ̄ = ψ† γ⁰`. -/
+`P₊† γ⁰ Γ P₊ = γ⁰ (P₋ Γ P₊)`, which is `\bar{ψ}₊ Γ ψ₊ = \bar{ψ} (P₋ Γ P₊) ψ` for
+`\bar{ψ} = ψ† γ⁰`. -/
 theorem chiralAdjoint_goodProjector_mul_gamma_inl_zero_mul (Γ : Module.End ℂ Dirac) :
     chiralAdjoint L.goodProjector * gamma (Sum.inl 0) * Γ * L.goodProjector =
       gamma (Sum.inl 0) * L.leadingTwistPart Γ := by
