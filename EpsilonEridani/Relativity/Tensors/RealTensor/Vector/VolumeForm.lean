@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BilinearContraction
 public import Mathlib.LinearAlgebra.Determinant
 public import PhyslibAlpha.Mathematics.LeviCivita.Basic
 
@@ -68,6 +68,8 @@ of two Levi-Civita tensors. Its components `η^{μμ} ε(u, e_μ, a, b)` are
   components of the contraction `minkowskiVolumeForm.bilinMapRaise ![a, b] _` as `3 × 3` minors.
 * `EpsilonEridani.minkowskiVolumeForm_bilinMapRaise_comp_self_apply`: the square of that
   contraction.
+* The full double contraction of two volume forms is
+  `minkowskiContract_minkowskiVolumeForm_bilinMap`.
 
 ## References
 
@@ -240,5 +242,44 @@ theorem minkowskiVolumeForm_bilinMapRaise_comp_self_apply (a b u : Vector 3) :
       minkowskiVolumeForm_bilinMapRaise_apply_inr_two, minkowskiProduct_toCoord,
       Fin.sum_univ_three, apply_add, apply_sub, apply_smul] <;>
     ring
+
+/-- Double contraction of the two Levi-Civita tensors with four external vectors.
+The minus sign comes from the Lorentzian metric. -/
+theorem minkowskiContract_minkowskiVolumeForm_bilinMap (a b c d : Vector 3) :
+    minkowskiContract (minkowskiVolumeForm.bilinMap ![a, b])
+      (minkowskiVolumeForm.bilinMap ![c, d]) =
+      -2 * (⟪a, c⟫ₘ * ⟪b, d⟫ₘ - ⟪a, d⟫ₘ * ⟪b, c⟫ₘ) := by
+  have h (u v : Vector 3) (i j : Fin 1 ⊕ Fin 3) :
+      minkowskiMatrix j j * minkowskiVolumeForm.bilinMap ![u, v] (basis i) (basis j) =
+        minkowskiVolumeForm.bilinMapRaise ![u, v] nondegenerate_toBilinForm_minkowskiProduct
+          (basis i) j := by
+    rw [AlternatingMap.bilinMapRaise_minkowskiProduct_apply, AlternatingMap.bilinMap_apply]
+  rw [minkowskiContract_apply]
+  calc
+    _ = ∑ i : Fin 1 ⊕ Fin 3, ∑ j : Fin 1 ⊕ Fin 3, minkowskiMatrix i i *
+        minkowskiMatrix j j *
+          (minkowskiVolumeForm.bilinMapRaise ![a, b]
+            nondegenerate_toBilinForm_minkowskiProduct (basis i) j *
+          minkowskiVolumeForm.bilinMapRaise ![c, d]
+            nondegenerate_toBilinForm_minkowskiProduct (basis i) j) := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [← h, ← h]
+      have hη := minkowskiMatrix.η_apply_mul_η_apply_diag j
+      linear_combination -(minkowskiMatrix i i * minkowskiMatrix j j *
+        (minkowskiVolumeForm.bilinMap ![a, b] (basis i) (basis j) *
+          minkowskiVolumeForm.bilinMap ![c, d] (basis i) (basis j))) * hη
+    _ = _ := by
+      simp only [Fintype.sum_sum_type, Fin.sum_univ_one, Fin.sum_univ_three,
+        minkowskiVolumeForm_bilinMapRaise_apply_inl,
+        minkowskiVolumeForm_bilinMapRaise_apply_inr_zero,
+        minkowskiVolumeForm_bilinMapRaise_apply_inr_one,
+        minkowskiVolumeForm_bilinMapRaise_apply_inr_two,
+        basis_apply, minkowskiMatrix.inl_0_inl_0, minkowskiMatrix.inr_i_inr_i,
+        reduceCtorEq, Sum.inr.injEq, Fin.reduceEq, ↓reduceIte, Fin.isValue,
+        minkowskiProduct_toCoord]
+      ring
 
 end EpsilonEridani

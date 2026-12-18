@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 witeg4. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: witeg4
+-/
+module
+
+public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.CrossSection
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Contraction
+
+/-!
+# Inclusive cross section from the tensor contraction
+
+The sum of the two parity-even and one parity-odd invariant coefficients gives the full
+leptonic–hadronic contraction. For massless leptons and nonzero p·q and p·k its kinematic
+factor is (p·q)/y², up to the overall vector/axial-vector coupling. This relates the tensor
+calculation to the exact target-mass bracket of Inclusive.CrossSection. The dimensionless odd
+structure function is normalised as F₃ = 2 (p·q) times the coefficient of ε(·, ·, p, q).
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani.QFT.Scattering.DIS.Inclusive
+
+open Kinematics Tensors.Hadronic Tensors.Leptonic Tensors.Contraction
+open Lorentz Lorentz.Vector LinearMap.BilinForm
+open scoped Lorentz.Vector
+
+local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3))
+
+variable (K : DisKinematics (Vector 3))
+
+/-- The cross-section bracket is exactly the invariant tensor contraction, multiplied by
+y²/(p·q). The leptons are massless and the target has mass M. The odd coefficient s
+contains the relative vector/axial-vector coupling and the beam sign. -/
+theorem yInel_sq_mul_minkowskiContract_eq_crossSectionBracket (M s F1 F2 F3 : ℝ)
+    (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
+    (hpq : η K.p K.q ≠ 0) (hpk : η K.p K.k ≠ 0) :
+    K.yInel η ^ 2 *
+      minkowskiContract (lMuNu η K + s • lMuNuOdd minkowskiVolumeForm K)
+        (fromF1F2 η K F1 (F2 / η K.p K.q) +
+          (F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K) =
+      η K.p K.q * crossSectionBracket M s (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3 := by
+  have hs := isSymm_toBilinForm_minkowskiProduct (d := 3)
+  have hkk : K.Q2 η = 2 * η K.k K.kPrime := by
+    rw [DisKinematics.Q2_def, K.q_eq_sub,
+      Kinematics.Bilin.apply_sub_self η hs, hk, hk']
+    ring
+  have hkq : η K.k K.q = -η K.k K.kPrime := by
+    rw [K.q_eq_sub, sub_right, hk, zero_sub]
+  have hk'q : η K.kPrime K.q = η K.k K.kPrime := by
+    rw [K.q_eq_sub, sub_right, hk', hs.eq K.kPrime K.k, sub_zero]
+  have hpk' : η K.p K.kPrime = η K.p K.k - η K.p K.q := by
+    rw [K.q_eq_sub, sub_right]
+    ring
+  rw [minkowskiContract_add_smul_odd, minkowskiContract_lMuNu_fromF1F2 K _ _ hk hk',
+    minkowskiContract_lMuNuOdd_aOfAlt, hkq, hk'q, hs.eq K.k K.p, hs.eq K.kPrime K.p, hpk', hp,
+    crossSectionBracket_def, Yminus_def, DisKinematics.yInel_def, DisKinematics.xBj_def]
+  have hkk' : η K.k K.kPrime = K.Q2 η / 2 := by linarith
+  rw [hkk']
+  field_simp [hpq, hpk]
+  ring
+
+/-- The tensor of vector/axial-vector exchange has the same bracket, with its overall
+coupling cV² + cA² and relative odd coefficient 2 cV cA/(cV² + cA²).
+The sign convention is that of lMuNuVA. -/
+theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_crossSectionBracket
+    (M cV cA F1 F2 F3 : ℝ)
+    (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
+    (hpq : η K.p K.q ≠ 0) (hpk : η K.p K.k ≠ 0)
+    (hc : cV ^ 2 + cA ^ 2 ≠ 0) :
+    K.yInel η ^ 2 * minkowskiContract (lMuNuVA η minkowskiVolumeForm K cV cA)
+        (fromF1F2 η K F1 (F2 / η K.p K.q) +
+          (F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K) =
+      (cV ^ 2 + cA ^ 2) * (η K.p K.q *
+        crossSectionBracket M (2 * cV * cA / (cV ^ 2 + cA ^ 2))
+          (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3) := by
+  have hL : lMuNuVA η minkowskiVolumeForm K cV cA =
+      (cV ^ 2 + cA ^ 2) • (lMuNu η K +
+        (2 * cV * cA / (cV ^ 2 + cA ^ 2)) • lMuNuOdd minkowskiVolumeForm K) := by
+    ext v w
+    rw [lMuNuVA_apply]
+    simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+    field_simp [hc]
+  rw [hL, smul_left (B := minkowskiContract), ← mul_left_comm,
+    yInel_sq_mul_minkowskiContract_eq_crossSectionBracket K _ _ _ _ _ hk hk' hp hpq hpk]
+
+end EpsilonEridani.QFT.Scattering.DIS.Inclusive
