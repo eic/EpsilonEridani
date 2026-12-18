@@ -132,6 +132,11 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.plus_mul_minus_neg_of_transverseProj_eq_zero`: over an ordered ring, for a
   reflexive form, a vector with no transverse part and negative square has light-cone components
   of opposite signs, `v⁺ v⁻ < 0`.
+* `LightConeBasis.plus_pos_iff_minus_pos_of_sq_le`: over an ordered ring, a vector with
+  `m² ≤ 2 v⁺ v⁻` for some `m ≠ 0` has `v⁺ > 0` exactly when `v⁻ > 0`.
+* `LightConeBasis.sq_le_two_mul_plus_sum_mul_minus_sum`: over an ordered ring, the bound
+  `m² ≤ 2 v⁺ v⁻` passes from the members of a nonempty family with positive plus components to
+  their sum.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
 * `LightConeBasis.transverseEps_transverseProj_left`,
   `LightConeBasis.transverseEps_transverseProj_right`: the transverse antisymmetric tensor only
@@ -859,6 +864,34 @@ theorem plus_mul_minus_neg_of_transverseProj_eq_zero (hB : B.IsRefl) {v : V}
     (hT : L.transverseProj v = 0) (hv : B v v < 0) : L.plus v * L.minus v < 0 := by
   rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, hT, map_zero, add_zero] at hv
   linarith
+
+/-- If a vector has transverse mass at least `m ≠ 0`, in the form `m² ≤ 2 v⁺ v⁻`, its light-cone
+components are positive together: `v⁺ > 0` exactly when `v⁻ > 0`. This is Mathlib's
+`pos_iff_pos_of_mul_pos` for the positive product `v⁺ v⁻`. -/
+theorem plus_pos_iff_minus_pos_of_sq_le {v : V} {m : R} (hm : m ≠ 0)
+    (h : m ^ 2 ≤ 2 * L.plus v * L.minus v) : 0 < L.plus v ↔ 0 < L.minus v := by
+  have hm2 : 0 < m ^ 2 := by positivity
+  exact pos_iff_pos_of_mul_pos (by linarith)
+
+/-- **A transverse-mass bound passes to a sum.** If every vector `p j`, `j ∈ s`, of a nonempty
+family has positive plus component and transverse mass at least `m ≠ 0`, in the form
+`m² ≤ 2 (p j)⁺ (p j)⁻`, then so does their sum: `m² ≤ 2 (∑ p)⁺ (∑ p)⁻`. -/
+theorem sq_le_two_mul_plus_sum_mul_minus_sum {ι : Type*} {s : Finset ι} {p : ι → V} {m : R}
+    (hm : m ≠ 0) (hs : s.Nonempty) (hplus : ∀ j ∈ s, 0 < L.plus (p j))
+    (hms : ∀ j ∈ s, m ^ 2 ≤ 2 * L.plus (p j) * L.minus (p j)) :
+    m ^ 2 ≤ 2 * L.plus (∑ j ∈ s, p j) * L.minus (∑ j ∈ s, p j) := by
+  obtain ⟨j, hj⟩ := hs
+  have hminus : ∀ l ∈ s, 0 < L.minus (p l) := fun l hl =>
+    (L.plus_pos_iff_minus_pos_of_sq_le hm (hms l hl)).1 (hplus l hl)
+  -- the sum carries at least the plus and minus components of `p j`
+  have hP : L.plus (p j) ≤ L.plus (∑ l ∈ s, p l) := by
+    rw [map_sum]
+    exact Finset.single_le_sum (fun l hl => (hplus l hl).le) hj
+  have hM : L.minus (p j) ≤ L.minus (∑ l ∈ s, p l) := by
+    rw [map_sum]
+    exact Finset.single_le_sum (fun l hl => (hminus l hl).le) hj
+  refine (hms j hj).trans (mul_le_mul (by linarith) hM (hminus j hj).le ?_)
+  linarith [hplus j hj]
 
 end Ordered
 

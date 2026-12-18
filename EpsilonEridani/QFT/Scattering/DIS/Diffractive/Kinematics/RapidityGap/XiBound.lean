@@ -14,8 +14,11 @@ public import EpsilonEridani.Relativity.LightConeBasis
 
 In a diffractive event `e(k) + p(P) → e(k') + X + Y(P')` the rapidity gap `Δη` between the
 diffractive system `X` and the target-side system `Y` is of order `ln(1/ξ)`, where `ξ` is the
-fraction of its momentum lost by the target. This file proves that relation as two exact
-inequalities with named error terms, `ln(1/ξ) - c₁ ≤ Δη` and `Δη ≤ ln(1/ξ) + c₂`.
+fraction of its momentum lost by the target. This file proves two exact inequalities with named
+error terms, a lower bound `ln(1/ξ) - c₁ ≤ Δη` and an upper bound `Δη ≤ ln(1/ξ) + c₂`. They use
+two different momentum fractions: the lower bound the light-cone fraction `ξ = Δ⁺/P⁺` (`xiLC`),
+the upper bound the invariant fraction `ξ = Δ·q / P·q` (`xi`). A two-sided bound with a single
+`ξ` is therefore not established here.
 
 ## The lower bound
 
@@ -61,10 +64,12 @@ whole final state. A particle with transverse mass at least `m` has rapidity at 
 and the gap is at most `log (2 P_tot⁺ P_tot⁻ / m²)` for the total momentum `P_tot`
 (`rapidityGap_le_log_div`). In a deep-inelastic event `P_tot = P + q`, and in a frame where the
 hadronic final state has no transverse momentum, such as its centre-of-mass frame with the target
-along the axis, `2 P_tot⁺ P_tot⁻ = W²`, so the gap is at most `log (W² / m²)`
-(`rapidityGap_le_log_W2_div`). Here `ξ` is the invariant fraction `xi g K = Δ·q / P·q`, and the
-exact relation `ξ = (Q² + M_X² - t) / (Q² + W² - M²)` (`xi_eq_Q2_add_MX2_sub_tMom_div`) splits
-`log (W² / m²)` as `ln(1/ξ) + c₂` (`rapidityGap_le_log_inv_xi_add_rapidityGapUpperError`), with
+along the axis, `2 P_tot⁺ P_tot⁻ = W²` (`W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero`),
+so the gap is at most `log (W² / m²)` (`rapidityGap_le_log_W2_div`). Here `ξ` is the invariant
+fraction `xi g K = Δ·q / P·q`, and the exact relation `ξ = (Q² + M_X² - t) / (Q² + W² - M²)`
+(`xi_eq_Q2_add_MX2_sub_tMom_div`) splits `log (W² / m²)` as `ln(1/ξ) + c₂`
+(`log_inv_div_add_rapidityGapUpperError`,
+`rapidityGap_le_log_inv_xi_add_rapidityGapUpperError`), with
 error term `c₂ = log ((Q² + M_X² - t) W² / ((Q² + W² - M²) m²))` (`rapidityGapUpperError`). It is
 at most `log ((Q² + M_X² - t) / m²)` when `M² ≤ Q²` (`rapidityGapUpperError_le_log_div`), a bound
 that does not involve `W`.
@@ -75,12 +80,17 @@ that does not involve `W`.
 * `log_div_le_rapidityGap`: for any final state split into two parts, the gap is at least
   `log (m_X m_Y / (2 p_X⁺ p_Y⁻))`.
 * `log_inv_xiLC_sub_rapidityGapLowerError_le_rapidityGap`: in a diffractive event the gap is at
-  least `ln(1/ξ) - c₁`.
+  least `ln(1/ξ_LC) - c₁`, for the light-cone fraction `ξ_LC = Δ⁺/P⁺` (`xiLC`).
 * `rapidityGapUpperError`: the error term `c₂` of the upper bound.
+* `log_inv_div_add_rapidityGapUpperError`: `ln(1/ξ) + c₂ = log (W² / m²)` for
+  `ξ = (Q² + M_X² - t) / (Q² + W² - M²)`.
 * `rapidityGap_le_log_div`: for any final state the gap is at most `log (2 P_tot⁺ P_tot⁻ / m²)`.
 * `rapidityGap_le_log_W2_div`: in the hadronic centre-of-mass frame of a deep-inelastic event the
   gap is at most `log (W² / m²)`.
-* `rapidityGap_le_log_inv_xi_add_rapidityGapUpperError`: the gap is at most `ln(1/ξ) + c₂`.
+* `W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero`: `W² = 2 (P + q)⁺ (P + q)⁻` when the
+  hadronic final state has no transverse momentum.
+* `rapidityGap_le_log_inv_xi_add_rapidityGapUpperError`: the gap is at most `ln(1/ξ) + c₂`, for
+  the invariant fraction `ξ = Δ·q / P·q` (`xi`).
 
 ## References
 
@@ -100,7 +110,8 @@ namespace DIS
 namespace Diffractive
 namespace Kinematics
 
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics (DisKinematics)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
+open LinearMap.BilinForm (LightConeBasis)
 open LinearMap.BilinForm.LightConeBasis (minkowskiAxis)
 open Lorentz
 open Lorentz.Vector (minkowskiProduct)
@@ -191,8 +202,7 @@ theorem log_inv_xiLC_sub_rapidityGapLowerError_le_rapidityGap (i : Fin d)
     rw [hY, map_sum]
     refine Finset.sum_pos (fun j hj => ?_) hsc
     have hjs := Finset.mem_compl.1 hj
-    have hpm : 0 < L.plus (p j) * L.minus (p j) := by linarith [pow_pos hmY 2, hmYs j hjs]
-    exact (pos_iff_pos_of_mul_pos hpm).2 (hminus j hjs)
+    exact (L.plus_pos_iff_minus_pos_of_sq_le hmY.ne' (hmYs j hjs)).2 (hminus j hjs)
   have hYm : 0 < L.minus K.pPrime := by
     rw [hY, map_sum]
     exact Finset.sum_pos (fun j hj => hminus j (Finset.mem_compl.1 hj)) hsc
@@ -225,10 +235,10 @@ theorem log_inv_xiLC_sub_rapidityGapLowerError_le_rapidityGap (i : Fin d)
 the squared mass `M_X²` of the diffractive system, `t` the momentum transfer to the target, `W2`
 the squared mass `W² = (P + q)²` of the hadronic final state, `M2` the squared target mass, and `m`
 a lower bound on the transverse masses of the final-state particles. Since
-`ξ = (Q² + M_X² - t) / (Q² + W² - M²)` (`xi_eq_Q2_add_MX2_sub_tMom_div`), for `ξ ≠ 0` and
-`W² ≠ 0` the sum `ln(1/ξ) + c₂` is the rapidity range `log (W² / m²)` of the hadronic final
-state, and `c₂` is at most `log ((Q² + M_X² - t) / m²)` once `M² ≤ Q²`
-(`rapidityGapUpperError_le_log_div`). -/
+`ξ = (Q² + M_X² - t) / (Q² + W² - M²)` (`xi_eq_Q2_add_MX2_sub_tMom_div`), for `ξ ≠ 0`,
+`W² ≠ 0` and `m ≠ 0` the sum `ln(1/ξ) + c₂` is the rapidity range `log (W² / m²)` of the hadronic
+final state (`log_inv_div_add_rapidityGapUpperError`), and `c₂` is at most
+`log ((Q² + M_X² - t) / m²)` once `M² ≤ Q²` (`rapidityGapUpperError_le_log_div`). -/
 def rapidityGapUpperError (Q2 MX2 t W2 M2 m : ℝ) : ℝ :=
   Real.log ((Q2 + MX2 - t) * W2 / ((Q2 + W2 - M2) * m ^ 2))
 
@@ -238,6 +248,19 @@ theorem rapidityGapUpperError_def (Q2 MX2 t W2 M2 m : ℝ) :
       Real.log ((Q2 + MX2 - t) * W2 / ((Q2 + W2 - M2) * m ^ 2)) :=
   (rfl)
 
+/-- **`ln(1/ξ) + c₂` is the rapidity range `log (W² / m²)`.** With
+`ξ = (Q² + M_X² - t) / (Q² + W² - M²)` (`xi_eq_Q2_add_MX2_sub_tMom_div`), the sum of `ln(1/ξ)` and
+the error term `c₂` (`rapidityGapUpperError`) is `log (W² / m²)`, provided `Q² + M_X² - t`,
+`Q² + W² - M²`, `W²` and `m` are non-zero. -/
+theorem log_inv_div_add_rapidityGapUpperError {Q2 MX2 t W2 M2 m : ℝ} (hN : Q2 + MX2 - t ≠ 0)
+    (hD : Q2 + W2 - M2 ≠ 0) (hW2 : W2 ≠ 0) (hm : m ≠ 0) :
+    Real.log ((Q2 + MX2 - t) / (Q2 + W2 - M2))⁻¹ + rapidityGapUpperError Q2 MX2 t W2 M2 m =
+      Real.log (W2 / m ^ 2) := by
+  rw [rapidityGapUpperError_def, ← Real.log_mul (inv_ne_zero (div_ne_zero hN hD))
+    (div_ne_zero (mul_ne_zero hN hW2) (mul_ne_zero hD (pow_ne_zero 2 hm)))]
+  congr 1
+  field_simp
+
 /-- **A bound on the error term `c₂` that does not involve `W`.** For `W² > 0` and a target mass
 at most the photon virtuality, `M² ≤ Q²`, the error term is at most `log ((Q² + M_X² - t) / m²)`:
 when `Q² + M_X² - t` and `m` are non-zero it differs from that by `log (W² / (Q² + W² - M²))`,
@@ -245,12 +268,16 @@ which is non-positive. The rapidity gap therefore exceeds `ln(1/ξ)` by at most
 `log ((Q² + M_X² - t) / m²)`, however large `W` is. -/
 theorem rapidityGapUpperError_le_log_div {Q2 MX2 t W2 M2 m : ℝ} (hW2 : 0 < W2) (hM2 : M2 ≤ Q2) :
     rapidityGapUpperError Q2 MX2 t W2 M2 m ≤ Real.log ((Q2 + MX2 - t) / m ^ 2) := by
-  rw [rapidityGapUpperError_def, mul_comm (Q2 + W2 - M2), ← div_mul_div_comm, mul_comm]
+  have hD : 0 < Q2 + W2 - M2 := by linarith
+  have hsplit : (Q2 + MX2 - t) * W2 / ((Q2 + W2 - M2) * m ^ 2) =
+      W2 / (Q2 + W2 - M2) * ((Q2 + MX2 - t) / m ^ 2) := by
+    rw [div_mul_div_comm, mul_comm W2 (Q2 + MX2 - t)]
+  rw [rapidityGapUpperError_def, hsplit]
   rcases eq_or_ne ((Q2 + MX2 - t) / m ^ 2) 0 with h | h
   · simp [h]
   -- the factor `W² / (Q² + W² - M²)` lies in `(0, 1]`
-  rw [Real.log_mul (div_pos hW2 (by linarith)).ne' h, add_le_iff_nonpos_left]
-  exact Real.log_nonpos (div_pos hW2 (by linarith)).le ((div_le_one (by linarith)).2 (by linarith))
+  rw [Real.log_mul (div_pos hW2 hD).ne' h, add_le_iff_nonpos_left]
+  exact Real.log_nonpos (div_pos hW2 hD).le ((div_le_one hD).2 (by linarith))
 
 omit [DecidableEq ι] in
 /-- **The rapidity gap is bounded above by the light-cone momenta.** Along the axis `i`, let
@@ -266,7 +293,7 @@ theorem rapidityGap_le_log_div (i : Fin d) (p : ι → Vector d)
         (minkowskiAxis i).minus (∑ j, p j) / m ^ 2) := by
   set L := minkowskiAxis i
   have hminus : ∀ j, 0 < L.minus (p j) := fun j =>
-    (pos_iff_pos_of_mul_pos (by nlinarith [hms j, pow_pos hm 2])).1 (hplus j)
+    (L.plus_pos_iff_minus_pos_of_sq_le hm.ne' (hms j)).1 (hplus j)
   -- each particle carries at most the total plus and minus momentum
   have hplusP : ∀ j, L.plus (p j) ≤ L.plus (∑ l, p l) := fun j => by
     rw [map_sum]
@@ -285,12 +312,19 @@ theorem rapidityGap_le_log_div (i : Fin d) (p : ι → Vector d)
     exact mul_le_mul (by linarith [hplusP k]) (hminusP j) hj.le (by linarith [hplusP k])
   · rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
     · simp
-    · refine Real.log_nonneg ?_
-      rw [one_le_div (by positivity)]
-      calc m ^ 2 ≤ 2 * L.plus (p j) * L.minus (p j) := hms j
-        _ ≤ 2 * L.plus (∑ l, p l) * L.minus (∑ l, p l) :=
-          mul_le_mul (by linarith [hplusP j]) (hminusP j) (hminus j).le
-            (by linarith [hplus j, hplusP j])
+    · exact Real.log_nonneg ((one_le_div (by positivity)).2
+        (L.sq_le_two_mul_plus_sum_mul_minus_sum hm.ne' ⟨j, Finset.mem_univ j⟩
+          (fun l _ => hplus l) (fun l _ => hms l)))
+
+/-- For a reflexive form, if the hadronic final state of a deep-inelastic event has no momentum
+transverse to a light-cone basis, `(P + q)_T = 0`, its squared invariant mass is twice the product
+of its light-cone components, `W² = 2 (P + q)⁺ (P + q)⁻`. -/
+theorem W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero {V : Type} [AddCommGroup V]
+    [Module ℝ V] {g : Bilin V} (hg : g.IsRefl) (L : LightConeBasis g) (K : DisKinematics V)
+    (hT : L.transverseProj (K.p + K.q) = 0) :
+    K.W2 g = 2 * L.plus (K.p + K.q) * L.minus (K.p + K.q) := by
+  rw [DisKinematics.W2, L.bilinForm_self_eq_two_mul_plus_mul_minus_add hg, hT, map_zero,
+    add_zero]
 
 omit [DecidableEq ι] in
 /-- **The rapidity gap is at most the rapidity range `log (W² / m²)`.** Let a finite final state
@@ -306,8 +340,8 @@ theorem rapidityGap_le_log_W2_div (i : Fin d) (K : DisKinematics (Vector d)) (p 
     rapidityGap p 1 (EuclideanSpace.single i 1) ≤
       Real.log (K.W2 (minkowskiProduct (d := d)).toBilinForm / m ^ 2) := by
   have h := rapidityGap_le_log_div i p hplus hm hms
-  rwa [hp, ← (minkowskiAxis i).minkowskiProduct_self_eq_two_mul_plus_mul_minus_iff _ |>.2 hT,
-    ← ContinuousLinearMap.toBilinForm_apply, ← DisKinematics.W2] at h
+  rwa [hp, ← W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero
+    isSymm_toBilinForm_minkowskiProduct.isRefl (minkowskiAxis i) K hT] at h
 
 omit [DecidableEq ι] in
 /-- **The upper gap–`ξ` bound.** Let a finite nonempty final state `p` carry the hadronic momentum
@@ -335,24 +369,16 @@ theorem rapidityGap_le_log_inv_xi_add_rapidityGapUpperError [Nonempty ι] (i : F
   refine (rapidityGap_le_log_W2_div i K p hp hT hplus hm hms).trans_eq ?_
   set g := (minkowskiProduct (d := d)).toBilinForm
   set L := minkowskiAxis i
-  -- `W² = 2 (P + q)⁺ (P + q)⁻` is positive, the final state being nonempty
+  -- `W² = 2 (P + q)⁺ (P + q)⁻ ≥ m²` is positive, the final state being nonempty
   have hW2 : 0 < K.W2 g := by
-    obtain ⟨j⟩ := ‹Nonempty ι›
-    rw [DisKinematics.W2, ContinuousLinearMap.toBilinForm_apply,
-      (L.minkowskiProduct_self_eq_two_mul_plus_mul_minus_iff _).2 hT, ← hp, map_sum, map_sum]
-    have := Finset.sum_pos (fun l _ => hplus l) ⟨j, Finset.mem_univ j⟩
-    have hminus : ∀ l, 0 < L.minus (p l) := fun l =>
-      (pos_iff_pos_of_mul_pos (by nlinarith [hms l, pow_pos hm 2])).1 (hplus l)
-    have := Finset.sum_pos (fun l _ => hminus l) ⟨j, Finset.mem_univ j⟩
-    positivity
+    rw [W2_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero
+      isSymm_toBilinForm_minkowskiProduct.isRefl L K hT, ← hp]
+    exact (pow_pos hm 2).trans_le (L.sq_le_two_mul_plus_sum_mul_minus_sum hm.ne'
+      Finset.univ_nonempty (fun l _ => hplus l) (fun l _ => hms l))
   -- `ξ = N / D` with `N = Q² + M_X² - t` and `D = Q² + W² - M²`, both non-zero since `ξ ≠ 0`
-  have hxi := xi_eq_Q2_add_MX2_sub_tMom_div g isSymm_toBilinForm_minkowskiProduct K
-  rw [hxi] at hξ ⊢
+  rw [xi_eq_Q2_add_MX2_sub_tMom_div g isSymm_toBilinForm_minkowskiProduct K] at hξ ⊢
   obtain ⟨hN, hD⟩ := div_ne_zero_iff.1 hξ
-  rw [rapidityGapUpperError_def, ← Real.log_mul (inv_ne_zero hξ)
-    (div_ne_zero (mul_ne_zero hN hW2.ne') (mul_ne_zero hD (pow_ne_zero 2 hm.ne')))]
-  congr 1
-  field_simp
+  exact (log_inv_div_add_rapidityGapUpperError hN hD hW2.ne' hm.ne').symm
 
 end Kinematics
 end Diffractive
