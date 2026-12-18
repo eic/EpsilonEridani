@@ -69,9 +69,12 @@ function of `F₃`, which is not stated here.
 * `momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_eq_three`: the Gross–Llewellyn Smith sum
   rule `S_GLS = 3` for a target with three valence quarks, with no convergence hypothesis on the
   sea.
-* `momentF_xf3CCPlusLO_add_xf3CCPlusLO_speciesSwapFlavor_div_two_inv_eq_three`: the same for
-  the isoscalar neutrino average over a target and its isospin partner, for a current joining one
-  up-type to one down-type flavour.
+* `momentF_xf3CCPlusLO_add_xf3CCPlusLO_speciesSwapFlavor_div_two_inv`: for a current joining
+  one up-type to one down-type flavour, the isoscalar neutrino average over a target and its
+  isospin partner has the same Gross–Llewellyn Smith sum as the neutrino–antineutrino average,
+  for every mixing matrix and with no hypothesis, and
+  `momentF_xf3CCPlusLO_add_xf3CCPlusLO_speciesSwapFlavor_div_two_inv_eq_three`: the sum rule
+  `S_GLS = 3` for the isoscalar average of a one-generation current.
 * `momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_invSeaModelPdf`: the sum rule holds for
   `PDF.invSeaModelPdf`, a density none of whose species is integrable.
 
@@ -207,26 +210,41 @@ theorem momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_eq_three
       = 3 := by
   rw [momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_of_sum_norm_sq_eq_one hrow hcol, hval]
 
+/-- **The isoscalar neutrino average is the neutrino–antineutrino average.** For a charged
+current joining one up-type flavour `u` to one down-type flavour `d`, with any mixing matrix `V`,
+the Gross–Llewellyn Smith sum of the isoscalar neutrino average over the target and its isospin
+partner `PDF.speciesSwapFlavor u d f`, `∫₀¹ dx (F₃^{ν p} + F₃^{ν n}) / 2`, is the
+Gross–Llewellyn Smith sum of the neutrino–antineutrino average on the target,
+`∫₀¹ dx (F₃^{νbar p} + F₃^{ν p}) / 2`: isospin maps `F₃^{ν n}` to `F₃^{νbar p}`
+(`DIS.xf3CCPlusLO_speciesSwapFlavor`). No hypothesis is needed. -/
+theorem momentF_xf3CCPlusLO_add_xf3CCPlusLO_speciesSwapFlavor_div_two_inv [DecidableEq Flavor]
+    (V : Matrix ι κ ℂ) (u d : Flavor) (f : Pdf (Species Flavor)) (Q2 : ℝ) :
+    momentF (fun x Q2 => (xf3CCPlusLO V (fun _ => u) (fun _ => d) f x Q2 +
+          xf3CCPlusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2) / 2)
+        (fun x => x⁻¹) Q2
+      = momentF (fun x Q2 => (xf3CCMinusLO V (fun _ => u) (fun _ => d) f x Q2 +
+          xf3CCPlusLO V (fun _ => u) (fun _ => d) f x Q2) / 2)
+        (fun x => x⁻¹) Q2 := by
+  simp only [xf3CCPlusLO_speciesSwapFlavor, add_comm (xf3CCPlusLO _ _ _ f _ _)]
+
 /-- **The Gross–Llewellyn Smith sum rule for the isoscalar neutrino average.** For a charged
-current joining one up-type flavour `u` to one down-type flavour `d`, with a mixing matrix of
-unit-norm rows and columns, and a target with `∫₀¹ (Σᵢ (u - ubar) + Σⱼ (d - dbar)) = 3` (for one
-generation, `∫₀¹ (u - ubar + d - dbar) = 3`), the isoscalar neutrino average over the target and
-its isospin partner `PDF.speciesSwapFlavor u d f` obeys
-`∫₀¹ dx (F₃^{ν p} + F₃^{ν n}) / 2 = 3`. Isospin maps `F₃^{ν n}` to `F₃^{νbar p}`
-(`DIS.xf3CCPlusLO_speciesSwapFlavor`), so this is the neutrino–antineutrino average on the
-target. -/
+current joining one up-type flavour `u` to one down-type flavour `d` through a single
+unit-modulus coupling `V`, and a target with `∫₀¹ (u - ubar + d - dbar) = 3`, the isoscalar
+neutrino average over the target and its isospin partner `PDF.speciesSwapFlavor u d f` obeys
+`∫₀¹ dx (F₃^{ν p} + F₃^{ν n}) / 2 = 3`. -/
 theorem momentF_xf3CCPlusLO_add_xf3CCPlusLO_speciesSwapFlavor_div_two_inv_eq_three
-    [DecidableEq Flavor] {u d : Flavor}
-    (hrow : ∀ i, ∑ j, ‖V i j‖ ^ 2 = 1) (hcol : ∀ j, ∑ i, ‖V i j‖ ^ 2 = 1)
+    [DecidableEq Flavor] {V : Matrix Unit Unit ℂ} {u d : Flavor} (hV : ‖V () ()‖ = 1)
     (hval : ∫ x in (0 : ℝ)..1,
-        (∑ _i : ι, (f (.quark u) x Q2 - f (.antiquark u) x Q2) +
-          ∑ _j : κ, (f (.quark d) x Q2 - f (.antiquark d) x Q2)) = 3) :
+        (f (.quark u) x Q2 - f (.antiquark u) x Q2 + (f (.quark d) x Q2 - f (.antiquark d) x Q2))
+          = 3) :
     momentF (fun x Q2 => (xf3CCPlusLO V (fun _ => u) (fun _ => d) f x Q2 +
           xf3CCPlusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2) / 2)
         (fun x => x⁻¹) Q2
       = 3 := by
-  simp only [xf3CCPlusLO_speciesSwapFlavor, add_comm (xf3CCPlusLO _ _ _ f _ _)]
-  exact momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_eq_three hrow hcol hval
+  rw [momentF_xf3CCPlusLO_add_xf3CCPlusLO_speciesSwapFlavor_div_two_inv]
+  refine momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_eq_three
+    (fun _ => by simp [hV]) (fun _ => by simp [hV]) ?_
+  simpa only [Finset.univ_unique, Finset.sum_singleton] using hval
 
 end General
 

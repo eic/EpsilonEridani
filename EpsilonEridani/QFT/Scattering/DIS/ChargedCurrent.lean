@@ -501,6 +501,7 @@ variable [DecidableEq Flavor] (u d : Flavor)
 
 /-- **`F₂^{W⁺}` of the isospin partner.** For a current joining `u` to `d`, `F₂^{W⁺}` of the
 target with `u` and `d` exchanged is `F₂^{W⁻}` of the target: `F₂^{ν n} = F₂^{νbar p}`. -/
+@[simp]
 theorem f2CCPlusLO_speciesSwapFlavor :
     f2CCPlusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
       f2CCMinusLO V (fun _ => u) (fun _ => d) f x Q2 := by
@@ -509,6 +510,7 @@ theorem f2CCPlusLO_speciesSwapFlavor :
 
 /-- **`x F₃^{W⁺}` of the isospin partner.** For a current joining `u` to `d`, `x F₃^{W⁺}` of the
 target with `u` and `d` exchanged is `x F₃^{W⁻}` of the target: `x F₃^{ν n} = x F₃^{νbar p}`. -/
+@[simp]
 theorem xf3CCPlusLO_speciesSwapFlavor :
     xf3CCPlusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
       xf3CCMinusLO V (fun _ => u) (fun _ => d) f x Q2 := by
@@ -517,6 +519,7 @@ theorem xf3CCPlusLO_speciesSwapFlavor :
 
 /-- **`F₂^{W⁻}` of the isospin partner.** For a current joining `u` to `d`, `F₂^{W⁻}` of the
 target with `u` and `d` exchanged is `F₂^{W⁺}` of the target: `F₂^{νbar n} = F₂^{ν p}`. -/
+@[simp]
 theorem f2CCMinusLO_speciesSwapFlavor :
     f2CCMinusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
       f2CCPlusLO V (fun _ => u) (fun _ => d) f x Q2 := by
@@ -525,6 +528,7 @@ theorem f2CCMinusLO_speciesSwapFlavor :
 
 /-- **`x F₃^{W⁻}` of the isospin partner.** For a current joining `u` to `d`, `x F₃^{W⁻}` of the
 target with `u` and `d` exchanged is `x F₃^{W⁺}` of the target: `x F₃^{νbar n} = x F₃^{ν p}`. -/
+@[simp]
 theorem xf3CCMinusLO_speciesSwapFlavor :
     xf3CCMinusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
       xf3CCPlusLO V (fun _ => u) (fun _ => d) f x Q2 := by
