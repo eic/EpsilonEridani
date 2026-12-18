@@ -44,7 +44,8 @@ coefficients, and conversely an amplitude whose odd coefficients vanish is refle
 almost everywhere in general and everywhere when it is continuous on `[0, 1]`.
 
 The asymptotic amplitude `6 u (1 - u)` is the distribution amplitude whose coefficients beyond the
-zeroth all vanish, and up to null sets the only one.
+zeroth all vanish, and up to null sets the only one. The flat amplitude, `1` on `[0, 1]`, is a
+reflection-invariant distribution amplitude that does not vanish at the endpoints.
 
 ## Main definitions
 
@@ -54,6 +55,7 @@ zeroth all vanish, and up to null sets the only one.
 * `DistributionAmplitude.IsReflectionInvariant`: `φ(1 - u, Q²) = φ(u, Q²)` for all `u` and `Q²`.
 * `DistributionAmplitude.gegenbauerCoeff`: the Gegenbauer coefficient `aₙ(Q²)`.
 * `DistributionAmplitude.asymptotic`: the asymptotic amplitude `6 u (1 - u)`.
+* `DistributionAmplitude.flat`: the flat amplitude, `1` on the unit interval.
 
 ## Main statements
 
@@ -396,6 +398,36 @@ theorem ae_eq_asymptotic_iff :
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · simp [hn]
+
+/-! ### The flat amplitude -/
+
+/-- The **flat amplitude**, `1` on the unit interval and independent of the scale. It is a
+distribution amplitude that does not vanish at the endpoints. -/
+def flat : DistributionAmplitude where
+  toFun u _ := (Icc (0 : ℝ) 1).indicator (fun _ => 1) u
+  eq_zero_of_notMem_Icc' _ hu _ := indicator_of_notMem hu _
+  integrableOn_Icc' _ :=
+    (integrableOn_const (by simp)).congr_fun
+      (fun _ hu => (indicator_of_mem hu (fun _ : ℝ => (1 : ℝ))).symm) measurableSet_Icc
+  setIntegral_Icc_eq_one' _ := by
+    rw [setIntegral_congr_fun measurableSet_Icc fun _ hu =>
+      indicator_of_mem hu (fun _ : ℝ => (1 : ℝ))]
+    simp
+
+theorem flat_apply (u Q2 : ℝ) : flat u Q2 = (Icc (0 : ℝ) 1).indicator (fun _ => 1) u :=
+  (rfl)
+
+@[simp]
+theorem flat_apply_of_mem (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : ℝ) : flat u Q2 = 1 := by
+  rw [flat_apply, indicator_of_mem hu]
+
+/-- The flat amplitude is reflection invariant. -/
+theorem isReflectionInvariant_flat : flat.IsReflectionInvariant := by
+  rw [isReflectionInvariant_iff]
+  intro u Q2
+  by_cases hu : u ∈ Icc (0 : ℝ) 1
+  · rw [flat_apply_of_mem hu, flat_apply_of_mem (sub_mem_Icc_zero_iff_right.2 hu)]
+  · rw [flat.eq_zero_of_notMem_Icc hu, flat.apply_one_sub_eq_zero_of_notMem_Icc hu]
 
 end DistributionAmplitude
 

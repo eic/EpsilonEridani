@@ -16,13 +16,15 @@ By comparison, the same holds for `x ↦ f(x) / x` on any right neighbourhood of
 only if it does not stay away from zero there. This is the obstruction to finiteness of an
 inverse moment `∫₀¹ f(x) / x dx` for a function that does not vanish at the endpoint.
 
-* `not_integrableOn_div_of_eventually_le_abs`: if `c ≤ |f x|` for some `c > 0` and all small
-  positive `x`, then `x ↦ f x / x` is not integrable on any `s ∈ 𝓝[>] 0`.
+* `EpsilonEridani.not_integrableOn_div_of_eventually_le_abs`: if `c ≤ |f x|` for some `c > 0`
+  and all small positive `x`, then `x ↦ f x / x` is not integrable on any `s ∈ 𝓝[>] 0`.
 -/
 
 public section
 
 open MeasureTheory Set Filter Topology
+
+namespace EpsilonEridani
 
 /-- **A function bounded away from zero at `0⁺`, divided by `x`, is not integrable there**: if
 `c ≤ |f x|` for some `c > 0` and all small positive `x`, then `x ↦ f x / x` is not integrable on
@@ -46,3 +48,5 @@ theorem not_integrableOn_div_of_eventually_le_abs {f : ℝ → ℝ} {s : Set ℝ
   rcases hII with h0 | h0
   · exact hδ.ne h0
   · exact h0 left_mem_uIcc
+
+end EpsilonEridani

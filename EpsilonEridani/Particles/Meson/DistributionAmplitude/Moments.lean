@@ -47,7 +47,6 @@ amplitude whose even Gegenbauer coefficients `2 (2n + 3) / (3 (n + 1) (n + 2))` 
 ## Main definitions
 
 * `DistributionAmplitude.inverseMoment`: the inverse moment `∫₀¹ φ(u, Q²) / u du`.
-* `DistributionAmplitude.flat`: the flat amplitude, `1` on the unit interval.
 
 ## Main statements
 
@@ -75,6 +74,13 @@ amplitude whose even Gegenbauer coefficients `2 (2n + 3) / (3 (n + 1) (n + 2))` 
 * V. L. Chernyak and A. R. Zhitnitsky, *Asymptotic behavior of exclusive processes in QCD*,
   Phys. Rep. **112** (1984) 173, for the inverse moment `3 (1 + a₂ + a₄ + ⋯)` in terms of the
   Gegenbauer coefficients.
+* The beta distribution's integrability criterion and mixed moments are those of TauCeti,
+  `TauCeti/Probability/Distributions/Beta/Basic.lean`
+  (`TauCeti.Probability.integrable_betaMeasure_iff`,
+  `TauCeti.Probability.integral_betaMeasure_eq`,
+  `TauCeti.Probability.integrable_rpow_mul_one_sub_rpow_betaMeasure_iff`,
+  `TauCeti.Probability.integral_rpow_mul_one_sub_rpow_betaMeasure`), with the beta function
+  value `ProbabilityTheory.beta_one_left` from `TauCeti/Analysis/SpecialFunctions/Beta/Basic.lean`.
 -/
 
 public section
@@ -123,6 +129,7 @@ theorem integrableOn_reflect_div_iff :
 
 /-- **The inverse moment of the reflected amplitude** is the mirror integral
 `∫₀¹ φ(u, Q²) / (1 - u) du`. -/
+@[simp]
 theorem inverseMoment_reflect (Q2 : ℝ) :
     φ.reflect.inverseMoment Q2 = ∫ u in Icc (0 : ℝ) 1, φ u Q2 / (1 - u) := by
   rw [inverseMoment_def,
@@ -204,8 +211,8 @@ theorem inverseMoment_asymptotic (Q2 : ℝ) : asymptotic.inverseMoment Q2 = 3 :=
   simp_rw [Real.rpow_neg_one, Real.rpow_zero, mul_one] at h
   rw [inverseMoment_def]
   simp_rw [div_eq_inv_mul]
-  rw [h, show (-1 : ℝ) + 2 = 1 by norm_num, zero_add, beta_one_left two_pos]
-  norm_num
+  rw [h]
+  norm_num [beta_one_left]
 
 /-! ### Finite Gegenbauer expansions -/
 
@@ -222,11 +229,7 @@ private theorem eqOn_div_of_eqOn
     EqOn (fun u => φ u Q2 / u)
       (fun u => 6 * (1 - u) *
         ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Ioc 0 1) :=
-  fun u hu => by
-    have hu' : φ u Q2 = _ := h (Ioc_subset_Icc_self hu)
-    simp only
-    rw [hu', div_eq_iff hu.1.ne']
-    ring
+  fun u hu => (div_eq_iff hu.1.ne').2 <| (h (Ioc_subset_Icc_self hu)).trans (by ring)
 
 /-- **A finite Gegenbauer expansion has a finite inverse moment**: if at the scale `Q²` the
 amplitude is `6 u (1 - u) ∑_{k < N} b_k C_k^{(3/2)}(2u - 1)` on the unit interval, then
@@ -280,7 +283,9 @@ private theorem eqOn_reflect_of_eqOn
     simp only [reflect_apply] at hu' ⊢
     rw [hu', Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [show 2 * (1 - u) - 1 = -(2 * u - 1) by ring, gegenbauerThreeHalves_eval_neg]
+    -- the reflected argument is the negated one, where the parity of `C_k^{(3/2)}` applies
+    have harg : 2 * (1 - u) - 1 = -(2 * u - 1) := by ring
+    rw [harg, gegenbauerThreeHalves_eval_neg]
     ring
 
 /-- A finite Gegenbauer expansion has a finite mirror inverse moment: `φ(u, Q²) / (1 - u)` is
@@ -325,34 +330,6 @@ theorem not_integrableOn_div_of_continuousWithinAt
     ((hlim.filter_mono hsub).mono fun u hu => hu.le) (hsub self_mem_nhdsWithin)
 
 /-! ### The flat amplitude -/
-
-/-- The **flat amplitude**, `1` on the unit interval and independent of the scale. It is a
-distribution amplitude that does not vanish at the endpoints. -/
-def flat : DistributionAmplitude where
-  toFun u _ := (Icc (0 : ℝ) 1).indicator (fun _ => 1) u
-  eq_zero_of_notMem_Icc' _ hu _ := indicator_of_notMem hu _
-  integrableOn_Icc' _ :=
-    (integrableOn_const (by simp)).congr_fun
-      (fun _ hu => (indicator_of_mem hu (fun _ : ℝ => (1 : ℝ))).symm) measurableSet_Icc
-  setIntegral_Icc_eq_one' _ := by
-    rw [setIntegral_congr_fun measurableSet_Icc fun _ hu =>
-      indicator_of_mem hu (fun _ : ℝ => (1 : ℝ))]
-    simp
-
-theorem flat_apply (u Q2 : ℝ) : flat u Q2 = (Icc (0 : ℝ) 1).indicator (fun _ => 1) u :=
-  (rfl)
-
-@[simp]
-theorem flat_apply_of_mem (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : ℝ) : flat u Q2 = 1 := by
-  rw [flat_apply, indicator_of_mem hu]
-
-/-- The flat amplitude is reflection invariant. -/
-theorem isReflectionInvariant_flat : flat.IsReflectionInvariant := by
-  rw [isReflectionInvariant_iff]
-  intro u Q2
-  by_cases hu : u ∈ Icc (0 : ℝ) 1
-  · rw [flat_apply_of_mem hu, flat_apply_of_mem (sub_mem_Icc_zero_iff_right.2 hu)]
-  · rw [flat.eq_zero_of_notMem_Icc hu, flat.apply_one_sub_eq_zero_of_notMem_Icc hu]
 
 /-- **The Gegenbauer coefficients of the flat amplitude** are
 `aₙ = (2n + 3) (1 + (-1)ⁿ) / (3 (n + 1) (n + 2))`: the odd ones vanish and the even ones decay only
