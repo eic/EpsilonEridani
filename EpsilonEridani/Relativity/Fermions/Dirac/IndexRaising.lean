@@ -36,6 +36,9 @@ abstract: any representation of the Clifford algebra of `g`, in any spacetime di
 * `gammaDown_mul_gammaUp_mul_gammaUp_sub`: `[γ_ν, γ^ρ γ^μ] = 2 δ^ρ_ν γ^μ - 2 δ^μ_ν γ^ρ`.
 * `gammaUp_mul_commutator_sub_commutator_mul_gammaUp`: `[γ^ρ, [γ_μ, γ_ν]]`
   gives `4 δ^ρ_μ γ_ν - 4 δ^ρ_ν γ_μ`.
+* `sum_gammaUp_anticommutator_mulVec`: the contracted anticommutator of a raised gamma matrix
+  with the commutator of two lowered gamma matrices reduces to the contracted Dirac operator
+  and two uncontracted derivatives.
 * `sum_sum_gammaDown_mul_gammaUp_mul_gammaUp`: contracted with an antisymmetric family
   `X_{ρμ}`, `γ_ν γ^ρ γ^μ` is its part symmetrised with `γ^ρ γ^μ γ_ν` minus `2 γ^ρ X_{ρν}`.
 
@@ -80,6 +83,13 @@ theorem commute_gammaUp {γ : n → Matrix m m ℂ} {A : Matrix m m ℂ} (h : �
     (g : Matrix n n ℝ) (ρ : n) : Commute A (gammaUp g γ ρ) := by
   rw [gammaUp_def]
   exact Commute.sum_right _ _ _ fun μ _ => (h μ).smul_right _
+
+omit [Fintype n] [DecidableEq n] in
+/-- A matrix commuting with two gamma matrices also commutes with their commutator. -/
+theorem commute_gamma_commutator {γ : n → Matrix m m ℂ} {X : Matrix m m ℂ} {μ ν : n}
+    (hμ : Commute X (γ μ)) (hν : Commute X (γ ν)) :
+    Commute X (γ μ * γ ν - γ ν * γ μ) :=
+  (hμ.mul_right hν).sub_right (hν.mul_right hμ)
 
 /-- The contraction `γ^ρ v_ρ` of the raised gamma matrices with a family of vectors is
 `g^{ρμ} γ_μ v_ρ`. -/
@@ -153,6 +163,29 @@ theorem gammaUp_mul_commutator_sub_commutator_mul_gammaUp {g : Matrix n n ℝ}
       simp only [gammaUp_mul_add_mul_gammaUp_of_clifford hdet hcliff, smul_mul_assoc,
         mul_smul_comm, one_mul, mul_one]
       module
+
+/-- Contracting the raised gamma anticommutator with field derivatives reduces to the contracted
+Dirac operator and two uncontracted derivatives by the Clifford relation. -/
+theorem sum_gammaUp_anticommutator_mulVec {g : Matrix n n ℝ} (hdet : IsUnit g.det)
+    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1)
+    (Dψ : n → m → ℂ) (μ ν : n) :
+    let C := γ μ * γ ν - γ ν * γ μ
+    ∑ ρ, (gammaUp g γ ρ * C + C * gammaUp g γ ρ) *ᵥ Dψ ρ =
+      (2 : ℂ) • C *ᵥ (∑ ρ, gammaUp g γ ρ *ᵥ Dψ ρ) +
+        (4 : ℂ) • (γ ν *ᵥ Dψ μ - γ μ *ᵥ Dψ ν) := by
+  dsimp only
+  set C := γ μ * γ ν - γ ν * γ μ
+  have hp (ρ : n) : gammaUp g γ ρ * C + C * gammaUp g γ ρ =
+      (2 : ℂ) • (C * gammaUp g γ ρ) + (4 * (1 : Matrix n n ℝ) ρ μ : ℂ) • γ ν -
+        (4 * (1 : Matrix n n ℝ) ρ ν : ℂ) • γ μ := by
+    have h : gammaUp g γ ρ * C - C * gammaUp g γ ρ =
+        (4 * (1 : Matrix n n ℝ) ρ μ : ℂ) • γ ν -
+          (4 * (1 : Matrix n n ℝ) ρ ν : ℂ) • γ μ :=
+      gammaUp_mul_commutator_sub_commutator_mul_gammaUp hdet hcliff ρ μ ν
+    linear_combination (norm := module) h
+  simp only [hp, add_mulVec, sub_mulVec, smul_mulVec, Finset.sum_add_distrib,
+    Finset.sum_sub_distrib, ← Finset.smul_sum, ← mulVec_mulVec, ← mulVec_sum]
+  simp [Matrix.one_apply, apply_ite, ite_smul, ← smul_sub, add_sub_assoc]
 
 /-- Contracted with an antisymmetric `X_{ρμ}`, `γ_ν γ^ρ γ^μ` splits into its part symmetrised
 with `γ^ρ γ^μ γ_ν` and the commutator term `-2 γ^ρ X_{ρν}`. -/

@@ -8,6 +8,8 @@ module
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.QuarkPart
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Matrix.Hermitian
+import Mathlib.LinearAlgebra.Complex.Module
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -16,8 +18,9 @@ import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 # Dirac spin current and the quark Belinfante improvement
 
 For the symmetrized Dirac Lagrangian the spin current, with all indices lowered, is
-`S_{κμν} = (i/8) ψ‾ {γ_κ, [γ_μ, γ_ν]} ψ`. It is completely antisymmetric in its three
-indices. On the Dirac equation in a background gauge field its divergence is
+`S_{κμν} = Re (i ψ‾ {γ_κ, [γ_μ, γ_ν]} ψ)/8`. Under the Clifford relation it is completely
+antisymmetric in its three indices. On the Dirac equation in a background gauge field its
+divergence is
 `∂^κ S_{κμν} = K_{νμ} - K_{μν}`, where `K` is the gauge-invariant kinetic tensor.
 Consequently its half-divergence improves the kinetic tensor to `quarkPart`.
 The canonical tensor with ordinary derivatives also requires the gauge-field improvement.
@@ -74,11 +77,10 @@ theorem quarkSpinCurrent_apply_self_right (ψ : m → ℂ) (κ μ : n) :
     quarkSpinCurrent β γ ψ κ μ μ = 0 := by
   simp [quarkSpinCurrent_apply]
 
-variable [DecidableEq m] in
-/-- The spin current is antisymmetric in its first two indices by the Clifford relation. -/
-theorem quarkSpinCurrent_swap_first {g : Matrix n n ℝ}
-    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1)
-    (ψ : m → ℂ) (κ μ ν : n) :
+/-- The spin current is antisymmetric in its first two indices when their gamma
+anticommutator commutes with the third gamma matrix, as holds by the Clifford relation. -/
+theorem quarkSpinCurrent_swap_first (ψ : m → ℂ) (κ μ ν : n)
+    (hcomm : Commute (γ μ * γ κ + γ κ * γ μ) (γ ν)) :
     quarkSpinCurrent β γ ψ μ κ ν = -quarkSpinCurrent β γ ψ κ μ ν := by
   have h : spinMatrix β γ μ κ ν + spinMatrix β γ κ μ ν = 0 := by
     simp only [spinMatrix, ← smul_add, ← mul_add]
@@ -86,46 +88,48 @@ theorem quarkSpinCurrent_swap_first {g : Matrix n n ℝ}
         (γ κ * (γ μ * γ ν - γ ν * γ μ) + (γ μ * γ ν - γ ν * γ μ) * γ κ) =
         (γ μ * γ κ + γ κ * γ μ) * γ ν - γ ν * (γ μ * γ κ + γ κ * γ μ) := by
       noncomm_ring
-    rw [he, hcliff]
-    simp
+    rw [he, hcomm.eq, sub_self, mul_zero, smul_zero]
   simp [quarkSpinCurrent, eq_neg_of_add_eq_zero_left h, neg_mulVec, dotProduct_neg, neg_div]
 
-variable [DecidableEq m] in
-/-- The spin current vanishes when its first two indices agree, as required of the
-Belinfante superpotential. -/
-theorem quarkSpinCurrent_apply_self_left {g : Matrix n n ℝ}
-    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1)
-    (ψ : m → ℂ) (κ ν : n) : quarkSpinCurrent β γ ψ κ κ ν = 0 := by
-  have h := quarkSpinCurrent_swap_first (β := β) hcliff ψ κ κ ν
+/-- The spin current vanishes when its first two indices agree and their gamma
+anticommutator commutes with the third gamma matrix, as holds by the Clifford relation. -/
+@[simp]
+theorem quarkSpinCurrent_apply_self_left (ψ : m → ℂ) (κ ν : n)
+    (hcomm : Commute (γ κ * γ κ + γ κ * γ κ) (γ ν)) :
+    quarkSpinCurrent β γ ψ κ κ ν = 0 := by
+  have h := quarkSpinCurrent_swap_first (β := β) ψ κ κ ν hcomm
   linarith
 
 /-- The matrix of the spin-current bilinear is Hermitian for Dirac-self-adjoint gamma matrices. -/
 private theorem isHermitian_spinMatrix (hβ : β.IsHermitian)
-    (hβγ : ∀ μ, (β * γ μ).IsHermitian) (κ μ ν : n) :
+    {κ μ ν : n} (hβγκ : (β * γ κ).IsHermitian)
+    (hβγμ : (β * γ μ).IsHermitian) (hβγν : (β * γ ν).IsHermitian) :
     (spinMatrix β γ κ μ ν).IsHermitian := by
   let C := γ μ * γ ν - γ ν * γ μ
   have hC : (β * C)ᴴ = -(β * C) :=
-    conjTranspose_mul_sub_mul_eq_neg_of_isHermitian_mul hβ (hβγ μ) (hβγ ν)
+    conjTranspose_mul_sub_mul_eq_neg_of_isHermitian_mul hβ hβγμ hβγν
   have hCβ : Cᴴ * β = -(β * C) := by
     simpa only [conjTranspose_mul, hβ.eq] using hC
   have hγβ : (γ κ)ᴴ * β = β * γ κ := by
-    simpa only [conjTranspose_mul, hβ.eq] using (hβγ κ).eq
+    simpa only [conjTranspose_mul, hβ.eq] using hβγκ.eq
   have hanti : (β * (γ κ * C + C * γ κ))ᴴ = -(β * (γ κ * C + C * γ κ)) := by
     simp only [Matrix.mul_add, conjTranspose_add, conjTranspose_mul, hβ.eq, Matrix.mul_assoc,
       hCβ, hγβ, mul_neg]
     rw [← Matrix.mul_assoc Cᴴ β (γ κ), hCβ, ← Matrix.mul_assoc (γ κ)ᴴ β C, hγβ]
     noncomm_ring
-  change (I • (β * (γ κ * C + C * γ κ)))ᴴ = _
-  rw [conjTranspose_smul, Complex.star_def, conj_I, hanti, neg_smul, smul_neg, neg_neg]
-  rfl
+  have hskew : β * (γ κ * C + C * γ κ) ∈ skewAdjoint (Matrix m m ℂ) := by
+    simpa only [skewAdjoint.mem_iff, star_eq_conjTranspose] using hanti
+  simpa only [spinMatrix, C] using
+    (Complex.isSelfAdjoint_I_smul_iff_mem_skewAdjoint.mpr hskew).isHermitian
 
 /-- For Dirac-self-adjoint gamma matrices, the complex spin-current bilinear is real. -/
 theorem ofReal_quarkSpinCurrent_apply (hβ : β.IsHermitian)
-    (hβγ : ∀ μ, (β * γ μ).IsHermitian) (ψ : m → ℂ) (κ μ ν : n) :
+    {κ μ ν : n} (hβγκ : (β * γ κ).IsHermitian)
+    (hβγμ : (β * γ μ).IsHermitian) (hβγν : (β * γ ν).IsHermitian) (ψ : m → ℂ) :
     (quarkSpinCurrent β γ ψ κ μ ν : ℂ) =
       I * (star ψ ⬝ᵥ (β * (γ κ * (γ μ * γ ν - γ ν * γ μ) +
         (γ μ * γ ν - γ ν * γ μ) * γ κ)) *ᵥ ψ) / 8 := by
-  have hH := isHermitian_spinMatrix hβ hβγ κ μ ν
+  have hH := isHermitian_spinMatrix hβ hβγκ hβγμ hβγν
   have hr := Complex.conj_eq_iff_re.mp (hH.star_dotProduct_mulVec_comm ψ ψ)
   simp only [quarkSpinCurrent, Matrix.of_apply, ofReal_div, ofReal_ofNat]
   rw [hr]
@@ -136,12 +140,13 @@ field derivative in the right slot (including the normalization `1/8`). -/
 theorem hasLineDerivAt_quarkSpinCurrent_apply {E : Type*} [AddCommGroup E] [Module ℝ E]
     {ψ : E → m → ℂ} {x v : E} {dψ : m → ℂ}
     (hψ : ∀ i, HasLineDerivAt ℝ (fun y => ψ y i) (dψ i) x v)
-    (hβ : β.IsHermitian) (hβγ : ∀ μ, (β * γ μ).IsHermitian) (κ μ ν : n) :
+    (hβ : β.IsHermitian) {κ μ ν : n} (hβγκ : (β * γ κ).IsHermitian)
+    (hβγμ : (β * γ μ).IsHermitian) (hβγν : (β * γ ν).IsHermitian) :
     HasLineDerivAt ℝ (fun y => quarkSpinCurrent β γ (ψ y) κ μ ν)
       ((I * (star (ψ x) ⬝ᵥ (β * (γ κ * (γ μ * γ ν - γ ν * γ μ) +
         (γ μ * γ ν - γ ν * γ μ) * γ κ)) *ᵥ dψ)).re / 4) x v := by
   let H := spinMatrix β γ κ μ ν
-  have hH : H.IsHermitian := isHermitian_spinMatrix hβ hβγ κ μ ν
+  have hH : H.IsHermitian := isHermitian_spinMatrix hβ hβγκ hβγμ hβγν
   have hb : IsBilinearMap ℝ fun (u w : m → ℂ) => (star u ⬝ᵥ H *ᵥ w).re :=
     { add_left _ _ _ := by simp [star_add, add_dotProduct]
       smul_left _ _ _ := by simp [star_smul, smul_dotProduct, Complex.real_smul]
@@ -158,12 +163,6 @@ theorem hasLineDerivAt_quarkSpinCurrent_apply {E : Type*} [AddCommGroup E] [Modu
   simpa only [HasLineDerivAt, quarkSpinCurrent_apply, H, spinMatrix, smul_mulVec,
     dotProduct_smul, smul_eq_mul] using hd
 
-/-- A matrix commuting with every gamma matrix also commutes with their commutators. -/
-private theorem commute_gamma_commutator {X : Matrix m m ℂ}
-    (hX : ∀ μ, Commute X (γ μ)) (μ ν : n) :
-    Commute X (γ μ * γ ν - γ ν * γ μ) :=
-  ((hX μ).mul_right (hX ν)).sub_right ((hX ν).mul_right (hX μ))
-
 variable [Fintype n] [DecidableEq n]
 
 /-- Raising the first spin-current index replaces its first gamma matrix by the raised one. -/
@@ -176,31 +175,6 @@ private theorem sum_smul_spinMatrix (g : Matrix n n ℝ) (ρ μ ν : n) :
 
 variable [DecidableEq m]
 
-/-- Contracting the raised gamma anticommutator with field derivatives reduces to the contracted
-Dirac operator and two uncontracted derivatives by the Clifford relation. -/
-private theorem sum_gammaUp_anticommutator_mulVec {g : Matrix n n ℝ} (hdet : IsUnit g.det)
-    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1)
-    (Dψ : n → m → ℂ) (μ ν : n) :
-    let C := γ μ * γ ν - γ ν * γ μ
-    ∑ ρ, (gammaUp g γ ρ * C + C * gammaUp g γ ρ) *ᵥ Dψ ρ =
-      (2 : ℂ) • C *ᵥ (∑ ρ, gammaUp g γ ρ *ᵥ Dψ ρ) +
-        (4 : ℂ) • (γ ν *ᵥ Dψ μ - γ μ *ᵥ Dψ ν) := by
-  let C := γ μ * γ ν - γ ν * γ μ
-  change ∑ ρ, (gammaUp g γ ρ * C + C * gammaUp g γ ρ) *ᵥ Dψ ρ =
-      (2 : ℂ) • C *ᵥ (∑ ρ, gammaUp g γ ρ *ᵥ Dψ ρ) +
-        (4 : ℂ) • (γ ν *ᵥ Dψ μ - γ μ *ᵥ Dψ ν)
-  have hp (ρ : n) : gammaUp g γ ρ * C + C * gammaUp g γ ρ =
-      (2 : ℂ) • (C * gammaUp g γ ρ) + (4 * (1 : Matrix n n ℝ) ρ μ : ℂ) • γ ν -
-        (4 * (1 : Matrix n n ℝ) ρ ν : ℂ) • γ μ := by
-    have h : gammaUp g γ ρ * C - C * gammaUp g γ ρ =
-        (4 * (1 : Matrix n n ℝ) ρ μ : ℂ) • γ ν -
-          (4 * (1 : Matrix n n ℝ) ρ ν : ℂ) • γ μ :=
-      gammaUp_mul_commutator_sub_commutator_mul_gammaUp hdet hcliff ρ μ ν
-    linear_combination (norm := module) h
-  simp only [hp, add_mulVec, sub_mulVec, smul_mulVec, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, ← Finset.smul_sum, ← mulVec_mulVec, ← mulVec_sum]
-  simp [Matrix.one_apply, apply_ite, ite_smul, ← smul_sub, add_sub_assoc]
-
 /-- On the Dirac equation the contracted variation of the spin current along the covariant
 field derivatives gives the antisymmetric part of the kinetic tensor. -/
 private theorem sum_spinMatrix_eq_quarkKinetic_sub {g : Matrix n n ℝ} (hdet : IsUnit g.det)
@@ -211,15 +185,19 @@ private theorem sum_spinMatrix_eq_quarkKinetic_sub {g : Matrix n n ℝ} (hdet : 
     (∑ ρ, ∑ κ, g⁻¹ ρ κ * (star ψ ⬝ᵥ spinMatrix β γ κ μ ν *ᵥ Dψ ρ).re / 4) =
       quarkKinetic β γ ψ Dψ ν μ - quarkKinetic β γ ψ Dψ μ ν := by
   let C := γ μ * γ ν - γ ν * γ μ
-  have hC : Commute M C := commute_gamma_commutator hMγ μ ν
+  have hC : Commute M C := commute_gamma_commutator (hMγ μ) (hMγ ν)
   have hβC : (β * C)ᴴ = -(β * C) :=
     conjTranspose_mul_sub_mul_eq_neg_of_isHermitian_mul hβ (hβγ μ) (hβγ ν)
   have hMβ : Mᴴ * β = β * M := by simpa only [conjTranspose_mul, hβ.eq] using hM.eq
   have hCM : (β * C * M)ᴴ = -(β * C * M) := by
     rw [conjTranspose_mul, hβC, mul_neg, ← Matrix.mul_assoc, hMβ, Matrix.mul_assoc β M, hC.eq,
       ← Matrix.mul_assoc]
-  have hz : (star ψ ⬝ᵥ (β * C * M) *ᵥ ψ).re = 0 :=
-    Matrix.re_star_dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg hCM ψ
+  have hskew : β * C * M ∈ skewAdjoint (Matrix m m ℂ) := by
+    simpa only [skewAdjoint.mem_iff, star_eq_conjTranspose] using hCM
+  have hz : (star ψ ⬝ᵥ (β * C * M) *ᵥ ψ).re = 0 := by
+    have h := (IsSelfAdjoint.I_smul_of_mem_skewAdjoint (K := ℂ) hskew).isHermitian
+    simpa only [smul_mulVec, dotProduct_smul, smul_eq_mul, RCLike.I_to_complex,
+      RCLike.im_eq_complex_im, Complex.I_mul_im] using h.im_star_dotProduct_mulVec_self ψ
   have hcontract :
       (∑ ρ, ∑ κ, (g⁻¹ ρ κ : ℂ) * (star ψ ⬝ᵥ spinMatrix β γ κ μ ν *ᵥ Dψ ρ)) =
         I * (star ψ ⬝ᵥ β *ᵥ (∑ ρ, (gammaUp g γ ρ * C + C * gammaUp g γ ρ) *ᵥ Dψ ρ)) := by
@@ -237,15 +215,14 @@ private theorem sum_spinMatrix_eq_quarkKinetic_sub {g : Matrix n n ℝ} (hdet : 
     quarkKinetic_apply_of_isHermitian ψ Dψ μ ν (hβγ μ), mulVec_add, mulVec_sub,
     mulVec_smul, dotProduct_add, dotProduct_sub, dotProduct_smul, mulVec_mulVec, smul_eq_mul]
   simp only [← Matrix.mul_assoc]
-  let z := star ψ ⬝ᵥ (β * C * M) *ᵥ ψ
-  let u := star ψ ⬝ᵥ (β * γ ν) *ᵥ Dψ μ
-  let w := star ψ ⬝ᵥ (β * γ μ) *ᵥ Dψ ν
-  change (I * (2 * (-I * z) + 4 * (u - w))).re / 4 = (I * u).re - (I * w).re
+  set z := star ψ ⬝ᵥ (β * C * M) *ᵥ ψ
+  set u := star ψ ⬝ᵥ (β * γ ν) *ᵥ Dψ μ
+  set w := star ψ ⬝ᵥ (β * γ μ) *ᵥ Dψ ν
   have he : I * (2 * (-I * z) + 4 * (u - w)) = 2 * z + 4 * (I * u) - 4 * (I * w) := by
     linear_combination -2 * z * I_mul_I
   rw [he, sub_re, add_re]
   simp only [← ofReal_ofNat, re_ofReal_mul]
-  rw [show z.re = 0 from hz]
+  rw [hz]
   -- After the mass term vanishes, (2 * 0 + 4 * Re(iu) - 4 * Re(iw)) / 4 = Re(iu) - Re(iw).
   ring
 
@@ -270,23 +247,28 @@ theorem tensorDivergence_tensorPartialDeriv_quarkSpinCurrent {g : Matrix n n ℝ
   rw [← sum_spinMatrix_eq_quarkKinetic_sub hdet hβ hβγ hcliff hM hMγ hdirac μ ν]
   simp only [tensorDivergence_apply, Matrix.mul_apply, tensorPartialDeriv_apply, Matrix.of_apply]
   refine Finset.sum_congr rfl fun ρ _ => Finset.sum_congr rfl fun κ _ => ?_
-  have hH := isHermitian_spinMatrix hβ hβγ κ μ ν
-  let C := γ μ * γ ν - γ ν * γ μ
-  let B := γ κ * C + C * γ κ
-  have hC : Commute (A ρ) C := commute_gamma_commutator (hAγ ρ) μ ν
+  have hH := isHermitian_spinMatrix hβ (hβγ κ) (hβγ μ) (hβγ ν)
+  set C := γ μ * γ ν - γ ν * γ μ with hC_def
+  set B := γ κ * C + C * γ κ with hB_def
+  have hC : Commute (A ρ) C := commute_gamma_commutator (hAγ ρ μ) (hAγ ρ ν)
   have hcomm : Commute (A ρ) B :=
     ((hAγ ρ κ).mul_right hC).add_right (hC.mul_right (hAγ ρ κ))
   have hAβ : (A ρ)ᴴ * β = -(β * A ρ) := by
     simpa only [conjTranspose_mul, hβ.eq] using hA ρ
   have hHA : (spinMatrix β γ κ μ ν * A ρ)ᴴ = -(spinMatrix β γ κ μ ν * A ρ) := by
     rw [conjTranspose_mul, hH.eq]
-    change (A ρ)ᴴ * (I • (β * B)) = -((I • (β * B)) * A ρ)
+    unfold spinMatrix
+    rw [← hC_def, ← hB_def]
     rw [mul_smul_comm, smul_mul_assoc, ← Matrix.mul_assoc, hAβ, neg_mul,
       Matrix.mul_assoc β (A ρ), hcomm.eq, ← Matrix.mul_assoc, smul_neg]
-  have hzero : (star (ψ x) ⬝ᵥ (spinMatrix β γ κ μ ν * A ρ) *ᵥ ψ x).re = 0 :=
-    Matrix.re_star_dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg hHA (ψ x)
+  have hskew : spinMatrix β γ κ μ ν * A ρ ∈ skewAdjoint (Matrix m m ℂ) := by
+    simpa only [skewAdjoint.mem_iff, star_eq_conjTranspose] using hHA
+  have hzero : (star (ψ x) ⬝ᵥ (spinMatrix β γ κ μ ν * A ρ) *ᵥ ψ x).re = 0 := by
+    have h := (IsSelfAdjoint.I_smul_of_mem_skewAdjoint (K := ℂ) hskew).isHermitian
+    simpa only [smul_mulVec, dotProduct_smul, smul_eq_mul, RCLike.I_to_complex,
+      RCLike.im_eq_complex_im, Complex.I_mul_im] using h.im_star_dotProduct_mulVec_self (ψ x)
   -- The infinitesimal colour rotation makes no contribution to the derivative.
-  have hd := (hasLineDerivAt_quarkSpinCurrent_apply (hψ ρ) hβ hβγ κ μ ν).lineDeriv
+  have hd := (hasLineDerivAt_quarkSpinCurrent_apply (hψ ρ) hβ (hβγ κ) (hβγ μ) (hβγ ν)).lineDeriv
   have hd' : lineDeriv ℝ (fun y => quarkSpinCurrent β γ (ψ y) κ μ ν) x (Pi.single ρ 1) =
       (star (ψ x) ⬝ᵥ spinMatrix β γ κ μ ν *ᵥ dψ ρ).re / 4 := by
     simpa only [spinMatrix, smul_mulVec, dotProduct_smul, smul_eq_mul] using hd
