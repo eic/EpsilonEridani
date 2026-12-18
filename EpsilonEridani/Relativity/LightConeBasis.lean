@@ -121,6 +121,8 @@ transverse-momentum-dependent distributions are written.
 * `Lorentz.Vector.log_div_le_rapidity_sub_rapidity_single_minkowskiAxis`: two vectors with
   transverse masses at least `m_u`, `m_v` are separated in rapidity by at least
   `log (m_u m_v / (2 u⁺ v⁻))`.
+* `Lorentz.Vector.rapidity_sub_rapidity_single_minkowskiAxis_le_log_div`: and by at most
+  `log (2 v⁺ u⁻ / (m_u m_v))`.
 * `LightConeBasis.transverseEpsRaise_minkowskiProduct_apply`: the components
   `(ε_T u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)` of the raised transverse antisymmetric tensor.
 * `LightConeBasis.minkowskiProduct_transverseEpsRaise`: its characteristic property
@@ -655,14 +657,14 @@ theorem log_div_le_rapidity_sub_rapidity_single_minkowskiAxis {d : ℕ} (i : Fin
     (hv : mv ^ 2 ≤ 2 * (minkowskiAxis i).plus v * (minkowskiAxis i).minus v) :
     Real.log (mu * mv / (2 * (minkowskiAxis i).plus u * (minkowskiAxis i).minus v)) ≤
       v.rapidity (EuclideanSpace.single i 1) - u.rapidity (EuclideanSpace.single i 1) := by
+  have hum := ((minkowskiAxis i).plus_pos_iff_minus_pos_of_sq_le hmu.ne' hu).1 hup
+  have hvp := ((minkowskiAxis i).plus_pos_iff_minus_pos_of_sq_le hmv.ne' hv).2 hvm
   set up := (minkowskiAxis i).plus u
   set um := (minkowskiAxis i).minus u
   set vp := (minkowskiAxis i).plus v
   set vm := (minkowskiAxis i).minus v
-  have hu' : 0 < up * um := by linarith [pow_pos hmu 2]
-  have hv' : 0 < vp * vm := by linarith [pow_pos hmv 2]
-  have hum : 0 < um := (pos_iff_pos_of_mul_pos hu').1 hup
-  have hvp : 0 < vp := (pos_iff_pos_of_mul_pos hv').2 hvm
+  have hu' : 0 < up * um := mul_pos hup hum
+  have hv' : 0 < vp * vm := mul_pos hvp hvm
   rw [rapidity_single_eq_half_log_minkowskiAxis i hv',
     rapidity_single_eq_half_log_minkowskiAxis i hu', ← mul_sub,
     ← Real.log_div (by positivity) (by positivity)]
@@ -674,6 +676,24 @@ theorem log_div_le_rapidity_sub_rapidity_single_minkowskiAxis {d : ℕ} (i : Fin
   have := Real.log_le_log (by positivity) hsq
   rw [Real.log_pow] at this
   push_cast at this
+  linarith
+
+/-- **An upper bound on a rapidity difference from transverse masses.** Along the axis `i`, let
+`u` and `v` have transverse masses at least `m_u > 0` and `m_v > 0`, in the form
+`m_u² ≤ 2 u⁺ u⁻` and `m_v² ≤ 2 v⁺ v⁻`, with `u⁻ > 0` and `v⁺ > 0`. Then `v` lies at most
+`log (2 v⁺ u⁻ / (m_u m_v))` higher in rapidity than `u`. Since `y = ½ log (k⁺ / k⁻)`, this is the
+statement that the rapidity of `v` is bounded above by its plus momentum and that of `u` below by
+its minus momentum. It is `Lorentz.Vector.log_div_le_rapidity_sub_rapidity_single_minkowskiAxis`
+with `u` and `v` exchanged. -/
+theorem rapidity_sub_rapidity_single_minkowskiAxis_le_log_div {d : ℕ} (i : Fin d) {u v : Vector d}
+    {mu mv : ℝ} (hmu : 0 < mu) (hmv : 0 < mv) (hum : 0 < (minkowskiAxis i).minus u)
+    (hvp : 0 < (minkowskiAxis i).plus v)
+    (hu : mu ^ 2 ≤ 2 * (minkowskiAxis i).plus u * (minkowskiAxis i).minus u)
+    (hv : mv ^ 2 ≤ 2 * (minkowskiAxis i).plus v * (minkowskiAxis i).minus v) :
+    v.rapidity (EuclideanSpace.single i 1) - u.rapidity (EuclideanSpace.single i 1) ≤
+      Real.log (2 * (minkowskiAxis i).plus v * (minkowskiAxis i).minus u / (mu * mv)) := by
+  have h := log_div_le_rapidity_sub_rapidity_single_minkowskiAxis i hmv hmu hvp hum hv hu
+  rw [← inv_div, Real.log_inv, mul_comm mu mv]
   linarith
 
 end Lorentz.Vector
