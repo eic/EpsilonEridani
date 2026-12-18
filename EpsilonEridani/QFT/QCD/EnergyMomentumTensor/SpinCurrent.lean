@@ -49,7 +49,8 @@ private def spinMatrix (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (κ μ 
   I • (β * (γ κ * (γ μ * γ ν - γ ν * γ μ) + (γ μ * γ ν - γ ν * γ μ) * γ κ))
 
 /-- The Dirac spin current `S_{κμν} = Re (i ψ‾ {γ_κ, [γ_μ, γ_ν]} ψ)/8`, with lower
-indices. The real part is redundant for Dirac-self-adjoint gamma matrices. -/
+indices. The real part is redundant when `β`, `β * γ κ`, `β * γ μ` and `β * γ ν` are
+Hermitian. -/
 def quarkSpinCurrent (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (ψ : m → ℂ) :
     n → Matrix n n ℝ :=
   fun κ => Matrix.of fun μ ν => (star ψ ⬝ᵥ spinMatrix β γ κ μ ν *ᵥ ψ).re / 8
@@ -132,7 +133,8 @@ theorem quarkSpinCurrent_apply_self_left_of_clifford {g : Matrix n n ℝ}
   rw [hcliff]
   exact (Commute.one_left _).smul_left _
 
-/-- The matrix of the spin-current bilinear is Hermitian for Dirac-self-adjoint gamma matrices. -/
+/-- The matrix of the spin-current bilinear is Hermitian for Hermitian `β` and
+Dirac-self-adjoint gamma matrices. -/
 private theorem isHermitian_spinMatrix (hβ : β.IsHermitian)
     {κ μ ν : n} (hβγκ : (β * γ κ).IsHermitian)
     (hβγμ : (β * γ μ).IsHermitian) (hβγν : (β * γ ν).IsHermitian) :
@@ -154,7 +156,8 @@ private theorem isHermitian_spinMatrix (hβ : β.IsHermitian)
   simpa only [spinMatrix, C] using
     (Complex.isSelfAdjoint_I_smul_iff_mem_skewAdjoint.mpr hskew).isHermitian
 
-/-- For Dirac-self-adjoint gamma matrices, the complex spin-current bilinear is real. -/
+/-- The complex spin-current bilinear is real when `β`, `β * γ κ`, `β * γ μ` and `β * γ ν`
+are Hermitian. -/
 theorem ofReal_quarkSpinCurrent_apply (hβ : β.IsHermitian)
     {κ μ ν : n} (hβγκ : (β * γ κ).IsHermitian)
     (hβγμ : (β * γ μ).IsHermitian) (hβγν : (β * γ ν).IsHermitian) (ψ : m → ℂ) :
