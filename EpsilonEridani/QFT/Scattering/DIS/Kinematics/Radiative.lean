@@ -285,8 +285,10 @@ omit [Module ℝ V] in
 
 omit [Module ℝ V] in
 /-- Carrying an event along `f` and then along `f'` is carrying it along their composite, so
-two successive changes of frame merge into one. -/
-@[simp] theorem map_map {U : Type} [AddCommGroup U] {G : Type*} [FunLike G W U]
+two successive changes of frame merge into one. It is not `@[simp]`: the composite is a bare
+`→+`, so merging first would stop the frame-independence `_map` lemmas for isometries, such as
+`trueInvariants_map`, from firing on each layer. -/
+theorem map_map {U : Type} [AddCommGroup U] {G : Type*} [FunLike G W U]
     [AddMonoidHomClass G W U] (f : F) (f' : G) :
     (e.map f).map f' = e.map ((f' : W →+ U).comp (f : V →+ W)) := by
   ext <;> simp
