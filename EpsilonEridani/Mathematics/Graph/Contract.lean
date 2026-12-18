@@ -129,11 +129,11 @@ theorem contractLift_unique {δ : Sort*} (f : α → δ)
     (hf : ∀ ⦃e a b⦄, e ∈ F → G.IsLink e a b → f a = f b)
     {g : Quot (G.restrict F).Reachable → δ} (hg : g ∘ G.contractVertex F = f) :
     g = G.contractLift F f hf := by
-  funext q
   have hs : Function.Surjective (G.contractVertex F) := Quot.mk_surjective
-  obtain ⟨x, rfl⟩ := hs q
-  rw [contractLift_contractVertex]
-  exact congrFun hg x
+  apply hs.injective_comp_right
+  exact hg.trans (by
+    funext x
+    simp only [Function.comp_apply, contractLift_contractVertex])
 
 /-- Contraction neither separates nor joins connected components of the original graph. -/
 @[simp]
