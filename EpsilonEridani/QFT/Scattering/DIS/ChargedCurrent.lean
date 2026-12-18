@@ -67,8 +67,7 @@ The quark-parton model makes the following consequences exact at leading order.
   equal to one (`f2CCMinusLO_add_f2CCPlusLO_eq_two_mul_f2LO`), so the two hard kernels are
   normalised the same way.
 * *Relabelling.* Relabelling the flavours of the target along `σ` relabels the active flavours
-  (`f2CCMinusLO_comap_map` and its siblings), and exchanging the up-type and down-type flavours
-  while transposing `V` exchanges `W⁻` and `W⁺` (`f2CCPlusLO_transpose` and its siblings).
+  (`f2CCMinusLO_comap_map` and its siblings).
 * *Isospin.* For a current joining one up-type flavour `u` to one down-type flavour `d`,
   exchanging `u` and `d` in the target exchanges the `W⁻` and `W⁺` structure functions
   (`f2CCPlusLO_speciesSwapFlavor`, `xf3CCPlusLO_speciesSwapFlavor` and their `W⁻` versions), so
@@ -492,8 +491,7 @@ theorem f2CCMinusLO_add_f2CCPlusLO_eq_two_mul_f2LO [Fintype Flavor]
 ## Relabelling flavours
 
 Relabelling the flavours of the target along a map `σ` relabels the active flavours of the
-current, and exchanging the roles of the up-type and down-type flavours, with the mixing matrix
-transposed, exchanges `W⁻` and `W⁺`.
+current. The isospin lemmas below are the case of `σ` a transposition of two flavours.
 -/
 
 section Relabel
@@ -541,42 +539,6 @@ theorem xf3CCPlusLO_comap_map :
     Function.comp_apply]
 
 end Relabel
-
-/-- **`F₂^{W⁺}` with the roles of the flavours exchanged.** `F₂^{W⁺}` for the transposed mixing
-matrix `Vᵀ`, with `down` as the up-type and `up` as the down-type flavours, is `F₂^{W⁻}` for
-`V`. -/
-@[simp]
-theorem f2CCPlusLO_transpose :
-    f2CCPlusLO V.transpose down up f x Q2 = f2CCMinusLO V up down f x Q2 := by
-  rw [f2CCPlusLO_def, f2CCMinusLO_def, Finset.sum_comm]
-  simp only [Matrix.transpose_apply]
-
-/-- **`x F₃^{W⁺}` with the roles of the flavours exchanged.** `x F₃^{W⁺}` for the transposed
-mixing matrix `Vᵀ`, with `down` as the up-type and `up` as the down-type flavours, is
-`x F₃^{W⁻}` for `V`. -/
-@[simp]
-theorem xf3CCPlusLO_transpose :
-    xf3CCPlusLO V.transpose down up f x Q2 = xf3CCMinusLO V up down f x Q2 := by
-  rw [xf3CCPlusLO_def, xf3CCMinusLO_def, Finset.sum_comm]
-  simp only [Matrix.transpose_apply]
-
-/-- **`F₂^{W⁻}` with the roles of the flavours exchanged.** `F₂^{W⁻}` for the transposed mixing
-matrix `Vᵀ`, with `down` as the up-type and `up` as the down-type flavours, is `F₂^{W⁺}` for
-`V`. -/
-@[simp]
-theorem f2CCMinusLO_transpose :
-    f2CCMinusLO V.transpose down up f x Q2 = f2CCPlusLO V up down f x Q2 := by
-  rw [f2CCMinusLO_def, f2CCPlusLO_def, Finset.sum_comm]
-  simp only [Matrix.transpose_apply]
-
-/-- **`x F₃^{W⁻}` with the roles of the flavours exchanged.** `x F₃^{W⁻}` for the transposed
-mixing matrix `Vᵀ`, with `down` as the up-type and `up` as the down-type flavours, is
-`x F₃^{W⁺}` for `V`. -/
-@[simp]
-theorem xf3CCMinusLO_transpose :
-    xf3CCMinusLO V.transpose down up f x Q2 = xf3CCPlusLO V up down f x Q2 := by
-  rw [xf3CCMinusLO_def, xf3CCPlusLO_def, Finset.sum_comm]
-  simp only [Matrix.transpose_apply]
 
 /-!
 ## Isospin: the neutron seen by a one-generation current
