@@ -5,8 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Algebra.Ring.Regular
 public import Mathlib.Algebra.Group.Torsion
-public import Mathlib.Algebra.Regular.Basic
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Tactic.Abel
 
@@ -22,8 +22,8 @@ proved.
 
 ## Main results
 
-* `IsLeftRegular.mul_add_eq_zero_iff_of_commute`: for a left-regular `e` commuting with `P` and
-  `y` and anticommuting with `x`, `P * (y + x) = 0 ↔ P * y = 0 ∧ P * x = 0`.
+* `IsLeftRegular.mul_add_eq_zero_iff_of_commute_of_anticomm`: for a left-regular `e` commuting
+  with `P` and `y` and anticommuting with `x`, `P * (y + x) = 0 ↔ P * y = 0 ∧ P * x = 0`.
 -/
 
 public section
@@ -32,8 +32,8 @@ variable {A : Type*} [Ring A] [HasUniqueDiv A] {P e x y : A}
 
 /-- **The parity split.** For a left-regular `e` commuting with `P` and `y` and anticommuting
 with `x`, the product `P * (y + x)` vanishes exactly when `P * y` and `P * x` both do. -/
-theorem IsLeftRegular.mul_add_eq_zero_iff_of_commute (he : IsLeftRegular e) (hP : Commute P e)
-    (hy : Commute y e) (hx : x * e = -(e * x)) :
+theorem IsLeftRegular.mul_add_eq_zero_iff_of_commute_of_anticomm (he : IsLeftRegular e)
+    (hP : Commute P e) (hy : Commute y e) (hx : x * e = -(e * x)) :
     P * (y + x) = 0 ↔ P * y = 0 ∧ P * x = 0 := by
   refine ⟨fun h => ?_, fun ⟨h₁, h₂⟩ => by rw [mul_add, h₁, h₂, add_zero]⟩
   -- moving `e` to the front flips the sign of `x`

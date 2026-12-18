@@ -5,7 +5,6 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Algebra.Ring.Commute
 public import EpsilonEridani.Mathematics.LinearAlgebra.FreeModule.Finite.MatrixExtensions
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
 
@@ -46,10 +45,10 @@ by a transverse vector, and `γ⁻` have no leading-twist part.
 
 ## Main definitions
 
-* `EpsilonEridani.Particles.Parton.leadingTwistPart`: the projection `Γ ↦ P₋ Γ P₊`.
-* `EpsilonEridani.Particles.Parton.leadingTwistProjections`: the family `γ⁺`, `γ⁺γ⁵`,
+* `EpsilonEridani.Particles.Parton.GTMD.leadingTwistPart`: the projection `Γ ↦ P₋ Γ P₊`.
+* `EpsilonEridani.Particles.Parton.GTMD.leadingTwistProjections`: the family `γ⁺`, `γ⁺γ⁵`,
   `iσ^{t₁+}γ⁵`, `iσ^{t₂+}γ⁵`.
-* `EpsilonEridani.Particles.Parton.leadingTwistBasis`: that family as a basis of the
+* `EpsilonEridani.Particles.Parton.GTMD.leadingTwistBasis`: that family as a basis of the
   leading-twist structures.
 
 ## Main statements
@@ -63,13 +62,13 @@ by a transverse vector, and `γ⁻` have no leading-twist part.
   four-dimensional space.
 * `leadingTwistPart_gammaMatrix_nMinus`, `leadingTwistPart_gammaMatrix_nMinus_mul_gamma5`,
   `leadingTwistPart_I_smul_sigmaMatrix_mul_gamma5`: `γ⁺`, `γ⁺γ⁵` and `iσ^{t+}γ⁵` for `t⁺ = 0`
-  (in particular transverse `t`) are leading-twist structures; `iσ^{t+} = γ⁺ /t`
-  (`I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero`).
-* `linearIndependent_goodProjector_mul`: on the good spinors `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵`
-  are linearly independent, for a linearly independent pair of transverse `t₁, t₂`.
+  (in particular transverse `t`) are leading-twist structures, using `iσ^{t+} = γ⁺ /t`
+  (`LightConeBasis.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero`).
 * `linearIndependent_leadingTwistProjections`,
   `span_leadingTwistProjections_eq_range_leadingTwistPart`: `γ⁺`, `γ⁺γ⁵` and `iσ^{j+}γ⁵` for
-  the two directions of a transverse basis form a basis of the leading-twist structures.
+  the two directions of a transverse basis form a basis of the leading-twist structures. The
+  independence rests on that of `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` on the good spinors
+  (`LightConeBasis.linearIndependent_goodProjector_mul_gamma5_gammaMatrix_mul_gamma5`).
 
 ## References
 
@@ -84,7 +83,7 @@ public section
 
 noncomputable section
 
-namespace EpsilonEridani.Particles.Parton
+namespace EpsilonEridani.Particles.Parton.GTMD
 
 open Fermion Fermion.Dirac Module LinearMap LinearMap.BilinForm LinearMap.BilinForm.LightConeBasis
   Complex
@@ -205,23 +204,13 @@ theorem leadingTwistPart_gammaMatrix_nMinus_mul_gamma5 :
     rw [mul_assoc, gamma5_mul_gammaMatrix, mul_neg, ← mul_assoc,
       gammaMatrix_nMinus_mul_self_eq_zero, zero_mul, neg_zero])
 
-/-- For `t` with `t⁺ = 0`, in particular for transverse `t`, the spin tensor is
-`i σ^{t+} = γ⁺ /t`. -/
-theorem I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero
-    {t : Lorentz.Vector} (ht : L.plus t = 0) :
-    I • sigmaMatrix t L.nMinus = gammaMatrix L.nMinus * gammaMatrix t := by
-  have hplus : ⟪t, L.nMinus⟫ₘ = 0 := by
-    rw [Lorentz.Vector.minkowskiProduct_symm, L.minkowskiProduct_nMinus_eq_plus, ht]
-  rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero hplus, smul_smul, I_mul_I,
-    neg_one_smul, ← L.gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero ht]
-
 /-- The transversity projection `i σ^{t+} γ⁵` is a leading-twist structure for every `t` with
 `t⁺ = 0`, in particular for every transverse `t`. -/
 theorem leadingTwistPart_I_smul_sigmaMatrix_mul_gamma5 {t : Lorentz.Vector}
     (ht : L.plus t = 0) :
     leadingTwistPart L (I • sigmaMatrix t L.nMinus * gamma5) =
       I • sigmaMatrix t L.nMinus * gamma5 := by
-  rw [I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero L ht, mul_assoc,
+  rw [L.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero ht, mul_assoc,
     leadingTwistPart_gammaMatrix_nMinus_mul_eq_self_iff]
   have h := L.gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero ht
   calc gammaMatrix L.nMinus * (gammaMatrix t * gamma5) * gammaMatrix L.nMinus
@@ -256,100 +245,37 @@ theorem leadingTwistProjections_def (t₁ t₂ : Lorentz.Vector) :
         I • sigmaMatrix t₂ L.nMinus * gamma5] :=
   (rfl)
 
-/-- **On the good spinors, `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` are linearly independent** for a
-linearly independent pair of transverse vectors. -/
-theorem linearIndependent_goodProjector_mul {t₁ t₂ : Lorentz.Vector} (ht₁ : t₁ ∈ L.transverse)
-    (ht₂ : t₂ ∈ L.transverse) (ht : LinearIndependent ℝ ![t₁, t₂]) :
-    LinearIndependent ℂ ![L.goodProjector, L.goodProjector * gamma5,
-      L.goodProjector * (gammaMatrix t₁ * gamma5),
-      L.goodProjector * (gammaMatrix t₂ * gamma5)] := by
-  -- Structure: replace `t₂` by `u = t₂ - k t₁` orthogonal to `t₁`, and write the relation as
-  -- `P₊ (c₀ + c₁ γ⁵ + (c₂ + k c₃) /t₁γ⁵ + c₃ /uγ⁵) = 0`. The units `γ⁵`, `/t₁ γ⁵` and `/u γ⁵`
-  -- commute with `P₊`, pairwise anticommute and square to nonzero scalars (on the good spinors
-  -- they are multiples of three Pauli matrices). Separate the four terms by parity splitting
-  -- under `γ⁵` and then under `/t₁ γ⁵`, and cancel each unit against `P₊ ≠ 0`.
-  have ht₁₀ : t₁ ≠ 0 := by simpa using ht.ne_zero 0
-  have hn : ⟪t₁, t₁⟫ₘ ≠ 0 := (L.minkowskiProduct_self_neg_of_mem_transverse ht₁ ht₁₀).ne
-  set k : ℝ := ⟪t₁, t₂⟫ₘ / ⟪t₁, t₁⟫ₘ
-  set u := t₂ - k • t₁ with hu_def
-  have hu : u ∈ L.transverse := sub_mem ht₂ (Submodule.smul_mem _ _ ht₁)
-  have hu₀ : u ≠ 0 := fun h0 => one_ne_zero
-    (LinearIndependent.pair_iff.1 ht (-k) 1 (by rw [← h0, hu_def]; module)).2
-  have h₁u : ⟪t₁, u⟫ₘ = 0 := by
-    simp only [u, map_sub, map_smul, smul_eq_mul, k]
-    field_simp
-    ring
-  have hγ : gammaMatrix t₂ = gammaMatrix u + (k : ℂ) • gammaMatrix t₁ := by
-    rw [Complex.coe_smul, ← map_smul, ← map_add, hu_def, sub_add_cancel]
-  rw [Fintype.linearIndependent_iff]
-  intro c h
-  simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons] at h
-  set P := L.goodProjector
-  replace h : P * (c 0 • 1 + c 1 • gamma5 + (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5) +
-      c 3 • (gammaMatrix u * gamma5)) = 0 := by
-    rw [← h, hγ]; simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one]; module
-  -- the good projector itself is nonzero
-  have hP : P ≠ 0 := fun h => by simpa [P, h] using L.trace_goodProjector_eq_two
-  -- `γ⁵`, `/t₁ γ⁵` and `/u γ⁵` commute with `P`, pairwise anticommute and are units
-  have hsq : ∀ v : Lorentz.Vector, gammaMatrix v * gamma5 * (gammaMatrix v * gamma5) =
-      (-(⟪v, v⟫ₘ : ℂ)) • 1 := fun v => by
-    rw [gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5, gammaMatrix_mul_self, neg_smul,
-      Complex.coe_smul]
-  have hunit : ∀ {v : Lorentz.Vector}, v ∈ L.transverse → v ≠ 0 →
-      IsUnit (gammaMatrix v * gamma5) := fun {v} hv hv₀ => by
-    have hs : (-(⟪v, v⟫ₘ : ℂ)) ≠ 0 := neg_ne_zero.2 (Complex.ofReal_ne_zero.2
-      (L.minkowskiProduct_self_neg_of_mem_transverse hv hv₀).ne)
-    refine ⟨⟨_, (-(⟪v, v⟫ₘ : ℂ))⁻¹ • (gammaMatrix v * gamma5), ?_, ?_⟩, rfl⟩ <;>
-      simp only [mul_smul_comm, smul_mul_assoc, hsq, smul_smul, inv_mul_cancel₀ hs, one_smul]
-  have h5 : IsUnit (gamma5 : Module.End ℂ Dirac) :=
-    ⟨⟨gamma5, gamma5, gamma5_mul_self, gamma5_mul_self⟩, rfl⟩
-  have hanti : ∀ v : Lorentz.Vector,
-      gammaMatrix v * gamma5 * gamma5 = -(gamma5 * (gammaMatrix v * gamma5)) := fun v => by
-    rw [← mul_assoc, gamma5_mul_gammaMatrix, neg_mul, neg_neg]
-  have hu₁ : gammaMatrix u * gamma5 * (gammaMatrix t₁ * gamma5) =
-      -(gammaMatrix t₁ * gamma5 * (gammaMatrix u * gamma5)) := by
-    rw [gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5,
-      gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5,
-      gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero
-        (by rwa [Lorentz.Vector.minkowskiProduct_symm])]
-  have hP₂ : Commute P (gammaMatrix t₁ * gamma5) :=
-    (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht₁).mul_right
-      L.commute_goodProjector_gamma5
-  -- split off the transverse part with `γ⁵`, then each pair with `/t₁ γ⁵`
-  have : HasUniqueDiv (Module.End ℂ Dirac) := .of_isTorsionFree ℂ _
-  obtain ⟨hL, hT⟩ := (h5.isRegular.left.mul_add_eq_zero_iff_of_commute
-    (y := c 0 • 1 + c 1 • gamma5)
-    (x := (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5) + c 3 • (gammaMatrix u * gamma5))
-    L.commute_goodProjector_gamma5
-    (((Commute.one_left _).smul_left _).add_left ((Commute.refl _).smul_left _))
-    (by rw [add_mul, mul_add, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, mul_smul_comm, hanti,
-      hanti, smul_neg, smul_neg, neg_add])).1 (by rw [← add_assoc]; exact h)
-  obtain ⟨h0, h1⟩ := ((hunit ht₁ ht₁₀).isRegular.left.mul_add_eq_zero_iff_of_commute
-    (y := c 0 • 1) (x := c 1 • gamma5) hP₂ ((Commute.one_left _).smul_left _)
-    (by rw [smul_mul_assoc, mul_smul_comm, hanti t₁, smul_neg, neg_neg])).1 hL
-  obtain ⟨h2, h3⟩ := ((hunit ht₁ ht₁₀).isRegular.left.mul_add_eq_zero_iff_of_commute
-    (y := (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5)) (x := c 3 • (gammaMatrix u * gamma5)) hP₂
-    ((Commute.refl _).smul_left _) (by rw [smul_mul_assoc, mul_smul_comm, hu₁, smul_neg])).1 hT
-  -- cancel each unit against the nonzero `P`
-  have hc : ∀ {e : Module.End ℂ Dirac} {a : ℂ}, IsUnit e → P * (a • e) = 0 → a = 0 :=
-    fun he ha => (smul_eq_zero.1 (by rwa [mul_smul_comm] at ha)).resolve_right
-      (he.mul_left_eq_zero.not.2 hP)
-  have c3 := hc (hunit hu hu₀) h3
-  intro i
-  fin_cases i
-  exacts [hc isUnit_one h0, hc h5 h1, by simpa [c3] using hc (hunit ht₁ ht₁₀) h2, c3]
+@[simp]
+theorem leadingTwistProjections_zero (t₁ t₂ : Lorentz.Vector) :
+    leadingTwistProjections L t₁ t₂ 0 = gammaMatrix L.nMinus :=
+  (rfl)
+
+@[simp]
+theorem leadingTwistProjections_one (t₁ t₂ : Lorentz.Vector) :
+    leadingTwistProjections L t₁ t₂ 1 = gammaMatrix L.nMinus * gamma5 :=
+  (rfl)
+
+@[simp]
+theorem leadingTwistProjections_two (t₁ t₂ : Lorentz.Vector) :
+    leadingTwistProjections L t₁ t₂ 2 = I • sigmaMatrix t₁ L.nMinus * gamma5 :=
+  (rfl)
+
+@[simp]
+theorem leadingTwistProjections_three (t₁ t₂ : Lorentz.Vector) :
+    leadingTwistProjections L t₁ t₂ 3 = I • sigmaMatrix t₂ L.nMinus * gamma5 :=
+  (rfl)
 
 /-- **The leading-twist projections are linearly independent.** For a linearly independent pair
 of transverse vectors, `γ⁺`, `γ⁺γ⁵`, `iσ^{t₁+}γ⁵` and `iσ^{t₂+}γ⁵` are linearly independent. -/
 theorem linearIndependent_leadingTwistProjections {t₁ t₂ : Lorentz.Vector}
     (ht₁ : t₁ ∈ L.transverse) (ht₂ : t₂ ∈ L.transverse) (ht : LinearIndependent ℝ ![t₁, t₂]) :
     LinearIndependent ℂ (leadingTwistProjections L t₁ t₂) := by
-  have hgood := Fintype.linearIndependent_iff.1 (linearIndependent_goodProjector_mul L ht₁ ht₂ ht)
+  have hgood := Fintype.linearIndependent_iff.1
+    (L.linearIndependent_goodProjector_mul_gamma5_gammaMatrix_mul_gamma5 ht₁ ht₂ ht)
   rw [leadingTwistProjections_def,
-    I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero L
+    L.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero
       (L.mem_transverse_iff.1 ht₁).1,
-    I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero L
+    L.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero
       (L.mem_transverse_iff.1 ht₂).1,
     Fintype.linearIndependent_iff]
   intro c hc
@@ -400,4 +326,4 @@ theorem coe_leadingTwistBasis {t₁ t₂ : Lorentz.Vector} (ht₁ : t₁ ∈ L.t
       leadingTwistProjections L t₁ t₂ i := by
   simp [leadingTwistBasis, Basis.span_apply]
 
-end EpsilonEridani.Particles.Parton
+end EpsilonEridani.Particles.Parton.GTMD
