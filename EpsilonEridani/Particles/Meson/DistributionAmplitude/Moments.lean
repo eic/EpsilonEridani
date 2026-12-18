@@ -307,8 +307,10 @@ theorem setIntegral_Icc_div_one_sub_eq_of_eqOn
     ∫ u in Icc (0 : ℝ) 1, φ u Q2 / (1 - u) =
       3 * ∑ k ∈ Finset.range N, φ.gegenbauerCoeff k Q2 := by
   rw [← inverseMoment_reflect, inverseMoment_eq_of_eqOn (eqOn_reflect_of_eqOn h)]
-  simp_rw [gegenbauerCoeff_reflect, ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq,
-    one_pow, one_mul]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [gegenbauerCoeff_reflect, ← mul_assoc, ← mul_pow]
+  norm_num
 
 end Gegenbauer
 
@@ -330,18 +332,6 @@ theorem not_integrableOn_div_of_continuousWithinAt
     ((hlim.filter_mono hsub).mono fun u hu => hu.le) (hsub self_mem_nhdsWithin)
 
 /-! ### The flat amplitude -/
-
-/-- **The Gegenbauer coefficients of the flat amplitude** are
-`aₙ = (2n + 3) (1 + (-1)ⁿ) / (3 (n + 1) (n + 2))`: the odd ones vanish and the even ones decay only
-like `4 / (3n)`. -/
-@[simp]
-theorem gegenbauerCoeff_flat (n : ℕ) (Q2 : ℝ) :
-    flat.gegenbauerCoeff n Q2 = (2 * n + 3) * (1 + (-1) ^ n) / (3 * (n + 1) * (n + 2)) := by
-  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc fun u hu => by
-      rw [flat_apply_of_mem hu, mul_one],
-    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-    intervalIntegral_gegenbauerThreeHalves_two_mul_sub_one]
-  field_simp
 
 /-- **The inverse moment of the flat amplitude diverges.** -/
 theorem not_integrableOn_div_flat (Q2 : ℝ) :

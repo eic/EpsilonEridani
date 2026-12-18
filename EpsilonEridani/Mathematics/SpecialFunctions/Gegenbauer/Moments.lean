@@ -336,9 +336,10 @@ private theorem intervalIntegral_gegenbauerThreeHalves_succ (n : ℕ) :
     (fun x => ((1 - X ^ 2) * gegenbauerThreeHalves ℝ n).eval x)
     (_root_.funext fun x => Polynomial.deriv _) (fun x _ => Polynomial.differentiableAt _)
     (Polynomial.continuous _).continuousOn
-  simp only [hd, eval_mul, eval_C, eval_sub, eval_one, eval_pow, eval_X] at hFTC
-  norm_num at hFTC
-  have h := hFTC.resolve_left (by positivity)
+  -- `1 - x²` vanishes at both endpoints, so the integral of the derivative is `0`
+  simp only [hd, eval_mul, eval_C, eval_sub, eval_one, eval_pow, eval_X, one_pow, neg_one_sq,
+    sub_self, zero_mul, intervalIntegral.integral_const_mul] at hFTC
+  have h := (mul_eq_zero.1 hFTC).resolve_left (by positivity)
   rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
     (Continuous.intervalIntegrable (by fun_prop) _ _)] at h
   linarith

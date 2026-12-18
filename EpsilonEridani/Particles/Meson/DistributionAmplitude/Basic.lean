@@ -74,6 +74,8 @@ reflection-invariant distribution amplitude that does not vanish at the endpoint
 * `DistributionAmplitude.gegenbauerCoeff_asymptotic`: the coefficients of the asymptotic amplitude
   are `δ_{n0}`, and `DistributionAmplitude.ae_eq_asymptotic_iff`: an amplitude agrees with it
   almost everywhere at a scale if and only if its coefficients beyond the zeroth vanish there.
+* `DistributionAmplitude.gegenbauerCoeff_flat`: the coefficients of the flat amplitude,
+  `(2n + 3) (1 + (-1)ⁿ) / (3 (n + 1) (n + 2))`, which decay only like `1 / n`.
 
 ## References
 
@@ -428,6 +430,18 @@ theorem isReflectionInvariant_flat : flat.IsReflectionInvariant := by
   by_cases hu : u ∈ Icc (0 : ℝ) 1
   · rw [flat_apply_of_mem hu, flat_apply_of_mem (sub_mem_Icc_zero_iff_right.2 hu)]
   · rw [flat.eq_zero_of_notMem_Icc hu, flat.apply_one_sub_eq_zero_of_notMem_Icc hu]
+
+/-- **The Gegenbauer coefficients of the flat amplitude** are
+`aₙ = (2n + 3) (1 + (-1)ⁿ) / (3 (n + 1) (n + 2))`: the odd ones vanish and the even ones decay only
+like `4 / (3n)`. -/
+@[simp]
+theorem gegenbauerCoeff_flat (n : ℕ) (Q2 : ℝ) :
+    flat.gegenbauerCoeff n Q2 = (2 * n + 3) * (1 + (-1) ^ n) / (3 * (n + 1) * (n + 2)) := by
+  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc fun u hu => by
+      rw [flat_apply_of_mem hu, mul_one],
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
+    intervalIntegral_gegenbauerThreeHalves_two_mul_sub_one]
+  field_simp
 
 end DistributionAmplitude
 

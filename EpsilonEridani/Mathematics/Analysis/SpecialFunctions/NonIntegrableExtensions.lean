@@ -39,10 +39,10 @@ theorem not_integrableOn_div_of_eventually_le_abs {f : ℝ → ℝ} {s : Set ℝ
     refine Integrable.mono' ((hint.mono_set fun x hx => (hδ' hx).2).norm.const_mul c⁻¹)
       measurable_inv.aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioo).2
         (Eventually.of_forall fun x hx => ?_))
-    rw [Real.norm_eq_abs, abs_inv, abs_of_pos hx.1, norm_div, Real.norm_eq_abs,
-      Real.norm_eq_abs, abs_of_pos hx.1, ← mul_div_assoc, le_div_iff₀ hx.1,
-      inv_mul_cancel₀ hx.1.ne', le_inv_mul_iff₀ hc, mul_one]
-    exact (hδ' hx).1
+    have hx₀ : 0 < x := hx.1
+    rw [norm_inv, norm_div, Real.norm_of_nonneg hx₀.le, Real.norm_eq_abs]
+    calc x⁻¹ = c⁻¹ * (c / x) := by field_simp
+      _ ≤ c⁻¹ * (|f x| / x) := by gcongr; exact (hδ' hx).1
   have hII := (intervalIntegrable_iff_integrableOn_Ioo_of_le hδ.le).2 hinv
   rw [intervalIntegrable_inv_iff] at hII
   rcases hII with h0 | h0
