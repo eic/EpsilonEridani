@@ -44,7 +44,7 @@ facts that turn them into the meromorphic continuation of the harmonic sums
   recurrence and its iterate.
 * `EpsilonEridani.polygamma_succ_one`: `ψ⁽ᵐ⁺¹⁾(1) = (-1)ᵐ (m + 1)! ζ(m + 2)`, with
   `EpsilonEridani.polygamma_one_one`: `ψ'(1) = π²/6`.
-* `EpsilonEridani.polygamma_natCast_add_one`: the values at the positive integers.
+* `EpsilonEridani.polygamma_nat_add_one`: the values at the positive integers.
 
 ## References
 
@@ -66,10 +66,13 @@ noncomputable def polygamma (m : ℕ) : ℂ → ℂ :=
 theorem polygamma_def (m : ℕ) : polygamma m = iteratedDeriv m digamma :=
   (rfl)
 
+/-- The polygamma function of order zero is the digamma function: `ψ⁽⁰⁾ = ψ`. -/
 @[simp]
 theorem polygamma_zero : polygamma 0 = digamma := by
   simp [polygamma_def]
 
+/-- The polygamma function of order `m + 1` is the derivative of that of order `m`:
+`ψ⁽ᵐ⁺¹⁾ = (ψ⁽ᵐ⁾)'`. -/
 theorem polygamma_succ (m : ℕ) : polygamma (m + 1) = deriv (polygamma m) := by
   simp only [polygamma_def, iteratedDeriv_succ]
 
@@ -96,10 +99,11 @@ theorem polygamma_apply_add_one (m : ℕ) {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n)
     filter_upwards [eventually_forall_ne_neg_natCast hs] with z hz
     exact digamma_apply_add_one z hz
   have hs0 : s ≠ 0 := by simpa using hs 0
-  have h := heq.iteratedDeriv_eq m
-  rw [iteratedDeriv_comp_add_const, iteratedDeriv_add (analyticAt_digamma hs).contDiffAt
-    (contDiffAt_inv ℂ hs0), iteratedDeriv_eq_iterate (f := Inv.inv), iter_deriv_inv] at h
-  dsimp only at h
+  have h : iteratedDeriv m digamma (s + 1) =
+      iteratedDeriv m digamma s + (-1) ^ m * m ! * s ^ (-1 - m : ℤ) := by
+    have h := heq.iteratedDeriv_eq m
+    rwa [iteratedDeriv_comp_add_const, iteratedDeriv_add (analyticAt_digamma hs).contDiffAt
+      (contDiffAt_inv ℂ hs0), iteratedDeriv_eq_iterate (f := Inv.inv), iter_deriv_inv] at h
   rw [polygamma_def, h, zpow_sub₀ hs0, zpow_neg_one, zpow_natCast]
   field_simp
   ring
@@ -148,7 +152,7 @@ theorem polygamma_one_one : polygamma 1 1 = π ^ 2 / 6 := by
 
 /-- The values at the positive integers:
 `ψ⁽ᵐ⁾(n + 1) = ψ⁽ᵐ⁾(1) + (-1)ᵐ m! ∑_{i=1}^{n} 1/i^(m+1)`. -/
-theorem polygamma_natCast_add_one (m n : ℕ) :
+theorem polygamma_nat_add_one (m n : ℕ) :
     polygamma m (n + 1) =
       polygamma m 1 + (-1) ^ m * m ! * ∑ i ∈ Finset.range n, 1 / ((i + 1 : ℕ) : ℂ) ^ (m + 1) := by
   rw [add_comm (n : ℂ), polygamma_apply_add_nat m (ne_neg_natCast_of_re_pos (by simp)) n]

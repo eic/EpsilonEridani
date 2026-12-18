@@ -109,10 +109,6 @@ theorem complexHarmonic_ofNat (n : ℕ) [n.AtLeastTwo] :
     complexHarmonic (ofNat(n)) = harmonic (ofNat(n)) :=
   complexHarmonic_natCast n
 
-/-- Away from the negative integers, `s + 1` avoids the poles `0, -1, -2, …` of `ψ`. -/
-private theorem add_one_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m + 1)) (m : ℕ) :
-    s + 1 ≠ -(m : ℂ) := fun h => hs m (by linear_combination h)
-
 /-- **The recurrence** `S₁(s + 1) = S₁(s) + 1/(s + 1)`, away from the negative integers. -/
 theorem complexHarmonic_add_one {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m + 1)) :
     complexHarmonic (s + 1) = complexHarmonic s + (s + 1)⁻¹ := by
