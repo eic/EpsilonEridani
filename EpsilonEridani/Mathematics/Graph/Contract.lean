@@ -42,6 +42,7 @@ theorem contractVertex_eq_iff :
 
 /-- Two original vertices have the same contracted vertex exactly when they are reachable
 using edges in `F`. -/
+@[simp]
 theorem contractVertex_eq_iff_of_mem (hx : x ∈ V(G)) :
     G.contractVertex F x = G.contractVertex F y ↔ (G.restrict F).Reachable x y := by
   rw [contractVertex_eq_iff]
@@ -53,18 +54,19 @@ def contract (G : Graph α β) (F : Set β) : Graph (Quot (G.restrict F).Reachab
   (G.map (G.contractVertex F)).deleteEdges F
 
 /-- The vertex set is the image of the original vertices under the quotient map. -/
-@[simp]
+@[simp, grind =]
 theorem vertexSet_contract (G : Graph α β) (F : Set β) :
     V(G.contract F) = G.contractVertex F '' V(G) := by
   simp [contract]
 
 /-- The edge set consists of the original edges outside the contracted set. -/
-@[simp]
+@[simp, grind =]
 theorem edgeSet_contract (G : Graph α β) (F : Set β) :
     E(G.contract F) = E(G) \ F := by
   simp [contract]
 
 /-- The vertex map lands in the vertex set of the contraction exactly on original vertices. -/
+@[simp↓, grind =]
 theorem contractVertex_mem_vertexSet_iff : G.contractVertex F x ∈ V(G.contract F) ↔ x ∈ V(G) := by
   rw [vertexSet_contract]
   constructor
@@ -73,6 +75,7 @@ theorem contractVertex_mem_vertexSet_iff : G.contractVertex F x ∈ V(G.contract
   · exact Set.mem_image_of_mem _
 
 /-- The links of a contraction are exactly the surviving links with their endpoints identified. -/
+@[simp, grind =]
 theorem contract_isLink_iff {u v : Quot (G.restrict F).Reachable} :
     (G.contract F).IsLink e u v ↔
       e ∉ F ∧ ∃ a b, G.IsLink e a b ∧ G.contractVertex F a = u ∧ G.contractVertex F b = v := by
@@ -96,16 +99,12 @@ theorem Reachable.contract (h : G.Reachable x y) (F : Set β) :
   obtain ⟨hx, ⟨p⟩⟩ := reachable_def.mp h
   clear h
   induction p with
-  | nil => exact Reachable.refl (by simp [Set.mem_image_of_mem _ hx])
+  | nil => exact Reachable.refl (contractVertex_mem_vertexSet_iff.mpr hx)
   | cons e hlink p ih =>
     have hp := ih hlink.right_mem
     by_cases he : e ∈ F
     · rwa [hlink.contractVertex_eq he]
     · exact (hlink.contract he).reachable.trans hp
-
-/-- Every ambient quotient point has a representative. -/
-theorem contractVertex_surjective (G : Graph α β) (F : Set β) :
-    Function.Surjective (G.contractVertex F) := Quot.mk_surjective
 
 /-- A vertex function identifying the two endpoints of every contracted edge descends to the
 vertex quotient. -/
@@ -127,7 +126,7 @@ theorem contractLift_unique {δ : Sort*} (f : α → δ)
     {g : Quot (G.restrict F).Reachable → δ} (hg : g ∘ G.contractVertex F = f) :
     g = G.contractLift F f hf := by
   funext q
-  obtain ⟨x, rfl⟩ := G.contractVertex_surjective F q
+  obtain ⟨x, rfl⟩ := (show Function.Surjective (G.contractVertex F) from Quot.mk_surjective) q
   rw [contractLift_contractVertex]
   exact congrFun hg x
 
@@ -144,7 +143,8 @@ theorem reachable_contract_iff :
       intro e u v he
       obtain ⟨_, a, b, hab, rfl, rfl⟩ := contract_isLink_iff.mp he
       exact Quot.sound hab.reachable)
-  have hxy : Quot.mk G.Reachable x = Quot.mk G.Reachable y := heq
+  have hxy : Quot.mk G.Reachable x = Quot.mk G.Reachable y := by
+    simpa only [f, contractVertex, Quot.map, Quot.lift_mk, id_eq] using heq
   rcases eqvGen_reachable_iff.mp (Quot.eqvGen_exact hxy) with rfl | hr
   · exact Reachable.refl (contractVertex_mem_vertexSet_iff.mp h.left_mem)
   · exact hr
@@ -186,6 +186,7 @@ noncomputable def contractVertexEquiv (G : Graph α β) (F : Set β) :
 
 /-- In particular, contraction leaves one vertex for each component of the spanning
 restriction, including isolated vertices. -/
+@[simp↓]
 theorem ncard_vertexSet_contract (G : Graph α β) (F : Set β) :
     V(G.contract F).ncard = (G.restrict F).componentCount := by
   rw [← Nat.card_coe_set_eq, componentCount_def]
@@ -197,7 +198,7 @@ theorem contractVertexEquiv_connectedComponentOf (hx : x ∈ V(G.restrict F)) :
     ↑(G.contractVertexEquiv F ((G.restrict F).connectedComponentOf x hx)) =
       G.contractVertex F x := by
   rw [contractVertexEquiv, ConnectedComponent.equivOfSurjective_connectedComponentOf]
-  rfl
+  simp only [contractVertexOn]
 
 private noncomputable def contractComponentOn (G : Graph α β) (F : Set β) :
     V(G) → (G.contract F).ConnectedComponent := fun x =>
@@ -228,7 +229,7 @@ theorem contractConnectedComponentEquiv_connectedComponentOf (hx : x ∈ V(G)) :
       (G.contract F).connectedComponentOf (G.contractVertex F x)
         (contractVertex_mem_vertexSet_iff.mpr hx) := by
   rw [contractConnectedComponentEquiv, ConnectedComponent.equivOfSurjective_connectedComponentOf]
-  rfl
+  simp only [contractComponentOn]
 
 /-- Edge contraction leaves the number of connected components unchanged. -/
 @[simp]
@@ -237,7 +238,9 @@ theorem componentCount_contract (G : Graph α β) (F : Set β) :
   simp only [componentCount_def]
   exact Nat.card_congr (G.contractConnectedComponentEquiv F).symm
 
-/-- Contracting an edge with distinct endpoints decreases the number of vertices by one. -/
+/-- Contracting an edge with distinct endpoints decreases the number of vertices by one.
+This uses TauCeti's bridge results `Graph.IsLink.isBridge_iff_not_reachable_deleteEdges` and
+`Graph.IsBridge.componentCount_deleteEdges` on the spanning restriction to that edge. -/
 theorem IsLink.ncard_vertexSet_contract_singleton_add_one [Finite V(G)]
     (h : G.IsLink e x y) (hne : x ≠ y) :
     V(G.contract {e}).ncard + 1 = V(G).ncard := by
