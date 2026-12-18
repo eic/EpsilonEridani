@@ -245,14 +245,13 @@ theorem minkowskiVolumeForm_bilinMapRaise_comp_self_apply (a b u : Vector 3) :
     ring
 
 /-- Double contraction of the two Levi-Civita tensors with four external vectors.
-The minus sign comes from the Lorentzian metric. The basis calculation uses
-`realLorentzTensor.leviCivita4UpInt_contract_two`. -/
+The minus sign comes from the Lorentzian metric. -/
 theorem minkowskiContract_minkowskiVolumeForm_bilinMap (a b c d : Vector 3) :
     minkowskiContract (minkowskiVolumeForm.bilinMap ![a, b])
       (minkowskiVolumeForm.bilinMap ![c, d]) =
       -2 * (⟪a, c⟫ₘ * ⟪b, d⟫ₘ - ⟪a, d⟫ₘ * ⟪b, c⟫ₘ) := by
   classical
-  -- First contract the two integer Levi-Civita symbols on basis vectors.
+  -- First use `realLorentzTensor.leviCivita4UpInt_contract_two` on basis vectors.
   let e := (finSumFinEquiv (m := 1) (n := 3)).symm
   let η (i : Fin 4) := minkowskiMatrix (e i) (e i)
   have hη (i : Fin 4) : (realLorentzTensor.metricDiagSignInt i : ℝ) = η i := by
