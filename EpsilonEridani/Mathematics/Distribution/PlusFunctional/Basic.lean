@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
+import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -330,19 +331,6 @@ theorem plusOneMinus_id_mul {φ : ℝ → ℝ}
   rw [plusOneMinus_mul (g := fun z => z) hφ₁ (hφ.neg.congr_ae (ae_restrict_of_ae hneg.symm)),
     intervalIntegral.integral_congr_ae (hneg.mono fun z hz _ => hz),
     intervalIntegral.integral_neg]
-  ring
-
-private theorem pow_sub_one_eq_sum_one_sub_pow_succ (z : ℝ) (n : ℕ) :
-    z ^ n - 1 = ∑ j ∈ Finset.range n,
-      (-1 : ℝ) ^ (j + 1) * n.choose (j + 1) * (1 - z) ^ (j + 1) := by
-  have hz : z = -(1 - z) + 1 := by ring
-  nth_rw 1 [hz]
-  rw [add_pow, Finset.sum_range_succ']
-  simp only [pow_zero, one_pow, Nat.choose_zero_right, Nat.cast_one, mul_one,
-    add_sub_cancel_right]
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [neg_pow]
   ring
 
 /-- Ordinary monomial moments of a plus functional are binomial combinations of its shifted
