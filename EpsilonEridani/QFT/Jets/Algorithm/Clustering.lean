@@ -86,6 +86,9 @@ no jet has been completed. -/
 def init (s : Multiset V) : ClusterState V :=
   ⟨s, 0⟩
 
+theorem init_def (s : Multiset V) : init s = ⟨s, 0⟩ :=
+  (rfl)
+
 @[simp]
 theorem init_pseudojets (s : Multiset V) : (init s).pseudojets = s :=
   (rfl)
@@ -418,9 +421,7 @@ theorem reflTransGen_clusterStep_absSub_tie :
         (.init (0 ::ₘ 1 ::ₘ 2 ::ₘ 0)) ⟨0, 3 ::ₘ 0⟩ ∧
       ReflTransGen (ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ))
         (.init (0 ::ₘ 1 ::ₘ 2 ::ₘ 0)) ⟨0, 0 ::ₘ 3 ::ₘ 0⟩ := by
-  have hs (P : Multiset ℝ) : ClusterState.init P = ⟨P, 0⟩ :=
-    ClusterState.ext (ClusterState.init_pseudojets P) (ClusterState.init_jets P)
-  rw [hs]
+  rw [ClusterState.init_def]
   constructor
   · -- merge `0` with `1`, then `1` with `2`, and complete the jet `3`
     have h₁ := clusterStep_absSub_merge 0 1 1 (2 ::ₘ 0) (by norm_num) (by simp) (by norm_num)
