@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
 import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -38,6 +39,10 @@ object.
   `z ∈ (0, 1]`.
 * `EpsilonEridani.abs_plusFunctional_le`: the absolute pairing is bounded by the endpoint
   Lipschitz constant times the integral of `|K z| * (1 - z)`.
+* `LipschitzOnWith.intervalIntegrable_plusOneMinus_integrand`,
+  `ContDiff.intervalIntegrable_plusOneMinus_integrand`: the pairing with `[1 / (1 - z)]₊`
+  converges for test functions Lipschitz on `(0, 1]`, in particular for compactly supported
+  `C¹` functions.
 * `EpsilonEridani.intervalIntegrable_of_plusOneMinus_integrand`: conversely, a test function whose
   integrand against `[1 / (1 - z)]₊` is integrable is itself integrable on `[0, 1]`.
 * `EpsilonEridani.plusFunctional_congr_ae_left`, `EpsilonEridani.plusFunctional_congr_ae_right`:
@@ -56,6 +61,8 @@ object.
   `z [1 / (1 - z)]₊ = [1 / (1 - z)]₊ - 1`.
 * `EpsilonEridani.plusFunctional_eq_sub_of_intervalIntegrable`: for an integrable kernel,
   `⟨[K]₊, φ⟩ = ∫₀¹ K z φ z dz - φ 1 ∫₀¹ K z dz`.
+* `EpsilonEridani.plusFunctional_of_apply_one_eq_zero`: for a test function vanishing at `1`,
+  `⟨[K]₊, φ⟩ = ∫₀¹ K z φ z dz`.
 * `EpsilonEridani.plusOneMinus_pow`: the moments of the plus distribution are harmonic numbers,
   `⟨[1 / (1 - z)]₊, z ^ n⟩ = -H_n`.
 * `EpsilonEridani.plusOneMinus_one_sub_pow_succ`: its shifted monomial moments are
@@ -174,16 +181,24 @@ theorem intervalIntegrable_plusOneMinus_integrand {φ : ℝ → ℝ} {L : ℝ}
   rw [inv_mul_cancel₀ (sub_ne_zero.2 (Ne.symm hz))]
 
 /-- The integrand of the plus distribution `[1 / (1 - z)]₊` is integrable on `[0, 1]` for every
-test function that is Lipschitz on `[0, 1]`, in particular for every continuously differentiable
-function with compact support. -/
+test function that is Lipschitz on `(0, 1]`. -/
 theorem _root_.LipschitzOnWith.intervalIntegrable_plusOneMinus_integrand {φ : ℝ → ℝ} {L : NNReal}
-    (hφ : LipschitzOnWith L φ (Icc 0 1)) :
+    (hφ : LipschitzOnWith L φ (Ioc 0 1)) :
     IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 := by
   refine EpsilonEridani.intervalIntegrable_plusOneMinus_integrand (L := L)
-    (hφ.continuousOn.mono Ioc_subset_Icc_self |>.aestronglyMeasurable measurableSet_Ioc) ?_
+    (hφ.continuousOn.aestronglyMeasurable measurableSet_Ioc) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
-  have h := hφ.dist_le_mul z (Ioc_subset_Icc_self hz) 1 ⟨zero_le_one, le_rfl⟩
+  have h := hφ.dist_le_mul z hz 1 ⟨zero_lt_one, le_rfl⟩
   rwa [Real.dist_eq, Real.dist_eq, abs_sub_comm z, abs_of_nonneg (sub_nonneg.2 hz.2)] at h
+
+/-- The integrand of the plus distribution `[1 / (1 - z)]₊` is integrable on `[0, 1]` for every
+continuously differentiable test function with compact support, such as a smooth compactly
+supported test function. -/
+theorem _root_.ContDiff.intervalIntegrable_plusOneMinus_integrand {φ : ℝ → ℝ} {n : WithTop ℕ∞}
+    (hφ : ContDiff ℝ n φ) (hc : HasCompactSupport φ) (hn : n ≠ 0) :
+    IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 := by
+  obtain ⟨L, hL⟩ := hφ.lipschitzWith_of_hasCompactSupport hc hn
+  exact hL.lipschitzOnWith.intervalIntegrable_plusOneMinus_integrand
 
 /-- A test function whose integrand against `[1 / (1 - z)]₊` is integrable on `[0, 1]` is itself
 integrable there: `φ z - φ 1` is that integrand times the bounded factor `1 - z`. Convergence of
@@ -285,6 +300,12 @@ theorem plusFunctional_finsetSum_right {ι : Type*} {s : Finset ι} {K : ℝ →
     plusFunctional K (fun z => ∑ i ∈ s, φ i z) = ∑ i ∈ s, plusFunctional K (φ i) := by
   simp only [plusFunctional_def, ← Finset.sum_sub_distrib, Finset.mul_sum]
   exact intervalIntegral.integral_finsetSum hφ
+
+/-- A plus functional acts on a test function vanishing at `z = 1` as the plain integral
+`∫₀¹ K z * φ z dz`: there is nothing to subtract. -/
+theorem plusFunctional_of_apply_one_eq_zero (K : ℝ → ℝ) {φ : ℝ → ℝ} (h1 : φ 1 = 0) :
+    plusFunctional K φ = ∫ z in (0 : ℝ)..1, K z * φ z := by
+  simp only [plusFunctional_def, h1, sub_zero]
 
 /-- **The plus functional of an integrable kernel splits.** If `K` and `K φ` are integrable on
 `[0, 1]`, the subtraction at `z = 1` can be carried out term by term:

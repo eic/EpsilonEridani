@@ -290,9 +290,9 @@ theorem forall_pairing_eq_cF_mul_plusFunctional_iff {Q : KernelForm}
     exact (by fun_prop : Continuous fun z : ℝ => -c.cF * (1 + z)).continuousOn.locallyIntegrableOn
       measurableSet_Ioc
   have hφ : ∀ φ : 𝓓((⟨Set.Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ),
-      c.cF * plusFunctional (fun z => (1 + z ^ 2) / (1 - z)) φ = (pqq c).pairing φ := fun φ => by
-    obtain ⟨L, hL⟩ := φ.contDiff.lipschitzWith_of_hasCompactSupport φ.hasCompactSupport (by simp)
-    exact (pairing_pqq c hL.lipschitzOnWith.intervalIntegrable_plusOneMinus_integrand).symm
+      c.cF * plusFunctional (fun z => (1 + z ^ 2) / (1 - z)) φ = (pqq c).pairing φ := fun φ =>
+    (pairing_pqq c
+      (φ.contDiff.intervalIntegrable_plusOneMinus_integrand φ.hasCompactSupport (by simp))).symm
   simp only [hφ]
   rw [KernelForm.forall_pairing_eq_iff hQ hpqq, pqq_regular, pqq_plusCoeff, pqq_deltaCoeff]
 

@@ -10,8 +10,8 @@ public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
+import EpsilonEridani.Mathematics.HalfLine
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 
@@ -79,6 +79,8 @@ converges.
   `EpsilonEridani.QFT.Factorization.Convolution.Functional`.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
   plus distribution `[p / (1 - z) + r]₊` plus `(d + ∫₀¹ r z dz) δ(1 - z)`.
+* `KernelForm.pairing_eq_integral_of_apply_one_eq_zero`: on a test function vanishing at `z = 1`
+  the kernel acts as the function `r(z) + p / (1 - z)`.
 * `KernelForm.pairing_congr_ae_left`, `KernelForm.pairing_congr_ae_right`,
   `KernelForm.moment_congr_ae`: the pairing sees only the almost-everywhere class of the regular
   part on `(0, 1]` and of the test function there together with its value `φ 1`.
@@ -258,6 +260,19 @@ theorem pairing_eq_plusFunctional_add (P : KernelForm) {φ : ℝ → ℝ}
     plusFunctional_eq_sub_of_intervalIntegrable hrφ hr, pairing_def, plusOneMinus_def]
   ring
 
+/-- On a test function vanishing at `z = 1` the delta term drops out and the plus prescription
+subtracts nothing: if `r φ` and `φ / (1 - z)` are integrable on `[0, 1]`, then
+`⟨P, φ⟩ = ∫₀¹ (r z + p / (1 - z)) φ z dz`. -/
+theorem pairing_eq_integral_of_apply_one_eq_zero (P : KernelForm) {φ : ℝ → ℝ} (h1 : φ 1 = 0)
+    (hrφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
+    (hφ₁ : IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
+    P.pairing φ = ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) * φ z := by
+  rw [pairing_def, plusOneMinus_def, plusFunctional_of_apply_one_eq_zero _ h1, h1, mul_zero,
+    add_zero, ← intervalIntegral.integral_const_mul,
+    ← intervalIntegral.integral_add hrφ (hφ₁.const_mul _)]
+  congr 1 with z
+  ring
+
 /-- Scaling a kernel scales its regular part and both coefficients. -/
 instance : SMul ℝ KernelForm where
   smul c P := ⟨fun z => c * P.regular z, c * P.plusCoeff, c * P.deltaCoeff⟩
@@ -300,21 +315,6 @@ section Uniqueness
 open TopologicalSpace
 open scoped Distributions
 
-/-- The regular part of a kernel is integrable against a test function on `(0, ∞)` as soon as it
-is locally integrable on `(0, 1]`: the support of the test function meets `[0, 1]` in a compact
-subset of `(0, 1]`. -/
-private theorem intervalIntegrable_mul_testFunction {r : ℝ → ℝ}
-    (hr : LocallyIntegrableOn r (Ioc 0 1)) (φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ)) :
-    IntervalIntegrable (fun z => r z * φ z) volume 0 1 := by
-  have hK : IsCompact (tsupport φ ∩ Icc 0 1) :=
-    φ.hasCompactSupport.isCompact.inter_right isClosed_Icc
-  have hKs : tsupport φ ∩ Icc 0 1 ⊆ Ioc 0 1 := fun z hz => ⟨φ.tsupport_subset hz.1, hz.2.2⟩
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  refine ((hr.integrableOn_compact_subset hKs hK).mul_continuousOn φ.continuous.continuousOn
-    hK).of_forall_sdiff_eq_zero measurableSet_Ioc fun z hz => ?_
-  have hz' : z ∉ tsupport φ := fun h => hz.2 ⟨h, Ioc_subset_Icc_self hz.1⟩
-  simp [image_eq_zero_of_notMem_tsupport hz']
-
 /-- If two kernels pair equally with every test function on `(0, ∞)`, then away from `z = 1` the
 difference of their regular parts is cancelled by the difference of their plus parts:
 `r_P - r_Q + (p_P - p_Q) / (1 - z) = 0` almost everywhere on `(0, 1)`. This is the du
@@ -337,28 +337,29 @@ private theorem ae_regular_sub_add_plusCoeff_sub_mul_eq_zero {P Q : KernelForm}
   have hg0 : ∀ z, z ∉ Ioo (0 : ℝ) 1 → g z = 0 := fun z hz =>
     image_eq_zero_of_notMem_tsupport fun h => hz (hgs h)
   have hg1 : g 1 = 0 := hg0 1 fun h => h.2.false
-  have hPg := intervalIntegrable_mul_testFunction hP ψ
-  have hQg := intervalIntegrable_mul_testFunction hQ ψ
-  obtain ⟨L, hL⟩ := hg.lipschitzWith_of_hasCompactSupport hgc (by simp)
-  have hpg := hL.lipschitzOnWith.intervalIntegrable_plusOneMinus_integrand
-  rw [hψ] at hPg hQg
-  simp only [hg1, sub_zero] at hpg
+  -- A regular part locally integrable on `(0, 1]` is integrable against `g` on `[0, 1]`.
+  have hreg : ∀ {r : ℝ → ℝ}, LocallyIntegrableOn r (Ioc 0 1) →
+      IntervalIntegrable (fun z => r z * g z) volume 0 1 := fun hr => by
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+    refine (ψ.integrable_smul hr.indicator_Ioc_Ioi).integrableOn.congr_fun (fun z hz => ?_)
+      measurableSet_Ioc
+    simp [indicator_of_mem hz, hψ, mul_comm]
+  have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * g z) volume 0 1 := by
+    simpa only [hg1, sub_zero] using hg.intervalIntegrable_plusOneMinus_integrand hgc (by simp)
+  have hint : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
+      IntervalIntegrable (fun z => (R.regular z + R.plusCoeff * (1 - z)⁻¹) * g z) volume 0 1 :=
+    fun R hR => ((hreg hR).add (hpg.const_mul R.plusCoeff)).congr fun z _ => by ring
   have hpair := h ψ
-  rw [hψ, pairing_def, pairing_def, plusOneMinus_def, plusFunctional_def] at hpair
-  simp only [hg1, sub_zero, mul_zero, add_zero] at hpair
+  rw [hψ, pairing_eq_integral_of_apply_one_eq_zero P hg1 (hreg hP) hpg,
+    pairing_eq_integral_of_apply_one_eq_zero Q hg1 (hreg hQ) hpg, ← sub_eq_zero,
+    ← intervalIntegral.integral_sub (hint P hP) (hint Q hQ)] at hpair
   -- The integrand vanishes off `(0, 1)`, so the integral over `ℝ` is the one over `[0, 1]`.
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioc 0 1) fun z hz => by
       rw [hg0 z fun h => hz (Ioo_subset_Ioc_self h), zero_smul],
-    ← intervalIntegral.integral_of_le zero_le_one]
-  have hsplit : (fun z => g z • (P.regular z - Q.regular z +
-      (P.plusCoeff - Q.plusCoeff) * (1 - z)⁻¹)) = fun z => P.regular z * g z -
-        Q.regular z * g z + (P.plusCoeff - Q.plusCoeff) * ((1 - z)⁻¹ * g z) := by
-    funext z
-    simp only [smul_eq_mul]
-    ring
-  rw [hsplit, intervalIntegral.integral_add (hPg.sub hQg) (hpg.const_mul _),
-    intervalIntegral.integral_sub hPg hQg, intervalIntegral.integral_const_mul]
-  linarith
+    ← intervalIntegral.integral_of_le zero_le_one, ← hpair]
+  congr 1 with z
+  simp only [smul_eq_mul]
+  ring
 
 /-- **The plus coefficient of a normal form is unique.** Two kernels in normal form whose regular
 parts are locally integrable on `(0, 1]` and that pair equally with every test function on
