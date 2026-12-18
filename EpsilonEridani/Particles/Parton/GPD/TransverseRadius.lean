@@ -6,22 +6,22 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.GPD.ImpactParameter
+import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 
 /-!
 # The transverse radius of a GPD as a function of the momentum fraction
 
 At zero skewness the impact-parameter transform `q(x, b) = impactParameterTransform H i x b` of a
-generalized parton distribution is the distribution of the struck parton in the transverse
-position `b⊥`, at fixed momentum fraction `x`
-(`EpsilonEridani.Particles.Parton.GPD.ImpactParameter`). Its normalised second moment is the
-mean squared transverse radius `⟨b⊥²⟩(x)` of the parton at that momentum fraction, the
-`x`-dependent size of the hadron. This module defines it and proves that it is fixed by the slope
-of `H(x, 0, t)` at `t = 0`:
+generalized parton distribution is the distribution of the struck parton in the rescaled
+transverse position `b = b⊥ / (2π)`, at fixed momentum fraction `x`
+(`EpsilonEridani.Particles.Parton.GPD.ImpactParameter`; see the Convention section below).
+The mean squared transverse radius `⟨b⊥²⟩(x)` of the parton at that momentum fraction, the
+`x`-dependent size of the hadron, is `(2π)²` times the normalised second moment of `q`.
+This module defines it and proves that it is fixed by the slope of `H(x, 0, t)` at `t = 0`:
 
 `⟨b⊥²⟩(x) = 4 ∂ₜ log H(x, 0, t) |_{t = 0}`.
 
@@ -44,15 +44,18 @@ of the slope formula comes from, independently of the convention.
 
 ## Main results
 
-* `hasDerivWithinAt_pi_sq_mul_impactParameterSecondMoment`: the `t`-slope of `H(x, 0, t)` at
-  `t = 0` is `π²` times the second moment. The hypotheses are the integrability of the profile,
-  of the transform and of its second moment, and continuity of the profile near `Δ⊥ = 0`.
-* `hasDerivWithinAt_log_meanSquareTransverseRadius_div_four` and
+* `integrable_impactParameterTransform_of_integrable_norm_sq_mul`: an integrable profile whose
+  transform has a finite second moment has an integrable transform.
+* `hasDerivWithinAt_gpd_zeroSkewness`, `derivWithin_gpd_zeroSkewness`: the `t`-slope of
+  `t ↦ H(x, 0, t)` at `t = 0` is `π²` times the second moment. The hypotheses are the
+  integrability of the profile and of the second moment of the transform, and continuity of the
+  profile near `Δ⊥ = 0`.
+* `hasDerivWithinAt_log_gpd_zeroSkewness` and
   `meanSquareTransverseRadius_eq_four_mul_derivWithin_log`: the radius is four times the
-  logarithmic `t`-slope at `t = 0`, when `H(x, 0, 0) ≠ 0`.
+  logarithmic `t`-slope of `t ↦ H(x, 0, t)` at `t = 0`, when `H(x, 0, 0) ≠ 0`.
 * `impactParameterSecondMoment_nonneg`, `meanSquareTransverseRadius_nonneg`: under the
-  positive-definiteness hypothesis that makes the transform a density, the radius is
-  non-negative, and so is the `t`-slope.
+  positive-definiteness hypothesis that makes the transform a density, the second moment and the
+  radius are non-negative.
 * `impactParameterSecondMoment_of_exp`, `meanSquareTransverseRadius_of_exp`: for the exponential
   profile `H(x, 0, t) = q e^{B t}` the second moment is `q B / π²` and the radius is `4 B`.
 
@@ -150,13 +153,8 @@ private lemma integral_sinc_sq_mul_eq {ρ : Transverse → ℝ} (hρ : Integrabl
   have h (j : Fin 2) : cos (2 * π * (u * b j)) =
       1 - 2 * (π * u * b j) ^ 2 * sinc (π * u * b j) ^ 2 := by
     -- `1 - cos (2 y) = 2 sin² y = 2 y² sinc² y`.
-    rcases eq_or_ne (π * u * b j) 0 with hy | hy
-    · rw [hy, show 2 * π * (u * b j) = 0 by linear_combination 2 * hy]
-      simp
-    · rw [sinc_of_ne_zero hy, show 2 * π * (u * b j) = 2 * (π * u * b j) by ring,
-        cos_two_mul_eq_one_sub]
-      have hb : b j ≠ 0 := right_ne_zero_of_mul hy
-      field_simp
+    rw [show 2 * π * (u * b j) = 2 * (π * u * b j) by ring, cos_two_mul_eq_one_sub, ← mul_sinc]
+    ring
   simp only [h]
   field_simp
   ring
@@ -191,24 +189,43 @@ private lemma tendsto_integral_sinc_sq_mul {ρ : Transverse → ℝ} (hρ : AESt
     have hle (j : Fin 2) : b j ^ 2 * sinc (π * u * b j) ^ 2 ≤ b j ^ 2 :=
       mul_le_of_le_one_right (sq_nonneg _) (sq_le_one_iff_abs_le_one _ |>.2 (abs_sinc_le_one _))
     have hnn (j : Fin 2) : 0 ≤ b j ^ 2 * sinc (π * u * b j) ^ 2 := by positivity
-    rw [norm_mul, norm_mul, norm_mul, norm_of_nonneg (by positivity : (0 : ℝ) ≤ π ^ 2),
-      norm_of_nonneg (add_nonneg (hnn 0) (hnn 1)), norm_of_nonneg (sq_nonneg ‖b‖),
-      EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two, mul_assoc]
+    simp only [norm_mul, norm_pow, norm_of_nonneg pi_pos.le,
+      norm_of_nonneg (add_nonneg (hnn 0) (hnn 1)), EuclideanSpace.real_norm_sq_eq,
+      Fin.sum_univ_two, norm_of_nonneg (add_nonneg (sq_nonneg (b 0)) (sq_nonneg (b 1))),
+      mul_assoc (π ^ 2)]
     gcongr
     exacts [hle 0, hle 1]
   · exact (hw.comp (by fun_prop : Continuous fun u : ℝ => (u, b))).continuousAt.mul
       continuousAt_const
 
-/-- **The `t`-slope is the second moment.** If the zero-skewness profile and its
-impact-parameter transform are integrable, the transform has a finite second moment, and the
-profile is continuous near `Δ⊥ = 0`, then `t ↦ H(x, 0, t)` has derivative
-`π² ∫ d²b ‖b‖² q(x, b)` at `t = 0` within the spacelike half-line `t ≤ 0`. -/
-theorem hasDerivWithinAt_pi_sq_mul_impactParameterSecondMoment
+/-- An integrable zero-skewness profile whose impact-parameter transform has a finite second
+moment has an integrable transform: the transform is continuous, hence integrable on the unit
+ball, and outside the ball it is dominated by its second moment. -/
+theorem integrable_impactParameterTransform_of_integrable_norm_sq_mul
     (hint : Integrable (zeroSkewnessProfile H i x))
-    (hFint : Integrable (impactParameterTransform H i x))
+    (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b) :
+    Integrable (impactParameterTransform H i x) := by
+  have hc := continuous_impactParameterTransform hint
+  rw [← integrableOn_univ, ← union_compl_self (Metric.closedBall (0 : Transverse) 1)]
+  refine (hc.continuousOn.integrableOn_compact (isCompact_closedBall _ _)).union
+    (Integrable.mono hmom.integrableOn hc.aestronglyMeasurable.restrict
+      (ae_restrict_of_forall_mem measurableSet_closedBall.compl fun b hb => ?_))
+  have hb : 1 ≤ ‖b‖ := by
+    simp only [mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le] at hb
+    exact hb.le
+  rw [norm_mul, norm_pow, norm_norm]
+  exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ hb)
+
+/-- **The `t`-slope is the second moment.** If the zero-skewness profile is integrable, its
+impact-parameter transform has a finite second moment, and the profile is continuous near
+`Δ⊥ = 0`, then `t ↦ H(x, 0, t)` has derivative `π² ∫ d²b ‖b‖² q(x, b)` at `t = 0` within the
+spacelike half-line `t ≤ 0`. -/
+theorem hasDerivWithinAt_gpd_zeroSkewness
+    (hint : Integrable (zeroSkewnessProfile H i x))
     (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b)
     (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) :
     HasDerivWithinAt (H i x 0) (π ^ 2 * impactParameterSecondMoment H i x) (Iic 0) 0 := by
+  have hFint := integrable_impactParameterTransform_of_integrable_norm_sq_mul hint hmom
   set ρ := impactParameterTransform H i x
   -- Along each coordinate axis, `H(x, 0, t)` is the cosine transform of `ρ` at `√(-t) eⱼ`.
   have hrep (j : Fin 2) : ∀ᶠ t in 𝓝[<] 0, H i x 0 t = ∫ b, cos (2 * π * (√(-t) * b j)) * ρ b := by
@@ -217,8 +234,7 @@ theorem hasDerivWithinAt_pi_sq_mul_impactParameterSecondMoment
       simpa using hc.continuousWithinAt.tendsto (s := Iio 0) (x := 0)
     filter_upwards [hΔ.eventually hcont, self_mem_nhdsWithin] with t ht ht0
     have hn : -‖√(-t) • EuclideanSpace.single j (1 : ℝ)‖ ^ 2 = t := by
-      rw [norm_smul, PiLp.norm_single, norm_one, mul_one, norm_of_nonneg (sqrt_nonneg _),
-        sq_sqrt (neg_nonneg.2 (le_of_lt ht0)), neg_neg]
+      simp [norm_smul, sq_sqrt (neg_nonneg.2 ht0.le)]
     have h := integral_cos_mul_impactParameterTransform hint hFint ht
     simp only [inner_smul_right, EuclideanSpace.inner_single_right, one_mul, hn] at h
     rw [← h]
@@ -239,42 +255,38 @@ theorem hasDerivWithinAt_pi_sq_mul_impactParameterSecondMoment
   ring
 
 /-- The `t`-slope of `H(x, 0, t)` at `t = 0`, as a `derivWithin` on the spacelike half-line,
-under the hypotheses of `hasDerivWithinAt_pi_sq_mul_impactParameterSecondMoment`. -/
-theorem derivWithin_eq_pi_sq_mul_impactParameterSecondMoment
+under the hypotheses of `hasDerivWithinAt_gpd_zeroSkewness`. -/
+theorem derivWithin_gpd_zeroSkewness
     (hint : Integrable (zeroSkewnessProfile H i x))
-    (hFint : Integrable (impactParameterTransform H i x))
     (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b)
     (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) :
     derivWithin (H i x 0) (Iic 0) 0 = π ^ 2 * impactParameterSecondMoment H i x :=
-  (hasDerivWithinAt_pi_sq_mul_impactParameterSecondMoment hint hFint hmom hcont).derivWithin
+  (hasDerivWithinAt_gpd_zeroSkewness hint hmom hcont).derivWithin
     (uniqueDiffWithinAt_Iic 0)
 
 /-- **The radius is four times the logarithmic slope.** Under the hypotheses of
-`hasDerivWithinAt_pi_sq_mul_impactParameterSecondMoment` and `H(x, 0, 0) ≠ 0`, the function
+`hasDerivWithinAt_gpd_zeroSkewness` and `H(x, 0, 0) ≠ 0`, the function
 `t ↦ log H(x, 0, t)` has derivative `⟨b⊥²⟩(x) / 4` at `t = 0` within `t ≤ 0`. -/
-theorem hasDerivWithinAt_log_meanSquareTransverseRadius_div_four
+theorem hasDerivWithinAt_log_gpd_zeroSkewness
     (hint : Integrable (zeroSkewnessProfile H i x))
-    (hFint : Integrable (impactParameterTransform H i x))
     (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b)
     (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) (h0 : H i x 0 0 ≠ 0) :
     HasDerivWithinAt (fun t => log (H i x 0 t)) (meanSquareTransverseRadius H i x / 4)
       (Iic 0) 0 := by
-  convert (hasDerivWithinAt_pi_sq_mul_impactParameterSecondMoment hint hFint hmom hcont).log h0
-    using 1
-  rw [meanSquareTransverseRadius_def,
-    integral_impactParameterTransform hint hFint hcont.self_of_nhds]
+  convert (hasDerivWithinAt_gpd_zeroSkewness hint hmom hcont).log h0 using 1
+  rw [meanSquareTransverseRadius_def, integral_impactParameterTransform hint
+    (integrable_impactParameterTransform_of_integrable_norm_sq_mul hint hmom) hcont.self_of_nhds]
   ring
 
 /-- **The radius is four times the logarithmic slope**, as a `derivWithin`:
 `⟨b⊥²⟩(x) = 4 ∂ₜ log H(x, 0, t) |_{t = 0}`, the derivative taken within `t ≤ 0`. -/
 theorem meanSquareTransverseRadius_eq_four_mul_derivWithin_log
     (hint : Integrable (zeroSkewnessProfile H i x))
-    (hFint : Integrable (impactParameterTransform H i x))
     (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b)
     (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) (h0 : H i x 0 0 ≠ 0) :
     meanSquareTransverseRadius H i x = 4 * derivWithin (fun t => log (H i x 0 t)) (Iic 0) 0 := by
-  rw [(hasDerivWithinAt_log_meanSquareTransverseRadius_div_four hint hFint hmom hcont
-    h0).derivWithin (uniqueDiffWithinAt_Iic 0)]
+  rw [(hasDerivWithinAt_log_gpd_zeroSkewness hint hmom hcont h0).derivWithin
+    (uniqueDiffWithinAt_Iic 0)]
   ring
 
 /-! ### The exponential `t`-profile -/
@@ -302,8 +314,7 @@ of the impact-parameter transform is `q B / π²`. -/
 theorem impactParameterSecondMoment_of_exp (hB : 0 < B)
     (hH : ∀ t ≤ 0, H i x 0 t = q * exp (B * t)) :
     impactParameterSecondMoment H i x = q * B / π ^ 2 := by
-  have h₁ := hasDerivWithinAt_pi_sq_mul_impactParameterSecondMoment
-    (integrable_zeroSkewnessProfile_of_exp hB hH) (integrable_impactParameterTransform_of_exp hB hH)
+  have h₁ := hasDerivWithinAt_gpd_zeroSkewness (integrable_zeroSkewnessProfile_of_exp hB hH)
     (integrable_norm_sq_mul_impactParameterTransform_of_exp hB hH)
     (Eventually.of_forall fun _ => (continuous_zeroSkewnessProfile_of_exp hH).continuousAt)
   have h₂ : HasDerivWithinAt (H i x 0) (q * B) (Iic 0) 0 := by
