@@ -24,6 +24,8 @@ that a Hermitian form contracted symmetrically with `i` in one slot has no real 
   with `C`, then `β * C * (M * M)` is Hermitian.
 - `Matrix.IsHermitian.re_sum_sum_mul_star_dotProduct_mulVec_smul_eq_zero`: for a Hermitian `H`
   and a real symmetric `c`, `Re (Σ_{ρμ} c_{ρμ} v_ρ† H (i v_μ)) = 0`.
+- `EpsilonEridani.re_star_dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg`:
+  the diagonal values of a skew-Hermitian form have zero real part.
 -/
 
 public section
@@ -75,3 +77,17 @@ theorem IsHermitian.re_sum_sum_mul_star_dotProduct_mulVec_smul_eq_zero {n : Type
 end Complex
 
 end Matrix
+
+namespace EpsilonEridani
+
+open Matrix RCLike
+
+/-- The diagonal of a skew-Hermitian form has zero real part. -/
+theorem re_star_dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg {m 𝕜 : Type*}
+    [Fintype m] [RCLike 𝕜] {H : Matrix m m 𝕜} (hH : Hᴴ = -H) (v : m → 𝕜) :
+    re (star v ⬝ᵥ H *ᵥ v) = 0 := by
+  have h := congrArg re (star_dotProduct v (H *ᵥ v))
+  simp [RCLike.star_def, star_mulVec, hH, neg_mulVec, dotProduct_neg, ← dotProduct_mulVec] at h
+  linarith
+
+end EpsilonEridani

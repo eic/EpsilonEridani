@@ -34,6 +34,8 @@ abstract: any representation of the Clifford algebra of `g`, in any spacetime di
 * `gammaUp_mul_add_mul_gammaUp_of_clifford`: `{γ^ρ, γ_ν} = 2 δ^ρ_ν`.
 * `gammaUp_mul_gammaUp_add`: `{γ^ρ, γ^μ} = 2 g^{ρμ}`, for a symmetric metric.
 * `gammaDown_mul_gammaUp_mul_gammaUp_sub`: `[γ_ν, γ^ρ γ^μ] = 2 δ^ρ_ν γ^μ - 2 δ^μ_ν γ^ρ`.
+* `gammaUp_mul_commutator_sub_commutator_mul_gammaUp`: `[γ^ρ, [γ_μ, γ_ν]]`
+  gives `4 δ^ρ_μ γ_ν - 4 δ^ρ_ν γ_μ`.
 * `sum_sum_gammaDown_mul_gammaUp_mul_gammaUp`: contracted with an antisymmetric family
   `X_{ρμ}`, `γ_ν γ^ρ γ^μ` is its part symmetrised with `γ^ρ γ^μ γ_ν` minus `2 γ^ρ X_{ρν}`.
 
@@ -132,6 +134,25 @@ theorem gammaDown_mul_gammaUp_mul_gammaUp_sub {g : Matrix n n ℝ} (hdet : IsUni
   simp only [sub_mul, smul_mul_assoc, Matrix.one_mul, Matrix.mul_assoc, h μ, mul_sub,
     mul_smul_comm, Matrix.mul_one]
   abel
+
+/-- The commutator of a raised gamma matrix with the commutator of two lowered gamma matrices:
+`[γ^ρ, [γ_μ, γ_ν]] = 4 δ^ρ_μ γ_ν - 4 δ^ρ_ν γ_μ`. -/
+theorem gammaUp_mul_commutator_sub_commutator_mul_gammaUp {g : Matrix n n ℝ}
+    (hdet : IsUnit g.det)
+    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1) (ρ μ ν : n) :
+    gammaUp g γ ρ * (γ μ * γ ν - γ ν * γ μ) -
+      (γ μ * γ ν - γ ν * γ μ) * gammaUp g γ ρ =
+        (4 * (1 : Matrix n n ℝ) ρ μ : ℂ) • γ ν -
+          (4 * (1 : Matrix n n ℝ) ρ ν : ℂ) • γ μ := by
+  calc
+    _ = (gammaUp g γ ρ * γ μ + γ μ * gammaUp g γ ρ) * γ ν -
+        γ μ * (gammaUp g γ ρ * γ ν + γ ν * gammaUp g γ ρ) -
+        (gammaUp g γ ρ * γ ν + γ ν * gammaUp g γ ρ) * γ μ +
+        γ ν * (gammaUp g γ ρ * γ μ + γ μ * gammaUp g γ ρ) := by noncomm_ring
+    _ = _ := by
+      simp only [gammaUp_mul_add_mul_gammaUp_of_clifford hdet hcliff, smul_mul_assoc,
+        mul_smul_comm, one_mul, mul_one]
+      module
 
 /-- Contracted with an antisymmetric `X_{ρμ}`, `γ_ν γ^ρ γ^μ` splits into its part symmetrised
 with `γ^ρ γ^μ γ_ν` and the commutator term `-2 γ^ρ X_{ρν}`. -/
