@@ -20,10 +20,11 @@ centre of gravity of the multiplet unchanged, in two forms.
 
 * **Operator form.** `L · S` is traceless on `V ⊗ W` (`trace_dot`). The reason is that each
   Cartesian component of an angular momentum is a commutator, `i Jz = [Jx, Jy]` and cyclically,
-  so it is traceless (`trace_Jx`, `trace_Jy`, `trace_Jz`), and each term `Jᵢ ⊗ Jᵢ` of `L · S` is
-  itself a commutator on `V ⊗ W`. The argument needs no finiteness hypothesis; the statements
-  have content for finite-dimensional `V` and `W`, `LinearMap.trace` being zero by convention
-  otherwise.
+  so it is traceless (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_Jx`, `trace_Jy`,
+  `trace_Jz` in `EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions`), and each term
+  `Jᵢ ⊗ Jᵢ` of `L · S` is itself a commutator on `V ⊗ W`. The argument needs no finiteness
+  hypothesis; the statements have content for finite-dimensional `V` and `W`, `LinearMap.trace`
+  being zero by convention otherwise.
 * **Level form.** The eigenvalues of `L · S` on the levels `J = l + s, l + s - 1, …, |l - s|`,
   weighted by the multiplicities `2J + 1`, sum to zero:
   `∑_J (2J + 1) (J(J + 1) - l(l + 1) - s(s + 1)) / 2 = 0` (`sum_mul_spinOrbitValue_eq_zero`).
@@ -37,8 +38,6 @@ forms are proved independently.
 
 ## Main results
 
-* `PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_Jx`, `trace_Jy`, `trace_Jz`: the
-  Cartesian components of an angular momentum are traceless.
 * `PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_dot`: `tr (L · S) = 0`.
 * `PhyslibAlpha.Sl2.spinOrbitValue_comm`: the spin-orbit eigenvalue is symmetric in `l` and `s`.
 * `PhyslibAlpha.Sl2.sum_mul_spinOrbitValue_eq_zero`:
@@ -55,7 +54,7 @@ forms are proved independently.
   (1979) 167 (spin-dependent splittings of the quarkonium levels).
 -/
 
-@[expose] public section
+public section
 
 namespace PhyslibAlpha.Sl2
 
@@ -66,27 +65,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace AngularMomentumRepresentation
 
 variable {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-
-/-- The `z`-component of an angular momentum is traceless, being `-i [Jx, Jy]`. -/
-@[simp]
-theorem trace_Jz (ρ : AngularMomentumRepresentation V) : LinearMap.trace ℂ V ρ.Jz = 0 := by
-  have h := LinearMap.trace_lie ρ.Jx ρ.Jy
-  rw [ρ.comm_xy, map_smul, smul_eq_mul] at h
-  exact (mul_eq_zero.mp h).resolve_left Complex.I_ne_zero
-
-/-- The `x`-component of an angular momentum is traceless, being `-i [Jy, Jz]`. -/
-@[simp]
-theorem trace_Jx (ρ : AngularMomentumRepresentation V) : LinearMap.trace ℂ V ρ.Jx = 0 := by
-  have h := LinearMap.trace_lie ρ.Jy ρ.Jz
-  rw [ρ.comm_yz, map_smul, smul_eq_mul] at h
-  exact (mul_eq_zero.mp h).resolve_left Complex.I_ne_zero
-
-/-- The `y`-component of an angular momentum is traceless, being `-i [Jz, Jx]`. -/
-@[simp]
-theorem trace_Jy (ρ : AngularMomentumRepresentation V) : LinearMap.trace ℂ V ρ.Jy = 0 := by
-  have h := LinearMap.trace_lie ρ.Jz ρ.Jx
-  rw [ρ.comm_zx, map_smul, smul_eq_mul] at h
-  exact (mul_eq_zero.mp h).resolve_left Complex.I_ne_zero
 
 /-- **The spin-orbit operator is traceless**: `tr (L · S) = 0` on `V ⊗ W`. Each term
 `Jᵢ ⊗ Jᵢ` of `L · S` is `-i` times `[Jⱼ, Jₖ] ⊗ Jᵢ` for the cyclic successors `j`, `k` of `i`,

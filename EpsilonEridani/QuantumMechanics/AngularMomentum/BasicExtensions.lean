@@ -37,6 +37,8 @@ The commutation relation is stated for the commutator bracket of `LieRing.ofAsso
   `Jalong_single_two`: `J · eₓ = Jx`, `J · e_y = Jy`, `J · e_z = Jz`.
 * `PhyslibAlpha.Sl2.AngularMomentumRepresentation.lie_Jalong_Jalong`:
   `[J · a, J · b] = i J · (a × b)`.
+* `PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_Jx`, `trace_Jy`, `trace_Jz`: each
+  Cartesian component of an angular momentum is traceless, being a multiple of a commutator.
 -/
 
 public section
@@ -123,6 +125,27 @@ theorem lie_Jalong_Jalong (ρ : AngularMomentumRepresentation V) (a b : Fin 3 �
   simp only [cross_apply, Fin.isValue, cons_val_zero, cons_val_one, cons_val, Complex.ofReal_sub,
     Complex.ofReal_mul]
   module
+
+/-- The `z`-component of an angular momentum is traceless, being `-i [Jx, Jy]`. -/
+@[simp]
+theorem trace_Jz (ρ : AngularMomentumRepresentation V) : LinearMap.trace ℂ V ρ.Jz = 0 := by
+  have h := LinearMap.trace_lie ρ.Jx ρ.Jy
+  rw [ρ.comm_xy, map_smul, smul_eq_mul] at h
+  exact (mul_eq_zero.mp h).resolve_left Complex.I_ne_zero
+
+/-- The `x`-component of an angular momentum is traceless, being `-i [Jy, Jz]`. -/
+@[simp]
+theorem trace_Jx (ρ : AngularMomentumRepresentation V) : LinearMap.trace ℂ V ρ.Jx = 0 := by
+  have h := LinearMap.trace_lie ρ.Jy ρ.Jz
+  rw [ρ.comm_yz, map_smul, smul_eq_mul] at h
+  exact (mul_eq_zero.mp h).resolve_left Complex.I_ne_zero
+
+/-- The `y`-component of an angular momentum is traceless, being `-i [Jz, Jx]`. -/
+@[simp]
+theorem trace_Jy (ρ : AngularMomentumRepresentation V) : LinearMap.trace ℂ V ρ.Jy = 0 := by
+  have h := LinearMap.trace_lie ρ.Jz ρ.Jx
+  rw [ρ.comm_zx, map_smul, smul_eq_mul] at h
+  exact (mul_eq_zero.mp h).resolve_left Complex.I_ne_zero
 
 end Lie
 
