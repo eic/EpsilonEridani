@@ -117,6 +117,10 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.plus_pos_of_sq_le_two_mul_plus_mul_minus`,
   `LightConeBasis.minus_pos_of_sq_le_two_mul_plus_mul_minus`: over an ordered ring, if
   `m² ≤ 2 v⁺ v⁻` with `m ≠ 0`, one positive light-cone component forces the other positive.
+* `LightConeBasis.plus_neg_of_transverseProj_eq_zero`,
+  `LightConeBasis.minus_neg_of_transverseProj_eq_zero`: over an ordered ring, for a reflexive
+  form, a vector with no transverse part and negative square has light-cone components of
+  opposite signs.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
 * `LightConeBasis.transverseEps_transverseProj_left`,
   `LightConeBasis.transverseEps_transverseProj_right`: the transverse antisymmetric tensor only
@@ -704,6 +708,21 @@ the mirror of `plus_pos_of_sq_le_two_mul_plus_mul_minus`. -/
 theorem minus_pos_of_sq_le_two_mul_plus_mul_minus {m : R} (hm : m ≠ 0) {v : V}
     (h : m ^ 2 ≤ 2 * L.plus v * L.minus v) (hv : 0 < L.plus v) : 0 < L.minus v :=
   pos_of_mul_pos_right ((sq_pos_iff.2 hm).trans_le h) (mul_nonneg zero_le_two hv.le)
+
+/-- For a reflexive form, a vector with no transverse part, negative square `v · v < 0` and
+positive minus component has negative plus component, since then `v · v = 2 v⁺ v⁻`. -/
+theorem plus_neg_of_transverseProj_eq_zero (hB : B.IsRefl) {v : V}
+    (hT : L.transverseProj v = 0) (hv : B v v < 0) (hm : 0 < L.minus v) : L.plus v < 0 := by
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, hT, map_zero, add_zero] at hv
+  nlinarith
+
+/-- For a reflexive form, a vector with no transverse part, negative square `v · v < 0` and
+positive plus component has negative minus component; the mirror of
+`plus_neg_of_transverseProj_eq_zero`. -/
+theorem minus_neg_of_transverseProj_eq_zero (hB : B.IsRefl) {v : V}
+    (hT : L.transverseProj v = 0) (hv : B v v < 0) (hp : 0 < L.plus v) : L.minus v < 0 := by
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, hT, map_zero, add_zero] at hv
+  nlinarith
 
 end Ordered
 
