@@ -16,7 +16,7 @@ The generalized transverse-momentum-dependent parton distributions (GTMDs) of a 
 amplitudes of the off-forward quark correlator that is integrated over neither the light-cone
 nor the transverse separation of the two quark fields,
 
-`W^[Γ](x, k_T) = (1/2) ∫ dz⁻ d²z_T / (2π)³ e^{i k·z} ⟨p'| ψ̄(-z/2) Γ 𝒲[-z/2, z/2] ψ(z/2) |p⟩`
+`W^[Γ](x, k_T) = (1/2) ∫ dz⁻ d²z_T / (2π)³ e^{i k·z} ⟨p'| ψ‾(-z/2) Γ 𝒲[-z/2, z/2] ψ(z/2) |p⟩`
 
 at `z⁺ = 0`, with `k⁺ = x P⁺` for the average hadron momentum `P = (p + p') / 2`. Because the
 fields are transversely separated, the gauge link `𝒲` between them is not determined by its
@@ -91,7 +91,7 @@ variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
 
 /-! ### The bilocal with a link path -/
 
-/-- The flavour-`f` quark bilocal `⟨v| ψ̄(a) Γ 𝒲 ψ(b) |u⟩` between bra `v` and ket `u`, with the
+/-- The flavour-`f` quark bilocal `⟨v| ψ‾(a) Γ 𝒲 ψ(b) |u⟩` between bra `v` and ket `u`, with the
 gauge link `𝒲` from `b` back to `a` along the link path `L`, whose staple legs run along `n` and
 are cut off at light-cone distance `Λ`. The spin endomorphism `A` represents `γ⁰Γ`. -/
 def quarkLinkBilocal (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) : ℂ :=
@@ -244,7 +244,7 @@ theorem quarkLightFrontProfile_mk_zero {M : ℝ} (hp : ⟪p, p⟫ₘ = M ^ 2) (h
 
 /-- **The unintegrated off-forward quark correlator** along the link path `L`, at momentum
 fraction `x` and transverse parton momentum `k_T`:
-`(1/(16π³)) ∫ dz⁻ d²z_T e^{i (x P⁺ z⁻ - k_T·z_T)} ⟨p'| ψ̄(-z/2) Γ 𝒲_L ψ(z/2) |p⟩`, with
+`(1/(16π³)) ∫ dz⁻ d²z_T e^{i (x P⁺ z⁻ - k_T·z_T)} ⟨p'| ψ‾(-z/2) Γ 𝒲_L ψ(z/2) |p⟩`, with
 `P⁺ = ((p + p')/2)⁺`. This is the correlator `(1/2) ∫ dz⁻ d²z_T / (2π)³ e^{i k·z} ⋯` of
 Meissner, Metz and Schlegel when the profile is integrable; otherwise the Bochner integral is
 zero. -/
