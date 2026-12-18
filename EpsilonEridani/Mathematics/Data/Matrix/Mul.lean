@@ -13,19 +13,18 @@ public import Mathlib.Data.Matrix.Mul
 If the off-diagonal entries of row `i` of a square matrix `A` vanish, then row `i` of every power
 `A ^ k` is `A i i ^ k` on the diagonal and zero elsewhere
 (`Matrix.pow_apply_of_row_apply_eq_zero_of_ne`). This is the algebraic input to the entrywise
-computation of the matrix exponential of such a matrix. We also express weighted sums of
-dot products by summing first over the two other indices.
+computation of the matrix exponential of such a matrix. The lemma `Matrix.sum_sum_mul_dotProduct`
+expresses weighted sums of dot products by summing first over the dot-product index.
 -/
 
 public section
 
 namespace Matrix
 
-variable {m R : Type*} [Fintype m] [DecidableEq m] [Semiring R]
-
 /-- If the off-diagonal entries of row `i` of `A` vanish, row `i` of `A ^ k` is `A i i ^ k` on
 the diagonal and zero elsewhere. -/
-theorem pow_apply_of_row_apply_eq_zero_of_ne {A : Matrix m m R} {i : m}
+theorem pow_apply_of_row_apply_eq_zero_of_ne {m R : Type*} [Fintype m] [DecidableEq m]
+    [Semiring R] {A : Matrix m m R} {i : m}
     (h : ∀ j, j ≠ i → A i j = 0) (k : ℕ) (j : m) :
     (A ^ k) i j = if i = j then A i i ^ k else 0 := by
   induction k with
@@ -38,10 +37,6 @@ theorem pow_apply_of_row_apply_eq_zero_of_ne {A : Matrix m m R} {i : m}
       Matrix.mul_apply.trans (Finset.sum_eq_single_of_mem i (Finset.mem_univ i) hrow)
     rw [pow_succ' A k, hmul, ih, mul_ite, mul_zero, pow_succ' (A i i) k]
 
-end Matrix
-
-namespace EpsilonEridani
-
 /-- A weighted double sum of dot products can be expanded with the dot-product index as the
 outer summation index. -/
 theorem sum_sum_mul_dotProduct {m n ι R : Type*} [Fintype m] [Fintype n] [Fintype ι]
@@ -53,4 +48,4 @@ theorem sum_sum_mul_dotProduct {m n ι R : Type*} [Fintype m] [Fintype n] [Finty
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_comm
 
-end EpsilonEridani
+end Matrix

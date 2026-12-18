@@ -154,7 +154,7 @@ theorem gluonPart_eq_gluonCanonicalPart_self (g : Matrix n n ℝ) (hg : g.IsSymm
   simp only [Matrix.mul_apply, transpose_apply, Finset.sum_mul, h, neg_mul, Finset.sum_neg_distrib,
     neg_neg, hs]
   congr 1
-  rw [sum_sum_mul_dotProduct (fun _ κ a => F a κ μ) (fun ρ _ a => F a ν ρ) g⁻¹]
+  rw [Matrix.sum_sum_mul_dotProduct (fun _ κ a => F a κ μ) (fun ρ _ a => F a ν ρ) g⁻¹]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun ρ _ =>
     Finset.sum_congr rfl fun κ _ => ?_
   ring
@@ -204,7 +204,7 @@ theorem gluonPart_eq_gluonCanonicalPart_add_divergence_add_current
       rw [← hJ a, tensorDivergence_apply]
       simp only [Matrix.mul_apply]
     simpa only [dotProduct, hJ', Finset.sum_mul] using
-      (sum_sum_mul_dotProduct (fun ρ κ a => DF ρ a κ μ) (fun _ _ => A x ν) g⁻¹).symm
+      (Matrix.sum_sum_mul_dotProduct (fun ρ κ a => DF ρ a κ μ) (fun _ _ => A x ν) g⁻¹).symm
   have hsum :
       (∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => F x a κ μ) ⬝ᵥ fun a => F x a ν ρ)) =
         (∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => F x a κ μ) ⬝ᵥ dA ν ρ)) +
