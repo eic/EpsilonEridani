@@ -32,8 +32,8 @@ form a family `DDψ : n → n → m → ℂ` with `DDψ ρ μ = D_ρ D_μ ψ`.
 
 * `diracOpApply_eq_smul_sum_gammaUp`: the Dirac operator is `i γ^μ D_μ ψ` with the raised gamma
   matrices `gammaUp`.
-* `sum_gammaUp_mulVec_eq_of_diracEq`, `sum_sum_smul_mulVec_eq_of_diracEq`: the Dirac equation
-  `i γ^μ D_μ ψ = M ψ` solved for `γ^μ D_μ ψ = -i M ψ`.
+* `sum_gammaUp_mulVec_eq_of_diracEq`: the Dirac equation `i γ^μ D_μ ψ = M ψ` solved for
+  `γ^μ D_μ ψ = -i M ψ`.
 * `sum_sum_smul_eq_of_diracEq`: on solutions of the Dirac equation whose covariant derivatives
   obey `i γ^μ D_ρ D_μ ψ = M D_ρ ψ`, with `M` commuting with the gamma matrices and a symmetric
   invertible metric, `D^μ D_μ ψ = -M² ψ - (1/2) γ^ρ γ^μ [D_ρ, D_μ] ψ`.
@@ -75,12 +75,6 @@ lemma sum_gammaUp_mulVec_eq_of_diracEq {g : Matrix n n ℝ} {M : Matrix m m ℂ}
     ∑ ρ, gammaUp g γ ρ *ᵥ Dψ ρ = -I • M *ᵥ ψ := by
   rw [← h, diracOpApply_eq_smul_sum_gammaUp, smul_smul]
   simp
-
-/-- The Dirac equation `i γ^ρ D_ρ ψ = M ψ` solved for `γ^ρ D_ρ ψ`. -/
-lemma sum_sum_smul_mulVec_eq_of_diracEq {g : Matrix n n ℝ} {M : Matrix m m ℂ}
-    {ψ : m → ℂ} {Dψ : n → m → ℂ} (h : diracOpApply g γ Dψ = M *ᵥ ψ) :
-    ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • γ μ *ᵥ Dψ ρ = -I • M *ᵥ ψ := by
-  rw [← sum_gammaUp_mulVec, sum_gammaUp_mulVec_eq_of_diracEq h]
 
 variable [DecidableEq m]
 

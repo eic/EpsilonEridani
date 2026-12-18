@@ -518,7 +518,7 @@ private lemma tensorDivergence_quarkKinetic_add_quarkKinetic_apply
     fun φ χ μ ν => quarkKinetic_apply_of_isHermitian (β := β) (γ := γ) φ χ μ ν (hβγ μ),
     mul_add, Finset.sum_add_distrib, ← re_ofReal_mul, ← re_sum]
   rw [← add_re, sum_sum_dotProduct, sum_sum_star_dotProduct hβγ,
-    sum_sum_smul_mulVec_eq_of_diracEq hdirac]
+    ← sum_gammaUp_mulVec g γ Dψ, sum_gammaUp_mulVec_eq_of_diracEq hdirac]
   -- split off the derivative of the Dirac equation from the commutator `[D_ρ, D_ν]`
   have e1 : ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • γ μ *ᵥ (I • (DDψ ρ ν - DDψ ν ρ)) =
       ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • γ μ *ᵥ (I • DDψ ρ ν) -
@@ -530,8 +530,9 @@ private lemma tensorDivergence_quarkKinetic_add_quarkKinetic_apply
     rw [mulVec_smul, mulVec_mulVec, star_smul, star_mulVec, hM.eq, smul_dotProduct,
       dotProduct_smul, ← dotProduct_mulVec]
     simp [smul_eq_mul, ← mul_assoc]
-  rw [e1, sum_sum_smul_mulVec_eq_of_diracEq (hdirac' ν), e2, mulVec_sub, dotProduct_sub,
-    smul_smul, mul_neg, I_mul_I, neg_neg, one_smul, mulVec_mulVec, neg_add_eq_sub]
+  rw [e1, ← sum_gammaUp_mulVec g γ (DDψ ν), sum_gammaUp_mulVec_eq_of_diracEq (hdirac' ν), e2,
+    mulVec_sub, dotProduct_sub, smul_smul, mul_neg, I_mul_I, neg_neg, one_smul, mulVec_mulVec,
+    neg_add_eq_sub]
 
 variable [DecidableEq m]
 
@@ -570,23 +571,6 @@ private lemma isHermitian_mul_sum_sum (hβ : β.IsHermitian) (hββ : β * β = 
   simp only [Finset.mul_sum, conjTranspose_sum, hterm]
   exact Finset.sum_comm
 
-omit [DecidableEq m] in
-/-- The contraction `g^{ρμ} (D_ρ ψ)‾ γ_ν i D_μ ψ` of the covariant derivatives with themselves is
-`i` times a real number, so it has no real part. -/
-private lemma re_sum_sum_mul_star_dotProduct_mulVec_smul_eq_zero {g : Matrix n n ℝ}
-    (hg : g.IsSymm) {ν : n} (hβγ : (β * γ ν).IsHermitian) (Dψ : n → m → ℂ) :
-    (∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) * (star (Dψ ρ) ⬝ᵥ (β * γ ν) *ᵥ (I • Dψ μ))).re = 0 := by
-  set w := ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) * (star (Dψ ρ) ⬝ᵥ (β * γ ν) *ᵥ Dψ μ) with hw_def
-  have hw : conj w = w := by
-    simp only [hw_def, map_sum, map_mul, conj_ofReal, ← RCLike.star_def,
-      hβγ.star_dotProduct_mulVec_comm]
-    rw [Finset.sum_comm]
-    simp only [hg.inv.apply]
-  have : ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) * (star (Dψ ρ) ⬝ᵥ (β * γ ν) *ᵥ (I • Dψ μ)) = I * w := by
-    simp only [hw_def, mulVec_smul, dotProduct_smul, smul_eq_mul, Finset.mul_sum, mul_left_comm]
-  rw [this, mul_re, I_re, I_im, conj_eq_iff_im.mp hw]
-  simp
-
 /-- The divergence `∂^ρ K_{νρ}` of the kinetic tensor along its second index, pointwise, on
 solutions of the Dirac equation and its covariant derivative, with `[D_ρ, D_μ] ψ = X_{ρμ} ψ`: it
 is `Re (ψ‾ γ^ρ i X_{ρν} ψ)`, the same force density as the divergence along the first index. It
@@ -607,7 +591,7 @@ private lemma tensorDivergence_transpose_quarkKinetic_add_quarkKinetic_apply {g 
     fun φ χ μ => quarkKinetic_apply_of_isHermitian (β := β) (γ := γ) φ χ ν μ (hβγ ν),
     mul_add, Finset.sum_add_distrib, ← re_ofReal_mul, ← re_sum]
   -- the first term is `i` times a real number
-  have hA := re_sum_sum_mul_star_dotProduct_mulVec_smul_eq_zero hg (hβγ ν) Dψ
+  have hA := (hβγ ν).re_sum_sum_mul_star_dotProduct_mulVec_smul_eq_zero hg.inv Dψ
   -- the second term is the covariant d'Alembertian `D^μ D_μ ψ`
   have hB : ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) * (star ψ ⬝ᵥ (β * γ ν) *ᵥ (I • DDψ ρ μ)) =
       star ψ ⬝ᵥ (β * γ ν) *ᵥ (I • ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • DDψ ρ μ) := by
