@@ -34,8 +34,8 @@ because both lines are unitary. Hence:
   `1 - S U x y = ‖L r‖² / (2 N_c) + o(‖r‖²)`.
 
 The exponent doubles because the amplitude is quadratic in the difference of the two lines. The
-estimates hold configuration by configuration, before any averaging, with constants that depend
-on the configuration only through its Hölder constant.
+estimates hold configuration by configuration, before any averaging. In the Hölder bound the
+constant depends on the configuration only through its Hölder constant `C`.
 
 Hölder continuity and the derivative of a configuration are taken with respect to the Frobenius
 norm on matrices, through `open scoped Matrix.Norms.Frobenius`; on `N_c × N_c` matrices every other
@@ -52,8 +52,8 @@ behaviour in the dipole size.
   `1 - S U x y ≤ C² ‖x - y‖^(2α) / (2 N_c)`.
 - `SmallX.isBigO_one_sub_dipoleS_of_holderOnWith`: the amplitude is `O(‖y - x‖^(2α))` as `y → x`
   when the configuration is `α`-Hölder near `x`.
-- `SmallX.isLittleO_one_sub_dipoleS_sub_norm_sq`: for a configuration differentiable at `x`
-  with derivative `L`, `1 - S U x y - ‖L (y - x)‖² / (2 N_c) = o(‖y - x‖²)`.
+- `SmallX.isLittleO_one_sub_dipoleS_sub_norm_sq_div_of_hasFDerivAt`: for a configuration
+  differentiable at `x` with derivative `L`, `1 - S U x y - ‖L (y - x)‖² / (2 N_c) = o(‖y - x‖²)`.
 -/
 
 public section
@@ -89,9 +89,13 @@ theorem one_sub_dipoleS_le_of_holderOnWith [NeZero Nc] {U : WilsonConfiguration 
     1 - dipoleS U x y ≤ C ^ 2 * dist x y ^ (2 * (α : ℝ)) / (2 * Nc) := by
   have hdist := hU.dist_le hx hy
   rw [Subtype.dist_eq, dist_eq_norm] at hdist
-  rw [one_sub_dipoleS_eq_norm_sub_sq_div, mul_comm 2 (α : ℝ), Real.rpow_mul dist_nonneg,
-    Real.rpow_two, ← mul_pow]
-  gcongr
+  calc 1 - dipoleS U x y = ‖(U x : Matrix (Fin Nc) (Fin Nc) ℂ) - U y‖ ^ 2 / (2 * Nc) :=
+        one_sub_dipoleS_eq_norm_sub_sq_div U x y
+    _ ≤ (C * dist x y ^ (α : ℝ)) ^ 2 / (2 * Nc) := by gcongr
+    _ = C ^ 2 * dist x y ^ (2 * (α : ℝ)) / (2 * Nc) := by
+        rw [mul_pow, ← Real.rpow_mul_natCast dist_nonneg]
+        push_cast
+        ring_nf
 
 /-- **Hölder colour transparency**, asymptotic form: if a configuration is Hölder continuous of
 exponent `α` on a neighbourhood of `x`, in the Frobenius norm, then the unaveraged dipole
@@ -102,15 +106,15 @@ theorem isBigO_one_sub_dipoleS_of_holderOnWith [NeZero Nc] {U : WilsonConfigurat
     (fun y => 1 - dipoleS U x y) =O[𝓝 x] fun y => ‖y - x‖ ^ (2 * (α : ℝ)) := by
   refine IsBigO.of_bound (C ^ 2 / (2 * Nc)) ?_
   filter_upwards [hs] with y hy
-  rw [Real.norm_of_nonneg (one_sub_dipoleS_mem_Icc U x y).1,
-    Real.norm_of_nonneg (by positivity), ← dist_eq_norm, dist_comm, div_mul_eq_mul_div]
-  exact one_sub_dipoleS_le_of_holderOnWith hU (mem_of_mem_nhds hs) hy
+  simpa [abs_of_nonneg (one_sub_dipoleS_mem_Icc U x y).1, Real.abs_rpow_of_nonneg (norm_nonneg _),
+    dist_eq_norm', div_mul_eq_mul_div] using
+    one_sub_dipoleS_le_of_holderOnWith hU (mem_of_mem_nhds hs) hy
 
 /-- **Colour transparency of a smooth configuration.** If a configuration is differentiable at
 `x`, with derivative `L` in the Frobenius norm, then the unaveraged dipole amplitude is quadratic
 in the dipole size `r = y - x` to leading order: `1 - S U x y = ‖L r‖² / (2 N_c) + o(‖r‖²)`. -/
-theorem isLittleO_one_sub_dipoleS_sub_norm_sq [NeZero Nc] {U : WilsonConfiguration Nc}
-    {x : EuclideanSpace ℝ (Fin 2)}
+theorem isLittleO_one_sub_dipoleS_sub_norm_sq_div_of_hasFDerivAt [NeZero Nc]
+    {U : WilsonConfiguration Nc} {x : EuclideanSpace ℝ (Fin 2)}
     {L : EuclideanSpace ℝ (Fin 2) →L[ℝ] Matrix (Fin Nc) (Fin Nc) ℂ}
     (hU : HasFDerivAt (fun z => (U z : Matrix (Fin Nc) (Fin Nc) ℂ)) L x) :
     (fun y => 1 - dipoleS U x y - ‖L (y - x)‖ ^ 2 / (2 * Nc)) =o[𝓝 x]
@@ -131,7 +135,8 @@ theorem isLittleO_one_sub_dipoleS_sub_norm_sq [NeZero Nc] {U : WilsonConfigurati
       (2 * Nc : ℝ)⁻¹ * ((‖a y‖ - ‖b y‖) * (‖a y‖ + ‖b y‖)) := by
     rw [one_sub_dipoleS_eq_norm_sub_sq_div, norm_sub_rev]
     ring
-  rw [hsq, norm_mul, Real.norm_of_nonneg (by positivity), norm_mul, norm_mul, norm_norm]
+  rw [hsq]
+  simp only [norm_mul, norm_norm, norm_inv, Real.norm_ofNat, Real.norm_natCast]
   gcongr
   exact (Real.norm_eq_abs _).trans_le (abs_norm_sub_norm_le _ _)
 
