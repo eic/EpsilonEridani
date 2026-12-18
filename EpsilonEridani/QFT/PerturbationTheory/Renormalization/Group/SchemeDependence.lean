@@ -120,6 +120,7 @@ theorem subst_transformAnomalousDimension_mul (F : SubstGroup R) (ζ : R⟦X⟧�
 
 /-- Leaving the coupling unchanged, the anomalous dimension of `O' = ζ(a) O` is
 `γ + β ζ' / ζ`. -/
+@[simp]
 theorem transformAnomalousDimension_one_left (ζ : R⟦X⟧ˣ) (β γ : R⟦X⟧) :
     transformAnomalousDimension 1 ζ β γ = γ + β * d⁄dX (ζ : R⟦X⟧) * ↑ζ⁻¹ := by
   rw [← X_subst (transformAnomalousDimension 1 ζ β γ), ← SubstGroup.toPowerSeries_one,
@@ -150,8 +151,8 @@ theorem transformAnomalousDimension_mul (F G : SubstGroup R) (ζ₂ ζ₁ : R⟦
   have hG := subst_transformAnomalousDimension_mul G ζ₁ β γ
   have hFG := congrArg (subst G.toPowerSeries) hF
   simp only [subst_mul G.hasSubst, subst_add G.hasSubst, subst_transformBeta] at hFG
-  rw [transformAnomalousDimension_eq_iff, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass,
-    coe_substAlgHom, SubstGroup.toPowerSeries_mul, ← subst_comp_subst_apply F.hasSubst G.hasSubst,
+  rw [transformAnomalousDimension_eq_iff, Units.val_mul, coe_map_substAlgHom,
+    SubstGroup.toPowerSeries_mul, ← subst_comp_subst_apply F.hasSubst G.hasSubst,
     Derivation.leibniz, smul_eq_mul, smul_eq_mul, derivative_subst G.hasSubst]
   linear_combination (↑ζ₁ : R⟦X⟧) * hFG + (ζ₂ : R⟦X⟧).subst G.toPowerSeries * hG
 
@@ -165,8 +166,10 @@ theorem transformAnomalousDimension_inv_transformAnomalousDimension (F : SubstGr
         (transformBeta F β) (transformAnomalousDimension F ζ β γ) = γ := by
   have hζ : Units.map (substAlgHom (R := R) F.hasSubst : R⟦X⟧ →* R⟦X⟧)
       (Units.map (substAlgHom (R := R) F⁻¹.hasSubst : R⟦X⟧ →* R⟦X⟧) ζ)⁻¹ * ζ = 1 := by
+    rw [← map_inv]
     ext1
-    simp [coe_substAlgHom]
+    rw [Units.val_mul, coe_map_substAlgHom, coe_map_substAlgHom, SubstGroup.subst_subst_inv,
+      Units.inv_mul, Units.val_one]
   rw [← transformAnomalousDimension_mul, inv_mul_cancel, hζ, transformAnomalousDimension_one_one]
 
 /-- Redefining the coupling by `F⁻¹` and the quantity by `ζ`, and then back by `F` and by
@@ -245,7 +248,8 @@ private theorem coeff_one_toPowerSeries_mul_coeff_one_transformAnomalousDimensio
     (F : SubstGroup R) (ζ : R⟦X⟧ˣ) {β γ : R⟦X⟧} (hβ : X ^ 2 ∣ β) :
     coeff 1 F.toPowerSeries * coeff 1 (transformAnomalousDimension F ζ β γ) = coeff 1 γ := by
   have h := (coeff_transformAnomalousDimension_aux F ζ (γ := γ) hβ).1
-  have hu := constantCoeff_mul_constantCoeff_inv ζ
+  have hu : constantCoeff (ζ : R⟦X⟧) * constantCoeff (↑ζ⁻¹ : R⟦X⟧) = 1 :=
+    (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R) ζ).mul_inv
   linear_combination constantCoeff (↑ζ⁻¹ : R⟦X⟧) * h -
     (coeff 1 F.toPowerSeries * coeff 1 (transformAnomalousDimension F ζ β γ) - coeff 1 γ) * hu
 
@@ -259,7 +263,8 @@ private theorem coeff_one_toPowerSeries_pow_mul_coeff_two_transformAnomalousDime
           constantCoeff (↑ζ⁻¹ : R⟦X⟧) := by
   have h := (coeff_transformAnomalousDimension_aux F ζ (γ := γ) hβ).2
   have h₁ := coeff_one_toPowerSeries_mul_coeff_one_transformAnomalousDimension F ζ (γ := γ) hβ
-  have hu := constantCoeff_mul_constantCoeff_inv ζ
+  have hu : constantCoeff (ζ : R⟦X⟧) * constantCoeff (↑ζ⁻¹ : R⟦X⟧) = 1 :=
+    (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R) ζ).mul_inv
   -- Multiply the `a²` comparison `h` by `u / z₀`, then eliminate the one-loop unknown `γ₀'`
   -- with `h₁`.
   linear_combination coeff 1 F.toPowerSeries * constantCoeff (↑ζ⁻¹ : R⟦X⟧) * h -
@@ -311,7 +316,7 @@ theorem coeff_two_transformAnomalousDimension_of_coeff_one_eq_one_of_constantCoe
     coeff 2 (transformAnomalousDimension F ζ β γ) =
       coeff 2 γ - coeff 2 F.toPowerSeries * coeff 1 γ - betaCoeff β 0 * coeff 1 (ζ : R⟦X⟧) := by
   have hζ' : constantCoeff (↑ζ⁻¹ : R⟦X⟧) = 1 := by
-    simpa [hζ] using constantCoeff_mul_constantCoeff_inv ζ
+    simpa [hζ] using (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R) ζ).mul_inv
   simpa [hF, hζ'] using
     coeff_one_toPowerSeries_pow_mul_coeff_two_transformAnomalousDimension F ζ hβ
 

@@ -101,6 +101,13 @@ theorem coeff_four_subst {b : S⟦X⟧} (hb : constantCoeff b = 0) (f : R⟦X⟧
     Finset.HasAntidiagonal.antidiagonal_zero, mul_zero, zero_mul, one_mul, zero_add, add_zero]
   ring
 
+/-- Substituting `a` into a unit power series `ζ` gives the unit `ζ(a)`: the underlying series of
+the image of `ζ` under `Units.map` of `substAlgHom` is `ζ.subst a`. -/
+theorem coe_map_substAlgHom {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a) (ζ : R⟦X⟧ˣ) :
+    (Units.map (substAlgHom (R := R) ha : R⟦X⟧ →* MvPowerSeries τ S) ζ : MvPowerSeries τ S) =
+      subst a (ζ : R⟦X⟧) := by
+  rw [Units.coe_map, MonoidHom.coe_ofClass, coe_substAlgHom]
+
 end PowerSeries
 
 open PowerSeries
