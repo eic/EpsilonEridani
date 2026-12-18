@@ -25,6 +25,11 @@ The light-cone components are those of a `LinearMap.BilinForm.LightConeBasis`, s
 `k² = 2 k⁺ k⁻ + k_T · k_T`. The size of the transverse part is measured by its square
 `k_T · k_T`, of order `Q ^ 2 lam ^ (2 c)`; for Minkowski space `k_T · k_T = -|k_T|²` is minus the
 Euclidean square of the transverse components, so this is the statement `|k_T| ≍ Q lam ^ c`.
+The results on transverse scalar products and on sums of momenta (the Cauchy–Schwarz bound, the
+addition law and the vertex constraint) assume in addition that the form `B` is symmetric and
+negative semidefinite on the transverse subspace (`B.IsSymm` and `∀ w ∈ L.transverse, B w w ≤ 0`),
+as the Minkowski product is; on an indefinite transverse subspace the transverse square of a sum
+is not bounded by those of its terms.
 
 The *virtuality exponent* `virtExp (a, b, c) = min (a + b) (2 c)` is the power of `lam` that
 bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have the same order. The
@@ -65,13 +70,15 @@ the exponent is only an upper bound.
 * `HasScalingLE.le_of_hasScaling`, `HasScaling.hasScalingLE_iff`: for `Q ≠ 0`, a momentum of
   scaling `s` is bounded by the scaling `t` exactly when `t ≤ s`; hence `HasScaling.unique`, for
   `Q ≠ 0` distinct scalings are disjoint: no family of momenta has two.
-* `HasScalingLE.isBigO_bilinForm_transverseProj`: the transverse scalar product of momenta bounded
-  by `t` and `s` is `p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`, by the Cauchy–Schwarz inequality.
-* `HasScalingLE.add`, `HasScalingLE.sub`, `HasScalingLE.sum`: the sum of momenta bounded by `s`
-  and `t` is bounded by the componentwise minimum `s ⊓ t`.
-* `HasScaling.inf'_erase_le_of_sum_eq_zero`: for `Q ≠ 0`, when momenta sum to zero, as at a
-  vertex of a graph, and there is at least one other momentum (the erased set is nonempty), the
-  scaling of each is at least the componentwise minimum of the scalings of the others.
+* `HasScalingLE.isBigO_bilinForm_transverseProj`: for `B` symmetric and negative semidefinite on
+  the transverse subspace, the transverse scalar product of momenta bounded by `t` and `s` is
+  `p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`, by the Cauchy–Schwarz inequality.
+* `HasScalingLE.add`, `HasScalingLE.sub`, `HasScalingLE.sum`: under the same hypothesis on `B`,
+  the sum of momenta bounded by `s` and `t` is bounded by the componentwise minimum `s ⊓ t`.
+* `HasScaling.inf'_erase_le_of_sum_eq_zero`: under the same hypothesis on `B` and for `Q ≠ 0`,
+  when momenta sum to zero, as at a vertex of a graph, and there is at least one other momentum
+  (the erased set is nonempty), the scaling of each is at least the componentwise minimum of the
+  scalings of the others.
 
 ## References
 
