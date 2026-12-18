@@ -65,16 +65,18 @@ theorem chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :
   intro j
   simp [LinearMap.toMatrix_apply, Module.Basis.coord_apply, Finsupp.single_apply]
 
-/-- The adjoint of a Dirac endomorphism for the Hermitian product in which the chiral basis
-is orthonormal. -/
-noncomputable def chiralAdjoint (A : Module.End ℂ Dirac) : Module.End ℂ Dirac :=
-  Matrix.toLin chiralBasis chiralBasis (LinearMap.toMatrix chiralBasis chiralBasis A)ᴴ
+/-- The conjugate-linear adjoint equivalence on Dirac endomorphisms for the Hermitian
+product in which the chiral basis is orthonormal. -/
+noncomputable def chiralAdjoint : Module.End ℂ Dirac ≃ₗ⋆[ℂ] Module.End ℂ Dirac :=
+  ((LinearMap.toMatrix chiralBasis chiralBasis).trans
+    (Matrix.conjTransposeLinearEquiv (Fin 4) (Fin 4) ℂ ℂ)).trans
+    (LinearMap.toMatrix chiralBasis chiralBasis).symm
 
 @[simp]
 theorem chiralAdjoint_toMatrix (A : Module.End ℂ Dirac) :
     LinearMap.toMatrix chiralBasis chiralBasis (chiralAdjoint A) =
-      (LinearMap.toMatrix chiralBasis chiralBasis A)ᴴ :=
-  LinearMap.toMatrix_toLin _ _ _
+      (LinearMap.toMatrix chiralBasis chiralBasis A)ᴴ := by
+  simp [chiralAdjoint]
 
 /-- The chiral adjoint is involutive. -/
 @[simp]
@@ -84,26 +86,14 @@ theorem chiralAdjoint_chiralAdjoint (A : Module.End ℂ Dirac) :
   simp
 
 @[simp]
-theorem chiralAdjoint_zero : chiralAdjoint (0 : Module.End ℂ Dirac) = 0 := by
-  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
-  simp
-
-@[simp]
 theorem chiralAdjoint_one : chiralAdjoint (1 : Module.End ℂ Dirac) = 1 := by
   apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
   simp [LinearMap.toMatrix_one]
 
 @[simp]
-theorem chiralAdjoint_add (A B : Module.End ℂ Dirac) :
-    chiralAdjoint (A + B) = chiralAdjoint A + chiralAdjoint B := by
-  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
-  simp
-
-@[simp]
 theorem chiralAdjoint_smul (c : ℂ) (A : Module.End ℂ Dirac) :
-    chiralAdjoint (c • A) = (star c) • chiralAdjoint A := by
-  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
-  simp
+    chiralAdjoint (c • A) = (star c) • chiralAdjoint A :=
+  map_smulₛₗ chiralAdjoint c A
 
 @[simp]
 theorem chiralAdjoint_mul (A B : Module.End ℂ Dirac) :

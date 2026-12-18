@@ -185,16 +185,22 @@ theorem quarkLightConeProfile_swap (s : ℝ) :
 
 /-- A tempered distribution represents the light-cone profile by integration against
 Schwartz test functions. -/
-@[expose]
 def RepresentsQuarkLightConeProfile (D : 𝓢'(ℝ, ℂ)) : Prop :=
   ∀ φ : 𝓢(ℝ, ℂ), Integrable (fun s => φ s * quarkLightConeProfile W ρ ψ A f K v u s) ∧
     D φ = ∫ s, φ s * quarkLightConeProfile W ρ ψ A f K v u s
+
+/-- A representative pairs with every Schwartz test function by an integrable product. -/
+theorem representsQuarkLightConeProfile_iff {D : 𝓢'(ℝ, ℂ)} :
+    RepresentsQuarkLightConeProfile W ρ ψ A f K v u D ↔
+      ∀ φ : 𝓢(ℝ, ℂ), Integrable (fun s => φ s * quarkLightConeProfile W ρ ψ A f K v u s) ∧
+        D φ = ∫ s, φ s * quarkLightConeProfile W ρ ψ A f K v u s := Iff.rfl
 
 /-- An integrable profile is represented by its Mathlib `L¹` tempered distribution. -/
 theorem representsQuarkLightConeProfile_of_integrable
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u)) :
     RepresentsQuarkLightConeProfile W ρ ψ A f K v u
       (Lp.toTemperedDistribution ((memLp_one_iff_integrable.mpr h).toLp _)) := by
+  apply (representsQuarkLightConeProfile_iff W ρ ψ A f K v u).2
   intro φ
   refine ⟨h.mul_of_top_right φ.memLp_top, Lp.toTemperedDistribution_apply _ _ |>.trans ?_⟩
   apply integral_congr_ae
@@ -228,7 +234,7 @@ theorem quarkCorrelator_apply (D : 𝓢'(ℝ, ℂ))
       (4 * (Real.pi : ℂ))⁻¹ * ∫ s,
         (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x) *
           quarkLightConeProfile W ρ ψ A f K v u s := by
-  rw [quarkCorrelator_def, (hD _).2]
+  rw [quarkCorrelator_def, ((representsQuarkLightConeProfile_iff W ρ ψ A f K v u).1 hD _).2]
   simp only [fourierInv_compCLMOfContinuousLinearEquiv_two_pi, mul_assoc, integral_const_mul]
   ring
 
@@ -239,6 +245,7 @@ theorem representsQuarkLightConeProfile_of_planeWave (c : ℂ) (x₀ : ℝ)
       c * Complex.exp (↑(-(x₀ * s)) * Complex.I)) :
     RepresentsQuarkLightConeProfile W ρ ψ A f K v u
       (c • 𝓕 (TemperedDistribution.delta (x₀ / (2 * Real.pi)))) := by
+  apply (representsQuarkLightConeProfile_iff W ρ ψ A f K v u).2
   intro φ
   have hb : ∀ᵐ s ∂(volume : Measure ℝ), ‖c * Complex.exp (↑(-(x₀ * s)) * Complex.I)‖ ≤ ‖c‖ :=
     Filter.Eventually.of_forall fun s => by simp [Complex.norm_exp]
@@ -258,7 +265,8 @@ theorem quarkCorrelator_of_planeWave (D : 𝓢'(ℝ, ℂ))
     quarkCorrelator W ρ ψ A f K v u D hD = ((2 : ℂ)⁻¹ * c) • TemperedDistribution.delta x₀ := by
   have he (φ : 𝓢(ℝ, ℂ)) :
       D φ = c * (𝓕 φ) (x₀ / (2 * Real.pi)) := by
-    simp only [(hD φ).2, fourier_apply_div_two_pi, hw, ← integral_const_mul,
+    simp only [((representsQuarkLightConeProfile_iff W ρ ψ A f K v u).1 hD φ).2,
+      fourier_apply_div_two_pi, hw, ← integral_const_mul,
       mul_left_comm]
   ext φ
   -- Expose the scalar action on delta before applying Fourier inversion to the test function.
@@ -503,12 +511,13 @@ theorem regularQuarkCorrelator_vector_eq_integral
 /-- Exchanging the hadron momenta and states conjugates the vector correlator. -/
 theorem regularQuarkCorrelator_vector_swap
     (hV : Integrable (quarkLightConeProfile W ρ ψ
-      (vectorSpinInsertion K.normalizedLightConeDirection) f K v u))
-    (hSwap : Integrable (quarkLightConeProfile W ρ ψ
-      (vectorSpinInsertion K.swap.normalizedLightConeDirection) f K.swap
-      (u.cast (by simp)) (v.cast (by simp)))) (x : ℝ) :
+      (vectorSpinInsertion K.normalizedLightConeDirection) f K v u)) (x : ℝ) :
     regularQuarkCorrelator W ρ ψ (vectorSpinInsertion K.swap.normalizedLightConeDirection) f K.swap
-        (u.cast (by simp)) (v.cast (by simp)) hSwap x =
+        (u.cast (by simp)) (v.cast (by simp))
+        (by
+          simpa only [K.normalizedLightConeDirection_swap, chiralAdjoint_vectorSpinInsertion]
+          using integrable_quarkLightConeProfile_swap W ρ ψ
+            (vectorSpinInsertion K.normalizedLightConeDirection) f K v u hV) x =
       conj (regularQuarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection)
         f K v u hV x) := by
   simpa only [K.normalizedLightConeDirection_swap, chiralAdjoint_vectorSpinInsertion] using
