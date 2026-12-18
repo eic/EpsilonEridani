@@ -38,8 +38,10 @@ estimates hold configuration by configuration, before any averaging. In the Höl
 constant depends on the configuration only through its Hölder constant `C`.
 
 Hölder continuity and the derivative of a configuration are taken with respect to the Frobenius
-norm on matrices, through `open scoped Matrix.Norms.Frobenius`; on `N_c × N_c` matrices every other
-norm is equivalent to it up to a factor depending only on `N_c`.
+norm on matrices, through `open scoped Matrix.Norms.Frobenius`. On `N_c × N_c` matrices the other
+matrix norms Mathlib provides — the elementwise sup norm (`Matrix.Norms.Elementwise`), the `L^∞`
+operator norm (`Matrix.Norms.Operator`) and the `L²` operator norm (`Matrix.Norms.L2Operator`) —
+are equivalent to it up to factors depending only on `N_c`.
 
 See Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 4, and Mueller,
 *Nucl. Phys.* **B415** (1994) 373, for colour transparency of small dipoles and its quadratic
