@@ -90,7 +90,8 @@ theorem yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBrack
     sub_eq_add_neg (fromF1F2 η K F1 (F2 / η K.p K.q))
       ((F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K),
     ← neg_smul (F3 / (2 * η K.p K.q)) (aOfAlt minkowskiVolumeForm K),
-    minkowskiContract_add_smul_odd, hEven, hOdd]
+    minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
+      (isAlt_aOfAlt minkowskiVolumeForm K), hEven, hOdd]
   -- Express the result in Bjorken variables and cancel the kinematic denominators.
   rw [crossSectionBracket_def, Yminus_def, DisKinematics.yInel_def, DisKinematics.xBj_def]
   field_simp [hpq, hpk]

@@ -30,7 +30,7 @@ open Kinematics Hadronic Leptonic
 open Lorentz Lorentz.Vector LinearMap.BilinForm
 open scoped Lorentz.Vector
 
-section Even
+section ArbitraryDimension
 
 variable {d : ℕ} (K : DisKinematics (Vector d))
 
@@ -77,7 +77,24 @@ theorem minkowskiContract_lMuNu_fromF1F2 (F1 F2c : ℝ)
     isSymm_toBilinForm_minkowskiProduct.eq K.kPrime K.p]
   ring
 
-end Even
+/-- The real tensor contraction separates the even and odd sectors. The mixed products
+vanish in any Minkowski dimension for arbitrary alternating leptonic and hadronic forms. -/
+theorem minkowskiContract_add_smul_odd (s F1 F2c F3c : ℝ)
+    {L W : Bilin (Vector d)} (hL : L.IsAlt) (hW : W.IsAlt) :
+    minkowskiContract (lMuNu η K + s • L) (fromF1F2 η K F1 F2c + F3c • W) =
+      minkowskiContract (lMuNu η K) (fromF1F2 η K F1 F2c) +
+        s * F3c * minkowskiContract L W := by
+  have h₁ := minkowskiContract_eq_zero_of_isSymm_of_isAlt
+    (lMuNu_isSymm η K isSymm_toBilinForm_minkowskiProduct) hW
+  have h₂ := minkowskiContract_eq_zero_of_isSymm_of_isAlt
+    (fromF1F2_isSymm η K isSymm_toBilinForm_minkowskiProduct F1 F2c) hL
+  rw [isSymm_minkowskiContract.eq] at h₂
+  simp only [add_left (B := minkowskiContract), smul_left (B := minkowskiContract),
+    add_right (B := minkowskiContract),
+    smul_right (B := minkowskiContract), h₁, h₂]
+  ring
+
+end ArbitraryDimension
 
 local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3))
 
@@ -94,25 +111,5 @@ theorem minkowskiContract_lMuNuOdd_aOfAlt :
   rw [lMuNuOdd, hA]
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     minkowskiContract_minkowskiVolumeForm_bilinMap K.k K.kPrime K.p K.q
-
-/-- The real tensor contraction separates the even and odd sectors. The mixed products
-vanish for any value of the structure functions and any odd leptonic coefficient. -/
-theorem minkowskiContract_add_smul_odd (s F1 F2c F3c : ℝ) :
-    minkowskiContract (lMuNu η K + s • lMuNuOdd minkowskiVolumeForm K)
-      (fromF1F2 η K F1 F2c + F3c • aOfAlt minkowskiVolumeForm K) =
-      minkowskiContract (lMuNu η K) (fromF1F2 η K F1 F2c) +
-        s * F3c * minkowskiContract (lMuNuOdd minkowskiVolumeForm K)
-          (aOfAlt minkowskiVolumeForm K) := by
-  have h₁ := minkowskiContract_eq_zero_of_isSymm_of_isAlt
-    (lMuNu_isSymm η K isSymm_toBilinForm_minkowskiProduct)
-    (isAlt_aOfAlt minkowskiVolumeForm K)
-  have h₂ := minkowskiContract_eq_zero_of_isSymm_of_isAlt
-    (fromF1F2_isSymm η K isSymm_toBilinForm_minkowskiProduct F1 F2c)
-    (isAlt_lMuNuOdd minkowskiVolumeForm K)
-  rw [isSymm_minkowskiContract.eq] at h₂
-  simp only [add_left (B := minkowskiContract), smul_left (B := minkowskiContract),
-    add_right (B := minkowskiContract),
-    smul_right (B := minkowskiContract), h₁, h₂]
-  ring
 
 end EpsilonEridani.QFT.Scattering.DIS.Tensors.Contraction
