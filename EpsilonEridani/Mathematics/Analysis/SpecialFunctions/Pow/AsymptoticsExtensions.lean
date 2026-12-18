@@ -26,6 +26,13 @@ parameter is weakened to a lower power or shown to be subleading.
 * `Asymptotics.IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le` and
   `Asymptotics.IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt`: the same comparisons
   with both powers multiplied by a constant `c`.
+* `Real.rpow_add_eventuallyEq_nhdsGT_zero`: `x ^ (a + b) = x ^ a * x ^ b` eventually as `x → 0⁺`,
+  with no positivity hypothesis; `Real.rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero` and
+  `Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero` for products of power-law
+  bounds, and `Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_sq_nhdsGT_zero` when the two
+  constants agree.
+* `Asymptotics.IsTheta.inv_rpow_neg_nhdsGT_zero`: if `f x ≍ x ^ (-r)` as `x → 0⁺`, then
+  `(f x)⁻¹ ≍ x ^ r`.
 * `Asymptotics.isBigO_rpow_rpow_nhdsGT_zero_iff` and
   `Asymptotics.isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff`: conversely, `x ^ b = O(x ^ a)`
   only if `a ≤ b`, and likewise `c * x ^ b = O(d * x ^ a)` for nonzero constants `c` and `d`, so
@@ -55,6 +62,34 @@ namespace Real
 theorem tendsto_abs_log_nhdsGT_zero : Tendsto (fun x : ℝ => |log x|) (𝓝[>] 0) atTop :=
   tendsto_abs_atBot_atTop.comp tendsto_log_nhdsGT_zero
 
+/-- `x ^ (a + b) = x ^ a * x ^ b` eventually as `x → 0⁺`: along `𝓝[>] 0` the positivity
+hypothesis of `Real.rpow_add` holds eventually. -/
+theorem rpow_add_eventuallyEq_nhdsGT_zero (a b : ℝ) :
+    (fun x : ℝ => x ^ (a + b)) =ᶠ[𝓝[>] 0] fun x => x ^ a * x ^ b := by
+  filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
+  exact rpow_add hx a b
+
+/-- `x ^ a * (c * x ^ b) = c * x ^ (a + b)` eventually as `x → 0⁺`: a power-law bound
+`c * x ^ b` multiplied by the power `x ^ a`. -/
+theorem rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero (c a b : ℝ) :
+    (fun x : ℝ => x ^ a * (c * x ^ b)) =ᶠ[𝓝[>] 0] fun x => c * x ^ (a + b) := by
+  filter_upwards [rpow_add_eventuallyEq_nhdsGT_zero a b] with x h
+  rw [h, mul_left_comm]
+
+/-- `c * x ^ a * (d * x ^ b) = c * d * x ^ (a + b)` eventually as `x → 0⁺`: the product of two
+power-law bounds. -/
+theorem const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero (c d a b : ℝ) :
+    (fun x : ℝ => c * x ^ a * (d * x ^ b)) =ᶠ[𝓝[>] 0] fun x => c * d * x ^ (a + b) := by
+  filter_upwards [rpow_add_eventuallyEq_nhdsGT_zero a b] with x h
+  rw [h]
+  ring
+
+/-- `c * x ^ a * (c * x ^ b) = c ^ 2 * x ^ (a + b)` eventually as `x → 0⁺`: the product of two
+power-law bounds with the same constant. -/
+theorem const_mul_rpow_mul_const_mul_rpow_eventuallyEq_sq_nhdsGT_zero (c a b : ℝ) :
+    (fun x : ℝ => c * x ^ a * (c * x ^ b)) =ᶠ[𝓝[>] 0] fun x => c ^ 2 * x ^ (a + b) := by
+  simpa only [← sq] using const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero c c a b
+
 end Real
 
 namespace Asymptotics
@@ -67,6 +102,13 @@ theorem IsBigO.rpow_rpow_nhdsGT_zero_of_le {a b : ℝ} (h : a ≤ b) :
   .of_bound' <| mem_of_superset (Ioc_mem_nhdsGT one_pos) fun x hx ↦ by
     simpa [Real.abs_rpow_of_nonneg hx.1.le, abs_of_pos hx.1]
       using Real.rpow_le_rpow_of_exponent_ge hx.1 hx.2 h
+
+/-- If `f x ≍ x ^ (-r)` as `x → 0⁺`, then `(f x)⁻¹ ≍ x ^ r`. -/
+theorem IsTheta.inv_rpow_neg_nhdsGT_zero {𝕜 : Type*} [NormedField 𝕜] {f : ℝ → 𝕜} {r : ℝ}
+    (h : f =Θ[𝓝[>] 0] fun x => x ^ (-r)) : (fun x => (f x)⁻¹) =Θ[𝓝[>] 0] fun x => x ^ r :=
+  h.inv.trans_eventuallyEq <| by
+    filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
+    rw [Real.rpow_neg hx.le, inv_inv]
 
 /-- If `a < b`, then `x ^ b = o(x ^ a)` as `x → 0⁺`: the ratio `x ^ (b - a)` tends to zero. -/
 theorem IsLittleO.rpow_rpow_nhdsGT_zero_of_lt {a b : ℝ} (h : a < b) :
