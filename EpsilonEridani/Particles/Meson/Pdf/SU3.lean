@@ -41,13 +41,13 @@ breaking data in that limit and nothing is asserted away from it
 valence numbers of `K⁺` exactly when the pion carries those of `π⁺`, by the general
 `IsSwapFlavorCovariant.hasValenceNumbers_swapFlavor_iff`.
 
-Away from the SU(3) limit the relations need not hold, even when the valence and momentum sum rules
-do (`exists_not_isSU3Limit_kPlus_quark_u_ne_piPlus_quark_u`). There is a family of assignments, each
-satisfying the density assumptions, the valence sum rules of every meson and the momentum sum rule,
-charge-conjugation covariant and isospin covariant, and SU(3) covariant in the SU(3) limit, in which
-at every breaking data outside the SU(3) limit — the isospin limit included — the up-quark density
-of the kaon differs from that of the positive pion, for the SU(3)-limit kaon and for the physical
-`kPlus` alike. In the SU(3) limit the family is the valence model
+Away from the SU(3) limit the up-quark relation need not hold, even when the valence and momentum
+sum rules do (`exists_not_isSU3Limit_kPlus_quark_u_ne_piPlus_quark_u`). There is a family of
+assignments, each satisfying the density assumptions, the valence sum rules of every meson and the
+momentum sum rule, charge-conjugation covariant and isospin covariant, and SU(3) covariant in the
+SU(3) limit, in which at every breaking data outside the SU(3) limit — the isospin limit included —
+the up-quark density of the kaon differs from that of the positive pion, for the SU(3)-limit kaon
+and for the physical `kPlus` alike. In the SU(3) limit the family is the valence model
 `PseudoscalarMeson.valenceModelPdf`; away from it, each meson with a strange valence flavour carries
 the counting-rule model `PseudoscalarMeson.countingRuleModelPdf`, the shape
 `(2/3) (1 - x)^2 (1 + 5 x)` in place of `1 - x`, which has the same number and momentum moments. The
@@ -66,9 +66,9 @@ isospin or the sum rules away from the limit.
 * `piPlus_swapFlavor_d_s_quark_u_eq_antiquark_s`: under charge-conjugation, isospin and
   down-strange covariance, the up-quark density of the SU(3)-limit kaon is its strange-antiquark
   density.
-* `exists_not_isSU3Limit_kPlus_quark_u_ne_piPlus_quark_u`: outside the SU(3) limit the relations
-  are not implied: some family satisfying the sum rules and the charge-conjugation and isospin
-  covariances violates them.
+* `exists_not_isSU3Limit_kPlus_quark_u_ne_piPlus_quark_u`: outside the SU(3) limit the up-quark
+  relation is not implied: some family satisfying the sum rules and the charge-conjugation and
+  isospin covariances violates it.
 
 ## References
 
@@ -209,16 +209,15 @@ private theorem su3BrokenValenceModelPdf_quark_u_ne_piPlus {K : PseudoscalarMeso
     PseudoscalarMeson.valenceModelPdf_apply, PDF.modelPdf_apply_of_mem_Icc _ _ _ hx] at h1
   norm_num at h1
 
-/-- **The SU(3) relations are not implied away from the SU(3) limit, even with the sum rules.**
-There is
-a family of density assignments indexed by the breaking data, each satisfying the density
-assumptions, giving every meson its valence numbers and obeying the momentum sum rule, each
+/-- **The SU(3) up-quark relation is not implied away from the SU(3) limit, even with the sum
+rules.** There is a family of density assignments indexed by the breaking data, each satisfying the
+density assumptions, giving every meson its valence numbers and obeying the momentum sum rule, each
 charge-conjugation covariant and covariant under the exchange of up and down, and covariant under
 the exchange of down and strange at every breaking data in the SU(3) limit, such that at every
 breaking data outside the SU(3) limit the up-quark density of the kaon differs from that of the
 positive pion: for the SU(3)-limit kaon `piPlus.swapFlavor LightFlavor.charge d s` and for the
-physical `kPlus`. Since the family is isospin covariant everywhere, the isospin limit alone does
-not give the relations. In the SU(3) limit the family is the valence model; away from it, the
+physical `kPlus`. Since the family is isospin covariant everywhere, the isospin limit alone does not
+give the up-quark relation. In the SU(3) limit the family is the valence model; away from it, the
 mesons with a strange valence flavour carry a shape of exponent two with the number and momentum
 moments of the valence model's. -/
 theorem exists_not_isSU3Limit_kPlus_quark_u_ne_piPlus_quark_u :
