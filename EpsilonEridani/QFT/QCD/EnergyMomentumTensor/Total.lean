@@ -167,8 +167,9 @@ theorem quarkForceDensity_sum_smul (g : Matrix n n ℝ) (β : Matrix m m ℂ) (�
     quarkForceDensity g β γ ψ (fun ρ ν => ∑ a, (F a ρ ν : ℂ) • T a) =
       gluonForceDensity g F (quarkColorCurrent β γ T ψ) := by
   funext ν
-  simp only [quarkForceDensity_apply, re_star_dotProduct_mulVec_sum_smul,
-    ← Finset.sum_neg_distrib, ← mul_neg]
+  simp only [quarkForceDensity_apply,
+    re_star_dotProduct_mulVec_sum_smul_eq_neg_sum_mul_quarkColorCurrent, ← Finset.sum_neg_distrib,
+    ← mul_neg]
   simp only [gluonForceDensity_def, Finset.sum_apply, Electromagnetism.forceDensity_def, mulVec,
     dotProduct, Finset.mul_sum]
   calc _ = ∑ ρ, ∑ a, ∑ μ, g⁻¹ ρ μ * (F a ρ ν * -quarkColorCurrent β γ T ψ a μ) :=

@@ -16,8 +16,8 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 
 For the symmetrized Dirac Lagrangian and the Yang–Mills Lagrangian, the canonical Noether
 current for translations has a quark term with ordinary partial derivatives and a gluon term
-`-F_{μα}^a ∂_ν A^{aα} + g_{μν} F² / 4`. The quark Lagrangian also contributes `-g_{μν} L_q`,
-which vanishes on the Dirac equation.
+`-F_{μα}^a ∂_ν A^{aα} + g_{μν} F² / 4`. The quark Lagrangian `quarkLagrangian` also contributes
+`-g_{μν} L_q`, which vanishes on the Dirac equation (`quarkLagrangian_eq_zero_of_diracEq`).
 
 The gauge-field contribution to the Belinfante superpotential is
 `B_{κμν} = -Σ_a F^a_{κμ} A^a_ν`. Its ordinary divergence differs from the difference between
@@ -64,6 +64,24 @@ lemma gluonCanonicalPart_apply (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ)
     gluonCanonicalPart g F dA μ ν =
       (∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => F a κ μ) ⬝ᵥ dA ν ρ)) +
         gluonFieldSq g F / 4 * g μ ν := (rfl)
+
+/-- The quark Lagrangian evaluated on the quark field and its covariant derivatives; the
+real part implements the symmetrized Dirac Lagrangian when each `β * γ μ` and `β * M`
+is Hermitian. -/
+def quarkLagrangian (g : Matrix n n ℝ) (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
+    (M : Matrix m m ℂ) (ψ : m → ℂ) (Dψ : n → m → ℂ) : ℝ :=
+  (star ψ ⬝ᵥ β *ᵥ (diracOpApply g γ Dψ - M *ᵥ ψ)).re
+
+lemma quarkLagrangian_def (g : Matrix n n ℝ) (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
+    (M : Matrix m m ℂ) (ψ : m → ℂ) (Dψ : n → m → ℂ) :
+    quarkLagrangian g β γ M ψ Dψ =
+      (star ψ ⬝ᵥ β *ᵥ (diracOpApply g γ Dψ - M *ᵥ ψ)).re := (rfl)
+
+/-- The symmetrized Dirac Lagrangian vanishes on the Dirac equation. -/
+lemma quarkLagrangian_eq_zero_of_diracEq (g : Matrix n n ℝ) (β : Matrix m m ℂ)
+    (γ : n → Matrix m m ℂ) (M : Matrix m m ℂ) (ψ : m → ℂ) (Dψ : n → m → ℂ)
+    (h : diracOpApply g γ Dψ = M *ᵥ ψ) : quarkLagrangian g β γ M ψ Dψ = 0 := by
+  simp [quarkLagrangian_def, h]
 
 /-- The canonical translation current of the classical Dirac–Yang–Mills Lagrangian at a point,
 with ordinary quark derivatives `dψ`, colour connection `A`, and its ordinary derivatives `dA`.
@@ -116,7 +134,9 @@ theorem tensorPartialDeriv_gluonSuperpotential {F : (n → ℝ) → ι → Matri
   simp only [HasLineDerivAt] at hdF hdA ⊢
   have h := (HasDerivAt.fun_sum fun a (_ : a ∈ Finset.univ) =>
     (hdF a κ μ).fun_mul (hdA a)).fun_neg
-  simpa [dotProduct, Finset.sum_add_distrib, add_comm] using h
+  simp only [Matrix.add_apply, gluonSuperpotential_apply, dotProduct]
+  rw [← neg_add, ← Finset.sum_add_distrib]
+  simpa only [zero_smul, add_zero] using h
 
 omit [DecidableEq n] in
 /-- Contracting over the two spacetime indices commutes with the colour contraction. -/
@@ -128,9 +148,9 @@ private lemma sum_sum_dotProduct {R : Type*} [Semiring R] (w : Matrix n n R)
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun ρ _ => Finset.sum_comm
 
-/-- The curvature expression for the improved gluon tensor in terms of the same contraction
-as the canonical tensor. -/
-theorem gluonPart_eq_gluonCanonicalPart (g : Matrix n n ℝ) (hg : g.IsSymm)
+/-- For a symmetric metric and antisymmetric field strengths, the improved gluon tensor is
+`gluonCanonicalPart` with the potential derivatives `∂_ν A_ρ` replaced by `F_{νρ}`. -/
+theorem gluonPart_eq_gluonCanonicalPart_self (g : Matrix n n ℝ) (hg : g.IsSymm)
     (F : ι → Matrix n n ℝ) (hF : ∀ a, (F a)ᵀ = -F a) :
     gluonPart g F = gluonCanonicalPart g F (fun ν ρ a => F a ν ρ) := by
   ext μ ν
@@ -141,23 +161,26 @@ theorem gluonPart_eq_gluonCanonicalPart (g : Matrix n n ℝ) (hg : g.IsSymm)
     gluonFieldSq_def, Finset.sum_add_distrib,
     ← Finset.sum_div, ← Finset.sum_mul]
   simp only [Matrix.mul_apply, transpose_apply, Finset.sum_mul, h, neg_mul, Finset.sum_neg_distrib,
-    neg_neg, hs, dotProduct, Finset.mul_sum]
+    neg_neg, hs]
   congr 1
-  simpa only [dotProduct, Finset.mul_sum, mul_assoc, mul_comm, mul_left_comm] using
-    sum_sum_dotProduct g⁻¹ (fun _ κ a => F a κ μ) (fun ρ a => F a ν ρ)
+  rw [← sum_sum_dotProduct g⁻¹ (fun _ κ a => F a κ μ) (fun ρ a => F a ν ρ)]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun ρ _ =>
+    Finset.sum_congr rfl fun κ _ => ?_
+  ring
 
 /-- The gauge-field improvement identity. The covariant divergence of the field strength is
 `J`, and `ω` is the action of the colour connection in the adjoint representation. The curvature
-formula and the skew-adjointness of `ω` turn the difference of the improved and canonical
-Yang–Mills tensors into the ordinary divergence of `gluonSuperpotential` plus
-`Σ_a J^a_μ A^a_ν`. -/
+formula, antisymmetry of the adjoint action on the connection coefficients, and skew-adjointness
+of `ω` turn the difference of the improved and canonical Yang–Mills tensors into the ordinary
+divergence of `gluonSuperpotential` plus `Σ_a J^a_μ A^a_ν`. -/
 theorem gluonPart_eq_gluonCanonicalPart_add_divergence_add_current
     {g : Matrix n n ℝ} (hg : g.IsSymm)
     {F : (n → ℝ) → ι → Matrix n n ℝ} {A : (n → ℝ) → n → ι → ℝ} {x : n → ℝ}
     {dF : n → ι → Matrix n n ℝ} {dA : n → n → ι → ℝ}
     (hdF : ∀ ρ a κ μ, HasLineDerivAt ℝ (fun y => F y a κ μ) (dF ρ a κ μ) x (Pi.single ρ 1))
     (hdA : ∀ ρ ν a, HasLineDerivAt ℝ (fun y => A y ν a) (dA ρ ν a) x (Pi.single ρ 1))
-    (hF : ∀ a, (F x a)ᵀ = -F x a) {ω : n → Matrix ι ι ℝ} (hω : ∀ ρ, (ω ρ)ᵀ = -ω ρ)
+    {ω : n → Matrix ι ι ℝ} (hω : ∀ ρ, (ω ρ)ᵀ = -ω ρ)
+    (hbracket : ∀ ν ρ, ω ν *ᵥ A x ρ = -(ω ρ *ᵥ A x ν))
     (hcurv : F x = gluonCurvature (A x) dA ω)
     {DF : n → ι → Matrix n n ℝ} (hDF : ∀ ρ, DF ρ = dF ρ + gaugeRotate (ω ρ) (F x))
     {J : ι → n → ℝ} (hJ : ∀ a, tensorDivergence g (fun ρ => DF ρ a) = J a) :
@@ -165,7 +188,10 @@ theorem gluonPart_eq_gluonCanonicalPart_add_divergence_add_current
       of (fun μ ν => tensorDivergence g
         (tensorPartialDeriv (fun y => gluonSuperpotential (F y) (A y) ν) x) μ) +
       of (fun μ ν => (fun a => J a μ) ⬝ᵥ A x ν) := by
-  rw [gluonPart_eq_gluonCanonicalPart g hg (F x) hF]
+  have hF : ∀ a, (F x a)ᵀ = -F x a := by
+    rw [hcurv]
+    exact transpose_gluonCurvature (A x) dA ω hbracket
+  rw [gluonPart_eq_gluonCanonicalPart_self g hg (F x) hF]
   ext μ ν
   -- Moving the adjoint connection from one slot of the colour contraction to the other
   -- changes its sign. This is the cancellation of the two connection terms in ∂(F A).
@@ -176,13 +202,11 @@ theorem gluonPart_eq_gluonCanonicalPart_add_divergence_add_current
         (fun a => dF ρ a κ μ) + ω ρ *ᵥ (fun a => F x a κ μ) := by
       funext a
       simp [hDF, gaugeRotate_apply, Matrix.sum_apply, mulVec, dotProduct]
-    have hskew := dotProduct_transpose_mulVec (ω ρ) (fun a => F x a κ μ) (A x ν)
-    rw [hω, neg_mulVec, dotProduct_neg] at hskew
-    rw [hrot, add_dotProduct, sub_eq_add_neg, hskew, dotProduct_comm (A x ν)]
+    rw [hrot, add_dotProduct, mulVec_dotProduct_eq_neg_of_transpose_eq_neg (hω ρ), sub_eq_add_neg]
   have hcurv' (ρ : n) : (fun a => F x a ν ρ) = dA ν ρ - dA ρ ν - ω ρ *ᵥ A x ν := by
     funext a
     rw [hcurv, gluonCurvature_apply]
-    rfl
+    simp only [Pi.sub_apply]
   have hcurrent : (fun a => J a μ) ⬝ᵥ A x ν =
       ∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => DF ρ a κ μ) ⬝ᵥ A x ν) := by
     have hJ' (a : ι) : J a μ = ∑ ρ, ∑ κ, g⁻¹ ρ κ * DF ρ a κ μ := by
@@ -217,7 +241,8 @@ theorem quarkKinetic_add_gluonPart_eq_canonical_add_divergence {g : Matrix n n �
     {dF : n → ι → Matrix n n ℝ} {dA : n → n → ι → ℝ}
     (hdF : ∀ ρ a κ μ, HasLineDerivAt ℝ (fun y => F y a κ μ) (dF ρ a κ μ) x (Pi.single ρ 1))
     (hdA : ∀ ρ ν a, HasLineDerivAt ℝ (fun y => A y ν a) (dA ρ ν a) x (Pi.single ρ 1))
-    (hF : ∀ a, (F x a)ᵀ = -F x a) {ω : n → Matrix ι ι ℝ} (hω : ∀ ρ, (ω ρ)ᵀ = -ω ρ)
+    {ω : n → Matrix ι ι ℝ} (hω : ∀ ρ, (ω ρ)ᵀ = -ω ρ)
+    (hbracket : ∀ ν ρ, ω ν *ᵥ A x ρ = -(ω ρ *ᵥ A x ν))
     (hcurv : F x = gluonCurvature (A x) dA ω)
     {DF : n → ι → Matrix n n ℝ} (hDF : ∀ ρ, DF ρ = dF ρ + gaugeRotate (ω ρ) (F x))
     (hdirac : diracOpApply g γ (quarkCovariantDeriv T ψ dψ (A x)) = M *ᵥ ψ)
@@ -227,8 +252,8 @@ theorem quarkKinetic_add_gluonPart_eq_canonical_add_divergence {g : Matrix n n �
       of (fun μ ν => tensorDivergence g
         (tensorPartialDeriv (fun y => gluonSuperpotential (F y) (A y) ν) x) μ) := by
   rw [canonical_def, ← hcurv, quarkLagrangian_eq_zero_of_diracEq g β γ M ψ _ hdirac, zero_smul,
-    sub_zero, quarkKinetic_eq_sub_colorCurrent β γ hγ T ψ (A x) dψ,
-    gluonPart_eq_gluonCanonicalPart_add_divergence_add_current hg hdF hdA hF hω hcurv hDF hYM]
+    sub_zero, quarkKinetic_quarkCovariantDeriv β γ hγ T ψ (A x) dψ,
+    gluonPart_eq_gluonCanonicalPart_add_divergence_add_current hg hdF hdA hω hbracket hcurv hDF hYM]
   abel
 
 end EpsilonEridani.QFT.QCD.EnergyMomentumTensor

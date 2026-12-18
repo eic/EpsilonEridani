@@ -37,10 +37,12 @@ A multiplet field is a function `F : (n → ℝ) → ι → Matrix n n ℝ` of t
 Its partial derivatives at a point are a family `dF : n → ι → Matrix n n ℝ` (for a field of
 single matrices, `EpsilonEridani.tensorPartialDeriv`), and its gauge-covariant derivatives at
 the point `x` are `DF ρ = dF ρ + gaugeRotate (ω ρ) (F x)` for antisymmetric matrices `ω ρ`, the
-adjoint action of the gauge potential `A_ρ`.
+adjoint action of the gauge potential `A_ρ`. The pointwise curvature of the connection is
+`F_{νρ} = ∂_ν A_ρ - ∂_ρ A_ν - ω_ρ A_ν`.
 
 ## Main definitions
 
+* `gluonCurvature A dA ω`: the pointwise curvature of the colour connection.
 * `gluonFieldSq g F`: the colour-summed invariant `F^a_{αβ} F^{a αβ}`.
 * `gluonPart g`: the gluon part `T_g` of the energy-momentum tensor, a quadratic map of the
   multiplet.
@@ -52,6 +54,8 @@ adjoint action of the gauge potential `A_ρ`.
 
 ## Main statements
 
+* `transpose_gluonCurvature`: the curvature is antisymmetric when the adjoint actions on
+  the connection coefficients are antisymmetric under exchange of spacetime indices.
 * `isSymm_gluonPart`: `T_g` is symmetric, without equations of motion and for any `F`.
 * `trace_gluonPart`: `T_g^μ{}_μ = (D / 4 - 1) F^a_{αβ} F^{a αβ}` in spacetime dimension `D`.
 * `trace_gluonPart_eq_zero_iff`: the trace vanishes exactly when `D = 4` or `F^a F^a = 0`, so
@@ -102,6 +106,19 @@ def gluonCurvature {n ι : Type*} [Fintype ι] (A : n → ι → ℝ) (dA : n �
 lemma gluonCurvature_apply {n ι : Type*} [Fintype ι] (A : n → ι → ℝ) (dA : n → n → ι → ℝ)
     (ω : n → Matrix ι ι ℝ) (a : ι) (ν ρ : n) :
     gluonCurvature A dA ω a ν ρ = dA ν ρ a - dA ρ ν a - (ω ρ *ᵥ A ν) a := (rfl)
+
+/-- The curvature of a colour connection is antisymmetric when the adjoint actions satisfy
+`ω ν *ᵥ A ρ = -(ω ρ *ᵥ A ν)`, as for the Lie bracket of the connection coefficients. -/
+theorem transpose_gluonCurvature {n ι : Type*} [Fintype ι] (A : n → ι → ℝ)
+    (dA : n → n → ι → ℝ) (ω : n → Matrix ι ι ℝ)
+    (hω : ∀ ν ρ, ω ν *ᵥ A ρ = -(ω ρ *ᵥ A ν)) (a : ι) :
+    (gluonCurvature A dA ω a)ᵀ = -gluonCurvature A dA ω a := by
+  ext ν ρ
+  simp only [transpose_apply, Matrix.neg_apply, gluonCurvature_apply]
+  have h := congrFun (hω ν ρ) a
+  rw [Pi.neg_apply] at h
+  rw [h]
+  ring
 
 variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι]
 
