@@ -123,6 +123,7 @@ theorem quarkSpinCurrent_swap_first_of_clifford {g : Matrix n n ℝ}
 variable [DecidableEq m] in
 /-- The spin current vanishes when the first two indices agree by the Clifford relation at
 that index. -/
+@[simp]
 theorem quarkSpinCurrent_apply_self_left_of_clifford {g : Matrix n n ℝ}
     (ψ : m → ℂ) (κ ν : n) (hcliff : γ κ * γ κ + γ κ * γ κ = (2 * g κ κ : ℂ) • 1) :
     quarkSpinCurrent β γ ψ κ κ ν = 0 := by
