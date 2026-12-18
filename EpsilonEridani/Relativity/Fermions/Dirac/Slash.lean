@@ -37,14 +37,8 @@ open spaceTime spaceTime.γ.Slash Lorentz Complex Matrix
 and coerced to `ℂ`. -/
 theorem coord_eq_apply_finSumFinEquiv_symm (v : Vector 3) (i : Fin 4) :
     coord v i = (v (finSumFinEquiv.symm i) : ℂ) := by
-  obtain ⟨j, rfl⟩ := (@finSumFinEquiv 1 3).surjective i
-  rw [Equiv.symm_apply_apply]
-  rcases j with j | j
-  · rw [finSumFinEquiv_apply_left]
-    fin_cases j
-    rfl
-  · rw [finSumFinEquiv_apply_right]
-    fin_cases j <;> rfl
+  rw [finSumFinEquiv_symm_fin_one_fin_three_eq_cons, coord]
+  fin_cases i <;> rfl
 
 /-- The chirality matrix anticommutes with every slashed Lorentz vector. -/
 theorem γ5_mul_slash (a : Vector 3) : γ5 * slash a = -(slash a * γ5) := by
@@ -75,8 +69,7 @@ theorem trace_rightChiralProjector_mul_slash_mul_leftChiralProjector_eq_zero
     (k k' v w : Vector 3) :
     Matrix.trace (rightChiralProjector * (slash k * slash v * leftChiralProjector) *
       (slash k' * slash w * leftChiralProjector)) = 0 := by
-  rw [rightChiralProjector_mul_slash_mul_slash_mul_leftChiralProjector_eq_zero, zero_mul,
-    Matrix.trace_zero]
+  simp
 
 /-- The trace of four slashes with a chirality insertion is `4 i ε(a,b,c,d)` for the
 Minkowski volume form in the convention ε₀₁₂₃ = −1. -/
