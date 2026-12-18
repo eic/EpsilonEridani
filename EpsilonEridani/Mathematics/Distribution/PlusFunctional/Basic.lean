@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
+import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -35,6 +36,8 @@ object.
   `⟨[K]₊, φ⟩` converges when `K z * (1 - z)` is integrable on `(0, 1]`, `φ` is
   a.e.-strongly-measurable there, and `φ z - φ 1 = O(1 - z)` uniformly for almost every
   `z ∈ (0, 1]`.
+* `EpsilonEridani.abs_plusFunctional_le`: the absolute pairing is bounded by the endpoint
+  Lipschitz constant times the integral of `|K z| * (1 - z)`.
 * `EpsilonEridani.intervalIntegrable_of_plusOneMinus_integrand`: conversely, a test function whose
   integrand against `[1 / (1 - z)]₊` is integrable is itself integrable on `[0, 1]`.
 * `EpsilonEridani.plusFunctional_congr_ae_left`, `EpsilonEridani.plusFunctional_congr_ae_right`:
@@ -44,6 +47,7 @@ object.
 * `EpsilonEridani.plusFunctional_const_mul_left`, `EpsilonEridani.plusFunctional_const_mul_right`,
   `EpsilonEridani.plusFunctional_add_left`, `EpsilonEridani.plusFunctional_add_right`: the plus
   functional is linear in each slot, additivity holding when the integrands converge.
+  `EpsilonEridani.plusFunctional_finsetSum_right` gives the corresponding finite-sum rule.
 * `EpsilonEridani.plusFunctional_mul_right`: the multiplication identity
   `⟨[K]₊, g φ⟩ = g 1 ⟨[K]₊, φ⟩ + ∫₀¹ K z (g z - g 1) φ z dz`, which for `K z = 1 / (1 - z)`
   (`EpsilonEridani.plusOneMinus_mul`) is the distributional identity
@@ -54,6 +58,8 @@ object.
   `⟨[K]₊, φ⟩ = ∫₀¹ K z φ z dz - φ 1 ∫₀¹ K z dz`.
 * `EpsilonEridani.plusOneMinus_pow`: the moments of the plus distribution are harmonic numbers,
   `⟨[1 / (1 - z)]₊, z ^ n⟩ = -H_n`.
+* `EpsilonEridani.plusOneMinus_one_sub_pow_succ`: its shifted monomial moments are
+  `⟨[1 / (1 - z)]₊, (1 - z) ^ (j + 1)⟩ = 1 / (j + 1)`.
 
 ## The hypothesis on the test function
 
@@ -106,6 +112,14 @@ theorem plusOneMinus_def (φ : ℝ → ℝ) :
     plusOneMinus φ = plusFunctional (fun z => (1 - z)⁻¹) φ :=
   (rfl)
 
+private theorem ae_norm_plusFunctional_integrand_le {K φ : ℝ → ℝ} {L : ℝ}
+    (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
+    ∀ᵐ z ∂volume.restrict (Ioc 0 1), ‖K z * (φ z - φ 1)‖ ≤ L * ‖K z * (1 - z)‖ := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioc, hφ] with z hz hφz
+  have h1z : 0 ≤ 1 - z := sub_nonneg.2 hz.2
+  simp only [Real.norm_eq_abs, abs_mul, abs_of_nonneg h1z]
+  nlinarith [mul_le_mul_of_nonneg_left hφz (abs_nonneg (K z))]
+
 /-- **Convergence of the plus functional.** If `K z * (1 - z)` is integrable on `(0, 1]`,
 `φ` is a.e.-strongly-measurable there, and the test function satisfies `|φ z - φ 1| ≤ L * (1 - z)`
 for almost every `z` there, then the integrand `K z * (φ z - φ 1)` of `⟨[K]₊, φ⟩` is integrable
@@ -127,10 +141,25 @@ theorem intervalIntegrable_plusFunctional_integrand {K φ : ℝ → ℝ} {L : �
   · rw [hIoc]
     exact hKm.mul (hφm.sub aestronglyMeasurable_const)
   · rw [hIoc]
-    filter_upwards [ae_restrict_mem measurableSet_Ioc, hφ] with z hz hφz
-    have h1z : 0 ≤ 1 - z := sub_nonneg.2 hz.2
-    simp only [Real.norm_eq_abs, abs_mul, abs_of_nonneg h1z]
-    nlinarith [mul_le_mul_of_nonneg_left hφz (abs_nonneg (K z))]
+    exact ae_norm_plusFunctional_integrand_le hφ
+
+/-- The endpoint Lipschitz bound controls the plus functional by the integral of the absolute
+weighted kernel. The estimate needs only the endpoint bound on the test function, since the
+interval integral of a nonintegrable function is zero. -/
+theorem abs_plusFunctional_le {K φ : ℝ → ℝ} {L : ℝ}
+    (hK : IntervalIntegrable (fun z => K z * (1 - z)) volume 0 1)
+    (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
+    |plusFunctional K φ| ≤ L * ∫ z in (0 : ℝ)..1, |K z| * (1 - z) := by
+  rw [plusFunctional_def, ← Real.norm_eq_abs]
+  refine (intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+    ((ae_restrict_iff' measurableSet_Ioc).mp (ae_norm_plusFunctional_integrand_le hφ))
+    (hK.norm.const_mul L)).trans_eq ?_
+  rw [intervalIntegral.integral_const_mul]
+  congr 1
+  apply intervalIntegral.integral_congr
+  intro z hz
+  rw [uIcc_of_le zero_le_one] at hz
+  simp [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hz.2)]
 
 /-- The integrand of the plus distribution `[1 / (1 - z)]₊` is integrable on `[0, 1]` for every
 a.e.-strongly-measurable test function with `|φ z - φ 1| ≤ L * (1 - z)` for almost every
@@ -236,6 +265,15 @@ theorem plusFunctional_add_right {K φ ψ : ℝ → ℝ}
   ext z
   ring
 
+/-- The plus functional commutes with finite sums of test functions whose subtracted
+integrands are integrable. -/
+theorem plusFunctional_finsetSum_right {ι : Type*} {s : Finset ι} {K : ℝ → ℝ}
+    {φ : ι → ℝ → ℝ}
+    (hφ : ∀ i ∈ s, IntervalIntegrable (fun z => K z * (φ i z - φ i 1)) volume 0 1) :
+    plusFunctional K (fun z => ∑ i ∈ s, φ i z) = ∑ i ∈ s, plusFunctional K (φ i) := by
+  simp only [plusFunctional_def, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  exact intervalIntegral.integral_finsetSum hφ
+
 /-- **The plus functional of an integrable kernel splits.** If `K` and `K φ` are integrable on
 `[0, 1]`, the subtraction at `z = 1` can be carried out term by term:
 `⟨[K]₊, φ⟩ = ∫₀¹ K z φ z dz - φ 1 ∫₀¹ K z dz`. -/
@@ -297,6 +335,28 @@ theorem plusOneMinus_id_mul {φ : ℝ → ℝ}
     intervalIntegral.integral_neg]
   ring
 
+/-- Ordinary monomial moments of a plus functional are binomial combinations of its shifted
+monomial moments. Only the positive powers of `1 - z` contribute, since the constant term
+vanishes under the plus prescription. -/
+theorem plusFunctional_pow_eq_sum_one_sub_pow_succ {K : ℝ → ℝ} (n : ℕ)
+    (hK : ∀ j ∈ Finset.range n,
+      IntervalIntegrable (fun z => K z * (1 - z) ^ (j + 1)) volume 0 1) :
+    plusFunctional K (fun z => z ^ n) =
+      ∑ j ∈ Finset.range n, (-1 : ℝ) ^ (j + 1) * n.choose (j + 1) *
+        plusFunctional K (fun z => (1 - z) ^ (j + 1)) := by
+  have hcancel : plusFunctional K (fun z => z ^ n) = plusFunctional K
+      (fun z => ∑ j ∈ Finset.range n, (-1 : ℝ) ^ (j + 1) * n.choose (j + 1) *
+        (1 - z) ^ (j + 1)) := by
+    simp only [plusFunctional_def, one_pow, sub_self, zero_pow (Nat.succ_ne_zero _),
+      mul_zero, Finset.sum_const_zero, sub_zero, pow_sub_one_eq_sum_one_sub_pow_succ]
+  rw [hcancel, plusFunctional_finsetSum_right]
+  · simp only [plusFunctional_const_mul_right]
+  · intro j hj
+    refine ((hK j hj).const_mul ((-1 : ℝ) ^ (j + 1) * n.choose (j + 1))).congr ?_
+    intro z _
+    simp only [sub_self, zero_pow (Nat.succ_ne_zero _), mul_zero, sub_zero]
+    ring
+
 /-- **The moments of `[1 / (1 - z)]₊` are harmonic numbers**:
 `⟨[1 / (1 - z)]₊, z ^ n⟩ = ∫₀¹ (z ^ n - 1) / (1 - z) dz = -H_n`. In the Mellin indexing
 `M[f](N) = ∫₀¹ z ^ (N - 1) f z dz` this reads `M[[1 / (1 - z)]₊](N) = -S₁(N - 1)`. -/
@@ -313,5 +373,20 @@ theorem plusOneMinus_pow (n : ℕ) : plusOneMinus (fun z => z ^ n) = -(harmonic 
     ring
   simp [hgeom, intervalIntegral.integral_finsetSum fun i _ =>
     (continuous_pow i).intervalIntegrable 0 1, integral_pow, harmonic]
+
+/-- The pairing with `(1 - z)^(j + 1)` is `1 / (j + 1)`. These shifted monomials vanish
+at the subtraction point. -/
+@[simp]
+theorem plusOneMinus_one_sub_pow_succ (j : ℕ) :
+    plusOneMinus (fun z => (1 - z) ^ (j + 1)) = 1 / (j + 1 : ℝ) := by
+  rw [plusOneMinus_def, plusFunctional_def]
+  calc
+    _ = ∫ z in (0 : ℝ)..1, (1 - z) ^ j := by
+      refine intervalIntegral.integral_congr_ae ?_
+      filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
+      simp [pow_succ', sub_ne_zero.mpr hz.symm]
+    _ = _ := by
+      rw [integral_comp_sub_left (fun t : ℝ => t ^ j) 1]
+      simp [integral_pow]
 
 end EpsilonEridani

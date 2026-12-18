@@ -183,6 +183,26 @@ theorem NumberSumRule.valenceNumber_eq {f : NuclearPdf nuc (Species Flavor)}
     f.valenceNumber i Q2 = count :=
   ((f.numberSumRule_iff i Q2 count).1 h).2
 
+/-- The valence density of a nucleus obeying a number sum rule is integrable on `(0, 1]`. -/
+theorem NumberSumRule.intervalIntegrable_zero_one {f : NuclearPdf nuc (Species Flavor)}
+    {i : Flavor} {Q2 count : ℝ} (h : f.NumberSumRule i Q2 count) :
+    IntervalIntegrable (fun x => f.valencePdf.perNucleon i x Q2) volume 0 1 := by
+  simpa only [valencePdf_perNucleon_apply] using h.intervalIntegrable.mono_set
+    (uIcc_subset_uIcc_left (by simp [uIcc_of_le, nuc.one_le_cast_massNumber, zero_le_one]))
+
+/-- Under a number sum rule, the valence number below the free-nucleon limit `x = 1` is the count
+minus the valence number beyond it. -/
+theorem NumberSumRule.integral_zero_one {f : NuclearPdf nuc (Species Flavor)}
+    {i : Flavor} {Q2 count : ℝ} (h : f.NumberSumRule i Q2 count) :
+    ∫ x in (0 : ℝ)..1, valenceDensity f.perNucleon i Q2 x =
+      count - ∫ x in (1 : ℝ)..nuc.massNumber, valenceDensity f.perNucleon i Q2 x := by
+  have h1 : (1 : ℝ) ∈ uIcc 0 (nuc.massNumber : ℝ) := by
+    simp [uIcc_of_le, nuc.one_le_cast_massNumber, zero_le_one]
+  rw [eq_sub_iff_add_eq, intervalIntegral.integral_add_adjacent_intervals
+    (h.intervalIntegrable.mono_set (uIcc_subset_uIcc_left h1))
+    (h.intervalIntegrable.mono_set (uIcc_subset_uIcc_right h1)), ← valenceNumber_def,
+    h.valenceNumber_eq]
+
 /-- In the per-nucleus convention the number sum rule counts `A` times the per-nucleon count. -/
 theorem numberSumRule_iff_mellinMoment_zero_valencePdf_perNucleus
     (i : Flavor) (Q2 count : ℝ) :
