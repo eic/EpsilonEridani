@@ -417,9 +417,9 @@ theorem isBareCouplingScaleIndependent_geometric (c : R) :
     IsBareCouplingScaleIndependent (C c * X ^ 2) fun k => (C c * X) ^ k := by
   rw [isBareCouplingScaleIndependent_iff_of_apply_zero_eq_one (pow_zero _)]
   intro k
-  -- `d⁄dX` is `R`-linear, so the constant `C c` passes through it as the scalar `c`.
-  rw [pow_succ' (C c * X) k, mul_assoc (C c) X, ← smul_eq_C_mul (X * (C c * X) ^ k) c,
-    Derivation.map_smul, smul_eq_C_mul, derivative_X_mul]
+  -- Expand both sides by the Leibniz rule; `d⁄dX (C c) = 0`, and `ring` cancels the
+  -- remaining `d⁄dX ((C c * X) ^ k)` terms.
+  simp only [pow_succ', mul_assoc, Derivation.leibniz, derivative_C, smul_eq_mul]
   ring
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization
