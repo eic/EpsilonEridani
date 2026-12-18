@@ -152,6 +152,7 @@ theorem integratedDipoleAmplitude_mem_Icc (μ : Measure Ω) [IsProbabilityMeasur
 
 /-- The only additional condition needed for admissibility of a probability-averaged dipole
 amplitude is entrywise non-negativity of its averaged S-matrix. -/
+@[simp]
 theorem isAdmissible_integratedDipoleAmplitude_iff [NeZero Nc] [IsProbabilityMeasure μ]
     (h : ∀ x y, AEStronglyMeasurable (fun ω => dipoleS (U ω) x y) μ) :
     IsAdmissible (integratedDipoleAmplitude μ U) ↔ ∀ x y, 0 ≤ ∫ ω, dipoleS (U ω) x y ∂μ := by
