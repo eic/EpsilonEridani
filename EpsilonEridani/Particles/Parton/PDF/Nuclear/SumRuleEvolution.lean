@@ -19,8 +19,8 @@ combinations at positive scales is needed for the number sum rules, including ze
 The target counts may be those of any nucleus, including the up and down counts and zero
 net valence for all other flavours. The hypotheses are stated in terms of actual Mellin
 moments solving the moment-space system, so the reduction of the density evolution to
-that system is an input. As in `NuclearPdf.MomentumSumRule`, the momentum constraint is
-the equality of total moment integrals.
+that system is an input. As in `NuclearPdf.MomentumSumRule`, the momentum constraint is that the
+flavour-summed per-nucleon momentum integral `∑_i ∫_0^A x f_i^A(x, Q²) dx` equals one.
 
 ## References
 
