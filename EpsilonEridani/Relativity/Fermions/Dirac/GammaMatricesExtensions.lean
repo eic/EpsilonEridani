@@ -26,9 +26,10 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
   (`gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5`).
 
 The spin tensor `σ^{vw} = (i/2) [/v, /w]` is bundled as the real-bilinear map
-`Fermion.Dirac.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
-(`sigmaMatrix_swap`), and for Minkowski-orthogonal `v, w` it is `i /v /w`
-(`sigmaMatrix_of_minkowskiProduct_eq_zero`). With `γ⁵` it gives the tensor (transversity)
+`EpsilonEridani.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
+(`sigmaMatrix_swap`) and equals `i (/v /w - v · w)`
+(`sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub`), so for Minkowski-orthogonal `v, w` it is
+`i /v /w` (`sigmaMatrix_of_minkowskiProduct_eq_zero`). With `γ⁵` it gives the tensor (transversity)
 projection `i σ^{j+} γ⁵` of a quark bilinear.
 
 For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-linear map
@@ -69,6 +70,13 @@ theorem gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5 (u v : Lorentz.Vector)
   rw [mul_assoc, ← mul_assoc gamma5, gamma5_mul_gammaMatrix, neg_mul, mul_assoc, gamma5_mul_self,
     mul_one, mul_neg]
 
+end Fermion.Dirac
+
+namespace EpsilonEridani
+
+open Fermion Fermion.Dirac Matrix
+open scoped Lorentz.Vector
+
 /-! ### The spin tensor `σ^{μν}` -/
 
 /-- The spin tensor `σ^{vw} = (i/2) [/v, /w]` contracted with two Lorentz vectors, as a
@@ -93,20 +101,22 @@ theorem sigmaMatrix_self (v : Lorentz.Vector) : sigmaMatrix v v = 0 := by
 theorem sigmaMatrix_swap (v w : Lorentz.Vector) : sigmaMatrix w v = -sigmaMatrix v w := by
   rw [sigmaMatrix_def, sigmaMatrix_def, ← smul_neg, neg_sub]
 
+/-- The spin tensor in terms of the Clifford product, `σ^{vw} = i (/v /w - v · w)`. -/
+theorem sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub (v w : Lorentz.Vector) :
+    sigmaMatrix v w =
+      Complex.I • (gammaMatrix v * gammaMatrix w - ⟪v, w⟫ₘ • (1 : Module.End ℂ Dirac)) := by
+  have h := gammaMatrix_anticomm w v
+  rw [Lorentz.Vector.minkowskiProduct_symm] at h
+  rw [sigmaMatrix_def, eq_sub_of_add_eq h]
+  simp only [← Complex.coe_smul, Complex.ofReal_mul, Complex.ofReal_ofNat]
+  module
+
 /-- For Minkowski-orthogonal vectors the commutator is twice the product,
 `σ^{vw} = i /v /w`. -/
 theorem sigmaMatrix_of_minkowskiProduct_eq_zero {v w : Lorentz.Vector} (h : ⟪v, w⟫ₘ = 0) :
     sigmaMatrix v w = Complex.I • (gammaMatrix v * gammaMatrix w) := by
-  have h' : ⟪w, v⟫ₘ = 0 := by rwa [Lorentz.Vector.minkowskiProduct_symm]
-  rw [sigmaMatrix_def, gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h',
-    sub_neg_eq_add]
-  module
+  rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub, h, zero_smul, sub_zero]
 
-end Fermion.Dirac
-
-namespace EpsilonEridani
-
-open Fermion Fermion.Dirac Matrix
 
 /-- The spin endomorphism `γ⁰ γ·v` used in the vector bilinear. -/
 noncomputable def vectorSpinInsertion : Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=
@@ -158,6 +168,7 @@ theorem chiralAdjoint_gamma_inl_zero : chiralAdjoint (gamma (Sum.inl 0)) = gamma
 
 /-- The Dirac conjugate of Clifford multiplication is itself: the chiral adjoint of `/v` is
 `γ⁰ /v γ⁰`. -/
+@[simp]
 theorem chiralAdjoint_gammaMatrix (v : Lorentz.Vector) :
     chiralAdjoint (gammaMatrix v) = gamma (Sum.inl 0) * gammaMatrix v * gamma (Sum.inl 0) := by
   have h := chiralAdjoint_vectorSpinInsertion v
