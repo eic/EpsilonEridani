@@ -69,7 +69,9 @@ conjugates of the meson's densities; the valence model is
 (`hasValenceNumbers_swapFlavor_speciesSwapFlavor_iff`). An assignment `F` with
 `F (M.swapFlavor e i j) = PDF.speciesSwapFlavor i j (F M)` for every meson `M` is
 `IsSwapFlavorCovariant e i j F`, covariant under the exchange of `i` and `j` at the charges `e`;
-the valence model is (`isSwapFlavorCovariant_valenceModelPdf`). For a meson whose exchange of
+the valence model is (`isSwapFlavorCovariant_valenceModelPdf`), and such an assignment carries the
+valence assignment of a meson to its exchanged partner
+(`IsSwapFlavorCovariant.hasValenceNumbers_swapFlavor_iff`). For a meson whose exchange of
 `i` and `j` is its charge conjugate, the two covariances together make its densities invariant
 under charge conjugation composed with the exchange
 (`IsSwapFlavorCovariant.eq_chargeConj_speciesSwapFlavor`), so the consequences of that invariance
@@ -101,6 +103,8 @@ siblings, apply to them.
 * `PseudoscalarMeson.hasValenceNumbers_weight_valenceModelWeight`: a density whose valence quark
   and antiquark carry number density `1/2`, rescaled by the valence-model weight, has the valence
   numbers of its meson.
+* `IsSwapFlavorCovariant.hasValenceNumbers_swapFlavor_iff`: an assignment covariant under a
+  flavour exchange carries the valence assignment of a meson to its exchanged partner.
 * `PseudoscalarMeson.weight_chargeConj_valenceModelWeight_of_chargeConj_eq`: rescaling a
   charge-conjugation invariant density commutes with conjugating the meson.
 * `PseudoscalarMeson.hasValenceNumbers_valenceModelPdf`,
@@ -572,6 +576,16 @@ alike (`PseudoscalarMeson.swapFlavor_comm`, `PDF.speciesSwapFlavor_comm`). -/
 theorem IsSwapFlavorCovariant.symm {e : Flavor → ℝ} {i j : Flavor}
     (hS : IsSwapFlavorCovariant e i j F) : IsSwapFlavorCovariant e j i F := fun M => by
   rw [M.swapFlavor_comm e j i, hS M, PDF.speciesSwapFlavor_comm]
+
+/-- **Flavour exchange carries the valence assignment across**: under covariance under the
+exchange of `i` and `j`, the densities of the meson with `i` and `j` exchanged have its valence
+numbers exactly when the densities of `M` have those of `M`. -/
+theorem IsSwapFlavorCovariant.hasValenceNumbers_swapFlavor_iff {e : Flavor → ℝ} {i j : Flavor}
+    (hF : IsSwapFlavorCovariant e i j F) (M : PseudoscalarMeson Flavor) :
+    (M.swapFlavor e i j).HasValenceNumbers (F (M.swapFlavor e i j)) ↔
+      M.HasValenceNumbers (F M) := by
+  rw [hF M]
+  exact M.hasValenceNumbers_swapFlavor_speciesSwapFlavor_iff e i j (F M)
 
 /-- The valence model is covariant under the exchange of any two flavours. -/
 theorem isSwapFlavorCovariant_valenceModelPdf (e : Flavor → ℝ) (i j : Flavor) :
