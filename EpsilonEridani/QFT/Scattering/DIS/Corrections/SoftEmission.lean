@@ -7,8 +7,6 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Eikonal
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
-public import Mathlib.Analysis.Calculus.ContDiff.RCLike
-public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
 # Angular integration of soft radiation from a charged line
@@ -104,9 +102,8 @@ theorem neg_apply_eikonalCurrent_chargedLine_self_eq_angularWeight
     simp [ContinuousLinearMap.toBilinForm_apply,
       minkowskiProduct_eq_timeComponent_inr_two_transversePart, hp'T, hp'z, hlz]
     ring
-  rw [apply_eikonalCurrent_eikonalCurrent]
-  simp only [Fin.sum_univ_two, chargedLine_zero, chargedLine_one, ChargedLeg.signedCharge_mk,
-    LegDirection.sign_incoming, LegDirection.sign_outgoing, hpp, hpp', hp'p, hp'p', hpl, hp'l,
+  simp only [eikonalCurrent_chargedLine, map_smul, LinearMap.smul_apply, map_sub,
+    LinearMap.sub_apply, smul_eq_mul, hpp, hpp', hp'p, hp'p', hpl, hp'l,
     chargedLineAngularWeight_def]
   field_simp
   ring
