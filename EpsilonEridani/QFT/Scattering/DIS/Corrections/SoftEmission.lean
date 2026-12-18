@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.Analysis.Asymptotics.Inv
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Eikonal
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.RelativeSpeed
+import TauCeti.Analysis.Holder.Integral
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -307,25 +308,30 @@ theorem exists_lipschitzOnWith_chargedLineAngularAverage {β : ℝ} (hβ : |β| 
       IntervalIntegrable (fun t => chargedLineAngularWeight β (v * t)) volume (-1) 1 := by
     refine ContinuousOn.intervalIntegrable_of_Icc (by norm_num) ?_
     exact hK.continuousOn.comp (by fun_prop) fun _ ht => mul_mem_Icc_neg_one_one hv ht
-  refine ⟨K, LipschitzOnWith.of_dist_le_mul fun v hv u hu => ?_⟩
-  simp only [Real.dist_eq, chargedLineAngularAverage_def, ← sub_div, abs_div,
-    abs_of_pos (by norm_num : (0 : ℝ) < 2), ← integral_sub (hi v hv) (hi u hu)]
-  have h := norm_integral_le_of_norm_le_const
-    (f := fun t => chargedLineAngularWeight β (v * t) - chargedLineAngularWeight β (u * t))
-    (a := -1) (b := 1) (C := (K : ℝ) * |v - u|) (fun t ht => by
-      rw [uIoc_of_le (by norm_num)] at ht
-      have ht' : t ∈ Icc (-1 : ℝ) 1 := Ioc_subset_Icc_self ht
-      have hdist := hK.dist_le_mul _ (mul_mem_Icc_neg_one_one hv ht')
-        _ (mul_mem_Icc_neg_one_one hu ht')
-      simp only [Real.dist_eq, ← sub_mul, abs_mul] at hdist
-      rw [Real.norm_eq_abs]
-      exact hdist.trans (by
-        rw [← mul_assoc]
-        exact mul_le_of_le_one_right (by positivity) (abs_le.mpr ht')))
-  rw [Real.norm_eq_abs] at h
-  have hlen : |(1 : ℝ) - -1| = 2 := by norm_num
-  rw [hlen] at h
-  exact (div_le_iff₀ (by norm_num)).2 h
+  have hh (t : ℝ) (ht : t ∈ uIoc (-1 : ℝ) 1) :
+      HolderWith K 1 (fun v : Icc (-1 : ℝ) 1 => chargedLineAngularWeight β ((v : ℝ) * t)) := by
+    have ht' : t ∈ Icc (-1 : ℝ) 1 := by
+      simpa only [uIcc_of_le (by norm_num : (-1 : ℝ) ≤ 1)] using uIoc_subset_uIcc ht
+    have hnorm : ‖t‖₊ ≤ 1 := by
+      rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one, Real.norm_eq_abs]
+      exact abs_le.mpr ht'
+    have hmul : LipschitzWith 1 (fun v : ℝ => v * t) := by
+      simpa only [smul_eq_mul, mul_comm t] using (lipschitzWith_smul (β := ℝ) t).weaken hnorm
+    have hcomp := hK.comp hmul.lipschitzOnWith fun _ hv => mul_mem_Icc_neg_one_one hv ht'
+    have hrestrict : (Icc (-1 : ℝ) 1).domRestrict
+        (chargedLineAngularWeight β ∘ fun v : ℝ => v * t) =
+          (fun v : Icc (-1 : ℝ) 1 => chargedLineAngularWeight β ((v : ℝ) * t)) := by
+      funext v
+      rw [Set.domRestrict_apply, Function.comp_apply]
+    exact holderWith_one.mpr (by simpa only [mul_one, hrestrict] using hcomp.to_restrict)
+  have h := holderWith_one.mp (TauCeti.holderWith_intervalIntegral
+    (fun t (v : Icc (-1 : ℝ) 1) => chargedLineAngularWeight β ((v : ℝ) * t)) K 1
+    (fun v => hi v v.property) hh)
+  refine ⟨‖(2 : ℝ)⁻¹‖₊ * (‖(1 : ℝ) - -1‖₊ * K), lipschitzOnWith_iff_restrict.mpr ?_⟩
+  convert (lipschitzWith_smul (β := ℝ) (2 : ℝ)⁻¹).comp h using 1
+  funext v
+  rw [Set.domRestrict_apply, chargedLineAngularAverage_def, Function.comp_apply,
+    smul_eq_mul, div_eq_inv_mul]
 
 /-- The speed of a photon of mass `λ` at energy ratio `r = ω/λ ≥ 1`. -/
 def massivePhotonSpeed (r : ℝ) : ℝ :=
