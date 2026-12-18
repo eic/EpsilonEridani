@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Physlib.Relativity.Fermions.Dirac.GammaMatrices
+public import EpsilonEridani.Relativity.Fermions.Dirac.BasicExtensions
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 
 /-!
@@ -56,52 +57,6 @@ end Fermion.Dirac
 namespace EpsilonEridani
 
 open Fermion Fermion.Dirac Matrix
-
-/-- The chiral coordinate of a Dirac endomorphism is the corresponding row of its matrix. -/
-theorem chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :
-    chiralBasis.coord i ∘ₗ A =
-      ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j • chiralBasis.coord j := by
-  apply chiralBasis.ext
-  intro j
-  simp [LinearMap.toMatrix_apply, Module.Basis.coord_apply, Finsupp.single_apply]
-
-/-- The conjugate-linear adjoint equivalence on Dirac endomorphisms for the Hermitian
-product in which the chiral basis is orthonormal. It is the ordinary conjugate transpose in
-that basis, with no `γ⁰` factors. -/
-noncomputable def chiralAdjoint : Module.End ℂ Dirac ≃ₗ⋆[ℂ] Module.End ℂ Dirac :=
-  ((LinearMap.toMatrix chiralBasis chiralBasis).trans
-    (Matrix.conjTransposeLinearEquiv (Fin 4) (Fin 4) ℂ ℂ)).trans
-    (LinearMap.toMatrix chiralBasis chiralBasis).symm
-
-/-- In the chiral basis the adjoint is represented by the conjugate transpose. -/
-@[simp]
-theorem toMatrix_chiralAdjoint (A : Module.End ℂ Dirac) :
-    LinearMap.toMatrix chiralBasis chiralBasis (chiralAdjoint A) =
-      (LinearMap.toMatrix chiralBasis chiralBasis A)ᴴ := by
-  simp [chiralAdjoint]
-
-/-- The chiral adjoint is involutive. -/
-@[simp]
-theorem chiralAdjoint_chiralAdjoint (A : Module.End ℂ Dirac) :
-    chiralAdjoint (chiralAdjoint A) = A := by
-  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
-  simp
-
-@[simp]
-theorem chiralAdjoint_one : chiralAdjoint (1 : Module.End ℂ Dirac) = 1 := by
-  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
-  simp [LinearMap.toMatrix_one]
-
-@[simp]
-theorem chiralAdjoint_smul (c : ℂ) (A : Module.End ℂ Dirac) :
-    chiralAdjoint (c • A) = (star c) • chiralAdjoint A :=
-  map_smulₛₗ chiralAdjoint c A
-
-@[simp]
-theorem chiralAdjoint_mul (A B : Module.End ℂ Dirac) :
-    chiralAdjoint (A * B) = chiralAdjoint B * chiralAdjoint A := by
-  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
-  simp [LinearMap.toMatrix_mul]
 
 /-- The spin endomorphism `γ⁰ γ·v` used in the vector bilinear. -/
 noncomputable def vectorSpinInsertion : Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=

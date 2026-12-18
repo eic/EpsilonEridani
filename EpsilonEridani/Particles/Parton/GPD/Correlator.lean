@@ -235,7 +235,7 @@ theorem quarkCorrelator_apply (D : 𝓢'(ℝ, ℂ))
         (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x) *
           quarkLightConeProfile W ρ ψ A f K v u s := by
   rw [quarkCorrelator_def, ((representsQuarkLightConeProfile_iff W ρ ψ A f K v u).1 hD _).2]
-  simp only [fourierInv_compCLMOfContinuousLinearEquiv_two_pi, mul_assoc, integral_const_mul]
+  simp only [fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply, mul_assoc, integral_const_mul]
   ring
 
 /-- Every plane-wave profile has a tempered representative, given by a Fourier-transformed
