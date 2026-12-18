@@ -13,10 +13,10 @@ public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.Parameters
 # Helicity-projected leptonic traces
 
 For massless fermions the incoming spin density of definite helicity is
-`P_λ k̸`, with `P_λ = (1 + λ γ⁵)/2`; summing over the outgoing spin gives `k̸'`.
+`P_λ (slash k)`, with `P_λ = (1 + λ γ⁵)/2`; summing over the outgoing spin gives `slash k'`.
 For real vector and axial couplings `c, d`, the trace with the two current vertices is
 
-`Tr[P_λ k̸ v̸ (c_V - c_A γ⁵) k̸' w̸ (d_V - d_A γ⁵)]`.
+`Tr[P_λ (slash k) (slash v) (c_V - c_A γ⁵) (slash k') (slash w) (d_V - d_A γ⁵)]`.
 
 This file evaluates this trace with both couplings and the helicity explicit.
 The slots `v, w` are Lorentz vectors. In the ordering displayed above, the unit-vector-current
@@ -28,7 +28,8 @@ vector/axial tensor, restoring the factor of `i` in the antisymmetric part.
 
 The massless approximation enters in the spin densities used in the trace. The algebraic
 identities themselves hold for arbitrary momentum vectors. In the charged-current case the
-vertex is `v̸ P_L`, and the positive-helicity fermion trace vanishes by projector orthogonality.
+vertex is `(slash v) P_L`, and the positive-helicity fermion trace vanishes by
+projector orthogonality.
 
 References: Halzen and Martin, *Quarks and Leptons* (1984); Devenish and Cooper-Sarkar,
 *Deep Inelastic Scattering* (2004), ch. 3.
@@ -213,7 +214,7 @@ theorem helicityLeptonicTrace_true_add_false_vector (K : DisKinematics (Vector 3
   simp [mul_assoc]
 
 /-- For a purely left-handed charged-current vertex, the right-handed incoming fermion
-trace vanishes. The unit-normalized vertex is v̸ P_L. -/
+trace vanishes. The unit-normalized vertex is `(slash v) P_L`. -/
 @[simp]
 theorem trace_rightChiralProjector_mul_slash_mul_leftChiralProjector_eq_zero
     (k k' v w : Vector 3) :
