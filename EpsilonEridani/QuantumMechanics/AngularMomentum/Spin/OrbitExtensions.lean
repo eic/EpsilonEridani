@@ -74,8 +74,7 @@ theorem trace_dot (ρ₁ : AngularMomentumRepresentation V) (ρ₂ : AngularMome
     LinearMap.trace ℂ (V ⊗[ℂ] W) (dot ρ₁ ρ₂) = 0 := by
   -- Each term `Lᵢ ⊗ Sᵢ` of `L · S` is traceless (`trace_map_Jx_left`, `trace_map_Jy_left`,
   -- `trace_map_Jz_left`), hence so is the sum.
-  rw [dot, map_add, map_add, trace_map_Jx_left, trace_map_Jy_left, trace_map_Jz_left, add_zero,
-    add_zero]
+  simp [dot]
 
 end AngularMomentumRepresentation
 
@@ -109,10 +108,12 @@ theorem sum_mul_spinOrbitValue_eq_zero (m n : ℕ) :
     intro k hk
     rw [Finset.mem_range] at hk
     rw [spinOrbitValue, Nat.cast_sub (by omega)]
+    simp only [F]
     push_cast
     ring
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_div,
     Finset.sum_range_sub' (fun i : ℕ => F ((m + n : ℂ) / 2 - i))]
+  simp only [F]
   push_cast
   ring
 
