@@ -365,7 +365,9 @@ theorem eqOn_thresholdOneLoopA4LogScale {f : ℝ → ℝ} (h₀ : 0 ∈ Icc l r)
 coefficients `β₀` and `β₀'` that take the same value `a` at the matching scale `m²` — the
 leading-order matching condition at a threshold — have Landau scales related by
 `Λ² = Λ'² (m² / Λ'²) ^ (1 - β₀' / β₀)`. This is the statement
-`β₀ log (m² / Λ²) = β₀' log (m² / Λ'²)` that both sides equal `1 / a`. -/
+`β₀ log (m² / Λ²) = β₀' log (m² / Λ'²)` that both sides equal `1 / a`. The physical case is
+`a ≠ 0` and `0 < m²`, where both Landau scales are genuine and positive; the identity needs
+neither, and for `a = 0` it relates the junk values `Λ² = Λ'² = m²` of `landauScaleSq`. -/
 theorem landauScaleSq_eq_mul_div_rpow {β₀ β₀' a msq : ℝ} (hβ : β₀ ≠ 0) (hβ' : β₀' ≠ 0) :
     landauScaleSq β₀ a msq =
       landauScaleSq β₀' a msq * (msq / landauScaleSq β₀' a msq) ^ (1 - β₀' / β₀) := by
