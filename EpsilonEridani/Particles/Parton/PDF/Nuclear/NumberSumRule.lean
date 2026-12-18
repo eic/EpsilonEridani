@@ -127,7 +127,10 @@ lemma valencePdf_perNucleon_apply (i : Flavor) (x Q2 : ℝ) :
     f.valencePdf.perNucleon i x Q2 = valenceDensity f.perNucleon i Q2 x :=
   (rfl)
 
-/-- Taking the valence combination commutes with the conversion to per-nucleus densities. -/
+/-- Taking the valence combination commutes with the conversion to per-nucleus densities.
+Use this lemma to rewrite explicitly to `valenceDensity f.perNucleus`; the existing
+`perNucleus_apply` and `valencePdf_perNucleon_apply` simp lemmas expand the left-hand side
+with the nuclear rescaling factor outside the signed difference. -/
 lemma valencePdf_perNucleus_apply (i : Flavor) (x Q2 : ℝ) :
     f.valencePdf.perNucleus i x Q2 = valenceDensity f.perNucleus i Q2 x := by
   simp [mul_sub]
