@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GPD.KinematicOrbit
+public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Orbit
 public import EpsilonEridani.Particles.Parton.QuarkSpinor
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
@@ -252,9 +252,9 @@ theorem representsQuarkLightConeProfile_of_planeWave (c : ℂ) (x₀ : ℝ)
   refine ⟨?_, ?_⟩
   · simp_rw [hw]
     exact φ.integrable.mul_bdd (by fun_prop) hb
-  · -- Evaluate the scalar multiple of the Fourier-transformed delta on the test function.
-    change c * (𝓕 φ) (x₀ / (2 * Real.pi)) = _
-    simp only [fourier_apply_div_two_pi, ← integral_const_mul, hw, mul_left_comm]
+  · simp only [smul_apply, smul_eq_mul, TemperedDistribution.fourier_apply,
+      TemperedDistribution.delta_apply, fourier_apply_div_two_pi, ← integral_const_mul, hw,
+      mul_left_comm]
 
 /-- A plane-wave profile with phase `exp(-i x₀ s)` gives a delta at `x₀` with half its
 amplitude, by inverse Fourier inversion and the measure `ds/(4π)`. -/
@@ -269,13 +269,13 @@ theorem quarkCorrelator_of_planeWave (D : 𝓢'(ℝ, ℂ))
       fourier_apply_div_two_pi, hw, ← integral_const_mul,
       mul_left_comm]
   ext φ
-  -- Expose the scalar action on delta before applying Fourier inversion to the test function.
-  change quarkCorrelator W ρ ψ A f K v u D hD φ = (2 : ℂ)⁻¹ * c * φ x₀
   rw [quarkCorrelator_def, he, FourierTransform.fourier_fourierInv_eq]
-  simp only [SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+  simp only [smul_apply, TemperedDistribution.delta_apply,
+    SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
     ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0,
     smul_eq_mul]
-  rw [mul_div_cancel₀ _ (show 2 * Real.pi ≠ 0 by positivity), mul_assoc]
+  have hTwoPi : 2 * Real.pi ≠ 0 := by positivity
+  rw [mul_div_cancel₀ _ hTwoPi, mul_assoc]
 
 variable (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u))
 
