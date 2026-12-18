@@ -339,10 +339,10 @@ private theorem ae_regular_sub_add_plusCoeff_sub_mul_eq_zero {P Q : KernelForm}
   have hg1 : g 1 = 0 := hg0 1 fun h => h.2.false
   have hreg : ∀ {r : ℝ → ℝ}, LocallyIntegrableOn r (Ioc 0 1) →
       IntervalIntegrable (fun z => r z * g z) volume 0 1 := fun hr => by
-    simpa only [hψ, smul_eq_mul, mul_comm] using hr.intervalIntegrable_smul_testFunction ψ
+    simpa only [hψ, smul_eq_mul, mul_comm] using hr.intervalIntegrable_testFunction_smul ψ
   have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * g z) volume 0 1 := by
-    simpa only [hg1, sub_zero] using hg.contDiffOn.intervalIntegrable_plusOneMinus_integrand
-      (by simp)
+    simpa only [hg1, sub_zero] using
+      intervalIntegrable_plusOneMinus_integrand_of_contDiffOn hg.contDiffOn (by simp)
   have hint : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
       IntervalIntegrable (fun z => (R.regular z + R.plusCoeff * (1 - z)⁻¹) * g z) volume 0 1 :=
     fun R hR => ((hreg hR).add (hpg.const_mul R.plusCoeff)).congr fun z _ => by ring

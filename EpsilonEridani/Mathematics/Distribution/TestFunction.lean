@@ -19,7 +19,7 @@ by an interval integral.
 
 ## Main results
 
-- `MeasureTheory.LocallyIntegrableOn.intervalIntegrable_smul_testFunction`: a function locally
+- `MeasureTheory.LocallyIntegrableOn.intervalIntegrable_testFunction_smul`: a function locally
   integrable on `(a, b]` is integrable on `[a, b]` against every test function on `(a, ∞)`, even
   though it may fail to be integrable near `a`.
 -/
@@ -35,7 +35,7 @@ variable {E : Type*} [NormedAddCommGroup E] {g : ℝ → E}
 
 /-- A function locally integrable on `(a, b]` is integrable on `[a, b]` against every test function
 on `(a, ∞)`: the test function vanishes near `a`, where the function may fail to be integrable. -/
-theorem LocallyIntegrableOn.intervalIntegrable_smul_testFunction [NormedSpace ℝ E] {a b : ℝ}
+theorem LocallyIntegrableOn.intervalIntegrable_testFunction_smul [NormedSpace ℝ E] {a b : ℝ}
     {n : ℕ∞} (hg : LocallyIntegrableOn g (Ioc a b))
     (ψ : 𝓓^{n}((⟨Ioi a, isOpen_Ioi⟩ : Opens ℝ), ℝ)) :
     IntervalIntegrable (fun z => ψ z • g z) volume a b := by
