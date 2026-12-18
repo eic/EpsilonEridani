@@ -8,7 +8,7 @@ module
 public import Physlib.Mathematics.Modules.CrossProductMatrix
 public import EpsilonEridani.QFT.QCD.SU2Generators
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
-public import EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalfExtensions
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions
 
 /-!
 # The spin density matrix of a spin-one target
