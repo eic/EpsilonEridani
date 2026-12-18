@@ -135,6 +135,12 @@ lemma Yplus_sub_Yminus (y : ℝ) : Yplus y - Yminus y = 2 * (1 - y) ^ 2 := by
   rw [Yplus_def, Yminus_def]
   ring
 
+/-- `Y₊ - y² = 2 (1 - y)`: the longitudinal weight `y² / Y₊` is below one exactly when `y < 1`
+and reaches one at `y = 1`. -/
+lemma Yplus_sub_sq (y : ℝ) : Yplus y - y ^ 2 = 2 * (1 - y) := by
+  rw [Yplus_def]
+  ring
+
 lemma one_le_Yplus (y : ℝ) : 1 ≤ Yplus y := by
   have := yFactor_ge_half y
   rw [Yplus_eq_two_mul_yFactor]
