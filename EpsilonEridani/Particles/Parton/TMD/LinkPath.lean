@@ -64,9 +64,10 @@ and `Circle.tendsto_exp_mul_atTop_iff`).
 * `TMD.LinkPath.reverse_reverse`, `TMD.LinkPath.reverse_eq_self_iff`: reversal is an
   involution whose only fixed point is the straight line.
 * `TMD.LinkPath.cutoffPath_reverse`: reversal reverses the direction `n` of the legs.
-* `TMD.LinkPath.pathLink_cutoffPath_swap`, `TMD.LinkPath.pathLink_cutoffPath_smul`: exchanging
-  the field points inverts the link along every path, and a gauge transformation conjugates it
-  by its values at the field points.
+* `TMD.LinkPath.reverse_cutoffPath`: exchanging the field points reverses the realized path.
+* `TMD.LinkPath.pathLink_cutoffPath_swap_eq_inv`, `TMD.LinkPath.pathLink_cutoffPath_smul`:
+  exchanging the field points inverts the link along every path, and a gauge transformation
+  conjugates it by its values at the field points.
 * `TMD.LinkPath.pathLink_cutoffPath_of_sub_mem_span_singleton`: at separation along `n` every
   path gives the straight link.
 * `TMD.LinkPath.exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne`: the straight line is not
@@ -175,9 +176,14 @@ theorem cutoffPath_reverse (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) :
 
 /-- Exchanging the two field points reverses the corners of a realized link path: the staple
 from `y` back to `x` has the same legs as the staple from `x` to `y`. -/
+@[simp]
 theorem reverse_cutoffPath (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) :
     (L.cutoffPath n Λ x y).reverse = L.cutoffPath n Λ y x := by
-  cases L <;> simp [staplePath_def] <;> constructor <;> abel
+  cases L <;>
+    simp only [cutoffPath_stapleFuture, cutoffPath_staplePast, cutoffPath_straight,
+      reverse_staplePath, List.reverse_cons, List.reverse_nil, List.nil_append,
+      List.cons_append] <;>
+    congr 1 <;> abel
 
 /-! ### Separation along the legs -/
 
@@ -185,7 +191,8 @@ variable {G : Type*} [Group G]
 
 /-- **The link from `y` to `x` is the inverse of the link from `x` to `y`** along every link
 path, at every cutoff. -/
-theorem pathLink_cutoffPath_swap (W : GaugeLink V G) (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) :
+theorem pathLink_cutoffPath_swap_eq_inv (W : GaugeLink V G) (L : LinkPath) (n : V) (Λ : ℝ)
+    (x y : V) :
     W.pathLink (L.cutoffPath n Λ y x) = (W.pathLink (L.cutoffPath n Λ x y))⁻¹ := by
   rw [← reverse_cutoffPath, GaugeLink.pathLink_reverse]
 

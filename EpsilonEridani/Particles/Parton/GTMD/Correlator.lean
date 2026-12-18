@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
-import EpsilonEridani.Mathematics.MeasureTheory.Group.ProdExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
@@ -43,7 +43,7 @@ rescaling, exchanging the hadrons and gauge transformations preserve it
 
 The external states are labelled by the hadron momenta, and a family of them indexed by hadron
 helicities gives the correlator as a matrix in the helicity indices,
-`GTMD.quarkCorrelatorMatrix`. Exchanging the two hadrons is the kinematic reversal
+`GTMD.regularQuarkCorrelatorMatrix`. Exchanging the two hadrons is the kinematic reversal
 `(ξ, Δ_T) ↦ (-ξ, -Δ_T)` of `GTMD.Kinematics.reverse` (`GTMD.Kinematics.reverse_ofMomenta`).
 
 ## Main definitions
@@ -51,31 +51,31 @@ helicities gives the correlator as a matrix in the helicity indices,
 * `GTMD.quarkLinkBilocal`: the quark bilocal `GPD.quarkBilocalOfLink` with the gauge link along
   a link path.
 * `GTMD.quarkLightFrontProfile`: the bilocal at the light-front separation `(z⁻, z_T)`.
-* `GTMD.quarkCorrelator`: the unintegrated off-forward quark correlator.
-* `GTMD.quarkCorrelatorMatrix`: the correlator as a matrix in the hadron helicities.
+* `GTMD.regularQuarkCorrelator`: the unintegrated off-forward quark correlator.
+* `GTMD.regularQuarkCorrelatorMatrix`: the correlator as a matrix in the hadron helicities.
 
 ## Main results
 
-* `GTMD.quarkCorrelatorMatrix_swap`: **hermiticity** — exchanging the hadrons and taking the
-  adjoint spin insertion gives the conjugate transpose of the helicity matrix, for every link
-  path; `GTMD.quarkCorrelatorMatrix_vectorSpinInsertion_swap` is the vector case `Γ = γ·w`.
-* `GTMD.quarkCorrelatorMatrix_swap_ofMomenta`: hermiticity at the GTMD kinematics, where
-  exchanging the hadrons is `GTMD.Kinematics.reverse`.
-* `GTMD.quarkCorrelator_gaugeLink_smul`, `GTMD.quarkCorrelatorMatrix_gaugeLink_smul`: the
-  correlator and its helicity matrix are gauge invariant along every link path.
-* `GTMD.quarkCorrelator_endLift`, `GTMD.quarkCorrelatorMatrix_endLift`: acting by a spin
-  endomorphism `S` on both fields turns the insertion `A` into `S† A S`.
-* `GTMD.quarkCorrelator_ofMomenta`: at the kinematics `GTMD.Kinematics.ofMomenta p p' k` with no
-  transverse average momentum, the correlator is evaluated at `k⁺ / P⁺` and the transverse part of
-  `k`.
+* `GTMD.regularQuarkCorrelatorMatrix_swap`: **hermiticity** — exchanging the hadrons and taking
+  the adjoint spin insertion gives the conjugate transpose of the helicity matrix, for every link
+  path; `GTMD.regularQuarkCorrelatorMatrix_swap_of_chiralAdjoint_eq` is the case of a
+  self-adjoint insertion and `GTMD.regularQuarkCorrelatorMatrix_vectorSpinInsertion_swap` the
+  vector case `Γ = γ·w`.
+* `GTMD.regularQuarkCorrelator_gaugeLink_smul`, `GTMD.regularQuarkCorrelatorMatrix_gaugeLink_smul`:
+  the correlator and its helicity matrix are gauge invariant along every link path.
+* `GTMD.regularQuarkCorrelator_endLift`, `GTMD.regularQuarkCorrelatorMatrix_endLift`: acting by a
+  spin endomorphism `S` on both fields turns the insertion `A` into `S† A S`.
+* `GTMD.regularQuarkCorrelator_ofMomenta`: at the kinematics `GTMD.Kinematics.ofMomenta p p' k`
+  with no transverse average momentum, the correlator is evaluated at `k⁺ / P⁺` and the transverse
+  part of `k`.
 * `GTMD.quarkLinkBilocal_straight`, `GTMD.quarkLinkBilocal_of_sub_mem_span_singleton`: along the
   straight path, and along every path at separation along the legs, the bilocal is the
   straight-link bilocal `GPD.quarkBilocal`.
 * `GTMD.quarkLightFrontProfile_mk_zero`: at zero transverse separation every link path gives
   the straight-link light-cone profile `GPD.quarkLightConeProfile` of the off-forward
   collinear correlator, at the light-cone variable `P⁺ z⁻`.
-* `GTMD.quarkCorrelator_eq_integral_minkowskiProduct`: the phase is `e^{i k·z}` for every parton
-  momentum `k` with `k⁺ = x P⁺` and transverse part `k_T`.
+* `GTMD.regularQuarkCorrelator_eq_integral_minkowskiProduct`: the phase is `e^{i k·z}` for every
+  parton momentum `k` with `k⁺ = x P⁺` and transverse part `k_T`.
 
 ## References
 
@@ -156,7 +156,7 @@ adjoint of the spin insertion. -/
 theorem quarkLinkBilocal_swap (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
     quarkLinkBilocal W ρ ψ (chiralAdjoint A) f L n Λ b a u v =
       conj (quarkLinkBilocal W ρ ψ A f L n Λ a b v u) := by
-  rw [quarkLinkBilocal_def, quarkLinkBilocal_def, TMD.LinkPath.pathLink_cutoffPath_swap]
+  rw [quarkLinkBilocal_def, quarkLinkBilocal_def, TMD.LinkPath.pathLink_cutoffPath_swap_eq_inv]
   exact GPD.quarkBilocalOfLink_swap ρ ψ A f _ a b v u
 
 /-- **Gauge invariance**: simultaneous gauge transformation of the link and of the quark fields
@@ -303,37 +303,37 @@ fraction `x` and transverse parton momentum `k_T`:
 `P⁺ = ((p + p')/2)⁺`. This is the correlator `(1/2) ∫ dz⁻ d²z_T / (2π)³ e^{i k·z} ⋯` of
 Meissner, Metz and Schlegel. It is defined for an integrable profile, whose integrability is an
 explicit argument. -/
-def quarkCorrelator (_h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) (x : ℝ)
+def regularQuarkCorrelator (_h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) (x : ℝ)
     (kT : Transverse) : ℂ :=
   (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∫ z : ℝ × Transverse,
     Complex.exp (↑(x * plusComponent ((2⁻¹ : ℝ) • (p + p')) * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) *
       quarkLightFrontProfile W ρ ψ A f L Λ v u z
 
-theorem quarkCorrelator_def (x : ℝ) (kT : Transverse) :
-    quarkCorrelator W ρ ψ A f L Λ v u h x kT =
+theorem regularQuarkCorrelator_def (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT =
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∫ z : ℝ × Transverse,
         Complex.exp (↑(x * plusComponent ((2⁻¹ : ℝ) • (p + p')) * z.1 - ⟪kT, z.2⟫_ℝ) *
           Complex.I) * quarkLightFrontProfile W ρ ψ A f L Λ v u z := (rfl)
 
 /-- The phase of the correlator is `e^{i k·z}` for every parton momentum `k` with plus component
 `x P⁺` and transverse part `k_T`, since `z⁺ = 0`. -/
-theorem quarkCorrelator_eq_integral_minkowskiProduct {k : Lorentz.Vector} {x : ℝ}
+theorem regularQuarkCorrelator_eq_integral_minkowskiProduct {k : Lorentz.Vector} {x : ℝ}
     (hk : plusComponent k = x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) :
-    quarkCorrelator W ρ ψ A f L Λ v u h x (transversePart k) =
+    regularQuarkCorrelator W ρ ψ A f L Λ v u h x (transversePart k) =
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∫ z : ℝ × Transverse,
         Complex.exp (↑⟪k, ofLightFront 0 z.1 z.2⟫ₘ * Complex.I) *
           quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
-  simp [quarkCorrelator_def, minkowskiProduct_ofLightFront_right, hk]
+  simp [regularQuarkCorrelator_def, minkowskiProduct_ofLightFront_right, hk]
 
 /-- **The correlator at the GTMD kinematics of the momenta**: when the average hadron momentum
 has no transverse part, the correlator at the momentum fraction and transverse parton momentum of
 `GTMD.Kinematics.ofMomenta p p' k` is the correlator at `k⁺ / P⁺` and the transverse part of
 `k`. -/
-theorem quarkCorrelator_ofMomenta (k : Lorentz.Vector) (hT : transversePart (p + p') = 0) :
-    quarkCorrelator W ρ ψ A f L Λ v u h (Kinematics.ofMomenta p p' k).x
+theorem regularQuarkCorrelator_ofMomenta (k : Lorentz.Vector) (hT : transversePart (p + p') = 0) :
+    regularQuarkCorrelator W ρ ψ A f L Λ v u h (Kinematics.ofMomenta p p' k).x
         (Kinematics.ofMomenta p p' k).kT =
-      quarkCorrelator W ρ ψ A f L Λ v u h (plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p')))
-        (transversePart k) := by
+      regularQuarkCorrelator W ρ ψ A f L Λ v u h
+        (plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p'))) (transversePart k) := by
   rw [Kinematics.kT_ofMomenta, relativeTransverse_of_transversePart_eq_zero _
     (by rw [transversePart_smul, hT, _root_.smul_zero]), Kinematics.x_ofMomenta]
   congr 1
@@ -342,21 +342,21 @@ theorem quarkCorrelator_ofMomenta (k : Lorentz.Vector) (hT : transversePart (p +
 
 /-- Rescaling the spin insertion rescales the correlator. -/
 @[simp]
-theorem quarkCorrelator_smul_spin (c : ℂ) (x : ℝ) (kT : Transverse) :
-    quarkCorrelator W ρ ψ (c • A) f L Λ v u
+theorem regularQuarkCorrelator_smul_spin (c : ℂ) (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator W ρ ψ (c • A) f L Λ v u
         (integrable_quarkLightFrontProfile_smul_spin W ρ ψ A f L Λ v u h c) x kT =
-      c * quarkCorrelator W ρ ψ A f L Λ v u h x kT := by
-  simp only [quarkCorrelator_def, quarkLightFrontProfile_smul_spin, mul_left_comm _ c,
+      c * regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT := by
+  simp only [regularQuarkCorrelator_def, quarkLightFrontProfile_smul_spin, mul_left_comm _ c,
     integral_const_mul]
 
 /-- **Hermiticity of the correlator**: exchanging the hadrons and their states and taking the
 adjoint spin insertion conjugates the correlator, at the same `x` and `k_T` and along the same
 link path. -/
-theorem quarkCorrelator_swap (x : ℝ) (kT : Transverse) :
-    quarkCorrelator W ρ ψ (chiralAdjoint A) f L Λ u v
+theorem regularQuarkCorrelator_swap (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator W ρ ψ (chiralAdjoint A) f L Λ u v
         (integrable_quarkLightFrontProfile_swap W ρ ψ A f L Λ v u h) x kT =
-      conj (quarkCorrelator W ρ ψ A f L Λ v u h x kT) := by
-  rw [quarkCorrelator_def, quarkCorrelator_def, add_comm p' p, map_mul]
+      conj (regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT) := by
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, add_comm p' p, map_mul]
   simp_rw [quarkLightFrontProfile_swap]
   congr 1
   · simp [map_ofNat (starRingEnd ℂ) 16]
@@ -370,22 +370,22 @@ theorem quarkCorrelator_swap (x : ℝ) (kT : Transverse) :
 /-- Simultaneous gauge transformation of the link and of the quark fields preserves the
 correlator. -/
 @[simp]
-theorem quarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : ℝ) (kT : Transverse) :
-    quarkCorrelator (Ω • W) ρ
+theorem regularQuarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f L Λ v u (integrable_quarkLightFrontProfile_gaugeLink_smul W ρ ψ A f L Λ v u h Ω) x kT =
-      quarkCorrelator W ρ ψ A f L Λ v u h x kT := by
-  simp [quarkCorrelator_def]
+      regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT := by
+  simp [regularQuarkCorrelator_def]
 
 /-- Acting by the same spin endomorphism `S` on both fields transforms the insertion of the
 correlator by congruence. -/
-theorem quarkCorrelator_endLift (S : Module.End ℂ Dirac)
+theorem regularQuarkCorrelator_endLift (S : Module.End ℂ Dirac)
     (hS : Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u)) (x : ℝ)
     (kT : Transverse) :
-    quarkCorrelator W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u
+    regularQuarkCorrelator W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u
         (integrable_quarkLightFrontProfile_endLift W ρ ψ A f L Λ v u S hS) x kT =
-      quarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u hS x kT := by
-  simp only [quarkCorrelator_def, quarkLightFrontProfile_endLift]
+      regularQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u hS x kT := by
+  simp only [regularQuarkCorrelator_def, quarkLightFrontProfile_endLift]
 
 /-! ### The helicity matrix -/
 
@@ -395,101 +395,97 @@ variable {ι κ : Type*}
 `p'` and incoming states `u λ` of momentum `p` whose profiles are integrable, the entry
 `(λ', λ)` is the correlator between `v λ'` and `u λ`. For a spin-1/2 target both index types are
 `Fin 2`. -/
-def quarkCorrelatorMatrix (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
+def regularQuarkCorrelatorMatrix (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
     (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ (v i) (u j))) (x : ℝ)
     (kT : Transverse) : Matrix ι κ ℂ :=
-  Matrix.of fun i j => quarkCorrelator W ρ ψ A f L Λ (v i) (u j) (h i j) x kT
+  Matrix.of fun i j => regularQuarkCorrelator W ρ ψ A f L Λ (v i) (u j) (h i j) x kT
 
 @[simp]
-theorem quarkCorrelatorMatrix_apply (v : ι → MomentumEigenstate T p')
+theorem regularQuarkCorrelatorMatrix_apply (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p)
     (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ (v i) (u j))) (x : ℝ)
     (kT : Transverse) (i : ι) (j : κ) :
-    quarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT i j =
-      quarkCorrelator W ρ ψ A f L Λ (v i) (u j) (h i j) x kT := (rfl)
+    regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT i j =
+      regularQuarkCorrelator W ρ ψ A f L Λ (v i) (u j) (h i j) x kT := (rfl)
 
 /-- Rescaling the spin insertion rescales the helicity matrix. -/
 @[simp]
-theorem quarkCorrelatorMatrix_smul_spin (c : ℂ) (v : ι → MomentumEigenstate T p')
+theorem regularQuarkCorrelatorMatrix_smul_spin (c : ℂ) (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p)
     (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ (v i) (u j))) (x : ℝ)
     (kT : Transverse) :
-    quarkCorrelatorMatrix W ρ ψ (c • A) f L Λ v u
+    regularQuarkCorrelatorMatrix W ρ ψ (c • A) f L Λ v u
         (fun i j => integrable_quarkLightFrontProfile_smul_spin W ρ ψ A f L Λ _ _ (h i j) c) x kT =
-      c • quarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT := by
+      c • regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT := by
   ext i j
-  exact quarkCorrelator_smul_spin W ρ ψ A f L Λ (v i) (u j) (h i j) c x kT
+  exact regularQuarkCorrelator_smul_spin W ρ ψ A f L Λ (v i) (u j) (h i j) c x kT
 
 /-- **Hermiticity of the helicity matrix**: exchanging the hadrons and taking the adjoint spin
 insertion gives the conjugate transpose, along every link path. -/
-theorem quarkCorrelatorMatrix_swap (v : ι → MomentumEigenstate T p')
+theorem regularQuarkCorrelatorMatrix_swap (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p)
     (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ (v i) (u j))) (x : ℝ)
     (kT : Transverse) :
-    quarkCorrelatorMatrix W ρ ψ (chiralAdjoint A) f L Λ u v
+    regularQuarkCorrelatorMatrix W ρ ψ (chiralAdjoint A) f L Λ u v
         (fun j i => integrable_quarkLightFrontProfile_swap W ρ ψ A f L Λ _ _ (h i j)) x kT =
-      (quarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT)ᴴ := by
+      (regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT)ᴴ := by
   ext j i
-  exact quarkCorrelator_swap W ρ ψ A f L Λ (v i) (u j) (h i j) x kT
+  exact regularQuarkCorrelator_swap W ρ ψ A f L Λ (v i) (u j) (h i j) x kT
 
-/-- **Hermiticity at the GTMD kinematics**: the helicity matrix with the hadrons exchanged, at the
-kinematics `GTMD.Kinematics.ofMomenta p' p k = (GTMD.Kinematics.ofMomenta p p' k).reverse`, is
-the conjugate transpose of the helicity matrix at `GTMD.Kinematics.ofMomenta p p' k`. -/
-theorem quarkCorrelatorMatrix_swap_ofMomenta (v : ι → MomentumEigenstate T p')
-    (u : κ → MomentumEigenstate T p)
-    (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ (v i) (u j)))
-    (k : Lorentz.Vector) :
-    quarkCorrelatorMatrix W ρ ψ (chiralAdjoint A) f L Λ u v
-        (fun j i => integrable_quarkLightFrontProfile_swap W ρ ψ A f L Λ _ _ (h i j))
-        (Kinematics.ofMomenta p' p k).x (Kinematics.ofMomenta p' p k).kT =
-      (quarkCorrelatorMatrix W ρ ψ A f L Λ v u h (Kinematics.ofMomenta p p' k).x
-        (Kinematics.ofMomenta p p' k).kT)ᴴ := by
-  rw [← Kinematics.reverse_ofMomenta, Kinematics.x_reverse, Kinematics.kT_reverse]
-  exact quarkCorrelatorMatrix_swap W ρ ψ A f L Λ v u h _ _
+/-- **Hermiticity for a self-adjoint spin insertion**: when the insertion is its own adjoint,
+exchanging the hadrons gives the conjugate transpose of the helicity matrix, along every link
+path. -/
+theorem regularQuarkCorrelatorMatrix_swap_of_chiralAdjoint_eq (hA : chiralAdjoint A = A)
+    (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
+    (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ (v i) (u j))) (x : ℝ)
+    (kT : Transverse) :
+    regularQuarkCorrelatorMatrix W ρ ψ A f L Λ u v
+        (fun j i => hA ▸ integrable_quarkLightFrontProfile_swap W ρ ψ A f L Λ _ _ (h i j)) x kT =
+      (regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT)ᴴ := by
+  rw [← regularQuarkCorrelatorMatrix_swap W ρ ψ A f L Λ v u h x kT]
+  congr 1
+  exact hA.symm
 
 /-- **Hermiticity in the vector sector**: for the vector insertion `γ⁰ γ·w`, which is its own
 adjoint, exchanging the hadrons gives the conjugate transpose of the helicity matrix. -/
-theorem quarkCorrelatorMatrix_vectorSpinInsertion_swap (w : Lorentz.Vector)
+theorem regularQuarkCorrelatorMatrix_vectorSpinInsertion_swap (w : Lorentz.Vector)
     (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
     (h : ∀ i j,
       Integrable (quarkLightFrontProfile W ρ ψ (vectorSpinInsertion w) f L Λ (v i) (u j)))
     (x : ℝ) (kT : Transverse) :
-    quarkCorrelatorMatrix W ρ ψ (vectorSpinInsertion w) f L Λ u v
-        (fun j i => by
-          simpa only [chiralAdjoint_vectorSpinInsertion] using
-            integrable_quarkLightFrontProfile_swap W ρ ψ _ f L Λ _ _ (h i j)) x kT =
-      (quarkCorrelatorMatrix W ρ ψ (vectorSpinInsertion w) f L Λ v u h x kT)ᴴ := by
-  ext j i
-  simpa only [quarkCorrelatorMatrix_apply, Matrix.conjTranspose_apply, Complex.star_def,
-    chiralAdjoint_vectorSpinInsertion] using
-    quarkCorrelator_swap W ρ ψ (vectorSpinInsertion w) f L Λ (v i) (u j) (h i j) x kT
+    regularQuarkCorrelatorMatrix W ρ ψ (vectorSpinInsertion w) f L Λ u v
+        (fun j i => chiralAdjoint_vectorSpinInsertion w ▸
+          integrable_quarkLightFrontProfile_swap W ρ ψ _ f L Λ _ _ (h i j)) x kT =
+      (regularQuarkCorrelatorMatrix W ρ ψ (vectorSpinInsertion w) f L Λ v u h x kT)ᴴ :=
+  regularQuarkCorrelatorMatrix_swap_of_chiralAdjoint_eq W ρ ψ _ f L Λ
+    (chiralAdjoint_vectorSpinInsertion w) v u h x kT
 
 /-- Acting by the same spin endomorphism `S` on both fields transforms the insertion of the
 helicity matrix by congruence. -/
-theorem quarkCorrelatorMatrix_endLift (S : Module.End ℂ Dirac) (v : ι → MomentumEigenstate T p')
-    (u : κ → MomentumEigenstate T p)
+theorem regularQuarkCorrelatorMatrix_endLift (S : Module.End ℂ Dirac)
+    (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
     (h : ∀ i j,
       Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint S * (A * S)) f L Λ (v i) (u j)))
     (x : ℝ) (kT : Transverse) :
-    quarkCorrelatorMatrix W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u
+    regularQuarkCorrelatorMatrix W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u
         (fun i j => integrable_quarkLightFrontProfile_endLift W ρ ψ A f L Λ _ _ S (h i j)) x kT =
-      quarkCorrelatorMatrix W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u h x kT := by
+      regularQuarkCorrelatorMatrix W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u h x kT := by
   ext i j
-  exact quarkCorrelator_endLift W ρ ψ A f L Λ (v i) (u j) S (h i j) x kT
+  exact regularQuarkCorrelator_endLift W ρ ψ A f L Λ (v i) (u j) S (h i j) x kT
 
 /-- Simultaneous gauge transformation of the link and of the quark fields preserves the helicity
 matrix. -/
 @[simp]
-theorem quarkCorrelatorMatrix_gaugeLink_smul (Ω : Lorentz.Vector → G)
+theorem regularQuarkCorrelatorMatrix_gaugeLink_smul (Ω : Lorentz.Vector → G)
     (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
     (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ (v i) (u j))) (x : ℝ)
     (kT : Transverse) :
-    quarkCorrelatorMatrix (Ω • W) ρ
+    regularQuarkCorrelatorMatrix (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f L Λ v u
       (fun i j => integrable_quarkLightFrontProfile_gaugeLink_smul W ρ ψ A f L Λ _ _ (h i j) Ω)
-      x kT = quarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT := by
+      x kT = regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT := by
   ext i j
-  exact quarkCorrelator_gaugeLink_smul W ρ ψ A f L Λ (v i) (u j) (h i j) Ω x kT
+  exact regularQuarkCorrelator_gaugeLink_smul W ρ ψ A f L Λ (v i) (u j) (h i j) Ω x kT
 
 end EpsilonEridani.Particles.Parton.GTMD

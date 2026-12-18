@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Prod
+public import Mathlib.MeasureTheory.Group.Measure
 
 /-!
 # Inversion invariance of product measures
