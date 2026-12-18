@@ -380,23 +380,6 @@ theorem eq_of_reflTransGen_clusterStep_of_isPairTieFree
 
 /-! ### An explicit tie -/
 
-/-- The clustering measure on momenta in `ℝ` with pair distance `|a - b|` and the constant beam
-distance `d`. -/
-def ClusteringMeasure.absSub (d : ℝ) : ClusteringMeasure ℝ where
-  pairDist a b := |a - b|
-  beamDist _ := d
-  pairDist_comm := abs_sub_comm
-  pairDist_nonneg _ _ := abs_nonneg _
-
-@[simp]
-theorem ClusteringMeasure.absSub_pairDist (d a b : ℝ) :
-    (ClusteringMeasure.absSub d).pairDist a b = |a - b| :=
-  (rfl)
-
-@[simp]
-theorem ClusteringMeasure.absSub_beamDist (d a : ℝ) : (ClusteringMeasure.absSub d).beamDist a = d :=
-  (rfl)
-
 /-- Two members at distinct positions of a multiset `X ⊆ {0, 1, 2, 3}` without repetitions are at
 pair distance at least `1`. -/
 private theorem one_le_abs_sub_of_cons_cons_eq {X : Multiset ℝ} {c d : ℝ} {r : Multiset ℝ}
@@ -413,7 +396,7 @@ private theorem clusterStep_absSub_beam (a : ℝ) (rest jets : Multiset ℝ) (hX
     (hX' : ∀ x ∈ a ::ₘ rest, x = 0 ∨ x = 3) :
     ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ)
       ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩ := by
-  refine .beam a rest jets (fun _ _ => le_rfl) fun c d r h => Or.inr ?_
+  refine .beam a rest jets (fun _ _ => by simp) fun c d r h => Or.inr ?_
   rw [← h] at hX hX'
   have hne := Multiset.ne_of_nodup_cons_cons hX
   rcases hX' c (by simp) with rfl | rfl <;> rcases hX' d (by simp) with rfl | rfl <;>
