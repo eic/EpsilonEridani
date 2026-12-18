@@ -23,7 +23,8 @@ hold for every implementation meeting it.
 * `ClusterStep m R yCut` is one step, for a clustering measure `m`, a recombination scheme `R`
   and a cut `yCut : WithTop ℝ`. Either the pair of pseudojets of smallest pair distance is merged
   by `R`, when that distance is at most every beam distance and below the cut, or the pseudojet
-  of smallest beam distance is declared a completed jet, when no merge is called for. The cut `⊤`
+  of smallest beam distance is declared a completed jet, when every pair distance below the cut
+  is at least its beam distance; at a tie between the two both steps apply. The cut `⊤`
   is the inclusive algorithm, in which every pseudojet ends as a jet against the beam. An
   exclusive algorithm with no beam distance, such as the exclusive Durham algorithm with a real
   cut, is a constant beam distance at least the cut: pseudojets are merged while some pair
@@ -112,6 +113,7 @@ the jets of a terminal state are the output of the clustering. -/
 def IsTerminal (s : ClusterState V) : Prop :=
   s.pseudojets = 0
 
+@[simp]
 theorem isTerminal_def {s : ClusterState V} : s.IsTerminal ↔ s.pseudojets = 0 :=
   Iff.rfl
 
@@ -124,8 +126,7 @@ recombination scheme `R` and cut `yCut`.
   the smallest pair distance, at most every beam distance and below the cut, is replaced by the
   merged pseudojet `R.merge a b`.
 * `beam`: the pseudojet `a`, whose beam distance is the smallest, is declared a completed jet,
-  provided every pair distance is at least the beam distance of `a` or at least the cut, that is,
-  provided no merge is called for.
+  provided every pair distance is at least the beam distance of `a` or at least the cut.
 
 At a tie between the smallest pair distance, when it is below the cut, and the smallest beam
 distance, both steps apply. -/
@@ -241,9 +242,8 @@ theorem exists_reflTransGen_clusterStep_isTerminal (m : ClusteringMeasure V)
 /-- Along a history the number of pseudojets and jets together does not increase. -/
 theorem card_add_card_le_of_reflTransGen_clusterStep (h : ReflTransGen (ClusterStep m R yCut) s t) :
     t.pseudojets.card + t.jets.card ≤ s.pseudojets.card + s.jets.card := by
-  induction h with
-  | refl => exact le_rfl
-  | tail _ hst ih => exact hst.card_add_card_le.trans ih
+  simpa [reflTransGen_eq_self] using h.lift (p := (· ≥ ·))
+    (fun u => u.pseudojets.card + u.jets.card) fun _ _ h => h.card_add_card_le
 
 /-- A clustering of the final state `s` completes at most as many jets as `s` has particles. -/
 theorem card_jets_le_of_reflTransGen_clusterStep_init {s : Multiset V}
@@ -255,9 +255,8 @@ together. -/
 theorem sum_add_sum_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V]
     (h : ReflTransGen (ClusterStep m (eScheme V) yCut) s t) :
     t.pseudojets.sum + t.jets.sum = s.pseudojets.sum + s.jets.sum := by
-  induction h with
-  | refl => rfl
-  | tail _ hst ih => exact hst.sum_add_sum_eScheme.trans ih
+  simpa [reflTransGen_eq_self, eq_comm] using h.lift (p := Eq)
+    (fun u => u.pseudojets.sum + u.jets.sum) fun _ _ h => h.sum_add_sum_eScheme.symm
 
 /-- Conservation of momentum in the `E` scheme: the completed jets of a terminal state reached by
 clustering the final state `s` add up to the total momentum of `s`. -/
@@ -398,18 +397,13 @@ theorem ClusteringMeasure.absSub_pairDist (d a b : ℝ) :
 theorem ClusteringMeasure.absSub_beamDist (d a : ℝ) : (ClusteringMeasure.absSub d).beamDist a = d :=
   (rfl)
 
-/-- Two members at distinct positions of a multiset without repetitions are distinct. -/
-private theorem ne_of_nodup_cons_cons {α : Type*} {c d : α} {r : Multiset α}
-    (h : (c ::ₘ d ::ₘ r).Nodup) : c ≠ d :=
-  fun hcd => (Multiset.nodup_cons.1 h).1 (hcd ▸ Multiset.mem_cons_self d r)
-
 /-- Two members at distinct positions of a multiset `X ⊆ {0, 1, 2, 3}` without repetitions are at
 pair distance at least `1`. -/
 private theorem one_le_abs_sub_of_cons_cons_eq {X : Multiset ℝ} {c d : ℝ} {r : Multiset ℝ}
     (h : c ::ₘ d ::ₘ r = X) (hX : X.Nodup) (hX' : ∀ x ∈ X, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3) :
     1 ≤ |c - d| := by
   subst h
-  have hne := ne_of_nodup_cons_cons hX
+  have hne := Multiset.ne_of_nodup_cons_cons hX
   rcases hX' c (by simp) with rfl | rfl | rfl | rfl <;>
     rcases hX' d (by simp) with rfl | rfl | rfl | rfl <;>
     first | exact absurd rfl hne | norm_num
@@ -421,7 +415,7 @@ private theorem clusterStep_absSub_beam (a : ℝ) (rest jets : Multiset ℝ) (hX
       ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩ := by
   refine .beam a rest jets (fun _ _ => le_rfl) fun c d r h => Or.inr ?_
   rw [← h] at hX hX'
-  have hne := ne_of_nodup_cons_cons hX
+  have hne := Multiset.ne_of_nodup_cons_cons hX
   rcases hX' c (by simp) with rfl | rfl <;> rcases hX' d (by simp) with rfl | rfl <;>
     first | exact absurd rfl hne | exact WithTop.coe_le_coe.2 (by norm_num)
 

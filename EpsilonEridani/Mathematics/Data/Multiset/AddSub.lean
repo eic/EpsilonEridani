@@ -17,7 +17,8 @@ multisets of the same cardinality, this is the form in which an exchange argumen
 sub-multisets of a fixed size.
 
 A pair `a`, `b` at two distinct positions of a multiset `s`, phrased as a decomposition
-`a ::ₘ b ::ₘ r = s`, is the sub-multiset `a ::ₘ {b} ≤ s` (`Multiset.exists_cons_cons_eq_iff`).
+`a ::ₘ b ::ₘ r = s`, is the sub-multiset `a ::ₘ {b} ≤ s` (`Multiset.exists_cons_cons_eq_iff`);
+in a multiset without repetitions the two are distinct (`Multiset.ne_of_nodup_cons_cons`).
 -/
 
 public section
@@ -31,6 +32,10 @@ variable {α : Type*}
 theorem exists_cons_cons_eq_iff {a b : α} {s : Multiset α} :
     (∃ r, a ::ₘ b ::ₘ r = s) ↔ a ::ₘ {b} ≤ s := by
   simp [le_iff_exists_add, eq_comm]
+
+/-- Two members at distinct positions of a multiset without repetitions are distinct. -/
+theorem ne_of_nodup_cons_cons {a b : α} {r : Multiset α} (h : (a ::ₘ b ::ₘ r).Nodup) : a ≠ b :=
+  fun hab => (nodup_cons.1 h).1 (hab ▸ mem_cons_self b r)
 
 variable [DecidableEq α]
 
