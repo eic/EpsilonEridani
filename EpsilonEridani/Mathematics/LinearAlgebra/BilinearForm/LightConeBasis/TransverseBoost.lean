@@ -86,12 +86,14 @@ frame.
 * `LightConeBasis.transverseBoostMap_eq_transvection`: for a symmetric form the transverse boost
   is TauCeti's Eichler transvection `QuadraticMap.transvection` of `v ↦ ½ (v · v)` with isotropic
   vector `n₊`. From it, `LightConeBasis.isOrthogonal_transverseBoostMap` (an isometry) and
-  `LightConeBasis.transverseBoostMap_comp_transverseBoostMap` (the composition law);
+  `LightConeBasis.transverseBoostMap_comp_transverseBoostMap` (the composition law, applied form
+  `LightConeBasis.transverseBoostMap_transverseBoostMap`);
   `LightConeBasis.map_transverseBoostMap` says it takes `L` to `L.transverseBoost hB a`. The
-  rescaling counterparts `isOrthogonal_rescaleMap` and `map_rescaleMap` are in
+  rescaling counterparts `isOrthogonal_rescaleMap`, `map_rescaleMap` and the bridge
+  `rescaleMap_eq_hyperbolicPairTorus` to TauCeti's hyperbolic-pair torus are in
   `LightConeBasis/Basic.lean`.
-* `LightConeBasis.isPairStabilizer_transverseBoostMap_neg_comp`: an isometry fixing `n₊` is a
-  transverse boost after an isometry fixing `n₊` and `n₋`.
+* `LightConeBasis.isPairStabilizer_transverseBoostMap_neg_comp`: for a symmetric form, an isometry
+  fixing `n₊` is a transverse boost after an isometry fixing `n₊` and `n₋`.
 * `LightConeBasis.isOrthogonal_and_bijective_and_exists_apply_nPlus_eq_smul_iff`: **the residual
   invariance group**. For a symmetric form the bijective isometries mapping `n₊` to a unit multiple
   of itself are exactly the composites `rescaleMap c ∘ transverseBoostMap a ∘ r`, where `r` is a
@@ -258,14 +260,15 @@ end CommRing
 
 /-! ### The residual invariance group
 
-The transformations preserving the line of `n₊` are the bijective isometries `g` of `B` with
-`g n₊ = c n₊` for a unit `c`. Each is a rescaling along the light-cone axis (`rescaleMap`, a boost
-along the axis for `c > 0`) after a transverse boost (`transverseBoostMap`) after a bijective
-isometry fixing both `n₊` and `n₋` (`IsPairStabilizer`). The last maps the transverse subspace to
-itself (`apply_mem_transverse_of_isPairStabilizer`), so it acts as an isometry of the transverse
-plane, a rotation or a reflection in Minkowski space. The rescaling and the transverse boost are
-bijective, so the same factorisation of an isometric endomorphism, which need not be invertible
-for a degenerate form, has a bijective last factor iff the endomorphism is bijective. -/
+For a symmetric form, the transformations preserving the line of `n₊` are the bijective
+isometries `g` of `B` with `g n₊ = c n₊` for a unit `c`. Each is a rescaling along the light-cone
+axis (`rescaleMap`, a boost along the axis for `c > 0`) after a transverse boost
+(`transverseBoostMap`) after a bijective isometry fixing both `n₊` and `n₋` (`IsPairStabilizer`).
+The last maps the transverse subspace to itself (`apply_mem_transverse_of_isPairStabilizer`), so
+it acts as an isometry of the transverse plane, a rotation or a reflection in Minkowski space. The
+rescaling and the transverse boost are bijective, so the same factorisation of an isometric
+endomorphism, which need not be invertible for a degenerate form, has a bijective last factor iff
+the endomorphism is bijective. -/
 
 section ResidualGroup
 
@@ -318,66 +321,64 @@ theorem transverseBoostMap_zero : L.transverseBoostMap 0 = LinearMap.id := by
   ext v
   simp [transverseBoostMap_apply]
 
-/-- For a symmetric form, `½ B` as a quadratic form has polar form `B`. -/
-private theorem polar_invOf_two_smul_toQuadraticMap (hS : B.IsSymm) (x y : V) :
-    QuadraticMap.polar ((⅟2 : R) • B.toQuadraticMap) x y = B x y := by
-  rw [FunLike.coe_smul, QuadraticMap.polar_smul, BilinMap.polar_toQuadraticMap, hS.eq y x,
-    smul_eq_mul]
-  linear_combination B x y * invOf_two_add_invOf_two (R := R)
-
 /-- For a symmetric form, the transverse boost by `a` is TauCeti's Eichler transvection
 `E_{n₊, a}` of the quadratic form `v ↦ ½ (v · v)`, whose polar form is `B`. -/
 theorem transverseBoostMap_eq_transvection (hS : B.IsSymm) :
     L.transverseBoostMap a =
       (QuadraticMap.transvection ((⅟2 : R) • B.toQuadraticMap) (u := L.nPlus) (w := (a : V))
         (by simp) (by
-          rw [FunLike.coe_smul, QuadraticMap.polar_smul, BilinMap.polar_toQuadraticMap]
-          simp [← minus_apply, (L.mem_transverse_iff.1 a.2).2,
-            ((L.mem_transverse_iff_bilinForm_right_eq_zero hS.isRefl).1 a.2).1]) : V →ₗ[R] V) := by
+          rw [hS.polar_invOf_two_smul_toQuadraticMap, ← minus_apply]
+          exact (L.mem_transverse_iff.1 a.2).2) : V →ₗ[R] V) := by
   ext v
   rw [LinearEquiv.coe_coe, QuadraticMap.transvection_apply,
-    polar_invOf_two_smul_toQuadraticMap hS, polar_invOf_two_smul_toQuadraticMap hS,
-    transverseBoostMap_apply, L.bilinForm_nPlus_right_eq_minus hS.isRefl, hS.eq v a]
-  simp [mul_comm, add_smul, sub_sub]
+    hS.polar_invOf_two_smul_toQuadraticMap, hS.polar_invOf_two_smul_toQuadraticMap]
+  simp only [transverseBoostMap_apply, L.bilinForm_nPlus_right_eq_minus hS.isRefl, hS.eq v a,
+    FunLike.coe_smul, Pi.smul_apply, BilinMap.toQuadraticMap_apply, smul_eq_mul]
+  module
 
 /-- For a symmetric form, transverse boosts compose by adding their parameters
 (`QuadraticMap.transvection_add`). -/
+@[simp]
 theorem transverseBoostMap_comp_transverseBoostMap (hS : B.IsSymm) (b : L.transverse) :
     L.transverseBoostMap a ∘ₗ L.transverseBoostMap b = L.transverseBoostMap (a + b) := by
   rw [L.transverseBoostMap_eq_transvection a hS, L.transverseBoostMap_eq_transvection b hS,
     L.transverseBoostMap_eq_transvection (a + b) hS, ← Module.End.mul_eq_comp,
     ← LinearEquiv.coe_toLinearMap_mul, ← QuadraticMap.transvection_add]
 
-/-- For a symmetric form, the transverse boost by `-a` undoes the transverse boost by `a`. -/
+/-- For a symmetric form, transverse boosts compose by adding their parameters. -/
 @[simp]
+theorem transverseBoostMap_transverseBoostMap (hS : B.IsSymm) (b : L.transverse) (v : V) :
+    L.transverseBoostMap a (L.transverseBoostMap b v) = L.transverseBoostMap (a + b) v := by
+  rw [← LinearMap.comp_apply, L.transverseBoostMap_comp_transverseBoostMap a hS]
+
+/-- For a symmetric form, the transverse boost by `-a` undoes the transverse boost by `a`. -/
 theorem transverseBoostMap_transverseBoostMap_neg (hS : B.IsSymm) (v : V) :
     L.transverseBoostMap a (L.transverseBoostMap (-a) v) = v := by
-  rw [← LinearMap.comp_apply, L.transverseBoostMap_comp_transverseBoostMap a hS, add_neg_cancel,
-    transverseBoostMap_zero, LinearMap.id_apply]
+  rw [L.transverseBoostMap_transverseBoostMap a hS, add_neg_cancel, transverseBoostMap_zero,
+    LinearMap.id_apply]
 
 /-- For a symmetric form, the transverse boost by `a` undoes the transverse boost by `-a`. -/
-@[simp]
 theorem transverseBoostMap_neg_transverseBoostMap (hS : B.IsSymm) (v : V) :
     L.transverseBoostMap (-a) (L.transverseBoostMap a v) = v := by
-  simpa using L.transverseBoostMap_transverseBoostMap_neg (-a) hS v
+  rw [L.transverseBoostMap_transverseBoostMap (-a) hS, neg_add_cancel, transverseBoostMap_zero,
+    LinearMap.id_apply]
 
-/-- For a symmetric form, a transverse boost is bijective, with inverse the transverse boost by
-`-a`. -/
-theorem bijective_transverseBoostMap (hS : B.IsSymm) :
-    Function.Bijective (L.transverseBoostMap a) :=
-  Function.bijective_iff_has_inverse.2 ⟨L.transverseBoostMap (-a),
-    L.transverseBoostMap_neg_transverseBoostMap a hS,
-    L.transverseBoostMap_transverseBoostMap_neg a hS⟩
+/-- For a symmetric form, a transverse boost is bijective, being the Eichler transvection
+`QuadraticMap.transvection`, a linear equivalence (`transverseBoostMap_eq_transvection`). -/
+theorem transverseBoostMap_bijective (hS : B.IsSymm) :
+    Function.Bijective (L.transverseBoostMap a) := by
+  rw [L.transverseBoostMap_eq_transvection a hS]
+  exact LinearEquiv.bijective _
 
 /-- For a symmetric form, a transverse boost is an isometry
 (`QuadraticMap.transvection_mem_orthogonalGroup`). -/
 theorem isOrthogonal_transverseBoostMap (hS : B.IsSymm) :
     B.IsOrthogonal (L.transverseBoostMap a) := fun v w => by
   rw [L.transverseBoostMap_eq_transvection a hS, LinearEquiv.coe_coe]
-  exact (polar_invOf_two_smul_toQuadraticMap hS _ _).symm.trans
+  exact (hS.polar_invOf_two_smul_toQuadraticMap _ _).symm.trans
     ((TauCeti.QuadraticMap.polar_apply_of_mem_orthogonalGroup
       (QuadraticMap.transvection_mem_orthogonalGroup _ _) v w).trans
-      (polar_invOf_two_smul_toQuadraticMap hS v w))
+      (hS.polar_invOf_two_smul_toQuadraticMap v w))
 
 @[simp]
 theorem map_transverseBoostMap (hB : B.IsRefl) (hg : B.IsOrthogonal (L.transverseBoostMap a)) :
@@ -431,8 +432,8 @@ preserve the line of `n₊`, `g n₊ = c n₊` for a unit `c`, are exactly the c
 along the light-cone axis (a boost for `c > 0`), a transverse boost and a bijective isometry `r`
 fixing `n₊` and `n₋`. The last acts as an isometry of the transverse plane
 (`apply_mem_transverse_of_isPairStabilizer`), a rotation or a reflection in Minkowski space. The
-rescaling and the transverse boost are bijective (`bijective_rescaleMap`,
-`bijective_transverseBoostMap`), so `g` is bijective iff `r` is. -/
+rescaling and the transverse boost are bijective (`rescaleMap_bijective`,
+`transverseBoostMap_bijective`), so `g` is bijective iff `r` is. -/
 theorem isOrthogonal_and_bijective_and_exists_apply_nPlus_eq_smul_iff (hS : B.IsSymm)
     (g : V →ₗ[R] V) :
     (B.IsOrthogonal g ∧ Function.Bijective g ∧ ∃ c : Rˣ, g L.nPlus = (c : R) • L.nPlus) ↔
@@ -441,8 +442,8 @@ theorem isOrthogonal_and_bijective_and_exists_apply_nPlus_eq_smul_iff (hS : B.Is
   have hb (c : Rˣ) (a : L.transverse) (r : V →ₗ[R] V) :
       Function.Bijective (L.rescaleMap c ∘ₗ L.transverseBoostMap a ∘ₗ r) ↔
         Function.Bijective r := by
-    rw [LinearMap.coe_comp, LinearMap.coe_comp, (L.bijective_rescaleMap c).of_comp_iff',
-      (L.bijective_transverseBoostMap a hS).of_comp_iff']
+    rw [LinearMap.coe_comp, LinearMap.coe_comp, (L.rescaleMap_bijective c).of_comp_iff',
+      (L.transverseBoostMap_bijective a hS).of_comp_iff']
   constructor
   · rintro ⟨hg, hgb, hc⟩
     obtain ⟨c, a, r, hr, rfl⟩ := (L.isOrthogonal_and_exists_apply_nPlus_eq_smul_iff hS g).1 ⟨hg, hc⟩

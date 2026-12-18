@@ -6,9 +6,11 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
+public import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.BasicExtensions
 public import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Projection
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.HyperbolicPair
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -69,8 +71,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
   effected by a boost along the light-cone axis.
 * `LightConeBasis.map`: the image `(g n₊, g n₋)` of a light-cone basis under an isometry `g` of `B`.
 * `LightConeBasis.rescaleMap`: the rescaling `v ↦ c v⁺ n₊ + c⁻¹ v⁻ n₋ + v_T` along the light-cone
-  axis as a linear map, which takes `L` to `L.rescale c` (`LightConeBasis.map_rescaleMap`) and is an
-  isometry for a reflexive form (`LightConeBasis.isOrthogonal_rescaleMap`).
+  axis as a linear map, which takes `L` to `L.rescale c` (`LightConeBasis.map_rescaleMap`), is an
+  isometry for a reflexive form (`LightConeBasis.isOrthogonal_rescaleMap`) and, for a symmetric
+  form, is TauCeti's hyperbolic-pair torus (`LightConeBasis.rescaleMap_eq_hyperbolicPairTorus`).
 * `LightConeBasis.longitudinal`: the span of `n₊` and `n₋`.
 * `LightConeBasis.transverse`: the transverse subspace `{v | n₊ · v = n₋ · v = 0}`, the
   (right) orthogonal complement of the longitudinal subspace.
@@ -573,7 +576,9 @@ theorem apply_mem_transverse_of_isPairStabilizer {r : V →ₗ[R] V}
 `v ↦ c v⁺ n₊ + c⁻¹ v⁻ n₋ + v_T`. For a reflexive form it is an isometry
 (`isOrthogonal_rescaleMap`) taking `L` to `L.rescale c` (`map_rescaleMap`); for `c = e^{-η}` it is
 then the boost of rapidity `-η` along the axis, and over an ordered ring a negative `c` also
-reverses `n₊` and `n₋`. -/
+reverses `n₊` and `n₋`. For a symmetric form it is TauCeti's hyperbolic-pair torus
+`TauCeti.QuadraticMap.hyperbolicPairTorus` of `v ↦ ½ (v · v)` for the pair `(n₊, n₋)`
+(`rescaleMap_eq_hyperbolicPairTorus`); its lemmas here need no symmetry. -/
 def rescaleMap (c : Rˣ) : V →ₗ[R] V :=
   ((c : R) • L.plus).smulRight L.nPlus + ((↑c⁻¹ : R) • L.minus).smulRight L.nMinus +
     L.transverseProj
@@ -625,7 +630,7 @@ theorem rescaleMap_comp_rescaleMap (c d : Rˣ) :
   LinearMap.ext (L.rescaleMap_rescaleMap c d)
 
 /-- A rescaling along the light-cone axis is bijective, with inverse the rescaling by `c⁻¹`. -/
-theorem bijective_rescaleMap (c : Rˣ) : Function.Bijective (L.rescaleMap c) :=
+theorem rescaleMap_bijective (c : Rˣ) : Function.Bijective (L.rescaleMap c) :=
   Function.bijective_iff_has_inverse.2 ⟨L.rescaleMap c⁻¹, fun v => by simp, fun v => by simp⟩
 
 /-- For a reflexive form, a rescaling along the light-cone axis is an isometry. -/
@@ -639,6 +644,22 @@ theorem isOrthogonal_rescaleMap (hB : B.IsRefl) (c : Rˣ) : B.IsOrthogonal (L.re
 theorem map_rescaleMap (c : Rˣ) (hg : B.IsOrthogonal (L.rescaleMap c)) :
     L.map (L.rescaleMap c) hg = L.rescale c := by
   ext <;> simp
+
+/-- For a symmetric form, the rescaling along the light-cone axis by `c` is TauCeti's
+hyperbolic-pair torus element `c` of the quadratic form `v ↦ ½ (v · v)`, whose polar form is `B`,
+for the hyperbolic pair `(n₊, n₋)`. -/
+theorem rescaleMap_eq_hyperbolicPairTorus [Invertible (2 : R)] (hS : B.IsSymm) (c : Rˣ) :
+    L.rescaleMap c =
+      ((TauCeti.QuadraticMap.hyperbolicPairTorus ((⅟2 : R) • B.toQuadraticMap)
+        (u := L.nPlus) (v := L.nMinus) (by simp) (by simp)
+        (by rw [hS.polar_invOf_two_smul_toQuadraticMap, nPlus_nMinus_eq_one]) c : V ≃ₗ[R] V) :
+        V →ₗ[R] V) := by
+  ext v
+  rw [LinearEquiv.coe_coe, TauCeti.QuadraticMap.hyperbolicPairTorus_apply,
+    hS.polar_invOf_two_smul_toQuadraticMap, hS.polar_invOf_two_smul_toQuadraticMap,
+    L.bilinForm_nMinus_right_eq_plus hS.isRefl, L.bilinForm_nPlus_right_eq_minus hS.isRefl,
+    rescaleMap_apply, transverseProj_apply]
+  module
 
 end CommRing
 
