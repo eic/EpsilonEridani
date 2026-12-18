@@ -5,12 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -37,9 +35,6 @@ their moments.
   extension by zero from `(a, b]` agrees with it on all of `(a, ∞)`.
 - `MeasureTheory.LocallyIntegrableOn.indicator_Ioc_Ioi`: the extension by zero of a function
   locally integrable on `(a, b]` is locally integrable on `(a, ∞)`.
-- `MeasureTheory.LocallyIntegrableOn.intervalIntegrable_smul_testFunction`: a function locally
-  integrable on `(a, b]` is integrable on `[a, b]` against every test function on `(a, ∞)`, even
-  though it may fail to be integrable near `a`.
 - `MeasureTheory.IntegrableOn.rpow_smul_Ioc_of_le`: on `(0, 1]` the power weight `x ^ σ` decreases
   as `σ` grows, so integrability of `x ^ σ₀ • g x` there gives that of `x ^ σ • g x` for
   `σ₀ ≤ σ`.
@@ -181,24 +176,6 @@ theorem LocallyIntegrableOn.indicator_Ioc_Ioi {a b : ℝ} (hg : LocallyIntegrabl
     hg.integrableOn_compact_subset (fun x hx => ⟨hpos.trans_le hx.1, hx.2⟩) isCompact_Icc
   rw [integrableOn_indicator_iff measurableSet_Ioc.nullMeasurableSet]
   exact hIcc.mono_set fun x hx => ⟨csInf_le hkc.bddBelow hx.2, hx.1.2⟩
-
-open TopologicalSpace in
-open scoped Distributions in
-/-- A function locally integrable on `(a, b]` is integrable on `[a, b]` against every test function
-on `(a, ∞)`: the test function vanishes near `a`, where the function may fail to be integrable. -/
-theorem LocallyIntegrableOn.intervalIntegrable_smul_testFunction [NormedSpace ℝ E] {a b : ℝ}
-    {n : ℕ∞} (hg : LocallyIntegrableOn g (Ioc a b))
-    (ψ : 𝓓^{n}((⟨Ioi a, isOpen_Ioi⟩ : Opens ℝ), ℝ)) :
-    IntervalIntegrable (fun z => ψ z • g z) volume a b := by
-  rw [intervalIntegrable_iff]
-  refine (ψ.integrable_smul hg.indicator_Ioc_Ioi).integrableOn.congr_fun (fun z hz => ?_)
-    measurableSet_uIoc
-  by_cases hab : z ∈ Ioc a b
-  · simp [indicator_of_mem hab]
-  -- Off `(a, b]`, the point `z` of `Ι a b` lies at or below `a`, outside the support of `ψ`.
-  have hza : z ∉ Ioi a := fun h =>
-    hab ⟨h, (le_max_iff.1 hz.2).resolve_left (not_le.2 h)⟩
-  simp [indicator_of_notMem hab, ψ.zero_on_compl hza]
 
 /-- On `(0, 1]` the power weight `x ^ σ` decreases as `σ` grows: integrability of `x ^ σ₀ • g x`
 on `(0, 1]` gives that of `x ^ σ • g x` for every `σ ≥ σ₀`. -/

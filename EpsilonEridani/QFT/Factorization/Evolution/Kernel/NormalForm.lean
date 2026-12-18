@@ -10,7 +10,7 @@ public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
-import EpsilonEridani.Mathematics.HalfLine
+import EpsilonEridani.Mathematics.Distribution.TestFunction
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
@@ -267,8 +267,8 @@ theorem pairing_eq_integral_of_apply_one_eq_zero (P : KernelForm) {φ : ℝ → 
     (hrφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
     (hφ₁ : IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
     P.pairing φ = ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) * φ z := by
-  rw [pairing_def, plusOneMinus_def, plusFunctional_of_apply_one_eq_zero _ h1, h1, mul_zero,
-    add_zero, ← intervalIntegral.integral_const_mul,
+  rw [pairing_def, plusOneMinus_def, plusFunctional_eq_integral_of_apply_one_eq_zero _ h1, h1,
+    mul_zero, add_zero, ← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_add hrφ (hφ₁.const_mul _)]
   congr 1 with z
   ring
