@@ -25,6 +25,11 @@ The light-cone components are those of a `LinearMap.BilinForm.LightConeBasis`, s
 `k² = 2 k⁺ k⁻ + k_T · k_T`. The size of the transverse part is measured by its square
 `k_T · k_T`, of order `Q ^ 2 lam ^ (2 c)`; for Minkowski space `k_T · k_T = -|k_T|²` is minus the
 Euclidean square of the transverse components, so this is the statement `|k_T| ≍ Q lam ^ c`.
+The results on transverse scalar products and on sums of momenta (the Cauchy–Schwarz bound, the
+addition law and the vertex constraint) assume in addition that the form `B` is symmetric and
+negative semidefinite on the transverse subspace (`B.IsSymm` and `∀ w ∈ L.transverse, B w w ≤ 0`),
+as the Minkowski product is; on an indefinite transverse subspace the transverse square of a sum
+is not bounded by those of its terms.
 
 The *virtuality exponent* `virtExp (a, b, c) = min (a + b) (2 c)` is the power of `lam` that
 bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have the same order. The
@@ -42,6 +47,8 @@ the exponent is only an upper bound.
 * `HasScalingLE L s Q k`: the light-cone components of the family `k lam` are bounded by the
   powers of `lam` that `s` prescribes, as `lam → 0⁺`.
 * `HasScaling L s Q k`: they are of exactly those orders.
+* The componentwise order on scalings, a `Lattice`: `s ≤ t` when every exponent of `s` is at most
+  that of `t`, so that a bound by `t` is the stronger one.
 
 ## Main results
 
@@ -60,6 +67,18 @@ the exponent is only an upper bound.
 * `bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber`: the defining
   property of the Glauber set, `k² = k_T · k_T (1 + o(1))`; it needs no lower bound on the
   longitudinal components, which may vanish identically.
+* `HasScalingLE.le_of_hasScaling`, `HasScaling.hasScalingLE_iff`: for `Q ≠ 0`, a momentum of
+  scaling `s` is bounded by the scaling `t` exactly when `t ≤ s`; hence `HasScaling.unique`, for
+  `Q ≠ 0` distinct scalings are disjoint: no family of momenta has two.
+* `HasScalingLE.isBigO_bilinForm_transverseProj`: for `B` symmetric and negative semidefinite on
+  the transverse subspace, the transverse scalar product of momenta bounded by `t` and `s` is
+  `p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`, by the Cauchy–Schwarz inequality.
+* `HasScalingLE.add`, `HasScalingLE.sub`, `HasScalingLE.sum`: under the same hypothesis on `B`,
+  the sum of momenta bounded by `s` and `t` is bounded by the componentwise minimum `s ⊓ t`.
+* `HasScaling.inf'_erase_le_of_sum_eq_zero`: under the same hypothesis on `B` and for `Q ≠ 0`,
+  when momenta sum to zero, as at a vertex of a graph, and there is at least one other momentum
+  (the erased set is nonempty), the scaling of each is at least the componentwise minimum of the
+  scalings of the others.
 
 ## References
 
@@ -216,6 +235,60 @@ theorem virtExp_of_mem_glauber {s : Scaling} (hs : s ∈ glauber) : s.virtExp = 
   rw [virtExp_eq_two_mul_transverse (two_mul_transverse_lt_of_mem_glauber hs).le,
     (mem_glauber.1 hs).1, mul_one]
 
+/-! ### The order on scalings
+
+Scalings are ordered componentwise. A larger exponent is a stronger bound, so `s ≤ t` says that
+every momentum bounded by `t` is bounded by `s` (`HasScalingLE.of_le`), and the infimum `s ⊓ t`,
+the componentwise minimum, is the scaling by which the sum of two momenta of scalings `s` and `t`
+is bounded (`HasScalingLE.add`). -/
+
+instance : LE Scaling :=
+  ⟨fun s t => s.plus ≤ t.plus ∧ s.minus ≤ t.minus ∧ s.transverse ≤ t.transverse⟩
+
+/-- The strict order derived from the componentwise order: `s < t` when `s ≤ t` and not `t ≤ s`,
+that is, every exponent of `s` is at most that of `t` and at least one is strictly smaller. -/
+instance : LT Scaling := ⟨fun s t => s ≤ t ∧ ¬t ≤ s⟩
+
+/-- The componentwise minimum of two scalings. -/
+instance : Min Scaling :=
+  ⟨fun s t => ⟨min s.plus t.plus, min s.minus t.minus, min s.transverse t.transverse⟩⟩
+
+/-- The componentwise maximum of two scalings. -/
+instance : Max Scaling :=
+  ⟨fun s t => ⟨max s.plus t.plus, max s.minus t.minus, max s.transverse t.transverse⟩⟩
+
+/-- `s ≤ t` when each exponent of `s` is at most the corresponding exponent of `t`. It is not a
+simp lemma, since unfolding every inequality would pre-empt the lattice lemmas such as
+`le_inf_iff`; `mk_le_mk` is the simp form on explicit triples, as for `Prod.le_def` and
+`Prod.mk_le_mk`. -/
+theorem le_def {s t : Scaling} :
+    s ≤ t ↔ s.plus ≤ t.plus ∧ s.minus ≤ t.minus ∧ s.transverse ≤ t.transverse :=
+  .rfl
+
+/-- Explicit scalings compare componentwise: `(a, b, c) ≤ (a', b', c')` exactly when `a ≤ a'`,
+`b ≤ b'` and `c ≤ c'`. -/
+@[simp]
+theorem mk_le_mk {a b c a' b' c' : ℝ} :
+    (⟨a, b, c⟩ : Scaling) ≤ ⟨a', b', c'⟩ ↔ a ≤ a' ∧ b ≤ b' ∧ c ≤ c' :=
+  .rfl
+
+@[simp] theorem inf_plus (s t : Scaling) : (s ⊓ t).plus = min s.plus t.plus := (rfl)
+@[simp] theorem inf_minus (s t : Scaling) : (s ⊓ t).minus = min s.minus t.minus := (rfl)
+@[simp] theorem inf_transverse (s t : Scaling) :
+    (s ⊓ t).transverse = min s.transverse t.transverse := (rfl)
+@[simp] theorem sup_plus (s t : Scaling) : (s ⊔ t).plus = max s.plus t.plus := (rfl)
+@[simp] theorem sup_minus (s t : Scaling) : (s ⊔ t).minus = max s.minus t.minus := (rfl)
+@[simp] theorem sup_transverse (s t : Scaling) :
+    (s ⊔ t).transverse = max s.transverse t.transverse := (rfl)
+
+/-- Scalings form a lattice under the componentwise order, that of the exponent triples
+`(a, b, c)` in `ℝ × ℝ × ℝ`. -/
+instance : Lattice Scaling :=
+  Function.Injective.lattice (fun s : Scaling => (s.plus, s.minus, s.transverse))
+    (fun s t h => by simp only [Prod.mk.injEq] at h; exact Scaling.ext h.1 h.2.1 h.2.2)
+    .rfl (lt_iff_le_not_ge.trans (and_congr .rfl (not_congr .rfl))) (fun _ _ => rfl)
+    (fun _ _ => rfl)
+
 end Scaling
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {B : LinearMap.BilinForm ℝ V}
@@ -251,6 +324,52 @@ variable {L : LightConeBasis B} {s t : Scaling} {Q : ℝ} {k p : ℝ → V}
 theorem HasScaling.hasScalingLE (h : HasScaling L s Q k) : HasScalingLE L s Q k :=
   ⟨h.plus.isBigO, h.minus.isBigO, h.transverse.isBigO⟩
 
+/-- A momentum bounded by the scaling `t` is bounded by every smaller scaling `s ≤ t`. -/
+theorem HasScalingLE.of_le (h : HasScalingLE L t Q k) (hst : s ≤ t) : HasScalingLE L s Q k where
+  plus := h.plus.trans <| IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hst.1
+  minus := h.minus.trans <| IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hst.2.1
+  transverse := h.transverse.trans <|
+    IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ (by linarith [hst.2.2])
+
+/-- The zero momentum is bounded by every scaling. -/
+theorem hasScalingLE_zero : HasScalingLE L s Q 0 where
+  plus := by simpa using isBigO_zero _ _
+  minus := by simpa using isBigO_zero _ _
+  transverse := by simpa using isBigO_zero _ _
+
+/-- The negative of a momentum bounded by `s` is bounded by `s`. -/
+theorem HasScalingLE.neg (h : HasScalingLE L s Q k) : HasScalingLE L s Q (-k) where
+  plus := by simpa using h.plus.neg_left
+  minus := by simpa using h.minus.neg_left
+  transverse := by simpa using h.transverse
+
+/-- **A lower bound fixes the exponents.** If the momentum `k` has scaling `s` and is bounded by
+the scaling `t`, then `t ≤ s`, provided `Q ≠ 0`: each component of order `lam ^ e` is bounded by
+`lam ^ e'` only if `e' ≤ e`. -/
+theorem HasScalingLE.le_of_hasScaling (h' : HasScalingLE L t Q k) (h : HasScaling L s Q k)
+    (hQ : Q ≠ 0) : t ≤ s := by
+  refine ⟨?_, ?_, ?_⟩
+  · exact (isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff hQ hQ).1
+      (h.plus.symm.isBigO.trans h'.plus)
+  · exact (isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff hQ hQ).1
+      (h.minus.symm.isBigO.trans h'.minus)
+  · have := (isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff
+      (pow_ne_zero 2 hQ) (pow_ne_zero 2 hQ)).1
+      (h.transverse.symm.isBigO.trans h'.transverse)
+    linarith
+
+/-- The scalings by which a momentum of scaling `s` is bounded are exactly those below `s`,
+provided `Q ≠ 0`. -/
+theorem HasScaling.hasScalingLE_iff (h : HasScaling L s Q k) (hQ : Q ≠ 0) :
+    HasScalingLE L t Q k ↔ t ≤ s :=
+  ⟨fun h' => h'.le_of_hasScaling h hQ, h.hasScalingLE.of_le⟩
+
+/-- **Distinct scalings are disjoint.** A family of momenta has at most one scaling, provided
+`Q ≠ 0`: no `lam`-dependent momentum has two different scalings. -/
+theorem HasScaling.unique (h : HasScaling L s Q k) (h' : HasScaling L t Q k) (hQ : Q ≠ 0) :
+    s = t :=
+  le_antisymm (h.hasScalingLE.le_of_hasScaling h' hQ) (h'.hasScalingLE.le_of_hasScaling h hQ)
+
 /-- For `lam > 0`, `(Q lam ^ a) (Q lam ^ b) = Q ^ 2 lam ^ (a + b)`, eventually as `lam → 0⁺`. -/
 private theorem mul_rpow_mul_mul_rpow_eventuallyEq (a b : ℝ) :
     (fun lam : ℝ => Q * lam ^ a * (Q * lam ^ b)) =ᶠ[𝓝[>] 0]
@@ -277,6 +396,8 @@ theorem HasScaling.isTheta_two_mul_plus_mul_minus (h : HasScaling L s Q k)
       fun lam => Q ^ 2 * lam ^ (s.plus + t.minus) :=
   ((h.plus.const_mul_left two_ne_zero).mul h'.minus).trans_eventuallyEq
     (mul_rpow_mul_mul_rpow_eventuallyEq _ _)
+
+section IsRefl
 
 variable (hB : B.IsRefl)
 include hB
@@ -380,6 +501,98 @@ theorem HasScaling.bilinForm_self_isEquivalent_transverseProj_self_of_mem_glaube
       fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)) :=
   h.bilinForm_self_isEquivalent_transverseProj_self hB
     (Scaling.two_mul_transverse_lt_of_mem_glauber hs)
+
+end IsRefl
+
+/-! ### Sums of momenta
+
+The transverse square of a sum contains the cross term `2 k_T · p_T`, which is bounded through the
+Cauchy–Schwarz inequality on the transverse subspace; the statements are therefore made for a
+symmetric form that is negative semidefinite there, as the Minkowski product is. -/
+
+section IsSymm
+
+variable (hB : B.IsSymm) (htr : ∀ w ∈ L.transverse, B w w ≤ 0)
+include hB htr
+
+/-- The transverse parts of momenta bounded by the scalings `t` and `s` have scalar product
+`p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`, by the Cauchy–Schwarz inequality
+`(p_T · k_T)² ≤ (p_T · p_T) (k_T · k_T)` on the negative semidefinite transverse subspace. -/
+theorem HasScalingLE.isBigO_bilinForm_transverseProj (hp : HasScalingLE L t Q p)
+    (hk : HasScalingLE L s Q k) :
+    (fun lam => B (L.transverseProj (p lam)) (L.transverseProj (k lam))) =O[𝓝[>] 0]
+      fun lam => Q ^ 2 * lam ^ (t.transverse + s.transverse) := by
+  refine IsBigO.of_pow two_ne_zero ?_
+  simp only [Pi.pow_def]
+  have hcs : (fun lam => B (L.transverseProj (p lam)) (L.transverseProj (k lam)) ^ 2) =O[𝓝[>] 0]
+      fun lam => B (L.transverseProj (p lam)) (L.transverseProj (p lam)) *
+        B (L.transverseProj (k lam)) (L.transverseProj (k lam)) :=
+    isBigO_of_le _ fun lam => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      exact (L.sq_bilinForm_le_mul_of_mem_transverse hB htr
+        (L.isProj_transverseProj.map_mem _) (L.isProj_transverseProj.map_mem _)).trans
+        (Real.le_norm_self _)
+  refine (hcs.trans (hp.transverse.mul hk.transverse)).congr' .rfl ?_
+  filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
+  have hpow : lam ^ (2 * t.transverse) * lam ^ (2 * s.transverse) =
+      (lam ^ (t.transverse + s.transverse)) ^ 2 := by
+    rw [← Real.rpow_add hlam, ← Real.rpow_mul_natCast hlam.le]
+    ring_nf
+  rw [mul_pow, ← hpow]
+  ring
+
+/-- **The addition law.** If `k` is bounded by the scaling `s` and `p` by the scaling `t`, then
+`k + p` is bounded by the componentwise minimum `s ⊓ t`: each light-cone component of the sum is
+no larger, in asymptotic magnitude, than the larger of the two. -/
+theorem HasScalingLE.add (hk : HasScalingLE L s Q k) (hp : HasScalingLE L t Q p) :
+    HasScalingLE L (s ⊓ t) Q (k + p) := by
+  have hk' := hk.of_le (inf_le_left (b := t))
+  have hp' := hp.of_le (inf_le_right (a := s))
+  refine ⟨by simpa using hk'.plus.add hp'.plus, by simpa using hk'.minus.add hp'.minus, ?_⟩
+  have hcross := hk'.isBigO_bilinForm_transverseProj hB htr hp'
+  simp only [← two_mul] at hcross
+  refine ((hk'.transverse.add (hcross.const_mul_left 2)).add hp'.transverse).congr_left
+    fun lam => ?_
+  simp only [Pi.add_apply, map_add, LinearMap.add_apply,
+    hB.eq (L.transverseProj (p lam)) (L.transverseProj (k lam))]
+  ring
+
+/-- If `k` is bounded by the scaling `s` and `p` by the scaling `t`, then `k - p` is bounded by
+the componentwise minimum `s ⊓ t`. -/
+theorem HasScalingLE.sub (hk : HasScalingLE L s Q k) (hp : HasScalingLE L t Q p) :
+    HasScalingLE L (s ⊓ t) Q (k - p) := by
+  simpa [sub_eq_add_neg] using hk.add hB htr hp.neg
+
+/-- A nonempty finite sum of momenta, the `i`-th bounded by the scaling `σ i`, is bounded by the
+componentwise minimum of the `σ i`. -/
+theorem HasScalingLE.sum {ι : Type*} {S : Finset ι} (hS : S.Nonempty) {σ : ι → Scaling}
+    {k : ι → ℝ → V} (h : ∀ i ∈ S, HasScalingLE L (σ i) Q (k i)) :
+    HasScalingLE L (S.inf' hS σ) Q (∑ i ∈ S, k i) := by
+  induction hS using Finset.Nonempty.cons_induction with
+  | singleton a => simpa using h a (Finset.mem_singleton_self a)
+  | cons a S ha hS ih =>
+    rw [Finset.inf'_cons hS, Finset.sum_cons]
+    exact (h a (Finset.mem_cons_self a S)).add hB htr
+      (ih fun i hi => h i (Finset.mem_cons_of_mem hi))
+
+/-- **Momentum conservation constrains the scalings.** If the momenta `k j`, `j ∈ S`, sum to
+zero, the momentum `k i` has scaling `σ i` and every other `k j` is bounded by `σ j`, then
+`σ i` is at least the componentwise minimum of the other `σ j` (provided `Q ≠ 0` and `S` contains
+at least one index other than `i`, i.e. `S.erase i` is nonempty): no light-cone
+component of one momentum can be parametrically larger than the same component of all the others.
+This is the condition momentum conservation imposes on the scalings of the lines at a vertex. -/
+theorem HasScaling.inf'_erase_le_of_sum_eq_zero {ι : Type*} [DecidableEq ι] {S : Finset ι}
+    {σ : ι → Scaling} {k : ι → ℝ → V} {i : ι} (hi : HasScaling L (σ i) Q (k i)) (hiS : i ∈ S)
+    (hne : (S.erase i).Nonempty) (h : ∀ j ∈ S.erase i, HasScalingLE L (σ j) Q (k j))
+    (hsum : ∑ j ∈ S, k j = 0) (hQ : Q ≠ 0) :
+    (S.erase i).inf' hne σ ≤ σ i := by
+  have hki : -∑ j ∈ S.erase i, k j = k i := by
+    rw [neg_eq_iff_add_eq_zero, add_comm, Finset.add_sum_erase S k hiS, hsum]
+  have hsum' := (HasScalingLE.sum hB htr hne h).neg
+  rw [hki] at hsum'
+  exact hsum'.le_of_hasScaling hi hQ
+
+end IsSymm
 
 end Infrared
 end PerturbationTheory

@@ -26,6 +26,10 @@ parameter is weakened to a lower power or shown to be subleading.
 * `Asymptotics.IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le` and
   `Asymptotics.IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt`: the same comparisons
   with both powers multiplied by a constant `c`.
+* `Asymptotics.isBigO_rpow_rpow_nhdsGT_zero_iff` and
+  `Asymptotics.isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff`: conversely, `x ^ b = O(x ^ a)`
+  only if `a ≤ b`, and likewise `c * x ^ b = O(d * x ^ a)` for nonzero constants `c` and `d`, so
+  the exponent of a power-law bound is determined by the bound.
 
 This file also compares the gauge functions `x ^ n |log x| ^ m` (`n m : ℕ`) as `x → 0⁺`, in
 which the remainder of an expansion in a small positive parameter is measured when its terms carry
@@ -81,6 +85,24 @@ theorem IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le (c : ℝ) {a b : 
 theorem IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt (c : ℝ) {a b : ℝ} (h : a < b) :
     (fun x : ℝ => c * x ^ b) =o[𝓝[>] 0] fun x => c * x ^ a :=
   (isBigO_refl (fun _ => c) _).mul_isLittleO (rpow_rpow_nhdsGT_zero_of_lt h)
+
+/-- `x ^ b = O(x ^ a)` as `x → 0⁺` exactly when `a ≤ b`: a power is bounded near `0⁺` by the
+powers with exponents at most its own, and by no others. -/
+theorem isBigO_rpow_rpow_nhdsGT_zero_iff {a b : ℝ} :
+    (· ^ b : ℝ → ℝ) =O[𝓝[>] 0] (· ^ a) ↔ a ≤ b := by
+  refine ⟨fun h => le_of_not_gt fun hba => ?_, IsBigO.rpow_rpow_nhdsGT_zero_of_le⟩
+  refine isLittleO_irrefl (Eventually.frequently ?_)
+    (h.trans_isLittleO (IsLittleO.rpow_rpow_nhdsGT_zero_of_lt hba))
+  filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
+  exact (Real.rpow_pos_of_pos hx b).ne'
+
+/-- For nonzero constants `c` and `d`, `c * x ^ b = O(d * x ^ a)` as `x → 0⁺` exactly when
+`a ≤ b`: the constants do not affect the comparison. -/
+theorem isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff {c d : ℝ} (hc : c ≠ 0) (hd : d ≠ 0)
+    {a b : ℝ} :
+    (fun x : ℝ => c * x ^ b) =O[𝓝[>] 0] (fun x => d * x ^ a) ↔ a ≤ b := by
+  rw [isBigO_const_mul_left_iff hc, isBigO_const_mul_right_iff hd,
+    isBigO_rpow_rpow_nhdsGT_zero_iff]
 
 /-! ### The gauge functions `x ^ n |log x| ^ m` near `0⁺` -/
 
