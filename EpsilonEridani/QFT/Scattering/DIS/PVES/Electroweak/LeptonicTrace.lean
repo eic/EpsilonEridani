@@ -75,7 +75,7 @@ theorem helicityProjector_mul_slash_mul_slash (h : Bool) (a b : Vector 3) :
     helicityProjector h * (slash a * slash b) = (slash a * slash b) * helicityProjector h := by
   rw [helicityProjector_eq]
   simp only [smul_mul_assoc, mul_smul_comm, add_mul, mul_add, one_mul, mul_one,
-    EpsilonEridani.γ5_mul_slash_mul_slash]
+    EpsilonEridani.gamma5_mul_slash_mul_slash]
 
 /-- The vector/axial factor acts on the incoming helicity projector by the chiral coupling. -/
 @[simp]

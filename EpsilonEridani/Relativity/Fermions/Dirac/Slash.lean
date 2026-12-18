@@ -41,14 +41,14 @@ theorem coord_eq_apply_finSumFinEquiv_symm (v : Vector 3) (i : Fin 4) :
   fin_cases i <;> rfl
 
 /-- The chirality matrix anticommutes with every slashed Lorentz vector. -/
-theorem γ5_mul_slash (a : Vector 3) : γ5 * slash a = -(slash a * γ5) := by
+theorem gamma5_mul_slash (a : Vector 3) : γ5 * slash a = -(slash a * γ5) := by
   simp only [slash, Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc,
     spaceTime.γ5_mul_γ, smul_neg, Finset.sum_neg_distrib]
 
 /-- The chirality matrix commutes with an even product of two slashes. -/
-theorem γ5_mul_slash_mul_slash (a b : Vector 3) :
+theorem gamma5_mul_slash_mul_slash (a b : Vector 3) :
     γ5 * (slash a * slash b) = (slash a * slash b) * γ5 := by
-  rw [← mul_assoc, γ5_mul_slash, neg_mul, mul_assoc, γ5_mul_slash, mul_neg, neg_neg,
+  rw [← mul_assoc, gamma5_mul_slash, neg_mul, mul_assoc, gamma5_mul_slash, mul_neg, neg_neg,
     mul_assoc]
 
 /-- Two slashes preserve chirality, so projection onto opposite chiralities gives zero. -/
@@ -60,7 +60,7 @@ theorem rightChiralProjector_mul_slash_mul_slash_mul_leftChiralProjector_eq_zero
       (slash k * slash v) * rightChiralProjector := by
     rw [rightChiralProjector_eq]
     simp only [smul_mul_assoc, mul_smul_comm, add_mul, mul_add, one_mul, mul_one,
-      γ5_mul_slash_mul_slash]
+      gamma5_mul_slash_mul_slash]
   rw [← mul_assoc, hc, mul_rightChiralProjector_mul_leftChiralProjector]
 
 /-- For a purely left-handed charged-current vertex, the right-handed incoming fermion
