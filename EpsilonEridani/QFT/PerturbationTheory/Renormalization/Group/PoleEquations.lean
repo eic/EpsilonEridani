@@ -36,10 +36,12 @@ multiplied by `u` this is the identity `(u β - a) ∂ₐZ = u γ Z` of power se
   unique (`hasAnomalousDimension_iff`, `HasAnomalousDimension.eq_of_apply_one_eq`).
 
 The predicates are linear in `z` and do not impose `z 0 = 1`: the coefficient of `u⁰` only
-requires the leading term `z 0` to be constant in `a`, and the residue formulas are stated under
-the normalisation `z 0 = 1`. The predicates are satisfied by `z = 0`, as the equations
-`d log Z / d log μ² = γ` and `d a₀ / d log μ² = 0` are by `Z = 0` once cleared of denominators;
-the theorems that need a normalised leading term take it as a hypothesis.
+requires the leading term `z 0` to have zero derivative in `a` (over a ring without additive
+torsion this says that it is constant), and the residue formulas are stated under the
+normalisation `z 0 = 1`. They are the cleared formal identities, and deliberately extend to the
+degenerate case `z = 0`, where `Z = 0`, the logarithmic equation `d log Z / d log μ² = γ` is not
+defined and the bare coupling vanishes; the theorems that need a normalised leading term take it
+as a hypothesis.
 
 The coupling itself is renormalised by `a₀ = μ^{2 eps} a Z_a(a, eps)`, and the bare coupling `a₀`
 is independent of `μ` exactly when `eps a Z_a + (- eps a + β) ∂ₐ(a Z_a) = 0`
@@ -77,7 +79,7 @@ directly, so this module does not depend on the factorization evolution theory.
 ## Main statements
 
 * `hasAnomalousDimension_iff`, `isBareCouplingScaleIndependent_iff`: the pole equations, with the
-  constancy of the leading term; `hasAnomalousDimension_iff_of_apply_zero_eq_one`,
+  zero derivative of the leading term; `hasAnomalousDimension_iff_of_apply_zero_eq_one`,
   `isBareCouplingScaleIndependent_iff_of_apply_zero_eq_one` for a unit leading term.
 * `HasAnomalousDimension.eq_neg_X_mul_derivative`,
   `IsBareCouplingScaleIndependent.eq_X_sq_mul_derivative`: the residue formulas.
@@ -122,9 +124,10 @@ theorem hasAnomalousDimension_def :
     HasAnomalousDimension β γ z ↔ (X * C β - C X) * mk (fun k => d⁄dX (z k)) = X * C γ * mk z :=
   Iff.rfl
 
-/-- **The pole equations** for a multiplicative renormalisation constant: the leading term `z 0` is
-constant in the coupling, and `a dZ⁽ᵏ⁺¹⁾/da = β dZ⁽ᵏ⁾/da - γ Z⁽ᵏ⁾` for every `k`. These are the
-coefficients of `u⁰` and of `uᵏ⁺¹` in the defining identity. -/
+/-- **The pole equations** for a multiplicative renormalisation constant: the leading term `z 0`
+has zero derivative in the coupling (so it is constant over a ring without additive torsion), and
+`a dZ⁽ᵏ⁺¹⁾/da = β dZ⁽ᵏ⁾/da - γ Z⁽ᵏ⁾` for every `k`. These are the coefficients of `u⁰` and of
+`uᵏ⁺¹` in the defining identity. -/
 theorem hasAnomalousDimension_iff :
     HasAnomalousDimension β γ z ↔
       d⁄dX (z 0) = 0 ∧ ∀ k, X * d⁄dX (z (k + 1)) = β * d⁄dX (z k) - γ * z k := by
@@ -282,8 +285,9 @@ theorem isBareCouplingScaleIndependent_def :
       C X * mk z + (X * C β - C X) * mk (fun k => d⁄dX (X * z k)) = 0 :=
   Iff.rfl
 
-/-- **The pole equations** for the coupling: the leading term `z 0` is constant in the coupling,
-and `a² dZ_a⁽ᵏ⁺¹⁾/da = β d(a Z_a⁽ᵏ⁾)/da` for every `k`. These are the coefficients of `u⁰` and of
+/-- **The pole equations** for the coupling: the leading term `z 0` has zero derivative in the
+coupling (so it is constant over a ring without additive torsion), and
+`a² dZ_a⁽ᵏ⁺¹⁾/da = β d(a Z_a⁽ᵏ⁾)/da` for every `k`. These are the coefficients of `u⁰` and of
 `uᵏ⁺¹` in the defining identity. -/
 theorem isBareCouplingScaleIndependent_iff :
     IsBareCouplingScaleIndependent β z ↔
@@ -368,8 +372,7 @@ theorem X_sq_dvd (h : IsBareCouplingScaleIndependent β z) (hz : z 0 = 1) : X ^ 
 
 /-- The coupling renormalisation constant is determined by its simple pole: over a ring without
 additive torsion, two solutions of the pole equations with unit leading terms, the same simple pole
-and poles of order at least two with the same constant terms coincide, and so do their beta
-functions (`eq_X_sq_mul_derivative`). -/
+and poles of order at least two with the same constant terms coincide. -/
 theorem eq_of_apply_one_eq [HasUniqueDiv R] {β' : R⟦X⟧} {z' : ℕ → R⟦X⟧}
     (h : IsBareCouplingScaleIndependent β z) (h' : IsBareCouplingScaleIndependent β' z')
     (hz : z 0 = 1) (hz' : z' 0 = 1)
