@@ -13,6 +13,7 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
 # Straight-link quark light-cone correlators
@@ -360,12 +361,6 @@ theorem quarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) {D DΩ : 𝓢
       A f K v u DΩ hΩ = quarkCorrelator W ρ ψ A f K v u D hD := by
   ext φ
   simp only [quarkCorrelator_apply, quarkLightConeProfile_gaugeLink_smul]
-
-private theorem integral_mul_conj_neg {f g g' : ℝ → ℂ}
-    (hg : ∀ s, g (-s) = conj (g' s)) :
-    (∫ s, g s * conj (f (-s))) = conj (∫ s, g' s * f s) := by
-  rw [← integral_neg_eq_self (fun s => g s * conj (f (-s))) volume, ← integral_conj]
-  simp only [hg, neg_neg, map_mul]
 
 /-- Swapping the states and taking the spin adjoint conjugates the tempered correlator
 paired with the conjugated test function. -/
