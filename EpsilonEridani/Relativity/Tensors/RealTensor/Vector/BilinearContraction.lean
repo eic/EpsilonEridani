@@ -35,7 +35,8 @@ def minkowskiContract : LinearMap.BilinForm ℝ (LinearMap.BilinForm ℝ (Vector
       linMulLin (applyₗ (basis j) ∘ₗ applyₗ (basis i)) (applyₗ (basis j) ∘ₗ applyₗ (basis i))
 
 /-- Component formula in the standard Minkowski basis. -/
-theorem minkowskiContract_apply (L W : LinearMap.BilinForm ℝ (Vector d)) :
+theorem _root_.LinearMap.BilinForm.minkowskiContract_apply
+    (L W : LinearMap.BilinForm ℝ (Vector d)) :
     minkowskiContract L W = ∑ i : Fin 1 ⊕ Fin d, ∑ j : Fin 1 ⊕ Fin d,
       minkowskiMatrix i i * minkowskiMatrix j j *
         (L (basis i) (basis j) * W (basis i) (basis j)) := by
@@ -49,7 +50,8 @@ theorem isSymm_minkowskiContract :
   simp only [minkowskiContract_apply, mul_comm (L _ _) (W _ _)]
 
 /-- Simultaneous transposition of both rank-two tensors preserves the full contraction. -/
-@[simp] theorem minkowskiContract_flip_flip (L W : LinearMap.BilinForm ℝ (Vector d)) :
+@[simp] theorem _root_.LinearMap.BilinForm.minkowskiContract_flip_flip
+    (L W : LinearMap.BilinForm ℝ (Vector d)) :
     minkowskiContract L.flip W.flip = minkowskiContract L W := by
   rw [minkowskiContract_apply, minkowskiContract_apply, Finset.sum_comm]
   simp only [LinearMap.BilinForm.flip_apply, mul_comm (minkowskiMatrix _ _) (minkowskiMatrix _ _)]
@@ -67,7 +69,7 @@ theorem minkowskiContract_eq_zero_of_isSymm_of_isAlt {L W : LinearMap.BilinForm 
 
 /-- Two-index contraction against the rank-one covariant tensor of a and b
 recovers the value of the other form at (a, b). -/
-@[simp] theorem minkowskiContract_linMulLin
+@[simp] theorem _root_.LinearMap.BilinForm.minkowskiContract_linMulLin
     (W : LinearMap.BilinForm ℝ (Vector d)) (a b : Vector d) :
     minkowskiContract (linMulLin ((minkowskiProduct (d := d)).toBilinForm a)
       ((minkowskiProduct (d := d)).toBilinForm b)) W = W a b := by
@@ -92,7 +94,8 @@ recovers the value of the other form at (a, b). -/
       exact sum_minkowskiMatrix_smul_minkowskiProduct_smul W a b
 
 /-- Contraction with the metric is the signed trace of the covariant tensor. -/
-theorem minkowskiContract_minkowskiProduct (W : LinearMap.BilinForm ℝ (Vector d)) :
+theorem _root_.LinearMap.BilinForm.minkowskiContract_minkowskiProduct
+    (W : LinearMap.BilinForm ℝ (Vector d)) :
     minkowskiContract (minkowskiProduct (d := d)).toBilinForm W =
       ∑ i : Fin 1 ⊕ Fin d, minkowskiMatrix i i * W (basis i) (basis i) := by
   rw [minkowskiContract_apply]

@@ -291,7 +291,7 @@ theorem minkowskiContract_minkowskiVolumeForm_bilinMap (a b c d : Vector 3) :
         (minkowskiVolumeForm.bilinMap ![basisFin4 m, basisFin4 n]) =
         -2 * (⟪basisFin4 k, basisFin4 m⟫ₘ * ⟪basisFin4 l, basisFin4 n⟫ₘ -
           ⟪basisFin4 k, basisFin4 n⟫ₘ * ⟪basisFin4 l, basisFin4 m⟫ₘ) := by
-    rw [minkowskiContract_apply]
+    rw [LinearMap.BilinForm.minkowskiContract_apply]
     calc
       _ = ∑ i : Fin 4, ∑ j : Fin 4, η i * η j *
           ((realLorentzTensor.leviCivita4UpInt i j k l : ℝ) *
