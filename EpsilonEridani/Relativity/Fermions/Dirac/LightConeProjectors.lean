@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Algebra.Ring.Regular
 public import EpsilonEridani.Relativity.Fermions.Dirac.BasicExtensions
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.LightConeBasis
@@ -59,6 +60,10 @@ from eliminating the bad components through the constraint equation.
 * `LightConeBasis.goodProjector_add_badProjector`, `LightConeBasis.goodProjector_mul_self`,
   `LightConeBasis.goodProjector_mul_badProjector_eq_zero`: `P₊`, `P₋` are complementary
   orthogonal idempotents.
+* `LightConeBasis.chiralAdjoint_goodProjector`, `LightConeBasis.chiralAdjoint_badProjector`: the
+  Dirac conjugate `γ⁰ P₊† γ⁰` of the good projector is the bad projector, and vice versa.
+* `LightConeBasis.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero`: for
+  `t⁺ = 0` the spin tensor is `i σ^{t+} = γ⁺ /t`.
 * `LightConeBasis.ker_gammaMatrix_nPlus_eq_range_goodProjector`,
   `LightConeBasis.ker_gammaMatrix_nMinus_eq_range_badProjector`: the good spinors are the kernel
   of `γ⁻`, the bad spinors the kernel of `γ⁺`; pointwise,
@@ -76,6 +81,9 @@ from eliminating the bad components through the constraint equation.
   `LightConeBasis.gammaMatrix_apply_mem_range_goodProjector_of_mem_transverse`, and duals), as
   do the chiral projectors (`LightConeBasis.leftChiralProjector_apply_mem_range_goodProjector`,
   and duals).
+* `LightConeBasis.linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pair`:
+  on the good spinors `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` are linearly independent, for a linearly
+  independent pair of transverse `t₁, t₂`.
 * `LightConeBasis.gammaMatrix_sub_smul_one_apply_eq_zero_iff`: the Dirac equation is equivalent
   to the constraint equation together with the dynamical equation.
 * `LightConeBasis.badProjector_apply_eq_of_gammaMatrix_sub_smul_one_apply_eq_zero`: the
@@ -102,6 +110,8 @@ noncomputable section
 namespace LinearMap.BilinForm.LightConeBasis
 
 open Fermion Fermion.Dirac Module LinearMap
+open EpsilonEridani (chiralAdjoint sigmaMatrix
+  sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero)
 open Lorentz.Vector (minkowskiProduct)
 open scoped Lorentz.Vector
 
@@ -156,6 +166,17 @@ theorem gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero {t : Loren
     gammaMatrix L.nMinus * gammaMatrix t = -(gammaMatrix t * gammaMatrix L.nMinus) :=
   gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero (by simp [ht])
 
+/-- For `t` with `t⁺ = 0`, in particular for transverse `t`, the spin tensor is
+`i σ^{t+} = γ⁺ /t`. -/
+theorem I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero
+    {t : Lorentz.Vector} (ht : L.plus t = 0) :
+    Complex.I • sigmaMatrix t L.nMinus = gammaMatrix L.nMinus * gammaMatrix t := by
+  have hplus : ⟪t, L.nMinus⟫ₘ = 0 := by
+    rw [Lorentz.Vector.minkowskiProduct_symm, L.minkowskiProduct_nMinus_eq_plus, ht]
+  rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero hplus, smul_smul,
+    Complex.I_mul_I, neg_one_smul,
+    ← L.gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero ht]
+
 /-- The light-cone decomposition of Clifford multiplication, `/p = p⁺ γ⁻ + p⁻ γ⁺ + /p_T`. -/
 theorem gammaMatrix_eq_plus_smul_add_minus_smul_add (p : Lorentz.Vector) :
     gammaMatrix p = L.plus p • gammaMatrix L.nPlus + L.minus p • gammaMatrix L.nMinus +
@@ -202,6 +223,23 @@ theorem goodProjector_swap : L.swap.goodProjector = L.badProjector := by
 @[simp]
 theorem badProjector_swap : L.swap.badProjector = L.goodProjector := by
   rw [goodProjector_def, badProjector_def, nPlus_swap, nMinus_swap]
+
+/-- The Dirac conjugate of the good projector is the bad projector, `γ⁰ P₊† γ⁰ = P₋`. -/
+@[simp]
+theorem chiralAdjoint_goodProjector :
+    chiralAdjoint L.goodProjector =
+      gamma (Sum.inl 0) * L.badProjector * gamma (Sum.inl 0) := by
+  simp only [goodProjector_def, badProjector_def, EpsilonEridani.chiralAdjoint_smul,
+    Module.End.chiralAdjoint_mul, EpsilonEridani.chiralAdjoint_gammaMatrix, mul_smul_comm,
+    smul_mul_assoc, star_inv₀, star_ofNat, mul_assoc]
+  simp only [← mul_assoc, gamma_inl_zero_mul_self, one_mul]
+
+/-- The Dirac conjugate of the bad projector is the good projector, `γ⁰ P₋† γ⁰ = P₊`. -/
+@[simp]
+theorem chiralAdjoint_badProjector :
+    chiralAdjoint L.badProjector =
+      gamma (Sum.inl 0) * L.goodProjector * gamma (Sum.inl 0) := by
+  simpa only [goodProjector_swap, badProjector_swap] using L.swap.chiralAdjoint_goodProjector
 
 /-- `γ⁻γ⁺ = 2 P₊`. -/
 theorem gammaMatrix_nPlus_mul_gammaMatrix_nMinus_eq_two_smul_goodProjector :
@@ -385,6 +423,22 @@ theorem goodProjector_mul_gammaMatrix_nPlus :
   simpa only [goodProjector_swap, badProjector_swap, nPlus_swap, nMinus_swap] using
     L.swap.badProjector_mul_gammaMatrix_nMinus
 
+/-- The good projector annihilates `Γ` exactly when `γ⁺` does: `P₊ = ½ γ⁻ γ⁺` and
+`γ⁺ P₊ = γ⁺`. -/
+theorem goodProjector_mul_eq_zero_iff {Γ : Module.End ℂ Dirac} :
+    L.goodProjector * Γ = 0 ↔ gammaMatrix L.nMinus * Γ = 0 := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [← gammaMatrix_nMinus_mul_goodProjector, mul_assoc, h, mul_zero]
+  · rw [goodProjector_def, smul_mul_assoc, mul_assoc, h, mul_zero, smul_zero]
+
+/-- `Γ` is annihilated by the bad projector on the right exactly when it is by `γ⁺`:
+`P₋ = ½ γ⁺ γ⁻` and `P₋ γ⁺ = γ⁺`. -/
+theorem mul_badProjector_eq_zero_iff {Γ : Module.End ℂ Dirac} :
+    Γ * L.badProjector = 0 ↔ Γ * gammaMatrix L.nMinus = 0 := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [← badProjector_mul_gammaMatrix_nMinus, ← mul_assoc, h, zero_mul]
+  · rw [badProjector_def, mul_smul_comm, ← mul_assoc, h, zero_mul, smul_zero]
+
 /-- `P₋ γ⁺ ψ = γ⁺ ψ`. -/
 @[simp]
 theorem badProjector_gammaMatrix_nMinus_apply (ψ : Dirac) :
@@ -471,6 +525,24 @@ theorem trace_goodProjector_eq_two : trace ℂ Dirac L.goodProjector = 2 := by
 theorem trace_badProjector_eq_two : trace ℂ Dirac L.badProjector = 2 := by
   simpa only [goodProjector_swap, badProjector_swap, nPlus_swap, nMinus_swap] using
     L.swap.trace_goodProjector_eq_two
+
+/-- The good projector is nonzero: its trace is two. -/
+theorem goodProjector_ne_zero : L.goodProjector ≠ 0 := fun h => by
+  simpa [h] using L.trace_goodProjector_eq_two
+
+/-- The bad projector is nonzero: its trace is two. -/
+theorem badProjector_ne_zero : L.badProjector ≠ 0 := fun h => by
+  simpa [h] using L.trace_badProjector_eq_two
+
+/-- Against the good projector, a multiple of a unit vanishes only for a zero coefficient. -/
+theorem goodProjector_mul_smul_eq_zero_iff {e : Module.End ℂ Dirac} (he : IsUnit e) {a : ℂ} :
+    L.goodProjector * (a • e) = 0 ↔ a = 0 := by
+  rw [mul_smul_comm, smul_eq_zero, or_iff_left (he.mul_left_eq_zero.not.2 L.goodProjector_ne_zero)]
+
+/-- Against the bad projector, a multiple of a unit vanishes only for a zero coefficient. -/
+theorem badProjector_mul_smul_eq_zero_iff {e : Module.End ℂ Dirac} (he : IsUnit e) {a : ℂ} :
+    L.badProjector * (a • e) = 0 ↔ a = 0 := by
+  rw [mul_smul_comm, smul_eq_zero, or_iff_left (he.mul_left_eq_zero.not.2 L.badProjector_ne_zero)]
 
 /-- The good spinors form a two-dimensional space. -/
 @[simp]
@@ -615,6 +687,86 @@ theorem leftChiralProjector_apply_mem_range_badProjector {χ : Dirac}
 theorem rightChiralProjector_apply_mem_range_badProjector {χ : Dirac}
     (hχ : χ ∈ range L.badProjector) : rightChiralProjector χ ∈ range L.badProjector :=
   L.apply_mem_range_badProjector_of_commute L.commute_badProjector_rightChiralProjector hχ
+
+/-! ### Linear independence on the good spinors -/
+
+/-- Clifford multiplication by a nonzero transverse vector followed by chirality is invertible:
+a nonzero transverse vector is spacelike. -/
+theorem isUnit_gammaMatrix_mul_gamma5_of_mem_transverse {v : Lorentz.Vector}
+    (hv : v ∈ L.transverse) (hv₀ : v ≠ 0) : IsUnit (gammaMatrix v * gamma5) :=
+  (isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero
+    (L.minkowskiProduct_self_neg_of_mem_transverse hv hv₀).ne).mul isUnit_gamma5
+
+/-- **On the good spinors, `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` are linearly independent** for a
+linearly independent pair of transverse vectors. -/
+theorem linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pair
+    {t₁ t₂ : Lorentz.Vector} (ht₁ : t₁ ∈ L.transverse)
+    (ht₂ : t₂ ∈ L.transverse) (ht : LinearIndependent ℝ ![t₁, t₂]) :
+    LinearIndependent ℂ ![L.goodProjector, L.goodProjector * gamma5,
+      L.goodProjector * (gammaMatrix t₁ * gamma5),
+      L.goodProjector * (gammaMatrix t₂ * gamma5)] := by
+  -- Structure: replace `t₂` by `u = t₂ - k t₁` orthogonal to `t₁`, and write the relation as
+  -- `P₊ (c₀ + c₁ γ⁵ + (c₂ + k c₃) /t₁γ⁵ + c₃ /uγ⁵) = 0`. The units `γ⁵`, `/t₁ γ⁵` and `/u γ⁵`
+  -- commute with `P₊`, pairwise anticommute and square to nonzero scalars (on the good spinors
+  -- they are multiples of three Pauli matrices). Separate the four terms by parity splitting
+  -- under `γ⁵` and then under `/t₁ γ⁵`, and cancel each unit against `P₊ ≠ 0`.
+  have ht₁₀ : t₁ ≠ 0 := by simpa using ht.ne_zero 0
+  have hn : ⟪t₁, t₁⟫ₘ ≠ 0 := (L.minkowskiProduct_self_neg_of_mem_transverse ht₁ ht₁₀).ne
+  set k : ℝ := ⟪t₁, t₂⟫ₘ / ⟪t₁, t₁⟫ₘ
+  set u := t₂ - k • t₁ with hu_def
+  have hu : u ∈ L.transverse := sub_mem ht₂ (Submodule.smul_mem _ _ ht₁)
+  have hu₀ : u ≠ 0 := fun h0 => one_ne_zero
+    (LinearIndependent.pair_iff.1 ht (-k) 1 (by rw [← h0, hu_def]; module)).2
+  have h₁u : ⟪t₁, u⟫ₘ = 0 := by
+    simp only [u, map_sub, map_smul, smul_eq_mul, k]
+    field_simp
+    ring
+  have hγ : gammaMatrix t₂ = gammaMatrix u + (k : ℂ) • gammaMatrix t₁ := by
+    rw [Complex.coe_smul, ← map_smul, ← map_add, hu_def, sub_add_cancel]
+  rw [Fintype.linearIndependent_iff]
+  intro c h
+  simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons] at h
+  set P := L.goodProjector
+  replace h : P * (c 0 • 1 + c 1 • gamma5 + (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5) +
+      c 3 • (gammaMatrix u * gamma5)) = 0 := by
+    rw [← h, hγ]; simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one]; module
+  -- `/t₁ γ⁵` commutes with `P` and anticommutes with `/u γ⁵`
+  have h₁ := L.isUnit_gammaMatrix_mul_gamma5_of_mem_transverse ht₁ ht₁₀
+  have hu₁ :=
+    gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5_eq_neg_mul_of_minkowskiProduct_eq_zero
+      (u := u) (v := t₁) (by rwa [Lorentz.Vector.minkowskiProduct_symm])
+  have hP₂ : Commute P (gammaMatrix t₁ * gamma5) :=
+    (L.commute_goodProjector_gammaMatrix_of_mem_transverse ht₁).mul_right
+      L.commute_goodProjector_gamma5
+  -- split off the transverse part with `γ⁵`, then each pair with `/t₁ γ⁵`
+  have : HasUniqueDiv (Module.End ℂ Dirac) := .of_isTorsionFree ℂ _
+  obtain ⟨hL, hT⟩ :=
+    (isUnit_gamma5.isRegular.left.mul_add_eq_zero_iff_of_commute_of_anticommute
+      (y := c 0 • 1 + c 1 • gamma5)
+      (x := (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5) + c 3 • (gammaMatrix u * gamma5))
+      L.commute_goodProjector_gamma5
+      (((Commute.one_left _).smul_left _).add_left ((Commute.refl _).smul_left _))
+      (by simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
+        gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul, smul_neg, neg_add])).1
+      (by rw [← add_assoc]; exact h)
+  have hr₁ := h₁.isRegular.left
+  obtain ⟨h0, h1⟩ := (hr₁.mul_add_eq_zero_iff_of_commute_of_anticommute
+    (y := c 0 • 1) (x := c 1 • gamma5) hP₂ ((Commute.one_left _).smul_left _)
+    (by simp only [smul_mul_assoc, mul_smul_comm,
+      gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul, smul_neg, neg_neg])).1 hL
+  obtain ⟨h2, h3⟩ := (hr₁.mul_add_eq_zero_iff_of_commute_of_anticommute
+    (y := (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5)) (x := c 3 • (gammaMatrix u * gamma5)) hP₂
+    ((Commute.refl _).smul_left _)
+    (by simp only [smul_mul_assoc, mul_smul_comm, hu₁, smul_neg])).1 hT
+  -- cancel each unit against the nonzero `P`
+  have c3 := (L.goodProjector_mul_smul_eq_zero_iff
+    (L.isUnit_gammaMatrix_mul_gamma5_of_mem_transverse hu hu₀)).1 h3
+  intro i
+  fin_cases i
+  exacts [(L.goodProjector_mul_smul_eq_zero_iff isUnit_one).1 h0,
+    (L.goodProjector_mul_smul_eq_zero_iff isUnit_gamma5).1 h1,
+    by simpa [c3] using (L.goodProjector_mul_smul_eq_zero_iff h₁).1 h2, c3]
 
 /-! ### The Dirac equation in light-cone components -/
 
