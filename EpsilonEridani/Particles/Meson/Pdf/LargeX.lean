@@ -67,6 +67,12 @@ moments, so they cannot see the exponent.
   density having exponent two.
 * `PseudoscalarMeson.chargeConj_countingRuleModelPdf`: conjugating the meson conjugates the
   counting-rule model.
+* `PseudoscalarMeson.swapFlavor_countingRuleModelPdf`: exchanging two flavours of the meson
+  exchanges them in the counting-rule model.
+* `PseudoscalarMeson.sum_mellinMoment_one_countingRuleModelPdf`: the momentum sum rule of the
+  counting-rule model.
+* `isChargeConjCovariant_countingRuleModelPdf`, `isSwapFlavorCovariant_countingRuleModelPdf`: the
+  counting-rule model is covariant under charge conjugation and under every flavour exchange.
 * `PseudoscalarMeson.not_forall_sumRules_imp_countingRuleHypothesis`,
   `PseudoscalarMeson.not_forall_sumRules_imp_not_countingRuleHypothesis`: for a flavoured meson the
   sum rules neither imply nor exclude the counting-rule hypothesis.
@@ -179,6 +185,18 @@ theorem chargeConj_countingRuleModelPdf :
   exact M.weight_chargeConj_valenceModelWeight_of_chargeConj_eq <| by
     rw [PDF.chargeConj_eq_comap, PDF.comap_momentMatchedExponentTwoModelPdf]
 
+/-- **The counting-rule model of the meson with two flavours exchanged is the counting-rule model
+with those flavours exchanged over the species**, as for the valence model
+(`swapFlavor_valenceModelPdf`): the shape is flavour-independent and the weight relabels by
+`swapFlavor_valenceModelWeight`. -/
+@[simp]
+theorem swapFlavor_countingRuleModelPdf (e : Flavor → ℝ) (i j : Flavor) :
+    (M.swapFlavor e i j).countingRuleModelPdf =
+      PDF.speciesSwapFlavor i j M.countingRuleModelPdf := by
+  rw [countingRuleModelPdf_eq_weight, countingRuleModelPdf_eq_weight,
+    PDF.speciesSwapFlavor_weight, PDF.speciesSwapFlavor_eq_comap,
+    PDF.comap_momentMatchedExponentTwoModelPdf, swapFlavor_valenceModelWeight]
+
 /-- The counting-rule model satisfies the density assumptions `PDF.Assumptions`: it is a
 non-negative weighting, species by species, of a density that does. -/
 theorem assumptions_countingRuleModelPdf : PDF.Assumptions M.countingRuleModelPdf :=
@@ -222,6 +240,12 @@ def sumRuleAssumptionsCountingRuleModelPdf [Fintype Flavor] :
       simp only [PDF.mellinMoment_one_momentMatchedExponentTwoModelPdf, ← Finset.sum_mul,
         M.sum_valenceModelWeight]
       norm_num
+
+/-- **The momentum sum rule of the counting-rule model**: its momentum fractions sum to one at
+every scale, the `momentum` field of `sumRuleAssumptionsCountingRuleModelPdf`. -/
+theorem sum_mellinMoment_one_countingRuleModelPdf [Fintype Flavor] (Q2 : ℝ) :
+    ∑ s, PDF.mellinMoment M.countingRuleModelPdf 1 s Q2 = 1 :=
+  M.sumRuleAssumptionsCountingRuleModelPdf.momentum Q2
 
 @[simp]
 theorem sumRuleAssumptionsCountingRuleModelPdf_valenceTarget [Fintype Flavor]
@@ -274,6 +298,24 @@ theorem not_forall_sumRules_imp_not_countingRuleHypothesis [Fintype Flavor]
     M.sumRuleAssumptionsCountingRuleModelPdf (M.countingRuleHypothesis_countingRuleModelPdf hM Q0)
 
 end PseudoscalarMeson
+
+/-! ### Covariance of the counting-rule model -/
+
+section Covariance
+
+variable {Flavor : Type} [DecidableEq Flavor]
+
+/-- The counting-rule model is charge-conjugation covariant. -/
+theorem isChargeConjCovariant_countingRuleModelPdf :
+    IsChargeConjCovariant fun M : PseudoscalarMeson Flavor => M.countingRuleModelPdf :=
+  isChargeConjCovariant_iff.2 fun M => M.chargeConj_countingRuleModelPdf
+
+/-- The counting-rule model is covariant under the exchange of any two flavours. -/
+theorem isSwapFlavorCovariant_countingRuleModelPdf (e : Flavor → ℝ) (i j : Flavor) :
+    IsSwapFlavorCovariant e i j fun M : PseudoscalarMeson Flavor => M.countingRuleModelPdf :=
+  (isSwapFlavorCovariant_iff e i j).2 fun M => M.swapFlavor_countingRuleModelPdf e i j
+
+end Covariance
 
 end Meson
 end Particles

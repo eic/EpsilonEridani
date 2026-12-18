@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Meson.Pdf.Isospin
+public import EpsilonEridani.Particles.Meson.Pdf.LargeX
 
 /-!
 # SU(3) flavour relations between the pion and kaon densities
@@ -21,9 +22,10 @@ and strange exchanged over the species.
 
 Exchanging down and strange sends `π⁺ = u dbar` to the meson `u sbar` with the pion's mass and
 decay constant, `piPlus.swapFlavor LightFlavor.charge d s`. It has the valence content, the
-charge and the net valence numbers of `K⁺` (`piPlus_swapFlavor_d_s_valenceNumber`), and it is the
-positive kaon of the SU(3) limit, where the kaon is degenerate with the pion. It is not the
-physical `kPlus`, whose mass and decay constant are those measured away from the limit
+charge and the net valence numbers of `K⁺`
+(`piPlus_swapFlavor_d_s_valenceNumber_eq_kPlus_valenceNumber`), and it is the positive kaon of
+the SU(3) limit, where the kaon is degenerate with the pion. It is not the physical `kPlus`,
+whose mass and decay constant are those measured away from the limit
 (`piPlus_swapFlavor_d_s_ne_kPlus`); a relation between a density of the pion and one of the kaon
 is a statement in the SU(3) limit, and so is made about this meson.
 
@@ -39,18 +41,18 @@ breaking data in that limit and nothing is asserted away from it
 valence numbers of `K⁺` exactly when the pion carries those of `π⁺`, by the general
 `IsSwapFlavorCovariant.hasValenceNumbers_swapFlavor_iff`.
 
-Away from the SU(3) limit the relations fail, while every sum rule survives
-(`exists_not_isSU3Limit_kPlus_quark_u_ne_piPlus_quark_u`). There is a family of assignments, each
-satisfying the density assumptions, the valence sum rules of every meson and the momentum sum
-rule, charge-conjugation covariant and isospin covariant, and SU(3) covariant in the SU(3) limit,
-in which at every breaking data outside the SU(3) limit — the isospin limit included — the
-up-quark density of the kaon differs from that of the positive pion, for the SU(3)-limit kaon and
-for the physical `kPlus` alike. In the SU(3) limit the family is the valence model
-`PseudoscalarMeson.valenceModelPdf`; away from it, each meson with a strange valence flavour
-carries, in place of the shape `1 - x`, the shape `(2/3) (1 - x)^2 (1 + 5 x)` of
-`PDF.momentMatchedExponentTwoModelPdf`, which has the same number and momentum moments. The ratio
-of the kaon's to the pion's up-quark density is therefore not fixed by any symmetry away from the
-limit.
+Away from the SU(3) limit the relations need not hold, even when the valence and momentum sum rules
+do (`exists_not_isSU3Limit_kPlus_quark_u_ne_piPlus_quark_u`). There is a family of assignments, each
+satisfying the density assumptions, the valence sum rules of every meson and the momentum sum rule,
+charge-conjugation covariant and isospin covariant, and SU(3) covariant in the SU(3) limit, in which
+at every breaking data outside the SU(3) limit — the isospin limit included — the up-quark density
+of the kaon differs from that of the positive pion, for the SU(3)-limit kaon and for the physical
+`kPlus` alike. In the SU(3) limit the family is the valence model
+`PseudoscalarMeson.valenceModelPdf`; away from it, each meson with a strange valence flavour carries
+the counting-rule model `PseudoscalarMeson.countingRuleModelPdf`, the shape
+`(2/3) (1 - x)^2 (1 + 5 x)` in place of `1 - x`, which has the same number and momentum moments. The
+ratio of the kaon's to the pion's up-quark density is therefore not fixed by charge conjugation,
+isospin or the sum rules away from the limit.
 
 ## Main results
 
@@ -64,8 +66,9 @@ limit.
 * `piPlus_swapFlavor_d_s_quark_u_eq_antiquark_s`: under charge-conjugation, isospin and
   down-strange covariance, the up-quark density of the SU(3)-limit kaon is its strange-antiquark
   density.
-* `exists_not_isSU3Limit_kPlus_quark_u_ne_piPlus_quark_u`: the relations hold in the SU(3) limit
-  only; outside it, a family satisfying every sum rule and both other covariances violates them.
+* `exists_not_isSU3Limit_kPlus_quark_u_ne_piPlus_quark_u`: outside the SU(3) limit the relations
+  are not implied: some family satisfying the sum rules and the charge-conjugation and isospin
+  covariances violates them.
 
 ## References
 
@@ -142,72 +145,35 @@ theorem piPlus_swapFlavor_d_s_quark_u_eq_antiquark_s (hC : IsChargeConjCovariant
 
 /-! ### An SU(3)-breaking family with the sum rules intact -/
 
-/-- The valence-model weighting of the moment-matched shape of exponent two: the shape
-`(2/3) (1 - x)^2 (1 + 5 x)` in place of `1 - x` on the valence quark, the valence antiquark and
-the gluon of `M`. -/
-private def exponentTwoValenceModelPdf (M : PseudoscalarMeson LightFlavor) :
-    PDF.Pdf (Species LightFlavor) :=
-  PDF.weight M.valenceModelWeight (PDF.momentMatchedExponentTwoModelPdf (Species LightFlavor))
-
-private theorem assumptions_exponentTwoValenceModelPdf (M : PseudoscalarMeson LightFlavor) :
-    PDF.Assumptions (exponentTwoValenceModelPdf M) :=
-  (PDF.assumptions_momentMatchedExponentTwoModelPdf _).weight M.valenceModelWeight_nonneg
-
-private theorem hasValenceNumbers_exponentTwoValenceModelPdf (M : PseudoscalarMeson LightFlavor) :
-    M.HasValenceNumbers (exponentTwoValenceModelPdf M) :=
-  M.hasValenceNumbers_weight_valenceModelWeight
-    (fun _ => PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf _ _ _)
-    fun _ => PDF.mellinMoment_zero_momentMatchedExponentTwoModelPdf _ _ _
-
-private theorem sum_mellinMoment_one_exponentTwoValenceModelPdf
-    (M : PseudoscalarMeson LightFlavor) (Q2 : ℝ) :
-    ∑ t, PDF.mellinMoment (exponentTwoValenceModelPdf M) 1 t Q2 = 1 := by
-  simp only [exponentTwoValenceModelPdf, PDF.mellinMoment_weight,
-    PDF.mellinMoment_one_momentMatchedExponentTwoModelPdf, ← Finset.sum_mul,
-    PseudoscalarMeson.sum_valenceModelWeight]
-  norm_num
-
-private theorem chargeConj_exponentTwoValenceModelPdf (M : PseudoscalarMeson LightFlavor) :
-    exponentTwoValenceModelPdf M.chargeConj = PDF.chargeConj (exponentTwoValenceModelPdf M) :=
-  M.weight_chargeConj_valenceModelWeight_of_chargeConj_eq <| by
-    rw [PDF.chargeConj_eq_comap, PDF.comap_momentMatchedExponentTwoModelPdf]
-
-private theorem swapFlavor_exponentTwoValenceModelPdf (M : PseudoscalarMeson LightFlavor)
-    (i j : LightFlavor) :
-    exponentTwoValenceModelPdf (M.swapFlavor LightFlavor.charge i j) =
-      PDF.speciesSwapFlavor i j (exponentTwoValenceModelPdf M) := by
-  rw [exponentTwoValenceModelPdf, exponentTwoValenceModelPdf, PDF.speciesSwapFlavor_weight,
-    PDF.speciesSwapFlavor_eq_comap, PDF.comap_momentMatchedExponentTwoModelPdf,
-    PseudoscalarMeson.swapFlavor_valenceModelWeight]
-
-/-- The valence model, with each meson that has a strange valence flavour given the moment-matched
-shape of exponent two instead. Strangeness is kept by charge conjugation and by the exchange of
-up and down, so the family is covariant under both, but not under the exchange of down and
-strange, which sends `π⁺`, with no strange valence flavour, to a kaon, with one. -/
+/-- The valence model, with each meson that has a strange valence flavour given the counting-rule
+model `PseudoscalarMeson.countingRuleModelPdf` instead. Strangeness is kept by charge conjugation
+and by the exchange of up and down, so the family is covariant under both, but not under the
+exchange of down and strange, which sends `π⁺`, with no strange valence flavour, to a kaon, with
+one. -/
 private def su3BrokenValenceModelPdf (M : PseudoscalarMeson LightFlavor) :
     PDF.Pdf (Species LightFlavor) :=
-  if M.valenceQuark = s ∨ M.valenceAntiquark = s then exponentTwoValenceModelPdf M
+  if M.valenceQuark = s ∨ M.valenceAntiquark = s then M.countingRuleModelPdf
   else M.valenceModelPdf
 
 private theorem assumptions_su3BrokenValenceModelPdf (M : PseudoscalarMeson LightFlavor) :
     PDF.Assumptions (su3BrokenValenceModelPdf M) := by
   unfold su3BrokenValenceModelPdf
   split_ifs
-  · exact assumptions_exponentTwoValenceModelPdf M
+  · exact M.assumptions_countingRuleModelPdf
   · exact M.assumptions_valenceModelPdf
 
 private theorem hasValenceNumbers_su3BrokenValenceModelPdf (M : PseudoscalarMeson LightFlavor) :
     M.HasValenceNumbers (su3BrokenValenceModelPdf M) := by
   unfold su3BrokenValenceModelPdf
   split_ifs
-  · exact hasValenceNumbers_exponentTwoValenceModelPdf M
+  · exact M.hasValenceNumbers_countingRuleModelPdf
   · exact M.hasValenceNumbers_valenceModelPdf
 
 private theorem sum_mellinMoment_one_su3BrokenValenceModelPdf (M : PseudoscalarMeson LightFlavor)
     (Q2 : ℝ) : ∑ t, PDF.mellinMoment (su3BrokenValenceModelPdf M) 1 t Q2 = 1 := by
   unfold su3BrokenValenceModelPdf
   split_ifs
-  · exact sum_mellinMoment_one_exponentTwoValenceModelPdf M Q2
+  · exact M.sum_mellinMoment_one_countingRuleModelPdf Q2
   · exact M.sum_mellinMoment_one_valenceModelPdf Q2
 
 private theorem isChargeConjCovariant_su3BrokenValenceModelPdf :
@@ -215,7 +181,7 @@ private theorem isChargeConjCovariant_su3BrokenValenceModelPdf :
   simp only [su3BrokenValenceModelPdf, PseudoscalarMeson.chargeConj_valenceQuark,
     PseudoscalarMeson.chargeConj_valenceAntiquark, or_comm (a := M.valenceAntiquark = s)]
   split_ifs
-  · exact chargeConj_exponentTwoValenceModelPdf M
+  · exact M.chargeConj_countingRuleModelPdf
   · exact M.chargeConj_valenceModelPdf
 
 private theorem isSwapFlavorCovariant_u_d_su3BrokenValenceModelPdf :
@@ -225,7 +191,7 @@ private theorem isSwapFlavorCovariant_u_d_su3BrokenValenceModelPdf :
   simp only [su3BrokenValenceModelPdf, PseudoscalarMeson.swapFlavor_valenceQuark,
     PseudoscalarMeson.swapFlavor_valenceAntiquark, Equiv.swap_apply_eq_iff, hs]
   split_ifs
-  · exact swapFlavor_exponentTwoValenceModelPdf M u d
+  · exact M.swapFlavor_countingRuleModelPdf _ u d
   · exact M.swapFlavor_valenceModelPdf _ u d
 
 /-- In the broken family the up-quark density of any meson `u sbar` at `x = 1/2` is `7/6`, where
@@ -237,13 +203,14 @@ private theorem su3BrokenValenceModelPdf_quark_u_ne_piPlus {K : PseudoscalarMeso
   have hx : (1 / 2 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   have h1 := congr_fun₂ h (1 / 2) 0
   simp only [su3BrokenValenceModelPdf, hq, ha, or_true, ↓reduceIte, piPlus_valenceQuark,
-    piPlus_valenceAntiquark, exponentTwoValenceModelPdf, PDF.weight_apply,
+    piPlus_valenceAntiquark, PseudoscalarMeson.countingRuleModelPdf_apply,
     PseudoscalarMeson.valenceModelWeight_quark,
     PDF.momentMatchedExponentTwoModelPdf_apply_of_mem_Icc _ hx, reduceCtorEq, or_self,
     PseudoscalarMeson.valenceModelPdf_apply, PDF.modelPdf_apply_of_mem_Icc _ _ _ hx] at h1
   norm_num at h1
 
-/-- **The SU(3) relations fail away from the SU(3) limit, while every sum rule survives.** There is
+/-- **The SU(3) relations are not implied away from the SU(3) limit, even with the sum rules.**
+There is
 a family of density assignments indexed by the breaking data, each satisfying the density
 assumptions, giving every meson its valence numbers and obeying the momentum sum rule, each
 charge-conjugation covariant and covariant under the exchange of up and down, and covariant under
