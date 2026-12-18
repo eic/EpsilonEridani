@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.IsometryEquivExtensions
 public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Transport
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
