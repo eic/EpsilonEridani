@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Ratio
+public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 
 /-!
 # The nuclear momentum sum rule and the momentum-weighted crossing theorem
@@ -18,6 +19,11 @@ the per-nucleus convention as well (`NuclearPdf.momentumSumRule_iff_sum_mellinMo
 and for a free nucleon it is the free-nucleon momentum sum rule
 `∑_i ∫_0^1 x f_i(x, Q²) dx = 1` of `SumRuleAssumptions`
 (`NuclearPdf.momentumSumRule_iff_sum_mellinMoment_perNucleon_of_massNumber_eq_one`).
+
+Under moment-space evolution of the per-nucleus momentum moments, vanishing column sums of the
+anomalous-dimension matrix at Mellin index `1` conserve the total momentum between positive hard
+scales. The nuclear rescaling lemma transports `Evolution.momentum_sumRule_conserved` to the
+per-nucleon convention, giving `NuclearPdf.MomentumSumRule.of_isMomentSolution`.
 
 Comparing the nuclear sum rule with that of a free-nucleon reference `f^N`, whose densities live on
 `(0, 1]`, constrains the modification ratios `R_i^A = f_i^A / f_i^N` of
@@ -70,6 +76,8 @@ on `(1, 2]`, satisfies every other hypothesis of the second crossing statement a
 * L. Frankfurt, V. Guzey and M. Strikman, *Leading twist nuclear shadowing phenomena in hard
   processes with nuclei*, Phys. Rept. **512** (2012) 255, §2, for the sum-rule bookkeeping.
 * M. Arneodo, *Nuclear effects in structure functions*, Phys. Rept. **240** (1994) 301.
+* K. J. Eskola, P. Paakkinen, H. Paukkunen and C. A. Salgado, *EPPS21: a global QCD analysis
+  of nuclear parton distributions*, Eur. Phys. J. C **82** (2022) 413.
 -/
 
 public section
@@ -117,6 +125,40 @@ theorem momentumSumRule_iff_sum_mellinMoment_perNucleon_of_massNumber_eq_one
   simp only [momentumSumRule_iff, mellinMoment_eq_intervalIntegral, h, Nat.cast_one, pow_one]
 
 end SumRule
+
+/-! ### Conservation under moment-space evolution -/
+
+section Evolution
+
+open QFT.Factorization.Evolution
+
+variable [Fintype Flavor]
+
+/-- The total per-nucleon momentum moment is conserved between positive hard scales if the
+per-nucleus momentum moments solve the moment-space evolution with vanishing column sums. -/
+theorem sum_integral_mul_perNucleon_eq_of_isMomentSolution (f : NuclearPdf nuc Flavor)
+    {S : DglapMomentSystem Flavor}
+    (hF : IsMomentSolution S momentumMomentIndex (momentVector f.perNucleus 1))
+    (hcol : ∀ j, ∑ i, S.gamma momentumMomentIndex i j = 0)
+    {Q1 Q2 : ℝ} (hQ1 : 0 < Q1) (hQ2 : 0 < Q2) :
+    ∑ i, ∫ x in (0 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q1 =
+      ∑ i, ∫ x in (0 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 := by
+  have h := momentum_sumRule_conserved S hcol _ hF (Real.log Q1) (Real.log Q2)
+  apply Complex.ofReal_injective
+  simpa only [momentVector, Real.exp_log hQ1, Real.exp_log hQ2, mellinMoment_one_perNucleus,
+    Complex.ofReal_sum] using h
+
+/-- A nuclear momentum sum rule at one positive hard scale holds at another positive scale under
+momentum-conserving moment-space evolution. -/
+theorem MomentumSumRule.of_isMomentSolution {f : NuclearPdf nuc Flavor}
+    {S : DglapMomentSystem Flavor} {Q1 Q2 : ℝ} (h : f.MomentumSumRule Q1)
+    (hF : IsMomentSolution S momentumMomentIndex (momentVector f.perNucleus 1))
+    (hcol : ∀ j, ∑ i, S.gamma momentumMomentIndex i j = 0)
+    (hQ1 : 0 < Q1) (hQ2 : 0 < Q2) : f.MomentumSumRule Q2 := by
+  rw [momentumSumRule_iff] at h ⊢
+  exact (f.sum_integral_mul_perNucleon_eq_of_isMomentSolution hF hcol hQ1 hQ2).symm.trans h
+
+end Evolution
 
 /-! ### The momentum-weighted deviation of a modification ratio -/
 
