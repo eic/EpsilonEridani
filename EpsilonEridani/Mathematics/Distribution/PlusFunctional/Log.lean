@@ -50,6 +50,14 @@ theorem plusLogOneMinus_zero : plusLogOneMinus 0 = plusOneMinus := by
   funext φ
   simp [plusLogOneMinus_def, plusOneMinus_def, one_div]
 
+/-- The logarithmic plus distribution depends only on the almost-everywhere class of the
+test function on `(0, 1]` together with its value at `1`. -/
+theorem plusLogOneMinus_congr_ae (k : ℕ) {φ ψ : ℝ → ℝ}
+    (h : φ =ᵐ[volume.restrict (Ioc 0 1)] ψ) (h1 : φ 1 = ψ 1) :
+    plusLogOneMinus k φ = plusLogOneMinus k ψ := by
+  simp only [plusLogOneMinus_def]
+  exact plusFunctional_congr_ae_right _ h h1
+
 /-- The logarithmic plus distributions annihilate constants. -/
 @[simp]
 theorem plusLogOneMinus_const (k : ℕ) (c : ℝ) : plusLogOneMinus k (fun _ => c) = 0 := by
@@ -84,6 +92,17 @@ theorem plusLogOneMinus_add (k : ℕ) {φ ψ : ℝ → ℝ}
     plusLogOneMinus k (fun z => φ z + ψ z) = plusLogOneMinus k φ + plusLogOneMinus k ψ := by
   simp only [plusLogOneMinus_def]
   exact plusFunctional_add_right hφ hψ
+
+/-- The multiplication identity for the logarithmic plus distribution moves the multiplier
+to its endpoint value and leaves an ordinary integral, provided both integrands converge. -/
+theorem plusLogOneMinus_mul (k : ℕ) {g φ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => log (1 - z) ^ k / (1 - z) * (φ z - φ 1)) volume 0 1)
+    (hg : IntervalIntegrable (fun z => log (1 - z) ^ k / (1 - z) * (g z - g 1) * φ z) volume 0 1) :
+    plusLogOneMinus k (fun z => g z * φ z) =
+      g 1 * plusLogOneMinus k φ +
+        ∫ z in (0 : ℝ)..1, log (1 - z) ^ k / (1 - z) * (g z - g 1) * φ z := by
+  simp only [plusLogOneMinus_def]
+  exact plusFunctional_mul_right hφ hg
 
 /-- The endpoint Lipschitz bound controls the logarithmic plus pairing by `L * k!`. -/
 theorem abs_plusLogOneMinus_le (k : ℕ) {φ : ℝ → ℝ} {L : ℝ}
