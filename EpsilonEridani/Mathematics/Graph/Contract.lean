@@ -33,10 +33,13 @@ namespace Graph
 
 variable {α β : Type*} {G : Graph α β} {F : Set β} {x y : α} {e : β}
 
-/-- The map to the vertex quotient for contraction of `F`.
-Its surjectivity is `Quot.mk_surjective`. -/
-@[expose] def contractVertex (G : Graph α β) (F : Set β) : α → Quot (G.restrict F).Reachable :=
+/-- The map to the vertex quotient for contraction of `F`. -/
+def contractVertex (G : Graph α β) (F : Set β) : α → Quot (G.restrict F).Reachable :=
   Quot.mk _
+
+/-- Every element of the ambient vertex quotient has a representative in `α`. -/
+theorem contractVertex_surjective (G : Graph α β) (F : Set β) :
+    Function.Surjective (G.contractVertex F) := Quot.mk_surjective
 
 /-- The vertex quotient identifies reachable pairs, with singleton classes outside the graph. -/
 theorem contractVertex_eq_iff :
@@ -129,8 +132,7 @@ theorem contractLift_unique {δ : Sort*} (f : α → δ)
     (hf : ∀ ⦃e a b⦄, e ∈ F → G.IsLink e a b → f a = f b)
     {g : Quot (G.restrict F).Reachable → δ} (hg : g ∘ G.contractVertex F = f) :
     g = G.contractLift F f hf := by
-  have hs : Function.Surjective (G.contractVertex F) := Quot.mk_surjective
-  apply hs.injective_comp_right
+  apply (G.contractVertex_surjective F).injective_comp_right
   exact hg.trans (by
     funext x
     simp only [Function.comp_apply, contractLift_contractVertex])
@@ -247,12 +249,12 @@ theorem componentCount_contract (G : Graph α β) (F : Set β) :
   simp only [componentCount_def]
   exact Nat.card_congr (G.contractConnectedComponentEquiv F).symm
 
-/-- Contracting an edge with distinct endpoints decreases the number of vertices by one.
-This uses TauCeti's bridge results `Graph.IsLink.isBridge_iff_not_reachable_deleteEdges` and
-`Graph.IsBridge.componentCount_deleteEdges` on the spanning restriction to that edge. -/
+/-- Contracting an edge with distinct endpoints decreases the number of vertices by one. -/
 theorem IsLink.ncard_vertexSet_contract_singleton_add_one [Finite V(G)]
     (h : G.IsLink e x y) (hne : x ≠ y) :
     V(G.contract {e}).ncard + 1 = V(G).ncard := by
+  -- Use TauCeti's bridge results `Graph.IsLink.isBridge_iff_not_reachable_deleteEdges` and
+  -- `Graph.IsBridge.componentCount_deleteEdges` on the spanning restriction to that edge.
   let H := G.restrict {e}
   have hlink : H.IsLink e x y := ⟨mem_singleton e, h⟩
   have hempty : E(H.deleteEdges {e}) = ∅ := by
