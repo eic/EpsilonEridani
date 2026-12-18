@@ -274,7 +274,7 @@ lemma chargedLineSoftWeight_def (β r : ℝ) : chargedLineSoftWeight β r =
   simp [chargedLineSoftWeight_def]
 
 /-- The regulated photon speed lies in the causal interval of the angular average. -/
-private lemma massivePhotonSpeed_mem_Icc (r : ℝ) :
+lemma massivePhotonSpeed_mem_Icc (r : ℝ) :
     Real.sqrt (1 - r⁻¹ ^ 2) ∈ Icc (-1 : ℝ) 1 :=
   ⟨(by norm_num : (-1 : ℝ) ≤ 0).trans (Real.sqrt_nonneg _),
     Real.sqrt_le_one.mpr (sub_le_self _ (sq_nonneg _))⟩
