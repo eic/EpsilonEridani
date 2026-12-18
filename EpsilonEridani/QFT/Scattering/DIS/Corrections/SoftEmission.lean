@@ -72,7 +72,7 @@ local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3
 current is the angular weight times `Q²/ω²`. The incoming particle is
 at rest, and the outgoing particle travels along the third axis with velocity `β`. The photon
 has longitudinal momentum `w` times its energy (its transverse momentum is unrestricted). -/
-theorem neg_apply_eikonalCurrent_chargedLine_self_eq_angularWeight
+theorem neg_apply_eikonalCurrent_eikonalCurrent_chargedLine_eq_chargedLineAngularWeight
     (p p' l : Lorentz.Vector 3) (Q β w : ℝ)
     (hpT : p.transversePart = 0) (hpz : p (Sum.inr 2) = 0)
     (hp'T : p'.transversePart = 0) (hp'z : p' (Sum.inr 2) = β * p'.timeComponent)
@@ -127,6 +127,11 @@ lemma chargedLineAngularAverage_def (β v : ℝ) :
   simp [chargedLineAngularAverage_def]
   ring
 
+private lemma abs_mul_le_abs_of_abs_le_one {a t : ℝ} (ht : |t| ≤ 1) :
+    |a * t| ≤ |a| := by
+  rw [abs_mul]
+  exact mul_le_of_le_one_right (abs_nonneg a) ht
+
 /-- For nonzero `β v` of magnitude less than one, the normalized angular average is a logarithm
 and a rational term. This includes the finite-photon-mass angular integral. -/
 theorem chargedLineAngularAverage_eq_log {β v : ℝ} (hs : |β * v| < 1)
@@ -142,10 +147,7 @@ theorem chargedLineAngularAverage_eq_log {β v : ℝ} (hs : |β * v| < 1)
   have hd : ∀ t ∈ uIcc (-1 : ℝ) 1, 0 < 1 - s * t := by
     intro t ht
     rw [uIcc_of_le (by norm_num)] at ht
-    have h := abs_le.mpr ht
-    have hst : |s * t| < 1 := by
-      rw [abs_mul]
-      nlinarith [abs_nonneg s, abs_nonneg t]
+    have hst : |s * t| < 1 := (abs_mul_le_abs_of_abs_le_one (abs_le.mpr ht)).trans_lt hs
     linarith [(abs_lt.mp hst).2]
   let F : ℝ → ℝ := fun t =>
     -(2 / s) * Real.log (1 - s * t) - t - ((1 - β ^ 2) / s) / (1 - s * t)
@@ -182,7 +184,7 @@ theorem chargedLineAngularAverage_one {β : ℝ} (hβ : |β| < 1) (hn : β ≠ 0
     chargedLineAngularAverage β 1 = Real.log ((1 + β) / (1 - β)) / β - 2 := by
   rw [chargedLineAngularAverage_eq_log (by simpa using hβ) (by simpa using hn)]
   have hd : 1 - β ^ 2 ≠ 0 := by nlinarith [(abs_lt.mp hβ).1, (abs_lt.mp hβ).2]
-  simp [hd]
+  simp only [mul_one, div_self hd]
   ring
 
 /-- At fixed massive charged-line velocity, the angular weight is smooth on all causal
@@ -191,10 +193,7 @@ theorem contDiffOn_chargedLineAngularWeight {β : ℝ} (hβ : |β| < 1) (n : Wit
     ContDiffOn ℝ n (chargedLineAngularWeight β) (Icc (-1 : ℝ) 1) := by
   unfold chargedLineAngularWeight
   refine ContDiffOn.div (by fun_prop) (by fun_prop) fun w hw => pow_ne_zero 2 ?_
-  have h := abs_le.mpr hw
-  have hbw : |β * w| < 1 := by
-    rw [abs_mul]
-    nlinarith [abs_nonneg β, abs_nonneg w]
+  have hbw : |β * w| < 1 := (abs_mul_le_abs_of_abs_le_one (abs_le.mpr hw)).trans_lt hβ
   linarith [(abs_lt.mp hbw).2]
 
 /-- The angular average is nonnegative for a causal photon speed. -/
@@ -202,9 +201,8 @@ theorem chargedLineAngularAverage_nonneg (β : ℝ) {v : ℝ} (hv : |v| ≤ 1) :
     0 ≤ chargedLineAngularAverage β v := by
   rw [chargedLineAngularAverage_def]
   refine div_nonneg (intervalIntegral.integral_nonneg (by norm_num) fun t ht => ?_) (by norm_num)
-  apply chargedLineAngularWeight_nonneg
-  rw [abs_mul]
-  nlinarith [abs_le.mpr ht, abs_nonneg v, abs_nonneg t]
+  exact chargedLineAngularWeight_nonneg β (v * t)
+    ((abs_mul_le_abs_of_abs_le_one (abs_le.mpr ht)).trans hv)
 
 /-- The null angular coefficient is strictly positive whenever a massive charged particle
 changes velocity in the incoming rest frame. -/
@@ -217,9 +215,7 @@ theorem chargedLineAngularAverage_one_pos {β : ℝ} (hβ : |β| < 1) (hn : β �
       (by norm_num)
   · intro t ht
     have ht' := abs_lt.mpr ht
-    have hd : |β * t| < 1 := by
-      rw [abs_mul]
-      nlinarith [abs_nonneg β, abs_nonneg t]
+    have hd : |β * t| < 1 := (abs_mul_le_abs_of_abs_le_one ht'.le).trans_lt hβ
     rw [chargedLineAngularWeight_def]
     exact div_pos (mul_pos (sq_pos_of_ne_zero hn) (by nlinarith [abs_lt.mp ht']))
       (sq_pos_of_ne_zero (by linarith [(abs_lt.mp hd).2]))
@@ -233,9 +229,7 @@ theorem exists_lipschitzOnWith_chargedLineAngularAverage {β : ℝ} (hβ : |β| 
   have hm : ∀ {v t : ℝ}, v ∈ Icc (-1 : ℝ) 1 → t ∈ Icc (-1 : ℝ) 1 →
       v * t ∈ Icc (-1 : ℝ) 1 := by
     intro v t hv ht
-    apply abs_le.mp
-    rw [abs_mul]
-    nlinarith [abs_le.mpr hv, abs_le.mpr ht, abs_nonneg v, abs_nonneg t]
+    exact abs_le.mp ((abs_mul_le_abs_of_abs_le_one (abs_le.mpr ht)).trans (abs_le.mpr hv))
   have hi (v : ℝ) (hv : v ∈ Icc (-1 : ℝ) 1) :
       IntervalIntegrable (fun t => chargedLineAngularWeight β (v * t)) volume (-1) 1 := by
     refine ContinuousOn.intervalIntegrable_of_Icc (by norm_num) ?_
@@ -258,33 +252,41 @@ theorem exists_lipschitzOnWith_chargedLineAngularAverage {β : ℝ} (hβ : |β| 
   norm_num at h
   linarith
 
+/-- The speed of a photon of mass `λ` at energy ratio `r = ω/λ ≥ 1`. -/
+def massivePhotonSpeed (r : ℝ) : ℝ :=
+  Real.sqrt (1 - r⁻¹ ^ 2)
+
+lemma massivePhotonSpeed_def (r : ℝ) :
+    massivePhotonSpeed r = Real.sqrt (1 - r⁻¹ ^ 2) := (rfl)
+
+/-- The regulated photon speed lies in the causal interval of the angular average. -/
+lemma massivePhotonSpeed_mem_Icc (r : ℝ) :
+    massivePhotonSpeed r ∈ Icc (-1 : ℝ) 1 :=
+  ⟨(by norm_num : (-1 : ℝ) ≤ 0).trans (Real.sqrt_nonneg _),
+    Real.sqrt_le_one.mpr (sub_le_self _ (sq_nonneg _))⟩
+
 /-- The soft-real phase-space weight in the energy ratio `r = ω/λ` for a photon of mass `λ`.
 The speed `√(1 - r⁻²)` multiplies the angular average because the radial phase-space measure
 `|ℓ| dω` is `ω v dω`. -/
 def chargedLineSoftWeight (β r : ℝ) : ℝ :=
-  Real.sqrt (1 - r⁻¹ ^ 2) * chargedLineAngularAverage β (Real.sqrt (1 - r⁻¹ ^ 2))
+  massivePhotonSpeed r * chargedLineAngularAverage β (massivePhotonSpeed r)
 
 lemma chargedLineSoftWeight_def (β r : ℝ) : chargedLineSoftWeight β r =
-    Real.sqrt (1 - r⁻¹ ^ 2) * chargedLineAngularAverage β (Real.sqrt (1 - r⁻¹ ^ 2)) := (rfl)
+    massivePhotonSpeed r * chargedLineAngularAverage β (massivePhotonSpeed r) := (rfl)
 
 @[simp] lemma chargedLineSoftWeight_zero_left (r : ℝ) : chargedLineSoftWeight 0 r = 0 := by
   simp [chargedLineSoftWeight_def]
 
 @[simp] lemma chargedLineSoftWeight_one (β : ℝ) : chargedLineSoftWeight β 1 = 0 := by
-  simp [chargedLineSoftWeight_def]
-
-/-- The regulated photon speed lies in the causal interval of the angular average. -/
-lemma massivePhotonSpeed_mem_Icc (r : ℝ) :
-    Real.sqrt (1 - r⁻¹ ^ 2) ∈ Icc (-1 : ℝ) 1 :=
-  ⟨(by norm_num : (-1 : ℝ) ≤ 0).trans (Real.sqrt_nonneg _),
-    Real.sqrt_le_one.mpr (sub_le_self _ (sq_nonneg _))⟩
+  simp [chargedLineSoftWeight_def, massivePhotonSpeed_def]
 
 /-- The soft weight is continuous from the massive-photon threshold to arbitrarily high energy
 ratios. -/
 theorem continuousOn_chargedLineSoftWeight {β : ℝ} (hβ : |β| < 1) :
     ContinuousOn (chargedLineSoftWeight β) (Ici 1) := by
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_chargedLineAngularAverage hβ
-  have hv : ContinuousOn (fun r : ℝ => Real.sqrt (1 - r⁻¹ ^ 2)) (Ici 1) := by
+  have hv : ContinuousOn massivePhotonSpeed (Ici 1) := by
+    unfold massivePhotonSpeed
     apply ContinuousOn.sqrt
     refine continuousOn_const.sub ((continuousOn_id.inv₀ fun r hr => ?_).pow 2)
     exact ne_of_gt (zero_lt_one.trans_le (mem_Ici.mp hr))
@@ -298,7 +300,7 @@ theorem exists_abs_chargedLineSoftWeight_sub_le {β : ℝ} (hβ : |β| < 1) :
       |chargedLineSoftWeight β r - chargedLineAngularAverage β 1| ≤ C * r⁻¹ ^ 2 := by
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_chargedLineAngularAverage hβ
   refine ⟨K + |chargedLineAngularAverage β 1|, by positivity, fun r hr => ?_⟩
-  let v := Real.sqrt (1 - r⁻¹ ^ 2)
+  let v := massivePhotonSpeed r
   have hv₀ : 0 ≤ v := Real.sqrt_nonneg _
   have hv₁ : v ≤ 1 := (massivePhotonSpeed_mem_Icc r).2
   have hrinv : 0 ≤ r⁻¹ := inv_nonneg.mpr (by linarith)
@@ -362,11 +364,13 @@ theorem chargedLineSoftIntegral_eq_integral_energy (β : ℝ) {lam ω₀ : ℝ} 
 private lemma norm_chargedLineSoftWeight_sub_div_le {β C r : ℝ} (hr : 0 < r)
     (h : |chargedLineSoftWeight β r - chargedLineAngularAverage β 1| ≤ C * r⁻¹ ^ 2) :
     ‖(chargedLineSoftWeight β r - chargedLineAngularAverage β 1) / r‖ ≤ C * r ^ (-3 : ℝ) := by
-  rw [Real.norm_eq_abs, abs_div, abs_of_pos hr, Real.rpow_neg hr.le]
-  norm_num [Real.rpow_natCast]
+  have hpow : r ^ (-3 : ℝ) = r⁻¹ ^ 3 := by
+    rw [Real.rpow_neg_eq_inv_rpow, Real.rpow_ofNat]
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos hr, hpow]
   calc
-    _ ≤ C * r⁻¹ ^ 2 / r := div_le_div_of_nonneg_right h hr.le
-    _ = _ := by ring
+    |chargedLineSoftWeight β r - chargedLineAngularAverage β 1| / r ≤
+        C * r⁻¹ ^ 2 / r := div_le_div_of_nonneg_right h hr.le
+    _ = C * r⁻¹ ^ 3 := by ring
 
 /-- After subtracting the null angular coefficient, the radial integrand is absolutely
 integrable even up to infinite energy ratio. -/
@@ -409,15 +413,27 @@ theorem chargedLineSoftIntegral_sub_log_eq_integral {β lam ω₀ : ℝ} (hβ : 
   intro r _
   ring
 
+/-- The finite remainder of the reduced soft-real integral after subtracting the infrared
+logarithm, at fixed massive charged-line velocity `β`. -/
+def chargedLineSoftRemainder (β : ℝ) : ℝ :=
+  ∫ r in Ioi 1, (chargedLineSoftWeight β r - chargedLineAngularAverage β 1) / r
+
+lemma chargedLineSoftRemainder_def (β : ℝ) :
+    chargedLineSoftRemainder β =
+      ∫ r in Ioi 1, (chargedLineSoftWeight β r - chargedLineAngularAverage β 1) / r := (rfl)
+
+private lemma tendsto_const_div_nhdsGT_zero_atTop {ω₀ : ℝ} (hω : 0 < ω₀) :
+    Tendsto (fun lam : ℝ => ω₀ / lam) (𝓝[>] 0) atTop := by
+  simpa only [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop hω
+
 /-- The soft-real integral at fixed positive cutoff has a finite remainder after subtracting
 its infrared logarithm, whose coefficient is the null angular average. The remainder is the
 integral of the subtracted radial weight over energy ratios greater than one. -/
 theorem tendsto_chargedLineSoftIntegral_sub_log {β ω₀ : ℝ} (hβ : |β| < 1) (hω : 0 < ω₀) :
     Tendsto (fun lam => chargedLineSoftIntegral β lam ω₀ -
       chargedLineAngularAverage β 1 * Real.log (ω₀ / lam)) (𝓝[>] 0)
-      (𝓝 (∫ r in Ioi 1, (chargedLineSoftWeight β r - chargedLineAngularAverage β 1) / r)) := by
-  have ht : Tendsto (fun lam : ℝ => ω₀ / lam) (𝓝[>] 0) atTop := by
-    simpa only [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop hω
+      (𝓝 (chargedLineSoftRemainder β)) := by
+  have ht := tendsto_const_div_nhdsGT_zero_atTop hω
   refine (intervalIntegral_tendsto_integral_Ioi 1
     (integrableOn_chargedLineSoftWeight_sub_div hβ) ht).congr' ?_
   filter_upwards [ht.eventually (eventually_ge_atTop (1 : ℝ))] with lam hlam
@@ -428,8 +444,7 @@ integral as the photon mass is removed. -/
 theorem tendsto_chargedLineSoftIntegral_nhdsGT_zero_atTop {β ω₀ : ℝ} (hβ : |β| < 1)
     (hn : β ≠ 0) (hω : 0 < ω₀) :
     Tendsto (fun lam => chargedLineSoftIntegral β lam ω₀) (𝓝[>] 0) atTop := by
-  have ht : Tendsto (fun lam : ℝ => ω₀ / lam) (𝓝[>] 0) atTop := by
-    simpa only [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop hω
+  have ht := tendsto_const_div_nhdsGT_zero_atTop hω
   have hlog := (Real.tendsto_log_atTop.comp ht).const_mul_atTop
     (chargedLineAngularAverage_one_pos hβ hn)
   exact (hlog.atTop_add (tendsto_chargedLineSoftIntegral_sub_log hβ hω)).congr
@@ -442,14 +457,15 @@ constant depending only on the charged particle's velocity. -/
 theorem exists_abs_chargedLineSoftIntegral_sub_log_sub_le {β : ℝ} (hβ : |β| < 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam ω₀ : ℝ}, 0 < lam → lam ≤ ω₀ →
       |chargedLineSoftIntegral β lam ω₀ - chargedLineAngularAverage β 1 * Real.log (ω₀ / lam) -
-        (∫ r in Ioi 1, (chargedLineSoftWeight β r - chargedLineAngularAverage β 1) / r)| ≤
+        chargedLineSoftRemainder β| ≤
         C * (lam / ω₀) ^ 2 / 2 := by
   obtain ⟨C, hC, hbound⟩ := exists_abs_chargedLineSoftWeight_sub_le hβ
   refine ⟨C, hC, fun {lam ω₀} hlam hcut => ?_⟩
   have hcut' : 1 ≤ ω₀ / lam := (le_div_iff₀ hlam).2 (by simpa using hcut)
   have hpos : 0 < ω₀ / lam := zero_lt_one.trans_le hcut'
   have hi := integrableOn_chargedLineSoftWeight_sub_div hβ
-  rw [chargedLineSoftIntegral_sub_log_eq_integral hβ hcut', ← integral_Ioi_sub_Ioi hi hcut']
+  rw [chargedLineSoftIntegral_sub_log_eq_integral hβ hcut', chargedLineSoftRemainder_def,
+    ← integral_Ioi_sub_Ioi hi hcut']
   rw [sub_sub_cancel_left, abs_neg, ← Real.norm_eq_abs]
   have hdom := (integrableOn_Ioi_rpow_of_lt (a := -3) (by norm_num) hpos).const_mul C
   calc
@@ -458,12 +474,10 @@ theorem exists_abs_chargedLineSoftIntegral_sub_log_sub_le {β : ℝ} (hβ : |β|
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
       exact norm_chargedLineSoftWeight_sub_div_le (hpos.trans (mem_Ioi.mp hr))
         (hbound r (hcut'.trans (mem_Ioi.mp hr).le))
-    _ = _ := by
+    _ = C * (lam / ω₀) ^ 2 / 2 := by
       rw [MeasureTheory.integral_const_mul,
-        integral_Ioi_rpow_of_lt (by norm_num : (-3 : ℝ) < -1) hpos]
-      norm_num [Real.rpow_neg hpos.le, Real.rpow_natCast, inv_div]
-      ring_nf
-      simp
+        integral_Ioi_rpow_of_lt (by norm_num : (-3 : ℝ) < -1) hpos,
+        show (-3 : ℝ) + 1 = -2 by norm_num, Real.rpow_neg_eq_inv_rpow, Real.rpow_ofNat, inv_div]
       ring
 
 end EpsilonEridani.QFT.Scattering.DIS.Corrections
