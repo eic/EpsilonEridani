@@ -54,9 +54,9 @@ fraction, which holds both, and relates it to the function-valued kernels of
 ## Implementation notes
 
 `CoefficientFunctional` is an `abbrev` for the full function type, so that sums and scalar
-multiples of coefficient functionals are the pointwise ones. `ofRegular K` is additive only on
-test functions against which `K` is integrable (`ofRegular_apply_add`), so linearity is not
-imposed on the type. The splitting kernels in normal form,
+multiples of coefficient functionals are the pointwise ones. `ofRegular K` is additive on test
+functions against which `K` is integrable (`ofRegular_apply_add`), but not in general, so
+linearity is not imposed on the type. The splitting kernels in normal form,
 `EpsilonEridani.QFT.Factorization.Evolution.KernelForm`, are the coefficient functionals
 `ofRegular r + p • plusOneMinus + deltaAtOne d`
 (`KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne`).
@@ -189,14 +189,15 @@ theorem deltaAtOne_zero : deltaAtOne 0 = 0 := by
   ext φ
   simp
 
-/-- `deltaAtOne` is additive in its coefficient. -/
-@[simp]
+/-- `deltaAtOne` is additive in its coefficient. Not `@[simp]`: it would split
+`conv (deltaAtOne (c + d)) D` into `c • D + d • D` rather than `deltaAtOne_conv`'s
+`(c + d) • D`. -/
 theorem deltaAtOne_add (c d : ℝ) : deltaAtOne (c + d) = deltaAtOne c + deltaAtOne d := by
   ext φ
   simp [add_mul]
 
-/-- `deltaAtOne` is homogeneous in its coefficient. -/
-@[simp]
+/-- `deltaAtOne` is homogeneous in its coefficient. Not `@[simp]`, for the same reason as
+`deltaAtOne_add`. -/
 theorem deltaAtOne_mul (a c : ℝ) : deltaAtOne (a * c) = a • deltaAtOne c := by
   ext φ
   simp [mul_assoc]
@@ -367,8 +368,8 @@ namespace Convolution
 open EpsilonEridani.QFT.Factorization.CoefficientFunctional
 
 /-- **The embedding of collinear kernels.** For `0 < x`, the integral operator `convolveAt` of a
-kernel with the collinear form `K x z = z⁻¹ * C (x / z)` is the convolution with the coefficient
-functional `ofRegular C`. -/
+kernel equal to `z⁻¹ * C (x / z)` for `x ≤ z` and `0 < z` and zero elsewhere
+(`IsCollinearKernel K C`) is the convolution with the coefficient functional `ofRegular C`. -/
 theorem IsCollinearKernel.convolveAt_eq_convolve_ofRegular
     {K : Kernel} {C : ℝ → ℝ} (h : IsCollinearKernel K C) (f : ℝ → ℝ) {x : ℝ} (hx : 0 < x) :
     convolveAt K f x = convolve (ofRegular C) f x := by
