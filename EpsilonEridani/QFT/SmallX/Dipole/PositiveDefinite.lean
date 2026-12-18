@@ -85,8 +85,9 @@ theorem integrable_dipoleS [IsFiniteMeasure μ] {x y : EuclideanSpace ℝ (Fin 2
   Integrable.of_bound h 1 (Filter.Eventually.of_forall fun ω => by
     simpa only [Real.norm_eq_abs] using abs_dipoleS_le_one (U ω) x y)
 
-/-- The forward dipole scattering amplitude of a target ensemble at fixed rapidity, obtained
-by averaging the configuration-level amplitude `1 - S` over the ensemble's probability law. -/
+/-- The integral of the configuration-level dipole amplitude `1 - S` against an arbitrary
+measure `μ` on the target configurations. When `μ` is a probability measure, this is the
+ensemble-averaged forward scattering amplitude at fixed rapidity. -/
 def averagedDipoleAmplitude (μ : Measure Ω) (U : Ω → WilsonConfiguration Nc)
     (x y : EuclideanSpace ℝ (Fin 2)) : ℝ :=
   ∫ ω, 1 - dipoleS (U ω) x y ∂μ
