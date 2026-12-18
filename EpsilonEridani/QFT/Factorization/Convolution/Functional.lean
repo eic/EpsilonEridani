@@ -34,7 +34,7 @@ fraction, which holds both, and relates it to the function-valued kernels of
 
 * `CoefficientFunctional.convolve_deltaAtOne`: `δ(1 - z)` convolves as multiplication,
   `convolve (deltaAtOne c) f x = c * f x` for `x ≤ 1`.
-* `CoefficientFunctional.ofRegular_apply_eq_convolveAt`: `ofRegular K` is the existing
+* `CoefficientFunctional.ofRegular_apply_eq_convolveAt`: `ofRegular K` is the integral operator
   `convolveAt` of the kernel `(x, z) ↦ K z`.
 * `CoefficientFunctional.convolve_ofRegular_eq_mellinConv`: for `0 < x`, convolving with
   `ofRegular K` is the Mellin convolution `mellinConv K f x`.
@@ -44,11 +44,12 @@ fraction, which holds both, and relates it to the function-valued kernels of
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
   kernel tend to zero.
 * `CoefficientFunctional.not_exists_forall_ofRegular_pow_eq_deltaAtOne`: for `c ≠ 0` no
-  integrable kernel has the moments of `c δ(1 - z)`. The function-valued kernel types therefore
-  omit the Born coefficient function.
+  integrable kernel has the moments of `c δ(1 - z)`, so for `c ≠ 0`, `deltaAtOne c` is not
+  `ofRegular K` for any `K` integrable on `[0, 1]`.
 * `CoefficientFunctional.conv_assoc`, `CoefficientFunctional.conv_deltaAtOne`,
-  `CoefficientFunctional.deltaAtOne_conv`: the product of functionals is associative with unit
-  `deltaAtOne 1`, with no hypothesis on the functionals.
+  `CoefficientFunctional.deltaAtOne_one_conv`: the product of functionals is associative with
+  unit `deltaAtOne 1`, with no hypothesis on the functionals. More generally
+  `CoefficientFunctional.deltaAtOne_conv`: `conv (deltaAtOne c) D = c • D`.
 
 ## Implementation notes
 
@@ -114,7 +115,7 @@ theorem mellinTestFunction_one (f : ℝ → ℝ) {x : ℝ} (hx : x ≤ 1) :
     mellinTestFunction f x 1 = f x := by
   rw [mellinTestFunction_of_le f hx, div_one, div_one]
 
-/-- For `0 < x`, the test function of the collinear convolution is the existing collinear kernel
+/-- For `0 < x`, the test function of the collinear convolution is the collinear kernel
 `collinearKernel f` at `x`, so the `collinearKernel`/`convolveAt` API applies to it. -/
 theorem mellinTestFunction_eq_collinearKernel (f : ℝ → ℝ) {x : ℝ} (hx : 0 < x) :
     mellinTestFunction f x = collinearKernel f x := by
@@ -195,12 +196,13 @@ theorem deltaAtOne_add (c d : ℝ) : deltaAtOne (c + d) = deltaAtOne c + deltaAt
   simp [add_mul]
 
 /-- `deltaAtOne` is homogeneous in its coefficient. -/
+@[simp]
 theorem deltaAtOne_mul (a c : ℝ) : deltaAtOne (a * c) = a • deltaAtOne c := by
   ext φ
   simp [mul_assoc]
 
-/-- The coefficient functional of a regular kernel is the existing integral operator `convolveAt`
-of the kernel `(x, z) ↦ K z`, which does not depend on its first argument, at any point `x`. -/
+/-- The coefficient functional of a regular kernel is the integral operator `convolveAt` of the
+kernel `(x, z) ↦ K z`, which does not depend on its first argument, at any point `x`. -/
 theorem ofRegular_apply_eq_convolveAt (K φ : ℝ → ℝ) (x : ℝ) :
     ofRegular K φ = convolveAt (fun _ z => K z) φ x := by
   simp only [ofRegular_apply, convolveAt, integrand]
@@ -347,11 +349,16 @@ theorem conv_deltaAtOne (C : CoefficientFunctional) : conv C (deltaAtOne 1) = C 
   ext φ
   simp
 
-/-- `δ(1 - z)` is a left unit for the product of coefficient functionals. -/
+/-- Multiplying by `c δ(1 - z)` on the left scales a coefficient functional by `c`, for arbitrary
+functionals. -/
 @[simp]
-theorem deltaAtOne_conv (D : CoefficientFunctional) : conv (deltaAtOne 1) D = D := by
+theorem deltaAtOne_conv (c : ℝ) (D : CoefficientFunctional) : conv (deltaAtOne c) D = c • D := by
   ext φ
   simp
+
+/-- `δ(1 - z)` is a left unit for the product of coefficient functionals. -/
+theorem deltaAtOne_one_conv (D : CoefficientFunctional) : conv (deltaAtOne 1) D = D := by
+  rw [deltaAtOne_conv, one_smul]
 
 end CoefficientFunctional
 
