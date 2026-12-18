@@ -14,18 +14,18 @@ public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.Ba
 In a mass-independent renormalisation scheme the weak mixing angle is derived from the running
 hypercharge and weak-isospin couplings. `RunningCouplings` carries both the subtraction scheme
 (MS or MS-bar) and the strictly positive renormalisation scale squared in its type. Its
-`mixingAngle` is a `RunningWeakMixingAngle` indexed by the same scheme and scale, carrying
+`mixingAngle` is a `RunningWeakMixingAngle` indexed by the same scheme and squared scale, carrying
 `sin² θ_W ∈ [0, 1]`. Coupling space includes either decoupling limit, but excludes simultaneous
 vanishing of both gauge couplings, where the angle is undefined.
 
 The analytic flow is `couplingFlow`. Here `RunningCouplings.evolve` uses that solution between
-physical scales, with evolution time `log (ν²) - log (μ²) = log (ν² / μ²)`. Its domain is the
-connected branch through the reference scale before either Landau pole, expressed by positive
-one-loop denominators. The coefficients of the beta functions are inputs, held fixed over the
-interval (in particular, there is no threshold matching). Evolution preserves the scheme. The
-composition law and transport of differences in the mixing angle use the exact one-loop
-solution. The scheme index distinguishes MS from MS-bar initial data even though the one-loop
-beta coefficients agree. This construction applies to the running angle, while the on-shell
+renormalisation scales squared `μ` and `ν`, with evolution time `log ν - log μ = log (ν / μ)`.
+Its domain is the connected branch through the reference scale squared before either Landau pole,
+expressed by positive one-loop denominators. The coefficients of the beta functions are inputs,
+held fixed over the interval (in particular, there is no threshold matching). Evolution preserves
+the scheme. The composition law and transport of differences in the mixing angle use the exact
+one-loop solution. The scheme index distinguishes MS from MS-bar initial data even though the
+one-loop beta coefficients agree. This construction applies to the running angle, while the on-shell
 angle defined from pole masses is a separate parameter.
 
 ## References
@@ -69,21 +69,21 @@ structure RunningCouplings (scheme : RenormalizationScheme) (scaleSq : Ioi (0 : 
   /-- The squared weak-isospin coupling is nonnegative. -/
   snd_nonneg : 0 ≤ values.2
   /-- At least one of the couplings is nonzero. -/
-  sum_pos : 0 < values.1 + values.2
+  fst_add_snd_pos : 0 < values.1 + values.2
 
 namespace RunningCouplings
 
 variable {scheme : RenormalizationScheme} {μ ν ρ : Ioi (0 : ℝ)}
 variable (a : RunningCouplings scheme μ) {b₁ b₂ : ℝ}
 
-/-- The mixing angle at the scale and in the scheme of the coupling vector. -/
+/-- The mixing angle at the squared scale and in the scheme of the coupling vector. -/
 def mixingAngle : RunningWeakMixingAngle scheme μ where
   sin2ThetaW := couplingSin2ThetaW a.values
   nonneg := by
     rw [couplingSin2ThetaW_def]
-    exact div_nonneg a.fst_nonneg a.sum_pos.le
+    exact div_nonneg a.fst_nonneg a.fst_add_snd_pos.le
   le_one := by
-    rw [couplingSin2ThetaW_def, div_le_one a.sum_pos]
+    rw [couplingSin2ThetaW_def, div_le_one a.fst_add_snd_pos]
     linarith [a.snd_nonneg]
 
 /-- The value of the tagged angle is the squared sine computed from the couplings. -/
@@ -91,8 +91,8 @@ def mixingAngle : RunningWeakMixingAngle scheme μ where
 theorem mixingAngle_sin2ThetaW : a.mixingAngle.sin2ThetaW = couplingSin2ThetaW a.values :=
   (rfl)
 
-/-- The destination scale `ν` belongs to the branch of the one-loop solution through `μ`
-where both one-loop denominators remain positive. -/
+/-- The destination scale squared `ν` belongs to the branch of the one-loop solution through the
+reference scale squared `μ` where both one-loop denominators remain positive. -/
 def CanEvolve (b₁ b₂ : ℝ) (ν : Ioi (0 : ℝ)) : Prop :=
   0 < 1 + b₁ * a.values.1 * (log (ν : ℝ) - log (μ : ℝ)) ∧
   0 < 1 + b₂ * a.values.2 * (log (ν : ℝ) - log (μ : ℝ))
@@ -103,7 +103,7 @@ theorem canEvolve_iff : a.CanEvolve b₁ b₂ ν ↔
     0 < 1 + b₂ * a.values.2 * (log (ν : ℝ) - log (μ : ℝ)) :=
   Iff.rfl
 
-/-- The reference scale belongs to the branch through itself. -/
+/-- The reference scale squared belongs to the branch through itself. -/
 @[simp]
 theorem canEvolve_self (b₁ b₂ : ℝ) : a.CanEvolve b₁ b₂ μ := by
   simp [canEvolve_iff]
@@ -113,18 +113,10 @@ closed interval of relative log-scales between the reference and destination. -/
 theorem canEvolve_iff_forall_mem_uIcc : a.CanEvolve b₁ b₂ ν ↔
     ∀ t ∈ uIcc 0 (log (ν : ℝ) - log (μ : ℝ)),
       0 < 1 + b₁ * a.values.1 * t ∧ 0 < 1 + b₂ * a.values.2 * t := by
-  have hconv (c : ℝ) : Convex ℝ {t : ℝ | 0 < 1 + c * t} := by
-    have heq : {t : ℝ | 0 < 1 + c * t} = {t : ℝ | -1 < c * t} := by
-      ext t
-      simp only [mem_ofPred_eq]
-      constructor <;> intro ht <;> linarith
-    rw [heq]
-    exact convex_halfSpace_gt (LinearMap.mulLeft ℝ c).isLinear (-1)
-  have hc : Convex ℝ {t : ℝ | 0 < 1 + b₁ * a.values.1 * t ∧ 0 < 1 + b₂ * a.values.2 * t} :=
-    (hconv (b₁ * a.values.1)).inter (hconv (b₂ * a.values.2))
   constructor
   · intro h t ht
-    exact hc.ordConnected.uIcc_subset (by simp) ((a.canEvolve_iff).mp h) ht
+    exact (ordConnected_setOf_one_add_mul_pos b₁ b₂ a.values).uIcc_subset
+      (by simp) ((a.canEvolve_iff).mp h) ht
   · intro h
     exact (a.canEvolve_iff).mpr (h _ right_mem_uIcc)
 
@@ -136,7 +128,7 @@ theorem isCouplingFlowSolution_uIcc (h : a.CanEvolve b₁ b₂ ν) :
   (isCouplingFlowSolution_couplingFlow_setOf_one_add_mul_pos b₁ b₂ a.values).mono
     ((a.canEvolve_iff_forall_mem_uIcc).mp h)
 
-/-- Evolve the couplings to another admissible renormalisation scale, in the same scheme.
+/-- Evolve the couplings to another admissible renormalisation scale squared, in the same scheme.
 This evaluates the one-loop flow with coefficients `b₁`, `b₂` at the logarithm of the ratio
 of squared scales. -/
 def evolve (h : a.CanEvolve b₁ b₂ ν) : RunningCouplings scheme ν where
@@ -147,12 +139,12 @@ def evolve (h : a.CanEvolve b₁ b₂ ν) : RunningCouplings scheme ν where
   snd_nonneg := by
     rw [couplingFlow_snd, oneLoopA4LogScale_def]
     exact div_nonneg a.snd_nonneg h.2.le
-  sum_pos := by
+  fst_add_snd_pos := by
     rw [couplingFlow_fst, couplingFlow_snd, oneLoopA4LogScale_def, oneLoopA4LogScale_def]
     rcases lt_or_ge 0 a.values.1 with h₁ | h₁
     · exact add_pos_of_pos_of_nonneg (div_pos h₁ h.1) (div_nonneg a.snd_nonneg h.2.le)
     · exact add_pos_of_nonneg_of_pos (div_nonneg a.fst_nonneg h.1.le)
-        (div_pos (by linarith [a.sum_pos]) h.2)
+        (div_pos (by linarith [a.fst_add_snd_pos]) h.2)
 
 /-- The evolved values are those of the one-loop solution at the relative log-scale. -/
 @[simp]
@@ -160,12 +152,12 @@ theorem evolve_values (h : a.CanEvolve b₁ b₂ ν) :
     (a.evolve h).values = couplingFlow b₁ b₂ a.values (log (ν : ℝ) - log (μ : ℝ)) :=
   (rfl)
 
-/-- Evolution to the reference scale gives the original couplings. -/
+/-- Evolution to the reference scale squared gives the original couplings. -/
 @[simp]
 theorem evolve_self (h : a.CanEvolve b₁ b₂ μ) : a.evolve h = a := by
   ext <;> simp
 
-/-- Re-referencing at any admissible intermediate scale leaves the domain of evolution
+/-- Re-referencing at any admissible intermediate scale squared leaves the domain of evolution
 unchanged. -/
 @[simp]
 theorem canEvolve_evolve_iff (h : a.CanEvolve b₁ b₂ ν) :
@@ -179,7 +171,7 @@ theorem canEvolve_evolve_iff (h : a.CanEvolve b₁ b₂ ν) :
     one_add_mul_oneLoopA4LogScale_sub h₂.ne']
   simp [div_pos_iff_of_pos_right, h₁, h₂]
 
-/-- Evolution through an intermediate scale agrees with direct evolution. -/
+/-- Evolution through an intermediate scale squared agrees with direct evolution. -/
 @[simp]
 theorem evolve_evolve (h : a.CanEvolve b₁ b₂ ν) (h' : (a.evolve h).CanEvolve b₁ b₂ ρ) :
     (a.evolve h).evolve h' = a.evolve ((a.canEvolve_evolve_iff h).mp h') := by
@@ -200,20 +192,21 @@ theorem evolve_values_eq_of_isCouplingFlowSolution (h : a.CanEvolve b₁ b₂ ν
     (a.evolve h).values = f (log (ν : ℝ)) := by
   rw [evolve_values, hf.eqOn_couplingFlow hs hμ hν, ha]
 
-/-- The squared sine at the destination scale is the closed one-loop expression in the
-reference mixing angle and electromagnetic coupling, in the same renormalisation scheme. -/
+/-- At the destination scale squared, the squared sine is the closed one-loop expression in the
+reference squared sine and electromagnetic coupling, in the same renormalisation scheme. -/
 theorem evolve_mixingAngle_sin2ThetaW (h : a.CanEvolve b₁ b₂ ν) :
     (a.evolve h).mixingAngle.sin2ThetaW =
       runningSin2ThetaW b₁ b₂ a.mixingAngle.sin2ThetaW (emA4 a.values)
         (log (ν : ℝ) - log (μ : ℝ)) := by
   obtain ⟨h₁, h₂⟩ := (a.canEvolve_iff).mp h
   simpa only [mixingAngle_sin2ThetaW, evolve_values] using
-    couplingSin2ThetaW_couplingFlow h₁.ne' h₂.ne' a.sum_pos.ne'
+    couplingSin2ThetaW_couplingFlow h₁.ne' h₂.ne' a.fst_add_snd_pos.ne'
 
-/-- Two determinations in the same scheme and at the same reference scale, with equal
-reference electromagnetic coupling, have their mixing-angle difference transported by the
+/-- Two determinations in the same scheme and at the same reference scale squared, with equal
+reference electromagnetic coupling, have their squared-sine difference transported by the
 inverse one-loop denominator of the electromagnetic coupling. -/
-theorem evolve_mixingAngle_sub (a' : RunningCouplings scheme μ)
+theorem evolve_mixingAngle_sin2ThetaW_sub_evolve_mixingAngle_sin2ThetaW
+    (a' : RunningCouplings scheme μ)
     (h : a.CanEvolve b₁ b₂ ν) (h' : a'.CanEvolve b₁ b₂ ν)
     (he : emA4 a.values = emA4 a'.values) :
     (a.evolve h).mixingAngle.sin2ThetaW - (a'.evolve h').mixingAngle.sin2ThetaW =

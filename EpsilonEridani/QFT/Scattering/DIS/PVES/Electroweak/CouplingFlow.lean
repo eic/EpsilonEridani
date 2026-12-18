@@ -187,6 +187,19 @@ theorem isCouplingFlowSolution_couplingFlow (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
       (couplingFlow b₁ b₂ a) :=
   fun _ ht => (hasDerivAt_couplingFlow ht.1 ht.2).hasDerivWithinAt
 
+/-- The set of log-scales where both one-loop denominators are positive is convex. -/
+theorem convex_setOf_one_add_mul_pos (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
+    Convex ℝ {t | 0 < 1 + b₁ * a.1 * t ∧ 0 < 1 + b₂ * a.2 * t} := by
+  have hconv (c : ℝ) : Convex ℝ {t : ℝ | 0 < 1 + c * t} :=
+    ((convex_Ioi (𝕜 := ℝ) (0 : ℝ)).translate_preimage_right 1).smul_preimage c
+  exact (hconv (b₁ * a.1)).inter (hconv (b₂ * a.2))
+
+/-- Both one-loop denominators remain positive between any two log-scales where they are
+positive. -/
+theorem ordConnected_setOf_one_add_mul_pos (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
+    OrdConnected {t | 0 < 1 + b₁ * a.1 * t ∧ 0 < 1 + b₂ * a.2 * t} :=
+  (convex_setOf_one_add_mul_pos b₁ b₂ a).ordConnected
+
 /-- **Existence of the flow on an interval.** The flow through `a` solves the one-loop flow of the
 electroweak couplings on the set of log-scales at which both one-loop denominators are positive.
 That set is convex and contains `t = 0`, so `IsCouplingFlowSolution.eqOn_couplingFlow` applies on
