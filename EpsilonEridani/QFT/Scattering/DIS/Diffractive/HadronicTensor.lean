@@ -7,16 +7,18 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.DissociationBound
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.StructureFunctions
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 /-!
 
 # The diffractive hadronic tensor with a dissociation bound
 
-At fixed kinematics `(p, q)` and fixed `(ξ, t)`, the hadronic tensor of the diffractive final
+At given kinematics `(p, q)` and given `(ξ, t)`, the hadronic tensor of the diffractive final
 state is a sum over the target-side systems `Y` that the measurement accepts. Here the
 target-side configurations form a measurable space `Ω` with a measure `ν`, each configuration
 `ω` has a target-side mass `mY ω`, and the configuration contributes the tensor `w ω`, averaged
-over the azimuth of the target-side momentum about `q`. A measurement with dissociation bound
+over the azimuth of the target-side momentum about `q`. The point `(p, q, ξ, t)` that the
+density `w` belongs to is not a parameter of `w`: whoever supplies `w` must keep it consistent
+with the `DisKinematics` used for the projections. A measurement with dissociation bound
 `M_Y^max` accepts the configurations with `M_Y ≤ M_Y^max`, so the restricted hadronic tensor is
 the integral of `w` against `massBoundedCrossSection ν mY M_Y^max`. Its structure functions are
 read off with the projections of `Tensors.StructureFunctions`, so they are functions of the bound.
@@ -77,7 +79,9 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] {Ω : Type*} [MeasurableSpac
 
 /-- **A hadronic tensor density** on target-side configurations: `tensor ω` is the contribution
 of the configuration `ω` to the diffractive hadronic tensor, every component of which is
-`ν`-integrable. -/
+`ν`-integrable. The kinematic point `(p, q, ξ, t)` the density belongs to is implicit. The
+structure does not record it, so the caller must keep it consistent with the `DisKinematics`
+used for the projections. -/
 @[ext]
 structure HadronicTensorDensity (V : Type) [AddCommGroup V] [Module ℝ V] (ν : Measure Ω) where
   /-- The contribution of each target-side configuration. -/
@@ -121,13 +125,32 @@ theorem assumptions_tensorOn {g : Bilin V} {K : DisKinematics V} {w : HadronicTe
   · rw [integral_congr_ae (h.mono fun ω hω => hω.conserved_right v), integral_zero]
   · exact integral_congr_ae (h.mono fun ω hω => hω.symm.eq v u)
 
+/-- The tensor of no configurations vanishes. -/
+@[simp]
+lemma tensorOn_empty (w : HadronicTensorDensity V ν) : w.tensorOn ∅ = 0 := by
+  ext v u
+  rw [tensorOn_apply, setIntegral_empty, LinearMap.zero_apply, LinearMap.zero_apply]
+
+/-- The tensor of all configurations is the integral of the contributions against `ν`. -/
+lemma tensorOn_univ_apply (w : HadronicTensorDensity V ν) (v u : V) :
+    w.tensorOn univ v u = ∫ ω, w.tensor ω v u ∂ν := by
+  rw [tensorOn_apply, setIntegral_univ]
+
+/-- **The tensor is additive over almost disjoint sets of configurations.** -/
+theorem tensorOn_union (w : HadronicTensorDensity V ν) {s t : Set Ω} (hst : AEDisjoint ν s t)
+    (ht : NullMeasurableSet t ν) : w.tensorOn (s ∪ t) = w.tensorOn s + w.tensorOn t := by
+  ext v u
+  rw [LinearMap.add_apply, LinearMap.add_apply, tensorOn_apply, tensorOn_apply, tensorOn_apply]
+  exact setIntegral_union₀ hst ht (w.integrable v u).integrableOn (w.integrable v u).integrableOn
+
 end HadronicTensorDensity
 
-open HadronicTensorDensity (tensorOn_apply assumptions_tensorOn)
+open HadronicTensorDensity (tensorOn_apply assumptions_tensorOn tensorOn_union)
 
-/-- **The diffractive hadronic tensor with dissociation bound `M_Y^max`**, at fixed `(ξ, t)`:
-the tensor of the target-side configurations with `M_Y ≤ M_Y^max`, the integral of the
-contributions `w` against `massBoundedCrossSection ν mY MYmax` (`hadronicTensorD4_apply`). When
+/-- **The diffractive hadronic tensor with dissociation bound `M_Y^max`**, at the `(ξ, t)` that
+the density `w` belongs to: the tensor of the target-side configurations with
+`M_Y ≤ M_Y^max`, the integral of the contributions `w` against
+`massBoundedCrossSection ν mY MYmax` (`hadronicTensorD4_apply_eq_integral`). When
 almost every configuration has `M ≤ M_Y`, the bound `M_Y^max = M` selects exactly the
 configurations with `M_Y = M` (`massBoundedCrossSection_eq_restrict_preimage_singleton`), so the
 tensor at that bound is the tensor of the target-elastic final state. -/
@@ -140,9 +163,15 @@ lemma hadronicTensorD4_def (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (M
 @[simp]
 lemma hadronicTensorD4_apply (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (MYmax : ℝ)
     (v u : V) :
+    hadronicTensorD4 w mY MYmax v u = ∫ ω in mY ⁻¹' Iic MYmax, w.tensor ω v u ∂ν := (rfl)
+
+/-- The restricted tensor is the integral of the contributions against the cross section
+`massBoundedCrossSection ν mY MYmax` with dissociation bound `M_Y^max`. -/
+lemma hadronicTensorD4_apply_eq_integral (w : HadronicTensorDensity V ν) (mY : Ω → ℝ)
+    (MYmax : ℝ) (v u : V) :
     hadronicTensorD4 w mY MYmax v u =
       ∫ ω, w.tensor ω v u ∂massBoundedCrossSection ν mY MYmax := by
-  rw [hadronicTensorD4_def, tensorOn_apply, massBoundedCrossSection_def]
+  rw [hadronicTensorD4_apply, massBoundedCrossSection_def]
 
 /-- **The restricted tensor is covariant, conserved and symmetric.** If almost every
 target-side configuration contributes a tensor satisfying `Tensors.Hadronic.Assumptions`, then
@@ -159,13 +188,10 @@ dissociative tensor of the band `M < M_Y ≤ b`. -/
 theorem hadronicTensorD4_eq_add (w : HadronicTensorDensity V ν) {mY : Ω → ℝ}
     (hmY : AEMeasurable mY ν) {a b : ℝ} (hab : a ≤ b) :
     hadronicTensorD4 w mY b = hadronicTensorD4 w mY a + w.tensorOn (mY ⁻¹' Ioc a b) := by
-  ext v u
-  rw [LinearMap.add_apply, LinearMap.add_apply, hadronicTensorD4_apply, hadronicTensorD4_apply,
-    tensorOn_apply, ← massBandCrossSection_def,
-    massBoundedCrossSection_eq_add_massBandCrossSection hmY hab]
-  exact integral_add_measure
-    ((w.integrable v u).mono_measure (massBoundedCrossSection_le a))
-    (by rw [massBandCrossSection_def]; exact (w.integrable v u).restrict)
+  rw [hadronicTensorD4_def, hadronicTensorD4_def, ← tensorOn_union w
+    (Disjoint.preimage mY (Iic_disjoint_Ioc le_rfl)).aedisjoint
+    (hmY.nullMeasurableSet_preimage measurableSet_Ioc), ← preimage_union,
+    Iic_union_Ioc_eq_Iic hab]
 
 /-! ## The diffractive structure functions -/
 

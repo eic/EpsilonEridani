@@ -106,7 +106,9 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] {Ω : Type*} [MeasurableSpac
   {ν : Measure Ω}
 
 /-- **The four-fold diffractive cross section with dissociation bound `M_Y^max`**,
-`d⁴σ/dβ dQ² dξ dt`, at the kinematics `K` with metric `g`. The structure functions are those of
+`d⁴σ/dβ dQ² dξ dt`, at the kinematics `K` with metric `g`. The density `w` must be the
+target-side tensor density at the `(p, q, ξ, t)` of `K`; the definition does not enforce this,
+and for any other density the value is not that cross section. The structure functions are those of
 the diffractive hadronic tensor `hadronicTensorD4 w mY MYmax` of the target-side configurations
 with `M_Y ≤ M_Y^max` (`F1D4`, `F2D4`, taken along the spectator `e`); when almost every
 configuration has `M ≤ M_Y`, the target-elastic cross section is the instance `MYmax = M`. It is
