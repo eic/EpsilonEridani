@@ -238,7 +238,9 @@ theorem chargedLineAngularAverage_one_pos {β : ℝ} (hβ : |β| < 1) (hn : β �
         (integral_comp_neg (f := fun t => chargedLineAngularWeight β (v * t))
           (a := -1) (b := 1))
 
-/-- The null angular coefficient of the soft-real logarithm for two massive charged momenta.
+/-- The null angular coefficient of the soft-real logarithm for two massive charged momenta
+in three spatial dimensions, where the normalized solid-angle measure for the axisymmetric
+integrand is `dt / 2` with `t = cos θ`.
 The speed entering the angular average is the magnitude of the relative velocity, expressed
 through Minkowski products as `√(1 - p² p'² / (p · p')²)`. -/
 def chargedLineNullCoefficient (p p' : Lorentz.Vector 3) : ℝ :=
@@ -540,7 +542,7 @@ theorem tendsto_chargedLineSoftIntegral_sub_log {β ω₀ : ℝ} (hβ : |β| < 1
     Tendsto (fun lam => chargedLineSoftIntegral β lam ω₀ -
       chargedLineAngularAverage β 1 * Real.log (ω₀ / lam)) (𝓝[>] 0)
       (𝓝 (chargedLineSoftRemainder β)) := by
-  have ht := tendsto_div_nhdsGT_zero_atTop hω
+  have ht := tendsto_const_div_nhdsGT_zero_atTop hω
   refine (intervalIntegral_tendsto_integral_Ioi 1
     (integrableOn_chargedLineSoftWeight_sub_div hβ) ht).congr' ?_
   filter_upwards [ht.eventually (eventually_ge_atTop (1 : ℝ))] with lam hlam
@@ -551,7 +553,7 @@ integral as the photon mass is removed. -/
 theorem tendsto_chargedLineSoftIntegral_nhdsGT_zero_atTop {β ω₀ : ℝ} (hβ : |β| < 1)
     (hn : β ≠ 0) (hω : 0 < ω₀) :
     Tendsto (fun lam => chargedLineSoftIntegral β lam ω₀) (𝓝[>] 0) atTop := by
-  have ht := tendsto_div_nhdsGT_zero_atTop hω
+  have ht := tendsto_const_div_nhdsGT_zero_atTop hω
   have hlog := (Real.tendsto_log_atTop.comp ht).const_mul_atTop
     (chargedLineAngularAverage_one_pos hβ hn)
   exact (hlog.atTop_add (tendsto_chargedLineSoftIntegral_sub_log hβ hω)).congr

@@ -24,7 +24,7 @@ open scoped Topology
 
 /-- Dividing a positive constant by a variable tending to zero from the right gives a limit of
 positive infinity. -/
-theorem tendsto_div_nhdsGT_zero_atTop {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+theorem tendsto_const_div_nhdsGT_zero_atTop {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {c : 𝕜} (hc : 0 < c) :
     Tendsto (fun x : 𝕜 => c / x) (𝓝[>] 0) atTop := by
   simpa only [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop hc
