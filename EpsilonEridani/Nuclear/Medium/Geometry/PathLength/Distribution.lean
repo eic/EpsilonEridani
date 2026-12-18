@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Probability.Moments.Variance
 public import EpsilonEridani.Nuclear.Medium.Geometry.PathLength.Basic
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Probability.Distributions.Uniform.Affine
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The path-length distribution of a medium
@@ -231,17 +232,17 @@ theorem pathLengthDistribution_eq_of_ae_map_eq [SFinite μ] [IsProbabilityMeasur
     (hS : MeasurableSet S) {ρ : Measure ℝ}
     (h : ∀ᵐ v ∂ν, μ.map (geometricPathLength S · v) = ρ) :
     pathLengthDistribution S μ ν = ρ := by
-  ext s hs
-  rw [pathLengthDistribution_def, Measure.map_apply (measurable_geometricPathLength hS) hs,
-    Measure.prod_apply_symm (measurable_geometricPathLength hS hs)]
-  -- The integrand is `ρ s` for almost every direction.
-  trans ∫⁻ _, ρ s ∂ν
-  · refine lintegral_congr_ae ?_
-    filter_upwards [h] with v hv
-    have hm : Measurable fun x => geometricPathLength S x v :=
-      measurable_id.geometricPathLength measurable_const hS
-    rw [← hv, Measure.map_apply hm hs, preimage_preimage]
-  · simp
+  -- Swapping the factors, the path-length distribution is the `ν`-mixture of the laws
+  -- `μ.map (geometricPathLength S · v)`, which are `ρ` for almost every `v`.
+  -- Both sides unfold to `fun p => geometricPathLength S p.2 p.1`.
+  have hswap : (fun p : E × E => geometricPathLength S p.1 p.2) ∘ Prod.swap =
+      Function.uncurry fun v x => geometricPathLength S x v := rfl
+  rw [pathLengthDistribution_def, ← Measure.prod_swap,
+    Measure.map_map (measurable_geometricPathLength hS) measurable_swap, hswap,
+    Measure.map_uncurry_prod_eq_bind_map ν μ
+      (hswap ▸ (measurable_geometricPathLength hS).comp measurable_swap).aemeasurable,
+    Measure.bind_congr_right h, Measure.bind_const]
+  simp
 
 /-- For a bounded support and almost surely unit directions, the path-length distribution is
 supported in `[0, diam S]`. -/

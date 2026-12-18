@@ -243,6 +243,7 @@ theorem geometricPathLength_smul {r : ℝ} (hr : 0 < r) :
 /-- Pulling the support back along a linear map `T`: the ray from `x` in direction `v` lies in
 `T ⁻¹' S` at exactly the path parameters at which the ray from `T x` in direction `T v` lies in
 `S`. -/
+@[simp]
 theorem pathParameters_preimage {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (T : E →ₗ[ℝ] E') (S : Set E') (x v : E) :
     pathParameters (T ⁻¹' S) x v = pathParameters S (T x) (T v) := by
@@ -253,6 +254,7 @@ theorem pathParameters_preimage {E' : Type*} [NormedAddCommGroup E'] [NormedSpac
 direction `v` it equals the path length through `S` from `T x` in direction `T v`. For a linear
 isometry preserving the support, such as a rotation or reflection of a sphere about its centre,
 this is the invariance of the path length under that symmetry. -/
+@[simp]
 theorem geometricPathLength_preimage {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (T : E →ₗ[ℝ] E') (S : Set E') (x v : E) :
     geometricPathLength (T ⁻¹' S) x v = geometricPathLength S (T x) (T v) := by

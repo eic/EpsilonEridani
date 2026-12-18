@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Nuclear.Medium.Geometry.PathLength.Distribution
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Physlib.SpaceAndTime.Space.Module
 import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
@@ -39,11 +38,11 @@ single fixed direction (`pathLengthDistribution_closedBall_eq_pathLengthDistribu
 ## Main results
 
 * `pathLengthDistribution_closedBall_eq_pathLengthDistribution_dirac`: for a law of production
-  points invariant under the linear isometries of a finite-dimensional real inner product space,
+  points invariant under the linear isometries of a second-countable real inner product space,
   the path-length distribution through a ball about the origin for any probability law of
   directions of a common length is that of a single direction of that length.
 * `pathLengthDistribution_closedBall_cond_eq_pathLengthDistribution_dirac`: the same for
-  production points uniform in the ball.
+  production points uniform in a ball of a finite-dimensional real inner product space.
 * `moment_id_pathLengthDistribution_closedBall_cond`: for the uniform ball of radius `R` in
   `Space`, and any probability law of unit directions,
   `⟨ℓⁿ⟩ = 3 · 2ⁿ Rⁿ / ((n + 1)(n + 3))`.
@@ -63,7 +62,8 @@ contributes `∫_{-h}^{h} (h - z)ⁿ dz = (2h)ⁿ⁺¹ / (n + 1)`, and the plane
 ## References
 
 * A. Accardi, F. Arleo, W. K. Brooks, D. D'Enterria, V. Muccifora, *Parton propagation and
-  fragmentation in QCD matter*, Riv. Nuovo Cim. 32 (2009) 439, §2.
+  fragmentation in QCD matter*, Riv. Nuovo Cim. 32 (2009) 439, §6.3.1, which uses the mean
+  path length `3R_A/4` of a uniform nucleus of radius `R_A`.
 -/
 
 public section
@@ -77,8 +77,12 @@ namespace Geometry
 
 section InnerProductSpace
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F]
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F]
+  [BorelSpace F]
+
+section SecondCountable
+
+variable [SecondCountableTopology F]
 
 /-- For production points drawn from a law `μ` invariant under the linear isometries of `F`, the
 law of the path length through a ball about the origin in a direction `v` depends only on `‖v‖`.
@@ -116,6 +120,10 @@ theorem pathLengthDistribution_closedBall_eq_pathLengthDistribution_dirac {μ : 
   rw [pathLengthDistribution_dirac measurableSet_closedBall]
   exact pathLengthDistribution_eq_of_ae_map_eq measurableSet_closedBall
     (hν.mono fun w hw => map_closedBall_geometricPathLength hμ hw R)
+
+end SecondCountable
+
+variable [FiniteDimensional ℝ F]
 
 /-- For production points uniform in a ball about the origin, the direction law is immaterial:
 for any probability law `ν` of directions of length `‖v‖`, the path-length distribution is that
@@ -176,7 +184,8 @@ private theorem integral_indicator_geometricPathLength_slice_symm {R : ℝ} (hR 
     have hmiss (z : ℝ) : (Space.slice 2).symm (z, b) ∉ closedBall (0 : Space) R := by
       rw [mem_closedBall_zero_iff, not_le]
       exact hb.trans_le (Space.norm_left_le_norm_slice_symm 2 z b)
-    simp [indicator_of_notMem (hmiss _), sqrt_eq_zero'.2 (show R ^ 2 - ‖b‖ ^ 2 ≤ 0 by nlinarith)]
+    have hrad : R ^ 2 - ‖b‖ ^ 2 ≤ 0 := by nlinarith
+    simp [indicator_of_notMem (hmiss _), sqrt_eq_zero'.2 hrad]
 
 /-- The integral over the ball of radius `R` of the `n`-th power of the path length along the
 third axis, `2ⁿ⁺² π Rⁿ⁺³ / ((n + 1)(n + 3))`: Fubini over the chords parallel to that axis. -/
