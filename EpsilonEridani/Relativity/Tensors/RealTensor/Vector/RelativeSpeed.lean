@@ -37,6 +37,15 @@ def invariantRelativeSpeed (p q : Lorentz.Vector d) : ℝ :=
 lemma invariantRelativeSpeed_def (p q : Lorentz.Vector d) :
     invariantRelativeSpeed p q = Real.sqrt (1 - ⟪p, p⟫ₘ * ⟪q, q⟫ₘ / ⟪p, q⟫ₘ ^ 2) := (rfl)
 
+lemma invariantRelativeSpeed_nonneg (p q : Lorentz.Vector d) :
+    0 ≤ invariantRelativeSpeed p q := Real.sqrt_nonneg _
+
+/-- The relative speed vanishes when the product of the squared masses equals the square of
+the nonzero Minkowski product. -/
+lemma invariantRelativeSpeed_eq_zero {p q : Lorentz.Vector d} (hcross : ⟪p, q⟫ₘ ≠ 0)
+    (hrel : ⟪p, p⟫ₘ * ⟪q, q⟫ₘ = ⟪p, q⟫ₘ ^ 2) : invariantRelativeSpeed p q = 0 := by
+  simp [invariantRelativeSpeed_def, hrel, hcross]
+
 /-- Exchanging the two momenta preserves their relative speed. -/
 theorem invariantRelativeSpeed_comm (p q : Lorentz.Vector d) :
     invariantRelativeSpeed p q = invariantRelativeSpeed q p := by

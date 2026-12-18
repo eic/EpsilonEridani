@@ -7,22 +7,18 @@ module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.Asymptotics.Lemmas
-public import Mathlib.Topology.Algebra.Order.Field
 
 /-!
-# Limits and asymptotics of reciprocals
+# Shifted reciprocals at infinity
 
 A shifted reciprocal `1/(x + a)` is asymptotically equivalent to `1/x` as `x → ∞`, so it is
 `O(1/x)`. Closed-form moments of splitting kernels are sums of such terms beside the harmonic
-sums, and this bounds them. A positive constant divided by a variable tending to zero from
-the right tends to positive infinity.
+sums, and this bounds them.
 
 ## Main results
 
 * `EpsilonEridani.isBigO_add_inv_inv`: `1/(x + a) = O(1/x)` as `x → ∞` for every real shift `a`.
 * `EpsilonEridani.isBigO_natCast_add_inv_inv`: the same along the natural numbers.
-* `EpsilonEridani.tendsto_div_nhdsGT_zero_atTop`: a positive constant over a denominator
-  tending to zero from the right diverges to positive infinity.
 -/
 
 public section
@@ -30,7 +26,6 @@ public section
 namespace EpsilonEridani
 
 open Filter Asymptotics
-open scoped Topology
 
 /-- **A shifted reciprocal decays like the reciprocal**: `1/(x + a) = O(1/x)` as `x → ∞`, for
 every real shift `a`. -/
@@ -47,12 +42,5 @@ theorem isBigO_add_inv_inv (a : ℝ) :
 theorem isBigO_natCast_add_inv_inv (a : ℝ) :
     (fun n : ℕ => ((n : ℝ) + a)⁻¹) =O[atTop] (fun n : ℕ => (n : ℝ)⁻¹) :=
   (isBigO_add_inv_inv a).natCast_atTop
-
-/-- Dividing a positive constant by a variable tending to zero from the right gives a limit of
-positive infinity. -/
-theorem tendsto_div_nhdsGT_zero_atTop {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {c : 𝕜} (hc : 0 < c) :
-    Tendsto (fun x : 𝕜 => c / x) (𝓝[>] 0) atTop := by
-  simpa only [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop hc
 
 end EpsilonEridani

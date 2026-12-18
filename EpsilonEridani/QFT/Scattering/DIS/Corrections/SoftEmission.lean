@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
-public import EpsilonEridani.Mathematics.Analysis.Asymptotics.Inv
+public import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Eikonal
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.RelativeSpeed
@@ -278,7 +278,8 @@ theorem chargedLineNullCoefficient_pos {p p' : Lorentz.Vector 3}
 theorem chargedLineNullCoefficient_eq_zero {p p' : Lorentz.Vector 3}
     (hcross : ⟪p, p'⟫ₘ ≠ 0) (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ = ⟪p, p'⟫ₘ ^ 2) :
     chargedLineNullCoefficient p p' = 0 := by
-  simp [chargedLineNullCoefficient_def, invariantRelativeSpeed_def, hrel, hcross]
+  rw [chargedLineNullCoefficient_def, invariantRelativeSpeed_eq_zero hcross hrel,
+    chargedLineAngularAverage_zero_left]
 
 /-- The invariant null coefficient agrees with the angular coefficient computed in the incoming
 rest frame, with outgoing velocity `β` along the third axis. -/
