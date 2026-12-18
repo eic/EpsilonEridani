@@ -7,9 +7,10 @@ module
 
 public import PhyslibAlpha.QuantumMechanics.AngularMomentum.Basic
 public import Mathlib.LinearAlgebra.CrossProduct
+public import EpsilonEridani.Mathematics.LinearAlgebra.TraceExtensions
 
 /-!
-# The component of angular momentum along a vector
+# Components of angular momentum: direction and trace
 
 For an angular momentum representation `ρ` with Cartesian components `Jx, Jy, Jz`, the component
 of the angular momentum along a real three-vector `b` is `J · b = b₀ Jx + b₁ Jy + b₂ Jz`
@@ -17,6 +18,12 @@ of the angular momentum along a real three-vector `b` is `J · b = b₀ Jx + b�
 `Jy`, `Jz` at the standard basis vectors, and its commutators are
 `[J · a, J · b] = i J · (a × b)`, the vector form of the commutation relations
 `[Jx, Jy] = i Jz` (cyclically). For a unit vector `b` it is the generator of rotations about `b`.
+
+Each Cartesian component `Jᵢ` is traceless, being `-i` times a commutator (`i Jz = [Jx, Jy]` and
+cyclically), and so is each `Jᵢ ⊗ d` on a tensor product `V ⊗ W`, for an arbitrary endomorphism
+`d` of `W` (`LinearMap.trace_eq_zero_of_lie_eq_smul`,
+`LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul`). The latter gives the tracelessness of the
+spin-orbit operator `L · S` (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_dot`).
 
 ## Implementation notes
 
@@ -37,13 +44,21 @@ The commutation relation is stated for the commutator bracket of `LieRing.ofAsso
   `Jalong_single_two`: `J · eₓ = Jx`, `J · e_y = Jy`, `J · e_z = Jz`.
 * `PhyslibAlpha.Sl2.AngularMomentumRepresentation.lie_Jalong_Jalong`:
   `[J · a, J · b] = i J · (a × b)`.
+* `PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_Jx`, `trace_Jy`, `trace_Jz`: each
+  Cartesian component of an angular momentum is traceless, being a multiple of a commutator.
+* `PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_tensorProduct_Jx_left`,
+  `trace_tensorProduct_Jy_left`, `trace_tensorProduct_Jz_left`: each Cartesian component of an
+  angular momentum, acting on the left factor of a tensor product, is traceless when tensored with
+  an arbitrary endomorphism.
 -/
 
 public section
 
+open scoped TensorProduct
+
 namespace PhyslibAlpha.Sl2.AngularMomentumRepresentation
 
-variable {V : Type*} [AddCommGroup V] [Module ℂ V]
+variable {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
 
 /-- The component `J · b = b₀ Jx + b₁ Jy + b₂ Jz` of the angular momentum of the representation
 `ρ` along a real three-vector `b`. -/
@@ -123,6 +138,45 @@ theorem lie_Jalong_Jalong (ρ : AngularMomentumRepresentation V) (a b : Fin 3 �
   simp only [cross_apply, Fin.isValue, cons_val_zero, cons_val_one, cons_val, Complex.ofReal_sub,
     Complex.ofReal_mul]
   module
+
+/-- The `z`-component of an angular momentum is traceless, being `-i [Jx, Jy]`. -/
+@[simp]
+theorem trace_Jz (ρ : AngularMomentumRepresentation V) : LinearMap.trace ℂ V ρ.Jz = 0 :=
+  LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero ρ.comm_xy
+
+/-- The `x`-component of an angular momentum is traceless, being `-i [Jy, Jz]`. -/
+@[simp]
+theorem trace_Jx (ρ : AngularMomentumRepresentation V) : LinearMap.trace ℂ V ρ.Jx = 0 :=
+  LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero ρ.comm_yz
+
+/-- The `y`-component of an angular momentum is traceless, being `-i [Jz, Jx]`. -/
+@[simp]
+theorem trace_Jy (ρ : AngularMomentumRepresentation V) : LinearMap.trace ℂ V ρ.Jy = 0 :=
+  LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero ρ.comm_zx
+
+/-- The `x`-component of an angular momentum, acting on the left factor of `V ⊗ W`, is
+traceless when tensored with an arbitrary endomorphism: `tr (Jx ⊗ d) = 0` for every
+`d : Module.End ℂ W`. -/
+@[simp]
+theorem trace_tensorProduct_Jx_left (ρ : AngularMomentumRepresentation V) (d : Module.End ℂ W) :
+    LinearMap.trace ℂ (V ⊗[ℂ] W) (TensorProduct.map ρ.Jx d) = 0 :=
+  LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero ρ.comm_yz
+
+/-- The `y`-component of an angular momentum, acting on the left factor of `V ⊗ W`, is
+traceless when tensored with an arbitrary endomorphism: `tr (Jy ⊗ d) = 0` for every
+`d : Module.End ℂ W`. -/
+@[simp]
+theorem trace_tensorProduct_Jy_left (ρ : AngularMomentumRepresentation V) (d : Module.End ℂ W) :
+    LinearMap.trace ℂ (V ⊗[ℂ] W) (TensorProduct.map ρ.Jy d) = 0 :=
+  LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero ρ.comm_zx
+
+/-- The `z`-component of an angular momentum, acting on the left factor of `V ⊗ W`, is
+traceless when tensored with an arbitrary endomorphism: `tr (Jz ⊗ d) = 0` for every
+`d : Module.End ℂ W`. -/
+@[simp]
+theorem trace_tensorProduct_Jz_left (ρ : AngularMomentumRepresentation V) (d : Module.End ℂ W) :
+    LinearMap.trace ℂ (V ⊗[ℂ] W) (TensorProduct.map ρ.Jz d) = 0 :=
+  LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero ρ.comm_xy
 
 end Lie
 
