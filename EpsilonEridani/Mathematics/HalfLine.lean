@@ -37,7 +37,7 @@ their moments.
   extension by zero from `(a, b]` agrees with it on all of `(a, ∞)`.
 - `MeasureTheory.LocallyIntegrableOn.indicator_Ioc_Ioi`: the extension by zero of a function
   locally integrable on `(a, b]` is locally integrable on `(a, ∞)`.
-- `MeasureTheory.LocallyIntegrableOn.intervalIntegrable_mul_testFunction`: a function locally
+- `MeasureTheory.LocallyIntegrableOn.intervalIntegrable_smul_testFunction`: a function locally
   integrable on `(a, b]` is integrable on `[a, b]` against every test function on `(a, ∞)`, even
   though it may fail to be integrable near `a`.
 - `MeasureTheory.IntegrableOn.rpow_smul_Ioc_of_le`: on `(0, 1]` the power weight `x ^ σ` decreases
@@ -186,19 +186,19 @@ open TopologicalSpace in
 open scoped Distributions in
 /-- A function locally integrable on `(a, b]` is integrable on `[a, b]` against every test function
 on `(a, ∞)`: the test function vanishes near `a`, where the function may fail to be integrable. -/
-theorem LocallyIntegrableOn.intervalIntegrable_mul_testFunction {r : ℝ → ℝ} {a b : ℝ}
-    (hr : LocallyIntegrableOn r (Ioc a b)) (ψ : 𝓓((⟨Ioi a, isOpen_Ioi⟩ : Opens ℝ), ℝ)) :
-    IntervalIntegrable (fun z => r z * ψ z) volume a b := by
+theorem LocallyIntegrableOn.intervalIntegrable_smul_testFunction [NormedSpace ℝ E] {a b : ℝ}
+    {n : ℕ∞} (hg : LocallyIntegrableOn g (Ioc a b))
+    (ψ : 𝓓^{n}((⟨Ioi a, isOpen_Ioi⟩ : Opens ℝ), ℝ)) :
+    IntervalIntegrable (fun z => ψ z • g z) volume a b := by
   rw [intervalIntegrable_iff]
-  refine (ψ.integrable_smul hr.indicator_Ioc_Ioi).integrableOn.congr_fun (fun z hz => ?_)
+  refine (ψ.integrable_smul hg.indicator_Ioc_Ioi).integrableOn.congr_fun (fun z hz => ?_)
     measurableSet_uIoc
   by_cases hab : z ∈ Ioc a b
-  · simp [indicator_of_mem hab, mul_comm]
+  · simp [indicator_of_mem hab]
   -- Off `(a, b]`, the point `z` of `Ι a b` lies at or below `a`, outside the support of `ψ`.
   have hza : z ∉ Ioi a := fun h =>
     hab ⟨h, (le_max_iff.1 hz.2).resolve_left (not_le.2 h)⟩
-  have hψ : ψ z = 0 := image_eq_zero_of_notMem_tsupport fun h => hza (ψ.tsupport_subset h)
-  simp [indicator_of_notMem hab, hψ]
+  simp [indicator_of_notMem hab, ψ.zero_on_compl hza]
 
 /-- On `(0, 1]` the power weight `x ^ σ` decreases as `σ` grows: integrability of `x ^ σ₀ • g x`
 on `(0, 1]` gives that of `x ^ σ • g x` for every `σ ≥ σ₀`. -/

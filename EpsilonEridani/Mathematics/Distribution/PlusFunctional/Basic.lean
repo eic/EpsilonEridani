@@ -40,9 +40,9 @@ object.
 * `EpsilonEridani.abs_plusFunctional_le`: the absolute pairing is bounded by the endpoint
   Lipschitz constant times the integral of `|K z| * (1 - z)`.
 * `LipschitzOnWith.intervalIntegrable_plusOneMinus_integrand`,
-  `ContDiff.intervalIntegrable_plusOneMinus_integrand`: the pairing with `[1 / (1 - z)]₊`
-  converges for test functions Lipschitz on `(0, 1]`, in particular for compactly supported
-  `C¹` functions.
+  `ContDiffOn.intervalIntegrable_plusOneMinus_integrand`: the pairing with `[1 / (1 - z)]₊`
+  converges for test functions Lipschitz on `(0, 1]`, in particular for functions `C¹` on
+  `[0, 1]`.
 * `EpsilonEridani.intervalIntegrable_of_plusOneMinus_integrand`: conversely, a test function whose
   integrand against `[1 / (1 - z)]₊` is integrable is itself integrable on `[0, 1]`.
 * `EpsilonEridani.plusFunctional_congr_ae_left`, `EpsilonEridani.plusFunctional_congr_ae_right`:
@@ -192,13 +192,13 @@ theorem _root_.LipschitzOnWith.intervalIntegrable_plusOneMinus_integrand {φ : �
   rwa [Real.dist_eq, Real.dist_eq, abs_sub_comm z, abs_of_nonneg (sub_nonneg.2 hz.2)] at h
 
 /-- The integrand of the plus distribution `[1 / (1 - z)]₊` is integrable on `[0, 1]` for every
-continuously differentiable test function with compact support, such as a smooth compactly
-supported test function. -/
-theorem _root_.ContDiff.intervalIntegrable_plusOneMinus_integrand {φ : ℝ → ℝ} {n : WithTop ℕ∞}
-    (hφ : ContDiff ℝ n φ) (hc : HasCompactSupport φ) (hn : n ≠ 0) :
+test function that is `Cⁿ` on `[0, 1]` for some `n ≠ 0`, such as the monomials `z ^ n` and the
+smooth compactly supported test functions. -/
+theorem _root_.ContDiffOn.intervalIntegrable_plusOneMinus_integrand {φ : ℝ → ℝ}
+    {n : WithTop ℕ∞} (hφ : ContDiffOn ℝ n φ (Icc 0 1)) (hn : n ≠ 0) :
     IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 := by
-  obtain ⟨L, hL⟩ := hφ.lipschitzWith_of_hasCompactSupport hc hn
-  exact hL.lipschitzOnWith.intervalIntegrable_plusOneMinus_integrand
+  obtain ⟨L, hL⟩ := hφ.exists_lipschitzOnWith hn (convex_Icc 0 1) isCompact_Icc
+  exact (hL.mono Ioc_subset_Icc_self).intervalIntegrable_plusOneMinus_integrand
 
 /-- A test function whose integrand against `[1 / (1 - z)]₊` is integrable on `[0, 1]` is itself
 integrable there: `φ z - φ 1` is that integrand times the bounded factor `1 - z`. Convergence of

@@ -339,9 +339,10 @@ private theorem ae_regular_sub_add_plusCoeff_sub_mul_eq_zero {P Q : KernelForm}
   have hg1 : g 1 = 0 := hg0 1 fun h => h.2.false
   have hreg : ∀ {r : ℝ → ℝ}, LocallyIntegrableOn r (Ioc 0 1) →
       IntervalIntegrable (fun z => r z * g z) volume 0 1 := fun hr => by
-    simpa only [hψ] using hr.intervalIntegrable_mul_testFunction ψ
+    simpa only [hψ, smul_eq_mul, mul_comm] using hr.intervalIntegrable_smul_testFunction ψ
   have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * g z) volume 0 1 := by
-    simpa only [hg1, sub_zero] using hg.intervalIntegrable_plusOneMinus_integrand hgc (by simp)
+    simpa only [hg1, sub_zero] using hg.contDiffOn.intervalIntegrable_plusOneMinus_integrand
+      (by simp)
   have hint : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
       IntervalIntegrable (fun z => (R.regular z + R.plusCoeff * (1 - z)⁻¹) * g z) volume 0 1 :=
     fun R hR => ((hreg hR).add (hpg.const_mul R.plusCoeff)).congr fun z _ => by ring
@@ -352,8 +353,8 @@ private theorem ae_regular_sub_add_plusCoeff_sub_mul_eq_zero {P Q : KernelForm}
   -- The integrand vanishes off `(0, 1)`, so the integral over `ℝ` is the one over `[0, 1]`.
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioc 0 1) fun z hz => by
       rw [hg0 z fun h => hz (Ioo_subset_Ioc_self h), zero_smul],
-    ← intervalIntegral.integral_of_le zero_le_one, ← hpair]
-  congr 1 with z
+    ← intervalIntegral.integral_of_le zero_le_one]
+  refine (intervalIntegral.integral_congr fun z _ => ?_).trans hpair
   simp only [smul_eq_mul]
   ring
 
