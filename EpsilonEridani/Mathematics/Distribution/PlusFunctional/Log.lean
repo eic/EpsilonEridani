@@ -63,12 +63,29 @@ theorem plusLogOneMinus_congr_ae (k : ℕ) {φ ψ : ℝ → ℝ}
 theorem plusLogOneMinus_const (k : ℕ) (c : ℝ) : plusLogOneMinus k (fun _ => c) = 0 := by
   rw [plusLogOneMinus_def, plusFunctional_const_right]
 
-private theorem intervalIntegrable_one_sub_pow_mul_log_one_sub_pow (j k : ℕ) :
+/-- The reflected logarithmic weight `(1 - z)^j * log(1 - z)^k` is integrable on the
+unit interval for all natural powers. -/
+theorem intervalIntegrable_one_sub_pow_mul_log_one_sub_pow (j k : ℕ) :
     IntervalIntegrable (fun z : ℝ => (1 - z) ^ j * log (1 - z) ^ k) volume 0 1 := by
   have h := TauCeti.intervalIntegrable_pow_mul_log_pow j k (a := 0) (b := 1)
   simpa using (h.comp_sub_left 1).symm
 
-private theorem intervalIntegrable_logOneMinus_weight (k : ℕ) :
+private theorem integral_one_sub_pow_mul_log_one_sub_pow (j k : ℕ) :
+    ∫ z in (0 : ℝ)..1, (1 - z) ^ j * log (1 - z) ^ k =
+      (-1 : ℝ) ^ k * k.factorial / (j + 1 : ℝ) ^ (k + 1) := by
+  rw [integral_comp_sub_left (fun t : ℝ => t ^ j * log t ^ k) 1]
+  simpa only [sub_self, sub_zero] using TauCeti.integral_pow_mul_log_pow j k
+
+private theorem integral_one_sub_pow_mul_neg_log_one_sub_pow (j k : ℕ) :
+    ∫ z in (0 : ℝ)..1, (1 - z) ^ j * (-log (1 - z)) ^ k =
+      (k.factorial : ℝ) / (j + 1 : ℝ) ^ (k + 1) := by
+  rw [integral_comp_sub_left (fun t : ℝ => t ^ j * (-log t) ^ k) 1]
+  simpa only [sub_self, sub_zero] using TauCeti.integral_pow_mul_neg_log_pow j k
+
+/-- The logarithmic plus kernel, multiplied by the endpoint weight `1 - z`, is integrable.
+This is the kernel hypothesis of the generic plus-functional convergence and boundedness
+theorems. -/
+theorem intervalIntegrable_logOneMinus_mul_one_sub (k : ℕ) :
     IntervalIntegrable (fun z : ℝ => log (1 - z) ^ k / (1 - z) * (1 - z)) volume 0 1 := by
   have hlog : IntervalIntegrable (fun z : ℝ => log (1 - z) ^ k) volume 0 1 := by
     simpa using intervalIntegrable_one_sub_pow_mul_log_one_sub_pow 0 k
@@ -82,7 +99,8 @@ theorem intervalIntegrable_plusLogOneMinus_integrand (k : ℕ) {φ : ℝ → ℝ
     (hφm : AEStronglyMeasurable φ (volume.restrict (Ioc 0 1)))
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     IntervalIntegrable (fun z => log (1 - z) ^ k / (1 - z) * (φ z - φ 1)) volume 0 1 := by
-  exact intervalIntegrable_plusFunctional_integrand (intervalIntegrable_logOneMinus_weight k) hφm hφ
+  exact intervalIntegrable_plusFunctional_integrand
+    (intervalIntegrable_logOneMinus_mul_one_sub k) hφm hφ
 
 /-- The logarithmic plus pairing commutes with scaling of the test function. -/
 @[simp]
@@ -115,7 +133,7 @@ theorem abs_plusLogOneMinus_le (k : ℕ) {φ : ℝ → ℝ} {L : ℝ}
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     |plusLogOneMinus k φ| ≤ L * k.factorial := by
   rw [plusLogOneMinus_def]
-  refine (abs_plusFunctional_le (intervalIntegrable_logOneMinus_weight k) hφ).trans_eq ?_
+  refine (abs_plusFunctional_le (intervalIntegrable_logOneMinus_mul_one_sub k) hφ).trans_eq ?_
   congr 1
   calc
     (∫ z in (0 : ℝ)..1, |log (1 - z) ^ k / (1 - z)| * (1 - z)) =
@@ -126,8 +144,7 @@ theorem abs_plusLogOneMinus_le (k : ℕ) {φ : ℝ → ℝ} {L : ℝ}
       have hlogle : log (1 - z) ≤ 0 := log_nonpos ht.le (by linarith [hz.1])
       simp only [abs_div, abs_pow, abs_of_nonpos hlogle, abs_of_pos ht, div_mul_cancel₀ _ ht.ne']
     _ = k.factorial := by
-      rw [integral_comp_sub_left (fun t : ℝ => (-log t) ^ k) 1]
-      simpa using TauCeti.integral_pow_mul_neg_log_pow 0 k
+      simpa using integral_one_sub_pow_mul_neg_log_one_sub_pow 0 k
 
 private theorem logOneMinus_integrand_one_sub_pow_succ_ae (k j : ℕ) :
     (fun z : ℝ => log (1 - z) ^ k / (1 - z) * ((1 - z) ^ (j + 1) - (1 - 1) ^ (j + 1)))
@@ -145,8 +162,7 @@ theorem plusLogOneMinus_one_sub_pow_succ (k j : ℕ) :
   rw [plusLogOneMinus_def, plusFunctional_def]
   rw [intervalIntegral.integral_congr_ae
     ((logOneMinus_integrand_one_sub_pow_succ_ae k j).mono fun _ hz _ => hz),
-    integral_comp_sub_left (fun t : ℝ => t ^ j * log t ^ k) 1]
-  simpa using TauCeti.integral_pow_mul_log_pow j k
+    integral_one_sub_pow_mul_log_one_sub_pow]
 
 /-- The `n`-th monomial moment of the logarithmic plus distribution, obtained by expanding
 `z^n = (1 - (1 - z))^n`. The constant term cancels under the plus prescription. -/
@@ -155,31 +171,11 @@ theorem plusLogOneMinus_pow (k n : ℕ) :
     plusLogOneMinus k (fun z => z ^ n) =
       ∑ j ∈ Finset.range n, (-1 : ℝ) ^ (j + 1) * n.choose (j + 1) *
         ((-1 : ℝ) ^ k * k.factorial / (j + 1 : ℝ) ^ (k + 1)) := by
-  have hpoly (z : ℝ) : z ^ n - 1 =
-      ∑ j ∈ Finset.range n, (-1 : ℝ) ^ (j + 1) * n.choose (j + 1) *
-        (1 - z) ^ (j + 1) := by
-    have hz : z = -(1 - z) + 1 := by ring
-    nth_rw 1 [hz]
-    rw [add_pow, Finset.sum_range_succ']
-    simp only [pow_zero, one_pow, Nat.choose_zero_right, Nat.cast_one, mul_one,
-      add_sub_cancel_right]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [neg_pow]
-    ring
-  have hcancel : plusLogOneMinus k (fun z => z ^ n) = plusLogOneMinus k
-      (fun z => ∑ j ∈ Finset.range n, (-1 : ℝ) ^ (j + 1) * n.choose (j + 1) *
-        (1 - z) ^ (j + 1)) := by
-    simp only [plusLogOneMinus_def, plusFunctional_def, one_pow, sub_self,
-      zero_pow (Nat.succ_ne_zero _), mul_zero, Finset.sum_const_zero, sub_zero, hpoly]
-  rw [hcancel, plusLogOneMinus_def, plusFunctional_finsetSum_right]
-  · simp only [plusFunctional_const_mul_right, ← plusLogOneMinus_def,
-      plusLogOneMinus_one_sub_pow_succ]
+  rw [plusLogOneMinus_def, plusFunctional_pow_eq_sum_one_sub_pow_succ]
+  · simp only [← plusLogOneMinus_def, plusLogOneMinus_one_sub_pow_succ]
   · intro j _
-    have hj := (intervalIntegrable_one_sub_pow_mul_log_one_sub_pow j k).congr_ae
+    simpa only [sub_self, zero_pow (Nat.succ_ne_zero _), sub_zero] using
+      (intervalIntegrable_one_sub_pow_mul_log_one_sub_pow j k).congr_ae
       (ae_restrict_of_ae (logOneMinus_integrand_one_sub_pow_succ_ae k j).symm)
-    refine (hj.const_mul ((-1 : ℝ) ^ (j + 1) * n.choose (j + 1))).congr ?_
-    intro z _
-    ring
 
 end EpsilonEridani
