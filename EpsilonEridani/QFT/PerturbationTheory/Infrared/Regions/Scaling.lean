@@ -386,8 +386,7 @@ theorem HasScalingLE.isBigO_two_mul_plus_mul_minus (h : HasScalingLE L s Q k)
     (fun lam => 2 * L.plus (k lam) * L.minus (p lam)) =O[𝓝[>] 0]
       fun lam => Q ^ 2 * lam ^ (s.plus + t.minus) :=
   ((h.plus.const_mul_left 2).mul h'.minus).congr' .rfl
-    ((Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero Q Q _ _).trans
-      (.of_forall fun _ => by ring))
+    (Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_sq_nhdsGT_zero _ _ _)
 
 /-- The product of the plus component of a momentum of scaling `s` and the minus component of a
 momentum of scaling `t` has the order the scalings prescribe: `2 k⁺ p⁻ ≍ Q ^ 2 lam ^ (s⁺ + t⁻)`.
@@ -397,8 +396,7 @@ theorem HasScaling.isTheta_two_mul_plus_mul_minus (h : HasScaling L s Q k)
     (fun lam => 2 * L.plus (k lam) * L.minus (p lam)) =Θ[𝓝[>] 0]
       fun lam => Q ^ 2 * lam ^ (s.plus + t.minus) :=
   ((h.plus.const_mul_left two_ne_zero).mul h'.minus).trans_eventuallyEq
-    ((Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero Q Q _ _).trans
-      (.of_forall fun _ => by ring))
+    (Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_sq_nhdsGT_zero _ _ _)
 
 section IsRefl
 

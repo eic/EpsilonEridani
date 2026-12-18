@@ -29,7 +29,8 @@ parameter is weakened to a lower power or shown to be subleading.
 * `Real.rpow_add_eventuallyEq_nhdsGT_zero`: `x ^ (a + b) = x ^ a * x ^ b` eventually as `x → 0⁺`,
   with no positivity hypothesis; `Real.rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero` and
   `Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero` for products of power-law
-  bounds.
+  bounds, and `Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_sq_nhdsGT_zero` when the two
+  constants agree.
 * `Asymptotics.IsTheta.inv_rpow_neg_nhdsGT_zero`: if `f x ≍ x ^ (-r)` as `x → 0⁺`, then
   `(f x)⁻¹ ≍ x ^ r`.
 * `Asymptotics.isBigO_rpow_rpow_nhdsGT_zero_iff` and
@@ -82,6 +83,12 @@ theorem const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero (c d a b : �
   filter_upwards [rpow_add_eventuallyEq_nhdsGT_zero a b] with x h
   rw [h]
   ring
+
+/-- `c * x ^ a * (c * x ^ b) = c ^ 2 * x ^ (a + b)` eventually as `x → 0⁺`: the product of two
+power-law bounds with the same constant. -/
+theorem const_mul_rpow_mul_const_mul_rpow_eventuallyEq_sq_nhdsGT_zero (c a b : ℝ) :
+    (fun x : ℝ => c * x ^ a * (c * x ^ b)) =ᶠ[𝓝[>] 0] fun x => c ^ 2 * x ^ (a + b) := by
+  simpa only [← sq] using const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero c c a b
 
 end Real
 
