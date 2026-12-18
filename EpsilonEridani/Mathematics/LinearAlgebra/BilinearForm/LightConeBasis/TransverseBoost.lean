@@ -195,7 +195,10 @@ theorem transverseProj_transverseProj_transverseBoost (v : V) :
       L.transverseProj v - L.minus v • (a : V) := by
   simp [transverseProj_transverseBoost_apply, L.isProj_transverseProj.map_id _ a.2]
 
+-- Pre-order (`simp↓`), so this fires before `nMinus_transverseBoost` expands the inner `n₋`;
+-- with a plain `@[simp]` the left-hand side is not in simp normal form.
 /-- The transverse part of `n₋` in the frame boosted by `a` is `a`. -/
+@[simp↓]
 theorem transverseProj_nMinus_transverseBoost :
     L.transverseProj (L.transverseBoost hB a).nMinus = a := by
   simp [L.isProj_transverseProj.map_id _ a.2]
