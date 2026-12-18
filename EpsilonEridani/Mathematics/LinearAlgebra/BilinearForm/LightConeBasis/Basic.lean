@@ -6,11 +6,9 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
-public import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.BasicExtensions
 public import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Projection
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.HyperbolicPair
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -73,7 +71,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.rescaleMap`: the rescaling `v ↦ c v⁺ n₊ + c⁻¹ v⁻ n₋ + v_T` along the light-cone
   axis as a linear map, which takes `L` to `L.rescale c` (`LightConeBasis.map_rescaleMap`), is an
   isometry for a reflexive form (`LightConeBasis.isOrthogonal_rescaleMap`) and, for a symmetric
-  form, is TauCeti's hyperbolic-pair torus (`LightConeBasis.rescaleMap_eq_hyperbolicPairTorus`).
+  form, is TauCeti's hyperbolic-pair torus (`LightConeBasis.rescaleMap_eq_hyperbolicPairTorus`, in
+  `LightConeBasis/TransverseBoost.lean`).
 * `LightConeBasis.longitudinal`: the span of `n₊` and `n₋`.
 * `LightConeBasis.transverse`: the transverse subspace `{v | n₊ · v = n₋ · v = 0}`, the
   (right) orthogonal complement of the longitudinal subspace.
@@ -553,8 +552,8 @@ theorem minus_map_apply (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) (v : V) :
 @[simp]
 theorem transverseProj_map_apply (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) (v : V) :
     (L.map g hg).transverseProj (g v) = g (L.transverseProj v) := by
-  rw [transverseProj_apply, transverseProj_apply, plus_map_apply, minus_map_apply, nPlus_map,
-    nMinus_map, map_sub, map_sub, map_smul, map_smul]
+  simp only [transverseProj_apply, plus_map_apply, minus_map_apply, nPlus_map, nMinus_map,
+    map_sub, map_smul]
 
 /-- An isometry maps the transverse subspace of `L` into that of the image frame. -/
 theorem apply_mem_transverse_map (g : V →ₗ[R] V) (hg : B.IsOrthogonal g) {v : V}
@@ -578,7 +577,8 @@ theorem apply_mem_transverse_of_isPairStabilizer {r : V →ₗ[R] V}
 then the boost of rapidity `-η` along the axis, and over an ordered ring a negative `c` also
 reverses `n₊` and `n₋`. For a symmetric form it is TauCeti's hyperbolic-pair torus
 `TauCeti.QuadraticMap.hyperbolicPairTorus` of `v ↦ ½ (v · v)` for the pair `(n₊, n₋)`
-(`rescaleMap_eq_hyperbolicPairTorus`); its lemmas here need no symmetry. -/
+(`rescaleMap_eq_hyperbolicPairTorus`, in `LightConeBasis/TransverseBoost.lean`); its lemmas here
+need no symmetry. -/
 def rescaleMap (c : Rˣ) : V →ₗ[R] V :=
   ((c : R) • L.plus).smulRight L.nPlus + ((↑c⁻¹ : R) • L.minus).smulRight L.nMinus +
     L.transverseProj
@@ -640,26 +640,12 @@ theorem isOrthogonal_rescaleMap (hB : B.IsRefl) (c : Rˣ) : B.IsOrthogonal (L.re
   simp only [plus_rescaleMap, minus_rescaleMap, transverseProj_rescaleMap]
   linear_combination (L.plus v * L.minus w + L.minus v * L.plus w) * c.mul_inv
 
+/-- The image of `L` under the rescaling map by `c` is the rescaled frame `L.rescale c`; `hg` is
+any proof that the map is an isometry, such as `isOrthogonal_rescaleMap` for a reflexive form. -/
 @[simp]
 theorem map_rescaleMap (c : Rˣ) (hg : B.IsOrthogonal (L.rescaleMap c)) :
     L.map (L.rescaleMap c) hg = L.rescale c := by
   ext <;> simp
-
-/-- For a symmetric form, the rescaling along the light-cone axis by `c` is TauCeti's
-hyperbolic-pair torus element `c` of the quadratic form `v ↦ ½ (v · v)`, whose polar form is `B`,
-for the hyperbolic pair `(n₊, n₋)`. -/
-theorem rescaleMap_eq_hyperbolicPairTorus [Invertible (2 : R)] (hS : B.IsSymm) (c : Rˣ) :
-    L.rescaleMap c =
-      ((TauCeti.QuadraticMap.hyperbolicPairTorus ((⅟2 : R) • B.toQuadraticMap)
-        (u := L.nPlus) (v := L.nMinus) (by simp) (by simp)
-        (by rw [hS.polar_invOf_two_smul_toQuadraticMap, nPlus_nMinus_eq_one]) c : V ≃ₗ[R] V) :
-        V →ₗ[R] V) := by
-  ext v
-  rw [LinearEquiv.coe_coe, TauCeti.QuadraticMap.hyperbolicPairTorus_apply,
-    hS.polar_invOf_two_smul_toQuadraticMap, hS.polar_invOf_two_smul_toQuadraticMap,
-    L.bilinForm_nMinus_right_eq_plus hS.isRefl, L.bilinForm_nPlus_right_eq_minus hS.isRefl,
-    rescaleMap_apply, transverseProj_apply]
-  module
 
 end CommRing
 
