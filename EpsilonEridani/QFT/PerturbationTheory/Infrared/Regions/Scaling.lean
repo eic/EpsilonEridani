@@ -69,7 +69,8 @@ the exponent is only an upper bound.
   longitudinal components, which may vanish identically.
 * `HasScalingLE.le_of_hasScaling`, `HasScaling.hasScalingLE_iff`: for `Q ≠ 0`, a momentum of
   scaling `s` is bounded by the scaling `t` exactly when `t ≤ s`; hence `HasScaling.unique`, for
-  `Q ≠ 0` distinct scalings are disjoint: no family of momenta has two.
+  `Q ≠ 0` distinct scalings are disjoint: no family of momenta has two, and
+  `HasScaling.hasScaling_iff`, a momentum of scaling `s` has scaling `t` exactly when `t = s`.
 * `HasScalingLE.isBigO_bilinForm_transverseProj`: for `B` symmetric and negative semidefinite on
   the transverse subspace, the transverse scalar product of momenta bounded by `t` and `s` is
   `p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`, by the Cauchy–Schwarz inequality.
@@ -370,13 +371,12 @@ theorem HasScaling.unique (h : HasScaling L s Q k) (h' : HasScaling L t Q k) (hQ
     s = t :=
   le_antisymm (h.hasScalingLE.le_of_hasScaling h' hQ) (h'.hasScalingLE.le_of_hasScaling h hQ)
 
-/-- For `lam > 0`, `(Q lam ^ a) (Q lam ^ b) = Q ^ 2 lam ^ (a + b)`, eventually as `lam → 0⁺`. -/
-private theorem mul_rpow_mul_mul_rpow_eventuallyEq (a b : ℝ) :
-    (fun lam : ℝ => Q * lam ^ a * (Q * lam ^ b)) =ᶠ[𝓝[>] 0]
-      fun lam => Q ^ 2 * lam ^ (a + b) := by
-  filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
-  rw [Real.rpow_add hlam]
-  ring
+/-- The only scaling of a momentum of scaling `s` is `s`, provided `Q ≠ 0`. -/
+theorem HasScaling.hasScaling_iff (h : HasScaling L s Q k) (hQ : Q ≠ 0) :
+    HasScaling L t Q k ↔ t = s := by
+  refine ⟨fun h' => (h.unique h' hQ).symm, ?_⟩
+  rintro rfl
+  exact h
 
 /-- The product of the plus component of a momentum bounded by `s` and the minus component of a
 momentum bounded by `t` is bounded: `2 k⁺ p⁻ = O(Q ^ 2 lam ^ (s⁺ + t⁻))`. For `p = k` this bounds
@@ -385,7 +385,10 @@ theorem HasScalingLE.isBigO_two_mul_plus_mul_minus (h : HasScalingLE L s Q k)
     (h' : HasScalingLE L t Q p) :
     (fun lam => 2 * L.plus (k lam) * L.minus (p lam)) =O[𝓝[>] 0]
       fun lam => Q ^ 2 * lam ^ (s.plus + t.minus) :=
-  ((h.plus.const_mul_left 2).mul h'.minus).congr' .rfl (mul_rpow_mul_mul_rpow_eventuallyEq _ _)
+  ((h.plus.const_mul_left 2).mul h'.minus).congr' .rfl <| by
+    filter_upwards [Real.rpow_add_eventuallyEq_nhdsGT_zero s.plus t.minus] with lam h
+    rw [h]
+    ring
 
 /-- The product of the plus component of a momentum of scaling `s` and the minus component of a
 momentum of scaling `t` has the order the scalings prescribe: `2 k⁺ p⁻ ≍ Q ^ 2 lam ^ (s⁺ + t⁻)`.
@@ -394,8 +397,10 @@ theorem HasScaling.isTheta_two_mul_plus_mul_minus (h : HasScaling L s Q k)
     (h' : HasScaling L t Q p) :
     (fun lam => 2 * L.plus (k lam) * L.minus (p lam)) =Θ[𝓝[>] 0]
       fun lam => Q ^ 2 * lam ^ (s.plus + t.minus) :=
-  ((h.plus.const_mul_left two_ne_zero).mul h'.minus).trans_eventuallyEq
-    (mul_rpow_mul_mul_rpow_eventuallyEq _ _)
+  ((h.plus.const_mul_left two_ne_zero).mul h'.minus).trans_eventuallyEq <| by
+    filter_upwards [Real.rpow_add_eventuallyEq_nhdsGT_zero s.plus t.minus] with lam h
+    rw [h]
+    ring
 
 section IsRefl
 

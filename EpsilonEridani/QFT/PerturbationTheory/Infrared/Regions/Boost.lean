@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Regions.Scaling
 public import EpsilonEridani.Relativity.LightConeBasis
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
 
 /-!
 # Longitudinal boosts of a scaling
@@ -39,18 +40,27 @@ the Lorentz boosts along a coordinate axis of Minkowski space.
 * `Scaling.virtExp_boost`, `Scaling.boost_mem_glauber_iff`: the virtuality exponent and the Glauber
   set are boost invariant; `Scaling.soft_boost_notMem_glauber`: no boost of the soft scaling is
   Glauber.
+* `Scaling.boost_le_boost_iff`, `Scaling.boost_inf`, `Scaling.boost_sup`: a boost preserves the
+  order and the lattice operations on scalings.
 * `Scaling.boost_eq_self_iff`: no scaling is invariant under a boost by `r ≠ 0`.
 * `Scaling.soft_boost_one`, `Scaling.soft_boost_neg_one`: the two collinear scalings are boosts of
   the soft scaling.
 * `hasScalingLE_boost_iff`, `hasScaling_boost_iff`: a family of momenta whose plus and minus
-  components are rescaled by `c lam ≍ lam ^ (-r)` and `(c lam)⁻¹` has the boosted scaling exactly
+  components are rescaled by `ρ lam ≍ lam ^ (-r)` and `(ρ lam)⁻¹` has the boosted scaling exactly
   when the original family has the original one; `hasScalingLE_boost_rescaleMap_iff`,
-  `hasScaling_boost_rescaleMap_iff` for the rescaling of a light-cone basis.
-* `hasScalingLE_boost_minkowskiAxis_inv_boost_iff`, `hasScaling_boost_minkowskiAxis_inv_boost_iff`:
-  the same for the Lorentz boosts of rapidity `ψ lam` with `e^{ψ lam} ≍ lam ^ (-r)` along a
-  coordinate axis of Minkowski space; `hasScaling_minkowskiAxis_inv_boost_iff` for a fixed rapidity.
-* `hasScaling_soft_minkowskiAxis_inv_boost_log_iff` and
-  `not_hasScaling_soft_minkowskiAxis_inv_boost_neg_log`: boosting a collinear momentum by the
+  `hasScaling_boost_rescaleMap_iff` for the rescaling of a light-cone basis, and
+  `hasScalingLE_rescaleMap_iff`, `hasScaling_rescaleMap_iff` for a fixed rescaling, which
+  preserves every scaling.
+* `HasScaling.hasScaling_iff_eq_boost`, `HasScaling.not_hasScaling_of_ne_zero`: for `Q ≠ 0` the
+  boosted family has no scaling other than the boosted one, so a boost by `r ≠ 0` preserves no
+  scaling.
+* `hasScalingLE_boost_minkowskiAxis_inv_boost_tanh_iff`,
+  `hasScaling_boost_minkowskiAxis_inv_boost_tanh_iff`: the same for the Lorentz boosts of rapidity
+  `ψ lam` with `e^{ψ lam} ≍ lam ^ (-r)` along a coordinate axis of Minkowski space;
+  `hasScalingLE_minkowskiAxis_inv_boost_tanh_iff`, `hasScaling_minkowskiAxis_inv_boost_tanh_iff`
+  for a fixed rapidity.
+* `hasScaling_soft_minkowskiAxis_inv_boost_tanh_log_iff` and
+  `not_hasScaling_soft_minkowskiAxis_inv_boost_tanh_neg_log`: boosting a collinear momentum by the
   rapidity `log lam` gives a soft momentum, and boosting it by `-log lam` does not.
 
 ## References
@@ -98,6 +108,22 @@ theorem boost_eq_self_iff {s : Scaling} {r : ℝ} : s.boost r = s ↔ r = 0 := b
   refine ⟨fun h => ?_, fun h => h ▸ s.boost_zero⟩
   simpa using congrArg Scaling.plus h
 
+/-- **A boost preserves the order on scalings**: `s.boost r ≤ t.boost r` exactly when `s ≤ t`. -/
+@[simp]
+theorem boost_le_boost_iff {s t : Scaling} {r : ℝ} : s.boost r ≤ t.boost r ↔ s ≤ t := by
+  simp only [le_def, boost_plus, boost_minus, boost_transverse, sub_le_sub_iff_right,
+    add_le_add_iff_right]
+
+/-- A boost commutes with the componentwise minimum of scalings. -/
+@[simp]
+theorem boost_inf (s t : Scaling) (r : ℝ) : (s ⊓ t).boost r = s.boost r ⊓ t.boost r := by
+  ext <;> simp [min_sub_sub_right, min_add_add_right]
+
+/-- A boost commutes with the componentwise maximum of scalings. -/
+@[simp]
+theorem boost_sup (s t : Scaling) (r : ℝ) : (s ⊔ t).boost r = s.boost r ⊔ t.boost r := by
+  ext <;> simp [max_sub_sub_right, max_add_add_right]
+
 /-- **The virtuality exponent is boost invariant**, since a boost preserves the sum `a + b` of the
 longitudinal exponents and the transverse exponent `c`. -/
 @[simp]
@@ -135,34 +161,20 @@ end Scaling
 section Boost
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {B : LinearMap.BilinForm ℝ V}
-  {L : LightConeBasis B} {s : Scaling} {Q r : ℝ} {k k' : ℝ → V} {c : ℝ → ℝ}
+  {L : LightConeBasis B} {s t : Scaling} {Q r : ℝ} {k k' : ℝ → V} {ρ : ℝ → ℝ}
 
-/-- For `lam > 0`, `lam ^ e (Q lam ^ a) = Q lam ^ (a + e)`, eventually as `lam → 0⁺`. -/
-private theorem rpow_mul_const_mul_rpow_eventuallyEq (e a : ℝ) :
-    (fun lam : ℝ => lam ^ e * (Q * lam ^ a)) =ᶠ[𝓝[>] 0] fun lam => Q * lam ^ (a + e) := by
-  filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
-  rw [Real.rpow_add hlam]
-  ring
-
-/-- If `c ≍ lam ^ (-r)` as `lam → 0⁺`, then `c⁻¹ ≍ lam ^ r`. -/
-private theorem isTheta_inv_rpow (hc : c =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
-    (fun lam => (c lam)⁻¹) =Θ[𝓝[>] 0] fun lam => lam ^ r :=
-  hc.inv.trans_eventuallyEq <| by
-    filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
-    rw [Real.rpow_neg hlam.le, inv_inv]
-
-/-- The boost relations between the light-cone components of `k'` and of `k`, with factor `c`,
-can be inverted: those of `k` are obtained from those of `k'` with the factor `c⁻¹`. -/
-private theorem boost_relations_symm (hc : c =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
-    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = c lam * L.plus (k lam))
-    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (c lam)⁻¹ * L.minus (k lam)) :
-    (fun lam => (c lam)⁻¹) =Θ[𝓝[>] 0] (fun lam => lam ^ (-(-r))) ∧
-      (∀ᶠ lam in 𝓝[>] 0, L.plus (k lam) = (c lam)⁻¹ * L.plus (k' lam)) ∧
-      ∀ᶠ lam in 𝓝[>] 0, L.minus (k lam) = (c lam)⁻¹⁻¹ * L.minus (k' lam) := by
-  have hne : ∀ᶠ lam in 𝓝[>] 0, c lam ≠ 0 := by
-    filter_upwards [hc.eq_zero_iff, self_mem_nhdsWithin] with lam h (hlam : 0 < lam)
+/-- The boost relations between the light-cone components of `k'` and of `k`, with factor `ρ`,
+can be inverted: those of `k` are obtained from those of `k'` with the factor `ρ⁻¹`. -/
+private theorem boost_relations_symm (hρ : ρ =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
+    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = ρ lam * L.plus (k lam))
+    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (ρ lam)⁻¹ * L.minus (k lam)) :
+    (fun lam => (ρ lam)⁻¹) =Θ[𝓝[>] 0] (fun lam => lam ^ (-(-r))) ∧
+      (∀ᶠ lam in 𝓝[>] 0, L.plus (k lam) = (ρ lam)⁻¹ * L.plus (k' lam)) ∧
+      ∀ᶠ lam in 𝓝[>] 0, L.minus (k lam) = (ρ lam)⁻¹⁻¹ * L.minus (k' lam) := by
+  have hne : ∀ᶠ lam in 𝓝[>] 0, ρ lam ≠ 0 := by
+    filter_upwards [hρ.eq_zero_iff, self_mem_nhdsWithin] with lam h (hlam : 0 < lam)
     exact fun h0 => (Real.rpow_pos_of_pos hlam (-r)).ne' (h.1 h0)
-  refine ⟨by simpa only [neg_neg] using isTheta_inv_rpow hc, ?_, ?_⟩
+  refine ⟨by simpa only [neg_neg] using hρ.inv_rpow_neg_nhdsGT_zero, ?_, ?_⟩
   · filter_upwards [hplus, hne] with lam h h0
     rw [h, inv_mul_cancel_left₀ h0]
   · filter_upwards [hminus, hne] with lam h h0
@@ -170,82 +182,125 @@ private theorem boost_relations_symm (hc : c =Θ[𝓝[>] 0] fun lam => lam ^ (-r
 
 /-- One direction of `hasScalingLE_boost_iff`. -/
 private theorem HasScalingLE.boost (h : HasScalingLE L s Q k)
-    (hc : c =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
-    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = c lam * L.plus (k lam))
-    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (c lam)⁻¹ * L.minus (k lam))
+    (hρ : ρ =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
+    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = ρ lam * L.plus (k lam))
+    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (ρ lam)⁻¹ * L.minus (k lam))
     (htr : ∀ᶠ lam in 𝓝[>] 0, L.transverseProj (k' lam) = L.transverseProj (k lam)) :
     HasScalingLE L (s.boost r) Q k' where
-  plus := by
-    rw [Scaling.boost_plus, sub_eq_add_neg]
-    exact (hc.isBigO.mul h.plus).congr' (hplus.mono fun _ h => h.symm)
-      (rpow_mul_const_mul_rpow_eventuallyEq _ _)
-  minus := ((isTheta_inv_rpow hc).isBigO.mul h.minus).congr' (hminus.mono fun _ h => h.symm)
-    (rpow_mul_const_mul_rpow_eventuallyEq _ _)
+  plus := (hρ.isBigO.mul h.plus).congr' (hplus.mono fun _ h => h.symm) <| by
+    filter_upwards [Real.rpow_add_eventuallyEq_nhdsGT_zero s.plus (-r)] with lam h
+    rw [Scaling.boost_plus, sub_eq_add_neg, h]
+    ring
+  minus := (hρ.inv_rpow_neg_nhdsGT_zero.isBigO.mul h.minus).congr'
+    (hminus.mono fun _ h => h.symm) <| by
+    filter_upwards [Real.rpow_add_eventuallyEq_nhdsGT_zero s.minus r] with lam h
+    rw [Scaling.boost_minus, h]
+    ring
   transverse := h.transverse.congr' (htr.mono fun _ h => by simp only [h]) .rfl
 
 /-- One direction of `hasScaling_boost_iff`. -/
 private theorem HasScaling.boost (h : HasScaling L s Q k)
-    (hc : c =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
-    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = c lam * L.plus (k lam))
-    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (c lam)⁻¹ * L.minus (k lam))
+    (hρ : ρ =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
+    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = ρ lam * L.plus (k lam))
+    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (ρ lam)⁻¹ * L.minus (k lam))
     (htr : ∀ᶠ lam in 𝓝[>] 0, L.transverseProj (k' lam) = L.transverseProj (k lam)) :
     HasScaling L (s.boost r) Q k' where
-  plus := by
-    rw [Scaling.boost_plus, sub_eq_add_neg]
-    exact EventuallyEq.trans_isTheta hplus
-      ((hc.mul h.plus).trans_eventuallyEq (rpow_mul_const_mul_rpow_eventuallyEq _ _))
-  minus := EventuallyEq.trans_isTheta hminus
-    (((isTheta_inv_rpow hc).mul h.minus).trans_eventuallyEq
-      (rpow_mul_const_mul_rpow_eventuallyEq _ _))
+  plus := EventuallyEq.trans_isTheta hplus <| (hρ.mul h.plus).trans_eventuallyEq <| by
+    filter_upwards [Real.rpow_add_eventuallyEq_nhdsGT_zero s.plus (-r)] with lam h
+    rw [Scaling.boost_plus, sub_eq_add_neg, h]
+    ring
+  minus := EventuallyEq.trans_isTheta hminus <|
+    (hρ.inv_rpow_neg_nhdsGT_zero.mul h.minus).trans_eventuallyEq <| by
+    filter_upwards [Real.rpow_add_eventuallyEq_nhdsGT_zero s.minus r] with lam h
+    rw [Scaling.boost_minus, h]
+    ring
   transverse := EventuallyEq.trans_isTheta
     (f₂ := fun lam => B (L.transverseProj (k lam)) (L.transverseProj (k lam)))
     (htr.mono fun _ h => by simp only [h]) h.transverse
 
 /-- **A boost maps a bound by the scaling `s` to a bound by its boost.** Let the momenta `k' lam`
-have plus components `c lam` times, and minus components `(c lam)⁻¹` times, those of `k lam`, and
-the same transverse parts, where `c lam ≍ lam ^ (-r)` as `lam → 0⁺`: for instance `k' lam` is the
+have plus components `ρ lam` times, and minus components `(ρ lam)⁻¹` times, those of `k lam`, and
+the same transverse parts, where `ρ lam ≍ lam ^ (-r)` as `lam → 0⁺`: for instance `k' lam` is the
 boost of `k lam` along the axis with rapidity `r log (1 / lam)`. Then `k'` is bounded by
 `s.boost r = (a - r, b + r, c)` exactly when `k` is bounded by `s = (a, b, c)`. -/
-theorem hasScalingLE_boost_iff (hc : c =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
-    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = c lam * L.plus (k lam))
-    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (c lam)⁻¹ * L.minus (k lam))
+theorem hasScalingLE_boost_iff (hρ : ρ =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
+    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = ρ lam * L.plus (k lam))
+    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (ρ lam)⁻¹ * L.minus (k lam))
     (htr : ∀ᶠ lam in 𝓝[>] 0, L.transverseProj (k' lam) = L.transverseProj (k lam)) :
     HasScalingLE L (s.boost r) Q k' ↔ HasScalingLE L s Q k := by
-  refine ⟨fun h => ?_, fun h => h.boost hc hplus hminus htr⟩
-  obtain ⟨hc', hplus', hminus'⟩ := boost_relations_symm hc hplus hminus
-  simpa using h.boost hc' hplus' hminus' (htr.mono fun _ h => h.symm)
+  refine ⟨fun h => ?_, fun h => h.boost hρ hplus hminus htr⟩
+  obtain ⟨hρ', hplus', hminus'⟩ := boost_relations_symm hρ hplus hminus
+  simpa using h.boost hρ' hplus' hminus' (htr.mono fun _ h => h.symm)
 
 /-- **A boost maps a momentum of scaling `s` to one of the boosted scaling.** Let the momenta
-`k' lam` have plus components `c lam` times, and minus components `(c lam)⁻¹` times, those of
-`k lam`, and the same transverse parts, where `c lam ≍ lam ^ (-r)` as `lam → 0⁺`: for instance
+`k' lam` have plus components `ρ lam` times, and minus components `(ρ lam)⁻¹` times, those of
+`k lam`, and the same transverse parts, where `ρ lam ≍ lam ^ (-r)` as `lam → 0⁺`: for instance
 `k' lam` is the boost of `k lam` along the axis with rapidity `r log (1 / lam)`. Then `k'` has
 scaling `s.boost r = (a - r, b + r, c)` exactly when `k` has scaling `s = (a, b, c)`. -/
-theorem hasScaling_boost_iff (hc : c =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
-    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = c lam * L.plus (k lam))
-    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (c lam)⁻¹ * L.minus (k lam))
+theorem hasScaling_boost_iff (hρ : ρ =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
+    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = ρ lam * L.plus (k lam))
+    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (ρ lam)⁻¹ * L.minus (k lam))
     (htr : ∀ᶠ lam in 𝓝[>] 0, L.transverseProj (k' lam) = L.transverseProj (k lam)) :
     HasScaling L (s.boost r) Q k' ↔ HasScaling L s Q k := by
-  refine ⟨fun h => ?_, fun h => h.boost hc hplus hminus htr⟩
-  obtain ⟨hc', hplus', hminus'⟩ := boost_relations_symm hc hplus hminus
-  simpa using h.boost hc' hplus' hminus' (htr.mono fun _ h => h.symm)
+  refine ⟨fun h => ?_, fun h => h.boost hρ hplus hminus htr⟩
+  obtain ⟨hρ', hplus', hminus'⟩ := boost_relations_symm hρ hplus hminus
+  simpa using h.boost hρ' hplus' hminus' (htr.mono fun _ h => h.symm)
 
-/-- The rescaling `LightConeBasis.rescaleMap (c lam)` along the axis of a light-cone basis, with
-`c lam ≍ lam ^ (-r)`, maps the momenta bounded by `s` to those bounded by `s.boost r`. -/
-theorem hasScalingLE_boost_rescaleMap_iff {c : ℝ → ℝˣ}
-    (hc : (fun lam => (c lam : ℝ)) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
-    HasScalingLE L (s.boost r) Q (fun lam => L.rescaleMap (c lam) (k lam)) ↔
+/-- **The boosted momenta have only the boosted scaling.** Let `k'` be related to `k` as in
+`hasScaling_boost_iff`, with factor `ρ lam ≍ lam ^ (-r)`, and let `k` have scaling `s`. If
+`Q ≠ 0`, then `k'` has scaling `t` exactly when `t = s.boost r`. -/
+theorem HasScaling.hasScaling_iff_eq_boost (h : HasScaling L s Q k) (hQ : Q ≠ 0)
+    (hρ : ρ =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
+    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = ρ lam * L.plus (k lam))
+    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (ρ lam)⁻¹ * L.minus (k lam))
+    (htr : ∀ᶠ lam in 𝓝[>] 0, L.transverseProj (k' lam) = L.transverseProj (k lam)) :
+    HasScaling L t Q k' ↔ t = s.boost r :=
+  ((hasScaling_boost_iff hρ hplus hminus htr).2 h).hasScaling_iff hQ
+
+/-- **A boost by `r ≠ 0` preserves no scaling.** Let `k'` be related to `k` as in
+`hasScaling_boost_iff`, with factor `ρ lam ≍ lam ^ (-r)` and `r ≠ 0`, and let `k` have scaling
+`s`. If `Q ≠ 0`, then `k'` does not have scaling `s`. -/
+theorem HasScaling.not_hasScaling_of_ne_zero (h : HasScaling L s Q k) (hQ : Q ≠ 0) (hr : r ≠ 0)
+    (hρ : ρ =Θ[𝓝[>] 0] fun lam => lam ^ (-r))
+    (hplus : ∀ᶠ lam in 𝓝[>] 0, L.plus (k' lam) = ρ lam * L.plus (k lam))
+    (hminus : ∀ᶠ lam in 𝓝[>] 0, L.minus (k' lam) = (ρ lam)⁻¹ * L.minus (k lam))
+    (htr : ∀ᶠ lam in 𝓝[>] 0, L.transverseProj (k' lam) = L.transverseProj (k lam)) :
+    ¬HasScaling L s Q k' := by
+  rw [h.hasScaling_iff_eq_boost hQ hρ hplus hminus htr, eq_comm, Scaling.boost_eq_self_iff]
+  exact hr
+
+/-- The rescaling `LightConeBasis.rescaleMap (ρ lam)` along the axis of a light-cone basis, with
+`ρ lam ≍ lam ^ (-r)`, maps the momenta bounded by `s` to those bounded by `s.boost r`. -/
+theorem hasScalingLE_boost_rescaleMap_iff {ρ : ℝ → ℝˣ}
+    (hρ : (fun lam => (ρ lam : ℝ)) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
+    HasScalingLE L (s.boost r) Q (fun lam => L.rescaleMap (ρ lam) (k lam)) ↔
       HasScalingLE L s Q k :=
-  hasScalingLE_boost_iff hc (.of_forall fun _ => L.plus_rescaleMap _ _)
+  hasScalingLE_boost_iff hρ (.of_forall fun _ => L.plus_rescaleMap _ _)
     (.of_forall fun _ => by simp) (.of_forall fun _ => L.transverseProj_rescaleMap _ _)
 
-/-- The rescaling `LightConeBasis.rescaleMap (c lam)` along the axis of a light-cone basis, with
-`c lam ≍ lam ^ (-r)`, maps the momenta of scaling `s` to those of scaling `s.boost r`. -/
-theorem hasScaling_boost_rescaleMap_iff {c : ℝ → ℝˣ}
-    (hc : (fun lam => (c lam : ℝ)) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
-    HasScaling L (s.boost r) Q (fun lam => L.rescaleMap (c lam) (k lam)) ↔
+/-- The rescaling `LightConeBasis.rescaleMap (ρ lam)` along the axis of a light-cone basis, with
+`ρ lam ≍ lam ^ (-r)`, maps the momenta of scaling `s` to those of scaling `s.boost r`. -/
+theorem hasScaling_boost_rescaleMap_iff {ρ : ℝ → ℝˣ}
+    (hρ : (fun lam => (ρ lam : ℝ)) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
+    HasScaling L (s.boost r) Q (fun lam => L.rescaleMap (ρ lam) (k lam)) ↔
       HasScaling L s Q k :=
-  hasScaling_boost_iff hc (.of_forall fun _ => L.plus_rescaleMap _ _)
+  hasScaling_boost_iff hρ (.of_forall fun _ => L.plus_rescaleMap _ _)
     (.of_forall fun _ => by simp) (.of_forall fun _ => L.transverseProj_rescaleMap _ _)
+
+/-- **Every bound by a scaling is invariant under a fixed rescaling** `LightConeBasis.rescaleMap c`
+along the axis of a light-cone basis: the constants `c` and `c⁻¹` are absorbed in the order
+relations. -/
+theorem hasScalingLE_rescaleMap_iff (c : ℝˣ) :
+    HasScalingLE L s Q (fun lam => L.rescaleMap c (k lam)) ↔ HasScalingLE L s Q k := by
+  simpa using hasScalingLE_boost_rescaleMap_iff (L := L) (s := s) (Q := Q) (k := k) (r := 0)
+    (ρ := fun _ => c) (by simp)
+
+/-- **Every scaling is invariant under a fixed rescaling** `LightConeBasis.rescaleMap c` along the
+axis of a light-cone basis: the constants `c` and `c⁻¹` are absorbed in the order relations. -/
+theorem hasScaling_rescaleMap_iff (c : ℝˣ) :
+    HasScaling L s Q (fun lam => L.rescaleMap c (k lam)) ↔ HasScaling L s Q k := by
+  simpa using hasScaling_boost_rescaleMap_iff (L := L) (s := s) (Q := Q) (k := k) (r := 0)
+    (ρ := fun _ => c) (by simp)
 
 end Boost
 
@@ -259,7 +314,7 @@ variable {d : ℕ} {s : Scaling} {Q r : ℝ} {ψ : ℝ → ℝ} {k : ℝ → Lor
 spatial axis `i`, which raise rapidities along the axis by `ψ lam`, with `e^{ψ lam} ≍ lam ^ (-r)`
 as `lam → 0⁺`, map the momenta bounded by the scaling `s` in the light-cone basis of that axis to
 those bounded by `s.boost r`. -/
-theorem hasScalingLE_boost_minkowskiAxis_inv_boost_iff (i : Fin d)
+theorem hasScalingLE_boost_minkowskiAxis_inv_boost_tanh_iff (i : Fin d)
     (hψ : (fun lam => Real.exp (ψ lam)) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
     HasScalingLE (minkowskiAxis i) (s.boost r) Q
         (fun lam => (LorentzGroup.boost i (Real.tanh (ψ lam)) (Real.abs_tanh_lt_one _))⁻¹ •
@@ -273,7 +328,7 @@ theorem hasScalingLE_boost_minkowskiAxis_inv_boost_iff (i : Fin d)
 spatial axis `i`, which raise rapidities along the axis by `ψ lam`, with `e^{ψ lam} ≍ lam ^ (-r)`
 as `lam → 0⁺`, map the momenta of scaling `s` in the light-cone basis of that axis to those of
 scaling `s.boost r`. -/
-theorem hasScaling_boost_minkowskiAxis_inv_boost_iff (i : Fin d)
+theorem hasScaling_boost_minkowskiAxis_inv_boost_tanh_iff (i : Fin d)
     (hψ : (fun lam => Real.exp (ψ lam)) =Θ[𝓝[>] 0] fun lam => lam ^ (-r)) :
     HasScaling (minkowskiAxis i) (s.boost r) Q
         (fun lam => (LorentzGroup.boost i (Real.tanh (ψ lam)) (Real.abs_tanh_lt_one _))⁻¹ •
@@ -283,45 +338,53 @@ theorem hasScaling_boost_minkowskiAxis_inv_boost_iff (i : Fin d)
     (.of_forall fun _ => by rw [minkowskiAxis_minus_inv_boost_tanh, Real.exp_neg])
     (.of_forall fun _ => minkowskiAxis_transverseProj_inv_boost_tanh _ _ _)
 
+/-- **Every bound by a scaling is invariant under a boost of fixed rapidity** `ψ` along the
+axis. -/
+theorem hasScalingLE_minkowskiAxis_inv_boost_tanh_iff (i : Fin d) (ψ : ℝ) :
+    HasScalingLE (minkowskiAxis i) s Q
+        (fun lam => (LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one _))⁻¹ • k lam) ↔
+      HasScalingLE (minkowskiAxis i) s Q k := by
+  simpa using hasScalingLE_boost_minkowskiAxis_inv_boost_tanh_iff (s := s) (Q := Q) (k := k)
+    (r := 0) (ψ := fun _ => ψ) i (by simp)
+
 /-- **Every scaling is invariant under a boost of fixed rapidity** `ψ` along the axis. -/
-theorem hasScaling_minkowskiAxis_inv_boost_iff (i : Fin d) (ψ : ℝ) :
+theorem hasScaling_minkowskiAxis_inv_boost_tanh_iff (i : Fin d) (ψ : ℝ) :
     HasScaling (minkowskiAxis i) s Q
         (fun lam => (LorentzGroup.boost i (Real.tanh ψ) (Real.abs_tanh_lt_one _))⁻¹ • k lam) ↔
       HasScaling (minkowskiAxis i) s Q k := by
-  simpa using hasScaling_boost_minkowskiAxis_inv_boost_iff (s := s) (Q := Q) (k := k) (r := 0)
-    (ψ := fun _ => ψ) i (by simp)
+  simpa using hasScaling_boost_minkowskiAxis_inv_boost_tanh_iff (s := s) (Q := Q) (k := k)
+    (r := 0) (ψ := fun _ => ψ) i (by simp)
 
 /-- **A collinear momentum boosted by the rapidity `log lam` is soft.** The inverse boost of
 rapidity `log lam` along the axis `i`, which lowers rapidities along the axis by `log (1 / lam)`,
 maps the momenta of the collinear scaling `(0, 2, 1)` in the light-cone basis of that axis exactly
 to those of the soft scaling `(1, 1, 1)`. -/
-theorem hasScaling_soft_minkowskiAxis_inv_boost_log_iff (i : Fin d) :
+theorem hasScaling_soft_minkowskiAxis_inv_boost_tanh_log_iff (i : Fin d) :
     HasScaling (minkowskiAxis i) Scaling.soft Q
         (fun lam => (LorentzGroup.boost i (Real.tanh (Real.log lam)) (Real.abs_tanh_lt_one _))⁻¹ •
           k lam) ↔
       HasScaling (minkowskiAxis i) Scaling.collinearPlus Q k := by
   rw [← Scaling.collinearPlus_boost_neg_one]
-  refine hasScaling_boost_minkowskiAxis_inv_boost_iff i (EventuallyEq.isTheta ?_)
+  refine hasScaling_boost_minkowskiAxis_inv_boost_tanh_iff i (EventuallyEq.isTheta ?_)
   filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
   rw [Real.exp_log hlam, neg_neg, Real.rpow_one]
 
 /-- **A collinear momentum boosted by the rapidity `-log lam` is not soft.** The inverse boost of
 rapidity `-log lam` along the axis `i`, which raises rapidities along the axis by `log (1 / lam)`,
-maps a momentum of the collinear scaling `(0, 2, 1)` to one of scaling `(-1, 3, 1)`, which is not
-soft, provided `Q ≠ 0`. -/
-theorem not_hasScaling_soft_minkowskiAxis_inv_boost_neg_log (i : Fin d) (hQ : Q ≠ 0)
+maps a momentum of the collinear scaling `(0, 2, 1)` to one whose only scaling is `(-1, 3, 1)`,
+which is not soft, provided `Q ≠ 0`. -/
+theorem not_hasScaling_soft_minkowskiAxis_inv_boost_tanh_neg_log (i : Fin d) (hQ : Q ≠ 0)
     (h : HasScaling (minkowskiAxis i) Scaling.collinearPlus Q k) :
     ¬HasScaling (minkowskiAxis i) Scaling.soft Q
         (fun lam => (LorentzGroup.boost i (Real.tanh (-Real.log lam)) (Real.abs_tanh_lt_one _))⁻¹ •
           k lam) := by
-  intro hsoft
   have hψ : (fun lam => Real.exp (-Real.log lam)) =Θ[𝓝[>] 0] fun lam => lam ^ (-1 : ℝ) := by
     refine EventuallyEq.isTheta ?_
     filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
     rw [Real.exp_neg, Real.exp_log hlam, Real.rpow_neg_one]
-  have hboost := (hasScaling_boost_minkowskiAxis_inv_boost_iff i hψ).2 h
-  have := congrArg Scaling.plus (hboost.unique hsoft hQ)
-  norm_num at this
+  rw [((hasScaling_boost_minkowskiAxis_inv_boost_tanh_iff i hψ).2 h).hasScaling_iff hQ]
+  intro hsoft
+  norm_num [Scaling.ext_iff] at hsoft
 
 end Minkowski
 
