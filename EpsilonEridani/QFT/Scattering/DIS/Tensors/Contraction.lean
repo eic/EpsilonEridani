@@ -14,11 +14,10 @@ public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
 For massless leptons, contracting the transverse projector and the transverse target momentum
 with the leptonic tensor produces the two parity-even coefficients of the inclusive cross
 section. The alternating tensors give the parity-odd coefficient, with the mixed terms
-vanishing by symmetry. The hadronic coefficients are normalised as
-F₁, F₂/(p·q), and F₃/(2 p·q).
-
-These are contractions of real tensor models. The physical odd–odd contraction additionally
-requires the factor i² = -1, since both parity-odd models omit i.
+vanishing by symmetry. The coefficients `F1`, `F2c` and `F3c` of the real hadronic tensor
+are arbitrary. In the physical specialization in `Inclusive.Contraction`, they are
+F₁, F₂/(p·q), and −F₃/(2 p·q). The minus sign incorporates the factor i² = -1
+from the two omitted parity-odd factors of i.
 -/
 
 public section
@@ -38,7 +37,7 @@ variable {d : ℕ} (K : DisKinematics (Vector d))
 local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := d))
 
 /-- The leptonic trace in one time and d spatial dimensions. -/
-theorem minkowskiContract_lMuNu_metric :
+theorem minkowskiContract_lMuNu_minkowskiProduct :
     minkowskiContract (lMuNu η K) η = (1 - (d : ℝ)) * η K.k K.kPrime := by
   have h : lMuNu η K = linMulLin (η K.k) (η K.kPrime) +
       linMulLin (η K.kPrime) (η K.k) + (-η K.k K.kPrime) • η := by
@@ -50,7 +49,7 @@ theorem minkowskiContract_lMuNu_metric :
   simp only [add_left (B := minkowskiContract),
     smul_left (B := minkowskiContract),
     minkowskiContract_linMulLin,
-    minkowskiContract_metric_metric]
+    minkowskiContract_minkowskiProduct_minkowskiProduct]
   rw [isSymm_toBilinForm_minkowskiProduct.eq K.kPrime K.k]
   ring
 
@@ -73,7 +72,7 @@ theorem minkowskiContract_lMuNu_fromF1F2 (F1 F2c : ℝ)
   rw [isSymm_minkowskiContract.eq, fromF1F2, transverseMetric]
   simp only [add_left (B := minkowskiContract), smul_left (B := minkowskiContract),
     minkowskiContract_linMulLin, hq, mul_zero, add_zero, ht]
-  rw [isSymm_minkowskiContract.eq η, minkowskiContract_lMuNu_metric]
+  rw [isSymm_minkowskiContract.eq η, minkowskiContract_lMuNu_minkowskiProduct]
   simp only [lMuNu_apply, isSymm_toBilinForm_minkowskiProduct.eq K.k K.p,
     isSymm_toBilinForm_minkowskiProduct.eq K.kPrime K.p]
   ring

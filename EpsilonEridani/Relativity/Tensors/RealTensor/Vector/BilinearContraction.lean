@@ -92,7 +92,7 @@ recovers the value of the other form at (a, b). -/
       exact sum_minkowskiMatrix_smul_minkowskiProduct_smul W a b
 
 /-- Contraction with the metric is the signed trace of the covariant tensor. -/
-theorem minkowskiContract_metric (W : LinearMap.BilinForm ℝ (Vector d)) :
+theorem minkowskiContract_minkowskiProduct (W : LinearMap.BilinForm ℝ (Vector d)) :
     minkowskiContract (minkowskiProduct (d := d)).toBilinForm W =
       ∑ i : Fin 1 ⊕ Fin d, minkowskiMatrix i i * W (basis i) (basis i) := by
   rw [minkowskiContract_apply]
@@ -103,10 +103,10 @@ theorem minkowskiContract_metric (W : LinearMap.BilinForm ℝ (Vector d)) :
   simp [← mul_assoc, minkowskiMatrix.η_apply_mul_η_apply_diag]
 
 /-- The metric contracts with itself to the spacetime dimension. -/
-@[simp] theorem minkowskiContract_metric_metric :
+@[simp] theorem minkowskiContract_minkowskiProduct_minkowskiProduct :
     minkowskiContract (minkowskiProduct (d := d)).toBilinForm
       (minkowskiProduct (d := d)).toBilinForm = (d : ℝ) + 1 := by
-  rw [minkowskiContract_metric]
+  rw [minkowskiContract_minkowskiProduct]
   simp [ContinuousLinearMap.toBilinForm_apply, basis_apply,
     minkowskiMatrix.η_apply_mul_η_apply_diag, add_comm]
 

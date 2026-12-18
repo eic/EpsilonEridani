@@ -16,8 +16,8 @@ leptonic–hadronic contraction. Both real parity-odd tensor models omit the fac
 so the odd–odd contraction acquires a factor i² = -1. For massless leptons and nonzero p·q
 and p·k the kinematic factor is (p·q)/y², up to the overall vector/axial-vector coupling.
 This relates the tensor calculation to the exact target-mass bracket of Inclusive.CrossSection.
-The dimensionless odd structure function is normalised as F₃ = 2 (p·q) times the coefficient
-of ε(·, ·, p, q).
+The coefficient of ε(·, ·, p, q) in the displayed real hadronic tensor is −F₃/(2 p·q),
+including the factor i² = -1.
 -/
 
 public section
