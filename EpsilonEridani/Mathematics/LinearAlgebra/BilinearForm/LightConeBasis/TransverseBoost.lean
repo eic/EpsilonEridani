@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -80,10 +81,15 @@ frame.
   transverse parts of their parameters.
 * `LightConeBasis.minus_transverseBoostMap`, `LightConeBasis.plus_transverseBoostMap`,
   `LightConeBasis.transverseProj_transverseBoostMap`: the components of the boosted vector.
-* `LightConeBasis.isOrthogonal_transverseBoostMap`, `LightConeBasis.map_transverseBoostMap`: for a
-  symmetric form the transverse boost is an isometry and takes `L` to `L.transverseBoost hB a`;
-  `transverseBoostMap_comp_transverseBoostMap` is its composition law. The rescaling counterparts
-  `isOrthogonal_rescaleMap` and `map_rescaleMap` are in `LightConeBasis/Basic.lean`.
+* `LightConeBasis.transverseBoostMap_eq_transvection`: for a symmetric form the transverse boost
+  is TauCeti's Eichler transvection `QuadraticMap.transvection` of `v ↦ ½ (v · v)` with isotropic
+  vector `n₊`. From it, `LightConeBasis.isOrthogonal_transverseBoostMap` (an isometry) and
+  `LightConeBasis.transverseBoostMap_comp_transverseBoostMap` (the composition law);
+  `LightConeBasis.map_transverseBoostMap` says it takes `L` to `L.transverseBoost hB a`. The
+  rescaling counterparts `isOrthogonal_rescaleMap` and `map_rescaleMap` are in
+  `LightConeBasis/Basic.lean`.
+* `LightConeBasis.isPairStabilizer_transverseBoostMap_neg_comp`: an isometry fixing `n₊` is a
+  transverse boost after an isometry fixing `n₊` and `n₋`.
 * `LightConeBasis.isOrthogonal_and_exists_apply_nPlus_eq_smul_iff`: **the residual invariance
   group**. For a symmetric form the isometries mapping `n₊` to a unit multiple of itself are
   exactly the composites `rescaleMap c ∘ transverseBoostMap a ∘ r`, where `r` is an isometry fixing
@@ -96,6 +102,8 @@ frame.
 
 ## References
 
+* M. Eichler, *Quadratische Formen und orthogonale Gruppen*, Springer (1952), for the
+  transvections `QuadraticMap.transvection` (formalised in TauCeti).
 * J. B. Kogut and D. E. Soper, *Quantum electrodynamics in the infinite-momentum frame*,
   Phys. Rev. D1 (1970) 2901.
 * J. C. Collins, *Foundations of Perturbative QCD*, Cambridge University Press (2011).
@@ -259,8 +267,11 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {B : BilinForm
   (L : LightConeBasis B) [Invertible (2 : R)] (a : L.transverse)
 
 /-- The **transverse boost** by a transverse vector `a` as a linear map, the null rotation
-`v ↦ v + v⁻ a - (a · v + ½ (a · a) v⁻) n₊`. It fixes `n₊` and maps `L` to
-`L.transverseBoost hB a` (`map_transverseBoostMap`). -/
+`v ↦ v + v⁻ a - (a · v + ½ (a · a) v⁻) n₊`. For a reflexive form it fixes `n₊`
+(`transverseBoostMap_nPlus`). For a symmetric form it is TauCeti's Eichler transvection
+`QuadraticMap.transvection` of the quadratic form `v ↦ ½ (v · v)` with isotropic vector `n₊` and
+parameter `a` (`transverseBoostMap_eq_transvection`), an isometry taking `L` to
+`L.transverseBoost hS.isRefl a` (`map_transverseBoostMap`). -/
 def transverseBoostMap : V →ₗ[R] V :=
   LinearMap.id + L.minus.smulRight (a : V) - (B a + (⅟2 * B a a) • L.minus).smulRight L.nPlus
 
@@ -301,16 +312,35 @@ theorem transverseBoostMap_zero : L.transverseBoostMap 0 = LinearMap.id := by
   ext v
   simp [transverseBoostMap_apply]
 
-/-- For a symmetric form, transverse boosts compose by adding their parameters. -/
+/-- For a symmetric form, `½ B` as a quadratic form has polar form `B`. -/
+private theorem polar_invOf_two_smul_toQuadraticMap (hS : B.IsSymm) (x y : V) :
+    QuadraticMap.polar ((⅟2 : R) • B.toQuadraticMap) x y = B x y := by
+  rw [FunLike.coe_smul, QuadraticMap.polar_smul, BilinMap.polar_toQuadraticMap, hS.eq y x,
+    smul_eq_mul]
+  linear_combination B x y * invOf_two_add_invOf_two (R := R)
+
+/-- For a symmetric form, the transverse boost by `a` is TauCeti's Eichler transvection
+`E_{n₊, a}` of the quadratic form `v ↦ ½ (v · v)`, whose polar form is `B`. -/
+theorem transverseBoostMap_eq_transvection (hS : B.IsSymm) :
+    L.transverseBoostMap a =
+      (QuadraticMap.transvection ((⅟2 : R) • B.toQuadraticMap) (u := L.nPlus) (w := (a : V))
+        (by simp) (by
+          rw [FunLike.coe_smul, QuadraticMap.polar_smul, BilinMap.polar_toQuadraticMap]
+          simp [← minus_apply, (L.mem_transverse_iff.1 a.2).2,
+            ((L.mem_transverse_iff_bilinForm_right_eq_zero hS.isRefl).1 a.2).1]) : V →ₗ[R] V) := by
+  ext v
+  rw [LinearEquiv.coe_coe, QuadraticMap.transvection_apply,
+    polar_invOf_two_smul_toQuadraticMap hS, polar_invOf_two_smul_toQuadraticMap hS,
+    transverseBoostMap_apply, L.bilinForm_nPlus_right_eq_minus hS.isRefl, hS.eq v a]
+  simp [mul_comm, add_smul, sub_sub]
+
+/-- For a symmetric form, transverse boosts compose by adding their parameters
+(`QuadraticMap.transvection_add`). -/
 theorem transverseBoostMap_comp_transverseBoostMap (hS : B.IsSymm) (b : L.transverse) :
     L.transverseBoostMap a ∘ₗ L.transverseBoostMap b = L.transverseBoostMap (a + b) := by
-  obtain ⟨-, hm⟩ := L.mem_transverse_iff.1 b.2
-  have hb := ((L.mem_transverse_iff_bilinForm_right_eq_zero hS.isRefl).1 a.2).1
-  ext v
-  simp only [LinearMap.comp_apply, transverseBoostMap_apply, Submodule.coe_add, map_add,
-    map_sub, map_smul, LinearMap.add_apply, hb, hm, minus_nPlus_eq_zero, hS.eq (b : V) a]
-  -- the cross term `(a · b) v⁻ n₊` comes as `2 · ½ (a · b) v⁻ n₊` from `½ (a + b) · (a + b)`
-  linear_combination (norm := module) (L.minus v * B a b * mul_invOf_self (2 : R)) • L.nPlus
+  rw [L.transverseBoostMap_eq_transvection a hS, L.transverseBoostMap_eq_transvection b hS,
+    L.transverseBoostMap_eq_transvection (a + b) hS, ← Module.End.mul_eq_comp,
+    ← LinearEquiv.coe_toLinearMap_mul, ← QuadraticMap.transvection_add]
 
 /-- For a symmetric form, the transverse boost by `-a` undoes the transverse boost by `a`. -/
 @[simp]
@@ -325,23 +355,36 @@ theorem transverseBoostMap_neg_transverseBoostMap (hS : B.IsSymm) (v : V) :
     L.transverseBoostMap (-a) (L.transverseBoostMap a v) = v := by
   simpa using L.transverseBoostMap_transverseBoostMap_neg (-a) hS v
 
-/-- For a symmetric form, a transverse boost is an isometry. -/
+/-- For a symmetric form, a transverse boost is an isometry
+(`QuadraticMap.transvection_mem_orthogonalGroup`). -/
 theorem isOrthogonal_transverseBoostMap (hS : B.IsSymm) :
-    B.IsOrthogonal (L.transverseBoostMap a) := by
-  have ha := (L.mem_transverse_iff_bilinForm_right_eq_zero hS.isRefl).1 a.2
-  have hm := (L.mem_transverse_iff.1 a.2).2
-  rw [minus_apply] at hm
-  intro v w
-  simp only [transverseBoostMap_apply, map_add, map_sub, map_smul, LinearMap.add_apply,
-    LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, ha.1, hm, minus_nPlus_eq_zero,
-    L.bilinForm_nPlus_right_eq_minus hS.isRefl, ← minus_apply, hS.eq v a]
-  linear_combination (-(B a a * L.minus v * L.minus w)) * invOf_two_add_invOf_two (R := R)
+    B.IsOrthogonal (L.transverseBoostMap a) := fun v w => by
+  rw [L.transverseBoostMap_eq_transvection a hS, LinearEquiv.coe_coe]
+  exact (polar_invOf_two_smul_toQuadraticMap hS _ _).symm.trans
+    ((TauCeti.QuadraticMap.polar_apply_of_mem_orthogonalGroup
+      (QuadraticMap.transvection_mem_orthogonalGroup _ _) v w).trans
+      (polar_invOf_two_smul_toQuadraticMap hS v w))
 
 @[simp]
-theorem map_transverseBoostMap (hS : B.IsSymm) :
-    L.map (L.transverseBoostMap a) (L.isOrthogonal_transverseBoostMap a hS) =
-      L.transverseBoost hS.isRefl a := by
-  ext <;> simp [hS.isRefl]
+theorem map_transverseBoostMap (hB : B.IsRefl) (hg : B.IsOrthogonal (L.transverseBoostMap a)) :
+    L.map (L.transverseBoostMap a) hg = L.transverseBoost hB a := by
+  ext <;> simp [hB]
+
+/-- **An isometry fixing `n₊` is a transverse boost after a pair stabilizer.** For a symmetric
+form and an isometry `h` with `h n₊ = n₊`, undoing the transverse boost by the transverse part
+`a` of `h n₋` leaves an isometry fixing both `n₊` and `n₋`. -/
+theorem isPairStabilizer_transverseBoostMap_neg_comp (hS : B.IsSymm) {h : V →ₗ[R] V}
+    (hh : B.IsOrthogonal h) (hp : h L.nPlus = L.nPlus) :
+    B.IsPairStabilizer L.nPlus L.nMinus
+      (L.transverseBoostMap (-L.isProj_transverseProj.codRestrict (h L.nMinus)) ∘ₗ h) := by
+  set a := L.isProj_transverseProj.codRestrict (h L.nMinus)
+  have hm : h L.nMinus = L.transverseBoostMap a L.nMinus := by
+    have := (L.eq_transverseBoost_iff hS.isRefl a (L' := L.map h hh)).2
+      ⟨by rw [nPlus_map, hp], by rw [nMinus_map, LinearMap.IsProj.codRestrict_apply]⟩
+    simpa [hS.isRefl] using congrArg nMinus this
+  refine ⟨(L.isOrthogonal_transverseBoostMap _ hS).comp hh, ?_, ?_⟩
+  · rw [LinearMap.comp_apply, hp, L.transverseBoostMap_nPlus _ hS.isRefl]
+  · rw [LinearMap.comp_apply, hm, L.transverseBoostMap_neg_transverseBoostMap a hS]
 
 /-- **The residual invariance group.** For a symmetric form, the isometries `g` that preserve the
 line of `n₊`, `g n₊ = c n₊` for a unit `c`, are exactly the composites of a rescaling along the
@@ -354,31 +397,18 @@ theorem isOrthogonal_and_exists_apply_nPlus_eq_smul_iff (hS : B.IsSymm) (g : V �
         g = L.rescaleMap c ∘ₗ L.transverseBoostMap a ∘ₗ r := by
   have hD := L.isOrthogonal_rescaleMap hS.isRefl
   refine ⟨fun ⟨hg, c, hc⟩ => ?_, fun ⟨c, a, r, hr, h⟩ => ?_⟩
-  · -- `h = D_{c⁻¹} g` fixes `n₊`, so it maps `L` to the transverse boost of `L` by `a`.
+  · -- `h = D_{c⁻¹} g` is an isometry fixing `n₊`, so it is a transverse boost after a stabilizer.
     set h := L.rescaleMap c⁻¹ ∘ₗ g with hh_def
-    have hh : B.IsOrthogonal h := by
-      rw [hh_def, LinearMap.coe_comp]
-      exact (hD _).comp hg
+    have hh : B.IsOrthogonal h := (hD _).comp hg
     have hhp : h L.nPlus = L.nPlus := by
       simp [hh_def, hc, smul_smul]
-    set a := L.isProj_transverseProj.codRestrict (h L.nMinus)
-    have hhm : h L.nMinus = L.transverseBoostMap a L.nMinus := by
-      have := (L.eq_transverseBoost_iff hS.isRefl a (L' := L.map h hh)).2
-        ⟨by rw [nPlus_map, hhp], by rw [nMinus_map, LinearMap.IsProj.codRestrict_apply]⟩
-      rw [L.transverseBoostMap_nMinus a hS.isRefl, ← L.nMinus_transverseBoost hS.isRefl a, ← this,
-        nMinus_map]
-    refine ⟨c, a, L.transverseBoostMap (-a) ∘ₗ h, ⟨?_, ?_, ?_⟩, ?_⟩
-    · rw [LinearMap.coe_comp]
-      exact (L.isOrthogonal_transverseBoostMap _ hS).comp hh
-    · rw [LinearMap.comp_apply, hhp, L.transverseBoostMap_nPlus _ hS.isRefl]
-    · rw [LinearMap.comp_apply, hhm, L.transverseBoostMap_neg_transverseBoostMap a hS]
-    · ext v
-      simp [hh_def, L.transverseBoostMap_transverseBoostMap_neg a hS]
+    refine ⟨c, L.isProj_transverseProj.codRestrict (h L.nMinus), _,
+      L.isPairStabilizer_transverseBoostMap_neg_comp hS hh hhp, ?_⟩
+    ext v
+    simp [hh_def, L.transverseBoostMap_transverseBoostMap_neg _ hS]
   · subst h
-    refine ⟨?_, c, ?_⟩
-    · rw [LinearMap.coe_comp, LinearMap.coe_comp]
-      exact (hD c).comp ((L.isOrthogonal_transverseBoostMap a hS).comp hr.isOrthogonal)
-    · simp [hr.fixes_left, hS.isRefl]
+    exact ⟨(hD c).comp ((L.isOrthogonal_transverseBoostMap a hS).comp hr.isOrthogonal), c,
+      by simp [hr.fixes_left, hS.isRefl]⟩
 
 end ResidualGroup
 
