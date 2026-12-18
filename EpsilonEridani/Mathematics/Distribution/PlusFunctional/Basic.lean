@@ -355,23 +355,6 @@ theorem plusFunctional_pow_eq_sum_one_sub_pow_succ {K : ℝ → ℝ} (n : ℕ)
     simp only [sub_self, zero_pow (Nat.succ_ne_zero _), mul_zero, sub_zero]
     ring
 
-/-- The pairing with `(1 - z)^(j + 1)` is the integral of `(1 - z)^j`, since the test
-function vanishes at the subtraction point. -/
-@[simp]
-theorem plusOneMinus_one_sub_pow_succ (j : ℕ) :
-    plusOneMinus (fun z => (1 - z) ^ (j + 1)) = 1 / (j + 1 : ℝ) := by
-  rw [plusOneMinus_def, plusFunctional_def]
-  calc
-    (∫ z in (0 : ℝ)..1, (1 - z)⁻¹ * ((1 - z) ^ (j + 1) - (1 - 1) ^ (j + 1))) =
-        ∫ z in (0 : ℝ)..1, (1 - z) ^ j := by
-      refine intervalIntegral.integral_congr_ae ?_
-      filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
-      simp only [sub_self, zero_pow (Nat.succ_ne_zero _), sub_zero, pow_succ]
-      field_simp [sub_ne_zero.mpr hz.symm]
-    _ = _ := by
-      rw [integral_comp_sub_left (fun t : ℝ => t ^ j) 1]
-      simp [integral_pow]
-
 /-- **The moments of `[1 / (1 - z)]₊` are harmonic numbers**:
 `⟨[1 / (1 - z)]₊, z ^ n⟩ = ∫₀¹ (z ^ n - 1) / (1 - z) dz = -H_n`. In the Mellin indexing
 `M[f](N) = ∫₀¹ z ^ (N - 1) f z dz` this reads `M[[1 / (1 - z)]₊](N) = -S₁(N - 1)`. -/

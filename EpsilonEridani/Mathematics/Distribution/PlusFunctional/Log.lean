@@ -145,6 +145,13 @@ theorem plusLogOneMinus_one_sub_pow_succ (k j : ℕ) :
     ((logOneMinus_integrand_one_sub_pow_succ_ae k j).mono fun _ hz _ => hz),
     integral_one_sub_pow_mul_log_one_sub_pow]
 
+/-- At logarithmic order zero, the pairing with `(1 - z)^(j + 1)` is `1 / (j + 1)`. -/
+@[simp]
+theorem plusOneMinus_one_sub_pow_succ (j : ℕ) :
+    plusOneMinus (fun z => (1 - z) ^ (j + 1)) = 1 / (j + 1 : ℝ) := by
+  simpa only [plusLogOneMinus_zero, pow_zero, Nat.factorial_zero, Nat.cast_one, one_mul,
+    zero_add, pow_one] using plusLogOneMinus_one_sub_pow_succ 0 j
+
 /-- The `n`-th monomial moment of the logarithmic plus distribution, obtained by expanding
 `z^n = (1 - (1 - z))^n`. The constant term cancels under the plus prescription. -/
 @[simp]
