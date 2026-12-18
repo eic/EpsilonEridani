@@ -32,6 +32,11 @@ We also integrate over the regulated photon energy, with a positive mass and sof
 and prove that subtracting the logarithm leaves a finite limit with an inverse-square error
 in the ratio of cutoff to photon mass.
 
+For elastic lepton–hadron scattering, `eikonalCurrent_sumElim` splits the current into the two
+charged-line currents. Squaring this sum gives two self terms and an interference term. The
+integral evaluated here supplies either self term of the real Yennie–Frautschi–Suura exponent,
+with the momenta and charge of the corresponding line as input.
+
 ## References
 
 * D. R. Yennie, S. C. Frautschi and H. Suura, *The infrared divergence phenomena and high-energy
