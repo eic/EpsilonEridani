@@ -624,6 +624,10 @@ theorem rescaleMap_comp_rescaleMap (c d : Rˣ) :
     L.rescaleMap c ∘ₗ L.rescaleMap d = L.rescaleMap (c * d) :=
   LinearMap.ext (L.rescaleMap_rescaleMap c d)
 
+/-- A rescaling along the light-cone axis is bijective, with inverse the rescaling by `c⁻¹`. -/
+theorem bijective_rescaleMap (c : Rˣ) : Function.Bijective (L.rescaleMap c) :=
+  Function.bijective_iff_has_inverse.2 ⟨L.rescaleMap c⁻¹, fun v => by simp, fun v => by simp⟩
+
 /-- For a reflexive form, a rescaling along the light-cone axis is an isometry. -/
 theorem isOrthogonal_rescaleMap (hB : B.IsRefl) (c : Rˣ) : B.IsOrthogonal (L.rescaleMap c) := by
   intro v w

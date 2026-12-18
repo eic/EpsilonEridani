@@ -39,10 +39,12 @@ here are the counterparts, for an arbitrary form and with the roles of `n₊` an
 The residual invariance group itself is stated for the transformations. For a symmetric form,
 the rescaling along the axis (`LightConeBasis.rescaleMap`) and the transverse boost
 (`LightConeBasis.transverseBoostMap`) are isometries of `B` taking `L` to `L.rescale c` and to
-`L.transverseBoost hB a`. An isometry `g` maps `n₊` to a unit multiple `c n₊` of itself iff it is a
-rescaling along the axis after a transverse boost after an isometry fixing `n₊` and `n₋`
-(`LinearMap.BilinForm.IsPairStabilizer`). That last factor maps the transverse subspace to itself,
-so it acts as an isometry of the transverse plane: a rotation or a reflection in Minkowski space.
+`L.transverseBoost hB a`; both are bijective. A bijective isometry `g` maps `n₊` to a unit multiple
+`c n₊` of itself iff it is a rescaling along the axis after a transverse boost after a bijective
+isometry fixing `n₊` and `n₋` (`LinearMap.BilinForm.IsPairStabilizer`). That last factor maps the
+transverse subspace to itself, so it acts as an isometry of the transverse plane: a rotation or a
+reflection in Minkowski space. The same factorisation holds for isometric endomorphisms, which
+need not be invertible for a degenerate form.
 
 In the boosted frame the minus component `v⁻ = n₊ · v` of a vector is unchanged, its plus component
 becomes `v⁺ + a · v - ½ (a · a) v⁻`, and its transverse part becomes
@@ -90,11 +92,13 @@ frame.
   `LightConeBasis/Basic.lean`.
 * `LightConeBasis.isPairStabilizer_transverseBoostMap_neg_comp`: an isometry fixing `n₊` is a
   transverse boost after an isometry fixing `n₊` and `n₋`.
-* `LightConeBasis.isOrthogonal_and_exists_apply_nPlus_eq_smul_iff`: **the residual invariance
-  group**. For a symmetric form the isometries mapping `n₊` to a unit multiple of itself are
-  exactly the composites `rescaleMap c ∘ transverseBoostMap a ∘ r`, where `r` is an isometry fixing
-  `n₊` and `n₋`, an isometry of the transverse plane
-  (`apply_mem_transverse_of_isPairStabilizer`).
+* `LightConeBasis.isOrthogonal_and_bijective_and_exists_apply_nPlus_eq_smul_iff`: **the residual
+  invariance group**. For a symmetric form the bijective isometries mapping `n₊` to a unit multiple
+  of itself are exactly the composites `rescaleMap c ∘ transverseBoostMap a ∘ r`, where `r` is a
+  bijective isometry fixing `n₊` and `n₋`, an isometry of the transverse plane
+  (`apply_mem_transverse_of_isPairStabilizer`). `isOrthogonal_and_exists_apply_nPlus_eq_smul_iff`
+  is the same classification for isometric endomorphisms, which need not be invertible for a
+  degenerate form.
 * `LightConeBasis.transverseProj_relativeTransverse_swap_transverseBoost`: the transverse part
   relative to a vector with non-vanishing minus component, taken with respect to the minus
   components, is invariant under a transverse boost. Its proof follows that of
@@ -254,12 +258,14 @@ end CommRing
 
 /-! ### The residual invariance group
 
-The transformations preserving the line of `n₊` are the isometries `g` of `B` with `g n₊ = c n₊`
-for a unit `c`. Each is a rescaling along the light-cone axis (`rescaleMap`, a boost along the
-axis for `c > 0`) after a transverse boost (`transverseBoostMap`) after an isometry fixing both
-`n₊` and `n₋` (`IsPairStabilizer`). The last maps the transverse subspace to itself
-(`apply_mem_transverse_of_isPairStabilizer`), so it acts as an isometry of the transverse plane, a
-rotation or a reflection in Minkowski space. -/
+The transformations preserving the line of `n₊` are the bijective isometries `g` of `B` with
+`g n₊ = c n₊` for a unit `c`. Each is a rescaling along the light-cone axis (`rescaleMap`, a boost
+along the axis for `c > 0`) after a transverse boost (`transverseBoostMap`) after a bijective
+isometry fixing both `n₊` and `n₋` (`IsPairStabilizer`). The last maps the transverse subspace to
+itself (`apply_mem_transverse_of_isPairStabilizer`), so it acts as an isometry of the transverse
+plane, a rotation or a reflection in Minkowski space. The rescaling and the transverse boost are
+bijective, so the same factorisation of an isometric endomorphism, which need not be invertible
+for a degenerate form, has a bijective last factor iff the endomorphism is bijective. -/
 
 section ResidualGroup
 
@@ -355,6 +361,14 @@ theorem transverseBoostMap_neg_transverseBoostMap (hS : B.IsSymm) (v : V) :
     L.transverseBoostMap (-a) (L.transverseBoostMap a v) = v := by
   simpa using L.transverseBoostMap_transverseBoostMap_neg (-a) hS v
 
+/-- For a symmetric form, a transverse boost is bijective, with inverse the transverse boost by
+`-a`. -/
+theorem bijective_transverseBoostMap (hS : B.IsSymm) :
+    Function.Bijective (L.transverseBoostMap a) :=
+  Function.bijective_iff_has_inverse.2 ⟨L.transverseBoostMap (-a),
+    L.transverseBoostMap_neg_transverseBoostMap a hS,
+    L.transverseBoostMap_transverseBoostMap_neg a hS⟩
+
 /-- For a symmetric form, a transverse boost is an isometry
 (`QuadraticMap.transvection_mem_orthogonalGroup`). -/
 theorem isOrthogonal_transverseBoostMap (hS : B.IsSymm) :
@@ -386,11 +400,13 @@ theorem isPairStabilizer_transverseBoostMap_neg_comp (hS : B.IsSymm) {h : V →�
   · rw [LinearMap.comp_apply, hp, L.transverseBoostMap_nPlus _ hS.isRefl]
   · rw [LinearMap.comp_apply, hm, L.transverseBoostMap_neg_transverseBoostMap a hS]
 
-/-- **The residual invariance group.** For a symmetric form, the isometries `g` that preserve the
-line of `n₊`, `g n₊ = c n₊` for a unit `c`, are exactly the composites of a rescaling along the
-light-cone axis (a boost for `c > 0`), a transverse boost and an isometry `r` fixing `n₊` and
-`n₋`. The last acts as an isometry of the transverse plane
-(`apply_mem_transverse_of_isPairStabilizer`), a rotation or a reflection in Minkowski space. -/
+/-- **Isometries preserving the line of `n₊`.** For a symmetric form, the isometries `g` with
+`g n₊ = c n₊` for a unit `c` are exactly the composites of a rescaling along the light-cone axis
+(a boost for `c > 0`), a transverse boost and an isometry `r` fixing `n₊` and `n₋`. The last acts
+as an isometry of the transverse plane (`apply_mem_transverse_of_isPairStabilizer`), a rotation or
+a reflection in Minkowski space. Here `g` and `r` are endomorphisms, which need not be invertible
+for a degenerate form, so they form a monoid; the group of invertible ones is classified by
+`isOrthogonal_and_bijective_and_exists_apply_nPlus_eq_smul_iff`. -/
 theorem isOrthogonal_and_exists_apply_nPlus_eq_smul_iff (hS : B.IsSymm) (g : V →ₗ[R] V) :
     (B.IsOrthogonal g ∧ ∃ c : Rˣ, g L.nPlus = (c : R) • L.nPlus) ↔
       ∃ (c : Rˣ) (a : L.transverse) (r : V →ₗ[R] V), B.IsPairStabilizer L.nPlus L.nMinus r ∧
@@ -409,6 +425,32 @@ theorem isOrthogonal_and_exists_apply_nPlus_eq_smul_iff (hS : B.IsSymm) (g : V �
   · subst h
     exact ⟨(hD c).comp ((L.isOrthogonal_transverseBoostMap a hS).comp hr.isOrthogonal), c,
       by simp [hr.fixes_left, hS.isRefl]⟩
+
+/-- **The residual invariance group.** For a symmetric form, the bijective isometries `g` that
+preserve the line of `n₊`, `g n₊ = c n₊` for a unit `c`, are exactly the composites of a rescaling
+along the light-cone axis (a boost for `c > 0`), a transverse boost and a bijective isometry `r`
+fixing `n₊` and `n₋`. The last acts as an isometry of the transverse plane
+(`apply_mem_transverse_of_isPairStabilizer`), a rotation or a reflection in Minkowski space. The
+rescaling and the transverse boost are bijective (`bijective_rescaleMap`,
+`bijective_transverseBoostMap`), so `g` is bijective iff `r` is. -/
+theorem isOrthogonal_and_bijective_and_exists_apply_nPlus_eq_smul_iff (hS : B.IsSymm)
+    (g : V →ₗ[R] V) :
+    (B.IsOrthogonal g ∧ Function.Bijective g ∧ ∃ c : Rˣ, g L.nPlus = (c : R) • L.nPlus) ↔
+      ∃ (c : Rˣ) (a : L.transverse) (r : V →ₗ[R] V), B.IsPairStabilizer L.nPlus L.nMinus r ∧
+        Function.Bijective r ∧ g = L.rescaleMap c ∘ₗ L.transverseBoostMap a ∘ₗ r := by
+  have hb (c : Rˣ) (a : L.transverse) (r : V →ₗ[R] V) :
+      Function.Bijective (L.rescaleMap c ∘ₗ L.transverseBoostMap a ∘ₗ r) ↔
+        Function.Bijective r := by
+    rw [LinearMap.coe_comp, LinearMap.coe_comp, (L.bijective_rescaleMap c).of_comp_iff',
+      (L.bijective_transverseBoostMap a hS).of_comp_iff']
+  constructor
+  · rintro ⟨hg, hgb, hc⟩
+    obtain ⟨c, a, r, hr, rfl⟩ := (L.isOrthogonal_and_exists_apply_nPlus_eq_smul_iff hS g).1 ⟨hg, hc⟩
+    exact ⟨c, a, r, hr, (hb c a r).1 hgb, rfl⟩
+  · rintro ⟨c, a, r, hr, hrb, rfl⟩
+    obtain ⟨hg, hc⟩ :=
+      (L.isOrthogonal_and_exists_apply_nPlus_eq_smul_iff hS _).2 ⟨c, a, r, hr, rfl⟩
+    exact ⟨hg, (hb c a r).2 hrb, hc⟩
 
 end ResidualGroup
 
