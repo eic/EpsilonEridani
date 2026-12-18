@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
 # The unintegrated off-forward quark correlator
@@ -126,6 +127,14 @@ theorem quarkLinkBilocal_smul_spin (c : ℂ) (n : Lorentz.Vector) (Λ : ℝ) (a 
       c * quarkLinkBilocal W ρ ψ A f L n Λ a b v u :=
   GPD.quarkBilocalOfLink_smul_spin ρ ψ A f c _ a b v u
 
+/-- Acting by the same spin endomorphism on both fields transforms the insertion by congruence,
+along every link path. -/
+theorem quarkLinkBilocal_endLift (S : Module.End ℂ Dirac) (n : Lorentz.Vector) (Λ : ℝ)
+    (a b : Lorentz.Vector) (v u : H) :
+    quarkLinkBilocal W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L n Λ a b v u =
+      quarkLinkBilocal W ρ ψ (chiralAdjoint S * (A * S)) f L n Λ a b v u :=
+  GPD.quarkBilocalOfLink_endLift ρ ψ A f S _ a b v u
+
 /-- Along the straight link path the bilocal is the straight-link bilocal. -/
 @[simp]
 theorem quarkLinkBilocal_straight (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
@@ -185,6 +194,13 @@ theorem quarkLightFrontProfile_smul_spin (c : ℂ) (z : ℝ × Transverse) :
       c * quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
   simp [quarkLightFrontProfile_def]
 
+/-- Acting by the same spin endomorphism on both fields transforms the insertion of the profile by
+congruence. -/
+theorem quarkLightFrontProfile_endLift (S : Module.End ℂ Dirac) (z : ℝ × Transverse) :
+    quarkLightFrontProfile W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L Λ v u z =
+      quarkLightFrontProfile W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u z :=
+  quarkLinkBilocal_endLift W ρ ψ A f L S _ Λ _ _ v.val u.val
+
 /-- Taking the spin adjoint and exchanging the hadrons conjugates and reflects the profile. -/
 theorem quarkLightFrontProfile_swap (z : ℝ × Transverse) :
     quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v z =
@@ -232,6 +248,11 @@ theorem quarkLightFrontProfile_mk_zero {M : ℝ} (hp : ⟪p, p⟫ₘ = M ^ 2) (h
 
 /-! ### The correlator -/
 
+/-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is invariant under the reflection
+`z ↦ -z`, which exchanges the two field points. -/
+instance : (volume : Measure (ℝ × Transverse)).IsNegInvariant :=
+  Measure.IsAddHaarMeasure.isNegInvariant_of_regular ((volume : Measure ℝ).prod volume)
+
 /-- Rescaling the spin insertion preserves integrability of the profile. -/
 theorem integrable_quarkLightFrontProfile_smul_spin
     (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) (c : ℂ) :
@@ -244,8 +265,8 @@ theorem integrable_quarkLightFrontProfile_smul_spin
 theorem integrable_quarkLightFrontProfile_swap
     (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) :
     Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) := by
-  have hNeg := ((Measure.measurePreserving_neg (volume : Measure ℝ)).prod
-    (Measure.measurePreserving_neg (volume : Measure Transverse))).integrable_comp_of_integrable h
+  have hNeg := (Measure.measurePreserving_neg
+    (volume : Measure (ℝ × Transverse))).integrable_comp_of_integrable h
   convert Complex.conjCLE.toContinuousLinearMap.integrable_comp hNeg using 1
   funext z
   exact quarkLightFrontProfile_swap W ρ ψ A f L Λ v u z
@@ -300,10 +321,10 @@ theorem quarkCorrelator_ofMomenta (k : Lorentz.Vector) (hT : transversePart (p +
       quarkCorrelator W ρ ψ A f L Λ v u h (plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p')))
         (transversePart k) := by
   rw [Kinematics.kT_ofMomenta, relativeTransverse_of_transversePart_eq_zero _
-    (by rw [transversePart_smul, hT, _root_.smul_zero]), Kinematics.x_ofMomenta,
-    plusComponent_smul, plusComponent_add, div_mul_eq_div_div _ (2⁻¹ : ℝ), div_inv_eq_mul]
+    (by rw [transversePart_smul, hT, _root_.smul_zero]), Kinematics.x_ofMomenta]
   congr 1
-  ring
+  simp only [plusComponent_smul, plusComponent_add]
+  field_simp
 
 /-- Rescaling the spin insertion rescales the correlator. -/
 @[simp]
@@ -321,19 +342,14 @@ theorem quarkCorrelator_swap (x : ℝ) (kT : Transverse) :
     quarkCorrelator W ρ ψ (chiralAdjoint A) f L Λ u v
         (integrable_quarkLightFrontProfile_swap W ρ ψ A f L Λ v u h) x kT =
       conj (quarkCorrelator W ρ ψ A f L Λ v u h x kT) := by
-  rw [quarkCorrelator_def, quarkCorrelator_def, add_comm p' p, map_mul, ← integral_conj]
+  rw [quarkCorrelator_def, quarkCorrelator_def, add_comm p' p, map_mul]
   simp_rw [quarkLightFrontProfile_swap]
-  have hneg (g : ℝ × Transverse → ℂ) : ∫ z, g (-z) = ∫ z, g z :=
-    ((Measure.measurePreserving_neg (volume : Measure ℝ)).prod
-      (Measure.measurePreserving_neg (volume : Measure Transverse))).integral_comp'
-      (f := MeasurableEquiv.neg (ℝ × Transverse)) g
-  conv_rhs => rw [← hneg]
   congr 1
   · simp [map_ofNat (starRingEnd ℂ) 16]
-  · refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-    simp only [map_mul, ← Complex.exp_conj, Complex.conj_ofReal,
-      Complex.conj_I, Prod.fst_neg, Prod.snd_neg, inner_neg_right]
-    congr 2
+  · refine integral_mul_conj_neg fun z => ?_
+    simp only [map_mul, ← Complex.exp_conj, Complex.conj_ofReal, Complex.conj_I, Prod.fst_neg,
+      Prod.snd_neg, inner_neg_right]
+    congr 1
     push_cast
     ring
 
@@ -413,13 +429,16 @@ theorem quarkCorrelatorMatrix_vectorSpinInsertion_swap (w : Lorentz.Vector)
     (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
     (h : ∀ i j,
       Integrable (quarkLightFrontProfile W ρ ψ (vectorSpinInsertion w) f L Λ (v i) (u j)))
-    (hs : ∀ j i,
-      Integrable (quarkLightFrontProfile W ρ ψ (vectorSpinInsertion w) f L Λ (u j) (v i)))
     (x : ℝ) (kT : Transverse) :
-    quarkCorrelatorMatrix W ρ ψ (vectorSpinInsertion w) f L Λ u v hs x kT =
+    quarkCorrelatorMatrix W ρ ψ (vectorSpinInsertion w) f L Λ u v
+        (fun j i => by
+          simpa only [chiralAdjoint_vectorSpinInsertion] using
+            integrable_quarkLightFrontProfile_swap W ρ ψ _ f L Λ _ _ (h i j)) x kT =
       (quarkCorrelatorMatrix W ρ ψ (vectorSpinInsertion w) f L Λ v u h x kT)ᴴ := by
   ext j i
-  simpa using quarkCorrelator_swap W ρ ψ (vectorSpinInsertion w) f L Λ (v i) (u j) (h i j) x kT
+  simpa only [quarkCorrelatorMatrix_apply, Matrix.conjTranspose_apply, Complex.star_def,
+    chiralAdjoint_vectorSpinInsertion] using
+    quarkCorrelator_swap W ρ ψ (vectorSpinInsertion w) f L Λ (v i) (u j) (h i j) x kT
 
 /-- Simultaneous gauge transformation of the link and of the quark fields preserves the helicity
 matrix. -/
