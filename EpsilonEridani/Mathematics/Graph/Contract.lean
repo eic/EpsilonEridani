@@ -126,7 +126,8 @@ theorem contractLift_unique {δ : Sort*} (f : α → δ)
     {g : Quot (G.restrict F).Reachable → δ} (hg : g ∘ G.contractVertex F = f) :
     g = G.contractLift F f hf := by
   funext q
-  obtain ⟨x, rfl⟩ := (show Function.Surjective (G.contractVertex F) from Quot.mk_surjective) q
+  have hs : Function.Surjective (G.contractVertex F) := Quot.mk_surjective
+  obtain ⟨x, rfl⟩ := hs q
   rw [contractLift_contractVertex]
   exact congrFun hg x
 
@@ -137,14 +138,18 @@ theorem reachable_contract_iff :
   refine ⟨fun h => ?_, fun h => h.contract F⟩
   -- Map each contracted vertex to its original connected class in the ambient quotient.
   let f : Quot (G.restrict F).Reachable → Quot G.Reachable :=
-    Quot.map id (fun _ _ h => h.mono restrict_le)
+    Quot.factor _ _ (fun _ _ h => h.mono restrict_le)
+  have hf (a : α) : f (G.contractVertex F a) = Quot.mk G.Reachable a := by
+    simpa only [f, contractVertex, Function.comp_apply] using
+      congrFun (Quot.factor_mk_eq _ _ (fun _ _ h => h.mono restrict_le)) a
   have heq : f (G.contractVertex F x) = f (G.contractVertex F y) := h.elim fun p =>
     p.eq_of_forall_isLink f (by
       intro e u v he
       obtain ⟨_, a, b, hab, rfl, rfl⟩ := contract_isLink_iff.mp he
+      rw [hf, hf]
       exact Quot.sound hab.reachable)
   have hxy : Quot.mk G.Reachable x = Quot.mk G.Reachable y := by
-    simpa only [f, contractVertex, Quot.map, Quot.lift_mk, id_eq] using heq
+    simpa only [hf] using heq
   rcases eqvGen_reachable_iff.mp (Quot.eqvGen_exact hxy) with rfl | hr
   · exact Reachable.refl (contractVertex_mem_vertexSet_iff.mp h.left_mem)
   · exact hr
