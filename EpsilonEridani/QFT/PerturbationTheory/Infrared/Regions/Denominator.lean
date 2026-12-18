@@ -31,8 +31,8 @@ being no smaller than the eikonal term. The last failure is why the Glauber regi
 treated separately from the soft one.
 
 The transverse cross term `p_T · k_T` is bounded through the Cauchy–Schwarz inequality on the
-transverse subspace, so the statements are made for a symmetric form that is negative
-semidefinite there, as the Minkowski product is.
+transverse subspace (`HasScalingLE.isBigO_bilinForm_transverseProj`), so the statements are made
+for a symmetric form that is negative semidefinite there, as the Minkowski product is.
 
 ## Main definitions
 
@@ -41,7 +41,6 @@ semidefinite there, as the Minkowski product is.
 
 ## Main results
 
-* `HasScalingLE.isBigO_bilinForm_transverseProj`: `p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`.
 * `HasScalingLE.isBigO_bilinForm_add_self_sub_bilinForm_self_sub_two_mul_plus_mul_minus`: **the
   mixed-denominator lemma**, `(p + k)² - p² - 2 p⁺ k⁻ = O(Q ^ 2 lam ^ eikonalRemainderExp t s)`.
 * `bilinForm_add_self_sub_bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO` and its
@@ -246,32 +245,6 @@ section IsSymm
 
 variable (hB : B.IsSymm) (htr : ∀ w ∈ L.transverse, B w w ≤ 0)
 include hB htr
-
-/-- The transverse parts of momenta bounded by the scalings `t` and `s` have scalar product
-`p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`, by the Cauchy–Schwarz inequality
-`(p_T · k_T)² ≤ (p_T · p_T) (k_T · k_T)` on the negative semidefinite transverse subspace. -/
-theorem HasScalingLE.isBigO_bilinForm_transverseProj (hp : HasScalingLE L t Q p)
-    (hk : HasScalingLE L s Q k) :
-    (fun lam => B (L.transverseProj (p lam)) (L.transverseProj (k lam))) =O[𝓝[>] 0]
-      fun lam => Q ^ 2 * lam ^ (t.transverse + s.transverse) := by
-  refine IsBigO.of_pow two_ne_zero ?_
-  simp only [Pi.pow_def]
-  have hcs : (fun lam => B (L.transverseProj (p lam)) (L.transverseProj (k lam)) ^ 2) =O[𝓝[>] 0]
-      fun lam => B (L.transverseProj (p lam)) (L.transverseProj (p lam)) *
-        B (L.transverseProj (k lam)) (L.transverseProj (k lam)) :=
-    isBigO_of_le _ fun lam => by
-      rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact (L.sq_bilinForm_le_mul_of_mem_transverse hB htr
-        (L.isProj_transverseProj.map_mem _) (L.isProj_transverseProj.map_mem _)).trans
-        (Real.le_norm_self _)
-  refine (hcs.trans (hp.transverse.mul hk.transverse)).congr' .rfl ?_
-  filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
-  have hpow : lam ^ (2 * t.transverse) * lam ^ (2 * s.transverse) =
-      (lam ^ (t.transverse + s.transverse)) ^ 2 := by
-    rw [← Real.rpow_add hlam, ← Real.rpow_mul_natCast hlam.le]
-    ring_nf
-  rw [mul_pow, ← hpow]
-  ring
 
 /-- **The mixed-denominator lemma.** For a momentum `p` bounded by the scaling `t` and a
 momentum `k` bounded by the scaling `s`, the mixed denominator minus the virtuality of `p`,
