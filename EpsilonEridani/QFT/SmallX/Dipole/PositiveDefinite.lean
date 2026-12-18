@@ -87,6 +87,7 @@ def integratedDipoleAmplitude (μ : Measure Ω) (U : Ω → WilsonConfiguration 
   ∫ ω, 1 - dipoleS (U ω) x y ∂μ
 
 /-- The integrated amplitude as an integral of the configuration-level amplitude. -/
+@[simp]
 lemma integratedDipoleAmplitude_def (μ : Measure Ω) (U : Ω → WilsonConfiguration Nc)
     (x y : EuclideanSpace ℝ (Fin 2)) :
     integratedDipoleAmplitude μ U x y = ∫ ω, 1 - dipoleS (U ω) x y ∂μ :=
