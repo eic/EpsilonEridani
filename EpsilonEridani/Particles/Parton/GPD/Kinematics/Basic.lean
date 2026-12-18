@@ -33,8 +33,8 @@ The Minkowski pairings among these vectors are stated once, with the arguments i
 `minkowskiProduct_delta_deltaOrthN_eq`); the other order follows from
 `Lorentz.Vector.minkowskiProduct_symm`. Since `simp` cannot reorient a pairing, these one-sided
 pairings are rewrite lemmas, not `@[simp]`. The exceptions are the squares, such as
-`⟪P, P⟫ₘ = M² - t / 4`, and `P · Δ = 0`, which is stated in both orders because both are used;
-these are `@[simp]`.
+`⟪P, P⟫ₘ = M² - t / 4`, and the two pairings `P · Δ = 0` and `n̂ · P = 1`, which are stated
+in both orders. These are `@[simp]`.
 
 The main results are:
 
@@ -49,6 +49,10 @@ The main results are:
 * `OffForwardKinematics.range_skewness_tMom`: in at least two spatial dimensions the set of
   attainable pairs `(ξ, t)` is exactly `physicalRegion M = {(ξ, t) | |ξ| < 1 ∧ t ≤ t₀(ξ)}`; in
   particular `t₀(ξ)` is attained (`isGreatest_tZero`), and the region is non-empty.
+
+`OffForwardKinematics.normalizedLightConeDirection` gives the direction with `P · n̂ = 1`
+used to parametrize light-cone separations. Exchanging the hadrons via
+`OffForwardKinematics.swap` negates the skewness and preserves `t` and `n̂`.
 
 The bound `t ≤ t₀(ξ)` is why `|t|` cannot be taken to zero at non-zero skewness, and hence why
 the impact-parameter interpretation of a generalized parton distribution is clean only at
@@ -210,6 +214,68 @@ lemma n_ne_zero : K.n ≠ 0 := by
   intro hn
   have h := K.minkowskiProduct_n_p_pos
   simp [hn] at h
+
+/-- The light-like direction rescaled to satisfy `n̂ · P = 1`. Null separation along this
+direction is parametrized by its pairing with the average momentum. -/
+def normalizedLightConeDirection : Vector d :=
+  ⟪K.n, K.avgMomentum⟫ₘ⁻¹ • K.n
+
+lemma normalizedLightConeDirection_def :
+    K.normalizedLightConeDirection = ⟪K.n, K.avgMomentum⟫ₘ⁻¹ • K.n := (rfl)
+
+@[simp]
+lemma minkowskiProduct_normalizedLightConeDirection_self :
+    ⟪K.normalizedLightConeDirection, K.normalizedLightConeDirection⟫ₘ = 0 := by
+  simp [normalizedLightConeDirection_def]
+
+@[simp]
+lemma minkowskiProduct_normalizedLightConeDirection_avgMomentum :
+    ⟪K.normalizedLightConeDirection, K.avgMomentum⟫ₘ = 1 := by
+  rw [normalizedLightConeDirection_def, map_smul, _root_.smul_apply, smul_eq_mul,
+    inv_mul_cancel₀ K.minkowskiProduct_n_avgMomentum_pos.ne']
+
+@[simp]
+lemma minkowskiProduct_avgMomentum_normalizedLightConeDirection :
+    ⟪K.avgMomentum, K.normalizedLightConeDirection⟫ₘ = 1 :=
+  (minkowskiProduct_symm _ _).trans K.minkowskiProduct_normalizedLightConeDirection_avgMomentum
+
+/-- Rescaling the light-like direction at fixed average momentum gives the same
+normalized direction. -/
+lemma normalizedLightConeDirection_eq_of_n_eq_smul_of_avgMomentum_eq
+    {K' : OffForwardKinematics d M} {c : ℝ}
+    (hn : K'.n = c • K.n) (hP : K'.avgMomentum = K.avgMomentum) :
+    K'.normalizedLightConeDirection = K.normalizedLightConeDirection := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    exact K'.n_ne_zero (by simpa using hn)
+  rw [normalizedLightConeDirection_def, normalizedLightConeDirection_def, hn, hP]
+  simp only [map_smul, _root_.smul_apply, smul_eq_mul, smul_smul]
+  congr 1
+  field_simp [hc, K.minkowskiProduct_n_avgMomentum_pos.ne']
+
+/-- Exchange the initial and final hadrons while keeping the light-like direction fixed. -/
+def swap : OffForwardKinematics d M where
+  toOnShellPair := K.toOnShellPair.swap
+  n := K.n
+  minkowskiProduct_n_self := K.minkowskiProduct_n_self
+  minkowskiProduct_n_p_pos := by simpa using K.minkowskiProduct_n_pPrime_pos
+  minkowskiProduct_n_pPrime_pos := by simpa using K.minkowskiProduct_n_p_pos
+
+@[simp] lemma toOnShellPair_swap : K.swap.toOnShellPair = K.toOnShellPair.swap := (rfl)
+@[simp] lemma n_swap : K.swap.n = K.n := (rfl)
+
+@[simp]
+lemma swap_swap : K.swap.swap = K := by
+  ext <;> simp
+
+@[simp]
+lemma skewness_swap : K.swap.skewness = -K.skewness := by
+  simp [skewness_def, neg_div]
+
+@[simp]
+lemma normalizedLightConeDirection_swap :
+    K.swap.normalizedLightConeDirection = K.normalizedLightConeDirection := by
+  simp [normalizedLightConeDirection_def]
 
 /-- The skewness in terms of the two plus-momenta, `ξ = (p⁺ - p'⁺) / (p⁺ + p'⁺)`. -/
 lemma skewness_eq_div :

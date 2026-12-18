@@ -35,6 +35,7 @@ and under a Lorentz transformation `Λ` of the pair, `P`, `Δ` and `t` transform
 (`tMom_eq_of_smul`). The transfer vanishes exactly in the forward direction `p = p'`
 (`delta_eq_zero_iff`), where the average momentum is the momentum itself
 (`avgMomentum_eq_p_of_p_eq_pPrime`).
+Exchanging the momenta (`swap`) preserves `P` and `t` and negates `Δ`.
 
 ## References
 
@@ -85,6 +86,30 @@ lemma delta_def : K.delta = K.pPrime - K.p := (rfl)
 def tMom : ℝ := ⟪K.delta, K.delta⟫ₘ
 
 lemma tMom_def : K.tMom = ⟪K.delta, K.delta⟫ₘ := (rfl)
+
+/-- Exchange the incoming and outgoing momenta. -/
+def swap : OnShellPair d M where
+  p := K.pPrime
+  pPrime := K.p
+  minkowskiProduct_p_self := K.minkowskiProduct_pPrime_self
+  minkowskiProduct_pPrime_self := K.minkowskiProduct_p_self
+
+@[simp] lemma p_swap : K.swap.p = K.pPrime := (rfl)
+@[simp] lemma pPrime_swap : K.swap.pPrime = K.p := (rfl)
+@[simp] lemma swap_swap : K.swap.swap = K := by ext <;> simp
+
+@[simp]
+lemma avgMomentum_swap : K.swap.avgMomentum = K.avgMomentum := by
+  simp [avgMomentum_def, add_comm]
+
+@[simp]
+lemma delta_swap : K.swap.delta = -K.delta := by
+  simp [delta_def, neg_sub]
+
+@[simp]
+lemma tMom_swap : K.swap.tMom = K.tMom := by
+  rw [tMom_def, tMom_def, delta_swap, ← neg_one_smul ℝ K.delta, minkowskiProduct_smul_self]
+  norm_num
 
 /-- The momentum transfer vanishes exactly in the forward direction `p = p'`. -/
 @[simp]

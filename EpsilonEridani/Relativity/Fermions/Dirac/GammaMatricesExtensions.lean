@@ -6,6 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import Physlib.Relativity.Fermions.Dirac.GammaMatrices
+public import EpsilonEridani.Relativity.Fermions.Dirac.BasicExtensions
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 
 /-!
 # Extensions of Clifford multiplication on Dirac spinors
@@ -20,6 +22,9 @@ Three consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_ant
   (`gammaMatrix_mul_self_eq_zero_of_minkowskiProduct_self_eq_zero`);
 * the Dirac operator factorises the Klein–Gordon operator, `(/v + m)(/v - m) = v · v - m²`
   (`gammaMatrix_add_smul_one_mul_gammaMatrix_sub_smul_one`).
+
+For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-linear map
+`v ↦ γ⁰ /v`, whose matrix in the chiral basis is Hermitian.
 -/
 
 public section
@@ -48,3 +53,49 @@ theorem gammaMatrix_add_smul_one_mul_gammaMatrix_sub_smul_one (v : Lorentz.Vecto
   module
 
 end Fermion.Dirac
+
+namespace EpsilonEridani
+
+open Fermion Fermion.Dirac Matrix
+
+/-- The spin endomorphism `γ⁰ γ·v` used in the vector bilinear. -/
+noncomputable def vectorSpinInsertion : Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=
+  (LinearMap.mulLeft ℝ (gamma (Sum.inl 0))).comp gammaMatrix
+
+theorem vectorSpinInsertion_apply (v : Lorentz.Vector) :
+    vectorSpinInsertion v = gamma (Sum.inl 0) * gammaMatrix v := (rfl)
+
+/-- A real rescaling of the vector rescales its spin insertion by the corresponding complex
+scalar. -/
+theorem vectorSpinInsertion_smul (c : ℝ) (v : Lorentz.Vector) :
+    vectorSpinInsertion (c • v) = (c : ℂ) • vectorSpinInsertion v := by
+  rw [map_smul, Complex.coe_smul]
+
+/-- The chiral matrix of the time gamma interchanges the left and right Weyl components. -/
+theorem gamma_inl_zero_toMatrix :
+    LinearMap.toMatrix chiralBasis chiralBasis (gamma (Sum.inl 0)) =
+      (fromBlocks (0 : Matrix (Fin 2) (Fin 2) ℂ) 1 1 (0 : Matrix (Fin 2) (Fin 2) ℂ)).submatrix
+        finSumFinEquiv.symm finSumFinEquiv.symm := by
+  have ht : gammaMatrix (Lorentz.Vector.basis (Sum.inl 0)) = gamma (Sum.inl 0) := by
+    simp [gammaMatrix_basis]
+  rw [← ht, gammaMatrix_toMatrix]
+  simp [Lorentz.Vector.basis_apply, PauliMatrix.pauliMatrix_inl_zero_eq_one]
+
+/-- The chiral matrix of `γ⁰ γ·v` is Hermitian for every real Lorentz vector `v`. -/
+theorem isHermitian_vectorSpinInsertion (v : Lorentz.Vector) :
+    (LinearMap.toMatrix chiralBasis chiralBasis (vectorSpinInsertion v)).IsHermitian := by
+  rw [vectorSpinInsertion_apply, LinearMap.toMatrix_mul, gamma_inl_zero_toMatrix,
+    gammaMatrix_toMatrix, submatrix_mul_equiv, fromBlocks_multiply]
+  simp only [zero_mul, one_mul, zero_add, add_zero]
+  apply IsHermitian.submatrix
+  simp [IsHermitian, fromBlocks_conjTranspose, conjTranspose_sum, conjTranspose_smul,
+    PauliMatrix.pauliMatrix_selfAdjoint]
+
+/-- The vector insertion is fixed by the chiral adjoint. -/
+@[simp]
+theorem chiralAdjoint_vectorSpinInsertion (v : Lorentz.Vector) :
+    chiralAdjoint (vectorSpinInsertion v) = vectorSpinInsertion v := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  rw [Module.End.toMatrix_chiralAdjoint, (isHermitian_vectorSpinInsertion v).eq]
+
+end EpsilonEridani
