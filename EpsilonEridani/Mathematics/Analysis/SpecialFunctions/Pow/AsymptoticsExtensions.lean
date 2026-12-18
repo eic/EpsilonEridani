@@ -28,7 +28,8 @@ parameter is weakened to a lower power or shown to be subleading.
   with both powers multiplied by a constant `c`.
 * `Asymptotics.isBigO_rpow_rpow_nhdsGT_zero_iff` and
   `Asymptotics.isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff`: conversely, `x ^ b = O(x ^ a)`
-  only if `a ≤ b`, so the exponent of a power-law bound is determined by the bound.
+  only if `a ≤ b`, and likewise `c * x ^ b = O(d * x ^ a)` for nonzero constants `c` and `d`, so
+  the exponent of a power-law bound is determined by the bound.
 
 This file also compares the gauge functions `x ^ n |log x| ^ m` (`n m : ℕ`) as `x → 0⁺`, in
 which the remainder of an expansion in a small positive parameter is measured when its terms carry
@@ -95,10 +96,12 @@ theorem isBigO_rpow_rpow_nhdsGT_zero_iff {a b : ℝ} :
   filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
   exact (Real.rpow_pos_of_pos hx b).ne'
 
-/-- For a nonzero constant `c`, `c * x ^ b = O(c * x ^ a)` as `x → 0⁺` exactly when `a ≤ b`. -/
-theorem isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff {c : ℝ} (hc : c ≠ 0) {a b : ℝ} :
-    (fun x : ℝ => c * x ^ b) =O[𝓝[>] 0] (fun x => c * x ^ a) ↔ a ≤ b := by
-  rw [isBigO_const_mul_left_iff hc, isBigO_const_mul_right_iff hc,
+/-- For nonzero constants `c` and `d`, `c * x ^ b = O(d * x ^ a)` as `x → 0⁺` exactly when
+`a ≤ b`: the constants do not affect the comparison. -/
+theorem isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff {c d : ℝ} (hc : c ≠ 0) (hd : d ≠ 0)
+    {a b : ℝ} :
+    (fun x : ℝ => c * x ^ b) =O[𝓝[>] 0] (fun x => d * x ^ a) ↔ a ≤ b := by
+  rw [isBigO_const_mul_left_iff hc, isBigO_const_mul_right_iff hd,
     isBigO_rpow_rpow_nhdsGT_zero_iff]
 
 /-! ### The gauge functions `x ^ n |log x| ^ m` near `0⁺` -/

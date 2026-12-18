@@ -62,15 +62,16 @@ the exponent is only an upper bound.
 * `bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber`: the defining
   property of the Glauber set, `k² = k_T · k_T (1 + o(1))`; it needs no lower bound on the
   longitudinal components, which may vanish identically.
-* `HasScalingLE.le_of_hasScaling`, `HasScaling.hasScalingLE_iff`: a momentum of scaling `s` is
-  bounded by the scaling `t` exactly when `t ≤ s`; hence `HasScaling.unique`, distinct scalings
-  are disjoint: no family of momenta has two.
+* `HasScalingLE.le_of_hasScaling`, `HasScaling.hasScalingLE_iff`: for `Q ≠ 0`, a momentum of
+  scaling `s` is bounded by the scaling `t` exactly when `t ≤ s`; hence `HasScaling.unique`, for
+  `Q ≠ 0` distinct scalings are disjoint: no family of momenta has two.
 * `HasScalingLE.isBigO_bilinForm_transverseProj`: the transverse scalar product of momenta bounded
   by `t` and `s` is `p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`, by the Cauchy–Schwarz inequality.
 * `HasScalingLE.add`, `HasScalingLE.sub`, `HasScalingLE.sum`: the sum of momenta bounded by `s`
   and `t` is bounded by the componentwise minimum `s ⊓ t`.
-* `HasScaling.inf'_erase_le_of_sum_eq_zero`: when momenta sum to zero, as at a vertex of a graph,
-  the scaling of each is at least the componentwise minimum of the scalings of the others.
+* `HasScaling.inf'_erase_le_of_sum_eq_zero`: for `Q ≠ 0`, when momenta sum to zero, as at a
+  vertex of a graph, and there is at least one other momentum (the erased set is nonempty), the
+  scaling of each is at least the componentwise minimum of the scalings of the others.
 
 ## References
 
@@ -237,6 +238,8 @@ is bounded (`HasScalingLE.add`). -/
 instance : LE Scaling :=
   ⟨fun s t => s.plus ≤ t.plus ∧ s.minus ≤ t.minus ∧ s.transverse ≤ t.transverse⟩
 
+/-- The strict order derived from the componentwise order: `s < t` when `s ≤ t` and not `t ≤ s`,
+that is, every exponent of `s` is at most that of `t` and at least one is strictly smaller. -/
 instance : LT Scaling := ⟨fun s t => s ≤ t ∧ ¬t ≤ s⟩
 
 /-- The componentwise minimum of two scalings. -/
@@ -248,6 +251,7 @@ instance : Max Scaling :=
   ⟨fun s t => ⟨max s.plus t.plus, max s.minus t.minus, max s.transverse t.transverse⟩⟩
 
 /-- `s ≤ t` when each exponent of `s` is at most the corresponding exponent of `t`. -/
+@[simp, grind =]
 theorem le_def {s t : Scaling} :
     s ≤ t ↔ s.plus ≤ t.plus ∧ s.minus ≤ t.minus ∧ s.transverse ≤ t.transverse :=
   .rfl
@@ -328,11 +332,12 @@ the scaling `t`, then `t ≤ s`, provided `Q ≠ 0`: each component of order `la
 theorem HasScalingLE.le_of_hasScaling (h' : HasScalingLE L t Q k) (h : HasScaling L s Q k)
     (hQ : Q ≠ 0) : t ≤ s := by
   refine ⟨?_, ?_, ?_⟩
-  · exact (isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff hQ).1
+  · exact (isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff hQ hQ).1
       (h.plus.symm.isBigO.trans h'.plus)
-  · exact (isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff hQ).1
+  · exact (isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff hQ hQ).1
       (h.minus.symm.isBigO.trans h'.minus)
-  · have := (isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff (pow_ne_zero 2 hQ)).1
+  · have := (isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff
+      (pow_ne_zero 2 hQ) (pow_ne_zero 2 hQ)).1
       (h.transverse.symm.isBigO.trans h'.transverse)
     linarith
 
@@ -521,7 +526,7 @@ theorem HasScalingLE.isBigO_bilinForm_transverseProj (hp : HasScalingLE L t Q p)
 
 /-- **The addition law.** If `k` is bounded by the scaling `s` and `p` by the scaling `t`, then
 `k + p` is bounded by the componentwise minimum `s ⊓ t`: each light-cone component of the sum is
-no smaller than the larger of the two. -/
+no larger, in asymptotic magnitude, than the larger of the two. -/
 theorem HasScalingLE.add (hk : HasScalingLE L s Q k) (hp : HasScalingLE L t Q p) :
     HasScalingLE L (s ⊓ t) Q (k + p) := by
   have hk' := hk.of_le (inf_le_left (b := t))
