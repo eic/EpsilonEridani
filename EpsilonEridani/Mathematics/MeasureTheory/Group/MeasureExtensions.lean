@@ -18,6 +18,9 @@ The product of two measures invariant under inversion (negation) is invariant un
 * `MeasureTheory.Measure.prod.instIsInvInvariant`, `MeasureTheory.Measure.prod.instIsNegInvariant`:
   the product of inversion-invariant (negation-invariant) s-finite measures is
   inversion-invariant (negation-invariant).
+* `MeasureTheory.Measure.prod.instIsInvInvariantVolume`,
+  `MeasureTheory.Measure.prod.instIsNegInvariantVolume`: the same for the product measure `volume`
+  on a product of measure spaces.
 -/
 
 public section
@@ -32,5 +35,15 @@ variable {G H : Type*} [MeasurableSpace G] [MeasurableSpace H] [Inv G] [Inv H] [
 instance prod.instIsInvInvariant [μ.IsInvInvariant] [ν.IsInvInvariant] :
     (μ.prod ν).IsInvInvariant :=
   ⟨((measurePreserving_inv μ).prod (measurePreserving_inv ν)).map_eq⟩
+
+/-- The product measure `volume` on a product of measure spaces with inversion-invariant s-finite
+`volume`s is inversion-invariant. -/
+@[to_additive /-- The product measure `volume` on a product of measure spaces with
+negation-invariant s-finite `volume`s is negation-invariant. -/]
+instance prod.instIsInvInvariantVolume {G H : Type*} [MeasureSpace G] [MeasureSpace H] [Inv G]
+    [Inv H] [MeasurableInv G] [MeasurableInv H] [SFinite (volume : Measure G)]
+    [SFinite (volume : Measure H)] [(volume : Measure G).IsInvInvariant]
+    [(volume : Measure H).IsInvInvariant] : (volume : Measure (G × H)).IsInvInvariant :=
+  prod.instIsInvInvariant _ _
 
 end MeasureTheory.Measure

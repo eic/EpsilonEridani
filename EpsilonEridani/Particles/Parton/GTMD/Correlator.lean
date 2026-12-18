@@ -258,11 +258,12 @@ theorem quarkLightFrontProfile_mk_zero {M : ℝ} (hp : ⟪p, p⟫ₘ = M ^ 2) (h
 /-! ### The correlator -/
 
 /-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is invariant under `z ↦ -z`, as the
-product of negation-invariant measures (`MeasureTheory.Measure.prod.instIsNegInvariant`). The
-instance is local and spelled out because instance search exhausts its budget on this product
-before it reaches the general instance. -/
-local instance : (volume : Measure (ℝ × Transverse)).IsNegInvariant :=
-  Measure.prod.instIsNegInvariant _ _
+product of negation-invariant measures (`MeasureTheory.Measure.prod.instIsNegInvariantVolume`).
+The instance is spelled out for this product because the term instance search builds for it
+exceeds the synthesis size limit, so the general instance is not found automatically. -/
+instance instIsNegInvariantVolumeProdTransverse :
+    (volume : Measure (ℝ × Transverse)).IsNegInvariant :=
+  Measure.prod.instIsNegInvariantVolume
 
 /-- Rescaling the spin insertion preserves integrability of the profile. -/
 theorem integrable_quarkLightFrontProfile_smul_spin
@@ -456,8 +457,8 @@ theorem regularQuarkCorrelatorMatrix_swap_ofMomenta (hT : transversePart (p + p'
   ext j i
   rw [Kinematics.reverse_ofMomenta, regularQuarkCorrelatorMatrix_apply,
     Matrix.conjTranspose_apply, regularQuarkCorrelatorMatrix_apply,
-    regularQuarkCorrelator_ofMomenta _ _ _ _ _ _ _ _ _ _ k (by rwa [add_comm]),
-    regularQuarkCorrelator_ofMomenta _ _ _ _ _ _ _ _ _ _ k hT, add_comm p' p]
+    regularQuarkCorrelator_ofMomenta (k := k) (hT := by rwa [add_comm]),
+    regularQuarkCorrelator_ofMomenta (k := k) (hT := hT), add_comm p' p]
   exact regularQuarkCorrelator_swap W ρ ψ A f L Λ (v i) (u j) (h i j) _ _
 
 /-- **Hermiticity for a self-adjoint spin insertion**: when the insertion is its own adjoint,
