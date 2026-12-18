@@ -26,7 +26,7 @@ The leading-twist part is a projection on the sixteen-dimensional space of Dirac
 its image, the space of leading-twist structures, is the space of `Γ` with `γ⁺ Γ = Γ γ⁺ = 0`
 (`leadingTwistPart_eq_self_iff`). It is four-dimensional
 (`finrank_range_leadingTwistPart_eq_four`, from the general block count
-`LinearMap.finrank_range_mulLeftRight_of_isIdempotentElem`): a leading-twist structure is a map
+`LinearMap.finrank_range_mulLeftRight`): a leading-twist structure is a map
 from the two good components to the two bad ones. The three leading-twist projections of parton
 physics,
 
@@ -63,7 +63,8 @@ by a transverse vector, and `γ⁻` have no leading-twist part.
 * `leadingTwistPart_gammaMatrix_nMinus`, `leadingTwistPart_gammaMatrix_nMinus_mul_gamma5`,
   `leadingTwistPart_I_smul_sigmaMatrix_mul_gamma5`: `γ⁺`, `γ⁺γ⁵` and `iσ^{t+}γ⁵` for `t⁺ = 0`
   (in particular transverse `t`) are leading-twist structures, using `iσ^{t+} = γ⁺ /t`
-  (`LightConeBasis.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero`).
+  (`LightConeBasis.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero`);
+  `leadingTwistPart_sigmaMatrix_mul_gamma5` is the `simp`-normal form of the last one.
 * `linearIndependent_leadingTwistProjections`,
   `span_leadingTwistProjections_eq_range_leadingTwistPart`: `γ⁺`, `γ⁺γ⁵` and `iσ^{j+}γ⁵` for
   the two directions of a transverse basis form a basis of the leading-twist structures. The
@@ -222,13 +223,24 @@ theorem leadingTwistPart_I_smul_sigmaMatrix_mul_gamma5 {t : Lorentz.Vector}
         rw [← neg_neg (gammaMatrix t * gammaMatrix L.nMinus), ← h]; noncomm_ring
     _ = 0 := by rw [gammaMatrix_nMinus_mul_self_eq_zero, zero_mul, zero_mul]
 
+/-- The transversity structure `σ^{t+} γ⁵` is a leading-twist structure for every `t` with
+`t⁺ = 0`: the scalar `i` of `iσ^{t+}γ⁵` cancels from
+`leadingTwistPart_I_smul_sigmaMatrix_mul_gamma5`. This is the `simp`-normal form of that
+theorem, the form `simp` reaches after `map_smul` and `smul_mul_assoc` pull the scalar `i`
+through the projection. -/
+@[simp]
+theorem leadingTwistPart_sigmaMatrix_mul_gamma5 {t : Lorentz.Vector} (ht : L.plus t = 0) :
+    leadingTwistPart L (sigmaMatrix t L.nMinus * gamma5) = sigmaMatrix t L.nMinus * gamma5 := by
+  have h := leadingTwistPart_I_smul_sigmaMatrix_mul_gamma5 L ht
+  rw [Algebra.smul_mul_assoc, map_smul] at h
+  exact ((isUnit_iff_ne_zero.2 Complex.I_ne_zero).smul_left_cancel).1 h
+
 /-! ### The dimension count -/
 
 /-- **The leading-twist structures form a four-dimensional space**: a leading-twist structure is
 a map from the two good components to the two bad ones, extended by zero on the bad components. -/
 theorem finrank_range_leadingTwistPart_eq_four : finrank ℂ (range (leadingTwistPart L)) = 4 := by
-  rw [leadingTwistPart, finrank_range_mulLeftRight_of_isIdempotentElem
-    L.isIdempotentElem_goodProjector L.isIdempotentElem_badProjector,
+  rw [leadingTwistPart, finrank_range_mulLeftRight,
     finrank_range_goodProjector_eq_two, finrank_range_badProjector_eq_two]
 
 /-! ### Exhaustion -/
