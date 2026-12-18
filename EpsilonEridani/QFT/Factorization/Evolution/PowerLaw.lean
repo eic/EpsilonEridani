@@ -31,9 +31,11 @@ two normalisations and derived here, not quoted:
   `exp (T γ) = (α_s(τ) / α_s(τ₀)) ^ (-2 γ / β₀)`.
 
 The hypothesis on the coupling is that `a₄ = α_s / (4π)` solves the one-loop equation
-(`IsOneLoopRGSolution`) on the closed scale interval between `τ₀` and `τ`; a solution cannot
-reach its Landau pole or change sign there, so the coupling ratio is positive and its complex
-power is the principal one.
+(`IsOneLoopRGSolution`) on the closed scale interval between `τ₀` and `τ`; the statements that
+form the coupling ratio assume in addition that `a₄(τ₀) ≠ 0`, which excludes the identically
+zero solution, the only one vanishing on the interval. A solution nonzero at `τ₀` cannot reach
+its Landau pole or change sign there, so the coupling ratio is positive and its complex power
+is the principal one.
 
 ## Main statements
 
@@ -113,24 +115,24 @@ theorem integratedCouplingLogScale_eq_two_div_mul_log_of_isOneLoopRGSolution (h�
   simp
 
 /-- **The integrated one-loop coupling as a logarithm of the coupling ratio.** If `a / (4π)`
-solves the one-loop renormalisation-group equation between `τ₀` and `τ`, with `β₀ ≠ 0`, then
+solves the one-loop renormalisation-group equation between `τ₀` and `τ`, with `β₀ ≠ 0` and
+`a(τ₀) ≠ 0` (excluding the identically zero solution, whose coupling ratio is undefined), then
 `∫_{τ₀}^{τ} a / (2π) = -(2/β₀) log (a(τ) / a(τ₀))`. -/
 theorem integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution
-    (hβ : β₀ ≠ 0) (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) :
+    (hβ : β₀ ≠ 0) (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π))
+    (h₀ : a τ₀ ≠ 0) :
     integratedCouplingLogScale a τ₀ τ = -(2 / β₀) * Real.log (a τ / a τ₀) := by
   rw [integratedCouplingLogScale_eq_two_div_mul_log_of_isOneLoopRGSolution hβ ha]
-  rcases eq_or_ne (a τ₀) 0 with h₀ | h₀
-  · simp [h₀]
-  · have hD := ha.one_add_mul_sub_ne_zero isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
-    have h := ha.eqOn_oneLoopA4LogScale isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
-    simp only [oneLoopA4LogScale_def] at h hD
-    -- `a(τ) / a(τ₀)` is the inverse of the one-loop denominator
-    have hr : a τ / a τ₀ = (1 + β₀ * (a τ₀ / (4 * π)) * (τ - τ₀))⁻¹ := by
-      rw [div_eq_iff (by positivity)] at h
-      rw [h]
-      field_simp
-    rw [hr, Real.log_inv]
-    ring
+  have hD := ha.one_add_mul_sub_ne_zero isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
+  have h := ha.eqOn_oneLoopA4LogScale isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
+  simp only [oneLoopA4LogScale_def] at h hD
+  -- `a(τ) / a(τ₀)` is the inverse of the one-loop denominator
+  have hr : a τ / a τ₀ = (1 + β₀ * (a τ₀ / (4 * π)) * (τ - τ₀))⁻¹ := by
+    rw [div_eq_iff (by positivity)] at h
+    rw [h]
+    field_simp
+  rw [hr, Real.log_inv]
+  ring
 
 /-- Between two scales at which `a / (4π)` solves the one-loop renormalisation-group equation,
 the coupling does not change sign, so the ratio `a(τ) / a(τ₀)` is positive. -/
@@ -151,7 +153,7 @@ theorem exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution (hβ : β₀ �
     Complex.exp (integratedCouplingLogScale a τ₀ τ * w) =
       ((a τ / a τ₀ : ℝ) : ℂ) ^ (-(2 / β₀) * w) := by
   have hpos := div_pos_of_isOneLoopRGSolution ha h₀
-  rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha,
+  rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀,
     Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.2 hpos.ne'),
     ← Complex.ofReal_log hpos.le]
   push_cast
@@ -228,7 +230,7 @@ theorem momentEvolution_eq_of_gamma_eq_gammaS_of_discr_eq_zero_of_isOneLoopRGSol
           (gammaS c N - Matrix.scalar (Fin 2) (gammaPlus c N))) := by
   rw [momentEvolution_eq_of_gamma_eq_gammaS_of_discr_eq_zero c hS h,
     exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution hβ ha h₀,
-    integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha]
+    integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀]
 
 end Evolution
 end Factorization
