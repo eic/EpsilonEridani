@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Field.Coulomb
 public import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Fourier
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
-import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 
 /-!
@@ -20,9 +19,13 @@ argument is `k b/(γ |β|)` for angular frequency `k`, transverse distance `b` a
 speed `β`. This is the transverse field entering the equivalent-photon spectrum, with the exact
 speed retained.
 
+The convention is `∫ f(t) exp(-ikt) dt`, the unnormalized Mathlib Fourier transform at
+`k/(2π)`. For these real even pulses this is `√(2π)` times Jackson's normalized transform
+with the opposite phase sign.
+
 ## References
 
-* J. D. Jackson, *Classical Electrodynamics*, 3rd ed., §15.1.
+* J. D. Jackson, *Classical Electrodynamics*, 3rd ed., §§13.3 and 15.4, and Problem 13.3.
 -/
 
 public section
@@ -38,7 +41,9 @@ open EpsilonEridani.Electromagnetism
 
 /-- The time Fourier transform of each transverse electric field component at a lab position
 `s` with `s 0 = 0`, for a charge moving with nonzero signed speed `β`. The angular frequency `k` is
-positive and the distance `‖s‖` to the trajectory is nonzero. -/
+positive and the distance `‖s‖` to the trajectory is nonzero. The convention is the unnormalized
+`∫ f(t) exp(-ikt) dt` (Mathlib's `𝓕` at `k/(2π)`), equal to `√(2π)` times Jackson's transform
+for this even pulse. -/
 theorem fourier_boostedCoulombTransverseElectricField_at_plane (q : ℝ) {β : ℝ}
     (hβ : |β| < 1) (hβ₀ : β ≠ 0) (s : Space 3) (hs : s 0 = 0) (hb : 0 < ‖s‖)
     {k : ℝ} (hk : 0 < k) (i : Fin 3) :
@@ -47,35 +52,35 @@ theorem fourier_boostedCoulombTransverseElectricField_at_plane (q : ℝ) {β : �
       ((2 * q * γ β * s i * k / ((γ β * |β|) ^ 2 * ‖s‖) *
         besselK 1 (‖s‖ * k / (γ β * |β|)) : ℝ) : ℂ) := by
   have hc : 0 < γ β * |β| := mul_pos (γ_pos hβ) (abs_pos.2 hβ₀)
-  let f : ℝ → ℂ := fun t ↦ (↑((‖s‖ ^ 2 + t ^ 2) ^ (-(3 / 2) : ℝ)) : ℂ)
   have hvec : WithLp.toLp 2 ![0, s 1, s 2] = WithLp.toLp 2 s.val := by
     ext j
     fin_cases j <;> simp [hs]
   have hfun : (fun t : ℝ ↦ (↑(boostedCoulombTransverseElectricField q hβ
       ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s)) i) : ℂ)) =
-      (↑(q * γ β * s i) : ℂ) • (fun t : ℝ ↦ f ((γ β * |β|) • t)) := by
+      (↑(q * γ β * s i) : ℂ) •
+        (fun t : ℝ ↦ (↑((‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ (-(3 / 2) : ℝ)) : ℂ)) := by
     funext t
     rw [boostedCoulombTransverseElectricField_at_plane q hβ ⟨t⟩ s hs, hvec]
-    simp only [PiLp.smul_apply, smul_eq_mul, Pi.smul_apply, f]
+    simp only [PiLp.smul_apply, smul_eq_mul, Pi.smul_apply]
     have hr : 0 < ‖s‖ ^ 2 + (γ β * |β| * t) ^ 2 := by positivity
     have hp : (‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ (-(3 / 2) : ℝ) =
         (Real.sqrt (‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ 3)⁻¹ := by
-      rw [Real.rpow_neg hr.le, Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast hr.le]
-      norm_num
+      rw [Real.rpow_neg hr.le, Real.sqrt_eq_rpow]
+      norm_num [← Real.rpow_mul_natCast hr.le]
     have hsq : (γ β * β * t) ^ 2 = (γ β * |β| * t) ^ 2 := by simp [mul_pow, sq_abs]
     rw [hsq, hp]
     push_cast
     ring
-  rw [hfun, Real.fourier_const_smul, Pi.smul_apply, TauCeti.fourier_comp_smul]
-  simp only [Module.finrank_self, pow_one, abs_of_pos hc, smul_eq_mul]
-  have hfreq : (γ β * |β|)⁻¹ * (k / (2 * π)) = (k / (γ β * |β|)) / (2 * π) := by ring
-  rw [hfreq, fourier_rpow_neg_three_halves hb (div_pos hk hc)]
-  simp only [Complex.real_smul]
+  rw [hfun, Real.fourier_const_smul, Pi.smul_apply,
+    fourier_sq_add_sq_rpow_neg_three_halves hb hc hk]
+  simp only [smul_eq_mul]
   push_cast
   field_simp
 
 /-- The squared spectral magnitude of the transverse electric pulse, summed over all spatial
-components. This is the field factor in the frequency-differential energy flux. -/
+components. The transform is `∫ f(t) exp(-ikt) dt` (Mathlib's `𝓕` at `k/(2π)`), equal to
+`√(2π)` times Jackson's normalized transform for this even pulse. This squared magnitude is
+the field factor for the frequency-differential energy flux with the unnormalized convention. -/
 theorem sum_norm_fourier_boostedCoulombTransverseElectricField_at_plane_sq (q : ℝ) {β : ℝ}
     (hβ : |β| < 1) (hβ₀ : β ≠ 0) (s : Space 3) (hs : s 0 = 0) (hb : 0 < ‖s‖)
     {k : ℝ} (hk : 0 < k) :
