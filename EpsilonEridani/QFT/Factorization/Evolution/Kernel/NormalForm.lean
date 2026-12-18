@@ -337,13 +337,9 @@ private theorem ae_regular_sub_add_plusCoeff_sub_mul_eq_zero {P Q : KernelForm}
   have hg0 : ∀ z, z ∉ Ioo (0 : ℝ) 1 → g z = 0 := fun z hz =>
     image_eq_zero_of_notMem_tsupport fun h => hz (hgs h)
   have hg1 : g 1 = 0 := hg0 1 fun h => h.2.false
-  -- A regular part locally integrable on `(0, 1]` is integrable against `g` on `[0, 1]`.
   have hreg : ∀ {r : ℝ → ℝ}, LocallyIntegrableOn r (Ioc 0 1) →
       IntervalIntegrable (fun z => r z * g z) volume 0 1 := fun hr => by
-    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-    refine (ψ.integrable_smul hr.indicator_Ioc_Ioi).integrableOn.congr_fun (fun z hz => ?_)
-      measurableSet_Ioc
-    simp [indicator_of_mem hz, hψ, mul_comm]
+    simpa only [hψ] using hr.intervalIntegrable_mul_testFunction ψ
   have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * g z) volume 0 1 := by
     simpa only [hg1, sub_zero] using hg.intervalIntegrable_plusOneMinus_integrand hgc (by simp)
   have hint : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
