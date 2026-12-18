@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 
 /-!
 # Admissible dipole amplitudes and the unitarity bound
@@ -49,6 +50,10 @@ an admissible one. The bound holds pointwise in the two endpoints, hence at ever
 parameter; it says nothing about the growth of the total cross section, so no Froissart-type
 bound follows from it.
 
+The Kolmogorov construction of `TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov` also
+identifies the dipole amplitude with half the squared distance between the canonical feature
+vectors of its S-matrix at colour-transparent endpoints.
+
 Two admissible amplitudes are exhibited:
 
 * the black disc `SmallX.blackDisc`, `N x y = 1` for `x ≠ y`, whose S-matrix is the identity
@@ -73,6 +78,8 @@ dipole amplitude and its unitarity bound.
   positive-semidefinite S-matrix give `N x y ∈ [0, 2]`, for a kernel on an arbitrary index type.
 - `SmallX.apply_comm_of_isHermitian_dipoleSMatrix`: a Hermitian S-matrix `1 - N` forces the
   kernel `N` to be symmetric, for a kernel on an arbitrary index type.
+- `SmallX.norm_kolmogorovFeature_sub_sq_dipoleSMatrix`: twice the amplitude is the squared
+  distance between the canonical Kolmogorov features of its S-matrix at transparent endpoints.
 - `SmallX.IsAdmissible.apply_comm`: an admissible amplitude is symmetric in its endpoints.
 - `SmallX.IsAdmissible.mem_Icc`: the unitarity bound `N x y ∈ [0, 1]`, whose lower half is
   derived and whose upper half is the `le_one` field of admissibility, with
@@ -130,6 +137,15 @@ theorem apply_comm_of_isHermitian_dipoleSMatrix {α : Type*} {N : α → α → 
   have h := hS.apply x y
   simp only [dipoleSMatrix_apply, star_trivial] at h
   linarith
+
+/-- A dipole amplitude with positive-semidefinite S-matrix and colour transparency at two
+endpoints is half the squared distance between their canonical Kolmogorov feature vectors. -/
+theorem norm_kolmogorovFeature_sub_sq_dipoleSMatrix {α : Type*} (N : α → α → ℝ)
+    (hS : (dipoleSMatrix N).PosSemidef) {x y : α} (hx : N x x = 0) (hy : N y y = 0) :
+    ‖hS.kolmogorovFeature x - hS.kolmogorovFeature y‖ ^ 2 = 2 * N x y := by
+  rw [hS.norm_kolmogorovFeature_sub_sq]
+  simp [dipoleSMatrix_apply, hx, hy]
+  ring
 
 /-- A dipole amplitude `N x y` at fixed rapidity, for a quark at `x` and an antiquark at `y`, is
 *admissible* when it is colour transparent, its S-matrix `1 - N` is a positive-semidefinite
