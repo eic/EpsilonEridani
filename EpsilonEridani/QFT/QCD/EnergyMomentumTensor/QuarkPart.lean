@@ -333,6 +333,11 @@ def diracOpApply (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (Dψ : n → m
 lemma diracOpApply_def (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (Dψ : n → m → ℂ) :
     diracOpApply g γ Dψ = I • ∑ μ, ∑ ν, (g⁻¹ μ ν : ℂ) • γ ν *ᵥ Dψ μ := (rfl)
 
+/-- The Dirac operator is `i γ^μ D_μ ψ` with the raised gamma matrices `gammaUp`. -/
+lemma diracOpApply_eq_smul_sum_gammaUp (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ)
+    (Dψ : n → m → ℂ) : diracOpApply g γ Dψ = I • ∑ μ, gammaUp g γ μ *ᵥ Dψ μ := by
+  rw [diracOpApply_def, sum_gammaUp_mulVec]
+
 /-- The trace `(1/2) g^{μν} ψ‾ γ_ν i D↔_μ ψ` of the kinetic tensor is `Re (ψ‾ i γ^μ D_μ ψ)`. -/
 theorem trace_quarkKinetic (hγ : ∀ μ, (β * γ μ).IsHermitian) (g : Matrix n n ℝ)
     (ψ : m → ℂ) (Dψ : n → m → ℂ) :
@@ -422,9 +427,9 @@ theorem hasLineDerivAt_quarkPart_apply [Finite n] {E : Type*} [AddCommGroup E] [
 omit [Fintype n] [DecidableEq n] in
 /-- Infinitesimal gauge invariance of the kinetic tensor: its variation along the infinitesimal
 transformation `ψ ↦ A ψ`, `D_ν ψ ↦ A D_ν ψ` vanishes when `A` is anti-self-adjoint for the
-bilinears `ψ‾ γ_μ χ`, `Aᴴ β γ_μ = - β γ_μ A`. The adjoint action of the gauge potential `A_ρ` in a
-colour representation, anti-Hermitian and commuting with `β` and the gamma matrices, is such an
-`A`. -/
+bilinears `ψ‾ γ_μ χ`, `Aᴴ β γ_μ = - β γ_μ A`. The gauge potential `A_ρ = A^a_ρ T_a` acting on the
+quark field in its colour representation, with anti-Hermitian generators `T_a` commuting with `β`
+and the gamma matrices, is such an `A`. -/
 theorem quarkKinetic_mulVec_add_quarkKinetic_mulVec_eq_zero {A : Matrix m m ℂ}
     (hA : ∀ μ, Aᴴ * (β * γ μ) = -(β * γ μ * A)) (ψ : m → ℂ) (Dψ : n → m → ℂ) :
     quarkKinetic β γ (A *ᵥ ψ) Dψ + quarkKinetic β γ ψ (fun ν => A *ᵥ Dψ ν) = 0 := by
@@ -510,23 +515,18 @@ private lemma sum_sum_star_dotProduct (hβγ : ∀ μ, (β * γ μ).IsHermitian)
     smul_dotProduct, Complex.star_def, conj_ofReal, smul_eq_mul, star_mulVec, (hβγ _).eq,
     dotProduct_mulVec]
 
-/-- `g^{ρμ} γ_μ v_ρ = γ^ρ v_ρ`. -/
-private lemma sum_sum_smul_mulVec (g : Matrix n n ℝ) (v : n → m → ℂ) :
-    ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • γ μ *ᵥ v ρ = ∑ ρ, gammaUp g γ ρ *ᵥ v ρ := by
-  simp only [gammaUp_def, sum_mulVec, smul_mulVec]
+/-- The Dirac equation `i γ^ρ D_ρ ψ = M ψ` solved for `γ^ρ D_ρ ψ`, with `γ^ρ` raised. -/
+private lemma sum_gammaUp_mulVec_eq_of_diracEq {g : Matrix n n ℝ} {M : Matrix m m ℂ}
+    {ψ : m → ℂ} {Dψ : n → m → ℂ} (h : diracOpApply g γ Dψ = M *ᵥ ψ) :
+    ∑ ρ, gammaUp g γ ρ *ᵥ Dψ ρ = -I • M *ᵥ ψ := by
+  rw [← h, diracOpApply_eq_smul_sum_gammaUp, smul_smul]
+  simp
 
 /-- The Dirac equation `i γ^ρ D_ρ ψ = M ψ` solved for `γ^ρ D_ρ ψ`. -/
 private lemma sum_sum_smul_mulVec_eq_of_diracEq {g : Matrix n n ℝ} {M : Matrix m m ℂ}
     {ψ : m → ℂ} {Dψ : n → m → ℂ} (h : diracOpApply g γ Dψ = M *ᵥ ψ) :
     ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • γ μ *ᵥ Dψ ρ = -I • M *ᵥ ψ := by
-  rw [← h, diracOpApply_def, smul_smul]
-  simp
-
-/-- The Dirac equation `i γ^ρ D_ρ ψ = M ψ` solved for `γ^ρ D_ρ ψ`, with `γ^ρ` raised. -/
-private lemma sum_gammaUp_mulVec_eq_of_diracEq {g : Matrix n n ℝ} {M : Matrix m m ℂ}
-    {ψ : m → ℂ} {Dψ : n → m → ℂ} (h : diracOpApply g γ Dψ = M *ᵥ ψ) :
-    ∑ ρ, gammaUp g γ ρ *ᵥ Dψ ρ = -I • M *ᵥ ψ := by
-  rw [← sum_sum_smul_mulVec, sum_sum_smul_mulVec_eq_of_diracEq h]
+  rw [← sum_gammaUp_mulVec, sum_gammaUp_mulVec_eq_of_diracEq h]
 
 /-- The divergence `∂^ρ K_{ρν}` of the kinetic tensor along its first index, pointwise: on
 solutions of the Dirac equation `i γ^μ D_μ ψ = M ψ` whose covariant derivatives obey its covariant
@@ -571,9 +571,7 @@ private lemma sum_sum_smul_eq_of_diracEq {g : Matrix n n ℝ} (hg : g.IsSymm) (h
     (hdirac' : ∀ ρ, diracOpApply g γ (DDψ ρ) = M *ᵥ Dψ ρ) :
     ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • DDψ ρ μ = -((M * M) *ᵥ ψ) -
       (1 / 2 : ℂ) • ∑ ρ, ∑ μ, (gammaUp g γ ρ * gammaUp g γ μ) *ᵥ (DDψ ρ μ - DDψ μ ρ) := by
-  have hMΓ (ρ : n) : gammaUp g γ ρ * M = M * gammaUp g γ ρ := by
-    rw [gammaUp_def]
-    exact (Commute.sum_right _ _ _ fun μ _ => (hMγ μ).smul_right _).eq.symm
+  have hMΓ (ρ : n) : gammaUp g γ ρ * M = M * gammaUp g γ ρ := (commute_gammaUp hMγ g ρ).eq.symm
   -- the square of the Dirac operator, computed from the Dirac equation and its derivative
   have hS1 : ∑ ρ, ∑ μ, (gammaUp g γ ρ * gammaUp g γ μ) *ᵥ DDψ ρ μ = -((M * M) *ᵥ ψ) :=
     calc ∑ ρ, ∑ μ, (gammaUp g γ ρ * gammaUp g γ μ) *ᵥ DDψ ρ μ
@@ -614,19 +612,14 @@ private lemma isHermitian_mul_sum_sum (hβ : β.IsHermitian) (hββ : β * β = 
       gammaUp g γ ρ * gammaUp g γ μ * γ ν) * X ρ μ).IsHermitian := by
   have hββ' (Y : Matrix m m ℂ) : β * (β * Y) = Y := by rw [← Matrix.mul_assoc, hββ, one_mul]
   -- the gamma matrices are `β`-self-adjoint: `γ_αᴴ = β γ_α β`
-  have hγH (α : n) : (γ α)ᴴ = β * γ α * β := by
-    have := (hβγ α).eq
-    rw [conjTranspose_mul, hβ.eq] at this
-    rw [← this, Matrix.mul_assoc, hββ, mul_one]
-  have hΓH (ρ : n) : (gammaUp g γ ρ)ᴴ = β * gammaUp g γ ρ * β := by
-    simp only [gammaUp_def, conjTranspose_sum, conjTranspose_smul, hγH, Finset.mul_sum,
-      Finset.sum_mul, Complex.star_def, conj_ofReal, mul_smul_comm, smul_mul_assoc]
+  have hγH (α : n) : (γ α)ᴴ = β * γ α * β :=
+    conjTranspose_eq_mul_mul_of_isHermitian_mul hβ hββ (hβγ α)
+  have hΓH (ρ : n) : (gammaUp g γ ρ)ᴴ = β * gammaUp g γ ρ * β :=
+    conjTranspose_gammaUp_eq_mul_mul hβ hββ hβγ g ρ
   have h3 {A B C : Matrix m m ℂ} (hA : Aᴴ = β * A * β) (hB : Bᴴ = β * B * β)
       (hC : Cᴴ = β * C * β) : (β * (A * B * C))ᴴ = β * (C * B * A) := by
     simp only [conjTranspose_mul, hA, hB, hC, hβ.eq, Matrix.mul_assoc, hββ', hββ, mul_one]
-  have hXΓ (ρ μ α : n) : Commute (X ρ μ) (gammaUp g γ α) := by
-    rw [gammaUp_def]
-    exact Commute.sum_right _ _ _ fun κ _ => (hXγ ρ μ κ).smul_right _
+  have hXΓ (ρ μ α : n) : Commute (X ρ μ) (gammaUp g γ α) := commute_gammaUp (hXγ ρ μ) g α
   have hterm (ρ μ : n) : (β * ((γ ν * gammaUp g γ ρ * gammaUp g γ μ +
       gammaUp g γ ρ * gammaUp g γ μ * γ ν) * X ρ μ))ᴴ =
       β * ((γ ν * gammaUp g γ μ * gammaUp g γ ρ +
@@ -763,10 +756,10 @@ theorem tensorDivergence_quarkPart_add_quarkPart {g : Matrix n n ℝ} (hg : g.Is
   funext ν
   have hf : (star ψ ⬝ᵥ β *ᵥ ∑ ρ, gammaUp g γ ρ *ᵥ (I • X ρ ν *ᵥ ψ)).re =
       quarkForceDensity g β γ ψ X ν := by
-    rw [quarkForceDensity_apply, ← sum_sum_smul_mulVec, ← sum_sum_dotProduct, re_sum]
+    rw [quarkForceDensity_apply, sum_gammaUp_mulVec, ← sum_sum_dotProduct, re_sum]
     simp only [re_sum, re_ofReal_mul]
   have hL := tensorDivergence_quarkKinetic_add_quarkKinetic_apply hβγ hM hdirac hdirac' ν
-  simp only [hcurv, sum_sum_smul_mulVec] at hL
+  simp only [hcurv, ← sum_gammaUp_mulVec] at hL
   have hR := tensorDivergence_transpose_quarkKinetic_add_quarkKinetic_apply hg hdet hβ hββ hβγ
     hcliff hM hMγ hX hXH hXβ hXγ hdirac hdirac' hcurv ν
   -- the quark part is the symmetric part of the kinetic tensor

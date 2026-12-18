@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Complex.BigOperators
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Tactic.Module
 
 /-!
@@ -25,6 +26,11 @@ abstract: any representation of the Clifford algebra of `g`, in any spacetime di
 
 ## Main statements
 
+* `sum_gammaUp_mulVec`, `commute_gammaUp`, `conjTranspose_gammaUp`: the contraction
+  `γ^ρ v_ρ`, commuting with every `γ^ρ`, and conjugate transposes.
+* `conjTranspose_gammaUp_eq_mul_mul`: for a Hermitian involution `β` with each `β γ_μ`
+  Hermitian, as for `β = γ⁰`, `(γ^ρ)ᴴ = β γ^ρ β`
+  (from `conjTranspose_eq_mul_mul_of_isHermitian_mul`).
 * `gammaUp_mul_add_mul_gammaUp_of_clifford`: `{γ^ρ, γ_ν} = 2 δ^ρ_ν`.
 * `gammaUp_mul_gammaUp_add`: `{γ^ρ, γ^μ} = 2 g^{ρμ}`, for a symmetric metric.
 * `gammaDown_mul_gammaUp_mul_gammaUp_sub`: `[γ_ν, γ^ρ γ^μ] = 2 δ^ρ_ν γ^μ - 2 δ^μ_ν γ^ρ`.
@@ -43,7 +49,7 @@ noncomputable section
 
 namespace EpsilonEridani
 
-open Matrix Complex
+open Matrix Complex ComplexConjugate
 
 variable {n m : Type*} [Fintype n] [DecidableEq n]
 
@@ -55,7 +61,49 @@ def gammaUp (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (ρ : n) : Matrix m
 lemma gammaUp_def (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (ρ : n) :
     gammaUp g γ ρ = ∑ μ, (g⁻¹ ρ μ : ℂ) • γ μ := (rfl)
 
-variable [Fintype m] [DecidableEq m] {γ : n → Matrix m m ℂ}
+/-- Raising the index commutes with taking conjugate transposes, since the metric is real. -/
+lemma conjTranspose_gammaUp (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (ρ : n) :
+    (gammaUp g γ ρ)ᴴ = gammaUp g (fun μ => (γ μ)ᴴ) ρ := by
+  simp only [gammaUp_def, conjTranspose_sum, conjTranspose_smul, Complex.star_def, conj_ofReal]
+
+variable [Fintype m]
+
+/-- Raising the index commutes with multiplying on both sides by fixed matrices. -/
+lemma gammaUp_mul_mul (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (A B : Matrix m m ℂ) (ρ : n) :
+    gammaUp g (fun μ => A * γ μ * B) ρ = A * gammaUp g γ ρ * B := by
+  simp only [gammaUp_def, Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc]
+
+/-- A matrix commuting with every `γ_μ` commutes with every `γ^ρ`. -/
+theorem commute_gammaUp {γ : n → Matrix m m ℂ} {A : Matrix m m ℂ} (h : ∀ μ, Commute A (γ μ))
+    (g : Matrix n n ℝ) (ρ : n) : Commute A (gammaUp g γ ρ) := by
+  rw [gammaUp_def]
+  exact Commute.sum_right _ _ _ fun μ _ => (h μ).smul_right _
+
+/-- The contraction `γ^ρ v_ρ` of the raised gamma matrices with a family of vectors is
+`g^{ρμ} γ_μ v_ρ`. -/
+lemma sum_gammaUp_mulVec (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (v : n → m → ℂ) :
+    ∑ ρ, gammaUp g γ ρ *ᵥ v ρ = ∑ ρ, ∑ μ, (g⁻¹ ρ μ : ℂ) • γ μ *ᵥ v ρ := by
+  simp only [gammaUp_def, sum_mulVec, smul_mulVec]
+
+variable [DecidableEq m]
+
+/-- For a Hermitian involution `β`, a matrix `A` with `β A` Hermitian is `β`-self-adjoint,
+`Aᴴ = β A β`. With `β = γ⁰` this is `γ_μᴴ = γ⁰ γ_μ γ⁰` for the Dirac matrices. -/
+theorem conjTranspose_eq_mul_mul_of_isHermitian_mul {β A : Matrix m m ℂ} (hβ : β.IsHermitian)
+    (hββ : β * β = 1) (h : (β * A).IsHermitian) : Aᴴ = β * A * β := by
+  have := h.eq
+  rw [conjTranspose_mul, hβ.eq] at this
+  rw [← this, Matrix.mul_assoc, hββ, Matrix.mul_one]
+
+/-- For a Hermitian involution `β` with each `β γ_μ` Hermitian, the raised gamma matrices are
+`β`-self-adjoint, `(γ^ρ)ᴴ = β γ^ρ β`. -/
+theorem conjTranspose_gammaUp_eq_mul_mul {β : Matrix m m ℂ} {γ : n → Matrix m m ℂ}
+    (hβ : β.IsHermitian) (hββ : β * β = 1) (hβγ : ∀ μ, (β * γ μ).IsHermitian)
+    (g : Matrix n n ℝ) (ρ : n) : (gammaUp g γ ρ)ᴴ = β * gammaUp g γ ρ * β := by
+  simp only [conjTranspose_gammaUp,
+    fun μ => conjTranspose_eq_mul_mul_of_isHermitian_mul hβ hββ (hβγ μ), gammaUp_mul_mul]
+
+variable {γ : n → Matrix m m ℂ}
 
 /-- The Clifford relation `{γ_μ, γ_ν} = 2 g_{μν}` with one index raised:
 `{γ^ρ, γ_ν} = 2 δ^ρ_ν`. -/
