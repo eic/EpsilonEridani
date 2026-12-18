@@ -20,6 +20,9 @@ We use `Graph.map` and `Graph.deleteEdges` and the reachability and connected co
 from TauCeti (`Graph.Reachable`, `Graph.connectedComponentOf`). The ambient quotient keeps
 points outside the vertex set as singleton classes, so the construction also handles the empty
 graph without choosing a vertex. The actual vertex set is the image of the original vertex set.
+
+The quotient map, descent of vertex functions and preservation of connectedness parallel the
+Serre-graph collapse formalization in `TauCeti.Combinatorics.Graph.Serre.Collapse`.
 -/
 
 public section
@@ -30,8 +33,9 @@ namespace Graph
 
 variable {α β : Type*} {G : Graph α β} {F : Set β} {x y : α} {e : β}
 
-/-- The map to the vertex quotient for contraction of `F`. -/
-def contractVertex (G : Graph α β) (F : Set β) : α → Quot (G.restrict F).Reachable :=
+/-- The map to the vertex quotient for contraction of `F`.
+Its surjectivity is `Quot.mk_surjective`. -/
+@[expose] def contractVertex (G : Graph α β) (F : Set β) : α → Quot (G.restrict F).Reachable :=
   Quot.mk _
 
 /-- The vertex quotient identifies reachable pairs, with singleton classes outside the graph. -/
