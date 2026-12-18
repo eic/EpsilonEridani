@@ -579,4 +579,38 @@ theorem exists_abs_chargedLineSoftIntegral_sub_log_sub_le {β : ℝ} (hβ : |β|
       rw [hpow]
       ring
 
+/-- The soft-real relative cross-section correction from a single charged line in the eikonal
+approximation, with fine-structure constant `α`, charge `Q` in units of the positron charge,
+photon mass `λ` and soft energy cutoff `ω₀`. The physical domain is `0 < λ ≤ ω₀` and `|β| < 1`. -/
+def chargedLineSoftRelativeCorrection (α Q β lam ω₀ : ℝ) : ℝ :=
+  α * Q ^ 2 / Real.pi * chargedLineSoftIntegral β lam ω₀
+
+lemma chargedLineSoftRelativeCorrection_def (α Q β lam ω₀ : ℝ) :
+    chargedLineSoftRelativeCorrection α Q β lam ω₀ =
+      α * Q ^ 2 / Real.pi * chargedLineSoftIntegral β lam ω₀ := (rfl)
+
+/-- At fixed positive cutoff, subtracting the infrared logarithm from the relative correction
+leaves the finite remainder with the same physical normalization. -/
+theorem tendsto_chargedLineSoftRelativeCorrection_sub_log (α Q : ℝ) {β ω₀ : ℝ}
+    (hβ : |β| < 1) (hω : 0 < ω₀) :
+    Tendsto (fun lam => chargedLineSoftRelativeCorrection α Q β lam ω₀ -
+      α * Q ^ 2 / Real.pi * (chargedLineAngularAverage β 1 * Real.log (ω₀ / lam)))
+      (𝓝[>] 0) (𝓝 (α * Q ^ 2 / Real.pi * chargedLineSoftRemainder β)) := by
+  simpa only [chargedLineSoftRelativeCorrection_def, mul_sub] using
+    (tendsto_chargedLineSoftIntegral_sub_log hβ hω).const_mul (α * Q ^ 2 / Real.pi)
+
+/-- The normalized error after subtracting the infrared logarithm and finite remainder is
+bounded by the inverse-square cutoff-to-mass ratio times the absolute normalization and a
+constant depending only on the charged particle's velocity. -/
+theorem exists_abs_chargedLineSoftRelativeCorrection_sub_log_sub_le {β : ℝ} (hβ : |β| < 1) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (α Q : ℝ) {lam ω₀ : ℝ}, 0 < lam → lam ≤ ω₀ →
+      |chargedLineSoftRelativeCorrection α Q β lam ω₀ -
+        α * Q ^ 2 / Real.pi * (chargedLineAngularAverage β 1 * Real.log (ω₀ / lam)) -
+        α * Q ^ 2 / Real.pi * chargedLineSoftRemainder β| ≤
+        |α * Q ^ 2 / Real.pi| * (C * (lam / ω₀) ^ 2 / 2) := by
+  obtain ⟨C, hC, hbound⟩ := exists_abs_chargedLineSoftIntegral_sub_log_sub_le hβ
+  refine ⟨C, hC, fun α Q {lam ω₀} hlam hcut => ?_⟩
+  rw [chargedLineSoftRelativeCorrection_def, ← mul_sub, ← mul_sub, abs_mul]
+  exact mul_le_mul_of_nonneg_left (hbound hlam hcut) (abs_nonneg _)
+
 end EpsilonEridani.QFT.Scattering.DIS.Corrections
