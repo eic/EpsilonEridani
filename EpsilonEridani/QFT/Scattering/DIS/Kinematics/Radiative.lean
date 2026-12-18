@@ -42,8 +42,8 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
 
 * `RadiativeEvent.trueInvariants_map`: the true invariants are unchanged when the momenta are
   carried along an isometry of the bilinear form, in particular under a Lorentz transformation
-  (`Lorentz.Vector.actionIsometry`), and so are the reconstructed invariants of the covariant
-  methods (`electronMethod_map` and its analogues), hence their shifts.
+  (`Lorentz.Vector.actionIsometry`). The corresponding statements for the reconstructed
+  invariants of the covariant methods are in `Kinematics.AccessMethods`.
 * `RadiativeEvent.electronMethod_eq_trueInvariants_of_photon_eq_zero` and its analogues: without
   a photon, every method returns the true invariants.
 * `RadiativeEvent.shiftXQ2_hadronicMethod_eq_zero`: the hadronic method recovers `x` and `Q²`
