@@ -99,6 +99,7 @@ theorem mellinTestFunction_def (f : ℝ → ℝ) (x : ℝ) :
   (rfl)
 
 /-- At and above `x`, the test function of the collinear convolution is `f (x / z) / z`. -/
+@[simp]
 theorem mellinTestFunction_of_le (f : ℝ → ℝ) {x z : ℝ} (hxz : x ≤ z) :
     mellinTestFunction f x z = f (x / z) / z :=
   indicator_of_mem (mem_Ici.mpr hxz) _
@@ -110,8 +111,8 @@ theorem mellinTestFunction_of_lt (f : ℝ → ℝ) {x z : ℝ} (hzx : z < x) :
   indicator_of_notMem (fun h : z ∈ Ici x => not_le.mpr hzx h) _
 
 /-- At the endpoint `z = 1`, the test function of the collinear convolution at `x ≤ 1` is the
-density at `x`. -/
-@[simp]
+density at `x`. Not `@[simp]`: `simp` already proves it from `mellinTestFunction_of_le` and
+`div_one`. -/
 theorem mellinTestFunction_one (f : ℝ → ℝ) {x : ℝ} (hx : x ≤ 1) :
     mellinTestFunction f x 1 = f x := by
   rw [mellinTestFunction_of_le f hx, div_one, div_one]
@@ -242,6 +243,18 @@ theorem convolve_smul (a : ℝ) (C : CoefficientFunctional) (f : ℝ → ℝ) (x
 theorem convolve_zero (f : ℝ → ℝ) (x : ℝ) : convolve 0 f x = 0 :=
   (rfl)
 
+/-- The convolution commutes with negation of the coefficient functional. -/
+@[simp]
+theorem convolve_neg (C : CoefficientFunctional) (f : ℝ → ℝ) (x : ℝ) :
+    convolve (-C) f x = -convolve C f x :=
+  (rfl)
+
+/-- The convolution is subtractive in the coefficient functional. -/
+@[simp]
+theorem convolve_sub (C D : CoefficientFunctional) (f : ℝ → ℝ) (x : ℝ) :
+    convolve (C - D) f x = convolve C f x - convolve D f x :=
+  (rfl)
+
 /-- **The Born term convolves as multiplication.** Convolution with `c δ(1 - z)` multiplies the
 density by `c` at every `x ≤ 1`. -/
 @[simp]
@@ -338,6 +351,16 @@ theorem zero_conv (D : CoefficientFunctional) : conv 0 D = 0 :=
 /-- The product is homogeneous in its left factor, for arbitrary functionals. -/
 @[simp]
 theorem smul_conv (a : ℝ) (C D : CoefficientFunctional) : conv (a • C) D = a • conv C D :=
+  (rfl)
+
+/-- The product commutes with negation of its left factor, for arbitrary functionals. -/
+@[simp]
+theorem neg_conv (C D : CoefficientFunctional) : conv (-C) D = -conv C D :=
+  (rfl)
+
+/-- The product is subtractive in its left factor, for arbitrary functionals. -/
+@[simp]
+theorem sub_conv (C D E : CoefficientFunctional) : conv (C - D) E = conv C E - conv D E :=
   (rfl)
 
 /-- The product of coefficient functionals is associative, for arbitrary functionals. -/
