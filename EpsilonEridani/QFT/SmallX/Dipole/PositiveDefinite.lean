@@ -93,8 +93,9 @@ lemma integratedDipoleAmplitude_def (μ : Measure Ω) (U : Ω → WilsonConfigur
     integratedDipoleAmplitude μ U x y = ∫ ω, 1 - dipoleS (U ω) x y ∂μ :=
   (rfl)
 
-/-- Colour transparency survives integration over the target configurations. This follows by
-simplification using `integratedDipoleAmplitude_def`. -/
+/-- Colour transparency survives integration over the target configurations, since the
+configuration-level amplitude vanishes on the diagonal. -/
+@[simp high]
 theorem integratedDipoleAmplitude_self [NeZero Nc] (μ : Measure Ω) (U : Ω → WilsonConfiguration Nc)
     (x : EuclideanSpace ℝ (Fin 2)) : integratedDipoleAmplitude μ U x x = 0 := by
   simp
