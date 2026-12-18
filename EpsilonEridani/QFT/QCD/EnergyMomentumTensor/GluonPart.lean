@@ -91,6 +91,18 @@ namespace EnergyMomentumTensor
 
 open Matrix Electromagnetism
 
+/-- The curvature at a point of the colour connection `A`, with ordinary derivatives
+`dA ν ρ a` and adjoint actions `ω ρ`. Its components are
+`F_{νρ} = ∂_ν A_ρ - ∂_ρ A_ν - ω_ρ A_ν`. -/
+def gluonCurvature {n ι : Type*} [Fintype ι] (A : n → ι → ℝ) (dA : n → n → ι → ℝ)
+    (ω : n → Matrix ι ι ℝ) : ι → Matrix n n ℝ :=
+  fun a => of fun ν ρ => dA ν ρ a - dA ρ ν a - (ω ρ *ᵥ A ν) a
+
+@[simp]
+lemma gluonCurvature_apply {n ι : Type*} [Fintype ι] (A : n → ι → ℝ) (dA : n → n → ι → ℝ)
+    (ω : n → Matrix ι ι ℝ) (a : ι) (ν ρ : n) :
+    gluonCurvature A dA ω a ν ρ = dA ν ρ a - dA ρ ν a - (ω ρ *ᵥ A ν) a := (rfl)
+
 variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι]
 
 /-! ### The colour multiplet -/

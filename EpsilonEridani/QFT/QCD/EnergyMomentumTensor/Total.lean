@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.GluonPart
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.QuarkPart
 public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The total symmetric energy-momentum tensor
@@ -165,21 +166,17 @@ theorem quarkForceDensity_sum_smul (g : Matrix n n ℝ) (β : Matrix m m ℂ) (�
     (T : ι → Matrix m m ℂ) (ψ : m → ℂ) {F : ι → Matrix n n ℝ} (hF : ∀ a, (F a)ᵀ = -F a) :
     quarkForceDensity g β γ ψ (fun ρ ν => ∑ a, (F a ρ ν : ℂ) • T a) =
       gluonForceDensity g F (quarkColorCurrent β γ T ψ) := by
-  have hF' (a : ι) (ρ ν : n) : F a ν ρ = -F a ρ ν := by
-    simpa using congrFun (congrFun (hF a) ρ) ν
   funext ν
-  have hin (ρ μ : n) : (star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • (∑ a, (F a ρ ν : ℂ) • T a) *ᵥ ψ)).re =
-      ∑ a, F a ρ ν * -quarkColorCurrent β γ T ψ a μ := by
-    simp only [quarkColorCurrent_apply, neg_neg, sum_mulVec, smul_mulVec, Finset.smul_sum,
-      smul_comm I, mulVec_sum, mulVec_smul, dotProduct_sum, dotProduct_smul, smul_eq_mul, re_sum,
-      re_ofReal_mul]
-  simp only [quarkForceDensity_apply, hin]
+  simp only [quarkForceDensity_apply, re_star_dotProduct_mulVec_sum_smul,
+    ← Finset.sum_neg_distrib, ← mul_neg]
   simp only [gluonForceDensity_def, Finset.sum_apply, Electromagnetism.forceDensity_def, mulVec,
     dotProduct, Finset.mul_sum]
   calc _ = ∑ ρ, ∑ a, ∑ μ, g⁻¹ ρ μ * (F a ρ ν * -quarkColorCurrent β γ T ψ a μ) :=
         Finset.sum_congr rfl fun ρ _ => Finset.sum_comm
     _ = _ := Finset.sum_comm.trans (Finset.sum_congr rfl fun a _ =>
-        Finset.sum_congr rfl fun ρ _ => Finset.sum_congr rfl fun μ _ => by rw [hF' a ρ ν]; ring)
+        Finset.sum_congr rfl fun ρ _ => Finset.sum_congr rfl fun μ _ => by
+          rw [apply_eq_neg_of_transpose_eq_neg (hF a) ρ ν]
+          ring)
 
 /-- **Conservation of the energy-momentum tensor of QCD**, `∂^μ T_{μν} = 0`. Let `ψ` be a quark
 field with a field `Dψ` of covariant derivatives and `F` a colour multiplet of antisymmetric field
@@ -218,11 +215,9 @@ theorem tensorDivergence_tensorPartialDeriv_total_eq_zero [DecidableEq m] (hg : 
     (hYM : ∀ a, tensorDivergence g (fun ρ => DF ρ a) = quarkColorCurrent β γ T (ψ x) a) :
     tensorDivergence g (tensorPartialDeriv (fun y => total g β γ (ψ y) (Dψ y) (F y)) x) = 0 := by
   -- the curvature in the quark representation inherits the properties of the generators
-  have hF' (a : ι) (ρ μ : n) : F x a μ ρ = -F x a ρ μ := by
-    simpa using congrFun (congrFun (hF x a) ρ) μ
   have hX : ∀ ρ μ, ∑ a, (F x a μ ρ : ℂ) • T a = -∑ a, (F x a ρ μ : ℂ) • T a := fun ρ μ => by
     simp only [← Finset.sum_neg_distrib, ← neg_smul, ← ofReal_neg]
-    exact Finset.sum_congr rfl fun a _ => by rw [hF' a ρ μ]
+    exact Finset.sum_congr rfl fun a _ => by rw [apply_eq_neg_of_transpose_eq_neg (hF x a) ρ μ]
   have hXH : ∀ ρ μ, (∑ a, (F x a ρ μ : ℂ) • T a)ᴴ = -∑ a, (F x a ρ μ : ℂ) • T a := fun ρ μ => by
     simp only [conjTranspose_sum, conjTranspose_smul, hT, Complex.star_def, conj_ofReal, smul_neg,
       Finset.sum_neg_distrib]
