@@ -128,7 +128,6 @@ lemma valencePdf_perNucleon_apply (i : Flavor) (x Q2 : ℝ) :
   (rfl)
 
 /-- Taking the valence combination commutes with the conversion to per-nucleus densities. -/
-@[simp]
 lemma valencePdf_perNucleus_apply (i : Flavor) (x Q2 : ℝ) :
     f.valencePdf.perNucleus i x Q2 = valenceDensity f.perNucleus i Q2 x := by
   simp [mul_sub]
