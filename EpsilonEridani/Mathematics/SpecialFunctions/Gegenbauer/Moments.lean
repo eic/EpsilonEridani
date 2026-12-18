@@ -7,7 +7,9 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gegenbauer.UnitInterval
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -47,6 +49,14 @@ that termwise the integral of `φ` is the coefficient `a₀`; likewise the momen
 and `integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul_sub_one_of_odd`), with the
 weights given by `integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul_sub_one`.
 
+Without the weight, the integrals of `C_n^{(3/2)}` and of `x C_n^{(3/2)}(x)` over `[-1, 1]` are
+`1 + (-1)ⁿ` and `1 - (-1)ⁿ` (`intervalIntegral_gegenbauerThreeHalves`,
+`intervalIntegral_mul_gegenbauerThreeHalves`), from the recurrence and the derivative of
+`(1 - x²) C_n^{(3/2)}(x)`, which vanishes at both endpoints. On the unit interval they give
+`∫₀¹ (1 - u) C_n^{(3/2)}(2u - 1) du = (-1)ⁿ / 2`, from which the inverse moment
+`∫₀¹ φ(u) / u du = 6 ∑ₙ aₙ ∫₀¹ (1 - u) C_n^{(3/2)}(2u - 1) du` of an amplitude with finitely many
+Gegenbauer terms is read off.
+
 ## Main statements
 
 * `EpsilonEridani.integral_pow_gegenbauerThreeHalvesMeasure`: the moments of the weight,
@@ -68,6 +78,12 @@ weights given by `integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul
   `EpsilonEridani.integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul_sub_one`, with
   its vanishing cases `…_of_lt` and `…_of_odd`: the same on the unit interval, against
   `u (1 - u) du`, as functions of `2u - 1`.
+* `EpsilonEridani.intervalIntegral_gegenbauerThreeHalves` and
+  `EpsilonEridani.intervalIntegral_mul_gegenbauerThreeHalves`: without the weight,
+  `∫₋₁¹ C_n^{(3/2)}(x) dx = 1 + (-1)ⁿ` and `∫₋₁¹ x C_n^{(3/2)}(x) dx = 1 - (-1)ⁿ`; on the unit
+  interval, `EpsilonEridani.intervalIntegral_gegenbauerThreeHalves_two_mul_sub_one`,
+  `EpsilonEridani.intervalIntegral_mul_gegenbauerThreeHalves_two_mul_sub_one` and
+  `EpsilonEridani.intervalIntegral_one_sub_mul_gegenbauerThreeHalves_two_mul_sub_one`.
 
 ## References
 
@@ -300,5 +316,107 @@ theorem integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul_sub_one_o
       fun x => x ^ k * (gegenbauerThreeHalves ℝ n).eval x
   rw [integral_pow_mul_gegenbauerThreeHalves_of_odd h, smul_eq_mul] at h'
   linarith
+
+/-! ### The integrals without the weight -/
+
+/-- The integral of `C_{n+1}^{(3/2)}` over `[-1, 1]` is that of `x C_n^{(3/2)}(x)`: the derivative
+of `(1 - x²) C_n^{(3/2)}(x)`, which vanishes at both endpoints, is
+`(n + 1) (x C_n^{(3/2)}(x) - C_{n+1}^{(3/2)}(x))`. -/
+private theorem intervalIntegral_gegenbauerThreeHalves_succ (n : ℕ) :
+    ∫ x in (-1 : ℝ)..1, (gegenbauerThreeHalves ℝ (n + 1)).eval x =
+      ∫ x in (-1 : ℝ)..1, x * (gegenbauerThreeHalves ℝ n).eval x := by
+  have hd : derivative ((1 - X ^ 2) * gegenbauerThreeHalves ℝ n) =
+      C ((n : ℝ) + 1) * (X * gegenbauerThreeHalves ℝ n - gegenbauerThreeHalves ℝ (n + 1)) := by
+    have h := one_sub_X_sq_mul_derivative_gegenbauerThreeHalves ℝ n
+    rw [derivative_mul, h]
+    simp only [derivative_sub, derivative_one, derivative_X_pow, C_add, C_1, C_eq_natCast,
+      C_ofNat, Nat.cast_ofNat]
+    ring
+  have hFTC := intervalIntegral.integral_deriv_eq_sub' (a := (-1 : ℝ)) (b := 1)
+    (fun x => ((1 - X ^ 2) * gegenbauerThreeHalves ℝ n).eval x)
+    (_root_.funext fun x => Polynomial.deriv _) (fun x _ => Polynomial.differentiableAt _)
+    (Polynomial.continuous _).continuousOn
+  -- `1 - x²` vanishes at both endpoints, so the integral of the derivative is `0`
+  simp only [hd, eval_mul, eval_C, eval_sub, eval_one, eval_pow, eval_X, one_pow, neg_one_sq,
+    sub_self, zero_mul, intervalIntegral.integral_const_mul] at hFTC
+  have h := (mul_eq_zero.1 hFTC).resolve_left (by positivity)
+  rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)] at h
+  linarith
+
+/-- **The integral of `C_n^{(3/2)}` over `[-1, 1]`** is `1 + (-1)ⁿ`: it is `2` for even `n` and
+vanishes for odd `n`. -/
+@[simp]
+theorem intervalIntegral_gegenbauerThreeHalves :
+    ∀ n : ℕ, ∫ x in (-1 : ℝ)..1, (gegenbauerThreeHalves ℝ n).eval x = 1 + (-1) ^ n
+  | 0 => by norm_num
+  | 1 => by
+    simp only [gegenbauerThreeHalves_one, eval_mul, eval_C, eval_X]
+    rw [intervalIntegral.integral_const_mul, integral_id]
+    norm_num
+  | n + 2 => by
+    -- the recurrence `(n + 2) C_{n+2} = (2n + 5) X C_{n+1} - (n + 3) C_n` integrates to
+    -- `(n + 3) ∫ C_{n+2} = (n + 3) ∫ C_n`, since `∫ X C_{n+1} = ∫ C_{n+2}`
+    have h := congrArg (fun p : ℝ[X] => ∫ x in (-1 : ℝ)..1, p.eval x)
+      (C_mul_gegenbauerThreeHalves_add_two ℝ n)
+    simp only [eval_mul, eval_sub, eval_C, eval_X] at h
+    rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)] at h
+    simp_rw [mul_assoc] at h
+    simp only [intervalIntegral.integral_const_mul] at h
+    rw [← intervalIntegral_gegenbauerThreeHalves_succ,
+      intervalIntegral_gegenbauerThreeHalves n] at h
+    have hn : (n : ℝ) + 3 ≠ 0 := by positivity
+    apply mul_left_cancel₀ hn
+    rw [pow_add, neg_one_sq, mul_one]
+    linarith
+
+/-- **The integral of `x C_n^{(3/2)}(x)` over `[-1, 1]`** is `1 - (-1)ⁿ`: it vanishes for even `n`
+and is `2` for odd `n`. -/
+@[simp]
+theorem intervalIntegral_mul_gegenbauerThreeHalves (n : ℕ) :
+    ∫ x in (-1 : ℝ)..1, x * (gegenbauerThreeHalves ℝ n).eval x = 1 - (-1) ^ n := by
+  rw [← intervalIntegral_gegenbauerThreeHalves_succ, intervalIntegral_gegenbauerThreeHalves,
+    pow_succ]
+  ring
+
+/-- **The integral of `C_n^{(3/2)}(2u - 1)` over the unit interval** is `(1 + (-1)ⁿ) / 2`. -/
+@[simp]
+theorem intervalIntegral_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
+    ∫ u in (0 : ℝ)..1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) = (1 + (-1) ^ n) / 2 := by
+  rw [intervalIntegral.integral_comp_mul_sub (fun x => (gegenbauerThreeHalves ℝ n).eval x)
+    two_ne_zero]
+  norm_num [intervalIntegral_gegenbauerThreeHalves]
+  ring
+
+/-- **The integral of `u C_n^{(3/2)}(2u - 1)` over the unit interval** is `1 / 2` for every `n`. -/
+@[simp]
+theorem intervalIntegral_mul_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
+    ∫ u in (0 : ℝ)..1, u * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) = 1 / 2 := by
+  have h : ∀ u : ℝ, u * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) =
+      (fun x => (1 + x) / 2 * (gegenbauerThreeHalves ℝ n).eval x) (2 * u - 1) := fun u => by ring
+  simp_rw [h]
+  rw [intervalIntegral.integral_comp_mul_sub (fun x => (1 + x) / 2 *
+    (gegenbauerThreeHalves ℝ n).eval x) two_ne_zero]
+  have h' : ∀ x : ℝ, (1 + x) / 2 * (gegenbauerThreeHalves ℝ n).eval x =
+      (1 / 2) * (gegenbauerThreeHalves ℝ n).eval x +
+        (1 / 2) * (x * (gegenbauerThreeHalves ℝ n).eval x) := fun x => by ring
+  simp_rw [h']
+  rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+  norm_num [intervalIntegral_gegenbauerThreeHalves, intervalIntegral_mul_gegenbauerThreeHalves]
+  ring
+
+/-- **The integral of `(1 - u) C_n^{(3/2)}(2u - 1)` over the unit interval** is `(-1)ⁿ / 2`. -/
+@[simp]
+theorem intervalIntegral_one_sub_mul_gegenbauerThreeHalves_two_mul_sub_one (n : ℕ) :
+    ∫ u in (0 : ℝ)..1, (1 - u) * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) = (-1) ^ n / 2 := by
+  simp_rw [sub_mul, one_mul]
+  rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _),
+    intervalIntegral_gegenbauerThreeHalves_two_mul_sub_one,
+    intervalIntegral_mul_gegenbauerThreeHalves_two_mul_sub_one]
+  ring
 
 end EpsilonEridani
