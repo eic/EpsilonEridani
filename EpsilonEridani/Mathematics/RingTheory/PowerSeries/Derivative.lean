@@ -56,7 +56,7 @@ theorem X_pow_dvd_X_mul_derivative_iff [HasUniqueDiv R] {k : ℕ} {f : R⟦X⟧}
   | zero => rwa [coeff_zero_eq_constantCoeff_apply]
   | succ m =>
     have hm' := h (m + 1) hm
-    rw [coeff_X_mul_derivative, mul_comm, ← nsmul_eq_mul] at hm'
+    rw [coeff_X_mul_derivative, mul_comm (coeff (m + 1) f), ← nsmul_eq_mul] at hm'
     exact nsmul_right_injective m.succ_ne_zero (hm'.trans (nsmul_zero _).symm)
 
 end CommSemiring
