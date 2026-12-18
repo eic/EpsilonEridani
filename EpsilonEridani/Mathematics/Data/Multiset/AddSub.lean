@@ -8,20 +8,31 @@ module
 public import Mathlib.Data.Multiset.AddSub
 
 /-!
-# Nonempty differences of multisets
+# Nonempty differences of multisets, and pairs at distinct positions
 
 A multiset `s` that differs from a multiset `t` of at most its cardinality contains an element,
 counted with multiplicity, that `t` lacks: `s - t` is nonempty
 (`Multiset.exists_mem_sub_of_card_le_of_ne`). Applied in both directions to two different
 multisets of the same cardinality, this is the form in which an exchange argument compares two
 sub-multisets of a fixed size.
+
+A pair `a`, `b` at two distinct positions of a multiset `s`, phrased as a decomposition
+`a ::ₘ b ::ₘ r = s`, is the sub-multiset `a ::ₘ {b} ≤ s` (`Multiset.exists_cons_cons_eq_iff`).
 -/
 
 public section
 
 namespace Multiset
 
-variable {α : Type*} [DecidableEq α]
+variable {α : Type*}
+
+/-- The elements `a`, `b` sit at two distinct positions of `s`, that is `s` decomposes as
+`a ::ₘ b ::ₘ r`, exactly when `a ::ₘ {b}` is a sub-multiset of `s`. -/
+theorem exists_cons_cons_eq_iff {a b : α} {s : Multiset α} :
+    (∃ r, a ::ₘ b ::ₘ r = s) ↔ a ::ₘ {b} ≤ s := by
+  simp [le_iff_exists_add, eq_comm]
+
+variable [DecidableEq α]
 
 /-- A multiset `s` different from a multiset `t` of at most its cardinality has an element,
 counted with multiplicity, that `t` lacks. -/
