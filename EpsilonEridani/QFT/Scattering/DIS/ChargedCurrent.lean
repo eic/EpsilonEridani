@@ -66,6 +66,9 @@ The quark-parton model makes the following consequences exact at leading order.
   unit norm, the average of `F₂^{W⁻}` and `F₂^{W⁺}` is the neutral-current `F₂` with every charge
   equal to one (`f2CCMinusLO_add_f2CCPlusLO_eq_two_mul_f2LO`), so the two hard kernels are
   normalised the same way.
+* *Relabelling.* Relabelling the flavours of the target along `σ` relabels the active flavours
+  (`f2CCMinusLO_comap_map` and its siblings), and exchanging the up-type and down-type flavours
+  while transposing `V` exchanges `W⁻` and `W⁺` (`f2CCPlusLO_transpose` and its siblings).
 * *Isospin.* For a current joining one up-type flavour `u` to one down-type flavour `d`,
   exchanging `u` and `d` in the target exchanges the `W⁻` and `W⁺` structure functions
   (`f2CCPlusLO_speciesSwapFlavor`, `xf3CCPlusLO_speciesSwapFlavor` and their `W⁻` versions), so
@@ -95,8 +98,8 @@ namespace DIS
 
 open Particles.Parton (Species)
 open Particles.Parton.Species (quark antiquark)
-open Particles.Parton.PDF (Pdf chargeConj chargeConj_apply speciesSwapFlavor
-  speciesSwapFlavor_apply)
+open Particles.Parton.PDF (Pdf chargeConj chargeConj_apply comap comap_apply speciesSwapFlavor
+  speciesSwapFlavor_eq_comap)
 
 variable {Flavor ι κ : Type} [Fintype ι] [Fintype κ]
 
@@ -486,6 +489,96 @@ theorem f2CCMinusLO_add_f2CCPlusLO_eq_two_mul_f2LO [Fintype Flavor]
   ring
 
 /-!
+## Relabelling flavours
+
+Relabelling the flavours of the target along a map `σ` relabels the active flavours of the
+current, and exchanging the roles of the up-type and down-type flavours, with the mixing matrix
+transposed, exchanges `W⁻` and `W⁺`.
+-/
+
+section Relabel
+
+variable {Flavor' : Type} (σ : Flavor' → Flavor) (up' : ι → Flavor') (down' : κ → Flavor')
+
+/-- **`F₂^{W⁻}` of a relabelled target.** For the target whose species `s` carries the density
+of `s.map σ`, `F₂^{W⁻}` with the active flavours `up'`, `down'` is `F₂^{W⁻}` of the target with
+the active flavours `σ ∘ up'`, `σ ∘ down'`. -/
+@[simp]
+theorem f2CCMinusLO_comap_map :
+    f2CCMinusLO V up' down' (comap (Species.map σ) f) x Q2 =
+      f2CCMinusLO V (σ ∘ up') (σ ∘ down') f x Q2 := by
+  simp only [f2CCMinusLO_def, comap_apply, Species.map_quark, Species.map_antiquark,
+    Function.comp_apply]
+
+/-- **`x F₃^{W⁻}` of a relabelled target.** For the target whose species `s` carries the density
+of `s.map σ`, `x F₃^{W⁻}` with the active flavours `up'`, `down'` is `x F₃^{W⁻}` of the target
+with the active flavours `σ ∘ up'`, `σ ∘ down'`. -/
+@[simp]
+theorem xf3CCMinusLO_comap_map :
+    xf3CCMinusLO V up' down' (comap (Species.map σ) f) x Q2 =
+      xf3CCMinusLO V (σ ∘ up') (σ ∘ down') f x Q2 := by
+  simp only [xf3CCMinusLO_def, comap_apply, Species.map_quark, Species.map_antiquark,
+    Function.comp_apply]
+
+/-- **`F₂^{W⁺}` of a relabelled target.** For the target whose species `s` carries the density
+of `s.map σ`, `F₂^{W⁺}` with the active flavours `up'`, `down'` is `F₂^{W⁺}` of the target with
+the active flavours `σ ∘ up'`, `σ ∘ down'`. -/
+@[simp]
+theorem f2CCPlusLO_comap_map :
+    f2CCPlusLO V up' down' (comap (Species.map σ) f) x Q2 =
+      f2CCPlusLO V (σ ∘ up') (σ ∘ down') f x Q2 := by
+  simp only [f2CCPlusLO_def, comap_apply, Species.map_quark, Species.map_antiquark,
+    Function.comp_apply]
+
+/-- **`x F₃^{W⁺}` of a relabelled target.** For the target whose species `s` carries the density
+of `s.map σ`, `x F₃^{W⁺}` with the active flavours `up'`, `down'` is `x F₃^{W⁺}` of the target
+with the active flavours `σ ∘ up'`, `σ ∘ down'`. -/
+@[simp]
+theorem xf3CCPlusLO_comap_map :
+    xf3CCPlusLO V up' down' (comap (Species.map σ) f) x Q2 =
+      xf3CCPlusLO V (σ ∘ up') (σ ∘ down') f x Q2 := by
+  simp only [xf3CCPlusLO_def, comap_apply, Species.map_quark, Species.map_antiquark,
+    Function.comp_apply]
+
+end Relabel
+
+/-- **`F₂^{W⁺}` with the roles of the flavours exchanged.** `F₂^{W⁺}` for the transposed mixing
+matrix `Vᵀ`, with `down` as the up-type and `up` as the down-type flavours, is `F₂^{W⁻}` for
+`V`. -/
+@[simp]
+theorem f2CCPlusLO_transpose :
+    f2CCPlusLO V.transpose down up f x Q2 = f2CCMinusLO V up down f x Q2 := by
+  rw [f2CCPlusLO_def, f2CCMinusLO_def, Finset.sum_comm]
+  simp only [Matrix.transpose_apply]
+
+/-- **`x F₃^{W⁺}` with the roles of the flavours exchanged.** `x F₃^{W⁺}` for the transposed
+mixing matrix `Vᵀ`, with `down` as the up-type and `up` as the down-type flavours, is
+`x F₃^{W⁻}` for `V`. -/
+@[simp]
+theorem xf3CCPlusLO_transpose :
+    xf3CCPlusLO V.transpose down up f x Q2 = xf3CCMinusLO V up down f x Q2 := by
+  rw [xf3CCPlusLO_def, xf3CCMinusLO_def, Finset.sum_comm]
+  simp only [Matrix.transpose_apply]
+
+/-- **`F₂^{W⁻}` with the roles of the flavours exchanged.** `F₂^{W⁻}` for the transposed mixing
+matrix `Vᵀ`, with `down` as the up-type and `up` as the down-type flavours, is `F₂^{W⁺}` for
+`V`. -/
+@[simp]
+theorem f2CCMinusLO_transpose :
+    f2CCMinusLO V.transpose down up f x Q2 = f2CCPlusLO V up down f x Q2 := by
+  rw [f2CCMinusLO_def, f2CCPlusLO_def, Finset.sum_comm]
+  simp only [Matrix.transpose_apply]
+
+/-- **`x F₃^{W⁻}` with the roles of the flavours exchanged.** `x F₃^{W⁻}` for the transposed
+mixing matrix `Vᵀ`, with `down` as the up-type and `up` as the down-type flavours, is
+`x F₃^{W⁺}` for `V`. -/
+@[simp]
+theorem xf3CCMinusLO_transpose :
+    xf3CCMinusLO V.transpose down up f x Q2 = xf3CCPlusLO V up down f x Q2 := by
+  rw [xf3CCMinusLO_def, xf3CCPlusLO_def, Finset.sum_comm]
+  simp only [Matrix.transpose_apply]
+
+/-!
 ## Isospin: the neutron seen by a one-generation current
 
 For a charged current joining a single up-type flavour `u` to a single down-type flavour `d`,
@@ -505,8 +598,8 @@ target with `u` and `d` exchanged is `F₂^{W⁻}` of the target: `F₂^{ν n} =
 theorem f2CCPlusLO_speciesSwapFlavor :
     f2CCPlusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
       f2CCMinusLO V (fun _ => u) (fun _ => d) f x Q2 := by
-  simp only [f2CCPlusLO_def, f2CCMinusLO_def, speciesSwapFlavor_apply, Species.map_quark,
-    Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right, add_comm]
+  rw [speciesSwapFlavor_eq_comap, f2CCPlusLO_comap_map, f2CCPlusLO_def, f2CCMinusLO_def]
+  simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right, add_comm]
 
 /-- **`x F₃^{W⁺}` of the isospin partner.** For a current joining `u` to `d`, `x F₃^{W⁺}` of the
 target with `u` and `d` exchanged is `x F₃^{W⁻}` of the target: `x F₃^{ν n} = x F₃^{νbar p}`. -/
@@ -514,8 +607,8 @@ target with `u` and `d` exchanged is `x F₃^{W⁻}` of the target: `x F₃^{ν 
 theorem xf3CCPlusLO_speciesSwapFlavor :
     xf3CCPlusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
       xf3CCMinusLO V (fun _ => u) (fun _ => d) f x Q2 := by
-  simp only [xf3CCPlusLO_def, xf3CCMinusLO_def, speciesSwapFlavor_apply, Species.map_quark,
-    Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right]
+  rw [speciesSwapFlavor_eq_comap, xf3CCPlusLO_comap_map, xf3CCPlusLO_def, xf3CCMinusLO_def]
+  simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
 
 /-- **`F₂^{W⁻}` of the isospin partner.** For a current joining `u` to `d`, `F₂^{W⁻}` of the
 target with `u` and `d` exchanged is `F₂^{W⁺}` of the target: `F₂^{νbar n} = F₂^{ν p}`. -/
@@ -523,8 +616,8 @@ target with `u` and `d` exchanged is `F₂^{W⁺}` of the target: `F₂^{νbar n
 theorem f2CCMinusLO_speciesSwapFlavor :
     f2CCMinusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
       f2CCPlusLO V (fun _ => u) (fun _ => d) f x Q2 := by
-  simp only [f2CCPlusLO_def, f2CCMinusLO_def, speciesSwapFlavor_apply, Species.map_quark,
-    Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right, add_comm]
+  rw [speciesSwapFlavor_eq_comap, f2CCMinusLO_comap_map, f2CCPlusLO_def, f2CCMinusLO_def]
+  simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right, add_comm]
 
 /-- **`x F₃^{W⁻}` of the isospin partner.** For a current joining `u` to `d`, `x F₃^{W⁻}` of the
 target with `u` and `d` exchanged is `x F₃^{W⁺}` of the target: `x F₃^{νbar n} = x F₃^{ν p}`. -/
@@ -532,8 +625,8 @@ target with `u` and `d` exchanged is `x F₃^{W⁺}` of the target: `x F₃^{νb
 theorem xf3CCMinusLO_speciesSwapFlavor :
     xf3CCMinusLO V (fun _ => u) (fun _ => d) (speciesSwapFlavor u d f) x Q2 =
       xf3CCPlusLO V (fun _ => u) (fun _ => d) f x Q2 := by
-  simp only [xf3CCPlusLO_def, xf3CCMinusLO_def, speciesSwapFlavor_apply, Species.map_quark,
-    Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right]
+  rw [speciesSwapFlavor_eq_comap, xf3CCMinusLO_comap_map, xf3CCPlusLO_def, xf3CCMinusLO_def]
+  simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
 
 end Isospin
 
