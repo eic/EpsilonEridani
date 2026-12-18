@@ -250,10 +250,19 @@ instance : Min Scaling :=
 instance : Max Scaling :=
   ⟨fun s t => ⟨max s.plus t.plus, max s.minus t.minus, max s.transverse t.transverse⟩⟩
 
-/-- `s ≤ t` when each exponent of `s` is at most the corresponding exponent of `t`. -/
-@[simp, grind =]
+/-- `s ≤ t` when each exponent of `s` is at most the corresponding exponent of `t`. It is not a
+simp lemma, since unfolding every inequality would pre-empt the lattice lemmas such as
+`le_inf_iff`; `mk_le_mk` is the simp form on explicit triples, as for `Prod.le_def` and
+`Prod.mk_le_mk`. -/
 theorem le_def {s t : Scaling} :
     s ≤ t ↔ s.plus ≤ t.plus ∧ s.minus ≤ t.minus ∧ s.transverse ≤ t.transverse :=
+  .rfl
+
+/-- Explicit scalings compare componentwise: `(a, b, c) ≤ (a', b', c')` exactly when `a ≤ a'`,
+`b ≤ b'` and `c ≤ c'`. -/
+@[simp]
+theorem mk_le_mk {a b c a' b' c' : ℝ} :
+    (⟨a, b, c⟩ : Scaling) ≤ ⟨a', b', c'⟩ ↔ a ≤ a' ∧ b ≤ b' ∧ c ≤ c' :=
   .rfl
 
 @[simp] theorem inf_plus (s t : Scaling) : (s ⊓ t).plus = min s.plus t.plus := (rfl)
