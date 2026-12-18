@@ -54,9 +54,10 @@ fraction, which holds both, and relates it to the function-valued kernels of
 
 `CoefficientFunctional` is an `abbrev` for the full function type, so that sums and scalar
 multiples of coefficient functionals are the pointwise ones. `ofRegular K` is additive only on
-test functions against which `K` is integrable, so linearity is not imposed on the type. The
-splitting kernels in normal form, `EpsilonEridani.QFT.Factorization.Evolution.KernelForm`, are
-the coefficient functionals `ofRegular r + p • plusOneMinus + deltaAtOne d`
+test functions against which `K` is integrable (`ofRegular_apply_add`), so linearity is not
+imposed on the type. The splitting kernels in normal form,
+`EpsilonEridani.QFT.Factorization.Evolution.KernelForm`, are the coefficient functionals
+`ofRegular r + p • plusOneMinus + deltaAtOne d`
 (`KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne`).
 
 ## References
@@ -113,6 +114,16 @@ theorem mellinTestFunction_one (f : ℝ → ℝ) {x : ℝ} (hx : x ≤ 1) :
     mellinTestFunction f x 1 = f x := by
   rw [mellinTestFunction_of_le f hx, div_one, div_one]
 
+/-- For `0 < x`, the test function of the collinear convolution is the existing collinear kernel
+`collinearKernel f` at `x`, so the `collinearKernel`/`convolveAt` API applies to it. -/
+theorem mellinTestFunction_eq_collinearKernel (f : ℝ → ℝ) {x : ℝ} (hx : 0 < x) :
+    mellinTestFunction f x = collinearKernel f x := by
+  funext z
+  rcases le_or_gt x z with hxz | hzx
+  · rw [mellinTestFunction_of_le f hxz, collinearKernel_of_mem f (hx.trans_le hxz) hxz,
+      div_eq_inv_mul]
+  · rw [mellinTestFunction_of_lt f hzx, collinearKernel_of_lt f hzx]
+
 end Convolution
 
 namespace CoefficientFunctional
@@ -150,9 +161,26 @@ theorem ofRegular_zero : ofRegular 0 = 0 := by
   simp
 
 /-- `ofRegular` is homogeneous in the kernel, with no integrability hypothesis. -/
+@[simp]
 theorem ofRegular_smul (a : ℝ) (K : ℝ → ℝ) : ofRegular (a • K) = a • ofRegular K := by
   ext φ
   simp only [ofRegular_apply, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+
+/-- `ofRegular` is additive in the kernel on a test function `φ` against which both kernels are
+integrable on `[0, 1]`. -/
+theorem ofRegular_add_apply {K L φ : ℝ → ℝ} (hK : IntegrableOn (K * φ) (Icc 0 1))
+    (hL : IntegrableOn (L * φ) (Icc 0 1)) :
+    ofRegular (K + L) φ = ofRegular K φ + ofRegular L φ := by
+  simp only [ofRegular_apply, Pi.add_apply, add_mul]
+  exact integral_add hK hL
+
+/-- The functional of a kernel `K` is additive on test functions `φ`, `ψ` against which `K` is
+integrable on `[0, 1]`. -/
+theorem ofRegular_apply_add {K φ ψ : ℝ → ℝ} (hφ : IntegrableOn (K * φ) (Icc 0 1))
+    (hψ : IntegrableOn (K * ψ) (Icc 0 1)) :
+    ofRegular K (φ + ψ) = ofRegular K φ + ofRegular K ψ := by
+  simp only [ofRegular_apply, Pi.add_apply, mul_add]
+  exact integral_add hφ hψ
 
 /-- `0 δ(1 - z)` is the zero functional. -/
 @[simp]
@@ -161,6 +189,7 @@ theorem deltaAtOne_zero : deltaAtOne 0 = 0 := by
   simp
 
 /-- `deltaAtOne` is additive in its coefficient. -/
+@[simp]
 theorem deltaAtOne_add (c d : ℝ) : deltaAtOne (c + d) = deltaAtOne c + deltaAtOne d := by
   ext φ
   simp [add_mul]
@@ -181,8 +210,9 @@ theorem ofRegular_apply_eq_convolveAt (K φ : ℝ → ℝ) (x : ℝ) :
 -/
 
 /-- The collinear convolution `(C ⊗ f) (x)` of a coefficient functional `C` with a density `f`:
-`C` paired with the test function `z ↦ f (x / z) / z` on `[x, ∞)`. For a regular kernel this
-is `∫_x^1 (dz / z) K z f (x / z)` (`convolve_ofRegular_eq_mellinConv`). -/
+`C` paired with the test function `z ↦ f (x / z) / z` on `[x, ∞)`. For a regular kernel and
+`0 < x` this is `mellinConv K f x = ∫_x^1 (dz / z) K z f (x / z)`
+(`convolve_ofRegular_eq_mellinConv`). -/
 def convolve (C : CoefficientFunctional) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
   C (mellinTestFunction f x)
 
@@ -227,20 +257,15 @@ integrability hypothesis is needed. At `x ≤ 0` the two differ, since `mellinCo
 to `(0, 1]`. -/
 theorem convolve_ofRegular_eq_mellinConv (K f : ℝ → ℝ) {x : ℝ} (hx : 0 < x) :
     convolve (ofRegular K) f x = mellinConv K f x := by
+  -- Both sides are `convolveAt (collinearKernel f) K x`, the left one up to `mul_comm`.
+  have h : convolve (ofRegular K) f x = convolveAt (collinearKernel f) K x := by
+    simp only [convolve_def, mellinTestFunction_eq_collinearKernel f hx, ofRegular_apply,
+      convolveAt, integrand, mul_comm]
+  rw [h]
   rcases le_or_gt x 1 with hx1 | hx1
-  · rw [mellinConv_apply_of_mem K f ⟨hx, hx1⟩, convolve_def, ofRegular_apply,
-      mellinTestFunction_def]
-    have hIcc : Icc x 1 = Ici x ∩ Icc 0 1 := by
-      ext z
-      simp only [mem_inter_iff, mem_Ici, mem_Icc]
-      exact ⟨fun h => ⟨h.1, hx.le.trans h.1, h.2⟩, fun h => ⟨h.1, h.2.2⟩⟩
-    simp_rw [← indicator_mul_right]
-    rw [setIntegral_indicator measurableSet_Ici, inter_comm, ← hIcc]
-    exact setIntegral_congr_fun measurableSet_Icc fun z _ => (mul_div_assoc _ _ _).symm
-  · rw [mellinConv_apply_eq_zero_of_notMem K f fun h => not_le.mpr hx1 h.2, convolve_def,
-      ofRegular_apply]
-    refine (setIntegral_congr_fun measurableSet_Icc fun z hz => ?_).trans (integral_zero _ _)
-    rw [mellinTestFunction_of_lt f (hz.2.trans_lt hx1), mul_zero]
+  · exact (mellinConv_apply_eq_convolveAt_of_mem K f ⟨hx, hx1⟩).symm
+  · rw [convolveAt_collinearKernel_eq_zero_of_one_lt f K hx1,
+      mellinConv_apply_eq_zero_of_notMem K f fun h => not_le.mpr hx1 h.2]
 
 /-!
 ## The Born term is not a regular kernel
@@ -298,6 +323,11 @@ theorem conv_apply (C D : CoefficientFunctional) (φ : ℝ → ℝ) :
 /-- The product is additive in its left factor, for arbitrary functionals. -/
 @[simp]
 theorem add_conv (C C' D : CoefficientFunctional) : conv (C + C') D = conv C D + conv C' D :=
+  (rfl)
+
+/-- The zero functional is a left zero of the product, for arbitrary functionals. -/
+@[simp]
+theorem zero_conv (D : CoefficientFunctional) : conv 0 D = 0 :=
   (rfl)
 
 /-- The product is homogeneous in its left factor, for arbitrary functionals. -/
