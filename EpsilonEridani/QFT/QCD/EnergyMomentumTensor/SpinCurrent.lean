@@ -54,12 +54,21 @@ def quarkSpinCurrent (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (ψ : m �
     n → Matrix n n ℝ :=
   fun κ => Matrix.of fun μ ν => (star ψ ⬝ᵥ spinMatrix β γ κ μ ν *ᵥ ψ).re / 8
 
+/-- The spin current as a family of matrices of real Dirac bilinears. -/
+lemma quarkSpinCurrent_def (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (ψ : m → ℂ) :
+    quarkSpinCurrent β γ ψ = fun κ => Matrix.of fun μ ν =>
+      (I * (star ψ ⬝ᵥ (β * (γ κ * (γ μ * γ ν - γ ν * γ μ) +
+        (γ μ * γ ν - γ ν * γ μ) * γ κ)) *ᵥ ψ)).re / 8 := by
+  funext κ
+  ext μ ν
+  simp [quarkSpinCurrent, spinMatrix, smul_mulVec, dotProduct_smul]
+
 /-- The entries of the spin current in terms of the Dirac bilinear. -/
 lemma quarkSpinCurrent_apply (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (ψ : m → ℂ)
     (κ μ ν : n) : quarkSpinCurrent β γ ψ κ μ ν =
       (I * (star ψ ⬝ᵥ (β * (γ κ * (γ μ * γ ν - γ ν * γ μ) +
         (γ μ * γ ν - γ ν * γ μ) * γ κ)) *ᵥ ψ)).re / 8 := by
-  simp [quarkSpinCurrent, spinMatrix, smul_mulVec, dotProduct_smul]
+  simp only [quarkSpinCurrent_def, Matrix.of_apply]
 
 variable {β : Matrix m m ℂ} {γ : n → Matrix m m ℂ}
 
@@ -99,6 +108,27 @@ theorem quarkSpinCurrent_apply_self_left (ψ : m → ℂ) (κ ν : n)
     quarkSpinCurrent β γ ψ κ κ ν = 0 := by
   have h := quarkSpinCurrent_swap_first (β := β) ψ κ κ ν hcomm
   linarith
+
+variable [DecidableEq m] in
+/-- The Clifford relation for the first two gamma matrices gives antisymmetry of the spin
+current in those indices. -/
+theorem quarkSpinCurrent_swap_first_of_clifford {g : Matrix n n ℝ}
+    (ψ : m → ℂ) (κ μ ν : n)
+    (hcliff : γ μ * γ κ + γ κ * γ μ = (2 * g μ κ : ℂ) • 1) :
+    quarkSpinCurrent β γ ψ μ κ ν = -quarkSpinCurrent β γ ψ κ μ ν := by
+  apply quarkSpinCurrent_swap_first
+  rw [hcliff]
+  exact (Commute.one_left _).smul_left _
+
+variable [DecidableEq m] in
+/-- The spin current vanishes when the first two indices agree by the Clifford relation at
+that index. -/
+theorem quarkSpinCurrent_apply_self_left_of_clifford {g : Matrix n n ℝ}
+    (ψ : m → ℂ) (κ ν : n) (hcliff : γ κ * γ κ + γ κ * γ κ = (2 * g κ κ : ℂ) • 1) :
+    quarkSpinCurrent β γ ψ κ κ ν = 0 := by
+  apply quarkSpinCurrent_apply_self_left
+  rw [hcliff]
+  exact (Commute.one_left _).smul_left _
 
 /-- The matrix of the spin-current bilinear is Hermitian for Dirac-self-adjoint gamma matrices. -/
 private theorem isHermitian_spinMatrix (hβ : β.IsHermitian)
@@ -180,17 +210,17 @@ field derivatives gives the antisymmetric part of the kinetic tensor. -/
 private theorem sum_spinMatrix_eq_quarkKinetic_sub {g : Matrix n n ℝ} (hdet : IsUnit g.det)
     (hβ : β.IsHermitian) (hβγ : ∀ μ, (β * γ μ).IsHermitian)
     (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1)
-    {M : Matrix m m ℂ} (hM : (β * M).IsHermitian) (hMγ : ∀ μ, Commute M (γ μ))
-    {ψ : m → ℂ} {Dψ : n → m → ℂ} (hdirac : diracOpApply g γ Dψ = M *ᵥ ψ) (μ ν : n) :
+    {M : Matrix m m ℂ} (hM : (β * M).IsHermitian)
+    {ψ : m → ℂ} {Dψ : n → m → ℂ} (hdirac : diracOpApply g γ Dψ = M *ᵥ ψ) (μ ν : n)
+    (hMγ : Commute M (γ μ * γ ν - γ ν * γ μ)) :
     (∑ ρ, ∑ κ, g⁻¹ ρ κ * (star ψ ⬝ᵥ spinMatrix β γ κ μ ν *ᵥ Dψ ρ).re / 4) =
       quarkKinetic β γ ψ Dψ ν μ - quarkKinetic β γ ψ Dψ μ ν := by
   let C := γ μ * γ ν - γ ν * γ μ
-  have hC : Commute M C := commute_gamma_commutator (hMγ μ) (hMγ ν)
   have hβC : (β * C)ᴴ = -(β * C) :=
     conjTranspose_mul_sub_mul_eq_neg_of_isHermitian_mul hβ (hβγ μ) (hβγ ν)
   have hMβ : Mᴴ * β = β * M := by simpa only [conjTranspose_mul, hβ.eq] using hM.eq
   have hCM : (β * C * M)ᴴ = -(β * C * M) := by
-    rw [conjTranspose_mul, hβC, mul_neg, ← Matrix.mul_assoc, hMβ, Matrix.mul_assoc β M, hC.eq,
+    rw [conjTranspose_mul, hβC, mul_neg, ← Matrix.mul_assoc, hMβ, Matrix.mul_assoc β M, hMγ.eq,
       ← Matrix.mul_assoc]
   have hskew : β * C * M ∈ skewAdjoint (Matrix m m ℂ) := by
     simpa only [skewAdjoint.mem_iff, star_eq_conjTranspose] using hCM
@@ -230,21 +260,23 @@ private theorem sum_spinMatrix_eq_quarkKinetic_sub {g : Matrix n n ℝ} (hdet : 
 tensor on the Dirac equation in a background colour connection `A`. The ordinary derivatives
 `dψ` enter the divergence, while the kinetic tensor uses the covariant derivatives
 `Dψ ρ = ∂_ρ ψ + A_ρ ψ`. Multiplication by `β` makes the colour connection
-skew-Hermitian, and the connection commutes with the gamma matrices. -/
+skew-Hermitian, and the connection commutes with the gamma matrices. The mass matrix commutes
+with the gamma commutator at the displayed indices. -/
 theorem tensorDivergence_tensorPartialDeriv_quarkSpinCurrent {g : Matrix n n ℝ}
     (hdet : IsUnit g.det) (hβ : β.IsHermitian)
     (hβγ : ∀ μ, (β * γ μ).IsHermitian)
     (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1)
-    {M : Matrix m m ℂ} (hM : (β * M).IsHermitian) (hMγ : ∀ μ, Commute M (γ μ))
+    {M : Matrix m m ℂ} (hM : (β * M).IsHermitian)
     {ψ : (n → ℝ) → m → ℂ} {x : n → ℝ} {dψ Dψ : n → m → ℂ}
     (hψ : ∀ ρ i, HasLineDerivAt ℝ (fun y => ψ y i) (dψ ρ i) x (Pi.single ρ 1))
     {A : n → Matrix m m ℂ} (hA : ∀ ρ, (β * A ρ)ᴴ = -(β * A ρ))
     (hAγ : ∀ ρ μ, Commute (A ρ) (γ μ)) (hDψ : ∀ ρ, Dψ ρ = dψ ρ + A ρ *ᵥ ψ x)
-    (hdirac : diracOpApply g γ Dψ = M *ᵥ ψ x) (μ ν : n) :
+    (hdirac : diracOpApply g γ Dψ = M *ᵥ ψ x) (μ ν : n)
+    (hMγ : Commute M (γ μ * γ ν - γ ν * γ μ)) :
     tensorDivergence g
       (tensorPartialDeriv (fun y => Matrix.of fun κ ν => quarkSpinCurrent β γ (ψ y) κ μ ν) x) ν =
         quarkKinetic β γ (ψ x) Dψ ν μ - quarkKinetic β γ (ψ x) Dψ μ ν := by
-  rw [← sum_spinMatrix_eq_quarkKinetic_sub hdet hβ hβγ hcliff hM hMγ hdirac μ ν]
+  rw [← sum_spinMatrix_eq_quarkKinetic_sub hdet hβ hβγ hcliff hM hdirac μ ν hMγ]
   simp only [tensorDivergence_apply, Matrix.mul_apply, tensorPartialDeriv_apply, Matrix.of_apply]
   refine Finset.sum_congr rfl fun ρ _ => Finset.sum_congr rfl fun κ _ => ?_
   have hH := isHermitian_spinMatrix hβ (hβγ κ) (hβγ μ) (hβγ ν)
@@ -282,18 +314,19 @@ theorem quarkPart_eq_quarkKinetic_add_tensorDivergence_tensorPartialDeriv_quarkS
     (hdet : IsUnit g.det) (hβ : β.IsHermitian)
     (hβγ : ∀ μ, (β * γ μ).IsHermitian)
     (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1)
-    {M : Matrix m m ℂ} (hM : (β * M).IsHermitian) (hMγ : ∀ μ, Commute M (γ μ))
+    {M : Matrix m m ℂ} (hM : (β * M).IsHermitian)
     {ψ : (n → ℝ) → m → ℂ} {x : n → ℝ} {dψ Dψ : n → m → ℂ}
     (hψ : ∀ ρ i, HasLineDerivAt ℝ (fun y => ψ y i) (dψ ρ i) x (Pi.single ρ 1))
     {A : n → Matrix m m ℂ} (hA : ∀ ρ, (β * A ρ)ᴴ = -(β * A ρ))
     (hAγ : ∀ ρ μ, Commute (A ρ) (γ μ)) (hDψ : ∀ ρ, Dψ ρ = dψ ρ + A ρ *ᵥ ψ x)
-    (hdirac : diracOpApply g γ Dψ = M *ᵥ ψ x) (μ ν : n) :
+    (hdirac : diracOpApply g γ Dψ = M *ᵥ ψ x) (μ ν : n)
+    (hMγ : Commute M (γ μ * γ ν - γ ν * γ μ)) :
     quarkPart β γ (ψ x) Dψ μ ν = quarkKinetic β γ (ψ x) Dψ μ ν +
       tensorDivergence g
         (tensorPartialDeriv (fun y => Matrix.of fun κ ν => quarkSpinCurrent β γ (ψ y) κ μ ν) x)
         ν / 2 := by
   rw [quarkPart_apply, tensorDivergence_tensorPartialDeriv_quarkSpinCurrent hdet hβ hβγ hcliff
-    hM hMγ hψ hA hAγ hDψ hdirac]
+    hM hψ hA hAγ hDψ hdirac μ ν hMγ]
   ring
 
 end EpsilonEridani.QFT.QCD.EnergyMomentumTensor
