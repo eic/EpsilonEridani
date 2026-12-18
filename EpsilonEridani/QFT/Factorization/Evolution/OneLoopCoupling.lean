@@ -16,6 +16,7 @@ import Mathlib.Analysis.ODE.Transform
 import Mathlib.Topology.Algebra.Order.Field
 import EpsilonEridani.Mathematics.Analysis.ODE.Basic.Extensions
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
+import EpsilonEridani.Mathematics.Topology.Instances.Sign.Extensions
 
 /-!
 # The one-loop running coupling
@@ -294,6 +295,24 @@ theorem IsOneLoopRGSolution.one_add_mul_sub_ne_zero {t₀ t : ℝ} (hf : IsOneLo
       rw [h]
       field_simp
     exact key ▸ mul_ne_zero h₀ (inv_ne_zero hne)
+
+/-- A solution of the one-loop renormalisation-group equation on a preconnected set, nonzero at a
+point `t₀` of the set, has the same sign everywhere on the set: the ratio `f t / f t₀` is
+positive. This is what makes a real power of the ratio of the coupling at two scales
+well defined. -/
+theorem IsOneLoopRGSolution.div_pos {t₀ t : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (ht : t ∈ s) (h₀ : f t₀ ≠ 0) :
+    0 < f t / f t₀ :=
+  hs.div_pos_of_continuousOn (isOneLoopRGSolution_iff.1 hf).continuousOn (hf.ne_zero hs ht₀ h₀)
+    ht ht₀
+
+/-- **The one-loop coupling ratio.** A solution of the one-loop renormalisation-group equation on
+a preconnected set, nonzero at a point `t₀` of the set, satisfies
+`f t / f t₀ = (1 + β₀ f(t₀) (t - t₀))⁻¹` at every point `t` of the set. -/
+theorem IsOneLoopRGSolution.div_eq_inv {t₀ t : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (ht : t ∈ s) (h₀ : f t₀ ≠ 0) :
+    f t / f t₀ = (1 + β₀ * f t₀ * (t - t₀))⁻¹ := by
+  rw [hf.eqOn_oneLoopA4LogScale hs ht₀ ht, oneLoopA4LogScale_div_eq_inv β₀ h₀]
 
 /-- **The one-loop solution does not extend past its Landau log-scale.** For `β₀ ≠ 0`, a
 solution of `da/dt = -β₀ a²` on a preconnected set, nonzero at a point `t₀` of the set, does

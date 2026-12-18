@@ -195,6 +195,15 @@ theorem gammaGG_natCast_eq_moment {n : ℕ} (hn : 2 ≤ n) : gammaGG c n = (pgg 
 theorem gammaQQ_one : gammaQQ c 1 = 0 := by
   simpa using gammaQQ_natCast_eq_moment c one_ne_zero
 
+/-- The momentum moment of the quark-to-quark anomalous dimension: `γ_qq(2) = -(4/3) C_F`. -/
+@[simp]
+theorem gammaQQ_two : gammaQQ c 2 = -(4 / 3 * c.cF) := by
+  have h := gammaQQ_natCast_eq_moment c two_ne_zero
+  push_cast at h
+  rw [h, moment_pqq_two]
+  push_cast
+  ring
+
 /-! ### Meromorphy and the regions of analyticity -/
 
 /-- `γ_qq` is meromorphic on the whole complex plane. -/
