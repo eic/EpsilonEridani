@@ -51,9 +51,11 @@ is the principal one.
 * `div_pos_of_isOneLoopRGSolution`: the coupling ratio `α_s(τ) / α_s(τ₀)` is positive.
 * `IsMomentSolution.apply_eq_rpow_mul_of_isOneLoopRGSolution`: for a real anomalous dimension
   `γ(N)` the power is the real power of the positive coupling ratio.
-* `IsMomentSolution.apply_eq_rpow_mul_of_gamma_eq_gammaQQ_two`: for the leading-order
-  non-singlet anomalous dimension at the momentum index, `γ_qq(2) = -(4/3) C_F`, the second
-  moment evolves as the real power `(α_s(τ) / α_s(τ₀)) ^ (8 C_F / (3 β₀))`.
+* `IsMomentSolution.apply_eq_rpow_mul_of_gamma_eq_gammaQQ_two`: a channel whose anomalous
+  dimension is the leading-order non-singlet momentum value `γ_qq(2) = -(4/3) C_F` evolves as the
+  real power `(α_s(τ) / α_s(τ₀)) ^ (8 C_F / (3 β₀))`. Here `γ_qq(2)` is the kernel's momentum
+  moment in the literature's convention `∫ x ^ (N - 1) P`; in the moment-space convention it is
+  the anomalous dimension at `momentumMomentIndex = 1`.
 * `momentEvolution_eq_of_gamma_eq_gammaS_of_isOneLoopRGSolution`: off the degenerate locus of the
   singlet matrix, the leading-order singlet evolution operator is
   `(α_s(τ) / α_s(τ₀)) ^ (-2 γ_+ / β₀) P_+ + (α_s(τ) / α_s(τ₀)) ^ (-2 γ_- / β₀) P_-`;
@@ -194,20 +196,24 @@ theorem IsMomentSolution.apply_eq_rpow_mul_of_isOneLoopRGSolution {ι : Type} [F
     Complex.ofReal_cpow (div_pos_of_isOneLoopRGSolution ha h₀).le]
   norm_cast
 
-/-- **The non-singlet momentum moment at one loop.** If channel `i` is unmixed at the momentum
-index `N = 2` with the leading-order non-singlet anomalous dimension `γ_qq(2) = -(4/3) C_F`, and
-`α_s / (4π)` solves the one-loop renormalisation-group equation between `τ₀` and `τ`, with
-`β₀ ≠ 0` and `α_s(τ₀) ≠ 0`, then its moment evolves as the real power
-`F(τ) i = (α_s(τ) / α_s(τ₀)) ^ (8 C_F / (3 β₀)) F(τ₀) i`. -/
+/-- **The non-singlet momentum moment at one loop.** If channel `i` is unmixed at the index `N`
+and its anomalous dimension there is the leading-order non-singlet momentum value
+`γ_qq(2) = -(4/3) C_F`, and `α_s / (4π)` solves the one-loop renormalisation-group equation
+between `τ₀` and `τ`, with `β₀ ≠ 0` and `α_s(τ₀) ≠ 0`, then its moment evolves as the real power
+`F(τ) i = (α_s(τ) / α_s(τ₀)) ^ (8 C_F / (3 β₀)) F(τ₀) i`.
+
+`γ_qq(2)` is the kernel's momentum moment in the literature's convention `∫ x ^ (N - 1) P`, so
+for a moment-space system in the convention of `EpsilonEridani.Particles.Parton.PDF.mellinMoment`
+the index is `N = momentumMomentIndex = 1`. -/
 theorem IsMomentSolution.apply_eq_rpow_mul_of_gamma_eq_gammaQQ_two {ι : Type} [Fintype ι]
-    {c : QCD.ColorFactors} {S : DglapMomentSystem ι} {F : ℝ → ι → ℂ}
-    (hF : IsMomentSolution S 2 F) {i : ι} (h : ∀ j, j ≠ i → S.gamma 2 i j = 0)
-    (hγ : S.gamma 2 i i = gammaQQ c 2) (hβ : β₀ ≠ 0)
+    {c : QCD.ColorFactors} {S : DglapMomentSystem ι} {N : ℂ} {F : ℝ → ι → ℂ}
+    (hF : IsMomentSolution S N F) {i : ι} (h : ∀ j, j ≠ i → S.gamma N i j = 0)
+    (hγ : S.gamma N i i = gammaQQ c 2) (hβ : β₀ ≠ 0)
     (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => S.alphaSLogScale s / (4 * π))
     (h₀ : S.alphaSLogScale τ₀ ≠ 0) :
     F τ i = (((S.alphaSLogScale τ / S.alphaSLogScale τ₀) ^ (8 * c.cF / (3 * β₀)) : ℝ) : ℂ) *
       F τ₀ i := by
-  have hγ' : S.gamma 2 i i = ((-(4 / 3 * c.cF) : ℝ) : ℂ) := by
+  have hγ' : S.gamma N i i = ((-(4 / 3 * c.cF) : ℝ) : ℂ) := by
     rw [hγ, gammaQQ_two]
     push_cast
     ring
