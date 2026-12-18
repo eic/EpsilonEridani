@@ -576,7 +576,8 @@ theorem HasScalingLE.sum {ι : Type*} {S : Finset ι} (hS : S.Nonempty) {σ : ι
 
 /-- **Momentum conservation constrains the scalings.** If the momenta `k j`, `j ∈ S`, sum to
 zero, the momentum `k i` has scaling `σ i` and every other `k j` is bounded by `σ j`, then
-`σ i` is at least the componentwise minimum of the other `σ j` (provided `Q ≠ 0`): no light-cone
+`σ i` is at least the componentwise minimum of the other `σ j` (provided `Q ≠ 0` and `S` contains
+at least one index other than `i`, i.e. `S.erase i` is nonempty): no light-cone
 component of one momentum can be parametrically larger than the same component of all the others.
 This is the condition momentum conservation imposes on the scalings of the lines at a vertex. -/
 theorem HasScaling.inf'_erase_le_of_sum_eq_zero {ι : Type*} [DecidableEq ι] {S : Finset ι}
