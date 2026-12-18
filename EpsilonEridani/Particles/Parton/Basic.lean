@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Parton.PDF.Positivity
 public import EpsilonEridani.Particles.Parton.TMD.Reduction
 public import EpsilonEridani.Particles.Parton.GPD.Moments
 public import EpsilonEridani.Particles.Parton.GTMD.Average
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator
 public import EpsilonEridani.Particles.Parton.Unified.Consistency
 /-!
 

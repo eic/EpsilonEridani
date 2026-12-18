@@ -506,6 +506,13 @@ lemma minkowskiProduct_n_ofLightFrontMomenta (q : Lorentz.Vector 3) :
     ⟪(ofLightFrontMomenta hp hp' hpos hpos').n, q⟫ₘ = plusComponent q := by
   simp [n_ofLightFrontMomenta]
 
+/-- The normalized light-cone direction of `ofLightFrontMomenta` is the light-like direction
+`ofLightFront 0 1 0` divided by the plus component `P⁺` of the average momentum. -/
+lemma normalizedLightConeDirection_ofLightFrontMomenta :
+    (ofLightFrontMomenta hp hp' hpos hpos').normalizedLightConeDirection =
+      (plusComponent ((2⁻¹ : ℝ) • (p + p')))⁻¹ • ofLightFront 0 1 0 := by
+  simp [normalizedLightConeDirection_def, OnShellPair.avgMomentum_def, n_ofLightFrontMomenta]
+
 end
 
 variable (F : OffForwardKinematics 3 M) {c : ℝ}

@@ -23,7 +23,10 @@ The quark field maps external states to colour-valued Dirac spinors, using the
 pairing supplies the conjugation in the Dirac adjoint. `TMD.GaugeLink` gives the straight
 transport from `b` to `a` as an external classical (c-number) link. Where the link is the
 identity, as in light-cone gauge along the link direction, the formula reduces to the
-link-free quark matrix element used in QCD.
+link-free quark matrix element used in QCD. The bilocal is built from
+`quarkBilocalOfLink`, which takes the link element as an argument; its expansion, rescaling,
+conjugation, spin-congruence, identity-link and gauge lemmas serve every choice of link, such as
+the link along a staple path.
 
 The light-cone separation is `z = s n̂`, with `P · n̂ = 1`. The two fields are evaluated at
 `-z/2` and `z/2` and Fourier transformed with phase `exp(i x s)` and measure `ds/(4π)`.
@@ -56,54 +59,73 @@ variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
   (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C)
   (A : Module.End ℂ Dirac) (f : Flavor)
 
-/-- The flavour-`f` quark bilocal between bra `v` and ket `u`, with an external classical
-colour link. The spin endomorphism `A` represents `γ⁰Γ`. -/
-def quarkBilocal (a b : Lorentz.Vector) (v u : H) : ℂ :=
+/-- The flavour-`f` quark bilocal between bra `v` and ket `u` with a given colour link element `U`
+transporting from the field point `b` to the field point `a`. The spin endomorphism `A` represents
+`γ⁰Γ`. The straight-link bilocal `quarkBilocal` is the case `U = W a b`; a link along a path
+other than the straight line gives the bilocals of transverse-momentum-dependent correlators. -/
+def quarkBilocalOfLink (U : G) (a b : Lorentz.Vector) (v u : H) : ℂ :=
   ∑ i, ⟪ψ f a v (chiralBasis.coord i),
-    ρ (W a b) (QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i))⟫_ℂ
+    ρ U (QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i))⟫_ℂ
 
-theorem quarkBilocal_def (a b : Lorentz.Vector) (v u : H) :
-    quarkBilocal W ρ ψ A f a b v u =
+theorem quarkBilocalOfLink_def (U : G) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLink ρ ψ A f U a b v u =
       ∑ i, ⟪ψ f a v (chiralBasis.coord i),
-        ρ (W a b) (QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i))⟫_ℂ := (rfl)
+        ρ U (QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i))⟫_ℂ := (rfl)
 
-/-- The bilocal expanded in chiral spin components. -/
-theorem quarkBilocal_eq_sum (a b : Lorentz.Vector) (v u : H) :
-    quarkBilocal W ρ ψ A f a b v u =
+/-- The bilocal with a given link element expanded in chiral spin components. -/
+theorem quarkBilocalOfLink_eq_sum (U : G) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLink ρ ψ A f U a b v u =
       ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
-        ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
-  simp [quarkBilocal_def, QuarkSpinor.endLift_apply, Module.End.chiralBasis_coord_comp, inner_sum,
-    inner_smul_right]
+        ⟪ψ f a v (chiralBasis.coord i), ρ U (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
+  simp [quarkBilocalOfLink_def, QuarkSpinor.endLift_apply, Module.End.chiralBasis_coord_comp,
+    inner_sum, inner_smul_right]
 
-/-- Rescaling the spin insertion rescales the bilocal matrix element. -/
+/-- Rescaling the spin insertion rescales the bilocal with a given link element. -/
 @[simp]
-theorem quarkBilocal_smul_spin (c : ℂ) (a b : Lorentz.Vector) (v u : H) :
-    quarkBilocal W ρ ψ (c • A) f a b v u = c * quarkBilocal W ρ ψ A f a b v u := by
-  simp only [quarkBilocal_eq_sum, map_smul, Matrix.smul_apply, smul_eq_mul, mul_assoc,
+theorem quarkBilocalOfLink_smul_spin (c : ℂ) (U : G) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLink ρ ψ (c • A) f U a b v u = c * quarkBilocalOfLink ρ ψ A f U a b v u := by
+  simp only [quarkBilocalOfLink_eq_sum, map_smul, Matrix.smul_apply, smul_eq_mul, mul_assoc,
     Finset.mul_sum]
 
-/-- When the link is the identity the bilocal is the spin-weighted pairing of the fields. -/
-theorem quarkBilocal_of_link_eq_one {a b : Lorentz.Vector} (h : W a b = 1) (v u : H) :
-    quarkBilocal W ρ ψ A f a b v u =
-      ∑ i, ⟪ψ f a v (chiralBasis.coord i),
-        QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i)⟫_ℂ := by
-  simp [quarkBilocal_def, h]
-
-/-- Conjugation exchanges the states and endpoints and takes the adjoint of the spin insertion. -/
-theorem quarkBilocal_swap (a b : Lorentz.Vector) (v u : H) :
-    quarkBilocal W ρ ψ (chiralAdjoint A) f b a u v = conj (quarkBilocal W ρ ψ A f a b v u) := by
-  rw [quarkBilocal_eq_sum, quarkBilocal_eq_sum, Finset.sum_comm]
+/-- Conjugation exchanges the states and endpoints, inverts the link element and takes the
+adjoint of the spin insertion. -/
+theorem quarkBilocalOfLink_swap (U : G) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLink ρ ψ (chiralAdjoint A) f U⁻¹ b a u v =
+      conj (quarkBilocalOfLink ρ ψ A f U a b v u) := by
+  rw [quarkBilocalOfLink_eq_sum, quarkBilocalOfLink_eq_sum, Finset.sum_comm]
   simp only [map_sum, map_mul, Module.End.toMatrix_chiralAdjoint, Matrix.conjTranspose_apply,
     Complex.star_def]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  rw [inner_conj_symm, W.apply_swap_eq_inv a b, map_inv, LinearIsometryEquiv.coe_inv,
+  rw [inner_conj_symm, map_inv, LinearIsometryEquiv.coe_inv,
     ← LinearIsometryEquiv.inner_map_eq_flip]
 
-/-- Acting by the same spin endomorphism on both fields transforms the insertion by congruence. -/
-theorem quarkBilocal_endLift (S : Module.End ℂ Dirac) (a b : Lorentz.Vector) (v u : H) :
-    quarkBilocal W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f a b v u =
-      quarkBilocal W ρ ψ (chiralAdjoint S * (A * S)) f a b v u := by
-  simp only [quarkBilocal_def, LinearMap.comp_apply, QuarkSpinor.endLift_endLift]
+/-- **Gauge invariance** of the bilocal with a given link element: gauge transforming the quark
+fields by `Ω` and conjugating the link element by `Ω a` and `Ω b` preserves the bilocal. -/
+theorem quarkBilocalOfLink_mul_mul_inv (Ω : Lorentz.Vector → G) (U : G) (a b : Lorentz.Vector)
+    (v u : H) :
+    quarkBilocalOfLink ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      A f (Ω a * U * (Ω b)⁻¹) a b v u = quarkBilocalOfLink ρ ψ A f U a b v u := by
+  simp only [quarkBilocalOfLink_def, QuarkSpinor.endLift_apply, LinearMap.comp_apply,
+    LinearMap.llcomp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, map_mul,
+    LinearIsometryEquiv.coe_mul, Function.comp_apply, map_inv, LinearIsometryEquiv.coe_inv,
+    LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.inner_map_map]
+
+/-- With the identity link element the bilocal is the spin-weighted pairing of the fields. -/
+@[simp]
+theorem quarkBilocalOfLink_one (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLink ρ ψ A f 1 a b v u =
+      ∑ i, ⟪ψ f a v (chiralBasis.coord i),
+        QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i)⟫_ℂ := by
+  simp [quarkBilocalOfLink_def]
+
+/-- Acting by the same spin endomorphism on both fields transforms the insertion by congruence,
+for every link element. -/
+theorem quarkBilocalOfLink_endLift (S : Module.End ℂ Dirac) (U : G) (a b : Lorentz.Vector)
+    (v u : H) :
+    quarkBilocalOfLink ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f U a b v u =
+      quarkBilocalOfLink ρ ψ (chiralAdjoint S * (A * S)) f U a b v u := by
+  simp only [quarkBilocalOfLink_def, LinearMap.comp_apply, QuarkSpinor.endLift_endLift]
   simp_rw [QuarkSpinor.endLift_apply, S.chiralBasis_coord_comp, map_sum, map_smul,
     sum_inner, inner_smul_left]
   rw [Finset.sum_comm]
@@ -115,17 +137,55 @@ theorem quarkBilocal_endLift (S : Module.End ℂ Dirac) (a b : Lorentz.Vector) (
     starRingEnd_apply]
   rw [Finset.sum_comm]
 
+/-- The flavour-`f` quark bilocal between bra `v` and ket `u`, with an external classical
+colour link. The spin endomorphism `A` represents `γ⁰Γ`. -/
+def quarkBilocal (a b : Lorentz.Vector) (v u : H) : ℂ :=
+  quarkBilocalOfLink ρ ψ A f (W a b) a b v u
+
+/-- The straight-link bilocal is the bilocal with the link element `W a b`. -/
+theorem quarkBilocal_def (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocal W ρ ψ A f a b v u = quarkBilocalOfLink ρ ψ A f (W a b) a b v u := (rfl)
+
+/-- The bilocal expanded in chiral spin components. -/
+theorem quarkBilocal_eq_sum (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocal W ρ ψ A f a b v u =
+      ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
+        ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (ψ f b u (chiralBasis.coord j))⟫_ℂ :=
+  quarkBilocalOfLink_eq_sum ρ ψ A f (W a b) a b v u
+
+/-- Rescaling the spin insertion rescales the bilocal matrix element. -/
+@[simp]
+theorem quarkBilocal_smul_spin (c : ℂ) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocal W ρ ψ (c • A) f a b v u = c * quarkBilocal W ρ ψ A f a b v u :=
+  quarkBilocalOfLink_smul_spin ρ ψ A f c (W a b) a b v u
+
+/-- When the link is the identity the bilocal is the spin-weighted pairing of the fields. -/
+theorem quarkBilocal_of_link_eq_one {a b : Lorentz.Vector} (h : W a b = 1) (v u : H) :
+    quarkBilocal W ρ ψ A f a b v u =
+      ∑ i, ⟪ψ f a v (chiralBasis.coord i),
+        QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i)⟫_ℂ := by
+  rw [quarkBilocal_def, h, quarkBilocalOfLink_one]
+
+/-- Conjugation exchanges the states and endpoints and takes the adjoint of the spin insertion. -/
+theorem quarkBilocal_swap (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocal W ρ ψ (chiralAdjoint A) f b a u v = conj (quarkBilocal W ρ ψ A f a b v u) := by
+  rw [quarkBilocal_def, W.apply_swap_eq_inv a b]
+  exact quarkBilocalOfLink_swap ρ ψ A f (W a b) a b v u
+
+/-- Acting by the same spin endomorphism on both fields transforms the insertion by congruence. -/
+theorem quarkBilocal_endLift (S : Module.End ℂ Dirac) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocal W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f a b v u =
+      quarkBilocal W ρ ψ (chiralAdjoint S * (A * S)) f a b v u :=
+  quarkBilocalOfLink_endLift ρ ψ A f S (W a b) a b v u
+
 /-- Simultaneous gauge transformation of the link and quark fields preserves the bilocal. -/
 @[simp]
 theorem quarkBilocal_gaugeLink_smul (Ω : Lorentz.Vector → G) (a b : Lorentz.Vector) (v u : H) :
     quarkBilocal (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f a b v u = quarkBilocal W ρ ψ A f a b v u := by
-  simp only [quarkBilocal_def, QuarkSpinor.endLift_apply, LinearMap.comp_apply,
-    LinearMap.llcomp_apply, LinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toLinearEquiv, TMD.GaugeLink.smul_apply, map_mul,
-    LinearIsometryEquiv.coe_mul, Function.comp_apply, map_inv, LinearIsometryEquiv.coe_inv,
-    LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.inner_map_map]
+  rw [quarkBilocal_def, TMD.GaugeLink.smul_apply]
+  exact quarkBilocalOfLink_mul_mul_inv ρ ψ A f Ω (W a b) a b v u
 
 variable {M : ℝ} {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
 
@@ -143,11 +203,11 @@ theorem quarkBilocal_translate {p p' : Lorentz.Vector}
   have heq : quarkBilocal W ρ ψ A f (a + c) (b + c)
       (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
       quarkBilocal W ρ ψ A f a b v.val u.val := by
-    simp only [quarkBilocal_def, hlink, hbra, hket]
+    simp only [quarkBilocal_def, quarkBilocalOfLink_def, hlink, hbra, hket]
   rw [v.property c, u.property c] at heq
   rw [← heq]
-  simp only [quarkBilocal_def, map_smul, LinearMap.smul_apply, inner_smul_left, inner_smul_right,
-    Finset.mul_sum, mul_assoc, mul_left_comm]
+  simp only [quarkBilocal_def, quarkBilocalOfLink_def, map_smul, LinearMap.smul_apply,
+    inner_smul_left, inner_smul_right, Finset.mul_sum, mul_assoc, mul_left_comm]
 
 variable (K : OffForwardKinematics 3 M)
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)
@@ -558,7 +618,7 @@ theorem quarkLightConeProfile_factorsThrough_skewness_tMom :
   simp only [quarkLightConeProfile_def]
   rw [← hn, ← map_smul, ← map_smul, ← hv, ← hu, hspin]
   symm
-  simpa only [quarkBilocal_def, hlink, hfield, LinearMap.comp_apply] using
+  simpa only [quarkBilocal_def, quarkBilocalOfLink_def, hlink, hfield, LinearMap.comp_apply] using
     quarkBilocal_endLift W ρ ψ (spin K₂) f S.toLinearMap
       (-(s / 2) • K₁.normalizedLightConeDirection) ((s / 2) • K₁.normalizedLightConeDirection)
       (outgoing K₁.pPrime).val (incoming K₁.p).val
