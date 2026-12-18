@@ -190,8 +190,10 @@ theorem isCouplingFlowSolution_couplingFlow (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
 /-- The set of log-scales where both one-loop denominators are positive is convex. -/
 theorem convex_setOf_one_add_mul_pos (b₁ b₂ : ℝ) (a : ℝ × ℝ) :
     Convex ℝ {t | 0 < 1 + b₁ * a.1 * t ∧ 0 < 1 + b₂ * a.2 * t} := by
-  have hconv (c : ℝ) : Convex ℝ {t : ℝ | 0 < 1 + c * t} :=
-    ((convex_Ioi (𝕜 := ℝ) (0 : ℝ)).translate_preimage_right 1).smul_preimage c
+  have hconv (c : ℝ) : Convex ℝ {t : ℝ | 0 < 1 + c * t} := by
+    convert ((convex_Ioi (𝕜 := ℝ) (0 : ℝ)).translate_preimage_right 1).smul_preimage c using 1
+    ext t
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Ioi, smul_eq_mul]
   exact (hconv (b₁ * a.1)).inter (hconv (b₂ * a.2))
 
 /-- Both one-loop denominators remain positive between any two log-scales where they are
