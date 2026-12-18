@@ -92,7 +92,7 @@ theorem quarkBilocal_of_link_eq_one {a b : Lorentz.Vector} (h : W a b = 1) (v u 
 theorem quarkBilocal_swap (a b : Lorentz.Vector) (v u : H) :
     quarkBilocal W ρ ψ (chiralAdjoint A) f b a u v = conj (quarkBilocal W ρ ψ A f a b v u) := by
   rw [quarkBilocal_eq_sum, quarkBilocal_eq_sum, Finset.sum_comm]
-  simp only [map_sum, map_mul, chiralAdjoint_toMatrix, Matrix.conjTranspose_apply, Complex.star_def]
+  simp only [map_sum, map_mul, toMatrix_chiralAdjoint, Matrix.conjTranspose_apply, Complex.star_def]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   rw [inner_conj_symm, W.apply_swap_eq_inv a b, map_inv, LinearIsometryEquiv.coe_inv,
     ← LinearIsometryEquiv.inner_map_eq_flip]
@@ -107,7 +107,7 @@ theorem quarkBilocal_endLift (S : Module.End ℂ Dirac) (a b : Lorentz.Vector) (
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
   simp only [chiralBasis_coord_comp (chiralAdjoint S * (A * S)),
-    chiralBasis_coord_comp (A * S), LinearMap.toMatrix_mul, chiralAdjoint_toMatrix,
+    chiralBasis_coord_comp (A * S), LinearMap.toMatrix_mul, toMatrix_chiralAdjoint,
     Matrix.mul_apply, Matrix.conjTranspose_apply, map_sum, map_smul, inner_sum, inner_smul_right,
     Finset.sum_mul, Finset.mul_sum, mul_assoc, starRingEnd_apply]
   rw [Finset.sum_comm]

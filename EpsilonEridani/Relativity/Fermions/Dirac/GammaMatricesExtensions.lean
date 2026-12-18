@@ -66,14 +66,16 @@ theorem chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :
   simp [LinearMap.toMatrix_apply, Module.Basis.coord_apply, Finsupp.single_apply]
 
 /-- The conjugate-linear adjoint equivalence on Dirac endomorphisms for the Hermitian
-product in which the chiral basis is orthonormal. -/
+product in which the chiral basis is orthonormal. It is the ordinary conjugate transpose in
+that basis, with no `γ⁰` factors. -/
 noncomputable def chiralAdjoint : Module.End ℂ Dirac ≃ₗ⋆[ℂ] Module.End ℂ Dirac :=
   ((LinearMap.toMatrix chiralBasis chiralBasis).trans
     (Matrix.conjTransposeLinearEquiv (Fin 4) (Fin 4) ℂ ℂ)).trans
     (LinearMap.toMatrix chiralBasis chiralBasis).symm
 
+/-- In the chiral basis the adjoint is represented by the conjugate transpose. -/
 @[simp]
-theorem chiralAdjoint_toMatrix (A : Module.End ℂ Dirac) :
+theorem toMatrix_chiralAdjoint (A : Module.End ℂ Dirac) :
     LinearMap.toMatrix chiralBasis chiralBasis (chiralAdjoint A) =
       (LinearMap.toMatrix chiralBasis chiralBasis A)ᴴ := by
   simp [chiralAdjoint]
@@ -139,6 +141,6 @@ theorem isHermitian_vectorSpinInsertion (v : Lorentz.Vector) :
 theorem chiralAdjoint_vectorSpinInsertion (v : Lorentz.Vector) :
     chiralAdjoint (vectorSpinInsertion v) = vectorSpinInsertion v := by
   apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
-  rw [chiralAdjoint_toMatrix, (isHermitian_vectorSpinInsertion v).eq]
+  rw [toMatrix_chiralAdjoint, (isHermitian_vectorSpinInsertion v).eq]
 
 end EpsilonEridani
