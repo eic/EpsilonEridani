@@ -14,11 +14,11 @@ public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Ratio
 The number sum rule of a nucleus fixes the integral of each valence density
 `f_{q_v}^A = f_q^A - f_qbar^A` over `(0, A]` to a count `c_A` per nucleon
 (`NuclearPdf.NumberSumRule`): `(2Z + N)/A` for up quarks and `(Z + 2N)/A` for down quarks. A
-free-nucleon reference `f_{q_v}^N`, whose valence densities live on `(0, 1]`, has its own count
-`c_N`. For the isoscalar nucleon `(p + n)/2` it is `3/2` for both up and down, the average of
-the free proton's and free neutron's counts (`Nucleus.upValenceCount_proton`,
-`Nucleus.upValenceCount_neutron` and their down twins). Comparing the two
-constrains the valence modification ratio `R_{q_v}^A = f_{q_v}^A / f_{q_v}^N`
+free-nucleon reference `f_{q_v}^N` has its own count `c_N`, the integral of its valence densities
+over the free-nucleon kinematic interval `(0, 1]`. For the isoscalar nucleon `(p + n)/2` it is
+`3/2` for both up and down, the average of the free proton's and free neutron's counts
+(`Nucleus.upValenceCount_proton`, `Nucleus.upValenceCount_neutron` and their down twins).
+Comparing the two constrains the valence modification ratio `R_{q_v}^A = f_{q_v}^A / f_{q_v}^N`
 (`NuclearPdf.modificationRatio` of `NuclearPdf.valencePdf`), flavour by flavour.
 
 Where the nuclear valence density vanishes wherever the reference one does on `(0, 1]`, the
@@ -84,24 +84,6 @@ variable {Flavor : Type} {nuc : Nucleus} {f : NuclearPdf nuc (Species Flavor)} {
 
 namespace NumberSumRule
 
-/-- The valence density of a nucleus obeying a number sum rule is integrable on `(0, 1]`. -/
-private lemma intervalIntegrable_zero_one (hf : f.NumberSumRule i Q2 cA) :
-    IntervalIntegrable (fun x => f.valencePdf.perNucleon i x Q2) volume 0 1 := by
-  simpa only [valencePdf_perNucleon_apply] using hf.intervalIntegrable.mono_set
-    (uIcc_subset_uIcc_left (by simp [uIcc_of_le, nuc.one_le_cast_massNumber, zero_le_one]))
-
-/-- Under a number sum rule, the valence number below the free-nucleon limit `x = 1` is the count
-minus the valence number beyond it. -/
-private lemma integral_zero_one (hf : f.NumberSumRule i Q2 cA) :
-    ∫ x in (0 : ℝ)..1, valenceDensity f.perNucleon i Q2 x =
-      cA - ∫ x in (1 : ℝ)..nuc.massNumber, valenceDensity f.perNucleon i Q2 x := by
-  have h1 : (1 : ℝ) ∈ uIcc 0 (nuc.massNumber : ℝ) := by
-    simp [uIcc_of_le, nuc.one_le_cast_massNumber, zero_le_one]
-  rw [eq_sub_iff_add_eq, intervalIntegral.integral_add_adjacent_intervals
-    (hf.intervalIntegrable.mono_set (uIcc_subset_uIcc_left h1))
-    (hf.intervalIntegrable.mono_set (uIcc_subset_uIcc_right h1)), ← valenceNumber_def,
-    hf.valenceNumber_eq]
-
 /-- The number-weighted deviation `f_{q_v}^N (R_{q_v}^A - 1)` of the valence ratio is integrable on
 `(0, 1]`. -/
 private lemma intervalIntegrable_deviation (hf : f.NumberSumRule i Q2 cA)
@@ -142,8 +124,8 @@ include hf hN hNi
 /-- **The valence crossing identity.** Under the number sum rule of a nucleus with count `c_A` and
 a free-nucleon reference valence density with valence number `c_N`, where the nuclear valence
 density vanishes wherever the reference one does on `(0, 1]`, the number-weighted deviation of
-the valence ratio from one over the free-nucleon support is the offset `c_A - c_N` minus the
-valence number carried by the nucleus beyond `x = 1`:
+the valence ratio from one over the free-nucleon interval `(0, 1]` is the offset `c_A - c_N` minus
+the valence number carried by the nucleus beyond `x = 1`:
 `∫_0^1 f_{q_v}^N (R_{q_v}^A - 1) dx = c_A - c_N - ∫_1^A f_{q_v}^A dx`. -/
 theorem integral_mul_modificationRatio_sub_one
     (hsupp : ∀ x ∈ Ioc (0 : ℝ) 1, fN i x Q2 = 0 → valenceDensity f.perNucleon i Q2 x = 0) :
@@ -151,9 +133,9 @@ theorem integral_mul_modificationRatio_sub_one
       cA - cN - ∫ x in (1 : ℝ)..nuc.massNumber, valenceDensity f.perNucleon i Q2 x := by
   have h := NuclearPdf.integral_mul_modificationRatio_sub_one (w := fun _ => 1)
     (by simpa only [one_mul] using intervalIntegrable_zero_one hf)
-    (by simpa only [one_mul] using hNi) fun x hx => by
-      rw [valencePdf_perNucleon_apply]
-      exact hsupp x (by rwa [uIoc_of_le zero_le_one] at hx)
+    (by simpa only [one_mul] using hNi) fun x hx h0 => by
+      simpa only [valencePdf_perNucleon_apply, one_mul] using
+        hsupp x (by rwa [uIoc_of_le zero_le_one] at hx) h0
   simp only [one_mul, valencePdf_perNucleon_apply] at h
   rw [h, integral_zero_one hf, integral_eq hN]
   ring
@@ -161,17 +143,16 @@ theorem integral_mul_modificationRatio_sub_one
 /-- **The sharp valence crossing inequality.** Under the number sum rule of a nucleus with count
 `c_A` and a free-nucleon reference valence density with valence number `c_N`, with a nuclear
 valence density non-negative on `(0, 1]`, the number-weighted deviation of the valence ratio from
-one over the free-nucleon support is at most the offset `c_A - c_N` minus the valence number
-carried by the nucleus beyond `x = 1`. -/
+one over the free-nucleon interval `(0, 1]` is at most the offset `c_A - c_N` minus the valence
+number carried by the nucleus beyond `x = 1`. -/
 theorem integral_mul_modificationRatio_sub_one_le
     (hA0 : ∀ x ∈ Ioc (0 : ℝ) 1, 0 ≤ valenceDensity f.perNucleon i Q2 x) :
     ∫ x in (0 : ℝ)..1, fN i x Q2 * (f.valencePdf.modificationRatio fN i x Q2 - 1) ≤
       cA - cN - ∫ x in (1 : ℝ)..nuc.massNumber, valenceDensity f.perNucleon i Q2 x := by
   have h := NuclearPdf.integral_mul_modificationRatio_sub_one_le (w := fun _ => 1) zero_le_one
     (by simpa only [one_mul] using intervalIntegrable_zero_one hf)
-    (by simpa only [one_mul] using hNi) (fun _ _ => zero_le_one) fun x hx => by
-      rw [valencePdf_perNucleon_apply]
-      exact hA0 x hx
+    (by simpa only [one_mul] using hNi) fun x hx => by
+      simpa only [valencePdf_perNucleon_apply, one_mul] using hA0 x hx
   simp only [one_mul, valencePdf_perNucleon_apply] at h
   rw [integral_zero_one hf, integral_eq hN] at h
   linarith
@@ -179,7 +160,7 @@ theorem integral_mul_modificationRatio_sub_one_le
 /-- **The valence crossing inequality with its isospin offset.** Under the number sum rule of a
 nucleus with count `c_A` and a free-nucleon reference valence density with valence number `c_N`,
 with a nuclear valence density non-negative on `(0, A]`, the number-weighted deviation of the
-valence ratio from one over the free-nucleon support is at most the offset:
+valence ratio from one over the free-nucleon interval `(0, 1]` is at most the offset:
 `∫_0^1 f_{q_v}^N (R_{q_v}^A - 1) dx ≤ c_A - c_N`. -/
 theorem integral_mul_modificationRatio_sub_one_le_sub
     (hA0 : ∀ x ∈ Ioc (0 : ℝ) nuc.massNumber, 0 ≤ valenceDensity f.perNucleon i Q2 x) :
@@ -192,7 +173,7 @@ theorem integral_mul_modificationRatio_sub_one_le_sub
 /-- **The valence crossing theorem, averaged form.** Under the number sum rule of a nucleus with
 count `c_A` and a free-nucleon reference valence density with valence number `c_N ≥ c_A`, with a
 nuclear valence density non-negative on `(0, A]`, the number-weighted average of
-`R_{q_v}^A - 1` over the free-nucleon support is at most zero:
+`R_{q_v}^A - 1` over the free-nucleon interval `(0, 1]` is at most zero:
 `∫_0^1 f_{q_v}^N (R_{q_v}^A - 1) dx ≤ 0`. For an isoscalar nucleus against the isoscalar nucleon
 both counts are `3/2`. -/
 theorem integral_mul_modificationRatio_sub_one_nonpos

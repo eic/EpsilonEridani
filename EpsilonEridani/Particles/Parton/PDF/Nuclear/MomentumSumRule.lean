@@ -172,7 +172,8 @@ theorem sum_integral_mul_modificationRatio_sub_one
     ∑ i, ∫ x in (0 : ℝ)..1, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) =
       -∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 := by
   have h i := integral_mul_modificationRatio_sub_one (intervalIntegrable_zero_one hfi i)
-    (hNi i) fun x hx => hsupp i x (by rwa [uIoc_of_le zero_le_one] at hx)
+    (hNi i) fun x hx h0 => by
+      rw [hsupp i x (by rwa [uIoc_of_le zero_le_one] at hx) h0, mul_zero]
   rw [Finset.sum_congr rfl fun i _ => h i, Finset.sum_sub_distrib, sum_integral_zero_one hf hfi,
     sum_integral_eq_one hN]
   ring
@@ -187,7 +188,8 @@ theorem sum_integral_mul_modificationRatio_sub_one_le
       -∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 := by
   calc _ ≤ ∑ i, ((∫ x in (0 : ℝ)..1, x * f.perNucleon i x Q2) - ∫ x in (0 : ℝ)..1, x * fN i x Q2) :=
         Finset.sum_le_sum fun i _ => integral_mul_modificationRatio_sub_one_le zero_le_one
-          (intervalIntegrable_zero_one hfi i) (hNi i) (fun _ hx => hx.1.le) (hA0 i)
+          (intervalIntegrable_zero_one hfi i) (hNi i) fun x hx =>
+            mul_nonneg hx.1.le (hA0 i x hx)
     _ = _ := by
       rw [Finset.sum_sub_distrib, sum_integral_zero_one hf hfi, sum_integral_eq_one hN]
       ring
