@@ -908,15 +908,16 @@ theorem plus_mul_minus_le_plus_sum_mul_minus_sum {ι : Type*} {s : Finset ι} {p
     ((hplus k hk).trans (L.plus_le_plus_sum hplus hk))
 
 /-- **A transverse-mass bound passes to a sum.** If every vector `p j`, `j ∈ s`, of a nonempty
-family has positive plus component and transverse mass at least `m ≠ 0`, in the form
+family has positive plus component and transverse mass at least `m`, in the form
 `m² ≤ 2 (p j)⁺ (p j)⁻`, then so does their sum: `m² ≤ 2 (∑ p)⁺ (∑ p)⁻`. -/
 theorem sq_le_two_mul_plus_sum_mul_minus_sum {ι : Type*} {s : Finset ι} {p : ι → V} {m : R}
-    (hm : m ≠ 0) (hs : s.Nonempty) (hplus : ∀ j ∈ s, 0 < L.plus (p j))
+    (hs : s.Nonempty) (hplus : ∀ j ∈ s, 0 < L.plus (p j))
     (hms : ∀ j ∈ s, m ^ 2 ≤ 2 * L.plus (p j) * L.minus (p j)) :
     m ^ 2 ≤ 2 * L.plus (∑ j ∈ s, p j) * L.minus (∑ j ∈ s, p j) := by
   obtain ⟨j, hj⟩ := hs
+  -- `0 ≤ m² ≤ 2 (p l)⁺ (p l)⁻` with `(p l)⁺ > 0` gives `(p l)⁻ ≥ 0`
   have hminus : ∀ l ∈ s, 0 ≤ L.minus (p l) := fun l hl =>
-    ((L.plus_pos_iff_minus_pos_of_sq_le hm (hms l hl)).1 (hplus l hl)).le
+    nonneg_of_mul_nonneg_right ((sq_nonneg m).trans (hms l hl)) (by linarith [hplus l hl])
   have h := L.plus_mul_minus_le_plus_sum_mul_minus_sum (fun l hl => (hplus l hl).le) hminus hj hj
   linarith [hms j hj]
 

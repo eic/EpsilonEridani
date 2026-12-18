@@ -72,8 +72,8 @@ fraction `xi g K = Δ·q / P·q`, and the exact relation `ξ = (Q² + M_X² - t)
 (`log_inv_div_add_rapidityGapUpperError`,
 `rapidityGap_le_log_inv_xi_add_rapidityGapUpperError`), with
 error term `c₂ = log ((Q² + M_X² - t) W² / ((Q² + W² - M²) m²))` (`rapidityGapUpperError`). It is
-at most `log ((Q² + M_X² - t) / m²)` when `M² ≤ Q²` (`rapidityGapUpperError_le_log_div`), a bound
-that does not involve `W`.
+at most `log ((Q² + M_X² - t) / m²)` when `W² > 0` and `M² ≤ Q²`
+(`rapidityGapUpperError_le_log_div`), a bound that does not involve `W`.
 
 ## Main declarations
 
@@ -234,7 +234,7 @@ a lower bound on the transverse masses of the final-state particles. Since
 `ξ = (Q² + M_X² - t) / (Q² + W² - M²)` (`xi_eq_Q2_add_MX2_sub_tMom_div`), for `ξ ≠ 0`,
 `W² ≠ 0` and `m ≠ 0` the sum `ln(1/ξ) + c₂` is the rapidity range `log (W² / m²)` of the hadronic
 final state (`log_inv_div_add_rapidityGapUpperError`), and `c₂` is at most
-`log ((Q² + M_X² - t) / m²)` once `M² ≤ Q²` (`rapidityGapUpperError_le_log_div`). -/
+`log ((Q² + M_X² - t) / m²)` once `W² > 0` and `M² ≤ Q²` (`rapidityGapUpperError_le_log_div`). -/
 def rapidityGapUpperError (Q2 MX2 t W2 M2 m : ℝ) : ℝ :=
   Real.log ((Q2 + MX2 - t) * W2 / ((Q2 + W2 - M2) * m ^ 2))
 
@@ -305,7 +305,7 @@ theorem rapidityGap_le_log_div (i : Fin d) (p : ι → Vector d)
   · rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
     · simp
     · exact Real.log_nonneg ((one_le_div (by positivity)).2
-        (L.sq_le_two_mul_plus_sum_mul_minus_sum hm.ne' ⟨j, Finset.mem_univ j⟩
+        (L.sq_le_two_mul_plus_sum_mul_minus_sum ⟨j, Finset.mem_univ j⟩
           (fun l _ => hplus l) (fun l _ => hms l)))
 
 omit [DecidableEq ι] in
@@ -355,7 +355,7 @@ theorem rapidityGap_le_log_inv_xi_add_rapidityGapUpperError [Nonempty ι] (i : F
   have hW2 : 0 < K.W2 g := by
     rw [DisKinematics.W2, L.bilinForm_self_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero
       isSymm_toBilinForm_minkowskiProduct.isRefl hT, ← hp]
-    exact (pow_pos hm 2).trans_le (L.sq_le_two_mul_plus_sum_mul_minus_sum hm.ne'
+    exact (pow_pos hm 2).trans_le (L.sq_le_two_mul_plus_sum_mul_minus_sum
       Finset.univ_nonempty (fun l _ => hplus l) (fun l _ => hms l))
   -- `ξ = N / D` with `N = Q² + M_X² - t` and `D = Q² + W² - M²`, both non-zero since `ξ ≠ 0`
   rw [xi_eq_Q2_add_MX2_sub_tMom_div g isSymm_toBilinForm_minkowskiProduct K] at hξ ⊢
