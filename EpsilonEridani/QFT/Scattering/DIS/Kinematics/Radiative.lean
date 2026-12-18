@@ -219,6 +219,14 @@ theorem trueInvariants_Q2_eq_neg_apply_pX_sub_p (g : Bilin V) (l : EmissionLine)
     (e.trueInvariants g l).Q2 = -g (e.pX - e.p) (e.pX - e.p) := by
   rw [trueInvariants_Q2, DisKinematics.Q2_def, hardKinematics_q, trueMomentumTransfer_def]
 
+/-- For a symmetric `g`, the hadronic invariant mass is `W² = p_X² = p² + 2 p·q - Q²`, for the
+true momentum transfer `q = p_X - p` and the true virtuality `Q²`, whichever line radiates. -/
+theorem apply_pX_self (g : Bilin V) (hg : g.IsSymm) (l : EmissionLine) :
+    g e.pX e.pX = g e.p e.p + 2 * g e.p (e.pX - e.p) - (e.trueInvariants g l).Q2 := by
+  have h := (e.hardKinematics l).W2_eq_with_Q2 g hg
+  rwa [DisKinematics.W2, ← trueInvariants_Q2, hardKinematics_p, hardKinematics_q,
+    trueMomentumTransfer_def, add_sub_cancel] at h
+
 /-- The true Bjorken variable is `Q² / (2 p·q)`, for the true momentum transfer `q = p_X - p`. -/
 theorem trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p (g : Bilin V) (l : EmissionLine) :
     (e.trueInvariants g l).x = (e.trueInvariants g l).Q2 / (2 * g e.p (e.pX - e.p)) := by
