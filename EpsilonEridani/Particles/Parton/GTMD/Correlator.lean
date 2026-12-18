@@ -1,0 +1,354 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.Particles.Parton.GPD.Correlator
+public import EpsilonEridani.Particles.Parton.GTMD.Transverse
+public import EpsilonEridani.Particles.Parton.TMD.LinkPath
+
+/-!
+# The unintegrated off-forward quark correlator
+
+The generalized transverse-momentum-dependent parton distributions (GTMDs) of a quark are the
+amplitudes of the off-forward quark correlator that is integrated over neither the light-cone
+nor the transverse separation of the two quark fields,
+
+`W^[Γ](x, k_T) = (1/2) ∫ dz⁻ d²z_T / (2π)³ e^{i k·z} ⟨p'| ψ̄(-z/2) Γ 𝒲[-z/2, z/2] ψ(z/2) |p⟩`
+
+at `z⁺ = 0`, with `k⁺ = x P⁺` for the average hadron momentum `P = (p + p') / 2`. Because the
+fields are transversely separated, the gauge link `𝒲` between them is not determined by its
+endpoints: it runs along a link path, the future-pointing staple, the past-pointing staple or the
+straight line of `TMD.LinkPath`, and the path is an explicit argument of every declaration here.
+The staples are taken at a finite light-cone cutoff `Λ` of their legs (`TMD.LinkPath.cutoffPath`);
+the staples at light-cone infinity are their limits `Λ → ∞`, which are not constructed.
+
+The field-theoretic model is the one of `EpsilonEridani.Particles.Parton.GPD.Correlator`: the
+quark field maps external states to colour-valued Dirac spinors (`QuarkSpinor`), the spin
+endomorphism `A` represents `γ⁰Γ`, and the link is an external classical gauge link
+`TMD.GaugeLink` acting on colour through `ρ`. The correlator is set up in the light-front frame:
+the separation is `z = ofLightFront 0 z⁻ z_T`, and the staple legs run along the light-like
+direction `ofLightFront 0 1 0`, the direction of `z⁻`. The transverse momentum `k_T` is the
+transverse momentum of the parton in that frame; when the average hadron momentum has no
+transverse part it is the GTMD variable `GTMD.Kinematics.kT` of `GTMD.Kinematics.ofMomenta`
+(`GTMD.Kinematics.kT_ofMomenta`, `LightFront.relativeTransverse_of_transversePart_eq_zero`).
+The integral is a Bochner integral over `(z⁻, z_T) ∈ ℝ × Transverse`; it is the
+correlator when the profile is integrable, and the zero function otherwise.
+
+The external states are labelled by the hadron momenta, and a family of them indexed by hadron
+helicities gives the correlator as a matrix in the helicity indices,
+`GTMD.quarkCorrelatorMatrix`. Exchanging the two hadrons is the kinematic reversal
+`(ξ, Δ_T) ↦ (-ξ, -Δ_T)` of `GTMD.Kinematics.reverse` (`GTMD.Kinematics.reverse_ofMomenta`).
+
+## Main definitions
+
+* `GTMD.quarkLinkBilocal`: the quark bilocal with the gauge link along a link path.
+* `GTMD.quarkLightFrontProfile`: the bilocal at the light-front separation `(z⁻, z_T)`.
+* `GTMD.quarkCorrelator`: the unintegrated off-forward quark correlator.
+* `GTMD.quarkCorrelatorMatrix`: the correlator as a matrix in the hadron helicities.
+
+## Main results
+
+* `GTMD.quarkCorrelatorMatrix_swap`: **hermiticity** — exchanging the hadrons and taking the
+  adjoint spin insertion gives the conjugate transpose of the helicity matrix, for every link
+  path; `GTMD.quarkCorrelatorMatrix_vectorSpinInsertion_swap` is the vector case `Γ = γ·w`.
+* `GTMD.quarkCorrelator_gaugeLink_smul`: the correlator is gauge invariant along every link
+  path.
+* `GTMD.quarkLinkBilocal_straight`, `GTMD.quarkLinkBilocal_of_sub_mem_span_singleton`: along the
+  straight path, and along every path at separation along the legs, the bilocal is the
+  straight-link bilocal `GPD.quarkBilocal`.
+* `GTMD.quarkLightFrontProfile_mk_zero`: at zero transverse separation every link path gives
+  the straight-link light-cone profile `GPD.quarkLightConeProfile` of the off-forward
+  collinear correlator, at the light-cone variable `P⁺ z⁻`.
+* `GTMD.quarkCorrelator_eq_integral_minkowskiProduct`: the phase is `e^{i k·z}` for every parton
+  momentum `k` with `k⁺ = x P⁺` and transverse part `k_T`.
+
+## References
+
+* S. Meissner, A. Metz and M. Schlegel, *Generalized parton correlation functions for a spin-1/2
+  hadron*, JHEP 08 (2009) 056, arXiv:0906.5323: the definition of the correlator and its
+  hermiticity constraint.
+* M. Diehl, *Generalized parton distributions*, Phys. Rept. **388** (2003) 41,
+  arXiv:hep-ph/0307382, §3.2.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani.Particles.Parton.GTMD
+
+open MeasureTheory Lorentz.Vector Fermion Fermion.Dirac LightFront
+open scoped InnerProductSpace ComplexConjugate Matrix
+
+variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
+  [NormedAddCommGroup C] [InnerProductSpace ℂ C] [Group G]
+  (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* C ≃ₗᵢ[ℂ] C)
+  (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C)
+  (A : Module.End ℂ Dirac) (f : Flavor) (L : TMD.LinkPath)
+
+/-! ### The bilocal with a link path -/
+
+/-- The flavour-`f` quark bilocal `⟨v| ψ̄(a) Γ 𝒲 ψ(b) |u⟩` between bra `v` and ket `u`, with the
+gauge link `𝒲` from `b` back to `a` along the link path `L`, whose staple legs run along `n` and
+are cut off at light-cone distance `Λ`. The spin endomorphism `A` represents `γ⁰Γ`. -/
+def quarkLinkBilocal (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) : ℂ :=
+  ∑ i, ⟪ψ f a v (chiralBasis.coord i),
+    ρ (W.pathLink (L.cutoffPath n Λ a b))
+      (QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i))⟫_ℂ
+
+theorem quarkLinkBilocal_def (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
+    quarkLinkBilocal W ρ ψ A f L n Λ a b v u =
+      ∑ i, ⟪ψ f a v (chiralBasis.coord i),
+        ρ (W.pathLink (L.cutoffPath n Λ a b))
+          (QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i))⟫_ℂ := (rfl)
+
+/-- The bilocal with a link path expanded in chiral spin components. -/
+theorem quarkLinkBilocal_eq_sum (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
+    quarkLinkBilocal W ρ ψ A f L n Λ a b v u =
+      ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
+        ⟪ψ f a v (chiralBasis.coord i),
+          ρ (W.pathLink (L.cutoffPath n Λ a b)) (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
+  simp [quarkLinkBilocal_def, QuarkSpinor.endLift_apply, Module.End.chiralBasis_coord_comp,
+    inner_sum, inner_smul_right]
+
+/-- Rescaling the spin insertion rescales the bilocal. -/
+@[simp]
+theorem quarkLinkBilocal_smul_spin (c : ℂ) (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector)
+    (v u : H) :
+    quarkLinkBilocal W ρ ψ (c • A) f L n Λ a b v u =
+      c * quarkLinkBilocal W ρ ψ A f L n Λ a b v u := by
+  simp only [quarkLinkBilocal_eq_sum, map_smul, Matrix.smul_apply, smul_eq_mul, mul_assoc,
+    Finset.mul_sum]
+
+/-- Along the straight link path the bilocal is the straight-link bilocal. -/
+@[simp]
+theorem quarkLinkBilocal_straight (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
+    quarkLinkBilocal W ρ ψ A f .straight n Λ a b v u = GPD.quarkBilocal W ρ ψ A f a b v u := by
+  simp [quarkLinkBilocal_def, GPD.quarkBilocal_def]
+
+/-- **At separation along the legs every link path gives the straight-link bilocal.** -/
+theorem quarkLinkBilocal_of_sub_mem_span_singleton {n a b : Lorentz.Vector} (h : b - a ∈ ℝ ∙ n)
+    (Λ : ℝ) (v u : H) :
+    quarkLinkBilocal W ρ ψ A f L n Λ a b v u = GPD.quarkBilocal W ρ ψ A f a b v u := by
+  rw [quarkLinkBilocal_def, GPD.quarkBilocal_def,
+    TMD.LinkPath.pathLink_cutoffPath_of_sub_mem_span_singleton W L h]
+
+/-- Conjugation exchanges the states and the field points, keeps the link path, and takes the
+adjoint of the spin insertion. -/
+theorem quarkLinkBilocal_swap (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
+    quarkLinkBilocal W ρ ψ (chiralAdjoint A) f L n Λ b a u v =
+      conj (quarkLinkBilocal W ρ ψ A f L n Λ a b v u) := by
+  rw [quarkLinkBilocal_eq_sum, quarkLinkBilocal_eq_sum, Finset.sum_comm]
+  simp only [map_sum, map_mul, Module.End.toMatrix_chiralAdjoint, Matrix.conjTranspose_apply,
+    Complex.star_def]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [inner_conj_symm, TMD.LinkPath.pathLink_cutoffPath_swap, map_inv,
+    LinearIsometryEquiv.coe_inv, ← LinearIsometryEquiv.inner_map_eq_flip]
+
+/-- **Gauge invariance**: simultaneous gauge transformation of the link and of the quark fields
+preserves the bilocal along every link path. -/
+@[simp]
+theorem quarkLinkBilocal_gaugeLink_smul (Ω : Lorentz.Vector → G) (n : Lorentz.Vector) (Λ : ℝ)
+    (a b : Lorentz.Vector) (v u : H) :
+    quarkLinkBilocal (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      A f L n Λ a b v u = quarkLinkBilocal W ρ ψ A f L n Λ a b v u := by
+  simp only [quarkLinkBilocal_def, QuarkSpinor.endLift_apply, LinearMap.comp_apply,
+    LinearMap.llcomp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+    TMD.LinkPath.pathLink_cutoffPath_smul, map_mul, LinearIsometryEquiv.coe_mul,
+    Function.comp_apply, map_inv, LinearIsometryEquiv.coe_inv,
+    LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.inner_map_map]
+
+/-! ### The light-front profile -/
+
+variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p p' : Lorentz.Vector}
+  (Λ : ℝ) (v : MomentumEigenstate T p') (u : MomentumEigenstate T p)
+
+/-- The quark bilocal between the outgoing state `v` of momentum `p'` and the incoming state `u` of
+momentum `p`, at the light-front separation `z = ofLightFront 0 z⁻ z_T` (so `z⁺ = 0`) given by
+`(z⁻, z_T)`: the fields sit at `-z/2` and `z/2`, and the staple legs run along the light-like
+direction `ofLightFront 0 1 0` of `z⁻`. -/
+def quarkLightFrontProfile (z : ℝ × Transverse) : ℂ :=
+  quarkLinkBilocal W ρ ψ A f L (ofLightFront 0 1 0) Λ
+    (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
+    (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) v.val u.val
+
+theorem quarkLightFrontProfile_def (z : ℝ × Transverse) :
+    quarkLightFrontProfile W ρ ψ A f L Λ v u z =
+      quarkLinkBilocal W ρ ψ A f L (ofLightFront 0 1 0) Λ
+        (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
+        (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) v.val u.val := (rfl)
+
+/-- Rescaling the spin insertion rescales the profile. -/
+@[simp]
+theorem quarkLightFrontProfile_smul_spin (c : ℂ) (z : ℝ × Transverse) :
+    quarkLightFrontProfile W ρ ψ (c • A) f L Λ v u z =
+      c * quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
+  simp [quarkLightFrontProfile_def]
+
+/-- Taking the spin adjoint and exchanging the hadrons conjugates and reflects the profile. -/
+theorem quarkLightFrontProfile_swap (z : ℝ × Transverse) :
+    quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v z =
+      conj (quarkLightFrontProfile W ρ ψ A f L Λ v u (-z)) := by
+  simp only [quarkLightFrontProfile_def, Prod.fst_neg, Prod.snd_neg, neg_div, neg_neg,
+    _root_.smul_neg, quarkLinkBilocal_swap]
+
+/-- Simultaneous gauge transformation of the link and of the quark fields preserves the
+profile. -/
+@[simp]
+theorem quarkLightFrontProfile_gaugeLink_smul (Ω : Lorentz.Vector → G) (z : ℝ × Transverse) :
+    quarkLightFrontProfile (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      A f L Λ v u z = quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
+  simp [quarkLightFrontProfile_def]
+
+/-- **At zero transverse separation every link path gives the collinear profile**: the profile at
+`(z⁻, 0)` is the straight-link light-cone profile of the off-forward kinematics of `p` and `p'` in
+the light-front frame, at the light-cone variable `s = P⁺ z⁻` of its normalized direction
+`n̂ = ofLightFront 0 1 0 / P⁺`. -/
+theorem quarkLightFrontProfile_mk_zero {M : ℝ} (hp : ⟪p, p⟫ₘ = M ^ 2) (hp' : ⟪p', p'⟫ₘ = M ^ 2)
+    (hpos : 0 < plusComponent p) (hpos' : 0 < plusComponent p') (s : ℝ) :
+    quarkLightFrontProfile W ρ ψ A f L Λ v u (s, 0) =
+      GPD.quarkLightConeProfile W ρ ψ A f (GPD.OffForwardKinematics.ofLightFrontMomenta hp hp' hpos
+        hpos') (v.cast (GPD.OffForwardKinematics.pPrime_ofLightFrontMomenta hp hp' hpos hpos').symm)
+        (u.cast (GPD.OffForwardKinematics.p_ofLightFrontMomenta hp hp' hpos hpos').symm)
+        (plusComponent ((2⁻¹ : ℝ) • (p + p')) * s) := by
+  set K := GPD.OffForwardKinematics.ofLightFrontMomenta hp hp' hpos hpos' with hK
+  set P := plusComponent ((2⁻¹ : ℝ) • (p + p')) with hPdef
+  have hP : P ≠ 0 := by
+    rw [hPdef, plusComponent_smul, plusComponent_add]
+    positivity
+  have hn : K.normalizedLightConeDirection = P⁻¹ • ofLightFront 0 1 0 := by
+    rw [GPD.OffForwardKinematics.normalizedLightConeDirection_def,
+      GPD.OffForwardKinematics.minkowskiProduct_n_ofLightFrontMomenta, OnShellPair.avgMomentum_def,
+      hK, GPD.OffForwardKinematics.p_ofLightFrontMomenta,
+      GPD.OffForwardKinematics.pPrime_ofLightFrontMomenta,
+      GPD.OffForwardKinematics.n_ofLightFrontMomenta]
+  have hpt (c : ℝ) : ofLightFront 0 c 0 = c • ofLightFront 0 1 0 := by
+    simpa using ofLightFront_smul c 0 1 0
+  have hmem : ofLightFront 0 (s / 2) ((2 : ℝ)⁻¹ • (0 : Transverse)) -
+      ofLightFront 0 (-(s / 2)) (-((2 : ℝ)⁻¹ • (0 : Transverse))) ∈ ℝ ∙ ofLightFront 0 1 0 := by
+    simp only [_root_.smul_zero, neg_zero, hpt (s / 2), hpt (-(s / 2))]
+    exact Submodule.sub_mem _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
+      (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
+  rw [quarkLightFrontProfile_def, quarkLinkBilocal_of_sub_mem_span_singleton W ρ ψ A f L hmem,
+    GPD.quarkLightConeProfile_def, hn]
+  simp only [_root_.smul_zero, neg_zero, MomentumEigenstate.val_cast, smul_smul, hpt (s / 2),
+    hpt (-(s / 2))]
+  rw [show -(P * s / 2) * P⁻¹ = -(s / 2) by field_simp, show P * s / 2 * P⁻¹ = s / 2 by field_simp]
+
+/-! ### The correlator -/
+
+/-- **The unintegrated off-forward quark correlator** along the link path `L`, at momentum
+fraction `x` and transverse parton momentum `k_T`:
+`(1/(16π³)) ∫ dz⁻ d²z_T e^{i (x P⁺ z⁻ - k_T·z_T)} ⟨p'| ψ̄(-z/2) Γ 𝒲_L ψ(z/2) |p⟩`, with
+`P⁺ = ((p + p')/2)⁺`. This is the correlator `(1/2) ∫ dz⁻ d²z_T / (2π)³ e^{i k·z} ⋯` of
+Meissner, Metz and Schlegel when the profile is integrable; otherwise the Bochner integral is
+zero. -/
+def quarkCorrelator (x : ℝ) (kT : Transverse) : ℂ :=
+  (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∫ z : ℝ × Transverse,
+    Complex.exp (↑(x * plusComponent ((2⁻¹ : ℝ) • (p + p')) * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) *
+      quarkLightFrontProfile W ρ ψ A f L Λ v u z
+
+theorem quarkCorrelator_def (x : ℝ) (kT : Transverse) :
+    quarkCorrelator W ρ ψ A f L Λ v u x kT =
+      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∫ z : ℝ × Transverse,
+        Complex.exp (↑(x * plusComponent ((2⁻¹ : ℝ) • (p + p')) * z.1 - ⟪kT, z.2⟫_ℝ) *
+          Complex.I) * quarkLightFrontProfile W ρ ψ A f L Λ v u z := (rfl)
+
+/-- The phase of the correlator is `e^{i k·z}` for every parton momentum `k` with plus component
+`x P⁺` and transverse part `k_T`, since `z⁺ = 0`. -/
+theorem quarkCorrelator_eq_integral_minkowskiProduct {k : Lorentz.Vector} {x : ℝ}
+    (hk : plusComponent k = x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) :
+    quarkCorrelator W ρ ψ A f L Λ v u x (transversePart k) =
+      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∫ z : ℝ × Transverse,
+        Complex.exp (↑⟪k, ofLightFront 0 z.1 z.2⟫ₘ * Complex.I) *
+          quarkLightFrontProfile W ρ ψ A f L Λ v u z := by
+  simp [quarkCorrelator_def, minkowskiProduct_ofLightFront_right, hk]
+
+/-- Rescaling the spin insertion rescales the correlator. -/
+@[simp]
+theorem quarkCorrelator_smul_spin (c : ℂ) (x : ℝ) (kT : Transverse) :
+    quarkCorrelator W ρ ψ (c • A) f L Λ v u x kT = c * quarkCorrelator W ρ ψ A f L Λ v u x kT := by
+  simp only [quarkCorrelator_def, quarkLightFrontProfile_smul_spin, mul_left_comm _ c,
+    integral_const_mul]
+
+/-- **Hermiticity of the correlator**: exchanging the hadrons and their states and taking the
+adjoint spin insertion conjugates the correlator, at the same `x` and `k_T` and along the same
+link path. -/
+theorem quarkCorrelator_swap (x : ℝ) (kT : Transverse) :
+    quarkCorrelator W ρ ψ (chiralAdjoint A) f L Λ u v x kT =
+      conj (quarkCorrelator W ρ ψ A f L Λ v u x kT) := by
+  rw [quarkCorrelator_def, quarkCorrelator_def, add_comm p' p, map_mul, ← integral_conj]
+  simp_rw [quarkLightFrontProfile_swap]
+  have hneg (g : ℝ × Transverse → ℂ) : ∫ z, g (-z) = ∫ z, g z :=
+    ((Measure.measurePreserving_neg (volume : Measure ℝ)).prod
+      (Measure.measurePreserving_neg (volume : Measure Transverse))).integral_comp'
+      (f := MeasurableEquiv.neg (ℝ × Transverse)) g
+  conv_rhs => rw [← hneg]
+  congr 1
+  · simp [map_ofNat (starRingEnd ℂ) 16]
+  · refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
+    simp only [map_mul, ← Complex.exp_conj, Complex.conj_ofReal,
+      Complex.conj_I, Prod.fst_neg, Prod.snd_neg, inner_neg_right]
+    congr 2
+    push_cast
+    ring
+
+/-- Simultaneous gauge transformation of the link and of the quark fields preserves the
+correlator. -/
+@[simp]
+theorem quarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : ℝ) (kT : Transverse) :
+    quarkCorrelator (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      A f L Λ v u x kT = quarkCorrelator W ρ ψ A f L Λ v u x kT := by
+  simp [quarkCorrelator_def]
+
+/-! ### The helicity matrix -/
+
+variable {ι κ : Type*}
+
+/-- The correlator as a matrix in the hadron helicities: for outgoing states `v λ'` of momentum
+`p'` and incoming states `u λ` of momentum `p`, the entry `(λ', λ)` is the correlator between
+`v λ'` and `u λ`. For a spin-1/2 target both index types are `Fin 2`. -/
+def quarkCorrelatorMatrix (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
+    (x : ℝ) (kT : Transverse) : Matrix ι κ ℂ :=
+  Matrix.of fun i j => quarkCorrelator W ρ ψ A f L Λ (v i) (u j) x kT
+
+@[simp]
+theorem quarkCorrelatorMatrix_apply (v : ι → MomentumEigenstate T p')
+    (u : κ → MomentumEigenstate T p) (x : ℝ) (kT : Transverse) (i : ι) (j : κ) :
+    quarkCorrelatorMatrix W ρ ψ A f L Λ v u x kT i j =
+      quarkCorrelator W ρ ψ A f L Λ (v i) (u j) x kT := (rfl)
+
+/-- Rescaling the spin insertion rescales the helicity matrix. -/
+@[simp]
+theorem quarkCorrelatorMatrix_smul_spin (c : ℂ) (v : ι → MomentumEigenstate T p')
+    (u : κ → MomentumEigenstate T p) (x : ℝ) (kT : Transverse) :
+    quarkCorrelatorMatrix W ρ ψ (c • A) f L Λ v u x kT =
+      c • quarkCorrelatorMatrix W ρ ψ A f L Λ v u x kT := by
+  ext i j
+  simp
+
+/-- **Hermiticity of the helicity matrix**: exchanging the hadrons and taking the adjoint spin
+insertion gives the conjugate transpose, along every link path. -/
+theorem quarkCorrelatorMatrix_swap (v : ι → MomentumEigenstate T p')
+    (u : κ → MomentumEigenstate T p) (x : ℝ) (kT : Transverse) :
+    quarkCorrelatorMatrix W ρ ψ (chiralAdjoint A) f L Λ u v x kT =
+      (quarkCorrelatorMatrix W ρ ψ A f L Λ v u x kT)ᴴ := by
+  ext i j
+  simp [quarkCorrelator_swap]
+
+/-- **Hermiticity in the vector sector**: for the vector insertion `γ⁰ γ·w`, which is its own
+adjoint, exchanging the hadrons gives the conjugate transpose of the helicity matrix. -/
+theorem quarkCorrelatorMatrix_vectorSpinInsertion_swap (w : Lorentz.Vector)
+    (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p) (x : ℝ)
+    (kT : Transverse) :
+    quarkCorrelatorMatrix W ρ ψ (vectorSpinInsertion w) f L Λ u v x kT =
+      (quarkCorrelatorMatrix W ρ ψ (vectorSpinInsertion w) f L Λ v u x kT)ᴴ := by
+  simpa using quarkCorrelatorMatrix_swap W ρ ψ (vectorSpinInsertion w) f L Λ v u x kT
+
+end EpsilonEridani.Particles.Parton.GTMD

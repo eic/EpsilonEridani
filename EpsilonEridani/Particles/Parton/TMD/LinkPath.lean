@@ -64,6 +64,9 @@ and `Circle.tendsto_exp_mul_atTop_iff`).
 * `TMD.LinkPath.reverse_reverse`, `TMD.LinkPath.reverse_eq_self_iff`: reversal is an
   involution whose only fixed point is the straight line.
 * `TMD.LinkPath.cutoffPath_reverse`: reversal reverses the direction `n` of the legs.
+* `TMD.LinkPath.pathLink_cutoffPath_swap`, `TMD.LinkPath.pathLink_cutoffPath_smul`: exchanging
+  the field points inverts the link along every path, and a gauge transformation conjugates it
+  by its values at the field points.
 * `TMD.LinkPath.pathLink_cutoffPath_of_sub_mem_span_singleton`: at separation along `n` every
   path gives the straight link.
 * `TMD.LinkPath.exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne`: the straight line is not
@@ -170,9 +173,30 @@ theorem cutoffPath_reverse (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) :
     L.reverse.cutoffPath n Λ x y = L.cutoffPath (-n) Λ x y := by
   cases L <;> simp [neg_smul, smul_neg]
 
+/-- Exchanging the two field points reverses the corners of a realized link path: the staple
+from `y` back to `x` has the same legs as the staple from `x` to `y`. -/
+theorem reverse_cutoffPath (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) :
+    (L.cutoffPath n Λ x y).reverse = L.cutoffPath n Λ y x := by
+  cases L <;> simp [staplePath_def] <;> constructor <;> abel
+
 /-! ### Separation along the legs -/
 
 variable {G : Type*} [Group G]
+
+/-- **The link from `y` to `x` is the inverse of the link from `x` to `y`** along every link
+path, at every cutoff. -/
+theorem pathLink_cutoffPath_swap (W : GaugeLink V G) (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) :
+    W.pathLink (L.cutoffPath n Λ y x) = (W.pathLink (L.cutoffPath n Λ x y))⁻¹ := by
+  rw [← reverse_cutoffPath, GaugeLink.pathLink_reverse]
+
+/-- **Gauge covariance of a realized link path**: under a gauge transformation `Ω` the link along
+every link path from `x` to `y` is conjugated by `Ω x` and `Ω y`. -/
+@[simp]
+theorem pathLink_cutoffPath_smul (Ω : V → G) (W : GaugeLink V G) (L : LinkPath) (n : V) (Λ : ℝ)
+    (x y : V) :
+    (Ω • W).pathLink (L.cutoffPath n Λ x y) =
+      Ω x * W.pathLink (L.cutoffPath n Λ x y) * (Ω y)⁻¹ := by
+  cases L <;> simp
 
 /-- **At separation along the legs every path gives the straight link.** When the field points
 `x` and `y` are separated along the leg direction `n` — at zero transverse separation — every
