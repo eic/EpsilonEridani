@@ -424,18 +424,22 @@ theorem tendsto_oneLoopA4LogScale_nhdsGT_landauLogScale (hβ : 0 < β₀) (ha : 
 
 /-! ### Changing the reference scale -/
 
+/-- The denominator of the one-loop flow after re-referencing is the ratio of the original
+one-loop denominators at the destination and new reference scales. -/
+theorem one_add_mul_oneLoopA4LogScale_sub (h : 1 + β₀ * a₀ * u ≠ 0) :
+    1 + β₀ * oneLoopA4LogScale β₀ a₀ u * (t - u) =
+      (1 + β₀ * a₀ * t) / (1 + β₀ * a₀ * u) := by
+  rw [oneLoopA4LogScale_def]
+  field_simp
+  ring
+
 /-- **Changing the reference scale.** Re-referencing the one-loop coupling at `t = u`, with the
 value it takes there, gives the same function of the evolution variable. -/
 @[simp]
 theorem oneLoopA4LogScale_oneLoopA4LogScale_sub (h : 1 + β₀ * a₀ * u ≠ 0) :
     oneLoopA4LogScale β₀ (oneLoopA4LogScale β₀ a₀ u) (t - u)
       = oneLoopA4LogScale β₀ a₀ t := by
-  have key : (1 : ℝ) + β₀ * oneLoopA4LogScale β₀ a₀ u * (t - u)
-      = (1 + β₀ * a₀ * t) / (1 + β₀ * a₀ * u) := by
-    rw [oneLoopA4LogScale_def]
-    field_simp
-    ring
-  rw [oneLoopA4LogScale_def, key, oneLoopA4LogScale_def β₀ a₀ u,
+  rw [oneLoopA4LogScale_def, one_add_mul_oneLoopA4LogScale_sub h, oneLoopA4LogScale_def β₀ a₀ u,
     oneLoopA4LogScale_def β₀ a₀ t]
   rcases eq_or_ne (1 + β₀ * a₀ * t) 0 with ht | ht
   · simp [ht]
