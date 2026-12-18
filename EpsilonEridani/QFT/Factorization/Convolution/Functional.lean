@@ -104,6 +104,7 @@ theorem mellinTestFunction_of_le (f : ℝ → ℝ) {x z : ℝ} (hxz : x ≤ z) :
   indicator_of_mem (mem_Ici.mpr hxz) _
 
 /-- Below `x`, the test function of the collinear convolution vanishes. -/
+@[simp]
 theorem mellinTestFunction_of_lt (f : ℝ → ℝ) {x z : ℝ} (hzx : z < x) :
     mellinTestFunction f x z = 0 :=
   indicator_of_notMem (fun h : z ∈ Ici x => not_le.mpr hzx h) _
@@ -213,8 +214,8 @@ theorem ofRegular_apply_eq_convolveAt (K φ : ℝ → ℝ) (x : ℝ) :
 -/
 
 /-- The collinear convolution `(C ⊗ f) (x)` of a coefficient functional `C` with a density `f`:
-`C` paired with the test function `z ↦ f (x / z) / z` on `[x, ∞)`. For a regular kernel and
-`0 < x` this is `mellinConv K f x = ∫_x^1 (dz / z) K z f (x / z)`
+`C` paired with the test function `z ↦ f (x / z) / z` on `[x, ∞)`. For a regular kernel this is
+`mellinConv K f x`, which is `∫_x^1 (dz / z) K z f (x / z)` for `0 < x ≤ 1` and `0` above `1`
 (`convolve_ofRegular_eq_mellinConv`). -/
 def convolve (C : CoefficientFunctional) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
   C (mellinTestFunction f x)
@@ -249,6 +250,7 @@ theorem convolve_deltaAtOne (c : ℝ) (f : ℝ → ℝ) {x : ℝ} (hx : x ≤ 1)
   rw [convolve_def, deltaAtOne_apply, mellinTestFunction_one f hx]
 
 /-- Above `x = 1` the convolution with `c δ(1 - z)` vanishes. -/
+@[simp]
 theorem convolve_deltaAtOne_of_one_lt (c : ℝ) (f : ℝ → ℝ) {x : ℝ} (hx : 1 < x) :
     convolve (deltaAtOne c) f x = 0 := by
   rw [convolve_def, deltaAtOne_apply, mellinTestFunction_of_lt f hx, mul_zero]
@@ -256,8 +258,8 @@ theorem convolve_deltaAtOne_of_one_lt (c : ℝ) (f : ℝ → ℝ) {x : ℝ} (hx 
 /-- **The embedding of regular kernels.** For `0 < x`, the convolution with the functional of an
 arbitrary kernel `K` is the Mellin convolution
 `mellinConv K f x = ∫_x^1 (dz / z) K z f (x / z)` on `(0, 1]` and `0` above `1`. No
-integrability hypothesis is needed. At `x ≤ 0` the two differ, since `mellinConv` is truncated
-to `(0, 1]`. -/
+integrability hypothesis is needed. At `x ≤ 0` the two need not agree, since `mellinConv` is
+truncated to `(0, 1]`. -/
 theorem convolve_ofRegular_eq_mellinConv (K f : ℝ → ℝ) {x : ℝ} (hx : 0 < x) :
     convolve (ofRegular K) f x = mellinConv K f x := by
   -- Both sides are `convolveAt (collinearKernel f) K x`, the left one up to `mul_comm`.
