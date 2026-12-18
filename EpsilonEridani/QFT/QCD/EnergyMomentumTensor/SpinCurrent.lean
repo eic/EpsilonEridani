@@ -9,7 +9,6 @@ public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.QuarkPart
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 
 /-!
