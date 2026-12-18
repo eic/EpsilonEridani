@@ -336,7 +336,7 @@ def leadingTwistBasis {t₁ t₂ : Lorentz.Vector} (ht₁ : t₁ ∈ L.transvers
     (LinearEquiv.ofEq _ _ (span_leadingTwistProjections_eq_range_leadingTwistPart L ht₁ ht₂ ht))
 
 @[simp]
-theorem coe_leadingTwistBasis {t₁ t₂ : Lorentz.Vector} (ht₁ : t₁ ∈ L.transverse)
+theorem leadingTwistBasis_apply {t₁ t₂ : Lorentz.Vector} (ht₁ : t₁ ∈ L.transverse)
     (ht₂ : t₂ ∈ L.transverse) (ht : LinearIndependent ℝ ![t₁, t₂]) (i : Fin 4) :
     (leadingTwistBasis L ht₁ ht₂ ht i : Module.End ℂ Dirac) =
       leadingTwistProjections L t₁ t₂ i := by

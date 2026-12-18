@@ -239,7 +239,7 @@ theorem chiralAdjoint_goodProjector :
 theorem chiralAdjoint_badProjector :
     chiralAdjoint L.badProjector =
       gamma (Sum.inl 0) * L.goodProjector * gamma (Sum.inl 0) := by
-  simpa using L.swap.chiralAdjoint_goodProjector
+  simpa only [goodProjector_swap, badProjector_swap] using L.swap.chiralAdjoint_goodProjector
 
 /-- `γ⁻γ⁺ = 2 P₊`. -/
 theorem gammaMatrix_nPlus_mul_gammaMatrix_nMinus_eq_two_smul_goodProjector :
@@ -664,6 +664,13 @@ theorem rightChiralProjector_apply_mem_range_badProjector {χ : Dirac}
 
 /-! ### Linear independence on the good spinors -/
 
+/-- Clifford multiplication by a nonzero transverse vector followed by chirality is invertible:
+a nonzero transverse vector is spacelike. -/
+theorem isUnit_gammaMatrix_mul_gamma5_of_mem_transverse {v : Lorentz.Vector}
+    (hv : v ∈ L.transverse) (hv₀ : v ≠ 0) : IsUnit (gammaMatrix v * gamma5) :=
+  (isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero
+    (L.minkowskiProduct_self_neg_of_mem_transverse hv hv₀).ne).mul isUnit_gamma5
+
 /-- **On the good spinors, `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` are linearly independent** for a
 linearly independent pair of transverse vectors. -/
 theorem linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pair
@@ -698,14 +705,8 @@ theorem linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pa
   replace h : P * (c 0 • 1 + c 1 • gamma5 + (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5) +
       c 3 • (gammaMatrix u * gamma5)) = 0 := by
     rw [← h, hγ]; simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one]; module
-  -- `γ⁵`, `/t₁ γ⁵` and `/u γ⁵` commute with `P`, pairwise anticommute and are units
-  have hunit : ∀ {v : Lorentz.Vector}, v ∈ L.transverse → v ≠ 0 →
-      IsUnit (gammaMatrix v * gamma5) := fun hv hv₀ =>
-    (isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero
-      (L.minkowskiProduct_self_neg_of_mem_transverse hv hv₀).ne).mul isUnit_gamma5
-  have hanti : ∀ v : Lorentz.Vector,
-      gammaMatrix v * gamma5 * gamma5 = -(gamma5 * (gammaMatrix v * gamma5)) := fun v => by
-    rw [← mul_assoc, gamma5_mul_gammaMatrix, neg_mul, neg_neg]
+  -- `/t₁ γ⁵` commutes with `P` and anticommutes with `/u γ⁵`
+  have h₁ := L.isUnit_gammaMatrix_mul_gamma5_of_mem_transverse ht₁ ht₁₀
   have hu₁ : gammaMatrix u * gamma5 * (gammaMatrix t₁ * gamma5) =
       -(gammaMatrix t₁ * gamma5 * (gammaMatrix u * gamma5)) := by
     rw [gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5,
@@ -723,13 +724,14 @@ theorem linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pa
       (x := (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5) + c 3 • (gammaMatrix u * gamma5))
       L.commute_goodProjector_gamma5
       (((Commute.one_left _).smul_left _).add_left ((Commute.refl _).smul_left _))
-      (by simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, hanti, smul_neg,
-        neg_add])).1
+      (by simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
+        gammaMatrix_mul_gamma5_mul_gamma5, smul_neg, neg_add])).1
       (by rw [← add_assoc]; exact h)
-  have hr₁ := (hunit ht₁ ht₁₀).isRegular.left
+  have hr₁ := h₁.isRegular.left
   obtain ⟨h0, h1⟩ := (hr₁.mul_add_eq_zero_iff_of_commute_of_anticommute
     (y := c 0 • 1) (x := c 1 • gamma5) hP₂ ((Commute.one_left _).smul_left _)
-    (by simp only [smul_mul_assoc, mul_smul_comm, hanti, smul_neg, neg_neg])).1 hL
+    (by simp only [smul_mul_assoc, mul_smul_comm, gammaMatrix_mul_gamma5_mul_gamma5, smul_neg,
+      neg_neg])).1 hL
   obtain ⟨h2, h3⟩ := (hr₁.mul_add_eq_zero_iff_of_commute_of_anticommute
     (y := (c 2 + c 3 * k) • (gammaMatrix t₁ * gamma5)) (x := c 3 • (gammaMatrix u * gamma5)) hP₂
     ((Commute.refl _).smul_left _)
@@ -738,10 +740,10 @@ theorem linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pa
   have hc : ∀ {e : Module.End ℂ Dirac} {a : ℂ}, IsUnit e → P * (a • e) = 0 → a = 0 :=
     fun he ha => (smul_eq_zero.1 (by rwa [mul_smul_comm] at ha)).resolve_right
       (he.mul_left_eq_zero.not.2 L.goodProjector_ne_zero)
-  have c3 := hc (hunit hu hu₀) h3
+  have c3 := hc (L.isUnit_gammaMatrix_mul_gamma5_of_mem_transverse hu hu₀) h3
   intro i
   fin_cases i
-  exacts [hc isUnit_one h0, hc isUnit_gamma5 h1, by simpa [c3] using hc (hunit ht₁ ht₁₀) h2, c3]
+  exacts [hc isUnit_one h0, hc isUnit_gamma5 h1, by simpa [c3] using hc h₁ h2, c3]
 
 /-! ### The Dirac equation in light-cone components -/
 

@@ -24,6 +24,7 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
   (`gammaMatrix_add_smul_one_mul_gammaMatrix_sub_smul_one`);
 * since `γ⁵` anticommutes with every `/v`, `(/u γ⁵)(/v γ⁵) = -(/u /v)`
   (`gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5`);
+* `/v γ⁵` anticommutes with `γ⁵` (`gammaMatrix_mul_gamma5_mul_gamma5`);
 * `γ⁵` is invertible (`isUnit_gamma5`), and so is `/v` for a non-null `v`, `v · v ≠ 0`
   (`isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero`).
 
@@ -37,7 +38,9 @@ gives the tensor (transversity) projection `i σ^{j+} γ⁵` of a quark bilinear
 For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-linear map
 `v ↦ γ⁰ /v`, whose matrix in the chiral basis is Hermitian. Consequently `γ⁰` is self-adjoint
 and the Dirac conjugate `γ⁰ /v† γ⁰` of Clifford multiplication is `/v`
-(`EpsilonEridani.chiralAdjoint_gammaMatrix`).
+(`EpsilonEridani.chiralAdjoint_gammaMatrix`). Likewise `γ⁵` is self-adjoint
+(`EpsilonEridani.chiralAdjoint_gamma5`) and the spin tensor is its own Dirac conjugate,
+`σ^{vw}† = γ⁰ σ^{vw} γ⁰` (`EpsilonEridani.chiralAdjoint_sigmaMatrix`).
 -/
 
 public section
@@ -71,6 +74,12 @@ theorem gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5 (u v : Lorentz.Vector)
     gammaMatrix u * gamma5 * (gammaMatrix v * gamma5) = -(gammaMatrix u * gammaMatrix v) := by
   rw [mul_assoc, ← mul_assoc gamma5, gamma5_mul_gammaMatrix, neg_mul, mul_assoc, gamma5_mul_self,
     mul_one, mul_neg]
+
+/-- Clifford multiplication followed by chirality anticommutes with chirality,
+`(/v γ⁵) γ⁵ = -(γ⁵ (/v γ⁵))`. -/
+theorem gammaMatrix_mul_gamma5_mul_gamma5 (v : Lorentz.Vector) :
+    gammaMatrix v * gamma5 * gamma5 = -(gamma5 * (gammaMatrix v * gamma5)) := by
+  rw [← mul_assoc, gamma5_mul_gammaMatrix, neg_mul, neg_neg]
 
 /-- Chirality is invertible: `γ⁵` is its own inverse. -/
 theorem isUnit_gamma5 : IsUnit (gamma5 : Module.End ℂ Dirac) :=
@@ -131,7 +140,6 @@ theorem sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero {v w :
     sigmaMatrix v w = Complex.I • (gammaMatrix v * gammaMatrix w) := by
   rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub, h, zero_smul, sub_zero]
 
-
 /-- The spin endomorphism `γ⁰ γ·v` used in the vector bilinear. -/
 noncomputable def vectorSpinInsertion : Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=
   (LinearMap.mulLeft ℝ (gamma (Sum.inl 0))).comp gammaMatrix
@@ -188,5 +196,26 @@ theorem chiralAdjoint_gammaMatrix (v : Lorentz.Vector) :
   have h := chiralAdjoint_vectorSpinInsertion v
   rw [vectorSpinInsertion_apply, Module.End.chiralAdjoint_mul, chiralAdjoint_gamma_inl_zero] at h
   rw [← h, mul_assoc, gamma_inl_zero_mul_self, mul_one]
+
+/-- Chirality is self-adjoint: `γ⁵` is fixed by the chiral adjoint. -/
+@[simp]
+theorem chiralAdjoint_gamma5 : chiralAdjoint gamma5 = gamma5 := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  rw [Module.End.toMatrix_chiralAdjoint, gamma5_toMatrix, diagonal_conjTranspose]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
+/-- The Dirac conjugate of the spin tensor is itself: the chiral adjoint of `σ^{vw}` is
+`γ⁰ σ^{vw} γ⁰`. -/
+@[simp]
+theorem chiralAdjoint_sigmaMatrix (v w : Lorentz.Vector) :
+    chiralAdjoint (sigmaMatrix v w) =
+      gamma (Sum.inl 0) * sigmaMatrix v w * gamma (Sum.inl 0) := by
+  simp only [sigmaMatrix_def, map_sub, chiralAdjoint_smul, Module.End.chiralAdjoint_mul,
+    chiralAdjoint_gammaMatrix, mul_smul_comm, smul_mul_assoc, mul_sub, sub_mul, mul_assoc]
+  simp only [← mul_assoc, gamma_inl_zero_mul_self, one_mul, star_div₀, Complex.star_def,
+    Complex.conj_I, star_ofNat]
+  module
 
 end EpsilonEridani
