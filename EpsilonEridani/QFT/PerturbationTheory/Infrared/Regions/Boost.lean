@@ -105,7 +105,6 @@ theorem virtExp_boost (s : Scaling) (r : ℝ) : (s.boost r).virtExp = s.virtExp 
   simp only [virtExp_def, boost_plus, boost_minus, boost_transverse, sub_add_add_cancel]
 
 /-- **The Glauber set is boost invariant.** -/
-@[simp]
 theorem boost_mem_glauber_iff {s : Scaling} {r : ℝ} : s.boost r ∈ glauber ↔ s ∈ glauber := by
   simp only [mem_glauber, boost_plus, boost_minus, boost_transverse, sub_add_add_cancel]
 
