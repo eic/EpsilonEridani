@@ -78,7 +78,7 @@ theorem one_sub_dipoleS_eq_norm_sub_sq_div [NeZero Nc] (U : WilsonConfiguration 
   rw [frobenius_norm_sub_sq_of_mem_unitaryGroup (U x).2 (U y).2, dipoleS_def, Fintype.card_fin,
     star_eq_conjTranspose]
   field_simp
-  simp
+  simp only [RCLike.re_to_complex]
 
 /-- **Hölder colour transparency.** If a configuration is Hölder continuous of exponent `α` with
 constant `C` on a set `s`, in the Frobenius norm, then for endpoints `x, y ∈ s` the unaveraged
@@ -93,9 +93,9 @@ theorem one_sub_dipoleS_le_of_holderOnWith [NeZero Nc] {U : WilsonConfiguration 
         one_sub_dipoleS_eq_norm_sub_sq_div U x y
     _ ≤ (C * dist x y ^ (α : ℝ)) ^ 2 / (2 * Nc) := by gcongr
     _ = C ^ 2 * dist x y ^ (2 * (α : ℝ)) / (2 * Nc) := by
-        rw [mul_pow, ← Real.rpow_mul_natCast dist_nonneg]
+        rw [mul_pow, ← Real.rpow_mul_natCast dist_nonneg, mul_comm (α : ℝ)]
         push_cast
-        ring_nf
+        ring
 
 /-- **Hölder colour transparency**, asymptotic form: if a configuration is Hölder continuous of
 exponent `α` on a neighbourhood of `x`, in the Frobenius norm, then the unaveraged dipole
@@ -106,9 +106,9 @@ theorem isBigO_one_sub_dipoleS_of_holderOnWith [NeZero Nc] {U : WilsonConfigurat
     (fun y => 1 - dipoleS U x y) =O[𝓝 x] fun y => ‖y - x‖ ^ (2 * (α : ℝ)) := by
   refine IsBigO.of_bound (C ^ 2 / (2 * Nc)) ?_
   filter_upwards [hs] with y hy
-  simpa [abs_of_nonneg (one_sub_dipoleS_mem_Icc U x y).1, Real.abs_rpow_of_nonneg (norm_nonneg _),
-    dist_eq_norm', div_mul_eq_mul_div] using
-    one_sub_dipoleS_le_of_holderOnWith hU (mem_of_mem_nhds hs) hy
+  rw [Real.norm_of_nonneg (one_sub_dipoleS_mem_Icc U x y).1, Real.norm_of_nonneg (by positivity),
+    ← dist_eq_norm']
+  exact (one_sub_dipoleS_le_of_holderOnWith hU (mem_of_mem_nhds hs) hy).trans_eq (by ring)
 
 /-- **Colour transparency of a smooth configuration.** If a configuration is differentiable at
 `x`, with derivative `L` in the Frobenius norm, then the unaveraged dipole amplitude is quadratic
@@ -134,6 +134,7 @@ theorem isLittleO_one_sub_dipoleS_sub_norm_sq_div_of_hasFDerivAt [NeZero Nc]
   have hsq : 1 - dipoleS U x y - ‖b y‖ ^ 2 / (2 * Nc) =
       (2 * Nc : ℝ)⁻¹ * ((‖a y‖ - ‖b y‖) * (‖a y‖ + ‖b y‖)) := by
     rw [one_sub_dipoleS_eq_norm_sub_sq_div, norm_sub_rev]
+    simp only [a]
     ring
   rw [hsq]
   simp only [norm_mul, norm_norm, norm_inv, Real.norm_ofNat, Real.norm_natCast]
