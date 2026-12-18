@@ -233,13 +233,15 @@ theorem pathLengthDistribution_eq_of_ae_map_eq [SFinite μ] [IsProbabilityMeasur
     pathLengthDistribution S μ ν = ρ := by
   ext s hs
   rw [pathLengthDistribution_def, Measure.map_apply (measurable_geometricPathLength hS) hs,
-    Measure.prod_apply_symm (measurable_geometricPathLength hS hs), ← mul_one (ρ s),
-    ← measure_univ (μ := ν), ← lintegral_const]
-  refine lintegral_congr_ae ?_
-  filter_upwards [h] with v hv
-  have hm : Measurable fun x => geometricPathLength S x v :=
-    measurable_id.geometricPathLength measurable_const hS
-  rw [← hv, Measure.map_apply hm hs, preimage_preimage]
+    Measure.prod_apply_symm (measurable_geometricPathLength hS hs)]
+  -- The integrand is `ρ s` for almost every direction.
+  trans ∫⁻ _, ρ s ∂ν
+  · refine lintegral_congr_ae ?_
+    filter_upwards [h] with v hv
+    have hm : Measurable fun x => geometricPathLength S x v :=
+      measurable_id.geometricPathLength measurable_const hS
+    rw [← hv, Measure.map_apply hm hs, preimage_preimage]
+  · simp
 
 /-- For a bounded support and almost surely unit directions, the path-length distribution is
 supported in `[0, diam S]`. -/

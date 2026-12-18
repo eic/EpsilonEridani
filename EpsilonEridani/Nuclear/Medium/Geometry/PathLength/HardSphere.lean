@@ -9,6 +9,7 @@ public import EpsilonEridani.Nuclear.Medium.Geometry.PathLength.Distribution
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Physlib.SpaceAndTime.Space.Module
 import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
+import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 
@@ -30,18 +31,24 @@ constants of the mass-number laws explicit: `⟨ℓ⟩ = (3 r₀ / 4) A^(1/3)` a
 `⟨ℓ²⟩ = (4 r₀² / 5) A^(2/3)`.
 
 The direction law does not matter. A reflection of the ball takes any direction to any other of
-the same length and preserves the uniform measure on the ball, so the law of the path length is
-the same in every direction, and averaging over directions, isotropically or otherwise, gives the
-distribution of a single fixed direction (`pathLengthDistribution_closedBall_cond`).
+the same length and preserves any law of production points invariant under the linear isometries,
+such as the uniform measure on the ball, so the law of the path length is the same in every
+direction, and averaging over directions, isotropically or otherwise, gives the distribution of a
+single fixed direction (`pathLengthDistribution_closedBall`).
 
 ## Main results
 
-* `pathLengthDistribution_closedBall_cond`: for production points uniform in a ball about the
-  origin of a finite-dimensional real inner product space, the path-length distribution for any
-  probability law of directions of a common length is that of a single direction of that length.
+* `pathLengthDistribution_closedBall`: for a law of production points invariant under the linear
+  isometries of a finite-dimensional real inner product space, the path-length distribution
+  through a ball about the origin for any probability law of directions of a common length is that
+  of a single direction of that length.
+* `pathLengthDistribution_closedBall_cond`: the same for production points uniform in the ball.
 * `moment_id_pathLengthDistribution_closedBall_cond`: for the uniform ball of radius `R` in
   `Space`, and any probability law of unit directions,
-  `⟨ℓⁿ⟩ = 3 · 2ⁿ Rⁿ / ((n + 1)(n + 3))`; in particular `⟨ℓ⟩ = 3R/4` and `⟨ℓ²⟩ = 4R²/5`.
+  `⟨ℓⁿ⟩ = 3 · 2ⁿ Rⁿ / ((n + 1)(n + 3))`.
+* `moment_id_one_pathLengthDistribution_closedBall_cond`,
+  `moment_id_two_pathLengthDistribution_closedBall_cond`: in particular `⟨ℓ⟩ = 3R/4` and
+  `⟨ℓ²⟩ = 4R²/5`.
 * `pathLengthShapeRatio_closedBall_cond`: its shape ratio is `⟨ℓ²⟩ / ⟨ℓ⟩² = 64/45`.
 
 ## Implementation notes
@@ -72,22 +79,18 @@ section InnerProductSpace
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F]
 
-/-- For production points uniform in a ball about the origin, the law of the path length in a
-direction `v` depends only on `‖v‖`. The reflection exchanging `w` and `v` preserves the ball
-and the uniform measure on it. -/
-private theorem map_cond_closedBall_geometricPathLength {v w : F} (h : ‖v‖ = ‖w‖) (R : ℝ) :
-    (volume[|closedBall (0 : F) R]).map (geometricPathLength (closedBall 0 R) · v) =
-      (volume[|closedBall (0 : F) R]).map (geometricPathLength (closedBall 0 R) · w) := by
+/-- For production points drawn from a law `μ` invariant under the linear isometries of `F`, the
+law of the path length through a ball about the origin in a direction `v` depends only on `‖v‖`.
+The reflection exchanging `w` and `v` preserves the ball and `μ`. -/
+private theorem map_closedBall_geometricPathLength {μ : Measure F}
+    (hμ : ∀ T : F ≃ₗᵢ[ℝ] F, μ.map T = μ) {v w : F} (h : ‖v‖ = ‖w‖) (R : ℝ) :
+    μ.map (geometricPathLength (closedBall 0 R) · v) =
+      μ.map (geometricPathLength (closedBall 0 R) · w) := by
   set T := (ℝ ∙ (w - v))ᗮ.reflection
   have hT : T w = v := Submodule.reflection_sub h.symm
   have hB : T ⁻¹' closedBall 0 R = closedBall 0 R := by
     rw [LinearIsometryEquiv.preimage_closedBall, map_zero]
-  have hmp : MeasurePreserving T (volume[|closedBall (0 : F) R])
-      (volume[|closedBall (0 : F) R]) := by
-    have h1 := T.measurePreserving.restrict_preimage (μa := volume) (μb := volume)
-      (measurableSet_closedBall (x := (0 : F)) (ε := R))
-    rw [hB] at h1
-    exact h1.smul_measure _
+  have hmp : MeasurePreserving T μ μ := ⟨T.continuous.measurable, hμ T⟩
   -- The path length from `T x` in direction `v = T w` through the ball is the path length from
   -- `x` in direction `w` through `T ⁻¹' closedBall 0 R = closedBall 0 R`.
   have hfun : (geometricPathLength (closedBall (0 : F) R) · v) ∘ T =
@@ -100,17 +103,33 @@ private theorem map_cond_closedBall_geometricPathLength {v w : F} (h : ‖v‖ =
     measurable_id.geometricPathLength measurable_const measurableSet_closedBall
   rw [← hfun, ← Measure.map_map hm T.continuous.measurable, hmp.map_eq]
 
+/-- For production points drawn from a law `μ` invariant under the linear isometries of `F`, the
+direction law is immaterial for the path length through a ball about the origin: for any
+probability law `ν` of directions of length `‖v‖`, such as the isotropic law of unit directions
+when `‖v‖ = 1`, the path-length distribution is that of the single direction `v`. -/
+theorem pathLengthDistribution_closedBall {μ : Measure F} [SFinite μ]
+    (hμ : ∀ T : F ≃ₗᵢ[ℝ] F, μ.map T = μ) {ν : Measure F} [IsProbabilityMeasure ν] {v : F}
+    (hν : ∀ᵐ w ∂ν, ‖w‖ = ‖v‖) (R : ℝ) :
+    pathLengthDistribution (closedBall 0 R) μ ν =
+      pathLengthDistribution (closedBall 0 R) μ (Measure.dirac v) := by
+  rw [pathLengthDistribution_dirac measurableSet_closedBall]
+  exact pathLengthDistribution_eq_of_ae_map_eq measurableSet_closedBall
+    (hν.mono fun w hw => map_closedBall_geometricPathLength hμ hw R)
+
 /-- For production points uniform in a ball about the origin, the direction law is immaterial:
-for any probability law `ν` of directions of length `‖v‖`, such as the isotropic law of unit
-directions when `‖v‖ = 1`, the path-length distribution is that of the single direction `v`. -/
+for any probability law `ν` of directions of length `‖v‖`, the path-length distribution is that
+of the single direction `v`. The uniform measure on the ball is invariant under the linear
+isometries, which preserve the ball and the volume. -/
 theorem pathLengthDistribution_closedBall_cond {ν : Measure F} [IsProbabilityMeasure ν] {v : F}
     (hν : ∀ᵐ w ∂ν, ‖w‖ = ‖v‖) (R : ℝ) :
     pathLengthDistribution (closedBall 0 R) (volume[|closedBall (0 : F) R]) ν =
       pathLengthDistribution (closedBall 0 R) (volume[|closedBall (0 : F) R])
         (Measure.dirac v) := by
-  rw [pathLengthDistribution_dirac measurableSet_closedBall]
-  exact pathLengthDistribution_eq_of_ae_map_eq measurableSet_closedBall
-    (hν.mono fun w hw => map_cond_closedBall_geometricPathLength hw R)
+  refine pathLengthDistribution_closedBall (fun T => ?_) hν R
+  have h1 := T.measurePreserving.restrict_preimage (μa := volume) (μb := volume)
+    (measurableSet_closedBall (x := (0 : F)) (ε := R))
+  rw [LinearIsometryEquiv.preimage_closedBall, map_zero] at h1
+  exact (h1.smul_measure _).map_eq
 
 end InnerProductSpace
 
@@ -122,9 +141,9 @@ private theorem geometricPathLength_closedBall_slice_symm {R z : ℝ} {b : Space
     (hx : (Space.slice 2).symm (z, b) ∈ closedBall (0 : Space) R) :
     geometricPathLength (closedBall 0 R) ((Space.slice 2).symm (z, b)) (Space.basis 2) =
       √(R ^ 2 - ‖b‖ ^ 2) - z := by
-  rw [geometricPathLength_closedBall hx (by simp), sub_zero, Space.inner_basis,
-    Space.slice_symm_apply_self, Space.norm_slice_symm_eq, sq_sqrt (by positivity),
-    Real.norm_eq_abs, sq_abs, show z ^ 2 + R ^ 2 - (z ^ 2 + ‖b‖ ^ 2) = R ^ 2 - ‖b‖ ^ 2 by ring]
+  rw [geometricPathLength_closedBall hx (by simp)]
+  simp [Space.inner_basis, Space.slice_symm_apply_self, Space.norm_slice_symm_eq,
+    sq_sqrt (by positivity : 0 ≤ z ^ 2 + ‖b‖ ^ 2)]
 
 /-- The chord through `b` parallel to the third axis contributes
 `∫_{-h}^{h} (h - z)ⁿ dz = (2h)ⁿ⁺¹ / (n + 1)`, `h = √(R² - ‖b‖²)`, to the `n`-th power of the path
@@ -139,23 +158,18 @@ private theorem integral_indicator_geometricPathLength_slice_symm {R : ℝ} (hR 
   · set h := √(R ^ 2 - ‖b‖ ^ 2)
     have hh : -h ≤ h := by linarith [sqrt_nonneg (R ^ 2 - ‖b‖ ^ 2)]
     -- The line meets the ball in the chord `|z| ≤ h`, where the path length is `h - z`.
-    have hchord : (fun z => (closedBall (0 : Space) R).indicator
-        (fun x => geometricPathLength (closedBall 0 R) x (Space.basis 2) ^ n)
-        ((Space.slice 2).symm (z, b))) = (Icc (-h) h).indicator fun z => (h - z) ^ n := by
-      ext z
-      by_cases hz : z ∈ Icc (-h) h
-      · have hx : (Space.slice 2).symm (z, b) ∈ closedBall (0 : Space) R := by
-          rw [mem_closedBall_zero_iff]
-          exact (Space.norm_slice_symm_le_iff 2 hb z).2 hz
-        rw [indicator_of_mem hx, indicator_of_mem hz, geometricPathLength_closedBall_slice_symm hx]
-      · have hx : (Space.slice 2).symm (z, b) ∉ closedBall (0 : Space) R := by
-          rw [mem_closedBall_zero_iff]
-          exact mt (Space.norm_slice_symm_le_iff 2 hb z).1 hz
-        rw [indicator_of_notMem hx, indicator_of_notMem hz]
-    rw [hchord, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+    have hchord : EqOn (fun z => geometricPathLength (closedBall 0 R)
+        ((Space.slice 2).symm (z, b)) (Space.basis 2) ^ n) (fun z => (h - z) ^ n) (Icc (-h) h) :=
+      fun z hz => by
+        dsimp only
+        rw [geometricPathLength_closedBall_slice_symm
+          (mem_closedBall_zero_iff.2 ((Space.norm_slice_symm_le_iff 2 hb z).2 hz))]
+    rw [Space.indicator_closedBall_slice_symm 2 hb, integral_indicator measurableSet_Icc,
+      setIntegral_congr_fun measurableSet_Icc hchord, integral_Icc_eq_integral_Ioc,
       ← intervalIntegral.integral_of_le hh, intervalIntegral.integral_comp_sub_left
-      (fun z => z ^ n), integral_pow, sub_self, sub_neg_eq_add, zero_pow n.succ_ne_zero, sub_zero,
-      ← two_mul, mul_pow]
+      (fun z => z ^ n)]
+    simp [integral_pow]
+    ring
   · -- The line misses the ball, and the half-chord `√(R² - ‖b‖²)` is `0`.
     have hmiss (z : ℝ) : (Space.slice 2).symm (z, b) ∉ closedBall (0 : Space) R := by
       rw [mem_closedBall_zero_iff, not_le]
@@ -186,18 +200,12 @@ private theorem setIntegral_closedBall_geometricPathLength_pow {R : ℝ} (hR : 0
 
 /-- The moments of the path length through the uniform hard sphere of radius `R > 0`, for
 production points uniform in the ball and any probability law `ν` of unit directions (for
-instance the isotropic one): `⟨ℓⁿ⟩ = 3 · 2ⁿ Rⁿ / ((n + 1)(n + 3))`. In particular
-`⟨ℓ⟩ = 3R/4` and `⟨ℓ²⟩ = 4R²/5`. -/
+instance the isotropic one): `⟨ℓⁿ⟩ = 3 · 2ⁿ Rⁿ / ((n + 1)(n + 3))`. -/
 theorem moment_id_pathLengthDistribution_closedBall_cond {R : ℝ} (hR : 0 < R)
     {ν : Measure Space} [IsProbabilityMeasure ν] (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (n : ℕ) :
     moment id n (pathLengthDistribution (closedBall (0 : Space) R)
       (volume[|closedBall (0 : Space) R]) ν) = 3 * 2 ^ n * R ^ n / ((n + 1) * (n + 3)) := by
   have he : ‖Space.basis (d := 3) 2‖ = 1 := by simp
-  have hvol : volume.real (closedBall (0 : Space) R) = 4 / 3 * π * R ^ 3 := by
-    rw [measureReal_def, Measure.addHaar_closedBall _ _ hR.le, Space.finrank_eq_dim,
-      Space.volume_metricBall_three, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-      ENNReal.toReal_ofReal (by positivity)]
-    ring
   have hm : Measurable fun x => geometricPathLength (closedBall (0 : Space) R) x (Space.basis 2) :=
     measurable_id.geometricPathLength measurable_const measurableSet_closedBall
   rw [pathLengthDistribution_closedBall_cond (hν.mono fun v hv => hv.trans he.symm),
@@ -205,8 +213,29 @@ theorem moment_id_pathLengthDistribution_closedBall_cond {R : ℝ} (hR : 0 < R)
   simp only [Pi.pow_apply, id_eq]
   rw [integral_map hm.aemeasurable (by fun_prop), ProbabilityTheory.cond, integral_smul_measure,
     setIntegral_closedBall_geometricPathLength_pow hR.le, ENNReal.toReal_inv, ← measureReal_def,
-    hvol, smul_eq_mul]
+    Space.volume_real_closedBall_three _ hR.le, smul_eq_mul]
   field_simp
+  ring
+
+/-- The mean path length through the uniform hard sphere of radius `R > 0`, for production points
+uniform in the ball and any probability law `ν` of unit directions: `⟨ℓ⟩ = 3R/4`. -/
+theorem moment_id_one_pathLengthDistribution_closedBall_cond {R : ℝ} (hR : 0 < R)
+    {ν : Measure Space} [IsProbabilityMeasure ν] (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) :
+    moment id 1 (pathLengthDistribution (closedBall (0 : Space) R)
+      (volume[|closedBall (0 : Space) R]) ν) = 3 * R / 4 := by
+  rw [moment_id_pathLengthDistribution_closedBall_cond hR hν]
+  norm_num
+  ring
+
+/-- The mean squared path length through the uniform hard sphere of radius `R > 0`, for
+production points uniform in the ball and any probability law `ν` of unit directions:
+`⟨ℓ²⟩ = 4R²/5`. -/
+theorem moment_id_two_pathLengthDistribution_closedBall_cond {R : ℝ} (hR : 0 < R)
+    {ν : Measure Space} [IsProbabilityMeasure ν] (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) :
+    moment id 2 (pathLengthDistribution (closedBall (0 : Space) R)
+      (volume[|closedBall (0 : Space) R]) ν) = 4 * R ^ 2 / 5 := by
+  rw [moment_id_pathLengthDistribution_closedBall_cond hR hν]
+  norm_num
   ring
 
 /-- The shape ratio of the uniform hard sphere, for production points uniform in the ball and any
@@ -215,8 +244,8 @@ theorem pathLengthShapeRatio_closedBall_cond {R : ℝ} (hR : 0 < R) {ν : Measur
     [IsProbabilityMeasure ν] (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) :
     pathLengthShapeRatio (closedBall (0 : Space) R) (volume[|closedBall (0 : Space) R]) ν =
       64 / 45 := by
-  rw [pathLengthShapeRatio_def, moment_id_pathLengthDistribution_closedBall_cond hR hν,
-    moment_id_pathLengthDistribution_closedBall_cond hR hν]
+  rw [pathLengthShapeRatio_def, moment_id_two_pathLengthDistribution_closedBall_cond hR hν,
+    moment_id_one_pathLengthDistribution_closedBall_cond hR hν]
   field_simp
   norm_num
 

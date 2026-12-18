@@ -10,7 +10,7 @@ public import EpsilonEridani.Mathematics.SpecialFunctions.SigmoidExtensions
 public import EpsilonEridani.Particles.Nuclei.Basic
 public import Physlib.SpaceAndTime.Space.Module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Physlib.SpaceAndTime.Space.Integrals.Basic
+import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -179,14 +179,8 @@ theorem integrable_hardSphereDensity_norm (m R : ℝ) :
 @[simp]
 theorem integral_hardSphereDensity_norm (m : ℝ) {R : ℝ} (hR : 0 < R) :
     ∫ x : Space, hardSphereDensity m R ‖x‖ = m := by
-  have hV : volume.real (closedBall (0 : Space) R) = R ^ 3 * (4 / 3 * π) := by
-    -- `Measure.addHaar_real_closedBall` leaves the unit-ball factor `volume.real (ball 0 1)`,
-    -- which `Space.volume_metricBall_three_real` evaluates to `4 / 3 * π`; it is named here to
-    -- make the file's use of `Physlib.SpaceAndTime.Space.Integrals.Basic` explicit.
-    simp [Measure.addHaar_real_closedBall _ _ hR.le, Space.finrank_eq_dim,
-      Space.volume_metricBall_three_real]
-  rw [hardSphereDensity_norm_eq_indicator, integral_indicator_const _ measurableSet_closedBall, hV,
-    smul_eq_mul]
+  rw [hardSphereDensity_norm_eq_indicator, integral_indicator_const _ measurableSet_closedBall,
+    Space.volume_real_closedBall_three _ hR.le, smul_eq_mul]
   field_simp
 
 /-! ### The Woods–Saxon profile -/
