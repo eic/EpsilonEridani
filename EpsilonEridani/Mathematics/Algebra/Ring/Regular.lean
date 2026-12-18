@@ -28,7 +28,7 @@ proved.
 
 public section
 
-variable {A : Type*} [Ring A] [HasUniqueDiv A] {P e x y : A}
+variable {A : Type*} [NonUnitalRing A] [HasUniqueDiv A] {P e x y : A}
 
 /-- **The parity split.** For a left-regular `e` commuting with `P` and `y` and anticommuting
 with `x`, the product `P * (y + x)` vanishes exactly when `P * y` and `P * x` both do. -/
