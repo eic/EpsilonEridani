@@ -276,6 +276,12 @@ lemma chargedLineSoftWeight_def (β r : ℝ) : chargedLineSoftWeight β r =
 @[simp] lemma chargedLineSoftWeight_one (β : ℝ) : chargedLineSoftWeight β 1 = 0 := by
   simp [chargedLineSoftWeight_def]
 
+/-- The regulated photon speed lies in the causal interval of the angular average. -/
+private lemma massivePhotonSpeed_mem_Icc (r : ℝ) :
+    Real.sqrt (1 - r⁻¹ ^ 2) ∈ Icc (-1 : ℝ) 1 :=
+  ⟨(by norm_num : (-1 : ℝ) ≤ 0).trans (Real.sqrt_nonneg _),
+    Real.sqrt_le_one.mpr (sub_le_self _ (sq_nonneg _))⟩
+
 /-- The soft weight is continuous from the massive-photon threshold to arbitrarily high energy
 ratios. -/
 theorem continuousOn_chargedLineSoftWeight {β : ℝ} (hβ : |β| < 1) :
@@ -286,9 +292,7 @@ theorem continuousOn_chargedLineSoftWeight {β : ℝ} (hβ : |β| < 1) :
     refine continuousOn_const.sub ((continuousOn_id.inv₀ fun r hr => ?_).pow 2)
     exact ne_of_gt (zero_lt_one.trans_le (mem_Ici.mp hr))
   unfold chargedLineSoftWeight
-  refine hv.mul (hK.continuousOn.comp hv fun r _ => ?_)
-  refine ⟨by linarith [Real.sqrt_nonneg (1 - r⁻¹ ^ 2)], ?_⟩
-  simpa using Real.sqrt_le_sqrt (show 1 - r⁻¹ ^ 2 ≤ 1 by nlinarith [sq_nonneg r⁻¹])
+  exact hv.mul (hK.continuousOn.comp hv fun r _ => massivePhotonSpeed_mem_Icc r)
 
 /-- The difference between the massive-photon weight and its null limit is bounded by an
 inverse-square power of the energy ratio, at fixed massive charged-line velocity. -/
@@ -299,14 +303,13 @@ theorem exists_abs_chargedLineSoftWeight_sub_le {β : ℝ} (hβ : |β| < 1) :
   refine ⟨K + |chargedLineAngularAverage β 1|, by positivity, fun r hr => ?_⟩
   let v := Real.sqrt (1 - r⁻¹ ^ 2)
   have hv₀ : 0 ≤ v := Real.sqrt_nonneg _
-  have hv₁ : v ≤ 1 := by
-    simpa [v] using Real.sqrt_le_sqrt (show 1 - r⁻¹ ^ 2 ≤ 1 by nlinarith [sq_nonneg r⁻¹])
+  have hv₁ : v ≤ 1 := (massivePhotonSpeed_mem_Icc r).2
   have hrinv : 0 ≤ r⁻¹ := inv_nonneg.mpr (by linarith)
   have hrinv₁ : r⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hr
   have hvsq : v ^ 2 = 1 - r⁻¹ ^ 2 :=
     Real.sq_sqrt (by nlinarith [sq_nonneg r⁻¹])
   have hvsub : 1 - v ≤ r⁻¹ ^ 2 := by nlinarith [mul_nonneg hv₀ (sub_nonneg.mpr hv₁)]
-  have hdist := hK.dist_le_mul v ⟨by linarith, hv₁⟩ 1 (by norm_num)
+  have hdist := hK.dist_le_mul v (massivePhotonSpeed_mem_Icc r) 1 (by norm_num)
   rw [Real.dist_eq, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hv₁), neg_sub] at hdist
   rw [chargedLineSoftWeight_def]
   -- Split the error into the change in angular weight and the radial phase-space factor.
@@ -425,7 +428,7 @@ theorem tendsto_chargedLineSoftIntegral_sub_log {β ω₀ : ℝ} (hβ : |β| < 1
 
 /-- A nonzero change of velocity of a massive charged particle produces a divergent soft-real
 integral as the photon mass is removed. -/
-theorem tendsto_chargedLineSoftIntegral_atTop {β ω₀ : ℝ} (hβ : |β| < 1)
+theorem tendsto_chargedLineSoftIntegral_nhdsGT_zero_atTop {β ω₀ : ℝ} (hβ : |β| < 1)
     (hn : β ≠ 0) (hω : 0 < ω₀) :
     Tendsto (fun lam => chargedLineSoftIntegral β lam ω₀) (𝓝[>] 0) atTop := by
   have ht : Tendsto (fun lam : ℝ => ω₀ / lam) (𝓝[>] 0) atTop := by
