@@ -66,7 +66,7 @@ theorem plusLogOneMinus_const (k : ℕ) (c : ℝ) : plusLogOneMinus k (fun _ => 
 /-- The logarithmic plus kernel, multiplied by the endpoint weight `1 - z`, is integrable.
 This is the kernel hypothesis of the generic plus-functional convergence and boundedness
 theorems. -/
-theorem intervalIntegrable_logOneMinus_mul_one_sub (k : ℕ) :
+theorem intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub (k : ℕ) :
     IntervalIntegrable (fun z : ℝ => log (1 - z) ^ k / (1 - z) * (1 - z)) volume 0 1 := by
   have hlog : IntervalIntegrable (fun z : ℝ => log (1 - z) ^ k) volume 0 1 := by
     simpa using intervalIntegrable_one_sub_pow_mul_log_one_sub_pow 0 k
@@ -81,7 +81,7 @@ theorem intervalIntegrable_plusLogOneMinus_integrand (k : ℕ) {φ : ℝ → ℝ
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     IntervalIntegrable (fun z => log (1 - z) ^ k / (1 - z) * (φ z - φ 1)) volume 0 1 := by
   exact intervalIntegrable_plusFunctional_integrand
-    (intervalIntegrable_logOneMinus_mul_one_sub k) hφm hφ
+    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub k) hφm hφ
 
 /-- The logarithmic plus pairing commutes with scaling of the test function. -/
 @[simp]
@@ -114,7 +114,8 @@ theorem abs_plusLogOneMinus_le (k : ℕ) {φ : ℝ → ℝ} {L : ℝ}
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     |plusLogOneMinus k φ| ≤ L * k.factorial := by
   rw [plusLogOneMinus_def]
-  refine (abs_plusFunctional_le (intervalIntegrable_logOneMinus_mul_one_sub k) hφ).trans_eq ?_
+  refine (abs_plusFunctional_le
+    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub k) hφ).trans_eq ?_
   congr 1
   calc
     (∫ z in (0 : ℝ)..1, |log (1 - z) ^ k / (1 - z)| * (1 - z)) =
@@ -144,13 +145,6 @@ theorem plusLogOneMinus_one_sub_pow_succ (k j : ℕ) :
   rw [intervalIntegral.integral_congr_ae
     ((logOneMinus_integrand_one_sub_pow_succ_ae k j).mono fun _ hz _ => hz),
     integral_one_sub_pow_mul_log_one_sub_pow]
-
-/-- At logarithmic order zero, the pairing with `(1 - z)^(j + 1)` is `1 / (j + 1)`. -/
-@[simp]
-theorem plusOneMinus_one_sub_pow_succ (j : ℕ) :
-    plusOneMinus (fun z => (1 - z) ^ (j + 1)) = 1 / (j + 1 : ℝ) := by
-  simpa only [plusLogOneMinus_zero, pow_zero, Nat.factorial_zero, Nat.cast_one, one_mul,
-    zero_add, pow_one] using plusLogOneMinus_one_sub_pow_succ 0 j
 
 /-- The `n`-th monomial moment of the logarithmic plus distribution, obtained by expanding
 `z^n = (1 - (1 - z))^n`. The constant term cancels under the plus prescription. -/

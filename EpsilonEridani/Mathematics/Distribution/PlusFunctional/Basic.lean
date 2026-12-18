@@ -58,6 +58,8 @@ object.
   `⟨[K]₊, φ⟩ = ∫₀¹ K z φ z dz - φ 1 ∫₀¹ K z dz`.
 * `EpsilonEridani.plusOneMinus_pow`: the moments of the plus distribution are harmonic numbers,
   `⟨[1 / (1 - z)]₊, z ^ n⟩ = -H_n`.
+* `EpsilonEridani.plusOneMinus_one_sub_pow_succ`: its shifted monomial moments are
+  `⟨[1 / (1 - z)]₊, (1 - z) ^ (j + 1)⟩ = 1 / (j + 1)`.
 
 ## The hypothesis on the test function
 
@@ -371,5 +373,20 @@ theorem plusOneMinus_pow (n : ℕ) : plusOneMinus (fun z => z ^ n) = -(harmonic 
     ring
   simp [hgeom, intervalIntegral.integral_finsetSum fun i _ =>
     (continuous_pow i).intervalIntegrable 0 1, integral_pow, harmonic]
+
+/-- The pairing with `(1 - z)^(j + 1)` is `1 / (j + 1)`. These shifted monomials vanish
+at the subtraction point. -/
+@[simp]
+theorem plusOneMinus_one_sub_pow_succ (j : ℕ) :
+    plusOneMinus (fun z => (1 - z) ^ (j + 1)) = 1 / (j + 1 : ℝ) := by
+  rw [plusOneMinus_def, plusFunctional_def]
+  calc
+    _ = ∫ z in (0 : ℝ)..1, (1 - z) ^ j := by
+      refine intervalIntegral.integral_congr_ae ?_
+      filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
+      simp [pow_succ', sub_ne_zero.mpr hz.symm]
+    _ = _ := by
+      rw [integral_comp_sub_left (fun t : ℝ => t ^ j) 1]
+      simp [integral_pow]
 
 end EpsilonEridani
