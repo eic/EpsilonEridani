@@ -16,7 +16,7 @@ import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 # Dirac spin current and the quark Belinfante improvement
 
 For the symmetrized Dirac Lagrangian the spin current, with all indices lowered, is
-`S_{κμν} = (i/8) ψ̄ {γ_κ, [γ_μ, γ_ν]} ψ`. It is completely antisymmetric in its three
+`S_{κμν} = (i/8) ψ‾ {γ_κ, [γ_μ, γ_ν]} ψ`. It is completely antisymmetric in its three
 indices. On the Dirac equation in a background gauge field its divergence is
 `∂^κ S_{κμν} = K_{νμ} - K_{μν}`, where `K` is the gauge-invariant kinetic tensor.
 Consequently its half-divergence improves the kinetic tensor to `quarkPart`.
@@ -45,7 +45,7 @@ private def spinMatrix (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (κ μ 
     Matrix m m ℂ :=
   I • (β * (γ κ * (γ μ * γ ν - γ ν * γ μ) + (γ μ * γ ν - γ ν * γ μ) * γ κ))
 
-/-- The Dirac spin current `S_{κμν} = Re (i ψ̄ {γ_κ, [γ_μ, γ_ν]} ψ)/8`, with lower
+/-- The Dirac spin current `S_{κμν} = Re (i ψ‾ {γ_κ, [γ_μ, γ_ν]} ψ)/8`, with lower
 indices. The real part is redundant for Dirac-self-adjoint gamma matrices. -/
 def quarkSpinCurrent (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (ψ : m → ℂ) :
     n → Matrix n n ℝ :=
