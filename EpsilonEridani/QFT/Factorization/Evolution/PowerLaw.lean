@@ -48,6 +48,9 @@ is the principal one.
 * `IsMomentSolution.apply_eq_cpow_mul_of_isOneLoopRGSolution`: a channel that receives no
   contribution from the other channels, such as a non-singlet one, evolves as
   `F(τ) = (α_s(τ) / α_s(τ₀)) ^ (-2 γ(N) / β₀) F(τ₀)`.
+* `div_pos_of_isOneLoopRGSolution`: the coupling ratio `α_s(τ) / α_s(τ₀)` is positive.
+* `IsMomentSolution.apply_eq_rpow_mul_of_isOneLoopRGSolution`: for a real anomalous dimension
+  `γ(N)` the power is the real power of the positive coupling ratio.
 * `IsMomentSolution.apply_eq_rpow_mul_of_gamma_eq_gammaQQ_two`: for the leading-order
   non-singlet anomalous dimension at the momentum index, `γ_qq(2) = -(4/3) C_F`, the second
   moment evolves as the real power `(α_s(τ) / α_s(τ₀)) ^ (8 C_F / (3 β₀))`.
@@ -134,9 +137,11 @@ theorem integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolu
   rw [hr, Real.log_inv]
   ring
 
-/-- Between two scales at which `a / (4π)` solves the one-loop renormalisation-group equation,
-the coupling does not change sign, so the ratio `a(τ) / a(τ₀)` is positive. -/
-private theorem div_pos_of_isOneLoopRGSolution
+/-- **The one-loop coupling ratio is positive.** If `a / (4π)` solves the one-loop
+renormalisation-group equation between `τ₀` and `τ` and `a(τ₀) ≠ 0`, the coupling does not change
+sign between the two scales, so the ratio `a(τ) / a(τ₀)` is positive. This is what turns the
+complex powers of the coupling ratio below into real powers for real exponents. -/
+theorem div_pos_of_isOneLoopRGSolution
     (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) :
     0 < a τ / a τ₀ := by
   have h := ha.div_pos isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
@@ -156,8 +161,10 @@ theorem exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution (hβ : β₀ �
   rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀,
     Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.2 hpos.ne'),
     ← Complex.ofReal_log hpos.le]
+  -- the two exponents agree
+  congr 1
   push_cast
-  ring_nf
+  ring
 
 /-! ### The evolved moments -/
 
@@ -176,6 +183,22 @@ theorem IsMomentSolution.apply_eq_cpow_mul_of_isOneLoopRGSolution {ι : Type} [F
   rw [hF.apply_eq_exp_mul_of_gamma_row_apply_eq_zero_of_ne h τ₀ τ,
     exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution hβ ha h₀]
 
+/-- **The one-loop power law for an unmixed channel with a real anomalous dimension.** If the
+off-diagonal entries of row `i` of the anomalous-dimension matrix at `N` vanish, its diagonal
+entry is a real number `g`, and `α_s / (4π)` solves the one-loop renormalisation-group equation
+between `τ₀` and `τ`, with `β₀ ≠ 0` and `α_s(τ₀) ≠ 0`, then channel `i` of a moment-space solution
+evolves as the real power `F(τ) i = (α_s(τ) / α_s(τ₀)) ^ (-(2/β₀) g) F(τ₀) i`. -/
+theorem IsMomentSolution.apply_eq_rpow_mul_of_isOneLoopRGSolution {ι : Type} [Fintype ι]
+    {S : DglapMomentSystem ι} {N : ℂ} {F : ℝ → ι → ℂ} (hF : IsMomentSolution S N F) {i : ι}
+    (h : ∀ j, j ≠ i → S.gamma N i j = 0) {g : ℝ} (hγ : S.gamma N i i = g) (hβ : β₀ ≠ 0)
+    (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => S.alphaSLogScale s / (4 * π))
+    (h₀ : S.alphaSLogScale τ₀ ≠ 0) :
+    F τ i = (((S.alphaSLogScale τ / S.alphaSLogScale τ₀) ^ (-(2 / β₀) * g) : ℝ) : ℂ) *
+      F τ₀ i := by
+  rw [hF.apply_eq_cpow_mul_of_isOneLoopRGSolution h hβ ha h₀, hγ,
+    Complex.ofReal_cpow (div_pos_of_isOneLoopRGSolution ha h₀).le]
+  norm_cast
+
 /-- **The non-singlet momentum moment at one loop.** If channel `i` is unmixed at the momentum
 index `N = 2` with the leading-order non-singlet anomalous dimension `γ_qq(2) = -(4/3) C_F`, and
 `α_s / (4π)` solves the one-loop renormalisation-group equation between `τ₀` and `τ`, with
@@ -189,10 +212,12 @@ theorem IsMomentSolution.apply_eq_rpow_mul_of_gamma_eq_gammaQQ_two {ι : Type} [
     (h₀ : S.alphaSLogScale τ₀ ≠ 0) :
     F τ i = (((S.alphaSLogScale τ / S.alphaSLogScale τ₀) ^ (8 * c.cF / (3 * β₀)) : ℝ) : ℂ) *
       F τ₀ i := by
-  rw [hF.apply_eq_cpow_mul_of_isOneLoopRGSolution h hβ ha h₀, hγ, gammaQQ_two,
-    Complex.ofReal_cpow (div_pos_of_isOneLoopRGSolution ha h₀).le]
-  push_cast
-  ring_nf
+  have hγ' : S.gamma 2 i i = ((-(4 / 3 * c.cF) : ℝ) : ℂ) := by
+    rw [hγ, gammaQQ_two]
+    push_cast
+    ring
+  rw [hF.apply_eq_rpow_mul_of_isOneLoopRGSolution h hγ' hβ ha h₀,
+    show -(2 / β₀) * -(4 / 3 * c.cF) = 8 * c.cF / (3 * β₀) by ring]
 
 /-- **The leading-order singlet evolution operator at one loop.** For a moment-space system whose
 anomalous-dimension matrix at `N` is the singlet matrix `γ^S(N)`, off its degenerate locus, if
