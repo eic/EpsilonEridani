@@ -40,7 +40,7 @@ namespace EpsilonEridani
 open Fermion Fermion.Dirac Matrix
 
 /-- The chiral coordinate of a Dirac endomorphism is the corresponding row of its matrix. -/
-theorem chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :
+theorem _root_.Module.End.chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :
     chiralBasis.coord i ∘ₗ A =
       ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j • chiralBasis.coord j := by
   apply chiralBasis.ext
@@ -57,14 +57,14 @@ noncomputable def chiralAdjoint : Module.End ℂ Dirac ≃ₗ⋆[ℂ] Module.End
 
 /-- In the chiral basis the adjoint is represented by the conjugate transpose. -/
 @[simp]
-theorem toMatrix_chiralAdjoint (A : Module.End ℂ Dirac) :
+theorem _root_.Module.End.toMatrix_chiralAdjoint (A : Module.End ℂ Dirac) :
     LinearMap.toMatrix chiralBasis chiralBasis (chiralAdjoint A) =
       (LinearMap.toMatrix chiralBasis chiralBasis A)ᴴ := by
   simp [chiralAdjoint]
 
 /-- The chiral adjoint is involutive. -/
 @[simp]
-theorem chiralAdjoint_chiralAdjoint (A : Module.End ℂ Dirac) :
+theorem _root_.Module.End.chiralAdjoint_chiralAdjoint (A : Module.End ℂ Dirac) :
     chiralAdjoint (chiralAdjoint A) = A := by
   apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
   simp
@@ -80,7 +80,7 @@ theorem chiralAdjoint_smul (c : ℂ) (A : Module.End ℂ Dirac) :
   map_smulₛₗ chiralAdjoint c A
 
 @[simp]
-theorem chiralAdjoint_mul (A B : Module.End ℂ Dirac) :
+theorem _root_.Module.End.chiralAdjoint_mul (A B : Module.End ℂ Dirac) :
     chiralAdjoint (A * B) = chiralAdjoint B * chiralAdjoint A := by
   apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
   simp [LinearMap.toMatrix_mul]

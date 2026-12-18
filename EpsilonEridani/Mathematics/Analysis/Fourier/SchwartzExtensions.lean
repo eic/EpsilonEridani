@@ -23,7 +23,8 @@ open scoped FourierTransform SchwartzMap
 
 /-- Composing a Schwartz function with multiplication by `2π` expresses its inverse
 Fourier transform with the phase `exp(i x s)` and the Jacobian `1/(2π)`. -/
-theorem fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply (φ : 𝓢(ℝ, ℂ)) (s : ℝ) :
+theorem _root_.SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply
+    (φ : 𝓢(ℝ, ℂ)) (s : ℝ) :
     (𝓕⁻ (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
       (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity))) φ)) s =
       (2 * (Real.pi : ℂ))⁻¹ * ∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x := by
@@ -38,7 +39,7 @@ theorem fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply (φ : 𝓢(ℝ, �
   · simp [g]
 
 /-- At the angular frequency `x₀`, the Fourier transform has phase `exp(-i x₀ s)`. -/
-theorem fourier_apply_div_two_pi (φ : 𝓢(ℝ, ℂ)) (x₀ : ℝ) :
+theorem _root_.SchwartzMap.fourier_apply_div_two_pi (φ : 𝓢(ℝ, ℂ)) (x₀ : ℝ) :
     (𝓕 φ) (x₀ / (2 * Real.pi)) =
       ∫ s : ℝ, φ s * Complex.exp (↑(-(x₀ * s)) * Complex.I) := by
   rw [SchwartzMap.fourier_coe, Real.fourier_eq']

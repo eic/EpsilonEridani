@@ -71,7 +71,7 @@ theorem quarkBilocal_eq_sum (a b : Lorentz.Vector) (v u : H) :
     quarkBilocal W ρ ψ A f a b v u =
       ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
         ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
-  simp [quarkBilocal_def, QuarkSpinor.endLift_apply, chiralBasis_coord_comp, inner_sum,
+  simp [quarkBilocal_def, QuarkSpinor.endLift_apply, Module.End.chiralBasis_coord_comp, inner_sum,
     inner_smul_right]
 
 /-- Rescaling the spin insertion rescales the bilocal matrix element. -/
@@ -92,7 +92,8 @@ theorem quarkBilocal_of_link_eq_one {a b : Lorentz.Vector} (h : W a b = 1) (v u 
 theorem quarkBilocal_swap (a b : Lorentz.Vector) (v u : H) :
     quarkBilocal W ρ ψ (chiralAdjoint A) f b a u v = conj (quarkBilocal W ρ ψ A f a b v u) := by
   rw [quarkBilocal_eq_sum, quarkBilocal_eq_sum, Finset.sum_comm]
-  simp only [map_sum, map_mul, toMatrix_chiralAdjoint, Matrix.conjTranspose_apply, Complex.star_def]
+  simp only [map_sum, map_mul, Module.End.toMatrix_chiralAdjoint, Matrix.conjTranspose_apply,
+    Complex.star_def]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   rw [inner_conj_symm, W.apply_swap_eq_inv a b, map_inv, LinearIsometryEquiv.coe_inv,
     ← LinearIsometryEquiv.inner_map_eq_flip]
@@ -102,14 +103,15 @@ theorem quarkBilocal_endLift (S : Module.End ℂ Dirac) (a b : Lorentz.Vector) (
     quarkBilocal W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f a b v u =
       quarkBilocal W ρ ψ (chiralAdjoint S * (A * S)) f a b v u := by
   simp only [quarkBilocal_def, LinearMap.comp_apply, QuarkSpinor.endLift_endLift]
-  simp_rw [QuarkSpinor.endLift_apply, chiralBasis_coord_comp S, map_sum, map_smul,
+  simp_rw [QuarkSpinor.endLift_apply, S.chiralBasis_coord_comp, map_sum, map_smul,
     sum_inner, inner_smul_left]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
-  simp only [chiralBasis_coord_comp (chiralAdjoint S * (A * S)),
-    chiralBasis_coord_comp (A * S), LinearMap.toMatrix_mul, toMatrix_chiralAdjoint,
-    Matrix.mul_apply, Matrix.conjTranspose_apply, map_sum, map_smul, inner_sum, inner_smul_right,
-    Finset.sum_mul, Finset.mul_sum, mul_assoc, starRingEnd_apply]
+  simp only [Module.End.chiralBasis_coord_comp (chiralAdjoint S * (A * S)),
+    Module.End.chiralBasis_coord_comp (A * S), LinearMap.toMatrix_mul,
+    Module.End.toMatrix_chiralAdjoint, Matrix.mul_apply, Matrix.conjTranspose_apply, map_sum,
+    map_smul, inner_sum, inner_smul_right, Finset.sum_mul, Finset.mul_sum, mul_assoc,
+    starRingEnd_apply]
   rw [Finset.sum_comm]
 
 /-- Simultaneous gauge transformation of the link and quark fields preserves the bilocal. -/
@@ -235,7 +237,8 @@ theorem quarkCorrelator_apply (D : 𝓢'(ℝ, ℂ))
         (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x) *
           quarkLightConeProfile W ρ ψ A f K v u s := by
   rw [quarkCorrelator_def, ((representsQuarkLightConeProfile_iff W ρ ψ A f K v u).1 hD _).2]
-  simp only [fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply, mul_assoc, integral_const_mul]
+  simp only [SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply, mul_assoc,
+    integral_const_mul]
   ring
 
 /-- Every plane-wave profile has a tempered representative, given by a Fourier-transformed
@@ -253,8 +256,8 @@ theorem representsQuarkLightConeProfile_of_planeWave (c : ℂ) (x₀ : ℝ)
   · simp_rw [hw]
     exact φ.integrable.mul_bdd (by fun_prop) hb
   · simp only [smul_apply, smul_eq_mul, TemperedDistribution.fourier_apply,
-      TemperedDistribution.delta_apply, fourier_apply_div_two_pi, ← integral_const_mul, hw,
-      mul_left_comm]
+      TemperedDistribution.delta_apply, SchwartzMap.fourier_apply_div_two_pi, ← integral_const_mul,
+      hw, mul_left_comm]
 
 /-- A plane-wave profile with phase `exp(-i x₀ s)` gives a delta at `x₀` with half its
 amplitude, by inverse Fourier inversion and the measure `ds/(4π)`. -/
@@ -266,7 +269,7 @@ theorem quarkCorrelator_of_planeWave (D : 𝓢'(ℝ, ℂ))
   have he (φ : 𝓢(ℝ, ℂ)) :
       D φ = c * (𝓕 φ) (x₀ / (2 * Real.pi)) := by
     simp only [((representsQuarkLightConeProfile_iff W ρ ψ A f K v u).1 hD φ).2,
-      fourier_apply_div_two_pi, hw, ← integral_const_mul,
+      SchwartzMap.fourier_apply_div_two_pi, hw, ← integral_const_mul,
       mul_left_comm]
   ext φ
   rw [quarkCorrelator_def, he, FourierTransform.fourier_fourierInv_eq]

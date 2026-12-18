@@ -96,6 +96,6 @@ theorem isHermitian_vectorSpinInsertion (v : Lorentz.Vector) :
 theorem chiralAdjoint_vectorSpinInsertion (v : Lorentz.Vector) :
     chiralAdjoint (vectorSpinInsertion v) = vectorSpinInsertion v := by
   apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
-  rw [toMatrix_chiralAdjoint, (isHermitian_vectorSpinInsertion v).eq]
+  rw [Module.End.toMatrix_chiralAdjoint, (isHermitian_vectorSpinInsertion v).eq]
 
 end EpsilonEridani
