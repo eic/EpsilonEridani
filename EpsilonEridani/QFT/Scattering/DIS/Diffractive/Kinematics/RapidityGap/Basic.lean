@@ -30,7 +30,10 @@ attained: two particles have rapidities `y₁ ≤ y₂` with no particle strictl
 `y₂ - y₁` equal to the gap (`exists_rapidityGap_eq`), and no interval of rapidity between two
 particles that is free of particles is longer (`sub_le_rapidityGap_of_disjoint`). Conversely, a
 nonnegative bound on the particle-free intervals between two particles bounds the gap, for any
-final state (`rapidityGap_le`).
+final state (`rapidityGap_le`). If the final state splits into two nonempty parts with every
+particle of the second at least `c` higher in rapidity than every particle of the first, the gap
+is at least `c` (`le_rapidityGap_of_forall_le_sub`); this is how a gap between the diffractive
+system and the target-side system is bounded below.
 
 Along a coordinate axis `i`, rapidity is additive under boosts along that axis
 (`Lorentz.Vector.rapidity_boost_single`), so such a boost shifts every rapidity along the axis by
@@ -48,6 +51,8 @@ returns the junk value `0`.
 * `rapidityGap_neg_right`: the gap does not depend on the orientation of the axis.
 * `exists_rapidityGap_eq`: for a finite nonempty final state the gap is attained by two
   particles with no particle between them.
+* `le_rapidityGap_of_forall_le_sub`: a final state split into two parts separated by `c` in
+  rapidity has gap at least `c`.
 * `rapidityGap_boost_mul`: the gap along a coordinate axis is invariant under boosts along that
   axis, for particles inside the light cone along it.
 
@@ -155,6 +160,22 @@ theorem rapidityGap_le {Λ : LorentzGroup d} {n : EuclideanSpace ℝ (Fin d)}
   refine maxGap_le (fun δ hδ => ?_) hc
   obtain ⟨_, ⟨j, rfl⟩, _, ⟨k, rfl⟩, hjk, hd, rfl⟩ := mem_gapLengths.1 hδ
   exact h j k hjk fun l hl => Set.disjoint_left.1 hd hl ⟨l, rfl⟩
+
+/-- **A separation bound on the rapidity gap.** If a finite final state splits into two nonempty
+parts `s` and `sᶜ` and every particle of `sᶜ` lies at least `c` higher in rapidity than every
+particle of `s`, then the rapidity gap is at least `c`: the interval between the highest particle
+of `s` and the lowest particle of `sᶜ` contains no particle. -/
+theorem le_rapidityGap_of_forall_le_sub [Finite ι] {Λ : LorentzGroup d}
+    {n : EuclideanSpace ℝ (Fin d)} {p : ι → Lorentz.Vector d} {s : Set ι} (hs : s.Nonempty)
+    (hsc : sᶜ.Nonempty) {c : ℝ}
+    (h : ∀ j ∈ s, ∀ k ∉ s, c ≤ (Λ • p k).rapidity n - (Λ • p j).rapidity n) :
+    c ≤ rapidityGap p Λ n := by
+  obtain ⟨j, hj, hjmax⟩ := s.exists_max_image (fun l => (Λ • p l).rapidity n) s.toFinite hs
+  obtain ⟨k, hk, hkmin⟩ := sᶜ.exists_min_image (fun l => (Λ • p l).rapidity n) sᶜ.toFinite hsc
+  refine (h j hj k hk).trans (sub_le_rapidityGap_of_disjoint le_rfl le_rfl fun l hl => ?_)
+  by_cases hl' : l ∈ s
+  · exact (hjmax l hl').not_gt hl.1
+  · exact (hkmin l hl').not_gt hl.2
 
 /-- **The rapidity gap is invariant under boosts along the axis.** Composing the frame `Λ` with a
 boost of speed `β`, `|β| < 1`, along the coordinate axis `i` does not change the rapidity gap

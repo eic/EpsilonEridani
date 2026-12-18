@@ -129,6 +129,9 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.bilinForm_nonneg_of_plus_nonneg_of_minus_nonneg`: over an ordered ring, for a
   symmetric form negative semidefinite on the transverse subspace, two causal vectors with
   non-negative light-cone components have a non-negative scalar product.
+* `LightConeBasis.plus_mul_minus_neg_of_transverseProj_eq_zero`: over an ordered ring, for a
+  reflexive form, a vector with no transverse part and negative square has light-cone components
+  of opposite signs, `v⁺ v⁻ < 0`.
 * `LightConeBasis.finrank_transverse_add_two_eq`: the transverse subspace has codimension two.
 * `LightConeBasis.transverseEps_transverseProj_left`,
   `LightConeBasis.transverseEps_transverseProj_right`: the transverse antisymmetric tensor only
@@ -848,6 +851,14 @@ theorem bilinForm_self_le_two_mul_plus_mul_minus (hB : B.IsRefl)
     (htr : ∀ w ∈ L.transverse, B w w ≤ 0) (v : V) : B v v ≤ 2 * L.plus v * L.minus v := by
   rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB v]
   exact add_le_of_nonpos_right (htr _ (L.isProj_transverseProj.map_mem v))
+
+/-- For a reflexive form, a vector with no transverse part and negative square `v · v < 0` has
+light-cone components of opposite signs, `v⁺ v⁻ < 0`, since then `v · v = 2 v⁺ v⁻`. With
+`mul_neg_iff`, a positive minus component forces a negative plus component and vice versa. -/
+theorem plus_mul_minus_neg_of_transverseProj_eq_zero (hB : B.IsRefl) {v : V}
+    (hT : L.transverseProj v = 0) (hv : B v v < 0) : L.plus v * L.minus v < 0 := by
+  rw [L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB, hT, map_zero, add_zero] at hv
+  linarith
 
 end Ordered
 
