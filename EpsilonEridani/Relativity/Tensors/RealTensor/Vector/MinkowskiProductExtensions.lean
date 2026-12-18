@@ -144,6 +144,19 @@ def actionIsometry {d : ℕ} (Λ : LorentzGroup d) :
 lemma actionIsometry_apply {d : ℕ} (Λ : LorentzGroup d) (p : Vector d) :
     actionIsometry Λ p = Λ • p := (rfl)
 
+/-- The identity Lorentz transformation acts as the identity isometry. -/
+@[simp] lemma actionIsometry_one {d : ℕ} :
+    actionIsometry (1 : LorentzGroup d) = .id (minkowskiProduct (d := d)).toBilinForm := by
+  ext p
+  simp [actionIsometry_apply]
+
+/-- The Lorentz isometry of a product is the composite of the Lorentz isometries, so two
+successive changes of Lorentz frame merge into one. -/
+lemma actionIsometry_mul {d : ℕ} (Λ Λ' : LorentzGroup d) :
+    actionIsometry (Λ * Λ') = (actionIsometry Λ).comp (actionIsometry Λ') := by
+  ext p
+  simp [actionIsometry_apply, mul_smul]
+
 /-! ### Two vectors of equal Minkowski square
 
 For `u`, `v` with `⟪u, u⟫ₘ = ⟪v, v⟫ₘ`, such as the two momenta of an elastic transition, the sum

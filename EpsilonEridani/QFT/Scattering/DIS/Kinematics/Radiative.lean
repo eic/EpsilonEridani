@@ -293,6 +293,10 @@ theorem map_map {U : Type} [AddCommGroup U] {G : Type*} [FunLike G W U]
     (e.map f).map f' = e.map ((f' : W →+ U).comp (f : V →+ W)) := by
   ext <;> simp
 
+/-- Carrying an event along the identity isometry of a bilinear form leaves it unchanged. -/
+@[simp] theorem map_isometryId (g : Bilin V) : e.map (LinearMap.BilinForm.Isometry.id g) = e := by
+  ext <;> simp
+
 omit [Module ℝ V] in
 /-- The hard incoming lepton of the image of an event is the image of its hard incoming lepton. -/
 @[simp] theorem leptonIn_map (f : F) (l : EmissionLine) :
