@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import PhyslibAlpha.QuantumMechanics.AngularMomentum.SpinOrbit
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions
 
 /-!
 # The centre of gravity of a spin-orbit multiplet
@@ -18,13 +19,15 @@ splits the levels of a multiplet of fixed `l` and `s` according to the total ang
 `PhyslibAlpha.Sl2.dot_coupled_stringVec`). This module proves that these splittings leave the
 centre of gravity of the multiplet unchanged, in two forms.
 
-* **Operator form.** `L · S` is traceless on `V ⊗ W` (`trace_dot`). The reason is that each
-  Cartesian component of an angular momentum is a commutator, `i Jz = [Jx, Jy]` and cyclically,
-  so it is traceless (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_Jx`, `trace_Jy`,
-  `trace_Jz` in `EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions`), and each term
-  `Jᵢ ⊗ Jᵢ` of `L · S` is itself a commutator on `V ⊗ W`. The argument needs no finiteness
-  hypothesis; the statements have content for finite-dimensional `V` and `W`, `LinearMap.trace`
-  being zero by convention otherwise.
+* **Operator form.** `L · S` is traceless on `V ⊗ W` (`trace_dot`): each Cartesian component
+  of an angular momentum is traceless, `i Jz = [Jx, Jy]` and cyclically
+  (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_Jx`, `trace_Jy`, `trace_Jz` in
+  `EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions`), and so is each term
+  `Lᵢ ⊗ Sᵢ` of `L · S`, stated for an arbitrary endomorphism on the second factor
+  (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_map_Jx_left`, `trace_map_Jy_left`,
+  `trace_map_Jz_left` there). The argument needs no finiteness hypothesis; the statements have
+  content for finite-dimensional `V` and `W`, `LinearMap.trace` being zero by convention
+  otherwise.
 * **Level form.** The eigenvalues of `L · S` on the levels `J = l + s, l + s - 1, …, |l - s|`,
   weighted by the multiplicities `2J + 1`, sum to zero:
   `∑_J (2J + 1) (J(J + 1) - l(l + 1) - s(s + 1)) / 2 = 0` (`sum_mul_spinOrbitValue_eq_zero`).
@@ -60,31 +63,19 @@ namespace PhyslibAlpha.Sl2
 
 open scoped TensorProduct
 
-attribute [local instance 100] LieRing.ofAssociativeRing
-
 namespace AngularMomentumRepresentation
 
 variable {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
 
-/-- **The spin-orbit operator is traceless**: `tr (L · S) = 0` on `V ⊗ W`. Each term
-`Jᵢ ⊗ Jᵢ` of `L · S` is `-i` times `[Jⱼ, Jₖ] ⊗ Jᵢ` for the cyclic successors `j`, `k` of `i`,
-which is a commutator on `V ⊗ W`. -/
+/-- **The spin-orbit operator is traceless**: `tr (L · S) = 0` on `V ⊗ W` for any two angular
+momenta (zero by convention when `V ⊗ W` is infinite-dimensional). -/
 @[simp]
 theorem trace_dot (ρ₁ : AngularMomentumRepresentation V) (ρ₂ : AngularMomentumRepresentation W) :
     LinearMap.trace ℂ (V ⊗[ℂ] W) (dot ρ₁ ρ₂) = 0 := by
-  -- If `[a, b] = i c`, then `i (c ⊗ d) = [a, b] ⊗ d = [a ⊗ 1, b ⊗ d]` is a commutator.
-  have key : ∀ (a b c : Module.End ℂ V) (d : Module.End ℂ W), ⁅a, b⁆ = Complex.I • c →
-      LinearMap.trace ℂ (V ⊗[ℂ] W) (TensorProduct.map c d) = 0 := by
-    intro a b c d hab
-    have hlie : Complex.I • TensorProduct.map c d = ⁅a.rTensor W, TensorProduct.map b d⁆ := by
-      rw [← TensorProduct.map_smul_left, ← hab]
-      refine TensorProduct.ext' fun x y => ?_
-      simp [Ring.lie_def, LinearMap.rTensor_tmul, TensorProduct.sub_tmul]
-    have h := LinearMap.trace_lie (a.rTensor W) (TensorProduct.map b d)
-    rw [← hlie, map_smul, smul_eq_mul] at h
-    exact (mul_eq_zero.mp h).resolve_left Complex.I_ne_zero
-  rw [dot, map_add, map_add, key _ _ _ ρ₂.Jx ρ₁.comm_yz, key _ _ _ ρ₂.Jy ρ₁.comm_zx,
-    key _ _ _ ρ₂.Jz ρ₁.comm_xy, add_zero, add_zero]
+  -- Each term `Lᵢ ⊗ Sᵢ` of `L · S` is traceless (`trace_map_Jx_left`, `trace_map_Jy_left`,
+  -- `trace_map_Jz_left`), hence so is the sum.
+  rw [dot, map_add, map_add, trace_map_Jx_left, trace_map_Jy_left, trace_map_Jz_left, add_zero,
+    add_zero]
 
 end AngularMomentumRepresentation
 
