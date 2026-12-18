@@ -14,6 +14,7 @@ public import EpsilonEridani.QFT.QCD.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.Instances.Sign
 import EpsilonEridani.Mathematics.Analysis.ODE.Basic.Extensions
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
 
@@ -294,6 +295,21 @@ theorem IsOneLoopRGSolution.one_add_mul_sub_ne_zero {t₀ t : ℝ} (hf : IsOneLo
       rw [h]
       field_simp
     exact key ▸ mul_ne_zero h₀ (inv_ne_zero hne)
+
+/-- A solution of the one-loop renormalisation-group equation on a preconnected set, nonzero at a
+point `t₀` of the set, has the same sign everywhere on the set: the ratio `f t / f t₀` is
+positive. This is what makes a real power of the ratio of the coupling at two scales
+well defined. -/
+theorem IsOneLoopRGSolution.div_pos {t₀ t : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (ht : t ∈ s) (h₀ : f t₀ ≠ 0) :
+    0 < f t / f t₀ := by
+  have hsign := hs.sign_eq_of_continuousOn (isOneLoopRGSolution_iff.1 hf).continuousOn
+    (hf.ne_zero hs ht₀ h₀) ht ht₀
+  rcases h₀.lt_or_gt with hlt | hgt
+  · rw [sign_neg hlt, sign_eq_neg_one_iff] at hsign
+    exact div_pos_of_neg_of_neg hsign hlt
+  · rw [sign_pos hgt, sign_eq_one_iff] at hsign
+    exact _root_.div_pos hsign hgt
 
 /-- **The one-loop solution does not extend past its Landau log-scale.** For `β₀ ≠ 0`, a
 solution of `da/dt = -β₀ a²` on a preconnected set, nonzero at a point `t₀` of the set, does
