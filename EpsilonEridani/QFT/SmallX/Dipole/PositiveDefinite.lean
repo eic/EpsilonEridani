@@ -110,6 +110,7 @@ theorem integratedDipoleAmplitude_comm (μ : Measure Ω) (U : Ω → WilsonConfi
 
 /-- The S-matrix of the averaged amplitude is the expectation of the configuration-level
 S-matrix. Normalisation of the target probability law is essential here. -/
+@[simp high]
 theorem dipoleSMatrix_integratedDipoleAmplitude_apply [IsProbabilityMeasure μ]
     {x y : EuclideanSpace ℝ (Fin 2)}
     (h : AEStronglyMeasurable (fun ω => dipoleS (U ω) x y) μ) :
