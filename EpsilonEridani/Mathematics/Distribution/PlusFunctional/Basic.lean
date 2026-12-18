@@ -173,6 +173,18 @@ theorem intervalIntegrable_plusOneMinus_integrand {φ : ℝ → ℝ} {L : ℝ}
   filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
   rw [inv_mul_cancel₀ (sub_ne_zero.2 (Ne.symm hz))]
 
+/-- The integrand of the plus distribution `[1 / (1 - z)]₊` is integrable on `[0, 1]` for every
+test function that is Lipschitz on `[0, 1]`, in particular for every continuously differentiable
+function with compact support. -/
+theorem _root_.LipschitzOnWith.intervalIntegrable_plusOneMinus_integrand {φ : ℝ → ℝ} {L : NNReal}
+    (hφ : LipschitzOnWith L φ (Icc 0 1)) :
+    IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 := by
+  refine EpsilonEridani.intervalIntegrable_plusOneMinus_integrand (L := L)
+    (hφ.continuousOn.mono Ioc_subset_Icc_self |>.aestronglyMeasurable measurableSet_Ioc) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+  have h := hφ.dist_le_mul z (Ioc_subset_Icc_self hz) 1 ⟨zero_le_one, le_rfl⟩
+  rwa [Real.dist_eq, Real.dist_eq, abs_sub_comm z, abs_of_nonneg (sub_nonneg.2 hz.2)] at h
+
 /-- A test function whose integrand against `[1 / (1 - z)]₊` is integrable on `[0, 1]` is itself
 integrable there: `φ z - φ 1` is that integrand times the bounded factor `1 - z`. Convergence of
 `⟨[1 / (1 - z)]₊, φ⟩` therefore needs no separate integrability hypothesis on `φ`. -/
