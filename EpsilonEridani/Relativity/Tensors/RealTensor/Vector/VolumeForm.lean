@@ -6,9 +6,11 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+import EpsilonEridani.Relativity.Tensors.RealTensor.Metrics.LeviCivita
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BilinearContraction
 public import Mathlib.LinearAlgebra.Determinant
 public import PhyslibAlpha.Mathematics.LeviCivita.Basic
+import Mathlib.LinearAlgebra.Multilinear.Basis
 
 /-!
 # The volume form of four-dimensional Minkowski space
@@ -68,6 +70,8 @@ of two Levi-Civita tensors. Its components `η^{μμ} ε(u, e_μ, a, b)` are
   components of the contraction `minkowskiVolumeForm.bilinMapRaise ![a, b] _` as `3 × 3` minors.
 * `EpsilonEridani.minkowskiVolumeForm_bilinMapRaise_comp_self_apply`: the square of that
   contraction.
+* The full double contraction of two volume forms is
+  `minkowskiContract_minkowskiVolumeForm_bilinMap`.
 
 ## References
 
@@ -240,5 +244,115 @@ theorem minkowskiVolumeForm_bilinMapRaise_comp_self_apply (a b u : Vector 3) :
       minkowskiVolumeForm_bilinMapRaise_apply_inr_two, minkowskiProduct_toCoord,
       Fin.sum_univ_three, apply_add, apply_sub, apply_smul] <;>
     ring
+
+/-- Double contraction of the two Levi-Civita tensors with four external vectors.
+The minus sign comes from the Lorentzian metric. -/
+theorem minkowskiContract_minkowskiVolumeForm_bilinMap (a b c d : Vector 3) :
+    minkowskiContract (minkowskiVolumeForm.bilinMap ![a, b])
+      (minkowskiVolumeForm.bilinMap ![c, d]) =
+      -2 * (⟪a, c⟫ₘ * ⟪b, d⟫ₘ - ⟪a, d⟫ₘ * ⟪b, c⟫ₘ) := by
+  classical
+  -- First use `realLorentzTensor.leviCivita4UpInt_contract_two` on basis vectors.
+  let e := (finSumFinEquiv (m := 1) (n := 3)).symm
+  let η (i : Fin 4) := minkowskiMatrix (e i) (e i)
+  have hη (i : Fin 4) : (realLorentzTensor.metricDiagSignInt i : ℝ) = η i := by
+    fin_cases i <;> norm_num [realLorentzTensor.metricDiagSignInt_eq_if_zero, η, e,
+      finSumFinEquiv_symm_fin_one_fin_three_eq_cons]
+  have hComp (i j k l : Fin 4) :
+      minkowskiVolumeForm.bilinMap ![basisFin4 k, basisFin4 l] (basisFin4 i) (basisFin4 j) =
+        (realLorentzTensor.leviCivita4UpInt i j k l : ℝ) := by
+    rw [AlternatingMap.bilinMap_apply]
+    have hTuple : Matrix.vecCons (basisFin4 i) (Matrix.vecCons (basisFin4 j)
+        ![basisFin4 k, basisFin4 l]) = fun n => basisFin4 (![i, j, k, l] n) := by
+      ext n
+      fin_cases n <;> rfl
+    rw [hTuple, minkowskiVolumeForm_basisFin4_comp_eq_neg_leviCivitaSymbol,
+      realLorentzTensor.leviCivita4UpInt_eq_neg, Int.cast_neg, neg_inj]
+    -- Both integer symbols are the determinant of the same Kronecker-delta matrix.
+    congr 1
+  have hRaise (i j k l : Fin 4) : η i * η j *
+      (realLorentzTensor.leviCivita4UpInt i j k l : ℝ) =
+        η k * η l * (realLorentzTensor.leviCivita4Int i j k l : ℝ) := by
+    have h := congrArg (Int.castRingHom ℝ)
+      (realLorentzTensor.metricDiagSignInt_mul_leviCivita4Int i j k l)
+    simp only [map_mul, map_neg, Int.coe_castRingHom, hη] at h
+    rw [realLorentzTensor.leviCivita4UpInt_eq_neg, Int.cast_neg]
+    have hk : η k * η k = 1 := minkowskiMatrix.η_apply_mul_η_apply_diag (e k)
+    have hl : η l * η l = 1 := minkowskiMatrix.η_apply_mul_η_apply_diag (e l)
+    calc
+      _ = -(η k * η l) * (η i * η j * η k * η l *
+          (realLorentzTensor.leviCivita4Int i j k l : ℝ)) := by
+        calc
+          _ = -(η i * η j * (realLorentzTensor.leviCivita4Int i j k l : ℝ)) *
+              (η k * η k) * (η l * η l) := by rw [hk, hl]; ring
+          _ = _ := by ring
+      _ = _ := by rw [h]; ring
+  have hBasis (k l m n : Fin 4) :
+      minkowskiContract (minkowskiVolumeForm.bilinMap ![basisFin4 k, basisFin4 l])
+        (minkowskiVolumeForm.bilinMap ![basisFin4 m, basisFin4 n]) =
+        -2 * (⟪basisFin4 k, basisFin4 m⟫ₘ * ⟪basisFin4 l, basisFin4 n⟫ₘ -
+          ⟪basisFin4 k, basisFin4 n⟫ₘ * ⟪basisFin4 l, basisFin4 m⟫ₘ) := by
+    rw [LinearMap.BilinForm.minkowskiContract_apply]
+    calc
+      _ = ∑ i : Fin 4, ∑ j : Fin 4, η i * η j *
+          ((realLorentzTensor.leviCivita4UpInt i j k l : ℝ) *
+            (realLorentzTensor.leviCivita4UpInt i j m n : ℝ)) := by
+        symm
+        refine Fintype.sum_equiv e _ _ fun i => ?_
+        refine Fintype.sum_equiv e _ _ fun j => ?_
+        simp only [← hComp, η, basisFin4_apply, e]
+      _ = η k * η l * ∑ i : Fin 4, ∑ j : Fin 4,
+          (realLorentzTensor.leviCivita4UpInt i j m n : ℝ) *
+            (realLorentzTensor.leviCivita4Int i j k l : ℝ) := by
+        simp only [Finset.mul_sum, ← _root_.mul_assoc, hRaise]
+        apply Finset.sum_congr rfl
+        intro i hi
+        apply Finset.sum_congr rfl
+        intro j hj
+        ring
+      _ = _ := by
+        have h := congrArg (Int.castRingHom ℝ)
+          (realLorentzTensor.leviCivita4UpInt_contract_two m n k l)
+        simp only [map_sum, map_mul, map_sub, map_neg, Int.coe_castRingHom,
+          Int.cast_ofNat, Int.cast_ite, Int.cast_one, Int.cast_zero] at h
+        rw [h]
+        simp only [basisFin4_apply, minkowskiProduct_basis_left, basis_apply,
+          Equiv.apply_eq_iff_eq, e, η, eq_comm (a := m) (b := k), eq_comm (a := n) (b := l),
+          eq_comm (a := m) (b := l), eq_comm (a := n) (b := k)]
+        ring
+  -- Extend the basis identity by linearity in each of the four external vectors.
+  have hUpdate (u v x : Vector 3) : Function.update ![u, v] 0 x = ![x, v] := by
+    ext i
+    fin_cases i <;> rfl
+  let E : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] LinearMap.BilinForm ℝ (Vector 3) :=
+    LinearMap.mk₂ ℝ (fun u v => minkowskiVolumeForm.bilinMap ![u, v])
+      (fun u w v => by
+        simpa only [hUpdate] using minkowskiVolumeForm.bilinMap_update_add ![u, v] 0 u w)
+      (fun r u v => by
+        simpa only [hUpdate] using minkowskiVolumeForm.bilinMap_update_smul ![u, v] 0 r u)
+      (fun u v w => minkowskiVolumeForm.bilinMap_pair_add_snd u v w)
+      (fun r u v => minkowskiVolumeForm.bilinMap_pair_smul_snd u v r)
+  -- The difference of the two contractions is a multilinear map in the external vectors.
+  let D : (Fin 4 → Vector 3) →ₘₗ[ℝ] ℝ :=
+    { toFun := fun v => minkowskiContract (E (v 0) (v 1)) (E (v 2) (v 3)) -
+        -2 * (⟪v 0, v 2⟫ₘ * ⟪v 1, v 3⟫ₘ - ⟪v 0, v 3⟫ₘ * ⟪v 1, v 2⟫ₘ)
+      map_update_add' := by
+        intro _ v i x y
+        have hi : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+        rcases hi with rfl | rfl | rfl | rfl <;>
+          simp (disch := omega) only [Function.update_self, Function.update_of_ne,
+            map_add, LinearMap.add_apply, _root_.add_apply] <;> ring
+      map_update_smul' := by
+        intro _ v i r x
+        have hi : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+        rcases hi with rfl | rfl | rfl | rfl <;>
+          simp (disch := omega) only [Function.update_self, Function.update_of_ne,
+            map_smul, LinearMap.smul_apply, _root_.smul_apply, smul_eq_mul,
+            RingHom.id_apply] <;> ring }
+  have hD : D = 0 := Module.Basis.ext_multilinear (fun _ => basisFin4) fun v => by
+    simpa only [D, E, MultilinearMap.coe_mk, LinearMap.mk₂_apply, _root_.zero_apply,
+      sub_eq_zero] using hBasis (v 0) (v 1) (v 2) (v 3)
+  simpa only [D, E, MultilinearMap.coe_mk, LinearMap.mk₂_apply, _root_.zero_apply,
+    sub_eq_zero, Matrix.cons_val] using DFunLike.congr_fun hD ![a, b, c, d]
 
 end EpsilonEridani
