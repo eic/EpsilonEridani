@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Complex.BigOperators
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Tactic.Module
 
 /-!
@@ -30,7 +30,7 @@ abstract: any representation of the Clifford algebra of `g`, in any spacetime di
   `γ^ρ v_ρ`, commuting with every `γ^ρ`, and conjugate transposes.
 * `conjTranspose_gammaUp_eq_mul_mul`: for a Hermitian involution `β` with each `β γ_μ`
   Hermitian, as for `β = γ⁰`, `(γ^ρ)ᴴ = β γ^ρ β`
-  (from `conjTranspose_eq_mul_mul_of_isHermitian_mul`).
+  (from `Matrix.conjTranspose_eq_mul_mul_of_isHermitian_mul`).
 * `gammaUp_mul_add_mul_gammaUp_of_clifford`: `{γ^ρ, γ_ν} = 2 δ^ρ_ν`.
 * `gammaUp_mul_gammaUp_add`: `{γ^ρ, γ^μ} = 2 g^{ρμ}`, for a symmetric metric.
 * `gammaDown_mul_gammaUp_mul_gammaUp_sub`: `[γ_ν, γ^ρ γ^μ] = 2 δ^ρ_ν γ^μ - 2 δ^μ_ν γ^ρ`.
@@ -86,14 +86,6 @@ lemma sum_gammaUp_mulVec (g : Matrix n n ℝ) (γ : n → Matrix m m ℂ) (v : n
   simp only [gammaUp_def, sum_mulVec, smul_mulVec]
 
 variable [DecidableEq m]
-
-/-- For a Hermitian involution `β`, a matrix `A` with `β A` Hermitian is `β`-self-adjoint,
-`Aᴴ = β A β`. With `β = γ⁰` this is `γ_μᴴ = γ⁰ γ_μ γ⁰` for the Dirac matrices. -/
-theorem conjTranspose_eq_mul_mul_of_isHermitian_mul {β A : Matrix m m ℂ} (hβ : β.IsHermitian)
-    (hββ : β * β = 1) (h : (β * A).IsHermitian) : Aᴴ = β * A * β := by
-  have := h.eq
-  rw [conjTranspose_mul, hβ.eq] at this
-  rw [← this, Matrix.mul_assoc, hββ, Matrix.mul_one]
 
 /-- For a Hermitian involution `β` with each `β γ_μ` Hermitian, the raised gamma matrices are
 `β`-self-adjoint, `(γ^ρ)ᴴ = β γ^ρ β`. -/

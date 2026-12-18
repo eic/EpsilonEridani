@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
@@ -107,8 +108,7 @@ are taken as in `EpsilonEridani.tensorPartialDeriv`, and the divergence `∂^μ 
   derivatives of the field may be replaced by covariant ones.
 * `tensorDivergence_quarkPart_add_quarkPart`: pointwise, on solutions of the Dirac equation and
   its covariant derivative, the divergence of the variation of `T_q` along the covariant
-  derivatives is `quarkForceDensity`. The divergence along the first index of the kinetic tensor
-  uses only the Dirac equation; along the second index it also needs the Clifford relation.
+  derivatives is `quarkForceDensity`.
 * `tensorDivergence_tensorPartialDeriv_quarkPart`: for a quark field on spacetime,
   `∂^μ T_q{}_{μν} = Re (ψ‾ γ^ρ i F_{ρν} ψ)`, a named operator that can be nonzero: the quark part
   alone is generally not conserved.
@@ -653,19 +653,6 @@ private lemma re_sum_sum_mul_star_dotProduct_mulVec_smul_eq_zero {g : Matrix n n
   rw [this, mul_re, I_re, I_im, conj_eq_iff_im.mp hw]
   simp
 
-omit [Fintype n] [DecidableEq n] [DecidableEq m] in
-/-- The mass term `β γ_ν M²` is Hermitian when `β` and `β γ_ν` and `β M` are, and `M` commutes
-with `γ_ν`. -/
-private lemma isHermitian_mul_mul_mul_self (hβ : β.IsHermitian) {ν : n}
-    (hβγ : (β * γ ν).IsHermitian) {M : Matrix m m ℂ} (hM : (β * M).IsHermitian)
-    (hMγ : Commute M (γ ν)) : (β * γ ν * (M * M)).IsHermitian := by
-  have hMβ : Mᴴ * β = β * M := by simpa only [conjTranspose_mul, hβ.eq] using hM.eq
-  have : β * γ ν * (M * M) = Mᴴ * (β * γ ν) * M := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hMβ, Matrix.mul_assoc β M, hMγ.eq,
-      ← Matrix.mul_assoc, Matrix.mul_assoc]
-  rw [this]
-  exact isHermitian_conjTranspose_mul_mul M hβγ
-
 /-- The divergence `∂^ρ K_{νρ}` of the kinetic tensor along its second index, pointwise, on
 solutions of the Dirac equation and its covariant derivative, with `[D_ρ, D_μ] ψ = X_{ρμ} ψ`: it
 is `Re (ψ‾ γ^ρ i X_{ρν} ψ)`, the same force density as the divergence along the first index. It
@@ -730,17 +717,16 @@ private lemma tensorDivergence_transpose_quarkKinetic_add_quarkKinetic_apply {g 
 /-- **The divergence of the variation of the quark part**, pointwise. Let `ψ` solve the Dirac
 equation `i γ^μ D_μ ψ = M ψ` with covariant derivatives `Dψ ρ = D_ρ ψ`, and let
 `DDψ ρ ν = D_ρ D_ν ψ` obey its covariant derivative `i γ^μ D_ρ D_μ ψ = M D_ρ ψ` (which holds when
-the Dirac equation holds near the point and `M` commutes with the connection) and the Ricci
-identity `[D_ρ, D_μ] ψ = X_{ρμ} ψ`, which says that the matrices `X ρ μ` are the curvature of the
-connection in the quark representation; for a connection with anti-Hermitian generators
-commuting with `β` and the gamma matrices, `X` is antisymmetric, anti-Hermitian and commutes
-with them. Let the gamma matrices satisfy the Clifford relation `{γ_μ, γ_ν} = 2 g_{μν}` for a
-symmetric invertible metric, let `β` be a Hermitian involution with each `β γ_μ` Hermitian (as
+the Dirac equation holds near the point and the connection commutes with `M` and with the gamma
+matrices) and the Ricci identity `[D_ρ, D_μ] ψ = X_{ρμ} ψ`, which says that the matrices `X ρ μ` are
+the curvature of the connection in the quark representation; for a connection with anti-Hermitian
+generators commuting with `β` and the gamma matrices, `X` is antisymmetric, anti-Hermitian and
+commutes with them. Let the gamma matrices satisfy the Clifford relation `{γ_μ, γ_ν} = 2 g_{μν}` for
+a symmetric invertible metric, let `β` be a Hermitian involution with each `β γ_μ` Hermitian (as
 `β = γ⁰` is), and let `β M` be Hermitian with `M` commuting with the gamma matrices. Then the
-divergence of the variation `T_q(D_ρ ψ, Dψ) + T_q(ψ, D_ρ Dψ)` of the quark part along the
-covariant derivatives is the force density `Re (ψ‾ γ^ρ i X_{ρν} ψ)` of the curvature on the quark
-field (`quarkForceDensity`), which can be nonzero: the quark part alone is generally not
-conserved. -/
+divergence of the variation `T_q(D_ρ ψ, Dψ) + T_q(ψ, D_ρ Dψ)` of the quark part along the covariant
+derivatives is the force density `Re (ψ‾ γ^ρ i X_{ρν} ψ)` of the curvature on the quark field
+(`quarkForceDensity`), which can be nonzero: the quark part alone is generally not conserved. -/
 theorem tensorDivergence_quarkPart_add_quarkPart {g : Matrix n n ℝ} (hg : g.IsSymm)
     (hdet : IsUnit g.det) (hβ : β.IsHermitian) (hββ : β * β = 1)
     (hβγ : ∀ μ, (β * γ μ).IsHermitian)
