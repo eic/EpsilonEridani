@@ -147,6 +147,11 @@ def landauLogScale (β₀ a₀ : ℝ) : ℝ := -(β₀ * a₀)⁻¹
 theorem landauLogScale_def (β₀ a₀ : ℝ) : landauLogScale β₀ a₀ = -(β₀ * a₀)⁻¹ :=
   (rfl)
 
+/-- `β₀` times the Landau log-scale is `-a₀⁻¹`: the reference log-scale `0` lies `1 / (β₀ a₀)`
+above the Landau log-scale. For `a₀ = 0` both sides are `0`. -/
+theorem mul_landauLogScale (hβ : β₀ ≠ 0) : β₀ * landauLogScale β₀ a₀ = -a₀⁻¹ := by
+  rw [landauLogScale_def, mul_inv, mul_neg, mul_inv_cancel_left₀ hβ]
+
 /-- The denominator of the one-loop coupling vanishes at the Landau log-scale. -/
 @[simp]
 theorem one_add_mul_landauLogScale_eq_zero (h : β₀ * a₀ ≠ 0) :
