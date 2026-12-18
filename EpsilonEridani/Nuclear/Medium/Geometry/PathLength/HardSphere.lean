@@ -34,15 +34,16 @@ The direction law does not matter. A reflection of the ball takes any direction 
 the same length and preserves any law of production points invariant under the linear isometries,
 such as the uniform measure on the ball, so the law of the path length is the same in every
 direction, and averaging over directions, isotropically or otherwise, gives the distribution of a
-single fixed direction (`pathLengthDistribution_closedBall`).
+single fixed direction (`pathLengthDistribution_closedBall_eq_dirac`).
 
 ## Main results
 
-* `pathLengthDistribution_closedBall`: for a law of production points invariant under the linear
-  isometries of a finite-dimensional real inner product space, the path-length distribution
-  through a ball about the origin for any probability law of directions of a common length is that
-  of a single direction of that length.
-* `pathLengthDistribution_closedBall_cond`: the same for production points uniform in the ball.
+* `pathLengthDistribution_closedBall_eq_dirac`: for a law of production points invariant under
+  the linear isometries of a finite-dimensional real inner product space, the path-length
+  distribution through a ball about the origin for any probability law of directions of a common
+  length is that of a single direction of that length.
+* `pathLengthDistribution_closedBall_cond_eq_dirac`: the same for production points uniform in
+  the ball.
 * `moment_id_pathLengthDistribution_closedBall_cond`: for the uniform ball of radius `R` in
   `Space`, and any probability law of unit directions,
   `⟨ℓⁿ⟩ = 3 · 2ⁿ Rⁿ / ((n + 1)(n + 3))`.
@@ -107,7 +108,7 @@ private theorem map_closedBall_geometricPathLength {μ : Measure F}
 direction law is immaterial for the path length through a ball about the origin: for any
 probability law `ν` of directions of length `‖v‖`, such as the isotropic law of unit directions
 when `‖v‖ = 1`, the path-length distribution is that of the single direction `v`. -/
-theorem pathLengthDistribution_closedBall {μ : Measure F} [SFinite μ]
+theorem pathLengthDistribution_closedBall_eq_dirac {μ : Measure F} [SFinite μ]
     (hμ : ∀ T : F ≃ₗᵢ[ℝ] F, μ.map T = μ) {ν : Measure F} [IsProbabilityMeasure ν] {v : F}
     (hν : ∀ᵐ w ∂ν, ‖w‖ = ‖v‖) (R : ℝ) :
     pathLengthDistribution (closedBall 0 R) μ ν =
@@ -120,12 +121,12 @@ theorem pathLengthDistribution_closedBall {μ : Measure F} [SFinite μ]
 for any probability law `ν` of directions of length `‖v‖`, the path-length distribution is that
 of the single direction `v`. The uniform measure on the ball is invariant under the linear
 isometries, which preserve the ball and the volume. -/
-theorem pathLengthDistribution_closedBall_cond {ν : Measure F} [IsProbabilityMeasure ν] {v : F}
-    (hν : ∀ᵐ w ∂ν, ‖w‖ = ‖v‖) (R : ℝ) :
+theorem pathLengthDistribution_closedBall_cond_eq_dirac {ν : Measure F} [IsProbabilityMeasure ν]
+    {v : F} (hν : ∀ᵐ w ∂ν, ‖w‖ = ‖v‖) (R : ℝ) :
     pathLengthDistribution (closedBall 0 R) (volume[|closedBall (0 : F) R]) ν =
       pathLengthDistribution (closedBall 0 R) (volume[|closedBall (0 : F) R])
         (Measure.dirac v) := by
-  refine pathLengthDistribution_closedBall (fun T => ?_) hν R
+  refine pathLengthDistribution_closedBall_eq_dirac (fun T => ?_) hν R
   have h1 := T.measurePreserving.restrict_preimage (μa := volume) (μb := volume)
     (measurableSet_closedBall (x := (0 : F)) (ε := R))
   rw [LinearIsometryEquiv.preimage_closedBall, map_zero] at h1
@@ -209,7 +210,7 @@ theorem moment_id_pathLengthDistribution_closedBall_cond {R : ℝ} (hR : 0 < R)
   have he : ‖Space.basis (d := 3) 2‖ = 1 := by simp
   have hm : Measurable fun x => geometricPathLength (closedBall (0 : Space) R) x (Space.basis 2) :=
     measurable_id.geometricPathLength measurable_const measurableSet_closedBall
-  rw [pathLengthDistribution_closedBall_cond (hν.mono fun v hv => hv.trans he.symm),
+  rw [pathLengthDistribution_closedBall_cond_eq_dirac (hν.mono fun v hv => hv.trans he.symm),
     pathLengthDistribution_dirac measurableSet_closedBall, moment_def]
   simp only [Pi.pow_apply, id_eq]
   rw [integral_map hm.aemeasurable (by fun_prop), ProbabilityTheory.cond, integral_smul_measure,
