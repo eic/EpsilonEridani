@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Exponential integral representation of the modified Bessel function
@@ -29,23 +30,28 @@ open Real Set MeasureTheory Filter
 
 namespace EpsilonEridani
 
-/-- The exponential integral representation of the modified Bessel function of real order `ν`,
-`∫₀^∞ u^(ν-1) exp (-u - x²/(4u)) du = 2 (x/2)^ν K_ν(x)` for `x > 0`. -/
-theorem integral_rpow_mul_exp_neg_sub_sq_div_eq_besselK (ν : ℝ) {x : ℝ} (hx : 0 < x) :
-    ∫ u in Ioi (0 : ℝ), u ^ (ν - 1) * exp (-u - x ^ 2 / (4 * u)) =
-      2 * (x / 2) ^ ν * besselK ν x := by
-  let f : ℝ → ℝ := fun u ↦ u ^ (ν - 1) * exp (-u - x ^ 2 / (4 * u))
+private theorem besselK_integrand_comp_abs (ν x : ℝ) :
+    (fun t ↦ exp (-(x * cosh |t|)) * cosh (ν * |t|)) =
+      (fun t ↦ exp (-(x * cosh t)) * cosh (ν * t)) := by
+  funext t
+  rcases le_total 0 t with ht | ht
+  · rw [abs_of_nonneg ht]
+  · rw [abs_of_nonpos ht, cosh_neg, mul_neg, cosh_neg]
+
+/-- The even integrand defining `K_ν(x)` is integrable over the real line for `x > 0`. -/
+theorem integrable_besselK_integrand (ν : ℝ) {x : ℝ} (hx : 0 < x) :
+    Integrable (fun t ↦ exp (-(x * cosh t)) * cosh (ν * t)) := by
+  rw [← besselK_integrand_comp_abs ν x]
+  exact TauCeti.MeasureTheory.integrable_comp_abs (integrableOn_besselK_integrand ν hx)
+
+/-- The full-line hyperbolic integral of `exp (νt - x cosh t)` equals twice `K_ν(x)`
+for `x > 0`. -/
+theorem integral_exp_mul_exp_neg_mul_cosh_eq_two_mul_besselK (ν : ℝ) {x : ℝ} (hx : 0 < x) :
+    (∫ t, exp (ν * t) * exp (-(x * cosh t))) = 2 * besselK ν x := by
   let g : ℝ → ℝ := fun t ↦ exp (ν * t) * exp (-(x * cosh t))
   let d : ℝ → ℝ := fun t ↦ exp (-(x * cosh t)) * cosh (ν * t)
-  have hdpos : IntegrableOn d (Ioi 0) := integrableOn_besselK_integrand ν hx
-  have hdneg : IntegrableOn d (Iic 0) := by
-    rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
-    let m : MeasurableEmbedding fun t : ℝ ↦ -t := (Homeomorph.neg ℝ).measurableEmbedding
-    rw [m.integrableOn_map_iff]
-    simpa [Function.comp_def, d, neg_preimage, neg_Iic, mul_neg, cosh_neg,
-      integrableOn_Ici_iff_integrableOn_Ioi] using hdpos
-  have hd : Integrable d := by
-    simpa [Iic_union_Ioi] using hdneg.union hdpos
+  have hd : Integrable d := integrable_besselK_integrand ν hx
+  -- Adding the reflected integrand recovers twice the even integrand of K_ν.
   have hsym (t : ℝ) : g t + g (-t) = 2 * d t := by
     simp only [g, d, mul_neg, cosh_neg, cosh_eq (ν * t)]
     ring
@@ -53,19 +59,23 @@ theorem integral_rpow_mul_exp_neg_sub_sq_div_eq_besselK (ν : ℝ) {x : ℝ} (hx
     refine (hd.const_mul 2).mono' (by dsimp [g]; fun_prop) (ae_of_all _ fun t ↦ ?_)
     rw [Real.norm_of_nonneg (by dsimp [g]; positivity), ← hsym]
     exact le_add_of_nonneg_right (by dsimp [g]; positivity)
-  have hhalf : (∫ t, g t) = 2 * besselK ν x := by
-    have hsum : (∫ t, g t + g (-t)) = 2 * ∫ t, g t := by
-      rw [integral_add hg hg.comp_neg, integral_neg_eq_self, two_mul]
-    have heven : (∫ t, d t) = 2 * besselK ν x := by
-      have habs : (fun t ↦ d |t|) = d := by
-        funext t
-        rcases le_total 0 t with ht | ht
-        · simp [abs_of_nonneg ht]
-        · simp [abs_of_nonpos ht, d]
-      rw [← habs, integral_comp_abs, besselK_def]
-    rw [show (∫ t, g t + g (-t)) = ∫ t, 2 * d t from
-      integral_congr_ae (Eventually.of_forall hsym), integral_const_mul, heven] at hsum
-    linarith
+  have hsum : (∫ t, g t + g (-t)) = 2 * ∫ t, g t := by
+    rw [integral_add hg hg.comp_neg, integral_neg_eq_self, two_mul]
+  have heven : (∫ t, d t) = 2 * besselK ν x := by
+    have habs : (fun t ↦ d |t|) = d := besselK_integrand_comp_abs ν x
+    rw [← habs, integral_comp_abs, besselK_def]
+  rw [show (∫ t, g t + g (-t)) = ∫ t, 2 * d t from
+    integral_congr_ae (Eventually.of_forall hsym), integral_const_mul, heven] at hsum
+  simpa [g] using (show (∫ t, g t) = 2 * besselK ν x by linarith)
+
+/-- The exponential integral representation of the modified Bessel function of real order `ν`,
+`∫₀^∞ u^(ν-1) exp (-u - x²/(4u)) du = 2 (x/2)^ν K_ν(x)` for `x > 0`. -/
+theorem integral_rpow_mul_exp_neg_sub_sq_div_eq_besselK (ν : ℝ) {x : ℝ} (hx : 0 < x) :
+    ∫ u in Ioi (0 : ℝ), u ^ (ν - 1) * exp (-u - x ^ 2 / (4 * u)) =
+      2 * (x / 2) ^ ν * besselK ν x := by
+  let f : ℝ → ℝ := fun u ↦ u ^ (ν - 1) * exp (-u - x ^ 2 / (4 * u))
+  let g : ℝ → ℝ := fun t ↦ exp (ν * t) * exp (-(x * cosh t))
+  -- Substitute u = (x/2) exp t, including the Jacobian.
   have hchange (t : ℝ) : (x / 2) * (exp t * f (x / 2 * exp t)) =
       (x / 2) ^ ν * g t := by
     have he : exp (-(x / 2 * exp t) - x ^ 2 / (4 * (x / 2 * exp t))) =
@@ -95,6 +105,9 @@ theorem integral_rpow_mul_exp_neg_sub_sq_div_eq_besselK (ν : ℝ) {x : ℝ} (hx
     _ = (x / 2) ^ ν * ∫ t, g t := by
       rw [← integral_const_mul, ← integral_const_mul]
       exact integral_congr_ae (Eventually.of_forall hchange)
-    _ = 2 * (x / 2) ^ ν * besselK ν x := by rw [hhalf]; ring
+    _ = 2 * (x / 2) ^ ν * besselK ν x := by
+      rw [show (∫ t, g t) = 2 * besselK ν x from
+        integral_exp_mul_exp_neg_mul_cosh_eq_two_mul_besselK ν hx]
+      ring
 
 end EpsilonEridani

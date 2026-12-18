@@ -81,7 +81,7 @@ theorem fourier_boostedCoulombTransverseElectricField_at_plane (q : ℝ) {β : �
 components. The transform is `∫ f(t) exp(-ikt) dt` (Mathlib's `𝓕` at `k/(2π)`), equal to
 `√(2π)` times Jackson's normalized transform for this even pulse. This squared magnitude is
 the field factor for the frequency-differential energy flux with the unnormalized convention. -/
-theorem sum_norm_fourier_boostedCoulombTransverseElectricField_at_plane_sq (q : ℝ) {β : ℝ}
+theorem sum_sq_norm_fourier_boostedCoulombTransverseElectricField_at_plane (q : ℝ) {β : ℝ}
     (hβ : |β| < 1) (hβ₀ : β ≠ 0) (s : Space 3) (hs : s 0 = 0) (hb : 0 < ‖s‖)
     {k : ℝ} (hk : 0 < k) :
     ∑ i : Fin 3, ‖𝓕 (fun t : ℝ ↦ (↑(boostedCoulombTransverseElectricField q hβ
