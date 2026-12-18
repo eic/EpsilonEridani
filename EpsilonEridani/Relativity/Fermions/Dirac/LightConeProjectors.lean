@@ -59,8 +59,8 @@ from eliminating the bad components through the constraint equation.
 * `LightConeBasis.goodProjector_add_badProjector`, `LightConeBasis.goodProjector_mul_self`,
   `LightConeBasis.goodProjector_mul_badProjector_eq_zero`: `P₊`, `P₋` are complementary
   orthogonal idempotents.
-* `LightConeBasis.chiralAdjoint_goodProjector`: the Dirac conjugate `γ⁰ P₊† γ⁰` of the good
-  projector is the bad projector.
+* `LightConeBasis.chiralAdjoint_goodProjector`, `LightConeBasis.chiralAdjoint_badProjector`: the
+  Dirac conjugate `γ⁰ P₊† γ⁰` of the good projector is the bad projector, and vice versa.
 * `LightConeBasis.ker_gammaMatrix_nPlus_eq_range_goodProjector`,
   `LightConeBasis.ker_gammaMatrix_nMinus_eq_range_badProjector`: the good spinors are the kernel
   of `γ⁻`, the bad spinors the kernel of `γ⁺`; pointwise,
@@ -214,6 +214,12 @@ theorem chiralAdjoint_goodProjector :
     Module.End.chiralAdjoint_mul, EpsilonEridani.chiralAdjoint_gammaMatrix, mul_smul_comm,
     smul_mul_assoc, star_inv₀, star_ofNat, mul_assoc]
   simp only [← mul_assoc, gamma_inl_zero_mul_self, one_mul]
+
+/-- The Dirac conjugate of the bad projector is the good projector, `γ⁰ P₋† γ⁰ = P₊`. -/
+theorem chiralAdjoint_badProjector :
+    chiralAdjoint L.badProjector =
+      gamma (Sum.inl 0) * L.goodProjector * gamma (Sum.inl 0) := by
+  simpa using L.swap.chiralAdjoint_goodProjector
 
 /-- `γ⁻γ⁺ = 2 P₊`. -/
 theorem gammaMatrix_nPlus_mul_gammaMatrix_nMinus_eq_two_smul_goodProjector :

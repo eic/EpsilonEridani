@@ -29,8 +29,8 @@ The spin tensor `σ^{vw} = (i/2) [/v, /w]` is bundled as the real-bilinear map
 `EpsilonEridani.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
 (`sigmaMatrix_swap`) and equals `i (/v /w - v · w)`
 (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub`), so for Minkowski-orthogonal `v, w` it is
-`i /v /w` (`sigmaMatrix_of_minkowskiProduct_eq_zero`). With `γ⁵` it gives the tensor (transversity)
-projection `i σ^{j+} γ⁵` of a quark bilinear.
+`i /v /w` (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero`). With `γ⁵` it
+gives the tensor (transversity) projection `i σ^{j+} γ⁵` of a quark bilinear.
 
 For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-linear map
 `v ↦ γ⁰ /v`, whose matrix in the chiral basis is Hermitian. Consequently `γ⁰` is self-adjoint
@@ -113,7 +113,8 @@ theorem sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub (v w : Lorentz.Vector) :
 
 /-- For Minkowski-orthogonal vectors the commutator is twice the product,
 `σ^{vw} = i /v /w`. -/
-theorem sigmaMatrix_of_minkowskiProduct_eq_zero {v w : Lorentz.Vector} (h : ⟪v, w⟫ₘ = 0) :
+theorem sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero {v w : Lorentz.Vector}
+    (h : ⟪v, w⟫ₘ = 0) :
     sigmaMatrix v w = Complex.I • (gammaMatrix v * gammaMatrix w) := by
   rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub, h, zero_smul, sub_zero]
 
