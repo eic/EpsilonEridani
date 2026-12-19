@@ -42,7 +42,8 @@ It gives the first of two facts proved here; the second rests only on the plus p
   zero over the unit interval (`integral_erbl_eq_zero`). Evolution therefore preserves the unit
   normalisation of a distribution amplitude.
 
-Detailed balance says that `V₀(u, v) / (u (1 - u))` is symmetric, which is the symmetry of the
+On the open unit square, where `u (1 - u)` and `v (1 - v)` do not vanish, detailed balance says
+that `V₀(u, v) / (u (1 - u))` is symmetric under `u ↔ v`, which is the symmetry of the
 operator on the space weighted by `1 / (u (1 - u))` in which the weighted Gegenbauer polynomials
 `u (1 - u) C_n^{(3/2)}(2u - 1)` are orthogonal. Their eigenvalues, the non-singlet moments
 `γ_qq(n + 1)`, are not computed here.
@@ -90,10 +91,12 @@ def erblKernel : Kernel := fun u v =>
 variable {u v : ℝ}
 
 /-- The kernel on `u < v`. -/
+@[simp]
 theorem erblKernel_of_lt (h : u < v) : erblKernel u v = u / v * (1 + 1 / (v - u)) := by
   simp only [erblKernel, h, ↓reduceIte]
 
 /-- The kernel on `v ≤ u`. -/
+@[simp]
 theorem erblKernel_of_le (h : v ≤ u) :
     erblKernel u v = (1 - u) / (1 - v) * (1 + 1 / (u - v)) := by
   simp only [erblKernel, h.not_gt, ↓reduceIte]
@@ -126,7 +129,8 @@ theorem erbl_def (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) :
 interval, at every scale. -/
 theorem erbl_asymptotic (c : ColorFactors) (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : ℝ) :
     erbl c (DistributionAmplitude.asymptotic · Q2) u = 0 := by
-  rw [erbl, plusConvolveAt_eq_zero_of_mul_eq_mul fun v hv => ?_, mul_zero]
+  rw [erbl, plusConvolveAt_eq_zero_of_mul_eq_mul
+    (ae_restrict_of_forall_mem measurableSet_Icc fun v hv => ?_), mul_zero]
   rw [DistributionAmplitude.asymptotic_apply_of_mem hv,
     DistributionAmplitude.asymptotic_apply_of_mem hu]
   linear_combination 6 * erblKernel_mul_mul_one_sub_comm hu hv
