@@ -6,9 +6,11 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Basic
+public import EpsilonEridani.QFT.Scattering.Photoproduction.Field.Spectrum
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 
 /-!
 # The equivalent-photon flux differential in impact parameter
@@ -51,6 +53,10 @@ unit circle, produced by the polar-coordinate formula for radial functions
 (`EuclideanSpace.setIntegral_lt_norm_fun_norm_fin_two`), and the flux is integrable over the plane
 outside the disc of radius `b_min` (`ChargedSource.integrableOn_photonFluxImpact_norm`).
 
+The exact field spectrum at finite speed is `photonFluxImpact` multiplied by
+`photonFluxImpactSpeedFactor ξ |β|`. At fixed positive `ξ`, this dimensionless correction tends
+to one as the speed approaches one.
+
 ## References
 
 * C. A. Bertulani and G. Baur, *Electromagnetic processes in relativistic heavy ion collisions*,
@@ -65,7 +71,7 @@ public section
 
 noncomputable section
 
-open Real MeasureTheory Set Metric
+open Real MeasureTheory Set Metric LorentzGroup Filter Topology
 
 namespace EpsilonEridani
 namespace QFT
@@ -243,6 +249,69 @@ theorem integrableOn_photonFluxImpact_norm (hγ : 0 < s.gamma) (hb : 0 < bMin) (
     (integrableOn_mul_photonFluxImpact_Ioi hγ hb hk)
 
 end Kinematics.ChargedSource
+
+/-- The dimensionless finite-speed correction to the ultra-relativistic impact-parameter flux,
+with scaled variable `ξ = k b / γ` and speed `v = |β|`. In the field spectrum
+at positive energy and transverse distance, `0 < v < 1`, it accounts for the exact speed
+in the prefactor and the Bessel argument. -/
+def photonFluxImpactSpeedFactor (ξ v : ℝ) : ℝ :=
+  besselK 1 (ξ / v) ^ 2 / (v ^ 3 * besselK 1 ξ ^ 2)
+
+/-- Defining expression for the finite-speed correction to the impact-parameter flux. -/
+theorem photonFluxImpactSpeedFactor_def (ξ v : ℝ) :
+    photonFluxImpactSpeedFactor ξ v =
+      besselK 1 (ξ / v) ^ 2 / (v ^ 3 * besselK 1 ξ ^ 2) := (rfl)
+
+/-- The finite-speed correction is nonnegative at nonnegative speed. -/
+theorem photonFluxImpactSpeedFactor_nonneg {ξ v : ℝ} (hv : 0 ≤ v) :
+    0 ≤ photonFluxImpactSpeedFactor ξ v := by
+  rw [photonFluxImpactSpeedFactor_def]
+  positivity
+
+/-- The finite-speed correction is positive at positive scaled variable and speed. -/
+theorem photonFluxImpactSpeedFactor_pos {ξ v : ℝ} (hξ : 0 < ξ) (hv : 0 < v) :
+    0 < photonFluxImpactSpeedFactor ξ v := by
+  rw [photonFluxImpactSpeedFactor_def]
+  have := besselK_pos 1 (div_pos hξ hv)
+  have := besselK_pos 1 hξ
+  positivity
+
+/-- The exact field spectrum is the usual ultra-relativistic impact-parameter flux times
+a dimensionless finite-speed correction, with `ξ = k b / γ`. In rationalized units the
+Coulomb coefficient satisfies `4π q² = Z² α`. -/
+theorem boostedCoulombPhotonSpectrum_eq_photonFluxImpact_mul_photonFluxImpactSpeedFactor
+    (source : Kinematics.ChargedSource)
+    (q α : ℝ) {β : ℝ} (hβ : |β| < 1) (hβ₀ : β ≠ 0) (hγ : source.gamma = γ β)
+    (hq : 4 * π * q ^ 2 = source.charge ^ 2 * α)
+    (s : Space 3) (hs : s 0 = 0) (hb : 0 < ‖s‖) {k : ℝ} (hk : 0 < k) :
+    boostedCoulombPhotonSpectrum q hβ s k =
+      source.photonFluxImpact α ‖s‖ k *
+        photonFluxImpactSpeedFactor (k * ‖s‖ / source.gamma) |β| := by
+  rw [boostedCoulombPhotonSpectrum_eq q hβ hβ₀ s hs hb hk,
+    source.photonFluxImpact_eq_mul_besselK_one_sq, photonFluxImpactSpeedFactor_def, hγ, ← hq]
+  have hv := abs_pos.2 hβ₀
+  have hγ₀ := γ_pos hβ
+  have hK := besselK_pos 1 (by positivity : 0 < k * ‖s‖ / γ β)
+  rw [div_div, mul_comm k ‖s‖]
+  field_simp
+
+/-- At every fixed positive scaling variable `ξ = k b / γ`, the dimensionless correction
+`photonFluxImpactSpeedFactor` tends to one as the speed approaches one.
+This limit allows photon energies and impact parameters that vary with the Lorentz factor,
+provided their scaled product is fixed. -/
+theorem tendsto_photonFluxImpactSpeedFactor {ξ : ℝ} (hξ : 0 < ξ) :
+    Tendsto (fun v ↦ photonFluxImpactSpeedFactor ξ v) (𝓝 1) (𝓝 1) := by
+  have hK := (besselK_pos 1 hξ).ne'
+  have hc : ContinuousAt (fun v : ℝ ↦ ξ / v) 1 :=
+    continuousAt_const.div continuousAt_id one_ne_zero
+  have hB : ContinuousAt (fun v : ℝ ↦ besselK 1 (ξ / v)) 1 := by
+    refine ContinuousAt.comp ?_ hc
+    simpa using continuousAt_besselK_of_ne_zero 1 hξ.ne'
+  have hn : ContinuousAt (fun v : ℝ ↦ besselK 1 (ξ / v) ^ 2) 1 := hB.pow 2
+  have hd : ContinuousAt (fun v : ℝ ↦ v ^ 3 * besselK 1 ξ ^ 2) 1 := by fun_prop
+  have h : ContinuousAt (fun v : ℝ ↦ besselK 1 (ξ / v) ^ 2 /
+      (v ^ 3 * besselK 1 ξ ^ 2)) 1 := hn.div hd (by simp [hK])
+  simpa [photonFluxImpactSpeedFactor_def, ContinuousAt, hK] using h
 
 end Photoproduction
 end Scattering
