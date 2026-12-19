@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.PlusPrescription
 public import EpsilonEridani.QFT.QCD.Basic
@@ -145,7 +146,7 @@ theorem erbl_asymptotic (c : ColorFactors) (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : �
     DistributionAmplitude.asymptotic_apply_of_mem hu]
   linear_combination 6 * erblKernel_mul_mul_one_sub_comm hu hv
 
-/-! ### Conservation of the normalisation -/
+/-! ### Annihilation of the normalisation functional -/
 
 /-- On `0 < u < v < 1` the plus-prescription integrand splits into a difference quotient and two
 endpoint terms. -/
@@ -240,42 +241,6 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le {φ : ℝ → ℝ} {C r
   · rw [abs_sub_comm, abs_of_pos (sub_pos.2 h)]
     exact (abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt hφ hM hv hu h).trans_eq (by ring)
 
-/-- `|t| ^ s` is interval integrable for `-1 < s`. -/
-private theorem intervalIntegrable_abs_rpow {s : ℝ} (hs : -1 < s) (a b : ℝ) :
-    IntervalIntegrable (fun t : ℝ => |t| ^ s) volume a b := by
-  -- On each side of `0`, `|t| ^ s` is `t ^ s` or `(-t) ^ s`.
-  have h (c : ℝ) : IntervalIntegrable (fun t : ℝ => |t| ^ s) volume 0 c := by
-    rcases le_total 0 c with hc | hc
-    · refine (intervalIntegral.intervalIntegrable_rpow' hs).congr fun t ht => ?_
-      rw [uIoc_of_le hc] at ht
-      simp only [abs_of_pos ht.1]
-    · have := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := -c) hs).comp_sub_left 0
-      simp only [zero_sub, sub_zero, neg_neg] at this
-      refine this.congr fun t ht => ?_
-      rw [uIoc_of_ge hc] at ht
-      simp only [abs_of_nonpos ht.2]
-  exact (h a).symm.trans (h b)
-
-/-- `|u - v| ^ s` is integrable on the unit square for `-1 < s`. -/
-private theorem integrable_abs_sub_rpow {s : ℝ} (hs : -1 < s) :
-    Integrable (fun p : ℝ × ℝ => |p.1 - p.2| ^ s)
-      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))) := by
-  set μ := volume.restrict (Icc (0 : ℝ) 1)
-  -- `|u - v| ^ s` is the convolution integrand of `1` with `|t| ^ s` cut off to `[-1, 1]`.
-  have hg : Integrable ((Icc (-1 : ℝ) 1).indicator fun t => |t| ^ s) :=
-    (integrable_indicator_iff measurableSet_Icc).2
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le (by norm_num)).1
-        (intervalIntegrable_abs_rpow hs (-1) 1))
-  have h := ((integrable_const (1 : ℝ) : Integrable _ μ).convolution_integrand
-    (ContinuousLinearMap.mul ℝ ℝ) hg).restrict (s := Icc 0 1 ×ˢ univ)
-  rw [← Measure.prod_restrict, Measure.restrict_univ] at h
-  refine h.congr ?_
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Icc),
-    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Icc)] with p h₁ h₂
-  simp only [ContinuousLinearMap.mul_apply', one_mul]
-  exact indicator_of_mem (show p.1 - p.2 ∈ Icc (-1 : ℝ) 1 from
-    ⟨by linarith [h₁.1, h₂.2], by linarith [h₁.2, h₂.1]⟩) _
-
 /-- For an amplitude `(C, r)`-Hölder on the unit interval with `0 < r`, the plus-prescription
 integrand `V₀(u, v) φ(v) - V₀(v, u) φ(u)` of the ERBL operator is integrable on the unit
 square. -/
@@ -301,7 +266,8 @@ theorem integrable_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r : N
       (by norm_num : (-1 : ℝ) < -(1 / 2))).comp_sub_left 1
     rw [sub_zero, sub_self] at this
     exact (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1 this.symm
-  have h₀ := integrable_abs_sub_rpow (s := (r : ℝ) - 1) (by linarith [NNReal.coe_pos.2 hr])
+  have h₀ := integrable_abs_sub_rpow_prod_Icc (s := (r : ℝ) - 1)
+    (by linarith [NNReal.coe_pos.2 hr]) 0 1
   have hg := ((h₀.const_mul C).add ((h₁.mul_prod h₁).const_mul M)).add
     ((h₂.mul_prod h₂).const_mul M)
   refine hg.mono' ((hKm.aestronglyMeasurable.mul hφm.comp_snd).sub
@@ -331,7 +297,7 @@ theorem integrableOn_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r :
   -- The dominating function `C |u - v|^(r - 1) + M (u v)^(-1/2) + M ((1 - u) (1 - v))^(-1/2)` is
   -- integrable in `v`.
   have h₀ : IntegrableOn (fun v : ℝ => |u - v| ^ ((r : ℝ) - 1)) (Icc 0 1) := by
-    have := (intervalIntegrable_abs_rpow (s := (r : ℝ) - 1)
+    have := (intervalIntegral.intervalIntegrable_abs_rpow (s := (r : ℝ) - 1)
       (by linarith [NNReal.coe_pos.2 hr]) (u - 1) u).comp_sub_left u
     rw [sub_sub_cancel, sub_self] at this
     exact (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1 this.symm
@@ -355,9 +321,9 @@ theorem integrableOn_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r :
   simp only [Pi.add_apply]
   ring
 
-/-- **Conservation of the integral.** For an amplitude `(C, r)`-Hölder on the unit interval with
-`0 < r`, the ERBL operator integrates to zero over the unit interval: the generator annihilates
-the functional `φ ↦ ∫₀¹ φ(u) du`. -/
+/-- For an amplitude `(C, r)`-Hölder on the unit interval with `0 < r`, the ERBL operator
+integrates to zero over the unit interval: the generator annihilates the functional
+`φ ↦ ∫₀¹ φ(u) du`. -/
 theorem integral_erbl_eq_zero (c : ColorFactors) {φ : ℝ → ℝ} {C r : NNReal}
     (hφ : HolderOnWith C r φ (Icc 0 1)) (hr : 0 < r) :
     ∫ u in Icc (0 : ℝ) 1, erbl c φ u = 0 := by
