@@ -38,6 +38,8 @@ read off with the projections of `Tensors.StructureFunctions`, so they are funct
 
 * `assumptions_hadronicTensorD4`: if almost every configuration with `M_Y ≤ M_Y^max` contributes
   a covariant, conserved, symmetric tensor, then so does the restricted tensor.
+* `hadronicTensorD4_apply_self_nonneg`: if almost every accepted configuration contributes a
+  tensor that is non-negative along `v`, then so does the restricted tensor.
 * `hadronicTensorD4_eq_add`: when `mY` is almost everywhere measurable, raising the bound from `a`
   to `b` adds the tensor of the mass band `a < M_Y ≤ b`, and so do `F1D4_eq_add`, `F2D4_eq_add`,
   `FLD4_eq_add` for the structure functions. With `a = M`, when almost every configuration has
@@ -133,6 +135,16 @@ theorem assumptions_hadronicTensorD4 {g : Bilin V} {K : DisKinematics V}
   rw [massBoundedCrossSection_def] at hw
   rw [hadronicTensorD4_def]
   exact assumptions_tensorOn hw
+
+/-- **The restricted tensor is non-negative along `v`** if almost every target-side configuration
+accepted by the dissociation bound, that is almost every configuration for
+`massBoundedCrossSection ν mY MYmax`, contributes a tensor that is non-negative along `v`. -/
+theorem hadronicTensorD4_apply_self_nonneg (w : HadronicTensorDensity V ν) {mY : Ω → ℝ}
+    {MYmax : ℝ} {v : V} (hw : ∀ᵐ ω ∂massBoundedCrossSection ν mY MYmax, 0 ≤ w.tensor ω v v) :
+    0 ≤ hadronicTensorD4 w mY MYmax v v := by
+  rw [massBoundedCrossSection_def] at hw
+  rw [hadronicTensorD4_def]
+  exact w.tensorOn_apply_self_nonneg hw
 
 /-- **Additivity in the dissociation bound.** For `a ≤ b` and an almost everywhere measurable
 target-side mass `mY`, the tensor with bound `b` is the tensor with bound `a` plus the tensor of
