@@ -68,8 +68,12 @@ theorem tendsto_integral_one_sub_cos_mul_mul_div_sq (hf : AEStronglyMeasurable f
   filter_upwards [self_mem_nhdsWithin] with u (hu : u ≠ 0)
   rw [hG, ← integral_div]
   refine integral_congr_ae (ae_of_all _ fun a => ?_)
-  -- `1 - cos (u f) = 1 - cos (2 (u / 2 · f)) = 2 (u / 2 · f)² sinc² (u / 2 · f)`.
-  have h := Real.cos_two_mul_eq_one_sub_two_mul_sq_mul_sinc_sq (u / 2 * f a)
+  -- `1 - cos (u f) = 1 - cos (2 (u / 2 · f)) = 2 (u / 2 · f)² sinc² (u / 2 · f)`, by the
+  -- double-angle formula `Real.cos_two_mul_eq_one_sub` with the sine written through
+  -- `Real.mul_sinc`.
+  have h : cos (2 * (u / 2 * f a)) = 1 - 2 * (u / 2 * f a) ^ 2 * sinc (u / 2 * f a) ^ 2 := by
+    rw [cos_two_mul_eq_one_sub, ← mul_sinc]
+    ring
   rw [← mul_assoc, mul_div_cancel₀ u two_ne_zero] at h
   simp only [h]
   field_simp
