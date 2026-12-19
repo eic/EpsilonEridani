@@ -28,6 +28,13 @@ and both hadrons carry positive plus-momentum. The derived variables are
   `P · Δ = 0`, `P² = M² - t / 4`, `p · p' = M² - t / 2`, `p · Δ = -t / 2` and `p' · Δ = t / 2`,
 * the skewness `ξ = -Δ⁺ / (2 P⁺)`, so that `p⁺ = (1 + ξ) P⁺` and `p'⁺ = (1 - ξ) P⁺`.
 
+A parton carrying the average-frame momentum fraction `x` carries the fraction
+`momentumFractionIn x ξ = (x + ξ) / (1 + ξ)` of the incoming hadron and the fraction
+`momentumFractionOut x ξ = (x - ξ) / (1 - ξ)` of the outgoing one: the denominators are the
+plus-momentum ratios of `OffForwardKinematics.minkowskiProduct_n_p_eq` and
+`OffForwardKinematics.minkowskiProduct_n_pPrime_eq`, and `tendsto_momentumFractionOut_nhdsGT`
+is the boundary behaviour `x_out → 0⁺` as `x → ξ⁺`.
+
 The Minkowski pairings among these vectors are stated once, with the arguments in the order
 `n`, `P`, `p`, `p'`, `Δ`, `w` (for instance `OnShellPair.minkowskiProduct_p_delta_eq` and
 `minkowskiProduct_delta_deltaOrthN_eq`); the other order follows from
@@ -454,6 +461,62 @@ theorem isGreatest_tZero (hd : 2 ≤ d) {ξ : ℝ} (hξ : |ξ| < 1) :
   exact K.tMom_le_tZero
 
 end OffForwardKinematics
+
+/-! ### Momentum fractions relative to the two hadrons -/
+
+section
+open Filter
+open scoped Topology
+
+/-- The light-cone momentum fraction `(x + ξ) / (1 + ξ)` of the struck quark relative to the
+incoming hadron, whose plus momentum is `(1 + ξ) P⁺`
+(`OffForwardKinematics.minkowskiProduct_n_p_eq`). -/
+def momentumFractionIn (x ξ : ℝ) : ℝ := (x + ξ) / (1 + ξ)
+
+lemma momentumFractionIn_def (x ξ : ℝ) : momentumFractionIn x ξ = (x + ξ) / (1 + ξ) := (rfl)
+
+/-- The light-cone momentum fraction `(x - ξ) / (1 - ξ)` of the returning quark relative to the
+outgoing hadron, whose plus momentum is `(1 - ξ) P⁺`
+(`OffForwardKinematics.minkowskiProduct_n_pPrime_eq`). -/
+def momentumFractionOut (x ξ : ℝ) : ℝ := (x - ξ) / (1 - ξ)
+
+lemma momentumFractionOut_def (x ξ : ℝ) : momentumFractionOut x ξ = (x - ξ) / (1 - ξ) := (rfl)
+
+@[simp]
+lemma momentumFractionIn_zero_right (x : ℝ) : momentumFractionIn x 0 = x := by
+  simp [momentumFractionIn_def]
+
+@[simp]
+lemma momentumFractionOut_zero_right (x : ℝ) : momentumFractionOut x 0 = x := by
+  simp [momentumFractionOut_def]
+
+lemma momentumFractionIn_pos {x ξ : ℝ} (hξ : -1 < ξ) (hx : -ξ < x) :
+    0 < momentumFractionIn x ξ :=
+  div_pos (by linarith) (by linarith)
+
+lemma momentumFractionIn_le_one {x ξ : ℝ} (hξ : -1 < ξ) (hx : x ≤ 1) :
+    momentumFractionIn x ξ ≤ 1 := by
+  rw [momentumFractionIn_def, div_le_one (by linarith)]
+  linarith
+
+lemma momentumFractionOut_pos {x ξ : ℝ} (hξ : ξ < 1) (hx : ξ < x) : 0 < momentumFractionOut x ξ :=
+  div_pos (sub_pos.2 hx) (sub_pos.2 hξ)
+
+lemma momentumFractionOut_le_one {x ξ : ℝ} (hξ : ξ < 1) (hx : x ≤ 1) :
+    momentumFractionOut x ξ ≤ 1 := by
+  rw [momentumFractionOut_def, div_le_one (sub_pos.2 hξ)]
+  linarith
+
+/-- As `x` decreases to the skewness, the outgoing momentum fraction decreases to `0`. -/
+lemma tendsto_momentumFractionOut_nhdsGT {ξ : ℝ} (hξ : ξ < 1) :
+    Tendsto (momentumFractionOut · ξ) (𝓝[>] ξ) (𝓝[>] 0) := by
+  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+  · have h : Tendsto (fun x => (x - ξ) / (1 - ξ)) (𝓝 ξ) (𝓝 ((ξ - ξ) / (1 - ξ))) :=
+      ((continuous_id.sub continuous_const).div_const _).tendsto ξ
+    simpa [momentumFractionOut_def] using h.mono_left nhdsWithin_le_nhds
+  · filter_upwards [self_mem_nhdsWithin] with x hx using momentumFractionOut_pos hξ hx
+
+end
 
 /-! ### Off-forward kinematics of light-front momenta -/
 
