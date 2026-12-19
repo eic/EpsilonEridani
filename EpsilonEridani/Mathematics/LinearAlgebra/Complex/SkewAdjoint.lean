@@ -25,8 +25,6 @@ skew-Hermitian matrices, the Lie algebra `𝔲(n)` of the unitary group, as `n²
 
 ## Main results
 
-* `skewAdjoint.negISMulEquiv_apply`: the forward map of Tau Ceti's real-linear equivalence
-  `skewAdjoint.negISMulEquiv : skewAdjoint A ≃ₗ[ℝ] selfAdjoint A` is `skewAdjoint.negISMul`.
 * `Complex.finrank_real_skewAdjoint_eq_finrank_selfAdjoint`: in a complex star module, the
   skew-adjoint and self-adjoint parts have the same real dimension.
 * `Complex.finrank_real_selfAdjoint`, `Complex.finrank_real_skewAdjoint`: in a finite-dimensional
@@ -41,14 +39,6 @@ public section
 open Module Complex
 
 variable {A : Type*} [AddCommGroup A] [Module ℂ A] [StarAddMonoid A] [StarModule ℂ A]
-
-/-- The forward map of Tau Ceti's `skewAdjoint.negISMulEquiv` is Mathlib's
-`skewAdjoint.negISMul`. -/
-@[simp]
-theorem skewAdjoint.negISMulEquiv_apply (a : skewAdjoint A) :
-    skewAdjoint.negISMulEquiv a = skewAdjoint.negISMul a :=
-  Subtype.ext <| (skewAdjoint.coe_negISMulEquiv_apply a).trans
-    (skewAdjoint.negISMul_apply_coe a).symm
 
 namespace Complex
 

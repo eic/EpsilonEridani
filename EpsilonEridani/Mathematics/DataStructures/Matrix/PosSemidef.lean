@@ -56,7 +56,6 @@ the admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.PosSemidef.of_submatrix_dotProduct_mulVec_nonneg`: a hermitian matrix whose principal
   submatrices on finite families of indices have nonnegative quadratic forms is positive
   semidefinite.
-- `Matrix.PosSemidef.re_apply_self_nonneg`: nonnegativity of the real part of the diagonal.
 - `Matrix.PosSemidef.two_mul_norm_apply_le`: the entrywise arithmetic-mean bound over `RCLike`.
 - `Matrix.PosSemidef.sq_apply_le`: the entrywise geometric-mean bound over `ℝ`.
 - `Matrix.PosSemidef.two_mul_abs_apply_le`: the real specialisation of the arithmetic-mean bound.
