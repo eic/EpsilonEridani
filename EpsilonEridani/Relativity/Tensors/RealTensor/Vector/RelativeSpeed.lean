@@ -77,25 +77,29 @@ theorem invariantRelativeSpeed_mem_Ioo {p q : Lorentz.Vector d}
 
 /-- The hyperbolic tangent of half the relative rapidity for two equal-mass on-shell
 momenta, in terms of their mass and spacelike squared momentum transfer. -/
-def vertexHalfRapidity (m Q2 : ℝ) : ℝ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2))
+def vertexHalfRapidityTanh (m Q2 : ℝ) : ℝ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2))
 
 /-- The half-rapidity parameter in terms of mass and momentum transfer. -/
-lemma vertexHalfRapidity_def (m Q2 : ℝ) :
-    vertexHalfRapidity m Q2 = Real.sqrt (Q2 / (4 * m ^ 2 + Q2)) := (rfl)
+lemma vertexHalfRapidityTanh_def (m Q2 : ℝ) :
+    vertexHalfRapidityTanh m Q2 = Real.sqrt (Q2 / (4 * m ^ 2 + Q2)) := (rfl)
 
 /-- The square of the half-rapidity parameter at nonnegative spacelike transfer. -/
-lemma vertexHalfRapidity_sq (m : ℝ) {Q2 : ℝ} (hQ : 0 ≤ Q2) :
-    vertexHalfRapidity m Q2 ^ 2 = Q2 / (4 * m ^ 2 + Q2) := by
-  rw [vertexHalfRapidity_def, Real.sq_sqrt (by positivity)]
+lemma vertexHalfRapidityTanh_sq (m : ℝ) {Q2 : ℝ} (hQ : 0 ≤ Q2) :
+    vertexHalfRapidityTanh m Q2 ^ 2 = Q2 / (4 * m ^ 2 + Q2) := by
+  rw [vertexHalfRapidityTanh_def, Real.sq_sqrt (by positivity)]
 
-lemma vertexHalfRapidity_nonneg (m Q2 : ℝ) : 0 ≤ vertexHalfRapidity m Q2 :=
+lemma vertexHalfRapidityTanh_nonneg (m Q2 : ℝ) : 0 ≤ vertexHalfRapidityTanh m Q2 :=
   Real.sqrt_nonneg _
+
+@[simp] lemma vertexHalfRapidityTanh_zero_transfer (m : ℝ) :
+    vertexHalfRapidityTanh m 0 = 0 := by
+  simp [vertexHalfRapidityTanh_def]
 
 /-- At nonzero mass and strictly positive spacelike transfer the half-rapidity parameter
 lies in `(0, 1)`. -/
-lemma vertexHalfRapidity_mem_Ioo {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 < Q2) :
-    vertexHalfRapidity m Q2 ∈ Ioo (0 : ℝ) 1 := by
-  rw [vertexHalfRapidity_def]
+lemma vertexHalfRapidityTanh_mem_Ioo {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 < Q2) :
+    vertexHalfRapidityTanh m Q2 ∈ Ioo (0 : ℝ) 1 := by
+  rw [vertexHalfRapidityTanh_def]
   have hmass : 0 < 4 * m ^ 2 + Q2 := by positivity
   refine ⟨Real.sqrt_pos.mpr (div_pos hQ hmass), (Real.sqrt_lt' zero_lt_one).mpr ?_⟩
   rw [one_pow, div_lt_one hmass]
@@ -126,15 +130,16 @@ lemma abs_vertexRelativeSpeed_lt_one {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2)
 
 /-- The relative speed in terms of the half-rapidity parameter `ρ`, whose square is
 `Q2 / (4*m² + Q2)`. -/
-lemma vertexRelativeSpeed_eq_halfRapidity {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
-    let ρ := vertexHalfRapidity m Q2
+lemma vertexRelativeSpeed_eq_two_mul_vertexHalfRapidityTanh_div_one_add_sq {m Q2 : ℝ}
+    (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
+    let ρ := vertexHalfRapidityTanh m Q2
     vertexRelativeSpeed m Q2 = 2 * ρ / (1 + ρ ^ 2) := by
   dsimp only
-  set ρ := vertexHalfRapidity m Q2
+  set ρ := vertexHalfRapidityTanh m Q2
   have hd : 0 < 4 * m ^ 2 + Q2 := by positivity
   have hp : 0 < m ^ 2 + Q2 / 2 := by positivity
-  have hρsq : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) := vertexHalfRapidity_sq m hQ
-  have hρ : 0 ≤ ρ := vertexHalfRapidity_nonneg m Q2
+  have hρsq : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) := vertexHalfRapidityTanh_sq m hQ
+  have hρ : 0 ≤ ρ := vertexHalfRapidityTanh_nonneg m Q2
   rw [vertexRelativeSpeed_def]
   apply (Real.sqrt_eq_iff_eq_sq ?_ (by positivity)).mpr
   · rw [div_pow, mul_pow, hρsq]
@@ -148,8 +153,8 @@ lemma vertexRelativeSpeed_eq_halfRapidity {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 �
 lemma vertexRelativeSpeed_mem_Ioo {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 < Q2) :
     vertexRelativeSpeed m Q2 ∈ Ioo (0 : ℝ) 1 := by
   refine ⟨?_, ?_⟩
-  · rw [vertexRelativeSpeed_eq_halfRapidity hm hQ.le]
-    exact div_pos (mul_pos two_pos (vertexHalfRapidity_mem_Ioo hm hQ).1) (by positivity)
+  · rw [vertexRelativeSpeed_eq_two_mul_vertexHalfRapidityTanh_div_one_add_sq hm hQ.le]
+    exact div_pos (mul_pos two_pos (vertexHalfRapidityTanh_mem_Ioo hm hQ).1) (by positivity)
   · simpa only [abs_of_nonneg (vertexRelativeSpeed_nonneg m Q2)] using
       abs_vertexRelativeSpeed_lt_one hm hQ.le
 
@@ -157,12 +162,12 @@ lemma vertexRelativeSpeed_mem_Ioo {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 < Q2) :
 half-rapidity ratio. -/
 lemma one_add_vertexRelativeSpeed_div_one_sub_vertexRelativeSpeed {m Q2 : ℝ}
     (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
-    let ρ := vertexHalfRapidity m Q2
+    let ρ := vertexHalfRapidityTanh m Q2
     (1 + vertexRelativeSpeed m Q2) / (1 - vertexRelativeSpeed m Q2) =
       ((1 + ρ) / (1 - ρ)) ^ 2 := by
   dsimp only
-  rw [vertexRelativeSpeed_eq_halfRapidity hm hQ]
-  set ρ := vertexHalfRapidity m Q2
+  rw [vertexRelativeSpeed_eq_two_mul_vertexHalfRapidityTanh_div_one_add_sq hm hQ]
+  set ρ := vertexHalfRapidityTanh m Q2
   have hplus : 1 + 2 * ρ / (1 + ρ ^ 2) = (1 + ρ) ^ 2 / (1 + ρ ^ 2) := by
     field_simp
     ring

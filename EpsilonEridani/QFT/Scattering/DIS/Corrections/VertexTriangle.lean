@@ -308,13 +308,13 @@ theorem tendsto_vertexTriangleIntegral_sub_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ :
 /-- The triangle logarithm coefficient in terms of the half-rapidity parameter `ρ`, whose
 square is `Q2 / (4*m² + Q2)`. -/
 theorem vertexTriangleLogCoefficient_eq_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 < Q2) :
-    let ρ := vertexHalfRapidity m Q2
+    let ρ := vertexHalfRapidityTanh m Q2
     vertexTriangleLogCoefficient m Q2 =
       2 * Real.log ((1 + ρ) / (1 - ρ)) / ((4 * m ^ 2 + Q2) * ρ) := by
   dsimp only
-  set ρ := vertexHalfRapidity m Q2
-  have hsq : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) := vertexHalfRapidity_sq m hQ.le
-  obtain ⟨hρ, hρ₁⟩ : ρ ∈ Ioo (0 : ℝ) 1 := vertexHalfRapidity_mem_Ioo hm hQ
+  set ρ := vertexHalfRapidityTanh m Q2
+  have hsq : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) := vertexHalfRapidityTanh_sq m hQ.le
+  obtain ⟨hρ, hρ₁⟩ : ρ ∈ Ioo (0 : ℝ) 1 := vertexHalfRapidityTanh_mem_Ioo hm hQ
   let a := m ^ 2 + Q2 / 4
   have heq : ∀ t : ℝ, vertexParameterMassSq m Q2 t = a * (1 - (2 * ρ * t + -ρ) ^ 2) := by
     intro t
@@ -365,11 +365,12 @@ theorem mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineAngularAverage {m
   have hβ := vertexRelativeSpeed_mem_Ioo hm h
   rw [chargedLineAngularAverage_one (abs_vertexRelativeSpeed_lt_one hm h.le) hβ.1.ne',
     one_add_vertexRelativeSpeed_div_one_sub_vertexRelativeSpeed hm h.le, Real.log_pow,
-    vertexTriangleLogCoefficient_eq_log hm h, vertexRelativeSpeed_eq_halfRapidity hm h.le]
-  set ρ := vertexHalfRapidity m Q2
+    vertexTriangleLogCoefficient_eq_log hm h,
+    vertexRelativeSpeed_eq_two_mul_vertexHalfRapidityTanh_div_one_add_sq hm h.le]
+  set ρ := vertexHalfRapidityTanh m Q2
   have hd : 0 < 4 * m ^ 2 + Q2 := by positivity
-  have hρsq : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) := vertexHalfRapidity_sq m h.le
-  have hρ : 0 < ρ := (vertexHalfRapidity_mem_Ioo hm h).1
+  have hρsq : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) := vertexHalfRapidityTanh_sq m h.le
+  have hρ : 0 < ρ := (vertexHalfRapidityTanh_mem_Ioo hm h).1
   have hsum : (1 + ρ ^ 2) * (4 * m ^ 2 + Q2) = 2 * (2 * m ^ 2 + Q2) := by
     rw [hρsq]
     field_simp [hd.ne']
