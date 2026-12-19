@@ -8,7 +8,9 @@ module
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.Canonical
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.SpinCurrent
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.Total
-public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
+public import EpsilonEridani.Mathematics.Calculus.Tensor.DivergenceIntegral
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Alternating
 
 /-!
 # The QCD Belinfante superpotential
@@ -49,24 +51,23 @@ lemma belinfanteSuperpotential_apply (β : Matrix m m ℂ) (γ : n → Matrix m 
     belinfanteSuperpotential β γ ψ F A ν κ μ =
       gluonSuperpotential F A ν κ μ + quarkSpinCurrent β γ ψ κ μ ν / 2 := (rfl)
 
-variable [DecidableEq m] in
-/-- Antisymmetry of the total superpotential in its two divergence indices follows from
-antisymmetry of the field strength and the Clifford relation. -/
-theorem transpose_belinfanteSuperpotential {g : Matrix n n ℝ}
+/-- The superpotential is antisymmetric in its first two indices if the field strength is
+antisymmetric and the corresponding gamma anticommutators commute with the last gamma matrix,
+as holds by the Clifford relation. -/
+theorem transpose_belinfanteSuperpotential
     (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
-    (hcliff : ∀ μ κ, γ μ * γ κ + γ κ * γ μ = (2 * g μ κ : ℂ) • 1)
     (ψ : m → ℂ) (F : ι → Matrix n n ℝ) (A : n → ι → ℝ)
-    (hF : ∀ a, (F a)ᵀ = -F a) (ν : n) :
+    (hF : ∀ a, (F a)ᵀ = -F a) (ν : n)
+    (hcomm : ∀ κ μ, Commute (γ μ * γ κ + γ κ * γ μ) (γ ν)) :
     (belinfanteSuperpotential β γ ψ F A ν)ᵀ = -belinfanteSuperpotential β γ ψ F A ν := by
   ext κ μ
-  have hg := congr_fun₂ (transpose_gluonSuperpotential F A hF ν) κ μ
-  simp only [transpose_apply, Matrix.neg_apply] at hg
+  have hg := Matrix.apply_eq_neg_of_transpose_eq_neg (transpose_gluonSuperpotential F A hF ν) κ μ
   simp only [transpose_apply, Matrix.neg_apply, belinfanteSuperpotential_apply, hg,
-    quarkSpinCurrent_swap_first_of_clifford ψ κ μ ν (hcliff μ κ)]
+    quarkSpinCurrent_swap_first ψ κ μ ν (hcomm κ μ)]
   ring
 
-/-- The line derivative of the superpotential is the sum of the gauge-field derivative and
-half the spin-current derivative. -/
+/-- The line derivative of the superpotential, by the product rule for the gauge-field term
+and the Dirac-self-adjoint spin-current bilinear. -/
 theorem hasLineDerivAt_belinfanteSuperpotential_apply {E : Type*} [AddCommGroup E] [Module ℝ E]
     {β : Matrix m m ℂ} {γ : n → Matrix m m ℂ} {ψ : E → m → ℂ}
     {F : E → ι → Matrix n n ℝ} {A : E → n → ι → ℝ} {x v : E}
@@ -77,11 +78,11 @@ theorem hasLineDerivAt_belinfanteSuperpotential_apply {E : Type*} [AddCommGroup 
     (hdF : ∀ a, HasLineDerivAt ℝ (fun y => F y a κ μ) (dF a κ μ) x v)
     (hdA : ∀ a, HasLineDerivAt ℝ (fun y => A y ν a) (dA ν a) x v) :
     HasLineDerivAt ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) ν κ μ)
-      (lineDeriv ℝ (fun y => gluonSuperpotential (F y) (A y) ν κ μ) x v +
-        lineDeriv ℝ (fun y => quarkSpinCurrent β γ (ψ y) κ μ ν) x v / 2) x v := by
+      (gluonSuperpotential dF (A x) ν κ μ + gluonSuperpotential (F x) dA ν κ μ +
+        (I * (star (ψ x) ⬝ᵥ (β * (γ κ * (γ μ * γ ν - γ ν * γ μ) +
+          (γ μ * γ ν - γ ν * γ μ) * γ κ)) *ᵥ dψ)).re / 4 / 2) x v := by
   have hG := hasLineDerivAt_gluonSuperpotential_apply hdF hdA
   have hS := hasLineDerivAt_quarkSpinCurrent_apply hψ hβ hβγκ hβγμ hβγν
-  rw [hG.lineDeriv, hS.lineDeriv]
   simp only [HasLineDerivAt] at hG hS ⊢
   simpa only [belinfanteSuperpotential_apply] using hG.fun_add (hS.div_const 2)
 
@@ -134,8 +135,15 @@ theorem total_eq_canonical_add_divergence {g : Matrix n n ℝ} (hg : g.IsSymm)
   rw [add_right_comm, hK']
   -- The ordinary derivative of the combined superpotential is the sum of the two improvements.
   simp only [tensorDivergence_apply, Matrix.mul_apply, tensorPartialDeriv_apply, of_apply]
-  have hd (ρ κ : n) := (hasLineDerivAt_belinfanteSuperpotential_apply (hψ ρ)
-    hβ (hβγ κ) (hβγ μ) (hβγ ν) (fun a => hdF ρ a κ μ) (hdA ρ ν)).lineDeriv
+  have hd (ρ κ : n) :
+      lineDeriv ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) ν κ μ)
+          x (Pi.single ρ 1) =
+        lineDeriv ℝ (fun y => gluonSuperpotential (F y) (A y) ν κ μ) x (Pi.single ρ 1) +
+        lineDeriv ℝ (fun y => quarkSpinCurrent β γ (ψ y) κ μ ν) x (Pi.single ρ 1) / 2 := by
+    rw [(hasLineDerivAt_belinfanteSuperpotential_apply (hψ ρ)
+      hβ (hβγ κ) (hβγ μ) (hβγ ν) (fun a => hdF ρ a κ μ) (hdA ρ ν)).lineDeriv,
+      (hasLineDerivAt_gluonSuperpotential_apply (fun a => hdF ρ a κ μ) (hdA ρ ν)).lineDeriv,
+      (hasLineDerivAt_quarkSpinCurrent_apply (hψ ρ) hβ (hβγ κ) (hβγ μ) (hβγ ν)).lineDeriv]
   simp only [hd, mul_add, mul_div_assoc, Finset.sum_add_distrib, Finset.sum_div]
   ring
 
@@ -144,66 +152,6 @@ section Charges
 open MeasureTheory
 
 variable {d : ℕ}
-
-/-- Two tensors differing by a superpotential divergence have equal integrated time components
-on a constant-time slice when the time coordinate is orthogonal to the spatial coordinates with
-respect to the inverse metric. Only the vanishing entry `B_{00}` of the antisymmetric
-superpotential is needed here. The last index of the superpotential is held fixed and suppressed. -/
-theorem integral_timeComponent_eq_of_add_superpotential_divergence
-    {g : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ}
-    (hg : ∀ i : Fin d, g⁻¹ 0 i.succ = 0)
-    {B X Y : (Fin (d + 1) → ℝ) → Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ}
-    (hB : ∀ x, B x 0 0 = 0) (t : ℝ) (ν : Fin (d + 1))
-    (hDiff : ∀ (i : Fin d) κ (y : Fin d → ℝ),
-      LineDifferentiableAt ℝ (fun x => B x κ 0) (Fin.cons t y) (Pi.single i.succ 1))
-    (hInt : ∀ κ, Integrable (fun y : Fin d → ℝ => B (Fin.cons t y) κ 0))
-    (hdInt : ∀ (i : Fin d) κ, Integrable (fun y : Fin d → ℝ =>
-      tensorPartialDeriv B (Fin.cons t y) i.succ κ 0))
-    (hY : Integrable (fun y : Fin d → ℝ => Y (Fin.cons t y) 0 ν))
-    (hImprovement : ∀ y : Fin d → ℝ, X (Fin.cons t y) 0 ν =
-      Y (Fin.cons t y) 0 ν + tensorDivergence g (tensorPartialDeriv B (Fin.cons t y)) 0) :
-    (∫ y : Fin d → ℝ, X (Fin.cons t y) 0 ν) =
-      ∫ y : Fin d → ℝ, Y (Fin.cons t y) 0 ν := by
-  let b (κ : Fin (d + 1)) (y : Fin d → ℝ) := B (Fin.cons t y) κ 0
-  let D (i : Fin d) (κ : Fin (d + 1)) (y : Fin d → ℝ) :=
-    tensorPartialDeriv B (Fin.cons t y) i.succ κ 0
-  have hslice (i : Fin d) (κ : Fin (d + 1)) (y : Fin d → ℝ) :
-      HasLineDerivAt ℝ (b κ) (D i κ y) y (Pi.single i 1) := by
-    have h := (hDiff i κ y).hasLineDerivAt
-    rw [← tensorPartialDeriv_apply] at h
-    have he (s : ℝ) : (Fin.cons t y : Fin (d + 1) → ℝ) +
-        s • (Pi.single i.succ 1 : Fin (d + 1) → ℝ) =
-          Fin.cons t (y + s • (Pi.single i 1 : Fin d → ℝ)) := by
-      ext j
-      refine Fin.cases ?_ (fun k => ?_) j
-      · simp
-      · by_cases hk : k = i <;> simp [hk, Pi.single_eq_of_ne]
-    simp only [HasLineDerivAt, he] at h
-    exact h
-  have hdiv (y : Fin d → ℝ) : tensorDivergence g (tensorPartialDeriv B (Fin.cons t y)) 0 =
-      ∑ i : Fin d, ∑ κ : Fin (d + 1), g⁻¹ i.succ κ * D i κ y := by
-    simp only [tensorDivergence_apply, Matrix.mul_apply, Fin.sum_univ_succ (f := fun ρ =>
-      ∑ κ, g⁻¹ ρ κ * tensorPartialDeriv B (Fin.cons t y) ρ κ 0), D]
-    have htime : (∑ κ, g⁻¹ 0 κ * tensorPartialDeriv B (Fin.cons t y) 0 κ 0) = 0 := by
-      simp [Fin.sum_univ_succ, hg, lineDeriv, hB]
-    rw [htime, zero_add]
-  -- Each spatial derivative integrates to zero by integration by parts against the constant 1.
-  have hzero (i : Fin d) (κ : Fin (d + 1)) : (∫ y, D i κ y) = 0 := by
-    simpa using integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
-      (μ := (volume : Measure (Fin d → ℝ))) (f := fun _ => (1 : ℝ)) (f' := fun _ => 0)
-      (g := b κ) (g' := D i κ) (v := Pi.single i 1) (B := ContinuousLinearMap.mul ℝ ℝ)
-      (by simp) (by simpa [D] using hdInt i κ) (by simpa [b] using hInt κ)
-      (fun y _ => by simpa using (hasFDerivAt_const (1 : ℝ) y).hasLineDerivAt (Pi.single i 1))
-      (fun y _ => hslice i κ y)
-  have hint (i : Fin d) (κ : Fin (d + 1)) :
-      Integrable (fun y => g⁻¹ i.succ κ * D i κ y) := (hdInt i κ).const_mul _
-  have hs (i : Fin d) : Integrable (fun y => ∑ κ, g⁻¹ i.succ κ * D i κ y) :=
-    integrable_finsetSum _ (fun κ _ => hint i κ)
-  simp_rw [hImprovement, hdiv]
-  rw [integral_add hY (integrable_finsetSum _ fun i _ => hs i),
-    integral_finsetSum _ (fun i _ => hs i)]
-  simp_rw [integral_finsetSum _ (fun κ _ => hint _ κ), integral_const_mul, hzero, mul_zero,
-    Finset.sum_const_zero, add_zero]
 
 /-- Equality of the canonical and Belinfante QCD charges on the Dirac and Yang–Mills equations.
 In normalized Minkowski coordinates the integrals are the components of the covariant
@@ -225,16 +173,24 @@ theorem integral_total_timeComponent_eq_canonical {g : Matrix (Fin (d + 1)) (Fin
     {dF DF : (Fin (d + 1) → ℝ) → Fin (d + 1) → ι → Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ}
     {dA : (Fin (d + 1) → ℝ) → Fin (d + 1) → Fin (d + 1) → ι → ℝ}
     {ω : (Fin (d + 1) → ℝ) → Fin (d + 1) → Matrix ι ι ℝ}
-    (hψ : ∀ x ρ i, HasLineDerivAt ℝ (fun y => ψ y i) (dψ x ρ i) x (Pi.single ρ 1))
-    (hdF : ∀ x ρ a κ μ, HasLineDerivAt ℝ (fun y => F y a κ μ) (dF x ρ a κ μ) x (Pi.single ρ 1))
-    (hdA : ∀ x ρ ν a, HasLineDerivAt ℝ (fun y => A y ν a) (dA x ρ ν a) x (Pi.single ρ 1))
-    (hω : ∀ x ρ, (ω x ρ)ᵀ = -ω x ρ)
+    (t : ℝ)
+    (hψ : ∀ (y : Fin d → ℝ) ρ i, HasLineDerivAt ℝ (fun x => ψ x i)
+      (dψ (Fin.cons t y) ρ i) (Fin.cons t y) (Pi.single ρ 1))
+    (hdF : ∀ (y : Fin d → ℝ) ρ a κ μ, HasLineDerivAt ℝ (fun x => F x a κ μ)
+      (dF (Fin.cons t y) ρ a κ μ) (Fin.cons t y) (Pi.single ρ 1))
+    (hdA : ∀ (y : Fin d → ℝ) ρ ν a, HasLineDerivAt ℝ (fun x => A x ν a)
+      (dA (Fin.cons t y) ρ ν a) (Fin.cons t y) (Pi.single ρ 1))
+    (hω : ∀ (y : Fin d → ℝ) ρ, (ω (Fin.cons t y) ρ)ᵀ = -ω (Fin.cons t y) ρ)
     (hbracket : ∀ x ν ρ, ω x ν *ᵥ A x ρ = -(ω x ρ *ᵥ A x ν))
     (hcurv : ∀ x, F x = gluonCurvature (A x) (dA x) (ω x))
-    (hDF : ∀ x ρ, DF x ρ = dF x ρ + gaugeRotate (ω x ρ) (F x))
-    (hdirac : ∀ x, diracOpApply g γ (quarkCovariantDeriv T (ψ x) (dψ x) (A x)) = M *ᵥ ψ x)
-    (hYM : ∀ x a, tensorDivergence g (fun ρ => DF x ρ a) = quarkColorCurrent β γ T (ψ x) a)
-    (t : ℝ) (ν : Fin (d + 1))
+    (hDF : ∀ (y : Fin d → ℝ) ρ, DF (Fin.cons t y) ρ =
+      dF (Fin.cons t y) ρ + gaugeRotate (ω (Fin.cons t y) ρ) (F (Fin.cons t y)))
+    (hdirac : ∀ y : Fin d → ℝ, diracOpApply g γ
+      (quarkCovariantDeriv T (ψ (Fin.cons t y)) (dψ (Fin.cons t y)) (A (Fin.cons t y))) =
+      M *ᵥ ψ (Fin.cons t y))
+    (hYM : ∀ (y : Fin d → ℝ) a, tensorDivergence g (fun ρ => DF (Fin.cons t y) ρ a) =
+      quarkColorCurrent β γ T (ψ (Fin.cons t y)) a)
+    (ν : Fin (d + 1))
     (hInt : ∀ κ, Integrable (fun y : Fin d → ℝ =>
       belinfanteSuperpotential β γ (ψ (Fin.cons t y)) (F (Fin.cons t y)) (A (Fin.cons t y)) ν κ 0))
     (hdInt : ∀ (i : Fin d) κ, Integrable (fun y : Fin d → ℝ =>
@@ -252,16 +208,17 @@ theorem integral_total_timeComponent_eq_canonical {g : Matrix (Fin (d + 1)) (Fin
     have hF (a : ι) : (F x a)ᵀ = -F x a := by
       rw [hcurv x]
       exact transpose_gluonCurvature (A x) (dA x) (ω x) (hbracket x) a
-    have h := congr_fun₂ (transpose_belinfanteSuperpotential β γ hcliff (ψ x) (F x) (A x) hF ν)
-      0 0
-    simp only [transpose_apply, Matrix.neg_apply] at h
-    dsimp only [B]
-    linarith
+    have hcomm (κ μ : Fin (d + 1)) : Commute (γ μ * γ κ + γ κ * γ μ) (γ ν) := by
+      rw [hcliff]
+      exact (Commute.one_left _).smul_left _
+    exact Matrix.diag_eq_zero_of_transpose_eq_neg
+      (transpose_belinfanteSuperpotential β γ (ψ x) (F x) (A x) hF ν hcomm)
+      (fun _ hz => add_self_eq_zero.mp hz) 0
   have hDiff (i : Fin d) (κ : Fin (d + 1)) (y : Fin d → ℝ) :
       LineDifferentiableAt ℝ (fun x => B x κ 0) (Fin.cons t y) (Pi.single i.succ 1) :=
-    (hasLineDerivAt_belinfanteSuperpotential_apply (hψ (Fin.cons t y) i.succ)
-      hβ (hβγ κ) (hβγ 0) (hβγ ν) (fun a => hdF (Fin.cons t y) i.succ a κ 0)
-      (hdA (Fin.cons t y) i.succ ν)).lineDifferentiableAt
+    (hasLineDerivAt_belinfanteSuperpotential_apply (hψ y i.succ)
+      hβ (hβγ κ) (hβγ 0) (hβγ ν) (fun a => hdF y i.succ a κ 0)
+      (hdA y i.succ ν)).lineDifferentiableAt
   apply integral_timeComponent_eq_of_add_superpotential_divergence htime
     (X := fun x => total g β γ (ψ x) (quarkCovariantDeriv T (ψ x) (dψ x) (A x)) (F x))
     (Y := fun x => canonical g β γ M T (ψ x) (dψ x) (A x) (dA x) (ω x))
@@ -269,7 +226,7 @@ theorem integral_total_timeComponent_eq_canonical {g : Matrix (Fin (d + 1)) (Fin
   intro y
   let x : Fin (d + 1) → ℝ := Fin.cons t y
   have h := total_eq_canonical_add_divergence hg hdet β γ hβ hβγ hcliff M hM hMγ T hTβ hTγ
-    (hψ x) (hdF x) (hdA x) (hω x) (hbracket x) (hcurv x) (hDF x) (hdirac x) (hYM x)
+    (hψ y) (hdF y) (hdA y) (hω y) (hbracket x) (hcurv x) (hDF y) (hdirac y) (hYM y)
   simpa only [Matrix.add_apply, of_apply, x, B] using congr_fun₂ h 0 ν
 
 end Charges
