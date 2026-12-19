@@ -279,6 +279,7 @@ regular part is locally integrable on `(0, 1]` acts on the test functions on `(0
 `(0, 1]`, its coefficient of `[1/(1-z)]₊` is `2 C_F` and its coefficient of `δ(1 - z)` is
 `(3/2) C_F`. The coefficients `2 C_F` and `(3/2) C_F` of `P_qq` are therefore determined by the
 unregularised expression together with the plus prescription. -/
+@[simp]
 theorem forall_pairing_eq_cF_mul_plusFunctional_iff {Q : KernelForm}
     (hQ : LocallyIntegrableOn Q.regular (Set.Ioc 0 1)) :
     (∀ φ : 𝓓((⟨Set.Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ),

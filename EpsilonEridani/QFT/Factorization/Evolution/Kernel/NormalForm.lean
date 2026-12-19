@@ -436,6 +436,7 @@ d δ(1 - z)` whose regular parts are locally integrable on `(0, 1]` define the s
 the test functions on `(0, ∞)` if and only if their regular parts agree almost everywhere on
 `(0, 1]` and their plus and delta coefficients are equal. In particular the decomposition of a
 kernel into its three parts is determined by its action on test functions. -/
+@[simp]
 theorem forall_pairing_eq_iff {P Q : KernelForm}
     (hP : LocallyIntegrableOn P.regular (Ioc 0 1)) (hQ : LocallyIntegrableOn Q.regular (Ioc 0 1)) :
     (∀ φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ), P.pairing φ = Q.pairing φ) ↔
