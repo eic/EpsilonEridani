@@ -9,9 +9,9 @@ public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.PlusPrescription
 public import EpsilonEridani.QFT.QCD.Basic
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.BoundsExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import EpsilonEridani.Mathematics.Topology.MetricSpace.HolderExtensions
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # The leading-order ERBL kernel
@@ -242,31 +242,19 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
   have hu' := Ioo_subset_Icc_self hu
   have hv' := Ioo_subset_Icc_self hv
   have hvu : 0 < v - u := sub_pos.2 h
-  have hu1 : 0 < 1 - u := sub_pos.2 hu.2
   have hMu : |φ u| ≤ M := by simpa only [Real.norm_eq_abs] using hM u hu'
   have hMv : |φ v| ≤ M := by simpa only [Real.norm_eq_abs] using hM v hv'
   rw [erblKernel_mul_sub_erblKernel_mul_of_lt φ hu hv h]
   -- The difference quotient is bounded through the Hölder condition.
   have h₁ : |(φ v - φ u) / (v - u)| ≤ C * (v - u) ^ ((r : ℝ) - 1) := by
     simpa only [Real.dist_eq, abs_div, abs_of_pos hvu] using hφ.dist_div_dist_le hv' hu'
-  -- The endpoint terms at `v → 0` and at `u → 1` share one bound: for `0 < a ≤ x`, `0 ≤ w ≤ 1`
-  -- and `|y| ≤ M`, `|w y / x| ≤ M x⁻¹ ≤ M a ^ (-1/2) x ^ (-1/2)`.
-  have hend {a x w y : ℝ} (ha : 0 < a) (hax : a ≤ x) (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1) (hy : |y| ≤ M) :
-      |w * y / x| ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
-    have hx : 0 < x := ha.trans_le hax
-    have hinv := Real.rpow_le_rpow_sub_mul_rpow_of_exponent_le ha hax
-      (by norm_num : (-1 : ℝ) ≤ -(1 / 2))
-    rw [Real.rpow_neg_one, show (-1 : ℝ) - -(1 / 2) = -(1 / 2) by norm_num] at hinv
-    have hM0 : 0 ≤ M := (abs_nonneg y).trans hy
-    rw [abs_div, abs_mul, abs_of_nonneg hw₀, abs_of_pos hx, div_eq_mul_inv]
-    calc w * |y| * x⁻¹ ≤ 1 * M * x⁻¹ := by gcongr
-      _ ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
-          rw [one_mul]
-          gcongr
+  -- The endpoint terms at `v → 0` and at `u → 1`.
   have h₂ : |(1 - u) * φ v / v| ≤ M * (u ^ (-(1 / 2) : ℝ) * v ^ (-(1 / 2) : ℝ)) :=
-    hend hu.1 h.le hu1.le (by linarith [hu.1]) hMv
+    abs_mul_div_le_mul_rpow_neg_one_half_mul_rpow_neg_one_half hu.1 h.le
+      (abs_le.2 ⟨by linarith [hu.2], by linarith [hu.1]⟩) hMv
   have h₃ : |v * φ u / (1 - u)| ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) :=
-    hend (sub_pos.2 hv.2) (sub_le_sub_left h.le 1) hv.1.le hv.2.le hMu
+    abs_mul_div_le_mul_rpow_neg_one_half_mul_rpow_neg_one_half (sub_pos.2 hv.2)
+      (sub_le_sub_left h.le 1) (abs_le.2 ⟨by linarith [hv.1], hv.2.le⟩) hMu
   calc _ ≤ |(φ v - φ u) / (v - u) - (1 - u) * φ v / v| + |v * φ u / (1 - u)| := abs_add_le _ _
     _ ≤ |(φ v - φ u) / (v - u)| + |(1 - u) * φ v / v| + |v * φ u / (1 - u)| := by
         gcongr
