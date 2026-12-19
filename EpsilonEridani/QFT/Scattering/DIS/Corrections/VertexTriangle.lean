@@ -94,10 +94,15 @@ private lemma radialDenominator_pos {a lam s : ℝ} (ha : 0 < a) (hlam : lam ≠
   · exact add_pos_of_pos_of_nonneg (mul_pos ha (sq_pos_of_pos h))
       (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hs.2))
 
+private def radialRemainderIntegrand (a lam s : ℝ) : ℝ :=
+  lam ^ 2 / (2 * a * (a * s ^ 2 + lam ^ 2 * (1 - s)))
+
+private def radialRemainder (a lam : ℝ) : ℝ :=
+  ∫ s in (0 : ℝ)..1, radialRemainderIntegrand a lam s
+
 private lemma radialIntegral_eq {a lam : ℝ} (ha : 0 < a) (hlam : lam ≠ 0) :
     (∫ s in (0 : ℝ)..1, s / (a * s ^ 2 + lam ^ 2 * (1 - s))) =
-      Real.log (a / lam ^ 2) / (2 * a) +
-        ∫ s in (0 : ℝ)..1, lam ^ 2 / (2 * a * (a * s ^ 2 + lam ^ 2 * (1 - s))) := by
+      Real.log (a / lam ^ 2) / (2 * a) + radialRemainder a lam := by
   let D : ℝ → ℝ := fun s => a * s ^ 2 + lam ^ 2 * (1 - s)
   have hD (s : ℝ) (hs : s ∈ uIcc (0 : ℝ) 1) : 0 < D s :=
     radialDenominator_pos ha hlam (by simpa only [uIcc_of_le zero_le_one] using hs)
@@ -109,7 +114,7 @@ private lemma radialIntegral_eq {a lam : ℝ} (ha : 0 < a) (hlam : lam ≠ 0) :
       convert (((hasDerivAt_id s).pow 2).const_mul a).add
         (((hasDerivAt_const s (1 : ℝ)).sub (hasDerivAt_id s)).const_mul (lam ^ 2)) using 1
       · rfl
-      · simp
+      · simp only [id, mul_one]
         ring
     convert (hd.log (hD s hs).ne').div_const (2 * a) using 1
     rw [div_div, mul_comm (D s)]
@@ -117,28 +122,30 @@ private lemma radialIntegral_eq {a lam : ℝ} (ha : 0 < a) (hlam : lam ≠ 0) :
       volume 0 1 :=
     (ContinuousOn.div (by fun_prop) (by fun_prop) fun s hs =>
       mul_ne_zero (by positivity) (hD s hs).ne').intervalIntegrable
-  have hR : IntervalIntegrable (fun s => lam ^ 2 / (2 * a * D s)) volume 0 1 :=
-    (ContinuousOn.div continuousOn_const (by fun_prop) fun s hs =>
+  have hR : IntervalIntegrable (radialRemainderIntegrand a lam) volume 0 1 := by
+    unfold radialRemainderIntegrand
+    exact (ContinuousOn.div continuousOn_const (by fun_prop) fun s hs =>
       mul_ne_zero (by positivity) (hD s hs).ne').intervalIntegrable
   calc
     _ = ∫ s in (0 : ℝ)..1,
-        ((2 * a * s - lam ^ 2) / (2 * a * D s) + lam ^ 2 / (2 * a * D s)) := by
+        ((2 * a * s - lam ^ 2) / (2 * a * D s) + radialRemainderIntegrand a lam s) := by
       apply integral_congr
       intro s hs
-      dsimp only [D]
+      dsimp only [D, radialRemainderIntegrand]
       field_simp [ha.ne', (hD s hs).ne']
       ring
     _ = _ := by
-      rw [intervalIntegral.integral_add hJ hR, integral_eq_sub_of_hasDerivAt hDeriv hJ]
+      rw [intervalIntegral.integral_add hJ hR, integral_eq_sub_of_hasDerivAt hDeriv hJ,
+        radialRemainder]
       have hD₁ : D 1 = a := by simp [D]
       have hD₀ : D 0 = lam ^ 2 := by simp [D]
       rw [hD₁, hD₀, Real.log_div ha.ne' (pow_ne_zero _ hlam)]
       ring
 
-private lemma radialRemainder_nonneg_le {a lam s : ℝ} (ha : 0 < a)
+private lemma radialRemainderIntegrand_nonneg_le {a lam s : ℝ} (ha : 0 < a)
     (hlam : lam ≠ 0) (hsmall : lam ^ 2 ≤ a) (hs : s ∈ Ioc 0 1) :
-    0 ≤ lam ^ 2 / (2 * a * (a * s ^ 2 + lam ^ 2 * (1 - s))) ∧
-      lam ^ 2 / (2 * a * (a * s ^ 2 + lam ^ 2 * (1 - s))) ≤ 2 / a := by
+    0 ≤ radialRemainderIntegrand a lam s ∧ radialRemainderIntegrand a lam s ≤ 2 / a := by
+  unfold radialRemainderIntegrand
   have hd := radialDenominator_pos ha hlam (Ioc_subset_Icc_self hs)
   refine ⟨by positivity, (div_le_div_iff₀ (by positivity) ha).2 ?_⟩
   suffices lam ^ 2 ≤ 4 * (a * s ^ 2 + lam ^ 2 * (1 - s)) by
@@ -149,30 +156,34 @@ private lemma radialRemainder_nonneg_le {a lam s : ℝ} (ha : 0 < a)
     nlinarith [mul_nonneg (sq_nonneg lam) (sub_nonneg.mpr hs.2),
       mul_le_mul_of_nonneg_left hs' ha.le]
 
+private lemma eventually_sq_le {c : ℝ} (hc : 0 < c) : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ c :=
+  (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const (by simpa using hc)
+
 private lemma tendsto_radialRemainder {a : ℝ} (ha : 0 < a) :
-    Tendsto (fun lam : ℝ => ∫ s in (0 : ℝ)..1,
-      lam ^ 2 / (2 * a * (a * s ^ 2 + lam ^ 2 * (1 - s)))) (𝓝[>] 0) (𝓝 0) := by
+    Tendsto (radialRemainder a) (𝓝[>] 0) (𝓝 0) := by
+  unfold radialRemainder
   simp only [intervalIntegral.integral_of_le zero_le_one]
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ a := by
-    exact (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const (by simpa using ha)
+  have hsmall := eventually_sq_le ha
   have h := tendsto_integral_filter_of_dominated_convergence
     (μ := volume.restrict (Ioc (0 : ℝ) 1)) (l := 𝓝[>] (0 : ℝ))
-    (F := fun lam s => lam ^ 2 / (2 * a * (a * s ^ 2 + lam ^ 2 * (1 - s))))
+    (F := fun lam => radialRemainderIntegrand a lam)
     (f := fun _ => (0 : ℝ)) (fun _ => 2 / a)
-    (Eventually.of_forall fun _ => (Measurable.div (by fun_prop)
-      (by fun_prop)).aestronglyMeasurable) ?_ (integrable_const _) ?_
+    (Eventually.of_forall fun _ => by
+      unfold radialRemainderIntegrand
+      exact (Measurable.div (by fun_prop) (by fun_prop)).aestronglyMeasurable)
+    ?_ (integrable_const _) ?_
   · simpa only [integral_zero] using h
   · filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-    obtain ⟨h₁, h₂⟩ := radialRemainder_nonneg_le ha (ne_of_gt hlam) hl hs
+    obtain ⟨h₁, h₂⟩ := radialRemainderIntegrand_nonneg_le ha (ne_of_gt hlam) hl hs
     rwa [Real.norm_of_nonneg h₁]
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-    have hc : ContinuousAt (fun lam : ℝ =>
-        lam ^ 2 / (2 * a * (a * s ^ 2 + lam ^ 2 * (1 - s)))) 0 := by
+    have hc : ContinuousAt (fun lam => radialRemainderIntegrand a lam s) 0 := by
+      unfold radialRemainderIntegrand
       apply ContinuousAt.div (by fun_prop) (by fun_prop)
       simp [ha.ne', hs.1.ne']
     convert hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0)) using 1
-    simp
+    simp [radialRemainderIntegrand]
 
 /-- The finite part of the scalar triangle in the photon-mass scheme after subtracting the
 logarithm in the same mass units as `lam`. -/
@@ -189,14 +200,18 @@ lemma vertexTriangleFinitePart_def (m Q2 : ℝ) : vertexTriangleFinitePart m Q2 
   simp [vertexTriangleFinitePart_def]
 
 private def vertexRadialRemainder (m Q2 lam t : ℝ) : ℝ :=
-  let A := vertexParameterMassSq m Q2 t
-  ∫ s in (0 : ℝ)..1, lam ^ 2 / (2 * A * (A * s ^ 2 + lam ^ 2 * (1 - s)))
+  radialRemainder (vertexParameterMassSq m Q2 t) lam
+
+private lemma vertexRadialRemainder_def (m Q2 lam t : ℝ) :
+    vertexRadialRemainder m Q2 lam t = radialRemainder (vertexParameterMassSq m Q2 t) lam :=
+  rfl
 
 private lemma stronglyMeasurable_vertexRadialRemainder (m Q2 lam : ℝ) :
     StronglyMeasurable (vertexRadialRemainder m Q2 lam) := by
-  unfold vertexRadialRemainder
+  unfold vertexRadialRemainder radialRemainder
   simp only [intervalIntegral.integral_of_le zero_le_one]
   apply StronglyMeasurable.integral_prod_right
+  unfold radialRemainderIntegrand
   exact (Measurable.div (by fun_prop) (by fun_prop)).stronglyMeasurable
 
 -- The residual radial integral has a uniform bound because A(t) ≥ m².
@@ -208,12 +223,13 @@ private lemma norm_vertexRadialRemainder_le {m Q2 lam t : ℝ} (hm : m ≠ 0) (h
   have hle := sq_le_vertexParameterMassSq (m := m) hQ ht'
   calc
     _ ≤ 2 / A := by
-      simpa only [vertexRadialRemainder, sub_zero, abs_one, mul_one] using
+      rw [vertexRadialRemainder_def, radialRemainder]
+      simpa only [sub_zero, abs_one, mul_one] using
         (norm_integral_le_of_norm_le_const (a := 0) (b := 1)
           (C := 2 / A)
-          (f := fun s => lam ^ 2 / (2 * A * (A * s ^ 2 + lam ^ 2 * (1 - s)))) fun s hs => by
+          (f := radialRemainderIntegrand A lam) fun s hs => by
           rw [uIoc_of_le zero_le_one] at hs
-          obtain ⟨h₁, h₂⟩ := radialRemainder_nonneg_le
+          obtain ⟨h₁, h₂⟩ := radialRemainderIntegrand_nonneg_le
             (vertexParameterMassSq_pos hm hQ ht') hlam (hsmall.trans hle) hs
           rwa [Real.norm_of_nonneg h₁])
     _ ≤ _ := div_le_div_of_nonneg_left (by norm_num) (sq_pos_of_ne_zero hm) hle
@@ -230,9 +246,7 @@ private lemma intervalIntegrable_vertexRadialRemainder {m Q2 lam : ℝ} (hm : m 
 private lemma tendsto_integral_vertexRadialRemainder {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
     Tendsto (fun lam => ∫ t in (0 : ℝ)..1, vertexRadialRemainder m Q2 lam t)
       (𝓝[>] 0) (𝓝 0) := by
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ m ^ 2 :=
-    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const
-      (by simpa using sq_pos_of_ne_zero hm)
+  have hsmall := eventually_sq_le (sq_pos_of_ne_zero hm)
   simp only [intervalIntegral.integral_of_le zero_le_one]
   have h := tendsto_integral_filter_of_dominated_convergence
     (μ := volume.restrict (Ioc (0 : ℝ) 1)) (l := 𝓝[>] (0 : ℝ))
@@ -245,7 +259,8 @@ private lemma tendsto_integral_vertexRadialRemainder {m Q2 : ℝ} (hm : m ≠ 0)
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
     exact norm_vertexRadialRemainder_le hm hQ (ne_of_gt hlam) hl ht
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-    exact tendsto_radialRemainder (vertexParameterMassSq_pos hm hQ (Ioc_subset_Icc_self ht))
+    simpa only [vertexRadialRemainder_def] using
+      tendsto_radialRemainder (vertexParameterMassSq_pos hm hQ (Ioc_subset_Icc_self ht))
 
 /-- At fixed nonzero lepton mass and spacelike transfer the scalar triangle has exactly a
 logarithmic infrared singularity, with a finite remainder given by a one-dimensional integral. -/
@@ -263,9 +278,7 @@ theorem tendsto_vertexTriangleIntegral_sub_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ :
   have hlim := (tendsto_integral_vertexRadialRemainder hm hQ).const_add
     (vertexTriangleFinitePart m Q2)
   rw [add_zero] at hlim
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ m ^ 2 :=
-    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const
-      (by simpa using sq_pos_of_ne_zero hm)
+  have hsmall := eventually_sq_le (sq_pos_of_ne_zero hm)
   refine hlim.congr' ?_
   filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
   have hRi := intervalIntegrable_vertexRadialRemainder hm hQ (ne_of_gt hlam) hl
@@ -281,8 +294,7 @@ theorem tendsto_vertexTriangleIntegral_sub_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ :
     have hA := vertexParameterMassSq_pos hm hQ ht'
     dsimp only [A]
     rw [radialIntegral_eq hA (ne_of_gt hlam), Real.log_div hA.ne' (pow_ne_zero _ (ne_of_gt hlam)),
-      Real.log_pow, Real.log_inv]
-    dsimp only [vertexRadialRemainder]
+      Real.log_pow, Real.log_inv, vertexRadialRemainder_def]
     ring
   rw [hEq, intervalIntegral.integral_add (hlog.add (hinv.const_mul _)) hRi,
     intervalIntegral.integral_add hlog (hinv.const_mul _), intervalIntegral.integral_const_mul]
@@ -350,6 +362,10 @@ def vertexRelativeSpeed (m Q2 : ℝ) : ℝ :=
 lemma vertexRelativeSpeed_def (m Q2 : ℝ) : vertexRelativeSpeed m Q2 =
     Real.sqrt (1 - (m ^ 2) ^ 2 / (m ^ 2 + Q2 / 2) ^ 2) := (rfl)
 
+lemma vertexRelativeSpeed_nonneg (m Q2 : ℝ) : 0 ≤ vertexRelativeSpeed m Q2 := by
+  rw [vertexRelativeSpeed_def]
+  exact Real.sqrt_nonneg _
+
 @[simp] lemma vertexRelativeSpeed_zero_transfer {m : ℝ} (hm : m ≠ 0) :
     vertexRelativeSpeed m 0 = 0 := by
   simp [vertexRelativeSpeed_def, hm]
@@ -357,9 +373,55 @@ lemma vertexRelativeSpeed_def (m Q2 : ℝ) : vertexRelativeSpeed m Q2 =
 /-- At nonzero mass and spacelike transfer the relative speed has magnitude strictly below one. -/
 lemma abs_vertexRelativeSpeed_lt_one {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
     |vertexRelativeSpeed m Q2| < 1 := by
-  rw [vertexRelativeSpeed_def, abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_lt' zero_lt_one,
-    one_pow]
+  rw [abs_of_nonneg (vertexRelativeSpeed_nonneg m Q2), vertexRelativeSpeed_def,
+    Real.sqrt_lt' zero_lt_one, one_pow]
   exact sub_lt_self _ (div_pos (by positivity) (by positivity))
+
+/-- The relative speed in terms of the half-rapidity parameter `ρ`, whose square is
+`Q2 / (4*m² + Q2)`. -/
+lemma vertexRelativeSpeed_eq_halfRapidity {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
+    let ρ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2))
+    vertexRelativeSpeed m Q2 = 2 * ρ / (1 + ρ ^ 2) := by
+  dsimp only
+  set ρ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2))
+  have hd : 0 < 4 * m ^ 2 + Q2 := by positivity
+  have hp : 0 < m ^ 2 + Q2 / 2 := by positivity
+  have hρsq : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) := Real.sq_sqrt (by positivity)
+  have hρ : 0 ≤ ρ := Real.sqrt_nonneg _
+  rw [vertexRelativeSpeed_def]
+  apply (Real.sqrt_eq_iff_eq_sq ?_ (by positivity)).mpr
+  · rw [div_pow, mul_pow, hρsq]
+    field_simp [hd.ne', hp.ne']
+    ring
+  · rw [sub_nonneg, div_le_one (sq_pos_of_pos hp)]
+    nlinarith [mul_nonneg (sq_nonneg m) hQ, sq_nonneg Q2]
+
+/-- At nonzero mass and strictly positive spacelike transfer the relative speed lies in
+`(0, 1)`. -/
+lemma vertexRelativeSpeed_mem_Ioo {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 < Q2) :
+    vertexRelativeSpeed m Q2 ∈ Ioo (0 : ℝ) 1 := by
+  refine ⟨?_, ?_⟩
+  · rw [vertexRelativeSpeed_eq_halfRapidity hm hQ.le]
+    exact div_pos (mul_pos two_pos (halfRapidity_sq_and_mem_Ioo hm hQ).2.1) (by positivity)
+  · simpa only [abs_of_nonneg (vertexRelativeSpeed_nonneg m Q2)] using
+      abs_vertexRelativeSpeed_lt_one hm hQ.le
+
+/-- The speed ratio appearing in the angular logarithm is the square of the corresponding
+half-rapidity ratio. -/
+lemma one_add_div_one_sub_vertexRelativeSpeed {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
+    let ρ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2))
+    (1 + vertexRelativeSpeed m Q2) / (1 - vertexRelativeSpeed m Q2) =
+      ((1 + ρ) / (1 - ρ)) ^ 2 := by
+  dsimp only
+  rw [vertexRelativeSpeed_eq_halfRapidity hm hQ]
+  set ρ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2))
+  have hplus : 1 + 2 * ρ / (1 + ρ ^ 2) = (1 + ρ) ^ 2 / (1 + ρ ^ 2) := by
+    field_simp
+    ring
+  have hminus : 1 - 2 * ρ / (1 + ρ ^ 2) = (1 - ρ) ^ 2 / (1 + ρ ^ 2) := by
+    field_simp
+    ring
+  rw [hplus, hminus, div_div_div_cancel_right₀ (by positivity), div_pow]
 
 /-- For equal-mass on-shell momenta the invariant relative speed depends only on the mass
 and squared momentum transfer. -/
@@ -381,37 +443,14 @@ theorem mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineAngularAverage {m
   rcases hQ.eq_or_lt with h | h
   · subst Q2
     simp [hm, vertexTriangleLogCoefficient_zero_transfer]
-  set ρ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2)) with hρdef
+  have hβ := vertexRelativeSpeed_mem_Ioo hm h
+  rw [chargedLineAngularAverage_one (abs_vertexRelativeSpeed_lt_one hm h.le) hβ.1.ne',
+    one_add_div_one_sub_vertexRelativeSpeed hm h.le, Real.log_pow,
+    vertexTriangleLogCoefficient_eq_log hm h, vertexRelativeSpeed_eq_halfRapidity hm h.le]
+  set ρ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2))
   have hd : 0 < 4 * m ^ 2 + Q2 := by positivity
-  have hp : 0 < m ^ 2 + Q2 / 2 := by positivity
   obtain ⟨hρsq, hρ, _⟩ : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) ∧ ρ ∈ Ioo (0 : ℝ) 1 :=
     halfRapidity_sq_and_mem_Ioo hm h
-  let β := 2 * ρ / (1 + ρ ^ 2)
-  have hβ : 0 < β := by dsimp [β]; positivity
-  have hβeq : vertexRelativeSpeed m Q2 = β := by
-    rw [vertexRelativeSpeed_def]
-    apply (Real.sqrt_eq_iff_eq_sq ?_ hβ.le).mpr
-    · dsimp only [β]
-      rw [div_pow, mul_pow, hρsq]
-      field_simp [hd.ne', hp.ne']
-      ring
-    · rw [sub_nonneg, div_le_one (sq_pos_of_pos hp)]
-      nlinarith [mul_nonneg (sq_nonneg m) h.le, sq_nonneg Q2]
-  have hratio : (1 + β) / (1 - β) = ((1 + ρ) / (1 - ρ)) ^ 2 := by
-    have hplus : 1 + β = (1 + ρ) ^ 2 / (1 + ρ ^ 2) := by
-      dsimp only [β]
-      field_simp
-      ring
-    have hminus : 1 - β = (1 - ρ) ^ 2 / (1 + ρ ^ 2) := by
-      dsimp only [β]
-      field_simp
-      ring
-    rw [hplus, hminus, div_div_div_cancel_right₀ (by positivity), div_pow]
-  have habs : |β| < 1 := hβeq ▸ abs_vertexRelativeSpeed_lt_one hm h.le
-  rw [hβeq, chargedLineAngularAverage_one habs hβ.ne',
-    hratio, Real.log_pow, vertexTriangleLogCoefficient_eq_log hm h]
-  rw [← hρdef]
-  dsimp only [β]
   have hsum : (1 + ρ ^ 2) * (4 * m ^ 2 + Q2) = 2 * (2 * m ^ 2 + Q2) := by
     rw [hρsq]
     field_simp [hd.ne']
