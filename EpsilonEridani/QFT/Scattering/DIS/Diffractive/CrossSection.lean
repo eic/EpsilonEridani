@@ -20,7 +20,10 @@ functions `F₁^{D(4)}`, `F₂^{D(4)}`, `F_L^{D(4)}` (`F1D4`, `F2D4`, `FLD4`) ar
 rank-one and longitudinal projections. Contracting with the leptonic tensor gives the inclusive
 form `Inclusive.dSigmaDxDQ2` with these structure functions, the cross section differential in
 `x`, `Q²`, `ξ`, `t`; the cross section differential in `β`, `Q²`, `ξ`, `t` carries in addition
-the Jacobian `∂x/∂β = ξ` of `x = ξ β` at fixed `ξ` (`Kinematics.integral_image_betaCoord`).
+the absolute Jacobian `|∂x/∂β| = |ξ|` of `x = ξ β` at fixed `ξ`
+(`Kinematics.integral_image_betaCoord`), which is `ξ` itself in the physical region, where
+`0 < ξ` (`Kinematics.xi_pos_of_mem_physicalRegion`). The prefactor identities below are
+accordingly stated under the hypothesis `0 < ξ`.
 
 ## Main definitions
 
@@ -112,20 +115,23 @@ and for any other density the value is not that cross section. The structure fun
 the diffractive hadronic tensor `hadronicTensorD4 w mY MYmax` of the target-side configurations
 with `M_Y ≤ M_Y^max` (`F1D4`, `F2D4`, taken along the spectator `e`); when almost every
 configuration has `M ≤ M_Y`, the target-elastic cross section is the instance `MYmax = M`. It is
-`ξ` times the inclusive cross section `Inclusive.dSigmaDxDQ2` at `x`, `Q²`, `y` of `K`, which is
-`d⁴σ/dx dQ² dξ dt`; the factor `ξ` is the Jacobian `∂x/∂β` (`Kinematics.integral_image_betaCoord`).
-The flux factor `Kf` and the target mass `M` are those of `Inclusive.dSigmaDxDQ2`. The parity-odd
+`|ξ|` times the inclusive cross section `Inclusive.dSigmaDxDQ2` at `x`, `Q²`, `y` of `K`, which
+is `d⁴σ/dx dQ² dξ dt`; the factor `|ξ|` is the absolute Jacobian `|∂x/∂β|` of `x = ξ β` at fixed
+`ξ`, the factor a density picks up under this change of variables for any `ξ ≠ 0`
+(`Kinematics.integral_image_betaCoord`). In the physical region `0 < ξ`
+(`Kinematics.xi_pos_of_mem_physicalRegion`), so there the factor is `ξ` itself. The flux factor
+`Kf` and the target mass `M` are those of `Inclusive.dSigmaDxDQ2`. The parity-odd
 term is set to zero; this is the physical cross section when the restricted tensor is symmetric,
 as it is under the hypotheses of `assumptions_hadronicTensorD4`. -/
 def dSigmaD4 (Kf M : ℝ) (g : Bilin V) (K : DisKinematics V) (e : V)
     (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (MYmax : ℝ) : ℝ :=
-  xi g K * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g) (F1D4 g e w mY MYmax)
+  |xi g K| * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g) (F1D4 g e w mY MYmax)
     (F2D4 g K e w mY MYmax) 0
 
 lemma dSigmaD4_def (Kf M : ℝ) (g : Bilin V) (K : DisKinematics V) (e : V)
     (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (MYmax : ℝ) :
     dSigmaD4 Kf M g K e w mY MYmax =
-      xi g K * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g) (F1D4 g e w mY MYmax)
+      |xi g K| * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g) (F1D4 g e w mY MYmax)
         (F2D4 g K e w mY MYmax) 0 := (rfl)
 
 variable {g : Bilin V} {K : DisKinematics V} {e : V} {w : HadronicTensorDensity V ν}
@@ -138,37 +144,42 @@ theorem dSigmaD4_eq_add (Kf M : ℝ) {mY : Ω → ℝ} (hmY : AEMeasurable mY ν
     (hab : a ≤ b) :
     dSigmaD4 Kf M g K e w mY b =
       dSigmaD4 Kf M g K e w mY a +
-        xi g K * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g)
+        |xi g K| * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g)
           (projectedF1 g e (w.tensorOn (mY ⁻¹' Ioc a b)))
           (projectedF2 g K e (w.tensorOn (mY ⁻¹' Ioc a b))) 0 := by
   rw [dSigmaD4_def, dSigmaD4_def, F1D4_eq_add w hmY hab, F2D4_eq_add w hmY hab, ← mul_add,
     ← Inclusive.dSigmaDxDQ2_add, add_zero]
 
 /-- **The four-fold cross section in terms of the inclusive reduced cross section**, exactly in
-the target mass: `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r` with `σ_r` the inclusive reduced
-cross section of `F₁^{D(4)}`, `F₂^{D(4)}` at `x = ξ β`. -/
-theorem dSigmaD4_eq_mul_reducedCrossSection (Kf M : ℝ) (hpq : g K.p K.q ≠ 0) (mY : Ω → ℝ)
+the target mass: for `0 < ξ`, `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r` with `σ_r` the inclusive
+reduced cross section of `F₁^{D(4)}`, `F₂^{D(4)}` at `x = ξ β`. The hypothesis `0 < ξ`, which
+holds in the physical region (`Kinematics.xi_pos_of_mem_physicalRegion`), is what identifies the
+absolute Jacobian `|ξ|` of `dSigmaD4` with `ξ` itself. -/
+theorem dSigmaD4_eq_mul_reducedCrossSection (Kf M : ℝ) (hxi : 0 < xi g K) (mY : Ω → ℝ)
     (MYmax : ℝ) :
     dSigmaD4 Kf M g K e w mY MYmax =
       Kf / (beta g K * K.Q2 g) * Yplus (K.yInel g) *
         reducedCrossSection M 0 (K.xBj g) (K.Q2 g) (K.yInel g) (F1D4 g e w mY MYmax)
           (F2D4 g K e w mY MYmax) 0 := by
-  by_cases hΔq : g (Kinematics.deltaLost K) K.q = 0
-  · simp [dSigmaD4_def, xi_def, beta_def, hΔq]
-  have hxi : xi g K ≠ 0 := by rw [xi_def]; exact div_ne_zero hΔq hpq
+  have hne : g (Kinematics.deltaLost K) K.q / g K.p K.q ≠ 0 := by
+    rw [← xi_def]
+    exact hxi.ne'
+  have hΔq : g (Kinematics.deltaLost K) K.q ≠ 0 := (div_ne_zero_iff.mp hne).1
   have hpre : xi g K * (Kf / (K.xBj g * K.Q2 g)) = Kf / (beta g K * K.Q2 g) := by
-    rw [xBj_eq_xi_mul_beta g K hΔq, mul_assoc, ← mul_div_assoc, mul_div_mul_left Kf _ hxi]
-  rw [dSigmaD4_def, Inclusive.dSigmaDxDQ2_eq_mul_reducedCrossSection, ← hpre]
+    rw [xBj_eq_xi_mul_beta g K hΔq, mul_assoc, ← mul_div_assoc,
+      mul_div_mul_left Kf _ hxi.ne']
+  rw [dSigmaD4_def, Inclusive.dSigmaDxDQ2_eq_mul_reducedCrossSection, abs_of_pos hxi, ← hpre]
   ring
 
 /-- **The four-fold cross section in terms of `σ_r^{D(4)}`**, exactly in the target mass. If
 almost every target-side configuration contributes a covariant, conserved, symmetric tensor,
 then `d⁴σ/dβ dQ² dξ dt` is `(Kf / (β Q²)) Y₊` times the reduced cross section
 `σ_r^{D(4)} = F₂^{D(4)} - (y² / Y₊) F_L^{D(4)}` of the structure functions derived from the
-restricted tensor, plus the target-mass term `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`. -/
+restricted tensor, plus the target-mass term `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`. As in
+`dSigmaD4_eq_mul_reducedCrossSection`, the kinematic hypothesis is `0 < ξ`. -/
 theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ}
     (hw : ∀ᵐ ω ∂ν, Assumptions g K (w.tensor ω)) (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
-    (hpq : g K.p K.q ≠ 0) (hM : g K.p K.p = M ^ 2)
+    (hxi : 0 < xi g K) (hM : g K.p K.p = M ^ 2)
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
     (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) (mY : Ω → ℝ)
     (MYmax : ℝ) :
@@ -177,37 +188,42 @@ theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ}
         (reducedCrossSectionD4 (K.yInel g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) +
           2 * M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / (K.Q2 g * Yplus (K.yInel g)) *
             F2D4 g K e w mY MYmax) := by
-  rw [dSigmaD4_eq_mul_reducedCrossSection Kf M hpq, Inclusive.reducedCrossSection_eq_FL,
+  have hpq : g K.p K.q ≠ 0 := by
+    have hne : g (Kinematics.deltaLost K) K.q / g K.p K.q ≠ 0 := by
+      rw [← xi_def]
+      exact hxi.ne'
+    exact (div_ne_zero_iff.mp hne).2
+  rw [dSigmaD4_eq_mul_reducedCrossSection Kf M hxi, Inclusive.reducedCrossSection_eq_FL,
     FLD4_eq_FLExact hw hSymm hqq hpq hM hTT hS hqe hTe he, Tensors.Longitudinal.FLExact_eq_FL_add,
     reducedCrossSectionD4_def]
   ring
 
-/-- **The four-fold cross section of a massless target in terms of `σ_r^{D(4)}`**:
+/-- **The four-fold cross section of a massless target in terms of `σ_r^{D(4)}`**: for `0 < ξ`,
 `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r^{D(4)}`, with `F₂^{D(4)}` and `F_L^{D(4)}` derived from
 the restricted tensor. -/
 theorem dSigmaD4_eq_mul_reducedCrossSectionD4 (Kf : ℝ)
     (hw : ∀ᵐ ω ∂ν, Assumptions g K (w.tensor ω)) (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
-    (hpq : g K.p K.q ≠ 0) (hM : g K.p K.p = 0)
+    (hxi : 0 < xi g K) (hM : g K.p K.p = 0)
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
     (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) (mY : Ω → ℝ)
     (MYmax : ℝ) :
     dSigmaD4 Kf 0 g K e w mY MYmax =
       Kf / (beta g K * K.Q2 g) * Yplus (K.yInel g) *
         reducedCrossSectionD4 (K.yInel g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) := by
-  rw [dSigmaD4_eq_mul_reducedCrossSectionD4_add Kf hw hSymm hqq hpq (by rw [hM]; ring) hTT hS
+  rw [dSigmaD4_eq_mul_reducedCrossSectionD4_add Kf hw hSymm hqq hxi (by rw [hM]; ring) hTT hS
     hqe hTe he]
   ring
 
-/-- **The two forms of the prefactor agree.** For photon exchange, `Kf = 2π α² / Q²`, the
-prefactor `(Kf / (β Q²)) Y₊` of `dSigmaD4_eq_mul_reducedCrossSection` is
+/-- **The two forms of the prefactor agree.** For `0 < ξ` and photon exchange, `Kf = 2π α² / Q²`,
+the prefactor `(Kf / (β Q²)) Y₊` of `dSigmaD4_eq_mul_reducedCrossSection` is
 `(4π α² / (β Q⁴)) (1 - y + y²/2)`. -/
-theorem dSigmaD4_eq_mul_yFactor_mul_reducedCrossSection (α M : ℝ) (hpq : g K.p K.q ≠ 0)
+theorem dSigmaD4_eq_mul_yFactor_mul_reducedCrossSection (α M : ℝ) (hxi : 0 < xi g K)
     (mY : Ω → ℝ) (MYmax : ℝ) :
     dSigmaD4 (2 * Real.pi * α ^ 2 / K.Q2 g) M g K e w mY MYmax =
       4 * Real.pi * α ^ 2 / (beta g K * K.Q2 g ^ 2) * yFactor (K.yInel g) *
         reducedCrossSection M 0 (K.xBj g) (K.Q2 g) (K.yInel g) (F1D4 g e w mY MYmax)
           (F2D4 g K e w mY MYmax) 0 := by
-  rw [dSigmaD4_eq_mul_reducedCrossSection _ M hpq, Inclusive.Yplus_eq_two_mul_yFactor]
+  rw [dSigmaD4_eq_mul_reducedCrossSection _ M hxi, Inclusive.Yplus_eq_two_mul_yFactor]
   by_cases hQ2 : K.Q2 g = 0
   · simp [hQ2]
   by_cases hβ : beta g K = 0
