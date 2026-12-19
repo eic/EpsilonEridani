@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.RingTheory.Polynomial.Basic
+public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 public import TauCeti.Probability.Moments.VanishingMoments
 
 /-!
@@ -56,6 +57,10 @@ them.
   determinacy from finitely many moments.**
 - `not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero`: a nonzero polynomial is not almost
   everywhere zero for Lebesgue measure on a nondegenerate interval.
+- `integrable_pow_restrict_Ioc`, `polynomialEvalLp_restrict_Ioc_injective` and
+  `linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow`: consequently TauCeti's
+  `TauCeti.polynomialEvalLp` embeds the real polynomials into `L²((a, b])`, and the monomials are
+  linearly independent there.
 
 ## References
 
@@ -256,5 +261,37 @@ theorem exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_ze
   rw [SetLike.mem_coe, Polynomial.mem_degreeLT,
     ← Polynomial.natDegree_lt_iff_degree_lt hp] at hdeg
   omega
+
+/-- The monomials are integrable for Lebesgue measure on `(a, b]`: the moment hypothesis of
+`TauCeti.polynomialEvalLp`. -/
+theorem integrable_pow_restrict_Ioc (a b : ℝ) (k : ℕ) :
+    Integrable (fun x : ℝ => x ^ k) (volume.restrict (Ioc a b)) :=
+  (continuous_pow k).integrableOn_Ioc
+
+/-- A polynomial is determined by its class in `L²((a, b])` for a nondegenerate interval: a
+nonzero polynomial has finitely many roots, so it does not vanish almost everywhere there. -/
+theorem polynomialEvalLp_restrict_Ioc_injective (hab : a < b) :
+    Function.Injective
+      (TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc a b)) := by
+  refine (injective_iff_map_eq_zero _).mpr fun p hp => ?_
+  by_contra hne
+  refine not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero hab hne ?_
+  rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc]
+  have hcoe := TauCeti.coeFn_polynomialEvalLp ℝ (integrable_pow_restrict_Ioc a b) p
+  rw [hp] at hcoe
+  filter_upwards [hcoe, Lp.coeFn_zero ℝ 2 (volume.restrict (Ioc a b))] with x hx h0
+  rw [h0] at hx
+  simpa using hx.symm
+
+/-- The monomials `xⁿ` are linearly independent in `L²((a, b])` for a nondegenerate interval. -/
+theorem linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow (hab : a < b) :
+    LinearIndependent ℝ fun n : ℕ =>
+      TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc a b)
+        (Polynomial.X ^ n) := by
+  have h := (Polynomial.basisMonomials ℝ).linearIndependent.map'
+    (TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc a b))
+    (LinearMap.ker_eq_bot.mpr (polynomialEvalLp_restrict_Ioc_injective hab))
+  simpa [Function.comp_def, Polynomial.coe_basisMonomials,
+    Polynomial.monomial_one_right_eq_X_pow] using h
 
 end EpsilonEridani
