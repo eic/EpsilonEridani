@@ -30,9 +30,10 @@ For `σ_T ≠ 0`, the virtual-photon asymmetries `A₁ = σ_TT'/σ_T` (`PhotonFr
 `A₂ = σ_LT'/σ_T` (`PhotonFrame.A2`) are defined. For the decomposed tensor with `F₁ ≠ 0`,
 they obey `A₁ = (g₁ − γ² g₂)/F₁`
 (`PhotonFrame.A1_eq`) and `A₂ = γ (g₁ + g₂)/F₁` (`PhotonFrame.A2_eq`).
-For `F₁ ≠ 0`, `PhotonFrame.g1_eq_and_g2_eq_of_asymmetries` recovers the spin structure
-functions from the measured asymmetries as `g₁ = F₁ (A₁ + γ A₂)/(1 + γ²)` and
-`g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)`.
+For `F₁ ≠ 0` and `γ ≠ 0`, `g1_eq_and_g2_eq_of_asymmetry_relations` inverts these relations
+to recover the spin structure functions as `g₁ = F₁ (A₁ + γ A₂)/(1 + γ²)` and
+`g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)`. In the photon frame, `γ` is positive, so
+`PhotonFrame.g1_eq_and_g2_eq_of_asymmetries` performs this inversion for `F₁ ≠ 0`.
 
 References: M. Anselmino, A. Efremov and E. Leader, Phys. Rept. 261 (1995) 1, §§2–3;
 B. Lampe and E. Reya, Phys. Rept. 332 (2000) 1, §§2–3.
@@ -47,6 +48,17 @@ namespace EpsilonEridani.QFT.Scattering.DIS.Polarized
 open Kinematics Tensors.Hadronic
 open LinearMap (applyₗ)
 open Module (Basis)
+
+/-- Inversion of the two virtual-photon asymmetry relations for nonzero `F₁` and `γ`,
+independent of the choice of photon frame. -/
+theorem g1_eq_and_g2_eq_of_asymmetry_relations {F1 γ g₁ g₂ a₁ a₂ : ℝ}
+    (hF : F1 ≠ 0) (hγ : γ ≠ 0) (h₁ : a₁ = (g₁ - γ ^ 2 * g₂) / F1)
+    (h₂ : a₂ = γ * (g₁ + g₂) / F1) :
+    g₁ = F1 * (a₁ + γ * a₂) / (1 + γ ^ 2) ∧
+      g₂ = F1 * (a₂ / γ - a₁) / (1 + γ ^ 2) := by
+  rw [h₁, h₂]
+  have hden : 1 + γ ^ 2 ≠ 0 := by positivity
+  constructor <;> field_simp [hF, hγ, hden] <;> ring
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
@@ -388,9 +400,7 @@ theorem g1_eq_and_g2_eq_of_asymmetries {W : Bilin V} {F1 F2c : ℝ}
       g₂ = F1 * (a₂ / K.gamma g - a₁) / (1 + K.gammaSq g) := by
   dsimp only
   rw [B.A1_eq hW hF, B.A2_eq hW hF, ← B.gamma_sq]
-  have hγ : K.gamma g ≠ 0 := B.gamma_pos.ne'
-  have hden : 1 + K.gamma g ^ 2 ≠ 0 := by positivity
-  constructor <;> field_simp [hF, hγ, hden] <;> ring
+  exact g1_eq_and_g2_eq_of_asymmetry_relations hF B.gamma_pos.ne' rfl rfl
 
 end PhotonFrame
 
