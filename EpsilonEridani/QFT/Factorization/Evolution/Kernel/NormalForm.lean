@@ -322,70 +322,74 @@ section Uniqueness
 open TopologicalSpace
 open scoped Distributions
 
+/-- Away from `z = 1` a kernel is the function `r(z) + p / (1 - z)`, which is locally integrable on
+`(0, 1)` when `r` is locally integrable on `(0, 1]`. -/
+private theorem locallyIntegrableOn_regular_add_plusCoeff_mul {R : KernelForm}
+    (hR : LocallyIntegrableOn R.regular (Ioc 0 1)) :
+    LocallyIntegrableOn (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) (Ioo (0 : ℝ) 1) := by
+  have hinv : ContinuousOn (fun z : ℝ => R.plusCoeff * (1 - z)⁻¹) (Ioo 0 1) :=
+    continuousOn_const.mul <| (continuousOn_const.sub continuousOn_id).inv₀ fun z hz =>
+      sub_ne_zero.2 hz.2.ne'
+  exact (hR.mono_set Ioo_subset_Ioc_self).add (hinv.locallyIntegrableOn measurableSet_Ioo)
+
+/-- **On test functions supported in `(0, 1)` a kernel is the function `r(z) + p / (1 - z)`.** If
+the regular part is locally integrable on `(0, 1]`, then the kernel pairs with a test function
+`φ` on `(0, 1)`, viewed as a test function on `(0, ∞)` by `TestFunction.monoCLM`, as the
+distribution `Distribution.ofFun` of `r(z) + p / (1 - z)` on `(0, 1)`: there `[1 / (1 - z)]₊` is
+the function `1 / (1 - z)` and `δ(1 - z)` vanishes. -/
+theorem pairing_monoCLM_eq_ofFun {R : KernelForm} (hR : LocallyIntegrableOn R.regular (Ioc 0 1))
+    (φ : 𝓓((⟨Ioo 0 1, isOpen_Ioo⟩ : Opens ℝ), ℝ)) :
+    R.pairing (TestFunction.monoCLM ℝ φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ)) =
+      Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
+      (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) volume ⊤ φ := by
+  -- `φ`, as a test function on `(0, ∞)`.
+  let ψ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ) := TestFunction.monoCLM ℝ φ
+  have hψ : ⇑ψ = φ := by
+    rw [TestFunction.monoCLM_apply,
+      ite_eq_left ⟨le_rfl, (Ioo_subset_Ioi_self : (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ) ≤
+        ⟨Ioi 0, isOpen_Ioi⟩)⟩]
+  have h1 : ψ 1 = 0 := by
+    rw [hψ]
+    exact φ.zero_on_compl (by simp)
+  have hreg : IntervalIntegrable (fun z => R.regular z * ψ z) volume 0 1 := by
+    simpa only [smul_eq_mul, mul_comm] using hR.intervalIntegrable_testFunction_smul ψ
+  have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * ψ z) volume 0 1 := by
+    simpa only [h1, sub_zero] using
+      intervalIntegrable_plusOneMinus_integrand_of_contDiffOn ψ.contDiff.contDiffOn (by simp)
+  calc R.pairing ψ
+      = ∫ z in (0 : ℝ)..1, (R.regular z + R.plusCoeff * (1 - z)⁻¹) * ψ z :=
+        pairing_eq_integral_of_apply_one_eq_zero R h1 hreg hpg
+    _ = ∫ z in Ioc (0 : ℝ) 1, (R.regular z + R.plusCoeff * (1 - z)⁻¹) * φ z := by
+        rw [hψ, intervalIntegral.integral_of_le zero_le_one]
+    -- `φ` vanishes off `(0, 1)`, so the integral over `(0, 1]` is the one over `ℝ`.
+    _ = ∫ z, φ z • (R.regular z + R.plusCoeff * (1 - z)⁻¹) ∂volume := by
+        refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz => ?_).trans ?_
+        · rw [φ.zero_on_compl fun hz' => hz (Ioo_subset_Ioc_self hz'), Pi.zero_apply, mul_zero]
+        · simp only [smul_eq_mul, mul_comm]
+    _ = Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
+          (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) volume ⊤ φ :=
+        (Distribution.ofFun_apply (locallyIntegrableOn_regular_add_plusCoeff_mul hR)).symm
+
 /-- If two kernels pair equally with every test function on `(0, ∞)`, then away from `z = 1` the
 difference of their regular parts is cancelled by the difference of their plus parts:
 `r_P - r_Q + (p_P - p_Q) / (1 - z) = 0` almost everywhere on `(0, 1)`. This is the du
 Bois-Reymond lemma (`Distribution.ofFun_injective`) applied to test functions supported in
-`(0, 1)`, on which `[1 / (1 - z)]₊` is the function `1 / (1 - z)` and `δ(1 - z)` vanishes. -/
+`(0, 1)`, on which the kernels are the functions `r + p / (1 - z)` (`pairing_monoCLM_eq_ofFun`). -/
 private theorem ae_regular_sub_add_plusCoeff_sub_mul_eq_zero {P Q : KernelForm}
     (hP : LocallyIntegrableOn P.regular (Ioc 0 1)) (hQ : LocallyIntegrableOn Q.regular (Ioc 0 1))
     (h : ∀ φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ), P.pairing φ = Q.pairing φ) :
     ∀ᵐ z, z ∈ Ioo (0 : ℝ) 1 →
       P.regular z - Q.regular z + (P.plusCoeff - Q.plusCoeff) * (1 - z)⁻¹ = 0 := by
-  -- On `(0, 1)` the kernel is the function `r(z) + p / (1 - z)`, so the two kernels are the
-  -- distributions `Distribution.ofFun` of these functions on `(0, 1)`.
-  have hinv : ∀ c : ℝ, ContinuousOn (fun z : ℝ => c * (1 - z)⁻¹) (Ioo 0 1) := fun c =>
-    continuousOn_const.mul <| (continuousOn_const.sub continuousOn_id).inv₀ fun z hz =>
-      sub_ne_zero.2 hz.2.ne'
-  have hf : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
-      LocallyIntegrableOn (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) (Ioo (0 : ℝ) 1) :=
-    fun R hR => (hR.mono_set Ioo_subset_Ioc_self).add
-      ((hinv R.plusCoeff).locallyIntegrableOn measurableSet_Ioo)
-  -- These distributions agree: both pairings act on a test function supported in `(0, 1)` as
-  -- the function `r + p / (1 - z)` integrated against it.
   have hdist : Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
       (fun z => P.regular z + P.plusCoeff * (1 - z)⁻¹) volume ⊤
       = Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
       (fun z => Q.regular z + Q.plusCoeff * (1 - z)⁻¹) volume ⊤ := by
     ext φ
-    -- `φ`, as a test function on `(0, ∞)`.
-    let ψ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ) := TestFunction.monoCLM ℝ φ
-    have hψ : ⇑ψ = φ := by
-      rw [TestFunction.monoCLM_apply,
-        ite_eq_left ⟨le_rfl, (Ioo_subset_Ioi_self : (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ) ≤
-          ⟨Ioi 0, isOpen_Ioi⟩)⟩]
-    have h1 : ψ 1 = 0 := by
-      rw [hψ]
-      exact φ.zero_on_compl (by simp)
-    have hreg : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
-        IntervalIntegrable (fun z => R.regular z * ψ z) volume 0 1 := fun R hR => by
-      simpa only [smul_eq_mul, mul_comm] using hR.intervalIntegrable_testFunction_smul ψ
-    have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * ψ z) volume 0 1 := by
-      simpa only [h1, sub_zero] using
-        intervalIntegrable_plusOneMinus_integrand_of_contDiffOn ψ.contDiff.contDiffOn (by simp)
-    have hpair : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
-        R.pairing ψ =
-          Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
-            (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) volume ⊤ φ := by
-      intro R hR
-      calc R.pairing ψ
-          = ∫ z in (0 : ℝ)..1, (R.regular z + R.plusCoeff * (1 - z)⁻¹) * ψ z :=
-            pairing_eq_integral_of_apply_one_eq_zero R h1 (hreg R hR) hpg
-        _ = ∫ z in Ioc (0 : ℝ) 1, (R.regular z + R.plusCoeff * (1 - z)⁻¹) * φ z := by
-            rw [hψ, intervalIntegral.integral_of_le zero_le_one]
-        -- `φ` vanishes off `(0, 1)`, so the integral over `(0, 1]` is the one over `ℝ`.
-        _ = ∫ z, φ z • (R.regular z + R.plusCoeff * (1 - z)⁻¹) ∂volume := by
-            refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz => ?_).trans ?_
-            · rw [φ.zero_on_compl fun hz' => hz (Ioo_subset_Ioc_self hz'), Pi.zero_apply,
-                mul_zero]
-            · simp only [smul_eq_mul, mul_comm]
-        _ = Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
-              (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) volume ⊤ φ :=
-            (Distribution.ofFun_apply (hf R hR)).symm
-    exact (hpair P hP).symm.trans ((h ψ).trans (hpair Q hQ))
-  -- The fundamental lemma of the calculus of variations equates them almost everywhere.
+    rw [← pairing_monoCLM_eq_ofFun hP, ← pairing_monoCLM_eq_ofFun hQ]
+    exact h _
   rw [← ae_restrict_iff' measurableSet_Ioo]
-  filter_upwards [Distribution.ofFun_injective (hf P hP) (hf Q hQ) hdist] with z hz
+  filter_upwards [Distribution.ofFun_injective (locallyIntegrableOn_regular_add_plusCoeff_mul hP)
+    (locallyIntegrableOn_regular_add_plusCoeff_mul hQ) hdist] with z hz
   linear_combination hz
 
 /-- **The plus coefficient of a normal form is unique.** Two kernels in normal form whose regular

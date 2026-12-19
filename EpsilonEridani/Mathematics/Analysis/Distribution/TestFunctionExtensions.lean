@@ -46,8 +46,10 @@ theorem LocallyIntegrableOn.intervalIntegrable_testFunction_smul [NormedSpace �
   by_cases hab : z ∈ Ioc a b
   · simp [indicator_of_mem hab]
   -- Off `(a, b]`, the point `z` of `Ι a b` lies at or below `a`, outside the support of `ψ`.
-  have hza : z ∉ Ioi a := fun h =>
-    hab ⟨h, (le_max_iff.1 hz.2).resolve_left (not_le.2 h)⟩
+  have hza : z ∉ Ioi a := fun h => by
+    rcases mem_uIoc.1 hz with hz | hz
+    · exact hab (mem_Ioc.2 hz)
+    · exact (mem_Ioi.1 h).not_ge hz.2
   simp [indicator_of_notMem hab, ψ.zero_on_compl hza]
 
 end MeasureTheory
