@@ -11,6 +11,7 @@ public import EpsilonEridani.QFT.Factorization.Convolution.PlusPrescription
 public import EpsilonEridani.QFT.QCD.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.BoundsExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 import EpsilonEridani.Mathematics.Topology.MetricSpace.HolderExtensions
 
 /-!
@@ -165,13 +166,15 @@ exchanges its two regions. -/
 theorem erblKernel_one_sub_one_sub_of_ne (h : u ≠ v) :
     erblKernel (1 - u) (1 - v) = erblKernel u v := by
   rcases h.lt_or_gt with h | h
-  · rw [erblKernel_of_ge (by linarith), erblKernel_of_lt h, sub_sub_cancel, sub_sub_cancel,
-      sub_sub_sub_cancel_left]
-  · rw [erblKernel_of_lt (by linarith), erblKernel_of_ge h.le, sub_sub_sub_cancel_left]
+  · rw [erblKernel_of_ge (by linarith), erblKernel_of_lt h]
+    ring
+  · rw [erblKernel_of_lt (by linarith), erblKernel_of_ge h.le]
+    ring
 
-/-- On the open unit square the kernel is invariant under the reflection
-`(u, v) ↦ (1 - u, 1 - v)`. -/
-theorem erblKernel_one_sub_one_sub (hu : u ∈ Ioo (0 : ℝ) 1) (hv : v ∈ Ioo (0 : ℝ) 1) :
+/-- For `u ∈ (0, 1)` and every `v` the kernel is invariant under the reflection
+`(u, v) ↦ (1 - u, 1 - v)`: off the diagonal by `erblKernel_one_sub_one_sub_of_ne`, and on it
+because `0 < u < 1` keeps both regions' prefactors finite. -/
+theorem erblKernel_one_sub_one_sub (hu : u ∈ Ioo (0 : ℝ) 1) :
     erblKernel (1 - u) (1 - v) = erblKernel u v := by
   rcases eq_or_ne u v with rfl | h
   · have hu0 : u ≠ 0 := hu.1.ne'
@@ -192,11 +195,11 @@ theorem erbl_comp_one_sub (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) :
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_singleton (μ := volume) u)] with v hv
     rw [Set.mem_singleton_iff] at hv
     rw [erblKernel_one_sub_one_sub_of_ne (Ne.symm hv), erblKernel_one_sub_one_sub_of_ne hv]
-  rw [integral_congr_ae (ae_restrict_of_ae h), integral_Icc_eq_integral_Ioc,
-    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-    ← intervalIntegral.integral_of_le zero_le_one,
-    intervalIntegral.integral_comp_sub_left (fun w =>
-      erblKernel (1 - u) w * φ w - erblKernel w (1 - u) * φ (1 - u)) 1, sub_self, sub_zero]
+  -- The reflection `v ↦ 1 - v` preserves Lebesgue measure on `[0, 1]`.
+  rw [integral_congr_ae (ae_restrict_of_ae h)]
+  exact measurePreserving_one_sub_volume_restrict_Icc.integral_comp
+    (MeasurableEquiv.subLeft (1 : ℝ)).measurableEmbedding
+    fun w => erblKernel (1 - u) w * φ w - erblKernel w (1 - u) * φ (1 - u)
 
 /-! ### Measurability -/
 
