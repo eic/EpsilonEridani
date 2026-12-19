@@ -74,13 +74,15 @@ PACKAGES = {
     "PhyslibAlpha": ("PhyslibAlpha", "Physlib"),
     "QuantumInfo": ("QuantumInfo", "Physlib"),
     "TauCeti": ("TauCeti", "TauCeti"),
+    "PhyslibFrontier": ("PhyslibFrontier", "PhyslibFrontier"),
     "Batteries": ("Batteries", "batteries"),
     "Aesop": ("Aesop", "aesop"),
     "Qq": ("Qq", "Qq"),
     "Plausible": ("Plausible", "plausible"),
     "ProofWidgets": ("ProofWidgets", "proofwidgets"),
 }
-PACKAGE_ORDER = ["Mathlib", "Physlib", "PhyslibAlpha", "QuantumInfo", "TauCeti"]
+PACKAGE_ORDER = [
+    "Mathlib", "Physlib", "PhyslibAlpha", "QuantumInfo", "PhyslibFrontier", "TauCeti"]
 
 IMPORT_RE = re.compile(
     r"^(?:(?:public|private)\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.'«»]+)\s*$")

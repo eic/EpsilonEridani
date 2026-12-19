@@ -17,6 +17,14 @@ name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
 rev = "main"
 
+# PhyslibFrontier, the experimental Physlib Frontier project, through its GitHub mirror of the
+# Gerrit repository. It pins Physlib to an exact commit in its own lakefile, but Lake takes the
+# root's Physlib pin, so it is built against the Physlib this manifest records.
+[[require]]
+name = "PhyslibFrontier"
+git = "https://github.com/physlib-community/PhyslibFrontier_mirror"
+rev = "main"
+
 # Mathlib's `rev` below always stays on "master"; lake-manifest.json carries the exact,
 # reproducible commit used by builds. Dependency automation must update only that manifest pin
 # and the matching toolchain, including for first-known-bad repair PRs.
