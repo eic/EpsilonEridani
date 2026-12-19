@@ -12,7 +12,8 @@ public import Physlib.SpaceAndTime.WaveVectorSpace.Fourier.Basic
 
 The ordinary-frequency Fourier transform on `ℝ` preserves the integral of the squared norm
 under the continuity and integrability hypotheses of Physlib's Plancherel identity. This
-specialization relates the time-domain and frequency-domain integrals of scalar signals.
+specialization relates the time-domain and frequency-domain integrals of Hilbert-space-valued
+signals.
 -/
 
 public section
@@ -22,9 +23,11 @@ open scoped FourierTransform Matrix
 
 namespace EpsilonEridani
 
-/-- Plancherel's identity for continuous complex-valued functions on `ℝ` whose values and
-Fourier transform are integrable and square-integrable, in the ordinary-frequency convention. -/
-theorem _root_.Real.integral_norm_sq_fourier_eq (f : ℝ → ℂ) (hcont : Continuous f)
+/-- Plancherel's identity for continuous functions on `ℝ` valued in a complex Hilbert space,
+when the function and its Fourier transform are integrable and square-integrable, in the
+ordinary-frequency convention. -/
+theorem _root_.Real.integral_norm_sq_fourier_eq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [CompleteSpace E] (f : ℝ → E) (hcont : Continuous f)
     (hf : Integrable f) (ht : Integrable (fun x ↦ ‖f x‖ ^ 2))
     (hF : Integrable (𝓕 f)) (hfreq : Integrable (fun x ↦ ‖𝓕 f x‖ ^ 2)) :
     (∫ x, ‖𝓕 f x‖ ^ 2) = ∫ x, ‖f x‖ ^ 2 := by
@@ -33,7 +36,7 @@ theorem _root_.Real.integral_norm_sq_fourier_eq (f : ℝ → ℂ) (hcont : Conti
   let e : WaveVectorSpace 1 ≃ₗᵢ[ℝ] ℝ :=
     (WaveVectorSpace.basis.repr.trans Space.basis.repr.symm).trans Space.oneEquiv
   let b : ℝˣ := Units.mk0 (-(2 * π)) (neg_ne_zero.mpr (mul_ne_zero two_ne_zero pi_ne_zero))
-  let g : Space 1 → ℂ := f ∘ Space.oneEquiv
+  let g : Space 1 → E := f ∘ Space.oneEquiv
   have hFourier : WaveVectorSpace.fourierIntegral 0 b g = (𝓕 f) ∘ e := by
     funext k
     rw [WaveVectorSpace.fourierIntegral_eq, Function.comp_apply,
