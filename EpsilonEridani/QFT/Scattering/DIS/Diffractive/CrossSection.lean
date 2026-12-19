@@ -37,6 +37,10 @@ accordingly stated under the hypothesis `0 < ξ`.
 
 * `dSigmaD4_eq_add`: when `mY` is almost everywhere measurable, raising the dissociation bound
   from `a` to `b` adds the cross section of the mass band `a < M_Y ≤ b`.
+* `reducedCrossSection_eq_reducedCrossSectionD4_sub`: the inclusive reduced cross section is
+  `σ_r^{D(4)}` with `F_L = F₂ - 2 x F₁`, minus its parity-odd and target-mass terms; at zero
+  target mass and without a parity-odd term it is `σ_r^{D(4)}`
+  (`reducedCrossSection_eq_reducedCrossSectionD4`).
 * `reducedCrossSectionD4_add`, `reducedCrossSectionD4_const_mul`: `σ_r^{D(4)}` is linear in
   `(F₂, F_L)`, so for an almost everywhere measurable `mY` it splits by mass band like the
   structure functions (`reducedCrossSectionD4_F2D4_FLD4_eq_add`).
@@ -85,7 +89,7 @@ namespace Diffractive
 
 open MeasureTheory Set
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
-open Inclusive (Yplus Yplus_pos Yplus_ne_zero dSigmaDxDQ2 reducedCrossSection)
+open Inclusive (Yminus Yplus Yplus_pos Yplus_ne_zero dSigmaDxDQ2 reducedCrossSection)
 open Tensors.Hadronic (Assumptions SpectatorAssumptions pTransverse projectedF1 projectedF2
   projectedFL)
 open Tensors.Longitudinal (FL)
@@ -104,12 +108,22 @@ def reducedCrossSectionD4 (y F2 FL : ℝ) : ℝ :=
 lemma reducedCrossSectionD4_def (y F2 FL : ℝ) :
     reducedCrossSectionD4 y F2 FL = F2 - y ^ 2 / Yplus y * FL := (rfl)
 
-/-- At zero target mass and without a parity-odd term, the inclusive reduced cross section is
-`σ_r^{D(4)}` with `F_L = F₂ - 2 x F₁`. -/
-theorem reducedCrossSection_eq_reducedCrossSectionD4 (s x Q2 y F1 F2 : ℝ) :
-    reducedCrossSection 0 s x Q2 y F1 F2 0 = reducedCrossSectionD4 y F2 (FL x F1 F2) := by
+/-- **The inclusive reduced cross section in terms of `σ_r^{D(4)}`**, exactly in the target mass
+`M`: it is `σ_r^{D(4)}` with `F_L = F₂ - 2 x F₁`, minus the parity-odd term
+`s (Y₋ / Y₊) x F₃` and the target-mass term `(2 M² x² y² / (Q² Y₊)) F₂`
+(`Inclusive.reducedCrossSection_eq_FL`). -/
+theorem reducedCrossSection_eq_reducedCrossSectionD4_sub (M s x Q2 y F1 F2 F3 : ℝ) :
+    reducedCrossSection M s x Q2 y F1 F2 F3 =
+      reducedCrossSectionD4 y F2 (FL x F1 F2) - s * (Yminus y / Yplus y) * (x * F3)
+        - 2 * M ^ 2 * x ^ 2 * y ^ 2 / (Q2 * Yplus y) * F2 := by
   rw [Inclusive.reducedCrossSection_eq_FL, reducedCrossSectionD4_def]
   ring
+
+/-- At zero target mass and without a parity-odd term, the inclusive reduced cross section is
+`σ_r^{D(4)}` with `F_L = F₂ - 2 x F₁` (`reducedCrossSection_eq_reducedCrossSectionD4_sub`). -/
+theorem reducedCrossSection_eq_reducedCrossSectionD4 (s x Q2 y F1 F2 : ℝ) :
+    reducedCrossSection 0 s x Q2 y F1 F2 0 = reducedCrossSectionD4 y F2 (FL x F1 F2) := by
+  simp [reducedCrossSection_eq_reducedCrossSectionD4_sub]
 
 /-- `σ_r^{D(4)}` is additive in the structure functions. -/
 lemma reducedCrossSectionD4_add (y F2 FL F2' FL' : ℝ) :
@@ -235,9 +249,11 @@ theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ} {mY : Ω 
         (reducedCrossSectionD4 (K.yInel g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) +
           2 * M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / (K.Q2 g * Yplus (K.yInel g)) *
             F2D4 g K e w mY MYmax) := by
-  rw [dSigmaD4_eq_mul_reducedCrossSection Kf M hxi, Inclusive.reducedCrossSection_eq_FL,
+  rw [dSigmaD4_eq_mul_reducedCrossSection Kf M hxi,
+    reducedCrossSection_eq_reducedCrossSectionD4_sub,
     FLD4_eq_FLExact hW hSymm hqq (pq_ne_zero_of_xi_ne_zero g K hxi.ne') hM hTT hS hqe hTe he,
-    Tensors.Longitudinal.FLExact_eq_FL_add, reducedCrossSectionD4_def]
+    Tensors.Longitudinal.FLExact_eq_FL_add]
+  simp only [reducedCrossSectionD4_def]
   ring
 
 /-- **The four-fold cross section of a massless target in terms of `σ_r^{D(4)}`**: for `0 < ξ`
