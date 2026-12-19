@@ -129,7 +129,7 @@ first `N` moments vanish form a subspace of `L²((0, 1])` of codimension `N`, so
 the ambiguity by exactly one dimension. -/
 theorem finrank_quotient_blindSubspace_truncatedMoments (N : ℕ) :
     Module.finrank ℝ (DensityL2 ⧸ blindSubspace (truncatedMoments N)) = N :=
-  finrank_quotient_blindSubspace _ (predict_truncatedMoments_surjective N)
+  finrank_quotient_blindSubspace_of_surjective _ (predict_truncatedMoments_surjective N)
 
 /-- **Exact non-uniqueness of the truncated moment problem.** The square-integrable densities on
 `(0, 1]` whose first `N` moments vanish form a subspace that is not finite-dimensional, so the

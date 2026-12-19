@@ -31,7 +31,7 @@ proves the resulting identifiability failure, together with its positive counter
   densities indistinguishable from a given one form the affine subspace it spans with the blind
   subspace, and both are closed.
 - `finrank_quotient_blindSubspace_eq_finrank_range`, `finrank_quotient_blindSubspace_le`,
-  `finrank_quotient_blindSubspace`: the blind subspace has codimension the rank of the
+  `finrank_quotient_blindSubspace_of_surjective`: the blind subspace has codimension the rank of the
   prediction map, so at most the number of measurements, and exactly that number when the
   experiment can return every data vector.
 - `foldForward_eq_predict`: the bridge to the finite-dimensional layer of
@@ -195,6 +195,10 @@ def predictLin (X : Experiment E m) : E →ₗ[ℝ] (Fin m → ℝ) where
 lemma predictLin_apply (X : Experiment E m) (f : E) (a : Fin m) :
     predictLin X f a = X a f := rfl
 
+/-- As a function, the packaged prediction map is the prediction map. -/
+@[simp]
+lemma coe_predictLin (X : Experiment E m) : ⇑(predictLin X) = predict X := (rfl)
+
 /-- The blind subspace of an experiment: the densities on which every one of the `m`
 measurements returns zero. Two densities are indistinguishable by the experiment exactly
 when their difference lies here, so the blind subspace is the linear model of the
@@ -259,14 +263,11 @@ theorem mem_mk'_blindSubspace_iff (X : Experiment E m) {f g : E} :
 `Fin m → ℝ` exactly when its `m` measurements are linearly independent functionals. -/
 theorem predict_surjective_iff (X : Experiment E m) :
     Function.Surjective (predict X) ↔ LinearIndependent ℝ fun a => ⇑(X a) := by
-  have hcoe : ⇑(predictLin X) = predict X := by
-    funext f a
-    rw [predictLin_apply, predict_apply]
   have hflip : flip (fun a => ⇑(X a)) = ⇑(predictLin X) := by
     funext f a
     rw [predictLin_apply, Function.flip_def]
   rw [← span_flip_eq_top_iff_linearIndependent, hflip, ← LinearMap.coe_range, Submodule.span_eq,
-    LinearMap.range_eq_top, hcoe]
+    LinearMap.range_eq_top, coe_predictLin]
 
 /-- The blind subspace of an experiment is closed: it is the intersection of the kernels of
 finitely many continuous measurements. -/
@@ -295,10 +296,11 @@ theorem finrank_quotient_blindSubspace_le (X : Experiment E m) :
 
 /-- The blind subspace of an experiment whose predictions exhaust `Fin m → ℝ` has codimension
 exactly `m`: each of its measurements removes one dimension of ambiguity, and no fewer. -/
-theorem finrank_quotient_blindSubspace (X : Experiment E m)
+theorem finrank_quotient_blindSubspace_of_surjective (X : Experiment E m)
     (hX : Function.Surjective (predict X)) :
     Module.finrank ℝ (E ⧸ blindSubspace X) = m := by
-  have hrange : LinearMap.range (predictLin X) = ⊤ := LinearMap.range_eq_top.mpr hX
+  have hrange : LinearMap.range (predictLin X) = ⊤ :=
+    LinearMap.range_eq_top.mpr (by rwa [coe_predictLin])
   rw [finrank_quotient_blindSubspace_eq_finrank_range, hrange, finrank_top,
     Module.finrank_fin_fun]
 
