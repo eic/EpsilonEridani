@@ -35,9 +35,8 @@ vectors fixed by the stabilizer of the pair.
   with non-zero Gram determinant spans together with its orthogonal complement, by Cramer's rule.
 * `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl.symm`, `IsAnisotropicOrthogonalCompl.symm`:
   both properties are independent of the order of the pair.
-* `LinearMap.BilinForm.IsAnisotropicOrthogonalCompl.separatingRight`, `nondegenerate`:
-  anisotropy of the spectator space implies right-separation and, for reflexive forms,
-  nondegeneracy.
+* `LinearMap.BilinForm.IsAnisotropicOrthogonalCompl.separatingRight`:
+  anisotropy of the spectator space implies right-separation.
 * `LinearMap.BilinForm.apply_eq_zero_of_forall_isPairStabilizer`: for symmetric `g` in
   characteristic `≠ 2`, a vector fixed by the stabilizer `IsPairStabilizer g a b` is
   `g`-orthogonal to every non-null vector orthogonal to `a` and `b`, since the reflection in that
@@ -111,11 +110,6 @@ lemma IsAnisotropicOrthogonalCompl.separatingRight {g : BilinForm R M} {a b : M}
   intro u hu
   by_contra hne
   exact h.apply_self_ne_zero u (hu a) (hu b) hne (hu u)
-
-/-- A reflexive bilinear form with anisotropic orthogonal complement of a pair is nondegenerate. -/
-lemma IsAnisotropicOrthogonalCompl.nondegenerate {g : BilinForm R M} {a b : M}
-    (h : g.IsAnisotropicOrthogonalCompl a b) (hRefl : g.IsRefl) : g.Nondegenerate :=
-  hRefl.nondegenerate_iff_separatingRight.mpr h.separatingRight
 
 /-- A vector lies in the `g`-orthogonal complement of `span R {a, b}` exactly when it is
 `g`-orthogonal to both `a` and `b`. -/
