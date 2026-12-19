@@ -225,6 +225,18 @@ theorem spinStructureTwo_apply_smul_S_sub_smul_p_right_eq_zero (ε : V [⋀^Fin 
   simpa only [spinStructureTwo, Matrix.cons_val_one, Matrix.cons_val_fin_one] using
     ε.bilinMap_apply_right_eq_zero ![K.q, g K.p K.q • K.S - g K.S K.q • K.p] 1 v
 
+/-- The second spin structure vanishes on the target momentum and spin vector. -/
+@[simp] theorem spinStructureTwo_apply_p_S_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) : spinStructureTwo ε K K.p K.S = 0 := by
+  have hz : ε.bilinMap ![K.q, K.p] K.p K.S = 0 :=
+    ε.bilinMap_apply_left_eq_zero ![K.q, K.p] 1 K.S
+  simp [spinStructureTwo_eq_smul_sub_smul, hz]
+
+/-- The second spin structure also vanishes on the reversed pair of arguments. -/
+@[simp] theorem spinStructureTwo_apply_S_p_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) : spinStructureTwo ε K K.S K.p = 0 :=
+  (isAlt_spinStructureTwo ε K).isRefl.eq_zero (spinStructureTwo_apply_p_S_eq_zero ε K)
+
 /-! ### Spin reversal and orientation -/
 
 /-- `E₁` is odd under spin reversal `S ↦ -S`. -/
