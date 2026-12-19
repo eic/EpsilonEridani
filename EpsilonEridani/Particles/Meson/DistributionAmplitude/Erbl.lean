@@ -65,8 +65,8 @@ operator on the space weighted by `1 / (u (1 - u))` in which the weighted Gegenb
 ## Main statements
 
 * `erblKernel_mul_mul_one_sub_comm`: detailed balance with the weight `u (1 - u)`.
-* `measurable_erblKernel`, `measurable_erblKernel_left`, `measurable_erblKernel_right`: joint and
-  separate measurability of the kernel.
+* `measurable_uncurry_erblKernel`, `measurable_erblKernel_left`, `measurable_erblKernel_right`:
+  joint and separate measurability of the kernel.
 * `erbl_asymptotic`: the asymptotic amplitude is a zero mode of the ERBL operator.
 * `integrable_erblKernel_mul_sub_erblKernel_mul`: integrability of the plus-prescription
   integrand on the unit square for an amplitude Hölder continuous on `[0, 1]`.
@@ -152,16 +152,16 @@ theorem erbl_asymptotic (c : ColorFactors) (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : �
 /-! ### Measurability -/
 
 /-- The kernel `V₀` is jointly measurable. -/
-theorem measurable_erblKernel : Measurable (Function.uncurry erblKernel) :=
+theorem measurable_uncurry_erblKernel : Measurable (Function.uncurry erblKernel) :=
   Measurable.ite (measurableSet_lt measurable_fst measurable_snd) (by fun_prop) (by fun_prop)
 
 /-- The kernel `V₀(u, ·)` is measurable for each `u`. -/
 theorem measurable_erblKernel_left (u : ℝ) : Measurable (erblKernel u) :=
-  measurable_erblKernel.of_uncurry_left
+  measurable_uncurry_erblKernel.of_uncurry_left
 
 /-- The kernel `V₀(·, v)` is measurable for each `v`. -/
 theorem measurable_erblKernel_right (v : ℝ) : Measurable fun u => erblKernel u v :=
-  measurable_erblKernel.of_uncurry_right
+  measurable_uncurry_erblKernel.of_uncurry_right
 
 /-! ### Annihilation of the normalisation functional -/
 
@@ -203,8 +203,8 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
   have hv' := Ioo_subset_Icc_self hv
   have hvu : 0 < v - u := sub_pos.2 h
   have hu1 : 0 < 1 - u := sub_pos.2 hu.2
-  have hMu : |φ u| ≤ M := hM u hu'
-  have hMv : |φ v| ≤ M := hM v hv'
+  have hMu : |φ u| ≤ M := by simpa only [Real.norm_eq_abs] using hM u hu'
+  have hMv : |φ v| ≤ M := by simpa only [Real.norm_eq_abs] using hM v hv'
   rw [erblKernel_mul_sub_erblKernel_mul_of_lt φ hu hv h]
   -- The difference quotient is bounded through the Hölder condition.
   have h₁ : |(φ v - φ u) / (v - u)| ≤ C * (v - u) ^ ((r : ℝ) - 1) := by
@@ -290,8 +290,8 @@ theorem integrable_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r : N
   have h₂ := integrableOn_sub_rpow_Icc (by norm_num : (-1 : ℝ) < -(1 / 2)) 0 1
   have hg := ((h₀.const_mul C).add ((h₁.mul_prod h₁).const_mul M)).add
     ((h₂.mul_prod h₂).const_mul M)
-  refine hg.mono' ((measurable_erblKernel.aestronglyMeasurable.mul hφm.comp_snd).sub
-    ((measurable_erblKernel.comp measurable_swap).aestronglyMeasurable.mul hφm.comp_fst)) ?_
+  refine hg.mono' ((measurable_uncurry_erblKernel.aestronglyMeasurable.mul hφm.comp_snd).sub
+    ((measurable_uncurry_erblKernel.comp measurable_swap).aestronglyMeasurable.mul hφm.comp_fst)) ?_
   -- Off the boundary of the square the integrand is bounded by the dominating function.
   have hIoo : ∀ᵐ x ∂volume.restrict (Icc (0 : ℝ) 1), x ∈ Ioo (0 : ℝ) 1 :=
     ae_restrict_of_ae_eq_of_ae_restrict Ioo_ae_eq_Icc (ae_restrict_mem measurableSet_Ioo)
