@@ -94,7 +94,7 @@ namespace Diffractive
 open MeasureTheory Set
 open Tensors (HadronicTensorDensity)
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
-open Inclusive (Yminus Yplus Yplus_pos Yplus_ne_zero dSigmaDxDQ2 reducedCrossSection)
+open Inclusive (Yminus Yplus Yplus_ne_zero dSigmaDxDQ2 reducedCrossSection)
 open Tensors.Hadronic (Assumptions IsLorentzCovariant SpectatorAssumptions pTransverse projectedF1
   projectedF2 projectedFL)
 open Tensors.Longitudinal (FL)
@@ -358,7 +358,7 @@ theorem reducedCrossSectionD4_one_half (F2 FL : ℝ) :
 `|F₂^{D(4)} - σ_r^{D(4)}| ≤ (y² / Y₊) r |F₂^{D(4)}|`. -/
 theorem abs_F2_sub_reducedCrossSectionD4_le {y F2 FL r : ℝ} (h : |FL| ≤ r * |F2|) :
     |F2 - reducedCrossSectionD4 y F2 FL| ≤ y ^ 2 / Yplus y * r * |F2| := by
-  have hw : 0 ≤ y ^ 2 / Yplus y := div_nonneg (sq_nonneg y) (Yplus_pos y).le
+  have hw := Inclusive.sq_div_Yplus_nonneg y
   rw [F2_sub_reducedCrossSectionD4, abs_mul, abs_of_nonneg hw, mul_assoc]
   exact mul_le_mul_of_nonneg_left h hw
 
@@ -367,7 +367,7 @@ theorem abs_F2_sub_reducedCrossSectionD4_le {y F2 FL r : ℝ} (h : |FL| ≤ r * 
 `(1 - y² / Y₊) F₂^{D(4)} = (2 (1 - y) / Y₊) F₂^{D(4)}`, which is non-negative for `y ≤ 1`. -/
 theorem reducedCrossSectionD4_mem_Icc {y F2 FL : ℝ} (h0 : 0 ≤ FL) (h1 : FL ≤ F2) :
     reducedCrossSectionD4 y F2 FL ∈ Icc (2 * (1 - y) / Yplus y * F2) F2 := by
-  have hw : 0 ≤ y ^ 2 / Yplus y := div_nonneg (sq_nonneg y) (Yplus_pos y).le
+  have hw := Inclusive.sq_div_Yplus_nonneg y
   have hc : 2 * (1 - y) / Yplus y = 1 - y ^ 2 / Yplus y := by
     rw [← Inclusive.Yplus_sub_sq, sub_div, div_self (Yplus_ne_zero y)]
   rw [hc, reducedCrossSectionD4_def]

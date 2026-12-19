@@ -150,6 +150,11 @@ lemma Yplus_pos (y : ℝ) : 0 < Yplus y := lt_of_lt_of_le one_pos (one_le_Yplus 
 
 lemma Yplus_ne_zero (y : ℝ) : Yplus y ≠ 0 := (Yplus_pos y).ne'
 
+/-- The weight `y² / Y₊` of the longitudinal structure function in the reduced cross section is
+non-negative. -/
+lemma sq_div_Yplus_nonneg (y : ℝ) : 0 ≤ y ^ 2 / Yplus y :=
+  div_nonneg (sq_nonneg y) (Yplus_pos y).le
+
 @[fun_prop] lemma continuous_Yplus : Continuous Yplus := by
   simp only [funext Yplus_def]
   fun_prop

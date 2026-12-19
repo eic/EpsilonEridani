@@ -83,7 +83,7 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] {Ω : Type*} [MeasurableSpac
   {ν : Measure Ω}
 
 open Tensors (HadronicTensorDensity)
-open Tensors.HadronicTensorDensity (tensorOn_apply assumptions_tensorOn tensorOn_congr_ae)
+open Tensors.HadronicTensorDensity (tensorOn_apply assumptions_tensorOn)
 
 /-- **The diffractive hadronic tensor with dissociation bound `M_Y^max`**, at the `(ξ, t)` that
 the density `w` belongs to: the tensor of the target-side configurations with
@@ -111,14 +111,6 @@ lemma hadronicTensorD4_apply_eq_integral (w : HadronicTensorDensity V ν) (mY : 
     hadronicTensorD4 w mY MYmax v u =
       ∫ ω, w.tensor ω v u ∂massBoundedCrossSection ν mY MYmax := by
   rw [hadronicTensorD4_apply, massBoundedCrossSection_def]
-
-/-- The restricted tensor depends on the contributions only up to a `ν`-null set
-(`Tensors.HadronicTensorDensity.tensorOn_congr_ae`); so do `F1D4`, `F2D4`, `FLD4` and `dSigmaD4`,
-which are functions of it. -/
-lemma hadronicTensorD4_congr_ae {w w' : HadronicTensorDensity V ν}
-    (h : ∀ᵐ ω ∂ν, w.tensor ω = w'.tensor ω) (mY : Ω → ℝ) (MYmax : ℝ) :
-    hadronicTensorD4 w mY MYmax = hadronicTensorD4 w' mY MYmax := by
-  rw [hadronicTensorD4_def, hadronicTensorD4_def, tensorOn_congr_ae h]
 
 /-- **The target-elastic tensor.** When almost every configuration has `M ≤ M_Y`, the tensor
 with dissociation bound `M_Y^max = M` is the tensor of the configurations with `M_Y = M`
