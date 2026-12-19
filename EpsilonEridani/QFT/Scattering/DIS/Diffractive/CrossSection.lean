@@ -37,6 +37,9 @@ accordingly stated under the hypothesis `0 < ξ`.
 
 * `dSigmaD4_eq_add`: when `mY` is almost everywhere measurable, raising the dissociation bound
   from `a` to `b` adds the cross section of the mass band `a < M_Y ≤ b`.
+* `reducedCrossSectionD4_add`, `reducedCrossSectionD4_const_mul`: `σ_r^{D(4)}` is linear in
+  `(F₂, F_L)`, so for an almost everywhere measurable `mY` it splits by mass band like the
+  structure functions (`reducedCrossSectionD4_F2D4_FLD4_eq_add`).
 * `dSigmaD4_eq_of_spectator`: for a covariant, conserved, symmetric restricted tensor, the cross
   section does not depend on the choice of admissible spectator `e`.
 * `dSigmaD4_eq_mul_reducedCrossSection`: `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r`, with `σ_r`
@@ -82,7 +85,8 @@ namespace Diffractive
 open MeasureTheory Set
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open Inclusive (Yplus Yplus_pos Yplus_ne_zero dSigmaDxDQ2 reducedCrossSection)
-open Tensors.Hadronic (Assumptions SpectatorAssumptions pTransverse projectedF1 projectedF2)
+open Tensors.Hadronic (Assumptions SpectatorAssumptions pTransverse projectedF1 projectedF2
+  projectedFL)
 open Tensors.Longitudinal (FL)
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics (xi beta
   xBj_eq_xi_mul_beta apply_deltaLost_q_ne_zero_of_xi_ne_zero pq_ne_zero_of_xi_ne_zero)
@@ -104,6 +108,19 @@ lemma reducedCrossSectionD4_def (y F2 FL : ℝ) :
 theorem reducedCrossSection_eq_reducedCrossSectionD4 (s x Q2 y F1 F2 : ℝ) :
     reducedCrossSection 0 s x Q2 y F1 F2 0 = reducedCrossSectionD4 y F2 (FL x F1 F2) := by
   rw [Inclusive.reducedCrossSection_eq_FL, reducedCrossSectionD4_def]
+  ring
+
+/-- `σ_r^{D(4)}` is additive in the structure functions. -/
+lemma reducedCrossSectionD4_add (y F2 FL F2' FL' : ℝ) :
+    reducedCrossSectionD4 y (F2 + F2') (FL + FL') =
+      reducedCrossSectionD4 y F2 FL + reducedCrossSectionD4 y F2' FL' := by
+  rw [reducedCrossSectionD4_def, reducedCrossSectionD4_def, reducedCrossSectionD4_def]
+  ring
+
+/-- `σ_r^{D(4)}` is homogeneous in the structure functions. -/
+lemma reducedCrossSectionD4_const_mul (y c F2 FL : ℝ) :
+    reducedCrossSectionD4 y (c * F2) (c * FL) = c * reducedCrossSectionD4 y F2 FL := by
+  rw [reducedCrossSectionD4_def, reducedCrossSectionD4_def]
   ring
 
 /-! ## The four-fold cross section -/
@@ -156,6 +173,17 @@ theorem dSigmaD4_eq_add (Kf M : ℝ) {mY : Ω → ℝ} (hmY : AEMeasurable mY ν
           (projectedF2 g K e (w.tensorOn (mY ⁻¹' Ioc a b))) 0 := by
   rw [dSigmaD4_def, dSigmaD4_def, F1D4_eq_add w hmY hab, F2D4_eq_add w hmY hab, ← mul_add,
     ← Inclusive.dSigmaDxDQ2_add, add_zero]
+
+/-- **`σ_r^{D(4)}` is additive in the dissociation bound**: for an almost everywhere measurable
+`mY`, raising the bound from `a` to `b` adds the reduced cross section of the `F₂` and
+longitudinal projections of the tensor of the mass band `a < M_Y ≤ b`. -/
+theorem reducedCrossSectionD4_F2D4_FLD4_eq_add (y : ℝ) {mY : Ω → ℝ} (hmY : AEMeasurable mY ν)
+    {a b : ℝ} (hab : a ≤ b) :
+    reducedCrossSectionD4 y (F2D4 g K e w mY b) (FLD4 g K w mY b) =
+      reducedCrossSectionD4 y (F2D4 g K e w mY a) (FLD4 g K w mY a) +
+        reducedCrossSectionD4 y (projectedF2 g K e (w.tensorOn (mY ⁻¹' Ioc a b)))
+          (projectedFL g K (w.tensorOn (mY ⁻¹' Ioc a b))) := by
+  rw [F2D4_eq_add w hmY hab, FLD4_eq_add w hmY hab, reducedCrossSectionD4_add]
 
 /-- **The four-fold cross section does not depend on the spectator.** If the restricted tensor is
 covariant, conserved and symmetric, any two admissible spectators `e`, `e'` give the same
