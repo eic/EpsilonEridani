@@ -50,9 +50,9 @@ quark–antiquark pair and has no density interpretation.
   densities are non-negative and the square of the non-flip combination is at most their product.
 * `abs_sub_le_positivityBound`: the bound `|H - ξ² / (1 - ξ²) E| ≤ √(q(x_in) q(x_out) / (1 - ξ²))`.
 * `abs_H_le_of_posSemidef_positivityMatrix`: at zero skewness, `|H(x, 0, t)| ≤ q(x)`.
-* `tendsto_positivityBound_atTop`: the bound degenerates as `x → ξ⁺`. There `x_out → 0⁺`, and if
-  the forward density diverges at small momentum fraction the bound tends to `+∞`, so it carries
-  no information near the boundary of the region.
+* `tendsto_positivityBound_atTop`: at nonnegative skewness the bound degenerates as
+  `x → ξ⁺`. There `x_out → 0⁺`, and if the forward density diverges at small momentum fraction the
+  bound tends to `+∞`, so it carries no information near the boundary of the region.
 * `posSemidef_positivityMatrix_zero_of_posSemidef`: if the zero-skewness profile
   `Δ⊥ ↦ H(x, 0, -‖Δ⊥‖²)` is positive definite on the transverse plane, the hypothesis under which
   the impact-parameter transform is a non-negative density (`impactParameterTransform_nonneg`), and
@@ -232,15 +232,15 @@ theorem abs_H_le_of_posSemidef_positivityMatrix {M : Model Flavor} {f : PDF.Pdf 
   have hf : 0 ≤ f i x Q2 := by simpa using (posSemidef_positivityMatrix_iff.1 hP).1
   simpa [positivityBound_def, Real.sqrt_mul_self hf] using h
 
-/-- **The bound degenerates at the boundary of the quark region.** As `x` decreases to `ξ`, the
-outgoing momentum fraction tends to `0`. If the forward density diverges there and stays bounded
-below at the incoming momentum fraction, the positivity bound tends to `+∞`. -/
+/-- **The bound degenerates at the boundary of the quark region.** At nonnegative skewness, as
+`x` decreases to `ξ` from within the quark region, the outgoing momentum fraction tends to `0`.
+If the forward density diverges there and stays bounded below at the incoming momentum fraction,
+the positivity bound tends to `+∞`. -/
 theorem tendsto_positivityBound_atTop {f : PDF.Pdf Flavor} {Q2 : ℝ} {i : Flavor} {ξ c : ℝ}
-    (hξ : |ξ| < 1) (hc : 0 < c) (hf : Tendsto (fun y => f i y Q2) (𝓝[>] 0) atTop)
+    (hξ : 0 ≤ ξ) (hξ1 : ξ < 1) (hc : 0 < c) (hf : Tendsto (fun y => f i y Q2) (𝓝[>] 0) atTop)
     (hin : ∀ᶠ x in 𝓝[>] ξ, c ≤ f i (momentumFractionIn x ξ) Q2) :
     Tendsto (fun x => positivityBound f Q2 i x ξ) (𝓝[>] ξ) atTop := by
-  have hξ1 : ξ < 1 := (abs_lt.1 hξ).2
-  have hpos : 0 < 1 - ξ ^ 2 := sub_pos.2 (sq_lt_one_iff_abs_lt_one ξ |>.2 hξ)
+  have hpos : 0 < 1 - ξ ^ 2 := by nlinarith
   have hout : Tendsto (fun x => f i (momentumFractionOut x ξ) Q2) (𝓝[>] ξ) atTop :=
     hf.comp (tendsto_momentumFractionOut_nhdsGT hξ1)
   have hlow : Tendsto (fun x => c / (1 - ξ ^ 2) * f i (momentumFractionOut x ξ) Q2) (𝓝[>] ξ)
