@@ -30,7 +30,7 @@ For `σ_T ≠ 0`, the virtual-photon asymmetries `A₁ = σ_TT'/σ_T` (`PhotonFr
 `A₂ = σ_LT'/σ_T` (`PhotonFrame.A2`) are defined. For the decomposed tensor with `F₁ ≠ 0`,
 they obey `A₁ = (g₁ − γ² g₂)/F₁`
 (`PhotonFrame.A1_eq`) and `A₂ = γ (g₁ + g₂)/F₁` (`PhotonFrame.A2_eq`).
-For `F₁ ≠ 0`, `PhotonFrame.g1_g2_eq_of_asymmetries` recovers the spin structure
+For `F₁ ≠ 0`, `PhotonFrame.g1_eq_and_g2_eq_of_asymmetries` recovers the spin structure
 functions from the measured asymmetries as `g₁ = F₁ (A₁ + γ A₂)/(1 + γ²)` and
 `g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)`.
 
@@ -253,9 +253,8 @@ theorem sigmaT_eq_F1 {W : Bilin V} {F1 F2c : ℝ}
     have hp : g (pTransverse g K) (B.basis i) = 0 := by
       rw [pTransverse_pairing, hq, B.p_eq]
       simp [B.gram, Ne.symm hi]
-    have he : g (B.basis i) (B.basis i) = -1 := by simp [B.gram, hi]
-    rw [apply_self_of_isF1F2Decomposition_of_spectator g K hW hq hp, he]
-    ring
+    have he : g (B.basis i) (B.basis i) ≠ 0 := by simp [B.gram, hi]
+    simpa [projectedF1_apply, B.gram, hi] using hW.projectedF1_eq hq hp he
   rw [sigmaT_apply, h 1 (by decide) (by decide), h 2 (by decide) (by decide)]
   ring
 
@@ -360,8 +359,13 @@ include B in
 /-- The photon-aligned physical frame has nonzero `γ`, so the transverse-target
 asymmetry can be inverted. -/
 lemma gamma_pos : 0 < K.gamma g := by
-  rw [B.gamma_eq]
-  exact div_pos (Real.sqrt_pos.mpr B.virtuality_pos) B.energy_pos
+  refine DisKinematics.gamma_pos g K ?_ ?_ B.virtuality_pos
+  · rw [B.M2_eq]
+    exact pow_pos B.mass_pos 2
+  · have hpq : 0 < g K.p K.q := by
+      rw [B.p_dot_q]
+      exact mul_pos B.mass_pos B.energy_pos
+    exact (DisKinematics.xBj_pos g K B.virtuality_pos hpq).ne'
 
 include B in
 /-- The kinematic factor `γ` squares to `γ²` in the physical photon frame. -/
@@ -372,7 +376,7 @@ lemma gamma_sq : K.gamma g ^ 2 = K.gammaSq g :=
 /-- Both structure-function values are recovered from the two photon asymmetries and the
 unpolarised transverse absorption. The denominator `1 + γ²` is positive and the frame
 supplies the nonzero `γ` needed to recover `g₂`. -/
-theorem g1_g2_eq_of_asymmetries {W : Bilin V} {F1 F2c : ℝ}
+theorem g1_eq_and_g2_eq_of_asymmetries {W : Bilin V} {F1 F2c : ℝ}
     (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
     let a₁ := B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
       (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])
