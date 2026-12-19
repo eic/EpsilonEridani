@@ -32,6 +32,8 @@ accordingly stated under the hypothesis `0 < ξ`.
   dissociation bound `M_Y^max`, at the kinematics `K`, with flux factor `Kf` and target mass `M`.
   When every target-side system has `M ≤ M_Y`, the target-elastic cross section is the instance
   `M_Y^max = M` (`hadronicTensorD4_eq_tensorOn_preimage_singleton`).
+* `dSigmaD4Band Kf M g K e w mY a b`: the four-fold cross section of the target-side systems in
+  the mass band `a < M_Y ≤ b`; with `a = M` it is the dissociative cross section.
 * `reducedCrossSectionD4 y F₂ F_L`: the diffractive reduced cross section
   `σ_r^{D(4)} = F₂^{D(4)} - (y² / Y₊) F_L^{D(4)}`, with `Y₊ = 1 + (1 - y)²`.
 
@@ -177,22 +179,37 @@ lemma dSigmaD4_def (Kf M : ℝ) (g : Bilin V) (K : DisKinematics V) (e : V)
       |xi g K| * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g) (F1D4 g e w mY MYmax)
         (F2D4 g K e w mY MYmax) 0 := (rfl)
 
+/-- **The four-fold cross section of a mass band**: the cross section `dSigmaD4` with the
+diffractive hadronic tensor replaced by the tensor of the target-side configurations with
+`a < M_Y ≤ b`. With `a = M`, when almost every configuration has `M ≤ M_Y`, it is the
+dissociative cross section restricted to `M < M_Y ≤ b`. The conventions (the factor `|ξ|`, the
+flux factor `Kf`, the target mass `M`, the spectator `e` and the vanishing parity-odd term) are
+those of `dSigmaD4`. -/
+def dSigmaD4Band (Kf M : ℝ) (g : Bilin V) (K : DisKinematics V) (e : V)
+    (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (a b : ℝ) : ℝ :=
+  |xi g K| * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g)
+    (projectedF1 g e (w.tensorOn (mY ⁻¹' Ioc a b)))
+    (projectedF2 g K e (w.tensorOn (mY ⁻¹' Ioc a b))) 0
+
+lemma dSigmaD4Band_def (Kf M : ℝ) (g : Bilin V) (K : DisKinematics V) (e : V)
+    (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (a b : ℝ) :
+    dSigmaD4Band Kf M g K e w mY a b =
+      |xi g K| * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g)
+        (projectedF1 g e (w.tensorOn (mY ⁻¹' Ioc a b)))
+        (projectedF2 g K e (w.tensorOn (mY ⁻¹' Ioc a b))) 0 := (rfl)
+
 variable {g : Bilin V} {K : DisKinematics V} {e : V} {w : HadronicTensorDensity V ν}
 
 /-- **The four-fold cross section is additive in the dissociation bound**: for an almost
-everywhere measurable `mY`, raising it from `a` to `b` adds the cross section of the structure
-functions of the tensor of the mass band `a < M_Y ≤ b`. With `a = M`, when almost every
-configuration has `M ≤ M_Y`, this is the target-elastic cross section plus the dissociative cross
-section of the band `M < M_Y ≤ b`. -/
+everywhere measurable `mY`, raising it from `a` to `b` adds the cross section `dSigmaD4Band` of
+the mass band `a < M_Y ≤ b`. With `a = M`, when almost every configuration has `M ≤ M_Y`, this
+is the target-elastic cross section plus the dissociative cross section of the band
+`M < M_Y ≤ b`. -/
 theorem dSigmaD4_eq_add (Kf M : ℝ) {mY : Ω → ℝ} (hmY : AEMeasurable mY ν) {a b : ℝ}
     (hab : a ≤ b) :
-    dSigmaD4 Kf M g K e w mY b =
-      dSigmaD4 Kf M g K e w mY a +
-        |xi g K| * dSigmaDxDQ2 Kf M 0 (K.xBj g) (K.Q2 g) (K.yInel g)
-          (projectedF1 g e (w.tensorOn (mY ⁻¹' Ioc a b)))
-          (projectedF2 g K e (w.tensorOn (mY ⁻¹' Ioc a b))) 0 := by
-  rw [dSigmaD4_def, dSigmaD4_def, F1D4_eq_add w hmY hab, F2D4_eq_add w hmY hab, ← mul_add,
-    ← Inclusive.dSigmaDxDQ2_add, add_zero]
+    dSigmaD4 Kf M g K e w mY b = dSigmaD4 Kf M g K e w mY a + dSigmaD4Band Kf M g K e w mY a b := by
+  rw [dSigmaD4_def, dSigmaD4_def, dSigmaD4Band_def, F1D4_eq_add w hmY hab,
+    F2D4_eq_add w hmY hab, ← mul_add, ← Inclusive.dSigmaDxDQ2_add, add_zero]
 
 /-- **`σ_r^{D(4)}` is additive in the dissociation bound**: for an almost everywhere measurable
 `mY`, raising the bound from `a` to `b` adds the reduced cross section of the `F₂` and
