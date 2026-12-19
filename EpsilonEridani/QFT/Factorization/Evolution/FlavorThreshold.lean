@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.ODE.Gronwall
 
 /-!
 # The one-loop coupling across flavour thresholds
@@ -70,6 +71,8 @@ charm mass gives `Λ₄ / Λ₅ = (m_b / m_c) ^ (2/23) (m_c / Λ₃) ^ (54/575)`
 * `thresholdOneLoopA4LogScale_eq_oneLoopA4LogScale`,
   `isOneLoopRGSolution_thresholdOneLoopA4LogScale`: between thresholds it is the one-loop
   coupling of the flavours active there.
+* `thresholdOneLoopA4LogScale_thresholdOneLoopA4LogScale_sub`: re-referencing the coupling at
+  another scale gives the same flow.
 * `eqOn_thresholdOneLoopA4LogScale`: uniqueness of the composite flow.
 * `landauScaleSq_beta0_suN_three_four`, `landauScaleSq_beta0_suN_three_three`: the relation
   between the `Λ` parameters on the two sides of the bottom and charm thresholds of three-colour
@@ -238,6 +241,18 @@ theorem thresholdBeta0Integral_sub_thresholdBeta0Integral (h : ∀ i, tm i ≤ l
     beta0_activeColorFactors]
   ring
 
+/-- **Changing the reference log-scale of the integrated coefficient.** Measuring log-scales from
+`u` instead of `0`, so that the thresholds sit at `tm i - u`, the integral `∫ᵤᵗ β₀` is the
+difference of the integrals from `0`. -/
+theorem thresholdBeta0Integral_sub :
+    thresholdBeta0Integral c (fun i => tm i - u) (t - u) =
+      thresholdBeta0Integral c tm t - thresholdBeta0Integral c tm u := by
+  have hsum : ∑ i, (max (t - tm i) 0 - max (u - tm i) 0) =
+      ∑ i, (max (t - tm i) 0 - max (-tm i) 0) - ∑ i, (max (u - tm i) 0 - max (-tm i) 0) := by
+    simp only [← Finset.sum_sub_distrib, sub_sub_sub_cancel_right]
+  simp only [thresholdBeta0Integral_def, sub_sub_sub_cancel_right, neg_sub, hsum]
+  ring
+
 /-! ### The coupling across thresholds -/
 
 /-- **The one-loop coupling across flavour thresholds**, `a₀ / (1 + a₀ ∫₀ᵗ β₀)`, with the
@@ -301,6 +316,23 @@ theorem hasDerivWithinAt_thresholdOneLoopA4LogScale
   field_simp
   ring
 
+/-- **Changing the reference scale.** Re-referencing the coupling across thresholds at `t = u`,
+with the value it takes there and with log-scales measured from `u`, gives the same function of
+the evolution variable. -/
+@[simp]
+theorem thresholdOneLoopA4LogScale_thresholdOneLoopA4LogScale_sub
+    (h : 1 + a₀ * thresholdBeta0Integral c tm u ≠ 0) :
+    thresholdOneLoopA4LogScale c (fun i => tm i - u) (thresholdOneLoopA4LogScale c tm a₀ u)
+        (t - u) = thresholdOneLoopA4LogScale c tm a₀ t := by
+  have hden : 1 + thresholdOneLoopA4LogScale c tm a₀ u *
+      thresholdBeta0Integral c (fun i => tm i - u) (t - u) =
+        (1 + a₀ * thresholdBeta0Integral c tm t) / (1 + a₀ * thresholdBeta0Integral c tm u) := by
+    rw [thresholdBeta0Integral_sub, thresholdOneLoopA4LogScale_def]
+    field_simp
+    ring
+  rw [thresholdOneLoopA4LogScale_def, hden, thresholdOneLoopA4LogScale_def,
+    thresholdOneLoopA4LogScale_def, div_div_div_cancel_right₀ h]
+
 /-- **Between thresholds, the one-loop coupling of the active flavours.** On an interval `[l, r]`
 with no threshold in its interior, the coupling across thresholds is the one-loop coupling with
 the `β₀` of the flavours active there, referenced at any point `u` of the interval at which the
@@ -322,8 +354,10 @@ theorem thresholdOneLoopA4LogScale_eq_oneLoopA4LogScale (h : ∀ i, tm i ≤ l �
 
 /-- **Between thresholds the coupling solves the one-loop equation of the active flavours.** On
 an interval `[l, r]` with no threshold in its interior and on which the denominator does not
-vanish, the coupling across thresholds solves `da/dt = -β₀ a²` with the `β₀` of the flavours
-active there, including at the endpoints, as one-sided derivatives. -/
+vanish, the coupling across thresholds solves `da/dt = -β₀ a²` with the fixed `β₀` of the
+flavours active at `l`, that is on `[l, r)`, as one-sided derivatives within `[l, r]`. At `r` this
+is the left derivative; a threshold may sit at `r`, and the right derivative there, with the `β₀`
+of the flavours active at `r`, is `hasDerivWithinAt_thresholdOneLoopA4LogScale`. -/
 theorem isOneLoopRGSolution_thresholdOneLoopA4LogScale (h : ∀ i, tm i ≤ l ∨ r ≤ tm i)
     (hD : ∀ x ∈ Icc l r, 1 + a₀ * thresholdBeta0Integral c tm x ≠ 0) :
     IsOneLoopRGSolution (beta0 (activeColorFactors c tm l)) (Icc l r)
@@ -341,7 +375,8 @@ theorem isOneLoopRGSolution_thresholdOneLoopA4LogScale (h : ∀ i, tm i ≤ l �
 
 /-- **Uniqueness of the coupling across thresholds.** On an interval `[l, r]` containing the
 reference log-scale `0`, a continuous function that obeys `da/dt = -β₀ a²` as a right derivative
-at every scale, with the `β₀` of the flavours active there, is the coupling across thresholds with
+at every scale of `[l, r)`, with the `β₀` of the flavours active there, is the coupling across
+thresholds with
 its own reference value. Continuity is the leading-order matching condition, and with it the
 composite flow across any finite set of thresholds is determined by the value of the coupling at
 the reference scale. In particular a solution vanishing at the reference scale vanishes
@@ -372,7 +407,7 @@ theorem eqOn_thresholdOneLoopA4LogScale {f : ℝ → ℝ} (h₀ : 0 ∈ Icc l r)
       exact_mod_cast card_le_univ _
     rw [abs_mul]
     exact mul_le_mul hβ (hC x hx) (abs_nonneg _) ((abs_nonneg _).trans hβ)
-  -- so `exp (σ t) ψ²` is antitone for `σ = -2K` and monotone for `σ = 2K`; it vanishes at `0`
+  -- so `exp (σ t) ψ²` is monotone for `σ = 2K`, and it vanishes at `0`
   have hE : ∀ σ, ContinuousOn (fun x => Real.exp (σ * x) * ψ x ^ 2) (Icc l r) := fun σ =>
     (Real.continuous_exp.comp (continuous_const_mul σ)).continuousOn.mul (hψ.pow 2)
   have hE' : ∀ σ, ∀ x ∈ Ico l r, HasDerivWithinAt (fun x => Real.exp (σ * x) * ψ x ^ 2)
@@ -386,16 +421,14 @@ theorem eqOn_thresholdOneLoopA4LogScale {f : ℝ → ℝ} (h₀ : 0 ∈ Icc l r)
       pow_eq_zero_iff two_ne_zero |>.1 <|
         le_antisymm (by nlinarith [sq_nonneg (ψ x)]) (sq_nonneg _)
     rcases le_total 0 x with h | h
-    · refine key _ (Real.exp_pos (-(2 * K) * x)) <|
-        image_le_of_deriv_right_le_deriv_boundary (b := x)
-          ((hE _).mono (Icc_subset_Icc h₀.1 hx.2))
-          (fun y hy => hE' _ y ⟨h₀.1.trans hy.1, hy.2.trans_le hx.2⟩) (B := fun _ => 0)
-          (B' := fun _ => 0) (by simp [hψ0]) continuousOn_const
-          (fun y _ => hasDerivWithinAt_const _ _ _) (fun y hy => ?_) ⟨h, le_rfl⟩
-      have := neg_abs_le (β y * f y)
-      have := hK y ⟨h₀.1.trans hy.1, hy.2.le.trans hx.2⟩
-      exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith)
-    · refine key _ (Real.exp_pos (2 * K * x)) ?_
+    · -- forwards from `0` this is Grönwall uniqueness for right derivatives
+      refine eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right (K := K)
+        (hψ.mono (Icc_subset_Icc h₀.1 hx.2))
+        (fun y hy => hψ' y ⟨h₀.1.trans hy.1, hy.2.trans_le hx.2⟩) hψ0 (fun y hy => ?_) x ⟨h, le_rfl⟩
+      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_neg]
+      exact mul_le_mul_of_nonneg_right (hK y ⟨h₀.1.trans hy.1, hy.2.le.trans hx.2⟩) (abs_nonneg _)
+    · -- backwards from `0` only right derivatives are available, so compare `exp (2 K t) ψ²`
+      refine key _ (Real.exp_pos (2 * K * x)) ?_
       have := image_le_of_deriv_right_le_deriv_boundary (a := x) (b := 0)
         (f := fun _ => Real.exp (2 * K * x) * ψ x ^ 2) (f' := fun _ => 0) continuousOn_const
         (fun y _ => hasDerivWithinAt_const _ _ _) le_rfl
