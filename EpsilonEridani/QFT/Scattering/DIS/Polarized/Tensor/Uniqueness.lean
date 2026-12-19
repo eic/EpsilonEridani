@@ -13,20 +13,18 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 /-!
 # Non-degeneracy of the spin-dependent hadronic tensor
 
-On a four-dimensional space, a nonzero volume form and independence of `p, q, S`
-allow an adapted basis `(p, q, S, u)`. Evaluation on `(p, u)` detects the first
-spin structure, while evaluation on `(S, u)` distinguishes the second provided
-`S·q ≠ 0`. These geometric hypotheses imply linear independence of the spin
-structures. Coefficient uniqueness for `fromG1G2` additionally requires positive
+On a four-dimensional space with a nonzero volume form and independent
+`p, q, S`, the two spin structures are linearly independent exactly when
+`S·q ≠ 0`. Coefficient uniqueness for `fromG1G2` additionally requires positive
 target mass squared and `p·q ≠ 0`.
 
-An alternating conserved form is determined by its three remaining entries in
-this basis, on `(p, S)`, `(p, u)` and `(S, u)`. The spin structures span exactly
-the forms whose `(p, S)` entry vanishes. The reflection orthogonal to `p, q, S`
-forces this entry to vanish for a parity-conserving spin-linear family, since
-spin is an axial vector: its transformation under an isometry `f` is
-`det(f) • f S`. The anisotropy of the spectator space ensures that the
-reflection direction is non-null.
+The spin structures span exactly the alternating conserved forms whose
+`(p, S)` entry vanishes. For a symmetric nondegenerate metric admitting a
+non-null vector orthogonal to `p, q, S`, this entry vanishes for
+a parity-conserving spin-linear family.
+Spin is an axial vector: its transformation under an isometry `f` is
+`det(f) • f S`. Spectator anisotropy supplies such a non-null vector via
+`PolarizedKinematics.exists_orthogonal_p_q_S_apply_self_ne_zero`.
 
 The linear maps `spinStructureOneLinearMap` and `spinStructureTwoLinearMap`
 obey this covariance law. Consequently
@@ -37,15 +35,11 @@ dimension. For a massive target with `p·q ≠ 0`,
 `existsUnique_eq_fromG1G2_of_axialCovariance` gives the two dimensionless
 structure-function values.
 
-The candidate `ε(v, w, p, S)` fails current conservation: taking `v = q`
-and `w = u` evaluates the volume form on a basis.
+The candidate `ε(v, w, p, S)` fails current conservation.
 
 The covariant structures and their spin conventions follow Anselmino, Efremov
 and Leader, *Phys. Rept.* **261** (1995), 1, §§2–3, as in
-`Polarized.Tensor.Basic`. The determinant covariance argument follows the
-construction in `Tensors.Hadronic.parityOddAssumptions_aOfAlt`, using
-TauCeti's `AlternatingMap.compLinearMap_eq_det_smul` and determinant-square
-law for isometries. The independence proof uses `LinearMap.linearIndependent_pair_of_probes`.
+`Polarized.Tensor.Basic`.
 -/
 
 public section
@@ -148,6 +142,7 @@ theorem spinStructureOneLinearMap_axialCovariant (hdim : finrank ℝ V = 4)
     {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f) (s v w : V) :
     spinStructureOneLinearMap ε K (LinearMap.det f • f s) (f v) (f w) =
       spinStructureOneLinearMap ε K s v w := by
+  -- The determinant argument follows Tensors.Hadronic.parityOddAssumptions_aOfAlt.
   let _ : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hdim
   let b := Module.finBasisOfFinrankEq ℝ V hdim
   have hd := TauCeti.BilinForm.IsIsometry.det_sq_eq_one b
@@ -320,62 +315,37 @@ theorem existsUnique_eq_fromG1G2_iff (hdim : finrank ℝ V = 4) (hε : ε ≠ 0)
       (linearIndependent_spinStructures hdim hε hK hSq) hM hpq).mp (hy.symm.trans hz)
     exact Prod.ext hy₁ hy₂
 
-/-- If a spin-linear tensor family satisfies axial covariance at the selected spin `K.S`,
-its value there on `(p,S)` vanishes. The spin transforms as `S ↦ det(f) • f S`.
-The anisotropy of the spectator space ensures that the reflection fixing all three
-vectors is in a non-null direction. -/
-theorem apply_p_S_eq_zero_of_axialCovariance (hdim : finrank ℝ V = 4)
-    (hK : LinearIndependent ℝ ![K.p, K.q, K.S]) (hSymm : g.IsSymm)
-    (han : g.IsAnisotropicOrthogonalCompl K.p K.q)
-    (A : V →ₗ[ℝ] Bilin V)
-    (hcov : ∀ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K.toDisKinematics f →
-      ∀ v w, A (LinearMap.det f • f K.S) (f v) (f w) = A K.S v w) :
-    A K.S K.p K.S = 0 := by
-  let _ : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hdim
-  let U := g.orthogonal (Submodule.span ℝ (Set.range ![K.p, K.q, K.S]))
-  have hU : finrank ℝ U = 1 := by
-    dsimp only [U]
-    rw [g.finrank_orthogonal (han.nondegenerate hSymm.isRefl), finrank_span_eq_card hK, hdim]
-    rfl
-  obtain ⟨u, hu⟩ := (Module.finrank_pos_iff_exists_ne_zero (R := ℝ) (M := U)).mp
-    (by omega)
-  have hor (i : Fin 3) : g (![K.p, K.q, K.S] i) (u : V) = 0 :=
-    (g.mem_orthogonal_iff.mp u.property) _
-      (Submodule.subset_span (Set.mem_range_self i))
-  have hp : g K.p u = 0 := hor 0
-  have hq : g K.q u = 0 := hor 1
-  have hS : g K.S u = 0 := hor 2
-  have hnu : g (u : V) u ≠ 0 :=
-    han.apply_self_ne_zero u hp hq (fun h => hu (Subtype.ext h))
-  exact apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal K.toDisKinematics K.S u
-    hSymm hp hq hS hnu A hcov
-
 /-- A spin-linear tensor family satisfying axial covariance, alternation and conservation
 at the selected spin `K.S` has a unique pair of structure-function values there, under the
-geometric, spectator anisotropy and massive-target hypotheses. -/
+geometric, non-null spectator and massive-target hypotheses. -/
 theorem existsUnique_eq_fromG1G2_of_axialCovariance (hdim : finrank ℝ V = 4)
     (hε : ε ≠ 0) (hK : LinearIndependent ℝ ![K.p, K.q, K.S]) (hSq : g K.S K.q ≠ 0)
     (hM : 0 < K.M2 g) (hpq : g K.p K.q ≠ 0) (hSymm : g.IsSymm)
-    (han : g.IsAnisotropicOrthogonalCompl K.p K.q) (A : V →ₗ[ℝ] Bilin V)
+    (u : V) (hpu : g K.p u = 0) (hqu : g K.q u = 0) (hSu : g K.S u = 0)
+    (hnu : g u u ≠ 0) (A : V →ₗ[ℝ] Bilin V)
     (hcov : ∀ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K.toDisKinematics f →
       ∀ v w, A (LinearMap.det f • f K.S) (f v) (f w) = A K.S v w)
     (hAlt : (A K.S).IsAlt) (hcons : ∀ v, A K.S K.q v = 0) :
-    ∃! c : ℝ × ℝ, A K.S = fromG1G2 ε K c.1 c.2 :=
-  (existsUnique_eq_fromG1G2_iff hdim hε hK hSq hM hpq (A K.S)).mpr
-    ⟨hAlt, hcons, apply_p_S_eq_zero_of_axialCovariance hdim hK hSymm han A hcov⟩
+    ∃! c : ℝ × ℝ, A K.S = fromG1G2 ε K c.1 c.2 := by
+  let _ : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hdim
+  exact (existsUnique_eq_fromG1G2_iff hdim hε hK hSq hM hpq (A K.S)).mpr
+    ⟨hAlt, hcons, apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal K.toDisKinematics K.S u
+      hSymm hpu hqu hSu hnu A hcov⟩
 
 /-- The two-dimensional span is exactly the space of values at the given
 spin of alternating, conserved, parity-covariant spin-linear tensor families.
 Parity covariance uses the axial transformation law for spin. -/
 theorem mem_span_spinStructures_iff_exists_axialCovariant (hdim : finrank ℝ V = 4)
     (hε : ε ≠ 0) (hK : LinearIndependent ℝ ![K.p, K.q, K.S]) (hSq : g K.S K.q ≠ 0)
-    (hSymm : g.IsSymm) (han : g.IsAnisotropicOrthogonalCompl K.p K.q)
-    (W : Bilin V) :
+    (hSymm : g.IsSymm) (hnd : g.Nondegenerate)
+    (u : V) (hpu : g K.p u = 0) (hqu : g K.q u = 0) (hSu : g K.S u = 0)
+    (hnu : g u u ≠ 0) (W : Bilin V) :
     W ∈ Submodule.span ℝ ({spinStructureOne ε K, spinStructureTwo ε K} : Set (Bilin V)) ↔
       ∃ A : V →ₗ[ℝ] Bilin V, A K.S = W ∧
         (∀ s, (A s).IsAlt ∧ ∀ v, A s K.q v = 0) ∧
         ∀ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K.toDisKinematics f →
           ∀ s v w, A (LinearMap.det f • f s) (f v) (f w) = A s v w := by
+  let _ : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hdim
   constructor
   · intro h
     obtain ⟨a, c, hac⟩ := Submodule.mem_span_pair.mp h
@@ -388,18 +358,16 @@ theorem mem_span_spinStructures_iff_exists_axialCovariant (hdim : finrank ℝ V 
       exact ⟨((isAlt_spinStructureOneLinearMap ε K.toDisKinematics s).smul a).add
         ((isAlt_spinStructureTwoLinearMap g ε K.toDisKinematics s).smul c), fun v => by simp⟩
     · intro f hf s v w
-      have hnd := han.nondegenerate hSymm.isRefl
       simp only [LinearMap.add_apply, LinearMap.smul_apply,
         spinStructureOneLinearMap_axialCovariant hdim hnd ε K.toDisKinematics hf,
         spinStructureTwoLinearMap_axialCovariant hdim hnd ε K.toDisKinematics hf]
   · rintro ⟨A, rfl, hprops, hcov⟩
     exact (mem_span_spinStructures_iff hdim hε hK hSq _).mpr
       ⟨(hprops K.S).1, (hprops K.S).2,
-        apply_p_S_eq_zero_of_axialCovariance hdim hK hSymm han A
-          (fun f hf v w => hcov f hf K.S v w)⟩
+        apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal K.toDisKinematics K.S u
+          hSymm hpu hqu hSu hnu A (fun f hf v w => hcov f hf K.S v w)⟩
 
-/-- The excluded spin-linear structure `ε(v,w,p,S)` fails current conservation.
-The fourth vector of an adapted basis witnesses nonvanishing in the first slot. -/
+/-- The excluded spin-linear structure `ε(v,w,p,S)` fails current conservation. -/
 theorem exists_bilinMap_p_S_apply_q_ne_zero (hdim : finrank ℝ V = 4) (hε : ε ≠ 0)
     (hK : LinearIndependent ℝ ![K.p, K.q, K.S]) :
     ∃ w, ε.bilinMap ![K.p, K.S] K.q w ≠ 0 := by
