@@ -26,7 +26,7 @@ namespace EpsilonEridani
 /-- Plancherel's identity for continuous functions on `ℝ` valued in a complex Hilbert space,
 when the function and its Fourier transform are integrable and square-integrable, in the
 ordinary-frequency convention. -/
-theorem _root_.Real.integral_norm_sq_fourier_eq {E : Type*} [NormedAddCommGroup E]
+theorem _root_.Real.integral_norm_sq_fourier {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [CompleteSpace E] (f : ℝ → E) (hcont : Continuous f)
     (hf : Integrable f) (ht : Integrable (fun x ↦ ‖f x‖ ^ 2))
     (hF : Integrable (𝓕 f)) (hfreq : Integrable (fun x ↦ ‖𝓕 f x‖ ^ 2)) :

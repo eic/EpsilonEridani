@@ -151,7 +151,7 @@ private theorem integral_fourier_component_sq (q : ℝ) {β : ℝ} (hβ : |β| <
     (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf₂
   have hfreq : Integrable (fun x ↦ ‖𝓕 f x‖ ^ 2) :=
     integrable_norm_sq_fourier_component q hβ hβ₀ s hs hb i
-  have hsq := Real.integral_norm_sq_fourier_eq f hcont hf ht hF hfreq
+  have hsq := Real.integral_norm_sq_fourier f hcont hf ht hF hfreq
   have heven : Function.Even f := by
     intro t
     simp [f, boostedCoulombTransverseElectricField_at_plane_apply q hβ s hs hb, mul_neg]

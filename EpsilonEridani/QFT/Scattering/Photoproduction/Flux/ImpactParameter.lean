@@ -279,7 +279,7 @@ theorem photonFluxImpactSpeedFactor_pos {ξ v : ℝ} (hξ : 0 < ξ) (hv : 0 < v)
 /-- The exact field spectrum is the usual ultra-relativistic impact-parameter flux times
 a dimensionless finite-speed correction, with `ξ = k b / γ`. In rationalized units the
 Coulomb coefficient satisfies `4π q² = Z² α`. -/
-theorem boostedCoulombPhotonSpectrum_eq_photonFluxImpact_mul_speed_factor
+theorem boostedCoulombPhotonSpectrum_eq_photonFluxImpact_mul_photonFluxImpactSpeedFactor
     (source : Kinematics.ChargedSource)
     (q α : ℝ) {β : ℝ} (hβ : |β| < 1) (hβ₀ : β ≠ 0) (hγ : source.gamma = γ β)
     (hq : 4 * π * q ^ 2 = source.charge ^ 2 * α)
