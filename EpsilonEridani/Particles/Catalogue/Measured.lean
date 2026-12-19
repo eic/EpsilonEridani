@@ -47,7 +47,7 @@ the type and no statement carries a side condition on them.
 
 ## Main statements
 
-* `Measured.monotone_interval`, `Measured.interval_zero`, `Measured.value_mem_interval`: the
+* `Measured.interval_monotone`, `Measured.interval_zero`, `Measured.value_mem_interval`: the
   interval grows with the multiplier, is the point `{value}` at multiplier zero, and always contains
   the value; `Measured.midpoint_lower_upper_eq_value_iff`: at a positive multiplier the interval is
   centred on the value exactly when the two half-widths agree.
@@ -119,14 +119,14 @@ theorem lower_le_upper : x.lower k ≤ x.upper k :=
   (x.lower_le_value k).trans (x.value_le_upper k)
 
 /-- The lower endpoint decreases as the multiplier grows. -/
-theorem antitone_lower : Antitone x.lower := fun k k' h => by
+theorem lower_antitone : Antitone x.lower := fun k k' h => by
   simp only [lower_def]
   have : (k : ℚ) * x.errMinus ≤ k' * x.errMinus :=
     mul_le_mul_of_nonneg_right (by exact_mod_cast h) x.errMinus.cast_nonneg
   linarith
 
 /-- The upper endpoint increases with the multiplier. -/
-theorem monotone_upper : Monotone x.upper := fun k k' h => by
+theorem upper_monotone : Monotone x.upper := fun k k' h => by
   simp only [upper_def]
   have : (k : ℚ) * x.errPlus ≤ k' * x.errPlus :=
     mul_le_mul_of_nonneg_right (by exact_mod_cast h) x.errPlus.cast_nonneg
@@ -168,12 +168,13 @@ theorem coe_interval : (x.interval k : Set ℚ) = Set.Icc (x.lower k) (x.upper k
 
 theorem mem_interval {q : ℚ} : q ∈ x.interval k ↔ x.lower k ≤ q ∧ q ≤ x.upper k := (Iff.rfl)
 
+/-- The central value lies in the rational interval at every multiplier. -/
 theorem value_mem_interval : x.value ∈ x.interval k :=
   ⟨x.lower_le_value k, x.value_le_upper k⟩
 
 /-- The interval grows with the multiplier. -/
-theorem monotone_interval : Monotone x.interval := fun _ _ h =>
-  NonemptyInterval.le_def.2 ⟨x.antitone_lower h, x.monotone_upper h⟩
+theorem interval_monotone : Monotone x.interval := fun _ _ h =>
+  NonemptyInterval.le_def.2 ⟨x.lower_antitone h, x.upper_monotone h⟩
 
 /-- At multiplier zero the interval is the single point of the central value. -/
 @[simp]
@@ -185,6 +186,7 @@ def realInterval : Set ℝ := Set.Icc (x.lower k : ℝ) (x.upper k : ℝ)
 
 theorem realInterval_def : x.realInterval k = Set.Icc (x.lower k : ℝ) (x.upper k : ℝ) := (rfl)
 
+@[simp]
 theorem mem_realInterval {t : ℝ} :
     t ∈ x.realInterval k ↔ (x.lower k : ℝ) ≤ t ∧ t ≤ x.upper k := (Iff.rfl)
 
@@ -192,9 +194,9 @@ theorem mem_realInterval {t : ℝ} :
 @[simp]
 theorem preimage_cast_realInterval :
     ((↑) : ℚ → ℝ) ⁻¹' x.realInterval k = x.interval k := by
-  ext q
-  simp [mem_realInterval]
+  rw [realInterval_def, Rat.preimage_cast_Icc, coe_interval]
 
+/-- The central value lies in the real interval at every multiplier. -/
 theorem value_mem_realInterval : (x.value : ℝ) ∈ x.realInterval k :=
   ⟨by exact_mod_cast x.lower_le_value k, by exact_mod_cast x.value_le_upper k⟩
 
@@ -202,8 +204,8 @@ theorem realInterval_nonempty : (x.realInterval k).Nonempty :=
   ⟨_, x.value_mem_realInterval k⟩
 
 /-- The real interval grows with the multiplier. -/
-theorem monotone_realInterval : Monotone x.realInterval := fun _ _ h =>
-  Set.Icc_subset_Icc (by exact_mod_cast x.antitone_lower h) (by exact_mod_cast x.monotone_upper h)
+theorem realInterval_monotone : Monotone x.realInterval := fun _ _ h =>
+  Set.Icc_subset_Icc (by exact_mod_cast x.lower_antitone h) (by exact_mod_cast x.upper_monotone h)
 
 /-- At multiplier zero the real interval is the single point of the central value. -/
 @[simp]
@@ -217,9 +219,14 @@ holds for every real `s` in the interval of `x` and every real `t` in the interv
 def Robust₂ (P : ℝ → ℝ → Prop) : Prop :=
   ∀ s ∈ x.realInterval k, ∀ t ∈ y.realInterval k, P s t
 
+/-- The robust form of an arbitrary relation, unfolded. -/
+theorem robust₂_def (P : ℝ → ℝ → Prop) :
+    x.Robust₂ y k P ↔ ∀ s ∈ x.realInterval k, ∀ t ∈ y.realInterval k, P s t := (Iff.rfl)
+
 /-- Robust strict order is a comparison of endpoints: every value allowed for `x` lies below every
 value allowed for `y` exactly when the upper endpoint of `x` lies below the lower endpoint of
 `y`. -/
+@[simp]
 theorem robust₂_lt_iff : x.Robust₂ y k (· < ·) ↔ x.upper k < y.lower k := by
   refine ⟨fun h => ?_, fun h s hs t ht => ?_⟩
   · have : (x.upper k : ℝ) < y.lower k := h _ ⟨by exact_mod_cast x.lower_le_upper k, le_rfl⟩
@@ -229,6 +236,7 @@ theorem robust₂_lt_iff : x.Robust₂ y k (· < ·) ↔ x.upper k < y.lower k :
     exact hs.2.trans_lt (this.trans_le ht.1)
 
 /-- Robust weak order is a comparison of endpoints. -/
+@[simp]
 theorem robust₂_le_iff : x.Robust₂ y k (· ≤ ·) ↔ x.upper k ≤ y.lower k := by
   refine ⟨fun h => ?_, fun h s hs t ht => ?_⟩
   · have : (x.upper k : ℝ) ≤ y.lower k := h _ ⟨by exact_mod_cast x.lower_le_upper k, le_rfl⟩
@@ -260,7 +268,8 @@ inductive ThreeWay
   | robustlyLess
   /-- Every allowed value of the first quantity lies above every allowed value of the second. -/
   | robustlyGreater
-  /-- The two intervals meet, so the order of the quantities is not determined. -/
+  /-- Neither quantity lies robustly below the other; equivalently, the two real intervals meet.
+  This does not exclude robust weak order when the intervals only touch. -/
   | undetermined
   deriving DecidableEq, Repr
 
@@ -289,12 +298,14 @@ theorem ThreeWay.swap_swap (o : ThreeWay) : o.swap.swap = o := by cases o <;> rf
   else .undetermined
 
 /-- The comparison reports `robustlyLess` exactly when `x` lies robustly below `y`. -/
+@[simp]
 theorem threeWay_eq_robustlyLess_iff :
     x.threeWay y k = .robustlyLess ↔ x.Robust₂ y k (· < ·) := by
   rw [robust₂_lt_iff, threeWay]
   split_ifs <;> simp_all
 
 /-- The comparison reports `robustlyGreater` exactly when `y` lies robustly below `x`. -/
+@[simp]
 theorem threeWay_eq_robustlyGreater_iff :
     x.threeWay y k = .robustlyGreater ↔ y.Robust₂ x k (· < ·) := by
   rw [robust₂_lt_iff, threeWay]
@@ -307,6 +318,7 @@ theorem threeWay_eq_robustlyGreater_iff :
   · simpa using h₂
 
 /-- The comparison is undetermined exactly when the two real intervals meet. -/
+@[simp]
 theorem threeWay_eq_undetermined_iff :
     x.threeWay y k = .undetermined ↔ (x.realInterval k ∩ y.realInterval k).Nonempty := by
   rw [nonempty_inter_realInterval_iff, threeWay]
