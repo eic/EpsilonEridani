@@ -63,8 +63,8 @@ of the slope formula comes from, independently of the convention.
   `transverseRadiusSq_eq_four_mul_derivWithin_log`: the radius is four times the
   logarithmic `t`-slope of `t ↦ H(x, 0, t)` at `t = 0`, when `H(x, 0, 0) ≠ 0`.
 * `impactParameterSecondMoment_nonneg`, `transverseRadiusSq_nonneg`: if the transform is
-  pointwise non-negative — in particular under the positive-definiteness hypothesis that makes
-  it a density — the second moment and the radius are non-negative.
+  non-negative almost everywhere — in particular under the positive-definiteness hypothesis
+  that makes it a density — the second moment and the radius are non-negative.
 * `transverseRadiusSq_eq_div_forward`: the radius normalised by the forward value
   `H(x, 0, 0)`.
 * `impactParameterSecondMoment_of_exp`, `transverseRadiusSq_of_exp`: for the exponential
@@ -141,22 +141,22 @@ theorem transverseRadiusSq_eq_div_forward
       (2 * π) ^ 2 * impactParameterSecondMoment H i x / H i x 0 0 := by
   rw [transverseRadiusSq_def, integral_impactParameterTransform hint hFint h0]
 
-/-- If the impact-parameter transform is pointwise non-negative — for instance under the
-positive-definiteness hypothesis of `impactParameterTransform_nonneg` — the second moment is
-non-negative. -/
+/-- If the impact-parameter transform is non-negative almost everywhere — for instance under the
+positive-definiteness hypothesis of `impactParameterTransform_nonneg`, which gives it pointwise
+— the second moment is non-negative. -/
 theorem impactParameterSecondMoment_nonneg
-    (hq : ∀ b, 0 ≤ impactParameterTransform H i x b) :
+    (hq : ∀ᵐ b ∂volume, 0 ≤ impactParameterTransform H i x b) :
     0 ≤ impactParameterSecondMoment H i x :=
-  integral_nonneg fun b => mul_nonneg (sq_nonneg _) (hq b)
+  integral_nonneg_of_ae (hq.mono fun b hb => mul_nonneg (sq_nonneg ‖b‖) hb)
 
-/-- If the impact-parameter transform is pointwise non-negative — for instance under the
-positive-definiteness hypothesis of `impactParameterTransform_nonneg` — the mean squared
-transverse radius is non-negative. -/
+/-- If the impact-parameter transform is non-negative almost everywhere — for instance under the
+positive-definiteness hypothesis of `impactParameterTransform_nonneg`, which gives it pointwise
+— the mean squared transverse radius is non-negative. -/
 theorem transverseRadiusSq_nonneg
-    (hq : ∀ b, 0 ≤ impactParameterTransform H i x b) :
+    (hq : ∀ᵐ b ∂volume, 0 ≤ impactParameterTransform H i x b) :
     0 ≤ transverseRadiusSq H i x :=
   div_nonneg (mul_nonneg (sq_nonneg _) (impactParameterSecondMoment_nonneg hq))
-    (integral_nonneg hq)
+    (integral_nonneg_of_ae hq)
 
 /-! ### The slope at `t = 0` -/
 
