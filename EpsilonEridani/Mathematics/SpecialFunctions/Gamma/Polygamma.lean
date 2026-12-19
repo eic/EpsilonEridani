@@ -37,7 +37,8 @@ facts that turn them into the meromorphic continuation of the harmonic sums
 ## Main statements
 
 * `EpsilonEridani.polygamma_zero`, `EpsilonEridani.polygamma_succ`: `ψ⁽⁰⁾ = ψ` and
-  `ψ⁽ᵐ⁺¹⁾ = (ψ⁽ᵐ⁾)'`.
+  `ψ⁽ᵐ⁺¹⁾ = (ψ⁽ᵐ⁾)'`, with `EpsilonEridani.deriv_polygamma` the simp direction and
+  `EpsilonEridani.hasDerivAt_polygamma` the derivative away from the non-positive integers.
 * `EpsilonEridani.meromorphic_polygamma`, `EpsilonEridani.analyticAt_polygamma`: `ψ⁽ᵐ⁾` is
   meromorphic on `ℂ` and analytic away from the non-positive integers.
 * `EpsilonEridani.polygamma_apply_add_one`, `EpsilonEridani.polygamma_apply_add_nat`: the
@@ -83,6 +84,29 @@ theorem analyticAt_polygamma (m : ℕ) {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
   rw [polygamma_def, iteratedDeriv_eq_iterate]
   exact (analyticAt_digamma hs).iterated_deriv m
 
+/-- The derivative of `ψ⁽ᵐ⁾` is `ψ⁽ᵐ⁺¹⁾`. -/
+@[simp]
+theorem deriv_polygamma (m : ℕ) : deriv (polygamma m) = polygamma (m + 1) :=
+  (polygamma_succ m).symm
+
+/-- `ψ⁽ᵐ⁾` has derivative `ψ⁽ᵐ⁺¹⁾` away from its poles `0, -1, -2, …`. -/
+theorem hasDerivAt_polygamma (m : ℕ) {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
+    HasDerivAt (polygamma m) (polygamma (m + 1) s) s := by
+  rw [polygamma_succ]
+  exact (analyticAt_polygamma m hs).differentiableAt.hasDerivAt
+
+/-- `ψ⁽ᵐ⁾` is differentiable away from its poles `0, -1, -2, …`. -/
+@[fun_prop]
+theorem differentiableAt_polygamma (m : ℕ) {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
+    DifferentiableAt ℂ (polygamma m) s :=
+  (hasDerivAt_polygamma m hs).differentiableAt
+
+/-- `ψ⁽ᵐ⁾` is continuous away from its poles `0, -1, -2, …`. -/
+@[fun_prop]
+theorem continuousAt_polygamma (m : ℕ) {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
+    ContinuousAt (polygamma m) s :=
+  (analyticAt_polygamma m hs).continuousAt
+
 /-- `ψ⁽ᵐ⁾` is meromorphic on the whole complex plane. -/
 @[fun_prop]
 theorem meromorphic_polygamma (m : ℕ) : Meromorphic (polygamma m) := by
@@ -111,26 +135,31 @@ from the non-positive integers. -/
 theorem polygamma_apply_add_nat (m : ℕ) {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) (n : ℕ) :
     polygamma m (s + n) =
       polygamma m s + (-1) ^ m * m ! * ∑ k ∈ Finset.range n, 1 / (s + k) ^ (m + 1) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hsn : ∀ j : ℕ, s + n ≠ -j := fun j h => hs (n + j) (by push_cast; linear_combination h)
-    rw [Nat.cast_succ, ← add_assoc, polygamma_apply_add_one m hsn, ih, Finset.sum_range_succ]
-    ring
+  -- telescope `ψ⁽ᵐ⁾(s + n) - ψ⁽ᵐ⁾(s)` into the one-step increments given by the recurrence
+  rw [Finset.eq_sum_range_sub (fun k : ℕ => polygamma m (s + k)) n, Finset.mul_sum]
+  refine congrArg₂ (· + ·) (by simp) (Finset.sum_congr rfl fun k _ => ?_)
+  have hsk : ∀ j : ℕ, s + k ≠ -j := fun j h => hs (k + j) (by push_cast; linear_combination h)
+  rw [Nat.cast_succ, ← add_assoc, polygamma_apply_add_one m hsk]
+  ring
 
 /-- The Taylor coefficients of `ψ` at `1`: `ψ⁽ᵐ⁺¹⁾(1) / (m + 1)! = (-1)ᵐ ζ(m + 2)`. -/
 private theorem polygamma_succ_one_div_factorial (m : ℕ) :
     polygamma (m + 1) 1 / ((m + 1)! : ℂ) = (-1) ^ m * riemannZeta (m + 2) := by
   -- the Taylor series of `ψ` at `1` supplied by TauCeti, as a formal power series
-  let c : ℕ → ℂ := fun n => Nat.casesOn n (-Real.eulerMascheroniConstant)
-    fun k => (-1) ^ k * riemannZeta (k + 2)
+  let c : ℕ → ℂ
+    | 0 => -Real.eulerMascheroniConstant
+    | k + 1 => (-1) ^ k * riemannZeta (k + 2)
   have hq : HasFPowerSeriesAt digamma (FormalMultilinearSeries.ofScalars ℂ c) 1 := by
     rw [hasFPowerSeriesAt_iff]
     filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos] with z hz
     rw [mem_ball_zero_iff] at hz
+    -- TauCeti's series, with its terms `c (k + 1) z^(k+1)` in the order of `hasFPowerSeriesAt_iff`
+    have h : HasSum (fun k : ℕ => z ^ (k + 1) • c (k + 1))
+        (digamma (1 + z) + Real.eulerMascheroniConstant) := by
+      simpa only [c, smul_eq_mul, mul_comm (z ^ _)] using
+        hasSum_digamma_one_add_add_eulerMascheroniConstant hz
     refine (hasSum_nat_add_iff' 1).1 ?_
-    simpa [FormalMultilinearSeries.coeff_ofScalars, c, pow_succ, mul_comm, mul_left_comm,
-      mul_assoc] using hasSum_digamma_one_add_add_eulerMascheroniConstant hz
+    simpa [FormalMultilinearSeries.coeff_ofScalars, c] using h
   have hp := (analyticAt_digamma (ne_neg_natCast_of_re_pos (by simp))).hasFPowerSeriesAt
     |>.eq_formalMultilinearSeries hq
   have := congrArg (fun p => FormalMultilinearSeries.coeff p (m + 1)) hp

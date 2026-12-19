@@ -27,7 +27,9 @@ negative integers in `ℂ` that the pole structure rests on:
   every point avoids them, the neighbourhood on which identities for `ψ` such as its recurrence
   can be differentiated;
 * `EpsilonEridani.add_one_ne_neg_natCast`: away from the negative integers, `s + 1` avoids the
-  poles `0, -1, -2, …`, the shift through which continuations `s ↦ f(s + 1)` inherit regularity.
+  poles `0, -1, -2, …`, the shift through which continuations `s ↦ f(s + 1)` inherit regularity;
+* `EpsilonEridani.zero_ne_neg_natCast_add_one`: `0` is not a negative integer, so continuations
+  `s ↦ f(s + 1)` are regular at `0`.
 
 The analyticity statements are the facts that the meromorphic continuation of the first
 harmonic sum (`EpsilonEridani.Mathematics.HarmonicSum.Continuation`) inherits its regularity
@@ -76,7 +78,7 @@ theorem eventually_forall_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -m) 
   have hm : s ∈ (((↑) : ℤ → ℂ) '' {n : ℤ | n ≤ 0})ᶜ := by
     rintro ⟨n, hn, rfl⟩
     obtain ⟨k, rfl⟩ := Int.exists_eq_neg_ofNat hn
-    exact hs k (by push_cast; rfl)
+    exact hs k (by rw [Int.cast_neg, Int.cast_natCast])
   filter_upwards [hc.isOpen_compl.mem_nhds hm] with z hz m hzm
   exact hz ⟨-m, by simp, by push_cast; exact hzm.symm⟩
 
@@ -84,5 +86,9 @@ theorem eventually_forall_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -m) 
 poles of `Γ` and `ψ`. -/
 theorem add_one_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m + 1)) (m : ℕ) :
     s + 1 ≠ -(m : ℂ) := fun h => hs m (by rw [eq_sub_of_add_eq h]; ring)
+
+/-- `0` is not a negative integer: `0 ≠ -(j + 1)` in `ℂ`. -/
+theorem zero_ne_neg_natCast_add_one (j : ℕ) : (0 : ℂ) ≠ -(j + 1) :=
+  (neg_ne_zero.2 (Nat.cast_add_one_ne_zero j)).symm
 
 end EpsilonEridani

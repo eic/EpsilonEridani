@@ -5,8 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
-public import EpsilonEridani.Mathematics.Analysis.Meromorphic.SimplePole
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gamma.Digamma.Extensions
 
 /-!
@@ -202,12 +202,12 @@ theorem add_nat_eq_add_sum_of_add_one
     (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a)
     {s : ℂ} (hs : ∀ j : ℕ, s ≠ -(j + 1)) (n : ℕ) :
     f (s + n) = f s + ∑ k ∈ Finset.range n, 1 / (s + k + 1) ^ a := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hsn : ∀ j : ℕ, s + n ≠ -(j + 1) := fun j h =>
-      hs (j + n) (by push_cast; linear_combination h)
-    rw [Nat.cast_succ, ← add_assoc, hrec _ hsn, ih, Finset.sum_range_succ, add_assoc]
+  -- telescope `f(s + n) - f(s)` into the one-step increments given by the recurrence
+  rw [Finset.eq_sum_range_sub (fun k : ℕ => f (s + k)) n]
+  refine congrArg₂ (· + ·) (by simp) (Finset.sum_congr rfl fun k _ => ?_)
+  have hsk : ∀ j : ℕ, s + k ≠ -(j + 1) := fun j h =>
+    hs (j + k) (by push_cast; linear_combination h)
+  rw [Nat.cast_succ, ← add_assoc, hrec _ hsk, add_sub_cancel_left]
 
 /-- The regular part at the negative integer `-(m + 1)`: the function
 `s ↦ f(s + m + 1) - ∑_{k<m} 1/(s + k + 1)^a`, which differs from `f` by the polar term
@@ -272,21 +272,22 @@ theorem meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : 
 theorem tendsto_pow_mul_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
     (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a) (m : ℕ) :
     Tendsto (fun s => (s + (m + 1)) ^ a * f s) (𝓝[≠] (-(m + 1 : ℂ))) (𝓝 (-1)) := by
-  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_neg_nat_succ_of_add_one ha hf hrec m
-  have ht : Tendsto g (𝓝[≠] (-(m + 1 : ℂ))) (𝓝 (-1)) :=
-    hg₁ ▸ hg.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-  refine ht.congr' ?_
-  filter_upwards [h, self_mem_nhdsWithin] with s hs hne
-  have hne' : s + (m + 1) ≠ 0 := by
-    rwa [← sub_neg_eq_add, sub_ne_zero]
-  rw [hs, sub_neg_eq_add, smul_eq_mul, zpow_neg, zpow_natCast]
-  field_simp
+  have horder := meromorphicOrderAt_neg_nat_succ_of_add_one ha hf hrec m
+  -- a pole of order `a ≠ 0` makes `f` meromorphic there, so Mathlib's trailing-coefficient limit
+  -- `(s + m + 1)^a f(s) → meromorphicTrailingCoeffAt f (-(m + 1))` applies
+  have hmero : MeromorphicAt f (-(m + 1 : ℂ)) :=
+    meromorphicAt_of_meromorphicOrderAt_ne_zero (by rw [horder]; simpa using ha)
+  have ht := hmero.tendsto_nhds_meromorphicTrailingCoeffAt
+  rw [horder, meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one ha hf hrec m] at ht
+  refine ht.congr fun s => ?_
+  simp only [Pi.smul_apply', Pi.pow_apply, smul_eq_mul, sub_neg_eq_add,
+    ← WithTop.LinearOrderedAddCommGroup.coe_neg, WithTop.untop₀_coe, neg_neg, zpow_natCast]
 
 end Recurrence
 
 /-- `complexHarmonic` is analytic at `0`, the base point of its pole argument. -/
 private theorem analyticAt_complexHarmonic_zero : AnalyticAt ℂ complexHarmonic 0 :=
-  analyticAt_complexHarmonic fun j => (neg_ne_zero.2 (Nat.cast_add_one_ne_zero j)).symm
+  analyticAt_complexHarmonic zero_ne_neg_natCast_add_one
 
 /-- The recurrence of `complexHarmonic` in the form `1/(s + 1)^1` of the pole argument. -/
 private theorem complexHarmonic_add_one' (s : ℂ) (hs : ∀ j : ℕ, s ≠ -(j + 1)) :
