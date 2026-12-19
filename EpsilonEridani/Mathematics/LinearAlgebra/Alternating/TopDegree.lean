@@ -16,7 +16,7 @@ This allows one to detect nonzero forms using basis vectors in a convenient orde
 
 public section
 
-namespace EpsilonEridani
+namespace EpsilonEridani.AlternatingMap
 
 open Module
 
@@ -28,4 +28,4 @@ theorem map_basis_comp_ne_zero_iff {R M ι κ : Type*} [CommRing R] [AddCommGrou
   simpa only [Basis.coe_reindex, Equiv.symm_symm, Equiv.coe_ofBijective] using
     f.map_basis_ne_zero_iff (b.reindex (Equiv.ofBijective p hp).symm)
 
-end EpsilonEridani
+end EpsilonEridani.AlternatingMap

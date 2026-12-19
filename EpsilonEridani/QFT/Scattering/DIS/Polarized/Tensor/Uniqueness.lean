@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Tensor.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.TopDegree
+import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -55,8 +56,9 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Scattering.DIS.Polarized
 
+open EpsilonEridani
 open Kinematics (Bilin DisKinematics)
-open Tensors.Hadronic (IsKinematicStabilizer)
+open Tensors.Hadronic (IsKinematicStabilizer apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal)
 open Module
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V}
@@ -196,7 +198,7 @@ private theorem spinStructureOne_p_ne_zero (b : Basis (Fin 4) ℝ V)
     spinStructureOne ε K K.p (b 3) ≠ 0 := by
   rw [spinStructureOne_apply, ← hp, ← hq, ← hS]
   simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
-    (map_basis_comp_ne_zero_iff ε b (p := ![0, 3, 1, 2]) (by decide)).mpr hε
+    (ε.map_basis_comp_ne_zero_iff b (p := ![0, 3, 1, 2]) (by decide)).mpr hε
 
 /-- On an adapted basis, the second structure differentiates the spin direction
 from the target direction when `S·q ≠ 0`. -/
@@ -209,7 +211,7 @@ private theorem spinStructureTwo_S_ne_zero (b : Basis (Fin 4) ℝ V)
   refine mul_ne_zero hSq ?_
   rw [← hp, ← hq, ← hS]
   simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
-    (map_basis_comp_ne_zero_iff ε b (p := ![2, 3, 1, 0]) (by decide)).mpr hε
+    (ε.map_basis_comp_ne_zero_iff b (p := ![2, 3, 1, 0]) (by decide)).mpr hε
 
 /-- The two spin structures are linearly independent in four dimensions when
 the volume form is nonzero, the three kinematic vectors are independent, and
@@ -326,24 +328,6 @@ theorem existsUnique_eq_fromG1G2_iff (hdim : finrank ℝ V = 4) (hε : ε ≠ 0)
       (linearIndependent_spinStructures hdim hε hK hSq) hM hpq).mp (hy.symm.trans hz)
     exact Prod.ext hy₁ hy₂
 
-/-- At spin `s`, axial covariance forces the `(p,s)` entry to vanish if there is a
-non-null vector orthogonal to the target momentum, probe momentum and spin. -/
-theorem apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal [FiniteDimensional ℝ V]
-    (K : DisKinematics V) (s u : V) (hSymm : g.IsSymm)
-    (hp : g K.p u = 0) (hq : g K.q u = 0) (hs : g s u = 0) (hnu : g u u ≠ 0)
-    (A : V →ₗ[ℝ] Bilin V)
-    (hcov : ∀ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f →
-      ∀ v w, A (LinearMap.det f • f s) (f v) (f w) = A s v w) :
-    A s K.p s = 0 := by
-  have hf : IsKinematicStabilizer g K (g.reflection u) :=
-    g.isPairStabilizer_reflection hSymm u (by rwa [hSymm.eq]) (by rwa [hSymm.eq])
-  have hfs : g.reflection u s = s :=
-    g.reflection_apply_of_orthogonal u s (by rwa [hSymm.eq])
-  have h := hcov (g.reflection u) hf K.p s
-  rw [g.det_reflection hnu, hfs, hf.fixes_left, neg_one_smul, map_neg,
-    LinearMap.neg_apply, LinearMap.neg_apply] at h
-  linarith
-
 /-- If a spin-linear tensor family satisfies axial covariance at the selected spin `K.S`,
 its value there on `(p,S)` vanishes. The spin transforms as `S ↦ det(f) • f S`.
 The anisotropy of the spectator space ensures that the reflection fixing all three
@@ -431,7 +415,7 @@ theorem exists_bilinMap_p_S_apply_q_ne_zero (hdim : finrank ℝ V = 4) (hε : ε
   refine ⟨b 3, ?_⟩
   rw [AlternatingMap.bilinMap_apply, ← hp, ← hq, ← hS]
   simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
-    (map_basis_comp_ne_zero_iff ε b (p := ![1, 3, 0, 2]) (by decide)).mpr hε
+    (ε.map_basis_comp_ne_zero_iff b (p := ![1, 3, 0, 2]) (by decide)).mpr hε
 
 namespace Witness
 
