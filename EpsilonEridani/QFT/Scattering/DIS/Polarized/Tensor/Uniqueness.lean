@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Tensor.Basic
+import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.TopDegree
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -188,24 +189,14 @@ private theorem exists_spinBasis (hdim : finrank ℝ V = 4)
   let b := basisOfLinearIndependentOfCardEqFinrank hu (by simp [hdim])
   exact ⟨b, by simp [b], by simp [b], by simp [b]⟩
 
-/-- A nonzero volume form is nonzero on any ordering of the four basis vectors. -/
-private theorem volumeForm_basis_perm_ne_zero (b : Basis (Fin 4) ℝ V) (hε : ε ≠ 0)
-    (i j k l : Fin 4) (hperm : Function.Bijective ![i, j, k, l]) :
-    ε ![b i, b j, b k, b l] ≠ 0 := by
-  let σ := Equiv.ofBijective ![i, j, k, l] hperm
-  have he : ![b i, b j, b k, b l] = ⇑(b.reindex σ.symm) := by
-    ext t
-    fin_cases t <;> simp [σ]
-  rw [he]
-  exact (ε.map_basis_ne_zero_iff _).mpr hε
-
 /-- On an adapted basis, the first structure is nonzero on the target momentum
 and the fourth basis vector. -/
 private theorem spinStructureOne_p_ne_zero (b : Basis (Fin 4) ℝ V)
     (hε : ε ≠ 0) (hp : b 0 = K.p) (hq : b 1 = K.q) (hS : b 2 = K.S) :
     spinStructureOne ε K K.p (b 3) ≠ 0 := by
   rw [spinStructureOne_apply, ← hp, ← hq, ← hS]
-  exact volumeForm_basis_perm_ne_zero b hε 0 3 1 2 (by decide)
+  simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
+    (map_basis_comp_ne_zero_iff ε b (p := ![0, 3, 1, 2]) (by decide)).mpr hε
 
 /-- On an adapted basis, the second structure differentiates the spin direction
 from the target direction when `S·q ≠ 0`. -/
@@ -217,7 +208,8 @@ private theorem spinStructureTwo_S_ne_zero (b : Basis (Fin 4) ℝ V)
     smul_eq_mul, mul_zero, zero_sub, neg_ne_zero, AlternatingMap.bilinMap_apply]
   refine mul_ne_zero hSq ?_
   rw [← hp, ← hq, ← hS]
-  exact volumeForm_basis_perm_ne_zero b hε 2 3 1 0 (by decide)
+  simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
+    (map_basis_comp_ne_zero_iff ε b (p := ![2, 3, 1, 0]) (by decide)).mpr hε
 
 /-- The two spin structures are linearly independent in four dimensions when
 the volume form is nonzero, the three kinematic vectors are independent, and
@@ -438,7 +430,8 @@ theorem exists_bilinMap_p_S_apply_q_ne_zero (hdim : finrank ℝ V = 4) (hε : ε
   obtain ⟨b, hp, hq, hS⟩ := exists_spinBasis hdim hK
   refine ⟨b 3, ?_⟩
   rw [AlternatingMap.bilinMap_apply, ← hp, ← hq, ← hS]
-  exact volumeForm_basis_perm_ne_zero b hε 1 3 0 2 (by decide)
+  simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
+    (map_basis_comp_ne_zero_iff ε b (p := ![1, 3, 0, 2]) (by decide)).mpr hε
 
 namespace Witness
 
