@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Tensor.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.TopDegree
 import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
-import Mathlib.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.Determinant.Basic
 
