@@ -10,7 +10,6 @@ public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
-import EpsilonEridani.Mathematics.Analysis.Distribution.TestFunctionExtensions
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.Distribution
