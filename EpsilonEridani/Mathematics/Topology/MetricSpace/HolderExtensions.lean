@@ -11,8 +11,9 @@ public import Mathlib.Topology.MetricSpace.Holder
 # The difference quotient of a Hölder function
 
 A function `(C, r)`-Hölder on a set `s` has difference quotients bounded by
-`C * dist x y ^ (r - 1)` on `s`. For `r < 1` the bound blows up on the diagonal, and this is the
-singularity that makes a Hölder function integrable against a kernel `1 / |x - y|`.
+`C * dist x y ^ (r - 1)` on `s`. For `r < 1` the bound blows up on the diagonal, but on the real
+line `|x - y| ^ (r - 1)` is still locally integrable when `0 < r`, so the difference `f x - f y` is
+integrable against a kernel `1 / |x - y|`.
 
 ## Main statements
 

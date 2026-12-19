@@ -159,8 +159,9 @@ theorem erbl_asymptotic (c : ColorFactors) (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : �
 
 /-- The kernel `V₀` is jointly measurable. -/
 @[fun_prop]
-theorem measurable_uncurry_erblKernel : Measurable (Function.uncurry erblKernel) :=
-  Measurable.ite (measurableSet_lt measurable_fst measurable_snd) (by fun_prop) (by fun_prop)
+theorem measurable_uncurry_erblKernel : Measurable (Function.uncurry erblKernel) := by
+  unfold Function.uncurry erblKernel
+  exact Measurable.ite (measurableSet_lt measurable_fst measurable_snd) (by fun_prop) (by fun_prop)
 
 /-- The kernel `V₀(u, ·)` is measurable for each `u`. -/
 @[fun_prop]
@@ -197,13 +198,12 @@ private theorem abs_mul_div_le_mul_rpow_neg_half {a x w y M : ℝ} (ha : 0 < a) 
   have h := Real.rpow_le_rpow_sub_mul_rpow_of_exponent_le ha hax
     (by norm_num : (-1 : ℝ) ≤ -(1 / 2))
   rw [Real.rpow_neg_one, show (-1 : ℝ) - -(1 / 2) = -(1 / 2) by norm_num] at h
+  have hM : 0 ≤ M := (abs_nonneg y).trans hy
   rw [abs_div, abs_mul, abs_of_nonneg hw₀, abs_of_pos hx, div_eq_mul_inv]
-  calc w * |y| * x⁻¹ ≤ 1 * M * x⁻¹ :=
-        mul_le_mul_of_nonneg_right (mul_le_mul hw₁ hy (abs_nonneg _) zero_le_one)
-          (inv_nonneg.2 hx.le)
+  calc w * |y| * x⁻¹ ≤ 1 * M * x⁻¹ := by gcongr
     _ ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
         rw [one_mul]
-        exact mul_le_mul_of_nonneg_left h ((abs_nonneg _).trans hy)
+        gcongr
 
 /-- The bound on the plus-prescription integrand for `0 < u < v < 1`, for an amplitude that is
 `(C, r)`-Hölder and bounded by `M` on the unit interval. -/
@@ -256,6 +256,11 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le {φ : ℝ → ℝ} {C r
   · rw [abs_sub_comm, abs_of_pos (sub_pos.2 h)]
     exact (abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt hφ hM hv hu h).trans_eq (by ring)
 
+/-- Almost every point of the unit interval lies in its interior. -/
+private theorem ae_restrict_Icc_mem_Ioo :
+    ∀ᵐ x ∂volume.restrict (Icc (0 : ℝ) 1), x ∈ Ioo (0 : ℝ) 1 :=
+  ae_restrict_of_ae_eq_of_ae_restrict Ioo_ae_eq_Icc (ae_restrict_mem measurableSet_Ioo)
+
 /-- For an amplitude `(C, r)`-Hölder on the unit interval with `0 < r`, a bound `M` on the
 amplitude gives the domination of the plus-prescription integrand on the open unit square. -/
 private theorem exists_abs_erblKernel_mul_sub_erblKernel_mul_le {φ : ℝ → ℝ} {C r : NNReal}
@@ -288,12 +293,11 @@ theorem integrable_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r : N
   refine hg.mono' ((measurable_uncurry_erblKernel.aestronglyMeasurable.mul hφm.comp_snd).sub
     ((measurable_uncurry_erblKernel.comp measurable_swap).aestronglyMeasurable.mul hφm.comp_fst)) ?_
   -- Off the boundary of the square the integrand is bounded by the dominating function.
-  have hIoo : ∀ᵐ x ∂volume.restrict (Icc (0 : ℝ) 1), x ∈ Ioo (0 : ℝ) 1 :=
-    ae_restrict_of_ae_eq_of_ae_restrict Ioo_ae_eq_Icc (ae_restrict_mem measurableSet_Ioo)
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hIoo,
-    Measure.quasiMeasurePreserving_snd.ae hIoo] with p hp1 hp2
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae ae_restrict_Icc_mem_Ioo,
+    Measure.quasiMeasurePreserving_snd.ae ae_restrict_Icc_mem_Ioo] with p hp1 hp2
   rw [Real.norm_eq_abs]
-  exact hM hp1 hp2
+  refine (hM hp1 hp2).trans_eq ?_
+  simp only [Pi.add_apply]
 
 /-- For an amplitude `(C, r)`-Hölder on the unit interval with `0 < r`, the plus-prescription
 integrand `v ↦ V₀(u, v) φ(v) - V₀(v, u) φ(u)` of the ERBL operator at `u ∈ (0, 1)` is integrable on
@@ -302,8 +306,6 @@ theorem integrableOn_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r :
     (hφ : HolderOnWith C r φ (Icc 0 1)) (hr : 0 < r) (hu : u ∈ Ioo (0 : ℝ) 1) :
     IntegrableOn (fun v => erblKernel u v * φ v - erblKernel v u * φ u) (Icc 0 1) := by
   obtain ⟨M, hM⟩ := exists_abs_erblKernel_mul_sub_erblKernel_mul_le hφ hr
-  have hφm : AEStronglyMeasurable φ (volume.restrict (Icc (0 : ℝ) 1)) :=
-    (hφ.continuousOn hr).aestronglyMeasurable measurableSet_Icc
   -- The dominating function `C |u - v|^(r - 1) + M (u v)^(-1/2) + M ((1 - u) (1 - v))^(-1/2)` is
   -- integrable in `v`.
   have h₀ := integrableOn_abs_sub_rpow_Icc (s := (r : ℝ) - 1)
@@ -311,18 +313,18 @@ theorem integrableOn_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r :
   have hg := ((h₀.const_mul C).add ((integrableOn_rpow_Icc (by norm_num : (-1 : ℝ) < -(1 / 2))
     0 1).const_mul (M * u ^ (-(1 / 2) : ℝ)))).add ((integrableOn_sub_rpow_Icc
     (by norm_num : (-1 : ℝ) < -(1 / 2)) 0 1).const_mul (M * (1 - u) ^ (-(1 / 2) : ℝ)))
-  refine Integrable.mono' hg (((measurable_erblKernel_left u).aestronglyMeasurable.mul hφm).sub
+  refine Integrable.mono' hg (((measurable_erblKernel_left u).aestronglyMeasurable.mul
+    ((hφ.continuousOn hr).aestronglyMeasurable measurableSet_Icc)).sub
     ((measurable_erblKernel_right u).aestronglyMeasurable.mul aestronglyMeasurable_const)) ?_
   -- Off the endpoints the integrand is bounded by the dominating function.
-  filter_upwards [ae_restrict_of_ae_eq_of_ae_restrict Ioo_ae_eq_Icc
-    (ae_restrict_mem measurableSet_Ioo)] with v hv
+  filter_upwards [ae_restrict_Icc_mem_Ioo] with v hv
   rw [Real.norm_eq_abs]
   refine (hM hu hv).trans_eq ?_
   simp only [Pi.add_apply]
   ring
 
 /-- For an amplitude `(C, r)`-Hölder on the unit interval with `0 < r`, the ERBL operator
-integrates to zero over the unit interval: the generator annihilates the functional
+integrates to zero over the unit interval: the operator annihilates the functional
 `φ ↦ ∫₀¹ φ(u) du`. -/
 theorem setIntegral_Icc_erbl_eq_zero (c : ColorFactors) {φ : ℝ → ℝ} {C r : NNReal}
     (hφ : HolderOnWith C r φ (Icc 0 1)) (hr : 0 < r) :

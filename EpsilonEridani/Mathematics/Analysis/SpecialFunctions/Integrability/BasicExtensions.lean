@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 public import TauCeti.MeasureTheory.Integral.NormRpow
 import EpsilonEridani.Mathematics.Analysis.ConvolutionExtensions
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Integrability of powers on an interval, and of `|u - v| ^ s` on a rectangle
@@ -44,11 +45,12 @@ theorem integrableOn_abs_sub_rpow_Icc {s : ℝ} (hs : -1 < s) (u a b : ℝ) :
     TauCeti.integrableOn_norm_sub_rpow_of_isBounded (E := ℝ) (mu := volume) (by simpa using hs)
       (Metric.isBounded_Icc a b) u
 
-/-- `x ↦ (b - x) ^ s` is integrable on `[a, b]` for `-1 < s`. -/
+/-- `x ↦ (b - x) ^ s` is integrable on `[a, b]` for `-1 < s`: the `IntegrableOn` form of
+`TauCeti.intervalIntegrable_sub_rpow`. -/
 theorem integrableOn_sub_rpow_Icc {s : ℝ} (hs : -1 < s) (a b : ℝ) :
     IntegrableOn (fun x : ℝ => (b - x) ^ s) (Icc a b) :=
-  (integrableOn_abs_sub_rpow_Icc hs b a b).congr_fun
-    (fun x hx => by simp only [abs_of_nonneg (sub_nonneg.2 hx.2)]) measurableSet_Icc
+  ((intervalIntegrable_iff' (by simp)).1 (TauCeti.intervalIntegrable_sub_rpow hs a b)).mono_set
+    Icc_subset_uIcc
 
 /-- The diagonal singularity `(u, v) ↦ |u - v| ^ s` is integrable on the rectangle
 `[a, b] × [c, d]` for `-1 < s`. -/
