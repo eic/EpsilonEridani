@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Tensor.Basic
-import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.TopDegree
 import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -188,8 +187,9 @@ private theorem spinStructureOne_p_ne_zero (b : Basis (Fin 4) ℝ V)
     (hε : ε ≠ 0) (hp : b 0 = K.p) (hq : b 1 = K.q) (hS : b 2 = K.S) :
     spinStructureOne ε K K.p (b 3) ≠ 0 := by
   rw [spinStructureOne_apply, ← hp, ← hq, ← hS]
-  simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
-    (alternatingMap_map_basis_comp_ne_zero_iff ε b (p := ![0, 3, 1, 2]) (by decide)).mpr hε
+  simpa only [Basis.coe_reindex, Equiv.symm_symm, Equiv.coe_ofBijective, Matrix.vecCons,
+    Fin.comp_cons, Matrix.empty_eq] using
+    (ε.map_basis_ne_zero_iff (b.reindex (Equiv.ofBijective ![0, 3, 1, 2] (by decide)).symm)).mpr hε
 
 /-- On an adapted basis, the second structure differentiates the spin direction
 from the target direction when `S·q ≠ 0`. -/
@@ -201,8 +201,9 @@ private theorem spinStructureTwo_S_ne_zero (b : Basis (Fin 4) ℝ V)
     smul_eq_mul, mul_zero, zero_sub, neg_ne_zero, AlternatingMap.bilinMap_apply]
   refine mul_ne_zero hSq ?_
   rw [← hp, ← hq, ← hS]
-  simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
-    (alternatingMap_map_basis_comp_ne_zero_iff ε b (p := ![2, 3, 1, 0]) (by decide)).mpr hε
+  simpa only [Basis.coe_reindex, Equiv.symm_symm, Equiv.coe_ofBijective, Matrix.vecCons,
+    Fin.comp_cons, Matrix.empty_eq] using
+    (ε.map_basis_ne_zero_iff (b.reindex (Equiv.ofBijective ![2, 3, 1, 0] (by decide)).symm)).mpr hε
 
 /-- The two spin structures are linearly independent in four dimensions when
 the volume form is nonzero, the three kinematic vectors are independent, and
@@ -405,8 +406,9 @@ theorem exists_bilinMap_p_S_apply_q_ne_zero (hdim : finrank ℝ V = 4) (hε : ε
   obtain ⟨b, hp, hq, hS⟩ := K.exists_basis_p_q_S hdim hK
   refine ⟨b 3, ?_⟩
   rw [AlternatingMap.bilinMap_apply, ← hp, ← hq, ← hS]
-  simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
-    (alternatingMap_map_basis_comp_ne_zero_iff ε b (p := ![1, 3, 0, 2]) (by decide)).mpr hε
+  simpa only [Basis.coe_reindex, Equiv.symm_symm, Equiv.coe_ofBijective, Matrix.vecCons,
+    Fin.comp_cons, Matrix.empty_eq] using
+    (ε.map_basis_ne_zero_iff (b.reindex (Equiv.ofBijective ![1, 3, 0, 2] (by decide)).symm)).mpr hε
 
 namespace Witness
 
