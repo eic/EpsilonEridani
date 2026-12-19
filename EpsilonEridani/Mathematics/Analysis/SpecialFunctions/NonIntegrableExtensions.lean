@@ -8,18 +8,24 @@ module
 public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 
 /-!
-# Non-integrability of `f(x) / x` at `0⁺`
+# Non-integrability of `f(x) / x` at `0⁺` and of `c / (1 - x)` at `1⁻`
 
-Mathlib proves that `x ↦ x⁻¹` is not interval integrable across `0` (`intervalIntegrable_inv_iff`).
+Mathlib proves that `x ↦ x⁻¹` is not interval integrable across `0` (`intervalIntegrable_inv_iff`)
+and that `x ↦ (x - c)⁻¹` is not interval integrable across `c` (`intervalIntegrable_sub_inv_iff`).
 By comparison, the same holds for `x ↦ f(x) / x` on any right neighbourhood of `0` as soon as
 `|f|` stays above a positive constant as `x → 0⁺`: a function divided by `x` is integrable at `0`
 only if it does not stay away from zero there. This is the obstruction to finiteness of an
-inverse moment `∫₀¹ f(x) / x dx` for a function that does not vanish at the endpoint.
+inverse moment `∫₀¹ f(x) / x dx` for a function that does not vanish at the endpoint. Dually,
+a constant multiple of `1 / (1 - x)` cannot agree almost everywhere on a left neighbourhood of
+`1` with an integrable function unless the constant vanishes: this is what makes the coefficient
+of the plus prescription `[1 / (1 - z)]₊` in a splitting kernel's normal form unique.
 
 * `EpsilonEridani.not_integrableOn_div_of_eventually_le_abs`: if `c ≤ |f x|` for some `c > 0`
   and all small positive `x`, then `x ↦ f x / x` is not integrable on any `s ∈ 𝓝[>] 0`.
 * `EpsilonEridani.not_integrableOn_div_of_continuousWithinAt`: in particular, if `f` is continuous
   at `0` within such an `s` and `f 0 ≠ 0`, then `x ↦ f x / x` is not integrable on `s`.
+* `EpsilonEridani.eq_zero_of_integrableOn_of_ae_eq_const_mul_inv_one_sub`: if `c / (1 - x)` agrees
+  almost everywhere on `(a, 1)` with a function integrable there, then `c = 0`.
 -/
 
 public section
@@ -62,5 +68,25 @@ theorem not_integrableOn_div_of_continuousWithinAt {f : ℝ → ℝ} {s : Set �
       (half_lt_self (abs_pos.2 h0))
   exact not_integrableOn_div_of_eventually_le_abs (half_pos (abs_pos.2 h0))
     ((hlim.filter_mono (nhdsWithin_le_of_mem hs)).mono fun x hx => hx.le) hs
+
+/-- **A nonzero multiple of `1 / (1 - x)` is not a.e. equal to a function integrable on
+`(a, 1)`**: if `c / (1 - x)` agrees almost everywhere on `(a, 1)` with a function integrable
+there, then `c = 0`. -/
+theorem eq_zero_of_integrableOn_of_ae_eq_const_mul_inv_one_sub {c : ℝ} {f : ℝ → ℝ} {a : ℝ}
+    (ha : a < 1) (hf : IntegrableOn f (Ioo a 1))
+    (h : (fun x => c * (1 - x)⁻¹) =ᵐ[volume.restrict (Ioo a 1)] f) : c = 0 := by
+  by_contra hc
+  -- `1 / (1 - x)` is integrable on `(a, 1)`: it agrees there a.e. with the integrable `f / c`.
+  have hinv : IntegrableOn (fun x => (1 - x)⁻¹) (Ioo a 1) := by
+    refine (hf.div_const c).congr ?_
+    filter_upwards [h] with x hx
+    rw [← hx, mul_div_cancel_left₀ _ hc]
+  -- So `(x - 1)⁻¹` is interval integrable across `x = 1`: it is the negative of `1 / (1 - x)`.
+  have hII : IntervalIntegrable (fun x => (x - 1)⁻¹) volume a 1 :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le ha.le).2
+      (hinv.neg.congr (by filter_upwards with x; rw [Pi.neg_apply, neg_inv, neg_sub]))
+  rcases intervalIntegrable_sub_inv_iff.1 hII with h0 | h1
+  · exact ha.ne h0
+  · exact h1 (by rw [uIcc_of_le ha.le]; exact right_mem_Icc.2 ha.le)
 
 end EpsilonEridani
