@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.MeanValue
 
@@ -42,7 +41,9 @@ Matching two one-loop couplings at the scale `m²` relates their `Λ` parameters
 `1 / a(m²) = β₀ log (m² / Λ²)` on either side, `β₀⁽ⁿᶠ⁾ log (m² / Λ²_{n_f}) =
 β₀⁽ⁿᶠ⁺¹⁾ log (m² / Λ²_{n_f+1})`, so that
 
-  `Λ²_{n_f} = Λ²_{n_f+1} (m² / Λ²_{n_f+1}) ^ (1 - β₀⁽ⁿᶠ⁺¹⁾ / β₀⁽ⁿᶠ⁾)`.
+  `Λ²_{n_f} = Λ²_{n_f+1} (m² / Λ²_{n_f+1}) ^ (1 - β₀⁽ⁿᶠ⁺¹⁾ / β₀⁽ⁿᶠ⁾)`
+
+(`landauScaleSq_eq_mul_div_rpow` in `OneLoopCoupling`).
 
 For three colours this gives the familiar one-loop relations
 `Λ₄ = Λ₅ (m_b / Λ₅) ^ (2/25)` at the bottom threshold and `Λ₃ = Λ₄ (m_c / Λ₄) ^ (2/27)` at the
@@ -70,9 +71,9 @@ charm mass gives `Λ₄ / Λ₅ = (m_b / m_c) ^ (2/23) (m_c / Λ₃) ^ (54/575)`
   `isOneLoopRGSolution_thresholdOneLoopA4LogScale`: between thresholds it is the one-loop
   coupling of the flavours active there.
 * `eqOn_thresholdOneLoopA4LogScale`: uniqueness of the composite flow.
-* `landauScaleSq_eq_mul_div_rpow`: the relation between the `Λ` parameters on the two sides of
-  a threshold, and `landauScaleSq_beta0_suN_three_four`, `landauScaleSq_beta0_suN_three_three`
-  for the bottom and charm thresholds of three-colour QCD.
+* `landauScaleSq_beta0_suN_three_four`, `landauScaleSq_beta0_suN_three_three`: the relation
+  between the `Λ` parameters on the two sides of the bottom and charm thresholds of three-colour
+  QCD.
 * `landauScaleSq_div_landauScaleSq_oneLoopA4LogScale`: two thresholds chained through the
   coupling at the lower one, and `landauScaleSq_beta0_suN_three_four_div_five` for `Λ₄ / Λ₅` in
   the charm and bottom masses.
@@ -413,31 +414,6 @@ theorem eqOn_thresholdOneLoopA4LogScale {f : ℝ → ℝ} (h₀ : 0 ∈ Icc l r)
   linarith [hzero x hx]
 
 /-! ### The `Λ` parameters on the two sides of a threshold -/
-
-/-- **The `Λ` parameters on the two sides of a threshold.** Two one-loop couplings with nonzero
-coefficients `β₀` and `β₀'` that take the same value `a` at the matching scale `m²` — the
-leading-order matching condition at a threshold — have Landau scales related by
-`Λ² = Λ'² (m² / Λ'²) ^ (1 - β₀' / β₀)`. In the physical case `a ≠ 0` and `0 < m²`, where both
-Landau scales are genuine and positive, this is the statement
-`β₀ log (m² / Λ²) = β₀' log (m² / Λ'²)` that both sides equal `1 / a`. The identity needs neither
-hypothesis and extends algebraically to the degenerate cases: for `m² = 0` both sides are `0`,
-and for `a = 0` it relates the junk values `Λ² = Λ'² = m²` of `landauScaleSq`. -/
-theorem landauScaleSq_eq_mul_div_rpow {β₀ β₀' a msq : ℝ} (hβ : β₀ ≠ 0) (hβ' : β₀' ≠ 0) :
-    landauScaleSq β₀ a msq =
-      landauScaleSq β₀' a msq * (msq / landauScaleSq β₀' a msq) ^ (1 - β₀' / β₀) := by
-  have hL : landauLogScale β₀ a = landauLogScale β₀' a * (β₀' / β₀) := by
-    have h₁ := mul_landauLogScale (a₀ := a) hβ
-    have h₂ := mul_landauLogScale (a₀ := a) hβ'
-    field_simp
-    linarith
-  rcases eq_or_ne msq 0 with rfl | hm
-  · simp [landauScaleSq_def]
-  have hpow : (msq / landauScaleSq β₀' a msq) ^ (1 - β₀' / β₀) =
-      Real.exp (-landauLogScale β₀' a * (1 - β₀' / β₀)) := by
-    rw [Real.exp_mul, Real.exp_neg, landauScaleSq_def, div_mul_cancel_left₀ hm]
-  rw [hpow, landauScaleSq_def, landauScaleSq_def, mul_assoc, ← Real.exp_add, hL]
-  congr 2
-  ring
 
 /-- **Two thresholds chained through common reference data.** Take one-loop couplings with
 coefficients `β₀`, `β₀'` and `β₀''`. The first two take the same value `a` at the lower matching
