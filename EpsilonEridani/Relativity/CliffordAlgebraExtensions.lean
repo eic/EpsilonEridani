@@ -21,7 +21,8 @@ This file extends `Physlib.Relativity.CliffordAlgebra` with the lowered gamma ma
 the Clifford anticommutator identity, the Dirac slash operators `/a = a_μ γ^μ`, a
 collection of gamma-matrix trace identities used in tree-level QED/QCD amplitude
 computations, the chiral projectors in the Dirac representation, and the Dirac bar
-`\bar{Γ} = γ⁰ Γ† γ⁰` with the Dirac bilinears `\bar{ψ} Γ χ` that tree-level currents are built from.
+`\bar{Γ} = γ⁰ Γ† γ⁰` with the Dirac bilinears `\bar{ψ} Γ χ` that tree-level currents are built from,
+and the Lorentz contraction of two such currents.
 
 ## Main definitions
 
@@ -34,6 +35,8 @@ computations, the chiral projectors in the Dirac representation, and the Dirac b
 - `spaceTime.diracBar`: the Dirac bar `\bar{Γ} = γ⁰ Γ† γ⁰` of a `4 × 4` matrix, the matrix
   counterpart of the Dirac adjoint `\bar{ψ} = ψ† γ⁰` of a spinor.
 - `spaceTime.diracBilinear`: the Dirac bilinear `\bar{ψ} Γ χ = ψ† γ⁰ Γ χ`.
+- `spaceTime.currentContraction`: the contraction `Σ_μ (\bar{ψ} γ^μ Γ χ)(\bar{ψ'} γ_μ Γ' χ')` of two
+  Dirac currents, bilinear in the vertices `Γ`, `Γ'` and symmetric under exchanging the currents.
 
 ## Main results
 
@@ -1025,6 +1028,79 @@ lemma diracBar_γ_mul_rightChiralProjector (μ : Fin 4) :
     diracBar (γ μ * rightChiralProjector) = γ μ * rightChiralProjector := by
   rw [diracBar_mul, diracBar_rightChiralProjector, diracBar_γ,
     γ_mul_rightChiralProjector]
+
+/-! ### Contracted Dirac currents -/
+
+/-- The Lorentz contraction `Σ_μ (\bar{ψ} γ^μ Γ χ)(\bar{ψ'} γ_μ Γ' χ')` of two Dirac currents with
+vertices `γ^μ Γ` and `γ_μ Γ'`. For `Γ, Γ' ∈ {1, γ⁵}` these are the four current-current products
+`V·V`, `V·A`, `A·V` and `A·A` from which a vector-exchange four-fermion interaction is built. -/
+@[no_expose] def currentContraction (ψ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
+    (χ ψ' : Fin 4 → ℂ) (Γ' : Matrix (Fin 4) (Fin 4) ℂ) (χ' : Fin 4 → ℂ) : ℂ :=
+  ∑ μ, diracBilinear ψ (γ μ * Γ) χ * diracBilinear ψ' (γDown μ * Γ') χ'
+
+/-- Unfolding lemma for `currentContraction`. -/
+lemma currentContraction_def (ψ χ ψ' χ' : Fin 4 → ℂ) (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
+    currentContraction ψ Γ χ ψ' Γ' χ' =
+      ∑ μ, diracBilinear ψ (γ μ * Γ) χ * diracBilinear ψ' (γDown μ * Γ') χ' := (rfl)
+
+/-- The contraction of two currents is symmetric: which of the two carries the lowered index does
+not matter. -/
+lemma currentContraction_comm (ψ χ ψ' χ' : Fin 4 → ℂ) (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
+    currentContraction ψ Γ χ ψ' Γ' χ' = currentContraction ψ' Γ' χ' ψ Γ χ := by
+  simp only [currentContraction_def, γDown, smul_mul_assoc, diracBilinear_smul]
+  exact Finset.sum_congr rfl fun _ _ => by ring
+
+/-- The contraction of two currents is additive in the vertex of the first current. -/
+@[simp]
+lemma currentContraction_add_vertex_left (ψ χ ψ' χ' : Fin 4 → ℂ)
+    (Γ₁ Γ₂ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
+    currentContraction ψ (Γ₁ + Γ₂) χ ψ' Γ' χ' =
+      currentContraction ψ Γ₁ χ ψ' Γ' χ' + currentContraction ψ Γ₂ χ ψ' Γ' χ' := by
+  simp only [currentContraction_def, Matrix.mul_add, diracBilinear_add, add_mul,
+    Finset.sum_add_distrib]
+
+/-- The contraction of two currents is additive in the vertex of the second current. -/
+@[simp]
+lemma currentContraction_add_vertex_right (ψ χ ψ' χ' : Fin 4 → ℂ)
+    (Γ Γ'₁ Γ'₂ : Matrix (Fin 4) (Fin 4) ℂ) :
+    currentContraction ψ Γ χ ψ' (Γ'₁ + Γ'₂) χ' =
+      currentContraction ψ Γ χ ψ' Γ'₁ χ' + currentContraction ψ Γ χ ψ' Γ'₂ χ' := by
+  simp only [currentContraction_def, diracBilinear_add, mul_add, Finset.sum_add_distrib]
+
+/-- The contraction of two currents is linear in the vertex of the first current. -/
+@[simp]
+lemma currentContraction_smul_vertex_left (c : ℂ) (ψ χ ψ' χ' : Fin 4 → ℂ)
+    (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
+    currentContraction ψ (c • Γ) χ ψ' Γ' χ' = c * currentContraction ψ Γ χ ψ' Γ' χ' := by
+  simp only [currentContraction_def, Matrix.mul_smul, diracBilinear_smul, mul_assoc,
+    Finset.mul_sum]
+
+/-- The contraction of two currents is linear in the vertex of the second current. -/
+@[simp]
+lemma currentContraction_smul_vertex_right (c : ℂ) (ψ χ ψ' χ' : Fin 4 → ℂ)
+    (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
+    currentContraction ψ Γ χ ψ' (c • Γ') χ' = c * currentContraction ψ Γ χ ψ' Γ' χ' := by
+  simp only [currentContraction_def, Matrix.mul_smul, diracBilinear_smul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => by ring
+
+/-- The contraction of two currents commutes with subtraction in the vertex of the first
+current. -/
+@[simp]
+lemma currentContraction_sub_vertex_left (ψ χ ψ' χ' : Fin 4 → ℂ)
+    (Γ₁ Γ₂ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
+    currentContraction ψ (Γ₁ - Γ₂) χ ψ' Γ' χ' =
+      currentContraction ψ Γ₁ χ ψ' Γ' χ' - currentContraction ψ Γ₂ χ ψ' Γ' χ' := by
+  simp only [currentContraction_def, Matrix.mul_sub, diracBilinear_sub, sub_mul,
+    Finset.sum_sub_distrib]
+
+/-- The contraction of two currents commutes with subtraction in the vertex of the second
+current. -/
+@[simp]
+lemma currentContraction_sub_vertex_right (ψ χ ψ' χ' : Fin 4 → ℂ)
+    (Γ Γ'₁ Γ'₂ : Matrix (Fin 4) (Fin 4) ℂ) :
+    currentContraction ψ Γ χ ψ' (Γ'₁ - Γ'₂) χ' =
+      currentContraction ψ Γ χ ψ' Γ'₁ χ' - currentContraction ψ Γ χ ψ' Γ'₂ χ' := by
+  simp only [currentContraction_def, diracBilinear_sub, mul_sub, Finset.sum_sub_distrib]
 
 end diracRepresentation
 end spaceTime
