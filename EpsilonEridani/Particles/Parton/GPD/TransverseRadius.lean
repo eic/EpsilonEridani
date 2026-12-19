@@ -7,11 +7,12 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.ImpactParameter
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.AsymptoticsExtensions
-import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.DominatedConvergenceExtensions
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Topology.Algebra.Group.Order
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The transverse radius of a GPD as a function of the momentum fraction
@@ -61,9 +62,9 @@ of the slope formula comes from, independently of the convention.
 * `hasDerivWithinAt_log_gpd_zero_skewness` and
   `transverseRadiusSq_eq_four_mul_derivWithin_log`: the radius is four times the
   logarithmic `t`-slope of `t ↦ H(x, 0, t)` at `t = 0`, when `H(x, 0, 0) ≠ 0`.
-* `impactParameterSecondMoment_nonneg`, `transverseRadiusSq_nonneg`: under the
-  positive-definiteness hypothesis that makes the transform a density, the second moment and the
-  radius are non-negative.
+* `impactParameterSecondMoment_nonneg`, `transverseRadiusSq_nonneg`: if the transform is
+  pointwise non-negative — in particular under the positive-definiteness hypothesis that makes
+  it a density — the second moment and the radius are non-negative.
 * `transverseRadiusSq_eq_div_forward`: the radius normalised by the forward value
   `H(x, 0, 0)`.
 * `impactParameterSecondMoment_of_exp`, `transverseRadiusSq_of_exp`: for the exponential
@@ -140,22 +141,22 @@ theorem transverseRadiusSq_eq_div_forward
       (2 * π) ^ 2 * impactParameterSecondMoment H i x / H i x 0 0 := by
   rw [transverseRadiusSq_def, integral_impactParameterTransform hint hFint h0]
 
-/-- Under the positive-definiteness hypothesis of `impactParameterTransform_nonneg`, the second
-moment is non-negative. -/
+/-- If the impact-parameter transform is pointwise non-negative — for instance under the
+positive-definiteness hypothesis of `impactParameterTransform_nonneg` — the second moment is
+non-negative. -/
 theorem impactParameterSecondMoment_nonneg
-    (hpd : Matrix.PosSemidef fun a b : Transverse => zeroSkewnessProfile H i x (a - b))
-    (hcont : Continuous (zeroSkewnessProfile H i x)) :
+    (hq : ∀ b, 0 ≤ impactParameterTransform H i x b) :
     0 ≤ impactParameterSecondMoment H i x :=
-  integral_nonneg fun b => mul_nonneg (sq_nonneg _) (impactParameterTransform_nonneg hpd hcont b)
+  integral_nonneg fun b => mul_nonneg (sq_nonneg _) (hq b)
 
-/-- Under the positive-definiteness hypothesis of `impactParameterTransform_nonneg`, the mean
-squared transverse radius is non-negative. -/
+/-- If the impact-parameter transform is pointwise non-negative — for instance under the
+positive-definiteness hypothesis of `impactParameterTransform_nonneg` — the mean squared
+transverse radius is non-negative. -/
 theorem transverseRadiusSq_nonneg
-    (hpd : Matrix.PosSemidef fun a b : Transverse => zeroSkewnessProfile H i x (a - b))
-    (hcont : Continuous (zeroSkewnessProfile H i x)) :
+    (hq : ∀ b, 0 ≤ impactParameterTransform H i x b) :
     0 ≤ transverseRadiusSq H i x :=
-  div_nonneg (mul_nonneg (sq_nonneg _) (impactParameterSecondMoment_nonneg hpd hcont))
-    (integral_nonneg fun b => impactParameterTransform_nonneg hpd hcont b)
+  div_nonneg (mul_nonneg (sq_nonneg _) (impactParameterSecondMoment_nonneg hq))
+    (integral_nonneg hq)
 
 /-! ### The slope at `t = 0` -/
 
@@ -236,10 +237,10 @@ theorem hasDerivWithinAt_gpd_zero_skewness
   -- Along the axis `j`, `(H(x, 0, 0) - H(x, 0, t)) / (-t)` is `4π²` times the second-order cosine
   -- quotient of `q` with `f b = bⱼ` at `u = 2π √(-t)`, which tends to `∫ bⱼ² q / 2`.
   have hu : Tendsto (fun t : ℝ => 2 * π * √(-t)) (𝓝[<] 0) (𝓝[≠] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · simpa using (tendsto_nhdsWithin_iff.1 tendsto_sqrt_neg_nhdsLT_zero).1.const_mul (2 * π)
-    · filter_upwards [tendsto_sqrt_neg_nhdsLT_zero.eventually self_mem_nhdsWithin] with t ht
-      exact (mul_pos two_pi_pos ht).ne'
+    have hn : Tendsto (fun t : ℝ => -t) (𝓝[<] 0) (𝓝[>] 0) := by
+      simpa using tendsto_neg_nhdsLT (a := (0 : ℝ))
+    exact ((Real.tendsto_mul_sqrt_nhdsGT_zero two_pi_pos).comp hn).mono_right
+      (nhdsGT_le_nhdsNE 0)
   have hlim (j : Fin 2) := (tendsto_integral_one_sub_cos_mul_mul_div_sq (μ := volume)
     (f := fun b : Transverse => b j) (by fun_prop)
     (integrable_sq_apply_mul_impactParameterTransform hmom j)).comp hu

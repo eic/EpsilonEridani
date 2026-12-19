@@ -6,6 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Topology.Algebra.Group.Order
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Extensions of the real square root
@@ -35,10 +37,8 @@ theorem sqrt_mul_mul_sqrt_div_sqrt {x y : ℝ} (hx : 0 ≤ x) (hy : 0 < y) :
 
 /-- As `t → 0⁻`, `√(-t) → 0⁺`. -/
 theorem tendsto_sqrt_neg_nhdsLT_zero : Tendsto (fun t : ℝ => √(-t)) (𝓝[<] 0) (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · exact ((continuous_sqrt.comp continuous_neg).tendsto' 0 0 (by simp)).mono_left
-      nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with t (ht : t < 0)
-    exact sqrt_pos.2 (neg_pos.2 ht)
+  have hn : Tendsto (fun t : ℝ => -t) (𝓝[<] 0) (𝓝[>] 0) := by
+    simpa using tendsto_neg_nhdsLT (a := (0 : ℝ))
+  exact Real.tendsto_sqrt_nhdsGT_zero.comp hn
 
 end Real
