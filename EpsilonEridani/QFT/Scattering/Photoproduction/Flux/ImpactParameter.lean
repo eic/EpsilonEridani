@@ -262,6 +262,20 @@ theorem photonFluxImpactSpeedFactor_def (ξ v : ℝ) :
     photonFluxImpactSpeedFactor ξ v =
       besselK 1 (ξ / v) ^ 2 / (v ^ 3 * besselK 1 ξ ^ 2) := (rfl)
 
+/-- The finite-speed correction is nonnegative at nonnegative speed. -/
+theorem photonFluxImpactSpeedFactor_nonneg {ξ v : ℝ} (hv : 0 ≤ v) :
+    0 ≤ photonFluxImpactSpeedFactor ξ v := by
+  rw [photonFluxImpactSpeedFactor_def]
+  positivity
+
+/-- The finite-speed correction is positive at positive scaled variable and speed. -/
+theorem photonFluxImpactSpeedFactor_pos {ξ v : ℝ} (hξ : 0 < ξ) (hv : 0 < v) :
+    0 < photonFluxImpactSpeedFactor ξ v := by
+  rw [photonFluxImpactSpeedFactor_def]
+  have := besselK_pos 1 (div_pos hξ hv)
+  have := besselK_pos 1 hξ
+  positivity
+
 /-- The exact field spectrum is the usual ultra-relativistic impact-parameter flux times
 a dimensionless finite-speed correction, with `ξ = k b / γ`. In rationalized units the
 Coulomb coefficient satisfies `4π q² = Z² α`. -/

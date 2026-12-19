@@ -7,9 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Field.Fourier
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
-import Mathlib.Analysis.Fourier.Inversion
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.Analysis.Fourier.Continuous
+import Physlib.SpaceAndTime.WaveVectorSpace.Fourier.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 
@@ -32,6 +30,8 @@ in these units, so `4π q² = Z² α`.
 * J. D. Jackson, *Classical Electrodynamics*, 3rd ed., §§13.3 and 15.4.
 * C. A. Bertulani and G. Baur, *Electromagnetic processes in relativistic heavy ion collisions*,
   Phys. Rep. **163** (1988) 299, section 2.
+* `Physlib.SpaceAndTime.WaveVectorSpace.Fourier.Basic`, Plancherel's identity for
+  the parameterized Fourier transform.
 -/
 
 public section
@@ -39,7 +39,7 @@ public section
 noncomputable section
 
 open Real LorentzGroup MeasureTheory Set
-open scoped FourierTransform InnerProductSpace Matrix
+open scoped FourierTransform Matrix
 
 namespace EpsilonEridani.QFT.Scattering.Photoproduction
 
@@ -128,6 +128,42 @@ theorem integrable_boostedCoulombEnergyFluxSpectrum (q : ℝ) {β : ℝ} (hβ : 
   exact (integrable_finsetSum _ (fun i _ ↦
     integrable_fourier_component_sq q hβ hβ₀ s hs hb i)).const_mul _
 
+-- In one dimension the wave-vector Fourier transform with parameters `a = 0`, `b = -2π`
+-- is the ordinary-frequency Fourier integral under the coordinate isometries to `ℝ`.
+private theorem integral_norm_sq_fourier_eq (f : ℝ → ℂ) (hcont : Continuous f)
+    (hf : Integrable f) (ht : Integrable (fun x ↦ ‖f x‖ ^ 2))
+    (hF : Integrable (𝓕 f)) (hfreq : Integrable (fun x ↦ ‖𝓕 f x‖ ^ 2)) :
+    (∫ x, ‖𝓕 f x‖ ^ 2) = ∫ x, ‖f x‖ ^ 2 := by
+  let e : WaveVectorSpace 1 ≃ₗᵢ[ℝ] ℝ :=
+    (WaveVectorSpace.basis.repr.trans Space.basis.repr.symm).trans Space.oneEquiv
+  let b : ℝˣ := Units.mk0 (-(2 * π)) (neg_ne_zero.mpr (mul_ne_zero two_ne_zero pi_ne_zero))
+  let g : Space 1 → ℂ := f ∘ Space.oneEquiv
+  have hFourier : WaveVectorSpace.fourierIntegral 0 b g = (𝓕 f) ∘ e := by
+    funext k
+    rw [WaveVectorSpace.fourierIntegral_eq, Function.comp_apply,
+      Real.fourier_real_eq_integral_exp_smul]
+    simp only [b, Units.val_mk0, sub_zero, rpow_one, abs_neg, abs_of_pos (mul_pos two_pos pi_pos),
+      div_self (mul_ne_zero two_ne_zero pi_ne_zero), one_rpow, one_smul]
+    rw [← Space.oneEquiv.measurePreserving.integral_comp
+      Space.oneEquiv.toHomeomorph.measurableEmbedding]
+    congr 1
+    funext x
+    simp [g, e, Space.oneEquiv_coe, Space.basis_repr_symm_apply,
+      WaveVectorSpace.basis_repr_apply, dotProduct, mul_comm (k 0), mul_assoc]
+  have h := WaveVectorSpace.integral_norm_sq_fourierIntegral 0 b
+    (hcont.comp Space.oneEquiv.continuous)
+    (Space.oneEquiv.measurePreserving.integrable_comp_of_integrable hf)
+    (Space.oneEquiv.measurePreserving.integrable_comp_of_integrable ht)
+    (by rw [hFourier]; exact e.measurePreserving.integrable_comp_of_integrable hF)
+    (by rw [hFourier]; exact e.measurePreserving.integrable_comp_of_integrable hfreq)
+  rw [hFourier] at h
+  simp only [zero_mul, rpow_zero, one_mul, Function.comp_apply] at h
+  rw [e.measurePreserving.integral_comp e.toHomeomorph.measurableEmbedding
+      (fun x ↦ ‖𝓕 f x‖ ^ 2),
+    Space.oneEquiv.measurePreserving.integral_comp Space.oneEquiv.toHomeomorph.measurableEmbedding
+      (fun x ↦ ‖f x‖ ^ 2)] at h
+  exact h
+
 -- The two-sided ordinary-frequency Plancherel identity becomes the positive angular-frequency
 -- identity after restricting the even Fourier magnitude and dilating by 2π.
 private theorem integral_fourier_component_sq (q : ℝ) {β : ℝ} (hβ : |β| < 1)
@@ -147,23 +183,11 @@ private theorem integral_fourier_component_sq (q : ℝ) {β : ℝ} (hβ : |β| <
         (‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ (-(3 / 2) : ℝ)) :=
       continuous_iff_continuousAt.mpr fun t ↦ hbase.continuousAt.rpow_const (Or.inl (by positivity))
     exact Complex.continuous_ofReal.comp (continuous_const.mul hp)
-  -- Use the pairing identity and inversion for this integrable Fourier transform.
-  -- TauCeti.Analysis.Fourier.LpSpace transitively imports a declaration also defined by Physlib
-  -- (Function.HasTemperateGrowth.fderiv), which prevents loading the full library environment.
-  have hInv := hcont.fourierInv_fourier_eq hf hF
   have ht : Integrable (fun x ↦ ‖f x‖ ^ 2) :=
     (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf₂
   have hfreq : Integrable (fun x ↦ ‖𝓕 f x‖ ^ 2) :=
     integrable_norm_sq_fourier_component q hβ hβ₀ s hs hb i
-  have h₁ : Integrable (fun x ↦ ⟪f x, f x⟫_ℂ) := by simpa using ht.ofReal (𝕜 := ℂ)
-  have h₂ : Integrable (fun x ↦ ⟪𝓕 f x, 𝓕 f x⟫_ℂ) := by
-    simpa using hfreq.ofReal (𝕜 := ℂ)
-  have hpair : (∫ x, ⟪𝓕 f x, 𝓕 f x⟫_ℂ) = ∫ x, ⟪f x, 𝓕⁻ (𝓕 f) x⟫_ℂ := by
-    simpa only [flip_innerₗ, innerSL_apply_apply] using!
-      VectorFourier.integral_sesq_fourierIntegral_eq_neg_flip (innerSL ℂ)
-        (f := f) (g := 𝓕 f) (L := innerₗ ℝ) Real.continuous_fourierChar continuous_inner hf hF
-  have hsq : (∫ x, ‖𝓕 f x‖ ^ 2) = ∫ x, ‖f x‖ ^ 2 := by
-    simp_rw [@norm_sq_eq_re_inner ℂ, integral_re h₁, integral_re h₂, hpair, hInv]
+  have hsq := integral_norm_sq_fourier_eq f hcont hf ht hF hfreq
   have heven : Function.Even f := by
     intro t
     simp [f, boostedCoulombTransverseElectricField_at_plane_apply q hβ s hs hb, mul_neg]
