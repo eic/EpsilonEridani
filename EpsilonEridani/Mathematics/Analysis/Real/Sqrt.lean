@@ -6,8 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Topology.Algebra.Group.Order
-import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Extensions of the real square root
@@ -16,16 +14,9 @@ A nonnegative real `x` is recovered from the square root of a product `x y` with
 and the ratio of square roots: `√(x y) (√x / √y) = x` (`Real.sqrt_mul_mul_sqrt_div_sqrt`). It is
 the step that writes a light-cone component of a four-vector as its transverse mass times the
 exponential of its rapidity.
-
-The substitution `u = √(-t)` turns a one-sided limit in a non-positive variable `t` (a momentum
-transfer, say) into a limit in a positive variable: as `t → 0⁻`, `√(-t) → 0⁺`
-(`Real.tendsto_sqrt_neg_nhdsLT_zero`).
 -/
 
 public section
-
-open Filter
-open scoped Topology
 
 namespace Real
 
@@ -34,11 +25,5 @@ theorem sqrt_mul_mul_sqrt_div_sqrt {x y : ℝ} (hx : 0 ≤ x) (hy : 0 < y) :
     √(x * y) * (√x / √y) = x := by
   rw [Real.sqrt_mul hx, mul_div_left_comm, mul_div_cancel_right₀ _ (Real.sqrt_pos.2 hy).ne',
     Real.mul_self_sqrt hx]
-
-/-- As `t → 0⁻`, `√(-t) → 0⁺`. -/
-theorem tendsto_sqrt_neg_nhdsLT_zero : Tendsto (fun t : ℝ => √(-t)) (𝓝[<] 0) (𝓝[>] 0) := by
-  have hn : Tendsto (fun t : ℝ => -t) (𝓝[<] 0) (𝓝[>] 0) := by
-    simpa using tendsto_neg_nhdsLT (a := (0 : ℝ))
-  exact Real.tendsto_sqrt_nhdsGT_zero.comp hn
 
 end Real
