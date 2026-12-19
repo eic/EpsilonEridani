@@ -30,12 +30,13 @@ log-scale `0` is the continuous, piecewise affine `thresholdBeta0Integral`, and
 
   `a(t) = a₀ / (1 + a₀ ∫₀ᵗ β₀)`
 
-(`thresholdOneLoopA4LogScale`) is the coupling with reference value `a(0) = a₀` that runs with
-the `β₀` of the flavours active at each scale, and is continuous wherever its denominator does
-not vanish, thresholds included. It is the composite flow across the thresholds, and it is well
-defined: on every interval containing no threshold in its interior it is the one-loop coupling of
-`OneLoopCoupling` for the flavours active there, and conversely it is the only continuous
-function that runs with the local `β₀` at every scale.
+(`thresholdOneLoopA4LogScale`) is the coupling with reference value `a(0) = a₀`. At every scale
+where its denominator does not vanish, thresholds included, it is continuous and runs with the
+`β₀` of the flavours active there; where the denominator vanishes its value is junk. It is the
+composite flow across the thresholds, and it is well defined: on every interval containing no
+threshold in its interior it is the one-loop coupling of `OneLoopCoupling` for the flavours
+active there, and conversely it is the only continuous function that runs with the local `β₀` at
+every scale.
 
 Matching two one-loop couplings at the scale `m²` relates their `Λ` parameters: since
 `1 / a(m²) = β₀ log (m² / Λ²)` on either side, `β₀⁽ⁿᶠ⁾ log (m² / Λ²_{n_f}) =
@@ -278,7 +279,7 @@ theorem inv_thresholdOneLoopA4LogScale (ha : a₀ ≠ 0) :
 
 /-- **The leading-order matching condition.** The coupling across thresholds is continuous at
 every log-scale where its denominator does not vanish, thresholds included: there the
-couplings with `n_f` and with `n_f + 1` active flavours agree at the matching scale. -/
+couplings on the two sides of a threshold agree at the matching scale. -/
 theorem continuousAt_thresholdOneLoopA4LogScale
     (h : 1 + a₀ * thresholdBeta0Integral c tm t ≠ 0) :
     ContinuousAt (thresholdOneLoopA4LogScale c tm a₀) t := by
@@ -416,10 +417,11 @@ theorem eqOn_thresholdOneLoopA4LogScale {f : ℝ → ℝ} (h₀ : 0 ∈ Icc l r)
 /-- **The `Λ` parameters on the two sides of a threshold.** Two one-loop couplings with nonzero
 coefficients `β₀` and `β₀'` that take the same value `a` at the matching scale `m²` — the
 leading-order matching condition at a threshold — have Landau scales related by
-`Λ² = Λ'² (m² / Λ'²) ^ (1 - β₀' / β₀)`. This is the statement
-`β₀ log (m² / Λ²) = β₀' log (m² / Λ'²)` that both sides equal `1 / a`. The physical case is
-`a ≠ 0` and `0 < m²`, where both Landau scales are genuine and positive; the identity needs
-neither, and for `a = 0` it relates the junk values `Λ² = Λ'² = m²` of `landauScaleSq`. -/
+`Λ² = Λ'² (m² / Λ'²) ^ (1 - β₀' / β₀)`. In the physical case `a ≠ 0` and `0 < m²`, where both
+Landau scales are genuine and positive, this is the statement
+`β₀ log (m² / Λ²) = β₀' log (m² / Λ'²)` that both sides equal `1 / a`. The identity needs neither
+hypothesis and extends algebraically to the degenerate cases: for `m² = 0` both sides are `0`,
+and for `a = 0` it relates the junk values `Λ² = Λ'² = m²` of `landauScaleSq`. -/
 theorem landauScaleSq_eq_mul_div_rpow {β₀ β₀' a msq : ℝ} (hβ : β₀ ≠ 0) (hβ' : β₀' ≠ 0) :
     landauScaleSq β₀ a msq =
       landauScaleSq β₀' a msq * (msq / landauScaleSq β₀' a msq) ^ (1 - β₀' / β₀) := by
@@ -470,7 +472,8 @@ theorem landauScaleSq_div_landauScaleSq_oneLoopA4LogScale {β₀ β₀' β₀'' 
   ring
 
 /-- **The bottom threshold of three-colour QCD.** Matching the one-loop couplings with four and
-five active flavours at the bottom mass `m_b²`, `Λ₄² = Λ₅² (m_b² / Λ₅²) ^ (2/25)`, that is
+five active flavours at the bottom mass `m_b²`, `Λ₄² = Λ₅² (m_b² / Λ₅²) ^ (2/25)`. For
+`0 < m_b²` both squared scales are positive, and taking positive square roots gives
 `Λ₄ = Λ₅ (m_b / Λ₅) ^ (2/25)`. -/
 theorem landauScaleSq_beta0_suN_three_four {a mbsq : ℝ} :
     landauScaleSq (beta0 (suNColorFactors 3 4)) a mbsq =
@@ -482,7 +485,8 @@ theorem landauScaleSq_beta0_suN_three_four {a mbsq : ℝ} :
   norm_num
 
 /-- **The charm threshold of three-colour QCD.** Matching the one-loop couplings with three and
-four active flavours at the charm mass `m_c²`, `Λ₃² = Λ₄² (m_c² / Λ₄²) ^ (2/27)`, that is
+four active flavours at the charm mass `m_c²`, `Λ₃² = Λ₄² (m_c² / Λ₄²) ^ (2/27)`. For
+`0 < m_c²` both squared scales are positive, and taking positive square roots gives
 `Λ₃ = Λ₄ (m_c / Λ₄) ^ (2/27)`. -/
 theorem landauScaleSq_beta0_suN_three_three {a mcsq : ℝ} :
     landauScaleSq (beta0 (suNColorFactors 3 3)) a mcsq =
