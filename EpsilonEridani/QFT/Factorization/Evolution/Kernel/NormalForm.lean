@@ -344,10 +344,11 @@ theorem pairing_monoCLM_eq_ofFun {R : KernelForm} (hR : LocallyIntegrableOn R.re
       (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) volume ⊤ φ := by
   -- `φ`, as a test function on `(0, ∞)`.
   let ψ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ) := TestFunction.monoCLM ℝ φ
+  have hle : (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ) ≤ ⟨Ioi 0, isOpen_Ioi⟩ := by
+    rw [← SetLike.coe_subset_coe, Opens.coe_mk, Opens.coe_mk]
+    exact Ioo_subset_Ioi_self
   have hψ : ⇑ψ = φ := by
-    rw [TestFunction.monoCLM_apply,
-      ite_eq_left ⟨le_rfl, (Ioo_subset_Ioi_self : (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ) ≤
-        ⟨Ioi 0, isOpen_Ioi⟩)⟩]
+    rw [TestFunction.monoCLM_apply, ite_eq_left ⟨le_rfl, hle⟩]
   have h1 : ψ 1 = 0 := by
     rw [hψ]
     exact φ.zero_on_compl (by simp)
@@ -421,9 +422,8 @@ theorem regular_ae_eq_of_forall_pairing_eq {P Q : KernelForm}
   rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc, Filter.EventuallyEq,
     ae_restrict_iff' measurableSet_Ioo]
   filter_upwards [ae_regular_sub_add_plusCoeff_sub_mul_eq_zero hP hQ h] with z hz hz'
-  have := hz hz'
-  rw [plusCoeff_eq_of_forall_pairing_eq hP hQ h, sub_self, zero_mul, add_zero] at this
-  exact sub_eq_zero.1 this
+  have hp := plusCoeff_eq_of_forall_pairing_eq hP hQ h
+  linear_combination hz hz' - (1 - z)⁻¹ * hp
 
 /-- **The delta coefficient of a normal form is unique.** Two kernels in normal form whose regular
 parts are locally integrable on `(0, 1]` and that pair equally with every test function on
