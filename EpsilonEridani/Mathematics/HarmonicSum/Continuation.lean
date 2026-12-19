@@ -55,7 +55,10 @@ plane is what controls the behaviour of the densities in momentum-fraction space
 * `EpsilonEridani.meromorphicOrderAt_complexHarmonic_neg_nat_succ` and
   `EpsilonEridani.tendsto_mul_complexHarmonic_neg_nat_succ`: a simple pole with residue `-1`
   at each negative integer.
-* `EpsilonEridani.meromorphicOrderAt_neg_nat_succ_of_add_one`,
+* `EpsilonEridani.add_nat_eq_add_sum_of_add_one`: the iterate
+  `f(s + n) = f(s) + ∑_{k<n} 1/(s + k + 1)^a` of a recurrence `f(s + 1) = f(s) + 1/(s + 1)^a`.
+* `EpsilonEridani.exists_presentation_neg_nat_succ_of_add_one`,
+  `EpsilonEridani.meromorphicOrderAt_neg_nat_succ_of_add_one`,
   `EpsilonEridani.meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one` and
   `EpsilonEridani.tendsto_pow_mul_neg_nat_succ_of_add_one`: the shared pole argument — a function
   analytic at `0` obeying `f(s + 1) = f(s) + 1/(s + 1)^a` away from the negative integers has a
@@ -192,8 +195,9 @@ section Recurrence
 
 variable {f : ℂ → ℂ} {a : ℕ}
 
-/-- The iterate of the recurrence: `f(s + n) = f(s) + ∑_{k<n} 1/(s + k + 1)^a`. -/
-private theorem add_nat_of_add_one
+/-- **The iterated recurrence**: a function obeying `f(s + 1) = f(s) + 1/(s + 1)^a` away from the
+negative integers satisfies `f(s + n) = f(s) + ∑_{k<n} 1/(s + k + 1)^a` there. -/
+theorem add_nat_eq_add_sum_of_add_one
     (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a)
     {s : ℂ} (hs : ∀ j : ℕ, s ≠ -(j + 1)) (n : ℕ) :
     f (s + n) = f s + ∑ k ∈ Finset.range n, 1 / (s + k + 1) ^ a := by
@@ -219,9 +223,11 @@ private theorem analyticAt_regularPart (hf : AnalyticAt ℂ f 0) (a m : ℕ) :
     rw [hk', sub_ne_zero]
     exact_mod_cast (Finset.mem_range.1 hk).ne
 
-/-- The Laurent presentation at the negative integer `-(m + 1)`:
-`f(s) = (s + m + 1)^(-a) g(s)` with `g` analytic and `g(-(m + 1)) = -1`. -/
-private theorem exists_presentation_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
+/-- **The Laurent presentation from the recurrence**: a function analytic at `0` that obeys
+`f(s + 1) = f(s) + 1/(s + 1)^a` away from the negative integers, with `a ≠ 0`, is
+`f(s) = (s + m + 1)^(-a) g(s)` near the negative integer `-(m + 1)`, with `g` analytic there and
+`g(-(m + 1)) = -1`. -/
+theorem exists_presentation_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
     (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a) (m : ℕ) :
     ∃ g : ℂ → ℂ, AnalyticAt ℂ g (-(m + 1 : ℂ)) ∧ g (-(m + 1 : ℂ)) = -1 ∧
       f =ᶠ[𝓝[≠] (-(m + 1 : ℂ))] fun s => (s - -(m + 1 : ℂ)) ^ (-(a : ℤ)) • g s := by
@@ -232,7 +238,7 @@ private theorem exists_presentation_of_add_one (ha : a ≠ 0) (hf : AnalyticAt �
     have hne' : s + (m + 1) ≠ 0 := by
       rwa [← sub_neg_eq_add, sub_ne_zero]
     have hr : f s = regularPart f a m s - 1 / (s + (m + 1)) ^ a := by
-      rw [regularPart, add_nat_of_add_one hrec hs, Finset.sum_range_succ]
+      rw [regularPart, add_nat_eq_add_sum_of_add_one hrec hs, Finset.sum_range_succ]
       ring
     rw [hr, sub_neg_eq_add, smul_eq_mul, zpow_neg, zpow_natCast]
     field_simp
@@ -243,7 +249,7 @@ order `a` at every negative integer `-(m + 1)`. -/
 theorem meromorphicOrderAt_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
     (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a) (m : ℕ) :
     meromorphicOrderAt f (-(m + 1 : ℂ)) = -(a : ℤ) := by
-  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_of_add_one ha hf hrec m
+  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_neg_nat_succ_of_add_one ha hf hrec m
   have hmero : MeromorphicAt f (-(m + 1 : ℂ)) :=
     (((MeromorphicAt.id _).sub (MeromorphicAt.const _ _)).zpow _).smul hg.meromorphicAt
       |>.congr h.symm
@@ -256,7 +262,7 @@ coefficient `-1` at every negative integer: `f(s) ~ -1/(s + m + 1)^a` as `s → 
 theorem meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
     (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a) (m : ℕ) :
     meromorphicTrailingCoeffAt f (-(m + 1 : ℂ)) = -1 := by
-  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_of_add_one ha hf hrec m
+  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_neg_nat_succ_of_add_one ha hf hrec m
   exact (hg.meromorphicTrailingCoeffAt_of_ne_zero_of_eq_nhdsNE (by rw [hg₁]; norm_num) h).trans hg₁
 
 /-- The leading coefficient from the recurrence as a limit: under the hypotheses of
@@ -265,7 +271,7 @@ theorem meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : 
 theorem tendsto_pow_mul_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
     (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a) (m : ℕ) :
     Tendsto (fun s => (s + (m + 1)) ^ a * f s) (𝓝[≠] (-(m + 1 : ℂ))) (𝓝 (-1)) := by
-  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_of_add_one ha hf hrec m
+  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_neg_nat_succ_of_add_one ha hf hrec m
   have ht : Tendsto g (𝓝[≠] (-(m + 1 : ℂ))) (𝓝 (-1)) :=
     hg₁ ▸ hg.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
   refine ht.congr' ?_

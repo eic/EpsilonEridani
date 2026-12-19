@@ -57,7 +57,8 @@ functions of a complex moment variable, as the inversion contour of the Mellin t
 * `EpsilonEridani.meromorphicOrderAt_complexSingleHarmonicSum_neg_nat_succ` and
   `EpsilonEridani.meromorphicTrailingCoeffAt_complexSingleHarmonicSum_neg_nat_succ`: a pole of order
   `a` with leading coefficient `-1` at each negative integer, and
-  `EpsilonEridani.tendsto_mul_complexSingleHarmonicSum_neg_nat_succ`: that coefficient as a limit.
+  `EpsilonEridani.tendsto_pow_mul_complexSingleHarmonicSum_neg_nat_succ`: that coefficient as a
+  limit.
 
 ## References
 
@@ -203,7 +204,7 @@ theorem meromorphicTrailingCoeffAt_complexSingleHarmonicSum_neg_nat_succ {a : �
     (fun _ => complexSingleHarmonicSum_add_one ha) m
 
 /-- The leading coefficient as a limit: `(s + m + 1)^a S_a(s) → -1` as `s → -(m + 1)`. -/
-theorem tendsto_mul_complexSingleHarmonicSum_neg_nat_succ {a : ℕ} (ha : a ≠ 0) (m : ℕ) :
+theorem tendsto_pow_mul_complexSingleHarmonicSum_neg_nat_succ {a : ℕ} (ha : a ≠ 0) (m : ℕ) :
     Tendsto (fun s => (s + (m + 1)) ^ a * complexSingleHarmonicSum a s) (𝓝[≠] (-(m + 1 : ℂ)))
       (𝓝 (-1)) :=
   tendsto_pow_mul_neg_nat_succ_of_add_one ha (analyticAt_complexSingleHarmonicSum_zero a)
