@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.PlusPrescription
 public import EpsilonEridani.QFT.QCD.Basic
+import EpsilonEridani.Mathematics.Topology.MetricSpace.HolderExtensions
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -119,16 +120,14 @@ theorem erblKernel_of_ge (h : v ≤ u) :
 `V₀(u, v) v (1 - v) = V₀(v, u) u (1 - u)`. -/
 theorem erblKernel_mul_mul_one_sub_comm (hu : u ∈ Icc (0 : ℝ) 1) (hv : v ∈ Icc (0 : ℝ) 1) :
     erblKernel u v * (v * (1 - v)) = erblKernel v u * (u * (1 - u)) := by
-  rcases lt_trichotomy u v with h | rfl | h
-  · have hv0 : v ≠ 0 := (hu.1.trans_lt h).ne'
-    have hu1 : 1 - u ≠ 0 := (sub_pos.2 (h.trans_le hv.2)).ne'
-    rw [erblKernel_of_lt h, erblKernel_of_ge h.le]
-    field_simp
-  · rfl
-  · have hu0 : u ≠ 0 := (hv.1.trans_lt h).ne'
-    have hv1 : 1 - v ≠ 0 := (sub_pos.2 (h.trans_le hu.2)).ne'
-    rw [erblKernel_of_lt h, erblKernel_of_ge h.le]
-    field_simp
+  wlog h : u < v generalizing u v
+  · rcases (not_lt.1 h).eq_or_lt with rfl | h
+    · rfl
+    · exact (this hv hu h).symm
+  have hv0 : v ≠ 0 := (hu.1.trans_lt h).ne'
+  have hu1 : 1 - u ≠ 0 := (sub_pos.2 (h.trans_le hv.2)).ne'
+  rw [erblKernel_of_lt h, erblKernel_of_ge h.le]
+  field_simp
 
 /-- The **leading-order ERBL operator** `(V φ)(u) = C_F ∫₀¹ [V₀(u, v) φ(v) - V₀(v, u) φ(u)] dv`,
 the convolution of `C_F [V₀]₊` with `φ`, normalised to `α_s / (2π)`. -/
@@ -188,6 +187,24 @@ private theorem erblKernel_mul_sub_erblKernel_mul_of_lt (φ : ℝ → ℝ) (hu :
   field_simp
   ring
 
+/-- An endpoint term of the plus-prescription integrand: for `0 < a ≤ x`, `0 ≤ w ≤ 1` and
+`|y| ≤ M`, `|w y / x| ≤ M a ^ (-1/2) x ^ (-1/2)`. -/
+private theorem abs_mul_div_le_mul_rpow_neg_half {a x w y M : ℝ} (ha : 0 < a) (hax : a ≤ x)
+    (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1) (hy : |y| ≤ M) :
+    |w * y / x| ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
+  have hx : 0 < x := ha.trans_le hax
+  -- `x⁻¹ = x ^ (-1) ≤ a ^ (-1/2) x ^ (-1/2)`.
+  have h := Real.rpow_le_rpow_sub_mul_rpow_of_exponent_le ha hax
+    (by norm_num : (-1 : ℝ) ≤ -(1 / 2))
+  rw [Real.rpow_neg_one, show (-1 : ℝ) - -(1 / 2) = -(1 / 2) by norm_num] at h
+  rw [abs_div, abs_mul, abs_of_nonneg hw₀, abs_of_pos hx, div_eq_mul_inv]
+  calc w * |y| * x⁻¹ ≤ 1 * M * x⁻¹ :=
+        mul_le_mul_of_nonneg_right (mul_le_mul hw₁ hy (abs_nonneg _) zero_le_one)
+          (inv_nonneg.2 hx.le)
+    _ ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
+        rw [one_mul]
+        exact mul_le_mul_of_nonneg_left h ((abs_nonneg _).trans hy)
+
 /-- The bound on the plus-prescription integrand for `0 < u < v < 1`, for an amplitude that is
 `(C, r)`-Hölder and bounded by `M` on the unit interval. -/
 private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ} {C r : NNReal} {M : ℝ}
@@ -205,34 +222,12 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
   rw [erblKernel_mul_sub_erblKernel_mul_of_lt φ hu hv h]
   -- The difference quotient is bounded through the Hölder condition.
   have h₁ : |(φ v - φ u) / (v - u)| ≤ C * (v - u) ^ ((r : ℝ) - 1) := by
-    rw [abs_div, abs_of_pos hvu, Real.rpow_sub_one hvu.ne', mul_div_assoc',
-      div_le_div_iff_of_pos_right hvu]
-    simpa [Real.dist_eq, abs_of_pos hvu] using hφ.dist_le hv' hu'
-  -- The endpoint term at `v → 0`.
-  have h₂ : |(1 - u) * φ v / v| ≤ M * (u ^ (-(1 / 2) : ℝ) * v ^ (-(1 / 2) : ℝ)) := by
-    rw [abs_div, abs_mul, abs_of_pos hu1, abs_of_pos hv.1, div_eq_mul_inv]
-    calc (1 - u) * |φ v| * v⁻¹ ≤ 1 * M * v⁻¹ := by
-          gcongr
-          · exact (inv_pos.2 hv.1).le
-          · linarith [hu.1]
-      _ ≤ M * (u ^ (-(1 / 2) : ℝ) * v ^ (-(1 / 2) : ℝ)) := by
-          rw [one_mul]
-          refine mul_le_mul_of_nonneg_left ?_ ((abs_nonneg _).trans hMv)
-          have := Real.rpow_le_rpow_sub_mul_rpow_of_exponent_le hu.1 h.le
-            (by norm_num : (-1 : ℝ) ≤ -(1 / 2))
-          rwa [Real.rpow_neg_one, show (-1 : ℝ) - -(1 / 2) = -(1 / 2) by norm_num] at this
-  -- The endpoint term at `u → 1`.
-  have h₃ : |v * φ u / (1 - u)| ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) := by
-    rw [abs_div, abs_mul, abs_of_pos hv.1, abs_of_pos hu1, div_eq_mul_inv]
-    calc v * |φ u| * (1 - u)⁻¹ ≤ 1 * M * (1 - u)⁻¹ := by
-          gcongr
-          exact hv.2.le
-      _ ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) := by
-          rw [one_mul]
-          refine mul_le_mul_of_nonneg_left ?_ ((abs_nonneg _).trans hMu)
-          have := Real.rpow_le_rpow_sub_mul_rpow_of_exponent_le (sub_pos.2 hv.2)
-            (sub_le_sub_left h.le 1) (by norm_num : (-1 : ℝ) ≤ -(1 / 2))
-          rwa [Real.rpow_neg_one, show (-1 : ℝ) - -(1 / 2) = -(1 / 2) by norm_num] at this
+    simpa only [Real.dist_eq, abs_div, abs_of_pos hvu] using hφ.dist_div_dist_le hv' hu'
+  -- The endpoint terms at `v → 0` and at `u → 1`.
+  have h₂ : |(1 - u) * φ v / v| ≤ M * (u ^ (-(1 / 2) : ℝ) * v ^ (-(1 / 2) : ℝ)) :=
+    abs_mul_div_le_mul_rpow_neg_half hu.1 h.le hu1.le (by linarith [hu.1]) hMv
+  have h₃ : |v * φ u / (1 - u)| ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) :=
+    abs_mul_div_le_mul_rpow_neg_half (sub_pos.2 hv.2) (sub_le_sub_left h.le 1) hv.1.le hv.2.le hMu
   calc _ ≤ |(φ v - φ u) / (v - u) - (1 - u) * φ v / v| + |v * φ u / (1 - u)| := abs_add_le _ _
     _ ≤ |(φ v - φ u) / (v - u)| + |(1 - u) * φ v / v| + |v * φ u / (1 - u)| := by
         gcongr
