@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Field.Fourier
-public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.ImpactParameter
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -26,13 +25,7 @@ factor two in the Plancherel convention `dk/(2π)`.
 Dividing this energy spectrum by the photon energy gives the classical equivalent-photon
 number spectrum. The finite-speed expression retains `|β|` in the prefactor and in the
 argument of the Bessel function. The Coulomb coefficient `q` of the field is `Ze/(4π)`
-in these units, so `4π q² = Z² α`. At fixed positive scaling variable `ξ = k b / γ`,
-the multiplicative correction to the ultra-relativistic impact-parameter spectrum tends
-to one as the speed approaches one.
-
-The normalization uses Mathlib's Fourier pairing identity and inversion, and TauCeti's
-integrability of the rescaled Japanese bracket, `TauCeti.integrable_rpow_neg_sq_add_norm_sq`,
-and Bessel-potential kernel, `TauCeti.integrable_besselKernel`.
+in these units, so `4π q² = Z² α`.
 
 ## References
 
@@ -45,7 +38,7 @@ public section
 
 noncomputable section
 
-open Real LorentzGroup MeasureTheory Set Filter Topology
+open Real LorentzGroup MeasureTheory Set
 open scoped FourierTransform InnerProductSpace Matrix
 
 namespace EpsilonEridani.QFT.Scattering.Photoproduction
@@ -54,8 +47,8 @@ open EpsilonEridani.Electromagnetism
 
 /-- The energy crossing the plane normal to the beam, per transverse area and per positive
 angular frequency `k`, from the transverse Coulomb pulse of coefficient `q` and signed speed
-`β`. The plane passes through the origin and the observation position `s` lies in it.
-The normal is oriented in the direction of motion. -/
+`β`, evaluated at the fixed observation position `s`. For the plane through the origin,
+use positions satisfying `s 0 = 0`. The normal is oriented in the direction of motion. -/
 def boostedCoulombEnergyFluxSpectrum (q : ℝ) {β : ℝ} (hβ : |β| < 1)
     (s : Space 3) (k : ℝ) : ℝ :=
   |β| / π * ∑ i : Fin 3, ‖𝓕 (fun t : ℝ ↦ (↑(boostedCoulombTransverseElectricField q hβ
@@ -90,7 +83,7 @@ private theorem component_integrable_memLp (q : ℝ) {β : ℝ} (hβ : |β| < 1)
       (r := r) (by simpa using hr)
     simpa only [Real.norm_eq_abs, sq_abs] using
       H.comp_mul_left' hc
-  have heq (t : ℝ) := boostedCoulombTransverseElectricField_component_at_plane q hβ s hs hb t i
+  have heq (t : ℝ) := boostedCoulombTransverseElectricField_at_plane_apply q hβ s hs hb t i
   have hint : Integrable (fun t : ℝ ↦ (↑(boostedCoulombTransverseElectricField q hβ
       ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s)) i) : ℂ)) := by
     refine (((hbase 3 (by norm_num)).const_mul (q * γ β * s i)).ofReal).congr
@@ -112,7 +105,7 @@ private theorem integrable_norm_sq_fourier_component (q : ℝ) {β : ℝ} (hβ :
     Integrable (fun k : ℝ ↦ ‖𝓕 (fun t : ℝ ↦ (↑(boostedCoulombTransverseElectricField q hβ
       ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s)) i) : ℂ)) k‖ ^ 2) := by
   have hF :=
-    integrable_fourier_boostedCoulombTransverseElectricField_component_at_plane q hβ hβ₀ s hs hb i
+    integrable_fourier_boostedCoulombTransverseElectricField_at_plane_apply q hβ hβ₀ s hs hb i
   simpa only [sq, Real.norm_eq_abs, abs_norm] using
     hF.norm.bdd_mul hF.norm.aestronglyMeasurable
       (.of_forall fun x ↦ by
@@ -146,14 +139,17 @@ private theorem integral_fourier_component_sq (q : ℝ) {β : ℝ} (hβ : |β| <
       ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s)) i)
   have ⟨hf, hf₂⟩ := component_integrable_memLp q hβ hβ₀ s hs hb i
   have hF : Integrable (𝓕 f) :=
-    integrable_fourier_boostedCoulombTransverseElectricField_component_at_plane q hβ hβ₀ s hs hb i
+    integrable_fourier_boostedCoulombTransverseElectricField_at_plane_apply q hβ hβ₀ s hs hb i
   have hcont : Continuous f := by
-    simp_rw [f, boostedCoulombTransverseElectricField_component_at_plane q hβ s hs hb]
+    simp_rw [f, boostedCoulombTransverseElectricField_at_plane_apply q hβ s hs hb]
     have hbase : Continuous (fun t : ℝ ↦ ‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) := by fun_prop
     have hp : Continuous (fun t : ℝ ↦
         (‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ (-(3 / 2) : ℝ)) :=
       continuous_iff_continuousAt.mpr fun t ↦ hbase.continuousAt.rpow_const (Or.inl (by positivity))
     exact Complex.continuous_ofReal.comp (continuous_const.mul hp)
+  -- Use the pairing identity and inversion for this integrable Fourier transform.
+  -- TauCeti.Analysis.Fourier.LpSpace transitively imports a declaration also defined by Physlib
+  -- (Function.HasTemperateGrowth.fderiv), which prevents loading the full library environment.
   have hInv := hcont.fourierInv_fourier_eq hf hF
   have ht : Integrable (fun x ↦ ‖f x‖ ^ 2) :=
     (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf₂
@@ -170,7 +166,7 @@ private theorem integral_fourier_component_sq (q : ℝ) {β : ℝ} (hβ : |β| <
     simp_rw [@norm_sq_eq_re_inner ℂ, integral_re h₁, integral_re h₂, hpair, hInv]
   have heven : Function.Even f := by
     intro t
-    simp [f, boostedCoulombTransverseElectricField_component_at_plane q hβ s hs hb, mul_neg]
+    simp [f, boostedCoulombTransverseElectricField_at_plane_apply q hβ s hs hb, mul_neg]
   have hcomp : f ∘ LinearIsometryEquiv.neg ℝ = f := funext heven
   have hFeven : Function.Even (𝓕 f) := by
     intro x
@@ -280,43 +276,5 @@ theorem boostedCoulombPhotonSpectrum_pos {q : ℝ} (hq : q ≠ 0) {β : ℝ} (h�
   have hv := abs_pos.2 hβ₀
   have := besselK_pos 1 (by positivity : 0 < ‖s‖ * k / (γ β * |β|))
   positivity
-
-/-- The exact field spectrum is the usual ultra-relativistic impact-parameter flux times
-a dimensionless finite-speed correction, with `ξ = k b / γ`. In rationalized units the
-Coulomb coefficient satisfies `4π q² = Z² α`. -/
-theorem boostedCoulombPhotonSpectrum_eq_photonFluxImpact (source : Kinematics.ChargedSource)
-    (q α : ℝ) {β : ℝ} (hβ : |β| < 1) (hβ₀ : β ≠ 0) (hγ : source.gamma = γ β)
-    (hq : 4 * π * q ^ 2 = source.charge ^ 2 * α)
-    (s : Space 3) (hs : s 0 = 0) (hb : 0 < ‖s‖) {k : ℝ} (hk : 0 < k) :
-    boostedCoulombPhotonSpectrum q hβ s k =
-      source.photonFluxImpact α ‖s‖ k *
-        (besselK 1 (k * ‖s‖ / source.gamma / |β|) ^ 2 /
-          (|β| ^ 3 * besselK 1 (k * ‖s‖ / source.gamma) ^ 2)) := by
-  rw [boostedCoulombPhotonSpectrum_eq q hβ hβ₀ s hs hb hk,
-    source.photonFluxImpact_eq_mul_besselK_one_sq, hγ, ← hq]
-  have hv := abs_pos.2 hβ₀
-  have hγ₀ := γ_pos hβ
-  have hK := besselK_pos 1 (by positivity : 0 < k * ‖s‖ / γ β)
-  rw [div_div, mul_comm k ‖s‖]
-  field_simp
-
-/-- At every fixed positive scaling variable `ξ = k b / γ`, the dimensionless correction of
-`boostedCoulombPhotonSpectrum_eq_photonFluxImpact` tends to one as the speed approaches one.
-This limit allows photon energies and impact parameters that vary with the Lorentz factor,
-provided their scaled product is fixed. -/
-theorem tendsto_photonFluxImpact_speed_factor {ξ : ℝ} (hξ : 0 < ξ) :
-    Tendsto (fun v : ℝ ↦ besselK 1 (ξ / v) ^ 2 / (v ^ 3 * besselK 1 ξ ^ 2))
-      (𝓝 1) (𝓝 1) := by
-  have hK := (besselK_pos 1 hξ).ne'
-  have hc : ContinuousAt (fun v : ℝ ↦ ξ / v) 1 :=
-    continuousAt_const.div continuousAt_id one_ne_zero
-  have hB : ContinuousAt (fun v : ℝ ↦ besselK 1 (ξ / v)) 1 := by
-    refine ContinuousAt.comp ?_ hc
-    simpa using continuousAt_besselK_of_ne_zero 1 hξ.ne'
-  have hn : ContinuousAt (fun v : ℝ ↦ besselK 1 (ξ / v) ^ 2) 1 := hB.pow 2
-  have hd : ContinuousAt (fun v : ℝ ↦ v ^ 3 * besselK 1 ξ ^ 2) 1 := by fun_prop
-  have h : ContinuousAt (fun v : ℝ ↦ besselK 1 (ξ / v) ^ 2 /
-      (v ^ 3 * besselK 1 ξ ^ 2)) 1 := hn.div hd (by simp [hK])
-  simpa [ContinuousAt, hK] using h
 
 end EpsilonEridani.QFT.Scattering.Photoproduction

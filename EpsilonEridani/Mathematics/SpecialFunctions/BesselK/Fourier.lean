@@ -151,11 +151,15 @@ theorem fourier_sq_add_sq_rpow_neg {a c k s : ℝ}
   ring
 
 /-- The Fourier transform of the rescaled negative power of a quadratic is integrable.
-At nonzero ordinary frequency it is a dilation and scalar multiple of the integrable
-Bessel-potential kernel. -/
+For nonzero scales `a` and `c`, at nonzero ordinary frequency it is a dilation and scalar
+multiple of the integrable Bessel-potential kernel. -/
 theorem integrable_fourier_sq_add_sq_rpow_neg {a c s : ℝ}
-    (ha : 0 < a) (hc : 0 < c) (hs : 1 / 2 < s) :
+    (ha : a ≠ 0) (hc : c ≠ 0) (hs : 1 / 2 < s) :
     Integrable (𝓕 (fun t : ℝ ↦ (↑((a ^ 2 + (c * t) ^ 2) ^ (-s) : ℝ) : ℂ))) := by
+  suffices h : ∀ a c : ℝ, 0 < a → 0 < c →
+      Integrable (𝓕 (fun t : ℝ ↦ (↑((a ^ 2 + (c * t) ^ 2) ^ (-s) : ℝ) : ℂ))) by
+    simpa only [mul_pow, sq_abs] using h |a| |c| (abs_pos.mpr ha) (abs_pos.mpr hc)
+  intro a c ha hc
   have hδ : 0 < 2 * s := by linarith
   have hg := (TauCeti.integrable_besselKernel (E := ℝ) hδ).comp_mul_left'
     (div_pos ha hc).ne'

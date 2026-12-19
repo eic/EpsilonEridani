@@ -46,19 +46,20 @@ private theorem pulseComponent_eq (q : ℝ) {β : ℝ} (hβ : |β| < 1)
       (↑(q * γ β * s i) : ℂ) •
         (fun t : ℝ ↦ (↑((‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ (-(3 / 2) : ℝ)) : ℂ)) := by
   funext t
-  rw [boostedCoulombTransverseElectricField_component_at_plane q hβ s hs hb t i]
+  rw [boostedCoulombTransverseElectricField_at_plane_apply q hβ s hs hb t i]
   simp
 
 /-- At nonzero transverse distance the time Fourier transform of each component of the
 Coulomb pulse is integrable over ordinary frequencies. -/
-theorem integrable_fourier_boostedCoulombTransverseElectricField_component_at_plane
+theorem integrable_fourier_boostedCoulombTransverseElectricField_at_plane_apply
     (q : ℝ) {β : ℝ} (hβ : |β| < 1) (hβ₀ : β ≠ 0) (s : Space 3) (hs : s 0 = 0)
     (hb : 0 < ‖s‖) (i : Fin 3) :
     MeasureTheory.Integrable (𝓕 (fun t : ℝ ↦ (↑(boostedCoulombTransverseElectricField q hβ
       ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s)) i) : ℂ))) := by
   have hc : 0 < γ β * |β| := mul_pos (γ_pos hβ) (abs_pos.2 hβ₀)
   rw [pulseComponent_eq q hβ s hs hb i, Real.fourier_const_smul]
-  exact (integrable_fourier_sq_add_sq_rpow_neg hb hc (by norm_num : (1 / 2 : ℝ) < 3 / 2)).smul _
+  exact (integrable_fourier_sq_add_sq_rpow_neg hb.ne' hc.ne'
+    (by norm_num : (1 / 2 : ℝ) < 3 / 2)).smul _
 
 /-- The time Fourier transform of each transverse electric field component at a lab position
 `s` with `s 0 = 0`, for a charge moving with nonzero signed speed `β`. The angular frequency `k` is

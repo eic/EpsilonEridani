@@ -43,7 +43,7 @@ theorem boostedCoulombTransverseElectricField_at_plane (q : ℝ) {β : ℝ} (hβ
 
 /-- Each component of the transverse pulse is a rescaled negative power of a quadratic
 in time, at nonzero transverse distance. -/
-theorem boostedCoulombTransverseElectricField_component_at_plane (q : ℝ) {β : ℝ}
+theorem boostedCoulombTransverseElectricField_at_plane_apply (q : ℝ) {β : ℝ}
     (hβ : |β| < 1) (s : Space 3) (hs : s 0 = 0) (hb : 0 < ‖s‖)
     (t : ℝ) (i : Fin 3) :
     boostedCoulombTransverseElectricField q hβ
