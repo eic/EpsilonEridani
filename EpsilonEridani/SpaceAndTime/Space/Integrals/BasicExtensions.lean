@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import Physlib.SpaceAndTime.Space.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+
+/-!
+# The volume of a closed ball in `Space`, and the plane integral of a half-chord
+
+Extensions to `Physlib.SpaceAndTime.Space.Integrals.Basic`, which evaluates the volume of the
+unit ball of `Space`. Scaling it, the closed ball of radius `R ≥ 0` about any point of `Space`
+has volume `4/3 π R³`. With the area of the unit disc in `Space 2`, which that module also
+evaluates, polar coordinates on the plane (Mathlib's `integral_fun_norm_addHaar`) integrate the
+powers of the half-chord `√(R² - ‖b‖²)` of the ball of radius `R` over the plane.
+
+## Main statements
+
+* `Space.volume_real_closedBall_three`: `volume.real (closedBall x R) = 4 / 3 * π * R ^ 3`.
+* `Space.integral_sqrt_sq_sub_norm_sq_pow`: in polar coordinates on `Space 2`,
+  `∫ √(R² - ‖b‖²)^(m+1) d²b = 2π R^(m+3) / (m + 3)`.
+-/
+
+public section
+
+open MeasureTheory Metric Real
+
+namespace Space
+
+/-- The closed ball of radius `R ≥ 0` about any point of `Space` has volume `4/3 π R³`. -/
+@[simp]
+lemma volume_real_closedBall_three (x : Space) {R : ℝ} (hR : 0 ≤ R) :
+    volume.real (closedBall x R) = 4 / 3 * π * R ^ 3 := by
+  simp [Measure.addHaar_real_closedBall _ _ hR, finrank_eq_dim, volume_metricBall_three_real]
+  ring
+
+open Set in
+/-- The plane integral of a power of the half-chord: for `0 ≤ R`,
+`∫ √(R² - ‖b‖²)^(m+1) d²b = 2π R^(m+3) / (m + 3)` over `Space 2`. The integrand vanishes outside
+the disc `‖b‖ ≤ R`, where `2 √(R² - ‖b‖²)` is the length of the chord of the ball of radius `R`
+through `b` perpendicular to the plane; for `m = 0` this is the volume `2π R³ / 3` of a
+half-ball. -/
+lemma integral_sqrt_sq_sub_norm_sq_pow {R : ℝ} (hR : 0 ≤ R) (m : ℕ) :
+    ∫ b : Space 2, √(R ^ 2 - ‖b‖ ^ 2) ^ (m + 1) = 2 * π * R ^ (m + 3) / (m + 3) := by
+  rw [integral_fun_norm_addHaar volume (fun r => √(R ^ 2 - r ^ 2) ^ (m + 1)), finrank_eq_dim,
+    volume_metricBall_two_real]
+  -- In polar coordinates the integrand vanishes beyond `R`, and `y √(R² - y²)^(m+1)` has the
+  -- primitive `-√(R² - y²)^(m+3) / (m + 3)` on `(0, R)`.
+  have hIoi : ∫ y in Ioi (0 : ℝ), y ^ (2 - 1) • √(R ^ 2 - y ^ 2) ^ (m + 1) =
+      ∫ y in (0 : ℝ)..R, y * √(R ^ 2 - y ^ 2) ^ (m + 1) := by
+    rw [intervalIntegral.integral_of_le hR,
+      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
+        (Ioc_subset_Ioi_self : Ioc (0 : ℝ) R ⊆ Ioi 0)]
+    · simp
+    · rintro y ⟨hy, hyR⟩
+      have hRy : R < y := not_le.1 fun h => hyR ⟨hy, h⟩
+      rw [sqrt_eq_zero'.2 (by nlinarith), zero_pow (Nat.succ_ne_zero _), smul_zero]
+  have hderiv : ∀ y ∈ Ioo 0 R, HasDerivAt (fun y => -(√(R ^ 2 - y ^ 2) ^ (m + 3) / (m + 3)))
+      (y * √(R ^ 2 - y ^ 2) ^ (m + 1)) y := by
+    rintro y ⟨hy0, hyR⟩
+    have hpos : 0 < R ^ 2 - y ^ 2 := by nlinarith
+    have hs : √(R ^ 2 - y ^ 2) ≠ 0 := (sqrt_pos.2 hpos).ne'
+    have h1 : HasDerivAt (fun y : ℝ => R ^ 2 - y ^ 2) (-(2 * y)) y := by
+      simpa using (hasDerivAt_pow 2 y).const_sub (R ^ 2)
+    convert (((h1.sqrt hpos.ne').pow (m + 3)).div_const ((m : ℝ) + 3)).neg using 1
+    field_simp
+    push_cast
+    ring
+  have hcont : Continuous fun y : ℝ => √(R ^ 2 - y ^ 2) :=
+    (continuous_const.sub (continuous_pow 2)).sqrt
+  have hint : Continuous fun y : ℝ => y * √(R ^ 2 - y ^ 2) ^ (m + 1) :=
+    continuous_id.mul (hcont.pow (m + 1))
+  rw [hIoi, intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hR
+    ((hcont.pow _).div_const _).neg.continuousOn hderiv (hint.intervalIntegrable 0 R)]
+  simp [sqrt_sq hR]
+  field_simp
+
+end Space
