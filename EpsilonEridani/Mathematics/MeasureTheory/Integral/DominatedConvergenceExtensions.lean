@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.Sinc
 
 /-!
