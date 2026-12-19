@@ -311,7 +311,7 @@ theorem vertexTriangleLogCoefficient_eq_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 
   have hf0 : f 0 = -Real.artanh ρ / (2 * a * ρ) := by simp [f]
   have hden : 4 * m ^ 2 + Q2 = 4 * a := by dsimp [a]; ring
   rw [hf1, hf0, Real.artanh_eq_half_log ⟨by linarith, hρ₁.le⟩, hden]
-  ring
+  ring_nf
 
 /-- The soft-real logarithm coefficient equals the difference of the virtual triangle
 coefficients at transfer `Q2` and zero transfer, weighted by the soft-limit Dirac numerators
@@ -450,7 +450,7 @@ theorem tendsto_chargedLineVirtualTriangleCorrection_add_soft (α Q : ℝ) {m Q2
     (α * Q ^ 2 / Real.pi * (chargedLineAngularAverage β 1 * Real.log ω₀))
   have hlim := hv.add hs
   convert hlim.congr' ?_ using 1
-  · ring
+  · ring_nf
   · filter_upwards [self_mem_nhdsWithin] with lam hlam
     have hl : 0 < lam := hlam
     rw [Real.log_div hω.ne' hl.ne']
