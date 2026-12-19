@@ -183,14 +183,6 @@ theorem spinStructureTwoLinearMap_axialCovariant (hdim : finrank ℝ V = 4)
   rw [spinStructureTwoLinearMap_apply, he, spinStructureOneLinearMap_axialCovariant hdim hnd ε K hf,
     spinStructureTwoLinearMap_apply]
 
-/-- Complete the three kinematic vectors to a basis of the four-dimensional space. -/
-private theorem exists_spinBasis (hdim : finrank ℝ V = 4)
-    (hK : LinearIndependent ℝ ![K.p, K.q, K.S]) :
-    ∃ b : Basis (Fin 4) ℝ V, b 0 = K.p ∧ b 1 = K.q ∧ b 2 = K.S := by
-  obtain ⟨u, hu⟩ := exists_linearIndependent_snoc_of_lt_finrank hK (by omega)
-  let b := basisOfLinearIndependentOfCardEqFinrank hu (by simp [hdim])
-  exact ⟨b, by simp [b], by simp [b], by simp [b]⟩
-
 /-- On an adapted basis, the first structure is nonzero on the target momentum
 and the fourth basis vector. -/
 private theorem spinStructureOne_p_ne_zero (b : Basis (Fin 4) ℝ V)
@@ -220,7 +212,7 @@ theorem linearIndependent_spinStructures (hdim : finrank ℝ V = 4)
     (hε : ε ≠ 0) (hK : LinearIndependent ℝ ![K.p, K.q, K.S])
     (hSq : g K.S K.q ≠ 0) :
     LinearIndependent ℝ ![spinStructureOne ε K, spinStructureTwo ε K] := by
-  obtain ⟨b, hp, hq, hS⟩ := exists_spinBasis hdim hK
+  obtain ⟨b, hp, hq, hS⟩ := K.exists_basis_p_q_S hdim hK
   let v := g K.p K.q • K.S - g K.S K.q • K.p
   have h₁ : spinStructureOne ε K v (b 3) ≠ 0 := by
     simp only [v, map_sub, LinearMap.sub_apply, map_smul, LinearMap.smul_apply,
@@ -254,7 +246,7 @@ theorem mem_span_spinStructures_iff (hdim : finrank ℝ V = 4) (hε : ε ≠ 0)
     exact ⟨((isAlt_spinStructureOne ε K).smul a).add ((isAlt_spinStructureTwo ε K).smul c),
       fun v => by simp, by simp⟩
   · rintro ⟨hAlt, hqW, hpSW⟩
-    obtain ⟨b, hp, hq, hS⟩ := exists_spinBasis hdim hK
+    obtain ⟨b, hp, hq, hS⟩ := K.exists_basis_p_q_S hdim hK
     have h₁ := spinStructureOne_p_ne_zero b hε hp hq hS
     have h₂ := spinStructureTwo_S_ne_zero b hε hp hq hS hSq
     let u := b 3
@@ -411,7 +403,7 @@ The fourth vector of an adapted basis witnesses nonvanishing in the first slot. 
 theorem exists_bilinMap_p_S_apply_q_ne_zero (hdim : finrank ℝ V = 4) (hε : ε ≠ 0)
     (hK : LinearIndependent ℝ ![K.p, K.q, K.S]) :
     ∃ w, ε.bilinMap ![K.p, K.S] K.q w ≠ 0 := by
-  obtain ⟨b, hp, hq, hS⟩ := exists_spinBasis hdim hK
+  obtain ⟨b, hp, hq, hS⟩ := K.exists_basis_p_q_S hdim hK
   refine ⟨b 3, ?_⟩
   rw [AlternatingMap.bilinMap_apply, ← hp, ← hq, ← hS]
   simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using

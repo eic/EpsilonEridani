@@ -32,8 +32,9 @@ spectator reflection also constrains a spin-linear family satisfying axial covar
 - `exists_half_turn`: two orthogonal spectators are both reversed by such an element.
 - `exists_quarter_turn`: two orthogonal spectators of equal norm are turned into each other,
   `u ↦ u' ↦ -u`, by such an element.
-- `apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal`: a spectator reflection fixing
-  the spin forces the spin-linear tensor's component on `(p, s)` to vanish.
+- `apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal`: reflection in a non-null
+  spectator direction orthogonal to the spin forces the axially covariant spin-linear
+  tensor's component on `(p, s)` to vanish.
 - `IsProperLorentzCovariant.apply_eq_of_spectatorPair`: the half-turn removes the mixed
   `p_T`-spectator components of a conserved, properly covariant tensor, leaving `W(p_T, p_T)`
   and its four spectator components.
