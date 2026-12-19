@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
@@ -32,11 +31,11 @@ log-scale `0` is the continuous, piecewise affine `thresholdBeta0Integral`, and
   `a(t) = a₀ / (1 + a₀ ∫₀ᵗ β₀)`
 
 (`thresholdOneLoopA4LogScale`) is the coupling with reference value `a(0) = a₀` that runs with
-the `β₀` of the flavours active at each scale and is continuous at every threshold. It is the
-composite flow across the thresholds, and it is well defined: on every interval containing no
-threshold in its interior it is the one-loop coupling of `OneLoopCoupling` for the flavours
-active there, and conversely it is the only continuous, nowhere-vanishing function that runs
-with the local `β₀` at every scale.
+the `β₀` of the flavours active at each scale, and is continuous wherever its denominator does
+not vanish, thresholds included. It is the composite flow across the thresholds, and it is well
+defined: on every interval containing no threshold in its interior it is the one-loop coupling of
+`OneLoopCoupling` for the flavours active there, and conversely it is the only continuous
+function that runs with the local `β₀` at every scale.
 
 Matching two one-loop couplings at the scale `m²` relates their `Λ` parameters: since
 `1 / a(m²) = β₀ log (m² / Λ²)` on either side, `β₀⁽ⁿᶠ⁾ log (m² / Λ²_{n_f}) =
@@ -55,16 +54,17 @@ charm mass gives `Λ₄ / Λ₅ = (m_b / m_c) ^ (2/23) (m_c / Λ₃) ^ (54/575)`
 * `thresholdBeta0Integral c tm t`: the integral `∫₀ᵗ β₀` of the step function `β₀` of the
   active flavours.
 * `thresholdOneLoopA4LogScale c tm a₀ t`: the one-loop coupling with leading-order matching at
-  every threshold.
+  every threshold where its denominator does not vanish.
 
 ## Main statements
 
 * `thresholdBeta0Integral_eq_integral`: `thresholdBeta0Integral` is the integral of the active
   `β₀`.
-* `continuousAt_thresholdOneLoopA4LogScale`: the matching condition, continuity of the coupling,
-  at thresholds as elsewhere.
-* `hasDerivWithinAt_thresholdOneLoopA4LogScale`: the coupling runs with the `β₀` of the flavours
-  active at each scale, `da/dt = -β₀ a²` as a right derivative.
+* `continuousAt_thresholdOneLoopA4LogScale`: the matching condition, continuity of the coupling
+  wherever its denominator does not vanish, thresholds included.
+* `hasDerivWithinAt_thresholdOneLoopA4LogScale`: wherever its denominator does not vanish, the
+  coupling runs with the `β₀` of the flavours active there, `da/dt = -β₀ a²` as a right
+  derivative.
 * `thresholdOneLoopA4LogScale_eq_oneLoopA4LogScale`,
   `isOneLoopRGSolution_thresholdOneLoopA4LogScale`: between thresholds it is the one-loop
   coupling of the flavours active there.
@@ -240,10 +240,11 @@ theorem thresholdBeta0Integral_sub_thresholdBeta0Integral (h : ∀ i, tm i ≤ l
 
 /-- **The one-loop coupling across flavour thresholds**, `a₀ / (1 + a₀ ∫₀ᵗ β₀)`, with the
 coefficient `β₀` of the flavours active at each log-scale and the reference value `a₀` at `t = 0`.
-It is continuous at every threshold (`continuousAt_thresholdOneLoopA4LogScale`), the
-leading-order matching condition, and between thresholds it is the one-loop coupling of the
-flavours active there (`thresholdOneLoopA4LogScale_eq_oneLoopA4LogScale`). Where the denominator
-vanishes the value `0` is junk, as for `oneLoopA4LogScale`. -/
+It is continuous wherever its denominator does not vanish, thresholds included
+(`continuousAt_thresholdOneLoopA4LogScale`), the leading-order matching condition, and between
+thresholds it is the one-loop coupling of the flavours active there
+(`thresholdOneLoopA4LogScale_eq_oneLoopA4LogScale`). Where the denominator vanishes the value `0`
+is junk, as for `oneLoopA4LogScale`. -/
 def thresholdOneLoopA4LogScale (a₀ t : ℝ) : ℝ :=
   a₀ / (1 + a₀ * thresholdBeta0Integral c tm t)
 
@@ -253,6 +254,11 @@ theorem thresholdOneLoopA4LogScale_def :
 
 @[simp]
 theorem thresholdOneLoopA4LogScale_zero : thresholdOneLoopA4LogScale c tm a₀ 0 = a₀ := by
+  simp [thresholdOneLoopA4LogScale_def]
+
+/-- The coupling across thresholds with zero reference value is identically zero. -/
+@[simp]
+theorem thresholdOneLoopA4LogScale_zero_reference : thresholdOneLoopA4LogScale c tm 0 t = 0 := by
   simp [thresholdOneLoopA4LogScale_def]
 
 /-- With no heavy quarks the coupling across thresholds is the one-loop coupling of the light
@@ -271,7 +277,7 @@ theorem inv_thresholdOneLoopA4LogScale (ha : a₀ ≠ 0) :
   field_simp
 
 /-- **The leading-order matching condition.** The coupling across thresholds is continuous at
-every log-scale where its denominator does not vanish, in particular at each threshold: the
+every log-scale where its denominator does not vanish, thresholds included: there the
 couplings with `n_f` and with `n_f + 1` active flavours agree at the matching scale. -/
 theorem continuousAt_thresholdOneLoopA4LogScale
     (h : 1 + a₀ * thresholdBeta0Integral c tm t ≠ 0) :
@@ -332,34 +338,78 @@ theorem isOneLoopRGSolution_thresholdOneLoopA4LogScale (h : ∀ i, tm i ≤ l �
   simp [ax]
 
 /-- **Uniqueness of the coupling across thresholds.** On an interval `[l, r]` containing the
-reference log-scale `0`, a continuous, nowhere-vanishing function that obeys `da/dt = -β₀ a²` as
-a right derivative at every scale, with the `β₀` of the flavours active there, is the coupling
-across thresholds with its own reference value. Continuity is the leading-order matching
-condition, and with it the composite flow across any finite set of thresholds is determined by
-the value of the coupling at the reference scale. -/
+reference log-scale `0`, a continuous function that obeys `da/dt = -β₀ a²` as a right derivative
+at every scale, with the `β₀` of the flavours active there, is the coupling across thresholds with
+its own reference value. Continuity is the leading-order matching condition, and with it the
+composite flow across any finite set of thresholds is determined by the value of the coupling at
+the reference scale. In particular a solution vanishing at the reference scale vanishes
+everywhere, and the denominator of the coupling does not vanish on `[l, r]` otherwise. -/
 theorem eqOn_thresholdOneLoopA4LogScale {f : ℝ → ℝ} (h₀ : 0 ∈ Icc l r)
-    (hf : ContinuousOn f (Icc l r)) (hne : ∀ x ∈ Icc l r, f x ≠ 0)
+    (hf : ContinuousOn f (Icc l r))
     (hderiv : ∀ x ∈ Ico l r,
       HasDerivWithinAt f (-beta0 (activeColorFactors c tm x) * f x ^ 2) (Ici x) x) :
     EqOn f (thresholdOneLoopA4LogScale c tm (f 0)) (Icc l r) := by
-  set g : ℝ → ℝ := fun x => (f x)⁻¹ - thresholdBeta0Integral c tm x
-  have hg_cont : ContinuousOn g (Icc l r) :=
-    (hf.inv₀ hne).sub (continuous_thresholdBeta0Integral c tm).continuousOn
-  have hg_deriv : ∀ x ∈ Ico l r, HasDerivWithinAt g 0 (Ici x) x := by
+  set β := fun x => beta0 (activeColorFactors c tm x)
+  -- `ψ = f (1 + f(0) ∫₀ᵗ β₀) - f(0)` solves the linear equation `ψ' = -β₀ f ψ` with `ψ(0) = 0`
+  set ψ : ℝ → ℝ := fun x => f x * (1 + f 0 * thresholdBeta0Integral c tm x) - f 0
+  have hψ : ContinuousOn ψ (Icc l r) :=
+    (hf.mul (continuousOn_const.add (continuousOn_const.mul
+      (continuous_thresholdBeta0Integral c tm).continuousOn))).sub continuousOn_const
+  have hψ' : ∀ x ∈ Ico l r, HasDerivWithinAt ψ (-(β x * f x) * ψ x) (Ici x) x := fun x hx =>
+    (((hderiv x hx).mul (((hasDerivWithinAt_thresholdBeta0Integral c tm).const_mul
+      (f 0)).const_add 1)).sub_const (f 0)).congr_deriv (by simp only [ψ, β]; ring)
+  -- the coefficient `β₀ f` is bounded on `[l, r]` by some `K`
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
+  set K := (|beta0 c| + |4 / 3 * c.tF| * Fintype.card ι) * C
+  have hK : ∀ x ∈ Icc l r, |β x * f x| ≤ K := fun x hx => by
+    have hβ : |β x| ≤ |beta0 c| + |4 / 3 * c.tF| * Fintype.card ι := by
+      simp only [β, beta0_activeColorFactors]
+      refine (abs_sub _ _).trans (add_le_add le_rfl ?_)
+      rw [abs_mul, Nat.abs_cast]
+      gcongr
+      exact_mod_cast card_le_univ _
+    rw [abs_mul]
+    exact mul_le_mul hβ (hC x hx) (abs_nonneg _) ((abs_nonneg _).trans hβ)
+  -- so `exp (σ t) ψ²` is antitone for `σ = -2K` and monotone for `σ = 2K`; it vanishes at `0`
+  have hE : ∀ σ, ContinuousOn (fun x => Real.exp (σ * x) * ψ x ^ 2) (Icc l r) := fun σ =>
+    (Real.continuous_exp.comp (continuous_const_mul σ)).continuousOn.mul (hψ.pow 2)
+  have hE' : ∀ σ, ∀ x ∈ Ico l r, HasDerivWithinAt (fun x => Real.exp (σ * x) * ψ x ^ 2)
+      (Real.exp (σ * x) * ψ x ^ 2 * (σ - 2 * (β x * f x))) (Ici x) x := fun σ x hx =>
+    ((((hasDerivAt_id x).const_mul σ).exp).hasDerivWithinAt.mul ((hψ' x hx).pow 2)).congr_deriv
+      (by simp only [id, Pi.pow_apply]; ring)
+  have hψ0 : ψ 0 = 0 := by simp [ψ]
+  have hzero : ∀ x ∈ Icc l r, ψ x = 0 := by
     intro x hx
-    have hx' : x ∈ Icc l r := Ico_subset_Icc_self hx
-    refine (((hderiv x hx).inv (hne x hx')).sub
-      (hasDerivWithinAt_thresholdBeta0Integral c tm)).congr_deriv ?_
-    field_simp [hne x hx']
-    ring
-  have hconst := constant_of_has_deriv_right_zero hg_cont hg_deriv
+    have key : ∀ e > 0, e * ψ x ^ 2 ≤ 0 → ψ x = 0 := fun e he h =>
+      pow_eq_zero_iff two_ne_zero |>.1 <|
+        le_antisymm (by nlinarith [sq_nonneg (ψ x)]) (sq_nonneg _)
+    rcases le_total 0 x with h | h
+    · refine key _ (Real.exp_pos (-(2 * K) * x)) <|
+        image_le_of_deriv_right_le_deriv_boundary (b := x)
+          ((hE _).mono (Icc_subset_Icc h₀.1 hx.2))
+          (fun y hy => hE' _ y ⟨h₀.1.trans hy.1, hy.2.trans_le hx.2⟩) (B := fun _ => 0)
+          (B' := fun _ => 0) (by simp [hψ0]) continuousOn_const
+          (fun y _ => hasDerivWithinAt_const _ _ _) (fun y hy => ?_) ⟨h, le_rfl⟩
+      have := neg_abs_le (β y * f y)
+      have := hK y ⟨h₀.1.trans hy.1, hy.2.le.trans hx.2⟩
+      exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith)
+    · refine key _ (Real.exp_pos (2 * K * x)) ?_
+      have := image_le_of_deriv_right_le_deriv_boundary (a := x) (b := 0)
+        (f := fun _ => Real.exp (2 * K * x) * ψ x ^ 2) (f' := fun _ => 0) continuousOn_const
+        (fun y _ => hasDerivWithinAt_const _ _ _) le_rfl
+        (B := fun y => Real.exp (2 * K * y) * ψ y ^ 2) ((hE _).mono (Icc_subset_Icc hx.1 h₀.2))
+        (fun y hy => hE' _ y ⟨hx.1.trans hy.1, hy.2.trans_le h₀.2⟩) (fun y hy => ?_) ⟨h, le_rfl⟩
+      · simpa [hψ0] using this
+      have := le_abs_self (β y * f y)
+      have := hK y ⟨hx.1.trans hy.1, hy.2.le.trans h₀.2⟩
+      exact mul_nonneg (by positivity) (by linarith)
   intro x hx
-  have hgx : g x = g 0 := (hconst x hx).trans (hconst 0 h₀).symm
-  have hf0 := hne 0 h₀
-  refine inv_injective ?_
-  rw [inv_thresholdOneLoopA4LogScale c tm hf0]
-  simp only [g, thresholdBeta0Integral_zero, sub_zero] at hgx
-  linarith
+  have hD : 1 + f 0 * thresholdBeta0Integral c tm x ≠ 0 := fun hD => by
+    have h := hzero x hx
+    simp only [ψ, hD, mul_zero, zero_sub, neg_eq_zero] at h
+    simp [h] at hD
+  rw [thresholdOneLoopA4LogScale_def, eq_div_iff hD]
+  linarith [hzero x hx]
 
 /-! ### The `Λ` parameters on the two sides of a threshold -/
 
