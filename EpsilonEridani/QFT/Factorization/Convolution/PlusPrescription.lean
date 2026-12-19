@@ -1,0 +1,184 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.QFT.Factorization.Convolution.Basic
+
+/-!
+# The plus-prescription convolution of a two-variable kernel
+
+A two-variable kernel `K(x, z)` on the unit interval, such as an evolution kernel of a
+distribution amplitude, is often too singular on the diagonal `x = z` for the convolution
+`∫₀¹ K(x, z) f(z) dz` of `EpsilonEridani.QFT.Factorization.Convolution.convolveAt` to converge.
+Its plus prescription
+`[K(x, z)]₊ = K(x, z) - δ(x - z) ∫₀¹ K(t, z) dt` subtracts, at each point, the total weight that
+the kernel carries away from that point, and the convolution with it is
+
+  `([K]₊ ⊗ f)(x) = ∫₀¹ [K(x, z) f(z) - K(z, x) f(x)] dz`.
+
+The two terms are combined under one integral, which can converge when neither does on its own.
+This is `plusConvolveAt K f x`; when both terms converge separately it is
+`convolveAt K f x - (∫₀¹ K(z, x) dz) f(x)`.
+
+The integrand `K(x, z) f(z) - K(z, x) f(x)` is antisymmetric under exchange of `x` and `z`. Hence,
+when it is integrable on the unit square, the plus-prescription convolution integrates to zero
+over the unit interval: the operator annihilates the functional `f ↦ ∫₀¹ f`. An evolution it
+generates would conserve `∫₀¹ f`; no evolution is constructed here. A function `f` in
+detailed balance with the kernel, `K(x, z) f(z) = K(z, x) f(x)` for almost every `z` in the unit
+interval, is annihilated at `x`.
+
+The operator `f ↦ plusConvolveAt K f x` is homogeneous for every `f`, and additive on functions
+whose plus-prescription integrands are integrable on the unit interval.
+
+## Main definitions
+
+* `EpsilonEridani.QFT.Factorization.Convolution.plusConvolveAt`: the convolution of the plus
+  prescription of a kernel with a function on the unit interval.
+
+## Main statements
+
+* `plusConvolveAt_congr`: the plus-prescription convolution depends only on the kernel and the
+  function almost everywhere on the unit interval, and on the value `f(x)`.
+* `plusConvolveAt_add`, `plusConvolveAt_sub`, `plusConvolveAt_smul`, `plusConvolveAt_neg`:
+  linearity in the function.
+* `plusConvolveAt_eq_convolveAt_sub`: when both terms converge, the plus-prescription convolution
+  is the convolution minus the subtraction term.
+* `plusConvolveAt_eq_zero_of_mul_eq_mul`: a function in detailed balance with the kernel at `x`,
+  almost everywhere on the unit interval, is annihilated at `x`.
+* `setIntegral_Icc_plusConvolveAt_eq_zero`: the plus-prescription convolution integrates to zero
+  over the unit interval.
+
+## References
+
+* G. P. Lepage and S. J. Brodsky, *Exclusive processes in perturbative quantum chromodynamics*,
+  Phys. Rev. D **22** (1980) 2157, for the plus prescription of a two-variable evolution
+  kernel.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani
+namespace QFT
+namespace Factorization
+namespace Convolution
+
+open MeasureTheory Set
+
+/-- The **plus-prescription convolution** `([K]₊ ⊗ f)(x) = ∫₀¹ [K(x, z) f(z) - K(z, x) f(x)] dz`
+of a two-variable kernel `K` with a function `f` on the unit interval, where
+`[K(x, z)]₊ = K(x, z) - δ(x - z) ∫₀¹ K(t, z) dt`. -/
+def plusConvolveAt (K : Kernel) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
+  ∫ z in Icc (0 : ℝ) 1, (K x z * f z - K z x * f x)
+
+theorem plusConvolveAt_def (K : Kernel) (f : ℝ → ℝ) (x : ℝ) :
+    plusConvolveAt K f x = ∫ z in Icc (0 : ℝ) 1, (K x z * f z - K z x * f x) :=
+  (rfl)
+
+variable {K : Kernel} {f g : ℝ → ℝ} {x : ℝ}
+
+/-- The plus-prescription convolution at `x` depends only on `K(x, ·)`, `K(·, x)` and `f` almost
+everywhere on the unit interval, and on the value `f(x)`. -/
+theorem plusConvolveAt_congr {K' : Kernel}
+    (hK : (fun z => K x z) =ᵐ[volume.restrict (Icc 0 1)] fun z => K' x z)
+    (hK' : (fun z => K z x) =ᵐ[volume.restrict (Icc 0 1)] fun z => K' z x)
+    (hf : f =ᵐ[volume.restrict (Icc 0 1)] g) (hx : f x = g x) :
+    plusConvolveAt K f x = plusConvolveAt K' g x := by
+  rw [plusConvolveAt_def, plusConvolveAt_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hK, hK', hf] with z h₁ h₂ h₃
+  rw [h₁, h₂, h₃, hx]
+
+/-- The plus-prescription convolution of the zero function vanishes. -/
+@[simp]
+theorem plusConvolveAt_zero (K : Kernel) (x : ℝ) : plusConvolveAt K 0 x = 0 := by
+  simp [plusConvolveAt_def]
+
+/-- The plus-prescription convolution with the zero kernel vanishes. -/
+@[simp]
+theorem plusConvolveAt_zero_kernel (f : ℝ → ℝ) (x : ℝ) : plusConvolveAt 0 f x = 0 := by
+  simp [plusConvolveAt_def]
+
+/-- Homogeneity in the function. -/
+@[simp]
+theorem plusConvolveAt_smul (K : Kernel) (c : ℝ) (f : ℝ → ℝ) (x : ℝ) :
+    plusConvolveAt K (c • f) x = c * plusConvolveAt K f x := by
+  rw [plusConvolveAt_def, plusConvolveAt_def, ← integral_const_mul]
+  congr 1 with z
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- Negation in the function. -/
+@[simp]
+theorem plusConvolveAt_neg (K : Kernel) (f : ℝ → ℝ) (x : ℝ) :
+    plusConvolveAt K (-f) x = -plusConvolveAt K f x := by
+  rw [plusConvolveAt_def, plusConvolveAt_def, ← integral_neg]
+  congr 1 with z
+  simp only [Pi.neg_apply]
+  ring
+
+/-- Additivity in the function, when both plus-prescription integrands are integrable. -/
+theorem plusConvolveAt_add
+    (hf : IntegrableOn (fun z => K x z * f z - K z x * f x) (Icc 0 1))
+    (hg : IntegrableOn (fun z => K x z * g z - K z x * g x) (Icc 0 1)) :
+    plusConvolveAt K (f + g) x = plusConvolveAt K f x + plusConvolveAt K g x := by
+  rw [plusConvolveAt_def, plusConvolveAt_def, plusConvolveAt_def, ← integral_add hf hg]
+  congr 1 with z
+  simp only [Pi.add_apply]
+  ring
+
+/-- Subtractivity in the function, when both plus-prescription integrands are integrable. -/
+theorem plusConvolveAt_sub
+    (hf : IntegrableOn (fun z => K x z * f z - K z x * f x) (Icc 0 1))
+    (hg : IntegrableOn (fun z => K x z * g z - K z x * g x) (Icc 0 1)) :
+    plusConvolveAt K (f - g) x = plusConvolveAt K f x - plusConvolveAt K g x := by
+  rw [plusConvolveAt_def, plusConvolveAt_def, plusConvolveAt_def, ← integral_sub hf hg]
+  congr 1 with z
+  simp only [Pi.sub_apply]
+  ring
+
+/-- When the kernel convolution and the subtraction term converge separately, the
+plus-prescription convolution is `∫₀¹ K(x, z) f(z) dz - (∫₀¹ K(z, x) dz) f(x)`. -/
+theorem plusConvolveAt_eq_convolveAt_sub
+    (hf : IntegrableOn (fun z => K x z * f z) (Icc 0 1))
+    (hK : IntegrableOn (fun z => K z x * f x) (Icc 0 1)) :
+    plusConvolveAt K f x = convolveAt K f x - (∫ z in Icc (0 : ℝ) 1, K z x) * f x := by
+  rw [plusConvolveAt_def, integral_sub hf hK, integral_mul_const]
+  simp only [convolveAt, integrand]
+
+/-- A function in detailed balance with the kernel at `x`, `K(x, z) f(z) = K(z, x) f(x)` for
+almost every `z` in the unit interval, is annihilated by the plus-prescription convolution
+at `x`. -/
+theorem plusConvolveAt_eq_zero_of_mul_eq_mul
+    (h : ∀ᵐ z ∂volume.restrict (Icc (0 : ℝ) 1), K x z * f z = K z x * f x) :
+    plusConvolveAt K f x = 0 := by
+  rw [plusConvolveAt_def]
+  exact integral_eq_zero_of_ae (h.mono fun z hz => sub_eq_zero.2 hz)
+
+/-- **Annihilation of the integral functional.** When the integrand `K(x, z) f(z) - K(z, x) f(x)` is
+integrable on the unit square, the plus-prescription convolution integrates to zero over the
+unit interval, because the integrand is antisymmetric under the exchange of `x` and `z`. -/
+theorem setIntegral_Icc_plusConvolveAt_eq_zero
+    (h : Integrable (fun p : ℝ × ℝ => K p.1 p.2 * f p.2 - K p.2 p.1 * f p.1)
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
+    ∫ x in Icc (0 : ℝ) 1, plusConvolveAt K f x = 0 := by
+  simp_rw [plusConvolveAt_def]
+  rw [integral_integral h]
+  set μ := volume.restrict (Icc (0 : ℝ) 1)
+  set g : ℝ × ℝ → ℝ := fun p => K p.1 p.2 * f p.2 - K p.2 p.1 * f p.1
+  -- Exchanging the two variables preserves the product measure and negates the integrand.
+  have hswap : ∫ p, g p ∂μ.prod μ = -∫ p, g p ∂μ.prod μ :=
+    calc ∫ p, g p ∂μ.prod μ = ∫ p, g p.swap ∂μ.prod μ := (integral_prod_swap g).symm
+      _ = ∫ p, -g p ∂μ.prod μ := integral_congr_ae (Filter.Eventually.of_forall fun p => by
+          simp only [g, Prod.fst_swap, Prod.snd_swap, neg_sub])
+      _ = -∫ p, g p ∂μ.prod μ := integral_neg g
+  linarith
+
+end Convolution
+end Factorization
+end QFT
+end EpsilonEridani
