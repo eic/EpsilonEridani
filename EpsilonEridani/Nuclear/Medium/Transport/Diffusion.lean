@@ -39,9 +39,12 @@ proves when it can be removed and when it cannot.
   (`tendsto_qhat_yukawa_sub_coulombLog`). It diverges both as the cutoff is removed
   (`tendsto_qhat_yukawa_atTop`) and as the screening mass goes to zero at fixed cutoff
   (`tendsto_qhat_yukawa_nhdsGT_zero`).
-* For a cross section even under `q ↦ -q`, in particular an azimuthally symmetric one, the first
-  transverse moment vanishes (`setIntegral_closedBall_smul_eq_zero`): broadening is diffusive and
-  there is no transverse drag.
+* For a cross section even under `q ↦ -q`, in particular an azimuthally symmetric one, the
+  integral `∫ q in closedBall 0 Λ, σ q • q` is zero (`setIntegral_closedBall_smul_eq_zero`). This
+  needs no integrability hypothesis; it reads as the vanishing of the first transverse moment, so
+  diffusive broadening with no transverse drag, whenever that moment exists, i.e. whenever
+  `σ q • q` is integrable on the ball. Without integrability the moment does not exist and the
+  identity only records Lean's convention that a non-integrable Bochner integral is `0`.
 
 ## Main definitions
 
@@ -58,7 +61,7 @@ proves when it can be removed and when it cannot.
 * `qhat_yukawa`, `tendsto_qhat_yukawa_sub_coulombLog`, `tendsto_qhat_yukawa_atTop`,
   `tendsto_qhat_yukawa_nhdsGT_zero`: the screened Coulomb cross section and its Coulomb logarithm.
 * `setIntegral_closedBall_smul_eq_zero`: the first transverse moment of an even cross section
-  vanishes.
+  vanishes whenever it exists.
 
 ## References
 
@@ -338,8 +341,13 @@ theorem tendsto_qhat_yukawa_nhdsGT_zero (hn : 0 < n) {a Λ : ℝ} (ha : 0 < a) (
 /-! ### The first transverse moment -/
 
 /-- **No transverse drag.** For a cross section even under `q ↦ -q`, in particular an
-azimuthally symmetric one, the first transverse moment `∫ q in closedBall 0 Λ, σ q • q` vanishes
-at every cutoff, so the leading effect of the medium on the transverse momentum is diffusive. -/
+azimuthally symmetric one, the integral `∫ q in closedBall 0 Λ, σ q • q` is zero at every cutoff.
+
+No integrability hypothesis is needed, as for `MeasureTheory.integral_eq_zero_of_odd`. When
+`σ q • q` is integrable on the ball this says the first transverse moment exists and vanishes, so
+the leading effect of the medium on the transverse momentum is diffusive. When it is not
+integrable the first moment does not exist, and the equation holds only because Lean assigns the
+value `0` to a non-integrable Bochner integral; it then carries no physical content. -/
 theorem setIntegral_closedBall_smul_eq_zero (hσ : ∀ q, σ (-q) = σ q) (Λ : ℝ) :
     ∫ q in closedBall (0 : EuclideanSpace ℝ (Fin 2)) Λ, σ q • q = 0 := by
   rw [← integral_indicator measurableSet_closedBall]
