@@ -58,7 +58,10 @@ reference (`landauScaleSq_oneLoopA4LogScale`). Eliminating `a₀` in favour of i
 solution into the familiar
 `a(Q²) = 1 / (β₀ log (Q² / Λ²))` (`oneLoopA4LogScale_log_eq_inv`). Two one-loop couplings with
 coefficients `β₀` and `β₀'` that agree at the scale `m²` have Landau scales related by
-`Λ² = Λ'² (m² / Λ'²) ^ (1 - β₀' / β₀)` (`landauScaleSq_eq_mul_div_rpow`).
+`Λ² = Λ'² (m² / Λ'²) ^ (1 - β₀' / β₀)` (`landauScaleSq_eq_mul_div_rpow`), and chaining two such
+matchings through the coupling at the lower matching scale expresses the ratio of the two upper
+Landau scales in the two matching scales and the lowest Landau scale
+(`landauScaleSq_div_landauScaleSq_oneLoopA4LogScale`).
 
 The coupling here is `a₄` as a function of the evolution variable `t`, not `α_s` as a function of
 `Q²`; it is a different object from `EpsilonEridani.QFT.QCD.oneLoopAlphaS`, which is a regularised
@@ -559,6 +562,38 @@ theorem landauScaleSq_eq_mul_div_rpow {β₀ β₀' a msq : ℝ} (hβ : β₀ �
     rw [Real.exp_mul, Real.exp_neg, landauScaleSq_def, div_mul_cancel_left₀ hm]
   rw [hpow, landauScaleSq_def, landauScaleSq_def, mul_assoc, ← Real.exp_add, hL]
   congr 2
+  ring
+
+/-- **Two thresholds chained through common reference data.** Take one-loop couplings with
+coefficients `β₀`, `β₀'` and `β₀''`. The first two take the same value `a` at the lower matching
+scale `m_c²`; the one with `β₀'` is run to the upper matching scale `m_b²` and matched there to
+the one with `β₀''`. Then the Landau scales `Λ'²` (referenced at `m_c²`) and `Λ''²` (referenced
+at `m_b²`) satisfy
+`Λ'² / Λ''² = (m_b² / m_c²) ^ (β₀' / β₀'' - 1) (m_c² / Λ²) ^ (β₀ / β₀'' - β₀ / β₀')`,
+a closed form in the two matching scales and the Landau scale `Λ²` of the lowest coupling,
+referenced at `m_c²`. Only `β₀ ≠ 0` is needed: for `β₀' = 0` or `β₀'' = 0` the identity also
+holds for the junk values of `landauScaleSq`. -/
+theorem landauScaleSq_div_landauScaleSq_oneLoopA4LogScale {β₀ β₀' β₀'' a mcsq mbsq : ℝ}
+    (hβ : β₀ ≠ 0) (ha : a ≠ 0) (hmc : 0 < mcsq) (hmb : 0 < mbsq) :
+    landauScaleSq β₀' a mcsq /
+        landauScaleSq β₀'' (oneLoopA4LogScale β₀' a (Real.log (mbsq / mcsq))) mbsq =
+      (mbsq / mcsq) ^ (β₀' / β₀'' - 1) *
+        (mcsq / landauScaleSq β₀ a mcsq) ^ (β₀ / β₀'' - β₀ / β₀') := by
+  set u := Real.log (mbsq / mcsq)
+  have hu : mbsq / mcsq = Real.exp u := (Real.exp_log (div_pos hmb hmc)).symm
+  have hΛ : mcsq / landauScaleSq β₀ a mcsq = Real.exp (β₀⁻¹ * a⁻¹) := by
+    rw [landauScaleSq_def, div_mul_cancel_left₀ hmc.ne', ← Real.exp_neg, landauLogScale_def,
+      neg_neg, mul_inv]
+  have hΛ' : landauScaleSq β₀' a mcsq / landauScaleSq β₀'' (oneLoopA4LogScale β₀' a u) mbsq =
+      Real.exp (-(β₀'⁻¹ * a⁻¹) - u + β₀''⁻¹ * (a⁻¹ + β₀' * u)) := by
+    rw [landauScaleSq_def, landauScaleSq_def, mul_div_mul_comm, ← inv_div, hu, ← Real.exp_neg,
+      ← Real.exp_sub, ← Real.exp_add]
+    congr 1
+    simp only [landauLogScale_def, mul_inv, inv_oneLoopA4LogScale _ ha]
+    ring
+  rw [hΛ', hu, hΛ, ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add]
+  congr 1
+  field_simp
   ring
 
 /-! ### The QCD coupling -/

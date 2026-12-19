@@ -33,10 +33,11 @@ log-scale `0` is the continuous, piecewise affine `thresholdBeta0Integral`, and
 (`thresholdOneLoopA4LogScale`) is the coupling with reference value `a(0) = a₀`. At every scale
 where its denominator does not vanish, thresholds included, it is continuous and runs with the
 `β₀` of the flavours active there; where the denominator vanishes its value is junk. It is the
-composite flow across the thresholds, and it is well defined: on every interval containing no
-threshold in its interior it is the one-loop coupling of `OneLoopCoupling` for the flavours
-active there, and conversely it is the only continuous function that runs with the local `β₀` at
-every scale.
+composite flow across the thresholds, and it is well defined: on every interval `[l, r]` containing
+no threshold in its interior it is the one-loop coupling of `OneLoopCoupling` for the flavours
+active at `l`, that is throughout `[l, r)` (a threshold at `r` changes the coefficient only from
+`r` on), and conversely it is the only continuous function that runs with the local `β₀` at every
+scale.
 
 Matching two one-loop couplings at the scale `m²` relates their `Λ` parameters: since
 `1 / a(m²) = β₀ log (m² / Λ²)` on either side, `β₀⁽ⁿᶠ⁾ log (m² / Λ²_{n_f}) =
@@ -44,7 +45,8 @@ Matching two one-loop couplings at the scale `m²` relates their `Λ` parameters
 
   `Λ²_{n_f} = Λ²_{n_f+1} (m² / Λ²_{n_f+1}) ^ (1 - β₀⁽ⁿᶠ⁺¹⁾ / β₀⁽ⁿᶠ⁾)`
 
-(`landauScaleSq_eq_mul_div_rpow` in `OneLoopCoupling`).
+(`landauScaleSq_eq_mul_div_rpow` in `OneLoopCoupling`). Two thresholds chain through the coupling
+at the lower one (`landauScaleSq_div_landauScaleSq_oneLoopA4LogScale` in `OneLoopCoupling`).
 
 For three colours this gives the familiar one-loop relations
 `Λ₄ = Λ₅ (m_b / Λ₅) ^ (2/25)` at the bottom threshold and `Λ₃ = Λ₄ (m_c / Λ₄) ^ (2/27)` at the
@@ -69,17 +71,16 @@ charm mass gives `Λ₄ / Λ₅ = (m_b / m_c) ^ (2/23) (m_c / Λ₃) ^ (54/575)`
   coupling runs with the `β₀` of the flavours active there, `da/dt = -β₀ a²` as a right
   derivative.
 * `thresholdOneLoopA4LogScale_eq_oneLoopA4LogScale`,
-  `isOneLoopRGSolution_thresholdOneLoopA4LogScale`: between thresholds it is the one-loop
-  coupling of the flavours active there.
+  `isOneLoopRGSolution_thresholdOneLoopA4LogScale`: on an interval `[l, r]` with no threshold in
+  its interior it is the one-loop coupling of the flavours active at `l`, that is throughout
+  `[l, r)`.
 * `thresholdOneLoopA4LogScale_thresholdOneLoopA4LogScale_sub`: re-referencing the coupling at
   another scale gives the same flow.
 * `eqOn_thresholdOneLoopA4LogScale`: uniqueness of the composite flow.
 * `landauScaleSq_beta0_suN_three_four`, `landauScaleSq_beta0_suN_three_three`: the relation
   between the `Λ` parameters on the two sides of the bottom and charm thresholds of three-colour
   QCD.
-* `landauScaleSq_div_landauScaleSq_oneLoopA4LogScale`: two thresholds chained through the
-  coupling at the lower one, and `landauScaleSq_beta0_suN_three_four_div_five` for `Λ₄ / Λ₅` in
-  the charm and bottom masses.
+* `landauScaleSq_beta0_suN_three_four_div_five`: `Λ₄ / Λ₅` in the charm and bottom masses.
 
 ## References
 
@@ -258,10 +259,10 @@ theorem thresholdBeta0Integral_sub :
 /-- **The one-loop coupling across flavour thresholds**, `a₀ / (1 + a₀ ∫₀ᵗ β₀)`, with the
 coefficient `β₀` of the flavours active at each log-scale and the reference value `a₀` at `t = 0`.
 It is continuous wherever its denominator does not vanish, thresholds included
-(`continuousAt_thresholdOneLoopA4LogScale`), the leading-order matching condition, and between
-thresholds it is the one-loop coupling of the flavours active there
-(`thresholdOneLoopA4LogScale_eq_oneLoopA4LogScale`). Where the denominator vanishes the value `0`
-is junk, as for `oneLoopA4LogScale`. -/
+(`continuousAt_thresholdOneLoopA4LogScale`), the leading-order matching condition, and on an
+interval `[l, r]` with no threshold in its interior it is the one-loop coupling of the flavours
+active at `l`, that is throughout `[l, r)` (`thresholdOneLoopA4LogScale_eq_oneLoopA4LogScale`).
+Where the denominator vanishes the value `0` is junk, as for `oneLoopA4LogScale`. -/
 def thresholdOneLoopA4LogScale (a₀ t : ℝ) : ℝ :=
   a₀ / (1 + a₀ * thresholdBeta0Integral c tm t)
 
@@ -316,6 +317,19 @@ theorem hasDerivWithinAt_thresholdOneLoopA4LogScale
   field_simp
   ring
 
+/-- The denominator of the coupling across thresholds after re-referencing at `t = u` is the
+ratio of the original denominators at the destination and new reference scales. In particular it
+vanishes exactly where the original denominator does, so non-vanishing conditions transport
+between the two parametrisations. -/
+theorem one_add_mul_thresholdOneLoopA4LogScale_sub
+    (h : 1 + a₀ * thresholdBeta0Integral c tm u ≠ 0) :
+    1 + thresholdOneLoopA4LogScale c tm a₀ u *
+        thresholdBeta0Integral c (fun i => tm i - u) (t - u) =
+      (1 + a₀ * thresholdBeta0Integral c tm t) / (1 + a₀ * thresholdBeta0Integral c tm u) := by
+  rw [thresholdBeta0Integral_sub, thresholdOneLoopA4LogScale_def]
+  field_simp
+  ring
+
 /-- **Changing the reference scale.** Re-referencing the coupling across thresholds at `t = u`,
 with the value it takes there and with log-scales measured from `u`, gives the same function of
 the evolution variable. -/
@@ -324,19 +338,15 @@ theorem thresholdOneLoopA4LogScale_thresholdOneLoopA4LogScale_sub
     (h : 1 + a₀ * thresholdBeta0Integral c tm u ≠ 0) :
     thresholdOneLoopA4LogScale c (fun i => tm i - u) (thresholdOneLoopA4LogScale c tm a₀ u)
         (t - u) = thresholdOneLoopA4LogScale c tm a₀ t := by
-  have hden : 1 + thresholdOneLoopA4LogScale c tm a₀ u *
-      thresholdBeta0Integral c (fun i => tm i - u) (t - u) =
-        (1 + a₀ * thresholdBeta0Integral c tm t) / (1 + a₀ * thresholdBeta0Integral c tm u) := by
-    rw [thresholdBeta0Integral_sub, thresholdOneLoopA4LogScale_def]
-    field_simp
-    ring
-  rw [thresholdOneLoopA4LogScale_def, hden, thresholdOneLoopA4LogScale_def,
-    thresholdOneLoopA4LogScale_def, div_div_div_cancel_right₀ h]
+  rw [thresholdOneLoopA4LogScale_def, one_add_mul_thresholdOneLoopA4LogScale_sub c tm h,
+    thresholdOneLoopA4LogScale_def, thresholdOneLoopA4LogScale_def, div_div_div_cancel_right₀ h]
 
 /-- **Between thresholds, the one-loop coupling of the active flavours.** On an interval `[l, r]`
 with no threshold in its interior, the coupling across thresholds is the one-loop coupling with
-the `β₀` of the flavours active there, referenced at any point `u` of the interval at which the
-denominator does not vanish. -/
+the `β₀` of the flavours active at `l`, that is throughout `[l, r)`, referenced at any point `u` of
+the interval at which the denominator does not vanish. A threshold may sit at `r`, where the
+active flavours, and so the coefficient of the running, change; the identity still holds at `r`
+itself because `∫₀ᵗ β₀` is continuous there. -/
 theorem thresholdOneLoopA4LogScale_eq_oneLoopA4LogScale (h : ∀ i, tm i ≤ l ∨ r ≤ tm i)
     (hs : s ∈ Icc l r) (hu : u ∈ Icc l r) (hD : 1 + a₀ * thresholdBeta0Integral c tm u ≠ 0) :
     thresholdOneLoopA4LogScale c tm a₀ s =
@@ -447,38 +457,6 @@ theorem eqOn_thresholdOneLoopA4LogScale {f : ℝ → ℝ} (h₀ : 0 ∈ Icc l r)
   linarith [hzero x hx]
 
 /-! ### The `Λ` parameters on the two sides of a threshold -/
-
-/-- **Two thresholds chained through common reference data.** Take one-loop couplings with
-coefficients `β₀`, `β₀'` and `β₀''`. The first two take the same value `a` at the lower matching
-scale `m_c²`; the one with `β₀'` is run to the upper matching scale `m_b²` and matched there to
-the one with `β₀''`. Then the Landau scales `Λ'²` (referenced at `m_c²`) and `Λ''²` (referenced
-at `m_b²`) satisfy
-`Λ'² / Λ''² = (m_b² / m_c²) ^ (β₀' / β₀'' - 1) (m_c² / Λ²) ^ (β₀ / β₀'' - β₀ / β₀')`,
-a closed form in the two matching scales and the Landau scale `Λ²` of the lowest coupling,
-referenced at `m_c²`. Only `β₀ ≠ 0` is needed: for `β₀' = 0` or `β₀'' = 0` the identity also
-holds for the junk values of `landauScaleSq`. -/
-theorem landauScaleSq_div_landauScaleSq_oneLoopA4LogScale {β₀ β₀' β₀'' a mcsq mbsq : ℝ}
-    (hβ : β₀ ≠ 0) (ha : a ≠ 0) (hmc : 0 < mcsq) (hmb : 0 < mbsq) :
-    landauScaleSq β₀' a mcsq /
-        landauScaleSq β₀'' (oneLoopA4LogScale β₀' a (Real.log (mbsq / mcsq))) mbsq =
-      (mbsq / mcsq) ^ (β₀' / β₀'' - 1) *
-        (mcsq / landauScaleSq β₀ a mcsq) ^ (β₀ / β₀'' - β₀ / β₀') := by
-  set u := Real.log (mbsq / mcsq)
-  have hu : mbsq / mcsq = Real.exp u := (Real.exp_log (div_pos hmb hmc)).symm
-  have hΛ : mcsq / landauScaleSq β₀ a mcsq = Real.exp (β₀⁻¹ * a⁻¹) := by
-    rw [landauScaleSq_def, div_mul_cancel_left₀ hmc.ne', ← Real.exp_neg, landauLogScale_def,
-      neg_neg, mul_inv]
-  have hΛ' : landauScaleSq β₀' a mcsq / landauScaleSq β₀'' (oneLoopA4LogScale β₀' a u) mbsq =
-      Real.exp (-(β₀'⁻¹ * a⁻¹) - u + β₀''⁻¹ * (a⁻¹ + β₀' * u)) := by
-    rw [landauScaleSq_def, landauScaleSq_def, mul_div_mul_comm, ← inv_div, hu, ← Real.exp_neg,
-      ← Real.exp_sub, ← Real.exp_add]
-    congr 1
-    simp only [landauLogScale_def, mul_inv, inv_oneLoopA4LogScale _ ha]
-    ring
-  rw [hΛ', hu, hΛ, ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add]
-  congr 1
-  field_simp
-  ring
 
 /-- **The bottom threshold of three-colour QCD.** Matching the one-loop couplings with four and
 five active flavours at the bottom mass `m_b²`, `Λ₄² = Λ₅² (m_b² / Λ₅²) ^ (2/25)`. For
