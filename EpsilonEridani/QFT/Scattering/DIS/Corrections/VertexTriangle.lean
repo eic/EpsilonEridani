@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.RelativeSpeed
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
