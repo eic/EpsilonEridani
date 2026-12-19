@@ -8,15 +8,18 @@ module
 public import Mathlib.Analysis.Convolution
 
 /-!
-# Integrability of a function of a difference on a rectangle
+# Integrability of a function of a difference on a product of sets
 
-A function `g` integrable on `[a - d, b - c]` gives, through the difference `u - v`, a function
-`(u, v) ↦ g (u - v)` integrable on the rectangle `[a, b] × [c, d]`. It is the convolution
-integrand of the constant `1` with `g` cut off to `[a - d, b - c]`
-(`MeasureTheory.Integrable.convolution_integrand`), restricted to the rectangle.
+For a right-invariant measure `μ` on an additive group, a function `g` integrable on `S` gives,
+through the difference `u - v`, a function `(u, v) ↦ g (u - v)` integrable on `s × t` whenever
+`s - t ⊆ S` and `μ t` is finite. It is the convolution integrand of the constant `1` on `t` with `g`
+cut off to `S` (`MeasureTheory.Integrable.convolution_integrand`), restricted to `s × t`. On `ℝ`
+with `s = [a, b]` and `t = [c, d]`, the set `S` is `[a - d, b - c]` (`Set.Icc_sub_Icc_subset`).
 
 ## Main statements
 
+* `MeasureTheory.IntegrableOn.integrable_comp_sub_prod`: `(u, v) ↦ g (u - v)` is integrable on
+  `s × t` when `g` is integrable on `S ⊇ s - t` and `μ t < ∞`.
 * `MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc`: `(u, v) ↦ g (u - v)` is integrable on
   `[a, b] × [c, d]` when `g` is integrable on `[a - d, b - c]`.
 -/
@@ -24,27 +27,36 @@ integrand of the constant `1` with `g` cut off to `[a - d, b - c]`
 public section
 
 open MeasureTheory Set
+open scoped Pointwise
+
+/-- For a right-invariant measure `μ` on an additive group, a function `g` integrable on a
+measurable set `S` gives a function `(u, v) ↦ g (u - v)` integrable on `s × t` for measurable `s`
+and `t` with `s - t ⊆ S` and `μ t ≠ ∞`. -/
+theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod {G E : Type*} [AddGroup G]
+    [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G] [NormedAddCommGroup E]
+    {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant] {g : G → E} {s t S : Set G}
+    (hg : IntegrableOn g S μ) (hS : MeasurableSet S) (hs : MeasurableSet s)
+    (ht : MeasurableSet t) (htμ : μ t ≠ ⊤) (hst : s - t ⊆ S) :
+    Integrable (fun p : G × G => g (p.1 - p.2)) ((μ.restrict s).prod (μ.restrict t)) := by
+  have hg' : Integrable (S.indicator g) μ := (integrable_indicator_iff hS).2 hg
+  -- The norm of `g` cut off to `S`, along `u - v`, is the convolution integrand of `1` on `t`
+  -- with that norm.
+  have h₁ : Integrable (fun _ : G => (1 : ℝ)) (μ.restrict t) := integrableOn_const htμ
+  have hn := h₁.convolution_integrand (ContinuousLinearMap.mul ℝ ℝ) hg'.norm
+  simp only [ContinuousLinearMap.mul_apply', one_mul] at hn
+  have h := ((integrable_norm_iff (hg'.aestronglyMeasurable.comp_quasiMeasurePreserving
+    (quasiMeasurePreserving_sub_of_right_invariant μ _))).1 hn).restrict (s := s ×ˢ univ)
+  rw [← Measure.prod_restrict, Measure.restrict_univ] at h
+  refine h.congr ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem hs),
+    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem ht)] with p h₁ h₂
+  exact indicator_of_mem (hst (sub_mem_sub h₁ h₂)) _
 
 /-- A function `g` integrable on `[a - d, b - c]` gives a function `(u, v) ↦ g (u - v)` integrable
 on the rectangle `[a, b] × [c, d]`. -/
 theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc {E : Type*} [NormedAddCommGroup E]
     {g : ℝ → E} {a b c d : ℝ} (hg : IntegrableOn g (Icc (a - d) (b - c))) :
     Integrable (fun p : ℝ × ℝ => g (p.1 - p.2))
-      ((volume.restrict (Icc a b)).prod (volume.restrict (Icc c d))) := by
-  have hg' : Integrable ((Icc (a - d) (b - c)).indicator g) :=
-    (integrable_indicator_iff measurableSet_Icc).2 hg
-  -- The norm of `g` cut off to `[a - d, b - c]`, along `u - v`, is the convolution integrand of
-  -- `1` with that norm.
-  have h₁ : Integrable (fun _ : ℝ => (1 : ℝ)) (volume.restrict (Icc c d)) :=
-    integrable_const _
-  have hn := h₁.convolution_integrand (ContinuousLinearMap.mul ℝ ℝ) hg'.norm
-  simp only [ContinuousLinearMap.mul_apply', one_mul] at hn
-  have h := ((integrable_norm_iff (hg'.aestronglyMeasurable.comp_quasiMeasurePreserving
-    (quasiMeasurePreserving_sub_of_right_invariant volume _))).1 hn).restrict
-    (s := Icc a b ×ˢ univ)
-  rw [← Measure.prod_restrict, Measure.restrict_univ] at h
-  refine h.congr ?_
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Icc),
-    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Icc)] with p h₁ h₂
-  exact indicator_of_mem (show p.1 - p.2 ∈ Icc (a - d) (b - c) from
-    ⟨by linarith [h₁.1, h₂.2], by linarith [h₁.2, h₂.1]⟩) _
+      ((volume.restrict (Icc a b)).prod (volume.restrict (Icc c d))) :=
+  hg.integrable_comp_sub_prod measurableSet_Icc measurableSet_Icc measurableSet_Icc
+    measure_Icc_lt_top.ne (Icc_sub_Icc_subset a b c d)

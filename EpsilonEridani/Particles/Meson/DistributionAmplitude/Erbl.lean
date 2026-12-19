@@ -300,8 +300,9 @@ theorem integrableOn_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r :
   obtain ⟨M, hM⟩ := exists_abs_erblKernel_mul_sub_erblKernel_mul_le hφ hr
   -- The dominating function `C |u - v|^(r - 1) + M (u v)^(-1/2) + M ((1 - u) (1 - v))^(-1/2)` is
   -- integrable in `v`.
-  have h₀ := integrableOn_abs_sub_rpow_Icc (s := (r : ℝ) - 1)
-    (by linarith [NNReal.coe_pos.2 hr]) u 0 1
+  have h₀ : IntegrableOn (fun v : ℝ => |u - v| ^ ((r : ℝ) - 1)) (Icc 0 1) := by
+    simpa only [Real.norm_eq_abs] using TauCeti.integrableOn_norm_sub_rpow_of_isBounded (E := ℝ)
+      (mu := volume) (by simpa using NNReal.coe_pos.2 hr) (Metric.isBounded_Icc 0 1) u
   have hg := ((h₀.const_mul C).add ((integrableOn_rpow_Icc (by norm_num : (-1 : ℝ) < -(1 / 2))
     0 1).const_mul (M * u ^ (-(1 / 2) : ℝ)))).add ((integrableOn_sub_rpow_Icc
     (by norm_num : (-1 : ℝ) < -(1 / 2)) 0 1).const_mul (M * (1 - u) ^ (-(1 / 2) : ℝ)))
