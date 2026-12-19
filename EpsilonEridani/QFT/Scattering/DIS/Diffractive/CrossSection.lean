@@ -16,9 +16,12 @@ momentum fraction `ξ` lost by the target and the momentum transfer `t`. A measu
 dissociation bound `M_Y^max` accepts the target-side systems with `M_Y ≤ M_Y^max`; the hadronic
 tensor of that restricted final state is `hadronicTensorD4 w mY M_Y^max`, and its structure
 functions `F₁^{D(4)}`, `F₂^{D(4)}`, `F_L^{D(4)}` (`F1D4`, `F2D4`, `FLD4`) are its transverse,
-rank-one and longitudinal projections. Contracting with the leptonic tensor gives the inclusive
-form `Inclusive.dSigmaDxDQ2` with these structure functions, the cross section differential in
-`x`, `Q²`, `ξ`, `t`; the cross section differential in `β`, `Q²`, `ξ`, `t` carries in addition
+rank-one and longitudinal projections. The cross section is defined by inserting `F₁^{D(4)}` and
+`F₂^{D(4)}` into the inclusive structure-function formula `Inclusive.dSigmaDxDQ2`; no contraction
+with the leptonic tensor is formalised here. Reading the result as the cross section differential
+in `x`, `Q²`, `ξ`, `t` is a convention that rests on the density `w` being normalised per unit
+`ξ` and `t` (`HadronicTensorDensity`). The cross section differential in `β`, `Q²`, `ξ`, `t`
+carries in addition
 the absolute Jacobian `|∂x/∂β| = |ξ|` of `x = ξ β` at fixed `ξ`
 (`Kinematics.integral_image_betaCoord`), which is `ξ` itself in the physical region, where
 `0 < ξ` (`Kinematics.xi_pos_of_mem_physicalRegion`). The prefactor identities below are
@@ -153,8 +156,10 @@ the diffractive hadronic tensor `hadronicTensorD4 w mY MYmax` of the target-side
 with `M_Y ≤ M_Y^max` (`F1D4`, `F2D4`, taken along the spectator `e`); when almost every
 configuration has `M ≤ M_Y`, the target-elastic cross section is the instance `MYmax = M`
 (`hadronicTensorD4_eq_tensorOn_preimage_singleton`). It is
-`|ξ|` times the inclusive cross section `Inclusive.dSigmaDxDQ2` at `x`, `Q²`, `y` of `K`, which
-is `d⁴σ/dx dQ² dξ dt`; the factor `|ξ|` is the absolute Jacobian `|∂x/∂β|` of `x = ξ β` at fixed
+`|ξ|` times the inclusive structure-function formula `Inclusive.dSigmaDxDQ2` at `x`, `Q²`, `y` of
+`K` with `F₁^{D(4)}`, `F₂^{D(4)}` inserted. That value is read as `d⁴σ/dx dQ² dξ dt` because `w` is
+normalised per unit `ξ` and `t`; this is a convention, not a derived contraction. The factor
+`|ξ|` is the absolute Jacobian `|∂x/∂β|` of `x = ξ β` at fixed
 `ξ`, the factor a density picks up under this change of variables for any `ξ ≠ 0`
 (`Kinematics.integral_image_betaCoord`). In the physical region `0 < ξ`
 (`Kinematics.xi_pos_of_mem_physicalRegion`), so there the factor is `ξ` itself. The flux factor

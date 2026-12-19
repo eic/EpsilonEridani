@@ -18,7 +18,9 @@ target-side configurations form a measurable space `Ω` with a measure `ν`, eac
 `ω` has a target-side mass `mY ω`, and the configuration contributes the tensor `w ω`, averaged
 over the azimuth of the target-side momentum about `q`. The point `(p, q, ξ, t)` that the
 density `w` belongs to is not a parameter of `w`: whoever supplies `w` must keep it consistent
-with the `DisKinematics` used for the projections. A measurement with dissociation bound
+with the `DisKinematics` used for the projections. The density is normalised per unit `ξ` and
+`t`: its integral over the accepted configurations is the hadronic tensor differential in `ξ`
+and `t` at that point. A measurement with dissociation bound
 `M_Y^max` accepts the configurations with `M_Y ≤ M_Y^max`, so the restricted hadronic tensor is
 the integral of `w` against `massBoundedCrossSection ν mY M_Y^max`. Its structure functions are
 read off with the projections of `Tensors.StructureFunctions`, so they are functions of the bound.
@@ -29,7 +31,7 @@ read off with the projections of `Tensors.StructureFunctions`, so they are funct
   `ν`-integrable, the contribution of each target-side configuration.
 * `HadronicTensorDensity.tensorOn w s`: the tensor of the configurations in a set `s`, the
   integral of `w` over `s`; it depends on `s` and on the contributions `w` only up to null sets
-  (`tensorOn_congr_ae`, `tensorOn_congr_ae_tensor`).
+  (`tensorOn_congr_set`, `tensorOn_congr_ae`).
 * `hadronicTensorD4 w mY MYmax`: the diffractive hadronic tensor `W_D^{μν}` at fixed `(ξ, t)` with
   dissociation bound `M_Y^max`, the tensor of the configurations with `M_Y ≤ M_Y^max`.
 * `F1D4`, `F2D4`, `FLD4`: the diffractive structure functions `F₁^{D(4)}`, `F₂^{D(4)}` and
@@ -88,7 +90,8 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] {Ω : Type*} [MeasurableSpac
 of the configuration `ω` to the diffractive hadronic tensor, every component of which is
 `ν`-integrable. The kinematic point `(p, q, ξ, t)` the density belongs to is implicit. The
 structure does not record it, so the caller must keep it consistent with the `DisKinematics`
-used for the projections. -/
+used for the projections. The density is normalised per unit `ξ` and `t`: its integral over a
+set of configurations is the hadronic tensor of that set, differential in `ξ` and `t`. -/
 @[ext]
 structure HadronicTensorDensity (V : Type) [AddCommGroup V] [Module ℝ V] (ν : Measure Ω) where
   /-- The contribution of each target-side configuration. -/
@@ -143,14 +146,14 @@ lemma tensorOn_univ_apply (w : HadronicTensorDensity V ν) (v u : V) :
   rw [tensorOn_apply, setIntegral_univ]
 
 /-- The tensor of a set of configurations depends on the set only up to a `ν`-null set. -/
-lemma tensorOn_congr_ae (w : HadronicTensorDensity V ν) {s t : Set Ω} (h : s =ᵐ[ν] t) :
+lemma tensorOn_congr_set (w : HadronicTensorDensity V ν) {s t : Set Ω} (h : s =ᵐ[ν] t) :
     w.tensorOn s = w.tensorOn t := by
   ext v u
   rw [tensorOn_apply, tensorOn_apply, setIntegral_congr_set h]
 
 /-- The tensor of a set of configurations depends on the contributions only up to a `ν`-null
 set. -/
-lemma tensorOn_congr_ae_tensor {w w' : HadronicTensorDensity V ν}
+lemma tensorOn_congr_ae {w w' : HadronicTensorDensity V ν}
     (h : ∀ᵐ ω ∂ν, w.tensor ω = w'.tensor ω) (s : Set Ω) : w.tensorOn s = w'.tensorOn s := by
   ext v u
   rw [tensorOn_apply, tensorOn_apply]
@@ -167,7 +170,7 @@ theorem tensorOn_union (w : HadronicTensorDensity V ν) {s t : Set Ω} (hst : AE
 end HadronicTensorDensity
 
 open HadronicTensorDensity (tensorOn_apply assumptions_tensorOn tensorOn_union
-  tensorOn_congr_ae_tensor)
+  tensorOn_congr_ae)
 
 /-- **The diffractive hadronic tensor with dissociation bound `M_Y^max`**, at the `(ξ, t)` that
 the density `w` belongs to: the tensor of the target-side configurations with
@@ -196,12 +199,12 @@ lemma hadronicTensorD4_apply_eq_integral (w : HadronicTensorDensity V ν) (mY : 
   rw [hadronicTensorD4_apply, massBoundedCrossSection_def]
 
 /-- The restricted tensor depends on the contributions only up to a `ν`-null set
-(`HadronicTensorDensity.tensorOn_congr_ae_tensor`); so do `F1D4`, `F2D4`, `FLD4` and `dSigmaD4`,
+(`HadronicTensorDensity.tensorOn_congr_ae`); so do `F1D4`, `F2D4`, `FLD4` and `dSigmaD4`,
 which are functions of it. -/
 lemma hadronicTensorD4_congr_ae {w w' : HadronicTensorDensity V ν}
     (h : ∀ᵐ ω ∂ν, w.tensor ω = w'.tensor ω) (mY : Ω → ℝ) (MYmax : ℝ) :
     hadronicTensorD4 w mY MYmax = hadronicTensorD4 w' mY MYmax := by
-  rw [hadronicTensorD4_def, hadronicTensorD4_def, tensorOn_congr_ae_tensor h]
+  rw [hadronicTensorD4_def, hadronicTensorD4_def, tensorOn_congr_ae h]
 
 /-- **The target-elastic tensor.** When almost every configuration has `M ≤ M_Y`, the tensor
 with dissociation bound `M_Y^max = M` is the tensor of the configurations with `M_Y = M`
