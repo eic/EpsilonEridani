@@ -10,8 +10,6 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.NNRat.Defs
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 public import Mathlib.Order.Interval.Basic
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
