@@ -388,7 +388,8 @@ theorem mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineNullCoefficient {
     2 * ⟪p, p'⟫ₘ * vertexTriangleLogCoefficient m (-⟪p - p', p - p'⟫ₘ) - 2 =
       chargedLineNullCoefficient p p' := by
   have hn : 2 * ⟪p, p'⟫ₘ = 2 * m ^ 2 + (-⟪p - p', p - p'⟫ₘ) := by
-    linear_combination minkowskiProduct_sub_self p p' + hp + hp'
+    rw [minkowskiProduct_symm p p', minkowskiProduct_eq_of_minkowskiProduct_self_eq hp' hp]
+    ring
   rw [hn, chargedLineNullCoefficient_def, invariantRelativeSpeed_eq_vertexRelativeSpeed hp hp']
   exact mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineAngularAverage hm hQ
 

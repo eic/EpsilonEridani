@@ -182,7 +182,8 @@ theorem invariantRelativeSpeed_eq_vertexRelativeSpeed {m : ℝ} {p p' : Lorentz.
     (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) :
     invariantRelativeSpeed p p' = vertexRelativeSpeed m (-⟪p - p', p - p'⟫ₘ) := by
   have htransfer : ⟪p, p'⟫ₘ = m ^ 2 + (-⟪p - p', p - p'⟫ₘ) / 2 := by
-    linear_combination (minkowskiProduct_sub_self p p' + hp + hp') / 2
+    rw [minkowskiProduct_symm p p', minkowskiProduct_eq_of_minkowskiProduct_self_eq hp' hp]
+    ring
   simp only [invariantRelativeSpeed_def, vertexRelativeSpeed_def, hp, hp', htransfer, pow_two]
 
 end EpsilonEridani
