@@ -173,6 +173,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {m n : ℕ}
 /-- The predictions of an experiment for a given density. -/
 def predict (X : Experiment E m) (f : E) : Fin m → ℝ := fun a => X a f
 
+/-- The `a`-th prediction of an experiment is its `a`-th measurement. -/
+@[simp]
+lemma predict_apply (X : Experiment E m) (f : E) (a : Fin m) : predict X f a = X a f := (rfl)
+
 /-- The prediction map of an experiment, packaged as a linear map into the
 finite-dimensional space `Fin m → ℝ`. Each component is continuous by construction;
 continuity of the joint map is not needed for the dimension count below, so only the linear
@@ -238,7 +242,7 @@ theorem sub_mem_blindSubspace_of_predict_eq (X : Experiment E m) (f g : E)
 `ContinuousLinearMap.pi X` into `Fin m → ℝ`. -/
 theorem coe_pi_eq_predict (X : Experiment E m) : ⇑(ContinuousLinearMap.pi X) = predict X := by
   funext f a
-  rw [ContinuousLinearMap.pi_apply, predict]
+  rw [ContinuousLinearMap.pi_apply, predict_apply]
 
 -- `@[simp↓]`: the post-lemma `AffineSubspace.mem_mk'` would otherwise rewrite the left-hand side
 -- to `g - f ∈ blindSubspace X` first.
@@ -565,7 +569,7 @@ theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [Inner
     {K : Fin m → H} :
     Function.Surjective (predict fun a => innerSL ℝ (K a)) ↔ LinearIndependent ℝ K := by
   have hpred (f : H) (i : Fin m) : predict (fun a => innerSL ℝ (K a)) f i = inner ℝ (K i) f := by
-    simp only [predict, innerSL_apply_apply]
+    rw [predict_apply, innerSL_apply_apply]
   constructor
   -- A relation `∑ j, c j • K j = 0` makes every prediction orthogonal to `c`, so `c` is not
   -- attained unless `c = 0`.
@@ -576,9 +580,7 @@ theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [Inner
       calc ∑ j, c j * c j = ∑ j, c j * inner ℝ (K j) f := by simp_rw [← hpred, hf]
         _ = inner ℝ (∑ j, c j • K j) f := by simp [sum_inner, real_inner_smul_left]
         _ = 0 := by rw [hc, inner_zero_left]
-    exact mul_self_eq_zero.mp <|
-      (Finset.sum_eq_zero_iff_of_nonneg fun j _ => mul_self_nonneg (c j)).mp hsum i
-        (Finset.mem_univ i)
+    exact (Finset.sum_mul_self_eq_zero_iff _ _).mp hsum i (Finset.mem_univ i)
   -- Given independence, `∑ j, c j • K j` reproduces `y` when `c` solves the Gram system, which
   -- is invertible because the Gram matrix of an independent family is positive definite.
   · intro h y

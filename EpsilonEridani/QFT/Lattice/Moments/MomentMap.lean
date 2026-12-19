@@ -7,8 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
 public import EpsilonEridani.QFT.Scattering.DIS.Inference.Identifiability
-public import TauCeti.MeasureTheory.Function.PolynomialMemLp
-import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
+public import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 
 /-!
 # The truncated Mellin moment map on square-integrable densities
@@ -23,8 +22,8 @@ and kernel exactly.
 * **The map is onto.** Every vector of `N` real numbers is the list of the first `N` moments of
   some square-integrable density (`predict_truncatedMoments_surjective`). The monomials are
   linearly independent in `L²((0, 1])`, because a nonzero polynomial does not vanish almost
-  everywhere on an interval (`linearIndependent_polynomialEvalLp_X_pow`), so the Gram matrix of
-  the kernels, the Hilbert matrix, is invertible
+  everywhere on an interval (`linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow`), so the
+  Gram matrix of the kernels, the Hilbert matrix, is invertible
   (`Identifiability.predict_experimentOfKernels_surjective_iff`). Without a positivity
   hypothesis the moments therefore satisfy no relation among themselves; for nonnegative
   densities the Hausdorff moment conditions do constrain them, and that is not addressed here.
@@ -57,7 +56,7 @@ what makes the range computable through a Gram matrix.
 
 ## Main statements
 
-* `polynomialEvalLp_injective`: a polynomial is determined by its class in `L²((0, 1])`.
+* `truncatedMoments_eq_experimentOfKernels`: `truncatedMoments N` as a kernel experiment.
 * `truncatedMoments_apply`: the `n`-th measurement is the moment `∫₀¹ xⁿ f(x) dx`.
 * `predict_truncatedMoments_surjective`: every vector in `ℝᴺ` is a list of first `N` moments.
 * `finrank_quotient_blindSubspace_truncatedMoments`: the densities with vanishing first `N`
@@ -84,44 +83,30 @@ namespace Moments
 open Set MeasureTheory Polynomial EpsilonEridani.QFT.Factorization.Convolution
 open EpsilonEridani.QFT.Scattering.DIS.Inference.Identifiability
 
-/-- A polynomial is determined by its class in `L²((0, 1])`: a nonzero polynomial has finitely
-many roots, so it does not vanish almost everywhere on the interval. -/
-theorem polynomialEvalLp_injective
-    (hmom : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) (volume.restrict (Ioc (0 : ℝ) 1))) :
-    Function.Injective (TauCeti.polynomialEvalLp ℝ hmom) := by
-  refine (injective_iff_map_eq_zero _).mpr fun p hp => ?_
-  by_contra hne
-  refine not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero zero_lt_one hne ?_
-  rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc]
-  have hcoe := TauCeti.coeFn_polynomialEvalLp ℝ hmom p
-  rw [hp] at hcoe
-  filter_upwards [hcoe, Lp.coeFn_zero ℝ 2 (volume.restrict (Ioc (0 : ℝ) 1))] with x hx h0
-  rw [← Algebra.algebraMap_self_apply (p.eval x), ← hx, h0, Pi.zero_apply]
-
-/-- The monomials `xⁿ` are linearly independent in `L²((0, 1])`. -/
-theorem linearIndependent_polynomialEvalLp_X_pow
-    (hmom : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) (volume.restrict (Ioc (0 : ℝ) 1))) :
-    LinearIndependent ℝ fun n : ℕ => TauCeti.polynomialEvalLp ℝ hmom (X ^ n) := by
-  have h := (basisMonomials ℝ).linearIndependent.map' (TauCeti.polynomialEvalLp ℝ hmom)
-    (LinearMap.ker_eq_bot.mpr (polynomialEvalLp_injective hmom))
-  simpa [Function.comp_def, coe_basisMonomials, monomial_one_right_eq_X_pow] using h
-
 /-- **The truncated Mellin moment map.** The experiment returning the first `N` moments
 `∫₀¹ xⁿ f(x) dx`, `n < N`, of a square-integrable density `f` on `(0, 1]`: its `n`-th measurement
 kernel is the monomial `xⁿ`. -/
 def truncatedMoments (N : ℕ) : Experiment DensityL2 N :=
   experimentOfKernels fun n =>
-    TauCeti.polynomialEvalLp ℝ (fun k => (continuous_pow k).integrableOn_Ioc) (X ^ (n : ℕ))
+    TauCeti.polynomialEvalLp ℝ integrable_pow_restrict_Ioc (X ^ (n : ℕ))
+
+/-- `truncatedMoments N` is the experiment whose kernels are the monomials `xⁿ`, `n < N`. The
+definition is not exposed, so this is how other modules apply `experimentOfKernels` results to
+it. -/
+theorem truncatedMoments_eq_experimentOfKernels (N : ℕ) :
+    truncatedMoments N = experimentOfKernels fun n =>
+      TauCeti.polynomialEvalLp ℝ integrable_pow_restrict_Ioc (X ^ (n : ℕ)) :=
+  (rfl)
 
 /-- The `n`-th measurement of `truncatedMoments N` is the moment `∫₀¹ xⁿ f(x) dx`. -/
 @[simp]
 theorem truncatedMoments_apply (N : ℕ) (n : Fin N) (f : DensityL2) :
     truncatedMoments N n f = ∫ x in Ioc (0 : ℝ) 1, x ^ (n : ℕ) * f x := by
-  rw [truncatedMoments, experimentOfKernels, kernelMeasurement_apply]
+  rw [truncatedMoments_eq_experimentOfKernels, experimentOfKernels, kernelMeasurement_apply]
   refine integral_congr_ae ?_
-  filter_upwards [TauCeti.coeFn_polynomialEvalLp ℝ (fun k => (continuous_pow k).integrableOn_Ioc)
+  filter_upwards [TauCeti.coeFn_polynomialEvalLp ℝ integrable_pow_restrict_Ioc
     (X ^ (n : ℕ))] with x hx
-  rw [hx, eval_X_pow, Algebra.algebraMap_self_apply]
+  simp [hx]
 
 /-- The moments returned by `truncatedMoments N` are the Mellin transform `mellinDis` of the
 density at the integer points `1, …, N`. -/
@@ -133,9 +118,10 @@ theorem ofReal_truncatedMoments_apply (N : ℕ) (n : Fin N) (f : DensityL2) :
 first `N` Mellin moments of some square-integrable density on `(0, 1]`. -/
 theorem predict_truncatedMoments_surjective (N : ℕ) :
     Function.Surjective (predict (truncatedMoments N)) := by
-  rw [truncatedMoments]
+  rw [truncatedMoments_eq_experimentOfKernels]
   exact predict_experimentOfKernels_surjective_iff.mpr <|
-    (linearIndependent_polynomialEvalLp_X_pow _).comp _ Fin.val_injective
+    (linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow zero_lt_one _).comp _
+      Fin.val_injective
 
 /-- **The kernel of the truncated moment map has codimension exactly `N`.** The densities whose
 first `N` moments vanish form a subspace of `L²((0, 1])` of codimension `N`, so each moment cuts
@@ -150,7 +136,7 @@ densities sharing their first `N` moments with a given one form an affine subspa
 dimension (`Identifiability.mem_mk'_blindSubspace_iff`), however large `N` is. -/
 theorem not_finiteDimensional_blindSubspace_truncatedMoments (N : ℕ) :
     ¬ FiniteDimensional ℝ (blindSubspace (truncatedMoments N)) := by
-  rw [truncatedMoments]
+  rw [truncatedMoments_eq_experimentOfKernels]
   exact not_finiteDimensional_blindSubspace_kernels _
 
 end Moments
