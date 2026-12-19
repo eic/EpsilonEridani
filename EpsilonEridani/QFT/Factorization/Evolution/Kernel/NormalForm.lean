@@ -406,7 +406,7 @@ theorem plusCoeff_eq_of_forall_pairing_eq {P Q : KernelForm}
     ((hQ.sub hP).integrableOn_compact_subset hsub isCompact_Icc).mono_set Ioo_subset_Icc_self
   -- On `(1/2, 1)`, `(p_P - p_Q) / (1 - z) = r_Q - r_P` almost everywhere, and `r_Q - r_P` is
   -- integrable there, so the coefficient of the non-integrable `1 / (1 - z)` vanishes.
-  refine sub_eq_zero.1 (eq_zero_of_ae_eq_const_mul_inv_one_sub_of_integrableOn
+  refine sub_eq_zero.1 (eq_zero_of_integrableOn_of_ae_eq_const_mul_inv_one_sub
     (by norm_num) hint ?_)
   rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
   filter_upwards [ae_regular_sub_add_plusCoeff_sub_mul_eq_zero hP hQ h] with z hz hz'
@@ -456,7 +456,6 @@ d δ(1 - z)` whose regular parts are locally integrable on `(0, 1]` define the s
 the test functions on `(0, ∞)` if and only if their regular parts agree almost everywhere on
 `(0, 1]` and their plus and delta coefficients are equal. In particular the decomposition of a
 kernel into its three parts is determined by its action on test functions. -/
-@[simp]
 theorem forall_pairing_eq_iff {P Q : KernelForm}
     (hP : LocallyIntegrableOn P.regular (Ioc 0 1)) (hQ : LocallyIntegrableOn Q.regular (Ioc 0 1)) :
     (∀ φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ), P.pairing φ = Q.pairing φ) ↔

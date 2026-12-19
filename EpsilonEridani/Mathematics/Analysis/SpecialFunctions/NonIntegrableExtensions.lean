@@ -24,7 +24,7 @@ of the plus prescription `[1 / (1 - z)]₊` in a splitting kernel's normal form 
   and all small positive `x`, then `x ↦ f x / x` is not integrable on any `s ∈ 𝓝[>] 0`.
 * `EpsilonEridani.not_integrableOn_div_of_continuousWithinAt`: in particular, if `f` is continuous
   at `0` within such an `s` and `f 0 ≠ 0`, then `x ↦ f x / x` is not integrable on `s`.
-* `EpsilonEridani.eq_zero_of_ae_eq_const_mul_inv_one_sub_of_integrableOn`: if `c / (1 - x)` agrees
+* `EpsilonEridani.eq_zero_of_integrableOn_of_ae_eq_const_mul_inv_one_sub`: if `c / (1 - x)` agrees
   almost everywhere on `(a, 1)` with a function integrable there, then `c = 0`.
 -/
 
@@ -69,13 +69,10 @@ theorem not_integrableOn_div_of_continuousWithinAt {f : ℝ → ℝ} {s : Set �
   exact not_integrableOn_div_of_eventually_le_abs (half_pos (abs_pos.2 h0))
     ((hlim.filter_mono (nhdsWithin_le_of_mem hs)).mono fun x hx => hx.le) hs
 
-/-- **A constant multiple of `1 / (1 - x)` is almost nowhere an integrable function near `1⁻`**:
-if `c / (1 - x)` agrees almost everywhere on `(a, 1)` with a function integrable there, then
-`c = 0`, since otherwise `1 / (1 - x)` itself would be integrable on `(a, 1)` and `(x - 1)⁻¹`
-interval integrable across `x = 1`, contradicting `intervalIntegrable_sub_inv_iff`. The
-non-integrable singularity at `1` cannot hide in an almost-everywhere class of integrable
-functions. -/
-theorem eq_zero_of_ae_eq_const_mul_inv_one_sub_of_integrableOn {c : ℝ} {f : ℝ → ℝ} {a : ℝ}
+/-- **A nonzero multiple of `1 / (1 - x)` is not a.e. equal to a function integrable on
+`(a, 1)`**: if `c / (1 - x)` agrees almost everywhere on `(a, 1)` with a function integrable
+there, then `c = 0`. -/
+theorem eq_zero_of_integrableOn_of_ae_eq_const_mul_inv_one_sub {c : ℝ} {f : ℝ → ℝ} {a : ℝ}
     (ha : a < 1) (hf : IntegrableOn f (Ioo a 1))
     (h : (fun x => c * (1 - x)⁻¹) =ᵐ[volume.restrict (Ioo a 1)] f) : c = 0 := by
   by_contra hc

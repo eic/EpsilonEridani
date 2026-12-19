@@ -47,7 +47,7 @@ what makes the second momentum identity hold.
 ## Main results
 
 * `pairing_pqq`: `P_qq` is the plus distribution `C_F [(1 + z²)/(1 - z)]₊`.
-* `forall_pairing_eq_cF_mul_plusFunctional_iff`: up to the almost-everywhere class of its regular
+* `forall_pairing_eq_pqq_iff`: up to the almost-everywhere class of its regular
   part, `P_qq` is the only kernel in normal form with a locally integrable regular part that acts
   as `C_F [(1 + z²)/(1 - z)]₊` on test functions.
 * `pairing_pgg`: `P_gg` is `2 C_A [z [1/(1-z)]₊ + (1-z)/z + z (1-z)]` plus its delta term.
@@ -279,8 +279,7 @@ regular part is locally integrable on `(0, 1]` acts on the test functions on `(0
 `(0, 1]`, its coefficient of `[1/(1-z)]₊` is `2 C_F` and its coefficient of `δ(1 - z)` is
 `(3/2) C_F`. The coefficients `2 C_F` and `(3/2) C_F` of `P_qq` are therefore determined by the
 unregularised expression together with the plus prescription. -/
-@[simp]
-theorem forall_pairing_eq_cF_mul_plusFunctional_iff {Q : KernelForm}
+theorem forall_pairing_eq_pqq_iff {Q : KernelForm}
     (hQ : LocallyIntegrableOn Q.regular (Set.Ioc 0 1)) :
     (∀ φ : 𝓓((⟨Set.Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ),
         Q.pairing φ = c.cF * plusFunctional (fun z => (1 + z ^ 2) / (1 - z)) φ) ↔
