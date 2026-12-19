@@ -30,6 +30,8 @@ dissociation bound of diffractive scattering.
 
 * `HadronicTensorDensity.assumptions_tensorOn`: if almost every configuration in `s` contributes a
   covariant, conserved, symmetric tensor, then so does the tensor of `s`.
+* `HadronicTensorDensity.tensorOn_union`, `HadronicTensorDensity.tensorOn_union₀`: the tensor of a
+  (almost) disjoint union is the sum of the tensors of the two sets.
 * `HadronicTensorDensity.tensorOn_congr_set`, `HadronicTensorDensity.tensorOn_congr_ae`: the
   tensor of `s` depends on `s` and on the contributions only up to null sets.
 
@@ -108,6 +110,18 @@ lemma tensorOn_empty (w : HadronicTensorDensity V ν) : w.tensorOn ∅ = 0 := by
 lemma tensorOn_univ_apply (w : HadronicTensorDensity V ν) (v u : V) :
     w.tensorOn univ v u = ∫ ω, w.tensor ω v u ∂ν := by
   rw [tensorOn_apply, setIntegral_univ]
+
+/-- **The tensor of an almost disjoint union** is the sum of the tensors of the two sets. -/
+lemma tensorOn_union₀ (w : HadronicTensorDensity V ν) {s t : Set Ω} (hst : AEDisjoint ν s t)
+    (ht : NullMeasurableSet t ν) : w.tensorOn (s ∪ t) = w.tensorOn s + w.tensorOn t := by
+  ext v u
+  rw [LinearMap.add_apply, LinearMap.add_apply, tensorOn_apply, tensorOn_apply, tensorOn_apply]
+  exact setIntegral_union₀ hst ht (w.integrable v u).integrableOn (w.integrable v u).integrableOn
+
+/-- **The tensor of a disjoint union** is the sum of the tensors of the two sets. -/
+lemma tensorOn_union (w : HadronicTensorDensity V ν) {s t : Set Ω} (hst : Disjoint s t)
+    (ht : MeasurableSet t) : w.tensorOn (s ∪ t) = w.tensorOn s + w.tensorOn t :=
+  w.tensorOn_union₀ hst.aedisjoint ht.nullMeasurableSet
 
 /-- The tensor of a set of configurations depends on the set only up to a `ν`-null set. -/
 lemma tensorOn_congr_set (w : HadronicTensorDensity V ν) {s t : Set Ω} (h : s =ᵐ[ν] t) :

@@ -1017,10 +1017,12 @@ lemma IsLorentzCovariant.apply_self_mul_eq_of_spectator {g : Bilin V} {K : DisKi
   ring
 
 /-- On the spectator subspace a symmetric covariant tensor is proportional to `g`, with the
-ratio read off from any non-zero spectator `e`. -/
-private lemma covariant_spectator_apply (g : Bilin V) (K : DisKinematics V) (W : Bilin V)
-    (hSymm : g.IsSymm) (hWSymm : W.IsSymm) (hS : SpectatorAssumptions g K)
-    (hW : IsLorentzCovariant g K W) {e u u' : V}
+ratio read off from any non-zero spectator `e`: for spectators `u`, `u'`,
+`W u u' * g e e = W e e * g u u'`. The diagonal case `u = u'` is
+`IsLorentzCovariant.apply_self_mul_eq_of_spectator`, which needs neither symmetry hypothesis. -/
+lemma IsLorentzCovariant.apply_mul_eq_of_spectator {g : Bilin V} {K : DisKinematics V}
+    {W : Bilin V} (hW : IsLorentzCovariant g K W) (hSymm : g.IsSymm) (hWSymm : W.IsSymm)
+    (hS : SpectatorAssumptions g K) {e u u' : V}
     (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (he : e ≠ 0)
     (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0)
     (hu'q : g K.q u' = 0) (hu'T : g (pTransverse g K) u' = 0) :
@@ -1058,7 +1060,7 @@ theorem exists_isF1F2Decomposition (g : Bilin V) (K : DisKinematics V) (W : Bili
       have hee := (hS.definite e heT heq he).ne
       refine ⟨e, fun u u' huq huT hu'q hu'T => ?_⟩
       rw [projectedF1_apply, div_neg_eq_neg_div]
-      have h := covariant_spectator_apply g K W hSymm hA.symm hS hA.covariant heq heT he
+      have h := hA.covariant.apply_mul_eq_of_spectator hSymm hA.symm hS heq heT he
         huq huT hu'q hu'T
       field_simp
       linear_combination h
