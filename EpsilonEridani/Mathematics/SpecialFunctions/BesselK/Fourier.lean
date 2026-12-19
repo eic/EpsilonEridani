@@ -150,6 +150,36 @@ theorem fourier_sq_add_sq_rpow_neg {a c k s : ℝ}
   push_cast
   ring
 
+/-- The Fourier transform of the rescaled negative power of a quadratic is integrable.
+At nonzero ordinary frequency it is a dilation and scalar multiple of the integrable
+Bessel-potential kernel. -/
+theorem integrable_fourier_sq_add_sq_rpow_neg {a c s : ℝ}
+    (ha : 0 < a) (hc : 0 < c) (hs : 1 / 2 < s) :
+    Integrable (𝓕 (fun t : ℝ ↦ (↑((a ^ 2 + (c * t) ^ 2) ^ (-s) : ℝ) : ℂ))) := by
+  have hδ : 0 < 2 * s := by linarith
+  have hg := (TauCeti.integrable_besselKernel (E := ℝ) hδ).comp_mul_left'
+    (div_pos ha hc).ne'
+  refine ((hg.const_mul (a ^ (1 - 2 * s) / c)).ofReal).congr ?_
+  filter_upwards [Measure.ae_ne volume (0 : ℝ)] with v hv
+  have hF := fourier_sq_add_sq_rpow_neg (k := 2 * π * v) ha hc hs
+    (mul_ne_zero (mul_pos two_pos pi_pos).ne' hv)
+  rw [mul_div_cancel_left₀ v (mul_pos two_pos pi_pos).ne'] at hF
+  rw [hF, besselKernel_eq_mul_besselK hδ (mul_ne_zero (div_pos ha hc).ne' hv)]
+  have hhalf : 2 * s / 2 = s := by ring
+  have horder : (2 * s - 1) / 2 = s - 1 / 2 := by ring
+  have harg : π * |a / c * v| = a * |2 * π * v| / (2 * c) := by
+    rw [abs_mul, abs_mul, abs_of_pos (div_pos ha hc), abs_of_pos (mul_pos two_pos pi_pos)]
+    field_simp
+  have harg' : 2 * π * |a / c * v| = a * |2 * π * v| / c := by
+    rw [mul_assoc, harg]
+    ring
+  rw [hhalf, horder, harg', harg]
+  congr 1
+  -- Expose the real multiplication from `Integrable.const_mul` before reassociating.
+  change (_ : ℝ) * ((_ : ℝ) * (_ : ℝ) * (_ : ℝ)) =
+    (_ : ℝ) * (_ : ℝ) * (_ : ℝ) * (_ : ℝ)
+  ring
+
 /-- The Fourier transform of `(a² + (ct)²)^(-3/2)` for `a, c > 0`, at angular frequency `k > 0`
 in the unnormalized convention. -/
 theorem fourier_sq_add_sq_rpow_neg_three_halves {a c k : ℝ}

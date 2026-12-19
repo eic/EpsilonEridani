@@ -39,6 +39,27 @@ namespace EpsilonEridani.QFT.Scattering.Photoproduction
 
 open EpsilonEridani.Electromagnetism
 
+private theorem pulseComponent_eq (q : ℝ) {β : ℝ} (hβ : |β| < 1)
+    (s : Space 3) (hs : s 0 = 0) (hb : 0 < ‖s‖) (i : Fin 3) :
+    (fun t : ℝ ↦ (↑(boostedCoulombTransverseElectricField q hβ
+      ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s)) i) : ℂ)) =
+      (↑(q * γ β * s i) : ℂ) •
+        (fun t : ℝ ↦ (↑((‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ (-(3 / 2) : ℝ)) : ℂ)) := by
+  funext t
+  rw [boostedCoulombTransverseElectricField_component_at_plane q hβ s hs hb t i]
+  simp
+
+/-- At nonzero transverse distance the time Fourier transform of each component of the
+Coulomb pulse is integrable over ordinary frequencies. -/
+theorem integrable_fourier_boostedCoulombTransverseElectricField_component_at_plane
+    (q : ℝ) {β : ℝ} (hβ : |β| < 1) (hβ₀ : β ≠ 0) (s : Space 3) (hs : s 0 = 0)
+    (hb : 0 < ‖s‖) (i : Fin 3) :
+    MeasureTheory.Integrable (𝓕 (fun t : ℝ ↦ (↑(boostedCoulombTransverseElectricField q hβ
+      ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s)) i) : ℂ))) := by
+  have hc : 0 < γ β * |β| := mul_pos (γ_pos hβ) (abs_pos.2 hβ₀)
+  rw [pulseComponent_eq q hβ s hs hb i, Real.fourier_const_smul]
+  exact (integrable_fourier_sq_add_sq_rpow_neg hb hc (by norm_num : (1 / 2 : ℝ) < 3 / 2)).smul _
+
 /-- The time Fourier transform of each transverse electric field component at a lab position
 `s` with `s 0 = 0`, for a charge moving with nonzero signed speed `β`. The angular frequency `k` is
 positive and the distance `‖s‖` to the trajectory is nonzero. The convention is the unnormalized
@@ -52,26 +73,7 @@ theorem fourier_boostedCoulombTransverseElectricField_at_plane (q : ℝ) {β : �
       ((2 * q * γ β * s i * k / ((γ β * |β|) ^ 2 * ‖s‖) *
         besselK 1 (‖s‖ * k / (γ β * |β|)) : ℝ) : ℂ) := by
   have hc : 0 < γ β * |β| := mul_pos (γ_pos hβ) (abs_pos.2 hβ₀)
-  have hvec : WithLp.toLp 2 ![0, s 1, s 2] = WithLp.toLp 2 s.val := by
-    ext j
-    fin_cases j <;> simp [hs]
-  have hfun : (fun t : ℝ ↦ (↑(boostedCoulombTransverseElectricField q hβ
-      ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s)) i) : ℂ)) =
-      (↑(q * γ β * s i) : ℂ) •
-        (fun t : ℝ ↦ (↑((‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ (-(3 / 2) : ℝ)) : ℂ)) := by
-    funext t
-    rw [boostedCoulombTransverseElectricField_at_plane q hβ ⟨t⟩ s hs, hvec]
-    simp only [PiLp.smul_apply, smul_eq_mul, Pi.smul_apply]
-    have hr : 0 < ‖s‖ ^ 2 + (γ β * |β| * t) ^ 2 := by positivity
-    have hp : (‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ (-(3 / 2) : ℝ) =
-        (Real.sqrt (‖s‖ ^ 2 + (γ β * |β| * t) ^ 2) ^ 3)⁻¹ := by
-      rw [Real.rpow_neg hr.le, Real.sqrt_eq_rpow]
-      norm_num [← Real.rpow_mul_natCast hr.le]
-    have hsq : (γ β * β * t) ^ 2 = (γ β * |β| * t) ^ 2 := by simp [mul_pow, sq_abs]
-    rw [hsq, hp]
-    push_cast
-    ring
-  rw [hfun, Real.fourier_const_smul, Pi.smul_apply,
+  rw [pulseComponent_eq q hβ s hs hb i, Real.fourier_const_smul, Pi.smul_apply,
     fourier_sq_add_sq_rpow_neg_three_halves hb hc hk]
   simp only [smul_eq_mul]
   push_cast
