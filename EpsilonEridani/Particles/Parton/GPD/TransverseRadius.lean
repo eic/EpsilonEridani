@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.ImpactParameter
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.AsymptoticsExtensions
+import EpsilonEridani.Mathematics.Analysis.Real.SqrtExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.DominatedConvergenceExtensions
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -46,8 +47,11 @@ of the slope formula comes from, independently of the convention.
 
 ## Main results
 
-* `integrable_impactParameterTransform_of_integrable_norm_sq_mul`: a transform with a finite
-  second moment is integrable.
+* `integrable_impactParameterTransform_of_integrable_norm_sq_mul`,
+  `integrable_sq_apply_mul_impactParameterTransform`: a transform with a finite second moment is
+  integrable, and so are its coordinate moments `bⱼ² q`.
+* `eventually_integral_cos_mul_impactParameterTransform`: Fourier inversion along a coordinate
+  axis, `∫ d²b cos(2π √(-t) bⱼ) q(x, b) = H(x, 0, t)` for `t < 0` near `0`.
 * `hasDerivWithinAt_gpd_zero_skewness`, `derivWithin_gpd_zero_skewness`: the `t`-slope of
   `t ↦ H(x, 0, t)` at `t = 0` is `π²` times the second moment. The hypotheses are the
   integrability of the profile and of the second moment of the transform, and continuity of the
@@ -168,6 +172,42 @@ theorem integrable_impactParameterTransform_of_integrable_norm_sq_mul
     rw [h0]
     exact integrable_zero _ _ _
 
+/-- A finite second moment `∫ ‖b‖² q` of the impact-parameter transform bounds each coordinate
+moment: `b ↦ bⱼ² q(x, b)` is integrable. -/
+theorem integrable_sq_apply_mul_impactParameterTransform
+    (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b) (j : Fin 2) :
+    Integrable fun b : Transverse => b j ^ 2 * impactParameterTransform H i x b := by
+  have hc : Continuous fun b : Transverse => b j ^ 2 := by fun_prop
+  refine hmom.mono (hc.aestronglyMeasurable.mul
+    (integrable_impactParameterTransform_of_integrable_norm_sq_mul hmom).1)
+    (ae_of_all _ fun b => ?_)
+  have hb : b j ^ 2 ≤ ‖b‖ ^ 2 := by
+    simpa only [Real.norm_eq_abs, sq_abs] using
+      pow_le_pow_left₀ (norm_nonneg _) (PiLp.norm_apply_le b j) 2
+  simp only [norm_mul, norm_pow, Real.norm_eq_abs, sq_abs, abs_norm]
+  gcongr
+
+/-- **Inversion along a coordinate axis.** Under the hypotheses of
+`fourierInv_impactParameterTransform_apply` near `Δ⊥ = 0`, for `t < 0` close to `0` the value
+`H(x, 0, t)` is the cosine transform of `q` at `Δ = √(-t) eⱼ`:
+`∫ d²b cos(2π √(-t) bⱼ) q(x, b) = H(x, 0, t)`. -/
+theorem eventually_integral_cos_mul_impactParameterTransform
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hFint : Integrable (impactParameterTransform H i x))
+    (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) (j : Fin 2) :
+    ∀ᶠ t in 𝓝[<] 0,
+      ∫ b, cos (2 * π * √(-t) * b j) * impactParameterTransform H i x b = H i x 0 t := by
+  have hΔ : Tendsto (fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ)) (𝓝[<] 0) (𝓝 0) := by
+    have hc : Continuous fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ) := by fun_prop
+    simpa using hc.continuousWithinAt.tendsto (s := Iio 0) (x := 0)
+  filter_upwards [hΔ.eventually hcont, self_mem_nhdsWithin] with t ht ht0
+  have hn : -‖√(-t) • EuclideanSpace.single j (1 : ℝ)‖ ^ 2 = t := by
+    simp [norm_smul, sq_sqrt (neg_nonneg.2 ht0.le)]
+  have h := integral_cos_mul_impactParameterTransform hint hFint ht
+  -- `EuclideanSpace.inner_single_right` leaves a `conj`, trivial on `ℝ`.
+  simpa only [inner_smul_right, EuclideanSpace.inner_single_right, one_mul, hn, conj_trivial,
+    mul_assoc] using h
+
 /-- **The `t`-slope is the second moment.** If the zero-skewness profile is integrable, its
 impact-parameter transform has a finite second moment, and the profile is continuous near
 `Δ⊥ = 0`, then `t ↦ H(x, 0, t)` has derivative `π² ∫ d²b ‖b‖² q(x, b)` at `t = 0` within the
@@ -177,70 +217,46 @@ theorem hasDerivWithinAt_gpd_zero_skewness
     (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b)
     (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) :
     HasDerivWithinAt (H i x 0) (π ^ 2 * impactParameterSecondMoment H i x) (Iic 0) 0 := by
-  rw [impactParameterSecondMoment_def]
   have hFint := integrable_impactParameterTransform_of_integrable_norm_sq_mul hmom
-  set ρ := impactParameterTransform H i x
-  -- Along each coordinate axis, `H(x, 0, t)` is the cosine transform of `ρ` at `√(-t) eⱼ`.
-  have hrep (j : Fin 2) : ∀ᶠ t in 𝓝[<] 0, H i x 0 t = ∫ b, cos (2 * π * (√(-t) * b j)) * ρ b := by
-    have hΔ : Tendsto (fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ)) (𝓝[<] 0) (𝓝 0) := by
-      have hc : Continuous fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ) := by fun_prop
-      simpa using hc.continuousWithinAt.tendsto (s := Iio 0) (x := 0)
-    filter_upwards [hΔ.eventually hcont, self_mem_nhdsWithin] with t ht ht0
-    have hn : -‖√(-t) • EuclideanSpace.single j (1 : ℝ)‖ ^ 2 = t := by
-      simp [norm_smul, sq_sqrt (neg_nonneg.2 ht0.le)]
-    have h := integral_cos_mul_impactParameterTransform hint hFint ht
-    simp only [inner_smul_right, EuclideanSpace.inner_single_right, one_mul, hn] at h
-    rw [← h]
-    -- The two integrals differ only in the local abbreviation `ρ` of the transform and in
-    -- the `conj` that `EuclideanSpace.inner_single_right` leaves behind, trivial on `ℝ`.
-    simp only [ρ, conj_trivial]
-  -- At `t = 0` the cosine transform is the normalisation of `ρ`.
-  have hnorm : H i x 0 0 = ∫ b, ρ b :=
-    (integral_impactParameterTransform hint hFint hcont.self_of_nhds).symm
-  -- Along the axis `j` the slope quotient is the second-order cosine quotient of `ρ` with
-  -- `f b = 2π bⱼ` at `u = √(-t)`; its weight `(2π bⱼ)² ρ` is integrable since `bⱼ² ≤ ‖b‖²`.
-  have hmomj (j : Fin 2) : Integrable fun b : Transverse => (2 * π * b j) ^ 2 * ρ b := by
-    refine (hmom.const_mul ((2 * π) ^ 2)).mono
-      ((by fun_prop : Continuous fun b : Transverse => (2 * π * b j) ^ 2).aestronglyMeasurable.mul
-        hFint.1) (ae_of_all _ fun b => ?_)
-    have hb : b j ^ 2 ≤ ‖b‖ ^ 2 := by
-      rw [EuclideanSpace.real_norm_sq_eq]
-      exact Finset.single_le_sum (f := fun k => b k ^ 2) (fun k _ => sq_nonneg _)
-        (Finset.mem_univ j)
-    rw [mul_pow, mul_assoc, norm_mul, norm_mul _ (_ * ρ b), norm_mul, norm_mul,
-      Real.norm_of_nonneg (sq_nonneg (b j)), Real.norm_of_nonneg (sq_nonneg ‖b‖)]
-    gcongr
-  have hlim (j : Fin 2) := tendsto_integral_one_sub_cos_mul_mul_div_sq (μ := volume)
-    (f := fun b : Transverse => 2 * π * b j) (by fun_prop) hFint.1 (hmomj j)
-  have hsqrt : Tendsto (fun t : ℝ => √(-t)) (𝓝[<] 0) (𝓝[≠] 0) := by
-    have hc : Continuous fun t : ℝ => √(-t) := by fun_prop
-    refine tendsto_nhdsWithin_iff.2 ⟨(hc.tendsto' 0 0 (by simp)).mono_left nhdsWithin_le_nhds, ?_⟩
-    filter_upwards [self_mem_nhdsWithin] with t (ht : t < 0)
-    exact (sqrt_pos.2 (neg_pos.2 ht)).ne'
-  -- The two axes together give the second moment: `(2π b₀)² + (2π b₁)² = 4π² ‖b‖²`.
-  have hval : ((∫ b, (2 * π * b 0) ^ 2 * ρ b) / 2 + (∫ b, (2 * π * b 1) ^ 2 * ρ b) / 2) / 2 =
-      π ^ 2 * ∫ b, ‖b‖ ^ 2 * ρ b := by
-    rw [← add_div, ← integral_add (hmomj 0) (hmomj 1), div_div, ← integral_div,
-      ← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun b => ?_)
-    simp only [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  have hnorm : ∫ b, impactParameterTransform H i x b = H i x 0 0 :=
+    integral_impactParameterTransform hint hFint hcont.self_of_nhds
+  -- Along the axis `j`, `(H(x, 0, 0) - H(x, 0, t)) / (-t)` is `4π²` times the second-order cosine
+  -- quotient of `q` with `f b = bⱼ` at `u = 2π √(-t)`, which tends to `∫ bⱼ² q / 2`.
+  have hu : Tendsto (fun t : ℝ => 2 * π * √(-t)) (𝓝[<] 0) (𝓝[≠] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · simpa using (tendsto_nhdsWithin_iff.1 tendsto_sqrt_neg_nhdsLT_zero).1.const_mul (2 * π)
+    · filter_upwards [tendsto_sqrt_neg_nhdsLT_zero.eventually self_mem_nhdsWithin] with t ht
+      exact (mul_pos two_pi_pos ht).ne'
+  have hlim (j : Fin 2) := (tendsto_integral_one_sub_cos_mul_mul_div_sq (μ := volume)
+    (f := fun b : Transverse => b j) (by fun_prop) hFint.1
+    (integrable_sq_apply_mul_impactParameterTransform hmom j)).comp hu
+  -- The two axes together give the second moment: `b₀² + b₁² = ‖b‖²`.
+  have hval : 4 * π ^ 2 * (((∫ b, b 0 ^ 2 * impactParameterTransform H i x b) / 2 +
+      (∫ b, b 1 ^ 2 * impactParameterTransform H i x b) / 2) / 2) =
+      π ^ 2 * impactParameterSecondMoment H i x := by
+    rw [impactParameterSecondMoment_def, ← add_div, ← integral_add
+      (integrable_sq_apply_mul_impactParameterTransform hmom 0)
+      (integrable_sq_apply_mul_impactParameterTransform hmom 1)]
+    simp only [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two, add_mul]
     ring
   rw [hasDerivWithinAt_iff_tendsto_slope, Iic_sdiff_right, ← hval]
-  refine ((((hlim 0).comp hsqrt).add ((hlim 1).comp hsqrt)).div_const 2).congr' ?_
-  filter_upwards [hrep 0, hrep 1, self_mem_nhdsWithin] with t h0 h1 ht
-  -- Along each axis, `∫ (1 - cos (2π √(-t) bⱼ)) ρ = H(x, 0, 0) - H(x, 0, t)`.
-  have hA (j : Fin 2) (hj : H i x 0 t = ∫ b, cos (2 * π * (√(-t) * b j)) * ρ b) :
-      ∫ b, (1 - cos (√(-t) * (2 * π * b j))) * ρ b = H i x 0 0 - H i x 0 t := by
-    have hcos : Integrable fun b => cos (2 * π * (√(-t) * b j)) * ρ b :=
+  refine ((((hlim 0).add (hlim 1)).div_const 2).const_mul (4 * π ^ 2)).congr' ?_
+  filter_upwards [eventually_integral_cos_mul_impactParameterTransform hint hFint hcont 0,
+    eventually_integral_cos_mul_impactParameterTransform hint hFint hcont 1,
+    self_mem_nhdsWithin] with t h0 h1 ht
+  -- Along each axis, `∫ (1 - cos (2π √(-t) bⱼ)) q = H(x, 0, 0) - H(x, 0, t)`.
+  have hA (j : Fin 2)
+      (hj : ∫ b, cos (2 * π * √(-t) * b j) * impactParameterTransform H i x b = H i x 0 t) :
+      ∫ b, (1 - cos (2 * π * √(-t) * b j)) * impactParameterTransform H i x b =
+        H i x 0 0 - H i x 0 t := by
+    have hcos : Integrable fun b => cos (2 * π * √(-t) * b j) * impactParameterTransform H i x b :=
       hFint.bdd_mul (c := 1) (by fun_prop) (ae_of_all _ fun b => by
         simpa only [norm_eq_abs] using abs_cos_le_one _)
-    rw [hj, hnorm, ← integral_sub hFint hcos]
-    refine integral_congr_ae (ae_of_all _ fun b => ?_)
-    beta_reduce
-    rw [mul_left_comm (2 * π) √(-t) (b j)]
-    ring
+    simp only [one_sub_mul]
+    rw [integral_sub hFint hcos, hnorm, hj]
   simp only [Function.comp_apply]
-  rw [hA 0 h0, hA 1 h1, sq_sqrt (neg_nonneg.2 ht.le), slope_def_field, sub_zero]
+  rw [hA 0 h0, hA 1 h1, mul_pow, sq_sqrt (neg_nonneg.2 ht.le), slope_def_field, sub_zero]
+  have ht' : t ≠ 0 := ht.ne
   field_simp
   ring
 

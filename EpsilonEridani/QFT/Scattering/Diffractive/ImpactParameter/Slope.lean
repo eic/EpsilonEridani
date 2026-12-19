@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.Diffractive.ImpactParameter.Transform
+import EpsilonEridani.Mathematics.Analysis.Real.SqrtExtensions
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -104,12 +105,8 @@ theorem hasDerivWithinAt_impactParameterTransform_sqrt_neg {f : ℝ → E}
       ((4⁻¹ : ℝ) • impactParameterMoment 2 f) (Iic 0) 0 := by
   rw [hasDerivWithinAt_iff_tendsto_slope, Iic_sdiff_right]
   -- `t ↦ √(-t)` sends `t → 0⁻` to `Δ → 0` with `Δ ≠ 0`.
-  have hsqrt : Tendsto (fun t : ℝ => √(-t)) (𝓝[<] 0) (𝓝[≠] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · exact ((Real.continuous_sqrt.comp continuous_neg).tendsto' 0 0 (by simp)).mono_left
-        nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t (ht : t < 0)
-      exact (Real.sqrt_pos.2 (neg_pos.2 ht)).ne'
+  have hsqrt : Tendsto (fun t : ℝ => √(-t)) (𝓝[<] 0) (𝓝[≠] 0) :=
+    Real.tendsto_sqrt_neg_nhdsLT_zero.mono_right (nhdsGT_le_nhdsNE 0)
   have h := ((tendsto_impactParameterTransform_sub_div_sq h₁ h₃).comp hsqrt).neg
   rw [neg_smul, neg_neg] at h
   refine h.congr' ?_

@@ -53,11 +53,12 @@ theorem tendsto_integral_one_sub_cos_mul_mul_div_sq (hf : AEStronglyMeasurable f
       (hmom.norm.div_const _) (ae_of_all _ fun a => ?_)
     · have hs := continuous_sinc.comp_aestronglyMeasurable (hf.const_mul (u / 2))
       fun_prop
-    · -- `sinc² ≤ 1` (`Real.sq_mul_sinc_sq_le_sq`) bounds the integrand by `f² |ρ| / 2`.
-      have hle := Real.sq_mul_sinc_sq_le_sq (f a) (u / 2 * f a)
-      rw [norm_mul, norm_mul, norm_div, Real.norm_of_nonneg (by positivity),
-        Real.norm_of_nonneg (sq_nonneg _), Real.norm_two, div_mul_eq_mul_div]
+    · -- `sinc² ≤ 1` (from `Real.abs_sinc_le_one`) bounds the integrand by `f² |ρ| / 2`.
+      simp only [norm_mul, norm_div, norm_pow, Real.norm_eq_abs, sq_abs, abs_two]
+      rw [div_mul_eq_mul_div]
       gcongr
+      exact mul_le_of_le_one_right (sq_nonneg _)
+        ((sq_le_one_iff_abs_le_one _).2 (abs_sinc_le_one _))
     · exact ((continuous_sinc.comp (continuous_id.div_const 2 |>.mul continuous_const)).pow 2
         |>.const_mul _ |>.div_const 2 |>.mul continuous_const).continuousAt
   rw [← hG0]
