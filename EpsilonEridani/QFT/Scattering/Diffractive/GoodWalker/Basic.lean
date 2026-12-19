@@ -219,6 +219,7 @@ section GoodWalker
 
 variable [InnerProductSpace ℝ E] [CompleteSpace E] [IsProbabilityMeasure μ] {A : Ω → E}
 
+omit [CompleteSpace E] in
 /-- **The Good–Walker identity.** For a square-integrable amplitude, the incoherent cross section
 is the variance `∫ ‖A - ∫ A dμ‖² dμ` of the amplitude over target configurations. -/
 theorem incoherentCrossSection_eq_integral_norm_sub_integral_sq (hA : MemLp A 2 μ) :

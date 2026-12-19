@@ -167,9 +167,9 @@ theorem continuous_onShellMomentum (m : ℝ) : Continuous (onShellMomentum (d :=
 /-- At unit mass, the on-shell four-momentum is Physlib's unit four-velocity with spatial
 part `p`. -/
 theorem onShellMomentum_one_eq_ofSpatialPart (p : EuclideanSpace ℝ (Fin d)) :
-    onShellMomentum 1 p = (Lorentz.Velocity.ofSpatialPart p).1 := by
+    onShellMomentum 1 p = (Lorentz.Velocity.ofSpatialPart p).val := by
   rw [← Lorentz.Vector.ofTimeAndSpatial_timeComponent_spatialPart_eq
-      (Lorentz.Velocity.ofSpatialPart p).1, Lorentz.Velocity.timeComponent_ofSpatialPart,
+      (Lorentz.Velocity.ofSpatialPart p).val, Lorentz.Velocity.timeComponent_ofSpatialPart,
     Lorentz.Velocity.spatialPart_ofSpatialPart, onShellMomentum_def, onShellEnergy_def, one_pow]
 
 /-- The on-shell four-momentum has Minkowski square `m²`. -/
@@ -204,8 +204,8 @@ theorem massShellMap_def (Λ : LorentzGroup d) (m : ℝ) (p : EuclideanSpace ℝ
 theorem massShellMap_apply (Λ : LorentzGroup d) (m : ℝ) (p : EuclideanSpace ℝ (Fin d))
     (j : Fin d) :
     massShellMap Λ m p j =
-      Λ.1 (Sum.inr j) (Sum.inl 0) * onShellEnergy m p +
-        ∑ k, Λ.1 (Sum.inr j) (Sum.inr k) * p k := by
+      Λ.val (Sum.inr j) (Sum.inl 0) * onShellEnergy m p +
+        ∑ k, Λ.val (Sum.inr j) (Sum.inr k) * p k := by
   simp [massShellMap, Lorentz.Vector.smul_eq_sum, Fintype.sum_sum_type,
     onShellMomentum_apply_inr m p]
 
@@ -344,7 +344,7 @@ theorem massShellMap_boost_neg_boost (i : Fin d) {β : ℝ} (hβ : |β| < 1) (m 
 /-- For every mass, a Lorentz transformation with time-time entry `1` acts on the shell as its
 linear isometry equivalence of spatial momenta. -/
 theorem massShellMap_eq_spatialLinearIsometryEquiv {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) :
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) :
     massShellMap Λ m = spatialLinearIsometryEquiv hΛ := by
   funext p
   rw [massShellMap_def, spatialPart_smul_of_timeComponent_eq_one hΛ, spatialPart_onShellMomentum]
@@ -353,7 +353,7 @@ theorem massShellMap_eq_spatialLinearIsometryEquiv {Λ : LorentzGroup d}
 preserves the size of the spatial momentum. -/
 @[simp]
 theorem norm_massShellMap_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     ‖massShellMap Λ m p‖ = ‖p‖ := by
   rw [massShellMap_def, norm_spatialPart_smul_of_timeComponent_eq_one hΛ,
     spatialPart_onShellMomentum]
@@ -362,7 +362,7 @@ theorem norm_massShellMap_of_timeComponent_eq_one {Λ : LorentzGroup d}
 does not change the energy. -/
 @[simp]
 theorem onShellEnergy_massShellMap_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     onShellEnergy m (massShellMap Λ m p) = onShellEnergy m p := by
   rw [onShellEnergy_def, onShellEnergy_def, norm_massShellMap_of_timeComponent_eq_one hΛ]
 

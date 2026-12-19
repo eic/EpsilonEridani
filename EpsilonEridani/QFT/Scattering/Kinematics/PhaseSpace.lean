@@ -294,7 +294,7 @@ theorem measurePreserving_oneBodyMeasure_linearIsometryEquiv
 /-- A Lorentz transformation with time-time entry `1` — a spatial rotation or reflection —
 preserves the one-body measure. -/
 theorem measurePreserving_massShellMap_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) :
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) :
     MeasurePreserving (massShellMap Λ m) (oneBodyMeasure m) (oneBodyMeasure m) := by
   rw [massShellMap_eq_spatialLinearIsometryEquiv hΛ m]
   exact measurePreserving_oneBodyMeasure_linearIsometryEquiv _ m

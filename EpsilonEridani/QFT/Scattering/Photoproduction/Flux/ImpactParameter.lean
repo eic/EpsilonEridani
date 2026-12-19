@@ -172,7 +172,7 @@ theorem photonFluxImpact_le_mul_exp_neg (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hb
   rw [photonFluxImpact_eq_mul_besselK_one_sq]
   refine (mul_le_mul_of_nonneg_left hsq hC).trans_eq ?_
   have hexp : exp (-(2 * (k * bSep / s.gamma))) = exp (-(k * bSep / s.gamma)) ^ 2 := by
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     ring_nf
   rw [one_div_div, hexp]
   ring

@@ -77,8 +77,8 @@ theorem one_sub_dipoleS_eq_norm_sub_sq_div [NeZero Nc] (U : WilsonConfiguration 
     (x y : EuclideanSpace ℝ (Fin 2)) :
     1 - dipoleS U x y = ‖(U x : Matrix (Fin Nc) (Fin Nc) ℂ) - U y‖ ^ 2 / (2 * Nc) := by
   have hNc : (Nc : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne Nc)
-  rw [frobenius_norm_sub_sq_of_mem_unitaryGroup (U x).2 (U y).2, dipoleS_def, Fintype.card_fin,
-    star_eq_conjTranspose]
+  rw [frobenius_norm_sub_sq_of_mem_unitaryGroup (U x).property (U y).property, dipoleS_def,
+    Fintype.card_fin, star_eq_conjTranspose]
   field_simp
   simp only [RCLike.re_to_complex]
 
