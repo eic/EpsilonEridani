@@ -7,6 +7,7 @@ module
 
 public import Physlib.Relativity.Causality.Basic
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
 # Extensions of the causal character of Lorentz vectors
@@ -77,14 +78,13 @@ lemma exists_future_timeLike_orthogonal_of_spaceLike {d : ℕ} (v : Vector d)
   have hu0 : 0 < u.timeComponent := by
     simpa only [u, timeComponent_ofTimeAndSpatial_eq] using hsp
   have hu : 0 < ⟪u, u⟫ₘ := by
-    rw [minkowskiProduct_self_eq_sq_sub]
-    simp only [u, timeComponent_ofTimeAndSpatial_eq, spatialPart_ofTimeAndSpatial_eq,
+    simp only [u, minkowskiProduct_ofTimeAndSpatial_eq, real_inner_self_eq_norm_sq,
       norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
     nlinarith [mul_pos hsp (sub_pos.mpr hvs)]
   have huv : ⟪u, v⟫ₘ = 0 := by
-    rw [minkowskiProduct_eq_timeComponent_spatialPart]
-    simp only [u, timeComponent_ofTimeAndSpatial_eq, spatialPart_ofTimeAndSpatial_eq,
-      real_inner_smul_left, real_inner_self_eq_norm_sq]
+    rw [← ofTimeAndSpatial_timeComponent_spatialPart_eq v]
+    simp only [u, minkowskiProduct_ofTimeAndSpatial_eq, real_inner_smul_left,
+      real_inner_self_eq_norm_sq]
     ring
   exact ⟨u, hu, hu0, huv⟩
 

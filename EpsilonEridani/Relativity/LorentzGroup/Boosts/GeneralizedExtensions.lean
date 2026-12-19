@@ -8,6 +8,7 @@ module
 public import Physlib.Relativity.LorentzGroup.Boosts.Generalized
 public import EpsilonEridani.Relativity.Causality.BasicExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Velocity.BasicExtensions
+import Physlib.Relativity.Causality.TimeLike
 
 /-!
 # Extensions of the generalised boosts
@@ -70,12 +71,8 @@ theorem exists_mem_restricted_timeComponent_smul_eq_zero_iff {d : ℕ} {v : Vect
     obtain ⟨u, hu, hu0, huv⟩ := v.exists_future_timeLike_orthogonal_of_spaceLike hv
     obtain ⟨Λ, hΛ, hrest⟩ := exists_mem_restricted_spatialPart_smul_eq_zero hu hu0
     refine ⟨Λ, hΛ, ?_⟩
-    have hsquare := minkowskiProduct_invariant u u Λ
-    rw [minkowskiProduct_self_eq_sq_sub, hrest, norm_zero] at hsquare
-    have htime : (Λ • u).timeComponent ≠ 0 := by
-      intro h
-      simp [h] at hsquare
-      linarith
+    have htime : (Λ • u).timeComponent ≠ 0 :=
+      timelike_time_component_ne_zero (by rwa [causalCharacter_invariant, timeLike_iff_norm_sq_pos])
     have horth := minkowskiProduct_invariant u v Λ
     rw [huv, minkowskiProduct_eq_timeComponent_spatialPart, hrest, inner_zero_left,
       sub_zero] at horth
