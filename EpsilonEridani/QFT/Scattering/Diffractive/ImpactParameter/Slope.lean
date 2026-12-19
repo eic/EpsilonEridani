@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.Diffractive.ImpactParameter.Transform
-import EpsilonEridani.Mathematics.Analysis.Real.SqrtExtensions
+import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence

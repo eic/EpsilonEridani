@@ -18,7 +18,7 @@ For a measurable `f` and a signed weight `ρ` with finite second moment `∫ f²
 `(∫ (1 - cos (u f)) ρ) / u² → (∫ f² ρ) / 2` as `u → 0`, `u ≠ 0`
 (`MeasureTheory.tendsto_integral_one_sub_cos_mul_mul_div_sq`).
 
-No integrability of `ρ` itself is assumed: the integrand
+Neither integrability nor measurability of `ρ` itself is assumed: the integrand
 `(1 - cos (u f)) ρ / u² = f² sinc² (u f / 2) ρ / 2` is dominated by `f² |ρ| / 2` through
 `|sinc| ≤ 1`, so the limit follows from dominated convergence. Applied to a cosine (Fourier)
 transform `u ↦ ∫ cos (u f) ρ` with `ρ` integrable, it gives the second-order Taylor coefficient of
@@ -38,7 +38,7 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f ρ : α → ℝ}
 /-- For a weight `ρ` with finite second moment `∫ f² ρ`, the integral `∫ (1 - cos (u f)) ρ` is
 `u² (∫ f² ρ) / 2 + o(u²)` as `u → 0`. -/
 theorem tendsto_integral_one_sub_cos_mul_mul_div_sq (hf : AEStronglyMeasurable f μ)
-    (hρ : AEStronglyMeasurable ρ μ) (hmom : Integrable (fun a => f a ^ 2 * ρ a) μ) :
+    (hmom : Integrable (fun a => f a ^ 2 * ρ a) μ) :
     Tendsto (fun u : ℝ => (∫ a, (1 - cos (u * f a)) * ρ a ∂μ) / u ^ 2) (𝓝[≠] 0)
       (𝓝 ((∫ a, f a ^ 2 * ρ a ∂μ) / 2)) := by
   -- The quotient as a single integral, `∫ f² sinc² (u f / 2) ρ / 2`, continuous at `u = 0`.
@@ -51,8 +51,11 @@ theorem tendsto_integral_one_sub_cos_mul_mul_div_sq (hf : AEStronglyMeasurable f
     refine continuousAt_of_dominated (bound := fun a => ‖f a ^ 2 * ρ a‖ / 2)
       (Eventually.of_forall fun u => ?_) (Eventually.of_forall fun u => ae_of_all _ fun a => ?_)
       (hmom.norm.div_const _) (ae_of_all _ fun a => ?_)
-    · have hs := continuous_sinc.comp_aestronglyMeasurable (hf.const_mul (u / 2))
-      fun_prop
+    · -- The integrand is `sinc² (u f / 2) / 2` times the integrable `f² ρ`.
+      have hs : AEStronglyMeasurable (fun a => sinc (u / 2 * f a) ^ 2 / 2) μ := by
+        have := continuous_sinc.comp_aestronglyMeasurable (hf.const_mul (u / 2))
+        fun_prop
+      exact (hs.mul hmom.1).congr (ae_of_all _ fun a => by simp only [Pi.mul_apply]; ring)
     · -- `sinc² ≤ 1` (from `Real.abs_sinc_le_one`) bounds the integrand by `f² |ρ| / 2`.
       simp only [norm_mul, norm_div, norm_pow, Real.norm_eq_abs, sq_abs, abs_two]
       rw [div_mul_eq_mul_div]
