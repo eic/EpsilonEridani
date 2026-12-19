@@ -563,6 +563,9 @@ abbrev DensityL2 : Type :=
 against the kernel. -/
 def kernelMeasurement (K : DensityL2) : DensityL2 →L[ℝ] ℝ := innerSL ℝ K
 
+/-- The measurement functional attached to a kernel is the inner product against it. -/
+lemma kernelMeasurement_eq_innerSL (K : DensityL2) : kernelMeasurement K = innerSL ℝ K := (rfl)
+
 /-- The measurement functional in integral form.
 
 `kernelMeasurement K` is `innerSL ℝ K`, so this is `MeasureTheory.L2.inner_def` (which is
@@ -577,6 +580,11 @@ lemma kernelMeasurement_apply (K f : DensityL2) :
 /-- An experiment built from `m` square-integrable measurement kernels. -/
 def experimentOfKernels (K : Fin m → DensityL2) : Experiment DensityL2 m :=
   fun a => kernelMeasurement (K a)
+
+/-- The `a`-th measurement of a kernel experiment is the measurement against the `a`-th kernel. -/
+@[simp]
+lemma experimentOfKernels_apply (K : Fin m → DensityL2) (a : Fin m) :
+    experimentOfKernels K a = kernelMeasurement (K a) := (rfl)
 
 /-- **Which data vectors an inner-product experiment can produce.** The experiment whose
 measurements are the inner products against kernels `K a` in a real inner product space attains
@@ -597,7 +605,9 @@ theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [Inner
 `Fin m → ℝ` exactly when its kernels are linearly independent. -/
 theorem predict_experimentOfKernels_surjective_iff {K : Fin m → DensityL2} :
     Function.Surjective (predict (experimentOfKernels K)) ↔ LinearIndependent ℝ K := by
-  unfold experimentOfKernels kernelMeasurement
+  have hK : experimentOfKernels K = fun a => innerSL ℝ (K a) := funext fun a => by
+    rw [experimentOfKernels_apply, kernelMeasurement_eq_innerSL]
+  rw [hK]
   exact predict_innerSL_surjective_iff
 
 /-- The half-open intervals `(1/(k+2), 1/(k+1)]`: a countable pairwise-disjoint family inside

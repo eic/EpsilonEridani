@@ -103,7 +103,7 @@ theorem truncatedMoments_eq_experimentOfKernels (N : ℕ) :
 @[simp]
 theorem truncatedMoments_apply (N : ℕ) (n : Fin N) (f : DensityL2) :
     truncatedMoments N n f = ∫ x in Ioc (0 : ℝ) 1, x ^ (n : ℕ) * f x := by
-  rw [truncatedMoments_eq_experimentOfKernels, experimentOfKernels, kernelMeasurement_apply]
+  rw [truncatedMoments_eq_experimentOfKernels, experimentOfKernels_apply, kernelMeasurement_apply]
   refine integral_congr_ae ?_
   filter_upwards [TauCeti.coeFn_polynomialEvalLp ℝ (integrable_pow_restrict_Ioc 0 1)
     (X ^ (n : ℕ))] with x hx
