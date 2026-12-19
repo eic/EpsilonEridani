@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.PlusPrescription
 public import EpsilonEridani.QFT.QCD.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # The leading-order ERBL kernel
@@ -134,9 +135,15 @@ the convolution of `C_F [V₀]₊` with `φ`, normalised to `α_s / (2π)`. -/
 def erbl (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) : ℝ :=
   c.cF * plusConvolveAt erblKernel φ u
 
+/-- The ERBL operator is `C_F` times the plus-prescription convolution of `V₀`. -/
 theorem erbl_def (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) :
+    erbl c φ u = c.cF * plusConvolveAt erblKernel φ u :=
+  (rfl)
+
+/-- The ERBL operator as an integral over the unit interval. -/
+theorem erbl_eq_integral (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) :
     erbl c φ u = c.cF * ∫ v in Icc (0 : ℝ) 1, (erblKernel u v * φ v - erblKernel v u * φ u) := by
-  rw [erbl, plusConvolveAt_def]
+  rw [erbl_def, plusConvolveAt_def]
 
 /-- The asymptotic amplitude `6 u (1 - u)` is a **zero mode** of the ERBL operator on the unit
 interval, at every scale. -/
@@ -152,31 +159,21 @@ theorem erbl_asymptotic (c : ColorFactors) (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : �
 /-! ### Measurability -/
 
 /-- The kernel `V₀` is jointly measurable. -/
+@[fun_prop]
 theorem measurable_uncurry_erblKernel : Measurable (Function.uncurry erblKernel) :=
   Measurable.ite (measurableSet_lt measurable_fst measurable_snd) (by fun_prop) (by fun_prop)
 
 /-- The kernel `V₀(u, ·)` is measurable for each `u`. -/
+@[fun_prop]
 theorem measurable_erblKernel_left (u : ℝ) : Measurable (erblKernel u) :=
   measurable_uncurry_erblKernel.of_uncurry_left
 
 /-- The kernel `V₀(·, v)` is measurable for each `v`. -/
+@[fun_prop]
 theorem measurable_erblKernel_right (v : ℝ) : Measurable fun u => erblKernel u v :=
   measurable_uncurry_erblKernel.of_uncurry_right
 
 /-! ### Annihilation of the normalisation functional -/
-
-/-- For `0 < a ≤ b`, `1 / b ≤ a ^ (-1/2) b ^ (-1/2)`: this dominates the endpoint terms of the
-plus-prescription integrand. -/
-private theorem inv_le_rpow_neg_half_mul_rpow_neg_half {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    b⁻¹ ≤ a ^ (-(1 / 2) : ℝ) * b ^ (-(1 / 2) : ℝ) := by
-  have hb : 0 < b := ha.trans_le hab
-  calc b⁻¹ = b ^ (-(1 / 2) : ℝ) * b ^ (-(1 / 2) : ℝ) := by
-        rw [← Real.rpow_add hb, ← Real.rpow_neg_one]
-        congr 1
-        norm_num
-    _ ≤ a ^ (-(1 / 2) : ℝ) * b ^ (-(1 / 2) : ℝ) :=
-        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos ha hab (by norm_num))
-          (Real.rpow_nonneg hb.le _)
 
 /-- On `0 < u < v < 1` the plus-prescription integrand splits into a difference quotient and two
 endpoint terms. -/
@@ -220,8 +217,10 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
           · linarith [hu.1]
       _ ≤ M * (u ^ (-(1 / 2) : ℝ) * v ^ (-(1 / 2) : ℝ)) := by
           rw [one_mul]
-          exact mul_le_mul_of_nonneg_left (inv_le_rpow_neg_half_mul_rpow_neg_half hu.1 h.le)
-            ((abs_nonneg _).trans hMv)
+          refine mul_le_mul_of_nonneg_left ?_ ((abs_nonneg _).trans hMv)
+          have := Real.rpow_le_rpow_sub_mul_rpow_of_exponent_le hu.1 h.le
+            (by norm_num : (-1 : ℝ) ≤ -(1 / 2))
+          rwa [Real.rpow_neg_one, show (-1 : ℝ) - -(1 / 2) = -(1 / 2) by norm_num] at this
   -- The endpoint term at `u → 1`.
   have h₃ : |v * φ u / (1 - u)| ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) := by
     rw [abs_div, abs_mul, abs_of_pos hv.1, abs_of_pos hu1, div_eq_mul_inv]
@@ -230,9 +229,10 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
           exact hv.2.le
       _ ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) := by
           rw [one_mul]
-          exact mul_le_mul_of_nonneg_left
-            (inv_le_rpow_neg_half_mul_rpow_neg_half (sub_pos.2 hv.2) (by linarith))
-            ((abs_nonneg _).trans hMu)
+          refine mul_le_mul_of_nonneg_left ?_ ((abs_nonneg _).trans hMu)
+          have := Real.rpow_le_rpow_sub_mul_rpow_of_exponent_le (sub_pos.2 hv.2)
+            (sub_le_sub_left h.le 1) (by norm_num : (-1 : ℝ) ≤ -(1 / 2))
+          rwa [Real.rpow_neg_one, show (-1 : ℝ) - -(1 / 2) = -(1 / 2) by norm_num] at this
   calc _ ≤ |(φ v - φ u) / (v - u) - (1 - u) * φ v / v| + |v * φ u / (1 - u)| := abs_add_le _ _
     _ ≤ |(φ v - φ u) / (v - u)| + |(1 - u) * φ v / v| + |v * φ u / (1 - u)| := by
         gcongr
