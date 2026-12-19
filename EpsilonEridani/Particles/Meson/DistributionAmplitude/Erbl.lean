@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.PlusPrescription
 public import EpsilonEridani.QFT.QCD.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import EpsilonEridani.Mathematics.Topology.MetricSpace.HolderExtensions
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -188,23 +189,6 @@ private theorem erblKernel_mul_sub_erblKernel_mul_of_lt (φ : ℝ → ℝ) (hu :
   field_simp
   ring
 
-/-- An endpoint term of the plus-prescription integrand: for `0 < a ≤ x`, `0 ≤ w ≤ 1` and
-`|y| ≤ M`, `|w y / x| ≤ M a ^ (-1/2) x ^ (-1/2)`. -/
-private theorem abs_mul_div_le_mul_rpow_neg_half {a x w y M : ℝ} (ha : 0 < a) (hax : a ≤ x)
-    (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1) (hy : |y| ≤ M) :
-    |w * y / x| ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
-  have hx : 0 < x := ha.trans_le hax
-  -- `x⁻¹ = x ^ (-1) ≤ a ^ (-1/2) x ^ (-1/2)`.
-  have h := Real.rpow_le_rpow_sub_mul_rpow_of_exponent_le ha hax
-    (by norm_num : (-1 : ℝ) ≤ -(1 / 2))
-  rw [Real.rpow_neg_one, show (-1 : ℝ) - -(1 / 2) = -(1 / 2) by norm_num] at h
-  have hM : 0 ≤ M := (abs_nonneg y).trans hy
-  rw [abs_div, abs_mul, abs_of_nonneg hw₀, abs_of_pos hx, div_eq_mul_inv]
-  calc w * |y| * x⁻¹ ≤ 1 * M * x⁻¹ := by gcongr
-    _ ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
-        rw [one_mul]
-        gcongr
-
 /-- The bound on the plus-prescription integrand for `0 < u < v < 1`, for an amplitude that is
 `(C, r)`-Hölder and bounded by `M` on the unit interval. -/
 private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ} {C r : NNReal} {M : ℝ}
@@ -223,11 +207,24 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
   -- The difference quotient is bounded through the Hölder condition.
   have h₁ : |(φ v - φ u) / (v - u)| ≤ C * (v - u) ^ ((r : ℝ) - 1) := by
     simpa only [Real.dist_eq, abs_div, abs_of_pos hvu] using hφ.dist_div_dist_le hv' hu'
-  -- The endpoint terms at `v → 0` and at `u → 1`.
+  -- The endpoint terms at `v → 0` and at `u → 1` share one bound: for `0 < a ≤ x`, `0 ≤ w ≤ 1`
+  -- and `|y| ≤ M`, `|w y / x| ≤ M x⁻¹ ≤ M a ^ (-1/2) x ^ (-1/2)`.
+  have hend {a x w y : ℝ} (ha : 0 < a) (hax : a ≤ x) (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1) (hy : |y| ≤ M) :
+      |w * y / x| ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
+    have hx : 0 < x := ha.trans_le hax
+    have hinv := Real.rpow_le_rpow_sub_mul_rpow_of_exponent_le ha hax
+      (by norm_num : (-1 : ℝ) ≤ -(1 / 2))
+    rw [Real.rpow_neg_one, show (-1 : ℝ) - -(1 / 2) = -(1 / 2) by norm_num] at hinv
+    have hM0 : 0 ≤ M := (abs_nonneg y).trans hy
+    rw [abs_div, abs_mul, abs_of_nonneg hw₀, abs_of_pos hx, div_eq_mul_inv]
+    calc w * |y| * x⁻¹ ≤ 1 * M * x⁻¹ := by gcongr
+      _ ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
+          rw [one_mul]
+          gcongr
   have h₂ : |(1 - u) * φ v / v| ≤ M * (u ^ (-(1 / 2) : ℝ) * v ^ (-(1 / 2) : ℝ)) :=
-    abs_mul_div_le_mul_rpow_neg_half hu.1 h.le hu1.le (by linarith [hu.1]) hMv
+    hend hu.1 h.le hu1.le (by linarith [hu.1]) hMv
   have h₃ : |v * φ u / (1 - u)| ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) :=
-    abs_mul_div_le_mul_rpow_neg_half (sub_pos.2 hv.2) (sub_le_sub_left h.le 1) hv.1.le hv.2.le hMu
+    hend (sub_pos.2 hv.2) (sub_le_sub_left h.le 1) hv.1.le hv.2.le hMu
   calc _ ≤ |(φ v - φ u) / (v - u) - (1 - u) * φ v / v| + |v * φ u / (1 - u)| := abs_add_le _ _
     _ ≤ |(φ v - φ u) / (v - u)| + |(1 - u) * φ v / v| + |v * φ u / (1 - u)| := by
         gcongr
@@ -255,11 +252,6 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le {φ : ℝ → ℝ} {C r
       (mul_nonneg hM0 (mul_nonneg h₂ h₂))) (mul_nonneg hM0 (mul_nonneg h₃ h₃))
   · rw [abs_sub_comm, abs_of_pos (sub_pos.2 h)]
     exact (abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt hφ hM hv hu h).trans_eq (by ring)
-
-/-- Almost every point of the unit interval lies in its interior. -/
-private theorem ae_restrict_Icc_mem_Ioo :
-    ∀ᵐ x ∂volume.restrict (Icc (0 : ℝ) 1), x ∈ Ioo (0 : ℝ) 1 :=
-  ae_restrict_of_ae_eq_of_ae_restrict Ioo_ae_eq_Icc (ae_restrict_mem measurableSet_Ioo)
 
 /-- For an amplitude `(C, r)`-Hölder on the unit interval with `0 < r`, a bound `M` on the
 amplitude gives the domination of the plus-prescription integrand on the open unit square. -/

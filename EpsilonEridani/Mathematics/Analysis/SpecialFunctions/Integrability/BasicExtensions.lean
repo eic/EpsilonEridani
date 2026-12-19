@@ -31,6 +31,8 @@ public section
 
 open MeasureTheory Set
 
+namespace EpsilonEridani
+
 /-- `x ↦ x ^ s` is integrable on `[a, b]` for `-1 < s`: the `IntegrableOn` form of
 `intervalIntegral.intervalIntegrable_rpow'`. -/
 theorem integrableOn_rpow_Icc {s : ℝ} (hs : -1 < s) (a b : ℝ) :
@@ -59,3 +61,5 @@ theorem integrable_abs_sub_rpow_prod_Icc {s : ℝ} (hs : -1 < s) (a b c d : ℝ)
       ((volume.restrict (Icc a b)).prod (volume.restrict (Icc c d))) := by
   simpa only [zero_sub, abs_neg] using
     (integrableOn_abs_sub_rpow_Icc hs 0 (a - d) (b - c)).integrable_comp_sub_prod_Icc
+
+end EpsilonEridani
