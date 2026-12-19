@@ -188,6 +188,14 @@ theorem powerSuppressed_scale_iff (hΛ : 0 < Λ) (hΛ' : 0 < Λ') :
     rw [← log_mul (div_pos hQ hb).ne' (div_pos hb ha).ne', div_mul_div_cancel₀ hb.ne']
   exact (powerSuppressed_iff_isBigO hb).2 ⟨m, hm.trans (hpow.mul (hlog.pow m))⟩
 
+/-- The gauge comparison behind `PowerSuppressed.isLittleO_rpow`: for `0 < Λ` and `0 < Q`,
+`(Λ / Q) ^ p (Q / Λ) ^ (p - q) = (Λ / Q) ^ q`. -/
+private theorem div_rpow_mul_div_rpow_sub (hΛ : 0 < Λ) {Q : ℝ} (hQ : 0 < Q) :
+    (Λ / Q) ^ p * (Q / Λ) ^ (p - q) = (Λ / Q) ^ q := by
+  have hx : 0 < Λ / Q := div_pos hΛ hQ
+  rw [← inv_div Λ Q, inv_rpow hx.le, rpow_sub hx]
+  field_simp
+
 /-- **A little-o bound at every lower power.** For `0 < Λ`, a remainder suppressed by the power
 `p` is `o((Λ / Q) ^ q)` as `Q → ∞` for every real `q < p`: the logarithm costs less than any
 positive power of `Λ / Q`. -/
@@ -200,10 +208,7 @@ theorem PowerSuppressed.isLittleO_rpow (h : PowerSuppressed R Λ p) (hΛ : 0 < �
         (tendsto_id.atTop_div_const hΛ)
   refine hm.trans_isLittleO (((isBigO_refl (fun Q => (Λ / Q) ^ p) atTop).mul_isLittleO
     hlog).congr' EventuallyEq.rfl ?_)
-  filter_upwards [eventually_gt_atTop 0] with Q hQ
-  have hx : 0 < Λ / Q := div_pos hΛ hQ
-  -- `(Q / Λ) ^ (p - q) = (Λ / Q) ^ (q - p)`, and the exponents add up to `q`
-  rw [← inv_div Λ Q, inv_rpow hx.le, ← rpow_neg hx.le, neg_sub, ← rpow_add hx, add_sub_cancel]
+  filter_upwards [eventually_gt_atTop 0] with Q hQ using div_rpow_mul_div_rpow_sub hΛ hQ
 
 end Norm
 
