@@ -25,10 +25,15 @@ proves the resulting identifiability failure, together with its positive counter
 - `not_finiteDimensional_blindSubspace`: finitely many bounded measurements of an
   infinite-dimensional density space leave a blind subspace that is not finite-dimensional,
   so the set of densities indistinguishable from any given one is infinite-dimensional.
-- `mem_mk'_blindSubspace_iff`, `isClosed_blindSubspace`: the densities indistinguishable from a
-  given one form the affine subspace it spans with the blind subspace, which is closed.
-- `finrank_quotient_blindSubspace`: an experiment that can return every data vector has a blind
-  subspace of codimension exactly the number of measurements.
+- `coe_pi_eq_predict`: the prediction map of an experiment is the bounded linear map
+  `ContinuousLinearMap.pi X`.
+- `mem_mk'_blindSubspace_iff`, `isClosed_blindSubspace`, `isClosed_mk'_blindSubspace`: the
+  densities indistinguishable from a given one form the affine subspace it spans with the blind
+  subspace, and both are closed.
+- `finrank_quotient_blindSubspace_eq_finrank_range`, `finrank_quotient_blindSubspace_le`,
+  `finrank_quotient_blindSubspace`: the blind subspace has codimension the rank of the
+  prediction map, so at most the number of measurements, and exactly that number when the
+  experiment can return every data vector.
 - `foldForward_eq_predict`: the bridge to the finite-dimensional layer of
   `DIS.Inference.Unfolding`. A response matrix acting on bin contents is the composition of a
   continuum experiment with a binning, so the binned forward map is the restriction of a
@@ -39,8 +44,9 @@ proves the resulting identifiability failure, together with its positive counter
   total chi-square plus a strictly convex penalty has a unique minimizer.
 - `not_finiteDimensional_blindSubspace_kernels`: the concrete instance, on square-integrable
   densities over the physical support `(0, 1]` of the Bjorken variable.
-- `surjective_predict_experimentOfKernels_iff`: an experiment with square-integrable kernels
-  can return every data vector exactly when its kernels are linearly independent.
+- `predict_innerSL_surjective_iff`, `predict_experimentOfKernels_surjective_iff`: an experiment
+  given by inner products against kernels in a real inner product space can return every data
+  vector exactly when its kernels are linearly independent.
 
 ## iii. Table of contents
 
@@ -228,28 +234,54 @@ theorem sub_mem_blindSubspace_of_predict_eq (X : Experiment E m) (f g : E)
   have ha : X a f = X a g := congrFun h a
   rw [map_sub, ha, sub_self]
 
+/-- The prediction map of an experiment is bounded: it is the continuous linear map
+`ContinuousLinearMap.pi X` into `Fin m → ℝ`. -/
+theorem coe_pi_eq_predict (X : Experiment E m) : ⇑(ContinuousLinearMap.pi X) = predict X := by
+  funext f a
+  rw [ContinuousLinearMap.pi_apply, predict]
+
+-- `@[simp↓]`: the post-lemma `AffineSubspace.mem_mk'` would otherwise rewrite the left-hand side
+-- to `g - f ∈ blindSubspace X` first.
 /-- The densities an experiment cannot distinguish from `f` are exactly the affine subspace
 through `f` directed by the blind subspace. -/
+@[simp↓]
 theorem mem_mk'_blindSubspace_iff (X : Experiment E m) {f g : E} :
     g ∈ AffineSubspace.mk' f (blindSubspace X) ↔ predict X g = predict X f := by
   rw [AffineSubspace.mem_mk', vsub_eq_sub]
   exact ⟨predict_eq_of_sub_mem_blindSubspace X g f, sub_mem_blindSubspace_of_predict_eq X g f⟩
 
-/-- The blind subspace of an experiment is closed: it is the intersection of the zero sets of
+/-- The blind subspace of an experiment is closed: it is the intersection of the kernels of
 finitely many continuous measurements. -/
 theorem isClosed_blindSubspace (X : Experiment E m) : IsClosed (blindSubspace X : Set E) := by
-  have h : (blindSubspace X : Set E) = ⋂ a, X a ⁻¹' {0} := by
-    ext f
-    simp [mem_blindSubspace_iff]
-  rw [h]
-  exact isClosed_iInter fun a => isClosed_singleton.preimage (X a).continuous
+  rw [blindSubspace_eq_iInf, Submodule.coe_iInf]
+  exact isClosed_iInter fun a => (X a).isClosed_ker
+
+/-- The densities an experiment cannot distinguish from `f` form a closed affine subspace. -/
+theorem isClosed_mk'_blindSubspace (X : Experiment E m) (f : E) :
+    IsClosed (AffineSubspace.mk' f (blindSubspace X) : Set E) := by
+  rw [← AffineSubspace.isClosed_direction_iff, AffineSubspace.direction_mk']
+  exact isClosed_blindSubspace X
+
+/-- The codimension of the blind subspace of an experiment is the rank of its prediction map. -/
+theorem finrank_quotient_blindSubspace_eq_finrank_range (X : Experiment E m) :
+    Module.finrank ℝ (E ⧸ blindSubspace X) = Module.finrank ℝ (LinearMap.range (predictLin X)) := by
+  rw [blindSubspace]
+  exact (LinearMap.quotKerEquivRange (predictLin X)).finrank_eq
+
+/-- The blind subspace of an experiment with `m` measurements has codimension at most `m`: each
+measurement removes at most one dimension of ambiguity. -/
+theorem finrank_quotient_blindSubspace_le (X : Experiment E m) :
+    Module.finrank ℝ (E ⧸ blindSubspace X) ≤ m := by
+  rw [finrank_quotient_blindSubspace_eq_finrank_range]
+  exact (Submodule.finrank_le _).trans (Module.finrank_fin_fun ℝ).le
 
 /-- The blind subspace of an experiment whose predictions exhaust `Fin m → ℝ` has codimension
 exactly `m`: each of its measurements removes one dimension of ambiguity, and no fewer. -/
 theorem finrank_quotient_blindSubspace (X : Experiment E m)
     (hX : Function.Surjective (predict X)) :
     Module.finrank ℝ (E ⧸ blindSubspace X) = m := by
-  rw [blindSubspace, (LinearMap.quotKerEquivOfSurjective (predictLin X) hX).finrank_eq,
+  have hrange : LinearMap.range (predictLin X) = ⊤ := LinearMap.range_eq_top.mpr hX
+  rw [finrank_quotient_blindSubspace_eq_finrank_range, hrange, finrank_top,
     Module.finrank_fin_fun]
 
 /-- **Identifiability failure.** With finitely many bounded measurements of an
@@ -526,17 +558,17 @@ lemma kernelMeasurement_apply (K f : DensityL2) :
 def experimentOfKernels (K : Fin m → DensityL2) : Experiment DensityL2 m :=
   fun a => kernelMeasurement (K a)
 
-/-- **Which data vectors an experiment can produce.** An experiment built from square-integrable
-kernels attains every data vector in `Fin m → ℝ` exactly when its kernels are linearly
-independent. Given independence, the density `∑ j, c j • K j` reproduces a prescribed vector `y`
-when `c` solves the Gram system `gram K *ᵥ c = y`, which is invertible because the Gram matrix
-of an independent family is positive definite. Conversely, a relation `∑ j, c j • K j = 0`
-makes every prediction orthogonal to `c`, so `c` itself is not attained unless `c = 0`. -/
-theorem surjective_predict_experimentOfKernels_iff {K : Fin m → DensityL2} :
-    Function.Surjective (predict (experimentOfKernels K)) ↔ LinearIndependent ℝ K := by
-  have hpred (f : DensityL2) (i : Fin m) : predict (experimentOfKernels K) f i = inner ℝ (K i) f :=
-    rfl
+/-- **Which data vectors an inner-product experiment can produce.** The experiment whose
+measurements are the inner products against kernels `K a` in a real inner product space attains
+every data vector in `Fin m → ℝ` exactly when its kernels are linearly independent. -/
+theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    {K : Fin m → H} :
+    Function.Surjective (predict fun a => innerSL ℝ (K a)) ↔ LinearIndependent ℝ K := by
+  have hpred (f : H) (i : Fin m) : predict (fun a => innerSL ℝ (K a)) f i = inner ℝ (K i) f := by
+    simp only [predict, innerSL_apply_apply]
   constructor
+  -- A relation `∑ j, c j • K j = 0` makes every prediction orthogonal to `c`, so `c` is not
+  -- attained unless `c = 0`.
   · intro h
     refine Fintype.linearIndependent_iff.mpr fun c hc i => ?_
     obtain ⟨f, hf⟩ := h c
@@ -547,6 +579,8 @@ theorem surjective_predict_experimentOfKernels_iff {K : Fin m → DensityL2} :
     exact mul_self_eq_zero.mp <|
       (Finset.sum_eq_zero_iff_of_nonneg fun j _ => mul_self_nonneg (c j)).mp hsum i
         (Finset.mem_univ i)
+  -- Given independence, `∑ j, c j • K j` reproduces `y` when `c` solves the Gram system, which
+  -- is invertible because the Gram matrix of an independent family is positive definite.
   · intro h y
     obtain ⟨c, hc⟩ := (Matrix.mulVec_surjective_iff_isUnit.mpr
       (Matrix.posDef_gram_of_linearIndependent h).isUnit) y
@@ -554,6 +588,13 @@ theorem surjective_predict_experimentOfKernels_iff {K : Fin m → DensityL2} :
     rw [hpred, ← hc]
     simp [inner_sum, real_inner_smul_right, Matrix.mulVec, dotProduct, Matrix.gram_apply,
       mul_comm]
+
+/-- An experiment built from square-integrable kernels attains every data vector in
+`Fin m → ℝ` exactly when its kernels are linearly independent. -/
+theorem predict_experimentOfKernels_surjective_iff {K : Fin m → DensityL2} :
+    Function.Surjective (predict (experimentOfKernels K)) ↔ LinearIndependent ℝ K := by
+  unfold experimentOfKernels kernelMeasurement
+  exact predict_innerSL_surjective_iff
 
 /-- The half-open intervals `(1/(k+2), 1/(k+1)]`: a countable pairwise-disjoint family inside
 the physical support `(0, 1]`.
