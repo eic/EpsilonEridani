@@ -20,14 +20,16 @@ namespace EpsilonEridani.Multiset
 
 variable {α β : Type*}
 
+open Classical in
 /-- A multiset-indexed family of nonempty multisets whose bind is the multiset of a finite
 set induces a partition of that set. There is one block per index occurrence, and each
 member of the family is nodup. -/
-theorem exists_finpartition_of_bind [DecidableEq α] {I : Finset α}
+theorem exists_finpartition_of_bind {I : Finset α}
     {J : Multiset β} {f : β → Multiset α} (hI : J.bind f = I.val)
     (hf : ∀ x ∈ J, f x ≠ 0) :
     ∃ P : Finpartition I, P.parts.val = J.map (fun x => (f x).toFinset) ∧
       ∀ x ∈ J, (f x).Nodup := by
+  classical
   have hnodup : (J.bind f).Nodup := hI ▸ I.nodup
   obtain ⟨hfamily, L, hL, hpair⟩ := Multiset.nodup_bind.1 hnodup
   let block (x : β) : Finset α := (f x).toFinset

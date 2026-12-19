@@ -28,7 +28,7 @@ public section
 namespace EpsilonEridani.QFT.Jets
 
 open EpsilonEridani Relation
-open EpsilonEridani.FreeAddMagma (treeConstituents)
+open FreeAddMagma (treeConstituents)
 
 variable {α V : Type*}
 
@@ -86,7 +86,7 @@ private theorem ClusterStep.exists_evalTree (h : ClusterStep m R yCut s t) (p : 
     refine ⟨P.erase A, A ::ₘ J, hrest, ?_, ?_⟩
     · simp [hAa, hJ]
     · conv_rhs => rw [← Multiset.cons_erase hA]
-      simp [add_left_comm, add_comm]
+      simp [add_assoc, add_left_comm, add_comm]
 
 /-- Every reachable clustering state has a family of recombination trees for its pseudojets
 and completed jets, with exactly the original particle labels as leaves. -/
@@ -131,28 +131,32 @@ theorem exists_constituents_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V
   · simpa [Multiset.bind, Multiset.join] using hI
   · simpa [Multiset.map_map, Function.comp_def] using hJ
 
+open Classical in
 /-- For distinct input labels every terminal clustering history produces a `Finpartition` with
 one block for each completed jet. The map `Finpartition.part` assigns each input label to its
 jet's block, even when two output momenta happen to coincide. Its fibres are the blocks by
 `Finpartition.part_eq_iff_mem`. -/
-theorem exists_finpartition_of_reflTransGen_clusterStep [DecidableEq α] {I : Finset α}
+theorem exists_finpartition_of_reflTransGen_clusterStep {I : Finset α}
     (p : α → V) (h : ReflTransGen (ClusterStep m R yCut) (.init (I.val.map p)) t)
     (ht : t.IsTerminal) :
     ∃ (J : Multiset (FreeAddMagma α)) (P : Finpartition I),
       J.map (R.evalTree p) = t.jets ∧
       P.parts.val = J.map (fun T => T.treeConstituents.toFinset) ∧
       ∀ T ∈ J, T.treeConstituents.Nodup := by
+  classical
   obtain ⟨J, hJ, hI⟩ := exists_jetTrees_of_reflTransGen_clusterStep p h ht
   obtain ⟨P, hP, hN⟩ :=
     Multiset.exists_finpartition_of_bind hI (fun T _ => T.treeConstituents_ne_zero)
   exact ⟨J, P, hJ, hP, hN⟩
 
+open Classical in
 /-- In the `E` scheme the jet momenta are the sums over the blocks of the input partition. -/
-theorem exists_finpartition_of_reflTransGen_clusterStep_eScheme [DecidableEq α] [AddCommMonoid V]
+theorem exists_finpartition_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V]
     {I : Finset α} (p : α → V)
     (h : ReflTransGen (ClusterStep m (eScheme V) yCut) (.init (I.val.map p)) t)
     (ht : t.IsTerminal) :
     ∃ P : Finpartition I, P.parts.val.map (fun B => ∑ i ∈ B, p i) = t.jets := by
+  classical
   obtain ⟨J, P, hJ, hP, hN⟩ := exists_finpartition_of_reflTransGen_clusterStep p h ht
   refine ⟨P, ?_⟩
   rw [hP, Multiset.map_map, ← hJ]
