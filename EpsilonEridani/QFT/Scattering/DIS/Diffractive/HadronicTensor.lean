@@ -6,8 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.DissociationBound
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Density
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.StructureFunctions
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
 /-!
 
 # The diffractive hadronic tensor with a dissociation bound
@@ -15,7 +15,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 At given kinematics `(p, q)` and given `(ξ, t)`, the hadronic tensor of the diffractive final
 state is a sum over the target-side systems `Y` that the measurement accepts. Here the
 target-side configurations form a measurable space `Ω` with a measure `ν`, each configuration
-`ω` has a target-side mass `mY ω`, and the configuration contributes the tensor `w ω`, averaged
+`ω` has a target-side mass `mY ω`, and the configuration contributes the tensor `w ω` of a
+`Tensors.HadronicTensorDensity` (`Tensors.Density`), averaged
 over the azimuth of the target-side momentum about `q`. The point `(p, q, ξ, t)` that the
 density `w` belongs to is not a parameter of `w`: whoever supplies `w` must keep it consistent
 with the `DisKinematics` used for the projections. The density is normalised per unit `ξ` and
@@ -27,11 +28,6 @@ read off with the projections of `Tensors.StructureFunctions`, so they are funct
 
 ## Main definitions
 
-* `HadronicTensorDensity V ν`: a tensor-valued function on `Ω` whose components are
-  `ν`-integrable, the contribution of each target-side configuration.
-* `HadronicTensorDensity.tensorOn w s`: the tensor of the configurations in a set `s`, the
-  integral of `w` over `s`; it depends on `s` and on the contributions `w` only up to null sets
-  (`tensorOn_congr_set`, `tensorOn_congr_ae`).
 * `hadronicTensorD4 w mY MYmax`: the diffractive hadronic tensor `W_D^{μν}` at fixed `(ξ, t)` with
   dissociation bound `M_Y^max`, the tensor of the configurations with `M_Y ≤ M_Y^max`.
 * `F1D4`, `F2D4`, `FLD4`: the diffractive structure functions `F₁^{D(4)}`, `F₂^{D(4)}` and
@@ -50,8 +46,8 @@ read off with the projections of `Tensors.StructureFunctions`, so they are funct
 * `isF1F2Decomposition_hadronicTensorD4`: a covariant, conserved, symmetric restricted tensor has
   the transverse decomposition of `Tensors.Basic` with coefficients `F₁^{D(4)}` and
   `projectedF2Coeff`, which is `F₂^{D(4)} / (p·q)` when `p·q ≠ 0`.
-* `F1D4_eq_of_spectator`, `F2D4_eq_of_spectator`: for such a tensor, `F₁^{D(4)}` and `F₂^{D(4)}`
-  do not depend on the choice of admissible spectator `e`.
+* `F1D4_eq_of_spectator`, `F2D4_eq_of_spectator`: for a covariant restricted tensor, `F₁^{D(4)}`
+  and `F₂^{D(4)}` do not depend on the choice of admissible spectator `e`.
 * `FLD4_eq_FLExact`: `F_L^{D(4)} = (1 + 4 M² x² / Q²) F₂^{D(4)} - 2 x F₁^{D(4)}`, exactly in the
   target mass `M`.
 
@@ -79,98 +75,15 @@ namespace Diffractive
 
 open MeasureTheory Set
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
-open Tensors.Hadronic (Assumptions IsF1F2Decomposition SpectatorAssumptions pTransverse
-  projectedF1 projectedF2 projectedF2Coeff projectedFL)
+open Tensors.Hadronic (Assumptions IsF1F2Decomposition IsLorentzCovariant SpectatorAssumptions
+  pTransverse projectedF1 projectedF2 projectedF2Coeff projectedFL)
 open Tensors.Longitudinal (FLExact)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {Ω : Type*} [MeasurableSpace Ω]
   {ν : Measure Ω}
 
-/-- **A hadronic tensor density** on target-side configurations: `tensor ω` is the contribution
-of the configuration `ω` to the diffractive hadronic tensor, every component of which is
-`ν`-integrable. The kinematic point `(p, q, ξ, t)` the density belongs to is implicit. The
-structure does not record it, so the caller must keep it consistent with the `DisKinematics`
-used for the projections. The density is normalised per unit `ξ` and `t`: its integral over a
-set of configurations is the hadronic tensor of that set, differential in `ξ` and `t`. -/
-@[ext]
-structure HadronicTensorDensity (V : Type) [AddCommGroup V] [Module ℝ V] (ν : Measure Ω) where
-  /-- The contribution of each target-side configuration. -/
-  tensor : Ω → Bilin V
-  /-- Every component of the contribution is integrable. -/
-  integrable : ∀ v u : V, Integrable (fun ω => tensor ω v u) ν
-
-namespace HadronicTensorDensity
-
-/-- **The tensor of a set of configurations**: the integral of the contributions `w` over the
-target-side configurations in `s`. -/
-def tensorOn (w : HadronicTensorDensity V ν) (s : Set Ω) : Bilin V :=
-  LinearMap.mk₂ ℝ (fun v u => ∫ ω in s, w.tensor ω v u ∂ν)
-    (fun v v' u => by
-      simp only [map_add, LinearMap.add_apply]
-      exact integral_add (w.integrable v u).restrict (w.integrable v' u).restrict)
-    (fun c v u => by
-      simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-      exact integral_const_mul c _)
-    (fun v u u' => by
-      simp only [map_add]
-      exact integral_add (w.integrable v u).restrict (w.integrable v u').restrict)
-    (fun c v u => by
-      simp only [map_smul, smul_eq_mul]
-      exact integral_const_mul c _)
-
-@[simp]
-lemma tensorOn_apply (w : HadronicTensorDensity V ν) (s : Set Ω) (v u : V) :
-    w.tensorOn s v u = ∫ ω in s, w.tensor ω v u ∂ν := (rfl)
-
-/-- **The tensor of a set of configurations is covariant, conserved and symmetric** when almost
-every configuration in `s` contributes a tensor satisfying `Tensors.Hadronic.Assumptions`. -/
-theorem assumptions_tensorOn {g : Bilin V} {K : DisKinematics V} {w : HadronicTensorDensity V ν}
-    {s : Set Ω} (h : ∀ᵐ ω ∂ν.restrict s, Assumptions g K (w.tensor ω)) :
-    Assumptions g K (w.tensorOn s) := by
-  refine ⟨fun f hf v u => ?_, fun v => ?_, fun v => ?_, ⟨fun v u => ?_⟩⟩ <;>
-    simp only [tensorOn_apply]
-  · exact integral_congr_ae (h.mono fun ω hω => hω.covariant f hf v u)
-  · rw [integral_congr_ae (h.mono fun ω hω => hω.conserved_left v), integral_zero]
-  · rw [integral_congr_ae (h.mono fun ω hω => hω.conserved_right v), integral_zero]
-  · exact integral_congr_ae (h.mono fun ω hω => hω.symm.eq v u)
-
-/-- The tensor of no configurations vanishes. -/
-@[simp]
-lemma tensorOn_empty (w : HadronicTensorDensity V ν) : w.tensorOn ∅ = 0 := by
-  ext v u
-  rw [tensorOn_apply, setIntegral_empty, LinearMap.zero_apply, LinearMap.zero_apply]
-
-/-- The tensor of all configurations is the integral of the contributions against `ν`. -/
-lemma tensorOn_univ_apply (w : HadronicTensorDensity V ν) (v u : V) :
-    w.tensorOn univ v u = ∫ ω, w.tensor ω v u ∂ν := by
-  rw [tensorOn_apply, setIntegral_univ]
-
-/-- The tensor of a set of configurations depends on the set only up to a `ν`-null set. -/
-lemma tensorOn_congr_set (w : HadronicTensorDensity V ν) {s t : Set Ω} (h : s =ᵐ[ν] t) :
-    w.tensorOn s = w.tensorOn t := by
-  ext v u
-  rw [tensorOn_apply, tensorOn_apply, setIntegral_congr_set h]
-
-/-- The tensor of a set of configurations depends on the contributions only up to a `ν`-null
-set. -/
-lemma tensorOn_congr_ae {w w' : HadronicTensorDensity V ν}
-    (h : ∀ᵐ ω ∂ν, w.tensor ω = w'.tensor ω) (s : Set Ω) : w.tensorOn s = w'.tensorOn s := by
-  ext v u
-  rw [tensorOn_apply, tensorOn_apply]
-  exact integral_congr_ae (ae_restrict_of_ae (h.mono fun ω hω => congrArg (· v u) hω))
-
-/-- **The tensor is additive over almost disjoint sets of configurations**, when the second set
-is null-measurable. -/
-theorem tensorOn_union (w : HadronicTensorDensity V ν) {s t : Set Ω} (hst : AEDisjoint ν s t)
-    (ht : NullMeasurableSet t ν) : w.tensorOn (s ∪ t) = w.tensorOn s + w.tensorOn t := by
-  ext v u
-  rw [LinearMap.add_apply, LinearMap.add_apply, tensorOn_apply, tensorOn_apply, tensorOn_apply]
-  exact setIntegral_union₀ hst ht (w.integrable v u).integrableOn (w.integrable v u).integrableOn
-
-end HadronicTensorDensity
-
-open HadronicTensorDensity (tensorOn_apply assumptions_tensorOn tensorOn_union
-  tensorOn_congr_ae)
+open Tensors (HadronicTensorDensity)
+open Tensors.HadronicTensorDensity (tensorOn_apply assumptions_tensorOn tensorOn_congr_ae)
 
 /-- **The diffractive hadronic tensor with dissociation bound `M_Y^max`**, at the `(ξ, t)` that
 the density `w` belongs to: the tensor of the target-side configurations with
@@ -188,7 +101,8 @@ lemma hadronicTensorD4_def (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (M
 @[simp]
 lemma hadronicTensorD4_apply (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (MYmax : ℝ)
     (v u : V) :
-    hadronicTensorD4 w mY MYmax v u = ∫ ω in mY ⁻¹' Iic MYmax, w.tensor ω v u ∂ν := (rfl)
+    hadronicTensorD4 w mY MYmax v u = ∫ ω in mY ⁻¹' Iic MYmax, w.tensor ω v u ∂ν := by
+  rw [hadronicTensorD4_def, tensorOn_apply]
 
 /-- The restricted tensor is the integral of the contributions against the cross section
 `massBoundedCrossSection ν mY MYmax` with dissociation bound `M_Y^max`. -/
@@ -199,7 +113,7 @@ lemma hadronicTensorD4_apply_eq_integral (w : HadronicTensorDensity V ν) (mY : 
   rw [hadronicTensorD4_apply, massBoundedCrossSection_def]
 
 /-- The restricted tensor depends on the contributions only up to a `ν`-null set
-(`HadronicTensorDensity.tensorOn_congr_ae`); so do `F1D4`, `F2D4`, `FLD4` and `dSigmaD4`,
+(`Tensors.HadronicTensorDensity.tensorOn_congr_ae`); so do `F1D4`, `F2D4`, `FLD4` and `dSigmaD4`,
 which are functions of it. -/
 lemma hadronicTensorD4_congr_ae {w w' : HadronicTensorDensity V ν}
     (h : ∀ᵐ ω ∂ν, w.tensor ω = w'.tensor ω) (mY : Ω → ℝ) (MYmax : ℝ) :
@@ -316,37 +230,34 @@ coefficients `F₁^{D(4)}` and the rank-one coefficient
 `p·q ≠ 0`. -/
 theorem isF1F2Decomposition_hadronicTensorD4
     (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
-    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
-    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
+    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0) (hS : SpectatorAssumptions g K)
     (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) :
     IsF1F2Decomposition g K (hadronicTensorD4 w mY MYmax) (F1D4 g e w mY MYmax)
       (projectedF2Coeff g K e (hadronicTensorD4 w mY MYmax)) := by
   rw [F1D4_def]
-  exact hW.isF1F2Decomposition_projected hSymm hqq hTT hS hqe hTe he
+  exact hW.isF1F2Decomposition_projected hSymm hqq hS hqe hTe he
 
-/-- **`F₁^{D(4)}` does not depend on the spectator.** If the restricted tensor is covariant,
-conserved and symmetric, any two admissible spectators `e`, `e'` give the same `F₁^{D(4)}`
-(`Tensors.Hadronic.Assumptions.projectedF1_eq_of_spectator`). -/
-theorem F1D4_eq_of_spectator (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
-    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
-    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
-    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) {e' : V}
-    (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) (he' : e' ≠ 0) :
+/-- **`F₁^{D(4)}` does not depend on the spectator.** If the restricted tensor is covariant, any
+two admissible spectators `e`, `e'` give the same `F₁^{D(4)}`
+(`Tensors.Hadronic.IsLorentzCovariant.projectedF1_eq_of_spectator`). -/
+theorem F1D4_eq_of_spectator (hW : IsLorentzCovariant g K (hadronicTensorD4 w mY MYmax))
+    (hS : SpectatorAssumptions g K) (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0)
+    (he : e ≠ 0) {e' : V} (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0)
+    (he' : e' ≠ 0) :
     F1D4 g e' w mY MYmax = F1D4 g e w mY MYmax := by
   rw [F1D4_def, F1D4_def]
-  exact hW.projectedF1_eq_of_spectator hSymm hqq hTT hS hqe hTe he hqe' hTe' he'
+  exact hW.projectedF1_eq_of_spectator hS hqe hTe he hqe' hTe' he'
 
-/-- **`F₂^{D(4)}` does not depend on the spectator.** If the restricted tensor is covariant,
-conserved and symmetric, any two admissible spectators `e`, `e'` give the same `F₂^{D(4)}`
-(`Tensors.Hadronic.Assumptions.projectedF2_eq_of_spectator`). -/
-theorem F2D4_eq_of_spectator (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
-    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
-    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
-    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) {e' : V}
-    (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) (he' : e' ≠ 0) :
+/-- **`F₂^{D(4)}` does not depend on the spectator.** If the restricted tensor is covariant, any
+two admissible spectators `e`, `e'` give the same `F₂^{D(4)}`
+(`Tensors.Hadronic.IsLorentzCovariant.projectedF2_eq_of_spectator`). -/
+theorem F2D4_eq_of_spectator (hW : IsLorentzCovariant g K (hadronicTensorD4 w mY MYmax))
+    (hS : SpectatorAssumptions g K) (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0)
+    (he : e ≠ 0) {e' : V} (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0)
+    (he' : e' ≠ 0) :
     F2D4 g K e' w mY MYmax = F2D4 g K e w mY MYmax := by
   rw [F2D4_def, F2D4_def]
-  exact hW.projectedF2_eq_of_spectator hSymm hqq hTT hS hqe hTe he hqe' hTe' he'
+  exact hW.projectedF2_eq_of_spectator hS hqe hTe he hqe' hTe' he'
 
 /-- **`F_L^{D(4)}` in terms of `F₁^{D(4)}` and `F₂^{D(4)}`**, exactly in the target mass `M`:
 `F_L^{D(4)} = (1 + 4 M² x² / Q²) F₂^{D(4)} - 2 x F₁^{D(4)}`

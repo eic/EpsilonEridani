@@ -993,9 +993,9 @@ lemma SpectatorAssumptions.isAnisotropicOrthogonalCompl {g : Bilin V} {K : DisKi
   ⟨fun u huT huq hu => (hS.definite u huT huq hu).ne⟩
 
 /-- On the spectator subspace a covariant tensor has the same diagonal ratio to `g` in every
-direction. -/
-private lemma covariant_spectator_apply_self (g : Bilin V) (K : DisKinematics V) (W : Bilin V)
-    (hS : SpectatorAssumptions g K) (hW : IsLorentzCovariant g K W) {e u : V}
+direction: for a non-zero spectator `e` and any spectator `u`, `W u u * g e e = W e e * g u u`. -/
+lemma IsLorentzCovariant.apply_self_mul_eq_of_spectator {g : Bilin V} {K : DisKinematics V}
+    {W : Bilin V} (hW : IsLorentzCovariant g K W) (hS : SpectatorAssumptions g K) {e u : V}
     (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (he : e ≠ 0)
     (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0) :
     W u u * g e e = W e e * g u u := by
@@ -1025,9 +1025,9 @@ private lemma covariant_spectator_apply (g : Bilin V) (K : DisKinematics V) (W :
     (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0)
     (hu'q : g K.q u' = 0) (hu'T : g (pTransverse g K) u' = 0) :
     W u u' * g e e = W e e * g u u' := by
-  have hp := covariant_spectator_apply_self g K W hS hW heq heT he (u := u + u')
+  have hp := hW.apply_self_mul_eq_of_spectator hS heq heT he (u := u + u')
     (by rw [map_add, huq, hu'q, add_zero]) (by rw [map_add, huT, hu'T, add_zero])
-  have hm := covariant_spectator_apply_self g K W hS hW heq heT he (u := u - u')
+  have hm := hW.apply_self_mul_eq_of_spectator hS heq heT he (u := u - u')
     (by rw [map_sub, huq, hu'q, sub_zero]) (by rw [map_sub, huT, hu'T, sub_zero])
   simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
     hWSymm.eq u' u, hSymm.eq u' u] at hp hm

@@ -20,9 +20,8 @@ rank-one and longitudinal projections. The cross section is defined by inserting
 `F₂^{D(4)}` into the inclusive structure-function formula `Inclusive.dSigmaDxDQ2`; no contraction
 with the leptonic tensor is formalised here. Reading the result as the cross section differential
 in `x`, `Q²`, `ξ`, `t` is a convention that rests on the density `w` being normalised per unit
-`ξ` and `t` (`HadronicTensorDensity`). The cross section differential in `β`, `Q²`, `ξ`, `t`
-carries in addition
-the absolute Jacobian `|∂x/∂β| = |ξ|` of `x = ξ β` at fixed `ξ`
+`ξ` and `t` (`Diffractive.HadronicTensor`). The cross section differential in `β`, `Q²`, `ξ`,
+`t` carries in addition the absolute Jacobian `|∂x/∂β| = |ξ|` of `x = ξ β` at fixed `ξ`
 (`Kinematics.integral_image_betaCoord`), which is `ξ` itself in the physical region, where
 `0 < ξ` (`Kinematics.xi_pos_of_mem_physicalRegion`). The prefactor identities below are
 accordingly stated under the hypothesis `0 < ξ`.
@@ -47,20 +46,20 @@ accordingly stated under the hypothesis `0 < ξ`.
 * `reducedCrossSectionD4_add`, `reducedCrossSectionD4_const_mul`: `σ_r^{D(4)}` is linear in
   `(F₂, F_L)`, so for an almost everywhere measurable `mY` it splits by mass band like the
   structure functions (`reducedCrossSectionD4_F2D4_FLD4_eq_add`).
-* `dSigmaD4_eq_of_spectator`: for a covariant, conserved, symmetric restricted tensor, the cross
-  section does not depend on the choice of admissible spectator `e`.
+* `dSigmaD4_eq_of_spectator`: for a covariant restricted tensor, the cross section does not
+  depend on the choice of admissible spectator `e`.
 * `dSigmaD4_eq_mul_reducedCrossSection`: `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r`, with `σ_r`
   the inclusive reduced cross section of `F₁^{D(4)}`, `F₂^{D(4)}`, exactly in the target mass.
 * `dSigmaD4_eq_mul_reducedCrossSectionD4_add`: for a covariant, conserved, symmetric restricted
-  tensor, `d⁴σ/dβ dQ² dξ dt` is the prefactor `(Kf / (β Q²)) Y₊` times the sum of `σ_r^{D(4)}`
-  of the derived `F₂^{D(4)}` and `F_L^{D(4)}` and the target-mass term
+  tensor, when `p_T` is not null, `d⁴σ/dβ dQ² dξ dt` is the prefactor `(Kf / (β Q²)) Y₊` times
+  the sum of `σ_r^{D(4)}` of the derived `F₂^{D(4)}` and `F_L^{D(4)}` and the target-mass term
   `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`; the prefactor multiplies both terms. For a massless target
   it is `(Kf / (β Q²)) Y₊ σ_r^{D(4)}` (`dSigmaD4_eq_mul_reducedCrossSectionD4`).
 * `dSigmaD4_eq_mul_yFactor_mul_reducedCrossSection`: the two common forms of the prefactor
   agree; for photon exchange, `Kf = 2π α² / Q²`, it is `(4π α² / (β Q⁴)) (1 - y + y²/2)`.
 * `reducedCrossSectionD4_eq_F2_iff`: `σ_r^{D(4)} = F₂^{D(4)}` exactly when `y = 0` or
   `F_L^{D(4)} = 0` (the `simp` lemmas `reducedCrossSectionD4_zero_inelasticity` and
-  `reducedCrossSectionD4_zero_longitudinal`); the difference is `(y² / Y₊) F_L^{D(4)}`
+  `reducedCrossSectionD4_FL_zero`); the difference is `(y² / Y₊) F_L^{D(4)}`
   (`F2_sub_reducedCrossSectionD4`), bounded by `(y² / Y₊) r |F₂^{D(4)}|` under the relative
   absolute bound `|F_L^{D(4)}| ≤ r |F₂^{D(4)}|` (`abs_F2_sub_reducedCrossSectionD4_le`), and equal
   to `F_L^{D(4)} / 5` at `y = 1/2` (`reducedCrossSectionD4_one_half`).
@@ -91,10 +90,11 @@ namespace DIS
 namespace Diffractive
 
 open MeasureTheory Set
+open Tensors (HadronicTensorDensity)
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open Inclusive (Yminus Yplus Yplus_pos Yplus_ne_zero dSigmaDxDQ2 reducedCrossSection)
-open Tensors.Hadronic (Assumptions SpectatorAssumptions pTransverse projectedF1 projectedF2
-  projectedFL)
+open Tensors.Hadronic (Assumptions IsLorentzCovariant SpectatorAssumptions pTransverse projectedF1
+  projectedF2 projectedFL)
 open Tensors.Longitudinal (FL)
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics (xi beta
   xBj_eq_xi_mul_beta apply_deltaLost_q_ne_zero_of_xi_ne_zero pq_ne_zero_of_xi_ne_zero)
@@ -206,18 +206,15 @@ theorem reducedCrossSectionD4_F2D4_FLD4_eq_add (y : ℝ) {mY : Ω → ℝ} (hmY 
   rw [F2D4_eq_add w hmY hab, FLD4_eq_add w hmY hab, reducedCrossSectionD4_add]
 
 /-- **The four-fold cross section does not depend on the spectator.** If the restricted tensor is
-covariant, conserved and symmetric, any two admissible spectators `e`, `e'` give the same
-`d⁴σ/dβ dQ² dξ dt` (`F1D4_eq_of_spectator`, `F2D4_eq_of_spectator`). -/
+covariant, any two admissible spectators `e`, `e'` give the same `d⁴σ/dβ dQ² dξ dt`
+(`F1D4_eq_of_spectator`, `F2D4_eq_of_spectator`). -/
 theorem dSigmaD4_eq_of_spectator (Kf M : ℝ) {mY : Ω → ℝ} {MYmax : ℝ}
-    (hW : Assumptions g K (hadronicTensorD4 w mY MYmax)) (hSymm : g.IsSymm)
-    (hqq : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
-    (hS : SpectatorAssumptions g K) (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0)
-    (he : e ≠ 0) {e' : V} (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0)
-    (he' : e' ≠ 0) :
+    (hW : IsLorentzCovariant g K (hadronicTensorD4 w mY MYmax)) (hS : SpectatorAssumptions g K)
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) {e' : V}
+    (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) (he' : e' ≠ 0) :
     dSigmaD4 Kf M g K e' w mY MYmax = dSigmaD4 Kf M g K e w mY MYmax := by
-  rw [dSigmaD4_def, dSigmaD4_def,
-    F1D4_eq_of_spectator hW hSymm hqq hTT hS hqe hTe he hqe' hTe' he',
-    F2D4_eq_of_spectator hW hSymm hqq hTT hS hqe hTe he hqe' hTe' he']
+  rw [dSigmaD4_def, dSigmaD4_def, F1D4_eq_of_spectator hW hS hqe hTe he hqe' hTe' he',
+    F2D4_eq_of_spectator hW hS hqe hTe he hqe' hTe' he']
 
 /-- **The four-fold cross section in terms of the inclusive reduced cross section**, exactly in
 the target mass: for `0 < ξ`, `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r` with `σ_r` the inclusive
@@ -243,7 +240,8 @@ restricted tensor is covariant, conserved and symmetric, as it is under the hypo
 the sum of the reduced cross section `σ_r^{D(4)} = F₂^{D(4)} - (y² / Y₊) F_L^{D(4)}` of the
 structure functions derived from the restricted tensor and the target-mass term
 `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`; the prefactor multiplies both terms. As in
-`dSigmaD4_eq_mul_reducedCrossSection`, the kinematic hypothesis is `0 < ξ`. -/
+`dSigmaD4_eq_mul_reducedCrossSection` it assumes `0 < ξ`; it also needs `q² ≠ 0`, `p² = M²`,
+a non-null `p_T` and an admissible spectator `e`. -/
 theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ} {mY : Ω → ℝ} {MYmax : ℝ}
     (hW : Assumptions g K (hadronicTensorD4 w mY MYmax)) (hSymm : g.IsSymm)
     (hqq : g K.q K.q ≠ 0) (hxi : 0 < xi g K) (hM : g K.p K.p = M ^ 2)
@@ -326,7 +324,7 @@ theorem reducedCrossSectionD4_eq_F2_iff {y F2 FL : ℝ} :
   reducedCrossSectionD4_eq_F2_iff.2 (Or.inl rfl)
 
 /-- Without a longitudinal structure function `σ_r^{D(4)}` is `F₂^{D(4)}`. -/
-@[simp] theorem reducedCrossSectionD4_zero_longitudinal (y F2 : ℝ) :
+@[simp] theorem reducedCrossSectionD4_FL_zero (y F2 : ℝ) :
     reducedCrossSectionD4 y F2 0 = F2 :=
   reducedCrossSectionD4_eq_F2_iff.2 (Or.inr rfl)
 
