@@ -110,7 +110,7 @@ theorem erblKernel_of_lt (h : u < v) : erblKernel u v = u / v * (1 + 1 / (v - u)
 
 /-- The kernel on `v ≤ u`. -/
 @[simp]
-theorem erblKernel_of_le (h : v ≤ u) :
+theorem erblKernel_of_ge (h : v ≤ u) :
     erblKernel u v = (1 - u) / (1 - v) * (1 + 1 / (u - v)) := by
   simp only [erblKernel, h.not_gt, ↓reduceIte]
 
@@ -121,12 +121,12 @@ theorem erblKernel_mul_mul_one_sub_comm (hu : u ∈ Icc (0 : ℝ) 1) (hv : v ∈
   rcases lt_trichotomy u v with h | rfl | h
   · have hv0 : v ≠ 0 := (hu.1.trans_lt h).ne'
     have hu1 : 1 - u ≠ 0 := (sub_pos.2 (h.trans_le hv.2)).ne'
-    rw [erblKernel_of_lt h, erblKernel_of_le h.le]
+    rw [erblKernel_of_lt h, erblKernel_of_ge h.le]
     field_simp
   · rfl
   · have hu0 : u ≠ 0 := (hv.1.trans_lt h).ne'
     have hv1 : 1 - v ≠ 0 := (sub_pos.2 (h.trans_le hu.2)).ne'
-    rw [erblKernel_of_lt h, erblKernel_of_le h.le]
+    rw [erblKernel_of_lt h, erblKernel_of_ge h.le]
     field_simp
 
 /-- The **leading-order ERBL operator** `(V φ)(u) = C_F ∫₀¹ [V₀(u, v) φ(v) - V₀(v, u) φ(u)] dv`,
@@ -165,25 +165,18 @@ theorem measurable_erblKernel_right (v : ℝ) : Measurable fun u => erblKernel u
 
 /-! ### Annihilation of the normalisation functional -/
 
-/-- Almost every point of the unit interval lies in its interior. -/
-private theorem ae_restrict_Icc_mem_Ioo :
-    ∀ᵐ x ∂volume.restrict (Icc (0 : ℝ) 1), x ∈ Ioo (0 : ℝ) 1 := by
-  rw [Measure.restrict_congr_set Ioo_ae_eq_Icc.symm]
-  exact ae_restrict_mem measurableSet_Ioo
-
-/-- `x ↦ x ^ (-1/2)` is integrable on the unit interval. -/
-private theorem integrableOn_rpow_neg_half :
-    IntegrableOn (fun x : ℝ => x ^ (-(1 / 2) : ℝ)) (Icc 0 1) :=
-  (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1
-    (intervalIntegral.intervalIntegrable_rpow' (by norm_num))
-
-/-- `x ↦ (1 - x) ^ (-1/2)` is integrable on the unit interval. -/
-private theorem integrableOn_one_sub_rpow_neg_half :
-    IntegrableOn (fun x : ℝ => (1 - x) ^ (-(1 / 2) : ℝ)) (Icc 0 1) := by
-  have := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
-    (by norm_num : (-1 : ℝ) < -(1 / 2))).comp_sub_left 1
-  rw [sub_zero, sub_self] at this
-  exact (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1 this.symm
+/-- For `0 < a ≤ b`, `1 / b ≤ a ^ (-1/2) b ^ (-1/2)`: this dominates the endpoint terms of the
+plus-prescription integrand. -/
+private theorem inv_le_rpow_neg_half_mul_rpow_neg_half {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    b⁻¹ ≤ a ^ (-(1 / 2) : ℝ) * b ^ (-(1 / 2) : ℝ) := by
+  have hb : 0 < b := ha.trans_le hab
+  calc b⁻¹ = b ^ (-(1 / 2) : ℝ) * b ^ (-(1 / 2) : ℝ) := by
+        rw [← Real.rpow_add hb, ← Real.rpow_neg_one]
+        congr 1
+        norm_num
+    _ ≤ a ^ (-(1 / 2) : ℝ) * b ^ (-(1 / 2) : ℝ) :=
+        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos ha hab (by norm_num))
+          (Real.rpow_nonneg hb.le _)
 
 /-- On `0 < u < v < 1` the plus-prescription integrand splits into a difference quotient and two
 endpoint terms. -/
@@ -194,7 +187,7 @@ private theorem erblKernel_mul_sub_erblKernel_mul_of_lt (φ : ℝ → ℝ) (hu :
   have hv0 : v ≠ 0 := hv.1.ne'
   have hu1 : 1 - u ≠ 0 := (sub_pos.2 hu.2).ne'
   have hvu : v - u ≠ 0 := (sub_pos.2 h).ne'
-  rw [erblKernel_of_lt h, erblKernel_of_le h.le]
+  rw [erblKernel_of_lt h, erblKernel_of_ge h.le]
   field_simp
   ring
 
@@ -212,17 +205,6 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
   have hu1 : 0 < 1 - u := sub_pos.2 hu.2
   have hMu : |φ u| ≤ M := hM u hu'
   have hMv : |φ v| ≤ M := hM v hv'
-  -- For `0 < a ≤ b`, `1 / b ≤ a ^ (-1/2) b ^ (-1/2)`: this dominates both endpoint terms.
-  have key {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-      b⁻¹ ≤ a ^ (-(1 / 2) : ℝ) * b ^ (-(1 / 2) : ℝ) := by
-    have hb : 0 < b := ha.trans_le hab
-    calc b⁻¹ = b ^ (-(1 / 2) : ℝ) * b ^ (-(1 / 2) : ℝ) := by
-          rw [← Real.rpow_add hb, ← Real.rpow_neg_one]
-          congr 1
-          norm_num
-      _ ≤ a ^ (-(1 / 2) : ℝ) * b ^ (-(1 / 2) : ℝ) :=
-          mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos ha hab (by norm_num))
-            (Real.rpow_nonneg hb.le _)
   rw [erblKernel_mul_sub_erblKernel_mul_of_lt φ hu hv h]
   -- The difference quotient is bounded through the Hölder condition.
   have h₁ : |(φ v - φ u) / (v - u)| ≤ C * (v - u) ^ ((r : ℝ) - 1) := by
@@ -238,7 +220,7 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
           · linarith [hu.1]
       _ ≤ M * (u ^ (-(1 / 2) : ℝ) * v ^ (-(1 / 2) : ℝ)) := by
           rw [one_mul]
-          exact mul_le_mul_of_nonneg_left (key hu.1 h.le)
+          exact mul_le_mul_of_nonneg_left (inv_le_rpow_neg_half_mul_rpow_neg_half hu.1 h.le)
             ((abs_nonneg _).trans hMv)
   -- The endpoint term at `u → 1`.
   have h₃ : |v * φ u / (1 - u)| ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) := by
@@ -249,7 +231,7 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
       _ ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) := by
           rw [one_mul]
           exact mul_le_mul_of_nonneg_left
-            (key (sub_pos.2 hv.2) (by linarith))
+            (inv_le_rpow_neg_half_mul_rpow_neg_half (sub_pos.2 hv.2) (by linarith))
             ((abs_nonneg _).trans hMu)
   calc _ ≤ |(φ v - φ u) / (v - u) - (1 - u) * φ v / v| + |v * φ u / (1 - u)| := abs_add_le _ _
     _ ≤ |(φ v - φ u) / (v - u)| + |(1 - u) * φ v / v| + |v * φ u / (1 - u)| := by
@@ -269,12 +251,13 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le {φ : ℝ → ℝ} {C r
   rcases lt_trichotomy u v with h | rfl | h
   · rw [abs_sub_comm u v, abs_of_pos (sub_pos.2 h)]
     exact (abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt hφ hM hu hv h).trans_eq (by ring)
-  · have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨le_rfl, zero_le_one⟩)
-    have h₁ := Real.rpow_nonneg (abs_nonneg (u - u)) ((r : ℝ) - 1)
+  · -- On the diagonal the integrand vanishes and the bound is a sum of nonnegative terms.
+    have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨le_rfl, zero_le_one⟩)
     have h₂ := Real.rpow_nonneg hu.1.le (-(1 / 2) : ℝ)
     have h₃ := Real.rpow_nonneg (sub_pos.2 hu.2).le (-(1 / 2) : ℝ)
-    rw [sub_self, abs_zero]
-    positivity
+    simp only [sub_self, abs_zero]
+    exact add_nonneg (add_nonneg (mul_nonneg C.coe_nonneg (Real.rpow_nonneg le_rfl _))
+      (mul_nonneg hM0 (mul_nonneg h₂ h₂))) (mul_nonneg hM0 (mul_nonneg h₃ h₃))
   · rw [abs_sub_comm, abs_of_pos (sub_pos.2 h)]
     exact (abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt hφ hM hv hu h).trans_eq (by ring)
 
@@ -303,14 +286,17 @@ theorem integrable_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r : N
   -- integrable.
   have h₀ := integrable_abs_sub_rpow_prod_Icc (s := (r : ℝ) - 1)
     (by linarith [NNReal.coe_pos.2 hr]) 0 1 0 1
-  have hg := ((h₀.const_mul C).add
-    ((integrableOn_rpow_neg_half.mul_prod integrableOn_rpow_neg_half).const_mul M)).add
-    ((integrableOn_one_sub_rpow_neg_half.mul_prod integrableOn_one_sub_rpow_neg_half).const_mul M)
+  have h₁ := integrableOn_rpow_Icc (by norm_num : (-1 : ℝ) < -(1 / 2)) 0 1
+  have h₂ := integrableOn_sub_rpow_Icc (by norm_num : (-1 : ℝ) < -(1 / 2)) 0 1
+  have hg := ((h₀.const_mul C).add ((h₁.mul_prod h₁).const_mul M)).add
+    ((h₂.mul_prod h₂).const_mul M)
   refine hg.mono' ((measurable_erblKernel.aestronglyMeasurable.mul hφm.comp_snd).sub
     ((measurable_erblKernel.comp measurable_swap).aestronglyMeasurable.mul hφm.comp_fst)) ?_
   -- Off the boundary of the square the integrand is bounded by the dominating function.
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae ae_restrict_Icc_mem_Ioo,
-    Measure.quasiMeasurePreserving_snd.ae ae_restrict_Icc_mem_Ioo] with p hp1 hp2
+  have hIoo : ∀ᵐ x ∂volume.restrict (Icc (0 : ℝ) 1), x ∈ Ioo (0 : ℝ) 1 :=
+    ae_restrict_of_ae_eq_of_ae_restrict Ioo_ae_eq_Icc (ae_restrict_mem measurableSet_Ioo)
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hIoo,
+    Measure.quasiMeasurePreserving_snd.ae hIoo] with p hp1 hp2
   rw [Real.norm_eq_abs]
   exact hM hp1 hp2
 
@@ -325,18 +311,16 @@ theorem integrableOn_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r :
     (hφ.continuousOn hr).aestronglyMeasurable measurableSet_Icc
   -- The dominating function `C |u - v|^(r - 1) + M (u v)^(-1/2) + M ((1 - u) (1 - v))^(-1/2)` is
   -- integrable in `v`.
-  have h₀ : IntegrableOn (fun v : ℝ => |u - v| ^ ((r : ℝ) - 1)) (Icc 0 1) := by
-    simpa only [Real.norm_eq_abs] using
-      TauCeti.integrableOn_norm_sub_rpow_of_isBounded (E := ℝ) (mu := volume)
-        (s := (r : ℝ) - 1) (by simpa using (by linarith [NNReal.coe_pos.2 hr] : (-1 : ℝ) < r - 1))
-        (Metric.isBounded_Icc 0 1) u
-  have hg := ((h₀.const_mul C).add
-    (integrableOn_rpow_neg_half.const_mul (M * u ^ (-(1 / 2) : ℝ)))).add
-    (integrableOn_one_sub_rpow_neg_half.const_mul (M * (1 - u) ^ (-(1 / 2) : ℝ)))
+  have h₀ := integrableOn_abs_sub_rpow_Icc (s := (r : ℝ) - 1)
+    (by linarith [NNReal.coe_pos.2 hr]) u 0 1
+  have hg := ((h₀.const_mul C).add ((integrableOn_rpow_Icc (by norm_num : (-1 : ℝ) < -(1 / 2))
+    0 1).const_mul (M * u ^ (-(1 / 2) : ℝ)))).add ((integrableOn_sub_rpow_Icc
+    (by norm_num : (-1 : ℝ) < -(1 / 2)) 0 1).const_mul (M * (1 - u) ^ (-(1 / 2) : ℝ)))
   refine Integrable.mono' hg (((measurable_erblKernel_left u).aestronglyMeasurable.mul hφm).sub
     ((measurable_erblKernel_right u).aestronglyMeasurable.mul aestronglyMeasurable_const)) ?_
   -- Off the endpoints the integrand is bounded by the dominating function.
-  filter_upwards [ae_restrict_Icc_mem_Ioo] with v hv
+  filter_upwards [ae_restrict_of_ae_eq_of_ae_restrict Ioo_ae_eq_Icc
+    (ae_restrict_mem measurableSet_Ioo)] with v hv
   rw [Real.norm_eq_abs]
   refine (hM hu hv).trans_eq ?_
   simp only [Pi.add_apply]
