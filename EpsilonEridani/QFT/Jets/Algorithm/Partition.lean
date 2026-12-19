@@ -6,8 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Jets.Algorithm.Clustering
-public import Mathlib.Algebra.Free
-public import Mathlib.Order.Partition.Finpartition
+public import EpsilonEridani.Mathematics.Algebra.Free
+public import EpsilonEridani.Mathematics.Order.Partition.Finpartition
 
 /-!
 # Constituents of sequential-recombination jets
@@ -27,7 +27,8 @@ public section
 
 namespace EpsilonEridani.QFT.Jets
 
-open Relation
+open EpsilonEridani Relation
+open EpsilonEridani.FreeAddMagma (treeConstituents)
 
 variable {α V : Type*}
 
@@ -49,28 +50,10 @@ theorem evalTree_add (R : RecombinationScheme V) (p : α → V) (A B : FreeAddMa
 
 end RecombinationScheme
 
-/-- The constituent labels of a recombination tree, counted with their multiplicities. -/
-def treeConstituents (T : FreeAddMagma α) : Multiset α :=
-  (eScheme (Multiset α)).evalTree (fun i => {i}) T
-
-@[simp]
-theorem treeConstituents_of (i : α) : treeConstituents (.of i) = {i} := (rfl)
-
-@[simp]
-theorem treeConstituents_add (A B : FreeAddMagma α) :
-    treeConstituents (A + B) = treeConstituents A + treeConstituents B := by
-  simp [treeConstituents]
-
-/-- A recombination tree has at least one constituent. -/
-@[simp]
-theorem treeConstituents_ne_zero (T : FreeAddMagma α) : treeConstituents T ≠ 0 := by
-  induction T using FreeAddMagma.recOnAdd with
-  | ih1 i => simp
-  | ih2 A B hA hB => simp [hA, hB]
-
 /-- In the `E` scheme recombination of a tree gives the sum of its leaf momenta. -/
+@[simp]
 theorem RecombinationScheme.evalTree_eScheme [AddCommMonoid V] (p : α → V)
-    (T : FreeAddMagma α) : (eScheme V).evalTree p T = ((treeConstituents T).map p).sum := by
+    (T : FreeAddMagma α) : (eScheme V).evalTree p T = (T.treeConstituents.map p).sum := by
   induction T using FreeAddMagma.recOnAdd with
   | ih1 i => simp
   | ih2 A B hA hB => simp [hA, hB]
@@ -144,68 +127,24 @@ theorem exists_constituents_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V
   refine ⟨J.map treeConstituents, ?_, ?_, ?_⟩
   · intro B hB
     obtain ⟨T, _, rfl⟩ := Multiset.mem_map.1 hB
-    exact treeConstituents_ne_zero T
+    exact T.treeConstituents_ne_zero
   · simpa [Multiset.bind, Multiset.join] using hI
-  · simpa [Multiset.map_map, Function.comp_def, RecombinationScheme.evalTree_eScheme] using hJ
+  · simpa [Multiset.map_map, Function.comp_def] using hJ
 
-/-- A family of recombination trees whose leaves are exactly the distinct particles of a
-finite set induces a partition into the leaf sets of the trees. The equality of multisets
-ensures that there is exactly one block per tree. -/
-theorem exists_finpartition_of_bind_treeConstituents [DecidableEq α] {I : Finset α}
-    {J : Multiset (FreeAddMagma α)} (hI : J.bind treeConstituents = I.val) :
-    ∃ P : Finpartition I, P.parts.val = J.map (fun T => (treeConstituents T).toFinset) ∧
-      ∀ T ∈ J, (treeConstituents T).Nodup := by
-  have hnodup : (J.bind treeConstituents).Nodup := hI ▸ I.nodup
-  obtain ⟨hleaves, L, hL, hpair⟩ := Multiset.nodup_bind.1 hnodup
-  let block (T : FreeAddMagma α) : Finset α := (treeConstituents T).toFinset
-  have hblocks : (L.map block).Pairwise Disjoint := by
-    apply hpair.map
-    intro A B h
-    apply Finset.disjoint_left.2
-    intro i hiA hiB
-    exact Multiset.disjoint_left.1 h (Multiset.mem_toFinset.1 hiA) (Multiset.mem_toFinset.1 hiB)
-  have hne : ∀ T, block T ≠ ∅ := fun T h =>
-    treeConstituents_ne_zero T (Multiset.toFinset_eq_empty.1 h)
-  have hN : (J.map block).Nodup := by
-    rw [hL, Multiset.map_coe, Multiset.coe_nodup]
-    apply List.Pairwise.imp_of_mem (R := Disjoint) _ hblocks
-    intro A B hA _ hAB heq
-    obtain ⟨T, _, rfl⟩ := List.mem_map.1 hA
-    exact hne T (disjoint_self.1 (heq ▸ hAB))
-  let parts := (J.map block).toFinset
-  have hval : parts.val = J.map block := Multiset.dedup_eq_self.2 hN
-  have hp : (parts : Set (Finset α)).PairwiseDisjoint id := by
-    intro A hA B hB hAB
-    have hmem {B : Finset α} (hb : B ∈ parts) : B ∈ L.map block := by
-      simpa [parts, hL] using hb
-    exact hblocks.forall (hmem hA) (hmem hB) hAB
-  have hsup : parts.sup id = I := by
-    ext i
-    rw [Finset.mem_sup]
-    have hi : i ∈ I ↔ ∃ T ∈ J, i ∈ treeConstituents T := by
-      rw [← Finset.mem_val, ← hI, Multiset.mem_bind]
-    rw [hi]
-    simp [parts, block]
-  have hbot : ∅ ∉ parts := by
-    intro h
-    obtain ⟨T, _, hT⟩ := Multiset.mem_map.1 (Multiset.mem_toFinset.1 h)
-    exact hne T hT
-  let P : Finpartition I := ⟨parts, hp.supIndep, hsup, hbot⟩
-  exact ⟨P, hval, hleaves⟩
-
-/-- For distinct input labels every clustering produces a `Finpartition` with one block for
-each completed jet. The map `Finpartition.part` assigns each input label to its jet's block,
-even when two output momenta happen to coincide. Its fibres are the blocks by
+/-- For distinct input labels every terminal clustering history produces a `Finpartition` with
+one block for each completed jet. The map `Finpartition.part` assigns each input label to its
+jet's block, even when two output momenta happen to coincide. Its fibres are the blocks by
 `Finpartition.part_eq_iff_mem`. -/
 theorem exists_finpartition_of_reflTransGen_clusterStep [DecidableEq α] {I : Finset α}
     (p : α → V) (h : ReflTransGen (ClusterStep m R yCut) (.init (I.val.map p)) t)
     (ht : t.IsTerminal) :
     ∃ (J : Multiset (FreeAddMagma α)) (P : Finpartition I),
       J.map (R.evalTree p) = t.jets ∧
-      P.parts.val = J.map (fun T => (treeConstituents T).toFinset) ∧
-      ∀ T ∈ J, (treeConstituents T).Nodup := by
+      P.parts.val = J.map (fun T => T.treeConstituents.toFinset) ∧
+      ∀ T ∈ J, T.treeConstituents.Nodup := by
   obtain ⟨J, hJ, hI⟩ := exists_jetTrees_of_reflTransGen_clusterStep p h ht
-  obtain ⟨P, hP, hN⟩ := exists_finpartition_of_bind_treeConstituents hI
+  obtain ⟨P, hP, hN⟩ :=
+    Multiset.exists_finpartition_of_bind hI (fun T _ => T.treeConstituents_ne_zero)
   exact ⟨J, P, hJ, hP, hN⟩
 
 /-- In the `E` scheme the jet momenta are the sums over the blocks of the input partition. -/
