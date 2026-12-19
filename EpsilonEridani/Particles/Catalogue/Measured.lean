@@ -448,6 +448,7 @@ theorem confidence_range (lo hi : ℚ) (h : lo ≤ hi) (c : Option ℚ) :
     (range lo hi h c).confidence = c := (rfl)
 
 /-- Every limit allows some value. -/
+@[simp]
 theorem toSet_nonempty : ∀ l : Limit, l.toSet.Nonempty
   | upper _ _ => Set.nonempty_Iic
   | lower _ _ => Set.nonempty_Ici
