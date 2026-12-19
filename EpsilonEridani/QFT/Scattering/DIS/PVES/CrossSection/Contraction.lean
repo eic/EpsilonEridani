@@ -138,16 +138,19 @@ theorem yInel_sq_mul_helicityLeptonicContraction_true_add_false
   ring
 
 /-- Normalising the contracted trace by the inclusive photon flux gives the differential
-cross section for the current pair, with the appropriate product of lepton couplings. -/
+cross section for the current pair, with the appropriate product of lepton couplings.
+When `p·q = 0`, both sides vanish under the totalised division convention. -/
 theorem flux_mul_helicityLeptonicContraction_eq_mul_dSigmaDxDQ2 (h : Bool)
     (c d : FermionNeutralCurrentCouplings)
     (flux M F1 F2 F3 : ℝ)
     (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
-    (hpk : g K.p K.k ≠ 0) (hpq : g K.p K.q ≠ 0) :
+    (hpk : g K.p K.k ≠ 0) :
     flux / (K.xBj g * K.Q2 g) * (K.yInel g ^ 2 / (2 * g K.p K.q)) *
         helicityLeptonicContraction K h c d F1 F2 F3 =
       c.helicityCoupling h * d.helicityCoupling h *
         dSigmaDxDQ2 flux M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3 := by
+  by_cases hpq : g K.p K.q = 0
+  · simp [dSigmaDxDQ2_def, DisKinematics.xBj_def, hpq]
   calc
     _ = flux / (K.xBj g * K.Q2 g) *
         (K.yInel g ^ 2 * helicityLeptonicContraction K h c d F1 F2 F3 / (2 * g K.p K.q)) := by
@@ -170,7 +173,7 @@ hadronic structure function. The interference tensor includes both current order
 theorem neutralCurrent_eq_helicityLeptonicContraction (h : Bool)
     (ℓ : FermionNeutralCurrentCouplings) (flux M q η : ℝ) (H : NeutralCurrentStructureFunctions)
     (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
-    (hpk : g K.p K.k ≠ 0) (hpq : g K.p K.q ≠ 0) :
+    (hpk : g K.p K.k ≠ 0) :
     neutralCurrent flux M (K.xBj g) (K.Q2 g) (K.yInel g) q η ℓ H h =
       flux / (K.xBj g * K.Q2 g) * (K.yInel g ^ 2 / (2 * g K.p K.q)) *
         (helicityLeptonicContraction K h ⟨q, 0⟩ ⟨q, 0⟩ H.photonF1 H.photonF2 0 +
@@ -180,7 +183,7 @@ theorem neutralCurrent_eq_helicityLeptonicContraction (h : Bool)
     gammaZTerm_def, zBosonTerm_def]
   -- Distribute the common flux before applying the trace evaluation to each current pair.
   simp only [mul_add, mul_left_comm _ η, mul_left_comm _ (η ^ 2),
-    flux_mul_helicityLeptonicContraction_eq_mul_dSigmaDxDQ2 K h _ _ flux M _ _ _ hk hk' hp hpk hpq,
+    flux_mul_helicityLeptonicContraction_eq_mul_dSigmaDxDQ2 K h _ _ flux M _ _ _ hk hk' hp hpk,
     FermionNeutralCurrentCouplings.helicityCoupling_def]
   ring
 
