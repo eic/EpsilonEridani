@@ -12,7 +12,8 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
 # Dirac and Pauli structures of the vector GPD
 
 The standard vector light-cone decomposition for a massive spin-half target is
-`(1/2) ū(p') [/n̂ H + i σ^{n̂ Δ} E/(2M)] u(p)`, with `n̂ · P = 1`.
+`(1/2) ubar(p') [/n̂ H + i σ^{n̂ Δ} E/(2M)] u(p)`, with `n̂ · P = 1`,
+where `ubar(p')` denotes the Dirac adjoint.
 Here the two complex coefficients are the values at a fixed flavour, momentum fraction,
 skewness, transfer and scale. The matrix in brackets is `vectorGpdVertex`.
 
