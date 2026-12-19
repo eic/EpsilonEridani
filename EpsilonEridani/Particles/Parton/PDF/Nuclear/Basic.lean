@@ -194,6 +194,21 @@ theorem integral_comp_mul_mul_perNucleus (w : ℝ → ℝ) (i : Flavor) (Q2 a b 
     intervalIntegral.integral_const_mul, hcomp]
   field_simp
 
+/-- Integrability of a flavour density on an interval of nuclear momentum fractions corresponds
+to integrability on the rescaled interval of per-nucleon momentum fractions. -/
+theorem intervalIntegrable_perNucleus_iff (i : Flavor) (Q2 a b : ℝ) :
+    IntervalIntegrable (fun xA => f.perNucleus i xA Q2) MeasureTheory.volume a b ↔
+      IntervalIntegrable (fun x => f.perNucleon i x Q2) MeasureTheory.volume
+        (nuc.massNumber * a) (nuc.massNumber * b) := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
+  have hcomp := IntervalIntegrable.comp_mul_left_iff
+    (f := fun x => f.perNucleon i x Q2)
+    (a := nuc.massNumber * a) (b := nuc.massNumber * b) hA
+  simp only [mul_div_cancel_left₀ _ hA] at hcomp
+  rw [← hcomp]
+  simp only [perNucleus_apply, intervalIntegrable_iff, MeasureTheory.IntegrableOn,
+    MeasureTheory.integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (pow_ne_zero 2 hA))]
+
 /-- The Mellin moments of the per-nucleus densities, in terms of the per-nucleon moment
 integrals over `(0, A]`: `Aⁿ ∫_0^1 x_Aⁿ F_i^A(x_A, Q²) dx_A = A ∫_0^A xⁿ f_i^A(x, Q²) dx`. -/
 theorem pow_mul_mellinMoment_perNucleus (n : ℕ) (i : Flavor) (Q2 : ℝ) :

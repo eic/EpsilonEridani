@@ -43,7 +43,7 @@ abbrev LorentzIndex := Fin 4
 /-- Minkowski metric entry in signature $(+,-,-,-)$. -/
 def minkowskiMetricEntry (μ ν : LorentzIndex) : ℝ :=
   if μ = ν then
-    if μ.1 = 0 then 1 else -1
+    if μ.val = 0 then 1 else -1
   else
     0
 

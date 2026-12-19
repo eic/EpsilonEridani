@@ -1,0 +1,51 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import Physlib.Relativity.Causality.LightLike
+public import EpsilonEridani.Relativity.Causality.BasicExtensions
+
+/-!
+# Extensions to Physlib's light-like vectors
+
+A nonzero light-like vector is a limit of spacelike ones: replacing the time component `v⁰` of a
+nonzero light-like vector by `(1 - t) v⁰` with `0 < t < 2` (a factor of absolute value less than
+one) gives a spacelike vector. This complements Physlib's `Physlib.Relativity.Causality.LightLike`.
+
+## Main result
+
+* `causalCharacter_sub_ofTemporalComponent_mul_timeComponent_eq_spaceLike_of_lightLike`:
+  for a nonzero light-like `v` and `0 < t < 2`, the vector `v - t v⁰ e₀` is spacelike.
+-/
+
+public section
+
+namespace Lorentz
+namespace Vector
+
+variable {d : ℕ}
+
+/-- Multiplying the time component of a nonzero light-like vector `v` by `1 - t` with
+`0 < t < 2`, a factor of absolute value less than one, gives a spacelike vector: `v - t v⁰ e₀` is
+spacelike. -/
+lemma causalCharacter_sub_ofTemporalComponent_mul_timeComponent_eq_spaceLike_of_lightLike
+    {v : Vector d} (hv : causalCharacter v = CausalCharacter.lightLike) (hne : v ≠ 0) {t : ℝ}
+    (ht₀ : 0 < t) (ht₂ : t < 2) :
+    causalCharacter (v - ofTemporalComponent (t * v.timeComponent)) =
+      CausalCharacter.spaceLike := by
+  have h0 := timeComponent_ne_zero_of_ne_spaceLike (by simp [hv]) hne
+  rw [lightLike_iff_norm_sq_zero, minkowskiProduct_self_eq_sq_sub] at hv
+  have ht : (v - ofTemporalComponent (t * v.timeComponent)).timeComponent =
+      (1 - t) * v.timeComponent := by
+    simp only [apply_sub, timeComponent_ofTemporalComponent]
+    ring
+  rw [spaceLike_iff_norm_sq_neg, minkowskiProduct_self_eq_sq_sub,
+    spatialPart_sub_ofTemporalComponent, ht]
+  have hsq : 0 < v.timeComponent ^ 2 := by positivity
+  nlinarith [mul_pos ht₀ (sub_pos.2 ht₂)]
+
+end Vector
+end Lorentz

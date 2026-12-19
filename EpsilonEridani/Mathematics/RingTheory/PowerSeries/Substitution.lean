@@ -101,6 +101,13 @@ theorem coeff_four_subst {b : S⟦X⟧} (hb : constantCoeff b = 0) (f : R⟦X⟧
     Finset.HasAntidiagonal.antidiagonal_zero, mul_zero, zero_mul, one_mul, zero_add, add_zero]
   ring
 
+/-- Substituting `a` into a unit power series `ζ` gives the unit `ζ(a)`: the underlying series of
+the image of `ζ` under `Units.map` of `substAlgHom` is `ζ.subst a`. -/
+theorem coe_map_substAlgHom {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a) (ζ : R⟦X⟧ˣ) :
+    (Units.map (substAlgHom (R := R) ha : R⟦X⟧ →* MvPowerSeries τ S) ζ : MvPowerSeries τ S) =
+      subst a (ζ : R⟦X⟧) := by
+  rw [Units.coe_map, MonoidHom.coe_ofClass, coe_substAlgHom]
+
 end PowerSeries
 
 open PowerSeries
@@ -173,6 +180,18 @@ lemma subst_toPowerSeries_inv_left (F : SubstGroup R) :
 lemma subst_toPowerSeries_inv_right (F : SubstGroup R) :
     F.toPowerSeries.subst F⁻¹.toPowerSeries = X :=
   subst_substInvOfIsUnit_right _ F.constantCoeff_toPowerSeries _
+
+/-- Substituting `F⁻¹` and then `F` into a power series gives it back: `f(F⁻¹(F(X))) = f(X)`. -/
+@[simp]
+lemma subst_subst_inv (F : SubstGroup R) (f : R⟦X⟧) :
+    subst F.toPowerSeries (f.subst F⁻¹.toPowerSeries) = f := by
+  rw [subst_comp_subst_apply F⁻¹.hasSubst F.hasSubst, subst_toPowerSeries_inv_left, X_subst]
+
+/-- Substituting `F` and then `F⁻¹` into a power series gives it back: `f(F(F⁻¹(X))) = f(X)`. -/
+@[simp]
+lemma subst_inv_subst (F : SubstGroup R) (f : R⟦X⟧) :
+    subst F⁻¹.toPowerSeries (f.subst F.toPowerSeries) = f := by
+  rw [subst_comp_subst_apply F.hasSubst F⁻¹.hasSubst, subst_toPowerSeries_inv_right, X_subst]
 
 /-- The power series without constant term and with invertible linear coefficient form a group
 under substitution. -/

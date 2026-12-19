@@ -22,7 +22,7 @@ expansion `LinearMap.BilinForm.apply_sub_smul_sub_smul` of `g` on two vectors sh
 For symmetric `g`, the reflection in the same hyperplane is `LinearMap.BilinForm.reflection` in
 `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection`. The two-vector analogue of
 the projection, along a light-cone pair, is `LinearMap.BilinForm.LightConeBasis.transverseProj` in
-`EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis`.
+`EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`.
 
 ## Main statements
 

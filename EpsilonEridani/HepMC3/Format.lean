@@ -5,12 +5,14 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Algebra.Group.Nat.Even
+
 /-!
 # Exact fixed-precision decimal rendering of `Float`
 
 HepMC3's `WriterAscii` prints every floating point quantity with C's `printf` conversion
-`%.Ne`: a single digit before the point, exactly `N` digits after it, and a signed exponent
-of at least two digits.  Reproducing the *format* is easy; reproducing the *digits* is not,
+`%.Ne`: one leading digit, a decimal point and `N` fractional digits when `N > 0`, and a signed
+exponent of at least two digits.  Reproducing the *format* is easy; reproducing the *digits* is not,
 because `printf` renders the exact value of the binary double, which is in general a decimal
 of up to 767 significant digits, and then rounds once.
 
@@ -78,7 +80,7 @@ def divRoundHalfEven (num den : Nat) : Nat :=
   let r := num % den
   if 2 * r > den then q + 1
   else if 2 * r < den then q
-  else if q % 2 == 0 then q else q + 1
+  else if Even q then q else q + 1
 
 /-- Walk `E` downward until `10^E ≤ m·2^e`, returning `none` if the fuel runs out first.
 
@@ -132,19 +134,20 @@ def sciDigits (m : Nat) (e : Int) (prec : Nat) : String × Int :=
   if s.length > prec + 1 then (String.ofList (s.toList.take (prec + 1)), E + 1)
   else (s, E)
 
-/-- Render `x` the way C's `printf("%.<prec>e", x)` does: one digit, a point, exactly
-`prec` digits, then `e` and a signed exponent padded to at least two digits.
+/-- Render a finite `x` as in C's `printf("%.*e", prec, x)` with round-to-nearest, ties to even.
+The mantissa has one leading digit and `prec` fractional digits. At precision zero the decimal
+point is omitted, so `9.5` rounds to `1e+01`. The signed exponent has at least two digits.
 
-Non-finite inputs render as `nan`, `inf` and `-inf`, again matching `printf`.  Negative zero
-keeps its sign, as it does there. -/
+Non-finite inputs render as `nan`, `inf` and `-inf`. Negative zero keeps its sign. -/
 def formatScientific (prec : Nat) (x : Float) : String :=
   if x.isNaN then "nan"
   else if !x.isFinite then (if x < 0 then "-" else "") ++ "inf"
   else
     let p := floatParts x
     let sign := if p.neg then "-" else ""
+    let point := if prec == 0 then "" else "."
     if p.m == 0 then
-      sign ++ "0." ++ String.ofList (List.replicate prec '0') ++ "e+00"
+      sign ++ "0" ++ point ++ String.ofList (List.replicate prec '0') ++ "e+00"
     else
       let (ds, E) := sciDigits p.m p.e prec
       let l := ds.toList
@@ -152,7 +155,7 @@ def formatScientific (prec : Nat) (x : Float) : String :=
       let frac := frac ++ String.ofList (List.replicate (prec - frac.length) '0')
       let ea := E.natAbs
       let estr := if ea < 10 then "0" ++ toString ea else toString ea
-      sign ++ String.ofList [l.headD '0'] ++ "." ++ frac
+      sign ++ String.ofList [l.headD '0'] ++ point ++ frac
         ++ "e" ++ (if E < 0 then "-" else "+") ++ estr
 
 end HepMC3

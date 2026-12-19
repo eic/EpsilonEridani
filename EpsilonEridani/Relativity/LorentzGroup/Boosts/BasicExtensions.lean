@@ -27,6 +27,17 @@ form in which a longitudinal boost acts on light-cone components. The proofs use
 
 public section
 
+namespace EpsilonEridani
+
+open LorentzGroup
+
+/-- The square of the Lorentz factor cancels `1 - β²` at subluminal speed. -/
+theorem γ_sq_mul_one_sub_sq {β : ℝ} (hβ : |β| < 1) :
+    γ β ^ 2 * (1 - β ^ 2) = 1 := by
+  rw [γ_sq β hβ, one_div_mul_cancel (γ_det_not_zero β hβ)]
+
+end EpsilonEridani
+
 namespace LorentzGroup
 
 /-- The Lorentz factor of a subluminal speed is strictly positive. -/

@@ -152,6 +152,7 @@ theorem harmonicSum_cons_eq_sum_Icc (a : ℤ) (m : List ℤ) (n : ℕ) :
   simp only [zero_add, Finset.Ico_add_one_right_eq_Icc]
 
 /-- The first harmonic sum `S₁` is Mathlib's `harmonic`. -/
+@[simp]
 theorem harmonicSum_singleton_one_eq_harmonic (n : ℕ) : harmonicSum [1] n = harmonic n := by
   simp [harmonicSum_cons, harmonic]
 

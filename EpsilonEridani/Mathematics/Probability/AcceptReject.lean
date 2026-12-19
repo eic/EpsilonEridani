@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Probability.ConditionalProbability
-public import EpsilonEridani.Mathematics.MeasureTheory.Measure.Prod
+public import TauCeti.MeasureTheory.Measure.Prod
 public import EpsilonEridani.Mathematics.Probability.Distributions.Uniform.Basic
 
 /-!
@@ -38,6 +38,9 @@ what lets the results below carry no sign hypothesis on `f` or `g`.
 * `AcceptReject.fst_restrict_trialLaw_acceptSet`: the accepted part of the trial law,
   projected to the proposal, is `μ.withDensity (min f (c * g) / c)`, with no bound and no sign
   hypothesis.
+* `AcceptReject.fst_restrict_trialLaw_acceptSet_compl`: the rejected part of the trial law,
+  projected to the proposal, is `μ.withDensity (min (g - f / c) g)`, again with no bound and no
+  sign hypothesis.
 * `AcceptReject.trialLaw_acceptSet`: the trial law's measure of the acceptance event is
   `∫⁻ min f (c * g) / c`.
 * `AcceptReject.acceptedLaw_eq_smul_withDensity_min`: the accepted law is `min f (c * g)`
@@ -189,6 +192,14 @@ theorem mem_acceptSet {f g : α → ℝ} {c : ℝ} {p : α × ℝ} :
     p ∈ acceptSet f g c ↔ p.2 ≤ f p.1 / (c * g p.1) :=
   Iff.rfl
 
+omit [MeasurableSpace α] in
+/-- The rejection event of a trial, the complement of the acceptance event: the uniform variate
+lies above the acceptance ratio `f x / (c * g x)`. -/
+theorem compl_acceptSet (f g : α → ℝ) (c : ℝ) :
+    (acceptSet f g c)ᶜ = {p : α × ℝ | f p.1 / (c * g p.1) < p.2} := by
+  ext p
+  simp
+
 @[measurability]
 theorem measurableSet_acceptSet {f g : α → ℝ} (c : ℝ) (hf : Measurable f) (hg : Measurable g) :
     MeasurableSet (acceptSet f g c) :=
@@ -239,6 +250,29 @@ theorem fst_restrict_trialLaw_acceptSet (hc : 0 < c) (hf : Measurable f)
     have hcap : g x * 1 = c * g x / c := by field_simp
     rw [← ENNReal.ofReal_mul hgx.le, mul_min_of_nonneg _ _ hgx.le, hacc, hcap,
       min_div_div_right hc.le]
+
+/-- **The rejected part of a trial.** The trials that are rejected, projected to their proposal,
+form the measure `μ` with density `min (g - f / c) g`, read as `0` where it is negative: the
+proposal density `g` less the accepted density `max (f / c) 0` of
+`fst_restrict_trialLaw_acceptSet`, where that is at most `g`. No bound and no sign hypothesis on
+`f` or `g` is needed. -/
+theorem fst_restrict_trialLaw_acceptSet_compl (hc : 0 < c) (hf : Measurable f)
+    (hg : Measurable g) :
+    ((trialLaw μ g).restrict (acceptSet f g c)ᶜ).fst =
+      μ.withDensity fun x => ENNReal.ofReal (min (g x - f x / c) (g x)) := by
+  rw [trialLaw_def, compl_acceptSet,
+    Measure.fst_restrict_setOf_lt_prod_uniformMeasure_zero_one
+      (a := fun x => f x / (c * g x)) _ (hf.div (hg.const_mul c)),
+    ← withDensity_mul _ (by fun_prop) (by fun_prop)]
+  congr 1
+  funext x
+  -- The proposal density times the probability of rejection is `min (g - f / c) g`.
+  rw [Pi.mul_apply]
+  rcases le_or_gt (g x) 0 with hgx | hgx
+  · rw [ENNReal.ofReal_of_nonpos hgx, zero_mul,
+      ENNReal.ofReal_of_nonpos ((min_le_right _ _).trans hgx)]
+  · have hrej : g x * (1 - f x / (c * g x)) = g x - f x / c := by field_simp
+    rw [← ENNReal.ofReal_mul hgx.le, mul_min_of_nonneg _ _ hgx.le, hrej, mul_one]
 
 /-- The trial law's measure of the acceptance event is `∫⁻ min f (c * g) / c`; it is the
 **acceptance probability** when the proposal law is a probability measure. -/

@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalfExtensions
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Mathlib.LinearAlgebra.CrossProduct
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
@@ -35,7 +35,7 @@ operator depends on `a` only through its direction, up to the factor `|a|²`, an
 direction `r̂` of the tensor operator on the spin-orbital space, which multiplies a
 spin-valued function of the relative position `r` by `S₁₂(r / |r|)`. The spin operators `σ · a`
 are Physlib's `PauliMatrix.vectorMatrix a`, acting on `ℂ² = EuclideanSpace ℂ (Fin 2)` through
-`Matrix.toEuclideanLin` as in `EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalfExtensions`.
+`Matrix.toEuclideanLin` as in `EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions`.
 The name refers to the tensor force: `S₁₂(a)` is a single operator on the spin space, not a
 spherical tensor operator in the sense of the Wigner–Eckart theorem
 (`PhyslibAlpha.Sl2.IsTensorOperator`).

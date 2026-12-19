@@ -25,6 +25,8 @@ subset under exchanging the two factors, which Mathlib states only for rectangle
 
 ## Main statements
 
+* `EpsilonEridani.integral_indicator_comp_mk`, `EpsilonEridani.lintegral_indicator_comp_mk`: the
+  integral of the extension by zero of `g` along a vertical line is the integral over the slice.
 * `EpsilonEridani.setIntegral_prod_eq_integral_setIntegral_mk_preimage`: Fubini over a measurable
   subset of a product, slice by slice.
 * `EpsilonEridani.integrable_setIntegral_mk_preimage`: the outer integrand of that formula is
@@ -40,7 +42,7 @@ noncomputable section
 
 namespace EpsilonEridani
 
-open MeasureTheory Set
+open MeasureTheory Set ENNReal
 
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
   {ν : Measure β} [NormedAddCommGroup E] [NormedSpace ℝ E] {S : Set (α × β)}
@@ -51,6 +53,13 @@ integral of `g` over the slice of `S` at `x`. -/
 theorem integral_indicator_comp_mk (hS : MeasurableSet S) (g : α × β → E) (x : α) :
     ∫ y, S.indicator g (x, y) ∂ν = ∫ y in Prod.mk x ⁻¹' S, g (x, y) ∂ν := by
   rw [← integral_indicator (measurable_prodMk_left hS)]
+  simp_rw [← indicator_comp_right (Prod.mk x) (g := g), Function.comp_def]
+
+/-- The lower integral of the extension by zero of `g` along the vertical line through `x` is the
+lower integral of `g` over the slice of `S` at `x`. -/
+theorem lintegral_indicator_comp_mk (hS : MeasurableSet S) (g : α × β → ℝ≥0∞) (x : α) :
+    ∫⁻ y, S.indicator g (x, y) ∂ν = ∫⁻ y in Prod.mk x ⁻¹' S, g (x, y) ∂ν := by
+  rw [← lintegral_indicator (measurable_prodMk_left hS)]
   simp_rw [← indicator_comp_right (Prod.mk x) (g := g), Function.comp_def]
 
 /-- **Fubini over a measurable subset of a product**: the integral of `g` over `S` is the integral

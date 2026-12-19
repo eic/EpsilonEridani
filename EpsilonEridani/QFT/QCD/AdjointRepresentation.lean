@@ -54,18 +54,18 @@ variable {N : ℕ}
 Gell-Mann basis. It is the matrix of `X ↦ U X U†` on `su(N)`; see
 `sum_adjointMatrix_smul_genM`. -/
 def adjointMatrix (U : unitaryGroup (Fin N) ℂ) : Matrix (SUNIndex N) (SUNIndex N) ℝ :=
-  Matrix.of fun a b => 2 * (trace (genM N a * U.1 * genM N b * star U.1)).re
+  Matrix.of fun a b => 2 * (trace (genM N a * U.val * genM N b * star U.val)).re
 
 lemma adjointMatrix_apply (U : unitaryGroup (Fin N) ℂ) (a b : SUNIndex N) :
-    adjointMatrix U a b = 2 * (trace (genM N a * U.1 * genM N b * star U.1)).re :=
+    adjointMatrix U a b = 2 * (trace (genM N a * U.val * genM N b * star U.val)).re :=
   (rfl)
 
 /-- The entries of the adjoint matrix are `2 Tr(Tᵃ U Tᵇ U†)`; in particular this trace is
 real. -/
 lemma ofReal_adjointMatrix_apply (U : unitaryGroup (Fin N) ℂ) (a b : SUNIndex N) :
-    (adjointMatrix U a b : ℂ) = 2 * trace (genM N a * U.1 * genM N b * star U.1) := by
-  have hconj : (starRingEnd ℂ) (trace (genM N a * U.1 * genM N b * star U.1)) =
-      trace (genM N a * U.1 * genM N b * star U.1) := by
+    (adjointMatrix U a b : ℂ) = 2 * trace (genM N a * U.val * genM N b * star U.val) := by
+  have hconj : (starRingEnd ℂ) (trace (genM N a * U.val * genM N b * star U.val)) =
+      trace (genM N a * U.val * genM N b * star U.val) := by
     rw [← Complex.star_def, ← trace_conjTranspose]
     simp only [conjTranspose_mul, star_eq_conjTranspose, genM_conjTranspose,
       conjTranspose_conjTranspose, Matrix.mul_assoc]
@@ -76,8 +76,8 @@ lemma ofReal_adjointMatrix_apply (U : unitaryGroup (Fin N) ℂ) (a b : SUNIndex 
 /-- **The defining property of the adjoint matrix**: `Σₐ (Ad U)ᵃᵇ Tᵃ = U Tᵇ U†`, so `Ad U` is
 the matrix of conjugation by `U` on `su(N)` in the basis `Tᵃ`. -/
 lemma sum_adjointMatrix_smul_genM (U : unitaryGroup (Fin N) ℂ) (b : SUNIndex N) :
-    ∑ a : SUNIndex N, (adjointMatrix U a b : ℂ) • genM N a = U.1 * genM N b * star U.1 := by
-  set X : Matrix (Fin N) (Fin N) ℂ := U.1 * genM N b * star U.1 with hX
+    ∑ a : SUNIndex N, (adjointMatrix U a b : ℂ) • genM N a = U.val * genM N b * star U.val := by
+  set X : Matrix (Fin N) (Fin N) ℂ := U.val * genM N b * star U.val with hX
   have hentry : ∀ a, (adjointMatrix U a b : ℂ) = 2 * trace (X * genM N a) := by
     intro a
     rw [ofReal_adjointMatrix_apply, trace_mul_comm X]
@@ -91,31 +91,31 @@ lemma sum_adjointMatrix_smul_genM (U : unitaryGroup (Fin N) ℂ) (b : SUNIndex N
 /-- **The adjoint matrix is orthogonal**: `Ad U (Ad U)ᵀ = 1`. -/
 lemma adjointMatrix_mul_transpose (U : unitaryGroup (Fin N) ℂ) :
     adjointMatrix U * (adjointMatrix U)ᵀ = 1 := by
-  have hu : U.1 * star U.1 = 1 := Unitary.mul_star_self_of_mem U.2
-  have hconj : ∀ A : Matrix (Fin N) (Fin N) ℂ, trace (star U.1 * A * U.1) = trace A := fun A => by
-    simpa using trace_unitary_conj A (star U)
-  have htr : ∀ a : SUNIndex N, trace (star U.1 * genM N a * U.1) = 0 := fun a => by
+  have hu : U.val * star U.val = 1 := Unitary.mul_star_self_of_mem U.property
+  have hconj : ∀ A : Matrix (Fin N) (Fin N) ℂ, trace (star U.val * A * U.val) = trace A :=
+    fun A => by simpa using trace_unitary_conj A (star U)
+  have htr : ∀ a : SUNIndex N, trace (star U.val * genM N a * U.val) = 0 := fun a => by
     rw [hconj, trace_genM]
   have hpair : ∀ a b : SUNIndex N,
-      trace (star U.1 * genM N b * U.1 * (star U.1 * genM N a * U.1)) =
+      trace (star U.val * genM N b * U.val * (star U.val * genM N a * U.val)) =
         (1 / 2 : ℂ) * kdA b a := fun a b => by
-    have : star U.1 * genM N b * U.1 * (star U.1 * genM N a * U.1) =
-        star U.1 * (genM N b * genM N a) * U := by
+    have : star U.val * genM N b * U.val * (star U.val * genM N a * U.val) =
+        star U.val * (genM N b * genM N a) * U := by
       simp only [Matrix.mul_assoc]
-      simp only [← Matrix.mul_assoc U.1 (star U.1), hu, Matrix.one_mul]
+      simp only [← Matrix.mul_assoc U.val (star U.val), hu, Matrix.one_mul]
     simp only [this, hconj, trace_genM_mul]
-  have hc : ∀ a c : SUNIndex N, trace (genM N a * U.1 * genM N c * star U.1) =
-      trace (star U.1 * genM N a * U.1 * genM N c) := fun a c => by
+  have hc : ∀ a c : SUNIndex N, trace (genM N a * U.val * genM N c * star U.val) =
+      trace (star U.val * genM N a * U.val * genM N c) := fun a c => by
     rw [trace_mul_comm]
     simp only [Matrix.mul_assoc]
   ext a b
   apply Complex.ofReal_injective
   rw [Matrix.mul_apply, Complex.ofReal_sum]
   simp only [transpose_apply, Complex.ofReal_mul, ofReal_adjointMatrix_apply, hc]
-  have h4 : ∀ c : SUNIndex N, 2 * trace (star U.1 * genM N a * U.1 * genM N c) *
-      (2 * trace (star U.1 * genM N b * U.1 * genM N c)) =
-      4 * (trace (star U.1 * genM N a * U.1 * genM N c) *
-        trace (star U.1 * genM N b * U.1 * genM N c)) := fun c => by ring
+  have h4 : ∀ c : SUNIndex N, 2 * trace (star U.val * genM N a * U.val * genM N c) *
+      (2 * trace (star U.val * genM N b * U.val * genM N c)) =
+      4 * (trace (star U.val * genM N a * U.val * genM N c) *
+        trace (star U.val * genM N b * U.val * genM N c)) := fun c => by ring
   simp only [h4, ← Finset.mul_sum, sum_trace_pair, hpair, htr, Matrix.one_apply]
   by_cases h : a = b
   · subst h
@@ -143,8 +143,8 @@ lemma adjointMatrix_mul (U V : unitaryGroup (Fin N) ℂ) :
   ext a b
   apply Complex.ofReal_injective
   simp only [ofReal_adjointMatrix_apply (U * V), Matrix.mul_apply, Complex.ofReal_sum]
-  have h : genM N a * (U * V).1 * genM N b * star (U * V).1 =
-      genM N a * U.1 * (V.1 * genM N b * star V.1) * star U.1 := by
+  have h : genM N a * (U * V).val * genM N b * star (U * V).val =
+      genM N a * U.val * (V.val * genM N b * star V.val) * star U.val := by
     simp only [Submonoid.coe_mul, star_mul, Matrix.mul_assoc]
   rw [h, ← sum_adjointMatrix_smul_genM]
   simp only [Finset.sum_mul, trace_sum, Finset.mul_sum, Complex.ofReal_mul,

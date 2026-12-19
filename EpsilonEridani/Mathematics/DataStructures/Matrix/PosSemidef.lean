@@ -28,7 +28,8 @@ is how the positivity of a block-diagonal spin-density matrix is read off its bl
 
 A positive-semidefinite matrix `M` over `RCLike 𝕜` carries two entrywise bounds:
 
-* `Matrix.PosSemidef.re_apply_self_nonneg`: `0 ≤ re (M i i)`;
+* `Matrix.PosSemidef.re_apply_self_nonneg` (in `TauCeti.Analysis.Matrix.PosSemidef.Basic`):
+  `0 ≤ re (M i i)`;
 * `Matrix.PosSemidef.two_mul_norm_apply_le`: `2 * ‖M i j‖ ≤ re (M i i) + re (M j j)`.
 
 The second is the arithmetic-mean form of the Cauchy-Schwarz bound `Matrix.PosSemidef.normSq_le`
@@ -51,9 +52,9 @@ principal-submatrix form `Matrix.PosSemidef.of_submatrix_dotProduct_mulVec_nonne
 
 For a Hermitian `M` and a real vector `x`, `xᵀ (Re M) x = Re (xᴴ M x)`. This is how a real
 Gaussian kernel `(a, b) ↦ exp (-c ‖a - b‖²)` on a real inner-product space inherits positivity
-from its complex counterpart through `Matrix.PosSemidef.map_re`; that kernel lemma is recorded in
-`EpsilonEridani/Mathematics/DataStructures/Matrix/GaussianKernel.lean`, where it feeds the
-admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
+from its complex counterpart through `Matrix.PosSemidef.map_rclikeRe`; that kernel lemma is
+recorded in `EpsilonEridani/Mathematics/DataStructures/Matrix/GaussianKernel.lean`, where it feeds
+the admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 `EpsilonEridani/QFT/SmallX/Dipole/Amplitude.lean`.
 
 ## Main results
@@ -61,13 +62,12 @@ admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.PosSemidef.of_submatrix_dotProduct_mulVec_nonneg`: a hermitian matrix whose principal
   submatrices on finite families of indices have nonnegative quadratic forms is positive
   semidefinite.
-- `Matrix.PosSemidef.re_apply_self_nonneg`: nonnegativity of the real part of the diagonal.
 - `Matrix.PosSemidef.two_mul_norm_apply_le`: the entrywise arithmetic-mean bound over `RCLike`.
 - `Matrix.PosSemidef.sq_apply_le`: the entrywise geometric-mean bound over `ℝ`.
 - `Matrix.PosSemidef.two_mul_abs_apply_le`: the real specialisation of the arithmetic-mean bound.
 - `Matrix.re_star_ofReal_dotProduct_mulVec_ofReal`: the real part of the quadratic form of a
   matrix over `𝕜` on a real vector is the quadratic form of its entrywise real part.
-- `Matrix.PosSemidef.map_re`: the entrywise real part of a positive-semidefinite matrix is
+- `Matrix.PosSemidef.map_rclikeRe`: the entrywise real part of a positive-semidefinite matrix is
   positive semidefinite.
 - `Matrix.re_star_dotProduct_map_ofReal_mulVec`: the real part of the quadratic form of a real
   matrix on a vector over `𝕜`, split along the real and imaginary parts of the vector.
@@ -88,10 +88,10 @@ their imaginary parts.
 
 These lemmas are stated for a general index type rather than for `Fin n`, with one exception:
 the `2 × 2` criterion `posSemidef_fin_two_iff` is specific to `Fin 2`. All of them are
-candidates for upstreaming: the `RCLike` lemmas (`re_apply_self_nonneg`, `two_mul_norm_apply_le`,
-the quadratic-form identities, `map_re`, `posSemidef_map_ofReal_iff`,
-`posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`) and the real specialisations
-`sq_apply_le` and `two_mul_abs_apply_le` to `Mathlib/Analysis/Matrix/PosDef.lean`;
+candidates for upstreaming: the `RCLike` lemmas (`two_mul_norm_apply_le`, the quadratic-form
+identities, `map_rclikeRe`, which generalises Tau Ceti's complex `Matrix.PosSemidef.map_re`,
+`posSemidef_map_ofReal_iff`, `posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`) and the real
+specialisations `sq_apply_le` and `two_mul_abs_apply_le` to `Mathlib/Analysis/Matrix/PosDef.lean`;
 `posSemidef_fin_two_iff` to `TauCeti/Analysis/Matrix/PosSemidef/FinTwo.lean`, beside the
 real-off-diagonal `Matrix.posSemidef_fin_two_ofReal_iff` it extends and the
 `IsHermitian.posSemidef_iff_trace_nonneg_and_det_nonneg` criterion its proof uses; and the
@@ -128,11 +128,6 @@ open scoped ComplexOrder
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The diagonal entries of a positive-semidefinite matrix have nonnegative real part. -/
-lemma PosSemidef.re_apply_self_nonneg {M : Matrix n n 𝕜} (hM : M.PosSemidef) (i : n) :
-    0 ≤ re (M i i) :=
-  (RCLike.nonneg_iff.mp hM.diag_nonneg).1
-
 /-- **Entrywise arithmetic-mean bound for a positive-semidefinite matrix.**
 Twice the norm of an entry is bounded by the sum of the (real) diagonal entries of its row and
 column. This is the arithmetic-mean form of the Cauchy-Schwarz bound
@@ -156,7 +151,7 @@ lemma re_star_ofReal_dotProduct_mulVec_ofReal [Fintype n] (M : Matrix n n 𝕜) 
   simp only [mul_re, ofReal_re, ofReal_im, zero_mul, mul_zero, sub_zero]
 
 /-- The entrywise real part of a positive-semidefinite matrix is positive semidefinite. -/
-lemma PosSemidef.map_re {M : Matrix n n 𝕜} (hM : M.PosSemidef) :
+lemma PosSemidef.map_rclikeRe {M : Matrix n n 𝕜} (hM : M.PosSemidef) :
     (M.map re).PosSemidef := by
   -- On a real vector, the quadratic form of `M.map re` is the real part of that of `M`
   -- (`Matrix.re_star_ofReal_dotProduct_mulVec_ofReal`).
@@ -181,7 +176,7 @@ lemma re_star_dotProduct_map_ofReal_mulVec [Fintype n] (M : Matrix n n ℝ) (x :
 `ℝ → 𝕜` is. -/
 lemma posSemidef_map_ofReal_iff {M : Matrix n n ℝ} :
     (M.map ((↑) : ℝ → 𝕜)).PosSemidef ↔ M.PosSemidef := by
-  refine ⟨fun h => by simpa [Matrix.map_map, Function.comp_def] using h.map_re, fun h => ?_⟩
+  refine ⟨fun h => by simpa [Matrix.map_map, Function.comp_def] using h.map_rclikeRe, fun h => ?_⟩
   refine PosSemidef.of_submatrix_dotProduct_mulVec_nonneg (h.1.map _ fun z => by simp)
     fun {ι : Type} _ v x => ?_
   have hM' := h.submatrix v

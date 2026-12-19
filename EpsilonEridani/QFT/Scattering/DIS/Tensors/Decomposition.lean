@@ -172,10 +172,7 @@ theorem IsProperLorentzCovariant.eq_fromF1F2_add_div_smul {W A : Bilin V}
     (hP : SpectatorPlane g K) (hsign : 0 < g hP.e₁ hP.e₁ * g hP.e₂ hP.e₂)
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hA : ParityOddAssumptions g K A)
     (hA0 : A ≠ 0) (hleft : ∀ v : V, W K.q v = 0) (hright : ∀ v : V, W v K.q = 0) :
-    W = fromF1F2 g K (-(W hP.e₁ hP.e₁ / g hP.e₁ hP.e₁))
-        ((W (pTransverse g K) (pTransverse g K)
-          - W hP.e₁ hP.e₁ / g hP.e₁ hP.e₁ * g (pTransverse g K) (pTransverse g K))
-          / g (pTransverse g K) (pTransverse g K) ^ 2)
+    W = fromF1F2 g K (projectedF1 g hP.e₁ W) (projectedF2Coeff g K hP.e₁ W)
       + (W hP.e₁ hP.e₂ / A hP.e₁ hP.e₂) • A := by
   have hA₁₂ := hA.apply_e₁_e₂_ne_zero hSymm hP hA0
   have he₁ := hP.e₁_self_ne_zero
@@ -184,12 +181,12 @@ theorem IsProperLorentzCovariant.eq_fromF1F2_add_div_smul {W A : Bilin V}
     (fromF1F2_add_smul_conserved_left hQ2 hA.conserved_left _ _ _)
     (fromF1F2_add_smul_conserved_right hSymm hQ2 hA.conserved_right _ _ _) ?_ ?_ ?_
   · -- The `(p_T, p_T)` component fixes `F₂` once `F₁` is known.
-    rw [fromF1F2_add_smul_apply_pTransverse hSymm hQ2 hA.isAlt]
-    field_simp [hTT, he₁]
+    rw [fromF1F2_add_smul_apply_pTransverse hSymm hQ2 hA.isAlt, projectedF2Coeff_apply]
+    field_simp [hTT]
     ring
   · -- The `(e₁, e₁)` component sees only the transverse projector.
     rw [fromF1F2_add_smul_apply_self_of_spectator hA.isAlt hP.q_orthogonal_e₁
-      hP.pT_orthogonal_e₁]
+      hP.pT_orthogonal_e₁, projectedF1_apply, div_neg_eq_neg_div]
     field_simp [he₁]
   · -- The `(e₁, e₂)` component sees only the parity-odd structure.
     rw [fromF1F2_add_smul_apply_of_spectator A hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁

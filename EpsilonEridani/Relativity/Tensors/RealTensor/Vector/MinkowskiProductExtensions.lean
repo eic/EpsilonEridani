@@ -8,10 +8,12 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
+public import Mathlib.LinearAlgebra.BilinearForm.Isometry
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
 
 /-!
 # Extensions of the Minkowski product on Lorentz vectors
@@ -26,8 +28,10 @@ declaration order, the file contains:
 * the symmetry of the Minkowski product as a bilinear form
   (`EpsilonEridani.isSymm_toBilinForm_minkowskiProduct`), the witness that supplies the `IsRefl`
   hypothesis of the reflexive-form results about light-cone bases in
-  `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis`, and the symmetry
+  `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`, and the symmetry
   hypothesis of the polarization identity below;
+* the Lorentz action as an isometry of the Minkowski product (`actionIsometry`), through which
+  statements about isometries of abstract bilinear forms apply to a change of Lorentz frame;
 * the product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`
   (`minkowskiProduct_add_sub_eq`), and, for two vectors `u`, `v` on a common shell
   `⟪u, u⟫ₘ = ⟪v, v⟫ₘ = m`, the products in terms of `⟪v - u, v - u⟫ₘ`:
@@ -85,6 +89,9 @@ declaration order, the file contains:
   transverse part. This is the inequality behind lower bounds on momentum transfers at fixed
   light-cone momentum fractions, such as the minimal momentum transfer of off-forward parton
   kinematics;
+* the existence of a non-zero vector Minkowski-orthogonal to each of a finite family of fewer
+  than `d + 1` given vectors (`exists_ne_zero_forall_minkowskiProduct_eq_zero`), the Minkowski
+  instance of the dimension count `LinearMap.exists_ne_zero_forall_apply_eq_zero`;
 * in at least two spatial dimensions, the existence of two vectors on the mass shell with
   prescribed energies above the mass and a prescribed angle between their spatial parts
   (`exists_massShell_pair_angle_eq`);
@@ -121,6 +128,34 @@ of `LightConeBasis.bilinForm_eq_plus_mul_minus_add` and
 theorem _root_.EpsilonEridani.isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
     (minkowskiProduct (d := d)).toBilinForm.IsSymm :=
   ⟨minkowskiProduct_symm⟩
+
+/-- The Lorentz action `p ↦ Λ • p` as an isometry of the Minkowski product, which it preserves
+(`minkowskiProduct_invariant`). Through it, statements about isometries `g →bᵢ h` of abstract
+bilinear forms apply to a change of Lorentz frame. -/
+def actionIsometry {d : ℕ} (Λ : LorentzGroup d) :
+    (minkowskiProduct (d := d)).toBilinForm →bᵢ (minkowskiProduct (d := d)).toBilinForm where
+  toLinearMap := actionCLM Λ
+  map_app' p q := by
+    simpa only [ContinuousLinearMap.toBilinForm_apply, LinearMap.toFun_eq_coe,
+      ContinuousLinearMap.coe_coe, actionCLM_apply] using minkowskiProduct_invariant p q Λ
+
+/-- The Lorentz isometry `actionIsometry Λ` acts as `Λ`. Not a `simp` lemma: rewriting
+`actionIsometry Λ p` to `Λ • p` would stop the `simp` lemmas about isometries from firing. -/
+lemma actionIsometry_apply {d : ℕ} (Λ : LorentzGroup d) (p : Vector d) :
+    actionIsometry Λ p = Λ • p := (rfl)
+
+/-- The identity Lorentz transformation acts as the identity isometry. -/
+@[simp] lemma actionIsometry_one {d : ℕ} :
+    actionIsometry (1 : LorentzGroup d) = .id (minkowskiProduct (d := d)).toBilinForm := by
+  ext p
+  simp [actionIsometry_apply]
+
+/-- The Lorentz isometry of a product is the composite of the Lorentz isometries, so two
+successive changes of Lorentz frame merge into one. -/
+lemma actionIsometry_mul {d : ℕ} (Λ Λ' : LorentzGroup d) :
+    actionIsometry (Λ * Λ') = (actionIsometry Λ).comp (actionIsometry Λ') := by
+  ext p
+  simp [actionIsometry_apply, mul_smul]
 
 /-! ### Two vectors of equal Minkowski square
 
@@ -355,6 +390,32 @@ namespace EpsilonEridani
 
 open Real InnerProductGeometry Lorentz.Vector
 open scoped InnerProductSpace Lorentz.Vector
+
+/-- Contracting a Minkowski product against the inverse metric evaluates the first
+slot of a bilinear map at the paired vector. -/
+theorem sum_minkowskiMatrix_smul_minkowskiProduct_smul {d : ℕ} {V E : Type*}
+    [AddCommMonoid V] [Module ℝ V] [AddCommMonoid E] [Module ℝ E]
+    (B : Lorentz.Vector d →ₗ[ℝ] V →ₗ[ℝ] E) (v : Lorentz.Vector d) (w : V) :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • (minkowskiProduct v (basis μ) •
+      B (basis μ) w) = B v w := by
+  simpa only [minkowskiProduct_basis_right, smul_smul, ← mul_assoc,
+    minkowskiMatrix.η_apply_mul_η_apply_diag, one_mul, map_sum, map_smul,
+    LinearMap.flip_apply, basis_repr_apply] using congrArg (B.flip w) (basis.sum_repr v)
+
+/-- A finite family of fewer than `d + 1` vectors in `d + 1`-dimensional Minkowski space has a
+common non-zero Minkowski-orthogonal vector: the Minkowski products with the given vectors are
+fewer linear functionals than the dimension of the space
+(`LinearMap.exists_ne_zero_forall_apply_eq_zero`). With two spatial dimensions
+this supplies the *spectator* of every elastic transition
+(`ElasticKinematics.exists_spectator`). -/
+theorem exists_ne_zero_forall_minkowskiProduct_eq_zero {d : ℕ} {ι : Type*} [Fintype ι]
+    (hn : Fintype.card ι < d + 1) (a : ι → Lorentz.Vector d) :
+    ∃ e : Lorentz.Vector d, e ≠ 0 ∧ ∀ i, ⟪a i, e⟫ₘ = 0 := by
+  obtain ⟨e, he, hfe⟩ := LinearMap.exists_ne_zero_forall_apply_eq_zero
+    (fun i => (minkowskiProduct (a i)).toLinearMap) (by
+      rw [Lorentz.Vector.finrank_eq]
+      omega)
+  exact ⟨e, he, fun i => hfe i⟩
 
 /-- In at least two spatial dimensions, for energies `E`, `E'` above `|m|` and an angle
 `θ ∈ [0, π]`, there are two vectors on the mass shell `⟪p, p⟫ₘ = m²` with time components `E` and

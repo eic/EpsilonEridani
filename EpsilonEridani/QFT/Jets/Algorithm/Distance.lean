@@ -33,6 +33,8 @@ of the resulting jets rests on.
   while `durhamDist` takes the smaller square, which differ when an energy is negative. It is a
   pair distance only: the exclusive Durham algorithm clusters against a cut on `y_ab` and has no
   beam distance.
+* `ClusteringMeasure.absSub d` is a toy measure on `ℝ`, with pair distance `|a - b|` and the
+  constant beam distance `d`.
 
 The energy power is written `(E(a)²)^p` with the real power `Real.rpow`, which equals
 `E(a)^(2p)` for a momentum of nonnegative energy (`Frame.genKtBeamDist_of_energy_nonneg`) and is
@@ -110,6 +112,23 @@ structure ClusteringMeasure (V : Type*) where
   pairDist_comm : ∀ a b, pairDist a b = pairDist b a
   /-- The pair distance is nonnegative. -/
   pairDist_nonneg : ∀ a b, 0 ≤ pairDist a b
+
+/-- The clustering measure on momenta in `ℝ` with pair distance `|a - b|` and the constant beam
+distance `d`. -/
+def ClusteringMeasure.absSub (d : ℝ) : ClusteringMeasure ℝ where
+  pairDist a b := |a - b|
+  beamDist _ := d
+  pairDist_comm := abs_sub_comm
+  pairDist_nonneg _ _ := abs_nonneg _
+
+@[simp]
+theorem ClusteringMeasure.absSub_pairDist (d a b : ℝ) :
+    (ClusteringMeasure.absSub d).pairDist a b = |a - b| :=
+  (rfl)
+
+@[simp]
+theorem ClusteringMeasure.absSub_beamDist (d a : ℝ) : (ClusteringMeasure.absSub d).beamDist a = d :=
+  (rfl)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 

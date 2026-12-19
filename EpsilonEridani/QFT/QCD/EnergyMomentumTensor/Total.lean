@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.GluonPart
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.QuarkPart
 public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The total symmetric energy-momentum tensor
@@ -17,7 +18,9 @@ The symmetric, gauge-invariant (Belinfante) energy-momentum tensor of QCD is the
 `EpsilonEridani.QFT.QCD.EnergyMomentumTensor.quarkPart` and the gluon part
 `EpsilonEridani.QFT.QCD.EnergyMomentumTensor.gluonPart`. This file collects the properties of
 the sum that follow pointwise from those of the parts: symmetry, gauge invariance, tensor
-transformation, and the classical value of the trace.
+transformation, and the classical value of the trace. It also proves that the sum is conserved
+on the equations of motion, by adding the divergences of the two parts: each part exchanges
+momentum with the other through the colour force density, and the exchange cancels.
 
 The conventions are those of the two parts. The quark field `ψ`, its covariant derivatives
 `Dψ`, the Dirac conjugation matrix `β` and the gamma matrices `γ` with a lower index are as in
@@ -42,6 +45,11 @@ strengths is as in `EpsilonEridani.QFT.QCD.EnergyMomentumTensor.GluonPart`.
   `Σ_q m_q ψ‾_q ψ_q` for a mass matrix diagonal in flavour: classically only the quark masses
   break tracelessness. `trace_total_γDown_of_diracEq` is this statement for the
   Dirac-representation gamma matrices acting on the spin index.
+* `quarkForceDensity_sum_smul`: the force density of the curvature `Σ_a F^a T_a` on the quark field
+  is the colour force density `F^a_{να} J^{a α}` on the quark colour current.
+* `tensorDivergence_tensorPartialDeriv_total_eq_zero`: `∂^μ T_{μν} = 0` on solutions of the
+  Dirac and Yang–Mills equations, for covariant derivatives obeying the Bianchi and Ricci
+  identities.
 
 ## References
 
@@ -147,6 +155,91 @@ theorem trace_total_γDown_of_diracEq {g : Matrix (Fin 4) (Fin 4) ℝ} (hg : g.I
       (spaceTime.diracBilinear ψ M ψ).re := by
   rw [spaceTime.diracBilinear_def]
   exact trace_total_of_diracEq (Fintype.card_fin 4) hg spaceTime.isHermitian_γ0_mul_γDown h F
+
+/-! ### Conservation -/
+
+/-- For the curvature `F_{ρν} = Σ_a F^a_{ρν} T_a` of a colour connection with generators `T_a`
+and an antisymmetric colour multiplet `F^a`, the force density `Re (ψ‾ γ^ρ i F_{ρν} ψ)` on the
+quark field is the colour force density `F^a_{να} J^{a α}` of the multiplet on the quark colour
+current `quarkColorCurrent`. -/
+theorem quarkForceDensity_sum_smul (g : Matrix n n ℝ) (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
+    (T : ι → Matrix m m ℂ) (ψ : m → ℂ) {F : ι → Matrix n n ℝ} (hF : ∀ a, (F a)ᵀ = -F a) :
+    quarkForceDensity g β γ ψ (fun ρ ν => ∑ a, (F a ρ ν : ℂ) • T a) =
+      gluonForceDensity g F (quarkColorCurrent β γ T ψ) := by
+  funext ν
+  simp only [quarkForceDensity_apply,
+    re_star_dotProduct_mulVec_sum_smul_eq_neg_sum_mul_quarkColorCurrent, ← Finset.sum_neg_distrib,
+    ← mul_neg]
+  simp only [gluonForceDensity_def, Finset.sum_apply, Electromagnetism.forceDensity_def, mulVec,
+    dotProduct, Finset.mul_sum]
+  calc _ = ∑ ρ, ∑ a, ∑ μ, g⁻¹ ρ μ * (F a ρ ν * -quarkColorCurrent β γ T ψ a μ) :=
+        Finset.sum_congr rfl fun ρ _ => Finset.sum_comm
+    _ = _ := Finset.sum_comm.trans (Finset.sum_congr rfl fun a _ =>
+        Finset.sum_congr rfl fun ρ _ => Finset.sum_congr rfl fun μ _ => by
+          rw [apply_eq_neg_of_transpose_eq_neg (hF a) ρ ν]
+          ring)
+
+/-- **Conservation of the energy-momentum tensor of QCD**, `∂^μ T_{μν} = 0`. Let `ψ` be a quark
+field with a field `Dψ` of covariant derivatives and `F` a colour multiplet of antisymmetric field
+strengths on spacetime `n → ℝ`, with partial derivatives at `x` as in
+`tensorDivergence_tensorPartialDeriv_quarkPart` and `tensorDivergence_tensorPartialDeriv_gluonPart`.
+Let the curvature acting on the quark field be `F_{ρμ} = Σ_a F^a_{ρμ} T_a` for anti-Hermitian
+colour generators `T_a` commuting with `β` and the gamma matrices, through the Ricci identity
+`[D_ρ, D_μ] ψ = F_{ρμ} ψ`, and let the covariant derivatives `DF` of the multiplet obey the
+Bianchi identity. On solutions of the Dirac equation (and its covariant derivative) and of the
+Yang–Mills equation `D^ρ F^a_{ρν} = J^a_ν` with the quark colour current `quarkColorCurrent`,
+the total tensor `T = T_q + T_g` is conserved: the momentum the quark part gains from the field,
+`∂^μ T_q{}_{μν} = F^a_{να} J^{a α}`, is the momentum the gluon part loses. -/
+theorem tensorDivergence_tensorPartialDeriv_total_eq_zero [DecidableEq m] (hg : g.IsSymm)
+    (hdet : IsUnit g.det) (hβ : β.IsHermitian) (hββ : β * β = 1)
+    (hβγ : ∀ μ, (β * γ μ).IsHermitian)
+    (hcliff : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = (2 * g μ ν : ℂ) • 1) {M : Matrix m m ℂ}
+    (hM : (β * M).IsHermitian) (hMγ : ∀ μ, Commute M (γ μ)) {T : ι → Matrix m m ℂ}
+    (hT : ∀ a, (T a)ᴴ = -T a) (hTβ : ∀ a, Commute (T a) β)
+    (hTγ : ∀ a μ, Commute (T a) (γ μ))
+    {ψ : (n → ℝ) → m → ℂ} {Dψ : (n → ℝ) → n → m → ℂ} {x : n → ℝ} {dψ : n → m → ℂ}
+    {dDψ : n → n → m → ℂ}
+    (hψ : ∀ ρ i, HasLineDerivAt ℝ (fun y => ψ y i) (dψ ρ i) x (Pi.single ρ 1))
+    (hDψ : ∀ ρ ν i, HasLineDerivAt ℝ (fun y => Dψ y ν i) (dDψ ρ ν i) x (Pi.single ρ 1))
+    {A : n → Matrix m m ℂ} (hA : ∀ ρ μ, (A ρ)ᴴ * (β * γ μ) = -(β * γ μ * A ρ))
+    (hDψx : ∀ ρ, Dψ x ρ = dψ ρ + A ρ *ᵥ ψ x) {DDψ : n → n → m → ℂ}
+    (hDD : ∀ ρ ν, DDψ ρ ν = dDψ ρ ν + A ρ *ᵥ Dψ x ν)
+    (hdirac : diracOpApply g γ (Dψ x) = M *ᵥ ψ x)
+    (hdirac' : ∀ ρ, diracOpApply g γ (DDψ ρ) = M *ᵥ Dψ x ρ)
+    {F : (n → ℝ) → ι → Matrix n n ℝ} (hF : ∀ y a, (F y a)ᵀ = -F y a)
+    {dF : n → ι → Matrix n n ℝ}
+    (hdF : ∀ ρ a i j, HasLineDerivAt ℝ (fun y => F y a i j) (dF ρ a i j) x (Pi.single ρ 1))
+    {ω : n → Matrix ι ι ℝ} (hω : ∀ ρ, (ω ρ)ᵀ = -ω ρ) {DF : n → ι → Matrix n n ℝ}
+    (hD : ∀ ρ, DF ρ = dF ρ + gaugeRotate (ω ρ) (F x))
+    (hbianchi : ∀ a ρ μ ν, DF ρ a μ ν + DF μ a ν ρ + DF ν a ρ μ = 0)
+    (hcurv : ∀ ρ μ, DDψ ρ μ - DDψ μ ρ = (∑ a, (F x a ρ μ : ℂ) • T a) *ᵥ ψ x)
+    (hYM : ∀ a, tensorDivergence g (fun ρ => DF ρ a) = quarkColorCurrent β γ T (ψ x) a) :
+    tensorDivergence g (tensorPartialDeriv (fun y => total g β γ (ψ y) (Dψ y) (F y)) x) = 0 := by
+  -- the curvature in the quark representation inherits the properties of the generators
+  have hX : ∀ ρ μ, ∑ a, (F x a μ ρ : ℂ) • T a = -∑ a, (F x a ρ μ : ℂ) • T a := fun ρ μ => by
+    simp only [← Finset.sum_neg_distrib, ← neg_smul, ← ofReal_neg]
+    exact Finset.sum_congr rfl fun a _ => by rw [apply_eq_neg_of_transpose_eq_neg (hF x a) ρ μ]
+  have hXH : ∀ ρ μ, (∑ a, (F x a ρ μ : ℂ) • T a)ᴴ = -∑ a, (F x a ρ μ : ℂ) • T a := fun ρ μ => by
+    simp only [conjTranspose_sum, conjTranspose_smul, hT, Complex.star_def, conj_ofReal, smul_neg,
+      Finset.sum_neg_distrib]
+  have hXβ : ∀ ρ μ, Commute (∑ a, (F x a ρ μ : ℂ) • T a) β := fun ρ μ =>
+    Commute.sum_left _ _ _ fun a _ => (hTβ a).smul_left _
+  have hXγ : ∀ ρ μ α, Commute (∑ a, (F x a ρ μ : ℂ) • T a) (γ α) := fun ρ μ α =>
+    Commute.sum_left _ _ _ fun a _ => (hTγ a α).smul_left _
+  -- the partial derivatives of the total are those of the parts
+  have hsum : tensorPartialDeriv (fun y => total g β γ (ψ y) (Dψ y) (F y)) x =
+      tensorPartialDeriv (fun y => quarkPart β γ (ψ y) (Dψ y)) x +
+        tensorPartialDeriv (fun y => gluonPart g (F y)) x := by
+    funext ρ
+    have hq := hasLineDerivAt_quarkPart_apply (β := β) (γ := γ) (hψ ρ) (hDψ ρ)
+    have hgl := hasLineDerivAt_gluonPart_apply g (hdF ρ)
+    rw [Pi.add_apply, tensorPartialDeriv_eq_of_hasLineDerivAt hq,
+      tensorPartialDeriv_eq_of_hasLineDerivAt hgl]
+    exact tensorPartialDeriv_eq_of_hasLineDerivAt fun μ ν => (hq μ ν).add (hgl μ ν)
+  rw [hsum, map_add, tensorDivergence_tensorPartialDeriv_quarkPart hg hdet hβ hββ hβγ hcliff hM hMγ
+    hX hXH hXβ hXγ hψ hDψ hA hDψx hDD hdirac hdirac' hcurv,
+    tensorDivergence_tensorPartialDeriv_gluonPart hg hF hdF hω hD hbianchi hYM,
+    quarkForceDensity_sum_smul g β γ T (ψ x) (hF x), add_neg_cancel]
 
 end EnergyMomentumTensor
 end QCD

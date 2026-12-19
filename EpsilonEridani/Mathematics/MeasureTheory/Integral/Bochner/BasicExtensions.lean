@@ -6,9 +6,10 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import EpsilonEridani.Mathematics.Algebra.Order.Group.PosPart
 
 /-!
-# Moments of the norm under a dilation
+# Moments of the norm under a dilation, integrals of constant shifts, and of negative parts
 
 The image of a measure `μ` on a normed space under the dilation `x ↦ c • x` has its moments of the
 norm scaled by the corresponding power of `‖c‖`:
@@ -16,6 +17,17 @@ norm scaled by the corresponding power of `‖c‖`:
 (`MeasureTheory.integral_norm_pow_map_smul`). No integrability is needed: both sides vanish
 together when `‖x‖ ^ n` is not integrable. For `n = 2` this says that dilating a distribution by
 `c` scales its root-mean-square norm by `‖c‖`.
+
+Under a finite measure, integration commutes with a constant shift:
+`∫ (c - f) dμ = μ.real univ • c - ∫ f dμ` and `∫ (f - c) dμ = ∫ f dμ - μ.real univ • c` for
+integrable `f` (`MeasureTheory.integral_const_sub`, `MeasureTheory.integral_sub_const`). Under a
+probability measure these read `∫ (c - f) dμ = c - ∫ f dμ` and `∫ (f - c) dμ = ∫ f dμ - c`
+(`MeasureTheory.integral_const_sub_of_isProbabilityMeasure`,
+`MeasureTheory.integral_sub_const_of_isProbabilityMeasure`).
+
+The integral of the negative part of a real function is at most the integral of its absolute
+value (`MeasureTheory.integral_negPart_le_integral_abs`), the companion of Mathlib's
+`MeasureTheory.abs_integral_le_integral_abs`.
 -/
 
 public section
@@ -33,5 +45,45 @@ theorem integral_norm_pow_map_smul (μ : Measure E) (c : 𝕜) (n : ℕ) :
   rw [integral_map (by fun_prop) (by fun_prop)]
   simp_rw [norm_smul, mul_pow]
   exact integral_const_mul _ _
+
+section ConstShift
+
+variable {α F : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [CompleteSpace F] {f : α → F}
+
+/-- Under a finite measure, the integral of `c - f` is `μ.real univ • c - ∫ f dμ`. -/
+theorem integral_const_sub [IsFiniteMeasure μ] (c : F) (hf : Integrable f μ) :
+    ∫ x, c - f x ∂μ = μ.real Set.univ • c - ∫ x, f x ∂μ := by
+  rw [integral_sub (integrable_const c) hf, integral_const]
+
+/-- Under a finite measure, the integral of `f - c` is `∫ f dμ - μ.real univ • c`. -/
+theorem integral_sub_const [IsFiniteMeasure μ] (c : F) (hf : Integrable f μ) :
+    ∫ x, f x - c ∂μ = ∫ x, f x ∂μ - μ.real Set.univ • c := by
+  rw [integral_sub hf (integrable_const c), integral_const]
+
+/-- Under a probability measure, the integral of `c - f` is `c - ∫ f dμ`. -/
+theorem integral_const_sub_of_isProbabilityMeasure [IsProbabilityMeasure μ] (c : F)
+    (hf : Integrable f μ) : ∫ x, c - f x ∂μ = c - ∫ x, f x ∂μ := by
+  rw [integral_const_sub c hf, probReal_univ, one_smul]
+
+/-- Under a probability measure, the integral of `f - c` is `∫ f dμ - c`. -/
+theorem integral_sub_const_of_isProbabilityMeasure [IsProbabilityMeasure μ] (c : F)
+    (hf : Integrable f μ) : ∫ x, f x - c ∂μ = ∫ x, f x ∂μ - c := by
+  rw [integral_sub_const c hf, probReal_univ, one_smul]
+
+end ConstShift
+
+section NegPart
+
+variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+
+/-- The integral of the negative part of a real function is at most the integral of its absolute
+value, provided the absolute value is integrable. -/
+theorem integral_negPart_le_integral_abs {f : α → ℝ} (hf : Integrable (fun x => |f x|) μ) :
+    ∫ x, (f x)⁻ ∂μ ≤ ∫ x, |f x| ∂μ :=
+  integral_mono_of_nonneg (.of_forall fun x => negPart_nonneg (f x)) hf
+    (.of_forall fun x => negPart_le_abs (f x))
+
+end NegPart
 
 end MeasureTheory

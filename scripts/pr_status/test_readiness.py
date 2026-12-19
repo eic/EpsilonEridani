@@ -16,12 +16,15 @@ PR = {"number": 1, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main
 STATUSES = {"build": "success", "scope": "success", "bump-guard": "success"}
 MERGE_BASE = "mergebase"
 PATHS = ["EpsilonEridani/X.lean"]
+# An approving run the engine's accepted-reviewer policy counts toward auto-merge.
+JUDGE = {"provider": "claude", "model": "claude-opus-5-5", "effort": "high"}
 
 
 def board(states=None, head=HEAD, mode="commit", updated="2026-09-16T01:00:00Z", extra=None):
     if states is None:
         states = {r: "green" for r in readiness.engine().DEFAULT_RUBRICS}
-    meta = {"head_sha": head, "mode": mode, "states": states, "merge_base_sha": MERGE_BASE}
+    meta = {"head_sha": head, "mode": mode, "states": states, "merge_base_sha": MERGE_BASE,
+            "judges": {r: JUDGE for r in states}}
     meta.update(extra or {})
     return {"body": "<!--epsiloneridani-scoreboard--><!--epsiloneridani-meta:v1 " + json.dumps(meta) + "-->",
             "updated_at": updated}
@@ -65,6 +68,11 @@ class GateContract(unittest.TestCase):
                    paths=paths)
         self.check("ready-to-merge", paths=paths)
 
+    def test_approval_from_unaccepted_reviewer_is_not_ready(self):
+        rubrics = readiness.engine().DEFAULT_RUBRICS
+        low = dict(JUDGE, effort="low")
+        self.check("awaiting-review", comments=[board(extra={"judges": {r: low for r in rubrics}})])
+
     def test_review_of_another_merge_base_is_not_ready(self):
         self.check("awaiting-review", merge_base="retargeted")
         self.check("awaiting-review", merge_base="")
@@ -97,10 +105,10 @@ class GateContract(unittest.TestCase):
         self.check("awaiting-author", comments=[board(), board(states=states, updated="z")])
 
     def test_legacy_runs_cannot_substitute_for_complete_table(self):
-        old = board(states={}, extra={"runs": [{"verdict": "approve"}]})
+        old = board(states={}, extra={"runs": [{"verdict": "approve"}], "judges": {}})
         self.check("awaiting-review", comments=[old])
         old["body"] += "\n" + "\n".join(
-            f"| ✅ | [{r}](url) | approved | judge | summary |"
+            f"| ✅ | [{r}](url) | approved | `claude/claude-opus-5-5` | summary |"
             for r in readiness.engine().DEFAULT_RUBRICS)
         self.check("ready-to-merge", comments=[old])
 

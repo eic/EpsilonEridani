@@ -35,9 +35,15 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
   `k' + ℓ` after final-state emission, and its invariants.
 * `RadiativeEvent.addSMul`: the event `e + t δ`, for events `e` and `δ` and a real `t`, so that
   `t ↦ e.addSMul δ t` is a line of radiative events through `e`.
+* `RadiativeEvent.map`: the event whose momenta are the images of those of `e` under an additive
+  map, such as a change of frame.
 
 ## Main statements
 
+* `RadiativeEvent.trueInvariants_map`: the true invariants are unchanged when the momenta are
+  carried along an isometry of the bilinear form, in particular under a Lorentz transformation
+  (`Lorentz.Vector.actionIsometry`). The corresponding statements for the reconstructed
+  invariants of the covariant methods are in `Kinematics.AccessMethods`.
 * `RadiativeEvent.electronMethod_eq_trueInvariants_of_photon_eq_zero` and its analogues: without
   a photon, every method returns the true invariants.
 * `RadiativeEvent.shiftXQ2_hadronicMethod_eq_zero`: the hadronic method recovers `x` and `Q²`
@@ -213,6 +219,14 @@ theorem trueInvariants_Q2_eq_neg_apply_pX_sub_p (g : Bilin V) (l : EmissionLine)
     (e.trueInvariants g l).Q2 = -g (e.pX - e.p) (e.pX - e.p) := by
   rw [trueInvariants_Q2, DisKinematics.Q2_def, hardKinematics_q, trueMomentumTransfer_def]
 
+/-- For a symmetric `g`, the hadronic invariant mass is `W² = p_X² = p² + 2 p·q - Q²`, for the
+true momentum transfer `q = p_X - p` and the true virtuality `Q²`, whichever line radiates. -/
+theorem apply_pX_self (g : Bilin V) (hg : g.IsSymm) (l : EmissionLine) :
+    g e.pX e.pX = g e.p e.p + 2 * g e.p (e.pX - e.p) - (e.trueInvariants g l).Q2 := by
+  have h := (e.hardKinematics l).W2_eq_with_Q2 g hg
+  rwa [DisKinematics.W2, ← trueInvariants_Q2, hardKinematics_p, hardKinematics_q,
+    trueMomentumTransfer_def, add_sub_cancel] at h
+
 /-- The true Bjorken variable is `Q² / (2 p·q)`, for the true momentum transfer `q = p_X - p`. -/
 theorem trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p (g : Bilin V) (l : EmissionLine) :
     (e.trueInvariants g l).x = (e.trueInvariants g l).Q2 / (2 * g e.p (e.pX - e.p)) := by
@@ -232,6 +246,100 @@ theorem trueInvariants_y_eq_ofTransfer_y (g : Bilin V) (l : EmissionLine) :
     (e.trueInvariants g l).y =
       (ReconstructedInvariants.ofTransfer g (e.leptonIn l) e.p (e.pX - e.p)).y := by
   rw [ReconstructedInvariants.ofTransfer_y, trueInvariants_y_eq_div_leptonIn]
+
+/-! ### Change of frame -/
+
+section Map
+
+variable {W : Type} [AddCommGroup W] {F : Type*} [FunLike F V W] [AddMonoidHomClass F V W]
+
+omit [Module ℝ V] in
+/-- The radiative event whose momenta are the images of those of `e` under an additive map `f`,
+such as a change of frame; momentum conservation is carried along. Its body is not exposed
+outside this module; the projections `map_k`, `map_p`, `map_kPrime`, `map_photon` and `map_pX`
+characterize it. -/
+@[no_expose] def map (f : F) : RadiativeEvent W where
+  k := f e.k
+  p := f e.p
+  kPrime := f e.kPrime
+  photon := f e.photon
+  pX := f e.pX
+  conservation := by simp only [← map_add, e.conservation]
+
+omit [Module ℝ V] in
+/-- The incoming lepton of the image of an event. -/
+@[simp] theorem map_k (f : F) : (e.map f).k = f e.k := (rfl)
+
+omit [Module ℝ V] in
+/-- The target of the image of an event. -/
+@[simp] theorem map_p (f : F) : (e.map f).p = f e.p := (rfl)
+
+omit [Module ℝ V] in
+/-- The scattered lepton of the image of an event. -/
+@[simp] theorem map_kPrime (f : F) : (e.map f).kPrime = f e.kPrime := (rfl)
+
+omit [Module ℝ V] in
+/-- The photon of the image of an event. -/
+@[simp] theorem map_photon (f : F) : (e.map f).photon = f e.photon := (rfl)
+
+omit [Module ℝ V] in
+/-- The hadronic final state of the image of an event. -/
+@[simp] theorem map_pX (f : F) : (e.map f).pX = f e.pX := (rfl)
+
+omit [Module ℝ V] in
+/-- Carrying an event along the identity leaves it unchanged. -/
+@[simp] theorem map_id : e.map (AddMonoidHom.id V) = e := by
+  ext <;> simp
+
+omit [Module ℝ V] in
+/-- Carrying an event along `f` and then along `f'` is carrying it along their composite, so
+two successive changes of frame merge into one. It is not `@[simp]`: the composite is a bare
+`→+`, so merging first would stop the frame-independence `_map` lemmas for isometries, such as
+`trueInvariants_map`, from firing on each layer. -/
+theorem map_map {U : Type} [AddCommGroup U] {G : Type*} [FunLike G W U]
+    [AddMonoidHomClass G W U] (f : F) (f' : G) :
+    (e.map f).map f' = e.map ((f' : W →+ U).comp (f : V →+ W)) := by
+  ext <;> simp
+
+/-- Carrying an event along the identity isometry of a bilinear form leaves it unchanged. -/
+@[simp] theorem map_isometryId (g : Bilin V) : e.map (LinearMap.BilinForm.Isometry.id g) = e := by
+  ext <;> simp
+
+/-- Carrying an event along an isometry `f` and then along an isometry `f'` is carrying it along
+the composite isometry `f'.comp f`, so two successive changes of Lorentz frame merge into one
+(`Lorentz.Vector.actionIsometry_mul`). It is not `@[simp]`, like `map_map`, so that the
+frame-independence `_map` lemmas fire on each layer. -/
+theorem map_isometryComp [Module ℝ W] {U : Type} [AddCommGroup U] [Module ℝ U] {g : Bilin V}
+    {h : Bilin W} {k : Bilin U} (f : g →bᵢ h) (f' : h →bᵢ k) :
+    (e.map f).map f' = e.map (f'.comp f) := by
+  ext <;> simp
+
+omit [Module ℝ V] in
+/-- The hard incoming lepton of the image of an event is the image of its hard incoming lepton. -/
+@[simp] theorem leptonIn_map (f : F) (l : EmissionLine) :
+    (e.map f).leptonIn l = f (e.leptonIn l) := by
+  cases l <;> simp
+
+omit [Module ℝ V] in
+/-- The hard outgoing lepton of the image of an event is the image of its hard outgoing lepton. -/
+@[simp] theorem leptonOut_map (f : F) (l : EmissionLine) :
+    (e.map f).leptonOut l = f (e.leptonOut l) := by
+  cases l <;> simp
+
+/-- **Frame independence of the true invariants.** The true invariants of a radiative event are
+unchanged when all its momenta are carried along an isometry `f : g →bᵢ h` of the bilinear
+forms, whichever line radiates. For the Minkowski product this is their invariance under the
+Lorentz group, whose action is such an isometry by the invariance of the Minkowski product. -/
+@[simp] theorem trueInvariants_map [Module ℝ W] {g : Bilin V} {h : Bilin W} (f : g →bᵢ h)
+    (l : EmissionLine) : (e.map f).trueInvariants h l = e.trueInvariants g l := by
+  ext
+  · simp only [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p,
+      trueInvariants_Q2_eq_neg_apply_pX_sub_p, map_p, map_pX, ← map_sub, f.map_app]
+  · simp only [trueInvariants_Q2_eq_neg_apply_pX_sub_p, map_p, map_pX, ← map_sub, f.map_app]
+  · simp only [trueInvariants_y_eq_div_leptonIn, leptonIn_map, map_p, map_pX, ← map_sub,
+      f.map_app]
+
+end Map
 
 /-! ### The hadronic method -/
 

@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Probability.Moments.Variance
 public import EpsilonEridani.Nuclear.Medium.Geometry.PathLength.Basic
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Probability.Distributions.Uniform.Affine
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The path-length distribution of a medium
@@ -52,6 +53,8 @@ of a nuclear modification a probe of the path-length dependence of the underlyin
   (`memLp_id_pathLengthDistribution`, `integrable_pow_pathLengthDistribution`).
 * `pathLengthDistribution_dirac`: for a deterministic direction `v`, the path-length distribution
   is the law of `geometricPathLength S x v` for `x ∼ μ`.
+* `pathLengthDistribution_eq_of_ae_map_eq`: if that law is the same for almost every direction of
+  a probability measure `ν`, it is the path-length distribution.
 * `integral_pathLengthDistribution`, `moment_id_pathLengthDistribution`: the geometry average of
   a function of the path length, and in particular each moment, is the integral of that function
   of `geometricPathLength S x v` over production points and directions.
@@ -221,6 +224,25 @@ theorem pathLengthDistribution_dirac [SFinite μ] (hS : MeasurableSet S) (v : E)
     pathLengthDistribution S μ (Measure.dirac v) = μ.map (geometricPathLength S · v) := by
   rw [pathLengthDistribution_def, Measure.prod_dirac,
     Measure.map_map (measurable_geometricPathLength hS) measurable_prodMk_right, Function.comp_def]
+
+/-- If, for almost every direction `v` drawn from a probability measure `ν`, the law of the path
+length `geometricPathLength S x v` under `x ∼ μ` is one and the same measure `ρ`, then the
+path-length distribution is `ρ`: averaging over the direction changes nothing. -/
+theorem pathLengthDistribution_eq_of_ae_map_eq [SFinite μ] [IsProbabilityMeasure ν]
+    (hS : MeasurableSet S) {ρ : Measure ℝ}
+    (h : ∀ᵐ v ∂ν, μ.map (geometricPathLength S · v) = ρ) :
+    pathLengthDistribution S μ ν = ρ := by
+  -- Swapping the factors, the path-length distribution is the `ν`-mixture of the laws
+  -- `μ.map (geometricPathLength S · v)`, which are `ρ` for almost every `v`.
+  -- Both sides unfold to `fun p => geometricPathLength S p.2 p.1`.
+  have hswap : (fun p : E × E => geometricPathLength S p.1 p.2) ∘ Prod.swap =
+      Function.uncurry fun v x => geometricPathLength S x v := rfl
+  rw [pathLengthDistribution_def, ← Measure.prod_swap,
+    Measure.map_map (measurable_geometricPathLength hS) measurable_swap, hswap,
+    Measure.map_uncurry_prod_eq_bind_map ν μ
+      (hswap ▸ (measurable_geometricPathLength hS).comp measurable_swap).aemeasurable,
+    Measure.bind_congr_right h, Measure.bind_const]
+  simp
 
 /-- For a bounded support and almost surely unit directions, the path-length distribution is
 supported in `[0, diam S]`. -/

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # The trace of a unitary matrix
@@ -17,11 +18,18 @@ This is the bound behind the statement that a normalised trace `(1 / n) Re Tr U`
 matrix lies in `[-1, 1]`, which is how the dipole and the higher Wilson-line correlators of a
 configuration are bounded.
 
+The real part of the trace of `U Vᴴ` also measures how far apart two unitary matrices are: a
+unitary matrix has squared Frobenius norm `n` (TauCeti's
+`Matrix.frobenius_norm_sq_of_mem_unitaryGroup`), so their squared Frobenius distance is
+`‖U - V‖² = 2 (n - Re Tr(U Vᴴ))`.
+
 ## Main results
 
 - `Matrix.norm_trace_le_card_of_mem_unitaryGroup`: `‖Tr U‖ ≤ n` for unitary `U`.
 - `Matrix.abs_inv_card_mul_re_trace_le_one_of_mem_unitaryGroup`: `|(1 / n) Re Tr U| ≤ 1` for
   unitary `U`.
+- `Matrix.frobenius_norm_sub_sq_of_mem_unitaryGroup`: `‖U - V‖² = 2 (n - Re Tr(U Vᴴ))` in the
+  Frobenius norm, for unitary `U` and `V`.
 -/
 
 public section
@@ -47,5 +55,17 @@ theorem abs_inv_card_mul_re_trace_le_one_of_mem_unitaryGroup {U : Matrix n n �
   · rw [abs_mul, abs_inv, Nat.abs_cast, inv_mul_le_iff₀ (by exact_mod_cast Fintype.card_pos),
       mul_one]
     exact (RCLike.abs_re_le_norm _).trans (norm_trace_le_card_of_mem_unitaryGroup hU)
+
+open scoped Matrix.Norms.Frobenius in
+/-- The squared Frobenius distance between two unitary `n × n` matrices is
+`‖U - V‖² = 2 (n - Re Tr(U Vᴴ))`. -/
+theorem frobenius_norm_sub_sq_of_mem_unitaryGroup {U V : Matrix n n 𝕜}
+    (hU : U ∈ unitaryGroup n 𝕜) (hV : V ∈ unitaryGroup n 𝕜) :
+    ‖U - V‖ ^ 2 = 2 * (Fintype.card n - RCLike.re (U * Vᴴ).trace) := by
+  have hinner : RCLike.re (inner 𝕜 U V) = RCLike.re (U * Vᴴ).trace := by
+    rw [inner_re_symm, frobenius_inner_eq_trace_conjTranspose_mul, trace_mul_comm]
+  rw [@norm_sub_sq 𝕜, frobenius_norm_sq_of_mem_unitaryGroup U hU,
+    frobenius_norm_sq_of_mem_unitaryGroup V hV, hinner]
+  ring
 
 end Matrix

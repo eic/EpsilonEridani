@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
-public import EpsilonEridani.Particles.Parton.GPD.Kinematics
+public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 
@@ -35,7 +35,8 @@ which is the definition of `Kinematics.tMom`. That this is `Δ²` is a theorem a
 `Kinematics.tMom_ofMomenta_eq_minkowskiProduct_sub_self`: for on-shell hadron momenta with positive
 plus components, the kinematics `Kinematics.ofMomenta p p' k` read off from the momenta has
 `tMom M = ⟪p' - p, p' - p⟫ₘ`. Such momenta form off-forward kinematics in the sense of
-`EpsilonEridani.Particles.Parton.GPD.Kinematics`, `GPD.OffForwardKinematics.ofLightFrontMomenta`,
+`EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic`,
+`GPD.OffForwardKinematics.ofLightFrontMomenta`,
 with the light-like direction `ofLightFront 0 1 0` that defines the light-front plus component.
 For any `OffForwardKinematics` whose light-like direction is a non-zero multiple of that one,
 `⟪n, q⟫ₘ = c q⁺`, the skewness,

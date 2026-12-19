@@ -113,20 +113,17 @@ theorem hardSphere_thickness (R : ℝ) (hR : 0 < R) (b : Space 2) :
   simp only [thickness_def, hardSphere_density_apply]
   rcases le_or_gt ‖b‖ R with hb | hb
   · -- The line through `b` meets the ball `‖x‖ ≤ R` in the chord `|z| ≤ √(R² - ‖b‖²)`, on
-    -- which the profile takes its interior value, the value at the centre.
+    -- which the profile takes its constant interior value `3A / (4π R³)`.
     have hchord : (fun z : ℝ => hardSphereDensity nuc.massNumber R ‖(Space.slice 2).symm (z, b)‖) =
         (Icc (-√(R ^ 2 - ‖b‖ ^ 2)) √(R ^ 2 - ‖b‖ ^ 2)).indicator
-          fun _ => hardSphereDensity nuc.massNumber R 0 := by
-      ext z
-      by_cases hz : ‖(Space.slice 2).symm (z, b)‖ ≤ R
-      · rw [indicator_of_mem ((Space.norm_slice_symm_le_iff 2 hb z).1 hz),
-          hardSphereDensity_of_le hz, hardSphereDensity_of_le hR.le]
-      · rw [indicator_of_notMem (mt (Space.norm_slice_symm_le_iff 2 hb z).2 hz),
-          hardSphereDensity_of_gt (not_le.1 hz)]
+          fun _ => 3 * nuc.massNumber / (4 * π * R ^ 3) := by
+      have h := Space.indicator_closedBall_slice_symm 2 hb
+        fun _ => 3 * nuc.massNumber / (4 * π * R ^ 3)
+      rwa [← hardSphereDensity_norm_eq_indicator] at h
     have hs : -√(R ^ 2 - ‖b‖ ^ 2) ≤ √(R ^ 2 - ‖b‖ ^ 2) := by
       linarith [sqrt_nonneg (R ^ 2 - ‖b‖ ^ 2)]
     rw [hchord, integral_indicator_const _ measurableSet_Icc, volume_real_Icc_of_le hs,
-      smul_eq_mul, hardSphereDensity_of_le hR.le]
+      smul_eq_mul]
     field_simp
     ring
   · -- The line misses the ball, so the profile vanishes along all of it.

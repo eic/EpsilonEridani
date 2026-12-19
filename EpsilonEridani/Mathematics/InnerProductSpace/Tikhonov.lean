@@ -32,7 +32,14 @@ This file constructs `R_μ⁻¹` and proves the facts that make it a regularisat
 
 The bias operator `R_μ⁻¹ R - 1`, the error made on exact data, has norm at most one, and on
 `x = R† w` (the source condition of order one half) it is at most `√μ ‖w‖ / 2`. Consistency
-follows from these two bounds, since the range of `R†` is dense in `(ker R)ᗮ`.
+follows from these two bounds, since the range of `R†` is dense in `(ker R)ᗮ`. On
+`x = R† (R w)` (the source condition of order one) the bias is at most `μ ‖w‖`.
+
+For data `y` known only to accuracy `η`, `‖y - R x‖ ≤ η`, the error `‖R_μ⁻¹ y - x‖` is at most
+the propagated data error `η / (2 √μ)` plus the bias. Balancing the two by an a priori choice of
+`μ` gives the convergence rates of Tikhonov regularisation: `O(η^{1/2})` with `μ = c η` under the
+source condition of order one half, and `O(η^{2/3})` with `μ = c η^{2/3}` under the source condition
+of order one, both with explicit constants.
 
 In deep inelastic scattering, `R` is the radiative-correction operator relating a Born cross
 section to an observed one, and `R_μ⁻¹` is the regularised unfolding of a measured cross section.
@@ -55,12 +62,17 @@ section to an observed one, and `R_μ⁻¹` is the regularised unfolding of a me
 * `ContinuousLinearMap.norm_tikhonovInverse_comp_sub_one_le`: `‖R_μ⁻¹ R - 1‖ ≤ 1`.
 * `ContinuousLinearMap.tendsto_tikhonovInverse_apply_apply`: `R_μ⁻¹ (R x)` tends to the projection
   of `x` onto `(ker R)ᗮ` as `μ → 0⁺`.
+* `ContinuousLinearMap.norm_tikhonovInverse_apply_sub_le`: the error on data `y` is at most
+  `‖y - R x‖ / (2 √μ)` plus the bias on exact data.
+* `ContinuousLinearMap.norm_tikhonovInverse_apply_sub_adjoint_le_sqrt_mul` and
+  `ContinuousLinearMap.norm_tikhonovInverse_apply_sub_adjoint_apply_le_rpow_mul`: the convergence
+  rates `O(η^{1/2})` and `O(η^{2/3})` under the source conditions `x = R† w` and `x = R† (R w)`.
 
 ## References
 
 * A. N. Tikhonov and V. Y. Arsenin, *Solutions of Ill-Posed Problems*, Wiley (1977).
 * H. W. Engl, M. Hanke and A. Neubauer, *Regularization of Inverse Problems*, Kluwer (1996),
-  Chapter 5.
+  Chapter 5, which also contains the convergence rates under source conditions.
 -/
 
 public section
@@ -247,6 +259,15 @@ theorem norm_tikhonovInverse_apply_apply_adjoint_sub_le (hμ : 0 < μ) (w : F) :
   -- the identity `μ / √μ = √μ`
   rw [show μ * (‖w‖ / (2 * √μ)) = μ / √μ * ‖w‖ / 2 by ring, Real.div_sqrt]
 
+/-- On `x = R† (R w)`, the range of `R† R` (the source condition of order one), the bias of the
+regularised inverse is `O(μ)`: `‖R_μ⁻¹ (R (R† (R w))) - R† (R w)‖ ≤ μ ‖w‖`. -/
+theorem norm_tikhonovInverse_apply_apply_adjoint_apply_sub_le (hμ : 0 < μ) (w : E) :
+    ‖R.tikhonovInverse μ (R ((R†) (R w))) - (R†) (R w)‖ ≤ μ * ‖w‖ := by
+  have h := (isPositive_adjoint_comp_self R).norm_ringInverse_add_smul_one_apply_apply_le hμ w
+  rw [comp_apply] at h
+  rw [R.tikhonovInverse_apply_apply_sub hμ, norm_smul, norm_neg, norm_of_nonneg hμ.le]
+  exact mul_le_mul_of_nonneg_left h hμ.le
+
 /-- **Consistency of Tikhonov regularisation.** For exact data `y = R x`, the regularised
 solution `R_μ⁻¹ y` converges as `μ → 0⁺` to the orthogonal projection of `x` onto `(ker R)ᗮ`,
 which is the minimum-norm solution of `R x' = y`. -/
@@ -291,5 +312,58 @@ theorem tendsto_tikhonovInverse_apply_apply_of_injective (hR : Function.Injectiv
     rw [LinearMap.ker_eq_bot.2 hR, Submodule.bot_orthogonal_eq_top]
   convert R.tendsto_tikhonovInverse_apply_apply x
   exact (Submodule.starProjection_eq_self_iff.2 (hker ▸ Submodule.mem_top)).symm
+
+/-! ### Noisy data and convergence rates -/
+
+/-- The error of the regularised inverse on data `y` splits into the propagated data error and the
+bias on exact data: `‖R_μ⁻¹ y - x‖ ≤ ‖y - R x‖ / (2 √μ) + ‖R_μ⁻¹ (R x) - x‖`. -/
+theorem norm_tikhonovInverse_apply_sub_le (hμ : 0 < μ) (y : F) (x : E) :
+    ‖R.tikhonovInverse μ y - x‖ ≤ ‖y - R x‖ / (2 * √μ) + ‖R.tikhonovInverse μ (R x) - x‖ :=
+  calc ‖R.tikhonovInverse μ y - x‖
+      = ‖R.tikhonovInverse μ (y - R x) + (R.tikhonovInverse μ (R x) - x)‖ := by
+        rw [map_sub, sub_add_sub_cancel]
+    _ ≤ _ := by
+      grw [norm_add_le, R.norm_tikhonovInverse_apply_le hμ]
+
+/-- **Convergence rate of Tikhonov regularisation under the source condition of order one half.**
+If the exact solution is `x = R† w` and the data `y` are known to accuracy `η > 0`, that is
+`‖y - R x‖ ≤ η`, then the a priori parameter choice `μ = c η` with `c > 0` gives the error bound
+`‖R_μ⁻¹ y - x‖ ≤ √η (c^{-1/2} + c^{1/2} ‖w‖) / 2`, of order `η^{1/2}`. -/
+theorem norm_tikhonovInverse_apply_sub_adjoint_le_sqrt_mul {c η : ℝ} (hc : 0 < c) (hη : 0 < η)
+    {y w : F} (hy : ‖y - R ((R†) w)‖ ≤ η) :
+    ‖R.tikhonovInverse (c * η) y - (R†) w‖ ≤ √η * (((√c)⁻¹ + √c * ‖w‖) / 2) := by
+  have hcη : 0 < c * η := mul_pos hc hη
+  grw [R.norm_tikhonovInverse_apply_sub_le hcη, hy,
+    R.norm_tikhonovInverse_apply_apply_adjoint_sub_le hcη]
+  -- write `c = a²` and `η = b²`, so that `√(c η) = a b`
+  obtain ⟨a, ha, rfl⟩ : ∃ a, 0 < a ∧ c = a ^ 2 :=
+    ⟨√c, Real.sqrt_pos.2 hc, (Real.sq_sqrt hc.le).symm⟩
+  obtain ⟨b, hb, rfl⟩ : ∃ b, 0 < b ∧ η = b ^ 2 :=
+    ⟨√η, Real.sqrt_pos.2 hη, (Real.sq_sqrt hη.le).symm⟩
+  rw [← mul_pow, Real.sqrt_sq (mul_pos ha hb).le, Real.sqrt_sq ha.le, Real.sqrt_sq hb.le]
+  refine le_of_eq ?_
+  field_simp
+
+/-- **Convergence rate of Tikhonov regularisation under the source condition of order one.**
+If the exact solution is `x = R† (R w)` and the data `y` are known to accuracy `η > 0`, that is
+`‖y - R x‖ ≤ η`, then the a priori parameter choice `μ = c η^{2/3}` with `c > 0` gives the error
+bound `‖R_μ⁻¹ y - x‖ ≤ η^{2/3} ((2 √c)⁻¹ + c ‖w‖)`, of order `η^{2/3}`. -/
+theorem norm_tikhonovInverse_apply_sub_adjoint_apply_le_rpow_mul {c η : ℝ} (hc : 0 < c)
+    (hη : 0 < η) {y : F} {w : E} (hy : ‖y - R ((R†) (R w))‖ ≤ η) :
+    ‖R.tikhonovInverse (c * η ^ (2 / 3 : ℝ)) y - (R†) (R w)‖ ≤
+      η ^ (2 / 3 : ℝ) * ((2 * √c)⁻¹ + c * ‖w‖) := by
+  have hμ : 0 < c * η ^ (2 / 3 : ℝ) := mul_pos hc (Real.rpow_pos_of_pos hη _)
+  grw [R.norm_tikhonovInverse_apply_sub_le hμ, hy,
+    R.norm_tikhonovInverse_apply_apply_adjoint_apply_sub_le hμ]
+  -- write `η = t³`, so that `η^{2/3} = t²` and `√(c η^{2/3}) = √c t`
+  obtain ⟨t, ht, rfl⟩ : ∃ t, 0 < t ∧ η = t ^ 3 :=
+    ⟨η ^ (3⁻¹ : ℝ), Real.rpow_pos_of_pos hη _, (Real.rpow_inv_natCast_pow hη.le three_ne_zero).symm⟩
+  have ht23 : (t ^ 3) ^ (2 / 3 : ℝ) = t ^ 2 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul ht.le]
+    norm_num
+  have hsc : 0 < √c := Real.sqrt_pos.2 hc
+  rw [ht23, Real.sqrt_mul hc.le, Real.sqrt_sq ht.le]
+  refine le_of_eq ?_
+  field_simp
 
 end ContinuousLinearMap

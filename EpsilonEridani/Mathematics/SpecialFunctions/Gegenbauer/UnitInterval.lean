@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gegenbauer.HilbertBasis
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 public import EpsilonEridani.Mathematics.Probability.Distributions.BetaExtensions
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
@@ -52,6 +52,8 @@ Gegenbauer coefficients of a function of the fraction are a complete invariant o
 
 * `EpsilonEridani.integral_gegenbauerThreeHalvesUnitIntervalMeasure`: integrals against the
   measure are weighted interval integrals over `[0, 1]`.
+* `EpsilonEridani.setIntegral_Icc_six_mul_mul_one_sub_smul`: a set integral over `[0, 1]` against
+  `6 u (1 - u)` is six times the integral against the measure.
 * `EpsilonEridani.smul_gegenbauerThreeHalvesUnitIntervalMeasure_eq_betaMeasure`: six times the
   measure is Mathlib's beta distribution `ProbabilityTheory.betaMeasure 2 2`.
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalMeasure_univ`: the total mass is `1 / 6`.
@@ -135,6 +137,16 @@ theorem integral_gegenbauerThreeHalvesUnitIntervalMeasure {E : Type*} [NormedAdd
     ∫ u, f u ∂gegenbauerThreeHalvesUnitIntervalMeasure = ∫ u in 0..1, (u * (1 - u)) • f u := by
   rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
     intervalIntegral.integral_of_le zero_le_one]
+
+/-- A set integral over `[0, 1]` against the weight `6 u (1 - u)` is six times the integral
+against `gegenbauerThreeHalvesUnitIntervalMeasure`. -/
+theorem setIntegral_Icc_six_mul_mul_one_sub_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (f : ℝ → E) :
+    ∫ u in Set.Icc (0 : ℝ) 1, (6 * u * (1 - u)) • f u =
+      (6 : ℝ) • ∫ u, f u ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    ← integral_Icc_eq_integral_Ioc, ← integral_smul]
+  simp_rw [smul_smul, mul_assoc]
 
 /-- Six times `gegenbauerThreeHalvesUnitIntervalMeasure`, the measure `6 u (1 - u) du`, is the
 beta distribution with shape parameters `2` and `2`. -/

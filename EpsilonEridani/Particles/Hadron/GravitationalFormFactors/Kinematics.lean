@@ -11,6 +11,8 @@ public import EpsilonEridani.Relativity.LorentzGroup.Boosts.GeneralizedExtension
 public import Physlib.Relativity.LorentzGroup.Restricted.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+import Physlib.Relativity.Causality.TimeLike
 
 /-!
 # Target data and elastic kinematics for gravitational form factors
@@ -40,7 +42,13 @@ the form factors are written.
   (`ElasticKinematics.tMom_nonpos`) is proved from the mass shell and positive
   energy, by the reverse Cauchy–Schwarz inequality `M² ≤ p · p'`, and `t = 0` exactly in the forward
   direction `p = p'` (`ElasticKinematics.tMom_eq_zero_iff`). Every `Q² ≥ 0` is attained once there
-  is a spatial dimension (`ElasticKinematics.range_Q2`).
+  is a spatial dimension (`ElasticKinematics.Q2_surjective`). A non-zero vector orthogonal to `P` is
+  space-like
+  (`ElasticKinematics.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero`), and
+  with two spatial dimensions every transition has a *spectator*, a space-like vector orthogonal
+  to both `P` and `Δ` (`ElasticKinematics.exists_spectator`); a forward transition has one with a
+  single spatial dimension (`ElasticKinematics.exists_spectator_of_p_eq_pPrime`). Evaluating a
+  tensor built from `P`, `Δ` and the metric on a spectator isolates its metric part.
 * `ElasticKinematics.IsBreitFrame` is the frame in which `P` has no spatial part. In it
   `Δ⁰ = 0`, `p = (E, -Δ/2)`, `p' = (E, Δ/2)` with `E = √(M² + Q²/4)`, and `Q² = |Δ|²` is the
   square of the three-momentum transfer
@@ -242,8 +250,8 @@ instance : Nonempty (ElasticKinematics T d) :=
 /-- With at least one spatial dimension every `Q² ≥ 0` is the momentum transfer of an elastic
 transition of `T`: the transition with energies `√(M² + Q² / 4)` and opposite three-momenta of
 length `√Q² / 2`. -/
-theorem range_Q2 (hd : 1 ≤ d) : range (Q2 : ElasticKinematics T d → ℝ≥0) = univ := by
-  refine eq_univ_of_forall fun q => ?_
+theorem Q2_surjective (hd : 1 ≤ d) : Function.Surjective (Q2 : ElasticKinematics T d → ℝ≥0) := by
+  intro q
   set E := √(T.mass ^ 2 + q / 4)
   set s : EuclideanSpace ℝ (Fin d) := (√(q : ℝ) / 2) • EuclideanSpace.single ⟨0, hd⟩ 1
   have hs : ⟪s, s⟫_ℝ = q / 4 := by
@@ -270,6 +278,37 @@ theorem range_Q2 (hd : 1 ≤ d) : range (Q2 : ElasticKinematics T d → ℝ≥0)
     rw [coe_Q2, tMom_def, delta_def, minkowskiProduct_sub_self]
     simp only [hmink, inner_neg_left, inner_neg_right, neg_neg, hs]
     ring
+
+/-! ### Spectators -/
+
+/-- A non-zero vector Minkowski-orthogonal to the average momentum is space-like, since the
+average momentum is time-like. -/
+lemma minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero {e : Vector d}
+    (he : e ≠ 0) (hPe : ⟪K.avgMomentum, e⟫ₘ = 0) : ⟪e, e⟫ₘ < 0 :=
+  minkowskiProduct_self_neg_of_timeLike_orthogonal
+    ((timeLike_iff_norm_sq_pos _).mpr K.minkowskiProduct_avgMomentum_self_pos) he hPe
+
+/-- With at least two spatial dimensions every elastic transition has a spectator: a space-like
+vector Minkowski-orthogonal to the average momentum `P` and to the transfer `Δ`. -/
+theorem exists_spectator (hd : 2 ≤ d) :
+    ∃ e : Vector d, ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪K.delta, e⟫ₘ = 0 ∧ ⟪e, e⟫ₘ < 0 := by
+  obtain ⟨e, he, h⟩ :=
+    exists_ne_zero_forall_minkowskiProduct_eq_zero (by rw [Fintype.card_fin]; omega)
+      ![K.avgMomentum, K.delta]
+  have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simpa using h 0
+  exact ⟨e, hP, by simpa using h 1,
+    K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩
+
+/-- A forward transition `p = p'` has a spectator as soon as there is one spatial dimension: the
+transfer vanishes, so a space-like vector orthogonal to `P = p` suffices. -/
+theorem exists_spectator_of_p_eq_pPrime (hd : 1 ≤ d) (h : K.p = K.pPrime) :
+    ∃ e : Vector d, ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪K.delta, e⟫ₘ = 0 ∧ ⟪e, e⟫ₘ < 0 := by
+  obtain ⟨e, he, h'⟩ :=
+    exists_ne_zero_forall_minkowskiProduct_eq_zero (by rw [Fintype.card_fin]; omega)
+      ![K.avgMomentum]
+  have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simpa using h' 0
+  exact ⟨e, hP, by simp [K.delta_eq_zero_iff.mpr h],
+    K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩
 
 /-! ### Lorentz invariance of the momentum transfer -/
 
@@ -413,7 +452,7 @@ lemma eqOn_ofLiteratureT_toNNReal (f : ℝ → ℝ) :
 /-- Two functions of `t` give the same function of `Q²` exactly when they agree on `t ≤ 0`. -/
 lemma ofLiteratureT_eq_ofLiteratureT_iff {f g : ℝ → ℝ} :
     ofLiteratureT f = ofLiteratureT g ↔ EqOn f g (Iic 0) := by
-  refine ⟨fun h t ht => ?_, fun h => funext fun q => h (neg_nonpos.mpr q.2)⟩
+  refine ⟨fun h t ht => ?_, fun h => funext fun q => h (neg_nonpos.mpr q.val_nonneg)⟩
   have h' := congrFun h (-t).toNNReal
   rwa [ofLiteratureT_toNNReal f (neg_nonneg.mpr ht), ofLiteratureT_toNNReal g (neg_nonneg.mpr ht),
     neg_neg] at h'

@@ -282,6 +282,18 @@ lemma ofLightFront_inr_one (a b : ℝ) (kT : E²) : ofLightFront a b kT (Sum.inr
 lemma ofLightFront_inr_two (a b : ℝ) (kT : E²) :
     ofLightFront a b kT (Sum.inr 2) = (a - b) / √2 := (rfl)
 
+/-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `t`. -/
+@[simp high]
+lemma ofLightFront_add_sub_inl (t z : ℝ) (kT : E²) (i : Fin 1) :
+    ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inl i) = t := by
+  rw [ofLightFront_inl, add_div_sqrt_two_add_sub_div_sqrt_two]
+
+/-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `z`. -/
+@[simp high]
+lemma ofLightFront_add_sub_inr_two (t z : ℝ) (kT : E²) :
+    ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inr 2) = z := by
+  rw [ofLightFront_inr_two, add_div_sqrt_two_sub_sub_div_sqrt_two]
+
 /-! ### Light-front components as coordinates -/
 
 @[simp]
@@ -300,6 +312,31 @@ lemma transversePart_ofLightFront (a b : ℝ) (kT : E²) :
     transversePart (ofLightFront a b kT) = kT := by
   ext i
   fin_cases i <;> simp
+
+/-- The Minkowski product split into time, longitudinal and transverse contributions. -/
+lemma minkowskiProduct_eq_timeComponent_inr_two_transversePart (p q : Lorentz.Vector 3) :
+    ⟪p, q⟫ₘ = p.timeComponent * q.timeComponent - p (Sum.inr 2) * q (Sum.inr 2) -
+      inner ℝ p.transversePart q.transversePart := by
+  simp only [minkowskiProduct_eq_timeComponent_spatialPart, EuclideanSpace.real_inner_eq_sum,
+    Fin.sum_univ_three, Fin.sum_univ_two, transversePart_apply_zero, transversePart_apply_one]
+  ring
+
+/-- The Minkowski square is the time component squared minus the squared longitudinal and
+transverse momenta. -/
+lemma minkowskiProduct_self_eq_timeComponent_inr_two_transversePart (p : Lorentz.Vector 3) :
+    ⟪p, p⟫ₘ = p.timeComponent ^ 2 - p (Sum.inr 2) ^ 2 - ‖p.transversePart‖ ^ 2 := by
+  rw [minkowskiProduct_eq_timeComponent_inr_two_transversePart, real_inner_self_eq_norm_sq,
+    pow_two p.timeComponent, pow_two (p (Sum.inr 2))]
+
+/-- For a vector with zero transverse part and nonnegative longitudinal component, the
+longitudinal component is determined by the time component and Minkowski square. -/
+lemma inr_two_eq_sqrt_of_transversePart_eq_zero {p : Lorentz.Vector 3}
+    (hT : p.transversePart = 0) (hz : 0 ≤ p (Sum.inr 2)) :
+    p (Sum.inr 2) = √(p.timeComponent ^ 2 - ⟪p, p⟫ₘ) := by
+  have hradicand : p.timeComponent ^ 2 - ⟪p, p⟫ₘ = p (Sum.inr 2) ^ 2 := by
+    rw [minkowskiProduct_self_eq_timeComponent_inr_two_transversePart, hT, norm_zero]
+    ring
+  rw [hradicand, Real.sqrt_sq hz]
 
 end LightFront
 end EpsilonEridani
@@ -491,6 +528,12 @@ lemma ofLightFront_smul (c a b : ℝ) (kT : E²) :
 @[simp]
 lemma ofLightFront_zero : ofLightFront 0 0 (0 : E²) = 0 :=
   map_zero lightFrontEquiv.symm
+
+/-- The four-vector with light-front components `(0, b, 0)` is `b` times the light-like direction
+`ofLightFront 0 1 0`. -/
+lemma ofLightFront_zero_left_zero_right_eq_smul (b : ℝ) :
+    ofLightFront 0 b (0 : E²) = b • ofLightFront 0 1 0 := by
+  simpa using ofLightFront_smul b 0 1 0
 
 /-- The Minkowski product with the four-vector of light-front components `(a, b, kT)`:
 `⟪ofLightFront a b kT, q⟫ₘ = a q⁻ + b q⁺ - kT · q_T`. In particular the light-like vector
