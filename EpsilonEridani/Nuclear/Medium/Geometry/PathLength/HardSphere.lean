@@ -37,6 +37,9 @@ single fixed direction (`pathLengthDistribution_closedBall_eq_pathLengthDistribu
 
 ## Main results
 
+* `map_geometricPathLength_closedBall_eq_of_norm_eq`: for a law of production points invariant
+  under the linear isometries, the law of the path length through a ball about the origin in a
+  direction `v` depends only on `‖v‖`.
 * `pathLengthDistribution_closedBall_eq_pathLengthDistribution_dirac`: for a law of production
   points invariant under the linear isometries of a second-countable real inner product space,
   the path-length distribution through a ball about the origin for any probability law of
@@ -87,7 +90,7 @@ variable [SecondCountableTopology F]
 /-- For production points drawn from a law `μ` invariant under the linear isometries of `F`, the
 law of the path length through a ball about the origin in a direction `v` depends only on `‖v‖`.
 The reflection exchanging `w` and `v` preserves the ball and `μ`. -/
-private theorem map_closedBall_geometricPathLength {μ : Measure F}
+theorem map_geometricPathLength_closedBall_eq_of_norm_eq {μ : Measure F}
     (hμ : ∀ T : F ≃ₗᵢ[ℝ] F, μ.map T = μ) {v w : F} (h : ‖v‖ = ‖w‖) (R : ℝ) :
     μ.map (geometricPathLength (closedBall 0 R) · v) =
       μ.map (geometricPathLength (closedBall 0 R) · w) := by
@@ -119,7 +122,7 @@ theorem pathLengthDistribution_closedBall_eq_pathLengthDistribution_dirac {μ : 
       pathLengthDistribution (closedBall 0 R) μ (Measure.dirac v) := by
   rw [pathLengthDistribution_dirac measurableSet_closedBall]
   exact pathLengthDistribution_eq_of_ae_map_eq measurableSet_closedBall
-    (hν.mono fun w hw => map_closedBall_geometricPathLength hμ hw R)
+    (hν.mono fun w hw => map_geometricPathLength_closedBall_eq_of_norm_eq hμ hw R)
 
 end SecondCountable
 

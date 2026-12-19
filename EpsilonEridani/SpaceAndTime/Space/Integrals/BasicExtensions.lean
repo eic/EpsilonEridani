@@ -31,6 +31,7 @@ open MeasureTheory Metric Real
 namespace Space
 
 /-- The closed ball of radius `R ≥ 0` about any point of `Space` has volume `4/3 π R³`. -/
+@[simp]
 lemma volume_real_closedBall_three (x : Space) {R : ℝ} (hR : 0 ≤ R) :
     volume.real (closedBall x R) = 4 / 3 * π * R ^ 3 := by
   simp [Measure.addHaar_real_closedBall _ _ hR, finrank_eq_dim, volume_metricBall_three_real]
