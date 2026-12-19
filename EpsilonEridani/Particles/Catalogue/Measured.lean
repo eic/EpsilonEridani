@@ -165,10 +165,14 @@ theorem fst_interval : (x.interval k).fst = x.lower k := (rfl)
 @[simp]
 theorem snd_interval : (x.interval k).snd = x.upper k := (rfl)
 
+/-- As a set, the rational interval at multiplier `k` is the closed interval between its lower and
+upper endpoints. -/
 @[simp]
 theorem coe_interval : (x.interval k : Set ℚ) = Set.Icc (x.lower k) (x.upper k) := by
   rw [NonemptyInterval.coe_def, fst_interval, snd_interval]
 
+/-- A rational number lies in the interval at multiplier `k` exactly when it lies between the lower
+and upper endpoints. -/
 @[simp]
 theorem mem_interval {q : ℚ} : q ∈ x.interval k ↔ x.lower k ≤ q ∧ q ≤ x.upper k := by
   rw [NonemptyInterval.mem_def, fst_interval, snd_interval]
@@ -192,6 +196,8 @@ def realInterval : Set ℝ := Set.Icc (x.lower k : ℝ) (x.upper k : ℝ)
 
 theorem realInterval_def : x.realInterval k = Set.Icc (x.lower k : ℝ) (x.upper k : ℝ) := (rfl)
 
+/-- A real number lies in the real interval at multiplier `k` exactly when it lies between the
+lower and upper endpoints, cast to `ℝ`. -/
 @[simp]
 theorem mem_realInterval {t : ℝ} :
     t ∈ x.realInterval k ↔ (x.lower k : ℝ) ≤ t ∧ t ≤ x.upper k := (Iff.rfl)
