@@ -49,7 +49,10 @@ the type and no statement carries a side condition on them.
   interval grows with the multiplier, is the point `{value}` at multiplier zero, and always contains
   the value; `Measured.midpoint_lower_upper_eq_value_iff`: at a positive multiplier the interval is
   centred on the value exactly when the two half-widths agree.
-* `Measured.robust₂_lt_iff`, `Measured.robust₂_le_iff`: robust strict and weak order is a
+* `Measured.robust₂_iff_of_antitone_of_monotone`: a relation antitone in its first argument and
+  monotone in its second holds robustly exactly when it holds at one corner, the upper endpoint
+  of the first quantity and the lower endpoint of the second. In particular
+  (`Measured.robust₂_lt_iff`, `Measured.robust₂_le_iff`) robust strict and weak order is a
   comparison of one upper endpoint with one lower endpoint.
 * `Measured.threeWay_eq_robustlyLess_iff`, `Measured.threeWay_eq_robustlyGreater_iff`,
   `Measured.threeWay_eq_undetermined_iff`: the three outcomes of the comparison are exactly robust
@@ -103,16 +106,19 @@ theorem lower_zero : x.lower 0 = x.value := by simp [lower]
 @[simp]
 theorem upper_zero : x.upper 0 = x.value := by simp [upper]
 
+@[simp, grind! .]
 theorem lower_le_value : x.lower k ≤ x.value := by
   rw [lower_def]
   have : (0 : ℚ) ≤ k * x.errMinus := by positivity
   linarith
 
+@[simp, grind! .]
 theorem value_le_upper : x.value ≤ x.upper k := by
   rw [upper_def]
   have : (0 : ℚ) ≤ k * x.errPlus := by positivity
   linarith
 
+@[simp, grind! .]
 theorem lower_le_upper : x.lower k ≤ x.upper k :=
   (x.lower_le_value k).trans (x.value_le_upper k)
 
@@ -162,13 +168,16 @@ theorem fst_interval : (x.interval k).fst = x.lower k := (rfl)
 theorem snd_interval : (x.interval k).snd = x.upper k := (rfl)
 
 @[simp]
-theorem coe_interval : (x.interval k : Set ℚ) = Set.Icc (x.lower k) (x.upper k) := (rfl)
+theorem coe_interval : (x.interval k : Set ℚ) = Set.Icc (x.lower k) (x.upper k) := by
+  rw [NonemptyInterval.coe_def, fst_interval, snd_interval]
 
-theorem mem_interval {q : ℚ} : q ∈ x.interval k ↔ x.lower k ≤ q ∧ q ≤ x.upper k := (Iff.rfl)
+@[simp]
+theorem mem_interval {q : ℚ} : q ∈ x.interval k ↔ x.lower k ≤ q ∧ q ≤ x.upper k := by
+  rw [NonemptyInterval.mem_def, fst_interval, snd_interval]
 
 /-- The central value lies in the rational interval at every multiplier. -/
 theorem value_mem_interval : x.value ∈ x.interval k :=
-  ⟨x.lower_le_value k, x.value_le_upper k⟩
+  (x.mem_interval k).2 ⟨x.lower_le_value k, x.value_le_upper k⟩
 
 /-- The interval grows with the multiplier. -/
 theorem interval_monotone : Monotone x.interval := fun _ _ h =>
@@ -177,7 +186,8 @@ theorem interval_monotone : Monotone x.interval := fun _ _ h =>
 /-- At multiplier zero the interval is the single point of the central value. -/
 @[simp]
 theorem interval_zero : x.interval 0 = NonemptyInterval.pure x.value :=
-  NonemptyInterval.ext <| Prod.ext x.lower_zero x.upper_zero
+  SetLike.coe_injective <| by
+    rw [coe_interval, NonemptyInterval.coe_pure, lower_zero, upper_zero, Set.Icc_self]
 
 /-- The interval at multiplier `k`, read as a set of real numbers. -/
 def realInterval : Set ℝ := Set.Icc (x.lower k : ℝ) (x.upper k : ℝ)
@@ -198,6 +208,15 @@ theorem preimage_cast_realInterval :
 theorem value_mem_realInterval : (x.value : ℝ) ∈ x.realInterval k :=
   ⟨by exact_mod_cast x.lower_le_value k, by exact_mod_cast x.value_le_upper k⟩
 
+/-- The lower endpoint lies in the real interval at every multiplier. -/
+theorem lower_mem_realInterval : (x.lower k : ℝ) ∈ x.realInterval k :=
+  ⟨le_rfl, by exact_mod_cast x.lower_le_upper k⟩
+
+/-- The upper endpoint lies in the real interval at every multiplier. -/
+theorem upper_mem_realInterval : (x.upper k : ℝ) ∈ x.realInterval k :=
+  ⟨by exact_mod_cast x.lower_le_upper k, le_rfl⟩
+
+@[simp]
 theorem realInterval_nonempty : (x.realInterval k).Nonempty :=
   ⟨_, x.value_mem_realInterval k⟩
 
@@ -221,27 +240,40 @@ def Robust₂ (P : ℝ → ℝ → Prop) : Prop :=
 theorem robust₂_def (P : ℝ → ℝ → Prop) :
     x.Robust₂ y k P ↔ ∀ s ∈ x.realInterval k, ∀ t ∈ y.realInterval k, P s t := (Iff.rfl)
 
+variable {x y k} in
+/-- A robust statement at a multiplier still holds at every smaller multiplier. -/
+theorem Robust₂.of_le {P : ℝ → ℝ → Prop} {k' : ℚ≥0} (hk : k ≤ k') (h : x.Robust₂ y k' P) :
+    x.Robust₂ y k P := fun s hs t ht =>
+  h s (x.realInterval_monotone hk hs) t (y.realInterval_monotone hk ht)
+
+/-- The corner reduction for two quantities: a relation antitone in its first argument and
+monotone in its second holds robustly exactly when it holds at the upper endpoint of `x` and the
+lower endpoint of `y`. -/
+theorem robust₂_iff_of_antitone_of_monotone {P : ℝ → ℝ → Prop} (hP₁ : ∀ t, Antitone (P · t))
+    (hP₂ : ∀ s, Monotone (P s)) : x.Robust₂ y k P ↔ P (x.upper k) (y.lower k) :=
+  ⟨fun h => h _ (x.upper_mem_realInterval k) _ (y.lower_mem_realInterval k),
+    fun h _ hs _ ht => hP₁ _ hs.2 (hP₂ _ ht.1 h)⟩
+
 /-- Robust strict order is a comparison of endpoints: every value allowed for `x` lies below every
 value allowed for `y` exactly when the upper endpoint of `x` lies below the lower endpoint of
 `y`. -/
 @[simp]
-theorem robust₂_lt_iff : x.Robust₂ y k (· < ·) ↔ x.upper k < y.lower k := by
-  refine ⟨fun h => ?_, fun h s hs t ht => ?_⟩
-  · have : (x.upper k : ℝ) < y.lower k := h _ ⟨by exact_mod_cast x.lower_le_upper k, le_rfl⟩
-      _ ⟨le_rfl, by exact_mod_cast y.lower_le_upper k⟩
-    exact_mod_cast this
-  · have : (x.upper k : ℝ) < y.lower k := by exact_mod_cast h
-    exact hs.2.trans_lt (this.trans_le ht.1)
+theorem robust₂_lt_iff : x.Robust₂ y k (· < ·) ↔ x.upper k < y.lower k :=
+  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· < ·)) (fun _ _ _ hs h => hs.trans_lt h)
+    (fun _ _ _ ht h => h.trans_le ht)).trans Rat.cast_lt
 
 /-- Robust weak order is a comparison of endpoints. -/
 @[simp]
-theorem robust₂_le_iff : x.Robust₂ y k (· ≤ ·) ↔ x.upper k ≤ y.lower k := by
-  refine ⟨fun h => ?_, fun h s hs t ht => ?_⟩
-  · have : (x.upper k : ℝ) ≤ y.lower k := h _ ⟨by exact_mod_cast x.lower_le_upper k, le_rfl⟩
-      _ ⟨le_rfl, by exact_mod_cast y.lower_le_upper k⟩
-    exact_mod_cast this
-  · have : (x.upper k : ℝ) ≤ y.lower k := by exact_mod_cast h
-    exact hs.2.trans (this.trans ht.1)
+theorem robust₂_le_iff : x.Robust₂ y k (· ≤ ·) ↔ x.upper k ≤ y.lower k :=
+  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· ≤ ·)) (fun _ _ _ hs h => hs.trans h)
+    (fun _ _ _ ht h => h.trans ht)).trans Rat.cast_le
+
+/-- Robust strict order is asymmetric. -/
+theorem robust₂_lt_asymm (h : x.Robust₂ y k (· < ·)) : ¬ y.Robust₂ x k (· < ·) := by
+  rw [robust₂_lt_iff] at h ⊢
+  have := x.lower_le_upper k
+  have := y.lower_le_upper k
+  linarith
 
 instance : Decidable (x.Robust₂ y k (· < ·)) :=
   decidable_of_iff _ (x.robust₂_lt_iff y k).symm
@@ -308,10 +340,7 @@ theorem threeWay_eq_robustlyGreater_iff :
     x.threeWay y k = .robustlyGreater ↔ y.Robust₂ x k (· < ·) := by
   rw [robust₂_lt_iff, threeWay]
   split_ifs with h₁ h₂
-  · have := x.lower_le_upper k
-    have := y.lower_le_upper k
-    simp only [false_iff, not_lt]
-    linarith
+  · simpa [robust₂_lt_iff] using x.robust₂_lt_asymm y k ((x.robust₂_lt_iff y k).2 h₁)
   · simpa using h₂
   · simpa using h₂
 
@@ -335,11 +364,19 @@ theorem threeWay_swap : y.threeWay x k = (x.threeWay y k).swap := by
   · rw [ThreeWay.swap_undetermined, threeWay_eq_undetermined_iff, Set.inter_comm,
       ← threeWay_eq_undetermined_iff, h]
 
-/-- Robust strict order is asymmetric. -/
-theorem robust₂_lt_asymm (h : x.Robust₂ y k (· < ·)) : ¬ y.Robust₂ x k (· < ·) := by
-  rw [← threeWay_eq_robustlyLess_iff] at h
-  rw [← threeWay_eq_robustlyGreater_iff, h]
-  exact nofun
+variable {x y k} in
+/-- A robustly less outcome at a multiplier persists at every smaller multiplier. -/
+theorem threeWay_eq_robustlyLess_of_le {k' : ℚ≥0} (hk : k ≤ k')
+    (h : x.threeWay y k' = .robustlyLess) : x.threeWay y k = .robustlyLess := by
+  rw [threeWay_eq_robustlyLess_iff] at h ⊢
+  exact h.of_le hk
+
+variable {x y k} in
+/-- A robustly greater outcome at a multiplier persists at every smaller multiplier. -/
+theorem threeWay_eq_robustlyGreater_of_le {k' : ℚ≥0} (hk : k ≤ k')
+    (h : x.threeWay y k' = .robustlyGreater) : x.threeWay y k = .robustlyGreater := by
+  rw [threeWay_eq_robustlyGreater_iff] at h ⊢
+  exact h.of_le hk
 
 /-- The two real intervals are disjoint exactly when one quantity lies robustly below the other.
 Together with `robust₂_lt_asymm`, this says that robust order in either direction and a
@@ -389,6 +426,22 @@ theorem toSet_lower (b : ℚ) (c : Option ℚ) : (lower b c).toSet = Set.Ici (b 
 @[simp]
 theorem toSet_range (lo hi : ℚ) (h : lo ≤ hi) (c : Option ℚ) :
     (range lo hi h c).toSet = Set.Icc (lo : ℝ) (hi : ℝ) := (rfl)
+
+/-- The confidence level a source attaches to a limit, if any. -/
+def confidence : Limit → Option ℚ
+  | upper _ c => c
+  | lower _ c => c
+  | range _ _ _ c => c
+
+@[simp]
+theorem confidence_upper (b : ℚ) (c : Option ℚ) : (upper b c).confidence = c := (rfl)
+
+@[simp]
+theorem confidence_lower (b : ℚ) (c : Option ℚ) : (lower b c).confidence = c := (rfl)
+
+@[simp]
+theorem confidence_range (lo hi : ℚ) (h : lo ≤ hi) (c : Option ℚ) :
+    (range lo hi h c).confidence = c := (rfl)
 
 /-- Every limit allows some value. -/
 theorem toSet_nonempty : ∀ l : Limit, l.toSet.Nonempty
