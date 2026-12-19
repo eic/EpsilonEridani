@@ -28,7 +28,7 @@ read off with the projections of `Tensors.StructureFunctions`, so they are funct
 * `HadronicTensorDensity V ν`: a tensor-valued function on `Ω` whose components are
   `ν`-integrable, the contribution of each target-side configuration.
 * `HadronicTensorDensity.tensorOn w s`: the tensor of the configurations in a set `s`, the
-  integral of `w` over `s`.
+  integral of `w` over `s`; it depends on `s` only up to a null set (`tensorOn_congr_ae`).
 * `hadronicTensorD4 w mY MYmax`: the diffractive hadronic tensor `W_D^{μν}` at fixed `(ξ, t)` with
   dissociation bound `M_Y^max`, the tensor of the configurations with `M_Y ≤ M_Y^max`.
 * `F1D4`, `F2D4`, `FLD4`: the diffractive structure functions `F₁^{D(4)}`, `F₂^{D(4)}` and
@@ -43,7 +43,7 @@ read off with the projections of `Tensors.StructureFunctions`, so they are funct
   to `b` adds the tensor of the mass band `a < M_Y ≤ b`, and so do `F1D4_eq_add`, `F2D4_eq_add`,
   `FLD4_eq_add` for the structure functions. With `a = M`, when almost every configuration has
   `M ≤ M_Y`, this splits them into their target-elastic and dissociative parts
-  (`massBoundedCrossSection_eq_restrict_preimage_singleton`).
+  (`hadronicTensorD4_eq_tensorOn_preimage_singleton`).
 * `isF1F2Decomposition_hadronicTensorD4`: a covariant, conserved, symmetric restricted tensor has
   the transverse decomposition of `Tensors.Basic` with coefficients `F₁^{D(4)}` and
   `projectedF2Coeff`, which is `F₂^{D(4)} / (p·q)` when `p·q ≠ 0`.
@@ -141,6 +141,12 @@ lemma tensorOn_univ_apply (w : HadronicTensorDensity V ν) (v u : V) :
     w.tensorOn univ v u = ∫ ω, w.tensor ω v u ∂ν := by
   rw [tensorOn_apply, setIntegral_univ]
 
+/-- The tensor of a set of configurations depends on the set only up to a `ν`-null set. -/
+lemma tensorOn_congr_ae (w : HadronicTensorDensity V ν) {s t : Set Ω} (h : s =ᵐ[ν] t) :
+    w.tensorOn s = w.tensorOn t := by
+  ext v u
+  rw [tensorOn_apply, tensorOn_apply, setIntegral_congr_set h]
+
 /-- **The tensor is additive over almost disjoint sets of configurations**, when the second set
 is null-measurable. -/
 theorem tensorOn_union (w : HadronicTensorDensity V ν) {s t : Set Ω} (hst : AEDisjoint ν s t)
@@ -158,8 +164,8 @@ the density `w` belongs to: the tensor of the target-side configurations with
 `M_Y ≤ M_Y^max`, the integral of the contributions `w` against
 `massBoundedCrossSection ν mY MYmax` (`hadronicTensorD4_apply_eq_integral`). When
 almost every configuration has `M ≤ M_Y`, the bound `M_Y^max = M` selects exactly the
-configurations with `M_Y = M` (`massBoundedCrossSection_eq_restrict_preimage_singleton`), so the
-tensor at that bound is the tensor of the target-elastic final state. -/
+configurations with `M_Y = M`, so the tensor at that bound is the tensor of the target-elastic
+final state (`hadronicTensorD4_eq_tensorOn_preimage_singleton`). -/
 def hadronicTensorD4 (w : HadronicTensorDensity V ν) (mY : Ω → ℝ) (MYmax : ℝ) : Bilin V :=
   w.tensorOn (mY ⁻¹' Iic MYmax)
 
@@ -178,6 +184,16 @@ lemma hadronicTensorD4_apply_eq_integral (w : HadronicTensorDensity V ν) (mY : 
     hadronicTensorD4 w mY MYmax v u =
       ∫ ω, w.tensor ω v u ∂massBoundedCrossSection ν mY MYmax := by
   rw [hadronicTensorD4_apply, massBoundedCrossSection_def]
+
+/-- **The target-elastic tensor.** When almost every configuration has `M ≤ M_Y`, the tensor
+with dissociation bound `M_Y^max = M` is the tensor of the configurations with `M_Y = M`
+(`massBoundedCrossSection_eq_restrict_preimage_singleton`). -/
+theorem hadronicTensorD4_eq_tensorOn_preimage_singleton (w : HadronicTensorDensity V ν)
+    {mY : Ω → ℝ} {M : ℝ} (h : ∀ᵐ ω ∂ν, M ≤ mY ω) :
+    hadronicTensorD4 w mY M = w.tensorOn (mY ⁻¹' {M}) := by
+  ext v u
+  rw [hadronicTensorD4_apply_eq_integral, massBoundedCrossSection_eq_restrict_preimage_singleton h,
+    tensorOn_apply]
 
 /-- **The restricted tensor is covariant, conserved and symmetric.** If almost every
 target-side configuration accepted by the dissociation bound, that is almost every configuration
@@ -283,37 +299,37 @@ theorem isF1F2Decomposition_hadronicTensorD4
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
     (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) :
     IsF1F2Decomposition g K (hadronicTensorD4 w mY MYmax) (F1D4 g e w mY MYmax)
-      (projectedF2Coeff g K e (hadronicTensorD4 w mY MYmax)) :=
-  (hW.isF1F2Decomposition_iff hSymm hqq hTT hS hqe hTe he).2
-    ⟨(F1D4_def g e w mY MYmax).symm, rfl⟩
+      (projectedF2Coeff g K e (hadronicTensorD4 w mY MYmax)) := by
+  rw [F1D4_def]
+  exact hW.isF1F2Decomposition_projected hSymm hqq hTT hS hqe hTe he
 
 /-- **`F₁^{D(4)}` does not depend on the spectator.** If the restricted tensor is covariant,
-conserved and symmetric, any two admissible spectators `e`, `e'` give the same `F₁^{D(4)}`. -/
+conserved and symmetric, any two admissible spectators `e`, `e'` give the same `F₁^{D(4)}`
+(`Tensors.Hadronic.Assumptions.projectedF1_eq_of_spectator`). -/
 theorem F1D4_eq_of_spectator (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
     (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
     (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) {e' : V}
     (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) (he' : e' ≠ 0) :
     F1D4 g e' w mY MYmax = F1D4 g e w mY MYmax := by
-  rw [F1D4_def g e']
-  exact (isF1F2Decomposition_hadronicTensorD4 hW hSymm hqq hTT hS hqe hTe he).projectedF1_eq
-    hqe' hTe' (hS.definite e' hTe' hqe' he').ne
+  rw [F1D4_def, F1D4_def]
+  exact hW.projectedF1_eq_of_spectator hSymm hqq hTT hS hqe hTe he hqe' hTe' he'
 
 /-- **`F₂^{D(4)}` does not depend on the spectator.** If the restricted tensor is covariant,
-conserved and symmetric, any two admissible spectators `e`, `e'` give the same `F₂^{D(4)}`. -/
+conserved and symmetric, any two admissible spectators `e`, `e'` give the same `F₂^{D(4)}`
+(`Tensors.Hadronic.Assumptions.projectedF2_eq_of_spectator`). -/
 theorem F2D4_eq_of_spectator (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
     (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
     (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) {e' : V}
     (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) (he' : e' ≠ 0) :
     F2D4 g K e' w mY MYmax = F2D4 g K e w mY MYmax := by
-  have hD := isF1F2Decomposition_hadronicTensorD4 hW hSymm hqq hTT hS hqe hTe he
-  rw [F2D4_def, F2D4_def,
-    hD.projectedF2_eq hSymm hqq hTT hqe' hTe' (hS.definite e' hTe' hqe' he').ne,
-    hD.projectedF2_eq hSymm hqq hTT hqe hTe (hS.definite e hTe hqe he).ne]
+  rw [F2D4_def, F2D4_def]
+  exact hW.projectedF2_eq_of_spectator hSymm hqq hTT hS hqe hTe he hqe' hTe' he'
 
 /-- **`F_L^{D(4)}` in terms of `F₁^{D(4)}` and `F₂^{D(4)}`**, exactly in the target mass `M`:
-`F_L^{D(4)} = (1 + 4 M² x² / Q²) F₂^{D(4)} - 2 x F₁^{D(4)}`. -/
+`F_L^{D(4)} = (1 + 4 M² x² / Q²) F₂^{D(4)} - 2 x F₁^{D(4)}`
+(`Tensors.Hadronic.Assumptions.projectedFL_eq_FLExact`). -/
 theorem FLD4_eq_FLExact (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
     (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0) {M : ℝ}
     (hM : g K.p K.p = M ^ 2) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
@@ -321,9 +337,8 @@ theorem FLD4_eq_FLExact (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
     (he : e ≠ 0) :
     FLD4 g K w mY MYmax =
       FLExact M (K.xBj g) (K.Q2 g) (F1D4 g e w mY MYmax) (F2D4 g K e w mY MYmax) := by
-  have hD := isF1F2Decomposition_hadronicTensorD4 hW hSymm hqq hTT hS hqe hTe he
-  rw [FLD4_def, hD.projectedFL_eq_FLExact hSymm hqq hpq hM hTT, F2D4_def,
-    hD.projectedF2_eq hSymm hqq hTT hqe hTe (hS.definite e hTe hqe he).ne]
+  rw [FLD4_def, F1D4_def, F2D4_def]
+  exact hW.projectedFL_eq_FLExact hSymm hqq hpq hM hTT hS hqe hTe he
 
 end Decomposition
 

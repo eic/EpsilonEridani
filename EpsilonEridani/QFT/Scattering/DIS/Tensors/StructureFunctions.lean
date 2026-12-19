@@ -22,6 +22,11 @@ transfer measures longitudinal absorption. Neither vector needs to be normalised
   nonzero spectator, even when `p·q = 0`. It uses the transverse decomposition of `Tensors.Basic`.
 * `IsF1F2Decomposition.projectedFL_eq_FLExact` identifies the longitudinal measurement
   with the exact combination of the two structure functions at the target mass `M`.
+* For a tensor satisfying `Assumptions`, `Assumptions.isF1F2Decomposition_projected` gives its
+  decomposition with the measured coefficients, `Assumptions.projectedF1_eq_of_spectator` and
+  `Assumptions.projectedF2_eq_of_spectator` show that the measurements do not depend on the
+  admissible spectator, and `Assumptions.projectedFL_eq_FLExact` writes the longitudinal
+  measurement in terms of the other two.
 * `IsF1F2Decomposition.forall_apply_self_nonneg_iff_projectedF1_nonneg_and_projectedFL_nonneg`
   characterises positivity of the tensor by the signs of the two measured absorptions.
 
@@ -116,6 +121,52 @@ theorem IsF1F2Decomposition.projectedFL_eq_FLExact (hW : IsF1F2Decomposition g K
   rw [projectedFL_apply]
   field_simp
   linear_combination Longitudinal.two_xBj_mul_apply_pTransverse g K W hSymm hqq hpq hM F1 F2c hW
+
+/-- A parity-even conserved covariant tensor decomposes with the coefficients measured along
+any admissible spectator `e`: `projectedF1 g e W` and `projectedF2Coeff g K e W`. -/
+theorem Assumptions.isF1F2Decomposition_projected (hA : Assumptions g K W)
+    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) :
+    IsF1F2Decomposition g K W (projectedF1 g e W) (projectedF2Coeff g K e W) :=
+  (hA.isF1F2Decomposition_iff hSymm hqq hTT hS hqe hTe he).2 ⟨rfl, rfl⟩
+
+/-- For a parity-even conserved covariant tensor, any two admissible spectators `e`, `e'`
+measure the same transverse structure function. -/
+theorem Assumptions.projectedF1_eq_of_spectator (hA : Assumptions g K W)
+    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) {e' : V}
+    (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) (he' : e' ≠ 0) :
+    projectedF1 g e' W = projectedF1 g e W :=
+  (hA.isF1F2Decomposition_projected hSymm hqq hTT hS hqe hTe he).projectedF1_eq hqe' hTe'
+    (hS.definite e' hTe' hqe' he').ne
+
+/-- For a parity-even conserved covariant tensor, any two admissible spectators `e`, `e'`
+measure the same `F₂`. -/
+theorem Assumptions.projectedF2_eq_of_spectator (hA : Assumptions g K W)
+    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) {e' : V}
+    (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) (he' : e' ≠ 0) :
+    projectedF2 g K e' W = projectedF2 g K e W := by
+  have hD := hA.isF1F2Decomposition_projected hSymm hqq hTT hS hqe hTe he
+  rw [hD.projectedF2_eq hSymm hqq hTT hqe' hTe' (hS.definite e' hTe' hqe' he').ne,
+    hD.projectedF2_eq hSymm hqq hTT hqe hTe (hS.definite e hTe hqe he).ne]
+
+/-- For a parity-even conserved covariant tensor at target mass `M`, the longitudinal
+measurement is `(1 + 4 M² x² / Q²) F₂ - 2 x F₁` of the transverse and `F₂` measurements along
+any admissible spectator `e`. -/
+theorem Assumptions.projectedFL_eq_FLExact (hA : Assumptions g K W)
+    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0)
+    (hM : g K.p K.p = M ^ 2) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
+    (hS : SpectatorAssumptions g K) (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0)
+    (he : e ≠ 0) :
+    projectedFL g K W =
+      FLExact M (K.xBj g) (K.Q2 g) (projectedF1 g e W) (projectedF2 g K e W) := by
+  have hD := hA.isF1F2Decomposition_projected hSymm hqq hTT hS hqe hTe he
+  rw [hD.projectedFL_eq_FLExact hSymm hqq hpq hM hTT,
+    hD.projectedF2_eq hSymm hqq hTT hqe hTe (hS.definite e hTe hqe he).ne]
 
 /-- If `g e e ≤ 0` and `W e e ≥ 0`, the transverse projection along `e` is nonnegative.
 See `IsF1F2Decomposition.projectedF1_eq` for its identification with `F₁`. -/

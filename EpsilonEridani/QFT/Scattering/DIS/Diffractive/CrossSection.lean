@@ -29,7 +29,7 @@ accordingly stated under the hypothesis `0 < ξ`.
 * `dSigmaD4 Kf M g K e w mY MYmax`: the four-fold cross section `d⁴σ/dβ dQ² dξ dt` with
   dissociation bound `M_Y^max`, at the kinematics `K`, with flux factor `Kf` and target mass `M`.
   When every target-side system has `M ≤ M_Y`, the target-elastic cross section is the instance
-  `M_Y^max = M`.
+  `M_Y^max = M` (`hadronicTensorD4_eq_tensorOn_preimage_singleton`).
 * `reducedCrossSectionD4 y F₂ F_L`: the diffractive reduced cross section
   `σ_r^{D(4)} = F₂^{D(4)} - (y² / Y₊) F_L^{D(4)}`, with `Y₊ = 1 + (1 - y)²`.
 
@@ -84,8 +84,8 @@ open _root_.EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open Inclusive (Yplus Yplus_pos Yplus_ne_zero dSigmaDxDQ2 reducedCrossSection)
 open Tensors.Hadronic (Assumptions SpectatorAssumptions pTransverse projectedF1 projectedF2)
 open Tensors.Longitudinal (FL)
-open _root_.EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics (xi beta xi_def
-  beta_def xBj_eq_xi_mul_beta)
+open _root_.EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics (xi beta
+  xBj_eq_xi_mul_beta apply_deltaLost_q_ne_zero_of_xi_ne_zero pq_ne_zero_of_xi_ne_zero)
 
 /-! ## The reduced cross section -/
 
@@ -119,7 +119,8 @@ target-side tensor density at the `(p, q, ξ, t)` of `K`; the definition does no
 and for any other density the value is not that cross section. The structure functions are those of
 the diffractive hadronic tensor `hadronicTensorD4 w mY MYmax` of the target-side configurations
 with `M_Y ≤ M_Y^max` (`F1D4`, `F2D4`, taken along the spectator `e`); when almost every
-configuration has `M ≤ M_Y`, the target-elastic cross section is the instance `MYmax = M`. It is
+configuration has `M ≤ M_Y`, the target-elastic cross section is the instance `MYmax = M`
+(`hadronicTensorD4_eq_tensorOn_preimage_singleton`). It is
 `|ξ|` times the inclusive cross section `Inclusive.dSigmaDxDQ2` at `x`, `Q²`, `y` of `K`, which
 is `d⁴σ/dx dQ² dξ dt`; the factor `|ξ|` is the absolute Jacobian `|∂x/∂β|` of `x = ξ β` at fixed
 `ξ`, the factor a density picks up under this change of variables for any `ξ ≠ 0`
@@ -181,10 +182,7 @@ theorem dSigmaD4_eq_mul_reducedCrossSection (Kf M : ℝ) (hxi : 0 < xi g K) (mY 
       Kf / (beta g K * K.Q2 g) * Yplus (K.yInel g) *
         reducedCrossSection M 0 (K.xBj g) (K.Q2 g) (K.yInel g) (F1D4 g e w mY MYmax)
           (F2D4 g K e w mY MYmax) 0 := by
-  have hne : g (Kinematics.deltaLost K) K.q / g K.p K.q ≠ 0 := by
-    rw [← xi_def]
-    exact hxi.ne'
-  have hΔq : g (Kinematics.deltaLost K) K.q ≠ 0 := (div_ne_zero_iff.mp hne).1
+  have hΔq := apply_deltaLost_q_ne_zero_of_xi_ne_zero g K hxi.ne'
   have hpre : xi g K * (Kf / (K.xBj g * K.Q2 g)) = Kf / (beta g K * K.Q2 g) := by
     rw [xBj_eq_xi_mul_beta g K hΔq, mul_assoc, ← mul_div_assoc,
       mul_div_mul_left Kf _ hxi.ne']
@@ -207,14 +205,9 @@ theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ} {mY : Ω 
         (reducedCrossSectionD4 (K.yInel g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) +
           2 * M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / (K.Q2 g * Yplus (K.yInel g)) *
             F2D4 g K e w mY MYmax) := by
-  have hpq : g K.p K.q ≠ 0 := by
-    have hne : g (Kinematics.deltaLost K) K.q / g K.p K.q ≠ 0 := by
-      rw [← xi_def]
-      exact hxi.ne'
-    exact (div_ne_zero_iff.mp hne).2
   rw [dSigmaD4_eq_mul_reducedCrossSection Kf M hxi, Inclusive.reducedCrossSection_eq_FL,
-    FLD4_eq_FLExact hW hSymm hqq hpq hM hTT hS hqe hTe he, Tensors.Longitudinal.FLExact_eq_FL_add,
-    reducedCrossSectionD4_def]
+    FLD4_eq_FLExact hW hSymm hqq (pq_ne_zero_of_xi_ne_zero g K hxi.ne') hM hTT hS hqe hTe he,
+    Tensors.Longitudinal.FLExact_eq_FL_add, reducedCrossSectionD4_def]
   ring
 
 /-- **The four-fold cross section of a massless target in terms of `σ_r^{D(4)}`**: for `0 < ξ`
