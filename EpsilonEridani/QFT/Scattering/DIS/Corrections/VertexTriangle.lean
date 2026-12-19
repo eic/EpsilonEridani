@@ -25,7 +25,8 @@ isolates the infrared divergence at finite lepton mass, including its finite par
 requiring the dilogarithmic evaluation of the full vertex. The triangle is stripped of the
 loop normalization and numerator coefficients. The coefficient is evaluated using
 `Real.integral_one_sub_sq_inv_eq_artanh` from TauCeti, then compared to the angular average of
-`SoftEmission` to prove cancellation in the singular triangle sector.
+`SoftEmission` to identify the weighted scalar-triangle coefficient needed for infrared
+cancellation.
 -/
 
 public section
@@ -392,72 +393,5 @@ theorem mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineNullCoefficient {
     ring
   rw [hn, chargedLineNullCoefficient_def, invariantRelativeSpeed_eq_vertexRelativeSpeed hp hp']
   exact mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineAngularAverage hm hQ
-
-/-- The infrared-singular triangle sector of the first-order relative cross-section correction
-from the on-shell-renormalized Dirac form factor. The triangle coefficient is the numerator
-at the soft corner of parameter space, with the corresponding zero-transfer subtraction.
-The remaining terms of the vertex involve the numerator difference away from the soft corner
-and logarithmic scalar integrals, whose limits require separate analysis.
-`Q` is the charge in units of the positron charge. -/
-def chargedLineVirtualTriangleCorrection (α Q m Q2 lam : ℝ) : ℝ :=
-  α * Q ^ 2 / Real.pi * (2 * m ^ 2 * vertexTriangleIntegral m 0 lam -
-    (2 * m ^ 2 + Q2) * vertexTriangleIntegral m Q2 lam)
-
-lemma chargedLineVirtualTriangleCorrection_def (α Q m Q2 lam : ℝ) :
-    chargedLineVirtualTriangleCorrection α Q m Q2 lam =
-      α * Q ^ 2 / Real.pi * (2 * m ^ 2 * vertexTriangleIntegral m 0 lam -
-        (2 * m ^ 2 + Q2) * vertexTriangleIntegral m Q2 lam) := (rfl)
-
-@[simp] lemma chargedLineVirtualTriangleCorrection_zero_transfer (α Q m lam : ℝ) :
-    chargedLineVirtualTriangleCorrection α Q m 0 lam = 0 := by
-  simp [chargedLineVirtualTriangleCorrection_def]
-
-/-- Subtracting the virtual triangle sector's infrared logarithm leaves a finite limit.
-The coefficient of `log lam` in the relative cross-section correction is the same normalized
-angular average as in the real soft correction, which multiplies `log (ω₀ / lam)`. -/
-theorem tendsto_chargedLineVirtualTriangleCorrection_sub_log (α Q : ℝ) {m Q2 : ℝ}
-    (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
-    Tendsto (fun lam => chargedLineVirtualTriangleCorrection α Q m Q2 lam -
-      α * Q ^ 2 / Real.pi * (chargedLineAngularAverage (vertexRelativeSpeed m Q2) 1 *
-        Real.log lam)) (𝓝[>] 0)
-      (𝓝 (α * Q ^ 2 / Real.pi * (2 * m ^ 2 * vertexTriangleFinitePart m 0 -
-        (2 * m ^ 2 + Q2) * vertexTriangleFinitePart m Q2))) := by
-  have hcoef : (2 * m ^ 2 + Q2) * vertexTriangleLogCoefficient m Q2 - 2 =
-      chargedLineAngularAverage (vertexRelativeSpeed m Q2) 1 :=
-    mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineAngularAverage hm hQ
-  have hzero : 2 * m ^ 2 * vertexTriangleLogCoefficient m 0 = 2 := by
-    rw [vertexTriangleLogCoefficient_zero_transfer, mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ hm),
-      mul_one]
-  have hv := ((tendsto_vertexTriangleIntegral_sub_log hm (le_refl 0)).const_mul (2 * m ^ 2)).sub
-    ((tendsto_vertexTriangleIntegral_sub_log hm hQ).const_mul (2 * m ^ 2 + Q2))
-  refine (hv.const_mul (α * Q ^ 2 / Real.pi)).congr (fun lam => ?_)
-  simp only [chargedLineVirtualTriangleCorrection_def, Real.log_inv]
-  have he := congrArg (fun x => Real.log lam * x) hcoef
-  have he₀ := congrArg (fun x => Real.log lam * x) hzero
-  linear_combination α * Q ^ 2 / Real.pi * (he₀ - he)
-
-/-- The virtual triangle sector and the massive-photon soft-real relative correction have a
-finite joint limit at fixed nonzero lepton mass, fixed spacelike transfer and positive cutoff.
-The soft logarithms cancel with exactly the same coefficient. -/
-theorem tendsto_chargedLineVirtualTriangleCorrection_add_chargedLineSoftRelativeCorrection
-    (α Q : ℝ) {m Q2 ω₀ : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) (hω : 0 < ω₀) :
-    Tendsto (fun lam => chargedLineVirtualTriangleCorrection α Q m Q2 lam +
-      chargedLineSoftRelativeCorrection α Q (vertexRelativeSpeed m Q2) lam ω₀) (𝓝[>] 0)
-      (𝓝 (α * Q ^ 2 / Real.pi * (2 * m ^ 2 * vertexTriangleFinitePart m 0 -
-        (2 * m ^ 2 + Q2) * vertexTriangleFinitePart m Q2 +
-        chargedLineAngularAverage (vertexRelativeSpeed m Q2) 1 * Real.log ω₀ +
-        chargedLineSoftRemainder (vertexRelativeSpeed m Q2)))) := by
-  have hβ := abs_vertexRelativeSpeed_lt_one hm hQ
-  have hv := tendsto_chargedLineVirtualTriangleCorrection_sub_log α Q hm hQ
-  have hs := (tendsto_chargedLineSoftRelativeCorrection_sub_log α Q hβ hω).const_add
-    (α * Q ^ 2 / Real.pi * (chargedLineAngularAverage (vertexRelativeSpeed m Q2) 1 *
-      Real.log ω₀))
-  have hlim := hv.add hs
-  convert hlim.congr' ?_ using 1
-  · ring_nf
-  · filter_upwards [self_mem_nhdsWithin] with lam hlam
-    have hl : 0 < lam := hlam
-    rw [Real.log_div hω.ne' hl.ne']
-    ring
 
 end EpsilonEridani.QFT.Scattering.DIS.Corrections
