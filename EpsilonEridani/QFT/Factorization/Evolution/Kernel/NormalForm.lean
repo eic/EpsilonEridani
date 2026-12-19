@@ -323,21 +323,22 @@ open TopologicalSpace
 open scoped Distributions
 
 /-- Away from `z = 1` a kernel is the function `r(z) + p / (1 - z)`, which is locally integrable on
-`(0, 1)` when `r` is locally integrable on `(0, 1]`. -/
+`(0, 1)` when `r` is. -/
 private theorem locallyIntegrableOn_regular_add_plusCoeff_mul {R : KernelForm}
-    (hR : LocallyIntegrableOn R.regular (Ioc 0 1)) :
+    (hR : LocallyIntegrableOn R.regular (Ioo (0 : ℝ) 1)) :
     LocallyIntegrableOn (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) (Ioo (0 : ℝ) 1) := by
   have hinv : ContinuousOn (fun z : ℝ => R.plusCoeff * (1 - z)⁻¹) (Ioo 0 1) :=
     continuousOn_const.mul <| (continuousOn_const.sub continuousOn_id).inv₀ fun z hz =>
       sub_ne_zero.2 hz.2.ne'
-  exact (hR.mono_set Ioo_subset_Ioc_self).add (hinv.locallyIntegrableOn measurableSet_Ioo)
+  exact hR.add (hinv.locallyIntegrableOn measurableSet_Ioo)
 
 /-- **On test functions supported in `(0, 1)` a kernel is the function `r(z) + p / (1 - z)`.** If
-the regular part is locally integrable on `(0, 1]`, then the kernel pairs with a test function
+the regular part is locally integrable on `(0, 1)`, then the kernel pairs with a test function
 `φ` on `(0, 1)`, viewed as a test function on `(0, ∞)` by `TestFunction.monoCLM`, as the
 distribution `Distribution.ofFun` of `r(z) + p / (1 - z)` on `(0, 1)`: there `[1 / (1 - z)]₊` is
 the function `1 / (1 - z)` and `δ(1 - z)` vanishes. -/
-theorem pairing_monoCLM_eq_ofFun {R : KernelForm} (hR : LocallyIntegrableOn R.regular (Ioc 0 1))
+theorem pairing_monoCLM_eq_ofFun {R : KernelForm}
+    (hR : LocallyIntegrableOn R.regular (Ioo (0 : ℝ) 1))
     (φ : 𝓓((⟨Ioo 0 1, isOpen_Ioo⟩ : Opens ℝ), ℝ)) :
     R.pairing (TestFunction.monoCLM ℝ φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ)) =
       Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
@@ -353,7 +354,9 @@ theorem pairing_monoCLM_eq_ofFun {R : KernelForm} (hR : LocallyIntegrableOn R.re
     rw [hψ]
     exact φ.zero_on_compl (by simp)
   have hreg : IntervalIntegrable (fun z => R.regular z * ψ z) volume 0 1 := by
-    simpa only [smul_eq_mul, mul_comm] using hR.intervalIntegrable_testFunction_smul ψ
+    have h := (φ.integrable_smul hR).intervalIntegrable (a := 0) (b := 1)
+    rw [← hψ] at h
+    simpa only [smul_eq_mul, mul_comm] using h
   have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * ψ z) volume 0 1 := by
     simpa only [h1, sub_zero] using
       intervalIntegrable_plusOneMinus_integrand_of_contDiffOn ψ.contDiff.contDiffOn (by simp)
@@ -377,7 +380,8 @@ difference of their regular parts is cancelled by the difference of their plus p
 Bois-Reymond lemma (`Distribution.ofFun_injective`) applied to test functions supported in
 `(0, 1)`, on which the kernels are the functions `r + p / (1 - z)` (`pairing_monoCLM_eq_ofFun`). -/
 private theorem ae_regular_sub_add_plusCoeff_sub_mul_eq_zero {P Q : KernelForm}
-    (hP : LocallyIntegrableOn P.regular (Ioc 0 1)) (hQ : LocallyIntegrableOn Q.regular (Ioc 0 1))
+    (hP : LocallyIntegrableOn P.regular (Ioo (0 : ℝ) 1))
+    (hQ : LocallyIntegrableOn Q.regular (Ioo (0 : ℝ) 1))
     (h : ∀ φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ), P.pairing φ = Q.pairing φ) :
     ∀ᵐ z, z ∈ Ioo (0 : ℝ) 1 →
       P.regular z - Q.regular z + (P.plusCoeff - Q.plusCoeff) * (1 - z)⁻¹ = 0 := by
@@ -406,10 +410,11 @@ theorem plusCoeff_eq_of_forall_pairing_eq {P Q : KernelForm}
     ((hQ.sub hP).integrableOn_compact_subset hsub isCompact_Icc).mono_set Ioo_subset_Icc_self
   -- On `(1/2, 1)`, `(p_P - p_Q) / (1 - z) = r_Q - r_P` almost everywhere, and `r_Q - r_P` is
   -- integrable there, so the coefficient of the non-integrable `1 / (1 - z)` vanishes.
-  refine sub_eq_zero.1 (eq_zero_of_integrableOn_of_ae_eq_const_mul_inv_one_sub
+  refine sub_eq_zero.1 (eq_zero_of_integrableOn_of_ae_eq_const_mul_sub_inv
     (by norm_num) hint ?_)
   rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
-  filter_upwards [ae_regular_sub_add_plusCoeff_sub_mul_eq_zero hP hQ h] with z hz hz'
+  filter_upwards [ae_regular_sub_add_plusCoeff_sub_mul_eq_zero (hP.mono_set Ioo_subset_Ioc_self)
+    (hQ.mono_set Ioo_subset_Ioc_self) h] with z hz hz'
   linear_combination hz (Ioo_subset_Ioo_left (by norm_num) hz')
 
 /-- **The regular part of a normal form is unique.** Two kernels in normal form whose regular
@@ -421,7 +426,8 @@ theorem regular_ae_eq_of_forall_pairing_eq {P Q : KernelForm}
     P.regular =ᵐ[volume.restrict (Ioc 0 1)] Q.regular := by
   rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc, Filter.EventuallyEq,
     ae_restrict_iff' measurableSet_Ioo]
-  filter_upwards [ae_regular_sub_add_plusCoeff_sub_mul_eq_zero hP hQ h] with z hz hz'
+  filter_upwards [ae_regular_sub_add_plusCoeff_sub_mul_eq_zero (hP.mono_set Ioo_subset_Ioc_self)
+    (hQ.mono_set Ioo_subset_Ioc_self) h] with z hz hz'
   have hp := plusCoeff_eq_of_forall_pairing_eq hP hQ h
   linear_combination hz hz' - (1 - z)⁻¹ * hp
 
