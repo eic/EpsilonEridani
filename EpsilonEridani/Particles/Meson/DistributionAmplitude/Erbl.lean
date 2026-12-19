@@ -71,6 +71,8 @@ operator on the space weighted by `1 / (u (1 - u))` in which the weighted Gegenb
 * `measurable_uncurry_erblKernel`, `measurable_erblKernel_left`, `measurable_erblKernel_right`:
   joint and separate measurability of the kernel.
 * `erbl_asymptotic`: the asymptotic amplitude is a zero mode of the ERBL operator.
+* `erblKernel_one_sub_one_sub_of_ne`, `erblKernel_one_sub_one_sub`, `erbl_comp_one_sub`: the kernel
+  is invariant, and the operator equivariant, under the reflection `u ↦ 1 - u`.
 * `integrable_erblKernel_mul_sub_erblKernel_mul`: integrability of the plus-prescription
   integrand on the unit square for an amplitude Hölder continuous on `[0, 1]`.
 * `integrableOn_erblKernel_mul_sub_erblKernel_mul`: integrability of the plus-prescription
@@ -155,6 +157,46 @@ theorem erbl_asymptotic (c : ColorFactors) (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : �
   rw [DistributionAmplitude.asymptotic_apply_of_mem hv,
     DistributionAmplitude.asymptotic_apply_of_mem hu]
   linear_combination 6 * erblKernel_mul_mul_one_sub_comm hu hv
+
+/-! ### Reflection -/
+
+/-- Off the diagonal the kernel is invariant under the reflection `(u, v) ↦ (1 - u, 1 - v)`, which
+exchanges its two regions. -/
+theorem erblKernel_one_sub_one_sub_of_ne (h : u ≠ v) :
+    erblKernel (1 - u) (1 - v) = erblKernel u v := by
+  rcases h.lt_or_gt with h | h
+  · rw [erblKernel_of_ge (by linarith), erblKernel_of_lt h, sub_sub_cancel, sub_sub_cancel,
+      sub_sub_sub_cancel_left]
+  · rw [erblKernel_of_lt (by linarith), erblKernel_of_ge h.le, sub_sub_sub_cancel_left]
+
+/-- On the open unit square the kernel is invariant under the reflection
+`(u, v) ↦ (1 - u, 1 - v)`. -/
+theorem erblKernel_one_sub_one_sub (hu : u ∈ Ioo (0 : ℝ) 1) (hv : v ∈ Ioo (0 : ℝ) 1) :
+    erblKernel (1 - u) (1 - v) = erblKernel u v := by
+  rcases eq_or_ne u v with rfl | h
+  · have hu0 : u ≠ 0 := hu.1.ne'
+    have hu1 : 1 - u ≠ 0 := (sub_pos.2 hu.2).ne'
+    rw [erblKernel_of_ge le_rfl, erblKernel_of_ge le_rfl]
+    simp only [sub_sub_cancel, sub_self, div_zero, add_zero, mul_one, div_self hu0, div_self hu1]
+  · exact erblKernel_one_sub_one_sub_of_ne h
+
+/-- The ERBL operator commutes with the reflection `u ↦ 1 - u` of the amplitude: the operator
+applied to `φ(1 - ·)` at `u` is the operator applied to `φ` at `1 - u`. -/
+theorem erbl_comp_one_sub (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) :
+    erbl c (fun x => φ (1 - x)) u = erbl c φ (1 - u) := by
+  rw [erbl_eq_integral, erbl_eq_integral]
+  congr 1
+  -- Off `v = u` the integrand at `v` is the integrand for `φ` at `1 - u`, evaluated at `1 - v`.
+  have h : (fun v => erblKernel u v * φ (1 - v) - erblKernel v u * φ (1 - u)) =ᵐ[volume]
+      fun v => erblKernel (1 - u) (1 - v) * φ (1 - v) - erblKernel (1 - v) (1 - u) * φ (1 - u) := by
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_singleton (μ := volume) u)] with v hv
+    rw [Set.mem_singleton_iff] at hv
+    rw [erblKernel_one_sub_one_sub_of_ne (Ne.symm hv), erblKernel_one_sub_one_sub_of_ne hv]
+  rw [integral_congr_ae (ae_restrict_of_ae h), integral_Icc_eq_integral_Ioc,
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
+    ← intervalIntegral.integral_of_le zero_le_one,
+    intervalIntegral.integral_comp_sub_left (fun w =>
+      erblKernel (1 - u) w * φ w - erblKernel w (1 - u) * φ (1 - u)) 1, sub_self, sub_zero]
 
 /-! ### Measurability -/
 
