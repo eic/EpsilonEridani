@@ -26,8 +26,9 @@ antisymmetric entry between the longitudinal polarisation and `e₂`.
 
 The unpolarised absorptions satisfy `σ_T = F₁` (`PhotonFrame.sigmaT_eq_F1`) and
 `2x σ_L = F_L` (`PhotonFrame.two_xBj_mul_sigmaL`, with `F_L` given by `projectedFL`).
-The virtual-photon asymmetries `A₁ = σ_TT'/σ_T` (`PhotonFrame.A1`) and
-`A₂ = σ_LT'/σ_T` (`PhotonFrame.A2`) obey `A₁ = (g₁ − γ² g₂)/F₁`
+For `σ_T ≠ 0`, the virtual-photon asymmetries `A₁ = σ_TT'/σ_T` (`PhotonFrame.A1`) and
+`A₂ = σ_LT'/σ_T` (`PhotonFrame.A2`) are defined. For the decomposed tensor with `F₁ ≠ 0`,
+they obey `A₁ = (g₁ − γ² g₂)/F₁`
 (`PhotonFrame.A1_eq`) and `A₂ = γ (g₁ + g₂)/F₁` (`PhotonFrame.A2_eq`).
 For `F₁ ≠ 0`, `PhotonFrame.g1_g2_eq_of_asymmetries` recovers the spin structure
 functions from the measured asymmetries as `g₁ = F₁ (A₁ + γ A₂)/(1 + γ²)` and
@@ -258,6 +259,11 @@ theorem sigmaT_eq_F1 {W : Bilin V} {F1 F2c : ℝ}
   rw [sigmaT_apply, h 1 (by decide) (by decide), h 2 (by decide) (by decide)]
   ring
 
+/-- Adding an alternating spin-dependent tensor preserves the transverse absorption `F₁`. -/
+lemma sigmaT_add_eq_F1 {W A : Bilin V} {F1 F2c : ℝ}
+    (hW : IsF1F2Decomposition g K W F1 F2c) (hA : A.IsAlt) : B.sigmaT (W + A) = F1 := by
+  rw [map_add, B.sigmaT_eq_F1 hW, B.sigmaT_eq_zero_of_isAlt hA, add_zero]
+
 /-- The longitudinal photon vector is the normalized transverse target momentum. -/
 lemma pTransverse_eq : pTransverse g K = (M * κ / Q) • B.longitudinalPhoton := by
   have hQ : Q ^ 2 = K.Q2 g := Real.sq_sqrt B.virtuality_pos.le
@@ -321,32 +327,34 @@ theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
 
 /-- The virtual-photon transverse asymmetry, using the tensor with longitudinal target spin.
 The physical ratio requires nonzero transverse absorption. -/
-def A1 (W : Bilin V) : ℝ := B.sigmaTTPrime W / B.sigmaT W
+def A1 (W : Bilin V) (_hT : B.sigmaT W ≠ 0) : ℝ := B.sigmaTTPrime W / B.sigmaT W
 
 /-- The virtual-photon longitudinal-transverse asymmetry, using the tensor with transverse spin.
 The physical ratio requires nonzero transverse absorption. -/
-def A2 (W : Bilin V) : ℝ := B.sigmaLTPrime W / B.sigmaT W
+def A2 (W : Bilin V) (_hT : B.sigmaT W ≠ 0) : ℝ := B.sigmaLTPrime W / B.sigmaT W
 
-lemma A1_def (W : Bilin V) : B.A1 W = B.sigmaTTPrime W / B.sigmaT W := (rfl)
-lemma A2_def (W : Bilin V) : B.A2 W = B.sigmaLTPrime W / B.sigmaT W := (rfl)
+lemma A1_def (W : Bilin V) (hT : B.sigmaT W ≠ 0) :
+    B.A1 W hT = B.sigmaTTPrime W / B.sigmaT W := (rfl)
+lemma A2_def (W : Bilin V) (hT : B.sigmaT W ≠ 0) :
+    B.A2 W hT = B.sigmaLTPrime W / B.sigmaT W := (rfl)
 
 /-- The longitudinal-target asymmetry in terms of the two structure-function values. -/
 theorem A1_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
-    (g₁ g₂ : ℝ) :
-    B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂) =
+    (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
+    B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
+        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]) =
       (g₁ - K.gammaSq g * g₂) / F1 := by
-  simp only [A1, map_add, B.sigmaTTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm),
-    B.sigmaT_eq_zero_of_isAlt (isAlt_fromG1G2 _ _ _ _), zero_add, add_zero,
-    B.sigmaTTPrime_fromG1G2, B.sigmaT_eq_F1 hW]
+  rw [A1_def, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _), map_add,
+    B.sigmaTTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm), zero_add, B.sigmaTTPrime_fromG1G2]
 
 /-- The transverse-target asymmetry in terms of the two structure-function values. -/
 theorem A2_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
-    (g₁ g₂ : ℝ) :
-    B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂) =
+    (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
+    B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
+        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]) =
       K.gamma g * (g₁ + g₂) / F1 := by
-  simp only [A2, map_add, B.sigmaLTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm),
-    B.sigmaT_eq_zero_of_isAlt (isAlt_fromG1G2 _ _ _ _), zero_add, add_zero,
-    B.sigmaLTPrime_fromG1G2, B.sigmaT_eq_F1 hW]
+  rw [A2_def, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _), map_add,
+    B.sigmaLTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm), zero_add, B.sigmaLTPrime_fromG1G2]
 
 include B in
 /-- The photon-aligned physical frame has nonzero `γ`, so the transverse-target
@@ -367,11 +375,13 @@ supplies the nonzero `γ` needed to recover `g₂`. -/
 theorem g1_g2_eq_of_asymmetries {W : Bilin V} {F1 F2c : ℝ}
     (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
     let a₁ := B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
+      (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])
     let a₂ := B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
+      (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])
     g₁ = F1 * (a₁ + K.gamma g * a₂) / (1 + K.gammaSq g) ∧
       g₂ = F1 * (a₂ / K.gamma g - a₁) / (1 + K.gammaSq g) := by
   dsimp only
-  rw [B.A1_eq hW, B.A2_eq hW, ← B.gamma_sq]
+  rw [B.A1_eq hW hF, B.A2_eq hW hF, ← B.gamma_sq]
   have hγ : K.gamma g ≠ 0 := B.gamma_pos.ne'
   have hden : 1 + K.gamma g ^ 2 ≠ 0 := by positivity
   constructor <;> field_simp [hF, hγ, hden] <;> ring
@@ -406,11 +416,15 @@ private def photonFrame : PhotonFrame gFour photonEvent where
 
 example :
     photonFrame.A1 (fromF1F2 gFour photonEvent 2 1 +
-      fromG1G2 photonFrame.basis.det photonFrame.longitudinalTarget (1 / 2) (1 / 4)) = 1 / 36 ∧
+      fromG1G2 photonFrame.basis.det photonFrame.longitudinalTarget (1 / 2) (1 / 4))
+      (by rw [photonFrame.sigmaT_add_eq_F1 (fromF1F2_isDecomposition _ _ _ _)
+        (isAlt_fromG1G2 _ _ _ _)]; norm_num) = 1 / 36 ∧
     photonFrame.A2 (fromF1F2 gFour photonEvent 2 1 +
-      fromG1G2 photonFrame.basis.det photonFrame.transverseTarget (1 / 2) (1 / 4)) = 1 / 2 := by
-  rw [photonFrame.A1_eq (fromF1F2_isDecomposition _ _ _ _),
-    photonFrame.A2_eq (fromF1F2_isDecomposition _ _ _ _),
+      fromG1G2 photonFrame.basis.det photonFrame.transverseTarget (1 / 2) (1 / 4))
+      (by rw [photonFrame.sigmaT_add_eq_F1 (fromF1F2_isDecomposition _ _ _ _)
+        (isAlt_fromG1G2 _ _ _ _)]; norm_num) = 1 / 2 := by
+  rw [photonFrame.A1_eq (fromF1F2_isDecomposition _ _ _ _) (by norm_num),
+    photonFrame.A2_eq (fromF1F2_isDecomposition _ _ _ _) (by norm_num),
     photonFrame.gammaSq_eq, photonFrame.gamma_eq]
   norm_num [PhotonFrame.energy, photonFrame, photonEvent, DisKinematics.Q2_def]
 
