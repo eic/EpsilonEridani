@@ -52,6 +52,20 @@ lemma sq_le_vertexParameterMassSq {m Q2 t : ℝ} (hQ : 0 ≤ Q2) (ht : t ∈ Icc
   rw [vertexParameterMassSq_def]
   exact le_add_of_nonneg_right (mul_nonneg (mul_nonneg hQ ht.1) (sub_nonneg.mpr ht.2))
 
+lemma vertexParameterMassSq_pos {m Q2 t : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2)
+    (ht : t ∈ Icc 0 1) : 0 < vertexParameterMassSq m Q2 t :=
+  (sq_pos_of_ne_zero hm).trans_le (sq_le_vertexParameterMassSq hQ ht)
+
+@[fun_prop] lemma continuous_vertexParameterMassSq (m Q2 : ℝ) :
+    Continuous (vertexParameterMassSq m Q2) := by
+  unfold vertexParameterMassSq
+  fun_prop
+
+lemma intervalIntegrable_inv_vertexParameterMassSq {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
+    IntervalIntegrable (fun t => (vertexParameterMassSq m Q2 t)⁻¹) volume 0 1 :=
+  ((continuous_vertexParameterMassSq m Q2).continuousOn.inv₀
+    (fun _ ht => (vertexParameterMassSq_pos hm hQ ht).ne')).intervalIntegrable_of_Icc zero_le_one
+
 /-- The reduced scalar vertex triangle in square Feynman-parameter coordinates, with a
 photon mass regulator. The physical domain is `m ≠ 0`, `Q2 ≥ 0`, `lam > 0`. -/
 def vertexTriangleIntegral (m Q2 lam : ℝ) : ℝ :=
@@ -174,6 +188,65 @@ lemma vertexTriangleFinitePart_def (m Q2 : ℝ) : vertexTriangleFinitePart m Q2 
     vertexTriangleFinitePart m 0 = Real.log (m ^ 2) / (2 * m ^ 2) := by
   simp [vertexTriangleFinitePart_def]
 
+private def vertexRadialRemainder (m Q2 lam t : ℝ) : ℝ :=
+  let A := vertexParameterMassSq m Q2 t
+  ∫ s in (0 : ℝ)..1, lam ^ 2 / (2 * A * (A * s ^ 2 + lam ^ 2 * (1 - s)))
+
+private lemma stronglyMeasurable_vertexRadialRemainder (m Q2 lam : ℝ) :
+    StronglyMeasurable (vertexRadialRemainder m Q2 lam) := by
+  unfold vertexRadialRemainder
+  simp only [intervalIntegral.integral_of_le zero_le_one]
+  apply StronglyMeasurable.integral_prod_right
+  exact (Measurable.div (by fun_prop) (by fun_prop)).stronglyMeasurable
+
+-- The residual radial integral has a uniform bound because A(t) ≥ m².
+private lemma norm_vertexRadialRemainder_le {m Q2 lam t : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2)
+    (hlam : lam ≠ 0) (hsmall : lam ^ 2 ≤ m ^ 2) (ht : t ∈ Ioc 0 1) :
+    ‖vertexRadialRemainder m Q2 lam t‖ ≤ 2 / m ^ 2 := by
+  let A := vertexParameterMassSq m Q2 t
+  have ht' := Ioc_subset_Icc_self ht
+  have hle := sq_le_vertexParameterMassSq (m := m) hQ ht'
+  calc
+    _ ≤ 2 / A := by
+      simpa only [vertexRadialRemainder, sub_zero, abs_one, mul_one] using
+        (norm_integral_le_of_norm_le_const (a := 0) (b := 1)
+          (C := 2 / A)
+          (f := fun s => lam ^ 2 / (2 * A * (A * s ^ 2 + lam ^ 2 * (1 - s)))) fun s hs => by
+          rw [uIoc_of_le zero_le_one] at hs
+          obtain ⟨h₁, h₂⟩ := radialRemainder_nonneg_le
+            (vertexParameterMassSq_pos hm hQ ht') hlam (hsmall.trans hle) hs
+          rwa [Real.norm_of_nonneg h₁])
+    _ ≤ _ := div_le_div_of_nonneg_left (by norm_num) (sq_pos_of_ne_zero hm) hle
+
+private lemma intervalIntegrable_vertexRadialRemainder {m Q2 lam : ℝ} (hm : m ≠ 0)
+    (hQ : 0 ≤ Q2) (hlam : lam ≠ 0) (hsmall : lam ^ 2 ≤ m ^ 2) :
+    IntervalIntegrable (vertexRadialRemainder m Q2 lam) volume 0 1 := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+  apply (integrable_const (2 / m ^ 2) : Integrable _ (volume.restrict (Ioc (0 : ℝ) 1))).mono'
+    (stronglyMeasurable_vertexRadialRemainder m Q2 lam).aestronglyMeasurable
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+  exact norm_vertexRadialRemainder_le hm hQ hlam hsmall ht
+
+private lemma tendsto_integral_vertexRadialRemainder {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
+    Tendsto (fun lam => ∫ t in (0 : ℝ)..1, vertexRadialRemainder m Q2 lam t)
+      (𝓝[>] 0) (𝓝 0) := by
+  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ m ^ 2 :=
+    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const
+      (by simpa using sq_pos_of_ne_zero hm)
+  simp only [intervalIntegral.integral_of_le zero_le_one]
+  have h := tendsto_integral_filter_of_dominated_convergence
+    (μ := volume.restrict (Ioc (0 : ℝ) 1)) (l := 𝓝[>] (0 : ℝ))
+    (F := vertexRadialRemainder m Q2) (f := fun _ => (0 : ℝ)) (fun _ => 2 / m ^ 2)
+    (Eventually.of_forall fun lam =>
+      (stronglyMeasurable_vertexRadialRemainder m Q2 lam).aestronglyMeasurable)
+    ?_ (integrable_const _) ?_
+  · simpa only [integral_zero] using h
+  · filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    exact norm_vertexRadialRemainder_le hm hQ (ne_of_gt hlam) hl ht
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    exact tendsto_radialRemainder (vertexParameterMassSq_pos hm hQ (Ioc_subset_Icc_self ht))
+
 /-- At fixed nonzero lepton mass and spacelike transfer the scalar triangle has exactly a
 logarithmic infrared singularity, with a finite remainder given by a one-dimensional integral. -/
 theorem tendsto_vertexTriangleIntegral_sub_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
@@ -181,86 +254,49 @@ theorem tendsto_vertexTriangleIntegral_sub_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ :
       Real.log lam⁻¹ * vertexTriangleLogCoefficient m Q2) (𝓝[>] 0)
       (𝓝 (vertexTriangleFinitePart m Q2)) := by
   let A := vertexParameterMassSq m Q2
-  have hm2 : 0 < m ^ 2 := sq_pos_of_ne_zero hm
-  have hA (t : ℝ) (ht : t ∈ Icc 0 1) : 0 < A t :=
-    hm2.trans_le (sq_le_vertexParameterMassSq hQ ht)
-  have hcont : Continuous A := by
-    unfold A vertexParameterMassSq
-    fun_prop
-  -- The residual radial integral has a uniform bound because A(t) ≥ m².
-  let R (lam t : ℝ) := ∫ s in (0 : ℝ)..1,
-    lam ^ 2 / (2 * A t * (A t * s ^ 2 + lam ^ 2 * (1 - s)))
-  have hmeas (lam : ℝ) : StronglyMeasurable (R lam) := by
-    simp only [R, intervalIntegral.integral_of_le zero_le_one]
-    apply StronglyMeasurable.integral_prod_right
-    exact (Measurable.div (by fun_prop) (by fun_prop)).stronglyMeasurable
-  have hbound {lam : ℝ} (hlam : 0 < lam) (hsmall : lam ^ 2 ≤ m ^ 2)
-      {t : ℝ} (ht : t ∈ Ioc 0 1) : ‖R lam t‖ ≤ 2 / m ^ 2 := by
-    have ht' := Ioc_subset_Icc_self ht
-    have hle := sq_le_vertexParameterMassSq (m := m) hQ ht'
-    calc
-      _ ≤ 2 / A t := by
-        simpa only [R, sub_zero, abs_one, mul_one] using
-          (norm_integral_le_of_norm_le_const (a := 0) (b := 1)
-            (C := 2 / A t)
-            (f := fun s => lam ^ 2 /
-              (2 * A t * (A t * s ^ 2 + lam ^ 2 * (1 - s)))) fun s hs => by
-            rw [uIoc_of_le zero_le_one] at hs
-            obtain ⟨h₁, h₂⟩ := radialRemainder_nonneg_le (hA t ht') hlam.ne'
-              (hsmall.trans hle) hs
-            rwa [Real.norm_of_nonneg h₁])
-      _ ≤ _ := div_le_div_of_nonneg_left (by norm_num) hm2 hle
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ m ^ 2 :=
-    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const (by simpa using hm2)
-  -- Dominated convergence in the remaining parameter removes this residual integral.
-  have hR : Tendsto (fun lam => ∫ t in (0 : ℝ)..1, R lam t) (𝓝[>] 0) (𝓝 0) := by
-    simp only [intervalIntegral.integral_of_le zero_le_one]
-    have h := tendsto_integral_filter_of_dominated_convergence
-      (μ := volume.restrict (Ioc (0 : ℝ) 1)) (l := 𝓝[>] (0 : ℝ)) (F := R)
-      (f := fun _ => (0 : ℝ))
-      (fun _ => 2 / m ^ 2) (Eventually.of_forall fun lam => (hmeas lam).aestronglyMeasurable)
-      ?_ (integrable_const _) ?_
-    · simpa only [integral_zero] using h
-    · filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-      exact hbound hlam hl ht
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-      exact tendsto_radialRemainder (hA t (Ioc_subset_Icc_self ht))
-  -- Reassemble the logarithm and finite part using the radial antiderivative.
   have hlog : IntervalIntegrable (fun t => Real.log (A t) / (2 * A t)) volume 0 1 := by
     apply ContinuousOn.intervalIntegrable_of_Icc zero_le_one
-    exact (hcont.continuousOn.log fun t ht => (hA t ht).ne').div (by fun_prop)
-      fun t ht => mul_ne_zero (by norm_num) (hA t ht).ne'
-  have hinv : IntervalIntegrable (fun t => (A t)⁻¹) volume 0 1 := by
-    apply ContinuousOn.intervalIntegrable_of_Icc zero_le_one
-    exact hcont.continuousOn.inv₀ fun t ht => (hA t ht).ne'
-  have hlim := hR.const_add (vertexTriangleFinitePart m Q2)
+    exact ((continuous_vertexParameterMassSq m Q2).continuousOn.log
+      (fun t ht => (vertexParameterMassSq_pos hm hQ ht).ne')).div (by fun_prop)
+      fun t ht => mul_ne_zero (by norm_num) (vertexParameterMassSq_pos hm hQ ht).ne'
+  have hinv := intervalIntegrable_inv_vertexParameterMassSq hm hQ
+  have hlim := (tendsto_integral_vertexRadialRemainder hm hQ).const_add
+    (vertexTriangleFinitePart m Q2)
   rw [add_zero] at hlim
+  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ m ^ 2 :=
+    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const
+      (by simpa using sq_pos_of_ne_zero hm)
   refine hlim.congr' ?_
-  · filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
-    have hRi : IntervalIntegrable (R lam) volume 0 1 := by
-      rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-      apply (integrable_const (2 / m ^ 2) : Integrable _ (volume.restrict (Ioc (0 : ℝ) 1))).mono'
-        (hmeas lam).aestronglyMeasurable
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-      exact hbound hlam hl ht
-    rw [vertexTriangleIntegral_def, vertexTriangleLogCoefficient_def, vertexTriangleFinitePart_def]
-    have hEq : (∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
-        s / (A t * s ^ 2 + lam ^ 2 * (1 - s))) =
-        ∫ t in (0 : ℝ)..1,
-          (Real.log (A t) / (2 * A t) + Real.log lam⁻¹ * (A t)⁻¹) + R lam t := by
-      apply integral_congr
-      intro t ht
-      have ht' : t ∈ Icc 0 1 := by simpa only [uIcc_of_le zero_le_one] using ht
-      dsimp only
-      rw [radialIntegral_eq (hA t ht') hlam.ne',
-        Real.log_div (hA t ht').ne' (pow_ne_zero _ hlam.ne'),
-        Real.log_pow, Real.log_inv]
-      dsimp only [R]
-      ring
-    rw [hEq, intervalIntegral.integral_add (hlog.add (hinv.const_mul _)) hRi,
-      intervalIntegral.integral_add hlog (hinv.const_mul _), intervalIntegral.integral_const_mul]
+  filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
+  have hRi := intervalIntegrable_vertexRadialRemainder hm hQ (ne_of_gt hlam) hl
+  rw [vertexTriangleIntegral_def, vertexTriangleLogCoefficient_def, vertexTriangleFinitePart_def]
+  have hEq : (∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
+      s / (A t * s ^ 2 + lam ^ 2 * (1 - s))) =
+      ∫ t in (0 : ℝ)..1,
+        (Real.log (A t) / (2 * A t) + Real.log lam⁻¹ * (A t)⁻¹) +
+          vertexRadialRemainder m Q2 lam t := by
+    apply integral_congr
+    intro t ht
+    have ht' : t ∈ Icc 0 1 := by simpa only [uIcc_of_le zero_le_one] using ht
+    have hA := vertexParameterMassSq_pos hm hQ ht'
+    dsimp only [A]
+    rw [radialIntegral_eq hA (ne_of_gt hlam), Real.log_div hA.ne' (pow_ne_zero _ (ne_of_gt hlam)),
+      Real.log_pow, Real.log_inv]
+    dsimp only [vertexRadialRemainder]
     ring
+  rw [hEq, intervalIntegral.integral_add (hlog.add (hinv.const_mul _)) hRi,
+    intervalIntegral.integral_add hlog (hinv.const_mul _), intervalIntegral.integral_const_mul]
+  ring
+
+private lemma halfRapidity_sq_and_mem_Ioo {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 < Q2) :
+    let ρ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2))
+    ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) ∧ ρ ∈ Ioo (0 : ℝ) 1 := by
+  dsimp only
+  have hmass : 0 < 4 * m ^ 2 + Q2 := by positivity
+  refine ⟨Real.sq_sqrt (by positivity), Real.sqrt_pos.mpr (div_pos hQ hmass),
+    (Real.sqrt_lt' zero_lt_one).mpr ?_⟩
+  rw [one_pow, div_lt_one hmass]
+  nlinarith [sq_pos_of_ne_zero hm]
 
 /-- The triangle logarithm coefficient in terms of the half-rapidity parameter `ρ`, whose
 square is `Q2 / (4*m² + Q2)`. -/
@@ -270,12 +306,8 @@ theorem vertexTriangleLogCoefficient_eq_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 
       2 * Real.log ((1 + ρ) / (1 - ρ)) / ((4 * m ^ 2 + Q2) * ρ) := by
   dsimp only
   set ρ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2))
-  have hmass : 0 < 4 * m ^ 2 + Q2 := by positivity
-  have hsq : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) := Real.sq_sqrt (by positivity)
-  have hρ : 0 < ρ := Real.sqrt_pos.mpr (div_pos hQ hmass)
-  have hρ₁ : ρ < 1 := (Real.sqrt_lt' zero_lt_one).mpr (by
-    rw [one_pow, div_lt_one hmass]
-    nlinarith [sq_pos_of_ne_zero hm])
+  obtain ⟨hsq, hρ, hρ₁⟩ : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) ∧ ρ ∈ Ioo (0 : ℝ) 1 :=
+    halfRapidity_sq_and_mem_Ioo hm hQ
   let a := m ^ 2 + Q2 / 4
   have ha : 0 < a := by dsimp [a]; positivity
   have heq : ∀ t : ℝ, vertexParameterMassSq m Q2 t = a * (1 - (ρ * (2 * t - 1)) ^ 2) := by
@@ -302,45 +334,62 @@ theorem vertexTriangleLogCoefficient_eq_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 
     · rfl
     · rw [heq, mul_inv, div_eq_mul_inv]
       field_simp [ha.ne', hρ.ne']
-  have hi : IntervalIntegrable (fun t => (vertexParameterMassSq m Q2 t)⁻¹) volume 0 1 := by
-    apply ContinuousOn.intervalIntegrable_of_Icc zero_le_one
-    refine ContinuousOn.inv₀ (by unfold vertexParameterMassSq; fun_prop) fun t ht => ?_
-    exact (lt_of_lt_of_le (sq_pos_of_ne_zero hm) (sq_le_vertexParameterMassSq hQ.le ht)).ne'
-  rw [vertexTriangleLogCoefficient_def, integral_eq_sub_of_hasDerivAt hd hi]
+  rw [vertexTriangleLogCoefficient_def,
+    integral_eq_sub_of_hasDerivAt hd (intervalIntegrable_inv_vertexParameterMassSq hm hQ.le)]
   have hf1 : f 1 = Real.artanh ρ / (2 * a * ρ) := by norm_num [f]
   have hf0 : f 0 = -Real.artanh ρ / (2 * a * ρ) := by simp [f]
   have hden : 4 * m ^ 2 + Q2 = 4 * a := by dsimp [a]; ring
   rw [hf1, hf0, Real.artanh_eq_half_log ⟨by linarith, hρ₁.le⟩, hden]
   ring_nf
 
+/-- The invariant relative speed of two equal-mass on-shell leptons as a function of their
+mass and spacelike squared momentum transfer. -/
+def vertexRelativeSpeed (m Q2 : ℝ) : ℝ :=
+  Real.sqrt (1 - (m ^ 2) ^ 2 / (m ^ 2 + Q2 / 2) ^ 2)
+
+lemma vertexRelativeSpeed_def (m Q2 : ℝ) : vertexRelativeSpeed m Q2 =
+    Real.sqrt (1 - (m ^ 2) ^ 2 / (m ^ 2 + Q2 / 2) ^ 2) := (rfl)
+
+@[simp] lemma vertexRelativeSpeed_zero_transfer {m : ℝ} (hm : m ≠ 0) :
+    vertexRelativeSpeed m 0 = 0 := by
+  simp [vertexRelativeSpeed_def, hm]
+
+/-- At nonzero mass and spacelike transfer the relative speed has magnitude strictly below one. -/
+lemma abs_vertexRelativeSpeed_lt_one {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
+    |vertexRelativeSpeed m Q2| < 1 := by
+  rw [vertexRelativeSpeed_def, abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_lt' zero_lt_one,
+    one_pow]
+  exact sub_lt_self _ (div_pos (by positivity) (by positivity))
+
+/-- For equal-mass on-shell momenta the invariant relative speed depends only on the mass
+and squared momentum transfer. -/
+theorem invariantRelativeSpeed_eq_vertexRelativeSpeed {d : ℕ} {m : ℝ} {p p' : Lorentz.Vector d}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) :
+    invariantRelativeSpeed p p' = vertexRelativeSpeed m (-⟪p - p', p - p'⟫ₘ) := by
+  have htransfer : ⟪p, p'⟫ₘ = m ^ 2 + (-⟪p - p', p - p'⟫ₘ) / 2 := by
+    linear_combination (minkowskiProduct_sub_self p p' + hp + hp') / 2
+  simp only [invariantRelativeSpeed_def, vertexRelativeSpeed_def, hp, hp', htransfer, pow_two]
+
 /-- The soft-real logarithm coefficient equals the difference of the virtual triangle
 coefficients at transfer `Q2` and zero transfer, weighted by the soft-limit Dirac numerators
 `2 p·p' = 2m² + Q2` and `2m²`. The speed is the invariant relative speed for the two
 on-shell momenta. -/
-theorem vertexTriangleLogCoefficient_sub_zero_eq_angularAverage {m Q2 : ℝ}
+theorem mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineAngularAverage {m Q2 : ℝ}
     (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
-    let β := Real.sqrt (1 - (m ^ 2) ^ 2 / (m ^ 2 + Q2 / 2) ^ 2)
     (2 * m ^ 2 + Q2) * vertexTriangleLogCoefficient m Q2 - 2 =
-      chargedLineAngularAverage β 1 := by
-  dsimp only
+      chargedLineAngularAverage (vertexRelativeSpeed m Q2) 1 := by
   rcases hQ.eq_or_lt with h | h
   · subst Q2
     simp [hm, vertexTriangleLogCoefficient_zero_transfer]
   set ρ := Real.sqrt (Q2 / (4 * m ^ 2 + Q2)) with hρdef
   have hd : 0 < 4 * m ^ 2 + Q2 := by positivity
   have hp : 0 < m ^ 2 + Q2 / 2 := by positivity
-  have hρsq : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) := Real.sq_sqrt (by positivity)
-  have hρ : 0 < ρ := Real.sqrt_pos.mpr (div_pos h hd)
-  have hρ₁ : ρ < 1 := (Real.sqrt_lt' zero_lt_one).mpr (by
-    rw [one_pow, div_lt_one hd]
-    nlinarith [sq_pos_of_ne_zero hm])
+  obtain ⟨hρsq, hρ, _⟩ : ρ ^ 2 = Q2 / (4 * m ^ 2 + Q2) ∧ ρ ∈ Ioo (0 : ℝ) 1 :=
+    halfRapidity_sq_and_mem_Ioo hm h
   let β := 2 * ρ / (1 + ρ ^ 2)
   have hβ : 0 < β := by dsimp [β]; positivity
-  have hβ₁ : β < 1 := by
-    dsimp only [β]
-    rw [div_lt_one (by positivity)]
-    nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr hρ₁.ne)]
-  have hβeq : Real.sqrt (1 - (m ^ 2) ^ 2 / (m ^ 2 + Q2 / 2) ^ 2) = β := by
+  have hβeq : vertexRelativeSpeed m Q2 = β := by
+    rw [vertexRelativeSpeed_def]
     apply (Real.sqrt_eq_iff_eq_sq ?_ hβ.le).mpr
     · dsimp only [β]
       rw [div_pow, mul_pow, hρsq]
@@ -358,7 +407,8 @@ theorem vertexTriangleLogCoefficient_sub_zero_eq_angularAverage {m Q2 : ℝ}
       field_simp
       ring
     rw [hplus, hminus, div_div_div_cancel_right₀ (by positivity), div_pow]
-  rw [hβeq, chargedLineAngularAverage_one (by rwa [abs_of_pos hβ]) hβ.ne',
+  have habs : |β| < 1 := hβeq ▸ abs_vertexRelativeSpeed_lt_one hm h.le
+  rw [hβeq, chargedLineAngularAverage_one habs hβ.ne',
     hratio, Real.log_pow, vertexTriangleLogCoefficient_eq_log hm h]
   rw [← hρdef]
   dsimp only [β]
@@ -366,22 +416,23 @@ theorem vertexTriangleLogCoefficient_sub_zero_eq_angularAverage {m Q2 : ℝ}
     rw [hρsq]
     field_simp [hd.ne']
     ring
+  have hweight : 2 * m ^ 2 + Q2 = (1 + ρ ^ 2) * (4 * m ^ 2 + Q2) / 2 := by
+    linarith only [hsum]
+  rw [hweight]
   field_simp [hρ.ne', hd.ne', (by positivity : 1 + ρ ^ 2 ≠ 0)]
-  nlinarith [congrArg (fun x => x * Real.log ((1 + ρ) / (1 - ρ))) hsum]
+  ring
 
 /-- For two on-shell lepton momenta the weighted virtual triangle logarithm is the
 invariant null coefficient of the charged-line eikonal current. -/
-theorem vertexTriangleLogCoefficient_sub_zero_eq_nullCoefficient {m : ℝ}
+theorem mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineNullCoefficient {m : ℝ}
     {p p' : Lorentz.Vector 3} (hm : m ≠ 0) (hp : ⟪p, p⟫ₘ = m ^ 2)
     (hp' : ⟪p', p'⟫ₘ = m ^ 2) (hQ : 0 ≤ -⟪p - p', p - p'⟫ₘ) :
     2 * ⟪p, p'⟫ₘ * vertexTriangleLogCoefficient m (-⟪p - p', p - p'⟫ₘ) - 2 =
       chargedLineNullCoefficient p p' := by
-  have htransfer : ⟪p, p'⟫ₘ = m ^ 2 + (-⟪p - p', p - p'⟫ₘ) / 2 := by
-    rw [minkowskiProduct_sub_self, hp, hp']
-    ring
-  have hn : 2 * ⟪p, p'⟫ₘ = 2 * m ^ 2 + (-⟪p - p', p - p'⟫ₘ) := by linarith
-  rw [hn, chargedLineNullCoefficient_def, invariantRelativeSpeed_def, hp, hp', htransfer, ← sq]
-  exact vertexTriangleLogCoefficient_sub_zero_eq_angularAverage hm hQ
+  have hn : 2 * ⟪p, p'⟫ₘ = 2 * m ^ 2 + (-⟪p - p', p - p'⟫ₘ) := by
+    linear_combination minkowskiProduct_sub_self p p' + hp + hp'
+  rw [hn, chargedLineNullCoefficient_def, invariantRelativeSpeed_eq_vertexRelativeSpeed hp hp']
+  exact mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineAngularAverage hm hQ
 
 /-- The infrared-singular triangle sector of the first-order relative cross-section correction
 from the on-shell-renormalized Dirac form factor. The triangle coefficient is the numerator
@@ -407,15 +458,14 @@ The coefficient of `log lam` in the relative cross-section correction is the sam
 angular average as in the real soft correction, which multiplies `log (ω₀ / lam)`. -/
 theorem tendsto_chargedLineVirtualTriangleCorrection_sub_log (α Q : ℝ) {m Q2 : ℝ}
     (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
-    let β := Real.sqrt (1 - (m ^ 2) ^ 2 / (m ^ 2 + Q2 / 2) ^ 2)
     Tendsto (fun lam => chargedLineVirtualTriangleCorrection α Q m Q2 lam -
-      α * Q ^ 2 / Real.pi * (chargedLineAngularAverage β 1 * Real.log lam)) (𝓝[>] 0)
+      α * Q ^ 2 / Real.pi * (chargedLineAngularAverage (vertexRelativeSpeed m Q2) 1 *
+        Real.log lam)) (𝓝[>] 0)
       (𝓝 (α * Q ^ 2 / Real.pi * (2 * m ^ 2 * vertexTriangleFinitePart m 0 -
         (2 * m ^ 2 + Q2) * vertexTriangleFinitePart m Q2))) := by
-  dsimp only
-  let β := Real.sqrt (1 - (m ^ 2) ^ 2 / (m ^ 2 + Q2 / 2) ^ 2)
   have hcoef : (2 * m ^ 2 + Q2) * vertexTriangleLogCoefficient m Q2 - 2 =
-      chargedLineAngularAverage β 1 := vertexTriangleLogCoefficient_sub_zero_eq_angularAverage hm hQ
+      chargedLineAngularAverage (vertexRelativeSpeed m Q2) 1 :=
+    mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineAngularAverage hm hQ
   have hzero : 2 * m ^ 2 * vertexTriangleLogCoefficient m 0 = 2 := by
     rw [vertexTriangleLogCoefficient_zero_transfer, mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ hm),
       mul_one]
@@ -430,24 +480,19 @@ theorem tendsto_chargedLineVirtualTriangleCorrection_sub_log (α Q : ℝ) {m Q2 
 /-- The virtual triangle sector and the massive-photon soft-real relative correction have a
 finite joint limit at fixed nonzero lepton mass, fixed spacelike transfer and positive cutoff.
 The soft logarithms cancel with exactly the same coefficient. -/
-theorem tendsto_chargedLineVirtualTriangleCorrection_add_soft (α Q : ℝ) {m Q2 ω₀ : ℝ}
-    (hm : m ≠ 0) (hQ : 0 ≤ Q2) (hω : 0 < ω₀) :
-    let β := Real.sqrt (1 - (m ^ 2) ^ 2 / (m ^ 2 + Q2 / 2) ^ 2)
+theorem tendsto_chargedLineVirtualTriangleCorrection_add_chargedLineSoftRelativeCorrection
+    (α Q : ℝ) {m Q2 ω₀ : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) (hω : 0 < ω₀) :
     Tendsto (fun lam => chargedLineVirtualTriangleCorrection α Q m Q2 lam +
-      chargedLineSoftRelativeCorrection α Q β lam ω₀) (𝓝[>] 0)
+      chargedLineSoftRelativeCorrection α Q (vertexRelativeSpeed m Q2) lam ω₀) (𝓝[>] 0)
       (𝓝 (α * Q ^ 2 / Real.pi * (2 * m ^ 2 * vertexTriangleFinitePart m 0 -
         (2 * m ^ 2 + Q2) * vertexTriangleFinitePart m Q2 +
-        chargedLineAngularAverage β 1 * Real.log ω₀ + chargedLineSoftRemainder β))) := by
-  dsimp only
-  set β := Real.sqrt (1 - (m ^ 2) ^ 2 / (m ^ 2 + Q2 / 2) ^ 2) with hβdef
-  have hβ : |β| < 1 := by
-    rw [abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_lt' zero_lt_one, one_pow]
-    exact sub_lt_self _ (div_pos (sq_pos_of_pos (sq_pos_of_ne_zero hm)) (by positivity))
+        chargedLineAngularAverage (vertexRelativeSpeed m Q2) 1 * Real.log ω₀ +
+        chargedLineSoftRemainder (vertexRelativeSpeed m Q2)))) := by
+  have hβ := abs_vertexRelativeSpeed_lt_one hm hQ
   have hv := tendsto_chargedLineVirtualTriangleCorrection_sub_log α Q hm hQ
-  dsimp only at hv
-  rw [← hβdef] at hv
   have hs := (tendsto_chargedLineSoftRelativeCorrection_sub_log α Q hβ hω).const_add
-    (α * Q ^ 2 / Real.pi * (chargedLineAngularAverage β 1 * Real.log ω₀))
+    (α * Q ^ 2 / Real.pi * (chargedLineAngularAverage (vertexRelativeSpeed m Q2) 1 *
+      Real.log ω₀))
   have hlim := hv.add hs
   convert hlim.congr' ?_ using 1
   · ring_nf
