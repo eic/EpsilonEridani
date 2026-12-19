@@ -142,12 +142,13 @@ def longitudinalPhoton : V := Q⁻¹ • (κ • B.basis 0 + ν • B.basis 3)
 lemma longitudinalPhoton_def : B.longitudinalPhoton =
     Q⁻¹ • (κ • B.basis 0 + ν • B.basis 3) := (rfl)
 
-@[simp] lemma apply_q_longitudinalPhoton : g K.q B.longitudinalPhoton = 0 := by
+@[simp] lemma apply_q_longitudinalPhoton_eq_zero : g K.q B.longitudinalPhoton = 0 := by
   rw [B.q_eq, B.longitudinalPhoton_def]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
   norm_num [B.gram, B.Q_ne_zero]; ring
 
-@[simp] lemma apply_longitudinalPhoton_self : g B.longitudinalPhoton B.longitudinalPhoton = 1 := by
+@[simp] lemma apply_longitudinalPhoton_self_eq_one :
+    g B.longitudinalPhoton B.longitudinalPhoton = 1 := by
   rw [B.longitudinalPhoton_def]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
   norm_num [B.gram]
@@ -276,7 +277,8 @@ projection, with its factor `2 x` removed. -/
 theorem two_xBj_mul_sigmaL (W : Bilin V) :
     2 * K.xBj g * B.sigmaL W = projectedFL g K W := by
   rw [projectedFL_apply, B.pTransverse_eq, sigmaL_apply]
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, B.apply_longitudinalPhoton_self, mul_one]
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, B.apply_longitudinalPhoton_self_eq_one,
+    mul_one]
   field_simp [B.mass_pos.ne', B.momentum_pos.ne', B.Q_ne_zero]
 
 /-- The transverse helicity difference for target spin parallel to the photon momentum
