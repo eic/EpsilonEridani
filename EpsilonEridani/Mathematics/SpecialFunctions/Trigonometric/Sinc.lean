@@ -21,7 +21,7 @@ the whole line, the origin included (`Real.mul_sinc`), and with it the double-an
 `x ^ 2 * sinc y ^ 2 ≤ x ^ 2` of the bound `|sinc| ≤ 1` is `Real.sq_mul_sinc_sq_le_sq`.
 -/
 
-@[expose] public section
+public section
 
 namespace Real
 
