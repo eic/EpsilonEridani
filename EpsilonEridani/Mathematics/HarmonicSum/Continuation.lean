@@ -55,6 +55,12 @@ plane is what controls the behaviour of the densities in momentum-fraction space
 * `EpsilonEridani.meromorphicOrderAt_complexHarmonic_neg_nat_succ` and
   `EpsilonEridani.tendsto_mul_complexHarmonic_neg_nat_succ`: a simple pole with residue `-1`
   at each negative integer.
+* `EpsilonEridani.meromorphicOrderAt_neg_nat_succ_of_add_one`,
+  `EpsilonEridani.meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one` and
+  `EpsilonEridani.tendsto_pow_mul_neg_nat_succ_of_add_one`: the shared pole argument — a function
+  analytic at `0` obeying `f(s + 1) = f(s) + 1/(s + 1)^a` away from the negative integers has a
+  pole of order `a` with leading coefficient `-1` at each negative integer. The pole statements
+  for `complexHarmonic` (`a = 1`) and for the higher single harmonic sums are derived from it.
 
 ## References
 
@@ -174,62 +180,130 @@ theorem analyticAt_complexHarmonic_one : AnalyticAt ℂ complexHarmonic 1 :=
   analyticAt_complexHarmonic_of_ne_neg_natCast fun m h =>
     Nat.cast_add_one_ne_zero (R := ℂ) m (by linear_combination h)
 
-/-- The regular part at the negative integer `-(m + 1)`: the function
-`s ↦ S₁(s + m + 1) - ∑_{k<m} 1/(s + k + 1)`, which differs from `S₁` by the polar term
-`1/(s + m + 1)` and is analytic at `-(m + 1)`. -/
-private noncomputable def regularPart (m : ℕ) (s : ℂ) : ℂ :=
-  complexHarmonic (s + (m + 1 : ℕ)) - ∑ k ∈ Finset.range m, (s + k + 1)⁻¹
+/-! ### Poles from the recurrence
 
-private theorem analyticAt_regularPart (m : ℕ) :
-    AnalyticAt ℂ (regularPart m) (-(m + 1 : ℂ)) := by
+A function `f` analytic at `0` that obeys the recurrence `f(s + 1) = f(s) + 1/(s + 1)^a` away from
+the negative integers has a pole of order `a` with leading coefficient `-1` at every negative
+integer: iterating the recurrence `m + 1` times writes `f` near `-(m + 1)` as an analytic function
+minus the polar term `1/(s + m + 1)^a`. This is the pole argument shared by `complexHarmonic`
+(`a = 1`) and the higher single harmonic sums. -/
+
+section Recurrence
+
+variable {f : ℂ → ℂ} {a : ℕ}
+
+/-- The iterate of the recurrence: `f(s + n) = f(s) + ∑_{k<n} 1/(s + k + 1)^a`. -/
+private theorem add_nat_of_add_one
+    (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a)
+    {s : ℂ} (hs : ∀ j : ℕ, s ≠ -(j + 1)) (n : ℕ) :
+    f (s + n) = f s + ∑ k ∈ Finset.range n, 1 / (s + k + 1) ^ a := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hsn : ∀ j : ℕ, s + n ≠ -(j + 1) := fun j h =>
+      hs (j + n) (by push_cast; linear_combination h)
+    rw [Nat.cast_succ, ← add_assoc, hrec _ hsn, ih, Finset.sum_range_succ, add_assoc]
+
+/-- The regular part at the negative integer `-(m + 1)`: the function
+`s ↦ f(s + m + 1) - ∑_{k<m} 1/(s + k + 1)^a`, which differs from `f` by the polar term
+`1/(s + m + 1)^a` and is analytic at `-(m + 1)`. -/
+private noncomputable def regularPart (f : ℂ → ℂ) (a m : ℕ) (s : ℂ) : ℂ :=
+  f (s + (m + 1 : ℕ)) - ∑ k ∈ Finset.range m, 1 / (s + k + 1) ^ a
+
+private theorem analyticAt_regularPart (hf : AnalyticAt ℂ f 0) (a m : ℕ) :
+    AnalyticAt ℂ (regularPart f a m) (-(m + 1 : ℂ)) := by
   refine AnalyticAt.sub ?_ (Finset.analyticAt_fun_sum _ fun k hk => ?_)
-  · refine (analyticAt_complexHarmonic (s := 0) fun j => ?_).comp_of_eq (by fun_prop)
-      (by push_cast; ring)
-    rw [ne_eq, zero_eq_neg]
-    exact_mod_cast Nat.succ_ne_zero j
-  · refine AnalyticAt.inv (f := fun s : ℂ => s + k + 1) (by fun_prop) ?_
-    rw [show -(m + 1 : ℂ) + k + 1 = k - m by ring, sub_ne_zero]
+  · exact hf.comp_of_eq (by fun_prop) (by push_cast; ring)
+  · have hk' : -(m + 1 : ℂ) + k + 1 = k - m := by ring
+    refine analyticAt_const.div (by fun_prop) (pow_ne_zero _ ?_)
+    rw [hk', sub_ne_zero]
     exact_mod_cast (Finset.mem_range.1 hk).ne
 
-/-- The Laurent presentation of the continuation at the negative integer `-(m + 1)`:
-`S₁(s) = (s + m + 1)⁻¹ g(s)` with `g` analytic, `g(-(m + 1)) = -1`, and
-`g(-(m + 1)) ≠ 0`. -/
-private theorem complexHarmonic_presentation (m : ℕ) :
+/-- The Laurent presentation at the negative integer `-(m + 1)`:
+`f(s) = (s + m + 1)^(-a) g(s)` with `g` analytic and `g(-(m + 1)) = -1`. -/
+private theorem exists_presentation_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
+    (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a) (m : ℕ) :
     ∃ g : ℂ → ℂ, AnalyticAt ℂ g (-(m + 1 : ℂ)) ∧ g (-(m + 1 : ℂ)) = -1 ∧
-      g (-(m + 1 : ℂ)) ≠ 0 ∧
-      ∀ᶠ s in 𝓝[≠] (-(m + 1 : ℂ)), complexHarmonic s = (s - -(m + 1 : ℂ))⁻¹ • g s := by
-  refine ⟨fun s => (s + (m + 1)) * regularPart m s - 1, ?_, by simp, by simp, ?_⟩
-  · exact ((analyticAt_id.add analyticAt_const).mul (analyticAt_regularPart m)).sub
+      f =ᶠ[𝓝[≠] (-(m + 1 : ℂ))] fun s => (s - -(m + 1 : ℂ)) ^ (-(a : ℤ)) • g s := by
+  refine ⟨fun s => (s + (m + 1)) ^ a * regularPart f a m s - 1, ?_, by simp [ha], ?_⟩
+  · exact (((analyticAt_id.add analyticAt_const).pow a).mul (analyticAt_regularPart hf a m)).sub
       analyticAt_const
   · filter_upwards [eventually_forall_ne_neg_nat_succ m, self_mem_nhdsWithin] with s hs hne
     have hne' : s + (m + 1) ≠ 0 := by
       rwa [← sub_neg_eq_add, sub_ne_zero]
-    have hr : complexHarmonic s = regularPart m s - (s + (m + 1))⁻¹ := by
-      rw [regularPart, complexHarmonic_add_nat hs, Finset.sum_range_succ]
+    have hr : f s = regularPart f a m s - 1 / (s + (m + 1)) ^ a := by
+      rw [regularPart, add_nat_of_add_one hrec hs, Finset.sum_range_succ]
       ring
-    rw [hr, sub_neg_eq_add, smul_eq_mul]
+    rw [hr, sub_neg_eq_add, smul_eq_mul, zpow_neg, zpow_natCast]
     field_simp
+
+/-- **Poles from the recurrence**: a function analytic at `0` that obeys
+`f(s + 1) = f(s) + 1/(s + 1)^a` away from the negative integers, with `a ≠ 0`, has a pole of
+order `a` at every negative integer `-(m + 1)`. -/
+theorem meromorphicOrderAt_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
+    (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a) (m : ℕ) :
+    meromorphicOrderAt f (-(m + 1 : ℂ)) = -(a : ℤ) := by
+  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_of_add_one ha hf hrec m
+  have hmero : MeromorphicAt f (-(m + 1 : ℂ)) :=
+    (((MeromorphicAt.id _).sub (MeromorphicAt.const _ _)).zpow _).smul hg.meromorphicAt
+      |>.congr h.symm
+  rw [← WithTop.LinearOrderedAddCommGroup.coe_neg, meromorphicOrderAt_eq_int_iff hmero]
+  exact ⟨g, hg, by rw [hg₁]; norm_num, h⟩
+
+/-- **The leading coefficient from the recurrence**: a function analytic at `0` that obeys
+`f(s + 1) = f(s) + 1/(s + 1)^a` away from the negative integers, with `a ≠ 0`, has leading
+coefficient `-1` at every negative integer: `f(s) ~ -1/(s + m + 1)^a` as `s → -(m + 1)`. -/
+theorem meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
+    (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a) (m : ℕ) :
+    meromorphicTrailingCoeffAt f (-(m + 1 : ℂ)) = -1 := by
+  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_of_add_one ha hf hrec m
+  exact (hg.meromorphicTrailingCoeffAt_of_ne_zero_of_eq_nhdsNE (by rw [hg₁]; norm_num) h).trans hg₁
+
+/-- The leading coefficient from the recurrence as a limit: under the hypotheses of
+`meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one`, `(s + m + 1)^a f(s) → -1` as
+`s → -(m + 1)`. -/
+theorem tendsto_pow_mul_neg_nat_succ_of_add_one (ha : a ≠ 0) (hf : AnalyticAt ℂ f 0)
+    (hrec : ∀ s : ℂ, (∀ j : ℕ, s ≠ -(j + 1)) → f (s + 1) = f s + 1 / (s + 1) ^ a) (m : ℕ) :
+    Tendsto (fun s => (s + (m + 1)) ^ a * f s) (𝓝[≠] (-(m + 1 : ℂ))) (𝓝 (-1)) := by
+  obtain ⟨g, hg, hg₁, h⟩ := exists_presentation_of_add_one ha hf hrec m
+  have ht : Tendsto g (𝓝[≠] (-(m + 1 : ℂ))) (𝓝 (-1)) :=
+    hg₁ ▸ hg.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  refine ht.congr' ?_
+  filter_upwards [h, self_mem_nhdsWithin] with s hs hne
+  have hne' : s + (m + 1) ≠ 0 := by
+    rwa [← sub_neg_eq_add, sub_ne_zero]
+  rw [hs, sub_neg_eq_add, smul_eq_mul, zpow_neg, zpow_natCast]
+  field_simp
+
+end Recurrence
+
+/-- `complexHarmonic` is analytic at `0`, the base point of its pole argument. -/
+private theorem analyticAt_complexHarmonic_zero : AnalyticAt ℂ complexHarmonic 0 :=
+  analyticAt_complexHarmonic fun j => (neg_ne_zero.2 (Nat.cast_add_one_ne_zero j)).symm
+
+/-- The recurrence of `complexHarmonic` in the form `1/(s + 1)^1` of the pole argument. -/
+private theorem complexHarmonic_add_one' (s : ℂ) (hs : ∀ j : ℕ, s ≠ -(j + 1)) :
+    complexHarmonic (s + 1) = complexHarmonic s + 1 / (s + 1) ^ 1 := by
+  simpa using complexHarmonic_add_one hs
 
 /-- The meromorphic trailing coefficient of `complexHarmonic` at the negative integer
 `-(m + 1)` is `-1`. -/
 theorem meromorphicTrailingCoeffAt_complexHarmonic_neg_nat_succ (m : ℕ) :
-    meromorphicTrailingCoeffAt complexHarmonic (-(m + 1 : ℂ)) = -1 := by
-  obtain ⟨g, hg, hg₁, hg₂, h⟩ := complexHarmonic_presentation m
-  exact (hg.meromorphicTrailingCoeffAt_of_ne_zero_of_eventually_eq_inv_smul hg₂ h).trans hg₁
+    meromorphicTrailingCoeffAt complexHarmonic (-(m + 1 : ℂ)) = -1 :=
+  meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one one_ne_zero analyticAt_complexHarmonic_zero
+    complexHarmonic_add_one' m
 
 /-- **The pole structure**: the continuation has a simple pole at every negative integer. -/
 theorem meromorphicOrderAt_complexHarmonic_neg_nat_succ (m : ℕ) :
     meromorphicOrderAt complexHarmonic (-(m + 1 : ℂ)) = -1 := by
-  obtain ⟨g, hg, -, hg₂, h⟩ := complexHarmonic_presentation m
-  exact hg.meromorphicOrderAt_eq_neg_one_of_ne_zero_of_eventually_eq_inv_smul hg₂ h
+  simpa using meromorphicOrderAt_neg_nat_succ_of_add_one one_ne_zero
+    analyticAt_complexHarmonic_zero complexHarmonic_add_one' m
 
 /-- **The residue** of the continuation at every negative integer is `-1`:
 `(s + m + 1) S₁(s) → -1` as `s → -(m + 1)`. -/
 theorem tendsto_mul_complexHarmonic_neg_nat_succ (m : ℕ) :
     Tendsto (fun s => (s + (m + 1)) * complexHarmonic s) (𝓝[≠] (-(m + 1 : ℂ))) (𝓝 (-1)) := by
-  obtain ⟨g, hg, hg₁, -, h⟩ := complexHarmonic_presentation m
-  have ht := hg.continuousAt.tendsto_sub_smul_of_eventually_eq_inv_smul h
-  rw [hg₁] at ht
-  simpa only [sub_neg_eq_add, smul_eq_mul] using ht
+  simpa using tendsto_pow_mul_neg_nat_succ_of_add_one one_ne_zero
+    analyticAt_complexHarmonic_zero complexHarmonic_add_one' m
 
 end EpsilonEridani

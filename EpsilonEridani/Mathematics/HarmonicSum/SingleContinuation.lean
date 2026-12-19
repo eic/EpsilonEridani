@@ -120,7 +120,7 @@ theorem complexSingleHarmonicSum_natCast (a : ℕ) (n : ℕ) :
 
 @[simp]
 theorem complexSingleHarmonicSum_zero_right (a : ℕ) : complexSingleHarmonicSum a 0 = 0 := by
-  obtain _ | m := a <;> simp [complexSingleHarmonicSum_succ]
+  simpa using complexSingleHarmonicSum_natCast a 0
 
 /-- **The iterated recurrence** `S_a(s + n) = S_a(s) + ∑_{k=1}^{n} 1/(s + k)^a`, away from the
 negative integers. -/
@@ -182,68 +182,31 @@ theorem analyticAt_complexSingleHarmonicSum {a : ℕ} {s : ℂ}
       (by fun_prop) rfl
   exact analyticAt_const.mul (h.sub analyticAt_const)
 
-/-- The regular part at the negative integer `-(m + 1)`: the function
-`s ↦ S_a(s + m + 1) - ∑_{k<m} 1/(s + k + 1)^a`, which differs from `S_a` by the polar term
-`1/(s + m + 1)^a` and is analytic at `-(m + 1)`. -/
-private noncomputable def regularPart (a m : ℕ) (s : ℂ) : ℂ :=
-  complexSingleHarmonicSum a (s + (m + 1 : ℕ)) - ∑ k ∈ Finset.range m, 1 / (s + k + 1) ^ a
-
-private theorem analyticAt_regularPart (a m : ℕ) :
-    AnalyticAt ℂ (regularPart a m) (-(m + 1 : ℂ)) := by
-  refine AnalyticAt.sub ?_ (Finset.analyticAt_fun_sum _ fun k hk => ?_)
-  · refine (analyticAt_complexSingleHarmonicSum (a := a) (s := 0)
-      (.inr fun j => ?_)).comp_of_eq (by fun_prop) (by push_cast; ring)
-    rw [ne_eq, zero_eq_neg]
-    exact_mod_cast Nat.succ_ne_zero j
-  · have hk' : -(m + 1 : ℂ) + k + 1 = k - m := by ring
-    refine analyticAt_const.div (by fun_prop) (pow_ne_zero _ ?_)
-    rw [hk', sub_ne_zero]
-    exact_mod_cast (Finset.mem_range.1 hk).ne
-
-/-- The Laurent presentation of the continuation at the negative integer `-(m + 1)`:
-`S_a(s) = (s + m + 1)^(-a) g(s)` with `g` analytic and `g(-(m + 1)) = -1`. -/
-private theorem complexSingleHarmonicSum_presentation {a : ℕ} (ha : a ≠ 0) (m : ℕ) :
-    ∃ g : ℂ → ℂ, AnalyticAt ℂ g (-(m + 1 : ℂ)) ∧ g (-(m + 1 : ℂ)) = -1 ∧
-      complexSingleHarmonicSum a =ᶠ[𝓝[≠] (-(m + 1 : ℂ))]
-        fun s => (s - -(m + 1 : ℂ)) ^ (-(a : ℤ)) • g s := by
-  refine ⟨fun s => (s + (m + 1)) ^ a * regularPart a m s - 1, ?_, by simp [ha], ?_⟩
-  · exact (((analyticAt_id.add analyticAt_const).pow a).mul (analyticAt_regularPart a m)).sub
-      analyticAt_const
-  · filter_upwards [eventually_forall_ne_neg_nat_succ m, self_mem_nhdsWithin] with s hs hne
-    have hne' : s + (m + 1) ≠ 0 := by
-      rwa [← sub_neg_eq_add, sub_ne_zero]
-    have hr : complexSingleHarmonicSum a s = regularPart a m s - 1 / (s + (m + 1)) ^ a := by
-      rw [regularPart, complexSingleHarmonicSum_add_nat ha hs, Finset.sum_range_succ]
-      ring
-    rw [hr, sub_neg_eq_add, smul_eq_mul, zpow_neg, zpow_natCast]
-    field_simp
+/-- The continuation is analytic at `0`, the base point of its pole argument. -/
+private theorem analyticAt_complexSingleHarmonicSum_zero (a : ℕ) :
+    AnalyticAt ℂ (complexSingleHarmonicSum a) 0 :=
+  analyticAt_complexSingleHarmonicSum <|
+    .inr fun j => (neg_ne_zero.2 (Nat.cast_add_one_ne_zero j)).symm
 
 /-- **The pole structure**: the continuation of `S_a` has a pole of order `a` at every negative
 integer. -/
 theorem meromorphicOrderAt_complexSingleHarmonicSum_neg_nat_succ {a : ℕ} (ha : a ≠ 0) (m : ℕ) :
-    meromorphicOrderAt (complexSingleHarmonicSum a) (-(m + 1 : ℂ)) = -(a : ℤ) := by
-  obtain ⟨g, hg, hg₁, h⟩ := complexSingleHarmonicSum_presentation ha m
-  rw [← WithTop.LinearOrderedAddCommGroup.coe_neg,
-    meromorphicOrderAt_eq_int_iff (meromorphic_complexSingleHarmonicSum a _)]
-  exact ⟨g, hg, by rw [hg₁]; norm_num, h⟩
+    meromorphicOrderAt (complexSingleHarmonicSum a) (-(m + 1 : ℂ)) = -(a : ℤ) :=
+  meromorphicOrderAt_neg_nat_succ_of_add_one ha (analyticAt_complexSingleHarmonicSum_zero a)
+    (fun _ => complexSingleHarmonicSum_add_one ha) m
 
 /-- The leading coefficient of the continuation of `S_a` at every negative integer is `-1`:
 `S_a(s) ~ -1/(s + m + 1)^a` as `s → -(m + 1)`. -/
 theorem meromorphicTrailingCoeffAt_complexSingleHarmonicSum_neg_nat_succ {a : ℕ} (ha : a ≠ 0)
-    (m : ℕ) : meromorphicTrailingCoeffAt (complexSingleHarmonicSum a) (-(m + 1 : ℂ)) = -1 := by
-  obtain ⟨g, hg, hg₁, h⟩ := complexSingleHarmonicSum_presentation ha m
-  exact (hg.meromorphicTrailingCoeffAt_of_ne_zero_of_eq_nhdsNE (by rw [hg₁]; norm_num) h).trans hg₁
+    (m : ℕ) : meromorphicTrailingCoeffAt (complexSingleHarmonicSum a) (-(m + 1 : ℂ)) = -1 :=
+  meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one ha (analyticAt_complexSingleHarmonicSum_zero a)
+    (fun _ => complexSingleHarmonicSum_add_one ha) m
 
 /-- The leading coefficient as a limit: `(s + m + 1)^a S_a(s) → -1` as `s → -(m + 1)`. -/
 theorem tendsto_mul_complexSingleHarmonicSum_neg_nat_succ {a : ℕ} (ha : a ≠ 0) (m : ℕ) :
     Tendsto (fun s => (s + (m + 1)) ^ a * complexSingleHarmonicSum a s) (𝓝[≠] (-(m + 1 : ℂ)))
-      (𝓝 (-1)) := by
-  have h :=
-    (meromorphic_complexSingleHarmonicSum a (-(m + 1 : ℂ))).tendsto_nhds_meromorphicTrailingCoeffAt
-  rw [meromorphicOrderAt_complexSingleHarmonicSum_neg_nat_succ ha m,
-    ← WithTop.LinearOrderedAddCommGroup.coe_neg, WithTop.untop₀_coe, neg_neg,
-    meromorphicTrailingCoeffAt_complexSingleHarmonicSum_neg_nat_succ ha m] at h
-  refine h.congr fun s => ?_
-  simp only [Pi.smul_apply', Pi.pow_apply, sub_neg_eq_add, zpow_natCast, smul_eq_mul]
+      (𝓝 (-1)) :=
+  tendsto_pow_mul_neg_nat_succ_of_add_one ha (analyticAt_complexSingleHarmonicSum_zero a)
+    (fun _ => complexSingleHarmonicSum_add_one ha) m
 
 end EpsilonEridani
