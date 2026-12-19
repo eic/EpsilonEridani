@@ -129,13 +129,13 @@ lemma tensorOn_congr_set (w : HadronicTensorDensity V ν) {s t : Set Ω} (h : s 
   ext v u
   rw [tensorOn_apply, tensorOn_apply, setIntegral_congr_set h]
 
-/-- The tensor of a set of configurations depends on the contributions only up to a `ν`-null
-set. -/
-lemma tensorOn_congr_ae {w w' : HadronicTensorDensity V ν}
-    (h : ∀ᵐ ω ∂ν, w.tensor ω = w'.tensor ω) (s : Set Ω) : w.tensorOn s = w'.tensorOn s := by
+/-- The tensor of a set of configurations depends on the contributions only inside that set,
+up to a `ν`-null set. -/
+lemma tensorOn_congr_ae {w w' : HadronicTensorDensity V ν} (s : Set Ω)
+    (h : ∀ᵐ ω ∂ν.restrict s, w.tensor ω = w'.tensor ω) : w.tensorOn s = w'.tensorOn s := by
   ext v u
   rw [tensorOn_apply, tensorOn_apply]
-  exact integral_congr_ae (ae_restrict_of_ae (h.mono fun ω hω => congrArg (· v u) hω))
+  exact integral_congr_ae (h.mono fun ω hω => congrArg (· v u) hω)
 
 end HadronicTensorDensity
 
