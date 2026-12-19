@@ -38,7 +38,9 @@ plus-prescription convolution `EpsilonEridani.QFT.Factorization.Convolution.plus
 
 The kernel is in detailed balance with the weight `u (1 - u)`:
 `V₀(u, v) v (1 - v) = V₀(v, u) u (1 - u)` on the unit square (`erblKernel_mul_mul_one_sub_comm`).
-It gives the first of two facts proved here; the second rests only on the plus prescription.
+Detailed balance gives the zero mode; the annihilation of `∫₀¹` combines the antisymmetry of the
+plus-prescription integrand with its integrability on the square, proved from the kernel's
+endpoint and Hölder bounds.
 
 * The asymptotic amplitude `6 u (1 - u)` is annihilated by the operator on the unit interval
   (`erbl_asymptotic`). It is therefore a stationary solution of the evolution equation.
@@ -74,6 +76,9 @@ operator on the space weighted by `1 / (u (1 - u))` in which the weighted Gegenb
 * `erbl_asymptotic`: the asymptotic amplitude is a zero mode of the ERBL operator.
 * `erblKernel_one_sub_one_sub_of_ne`, `erblKernel_one_sub_one_sub`, `erbl_comp_one_sub`: the kernel
   is invariant, and the operator equivariant, under the reflection `u ↦ 1 - u`.
+* `erbl_one_sub_of_forall_one_sub_eq`, `DistributionAmplitude.IsReflectionInvariant.erbl_one_sub`:
+  the operator maps reflection-invariant functions and amplitudes to reflection-invariant
+  functions.
 * `integrable_erblKernel_mul_sub_erblKernel_mul`: integrability of the plus-prescription
   integrand on the unit square for an amplitude Hölder continuous on `[0, 1]`.
 * `integrableOn_erblKernel_mul_sub_erblKernel_mul`: integrability of the plus-prescription
@@ -103,7 +108,9 @@ open MeasureTheory Set QFT.Factorization.Convolution QFT.QCD
 `V₀(u, v) = (u / v) (1 + 1 / (v - u))` for `u < v` and
 `V₀(u, v) = ((1 - u) / (1 - v)) (1 + 1 / (u - v))` for `v ≤ u`, as a function of the quark
 fraction `u` after and `v` before the evolution step. It is singular like `1 / |u - v|` on the
-diagonal, and enters the evolution only through its plus prescription. -/
+diagonal, and enters the evolution only through its plus prescription. On the diagonal `v = u`,
+where `1 / (u - v)` is Lean's junk value `1 / 0 = 0`, the kernel takes the value
+`(1 - u) / (1 - u)`; this single point is irrelevant to every integral. -/
 def erblKernel : Kernel := fun u v =>
   if u < v then u / v * (1 + 1 / (v - u)) else (1 - u) / (1 - v) * (1 + 1 / (u - v))
 
@@ -171,16 +178,15 @@ theorem erblKernel_one_sub_one_sub_of_ne (h : u ≠ v) :
   · rw [erblKernel_of_lt (by linarith), erblKernel_of_ge h.le]
     ring
 
-/-- For `u ∈ (0, 1)` and every `v` the kernel is invariant under the reflection
-`(u, v) ↦ (1 - u, 1 - v)`: off the diagonal by `erblKernel_one_sub_one_sub_of_ne`, and on it
-because `0 < u < 1` keeps both regions' prefactors finite. -/
-theorem erblKernel_one_sub_one_sub (hu : u ∈ Ioo (0 : ℝ) 1) :
+/-- For `u ≠ 0, 1` and every `v` the kernel is invariant under the reflection
+`(u, v) ↦ (1 - u, 1 - v)`, including on the diagonal `v = u`, where both sides take the junk
+value `1`. -/
+theorem erblKernel_one_sub_one_sub (hu0 : u ≠ 0) (hu1 : u ≠ 1) :
     erblKernel (1 - u) (1 - v) = erblKernel u v := by
   rcases eq_or_ne u v with rfl | h
-  · have hu0 : u ≠ 0 := hu.1.ne'
-    have hu1 : 1 - u ≠ 0 := (sub_pos.2 hu.2).ne'
+  · have hu1' : 1 - u ≠ 0 := sub_ne_zero.2 hu1.symm
     rw [erblKernel_of_ge le_rfl, erblKernel_of_ge le_rfl]
-    simp only [sub_sub_cancel, sub_self, div_zero, add_zero, mul_one, div_self hu0, div_self hu1]
+    simp only [sub_sub_cancel, sub_self, div_zero, add_zero, mul_one, div_self hu0, div_self hu1']
   · exact erblKernel_one_sub_one_sub_of_ne h
 
 /-- The ERBL operator commutes with the reflection `u ↦ 1 - u` of the amplitude: the operator
@@ -198,8 +204,22 @@ theorem erbl_comp_one_sub (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) :
   -- The reflection `v ↦ 1 - v` preserves Lebesgue measure on `[0, 1]`.
   rw [integral_congr_ae (ae_restrict_of_ae h)]
   exact measurePreserving_one_sub_volume_restrict_Icc.integral_comp
-    (MeasurableEquiv.subLeft (1 : ℝ)).measurableEmbedding
+    (measurableEmbedding_subLeft (1 : ℝ))
     fun w => erblKernel (1 - u) w * φ w - erblKernel w (1 - u) * φ (1 - u)
+
+/-- For a function invariant under `x ↦ 1 - x`, the ERBL operator applied to it is again invariant
+under `u ↦ 1 - u`. -/
+theorem erbl_one_sub_of_forall_one_sub_eq (c : ColorFactors) {φ : ℝ → ℝ}
+    (h : ∀ x, φ (1 - x) = φ x) (u : ℝ) : erbl c φ (1 - u) = erbl c φ u := by
+  rw [← erbl_comp_one_sub]
+  exact congrArg (erbl c · u) (funext h)
+
+/-- The ERBL operator maps a reflection-invariant amplitude, at each scale `Q²`, to a function
+invariant under `u ↦ 1 - u`. -/
+theorem DistributionAmplitude.IsReflectionInvariant.erbl_one_sub {φ : DistributionAmplitude}
+    (h : φ.IsReflectionInvariant) (c : ColorFactors) (Q2 u : ℝ) :
+    erbl c (φ · Q2) (1 - u) = erbl c (φ · Q2) u :=
+  erbl_one_sub_of_forall_one_sub_eq c (fun x => (isReflectionInvariant_iff φ).1 h x Q2) u
 
 /-! ### Measurability -/
 
@@ -253,11 +273,13 @@ private theorem abs_erblKernel_mul_sub_erblKernel_mul_le_of_lt {φ : ℝ → ℝ
     simpa only [Real.dist_eq, abs_div, abs_of_pos hvu] using hφ.dist_div_dist_le hv' hu'
   -- The endpoint terms at `v → 0` and at `u → 1`.
   have h₂ : |(1 - u) * φ v / v| ≤ M * (u ^ (-(1 / 2) : ℝ) * v ^ (-(1 / 2) : ℝ)) :=
-    abs_mul_div_le_mul_rpow_neg_one_half_mul_rpow_neg_one_half hu.1 h.le
-      (abs_le.2 ⟨by linarith [hu.2], by linarith [hu.1]⟩) hMv
+    abs_div_le_mul_rpow_neg_one_half_mul_rpow_neg_one_half hu.1 h.le <| (abs_mul _ _).trans_le <|
+      (mul_le_of_le_one_left (abs_nonneg _)
+        (abs_le.2 ⟨by linarith [hu.2], by linarith [hu.1]⟩)).trans hMv
   have h₃ : |v * φ u / (1 - u)| ≤ M * ((1 - v) ^ (-(1 / 2) : ℝ) * (1 - u) ^ (-(1 / 2) : ℝ)) :=
-    abs_mul_div_le_mul_rpow_neg_one_half_mul_rpow_neg_one_half (sub_pos.2 hv.2)
-      (sub_le_sub_left h.le 1) (abs_le.2 ⟨by linarith [hv.1], hv.2.le⟩) hMu
+    abs_div_le_mul_rpow_neg_one_half_mul_rpow_neg_one_half (sub_pos.2 hv.2)
+      (sub_le_sub_left h.le 1) <| (abs_mul _ _).trans_le <|
+        (mul_le_of_le_one_left (abs_nonneg _) (abs_le.2 ⟨by linarith [hv.1], hv.2.le⟩)).trans hMu
   calc _ ≤ |(φ v - φ u) / (v - u) - (1 - u) * φ v / v| + |v * φ u / (1 - u)| := abs_add_le _ _
     _ ≤ |(φ v - φ u) / (v - u)| + |(1 - u) * φ v / v| + |v * φ u / (1 - u)| := by
         gcongr
