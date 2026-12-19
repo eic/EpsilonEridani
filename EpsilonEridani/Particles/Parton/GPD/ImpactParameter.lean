@@ -60,10 +60,12 @@ value (`integral_impactParameterTransform`).
   definiteness in `Δ⊥` is carried as an explicit hypothesis on the distribution.
 * `continuous_impactParameterTransform`, `tendsto_impactParameterTransform_cocompact`:
   regularity — for an integrable profile the transform is continuous, and it vanishes at infinity
-  by the Riemann–Lebesgue lemma.
+  by the Riemann–Lebesgue lemma; `impactParameterTransform_of_not_integrable`: for a
+  non-integrable profile it is identically zero.
 * `fourierInv_impactParameterTransform_apply`, `integral_impactParameterTransform`: Fourier
   inversion recovers the profile from the transform, and the transform integrates to the forward
-  value `H(x, 0, 0)`; `integrable_impactParameterTransform` supplies the integrability of the
+  value `H(x, 0, 0)`; `integral_cos_mul_impactParameterTransform` is the real cosine form of the
+  inversion; `integrable_impactParameterTransform` supplies the integrability of the
   transform under the positive-definiteness hypothesis.
 * `impactParameterTransform_eq_of_exp`, `posSemidef_zeroSkewnessProfile_of_exp`: for an
   exponential `t`-profile `H(x, 0, t) = q e^{B t}` the transform is the Gaussian
@@ -86,7 +88,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex Filter
-open scoped FourierTransform Topology ComplexConjugate ComplexOrder Real
+open scoped FourierTransform Topology ComplexConjugate ComplexOrder Real InnerProductSpace
 
 namespace EpsilonEridani
 namespace Particles
@@ -154,6 +156,14 @@ def impactParameterTransform (H : Gpd Flavor) (i : Flavor) (x : ℝ) (b : Transv
 lemma impactParameterTransform_def (H : Gpd Flavor) (i : Flavor) (x : ℝ) (b : Transverse) :
     impactParameterTransform H i x b = (𝓕 (zeroSkewnessProfile H i x) b).re :=
   (rfl)
+
+/-- The impact-parameter transform of a non-integrable profile is identically zero, by Mathlib's
+convention that a divergent integral is `0`. -/
+theorem impactParameterTransform_of_not_integrable {H : Gpd Flavor} {i : Flavor} {x : ℝ}
+    (h : ¬ Integrable (zeroSkewnessProfile H i x)) : impactParameterTransform H i x = 0 :=
+  funext fun b => by
+    rw [impactParameterTransform_def, Real.fourier_eq, integral_undef
+      (by rwa [Real.fourierIntegral_convergent_iff]), Pi.zero_apply, zero_re]
 
 /-- **Reality.** The Fourier transform of the zero-skewness profile is real: it is the coercion
 of `impactParameterTransform H i x`. The profile is real and even in `Δ⊥`, hence
@@ -240,6 +250,22 @@ theorem fourierInv_impactParameterTransform_apply {H : Gpd Flavor} {i : Flavor} 
   have hFint' : Integrable fun b => (impactParameterTransform H i x b : ℂ) := hFint.ofReal
   rw [← fourier_zeroSkewnessProfile] at hFint' ⊢
   exact hint.fourierInv_fourier_eq hFint' hΔ
+
+/-- **Inversion, real form.** Under the hypotheses of `fourierInv_impactParameterTransform_apply`,
+the zero-skewness distribution is the cosine transform of the impact-parameter transform:
+`∫ d²b cos(2π ⟪b, Δ⟫) q(b) = H(x, 0, -‖Δ‖²)`. -/
+theorem integral_cos_mul_impactParameterTransform {H : Gpd Flavor} {i : Flavor} {x : ℝ}
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hFint : Integrable (impactParameterTransform H i x)) {Δ : Transverse}
+    (hΔ : ContinuousAt (zeroSkewnessProfile H i x) Δ) :
+    ∫ b, Real.cos (2 * π * ⟪b, Δ⟫_ℝ) * impactParameterTransform H i x b = H i x 0 (-‖Δ‖ ^ 2) := by
+  have h := congrArg re (fourierInv_impactParameterTransform_apply hint hFint hΔ)
+  rw [Real.fourierInv_eq', ← RCLike.re_to_complex, ← integral_re] at h
+  · simpa only [RCLike.re_to_complex, smul_eq_mul, re_mul_ofReal, exp_ofReal_mul_I_re, ofReal_re]
+      using h
+  · -- The integrand is the integrable transform times a unimodular phase.
+    exact hFint.ofReal.bdd_smul 1 (by fun_prop)
+      (ae_of_all _ fun b => (norm_exp_ofReal_mul_I _).le)
 
 /-- **Normalisation.** The impact-parameter transform integrates over the transverse plane to the
 forward value `H(x, 0, 0)`, under the hypotheses of Fourier inversion at `Δ⊥ = 0`. -/
