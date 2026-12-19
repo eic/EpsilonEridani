@@ -6,8 +6,9 @@ Authors: Wouter Deconinck
 module
 
 public import Physlib.Relativity.LorentzGroup.Boosts.Generalized
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+public import EpsilonEridani.Relativity.Causality.BasicExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Velocity.BasicExtensions
+import Physlib.Relativity.Causality.TimeLike
 
 /-!
 # Extensions of the generalised boosts
@@ -18,6 +19,9 @@ public import EpsilonEridani.Relativity.Tensors.RealTensor.Velocity.BasicExtensi
   `u` to the rest velocity `0` (Physlib's `generalizedBoost_apply_fst`), whose spatial part
   vanishes (`Lorentz.Velocity.zero_spatialPart`). This is how an elastic transition is brought to
   its Breit frame.
+* A spacelike vector can be brought to an equal-time frame by a restricted Lorentz
+  transformation (`LorentzGroup.exists_mem_restricted_timeComponent_smul_eq_zero_iff`).
+  The only other vector admitting such a frame is the zero vector.
 -/
 
 public section
@@ -45,5 +49,33 @@ lemma exists_mem_restricted_spatialPart_smul_eq_zero {d : ℕ} {P : Vector d}
   refine ⟨generalizedBoost u 0, generalizedBoost_mem_restricted u 0, ?_⟩
   rw [hP, smul_comm (generalizedBoost u 0) m u.1, spatialPart_smul, generalizedBoost_apply_fst,
     Velocity.zero_spatialPart, _root_.smul_zero]
+
+-- Pre-order simplification fires before the existential over the Lorentz-group subtype expands.
+/-- A Lorentz vector can be brought to an equal-time frame by a proper orthochronous Lorentz
+transformation exactly when it is zero or spacelike. -/
+@[simp↓]
+theorem exists_mem_restricted_timeComponent_smul_eq_zero_iff {d : ℕ} {v : Vector d} :
+    (∃ Λ ∈ restricted d, (Λ • v).timeComponent = 0) ↔
+      v = 0 ∨ causalCharacter v = .spaceLike := by
+  constructor
+  · rintro ⟨Λ, -, hΛ⟩
+    by_cases hv : v = 0
+    · exact Or.inl hv
+    · exact Or.inr (by
+        rw [← causalCharacter_invariant v Λ]
+        exact causalCharacter_eq_spaceLike_of_timeComponent_eq_zero hΛ
+          ((smul_ne_zero_iff_ne Λ).2 hv))
+  · rintro (rfl | hv)
+    · exact ⟨1, (restricted d).one_mem, by simp⟩
+    -- Choose a future-timelike vector orthogonal to `v` and bring it to rest.
+    obtain ⟨u, hu, hu0, huv⟩ := v.exists_future_timeLike_orthogonal_of_spaceLike hv
+    obtain ⟨Λ, hΛ, hrest⟩ := exists_mem_restricted_spatialPart_smul_eq_zero hu hu0
+    refine ⟨Λ, hΛ, ?_⟩
+    have htime : (Λ • u).timeComponent ≠ 0 :=
+      timelike_time_component_ne_zero (by rwa [causalCharacter_invariant, timeLike_iff_norm_sq_pos])
+    have horth := minkowskiProduct_invariant u v Λ
+    rw [huv, minkowskiProduct_eq_timeComponent_spatialPart, hrest, inner_zero_left,
+      sub_zero] at horth
+    exact (mul_eq_zero.mp horth).resolve_left htime
 
 end LorentzGroup
