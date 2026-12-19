@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Tensor
+public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Tensor.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.StructureFunctions
 
 /-!
