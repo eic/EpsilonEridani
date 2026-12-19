@@ -25,6 +25,10 @@ proves the resulting identifiability failure, together with its positive counter
 - `not_finiteDimensional_blindSubspace`: finitely many bounded measurements of an
   infinite-dimensional density space leave a blind subspace that is not finite-dimensional,
   so the set of densities indistinguishable from any given one is infinite-dimensional.
+- `mem_mk'_blindSubspace_iff`, `isClosed_blindSubspace`: the densities indistinguishable from a
+  given one form the affine subspace it spans with the blind subspace, which is closed.
+- `finrank_quotient_blindSubspace`: an experiment that can return every data vector has a blind
+  subspace of codimension exactly the number of measurements.
 - `foldForward_eq_predict`: the bridge to the finite-dimensional layer of
   `DIS.Inference.Unfolding`. A response matrix acting on bin contents is the composition of a
   continuum experiment with a binning, so the binned forward map is the restriction of a
@@ -35,6 +39,8 @@ proves the resulting identifiability failure, together with its positive counter
   total chi-square plus a strictly convex penalty has a unique minimizer.
 - `not_finiteDimensional_blindSubspace_kernels`: the concrete instance, on square-integrable
   densities over the physical support `(0, 1]` of the Bjorken variable.
+- `surjective_predict_experimentOfKernels_iff`: an experiment with square-integrable kernels
+  can return every data vector exactly when its kernels are linearly independent.
 
 ## iii. Table of contents
 
@@ -221,6 +227,30 @@ theorem sub_mem_blindSubspace_of_predict_eq (X : Experiment E m) (f g : E)
   intro a
   have ha : X a f = X a g := congrFun h a
   rw [map_sub, ha, sub_self]
+
+/-- The densities an experiment cannot distinguish from `f` are exactly the affine subspace
+through `f` directed by the blind subspace. -/
+theorem mem_mk'_blindSubspace_iff (X : Experiment E m) {f g : E} :
+    g ∈ AffineSubspace.mk' f (blindSubspace X) ↔ predict X g = predict X f := by
+  rw [AffineSubspace.mem_mk', vsub_eq_sub]
+  exact ⟨predict_eq_of_sub_mem_blindSubspace X g f, sub_mem_blindSubspace_of_predict_eq X g f⟩
+
+/-- The blind subspace of an experiment is closed: it is the intersection of the zero sets of
+finitely many continuous measurements. -/
+theorem isClosed_blindSubspace (X : Experiment E m) : IsClosed (blindSubspace X : Set E) := by
+  have h : (blindSubspace X : Set E) = ⋂ a, X a ⁻¹' {0} := by
+    ext f
+    simp [mem_blindSubspace_iff]
+  rw [h]
+  exact isClosed_iInter fun a => isClosed_singleton.preimage (X a).continuous
+
+/-- The blind subspace of an experiment whose predictions exhaust `Fin m → ℝ` has codimension
+exactly `m`: each of its measurements removes one dimension of ambiguity, and no fewer. -/
+theorem finrank_quotient_blindSubspace (X : Experiment E m)
+    (hX : Function.Surjective (predict X)) :
+    Module.finrank ℝ (E ⧸ blindSubspace X) = m := by
+  rw [blindSubspace, (LinearMap.quotKerEquivOfSurjective (predictLin X) hX).finrank_eq,
+    Module.finrank_fin_fun]
 
 /-- **Identifiability failure.** With finitely many bounded measurements of an
 infinite-dimensional density space, the blind subspace is not finite-dimensional: the set of
@@ -495,6 +525,35 @@ lemma kernelMeasurement_apply (K f : DensityL2) :
 /-- An experiment built from `m` square-integrable measurement kernels. -/
 def experimentOfKernels (K : Fin m → DensityL2) : Experiment DensityL2 m :=
   fun a => kernelMeasurement (K a)
+
+/-- **Which data vectors an experiment can produce.** An experiment built from square-integrable
+kernels attains every data vector in `Fin m → ℝ` exactly when its kernels are linearly
+independent. Given independence, the density `∑ j, c j • K j` reproduces a prescribed vector `y`
+when `c` solves the Gram system `gram K *ᵥ c = y`, which is invertible because the Gram matrix
+of an independent family is positive definite. Conversely, a relation `∑ j, c j • K j = 0`
+makes every prediction orthogonal to `c`, so `c` itself is not attained unless `c = 0`. -/
+theorem surjective_predict_experimentOfKernels_iff {K : Fin m → DensityL2} :
+    Function.Surjective (predict (experimentOfKernels K)) ↔ LinearIndependent ℝ K := by
+  have hpred (f : DensityL2) (i : Fin m) : predict (experimentOfKernels K) f i = inner ℝ (K i) f :=
+    rfl
+  constructor
+  · intro h
+    refine Fintype.linearIndependent_iff.mpr fun c hc i => ?_
+    obtain ⟨f, hf⟩ := h c
+    have hsum : ∑ j, c j * c j = 0 := by
+      calc ∑ j, c j * c j = ∑ j, c j * inner ℝ (K j) f := by simp_rw [← hpred, hf]
+        _ = inner ℝ (∑ j, c j • K j) f := by simp [sum_inner, real_inner_smul_left]
+        _ = 0 := by rw [hc, inner_zero_left]
+    exact mul_self_eq_zero.mp <|
+      (Finset.sum_eq_zero_iff_of_nonneg fun j _ => mul_self_nonneg (c j)).mp hsum i
+        (Finset.mem_univ i)
+  · intro h y
+    obtain ⟨c, hc⟩ := (Matrix.mulVec_surjective_iff_isUnit.mpr
+      (Matrix.posDef_gram_of_linearIndependent h).isUnit) y
+    refine ⟨∑ j, c j • K j, funext fun i => ?_⟩
+    rw [hpred, ← hc]
+    simp [inner_sum, real_inner_smul_right, Matrix.mulVec, dotProduct, Matrix.gram_apply,
+      mul_comm]
 
 /-- The half-open intervals `(1/(k+2), 1/(k+1)]`: a countable pairwise-disjoint family inside
 the physical support `(0, 1]`.
