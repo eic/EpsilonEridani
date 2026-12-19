@@ -208,7 +208,7 @@ theorem boostedCoulombTransverseElectricField_eq (q : ℝ) {β : ℝ} (hβ : |β
 
 /-- The beam-axis component of the Poynting vector of the boosted Coulomb field, in
 rationalized units with light speed one. Its sign tracks the signed source velocity. -/
-theorem crossProduct_boostedCoulombElectricField_magneticField_apply_zero
+theorem boostedCoulombElectricField_cross_boostedCoulombMagneticField_apply_zero
     (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
     (boostedCoulombElectricField q hβ x ⨯ₑ₃ boostedCoulombMagneticField q hβ x) 0 =
       β * ‖boostedCoulombTransverseElectricField q hβ x‖ ^ 2 := by

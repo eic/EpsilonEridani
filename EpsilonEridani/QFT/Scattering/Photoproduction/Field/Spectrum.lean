@@ -182,8 +182,8 @@ theorem integral_boostedCoulombEnergyFluxSpectrum (q : ℝ) {β : ℝ} (hβ : |�
     (∫ k in Ioi (0 : ℝ), boostedCoulombEnergyFluxSpectrum q hβ s k) =
       ∫ t : ℝ, |(boostedCoulombElectricField q hβ ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s))
         ⨯ₑ₃ boostedCoulombMagneticField q hβ ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s))) 0| := by
-  simp_rw [crossProduct_boostedCoulombElectricField_magneticField_apply_zero, abs_mul,
-    abs_pow, abs_norm]
+  simp_rw [boostedCoulombElectricField_cross_boostedCoulombMagneticField_apply_zero,
+    abs_mul, abs_pow, abs_norm]
   let f (i : Fin 3) (t : ℝ) : ℂ := ↑(boostedCoulombTransverseElectricField q hβ
     ((SpaceTime.toTimeAndSpace 1).symm (⟨t⟩, s)) i)
   have hf (i : Fin 3) : Integrable (f i) ∧ MemLp (f i) 2 :=
