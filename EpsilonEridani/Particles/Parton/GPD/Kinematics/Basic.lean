@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
 public import EpsilonEridani.Particles.OnShellPair
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 
 /-!
 # Off-forward kinematics and the minimal momentum transfer
@@ -300,6 +301,20 @@ lemma minkowskiProduct_n_pPrime_eq :
   field_simp
   ring
 
+/-- The normalized light-cone component of the incoming momentum is `1 + ξ`. -/
+lemma minkowskiProduct_normalizedLightConeDirection_p_eq :
+    ⟪K.normalizedLightConeDirection, K.p⟫ₘ = 1 + K.skewness := by
+  simp only [normalizedLightConeDirection_def, map_smul, _root_.smul_apply, smul_eq_mul,
+    minkowskiProduct_n_p_eq]
+  field_simp [K.minkowskiProduct_n_avgMomentum_pos.ne']
+
+/-- The normalized light-cone component of the outgoing momentum is `1 - ξ`. -/
+lemma minkowskiProduct_normalizedLightConeDirection_pPrime_eq :
+    ⟪K.normalizedLightConeDirection, K.pPrime⟫ₘ = 1 - K.skewness := by
+  simp only [normalizedLightConeDirection_def, map_smul, _root_.smul_apply, smul_eq_mul,
+    minkowskiProduct_n_pPrime_eq]
+  field_simp [K.minkowskiProduct_n_avgMomentum_pos.ne']
+
 /-- Positivity of both plus-momenta bounds the skewness: `|ξ| < 1`. -/
 lemma abs_skewness_lt_one : |K.skewness| < 1 := by
   rw [skewness_eq_div]
@@ -357,6 +372,30 @@ lemma tMom_nonpos : K.tMom ≤ 0 :=
 cannot be taken to zero. -/
 lemma tMom_neg (hM : M ≠ 0) (hξ : K.skewness ≠ 0) : K.tMom < 0 :=
   K.tMom_le_tZero.trans_lt (tZero_neg hM hξ K.abs_skewness_lt_one)
+
+/-- At minimum transfer the vector `Δ + 2 ξ P` is along the normalized light-cone direction.
+Its coefficient is fixed by pairing with the average momentum `P`. -/
+theorem deltaOrthN_eq_smul_normalizedLightConeDirection_of_tMom_eq_tZero
+    (hM : M ≠ 0) (ht : K.tMom = tZero M K.skewness) :
+    K.deltaOrthN = (2 * K.skewness * (M ^ 2 - K.tMom / 4)) • K.normalizedLightConeDirection := by
+  have hpos := one_sub_sq_pos K.abs_skewness_lt_one
+  have hw : ⟪K.deltaOrthN, K.deltaOrthN⟫ₘ = 0 := by
+    rw [K.minkowskiProduct_deltaOrthN_self_eq, ht, tZero_def]
+    field_simp [hpos.ne']
+    ring
+  have hn : ⟪K.deltaOrthN, K.normalizedLightConeDirection⟫ₘ = 0 := by
+    rw [minkowskiProduct_symm, normalizedLightConeDirection_def, map_smul,
+      _root_.smul_apply, smul_eq_mul, K.minkowskiProduct_n_deltaOrthN_eq_zero, mul_zero]
+  have hP : 0 < ⟪K.avgMomentum, K.avgMomentum⟫ₘ := by
+    rw [K.minkowskiProduct_avgMomentum_self_eq]
+    linarith [sq_pos_of_ne_zero hM, K.tMom_nonpos]
+  apply sub_eq_zero.mp
+  apply eq_zero_of_minkowskiProduct_self_eq_zero_of_orthogonal hP
+  · rw [minkowskiProduct_sub_self, minkowskiProduct_smul_self, hw,
+      K.minkowskiProduct_normalizedLightConeDirection_self]
+    simp [map_smul, smul_eq_mul, hn]
+  · simp only [map_sub, map_smul, smul_eq_mul, minkowskiProduct_avgMomentum_deltaOrthN_eq,
+      minkowskiProduct_avgMomentum_normalizedLightConeDirection, mul_one, sub_self]
 
 /-- Every off-forward configuration lies in the physical region, in any dimension. -/
 lemma skewness_tMom_mem_physicalRegion : (K.skewness, K.tMom) ∈ physicalRegion M :=

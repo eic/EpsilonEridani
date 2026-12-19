@@ -6,6 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
+public import Physlib.Relativity.Fermions.Dirac.Slash
+public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
 import PhyslibAlpha.Mathematics.LeviCivita.Basic
 
@@ -20,7 +22,9 @@ Minkowski volume form, using the existing four-slash trace identity and PhyslibA
 `spaceTime.γ.Slash.slash` and the volume form normalized by ε₀₁₂₃ = −1,
 the coefficient is `4 i`.
 
-These identities are used in massless chiral-current spin traces.
+These identities are used in massless chiral-current spin traces. We also relate the
+upper-component slash in `spaceTime.γ.Slash` to Physlib’s lowered-component slash by
+similarity, so the trace identities apply in the latter convention as well.
 
 See Peskin and Schroeder, *An Introduction to Quantum Field Theory*, §5.1.
 -/
@@ -115,5 +119,95 @@ theorem gamma5_slash_mul_slash_mul_slash_mul_slash_trace_eq_volumeForm
     Finset.sum_congr rfl fun ρ _ => Finset.sum_congr rfl fun σ _ => ?_
   simp only [← mul_assoc]
   rfl
+
+/-! ### Traces in the lowered-index slash convention -/
+
+/-- Physlib's slash contracts the lowered components of a vector. Conjugation by `γ⁰`
+relates it to `spaceTime.γ.Slash.slash`, which contracts the upper components. -/
+theorem diracSlash_eq_gamma0_mul_slash_mul_gamma0 (v : Vector 3) :
+    Fermion.Dirac.Slash.slash v = γ0 * slash v * γ0 := by
+  rw [Fermion.Dirac.Slash.slash_eq_sum, Fintype.sum_sum_type]
+  simp only [Fin.sum_univ_one, Fin.sum_univ_three, slash, Fin.sum_univ_four, coord,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+    γ_zero, γ_one, γ_two, γ_three, minkowskiMatrix.inl_0_inl_0,
+    minkowskiMatrix.inr_i_inr_i, one_mul, neg_one_mul, Complex.ofReal_neg]
+  -- The four summands are the four gamma matrices in the Dirac representation.
+  rw [← spaceTime.γ0, ← spaceTime.γ1, ← spaceTime.γ2, ← spaceTime.γ3]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [spaceTime.γ0_eq, spaceTime.γ1_eq, spaceTime.γ2_eq, spaceTime.γ3_eq,
+      Matrix.mul_apply, Fin.sum_univ_four] <;> ring
+
+/-- In a product of slashes the intermediate time gammas cancel. -/
+theorem diracSlashProd_eq_gamma0_mul_slashProd_mul_gamma0 (vs : List (Vector 3)) :
+    Fermion.Dirac.Slash.slashProd vs = γ0 * slashProd vs * γ0 := by
+  induction vs with
+  | nil => simp
+  | cons v vs ih =>
+    rw [Fermion.Dirac.Slash.slashProd_cons, slashProd_cons,
+      diracSlash_eq_gamma0_mul_slash_mul_gamma0, ih]
+    simp only [mul_assoc, ← mul_assoc γ0 γ0, γ0_mul_γ0, one_mul]
+
+/-- Traces of slash products agree in the two conventions, by similarity. -/
+theorem trace_diracSlashProd (vs : List (Vector 3)) :
+    trace (Fermion.Dirac.Slash.slashProd vs) = trace (slashProd vs) := by
+  rw [diracSlashProd_eq_gamma0_mul_slashProd_mul_gamma0, trace_mul_cycle]
+  simp
+
+/-- A lowered-index slash is fixed by the Dirac adjoint. -/
+@[simp]
+theorem diracBar_diracSlash (v : Vector 3) :
+    diracBar (Fermion.Dirac.Slash.slash v) = Fermion.Dirac.Slash.slash v := by
+  rw [diracSlash_eq_gamma0_mul_slash_mul_gamma0]
+  simp only [diracBar_mul, ← γ_zero, diracBar_γ]
+  have h : diracBar (slash v) = slash v := by
+    simp only [slash, Fin.sum_univ_four, diracBar_add, diracBar_smul, diracBar_γ]
+    simp [coord]
+  rw [h, mul_assoc]
+
+open scoped Lorentz.Vector
+
+/-- The anticommutator of the lowered-index slashes is twice the Minkowski pairing. -/
+theorem diracSlash_anticomm (v w : Vector 3) :
+    Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash w +
+      Fermion.Dirac.Slash.slash w * Fermion.Dirac.Slash.slash v =
+        (2 * (⟪v, w⟫ₘ : ℂ)) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
+  have h := congrArg Fermion.Dirac.endEquivMatrix (Fermion.Dirac.gammaMatrix_anticomm v w)
+  simpa only [Fermion.Dirac.Slash.slash, map_add, map_mul, map_one, map_smul,
+    ← Complex.coe_smul, Complex.ofReal_mul, Complex.ofReal_ofNat] using h
+
+/-- The square of the lowered-index slash is the Minkowski square. -/
+theorem diracSlash_mul_self (v : Vector 3) :
+    Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash v =
+      (⟪v, v⟫ₘ : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
+  have h := congrArg Fermion.Dirac.endEquivMatrix (Fermion.Dirac.gammaMatrix_mul_self v)
+  simpa only [Fermion.Dirac.Slash.slash, map_mul, map_one, map_smul, ← Complex.coe_smul] using h
+
+/-- The trace of one lowered-index slash vanishes. -/
+@[simp]
+theorem trace_diracSlash (v : Vector 3) : trace (Fermion.Dirac.Slash.slash v) = 0 := by
+  simpa using trace_diracSlashProd [v]
+
+/-- The trace of two lowered-index slashes is four times their Minkowski pairing. -/
+theorem trace_diracSlash_mul_diracSlash (v w : Vector 3) :
+    trace (Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash w) = 4 * (⟪v, w⟫ₘ : ℂ) := by
+  simpa [spaceTime.γ.Trace.slash_mul_slash_trace] using trace_diracSlashProd [v, w]
+
+/-- The trace of three lowered-index slashes vanishes. -/
+@[simp]
+theorem trace_diracSlash_mul_diracSlash_mul_diracSlash (u v w : Vector 3) :
+    trace (Fermion.Dirac.Slash.slash u * Fermion.Dirac.Slash.slash v *
+      Fermion.Dirac.Slash.slash w) = 0 := by
+  simpa [← mul_assoc, spaceTime.γ.Trace.slash_mul_slash_mul_slash_trace] using
+    trace_diracSlashProd [u, v, w]
+
+/-- The trace of four lowered-index slashes is the alternating sum of pair contractions. -/
+theorem trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash (u v w z : Vector 3) :
+    trace (Fermion.Dirac.Slash.slash u * Fermion.Dirac.Slash.slash v *
+      Fermion.Dirac.Slash.slash w * Fermion.Dirac.Slash.slash z) =
+      4 * ((⟪u, v⟫ₘ : ℂ) * ⟪w, z⟫ₘ - (⟪u, w⟫ₘ : ℂ) * ⟪v, z⟫ₘ +
+        (⟪u, z⟫ₘ : ℂ) * ⟪v, w⟫ₘ) := by
+  simpa [← mul_assoc, spaceTime.γ.Trace.slash_mul_slash_mul_slash_mul_slash_trace] using
+    trace_diracSlashProd [u, v, w, z]
 
 end EpsilonEridani
