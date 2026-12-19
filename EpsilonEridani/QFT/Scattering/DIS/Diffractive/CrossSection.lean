@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.HadronicTensor
-public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.CrossSection
 /-!
 
@@ -36,12 +35,14 @@ accordingly stated under the hypothesis `0 < ξ`.
 
 ## Main results
 
-* `dSigmaD4_eq_add`: raising the dissociation bound from `a` to `b` adds the cross section of the
-  mass band `a < M_Y ≤ b`.
+* `dSigmaD4_eq_add`: when `mY` is almost everywhere measurable, raising the dissociation bound
+  from `a` to `b` adds the cross section of the mass band `a < M_Y ≤ b`.
+* `dSigmaD4_eq_of_spectator`: for a covariant, conserved, symmetric restricted tensor, the cross
+  section does not depend on the choice of admissible spectator `e`.
 * `dSigmaD4_eq_mul_reducedCrossSection`: `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r`, with `σ_r`
   the inclusive reduced cross section of `F₁^{D(4)}`, `F₂^{D(4)}`, exactly in the target mass.
-* `dSigmaD4_eq_mul_reducedCrossSectionD4_add`: for a restricted tensor built from covariant,
-  conserved, symmetric contributions, `d⁴σ/dβ dQ² dξ dt` is `(Kf / (β Q²)) Y₊` times
+* `dSigmaD4_eq_mul_reducedCrossSectionD4_add`: for a covariant, conserved, symmetric restricted
+  tensor, `d⁴σ/dβ dQ² dξ dt` is `(Kf / (β Q²)) Y₊` times
   `σ_r^{D(4)}` of the derived `F₂^{D(4)}` and `F_L^{D(4)}`, plus the target-mass term
   `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`; for a massless target it is `(Kf / (β Q²)) Y₊ σ_r^{D(4)}`
   (`dSigmaD4_eq_mul_reducedCrossSectionD4`).
@@ -57,9 +58,13 @@ accordingly stated under the hypothesis `0 < ξ`.
 
 ## References
 
+* H1 Collaboration, *Diffractive deep-inelastic scattering with a leading proton at HERA*,
+  Eur. Phys. J. C **48** (2006) 749, §5.2, equation (8), for the four-fold cross section
+  `d⁴σ/dβ dQ² dξ dt = 4π α² / (β Q⁴) (1 - y + y²/2) σ_r^{D(4)}`, `F₂^{D(4)}` and `F_L^{D(4)}`.
 * H1 Collaboration, *Measurement and QCD analysis of the diffractive deep-inelastic scattering
-  cross section at HERA*, Eur. Phys. J. C **48** (2006) 715, §2, for `σ_r^{D(4)}`, `F₂^{D(4)}`,
-  `F_L^{D(4)}` and the prefactor `4π α² / (β Q⁴) (1 - y + y²/2)`.
+  cross section at HERA*, Eur. Phys. J. C **48** (2006) 715, §2, equations (4) and (5), for the
+  relation `σ_r = F₂ - (y² / Y₊) F_L` of the `t`-integrated quantities, of which
+  `reducedCrossSectionD4` is the form at fixed `t`.
 * G. Wolf, *Review of high energy diffraction in real and virtual photon proton scattering at
   HERA*, Rept. Prog. Phys. **73** (2010) 116202, §3.
 -/
@@ -136,10 +141,11 @@ lemma dSigmaD4_def (Kf M : ℝ) (g : Bilin V) (K : DisKinematics V) (e : V)
 
 variable {g : Bilin V} {K : DisKinematics V} {e : V} {w : HadronicTensorDensity V ν}
 
-/-- **The four-fold cross section is additive in the dissociation bound**: raising it from `a` to
-`b` adds the cross section of the structure functions of the tensor of the mass band
-`a < M_Y ≤ b`. With `a = M`, when almost every configuration has `M ≤ M_Y`, this is the
-target-elastic cross section plus the dissociative cross section of the band `M < M_Y ≤ b`. -/
+/-- **The four-fold cross section is additive in the dissociation bound**: for an almost
+everywhere measurable `mY`, raising it from `a` to `b` adds the cross section of the structure
+functions of the tensor of the mass band `a < M_Y ≤ b`. With `a = M`, when almost every
+configuration has `M ≤ M_Y`, this is the target-elastic cross section plus the dissociative cross
+section of the band `M < M_Y ≤ b`. -/
 theorem dSigmaD4_eq_add (Kf M : ℝ) {mY : Ω → ℝ} (hmY : AEMeasurable mY ν) {a b : ℝ}
     (hab : a ≤ b) :
     dSigmaD4 Kf M g K e w mY b =
@@ -149,6 +155,20 @@ theorem dSigmaD4_eq_add (Kf M : ℝ) {mY : Ω → ℝ} (hmY : AEMeasurable mY ν
           (projectedF2 g K e (w.tensorOn (mY ⁻¹' Ioc a b))) 0 := by
   rw [dSigmaD4_def, dSigmaD4_def, F1D4_eq_add w hmY hab, F2D4_eq_add w hmY hab, ← mul_add,
     ← Inclusive.dSigmaDxDQ2_add, add_zero]
+
+/-- **The four-fold cross section does not depend on the spectator.** If the restricted tensor is
+covariant, conserved and symmetric, any two admissible spectators `e`, `e'` give the same
+`d⁴σ/dβ dQ² dξ dt` (`F1D4_eq_of_spectator`, `F2D4_eq_of_spectator`). -/
+theorem dSigmaD4_eq_of_spectator (Kf M : ℝ) {mY : Ω → ℝ} {MYmax : ℝ}
+    (hW : Assumptions g K (hadronicTensorD4 w mY MYmax)) (hSymm : g.IsSymm)
+    (hqq : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
+    (hS : SpectatorAssumptions g K) (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0)
+    (he : e ≠ 0) {e' : V} (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0)
+    (he' : e' ≠ 0) :
+    dSigmaD4 Kf M g K e' w mY MYmax = dSigmaD4 Kf M g K e w mY MYmax := by
+  rw [dSigmaD4_def, dSigmaD4_def,
+    F1D4_eq_of_spectator hW hSymm hqq hTT hS hqe hTe he hqe' hTe' he',
+    F2D4_eq_of_spectator hW hSymm hqq hTT hS hqe hTe he hqe' hTe' he']
 
 /-- **The four-fold cross section in terms of the inclusive reduced cross section**, exactly in
 the target mass: for `0 < ξ`, `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r` with `σ_r` the inclusive
@@ -171,18 +191,17 @@ theorem dSigmaD4_eq_mul_reducedCrossSection (Kf M : ℝ) (hxi : 0 < xi g K) (mY 
   rw [dSigmaD4_def, Inclusive.dSigmaDxDQ2_eq_mul_reducedCrossSection, abs_of_pos hxi, ← hpre]
   ring
 
-/-- **The four-fold cross section in terms of `σ_r^{D(4)}`**, exactly in the target mass. If
-almost every target-side configuration contributes a covariant, conserved, symmetric tensor,
-then `d⁴σ/dβ dQ² dξ dt` is `(Kf / (β Q²)) Y₊` times the reduced cross section
-`σ_r^{D(4)} = F₂^{D(4)} - (y² / Y₊) F_L^{D(4)}` of the structure functions derived from the
-restricted tensor, plus the target-mass term `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`. As in
+/-- **The four-fold cross section in terms of `σ_r^{D(4)}`**, exactly in the target mass. If the
+restricted tensor is covariant, conserved and symmetric, as it is under the hypothesis of
+`assumptions_hadronicTensorD4`, then `d⁴σ/dβ dQ² dξ dt` is `(Kf / (β Q²)) Y₊` times the reduced
+cross section `σ_r^{D(4)} = F₂^{D(4)} - (y² / Y₊) F_L^{D(4)}` of the structure functions derived
+from the restricted tensor, plus the target-mass term `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`. As in
 `dSigmaD4_eq_mul_reducedCrossSection`, the kinematic hypothesis is `0 < ξ`. -/
-theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ}
-    (hw : ∀ᵐ ω ∂ν, Assumptions g K (w.tensor ω)) (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
-    (hxi : 0 < xi g K) (hM : g K.p K.p = M ^ 2)
+theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ} {mY : Ω → ℝ} {MYmax : ℝ}
+    (hW : Assumptions g K (hadronicTensorD4 w mY MYmax)) (hSymm : g.IsSymm)
+    (hqq : g K.q K.q ≠ 0) (hxi : 0 < xi g K) (hM : g K.p K.p = M ^ 2)
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
-    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) (mY : Ω → ℝ)
-    (MYmax : ℝ) :
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) :
     dSigmaD4 Kf M g K e w mY MYmax =
       Kf / (beta g K * K.Q2 g) * Yplus (K.yInel g) *
         (reducedCrossSectionD4 (K.yInel g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) +
@@ -194,23 +213,23 @@ theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ}
       exact hxi.ne'
     exact (div_ne_zero_iff.mp hne).2
   rw [dSigmaD4_eq_mul_reducedCrossSection Kf M hxi, Inclusive.reducedCrossSection_eq_FL,
-    FLD4_eq_FLExact hw hSymm hqq hpq hM hTT hS hqe hTe he, Tensors.Longitudinal.FLExact_eq_FL_add,
+    FLD4_eq_FLExact hW hSymm hqq hpq hM hTT hS hqe hTe he, Tensors.Longitudinal.FLExact_eq_FL_add,
     reducedCrossSectionD4_def]
   ring
 
-/-- **The four-fold cross section of a massless target in terms of `σ_r^{D(4)}`**: for `0 < ξ`,
+/-- **The four-fold cross section of a massless target in terms of `σ_r^{D(4)}`**: for `0 < ξ`
+and a covariant, conserved, symmetric restricted tensor,
 `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r^{D(4)}`, with `F₂^{D(4)}` and `F_L^{D(4)}` derived from
 the restricted tensor. -/
-theorem dSigmaD4_eq_mul_reducedCrossSectionD4 (Kf : ℝ)
-    (hw : ∀ᵐ ω ∂ν, Assumptions g K (w.tensor ω)) (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
-    (hxi : 0 < xi g K) (hM : g K.p K.p = 0)
+theorem dSigmaD4_eq_mul_reducedCrossSectionD4 (Kf : ℝ) {mY : Ω → ℝ} {MYmax : ℝ}
+    (hW : Assumptions g K (hadronicTensorD4 w mY MYmax)) (hSymm : g.IsSymm)
+    (hqq : g K.q K.q ≠ 0) (hxi : 0 < xi g K) (hM : g K.p K.p = 0)
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
-    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) (mY : Ω → ℝ)
-    (MYmax : ℝ) :
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) :
     dSigmaD4 Kf 0 g K e w mY MYmax =
       Kf / (beta g K * K.Q2 g) * Yplus (K.yInel g) *
         reducedCrossSectionD4 (K.yInel g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) := by
-  rw [dSigmaD4_eq_mul_reducedCrossSectionD4_add Kf hw hSymm hqq hxi (by rw [hM]; ring) hTT hS
+  rw [dSigmaD4_eq_mul_reducedCrossSectionD4_add Kf hW hSymm hqq hxi (by rw [hM]; ring) hTT hS
     hqe hTe he]
   ring
 
