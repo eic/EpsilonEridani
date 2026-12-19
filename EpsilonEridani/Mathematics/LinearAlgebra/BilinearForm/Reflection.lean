@@ -100,7 +100,7 @@ lemma reflection_eq_moduleReflection (g : BilinForm K V) {u : V} (hu : g u u ≠
   ext v
   have h := LinearMap.IsReflective.apply_self_mul_coroot_apply g
     (g.isReflective_of_apply_self_ne_zero hu) (y := v)
-  rw [reflection_apply, LinearEquiv.coe_coe, Module.reflection_apply]
+  rw [reflection_apply, LinearEquiv.coe_toLinearMap, Module.reflection_apply]
   congr 2
   field_simp
   linear_combination -h
@@ -121,7 +121,7 @@ lemma isOrthogonal_reflection (g : BilinForm K V) (hSymm : g.IsSymm) (u : V) :
   rcases eq_or_ne (g u u) 0 with hu | hu
   · intro v w
     simp [reflection_apply, hu]
-  rw [g.reflection_eq_moduleReflection hu, LinearEquiv.coe_coe]
+  rw [g.reflection_eq_moduleReflection hu, LinearEquiv.coe_toLinearMap]
   exact LinearMap.IsReflective.isOrthogonal_reflection g _ (isSymm_iff.mp hSymm)
 
 /-- Reflection in a direction `g`-orthogonal to both `a` and `b` is a stabilizer of the pair

@@ -70,7 +70,7 @@ theorem toLp_sphericalHarmonicKernel_mem_sphericalHarmonicSubmodule (l : ℕ) (x
   have hx : sphericalHarmonicKernel μ l x =
       ∑ m : Fin (2 * l + 1), sphericalHarmonic μ ⟨l, m⟩ x • sphericalHarmonic μ ⟨l, m⟩ := by
     ext y
-    simp [ContinuousMap.sum_apply]
+    simp [sum_apply]
   rw [hx, map_sum]
   exact Submodule.sum_mem _ fun m _ ↦ by
     rw [map_smul]

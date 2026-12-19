@@ -49,7 +49,7 @@ theorem dipoleS_eq_re_frobenius_inner (U : WilsonConfiguration Nc)
 including when the transverse plane is used as the full index type. -/
 theorem posSemidef_dipoleS (U : WilsonConfiguration Nc) : (Matrix.of (dipoleS U)).PosSemidef := by
   let v (x : EuclideanSpace ℝ (Fin 2)) : Matrix (Fin Nc) (Fin Nc) ℂ := U x
-  have h := (posSemidef_gram ℂ v).map_re.smul (a := (Nc : ℝ)⁻¹) (by positivity)
+  have h := (posSemidef_gram ℂ v).map_rclikeRe.smul (a := (Nc : ℝ)⁻¹) (by positivity)
   convert h using 1
   ext x y
   simp [dipoleS_eq_re_frobenius_inner, v]
