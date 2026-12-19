@@ -94,6 +94,7 @@ theorem toRat_eq_zero_iff {d : Decimal} : d.toRat = 0 ↔ d.mantissa = 0 := by
 decimals is the kernel of `Decimal.toRat`. -/
 instance : Setoid Decimal := Setoid.ker toRat
 
+/-- Two decimals are equivalent exactly when they have the same value. -/
 theorem equiv_iff {d e : Decimal} : d ≈ e ↔ d.toRat = e.toRat := Setoid.ker_def
 
 instance : DecidableRel (α := Decimal) (· ≈ ·) := fun _ _ => decidable_of_iff _ equiv_iff.symm
@@ -167,6 +168,7 @@ theorem mantissa_mul (d e : Decimal) : (d * e).mantissa = d.mantissa * e.mantiss
 @[simp]
 theorem exponent_mul (d e : Decimal) : (d * e).exponent = d.exponent + e.exponent := rfl
 
+/-- The value of a product of decimals is the product of their values. -/
 @[simp]
 theorem toRat_mul (d e : Decimal) : (d * e).toRat = d.toRat * e.toRat := by
   simp only [toRat, mantissa_mul, exponent_mul]
@@ -182,6 +184,7 @@ instance : Add Decimal :=
       e.mantissa * 10 ^ (e.exponent - min d.exponent e.exponent).toNat,
       min d.exponent e.exponent⟩⟩
 
+@[simp]
 theorem mantissa_add (d e : Decimal) :
     (d + e).mantissa = d.mantissa * 10 ^ (d.exponent - min d.exponent e.exponent).toNat +
       e.mantissa * 10 ^ (e.exponent - min d.exponent e.exponent).toNat := rfl
@@ -192,8 +195,9 @@ theorem exponent_add (d e : Decimal) : (d + e).exponent = min d.exponent e.expon
 /-- On aligned exponents the sum of two decimals is the sum of their mantissas. -/
 @[simp]
 theorem mk_add_mk_same_exponent (m n x : ℤ) : (⟨m, x⟩ + ⟨n, x⟩ : Decimal) = ⟨m + n, x⟩ := by
-  ext <;> simp [mantissa_add]
+  ext <;> simp
 
+/-- The value of a sum of decimals is the sum of their values. -/
 @[simp]
 theorem toRat_add (d e : Decimal) : (d + e).toRat = d.toRat + e.toRat := by
   rw [toRat, mantissa_add, exponent_add, Int.cast_add, add_mul,
@@ -234,11 +238,31 @@ theorem toRat_ofScientific (m : ℕ) (s : Bool) (e : ℕ) :
   rw [Rat.ofScientific_def']
   simp [toRat]
 
+/-- An integer literal elaborates to the decimal that prints it: `15000` is the mantissa `15000`
+with exponent `0`. -/
+instance (n : ℕ) : OfNat Decimal n := ⟨⟨n, 0⟩⟩
+
+@[simp]
+theorem mantissa_ofNat (n : ℕ) : (ofNat(n) : Decimal).mantissa = n := rfl
+
+@[simp]
+theorem exponent_ofNat (n : ℕ) : (ofNat(n) : Decimal).exponent = 0 := rfl
+
+/-- The value of an integer literal is the natural number it denotes. -/
+@[simp]
+theorem toRat_ofNat (n : ℕ) : (ofNat(n) : Decimal).toRat = n := by
+  simp [toRat]
+
 /-! ### The canonical form -/
 
 /-- A decimal is canonical when its mantissa has no trailing zero, zero being written `0e0`. -/
 def IsCanonical (d : Decimal) : Prop :=
   (d.mantissa = 0 → d.exponent = 0) ∧ (d.mantissa ≠ 0 → ¬ (10 : ℤ) ∣ d.mantissa)
+
+theorem isCanonical_iff {d : Decimal} :
+    d.IsCanonical ↔
+      (d.mantissa = 0 → d.exponent = 0) ∧ (d.mantissa ≠ 0 → ¬ (10 : ℤ) ∣ d.mantissa) :=
+  Iff.rfl
 
 instance : DecidablePred IsCanonical := fun d =>
   inferInstanceAs (Decidable ((d.mantissa = 0 → d.exponent = 0) ∧
@@ -323,10 +347,12 @@ theorem existsUnique_isCanonical (d : Decimal) :
     hc.eq_of_toRat_eq (isCanonical_canonical d) (h.trans (toRat_canonical d).symm)⟩
 
 /-- Two decimals have the same value exactly when they have the same canonical form. -/
+@[simp]
 theorem canonical_eq_canonical_iff {d e : Decimal} : d.canonical = e.canonical ↔ d ≈ e := by
   rw [equiv_iff, ← toRat_canonical d, ← toRat_canonical e]
   exact ⟨congrArg toRat, (isCanonical_canonical d).eq_of_toRat_eq (isCanonical_canonical e)⟩
 
+@[simp]
 theorem canonical_eq_self_iff {d : Decimal} : d.canonical = d ↔ d.IsCanonical :=
   ⟨fun h => h ▸ isCanonical_canonical d,
     fun h => (isCanonical_canonical d).eq_of_toRat_eq h (toRat_canonical d)⟩
@@ -347,10 +373,12 @@ example : (1.50 : Decimal) ≠ 1.5 ∧ (1.50 : Decimal) ≈ 1.5 ∧
     (1.50 : Decimal).canonical = ⟨15, -1⟩ ∧ (1.5 : Decimal).canonical = ⟨15, -1⟩ := by
   decide +kernel
 
-example : (1.50 : Decimal) = ⟨150, -2⟩ ∧ (15e3 : Decimal) = ⟨15, 3⟩ := ⟨rfl, rfl⟩
+example : (1.50 : Decimal) = ⟨150, -2⟩ ∧ (15e3 : Decimal) = ⟨15, 3⟩ ∧
+    (15000 : Decimal) = ⟨15000, 0⟩ :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- `15000` and `15e3` print differently and have the same canonical form `15e3`. -/
-example : (⟨15000, 0⟩ : Decimal).canonical = (15e3 : Decimal) := by
+example : (15000 : Decimal).canonical = (15e3 : Decimal) := by
   decide +kernel
 
 end Decimal
