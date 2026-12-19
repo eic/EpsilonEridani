@@ -44,9 +44,10 @@ proves the resulting identifiability failure, together with its positive counter
   total chi-square plus a strictly convex penalty has a unique minimizer.
 - `not_finiteDimensional_blindSubspace_kernels`: the concrete instance, on square-integrable
   densities over the physical support `(0, 1]` of the Bjorken variable.
-- `predict_innerSL_surjective_iff`, `predict_experimentOfKernels_surjective_iff`: an experiment
-  given by inner products against kernels in a real inner product space can return every data
-  vector exactly when its kernels are linearly independent.
+- `predict_surjective_iff`: an experiment can return every data vector exactly when its
+  measurements are linearly independent functionals; `predict_innerSL_surjective_iff` and
+  `predict_experimentOfKernels_surjective_iff` specialise this to measurements by inner products
+  against kernels, where the condition is linear independence of the kernels.
 
 ## iii. Table of contents
 
@@ -253,6 +254,19 @@ theorem mem_mk'_blindSubspace_iff (X : Experiment E m) {f g : E} :
     g ∈ AffineSubspace.mk' f (blindSubspace X) ↔ predict X g = predict X f := by
   rw [AffineSubspace.mem_mk', vsub_eq_sub]
   exact ⟨predict_eq_of_sub_mem_blindSubspace X g f, sub_mem_blindSubspace_of_predict_eq X g f⟩
+
+/-- **Which data vectors an experiment can produce.** An experiment attains every data vector in
+`Fin m → ℝ` exactly when its `m` measurements are linearly independent functionals. -/
+theorem predict_surjective_iff (X : Experiment E m) :
+    Function.Surjective (predict X) ↔ LinearIndependent ℝ fun a => ⇑(X a) := by
+  have hcoe : ⇑(predictLin X) = predict X := by
+    funext f a
+    rw [predictLin_apply, predict_apply]
+  have hflip : flip (fun a => ⇑(X a)) = ⇑(predictLin X) := by
+    funext f a
+    rw [predictLin_apply, Function.flip_def]
+  rw [← span_flip_eq_top_iff_linearIndependent, hflip, ← LinearMap.coe_range, Submodule.span_eq,
+    LinearMap.range_eq_top, hcoe]
 
 /-- The blind subspace of an experiment is closed: it is the intersection of the kernels of
 finitely many continuous measurements. -/
@@ -568,28 +582,14 @@ every data vector in `Fin m → ℝ` exactly when its kernels are linearly indep
 theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {K : Fin m → H} :
     Function.Surjective (predict fun a => innerSL ℝ (K a)) ↔ LinearIndependent ℝ K := by
-  have hpred (f : H) (i : Fin m) : predict (fun a => innerSL ℝ (K a)) f i = inner ℝ (K i) f := by
-    rw [predict_apply, innerSL_apply_apply]
-  constructor
-  -- A relation `∑ j, c j • K j = 0` makes every prediction orthogonal to `c`, so `c` is not
-  -- attained unless `c = 0`.
-  · intro h
-    refine Fintype.linearIndependent_iff.mpr fun c hc i => ?_
-    obtain ⟨f, hf⟩ := h c
-    have hsum : ∑ j, c j * c j = 0 := by
-      calc ∑ j, c j * c j = ∑ j, c j * inner ℝ (K j) f := by simp_rw [← hpred, hf]
-        _ = inner ℝ (∑ j, c j • K j) f := by simp [sum_inner, real_inner_smul_left]
-        _ = 0 := by rw [hc, inner_zero_left]
-    exact (Finset.sum_mul_self_eq_zero_iff _ _).mp hsum i (Finset.mem_univ i)
-  -- Given independence, `∑ j, c j • K j` reproduces `y` when `c` solves the Gram system, which
-  -- is invertible because the Gram matrix of an independent family is positive definite.
-  · intro h y
-    obtain ⟨c, hc⟩ := (Matrix.mulVec_surjective_iff_isUnit.mpr
-      (Matrix.posDef_gram_of_linearIndependent h).isUnit) y
-    refine ⟨∑ j, c j • K j, funext fun i => ?_⟩
-    rw [hpred, ← hc]
-    simp [inner_sum, real_inner_smul_right, Matrix.mulVec, dotProduct, Matrix.gram_apply,
-      mul_comm]
+  -- A kernel is determined by its measurement functional, which pairs it with itself.
+  let L : H →ₗ[ℝ] H → ℝ := (LinearMap.ltoFun ℝ H ℝ ℝ).comp (innerₗ H)
+  have hL : LinearMap.ker L = ⊥ := LinearMap.ker_eq_bot'.mpr fun k hk => by
+    simpa [L] using congrFun hk k
+  have hLK : ⇑L ∘ K = fun a => ⇑(innerSL ℝ (K a)) := by
+    funext a f
+    simp [L]
+  rw [predict_surjective_iff, ← L.linearIndependent_iff hL, hLK]
 
 /-- An experiment built from square-integrable kernels attains every data vector in
 `Fin m → ℝ` exactly when its kernels are linearly independent. -/
