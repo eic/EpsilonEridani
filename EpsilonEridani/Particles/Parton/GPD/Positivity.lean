@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.ImpactParameter
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic
 public import EpsilonEridani.Particles.Parton.PDF.Model
-import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 import TauCeti.Analysis.PositiveDefinite.AddGroup
 

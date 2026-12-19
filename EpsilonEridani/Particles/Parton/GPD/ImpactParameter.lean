@@ -171,8 +171,7 @@ lemma fourier_zeroSkewnessProfile (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
   funext (fourier_zeroSkewnessProfile_apply H i x)
 
 /-- **Linearity.** The transform of a GPD whose zero-skewness profile is the difference of two
-integrable profiles is the difference of their transforms: by
-`MeasureTheory.Integrable.fourier_sub` the transform is linear on integrable profiles. -/
+integrable profiles is the difference of their transforms. -/
 theorem impactParameterTransform_sub {H H₁ H₂ : Gpd Flavor} {i : Flavor} {x : ℝ}
     (hprof : zeroSkewnessProfile H i x =
       zeroSkewnessProfile H₁ i x - zeroSkewnessProfile H₂ i x)
