@@ -6,8 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.CompMul
-public import Mathlib.Analysis.Calculus.FDeriv.Analytic
-public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Analysis.Analytic.TaylorSeries
 
 /-!
@@ -30,17 +28,9 @@ series by `k`.
   of `f`, multiplied by powers of `c`.
 * `TauCeti.taylorSeries_fun_const_smul`: the Taylor series of `w ↦ k • f w` is `k` times that of
   `f`.
-
-## Implementation notes
-
-The coefficient computation for the power series of `deriv f` adapts the proof of TauCeti's
-`HasFPowerSeriesOnBall.deriv_ofScalars` (`TauCeti/Analysis/Analytic/OfScalars.lean`), generalised
-from scalar power series to Taylor series with values in a normed commutative algebra.
 -/
 
 public section
-
-open scoped PowerSeries
 
 namespace TauCeti
 

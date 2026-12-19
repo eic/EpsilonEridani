@@ -24,8 +24,10 @@ and it vanishes exactly when `f` is almost everywhere equal to its mean.
 
 For real-valued `f` the first identity is `ProbabilityTheory.variance_eq_sub` and the second is
 `ProbabilityTheory.ae_eq_integral_of_variance_eq_zero`. Mathlib's `ProbabilityTheory.variance`
-is real-valued only; the statements here cover `ℂ`-valued and, more generally,
-Hilbert-space-valued functions, as needed for quantum-mechanical amplitudes. Together with
+is real-valued only. For `ℂ`-valued and, more generally, Hilbert-space-valued functions, as needed
+for quantum-mechanical amplitudes, the identity is Tau Ceti's
+`MeasureTheory.MemLp.integral_norm_sub_integral_sq`; this file adds the characterisation of zero
+mean squared deviation and the bound `‖∫ f dμ‖² ≤ ∫ ‖f‖² dμ`. Together with
 `TauCeti.integral_norm_sub_sq_prod`, which expresses the same quantity as half the mean squared
 distance between two independent samples, they are the moment identities behind the
 coherent/incoherent decomposition of a configuration-averaged cross section.

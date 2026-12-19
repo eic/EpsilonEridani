@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.Analysis.Analytic.TaylorSeries
 public import EpsilonEridani.Mathematics.RingTheory.LaurentSeries.PolePart
 public import TauCeti.Analysis.Meromorphic.Derivation
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
-public import TauCeti.Analysis.Meromorphic.OrderFiltration
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 
 /-!

@@ -39,6 +39,7 @@ theorem extend_zero_dotProduct_mulVec_extend_zero (he : Injective e) (he' : Inje
     (M : Matrix ι ι' R) (c : κ → R) (c' : κ' → R) :
     extend e c 0 ⬝ᵥ M *ᵥ extend e' c' 0 = c ⬝ᵥ M.submatrix e e' *ᵥ c' := by
   rw [extend_zero_dotProduct he, mulVec_extend_zero he']
-  rfl
+  refine congrArg (c ⬝ᵥ ·) (funext fun k ↦ ?_)
+  simp only [comp_apply, mulVec, submatrix_apply, id_eq]
 
 end Function.Injective
