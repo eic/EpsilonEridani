@@ -11,9 +11,9 @@ public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
 import EpsilonEridani.Mathematics.Analysis.Distribution.TestFunctionExtensions
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.Analysis.Distribution.Distribution
 
 /-!
 # Splitting kernels in distributional normal form
@@ -106,9 +106,10 @@ converges.
   Press (1996), §4.3.
 * The test functions `𝓓((0, ∞), ℝ)` are the bundled test functions of
   `Mathlib.Analysis.Distribution.TestFunction` (Luigi Massacci, Anatole Dedecker), and the
-  uniqueness argument is driven by its fundamental lemma of the calculus of variations,
-  `IsOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero` of
-  `Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff` (Sébastien Gouëzel).
+  uniqueness argument is driven by the injectivity of locally integrable functions as
+  distributions, `Distribution.ofFun_injective` of `Mathlib.Analysis.Distribution.Distribution`
+  (Anatole Dedecker, Luigi Massacci), a form of the fundamental lemma of the calculus of
+  variations `IsOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero` (Sébastien Gouëzel).
 -/
 
 public section
@@ -324,45 +325,68 @@ open scoped Distributions
 /-- If two kernels pair equally with every test function on `(0, ∞)`, then away from `z = 1` the
 difference of their regular parts is cancelled by the difference of their plus parts:
 `r_P - r_Q + (p_P - p_Q) / (1 - z) = 0` almost everywhere on `(0, 1)`. This is the du
-Bois-Reymond lemma applied to test functions supported in `(0, 1)`, on which `[1 / (1 - z)]₊`
-is the function `1 / (1 - z)` and `δ(1 - z)` vanishes. -/
+Bois-Reymond lemma (`Distribution.ofFun_injective`) applied to test functions supported in
+`(0, 1)`, on which `[1 / (1 - z)]₊` is the function `1 / (1 - z)` and `δ(1 - z)` vanishes. -/
 private theorem ae_regular_sub_add_plusCoeff_sub_mul_eq_zero {P Q : KernelForm}
     (hP : LocallyIntegrableOn P.regular (Ioc 0 1)) (hQ : LocallyIntegrableOn Q.regular (Ioc 0 1))
     (h : ∀ φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ), P.pairing φ = Q.pairing φ) :
     ∀ᵐ z, z ∈ Ioo (0 : ℝ) 1 →
       P.regular z - Q.regular z + (P.plusCoeff - Q.plusCoeff) * (1 - z)⁻¹ = 0 := by
-  have hinv : ContinuousOn (fun z : ℝ => (P.plusCoeff - Q.plusCoeff) * (1 - z)⁻¹) (Ioo 0 1) :=
+  -- On `(0, 1)` the kernel is the function `r(z) + p / (1 - z)`, so the two kernels are the
+  -- distributions `Distribution.ofFun` of these functions on `(0, 1)`.
+  have hinv : ∀ c : ℝ, ContinuousOn (fun z : ℝ => c * (1 - z)⁻¹) (Ioo 0 1) := fun c =>
     continuousOn_const.mul <| (continuousOn_const.sub continuousOn_id).inv₀ fun z hz =>
       sub_ne_zero.2 hz.2.ne'
-  refine isOpen_Ioo.ae_eq_zero_of_integral_contDiff_smul_eq_zero
-    (((hP.mono_set Ioo_subset_Ioc_self).sub (hQ.mono_set Ioo_subset_Ioc_self)).add
-      (hinv.locallyIntegrableOn measurableSet_Ioo)) fun g hg hgc hgs => ?_
-  let ψ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ) :=
-    ⟨g, hg, hgc, hgs.trans Ioo_subset_Ioi_self⟩
-  have hψ : ⇑ψ = g := TestFunction.coe_mk
-  have hg0 : ∀ z, z ∉ Ioo (0 : ℝ) 1 → g z = 0 := fun z hz =>
-    image_eq_zero_of_notMem_tsupport fun h => hz (hgs h)
-  have hg1 : g 1 = 0 := hg0 1 fun h => h.2.false
-  have hreg : ∀ {r : ℝ → ℝ}, LocallyIntegrableOn r (Ioc 0 1) →
-      IntervalIntegrable (fun z => r z * g z) volume 0 1 := fun hr => by
-    simpa only [hψ, smul_eq_mul, mul_comm] using hr.intervalIntegrable_testFunction_smul ψ
-  have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * g z) volume 0 1 := by
-    simpa only [hg1, sub_zero] using
-      intervalIntegrable_plusOneMinus_integrand_of_contDiffOn hg.contDiffOn (by simp)
-  have hint : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
-      IntervalIntegrable (fun z => (R.regular z + R.plusCoeff * (1 - z)⁻¹) * g z) volume 0 1 :=
-    fun R hR => ((hreg hR).add (hpg.const_mul R.plusCoeff)).congr fun z _ => by ring
-  have hpair := h ψ
-  rw [hψ, pairing_eq_integral_of_apply_one_eq_zero P hg1 (hreg hP) hpg,
-    pairing_eq_integral_of_apply_one_eq_zero Q hg1 (hreg hQ) hpg, ← sub_eq_zero,
-    ← intervalIntegral.integral_sub (hint P hP) (hint Q hQ)] at hpair
-  -- The integrand vanishes off `(0, 1)`, so the integral over `ℝ` is the one over `[0, 1]`.
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioc 0 1) fun z hz => by
-      rw [hg0 z fun h => hz (Ioo_subset_Ioc_self h), zero_smul],
-    ← intervalIntegral.integral_of_le zero_le_one]
-  refine (intervalIntegral.integral_congr fun z _ => ?_).trans hpair
-  simp only [smul_eq_mul]
-  ring
+  have hf : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
+      LocallyIntegrableOn (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) (Ioo (0 : ℝ) 1) :=
+    fun R hR => (hR.mono_set Ioo_subset_Ioc_self).add
+      ((hinv R.plusCoeff).locallyIntegrableOn measurableSet_Ioo)
+  -- These distributions agree: both pairings act on a test function supported in `(0, 1)` as
+  -- the function `r + p / (1 - z)` integrated against it.
+  have hdist : Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
+      (fun z => P.regular z + P.plusCoeff * (1 - z)⁻¹) volume ⊤
+      = Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
+      (fun z => Q.regular z + Q.plusCoeff * (1 - z)⁻¹) volume ⊤ := by
+    ext φ
+    -- `φ`, as a test function on `(0, ∞)`.
+    let ψ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ) := TestFunction.monoCLM ℝ φ
+    have hψ : ⇑ψ = φ := by
+      rw [TestFunction.monoCLM_apply,
+        ite_eq_left ⟨le_rfl, (Ioo_subset_Ioi_self : (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ) ≤
+          ⟨Ioi 0, isOpen_Ioi⟩)⟩]
+    have h1 : ψ 1 = 0 := by
+      rw [hψ]
+      exact φ.zero_on_compl (by simp)
+    have hreg : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
+        IntervalIntegrable (fun z => R.regular z * ψ z) volume 0 1 := fun R hR => by
+      simpa only [smul_eq_mul, mul_comm] using hR.intervalIntegrable_testFunction_smul ψ
+    have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * ψ z) volume 0 1 := by
+      simpa only [h1, sub_zero] using
+        intervalIntegrable_plusOneMinus_integrand_of_contDiffOn ψ.contDiff.contDiffOn (by simp)
+    have hpair : ∀ R : KernelForm, LocallyIntegrableOn R.regular (Ioc 0 1) →
+        R.pairing ψ =
+          Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
+            (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) volume ⊤ φ := by
+      intro R hR
+      calc R.pairing ψ
+          = ∫ z in (0 : ℝ)..1, (R.regular z + R.plusCoeff * (1 - z)⁻¹) * ψ z :=
+            pairing_eq_integral_of_apply_one_eq_zero R h1 (hreg R hR) hpg
+        _ = ∫ z in Ioc (0 : ℝ) 1, (R.regular z + R.plusCoeff * (1 - z)⁻¹) * φ z := by
+            rw [hψ, intervalIntegral.integral_of_le zero_le_one]
+        -- `φ` vanishes off `(0, 1)`, so the integral over `(0, 1]` is the one over `ℝ`.
+        _ = ∫ z, φ z • (R.regular z + R.plusCoeff * (1 - z)⁻¹) ∂volume := by
+            refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz => ?_).trans ?_
+            · rw [φ.zero_on_compl fun hz' => hz (Ioo_subset_Ioc_self hz'), Pi.zero_apply,
+                mul_zero]
+            · simp only [smul_eq_mul, mul_comm]
+        _ = Distribution.ofFun (⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ)
+              (fun z => R.regular z + R.plusCoeff * (1 - z)⁻¹) volume ⊤ φ :=
+            (Distribution.ofFun_apply (hf R hR)).symm
+    exact (hpair P hP).symm.trans ((h ψ).trans (hpair Q hQ))
+  -- The fundamental lemma of the calculus of variations equates them almost everywhere.
+  rw [← ae_restrict_iff' measurableSet_Ioo]
+  filter_upwards [Distribution.ofFun_injective (hf P hP) (hf Q hQ) hdist] with z hz
+  linear_combination hz
 
 /-- **The plus coefficient of a normal form is unique.** Two kernels in normal form whose regular
 parts are locally integrable on `(0, 1]` and that pair equally with every test function on
@@ -372,28 +396,16 @@ theorem plusCoeff_eq_of_forall_pairing_eq {P Q : KernelForm}
     (hP : LocallyIntegrableOn P.regular (Ioc 0 1)) (hQ : LocallyIntegrableOn Q.regular (Ioc 0 1))
     (h : ∀ φ : 𝓓((⟨Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ), P.pairing φ = Q.pairing φ) :
     P.plusCoeff = Q.plusCoeff := by
-  by_contra hne
-  have hp : P.plusCoeff - Q.plusCoeff ≠ 0 := sub_ne_zero.2 hne
   have hsub : Icc (1 / 2 : ℝ) 1 ⊆ Ioc 0 1 := fun z hz => ⟨by linarith [hz.1], hz.2⟩
-  have hint : IntegrableOn (fun z => P.regular z - Q.regular z) (Ioc (1 / 2) 1) :=
-    ((hP.sub hQ).integrableOn_compact_subset hsub isCompact_Icc).mono_set Ioc_subset_Icc_self
-  -- On `(1/2, 1)`, `(z - 1)⁻¹ = (r_P - r_Q) / (p_P - p_Q)` almost everywhere, which is integrable.
-  have hinv : IntervalIntegrable (fun z : ℝ => (z - 1)⁻¹) volume (1 / 2) 1 := by
-    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num),
-      integrableOn_Ioc_iff_integrableOn_Ioo]
-    refine ((hint.mono_set Ioo_subset_Ioc_self).div_const
-      (P.plusCoeff - Q.plusCoeff)).congr ?_
-    rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
-    filter_upwards [ae_regular_sub_add_plusCoeff_sub_mul_eq_zero hP hQ h] with z hz hz'
-    have h1z : (1 : ℝ) - z ≠ 0 := sub_ne_zero.2 hz'.2.ne'
-    have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 hz'.2.ne
-    have := hz ⟨by linarith [hz'.1], hz'.2⟩
-    field_simp at this ⊢
-    linarith
-  rw [intervalIntegrable_sub_inv_iff] at hinv
-  rcases hinv with h12 | h1
-  · norm_num at h12
-  · exact h1 (by rw [uIcc_of_le (by norm_num)]; exact ⟨by norm_num, le_rfl⟩)
+  have hint : IntegrableOn (fun z => Q.regular z - P.regular z) (Ioo (1 / 2) 1) :=
+    ((hQ.sub hP).integrableOn_compact_subset hsub isCompact_Icc).mono_set Ioo_subset_Icc_self
+  -- On `(1/2, 1)`, `(p_P - p_Q) / (1 - z) = r_Q - r_P` almost everywhere, and `r_Q - r_P` is
+  -- integrable there, so the coefficient of the non-integrable `1 / (1 - z)` vanishes.
+  refine sub_eq_zero.1 (eq_zero_of_ae_eq_const_mul_inv_one_sub_of_integrableOn
+    (by norm_num) hint ?_)
+  rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
+  filter_upwards [ae_regular_sub_add_plusCoeff_sub_mul_eq_zero hP hQ h] with z hz hz'
+  linear_combination hz (Ioo_subset_Ioo_left (by norm_num) hz')
 
 /-- **The regular part of a normal form is unique.** Two kernels in normal form whose regular
 parts are locally integrable on `(0, 1]` and that pair equally with every test function on
@@ -425,6 +437,10 @@ theorem deltaCoeff_eq_of_forall_pairing_eq {P Q : KernelForm}
     rw [TestFunction.coe_mk]
     exact hg1
   have hpair := h ψ
+  -- By the uniqueness of the regular part and of the plus coefficient, `P` pairs like the kernel
+  -- `⟨Q.regular, Q.plusCoeff, P.deltaCoeff⟩`, which differs from `Q` only in its delta
+  -- coefficient. Unfolding both pairings, the regular and plus terms cancel and `ψ 1 = 1` leaves
+  -- `P.deltaCoeff = Q.deltaCoeff`.
   rw [pairing_congr_ae_left (Q := ⟨Q.regular, Q.plusCoeff, P.deltaCoeff⟩)
     (regular_ae_eq_of_forall_pairing_eq (Q := Q) hP hQ h)
     (plusCoeff_eq_of_forall_pairing_eq (Q := Q) hP hQ h) rfl,

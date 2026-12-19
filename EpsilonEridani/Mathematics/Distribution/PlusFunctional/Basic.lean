@@ -187,7 +187,7 @@ theorem intervalIntegrable_plusOneMinus_integrand_of_lipschitzOnWith {φ : ℝ �
     (hφ.continuousOn.aestronglyMeasurable measurableSet_Ioc) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
   have h := hφ.dist_le_mul z hz 1 ⟨zero_lt_one, le_rfl⟩
-  rwa [Real.dist_eq, Real.dist_eq, abs_sub_comm z, abs_of_nonneg (sub_nonneg.2 hz.2)] at h
+  simpa [Real.dist_eq, abs_of_nonpos (sub_nonpos.2 hz.2)] using h
 
 /-- The integrand of the plus distribution `[1 / (1 - z)]₊` is integrable on `[0, 1]` for every
 test function that is `Cⁿ` on `[0, 1]` for some `n ≠ 0`, such as the monomials `z ^ n` and the
