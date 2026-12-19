@@ -25,6 +25,8 @@ file defines them and proves the relations among them.
   `∫ w f_i^A - ∫ w f_i^N` where the weighted nuclear density vanishes wherever the reference does
   (`NuclearPdf.integral_mul_modificationRatio_sub_one`), and to at most that where the weighted
   nuclear density is non-negative (`NuclearPdf.integral_mul_modificationRatio_sub_one_le`). The
+  equality case is characterized by almost-everywhere vanishing of the weighted nuclear density
+  on the reference zero set (`NuclearPdf.integral_mul_modificationRatio_sub_one_eq_iff`). The
   weight `x` gives the momentum sum-rule comparisons of `Nuclear.MomentumSumRule`, the weight `1`
   the valence-number comparisons of `Nuclear.ValenceCrossing`.
 * The **structure-function ratio** `R_{F₂}^A(x, Q²) = F₂^A(x / A, Q²) / (A F₂^N(x, Q²))`
@@ -303,6 +305,36 @@ theorem integral_mul_modificationRatio_sub_one_le {a b : ℝ} (hab : a ≤ b)
   rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
   · simp [h0, h x (Ioo_subset_Ioc_self hx)]
   · rw [mul_assoc, mul_modificationRatio_sub_one fun h' => absurd h' h0, mul_sub]
+
+/-- Equality in the weighted deviation bound holds precisely when the weighted nuclear density
+vanishes almost everywhere where the reference density vanishes in `(a, b]`. -/
+theorem integral_mul_modificationRatio_sub_one_eq_iff {a b : ℝ} (hab : a ≤ b)
+    (hA : IntervalIntegrable (fun x => w x * f.perNucleon i x Q2) volume a b)
+    (hN : IntervalIntegrable (fun x => w x * fN i x Q2) volume a b)
+    (h : ∀ᵐ x ∂volume.restrict (Ioc a b), 0 ≤ w x * f.perNucleon i x Q2) :
+    (∫ x in a..b, w x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1)) =
+      (∫ x in a..b, w x * f.perNucleon i x Q2) - (∫ x in a..b, w x * fN i x Q2) ↔
+    ∀ᵐ x ∂volume.restrict (Ioc a b), fN i x Q2 = 0 → w x * f.perNucleon i x Q2 = 0 := by
+  rw [← intervalIntegral.integral_sub hA hN, intervalIntegral.integral_of_le hab,
+    intervalIntegral.integral_of_le hab]
+  have hle : ∀ᵐ x ∂volume.restrict (Ioc a b),
+      w x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1) ≤
+        w x * f.perNucleon i x Q2 - w x * fN i x Q2 := by
+    filter_upwards [h] with x hx
+    rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
+    · simpa [h0] using hx
+    · rw [mul_assoc, mul_modificationRatio_sub_one fun h' => absurd h' h0, mul_sub]
+  rw [integral_eq_iff_of_ae_le (intervalIntegrable_mul_modificationRatio_sub_one hA hN).1
+    (hA.sub hN).1 hle]
+  constructor
+  · intro he
+    filter_upwards [he] with x hx h0
+    simpa [h0] using hx.symm
+  · intro he
+    filter_upwards [he] with x hx
+    rcases eq_or_ne (fN i x Q2) 0 with h0 | h0
+    · simp [h0, hx h0]
+    · rw [mul_assoc, mul_modificationRatio_sub_one fun h' => absurd h' h0, mul_sub]
 
 end Deviation
 
