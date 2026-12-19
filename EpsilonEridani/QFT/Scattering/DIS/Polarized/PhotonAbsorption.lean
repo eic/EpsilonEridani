@@ -24,6 +24,15 @@ transverse absorptions is therefore the antisymmetric `(e₁,e₂)` entry, with 
 by the frame determinant. The longitudinal-transverse interference uses the
 antisymmetric entry between the longitudinal polarisation and `e₂`.
 
+The unpolarised absorptions satisfy `σ_T = F₁` (`PhotonFrame.sigmaT_eq_F1`) and
+`2x σ_L = F_L` (`PhotonFrame.two_xBj_mul_sigmaL`, with `F_L` given by `projectedFL`).
+The virtual-photon asymmetries `A₁ = σ_TT'/σ_T` (`PhotonFrame.A1`) and
+`A₂ = σ_LT'/σ_T` (`PhotonFrame.A2`) obey `A₁ = (g₁ − γ² g₂)/F₁`
+(`PhotonFrame.A1_eq`) and `A₂ = γ (g₁ + g₂)/F₁` (`PhotonFrame.A2_eq`).
+For `F₁ ≠ 0`, `PhotonFrame.g1_g2_eq_of_asymmetries` recovers the spin structure
+functions from the measured asymmetries as `g₁ = F₁ (A₁ + γ A₂)/(1 + γ²)` and
+`g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)`.
+
 References: M. Anselmino, A. Efremov and E. Leader, Phys. Rept. 261 (1995) 1, §§2–3;
 B. Lampe and E. Reya, Phys. Rept. 332 (2000) 1, §§2–3.
 -/
@@ -35,6 +44,7 @@ noncomputable section
 namespace EpsilonEridani.QFT.Scattering.DIS.Polarized
 
 open Kinematics Tensors.Hadronic
+open LinearMap (applyₗ)
 open Module (Basis)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
@@ -141,7 +151,7 @@ lemma longitudinalPhoton_def : B.longitudinalPhoton =
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
   norm_num [B.gram]
   field_simp [B.Q_ne_zero]
-  nlinarith [Real.sq_sqrt B.virtuality_pos.le, B.Q2_eq]
+  linear_combination -(Real.sq_sqrt B.virtuality_pos.le) - B.Q2_eq
 
 /-- Each transverse frame direction is orthogonal to the photon momentum. -/
 lemma apply_q_basis_eq_zero {i : Fin 4} (hi : i ≠ 0) (hi' : i ≠ 3) :
@@ -175,54 +185,63 @@ def transverseTarget : PolarizedKinematics g where
 @[simp] lemma transverseTarget_S : B.transverseTarget.S = B.basis 1 := (rfl)
 
 /-- The transverse helicity-averaged absorption, in structure-function units. -/
-def sigmaT (W : Bilin V) : ℝ := (W (B.basis 1) (B.basis 1) + W (B.basis 2) (B.basis 2)) / 2
+def sigmaT : Bilin V →ₗ[ℝ] ℝ :=
+  (1 / 2 : ℝ) • (applyₗ (B.basis 1) ∘ₗ applyₗ (B.basis 1) +
+    applyₗ (B.basis 2) ∘ₗ applyₗ (B.basis 2))
 
 /-- The longitudinal absorption, in the same units as `sigmaT`. -/
-def sigmaL (W : Bilin V) : ℝ := W B.longitudinalPhoton B.longitudinalPhoton
+def sigmaL : Bilin V →ₗ[ℝ] ℝ := applyₗ B.longitudinalPhoton ∘ₗ applyₗ B.longitudinalPhoton
 
 /-- Half the transverse helicity difference, using the real alternating part of the tensor. -/
-def sigmaTTPrime (W : Bilin V) : ℝ := (W (B.basis 1) (B.basis 2) - W (B.basis 2) (B.basis 1)) / 2
+def sigmaTTPrime : Bilin V →ₗ[ℝ] ℝ :=
+  (1 / 2 : ℝ) • (applyₗ (B.basis 2) ∘ₗ applyₗ (B.basis 1) -
+    applyₗ (B.basis 1) ∘ₗ applyₗ (B.basis 2))
 
 /-- Longitudinal-transverse interference in the orientation of the frame. -/
-def sigmaLTPrime (W : Bilin V) : ℝ :=
-  (W B.longitudinalPhoton (B.basis 2) - W (B.basis 2) B.longitudinalPhoton) / 2
+def sigmaLTPrime : Bilin V →ₗ[ℝ] ℝ :=
+  (1 / 2 : ℝ) • (applyₗ (B.basis 2) ∘ₗ applyₗ B.longitudinalPhoton -
+    applyₗ B.longitudinalPhoton ∘ₗ applyₗ (B.basis 2))
 
-lemma sigmaT_def (W : Bilin V) :
-    B.sigmaT W = (W (B.basis 1) (B.basis 1) + W (B.basis 2) (B.basis 2)) / 2 := (rfl)
-lemma sigmaL_def (W : Bilin V) : B.sigmaL W = W B.longitudinalPhoton B.longitudinalPhoton := (rfl)
-lemma sigmaTTPrime_def (W : Bilin V) : B.sigmaTTPrime W =
-    (W (B.basis 1) (B.basis 2) - W (B.basis 2) (B.basis 1)) / 2 := (rfl)
-lemma sigmaLTPrime_def (W : Bilin V) : B.sigmaLTPrime W =
-    (W B.longitudinalPhoton (B.basis 2) - W (B.basis 2) B.longitudinalPhoton) / 2 := (rfl)
+@[simp] lemma sigmaT_apply (W : Bilin V) :
+    B.sigmaT W = (W (B.basis 1) (B.basis 1) + W (B.basis 2) (B.basis 2)) / 2 := by
+  simp [sigmaT, div_eq_inv_mul, mul_add]
 
-/-- The transverse absorption is insensitive to the alternating tensor. -/
-lemma sigmaT_add_of_isAlt (W A : Bilin V) (hA : A.IsAlt) : B.sigmaT (W + A) = B.sigmaT W := by
-  simp [sigmaT, hA.self_eq_zero]
+@[simp] lemma sigmaL_apply (W : Bilin V) :
+    B.sigmaL W = W B.longitudinalPhoton B.longitudinalPhoton := by
+  simp [sigmaL]
 
-/-- The longitudinal absorption is insensitive to the alternating tensor. -/
-lemma sigmaL_add_of_isAlt (W A : Bilin V) (hA : A.IsAlt) : B.sigmaL (W + A) = B.sigmaL W := by
-  simp [sigmaL, hA.self_eq_zero]
+@[simp] lemma sigmaTTPrime_apply (W : Bilin V) : B.sigmaTTPrime W =
+    (W (B.basis 1) (B.basis 2) - W (B.basis 2) (B.basis 1)) / 2 := by
+  simp [sigmaTTPrime, div_eq_inv_mul]
 
-/-- The transverse helicity difference is insensitive to the symmetric tensor. -/
-lemma sigmaTTPrime_add_of_isSymm (W A : Bilin V) (hW : W.IsSymm) :
-    B.sigmaTTPrime (W + A) = B.sigmaTTPrime A := by
-  simp only [sigmaTTPrime, LinearMap.add_apply, hW.eq (B.basis 1) (B.basis 2)]
-  ring
+@[simp] lemma sigmaLTPrime_apply (W : Bilin V) : B.sigmaLTPrime W =
+    (W B.longitudinalPhoton (B.basis 2) - W (B.basis 2) B.longitudinalPhoton) / 2 := by
+  simp [sigmaLTPrime, div_eq_inv_mul]
 
-/-- The longitudinal-transverse interference is insensitive to the symmetric tensor. -/
-lemma sigmaLTPrime_add_of_isSymm (W A : Bilin V) (hW : W.IsSymm) :
-    B.sigmaLTPrime (W + A) = B.sigmaLTPrime A := by
-  simp only [sigmaLTPrime, LinearMap.add_apply, hW.eq B.longitudinalPhoton (B.basis 2)]
-  ring
+/-- The transverse absorption vanishes on alternating tensors. -/
+lemma sigmaT_eq_zero_of_isAlt {A : Bilin V} (hA : A.IsAlt) : B.sigmaT A = 0 := by
+  simp [hA.self_eq_zero]
+
+/-- The longitudinal absorption vanishes on alternating tensors. -/
+lemma sigmaL_eq_zero_of_isAlt {A : Bilin V} (hA : A.IsAlt) : B.sigmaL A = 0 := by
+  simp [hA.self_eq_zero]
+
+/-- The transverse helicity difference vanishes on symmetric tensors. -/
+lemma sigmaTTPrime_eq_zero_of_isSymm {W : Bilin V} (hW : W.IsSymm) : B.sigmaTTPrime W = 0 := by
+  simp [hW.eq (B.basis 1) (B.basis 2)]
+
+/-- The longitudinal-transverse interference vanishes on symmetric tensors. -/
+lemma sigmaLTPrime_eq_zero_of_isSymm {W : Bilin V} (hW : W.IsSymm) : B.sigmaLTPrime W = 0 := by
+  simp [hW.eq B.longitudinalPhoton (B.basis 2)]
 
 lemma sigmaTTPrime_eq_of_isAlt {A : Bilin V} (hA : A.IsAlt) :
     B.sigmaTTPrime A = A (B.basis 1) (B.basis 2) := by
-  rw [sigmaTTPrime, ← hA.neg_eq (B.basis 1) (B.basis 2)]
+  rw [sigmaTTPrime_apply, ← hA.neg_eq (B.basis 1) (B.basis 2)]
   ring
 
 lemma sigmaLTPrime_eq_of_isAlt {A : Bilin V} (hA : A.IsAlt) :
     B.sigmaLTPrime A = A B.longitudinalPhoton (B.basis 2) := by
-  rw [sigmaLTPrime, ← hA.neg_eq B.longitudinalPhoton (B.basis 2)]
+  rw [sigmaLTPrime_apply, ← hA.neg_eq B.longitudinalPhoton (B.basis 2)]
   ring
 
 /-- For an unpolarised tensor the transverse absorption measures `F₁`. -/
@@ -234,8 +253,9 @@ theorem sigmaT_eq_F1 {W : Bilin V} {F1 F2c : ℝ}
       rw [pTransverse_pairing, hq, B.p_eq]
       simp [B.gram, Ne.symm hi]
     have he : g (B.basis i) (B.basis i) = -1 := by simp [B.gram, hi]
-    simpa [he] using hW.projectedF1_eq hq hp (by rw [he]; norm_num)
-  rw [sigmaT, h 1 (by decide) (by decide), h 2 (by decide) (by decide)]
+    rw [apply_self_of_isF1F2Decomposition_of_spectator g K hW hq hp, he]
+    ring
+  rw [sigmaT_apply, h 1 (by decide) (by decide), h 2 (by decide) (by decide)]
   ring
 
 /-- The longitudinal photon vector is the normalized transverse target momentum. -/
@@ -250,7 +270,7 @@ lemma pTransverse_eq : pTransverse g K = (M * κ / Q) • B.longitudinalPhoton :
 projection, with its factor `2 x` removed. -/
 theorem two_xBj_mul_sigmaL (W : Bilin V) :
     2 * K.xBj g * B.sigmaL W = projectedFL g K W := by
-  rw [projectedFL_apply, B.pTransverse_eq, sigmaL]
+  rw [projectedFL_apply, B.pTransverse_eq, sigmaL_apply]
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, B.apply_longitudinalPhoton_self, mul_one]
   field_simp [B.mass_pos.ne', B.momentum_pos.ne', B.Q_ne_zero]
 
@@ -295,7 +315,7 @@ theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
     rw [B.longitudinalPhoton_def, B.q_eq, Basis.det_apply, Matrix.det_fin_four]
     simp [Basis.toMatrix_apply]
     field_simp [B.Q_ne_zero]
-    nlinarith [Real.sq_sqrt B.virtuality_pos.le, B.Q2_eq]
+    linear_combination -(Real.sq_sqrt B.virtuality_pos.le) - B.Q2_eq
   rw [h]
   field_simp [B.mass_pos.ne', B.energy_pos.ne']
 
@@ -315,18 +335,18 @@ theorem A1_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2
     (g₁ g₂ : ℝ) :
     B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂) =
       (g₁ - K.gammaSq g * g₂) / F1 := by
-  have hSymm : W.IsSymm := by rw [hW.eq]; exact fromF1F2_isSymm _ _ B.isSymm _ _
-  rw [A1, B.sigmaTTPrime_add_of_isSymm _ _ hSymm, B.sigmaTTPrime_fromG1G2,
-    B.sigmaT_add_of_isAlt _ _ (isAlt_fromG1G2 _ _ _ _), B.sigmaT_eq_F1 hW]
+  simp only [A1, map_add, B.sigmaTTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm),
+    B.sigmaT_eq_zero_of_isAlt (isAlt_fromG1G2 _ _ _ _), zero_add, add_zero,
+    B.sigmaTTPrime_fromG1G2, B.sigmaT_eq_F1 hW]
 
 /-- The transverse-target asymmetry in terms of the two structure-function values. -/
 theorem A2_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
     (g₁ g₂ : ℝ) :
     B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂) =
       K.gamma g * (g₁ + g₂) / F1 := by
-  have hSymm : W.IsSymm := by rw [hW.eq]; exact fromF1F2_isSymm _ _ B.isSymm _ _
-  rw [A2, B.sigmaLTPrime_add_of_isSymm _ _ hSymm, B.sigmaLTPrime_fromG1G2,
-    B.sigmaT_add_of_isAlt _ _ (isAlt_fromG1G2 _ _ _ _), B.sigmaT_eq_F1 hW]
+  simp only [A2, map_add, B.sigmaLTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm),
+    B.sigmaT_eq_zero_of_isAlt (isAlt_fromG1G2 _ _ _ _), zero_add, add_zero,
+    B.sigmaLTPrime_fromG1G2, B.sigmaT_eq_F1 hW]
 
 include B in
 /-- The photon-aligned physical frame has nonzero `γ`, so the transverse-target
@@ -334,6 +354,12 @@ asymmetry can be inverted. -/
 lemma gamma_pos : 0 < K.gamma g := by
   rw [B.gamma_eq]
   exact div_pos (Real.sqrt_pos.mpr B.virtuality_pos) B.energy_pos
+
+include B in
+/-- The kinematic factor `γ` squares to `γ²` in the physical photon frame. -/
+lemma gamma_sq : K.gamma g ^ 2 = K.gammaSq g :=
+  DisKinematics.gamma_sq g K
+    (DisKinematics.gammaSq_nonneg g K (by rw [B.M2_eq]; positivity) B.virtuality_pos.le)
 
 /-- Both structure-function values are recovered from the two photon asymmetries and the
 unpolarised transverse absorption. The denominator `1 + γ²` is positive and the frame
@@ -345,10 +371,7 @@ theorem g1_g2_eq_of_asymmetries {W : Bilin V} {F1 F2c : ℝ}
     g₁ = F1 * (a₁ + K.gamma g * a₂) / (1 + K.gammaSq g) ∧
       g₂ = F1 * (a₂ / K.gamma g - a₁) / (1 + K.gammaSq g) := by
   dsimp only
-  have hγsq : 0 ≤ K.gammaSq g := by
-    rw [B.gammaSq_eq]
-    exact div_nonneg B.virtuality_pos.le (sq_nonneg _)
-  rw [B.A1_eq hW, B.A2_eq hW, ← DisKinematics.gamma_sq g K hγsq]
+  rw [B.A1_eq hW, B.A2_eq hW, ← B.gamma_sq]
   have hγ : K.gamma g ≠ 0 := B.gamma_pos.ne'
   have hden : 1 + K.gamma g ^ 2 ≠ 0 := by positivity
   constructor <;> field_simp [hF, hγ, hden] <;> ring

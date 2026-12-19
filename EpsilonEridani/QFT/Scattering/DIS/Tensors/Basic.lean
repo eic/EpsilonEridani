@@ -754,6 +754,12 @@ lemma fromF1F2_isSymm (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm) (F1
   have hg : ∀ x y : V, g x y = g y x := hSymm.eq
   simp [fromF1F2_apply, transverseMetric_apply, hg, mul_comm]
 
+/-- A tensor admitting an `F1`/`F2` decomposition is symmetric when the metric is. -/
+lemma IsF1F2Decomposition.isSymm {g : Bilin V} {K : DisKinematics V} {W : Bilin V}
+    {F1 F2 : ℝ} (hW : IsF1F2Decomposition g K W F1 F2) (hg : g.IsSymm) : W.IsSymm := by
+  rw [hW.eq]
+  exact fromF1F2_isSymm g K hg F1 F2
+
 /-- The transverse-basis representative is Lorentz covariant. -/
 lemma fromF1F2_isLorentzCovariant (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) :
     IsLorentzCovariant g K (fromF1F2 g K F1 F2) := by
