@@ -11,7 +11,7 @@ import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
-public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
+public import EpsilonEridani.Mathematics.Calculus.Tensor.PartialDeriv
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
 public import EpsilonEridani.Relativity.Fermions.Dirac.Operator
 public import EpsilonEridani.QFT.QCD.GaugeField
