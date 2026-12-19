@@ -45,17 +45,18 @@ accordingly stated under the hypothesis `0 < ξ`.
 * `dSigmaD4_eq_mul_reducedCrossSection`: `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r`, with `σ_r`
   the inclusive reduced cross section of `F₁^{D(4)}`, `F₂^{D(4)}`, exactly in the target mass.
 * `dSigmaD4_eq_mul_reducedCrossSectionD4_add`: for a covariant, conserved, symmetric restricted
-  tensor, `d⁴σ/dβ dQ² dξ dt` is `(Kf / (β Q²)) Y₊` times
-  `σ_r^{D(4)}` of the derived `F₂^{D(4)}` and `F_L^{D(4)}`, plus the target-mass term
-  `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`; for a massless target it is `(Kf / (β Q²)) Y₊ σ_r^{D(4)}`
-  (`dSigmaD4_eq_mul_reducedCrossSectionD4`).
+  tensor, `d⁴σ/dβ dQ² dξ dt` is the prefactor `(Kf / (β Q²)) Y₊` times the sum of `σ_r^{D(4)}`
+  of the derived `F₂^{D(4)}` and `F_L^{D(4)}` and the target-mass term
+  `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`; the prefactor multiplies both terms. For a massless target
+  it is `(Kf / (β Q²)) Y₊ σ_r^{D(4)}` (`dSigmaD4_eq_mul_reducedCrossSectionD4`).
 * `dSigmaD4_eq_mul_yFactor_mul_reducedCrossSection`: the two common forms of the prefactor
   agree; for photon exchange, `Kf = 2π α² / Q²`, it is `(4π α² / (β Q⁴)) (1 - y + y²/2)`.
 * `reducedCrossSectionD4_eq_F2_iff`: `σ_r^{D(4)} = F₂^{D(4)}` exactly when `y = 0` or
-  `F_L^{D(4)} = 0`; the difference is `(y² / Y₊) F_L^{D(4)}` (`F2_sub_reducedCrossSectionD4`),
-  bounded by `(y² / Y₊) r |F₂^{D(4)}|` when `|F_L^{D(4)}| ≤ r |F₂^{D(4)}|`
-  (`abs_F2_sub_reducedCrossSectionD4_le`), and equal to `F_L^{D(4)} / 5` at `y = 1/2`
-  (`reducedCrossSectionD4_one_half`).
+  `F_L^{D(4)} = 0` (the `simp` lemmas `reducedCrossSectionD4_zero_inelasticity` and
+  `reducedCrossSectionD4_zero_longitudinal`); the difference is `(y² / Y₊) F_L^{D(4)}`
+  (`F2_sub_reducedCrossSectionD4`), bounded by `(y² / Y₊) r |F₂^{D(4)}|` under the relative
+  absolute bound `|F_L^{D(4)}| ≤ r |F₂^{D(4)}|` (`abs_F2_sub_reducedCrossSectionD4_le`), and equal
+  to `F_L^{D(4)} / 5` at `y = 1/2` (`reducedCrossSectionD4_one_half`).
 * `reducedCrossSectionD4_mem_Icc`: if `0 ≤ F_L^{D(4)} ≤ F₂^{D(4)}`, then `σ_r^{D(4)}` lies
   between `(2 (1 - y) / Y₊) F₂^{D(4)}` and `F₂^{D(4)}`.
 
@@ -219,9 +220,10 @@ theorem dSigmaD4_eq_mul_reducedCrossSection (Kf M : ℝ) (hxi : 0 < xi g K) (mY 
 
 /-- **The four-fold cross section in terms of `σ_r^{D(4)}`**, exactly in the target mass. If the
 restricted tensor is covariant, conserved and symmetric, as it is under the hypothesis of
-`assumptions_hadronicTensorD4`, then `d⁴σ/dβ dQ² dξ dt` is `(Kf / (β Q²)) Y₊` times the reduced
-cross section `σ_r^{D(4)} = F₂^{D(4)} - (y² / Y₊) F_L^{D(4)}` of the structure functions derived
-from the restricted tensor, plus the target-mass term `(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`. As in
+`assumptions_hadronicTensorD4`, then `d⁴σ/dβ dQ² dξ dt` is the prefactor `(Kf / (β Q²)) Y₊` times
+the sum of the reduced cross section `σ_r^{D(4)} = F₂^{D(4)} - (y² / Y₊) F_L^{D(4)}` of the
+structure functions derived from the restricted tensor and the target-mass term
+`(2 M² x² y² / (Q² Y₊)) F₂^{D(4)}`; the prefactor multiplies both terms. As in
 `dSigmaD4_eq_mul_reducedCrossSection`, the kinematic hypothesis is `0 < ξ`. -/
 theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ} {mY : Ω → ℝ} {MYmax : ℝ}
     (hW : Assumptions g K (hadronicTensorD4 w mY MYmax)) (hSymm : g.IsSymm)
@@ -241,15 +243,23 @@ theorem dSigmaD4_eq_mul_reducedCrossSectionD4_add (Kf : ℝ) {M : ℝ} {mY : Ω 
 /-- **The four-fold cross section of a massless target in terms of `σ_r^{D(4)}`**: for `0 < ξ`
 and a covariant, conserved, symmetric restricted tensor,
 `d⁴σ/dβ dQ² dξ dt = (Kf / (β Q²)) Y₊ σ_r^{D(4)}`, with `F₂^{D(4)}` and `F_L^{D(4)}` derived from
-the restricted tensor. -/
+the restricted tensor. For a massless target the transverse momentum `p_T` is not null, since
+`q² (p_T · p_T) = -(p·q)²` (`Tensors.Hadronic.q_sq_mul_pTransverse_self`) and `p·q ≠ 0` for
+`ξ ≠ 0` (`Kinematics.pq_ne_zero_of_xi_ne_zero`), so that hypothesis of
+`dSigmaD4_eq_mul_reducedCrossSectionD4_add` is not needed here. -/
 theorem dSigmaD4_eq_mul_reducedCrossSectionD4 (Kf : ℝ) {mY : Ω → ℝ} {MYmax : ℝ}
     (hW : Assumptions g K (hadronicTensorD4 w mY MYmax)) (hSymm : g.IsSymm)
     (hqq : g K.q K.q ≠ 0) (hxi : 0 < xi g K) (hM : g K.p K.p = 0)
-    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hS : SpectatorAssumptions g K)
-    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) :
+    (hS : SpectatorAssumptions g K) (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0)
+    (he : e ≠ 0) :
     dSigmaD4 Kf 0 g K e w mY MYmax =
       Kf / (beta g K * K.Q2 g) * Yplus (K.yInel g) *
         reducedCrossSectionD4 (K.yInel g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) := by
+  have hTT : g (pTransverse g K) (pTransverse g K) ≠ 0 := by
+    intro hT
+    have h := Tensors.Hadronic.q_sq_mul_pTransverse_self g K hSymm hqq
+    rw [hT, hM] at h
+    exact pow_ne_zero 2 (pq_ne_zero_of_xi_ne_zero g K hxi.ne') (by linear_combination h)
   rw [dSigmaD4_eq_mul_reducedCrossSectionD4_add Kf hW hSymm hqq hxi (by rw [hM]; ring) hTT hS
     hqe hTe he]
   ring
@@ -294,6 +304,11 @@ theorem reducedCrossSectionD4_eq_F2_iff {y F2 FL : ℝ} :
     reducedCrossSectionD4 0 F2 FL = F2 :=
   reducedCrossSectionD4_eq_F2_iff.2 (Or.inl rfl)
 
+/-- Without a longitudinal structure function `σ_r^{D(4)}` is `F₂^{D(4)}`. -/
+@[simp] theorem reducedCrossSectionD4_zero_longitudinal (y F2 : ℝ) :
+    reducedCrossSectionD4 y F2 0 = F2 :=
+  reducedCrossSectionD4_eq_F2_iff.2 (Or.inr rfl)
+
 /-- At `y = 1/2`, `Y₊ = 5/4` and the longitudinal weight is `y² / Y₊ = 1/5`:
 `σ_r^{D(4)} = F₂^{D(4)} - F_L^{D(4)} / 5`. -/
 theorem reducedCrossSectionD4_one_half (F2 FL : ℝ) :
@@ -301,8 +316,9 @@ theorem reducedCrossSectionD4_one_half (F2 FL : ℝ) :
   rw [reducedCrossSectionD4_def, Inclusive.Yplus_def]
   ring
 
-/-- **The difference of `σ_r^{D(4)}` and `F₂^{D(4)}` in terms of `F_L / F₂`.** If
-`|F_L^{D(4)}| ≤ r |F₂^{D(4)}|`, a bound `r` on the ratio `|F_L^{D(4)} / F₂^{D(4)}|`, then
+/-- **The difference of `σ_r^{D(4)}` and `F₂^{D(4)}` under a relative bound on `F_L^{D(4)}`.** If
+`|F_L^{D(4)}| ≤ r |F₂^{D(4)}|`, a bound on the absolute value of `F_L^{D(4)}` relative to that of
+`F₂^{D(4)}` (no hypothesis `F₂^{D(4)} ≠ 0` is made, so `r` need not bound a ratio), then
 `|F₂^{D(4)} - σ_r^{D(4)}| ≤ (y² / Y₊) r |F₂^{D(4)}|`. -/
 theorem abs_F2_sub_reducedCrossSectionD4_le {y F2 FL r : ℝ} (h : |FL| ≤ r * |F2|) :
     |F2 - reducedCrossSectionD4 y F2 FL| ≤ y ^ 2 / Yplus y * r * |F2| := by
