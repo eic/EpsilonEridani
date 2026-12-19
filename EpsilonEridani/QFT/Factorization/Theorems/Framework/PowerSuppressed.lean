@@ -1,0 +1,279 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+
+/-!
+# Remainders suppressed by a power of a hadronic scale over the hard scale
+
+A factorisation theorem equates an observable at a large momentum scale `Q` with a convolution
+of a coefficient function and a parton density, up to a remainder that is suppressed by a power
+`p` of `Λ / Q`, where `Λ` is a hadronic scale. At a fixed order of perturbation theory that
+remainder is not in general bounded by a pure power: the region analysis bounds it by
+`(Λ / Q) ^ p` times a power of `log (Q / Λ)` that grows with the order. This module introduces
+the predicate `PowerSuppressed R Λ p` that carries this logarithm, and the facts that make it
+usable: its equivalence with a Landau bound, its behaviour under a change of the power and of
+the scale, closure under finite sums, and the example showing that it is strictly weaker than a
+pure power bound at the nominal exponent.
+
+## Main definitions
+
+* `PowerSuppressed R Λ p`: there are a constant `c`, a threshold `Q₀` and a natural number `m`
+  with `‖R Q‖ ≤ c (Λ / Q) ^ p (1 + |log (Q / Λ)|) ^ m` for all `Q ≥ Q₀`. The remainder `R` takes
+  values in any normed group, so that amplitudes with complex values are covered.
+
+## Main results
+
+* `powerSuppressed_iff_isBigO`: for `0 < Λ`, `PowerSuppressed R Λ p` holds if and only if
+  `R = O((Λ / Q) ^ p log (Q / Λ) ^ m)` as `Q → ∞` for some `m : ℕ`.
+* `powerSuppressed_of_isBigO_rpow`: a pure power bound `R = O((Λ / Q) ^ p)` is a power-suppressed
+  remainder.
+* `PowerSuppressed.isLittleO_rpow`: a power-suppressed remainder is `o((Λ / Q) ^ q)` for every
+  real exponent `q < p`, so the logarithm costs less than any positive power.
+* `PowerSuppressed.mono_power`, `PowerSuppressed.mono_scale`: the predicate weakens as the power
+  decreases and, for `0 ≤ p`, as the hadronic scale increases.
+* `PowerSuppressed.add`, `PowerSuppressed.sum`, `PowerSuppressed.of_isBigO`: closure under sums,
+  finite sums and domination.
+* `powerSuppressed_rpow_mul_log_pow` and `not_isBigO_rpow_mul_log_pow_rpow`: for `m ≠ 0`,
+  `(Λ / Q) ^ p log (Q / Λ) ^ m` is power-suppressed with power `p` but is not `O((Λ / Q) ^ p)`,
+  so a pure power bound at the exponent `p` does not follow from `PowerSuppressed R Λ p`.
+
+## Implementation notes
+
+The power `p` is real, the power `m` of the logarithm is part of the existential and is not
+recorded, and the bound is required only above a threshold, so the predicate is about the limit
+`Q → ∞` alone. The small-parameter form of the same bound, with `λ = Λ / Q → 0⁺` and a natural
+power of `λ` and of `|log λ|` both fixed, is `EpsilonEridani.ApproximatesToOrderLog`.
+
+## References
+
+* J. C. Collins, D. E. Soper and G. Sterman, *Factorization of hard processes in QCD*,
+  Adv. Ser. Direct. High Energy Phys. 5 (1989) 1, §§1–4.
+* J. C. Collins, *Foundations of Perturbative QCD*, Cambridge University Press (2011), ch. 5
+  and 8.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Topology Asymptotics Real
+
+namespace EpsilonEridani
+namespace QFT
+namespace Factorization
+
+variable {E : Type*}
+
+/-- A remainder `R` of a function of the hard scale `Q` is *suppressed by the power `p` of the
+hadronic scale `Λ`* if `‖R Q‖ ≤ c (Λ / Q) ^ p (1 + |log (Q / Λ)|) ^ m` for all `Q` above a
+threshold, with some constant `c` and some natural power `m` of the logarithm. -/
+def PowerSuppressed [Norm E] (R : ℝ → E) (Λ p : ℝ) : Prop :=
+  ∃ (c Q₀ : ℝ) (m : ℕ), ∀ Q ≥ Q₀, ‖R Q‖ ≤ c * (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ m
+
+section Norm
+
+variable [Norm E] {R : ℝ → E} {Λ p : ℝ}
+
+/-- Defining property of `PowerSuppressed`. -/
+theorem powerSuppressed_def :
+    PowerSuppressed R Λ p ↔
+      ∃ (c Q₀ : ℝ) (m : ℕ), ∀ Q ≥ Q₀, ‖R Q‖ ≤ c * (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ m :=
+  Iff.rfl
+
+/-- The gauge `(Λ / Q) ^ p (1 + |log (Q / Λ)|) ^ m` of `PowerSuppressed` is nonnegative for
+`0 ≤ Λ` and `0 < Q`. -/
+private theorem rpow_mul_one_add_abs_log_pow_nonneg (hΛ : 0 ≤ Λ) {Q : ℝ} (hQ : 0 < Q) (m : ℕ) :
+    0 ≤ (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ m :=
+  mul_nonneg (rpow_nonneg (div_nonneg hΛ hQ.le) p) (pow_nonneg (by positivity) m)
+
+/-- `PowerSuppressed` as a Landau bound with the gauge `(Λ / Q) ^ p (1 + |log (Q / Λ)|) ^ m`. -/
+private theorem powerSuppressed_iff_isBigO_one_add_abs_log (hΛ : 0 ≤ Λ) :
+    PowerSuppressed R Λ p ↔
+      ∃ m : ℕ, R =O[atTop] fun Q => (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ m := by
+  constructor
+  · rintro ⟨c, Q₀, m, h⟩
+    refine ⟨m, IsBigO.of_bound c ?_⟩
+    filter_upwards [eventually_ge_atTop Q₀, eventually_gt_atTop 0] with Q hQ hQ0
+    rw [Real.norm_of_nonneg (rpow_mul_one_add_abs_log_pow_nonneg hΛ hQ0 m), ← mul_assoc]
+    exact h Q hQ
+  · rintro ⟨m, h⟩
+    obtain ⟨c, hc⟩ := h.bound
+    obtain ⟨Q₀, hQ₀⟩ := eventually_atTop.1 (hc.and (eventually_gt_atTop 0))
+    refine ⟨c, Q₀, m, fun Q hQ => ?_⟩
+    obtain ⟨hRQ, hQ0⟩ := hQ₀ Q hQ
+    rwa [Real.norm_of_nonneg (rpow_mul_one_add_abs_log_pow_nonneg hΛ hQ0 m), ← mul_assoc]
+      at hRQ
+
+/-- **The Landau form.** For `0 < Λ`, a remainder is suppressed by the power `p` of `Λ / Q` if
+and only if it is `O((Λ / Q) ^ p log (Q / Λ) ^ m)` as `Q → ∞` for some natural number `m`. -/
+theorem powerSuppressed_iff_isBigO (hΛ : 0 < Λ) :
+    PowerSuppressed R Λ p ↔ ∃ m : ℕ, R =O[atTop] fun Q => (Λ / Q) ^ p * log (Q / Λ) ^ m := by
+  rw [powerSuppressed_iff_isBigO_one_add_abs_log hΛ.le]
+  refine exists_congr fun m => ⟨fun h => h.trans ((isBigO_refl _ _).mul (IsBigO.pow ?_ m)),
+    fun h => h.trans ((isBigO_refl _ _).mul (IsBigO.pow ?_ m))⟩
+  · -- `1 + |log x| ≤ 2 log x` once `log x ≥ 1`
+    refine IsBigO.of_bound 2 ?_
+    filter_upwards [(tendsto_log_atTop.comp (tendsto_id.atTop_div_const hΛ)).eventually_ge_atTop 1]
+      with Q hQ
+    simp only [Function.comp_apply, id_eq] at hQ
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by linarith),
+      abs_of_nonneg (by linarith)]
+    linarith
+  · refine IsBigO.of_bound 1 (Eventually.of_forall fun Q => ?_)
+    rw [one_mul, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
+    exact le_add_of_nonneg_left zero_le_one
+
+end Norm
+
+section Group
+
+variable [SeminormedAddCommGroup E] {R S : ℝ → E} {Λ Λ' p q : ℝ}
+
+/-- The zero remainder is suppressed by every power. -/
+@[simp]
+theorem powerSuppressed_zero : PowerSuppressed (0 : ℝ → E) Λ p :=
+  ⟨0, 0, 0, fun Q _ => by simp⟩
+
+/-- **Domination.** A remainder that is `O` of a power-suppressed one is power-suppressed with
+the same scale and power. -/
+theorem PowerSuppressed.of_isBigO {F : Type*} [SeminormedAddCommGroup F] {S : ℝ → F}
+    (hS : PowerSuppressed S Λ p) (hRS : R =O[atTop] S) : PowerSuppressed R Λ p := by
+  obtain ⟨c, Q₀, m, h⟩ := hS
+  obtain ⟨C, hC, hCRS⟩ := hRS.exists_nonneg
+  obtain ⟨Q₁, hQ₁⟩ := eventually_atTop.1 hCRS.bound
+  refine ⟨C * c, max Q₀ Q₁, m, fun Q hQ => ?_⟩
+  calc ‖R Q‖ ≤ C * ‖S Q‖ := hQ₁ Q (le_of_max_le_right hQ)
+    _ ≤ C * (c * (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ m) :=
+      mul_le_mul_of_nonneg_left (h Q (le_of_max_le_left hQ)) hC
+    _ = C * c * (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ m := by ring
+
+/-- A pure power bound `R = O((Λ / Q) ^ p)` makes `R` suppressed by the power `p`. -/
+theorem powerSuppressed_of_isBigO_rpow (hΛ : 0 ≤ Λ) (h : R =O[atTop] fun Q => (Λ / Q) ^ p) :
+    PowerSuppressed R Λ p :=
+  (powerSuppressed_iff_isBigO_one_add_abs_log hΛ).2 ⟨0, by simpa only [pow_zero, mul_one]⟩
+
+/-- A bound `r ≤ a (1 + |log (Q / Λ)|) ^ k` with `0 ≤ r` persists when the power `k` of the
+logarithm is raised. -/
+private theorem le_mul_one_add_abs_log_pow_of_le {r a Q : ℝ} {k k' : ℕ} (hr : 0 ≤ r)
+    (h : r ≤ a * (1 + |log (Q / Λ)|) ^ k) (hk : k ≤ k') :
+    r ≤ a * (1 + |log (Q / Λ)|) ^ k' := by
+  have hL : 1 ≤ 1 + |log (Q / Λ)| := le_add_of_nonneg_right (abs_nonneg _)
+  have ha : 0 ≤ a := nonneg_of_mul_nonneg_left (hr.trans h) (by positivity)
+  exact h.trans (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hL hk) ha)
+
+/-- **Closure under sums.** The sum of two remainders suppressed by the same power of the same
+scale is suppressed by that power; the power of the logarithm is the larger of the two. -/
+theorem PowerSuppressed.add (hR : PowerSuppressed R Λ p) (hS : PowerSuppressed S Λ p) :
+    PowerSuppressed (R + S) Λ p := by
+  obtain ⟨c, Q₀, m, hR⟩ := hR
+  obtain ⟨d, Q₁, n, hS⟩ := hS
+  refine ⟨c + d, max Q₀ Q₁, max m n, fun Q hQ => ?_⟩
+  calc ‖(R + S) Q‖ ≤ ‖R Q‖ + ‖S Q‖ := norm_add_le _ _
+    _ ≤ c * (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ max m n +
+        d * (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ max m n :=
+      add_le_add
+        (le_mul_one_add_abs_log_pow_of_le (norm_nonneg _) (hR Q (le_of_max_le_left hQ))
+          (le_max_left m n))
+        (le_mul_one_add_abs_log_pow_of_le (norm_nonneg _) (hS Q (le_of_max_le_right hQ))
+          (le_max_right m n))
+    _ = (c + d) * (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ max m n := by ring
+
+/-- **Closure under finite sums.** A finite sum of remainders, each suppressed by the same
+power of the same scale, is suppressed by that power. -/
+theorem PowerSuppressed.sum {ι : Type*} {s : Finset ι} {R : ι → ℝ → E}
+    (h : ∀ i ∈ s, PowerSuppressed (R i) Λ p) : PowerSuppressed (∑ i ∈ s, R i) Λ p :=
+  Finset.sum_induction R (PowerSuppressed · Λ p) (fun _ _ hR hS => hR.add hS)
+    powerSuppressed_zero h
+
+/-- **Monotonicity in the power.** For `0 < Λ`, a remainder suppressed by the power `p` is
+suppressed by every lower power `q ≤ p`. -/
+theorem PowerSuppressed.mono_power (h : PowerSuppressed R Λ p) (hΛ : 0 < Λ) (hqp : q ≤ p) :
+    PowerSuppressed R Λ q := by
+  obtain ⟨m, hm⟩ := (powerSuppressed_iff_isBigO hΛ).1 h
+  refine (powerSuppressed_iff_isBigO hΛ).2 ⟨m, hm.trans ((IsBigO.of_bound 1 ?_).mul
+    (isBigO_refl _ _))⟩
+  filter_upwards [eventually_ge_atTop Λ] with Q hQ
+  have hQ0 : 0 < Q := hΛ.trans_le hQ
+  have hx : 0 < Λ / Q := div_pos hΛ hQ0
+  rw [one_mul, Real.norm_of_nonneg (rpow_nonneg hx.le p),
+    Real.norm_of_nonneg (rpow_nonneg hx.le q)]
+  exact rpow_le_rpow_of_exponent_ge hx ((div_le_one hQ0).2 hQ) hqp
+
+/-- **Monotonicity in the scale.** For `0 < Λ ≤ Λ'` and `0 ≤ p`, a remainder suppressed by the
+power `p` of `Λ / Q` is suppressed by the power `p` of `Λ' / Q`. -/
+theorem PowerSuppressed.mono_scale (h : PowerSuppressed R Λ p) (hΛ : 0 < Λ) (hΛΛ' : Λ ≤ Λ')
+    (hp : 0 ≤ p) : PowerSuppressed R Λ' p := by
+  have hΛ' : 0 < Λ' := hΛ.trans_le hΛΛ'
+  obtain ⟨m, hm⟩ := (powerSuppressed_iff_isBigO hΛ).1 h
+  -- `log (Q / Λ) = log (Q / Λ') + log (Λ' / Λ)`, and the constant is `o (log (Q / Λ'))`
+  have hlog : (fun Q => log (Q / Λ)) =O[atTop] fun Q => log (Q / Λ') := by
+    have hc : (fun _ : ℝ => log (Λ' / Λ)) =o[atTop] fun Q => log (Q / Λ') :=
+      isLittleO_const_left.2 <| Or.inr <|
+        tendsto_norm_atTop_atTop.comp (tendsto_log_atTop.comp (tendsto_id.atTop_div_const hΛ'))
+    refine ((isBigO_refl _ _).add hc.isBigO).congr' ?_ EventuallyEq.rfl
+    filter_upwards [eventually_gt_atTop 0] with Q hQ
+    rw [← log_mul (div_pos hQ hΛ').ne' (div_pos hΛ' hΛ).ne', div_mul_div_cancel₀ hΛ'.ne']
+  refine (powerSuppressed_iff_isBigO hΛ').2 ⟨m, hm.trans ((IsBigO.of_bound 1 ?_).mul
+    (hlog.pow m))⟩
+  filter_upwards [eventually_gt_atTop 0] with Q hQ
+  rw [one_mul, Real.norm_of_nonneg (rpow_nonneg (div_nonneg hΛ.le hQ.le) p),
+    Real.norm_of_nonneg (rpow_nonneg (div_nonneg hΛ'.le hQ.le) p)]
+  exact rpow_le_rpow (div_nonneg hΛ.le hQ.le) (div_le_div_of_nonneg_right hΛΛ' hQ.le) hp
+
+/-- **A little-o bound at every lower power.** For `0 < Λ`, a remainder suppressed by the power
+`p` is `o((Λ / Q) ^ q)` as `Q → ∞` for every real `q < p`: the logarithm costs less than any
+positive power of `Λ / Q`. -/
+theorem PowerSuppressed.isLittleO_rpow (h : PowerSuppressed R Λ p) (hΛ : 0 < Λ) (hqp : q < p) :
+    R =o[atTop] fun Q => (Λ / Q) ^ q := by
+  obtain ⟨m, hm⟩ := (powerSuppressed_iff_isBigO hΛ).1 h
+  have hlog : (fun Q => log (Q / Λ) ^ m) =o[atTop] fun Q => (Q / Λ) ^ (p - q) := by
+    simpa only [Function.comp_def, id_eq, rpow_natCast] using
+      (isLittleO_log_rpow_rpow_atTop (m : ℝ) (sub_pos.2 hqp)).comp_tendsto
+        (tendsto_id.atTop_div_const hΛ)
+  refine hm.trans_isLittleO (((isBigO_refl (fun Q => (Λ / Q) ^ p) atTop).mul_isLittleO
+    hlog).congr' EventuallyEq.rfl ?_)
+  filter_upwards [eventually_gt_atTop 0] with Q hQ
+  have hx : 0 < Λ / Q := div_pos hΛ hQ
+  rw [← inv_div Λ Q, inv_rpow hx.le, ← rpow_neg hx.le, ← rpow_add hx]
+  congr 1
+  ring
+
+end Group
+
+/-! ### A logarithm is not a pure power -/
+
+section Example
+
+variable {Λ : ℝ}
+
+/-- `(Λ / Q) ^ p log (Q / Λ) ^ m` is suppressed by the power `p` of `Λ / Q`. -/
+theorem powerSuppressed_rpow_mul_log_pow (hΛ : 0 < Λ) (p : ℝ) (m : ℕ) :
+    PowerSuppressed (fun Q => (Λ / Q) ^ p * log (Q / Λ) ^ m) Λ p :=
+  (powerSuppressed_iff_isBigO hΛ).2 ⟨m, isBigO_refl _ _⟩
+
+/-- **A pure power bound at the nominal exponent does not follow.** For `0 < Λ` and `m ≠ 0`,
+`(Λ / Q) ^ p log (Q / Λ) ^ m` is not `O((Λ / Q) ^ p)` as `Q → ∞`, although it is suppressed by
+the power `p` (`powerSuppressed_rpow_mul_log_pow`). -/
+theorem not_isBigO_rpow_mul_log_pow_rpow (hΛ : 0 < Λ) (p : ℝ) {m : ℕ} (hm : m ≠ 0) :
+    ¬ (fun Q => (Λ / Q) ^ p * log (Q / Λ) ^ m) =O[atTop] fun Q => (Λ / Q) ^ p := by
+  intro h
+  obtain ⟨c, hc⟩ := h.bound
+  have hL : Tendsto (fun Q => log (Q / Λ) ^ m) atTop atTop :=
+    (tendsto_pow_atTop hm).comp (tendsto_log_atTop.comp (tendsto_id.atTop_div_const hΛ))
+  obtain ⟨Q, hQc, hLc, hQ⟩ :=
+    (hc.and ((hL.eventually_gt_atTop c).and (eventually_gt_atTop 0))).exists
+  have hx : 0 < (Λ / Q) ^ p := rpow_pos_of_pos (div_pos hΛ hQ) p
+  rw [norm_mul, Real.norm_of_nonneg hx.le] at hQc
+  have hle : log (Q / Λ) ^ m ≤ ‖log (Q / Λ) ^ m‖ := Real.le_norm_self _
+  nlinarith
+
+end Example
+
+end Factorization
+end QFT
+end EpsilonEridani
