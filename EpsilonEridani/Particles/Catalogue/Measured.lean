@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.NNRat.Defs
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 public import Mathlib.Order.Interval.Basic
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
