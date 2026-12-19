@@ -145,9 +145,9 @@ theorem plusConvolveAt_sub
 plus-prescription convolution is `∫₀¹ K(x, z) f(z) dz - (∫₀¹ K(z, x) dz) f(x)`. -/
 theorem plusConvolveAt_eq_convolveAt_sub
     (hf : IntegrableOn (fun z => K x z * f z) (Icc 0 1))
-    (hK : IntegrableOn (fun z => K z x) (Icc 0 1)) :
+    (hK : IntegrableOn (fun z => K z x * f x) (Icc 0 1)) :
     plusConvolveAt K f x = convolveAt K f x - (∫ z in Icc (0 : ℝ) 1, K z x) * f x := by
-  rw [plusConvolveAt_def, integral_sub hf (hK.mul_const _), integral_mul_const]
+  rw [plusConvolveAt_def, integral_sub hf hK, integral_mul_const]
   simp only [convolveAt, integrand]
 
 /-- A function in detailed balance with the kernel at `x`, `K(x, z) f(z) = K(z, x) f(x)` for

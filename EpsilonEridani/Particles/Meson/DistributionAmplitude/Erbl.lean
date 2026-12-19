@@ -138,6 +138,7 @@ theorem erbl_def (c : ColorFactors) (φ : ℝ → ℝ) (u : ℝ) :
 
 /-- The asymptotic amplitude `6 u (1 - u)` is a **zero mode** of the ERBL operator on the unit
 interval, at every scale. -/
+@[simp]
 theorem erbl_asymptotic (c : ColorFactors) (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : ℝ) :
     erbl c (DistributionAmplitude.asymptotic · Q2) u = 0 := by
   rw [erbl, plusConvolveAt_eq_zero_of_mul_eq_mul
