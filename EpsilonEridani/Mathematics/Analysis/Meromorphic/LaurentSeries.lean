@@ -13,19 +13,18 @@ public import TauCeti.Analysis.Meromorphic.OrderFiltration
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 
 /-!
-# Order, derivative and pole part of the Laurent expansion of a meromorphic germ
+# Derivative and pole part of the Laurent expansion of a meromorphic germ
 
 The Laurent expansion `TauCeti.meromorphicGerms.laurentSeries a` is an injective homomorphism of
-`𝕜`-algebras from the field of meromorphic germs at `a` to the formal Laurent series `𝕜⸨X⸩`. This
-file shows that it is compatible with the three further structures on the two sides that are used
-when a function of a regulator is expanded about the point where the regulator is removed.
+`𝕜`-algebras from the field of meromorphic germs at `a` to the formal Laurent series `𝕜⸨X⸩`.
+Tau Ceti shows that it preserves the order (`TauCeti.meromorphicGerms.orderTop_laurentSeries`):
+the expansion of a germ of order `n` starts at `Xⁿ`, and the zero germ, of order `⊤`, expands to
+`0`. This file shows that it is compatible with two further structures on the two sides that are
+used when a function of a regulator is expanded about the point where the regulator is removed.
 
-* **Order.** The order `orderTop` of the Laurent series is the order of the germ, that is, the
-  `meromorphicOrderAt` of any representative: the expansion of a germ of order `n` starts at
-  `Xⁿ`, and the zero germ, of order `⊤`, expands to `0`.
 * **Differentiation.** Over a complete field, the expansion of the derivative of a germ is the
   formal derivative of its expansion. On germs of analytic functions this is termwise
-  differentiation of the Taylor series (`TauCeti.taylorSeries_deriv`); it extends to all
+  differentiation of the Taylor series (`TauCeti.derivative_taylorSeries`); it extends to all
   meromorphic germs, which are quotients of analytic ones, because both sides obey the Leibniz
   rule.
 * **Pole part.** The pole part `LaurentSeries.polePart` of the expansion, the subtraction of
@@ -42,7 +41,6 @@ order of the pole.
 
 ## Main statements
 
-* `TauCeti.meromorphicGerms.orderTop_laurentSeries`: the Laurent expansion preserves the order.
 * `TauCeti.meromorphicGerms.laurentSeries_derivation`: the Laurent expansion commutes with
   differentiation.
 * `TauCeti.meromorphicGerms.polePart_laurentSeries`: the pole part of the Laurent expansion is
@@ -68,43 +66,6 @@ open scoped LaurentSeries
 namespace TauCeti.meromorphicGerms
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : 𝕜}
-
-/-- A meromorphic germ of order `0` has a Laurent expansion of order `0`: it is the germ of an
-analytic function not vanishing at `a`, whose Taylor series has nonzero constant coefficient. -/
-private theorem orderTop_laurentSeries_of_order_eq_zero {ψ : meromorphicGerms 𝕜 a}
-    (hψ : order ψ = 0) : (laurentSeries a ψ).orderTop = 0 := by
-  obtain ⟨f, hf, rfl⟩ := exists_mk ψ
-  rw [order_mk] at hψ
-  -- Near `a`, `f = (z - a) ^ 0 • g = g` with `g` analytic and `g a ≠ 0`.
-  obtain ⟨g, hg, hga, hfg⟩ := (meromorphicOrderAt_eq_int_iff hf).1 hψ
-  have hfg' : mk f hf = mk g hg.meromorphicAt := by
-    rw [mk_eq_mk_iff]
-    filter_upwards [hfg] with z hz
-    rw [hz, zpow_zero, one_smul]
-  rw [hfg', laurentSeries_mk_of_analyticAt hg, PowerSeries.orderTop_coe,
-    order_taylorSeries_eq_zero_iff.2 hga]
-  simp
-
-/-- **The Laurent expansion preserves the order.** The order of the Laurent expansion of a
-meromorphic germ is the order of the germ: for a germ represented by `f`, it is
-`meromorphicOrderAt f a`. -/
-@[simp]
-theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
-    (laurentSeries a φ).orderTop = order φ := by
-  rcases eq_or_ne φ 0 with rfl | hφ
-  · simp
-  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 ((order_eq_top_iff _).not.2 hφ)
-  -- `φ = (z - a) ^ n * ψ` with `ψ` of order `0`.
-  set ψ := coordinate a ^ (-n) * φ with hψ_def
-  have hψ : order ψ = 0 := by
-    rw [hψ_def, order_mul, order_coordinate_zpow, ← hn]
-    simp
-  have hφψ : φ = coordinate a ^ n * ψ := by
-    rw [hψ_def, ← mul_assoc, ← zpow_add₀ (coordinate_ne_zero a)]
-    simp
-  rw [← hn, hφψ, map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow,
-    orderTop_mul, orderTop_single one_ne_zero, orderTop_laurentSeries_of_order_eq_zero hψ]
-  simp
 
 /-- **The pole part of the Laurent expansion.** The pole part of the Laurent expansion of a
 meromorphic germ is the Laurent expansion of its principal part, the polynomial `P` in
@@ -189,7 +150,7 @@ theorem coeff_laurentSeries_mk_comp_mul_left {c : 𝕜} (hc : c ≠ 0) (hf : Mer
     ring
   obtain ⟨m, hm⟩ : ∃ m : ℕ, n = m - K := ⟨(n + K).toNat, by omega⟩
   rw [hm, coeff_laurentSeries_mk_natCast_sub hfc hgc hfgc,
-    coeff_laurentSeries_mk_natCast_sub hf hg hfg, taylorSeries_const_smul,
+    coeff_laurentSeries_mk_natCast_sub hf hg hfg, taylorSeries_fun_const_smul,
     PowerSeries.coeff_smul, coeff_taylorSeries_comp_mul_left, mul_zero]
   simp only [smul_eq_mul, zpow_sub₀ hc, zpow_natCast]
   ring
@@ -206,7 +167,7 @@ private theorem laurentSeries_derivation_mk_of_analyticAt {f : 𝕜 → 𝕜} (h
     laurentSeries a (derivation (mk f hf.meromorphicAt)) =
       LaurentSeries.derivative 𝕜 (laurentSeries a (mk f hf.meromorphicAt)) := by
   rw [derivation_mk, laurentSeries_mk_of_analyticAt hf.deriv, laurentSeries_mk_of_analyticAt hf,
-    taylorSeries_deriv hf, PowerSeries.coe_derivative]
+    ← derivative_taylorSeries hf, PowerSeries.coe_derivative]
 
 /-- **The Laurent expansion commutes with differentiation.** The Laurent expansion of the
 derivative of a meromorphic germ is the formal derivative of its Laurent expansion. -/

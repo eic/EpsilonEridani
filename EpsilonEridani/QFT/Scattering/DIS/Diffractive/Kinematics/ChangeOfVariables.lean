@@ -151,7 +151,7 @@ theorem det_fderivBetaCoord (v : ℝ × ℝ × ℝ × ℝ) : (fderivBetaCoord v)
   have h₂₂ : A.toBlocks₂₂ = 1 := by
     ext i j
     simp [A, Matrix.toBlocks₂₂, LinearMap.toMatrix_apply, b, Matrix.one_apply,
-      Finsupp.single_apply, eq_comm]
+      Finsupp.single_apply]
   rw [← Matrix.fromBlocks_toBlocks A, h₂₁, Matrix.det_fromBlocks_zero₂₁, h₁₁, h₂₂, Matrix.det_one,
     mul_one, Matrix.det_unique, Matrix.of_apply]
 

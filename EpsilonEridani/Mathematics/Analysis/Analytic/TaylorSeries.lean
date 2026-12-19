@@ -11,32 +11,25 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Analysis.Analytic.TaylorSeries
 
 /-!
-# The Taylor series of a derivative
+# Order and rescaling of Taylor series
 
-For a function `f : 𝕜 → A` analytic at `a`, with values in a complete normed commutative
-`𝕜`-algebra, the Taylor series of `deriv f` at `a` is the formal derivative of the Taylor series
-of `f` at `a`: termwise differentiation of the expansion `∑ cₙ (z - a)ⁿ` gives the expansion of
-the derivative, `∑ (n + 1) cₙ₊₁ (z - a)ⁿ`. This holds over any nontrivially normed field, of any
-characteristic, since no factorial is divided by.
-
-This is the coefficient identity from which differentiation of a meromorphic germ is compared with
-the formal derivative of its Laurent series.
-
-The file also records how the Taylor series behaves under a rescaling of the variable: the `n`-th
-Taylor coefficient of `w ↦ f (c * w)` at `a` is `cⁿ` times that of `f` at `c * a`; multiplying
-`f` by a constant `k` multiplies its Taylor series by `k`.
+Termwise differentiation of Taylor series, the coefficient identity from which differentiation of
+a meromorphic germ is compared with the formal derivative of its Laurent series, is Tau Ceti's
+`TauCeti.derivative_taylorSeries`. This file records when a Taylor series has order `0`, and how
+it behaves under a rescaling of the variable: the `n`-th Taylor coefficient of `w ↦ f (c * w)` at
+`a` is `cⁿ` times that of `f` at `c * a`; multiplying `f` by a constant `k` multiplies its Taylor
+series by `k`.
 
 ## Main statements
 
-* `TauCeti.taylorSeries_deriv`: the Taylor series of `deriv f` is `d⁄dX` of the Taylor series of
-  `f`.
 * `TauCeti.order_taylorSeries_eq_zero_iff`: the Taylor series of `f` at `a` has order `0` exactly
   when `f a ≠ 0`.
 * `TauCeti.dslope_smul_comp_mul_left`: one divided difference of `w ↦ k • f (c * w)` is `k * c`
   times a divided difference of `f`.
 * `TauCeti.coeff_taylorSeries_comp_mul_left`: the Taylor coefficients of `w ↦ f (c * w)` are those
   of `f`, multiplied by powers of `c`.
-* `TauCeti.taylorSeries_const_smul`: the Taylor series of `w ↦ k • f w` is `k` times that of `f`.
+* `TauCeti.taylorSeries_fun_const_smul`: the Taylor series of `w ↦ k • f w` is `k` times that of
+  `f`.
 
 ## Implementation notes
 
@@ -86,32 +79,6 @@ theorem iterate_dslope_comp_mul_left (f : 𝕜 → E) (c a : 𝕜) (n : ℕ) :
 
 end NormedSpace
 
-section NormedCommRing
-
-variable [NormedCommRing A] [NormedAlgebra 𝕜 A] [CompleteSpace A]
-
-/-- **Termwise differentiation of Taylor series.** For `f` analytic at `a` with values in a
-complete normed commutative algebra, the Taylor series of `deriv f` at `a` is the formal
-derivative of the Taylor series of `f` at `a`. -/
-@[simp]
-theorem taylorSeries_deriv (hf : AnalyticAt 𝕜 f a) :
-    taylorSeries (deriv f) a = d⁄dX (taylorSeries f a) := by
-  obtain ⟨p, r, hp⟩ := hf
-  -- `deriv f` is `fderiv 𝕜 f` evaluated at `1`, whose power series is `p.derivSeries`.
-  have hd : HasFPowerSeriesOnBall (deriv f)
-      ((ContinuousLinearMap.apply 𝕜 A (1 : 𝕜)).compFormalMultilinearSeries p.derivSeries) a r :=
-    (ContinuousLinearMap.apply 𝕜 A (1 : 𝕜)).comp_hasFPowerSeriesOnBall hp.fderiv
-  ext n
-  -- The `n`-th coefficient of `hd`'s series is the value of `p.derivSeries n (1, …, 1)` at `1`,
-  -- that is, `p.derivSeries.coeff n 1`, which Mathlib computes as `(n + 1) • p.coeff (n + 1)`.
-  rw [PowerSeries.coeff_derivative, hd.hasFPowerSeriesAt.coeff_taylorSeries,
-    hp.hasFPowerSeriesAt.coeff_taylorSeries, FormalMultilinearSeries.coeff,
-    ContinuousLinearMap.compFormalMultilinearSeries_apply', ContinuousLinearMap.apply_apply,
-    ← FormalMultilinearSeries.coeff, p.derivSeries_coeff_one n]
-  ring
-
-end NormedCommRing
-
 variable [NormedRing A] [NormedAlgebra 𝕜 A]
 
 /-- The Taylor series of `f` at `a` has order `0` exactly when `f a ≠ 0`: its constant
@@ -131,7 +98,7 @@ theorem coeff_taylorSeries_comp_mul_left (f : 𝕜 → A) (c a : 𝕜) (n : ℕ)
 /-- **Taylor series of a constant multiple.** The Taylor series of `w ↦ k • f w` at `a` is `k`
 times the Taylor series of `f` at `a`, for every function `f`. -/
 @[simp]
-theorem taylorSeries_const_smul (k : 𝕜) (f : 𝕜 → A) (a : 𝕜) :
+theorem taylorSeries_fun_const_smul (k : 𝕜) (f : 𝕜 → A) (a : 𝕜) :
     taylorSeries (fun w ↦ k • f w) a = k • taylorSeries f a := by
   ext n
   rw [PowerSeries.coeff_smul]

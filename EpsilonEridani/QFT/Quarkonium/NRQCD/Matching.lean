@@ -339,15 +339,15 @@ theorem IsMatching.forall_eqOn_totalDegreePiece_iff (hc : P.IsMatching n F M c) 
     by_cases hjk : j = k
     · subst hjk
       have : (fun o : P.totalDegreePiece j => c' o - c o) = d := funext fun o => by
-        simp only [c', o.2, ↓reduceDIte, Subtype.coe_eta, add_sub_cancel_left]
+        simp only [c', o.property, ↓reduceDIte, Subtype.coe_eta, add_sub_cancel_left]
       rw [this, hd_def, Matrix.mulVec_sub, hd, sub_self]
     · have : (fun o : P.totalDegreePiece j => c' o - c o) = 0 := funext fun o => by
         have : (o : FreeMonoid B) ∉ P.totalDegreePiece k := fun h =>
-          hjk (((P.mem_totalDegreePiece).1 o.2).symm.trans ((P.mem_totalDegreePiece).1 h))
+          hjk (((P.mem_totalDegreePiece).1 o.property).symm.trans ((P.mem_totalDegreePiece).1 h))
         simp only [c', this, ↓reduceDIte, add_zero, sub_self, Pi.zero_apply]
       rw [this, Matrix.mulVec_zero]
-  have := huniq c' hc' o.2
-  simp only [c', o.2, ↓reduceDIte, Subtype.coe_eta] at this
+  have := huniq c' hc' o.property
+  simp only [c', o.property, ↓reduceDIte, Subtype.coe_eta] at this
   exact ho (by linarith)
 
 /-- **The rank condition is necessary and sufficient.** Given one assignment matching through

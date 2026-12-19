@@ -130,13 +130,13 @@ lemma conj_mat_apply (i j : Fin 4) : conj (ρ.mat i j) = ρ.mat j i := by
   simpa using ρ.posSemidef.1.apply j i
 
 /-- The real spin-density matrix of a helicity-amplitude matrix: its entrywise real part, which
-is positive semidefinite (`Matrix.PosSemidef.map_re`). On time-reversal-invariant matrices it is
-the inverse of `SpinDensity.toSpinDensityC` (`timeReversalInvariantEquiv`). -/
+is positive semidefinite (`Matrix.PosSemidef.map_rclikeRe`). On time-reversal-invariant matrices
+it is the inverse of `SpinDensity.toSpinDensityC` (`timeReversalInvariantEquiv`). -/
 def re : SpinDensity where
   mat := ρ.mat.map Complex.re
-  -- `Matrix.PosSemidef.map_re` is stated with `RCLike.re`, which on `ℂ` is `Complex.re` by
+  -- `Matrix.PosSemidef.map_rclikeRe` is stated with `RCLike.re`, which on `ℂ` is `Complex.re` by
   -- definition (`RCLike.re_to_complex`).
-  posSemidef := ρ.posSemidef.map_re
+  posSemidef := ρ.posSemidef.map_rclikeRe
 
 @[simp]
 lemma mat_re : ρ.re.mat = ρ.mat.map Complex.re := (rfl)
@@ -513,9 +513,9 @@ part and coercing back are inverse bijections between the time-reversal-invarian
 helicity-amplitude matrices and the real spin-density matrices. -/
 @[simps]
 def timeReversalInvariantEquiv : {ρ : SpinDensityC // ρ.IsTimeReversalInvariant} ≃ SpinDensity where
-  toFun ρ := ρ.1.re
+  toFun ρ := ρ.val.re
   invFun ρ := ⟨ρ.toSpinDensityC, ρ.isTimeReversalInvariant_toSpinDensityC⟩
-  left_inv ρ := Subtype.ext (ρ.2.toSpinDensityC_re)
+  left_inv ρ := Subtype.ext (ρ.property.toSpinDensityC_re)
   right_inv ρ := ρ.re_toSpinDensityC
 
 /-! ### Discrete symmetries of `ofCollinear` -/
