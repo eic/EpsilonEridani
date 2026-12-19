@@ -86,9 +86,7 @@ theorem analyticAt_polygamma (m : ℕ) {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
 /-- `ψ⁽ᵐ⁾` is meromorphic on the whole complex plane. -/
 @[fun_prop]
 theorem meromorphic_polygamma (m : ℕ) : Meromorphic (polygamma m) := by
-  induction m with
-  | zero => simpa using meromorphic_digamma
-  | succ m ih => simpa only [polygamma_succ] using ih.deriv
+  simpa [polygamma_def, iteratedDeriv_eq_iterate] using meromorphic_digamma.iterated_deriv (n := m)
 
 /-- **The recurrence** `ψ⁽ᵐ⁾(s + 1) = ψ⁽ᵐ⁾(s) + (-1)ᵐ m! / s^(m+1)`, away from the non-positive
 integers. -/

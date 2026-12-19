@@ -31,9 +31,9 @@ in particular `S₂(s) = π²/6 - ψ'(s + 1)` at weight two. This file defines t
 
 * it restricts to `harmonicSum [a]` on the natural numbers, including at the degenerate index
   `a = 0`, where both vanish;
-* it satisfies the recurrence `S_a(s + 1) = S_a(s) + 1/(s + 1)^a`;
-* it is meromorphic on `ℂ`, analytic away from the negative integers, and has a pole of order `a`
-  with leading coefficient `-1` at each negative integer `-(m + 1)`.
+* for `a ≥ 1`, it satisfies the recurrence `S_a(s + 1) = S_a(s) + 1/(s + 1)^a`;
+* it is meromorphic on `ℂ` and analytic away from the negative integers, and for `a ≥ 1` it has a
+  pole of order `a` with leading coefficient `-1` at each negative integer `-(m + 1)`.
 
 The moments of the splitting kernels beyond leading order are rational functions of the moment
 variable `N` and harmonic sums of `N` of weight two and higher; the continuation is what makes them
@@ -51,12 +51,12 @@ functions of a complex moment variable, as the inversion contour of the Mellin t
 * `EpsilonEridani.complexSingleHarmonicSum_eq_riemannZeta_sub`: the closed form through `ζ(a)` for
   `a ≥ 2`, and `EpsilonEridani.complexSingleHarmonicSum_two` at weight two.
 * `EpsilonEridani.complexSingleHarmonicSum_add_one`,
-  `EpsilonEridani.complexSingleHarmonicSum_add_nat`: the recurrence and its iterate.
+  `EpsilonEridani.complexSingleHarmonicSum_add_nat`: the recurrence and its iterate, for `a ≥ 1`.
 * `EpsilonEridani.meromorphic_complexSingleHarmonicSum`,
   `EpsilonEridani.analyticAt_complexSingleHarmonicSum`: meromorphy and analyticity.
 * `EpsilonEridani.meromorphicOrderAt_complexSingleHarmonicSum_neg_nat_succ` and
-  `EpsilonEridani.meromorphicTrailingCoeffAt_complexSingleHarmonicSum_neg_nat_succ`: a pole of order
-  `a` with leading coefficient `-1` at each negative integer, and
+  `EpsilonEridani.meromorphicTrailingCoeffAt_complexSingleHarmonicSum_neg_nat_succ`: for `a ≥ 1`, a
+  pole of order `a` with leading coefficient `-1` at each negative integer, and
   `EpsilonEridani.tendsto_pow_mul_complexSingleHarmonicSum_neg_nat_succ`: that coefficient as a
   limit.
 
@@ -123,25 +123,25 @@ theorem complexSingleHarmonicSum_natCast (a : ℕ) (n : ℕ) :
 theorem complexSingleHarmonicSum_zero_right (a : ℕ) : complexSingleHarmonicSum a 0 = 0 := by
   simpa using complexSingleHarmonicSum_natCast a 0
 
-/-- **The iterated recurrence** `S_a(s + n) = S_a(s) + ∑_{k=1}^{n} 1/(s + k)^a`, away from the
-negative integers. -/
-theorem complexSingleHarmonicSum_add_nat {a : ℕ} (ha : a ≠ 0) {s : ℂ}
-    (hs : ∀ m : ℕ, s ≠ -(m + 1)) (n : ℕ) :
-    complexSingleHarmonicSum a (s + n) =
-      complexSingleHarmonicSum a s + ∑ k ∈ Finset.range n, 1 / (s + k + 1) ^ a := by
-  obtain ⟨m, rfl⟩ : ∃ m, a = m + 1 := ⟨a - 1, by omega⟩
-  rw [complexSingleHarmonicSum_succ, complexSingleHarmonicSum_succ,
-    add_right_comm s (n : ℂ) 1, polygamma_apply_add_nat m (add_one_ne_neg_natCast hs)]
-  have h := neg_one_pow_div_mul_neg_one_pow_mul m
-    (Nat.cast_ne_zero.2 m.factorial_ne_zero : (m ! : ℂ) ≠ 0)
-  simp_rw [add_right_comm s 1]
-  linear_combination (∑ k ∈ Finset.range n, 1 / (s + k + 1) ^ (m + 1)) * h
-
-/-- **The recurrence** `S_a(s + 1) = S_a(s) + 1/(s + 1)^a`, away from the negative integers. -/
+/-- **The recurrence** `S_a(s + 1) = S_a(s) + 1/(s + 1)^a` for `a ≥ 1`, away from the negative
+integers. -/
 theorem complexSingleHarmonicSum_add_one {a : ℕ} (ha : a ≠ 0) {s : ℂ}
     (hs : ∀ m : ℕ, s ≠ -(m + 1)) :
     complexSingleHarmonicSum a (s + 1) = complexSingleHarmonicSum a s + 1 / (s + 1) ^ a := by
-  simpa using complexSingleHarmonicSum_add_nat ha hs 1
+  obtain ⟨m, rfl⟩ : ∃ m, a = m + 1 := ⟨a - 1, by omega⟩
+  rw [complexSingleHarmonicSum_succ, complexSingleHarmonicSum_succ,
+    polygamma_apply_add_one m (add_one_ne_neg_natCast hs)]
+  have h := neg_one_pow_div_mul_neg_one_pow_mul m
+    (Nat.cast_ne_zero.2 m.factorial_ne_zero : (m ! : ℂ) ≠ 0)
+  linear_combination (1 / (s + 1) ^ (m + 1)) * h
+
+/-- **The iterated recurrence** `S_a(s + n) = S_a(s) + ∑_{k=1}^{n} 1/(s + k)^a` for `a ≥ 1`, away
+from the negative integers. -/
+theorem complexSingleHarmonicSum_add_nat {a : ℕ} (ha : a ≠ 0) {s : ℂ}
+    (hs : ∀ m : ℕ, s ≠ -(m + 1)) (n : ℕ) :
+    complexSingleHarmonicSum a (s + n) =
+      complexSingleHarmonicSum a s + ∑ k ∈ Finset.range n, 1 / (s + k + 1) ^ a :=
+  add_nat_eq_add_sum_of_add_one (fun _ => complexSingleHarmonicSum_add_one ha) hs n
 
 /-- **The closed form** `S_a(s) = ζ(a) - (-1)^a / (a-1)! · ψ⁽ᵃ⁻¹⁾(s + 1)` for weight `a ≥ 2`. -/
 theorem complexSingleHarmonicSum_eq_riemannZeta_sub {a : ℕ} (ha : 2 ≤ a) (s : ℂ) :
@@ -189,21 +189,22 @@ private theorem analyticAt_complexSingleHarmonicSum_zero (a : ℕ) :
   analyticAt_complexSingleHarmonicSum <|
     .inr fun j => (neg_ne_zero.2 (Nat.cast_add_one_ne_zero j)).symm
 
-/-- **The pole structure**: the continuation of `S_a` has a pole of order `a` at every negative
-integer. -/
+/-- **The pole structure**: for `a ≥ 1`, the continuation of `S_a` has a pole of order `a` at every
+negative integer. -/
 theorem meromorphicOrderAt_complexSingleHarmonicSum_neg_nat_succ {a : ℕ} (ha : a ≠ 0) (m : ℕ) :
     meromorphicOrderAt (complexSingleHarmonicSum a) (-(m + 1 : ℂ)) = -(a : ℤ) :=
   meromorphicOrderAt_neg_nat_succ_of_add_one ha (analyticAt_complexSingleHarmonicSum_zero a)
     (fun _ => complexSingleHarmonicSum_add_one ha) m
 
-/-- The leading coefficient of the continuation of `S_a` at every negative integer is `-1`:
-`S_a(s) ~ -1/(s + m + 1)^a` as `s → -(m + 1)`. -/
+/-- For `a ≥ 1`, the leading coefficient of the continuation of `S_a` at every negative integer is
+`-1`: `S_a(s) ~ -1/(s + m + 1)^a` as `s → -(m + 1)`. -/
 theorem meromorphicTrailingCoeffAt_complexSingleHarmonicSum_neg_nat_succ {a : ℕ} (ha : a ≠ 0)
     (m : ℕ) : meromorphicTrailingCoeffAt (complexSingleHarmonicSum a) (-(m + 1 : ℂ)) = -1 :=
   meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one ha (analyticAt_complexSingleHarmonicSum_zero a)
     (fun _ => complexSingleHarmonicSum_add_one ha) m
 
-/-- The leading coefficient as a limit: `(s + m + 1)^a S_a(s) → -1` as `s → -(m + 1)`. -/
+/-- The leading coefficient as a limit: for `a ≥ 1`, `(s + m + 1)^a S_a(s) → -1` as
+`s → -(m + 1)`. -/
 theorem tendsto_pow_mul_complexSingleHarmonicSum_neg_nat_succ {a : ℕ} (ha : a ≠ 0) (m : ℕ) :
     Tendsto (fun s => (s + (m + 1)) ^ a * complexSingleHarmonicSum a s) (𝓝[≠] (-(m + 1 : ℂ)))
       (𝓝 (-1)) :=

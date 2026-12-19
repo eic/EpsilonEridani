@@ -60,10 +60,11 @@ plane is what controls the behaviour of the densities in momentum-fraction space
 * `EpsilonEridani.exists_presentation_neg_nat_succ_of_add_one`,
   `EpsilonEridani.meromorphicOrderAt_neg_nat_succ_of_add_one`,
   `EpsilonEridani.meromorphicTrailingCoeffAt_neg_nat_succ_of_add_one` and
-  `EpsilonEridani.tendsto_pow_mul_neg_nat_succ_of_add_one`: the shared pole argument — a function
-  analytic at `0` obeying `f(s + 1) = f(s) + 1/(s + 1)^a` away from the negative integers has a
-  pole of order `a` with leading coefficient `-1` at each negative integer. The pole statements
-  for `complexHarmonic` (`a = 1`) and for the higher single harmonic sums are derived from it.
+  `EpsilonEridani.tendsto_pow_mul_neg_nat_succ_of_add_one`: the shared pole argument — for
+  `a ≠ 0`, a function analytic at `0` obeying `f(s + 1) = f(s) + 1/(s + 1)^a` away from the
+  negative integers has a pole of order `a` with leading coefficient `-1` at each negative
+  integer. The pole statements for `complexHarmonic` (`a = 1`) and for the higher single harmonic
+  sums are derived from it.
 
 ## References
 
@@ -185,11 +186,11 @@ theorem analyticAt_complexHarmonic_one : AnalyticAt ℂ complexHarmonic 1 :=
 
 /-! ### Poles from the recurrence
 
-A function `f` analytic at `0` that obeys the recurrence `f(s + 1) = f(s) + 1/(s + 1)^a` away from
-the negative integers has a pole of order `a` with leading coefficient `-1` at every negative
-integer: iterating the recurrence `m + 1` times writes `f` near `-(m + 1)` as an analytic function
-minus the polar term `1/(s + m + 1)^a`. This is the pole argument shared by `complexHarmonic`
-(`a = 1`) and the higher single harmonic sums. -/
+For `a ≠ 0`, a function `f` analytic at `0` that obeys the recurrence
+`f(s + 1) = f(s) + 1/(s + 1)^a` away from the negative integers has a pole of order `a` with
+leading coefficient `-1` at every negative integer: iterating the recurrence `m + 1` times writes
+`f` near `-(m + 1)` as an analytic function minus the polar term `1/(s + m + 1)^a`. This is the
+pole argument shared by `complexHarmonic` (`a = 1`) and the higher single harmonic sums. -/
 
 section Recurrence
 
