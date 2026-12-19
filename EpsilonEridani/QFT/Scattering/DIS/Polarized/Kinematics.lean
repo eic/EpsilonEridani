@@ -39,8 +39,8 @@ the longitudinal one is not (`apply_transverseSpin_k_eq_zero`, `apply_longitudin
 the two are mutually orthogonal (`apply_longitudinalSpin_transverseSpin_eq_zero`).
 
 In dimension four, the linearly independent kinematic vectors `p, q, S` extend to an
-ordered basis (`PolarizedKinematics.exists_basis_p_q_S`). Spectator anisotropy
-also guarantees a non-null direction orthogonal to all three vectors
+ordered basis (`PolarizedKinematics.exists_basis_p_q_S`). For a reflexive metric,
+spectator anisotropy also guarantees a non-null direction orthogonal to all three vectors
 (`PolarizedKinematics.exists_orthogonal_p_q_S_apply_self_ne_zero`).
 
 `Witness.longitudinalPol` and `Witness.transversePol` realise both configurations in
@@ -124,17 +124,17 @@ theorem exists_basis_p_q_S (K : PolarizedKinematics g) (hdim : Module.finrank �
   let b := basisOfLinearIndependentOfCardEqFinrank hu (by simp [hdim])
   exact ⟨b, by simp [b], by simp [b], by simp [b]⟩
 
-/-- Under spectator anisotropy, there is a non-null vector orthogonal to the target
-momentum, probe momentum and spin in four-dimensional nondegenerate kinematics. -/
+/-- For a reflexive metric with spectator anisotropy, there is a non-null vector
+orthogonal to the three independent kinematic vectors in dimension four. -/
 theorem exists_orthogonal_p_q_S_apply_self_ne_zero (K : PolarizedKinematics g)
     (hdim : Module.finrank ℝ V = 4) (hK : LinearIndependent ℝ ![K.p, K.q, K.S])
-    (hSymm : g.IsSymm) (han : g.IsAnisotropicOrthogonalCompl K.p K.q) :
+    (hRefl : g.IsRefl) (han : g.IsAnisotropicOrthogonalCompl K.p K.q) :
     ∃ u : V, g K.p u = 0 ∧ g K.q u = 0 ∧ g K.S u = 0 ∧ g u u ≠ 0 := by
   let _ : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hdim
   let U := g.orthogonal (Submodule.span ℝ (Set.range ![K.p, K.q, K.S]))
   have hU : Module.finrank ℝ U = 1 := by
     dsimp only [U]
-    rw [g.finrank_orthogonal (han.nondegenerate hSymm.isRefl), finrank_span_eq_card hK, hdim]
+    rw [g.finrank_orthogonal (han.nondegenerate hRefl), finrank_span_eq_card hK, hdim]
     rfl
   obtain ⟨u, hu⟩ := (Module.finrank_pos_iff_exists_ne_zero (R := ℝ) (M := U)).mp
     (by omega)
