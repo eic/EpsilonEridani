@@ -70,7 +70,8 @@ def spinStructureOneLinearMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinema
   map_smul' c s := ε.bilinMap_pair_smul_snd K.q s c
 
 /-- Evaluation of the first spin-linear family. -/
-lemma spinStructureOneLinearMap_apply (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) (s : V) :
+@[simp low] lemma spinStructureOneLinearMap_apply (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (s : V) :
     spinStructureOneLinearMap ε K s = ε.bilinMap ![K.q, s] := (rfl)
 
 /-- At every spin the first family is alternating. -/
@@ -79,14 +80,15 @@ theorem isAlt_spinStructureOneLinearMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
   rw [spinStructureOneLinearMap_apply]
   exact ε.isAlt_bilinMap _
 
+-- Pre-order simplification of conservation avoids expanding the spin-linear family first.
 /-- At every spin the first family is conserved in its first slot. -/
-@[simp] theorem spinStructureOneLinearMap_conserved_left (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+@[simp↓] theorem spinStructureOneLinearMap_conserved_left (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : DisKinematics V) (s w : V) : spinStructureOneLinearMap ε K s K.q w = 0 := by
   rw [spinStructureOneLinearMap_apply]
   exact ε.bilinMap_apply_left_eq_zero ![K.q, s] 0 w
 
 /-- At every spin the first family is conserved in its second slot. -/
-@[simp] theorem spinStructureOneLinearMap_conserved_right (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+@[simp↓] theorem spinStructureOneLinearMap_conserved_right (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : DisKinematics V) (s v : V) : spinStructureOneLinearMap ε K s v K.q = 0 := by
   rw [spinStructureOneLinearMap_apply]
   exact ε.bilinMap_apply_right_eq_zero ![K.q, s] 0 v
@@ -106,7 +108,7 @@ def spinStructureTwoLinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     ((g K.p K.q) • LinearMap.id - (g.flip K.q).smulRight K.p)
 
 /-- Evaluation of the second spin-linear family. -/
-lemma spinStructureTwoLinearMap_apply (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+@[simp low] lemma spinStructureTwoLinearMap_apply (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : DisKinematics V) (s : V) :
     spinStructureTwoLinearMap g ε K s =
       spinStructureOneLinearMap ε K (g K.p K.q • s - g s K.q • K.p) := by
@@ -121,13 +123,13 @@ theorem isAlt_spinStructureTwoLinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[
   exact isAlt_spinStructureOneLinearMap ε K _
 
 /-- At every spin the second family is conserved in its first slot. -/
-@[simp] theorem spinStructureTwoLinearMap_conserved_left (g : Bilin V)
+@[simp↓] theorem spinStructureTwoLinearMap_conserved_left (g : Bilin V)
     (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) (s w : V) :
     spinStructureTwoLinearMap g ε K s K.q w = 0 := by
   rw [spinStructureTwoLinearMap_apply, spinStructureOneLinearMap_conserved_left]
 
 /-- At every spin the second family is conserved in its second slot. -/
-@[simp] theorem spinStructureTwoLinearMap_conserved_right (g : Bilin V)
+@[simp↓] theorem spinStructureTwoLinearMap_conserved_right (g : Bilin V)
     (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) (s v : V) :
     spinStructureTwoLinearMap g ε K s v K.q = 0 := by
   rw [spinStructureTwoLinearMap_apply, spinStructureOneLinearMap_conserved_right]
@@ -331,6 +333,24 @@ theorem existsUnique_eq_fromG1G2_iff (hdim : finrank ℝ V = 4) (hε : ε ≠ 0)
       (linearIndependent_spinStructures hdim hε hK hSq) hM hpq).mp (hy.symm.trans hz)
     exact Prod.ext hy₁ hy₂
 
+/-- At spin `s`, axial covariance forces the `(p,s)` entry to vanish if there is a
+non-null vector orthogonal to the target momentum, probe momentum and spin. -/
+theorem apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal [FiniteDimensional ℝ V]
+    (K : DisKinematics V) (s u : V) (hSymm : g.IsSymm)
+    (hp : g K.p u = 0) (hq : g K.q u = 0) (hs : g s u = 0) (hnu : g u u ≠ 0)
+    (A : V →ₗ[ℝ] Bilin V)
+    (hcov : ∀ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f →
+      ∀ v w, A (LinearMap.det f • f s) (f v) (f w) = A s v w) :
+    A s K.p s = 0 := by
+  have hf : IsKinematicStabilizer g K (g.reflection u) :=
+    g.isPairStabilizer_reflection hSymm u (by rwa [hSymm.eq]) (by rwa [hSymm.eq])
+  have hfs : g.reflection u s = s :=
+    g.reflection_apply_of_orthogonal u s (by rwa [hSymm.eq])
+  have h := hcov (g.reflection u) hf K.p s
+  rw [g.det_reflection hnu, hfs, hf.fixes_left, neg_one_smul, map_neg,
+    LinearMap.neg_apply, LinearMap.neg_apply] at h
+  linarith
+
 /-- If a spin-linear tensor family satisfies axial covariance at the selected spin `K.S`,
 its value there on `(p,S)` vanishes. The spin transforms as `S ↦ det(f) • f S`.
 The anisotropy of the spectator space ensures that the reflection fixing all three
@@ -358,14 +378,8 @@ theorem apply_p_S_eq_zero_of_axialCovariance (hdim : finrank ℝ V = 4)
   have hS : g K.S u = 0 := hor 2
   have hnu : g (u : V) u ≠ 0 :=
     han.apply_self_ne_zero u hp hq (fun h => hu (Subtype.ext h))
-  have hf : IsKinematicStabilizer g K.toDisKinematics (g.reflection u) :=
-    g.isPairStabilizer_reflection hSymm u (by rwa [hSymm.eq]) (by rwa [hSymm.eq])
-  have hfS : g.reflection u K.S = K.S :=
-    g.reflection_apply_of_orthogonal u K.S (by rwa [hSymm.eq])
-  have h := hcov (g.reflection u) hf K.p K.S
-  rw [g.det_reflection hnu, hfS, hf.fixes_left, neg_one_smul, map_neg,
-    LinearMap.neg_apply, LinearMap.neg_apply] at h
-  linarith
+  exact apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal K.toDisKinematics K.S u
+    hSymm hp hq hS hnu A hcov
 
 /-- A spin-linear tensor family satisfying axial covariance, alternation and conservation
 at the selected spin `K.S` has a unique pair of structure-function values there, under the
