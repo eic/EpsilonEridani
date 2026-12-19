@@ -16,10 +16,12 @@ connected components, including isolated vertices. We prove Euler's identity in 
 that avoids truncated natural-number subtraction, characterize zero loop number by
 acyclicity, and prove additivity under contraction of an arbitrary subgraph.
 
+For finite graphs, deleting a bridge preserves the loop number, whereas deleting any
+other edge decreases it by one. The underlying theory of connected components and bridges
+is from TauCeti.
+
 This is the graph-theoretic loop number used in power counting (see Nakanishi,
-*Graph Theory and Feynman Integrals*, ch. 1). The deletion argument uses TauCeti's
-`Graph.IsBridge.componentCount_deleteEdges` and
-`Graph.componentCount_deleteEdges_of_not_isBridge`.
+*Graph Theory and Feynman Integrals*, ch. 1).
 -/
 
 public section
