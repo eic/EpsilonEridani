@@ -48,8 +48,8 @@ whose plus-prescription integrands are integrable on the unit interval.
   is the convolution minus the subtraction term.
 * `plusConvolveAt_eq_zero_of_mul_eq_mul`: a function in detailed balance with the kernel at `x`,
   almost everywhere on the unit interval, is annihilated at `x`.
-* `integral_plusConvolveAt_eq_zero`: the plus-prescription convolution integrates to zero over
-  the unit interval.
+* `setIntegral_Icc_plusConvolveAt_eq_zero`: the plus-prescription convolution integrates to zero
+  over the unit interval.
 
 ## References
 
@@ -162,7 +162,7 @@ theorem plusConvolveAt_eq_zero_of_mul_eq_mul
 /-- **Annihilation of the integral functional.** When the integrand `K(x, z) f(z) - K(z, x) f(x)` is
 integrable on the unit square, the plus-prescription convolution integrates to zero over the
 unit interval, because the integrand is antisymmetric under the exchange of `x` and `z`. -/
-theorem integral_plusConvolveAt_eq_zero
+theorem setIntegral_Icc_plusConvolveAt_eq_zero
     (h : Integrable (fun p : ℝ × ℝ => K p.1 p.2 * f p.2 - K p.2 p.1 * f p.1)
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
     ∫ x in Icc (0 : ℝ) 1, plusConvolveAt K f x = 0 := by
