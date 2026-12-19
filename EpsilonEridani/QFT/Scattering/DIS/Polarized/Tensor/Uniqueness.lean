@@ -190,7 +190,7 @@ private theorem spinStructureOne_p_ne_zero (b : Basis (Fin 4) ℝ V)
     spinStructureOne ε K K.p (b 3) ≠ 0 := by
   rw [spinStructureOne_apply, ← hp, ← hq, ← hS]
   simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
-    (ε.map_basis_comp_ne_zero_iff b (p := ![0, 3, 1, 2]) (by decide)).mpr hε
+    (alternatingMap_map_basis_comp_ne_zero_iff ε b (p := ![0, 3, 1, 2]) (by decide)).mpr hε
 
 /-- On an adapted basis, the second structure differentiates the spin direction
 from the target direction when `S·q ≠ 0`. -/
@@ -203,7 +203,7 @@ private theorem spinStructureTwo_S_ne_zero (b : Basis (Fin 4) ℝ V)
   refine mul_ne_zero hSq ?_
   rw [← hp, ← hq, ← hS]
   simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
-    (ε.map_basis_comp_ne_zero_iff b (p := ![2, 3, 1, 0]) (by decide)).mpr hε
+    (alternatingMap_map_basis_comp_ne_zero_iff ε b (p := ![2, 3, 1, 0]) (by decide)).mpr hε
 
 /-- The two spin structures are linearly independent in four dimensions when
 the volume form is nonzero, the three kinematic vectors are independent, and
@@ -407,7 +407,7 @@ theorem exists_bilinMap_p_S_apply_q_ne_zero (hdim : finrank ℝ V = 4) (hε : ε
   refine ⟨b 3, ?_⟩
   rw [AlternatingMap.bilinMap_apply, ← hp, ← hq, ← hS]
   simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
-    (ε.map_basis_comp_ne_zero_iff b (p := ![1, 3, 0, 2]) (by decide)).mpr hε
+    (alternatingMap_map_basis_comp_ne_zero_iff ε b (p := ![1, 3, 0, 2]) (by decide)).mpr hε
 
 namespace Witness
 

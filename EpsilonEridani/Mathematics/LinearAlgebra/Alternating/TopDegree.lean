@@ -16,16 +16,16 @@ This allows one to detect nonzero forms using basis vectors in a convenient orde
 
 public section
 
-namespace EpsilonEridani.AlternatingMap
+namespace EpsilonEridani
 
 open Module
 
 /-- A top-degree alternating form is nonzero on a bijective reindexing of a basis
 if and only if the form is nonzero. -/
-theorem map_basis_comp_ne_zero_iff {R M ι κ : Type*} [CommRing R] [AddCommGroup M]
+theorem alternatingMap_map_basis_comp_ne_zero_iff {R M ι κ : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] [Finite κ] (f : M [⋀^κ]→ₗ[R] R) (b : Basis ι R M)
     {p : κ → ι} (hp : Function.Bijective p) : f (b ∘ p) ≠ 0 ↔ f ≠ 0 := by
   simpa only [Basis.coe_reindex, Equiv.symm_symm, Equiv.coe_ofBijective] using
     f.map_basis_ne_zero_iff (b.reindex (Equiv.ofBijective p hp).symm)
 
-end EpsilonEridani.AlternatingMap
+end EpsilonEridani
