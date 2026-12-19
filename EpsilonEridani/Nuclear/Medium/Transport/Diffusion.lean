@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
-public import TauCeti.MeasureTheory.Integral.OddSymmetric
-public import TauCeti.MeasureTheory.Integral.NormRpow
+public import EpsilonEridani.Mathematics.MeasureTheory.Integral.NormRpowExtensions
+public import EpsilonEridani.Mathematics.MeasureTheory.Integral.OddSymmetricExtensions
 
 /-!
 # The transverse-momentum diffusion coefficient `qhat`
@@ -27,20 +27,24 @@ proves when it can be removed and when it cannot.
 
 * For an integrable second moment the cutoff can be removed: `qhat n σ Λ` tends to
   `n * ∫ q, ‖q‖ ^ 2 * σ q` as `Λ → ∞` (`tendsto_qhat_atTop`).
-* A cross section whose tail is bounded by `C ‖q‖ ^ (-p)` with `p > 4` has an integrable second
-  moment (`integrable_sq_norm_mul_of_abs_le_rpow`), whereas a nonnegative cross section bounded
-  below on its tail by `c ‖q‖ ^ (-p)` with `c > 0` and `p ≤ 4` makes `qhat` diverge as the cutoff
-  is removed (`tendsto_qhat_atTop_atTop_of_rpow_le`). The unscreened Coulomb tail `‖q‖ ^ (-4)` is
-  the borderline case, and diverges.
-* The screened (Yukawa) Coulomb cross section `a / (‖q‖ ^ 2 + μ ^ 2) ^ 2` has
-  `qhat = n a π (log (1 + Λ ^ 2 / μ ^ 2) - Λ ^ 2 / (Λ ^ 2 + μ ^ 2))` (`qhat_yukawa`). Its
-  logarithm is the *Coulomb logarithm* of the cutoff over the screening mass: `qhat` differs from
-  `n a π (2 log (Λ / |μ|) - 1)` by a term tending to `0` as `Λ → ∞`
-  (`tendsto_qhat_yukawa_sub_coulombLog`). It diverges both as the cutoff is removed
-  (`tendsto_qhat_yukawa_atTop`) and as the screening mass goes to zero at fixed cutoff
-  (`tendsto_qhat_yukawa_nhdsGT_zero`).
+* A measurable cross section whose second moment is integrable on a disc of radius `R > 0`, and
+  whose tail beyond it is bounded by `C ‖q‖ ^ (-p)` with `p > 4`, has an integrable second moment:
+  this is `MeasureTheory.integrable_norm_pow_smul_of_norm_le_rpow` in the plane, with `k = 2`.
+  Conversely, for a positive density and a cross section with locally integrable second moment
+  that is bounded below on its tail by `c ‖q‖ ^ (-p)` with `c > 0` and `p ≤ 4`, `qhat` diverges
+  as the cutoff is removed (`tendsto_qhat_atTop_atTop_of_rpow_le`). The unscreened Coulomb tail
+  `‖q‖ ^ (-4)` is the borderline case, and diverges.
+* The screened (Yukawa) Coulomb cross section `a / (‖q‖ ^ 2 + μ ^ 2) ^ 2` with screening mass
+  `μ ≠ 0` has `qhat = n a π (log (1 + Λ ^ 2 / μ ^ 2) - Λ ^ 2 / (Λ ^ 2 + μ ^ 2))` at every cutoff
+  `Λ ≥ 0` (`qhat_yukawa`). Its logarithm is the *Coulomb logarithm* of the cutoff over the
+  screening mass: `qhat` differs from `n a π (2 log (Λ / |μ|) - 1)` by a term tending to `0` as
+  `Λ → ∞` (`tendsto_qhat_yukawa_sub_coulombLog`). For a positive density `n > 0` and
+  normalisation `a > 0` it diverges both as the cutoff is removed, at fixed `μ ≠ 0`
+  (`tendsto_qhat_yukawa_atTop`), and as the screening mass goes to zero, at a fixed cutoff
+  `Λ > 0` (`tendsto_qhat_yukawa_nhdsGT_zero`).
 * For a cross section even under `q ↦ -q`, in particular an azimuthally symmetric one, the
-  integral `∫ q in closedBall 0 Λ, σ q • q` is zero (`setIntegral_closedBall_smul_eq_zero`). This
+  integral `∫ q in closedBall 0 Λ, σ q • q` is zero: this is
+  `MeasureTheory.setIntegral_closedBall_smul_eq_zero` for the Lebesgue measure on the plane. It
   needs no integrability hypothesis; it reads as the vanishing of the first transverse moment, so
   diffusive broadening with no transverse drag, whenever that moment exists, i.e. whenever
   `σ q • q` is integrable on the ball. Without integrability the moment does not exist and the
@@ -53,15 +57,19 @@ proves when it can be removed and when it cannot.
 
 ## Main results
 
-* `qhat_nonneg`, `monotone_qhat`: `qhat` is nonnegative, and nondecreasing in the cutoff, for a
-  nonnegative density and cross section.
+* `qhat_zero_left`, `qhat_zero`, `qhat_zero_right`, `qhat_mul_left`, `qhat_smul`: `qhat` vanishes
+  for zero density, cross section or cutoff, and scales linearly with the density and the cross
+  section.
+* `qhat_nonneg`, `qhat_monotone`: `qhat` is nonnegative for a nonnegative density and cross
+  section, and nondecreasing in the cutoff when moreover the second moment is locally integrable.
 * `tendsto_qhat_atTop`: removal of the cutoff for an integrable second moment.
-* `integrable_sq_norm_mul_of_abs_le_rpow`, `tendsto_qhat_atTop_atTop_of_rpow_le`: the power-law
-  dichotomy at exponent `4`.
+* `tendsto_qhat_atTop_atTop_of_rpow_le`: divergence for a tail no faster than `‖q‖ ^ (-4)`; with
+  `MeasureTheory.integrable_norm_pow_smul_of_norm_le_rpow` this is the power-law dichotomy at
+  exponent `4`.
 * `qhat_yukawa`, `tendsto_qhat_yukawa_sub_coulombLog`, `tendsto_qhat_yukawa_atTop`,
   `tendsto_qhat_yukawa_nhdsGT_zero`: the screened Coulomb cross section and its Coulomb logarithm.
-* `setIntegral_closedBall_smul_eq_zero`: the first transverse moment of an even cross section
-  vanishes whenever it exists.
+* `MeasureTheory.setIntegral_closedBall_smul_eq_zero`: the first transverse moment of an even
+  cross section vanishes whenever it exists.
 
 ## References
 
@@ -100,6 +108,29 @@ theorem qhat_def (n : ℝ) (σ : EuclideanSpace ℝ (Fin 2) → ℝ) (Λ : ℝ) 
 theorem qhat_zero_left (σ : EuclideanSpace ℝ (Fin 2) → ℝ) (Λ : ℝ) : qhat 0 σ Λ = 0 := by
   simp [qhat_def]
 
+/-- A medium with zero cross section transfers no transverse momentum. -/
+@[simp]
+theorem qhat_zero (n Λ : ℝ) : qhat n 0 Λ = 0 := by
+  simp [qhat_def]
+
+/-- With a zero cutoff `qhat` vanishes: the closed disc of radius `0` is a point, of measure
+zero. -/
+@[simp]
+theorem qhat_zero_right (n : ℝ) (σ : EuclideanSpace ℝ (Fin 2) → ℝ) : qhat n σ 0 = 0 := by
+  simp [qhat_def, Measure.restrict_singleton]
+
+/-- `qhat` scales linearly with the density. -/
+@[simp]
+theorem qhat_mul_left (c n : ℝ) (σ : EuclideanSpace ℝ (Fin 2) → ℝ) (Λ : ℝ) :
+    qhat (c * n) σ Λ = c * qhat n σ Λ := by
+  simp only [qhat_def, mul_assoc]
+
+/-- `qhat` scales linearly with the cross section. -/
+@[simp]
+theorem qhat_smul (n c : ℝ) (σ : EuclideanSpace ℝ (Fin 2) → ℝ) (Λ : ℝ) :
+    qhat n (c • σ) Λ = c * qhat n σ Λ := by
+  simp only [qhat_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+
 /-- For a nonnegative density and cross section, `qhat` is nonnegative at every cutoff. -/
 theorem qhat_nonneg (hn : 0 ≤ n) (hσ : 0 ≤ σ) (Λ : ℝ) : 0 ≤ qhat n σ Λ :=
   mul_nonneg hn <| setIntegral_nonneg measurableSet_closedBall fun q _ ↦
@@ -107,7 +138,7 @@ theorem qhat_nonneg (hn : 0 ≤ n) (hσ : 0 ≤ σ) (Λ : ℝ) : 0 ≤ qhat n σ
 
 /-- For a nonnegative density and cross section with locally integrable second moment, `qhat` is
 nondecreasing in the cutoff. -/
-theorem monotone_qhat (hn : 0 ≤ n) (hσ : 0 ≤ σ)
+theorem qhat_monotone (hn : 0 ≤ n) (hσ : 0 ≤ σ)
     (hloc : LocallyIntegrable fun q ↦ ‖q‖ ^ 2 * σ q) : Monotone (qhat n σ) := fun _ _ h ↦
   mul_le_mul_of_nonneg_left (setIntegral_mono_set
     (hloc.integrableOn_isCompact (isCompact_closedBall _ _))
@@ -118,43 +149,12 @@ theorem monotone_qhat (hn : 0 ≤ n) (hσ : 0 ≤ σ)
 `qhat` converges, as the cutoff is removed, to the density times the full second moment. -/
 theorem tendsto_qhat_atTop (n : ℝ) (hint : Integrable fun q ↦ ‖q‖ ^ 2 * σ q) :
     Tendsto (qhat n σ) atTop (𝓝 (n * ∫ q, ‖q‖ ^ 2 * σ q)) := by
-  have hfun : qhat n σ = fun Λ ↦
-      n * ∫ q, (closedBall (0 : EuclideanSpace ℝ (Fin 2)) Λ).indicator (fun q ↦ ‖q‖ ^ 2 * σ q) q :=
-    funext fun Λ ↦ by rw [qhat_def, integral_indicator measurableSet_closedBall]
-  rw [hfun]
-  refine (tendsto_integral_filter_of_dominated_convergence (fun q ↦ ‖‖q‖ ^ 2 * σ q‖)
-    (.of_forall fun _ ↦ hint.aestronglyMeasurable.indicator measurableSet_closedBall)
-    (.of_forall fun _ ↦ .of_forall fun _ ↦ norm_indicator_le_norm_self _ _) hint.norm
-    (.of_forall fun q ↦ tendsto_const_nhds.congr' ?_)).const_mul n
-  filter_upwards [eventually_ge_atTop ‖q‖] with Λ hΛ
-  exact (indicator_of_mem (mem_closedBall_zero_iff.2 hΛ) (fun q ↦ ‖q‖ ^ 2 * σ q)).symm
-
-/-- **Finite second moment for a tail faster than `‖q‖ ^ (-4)`.** A cross section whose second
-moment is integrable on a disc of radius `R > 0`, and which is bounded by `C ‖q‖ ^ (-p)` with
-`p > 4` beyond it, has an integrable second transverse moment; by `tendsto_qhat_atTop` the cutoff
-of `qhat` can then be removed. -/
-theorem integrable_sq_norm_mul_of_abs_le_rpow (hσ : AEStronglyMeasurable σ) {R C p : ℝ}
-    (hR : 0 < R) (hp : 4 < p) (hball : IntegrableOn (fun q ↦ ‖q‖ ^ 2 * σ q) (closedBall 0 R))
-    (hdecay : ∀ q, R < ‖q‖ → |σ q| ≤ C * ‖q‖ ^ (-p)) :
-    Integrable fun q ↦ ‖q‖ ^ 2 * σ q := by
-  -- Split the plane into the disc of radius `R` and its complement, where the integrand is
-  -- dominated by `C ‖q‖ ^ (2 - p)`, integrable there since `2 - p < -2`.
-  rw [← integrableOn_univ, ← union_compl_self (closedBall (0 : EuclideanSpace ℝ (Fin 2)) R)]
-  refine hball.union ?_
-  have hbound : IntegrableOn (fun q : EuclideanSpace ℝ (Fin 2) ↦ C * ‖q‖ ^ (2 - p))
-      (closedBall 0 R)ᶜ :=
-    ((TauCeti.integrableOn_norm_rpow_compl_closedBall_iff hR).2
-      (by simp only [finrank_euclideanSpace_fin]; push_cast; linarith)).const_mul C
-  refine hbound.mono' ((continuous_norm.pow 2).aestronglyMeasurable.mul hσ).restrict
-    ((ae_restrict_iff' measurableSet_closedBall.compl).2 (.of_forall fun q hq ↦ ?_))
-  have hq : R < ‖q‖ := by simpa using hq
-  have hq0 : 0 < ‖q‖ := hR.trans hq
-  rw [norm_mul, norm_pow, norm_norm, Real.norm_eq_abs]
-  calc ‖q‖ ^ 2 * |σ q| ≤ ‖q‖ ^ 2 * (C * ‖q‖ ^ (-p)) := by gcongr; exact hdecay q hq
-    _ = C * ‖q‖ ^ (2 - p) := by
-      rw [sub_eq_add_neg, rpow_add hq0, ← rpow_natCast]
-      push_cast
-      ring
+  have hU : (⋃ Λ : ℝ, closedBall (0 : EuclideanSpace ℝ (Fin 2)) Λ) = univ :=
+    eq_univ_of_forall fun q ↦ mem_iUnion.2 ⟨‖q‖, mem_closedBall_zero_iff.2 le_rfl⟩
+  have h := tendsto_setIntegral_of_monotone (μ := volume) (fun _ ↦ measurableSet_closedBall)
+    (fun _ _ h ↦ closedBall_subset_closedBall h) (by rw [hU]; exact hint.integrableOn)
+  rw [hU, setIntegral_univ] at h
+  exact h.const_mul n
 
 /-- The radial lower bound used for the divergence: on the annulus `R < ‖q‖`, a tail
 `c ‖q‖ ^ (-p)` with `p ≤ 4` contributes at least `c R ^ (4 - p) / ‖q‖ ^ 2` to the second
@@ -170,21 +170,24 @@ private theorem rpow_mul_le_sq_mul_rpow {R c p r : ℝ} (hR : 0 < R) (hc : 0 ≤
   gcongr
 
 /-- **Divergence for a tail no faster than `‖q‖ ^ (-4)`.** For a positive density and a
-nonnegative cross section with locally integrable second moment that is bounded below by
+cross section with locally integrable second moment that is bounded below by
 `c ‖q‖ ^ (-p)`, with `c > 0` and `p ≤ 4`, beyond some radius `R > 0`, `qhat` grows without bound as
 the cutoff is removed. The borderline `p = 4` is the unscreened Coulomb tail; this divergence is
-why the cutoff is an argument of `qhat`. -/
-theorem tendsto_qhat_atTop_atTop_of_rpow_le (hn : 0 < n) (hσ : 0 ≤ σ)
+why the cutoff is an argument of `qhat`. No sign condition is needed inside the radius `R`: there
+the contribution to `qhat` is finite and independent of the cutoff. -/
+theorem tendsto_qhat_atTop_atTop_of_rpow_le (hn : 0 < n)
     (hloc : LocallyIntegrable fun q ↦ ‖q‖ ^ 2 * σ q) {R c p : ℝ} (hR : 0 < R) (hc : 0 < c)
     (hp : p ≤ 4) (hlow : ∀ q, R < ‖q‖ → c * ‖q‖ ^ (-p) ≤ σ q) :
     Tendsto (qhat n σ) atTop atTop := by
   set k := c * R ^ (4 - p)
   have hk0 : 0 < k := mul_pos hc (rpow_pos_of_pos hR _)
-  -- For `Λ > R`, `qhat` dominates the contribution `2π n k log (Λ / R)` of the annulus
-  -- `R < ‖q‖ ≤ Λ`, which grows without bound.
-  have hlog : Tendsto (fun Λ ↦ n * ((2 * π) * (k * log (Λ / R)))) atTop atTop :=
-    ((tendsto_log_atTop.comp (tendsto_id.atTop_div_const hR)).const_mul_atTop hk0
-      |>.const_mul_atTop (by positivity)).const_mul_atTop hn
+  -- For `Λ > R`, `qhat` is `n` times the fixed contribution `I` of the disc `‖q‖ ≤ R` plus that
+  -- of the annulus `R < ‖q‖ ≤ Λ`, which dominates `2π k log (Λ / R)` and grows without bound.
+  set I := ∫ q in closedBall (0 : EuclideanSpace ℝ (Fin 2)) R, ‖q‖ ^ 2 * σ q
+  have hlog : Tendsto (fun Λ ↦ n * ((2 * π) * (k * log (Λ / R)) + I)) atTop atTop :=
+    (tendsto_atTop_add_const_right _ I ((tendsto_log_atTop.comp
+      (tendsto_id.atTop_div_const hR)).const_mul_atTop hk0 |>.const_mul_atTop
+        (by positivity))).const_mul_atTop hn
   refine tendsto_atTop_mono' atTop ?_ hlog
   filter_upwards [eventually_gt_atTop R] with Λ hΛ
   have hann : MeasurableSet (Ioc R Λ) := measurableSet_Ioc
@@ -199,8 +202,16 @@ theorem tendsto_qhat_atTop_atTop_of_rpow_le (hn : 0 < n) (hσ : 0 ≤ σ)
       (inter_subset_right.trans Ioc_subset_Icc_self)
     exact continuousOn_id.smul (continuousOn_const.mul ((continuousOn_id.pow 2).inv₀
       fun r hr ↦ pow_ne_zero _ (hR.trans_le hr.1).ne'))
-  rw [qhat_def]
-  refine mul_le_mul_of_nonneg_left ?_ hn.le
+  have hunion : closedBall (0 : EuclideanSpace ℝ (Fin 2)) Λ =
+      closedBall 0 R ∪ (‖·‖) ⁻¹' Ioc R Λ := by
+    ext q
+    simp only [mem_closedBall_zero_iff, mem_union, mem_preimage, mem_Ioc]
+    exact ⟨fun h ↦ (le_or_gt ‖q‖ R).imp id (⟨·, h⟩), fun h ↦ h.elim (·.trans hΛ.le) And.right⟩
+  have hdisj : Disjoint (closedBall (0 : EuclideanSpace ℝ (Fin 2)) R) ((‖·‖) ⁻¹' Ioc R Λ) :=
+    disjoint_left.2 fun _ hq hq' ↦ (mem_closedBall_zero_iff.1 hq).not_gt hq'.1
+  rw [qhat_def, hunion, setIntegral_union hdisj (measurable_norm hann)
+    (hint.mono_set (closedBall_subset_closedBall hΛ.le)) (hint.mono_set hsub), add_comm I]
+  refine mul_le_mul_of_nonneg_left (add_le_add_left ?_ I) hn.le
   calc (2 * π) * (k * log (Λ / R))
       = ∫ q in (‖·‖) ⁻¹' Ioc R Λ, k * (‖q‖ ^ 2)⁻¹ := by
         rw [EuclideanSpace.setIntegral_preimage_norm_fun_norm_fin_two (fun r ↦ k * (r ^ 2)⁻¹) hann,
@@ -217,9 +228,6 @@ theorem tendsto_qhat_atTop_atTop_of_rpow_le (hn : 0 < n) (hσ : 0 ≤ σ)
         setIntegral_mono_on hradial (hint.mono_set hsub) (measurable_norm hann) fun q hq ↦
           (rpow_mul_le_sq_mul_rpow hR hc.le hp hq.1).trans <| by
             gcongr; exact hlow q hq.1
-    _ ≤ ∫ q in closedBall 0 Λ, ‖q‖ ^ 2 * σ q :=
-        setIntegral_mono_set hint (.of_forall fun q ↦ mul_nonneg (sq_nonneg _) (hσ q))
-          (.of_forall fun _ hq ↦ hsub hq)
 
 /-! ### The screened Coulomb cross section -/
 
@@ -299,7 +307,7 @@ theorem tendsto_qhat_yukawa_sub_coulombLog (n a : ℝ) {μ : ℝ} (hμ : μ ≠ 
 normalisation. This is the borderline case `p = 4` of `tendsto_qhat_atTop_atTop_of_rpow_le`. -/
 theorem tendsto_qhat_yukawa_atTop (hn : 0 < n) {a μ : ℝ} (ha : 0 < a) (hμ : μ ≠ 0) :
     Tendsto (qhat n fun q ↦ a / (‖q‖ ^ 2 + μ ^ 2) ^ 2) atTop atTop := by
-  refine tendsto_qhat_atTop_atTop_of_rpow_le hn (fun q ↦ by positivity)
+  refine tendsto_qhat_atTop_atTop_of_rpow_le hn
     (Continuous.locallyIntegrable ((continuous_norm.pow 2).mul (continuous_const.div
       ((continuous_norm.pow 2).add continuous_const |>.pow 2) fun q ↦ by positivity)))
     (abs_pos.2 hμ)
@@ -309,9 +317,8 @@ theorem tendsto_qhat_yukawa_atTop (hn : 0 < n) {a μ : ℝ} (ha : 0 < a) (hμ : 
   have hμq : μ ^ 2 ≤ ‖q‖ ^ 2 := by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg μ) hq.le 2
   have h2 : (‖q‖ ^ 2 + μ ^ 2) ^ 2 ≤ (2 * ‖q‖ ^ 2) ^ 2 :=
     pow_le_pow_left₀ (by positivity) (by linarith) 2
-  rw [rpow_neg hq0.le, show (4 : ℝ) = (4 : ℕ) by norm_num, rpow_natCast, ← div_eq_mul_inv]
+  rw [rpow_neg hq0.le, rpow_ofNat, ← div_eq_mul_inv]
   rw [div_div, div_le_div_iff_of_pos_left ha (by positivity) (by positivity)]
-  push_cast
   linarith
 
 /-- At a fixed positive cutoff, the screened Coulomb `qhat` diverges as the screening mass goes to
@@ -337,28 +344,6 @@ theorem tendsto_qhat_yukawa_nhdsGT_zero (hn : 0 < n) {a Λ : ℝ} (ha : 0 < a) (
   gcongr
   rw [div_le_one (by positivity)]
   nlinarith [sq_nonneg μ]
-
-/-! ### The first transverse moment -/
-
-/-- **No transverse drag.** For a cross section even under `q ↦ -q`, in particular an
-azimuthally symmetric one, the integral `∫ q in closedBall 0 Λ, σ q • q` is zero at every cutoff.
-
-No integrability hypothesis is needed, as for `MeasureTheory.integral_eq_zero_of_odd`. When
-`σ q • q` is integrable on the ball this says the first transverse moment exists and vanishes, so
-the leading effect of the medium on the transverse momentum is diffusive. When it is not
-integrable the first moment does not exist, and the equation holds only because Lean assigns the
-value `0` to a non-integrable Bochner integral; it then carries no physical content. -/
-theorem setIntegral_closedBall_smul_eq_zero (hσ : ∀ q, σ (-q) = σ q) (Λ : ℝ) :
-    ∫ q in closedBall (0 : EuclideanSpace ℝ (Fin 2)) Λ, σ q • q = 0 := by
-  rw [← integral_indicator measurableSet_closedBall]
-  refine integral_eq_zero_of_odd fun q ↦ ?_
-  by_cases hq : q ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) Λ
-  · have hq' : -q ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) Λ := by
-      simpa [mem_closedBall_zero_iff] using hq
-    simp [indicator_of_mem hq, indicator_of_mem hq', hσ]
-  · have hq' : -q ∉ closedBall (0 : EuclideanSpace ℝ (Fin 2)) Λ := by
-      simpa [mem_closedBall_zero_iff] using hq
-    simp [indicator_of_notMem hq, indicator_of_notMem hq']
 
 end Transport
 end Medium
