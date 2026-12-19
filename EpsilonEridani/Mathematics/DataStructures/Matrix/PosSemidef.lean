@@ -8,10 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Tactic.Linarith
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+public import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 
 
 /-!
-# Entrywise bounds and real/complex transfer for positive-semidefinite matrices
+# Entrywise bounds, real/complex transfer and block criteria for positive-semidefinite matrices
 
 This file proves entrywise bounds for positive-semidefinite matrices and transfers positive
 semidefiniteness from a matrix over `RCLike 𝕜` to its entrywise real part, and between a real
@@ -19,6 +20,11 @@ matrix and its image under `ℝ → 𝕜`. It also records that a diagonal entry
 positive-semidefinite matrix is at most its trace, and that a diagonal matrix unit `single i i r`
 is positive semidefinite exactly when `0 ≤ r`; `single i i 1` is the density matrix of a pure
 basis state.
+A `2 × 2` hermitian matrix with real diagonal `a`, `c` and off-diagonal entry `b` is positive
+semidefinite exactly when `0 ≤ a`, `0 ≤ c` and `‖b‖ ^ 2 ≤ a * c`; this tests a single `2 × 2`
+block. A matrix `M = c • ∑ i, Vᵢ Nᵢ Vᵢᴴ` with `0 ≤ c`, whose compressions satisfy
+`Vᵢᴴ M Vᵢ = d • Nᵢ` with `0 < d`, is positive semidefinite exactly when every block `Nᵢ` is; this
+is how the positivity of a block-diagonal spin-density matrix is read off its blocks.
 
 A positive-semidefinite matrix `M` over `RCLike 𝕜` carries two entrywise bounds:
 
@@ -66,6 +72,11 @@ admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.re_star_dotProduct_map_ofReal_mulVec`: the real part of the quadratic form of a real
   matrix on a vector over `𝕜`, split along the real and imaginary parts of the vector.
 - `Matrix.posSemidef_map_ofReal_iff`: positive semidefiniteness is unchanged by `ℝ → 𝕜`.
+- `Matrix.posSemidef_fin_two_iff`: a `2 × 2` hermitian matrix with real diagonal is positive
+  semidefinite exactly when its diagonal is nonnegative and `‖b‖ ^ 2 ≤ a * c`.
+- `Matrix.posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`: if `M = c • ∑ i, Vᵢ Nᵢ Vᵢᴴ` with
+  `0 ≤ c` and `Vᵢᴴ M Vᵢ = d • Nᵢ` with `0 < d`, then `M` is positive semidefinite exactly when
+  every `Nᵢ` is.
 - `Matrix.PosSemidef.apply_self_le_trace`: a diagonal entry is at most the trace.
 - `Matrix.posSemidef_single_self_iff`: positive semidefiniteness of diagonal matrix units.
 
@@ -75,10 +86,15 @@ The arithmetic-mean bound is stated over `RCLike 𝕜` because a genuinely compl
 needs it: the off-diagonal entries of a spin density matrix carry the vector polarization in
 their imaginary parts.
 
-These lemmas are stated for a general index type rather than for `Fin n`, and are candidates
-for upstreaming: the `RCLike` lemmas (`re_apply_self_nonneg`, `two_mul_norm_apply_le`, the
-quadratic-form identities, `map_re`, `posSemidef_map_ofReal_iff`) and their real specialisations
-`sq_apply_le` and `two_mul_abs_apply_le` to `Mathlib/Analysis/Matrix/PosDef.lean`, and the
+These lemmas are stated for a general index type rather than for `Fin n`, with one exception:
+the `2 × 2` criterion `posSemidef_fin_two_iff` is specific to `Fin 2`. All of them are
+candidates for upstreaming: the `RCLike` lemmas (`re_apply_self_nonneg`, `two_mul_norm_apply_le`,
+the quadratic-form identities, `map_re`, `posSemidef_map_ofReal_iff`,
+`posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`) and the real specialisations
+`sq_apply_le` and `two_mul_abs_apply_le` to `Mathlib/Analysis/Matrix/PosDef.lean`;
+`posSemidef_fin_two_iff` to `TauCeti/Analysis/Matrix/PosSemidef/FinTwo.lean`, beside the
+real-off-diagonal `Matrix.posSemidef_fin_two_ofReal_iff` it extends and the
+`IsHermitian.posSemidef_iff_trace_nonneg_and_det_nonneg` criterion its proof uses; and the
 ring-level lemmas (`of_submatrix_dotProduct_mulVec_nonneg`, `apply_self_le_trace`,
 `posSemidef_single_self_iff`) to `Mathlib/LinearAlgebra/Matrix/PosDef.lean`.
 -/
@@ -174,6 +190,45 @@ lemma posSemidef_map_ofReal_iff {M : Matrix n n ℝ} :
   rw [Matrix.submatrix_map, RCLike.nonneg_iff, re_star_dotProduct_map_ofReal_mulVec]
   exact ⟨add_nonneg (by simpa using hM'.dotProduct_mulVec_nonneg _)
     (by simpa using hM'.dotProduct_mulVec_nonneg _), hH.im_star_dotProduct_mulVec_self x⟩
+
+/-- **Positive semidefiniteness of a `2 × 2` hermitian matrix.** A `2 × 2` matrix with real
+diagonal entries `a`, `c` and off-diagonal entries `b`, `star b` is positive semidefinite exactly
+when both diagonal entries are nonnegative and `‖b‖ ^ 2 ≤ a * c`. This extends
+`Matrix.posSemidef_fin_two_ofReal_iff`, whose off-diagonal entry is real, to an off-diagonal entry
+in `𝕜`. -/
+lemma posSemidef_fin_two_iff (a c : ℝ) (b : 𝕜) :
+    (!![(a : 𝕜), b; star b, (c : 𝕜)]).PosSemidef ↔ 0 ≤ a ∧ 0 ≤ c ∧ ‖b‖ ^ 2 ≤ a * c := by
+  have hH : (!![(a : 𝕜), b; star b, (c : 𝕜)]).IsHermitian := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [conjTranspose_apply]
+  refine ⟨fun h ↦ ?_, fun ⟨ha, hc, hb⟩ ↦ ?_⟩
+  · have ha := h.re_apply_self_nonneg 0
+    have hc := h.re_apply_self_nonneg 1
+    have hb := h.normSq_le 0 1
+    simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one, RCLike.ofReal_re]
+      at ha hc hb
+    exact ⟨ha, hc, by rwa [RCLike.normSq_eq_def'] at hb⟩
+  · rw [hH.posSemidef_iff_trace_nonneg_and_det_nonneg, trace_fin_two, det_fin_two]
+    simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one, RCLike.star_def,
+      RCLike.mul_conj]
+    norm_cast
+    constructor <;> nlinarith
+
+/-- **Positive semidefiniteness through a block decomposition.** If
+`M = c • ∑ i, V i * N i * (V i)ᴴ` and `(V i)ᴴ * M * V i = d • N i` for every `i`, with real
+`0 ≤ c` and `0 < d`, then `M` is positive semidefinite exactly when every block `N i` is. This is
+how positivity of a matrix is read off its diagonal blocks in a basis adapted to the
+decomposition, the columns of the `V i` spanning the block subspaces. -/
+lemma posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose [Fintype n] {m ι : Type*} [Fintype m]
+    [Fintype ι] {M : Matrix n n 𝕜} {V : ι → Matrix n m 𝕜} {N : ι → Matrix m m 𝕜} {c d : ℝ}
+    (hc : 0 ≤ c) (hd : 0 < d) (hM : M = c • ∑ i, V i * N i * (V i)ᴴ)
+    (hN : ∀ i, (V i)ᴴ * M * V i = d • N i) :
+    M.PosSemidef ↔ ∀ i, (N i).PosSemidef := by
+  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
+  · have := (h.conjTranspose_mul_mul_same (V i)).smul (inv_nonneg.2 hd.le)
+    rwa [hN, smul_smul, inv_mul_cancel₀ hd.ne', one_smul] at this
+  · rw [hM]
+    exact (posSemidef_sum _ fun i _ ↦ (h i).mul_mul_conjTranspose_same (V i)).smul hc
 
 end RCLike
 
