@@ -84,7 +84,7 @@ theorem eqvGen_reachable_iff : EqvGen G.Reachable x y ↔ x = y ∨ G.Reachable 
   let : IsTrans α G.Reachable := ⟨fun _ _ _ => Reachable.trans⟩
   have h : Equivalence (ReflGen G.Reachable) :=
     ⟨fun _ => ReflGen.refl, Std.Symm.symm _ _, IsTrans.trans _ _ _⟩
-  rw [← EqvGen.eqvGen_reflGen, h.eqvGen_iff, reflGen_iff, eq_comm (a := y)]
+  rw [← Relation.eqvGen_reflGen, h.eqvGen_iff, reflGen_iff, eq_comm (a := y)]
 
 /-- Any function identifying the endpoints of every edge also identifies the endpoints of a walk. -/
 theorem Walk.eq_of_forall_isLink {δ : Sort*} (p : G.Walk x y) (f : α → δ)

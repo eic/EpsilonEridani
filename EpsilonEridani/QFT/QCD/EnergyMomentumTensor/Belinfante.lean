@@ -10,7 +10,7 @@ public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.SpinCurrent
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.Total
 public import EpsilonEridani.Mathematics.Calculus.Tensor.DivergenceIntegral
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Symmetric
-import TauCeti.LinearAlgebra.Matrix.Alternating
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 
 /-!
 # The QCD Belinfante superpotential

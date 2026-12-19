@@ -15,7 +15,7 @@ The real Gaussian kernel `(a, b) ↦ exp (-c ‖a - b‖²)` on a real inner-pro
 semidefinite for every `c ≥ 0`. It is the entrywise real part of the complex Gaussian kernel,
 whose positive semidefiniteness is Tau Ceti's `TauCeti.posSemidef_cexp_neg_mul_sq_norm`
 (`TauCeti/Analysis/Bochner/Gaussian/Basic.lean`), and the entrywise real part of a
-positive-semidefinite matrix is positive semidefinite (`Matrix.PosSemidef.map_re`, recorded in
+positive-semidefinite matrix is positive semidefinite (`Matrix.PosSemidef.map_rclikeRe`, recorded in
 `EpsilonEridani/Mathematics/DataStructures/Matrix/PosSemidef.lean`). This module keeps the
 lemma apart from that file so that only its consumers carry Tau Ceti's Bochner/Gaussian theory.
 
@@ -40,7 +40,7 @@ open scoped ComplexOrder
 positive semidefinite for every `c ≥ 0`: it is the entrywise real part of the complex Gaussian
 kernel, whose positive semidefiniteness is `TauCeti.posSemidef_cexp_neg_mul_sq_norm`, and the
 real part of a positive-semidefinite matrix is positive semidefinite
-(`Matrix.PosSemidef.map_re`). The index space is arbitrary. -/
+(`Matrix.PosSemidef.map_rclikeRe`). The index space is arbitrary. -/
 theorem posSemidef_rexp_neg_mul_sq_norm {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] {c : ℝ} (hc : 0 ≤ c) :
     (Matrix.of fun a b : V => Real.exp (-(c * ‖a - b‖ ^ 2))).PosSemidef := by
@@ -51,6 +51,6 @@ theorem posSemidef_rexp_neg_mul_sq_norm {V : Type*} [NormedAddCommGroup V]
     ext a b
     simp only [map_apply, of_apply, ← Complex.ofReal_neg, ← Complex.ofReal_exp,
       RCLike.re_to_complex, Complex.ofReal_re]
-  exact e ▸ hG.map_re
+  exact e ▸ hG.map_rclikeRe
 
 end Matrix

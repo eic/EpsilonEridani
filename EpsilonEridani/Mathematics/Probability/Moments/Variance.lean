@@ -45,7 +45,6 @@ probability space, the mean of a quadratic `a X² + b X + c` differs from its va
 
 ## Main results
 
-* `MeasureTheory.MemLp.integral_norm_sub_integral_sq`: `∫ ‖f - ∫ f‖² = ∫ ‖f‖² - ‖∫ f‖²`.
 * `MeasureTheory.MemLp.norm_integral_sq_le_integral_norm_sq`: `‖∫ f‖² ≤ ∫ ‖f‖²` in any real
   normed space; in an inner product space this is the non-negativity of the mean squared
   deviation.
@@ -76,27 +75,10 @@ namespace MeasureTheory.MemLp
 variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
   {f : α → E}
 
-/-- **The variance as second moment minus squared mean.** For a square-integrable function `f`
-with values in a real inner product space and a probability measure `μ`, the mean squared
-deviation of `f` from its mean is `∫ ‖f‖² dμ - ‖∫ f dμ‖²`. -/
-theorem integral_norm_sub_integral_sq [InnerProductSpace ℝ E] [CompleteSpace E]
-    [IsProbabilityMeasure μ] (hf : MemLp f 2 μ) :
-    ∫ x, ‖f x - ∫ y, f y ∂μ‖ ^ 2 ∂μ = ∫ x, ‖f x‖ ^ 2 ∂μ - ‖∫ x, f x ∂μ‖ ^ 2 := by
-  have hf₁ : Integrable f μ := hf.integrable one_le_two
-  have hsq : Integrable (fun x ↦ ‖f x‖ ^ 2) μ :=
-    (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf
-  have hin : Integrable (fun x ↦ 2 * ⟪∫ y, f y ∂μ, f x⟫) μ :=
-    (hf₁.const_inner _).const_mul 2
-  simp_rw [norm_sub_sq_real, real_inner_comm (∫ y, f y ∂μ)]
-  rw [integral_add (f := fun x ↦ ‖f x‖ ^ 2 - 2 * ⟪∫ y, f y ∂μ, f x⟫) (hsq.sub hin)
-    (integrable_const _), integral_sub hsq hin, integral_const_mul,
-    integral_inner hf₁, real_inner_self_eq_norm_sq, integral_const]
-  simp only [probReal_univ, one_smul]
-  ring
-
 /-- **The squared mean is at most the second moment.** For a square-integrable function `f` with
 values in a real normed space and a probability measure `μ`, `‖∫ f dμ‖² ≤ ∫ ‖f‖² dμ`. In an inner
-product space the difference is the mean squared deviation, see `integral_norm_sub_integral_sq`. -/
+product space the difference is the mean squared deviation, see TauCeti's
+`MeasureTheory.MemLp.integral_norm_sub_integral_sq`. -/
 theorem norm_integral_sq_le_integral_norm_sq [NormedSpace ℝ E] [IsProbabilityMeasure μ]
     (hf : MemLp f 2 μ) : ‖∫ x, f x ∂μ‖ ^ 2 ≤ ∫ x, ‖f x‖ ^ 2 ∂μ := by
   -- `‖∫ f‖ ≤ ∫ ‖f‖`, and `(∫ ‖f‖)² ≤ ∫ ‖f‖²` is the non-negativity of the variance of `‖f‖`.
@@ -201,15 +183,10 @@ theorem variance_centerMass (s : Finset ι) (w : ι → ℝ) {X : ι → Ω → 
     Var[fun ω => s.centerMass w fun i => X i ω; μ] =
       (∑ i ∈ s, w i ^ 2 * Var[X i; μ]) / (∑ i ∈ s, w i) ^ 2 := by
   have hfun : (fun ω => s.centerMass w fun i => X i ω) =
-      fun ω => (∑ i ∈ s, w i)⁻¹ * ∑ i : s, w i * X i ω := by
+      fun ω => (∑ i ∈ s, w i)⁻¹ * ∑ i ∈ s, w i * X i ω := by
     ext ω
-    rw [Finset.sum_coe_sort s fun i => w i * X i ω]
     simp [Finset.centerMass, smul_eq_mul]
-  -- TauCeti's variance of a weighted sum, for the family indexed by the subtype `↥s`.
-  rw [hfun, variance_const_mul, TauCeti.Probability.variance_weighted_coordinate_sum
-    (fun i : s => w i) (fun i => hX i i.2)
-    fun i j hij => hindep i.2 j.2 (Subtype.coe_injective.ne hij),
-    Finset.sum_coe_sort s fun i => w i ^ 2 * Var[X i; μ]]
+  rw [hfun, variance_const_mul, TauCeti.Probability.variance_weighted_coordinate_sum w hX hindep]
   ring
 
 end WeightedMean

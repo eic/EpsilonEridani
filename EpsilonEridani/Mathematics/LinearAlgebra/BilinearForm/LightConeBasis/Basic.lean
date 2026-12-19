@@ -833,7 +833,8 @@ theorem sq_bilinForm_le_mul_of_mem_transverse (hB : B.IsSymm)
     (htr : ∀ w ∈ L.transverse, B w w ≤ 0) {a b : V} (ha : a ∈ L.transverse)
     (hb : b ∈ L.transverse) : B a b ^ 2 ≤ B a a * B b b := by
   have h := ((-B).restrict L.transverse).apply_sq_le_of_symm
-    (fun w => neg_nonneg.mpr (htr w w.2)) ⟨fun x y => by simp [hB.eq (x : V) y]⟩ ⟨a, ha⟩ ⟨b, hb⟩
+    (fun w => neg_nonneg.mpr (htr w w.property)) ⟨fun x y => by simp [hB.eq (x : V) y]⟩ ⟨a, ha⟩
+    ⟨b, hb⟩
   simpa using h
 
 /-- **Two future-directed causal vectors have a non-negative scalar product.** For a symmetric
