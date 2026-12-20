@@ -20,15 +20,19 @@ An explanation of a region is a separate theorem whose conclusion is one of thes
 * `NuclearPdf.Shadowing`: `R < 1` on `(0, x₁)`.
 * `NuclearPdf.Antishadowing`: `R > 1` on `(x₁, x₂)`.
 * `NuclearPdf.EMCDepletion`: `R < 1` on `(x₃, x₄)`, with `x₄ < 1`.
-* `NuclearPdf.FermiRise`: `R > 1` on `(x₄, 1)` and `R → ∞` as `x → 1⁻`. The divergence is what
-  distinguishes this region from antishadowing; it reflects the free-nucleon density vanishing at
-  the kinematic limit `x = 1` while the nuclear one does not.
+* `NuclearPdf.FermiRise`: `R > 1` on `(x₄, 1)`, with `x₄ < 1`, and `R → ∞` as `x → 1⁻`. The
+  divergence is what distinguishes this region from antishadowing; it reflects the free-nucleon
+  density vanishing at the kinematic limit `x = 1` while the nuclear one does not.
 
 Regions with opposite signs of departure from one cannot overlap. Hence a shadowing interval ends
 before a non-empty antishadowing interval in `x ≥ 0` begins
 (`NuclearPdf.Shadowing.le_of_antishadowing`), antishadowing and EMC intervals are disjoint
-(`NuclearPdf.Antishadowing.disjoint_of_emcDepletion`), and a non-empty EMC interval ends before
-the Fermi rise begins (`NuclearPdf.EMCDepletion.le_of_fermiRise`).
+(`NuclearPdf.Antishadowing.disjoint_of_emcDepletion`), and a non-empty EMC or shadowing interval
+ends before the Fermi rise begins (`NuclearPdf.EMCDepletion.le_of_fermiRise`,
+`NuclearPdf.Shadowing.le_of_fermiRise`). Together, four regions on non-empty intervals are ordered
+`0 < x₁ ≤ x₂ ≤ x₃ ≤ x₄ < 1` unless shadowing ends exactly where the Fermi rise begins
+(`NuclearPdf.Shadowing.ordered_of_antishadowing_emcDepletion_fermiRise`). The predicates themselves
+say nothing on an empty interval; non-emptiness is a hypothesis of each ordering statement.
 Nothing forces the four intervals to cover `(0, 1)`: the gaps between them are where no statement
 here constrains the ratio. All four can hold at once
 (`NuclearPdf.exists_shadowing_antishadowing_emcDepletion_fermiRise`).
@@ -66,7 +70,9 @@ gives no conclusion for the gluon alone.
 ## Main statements
 
 * `NuclearPdf.Shadowing.le_of_antishadowing`, `NuclearPdf.Antishadowing.disjoint_of_emcDepletion`,
-  `NuclearPdf.EMCDepletion.le_of_fermiRise`: regions of opposite sign do not overlap.
+  `NuclearPdf.EMCDepletion.le_of_fermiRise`, `NuclearPdf.Shadowing.le_of_fermiRise`: regions of
+  opposite sign do not overlap.
+* `NuclearPdf.Shadowing.ordered_of_antishadowing_emcDepletion_fermiRise`: the regions are ordered.
 * `NuclearPdf.NumberSumRule.measure_one_lt_modificationRatio_Ioo_pos`: forced antishadowing.
 * `NuclearPdf.NumberSumRule.measure_one_lt_modificationRatio_Ioo_one_pos`: shadowing forces
   enhancement in `(x₁, 1)`.
@@ -120,10 +126,10 @@ free-nucleon limit, `x₄ < 1`. -/
 def EMCDepletion (x₃ x₄ : ℝ) : Prop :=
   x₄ < 1 ∧ ∀ x ∈ Ioo x₃ x₄, f.modificationRatio fN i x Q2 < 1
 
-/-- The *Fermi rise* above `x₄`: the modification ratio of flavour `i` against the reference `fN`
-exceeds one at every momentum fraction `x₄ < x < 1` and tends to `+∞` as `x → 1⁻`. -/
+/-- The *Fermi rise* above `x₄ < 1`: the modification ratio of flavour `i` against the reference
+`fN` exceeds one at every momentum fraction `x₄ < x < 1` and tends to `+∞` as `x → 1⁻`. -/
 def FermiRise (x₄ : ℝ) : Prop :=
-  (∀ x ∈ Ioo x₄ 1, 1 < f.modificationRatio fN i x Q2) ∧
+  x₄ < 1 ∧ (∀ x ∈ Ioo x₄ 1, 1 < f.modificationRatio fN i x Q2) ∧
     Tendsto (fun x => f.modificationRatio fN i x Q2) (𝓝[<] 1) atTop
 
 lemma shadowing_iff (x₁ : ℝ) :
@@ -141,7 +147,7 @@ lemma emcDepletion_iff (x₃ x₄ : ℝ) :
 
 lemma fermiRise_iff (x₄ : ℝ) :
     f.FermiRise fN i Q2 x₄ ↔
-      (∀ x ∈ Ioo x₄ 1, 1 < f.modificationRatio fN i x Q2) ∧
+      x₄ < 1 ∧ (∀ x ∈ Ioo x₄ 1, 1 < f.modificationRatio fN i x Q2) ∧
         Tendsto (fun x => f.modificationRatio fN i x Q2) (𝓝[<] 1) atTop :=
   Iff.rfl
 
@@ -162,10 +168,10 @@ theorem EMCDepletion.mono {x₃ x₄ x₃' x₄' : ℝ} (h : f.EMCDepletion fN i
     (h₃ : x₃ ≤ x₃') (h₄ : x₄' ≤ x₄) : f.EMCDepletion fN i Q2 x₃' x₄' :=
   ⟨h₄.trans_lt h.1, fun x hx => h.2 x (Ioo_subset_Ioo h₃ h₄ hx)⟩
 
-/-- A Fermi rise above `x₄` is a Fermi rise above every larger `x₄'`. -/
-theorem FermiRise.mono {x₄ x₄' : ℝ} (h : f.FermiRise fN i Q2 x₄) (hx : x₄ ≤ x₄') :
-    f.FermiRise fN i Q2 x₄' :=
-  ⟨fun x hx' => h.1 x (Ioo_subset_Ioo_left hx hx'), h.2⟩
+/-- A Fermi rise above `x₄` is a Fermi rise above every larger `x₄' < 1`. -/
+theorem FermiRise.mono {x₄ x₄' : ℝ} (h : f.FermiRise fN i Q2 x₄) (hx : x₄ ≤ x₄')
+    (hx' : x₄' < 1) : f.FermiRise fN i Q2 x₄' :=
+  ⟨hx', fun x hx'' => h.2.1 x (Ioo_subset_Ioo_left hx hx''), h.2.2⟩
 
 /-- A shadowing interval ends at or before a non-empty antishadowing interval in `x ≥ 0` begins. -/
 theorem Shadowing.le_of_antishadowing {x₁ x₂ x₃ : ℝ} (hs : f.Shadowing fN i Q2 x₁)
@@ -187,7 +193,32 @@ theorem EMCDepletion.le_of_fermiRise {x₃ x₄ x₄' : ℝ} (he : f.EMCDepletio
   by_contra! h
   obtain ⟨x, hx₃, hx⟩ := exists_between (max_lt h₃₄ h)
   exact (he.2 x ⟨(le_max_left _ _).trans_lt hx₃, hx⟩).not_gt
-    (hF.1 x ⟨(le_max_right _ _).trans_lt hx₃, hx.trans he.1⟩)
+    (hF.2.1 x ⟨(le_max_right _ _).trans_lt hx₃, hx.trans he.1⟩)
+
+/-- A non-empty shadowing interval ends at or before the Fermi rise begins. -/
+theorem Shadowing.le_of_fermiRise {x₁ x₄ : ℝ} (hs : f.Shadowing fN i Q2 x₁)
+    (hF : f.FermiRise fN i Q2 x₄) (h₁ : 0 < x₁) : x₁ ≤ x₄ := by
+  by_contra! h
+  obtain ⟨x, hx₄, hx⟩ := exists_between (max_lt (lt_min h₁ zero_lt_one) (lt_min h hF.1))
+  exact (hs x ⟨(le_max_left _ _).trans_lt hx₄, hx.trans_le (min_le_left _ _)⟩).not_gt
+    (hF.2.1 x ⟨(le_max_right _ _).trans_lt hx₄, hx.trans_le (min_le_right _ _)⟩)
+
+/-- **The regions are ordered.** If the four regions hold on non-empty intervals `(0, x₁)`,
+`(x₁, x₂)`, `(x₃, x₄)` and `(x₄, 1)`, and shadowing does not end where the Fermi rise begins, then
+`0 < x₁ ≤ x₂ ≤ x₃ ≤ x₄ < 1`. The hypothesis `x₁ ≠ x₄` cannot be dropped: the ratio
+`(1/2) / (1 - x)` shows all four regions with `x₁ = x₄ = 1/2`, an EMC depletion on `(3/10, 1/2)`
+and antishadowing on `(1/2, 7/10)`, in the reverse order. -/
+theorem Shadowing.ordered_of_antishadowing_emcDepletion_fermiRise {x₁ x₂ x₃ x₄ : ℝ}
+    (hs : f.Shadowing fN i Q2 x₁) (ha : f.Antishadowing fN i Q2 x₁ x₂)
+    (he : f.EMCDepletion fN i Q2 x₃ x₄) (hF : f.FermiRise fN i Q2 x₄) (h₁ : 0 < x₁)
+    (h₁₂ : x₁ < x₂) (h₃₄ : x₃ < x₄) (h₁₄ : x₁ ≠ x₄) :
+    0 < x₁ ∧ x₁ ≤ x₂ ∧ x₂ ≤ x₃ ∧ x₃ ≤ x₄ ∧ x₄ < 1 := by
+  refine ⟨h₁, h₁₂.le, ?_, h₃₄.le, hF.1⟩
+  have h₁₄' : x₁ < x₄ := (hs.le_of_fermiRise hF h₁).lt_of_ne h₁₄
+  by_contra! h
+  obtain ⟨x, hx₁, hx⟩ := exists_between (max_lt (lt_min h₁₂ h₁₄') (lt_min h h₃₄))
+  exact (ha x ⟨(le_max_left _ _).trans_lt hx₁, hx.trans_le (min_le_left _ _)⟩).not_gt
+    (he.2 x ⟨(le_max_right _ _).trans_lt hx₁, hx.trans_le (min_le_right _ _)⟩)
 
 end Regions
 
@@ -288,7 +319,7 @@ theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (F
       f.Shadowing fN i Q2 (1 / 10) ∧ f.Antishadowing fN i Q2 (1 / 10) (3 / 10) ∧
         f.EMCDepletion fN i Q2 (3 / 10) (7 / 10) ∧ f.FermiRise fN i Q2 (7 / 10) := by
   refine ⟨regionPdf nuc, regionReference, fun i Q2 => ⟨fun x hx => ?_, fun x hx => ?_,
-    ⟨by norm_num, fun x hx => ?_⟩, fun x hx => ?_, ?_⟩⟩
+    ⟨by norm_num, fun x hx => ?_⟩, by norm_num, fun x hx => ?_, ?_⟩⟩
   · rw [modificationRatio_regionPdf_lt_one_iff ⟨hx.1, by linarith [hx.2]⟩]
     exact mul_neg_of_pos_of_neg (mul_pos_of_neg_of_neg (by linarith [hx.2]) (by linarith [hx.2]))
       (by linarith [hx.2])
