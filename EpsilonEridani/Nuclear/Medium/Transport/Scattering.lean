@@ -154,11 +154,8 @@ theorem isFiniteMeasure_withDensity_singleScatteringCrossSection
     (hlim : Tendsto σDip (cobounded _) (𝓝 C)) (hi : Integrable fun r => C - σDip r)
     (hn : IsCondNegDef σDip) : IsFiniteMeasure (volume.withDensity fun q =>
       ENNReal.ofReal (singleScatteringCrossSection C σDip q)) := by
-  have hnonneg := (singleScatteringCrossSection_nonneg_iff hc heven hlim hi).mpr hn
-  have hint := integrable_singleScatteringCrossSection hc heven hlim hi hn
-  apply isFiniteMeasure_withDensity
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ hnonneg)]
-  exact ENNReal.ofReal_ne_top
+  exact isFiniteMeasure_withDensity_ofReal
+    (integrable_singleScatteringCrossSection hc heven hlim hi hn).hasFiniteIntegral
 
 /-- The measure with the differential single-scattering density is the Fourier representing
 measure of the saturation deficit. -/

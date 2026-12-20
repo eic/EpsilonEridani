@@ -14,9 +14,9 @@ import Mathlib.Topology.Bornology.BoundedOperation
 
 For an even real function `ψ` on an unbounded seminormed additive commutative group with finite
 limit `C` at infinity, conditional negative definiteness is equivalent to positive definiteness
-of `C - ψ`. This strengthens positivity on zero-sum coefficients to positivity on arbitrary
-coefficients by adding an oppositely weighted, distant translate of the original family of points.
-The mixed terms tend to zero in the quadratic form for `C - ψ`.
+of the saturation deficit `C - ψ`. For continuous conditionally negative definite functions on
+Euclidean space, Bochner's theorem then represents the deficit as the Fourier transform of a
+unique finite positive measure.
 -/
 
 public section
