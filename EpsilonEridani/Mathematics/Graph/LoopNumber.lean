@@ -82,7 +82,8 @@ theorem loopNumber_of_connected (h : G.Connected) :
   rw [loopNumber_def, Graph.componentCount_eq_one_iff.mpr h]
 
 /-- Deleting a bridge preserves the loop number. -/
-theorem loopNumber_deleteEdges_of_isBridge [Finite V(G)] [Finite E(G)] (h : G.IsBridge e) :
+theorem loopNumber_deleteEdges_of_isBridge [Finite G.ConnectedComponent] [Finite E(G)]
+    (h : G.IsBridge e) :
     loopNumber (G.deleteEdges {e}) = loopNumber G := by
   rw [loopNumber_def, loopNumber_def, Graph.vertexSet_deleteEdges, Graph.edgeSet_deleteEdges,
     h.componentCount_deleteEdges]
