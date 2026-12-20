@@ -230,7 +230,8 @@ def vectorGpdDecomposition (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) :
 @[simp]
 theorem coe_vectorGpdDecomposition_apply (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
     (c : ℂ × ℂ) : (vectorGpdDecomposition K hm ht c : Matrix (Fin 4) (Fin 4) ℂ) =
-    vectorGpdSandwich K c := (rfl)
+    vectorGpdSandwich K c := by
+  rw [vectorGpdDecomposition, LinearEquiv.ofInjective_apply]
 
 /-- At a forward transition the Pauli term vanishes, regardless of its coefficient. -/
 theorem vectorGpdVertex_of_delta_eq_zero (hΔ : K.delta = 0) (c : ℂ × ℂ) :
@@ -239,7 +240,7 @@ theorem vectorGpdVertex_of_delta_eq_zero (hΔ : K.delta = 0) (c : ℂ × ℂ) :
 
 /-- Forward matrix elements cannot distinguish all pairs `(H,E)`, even on the full
 mass-shell spinor spaces. -/
-theorem not_injective_vectorGpdSandwich_of_delta_eq_zero (hΔ : K.delta = 0) :
+theorem vectorGpdSandwich_not_injective_of_delta_eq_zero (hΔ : K.delta = 0) :
     ¬ Function.Injective (vectorGpdSandwich K) := by
   intro h
   have he : vectorGpdSandwich K (0, 0) = vectorGpdSandwich K (0, 1) := by
@@ -250,7 +251,7 @@ theorem not_injective_vectorGpdSandwich_of_delta_eq_zero (hΔ : K.delta = 0) :
 sandwiched matrix. Thus the two vector structures are dependent there. -/
 theorem vectorGpdSandwich_eq_zero_of_tMom_eq_tZero (hm : M ≠ 0) (ht : K.tMom = tZero M K.skewness) :
     vectorGpdSandwich K ((K.skewness : ℂ) ^ 2, 1 - (K.skewness : ℂ) ^ 2) = 0 := by
-  have hw := K.deltaOrthN_eq_smul_normalizedLightConeDirection_of_tMom_eq_tZero hm ht
+  have hw := K.deltaOrthN_eq_smul_normalizedLightConeDirection_of_tMom_eq_tZero ht
   by_cases hξ : K.skewness = 0
   · have hΔ : K.delta = 0 := by
       simpa only [K.deltaOrthN_def, hξ, mul_zero, zero_mul, zero_smul, add_zero] using hw

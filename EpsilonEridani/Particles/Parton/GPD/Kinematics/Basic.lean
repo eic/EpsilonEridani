@@ -34,8 +34,9 @@ The Minkowski pairings among these vectors are stated once, with the arguments i
 `minkowskiProduct_delta_deltaOrthN_eq`); the other order follows from
 `Lorentz.Vector.minkowskiProduct_symm`. Since `simp` cannot reorient a pairing, these one-sided
 pairings are rewrite lemmas, not `@[simp]`. The exceptions are the squares, such as
-`⟪P, P⟫ₘ = M² - t / 4`, and the two pairings `P · Δ = 0` and `n̂ · P = 1`, which are stated
-in both orders. These are `@[simp]`.
+`⟪P, P⟫ₘ = M² - t / 4`, the pairing `P · Δ = 0`, and the normalized light-cone pairings
+`n̂ · P = 1`, `n̂ · p = 1 + ξ` and `n̂ · p' = 1 - ξ`. These are `@[simp]`, with the
+mixed pairings stated in both orders.
 
 The main results are:
 
@@ -302,18 +303,30 @@ lemma minkowskiProduct_n_pPrime_eq :
   ring
 
 /-- The normalized light-cone component of the incoming momentum is `1 + ξ`. -/
+@[simp]
 lemma minkowskiProduct_normalizedLightConeDirection_p_eq :
     ⟪K.normalizedLightConeDirection, K.p⟫ₘ = 1 + K.skewness := by
   simp only [normalizedLightConeDirection_def, map_smul, _root_.smul_apply, smul_eq_mul,
     minkowskiProduct_n_p_eq]
   field_simp [K.minkowskiProduct_n_avgMomentum_pos.ne']
 
+@[simp]
+lemma minkowskiProduct_p_normalizedLightConeDirection_eq :
+    ⟪K.p, K.normalizedLightConeDirection⟫ₘ = 1 + K.skewness :=
+  (minkowskiProduct_symm _ _).trans K.minkowskiProduct_normalizedLightConeDirection_p_eq
+
 /-- The normalized light-cone component of the outgoing momentum is `1 - ξ`. -/
+@[simp]
 lemma minkowskiProduct_normalizedLightConeDirection_pPrime_eq :
     ⟪K.normalizedLightConeDirection, K.pPrime⟫ₘ = 1 - K.skewness := by
   simp only [normalizedLightConeDirection_def, map_smul, _root_.smul_apply, smul_eq_mul,
     minkowskiProduct_n_pPrime_eq]
   field_simp [K.minkowskiProduct_n_avgMomentum_pos.ne']
+
+@[simp]
+lemma minkowskiProduct_pPrime_normalizedLightConeDirection_eq :
+    ⟪K.pPrime, K.normalizedLightConeDirection⟫ₘ = 1 - K.skewness :=
+  (minkowskiProduct_symm _ _).trans K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
 
 /-- Positivity of both plus-momenta bounds the skewness: `|ξ| < 1`. -/
 lemma abs_skewness_lt_one : |K.skewness| < 1 := by
@@ -376,7 +389,7 @@ lemma tMom_neg (hM : M ≠ 0) (hξ : K.skewness ≠ 0) : K.tMom < 0 :=
 /-- At minimum transfer the vector `Δ + 2 ξ P` is along the normalized light-cone direction.
 Its coefficient is fixed by pairing with the average momentum `P`. -/
 theorem deltaOrthN_eq_smul_normalizedLightConeDirection_of_tMom_eq_tZero
-    (hM : M ≠ 0) (ht : K.tMom = tZero M K.skewness) :
+    (ht : K.tMom = tZero M K.skewness) :
     K.deltaOrthN = (2 * K.skewness * (M ^ 2 - K.tMom / 4)) • K.normalizedLightConeDirection := by
   have hpos := one_sub_sq_pos K.abs_skewness_lt_one
   have hw : ⟪K.deltaOrthN, K.deltaOrthN⟫ₘ = 0 := by
@@ -386,16 +399,23 @@ theorem deltaOrthN_eq_smul_normalizedLightConeDirection_of_tMom_eq_tZero
   have hn : ⟪K.deltaOrthN, K.normalizedLightConeDirection⟫ₘ = 0 := by
     rw [minkowskiProduct_symm, normalizedLightConeDirection_def, map_smul,
       _root_.smul_apply, smul_eq_mul, K.minkowskiProduct_n_deltaOrthN_eq_zero, mul_zero]
-  have hP : 0 < ⟪K.avgMomentum, K.avgMomentum⟫ₘ := by
-    rw [K.minkowskiProduct_avgMomentum_self_eq]
-    linarith [sq_pos_of_ne_zero hM, K.tMom_nonpos]
+  -- The sum `P + n̂` is timelike even when the average momentum is null.
+  have hP : 0 < ⟪K.avgMomentum + K.normalizedLightConeDirection,
+      K.avgMomentum + K.normalizedLightConeDirection⟫ₘ := by
+    rw [minkowskiProduct_add_self, K.minkowskiProduct_avgMomentum_self_eq,
+      K.minkowskiProduct_avgMomentum_normalizedLightConeDirection,
+      K.minkowskiProduct_normalizedLightConeDirection_self]
+    linarith [sq_nonneg M, K.tMom_nonpos]
   apply sub_eq_zero.mp
   apply eq_zero_of_minkowskiProduct_self_eq_zero_of_orthogonal hP
   · rw [minkowskiProduct_sub_self, minkowskiProduct_smul_self, hw,
       K.minkowskiProduct_normalizedLightConeDirection_self]
     simp [map_smul, smul_eq_mul, hn]
-  · simp only [map_sub, map_smul, smul_eq_mul, minkowskiProduct_avgMomentum_deltaOrthN_eq,
-      minkowskiProduct_avgMomentum_normalizedLightConeDirection, mul_one, sub_self]
+  · have hn' := (minkowskiProduct_symm K.normalizedLightConeDirection K.deltaOrthN).trans hn
+    simp only [map_add, _root_.add_apply, map_sub, map_smul, smul_eq_mul,
+      minkowskiProduct_avgMomentum_deltaOrthN_eq,
+      minkowskiProduct_avgMomentum_normalizedLightConeDirection, hn',
+      minkowskiProduct_normalizedLightConeDirection_self, add_zero, mul_one, sub_self]
 
 /-- Every off-forward configuration lies in the physical region, in any dimension. -/
 lemma skewness_tMom_mem_physicalRegion : (K.skewness, K.tMom) ∈ physicalRegion M :=
