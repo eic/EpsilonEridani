@@ -19,6 +19,8 @@ under congruence. Field strengths and the generators of rotations are antisymmet
 
 - `Matrix.apply_eq_neg_of_transpose_eq_neg`: the entries of an antisymmetric matrix change sign
   when the indices are exchanged.
+- `Matrix.mulVec_dotProduct_eq_neg_of_transpose_eq_neg`: transferring an antisymmetric
+  matrix across a dot product changes its sign.
 - `Matrix.transpose_transpose_mul_mul_eq_neg`: a congruence `Aᵀ * B * A` of an antisymmetric
   matrix `B` is antisymmetric.
 -/
@@ -41,5 +43,12 @@ theorem transpose_transpose_mul_mul_eq_neg {m n α : Type*} [Fintype m] [CommRin
     (Aᵀ * B * A)ᵀ = -(Aᵀ * B * A) := by
   rw [transpose_mul, transpose_mul, transpose_transpose, hB, Matrix.neg_mul, Matrix.mul_neg,
     Matrix.mul_assoc]
+
+/-- Transferring an antisymmetric matrix across a dot product changes its sign. -/
+theorem mulVec_dotProduct_eq_neg_of_transpose_eq_neg {m α : Type*} [Fintype m]
+    [NonUnitalCommRing α] {A : Matrix m m α} (hA : Aᵀ = -A) (u v : m → α) :
+    (A *ᵥ u) ⬝ᵥ v = -(u ⬝ᵥ A *ᵥ v) := by
+  rw [dotProduct_comm (A *ᵥ u) v, ← dotProduct_transpose_mulVec, hA, neg_mulVec,
+    dotProduct_neg]
 
 end Matrix

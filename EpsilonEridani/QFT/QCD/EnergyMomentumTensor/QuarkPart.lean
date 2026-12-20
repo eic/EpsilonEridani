@@ -11,9 +11,10 @@ import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
-public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
+public import EpsilonEridani.Mathematics.Calculus.Tensor.PartialDeriv
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
 public import EpsilonEridani.Relativity.Fermions.Dirac.Operator
+public import EpsilonEridani.QFT.QCD.GaugeField
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -59,6 +60,8 @@ contraction. The covariant derivatives at the point form a family `Dψ : n → m
 in the Dirac representation. So `ψ‾ Γ χ` is `star ψ ⬝ᵥ (β * Γ) *ᵥ χ`. The physical case has
 each `β * γ μ` Hermitian, as `γ⁰ γ_μ` is (`spaceTime.isHermitian_γ0_mul_γDown`). That
 hypothesis is assumed exactly where it is used: it makes the bilinears `ψ‾ γ_μ i D↔_ν ψ` real.
+The function `quarkCovariantDeriv T ψ dψ A` constructs `D_ν ψ = ∂_ν ψ + A^a_ν T_a ψ` from
+ordinary derivatives `dψ`, coefficients `A ν a` and colour generators `T a`.
 The value `i γ^μ D_μ ψ` of the Dirac operator is `EpsilonEridani.diracOpApply g γ Dψ`.
 
 A transformation acts on the field by `ψ ↦ S *ᵥ ψ`. A gauge transformation `U` acts on `D_ν ψ`
@@ -106,6 +109,10 @@ are taken as in `EpsilonEridani.tensorPartialDeriv`, and the divergence `∂^μ 
   derivative its variation, by bilinearity (`isBilinearMap_quarkKinetic_apply`).
 * `quarkPart_add_mulVec_add_quarkPart_add_mulVec`: infinitesimal gauge invariance, so partial
   derivatives of the field may be replaced by covariant ones.
+* `re_star_dotProduct_mulVec_sum_smul_eq_neg_sum_mul_quarkColorCurrent`: the quark bilinear
+  for a real linear combination of generators equals the negative contraction of the current.
+* `quarkKinetic_quarkCovariantDeriv`: replacing ordinary by covariant derivatives contributes
+  `-Σ_a J^a_μ A^a_ν` to the kinetic quark tensor.
 * `tensorDivergence_quarkPart_add_quarkPart`: pointwise, on solutions of the Dirac equation and
   its covariant derivative, the divergence of the variation of `T_q` along the covariant
   derivatives is `quarkForceDensity`.
@@ -450,22 +457,7 @@ theorem quarkPart_add_mulVec_add_quarkPart_add_mulVec {A : Matrix m m ℂ}
   simp only [quarkPart_def, ← smul_add, add_add_add_comm _ (quarkKinetic β γ _ _)ᵀ,
     ← transpose_add, hK]
 
-/-! ### The divergence -/
-
-/-- The force density `Re (ψ‾ γ^ρ i F_{ρν} ψ) = g^{ρμ} Re (ψ‾ γ_μ i F_{ρν} ψ)` that a curvature
-`F_{ρν}`, acting on the quark field as the matrices `X ρ ν`, exerts on the quark field `ψ`. For
-the curvature `F_{ρν} = Σ_a F^a_{ρν} T_a` of a colour connection with generators `T_a` it is the
-colour force density `F^a_{να} J^{a α}` on the colour current `quarkColorCurrent` of the quark
-field (`EpsilonEridani.QFT.QCD.EnergyMomentumTensor.quarkForceDensity_sum_smul`). -/
-def quarkForceDensity (g : Matrix n n ℝ) (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (ψ : m → ℂ)
-    (X : n → n → Matrix m m ℂ) : n → ℝ :=
-  fun ν => ∑ ρ, ∑ μ, g⁻¹ ρ μ * (star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • X ρ ν *ᵥ ψ)).re
-
-@[simp]
-lemma quarkForceDensity_apply (g : Matrix n n ℝ) (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
-    (ψ : m → ℂ) (X : n → n → Matrix m m ℂ) (ν : n) :
-    quarkForceDensity g β γ ψ X ν =
-      ∑ ρ, ∑ μ, g⁻¹ ρ μ * (star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • X ρ ν *ᵥ ψ)).re := (rfl)
+/-! ### The colour current -/
 
 omit [Fintype n] [DecidableEq n] in
 /-- The colour current `J^a_μ = - Re (ψ‾ γ_μ i T_a ψ)` of a quark field `ψ` for colour generators
@@ -482,6 +474,52 @@ omit [Fintype n] [DecidableEq n] in
 lemma quarkColorCurrent_apply {ι : Type*} (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
     (T : ι → Matrix m m ℂ) (ψ : m → ℂ) (a : ι) (μ : n) :
     quarkColorCurrent β γ T ψ a μ = -(star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • T a *ᵥ ψ)).re := (rfl)
+
+omit [Fintype n] [DecidableEq n] in
+/-- The quark bilinear for a real linear combination of colour generators is the negative
+contraction of the quark colour current with those coefficients. -/
+theorem re_star_dotProduct_mulVec_sum_smul_eq_neg_sum_mul_quarkColorCurrent {ι : Type*}
+    [Fintype ι] (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (T : ι → Matrix m m ℂ)
+    (ψ : m → ℂ) (c : ι → ℝ) (μ : n) :
+    (star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • (∑ a, (c a : ℂ) • T a) *ᵥ ψ)).re =
+      -∑ a, c a * quarkColorCurrent β γ T ψ a μ := by
+  simp only [quarkColorCurrent_apply, sum_mulVec, smul_mulVec, Finset.smul_sum, smul_comm I,
+    mulVec_sum, mulVec_smul, dotProduct_sum, dotProduct_smul, smul_eq_mul, re_sum, re_ofReal_mul,
+    mul_neg, Finset.sum_neg_distrib, neg_neg]
+
+omit [Fintype n] [DecidableEq n] in
+/-- Replacing the ordinary derivative of a quark field by its covariant derivative changes
+the unsymmetrised quark tensor by `-Σ_a J^a_μ A^a_ν`, where `J` is the Yang–Mills quark current.
+This term cancels the colour-current term of the gauge-field improvement. -/
+theorem quarkKinetic_quarkCovariantDeriv {ι : Type*} [Fintype ι]
+    (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (hγ : ∀ μ, (β * γ μ).IsHermitian)
+    (T : ι → Matrix m m ℂ) (ψ : m → ℂ)
+    (A : n → ι → ℝ) (dψ : n → m → ℂ) :
+    quarkKinetic β γ ψ (quarkCovariantDeriv T ψ dψ A) = quarkKinetic β γ ψ dψ -
+      of (fun μ ν => (fun a => quarkColorCurrent β γ T ψ a μ) ⬝ᵥ A ν) := by
+  ext μ ν
+  simp only [Matrix.sub_apply, of_apply, quarkKinetic_apply_of_isHermitian ψ _ μ ν (hγ μ),
+    quarkCovariantDeriv_apply, smul_add, mulVec_add, dotProduct_add, add_re,
+    re_star_dotProduct_mulVec_sum_smul_eq_neg_sum_mul_quarkColorCurrent, sub_eq_add_neg]
+  congr 2
+  exact dotProduct_comm _ _
+
+/-! ### The divergence -/
+
+/-- The force density `Re (ψ‾ γ^ρ i F_{ρν} ψ) = g^{ρμ} Re (ψ‾ γ_μ i F_{ρν} ψ)` that a curvature
+`F_{ρν}`, acting on the quark field as the matrices `X ρ ν`, exerts on the quark field `ψ`. For
+the curvature `F_{ρν} = Σ_a F^a_{ρν} T_a` of a colour connection with generators `T_a` it is the
+colour force density `F^a_{να} J^{a α}` on the colour current `quarkColorCurrent` of the quark
+field (`EpsilonEridani.QFT.QCD.EnergyMomentumTensor.quarkForceDensity_sum_smul`). -/
+def quarkForceDensity (g : Matrix n n ℝ) (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (ψ : m → ℂ)
+    (X : n → n → Matrix m m ℂ) : n → ℝ :=
+  fun ν => ∑ ρ, ∑ μ, g⁻¹ ρ μ * (star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • X ρ ν *ᵥ ψ)).re
+
+@[simp]
+lemma quarkForceDensity_apply (g : Matrix n n ℝ) (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
+    (ψ : m → ℂ) (X : n → n → Matrix m m ℂ) (ν : n) :
+    quarkForceDensity g β γ ψ X ν =
+      ∑ ρ, ∑ μ, g⁻¹ ρ μ * (star ψ ⬝ᵥ (β * γ μ) *ᵥ (I • X ρ ν *ᵥ ψ)).re := (rfl)
 
 omit [DecidableEq n] in
 /-- Real coefficients `c ρ μ` contracted with the bilinears `ψ‾ γ_μ φ_ρ` move inside. -/

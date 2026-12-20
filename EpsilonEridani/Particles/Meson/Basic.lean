@@ -44,7 +44,10 @@ Exchanging two flavours `i` and `j` in the valence content of a meson, with the 
 accordingly, is `PseudoscalarMeson.swapFlavor`; it is an involution, commutes with charge
 conjugation, preserves charge consistency and relabels the net valence numbers. Over the light
 flavours, at the light-quark charges and the pair up, down, it is isospin conjugation, which
-exchanges the two charged pions (`piPlus_swapFlavor_u_d_eq_piMinus`).
+exchanges the two charged pions (`piPlus_swapFlavor_u_d_eq_piMinus`). At the pair down, strange
+it sends `π⁺` to the positive kaon of the SU(3) limit, a meson with the valence content and charge
+of `kPlus` but the mass and decay constant of the pion
+(`piPlus_swapFlavor_d_s_valenceNumber_eq_kPlus_valenceNumber`, `piPlus_swapFlavor_d_s_ne_kPlus`).
 
 Flavour-symmetry breaking is carried as separate data, `FlavorBreaking`: the light-quark mass
 difference and the difference between the strange and the average light-quark mass. The isospin
@@ -81,6 +84,9 @@ built from quark masses, the limits are exactly the degeneracy of the correspond
   numbers sum to the meson's charge.
 * `kPlus_valenceNumber_ne_piPlus_valenceNumber`: the positive pion and the positive kaon have
   different net valence numbers.
+* `piPlus_swapFlavor_d_s_valenceNumber_eq_kPlus_valenceNumber`, `piPlus_swapFlavor_d_s_ne_kPlus`:
+  exchanging down and strange in `π⁺` gives a meson with the net valence numbers of `K⁺` that is
+  not `kPlus`.
 * `FlavorBreaking.isSU3Limit_ofMasses_iff`: the SU(3) limit is the degeneracy of the three
   light-quark masses.
 
@@ -487,6 +493,45 @@ theorem piPlus_swapFlavor_u_d_eq_piMinus :
 theorem piPlus_swapFlavor_u_d_eq_chargeConj :
     piPlus.swapFlavor LightFlavor.charge u d = piPlus.chargeConj :=
   piPlus_swapFlavor_u_d_eq_piMinus.trans piMinus_eq_chargeConj_piPlus
+
+/-! ### The down-strange partner of the positive pion
+
+Exchanging down and strange at the light-quark charges sends `π⁺ = u dbar` to the meson
+`u sbar` of charge `+1`, with the pion's mass and decay constant: the positive kaon of the SU(3)
+limit, in which the kaon is degenerate with the pion. It has the valence content, the charge and
+the net valence numbers of the physical `kPlus`, from which it differs only in its mass and decay
+constant. -/
+
+-- `simp↓` on these lemmas: the post-phase `swapFlavor_valenceQuark`, `swapFlavor_charge` and
+-- `swapFlavor_valenceNumber` would otherwise rewrite the left-hand side first, stopping at
+-- `Equiv.swap d s u`. The antiquark lemma is not tagged: `simp` already proves it.
+@[simp↓]
+theorem piPlus_swapFlavor_d_s_valenceQuark :
+    (piPlus.swapFlavor LightFlavor.charge d s).valenceQuark = u := by
+  simp [Equiv.swap_apply_def]
+
+theorem piPlus_swapFlavor_d_s_valenceAntiquark :
+    (piPlus.swapFlavor LightFlavor.charge d s).valenceAntiquark = s := by
+  simp
+
+/-- The down-strange partner of `π⁺` has charge `+1`: down and strange carry the same charge
+`-1/3`, so the exchange shifts nothing. -/
+@[simp↓]
+theorem piPlus_swapFlavor_d_s_charge :
+    (piPlus.swapFlavor LightFlavor.charge d s).charge = 1 := by
+  norm_num [Equiv.swap_apply_def]
+
+/-- The down-strange partner of `π⁺` has the net valence numbers of the positive kaon. -/
+@[simp↓]
+theorem piPlus_swapFlavor_d_s_valenceNumber_eq_kPlus_valenceNumber :
+    (piPlus.swapFlavor LightFlavor.charge d s).valenceNumber = kPlus.valenceNumber := by
+  rw [PseudoscalarMeson.valenceNumber_eq_iff]
+  simp
+
+/-- The down-strange partner of `π⁺` is not the physical positive kaon: it carries the pion's
+mass. -/
+theorem piPlus_swapFlavor_d_s_ne_kPlus : piPlus.swapFlavor LightFlavor.charge d s ≠ kPlus :=
+  fun h => absurd (congrArg PseudoscalarMeson.mass h) (by norm_num)
 
 /-! ### Flavour-symmetry breaking -/
 

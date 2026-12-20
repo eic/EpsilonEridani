@@ -41,7 +41,6 @@ This module introduces tensor objects for inclusive DIS:
 - A uniqueness theorem for decomposition coefficients under linear independence of the two
   transverse structures, with probe vectors built from one non-null spectator
   (`uniquenessAssumptionsOfSpectator`).
-- Pointwise contraction lemmas used by later cross-section derivations.
 
 ## Conventions
 
@@ -755,6 +754,12 @@ lemma fromF1F2_isSymm (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm) (F1
   have hg : ∀ x y : V, g x y = g y x := hSymm.eq
   simp [fromF1F2_apply, transverseMetric_apply, hg, mul_comm]
 
+/-- A tensor admitting an `F1`/`F2` decomposition is symmetric when the metric is. -/
+lemma IsF1F2Decomposition.isSymm {g : Bilin V} {K : DisKinematics V} {W : Bilin V}
+    {F1 F2 : ℝ} (hW : IsF1F2Decomposition g K W F1 F2) (hg : g.IsSymm) : W.IsSymm := by
+  rw [hW.eq]
+  exact fromF1F2_isSymm g K hg F1 F2
+
 /-- The transverse-basis representative is Lorentz covariant. -/
 lemma fromF1F2_isLorentzCovariant (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) :
     IsLorentzCovariant g K (fromF1F2 g K F1 F2) := by
@@ -993,9 +998,9 @@ lemma SpectatorAssumptions.isAnisotropicOrthogonalCompl {g : Bilin V} {K : DisKi
   ⟨fun u huT huq hu => (hS.definite u huT huq hu).ne⟩
 
 /-- On the spectator subspace a covariant tensor has the same diagonal ratio to `g` in every
-direction. -/
-private lemma covariant_spectator_apply_self (g : Bilin V) (K : DisKinematics V) (W : Bilin V)
-    (hS : SpectatorAssumptions g K) (hW : IsLorentzCovariant g K W) {e u : V}
+direction: for a non-zero spectator `e` and any spectator `u`, `W u u * g e e = W e e * g u u`. -/
+lemma IsLorentzCovariant.apply_self_mul_eq_of_spectator {g : Bilin V} {K : DisKinematics V}
+    {W : Bilin V} (hW : IsLorentzCovariant g K W) (hS : SpectatorAssumptions g K) {e u : V}
     (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (he : e ≠ 0)
     (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0) :
     W u u * g e e = W e e * g u u := by
@@ -1017,17 +1022,19 @@ private lemma covariant_spectator_apply_self (g : Bilin V) (K : DisKinematics V)
   ring
 
 /-- On the spectator subspace a symmetric covariant tensor is proportional to `g`, with the
-ratio read off from any non-zero spectator `e`. -/
-private lemma covariant_spectator_apply (g : Bilin V) (K : DisKinematics V) (W : Bilin V)
-    (hSymm : g.IsSymm) (hWSymm : W.IsSymm) (hS : SpectatorAssumptions g K)
-    (hW : IsLorentzCovariant g K W) {e u u' : V}
+ratio read off from any non-zero spectator `e`: for spectators `u`, `u'`,
+`W u u' * g e e = W e e * g u u'`. The diagonal case `u = u'` is
+`IsLorentzCovariant.apply_self_mul_eq_of_spectator`, which needs neither symmetry hypothesis. -/
+lemma IsLorentzCovariant.apply_mul_eq_of_spectator {g : Bilin V} {K : DisKinematics V}
+    {W : Bilin V} (hW : IsLorentzCovariant g K W) (hSymm : g.IsSymm) (hWSymm : W.IsSymm)
+    (hS : SpectatorAssumptions g K) {e u u' : V}
     (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (he : e ≠ 0)
     (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0)
     (hu'q : g K.q u' = 0) (hu'T : g (pTransverse g K) u' = 0) :
     W u u' * g e e = W e e * g u u' := by
-  have hp := covariant_spectator_apply_self g K W hS hW heq heT he (u := u + u')
+  have hp := hW.apply_self_mul_eq_of_spectator hS heq heT he (u := u + u')
     (by rw [map_add, huq, hu'q, add_zero]) (by rw [map_add, huT, hu'T, add_zero])
-  have hm := covariant_spectator_apply_self g K W hS hW heq heT he (u := u - u')
+  have hm := hW.apply_self_mul_eq_of_spectator hS heq heT he (u := u - u')
     (by rw [map_sub, huq, hu'q, sub_zero]) (by rw [map_sub, huT, hu'T, sub_zero])
   simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
     hWSymm.eq u' u, hSymm.eq u' u] at hp hm
@@ -1058,7 +1065,7 @@ theorem exists_isF1F2Decomposition (g : Bilin V) (K : DisKinematics V) (W : Bili
       have hee := (hS.definite e heT heq he).ne
       refine ⟨e, fun u u' huq huT hu'q hu'T => ?_⟩
       rw [projectedF1_apply, div_neg_eq_neg_div]
-      have h := covariant_spectator_apply g K W hSymm hA.symm hS hA.covariant heq heT he
+      have h := hA.covariant.apply_mul_eq_of_spectator hSymm hA.symm hS heq heT he
         huq huT hu'q hu'T
       field_simp
       linear_combination h
@@ -1299,29 +1306,6 @@ lemma isLorentzCovariant_line (W : Bilin ℝ) : IsLorentzCovariant gLine kLine W
 end Witness
 
 end Hadronic
-
-namespace Contraction
-
-variable {V}
-
-open Kinematics
-open Hadronic
-
-/-- Pointwise scalar contraction proxy used to state contraction identities. -/
-def contractAt (L W : Bilin V) (v w : V) : ℝ := L v w * W v w
-
-/-- The leptonic-hadronic contraction of a decomposed hadronic tensor, in the transverse
-basis. -/
-lemma contractAt_withF1F2
-    (g : Bilin V) (K : Kinematics.DisKinematics V) (L W : Bilin V)
-    (F1 F2 : ℝ) (hW : IsF1F2Decomposition g K W F1 F2)
-    (v w : V) :
-    contractAt L W v w
-      = L v w * (F1 * transverseMetric g K v w
-        + F2 * (g (pTransverse g K) v * g (pTransverse g K) w)) := by
-  simp [contractAt, hW v w]
-
-end Contraction
 
 end Tensors
 end DIS

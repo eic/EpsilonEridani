@@ -51,10 +51,11 @@
 #
 # So that new default linters added upstream are not silently missed, the docstring
 # scan driver re-derives the default set from the environment and FAILS unless it
-# equals one of the explicitly approved sets below. There are temporarily two sets
-# while the Mathlib bump that adds tacticAlt crosses the trusted-script boundary:
-# current main's set and that set plus tacticAlt. Any other Batteries/Mathlib change
-# still turns into a loud CI failure asking for a human update here.
+# equals the explicitly approved set below. Any Batteries/Mathlib change to the
+# default set turns into a loud CI failure asking for a human update here. (While a
+# bump that changes the set crosses the trusted-script boundary, main temporarily
+# approves both the old and the new set, as for tacticAlt and for checkType; see
+# git history.)
 # The docstring check itself runs as a
 # generated LEGACY (non-module) driver with plain imports: with a non-module root,
 # Lean imports the whole closure at the `private` olean level, where both docstrings
@@ -153,7 +154,7 @@
 #   * The docstring scan prints one `DOCSCAN <decl> ...` line per violation, one
 #     `DOCSCAN-ALL <decl> <status>` line per scanned declaration, one
 #     `NOLINT <linter> <decl>` line per EpsilonEridani `@[nolint]` application, and exactly
-#     one selected-linter-set line and one summary line, each ending in a per-run
+#     one approved-linter-set line and one summary line, each ending in a per-run
 #     random nonce marker, with the summary carrying its own counts for ALL of these.
 #     We require exit 0, EXACTLY ONE of each nonce-bearing line, every
 #     count to match its line tally, the calibration guards above (sentinels,
@@ -262,19 +263,20 @@ MARKER="LINTENV-DRIVER-COMPLETE-$NONCE"
 DOCMARKER="DOCSCAN-COMPLETE-$NONCE"
 LINTERSETMARKER="LINTERSET-COMPLETE-$NONCE"
 
-# The explicitly approved default environment-linter sets minus docBlame (see the
-# header comment), sorted. The second is the first plus tacticAlt, which was added by
-# Mathlib #41818. Keeping both during the bump lets the workflow-pinned copy from
-# current main lint both the current pin and the candidate's newer pin. Once the bump
-# lands, a follow-up may collapse these back to a single set.
-LINTERS_BASE="checkType defsWithUnderscore deprecatedNoSince impossibleInstance nonClassInstance simpComm simpNF structureInType subsetDotNotationLinter synTaut tacticDocs unusedArguments unusedHavesSuffices"
-LINTERS_TACTIC_ALT="checkType defsWithUnderscore deprecatedNoSince impossibleInstance nonClassInstance simpComm simpNF structureInType subsetDotNotationLinter synTaut tacticAlt tacticDocs unusedArguments unusedHavesSuffices"
+# The explicitly approved default environment-linter set minus docBlame (see the
+# header comment), sorted. Since batteries#2086 (the Lean v4.37.0 Batteries) it no
+# longer contains checkType, which upstream marks `@[env_linter disabled]` as rarely
+# useful for Mathlib relative to its cost.
+LINTERS_DEFAULT="defsWithUnderscore deprecatedNoSince impossibleInstance nonClassInstance simpComm simpNF structureInType subsetDotNotationLinter synTaut tacticAlt tacticDocs unusedArguments unusedHavesSuffices"
+# The linters the driver runs: the approved default set plus checkType, run explicitly.
+# `getChecks (runOnly := ...)` runs a named linter whether or not it is enabled by
+# default, and checkType is the linter that judges the statements of EpsilonEridani's
+# private declarations (see PRIVATE DECLARATIONS above).
+LINTERS="checkType $LINTERS_DEFAULT"
 
-# Both approved sets rendered as Lean string literals, for the freshness guard in
-# the driver. The shell selects the same set only after the nonce-bearing driver
-# output proves which exact set the imported environment exposes.
-LINTERS_BASE_LEAN=$(printf '"%s", ' $LINTERS_BASE | sed 's/, $//')
-LINTERS_TACTIC_ALT_LEAN=$(printf '"%s", ' $LINTERS_TACTIC_ALT | sed 's/, $//')
+# The approved default set rendered as Lean string literals, for the freshness guard
+# in the driver.
+LINTERS_DEFAULT_LEAN=$(printf '"%s", ' $LINTERS_DEFAULT | sed 's/, $//')
 
 MODULE_IMPORT_LIST="$TMP/modules.txt"
 . "$TRUSTED_SCRIPTS/source-modules.sh"
@@ -323,22 +325,17 @@ run_meta do
   let env ← getEnv
   -- Freshness guard (see the header comment): the explicit \`#lint only\` list in
   -- scripts/lint-env.sh must equal one of the approved default sets minus docBlame.
-  let base : Array String := #[$LINTERS_BASE_LEAN]
-  let withTacticAlt : Array String := #[$LINTERS_TACTIC_ALT_LEAN]
+  let approved : Array String := #[$LINTERS_DEFAULT_LEAN]
   let mut actual : Array String := #[]
-  for (name, _, dflt) in Batteries.Tactic.Lint.batteriesLinterExt.getState env do
+  for (name, _, dflt) in Batteries.Linter.batteriesLinterExt.getState env do
     if dflt && name != \`docBlame then actual := actual.push s!"{name}"
   actual := actual.qsort (· < ·)
-  let selected :=
-    if actual == base then some "base"
-    else if actual == withTacticAlt then some "tacticAlt"
-    else none
-  let some selected := selected | throwError
-    "the default env-linter set changed: scripts/lint-env.sh approves {base} or \
-      {withTacticAlt}, but the environment's defaults minus docBlame are {actual}; \
-      update the approved LINTERS sets in scripts/lint-env.sh (and triage any new \
+  unless actual == approved do throwError
+    "the default env-linter set changed: scripts/lint-env.sh approves {approved}, \
+      but the environment's defaults minus docBlame are {actual}; update the \
+      approved LINTERS_DEFAULT set in scripts/lint-env.sh (and triage any new \
       linter's findings)"
-  IO.println s!"LINTERSET {selected} $LINTERSETMARKER"
+  IO.println s!"LINTERSET approved $LINTERSETMARKER"
   let modNames := env.allImportedModuleNames
   let candidates : Array Name := env.constants.fold (init := #[]) fun acc declName _ =>
     match env.getModuleIdxFor? declName with
@@ -373,7 +370,7 @@ run_meta do
   let mut importedNolintEntries := 0
   for idx in [0:modNames.size] do
     let midx : ModuleIdx := idx
-    let entries := Batteries.Tactic.Lint.nolintAttr.ext.getModuleEntries env midx
+    let entries := Batteries.Linter.nolintAttr.ext.getModuleEntries env midx
     importedNolintEntries := importedNolintEntries + entries.size
     if let some m := modNames[idx]? then
       if m == \`EpsilonEridani || (\`EpsilonEridani).isPrefixOf m then
@@ -394,17 +391,11 @@ if ! run_lean "$DOCDRIVER" > "$TMP/docscan.txt" 2>&1; then
   cat "$TMP/docscan.txt"
   fail "driver failure: the docstring-scan driver did not elaborate cleanly — see output above"
 fi
-nsets=$(grep -cE "^LINTERSET (base|tacticAlt) $LINTERSETMARKER\$" "$TMP/docscan.txt" || true)
+nsets=$(grep -cE "^LINTERSET approved $LINTERSETMARKER\$" "$TMP/docscan.txt" || true)
 if [ "${nsets:-0}" -ne 1 ]; then
   cat "$TMP/docscan.txt"
-  fail "driver failure: expected exactly 1 selected-linter-set line, found ${nsets:-0}"
+  fail "driver failure: expected exactly 1 approved-linter-set line, found ${nsets:-0}"
 fi
-selected_linters=$(sed -nE "s/^LINTERSET (base|tacticAlt) $LINTERSETMARKER\$/\1/p" "$TMP/docscan.txt")
-case "$selected_linters" in
-  base) LINTERS="$LINTERS_BASE" ;;
-  tacticAlt) LINTERS="$LINTERS_TACTIC_ALT" ;;
-  *) fail "internal error: unrecognized selected linter set '$selected_linters'" ;;
-esac
 nsummaries=$(grep -c "^DOCSCAN-SUMMARY scanned=[0-9]* documented=[0-9]* undocumented=[0-9]* nolints=[0-9]* $DOCMARKER\$" "$TMP/docscan.txt" || true)
 if [ "${nsummaries:-0}" -ne 1 ]; then
   cat "$TMP/docscan.txt"

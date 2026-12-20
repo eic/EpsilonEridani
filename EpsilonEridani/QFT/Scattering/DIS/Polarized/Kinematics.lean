@@ -38,6 +38,11 @@ Each satisfies both normalisation conditions (`PolarizedKinematics.longitudinal`
 the longitudinal one is not (`apply_transverseSpin_k_eq_zero`, `apply_longitudinalSpin_k`), and
 the two are mutually orthogonal (`apply_longitudinalSpin_transverseSpin_eq_zero`).
 
+In dimension four, the linearly independent kinematic vectors `p, q, S` extend to an
+ordered basis (`PolarizedKinematics.exists_basis_p_q_S`). Spectator anisotropy also guarantees
+a non-null direction orthogonal to all three vectors
+(`PolarizedKinematics.exists_orthogonal_p_q_S_apply_self_ne_zero`).
+
 `Witness.longitudinalPol` and `Witness.transversePol` realise both configurations in
 three-dimensional Minkowski space; `Witness.polFour` is polarised kinematics on `ℝ⁴` with the
 Minkowski metric `Kinematics.Witness.gFour`.
@@ -109,6 +114,40 @@ lemma reverse_ne (K : PolarizedKinematics g) : K.reverse ≠ K := by
   intro h
   have := congrArg (fun K' : PolarizedKinematics g => g K'.S K.S) h
   norm_num [K.spin_normalized] at this
+
+/-- Complete the three linearly independent kinematic vectors to an ordered basis
+of the four-dimensional space. -/
+theorem exists_basis_p_q_S (K : PolarizedKinematics g) (hdim : Module.finrank ℝ V = 4)
+    (hK : LinearIndependent ℝ ![K.p, K.q, K.S]) :
+    ∃ b : Module.Basis (Fin 4) ℝ V, b 0 = K.p ∧ b 1 = K.q ∧ b 2 = K.S := by
+  obtain ⟨u, hu⟩ := exists_linearIndependent_snoc_of_lt_finrank hK (by omega)
+  let b := basisOfLinearIndependentOfCardEqFinrank hu (by simp [hdim])
+  exact ⟨b, by simp [b], by simp [b], by simp [b]⟩
+
+/-- Under spectator anisotropy, there is a non-null vector
+orthogonal to the three independent kinematic vectors in dimension four. -/
+theorem exists_orthogonal_p_q_S_apply_self_ne_zero (K : PolarizedKinematics g)
+    (hdim : Module.finrank ℝ V = 4) (hK : LinearIndependent ℝ ![K.p, K.q, K.S])
+    (han : g.IsAnisotropicOrthogonalCompl K.p K.q) :
+    ∃ u : V, g K.p u = 0 ∧ g K.q u = 0 ∧ g K.S u = 0 ∧ g u u ≠ 0 := by
+  let _ : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hdim
+  have hg := LinearMap.BilinForm.Nondegenerate.ofSeparatingRight han.separatingRight
+  let U := g.orthogonal (Submodule.span ℝ (Set.range ![K.p, K.q, K.S]))
+  have hU : Module.finrank ℝ U = 1 := by
+    dsimp only [U]
+    rw [g.finrank_orthogonal hg, finrank_span_eq_card hK, hdim]
+    rfl
+  obtain ⟨u, hu⟩ := (Module.finrank_pos_iff_exists_ne_zero (R := ℝ) (M := U)).mp
+    (by omega)
+  have hor (i : Fin 3) : g (![K.p, K.q, K.S] i) (u : V) = 0 :=
+    (g.mem_orthogonal_iff.mp u.property) _
+      (Submodule.subset_span (Set.mem_range_self i))
+  have hp : g K.p u = 0 := hor 0
+  have hq : g K.q u = 0 := hor 1
+  have hS : g K.S u = 0 := hor 2
+  have hnu : g (u : V) u ≠ 0 :=
+    han.apply_self_ne_zero u hp hq (fun h => hu (Subtype.ext h))
+  exact ⟨u, hp, hq, hS, hnu⟩
 
 end PolarizedKinematics
 

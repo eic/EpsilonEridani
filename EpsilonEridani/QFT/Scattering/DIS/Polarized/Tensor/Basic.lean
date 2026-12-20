@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Joseph Tooby-Smith. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joseph Tooby-Smith, Wouter Deconinck
+Authors: Joseph Tooby-Smith, Wouter Deconinck, witeg4
 -/
 module
 
@@ -29,6 +29,10 @@ is `q`; `E₁` also vanishes when either argument is `S`, and `E₂` when either
 fixed vector `(p·q) S − (S·q) p`. Both are odd under spin reversal
 `PolarizedKinematics.reverse`.
 
+`spinStructureOneLinearMap` and `spinStructureTwoLinearMap` describe the two structures as
+linear families of spin vectors at fixed unpolarised kinematics. Both are alternating and
+conserved at every spin, and evaluation at `S` recovers the corresponding fixed-spin structure.
+
 `fromG1G2 ε K g₁ g₂` is the tensor with structure-function values `g₁`, `g₂`, that is
 ```text
 (M / (p·q)) · g₁ · E₁ + (M / (p·q)²) · g₂ · E₂ = (M / (p·q)) · ε(·, ·, q, g₁ S + g₂ S_⊥),
@@ -55,19 +59,20 @@ of both structures (`spinStructureOne_neg_orientation`, `spinStructureTwo_neg_or
 of `fromG1G2` (`fromG1G2_neg_orientation`), hence of every asymmetry built from them
 (`IsG1G2Decomposition.neg_orientation`), so these signs are meaningful only once `ε` is fixed.
 
-## Not included
+## Geometric non-degeneracy
 
-On a four-dimensional `V` with `p`, `q`, `S` linearly independent, `Q² ≠ 0` and `S·q ≠ 0`, the
-alternating forms that are conserved in both slots, linear in `S`, and covariant under the
-isometries fixing `p` and `q` — the spin-dependent analogue of
-`Tensors.Hadronic.IsLorentzCovariant`, with `S` transformed along with the arguments — form a
-two-dimensional space spanned by `E₁` and `E₂`; the alternating, `S`-linear candidate
-`ε(v, w, p, S)` is excluded because it is not conserved. The hypothesis `S·q ≠ 0` is needed:
-at `S·q = 0` the two structures degenerate, `E₂ = (p·q) E₁`
-(`spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero`). This uniqueness statement is not
-proved here; uniqueness of the coefficients `g₁`, `g₂` is proved only when `E₁`, `E₂` are
-linearly independent. Without the restriction to `S`-linear forms the count is wrong: the
-alternating forms vanishing on `q` already form a three-dimensional space.
+`Polarized.Tensor.Uniqueness` establishes independence of the spin structures
+for independent `p, q, S` on a four-dimensional space, a nonzero volume form
+and `S·q ≠ 0`. At `S·q = 0` the structures degenerate, `E₂ = (p·q) E₁`
+(`spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero`).
+
+The alternating forms vanishing on `q` form a three-dimensional space.
+For a parity-conserving spin-linear tensor family, spin transforms as an axial vector.
+Under the physical spectator anisotropy hypothesis this forces its value on
+`(p, S)` to vanish. The resulting two-dimensional space at fixed spin is
+characterised in `Polarized.Tensor.Uniqueness`, which also proves the axial
+covariance of the two spin structures and exhibits the failure of current
+conservation for the candidate `ε(v, w, p, S)`.
 
 ## References
 
@@ -141,6 +146,87 @@ theorem spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero (ε : V [⋀^Fi
   -- `rw [sub_zero]` cannot see the subtraction on `Bilin V = LinearMap.BilinForm ℝ V`, so the
   -- group is named explicitly.
   exact sub_zero (G := Bilin V) _
+
+/-! ### Spin-linear families -/
+
+/-- The first tensor structure as a linear family of spin vectors at fixed
+unpolarized kinematics. -/
+def spinStructureOneLinearMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) :
+    V →ₗ[ℝ] Bilin V where
+  toFun s := ε.bilinMap ![K.q, s]
+  map_add' s t := ε.bilinMap_pair_add_snd K.q s t
+  map_smul' c s := ε.bilinMap_pair_smul_snd K.q s c
+
+/-- Evaluation of the first spin-linear family. -/
+@[simp low] lemma spinStructureOneLinearMap_apply (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (s : V) :
+    spinStructureOneLinearMap ε K s = ε.bilinMap ![K.q, s] := (rfl)
+
+/-- At every spin the first family is alternating. -/
+theorem isAlt_spinStructureOneLinearMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (s : V) : (spinStructureOneLinearMap ε K s).IsAlt := by
+  rw [spinStructureOneLinearMap_apply]
+  exact ε.isAlt_bilinMap _
+
+-- Pre-order simplification of conservation avoids expanding the spin-linear family first.
+/-- At every spin the first family is conserved in its first slot. -/
+@[simp↓] theorem spinStructureOneLinearMap_conserved_left (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (s w : V) : spinStructureOneLinearMap ε K s K.q w = 0 := by
+  rw [spinStructureOneLinearMap_apply]
+  exact ε.bilinMap_apply_left_eq_zero ![K.q, s] 0 w
+
+/-- At every spin the first family is conserved in its second slot. -/
+@[simp↓] theorem spinStructureOneLinearMap_conserved_right (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (s v : V) : spinStructureOneLinearMap ε K s v K.q = 0 := by
+  rw [spinStructureOneLinearMap_apply]
+  exact ε.bilinMap_apply_right_eq_zero ![K.q, s] 0 v
+
+/-- At the normalized spin vector this family gives the existing first structure. -/
+@[simp] lemma spinStructureOneLinearMap_apply_S (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) : spinStructureOneLinearMap ε K.toDisKinematics K.S =
+      spinStructureOne ε K := by
+  rw [spinStructureOneLinearMap_apply, spinStructureOne_def]
+
+/-- The second tensor structure as a linear family of spin vectors at fixed
+unpolarized kinematics. Its spin argument in the volume form is
+`(p·q) s - (s·q) p`. -/
+def spinStructureTwoLinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) : V →ₗ[ℝ] Bilin V :=
+  (spinStructureOneLinearMap ε K).comp
+    ((g K.p K.q) • LinearMap.id - (g.flip K.q).smulRight K.p)
+
+/-- Evaluation of the second spin-linear family. -/
+@[simp low] lemma spinStructureTwoLinearMap_apply (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (s : V) :
+    spinStructureTwoLinearMap g ε K s =
+      spinStructureOneLinearMap ε K (g K.p K.q • s - g s K.q • K.p) := by
+  simp only [spinStructureTwoLinearMap, LinearMap.comp_apply, LinearMap.sub_apply,
+    LinearMap.smul_apply, LinearMap.id_apply, LinearMap.smulRight_apply,
+    LinearMap.BilinForm.flip_apply]
+
+/-- At every spin the second family is alternating. -/
+theorem isAlt_spinStructureTwoLinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (s : V) : (spinStructureTwoLinearMap g ε K s).IsAlt := by
+  rw [spinStructureTwoLinearMap_apply]
+  exact isAlt_spinStructureOneLinearMap ε K _
+
+/-- At every spin the second family is conserved in its first slot. -/
+@[simp↓] theorem spinStructureTwoLinearMap_conserved_left (g : Bilin V)
+    (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) (s w : V) :
+    spinStructureTwoLinearMap g ε K s K.q w = 0 := by
+  rw [spinStructureTwoLinearMap_apply, spinStructureOneLinearMap_conserved_left]
+
+/-- At every spin the second family is conserved in its second slot. -/
+@[simp↓] theorem spinStructureTwoLinearMap_conserved_right (g : Bilin V)
+    (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) (s v : V) :
+    spinStructureTwoLinearMap g ε K s v K.q = 0 := by
+  rw [spinStructureTwoLinearMap_apply, spinStructureOneLinearMap_conserved_right]
+
+/-- At the normalized spin vector this family gives the existing second structure. -/
+@[simp] lemma spinStructureTwoLinearMap_apply_S (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) : spinStructureTwoLinearMap g ε K.toDisKinematics K.S =
+      spinStructureTwo ε K := by
+  rw [spinStructureTwoLinearMap_apply, spinStructureOneLinearMap_apply, spinStructureTwo_def]
 
 /-! ### Alternation and conservation -/
 
@@ -223,6 +309,18 @@ theorem spinStructureTwo_apply_smul_S_sub_smul_p_right_eq_zero (ε : V [⋀^Fin 
     spinStructureTwo ε K v (g K.p K.q • K.S - g K.S K.q • K.p) = 0 := by
   simpa only [spinStructureTwo, Matrix.cons_val_one, Matrix.cons_val_fin_one] using
     ε.bilinMap_apply_right_eq_zero ![K.q, g K.p K.q • K.S - g K.S K.q • K.p] 1 v
+
+/-- The second spin structure vanishes on the target momentum and spin vector. -/
+@[simp] theorem spinStructureTwo_apply_p_S_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) : spinStructureTwo ε K K.p K.S = 0 := by
+  have hz : ε.bilinMap ![K.q, K.p] K.p K.S = 0 :=
+    ε.bilinMap_apply_left_eq_zero ![K.q, K.p] 1 K.S
+  simp [spinStructureTwo_eq_smul_sub_smul, hz]
+
+/-- The second spin structure also vanishes on the reversed pair of arguments. -/
+@[simp] theorem spinStructureTwo_apply_S_p_eq_zero (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : PolarizedKinematics g) : spinStructureTwo ε K K.S K.p = 0 :=
+  (isAlt_spinStructureTwo ε K).isRefl.eq_zero (spinStructureTwo_apply_p_S_eq_zero ε K)
 
 /-! ### Spin reversal and orientation -/
 

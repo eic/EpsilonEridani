@@ -452,7 +452,7 @@ lemma eqOn_ofLiteratureT_toNNReal (f : ℝ → ℝ) :
 /-- Two functions of `t` give the same function of `Q²` exactly when they agree on `t ≤ 0`. -/
 lemma ofLiteratureT_eq_ofLiteratureT_iff {f g : ℝ → ℝ} :
     ofLiteratureT f = ofLiteratureT g ↔ EqOn f g (Iic 0) := by
-  refine ⟨fun h t ht => ?_, fun h => funext fun q => h (neg_nonpos.mpr q.2)⟩
+  refine ⟨fun h t ht => ?_, fun h => funext fun q => h (neg_nonpos.mpr q.val_nonneg)⟩
   have h' := congrFun h (-t).toNNReal
   rwa [ofLiteratureT_toNNReal f (neg_nonneg.mpr ht), ofLiteratureT_toNNReal g (neg_nonneg.mpr ht),
     neg_neg] at h'

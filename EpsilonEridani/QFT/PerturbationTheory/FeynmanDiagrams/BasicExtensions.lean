@@ -198,13 +198,13 @@ def ghostPropagator (k : Momentum) (ε : ℝ) (_hε : 0 < ε) : ℂ :=
 /-- Minkowski metric with $(+,-,-,-)$ signature. -/
 def minkowskiMetric (μ ν : LorentzIndex) : ℝ :=
   if _h : μ = ν then
-    if μ.1 = 0 then 1 else -1
+    if μ.val = 0 then 1 else -1
   else
     0
 
 /-- Contravariant momentum component. -/
 def momentumComponent (k : Momentum) (μ : LorentzIndex) : ℝ :=
-  match μ.1 with
+  match μ.val with
   | 0 => k (Sum.inl 0)
   | 1 => k (Sum.inr 0)
   | 2 => k (Sum.inr 1)

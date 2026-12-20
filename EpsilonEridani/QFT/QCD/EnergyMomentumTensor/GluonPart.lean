@@ -6,7 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Electromagnetism.EnergyMomentumTensor
-public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
+public import EpsilonEridani.QFT.QCD.GaugeField
+public import EpsilonEridani.Mathematics.Calculus.Tensor.PartialDeriv
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix
@@ -37,15 +38,14 @@ A multiplet field is a function `F : (n → ℝ) → ι → Matrix n n ℝ` of t
 Its partial derivatives at a point are a family `dF : n → ι → Matrix n n ℝ` (for a field of
 single matrices, `EpsilonEridani.tensorPartialDeriv`), and its gauge-covariant derivatives at
 the point `x` are `DF ρ = dF ρ + gaugeRotate (ω ρ) (F x)` for antisymmetric matrices `ω ρ`, the
-adjoint action of the gauge potential `A_ρ`.
+adjoint action of the gauge potential `A_ρ`. The pointwise curvature of the connection
+(`gluonCurvature`) is `F_{νρ} = ∂_ν A_ρ - ∂_ρ A_ν - ω_ρ A_ν`.
 
 ## Main definitions
 
 * `gluonFieldSq g F`: the colour-summed invariant `F^a_{αβ} F^{a αβ}`.
 * `gluonPart g`: the gluon part `T_g` of the energy-momentum tensor, a quadratic map of the
   multiplet.
-* `gaugeRotate R F`: the multiplet `F` rotated by `R`, finitely for orthogonal `R` and
-  infinitesimally for antisymmetric `R`.
 * `gluonPartDeriv g F G`: the variation of `T_g` at `F` in the direction `G`, the polarisation
   `QuadraticMap.polarBilin` of `gluonPart g`.
 * `gluonForceDensity g F J`: the colour-summed force density `Σ_a F^a_{να} J^{a α}`.
@@ -153,22 +153,6 @@ theorem trace_gluonPart_eq_zero_iff (g : Matrix n n ℝ) (F : ι → Matrix n n 
   rw [trace_gluonPart, mul_eq_zero, sub_eq_zero, div_eq_one_iff_eq (by norm_num)]
   norm_cast
 
-
-/-- A colour multiplet rotated by `R : Matrix ι ι ℝ`, `F^a ↦ Σ_b R_{ab} F^b`, the linear action of
-an arbitrary `R`. It is used for two actions of the gauge group. For an orthogonal `R` in the
-adjoint representation it is a finite gauge rotation (`gluonPart_gaugeRotate`). For an
-antisymmetric `R = ω` in the Lie algebra, such as the adjoint action of the gauge potential `A_ρ`,
-it is an infinitesimal rotation, the generator `δF = ω F` of `F ↦ F + ε ω F`; it gives the
-connection term of the gauge-covariant derivative
-(`gluonPartDeriv_gaugeRotate_right_eq_zero_of_transpose_eq_neg`). -/
-def gaugeRotate (R : Matrix ι ι ℝ) (F : ι → Matrix n n ℝ) : ι → Matrix n n ℝ :=
-  fun a => ∑ b, R a b • F b
-
-omit [Fintype n] [DecidableEq n] in
-@[simp]
-lemma gaugeRotate_apply (R : Matrix ι ι ℝ) (F : ι → Matrix n n ℝ) (a : ι) :
-    gaugeRotate R F a = ∑ b, R a b • F b := (rfl)
-
 /-- The colour-summed contraction `F^a_{μα} g^{αβ} F^a_{νβ}` is invariant under orthogonal
 rotations of the multiplet. -/
 theorem sum_mul_inv_mul_transpose_gaugeRotate [DecidableEq ι] (g : Matrix n n ℝ)
@@ -180,7 +164,8 @@ theorem sum_mul_inv_mul_transpose_gaugeRotate [DecidableEq ι] (g : Matrix n n �
       (by intros; simp)
       (by intros; simp [Matrix.mul_add])
       (by intros; simp)
-  exact B.sum_bilin_sum_smul_of_mem_orthogonalGroup hR F F
+  simpa only [gaugeRotate_apply, B, LinearMap.mk₂_apply] using
+    B.sum_bilin_sum_smul_of_mem_orthogonalGroup hR F F
 
 /-- The colour-summed invariant `F^a F^a` is invariant under orthogonal rotations of the
 multiplet. -/
