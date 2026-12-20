@@ -90,17 +90,23 @@ theorem loopNumber_deleteEdges_of_isBridge [Finite G.ConnectedComponent] [Finite
   have hec := Set.ncard_sdiff_singleton_add_one h.mem_edgeSet
   omega
 
-/-- Deleting an actual edge that is not a bridge removes one independent loop. -/
-theorem loopNumber_deleteEdges_add_one_of_not_isBridge [Finite V(G)] [Finite E(G)]
+/-- In a graph with finitely many edges, deleting a non-bridge edge removes one independent loop. -/
+theorem loopNumber_deleteEdges_add_one_of_not_isBridge [Finite E(G)]
     (he : e ∈ E(G)) (hb : ¬ G.IsBridge e) : loopNumber (G.deleteEdges {e}) + 1 = loopNumber G := by
-  have : Finite V(G.deleteEdges {e}) := by rwa [Graph.vertexSet_deleteEdges]
-  have : Finite E(G.deleteEdges {e}) := by
-    rw [Graph.edgeSet_deleteEdges]
-    exact (Set.toFinite E(G)).sdiff.to_subtype
-  have hD := loopNumber_add_ncard_vertexSet (G.deleteEdges {e})
-  rw [Graph.vertexSet_deleteEdges, Graph.edgeSet_deleteEdges,
-    Graph.componentCount_deleteEdges_of_not_isBridge hb] at hD
-  have hG := loopNumber_add_ncard_vertexSet G
+  rw [loopNumber_def, loopNumber_def, Graph.vertexSet_deleteEdges, Graph.edgeSet_deleteEdges,
+    Graph.componentCount_deleteEdges_of_not_isBridge hb]
+  have hv : V(G).ncard ≤ (E(G) \ {e}).ncard + G.componentCount := by
+    rcases (V(G)).finite_or_infinite with hV | hV
+    · have : Finite V(G.deleteEdges {e}) := by
+        rw [Graph.vertexSet_deleteEdges]
+        exact hV.to_subtype
+      have : Finite E(G.deleteEdges {e}) := by
+        rw [Graph.edgeSet_deleteEdges]
+        exact (Set.toFinite E(G)).sdiff.to_subtype
+      simpa only [Graph.vertexSet_deleteEdges, Graph.edgeSet_deleteEdges,
+        Graph.componentCount_deleteEdges_of_not_isBridge hb] using
+        ncard_vertexSet_le_ncard_edgeSet_add_componentCount (G.deleteEdges {e})
+    · simp [hV.ncard]
   have hec := Set.ncard_sdiff_singleton_add_one he
   omega
 
