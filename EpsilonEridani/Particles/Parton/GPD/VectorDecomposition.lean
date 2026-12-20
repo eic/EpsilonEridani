@@ -52,6 +52,7 @@ def vectorGpdVertex : ℂ × ℂ →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
     (LinearMap.snd ℂ ℂ ℂ).smulRight
       ((I / (2 * (M : ℂ))) • endEquivMatrix (sigmaMatrix K.normalizedLightConeDirection K.delta))
 
+@[simp]
 theorem vectorGpdVertex_apply (c : ℂ × ℂ) :
     vectorGpdVertex K c = c.1 • slash K.normalizedLightConeDirection +
       c.2 • ((I / (2 * (M : ℂ))) •
@@ -77,6 +78,7 @@ def vectorGpdSandwich : ℂ × ℂ →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
   (LinearMap.mulRight ℂ (diracMassShellNumerator K.p M)).comp
     ((LinearMap.mulLeft ℂ (diracMassShellNumerator K.pPrime M)).comp (vectorGpdVertex K))
 
+@[simp]
 theorem vectorGpdSandwich_apply (c : ℂ × ℂ) :
     vectorGpdSandwich K c = diracMassShellNumerator K.pPrime M * vectorGpdVertex K c *
       diracMassShellNumerator K.p M := (rfl)
