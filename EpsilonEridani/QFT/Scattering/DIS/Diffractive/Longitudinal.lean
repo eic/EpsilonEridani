@@ -29,9 +29,10 @@ where the upper bound on `F_L^{D(4)}` is `(1 + 4 M² x² / Q²) F₂^{D(4)}` rat
 
 ## Main definitions
 
-* `longitudinalRatioD4 M x Q2 F2 FL`: the ratio
-  `R^{D(4)} = F_L / ((1 + 4 M² x² / Q²) F₂ - F_L)`, which is `F_L / (F₂ - F_L)` for a massless
-  target (`longitudinalRatioD4_zero_mass`).
+* `longitudinalRatioD4 M x Q2 F2 FL h`: the ratio
+  `R^{D(4)} = F_L / ((1 + 4 M² x² / Q²) F₂ - F_L)`, defined only where the denominator is
+  non-zero (`h`), which is `F_L / (F₂ - F_L)` for a massless target
+  (`longitudinalRatioD4_zero_mass`).
 * `separationMatrixD4 y`: the matrix of the coefficients of `(F₂^{D(4)}, F_L^{D(4)})` in
   `σ_r^{D(4)}` at two inelasticities `y 0`, `y 1`.
 
@@ -92,25 +93,31 @@ target mass `M`, Bjorken variable `x` and virtuality `Q²`, from the values `F�
 and `F_L` of `F_L^{D(4)}`. The denominator is `2 x F₁` when `F_L` is the target-mass-exact
 longitudinal structure function, so the ratio is `σ_L / σ_T`
 (`longitudinalRatioD4_FLExact_eq_div`); for a massless target it is `F_L / (F₂ - F_L)`
-(`longitudinalRatioD4_zero_mass`). Where the denominator vanishes the value is `0`, by the
-convention `a / 0 = 0`. -/
-def longitudinalRatioD4 (M x Q2 F2 FL : ℝ) : ℝ :=
+(`longitudinalRatioD4_zero_mass`). It is defined only where the denominator is non-zero,
+which is the hypothesis `h`: at a vanishing denominator, pure longitudinal absorption, the ratio
+diverges. -/
+def longitudinalRatioD4 (M x Q2 F2 FL : ℝ) (_h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) :
+    ℝ :=
   FL / ((1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL)
 
-lemma longitudinalRatioD4_def (M x Q2 F2 FL : ℝ) :
-    longitudinalRatioD4 M x Q2 F2 FL = FL / ((1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL) := (rfl)
+lemma longitudinalRatioD4_def (M x Q2 F2 FL : ℝ)
+    (h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) :
+    longitudinalRatioD4 M x Q2 F2 FL h = FL / ((1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL) := (rfl)
 
 /-- For a massless target `R^{D(4)} = F_L / (F₂ - F_L)`. -/
-@[simp] lemma longitudinalRatioD4_zero_mass (x Q2 F2 FL : ℝ) :
-    longitudinalRatioD4 0 x Q2 F2 FL = FL / (F2 - FL) := by
+@[simp] lemma longitudinalRatioD4_zero_mass (x Q2 F2 FL : ℝ)
+    (h : (1 + 4 * 0 ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) :
+    longitudinalRatioD4 0 x Q2 F2 FL h = FL / (F2 - FL) := by
   simp [longitudinalRatioD4_def]
 
 /-- **`R^{D(4)} = σ_L / σ_T`.** For structure functions `F₁`, `F₂`, `F₃` of a helicity matrix `H`
 at `x ≠ 0`, the ratio of `F_L^{exact} = (1 + 4 M² x² / Q²) F₂ - 2 x F₁` is the longitudinal
-diagonal entry `σ_L` of `H` divided by the transverse average `F₁ = (σ₊ + σ₋) / 2`. -/
+diagonal entry `σ_L` of `H` divided by the transverse average `F₁ = (σ₊ + σ₋) / 2`. The
+denominator of the ratio is `2 x F₁`, so the hypothesis `h` is `F₁ ≠ 0`. -/
 theorem longitudinalRatioD4_FLExact_eq_div {H : HelicityMatrix} {M x Q2 F1 F2 F3 : ℝ}
-    (hH : IsHelicityMatrixOf H M x Q2 F1 F2 F3) (hx : x ≠ 0) :
-    longitudinalRatioD4 M x Q2 F2 (FLExact M x Q2 F1 F2) = H.mat idxLong idxLong / F1 := by
+    (hH : IsHelicityMatrixOf H M x Q2 F1 F2 F3) (hx : x ≠ 0)
+    (h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FLExact M x Q2 F1 F2 ≠ 0) :
+    longitudinalRatioD4 M x Q2 F2 (FLExact M x Q2 F1 F2) h = H.mat idxLong idxLong / F1 := by
   have hden : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FLExact M x Q2 F1 F2 = 2 * x * F1 := by
     rw [FLExact_def]
     ring
@@ -118,18 +125,18 @@ theorem longitudinalRatioD4_FLExact_eq_div {H : HelicityMatrix} {M x Q2 F1 F2 F3
 
 /-- **`R^{D(4)} ≥ 0`** whenever `0 ≤ F_L ≤ (1 + 4 M² x² / Q²) F₂`, the bounds of
 `FLD4_mem_Icc`. -/
-theorem longitudinalRatioD4_nonneg {M x Q2 F2 FL : ℝ} (h0 : 0 ≤ FL)
-    (h1 : FL ≤ (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2) : 0 ≤ longitudinalRatioD4 M x Q2 F2 FL := by
+theorem longitudinalRatioD4_nonneg {M x Q2 F2 FL : ℝ}
+    (h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) (h0 : 0 ≤ FL)
+    (h1 : FL ≤ (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2) : 0 ≤ longitudinalRatioD4 M x Q2 F2 FL h := by
   rw [longitudinalRatioD4_def]
   exact div_nonneg h0 (sub_nonneg.2 h1)
 
-/-- **`F_L` from `R^{D(4)}` and `F₂`.** Where the denominator of `R^{D(4)}` does not vanish,
-`F_L (1 + R) = R (1 + 4 M² x² / Q²) F₂`: the ratio fixes the fraction
-`F_L / ((1 + 4 M² x² / Q²) F₂) = R / (1 + R)`. -/
+/-- **`F_L` from `R^{D(4)}` and `F₂`.** `F_L (1 + R) = R (1 + 4 M² x² / Q²) F₂`: the ratio fixes
+the fraction `F_L / ((1 + 4 M² x² / Q²) F₂) = R / (1 + R)`. -/
 theorem FL_mul_one_add_longitudinalRatioD4 {M x Q2 F2 FL : ℝ}
     (h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) :
-    FL * (1 + longitudinalRatioD4 M x Q2 F2 FL) =
-      longitudinalRatioD4 M x Q2 F2 FL * ((1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2) := by
+    FL * (1 + longitudinalRatioD4 M x Q2 F2 FL h) =
+      longitudinalRatioD4 M x Q2 F2 FL h * ((1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2) := by
   rw [longitudinalRatioD4_def]
   field_simp
   ring
@@ -213,14 +220,17 @@ theorem FLD4_mem_Icc_F2D4 (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
 
 /-- **`R^{D(4)} ≥ 0` for the diffractive structure functions.** In the physical region,
 positivity of the restricted tensor makes the ratio of `F_L^{D(4)}` and `F₂^{D(4)}`
-non-negative (`FLD4_mem_Icc`). -/
+non-negative (`FLD4_mem_Icc`) wherever it is defined (`hden`). -/
 theorem longitudinalRatioD4_F2D4_FLD4_nonneg (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
     (hpos : ∀ v, 0 ≤ hadronicTensorD4 w mY MYmax v v) (hSymm : g.IsSymm) (hQ2 : 0 < K.Q2 g)
     (hx : 0 < K.xBj g) (hM : g K.p K.p = M ^ 2) (hS : SpectatorAssumptions g K)
-    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0) :
-    0 ≤ longitudinalRatioD4 M (K.xBj g) (K.Q2 g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) :=
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0)
+    (hden : (1 + 4 * M ^ 2 * K.xBj g ^ 2 / K.Q2 g) * F2D4 g K e w mY MYmax -
+      FLD4 g K w mY MYmax ≠ 0) :
+    0 ≤ longitudinalRatioD4 M (K.xBj g) (K.Q2 g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax)
+      hden :=
   have h := FLD4_mem_Icc hW hpos hSymm hQ2 hx hM hS hqe hTe he
-  longitudinalRatioD4_nonneg h.1 h.2
+  longitudinalRatioD4_nonneg hden h.1 h.2
 
 end Positivity
 
