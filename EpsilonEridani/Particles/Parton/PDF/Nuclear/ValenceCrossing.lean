@@ -90,15 +90,13 @@ variable {Flavor : Type} {nuc : Nucleus} {f : NuclearPdf nuc (Species Flavor)} {
 
 namespace NumberSumRule
 
-/-- Under the number sum rule of a nucleus, with an integrable reference valence density on
-`(0, 1]`, the number-weighted deviation `f_{q_v}^N (R_{q_v}^A - 1)` of the valence ratio is
-integrable on `(0, 1]`. -/
-theorem intervalIntegrable_mul_modificationRatio_sub_one (hf : f.NumberSumRule i Q2 cA)
+/-- The number-weighted deviation `f_{q_v}^N (R_{q_v}^A - 1)` of the valence ratio is integrable on
+`(0, 1]`. -/
+private lemma intervalIntegrable_deviation (hf : f.NumberSumRule i Q2 cA)
     (hNi : IntervalIntegrable (fun x => fN i x Q2) volume 0 1) :
     IntervalIntegrable (fun x => fN i x Q2 * (f.valencePdf.modificationRatio fN i x Q2 - 1))
       volume 0 1 := by
-  simpa only [one_mul] using
-    NuclearPdf.intervalIntegrable_mul_modificationRatio_sub_one (w := fun _ => 1)
+  simpa only [one_mul] using intervalIntegrable_mul_modificationRatio_sub_one (w := fun _ => 1)
     (by simpa only [one_mul] using intervalIntegrable_zero_one hf)
     (by simpa only [one_mul] using hNi)
 
@@ -222,7 +220,7 @@ theorem not_forall_ae_one_lt_modificationRatio
     · rw [intervalIntegral.integral_of_le zero_le_one]
       exact integral_nonneg_of_ae hpos
   have hz := (intervalIntegral.integral_eq_zero_iff_of_le_of_nonneg_ae zero_le_one hpos
-    (intervalIntegrable_mul_modificationRatio_sub_one hf hNi)).1 hint
+    (intervalIntegrable_deviation hf hNi)).1 hint
   exact hcN (hN ▸ mellinMoment_zero_eq_zero hz (hR.mono fun x hx h0 => (hx h0).ne'))
 
 /-- **Forced enhancement of the valence ratio.** Under the number sum rule of a nucleus with
@@ -266,7 +264,7 @@ theorem measure_one_lt_modificationRatio_pos
       exact integral_nonneg_of_ae hnpos
   -- Hence the deviation vanishes almost everywhere, and off `s`, where `R < 1`, so does `f^N`.
   have hz := (intervalIntegral.integral_eq_zero_iff_of_le_of_nonneg_ae zero_le_one hnpos
-    (intervalIntegrable_mul_modificationRatio_sub_one hf hNi).neg).1 hint
+    (intervalIntegrable_deviation hf hNi).neg).1 hint
   filter_upwards [ae_restrict_of_ae_restrict_of_subset sdiff_subset hz, hlt] with x hx hx1
   simpa [sub_eq_zero, hx1.ne] using hx
 

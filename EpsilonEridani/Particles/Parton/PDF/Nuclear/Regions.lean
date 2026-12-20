@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.ValenceCrossing
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The named regions of the nuclear modification ratio
@@ -134,20 +135,16 @@ def EMCDepletion (x₃ x₄ : ℝ) : Prop :=
 def FermiRise (x₄ : ℝ) : Prop :=
   x₄ < 1 ∧ (∀ x ∈ Ioo x₄ 1, 1 < R x) ∧ Tendsto R (𝓝[<] 1) atTop
 
-@[simp]
 lemma shadowing_iff (x₁ : ℝ) : Shadowing R x₁ ↔ ∀ x ∈ Ioo 0 x₁, R x < 1 :=
   Iff.rfl
 
-@[simp]
 lemma antishadowing_iff (x₁ x₂ : ℝ) : Antishadowing R x₁ x₂ ↔ ∀ x ∈ Ioo x₁ x₂, 1 < R x :=
   Iff.rfl
 
-@[simp]
 lemma emcDepletion_iff (x₃ x₄ : ℝ) :
     EMCDepletion R x₃ x₄ ↔ x₄ < 1 ∧ ∀ x ∈ Ioo x₃ x₄, R x < 1 :=
   Iff.rfl
 
-@[simp]
 lemma fermiRise_iff (x₄ : ℝ) :
     FermiRise R x₄ ↔ x₄ < 1 ∧ (∀ x ∈ Ioo x₄ 1, 1 < R x) ∧ Tendsto R (𝓝[<] 1) atTop :=
   Iff.rfl
@@ -340,12 +337,7 @@ theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (F
     have hcubic : Tendsto regionCubic (𝓝[<] 1) (𝓝 (regionCubic 1)) :=
       hcont.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
     have hinv : Tendsto (fun x : ℝ => (1 - x)⁻¹) (𝓝[<] 1) atTop := by
-      refine tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
-      · have h : Tendsto (fun x : ℝ => 1 - x) (𝓝 1) (𝓝 (1 - 1)) :=
-          ((continuous_const (y := (1 : ℝ))).sub continuous_id).tendsto 1
-        simpa only [sub_self] using h.mono_left nhdsWithin_le_nhds
-      · filter_upwards [self_mem_nhdsWithin] with x hx
-        exact sub_pos.2 hx
+      simpa using (TauCeti.tendsto_inv_pow_sub_nhdsLT_iff (a := (1 : ℝ)) (k := 1)).2 one_ne_zero
     refine (tendsto_atTop_add_const_left _ 1
       (hcubic.pos_mul_atTop (by norm_num [regionCubic]) hinv)).congr' ?_
     filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with x hx
