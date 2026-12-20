@@ -93,7 +93,7 @@ degree, is the integral of `q`. -/
 private theorem integral_sphereEval_add_normSq_mul {h q : MvPolynomial σ ℝ} {d : ℕ}
     (hh : h ∈ harmonicSubmodule σ ℝ d) (hd : d ≠ 0) :
     ∫ x, sphereEval (h + normSq σ ℝ * q) x ∂μ.toSphere = ∫ x, sphereEval q x ∂μ.toSphere := by
-  simp_rw [map_add, ContinuousMap.add_apply]
+  simp_rw [map_add, add_apply]
   rw [integral_add ((sphereEval _).integrable _) ((sphereEval _).integrable _),
     integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ hh hd, zero_add, map_mul,
     sphereEval_normSq, one_mul]
@@ -157,7 +157,7 @@ theorem integral_sphereEval_mul_eq_zero_of_ne {p q : MvPolynomial σ ℝ} {l m :
     ∫ x, sphereEval p x * sphereEval q x ∂μ.toSphere = 0 := by
   rw [mem_harmonicSubmodule_iff] at hp hq
   have hpq := hp.1.mul hq.1
-  simp_rw [← ContinuousMap.mul_apply, ← map_mul]
+  simp_rw [← mul_apply, ← map_mul]
   rcases Nat.even_or_odd (l + m) with ⟨k, hk⟩ | hodd
   · refine IsHomogeneous.integral_sphereEval_eq_zero_of_laplacian_pow_eq_zero μ (k := k)
       (by rwa [two_mul, ← hk]) ?_

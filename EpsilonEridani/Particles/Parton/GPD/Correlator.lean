@@ -107,8 +107,8 @@ theorem quarkBilocalOfLink_mul_mul_inv (Ω : Lorentz.Vector → G) (U : G) (a b 
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f (Ω a * U * (Ω b)⁻¹) a b v u = quarkBilocalOfLink ρ ψ A f U a b v u := by
   simp only [quarkBilocalOfLink_def, QuarkSpinor.endLift_apply, LinearMap.comp_apply,
-    LinearMap.llcomp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, map_mul,
-    LinearIsometryEquiv.coe_mul, Function.comp_apply, map_inv, LinearIsometryEquiv.coe_inv,
+    LinearMap.llcomp_apply, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
+    map_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply, map_inv, LinearIsometryEquiv.coe_inv,
     LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.inner_map_map]
 
 /-- With the identity link element the bilocal is the spin-weighted pairing of the fields. -/

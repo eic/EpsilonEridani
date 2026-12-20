@@ -97,14 +97,14 @@ theorem mem_dipoleSpace_iff {f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace �
 /-- An element of the dipole space is uniformly continuous in the pair of endpoints. -/
 theorem uniformContinuous_coe_dipoleSpace (f : dipoleSpace) :
     UniformContinuous (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) :=
-  (mem_dipoleSpace_iff.1 f.2).1
+  (mem_dipoleSpace_iff.1 f.property).1
 
 /-- An element of the dipole space vanishes on the diagonal: a dipole of zero size does not
 scatter. -/
 @[simp]
 theorem coe_dipoleSpace_apply_self (f : dipoleSpace) (x : EuclideanSpace ℝ (Fin 2)) :
     (f : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) (x, x) = 0 :=
-  (mem_dipoleSpace_iff.1 f.2).2 x
+  (mem_dipoleSpace_iff.1 f.property).2 x
 
 /-- An element of the dipole space as a dipole amplitude `N x y` of the quark and antiquark
 positions, the form in which `SmallX.IsAdmissible` takes it. As a map into the amplitudes with

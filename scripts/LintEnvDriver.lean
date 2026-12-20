@@ -1,4 +1,4 @@
-import Batteries.Tactic.Lint
+import Batteries.Linter
 
 /-!
 # `lint-env` driver: Mathlib's default environment linters, compiled
@@ -39,7 +39,7 @@ comes before the report header, and `lint-env.sh` parses only what follows the h
 reports per-linter cost on those trace lines, CI logs will record what each linter costs.
 -/
 
-open Lean Core Batteries.Tactic.Lint
+open Lean Core Batteries.Linter
 
 /-- The package whose declarations are linted. -/
 def lintedPackage : Name := `EpsilonEridani

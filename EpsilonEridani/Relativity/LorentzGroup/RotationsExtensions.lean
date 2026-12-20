@@ -37,14 +37,14 @@ variable {d : ℕ}
 /-- A rotation has time-time entry `1`. -/
 @[simp]
 theorem rotation_timeComponent_eq_one (Λ : Rotations d) :
-    (Λ : LorentzGroup d).1 (Sum.inl 0) (Sum.inl 0) = 1 :=
-  ((mem_rotations_iff _).1 Λ.2).1
+    (Λ : LorentzGroup d).val (Sum.inl 0) (Sum.inl 0) = 1 :=
+  ((mem_rotations_iff _).1 Λ.property).1
 
 /-- The space-time entries of a Lorentz transformation with time-time entry `1` vanish. -/
 @[simp]
 theorem inr_inl_0_eq_zero_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (j : Fin d) :
-    Λ.1 (Sum.inr j) (Sum.inl 0) = 0 := by
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (j : Fin d) :
+    Λ.val (Sum.inr j) (Sum.inl 0) = 0 := by
   simpa [toVector_apply] using
     congrArg (fun v : Lorentz.Vector d => v (Sum.inr j))
       ((toVector_eq_basis_iff_timeComponent_eq_one Λ).mpr hΛ)
@@ -52,9 +52,9 @@ theorem inr_inl_0_eq_zero_of_timeComponent_eq_one {Λ : LorentzGroup d}
 /-- The time-space entries of a Lorentz transformation with time-time entry `1` vanish. -/
 @[simp]
 theorem inl_0_inr_eq_zero_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (j : Fin d) :
-    Λ.1 (Sum.inl 0) (Sum.inr j) = 0 := by
-  have hT : (transpose Λ).1 (Sum.inl 0) (Sum.inl 0) = 1 := by
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (j : Fin d) :
+    Λ.val (Sum.inl 0) (Sum.inr j) = 0 := by
+  have hT : (transpose Λ).val (Sum.inl 0) (Sum.inl 0) = 1 := by
     rw [transpose_val, Matrix.transpose_apply, hΛ]
   simpa [toVector_apply, transpose_val] using
     congrArg (fun v : Lorentz.Vector d => v (Sum.inr j))
@@ -64,7 +64,7 @@ theorem inl_0_inr_eq_zero_of_timeComponent_eq_one {Λ : LorentzGroup d}
 unchanged. -/
 @[simp]
 theorem timeComponent_smul_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (v : Lorentz.Vector d) :
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (v : Lorentz.Vector d) :
     (Λ • v).timeComponent = v.timeComponent := by
   simp [Lorentz.Vector.timeComponent, Lorentz.Vector.smul_eq_sum, Fintype.sum_sum_type, hΛ,
     inl_0_inr_eq_zero_of_timeComponent_eq_one hΛ]
@@ -72,8 +72,8 @@ theorem timeComponent_smul_of_timeComponent_eq_one {Λ : LorentzGroup d}
 /-- A Lorentz transformation with time-time entry `1` acts on the spatial part of a vector
 through its spatial block. -/
 theorem spatialPart_smul_apply_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (v : Lorentz.Vector d) (j : Fin d) :
-    (Λ • v).spatialPart j = ∑ k, Λ.1 (Sum.inr j) (Sum.inr k) * v.spatialPart k := by
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (v : Lorentz.Vector d) (j : Fin d) :
+    (Λ • v).spatialPart j = ∑ k, Λ.val (Sum.inr j) (Sum.inr k) * v.spatialPart k := by
   simp [Lorentz.Vector.smul_eq_sum, Fintype.sum_sum_type,
     inr_inl_0_eq_zero_of_timeComponent_eq_one hΛ]
 
@@ -81,7 +81,7 @@ theorem spatialPart_smul_apply_of_timeComponent_eq_one {Λ : LorentzGroup d}
 spatial part of a vector. -/
 @[simp]
 theorem norm_spatialPart_smul_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (v : Lorentz.Vector d) :
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (v : Lorentz.Vector d) :
     ‖(Λ • v).spatialPart‖ = ‖v.spatialPart‖ := by
   have h := Lorentz.Vector.minkowskiProduct_invariant v v Λ
   rw [Lorentz.Vector.minkowskiProduct_self_eq_sq_sub,
@@ -92,7 +92,7 @@ theorem norm_spatialPart_smul_of_timeComponent_eq_one {Λ : LorentzGroup d}
 /-- The action of a Lorentz transformation `Λ` with time-time entry `1` on spatial vectors,
 `v ↦ (Λ • (0, v))ₛ`, as a linear isometry equivalence of `EuclideanSpace ℝ (Fin d)`. -/
 noncomputable def spatialLinearIsometryEquiv {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) :
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) :
     EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d) :=
   LinearIsometry.toLinearIsometryEquiv
     { toLinearMap := ((Lorentz.Vector.spatialCLM d).comp ((Lorentz.Vector.actionCLM Λ).comp
@@ -107,7 +107,7 @@ noncomputable def spatialLinearIsometryEquiv {Λ : LorentzGroup d}
 /-- The linear isometry equivalence of `Λ` sends `v` to the spatial part of `Λ • (0, v)`. -/
 @[simp]
 theorem spatialLinearIsometryEquiv_apply {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (v : EuclideanSpace ℝ (Fin d)) :
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (v : EuclideanSpace ℝ (Fin d)) :
     spatialLinearIsometryEquiv hΛ v = (Λ • Lorentz.Vector.ofSpatialComponent v).spatialPart := by
   simp only [spatialLinearIsometryEquiv, LinearIsometry.coe_toLinearIsometryEquiv,
     LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_comp,
@@ -117,7 +117,7 @@ theorem spatialLinearIsometryEquiv_apply {Λ : LorentzGroup d}
 /-- A Lorentz transformation with time-time entry `1` acts on the spatial part of every vector
 as its linear isometry equivalence. -/
 theorem spatialPart_smul_of_timeComponent_eq_one {Λ : LorentzGroup d}
-    (hΛ : Λ.1 (Sum.inl 0) (Sum.inl 0) = 1) (v : Lorentz.Vector d) :
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (v : Lorentz.Vector d) :
     (Λ • v).spatialPart = spatialLinearIsometryEquiv hΛ v.spatialPart := by
   ext j
   rw [spatialLinearIsometryEquiv_apply, spatialPart_smul_apply_of_timeComponent_eq_one hΛ,

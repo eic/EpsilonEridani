@@ -320,7 +320,7 @@ lemma integral_mellinIntegrand_of_mem (C f : ℝ → ℝ) (N : ℂ) {z : ℝ}
     have hdiv : z * u / z = u := by field_simp
     simp only [mellinIntegrand, integrand, collinearKernel_of_mem C hz0 hzu, hdiv,
       Complex.ofReal_mul, Complex.ofReal_inv]
-    rw [Complex.mul_cpow_ofReal_nonneg hz0.le hu0.le]
+    rw [Complex.ofReal_mul_cpow hz0.le]
     ring
   rw [step1, step2, MeasureTheory.setIntegral_congr_fun measurableSet_Ioc step3]
   -- (4) Pull the constants out; what is left is exactly `mellinDis C N`.

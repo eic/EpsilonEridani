@@ -145,7 +145,7 @@ theorem minkowskiVolumeForm_basisFin4_comp_eq_neg_leviCivitaSymbol (g : Fin 4 �
     cast_leviCivitaSymbol, ← Matrix.det_transpose]
   congr 1
   ext i j
-  simp [Module.Basis.toMatrix_apply, Finsupp.single_apply]
+  simp [Module.Basis.toMatrix_apply, Finsupp.single_apply, eq_comm]
 
 /-- The normalisation of the volume form: `ε(e₀, e₁, e₂, e₃) = ε_{0123} = -1`. -/
 @[simp]

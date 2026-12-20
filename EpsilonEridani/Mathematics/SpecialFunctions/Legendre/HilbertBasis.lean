@@ -133,7 +133,7 @@ theorem ae_eq_zero_of_forall_setIntegral_Icc_legendre_smul_eq_zero {f : ℝ → 
     have hcongr : ∫ x in Icc (-1 : ℝ) 1, (legendre n).eval x • MemLp.toLp f hf x =
         ∫ x in Icc (-1 : ℝ) 1, (legendre n).eval x • f x :=
       integral_congr_ae (hf.coeFn_toLp.mono fun x hx => by simp only [hx])
-    rw [legendreHilbertBasis_repr_apply, lp.coeFn_zero, Pi.zero_apply, hcongr, h n, smul_zero]
+    rw [legendreHilbertBasis_repr_apply, FunLike.coe_zero, Pi.zero_apply, hcongr, h n, smul_zero]
   have hzero : hf.toLp = 0 := (legendreHilbertBasis 𝕜).repr.map_eq_zero_iff.mp hrepr
   filter_upwards [hf.coeFn_toLp, Lp.coeFn_zero 𝕜 2 (volume.restrict (Icc (-1 : ℝ) 1))]
     with x hx h0

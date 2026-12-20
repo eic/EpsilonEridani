@@ -70,9 +70,9 @@ theorem transportObservable_trans [AddCommGroup U] [Module ℝ U]
 theorem isCollinearSafe_transportObservable_iff (e : V ≃ₗ[ℝ] W) (O : Multiset V → X) :
     IsCollinearSafe (transportObservable e O) ↔ IsCollinearSafe O := by
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · simpa only [LinearEquiv.coe_coe, transportObservable_apply_map] using
+  · simpa only [LinearEquiv.coe_toLinearMap, transportObservable_apply_map] using
       h.comp_multisetMap e.toLinearMap
-  · simpa only [LinearEquiv.coe_coe, ← transportObservable_apply] using
+  · simpa only [LinearEquiv.coe_toLinearMap, ← transportObservable_apply] using
       h.comp_multisetMap e.symm.toLinearMap
 
 end Collinear
@@ -97,9 +97,9 @@ theorem isIRCSafe_transportObservable_iff_of_tendsto (e : V ≃ₗ[ℝ] W)
     (he' : Tendsto e.symm (𝓝 0) (𝓝 0)) :
     IsIRCSafe (transportObservable e O) ↔ IsIRCSafe O := by
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · simpa only [LinearEquiv.coe_coe, transportObservable_apply_map] using
+  · simpa only [LinearEquiv.coe_toLinearMap, transportObservable_apply_map] using
       h.comp_multisetMap e.toLinearMap he
-  · simpa only [LinearEquiv.coe_coe, ← transportObservable_apply] using
+  · simpa only [LinearEquiv.coe_toLinearMap, ← transportObservable_apply] using
       h.comp_multisetMap e.symm.toLinearMap he'
 
 variable [IsModuleTopology ℝ V] [IsModuleTopology ℝ W]

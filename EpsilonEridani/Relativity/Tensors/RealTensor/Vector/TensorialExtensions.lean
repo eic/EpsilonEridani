@@ -29,7 +29,7 @@ by applying the Lorentz matrix to each index. -/
 theorem tensorProduct_repr_smul {d : ℕ} (Λ : LorentzGroup d)
     (F : Vector d ⊗[ℝ] Vector d) (μ ν : Fin 1 ⊕ Fin d) :
     (Vector.basis.tensorProduct Vector.basis).repr (Λ • F) (μ, ν) =
-      ∑ κ, ∑ ρ, (Λ.1 μ κ * Λ.1 ν ρ) *
+      ∑ κ, ∑ ρ, (Λ.val μ κ * Λ.val ν ρ) *
         (Vector.basis.tensorProduct Vector.basis).repr F (κ, ρ) := by
   induction F using TensorProduct.inductionOn with
   | tmul v w =>

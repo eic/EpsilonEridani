@@ -43,11 +43,11 @@ lemma exists_mem_restricted_spatialPart_smul_eq_zero {d : ℕ} {P : Vector d}
     · rw [minkowskiProduct_smul_self, inv_pow, hm, Real.sq_sqrt hPP.le, inv_mul_cancel₀ hPP.ne']
     · simp only [apply_smul]
       exact mul_pos (inv_pos.mpr hm0) hP0
-  obtain ⟨u, hu1⟩ : ∃ u : Velocity d, u.1 = m⁻¹ • P := ⟨⟨m⁻¹ • P, hu⟩, rfl⟩
-  have hP : P = m • u.1 := by
+  obtain ⟨u, hu1⟩ : ∃ u : Velocity d, u.val = m⁻¹ • P := ⟨⟨m⁻¹ • P, hu⟩, rfl⟩
+  have hP : P = m • u.val := by
     rw [hu1, smul_smul, mul_inv_cancel₀ hm0.ne', one_smul]
   refine ⟨generalizedBoost u 0, generalizedBoost_mem_restricted u 0, ?_⟩
-  rw [hP, smul_comm (generalizedBoost u 0) m u.1, spatialPart_smul, generalizedBoost_apply_fst,
+  rw [hP, smul_comm (generalizedBoost u 0) m u.val, spatialPart_smul, generalizedBoost_apply_fst,
     Velocity.zero_spatialPart, _root_.smul_zero]
 
 -- Pre-order simplification fires before the existential over the Lorentz-group subtype expands.
