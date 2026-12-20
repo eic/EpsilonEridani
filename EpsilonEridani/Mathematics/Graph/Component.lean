@@ -111,13 +111,7 @@ theorem componentCount_eq_ncard_vertexSet_of_edgeSet_eq_empty (hG : E(G) = ∅) 
   subst y
   exact Reachable.refl x.property
 
-end Graph
-
-namespace EpsilonEridani
-
-open Graph
-
-variable {α β : Type*} {G : Graph α β} {e : β}
+variable {e : β}
 
 /-- The edge sets of the connected components partition the actual edges of a multigraph. -/
 theorem mem_edgeSet_iff_existsUnique_connectedComponent :
@@ -134,4 +128,4 @@ theorem mem_edgeSet_iff_existsUnique_connectedComponent :
   · rintro ⟨C, hC, _⟩
     exact C.property.le.edgeSet_mono hC
 
-end EpsilonEridani
+end Graph

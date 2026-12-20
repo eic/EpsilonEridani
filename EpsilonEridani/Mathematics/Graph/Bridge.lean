@@ -34,6 +34,7 @@ theorem le_deleteEdges_bridgeSet_of_forall_not_isBridge
 theorem mem_edgeSet_sdiff_bridgeSet_iff_existsUnique_bridgeComponent :
     e ∈ E(G) \ G.bridgeSet ↔ ∃! C : G.BridgeComponent, e ∈ E(C.1) := by
   simpa only [edgeSet_deleteEdges] using
-    (mem_edgeSet_iff_existsUnique_connectedComponent (G := G.deleteEdges G.bridgeSet) (e := e))
+    (Graph.mem_edgeSet_iff_existsUnique_connectedComponent
+      (G := G.deleteEdges G.bridgeSet) (e := e))
 
 end EpsilonEridani
