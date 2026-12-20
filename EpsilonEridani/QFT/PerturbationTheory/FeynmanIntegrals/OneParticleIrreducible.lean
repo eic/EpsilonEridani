@@ -85,13 +85,13 @@ theorem IsOneParticleIrreducible.union (hG : IsOneParticleIrreducible G)
 
 /-- Every bridge component is one-particle irreducible. -/
 theorem isOneParticleIrreducible_bridgeComponent (C : G.BridgeComponent) :
-    IsOneParticleIrreducible C.1 :=
+    IsOneParticleIrreducible C.val :=
   ⟨C.property.connected, C.not_isBridge⟩
 
 /-- Every 1PI subgraph lies in the bridge component of each of its vertices. -/
 theorem IsOneParticleIrreducible.le_bridgeComponentOf (hH : IsOneParticleIrreducible H)
     (hle : H ≤ G) {x : α} (hx : x ∈ V(H)) :
-    H ≤ (G.bridgeComponentOf x (hle.vertexSet_mono hx)).1 := by
+    H ≤ (G.bridgeComponentOf x (hle.vertexSet_mono hx)).val := by
   have hdel := le_deleteEdges_bridgeSet_of_forall_not_isBridge hH.not_isBridge hle
   apply (G.bridgeComponentOf x (hle.vertexSet_mono hx)).property.isInducedSubgraph.le_of_le_subset
     hdel
@@ -101,7 +101,7 @@ theorem IsOneParticleIrreducible.le_bridgeComponentOf (hH : IsOneParticleIrreduc
 
 /-- A 1PI subgraph is contained in exactly one bridge component of its ambient graph. -/
 theorem IsOneParticleIrreducible.existsUnique_le_bridgeComponent (hH : IsOneParticleIrreducible H)
-    (hle : H ≤ G) : ∃! C : G.BridgeComponent, H ≤ C.1 := by
+    (hle : H ≤ G) : ∃! C : G.BridgeComponent, H ≤ C.val := by
   obtain ⟨x, hx⟩ := hH.connected.nonempty
   refine ⟨G.bridgeComponentOf x (hle.vertexSet_mono hx), hH.le_bridgeComponentOf hle hx,
     fun C hC => ?_⟩
@@ -115,7 +115,7 @@ theorem maximal_isOneParticleIrreducible_iff_isConnectedComponentOf :
   constructor
   · intro h
     obtain ⟨C, hHC, _⟩ := h.prop.2.existsUnique_le_bridgeComponent h.prop.1
-    have heq : H = C.1 := h.eq_of_le
+    have heq : H = C.val := h.eq_of_le
       ⟨C.property.le.trans deleteEdges_le, isOneParticleIrreducible_bridgeComponent C⟩ hHC
     exact heq ▸ C.property
   · intro h

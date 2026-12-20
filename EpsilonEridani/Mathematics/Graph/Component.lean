@@ -115,7 +115,7 @@ variable {e : β}
 
 /-- The edge sets of the connected components partition the actual edges of a multigraph. -/
 theorem mem_edgeSet_iff_existsUnique_connectedComponent :
-    e ∈ E(G) ↔ ∃! C : G.ConnectedComponent, e ∈ E(C.1) := by
+    e ∈ E(G) ↔ ∃! C : G.ConnectedComponent, e ∈ E(C.val) := by
   constructor
   · intro he
     obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet he
