@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.DissociationBound
+public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.RapidityGap.XiBound
 /-!
 
 # Gap-based and mass-based selection of diffractive events
@@ -28,7 +29,11 @@ target-side mass `mY` and the rapidity gap `gap` of each event as functions on i
   region `gapMassDecidedRegion` of events that either have `M_Y ≤ M_Y^max` and
   `Δη^min ≤ ln(1/ξ) - c₁`, or have `M_Y > M_Y^max` and `ln(1/ξ) + c₂ < Δη^min`, both selections
   accept or reject each event alike, and the two cross sections agree on every set of such events
-  (`gapSelectedCrossSection_apply_eq_massBoundedCrossSection_apply`).
+  (`gapSelectedCrossSection_apply_eq_massBoundedCrossSection_apply`). For a distribution of
+  diffractive DIS events with the rapidity gap of their final state as `Δη`, the hypotheses of the
+  two gap bounds discharge the bounds, and the region is stated with the error terms `c₁`
+  (`rapidityGapLowerError`) and `c₂` (`rapidityGapUpperError`) themselves
+  (`gapSelectedCrossSection_rapidityGap_apply_eq_massBoundedCrossSection_apply`).
 * **The exact difference.** In general, the gap selection exceeds the mass selection by the events
   heavier than `M_Y^max` that pass the gap requirement, and falls short of it by the events with
   `M_Y ≤ M_Y^max` that fail it
@@ -312,6 +317,72 @@ theorem massBoundedCrossSection_targetSideMass_le_gapSelectedCrossSection_add_re
       hg ((targetSideMass_le_iff_mem_physicalRegion_self hM hK).1 hle)) hMYmax
 
 end Kinematics
+
+section RapidityGap
+
+open Diffractive.Kinematics
+open DIS.Kinematics (DisKinematics)
+open LinearMap.BilinForm.LightConeBasis (minkowskiAxis)
+open Lorentz.Vector (minkowskiProduct)
+
+variable {d : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **Gap and mass selection agree where the error terms `c₁`, `c₂` decide.** Let each event `ω`
+be a diffractive DIS event `K ω` whose final state `p ω` is split by `S ω` into the diffractive
+system `X` and the target-side system `Y`, both nonempty, and select on the rapidity gap of
+`p ω` along the axis `i`. Suppose almost every event satisfies the hypotheses of the lower gap
+bound `ln(1/ξ_LC) - c₁ ≤ Δη` (`log_inv_xiLC_sub_rapidityGapLowerError_le_rapidityGap`) and of the
+upper gap bound `Δη ≤ ln(1/ξ) + c₂` (`rapidityGap_le_log_inv_xi_add_rapidityGapUpperError`):
+`q⁺ ≤ 0`, every particle has positive plus momentum, the particles of `X`, of `Y` and of the
+whole final state have transverse masses at least `mXT`, `mYT` and `mT`, the final state carries
+the hadronic momentum `P + q` with no momentum transverse to the axis, and `ξ ≠ 0`. Then the
+gap-selected and the mass-selected cross sections agree on every measurable set of events that
+have `M_Y ≤ M_Y^max` and `Δη^min ≤ ln(1/ξ_LC) - c₁`, or have `M_Y > M_Y^max` and
+`ln(1/ξ) + c₂ < Δη^min`, with `c₁ = rapidityGapLowerError M_{Y,T}² ξ_LC mXT mYT` and
+`c₂ = rapidityGapUpperError Q² M_X² t W² M² mT`. -/
+theorem gapSelectedCrossSection_rapidityGap_apply_eq_massBoundedCrossSection_apply (i : Fin d)
+    (K : Ω → DisKinematics (Lorentz.Vector d)) (p : Ω → ι → Lorentz.Vector d) (S : Ω → Finset ι)
+    {mXT mYT mT : ℝ} (hmXT : 0 < mXT) (hmYT : 0 < mYT) (hmT : 0 < mT)
+    (hX : ∀ᵐ ω ∂σ, pX (K ω) = ∑ j ∈ S ω, p ω j)
+    (hY : ∀ᵐ ω ∂σ, (K ω).pPrime = ∑ j ∈ (S ω)ᶜ, p ω j)
+    (hS : ∀ᵐ ω ∂σ, (S ω).Nonempty) (hSc : ∀ᵐ ω ∂σ, (S ω)ᶜ.Nonempty)
+    (hq : ∀ᵐ ω ∂σ, (minkowskiAxis i).plus (K ω).q ≤ 0)
+    (hp : ∀ᵐ ω ∂σ, ∑ j, p ω j = (K ω).p + (K ω).q)
+    (hT : ∀ᵐ ω ∂σ, (minkowskiAxis i).transverseProj ((K ω).p + (K ω).q) = 0)
+    (hplus : ∀ᵐ ω ∂σ, ∀ j, 0 < (minkowskiAxis i).plus (p ω j))
+    (hmXTs : ∀ᵐ ω ∂σ, ∀ j ∈ S ω,
+      mXT ^ 2 ≤ 2 * (minkowskiAxis i).plus (p ω j) * (minkowskiAxis i).minus (p ω j))
+    (hmYTs : ∀ᵐ ω ∂σ, ∀ j ∉ S ω,
+      mYT ^ 2 ≤ 2 * (minkowskiAxis i).plus (p ω j) * (minkowskiAxis i).minus (p ω j))
+    (hmTs : ∀ᵐ ω ∂σ, ∀ j,
+      mT ^ 2 ≤ 2 * (minkowskiAxis i).plus (p ω j) * (minkowskiAxis i).minus (p ω j))
+    (hξ : ∀ᵐ ω ∂σ, xi (minkowskiProduct (d := d)).toBilinForm (K ω) ≠ 0)
+    (hs : MeasurableSet s)
+    (hsD : s ⊆ gapMassDecidedRegion mY
+      (fun ω => Real.log (xiLC (minkowskiAxis i) (K ω))⁻¹ -
+        rapidityGapLowerError
+          (2 * (minkowskiAxis i).plus (K ω).pPrime * (minkowskiAxis i).minus (K ω).pPrime)
+          (xiLC (minkowskiAxis i) (K ω)) mXT mYT)
+      (fun ω => Real.log (xi (minkowskiProduct (d := d)).toBilinForm (K ω))⁻¹ +
+        rapidityGapUpperError ((K ω).Q2 (minkowskiProduct (d := d)).toBilinForm)
+          (MX2 (minkowskiProduct (d := d)).toBilinForm (K ω))
+          (tMom (minkowskiProduct (d := d)).toBilinForm (K ω))
+          ((K ω).W2 (minkowskiProduct (d := d)).toBilinForm)
+          ((minkowskiProduct (d := d)).toBilinForm (K ω).p (K ω).p) mT)
+      MYmax gapMin) :
+    gapSelectedCrossSection σ (fun ω => rapidityGap (p ω) 1 (EuclideanSpace.single i 1)) gapMin s =
+      massBoundedCrossSection σ mY MYmax s := by
+  refine gapSelectedCrossSection_apply_eq_massBoundedCrossSection_apply ?_ ?_ hs hsD
+  · filter_upwards [hX, hY, hS, hSc, hq, hplus, hmXTs, hmYTs] with ω hX hY hS hSc hq hplus hmX hmY
+    -- the particles of `Y` have positive minus momentum, by their transverse-mass bound
+    exact log_inv_xiLC_sub_rapidityGapLowerError_le_rapidityGap i (K ω) (p ω) hX hY hS hSc hq
+      (fun j _ => hplus j) (fun j hj => ((minkowskiAxis i).plus_pos_iff_minus_pos_of_sq_le
+        hmYT.ne' (hmY j hj)).1 (hplus j)) hmXT hmYT hmX hmY
+  · filter_upwards [hS, hp, hT, hplus, hmTs, hξ] with ω hS hp hT hplus hm hξ
+    have : Nonempty ι := ⟨hS.choose⟩
+    exact rapidityGap_le_log_inv_xi_add_rapidityGapUpperError i (K ω) (p ω) hp hT hplus hmT hm hξ
+
+end RapidityGap
 
 /-! ### Gap survival -/
 
