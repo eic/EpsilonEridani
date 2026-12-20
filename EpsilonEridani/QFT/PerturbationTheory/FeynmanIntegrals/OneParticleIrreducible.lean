@@ -5,8 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Graph.Component
-public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Forest
+public import EpsilonEridani.Mathematics.Graph.Bridge
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
 
 /-!
@@ -31,7 +30,7 @@ namespace EpsilonEridani
 
 open Graph Set
 
-variable {α β : Type*} {G H : Graph α β} {e : β}
+variable {α β : Type*} {G H : Graph α β}
 
 /-- A graph is one-particle irreducible if it is connected and has no bridges. A single
 vertex is 1PI, whereas the empty graph is excluded by connectedness. -/
@@ -44,12 +43,12 @@ theorem isOneParticleIrreducible_iff : IsOneParticleIrreducible G ↔
 
 /-- The internal graph of a one-particle-irreducible graph is connected. -/
 theorem IsOneParticleIrreducible.connected (h : IsOneParticleIrreducible G) : G.Connected :=
-  (isOneParticleIrreducible_iff.mp h).1
+  h.1
 
 /-- A one-particle-irreducible graph has no bridges. -/
 theorem IsOneParticleIrreducible.not_isBridge (h : IsOneParticleIrreducible G) (e : β) :
     ¬ G.IsBridge e :=
-  (isOneParticleIrreducible_iff.mp h).2 e
+  h.2 e
 
 /-- The empty graph is excluded from the one-particle-irreducible graphs. -/
 @[simp] theorem not_isOneParticleIrreducible_bot :
@@ -58,19 +57,18 @@ theorem IsOneParticleIrreducible.not_isBridge (h : IsOneParticleIrreducible G) (
 /-- One-particle irreducibility is two-edge-connectedness with at least one actual vertex. -/
 theorem isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two : IsOneParticleIrreducible G ↔
     V(G).Nonempty ∧ G.IsEdgeConnected 2 := by
+  rw [IsOneParticleIrreducible]
   constructor
-  · intro h
-    obtain ⟨hc, hb⟩ := isOneParticleIrreducible_iff.mp h
+  · rintro ⟨hc, hb⟩
     exact ⟨hc.nonempty, (isEdgeConnected_two_iff_connected_and_forall_not_isBridge
       hc.nonempty).mpr ⟨hc, hb⟩⟩
   · rintro ⟨hv, h⟩
-    exact isOneParticleIrreducible_iff.mpr
-      ((isEdgeConnected_two_iff_connected_and_forall_not_isBridge hv).mp h)
+    exact (isEdgeConnected_two_iff_connected_and_forall_not_isBridge hv).mp h
 
 /-- A 1PI graph is connected and remains connected after cutting any individual edge. -/
 theorem isOneParticleIrreducible_iff_connected_deleteEdges : IsOneParticleIrreducible G ↔
     G.Connected ∧ ∀ e, (G.deleteEdges {e}).Connected := by
-  rw [isOneParticleIrreducible_iff]
+  rw [IsOneParticleIrreducible]
   refine and_congr_right fun hc => ⟨fun hb e => ?_, fun h e he => ?_⟩
   · rw [connected_iff_forall_reachable]
     simpa only [vertexSet_deleteEdges, hc.nonempty, true_and,
@@ -80,19 +78,11 @@ theorem isOneParticleIrreducible_iff_connected_deleteEdges : IsOneParticleIrredu
     exact he.not_reachable_deleteEdges hxy ((h e).reachable
       (by simpa using hxy.left_mem) (by simpa using hxy.right_mem))
 
-/-- A bridgeless subgraph is contained in the graph obtained by deleting all ambient bridges. -/
-theorem le_deleteEdges_bridgeSet_of_forall_not_isBridge
-    (hH : ∀ e, ¬ H.IsBridge e) (hle : H ≤ G) : H ≤ G.deleteEdges G.bridgeSet := by
-  refine ⟨by simpa using hle.vertexSet_mono, fun e x y hxy => ?_⟩
-  exact (deleteEdges_isLink ..).mpr ⟨hxy.mono hle, fun he =>
-    hH e ((mem_bridgeSet.mp he).anti_of_mem hle hxy.edge_mem)⟩
-
 /-- Compatible 1PI graphs meeting at a vertex have a 1PI union. -/
 theorem IsOneParticleIrreducible.union (hG : IsOneParticleIrreducible G)
     (hH : IsOneParticleIrreducible H) (h : G.Compatible H)
     (hinter : (V(G) ∩ V(H)).Nonempty) : IsOneParticleIrreducible h.union := by
-  refine isOneParticleIrreducible_iff.mpr
-    ⟨h.connected_union hG.connected hH.connected hinter, fun e he => ?_⟩
+  refine ⟨h.connected_union hG.connected hH.connected hinter, fun e he => ?_⟩
   rcases h.edgeSet_union ▸ he.mem_edgeSet with heG | heH
   · exact hG.not_isBridge e (he.anti_of_mem h.left_le_union heG)
   · exact hH.not_isBridge e (he.anti_of_mem h.right_le_union heH)
@@ -100,7 +90,7 @@ theorem IsOneParticleIrreducible.union (hG : IsOneParticleIrreducible G)
 /-- Every bridge component is one-particle irreducible. -/
 theorem isOneParticleIrreducible_bridgeComponent (C : G.BridgeComponent) :
     IsOneParticleIrreducible C.1 :=
-  isOneParticleIrreducible_iff.mpr ⟨C.property.connected, C.not_isBridge⟩
+  ⟨C.property.connected, C.not_isBridge⟩
 
 /-- Every 1PI subgraph lies in the bridge component of each of its vertices. -/
 theorem IsOneParticleIrreducible.le_bridgeComponentOf (hH : IsOneParticleIrreducible H)
@@ -141,12 +131,6 @@ theorem maximal_isOneParticleIrreducible_iff_isConnectedComponentOf :
     have hCD : C = D := ConnectedComponent.eq_of_mem_of_mem hx
       ((hHK.trans hKD).vertexSet_mono hx)
     exact hKD.trans (le_of_eq (congrArg Subtype.val hCD.symm))
-
-/-- The edge sets of the 1PI blocks partition precisely the non-bridge edges. -/
-theorem mem_edgeSet_sdiff_bridgeSet_iff_existsUnique_bridgeComponent :
-    e ∈ E(G) \ G.bridgeSet ↔ ∃! C : G.BridgeComponent, e ∈ E(C.1) := by
-  simpa only [edgeSet_deleteEdges] using
-    (mem_edgeSet_iff_existsUnique_connectedComponent (G := G.deleteEdges G.bridgeSet) (e := e))
 
 /-- A graph with exactly one vertex, in particular a bare vertex or a bouquet of self-loops,
 is one-particle irreducible. -/
