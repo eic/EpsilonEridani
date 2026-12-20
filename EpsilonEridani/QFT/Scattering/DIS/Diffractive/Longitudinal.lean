@@ -29,10 +29,8 @@ where the upper bound on `F_L^{D(4)}` is `(1 + 4 M² x² / Q²) F₂^{D(4)}` rat
 
 ## Main definitions
 
-* `longitudinalRatioD4 M x Q2 F2 FL h`: the ratio
-  `R^{D(4)} = F_L / ((1 + 4 M² x² / Q²) F₂ - F_L)`, defined only where the denominator is
-  non-zero (`h`), which is `F_L / (F₂ - F_L)` for a massless target
-  (`longitudinalRatioD4_zero_mass`).
+* `longitudinalRatioD4 F2 FL h`: the ratio `R^{D(4)} = F_L / (F₂ - F_L)`, defined only where
+  the denominator is non-zero (`h`).
 * `separationMatrixD4 y`: the matrix of the coefficients of `(F₂^{D(4)}, F_L^{D(4)})` in
   `σ_r^{D(4)}` at two inelasticities `y 0`, `y 1`.
 
@@ -44,11 +42,14 @@ where the upper bound on `F_L^{D(4)}` is `(1 + 4 M² x² / Q²) F₂^{D(4)}` rat
 * `F2D4_nonneg`, `FLD4_mem_Icc`: positivity of the restricted tensor gives `F₂^{D(4)} ≥ 0` and
   `0 ≤ F_L^{D(4)} ≤ (1 + 4 M² x² / Q²) F₂^{D(4)}`; for a massless target
   `0 ≤ F_L^{D(4)} ≤ F₂^{D(4)}` (`FLD4_mem_Icc_F2D4`).
-* `longitudinalRatioD4_FLExact_eq_div`: `R^{D(4)} = σ_L / σ_T`, the ratio of the longitudinal
-  diagonal entry of the helicity matrix to the transverse average `F₁`.
-* `longitudinalRatioD4_nonneg`, `longitudinalRatioD4_F2D4_FLD4_nonneg`: positivity gives
-  `R^{D(4)} ≥ 0`. No upper bound follows: `R^{D(4)}` only fixes the fraction
-  `F_L / ((1 + 4 M² x² / Q²) F₂) = R / (1 + R)` (`FL_mul_one_add_longitudinalRatioD4`).
+* `longitudinalRatioD4_FLExact_eq_div`: for a massless target `R^{D(4)} = σ_L / σ_T`, the ratio
+  of the longitudinal diagonal entry of the helicity matrix to the transverse average `F₁`.
+* `longitudinalRatioD4_nonneg`, `longitudinalRatioD4_F2D4_FLD4_nonneg`: for a massless target
+  positivity gives `R^{D(4)} ≥ 0`. No upper bound follows: `R^{D(4)}` only fixes the fraction
+  `F_L / F₂ = R / (1 + R)` (`FL_mul_one_add_longitudinalRatioD4`).
+* `longitudinalRatioD4_nonneg_or_le_neg_one`, `longitudinalRatioD4_F2D4_FLD4_nonneg_or_le_neg_one`:
+  at any target mass positivity only gives `F_L^{D(4)}, F₂^{D(4)} ≥ 0`, so `R^{D(4)} ≥ 0` or
+  `R^{D(4)} ≤ -1`.
 * `det_separationMatrixD4`: the determinant of the two-inelasticity system is
   `2 (y₀ - y₁)(y₀ + y₁ - y₀ y₁) / (Y₊(y₀) Y₊(y₁))`. It vanishes exactly when `y₀ = y₁` or
   `y₀ + y₁ = y₀ y₁` (`det_separationMatrixD4_ne_zero_iff`), and not for two distinct
@@ -88,55 +89,52 @@ open Tensors.Longitudinal (FLExact FLExact_def structureF2)
 
 /-! ## The ratio `R^{D(4)}` -/
 
-/-- **The longitudinal-to-transverse ratio** `R^{D(4)} = F_L / ((1 + 4 M² x² / Q²) F₂ - F_L)`, at
-target mass `M`, Bjorken variable `x` and virtuality `Q²`, from the values `F₂` of `F₂^{D(4)}`
-and `F_L` of `F_L^{D(4)}`. The denominator is `2 x F₁` when `F_L` is the target-mass-exact
-longitudinal structure function, so the ratio is `σ_L / σ_T`
-(`longitudinalRatioD4_FLExact_eq_div`); for a massless target it is `F_L / (F₂ - F_L)`
-(`longitudinalRatioD4_zero_mass`). It is defined only where the denominator is non-zero,
-which is the hypothesis `h`: at a vanishing denominator, pure longitudinal absorption, the ratio
-diverges. -/
-def longitudinalRatioD4 (M x Q2 F2 FL : ℝ) (_h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) :
-    ℝ :=
-  FL / ((1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL)
+/-- **The longitudinal-to-transverse ratio** `R^{D(4)} = F_L / (F₂ - F_L)`, from the values `F₂`
+of `F₂^{D(4)}` and `F_L` of `F_L^{D(4)}`. It is defined only where the denominator is non-zero,
+which is the hypothesis `h`. For a massless target the denominator is `2 x F₁`, so the ratio is
+`σ_L / σ_T` (`longitudinalRatioD4_FLExact_eq_div`) and diverges at pure longitudinal absorption.
+At target mass `M` the transverse combination is `(1 + 4 M² x² / Q²) F₂ - F_L` instead, so
+`R^{D(4)}` is not `σ_L / σ_T` there. -/
+def longitudinalRatioD4 (F2 FL : ℝ) (_h : F2 - FL ≠ 0) : ℝ :=
+  FL / (F2 - FL)
 
-lemma longitudinalRatioD4_def (M x Q2 F2 FL : ℝ)
-    (h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) :
-    longitudinalRatioD4 M x Q2 F2 FL h = FL / ((1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL) := (rfl)
+lemma longitudinalRatioD4_def (F2 FL : ℝ) (h : F2 - FL ≠ 0) :
+    longitudinalRatioD4 F2 FL h = FL / (F2 - FL) := (rfl)
 
-/-- For a massless target `R^{D(4)} = F_L / (F₂ - F_L)`. -/
-@[simp] lemma longitudinalRatioD4_zero_mass (x Q2 F2 FL : ℝ)
-    (h : (1 + 4 * 0 ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) :
-    longitudinalRatioD4 0 x Q2 F2 FL h = FL / (F2 - FL) := by
-  simp [longitudinalRatioD4_def]
-
-/-- **`R^{D(4)} = σ_L / σ_T`.** For structure functions `F₁`, `F₂`, `F₃` of a helicity matrix `H`
-at `x ≠ 0`, the ratio of `F_L^{exact} = (1 + 4 M² x² / Q²) F₂ - 2 x F₁` is the longitudinal
-diagonal entry `σ_L` of `H` divided by the transverse average `F₁ = (σ₊ + σ₋) / 2`. The
-denominator of the ratio is `2 x F₁`, so the hypothesis `h` is `F₁ ≠ 0`. -/
-theorem longitudinalRatioD4_FLExact_eq_div {H : HelicityMatrix} {M x Q2 F1 F2 F3 : ℝ}
-    (hH : IsHelicityMatrixOf H M x Q2 F1 F2 F3) (hx : x ≠ 0)
-    (h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FLExact M x Q2 F1 F2 ≠ 0) :
-    longitudinalRatioD4 M x Q2 F2 (FLExact M x Q2 F1 F2) h = H.mat idxLong idxLong / F1 := by
-  have hden : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FLExact M x Q2 F1 F2 = 2 * x * F1 := by
+/-- **`R^{D(4)} = σ_L / σ_T` for a massless target.** For structure functions `F₁`, `F₂`, `F₃` of
+a helicity matrix `H` at target mass zero and `x ≠ 0`, the ratio of
+`F_L^{exact} = F₂ - 2 x F₁` is the longitudinal diagonal entry `σ_L` of `H` divided by the
+transverse average `F₁ = (σ₊ + σ₋) / 2`. The denominator of the ratio is `2 x F₁`, so the
+hypothesis `h` is `F₁ ≠ 0`. -/
+theorem longitudinalRatioD4_FLExact_eq_div {H : HelicityMatrix} {x Q2 F1 F2 F3 : ℝ}
+    (hH : IsHelicityMatrixOf H 0 x Q2 F1 F2 F3) (hx : x ≠ 0)
+    (h : F2 - FLExact 0 x Q2 F1 F2 ≠ 0) :
+    longitudinalRatioD4 F2 (FLExact 0 x Q2 F1 F2) h = H.mat idxLong idxLong / F1 := by
+  have hden : F2 - FLExact 0 x Q2 F1 F2 = 2 * x * F1 := by
     rw [FLExact_def]
     ring
   rw [longitudinalRatioD4_def, hden, ← hH.long, mul_div_mul_left _ _ (mul_ne_zero two_ne_zero hx)]
 
-/-- **`R^{D(4)} ≥ 0`** whenever `0 ≤ F_L ≤ (1 + 4 M² x² / Q²) F₂`, the bounds of
-`FLD4_mem_Icc`. -/
-theorem longitudinalRatioD4_nonneg {M x Q2 F2 FL : ℝ}
-    (h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) (h0 : 0 ≤ FL)
-    (h1 : FL ≤ (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2) : 0 ≤ longitudinalRatioD4 M x Q2 F2 FL h := by
+/-- **`R^{D(4)} ≥ 0`** whenever `0 ≤ F_L ≤ F₂`, the bounds of `FLD4_mem_Icc_F2D4`. -/
+theorem longitudinalRatioD4_nonneg {F2 FL : ℝ} (h : F2 - FL ≠ 0) (h0 : 0 ≤ FL) (h1 : FL ≤ F2) :
+    0 ≤ longitudinalRatioD4 F2 FL h := by
   rw [longitudinalRatioD4_def]
   exact div_nonneg h0 (sub_nonneg.2 h1)
 
-/-- **`F_L` from `R^{D(4)}` and `F₂`.** `F_L (1 + R) = R (1 + 4 M² x² / Q²) F₂`: the ratio fixes
-the fraction `F_L / ((1 + 4 M² x² / Q²) F₂) = R / (1 + R)`. -/
-theorem FL_mul_one_add_longitudinalRatioD4 {M x Q2 F2 FL : ℝ}
-    (h : (1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2 - FL ≠ 0) :
-    FL * (1 + longitudinalRatioD4 M x Q2 F2 FL h) =
-      longitudinalRatioD4 M x Q2 F2 FL h * ((1 + 4 * M ^ 2 * x ^ 2 / Q2) * F2) := by
+/-- **`R^{D(4)} ∉ (-1, 0)`** whenever `F_L ≥ 0` and `F₂ ≥ 0`, the bounds of `FLD4_mem_Icc` and
+`F2D4_nonneg` at any target mass: the ratio is non-negative if `F_L < F₂` and at most `-1` if
+`F_L > F₂`. -/
+theorem longitudinalRatioD4_nonneg_or_le_neg_one {F2 FL : ℝ} (h : F2 - FL ≠ 0) (h0 : 0 ≤ FL)
+    (h2 : 0 ≤ F2) : 0 ≤ longitudinalRatioD4 F2 FL h ∨ longitudinalRatioD4 F2 FL h ≤ -1 := by
+  rw [longitudinalRatioD4_def]
+  rcases h.lt_or_gt with hlt | hgt
+  · exact Or.inr ((div_le_iff_of_neg hlt).2 (by linarith))
+  · exact Or.inl (div_nonneg h0 hgt.le)
+
+/-- **`F_L` from `R^{D(4)}` and `F₂`.** `F_L (1 + R) = R F₂`: the ratio fixes the fraction
+`F_L / F₂ = R / (1 + R)`. -/
+theorem FL_mul_one_add_longitudinalRatioD4 {F2 FL : ℝ} (h : F2 - FL ≠ 0) :
+    FL * (1 + longitudinalRatioD4 F2 FL h) = longitudinalRatioD4 F2 FL h * F2 := by
   rw [longitudinalRatioD4_def]
   field_simp
   ring
@@ -218,19 +216,33 @@ theorem FLD4_mem_Icc_F2D4 (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
     FLD4 g K w mY MYmax ∈ Icc 0 (F2D4 g K e w mY MYmax) := by
   simpa using FLD4_mem_Icc hW hpos hSymm hQ2 hx (M := 0) (by rw [hM]; ring) hS hqe hTe he
 
-/-- **`R^{D(4)} ≥ 0` for the diffractive structure functions.** In the physical region,
-positivity of the restricted tensor makes the ratio of `F_L^{D(4)}` and `F₂^{D(4)}`
-non-negative (`FLD4_mem_Icc`) wherever it is defined (`hden`). -/
+/-- **`R^{D(4)} ≥ 0` for the diffractive structure functions of a massless target.** In the
+physical region, positivity of the restricted tensor makes the ratio of `F_L^{D(4)}` and
+`F₂^{D(4)}` non-negative (`FLD4_mem_Icc_F2D4`) wherever it is defined (`hden`). -/
 theorem longitudinalRatioD4_F2D4_FLD4_nonneg (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
+    (hpos : ∀ v, 0 ≤ hadronicTensorD4 w mY MYmax v v) (hSymm : g.IsSymm) (hQ2 : 0 < K.Q2 g)
+    (hx : 0 < K.xBj g) (hM : g K.p K.p = 0) (hS : SpectatorAssumptions g K)
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0)
+    (hden : F2D4 g K e w mY MYmax - FLD4 g K w mY MYmax ≠ 0) :
+    0 ≤ longitudinalRatioD4 (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) hden :=
+  have h := FLD4_mem_Icc_F2D4 hW hpos hSymm hQ2 hx hM hS hqe hTe he
+  longitudinalRatioD4_nonneg hden h.1 h.2
+
+/-- **`R^{D(4)} ∉ (-1, 0)` for the diffractive structure functions at any target mass.** In the
+physical region, positivity of the restricted tensor makes `F_L^{D(4)}` and `F₂^{D(4)}`
+non-negative (`FLD4_mem_Icc`, `F2D4_nonneg`), so their ratio, wherever it is defined (`hden`),
+is either non-negative or at most `-1`. -/
+theorem longitudinalRatioD4_F2D4_FLD4_nonneg_or_le_neg_one
+    (hW : Assumptions g K (hadronicTensorD4 w mY MYmax))
     (hpos : ∀ v, 0 ≤ hadronicTensorD4 w mY MYmax v v) (hSymm : g.IsSymm) (hQ2 : 0 < K.Q2 g)
     (hx : 0 < K.xBj g) (hM : g K.p K.p = M ^ 2) (hS : SpectatorAssumptions g K)
     (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (he : e ≠ 0)
-    (hden : (1 + 4 * M ^ 2 * K.xBj g ^ 2 / K.Q2 g) * F2D4 g K e w mY MYmax -
-      FLD4 g K w mY MYmax ≠ 0) :
-    0 ≤ longitudinalRatioD4 M (K.xBj g) (K.Q2 g) (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax)
-      hden :=
-  have h := FLD4_mem_Icc hW hpos hSymm hQ2 hx hM hS hqe hTe he
-  longitudinalRatioD4_nonneg hden h.1 h.2
+    (hden : F2D4 g K e w mY MYmax - FLD4 g K w mY MYmax ≠ 0) :
+    0 ≤ longitudinalRatioD4 (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) hden ∨
+      longitudinalRatioD4 (F2D4 g K e w mY MYmax) (FLD4 g K w mY MYmax) hden ≤ -1 :=
+  longitudinalRatioD4_nonneg_or_le_neg_one hden
+    (FLD4_mem_Icc hW hpos hSymm hQ2 hx hM hS hqe hTe he).1
+    (F2D4_nonneg hW hpos hSymm hQ2 hx hM hS hqe hTe he)
 
 end Positivity
 
