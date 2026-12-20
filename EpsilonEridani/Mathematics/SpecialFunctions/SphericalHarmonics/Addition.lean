@@ -55,7 +55,7 @@ private theorem exists_legendre_eval_inner_eq_mul_kernel (l : ℕ) :
     (ContinuousMap.toLp_injective μ.toSphere) hqLp
   have hrep := integral_sphericalHarmonicKernel_mul_of_mem
     (toLp_sphereEval_mem_sphericalHarmonicSubmodule (μ := μ) hp) y
-  have hpair := prod_mul_integral_sphereEval_mul_eq_fischerRe μ hp hq
+  have hpair := prod_mul_integral_sphereEval_mul_eq_mul_fischerRe μ hp hq
   have hfish := fischerRe_zonalHarmonic hq x.val
   have hval : sphereEval p y = (legendre l).eval
       ⟪(x : EuclideanSpace ℝ (Fin 3)), (y : EuclideanSpace ℝ (Fin 3))⟫_ℝ := by
@@ -75,7 +75,7 @@ private theorem exists_legendre_eval_inner_eq_mul_kernel (l : ℕ) :
 /-- **Spherical harmonic addition theorem, kernel form.** The Legendre polynomial of the
 inner product of two unit directions equals the degree-`l` reproducing kernel times the
 surface measure of the sphere divided by `2l+1`. -/
-theorem legendre_eval_inner_eq_sphericalHarmonicKernel (l : ℕ) (x y : 𝕊) :
+theorem legendre_eval_inner_eq_sphereMeasure_div_mul_sphericalHarmonicKernel (l : ℕ) (x y : 𝕊) :
     (legendre l).eval ⟪(x : EuclideanSpace ℝ (Fin 3)), (y : EuclideanSpace ℝ (Fin 3))⟫_ℝ =
       (μ.toSphere.real Set.univ / (2 * l + 1)) * sphericalHarmonicKernel μ l x y := by
   obtain ⟨c, hc⟩ := exists_legendre_eval_inner_eq_mul_kernel μ l
@@ -94,10 +94,11 @@ theorem legendre_eval_inner_eq_sphericalHarmonicKernel (l : ℕ) (x y : 𝕊) :
 /-- **Spherical harmonic addition theorem.** For any two unit directions, the Legendre
 polynomial of their inner product is the sum of products of the degree-`l` orthonormal
 spherical harmonics, multiplied by the area of the sphere divided by `2l+1`. -/
-theorem legendre_eval_inner_eq_sum_sphericalHarmonic_mul (l : ℕ) (x y : 𝕊) :
+theorem legendre_eval_inner_eq_sphereMeasure_div_mul_sum_sphericalHarmonic_mul (l : ℕ) (x y : 𝕊) :
     (legendre l).eval ⟪(x : EuclideanSpace ℝ (Fin 3)), (y : EuclideanSpace ℝ (Fin 3))⟫_ℝ =
       (μ.toSphere.real Set.univ / (2 * l + 1)) * ∑ m : Fin (2 * l + 1),
         sphericalHarmonic μ ⟨l, m⟩ x * sphericalHarmonic μ ⟨l, m⟩ y := by
-  rw [legendre_eval_inner_eq_sphericalHarmonicKernel μ l x y, sphericalHarmonicKernel_apply]
+  rw [legendre_eval_inner_eq_sphereMeasure_div_mul_sphericalHarmonicKernel μ l x y,
+    sphericalHarmonicKernel_apply]
 
 end EpsilonEridani

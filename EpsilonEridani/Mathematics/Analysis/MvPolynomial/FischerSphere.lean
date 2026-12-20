@@ -30,7 +30,7 @@ variable {σ : Type*} [Fintype σ]
 
 /-- Iterating the Laplacian on a product of two harmonic homogeneous polynomials of degree `l`
 gives a constant whose value is `2^l l!` times their Fischer pairing. -/
-theorem constantCoeff_laplacian_pow_mul_eq_fischerRe {l : ℕ} {p q : MvPolynomial σ ℝ}
+theorem constantCoeff_laplacian_pow_mul_eq_mul_fischerRe {l : ℕ} {p q : MvPolynomial σ ℝ}
     (hp : p ∈ harmonicSubmodule σ ℝ l) (hq : q ∈ harmonicSubmodule σ ℝ l) :
     constantCoeff ((laplacian ^ l) (p * q)) = 2 ^ l * l.factorial * fischerRe p q := by
   rw [mem_harmonicSubmodule_iff] at hp hq
@@ -53,15 +53,14 @@ theorem constantCoeff_laplacian_pow_mul_eq_fischerRe {l : ℕ} {p q : MvPolynomi
         _ = _ := by
           rw [hp.sum_X_mul_pderiv, ← Nat.cast_smul_eq_nsmul ℝ, map_smul]
           simp
-    rw [pow_succ, mul_apply_eq_comp, laplacian_mul, hpΔ, hqΔ, zero_mul, mul_zero, zero_add,
-      add_zero, two_mul, map_add, map_add, map_sum, map_sum]
-    simp_rw [hderiv, ← mul_sum, heuler, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
+    rw [pow_succ, mul_apply_eq_comp, laplacian_mul]
+    simp [hpΔ, hqΔ, two_mul, hderiv, ← mul_sum, heuler, Nat.factorial_succ]
     ring
 
 /-- For harmonic homogeneous polynomials of degree `l`, their spherical inner product is
 proportional to their Fischer pairing. The multiplier includes the total surface measure of the
 unit sphere, allowing arbitrary normalization of the ambient Haar measure. -/
-theorem prod_mul_integral_sphereEval_mul_eq_fischerRe
+theorem prod_mul_integral_sphereEval_mul_eq_mul_fischerRe
     (μ : Measure (EuclideanSpace ℝ σ)) [μ.IsAddHaarMeasure] {l : ℕ}
     {p q : MvPolynomial σ ℝ} (hp : p ∈ harmonicSubmodule σ ℝ l)
     (hq : q ∈ harmonicSubmodule σ ℝ l) :
@@ -71,7 +70,7 @@ theorem prod_mul_integral_sphereEval_mul_eq_fischerRe
   have hpq := (mem_harmonicSubmodule_iff.mp hp).1.mul (mem_harmonicSubmodule_iff.mp hq).1
   have hdeg : (p * q).IsHomogeneous (2 * l) := by simpa only [two_mul] using hpq
   have h := hdeg.prod_mul_integral_sphereEval μ
-  simpa only [map_mul, mul_apply, constantCoeff_laplacian_pow_mul_eq_fischerRe hp hq]
+  simpa only [map_mul, mul_apply, constantCoeff_laplacian_pow_mul_eq_mul_fischerRe hp hq]
     using h
 
 end EpsilonEridani
