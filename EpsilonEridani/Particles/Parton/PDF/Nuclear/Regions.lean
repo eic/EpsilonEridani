@@ -13,8 +13,9 @@ public import EpsilonEridani.Particles.Parton.PDF.Nuclear.ValenceCrossing
 The words *shadowing*, *antishadowing*, *EMC effect* and *Fermi motion* name regions of
 momentum fraction in which a nuclear modification ratio `R_i^A(x, Q²) = f_i^A / f_i^N`
 (`NuclearPdf.modificationRatio`) departs from one in a stated direction. This file defines each
-as a property of the ratio on an interval whose endpoints are arguments, and nothing else: no
-definition mentions multiple scattering, binding, correlated pairs or a medium-modified nucleon.
+as a property of a function `R : ℝ → ℝ` on an interval whose endpoints are arguments, to be
+applied to the ratio `fun x => f.modificationRatio fN i x Q2`, and nothing else: no definition
+mentions multiple scattering, binding, correlated pairs or a medium-modified nucleon.
 An explanation of a region is a separate theorem whose conclusion is one of these predicates.
 
 * `NuclearPdf.Shadowing`: `R < 1` on `(0, x₁)`.
@@ -86,6 +87,9 @@ gives no conclusion for the gluon alone.
 * D. F. Geesaman, K. Saito and A. W. Thomas, *The nuclear EMC effect*, Ann. Rev. Nucl. Part. Sci.
   **45** (1995) 337.
 * M. Arneodo, *Nuclear effects in structure functions*, Phys. Rept. **240** (1994) 301.
+* S. J. Brodsky and H. J. Lu, *Shadowing and antishadowing of nuclear structure functions*,
+  Phys. Rev. Lett. **64** (1990) 1342, for the sum-rule argument that shadowing forces
+  antishadowing.
 * L. Frankfurt, V. Guzey and M. Strikman, *Leading twist nuclear shadowing phenomena in hard
   processes with nuclei*, Phys. Rept. **512** (2012) 255, §2, for the sum-rule bookkeeping.
 -/
@@ -108,74 +112,71 @@ variable {Flavor : Type} {nuc : Nucleus}
 
 section Regions
 
-variable (f : NuclearPdf nuc Flavor) (fN : Pdf Flavor) (i : Flavor) (Q2 : ℝ)
+variable (R : ℝ → ℝ)
 
-/-- *Shadowing* on `(0, x₁)`: the modification ratio of flavour `i` against the reference `fN` lies
-below one at every momentum fraction `0 < x < x₁`. -/
+/-- *Shadowing* on `(0, x₁)`: the ratio `R`, typically a modification ratio
+`fun x => f.modificationRatio fN i x Q2`, lies below one at every momentum fraction `0 < x < x₁`. -/
 def Shadowing (x₁ : ℝ) : Prop :=
-  ∀ x ∈ Ioo 0 x₁, f.modificationRatio fN i x Q2 < 1
+  ∀ x ∈ Ioo 0 x₁, R x < 1
 
-/-- *Antishadowing* on `(x₁, x₂)`: the modification ratio of flavour `i` against the reference `fN`
-exceeds one at every momentum fraction `x₁ < x < x₂`. -/
+/-- *Antishadowing* on `(x₁, x₂)`: the ratio `R` exceeds one at every momentum fraction
+`x₁ < x < x₂`. -/
 def Antishadowing (x₁ x₂ : ℝ) : Prop :=
-  ∀ x ∈ Ioo x₁ x₂, 1 < f.modificationRatio fN i x Q2
+  ∀ x ∈ Ioo x₁ x₂, 1 < R x
 
-/-- The *EMC depletion* on `(x₃, x₄)`: the modification ratio of flavour `i` against the reference
-`fN` lies below one at every momentum fraction `x₃ < x < x₄`, an interval ending below the
-free-nucleon limit, `x₄ < 1`. -/
+/-- The *EMC depletion* on `(x₃, x₄)`: the ratio `R` lies below one at every momentum fraction
+`x₃ < x < x₄`, an interval ending below the free-nucleon limit, `x₄ < 1`. -/
 def EMCDepletion (x₃ x₄ : ℝ) : Prop :=
-  x₄ < 1 ∧ ∀ x ∈ Ioo x₃ x₄, f.modificationRatio fN i x Q2 < 1
+  x₄ < 1 ∧ ∀ x ∈ Ioo x₃ x₄, R x < 1
 
-/-- The *Fermi rise* above `x₄ < 1`: the modification ratio of flavour `i` against the reference
-`fN` exceeds one at every momentum fraction `x₄ < x < 1` and tends to `+∞` as `x → 1⁻`. -/
+/-- The *Fermi rise* above `x₄ < 1`: the ratio `R` exceeds one at every momentum fraction
+`x₄ < x < 1` and tends to `+∞` as `x → 1⁻`. -/
 def FermiRise (x₄ : ℝ) : Prop :=
-  x₄ < 1 ∧ (∀ x ∈ Ioo x₄ 1, 1 < f.modificationRatio fN i x Q2) ∧
-    Tendsto (fun x => f.modificationRatio fN i x Q2) (𝓝[<] 1) atTop
+  x₄ < 1 ∧ (∀ x ∈ Ioo x₄ 1, 1 < R x) ∧ Tendsto R (𝓝[<] 1) atTop
 
-lemma shadowing_iff (x₁ : ℝ) :
-    f.Shadowing fN i Q2 x₁ ↔ ∀ x ∈ Ioo 0 x₁, f.modificationRatio fN i x Q2 < 1 :=
+@[simp]
+lemma shadowing_iff (x₁ : ℝ) : Shadowing R x₁ ↔ ∀ x ∈ Ioo 0 x₁, R x < 1 :=
   Iff.rfl
 
-lemma antishadowing_iff (x₁ x₂ : ℝ) :
-    f.Antishadowing fN i Q2 x₁ x₂ ↔ ∀ x ∈ Ioo x₁ x₂, 1 < f.modificationRatio fN i x Q2 :=
+@[simp]
+lemma antishadowing_iff (x₁ x₂ : ℝ) : Antishadowing R x₁ x₂ ↔ ∀ x ∈ Ioo x₁ x₂, 1 < R x :=
   Iff.rfl
 
+@[simp]
 lemma emcDepletion_iff (x₃ x₄ : ℝ) :
-    f.EMCDepletion fN i Q2 x₃ x₄ ↔
-      x₄ < 1 ∧ ∀ x ∈ Ioo x₃ x₄, f.modificationRatio fN i x Q2 < 1 :=
+    EMCDepletion R x₃ x₄ ↔ x₄ < 1 ∧ ∀ x ∈ Ioo x₃ x₄, R x < 1 :=
   Iff.rfl
 
+@[simp]
 lemma fermiRise_iff (x₄ : ℝ) :
-    f.FermiRise fN i Q2 x₄ ↔
-      x₄ < 1 ∧ (∀ x ∈ Ioo x₄ 1, 1 < f.modificationRatio fN i x Q2) ∧
-        Tendsto (fun x => f.modificationRatio fN i x Q2) (𝓝[<] 1) atTop :=
+    FermiRise R x₄ ↔ x₄ < 1 ∧ (∀ x ∈ Ioo x₄ 1, 1 < R x) ∧ Tendsto R (𝓝[<] 1) atTop :=
   Iff.rfl
 
-variable {f fN i Q2}
+variable {R}
 
 /-- Shadowing on an interval holds on every shorter one. -/
-theorem Shadowing.mono {x₁ x₁' : ℝ} (h : f.Shadowing fN i Q2 x₁) (hx : x₁' ≤ x₁) :
-    f.Shadowing fN i Q2 x₁' :=
+theorem Shadowing.mono {x₁ x₁' : ℝ} (h : Shadowing R x₁) (hx : x₁' ≤ x₁) :
+    Shadowing R x₁' :=
   fun x hx' => h x (Ioo_subset_Ioo_right hx hx')
 
 /-- Antishadowing on an interval holds on every subinterval. -/
-theorem Antishadowing.mono {x₁ x₂ x₁' x₂' : ℝ} (h : f.Antishadowing fN i Q2 x₁ x₂)
-    (h₁ : x₁ ≤ x₁') (h₂ : x₂' ≤ x₂) : f.Antishadowing fN i Q2 x₁' x₂' :=
+theorem Antishadowing.mono {x₁ x₂ x₁' x₂' : ℝ} (h : Antishadowing R x₁ x₂)
+    (h₁ : x₁ ≤ x₁') (h₂ : x₂' ≤ x₂) : Antishadowing R x₁' x₂' :=
   fun x hx => h x (Ioo_subset_Ioo h₁ h₂ hx)
 
 /-- An EMC depletion on an interval holds on every subinterval. -/
-theorem EMCDepletion.mono {x₃ x₄ x₃' x₄' : ℝ} (h : f.EMCDepletion fN i Q2 x₃ x₄)
-    (h₃ : x₃ ≤ x₃') (h₄ : x₄' ≤ x₄) : f.EMCDepletion fN i Q2 x₃' x₄' :=
+theorem EMCDepletion.mono {x₃ x₄ x₃' x₄' : ℝ} (h : EMCDepletion R x₃ x₄)
+    (h₃ : x₃ ≤ x₃') (h₄ : x₄' ≤ x₄) : EMCDepletion R x₃' x₄' :=
   ⟨h₄.trans_lt h.1, fun x hx => h.2 x (Ioo_subset_Ioo h₃ h₄ hx)⟩
 
 /-- A Fermi rise above `x₄` is a Fermi rise above every larger `x₄' < 1`. -/
-theorem FermiRise.mono {x₄ x₄' : ℝ} (h : f.FermiRise fN i Q2 x₄) (hx : x₄ ≤ x₄')
-    (hx' : x₄' < 1) : f.FermiRise fN i Q2 x₄' :=
+theorem FermiRise.mono {x₄ x₄' : ℝ} (h : FermiRise R x₄) (hx : x₄ ≤ x₄')
+    (hx' : x₄' < 1) : FermiRise R x₄' :=
   ⟨hx', fun x hx'' => h.2.1 x (Ioo_subset_Ioo_left hx hx''), h.2.2⟩
 
 /-- A shadowing interval ends at or before a non-empty antishadowing interval in `x ≥ 0` begins. -/
-theorem Shadowing.le_of_antishadowing {x₁ x₂ x₃ : ℝ} (hs : f.Shadowing fN i Q2 x₁)
-    (ha : f.Antishadowing fN i Q2 x₂ x₃) (h₂ : 0 ≤ x₂) (h₂₃ : x₂ < x₃) : x₁ ≤ x₂ := by
+theorem Shadowing.le_of_antishadowing {x₁ x₂ x₃ : ℝ} (hs : Shadowing R x₁)
+    (ha : Antishadowing R x₂ x₃) (h₂ : 0 ≤ x₂) (h₂₃ : x₂ < x₃) : x₁ ≤ x₂ := by
   by_contra! h
   obtain ⟨x, hx₂, hx⟩ := exists_between (lt_min h h₂₃)
   exact (hs x ⟨h₂.trans_lt hx₂, hx.trans_le (min_le_left _ _)⟩).not_gt
@@ -183,21 +184,21 @@ theorem Shadowing.le_of_antishadowing {x₁ x₂ x₃ : ℝ} (hs : f.Shadowing f
 
 /-- An antishadowing interval and an EMC depletion interval do not overlap. -/
 theorem Antishadowing.disjoint_of_emcDepletion {x₁ x₂ x₃ x₄ : ℝ}
-    (ha : f.Antishadowing fN i Q2 x₁ x₂) (he : f.EMCDepletion fN i Q2 x₃ x₄) :
+    (ha : Antishadowing R x₁ x₂) (he : EMCDepletion R x₃ x₄) :
     Disjoint (Ioo x₁ x₂) (Ioo x₃ x₄) :=
   disjoint_left.2 fun x hx hx' => (ha x hx).not_gt (he.2 x hx')
 
 /-- A non-empty EMC depletion interval ends at or before the Fermi rise begins. -/
-theorem EMCDepletion.le_of_fermiRise {x₃ x₄ x₄' : ℝ} (he : f.EMCDepletion fN i Q2 x₃ x₄)
-    (hF : f.FermiRise fN i Q2 x₄') (h₃₄ : x₃ < x₄) : x₄ ≤ x₄' := by
+theorem EMCDepletion.le_of_fermiRise {x₃ x₄ x₄' : ℝ} (he : EMCDepletion R x₃ x₄)
+    (hF : FermiRise R x₄') (h₃₄ : x₃ < x₄) : x₄ ≤ x₄' := by
   by_contra! h
   obtain ⟨x, hx₃, hx⟩ := exists_between (max_lt h₃₄ h)
   exact (he.2 x ⟨(le_max_left _ _).trans_lt hx₃, hx⟩).not_gt
     (hF.2.1 x ⟨(le_max_right _ _).trans_lt hx₃, hx.trans he.1⟩)
 
 /-- A non-empty shadowing interval ends at or before the Fermi rise begins. -/
-theorem Shadowing.le_of_fermiRise {x₁ x₄ : ℝ} (hs : f.Shadowing fN i Q2 x₁)
-    (hF : f.FermiRise fN i Q2 x₄) (h₁ : 0 < x₁) : x₁ ≤ x₄ := by
+theorem Shadowing.le_of_fermiRise {x₁ x₄ : ℝ} (hs : Shadowing R x₁)
+    (hF : FermiRise R x₄) (h₁ : 0 < x₁) : x₁ ≤ x₄ := by
   by_contra! h
   obtain ⟨x, hx₄, hx⟩ := exists_between (max_lt (lt_min h₁ zero_lt_one) (lt_min h hF.1))
   exact (hs x ⟨(le_max_left _ _).trans_lt hx₄, hx.trans_le (min_le_left _ _)⟩).not_gt
@@ -209,8 +210,8 @@ theorem Shadowing.le_of_fermiRise {x₁ x₄ : ℝ} (hs : f.Shadowing fN i Q2 x�
 `(1/2) / (1 - x)` shows all four regions with `x₁ = x₄ = 1/2`, an EMC depletion on `(3/10, 1/2)`
 and antishadowing on `(1/2, 7/10)`, in the reverse order. -/
 theorem Shadowing.ordered_of_antishadowing_emcDepletion_fermiRise {x₁ x₂ x₃ x₄ : ℝ}
-    (hs : f.Shadowing fN i Q2 x₁) (ha : f.Antishadowing fN i Q2 x₁ x₂)
-    (he : f.EMCDepletion fN i Q2 x₃ x₄) (hF : f.FermiRise fN i Q2 x₄) (h₁ : 0 < x₁)
+    (hs : Shadowing R x₁) (ha : Antishadowing R x₁ x₂)
+    (he : EMCDepletion R x₃ x₄) (hF : FermiRise R x₄) (h₁ : 0 < x₁)
     (h₁₂ : x₁ < x₂) (h₃₄ : x₃ < x₄) (h₁₄ : x₁ ≠ x₄) :
     0 < x₁ ∧ x₁ ≤ x₂ ∧ x₂ ≤ x₃ ∧ x₃ ≤ x₄ ∧ x₄ < 1 := by
   refine ⟨h₁, h₁₂.le, ?_, h₃₄.le, hF.1⟩
@@ -240,7 +241,7 @@ ratio `R_{q_v}^A` shows shadowing on `(0, x₁)` with `x₁ ≤ 1`, where the re
 does not vanish almost everywhere, and lies below one on `(x₂, 1)`, then `R_{q_v}^A` exceeds one
 on a subset of `(x₁, x₂)` of positive measure. -/
 theorem measure_one_lt_modificationRatio_Ioo_pos {x₁ x₂ : ℝ} (hx₁ : x₁ ≤ 1)
-    (hshadow : f.valencePdf.Shadowing fN i Q2 x₁)
+    (hshadow : Shadowing (fun x => f.valencePdf.modificationRatio fN i x Q2) x₁)
     (hlarge : ∀ x ∈ Ioo x₂ 1, f.valencePdf.modificationRatio fN i x Q2 < 1)
     (hne : ¬∀ᵐ x ∂volume.restrict (Ioo (0 : ℝ) x₁), fN i x Q2 = 0) :
     0 < (volume.restrict (Ioo x₁ x₂)) {x | 1 < f.valencePdf.modificationRatio fN i x Q2} := by
@@ -265,7 +266,7 @@ valence ratio `R_{q_v}^A` shows shadowing on `(0, x₁)` with `x₁ ≤ 1`, wher
 density does not vanish almost everywhere, then `R_{q_v}^A` exceeds one on a subset of `(x₁, 1)`
 of positive measure. -/
 theorem measure_one_lt_modificationRatio_Ioo_one_pos {x₁ : ℝ} (hx₁ : x₁ ≤ 1)
-    (hshadow : f.valencePdf.Shadowing fN i Q2 x₁)
+    (hshadow : Shadowing (fun x => f.valencePdf.modificationRatio fN i x Q2) x₁)
     (hne : ¬∀ᵐ x ∂volume.restrict (Ioo (0 : ℝ) x₁), fN i x Q2 = 0) :
     0 < (volume.restrict (Ioo x₁ 1)) {x | 1 < f.valencePdf.modificationRatio fN i x Q2} :=
   measure_one_lt_modificationRatio_Ioo_pos hf hN hNi hsupp hN0 hc hx₁ hshadow
@@ -316,8 +317,10 @@ shadowing on `(0, 1/10)`, antishadowing on `(1/10, 3/10)`, an EMC depletion on `
 a Fermi rise above `7/10`. -/
 theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (Flavor : Type) :
     ∃ (f : NuclearPdf nuc Flavor) (fN : Pdf Flavor), ∀ i Q2,
-      f.Shadowing fN i Q2 (1 / 10) ∧ f.Antishadowing fN i Q2 (1 / 10) (3 / 10) ∧
-        f.EMCDepletion fN i Q2 (3 / 10) (7 / 10) ∧ f.FermiRise fN i Q2 (7 / 10) := by
+      Shadowing (f.modificationRatio fN i · Q2) (1 / 10) ∧
+        Antishadowing (f.modificationRatio fN i · Q2) (1 / 10) (3 / 10) ∧
+        EMCDepletion (f.modificationRatio fN i · Q2) (3 / 10) (7 / 10) ∧
+        FermiRise (f.modificationRatio fN i · Q2) (7 / 10) := by
   refine ⟨regionPdf nuc, regionReference, fun i Q2 => ⟨fun x hx => ?_, fun x hx => ?_,
     ⟨by norm_num, fun x hx => ?_⟩, by norm_num, fun x hx => ?_, ?_⟩⟩
   · rw [modificationRatio_regionPdf_lt_one_iff ⟨hx.1, by linarith [hx.2]⟩]
@@ -345,7 +348,7 @@ theorem exists_shadowing_antishadowing_emcDepletion_fermiRise (nuc : Nucleus) (F
         exact sub_pos.2 hx
     refine (tendsto_atTop_add_const_left _ 1
       (hcubic.pos_mul_atTop (by norm_num [regionCubic]) hinv)).congr' ?_
-    filter_upwards [Ioo_mem_nhdsLT (show (0 : ℝ) < 1 by norm_num)] with x hx
+    filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with x hx
     rw [modificationRatio_regionPdf hx, div_eq_mul_inv]
 
 end NuclearPdf
