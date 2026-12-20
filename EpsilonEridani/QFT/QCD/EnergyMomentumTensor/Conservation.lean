@@ -35,9 +35,9 @@ variable {n m ι : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m
 
 /-- The canonical Noether energy-momentum tensor of QCD is conserved on the Dirac and Yang–Mills
 equations. At the point of differentiation, the covariant derivatives obey the differentiated
-Dirac equation, the Ricci identity and the Bianchi identity. The first-order equations hold on
-a neighbourhood of the point, and the Belinfante superpotential is twice continuously
-differentiable there.
+Dirac equation, the Ricci identity and the Bianchi identity. The first-order equations and
+curvature identities hold on a neighbourhood of the point, and the Belinfante superpotential is
+twice continuously differentiable there.
 
 The quark covariant derivative uses the same connection as the canonical tensor, and the
 curvature is built from its ordinary derivatives and adjoint action. Conservation follows from
@@ -63,8 +63,8 @@ theorem tensorDivergence_tensorPartialDeriv_canonical_eq_zero
     (hdF : ∀ y ∈ s, ∀ ρ a κ μ,
       HasLineDerivAt ℝ (fun z => F z a κ μ) (dF y ρ a κ μ) y (Pi.single ρ 1))
     (hω : ∀ y ∈ s, ∀ ρ, (ω y ρ)ᵀ = -ω y ρ)
-    (hbracket : ∀ y ν ρ, ω y ν *ᵥ A y ρ = -(ω y ρ *ᵥ A y ν))
-    (hcurv : ∀ y, F y = gluonCurvature (A y) (dA y) (ω y))
+    (hbracket : ∀ y ∈ s, ∀ ν ρ, ω y ν *ᵥ A y ρ = -(ω y ρ *ᵥ A y ν))
+    (hcurv : ∀ y ∈ s, F y = gluonCurvature (A y) (dA y) (ω y))
     (hDF : ∀ y ∈ s, ∀ ρ, DF y ρ = dF y ρ + gaugeRotate (ω y ρ) (F y))
     (hdirac : ∀ y ∈ s, diracOpApply g γ (quarkCovariantDeriv T (ψ y) (dψ y) (A y)) = M *ᵥ ψ y)
     (hYM : ∀ y ∈ s, ∀ a, tensorDivergence g (fun ρ => DF y ρ a) =
@@ -87,9 +87,9 @@ theorem tensorDivergence_tensorPartialDeriv_canonical_eq_zero
   let B ν y := belinfanteSuperpotential β γ (ψ y) (F y) (A y) ν
   let C ρ : Matrix m m ℂ := ∑ a, (A x ρ a : ℂ) • T a
   have hx : x ∈ s := mem_of_mem_nhds hs
-  have hF (y : n → ℝ) (a : ι) : (F y a)ᵀ = -F y a := by
-    rw [hcurv y]
-    exact transpose_gluonCurvature (A y) (dA y) (ω y) (hbracket y) a
+  have hF (y : n → ℝ) (hy : y ∈ s) (a : ι) : (F y a)ᵀ = -F y a := by
+    rw [hcurv y hy]
+    exact transpose_gluonCurvature (A y) (dA y) (ω y) (hbracket y hy) a
   -- The quark connection is anti-Hermitian and commutes with the Dirac bilinear matrices.
   have hTβ' (a : ι) : (β * T a)ᴴ = -(β * T a) := by
     rw [conjTranspose_mul, hβ.eq, hT, neg_mul, (hTβ a).eq]
@@ -99,14 +99,37 @@ theorem tensorDivergence_tensorPartialDeriv_canonical_eq_zero
     Commute.sum_left _ _ _ fun a _ => ((hTβ a).mul_right (hTγ a μ)).smul_left _
   have hCA (ρ μ : n) : (C ρ)ᴴ * (β * γ μ) = -(β * γ μ * C ρ) := by
     rw [hC, neg_mul, (hCβγ ρ μ).eq]
-  have htotal : tensorDivergence g (tensorPartialDeriv X x) = 0 :=
-    tensorDivergence_tensorPartialDeriv_total_eq_zero hg hdet hβ hββ hβγ hcliff hM hMγ
+  have htotal : tensorDivergence g (tensorPartialDeriv X x) = 0 := by
+    -- Extend the curvature by zero to apply total-tensor conservation. Its partial derivatives
+    -- and all pointwise data at x agree with those of the original field.
+    let F' := s.indicator F
+    have hFeq : F' =ᶠ[𝓝 x] F := by
+      filter_upwards [hs] with y hy
+      exact Set.indicator_of_mem hy F
+    have hF' (y : n → ℝ) (a : ι) : (F' y a)ᵀ = -F' y a := by
+      by_cases hy : y ∈ s
+      · simpa only [F', Set.indicator_of_mem hy] using hF y hy a
+      · simp [F', Set.indicator_of_notMem hy]
+    have hdF' (ρ : n) (a : ι) (i j : n) :
+        HasLineDerivAt ℝ (fun y => F' y a i j) (dF x ρ a i j) x (Pi.single ρ 1) :=
+      (hdF x hx ρ a i j).congr_of_eventuallyEq (hFeq.fun_comp fun f => f a i j)
+    have hpartial : tensorPartialDeriv X x =
+        tensorPartialDeriv (fun y => total g β γ (ψ y) (Dψ y) (F' y)) x := by
+      ext ρ μ ν
+      simp only [tensorPartialDeriv_apply]
+      apply EventuallyEq.lineDeriv_eq
+      filter_upwards [hFeq] with y hy
+      simp only [X, hy]
+    rw [hpartial]
+    exact tensorDivergence_tensorPartialDeriv_total_eq_zero hg hdet hβ hββ hβγ hcliff hM hMγ
       hT hTβ hTγ (hψ x hx) hdDψ hCA
       (fun ρ => quarkCovariantDeriv_apply T (ψ x) (dψ x) (A x) ρ)
-      hDD (hdirac x hx) hdirac' hF (hdF x hx) (hω x hx) (hDF x hx) hbianchi hRicci (hYM x hx)
+      hDD (hdirac x hx) hdirac' hF' hdF' (hω x hx)
+      (by simpa only [hFeq.eq_of_nhds] using hDF x hx) hbianchi
+      (by simpa only [hFeq.eq_of_nhds] using hRicci) (hYM x hx)
   have hB : ∀ᶠ y in 𝓝 x, ∀ ν, (B ν y)ᵀ = -B ν y := by
-    filter_upwards with y ν
-    apply transpose_belinfanteSuperpotential β γ (ψ y) (F y) (A y) (hF y)
+    filter_upwards [hs] with y hy ν
+    apply transpose_belinfanteSuperpotential β γ (ψ y) (F y) (A y) (hF y hy)
     intro κ μ
     rw [hcliff]
     exact (Commute.one_left _).smul_left _
@@ -123,8 +146,8 @@ theorem tensorDivergence_tensorPartialDeriv_canonical_eq_zero
     filter_upwards [hs] with y hy
     exact total_eq_canonical_add_divergence hg hdet β γ hβ hβγ hcliff M hM
       (fun μ ν => ((hMγ μ).mul_right (hMγ ν)).sub_right ((hMγ ν).mul_right (hMγ μ)))
-      T hTβ' hTγ (hψ y hy) (hdF y hy) (hdA y hy) (hω y hy) (hbracket y) (hcurv y) (hDF y hy)
-      (hdirac y hy) (hYM y hy)
+      T hTβ' hTγ (hψ y hy) (hdF y hy) (hdA y hy) (hω y hy) (hbracket y hy) (hcurv y hy)
+      (hDF y hy) (hdirac y hy) (hYM y hy)
   rw [← tensorDivergence_tensorPartialDeriv_eq_of_add_superpotential_divergence
     g hB hSmooth hX himp]
   exact htotal
