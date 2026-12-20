@@ -11,10 +11,11 @@ public import TauCeti.MeasureTheory.Integral.NormRpow
 # Integrable moments under a power-law tail
 
 Let `E` be a finite-dimensional real normed space of dimension `d` with an additive Haar measure
-`μ`. A function `f` whose `k`-th moment `‖x‖ ^ k • f x` is integrable on a ball of radius `R > 0`,
-and which is bounded by `C ‖x‖ ^ (-p)` beyond it with `k + d < p`, has an integrable `k`-th moment
-on all of `E` (`MeasureTheory.integrable_norm_pow_smul_of_norm_le_rpow`). Outside the ball the
-moment is dominated by `C ‖x‖ ^ (k - p)`, which is integrable there exactly when `k - p < -d`
+`μ`. An a.e. strongly measurable function `f` whose `k`-th moment `‖x‖ ^ k • f x` is integrable
+on a ball of radius `R > 0`, and which is bounded by `C ‖x‖ ^ (-p)` beyond it with `k + d < p`,
+has an integrable `k`-th moment on all of `E`
+(`MeasureTheory.integrable_norm_pow_smul_of_norm_le_rpow`). Outside the ball the moment is
+dominated by `C ‖x‖ ^ (k - p)`, which is integrable there exactly when `k - p < -d`
 (`TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`).
 -/
 
@@ -28,9 +29,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **Integrable moment under a power-law tail.** If the `k`-th moment `‖x‖ ^ k • f x` is
-integrable on a ball of radius `R > 0`, and `‖f x‖ ≤ C ‖x‖ ^ (-p)` beyond it with
-`k + dim E < p`, then the `k`-th moment is integrable. -/
+/-- **Integrable moment under a power-law tail.** If `f` is a.e. strongly measurable for `μ`, its
+`k`-th moment `‖x‖ ^ k • f x` is integrable on a ball of radius `R > 0`, and
+`‖f x‖ ≤ C ‖x‖ ^ (-p)` beyond it with `k + dim E < p`, then the `k`-th moment is integrable. -/
 theorem integrable_norm_pow_smul_of_norm_le_rpow {f : E → F} (hf : AEStronglyMeasurable f μ)
     {k : ℕ} {R C p : ℝ} (hR : 0 < R) (hp : k + (Module.finrank ℝ E : ℝ) < p)
     (hball : IntegrableOn (fun x ↦ ‖x‖ ^ k • f x) (closedBall 0 R) μ)

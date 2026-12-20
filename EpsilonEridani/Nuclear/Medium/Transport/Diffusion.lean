@@ -57,9 +57,9 @@ proves when it can be removed and when it cannot.
 
 ## Main results
 
-* `qhat_zero_left`, `qhat_zero`, `qhat_zero_right`, `qhat_mul_left`, `qhat_smul`: `qhat` vanishes
-  for zero density, cross section or cutoff, and scales linearly with the density and the cross
-  section.
+* `qhat_zero_left`, `qhat_zero`, `qhat_eq_zero_of_nonpos`, `qhat_zero_right`, `qhat_mul_left`,
+  `qhat_smul`: `qhat` vanishes for zero density or cross section and for a nonpositive cutoff, and
+  scales linearly with the density and the cross section.
 * `qhat_nonneg`, `qhat_monotone`: `qhat` is nonnegative for a nonnegative density and cross
   section, and nondecreasing in the cutoff when moreover the second moment is locally integrable.
 * `tendsto_qhat_atTop`: removal of the cutoff for an integrable second moment.
@@ -113,11 +113,19 @@ theorem qhat_zero_left (σ : EuclideanSpace ℝ (Fin 2) → ℝ) (Λ : ℝ) : qh
 theorem qhat_zero (n Λ : ℝ) : qhat n 0 Λ = 0 := by
   simp [qhat_def]
 
-/-- With a zero cutoff `qhat` vanishes: the closed disc of radius `0` is a point, of measure
-zero. -/
+/-- With a nonpositive cutoff `qhat` vanishes: the closed disc of radius `Λ ≤ 0` is empty or a
+point, of measure zero. -/
 @[simp]
-theorem qhat_zero_right (n : ℝ) (σ : EuclideanSpace ℝ (Fin 2) → ℝ) : qhat n σ 0 = 0 := by
-  simp [qhat_def, Measure.restrict_singleton]
+theorem qhat_eq_zero_of_nonpos (n : ℝ) (σ : EuclideanSpace ℝ (Fin 2) → ℝ) {Λ : ℝ} (hΛ : Λ ≤ 0) :
+    qhat n σ Λ = 0 := by
+  rcases hΛ.lt_or_eq with hΛ | rfl
+  · simp [qhat_def, closedBall_eq_empty.2 hΛ]
+  · simp [qhat_def, Measure.restrict_singleton]
+
+/-- With a zero cutoff `qhat` vanishes. Not tagged `simp`: `simp` already proves it with
+`qhat_eq_zero_of_nonpos`. -/
+theorem qhat_zero_right (n : ℝ) (σ : EuclideanSpace ℝ (Fin 2) → ℝ) : qhat n σ 0 = 0 :=
+  qhat_eq_zero_of_nonpos n σ le_rfl
 
 /-- `qhat` scales linearly with the density. -/
 @[simp]
