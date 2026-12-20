@@ -67,8 +67,11 @@ theorem scatteringMeasure_real_univ {μ : Measure (EuclideanSpace ℝ (Fin 2))} 
     (hrep : ∀ r, ((C - σDip r : ℝ) : ℂ) = ∫ q, fourierAtom r q ∂μ)
     (hzero : σDip 0 = 0) : μ.real Set.univ = C := by
   have h := congrArg Complex.re (hrep 0)
-  simpa only [hzero, sub_zero, Complex.ofReal_re, fourierAtom_zero_left, integral_const,
-    Complex.real_smul, mul_one] using h.symm
+  have hre : (∫ q, (fourierAtom 0 q).re ∂μ) = (∫ q, fourierAtom 0 q ∂μ).re :=
+    integral_re (integrable_fourierAtom μ 0)
+  rw [← hre] at h
+  simpa only [hzero, sub_zero, Complex.ofReal_re, fourierAtom_zero_left, Complex.one_re,
+    integral_const, smul_eq_mul, mul_one] using h.symm
 
 /-- The real dipole cross section is recovered from the finite scattering measure by the
 subtracted Fourier atom. Its real part is `1 - cos (2π ⟪r, q⟫)`. -/
