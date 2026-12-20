@@ -61,9 +61,9 @@ theorem isCondNegDef_iff_existsUnique_scatteringMeasure
   exact (isCondNegDef_iff_isPositiveDefiniteSub_const_sub heven hlim).trans
     (and_iff_right (Complex.continuous_ofReal.comp (continuous_const.sub hc))).symm
 
-/-- The real-valued total mass of a scattering measure equals `C` when the dipole cross
+/-- The real-valued total mass of a finite scattering measure equals `C` when the dipole cross
 section vanishes at zero separation and the Fourier representation holds. -/
-theorem scatteringMeasure_real_univ {μ : Measure (EuclideanSpace ℝ (Fin 2))}
+theorem scatteringMeasure_real_univ {μ : Measure (EuclideanSpace ℝ (Fin 2))} [IsFiniteMeasure μ]
     (hrep : ∀ r, ((C - σDip r : ℝ) : ℂ) = ∫ q, fourierAtom r q ∂μ)
     (hzero : σDip 0 = 0) : μ.real Set.univ = C := by
   have h := congrArg Complex.re (hrep 0)
@@ -179,6 +179,9 @@ theorem integral_singleScatteringCrossSection
     ∫ q, singleScatteringCrossSection C σDip q = C := by
   have hnonneg := (singleScatteringCrossSection_nonneg_iff hc heven hlim hi).mpr hn
   have hint := integrable_singleScatteringCrossSection hc heven hlim hi hn
+  have : IsFiniteMeasure (volume.withDensity fun q =>
+      ENNReal.ofReal (singleScatteringCrossSection C σDip q)) :=
+    isFiniteMeasure_withDensity_singleScatteringCrossSection hc heven hlim hi hn
   have h := scatteringMeasure_real_univ (μ := volume.withDensity fun q =>
     ENNReal.ofReal (singleScatteringCrossSection C σDip q))
     (fun r => (integral_fourierAtom_withDensity_singleScatteringCrossSection
