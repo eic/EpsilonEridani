@@ -38,7 +38,7 @@ def IsOneParticleIrreducible (G : Graph α β) : Prop :=
   G.Connected ∧ ∀ e, ¬ G.IsBridge e
 
 /-- Characterization of one-particle irreducibility by connectedness and absence of bridges. -/
-theorem isOneParticleIrreducible_iff : IsOneParticleIrreducible G ↔
+@[simp] theorem isOneParticleIrreducible_iff : IsOneParticleIrreducible G ↔
     G.Connected ∧ ∀ e, ¬ G.IsBridge e := Iff.rfl
 
 /-- The internal graph of a one-particle-irreducible graph is connected. -/
@@ -49,10 +49,6 @@ theorem IsOneParticleIrreducible.connected (h : IsOneParticleIrreducible G) : G.
 theorem IsOneParticleIrreducible.not_isBridge (h : IsOneParticleIrreducible G) (e : β) :
     ¬ G.IsBridge e :=
   h.2 e
-
-/-- The empty graph is excluded from the one-particle-irreducible graphs. -/
-@[simp] theorem not_isOneParticleIrreducible_bot :
-    ¬ IsOneParticleIrreducible (⊥ : Graph α β) := fun h => not_connected_bot h.connected
 
 /-- One-particle irreducibility is two-edge-connectedness with at least one actual vertex. -/
 theorem isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two : IsOneParticleIrreducible G ↔
