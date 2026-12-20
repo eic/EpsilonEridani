@@ -90,7 +90,7 @@ lemma structureConstants_self (i k : ι) : structureConstants b i i k = 0 := by
 lemma structureConstants_swap (i j k : ι) :
     structureConstants b j i k = -structureConstants b i j k := by
   have h : ⁅b j, b i⁆ = -⁅b i, b j⁆ := by rw [← lie_skew]
-  rw [← repr_lie_basis b j i k, ← repr_lie_basis b i j k, h, map_neg, Finsupp.neg_apply]
+  rw [← repr_lie_basis b j i k, ← repr_lie_basis b i j k, h, map_neg, neg_apply]
 
 /-- The Jacobi identity, written with all brackets nested to the left. This is the form in which
 the identity yields the quadratic relation among the structure constants. -/

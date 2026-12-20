@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Analytic.OfScalars
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.TaylorSeries
+import TauCeti.Analysis.SpecialFunctions.Gamma.Taylor.Series
 
 /-!
 # The polygamma functions

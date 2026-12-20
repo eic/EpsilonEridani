@@ -67,7 +67,7 @@ section Filtration
 
 variable {R C A : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
   (G : InternalGrading R C ℕ)
-  (hΔ : TauCeti.LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := C)) G.piece
+  (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := C)) G.piece
     (G.tensorProduct G).piece 0)
 include hΔ
 
@@ -202,7 +202,7 @@ grading and the degree-zero piece lies in the image of `R`, the identity has a t
 convolution inverse, which is the antipode. -/
 noncomputable abbrev HopfAlgebra.ofConnectedGrading [Ring H] [Bialgebra R H]
     (G : InternalGrading R H ℕ)
-    (hΔ : TauCeti.LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) G.piece
+    (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) G.piece
       (G.tensorProduct G).piece 0)
     (h₀ : G.piece 0 ≤ 1) : _root_.HopfAlgebra R H :=
   have hu : IsUnit (toConv (LinearMap.id : H →ₗ[R] H)) :=
@@ -215,7 +215,7 @@ comultiplication and with degree-zero piece in the image of `R`, the antipode is
 piece of degree `n` by `S = ∑_{k ≤ n} (η ∘ ε - id)^k`, the powers taken in the convolution ring. -/
 theorem HopfAlgebra.antipode_apply_eq_sum_of_mem_piece [Ring H] [HopfAlgebra R H]
     (G : InternalGrading R H ℕ)
-    (hΔ : TauCeti.LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) G.piece
+    (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) G.piece
       (G.tensorProduct G).piece 0)
     (h₀ : G.piece 0 ≤ 1) {n : ℕ} {x : H} (hx : x ∈ G.piece n) :
     HopfAlgebra.antipode R x =

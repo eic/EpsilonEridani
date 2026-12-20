@@ -13,7 +13,7 @@ public import EpsilonEridani.Mathematics.Probability.Fourier.AddCircle
 # Azimuthal harmonics of an event at finite multiplicity
 
 An *event* is a finite family `φ : ι → AddCircle T` of azimuthal angles; its multiplicity is
-`M = Fintype.card ι`. For the physical period `T = 2π` the Fourier monomial `fourier n` of
+`M = Fintype.card ι`. For the physical period `T = 2π` the Fourier monomial `AddCircle.fourier n` of
 Mathlib is `φ ↦ e^{i n φ}`, and every definition below is stated through it, so the
 normalisation of the harmonics is Mathlib's.
 
@@ -91,11 +91,11 @@ variable {T : ℝ} {ι : Type*} [Fintype ι]
 /-! ### The `Q`-vector and the two-particle correlation of one event -/
 
 /-- The `Q`-vector of harmonic `n` of an event `φ`, `Q_n = ∑ⱼ e^{i n φⱼ}`, with the Fourier
-monomial `fourier n` of Mathlib as the harmonic. -/
+monomial `AddCircle.fourier n` of Mathlib as the harmonic. -/
 def qVector (n : ℤ) (φ : ι → AddCircle T) : ℂ :=
-  ∑ j, fourier n (φ j)
+  ∑ j, AddCircle.fourier n (φ j)
 
-theorem qVector_def (n : ℤ) (φ : ι → AddCircle T) : qVector n φ = ∑ j, fourier n (φ j) :=
+theorem qVector_def (n : ℤ) (φ : ι → AddCircle T) : qVector n φ = ∑ j, AddCircle.fourier n (φ j) :=
   (rfl)
 
 /-- The zeroth harmonic counts the particles: `Q_0 = M`. -/
@@ -110,8 +110,8 @@ theorem qVector_neg (n : ℤ) (φ : ι → AddCircle T) : qVector (-n) φ = conj
 
 /-- A common rotation of all angles by `ψ` multiplies the `Q`-vector by `e^{i n ψ}`. -/
 theorem qVector_add_const (n : ℤ) (φ : ι → AddCircle T) (ψ : AddCircle T) :
-    qVector n (fun j => φ j + ψ) = fourier n ψ * qVector n φ := by
-  rw [mul_comm (fourier n ψ) (qVector n φ)]
+    qVector n (fun j => φ j + ψ) = AddCircle.fourier n ψ * qVector n φ := by
+  rw [mul_comm (AddCircle.fourier n ψ) (qVector n φ)]
   simp only [qVector_def, Finset.sum_mul, fourier_eval_add]
 
 /-- The modulus of the `Q`-vector is invariant under a common rotation of all angles. -/
@@ -124,7 +124,7 @@ theorem norm_qVector_add_const (n : ℤ) (φ : ι → AddCircle T) (ψ : AddCirc
 @[fun_prop]
 theorem continuous_qVector (n : ℤ) : Continuous (qVector (T := T) (ι := ι) n) := by
   simp_rw [funext (qVector_def n)]
-  exact continuous_finsetSum _ fun j _ => (fourier n).continuous.comp (continuous_apply j)
+  exact continuous_finsetSum _ fun j _ => (AddCircle.fourier n).continuous.comp (continuous_apply j)
 
 /-- The modulus of the `Q`-vector is at most the multiplicity. -/
 theorem norm_qVector_le_card (n : ℤ) (φ : ι → AddCircle T) : ‖qVector n φ‖ ≤ Fintype.card ι := by
@@ -136,7 +136,8 @@ theorem norm_qVector_le_card (n : ℤ) (φ : ι → AddCircle T) : ‖qVector n 
 pairs of distinct particles of `e^{i n φⱼ} conj (e^{i n φₖ}) = e^{i n (φⱼ - φₖ)}`. -/
 theorem ofReal_norm_qVector_sq [DecidableEq ι] (n : ℤ) (φ : ι → AddCircle T) :
     (‖qVector n φ‖ : ℂ) ^ 2 =
-      Fintype.card ι + ∑ j, ∑ k ∈ univ.erase j, fourier n (φ j) * conj (fourier n (φ k)) := by
+      Fintype.card ι +
+        ∑ j, ∑ k ∈ univ.erase j, AddCircle.fourier n (φ j) * conj (AddCircle.fourier n (φ k)) := by
   simp only [← Complex.mul_conj', qVector_def, map_sum, Finset.sum_mul_sum]
   refine (Finset.sum_congr rfl fun j _ => (Finset.add_sum_erase _ _ (mem_univ j)).symm).trans ?_
   simp only [Complex.mul_conj', norm_fourier_eval, Complex.ofReal_one, one_pow,
@@ -146,7 +147,7 @@ theorem ofReal_norm_qVector_sq [DecidableEq ι] (n : ℤ) (φ : ι → AddCircle
 pairs of distinct particles of `Re e^{i n (φⱼ - φₖ)}`, the cosine of `n (φⱼ - φₖ)` at `T = 2π`. -/
 theorem norm_qVector_sq [DecidableEq ι] (n : ℤ) (φ : ι → AddCircle T) :
     ‖qVector n φ‖ ^ 2 =
-      Fintype.card ι + ∑ j, ∑ k ∈ univ.erase j, (fourier n (φ j - φ k)).re := by
+      Fintype.card ι + ∑ j, ∑ k ∈ univ.erase j, (AddCircle.fourier n (φ j - φ k)).re := by
   simpa only [← Complex.ofReal_pow, Complex.ofReal_re, Complex.add_re, Complex.natCast_re,
     Complex.re_sum, fourier_eval_sub] using congrArg Complex.re (ofReal_norm_qVector_sq n φ)
 
@@ -203,7 +204,7 @@ theorem twoParticleCorrelation_zero (h : 1 < Fintype.card ι) (φ : ι → AddCi
 `n (φⱼ - φₖ)` at `T = 2π`, over ordered pairs of distinct particles. -/
 theorem twoParticleCorrelation_eq_sum_div [DecidableEq ι] (n : ℤ) (φ : ι → AddCircle T) :
     twoParticleCorrelation n φ =
-      (∑ j, ∑ k ∈ univ.erase j, (fourier n (φ j - φ k)).re) /
+      (∑ j, ∑ k ∈ univ.erase j, (AddCircle.fourier n (φ j - φ k)).re) /
         (Fintype.card ι * (Fintype.card ι - 1)) := by
   rw [twoParticleCorrelation_def, norm_qVector_sq, add_sub_cancel_left]
 
@@ -212,7 +213,7 @@ distinct particles. -/
 theorem ofReal_twoParticleCorrelation_eq_sum_div [DecidableEq ι] (n : ℤ)
     (φ : ι → AddCircle T) :
     (twoParticleCorrelation n φ : ℂ) =
-      (∑ j, ∑ k ∈ univ.erase j, fourier n (φ j) * conj (fourier n (φ k))) /
+      (∑ j, ∑ k ∈ univ.erase j, AddCircle.fourier n (φ j) * conj (AddCircle.fourier n (φ k))) /
         (Fintype.card ι * (Fintype.card ι - 1)) := by
   rw [twoParticleCorrelation_def]
   push_cast
@@ -258,10 +259,10 @@ theorem continuous_twoParticleCorrelation (n : ℤ) :
 circle, `V_n = ∫ e^{i n φ} dμ`. Its modulus is the coefficient `vₙ` and its argument is `n` times
 the symmetry-plane angle. -/
 def anisotropyCoeff (μ : Measure (AddCircle T)) (n : ℤ) : ℂ :=
-  ∫ x, fourier n x ∂μ
+  ∫ x, AddCircle.fourier n x ∂μ
 
 theorem anisotropyCoeff_def (μ : Measure (AddCircle T)) (n : ℤ) :
-    anisotropyCoeff μ n = ∫ x, fourier n x ∂μ :=
+    anisotropyCoeff μ n = ∫ x, AddCircle.fourier n x ∂μ :=
   (rfl)
 
 /-- The zeroth coefficient is the total mass of the distribution; for a probability distribution
@@ -275,7 +276,7 @@ theorem anisotropyCoeff_zero (μ : Measure (AddCircle T)) :
 @[simp]
 theorem anisotropyCoeff_neg (μ : Measure (AddCircle T)) (n : ℤ) :
     anisotropyCoeff μ (-n) = conj (anisotropyCoeff μ n) := by
-  simp_rw [anisotropyCoeff_def, fourier_neg, integral_conj]
+  simp_rw [anisotropyCoeff_def, AddCircle.fourier_neg, integral_conj]
 
 /-- The modulus of the anisotropy coefficient of harmonic `n` is at most the total mass of the
 distribution. -/
@@ -295,9 +296,9 @@ theorem anisotropyCoeff_withDensity_eq_fourierCoeff_neg [Fact (0 < T)]
     {f : AddCircle T → ENNReal} (hf : AEMeasurable f haarAddCircle)
     (hf_lt_top : ∀ᵐ x ∂haarAddCircle, f x < ⊤) (n : ℤ) :
     anisotropyCoeff (haarAddCircle.withDensity f) n =
-      fourierCoeff (fun x => ((f x).toReal : ℂ)) (-n) := by
+      AddCircle.fourierCoeff (fun x => ((f x).toReal : ℂ)) (-n) := by
   simp only [anisotropyCoeff_def, integral_withDensity_eq_integral_toReal_smul₀ hf hf_lt_top,
-    Complex.real_smul, fourierCoeff, neg_neg, smul_eq_mul]
+    Complex.real_smul, AddCircle.fourierCoeff, neg_neg, smul_eq_mul]
   exact integral_congr_ae (Filter.Eventually.of_forall fun x => mul_comm _ _)
 
 /-- The isotropic distribution, the normalised Haar measure, has no anisotropy: its coefficient
@@ -306,21 +307,22 @@ of harmonic `n` is `1` for `n = 0` and `0` otherwise. -/
 theorem anisotropyCoeff_haarAddCircle [Fact (0 < T)] (n : ℤ) :
     anisotropyCoeff (haarAddCircle (T := T)) n = if n = 0 then 1 else 0 := by
   have h : anisotropyCoeff (haarAddCircle (T := T)) n =
-      fourierCoeff (T := T) (E := ℂ) (fourier n) 0 := by
-    simp only [anisotropyCoeff_def, fourierCoeff, neg_zero, fourier_zero, one_smul]
-  rw [h, fourierCoeff_fourier, Pi.single_apply]
+      AddCircle.fourierCoeff (T := T) (E := ℂ) (AddCircle.fourier n) 0 := by
+    simp only [anisotropyCoeff_def, AddCircle.fourierCoeff, neg_zero, AddCircle.fourier_zero,
+      one_smul]
+  rw [h, AddCircle.fourierCoeff_fourier, Pi.single_apply]
   by_cases h0 : n = 0
   · rw [ite_eq_left h0.symm, ite_eq_left h0]
   · rw [ite_eq_right (Ne.symm h0), ite_eq_right h0]
 
 /-- Rotating a distribution by `ψ` multiplies its anisotropy coefficient by `e^{i n ψ}`. -/
 theorem anisotropyCoeff_map_add_const (μ : Measure (AddCircle T)) (n : ℤ) (ψ : AddCircle T) :
-    anisotropyCoeff (μ.map (· + ψ)) n = fourier n ψ * anisotropyCoeff μ n := by
+    anisotropyCoeff (μ.map (· + ψ)) n = AddCircle.fourier n ψ * anisotropyCoeff μ n := by
   simp only [anisotropyCoeff_def, ← integral_const_mul]
   rw [integral_map (measurable_add_const ψ).aemeasurable
-    (fourier n).continuous.aestronglyMeasurable]
+    (AddCircle.fourier n).continuous.aestronglyMeasurable]
   congr 1 with x
-  rw [fourier_eval_add, mul_comm (fourier n x) (fourier n ψ)]
+  rw [fourier_eval_add, mul_comm (AddCircle.fourier n x) (AddCircle.fourier n ψ)]
 
 /-- The modulus of the anisotropy coefficient is invariant under rotations. -/
 @[simp]
@@ -334,7 +336,7 @@ is unchanged by every rotation. -/
 theorem anisotropyCoeff_map_add_const_eq_self_iff (μ : Measure (AddCircle T)) (n : ℤ)
     (ψ : AddCircle T) :
     anisotropyCoeff (μ.map (· + ψ)) n = anisotropyCoeff μ n ↔
-      anisotropyCoeff μ n = 0 ∨ fourier n ψ = 1 := by
+      anisotropyCoeff μ n = 0 ∨ AddCircle.fourier n ψ = 1 := by
   simp [anisotropyCoeff_map_add_const, mul_left_eq_self₀, or_comm]
 
 /-! ### Measurability, integrability and the first moment of the event observables -/
@@ -395,7 +397,7 @@ theorem integral_qVector (hφ : ∀ j, HasLaw (φ j) μ P) (n : ℤ) :
   rw [integral_finsetSum _ fun j _ => integrable_fourier_comp (hφ j).aemeasurable n,
     anisotropyCoeff_def, ← nsmul_eq_mul, ← card_univ, ← sum_const]
   exact Finset.sum_congr rfl fun j _ =>
-    (hφ j).integral_comp (fourier n).continuous.aestronglyMeasurable
+    (hφ j).integral_comp (AddCircle.fourier n).continuous.aestronglyMeasurable
 
 end Integrable
 
@@ -412,8 +414,8 @@ theorem integral_norm_qVector_sq (n : ℤ) :
       Fintype.card ι + Fintype.card ι * (Fintype.card ι - 1) * ‖anisotropyCoeff μ n‖ ^ 2 := by
   classical
   have hpair : ∀ j, ∀ k ∈ univ.erase j,
-      Integrable (fun ω => fourier n (φ j ω) * conj (fourier n (φ k ω))) P := fun j k _ =>
-    integrable_fourier_mul_conj_fourier (hφ j).aemeasurable (hφ k).aemeasurable n n
+      Integrable (fun ω => AddCircle.fourier n (φ j ω) * conj (AddCircle.fourier n (φ k ω))) P :=
+    fun j k _ => integrable_fourier_mul_conj_fourier (hφ j).aemeasurable (hφ k).aemeasurable n n
   apply Complex.ofReal_injective
   rw [← integral_complex_ofReal]
   push_cast
@@ -423,7 +425,7 @@ theorem integral_norm_qVector_sq (n : ℤ) :
       integrable_finsetSum _ (hpair j)]
   simp_rw [fun j => integral_finsetSum _ (hpair j)]
   have hjk : ∀ j, ∀ k ∈ univ.erase j,
-      ∫ ω, fourier n (φ j ω) * conj (fourier n (φ k ω)) ∂P =
+      ∫ ω, AddCircle.fourier n (φ j ω) * conj (AddCircle.fourier n (φ k ω)) ∂P =
         (‖anisotropyCoeff μ n‖ : ℂ) ^ 2 := fun j k hk => by
     rw [integral_fourier_mul_conj_fourier (hind (Finset.ne_of_mem_erase hk).symm) (hφ j)
       (hφ k) n n, ← anisotropyCoeff_def, Complex.mul_conj']

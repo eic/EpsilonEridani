@@ -131,7 +131,7 @@ theorem mul_phaseShiftGenerator (V : unitaryGroup ι ℂ) (p : (ι → ℝ) × (
     (V : _root_.Matrix ι ι ℂ) * phaseShiftGenerator V p =
       I • (diagonal (fun k => (p.1 k : ℂ)) * V + V * diagonal (fun k => (p.2 k : ℂ))) := by
   rw [coe_phaseShiftGenerator_apply, mul_smul_comm, mul_add, ← mul_assoc, ← mul_assoc,
-    mem_unitaryGroup_iff.mp V.2, one_mul]
+    mem_unitaryGroup_iff.mp V.property, one_mul]
 
 /-- Entrywise, the infinitesimal rephasing translated back to `V` multiplies `Vᵢⱼ` by
 `I (αᵢ + βⱼ)`. -/
@@ -331,8 +331,8 @@ velocity at `t = 0` of Physlib's phase-shift curve `t ↦ phaseShiftApply V (tα
 are all `PhaseShiftRelation`-equivalent to `V`. -/
 theorem hasDerivAt_phaseShiftApply_apply (V : CKMMatrix) (a b c d e f : ℝ) (i j : Fin 3) :
     HasDerivAt
-      (fun t : ℝ => (phaseShiftApply V (t * a) (t * b) (t * c) (t * d) (t * e) (t * f)).1 i j)
-      ((V.1 * phaseShiftGenerator V (![a, b, c], ![d, e, f])) i j) 0 := by
+      (fun t : ℝ => (phaseShiftApply V (t * a) (t * b) (t * c) (t * d) (t * e) (t * f)).val i j)
+      ((V.val * phaseShiftGenerator V (![a, b, c], ![d, e, f])) i j) 0 := by
   convert hasDerivAt_unitaryTorusHom_mul_mul_apply V ![a, b, c] ![d, e, f] i j using 2 with t
   rw [circleExp_mul_vecCons, circleExp_mul_vecCons]
   exact congrArg (fun U : unitaryGroup (Fin 3) ℂ => (U : _root_.Matrix (Fin 3) (Fin 3) ℂ) i j)
@@ -344,7 +344,7 @@ mixing angles and one phase. This is the infinitesimal counterpart of Physlib's
 `standParam.exists_for_CKMatrix`, which puts every CKM matrix in the phase-shift class of a
 standard parameterization with four parameters. -/
 theorem finrank_quotient_range_phaseShiftGenerator_eq_four {V : CKMMatrix}
-    (hV : ∀ i j, V.1 i j ≠ 0) :
+    (hV : ∀ i j, V.val i j ≠ 0) :
     finrank ℝ (skewAdjoint (_root_.Matrix (Fin 3) (Fin 3) ℂ) ⧸
       LinearMap.range (phaseShiftGenerator V)) = 4 := by
   rw [finrank_quotient_range_phaseShiftGenerator hV, Fintype.card_fin]

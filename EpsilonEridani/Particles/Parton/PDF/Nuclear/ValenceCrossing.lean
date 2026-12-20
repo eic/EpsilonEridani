@@ -151,8 +151,9 @@ theorem integral_mul_modificationRatio_sub_one_le
       cA - cN - ∫ x in (1 : ℝ)..nuc.massNumber, valenceDensity f.perNucleon i Q2 x := by
   have h := NuclearPdf.integral_mul_modificationRatio_sub_one_le (w := fun _ => 1) zero_le_one
     (by simpa only [one_mul] using intervalIntegrable_zero_one hf)
-    (by simpa only [one_mul] using hNi) fun x hx => by
-      simpa only [valencePdf_perNucleon_apply, one_mul] using hA0 x hx
+    (by simpa only [one_mul] using hNi) (by
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+      simpa only [valencePdf_perNucleon_apply, one_mul] using hA0 x hx)
   simp only [one_mul, valencePdf_perNucleon_apply] at h
   rw [integral_zero_one hf, integral_eq hN] at h
   linarith

@@ -166,7 +166,7 @@ theorem add_two_mul_coeff_legendre_add_two (n k : ℕ) :
 private theorem coeff_legendre_of_lt {n k : ℕ} (h : n < k) : (legendre n).coeff k = 0 := by
   induction n using Nat.twoStepInduction generalizing k with
   | zero => simp [coeff_one, h.ne']
-  | one => simp [coeff_X, h.ne]
+  | one => simp [coeff_X, h.ne']
   | more n h₀ h₁ =>
     obtain ⟨k, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
     have h' := add_two_mul_coeff_legendre_add_two n k

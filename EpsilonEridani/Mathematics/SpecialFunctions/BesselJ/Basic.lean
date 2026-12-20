@@ -5,11 +5,11 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Bessel.J
+public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
 # The Bessel function `J₀` at a real argument

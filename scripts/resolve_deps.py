@@ -66,6 +66,18 @@ dependency.
 A carried pin is not checked against M: it may already pin a newer toolchain or mathlib than M,
 as long as main builds it today.
 
+A dependency may itself pin another of the project's direct dependencies (PhyslibFrontier pins
+Physlib). Lake builds it against the root's pin of that package, not its own, so a commit of D
+that pins a direct dependency E is only taken when the E chosen for the set INCLUDES D's pin of
+E: D's pin is an ancestor of (or is) the chosen E. A D commit that needs a newer E than the set
+offers would only fail in the bump PR's build; D takes its newest candidate that fits M and
+meets this instead. E is chosen first (dependencies are resolved in the order their pins of each
+other require; a cycle is an error), and choosing the newest E never costs D a candidate: a newer
+E on its branch includes everything an older one did. E is never held back for D, since D built
+against an E newer than its own pin is the same untested-but-expected pairing `near` is for
+mathlib; the report lists each such pairing. A carried pin is not checked, as above. A
+comparison GitHub will not compute counts as not met, like every other unknown one.
+
 The chosen set is the feasible one with the newest M (by toolchain, then commit date). The
 number of carried dependencies only breaks exact ties, which are rare; ranking it higher would
 let one dependency that fits nothing stall mathlib on an older commit. In practice the most conservative dependency ends up
@@ -74,7 +86,8 @@ setting mathlib's pace, without the script having to be told which one that is.
 ## Output
 
 `--json` prints the chosen pins, every pin's fit and lag behind its branch tip, the reasons each
-pin is held back, and the ranked feasible sets. `--summary` prints the same as Markdown for a
+pin is held back, each dependency Lake builds against another pin of a direct dependency than its
+own (`other_pins`), and the ranked feasible sets. `--summary` prints the same as Markdown for a
 job summary. Being held back is the normal state of a pin, not an error: an alert belongs to a
 feasible set that does not land, not to a set that stays put because nothing newer fits.
 
@@ -282,6 +295,29 @@ def mathlib_pin_of(manifest_text):
     return next((p["rev"] for p in packages if p.get("name") == MATHLIB), None)
 
 
+def pins_of(manifest_text, names):
+    """{name: rev} for each package in `names` that a manifest pins. Lake matches packages by name,
+    so a dependency's own pin of a package the root also requires is found by its name."""
+    packages = json.loads(manifest_text).get("packages", [])
+    return {p["name"]: p["rev"] for p in packages if p.get("name") in names and p.get("rev")}
+
+
+def dependency_order(deps, cands):
+    """The dependencies' names, each after every direct dependency some candidate of it pins, and
+    otherwise in lakefile order. Raises on a cycle: no order resolves both ends first."""
+    names = [name for name, _, _ in deps]
+    needs = {name: {e for c in cands[name] for e in c["requires"]} for name in names}
+    order, done = [], set()
+    while len(order) < len(names):
+        ready = [n for n in names if n not in done and needs[n] <= done]
+        if not ready:
+            cycle = sorted(n for n in names if n not in done)
+            raise RuntimeError(f"the dependencies pin each other in a cycle: {cycle}")
+        order.append(ready[0])
+        done.add(ready[0])
+    return order
+
+
 # --- the resolution -------------------------------------------------------------------------------
 
 class Resolver:
@@ -302,6 +338,7 @@ class Resolver:
             # what cached_master_tip and cache_published ask; another branch would mean two things
             raise RuntimeError(f"mathlib must be required at rev master, not {self.mathlib_branch!r}")
         self.deps = [(name, repo, branch) for name, repo, branch in requires if name != MATHLIB]
+        self.repos = {name: repo for name, repo, _ in self.deps}
         self.tags = src.release_tags(self.mathlib_repo)
         self.not_forward = {}  # dependency -> candidate commits left out because they do not descend from its pin
         self.unknown = []  # "repo base...head" comparisons GitHub would not compute; what needed them was skipped
@@ -316,10 +353,14 @@ class Resolver:
         return answer
 
     # facts about one commit
-    def dep_commit(self, repo, sha):
+    def dep_commit(self, name, repo, sha):
+        """A dependency commit's toolchain, its mathlib pin and its pins of the project's other
+        direct dependencies (`requires`)."""
+        manifest = self.src.file(repo, sha, "lake-manifest.json")
         return {"rev": sha,
                 "toolchain": self.src.file(repo, sha, "lean-toolchain").strip(),
-                "mathlib": mathlib_pin_of(self.src.file(repo, sha, "lake-manifest.json"))}
+                "mathlib": mathlib_pin_of(manifest),
+                "requires": pins_of(manifest, set(self.repos) - {name})}
 
     def mathlib_toolchain(self, sha):
         return self.src.file(self.mathlib_repo, sha, "lean-toolchain").strip()
@@ -351,7 +392,7 @@ class Resolver:
             if forward is False:
                 dropped.append(sha)
             elif forward:
-                out.append(self.dep_commit(repo, sha))
+                out.append(self.dep_commit(name, repo, sha))
         self.not_forward[name] = dropped
         return out
 
@@ -386,6 +427,33 @@ class Resolver:
             return "near"
         return None
 
+    def unmet(self, commit, pins):
+        """[(dependency, its pin there)] for each direct dependency `commit` pins that the chosen
+        `pins` do not include: the chosen rev is not a descendant of (or the same as) the pin. One
+        not chosen (yet) is not checked; an unknown comparison is not met."""
+        out = []
+        for name, rev in commit["requires"].items():
+            if name not in pins:
+                continue
+            if self.compare(self.repos[name], rev, pins[name]["rev"])[0] not in ("ahead", "identical"):
+                out.append((name, rev))
+        return out
+
+    def pick(self, name, cands, m, pins):
+        """(index, commit, fit) of the dependency's newest candidate that fits m and whose pins of
+        the other direct dependencies the chosen `pins` include, else None; plus the newest one
+        that fit m but needed more, with what it needed, for the report."""
+        needed = None
+        for index, commit in enumerate(cands):
+            fit = self.fit(commit, m, name)
+            if not fit:
+                continue
+            missing = self.unmet(commit, pins)
+            if not missing:
+                return (index, commit, fit), needed
+            needed = needed or (commit, missing)
+        return None, needed
+
     def cross_failed(self, cands, exclude):
         """(dependency, rev, Lean line) for each dependency pinned `cross` in an excluded set: the
         excluded set does not say which dependency failed, so every cross pin in it is suspect."""
@@ -410,6 +478,7 @@ class Resolver:
         mathlibs = list(dict.fromkeys(mathlibs))
         current_line = line_of(parse_toolchain(self.toolchain))
         cross_failed = self.cross_failed(cands, exclude)
+        order = dependency_order(self.deps, cands)
 
         feasible, blocked = [], []
         for m in mathlibs:
@@ -420,24 +489,33 @@ class Resolver:
             dropped = self.compare(self.mathlib_repo, self.pins[MATHLIB], m)[2] if how != "current" else 0
             pins = {MATHLIB: {"rev": m, "fit": how, "toolchain": tc_m, "tag": self.tags.get(m),
                               "dropped_commits": dropped}}
-            blockers = []
-            for name, _, _ in self.deps:
-                for index, commit in enumerate(cands[name]):
-                    fit = self.fit(commit, m, name)
-                    if fit:
-                        pins[name] = dict(commit, fit=fit, index=index)
-                        break
+            blockers, chosen_deps = [], {}
+            for name in order:
+                picked, needed = self.pick(name, cands[name], m, chosen_deps)
+                if picked:
+                    index, commit, fit = picked
+                    chosen_deps[name] = dict(commit, fit=fit, index=index)
+                elif line_of(parse_toolchain(tc_m)) == current_line:
+                    chosen_deps[name] = dict(cands[name][-1], fit="carried", index=len(cands[name]) - 1)
+                elif needed:
+                    commit, missing = needed
+                    blockers.append({
+                        "dependency": name,
+                        "reason": (f"every {name} commit since its pin {short(self.pins[name])} that fits "
+                                   f"mathlib {short(m)} needs a newer "
+                                   + ", ".join(f"{e} than {short(chosen_deps[e]['rev'])}" for e, _ in missing)
+                                   + f"; the newest ({short(commit['rev'])}) pins "
+                                   + ", ".join(f"{e} {short(rev)}" for e, rev in missing))})
                 else:
-                    if line_of(parse_toolchain(tc_m)) == current_line:
-                        pins[name] = dict(cands[name][-1], fit="carried", index=len(cands[name]) - 1)
-                    else:
-                        newest = cands[name][0]
-                        blockers.append({
-                            "dependency": name,
-                            "reason": (f"no {name} commit since its pin {short(self.pins[name])} is on "
-                                       f"Lean {show_toolchain(tc_m)}'s line; its newest "
-                                       f"({short(newest['rev'])}) pins Lean {show_toolchain(newest['toolchain'])} "
-                                       f"and mathlib {short(newest['mathlib'])}")})
+                    newest = cands[name][0]
+                    blockers.append({
+                        "dependency": name,
+                        "reason": (f"no {name} commit since its pin {short(self.pins[name])} is on "
+                                   f"Lean {show_toolchain(tc_m)}'s line; its newest "
+                                   f"({short(newest['rev'])}) pins Lean {show_toolchain(newest['toolchain'])} "
+                                   f"and mathlib {short(newest['mathlib'])}")})
+            # the report lists the pins in lakefile order, whatever order resolved them
+            pins.update({name: chosen_deps[name] for name, _, _ in self.deps if name in chosen_deps})
             entry = {"mathlib": m, "toolchain": tc_m, "tag": self.tags.get(m),
                      "date": self.src.date(self.mathlib_repo, m)}
             if not blockers and how != "current" and m != cached \
@@ -503,6 +581,8 @@ class Resolver:
                           "mathlib": pin.get("mathlib"), "tag": pin.get("tag")}
             if name == MATHLIB:
                 pins[name]["dropped_commits"] = pin["dropped_commits"]
+            else:
+                pins[name]["requires"] = dict(pin.get("requires", {}))
             if rev == tip:
                 continue
             dropped = self.not_forward.get(name, [])
@@ -524,18 +604,41 @@ class Resolver:
                                        f"{commits(lag)} behind its newest cached {branches[name]} commit"
                                        + (f": {'; '.join(reasons)}" if reasons else ""))})
             else:
-                # the oldest newer candidate that pins something else: the commit just before a
-                # boundary still pins what the held commit does, so it explains nothing
-                pinned = (pin.get("toolchain"), pin.get("mathlib"))
-                nxt = next((c for c in reversed(cands[name][:pin["index"]])
-                            if (c["toolchain"], c["mathlib"]) != pinned), None)
                 text = f"{name} held at {short(rev)}, {commits(lag)} behind {branches[name]}"
                 if pin["fit"] == "carried":
                     text += f" and kept on its current pin, which pins Lean {show_toolchain(pin['toolchain'])}"
+                # the oldest newer candidate that fits the chosen mathlib but needs a newer pin of
+                # another direct dependency than the set has
+                newer = list(reversed(cands[name][:pin["index"]]))
+                needs = next(((c, missing) for c in newer if self.fit(c, chosen["mathlib"], name)
+                              for missing in [self.unmet(c, chosen["pins"])] if missing), None)
+                if needs:
+                    missing = needs[1]
+                    text += "; newer commits pin " + ", ".join(
+                        f"{e} {short(r)}, which the chosen {e} "
+                        f"{short(chosen['pins'][e]['rev'])} does not include" for e, r in missing)
+                    holds.append({"pin": name, "held_by": [e for e, _ in missing], "text": text})
+                    continue
+                # the oldest newer candidate that pins something else: the commit just before a
+                # boundary still pins what the held commit does, so it explains nothing
+                pinned = (pin.get("toolchain"), pin.get("mathlib"))
+                nxt = next((c for c in newer if (c["toolchain"], c["mathlib"]) != pinned), None)
                 if nxt:
                     text += (f"; newer commits pin Lean {show_toolchain(nxt['toolchain'])} and mathlib "
                              f"{short(nxt['mathlib'])}, which do not fit mathlib {short(chosen['mathlib'])}")
                 holds.append({"pin": name, "held_by": [MATHLIB], "text": text})
+
+        # each dependency Lake will build against another pin of a direct dependency than its own:
+        # normally a newer one (`ahead`), allowed as `near` is for mathlib, though nothing upstream
+        # built that pairing; a carried pin, which is not checked, may show any other status
+        other_pins = []
+        for name, pin in pins.items():
+            for other, own in pin.get("requires", {}).items():
+                used = pins[other]["rev"]
+                if used != own:
+                    status, ahead, _ = self.compare(repos[other], own, used)
+                    other_pins.append({"dependency": name, "pins": other, "own": own, "used": used,
+                                       "status": status, "commits": ahead})
 
         changed = any(p["rev"] != p["previous"] for p in pins.values()) \
             or chosen["toolchain"] != self.toolchain
@@ -544,6 +647,7 @@ class Resolver:
             "toolchain": {"previous": self.toolchain, "chosen": chosen["toolchain"]},
             "pins": pins,
             "holds": holds,
+            "other_pins": other_pins,
             "unknown_compares": list(self.unknown),
             "feasible": [{"mathlib": f["mathlib"], "toolchain": f["toolchain"], "tag": f["tag"],
                           "pins": {n: p["rev"] for n, p in f["pins"].items()},
@@ -575,6 +679,14 @@ def summary(result):
     if result["holds"]:
         lines += ["", "Held back (expected while upstreams move at different speeds; not an error):", ""]
         lines += [f"- {h['text']}" for h in result["holds"]]
+    if result.get("other_pins"):
+        lines += ["", "Built against another pin of a dependency than its own (Lake takes the root's "
+                      "pin; nothing upstream built these pairings):", ""]
+        for n in result["other_pins"]:
+            how = (f"{commits(n['commits'])} newer" if n["status"] == "ahead"
+                   else f"which does not include it ({n['status'] or 'not compared'})")
+            lines.append(f"- {n['dependency']} pins {n['pins']} {short(n['own'])}; it is built against "
+                         f"{short(n['used'])}, {how}")
     if result.get("unknown_compares"):
         lines += ["", "Not compared (GitHub answered HTTP 422, e.g. the diff took too long); whatever "
                       "needed these comparisons was skipped, not offered:", ""]

@@ -435,6 +435,10 @@ jobs:
       # This is what `advance-docgen-ref` follows; there is deliberately no output for whether a
       # rebuild was *planned*, because that says nothing about what ended up being published.
       docs-source-sha: ${{ steps.fold.outputs.docs-source-sha }}
+      # `true` when this run had to build the API docs, could not, and published the last tree that
+      # did build instead (see "Decide which API docs this run deploys"). report-data-freshness turns
+      # that into a red run; nothing else reads it.
+      docs-stale: ${{ steps.docs-result.outputs.stale }}
     defaults:
       run:
         working-directory: web
@@ -587,8 +591,22 @@ jobs:
           PUBLIC_REVISION_ENDPOINT: ${{ vars.LAKE_CACHE_REVISION_ENDPOINT_PUBLIC }}
         run: bash scripts/lake-cache-get.sh .
 
+      # --- The docs build is a chain that may break without taking the site with it -------------
+      # From here to "Save the generated API docs", each step that the docs cannot be produced
+      # without has `continue-on-error` and runs only if the previous link succeeded
+      # (`steps.<previous>.outcome == 'success'`; a skipped link is not a success, so one failure
+      # skips the rest of the chain). A failure therefore ends the docs build, not the job:
+      # "Decide which API docs this run deploys" then restores the last tree that did build, the
+      # Verso site is still built and deployed around it, and report-data-freshness fails the run.
+      #
+      # Before this, any docs failure failed build-site as a whole. The Lean v4.37.0 bump (#446)
+      # left the pinned doc-gen4 unable to compile, and for as long as that lasted every run
+      # republished the previous SITE through fallback-site: the prose and the showcased examples
+      # froze along with the API reference, over an incompatibility that touched neither.
       - name: Fetch Dependencies' oleans (docs project)
+        id: docs-deps
         if: steps.docs-plan.outputs.build == 'true'
+        continue-on-error: true
         working-directory: docbuild
         run: lake exe cache get
 
@@ -610,14 +628,18 @@ jobs:
       # uses Lean internals, though, and may need updating after a Lean bump. Compile it on its own
       # first so an incompatibility fails in minutes rather than near the end of the full build.
       - name: Verify doc-gen4 is compatible with EpsilonEridani's toolchain
-        if: steps.docs-plan.outputs.build == 'true'
+        id: docs-compat
+        if: steps.docs-deps.outcome == 'success'
+        continue-on-error: true
         working-directory: docbuild
         run: lake build doc-gen4
 
       # doc-gen4 documents a library's root modules and their closure; EpsilonEridani's root is empty
       # by design, so we regenerate a throwaway aggregator root that imports the whole glob.
       - name: Generate the docs aggregator root
-        if: steps.docs-plan.outputs.build == 'true'
+        id: docs-root
+        if: steps.docs-compat.outcome == 'success'
+        continue-on-error: true
         working-directory: docbuild
         run: python3 mk_docs_root.py
 
@@ -637,7 +659,8 @@ jobs:
       # the key: Lake re-runs any module whose marker trace does not match.
       - name: Compute the Mathlib doc-database cache key
         id: docdb-key
-        if: steps.docs-plan.outputs.build == 'true'
+        if: steps.docs-root.outcome == 'success'
+        continue-on-error: true
         working-directory: ${{ github.workspace }}
         env:
           DOCS_HASH: ${{ hashFiles('docbuild/lakefile.toml', 'docbuild/docs/**') }}
@@ -653,13 +676,17 @@ jobs:
       # Start from a clean HTML tree so pages for deleted modules do not linger (these steps never
       # run on the web-only reuse path, which keeps the restored tree).
       - name: Start the API docs from a clean HTML tree
-        if: steps.docs-plan.outputs.build == 'true'
+        id: docs-clean
+        if: steps.docdb-key.outcome == 'success'
+        continue-on-error: true
         working-directory: docbuild
         run: rm -rf .lake/build/doc
 
       - name: Restore the Mathlib doc database
         id: docdb-cache
-        if: steps.docs-plan.outputs.build == 'true'
+        if: steps.docs-clean.outcome == 'success'
+        # An optimisation: a miss or an error only means phase 1 indexes Mathlib from scratch.
+        continue-on-error: true
         uses: actions/cache/restore@v6
         with:
           path: |
@@ -668,7 +695,9 @@ jobs:
           key: ${{ steps.docdb-key.outputs.key }}
 
       - name: Index Mathlib into the doc database (doc-gen4, phase 1)
-        if: steps.docs-plan.outputs.build == 'true'
+        id: docs-index
+        if: steps.docs-clean.outcome == 'success'
+        continue-on-error: true
         working-directory: docbuild
         env:
           DOCGEN_LOCAL_MODULE_ROOTS: EpsilonEridani
@@ -686,7 +715,7 @@ jobs:
           bash ../scripts/run-with-memory-sampler.sh mathlib lake build +Mathlib:docInfo
 
       - name: Save the Mathlib doc database
-        if: steps.docs-plan.outputs.build == 'true' && steps.docdb-cache.outputs.cache-hit != 'true'
+        if: steps.docs-index.outcome == 'success' && steps.docdb-cache.outputs.cache-hit != 'true'
         # A cache is an optimisation and must not be able to break the deploy.
         continue-on-error: true
         uses: actions/cache/save@v6
@@ -699,7 +728,9 @@ jobs:
       # Render pages for only the EpsilonEridani.* modules; references to Mathlib (and Lean core) link
       # out to the hosted mathlib4_docs via its /find resolver.
       - name: Build the API documentation (doc-gen4, phase 2)
-        if: steps.docs-plan.outputs.build == 'true'
+        id: docs-render
+        if: steps.docs-index.outcome == 'success'
+        continue-on-error: true
         working-directory: docbuild
         env:
           DOCGEN_LOCAL_MODULE_ROOTS: EpsilonEridani
@@ -709,7 +740,7 @@ jobs:
         run: bash ../scripts/run-with-memory-sampler.sh docs lake build EpsilonEridaniDocs:docs
 
       - name: Save Physlib's oleans
-        if: steps.docs-plan.outputs.build == 'true' && steps.physlib-cache.outputs.cache-hit != 'true'
+        if: steps.docs-render.outcome == 'success' && steps.physlib-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
@@ -721,7 +752,9 @@ jobs:
       # `docgen` branch trustworthy: the branch follows the marker of the tree that was actually
       # deployed, rather than `github.sha` of whichever run happened to deploy it.
       - name: Record the commit the API docs were generated from
-        if: steps.docs-plan.outputs.build == 'true'
+        id: docs-stamp
+        if: steps.docs-render.outcome == 'success'
+        continue-on-error: true
         # This job's default working directory is `web/`; like every other step that touches the
         # docs project, this one runs in `docbuild/` instead.
         working-directory: docbuild
@@ -740,11 +773,51 @@ jobs:
           printf '%s\n' "$SHA" > "$marker"
 
       - name: Save the generated API docs
-        if: steps.docs-plan.outputs.build == 'true'
+        if: steps.docs-stamp.outcome == 'success'
         uses: actions/cache/save@v6
         with:
           path: docbuild/.lake/build/doc
           key: docs-html-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'docbuild/lake-manifest.json') }}-${{ github.run_id }}
+
+      # The end of the chain. Three outcomes:
+      #   - no rebuild was planned: the tree restored at the top (built for these pins) is deployed;
+      #   - the rebuild ran to the stamp: the fresh tree is deployed;
+      #   - the rebuild was planned and broke: `stale=true`, and the next two steps put back the
+      #     last tree that did build.
+      # Only the stamp is asked, because the chain guarantees it ran only if every link before it
+      # succeeded.
+      - name: Decide which API docs this run deploys
+        id: docs-result
+        working-directory: ${{ github.workspace }}
+        env:
+          PLANNED: ${{ steps.docs-plan.outputs.build }}
+          STAMP: ${{ steps.docs-stamp.outcome }}
+        run: |
+          if [ "$PLANNED" = "true" ] && [ "$STAMP" != "success" ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+            # Whatever the broken build left behind is not a doc tree: it may be the clean step's
+            # empty directory, or pages rendered up to the failure and never stamped.
+            rm -rf docbuild/.lake/build/doc
+            echo "::warning title=API docs could not be built::deploying the last API docs that did build; the rest of the site is still this run's"
+          else
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The newest tree built for the current pins if there is one (a scheduled rebuild that broke
+      # on its own), otherwise the newest tree at all (the pins moved and nothing has built since,
+      # which is the Lean-bump case). The primary key never matches; the prefixes do the work. If
+      # nothing is restored, the fold step below refuses to deploy, exactly as it always has: this
+      # path may publish OLD documentation, never NO documentation, and the fold step still checks
+      # the tree's index and SOURCE_SHA, so `docgen` follows what is actually published.
+      - name: Restore the last API docs that built
+        if: steps.docs-result.outputs.stale == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: docbuild/.lake/build/doc
+          key: docs-html-v2-last-good-${{ github.run_id }}
+          restore-keys: |
+            docs-html-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'docbuild/lake-manifest.json') }}-
+            docs-html-v2-
 
       # Two projects on two toolchains, so two caches rather than one. web/ is pinned by its own
       # committed lean-toolchain and manifest. web/examples has neither: both are generated from
@@ -859,7 +932,8 @@ jobs:
       # the cache *claimed*, not what was restored. There is no legitimate path here with no tree: a
       # genuine cache miss sets `build=true` (see `docs-plan`) and the docs are built, so an absent
       # tree means either that build produced nothing or a hit restored nothing, and both deserve to
-      # stop the deploy.
+      # stop the deploy. A docs build that broke does not arrive here empty-handed either: the
+      # last tree that built was restored in its place, and if there was none this is where it stops.
       - name: Fold the API docs into the site under /docs
         id: fold
         run: |
@@ -1083,6 +1157,7 @@ jobs:
           ASSETS: ${{ needs.build-data.outputs.data-failures }}
           DATA_RESULT: ${{ needs.build-data.result }}
           SITE_RESULT: ${{ needs.build-site.result }}
+          DOCS_STALE: ${{ needs.build-site.outputs.docs-stale }}
           FALLBACK_RESULT: ${{ needs.fallback-site.result }}
           RESTORED_KEY: ${{ needs.fallback-site.outputs.restored-key }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
@@ -1110,6 +1185,13 @@ jobs:
             else
               echo "::error title=Published from the fallback::build-site ended '${SITE_RESULT}'; the data is current but the site's own pages are whatever the last successful build produced (${RESTORED_KEY:-unknown cache})"
             fi
+            stale=1
+          fi
+          # The site built and deployed, but around API docs from an earlier run. Not silent, for
+          # the reason the fallback is not: a docs build that cannot run is a real problem, and
+          # publishing old documentation under a green run is what would hide it.
+          if [ "$SITE_RESULT" = "success" ] && [ "$DOCS_STALE" = "true" ]; then
+            echo "::error title=Stale API docs::the API docs could not be built this run, so /docs is the last tree that did build (its commit is in /docs/SOURCE_SHA); see the docs steps of build-site. The rest of the site is current"
             stale=1
           fi
           if [ "$stale" = "0" ]; then
