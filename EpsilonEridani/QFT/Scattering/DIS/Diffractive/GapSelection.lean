@@ -41,8 +41,12 @@ target-side mass `mY` and the rapidity gap `gap` of each event as functions on i
   (`massBoundedCrossSection_le_gapSelectedCrossSection_add_massBandCrossSection`). Both bounds are
   attained, when the gap requirement acts as a mass bound at `b`, respectively at `a`
   (`gapSelectedCrossSection_eq_massBoundedCrossSection_add_massBandCrossSection`,
-  `massBoundedCrossSection_eq_gapSelectedCrossSection_add_massBandCrossSection`). When `a` is at
-  least the target mass `M`, every event of the band `(a, b]` has `M_Y > M` and is
+  `massBoundedCrossSection_eq_gapSelectedCrossSection_add_massBandCrossSection`), and a single
+  event in the band makes either bound attained with a band of cross section `1`, so that the two
+  selections differ
+  (`gapSelectedCrossSection_dirac_eq_massBoundedCrossSection_add_massBandCrossSection`,
+  `massBoundedCrossSection_dirac_eq_gapSelectedCrossSection_add_massBandCrossSection`). When `a`
+  is at least the target mass `M`, every event of the band `(a, b]` has `M_Y > M` and is
   target-dissociative, so the difference between the two selections is a dissociative
   contribution, not an uncertainty. For diffractive DIS events with `a = M`: if every
   target-elastic event passes the gap requirement, the mass-selected cross section exceeds the
@@ -237,6 +241,48 @@ theorem massBoundedCrossSection_eq_gapSelectedCrossSection_add_massBandCrossSect
       gapSelectedCrossSection σ gap gapMin + massBandCrossSection σ mY a MYmax := by
   rw [gapSelectedCrossSection_eq_massBoundedCrossSection h,
     massBoundedCrossSection_eq_add_massBandCrossSection hmY ha]
+
+/-! ### The two selections differ -/
+
+/-- **The excess bound is attained with a non-empty band.** For `M_Y^max < b`, take a single event
+of target-side mass `M_Y = b` whose rapidity gap is `-M_Y`, with gap requirement `Δη ≥ -b`, so that
+the gap requirement acts as a mass bound at `b`. Then the gap-selected cross section is the
+mass-selected one plus the whole band `(M_Y^max, b]`, that band carries cross section `1`, and the
+two selections differ. -/
+theorem gapSelectedCrossSection_dirac_eq_massBoundedCrossSection_add_massBandCrossSection
+    (hb : MYmax < b) :
+    gapSelectedCrossSection (Measure.dirac b) Neg.neg (-b) =
+        massBoundedCrossSection (Measure.dirac b) id MYmax +
+          massBandCrossSection (Measure.dirac b) id MYmax b ∧
+      massBandCrossSection (Measure.dirac b) id MYmax b univ = 1 ∧
+      gapSelectedCrossSection (Measure.dirac b) Neg.neg (-b) ≠
+        massBoundedCrossSection (Measure.dirac b) id MYmax := by
+  refine ⟨gapSelectedCrossSection_eq_massBoundedCrossSection_add_massBandCrossSection
+    measurable_id.aemeasurable (ae_of_all _ fun _ => neg_le_neg_iff) hb.le, ?_, fun h => ?_⟩
+  · simp [massBandCrossSection_apply _ _ MeasurableSet.univ, hb]
+  · have := congrArg (· univ) h
+    simp [gapSelectedCrossSection_apply _ MeasurableSet.univ,
+      massBoundedCrossSection_apply _ MeasurableSet.univ, hb.not_ge] at this
+
+/-- **The deficit bound is attained with a non-empty band.** For `a < M_Y^max`, take a single
+event of target-side mass `M_Y = M_Y^max` whose rapidity gap is `-M_Y`, with gap requirement
+`Δη ≥ -a`, so that the gap requirement acts as a mass bound at `a`. Then the mass-selected cross
+section is the gap-selected one plus the whole band `(a, M_Y^max]`, that band carries cross section
+`1`, and the two selections differ. -/
+theorem massBoundedCrossSection_dirac_eq_gapSelectedCrossSection_add_massBandCrossSection
+    (ha : a < MYmax) :
+    massBoundedCrossSection (Measure.dirac MYmax) id MYmax =
+        gapSelectedCrossSection (Measure.dirac MYmax) Neg.neg (-a) +
+          massBandCrossSection (Measure.dirac MYmax) id a MYmax ∧
+      massBandCrossSection (Measure.dirac MYmax) id a MYmax univ = 1 ∧
+      gapSelectedCrossSection (Measure.dirac MYmax) Neg.neg (-a) ≠
+        massBoundedCrossSection (Measure.dirac MYmax) id MYmax := by
+  refine ⟨massBoundedCrossSection_eq_gapSelectedCrossSection_add_massBandCrossSection
+    measurable_id.aemeasurable (ae_of_all _ fun _ => neg_le_neg_iff) ha.le, ?_, fun h => ?_⟩
+  · simp [massBandCrossSection_apply _ _ MeasurableSet.univ, ha]
+  · have := congrArg (· univ) h
+    simp [gapSelectedCrossSection_apply _ MeasurableSet.univ,
+      massBoundedCrossSection_apply _ MeasurableSet.univ, ha.not_ge] at this
 
 /-! ### Diffractive DIS events -/
 
