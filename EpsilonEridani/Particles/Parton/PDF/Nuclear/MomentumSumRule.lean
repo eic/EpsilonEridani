@@ -269,8 +269,9 @@ theorem sum_integral_mul_modificationRatio_sub_one_le
       -∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 := by
   calc _ ≤ ∑ i, ((∫ x in (0 : ℝ)..1, x * f.perNucleon i x Q2) - ∫ x in (0 : ℝ)..1, x * fN i x Q2) :=
         Finset.sum_le_sum fun i _ => integral_mul_modificationRatio_sub_one_le zero_le_one
-          (intervalIntegrable_zero_one hfi i) (hNi i) fun x hx =>
-            mul_nonneg hx.1.le (hA0 i x hx)
+          (intervalIntegrable_zero_one hfi i) (hNi i) (by
+            filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+            exact mul_nonneg hx.1.le (hA0 i x hx))
     _ = _ := by
       rw [Finset.sum_sub_distrib, sum_integral_zero_one hf hfi, sum_integral_eq_one hN]
       ring
@@ -287,22 +288,27 @@ theorem sum_integral_mul_modificationRatio_sub_one_nonpos
     intervalIntegral.integral_nonneg nuc.one_le_cast_massNumber fun x hx => mul_nonneg ?_ (hA0 i x))
   exact zero_le_one.trans hx.1
 
-/-- **Equality in the momentum-weighted crossing theorem.** For non-negative nuclear densities,
-the total momentum-weighted deviation is zero precisely when no nuclear momentum is carried
-beyond `x = 1` or where the corresponding reference density vanishes on `(0, 1]`.
+/-- **Equality in the momentum-weighted crossing theorem.** For nuclear densities non-negative
+almost everywhere on `(0, 1]` and `(1, A]`, the total momentum-weighted deviation is zero
+precisely when each nuclear density vanishes almost everywhere on `(1, A]` and on the
+corresponding reference zero set in `(0, 1]`.
 If the nuclear densities vanish almost everywhere on the reference zero sets in `(0, 1]`, this
 reduces to the absence of nuclear momentum beyond `x = 1`. -/
 theorem sum_integral_mul_modificationRatio_sub_one_eq_zero_iff
-    (hA0 : ∀ i x, 0 ≤ f.perNucleon i x Q2) :
+    (hA0 : ∀ i, ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), 0 ≤ f.perNucleon i x Q2)
+    (hA1 : ∀ i, ∀ᵐ x ∂volume.restrict (Ioc (1 : ℝ) nuc.massNumber), 0 ≤ f.perNucleon i x Q2) :
     (∑ i, ∫ x in (0 : ℝ)..1, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1)) = 0 ↔
     (∀ i, ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
       fN i x Q2 = 0 → f.perNucleon i x Q2 = 0) ∧
     (∀ i, ∀ᵐ x ∂volume.restrict (Ioc (1 : ℝ) nuc.massNumber), f.perNucleon i x Q2 = 0) := by
+  have hn i : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), 0 ≤ x * f.perNucleon i x Q2 := by
+    filter_upwards [hA0 i, ae_restrict_mem measurableSet_Ioc] with x hx hmem
+    exact mul_nonneg hmem.1.le hx
   have hle i :
       (∫ x in (0 : ℝ)..1, x * fN i x Q2 * (f.modificationRatio fN i x Q2 - 1)) ≤
         (∫ x in (0 : ℝ)..1, x * f.perNucleon i x Q2) - ∫ x in (0 : ℝ)..1, x * fN i x Q2 :=
     integral_mul_modificationRatio_sub_one_le zero_le_one (intervalIntegrable_zero_one hfi i)
-      (hNi i) fun x hx => mul_nonneg hx.1.le (hA0 i x)
+      (hNi i) (hn i)
   have hsum : ∑ i, ((∫ x in (0 : ℝ)..1, x * f.perNucleon i x Q2) -
       ∫ x in (0 : ℝ)..1, x * fN i x Q2) =
       -∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2 := by
@@ -318,27 +324,26 @@ theorem sum_integral_mul_modificationRatio_sub_one_eq_zero_iff
     simp only [Finset.mem_univ, true_implies]
     apply forall_congr' fun i => ?_
     rw [integral_mul_modificationRatio_sub_one_eq_iff zero_le_one
-      (intervalIntegrable_zero_one hfi i) (hNi i)]
-    · refine ⟨fun h => ?_, fun h => ?_⟩
-      · filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with x hx hmem h0
-        exact (mul_eq_zero.mp (hx h0)).resolve_left hmem.1.ne'
-      · filter_upwards [h] with x hx h0
-        simp [hx h0]
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-      exact mul_nonneg hx.1.le (hA0 i x)
+      (intervalIntegrable_zero_one hfi i) (hNi i) (hn i)]
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with x hx hmem h0
+      exact (mul_eq_zero.mp (hx h0)).resolve_left hmem.1.ne'
+    · filter_upwards [h] with x hx h0
+      simp [hx h0]
   have htail := sum_integral_mul_perNucleon_one_massNumber_eq_zero_iff
     (fun i => (hfi i).mono_set (uIcc_subset_uIcc_right
       (by simp [uIcc_of_le, nuc.one_le_cast_massNumber, zero_le_one])))
-    (fun i => Filter.Eventually.of_forall (hA0 i))
+    hA1
   constructor
   · intro h
-    have hbound := sum_integral_mul_modificationRatio_sub_one_le hf hN hfi hNi
-      fun i x _ => hA0 i x
-    rw [h] at hbound
+    have hbound := Finset.sum_le_sum (s := Finset.univ) fun i _ => hle i
+    rw [h, hsum] at hbound
     have hz : (∑ i, ∫ x in (1 : ℝ)..nuc.massNumber, x * f.perNucleon i x Q2) = 0 :=
-      le_antisymm (by linarith) (Finset.sum_nonneg fun i _ =>
-        intervalIntegral.integral_nonneg nuc.one_le_cast_massNumber fun x hx =>
-          mul_nonneg (zero_le_one.trans hx.1) (hA0 i x))
+      le_antisymm (by linarith) (Finset.sum_nonneg fun i _ => by
+        rw [intervalIntegral.integral_of_le nuc.one_le_cast_massNumber]
+        apply integral_nonneg_of_ae
+        filter_upwards [hA1 i, ae_restrict_mem measurableSet_Ioc] with x hx hmem
+        exact mul_nonneg (zero_le_one.trans hmem.1.le) hx)
     rw [hz, neg_zero] at hsum
     exact ⟨hsupport.mp (h.trans hsum.symm), htail.mp hz⟩
   · rintro ⟨hs, ht⟩
