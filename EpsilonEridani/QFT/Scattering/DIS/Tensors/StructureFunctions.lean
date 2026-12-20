@@ -235,7 +235,7 @@ variable {A : Bilin V} {e' : V} {F2 F3 : ℝ}
 
 /-- A diagonal spectator measurement recovers `F₁` even in the presence of the alternating
 term, whose self-pairing vanishes. -/
-@[simp] lemma projectedF1_fromF1F2F3 (hA : A.IsAlt)
+lemma projectedF1_fromF1F2F3 (hA : A.IsAlt)
     (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (hee : g e e ≠ 0) :
     projectedF1 g e (fromF1F2F3 g K A F1 F2 F3) = F1 := by
   rw [fromF1F2F3_def, projectedF1_apply,
@@ -244,7 +244,7 @@ term, whose self-pairing vanishes. -/
 
 /-- The two diagonal measurements recover dimensionless `F₂`, with the alternating term
 absent from both projections. -/
-@[simp] lemma projectedF2_fromF1F2F3 (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
+lemma projectedF2_fromF1F2F3 (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
     (hpq : g K.p K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
     (hA : A.IsAlt) (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0)
     (hee : g e e ≠ 0) :
@@ -257,7 +257,7 @@ absent from both projections. -/
 
 /-- The mixed spectator measurement recovers dimensionless `F₃`. Orthogonality eliminates
 both even terms, while the chosen odd structure must have a nonzero component. -/
-@[simp] lemma projectedF3_fromF1F2F3 (hpq : g K.p K.q ≠ 0)
+lemma projectedF3_fromF1F2F3 (hpq : g K.p K.q ≠ 0)
     (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (hee' : g e e' = 0)
     (hA : A e e' ≠ 0) :
     projectedF3 g K A e e' (fromF1F2F3 g K A F1 F2 F3) = F3 := by
