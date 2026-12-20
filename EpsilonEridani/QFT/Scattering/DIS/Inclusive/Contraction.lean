@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.CrossSection
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Contraction
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Decomposition
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 
 /-!
@@ -55,8 +56,7 @@ theorem yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBrack
     (hpk : η K.p K.k ≠ 0) :
     K.yInel η ^ 2 *
       minkowskiContract (lMuNu η K + s • lMuNuOdd minkowskiVolumeForm K)
-        (fromF1F2 η K F1 (F2 / η K.p K.q) +
-          (F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K).flip =
+        (fromF1F2F3 η K (aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip =
       η K.p K.q * crossSectionBracket M (-s) (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3 := by
   by_cases hpq : η K.p K.q = 0
   · simp [DisKinematics.yInel_def, hpq]
@@ -84,7 +84,7 @@ theorem yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBrack
     rw [minkowskiContract_lMuNuOdd_aOfAlt, hkq, hk'q, hs.eq K.k K.p, hs.eq K.kPrime K.p,
       hpk', hkk']
     ring
-  rw [flip_add_smul_of_isSymm_of_isAlt
+  rw [fromF1F2F3_def, flip_add_smul_of_isSymm_of_isAlt
     (fromF1F2_isSymm η K isSymm_toBilinForm_minkowskiProduct F1 _)
     (isAlt_aOfAlt minkowskiVolumeForm K),
     sub_eq_add_neg (fromF1F2 η K F1 (F2 / η K.p K.q))
@@ -105,8 +105,7 @@ theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_mul_minkowskiProduct_mul_cross
     (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
     (hpk : η K.p K.k ≠ 0) :
     K.yInel η ^ 2 * minkowskiContract (lMuNuVA η minkowskiVolumeForm K cV cA)
-        (fromF1F2 η K F1 (F2 / η K.p K.q) +
-          (F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K).flip =
+        (fromF1F2F3 η K (aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip =
       (cV ^ 2 + cA ^ 2) * (η K.p K.q *
         crossSectionBracket M (-(2 * cV * cA / (cV ^ 2 + cA ^ 2)))
           (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3) := by

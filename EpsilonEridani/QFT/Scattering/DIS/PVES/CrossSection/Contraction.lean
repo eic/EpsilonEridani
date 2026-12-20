@@ -81,9 +81,8 @@ theorem helicityLeptonicContraction_eq (h : Bool) (c d : FermionNeutralCurrentCo
     helicityLeptonicContraction K h c d F1 F2 F3 =
       2 * c.helicityCoupling h * d.helicityCoupling h *
         minkowskiContract (lMuNu g K + (-helicitySign h) • lMuNuOdd minkowskiVolumeForm K)
-          (fromF1F2 g K F1 (F2 / g K.p K.q) +
-            (F3 / (2 * g K.p K.q)) • aOfAlt minkowskiVolumeForm K).flip := by
-  rw [flip_add_smul_of_isSymm_of_isAlt
+          (fromF1F2F3 g K (aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip := by
+  rw [fromF1F2F3_def, flip_add_smul_of_isSymm_of_isAlt
       (fromF1F2_isSymm g K isSymm_toBilinForm_minkowskiProduct F1 _)
       (isAlt_aOfAlt minkowskiVolumeForm K),
     sub_eq_add_neg (fromF1F2 g K F1 (F2 / g K.p K.q))

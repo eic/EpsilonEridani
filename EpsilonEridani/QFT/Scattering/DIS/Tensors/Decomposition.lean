@@ -85,6 +85,20 @@ open Kinematics
 
 variable {g : Bilin V} {K : DisKinematics V}
 
+/-- The hadronic tensor with dimensionless structure functions. The coefficient of the
+rank-one transverse momentum term is `F₂ / (p·q)`, and the coefficient of the parity-odd
+structure `A` is `F₃ / (2 p·q)`. The normalisation of `F₃` uses the chosen normalisation of
+`A`, physically the contraction of the standard volume form with `p` and `q`. -/
+noncomputable def fromF1F2F3 (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
+    (F1 F2 F3 : ℝ) : Bilin V :=
+  fromF1F2 g K F1 (F2 / g K.p K.q) + (F3 / (2 * g K.p K.q)) • A
+
+/-- The dimensionless normalisation expressed in the three invariant tensor coefficients. -/
+lemma fromF1F2F3_def (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
+    (F1 F2 F3 : ℝ) :
+    fromF1F2F3 g K A F1 F2 F3 =
+      fromF1F2 g K F1 (F2 / g K.p K.q) + (F3 / (2 * g K.p K.q)) • A := (rfl)
+
 /-!
 ## The transverse pair plus a parity-odd structure
 -/
@@ -233,6 +247,46 @@ theorem fromF1F2_add_smul_injective {A : Bilin V}
     exact h2
   obtain ⟨rfl, rfl⟩ := (fromF1F2_inj g K hLI).mp h'
   rfl
+
+/-- The dimensionless structure functions are uniquely determined by the tensor when the
+three invariant structures are independent and `p·q ≠ 0`. -/
+theorem fromF1F2F3_injective {A : Bilin V} (hpq : g K.p K.q ≠ 0)
+    (hLI : LinearIndependent ℝ ![transverseMetric g K,
+      linMulLin (g (pTransverse g K)) (g (pTransverse g K))]) {e e' : V}
+    (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (hee' : g e e' = 0)
+    (hA : A e e' ≠ 0) :
+    Function.Injective fun F : ℝ × ℝ × ℝ => fromF1F2F3 g K A F.1 F.2.1 F.2.2 := by
+  intro F G h
+  have hinj := fromF1F2_add_smul_injective hLI heq heT hee' hA
+  have hcoeff : (F.1, F.2.1 / g K.p K.q, F.2.2 / (2 * g K.p K.q)) =
+      (G.1, G.2.1 / g K.p K.q, G.2.2 / (2 * g K.p K.q)) :=
+    hinj (by simpa only [fromF1F2F3_def] using h)
+  simp only [Prod.mk.injEq] at hcoeff
+  exact Prod.ext hcoeff.1 (Prod.ext ((div_left_inj₀ hpq).mp hcoeff.2.1)
+    ((div_left_inj₀ (mul_ne_zero two_ne_zero hpq)).mp hcoeff.2.2))
+
+/-- Under the non-degeneracy conditions of the three-coefficient decomposition and with
+`p·q ≠ 0`, the three dimensionless structure functions parameterise every conserved,
+properly covariant hadronic tensor uniquely. -/
+theorem existsUnique_eq_fromF1F2F3 {W A : Bilin V} (hSymm : g.IsSymm)
+    (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0) (hP : SpectatorPlane g K)
+    (hsign : 0 < g hP.e₁ hP.e₁ * g hP.e₂ hP.e₂)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hA : ParityOddAssumptions g K A)
+    (hA0 : A ≠ 0) (hcov : IsProperLorentzCovariant g K W) (hleft : ∀ v : V, W K.q v = 0)
+    (hright : ∀ v : V, W v K.q = 0) :
+    ∃! F : ℝ × ℝ × ℝ, W = fromF1F2F3 g K A F.1 F.2.1 F.2.2 := by
+  obtain ⟨F1, F2c, F3c, hW⟩ :=
+    exists_eq_fromF1F2_add_smul hSymm hQ2 hP hsign hTT hA hA0 hcov hleft hright
+  have hnormal : W = fromF1F2F3 g K A F1 (g K.p K.q * F2c) (2 * g K.p K.q * F3c) := by
+    rw [fromF1F2F3_def, mul_div_cancel_left₀ _ hpq,
+      mul_div_cancel_left₀ _ (mul_ne_zero two_ne_zero hpq)]
+    exact hW
+  exact ⟨(F1, g K.p K.q * F2c, 2 * g K.p K.q * F3c), hnormal, fun F hF =>
+    fromF1F2F3_injective hpq
+      (uniquenessAssumptionsOfSpectator hSymm hQ2 hTT hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁
+        hP.e₁_self_ne_zero).linearIndependent
+      hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.e₁_orthogonal_e₂
+      (hA.apply_e₁_e₂_ne_zero hSymm hP hA0) (hF.symm.trans hnormal)⟩
 
 /-- **The hadronic tensor has exactly three invariant coefficients.** Under a `SpectatorPlane`
 whose two norms have the same sign, with `Q² ≠ 0` and `p_T` non-null, every tensor conserved in
