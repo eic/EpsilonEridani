@@ -5,8 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Graph.Contract
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
+public import EpsilonEridani.Mathematics.Graph.Contract
 
 /-!
 # Loop number of a finite multigraph
@@ -26,9 +26,9 @@ This is the graph-theoretic loop number used in power counting (see Nakanishi,
 
 public section
 
-open Graph Set
+open Set
 
-namespace EpsilonEridani
+namespace Graph
 
 variable {α β : Type*} {G H : Graph α β} {e : β}
 
@@ -230,4 +230,4 @@ theorem loopNumber_banana {u v : α} (huv : u ≠ v) {F : Set β} (hF : F.Nonemp
   rw [loopNumber_def, Graph.componentCount_banana hF, Graph.vertexSet_banana, Set.ncard_pair huv]
   simp
 
-end EpsilonEridani
+end Graph
