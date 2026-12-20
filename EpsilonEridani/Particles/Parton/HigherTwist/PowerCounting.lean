@@ -85,16 +85,15 @@ theorem canonicalPowers_eq_rpow_twist (O : FieldContent) {M Q : ℝ} (hM : 0 < M
       ring
 
 /-- The canonical mass scaling and the boost law for a forward matrix element yield the
-`(M / Q) ^ (twist - 2)` factor in the Wilson term, with the reduced matrix element evaluated at
-unit mass and plus momentum `κ`. -/
+`(M / Q) ^ (twist - 2)` factor in the Wilson term in the frame with `κ > 0`, with the reduced
+matrix element evaluated at unit mass and plus momentum `κ`. -/
 theorem wilsonTerm_eq (O : FieldContent) (C : ℝ → ℝ) (A : ℝ → ℝ → E) {M κ Q : ℝ}
-    (hM : 0 < M) (hQ : 0 < Q)
+    (hM : 0 < M) (hκ : 0 < κ) (hQ : 0 < Q)
     (hMass : A M (κ * M) = M ^ ((O.massDimension : ℝ) - 2) • A 1 κ)
     (hBoost : ∀ b > 0, A M (b * (κ * M)) = b ^ (O.lightConeSpin : ℝ) • A M (κ * M)) :
     O.wilsonTerm C A M κ Q = ((M / Q) ^ ((O.twist : ℝ) - 2) * C Q) • A 1 κ := by
-  have hp : Q / M * (κ * M) = κ * Q := by field_simp
-  have h := hBoost (Q / M) (div_pos hQ hM)
-  rw [hp, hMass] at h
+  have h := hBoost (κ * Q / (κ * M)) (div_pos (mul_pos hκ hQ) (mul_pos hκ hM))
+  rw [div_mul_cancel₀ _ (mul_pos hκ hM).ne', mul_div_mul_left Q M hκ.ne', hMass] at h
   rw [wilsonTerm_def, h, smul_smul, smul_smul]
   rw [← O.canonicalPowers_eq_rpow_twist hM hQ]
   congr 1
@@ -110,7 +109,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 suppressed by `twist - 2` powers of the mass-to-hard-scale ratio, under the canonical mass and
 boost laws. -/
 theorem powerSuppressed_wilsonTerm (O : FieldContent) {C : ℝ → ℝ} (A : ℝ → ℝ → E)
-    {M κ : ℝ} (hM : 0 < M)
+    {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ)
     (hMass : A M (κ * M) = M ^ ((O.massDimension : ℝ) - 2) • A 1 κ)
     (hBoost : ∀ b > 0, A M (b * (κ * M)) = b ^ (O.lightConeSpin : ℝ) • A M (κ * M))
     (hC : PowerSuppressed C M 0) :
@@ -121,7 +120,7 @@ theorem powerSuppressed_wilsonTerm (O : FieldContent) {C : ℝ → ℝ} (A : ℝ
   refine (powerSuppressed_iff_isBigO hM).2 ⟨m, ?_⟩
   have he : O.wilsonTerm C A M κ =ᶠ[atTop]
       fun Q => ((M / Q) ^ ((O.twist : ℝ) - 2) * C Q) • A 1 κ := by
-    filter_upwards [eventually_gt_atTop 0] with Q hQ using O.wilsonTerm_eq C A hM hQ hMass hBoost
+    filter_upwards [eventually_gt_atTop 0] with Q hQ using O.wilsonTerm_eq C A hM hκ hQ hMass hBoost
   have hA : (fun _ : ℝ => A 1 κ) =O[atTop] (fun _ => (1 : ℝ)) :=
     isBigO_const_const _ one_ne_zero _
   simpa only [smul_eq_mul, mul_one] using (hmul.smul hA).congr' he.symm EventuallyEq.rfl
@@ -129,7 +128,7 @@ theorem powerSuppressed_wilsonTerm (O : FieldContent) {C : ℝ → ℝ} (A : ℝ
 /-- If the dimensionless coefficient tends to a nonzero constant and the reference matrix
 element is nonzero, the canonical power is sharp: the term has that asymptotic order. -/
 theorem isTheta_wilsonTerm (O : FieldContent) {C : ℝ → ℝ} (A : ℝ → ℝ → E)
-    {M κ c : ℝ} (hM : 0 < M)
+    {M κ c : ℝ} (hM : 0 < M) (hκ : 0 < κ)
     (hMass : A M (κ * M) = M ^ ((O.massDimension : ℝ) - 2) • A 1 κ)
     (hBoost : ∀ b > 0, A M (b * (κ * M)) = b ^ (O.lightConeSpin : ℝ) • A M (κ * M))
     (hC : Tendsto C atTop (𝓝 c)) (hc : c ≠ 0) (hA : A 1 κ ≠ 0) :
@@ -141,13 +140,13 @@ theorem isTheta_wilsonTerm (O : FieldContent) {C : ℝ → ℝ} (A : ℝ → ℝ
   have ht := ((isTheta_refl (fun Q => (M / Q) ^ ((O.twist : ℝ) - 2)) atTop).mul hC').smul hA'
   simp only [mul_one, smul_eq_mul] at ht
   refine Filter.EventuallyEq.trans_isTheta ?_ ht
-  filter_upwards [eventually_gt_atTop 0] with Q hQ using O.wilsonTerm_eq C A hM hQ hMass hBoost
+  filter_upwards [eventually_gt_atTop 0] with Q hQ using O.wilsonTerm_eq C A hM hκ hQ hMass hBoost
 
 /-- At a hard scale `Q ≥ M`, a summable majorant for the dimensionless coefficients times their
 reference matrix elements gives a convergent expansion with the power bound for the smallest
 allowed twist `k`. -/
 theorem exists_hasSum_wilsonTerm_norm_le [CompleteSpace E] {ι : Type*} (O : ι → FieldContent)
-    (C : ι → ℝ → ℝ) (A : ι → ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M) {k : ℕ}
+    (C : ι → ℝ → ℝ) (A : ι → ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ) {k : ℕ}
     (hk : ∀ i, k ≤ (O i).twist)
     (hMass : ∀ i, A i M (κ * M) = M ^ (((O i).massDimension : ℝ) - 2) • A i 1 κ)
     (hBoost : ∀ i b, 0 < b →
@@ -159,7 +158,7 @@ theorem exists_hasSum_wilsonTerm_norm_le [CompleteSpace E] {ι : Type*} (O : ι 
   have hQpos : 0 < Q := hM.trans_le hQM
   let g := (M / Q) ^ ((k : ℝ) - 2) * (1 + |log (Q / M)|) ^ m
   have hb (i : ι) : ‖(O i).wilsonTerm (C i) (A i) M κ Q‖ ≤ w i * g := by
-    rw [(O i).wilsonTerm_eq (C i) (A i) hM hQpos (hMass i) (hBoost i), ← smul_smul, norm_smul,
+    rw [(O i).wilsonTerm_eq (C i) (A i) hM hκ hQpos (hMass i) (hBoost i), ← smul_smul, norm_smul,
       Real.norm_of_nonneg (rpow_nonneg (div_nonneg hM.le hQpos.le) _)]
     have hp : (M / Q) ^ (((O i).twist : ℝ) - 2) ≤ (M / Q) ^ ((k : ℝ) - 2) :=
       rpow_le_rpow_of_exponent_ge (div_pos hM hQpos) ((div_le_one hQpos).2 hQM)
@@ -183,7 +182,7 @@ theorem exists_hasSum_wilsonTerm_norm_le [CompleteSpace E] {ι : Type*} (O : ι 
 elements controls an infinite family of Wilson terms of twist at least `k`, allowing a fixed
 logarithmic power in the bound. -/
 theorem powerSuppressed_tsum_wilsonTerm [CompleteSpace E] {ι : Type*} (O : ι → FieldContent)
-    (C : ι → ℝ → ℝ) (A : ι → ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M) {k : ℕ}
+    (C : ι → ℝ → ℝ) (A : ι → ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ) {k : ℕ}
     (hk : ∀ i, k ≤ (O i).twist)
     (hMass : ∀ i, A i M (κ * M) = M ^ (((O i).massDimension : ℝ) - 2) • A i 1 κ)
     (hBoost : ∀ i b, 0 < b →
@@ -192,7 +191,7 @@ theorem powerSuppressed_tsum_wilsonTerm [CompleteSpace E] {ι : Type*} (O : ι �
     (hBound : ∀ Q ≥ Q₀, ∀ i, ‖C i Q • A i 1 κ‖ ≤ w i * (1 + |log (Q / M)|) ^ m) :
     PowerSuppressed (fun Q => ∑' i, (O i).wilsonTerm (C i) (A i) M κ Q) M ((k : ℝ) - 2) := by
   refine powerSuppressed_def.2 ⟨∑' i, w i, max Q₀ M, m, fun Q hQ => ?_⟩
-  obtain ⟨S, hS, hle⟩ := exists_hasSum_wilsonTerm_norm_le O C A hM hk hMass hBoost
+  obtain ⟨S, hS, hle⟩ := exists_hasSum_wilsonTerm_norm_le O C A hM hκ hk hMass hBoost
     (le_of_max_le_right hQ) hw (hBound Q (le_of_max_le_left hQ))
   rw [hS.tsum_eq]
   exact hle
@@ -203,6 +202,7 @@ majorant ensures convergence of the full expansion and its two subseries at suff
 large `Q`. -/
 theorem powerSuppressed_tsum_wilsonTerm_sub_twist [CompleteSpace E] {ι : Type*}
     (O : ι → FieldContent) (C : ι → ℝ → ℝ) (A : ι → ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M)
+    (hκ : 0 < κ)
     {n : ℕ} (hk : ∀ i, n ≤ (O i).twist)
     (hMass : ∀ i, A i M (κ * M) = M ^ (((O i).massDimension : ℝ) - 2) • A i 1 κ)
     (hBoost : ∀ i b, 0 < b →
@@ -218,7 +218,7 @@ theorem powerSuppressed_tsum_wilsonTerm_sub_twist [CompleteSpace E] {ι : Type*}
       simpa only [s, Set.mem_compl_iff, Set.mem_ofPred_eq] using i.property
     exact Nat.succ_le_of_lt (lt_of_le_of_ne (hk i) hi.symm)
   have ht := powerSuppressed_tsum_wilsonTerm (ι := ↑(sᶜ : Set ι)) (fun i => O i) (fun i => C i)
-    (fun i => A i) hM hn (fun i => hMass i) (fun i => hBoost i) (hw.subtype fun i => i ∈ sᶜ) Q₀
+    (fun i => A i) hM hκ hn (fun i => hMass i) (fun i => hBoost i) (hw.subtype fun i => i ∈ sᶜ) Q₀
     (fun Q hQ i => hBound Q hQ i)
   have hp : ((n + 1 : ℕ) : ℝ) - 2 = (n : ℝ) - 1 := by
     push_cast
@@ -226,7 +226,7 @@ theorem powerSuppressed_tsum_wilsonTerm_sub_twist [CompleteSpace E] {ι : Type*}
   rw [hp] at ht
   refine ht.of_isBigO (Filter.EventuallyEq.isBigO ?_)
   filter_upwards [eventually_ge_atTop (max Q₀ M)] with Q hQ
-  obtain ⟨S, hS, _⟩ := exists_hasSum_wilsonTerm_norm_le O C A hM hk hMass hBoost
+  obtain ⟨S, hS, _⟩ := exists_hasSum_wilsonTerm_norm_le O C A hM hκ hk hMass hBoost
     (le_of_max_le_right hQ) hw (hBound Q (le_of_max_le_left hQ))
   rw [← hS.summable.tsum_subtype_add_tsum_subtype_compl s]
   simp only [s, add_sub_cancel_left]
@@ -235,6 +235,7 @@ theorem powerSuppressed_tsum_wilsonTerm_sub_twist [CompleteSpace E] {ι : Type*}
 suppressed by at least one power of `M / Q`, up to logarithms, under a common summable majorant. -/
 theorem powerSuppressed_tsum_wilsonTerm_sub_twistTwo [CompleteSpace E] {ι : Type*}
     (O : ι → FieldContent) (C : ι → ℝ → ℝ) (A : ι → ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M)
+    (hκ : 0 < κ)
     (hk : ∀ i, 2 ≤ (O i).twist)
     (hMass : ∀ i, A i M (κ * M) = M ^ (((O i).massDimension : ℝ) - 2) • A i 1 κ)
     (hBoost : ∀ i b, 0 < b →
@@ -243,7 +244,7 @@ theorem powerSuppressed_tsum_wilsonTerm_sub_twistTwo [CompleteSpace E] {ι : Typ
     (hBound : ∀ Q ≥ Q₀, ∀ i, ‖C i Q • A i 1 κ‖ ≤ w i * (1 + |log (Q / M)|) ^ m) :
     PowerSuppressed (fun Q => (∑' i, (O i).wilsonTerm (C i) (A i) M κ Q) -
       ∑' i : ↑({i | (O i).twist = 2} : Set ι), (O i).wilsonTerm (C i) (A i) M κ Q) M 1 := by
-  have h := powerSuppressed_tsum_wilsonTerm_sub_twist O C A hM (n := 2) hk hMass hBoost hw Q₀
+  have h := powerSuppressed_tsum_wilsonTerm_sub_twist O C A hM hκ (n := 2) hk hMass hBoost hw Q₀
     hBound
   norm_num at h
   exact h
