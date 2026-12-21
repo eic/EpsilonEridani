@@ -9,7 +9,6 @@ public import EpsilonEridani.Particles.Catalogue.Measured.Basic
 public import TauCeti.Algebra.Order.Interval.CornerHull
 public import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 public import Mathlib.Algebra.Order.Interval.Basic
-public import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.Linarith
@@ -55,6 +54,8 @@ instance : Zero Measured := ⟨⟨0, 0, 0⟩⟩
 @[simp] theorem errPlus_zero : (0 : Measured).errPlus = 0 := (rfl)
 @[simp] theorem errMinus_zero : (0 : Measured).errMinus = 0 := (rfl)
 
+/-- Componentwise addition and exact zero form an additive commutative monoid, enabling finite
+sums and natural scalar multiplication of measurements with independently added half-widths. -/
 instance : AddCommMonoid Measured where
   add_assoc x y z := by ext <;> simp [add_assoc]
   add_comm x y := by ext <;> simp [add_comm]
@@ -103,12 +104,6 @@ difference. -/
 @[simp] theorem interval_zero_quantity : (0 : Measured).interval k = 0 := by
   ext <;> simp
 
-/-- The real interval is the rational endpoint interval mapped along the order embedding into `ℝ`.
-This mapping extends the interval to all real numbers between its endpoints. -/
-theorem realInterval_eq_coe_map : x.realInterval k =
-    ((x.interval k).map (Rat.castOrderEmbedding (K := ℝ)).toOrderHom : Set ℝ) := by
-  simp [realInterval_def, NonemptyInterval.coe_def, Rat.castOrderEmbedding]
-
 /-- Every point of the real interval of a sum is a sum of independent allowed values, and vice
 versa. -/
 @[simp] theorem realInterval_add :
@@ -126,6 +121,30 @@ versa. -/
 
 @[simp] theorem realInterval_zero_quantity : (0 : Measured).realInterval k = 0 := by
   simp [realInterval_def, ← Set.singleton_zero]
+
+@[simp] theorem value_nsmul (n : ℕ) : (n • x).value = n • x.value := by
+  induction n <;> simp_all only [zero_nsmul, succ_nsmul, value_zero, value_add]
+
+@[simp] theorem errPlus_nsmul (n : ℕ) : (n • x).errPlus = n • x.errPlus := by
+  induction n <;> simp_all only [zero_nsmul, succ_nsmul, errPlus_zero, errPlus_add]
+
+@[simp] theorem errMinus_nsmul (n : ℕ) : (n • x).errMinus = n • x.errMinus := by
+  induction n <;> simp_all only [zero_nsmul, succ_nsmul, errMinus_zero, errMinus_add]
+
+@[simp] theorem lower_nsmul (n : ℕ) : (n • x).lower k = n • x.lower k := by
+  induction n <;> simp_all only [zero_nsmul, succ_nsmul, lower_zero_quantity, lower_add]
+
+@[simp] theorem upper_nsmul (n : ℕ) : (n • x).upper k = n • x.upper k := by
+  induction n <;> simp_all only [zero_nsmul, succ_nsmul, upper_zero_quantity, upper_add]
+
+/-- At a common multiplier, taking the rational interval commutes with natural scaling. -/
+@[simp] theorem interval_nsmul (n : ℕ) : (n • x).interval k = n • x.interval k := by
+  induction n <;> simp_all [succ_nsmul]
+
+/-- Natural scaling of measurements gives the corresponding repeated pointwise interval sum. -/
+@[simp] theorem realInterval_nsmul (n : ℕ) :
+    (n • x).realInterval k = n • x.realInterval k := by
+  induction n <;> simp_all [succ_nsmul]
 
 section Sum
 
@@ -186,16 +205,17 @@ theorem robust₂_sum_iff (P : ℝ → ℝ → Prop) : x.Robust₂ (∑ i ∈ s,
     obtain ⟨a, ha, rfl⟩ := (mem_realInterval_sum k s m).1 hu
     exact h t ht a ha
 
+-- Rewrite the quantified order statements before `simp` expands interval membership.
 /-- Strict robust order against a finite sum is decidable by comparing the upper endpoint of the
 first quantity with the sum of the lower endpoints. -/
-theorem forall_lt_sum_iff :
+@[simp↓] theorem forall_lt_sum_iff :
     (∀ t ∈ x.realInterval k, ∀ a : ι → ℝ, (∀ i ∈ s, a i ∈ (m i).realInterval k) →
       t < ∑ i ∈ s, a i) ↔ x.upper k < ∑ i ∈ s, (m i).lower k := by
   rw [← robust₂_sum_iff, robust₂_lt_iff, lower_sum]
 
 /-- Weak robust order against a finite sum is decidable by the corresponding endpoint
 comparison. -/
-theorem forall_le_sum_iff :
+@[simp↓] theorem forall_le_sum_iff :
     (∀ t ∈ x.realInterval k, ∀ a : ι → ℝ, (∀ i ∈ s, a i ∈ (m i).realInterval k) →
       t ≤ ∑ i ∈ s, a i) ↔ x.upper k ≤ ∑ i ∈ s, (m i).lower k := by
   rw [← robust₂_sum_iff, robust₂_le_iff, lower_sum]
@@ -206,7 +226,7 @@ end Sum
 
 /-- The exact product range is the real interval between the least and greatest of the four
 rational endpoint products. -/
-theorem realInterval_mul : x.realInterval k * y.realInterval k =
+theorem realInterval_mul_realInterval : x.realInterval k * y.realInterval k =
     ((TauCeti.cornerHull (· * ·) (x.interval k) (y.interval k)).map
       (Rat.castOrderEmbedding (K := ℝ)).toOrderHom : Set ℝ) := by
   rw [realInterval_eq_coe_map, realInterval_eq_coe_map, ← Set.image2_mul,
@@ -215,7 +235,7 @@ theorem realInterval_mul : x.realInterval k * y.realInterval k =
 
 /-- For nonnegative quantities the exact product range has endpoints given by the two lower and
 the two upper endpoints, respectively. -/
-theorem realInterval_mul_of_nonneg (hx : 0 ≤ x.lower k) (hy : 0 ≤ y.lower k) :
+theorem realInterval_mul_realInterval_of_nonneg (hx : 0 ≤ x.lower k) (hy : 0 ≤ y.lower k) :
     x.realInterval k * y.realInterval k =
       Icc (↑(x.lower k * y.lower k) : ℝ) ↑(x.upper k * y.upper k) := by
   have hxu := x.lower_le_upper k
@@ -224,13 +244,13 @@ theorem realInterval_mul_of_nonneg (hx : 0 ≤ x.lower k) (hy : 0 ≤ y.lower k)
   have h₂ := mul_le_mul_of_nonneg_left hyu hx
   have h₃ := mul_le_mul_of_nonneg_left hyu (hx.trans hxu)
   have h₄ := mul_le_mul_of_nonneg_right hxu (hy.trans hyu)
-  rw [realInterval_mul]
+  rw [realInterval_mul_realInterval]
   simp [NonemptyInterval.coe_def, Rat.castOrderEmbedding, min_eq_left h₁, min_eq_right h₄,
     min_eq_left h₂, max_eq_right h₁, max_eq_left h₄, max_eq_right h₃]
 
 /-- For a denominator interval avoiding zero, the exact quotient range is the real interval
 between the least and greatest of the four rational endpoint quotients. -/
-theorem realInterval_div (hy : (0 : ℚ) ∉ y.interval k) :
+theorem realInterval_div_realInterval (hy : (0 : ℚ) ∉ y.interval k) :
     x.realInterval k / y.realInterval k =
       ((TauCeti.cornerHull (· / ·) (x.interval k) (y.interval k)).map
         (Rat.castOrderEmbedding (K := ℝ)).toOrderHom : Set ℝ) := by
