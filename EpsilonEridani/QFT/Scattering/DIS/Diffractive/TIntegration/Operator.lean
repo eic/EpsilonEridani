@@ -49,7 +49,6 @@ def tIntegrateCLM (tLo tHi : ℝ) : Lp ℝ 2 (volume.restrict (Icc tLo tHi)) →
   innerSL ℝ (Lp.const 2 (volume.restrict (Icc tLo tHi)) (1 : ℝ))
 
 /-- The operator on square-integrable profiles agrees with the unbundled `t`-integral. -/
-@[simp]
 theorem tIntegrateCLM_apply (f : Lp ℝ 2 (volume.restrict (Icc tLo tHi))) :
     tIntegrateCLM tLo tHi f = tIntegrate tLo tHi f := by
   rw [tIntegrateCLM, innerSL_apply_apply, ← indicatorConstLp_univ,
