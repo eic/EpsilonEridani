@@ -6,8 +6,6 @@ Authors: Codex
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Vertex.Triangle
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Photon-mass limits of the one-loop lepton form factors
@@ -52,7 +50,7 @@ lemma vertexRegularIntegral_def (m Q2 lam : ℝ) (P : ℝ × ℝ → ℝ) :
 
 /-- At zero photon mass the quadratic numerator cancels the denominator's radial factor
 almost everywhere. -/
-theorem vertexRegularIntegral_zero_regulator (m Q2 : ℝ) (P : ℝ × ℝ → ℝ) :
+@[simp] theorem vertexRegularIntegral_zero_regulator (m Q2 : ℝ) (P : ℝ × ℝ → ℝ) :
     vertexRegularIntegral m Q2 0 P =
       ∫ u, P u / vertexParameterMassSq m Q2 u.1 ∂μsq := by
   rw [vertexRegularIntegral_def]
