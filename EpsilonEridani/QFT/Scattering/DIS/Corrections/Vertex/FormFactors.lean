@@ -133,12 +133,10 @@ private lemma vertexDenominator_ratio_bounds {m Q2 lam : ℝ} {u : ℝ × ℝ} (
     rw [vertexDenominator_def]
     gcongr
   constructor
-  · rw [div_le_div_iff₀ (by positivity) hd, vertexDenominator_def m 0,
-      vertexParameterMassSq_zero_transfer]
+  · rw [div_le_div_iff₀ (by positivity) hd, vertexDenominator_zero_transfer]
     nlinarith [mul_le_mul_of_nonneg_left hle (sq_nonneg m),
       mul_nonneg hQ (mul_nonneg (sq_nonneg lam) (sub_nonneg.mpr hu.2.2))]
-  · rw [div_le_one hd, vertexDenominator_def m 0, vertexParameterMassSq_zero_transfer,
-      vertexDenominator_def]
+  · rw [div_le_one hd, vertexDenominator_zero_transfer, vertexDenominator_def]
     gcongr
     exact sq_le_vertexParameterMassSq hQ (Ioc_subset_Icc_self hu.1)
 

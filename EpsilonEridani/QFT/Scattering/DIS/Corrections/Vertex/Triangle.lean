@@ -74,6 +74,10 @@ def vertexDenominator (m Q2 lam : ℝ) (u : ℝ × ℝ) : ℝ :=
 lemma vertexDenominator_def (m Q2 lam : ℝ) (u : ℝ × ℝ) : vertexDenominator m Q2 lam u =
     vertexParameterMassSq m Q2 u.1 * u.2 ^ 2 + lam ^ 2 * (1 - u.2) := (rfl)
 
+@[simp] lemma vertexDenominator_zero_transfer (m lam : ℝ) (u : ℝ × ℝ) :
+    vertexDenominator m 0 lam u = m ^ 2 * u.2 ^ 2 + lam ^ 2 * (1 - u.2) := by
+  rw [vertexDenominator_def, vertexParameterMassSq_zero_transfer]
+
 @[simp] lemma vertexDenominator_zero_regulator (m Q2 : ℝ) (u : ℝ × ℝ) :
     vertexDenominator m Q2 0 u = vertexParameterMassSq m Q2 u.1 * u.2 ^ 2 := by
   simp [vertexDenominator_def]
