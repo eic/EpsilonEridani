@@ -82,6 +82,7 @@ theorem orderConvolution_zero_left (f : ℕ → Flavor → ℝ → ℝ → ℝ) 
 /-- If only the Born coefficient functionals `w i δ(1 - z)` are present, the order-`n`
 convolution is the weighted sum of the order-`n` densities. In DIS the weights are squared
 partonic charges. -/
+@[simp]
 theorem orderConvolution_of_born (w : Flavor → ℝ)
     (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) (hx : x ≤ 1) :
     orderConvolution (fun k i _ => if k = 0 then deltaAtOne (w i) else 0) f n x Q =
