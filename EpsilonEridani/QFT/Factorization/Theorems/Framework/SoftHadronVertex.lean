@@ -11,12 +11,12 @@ public import Physlib.SpaceAndTime.Space.Module
 /-!
 # Soft hadron vertices
 
-The soft hadron hypothesis bounds the amputated hadron-parton vertex as a function of
-the parton virtuality and the magnitude of its transverse momentum. The fall-off is measured
+The soft hadron hypothesis bounds the norm of the amputated hadron-parton vertex as a function of
+the parton virtuality and its transverse momentum vector. The fall-off is measured
 relative to a positive hadronic scale. It is an explicit hypothesis on the vertex in hadronic
 factorisation statements.
 
-At each fixed virtuality, the square of a measurable vertex with this fall-off is integrable
+At each fixed virtuality, the squared norm of a measurable vertex with this fall-off is integrable
 over the two-dimensional transverse plane for every positive natural fall-off power. The bound
 also controls its second transverse moment for powers at least two, as needed when a hard part
 is expanded to quadratic order in transverse momentum. Both thresholds are sharp for the cutoff
@@ -68,37 +68,53 @@ theorem hadronVertexCutoff_zero_zero {Λ : ℝ} (hΛ : 0 < Λ) :
 /-- The soft hadron hypothesis: at a positive hadronic scale the magnitude of the amputated
 vertex is bounded by a constant times the cutoff to power `N`, for all parton virtualities
 and transverse momenta. This is a premise on the hadron's coupling to its partons. -/
-def SoftHadronVertex (V : ℝ → ℝ → ℝ) (Λ : ℝ) (N : ℕ) : Prop :=
-  0 < Λ ∧ ∃ c : ℝ, 0 ≤ c ∧ ∀ k2 kT : ℝ, |V k2 kT| ≤ c * hadronVertexCutoff Λ k2 kT ^ N
+def SoftHadronVertex {E : Type*} [Norm E] (V : ℝ → Space 2 → E) (Λ : ℝ) (N : ℕ) : Prop :=
+  0 < Λ ∧ ∃ c : ℝ, 0 ≤ c ∧ ∀ (k2 : ℝ) (kT : Space 2),
+    ‖V k2 kT‖ ≤ c * hadronVertexCutoff Λ k2 ‖kT‖ ^ N
 
 /-- Characterisation of the vertex hypothesis by a single uniform bound. -/
-theorem softHadronVertex_iff {V : ℝ → ℝ → ℝ} {Λ : ℝ} {N : ℕ} :
+theorem softHadronVertex_iff {E : Type*} [Norm E] {V : ℝ → Space 2 → E} {Λ : ℝ} {N : ℕ} :
     SoftHadronVertex V Λ N ↔
-      0 < Λ ∧ ∃ c : ℝ, 0 ≤ c ∧ ∀ k2 kT : ℝ,
-        |V k2 kT| ≤ c * hadronVertexCutoff Λ k2 kT ^ N :=
+      0 < Λ ∧ ∃ c : ℝ, 0 ≤ c ∧ ∀ (k2 : ℝ) (kT : Space 2),
+        ‖V k2 kT‖ ≤ c * hadronVertexCutoff Λ k2 ‖kT‖ ^ N :=
   Iff.rfl
 
-variable {V : ℝ → ℝ → ℝ} {Λ : ℝ} {M N : ℕ}
+variable {E : Type*} {V : ℝ → Space 2 → E} {Λ : ℝ} {M N : ℕ}
 
 /-- The soft vertex hypothesis requires a positive hadronic scale. -/
-theorem SoftHadronVertex.scale_pos (h : SoftHadronVertex V Λ N) : 0 < Λ :=
+theorem SoftHadronVertex.scale_pos [Norm E] (h : SoftHadronVertex V Λ N) : 0 < Λ :=
   (softHadronVertex_iff.mp h).1
 
 /-- Stronger fall-off implies the hypothesis with any smaller natural power. -/
-theorem SoftHadronVertex.mono (h : SoftHadronVertex V Λ N) (hMN : M ≤ N) :
+theorem SoftHadronVertex.mono [Norm E] (h : SoftHadronVertex V Λ N) (hMN : M ≤ N) :
     SoftHadronVertex V Λ M := by
   obtain ⟨hΛ, c, hc, hV⟩ := softHadronVertex_iff.mp h
   refine softHadronVertex_iff.mpr ⟨hΛ, c, hc, fun k2 kT => (hV k2 kT).trans ?_⟩
   exact mul_le_mul_of_nonneg_left
-    (pow_le_pow_of_le_one (hadronVertexCutoff_pos hΛ k2 kT).le
-      (hadronVertexCutoff_le_one hΛ k2 kT) hMN) hc
+    (pow_le_pow_of_le_one (hadronVertexCutoff_pos hΛ k2 ‖kT‖).le
+      (hadronVertexCutoff_le_one hΛ k2 ‖kT‖) hMN) hc
+
+/-- Increasing the hadronic scale preserves the soft vertex bound with the same constant. -/
+theorem SoftHadronVertex.scale_mono [Norm E] (h : SoftHadronVertex V Λ N) {Λ' : ℝ}
+    (hscale : Λ ≤ Λ') : SoftHadronVertex V Λ' N := by
+  obtain ⟨hΛ, c, hc, hV⟩ := softHadronVertex_iff.mp h
+  have hΛ' := hΛ.trans_le hscale
+  refine softHadronVertex_iff.mpr ⟨hΛ', c, hc, fun k2 kT => (hV k2 kT).trans ?_⟩
+  have hcutoff : hadronVertexCutoff Λ k2 ‖kT‖ ≤ hadronVertexCutoff Λ' k2 ‖kT‖ := by
+    rw [hadronVertexCutoff_def, hadronVertexCutoff_def, div_le_div_iff₀ (by positivity)
+      (by positivity)]
+    have hsq := pow_le_pow_left₀ hΛ.le hscale 2
+    have hnonneg : 0 ≤ |k2| + ‖kT‖ ^ 2 := by positivity
+    nlinarith [mul_le_mul_of_nonneg_right hsq hnonneg]
+  exact mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (hadronVertexCutoff_pos hΛ k2 ‖kT‖).le hcutoff N) hc
 
 /-- The cutoff raised to the specified power is a vertex satisfying the hypothesis, with
 constant one. In particular at zero virtuality and transverse momentum this vertex is one. -/
 theorem softHadronVertex_cutoff_pow (hΛ : 0 < Λ) (N : ℕ) :
-    SoftHadronVertex (fun k2 kT => hadronVertexCutoff Λ k2 kT ^ N) Λ N := by
+    SoftHadronVertex (fun k2 kT => hadronVertexCutoff Λ k2 ‖kT‖ ^ N) Λ N := by
   refine softHadronVertex_iff.mpr ⟨hΛ, 1, zero_le_one, fun k2 kT => ?_⟩
-  rw [abs_of_nonneg (pow_nonneg (hadronVertexCutoff_pos hΛ k2 kT).le N), one_mul]
+  rw [Real.norm_of_nonneg (pow_nonneg (hadronVertexCutoff_pos hΛ k2 ‖kT‖).le N), one_mul]
 
 /-- At fixed transverse momentum the cutoff tends to zero as the virtuality tends to
 positive infinity. -/
@@ -110,18 +126,18 @@ theorem tendsto_hadronVertexCutoff_atTop (Λ kT : ℝ) :
 
 /-- A vertex independent of virtuality which satisfies a positive fall-off power vanishes
 at every transverse momentum. -/
-theorem SoftHadronVertex.eq_zero_of_const_virtuality {v : ℝ → ℝ}
+theorem SoftHadronVertex.eq_zero_of_const_virtuality [NormedAddGroup E] {v : Space 2 → E}
     (h : SoftHadronVertex (fun _ kT => v kT) Λ N) (hN : 0 < N) : v = 0 := by
   obtain ⟨_, c, _, hV⟩ := softHadronVertex_iff.mp h
   funext kT
-  have ht := ((tendsto_hadronVertexCutoff_atTop Λ kT).pow N).const_mul c
+  have ht := ((tendsto_hadronVertexCutoff_atTop Λ ‖kT‖).pow N).const_mul c
   rw [zero_pow hN.ne', mul_zero] at ht
-  have hle : |v kT| ≤ 0 := ge_of_tendsto' ht fun k2 => hV k2 kT
-  exact abs_eq_zero.mp (le_antisymm hle (abs_nonneg _))
+  have hle : ‖v kT‖ ≤ 0 := ge_of_tendsto' ht fun k2 => hV k2 kT
+  exact norm_le_zero_iff.mp hle
 
 /-- The nonzero constant vertex violates the soft hadron hypothesis at every positive
 fall-off power. -/
-theorem not_softHadronVertex_const {a : ℝ} (ha : a ≠ 0) (hN : 0 < N) :
+theorem not_softHadronVertex_const [NormedAddGroup E] {a : E} (ha : a ≠ 0) (hN : 0 < N) :
     ¬ SoftHadronVertex (fun _ _ => a) Λ N := by
   intro h
   exact ha (congrFun (h.eq_zero_of_const_virtuality hN) 0)
@@ -153,16 +169,17 @@ theorem integrable_hadronVertexCutoff_pow_sq_iff (hΛ : 0 < Λ) (k2 : ℝ) (N : 
   rw [integrable_hadronVertexCutoff_pow_iff hΛ]
   omega
 
-/-- At fixed virtuality, the square of a measurable soft vertex is integrable in transverse
+/-- At fixed virtuality, the squared norm of a measurable soft vertex is integrable in transverse
 momentum whenever its fall-off power is positive. -/
-theorem SoftHadronVertex.integrable_sq (h : SoftHadronVertex V Λ N) (hN : 0 < N)
-    (k2 : ℝ) (hV : AEStronglyMeasurable (fun k : Space 2 => V k2 ‖k‖) volume) :
-    Integrable (fun k : Space 2 => V k2 ‖k‖ ^ 2) := by
+theorem SoftHadronVertex.integrable_sq [SeminormedAddCommGroup E]
+    (h : SoftHadronVertex V Λ N) (hN : 0 < N)
+    (k2 : ℝ) (hV : AEStronglyMeasurable (V k2) volume) :
+    Integrable (fun k : Space 2 => ‖V k2 k‖ ^ 2) := by
   obtain ⟨hΛ, c, hc, hbound⟩ := softHadronVertex_iff.mp h
   refine (((integrable_hadronVertexCutoff_pow_sq_iff hΛ k2 N).mpr hN).const_mul
-    (c ^ 2)).mono_nonneg (hV.pow 2) (.of_forall fun _ => sq_nonneg _) (.of_forall fun k => ?_)
-  rw [← mul_pow, ← sq_abs (V k2 ‖k‖)]
-  exact pow_le_pow_left₀ (abs_nonneg _) (hbound k2 ‖k‖) 2
+    (c ^ 2)).mono_nonneg (hV.norm.pow 2) (.of_forall fun _ => sq_nonneg _) (.of_forall fun k => ?_)
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hbound k2 k) 2
 
 /-- Once a cutoff power is integrable, its second transverse moment is finite exactly when
 the power exceeds two. Multiplication by the squared transverse momentum lowers the decay
@@ -234,18 +251,19 @@ theorem integrable_norm_sq_mul_hadronVertexCutoff_pow_sq_iff (hΛ : 0 < Λ) (k2 
   omega
 
 /-- A measurable soft vertex of fall-off power at least two has a finite second transverse
-moment of its square, at every fixed virtuality. -/
-theorem SoftHadronVertex.integrable_norm_sq_mul_sq (h : SoftHadronVertex V Λ N)
+moment of its squared norm, at every fixed virtuality. -/
+theorem SoftHadronVertex.integrable_norm_sq_mul_sq [SeminormedAddCommGroup E]
+    (h : SoftHadronVertex V Λ N)
     (hN : 2 ≤ N) (k2 : ℝ)
-    (hV : AEStronglyMeasurable (fun k : Space 2 => V k2 ‖k‖) volume) :
-    Integrable (fun k : Space 2 => ‖k‖ ^ 2 * V k2 ‖k‖ ^ 2) := by
+    (hV : AEStronglyMeasurable (V k2) volume) :
+    Integrable (fun k : Space 2 => ‖k‖ ^ 2 * ‖V k2 k‖ ^ 2) := by
   obtain ⟨hΛ, c, hc, hbound⟩ := softHadronVertex_iff.mp h
   refine (((integrable_norm_sq_mul_hadronVertexCutoff_pow_sq_iff hΛ k2 N).mpr hN).const_mul
     (c ^ 2)).mono_nonneg
-      ((continuous_norm.pow 2).aestronglyMeasurable.mul (hV.pow 2))
+      ((continuous_norm.pow 2).aestronglyMeasurable.mul (hV.norm.pow 2))
       (.of_forall fun _ => by positivity) (.of_forall fun k => ?_)
-  rw [mul_left_comm (c ^ 2), ← mul_pow c, ← sq_abs (V k2 ‖k‖)]
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) (hbound k2 ‖k‖) 2)
+  rw [mul_left_comm (c ^ 2), ← mul_pow c]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hbound k2 k) 2)
     (sq_nonneg _)
 
 end EpsilonEridani.QFT.Factorization
