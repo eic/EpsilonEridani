@@ -38,12 +38,12 @@ namespace Scaling
 
 /-- The measure exponent in spacetime dimension `d`. The two longitudinal coordinates
 contribute one power each, and the `d - 2` transverse coordinates contribute the remaining
-powers. -/
-def measureExp (s : Scaling) (d : ℕ) : ℝ :=
-  s.plus + s.minus + (d - 2 : ℕ) * s.transverse
+powers. The exponent is defined for real `d` to allow dimensional regularization. -/
+def measureExp (s : Scaling) (d : ℝ) : ℝ :=
+  s.plus + s.minus + (d - 2) * s.transverse
 
-theorem measureExp_def (s : Scaling) (d : ℕ) :
-    s.measureExp d = s.plus + s.minus + (d - 2 : ℕ) * s.transverse := (rfl)
+theorem measureExp_def (s : Scaling) (d : ℝ) :
+    s.measureExp d = s.plus + s.minus + (d - 2) * s.transverse := (rfl)
 
 end Scaling
 
@@ -289,11 +289,11 @@ theorem measure_momentumBox {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
 for positive hard scale and expansion parameter. -/
 theorem measure_scalingRegion (s : Scaling) {Q lam : ℝ} (hQ : 0 < Q) (hlam : 0 < lam) :
     μ (scalingRegion L s Q lam) =
-      ENNReal.ofReal (Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E)) *
+      ENNReal.ofReal (Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ)) *
         μ (momentumBox L 1 1 1) := by
   rw [scalingRegion_def, measure_momentumBox L μ (by positivity) (by positivity) (by positivity)]
   have hd := L.finrank_transverse_add_two_eq
-  have hdim : finrank ℝ E - 2 = finrank ℝ L.transverse := by omega
+  have hdim : (finrank ℝ E : ℝ) - 2 = finrank ℝ L.transverse := by simp [← hd]
   congr 2
   rw [Scaling.measureExp_def, hdim, Real.rpow_add hlam, Real.rpow_add hlam,
     mul_comm (↑(finrank ℝ L.transverse)) s.transverse, Real.rpow_mul hlam.le,
@@ -329,12 +329,12 @@ The transverse square must be definite to ensure finite transverse volume. -/
 theorem isTheta_measureReal_scalingRegion (s : Scaling) {Q : ℝ} (hQ : 0 < Q)
     (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
     (fun lam => μ.real (scalingRegion L s Q lam)) =Θ[𝓝[>] 0]
-      fun lam => Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E) := by
+      fun lam => Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ) := by
   have hpos : 0 < (μ (momentumBox L 1 1 1)).toReal :=
     ENNReal.toReal_pos (measure_momentumBox_one_pos L μ).ne'
       (isCompact_momentumBox_one L htr).measure_ne_top
   refine EventuallyEq.trans_isTheta ?_ ((isTheta_refl
-    (fun lam => Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E))
+    (fun lam => Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ))
     (𝓝[>] 0)).const_mul_left hpos.ne')
   filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
   simp only [measureReal_def, measure_scalingRegion L μ s hQ hlam, ENNReal.toReal_mul]
@@ -355,11 +355,11 @@ theorem isTheta_measureReal_scalingRegion_minkowski
     (μ : Measure (Lorentz.Vector d)) [IsAddHaarMeasure μ]
     (s : Scaling) {Q : ℝ} (hQ : 0 < Q) :
     (fun lam => μ.real (scalingRegion L s Q lam)) =Θ[𝓝[>] 0]
-      fun lam => Q ^ (d + 1) * lam ^ s.measureExp (d + 1) := by
+      fun lam => Q ^ (d + 1) * lam ^ s.measureExp ((d : ℝ) + 1) := by
   have htr : ∀ w ∈ L.transverse, minkowskiProduct.toBilinForm w w = 0 → w = 0 :=
     fun w hw he => by_contra fun hn =>
       (L.minkowskiProduct_self_neg_of_mem_transverse hw hn).ne he
-  simpa only [Lorentz.Vector.finrank_eq, Nat.add_comm 1 d] using
+  simpa only [Lorentz.Vector.finrank_eq, Nat.add_comm 1 d, Nat.cast_add, Nat.cast_one] using
     isTheta_measureReal_scalingRegion L μ s hQ htr
 
 end Minkowski
