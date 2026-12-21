@@ -43,6 +43,10 @@ def momentumBox (L : LightConeBasis B) (a b c : ℝ) : Set V :=
   {k | |L.plus k| ≤ a ∧ |L.minus k| ≤ b ∧
     |B (L.transverseProj k) (L.transverseProj k)| ≤ c ^ 2}
 
+theorem momentumBox_def (L : LightConeBasis B) (a b c : ℝ) :
+    momentumBox L a b c = {k | |L.plus k| ≤ a ∧ |L.minus k| ≤ b ∧
+      |B (L.transverseProj k) (L.transverseProj k)| ≤ c ^ 2} := (rfl)
+
 @[simp]
 theorem mem_momentumBox {L : LightConeBasis B} {a b c : ℝ} {k : V} :
     k ∈ momentumBox L a b c ↔ |L.plus k| ≤ a ∧ |L.minus k| ≤ b ∧

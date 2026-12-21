@@ -243,6 +243,8 @@ powers. The exponent is defined for real `d` to allow dimensional regularization
 def measureExp (s : Scaling) (d : ℝ) : ℝ :=
   s.plus + s.minus + (d - 2) * s.transverse
 
+-- The dedicated simp lemmas below normalize the named scalings. This formula can be
+-- used explicitly for arbitrary scalings.
 theorem measureExp_def (s : Scaling) (d : ℝ) :
     s.measureExp d = s.plus + s.minus + (d - 2) * s.transverse := (rfl)
 
