@@ -191,7 +191,8 @@ theorem FactorizesToAllOrders.of_eq
   simpa only [h n x hx, sub_self, Pi.zero_def] using
     (powerSuppressed_zero (E := ℝ) (Λ := Λ) (p := p))
 
-/-- Factorisation at a given accuracy implies factorisation at every lower power. -/
+/-- For a positive hadronic scale, factorisation at a given accuracy implies factorisation
+at every lower power. -/
 theorem FactorizesToAllOrders.mono_power (h : FactorizesToAllOrders F C f Λ p)
     (hΛ : 0 < Λ) (hq : q ≤ p) : FactorizesToAllOrders F C f Λ q :=
   factorizesToAllOrders_iff.mpr fun n x hx =>
@@ -222,8 +223,8 @@ theorem FactorizesToAllOrders.of_sub (h : FactorizesToAllOrders F C f Λ p)
   simpa only [sub_add_sub_cancel] using
     (hGF n x hx).fun_add (factorizesToAllOrders_iff.mp h n x hx)
 
-/-- At positive remainder power, the difference at every fixed order and momentum fraction
-tends to zero as the hard scale grows. -/
+/-- At positive hadronic scale and remainder power, the difference at every fixed order and
+momentum fraction in `(0,1)` tends to zero as the hard scale grows. -/
 theorem FactorizesToAllOrders.tendsto_sub_zero (h : FactorizesToAllOrders F C f Λ p)
     (hΛ : 0 < Λ) (hp : 0 < p) (n : ℕ) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     Tendsto (fun Q => F n x Q - orderConvolution C f n x Q) atTop (𝓝 0) := by
@@ -232,7 +233,7 @@ theorem FactorizesToAllOrders.tendsto_sub_zero (h : FactorizesToAllOrders F C f 
     (factorizesToAllOrders_iff.mp h n x hx).isLittleO_rpow hΛ hp
 
 /-- A constant nonzero observable cannot factorise with the zero coefficient series at
-positive remainder power, regardless of the supplied density. -/
+positive hadronic scale and remainder power, regardless of the supplied density. -/
 theorem not_factorizesToAllOrders_const_zero (a : ℝ) (ha : a ≠ 0) (hΛ : 0 < Λ) (hp : 0 < p) :
     ¬ FactorizesToAllOrders (fun _ _ _ => a) 0 f Λ p := by
   intro h
