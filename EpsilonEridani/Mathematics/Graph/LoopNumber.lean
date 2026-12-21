@@ -195,6 +195,7 @@ theorem loopNumber_bouquet (v : α) (F : Set β) :
 
 /-- A bundle of parallel edges between distinct vertices has cycle rank
 `F.ncard - 1` (with natural-number subtraction). -/
+@[simp]
 theorem loopNumber_banana {u v : α} (huv : u ≠ v) {F : Set β} :
     loopNumber (Graph.banana u v F) = F.ncard - 1 := by
   rcases F.eq_empty_or_nonempty with rfl | hF
