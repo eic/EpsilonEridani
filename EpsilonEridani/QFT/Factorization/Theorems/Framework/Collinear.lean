@@ -77,7 +77,7 @@ theorem orderConvolution_zero_order (C : ℕ → Flavor → ℝ → CoefficientF
 
 /-- A vanishing coefficient series has vanishing convolutions at every order. -/
 @[simp]
-theorem orderConvolution_zero (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
+theorem orderConvolution_zero_left (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
     orderConvolution 0 f n x Q = 0 := by
   simp [orderConvolution_def]
 
@@ -268,7 +268,7 @@ theorem not_factorizesToAllOrders_const_zero (a : ℝ) (ha : a ≠ 0) (hΛ : 0 <
     ¬ FactorizesToAllOrders (fun _ _ _ => a) 0 f Λ p := by
   intro h
   have ht := h.tendsto_sub_zero hΛ hp 0 (x := 1 / 2) (by norm_num)
-  simp only [orderConvolution_zero, sub_zero] at ht
+  simp only [orderConvolution_zero_left, sub_zero] at ht
   exact ha (tendsto_nhds_unique tendsto_const_nhds ht)
 
 /-- The purely existential density version of factorisation is satisfied by every observable
