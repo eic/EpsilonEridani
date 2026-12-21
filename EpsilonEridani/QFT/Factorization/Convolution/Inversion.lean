@@ -62,8 +62,7 @@ theorem MellinDisConvergent.mellinInv_mellinDis_ae_eq
     (hf : MellinDisConvergent f σ) (hF : VerticalIntegrable (mellinDis f) σ) :
     mellinInv σ (mellinDis f) =ᵐ[volume.restrict (Ioc 0 1)] fun x => (f x : ℂ) := by
   rw [funext (mellinDis_eq_mellin_indicator f)] at hF ⊢
-  have hae := mellinInv_mellin_ae_eq
-    (mellinDisConvergent_iff_mellinConvergent_indicator.mp hf) hF
+  have hae := (mellinDisConvergent_iff_mellinConvergent_indicator.mp hf).mellinInv_mellin_ae_eq hF
   filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hae,
     ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx hxmem
   simpa only [indicator_of_mem hxmem] using hx
