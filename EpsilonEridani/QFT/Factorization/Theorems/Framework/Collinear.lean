@@ -204,6 +204,11 @@ theorem factorizesToAllOrders_scale_iff (hΛ : 0 < Λ) (hΛ' : 0 < Λ') :
     FactorizesToAllOrders F C f Λ p ↔ FactorizesToAllOrders F C f Λ' p := by
   simp only [factorizesToAllOrders_iff, powerSuppressed_scale_iff hΛ hΛ']
 
+/-- The zero observable factorises with the zero coefficient series for any densities,
+hadronic scale and remainder power. -/
+theorem FactorizesToAllOrders.zero : FactorizesToAllOrders 0 0 f Λ p :=
+  FactorizesToAllOrders.of_eq fun _ _ _ _ => by simp
+
 /-- Adding two factorised observables with the same densities, hadronic scale and remainder
 power gives a factorised observable with the sum of their coefficient series. -/
 theorem FactorizesToAllOrders.add {C' : ℕ → Flavor → ℝ → CoefficientFunctional}
@@ -212,6 +217,30 @@ theorem FactorizesToAllOrders.add {C' : ℕ → Flavor → ℝ → CoefficientFu
   refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
   simpa only [Pi.add_apply, orderConvolution_add_left, add_sub_add_comm] using
     (factorizesToAllOrders_iff.mp hF n x hx).fun_add (factorizesToAllOrders_iff.mp hG n x hx)
+
+/-- Scaling a factorised observable and its coefficient series by the same real scalar
+preserves factorisation with the same densities, scale and remainder power. -/
+theorem FactorizesToAllOrders.smul (h : FactorizesToAllOrders F C f Λ p) (a : ℝ) :
+    FactorizesToAllOrders (a • F) (a • C) f Λ p := by
+  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
+  simpa only [Pi.smul_apply, orderConvolution_smul_left, smul_eq_mul, mul_sub] using
+    (factorizesToAllOrders_iff.mp h n x hx).fun_const_smul a
+
+/-- Negating a factorised observable and its coefficient series preserves factorisation. -/
+theorem FactorizesToAllOrders.neg (h : FactorizesToAllOrders F C f Λ p) :
+    FactorizesToAllOrders (-F) (-C) f Λ p := by
+  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
+  simpa only [Pi.neg_apply, orderConvolution_neg_left, neg_sub_neg, neg_sub] using
+    (factorizesToAllOrders_iff.mp h n x hx).fun_neg
+
+/-- Subtracting two factorised observables with the same densities, scale and remainder power
+gives a factorised observable with the difference of their coefficient series. -/
+theorem FactorizesToAllOrders.sub {C' : ℕ → Flavor → ℝ → CoefficientFunctional}
+    (hF : FactorizesToAllOrders F C f Λ p) (hG : FactorizesToAllOrders G C' f Λ p) :
+    FactorizesToAllOrders (F - G) (C - C') f Λ p := by
+  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
+  simpa only [Pi.sub_apply, orderConvolution_sub_left, sub_sub_sub_comm] using
+    (factorizesToAllOrders_iff.mp hF n x hx).fun_sub (factorizesToAllOrders_iff.mp hG n x hx)
 
 /-- Adding a correction suppressed by the same power preserves the factorisation statement.
 This allows successive remainder estimates to be combined while keeping the coefficient and
