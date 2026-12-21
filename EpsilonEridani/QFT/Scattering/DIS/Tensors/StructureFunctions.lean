@@ -219,15 +219,16 @@ end IsF1F2Decomposition
 
 /-! ## Projections for the three-coefficient tensor -/
 
-/-- Physical `F₃` from the mixed spectator component. The factor `2 p·q` converts
-the coefficient of the chosen parity-odd structure `A` into the dimensionless function. -/
+/-- Dimensionless `F₃` from the mixed spectator component. The factor `p·q` converts
+the coefficient of the chosen parity-odd structure `A` into the dimensionless function.
+For the physical cross-section convention, `A` is half the standard volume form contraction. -/
 def projectedF3 (g : Bilin V) (K : DisKinematics V) (A : Bilin V) (e e' : V) :
     Bilin V →ₗ[ℝ] ℝ :=
-  (2 * g K.p K.q / A e e') • (applyₗ e' ∘ₗ applyₗ e)
+  (g K.p K.q / A e e') • (applyₗ e' ∘ₗ applyₗ e)
 
 @[simp] lemma projectedF3_apply (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
     (e e' : V) (W : Bilin V) :
-    projectedF3 g K A e e' W = 2 * g K.p K.q * (W e e' / A e e') := by
+    projectedF3 g K A e e' W = g K.p K.q * (W e e' / A e e') := by
   simp [projectedF3, div_eq_mul_inv]
   ring
 
@@ -280,8 +281,8 @@ theorem projectedFL_fromF1F2F3 (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
   rw [structureF2]
   field_simp [hpq]
 
-/-- The physical structure functions of a conserved, properly covariant tensor are obtained
-by the two diagonal projections and the mixed spectator projection. -/
+/-- The dimensionless structure functions of a conserved, properly covariant tensor are
+obtained by the two diagonal projections and the mixed spectator projection. -/
 theorem IsProperLorentzCovariant.eq_fromF1F2F3_projected (hcov : IsProperLorentzCovariant g K W)
     (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0)
     (hP : SpectatorPlane g K) (hsign : 0 < g hP.e₁ hP.e₁ * g hP.e₂ hP.e₂)

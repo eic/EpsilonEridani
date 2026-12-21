@@ -26,7 +26,8 @@ non-zero parity-odd `A`, so `c` is fixed only relative to that choice; it is the
 coefficient when `A` is the contraction `ε(·, ·, p, q)` with the standard normalization of `ε`,
 which is the structure used for the four-dimensional witness `Witness.aFour`. In `fromF1F2`,
 the Lean coefficient `F₂` is the literature's `F₂ / (p·q)`; the Lean `F₁` is the literature's
-`F₁`. The dimensionless constructor `fromF1F2F3` takes the literature's `F₂` and `F₃` directly.
+`F₁`. The dimensionless constructor `fromF1F2F3` uses the coefficient `F₃ / (p·q)` of its
+chosen structure `A`. For the literature's physical `F₃`, take `A = ε(·, ·, p, q) / 2`.
 The uniqueness of the decomposition licenses reading three structure functions off a measured
 cross section.
 
@@ -58,7 +59,7 @@ orthogonal basis of it qualifies.
 - `fromF1F2_add_smul_injective`: the coefficients `(F₁, F₂, c)` are determined by the tensor.
 - `existsUnique_eq_fromF1F2_add_smul`: the two together.
 - `fromF1F2F3`: the dimensionless structure functions give coefficients `F₁`, `F₂ / (p·q)`
-  and `F₃ / (2 p·q)` relative to the transverse pair and the chosen structure `A`.
+  and `F₃ / (p·q)` relative to the transverse pair and the chosen structure `A`.
 - `fromF1F2F3_injective`, `existsUnique_eq_fromF1F2F3`: uniqueness and existence of the
   dimensionless decomposition under the corresponding non-degeneracy conditions, with `p·q ≠ 0`.
 - `fromF1F2F3_isProperLorentzCovariant`, `fromF1F2F3_conserved_left`,
@@ -95,17 +96,18 @@ variable {g : Bilin V} {K : DisKinematics V}
 
 /-- The hadronic tensor with dimensionless structure functions. The coefficient of the
 rank-one transverse momentum term is `F₂ / (p·q)`, and the coefficient of the parity-odd
-structure `A` is `F₃ / (2 p·q)`. The normalisation of `F₃` uses the chosen normalisation of
-`A`, physically the contraction of the standard volume form with `p` and `q`. -/
+structure `A` is `F₃ / (p·q)`, as for the roadmap coefficient `W₃`. To use the physical
+`F₃` of the inclusive cross section, supply half the contraction of the standard volume form
+with `p` and `q` as `A`. -/
 noncomputable def fromF1F2F3 (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
     (F1 F2 F3 : ℝ) : Bilin V :=
-  fromF1F2 g K F1 (F2 / g K.p K.q) + (F3 / (2 * g K.p K.q)) • A
+  fromF1F2 g K F1 (F2 / g K.p K.q) + (F3 / g K.p K.q) • A
 
 /-- The dimensionless normalisation expressed in the three invariant tensor coefficients. -/
 lemma fromF1F2F3_def (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
     (F1 F2 F3 : ℝ) :
     fromF1F2F3 g K A F1 F2 F3 =
-      fromF1F2 g K F1 (F2 / g K.p K.q) + (F3 / (2 * g K.p K.q)) • A := (rfl)
+      fromF1F2 g K F1 (F2 / g K.p K.q) + (F3 / g K.p K.q) • A := (rfl)
 
 /-!
 ## The transverse pair plus a parity-odd structure
@@ -138,21 +140,21 @@ lemma fromF1F2_add_smul_conserved_right {A : Bilin V} (hSymm : g.IsSymm)
 lemma fromF1F2F3_isProperLorentzCovariant {A : Bilin V}
     (hA : IsProperLorentzCovariant g K A) (F1 F2 F3 : ℝ) :
     IsProperLorentzCovariant g K (fromF1F2F3 g K A F1 F2 F3) :=
-  fromF1F2_add_smul_isProperLorentzCovariant hA F1 (F2 / g K.p K.q) (F3 / (2 * g K.p K.q))
+  fromF1F2_add_smul_isProperLorentzCovariant hA F1 (F2 / g K.p K.q) (F3 / g K.p K.q)
 
 /-- The dimensionless hadronic tensor is conserved in the first slot if `q` is non-null and
 the structure `A` is conserved in that slot. -/
 lemma fromF1F2F3_conserved_left {A : Bilin V} (hQ2 : g K.q K.q ≠ 0)
     (hA : ∀ v : V, A K.q v = 0) (F1 F2 F3 : ℝ) (v : V) :
     fromF1F2F3 g K A F1 F2 F3 K.q v = 0 :=
-  fromF1F2_add_smul_conserved_left hQ2 hA F1 (F2 / g K.p K.q) (F3 / (2 * g K.p K.q)) v
+  fromF1F2_add_smul_conserved_left hQ2 hA F1 (F2 / g K.p K.q) (F3 / g K.p K.q) v
 
 /-- For a symmetric metric and non-null `q`, the dimensionless hadronic tensor is conserved
 in the second slot if the structure `A` is conserved in that slot. -/
 lemma fromF1F2F3_conserved_right {A : Bilin V} (hSymm : g.IsSymm)
     (hQ2 : g K.q K.q ≠ 0) (hA : ∀ v : V, A v K.q = 0) (F1 F2 F3 : ℝ) (v : V) :
     fromF1F2F3 g K A F1 F2 F3 v K.q = 0 :=
-  fromF1F2_add_smul_conserved_right hSymm hQ2 hA F1 (F2 / g K.p K.q) (F3 / (2 * g K.p K.q)) v
+  fromF1F2_add_smul_conserved_right hSymm hQ2 hA F1 (F2 / g K.p K.q) (F3 / g K.p K.q) v
 
 /-- Transposing the dimensionless hadronic tensor negates `F₃` for a symmetric metric and an
 alternating structure `A`. -/
@@ -294,12 +296,12 @@ theorem fromF1F2F3_injective {A : Bilin V} (hpq : g K.p K.q ≠ 0)
     Function.Injective fun F : ℝ × ℝ × ℝ => fromF1F2F3 g K A F.1 F.2.1 F.2.2 := by
   intro F G h
   have hinj := fromF1F2_add_smul_injective hLI heq heT hee' hA
-  have hcoeff : (F.1, F.2.1 / g K.p K.q, F.2.2 / (2 * g K.p K.q)) =
-      (G.1, G.2.1 / g K.p K.q, G.2.2 / (2 * g K.p K.q)) :=
+  have hcoeff : (F.1, F.2.1 / g K.p K.q, F.2.2 / g K.p K.q) =
+      (G.1, G.2.1 / g K.p K.q, G.2.2 / g K.p K.q) :=
     hinj (by simpa only [fromF1F2F3_def] using h)
   simp only [Prod.mk.injEq] at hcoeff
   exact Prod.ext hcoeff.1 (Prod.ext ((div_left_inj₀ hpq).mp hcoeff.2.1)
-    ((div_left_inj₀ (mul_ne_zero two_ne_zero hpq)).mp hcoeff.2.2))
+    ((div_left_inj₀ hpq).mp hcoeff.2.2))
 
 /-- **The hadronic tensor has exactly three invariant coefficients.** Under a `SpectatorPlane`
 whose two norms have the same sign, with `Q² ≠ 0` and `p_T` non-null, every tensor conserved in
@@ -333,7 +335,7 @@ theorem existsUnique_eq_fromF1F2F3 {W A : Bilin V} (hSymm : g.IsSymm)
     ∃! F : ℝ × ℝ × ℝ, W = fromF1F2F3 g K A F.1 F.2.1 F.2.2 := by
   let e : (ℝ × ℝ × ℝ) ≃ (ℝ × ℝ × ℝ) :=
     (Equiv.refl ℝ).prodCongr ((Equiv.divRight₀ (g K.p K.q) hpq).prodCongr
-      (Equiv.divRight₀ (2 * g K.p K.q) (mul_ne_zero two_ne_zero hpq)))
+      (Equiv.divRight₀ (g K.p K.q) hpq))
   refine (e.existsUnique_congr
     (q := fun F => W = fromF1F2 g K F.1 F.2.1 + F.2.2 • A) ?_).mpr
     (existsUnique_eq_fromF1F2_add_smul hSymm hQ2 hP hsign hTT hA hA0 hcov hleft hright)

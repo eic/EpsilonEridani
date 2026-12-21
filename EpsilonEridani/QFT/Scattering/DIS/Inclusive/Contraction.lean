@@ -18,7 +18,8 @@ so the odd–odd contraction acquires a factor i² = -1. For massless leptons an
 and p·k the kinematic factor is (p·q)/y², up to the overall vector/axial-vector coupling.
 The scaled identity also holds at p·q = 0, where both sides vanish.
 This relates the tensor calculation to the exact target-mass bracket of Inclusive.CrossSection.
-The coefficient of ε(·, ·, p, q) in the real hadronic tensor is F₃/(2 p·q).
+The coefficient of ε(·, ·, p, q) in the real hadronic tensor is F₃/(2 p·q),
+using half this contraction as the parity-odd basis in `fromF1F2F3`.
 The physical contraction of the real encodings is `minkowskiContract L W.flip`:
 transposition preserves the symmetric part of `W` and negates its alternating part,
 implementing the factor i² = -1 after the mixed contractions vanish.
@@ -55,7 +56,7 @@ theorem yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBrack
     (hpk : η K.p K.k ≠ 0) :
     K.yInel η ^ 2 *
       minkowskiContract (lMuNu η K + s • lMuNuOdd minkowskiVolumeForm K)
-        (fromF1F2F3 η K (aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip =
+        (fromF1F2F3 η K ((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip =
       η K.p K.q * crossSectionBracket M (-s) (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3 := by
   by_cases hpq : η K.p K.q = 0
   · simp [DisKinematics.yInel_def, hpq]
@@ -83,7 +84,8 @@ theorem yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBrack
     rw [minkowskiContract_lMuNuOdd_aOfAlt, hkq, hk'q, hs.eq K.k K.p, hs.eq K.kPrime K.p,
       hpk', hkk']
     ring
-  rw [fromF1F2F3_flip hs (isAlt_aOfAlt minkowskiVolumeForm K), fromF1F2F3_def,
+  rw [fromF1F2F3_flip hs ((isAlt_aOfAlt minkowskiVolumeForm K).smul _), fromF1F2F3_def,
+    smul_smul,
     minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
       (isAlt_aOfAlt minkowskiVolumeForm K), hEven, hOdd]
   -- Express the result in Bjorken variables and cancel the kinematic denominators.
@@ -99,7 +101,7 @@ theorem yInel_sq_mul_minkowskiContract_lMuNuVA_eq_mul_minkowskiProduct_mul_cross
     (hk : η K.k K.k = 0) (hk' : η K.kPrime K.kPrime = 0) (hp : η K.p K.p = M ^ 2)
     (hpk : η K.p K.k ≠ 0) :
     K.yInel η ^ 2 * minkowskiContract (lMuNuVA η minkowskiVolumeForm K cV cA)
-        (fromF1F2F3 η K (aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip =
+        (fromF1F2F3 η K ((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip =
       (cV ^ 2 + cA ^ 2) * (η K.p K.q *
         crossSectionBracket M (-(2 * cV * cA / (cV ^ 2 + cA ^ 2)))
           (K.xBj η) (K.Q2 η) (K.yInel η) F1 F2 F3) := by

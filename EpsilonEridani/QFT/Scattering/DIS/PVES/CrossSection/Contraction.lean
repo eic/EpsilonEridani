@@ -17,7 +17,8 @@ alternating part. Contracting it with the unpolarised hadronic tensor gives the 
 cross-section bracket, with each current contributing its own chiral coupling. This works
 for two distinct current vertices as well as for the square of a single current.
 The hadronic tensor uses the normalisation `F₂/(p·q)`, `F₃/(2 p·q)` of the inclusive tensor
-contraction. The mixed symmetric–alternating contractions vanish, and the two factors of `i`
+contraction, using half the volume form contraction as the parity-odd basis in
+`fromF1F2F3`. The mixed symmetric–alternating contractions vanish, and the two factors of `i`
 in the alternating contraction account for the transpose in the real tensor convention.
 For a definite beam helicity, a vector-current trace can have an alternating part. The
 pure-photon contribution has a parity-even hadronic tensor (`F₃ = 0`). On summing over beam
@@ -80,9 +81,9 @@ theorem helicityLeptonicContraction_eq (h : Bool) (c d : FermionNeutralCurrentCo
     helicityLeptonicContraction K h c d F1 F2 F3 =
       2 * c.helicityCoupling h * d.helicityCoupling h *
         minkowskiContract (lMuNu g K + (-helicitySign h) • lMuNuOdd minkowskiVolumeForm K)
-          (fromF1F2F3 g K (aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip := by
-  rw [fromF1F2F3_flip isSymm_toBilinForm_minkowskiProduct (isAlt_aOfAlt minkowskiVolumeForm K),
-    fromF1F2F3_def,
+          (fromF1F2F3 g K ((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip := by
+  rw [fromF1F2F3_flip isSymm_toBilinForm_minkowskiProduct
+    ((isAlt_aOfAlt minkowskiVolumeForm K).smul _), fromF1F2F3_def, smul_smul,
     minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
       (isAlt_aOfAlt minkowskiVolumeForm K)]
   simp only [helicityLeptonicContraction_def, minkowskiContract_apply, mul_add, Finset.mul_sum,
