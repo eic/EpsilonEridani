@@ -104,6 +104,14 @@ theorem norm_le_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     ‖p‖ ≤ onShellEnergy m p :=
   Real.le_sqrt_of_sq_le (by nlinarith)
 
+/-- For a nonzero mass the energy strictly dominates the spatial momentum norm. -/
+theorem norm_lt_onShellEnergy_of_mass_ne_zero {m : ℝ} (hm : m ≠ 0)
+    (p : EuclideanSpace ℝ (Fin d)) : ‖p‖ < onShellEnergy m p := by
+  have hs := sq_onShellEnergy m p
+  have hm2 := sq_pos_of_ne_zero hm
+  have hE := onShellEnergy_nonneg m p
+  nlinarith [norm_nonneg p]
+
 /-- The momentum scaled by a subluminal factor is strictly dominated by a positive energy; the
 hypothesis `0 < E` holds for every momentum of a massive particle, the rest case included. -/
 theorem abs_mul_norm_lt_onShellEnergy {β : ℝ} (hβ : |β| < 1) (m : ℝ)
@@ -187,6 +195,36 @@ theorem onShellMomentum_spatialPart_of_timeComponent_nonneg {m : ℝ} {v : Loren
   rw [Lorentz.Vector.minkowskiProduct_self_eq_sq_sub] at hv
   rw [onShellMomentum_def, onShellEnergy, ← hv, sub_add_cancel, Real.sqrt_sq h0,
     Lorentz.Vector.ofTimeAndSpatial_timeComponent_spatialPart_eq]
+
+/-- The image of the mass-shell chart is exactly the mass shell of nonnegative energy. -/
+@[simp]
+theorem mem_range_onShellMomentum {m : ℝ} {v : Lorentz.Vector d} :
+    v ∈ Set.range (onShellMomentum m) ↔ ⟪v, v⟫ₘ = m ^ 2 ∧ 0 ≤ v.timeComponent := by
+  constructor
+  · rintro ⟨p, rfl⟩
+    simp [onShellEnergy_nonneg]
+  · rintro ⟨hv, h0⟩
+    exact ⟨v.spatialPart, onShellMomentum_spatialPart_of_timeComponent_nonneg hv h0⟩
+
+/-- The mass-shell chart is a closed embedding, including at the tip of the massless shell. -/
+theorem isClosedEmbedding_onShellMomentum (m : ℝ) :
+    Topology.IsClosedEmbedding (onShellMomentum (d := d) m) := by
+  have hsp : Continuous (Lorentz.Vector.spatialPart : Lorentz.Vector d → _) := by
+    rw [← funext (@Lorentz.Vector.spatialCLM_apply d)]
+    exact (Lorentz.Vector.spatialCLM d).continuous
+  have hleft : Function.LeftInverse Lorentz.Vector.spatialPart (onShellMomentum (d := d) m) :=
+    spatialPart_onShellMomentum m
+  refine ⟨hleft.isEmbedding hsp (continuous_onShellMomentum m), ?_⟩
+  have hr : Set.range (onShellMomentum (d := d) m) =
+      {v | onShellMomentum m v.spatialPart = v} := by
+    ext v
+    constructor
+    · rintro ⟨p, rfl⟩
+      simp
+    · intro hv
+      exact ⟨v.spatialPart, hv⟩
+  rw [hr]
+  exact isClosed_eq ((continuous_onShellMomentum m).comp hsp) continuous_id
 
 /-! ### The map a Lorentz transformation induces on the shell -/
 
