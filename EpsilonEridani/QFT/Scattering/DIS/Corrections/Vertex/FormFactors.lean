@@ -41,10 +41,6 @@ local notation "μsq" =>
   Measure.prod (Measure.restrict volume (Ioc (0 : ℝ) 1))
     (Measure.restrict volume (Ioc (0 : ℝ) 1))
 
-private lemma ae_mem_vertexSquare : ∀ᵐ u ∂μsq, u ∈ Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1 := by
-  rw [Measure.prod_restrict]
-  exact ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)
-
 /-- A triangle integral with a numerator vanishing at least quadratically in `s`, including
  the Jacobian. `P` is the residual numerator on the square. -/
 def vertexRegularIntegral (m Q2 lam : ℝ) (P : ℝ × ℝ → ℝ) : ℝ :=
@@ -61,7 +57,8 @@ theorem vertexRegularIntegral_zero_regulator (m Q2 : ℝ) (P : ℝ × ℝ → �
       ∫ u, P u / vertexParameterMassSq m Q2 u.1 ∂μsq := by
   rw [vertexRegularIntegral_def]
   apply MeasureTheory.integral_congr_ae
-  filter_upwards [ae_mem_vertexSquare] with u hu
+  rw [Measure.prod_restrict]
+  filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with u hu
   rw [vertexDenominator_zero_regulator, mul_comm (u.2 ^ 2) (P u)]
   exact mul_div_mul_right _ _ (pow_ne_zero _ hu.2.1.ne')
 
@@ -86,7 +83,8 @@ theorem tendsto_vertexRegularIntegral {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2
     exact ((Measurable.aemeasurable (by fun_prop : Measurable fun u : ℝ × ℝ => u.2 ^ 2)).mul
       hPm.aemeasurable |>.div hd.aemeasurable).aestronglyMeasurable
   · refine Eventually.of_forall fun lam => ?_
-    filter_upwards [ae_mem_vertexSquare] with u hu
+    rw [Measure.prod_restrict]
+    filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with u hu
     have hu' : u ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 :=
       ⟨Ioc_subset_Icc_self hu.1, Ioc_subset_Icc_self hu.2⟩
     have hd := vertexDenominator_pos hm hQ (lam := lam)
@@ -101,7 +99,8 @@ theorem tendsto_vertexRegularIntegral {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2
       _ = ‖P u‖ / m ^ 2 := by field_simp [hm, hu.2.1.ne']
       _ ≤ C / m ^ 2 := div_le_div_of_nonneg_right hp (sq_nonneg _)
   · exact integrable_const _
-  · filter_upwards [ae_mem_vertexSquare] with u hu
+  · rw [Measure.prod_restrict]
+    filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with u hu
     have hc : ContinuousAt (fun lam => u.2 ^ 2 * P u / vertexDenominator m Q2 lam u) 0 :=
       continuousAt_const.div
         ((continuous_vertexDenominator m Q2).comp
@@ -155,7 +154,8 @@ theorem tendsto_vertexLogIntegral {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
     exact (Measurable.mul (by fun_prop) (Real.measurable_log.comp
       ((hcont 0).measurable.div (hcont Q2).measurable))).aestronglyMeasurable
   · refine Eventually.of_forall fun lam => ?_
-    filter_upwards [ae_mem_vertexSquare] with u hu
+    rw [Measure.prod_restrict]
+    filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with u hu
     obtain ⟨hl, hr⟩ := vertexDenominator_ratio_bounds hm hQ (lam := lam) hu
     have hpos : 0 < m ^ 2 / (m ^ 2 + Q2) := by positivity
     have hlog := Real.log_le_log hpos hl
@@ -163,7 +163,8 @@ theorem tendsto_vertexLogIntegral {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
     rw [norm_mul, Real.norm_of_nonneg hu.2.1.le, Real.norm_of_nonpos hlog₀]
     nlinarith [mul_nonneg (sub_nonneg.mpr hu.2.2) (neg_nonneg.mpr hlog₀)]
   · exact integrable_const _
-  · filter_upwards [ae_mem_vertexSquare] with u hu
+  · rw [Measure.prod_restrict]
+    filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with u hu
     have hcont (q : ℝ) : Continuous (fun lam => vertexDenominator m q lam u) :=
       (continuous_vertexDenominator m q).comp (continuous_id.prodMk continuous_const)
     have h₀ := (hcont 0).continuousAt (x := (0 : ℝ))
@@ -183,6 +184,12 @@ def vertexDiracRegularIntegral (m Q2 lam : ℝ) : ℝ :=
 lemma vertexDiracRegularIntegral_def (m Q2 lam : ℝ) : vertexDiracRegularIntegral m Q2 lam =
     vertexRegularIntegral m Q2 lam (fun u =>
       2 * m ^ 2 + Q2 + (m ^ 2 - Q2 * u.1 * (1 - u.1)) * u.2) := (rfl)
+
+/-- The regular rational part of the Dirac vertex integral has a finite photon-mass limit. -/
+theorem tendsto_vertexDiracRegularIntegral {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
+    Tendsto (vertexDiracRegularIntegral m Q2) (𝓝[>] 0) (𝓝 (vertexDiracRegularIntegral m Q2 0)) := by
+  simp only [vertexDiracRegularIntegral_def]
+  exact tendsto_vertexRegularIntegral hm hQ (by fun_prop)
 
 /-- The Dirac vertex correction `F₁(-Q²)-1` at order `α`, with the zero-transfer subtraction
 performed at the same photon mass. The scalar triangle contains the full soft singularity. -/
@@ -300,12 +307,9 @@ theorem tendsto_vertexDiracCorrection_add_log (α : ℝ) {m Q2 : ℝ} (hm : m �
       (𝓝[>] 0) (𝓝 (vertexDiracFinitePart α m Q2)) := by
   have h₁ := (tendsto_vertexTriangleIntegral_sub_log hm hQ).const_mul (-(2 * m ^ 2 + Q2))
   have h₀ := (tendsto_vertexTriangleIntegral_sub_log hm le_rfl).const_mul (2 * m ^ 2)
-  have hreg (q : ℝ) (hq : 0 ≤ q) : Tendsto (vertexDiracRegularIntegral m q) (𝓝[>] 0)
-      (𝓝 (vertexDiracRegularIntegral m q 0)) := by
-    simp only [vertexDiracRegularIntegral_def]
-    exact tendsto_vertexRegularIntegral hm hq (by fun_prop)
-  have hlim := ((((h₁.add h₀).add (hreg Q2 hQ)).sub (hreg 0 le_rfl)).add
-    (tendsto_vertexLogIntegral hm hQ)).const_mul (α / (2 * Real.pi))
+  have hlim := ((((h₁.add h₀).add (tendsto_vertexDiracRegularIntegral hm hQ)).sub
+    (tendsto_vertexDiracRegularIntegral hm le_rfl)).add (tendsto_vertexLogIntegral hm hQ)).const_mul
+    (α / (2 * Real.pi))
   rw [vertexDiracFinitePart_def]
   refine hlim.congr fun lam => ?_
   rw [vertexDiracCorrection_def,
@@ -335,7 +339,7 @@ lemma vertexPauliFormFactor_def (α m Q2 lam : ℝ) : vertexPauliFormFactor α m
 
 /-- With the regulator removed the radial integral is elementary, leaving precisely the
  scalar triangle logarithm coefficient as the transfer-dependent part of the Pauli factor. -/
-theorem vertexPauliFormFactor_zero_regulator (α m Q2 : ℝ) :
+@[simp] theorem vertexPauliFormFactor_zero_regulator (α m Q2 : ℝ) :
     vertexPauliFormFactor α m Q2 0 =
       α * m ^ 2 / (2 * Real.pi) * vertexTriangleLogCoefficient m Q2 := by
   rw [vertexPauliFormFactor_def, vertexRegularIntegral_zero_regulator]
