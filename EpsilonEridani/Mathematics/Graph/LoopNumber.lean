@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
+public import EpsilonEridani.Mathematics.Graph.Connected.EdgeCut
 public import EpsilonEridani.Mathematics.Graph.Contract
 
 /-!
@@ -32,8 +33,9 @@ namespace Graph
 
 variable {α β : Type*} {G H : Graph α β} {e : β}
 
-/-- The cycle rank of a finite multigraph, counting independent loops. As for `Set.ncard`
-and `Graph.componentCount`, infinite cardinalities are represented by zero. -/
+/-- The cycle rank of a finite multigraph, counting independent loops. Each infinite cardinality
+in the formula is replaced by zero, following `Set.ncard` and `Graph.componentCount`.
+The cycle-rank interpretation applies to finite graphs. -/
 noncomputable def loopNumber (G : Graph α β) : ℕ :=
   E(G).ncard + G.componentCount - V(G).ncard
 
@@ -45,9 +47,14 @@ theorem loopNumber_def (G : Graph α β) :
 theorem loopNumber_eq_zero_of_edgeSet_eq_empty (h : E(G) = ∅) : loopNumber G = 0 := by
   simp [loopNumber_def, h, Graph.componentCount_eq_ncard_vertexSet_of_edgeSet_eq_empty h]
 
-/-- Every finite graph has at least as many edges as vertices minus components. -/
+/-- In a graph with finitely many edges, the natural cardinality of the vertex set is
+at most the number of edges plus the natural cardinality of the set of connected components. -/
 theorem ncard_vertexSet_le_ncard_edgeSet_add_componentCount (G : Graph α β)
-    [Finite V(G)] [Finite E(G)] : V(G).ncard ≤ E(G).ncard + G.componentCount := by
+    [Finite E(G)] : V(G).ncard ≤ E(G).ncard + G.componentCount := by
+  rcases V(G).finite_or_infinite.symm with hV | hV
+  · simp [hV.ncard]
+  have : Finite V(G) := hV.to_subtype
+  clear hV
   classical
   -- Delete one edge at a time; each deletion adds at most one component.
   induction hn : E(G).ncard using Nat.strong_induction_on generalizing G with
@@ -58,10 +65,7 @@ theorem ncard_vertexSet_le_ncard_edgeSet_add_componentCount (G : Graph α β)
     let D := G.deleteEdges {e}
     have hDcard : E(D).ncard + 1 = E(G).ncard := by
       simpa [D] using Set.ncard_sdiff_singleton_add_one he
-    have : Finite V(D) := by simpa [D] using (inferInstance : Finite V(G))
-    have : Finite E(D) := by
-      simpa [D] using ((Set.toFinite E(G)).sdiff.to_subtype : Finite ↑(E(G) \ {e}))
-    have hD := ih E(D).ncard (by omega) D rfl
+    have hD := ih E(D).ncard (by omega) D inferInstance rfl
     have hv : V(D) = V(G) := by simp [D]
     rw [hv] at hD
     by_cases hb : G.IsBridge e
@@ -71,8 +75,8 @@ theorem ncard_vertexSet_le_ncard_edgeSet_add_componentCount (G : Graph α β)
         Graph.componentCount_deleteEdges_of_not_isBridge hb
       omega
 
-/-- Euler's identity for a finite multigraph. -/
-theorem loopNumber_add_ncard_vertexSet (G : Graph α β) [Finite V(G)] [Finite E(G)] :
+/-- Euler's identity for a multigraph with finitely many edges, using natural cardinalities. -/
+theorem loopNumber_add_ncard_vertexSet (G : Graph α β) [Finite E(G)] :
     loopNumber G + V(G).ncard = E(G).ncard + G.componentCount := by
   rw [loopNumber_def, Nat.sub_add_cancel (ncard_vertexSet_le_ncard_edgeSet_add_componentCount G)]
 
@@ -81,8 +85,13 @@ theorem loopNumber_of_connected (h : G.Connected) :
     loopNumber G = E(G).ncard + 1 - V(G).ncard := by
   rw [loopNumber_def, Graph.componentCount_eq_one_iff.mpr h]
 
+/-- Euler's identity for a connected graph with finitely many edges, without subtraction. -/
+theorem loopNumber_add_ncard_vertexSet_of_connected [Finite E(G)] (h : G.Connected) :
+    loopNumber G + V(G).ncard = E(G).ncard + 1 := by
+  rw [loopNumber_add_ncard_vertexSet, Graph.componentCount_eq_one_iff.mpr h]
+
 /-- Deleting a bridge preserves the loop number. -/
-theorem loopNumber_deleteEdges_of_isBridge [Finite G.ConnectedComponent] [Finite E(G)]
+theorem IsBridge.loopNumber_deleteEdges [Finite G.ConnectedComponent] [Finite E(G)]
     (h : G.IsBridge e) :
     loopNumber (G.deleteEdges {e}) = loopNumber G := by
   rw [loopNumber_def, loopNumber_def, Graph.vertexSet_deleteEdges, Graph.edgeSet_deleteEdges,
@@ -96,17 +105,9 @@ theorem loopNumber_deleteEdges_add_one_of_not_isBridge [Finite E(G)]
   rw [loopNumber_def, loopNumber_def, Graph.vertexSet_deleteEdges, Graph.edgeSet_deleteEdges,
     Graph.componentCount_deleteEdges_of_not_isBridge hb]
   have hv : V(G).ncard ≤ (E(G) \ {e}).ncard + G.componentCount := by
-    rcases (V(G)).finite_or_infinite with hV | hV
-    · have : Finite V(G.deleteEdges {e}) := by
-        rw [Graph.vertexSet_deleteEdges]
-        exact hV.to_subtype
-      have : Finite E(G.deleteEdges {e}) := by
-        rw [Graph.edgeSet_deleteEdges]
-        exact (Set.toFinite E(G)).sdiff.to_subtype
-      simpa only [Graph.vertexSet_deleteEdges, Graph.edgeSet_deleteEdges,
-        Graph.componentCount_deleteEdges_of_not_isBridge hb] using
-        ncard_vertexSet_le_ncard_edgeSet_add_componentCount (G.deleteEdges {e})
-    · simp [hV.ncard]
+    simpa only [Graph.vertexSet_deleteEdges, Graph.edgeSet_deleteEdges,
+      Graph.componentCount_deleteEdges_of_not_isBridge hb] using
+      ncard_vertexSet_le_ncard_edgeSet_add_componentCount (G.deleteEdges {e})
   have hec := Set.ncard_sdiff_singleton_add_one he
   omega
 
@@ -144,45 +145,21 @@ theorem loopNumber_eq_of_le_of_edgeSet_eq [Finite V(G)] [Finite E(G)]
     have : Finite E(H) := by rwa [hedges]
     have hdel : H.deleteEdges {e} ≤ G.deleteEdges {e} := Graph.deleteEdges_mono_left hle _
     have heq : E(H.deleteEdges {e}) = E(G.deleteEdges {e}) := by simp [hedges]
-    have : Finite V(G.deleteEdges {e}) := by rwa [Graph.vertexSet_deleteEdges]
-    have : Finite E(G.deleteEdges {e}) := by
-      rw [Graph.edgeSet_deleteEdges]
-      exact (Set.toFinite E(G)).sdiff.to_subtype
     have hlt : E(G.deleteEdges {e}).ncard < n := by
       rw [Graph.edgeSet_deleteEdges, ← hn]
       exact Set.ncard_sdiff_singleton_lt_of_mem he
     have hIH := ih _ hlt hdel heq rfl
-    -- With equal edge sets, every walk between the endpoints of an actual edge
-    -- transfers to the subgraph, even after deleting that edge.
-    obtain ⟨x, y, hlink⟩ := Graph.exists_isLink_of_mem_edgeSet heH
-    have hb : H.IsBridge e ↔ G.IsBridge e := by
-      rw [hlink.isBridge_iff_not_reachable_deleteEdges,
-        (hlink.mono hle).isBridge_iff_not_reachable_deleteEdges]
-      refine not_congr ⟨fun h => h.mono hdel, fun h => ?_⟩
-      obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp h
-      exact Graph.reachable_def.mpr ⟨by simpa using hlink.left_mem,
-        ⟨p.transfer hdel fun f hf => heq.symm ▸ p.edges_subset_edgeSet hf⟩⟩
+    have hb := isBridge_iff_of_le_of_edgeSet_eq (e := e) hle hedges
     by_cases hbridge : G.IsBridge e
-    · rwa [loopNumber_deleteEdges_of_isBridge (hb.mpr hbridge),
-        loopNumber_deleteEdges_of_isBridge hbridge] at hIH
+    · rwa [(hb.mpr hbridge).loopNumber_deleteEdges, hbridge.loopNumber_deleteEdges] at hIH
     · have hH := loopNumber_deleteEdges_add_one_of_not_isBridge heH (mt hb.mp hbridge)
       have hG := loopNumber_deleteEdges_add_one_of_not_isBridge he hbridge
       omega
 
 /-- Contracting an arbitrary edge set splits the cycle rank into the contribution from its
 spanning restriction and that from the quotient graph. -/
-theorem loopNumber_restrict_add_contract (G : Graph α β) [Finite V(G)] [Finite E(G)] (F : Set β) :
+theorem loopNumber_restrict_add_contract (G : Graph α β) [Finite E(G)] (F : Set β) :
     loopNumber (G.restrict F) + loopNumber (G.contract F) = loopNumber G := by
-  have : Finite V(G.restrict F) := by simpa using (inferInstance : Finite V(G))
-  have : Finite E(G.restrict F) := by
-    rw [Graph.edgeSet_restrict]
-    exact ((Set.toFinite E(G)).inter_of_left _).to_subtype
-  have : Finite V(G.contract F) := by
-    rw [Graph.vertexSet_contract]
-    exact ((Set.toFinite V(G)).image _).to_subtype
-  have : Finite E(G.contract F) := by
-    rw [Graph.edgeSet_contract]
-    exact (Set.toFinite E(G)).sdiff.to_subtype
   have hR := loopNumber_add_ncard_vertexSet (G.restrict F)
   have hC := loopNumber_add_ncard_vertexSet (G.contract F)
   have hG := loopNumber_add_ncard_vertexSet G
@@ -201,10 +178,6 @@ theorem loopNumber_add_contract [Finite V(G)] [Finite E(G)] (hle : H ≤ G) :
     · intro e x y h
       rw [Graph.restrict_isLink]
       exact ⟨h.edge_mem, h.mono hle⟩
-  have : Finite V(G.restrict E(H)) := by simpa using (inferInstance : Finite V(G))
-  have : Finite E(G.restrict E(H)) := by
-    rw [Graph.edgeSet_restrict]
-    exact ((Set.toFinite E(G)).inter_of_left _).to_subtype
   have heq : E(H) = E(G.restrict E(H)) := by
     simp [Set.inter_eq_right.mpr hle.edgeSet_mono]
   rw [loopNumber_eq_of_le_of_edgeSet_eq hle' heq]
@@ -223,10 +196,12 @@ theorem loopNumber_bouquet (v : α) (F : Set β) :
     (Graph.vertexSet_bouquet v F), Graph.vertexSet_bouquet]
   simp
 
-/-- A nonempty bundle of parallel edges between distinct vertices has one fewer independent
-loop than edges. -/
-theorem loopNumber_banana {u v : α} (huv : u ≠ v) {F : Set β} (hF : F.Nonempty) :
+/-- A bundle of parallel edges between distinct vertices has cycle rank
+`F.ncard - 1` (with natural-number subtraction). -/
+theorem loopNumber_banana {u v : α} (huv : u ≠ v) {F : Set β} :
     loopNumber (Graph.banana u v F) = F.ncard - 1 := by
+  rcases F.eq_empty_or_nonempty with rfl | hF
+  · simp
   rw [loopNumber_def, Graph.componentCount_banana hF, Graph.vertexSet_banana, Set.ncard_pair huv]
   simp
 
