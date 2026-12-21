@@ -22,14 +22,16 @@ namespace Graph
 
 variable {α β : Type*} {G : Graph α β} {F : Set β}
 
-instance [Finite V(G)] : Finite V(G.restrict F) :=
-  inferInstanceAs (Finite V(G))
+instance [Finite V(G)] : Finite V(G.restrict F) := by
+  rw [vertexSet_restrict]
+  infer_instance
 
 instance [Finite E(G)] : Finite E(G.restrict F) :=
   ((Set.toFinite E(G)).subset restrict_le.edgeSet_mono).to_subtype
 
-instance [Finite V(G)] : Finite V(G.deleteEdges F) :=
-  inferInstanceAs (Finite V(G))
+instance [Finite V(G)] : Finite V(G.deleteEdges F) := by
+  rw [vertexSet_deleteEdges]
+  infer_instance
 
 instance [Finite E(G)] : Finite E(G.deleteEdges F) :=
   ((Set.toFinite E(G)).subset deleteEdges_le.edgeSet_mono).to_subtype
