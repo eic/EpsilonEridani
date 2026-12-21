@@ -78,6 +78,7 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 * `LightConeBasis.transverse`: the transverse subspace `{v | n₊ · v = n₋ · v = 0}`, the
   (right) orthogonal complement of the longitudinal subspace.
 * `LightConeBasis.transverseProj`: the transverse projector `v ↦ v_T`.
+* `LightConeBasis.lightConeCoordinates`: the linear equivalence `V ≃ₗ[R] R × R × L.transverse`.
 * `LightConeBasis.transverseEps`: the transverse antisymmetric tensor `(u, v) ↦ ε(u, v, n₊, n₋)`.
 * `LightConeBasis.transverseEpsRaise`: the same tensor with its second index raised by a
   nondegenerate form, the endomorphism `E` with `B (E u) v = ε(u, v, n₊, n₋)`.
@@ -331,6 +332,31 @@ theorem smul_add_smul_add_eq_iff {a b : R} {w v : V} (hw : w ∈ L.transverse) :
     simp [L.isProj_transverseProj.map_id w hw]
   · rintro ⟨rfl, rfl, rfl⟩
     exact L.plus_smul_add_minus_smul_add_transverseProj_eq v
+
+/-- The light-cone coordinates identify the ambient module with the product of its
+two longitudinal coordinates and the transverse subspace. -/
+def lightConeCoordinates : V ≃ₗ[R] R × R × L.transverse :=
+  { toFun := fun v => (L.plus v, L.minus v,
+      ⟨L.transverseProj v, L.isProj_transverseProj.map_mem v⟩)
+    invFun := fun x => x.1 • L.nPlus + x.2.1 • L.nMinus + x.2.2
+    left_inv := L.plus_smul_add_minus_smul_add_transverseProj_eq
+    right_inv := by
+      intro ⟨x, y, z⟩
+      obtain ⟨hzp, hzm⟩ := L.mem_transverse_iff.mp z.property
+      ext <;> simp [hzp, hzm, L.isProj_transverseProj.map_id _ z.property]
+    map_add' := by intros; ext <;> simp
+    map_smul' := by intros; ext <;> simp }
+
+/-- The forward coordinate equivalence gives the longitudinal components and transverse part. -/
+@[simp]
+theorem lightConeCoordinates_apply (v : V) :
+    L.lightConeCoordinates v =
+      (L.plus v, L.minus v, ⟨L.transverseProj v, L.isProj_transverseProj.map_mem v⟩) := (rfl)
+
+/-- The inverse coordinate equivalence reconstructs a vector from its three components. -/
+@[simp]
+theorem lightConeCoordinates_symm_apply (x : R × R × L.transverse) :
+    L.lightConeCoordinates.symm x = x.1 • L.nPlus + x.2.1 • L.nMinus + x.2.2 := (rfl)
 
 /-- `n₊` and `n₋` are linearly independent. -/
 theorem linearIndependent : LinearIndependent R ![L.nPlus, L.nMinus] := by

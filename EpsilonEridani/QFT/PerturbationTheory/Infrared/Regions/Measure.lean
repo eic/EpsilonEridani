@@ -5,10 +5,10 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Topology
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Regions.Scaling
 public import EpsilonEridani.Relativity.LightConeBasis
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Normed.Module.QuadraticMap
 
 /-!
@@ -19,8 +19,8 @@ For a fixed light-cone basis, the region with plus and minus components bounded 
 volume proportional to `Q ^ d * lam ^ (a + b + (d - 2) * c)` in spacetime dimension
 `d`. This is the measure contribution to the infrared degree of a loop integral.
 We prove the exact change in volume for the region with these uniform component
-bounds, using the determinant of the componentwise dilation. The volume is finite
-if the transverse form is definite, as it is for a Minkowski light-cone basis.
+bounds. The volume is finite if the transverse form is definite, as it is for a
+Minkowski light-cone basis.
 
 ## References
 
@@ -34,46 +34,6 @@ open Filter Topology Asymptotics LinearMap.BilinForm MeasureTheory MeasureTheory
 open scoped ENNReal
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Infrared
-
-namespace Scaling
-
-/-- The measure exponent in spacetime dimension `d`. The two longitudinal coordinates
-contribute one power each, and the `d - 2` transverse coordinates contribute the remaining
-powers. The exponent is defined for real `d` to allow dimensional regularization. -/
-def measureExp (s : Scaling) (d : ℝ) : ℝ :=
-  s.plus + s.minus + (d - 2) * s.transverse
-
-theorem measureExp_def (s : Scaling) (d : ℝ) :
-    s.measureExp d = s.plus + s.minus + (d - 2) * s.transverse := (rfl)
-
-/-- The hard region has measure exponent zero. -/
-@[simp]
-theorem measureExp_hard (d : ℝ) : hard.measureExp d = 0 := by
-  simp [measureExp_def]
-
-/-- The collinear-plus region has measure exponent `d`. -/
-@[simp]
-theorem measureExp_collinearPlus (d : ℝ) : collinearPlus.measureExp d = d := by
-  simp [measureExp_def]
-
-/-- The collinear-minus region has measure exponent `d`. -/
-@[simp]
-theorem measureExp_collinearMinus (d : ℝ) : collinearMinus.measureExp d = d := by
-  simp [measureExp_def]
-
-/-- The soft region has measure exponent `d`. -/
-@[simp]
-theorem measureExp_soft (d : ℝ) : soft.measureExp d = d := by
-  simp [measureExp_def]
-  ring
-
-/-- The ultrasoft region has measure exponent `2 * d`. -/
-@[simp]
-theorem measureExp_ultrasoft (d : ℝ) : ultrasoft.measureExp d = 2 * d := by
-  simp [measureExp_def]
-  ring
-
-end Scaling
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {B : LinearMap.BilinForm ℝ V}
 
@@ -163,36 +123,13 @@ theorem hasScalingLE_iff_eventually_mem_scalingRegion {L : LightConeBasis B} {s 
     rw [two_mul s.transverse, Real.rpow_add hlam]
     ring
 
-/-- The light-cone coordinates identify the momentum space with the product of its
-two longitudinal coordinates and the transverse subspace. -/
-private noncomputable def lightConeCoordinates (L : LightConeBasis B) :
-    V ≃ₗ[ℝ] ℝ × ℝ × L.transverse :=
-  { toFun := fun v => (L.plus v, L.minus v,
-      ⟨L.transverseProj v, L.isProj_transverseProj.map_mem v⟩)
-    invFun := fun x => x.1 • L.nPlus + x.2.1 • L.nMinus + x.2.2
-    left_inv := L.plus_smul_add_minus_smul_add_transverseProj_eq
-    right_inv := by
-      intro ⟨x, y, z⟩
-      obtain ⟨hzp, hzm⟩ := L.mem_transverse_iff.mp z.property
-      ext <;> simp [hzp, hzm, L.isProj_transverseProj.map_id _ z.property]
-    map_add' := by intros; ext <;> simp
-    map_smul' := by intros; ext <;> simp }
-
-private theorem lightConeCoordinates_apply (L : LightConeBasis B) (v : V) :
-    lightConeCoordinates L v =
-      (L.plus v, L.minus v, ⟨L.transverseProj v, L.isProj_transverseProj.map_mem v⟩) := rfl
-
-private theorem lightConeCoordinates_symm_apply (L : LightConeBasis B)
-    (x : ℝ × ℝ × L.transverse) :
-    (lightConeCoordinates L).symm x = x.1 • L.nPlus + x.2.1 • L.nMinus + x.2.2 := rfl
-
 /-- Light-cone dilation of the unit momentum box. The linear map acts by independent
 scalar multiplications on the two longitudinal components and on the transverse space. -/
 private theorem exists_linearMap_image_momentumBox (L : LightConeBasis B)
     {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) [FiniteDimensional ℝ V] :
     ∃ f : V →ₗ[ℝ] V, f '' momentumBox L 1 1 1 = momentumBox L a b c ∧
       f.det = a * b * c ^ finrank ℝ L.transverse := by
-  let e := lightConeCoordinates L
+  let e := L.lightConeCoordinates
   let g : (ℝ × ℝ × L.transverse) →ₗ[ℝ] ℝ × ℝ × L.transverse :=
     (a • LinearMap.id).prodMap ((b • LinearMap.id).prodMap (c • LinearMap.id))
   have hg (x : ℝ × ℝ × L.transverse) : g x = (a * x.1, b * x.2.1, c • x.2.2) := by
@@ -202,7 +139,8 @@ private theorem exists_linearMap_image_momentumBox (L : LightConeBasis B)
       f v = (a * L.plus v) • L.nPlus + (b * L.minus v) • L.nMinus +
         c • L.transverseProj v := by
     simp only [f, LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, hg, e,
-      lightConeCoordinates_apply, lightConeCoordinates_symm_apply, Submodule.coe_smul]
+      LightConeBasis.lightConeCoordinates_apply, LightConeBasis.lightConeCoordinates_symm_apply,
+      Submodule.coe_smul]
   have hp (v : V) : L.plus (f v) = a * L.plus v := by simp [hf]
   have hm (v : V) : L.minus (f v) = b * L.minus v := by simp [hf]
   have ht (v : V) : L.transverseProj (f v) = c • L.transverseProj v := by simp [hf]
@@ -238,18 +176,11 @@ section Measure
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {B : LinearMap.BilinForm ℝ E} (L : LightConeBasis B)
 
-/-- Continuity of the transverse square in a finite-dimensional light-cone decomposition. -/
-theorem continuous_bilinForm_transverseProj_self :
-    Continuous (fun v => B (L.transverseProj v) (L.transverseProj v)) := by
-  have ht := L.transverseProj.continuous_of_finiteDimensional
-  simpa only [Function.comp_apply, LinearMap.toContinuousBilinearMap_apply] using
-    (B.toContinuousBilinearMap.continuous.comp ht).clm_apply ht
-
 /-- Momentum boxes are closed sets. -/
 theorem isClosed_momentumBox (a b c : ℝ) : IsClosed (momentumBox L a b c) := by
   have hp := L.plus.continuous_of_finiteDimensional
   have hm := L.minus.continuous_of_finiteDimensional
-  have hB := continuous_bilinForm_transverseProj_self L
+  have hB := L.continuous_bilinForm_transverseProj_self
   exact (isClosed_le hp.abs continuous_const).inter
     ((isClosed_le hm.abs continuous_const).inter (isClosed_le hB.abs continuous_const))
 
@@ -271,11 +202,11 @@ theorem isCompact_momentumBox_one
     exact htr w w.property (by simpa [q, LinearMap.BilinMap.toQuadraticMap_apply] using hw)
   have : IsModuleTopology ℝ L.transverse := isModuleTopologyOfFiniteDimensional
   have ht := hq.isCompact_setOf_norm_apply_le_of_continuous q.continuous 1
-  let e := (lightConeCoordinates L).toContinuousLinearEquiv
+  let e := L.lightConeCoordinates.toContinuousLinearEquiv
   have hbox : momentumBox L 1 1 1 =
       e ⁻¹' (Icc (-1 : ℝ) 1 ×ˢ (Icc (-1 : ℝ) 1 ×ˢ {w | ‖q w‖ ≤ 1})) := by
     ext v
-    simp [e, lightConeCoordinates_apply, mem_Icc, ← abs_le, q,
+    simp [e, mem_Icc, ← abs_le, q,
       LinearMap.BilinMap.toQuadraticMap_apply, Real.norm_eq_abs]
   rw [hbox]
   exact e.toHomeomorph.isCompact_preimage.mpr (isCompact_Icc.prod (isCompact_Icc.prod ht))
@@ -313,22 +244,26 @@ theorem measure_scalingRegion (s : Scaling) {Q lam : ℝ} (hQ : 0 < Q) (hlam : 0
   rw [scalingRegion_def, measure_momentumBox L μ (by positivity) (by positivity) (by positivity)]
   rw [scaling_cutoff_product s L.finrank_transverse_add_two_eq hlam]
 
+omit [BorelSpace E] in
 /-- Under definiteness of the transverse square the scaling region has finite volume. -/
 theorem measure_scalingRegion_lt_top (s : Scaling) {Q lam : ℝ}
     (hQ : 0 < Q) (hlam : 0 < lam)
     (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
     μ (scalingRegion L s Q lam) < ∞ := by
-  rw [measure_scalingRegion L μ s hQ hlam]
-  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (isCompact_momentumBox_one L htr).measure_lt_top
+  obtain ⟨f, hf, _⟩ := exists_linearMap_image_momentumBox L
+    (a := Q * lam ^ s.plus) (b := Q * lam ^ s.minus) (c := Q * lam ^ s.transverse)
+    (by positivity) (by positivity) (by positivity)
+  rw [scalingRegion_def, ← hf]
+  exact ((isCompact_momentumBox_one L htr).image f.continuous_of_finiteDimensional).measure_lt_top
 
 omit [BorelSpace E] in
-/-- The unit momentum box has positive measure because its interior contains the origin. -/
+/-- The unit momentum box has positive Haar measure. -/
 theorem measure_momentumBox_one_pos : 0 < μ (momentumBox L 1 1 1) := by
   let U := {v : E | |L.plus v| < 1 ∧ |L.minus v| < 1 ∧
     |B (L.transverseProj v) (L.transverseProj v)| < 1}
   have hp := L.plus.continuous_of_finiteDimensional
   have hm := L.minus.continuous_of_finiteDimensional
-  have hB := continuous_bilinForm_transverseProj_self L
+  have hB := L.continuous_bilinForm_transverseProj_self
   have hU : IsOpen U := (isOpen_lt hp.abs continuous_const).inter
     ((isOpen_lt hm.abs continuous_const).inter (isOpen_lt hB.abs continuous_const))
   have h0 : (0 : E) ∈ U := by simp [U]
