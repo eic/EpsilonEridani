@@ -45,8 +45,8 @@ not preserve `d^d p`, but its Jacobian `E(Λp) / E(p)` is cancelled exactly by t
   orthochronous Lorentz transformation, including the restricted group.
 * `massShellMeasure m` transports the chart measure to the space of four-momenta using
   `onShellMomentum m`. It is concentrated on the nonnegative-energy mass shell, and
-  `measurePreserving_smul_massShellMeasure` gives its orthochronous Lorentz invariance directly
-  on four-vectors.
+  `measurePreserving_smul_massShellMeasure_of_isOrthochronous` gives its orthochronous Lorentz
+  invariance directly on four-vectors.
 
 ## References
 
@@ -412,8 +412,8 @@ theorem map_spatialPart_massShellMeasure (m : ℝ) :
 
 /-- The mass-shell measure on four-momenta is invariant under every orthochronous Lorentz
 transformation, in particular every member of the restricted Lorentz group. -/
-theorem measurePreserving_smul_massShellMeasure {Λ : LorentzGroup d} (hΛ : IsOrthochronous Λ)
-    (m : ℝ) :
+theorem measurePreserving_smul_massShellMeasure_of_isOrthochronous {Λ : LorentzGroup d}
+    (hΛ : IsOrthochronous Λ) (m : ℝ) :
     MeasurePreserving (fun v : Lorentz.Vector d => Λ • v) (massShellMeasure m)
       (massShellMeasure m) := by
   have hmeas : Measurable (fun v : Lorentz.Vector d => Λ • v) := by
