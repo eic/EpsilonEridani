@@ -13,13 +13,15 @@ public import Mathlib.Data.Set.Finite.Basic
 
 Closed subgraphs of one piece remain closed in a compatible union when their vertices are
 disjoint from the other piece. Compatible unions also preserve finiteness of edge sets.
+These properties support component-count and cycle-rank formulas for disjoint unions and
+one-vertex gluings.
 -/
 
 public section
 
-namespace EpsilonEridani
+namespace Graph.Compatible
 
-open Graph Set
+open Set
 
 variable {α β : Type*} {G H K : Graph α β}
 
@@ -37,11 +39,11 @@ are disjoint from the left piece. -/
 theorem isClosedSubgraph_union_right_of_disjoint (h : G.Compatible H) (hK : K ≤c H)
     (hd : Disjoint V(K) V(G)) : K ≤c h.union := by
   rw [h.union_comm]
-  exact isClosedSubgraph_union_left_of_disjoint h.symm hK hd
+  exact h.symm.isClosedSubgraph_union_left_of_disjoint hK hd
 
 /-- A compatible union of graphs with finite edge sets has a finite edge set. -/
 instance [Finite E(G)] [Finite E(H)] (h : G.Compatible H) : Finite E(h.union) := by
   rw [h.edgeSet_union]
   infer_instance
 
-end EpsilonEridani
+end Graph.Compatible

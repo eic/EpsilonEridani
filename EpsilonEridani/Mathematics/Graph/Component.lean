@@ -175,14 +175,14 @@ theorem ConnectedComponent.mapOfLE_union_left_val_of_disjoint (h : G.Compatible 
     (C : G.ConnectedComponent) (hd : Disjoint V(C.val) V(H)) :
     (C.mapOfLE h.left_le_union).val = C.val :=
   C.mapOfLE_val_of_val_isClosedSubgraph h.left_le_union
-    (EpsilonEridani.isClosedSubgraph_union_left_of_disjoint h C.property.isClosedSubgraph hd)
+    (h.isClosedSubgraph_union_left_of_disjoint C.property.isClosedSubgraph hd)
 
 /-- A component of the right graph disjoint from the left graph is unchanged in the union. -/
 theorem ConnectedComponent.mapOfLE_union_right_val_of_disjoint (h : G.Compatible H)
     (C : H.ConnectedComponent) (hd : Disjoint V(C.val) V(G)) :
     (C.mapOfLE h.right_le_union).val = C.val :=
   C.mapOfLE_val_of_val_isClosedSubgraph h.right_le_union
-    (EpsilonEridani.isClosedSubgraph_union_right_of_disjoint h C.property.isClosedSubgraph hd)
+    (h.isClosedSubgraph_union_right_of_disjoint C.property.isClosedSubgraph hd)
 
 namespace Compatible
 
