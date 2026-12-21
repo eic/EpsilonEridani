@@ -274,9 +274,11 @@ theorem projectedFL_fromF1F2F3 (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
       FLExact M (K.xBj g) (K.Q2 g) F1 F2 := by
   have hOdd : projectedFL g K A = 0 := by
     rw [projectedFL_apply, hA.self_eq_zero, mul_zero]
-  rw [fromF1F2F3_def, map_add, map_smul, hOdd, smul_zero, add_zero,
-    (fromF1F2_isDecomposition g K F1 _).projectedFL_eq_FLExact hSymm hQ2 hpq hM hTT,
-    structureF2, mul_div_cancel₀ _ hpq]
+  simp only [fromF1F2F3_def, map_add, map_smul, hOdd, smul_zero, add_zero]
+  rw [(fromF1F2_isDecomposition g K F1 _).projectedFL_eq_FLExact hSymm hQ2 hpq hM hTT]
+  congr 1
+  rw [structureF2]
+  field_simp [hpq]
 
 /-- The physical structure functions of a conserved, properly covariant tensor are obtained
 by the two diagonal projections and the mixed spectator projection. -/
@@ -287,8 +289,7 @@ theorem IsProperLorentzCovariant.eq_fromF1F2F3_projected (hcov : IsProperLorentz
     (hA0 : A ≠ 0) (hleft : ∀ v : V, W K.q v = 0) (hright : ∀ v : V, W v K.q = 0) :
     W = fromF1F2F3 g K A (projectedF1 g hP.e₁ W) (projectedF2 g K hP.e₁ W)
       (projectedF3 g K A hP.e₁ hP.e₂ W) := by
-  rw [fromF1F2F3_def, projectedF2_apply, projectedF3_apply, mul_div_cancel_left₀ _ hpq,
-    mul_div_cancel_left₀ _ (mul_ne_zero two_ne_zero hpq)]
-  exact hcov.eq_fromF1F2_add_div_smul hSymm hQ2 hP hsign hTT hA hA0 hleft hright
+  simpa [fromF1F2F3_def, hpq] using
+    hcov.eq_fromF1F2_add_div_smul hSymm hQ2 hP hsign hTT hA hA0 hleft hright
 
 end EpsilonEridani.QFT.Scattering.DIS.Tensors.Hadronic
