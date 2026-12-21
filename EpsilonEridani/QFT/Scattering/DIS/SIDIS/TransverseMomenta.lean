@@ -17,17 +17,18 @@ The three momenta entering the tree-level transverse convolution are:
 
 * `k_T`: the transverse part of `k` in the photon-target frame.
 * `P_hT`: the transverse part of the observed hadron momentum `P_h` in that frame.
-* The fragmentation momentum: the parton's momentum relative to the hadron,
-  `relativeTransverse (k + q) P_h`. Equivalently one can use the hadron recoil
-  `K_T = relativeTransverse P_h (k + q)` in the light-front frame in which the struck
-  parton is longitudinal. The latter is minus the former multiplied by the fragmentation
-  light-cone fraction `z_f = P_h⁺/(k + q)⁺`.
+* `K_T`: the fragmentation momentum in the convolution convention,
+  `z_f • relativeTransverse (k + q) P_h`, where the light-cone fragmentation fraction
+  is `z_f = P_h⁺/(k + q)⁺`. This is the scaled momentum of the fragmenting parton
+  relative to the observed hadron.
 
 Here `relativeTransverse` is the light-front construction from
 `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront`. Momentum conservation
-at the photon-parton vertex gives the exact relation `P_hT = z_f k_T + K_T`, or
-`P_hT = z_f (k_T - relativeTransverse (k + q) P_h)` in terms of the parton-relative
-momentum. The two forms fix the sign and factor of the fraction in the convolution.
+at the photon-parton vertex gives the exact relation `P_hT = z_f k_T - K_T` for
+nonzero hadron and fragmenting-parton plus components. This gives
+`k_T - K_T / z_f - P_hT / z_f = 0`, the delta-function argument of the transverse
+convolution in the TMD roadmap §2.2, and fixes the sign of the fragmentation term
+in the relation requested by §0.2.
 
 The invariant measured fraction `z_h = (P · P_h)/(P · q)` is in general different from
 `z_f`. We compute their difference and bound the error in using `z_h` in the transverse
@@ -74,29 +75,42 @@ lemma fragmentationFraction_mul_plusComponent (K : DisKinematics V) (ki : V)
       K.pPrime.plusComponent := by
   rw [fragmentationFraction_def, plusComponent_add, div_mul_cancel₀ _ hk]
 
+/-- The fragmentation transverse momentum `K_T` in the convolution convention:
+the struck parton's transverse momentum relative to the observed hadron, scaled by the
+light-cone fragmentation fraction. Its frame interpretation requires nonzero plus
+components of both momenta. -/
+def fragmentationTransverseMomentum (K : DisKinematics V) (ki : V) :
+    EuclideanSpace ℝ (Fin 2) :=
+  K.fragmentationFraction ki • (ki + K.q).relativeTransverse K.pPrime
+
+lemma fragmentationTransverseMomentum_def (K : DisKinematics V) (ki : V) :
+    K.fragmentationTransverseMomentum ki =
+      K.fragmentationFraction ki • (ki + K.q).relativeTransverse K.pPrime := (rfl)
+
 /-- The fragmentation hadron recoil is minus the relative transverse momentum of the
 fragmenting parton multiplied by the light-cone fragmentation fraction. -/
-theorem relativeTransverse_pPrime_eq_neg_smul (K : DisKinematics V) (ki : V)
+theorem relativeTransverse_pPrime_eq_neg_fragmentationTransverseMomentum
+    (K : DisKinematics V) (ki : V)
     (hk : (ki + K.q).plusComponent ≠ 0) (hh : K.pPrime.plusComponent ≠ 0) :
-    K.pPrime.relativeTransverse (ki + K.q) =
-      -(K.fragmentationFraction ki) • (ki + K.q).relativeTransverse K.pPrime := by
-  rw [relativeTransverse_def, relativeTransverse_def, fragmentationFraction_def, _root_.neg_smul,
-    _root_.smul_sub, smul_smul]
+    K.pPrime.relativeTransverse (ki + K.q) = -K.fragmentationTransverseMomentum ki := by
+  rw [fragmentationTransverseMomentum_def, relativeTransverse_def, relativeTransverse_def,
+    fragmentationFraction_def, _root_.smul_sub, smul_smul]
   have h : K.pPrime.plusComponent / (ki + K.q).plusComponent *
       ((ki + K.q).plusComponent / K.pPrime.plusComponent) = 1 := by
     field_simp
   rw [h, one_smul]
   abel
 
-/-- At the photon-parton vertex with a longitudinal photon, the measured hadron transverse
-momentum is the sum of the fragmenting hadron recoil and the incoming parton transverse
-momentum weighted by the fragmentation light-cone fraction. -/
+/-- At the photon-parton vertex with a longitudinal photon, the exact transverse momentum
+relation is `P_hT = z_f k_T - K_T` in the convolution convention. -/
 theorem transversePart_pPrime_eq (K : DisKinematics V) (ki : V)
-    (hq : K.q.transversePart = 0) :
+    (hq : K.q.transversePart = 0) (hk : (ki + K.q).plusComponent ≠ 0)
+    (hh : K.pPrime.plusComponent ≠ 0) :
     K.pPrime.transversePart =
-      K.fragmentationFraction ki • ki.transversePart +
-        K.pPrime.relativeTransverse (ki + K.q) := by
-  rw [relativeTransverse_def, ← K.fragmentationFraction_def]
+      K.fragmentationFraction ki • ki.transversePart -
+        K.fragmentationTransverseMomentum ki := by
+  rw [sub_eq_add_neg, ← K.relativeTransverse_pPrime_eq_neg_fragmentationTransverseMomentum ki hk hh,
+    relativeTransverse_def, ← K.fragmentationFraction_def]
   simp only [transversePart_add, hq, add_zero]
   abel
 
@@ -109,8 +123,8 @@ theorem transversePart_pPrime_eq_smul_sub_relativeTransverse (K : DisKinematics 
     K.pPrime.transversePart =
       K.fragmentationFraction ki •
         (ki.transversePart - (ki + K.q).relativeTransverse K.pPrime) := by
-  rw [K.transversePart_pPrime_eq ki hq, K.relativeTransverse_pPrime_eq_neg_smul ki hk hh,
-    _root_.neg_smul, _root_.smul_sub, sub_eq_add_neg]
+  rw [K.transversePart_pPrime_eq ki hq hk hh, fragmentationTransverseMomentum_def,
+    _root_.smul_sub]
 
 /-- In a frame with longitudinal target, the difference between the measured and
 fragmentation fractions is fixed by the small plus components of the target and incoming
@@ -135,16 +149,17 @@ theorem hadronEnergyFraction_sub_fragmentationFraction (K : DisKinematics V) (ki
 /-- The norm of the transverse momentum error made by using the measured fraction in place
 of the light-cone fragmentation fraction. -/
 theorem norm_transversePart_pPrime_sub_eq (K : DisKinematics V) (ki : V)
-    (hq : K.q.transversePart = 0) :
+    (hq : K.q.transversePart = 0) (hk : (ki + K.q).plusComponent ≠ 0)
+    (hh : K.pPrime.plusComponent ≠ 0) :
     ‖K.pPrime.transversePart -
-      (K.hadronEnergyFraction η • ki.transversePart +
-        K.pPrime.relativeTransverse (ki + K.q))‖ =
+      (K.hadronEnergyFraction η • ki.transversePart -
+        K.fragmentationTransverseMomentum ki)‖ =
       |K.hadronEnergyFraction η - K.fragmentationFraction ki| * ‖ki.transversePart‖ := by
   have heq : K.pPrime.transversePart -
-      (K.hadronEnergyFraction η • ki.transversePart +
-        K.pPrime.relativeTransverse (ki + K.q)) =
+      (K.hadronEnergyFraction η • ki.transversePart -
+        K.fragmentationTransverseMomentum ki) =
       (K.fragmentationFraction ki - K.hadronEnergyFraction η) • ki.transversePart := by
-    rw [K.transversePart_pPrime_eq ki hq, sub_smul]
+    rw [K.transversePart_pPrime_eq ki hq hk hh, sub_smul]
     abel
   rw [heq, norm_smul, Real.norm_eq_abs, abs_sub_comm]
 
@@ -195,12 +210,12 @@ theorem abs_hadronEnergyFraction_sub_fragmentationFraction_le (K : DisKinematics
     _ = _ := by field_simp
 
 /-- The leading-power three-transverse-momenta relation in the photon-target frame,
-`P_hT = z_h k_T + K_T` up to an explicit error bounded by
+`P_hT = z_h k_T - K_T` up to an explicit error bounded by
 `2 C² (1 + 2 Z) (|P_hT|/Q) |k_T|`. The component bounds express the kinematic
 power counting and the hard-scale denominator is the Bjorken bound. -/
 theorem norm_transversePart_pPrime_sub_le (K : DisKinematics V) (ki : V)
     (hP : K.p.transversePart = 0) (hq : K.q.transversePart = 0)
-    (hk : (ki + K.q).plusComponent ≠ 0)
+    (hk : (ki + K.q).plusComponent ≠ 0) (hh : K.pPrime.plusComponent ≠ 0)
     {Q C Z : ℝ} (hQ : 0 < Q)
     (hQ2 : K.Q2 η = Q ^ 2) (hBj : K.Q2 η ≤ 2 * ⟪K.p, K.q⟫ₘ)
     (hPplus : |K.p.plusComponent| ≤ C * ‖K.pPrime.transversePart‖)
@@ -210,10 +225,10 @@ theorem norm_transversePart_pPrime_sub_le (K : DisKinematics V) (ki : V)
     (hqminus : |K.q.minusComponent| ≤ C * Q)
     (hz : |K.fragmentationFraction ki| ≤ Z) :
     ‖K.pPrime.transversePart -
-      (K.hadronEnergyFraction η • ki.transversePart +
-        K.pPrime.relativeTransverse (ki + K.q))‖ ≤
+      (K.hadronEnergyFraction η • ki.transversePart -
+        K.fragmentationTransverseMomentum ki)‖ ≤
       2 * C ^ 2 * (1 + 2 * Z) * (‖K.pPrime.transversePart‖ / Q) * ‖ki.transversePart‖ := by
-  rw [K.norm_transversePart_pPrime_sub_eq ki hq]
+  rw [K.norm_transversePart_pPrime_sub_eq ki hq hk hh]
   exact mul_le_mul_of_nonneg_right
     (K.abs_hadronEnergyFraction_sub_fragmentationFraction_le ki hP hk hQ (norm_nonneg _) hQ2 hBj
       hPplus hkplus hPminus hhminus hqminus hz) (norm_nonneg _)
