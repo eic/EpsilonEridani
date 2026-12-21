@@ -84,7 +84,6 @@ absolute flux calibration error times the real-photon response in magnitude. -/
 theorem abs_virtualPhotonCrossSectionDensity_sub_le (nT nL : FiniteMeasure ℝ)
     (σT σL : PhotonKinematics → ℝ) (k n δ C : ℝ)
     (hT : AEStronglyMeasurable (fun q ↦ σT ⟨k, q⟩) (nT : Measure ℝ))
-    (hL : AEStronglyMeasurable (fun q ↦ σL ⟨k, q⟩) (nL : Measure ℝ))
     (hvariation : ∀ᵐ q ∂(nT : Measure ℝ), |σT ⟨k, q⟩ - σT ⟨k, 0⟩| ≤ δ)
     (hsuppression : ∀ᵐ q ∂(nL : Measure ℝ), |σL ⟨k, q⟩| ≤ C * q)
     (hmoment : Integrable (fun q ↦ C * q) (nL : Measure ℝ)) :
@@ -97,9 +96,6 @@ theorem abs_virtualPhotonCrossSectionDensity_sub_le (nT nL : FiniteMeasure ℝ)
   have ht : Integrable (fun q ↦ σT ⟨k, q⟩) (nT : Measure ℝ) :=
     integrable_add_const_iff.1 (by simpa only [sub_eq_add_neg] using hdiff :
       Integrable (fun q ↦ σT ⟨k, q⟩ + -σT ⟨k, 0⟩) (nT : Measure ℝ))
-  -- The longitudinal response is integrable, so its contribution is well-defined.
-  have _hl : Integrable (fun q ↦ σL ⟨k, q⟩) (nL : Measure ℝ) :=
-    hmoment.mono' hL (by simpa only [Real.norm_eq_abs] using hsuppression)
   have htrans :
       |∫ q, (σT ⟨k, q⟩ - σT ⟨k, 0⟩) ∂(nT : Measure ℝ)| ≤
         (nT : Measure ℝ).real univ * δ := by
@@ -147,7 +143,6 @@ theorem abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
     (hregionL : ∀ᵐ k ∂μ, ∀ᵐ q ∂(nL k : Measure ℝ),
       (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax)
     (hT : ∀ᵐ k ∂μ, AEStronglyMeasurable (fun q ↦ σT ⟨k, q⟩) (nT k : Measure ℝ))
-    (hL : ∀ᵐ k ∂μ, AEStronglyMeasurable (fun q ↦ σL ⟨k, q⟩) (nL k : Measure ℝ))
     (hvariation : ∀ᵐ k ∂μ, ∀ q, (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax →
       |σT ⟨k, q⟩ - σT ⟨k, 0⟩| ≤ δ k)
     (hsuppression : ∀ᵐ k ∂μ, ∀ q, (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax →
@@ -166,10 +161,10 @@ theorem abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
       |dSigma k - s.photonFlux α bMin k * σT ⟨k, 0⟩| ≤
         (nT k : Measure ℝ).real univ * δ k + C k * (∫ q, q ∂(nL k : Measure ℝ)) +
           |(nT k : Measure ℝ).real univ - s.photonFlux α bMin k| * |σT ⟨k, 0⟩| := by
-    filter_upwards [hspectator, hregionT, hregionL, hT, hL, hvariation, hsuppression]
-      with k hspec hregT hregL ht hl hvar hsup
+    filter_upwards [hspectator, hregionT, hregionL, hT, hvariation, hsuppression]
+      with k hspec hregT hregL ht hvar hsup
     have hb := abs_virtualPhotonCrossSectionDensity_sub_le (nT k) (nL k) σT σL k
-      (s.photonFlux α bMin k) (δ k) (C k) ht hl (hregT.mono hvar) (hregL.mono hsup)
+      (s.photonFlux α bMin k) (δ k) (C k) ht (hregT.mono hvar) (hregL.mono hsup)
       ((s.integrable_virtuality_of_mem_photonRegion (nL k) k θmax hregL).const_mul (C k))
     simpa only [hspec] using hb
   have herrors := (htrans.fun_add hlong).fun_add hcalibration
