@@ -333,7 +333,7 @@ theorem measurePreserving_massShellMap_of_isOrthochronous {Λ : LorentzGroup d}
       (timeComponent_eq_one_of_toVector_spatialPart_eq_zero hA hp) m
   | @insert i s _ ih =>
     intro A hA hz
-    obtain ⟨β, hβ, hi, hother⟩ := exists_boost_mul_toVector_spatialPart_apply_eq_zero hA i
+    obtain ⟨β, hβ, hi, hother⟩ := exists_boost_mul_toVector_spatialPart_apply_eq_zero A i
     let B := boost i β hβ
     have hBA := isOrthochronous_mul (isOrthochronous_boost i hβ) hA
     have hremove : ∀ j ∉ s, (toVector (B * A)).spatialPart j = 0 := by
@@ -407,12 +407,8 @@ theorem map_spatialPart_massShellMeasure (m : ℝ) :
     exact (Lorentz.Vector.spatialCLM d).continuous.measurable
   have hcomp : Lorentz.Vector.spatialPart ∘ onShellMomentum (d := d) m = id :=
     funext (spatialPart_onShellMomentum m)
-  have hpres : MeasurePreserving (Lorentz.Vector.spatialPart ∘ onShellMomentum m)
-      (oneBodyMeasure (d := d) m) (oneBodyMeasure m) := by
-    rw [hcomp]
-    exact MeasurePreserving.id _
-  rw [massShellMeasure_def]
-  exact (hpres.map_of_comp hsp (continuous_onShellMomentum m).measurable).map_eq
+  rw [massShellMeasure_def, Measure.map_map hsp (continuous_onShellMomentum m).measurable,
+    hcomp, Measure.map_id]
 
 /-- The mass-shell measure on four-momenta is invariant under every orthochronous Lorentz
 transformation, in particular every member of the restricted Lorentz group. -/
