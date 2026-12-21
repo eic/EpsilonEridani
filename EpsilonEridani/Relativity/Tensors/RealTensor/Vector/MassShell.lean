@@ -5,9 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Physlib.Relativity.LorentzGroup.Boosts.Apply
 public import Physlib.Relativity.Tensors.RealTensor.Velocity.Basic
 public import PhyslibAlpha.Relativity.Poincare.Causality
-public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
+public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 public import EpsilonEridani.Relativity.LorentzGroup.RotationsExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 
