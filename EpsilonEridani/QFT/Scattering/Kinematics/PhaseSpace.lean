@@ -363,6 +363,8 @@ def massShellMeasure (m : ℝ) : Measure (Lorentz.Vector d) :=
 theorem massShellMeasure_def (m : ℝ) :
     massShellMeasure (d := d) m = (oneBodyMeasure m).map (onShellMomentum m) := (rfl)
 
+/-- The mass-shell measure is σ-finite since it is the pushforward of the σ-finite one-body
+measure along the on-shell embedding. -/
 instance (m : ℝ) : SigmaFinite (massShellMeasure (d := d) m) := by
   rw [massShellMeasure_def]
   exact (isClosedEmbedding_onShellMomentum m).measurableEmbedding.sigmaFinite_map
