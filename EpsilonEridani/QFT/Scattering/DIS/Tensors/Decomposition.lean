@@ -159,9 +159,8 @@ alternating structure `A`. -/
 lemma fromF1F2F3_flip {A : Bilin V} (hSymm : g.IsSymm) (hA : A.IsAlt) (F1 F2 F3 : ℝ) :
     (fromF1F2F3 g K A F1 F2 F3).flip = fromF1F2F3 g K A F1 F2 (-F3) := by
   rw [fromF1F2F3_def, LinearMap.BilinForm.flip_add_smul_of_isSymm_of_isAlt
-    (fromF1F2_isSymm g K hSymm F1 _) hA, fromF1F2F3_def, neg_div,
-    neg_smul (F3 / (2 * g K.p K.q)) A]
-  exact sub_eq_add_neg (fromF1F2 g K F1 (F2 / g K.p K.q)) ((F3 / (2 * g K.p K.q)) • A)
+    (fromF1F2_isSymm g K hSymm F1 _) hA, fromF1F2F3_def]
+  module
 
 /-- On `(p_T, p_T)` the transverse pair plus a multiple of an alternating structure takes the
 value `-F₁ (p_T·p_T) + F₂ (p_T·p_T)²`. -/
@@ -335,9 +334,11 @@ theorem existsUnique_eq_fromF1F2F3 {W A : Bilin V} (hSymm : g.IsSymm)
   let e : (ℝ × ℝ × ℝ) ≃ (ℝ × ℝ × ℝ) :=
     (Equiv.refl ℝ).prodCongr ((Equiv.divRight₀ (g K.p K.q) hpq).prodCongr
       (Equiv.divRight₀ (2 * g K.p K.q) (mul_ne_zero two_ne_zero hpq)))
-  exact (e.existsUnique_congr_right
-    (q := fun F => W = fromF1F2 g K F.1 F.2.1 + F.2.2 • A)).mpr
+  refine (e.existsUnique_congr
+    (q := fun F => W = fromF1F2 g K F.1 F.2.1 + F.2.2 • A) ?_).mpr
     (existsUnique_eq_fromF1F2_add_smul hSymm hQ2 hP hsign hTT hA hA0 hcov hleft hright)
+  intro F
+  simp [e, fromF1F2F3_def, Equiv.prodCongr_apply]
 
 /-- **Characterization of the hadronic tensor.** Under a `SpectatorPlane` whose two norms have
 the same sign, with `Q² ≠ 0` and `p_T` non-null, a tensor is the transverse pair plus a
