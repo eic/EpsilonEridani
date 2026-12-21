@@ -246,6 +246,19 @@ def measureExp (s : Scaling) (d : ℝ) : ℝ :=
 theorem measureExp_def (s : Scaling) (d : ℝ) :
     s.measureExp d = s.plus + s.minus + (d - 2) * s.transverse := (rfl)
 
+/-- The product of the scaling cutoffs, counting the transverse dimensions, is the
+power-counting factor given by the measure exponent. -/
+theorem cutoff_product_eq (s : Scaling) {n d : ℕ} (hd : n + 2 = d)
+    {Q lam : ℝ} (hlam : 0 < lam) :
+    (Q * lam ^ s.plus) * (Q * lam ^ s.minus) * (Q * lam ^ s.transverse) ^ n =
+      Q ^ d * lam ^ s.measureExp (d : ℝ) := by
+  subst d
+  have hexp : s.measureExp (↑(n + 2) : ℝ) = s.plus + s.minus + s.transverse * n := by
+    simp [measureExp_def, mul_comm]
+  rw [hexp, Real.rpow_add hlam, Real.rpow_add hlam, Real.rpow_mul_natCast hlam.le]
+  rw [mul_pow, pow_add]
+  ring
+
 /-- The hard region has measure exponent zero. -/
 @[simp]
 theorem measureExp_hard (d : ℝ) : hard.measureExp d = 0 := by

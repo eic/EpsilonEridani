@@ -13,6 +13,8 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 The transverse square of a light-cone decomposition is continuous in a finite-dimensional
 Hausdorff topological vector space over a complete nontrivially normed field.
+This continuity supports the study of regions defined by bounds on the transverse square,
+including their closedness and, under additional hypotheses, their compactness.
 -/
 
 public section

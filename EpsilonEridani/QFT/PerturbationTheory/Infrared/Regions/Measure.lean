@@ -190,21 +190,21 @@ theorem isClosed_scalingRegion (s : Scaling) (Q lam : ℝ) :
   rw [scalingRegion_def]
   exact isClosed_momentumBox L _ _ _
 
-/-- The unit momentum box is compact if the transverse square vanishes only at the
+/-- Every momentum box is compact if the transverse square vanishes only at the
 zero transverse vector. This applies in particular to light-cone bases of Minkowski space. -/
-theorem isCompact_momentumBox_one
+theorem isCompact_momentumBox (a b c : ℝ)
     (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
-    IsCompact (momentumBox L 1 1 1) := by
+    IsCompact (momentumBox L a b c) := by
   let q := (B.restrict L.transverse).toQuadraticMap
   have hq : q.Anisotropic := by
     intro w hw
     apply Subtype.ext
     exact htr w w.property (by simpa [q, LinearMap.BilinMap.toQuadraticMap_apply] using hw)
   have : IsModuleTopology ℝ L.transverse := isModuleTopologyOfFiniteDimensional
-  have ht := hq.isCompact_setOf_norm_apply_le_of_continuous q.continuous 1
+  have ht := hq.isCompact_setOf_norm_apply_le_of_continuous q.continuous (c ^ 2)
   let e := L.lightConeCoordinates.toContinuousLinearEquiv
-  have hbox : momentumBox L 1 1 1 =
-      e ⁻¹' (Icc (-1 : ℝ) 1 ×ˢ (Icc (-1 : ℝ) 1 ×ˢ {w | ‖q w‖ ≤ 1})) := by
+  have hbox : momentumBox L a b c =
+      e ⁻¹' (Icc (-a) a ×ˢ (Icc (-b) b ×ˢ {w | ‖q w‖ ≤ c ^ 2})) := by
     ext v
     simp [e, mem_Icc, ← abs_le, q,
       LinearMap.BilinMap.toQuadraticMap_apply, Real.norm_eq_abs]
@@ -222,19 +222,6 @@ theorem measure_momentumBox {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
   obtain ⟨f, hf, hdet⟩ := exists_linearMap_image_momentumBox L ha hb hc
   rw [← hf, μ.addHaar_image_linearMap, hdet, abs_of_pos (by positivity)]
 
-/-- The product of the scaling cutoffs, counting the transverse dimensions, is the
-power-counting factor given by the measure exponent. -/
-private theorem scaling_cutoff_product (s : Scaling) {n d : ℕ} (hd : n + 2 = d)
-    {Q lam : ℝ} (hlam : 0 < lam) :
-    (Q * lam ^ s.plus) * (Q * lam ^ s.minus) * (Q * lam ^ s.transverse) ^ n =
-      Q ^ d * lam ^ s.measureExp (d : ℝ) := by
-  subst d
-  have hexp : s.measureExp (↑(n + 2) : ℝ) = s.plus + s.minus + s.transverse * n := by
-    simp [Scaling.measureExp_def, mul_comm]
-  rw [hexp, Real.rpow_add hlam, Real.rpow_add hlam, Real.rpow_mul_natCast hlam.le]
-  rw [mul_pow, pow_add]
-  ring
-
 /-- The exact measure scaling of the region in spacetime dimension `finrank ℝ E`
 for positive hard scale and expansion parameter. -/
 theorem measure_scalingRegion (s : Scaling) {Q lam : ℝ} (hQ : 0 < Q) (hlam : 0 < lam) :
@@ -242,19 +229,15 @@ theorem measure_scalingRegion (s : Scaling) {Q lam : ℝ} (hQ : 0 < Q) (hlam : 0
       ENNReal.ofReal (Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ)) *
         μ (momentumBox L 1 1 1) := by
   rw [scalingRegion_def, measure_momentumBox L μ (by positivity) (by positivity) (by positivity)]
-  rw [scaling_cutoff_product s L.finrank_transverse_add_two_eq hlam]
+  rw [s.cutoff_product_eq L.finrank_transverse_add_two_eq hlam]
 
 omit [BorelSpace E] in
 /-- Under definiteness of the transverse square the scaling region has finite volume. -/
 theorem measure_scalingRegion_lt_top (s : Scaling) {Q lam : ℝ}
-    (hQ : 0 < Q) (hlam : 0 < lam)
     (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
     μ (scalingRegion L s Q lam) < ∞ := by
-  obtain ⟨f, hf, _⟩ := exists_linearMap_image_momentumBox L
-    (a := Q * lam ^ s.plus) (b := Q * lam ^ s.minus) (c := Q * lam ^ s.transverse)
-    (by positivity) (by positivity) (by positivity)
-  rw [scalingRegion_def, ← hf]
-  exact ((isCompact_momentumBox_one L htr).image f.continuous_of_finiteDimensional).measure_lt_top
+  rw [scalingRegion_def]
+  exact (isCompact_momentumBox L _ _ _ htr).measure_lt_top
 
 omit [BorelSpace E] in
 /-- The unit momentum box has positive Haar measure. -/
@@ -280,7 +263,7 @@ theorem isTheta_measureReal_scalingRegion (s : Scaling) {Q : ℝ} (hQ : 0 < Q)
       fun lam => Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ) := by
   have hpos : 0 < (μ (momentumBox L 1 1 1)).toReal :=
     ENNReal.toReal_pos (measure_momentumBox_one_pos L μ).ne'
-      (isCompact_momentumBox_one L htr).measure_ne_top
+      (isCompact_momentumBox L 1 1 1 htr).measure_ne_top
   refine EventuallyEq.trans_isTheta ?_ ((isTheta_refl
     (fun lam => Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ))
     (𝓝[>] 0)).const_mul_left hpos.ne')
