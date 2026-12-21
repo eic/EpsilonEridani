@@ -224,7 +224,7 @@ theorem loopNumber_union_of_disjoint [Finite V(G)] [Finite V(H)] [Finite E(G)] [
   have hU := loopNumber_add_ncard_vertexSet h.union
   rw [h.vertexSet_union, h.edgeSet_union, Set.ncard_union_eq hV (Set.toFinite _) (Set.toFinite _),
     Set.ncard_union_eq hE (Set.toFinite _) (Set.toFinite _),
-    componentCount_union_of_disjoint h hV] at hU
+    h.componentCount_union_of_disjoint hV] at hU
   have hG := loopNumber_add_ncard_vertexSet G
   have hH := loopNumber_add_ncard_vertexSet H
   omega
@@ -243,7 +243,7 @@ theorem loopNumber_union_of_inter_vertexSet_eq_singleton
   have hU := loopNumber_add_ncard_vertexSet h.union
   rw [h.vertexSet_union, h.edgeSet_union,
     Set.ncard_union_eq hE (Set.toFinite _) (Set.toFinite _),
-    componentCount_union_of_inter_vertexSet_eq_singleton h hV] at hU
+    h.componentCount_union_of_inter_vertexSet_eq_singleton hV] at hU
   have hv := Set.ncard_union_add_ncard_inter V(G) V(H) (Set.toFinite _) (Set.toFinite _)
   rw [hV, Set.ncard_singleton] at hv
   have hg := loopNumber_add_ncard_vertexSet G

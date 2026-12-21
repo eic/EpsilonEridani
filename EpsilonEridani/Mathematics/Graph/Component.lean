@@ -169,6 +169,8 @@ theorem ConnectedComponent.mapOfLE_val_of_isClosedSubgraph (h : H ≤c G)
     (C : H.ConnectedComponent) : (C.mapOfLE h.le).val = C.val :=
   C.mapOfLE_val_of_val_isClosedSubgraph h.le (C.property.isClosedSubgraph.trans h)
 
+namespace Compatible
+
 /-- The connected components of a union of compatible multigraphs on disjoint vertex sets
 are precisely the components of either piece, included into the union. -/
 noncomputable def connectedComponentEquivUnionOfDisjoint
@@ -241,6 +243,8 @@ theorem componentCount_union_of_disjoint [Finite G.ConnectedComponent]
   rw [componentCount_def, ← Nat.card_congr (connectedComponentEquivUnionOfDisjoint h hV),
     Nat.card_sum, componentCount_def, componentCount_def]
 
+end Compatible
+
 /-- A component of the left graph disjoint from the right graph is unchanged in the union. -/
 theorem ConnectedComponent.mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)
     (C : G.ConnectedComponent) (hd : Disjoint V(C.val) V(H)) :
@@ -260,6 +264,8 @@ theorem ConnectedComponent.mapOfLE_union_right_val_of_disjoint (h : G.Compatible
   rcases h.union_inc_iff.mp he with he | he
   · exact (Set.disjoint_left.mp hd hx he.vertex_mem).elim
   · exact C.property.isClosedSubgraph.closed he hx
+
+namespace Compatible
 
 /-- In a union along a single vertex `x`, components of the left graph together with
 components of the right graph avoiding `x` enumerate the union's connected components. -/
@@ -371,5 +377,7 @@ theorem componentCount_union_of_inter_vertexSet_eq_singleton
     ← Nat.card_congr (connectedComponentEquivUnionOfInterVertexSetEqSingleton h hV),
     Nat.card_sum, componentCount_def, componentCount_def, hcard]
   omega
+
+end Compatible
 
 end Graph
