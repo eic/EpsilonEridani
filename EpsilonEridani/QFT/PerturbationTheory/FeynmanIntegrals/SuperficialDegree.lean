@@ -151,17 +151,25 @@ theorem superficialDegree_union_of_inter_vertexSet_eq_singleton
     Nat.cast_add, finsum_mem_union hE (Set.toFinite E(G)) (Set.toFinite E(H))]
   ring
 
-/-- In four-dimensional scalar power counting the degree is four minus the external-leg
-count once the quartic incidence identity `4 * |V| = 2 * |E| + legs` holds for a connected
-graph. -/
-theorem superficialDegree_four_of_quartic [Finite E(G)] (hG : G.Connected)
+/-- In four-dimensional scalar power counting with unit propagator powers and no numerator,
+the degree is four times the component count minus the external-leg count once the quartic
+incidence identity `4 * |V| = 2 * |E| + legs` holds (using natural cardinalities). -/
+theorem superficialDegree_four_of_quartic [Finite E(G)]
     (legs : ℕ) (hvalence : 4 * V(G).ncard = 2 * E(G).ncard + legs) :
-    superficialDegree 4 G (fun _ => 1) = 4 - (legs : ℝ) := by
+    superficialDegree 4 G (fun _ => 1) = 4 * (G.componentCount : ℝ) - legs := by
   have hL := congrArg (fun n : ℕ => (n : ℝ))
-    (G.loopNumber_add_ncard_vertexSet_of_connected hG)
+    G.loopNumber_add_ncard_vertexSet
   have hv := congrArg (fun n : ℕ => (n : ℝ)) hvalence
   push_cast at hL hv
   rw [superficialDegree_one, Nat.cast_zero, add_zero]
   linarith
+
+/-- For a connected graph satisfying the quartic incidence identity, the four-dimensional
+scalar degree is four minus the external-leg count. -/
+theorem superficialDegree_four_of_quartic_of_connected [Finite E(G)] (hG : G.Connected)
+    (legs : ℕ) (hvalence : 4 * V(G).ncard = 2 * E(G).ncard + legs) :
+    superficialDegree 4 G (fun _ => 1) = 4 - (legs : ℝ) := by
+  rw [superficialDegree_four_of_quartic legs hvalence, componentCount_eq_one_iff.mpr hG,
+    Nat.cast_one, mul_one]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

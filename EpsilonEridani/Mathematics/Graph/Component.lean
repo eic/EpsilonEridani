@@ -241,7 +241,8 @@ theorem componentCount_union_of_disjoint [Finite G.ConnectedComponent]
   rw [componentCount_def, ← Nat.card_congr (connectedComponentEquivUnionOfDisjoint h hV),
     Nat.card_sum, componentCount_def, componentCount_def]
 
-private theorem mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)
+/-- A component of the left graph disjoint from the right graph is unchanged in the union. -/
+theorem ConnectedComponent.mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)
     (C : G.ConnectedComponent) (hd : Disjoint V(C.val) V(H)) :
     (C.mapOfLE h.left_le_union).val = C.val := by
   apply ConnectedComponent.mapOfLE_val_of_val_isClosedSubgraph
@@ -250,7 +251,8 @@ private theorem mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)
   · exact C.property.isClosedSubgraph.closed he hx
   · exact (Set.disjoint_left.mp hd hx he.vertex_mem).elim
 
-private theorem mapOfLE_union_right_val_of_disjoint (h : G.Compatible H)
+/-- A component of the right graph disjoint from the left graph is unchanged in the union. -/
+theorem ConnectedComponent.mapOfLE_union_right_val_of_disjoint (h : G.Compatible H)
     (C : H.ConnectedComponent) (hd : Disjoint V(C.val) V(G)) :
     (C.mapOfLE h.right_le_union).val = C.val := by
   apply ConnectedComponent.mapOfLE_val_of_val_isClosedSubgraph
@@ -275,10 +277,10 @@ noncomputable def connectedComponentEquivUnionOfInterVertexSetEqSingleton
       (fun C => C.val.mapOfLE h.right_le_union)
   -- Components avoiding the shared vertex stay unchanged in the union.
   have hl (C : G.ConnectedComponent) (hC : x ∉ V(C.val)) : (f (.inl C)).val = C.val :=
-    mapOfLE_union_left_val_of_disjoint h C (Set.disjoint_left.mpr fun y hy hyH =>
+    C.mapOfLE_union_left_val_of_disjoint h (Set.disjoint_left.mpr fun y hy hyH =>
       hC (hxy (C.property.le.vertexSet_mono hy) hyH ▸ hy))
   have hr (C : {C : H.ConnectedComponent // x ∉ V(C.val)}) : (f (.inr C)).val = C.val.val :=
-    mapOfLE_union_right_val_of_disjoint h C.val (Set.disjoint_left.mpr fun y hy hyG =>
+    C.val.mapOfLE_union_right_val_of_disjoint h (Set.disjoint_left.mpr fun y hy hyG =>
       C.property (hxy hyG (C.val.property.le.vertexSet_mono hy) ▸ hy))
   -- On the left summand, `f` is exactly the component inclusion map.
   have hmemL (C : G.ConnectedComponent) {y : α} (hy : y ∈ V(C.val)) :
