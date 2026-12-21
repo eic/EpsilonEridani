@@ -69,9 +69,10 @@ lemma fragmentationFraction_def (K : DisKinematics V) (ki : V) :
 the observed hadron's plus momentum. -/
 @[simp]
 lemma fragmentationFraction_mul_plusComponent (K : DisKinematics V) (ki : V)
-    (hk : (ki + K.q).plusComponent ≠ 0) :
-    K.fragmentationFraction ki * (ki + K.q).plusComponent = K.pPrime.plusComponent := by
-  rw [fragmentationFraction_def, div_mul_cancel₀ _ hk]
+    (hk : ki.plusComponent + K.q.plusComponent ≠ 0) :
+    K.fragmentationFraction ki * (ki.plusComponent + K.q.plusComponent) =
+      K.pPrime.plusComponent := by
+  rw [fragmentationFraction_def, plusComponent_add, div_mul_cancel₀ _ hk]
 
 /-- The fragmentation hadron recoil is minus the relative transverse momentum of the
 fragmenting parton multiplied by the light-cone fragmentation fraction. -/
@@ -122,8 +123,9 @@ theorem hadronEnergyFraction_sub_fragmentationFraction (K : DisKinematics V) (ki
         K.p.plusComponent *
           (K.pPrime.minusComponent - K.fragmentationFraction ki * K.q.minusComponent)) /
         ⟪K.p, K.q⟫ₘ := by
-  have hh := K.fragmentationFraction_mul_plusComponent ki hk
-  rw [plusComponent_add, mul_add] at hh
+  have hh := K.fragmentationFraction_mul_plusComponent ki
+    (by simpa only [plusComponent_add] using hk)
+  rw [mul_add] at hh
   rw [hadronEnergyFraction_def, ContinuousLinearMap.toBilinForm_apply,
     ContinuousLinearMap.toBilinForm_apply, eq_div_iff hpq, sub_mul, div_mul_cancel₀ _ hpq]
   simp only [minkowskiProduct_eq_lightFront, hP, inner_zero_left, sub_zero]
