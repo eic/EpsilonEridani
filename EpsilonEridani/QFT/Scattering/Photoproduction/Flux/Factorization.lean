@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Basic
-public import Mathlib.MeasureTheory.Measure.FiniteMeasure
+public import EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.Measure
 
 /-!
 # Error in the equivalent-photon approximation
@@ -26,7 +26,7 @@ contribution and any discrepancy between the chosen number spectrum
 and the transverse spectral mass. The point-source energy spectrum is the existing
 `ChargedSource.photonFlux`. The time spectrum of the classical field alone does not
 determine a distribution in virtuality. The three-term estimate is a prerequisite
-for the two-term factorisation bound, which still requires deriving the supported
+for the two-term factorization bound, which still requires deriving the supported
 transverse spectrum and identifying its mass with `ChargedSource.photonFlux`.
 
 Linear suppression of longitudinal absorption in `Q²` bounds its contribution by
@@ -76,20 +76,6 @@ theorem virtualPhotonCrossSectionDensity_sub_eq (nT nL : FiniteMeasure ℝ)
   rw [virtualPhotonCrossSectionDensity_def, integral_sub hT (integrable_const _),
     integral_const, smul_eq_mul]
   ring
-
-/-- A finite spectrum supported in the physical photon region of a massive source has a
-finite first moment in virtuality. -/
-theorem Kinematics.ChargedSource.integrable_virtuality_of_mem_photonRegion
-    (s : ChargedSource) (n : FiniteMeasure ℝ) (hm : 0 < s.mass) (k θmax : ℝ)
-    (hregion : ∀ᵐ q ∂(n : Measure ℝ), (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax) :
-    Integrable (fun q : ℝ ↦ q) (n : Measure ℝ) := by
-  refine (integrable_const (s.photonVirtuality (k / s.energy) θmax)).mono'
-    measurable_id.aestronglyMeasurable ?_
-  filter_upwards [hregion] with q hq
-  have hpos := s.virtuality_pos_of_mem_photonRegion hm hq
-  have hmax := (ChargedSource.mem_photonRegion_iff.mp hq).2.2.2
-  rw [Real.norm_eq_abs, abs_of_pos hpos]
-  simpa only [PhotonKinematics.energyFraction_def] using hmax
 
 /-- If the transverse response varies by at most `δ` and the longitudinal response is
 bounded in magnitude by `C Q²` on their respective virtuality spectra, the error is at
@@ -145,7 +131,7 @@ theorem equivalentPhotonCrossSection_def (s : ChargedSource) (α bMin : ℝ)
     s.equivalentPhotonCrossSection α bMin σT μ =
       ∫ k, s.photonFlux α bMin k * σT ⟨k, 0⟩ ∂μ := (rfl)
 
-/-- **Equivalent-photon factorisation with flux calibration error.** Under the spectator-source
+/-- **Equivalent-photon factorization with flux calibration error.** Under the spectator-source
 hypothesis `hspectator`, the actual cross section is integrated from the virtual-photon
 response. Both spectra are supported in the kinematic photon region. Variation of the transverse
 response and linear suppression of longitudinal absorption give two separately integrated
@@ -166,7 +152,7 @@ theorem abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
       |σT ⟨k, q⟩ - σT ⟨k, 0⟩| ≤ δ k)
     (hsuppression : ∀ᵐ k ∂μ, ∀ q, (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax →
       |σL ⟨k, q⟩| ≤ C k * q)
-    (hactual : Integrable dSigma μ)
+    (hactual : AEStronglyMeasurable dSigma μ)
     (hepa : Integrable (fun k ↦ s.photonFlux α bMin k * σT ⟨k, 0⟩) μ)
     (htrans : Integrable (fun k ↦ (nT k : Measure ℝ).real univ * δ k) μ)
     (hlong : Integrable (fun k ↦ C k * ∫ q, q ∂(nL k : Measure ℝ)) μ)
@@ -176,16 +162,25 @@ theorem abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
       (∫ k, (nT k : Measure ℝ).real univ * δ k ∂μ) +
         (∫ k, C k * (∫ q, q ∂(nL k : Measure ℝ)) ∂μ) +
         ∫ k, |(nT k : Measure ℝ).real univ - s.photonFlux α bMin k| * |σT ⟨k, 0⟩| ∂μ := by
-  rw [equivalentPhotonCrossSection_def, ← integral_sub hactual hepa,
+  have hbound : ∀ᵐ k ∂μ,
+      |dSigma k - s.photonFlux α bMin k * σT ⟨k, 0⟩| ≤
+        (nT k : Measure ℝ).real univ * δ k + C k * (∫ q, q ∂(nL k : Measure ℝ)) +
+          |(nT k : Measure ℝ).real univ - s.photonFlux α bMin k| * |σT ⟨k, 0⟩| := by
+    filter_upwards [hspectator, hregionT, hregionL, hT, hL, hvariation, hsuppression]
+      with k hspec hregT hregL ht hl hvar hsup
+    have hb := abs_virtualPhotonCrossSectionDensity_sub_le (nT k) (nL k) σT σL k
+      (s.photonFlux α bMin k) (δ k) (C k) ht hl (hregT.mono hvar) (hregL.mono hsup)
+      (s.integrable_virtuality_of_mem_photonRegion (nL k) hm k θmax hregL)
+    simpa only [hspec] using hb
+  have herrors := (htrans.fun_add hlong).fun_add hcalibration
+  have hdiff : Integrable (fun k ↦ dSigma k - s.photonFlux α bMin k * σT ⟨k, 0⟩) μ :=
+    herrors.mono' (hactual.sub hepa.aestronglyMeasurable)
+      (by simpa only [Real.norm_eq_abs] using hbound)
+  have hactualInt : Integrable dSigma μ := by
+    simpa only [sub_add_cancel] using hdiff.fun_add hepa
+  rw [equivalentPhotonCrossSection_def, ← integral_sub hactualInt hepa,
     ← integral_add htrans hlong, ← integral_add (htrans.fun_add hlong) hcalibration]
-  refine abs_integral_le_integral_abs.trans
-    (integral_mono_ae (hactual.sub' hepa).abs ((htrans.fun_add hlong).fun_add hcalibration) ?_)
-  filter_upwards [hspectator, hregionT, hregionL, hT, hL, hvariation, hsuppression]
-    with k hspec hregT hregL ht hl hvar hsup
-  have hbound := abs_virtualPhotonCrossSectionDensity_sub_le (nT k) (nL k) σT σL k
-    (s.photonFlux α bMin k) (δ k) (C k) ht hl (hregT.mono hvar) (hregL.mono hsup)
-    (s.integrable_virtuality_of_mem_photonRegion (nL k) hm k θmax hregL)
-  simpa only [hspec] using hbound
+  exact abs_integral_le_integral_abs.trans (integral_mono_ae hdiff.abs herrors hbound)
 
 end Kinematics.ChargedSource
 
