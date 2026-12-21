@@ -40,6 +40,8 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   (`onShellEnergy_massShellMap_boost`), which is non-negative
   (`timeComponent_boost_smul_onShellMomentum_nonneg`, the boost case of the orthochronous
   lemma). The boost with velocity `-β` undoes it (`massShellMap_boost_neg_boost`).
+  A suitable boost cancels one spatial component of the first column of an orthochronous
+  transformation while preserving the others (`exists_boost_mul_toVector_spatialPart_eq_zero`).
 * A Lorentz transformation `Λ` with time-time entry `1` — a rotation or a spatial reflection —
   acts on spatial momenta, independently of the mass, as the linear isometry equivalence
   `LorentzGroup.spatialLinearIsometryEquiv hΛ` (`massShellMap_eq_spatialLinearIsometryEquiv`),
@@ -214,17 +216,7 @@ theorem isClosedEmbedding_onShellMomentum (m : ℝ) :
     exact (Lorentz.Vector.spatialCLM d).continuous
   have hleft : Function.LeftInverse Lorentz.Vector.spatialPart (onShellMomentum (d := d) m) :=
     spatialPart_onShellMomentum m
-  refine ⟨hleft.isEmbedding hsp (continuous_onShellMomentum m), ?_⟩
-  have hr : Set.range (onShellMomentum (d := d) m) =
-      {v | onShellMomentum m v.spatialPart = v} := by
-    ext v
-    constructor
-    · rintro ⟨p, rfl⟩
-      simp
-    · intro hv
-      exact ⟨v.spatialPart, hv⟩
-  rw [hr]
-  exact isClosed_eq ((continuous_onShellMomentum m).comp hsp) continuous_id
+  exact hleft.isClosedEmbedding hsp (continuous_onShellMomentum m)
 
 /-! ### The map a Lorentz transformation induces on the shell -/
 
@@ -335,6 +327,30 @@ theorem massShellMap_boost_apply_self (i : Fin d) {β : ℝ} (hβ : |β| < 1) (m
 theorem massShellMap_boost_apply_of_ne {i j : Fin d} (hji : j ≠ i) {β : ℝ} (hβ : |β| < 1)
     (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) : massShellMap (boost i β hβ) m p j = p j := by
   simp [massShellMap, Lorentz.Vector.boost_inr_other_eq _ _ hji, onShellMomentum_apply_inr m p]
+
+/-- Given an orthochronous Lorentz transformation, a coordinate boost can cancel the `i`-th
+spatial component of its first column, leaving all other spatial components unchanged. -/
+theorem exists_boost_mul_toVector_spatialPart_eq_zero {Λ : LorentzGroup d}
+    (hΛ : IsOrthochronous Λ) (i : Fin d) :
+    ∃ (β : ℝ) (hβ : |β| < 1), (toVector (boost i β hβ * Λ)).spatialPart i = 0 ∧
+      ∀ j ≠ i, (toVector (boost i β hβ * Λ)).spatialPart j = (toVector Λ).spatialPart j := by
+  set p := (toVector Λ).spatialPart
+  have hchart : onShellMomentum 1 p = toVector Λ :=
+    onShellMomentum_spatialPart_of_timeComponent_nonneg
+      (by simp) ((isOrthochronous_iff_toVector_timeComponet_nonneg Λ).mp hΛ)
+  have hE := onShellEnergy_pos_of_mass_ne_zero one_ne_zero p
+  let β := p i / onShellEnergy 1 p
+  have hβ : |β| < 1 := by
+    dsimp [β]
+    rw [abs_div, abs_of_pos hE, div_lt_one hE]
+    have hpi : |p i| ≤ ‖p‖ := by simpa using PiLp.norm_apply_le p i
+    exact hpi.trans_lt (norm_lt_onShellEnergy_of_mass_ne_zero one_ne_zero p)
+  refine ⟨β, hβ, ?_, ?_⟩
+  · rw [toVector_mul, ← hchart, ← massShellMap_def, massShellMap_boost_apply_self]
+    dsimp only [β]
+    rw [div_mul_cancel₀ _ hE.ne', sub_self, mul_zero]
+  · intro j hji
+    rw [toVector_mul, ← hchart, ← massShellMap_def, massShellMap_boost_apply_of_ne hji]
 
 /-- The energy after a boost along axis `i`: `E' = γ (E - β pᵢ)`. -/
 theorem timeComponent_boost_smul_onShellMomentum (i : Fin d) {β : ℝ} (hβ : |β| < 1) (m : ℝ)

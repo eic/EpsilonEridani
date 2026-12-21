@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Physlib.SpaceAndTime.SpaceTime.Basic
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
 
 /-!
 # The Lorentz-invariant one-body phase-space measure
@@ -21,10 +21,10 @@ A particle of mass `m` in `d` spatial dimensions has four-momenta on the mass sh
 
   `d^d p / (2 E(p))`,
 
-Lebesgue measure on the spatial momenta with density `1 / (2E)`. Its invariance under Lorentz
-transformations is the reason phase space is written this way: a Lorentz transformation `Λ` moves
-the point `(E(p), p)` to another point of the shell. The induced map on spatial momenta does not
-preserve `d^d p`, but its Jacobian `E(Λp) / E(p)` is cancelled exactly by the density.
+Lebesgue measure on the spatial momenta with density `1 / (2E)`. Its invariance under orthochronous
+Lorentz transformations is the reason phase space is written this way: such a transformation `Λ`
+moves the point `(E(p), p)` to another point of the shell. The induced map on spatial momenta does
+not preserve `d^d p`, but its Jacobian `E(Λp) / E(p)` is cancelled exactly by the density.
 
 * `oneBodyMeasure m` is `d^d p / (2E)`, a σ-finite measure on `EuclideanSpace ℝ (Fin d)`. The
   massless case `m = 0` is included: `1 / (2E)` blows up as `p → 0`, but the density is
@@ -42,17 +42,16 @@ preserve `d^d p`, but its Jacobian `E(Λp) / E(p)` is cancelled exactly by the d
   Physlib's subgroup `LorentzGroup.Rotations d` (`measurePreserving_massShellMap_rotation`).
 
 * `measurePreserving_massShellMap_of_isOrthochronous` extends the invariance to every
-  orthochronous Lorentz transformation, including the restricted group. Successive coordinate
-  boosts eliminate the spatial components of its first column, reducing it to a transformation
-  with time-time entry one.
+  orthochronous Lorentz transformation, including the restricted group.
 * `massShellMeasure m` transports the chart measure to the space of four-momenta using
   `onShellMomentum m`. It is concentrated on the nonnegative-energy mass shell, and
-  `measurePreserving_smul_massShellMeasure` gives its Lorentz invariance directly on four-vectors.
+  `measurePreserving_smul_massShellMeasure` gives its orthochronous Lorentz invariance directly
+  on four-vectors.
 
 ## References
 
 * E. Byckling and K. Kajantie, *Particle Kinematics*, Wiley (1973), for the invariant
-  one-particle phase space and its Lorentz invariance.
+  one-particle phase space and its orthochronous Lorentz invariance.
 -/
 
 public section
@@ -72,8 +71,8 @@ variable {d : ℕ}
 
 /-! ### The one-body measure -/
 
-/-- The Lorentz-invariant one-body phase-space measure `d^d p / (2 E(p))` on the spatial
-momenta of a particle of mass `m`. -/
+/-- The one-body phase-space measure `d^d p / (2 E(p))` on the spatial momenta of a particle
+of mass `m`, invariant under orthochronous Lorentz transformations. -/
 def oneBodyMeasure (m : ℝ) : Measure (EuclideanSpace ℝ (Fin d)) :=
   volume.withDensity fun p => ENNReal.ofReal (2 * onShellEnergy m p)⁻¹
 
@@ -330,40 +329,19 @@ theorem measurePreserving_massShellMap_of_isOrthochronous {Λ : LorentzGroup d}
     have hp : (toVector A).spatialPart = 0 := by
       ext j
       simpa using hz j (by simp)
-    have hs := toVector_minkowskiProduct_self A
-    rw [Lorentz.Vector.minkowskiProduct_self_eq_sq_sub, hp, norm_zero,
-      toVector_timeComponent] at hs
-    have htime := (isOrthochronous_iff_ge_one A).mp hA
-    exact measurePreserving_massShellMap_of_timeComponent_eq_one (by nlinarith) m
+    exact measurePreserving_massShellMap_of_timeComponent_eq_one
+      (timeComponent_eq_one_of_toVector_spatialPart_eq_zero hA hp) m
   | @insert i s _ ih =>
     intro A hA hz
-    set p := (toVector A).spatialPart
-    have hchart : onShellMomentum 1 p = toVector A :=
-      onShellMomentum_spatialPart_of_timeComponent_nonneg
-        (by simp) ((isOrthochronous_iff_toVector_timeComponet_nonneg A).mp hA)
-    have hE := onShellEnergy_pos_of_mass_ne_zero one_ne_zero p
-    let β := p i / onShellEnergy 1 p
-    have hβ : |β| < 1 := by
-      dsimp [β]
-      rw [abs_div, abs_of_pos hE, div_lt_one hE]
-      have hpi : |p i| ≤ ‖p‖ := by simpa using PiLp.norm_apply_le p i
-      exact hpi.trans_lt
-        (norm_lt_onShellEnergy_of_mass_ne_zero one_ne_zero p)
+    obtain ⟨β, hβ, hi, hother⟩ := exists_boost_mul_toVector_spatialPart_eq_zero hA i
     let B := boost i β hβ
-    have hB := isOrthochronous_boost i hβ
-    have hBA := isOrthochronous_mul hB hA
-    -- This boost cancels the i-th entry and preserves every other spatial entry.
+    have hBA := isOrthochronous_mul (isOrthochronous_boost i hβ) hA
     have hremove : ∀ j ∉ s, (toVector (B * A)).spatialPart j = 0 := by
       intro j hj
-      rw [toVector_mul, ← hchart, ← massShellMap_def]
-      dsimp only [B]
       by_cases hji : j = i
       · subst j
-        rw [massShellMap_boost_apply_self]
-        dsimp only [β]
-        rw [div_mul_cancel₀ _ hE.ne', sub_self, mul_zero]
-      · rw [massShellMap_boost_apply_of_ne hji]
-        exact hz j (by simp [hji, hj])
+        exact hi
+      · exact (hother j hji).trans (hz j (by simp [hji, hj]))
     have hpres := ih (B * A) hBA hremove
     have hinv : MeasurePreserving (massShellMap B⁻¹ m) (oneBodyMeasure m)
         (oneBodyMeasure m) := by
@@ -376,8 +354,8 @@ theorem measurePreserving_massShellMap_of_isOrthochronous {Λ : LorentzGroup d}
 
 /-! ### The measure on four-momenta -/
 
-/-- The invariant mass-shell measure on four-momenta, obtained by pushing forward
-`d^d p / (2 E(p))` along the nonnegative-energy on-shell embedding. -/
+/-- The mass-shell measure on four-momenta, invariant under orthochronous Lorentz transformations,
+obtained by pushing forward `d^d p / (2 E(p))` along the nonnegative-energy on-shell embedding. -/
 def massShellMeasure (m : ℝ) : Measure (Lorentz.Vector d) :=
   (oneBodyMeasure m).map (onShellMomentum m)
 
@@ -391,8 +369,9 @@ instance (m : ℝ) : SigmaFinite (massShellMeasure (d := d) m) := by
 
 /-- The on-shell embedding transports the spatial-momentum measure to the mass-shell measure. -/
 theorem measurePreserving_onShellMomentum (m : ℝ) :
-    MeasurePreserving (onShellMomentum (d := d) m) (oneBodyMeasure m) (massShellMeasure m) :=
-  ⟨(continuous_onShellMomentum m).measurable, (massShellMeasure_def m).symm⟩
+    MeasurePreserving (onShellMomentum (d := d) m) (oneBodyMeasure m) (massShellMeasure m) := by
+  rw [massShellMeasure_def]
+  exact (continuous_onShellMomentum m).measurable.measurePreserving (oneBodyMeasure m)
 
 /-- The measure of a set of four-momenta is its weighted spatial-momentum integral. -/
 theorem massShellMeasure_apply (m : ℝ) (s : Set (Lorentz.Vector d)) :
@@ -406,8 +385,8 @@ nonnegative energy. -/
 theorem ae_onShell_massShellMeasure (m : ℝ) :
     ∀ᵐ v ∂massShellMeasure (d := d) m, ⟪v, v⟫ₘ = m ^ 2 ∧ 0 ≤ v.timeComponent := by
   simp only [← exists_onShellMomentum_eq_iff, ← Set.mem_range, massShellMeasure_def]
-  exact (isClosedEmbedding_onShellMomentum m).measurableEmbedding.ae_map_iff.2
-    (Filter.Eventually.of_forall fun p => Set.mem_range_self p)
+  exact ae_map_mem_range (isClosedEmbedding_onShellMomentum m).isClosed_range.measurableSet
+    (continuous_onShellMomentum m).measurable.aemeasurable
 
 /-- Nonnegative integrals on four-momenta reduce to weighted integrals in spatial coordinates. -/
 theorem lintegral_massShellMeasure (m : ℝ) (f : Lorentz.Vector d → ℝ≥0∞) :
