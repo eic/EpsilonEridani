@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
-public import EpsilonEridani.Mathematics.Graph.Connected.EdgeCut
 public import EpsilonEridani.Mathematics.Graph.Contract
 
 /-!
@@ -149,7 +148,8 @@ theorem loopNumber_eq_of_le_of_edgeSet_eq [Finite V(G)] [Finite E(G)]
       rw [Graph.edgeSet_deleteEdges, ← hn]
       exact Set.ncard_sdiff_singleton_lt_of_mem he
     have hIH := ih _ hlt hdel heq rfl
-    have hb := isBridge_iff_of_le_of_edgeSet_eq (e := e) hle hedges
+    have hclosed : H ≤c G := IsClosedSubgraph.mk' hle fun _ _ he _ => hedges.symm ▸ he.edge_mem
+    have hb := (hclosed.isBridge_iff heH).symm
     by_cases hbridge : G.IsBridge e
     · rwa [(hb.mpr hbridge).loopNumber_deleteEdges, hbridge.loopNumber_deleteEdges] at hIH
     · have hH := loopNumber_deleteEdges_add_one_of_not_isBridge heH (mt hb.mp hbridge)
