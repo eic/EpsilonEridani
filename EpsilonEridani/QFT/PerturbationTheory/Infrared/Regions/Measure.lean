@@ -103,8 +103,7 @@ theorem HasScalingLE.eventually_mem_scalingRegion {L : LightConeBasis B} {s : Sc
     exact mul_le_mul_of_nonneg_right hAC (mul_nonneg hQ hp.le)
   · rw [mul_assoc]
     exact mul_le_mul_of_nonneg_right hDC (mul_nonneg hQ hm.le)
-  · rw [show 2 * s.transverse = s.transverse + s.transverse by ring,
-      Real.rpow_add hlam]
+  · rw [two_mul s.transverse, Real.rpow_add hlam]
     have hTC' : T ≤ C ^ 2 := hTC.trans (by nlinarith)
     calc
       T * (Q ^ 2 * (lam ^ s.transverse * lam ^ s.transverse)) ≤
@@ -133,7 +132,7 @@ theorem hasScalingLE_iff_eventually_mem_scalingRegion {L : LightConeBasis B} {s 
     rw [Real.norm_eq_abs, Real.norm_eq_abs,
       abs_of_nonneg (mul_nonneg (sq_nonneg Q) (Real.rpow_nonneg hlam.le _))]
     refine (mem_scalingRegion.mp hl).2.2.trans_eq ?_
-    rw [show 2 * s.transverse = s.transverse + s.transverse by ring, Real.rpow_add hlam]
+    rw [two_mul s.transverse, Real.rpow_add hlam]
     ring
 
 /-- Light-cone dilation of the unit momentum box. The linear map acts by independent
@@ -158,7 +157,11 @@ private theorem exists_linearMap_image_momentumBox (L : LightConeBasis B)
   let f := e.symm.conj g
   have hf (v : V) :
       f v = (a * L.plus v) • L.nPlus + (b * L.minus v) • L.nMinus +
-        c • L.transverseProj v := (rfl)
+        c • L.transverseProj v := by
+    simp only [f, LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, g,
+      LinearMap.prodMap_apply, LinearMap.smul_apply, LinearMap.id_apply, e,
+      LinearEquiv.coe_mk, LinearEquiv.coe_symm_mk', LinearMap.coe_mk, AddHom.coe_mk,
+      Submodule.coe_smul, smul_eq_mul]
   have hp (v : V) : L.plus (f v) = a * L.plus v := by simp [hf]
   have hm (v : V) : L.minus (f v) = b * L.minus v := by simp [hf]
   have ht (v : V) : L.transverseProj (f v) = c • L.transverseProj v := by simp [hf]
@@ -269,8 +272,10 @@ theorem isCompact_momentumBox_one
     dsimp [f]
     rw [abs_le] at hplus hminus
     norm_num at htrans
-    nlinarith [mul_nonneg (sub_nonneg.mpr hplus.2) (show 0 ≤ 1 + L.plus v by linarith),
-      mul_nonneg (sub_nonneg.mpr hminus.2) (show 0 ≤ 1 + L.minus v by linarith)]
+    have hp_nonneg : 0 ≤ 1 + L.plus v := by linarith only [hplus.1]
+    have hm_nonneg : 0 ≤ 1 + L.minus v := by linarith only [hminus.1]
+    nlinarith [mul_nonneg (sub_nonneg.mpr hplus.2) hp_nonneg,
+      mul_nonneg (sub_nonneg.mpr hminus.2) hm_nonneg]
   apply (Real.le_sqrt (norm_nonneg v) (by positivity)).2
   exact (le_div_iff₀ hfu).2 (by nlinarith [hl.trans hf_le])
 
