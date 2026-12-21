@@ -54,7 +54,7 @@ theorem ncard_vertexSet_le_ncard_edgeSet_add_componentCount (G : Graph α β)
   | ind n ih =>
     by_cases hempty : E(G) = ∅
     · simp [Graph.componentCount_eq_ncard_vertexSet_of_edgeSet_eq_empty hempty]
-    obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hempty
     let D := G.deleteEdges {e}
     have hDcard : E(D).ncard + 1 = E(G).ncard := by
       simpa [D] using Set.ncard_sdiff_singleton_add_one he
@@ -138,7 +138,7 @@ theorem loopNumber_eq_of_le_of_edgeSet_eq [Finite V(G)] [Finite E(G)]
     by_cases hempty : E(G) = ∅
     · rw [loopNumber_eq_zero_of_edgeSet_eq_empty hempty,
         loopNumber_eq_zero_of_edgeSet_eq_empty (hedges.trans hempty)]
-    obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hempty
     have heH : e ∈ E(H) := hedges.symm ▸ he
     have : Finite V(H) := ((Set.toFinite V(G)).subset hle.vertexSet_mono).to_subtype
     have : Finite E(H) := by rwa [hedges]
