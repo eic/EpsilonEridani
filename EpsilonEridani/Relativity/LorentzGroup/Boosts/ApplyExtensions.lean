@@ -34,6 +34,9 @@ the axis well defined after such a boost.
   the light cone along that axis, `|pⁱ| < |p⁰|`.
 * `Lorentz.Vector.boost_time_ne_zero_of_abs_lt_abs`: in particular the boosted time component of
   such a vector does not vanish.
+* `LorentzGroup.exists_boost_mul_toVector_spatialPart_apply_eq_zero`: a coordinate boost
+  can cancel one spatial component of the first column of an orthochronous transformation,
+  preserving the other spatial components.
 * `EpsilonEridani.inv_boost_timeAxis_apply`: the inverse boost sends the rest time
   basis vector to the four-velocity with signed speed `β` along the boost axis.
 -/
@@ -99,6 +102,40 @@ lemma boost_time_ne_zero_of_abs_lt_abs (i : Fin d) {β : ℝ} (hβ : |β| < 1) {
   abs_pos.1 ((abs_nonneg _).trans_lt ((abs_boost_inr_self_lt_abs_boost_time_iff i hβ p).2 hp))
 
 end Lorentz.Vector
+
+namespace LorentzGroup
+
+open Lorentz.Vector
+
+/-- Given an orthochronous Lorentz transformation, a coordinate boost can cancel the `i`-th
+spatial component of its first column, leaving all other spatial components unchanged. -/
+theorem exists_boost_mul_toVector_spatialPart_apply_eq_zero {d : ℕ} {Λ : LorentzGroup d}
+    (hΛ : IsOrthochronous Λ) (i : Fin d) :
+    ∃ (β : ℝ) (hβ : |β| < 1), (toVector (boost i β hβ * Λ)).spatialPart i = 0 ∧
+      ∀ j ≠ i, (toVector (boost i β hβ * Λ)).spatialPart j = (toVector Λ).spatialPart j := by
+  have hs := toVector_minkowskiProduct_self Λ
+  rw [minkowskiProduct_self_eq_sq_sub] at hs
+  have hE : 0 < (toVector Λ).timeComponent := by
+    rw [toVector_timeComponent]
+    exact zero_lt_one.trans_le ((isOrthochronous_iff_ge_one Λ).mp hΛ)
+  have hnorm : ‖(toVector Λ).spatialPart‖ < (toVector Λ).timeComponent := by
+    nlinarith [norm_nonneg (toVector Λ).spatialPart]
+  let β := (toVector Λ).spatialPart i / (toVector Λ).timeComponent
+  have hβ : |β| < 1 := by
+    dsimp only [β]
+    rw [abs_div, abs_of_pos hE, div_lt_one hE]
+    have hpi : |(toVector Λ).spatialPart i| ≤ ‖(toVector Λ).spatialPart‖ := by
+      simpa using PiLp.norm_apply_le (toVector Λ).spatialPart i
+    exact hpi.trans_lt hnorm
+  refine ⟨β, hβ, ?_, ?_⟩
+  · rw [toVector_mul, spatialPart_apply_eq_toCoord, boost_inr_self_eq]
+    dsimp only [β]
+    rw [div_mul_cancel₀ _ hE.ne', sub_self, mul_zero]
+  · intro j hji
+    rw [toVector_mul, spatialPart_apply_eq_toCoord, boost_inr_other_eq _ _ hji,
+      spatialPart_apply_eq_toCoord]
+
+end LorentzGroup
 
 namespace EpsilonEridani
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import Physlib.SpaceAndTime.SpaceTime.Basic
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
 
@@ -333,7 +332,7 @@ theorem measurePreserving_massShellMap_of_isOrthochronous {Λ : LorentzGroup d}
       (timeComponent_eq_one_of_toVector_spatialPart_eq_zero hA hp) m
   | @insert i s _ ih =>
     intro A hA hz
-    obtain ⟨β, hβ, hi, hother⟩ := exists_boost_mul_toVector_spatialPart_eq_zero hA i
+    obtain ⟨β, hβ, hi, hother⟩ := exists_boost_mul_toVector_spatialPart_apply_eq_zero hA i
     let B := boost i β hβ
     have hBA := isOrthochronous_mul (isOrthochronous_boost i hβ) hA
     have hremove : ∀ j ∉ s, (toVector (B * A)).spatialPart j = 0 := by
@@ -389,6 +388,7 @@ theorem ae_onShell_massShellMeasure (m : ℝ) :
     (continuous_onShellMomentum m).measurable.aemeasurable
 
 /-- Nonnegative integrals on four-momenta reduce to weighted integrals in spatial coordinates. -/
+@[simp]
 theorem lintegral_massShellMeasure (m : ℝ) (f : Lorentz.Vector d → ℝ≥0∞) :
     ∫⁻ v, f v ∂massShellMeasure m =
       ∫⁻ p, ENNReal.ofReal (2 * onShellEnergy m p)⁻¹ * f (onShellMomentum m p) := by

@@ -126,16 +126,9 @@ theorem spatialPart_smul_of_timeComponent_eq_one {Λ : LorentzGroup d}
     spatialPart_smul_apply_of_timeComponent_eq_one hΛ,
     Lorentz.Vector.spatialPart_ofSpatialComponent]
 
-end LorentzGroup
-
-namespace EpsilonEridani
-
-open LorentzGroup
-open scoped Lorentz.Vector
-
 /-- An orthochronous Lorentz transformation with vanishing spatial part of its first column
 has time-time entry one. -/
-theorem timeComponent_eq_one_of_toVector_spatialPart_eq_zero {d : ℕ} {Λ : LorentzGroup d}
+theorem timeComponent_eq_one_of_toVector_spatialPart_eq_zero {Λ : LorentzGroup d}
     (hΛ : IsOrthochronous Λ) (hp : (toVector Λ).spatialPart = 0) :
     Λ.val (Sum.inl 0) (Sum.inl 0) = 1 := by
   have hs := toVector_minkowskiProduct_self Λ
@@ -144,4 +137,4 @@ theorem timeComponent_eq_one_of_toVector_spatialPart_eq_zero {d : ℕ} {Λ : Lor
   have htime := (isOrthochronous_iff_ge_one Λ).mp hΛ
   nlinarith
 
-end EpsilonEridani
+end LorentzGroup
