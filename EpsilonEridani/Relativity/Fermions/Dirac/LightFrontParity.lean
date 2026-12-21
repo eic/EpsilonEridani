@@ -107,8 +107,8 @@ theorem chiralAdjoint_transverseReflectionSpin (n : EuclideanSpace ℝ (Fin 2)) 
       _ = -(gammaMatrix t * (gamma (Sum.inl 0) * gamma (Sum.inl 0))) := by
         simp [h, mul_assoc]
       _ = _ := by simp [gamma_inl_zero_mul_self]
-  change chiralAdjoint (gammaMatrix t * gamma5) = gammaMatrix t * gamma5
-  simp [Module.End.chiralAdjoint_mul, hAdj, gamma5_mul_gammaMatrix]
+  rw [transverseReflectionSpin_def, Module.End.chiralAdjoint_mul, hAdj]
+  simp [gamma5_mul_gammaMatrix, t]
 
 /-- Chirality changes sign under the transverse reflection. -/
 theorem transverseReflectionSpin_mul_gamma5_mul {n : EuclideanSpace ℝ (Fin 2)}
