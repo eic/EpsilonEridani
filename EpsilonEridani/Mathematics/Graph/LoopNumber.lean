@@ -20,7 +20,7 @@ connected components, including isolated vertices. We prove Euler's identity in 
 that avoids truncated natural-number subtraction, characterize zero loop number by
 acyclicity, and prove additivity under contraction of an arbitrary subgraph. The cycle rank
 is invariant under graph isomorphisms and additive under disjoint unions and one-vertex
-gluings of connected graphs.
+gluings.
 
 For finite graphs, deleting a bridge preserves the loop number, whereas deleting any
 other edge decreases it by one. The underlying theory of connected components and bridges
@@ -205,14 +205,6 @@ theorem loopNumber_banana {u v : α} (huv : u ≠ v) {F : Set β} :
   rw [loopNumber_def, Graph.componentCount_banana hF, Graph.vertexSet_banana, Set.ncard_pair huv]
   simp
 
-end Graph
-
-namespace EpsilonEridani
-
-open Graph Set
-
-variable {α β : Type*} {G H : Graph α β}
-
 /-- Relabelling the vertices and edges of a multigraph preserves its cycle rank. -/
 theorem loopNumber_eq_of_iso {α' β' : Type*} {K : Graph α' β'} (f : Graph.Iso G K) :
     G.loopNumber = K.loopNumber := by
@@ -237,25 +229,28 @@ theorem loopNumber_union_of_disjoint [Finite V(G)] [Finite V(H)] [Finite E(G)] [
   have hH := loopNumber_add_ncard_vertexSet H
   omega
 
-/-- Gluing two connected multigraphs at exactly one vertex, keeping the edge sets disjoint,
+/-- Gluing two multigraphs at exactly one vertex, keeping the edge sets disjoint,
 adds their cycle ranks. -/
 theorem loopNumber_union_of_inter_vertexSet_eq_singleton
     [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]
-    (hE : Disjoint E(G) E(H)) (hG : G.Connected) (hH : H.Connected)
+    (hE : Disjoint E(G) E(H))
     {x : α} (hV : V(G) ∩ V(H) = {x}) :
     (Compatible.of_disjoint_edgeSet hE).union.loopNumber = G.loopNumber + H.loopNumber := by
   let h := Compatible.of_disjoint_edgeSet hE
   have : Finite E(h.union) := by
     rw [h.edgeSet_union]
     exact ((Set.toFinite E(G)).union (Set.toFinite E(H))).to_subtype
-  have hconn := h.connected_union hG hH (by rw [hV]; exact singleton_nonempty x)
-  have hU := loopNumber_add_ncard_vertexSet_of_connected hconn
+  have hU := loopNumber_add_ncard_vertexSet h.union
   rw [h.vertexSet_union, h.edgeSet_union,
-    Set.ncard_union_eq hE (Set.toFinite _) (Set.toFinite _)] at hU
+    Set.ncard_union_eq hE (Set.toFinite _) (Set.toFinite _),
+    componentCount_union_of_inter_vertexSet_eq_singleton h hV] at hU
   have hv := Set.ncard_union_add_ncard_inter V(G) V(H) (Set.toFinite _) (Set.toFinite _)
   rw [hV, Set.ncard_singleton] at hv
-  have hg := loopNumber_add_ncard_vertexSet_of_connected hG
-  have hh := loopNumber_add_ncard_vertexSet_of_connected hH
+  have hg := loopNumber_add_ncard_vertexSet G
+  have hh := loopNumber_add_ncard_vertexSet H
+  have hx : x ∈ V(G) ∩ V(H) := by rw [hV]; exact mem_singleton x
+  have : Nonempty G.ConnectedComponent := ⟨G.connectedComponentOf x hx.1⟩
+  have hc : 0 < G.componentCount := by rw [componentCount_def]; exact Nat.card_pos
   omega
 
-end EpsilonEridani
+end Graph

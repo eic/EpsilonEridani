@@ -50,9 +50,9 @@ noncomputable def superficialDegree (d : ℝ) (G : Graph α β) (ν : β → ℝ
 theorem superficialDegree_def (d : ℝ) (G : Graph α β) (ν : β → ℝ) (n : ℕ) :
     superficialDegree d G ν n = d * G.loopNumber - 2 * (∑ᶠ e ∈ E(G), ν e) + n := (rfl)
 
-/-- A numerator of degree `n` increases scalar power counting by `n`. -/
-theorem superficialDegree_eq_scalar_add :
-    superficialDegree d G ν n = superficialDegree d G ν + n := by
+/-- A numerator of degree `n` increases the zero-numerator degree by `n`. -/
+theorem superficialDegree_eq_zero_add :
+    superficialDegree d G ν n = superficialDegree d G ν 0 + n := by
   simp [superficialDegree_def]
 
 /-- Only the powers of actual internal edges matter. -/
@@ -61,6 +61,7 @@ theorem superficialDegree_congr (hν : Set.EqOn ν ν' E(G)) :
   rw [superficialDegree_def, superficialDegree_def, finsum_mem_congr rfl hν]
 
 /-- The degree at unit propagator powers, in any dimension. -/
+@[simp]
 theorem superficialDegree_one [Finite E(G)] :
     superficialDegree d G (fun _ => 1) n = d * G.loopNumber - 2 * E(G).ncard + n := by
   rw [superficialDegree_def, finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite E(G))]
@@ -137,16 +138,16 @@ theorem superficialDegree_union_of_disjoint
     Nat.cast_add, finsum_mem_union hE (Set.toFinite E(G)) (Set.toFinite E(H))]
   ring
 
-/-- Two connected graphs glued at a single vertex have additive degree of divergence
+/-- Two graphs glued at a single vertex have additive degree of divergence
 when their numerator degrees add. -/
 theorem superficialDegree_union_of_inter_vertexSet_eq_singleton
     [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]
-    (hE : Disjoint E(G) E(H)) (hG : G.Connected) (hH : H.Connected)
+    (hE : Disjoint E(G) E(H))
     {x : α} (hV : V(G) ∩ V(H) = {x}) (n₁ n₂ : ℕ) :
     superficialDegree d (Compatible.of_disjoint_edgeSet hE).union ν (n₁ + n₂) =
       superficialDegree d G ν n₁ + superficialDegree d H ν n₂ := by
   simp only [superficialDegree_def, Compatible.edgeSet_union,
-    loopNumber_union_of_inter_vertexSet_eq_singleton hE hG hH hV,
+    loopNumber_union_of_inter_vertexSet_eq_singleton hE hV,
     Nat.cast_add, finsum_mem_union hE (Set.toFinite E(G)) (Set.toFinite E(H))]
   ring
 
