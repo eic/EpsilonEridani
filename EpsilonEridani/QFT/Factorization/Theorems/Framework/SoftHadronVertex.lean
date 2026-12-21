@@ -21,8 +21,6 @@ over the two-dimensional transverse plane for every positive natural fall-off po
 also controls its second transverse moment for powers at least two, as needed when a hard part
 is expanded to quadratic order in transverse momentum. Both thresholds are sharp for the cutoff
 profile itself.
-Convergence uses the rescaled Japanese bracket integral
-`EpsilonEridani.integrable_rpow_neg_norm_sq_add_iff`.
 
 ## Reference
 
