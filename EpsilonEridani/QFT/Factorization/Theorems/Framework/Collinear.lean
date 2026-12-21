@@ -206,6 +206,7 @@ theorem factorizesToAllOrders_scale_iff (hΛ : 0 < Λ) (hΛ' : 0 < Λ') :
 
 /-- The zero observable factorises with the zero coefficient series for any densities,
 hadronic scale and remainder power. -/
+@[simp]
 theorem FactorizesToAllOrders.zero : FactorizesToAllOrders 0 0 f Λ p :=
   FactorizesToAllOrders.of_eq fun _ _ _ _ => by simp
 
