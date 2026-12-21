@@ -83,6 +83,8 @@ momentum in a frame where it has no transverse part.
   additive group of the transverse plane.
 * `EpsilonEridani.LightFront.transversePart_transverseBoost_eq_zero_iff`: the unique boost to the
   frame with vanishing transverse momentum.
+* `EpsilonEridani.LightFront.relativeTransverse_eq_neg_smul_relativeTransverse`: exchanging the
+  two momenta reverses and rescales their relative transverse momentum.
 * `EpsilonEridani.LightFront.relativeTransverse_transverseBoost`: relative transverse momenta are
   boost invariant.
 * `EpsilonEridani.LightFront.areaForm_relativeTransverse_transverseBoost`: the oriented area
@@ -498,6 +500,17 @@ namespace EpsilonEridani
 namespace LightFront
 
 open Lorentz.Vector
+
+/-- Exchanging the momentum and its reference reverses the relative transverse momentum
+and rescales it by the ratio of their plus components. -/
+lemma relativeTransverse_eq_neg_smul_relativeTransverse {P k : Lorentz.Vector 3}
+    (hP : P.plusComponent ≠ 0) (hk : k.plusComponent ≠ 0) :
+    relativeTransverse P k = -(P.plusComponent / k.plusComponent) • relativeTransverse k P := by
+  rw [_root_.neg_smul, relativeTransverse_def, relativeTransverse_def, _root_.smul_sub, smul_smul]
+  have h : P.plusComponent / k.plusComponent * (k.plusComponent / P.plusComponent) = 1 := by
+    field_simp
+  rw [h, one_smul]
+  abel
 
 /-- The transverse plane. -/
 local notation "E²" => EuclideanSpace ℝ (Fin 2)
