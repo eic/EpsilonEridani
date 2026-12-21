@@ -118,28 +118,6 @@ lemma vertexLogIntegral_def (m Q2 lam : ℝ) : vertexLogIntegral m Q2 lam =
 @[simp] lemma vertexLogIntegral_zero_transfer (m lam : ℝ) : vertexLogIntegral m 0 lam = 0 := by
   simp [vertexLogIntegral_def]
 
-private lemma vertexDenominator_ratio_bounds {m Q2 lam : ℝ} {u : ℝ × ℝ} (hm : m ≠ 0)
-    (hQ : 0 ≤ Q2) (hu : u ∈ Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) :
-    m ^ 2 / (m ^ 2 + Q2) ≤ vertexDenominator m 0 lam u / vertexDenominator m Q2 lam u ∧
-    vertexDenominator m 0 lam u / vertexDenominator m Q2 lam u ≤ 1 := by
-  have hd := vertexDenominator_pos hm hQ (lam := lam)
-      ⟨Ioc_subset_Icc_self hu.1, hu.2⟩
-  have hA : vertexParameterMassSq m Q2 u.1 ≤ m ^ 2 + Q2 := by
-    rw [vertexParameterMassSq_def]
-    have h₁ : u.1 * (1 - u.1) ≤ 1 := by nlinarith [sq_nonneg u.1, hu.1.2]
-    linarith [mul_le_mul_of_nonneg_left h₁ hQ]
-  have hle : vertexDenominator m Q2 lam u ≤
-      (m ^ 2 + Q2) * u.2 ^ 2 + lam ^ 2 * (1 - u.2) := by
-    rw [vertexDenominator_def]
-    gcongr
-  constructor
-  · rw [div_le_div_iff₀ (by positivity) hd, vertexDenominator_zero_transfer]
-    nlinarith [mul_le_mul_of_nonneg_left hle (sq_nonneg m),
-      mul_nonneg hQ (mul_nonneg (sq_nonneg lam) (sub_nonneg.mpr hu.2.2))]
-  · rw [div_le_one hd, vertexDenominator_zero_transfer, vertexDenominator_def]
-    gcongr
-    exact sq_le_vertexParameterMassSq hQ (Ioc_subset_Icc_self hu.1)
-
 /-- The subtracted logarithmic term of the Dirac form factor is infrared finite. -/
 theorem tendsto_vertexLogIntegral {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
     Tendsto (vertexLogIntegral m Q2) (𝓝[>] 0) (𝓝 (vertexLogIntegral m Q2 0)) := by
@@ -154,7 +132,8 @@ theorem tendsto_vertexLogIntegral {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
   · refine Eventually.of_forall fun lam => ?_
     rw [Measure.prod_restrict]
     filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with u hu
-    obtain ⟨hl, hr⟩ := vertexDenominator_ratio_bounds hm hQ (lam := lam) hu
+    obtain ⟨hl, hr⟩ := vertexDenominator_ratio_bounds hm hQ (lam := lam)
+      ⟨Ioc_subset_Icc_self hu.1, hu.2⟩
     have hpos : 0 < m ^ 2 / (m ^ 2 + Q2) := by positivity
     have hlog := Real.log_le_log hpos hl
     have hlog₀ := Real.log_nonpos (hpos.le.trans hl) hr
@@ -216,7 +195,9 @@ lemma vertexDiracNumerator_def (m Q2 : ℝ) (u : ℝ × ℝ) : vertexDiracNumera
     m ^ 2 * (1 - 4 * (1 - u.2) + (1 - u.2) ^ 2) -
       Q2 * (1 - u.2 * u.1) * (1 - u.2 * (1 - u.1)) := (rfl)
 
-private lemma vertexDiracNumerator_eq_neg_add (m Q2 : ℝ) (u : ℝ × ℝ) :
+/-- Separate the soft-corner constant of the Dirac numerator from the terms vanishing
+with the radial parameter. -/
+lemma vertexDiracNumerator_eq_neg_add (m Q2 : ℝ) (u : ℝ × ℝ) :
     vertexDiracNumerator m Q2 u = -(2 * m ^ 2 + Q2) +
       u.2 * (2 * m ^ 2 + Q2 + (m ^ 2 - Q2 * u.1 * (1 - u.1)) * u.2) := by
   rw [vertexDiracNumerator_def]

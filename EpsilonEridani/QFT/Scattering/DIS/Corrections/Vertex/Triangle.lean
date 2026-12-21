@@ -102,6 +102,29 @@ lemma vertexDenominator_pos {m Q2 lam : ℝ} {u : ℝ × ℝ} (hm : m ≠ 0)
   (mul_pos (sq_pos_of_ne_zero hm) (sq_pos_of_pos hu.2.1)).trans_le
     (sq_mul_sq_le_vertexDenominator hQ ⟨hu.1, Ioc_subset_Icc_self hu.2⟩)
 
+/-- The ratio of the zero-transfer denominator to the denominator at spacelike transfer
+has bounds independent of the photon mass when the radial parameter is positive. -/
+lemma vertexDenominator_ratio_bounds {m Q2 lam : ℝ} {u : ℝ × ℝ} (hm : m ≠ 0)
+    (hQ : 0 ≤ Q2) (hu : u ∈ Icc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) :
+    m ^ 2 / (m ^ 2 + Q2) ≤ vertexDenominator m 0 lam u / vertexDenominator m Q2 lam u ∧
+    vertexDenominator m 0 lam u / vertexDenominator m Q2 lam u ≤ 1 := by
+  have hd := vertexDenominator_pos hm hQ (lam := lam) hu
+  have hA : vertexParameterMassSq m Q2 u.1 ≤ m ^ 2 + Q2 := by
+    rw [vertexParameterMassSq_def]
+    have h₁ : u.1 * (1 - u.1) ≤ 1 := by nlinarith [sq_nonneg u.1, hu.1.2]
+    linarith [mul_le_mul_of_nonneg_left h₁ hQ]
+  have hle : vertexDenominator m Q2 lam u ≤
+      (m ^ 2 + Q2) * u.2 ^ 2 + lam ^ 2 * (1 - u.2) := by
+    rw [vertexDenominator_def]
+    gcongr
+  constructor
+  · rw [div_le_div_iff₀ (by positivity) hd, vertexDenominator_zero_transfer]
+    nlinarith [mul_le_mul_of_nonneg_left hle (sq_nonneg m),
+      mul_nonneg hQ (mul_nonneg (sq_nonneg lam) (sub_nonneg.mpr hu.2.2))]
+  · rw [div_le_one hd, vertexDenominator_zero_transfer, vertexDenominator_def]
+    gcongr
+    exact sq_le_vertexParameterMassSq hQ hu.1
+
 /-- The reduced scalar vertex triangle in square Feynman-parameter coordinates, with a
 photon mass regulator. The physical domain is `m ≠ 0`, `Q2 ≥ 0`, `lam > 0`. -/
 def vertexTriangleIntegral (m Q2 lam : ℝ) : ℝ :=
