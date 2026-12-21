@@ -150,7 +150,8 @@ theorem mem_edgeSet_iff_existsUnique_connectedComponent :
 
 open Set
 
-private theorem mapOfLE_val_of_component_closed (h : H ≤ G)
+/-- A component that is closed in the ambient graph is unchanged under inclusion. -/
+theorem ConnectedComponent.mapOfLE_val_of_val_isClosedSubgraph (h : H ≤ G)
     (C : H.ConnectedComponent) (hC : C.val ≤c G) : (C.mapOfLE h).val = C.val := by
   have hc : C.val.IsConnectedComponentOf G := by
     refine isConnectedComponentOf_iff.mpr
@@ -166,7 +167,7 @@ private theorem mapOfLE_val_of_component_closed (h : H ≤ G)
 @[simp]
 theorem ConnectedComponent.mapOfLE_val_of_isClosedSubgraph (h : H ≤c G)
     (C : H.ConnectedComponent) : (C.mapOfLE h.le).val = C.val :=
-  mapOfLE_val_of_component_closed h.le C (C.property.isClosedSubgraph.trans h)
+  C.mapOfLE_val_of_val_isClosedSubgraph h.le (C.property.isClosedSubgraph.trans h)
 
 /-- The connected components of a union of compatible multigraphs on disjoint vertex sets
 are precisely the components of either piece, included into the union. -/
@@ -243,7 +244,7 @@ theorem componentCount_union_of_disjoint [Finite G.ConnectedComponent]
 private theorem mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)
     (C : G.ConnectedComponent) (hd : Disjoint V(C.val) V(H)) :
     (C.mapOfLE h.left_le_union).val = C.val := by
-  apply mapOfLE_val_of_component_closed
+  apply ConnectedComponent.mapOfLE_val_of_val_isClosedSubgraph
   refine IsClosedSubgraph.mk' (C.property.le.trans h.left_le_union) fun e x he hx => ?_
   rcases h.union_inc_iff.mp he with he | he
   · exact C.property.isClosedSubgraph.closed he hx
@@ -252,7 +253,7 @@ private theorem mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)
 private theorem mapOfLE_union_right_val_of_disjoint (h : G.Compatible H)
     (C : H.ConnectedComponent) (hd : Disjoint V(C.val) V(G)) :
     (C.mapOfLE h.right_le_union).val = C.val := by
-  apply mapOfLE_val_of_component_closed
+  apply ConnectedComponent.mapOfLE_val_of_val_isClosedSubgraph
   refine IsClosedSubgraph.mk' (C.property.le.trans h.right_le_union) fun e x he hx => ?_
   rcases h.union_inc_iff.mp he with he | he
   · exact (Set.disjoint_left.mp hd hx he.vertex_mem).elim
@@ -358,14 +359,15 @@ theorem componentCount_union_of_inter_vertexSet_eq_singleton
         rw [Set.mem_singleton_iff.mp hC]
         exact mem_vertexSet_connectedComponentOf_self hx.2⟩
   have hc := Set.ncard_add_ncard_compl {C : H.ConnectedComponent | x ∈ V(C.val)}
-  rw [hset, Set.ncard_singleton] at hc
-  rw [← hset, ← Nat.card_coe_set_eq] at hc
-  -- The carrier of the set complement is definitionally the subtype avoiding x.
-  change 1 + Nat.card {C : H.ConnectedComponent // x ∉ V(C.val)} =
-    Nat.card H.ConnectedComponent at hc
+  rw [hset, Set.ncard_singleton, ← hset] at hc
+  have hcard : Nat.card {C : H.ConnectedComponent // x ∉ V(C.val)} =
+      ({C : H.ConnectedComponent | x ∈ V(C.val)}ᶜ).ncard := by
+    rw [← Nat.card_coe_set_eq]
+    exact Nat.card_congr (Equiv.subtypeEquivRight fun C => by
+      simp only [Set.mem_compl_iff, Set.mem_ofPred_eq])
   rw [componentCount_def,
     ← Nat.card_congr (connectedComponentEquivUnionOfInterVertexSetEqSingleton h hV),
-    Nat.card_sum, componentCount_def, componentCount_def]
+    Nat.card_sum, componentCount_def, componentCount_def, hcard]
   omega
 
 end Graph
