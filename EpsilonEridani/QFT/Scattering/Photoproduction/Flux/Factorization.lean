@@ -36,7 +36,7 @@ large longitudinal correction.
 
 ## References
 
-* V. M. Budnev, I. F. Ginzburg, G. V. Meledin and V. S. Serbo,
+* V. M. Budnev, I. F. Ginzburg, G. V. Meledin and V. G. Serbo,
   *The two-photon particle production mechanism. Physical problems. Applications.
   Equivalent photon approximation*, Phys. Rep. **15** (1975) 181, sections 2 and 4.
 * J. D. Jackson, *Classical Electrodynamics*, 3rd ed., Wiley (1999), section 15.4.
@@ -87,7 +87,7 @@ theorem abs_virtualPhotonCrossSectionDensity_sub_le (nT nL : FiniteMeasure ℝ)
     (hL : AEStronglyMeasurable (fun q ↦ σL ⟨k, q⟩) (nL : Measure ℝ))
     (hvariation : ∀ᵐ q ∂(nT : Measure ℝ), |σT ⟨k, q⟩ - σT ⟨k, 0⟩| ≤ δ)
     (hsuppression : ∀ᵐ q ∂(nL : Measure ℝ), |σL ⟨k, q⟩| ≤ C * q)
-    (hmoment : Integrable (fun q : ℝ ↦ q) (nL : Measure ℝ)) :
+    (hmoment : Integrable (fun q ↦ C * q) (nL : Measure ℝ)) :
     |virtualPhotonCrossSectionDensity nT nL σT σL k - n * σT ⟨k, 0⟩| ≤
       (nT : Measure ℝ).real univ * δ + C * (∫ q, q ∂(nL : Measure ℝ)) +
         |(nT : Measure ℝ).real univ - n| * |σT ⟨k, 0⟩| := by
@@ -97,19 +97,19 @@ theorem abs_virtualPhotonCrossSectionDensity_sub_le (nT nL : FiniteMeasure ℝ)
   have ht : Integrable (fun q ↦ σT ⟨k, q⟩) (nT : Measure ℝ) :=
     integrable_add_const_iff.1 (by simpa only [sub_eq_add_neg] using hdiff :
       Integrable (fun q ↦ σT ⟨k, q⟩ + -σT ⟨k, 0⟩) (nT : Measure ℝ))
-  have hl : Integrable (fun q ↦ σL ⟨k, q⟩) (nL : Measure ℝ) :=
-    (hmoment.const_mul C).mono' hL (by simpa only [Real.norm_eq_abs] using hsuppression)
+  -- The longitudinal response is integrable, so its contribution is well-defined.
+  have _hl : Integrable (fun q ↦ σL ⟨k, q⟩) (nL : Measure ℝ) :=
+    hmoment.mono' hL (by simpa only [Real.norm_eq_abs] using hsuppression)
   have htrans :
       |∫ q, (σT ⟨k, q⟩ - σT ⟨k, 0⟩) ∂(nT : Measure ℝ)| ≤
         (nT : Measure ℝ).real univ * δ := by
-    refine abs_integral_le_integral_abs.trans ?_
-    rw [← smul_eq_mul, ← integral_const]
-    exact integral_mono_ae hdiff.abs (integrable_const _) hvariation
+    rw [← Real.norm_eq_abs, ← smul_eq_mul, ← integral_const]
+    exact norm_integral_le_of_norm_le (integrable_const δ)
+      (by simpa only [Real.norm_eq_abs] using hvariation)
   have hlong :
       |∫ q, σL ⟨k, q⟩ ∂(nL : Measure ℝ)| ≤ C * (∫ q, q ∂(nL : Measure ℝ)) := by
-    rw [← integral_const_mul]
-    exact abs_integral_le_integral_abs.trans
-      (integral_mono_ae hl.abs (hmoment.const_mul C) hsuppression)
+    rw [← Real.norm_eq_abs, ← integral_const_mul]
+    exact norm_integral_le_of_norm_le hmoment (by simpa only [Real.norm_eq_abs] using hsuppression)
   rw [virtualPhotonCrossSectionDensity_sub_eq nT nL σT σL k n ht]
   refine (abs_add_le ..).trans ?_
   rw [abs_mul]
@@ -138,7 +138,7 @@ response and linear suppression of longitudinal absorption give two separately i
 error terms. The third term controls the error due to using the classical point-source
 flux in place of the actual transverse spectral mass. -/
 theorem abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
-    (s : ChargedSource) (α bMin θmax : ℝ) (hm : 0 ≤ s.mass)
+    (s : ChargedSource) (α bMin θmax : ℝ)
     (nT nL : ℝ → FiniteMeasure ℝ) (σT σL : PhotonKinematics → ℝ)
     (dSigma δ C : ℝ → ℝ) {μ : Measure ℝ}
     (hspectator : ∀ᵐ k ∂μ, dSigma k = virtualPhotonCrossSectionDensity (nT k) (nL k) σT σL k)
@@ -170,7 +170,7 @@ theorem abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
       with k hspec hregT hregL ht hl hvar hsup
     have hb := abs_virtualPhotonCrossSectionDensity_sub_le (nT k) (nL k) σT σL k
       (s.photonFlux α bMin k) (δ k) (C k) ht hl (hregT.mono hvar) (hregL.mono hsup)
-      (s.integrable_virtuality_of_mem_photonRegion (nL k) hm k θmax hregL)
+      ((s.integrable_virtuality_of_mem_photonRegion (nL k) k θmax hregL).const_mul (C k))
     simpa only [hspec] using hb
   have herrors := (htrans.fun_add hlong).fun_add hcalibration
   have hdiff : Integrable (fun k ↦ dSigma k - s.photonFlux α bMin k * σT ⟨k, 0⟩) μ :=
@@ -180,7 +180,8 @@ theorem abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
     simpa only [sub_add_cancel] using hdiff.fun_add hepa
   rw [equivalentPhotonCrossSection_def, ← integral_sub hactualInt hepa,
     ← integral_add htrans hlong, ← integral_add (htrans.fun_add hlong) hcalibration]
-  exact abs_integral_le_integral_abs.trans (integral_mono_ae hdiff.abs herrors hbound)
+  rw [← Real.norm_eq_abs]
+  exact norm_integral_le_of_norm_le herrors (by simpa only [Real.norm_eq_abs] using hbound)
 
 end Kinematics.ChargedSource
 

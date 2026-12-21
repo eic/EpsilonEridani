@@ -20,25 +20,19 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.ChargedSource
 
-open MeasureTheory EpsilonEridani.QFT.Scattering.Kinematics
+open MeasureTheory
 
-/-- A finite spectrum supported in the physical photon region of a source of nonnegative mass
-has a finite first moment in virtuality. -/
+/-- A finite spectrum supported in the photon region has a finite first moment in virtuality. -/
 theorem integrable_virtuality_of_mem_photonRegion
-    (s : ChargedSource) (n : FiniteMeasure ℝ) (hm : 0 ≤ s.mass) (k θmax : ℝ)
+    (s : ChargedSource) (n : FiniteMeasure ℝ) (k θmax : ℝ)
     (hregion : ∀ᵐ q ∂(n : Measure ℝ), (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax) :
     Integrable (fun q : ℝ ↦ q) (n : Measure ℝ) := by
-  refine (integrable_const (s.photonVirtuality (k / s.energy) θmax)).mono'
-    measurable_id.aestronglyMeasurable ?_
-  filter_upwards [hregion] with q hq
-  have hmin : 0 ≤ s.photonVirtualityMin ((⟨k, q⟩ : PhotonKinematics).energyFraction s) := by
-    rw [photonVirtualityMin_def, photonVirtuality_def]
-    apply emissionVirtuality_zero_nonneg <;> rw [abs_of_nonneg hm]
-    · exact (mass_lt_energy_of_mem_photonRegion hq).le
-    · exact (mass_lt_one_sub_energyFraction_mul_energy_of_mem_photonRegion hq).le
-  have hnonneg : 0 ≤ q := hmin.trans (mem_photonRegion_iff.mp hq).2.2.1
-  have hmax := (mem_photonRegion_iff.mp hq).2.2.2
-  rw [Real.norm_eq_abs, abs_of_nonneg hnonneg]
-  simpa only [PhotonKinematics.energyFraction_def] using hmax
+  refine integrable_of_le_of_le measurable_id.aestronglyMeasurable
+    ?_ ?_ (integrable_const (s.photonVirtualityMin (k / s.energy)))
+    (integrable_const (s.photonVirtuality (k / s.energy) θmax))
+  · filter_upwards [hregion] with q hq
+    simpa only [PhotonKinematics.energyFraction_def] using (mem_photonRegion_iff.mp hq).2.2.1
+  · filter_upwards [hregion] with q hq
+    simpa only [PhotonKinematics.energyFraction_def] using (mem_photonRegion_iff.mp hq).2.2.2
 
 end EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.ChargedSource
