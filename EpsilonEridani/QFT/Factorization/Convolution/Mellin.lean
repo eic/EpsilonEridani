@@ -109,6 +109,15 @@ theorem mellinDis_def {f : ℝ → ℝ} {N : ℂ} :
 lemma mellinDis_zero (N : ℂ) : mellinDis (fun _ => 0) N = 0 := by
   simp [mellinDis]
 
+/-- The Mellin transform on the unit interval depends only on the almost-everywhere class
+of the density, at every index. -/
+theorem mellinDis_congr_ae {f g : ℝ → ℝ}
+    (h : f =ᵐ[MeasureTheory.volume.restrict (Set.Ioc 0 1)] g) (N : ℂ) :
+    mellinDis f N = mellinDis g N := by
+  rw [mellinDis_def, mellinDis_def]
+  apply MeasureTheory.integral_congr_ae
+  filter_upwards [h] with x hx using by rw [hx]
+
 /-!
 
 ## B. Linearity
