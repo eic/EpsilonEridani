@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.CrossSection
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Contraction
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Decomposition
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 
 /-!
 # Inclusive cross section from the tensor contraction
@@ -84,12 +83,7 @@ theorem yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBrack
     rw [minkowskiContract_lMuNuOdd_aOfAlt, hkq, hk'q, hs.eq K.k K.p, hs.eq K.kPrime K.p,
       hpk', hkk']
     ring
-  rw [fromF1F2F3_def, flip_add_smul_of_isSymm_of_isAlt
-    (fromF1F2_isSymm η K isSymm_toBilinForm_minkowskiProduct F1 _)
-    (isAlt_aOfAlt minkowskiVolumeForm K),
-    sub_eq_add_neg (fromF1F2 η K F1 (F2 / η K.p K.q))
-      ((F3 / (2 * η K.p K.q)) • aOfAlt minkowskiVolumeForm K),
-    ← neg_smul (F3 / (2 * η K.p K.q)) (aOfAlt minkowskiVolumeForm K),
+  rw [fromF1F2F3_flip hs (isAlt_aOfAlt minkowskiVolumeForm K), fromF1F2F3_def,
     minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
       (isAlt_aOfAlt minkowskiVolumeForm K), hEven, hOdd]
   -- Express the result in Bjorken variables and cancel the kinematic denominators.

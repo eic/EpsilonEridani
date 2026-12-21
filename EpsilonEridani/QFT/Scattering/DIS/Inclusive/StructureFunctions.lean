@@ -107,14 +107,9 @@ example :
   have hTT : gFour (pTransverse gFour kFour) (pTransverse gFour kFour) ≠ 0 := by simp
   have hA := parityOddAssumptions_aFour
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [fromF1F2F3_def]
-    exact fromF1F2_add_smul_isProperLorentzCovariant hA.proper_covariant _ _ _
-  · intro v
-    rw [fromF1F2F3_def]
-    exact fromF1F2_add_smul_conserved_left hQ2 hA.conserved_left _ _ _ v
-  · intro v
-    rw [fromF1F2F3_def]
-    exact fromF1F2_add_smul_conserved_right gFour_isSymm hQ2 hA.conserved_right _ _ _ v
+  · exact fromF1F2F3_isProperLorentzCovariant hA.proper_covariant _ _ _
+  · exact fromF1F2F3_conserved_left hQ2 hA.conserved_left _ _ _
+  · exact fromF1F2F3_conserved_right gFour_isSymm hQ2 hA.conserved_right _ _ _
   · exact projectedF1_fromF1F2F3 hA.isAlt spectatorPlaneFour.q_orthogonal_e₁
       spectatorPlaneFour.pT_orthogonal_e₁ spectatorPlaneFour.e₁_self_ne_zero
   · exact projectedF2_fromF1F2F3 gFour_isSymm hQ2 hpq hTT hA.isAlt

@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.NeutralCurrent
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.LeptonicTrace
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.Contraction
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 
 /-!
 # Electroweak cross sections from the leptonic trace
@@ -82,12 +81,8 @@ theorem helicityLeptonicContraction_eq (h : Bool) (c d : FermionNeutralCurrentCo
       2 * c.helicityCoupling h * d.helicityCoupling h *
         minkowskiContract (lMuNu g K + (-helicitySign h) • lMuNuOdd minkowskiVolumeForm K)
           (fromF1F2F3 g K (aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip := by
-  rw [fromF1F2F3_def, flip_add_smul_of_isSymm_of_isAlt
-      (fromF1F2_isSymm g K isSymm_toBilinForm_minkowskiProduct F1 _)
-      (isAlt_aOfAlt minkowskiVolumeForm K),
-    sub_eq_add_neg (fromF1F2 g K F1 (F2 / g K.p K.q))
-      ((F3 / (2 * g K.p K.q)) • aOfAlt minkowskiVolumeForm K),
-    ← neg_smul (F3 / (2 * g K.p K.q)) (aOfAlt minkowskiVolumeForm K),
+  rw [fromF1F2F3_flip isSymm_toBilinForm_minkowskiProduct (isAlt_aOfAlt minkowskiVolumeForm K),
+    fromF1F2F3_def,
     minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
       (isAlt_aOfAlt minkowskiVolumeForm K)]
   simp only [helicityLeptonicContraction_def, minkowskiContract_apply, mul_add, Finset.mul_sum,
