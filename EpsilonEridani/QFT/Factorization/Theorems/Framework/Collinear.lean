@@ -14,8 +14,9 @@ public import EpsilonEridani.QFT.Factorization.Theorems.Framework.PowerSuppresse
 
 At each order in the renormalised coupling, the collinear formula involves the finite Cauchy
 sum of coefficient functionals convolved with parton densities, summed over flavours.
-`orderConvolution` gives this sum and `FactorizesToAllOrders` compares it with an independently
-given observable at fixed momentum fraction `0 < x < 1`. The remainder is suppressed by a
+`orderConvolution` gives this sum and `FactorizesToAllOrders` compares it with the corresponding
+coefficient of an independently given perturbative observable at fixed momentum fraction
+`0 < x < 1`. The remainder is suppressed by a
 power of the hard scale, with a logarithmic exponent allowed to vary with the perturbative
 order and momentum fraction. No sum over all perturbative orders is needed.
 
@@ -66,24 +67,55 @@ theorem orderConvolution_def (C : ℕ → Flavor → ℝ → CoefficientFunction
       ∑ kl ∈ antidiagonal n, ∑ i, convolve (C kl.1 i Q) (fun z => f kl.2 i z Q) x :=
   (rfl)
 
-/-- At order zero the Cauchy sum has just the Born-order pair of terms. -/
+/-- At order zero the Cauchy sum reduces to the flavour sum of the order-zero coefficient
+convolved with the order-zero density. -/
 @[simp]
-theorem orderConvolution_zero (C : ℕ → Flavor → ℝ → CoefficientFunctional)
+theorem orderConvolution_zero_order (C : ℕ → Flavor → ℝ → CoefficientFunctional)
     (f : ℕ → Flavor → ℝ → ℝ → ℝ) (x Q : ℝ) :
     orderConvolution C f 0 x Q = ∑ i, convolve (C 0 i Q) (fun z => f 0 i z Q) x := by
   simp [orderConvolution_def]
 
 /-- A vanishing coefficient series has vanishing convolutions at every order. -/
 @[simp]
-theorem orderConvolution_zero_left (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
+theorem orderConvolution_zero (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
     orderConvolution 0 f n x Q = 0 := by
   simp [orderConvolution_def]
 
-/-- If only the Born coefficient functionals `w i δ(1 - z)` are present, the order-`n`
-convolution is the weighted sum of the order-`n` densities. In DIS the weights are squared
-partonic charges. -/
+/-- The order convolution is additive in the coefficient series. -/
 @[simp]
-theorem orderConvolution_of_born (w : Flavor → ℝ)
+theorem orderConvolution_add_left (C D : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
+    orderConvolution (C + D) f n x Q =
+      orderConvolution C f n x Q + orderConvolution D f n x Q := by
+  simp [orderConvolution_def, Finset.sum_add_distrib]
+
+/-- Scaling the coefficient series scales the convolution at every order. -/
+@[simp]
+theorem orderConvolution_smul_left (a : ℝ) (C : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
+    orderConvolution (a • C) f n x Q = a * orderConvolution C f n x Q := by
+  simp [orderConvolution_def, Finset.mul_sum]
+
+/-- Negating the coefficient series negates the convolution at every order. -/
+@[simp]
+theorem orderConvolution_neg_left (C : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
+    orderConvolution (-C) f n x Q = -orderConvolution C f n x Q := by
+  simp [orderConvolution_def]
+
+/-- The order convolution is subtractive in the coefficient series. -/
+@[simp]
+theorem orderConvolution_sub_left (C D : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
+    orderConvolution (C - D) f n x Q =
+      orderConvolution C f n x Q - orderConvolution D f n x Q := by
+  simp [orderConvolution_def, Finset.sum_sub_distrib]
+
+/-- If only the Born coefficient functionals `w i δ(1 - z)` are present, the order-`n`
+convolution is the weighted sum of the order-`n` densities for `x ≤ 1`. In DIS the weights
+are squared partonic charges. -/
+@[simp]
+theorem orderConvolution_deltaAtOne (w : Flavor → ℝ)
     (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) (hx : x ≤ 1) :
     orderConvolution (fun k i _ => if k = 0 then deltaAtOne (w i) else 0) f n x Q =
       ∑ i, w i * f n i x Q := by
@@ -98,40 +130,42 @@ theorem orderConvolution_of_born (w : Flavor → ℝ)
 
 /-- For regular coefficient functionals coming from collinear hard kernels, the order-`n`
 formula is the Cauchy sum of the existing LO convolution operator applied to each order pair.
-Here the density and coefficient families are both evaluated on the single-scale diagonal
-`Q²`. -/
+Here the density and coefficient families are both evaluated at the scale `s Q`, where
+`s` is an arbitrary scale map. The identity holds for `0 < x`. -/
 theorem orderConvolution_ofRegular_eq_sum_loStructureFunction {Flavor : Type} [Fintype Flavor]
     (K : ℕ → Flavor → ℝ → ℝ → ℝ)
-    (f : ℕ → EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (n : ℕ)
+    (f : ℕ → EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (s : ℝ → ℝ) (n : ℕ)
     {x : ℝ} (hx : 0 < x) (Q : ℝ) :
-    orderConvolution (fun k i q => ofRegular (fun z => K k i z (q ^ 2)))
-      (fun l i z q => f l i z (q ^ 2)) n x Q =
+    orderConvolution (fun k i q => ofRegular (fun z => K k i z (s q)))
+      (fun l i z q => f l i z (s q)) n x Q =
       ∑ kl ∈ antidiagonal n,
         DIS.loStructureFunction (fun i y z q2 => collinearKernel (fun t => K kl.1 i t q2) y z)
-          (f kl.2) x (Q ^ 2) := by
+          (f kl.2) x (s Q) := by
   rw [orderConvolution_def]
   refine Finset.sum_congr rfl fun kl _ => ?_
   rw [DIS.loStructureFunction]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [DIS.loChannel]
   exact (IsCollinearKernel.convolveAt_eq_convolve_ofRegular
-    (isCollinearKernel_collinearKernel (fun t => K kl.1 i t (Q ^ 2))) _ hx).symm
+    (isCollinearKernel_collinearKernel (fun t => K kl.1 i t (s Q))) _ hx).symm
 
 /-- An exact LO factorisation on regular collinear kernels has zero remainder at order zero
-of the perturbative convolution, on the single-scale diagonal. -/
-theorem DIS.IsLOFactorized.eq_orderConvolution_zero {Flavor : Type} [Fintype Flavor]
+of the perturbative convolution at scale `s Q`, for `0 < x`. -/
+theorem DIS.IsLOFactorized.eq_orderConvolution_zero_order {Flavor : Type} [Fintype Flavor]
     {F : ℝ → ℝ → ℝ} {K : ℕ → Flavor → ℝ → ℝ → ℝ}
     {f : ℕ → EpsilonEridani.Particles.Parton.PDF.Pdf Flavor}
     (h : DIS.IsLOFactorized F (fun i y z q2 => collinearKernel (fun t => K 0 i t q2) y z)
-      (f 0)) {x : ℝ} (hx : 0 < x) (Q : ℝ) :
-    F x (Q ^ 2) = orderConvolution (fun k i q => ofRegular (fun z => K k i z (q ^ 2)))
-      (fun l i z q => f l i z (q ^ 2)) 0 x Q := by
-  rw [orderConvolution_ofRegular_eq_sum_loStructureFunction K f 0 hx Q]
-  simpa using h x (Q ^ 2)
+      (f 0)) (s : ℝ → ℝ) {x : ℝ} (hx : 0 < x) (Q : ℝ) :
+    F x (s Q) = orderConvolution (fun k i q => ofRegular (fun z => K k i z (s q)))
+      (fun l i z q => f l i z (s q)) 0 x Q := by
+  rw [orderConvolution_ofRegular_eq_sum_loStructureFunction K f s 0 hx Q]
+  simpa using h x (s Q)
 
-/-- Collinear factorisation with remainder power `p`, for every perturbative order and every
-fixed physical momentum fraction in `(0,1)`. The density and coefficient families are
-specified inputs. The bound is pointwise in the momentum fraction and order. -/
+/-- Collinear factorisation for every perturbative order and every fixed physical momentum
+fraction in `(0,1)`. Here `F n x Q` is the order-`n` coefficient in the renormalised coupling
+of the perturbative observable at fraction `x` and hard scale `Q`. The remainder is suppressed
+at hadronic scale `Λ` with power `p`. The density and coefficient families are specified inputs.
+The bound is pointwise in the momentum fraction and order. -/
 def FactorizesToAllOrders (F : ℕ → ℝ → ℝ → ℝ)
     (C : ℕ → Flavor → ℝ → CoefficientFunctional) (f : ℕ → Flavor → ℝ → ℝ → ℝ)
     (Λ p : ℝ) : Prop :=
@@ -169,6 +203,15 @@ theorem factorizesToAllOrders_scale_iff (hΛ : 0 < Λ) (hΛ' : 0 < Λ') :
     FactorizesToAllOrders F C f Λ p ↔ FactorizesToAllOrders F C f Λ' p := by
   simp only [factorizesToAllOrders_iff, powerSuppressed_scale_iff hΛ hΛ']
 
+/-- Adding two factorised observables with the same densities, hadronic scale and remainder
+power gives a factorised observable with the sum of their coefficient series. -/
+theorem FactorizesToAllOrders.add {C' : ℕ → Flavor → ℝ → CoefficientFunctional}
+    (hF : FactorizesToAllOrders F C f Λ p) (hG : FactorizesToAllOrders G C' f Λ p) :
+    FactorizesToAllOrders (F + G) (C + C') f Λ p := by
+  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
+  simpa only [Pi.add_apply, orderConvolution_add_left, add_sub_add_comm] using
+    (factorizesToAllOrders_iff.mp hF n x hx).fun_add (factorizesToAllOrders_iff.mp hG n x hx)
+
 /-- Adding a correction suppressed by the same power preserves the factorisation statement.
 This allows successive remainder estimates to be combined while keeping the coefficient and
 density families fixed. -/
@@ -194,7 +237,7 @@ theorem not_factorizesToAllOrders_const_zero (a : ℝ) (ha : a ≠ 0) (hΛ : 0 <
     ¬ FactorizesToAllOrders (fun _ _ _ => a) 0 f Λ p := by
   intro h
   have ht := h.tendsto_sub_zero hΛ hp 0 (x := 1 / 2) (by norm_num)
-  simp only [orderConvolution_zero_left, sub_zero] at ht
+  simp only [orderConvolution_zero, sub_zero] at ht
   exact ha (tendsto_nhds_unique tendsto_const_nhds ht)
 
 /-- The purely existential density version of factorisation is satisfied by every observable
@@ -205,7 +248,7 @@ theorem exists_density_factorizesToAllOrders (F : ℕ → ℝ → ℝ → ℝ) (
     ∃ f : ℕ → Unit → ℝ → ℝ → ℝ,
       FactorizesToAllOrders F (fun k _ _ => if k = 0 then deltaAtOne 1 else 0) f Λ p := by
   refine ⟨fun n _ x Q => F n x Q, FactorizesToAllOrders.of_eq fun n x hx Q => ?_⟩
-  rw [orderConvolution_of_born (fun _ => 1) _ _ _ _ hx.2.le]
+  rw [orderConvolution_deltaAtOne (fun _ => 1) _ _ _ _ hx.2.le]
   simp
 
 end EpsilonEridani.QFT.Factorization
