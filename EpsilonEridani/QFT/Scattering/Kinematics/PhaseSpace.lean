@@ -402,8 +402,14 @@ theorem map_spatialPart_massShellMeasure (m : ℝ) :
   have hsp : Measurable (Lorentz.Vector.spatialPart : Lorentz.Vector d → _) := by
     rw [← funext (@Lorentz.Vector.spatialCLM_apply d)]
     exact (Lorentz.Vector.spatialCLM d).continuous.measurable
-  rw [massShellMeasure_def, Measure.map_map hsp (continuous_onShellMomentum m).measurable]
-  simp [Function.comp_def]
+  have hcomp : Lorentz.Vector.spatialPart ∘ onShellMomentum (d := d) m = id :=
+    funext (spatialPart_onShellMomentum m)
+  have hpres : MeasurePreserving (Lorentz.Vector.spatialPart ∘ onShellMomentum m)
+      (oneBodyMeasure (d := d) m) (oneBodyMeasure m) := by
+    rw [hcomp]
+    exact MeasurePreserving.id _
+  rw [massShellMeasure_def]
+  exact (hpres.map_of_comp hsp (continuous_onShellMomentum m).measurable).map_eq
 
 /-- The mass-shell measure on four-momenta is invariant under every orthochronous Lorentz
 transformation, in particular every member of the restricted Lorentz group. -/
@@ -414,14 +420,9 @@ theorem measurePreserving_smul_massShellMeasure {Λ : LorentzGroup d} (hΛ : IsO
   have hmeas : Measurable (fun v : Lorentz.Vector d => Λ • v) := by
     rw [← funext (Lorentz.Vector.actionCLM_apply Λ)]
     exact (Lorentz.Vector.actionCLM Λ).continuous.measurable
-  have hcomp : (fun v : Lorentz.Vector d => Λ • v) ∘ onShellMomentum m =
-      onShellMomentum m ∘ massShellMap Λ m :=
-    funext fun p => (onShellMomentum_massShellMap_of_isOrthochronous hΛ m p).symm
-  refine ⟨hmeas, ?_⟩
-  rw [massShellMeasure_def, Measure.map_map hmeas (continuous_onShellMomentum m).measurable,
-    hcomp, ← Measure.map_map (continuous_onShellMomentum m).measurable
-      (continuous_massShellMap Λ m).measurable,
-    (measurePreserving_massShellMap_of_isOrthochronous hΛ m).map_eq]
+  exact (measurePreserving_onShellMomentum m).of_semiconj
+    (measurePreserving_massShellMap_of_isOrthochronous hΛ m)
+    (onShellMomentum_massShellMap_of_isOrthochronous hΛ m) hmeas
 
 end PhaseSpace
 end Kinematics
