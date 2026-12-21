@@ -15,8 +15,18 @@ Light-front parity is reflection in a line of the transverse plane. For a unit n
 `n` to that line, the lifted spacelike vector `t = (0, 0, n)` has Minkowski square `-1`.
 The spin action `/t γ⁵` is a self-adjoint involution (up to an irrelevant common phase),
 implementing reflection of Clifford multiplication and changing the sign of chirality.
-In particular it acts by congruence on the vector and axial insertions `γ⁰ Γ` of the
-quark correlator.
+In particular it acts by congruence on the vector, axial and transversity insertions `γ⁰ Γ`
+of the quark correlator.
+
+## References
+
+* C. Lorcé and B. Pasquini, *Structure analysis of the generalized correlator of quark and gluon
+  for a spin-1/2 target*, JHEP 09 (2013) 138, [arXiv:1307.4497](https://arxiv.org/abs/1307.4497),
+  §3.2, Eq. (3.25). For the first transverse coordinate normal, the spin representative is
+  `γ¹ γ⁵` up to sign. Here the construction allows an arbitrary unit transverse normal.
+* S. Meissner, A. Metz and M. Schlegel, *Generalized parton correlation functions for a spin-1/2
+  hadron*, JHEP 08 (2009) 056, [arXiv:0906.5323](https://arxiv.org/abs/0906.5323), Eq. (2.5),
+  uses ordinary spatial parity, with projection action `γ⁰ Γ γ⁰`.
 -/
 
 public section
@@ -140,5 +150,26 @@ theorem transverseReflectionSpin_congr_axialSpinInsertion {n : EuclideanSpace �
       have hv := transverseReflectionSpin_congr_vectorSpinInsertion hn p
       rw [chiralAdjoint_transverseReflectionSpin] at hv
       rw [hv, transverseReflectionSpin_mul_gamma5_mul hn, mul_neg]
+
+/-- The transversity insertion `γ⁰ (c σ^{vw} γ⁵)` acquires a minus sign under reflection of
+both vector arguments. The scalar `c` includes the usual leading-twist factor `i`. -/
+theorem transverseReflectionSpin_congr_transversitySpinInsertion {n : EuclideanSpace ℝ (Fin 2)}
+    (hn : ‖n‖ = 1) (c : ℂ) (v w : Lorentz.Vector) :
+    chiralAdjoint (transverseReflectionSpin n) *
+        ((gamma (Sum.inl 0) * (c • sigmaMatrix v w * gamma5)) * transverseReflectionSpin n) =
+      -(gamma (Sum.inl 0) * (c • sigmaMatrix
+        (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) v)
+        (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) w) * gamma5)) := by
+  let S := transverseReflectionSpin n
+  have hMul (B C : Module.End ℂ Dirac) : S * (B * C) * S = (S * B * S) * (S * C * S) := by
+    simp only [mul_assoc]
+    rw [← mul_assoc S S, transverseReflectionSpin_mul_self hn, one_mul]
+  have hσ : S * (c • sigmaMatrix v w) * S = c • sigmaMatrix
+      (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) v)
+      (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) w) := by
+    simp only [sigmaMatrix_def, mul_smul_comm, smul_mul_assoc, mul_sub, sub_mul, hMul]
+    simp only [S, transverseReflectionSpin_mul_gammaMatrix_mul hn]
+  rw [transverseReflectionSpin_congr_gamma_inl_zero_mul hn, hMul, hσ,
+    transverseReflectionSpin_mul_gamma5_mul hn, mul_neg, mul_neg]
 
 end EpsilonEridani.LightFront
