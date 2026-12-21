@@ -272,30 +272,34 @@ noncomputable def connectedComponentEquivUnionOfInterVertexSetEqSingleton
       h.union.ConnectedComponent :=
     Sum.elim (ConnectedComponent.mapOfLE h.left_le_union)
       (fun C => C.val.mapOfLE h.right_le_union)
+  -- Components avoiding the shared vertex stay unchanged in the union.
   have hl (C : G.ConnectedComponent) (hC : x ∉ V(C.val)) : (f (.inl C)).val = C.val :=
     mapOfLE_union_left_val_of_disjoint h C (Set.disjoint_left.mpr fun y hy hyH =>
       hC (hxy (C.property.le.vertexSet_mono hy) hyH ▸ hy))
   have hr (C : {C : H.ConnectedComponent // x ∉ V(C.val)}) : (f (.inr C)).val = C.val.val :=
     mapOfLE_union_right_val_of_disjoint h C.val (Set.disjoint_left.mpr fun y hy hyG =>
       C.property (hxy hyG (C.val.property.le.vertexSet_mono hy) ▸ hy))
+  -- On the left summand, `f` is exactly the component inclusion map.
+  have hmemL (C : G.ConnectedComponent) {y : α} (hy : y ∈ V(C.val)) :
+      y ∈ V((f (.inl C)).val) := C.mem_vertexSet_mapOfLE h.left_le_union hy
+  -- A component avoiding x cannot merge with another left component or a right component.
   have hinjL (A B : G.ConnectedComponent) (heq : f (.inl A) = f (.inl B))
       (hA : x ∉ V(A.val)) : A = B := by
     obtain ⟨y, hy⟩ := B.property.nonempty
-    have hyU := B.mem_vertexSet_mapOfLE h.left_le_union hy
-    change y ∈ V((f (.inl B)).val) at hyU
+    have hyU := hmemL B hy
     rw [← heq, hl A hA] at hyU
     exact ConnectedComponent.eq_of_mem_of_mem hyU hy
   have hcross (A : G.ConnectedComponent) (B : {C : H.ConnectedComponent // x ∉ V(C.val)}) :
       f (.inl A) ≠ f (.inr B) := by
     intro heq
     obtain ⟨y, hy⟩ := A.property.nonempty
-    have hyU := A.mem_vertexSet_mapOfLE h.left_le_union hy
-    change y ∈ V((f (.inl A)).val) at hyU
+    have hyU := hmemL A hy
     rw [heq, hr B] at hyU
     exact B.property (hxy (A.property.le.vertexSet_mono hy)
       (B.val.property.le.vertexSet_mono hyU) ▸ hyU)
   refine Equiv.ofBijective f ⟨?_, ?_⟩
-  · intro A B heq
+  · -- The only left component that can grow contains x and is unique.
+    intro A B heq
     rcases A with A | A <;> rcases B with B | B
     · apply congrArg Sum.inl
       by_cases hA : x ∈ V(A.val)
@@ -308,7 +312,9 @@ noncomputable def connectedComponentEquivUnionOfInterVertexSetEqSingleton
     · have hv := congrArg Subtype.val heq
       rw [hr, hr] at hv
       exact congrArg Sum.inr (Subtype.ext (Subtype.ext hv))
-  · intro C
+  · -- Every union component meets a piece. The right component containing x is represented
+    -- instead by the left component containing x.
+    intro C
     obtain ⟨y, hy⟩ := C.property.nonempty
     have hyU := C.property.le.vertexSet_mono hy
     rw [h.vertexSet_union] at hyU
@@ -344,16 +350,17 @@ theorem componentCount_union_of_inter_vertexSet_eq_singleton
     [Finite G.ConnectedComponent] [Finite H.ConnectedComponent]
     (h : G.Compatible H) {x : α} (hV : V(G) ∩ V(H) = {x}) :
     h.union.componentCount = G.componentCount + H.componentCount - 1 := by
-  have hx : x ∈ V(H) := (show x ∈ V(G) ∩ V(H) by rw [hV]; exact mem_singleton x).2
-  have hset : {C : H.ConnectedComponent | x ∈ V(C.val)} = {H.connectedComponentOf x hx} := by
+  have hx : x ∈ V(G) ∩ V(H) := by rw [hV]; exact mem_singleton x
+  have hset : {C : H.ConnectedComponent | x ∈ V(C.val)} = {H.connectedComponentOf x hx.2} := by
     ext C
     exact ⟨fun hC => C.eq_connectedComponentOf hC,
       fun hC => by
         rw [Set.mem_singleton_iff.mp hC]
-        exact mem_vertexSet_connectedComponentOf_self hx⟩
+        exact mem_vertexSet_connectedComponentOf_self hx.2⟩
   have hc := Set.ncard_add_ncard_compl {C : H.ConnectedComponent | x ∈ V(C.val)}
   rw [hset, Set.ncard_singleton] at hc
   rw [← hset, ← Nat.card_coe_set_eq] at hc
+  -- The carrier of the set complement is definitionally the subtype avoiding x.
   change 1 + Nat.card {C : H.ConnectedComponent // x ∉ V(C.val)} =
     Nat.card H.ConnectedComponent at hc
   rw [componentCount_def,

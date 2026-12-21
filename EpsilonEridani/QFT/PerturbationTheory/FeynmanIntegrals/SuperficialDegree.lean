@@ -119,13 +119,13 @@ theorem superficialDegree_add_contract [Finite V(G)] [Finite E(G)] (hle : H ≤ 
 
 /-- Relabelling the graph preserves the superficial degree when propagator powers are
 transported along the edge equivalence. -/
-theorem superficialDegree_eq_of_iso {α' β' : Type*} {K : Graph α' β'} {ν' : β' → ℝ}
+theorem _root_.Graph.Iso.superficialDegree_eq {α' β' : Type*} {K : Graph α' β'} {ν' : β' → ℝ}
     (f : Graph.Iso G K) (hν : ∀ e : E(G), ν e = ν' (f.edgeEquiv e)) :
     superficialDegree d G ν n = superficialDegree d K ν' n := by
   have hs : (∑ᶠ e ∈ E(G), ν e) = ∑ᶠ e ∈ E(K), ν' e := by
     rw [← finsum_set_coe_eq_finsum_mem, ← finsum_set_coe_eq_finsum_mem]
     exact finsum_eq_of_bijective f.edgeEquiv f.edgeEquiv.bijective hν
-  rw [superficialDegree_def, superficialDegree_def, loopNumber_eq_of_iso f, hs]
+  rw [superficialDegree_def, superficialDegree_def, f.loopNumber_eq, hs]
 
 /-- The degree of the disjoint union of two finite graphs is the sum of their degrees,
 with additive numerator degrees. -/

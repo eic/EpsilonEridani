@@ -206,7 +206,7 @@ theorem loopNumber_banana {u v : α} (huv : u ≠ v) {F : Set β} :
   simp
 
 /-- Relabelling the vertices and edges of a multigraph preserves its cycle rank. -/
-theorem loopNumber_eq_of_iso {α' β' : Type*} {K : Graph α' β'} (f : Graph.Iso G K) :
+theorem Iso.loopNumber_eq {α' β' : Type*} {K : Graph α' β'} (f : Graph.Iso G K) :
     G.loopNumber = K.loopNumber := by
   have hV := Nat.card_congr f.vertexEquiv
   have hE := Nat.card_congr f.edgeEquiv
