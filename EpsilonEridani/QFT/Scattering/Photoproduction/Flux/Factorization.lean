@@ -5,6 +5,7 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Basic
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.Measure
 
@@ -73,8 +74,7 @@ theorem virtualPhotonCrossSectionDensity_sub_eq (nT nL : FiniteMeasure ℝ)
       (∫ q, (σT ⟨k, q⟩ - σT ⟨k, 0⟩) ∂(nT : Measure ℝ)) +
         (∫ q, σL ⟨k, q⟩ ∂(nL : Measure ℝ)) +
         ((nT : Measure ℝ).real univ - n) * σT ⟨k, 0⟩ := by
-  rw [virtualPhotonCrossSectionDensity_def, integral_sub hT (integrable_const _),
-    integral_const, smul_eq_mul]
+  rw [virtualPhotonCrossSectionDensity_def, integral_sub_const _ hT, smul_eq_mul]
   ring
 
 /-- If the transverse response varies by at most `δ` and the longitudinal response is
@@ -92,7 +92,7 @@ theorem abs_virtualPhotonCrossSectionDensity_sub_le (nT nL : FiniteMeasure ℝ)
       (nT : Measure ℝ).real univ * δ + C * (∫ q, q ∂(nL : Measure ℝ)) +
         |(nT : Measure ℝ).real univ - n| * |σT ⟨k, 0⟩| := by
   have hdiff : Integrable (fun q ↦ σT ⟨k, q⟩ - σT ⟨k, 0⟩) (nT : Measure ℝ) :=
-    (integrable_const δ).mono' (hT.sub aestronglyMeasurable_const)
+    Integrable.of_bound (hT.sub aestronglyMeasurable_const) δ
       (by simpa only [Real.norm_eq_abs] using hvariation)
   have ht : Integrable (fun q ↦ σT ⟨k, q⟩) (nT : Measure ℝ) :=
     integrable_add_const_iff.1 (by simpa only [sub_eq_add_neg] using hdiff :
@@ -103,8 +103,8 @@ theorem abs_virtualPhotonCrossSectionDensity_sub_le (nT nL : FiniteMeasure ℝ)
   have htrans :
       |∫ q, (σT ⟨k, q⟩ - σT ⟨k, 0⟩) ∂(nT : Measure ℝ)| ≤
         (nT : Measure ℝ).real univ * δ := by
-    rw [← Real.norm_eq_abs, ← smul_eq_mul, ← integral_const]
-    exact norm_integral_le_of_norm_le (integrable_const δ)
+    rw [← Real.norm_eq_abs, mul_comm]
+    exact norm_integral_le_of_norm_le_const
       (by simpa only [Real.norm_eq_abs] using hvariation)
   have hlong :
       |∫ q, σL ⟨k, q⟩ ∂(nL : Measure ℝ)| ≤ C * (∫ q, q ∂(nL : Measure ℝ)) := by
