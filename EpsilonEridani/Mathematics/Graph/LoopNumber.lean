@@ -18,7 +18,9 @@ import TauCeti.Combinatorics.Graph.Serre.OfGraph.ToGraph
 The number of independent loops is the cycle rank `|E| + c - |V|`, where `c` counts
 connected components, including isolated vertices. We prove Euler's identity in a form
 that avoids truncated natural-number subtraction, characterize zero loop number by
-acyclicity, and prove additivity under contraction of an arbitrary subgraph.
+acyclicity, and prove additivity under contraction of an arbitrary subgraph. The cycle rank
+is invariant under graph isomorphisms and additive under disjoint unions and one-vertex
+gluings of connected graphs.
 
 For finite graphs, deleting a bridge preserves the loop number, whereas deleting any
 other edge decreases it by one. The underlying theory of connected components and bridges
@@ -204,3 +206,56 @@ theorem loopNumber_banana {u v : α} (huv : u ≠ v) {F : Set β} :
   simp
 
 end Graph
+
+namespace EpsilonEridani
+
+open Graph Set
+
+variable {α β : Type*} {G H : Graph α β}
+
+/-- Relabelling the vertices and edges of a multigraph preserves its cycle rank. -/
+theorem loopNumber_eq_of_iso {α' β' : Type*} {K : Graph α' β'} (f : Graph.Iso G K) :
+    G.loopNumber = K.loopNumber := by
+  have hV := Nat.card_congr f.vertexEquiv
+  have hE := Nat.card_congr f.edgeEquiv
+  rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq] at hV hE
+  rw [Graph.loopNumber_def, Graph.loopNumber_def, hV, hE, f.componentCount_eq]
+
+/-- Cycle rank is additive over a union of multigraphs with disjoint vertex and edge sets. -/
+theorem loopNumber_union_of_disjoint [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]
+    (hE : Disjoint E(G) E(H)) (hV : Disjoint V(G) V(H)) :
+    (Compatible.of_disjoint_edgeSet hE).union.loopNumber = G.loopNumber + H.loopNumber := by
+  let h := Compatible.of_disjoint_edgeSet hE
+  have : Finite E(h.union) := by
+    rw [h.edgeSet_union]
+    exact ((Set.toFinite E(G)).union (Set.toFinite E(H))).to_subtype
+  have hU := loopNumber_add_ncard_vertexSet h.union
+  rw [h.vertexSet_union, h.edgeSet_union, Set.ncard_union_eq hV (Set.toFinite _) (Set.toFinite _),
+    Set.ncard_union_eq hE (Set.toFinite _) (Set.toFinite _),
+    componentCount_union_of_disjoint h hV] at hU
+  have hG := loopNumber_add_ncard_vertexSet G
+  have hH := loopNumber_add_ncard_vertexSet H
+  omega
+
+/-- Gluing two connected multigraphs at exactly one vertex, keeping the edge sets disjoint,
+adds their cycle ranks. -/
+theorem loopNumber_union_of_inter_vertexSet_eq_singleton
+    [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]
+    (hE : Disjoint E(G) E(H)) (hG : G.Connected) (hH : H.Connected)
+    {x : α} (hV : V(G) ∩ V(H) = {x}) :
+    (Compatible.of_disjoint_edgeSet hE).union.loopNumber = G.loopNumber + H.loopNumber := by
+  let h := Compatible.of_disjoint_edgeSet hE
+  have : Finite E(h.union) := by
+    rw [h.edgeSet_union]
+    exact ((Set.toFinite E(G)).union (Set.toFinite E(H))).to_subtype
+  have hconn := h.connected_union hG hH (by rw [hV]; exact singleton_nonempty x)
+  have hU := loopNumber_add_ncard_vertexSet_of_connected hconn
+  rw [h.vertexSet_union, h.edgeSet_union,
+    Set.ncard_union_eq hE (Set.toFinite _) (Set.toFinite _)] at hU
+  have hv := Set.ncard_union_add_ncard_inter V(G) V(H) (Set.toFinite _) (Set.toFinite _)
+  rw [hV, Set.ncard_singleton] at hv
+  have hg := loopNumber_add_ncard_vertexSet_of_connected hG
+  have hh := loopNumber_add_ncard_vertexSet_of_connected hH
+  omega
+
+end EpsilonEridani
