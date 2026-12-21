@@ -20,20 +20,25 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.ChargedSource
 
-open MeasureTheory
+open MeasureTheory EpsilonEridani.QFT.Scattering.Kinematics
 
-/-- A finite spectrum supported in the physical photon region of a massive source has a
-finite first moment in virtuality. -/
+/-- A finite spectrum supported in the physical photon region of a source of nonnegative mass
+has a finite first moment in virtuality. -/
 theorem integrable_virtuality_of_mem_photonRegion
-    (s : ChargedSource) (n : FiniteMeasure ℝ) (hm : 0 < s.mass) (k θmax : ℝ)
+    (s : ChargedSource) (n : FiniteMeasure ℝ) (hm : 0 ≤ s.mass) (k θmax : ℝ)
     (hregion : ∀ᵐ q ∂(n : Measure ℝ), (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax) :
     Integrable (fun q : ℝ ↦ q) (n : Measure ℝ) := by
   refine (integrable_const (s.photonVirtuality (k / s.energy) θmax)).mono'
     measurable_id.aestronglyMeasurable ?_
   filter_upwards [hregion] with q hq
-  have hpos := s.virtuality_pos_of_mem_photonRegion hm hq
-  have hmax := (ChargedSource.mem_photonRegion_iff.mp hq).2.2.2
-  rw [Real.norm_eq_abs, abs_of_pos hpos]
+  have hmin : 0 ≤ s.photonVirtualityMin ((⟨k, q⟩ : PhotonKinematics).energyFraction s) := by
+    rw [photonVirtualityMin_def, photonVirtuality_def]
+    apply emissionVirtuality_zero_nonneg <;> rw [abs_of_nonneg hm]
+    · exact (mass_lt_energy_of_mem_photonRegion hq).le
+    · exact (mass_lt_one_sub_energyFraction_mul_energy_of_mem_photonRegion hq).le
+  have hnonneg : 0 ≤ q := hmin.trans (mem_photonRegion_iff.mp hq).2.2.1
+  have hmax := (mem_photonRegion_iff.mp hq).2.2.2
+  rw [Real.norm_eq_abs, abs_of_nonneg hnonneg]
   simpa only [PhotonKinematics.energyFraction_def] using hmax
 
 end EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.ChargedSource

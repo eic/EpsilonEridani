@@ -24,10 +24,10 @@ value at zero virtuality and drops longitudinal absorption.
 The estimates below separate the variation of the transverse response, the longitudinal
 contribution and any discrepancy between the chosen number spectrum
 and the transverse spectral mass. The point-source energy spectrum is the existing
-`ChargedSource.photonFlux`. The time spectrum of the classical field alone does not
-determine a distribution in virtuality. The three-term estimate is a prerequisite
-for the two-term factorization bound, which still requires deriving the supported
-transverse spectrum and identifying its mass with `ChargedSource.photonFlux`.
+`ChargedSource.photonFlux`. The calibration contribution vanishes when the transverse
+spectrum supported in the photon region has mass equal to this energy spectrum.
+Establishing that equality requires a virtuality-resolved source model, since the
+classical time-frequency spectrum specifies only the energy distribution.
 
 Linear suppression of longitudinal absorption in `Q²` bounds its contribution by
 the first virtuality moment of the longitudinal spectrum. There is no optimality claim
@@ -138,7 +138,7 @@ response and linear suppression of longitudinal absorption give two separately i
 error terms. The third term controls the error due to using the classical point-source
 flux in place of the actual transverse spectral mass. -/
 theorem abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
-    (s : ChargedSource) (α bMin θmax : ℝ) (hm : 0 < s.mass)
+    (s : ChargedSource) (α bMin θmax : ℝ) (hm : 0 ≤ s.mass)
     (nT nL : ℝ → FiniteMeasure ℝ) (σT σL : PhotonKinematics → ℝ)
     (dSigma δ C : ℝ → ℝ) {μ : Measure ℝ}
     (hspectator : ∀ᵐ k ∂μ, dSigma k = virtualPhotonCrossSectionDensity (nT k) (nL k) σT σL k)
