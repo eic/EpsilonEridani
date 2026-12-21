@@ -8,6 +8,7 @@ module
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
+public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 
 /-!
@@ -815,6 +816,19 @@ lemma transverseIsometry_symm (R : E² ≃ₗᵢ[ℝ] E²) :
 lemma minkowskiProduct_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (p q : Lorentz.Vector 3) :
     ⟪transverseIsometry R p, transverseIsometry R q⟫ₘ = ⟪p, q⟫ₘ := by
   simp [minkowskiProduct_eq_lightFront]
+
+/-- Reflection in the transverse line normal to a unit vector, expressed in four-vector
+coordinates. -/
+theorem transverseIsometry_reflection {n : EuclideanSpace ℝ (Fin 2)} (hn : ‖n‖ = 1)
+    (p : Lorentz.Vector) :
+    transverseIsometry ((ℝ ∙ n)ᗮ.reflection) p =
+      p + (2 * ⟪ofLightFront 0 0 n, p⟫ₘ) • ofLightFront 0 0 n := by
+  apply ext_lightFront
+  · simp
+  · simp
+  · simp [Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply, hn,
+      minkowskiProduct_ofLightFront_left]
+    module
 
 /-- Conjugating a transverse boost by a transverse isometry `R` maps its parameter by `R`. -/
 lemma transverseBoost_trans_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (v : E²) :
