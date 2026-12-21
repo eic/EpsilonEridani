@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Graph.LoopNumber
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.BigOperators.Finprod
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -62,11 +63,9 @@ theorem superficialDegree_congr (hν : Set.EqOn ν ν' E(G)) :
 
 /-- The degree at unit propagator powers, in any dimension. -/
 @[simp]
-theorem superficialDegree_one [Finite E(G)] :
+theorem superficialDegree_one :
     superficialDegree d G (fun _ => 1) n = d * G.loopNumber - 2 * E(G).ncard + n := by
-  rw [superficialDegree_def, finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite E(G))]
-  rw [Set.ncard_eq_toFinset_card _ (Set.toFinite E(G))]
-  simp
+  rw [superficialDegree_def, Set.finsum_mem_const, nsmul_one]
 
 /-- Without internal lines, only the numerator contributes to the degree. -/
 @[simp]
