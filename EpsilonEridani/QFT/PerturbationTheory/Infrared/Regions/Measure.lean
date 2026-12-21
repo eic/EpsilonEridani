@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Regions.Scaling
 public import EpsilonEridani.Relativity.LightConeBasis
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+import TauCeti.Analysis.Normed.Module.QuadraticMap
 
 /-!
 # Measure scaling of light-cone momentum regions
@@ -44,6 +45,33 @@ def measureExp (s : Scaling) (d : ℝ) : ℝ :=
 
 theorem measureExp_def (s : Scaling) (d : ℝ) :
     s.measureExp d = s.plus + s.minus + (d - 2) * s.transverse := (rfl)
+
+/-- The hard region has measure exponent zero. -/
+@[simp]
+theorem measureExp_hard (d : ℝ) : hard.measureExp d = 0 := by
+  simp [measureExp_def]
+
+/-- The collinear-plus region has measure exponent `d`. -/
+@[simp]
+theorem measureExp_collinearPlus (d : ℝ) : collinearPlus.measureExp d = d := by
+  simp [measureExp_def]
+
+/-- The collinear-minus region has measure exponent `d`. -/
+@[simp]
+theorem measureExp_collinearMinus (d : ℝ) : collinearMinus.measureExp d = d := by
+  simp [measureExp_def]
+
+/-- The soft region has measure exponent `d`. -/
+@[simp]
+theorem measureExp_soft (d : ℝ) : soft.measureExp d = d := by
+  simp [measureExp_def]
+  ring
+
+/-- The ultrasoft region has measure exponent `2 * d`. -/
+@[simp]
+theorem measureExp_ultrasoft (d : ℝ) : ultrasoft.measureExp d = 2 * d := by
+  simp [measureExp_def]
+  ring
 
 end Scaling
 
@@ -135,33 +163,46 @@ theorem hasScalingLE_iff_eventually_mem_scalingRegion {L : LightConeBasis B} {s 
     rw [two_mul s.transverse, Real.rpow_add hlam]
     ring
 
+/-- The light-cone coordinates identify the momentum space with the product of its
+two longitudinal coordinates and the transverse subspace. -/
+private noncomputable def lightConeCoordinates (L : LightConeBasis B) :
+    V ≃ₗ[ℝ] ℝ × ℝ × L.transverse :=
+  { toFun := fun v => (L.plus v, L.minus v,
+      ⟨L.transverseProj v, L.isProj_transverseProj.map_mem v⟩)
+    invFun := fun x => x.1 • L.nPlus + x.2.1 • L.nMinus + x.2.2
+    left_inv := L.plus_smul_add_minus_smul_add_transverseProj_eq
+    right_inv := by
+      intro ⟨x, y, z⟩
+      obtain ⟨hzp, hzm⟩ := L.mem_transverse_iff.mp z.property
+      ext <;> simp [hzp, hzm, L.isProj_transverseProj.map_id _ z.property]
+    map_add' := by intros; ext <;> simp
+    map_smul' := by intros; ext <;> simp }
+
+private theorem lightConeCoordinates_apply (L : LightConeBasis B) (v : V) :
+    lightConeCoordinates L v =
+      (L.plus v, L.minus v, ⟨L.transverseProj v, L.isProj_transverseProj.map_mem v⟩) := rfl
+
+private theorem lightConeCoordinates_symm_apply (L : LightConeBasis B)
+    (x : ℝ × ℝ × L.transverse) :
+    (lightConeCoordinates L).symm x = x.1 • L.nPlus + x.2.1 • L.nMinus + x.2.2 := rfl
+
 /-- Light-cone dilation of the unit momentum box. The linear map acts by independent
 scalar multiplications on the two longitudinal components and on the transverse space. -/
 private theorem exists_linearMap_image_momentumBox (L : LightConeBasis B)
     {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) [FiniteDimensional ℝ V] :
     ∃ f : V →ₗ[ℝ] V, f '' momentumBox L 1 1 1 = momentumBox L a b c ∧
       f.det = a * b * c ^ finrank ℝ L.transverse := by
-  let e : V ≃ₗ[ℝ] ℝ × ℝ × L.transverse :=
-    { toFun := fun v => (L.plus v, L.minus v,
-        ⟨L.transverseProj v, L.isProj_transverseProj.map_mem v⟩)
-      invFun := fun x => x.1 • L.nPlus + x.2.1 • L.nMinus + x.2.2
-      left_inv := L.plus_smul_add_minus_smul_add_transverseProj_eq
-      right_inv := by
-        intro ⟨x, y, z⟩
-        obtain ⟨hzp, hzm⟩ := L.mem_transverse_iff.mp z.property
-        ext <;> simp [hzp, hzm, L.isProj_transverseProj.map_id _ z.property]
-      map_add' := by intros; ext <;> simp
-      map_smul' := by intros; ext <;> simp }
+  let e := lightConeCoordinates L
   let g : (ℝ × ℝ × L.transverse) →ₗ[ℝ] ℝ × ℝ × L.transverse :=
     (a • LinearMap.id).prodMap ((b • LinearMap.id).prodMap (c • LinearMap.id))
+  have hg (x : ℝ × ℝ × L.transverse) : g x = (a * x.1, b * x.2.1, c • x.2.2) := by
+    simp only [g, LinearMap.prodMap_apply, LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul]
   let f := e.symm.conj g
   have hf (v : V) :
       f v = (a * L.plus v) • L.nPlus + (b * L.minus v) • L.nMinus +
         c • L.transverseProj v := by
-    simp only [f, LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, g,
-      LinearMap.prodMap_apply, LinearMap.smul_apply, LinearMap.id_apply, e,
-      LinearEquiv.coe_mk, LinearEquiv.coe_symm_mk', LinearMap.coe_mk, AddHom.coe_mk,
-      Submodule.coe_smul, smul_eq_mul]
+    simp only [f, LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, hg, e,
+      lightConeCoordinates_apply, lightConeCoordinates_symm_apply, Submodule.coe_smul]
   have hp (v : V) : L.plus (f v) = a * L.plus v := by simp [hf]
   have hm (v : V) : L.minus (f v) = b * L.minus v := by simp [hf]
   have ht (v : V) : L.transverseProj (f v) = c • L.transverseProj v := by simp [hf]
@@ -223,61 +264,21 @@ zero transverse vector. This applies in particular to light-cone bases of Minkow
 theorem isCompact_momentumBox_one
     (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
     IsCompact (momentumBox L 1 1 1) := by
-  let f (v : E) := (L.plus v) ^ 2 + (L.minus v) ^ 2 +
-    |B (L.transverseProj v) (L.transverseProj v)|
-  have hp := L.plus.continuous_of_finiteDimensional
-  have hm := L.minus.continuous_of_finiteDimensional
-  have hB := continuous_bilinForm_transverseProj_self L
-  have hf : Continuous f := ((hp.pow 2).add (hm.pow 2)).add hB.abs
-  have hfpos (v : E) (hv : v ≠ 0) : 0 < f v := by
-    by_contra! h
-    have h₁ : L.plus v = 0 := by
-      dsimp [f] at h
-      nlinarith [sq_nonneg (L.minus v), abs_nonneg (B (L.transverseProj v) (L.transverseProj v))]
-    have h₂ : L.minus v = 0 := by
-      dsimp [f] at h
-      nlinarith [sq_nonneg (L.plus v), abs_nonneg (B (L.transverseProj v) (L.transverseProj v))]
-    have h₃ : B (L.transverseProj v) (L.transverseProj v) = 0 := by
-      simpa [f, h₁, h₂] using h
-    apply hv
-    simpa [h₁, h₂, htr _ (L.isProj_transverseProj.map_mem v) h₃] using
-      (L.plus_smul_add_minus_smul_add_transverseProj_eq v).symm
-  have hscale (r : ℝ) (v : E) : f (r • v) = r ^ 2 * f v := by
-    simp only [f, map_smul, LinearMap.smul_apply, smul_eq_mul, abs_mul]
-    rw [← mul_assoc, abs_mul_abs_self]
-    ring
-  -- The quadratic homogeneous function is strictly positive on the compact unit sphere.
-  have hne : L.nPlus ≠ 0 := fun h => by simpa [h] using L.plus_nPlus_eq_one
-  let : Nontrivial E := ⟨⟨L.nPlus, 0, hne⟩⟩
-  obtain ⟨u, hu, hmin⟩ := (isCompact_sphere (0 : E) 1).exists_isMinOn
-    (NormedSpace.sphere_nonempty.mpr zero_le_one) hf.continuousOn
-  have hu0 : u ≠ 0 := by
-    intro he
-    simp [he] at hu
-  have hfu := hfpos u hu0
-  refine (isCompact_closedBall (0 : E) (Real.sqrt (3 / f u))).of_isClosed_subset
-    (isClosed_momentumBox L 1 1 1) ?_
-  intro v hv
-  rw [Metric.mem_closedBall, dist_zero_right]
-  rcases eq_or_ne v 0 with rfl | hv0
-  · simpa only [norm_zero] using Real.sqrt_nonneg (3 / f u)
-  have hnorm := norm_pos_iff.mpr hv0
-  have hw : ‖v‖⁻¹ • v ∈ Metric.sphere (0 : E) 1 := by
-    rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_eq_abs,
-      abs_of_nonneg (inv_nonneg.mpr hnorm.le), inv_mul_cancel₀ hnorm.ne']
-  have hl : f u ≤ f (‖v‖⁻¹ • v) := hmin hw
-  rw [hscale, inv_pow, ← div_eq_inv_mul, le_div_iff₀ (sq_pos_of_pos hnorm)] at hl
-  obtain ⟨hplus, hminus, htrans⟩ := mem_momentumBox.mp hv
-  have hf_le : f v ≤ 3 := by
-    dsimp [f]
-    rw [abs_le] at hplus hminus
-    norm_num at htrans
-    have hp_nonneg : 0 ≤ 1 + L.plus v := by linarith only [hplus.1]
-    have hm_nonneg : 0 ≤ 1 + L.minus v := by linarith only [hminus.1]
-    nlinarith [mul_nonneg (sub_nonneg.mpr hplus.2) hp_nonneg,
-      mul_nonneg (sub_nonneg.mpr hminus.2) hm_nonneg]
-  apply (Real.le_sqrt (norm_nonneg v) (by positivity)).2
-  exact (le_div_iff₀ hfu).2 (by nlinarith [hl.trans hf_le])
+  let q := (B.restrict L.transverse).toQuadraticMap
+  have hq : q.Anisotropic := by
+    intro w hw
+    apply Subtype.ext
+    exact htr w w.property (by simpa [q, LinearMap.BilinMap.toQuadraticMap_apply] using hw)
+  have : IsModuleTopology ℝ L.transverse := isModuleTopologyOfFiniteDimensional
+  have ht := hq.isCompact_setOf_norm_apply_le_of_continuous q.continuous 1
+  let e := (lightConeCoordinates L).toContinuousLinearEquiv
+  have hbox : momentumBox L 1 1 1 =
+      e ⁻¹' (Icc (-1 : ℝ) 1 ×ˢ (Icc (-1 : ℝ) 1 ×ˢ {w | ‖q w‖ ≤ 1})) := by
+    ext v
+    simp [e, lightConeCoordinates_apply, mem_Icc, ← abs_le, q,
+      LinearMap.BilinMap.toQuadraticMap_apply, Real.norm_eq_abs]
+  rw [hbox]
+  exact e.toHomeomorph.isCompact_preimage.mpr (isCompact_Icc.prod (isCompact_Icc.prod ht))
 
 variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [IsAddHaarMeasure μ]
 
@@ -290,6 +291,19 @@ theorem measure_momentumBox {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
   obtain ⟨f, hf, hdet⟩ := exists_linearMap_image_momentumBox L ha hb hc
   rw [← hf, μ.addHaar_image_linearMap, hdet, abs_of_pos (by positivity)]
 
+/-- The product of the scaling cutoffs, counting the transverse dimensions, is the
+power-counting factor given by the measure exponent. -/
+private theorem scaling_cutoff_product (s : Scaling) {n d : ℕ} (hd : n + 2 = d)
+    {Q lam : ℝ} (hlam : 0 < lam) :
+    (Q * lam ^ s.plus) * (Q * lam ^ s.minus) * (Q * lam ^ s.transverse) ^ n =
+      Q ^ d * lam ^ s.measureExp (d : ℝ) := by
+  subst d
+  have hexp : s.measureExp (↑(n + 2) : ℝ) = s.plus + s.minus + s.transverse * n := by
+    simp [Scaling.measureExp_def, mul_comm]
+  rw [hexp, Real.rpow_add hlam, Real.rpow_add hlam, Real.rpow_mul_natCast hlam.le]
+  rw [mul_pow, pow_add]
+  ring
+
 /-- The exact measure scaling of the region in spacetime dimension `finrank ℝ E`
 for positive hard scale and expansion parameter. -/
 theorem measure_scalingRegion (s : Scaling) {Q lam : ℝ} (hQ : 0 < Q) (hlam : 0 < lam) :
@@ -297,13 +311,7 @@ theorem measure_scalingRegion (s : Scaling) {Q lam : ℝ} (hQ : 0 < Q) (hlam : 0
       ENNReal.ofReal (Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ)) *
         μ (momentumBox L 1 1 1) := by
   rw [scalingRegion_def, measure_momentumBox L μ (by positivity) (by positivity) (by positivity)]
-  have hd := L.finrank_transverse_add_two_eq
-  have hdim : (finrank ℝ E : ℝ) - 2 = finrank ℝ L.transverse := by simp [← hd]
-  congr 2
-  rw [Scaling.measureExp_def, hdim, Real.rpow_add hlam, Real.rpow_add hlam,
-    mul_comm (↑(finrank ℝ L.transverse)) s.transverse, Real.rpow_mul hlam.le,
-    Real.rpow_natCast, mul_pow, ← hd, pow_add]
-  ring
+  rw [scaling_cutoff_product s L.finrank_transverse_add_two_eq hlam]
 
 /-- Under definiteness of the transverse square the scaling region has finite volume. -/
 theorem measure_scalingRegion_lt_top (s : Scaling) {Q lam : ℝ}
