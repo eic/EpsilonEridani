@@ -84,7 +84,7 @@ theorem IsOneParticleIrreducible.union (hG : IsOneParticleIrreducible G)
   · exact hH.not_isBridge e (he.anti_of_mem h.right_le_union heH)
 
 /-- Every bridge component is one-particle irreducible. -/
-theorem isOneParticleIrreducible_bridgeComponent (C : G.BridgeComponent) :
+theorem BridgeComponent.isOneParticleIrreducible (C : G.BridgeComponent) :
     IsOneParticleIrreducible C.val :=
   ⟨C.property.connected, C.not_isBridge⟩
 
@@ -116,11 +116,11 @@ theorem maximal_isOneParticleIrreducible_iff_isConnectedComponentOf_deleteEdges_
   · intro h
     obtain ⟨C, hHC, _⟩ := h.prop.2.existsUnique_le_bridgeComponent h.prop.1
     have heq : H = C.val := h.eq_of_le
-      ⟨C.property.le.trans deleteEdges_le, isOneParticleIrreducible_bridgeComponent C⟩ hHC
+      ⟨C.property.le.trans deleteEdges_le, C.isOneParticleIrreducible⟩ hHC
     exact heq ▸ C.property
   · intro h
     let C : G.BridgeComponent := ⟨H, h⟩
-    refine ⟨⟨h.le.trans deleteEdges_le, isOneParticleIrreducible_bridgeComponent C⟩,
+    refine ⟨⟨h.le.trans deleteEdges_le, C.isOneParticleIrreducible⟩,
       fun K hK hHK => ?_⟩
     obtain ⟨D, hKD, _⟩ := hK.2.existsUnique_le_bridgeComponent hK.1
     obtain ⟨x, hx⟩ := h.nonempty
