@@ -27,8 +27,7 @@ Here `relativeTransverse` is the light-front construction from
 at the photon-parton vertex gives the exact relation `P_hT = z_f k_T - K_T` for
 nonzero hadron and fragmenting-parton plus components. This gives
 `k_T - K_T / z_f - P_hT / z_f = 0`, the delta-function argument of the transverse
-convolution in the TMD roadmap §2.2, and fixes the sign of the fragmentation term
-in the relation requested by §0.2.
+convolution.
 
 The invariant measured fraction `z_h = (P · P_h)/(P · q)` is in general different from
 `z_f`. We compute their difference and bound the error in using `z_h` in the transverse
@@ -164,14 +163,14 @@ theorem norm_transversePart_pPrime_sub_eq (K : DisKinematics V) (ki : V)
   rw [heq, norm_smul, Real.norm_eq_abs, abs_sub_comm]
 
 /-- A bound on the difference of the two fractions in a longitudinal target frame.
-The hypothesis `Q2 = Q² ≤ 2 P · q` ensures a hard denominator. For a common
+The hypothesis `Q² ≤ 2 P · q` ensures a hard denominator. For a common
 small momentum scale `t`, both small plus components are at most `C t`, the three minus
 components are at most `C Q` in magnitude, and the light-cone fraction is bounded
 in magnitude by `Z`. The bound is dimensionless and linear in `t/Q`. -/
-theorem abs_hadronEnergyFraction_sub_fragmentationFraction_le (K : DisKinematics V) (ki : V)
+theorem abs_hadronEnergyFraction_sub_fragmentationFraction_le_of_sq_le
+    (K : DisKinematics V) (ki : V)
     (hP : K.p.transversePart = 0) (hk : (ki + K.q).plusComponent ≠ 0)
-    {Q C Z t : ℝ} (hQ : 0 < Q) (ht : 0 ≤ t)
-    (hQ2 : K.Q2 η = Q ^ 2) (hBj : K.Q2 η ≤ 2 * ⟪K.p, K.q⟫ₘ)
+    {Q C Z t : ℝ} (hQ : 0 < Q) (hden : Q ^ 2 ≤ 2 * ⟪K.p, K.q⟫ₘ)
     (hPplus : |K.p.plusComponent| ≤ C * t)
     (hkplus : |ki.plusComponent| ≤ C * t)
     (hPminus : |K.p.minusComponent| ≤ C * Q)
@@ -182,6 +181,7 @@ theorem abs_hadronEnergyFraction_sub_fragmentationFraction_le (K : DisKinematics
       2 * C ^ 2 * (1 + 2 * Z) * (t / Q) := by
   have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hPminus) hQ
   have hZ : 0 ≤ Z := (abs_nonneg _).trans hz
+  have hCt : 0 ≤ C * t := (abs_nonneg _).trans hPplus
   have hpq : 0 < ⟪K.p, K.q⟫ₘ := by nlinarith
   rw [K.hadronEnergyFraction_sub_fragmentationFraction ki hP hpq.ne' hk,
     abs_div, abs_of_pos hpq]
@@ -205,9 +205,26 @@ theorem abs_hadronEnergyFraction_sub_fragmentationFraction_le (K : DisKinematics
     _ ≤ (C ^ 2 * (1 + 2 * Z) * t * Q) / ⟪K.p, K.q⟫ₘ :=
       div_le_div_of_nonneg_right hn hpq.le
     _ ≤ (C ^ 2 * (1 + 2 * Z) * t * Q) / (Q ^ 2 / 2) := by
-      apply div_le_div_of_nonneg_left (by positivity) (by positivity)
+      apply div_le_div_of_nonneg_left ((abs_nonneg _).trans hn) (by positivity)
       linarith
     _ = _ := by field_simp
+
+/-- The fraction-error bound at the DIS hard scale, with `Q² = -q²` and the
+Bjorken bound `Q² ≤ 2 P · q`. -/
+theorem abs_hadronEnergyFraction_sub_fragmentationFraction_le (K : DisKinematics V) (ki : V)
+    (hP : K.p.transversePart = 0) (hk : (ki + K.q).plusComponent ≠ 0)
+    {Q C Z t : ℝ} (hQ : 0 < Q)
+    (hQ2 : K.Q2 η = Q ^ 2) (hBj : K.Q2 η ≤ 2 * ⟪K.p, K.q⟫ₘ)
+    (hPplus : |K.p.plusComponent| ≤ C * t)
+    (hkplus : |ki.plusComponent| ≤ C * t)
+    (hPminus : |K.p.minusComponent| ≤ C * Q)
+    (hhminus : |K.pPrime.minusComponent| ≤ C * Q)
+    (hqminus : |K.q.minusComponent| ≤ C * Q)
+    (hz : |K.fragmentationFraction ki| ≤ Z) :
+    |K.hadronEnergyFraction η - K.fragmentationFraction ki| ≤
+      2 * C ^ 2 * (1 + 2 * Z) * (t / Q) :=
+  K.abs_hadronEnergyFraction_sub_fragmentationFraction_le_of_sq_le ki hP hk hQ
+    (hQ2 ▸ hBj) hPplus hkplus hPminus hhminus hqminus hz
 
 /-- The leading-power three-transverse-momenta relation in the photon-target frame,
 `P_hT = z_h k_T - K_T` up to an explicit error bounded by
@@ -230,7 +247,7 @@ theorem norm_transversePart_pPrime_sub_le (K : DisKinematics V) (ki : V)
       2 * C ^ 2 * (1 + 2 * Z) * (‖K.pPrime.transversePart‖ / Q) * ‖ki.transversePart‖ := by
   rw [K.norm_transversePart_pPrime_sub_eq ki hq hk hh]
   exact mul_le_mul_of_nonneg_right
-    (K.abs_hadronEnergyFraction_sub_fragmentationFraction_le ki hP hk hQ (norm_nonneg _) hQ2 hBj
+    (K.abs_hadronEnergyFraction_sub_fragmentationFraction_le ki hP hk hQ hQ2 hBj
       hPplus hkplus hPminus hhminus hqminus hz) (norm_nonneg _)
 
 end EpsilonEridani.QFT.Scattering.DIS.Kinematics.DisKinematics
