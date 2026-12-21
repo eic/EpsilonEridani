@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Rat.Cast.Order
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 public import Mathlib.Order.Interval.Basic
 import Mathlib.Tactic.Linarith
@@ -207,6 +208,12 @@ theorem mem_realInterval {t : ℝ} :
 theorem preimage_cast_realInterval :
     ((↑) : ℚ → ℝ) ⁻¹' x.realInterval k = x.interval k := by
   rw [realInterval_def, Rat.preimage_cast_Icc, coe_interval]
+
+/-- The real interval is the rational endpoint interval mapped along the order embedding into `ℝ`.
+This mapping extends the interval to all real numbers between its endpoints. -/
+theorem realInterval_eq_coe_map : x.realInterval k =
+    ((x.interval k).map (Rat.castOrderEmbedding (K := ℝ)).toOrderHom : Set ℝ) := by
+  simp [realInterval_def, NonemptyInterval.coe_def, Rat.castOrderEmbedding]
 
 /-- The central value lies in the real interval at every multiplier. -/
 theorem value_mem_realInterval : (x.value : ℝ) ∈ x.realInterval k :=
