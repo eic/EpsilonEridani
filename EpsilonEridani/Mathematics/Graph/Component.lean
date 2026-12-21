@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
+public import EpsilonEridani.Mathematics.Graph.Union
 
 /-!
 # Equivalences from connected components of a multigraph
@@ -73,49 +74,6 @@ theorem equivOfSurjective_connectedComponentOf (f : V(G) → δ)
   exact lift_connectedComponentOf f (fun x y => (hf x y).mpr) hx
 
 end Graph.ConnectedComponent
-
-namespace EpsilonEridani
-
-open Graph Set
-
-variable {α β : Type*} {G H K : Graph α β}
-
-/-- A closed subgraph of the left piece remains closed in a compatible union if its vertices
-are disjoint from the right piece. -/
-theorem isClosedSubgraph_union_left_of_disjoint (h : G.Compatible H) (hK : K ≤c G)
-    (hd : Disjoint V(K) V(H)) : K ≤c h.union := by
-  refine IsClosedSubgraph.mk' (hK.le.trans h.left_le_union) fun e x he hx => ?_
-  rcases h.union_inc_iff.mp he with he | he
-  · exact hK.closed he hx
-  · exact (Set.disjoint_left.mp hd hx he.vertex_mem).elim
-
-/-- A closed subgraph of the right piece remains closed in a compatible union if its vertices
-are disjoint from the left piece. -/
-theorem isClosedSubgraph_union_right_of_disjoint (h : G.Compatible H) (hK : K ≤c H)
-    (hd : Disjoint V(K) V(G)) : K ≤c h.union := by
-  rw [h.union_comm]
-  exact isClosedSubgraph_union_left_of_disjoint h.symm hK hd
-
-/-- A compatible union of graphs with finite edge sets has a finite edge set. -/
-instance [Finite E(G)] [Finite E(H)] (h : G.Compatible H) : Finite E(h.union) := by
-  rw [h.edgeSet_union]
-  infer_instance
-
-/-- Every component of a compatible union is the image of a component of one of its pieces. -/
-private theorem mapOfLE_union_surjective (h : G.Compatible H) :
-    Function.Surjective (Sum.elim (ConnectedComponent.mapOfLE h.left_le_union)
-      (ConnectedComponent.mapOfLE h.right_le_union)) := by
-  intro C
-  obtain ⟨x, hx⟩ := C.property.nonempty
-  have hxU := C.property.le.vertexSet_mono hx
-  rw [h.vertexSet_union] at hxU
-  rcases hxU with hxG | hxH
-  · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.left_le_union hx hxG
-    exact ⟨.inl D, hD⟩
-  · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.right_le_union hx hxH
-    exact ⟨.inr D, hD⟩
-
-end EpsilonEridani
 
 namespace Graph
 
@@ -228,6 +186,20 @@ theorem ConnectedComponent.mapOfLE_union_right_val_of_disjoint (h : G.Compatible
 
 namespace Compatible
 
+/-- Every component of a compatible union is the image of a component of one of its pieces. -/
+theorem mapOfLE_union_surjective (h : G.Compatible H) :
+    Function.Surjective (Sum.elim (ConnectedComponent.mapOfLE h.left_le_union)
+      (ConnectedComponent.mapOfLE h.right_le_union)) := by
+  intro C
+  obtain ⟨x, hx⟩ := C.property.nonempty
+  have hxU := C.property.le.vertexSet_mono hx
+  rw [h.vertexSet_union] at hxU
+  rcases hxU with hxG | hxH
+  · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.left_le_union hx hxG
+    exact ⟨.inl D, hD⟩
+  · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.right_le_union hx hxH
+    exact ⟨.inr D, hD⟩
+
 /-- The connected components of a union of compatible multigraphs on disjoint vertex sets
 are precisely the components of either piece, included into the union. -/
 noncomputable def connectedComponentEquivUnionOfDisjoint
@@ -235,7 +207,7 @@ noncomputable def connectedComponentEquivUnionOfDisjoint
     G.ConnectedComponent ⊕ H.ConnectedComponent ≃ h.union.ConnectedComponent :=
   Equiv.ofBijective (Sum.elim (ConnectedComponent.mapOfLE h.left_le_union)
     (ConnectedComponent.mapOfLE h.right_le_union)) (by
-    refine ⟨?_, EpsilonEridani.mapOfLE_union_surjective h⟩
+    refine ⟨?_, h.mapOfLE_union_surjective⟩
     have hl (C : G.ConnectedComponent) : (C.mapOfLE h.left_le_union).val = C.val :=
       C.mapOfLE_union_left_val_of_disjoint h (hV.mono_left C.property.le.vertexSet_mono)
     have hr (C : H.ConnectedComponent) : (C.mapOfLE h.right_le_union).val = C.val :=
@@ -332,7 +304,7 @@ noncomputable def connectedComponentEquivUnionOfInterVertexSetEqSingleton
         exact congrArg Sum.inr (Subtype.ext (Subtype.ext hv))
     · -- The right component containing x is represented by the left component containing x.
       intro C
-      obtain ⟨D | D, hD⟩ := EpsilonEridani.mapOfLE_union_surjective h C
+      obtain ⟨D | D, hD⟩ := h.mapOfLE_union_surjective C
       · exact ⟨.inl D, hD⟩
       · by_cases hxD : x ∈ V(D.val)
         · have hxC := D.mem_vertexSet_mapOfLE h.right_le_union hxD
