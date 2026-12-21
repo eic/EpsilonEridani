@@ -74,6 +74,49 @@ theorem equivOfSurjective_connectedComponentOf (f : V(G) → δ)
 
 end Graph.ConnectedComponent
 
+namespace EpsilonEridani
+
+open Graph Set
+
+variable {α β : Type*} {G H K : Graph α β}
+
+/-- A closed subgraph of the left piece remains closed in a compatible union if its vertices
+are disjoint from the right piece. -/
+theorem isClosedSubgraph_union_left_of_disjoint (h : G.Compatible H) (hK : K ≤c G)
+    (hd : Disjoint V(K) V(H)) : K ≤c h.union := by
+  refine IsClosedSubgraph.mk' (hK.le.trans h.left_le_union) fun e x he hx => ?_
+  rcases h.union_inc_iff.mp he with he | he
+  · exact hK.closed he hx
+  · exact (Set.disjoint_left.mp hd hx he.vertex_mem).elim
+
+/-- A closed subgraph of the right piece remains closed in a compatible union if its vertices
+are disjoint from the left piece. -/
+theorem isClosedSubgraph_union_right_of_disjoint (h : G.Compatible H) (hK : K ≤c H)
+    (hd : Disjoint V(K) V(G)) : K ≤c h.union := by
+  rw [h.union_comm]
+  exact isClosedSubgraph_union_left_of_disjoint h.symm hK hd
+
+/-- A compatible union of graphs with finite edge sets has a finite edge set. -/
+instance [Finite E(G)] [Finite E(H)] (h : G.Compatible H) : Finite E(h.union) := by
+  rw [h.edgeSet_union]
+  infer_instance
+
+/-- Every component of a compatible union is the image of a component of one of its pieces. -/
+private theorem mapOfLE_union_surjective (h : G.Compatible H) :
+    Function.Surjective (Sum.elim (ConnectedComponent.mapOfLE h.left_le_union)
+      (ConnectedComponent.mapOfLE h.right_le_union)) := by
+  intro C
+  obtain ⟨x, hx⟩ := C.property.nonempty
+  have hxU := C.property.le.vertexSet_mono hx
+  rw [h.vertexSet_union] at hxU
+  rcases hxU with hxG | hxH
+  · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.left_le_union hx hxG
+    exact ⟨.inl D, hD⟩
+  · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.right_le_union hx hxH
+    exact ⟨.inr D, hD⟩
+
+end EpsilonEridani
+
 namespace Graph
 
 open Relation
@@ -169,71 +212,63 @@ theorem ConnectedComponent.mapOfLE_val_of_isClosedSubgraph (h : H ≤c G)
     (C : H.ConnectedComponent) : (C.mapOfLE h.le).val = C.val :=
   C.mapOfLE_val_of_val_isClosedSubgraph h.le (C.property.isClosedSubgraph.trans h)
 
+/-- A component of the left graph disjoint from the right graph is unchanged in the union. -/
+theorem ConnectedComponent.mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)
+    (C : G.ConnectedComponent) (hd : Disjoint V(C.val) V(H)) :
+    (C.mapOfLE h.left_le_union).val = C.val :=
+  C.mapOfLE_val_of_val_isClosedSubgraph h.left_le_union
+    (EpsilonEridani.isClosedSubgraph_union_left_of_disjoint h C.property.isClosedSubgraph hd)
+
+/-- A component of the right graph disjoint from the left graph is unchanged in the union. -/
+theorem ConnectedComponent.mapOfLE_union_right_val_of_disjoint (h : G.Compatible H)
+    (C : H.ConnectedComponent) (hd : Disjoint V(C.val) V(G)) :
+    (C.mapOfLE h.right_le_union).val = C.val :=
+  C.mapOfLE_val_of_val_isClosedSubgraph h.right_le_union
+    (EpsilonEridani.isClosedSubgraph_union_right_of_disjoint h C.property.isClosedSubgraph hd)
+
 namespace Compatible
 
 /-- The connected components of a union of compatible multigraphs on disjoint vertex sets
 are precisely the components of either piece, included into the union. -/
 noncomputable def connectedComponentEquivUnionOfDisjoint
     (h : G.Compatible H) (hV : Disjoint V(G) V(H)) :
-    G.ConnectedComponent ⊕ H.ConnectedComponent ≃ h.union.ConnectedComponent := by
-  have hGc : G ≤c h.union := by
-    refine IsClosedSubgraph.mk' h.left_le_union fun e x he hx => ?_
-    rcases h.union_inc_iff.mp he with he | he
-    · exact he.edge_mem
-    · exact (Set.disjoint_left.mp hV hx he.vertex_mem).elim
-  have hHc : H ≤c h.union := by
-    refine IsClosedSubgraph.mk' h.right_le_union fun e x he hx => ?_
-    rcases h.union_inc_iff.mp he with he | he
-    · exact (Set.disjoint_right.mp hV hx he.vertex_mem).elim
-    · exact he.edge_mem
-  let f : G.ConnectedComponent ⊕ H.ConnectedComponent → h.union.ConnectedComponent :=
-    Sum.elim (ConnectedComponent.mapOfLE h.left_le_union)
-      (ConnectedComponent.mapOfLE h.right_le_union)
-  have hl (C : G.ConnectedComponent) : (f (.inl C)).val = C.val :=
-    C.mapOfLE_val_of_isClosedSubgraph hGc
-  have hr (C : H.ConnectedComponent) : (f (.inr C)).val = C.val :=
-    C.mapOfLE_val_of_isClosedSubgraph hHc
-  have hi : Function.Injective f := by
+    G.ConnectedComponent ⊕ H.ConnectedComponent ≃ h.union.ConnectedComponent :=
+  Equiv.ofBijective (Sum.elim (ConnectedComponent.mapOfLE h.left_le_union)
+    (ConnectedComponent.mapOfLE h.right_le_union)) (by
+    refine ⟨?_, EpsilonEridani.mapOfLE_union_surjective h⟩
+    have hl (C : G.ConnectedComponent) : (C.mapOfLE h.left_le_union).val = C.val :=
+      C.mapOfLE_union_left_val_of_disjoint h (hV.mono_left C.property.le.vertexSet_mono)
+    have hr (C : H.ConnectedComponent) : (C.mapOfLE h.right_le_union).val = C.val :=
+      C.mapOfLE_union_right_val_of_disjoint h (hV.symm.mono_left C.property.le.vertexSet_mono)
     intro x y heq
     have hv := congrArg Subtype.val heq
     rcases x with A | A <;> rcases y with B | B
-    · rw [hl, hl] at hv
+    · simp only [Sum.elim_inl, hl] at hv
       exact congrArg Sum.inl (Subtype.ext hv)
-    · rw [hl, hr] at hv
+    · simp only [Sum.elim_inl, Sum.elim_inr, hl, hr] at hv
       obtain ⟨x, hx⟩ := A.property.nonempty
       exact (Set.disjoint_left.mp hV (A.property.le.vertexSet_mono hx)
         (B.property.le.vertexSet_mono (hv ▸ hx))).elim
-    · rw [hr, hl] at hv
+    · simp only [Sum.elim_inr, Sum.elim_inl, hr, hl] at hv
       obtain ⟨x, hx⟩ := A.property.nonempty
       exact (Set.disjoint_right.mp hV (A.property.le.vertexSet_mono hx)
         (B.property.le.vertexSet_mono (hv ▸ hx))).elim
-    · rw [hr, hr] at hv
-      exact congrArg Sum.inr (Subtype.ext hv)
-  have hs : Function.Surjective f := by
-    intro C
-    obtain ⟨x, hx⟩ := C.property.nonempty
-    have hxU := C.property.le.vertexSet_mono hx
-    rw [h.vertexSet_union] at hxU
-    rcases hxU with hxG | hxH
-    · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.left_le_union hx hxG
-      exact ⟨.inl D, hD⟩
-    · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.right_le_union hx hxH
-      exact ⟨.inr D, hD⟩
-  exact Equiv.ofBijective f ⟨hi, hs⟩
+    · simp only [Sum.elim_inr, hr] at hv
+      exact congrArg Sum.inr (Subtype.ext hv))
 
 @[simp]
 theorem connectedComponentEquivUnionOfDisjoint_inl (h : G.Compatible H)
     (hV : Disjoint V(G) V(H)) (C : G.ConnectedComponent) :
     connectedComponentEquivUnionOfDisjoint h hV (.inl C) = C.mapOfLE h.left_le_union := by
   unfold connectedComponentEquivUnionOfDisjoint
-  rfl
+  exact (Equiv.ofBijective_apply _ _ _).trans (Sum.elim_inl _ _ _)
 
 @[simp]
 theorem connectedComponentEquivUnionOfDisjoint_inr (h : G.Compatible H)
     (hV : Disjoint V(G) V(H)) (C : H.ConnectedComponent) :
     connectedComponentEquivUnionOfDisjoint h hV (.inr C) = C.mapOfLE h.right_le_union := by
   unfold connectedComponentEquivUnionOfDisjoint
-  rfl
+  exact (Equiv.ofBijective_apply _ _ _).trans (Sum.elim_inr _ _ _)
 
 /-- A union of compatible multigraphs on disjoint vertex sets has as many connected
 components as the sum of the component counts of its pieces. -/
@@ -243,100 +278,69 @@ theorem componentCount_union_of_disjoint [Finite G.ConnectedComponent]
   rw [componentCount_def, ← Nat.card_congr (connectedComponentEquivUnionOfDisjoint h hV),
     Nat.card_sum, componentCount_def, componentCount_def]
 
-end Compatible
-
-/-- A component of the left graph disjoint from the right graph is unchanged in the union. -/
-theorem ConnectedComponent.mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)
-    (C : G.ConnectedComponent) (hd : Disjoint V(C.val) V(H)) :
-    (C.mapOfLE h.left_le_union).val = C.val := by
-  apply ConnectedComponent.mapOfLE_val_of_val_isClosedSubgraph
-  refine IsClosedSubgraph.mk' (C.property.le.trans h.left_le_union) fun e x he hx => ?_
-  rcases h.union_inc_iff.mp he with he | he
-  · exact C.property.isClosedSubgraph.closed he hx
-  · exact (Set.disjoint_left.mp hd hx he.vertex_mem).elim
-
-/-- A component of the right graph disjoint from the left graph is unchanged in the union. -/
-theorem ConnectedComponent.mapOfLE_union_right_val_of_disjoint (h : G.Compatible H)
-    (C : H.ConnectedComponent) (hd : Disjoint V(C.val) V(G)) :
-    (C.mapOfLE h.right_le_union).val = C.val := by
-  apply ConnectedComponent.mapOfLE_val_of_val_isClosedSubgraph
-  refine IsClosedSubgraph.mk' (C.property.le.trans h.right_le_union) fun e x he hx => ?_
-  rcases h.union_inc_iff.mp he with he | he
-  · exact (Set.disjoint_left.mp hd hx he.vertex_mem).elim
-  · exact C.property.isClosedSubgraph.closed he hx
-
-namespace Compatible
-
 /-- In a union along a single vertex `x`, components of the left graph together with
 components of the right graph avoiding `x` enumerate the union's connected components. -/
 noncomputable def connectedComponentEquivUnionOfInterVertexSetEqSingleton
     (h : G.Compatible H) {x : α} (hV : V(G) ∩ V(H) = {x}) :
     G.ConnectedComponent ⊕ {C : H.ConnectedComponent // x ∉ V(C.val)} ≃
-      h.union.ConnectedComponent := by
-  have hx : x ∈ V(G) ∩ V(H) := by rw [hV]; exact mem_singleton x
-  have hxy {y : α} (hyG : y ∈ V(G)) (hyH : y ∈ V(H)) : y = x := by
-    have hy : y ∈ V(G) ∩ V(H) := ⟨hyG, hyH⟩
-    rwa [hV, mem_singleton_iff] at hy
-  let f : G.ConnectedComponent ⊕ {C : H.ConnectedComponent // x ∉ V(C.val)} →
       h.union.ConnectedComponent :=
-    Sum.elim (ConnectedComponent.mapOfLE h.left_le_union)
-      (fun C => C.val.mapOfLE h.right_le_union)
-  -- Components avoiding the shared vertex stay unchanged in the union.
-  have hl (C : G.ConnectedComponent) (hC : x ∉ V(C.val)) : (f (.inl C)).val = C.val :=
-    C.mapOfLE_union_left_val_of_disjoint h (Set.disjoint_left.mpr fun y hy hyH =>
-      hC (hxy (C.property.le.vertexSet_mono hy) hyH ▸ hy))
-  have hr (C : {C : H.ConnectedComponent // x ∉ V(C.val)}) : (f (.inr C)).val = C.val.val :=
-    C.val.mapOfLE_union_right_val_of_disjoint h (Set.disjoint_left.mpr fun y hy hyG =>
-      C.property (hxy hyG (C.val.property.le.vertexSet_mono hy) ▸ hy))
-  -- On the left summand, `f` is exactly the component inclusion map.
-  have hmemL (C : G.ConnectedComponent) {y : α} (hy : y ∈ V(C.val)) :
-      y ∈ V((f (.inl C)).val) := C.mem_vertexSet_mapOfLE h.left_le_union hy
-  -- A component avoiding x cannot merge with another left component or a right component.
-  have hinjL (A B : G.ConnectedComponent) (heq : f (.inl A) = f (.inl B))
-      (hA : x ∉ V(A.val)) : A = B := by
-    obtain ⟨y, hy⟩ := B.property.nonempty
-    have hyU := hmemL B hy
-    rw [← heq, hl A hA] at hyU
-    exact ConnectedComponent.eq_of_mem_of_mem hyU hy
-  have hcross (A : G.ConnectedComponent) (B : {C : H.ConnectedComponent // x ∉ V(C.val)}) :
-      f (.inl A) ≠ f (.inr B) := by
-    intro heq
-    obtain ⟨y, hy⟩ := A.property.nonempty
-    have hyU := hmemL A hy
-    rw [heq, hr B] at hyU
-    exact B.property (hxy (A.property.le.vertexSet_mono hy)
-      (B.val.property.le.vertexSet_mono hyU) ▸ hyU)
-  refine Equiv.ofBijective f ⟨?_, ?_⟩
-  · -- The only left component that can grow contains x and is unique.
-    intro A B heq
-    rcases A with A | A <;> rcases B with B | B
-    · apply congrArg Sum.inl
-      by_cases hA : x ∈ V(A.val)
-      · by_cases hB : x ∈ V(B.val)
-        · exact ConnectedComponent.eq_of_mem_of_mem hA hB
-        · exact (hinjL B A heq.symm hB).symm
-      · exact hinjL A B heq hA
-    · exact (hcross A B heq).elim
-    · exact (hcross B A heq.symm).elim
-    · have hv := congrArg Subtype.val heq
-      rw [hr, hr] at hv
-      exact congrArg Sum.inr (Subtype.ext (Subtype.ext hv))
-  · -- Every union component meets a piece. The right component containing x is represented
-    -- instead by the left component containing x.
-    intro C
-    obtain ⟨y, hy⟩ := C.property.nonempty
-    have hyU := C.property.le.vertexSet_mono hy
-    rw [h.vertexSet_union] at hyU
-    rcases hyU with hyG | hyH
-    · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.left_le_union hy hyG
-      exact ⟨.inl D, hD⟩
-    · obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem h.right_le_union hy hyH
-      by_cases hxD : x ∈ V(D.val)
-      · have hxC := D.mem_vertexSet_mapOfLE h.right_le_union hxD
-        rw [hD] at hxC
-        obtain ⟨B, hB⟩ := C.exists_mapOfLE_eq_of_mem h.left_le_union hxC hx.1
-        exact ⟨.inl B, hB⟩
-      · exact ⟨.inr ⟨D, hxD⟩, hD⟩
+  Equiv.ofBijective (Sum.elim (ConnectedComponent.mapOfLE h.left_le_union)
+    (fun C => C.val.mapOfLE h.right_le_union)) (by
+    have hx : x ∈ V(G) ∩ V(H) := hV ▸ Set.mem_singleton x
+    have hxy {y : α} (hyG : y ∈ V(G)) (hyH : y ∈ V(H)) : y = x := by
+      have hy : y ∈ V(G) ∩ V(H) := ⟨hyG, hyH⟩
+      rwa [hV, mem_singleton_iff] at hy
+    -- Components avoiding the shared vertex stay unchanged in the union.
+    have hl (C : G.ConnectedComponent) (hC : x ∉ V(C.val)) :
+        (C.mapOfLE h.left_le_union).val = C.val :=
+      C.mapOfLE_union_left_val_of_disjoint h (Set.disjoint_left.mpr fun y hy hyH =>
+        hC (hxy (C.property.le.vertexSet_mono hy) hyH ▸ hy))
+    have hr (C : {C : H.ConnectedComponent // x ∉ V(C.val)}) :
+        (C.val.mapOfLE h.right_le_union).val = C.val.val :=
+      C.val.mapOfLE_union_right_val_of_disjoint h (Set.disjoint_left.mpr fun y hy hyG =>
+        C.property (hxy hyG (C.val.property.le.vertexSet_mono hy) ▸ hy))
+    -- A component avoiding x cannot merge with another left component or a right component.
+    have hinjL (A B : G.ConnectedComponent)
+        (heq : A.mapOfLE h.left_le_union = B.mapOfLE h.left_le_union)
+        (hA : x ∉ V(A.val)) : A = B := by
+      obtain ⟨y, hy⟩ := B.property.nonempty
+      have hyU := B.mem_vertexSet_mapOfLE h.left_le_union hy
+      rw [← heq, hl A hA] at hyU
+      exact ConnectedComponent.eq_of_mem_of_mem hyU hy
+    have hcross (A : G.ConnectedComponent) (B : {C : H.ConnectedComponent // x ∉ V(C.val)}) :
+        A.mapOfLE h.left_le_union ≠ B.val.mapOfLE h.right_le_union := by
+      intro heq
+      obtain ⟨y, hy⟩ := A.property.nonempty
+      have hyU := A.mem_vertexSet_mapOfLE h.left_le_union hy
+      rw [heq, hr B] at hyU
+      exact B.property (hxy (A.property.le.vertexSet_mono hy)
+        (B.val.property.le.vertexSet_mono hyU) ▸ hyU)
+    constructor
+    · -- The only left component that can grow contains x and is unique.
+      intro A B heq
+      rcases A with A | A <;> rcases B with B | B
+      · apply congrArg Sum.inl
+        by_cases hA : x ∈ V(A.val)
+        · by_cases hB : x ∈ V(B.val)
+          · exact ConnectedComponent.eq_of_mem_of_mem hA hB
+          · exact (hinjL B A heq.symm hB).symm
+        · exact hinjL A B heq hA
+      · exact (hcross A B heq).elim
+      · exact (hcross B A heq.symm).elim
+      · have hv := congrArg Subtype.val heq
+        simp only [Sum.elim_inr, hr] at hv
+        exact congrArg Sum.inr (Subtype.ext (Subtype.ext hv))
+    · -- The right component containing x is represented by the left component containing x.
+      intro C
+      obtain ⟨D | D, hD⟩ := EpsilonEridani.mapOfLE_union_surjective h C
+      · exact ⟨.inl D, hD⟩
+      · by_cases hxD : x ∈ V(D.val)
+        · have hxC := D.mem_vertexSet_mapOfLE h.right_le_union hxD
+          rw [Sum.elim_inr] at hD
+          rw [hD] at hxC
+          obtain ⟨B, hB⟩ := C.exists_mapOfLE_eq_of_mem h.left_le_union hxC hx.1
+          exact ⟨.inl B, hB⟩
+        · exact ⟨.inr ⟨D, hxD⟩, hD⟩)
 
 @[simp]
 theorem connectedComponentEquivUnionOfInterVertexSetEqSingleton_inl (h : G.Compatible H)
@@ -344,7 +348,7 @@ theorem connectedComponentEquivUnionOfInterVertexSetEqSingleton_inl (h : G.Compa
     connectedComponentEquivUnionOfInterVertexSetEqSingleton h hV (.inl C) =
       C.mapOfLE h.left_le_union := by
   unfold connectedComponentEquivUnionOfInterVertexSetEqSingleton
-  rfl
+  exact (Equiv.ofBijective_apply _ _ _).trans (Sum.elim_inl _ _ _)
 
 @[simp]
 theorem connectedComponentEquivUnionOfInterVertexSetEqSingleton_inr (h : G.Compatible H)
@@ -352,14 +356,14 @@ theorem connectedComponentEquivUnionOfInterVertexSetEqSingleton_inr (h : G.Compa
     connectedComponentEquivUnionOfInterVertexSetEqSingleton h hV (.inr C) =
       C.val.mapOfLE h.right_le_union := by
   unfold connectedComponentEquivUnionOfInterVertexSetEqSingleton
-  rfl
+  exact (Equiv.ofBijective_apply _ _ _).trans (Sum.elim_inr _ _ _)
 
 /-- Gluing two compatible graphs at a single vertex merges exactly one pair of components. -/
 theorem componentCount_union_of_inter_vertexSet_eq_singleton
     [Finite G.ConnectedComponent] [Finite H.ConnectedComponent]
     (h : G.Compatible H) {x : α} (hV : V(G) ∩ V(H) = {x}) :
     h.union.componentCount = G.componentCount + H.componentCount - 1 := by
-  have hx : x ∈ V(G) ∩ V(H) := by rw [hV]; exact mem_singleton x
+  have hx : x ∈ V(G) ∩ V(H) := hV ▸ Set.mem_singleton x
   have hset : {C : H.ConnectedComponent | x ∈ V(C.val)} = {H.connectedComponentOf x hx.2} := by
     ext C
     exact ⟨fun hC => C.eq_connectedComponentOf hC,

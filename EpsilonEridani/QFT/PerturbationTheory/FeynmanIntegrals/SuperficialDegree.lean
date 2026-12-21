@@ -52,7 +52,7 @@ theorem superficialDegree_def (d : ℝ) (G : Graph α β) (ν : β → ℝ) (n :
     superficialDegree d G ν n = d * G.loopNumber - 2 * (∑ᶠ e ∈ E(G), ν e) + n := (rfl)
 
 /-- A numerator of degree `n` increases the zero-numerator degree by `n`. -/
-theorem superficialDegree_eq_zero_add :
+theorem superficialDegree_eq_superficialDegree_zero_add :
     superficialDegree d G ν n = superficialDegree d G ν 0 + n := by
   simp [superficialDegree_def]
 
@@ -120,11 +120,11 @@ theorem superficialDegree_add_contract [Finite V(G)] [Finite E(G)] (hle : H ≤ 
 transported along the edge equivalence. -/
 theorem _root_.Graph.Iso.superficialDegree_eq {α' β' : Type*} {K : Graph α' β'} {ν' : β' → ℝ}
     (f : Graph.Iso G K) (hν : ∀ e : E(G), ν e = ν' (f.edgeEquiv e)) :
-    superficialDegree d G ν n = superficialDegree d K ν' n := by
+    superficialDegree d K ν' n = superficialDegree d G ν n := by
   have hs : (∑ᶠ e ∈ E(G), ν e) = ∑ᶠ e ∈ E(K), ν' e := by
     rw [← finsum_set_coe_eq_finsum_mem, ← finsum_set_coe_eq_finsum_mem]
     exact finsum_eq_of_bijective f.edgeEquiv f.edgeEquiv.bijective hν
-  rw [superficialDegree_def, superficialDegree_def, f.loopNumber_eq, hs]
+  rw [superficialDegree_def, superficialDegree_def, f.loopNumber_eq, ← hs]
 
 /-- The degree of the disjoint union of two finite graphs is the sum of their degrees,
 with additive numerator degrees. -/
