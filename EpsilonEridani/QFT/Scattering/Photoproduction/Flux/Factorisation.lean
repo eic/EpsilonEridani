@@ -24,9 +24,10 @@ value at zero virtuality and drops longitudinal absorption.
 The estimates below separate the variation of the transverse response, the longitudinal
 contribution and any discrepancy between the chosen number spectrum
 and the transverse spectral mass. The point-source energy spectrum is the existing
-`ChargedSource.photonFlux`; identification of its value with the transverse spectral
-mass is an explicit calibration hypothesis. The time spectrum of the classical field
-alone does not determine a distribution in virtuality.
+`ChargedSource.photonFlux`. The time spectrum of the classical field alone does not
+determine a distribution in virtuality. The three-term estimate is a prerequisite
+for the two-term factorisation bound, which still requires deriving the supported
+transverse spectrum and identifying its mass with `ChargedSource.photonFlux`.
 
 Linear suppression of longitudinal absorption in `Q²` bounds its contribution by
 the first virtuality moment of the longitudinal spectrum. There is no optimality claim
@@ -185,50 +186,6 @@ theorem abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
     (s.photonFlux α bMin k) (δ k) (C k) ht hl (hregT.mono hvar) (hregL.mono hsup)
     (s.integrable_virtuality_of_mem_photonRegion (nL k) hm k θmax hregL)
   simpa only [hspec] using hbound
-
-/-- **Equivalent-photon factorisation with an error bound.** Under the spectator-source
-hypothesis `hspectator`, the actual cross section is integrated from the virtual-photon
-response. Both spectra are supported in the kinematic photon region, and `hcalibration`
-identifies the transverse spectral mass with the point-source number spectrum.
-A bound `δ k` on the transverse variation and a bound `C k * Q²` on longitudinal
-absorption then give two separately integrated error terms. In particular, even if
-the transverse variation is zero, the longitudinal contribution still has to be controlled. -/
-theorem abs_integral_sub_equivalentPhotonCrossSection_le
-    (s : ChargedSource) (α bMin θmax : ℝ) (hm : 0 < s.mass)
-    (nT nL : ℝ → FiniteMeasure ℝ) (σT σL : PhotonKinematics → ℝ)
-    (dSigma δ C : ℝ → ℝ) {μ : Measure ℝ}
-    (hspectator : ∀ᵐ k ∂μ, dSigma k = virtualPhotonCrossSectionDensity (nT k) (nL k) σT σL k)
-    (hcalibration : ∀ᵐ k ∂μ, (nT k : Measure ℝ).real univ = s.photonFlux α bMin k)
-    (hregionT : ∀ᵐ k ∂μ, ∀ᵐ q ∂(nT k : Measure ℝ),
-      (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax)
-    (hregionL : ∀ᵐ k ∂μ, ∀ᵐ q ∂(nL k : Measure ℝ),
-      (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax)
-    (hT : ∀ᵐ k ∂μ, AEStronglyMeasurable (fun q ↦ σT ⟨k, q⟩) (nT k : Measure ℝ))
-    (hL : ∀ᵐ k ∂μ, AEStronglyMeasurable (fun q ↦ σL ⟨k, q⟩) (nL k : Measure ℝ))
-    (hvariation : ∀ᵐ k ∂μ, ∀ q, (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax →
-      |σT ⟨k, q⟩ - σT ⟨k, 0⟩| ≤ δ k)
-    (hsuppression : ∀ᵐ k ∂μ, ∀ q, (⟨k, q⟩ : PhotonKinematics) ∈ s.photonRegion θmax →
-      |σL ⟨k, q⟩| ≤ C k * q)
-    (hactual : Integrable dSigma μ)
-    (hepa : Integrable (fun k ↦ s.photonFlux α bMin k * σT ⟨k, 0⟩) μ)
-    (htrans : Integrable (fun k ↦ s.photonFlux α bMin k * δ k) μ)
-    (hlong : Integrable (fun k ↦ C k * ∫ q, q ∂(nL k : Measure ℝ)) μ) :
-    |(∫ k, dSigma k ∂μ) - s.equivalentPhotonCrossSection α bMin σT μ| ≤
-      (∫ k, s.photonFlux α bMin k * δ k ∂μ) +
-        ∫ k, C k * (∫ q, q ∂(nL k : Measure ℝ)) ∂μ := by
-  have htrans' : (fun k ↦ (nT k : Measure ℝ).real univ * δ k) =ᵐ[μ]
-      (fun k ↦ s.photonFlux α bMin k * δ k) :=
-    hcalibration.mono fun k hk ↦ by simp only [hk]
-  have hcalibration' : (fun k ↦
-      |(nT k : Measure ℝ).real univ - s.photonFlux α bMin k| * |σT ⟨k, 0⟩|) =ᵐ[μ]
-        (fun _ ↦ 0) := hcalibration.mono fun k hk ↦ by simp [hk]
-  have hbound := abs_integral_sub_equivalentPhotonCrossSection_le_add_calibration
-    s α bMin θmax hm nT nL σT σL dSigma δ C hspectator hregionT hregionL hT hL hvariation
-    hsuppression hactual hepa (htrans.congr htrans'.symm) hlong
-    ((integrable_fun_zero ℝ ℝ μ).congr hcalibration'.symm)
-  rw [integral_congr_ae htrans', integral_congr_ae hcalibration', integral_zero, add_zero]
-    at hbound
-  exact hbound
 
 end Kinematics.ChargedSource
 
