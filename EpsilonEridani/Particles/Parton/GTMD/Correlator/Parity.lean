@@ -56,7 +56,7 @@ and transformation of the two hadron helicity families by the parity action on s
 conjugates the Dirac projection `Γ` by the spin reflection. The momentum fraction, skewness,
 and link path are unchanged. In a parity-invariant model the transformed background
 `W', ψ'` is the original one. -/
-theorem regularQuarkCorrelatorMatrix_parity {ι κ : Type*}
+theorem regularQuarkCorrelatorMatrix_lightFrontParity {ι κ : Type*}
     (Γ : Module.End ℂ Dirac) (vs : ι → MomentumEigenstate T p')
     (us : κ → MomentumEigenstate T p)
     (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ

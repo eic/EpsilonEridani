@@ -190,7 +190,7 @@ theorem listReverse_cutoffPath (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) :
 corners of the realized path in the transformed coordinates. -/
 @[simp]
 theorem map_cutoffPath {V' : Type*} [AddCommGroup V'] [Module ℝ V']
-    (F : V →ₗ[ℝ] V') (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) :
+    (L : LinkPath) (F : V →ₗ[ℝ] V') (n : V) (Λ : ℝ) (x y : V) :
     (L.cutoffPath n Λ x y).map F = L.cutoffPath (F n) Λ (F x) (F y) := by
   cases L <;> simp [staplePath_def]
 

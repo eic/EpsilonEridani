@@ -158,7 +158,7 @@ theorem quarkBilocalOfLinkPath_map
       quarkBilocalOfLinkPath W ρ ψ (chiralAdjoint S * (A * S)) f L n Λ a b v u := by
   have hLink : W'.pathLink (L.cutoffPath (F n) Λ (F a) (F b)) =
       W.pathLink (L.cutoffPath n Λ a b) := by
-    rw [← TMD.LinkPath.map_cutoffPath F L n Λ a b]
+    rw [← L.map_cutoffPath F n Λ a b]
     exact W.pathLink_map W' F hW _
   rw [← quarkBilocalOfLinkPath_endLift W ρ ψ A f L S]
   simp only [quarkBilocalOfLinkPath_eq_sum, hLink, hψ, LinearMap.comp_apply]
