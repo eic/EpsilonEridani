@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 public import EpsilonEridani.Mathematics.Graph.Contract
+import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
+import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
+import TauCeti.Combinatorics.Graph.Serre.Cycle.Component
+import TauCeti.Combinatorics.Graph.Serre.OfGraph.ToGraph
 
 /-!
 # Loop number of a finite multigraph
@@ -18,7 +22,8 @@ acyclicity, and prove additivity under contraction of an arbitrary subgraph.
 
 For finite graphs, deleting a bridge preserves the loop number, whereas deleting any
 other edge decreases it by one. The underlying theory of connected components and bridges
-is from TauCeti.
+is from TauCeti, as is the cycle-rank formula
+`TauCeti.SerreGraph.finrank_ker_incidenceBoundary_add_card` for the associated Serre graph.
 
 This is the graph-theoretic loop number used in power counting (see Nakanishi,
 *Graph Theory and Feynman Integrals*, ch. 1).
@@ -52,27 +57,19 @@ theorem ncard_vertexSet_le_ncard_edgeSet_add_componentCount (G : Graph α β)
     [Finite E(G)] : V(G).ncard ≤ E(G).ncard + G.componentCount := by
   rcases V(G).finite_or_infinite.symm with hV | hV
   · simp [hV.ncard]
-  have : Finite V(G) := hV.to_subtype
-  clear hV
-  classical
-  -- Delete one edge at a time; each deletion adds at most one component.
-  induction hn : E(G).ncard using Nat.strong_induction_on generalizing G with
-  | ind n ih =>
-    by_cases hempty : E(G) = ∅
-    · simp [Graph.componentCount_eq_ncard_vertexSet_of_edgeSet_eq_empty hempty]
-    obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hempty
-    let D := G.deleteEdges {e}
-    have hDcard : E(D).ncard + 1 = E(G).ncard := by
-      simpa [D] using Set.ncard_sdiff_singleton_add_one he
-    have hD := ih E(D).ncard (by omega) D inferInstance rfl
-    have hv : V(D) = V(G) := by simp [D]
-    rw [hv] at hD
-    by_cases hb : G.IsBridge e
-    · have hc : D.componentCount = G.componentCount + 1 := hb.componentCount_deleteEdges
-      omega
-    · have hc : D.componentCount = G.componentCount :=
-        Graph.componentCount_deleteEdges_of_not_isBridge hb
-      omega
+  have : Finite G.toSerreGraph.V := hV.to_subtype
+  let O : Set G.toSerreGraph.E := {d | d.2 = true}
+  have hO : G.toSerreGraph.IsOrientation O := G.toSerreGraph_isOrientation
+  let edgeEquiv : O ≃ E(G) :=
+    (Equiv.ofBijective _ hO.bijective_edge).trans G.toSerreGraphEdgeEquiv.symm
+  have : Finite O := Finite.of_equiv _ edgeEquiv.symm
+  have h := TauCeti.SerreGraph.finrank_ker_incidenceBoundary_add_card
+    (Γ := G.toSerreGraph) (O := O) (R := ℤ)
+  have hVertex : Nat.card G.toSerreGraph.V = V(G).ncard := Nat.card_coe_set_eq _
+  rw [hVertex, Nat.card_congr edgeEquiv, Nat.card_coe_set_eq,
+    ← hO.componentCount_toGraph_eq_card_connectedComponent_supportGraph,
+    ← G.toSerreGraphToGraphIso.componentCount_eq] at h
+  omega
 
 /-- Euler's identity for a multigraph with finitely many edges, using natural cardinalities. -/
 theorem loopNumber_add_ncard_vertexSet (G : Graph α β) [Finite E(G)] :
