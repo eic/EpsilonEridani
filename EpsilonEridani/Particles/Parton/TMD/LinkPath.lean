@@ -186,6 +186,14 @@ theorem listReverse_cutoffPath (L : LinkPath) (n : V) (Λ : ℝ) (x y : V) :
       List.cons_append] <;>
     congr 1 <;> abel
 
+/-- A linear change of coordinates maps the corners of a realized link path to the
+corners of the realized path in the transformed coordinates. -/
+@[simp]
+theorem map_cutoffPath {V' : Type*} [AddCommGroup V'] [Module ℝ V']
+    (L : LinkPath) (F : V →ₗ[ℝ] V') (n : V) (Λ : ℝ) (x y : V) :
+    (L.cutoffPath n Λ x y).map F = L.cutoffPath (F n) Λ (F x) (F y) := by
+  cases L <;> simp [staplePath_def]
+
 /-! ### Separation along the legs -/
 
 variable {G : Type*} [Group G]
