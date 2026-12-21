@@ -247,7 +247,6 @@ theorem pathLink_cons_cons (W : GaugeLink V G) (x y : V) (l : List V) :
 
 /-- A map of the corners that preserves the individual segment links preserves the link
 along the whole path. -/
-@[simp]
 theorem pathLink_map {V' : Type*} [AddCommGroup V'] [Module ℝ V']
     (W : GaugeLink V G) (W' : GaugeLink V' G) (F : V → V')
     (h : ∀ a b, W' (F a) (F b) = W a b) (l : List V) :
