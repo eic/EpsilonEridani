@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.MetricTrace
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # Target-mass terms of a spin-two twist-two operator
@@ -60,6 +61,17 @@ lemma twistTwoSpinTwoTensor_def (g : Matrix n n ℝ) (p : n → ℝ) (A : ℝ) :
     twistTwoSpinTwoTensor g p 0 = 0 := by
   rw [twistTwoSpinTwoTensor_def, zero_smul]
 
+/-- The spin-two tensor is additive in the reduced matrix element. -/
+@[simp] theorem twistTwoSpinTwoTensor_add (g : Matrix n n ℝ) (p : n → ℝ) (A B : ℝ) :
+    twistTwoSpinTwoTensor g p (A + B) =
+      twistTwoSpinTwoTensor g p A + twistTwoSpinTwoTensor g p B := by
+  simp only [twistTwoSpinTwoTensor_def, add_smul]
+
+/-- Scaling the reduced matrix element scales the spin-two tensor. -/
+theorem twistTwoSpinTwoTensor_mul (g : Matrix n n ℝ) (p : n → ℝ) (c A : ℝ) :
+    twistTwoSpinTwoTensor g p (c * A) = c • twistTwoSpinTwoTensor g p A := by
+  simp only [twistTwoSpinTwoTensor_def, mul_smul]
+
 /-- The spin-two tensor has zero metric trace. -/
 @[simp] theorem trace_inv_mul_twistTwoSpinTwoTensor [Nonempty n]
     (g : Matrix n n ℝ) (p : n → ℝ) (A : ℝ) :
@@ -78,7 +90,7 @@ theorem isSymm_twistTwoSpinTwoTensor {g : Matrix n n ℝ} (hg : g.IsSymm)
 /-- Tracelessness fixes the metric term of a forward matrix element with the two
 spin-averaged Lorentz structures. The coefficient of the outer product is the sole reduced
 matrix element. -/
-theorem eq_twistTwoSpinTwoTensor_of_trace_eq_zero [Nonempty n]
+theorem eq_twistTwoSpinTwoTensor_of_trace_inv_mul_eq_zero [Nonempty n]
     {g T : Matrix n n ℝ} (hg : g.det ≠ 0) {p : n → ℝ} {A B : ℝ}
     (hT : T = A • vecMulVec (g *ᵥ p) (g *ᵥ p) + B • g)
     (htrace : trace (g⁻¹ * T) = 0) :
@@ -96,8 +108,8 @@ theorem twistTwoSpinTwoTensor_eq {g : Matrix n n ℝ} (hg : g.det ≠ 0)
     twistTwoSpinTwoTensor g p A =
       A • (vecMulVec (g *ᵥ p) (g *ᵥ p) -
         (g.toBilin' p p / Fintype.card n) • g) := by
-  rw [twistTwoSpinTwoTensor_def, tracelessPart_apply, tracePart_apply, mul_vecMulVec,
-    mulVec_mulVec, nonsing_inv_mul g (isUnit_iff_ne_zero.mpr hg), one_mulVec,
+  simp [twistTwoSpinTwoTensor_def, tracelessPart_apply, tracePart_apply, mul_vecMulVec,
+    nonsing_inv_mul g (isUnit_iff_ne_zero.mpr hg),
     trace_vecMulVec, toBilin'_apply']
 
 /-- Evaluation on two probe vectors gives the outer product of the two scalar products
@@ -107,13 +119,10 @@ theorem twistTwoSpinTwoTensor_toBilin'_apply {g : Matrix n n ℝ}
     (twistTwoSpinTwoTensor g p A).toBilin' u v =
       A * (g.toBilin' p u * g.toBilin' p v -
         g.toBilin' p p / Fintype.card n * g.toBilin' u v) := by
-  rw [twistTwoSpinTwoTensor_eq hg, map_smul, map_sub, map_smul]
-  simp only [LinearMap.smul_apply, LinearMap.BilinForm.sub_apply, smul_eq_mul]
   have hsymm := isSymm_toBilin'_iff_isSymm.mpr hs
-  rw [toBilin'_apply' (vecMulVec _ _), vecMulVec_mulVec, dotProduct_smul,
-    op_smul_eq_smul, smul_eq_mul, dotProduct_comm (g *ᵥ p) v,
-    ← toBilin'_apply', ← toBilin'_apply', hsymm.eq v p, hsymm.eq u p]
-  ring
+  simp only [twistTwoSpinTwoTensor_eq hg, map_smul, map_sub, LinearMap.smul_apply,
+    LinearMap.BilinForm.sub_apply, smul_eq_mul, toBilin'_vecMulVec,
+    dotProduct_comm (g *ᵥ p) v, ← toBilin'_apply', hsymm.eq u p, hsymm.eq v p]
 
 variable {d : Type} [Fintype d] [DecidableEq d]
 
