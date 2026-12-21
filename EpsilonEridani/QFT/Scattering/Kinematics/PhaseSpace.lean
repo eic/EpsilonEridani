@@ -405,7 +405,7 @@ theorem massShellMeasure_apply (m : ℝ) (s : Set (Lorentz.Vector d)) :
 nonnegative energy. -/
 theorem ae_onShell_massShellMeasure (m : ℝ) :
     ∀ᵐ v ∂massShellMeasure (d := d) m, ⟪v, v⟫ₘ = m ^ 2 ∧ 0 ≤ v.timeComponent := by
-  simp only [← mem_range_onShellMomentum, massShellMeasure_def]
+  simp only [← exists_onShellMomentum_eq_iff, ← Set.mem_range, massShellMeasure_def]
   exact (isClosedEmbedding_onShellMomentum m).measurableEmbedding.ae_map_iff.2
     (Filter.Eventually.of_forall fun p => Set.mem_range_self p)
 

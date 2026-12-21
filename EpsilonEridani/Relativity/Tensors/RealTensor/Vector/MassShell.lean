@@ -198,8 +198,8 @@ theorem onShellMomentum_spatialPart_of_timeComponent_nonneg {m : ℝ} {v : Loren
 
 /-- The image of the mass-shell chart is exactly the mass shell of nonnegative energy. -/
 @[simp]
-theorem mem_range_onShellMomentum {m : ℝ} {v : Lorentz.Vector d} :
-    v ∈ Set.range (onShellMomentum m) ↔ ⟪v, v⟫ₘ = m ^ 2 ∧ 0 ≤ v.timeComponent := by
+theorem exists_onShellMomentum_eq_iff {m : ℝ} {v : Lorentz.Vector d} :
+    (∃ p, onShellMomentum m p = v) ↔ ⟪v, v⟫ₘ = m ^ 2 ∧ 0 ≤ v.timeComponent := by
   constructor
   · rintro ⟨p, rfl⟩
     simp [onShellEnergy_nonneg]

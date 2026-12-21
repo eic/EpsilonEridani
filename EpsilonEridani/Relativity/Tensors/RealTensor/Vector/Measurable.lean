@@ -21,7 +21,8 @@ public section
 namespace EpsilonEridani
 
 /-- The Borel measurable structure on real Lorentz vectors. -/
-noncomputable instance (d : ℕ) : MeasurableSpace (Lorentz.Vector d) :=
+noncomputable instance instMeasurableSpaceLorentzVector (d : ℕ) :
+    MeasurableSpace (Lorentz.Vector d) :=
   borel _
 
 instance (d : ℕ) : BorelSpace (Lorentz.Vector d) := ⟨rfl⟩
