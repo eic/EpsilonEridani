@@ -83,7 +83,7 @@ lemma vertexDenominator_def (m Q2 lam : ℝ) (u : ℝ × ℝ) : vertexDenominato
   unfold vertexDenominator
   fun_prop
 
-lemma mul_sq_le_vertexDenominator {m Q2 lam : ℝ} {u : ℝ × ℝ} (hQ : 0 ≤ Q2)
+lemma sq_mul_sq_le_vertexDenominator {m Q2 lam : ℝ} {u : ℝ × ℝ} (hQ : 0 ≤ Q2)
     (hu : u ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :
     m ^ 2 * u.2 ^ 2 ≤ vertexDenominator m Q2 lam u := by
   rw [vertexDenominator_def]
@@ -96,7 +96,7 @@ lemma vertexDenominator_pos {m Q2 lam : ℝ} {u : ℝ × ℝ} (hm : m ≠ 0)
     (hQ : 0 ≤ Q2) (hu : u ∈ Icc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) :
     0 < vertexDenominator m Q2 lam u :=
   (mul_pos (sq_pos_of_ne_zero hm) (sq_pos_of_pos hu.2.1)).trans_le
-    (mul_sq_le_vertexDenominator hQ ⟨hu.1, Ioc_subset_Icc_self hu.2⟩)
+    (sq_mul_sq_le_vertexDenominator hQ ⟨hu.1, Ioc_subset_Icc_self hu.2⟩)
 
 /-- The reduced scalar vertex triangle in square Feynman-parameter coordinates, with a
 photon mass regulator. The physical domain is `m ≠ 0`, `Q2 ≥ 0`, `lam > 0`. -/
@@ -106,7 +106,8 @@ def vertexTriangleIntegral (m Q2 lam : ℝ) : ℝ :=
 
 lemma vertexTriangleIntegral_def (m Q2 lam : ℝ) : vertexTriangleIntegral m Q2 lam =
     ∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
-      s / (vertexParameterMassSq m Q2 t * s ^ 2 + lam ^ 2 * (1 - s)) := (rfl)
+      s / (vertexParameterMassSq m Q2 t * s ^ 2 + lam ^ 2 * (1 - s)) := by
+  simp only [vertexTriangleIntegral, vertexDenominator_def]
 
 /-- Coefficient of `log (1/lam)` in the scalar vertex triangle. -/
 def vertexTriangleLogCoefficient (m Q2 : ℝ) : ℝ :=

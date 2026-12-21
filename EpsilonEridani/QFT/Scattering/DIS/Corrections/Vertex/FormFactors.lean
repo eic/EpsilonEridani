@@ -91,7 +91,7 @@ theorem tendsto_vertexRegularIntegral {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2
       ⟨Ioc_subset_Icc_self hu.1, Ioc_subset_Icc_self hu.2⟩
     have hd := vertexDenominator_pos hm hQ (lam := lam)
       ⟨Ioc_subset_Icc_self hu.1, hu.2⟩
-    have hmul := mul_sq_le_vertexDenominator (m := m) (lam := lam) hQ hu'
+    have hmul := sq_mul_sq_le_vertexDenominator (m := m) (lam := lam) hQ hu'
     have hp : ‖P u‖ ≤ C := hC (mem_image_of_mem _ hu')
     rw [norm_div, norm_mul, Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg hd.le]
     calc
@@ -211,6 +211,12 @@ lemma vertexDiracNumerator_def (m Q2 : ℝ) (u : ℝ × ℝ) : vertexDiracNumera
     m ^ 2 * (1 - 4 * (1 - u.2) + (1 - u.2) ^ 2) -
       Q2 * (1 - u.2 * u.1) * (1 - u.2 * (1 - u.1)) := (rfl)
 
+private lemma vertexDiracNumerator_eq_neg_add (m Q2 : ℝ) (u : ℝ × ℝ) :
+    vertexDiracNumerator m Q2 u = -(2 * m ^ 2 + Q2) +
+      u.2 * (2 * m ^ 2 + Q2 + (m ^ 2 - Q2 * u.1 * (1 - u.1)) * u.2) := by
+  rw [vertexDiracNumerator_def]
+  ring
+
 /-- The separated Dirac correction agrees with the full on-shell-subtracted parameter
 integral at nonzero photon mass. -/
 theorem vertexDiracCorrection_eq_integral (α : ℝ) {m Q2 lam : ℝ} (hm : m ≠ 0)
@@ -265,7 +271,7 @@ theorem vertexDiracCorrection_eq_integral (α : ℝ) {m Q2 lam : ℝ} (hm : m �
     _ = _ := by
       apply MeasureTheory.integral_congr_ae
       exact Eventually.of_forall fun u => by
-        simp only [f, g, L, vertexDiracNumerator_def, div_eq_mul_inv]
+        simp only [f, g, L, vertexDiracNumerator_eq_neg_add, div_eq_mul_inv]
         ring
 
 /-- Finite part of the renormalised Dirac correction after subtracting its logarithm in
