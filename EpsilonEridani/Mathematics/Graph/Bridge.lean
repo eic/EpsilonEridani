@@ -17,9 +17,9 @@ non-bridge edges.
 
 public section
 
-namespace EpsilonEridani
+namespace Graph
 
-open Graph Set
+open Set
 
 variable {α β : Type*} {G H : Graph α β} {e : β}
 
@@ -34,7 +34,7 @@ theorem le_deleteEdges_bridgeSet_of_forall_not_isBridge
 theorem mem_edgeSet_sdiff_bridgeSet_iff_existsUnique_bridgeComponent :
     e ∈ E(G) \ G.bridgeSet ↔ ∃! C : G.BridgeComponent, e ∈ E(C.val) := by
   simpa only [edgeSet_deleteEdges] using
-    (Graph.mem_edgeSet_iff_existsUnique_connectedComponent
+    (mem_edgeSet_iff_existsUnique_connectedComponent
       (G := G.deleteEdges G.bridgeSet) (e := e))
 
-end EpsilonEridani
+end Graph

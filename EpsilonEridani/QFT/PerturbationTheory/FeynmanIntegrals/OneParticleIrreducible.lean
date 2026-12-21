@@ -5,8 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Graph.Bridge
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
+public import EpsilonEridani.Mathematics.Graph.Bridge
 
 /-!
 # One-particle irreducibility and bridge components
@@ -26,9 +26,9 @@ arbitrary subgraph, as needed in the combinatorics of subdivergences.
 
 public section
 
-namespace EpsilonEridani
+namespace Graph
 
-open Graph Set
+open Set
 
 variable {α β : Type*} {G H : Graph α β}
 
@@ -38,10 +38,10 @@ def IsOneParticleIrreducible (G : Graph α β) : Prop :=
   G.Connected ∧ ∀ e, ¬ G.IsBridge e
 
 /-- Characterization of one-particle irreducibility by connectedness and absence of bridges. -/
-@[simp] theorem isOneParticleIrreducible_iff : IsOneParticleIrreducible G ↔
+theorem isOneParticleIrreducible_iff : IsOneParticleIrreducible G ↔
     G.Connected ∧ ∀ e, ¬ G.IsBridge e := Iff.rfl
 
-/-- The internal graph of a one-particle-irreducible graph is connected. -/
+/-- A one-particle-irreducible graph is connected. -/
 theorem IsOneParticleIrreducible.connected (h : IsOneParticleIrreducible G) : G.Connected :=
   h.1
 
@@ -109,7 +109,7 @@ theorem IsOneParticleIrreducible.existsUnique_le_bridgeComponent (hH : IsOnePart
     (mem_vertexSet_bridgeComponentOf_self (hle.vertexSet_mono hx))
 
 /-- The maximal one-particle-irreducible subgraphs of a graph are its bridge components. -/
-theorem maximal_isOneParticleIrreducible_iff_isConnectedComponentOf :
+theorem maximal_isOneParticleIrreducible_iff_isConnectedComponentOf_deleteEdges_bridgeSet :
     Maximal (fun K => K ≤ G ∧ IsOneParticleIrreducible K) H ↔
       H.IsConnectedComponentOf (G.deleteEdges G.bridgeSet) := by
   constructor
@@ -137,7 +137,7 @@ theorem isOneParticleIrreducible_of_vertexSet_eq_singleton {x : α} (hx : V(G) =
 
 /-- Two distinct vertices connected by parallel edges form a 1PI graph exactly when there
 are at least two such edges. -/
-theorem isOneParticleIrreducible_banana_iff {u v : α} {F : Set β} (huv : u ≠ v) :
+@[simp] theorem isOneParticleIrreducible_banana_iff {u v : α} {F : Set β} (huv : u ≠ v) :
     IsOneParticleIrreducible (Graph.banana u v F) ↔ 2 ≤ F.encard := by
   rw [isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two, isEdgeConnected_banana_iff huv]
   simp
@@ -171,4 +171,4 @@ theorem exists_overlapping_isOneParticleIrreducible_not_isOneParticleIrreducible
     rw [hinf, isOneParticleIrreducible_banana_iff huv, encard_singleton]
     decide
 
-end EpsilonEridani
+end Graph
