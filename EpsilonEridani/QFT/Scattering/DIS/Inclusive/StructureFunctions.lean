@@ -54,12 +54,22 @@ def hadronicTensor (S : StructureFunctions) (g : Bilin V) (K : DisKinematics V)
   fromF1F2F3 g K A (S.F1 (K.xBj g) (K.Q2 g)) (S.F2 (K.xBj g) (K.Q2 g))
     (S.F3 (K.xBj g) (K.Q2 g))
 
-/-- The pointwise tensor in terms of the three dimensionless structure function values. -/
+/-- The tensor at the given kinematics in terms of the three dimensionless structure function
+values. -/
 lemma hadronicTensor_def (S : StructureFunctions) (g : Bilin V) (K : DisKinematics V)
     (A : Bilin V) :
     S.hadronicTensor g K A =
       fromF1F2F3 g K A (S.F1 (K.xBj g) (K.Q2 g)) (S.F2 (K.xBj g) (K.Q2 g))
         (S.F3 (K.xBj g) (K.Q2 g)) := (rfl)
+
+/-- Pointwise value of the tensor in terms of the structure functions at the given kinematics. -/
+lemma hadronicTensor_apply (S : StructureFunctions) (g : Bilin V) (K : DisKinematics V)
+    (A : Bilin V) (v w : V) :
+    S.hadronicTensor g K A v w = S.F1 (K.xBj g) (K.Q2 g) * transverseMetric g K v w
+      + (S.F2 (K.xBj g) (K.Q2 g) / g K.p K.q) *
+        (g (pTransverse g K) v * g (pTransverse g K) w)
+      + (S.F3 (K.xBj g) (K.Q2 g) / g K.p K.q) * A v w := by
+  rw [hadronicTensor_def, fromF1F2F3_apply]
 
 /-- Two sets of structure functions give the same tensor at non-degenerate kinematics exactly
 when their three values agree there. -/

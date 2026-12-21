@@ -290,7 +290,8 @@ theorem IsProperLorentzCovariant.eq_fromF1F2F3_projected (hcov : IsProperLorentz
     (hA0 : A ≠ 0) (hleft : ∀ v : V, W K.q v = 0) (hright : ∀ v : V, W v K.q = 0) :
     W = fromF1F2F3 g K A (projectedF1 g hP.e₁ W) (projectedF2 g K hP.e₁ W)
       (projectedF3 g K A hP.e₁ hP.e₂ W) := by
-  simpa [fromF1F2F3_def, hpq] using
-    hcov.eq_fromF1F2_add_div_smul hSymm hQ2 hP hsign hTT hA hA0 hleft hright
+  rw [fromF1F2F3_def, projectedF2_apply, projectedF3_apply,
+    mul_div_cancel_left₀ _ hpq, mul_div_cancel_left₀ _ hpq]
+  exact hcov.eq_fromF1F2_add_div_smul hSymm hQ2 hP hsign hTT hA hA0 hleft hright
 
 end EpsilonEridani.QFT.Scattering.DIS.Tensors.Hadronic

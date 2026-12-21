@@ -96,7 +96,7 @@ variable {g : Bilin V} {K : DisKinematics V}
 
 /-- The hadronic tensor with dimensionless structure functions. The coefficient of the
 rank-one transverse momentum term is `F₂ / (p·q)`, and the coefficient of the parity-odd
-structure `A` is `F₃ / (p·q)`, as for the roadmap coefficient `W₃`. To use the physical
+structure `A` is `F₃ / (p·q)`. To use the physical
 `F₃` of the inclusive cross section, supply half the contraction of the standard volume form
 with `p` and `q` as `A`. -/
 noncomputable def fromF1F2F3 (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
@@ -108,6 +108,15 @@ lemma fromF1F2F3_def (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
     (F1 F2 F3 : ℝ) :
     fromF1F2F3 g K A F1 F2 F3 =
       fromF1F2 g K F1 (F2 / g K.p K.q) + (F3 / g K.p K.q) • A := (rfl)
+
+/-- Pointwise value of the hadronic tensor with dimensionless structure functions. -/
+lemma fromF1F2F3_apply (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
+    (F1 F2 F3 : ℝ) (v w : V) :
+    fromF1F2F3 g K A F1 F2 F3 v w = F1 * transverseMetric g K v w
+      + (F2 / g K.p K.q) * (g (pTransverse g K) v * g (pTransverse g K) w)
+      + (F3 / g K.p K.q) * A v w := by
+  simp only [fromF1F2F3_def, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+    fromF1F2_apply]
 
 /-!
 ## The transverse pair plus a parity-odd structure
@@ -139,22 +148,25 @@ lemma fromF1F2_add_smul_conserved_right {A : Bilin V} (hSymm : g.IsSymm)
 /-- The dimensionless hadronic tensor is properly covariant if the structure `A` is. -/
 lemma fromF1F2F3_isProperLorentzCovariant {A : Bilin V}
     (hA : IsProperLorentzCovariant g K A) (F1 F2 F3 : ℝ) :
-    IsProperLorentzCovariant g K (fromF1F2F3 g K A F1 F2 F3) :=
-  fromF1F2_add_smul_isProperLorentzCovariant hA F1 (F2 / g K.p K.q) (F3 / g K.p K.q)
+    IsProperLorentzCovariant g K (fromF1F2F3 g K A F1 F2 F3) := by
+  simpa only [fromF1F2F3_def] using
+    fromF1F2_add_smul_isProperLorentzCovariant hA F1 (F2 / g K.p K.q) (F3 / g K.p K.q)
 
 /-- The dimensionless hadronic tensor is conserved in the first slot if `q` is non-null and
 the structure `A` is conserved in that slot. -/
 lemma fromF1F2F3_conserved_left {A : Bilin V} (hQ2 : g K.q K.q ≠ 0)
     (hA : ∀ v : V, A K.q v = 0) (F1 F2 F3 : ℝ) (v : V) :
-    fromF1F2F3 g K A F1 F2 F3 K.q v = 0 :=
-  fromF1F2_add_smul_conserved_left hQ2 hA F1 (F2 / g K.p K.q) (F3 / g K.p K.q) v
+    fromF1F2F3 g K A F1 F2 F3 K.q v = 0 := by
+  simpa only [fromF1F2F3_def] using
+    fromF1F2_add_smul_conserved_left hQ2 hA F1 (F2 / g K.p K.q) (F3 / g K.p K.q) v
 
 /-- For a symmetric metric and non-null `q`, the dimensionless hadronic tensor is conserved
 in the second slot if the structure `A` is conserved in that slot. -/
 lemma fromF1F2F3_conserved_right {A : Bilin V} (hSymm : g.IsSymm)
     (hQ2 : g K.q K.q ≠ 0) (hA : ∀ v : V, A v K.q = 0) (F1 F2 F3 : ℝ) (v : V) :
-    fromF1F2F3 g K A F1 F2 F3 v K.q = 0 :=
-  fromF1F2_add_smul_conserved_right hSymm hQ2 hA F1 (F2 / g K.p K.q) (F3 / g K.p K.q) v
+    fromF1F2F3 g K A F1 F2 F3 v K.q = 0 := by
+  simpa only [fromF1F2F3_def] using
+    fromF1F2_add_smul_conserved_right hSymm hQ2 hA F1 (F2 / g K.p K.q) (F3 / g K.p K.q) v
 
 /-- Transposing the dimensionless hadronic tensor negates `F₃` for a symmetric metric and an
 alternating structure `A`. -/
