@@ -94,10 +94,11 @@ theorem integral_add_sum_mul_tensorPartialDeriv_succ
     Finset.sum_const_zero, add_zero]
 
 /-- Integrability and time regularity of a tensor on a constant-time slice. The components
-`X_{κν}` and their spatial partial derivatives are integrable at `t`. The component `X_{0ν}`
-is almost everywhere differentiable in time on a neighbourhood of `t`, with derivative bounded
-by an integrable function of the spatial variable. The time component and its derivative satisfy
-the measurability conditions for differentiation under the integral. -/
+`X_{κν}` and their spatial partial derivatives are integrable at `t`. For almost every spatial
+point `y`, the component `X_{0ν}` is differentiable in time at every time in a neighbourhood `s`
+of `t`, with time derivative bounded in norm on `s` by an integrable function `bound y`.
+The time component and its derivative satisfy the measurability conditions for differentiation
+under the integral. -/
 structure TimeSliceRegularity
     (X : (Fin (d + 1) → ℝ) → Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ)
     (t : ℝ) (ν : Fin (d + 1)) : Prop where
@@ -165,9 +166,15 @@ theorem integral_timeComponent_eq_of_add_superpotential_divergence
   have hdiv (y : Fin d → ℝ) : tensorDivergence g (tensorPartialDeriv B (Fin.cons t y)) 0 =
       ∑ i : Fin d, ∑ κ, g⁻¹ i.succ κ * tensorPartialDeriv B (Fin.cons t y) i.succ κ 0 := by
     have hb00 : (fun x => B x 0 0) = fun _ => 0 := funext hB
+    have hd00 : tensorPartialDeriv B (Fin.cons t y) 0 0 0 = 0 := by
+      rw [tensorPartialDeriv_apply, hb00]
+      exact ((hasFDerivAt_const (0 : ℝ) (Fin.cons t y : Fin (d + 1) → ℝ)).hasLineDerivAt
+        (Pi.single 0 1)).lineDeriv
     simp only [tensorDivergence_apply, Matrix.mul_apply, Fin.sum_univ_succ (f := fun ρ =>
       ∑ κ, g⁻¹ ρ κ * tensorPartialDeriv B (Fin.cons t y) ρ κ 0)]
-    simp [Fin.sum_univ_succ, hg, hb00]
+    simp only [Fin.sum_univ_succ (f := fun κ =>
+      g⁻¹ 0 κ * tensorPartialDeriv B (Fin.cons t y) 0 κ 0), hd00, hg, mul_zero, zero_mul,
+      Finset.sum_const_zero, zero_add]
   simp_rw [hImprovement, hdiv]
   exact integral_add_sum_mul_tensorPartialDeriv_succ (fun i κ => g⁻¹ i.succ κ) t 0
     hDiff hInt hdInt hY
