@@ -13,8 +13,9 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 The triangle (Källén) function `λ(x, y, z) = x ^ 2 + y ^ 2 + z ^ 2 - 2 x y - 2 y z - 2 z x`
 (`kallen`) governs the kinematics of two bodies of masses `m₁`, `m₂` in a state of invariant mass
 `M`. It factorises as `λ(M ^ 2, m₁ ^ 2, m₂ ^ 2) = (M ^ 2 - (m₁ + m₂) ^ 2) (M ^ 2 - (m₁ - m₂) ^ 2)`
-(`kallen_sq_sq`), so it is negative when `(m₁ - m₂) ^ 2 < M ^ 2 < (m₁ + m₂) ^ 2`, in particular
-strictly between the pseudo-threshold `|m₁ - m₂|` and the threshold `m₁ + m₂` (`kallen_sq_sq_neg`).
+(`kallen_sq_sq`), so `λ(s, m₁ ^ 2, m₂ ^ 2)` is negative when `(m₁ - m₂) ^ 2 < s < (m₁ + m₂) ^ 2`
+(`kallen_sq_sq_neg_of_lt`), in particular for `s = M ^ 2` with `M` strictly between the
+pseudo-threshold `|m₁ - m₂|` and the threshold `m₁ + m₂` (`kallen_sq_sq_neg`).
 
 In the rest frame of the state, two bodies on their mass shells with opposite three-momenta have
 energies `E₁ = (M ^ 2 + m₁ ^ 2 - m₂ ^ 2) / (2 M)` (`twoBodyEnergy M m₁ m₂`) and
@@ -29,7 +30,7 @@ masses `m` (`bindingMomentum_sq_of_eq`). Wherever `λ ≥ 0`, `bindingMomentum` 
 (`bindingMomentum_eq_zero_of_kallen_nonneg`).
 
 Where moreover both energies are non-negative, which for `M > 0` is `|m₁ ^ 2 - m₂ ^ 2| ≤ M ^ 2`,
-`√(m₁ ^ 2 - κ ^ 2) + √(m₂ ^ 2 - κ ^ 2) = M` (`sqrt_add_sqrt_bindingMomentum`): this is the
+`√(m₁ ^ 2 - κ ^ 2) + √(m₂ ^ 2 - κ ^ 2) = M` (`sqrt_add_sqrt_bindingMomentum_eq`): this is the
 bound-state pole, and `κ` is the only non-negative momentum at which it occurs
 (`sqrt_add_sqrt_eq_iff_eq_bindingMomentum`). Both conditions hold for a bound state of
 non-negative masses, `m₁, m₂ < M < m₁ + m₂`. The non-relativistic binding momentum `√(2 μ B)`,
@@ -93,13 +94,19 @@ theorem kallen_sq_sq (s m₁ m₂ : ℝ) :
   rw [kallen_def]
   ring
 
+/-- Strictly between its roots `(m₁ - m₂) ^ 2` and `(m₁ + m₂) ^ 2`, the triangle function
+`λ(s, m₁ ^ 2, m₂ ^ 2)` is negative. -/
+theorem kallen_sq_sq_neg_of_lt {s m₁ m₂ : ℝ} (h₁ : (m₁ - m₂) ^ 2 < s) (h₂ : s < (m₁ + m₂) ^ 2) :
+    kallen s (m₁ ^ 2) (m₂ ^ 2) < 0 := by
+  rw [kallen_sq_sq]
+  exact mul_neg_of_neg_of_pos (sub_neg.2 h₂) (sub_pos.2 h₁)
+
 /-- Strictly between the pseudo-threshold `|m₁ - m₂|` and the threshold `m₁ + m₂`, the triangle
 function `λ(M ^ 2, m₁ ^ 2, m₂ ^ 2)` is negative. -/
 theorem kallen_sq_sq_neg {M m₁ m₂ : ℝ} (h₁ : |m₁ - m₂| < M) (h₂ : M < m₁ + m₂) :
     kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) < 0 := by
   have hM : 0 ≤ M := (abs_nonneg _).trans h₁.le
-  rw [kallen_sq_sq]
-  refine mul_neg_of_neg_of_pos (sub_neg.2 (pow_lt_pow_left₀ h₂ hM two_ne_zero)) (sub_pos.2 ?_)
+  refine kallen_sq_sq_neg_of_lt ?_ (pow_lt_pow_left₀ h₂ hM two_ne_zero)
   rw [← sq_abs (m₁ - m₂)]
   exact pow_lt_pow_left₀ h₁ (abs_nonneg _) two_ne_zero
 
@@ -235,7 +242,7 @@ theorem sqrt_sq_sub_bindingMomentum_sq {M m₁ m₂ : ℝ} (hM : 0 < M)
 /-- The bound-state pole: where `λ(M ^ 2, m₁ ^ 2, m₂ ^ 2) ≤ 0` and both energies are non-negative,
 `|m₁ ^ 2 - m₂ ^ 2| ≤ M ^ 2`, two bodies on their mass shells with three-momenta `± i κ` have total
 energy `M`, `√(m₁ ^ 2 - κ ^ 2) + √(m₂ ^ 2 - κ ^ 2) = M`. -/
-theorem sqrt_add_sqrt_bindingMomentum {M m₁ m₂ : ℝ} (hM : 0 < M)
+theorem sqrt_add_sqrt_bindingMomentum_eq {M m₁ m₂ : ℝ} (hM : 0 < M)
     (h : kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) ≤ 0) (hE : |m₁ ^ 2 - m₂ ^ 2| ≤ M ^ 2) :
     √(m₁ ^ 2 - bindingMomentum M m₁ m₂ ^ 2) + √(m₂ ^ 2 - bindingMomentum M m₁ m₂ ^ 2) = M := by
   obtain ⟨hE₁, hE₂⟩ := abs_sub_le_iff.1 hE
@@ -249,7 +256,7 @@ have total energy `M`. -/
 theorem sqrt_add_sqrt_eq_iff_eq_bindingMomentum {M m₁ m₂ k : ℝ} (hM : 0 < M)
     (h : kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) ≤ 0) (hE : |m₁ ^ 2 - m₂ ^ 2| ≤ M ^ 2) (hk : 0 ≤ k) :
     √(m₁ ^ 2 - k ^ 2) + √(m₂ ^ 2 - k ^ 2) = M ↔ k = bindingMomentum M m₁ m₂ := by
-  refine ⟨fun hs => ?_, fun hκ => hκ ▸ sqrt_add_sqrt_bindingMomentum hM h hE⟩
+  refine ⟨fun hs => ?_, fun hκ => hκ ▸ sqrt_add_sqrt_bindingMomentum_eq hM h hE⟩
   obtain ⟨hE₁, hE₂⟩ := abs_sub_le_iff.1 hE
   -- If `k ^ 2 > a ^ 2`, the first root vanishes, so the second is `M` and
   -- `k ^ 2 = b ^ 2 - M ^ 2 ≤ a ^ 2`; so `k ^ 2 ≤ m₁ ^ 2`, and likewise `k ^ 2 ≤ m₂ ^ 2`.

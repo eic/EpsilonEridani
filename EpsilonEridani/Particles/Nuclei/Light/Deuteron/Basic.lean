@@ -38,9 +38,10 @@ proton and a neutron on their mass shells with three-momenta `± i κ` have ener
 `√(m_p ^ 2 - κ ^ 2)` and `√(m_n ^ 2 - κ ^ 2)`, and these add up to `M`
 (`Deuteron.sqrt_add_sqrt_eq_mass`), with `κ` the only such momentum `k ≥ 0`
 (`Deuteron.sqrt_add_sqrt_eq_mass_iff`). Explicitly
-`κ ^ 2 = ((m_p + m_n) ^ 2 - M ^ 2) (M ^ 2 - (m_p - m_n) ^ 2) / (4 M ^ 2)`, minus the Källén
-function `λ(M ^ 2, m_p ^ 2, m_n ^ 2)` (`QFT.Scattering.Kinematics.kallen`, negative here by
-`Deuteron.kallen_neg`) over `4 M ^ 2`. These are the general two-body bound-state kinematics of
+`κ ^ 2 = ((m_p + m_n) ^ 2 - M ^ 2) (M ^ 2 - (m_p - m_n) ^ 2) / (4 M ^ 2)`
+(`Deuteron.bindingMomentum_sq_eq_mul_div`), minus the Källén function `λ(M ^ 2, m_p ^ 2, m_n ^ 2)`
+(`QFT.Scattering.Kinematics.kallen`, negative here by `Deuteron.kallen_neg`) over `4 M ^ 2`
+(`Deuteron.bindingMomentum_sq`). These are the general two-body bound-state kinematics of
 `EpsilonEridani.QFT.Scattering.Kinematics.TwoBody` applied to the masses `(M, m_p, m_n)`: the
 proton energy is `twoBodyEnergy M m_p m_n`, the neutron energy `twoBodyEnergy M m_n m_p`, and the
 binding momentum and the reduced mass are `bindingMomentum M m_p m_n` and
@@ -78,6 +79,8 @@ deuteron's masses.
   relative momentum `i κ`, `E ^ 2 = m ^ 2 - κ ^ 2`.
 * `Deuteron.sqrt_add_sqrt_eq_mass`, `Deuteron.sqrt_add_sqrt_eq_mass_iff`: the bound-state
   condition `√(m_p ^ 2 - κ ^ 2) + √(m_n ^ 2 - κ ^ 2) = M` and its uniqueness.
+* `Deuteron.bindingMomentum_sq`, `Deuteron.bindingMomentum_sq_eq_mul_div`:
+  `κ ^ 2 = -λ(M ^ 2, m_p ^ 2, m_n ^ 2) / (4 M ^ 2)`, and its factorised form.
 * `Deuteron.bindingMomentum_sq_le`: `κ ^ 2 ≤ 2 μ B`.
 * `Deuteron.bindingMomentum_sq_of_protonMass_eq_neutronMass`: `κ ^ 2 = m B - B ^ 2 / 4` for
   equal nucleon masses.
@@ -100,7 +103,7 @@ namespace EpsilonEridani.Particles.Nuclei
 open QFT.Scattering.Kinematics (kallen kallen_right_comm kallen_sq_sq_neg
   twoBodyEnergy twoBodyEnergy_add_twoBodyEnergy twoBodyEnergy_pos
   twoBodyEnergy_sq_add_bindingMomentum_sq bindingMomentum_comm bindingMomentum_lt
-  sqrt_sq_sub_bindingMomentum_sq sqrt_add_sqrt_bindingMomentum
+  sqrt_sq_sub_bindingMomentum_sq sqrt_add_sqrt_bindingMomentum_eq
   sqrt_add_sqrt_eq_iff_eq_bindingMomentum)
 
 /-- The deuteron as a bound state of a proton and a neutron: the proton mass `m_p`, the neutron
@@ -260,9 +263,15 @@ theorem bindingMomentum_def' :
       QFT.Scattering.Kinematics.bindingMomentum d.mass d.neutronMass d.protonMass := by
   rw [bindingMomentum_def, bindingMomentum_comm]
 
-/-- The square of the binding momentum,
-`κ ^ 2 = ((m_p + m_n) ^ 2 - M ^ 2) (M ^ 2 - (m_p - m_n) ^ 2) / (4 M ^ 2)`. -/
+/-- The square of the binding momentum is minus the Källén function over `4 M ^ 2`,
+`κ ^ 2 = -λ(M ^ 2, m_p ^ 2, m_n ^ 2) / (4 M ^ 2)`. -/
 theorem bindingMomentum_sq : d.bindingMomentum ^ 2 =
+    -kallen (d.mass ^ 2) (d.protonMass ^ 2) (d.neutronMass ^ 2) / (4 * d.mass ^ 2) :=
+  QFT.Scattering.Kinematics.bindingMomentum_sq d.kallen_neg.le
+
+/-- The square of the binding momentum in factorised form,
+`κ ^ 2 = ((m_p + m_n) ^ 2 - M ^ 2) (M ^ 2 - (m_p - m_n) ^ 2) / (4 M ^ 2)`. -/
+theorem bindingMomentum_sq_eq_mul_div : d.bindingMomentum ^ 2 =
     ((d.protonMass + d.neutronMass) ^ 2 - d.mass ^ 2) *
       (d.mass ^ 2 - (d.protonMass - d.neutronMass) ^ 2) / (4 * d.mass ^ 2) :=
   QFT.Scattering.Kinematics.bindingMomentum_sq_eq_mul_div d.kallen_neg.le
@@ -315,7 +324,7 @@ momentum `i κ` have total energy equal to the deuteron mass,
 theorem sqrt_add_sqrt_eq_mass :
     √(d.protonMass ^ 2 - d.bindingMomentum ^ 2) + √(d.neutronMass ^ 2 - d.bindingMomentum ^ 2) =
       d.mass :=
-  sqrt_add_sqrt_bindingMomentum d.mass_pos d.kallen_neg.le
+  sqrt_add_sqrt_bindingMomentum_eq d.mass_pos d.kallen_neg.le
     d.abs_protonMass_sq_sub_neutronMass_sq_lt_mass_sq.le
 
 /-- The binding momentum is the only momentum `k ≥ 0` for which a proton and a neutron on their
