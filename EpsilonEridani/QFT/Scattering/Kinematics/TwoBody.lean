@@ -5,7 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Two-body kinematics and the bound-state pole
