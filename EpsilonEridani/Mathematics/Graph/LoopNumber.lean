@@ -169,43 +169,41 @@ theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(H)]
     ∃ e x y, G.IsLink e x y ∧ ¬ H.Reachable x y := by
   have : Finite E(G) := (finite_of_ncard_pos (by omega)).to_subtype
   -- Restrict both graphs to the finite set `S` of ends of their edges.
-  have hends (K : Graph α β) (f : β) : {x | K.Inc f x}.Finite := by
-    by_cases hf : f ∈ E(K)
-    · obtain ⟨a, b, hab⟩ := K.exists_isLink_of_mem_edgeSet hf
-      exact (toFinite {a, b}).subset fun z hz => hz.eq_or_eq_of_isLink hab
-    · exact (finite_empty).subset fun z hz => hf hz.edge_mem
   set S : Set α := (⋃ f ∈ E(G), {x | G.Inc f x}) ∪ ⋃ f ∈ E(H), {x | H.Inc f x}
-  have hS : S.Finite := ((toFinite E(G)).biUnion fun f _ => hends G f).union
-    ((toFinite E(H)).biUnion fun f _ => hends H f)
+  have hS : S.Finite := ((toFinite E(G)).biUnion fun f _ => G.finite_setOf_inc f).union
+    ((toFinite E(H)).biUnion fun f _ => H.finite_setOf_inc f)
   have : Finite S := hS.to_subtype
-  have hGS {f a b} (hf : G.IsLink f a b) : a ∈ S ∧ b ∈ S :=
-    ⟨mem_union_left _ (mem_biUnion hf.edge_mem hf.inc_left),
-      mem_union_left _ (mem_biUnion hf.edge_mem hf.inc_right)⟩
-  have hHS {f a b} (hf : H.IsLink f a b) : a ∈ S ∧ b ∈ S :=
-    ⟨mem_union_right _ (mem_biUnion hf.edge_mem hf.inc_left),
-      mem_union_right _ (mem_biUnion hf.edge_mem hf.inc_right)⟩
+  have hGS : ∀ ⦃f x⦄, G.Inc f x → x ∈ S := fun _ _ hx =>
+    mem_union_left _ (mem_biUnion hx.edge_mem hx)
+  have hHS : ∀ ⦃f x⦄, H.Inc f x → x ∈ S := fun _ _ hx =>
+    mem_union_right _ (mem_biUnion hx.edge_mem hx)
   have hSG : S ⊆ V(G) := union_subset (iUnion₂_subset fun _ _ _ hx => hx.vertex_mem)
     (iUnion₂_subset fun _ _ _ hx => hV hx.vertex_mem)
-  -- Inducing on `S` keeps every edge of both graphs.
-  have hE (K : Graph α β) (hK : ∀ {f a b}, K.IsLink f a b → a ∈ S ∧ b ∈ S) :
-      E(K.induce S) = E(K) := by
-    rw [edgeSet_induce]
-    refine Subset.antisymm (fun f ⟨_, _, hf, _⟩ => hf.edge_mem) fun f hf => ?_
-    obtain ⟨a, b, hab⟩ := K.exists_isLink_of_mem_edgeSet hf
-    exact ⟨a, b, hab, hK hab⟩
   have : Finite V(G.induce S) := by rwa [vertexSet_induce]
-  have : Finite E(G.induce S) := by rw [hE G hGS]; infer_instance
-  have : Finite E(H.induce S) := by rw [hE H hHS]; infer_instance
+  have : Finite E(G.induce S) := by rw [edgeSet_induce_of_forall_inc hGS]; infer_instance
+  have : Finite E(H.induce S) := by rw [edgeSet_induce_of_forall_inc hHS]; infer_instance
   obtain ⟨e, x, y, hl, hxy⟩ :=
     (hG.anti (induce_le hSG)).exists_isLink_not_reachable_of_ncard_lt_of_finite
-      (H := H.induce S) (by simp) (by rwa [hE G hGS, hE H hHS])
+      (H := H.induce S) (by simp)
+      (by rwa [edgeSet_induce_of_forall_inc hGS, edgeSet_induce_of_forall_inc hHS])
   rw [induce_isLink] at hl
   -- A walk of `H` from a vertex of `S` stays in `S`.
   refine ⟨e, x, y, hl.1, fun hr => hxy (hr.of_forall_isLink_reachable hl.2.1 fun f a b hf => ?_)⟩
   have hl' : (H.induce S).IsLink f a b := by
     rw [induce_isLink]
-    exact ⟨hf, hHS hf⟩
+    exact ⟨hf, hHS hf.inc_left, hHS hf.inc_right⟩
   exact hl'.reachable
+
+/-- A cycle of the edges `I` of `G` uses an edge outside any forest `J ⊆ I` of `G`. -/
+theorem IsForest.exists_mem_edges_notMem_of_isCycle {I J : Set β}
+    (hJ : (G.restrict J).IsForest) (hJI : J ⊆ I) {u : α} {p : (G.restrict I).Walk u u}
+    (hp : p.IsCycle) : ∃ f ∈ p.edges, f ∉ J := by
+  by_contra! hpJ
+  have hpJ' : ∀ f ∈ p.edges, f ∈ E(G.restrict J) := fun f hf => by
+    rw [edgeSet_restrict]
+    exact ⟨restrict_le.edgeSet_mono (p.edges_subset_edgeSet hf), hpJ f hf⟩
+  exact isForest_def.mp hJ _
+    ((Walk.isCycle_transfer (G.restrict_mono_right hJI) p hpJ').mpr hp)
 
 /-- If the edges `I` of `G` form a forest and an edge `e ∉ I` of `G` joins `x` and `y`, then
 `insert e I` forms a forest exactly when `x` and `y` are not joined by `I`. -/
@@ -219,14 +217,12 @@ theorem IsForest.isForest_restrict_insert_iff {I : Set β} {x y : α}
     exact ⟨mem_insert e I, he⟩
   rw [← hdel, ← hlink.isBridge_iff_not_reachable_deleteEdges]
   refine ⟨fun h => h.isBridge hlink.edge_mem, fun hb => isForest_def.mpr fun u p hp => ?_⟩
-  -- A cycle avoids the bridge `e`, so it is a cycle of `I`.
-  have hpI : ∀ f ∈ p.edges, f ∈ E(G.restrict I) := fun f hf => by
-    have hfE := p.edges_subset_edgeSet hf
-    have hfe : f ≠ e := fun h => hb.notMem_edges_of_isCycle hp (h ▸ hf)
-    simp only [edgeSet_restrict, mem_inter_iff, mem_insert_iff] at hfE ⊢
-    tauto
-  exact isForest_def.mp hI _
-    ((Walk.isCycle_transfer (G.restrict_mono_right (subset_insert e I)) p hpI).mpr hp)
+  -- A cycle uses an edge of `insert e I` outside `I`, that is the bridge `e`.
+  obtain ⟨f, hf, hfI⟩ := hI.exists_mem_edges_notMem_of_isCycle (subset_insert e I) hp
+  have hfE := p.edges_subset_edgeSet hf
+  rw [edgeSet_restrict] at hfE
+  obtain rfl := (mem_insert_iff.mp hfE.2).resolve_right hfI
+  exact hb.notMem_edges_of_isCycle hp hf
 
 /-- A graph without edges is a forest. -/
 theorem isForest_of_edgeSet_eq_empty (h : E(G) = ∅) : G.IsForest :=
@@ -255,14 +251,13 @@ theorem isForest_restrict_iff_forall_finite {I : Set β} :
   refine ⟨fun h J hJ _ => h.anti (G.restrict_mono_right hJ), fun h => ?_⟩
   refine isForest_def.mpr fun u p hp => ?_
   -- The edges of a cycle form a finite subset of `I` that is not a forest.
-  have hpE : ∀ f ∈ p.edges, f ∈ E(G) ∧ f ∈ I := fun f hf => by
-    simpa only [edgeSet_restrict, mem_inter_iff] using p.edges_subset_edgeSet hf
-  have hpJ : ∀ f ∈ p.edges, f ∈ E(G.restrict {f | f ∈ p.edges}) := fun f hf => by
-    rw [edgeSet_restrict]
-    exact ⟨(hpE f hf).1, hf⟩
-  have hJI : {f | f ∈ p.edges} ⊆ I := fun f hf => (hpE f hf).2
-  exact isForest_def.mp (h _ hJI p.edges.finite_toSet) _
-    ((Walk.isCycle_transfer (G.restrict_mono_right hJI) p hpJ).mpr hp)
+  have hJI : {f | f ∈ p.edges} ⊆ I := fun f hf => by
+    have hfE := p.edges_subset_edgeSet hf
+    rw [edgeSet_restrict] at hfE
+    exact hfE.2
+  obtain ⟨f, hf, hfJ⟩ :=
+    (h _ hJI p.edges.finite_toSet).exists_mem_edges_notMem_of_isCycle hJI hp
+  exact hfJ hf
 
 /-- Adding isolated vertices does not change the cycle rank. More precisely, a subgraph
 with the same edge set as its supergraph has the same loop number. -/

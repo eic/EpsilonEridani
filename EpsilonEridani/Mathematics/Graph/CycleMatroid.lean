@@ -26,8 +26,12 @@ forests then gives the rank formula `r + c = |V|`, with `c` the number of connec
 so every spanning forest has `|V| - c` edges and its complement has `loopNumber G` edges, the
 rank of the dual matroid. Deleting edges of the graph deletes them from the matroid.
 
-TauCeti's `TauCeti.SerreGraph.IsSpanningForest` is the analogous notion for a Serre graph with a
-chosen orientation; here a spanning forest is a set of edges of a `Graph α β`, with no orientation.
+`Graph.IsSpanningForest` and its basic API (`reachable_restrict_iff`, `componentCount_restrict`,
+`ncard_add_componentCount`, `exists_isSpanningForest`) are adapted from TauCeti's
+`SimpleGraph.IsSpanningForest` (`TauCeti.Combinatorics.SimpleGraph.SpanningForest`), where a
+spanning forest is a subgraph rather than a set of edges. TauCeti's
+`TauCeti.SerreGraph.IsSpanningForest` is the analogous notion for a Serre graph with a chosen
+orientation; here a spanning forest is a set of edges of a `Graph α β`, with no orientation.
 The construction follows the cycle matroid of a simple graph in TauCeti
 (`SimpleGraph.cycleMatroid` in `TauCeti.Combinatorics.Matroid.Graphic`): the matroid is finitary,
 its independence axioms are facts about forests, and the augmentation axiom is the exchange
@@ -91,6 +95,29 @@ theorem IsSpanningForest.componentCount_restrict (hF : G.IsSpanningForest F) :
     (G.restrict F).componentCount = G.componentCount :=
   componentCount_eq_of_reachable_eq (funext₂ fun _ _ => propext hF.reachable_restrict_iff)
 
+/-- A set of edges of `G` containing no cycle is a spanning forest exactly when it has as many
+connected components as `G`. -/
+theorem isSpanningForest_iff_componentCount_restrict_eq [Finite V(G)] : G.IsSpanningForest F ↔
+    F ⊆ E(G) ∧ (G.restrict F).IsForest ∧ (G.restrict F).componentCount = G.componentCount := by
+  refine ⟨fun hF => ⟨hF.subset_edgeSet, hF.isForest, hF.componentCount_restrict⟩,
+    fun ⟨hFE, hF, hc⟩ => ⟨hFE, hF, fun x y hxy => ?_⟩⟩
+  -- The components of `F` map onto those of `G`; as there are equally many, the map is injective.
+  have hinj := ((ConnectedComponent.mapOfLE_surjective (G := G) (H := G.restrict F)
+    ⟨restrict_le, vertexSet_restrict G F⟩).bijective_of_nat_card_le
+      (by rw [← componentCount_def, ← componentCount_def, hc])).1
+  have hx : x ∈ V(G.restrict F) := by
+    rw [vertexSet_restrict]
+    exact hxy.left_mem
+  have hy : y ∈ V(G.restrict F) := by
+    rw [vertexSet_restrict]
+    exact hxy.right_mem
+  rw [← connectedComponentOf_eq_connectedComponentOf_iff hx hy]
+  apply hinj
+  rw [ConnectedComponent.mapOfLE_connectedComponentOf,
+    ConnectedComponent.mapOfLE_connectedComponentOf,
+    connectedComponentOf_eq_connectedComponentOf_iff]
+  exact hxy
+
 /-- A spanning forest has as many edges as vertices, less the number of connected components. -/
 theorem IsSpanningForest.ncard_add_componentCount [Finite V(G)] [Finite E(G)]
     (hF : G.IsSpanningForest F) : F.ncard + G.componentCount = V(G).ncard := by
@@ -141,6 +168,12 @@ graph containing no cycle. -/
 theorem cycleMatroid_indep_iff :
     (cycleMatroid G).Indep I ↔ I ⊆ E(G) ∧ (G.restrict I).IsForest := by
   simp [cycleMatroid]
+
+/-- The cycle matroid is finitary: a set of edges is independent when each of its finite subsets
+is. -/
+instance : (cycleMatroid G).Finitary := by
+  unfold cycleMatroid
+  infer_instance
 
 /-- The cycle matroid of a multigraph with finitely many edges is finite. -/
 instance [Finite E(G)] : (cycleMatroid G).Finite :=
@@ -209,21 +242,6 @@ theorem cycleMatroid_delete (D : Set β) :
   tauto
 
 variable [Finite V(G)] [Finite E(G)]
-
-/-- A set of edges of `G` containing no cycle is a spanning forest exactly when it has as many
-connected components as `G`. -/
-theorem isSpanningForest_iff_componentCount_restrict_eq : G.IsSpanningForest F ↔
-    F ⊆ E(G) ∧ (G.restrict F).IsForest ∧ (G.restrict F).componentCount = G.componentCount := by
-  refine ⟨fun hF => ⟨hF.subset_edgeSet, hF.isForest, hF.componentCount_restrict⟩,
-    fun ⟨hFE, hF, hc⟩ => ?_⟩
-  -- Extend `F` to a base; both have `|V| - c` edges, so they are equal.
-  obtain ⟨B, hB, hFB⟩ := (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
-  have hB' := cycleMatroid_isBase_iff.mp hB
-  have hFn := hF.ncard_edgeSet_add_componentCount
-  rw [edgeSet_restrict_of_subset hFE, hc, vertexSet_restrict] at hFn
-  have hBn := hB'.ncard_add_componentCount
-  rw [eq_of_subset_of_ncard_le hFB (by omega) ((toFinite E(G)).subset hB'.subset_edgeSet)]
-  exact hB'
 
 /-- The rank of the cycle matroid is the number of vertices less the number of connected
 components. -/
