@@ -9,8 +9,8 @@ public import EpsilonEridani.QFT.Scattering.DIS.Polarized.PhotonAbsorption
 public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace.PartialExtensions
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
-import Physlib.Relativity.PauliMatrices.SelfAdjoint
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
@@ -37,8 +37,9 @@ states `X`, so the probability interpretation of the forward amplitudes makes it
 semidefinite. That is the single physical hypothesis of this module,
 carried as `(B.comptonMatrix W A).PosSemidef`, in the style of `PDF.SpinDensity`; for a symmetric
 `W` and alternating `A` the matrix is Hermitian (`PhotonFrame.isHermitian_comptonMatrix`), so only
-positivity is assumed. Averaging over the nucleon spin leaves the unpolarised helicity matrix
-of `Inclusive.HelicityMatrix`.
+positivity is assumed. Averaging over the nucleon spin (`s = 0`) leaves `W` on the Cartesian
+photon polarisations `(e₁, e₂, ε_L)`; the real matrix of `Inclusive.HelicityMatrix` is in the
+helicity basis `(+1, 0, −1)` instead, and this module does not relate the two.
 
 ## Main results
 
@@ -62,10 +63,10 @@ For the decomposed tensor, with `W` satisfying `IsF1F2Decomposition` and
   `|g₁ − γ² g₂| ≤ σ_T`, that is `|A₁| ≤ 1`.
 * `PhotonFrame.two_mul_sq_gamma_mul_add_le` and `PhotonFrame.sq_A2_le`:
   `2 γ² (g₁ + g₂)² ≤ (σ_T + g₁ − γ² g₂) σ_L`, that is the refined bound
-  `A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / σ_T`. This is the improved bound of Soffer and Teryaev; the
-  factor `1/2` reflects the normalisation of `PhotonFrame.sigmaLTPrime` as a single antisymmetric
-  entry, and the sign in `1 + A₁` is that of the orientation `B.basis.det` used by
-  `PhotonFrame.A1`.
+  `A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / σ_T`. In the standard conventions for `A₁`, `A₂` and
+  `R` this is the improved bound `|A₂| ≤ √(R (1 + A₁) / 2)` of Soffer and Teryaev, which reduces
+  to `|A₂| ≤ √R` at `A₁ = 1`; the sign in `1 + A₁` is that of the orientation `B.basis.det` used
+  by `PhotonFrame.A1`.
 * `PhotonFrame.abs_A2_le_sqrt`: the weaker bound `|A₂| ≤ √R`, which follows since `A₁ ≤ 1`.
 * `PhotonFrame.abs_g2_le`: substituting both bounds into the inversion
   `g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)` (`PhotonFrame.g1_eq_and_g2_eq_of_asymmetries`) bounds `g₂` by
@@ -140,16 +141,11 @@ theorem partialTraceRight_comptonMatrix_mul_one_kronecker (W : Bilin V) (A : V �
     simp [trace_vectorMatrix]
   have hσ (k : Fin 3) :
       trace (pauliMatrix (Sum.inr k) * ((1 / 2 : ℂ) • (1 + vectorMatrix s))) = (s k : ℂ) := by
-    have h₀ := trace_pauliMatrix_mul_pauliMatrix (Sum.inl 0) (Sum.inr k)
-    rw [pauliMatrix_inl_zero_eq_one, Matrix.one_mul] at h₀
-    simp [vectorMatrix, Matrix.mul_add, trace_sum, h₀, KroneckerDelta.kroneckerDelta,
-      Finset.mul_sum]
-    ring
-  have hsum (f : Fin 3 → Matrix (Fin 3 × Fin 2) (Fin 3 × Fin 2) ℂ) :
-      partialTraceRight (∑ k, f k) = ∑ k, partialTraceRight (f k) :=
-    map_sum (AddMonoidHom.mk' partialTraceRight partialTraceRight_add) f _
+    rw [Matrix.mul_smul, trace_smul, Matrix.mul_add, trace_add, Matrix.mul_one,
+      trace_pauliMatrix_inr_mul_vectorMatrix, ← vectorMatrix_single, trace_vectorMatrix]
+    simp
   rw [comptonMatrix, Matrix.add_mul, Matrix.smul_mul, Matrix.sum_mul, partialTraceRight_add,
-    partialTraceRight_smul, hsum]
+    partialTraceRight_smul, partialTraceRight_sum]
   simp only [← mul_kronecker_mul, Matrix.mul_one, partialTraceRight_kronecker, h₁, hσ, one_smul]
   ext a b
   simp [Matrix.sum_apply, map_sum, Finset.mul_sum]
@@ -241,62 +237,14 @@ theorem sq_sub_le_two_mul_sigmaT_add_sigmaTTPrime_mul_sigmaL
   set x : Fin 3 × Fin 2 → ℂ := fun i => ![1, -((1 : ℝ) : ℂ) * I, 0] i.1 * ![1, 0] i.2 with hx
   set y : Fin 3 × Fin 2 → ℂ := fun i => ![0, 0, 1] i.1 * ![0, 1] i.2 with hy
   have hcs := hH.normSq_star_dotProduct_mulVec_le x y
-  have hre : re (star x ⬝ᵥ B.comptonMatrix W A *ᵥ y) ^ 2 ≤
-      RCLike.normSq (star x ⬝ᵥ B.comptonMatrix W A *ᵥ y) := by
-    rw [RCLike.normSq_to_complex, normSq_apply]
-    nlinarith [sq_nonneg (im (star x ⬝ᵥ B.comptonMatrix W A *ᵥ y))]
+  have hre := RCLike.re_sq_le_normSq (star x ⬝ᵥ B.comptonMatrix W A *ᵥ y)
   rw [RCLike.re_to_complex, RCLike.re_to_complex, hx, hy, B.re_transverse,
     B.re_longitudinal] at hcs
-  rw [hx, hy, B.re_interference, one_mul] at hre
+  rw [RCLike.re_to_complex, hx, hy, B.re_interference] at hre
   rw [sigmaT_apply]
   nlinarith
 
 /-! ### The decomposed tensor -/
-
-variable (B) in
-/-- For the decomposed spin-dependent tensor, the longitudinal-target spin `e₃` gives the
-transverse helicity difference `g₁ − γ² g₂`. -/
-private lemma sigmaTTPrime_fromG1G2LinearMap (g₁ g₂ : ℝ) :
-    B.sigmaTTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) =
-      g₁ - K.gammaSq g * g₂ := by
-  have h := fromG1G2LinearMap_apply_S B.basis.det B.longitudinalTarget g₁ g₂
-  simp only [longitudinalTarget_toDisKinematics, longitudinalTarget_S] at h
-  rw [h, B.sigmaTTPrime_fromG1G2]
-
-variable (B) in
-/-- For the decomposed spin-dependent tensor, the transverse-spin interference entering the
-Compton matrix is twice `σ_LT' = γ (g₁ + g₂)`. -/
-private lemma interference_fromG1G2LinearMap (g₁ g₂ : ℝ) :
-    fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 2) (B.basis 1) B.longitudinalPhoton -
-        fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1) (B.basis 2) B.longitudinalPhoton =
-      2 * (K.gamma g * (g₁ + g₂)) := by
-  have hq (i : Fin 4) (hi : i ≠ 0) (hi' : i ≠ 3) : g (B.basis i) K.q = 0 := by
-    rw [B.isSymm.eq]; exact B.apply_q_basis_eq_zero hi hi'
-  have h₁ : fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1) (B.basis 2)
-      B.longitudinalPhoton = -(K.gamma g * (g₁ + g₂)) := by
-    have h := B.sigmaLTPrime_fromG1G2 g₁ g₂
-    rw [B.sigmaLTPrime_eq_of_isAlt (isAlt_fromG1G2 _ _ _ _), ← (isAlt_fromG1G2 _ _ _ _).neg_eq,
-      ← fromG1G2LinearMap_apply_S] at h
-    simp only [transverseTarget_toDisKinematics, transverseTarget_S] at h
-    linarith
-  have h₂ : fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 2) (B.basis 1)
-      B.longitudinalPhoton = K.gamma g * (g₁ + g₂) := by
-    rw [fromG1G2LinearMap_apply_of_apply_q_eq_zero _ _ _ _ _ (hq 2 (by decide) (by decide))]
-    simp only [LinearMap.smul_apply, smul_eq_mul, spinStructureOneLinearMap_apply,
-      AlternatingMap.bilinMap_apply]
-    rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq]
-    have h : B.basis.det ![B.basis 1, B.longitudinalPhoton, K.q, B.basis 2] =
-        Real.sqrt (K.Q2 g) := by
-      have hσ : ![B.basis 1, B.longitudinalPhoton, K.q, B.basis 2] =
-          ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 1] ∘
-            (Equiv.swap 0 1 * Equiv.swap 0 3 : Equiv.Perm (Fin 4)) := by
-        ext i; fin_cases i <;> rfl
-      rw [← B.det_longitudinalPhoton_basis_two_q_basis_one, hσ, AlternatingMap.map_perm]
-      simp [Equiv.Perm.sign_mul]
-    rw [h]
-    field_simp [B.mass_pos.ne', B.energy_pos.ne']
-  rw [h₁, h₂]
-  ring
 
 variable {F1 F2c g₁ g₂ : ℝ}
 
@@ -313,7 +261,11 @@ theorem two_mul_sq_gamma_mul_add_le
     (hH : (B.comptonMatrix W (fromG1G2LinearMap g B.basis.det K g₁ g₂)).PosSemidef) :
     2 * (K.gamma g * (g₁ + g₂)) ^ 2 ≤ (B.sigmaT W + (g₁ - K.gammaSq g * g₂)) * B.sigmaL W := by
   have h := sq_sub_le_two_mul_sigmaT_add_sigmaTTPrime_mul_sigmaL hH
-  rw [B.interference_fromG1G2LinearMap, B.sigmaTTPrime_fromG1G2LinearMap] at h
+  have h₁ := B.sigmaLTPrime_fromG1G2LinearMap g₁ g₂
+  rw [B.sigmaLTPrime_eq_of_isAlt (isAlt_fromG1G2LinearMap _ _ _ _ _ _),
+    ← (isAlt_fromG1G2LinearMap _ _ _ _ _ _).neg_eq, neg_eq_iff_eq_neg] at h₁
+  rw [B.fromG1G2LinearMap_basis_two_basis_one_longitudinalPhoton, h₁,
+    B.sigmaTTPrime_fromG1G2LinearMap] at h
   nlinarith
 
 /-- A nonzero `F₁` of a decomposed tensor with positive forward amplitudes is positive. -/

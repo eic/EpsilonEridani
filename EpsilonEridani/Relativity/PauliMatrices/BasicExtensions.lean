@@ -9,6 +9,7 @@ public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.Analysis.Matrix.Hermitian
+import Physlib.Relativity.PauliMatrices.SelfAdjoint
 
 /-!
 # The spatial Pauli matrices: the sum of their squares and the Pauli vector `a · σ`
@@ -35,6 +36,7 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
 * `PauliMatrix.conjTranspose_vectorMatrix`, `PauliMatrix.trace_vectorMatrix`: `a · σ` is
   Hermitian and traceless.
+* `PauliMatrix.trace_pauliMatrix_inr_mul_vectorMatrix`: `tr (σₖ (a · σ)) = 2 aₖ`.
 * `PauliMatrix.det_vectorMatrix`: `det (a · σ) = -(a · a)`.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_pauliMatrix`: each Pauli matrix acts on `ℂ²` as a
   self-adjoint operator.
@@ -109,6 +111,14 @@ theorem conjTranspose_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a)ᴴ = v
 @[simp]
 theorem trace_vectorMatrix (a : Fin 3 → ℝ) : Matrix.trace (vectorMatrix a) = 0 := by
   simp [vectorMatrix, Fin.sum_univ_three]
+
+/-- The trace of a Pauli matrix against the Pauli vector picks out the component,
+`tr (σₖ (a · σ)) = 2 aₖ`. -/
+@[simp]
+theorem trace_pauliMatrix_inr_mul_vectorMatrix (k : Fin 3) (a : Fin 3 → ℝ) :
+    Matrix.trace (pauliMatrix (Sum.inr k) * vectorMatrix a) = 2 * a k := by
+  simp [vectorMatrix, Matrix.mul_sum, Matrix.trace_sum, trace_pauliMatrix_mul_pauliMatrix,
+    KroneckerDelta.kroneckerDelta, mul_comm]
 
 /-- The determinant of the Pauli vector is `det (a · σ) = -(a · a)`. -/
 @[simp]

@@ -340,6 +340,50 @@ theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
   rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq, B.det_longitudinalPhoton_basis_two_q_basis_one]
   field_simp [B.mass_pos.ne', B.energy_pos.ne']
 
+/-- The frame orientation on `(e₁, ε_L, q, e₂)` is the photon virtuality `Q`: the arguments
+are an even permutation of those of `det_longitudinalPhoton_basis_two_q_basis_one`. -/
+lemma det_basis_one_longitudinalPhoton_q_basis_two :
+    B.basis.det ![B.basis 1, B.longitudinalPhoton, K.q, B.basis 2] = Q := by
+  -- `![e₁, ε_L, q, e₂]` is `![ε_L, e₂, q, e₁]` reindexed by the 3-cycle `(0 1)(0 3)`.
+  have hσ : ![B.basis 1, B.longitudinalPhoton, K.q, B.basis 2] =
+      ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 1] ∘
+        (Equiv.swap 0 1 * Equiv.swap 0 3 : Equiv.Perm (Fin 4)) := by
+    ext i
+    fin_cases i <;> simp [Equiv.swap_apply_def]
+  rw [hσ, AlternatingMap.map_perm, B.det_longitudinalPhoton_basis_two_q_basis_one]
+  simp [Equiv.Perm.sign_mul]
+
+/-- For the spin-linear decomposed tensor `fromG1G2LinearMap`, the transverse helicity
+difference at spin `e₃` along the photon is `g₁ − γ² g₂`. -/
+theorem sigmaTTPrime_fromG1G2LinearMap (g₁ g₂ : ℝ) :
+    B.sigmaTTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) =
+      g₁ - K.gammaSq g * g₂ := by
+  have h := fromG1G2LinearMap_apply_S B.basis.det B.longitudinalTarget g₁ g₂
+  simp only [longitudinalTarget_toDisKinematics, longitudinalTarget_S] at h
+  rw [h, B.sigmaTTPrime_fromG1G2]
+
+/-- For the spin-linear decomposed tensor `fromG1G2LinearMap`, the longitudinal-transverse
+interference at spin `e₁` transverse to the photon is `γ (g₁ + g₂)`. -/
+theorem sigmaLTPrime_fromG1G2LinearMap (g₁ g₂ : ℝ) :
+    B.sigmaLTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1)) =
+      K.gamma g * (g₁ + g₂) := by
+  have h := fromG1G2LinearMap_apply_S B.basis.det B.transverseTarget g₁ g₂
+  simp only [transverseTarget_toDisKinematics, transverseTarget_S] at h
+  rw [h, B.sigmaLTPrime_fromG1G2]
+
+/-- For the spin-linear decomposed tensor `fromG1G2LinearMap` at spin `e₂`, the `(e₁, ε_L)`
+entry is `γ (g₁ + g₂)`, the transverse-spin partner of `sigmaLTPrime_fromG1G2LinearMap`. -/
+theorem fromG1G2LinearMap_basis_two_basis_one_longitudinalPhoton (g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 2) (B.basis 1) B.longitudinalPhoton =
+      K.gamma g * (g₁ + g₂) := by
+  have hq : g (B.basis 2) K.q = 0 := by
+    rw [B.isSymm.eq]; exact B.apply_q_basis_eq_zero (by decide) (by decide)
+  rw [fromG1G2LinearMap_apply_of_apply_q_eq_zero _ _ _ _ _ hq]
+  simp only [LinearMap.smul_apply, smul_eq_mul, spinStructureOneLinearMap_apply,
+    AlternatingMap.bilinMap_apply]
+  rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq, B.det_basis_one_longitudinalPhoton_q_basis_two]
+  field_simp [B.mass_pos.ne', B.energy_pos.ne']
+
 /-- The virtual-photon transverse asymmetry, using the tensor with longitudinal target spin.
 The physical ratio requires nonzero transverse absorption. -/
 def A1 (W : Bilin V) (_hT : B.sigmaT W ≠ 0) : ℝ := B.sigmaTTPrime W / B.sigmaT W
