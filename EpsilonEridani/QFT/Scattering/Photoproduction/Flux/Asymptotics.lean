@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.AsymptoticsExtensions
 import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
@@ -35,36 +36,22 @@ namespace EpsilonEridani.QFT.Scattering.Photoproduction
 namespace Flux
 
 /-- The point-source photon flux profile has the exact exponential asymptotic
-`photonFluxProfile ξ ∼ (π/4) exp(-2ξ)` as `ξ → ∞`. The tail integral gives the
-coefficient without subtracting nearly equal leading Bessel terms. -/
+`photonFluxProfile ξ ∼ (π/4) exp(-2ξ)` as `ξ → ∞`. -/
 theorem isEquivalent_photonFluxProfile_atTop :
     photonFluxProfile ~[atTop] fun ξ ↦ π / 4 * exp (-(2 * ξ)) := by
   have hexp (ξ : ℝ) :
       (∫ x in Ioi ξ, π / 2 * exp (-(2 * x))) = π / 4 * exp (-(2 * ξ)) := by
     simp_rw [← neg_mul, integral_const_mul, integral_exp_mul_Ioi (by norm_num : (-2 : ℝ) < 0)]
     ring
-  have h := (isEquivalent_mul_besselK_sq_atTop 1).isLittleO
-  rw [IsEquivalent, isLittleO_iff]
-  intro ε hε
-  obtain ⟨R, hR⟩ := eventually_atTop.1 (isLittleO_iff.1 h hε)
-  filter_upwards [eventually_ge_atTop R, eventually_gt_atTop (0 : ℝ)] with ξ hξR hξ
-  have hf := integrableOn_mul_besselK_one_sq_Ioi hξ
-  have hg : IntegrableOn (fun x : ℝ ↦ π / 2 * exp (-(2 * x))) (Ioi ξ) := by
-    rw [show (fun x : ℝ ↦ π / 2 * exp (-(2 * x))) =
-      (fun x ↦ π / 2 * exp ((-2) * x)) by simp only [neg_mul]]
-    exact (integrableOn_exp_mul_Ioi (by norm_num : (-2 : ℝ) < 0) ξ).const_mul (π / 2)
-  simp only [Pi.sub_apply, photonFluxProfile_eq_integral hξ, ← hexp ξ, ← integral_sub hf hg]
-  rw [hexp, Real.norm_of_nonneg (show 0 ≤ π / 4 * exp (-(2 * ξ)) by positivity)]
-  calc
-    ‖∫ x in Ioi ξ, x * besselK 1 x ^ 2 - π / 2 * exp (-(2 * x))‖ ≤
-        ∫ x in Ioi ξ, ‖x * besselK 1 x ^ 2 - π / 2 * exp (-(2 * x))‖ :=
-      norm_integral_le_integral_norm _
-    _ ≤ ∫ x in Ioi ξ, ε * (π / 2 * exp (-(2 * x))) := by
-      refine setIntegral_mono_on (hf.sub hg).norm (hg.const_mul ε) measurableSet_Ioi ?_
-      intro x hx
-      simpa only [Pi.sub_apply, Real.norm_of_nonneg (by positivity :
-        0 ≤ π / 2 * exp (-(2 * x)))] using hR x (hξR.trans hx.le)
-    _ = ε * (π / 4 * exp (-(2 * ξ))) := by rw [integral_const_mul, hexp]
+  have hf : ∀ᶠ ξ : ℝ in atTop, IntegrableOn (fun x ↦ x * besselK 1 x ^ 2) (Ioi ξ) :=
+    (eventually_gt_atTop 0).mono fun _ hξ ↦ integrableOn_mul_besselK_one_sq_Ioi hξ
+  have hg (ξ : ℝ) : IntegrableOn (fun x : ℝ ↦ π / 2 * exp (-(2 * x))) (Ioi ξ) := by
+    simpa only [IntegrableOn, neg_mul] using
+      (integrableOn_exp_mul_Ioi (by norm_num : (-2 : ℝ) < 0) ξ).const_mul (π / 2)
+  have h := isEquivalent_integral_Ioi_of_nonneg _ _ (isEquivalent_mul_besselK_sq_atTop 1)
+    (.of_forall fun _ ↦ by positivity) hf (.of_forall hg)
+  exact (h.congr_left ((eventually_gt_atTop 0).mono fun _ hξ ↦
+    (photonFluxProfile_eq_integral hξ).symm)).congr_right (.of_forall hexp)
 
 end Flux
 

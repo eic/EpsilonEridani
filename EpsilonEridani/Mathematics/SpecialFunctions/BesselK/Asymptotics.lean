@@ -46,8 +46,7 @@ theorem ofReal_besselK (ν : ℝ) {x : ℝ} (hx : 0 < x) :
     ← integral_complex_ofReal]
   congr 1
   funext t
-  push_cast
-  rfl
+  simp only [Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_cosh]
 
 /-- The leading Hankel expansion of the real modified Bessel function, with a remainder one
 inverse power of the argument smaller than the leading term. -/
@@ -59,12 +58,10 @@ theorem isBigO_besselK_sub_sqrt_mul_exp (ν : ℝ) :
   apply Complex.isBigO_ofReal_left.mp
   refine h.congr' ?_ ?_
   · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    simp only [Function.comp_apply, Finset.sum_range_one, TauCeti.hankelCoeff_zero,
-      pow_zero, div_one, mul_one, ← ofReal_besselK ν hx]
-    rw [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_exp, sqrt_eq_rpow,
-      Complex.ofReal_cpow (by positivity)]
-    push_cast
-    ring_nf
+    push_cast [Function.comp_apply, Finset.sum_range_one, TauCeti.hankelCoeff_zero,
+      pow_zero, div_one, mul_one, ← ofReal_besselK ν hx, Real.sqrt_eq_rpow,
+      Complex.ofReal_cpow (show 0 ≤ π / (2 * x) by positivity), Complex.ofReal_exp]
+    ring
   · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
     simp only [Function.comp_apply, ← Complex.ofReal_neg, ← Complex.ofReal_exp,
       Complex.norm_real, Real.norm_of_nonneg (exp_pos _).le, Real.norm_of_nonneg hx.le]
