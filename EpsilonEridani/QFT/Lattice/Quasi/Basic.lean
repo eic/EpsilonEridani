@@ -303,8 +303,8 @@ theorem integral_quasiDistribution_gaussian (hp : P ≠ 0) :
     integrable_cexp_neg_mul_sq (by simp [Real.pi_pos])
   have hq : Integrable
       (quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2))) := by
-    change Integrable (fun x => quasiDistribution P _ x)
-    simp_rw [quasiDistribution_gaussian, ← div_mul_eq_mul_div]
+    rw [funext (quasiDistribution_gaussian P)]
+    simp_rw [← div_mul_eq_mul_div]
     exact (h.comp_mul_left' (div_ne_zero hp (by positivity : 2 * Real.pi ≠ 0))).smul
       (|P| / (2 * Real.pi))
   simpa using integral_quasiDistribution hp h hq (by fun_prop)
