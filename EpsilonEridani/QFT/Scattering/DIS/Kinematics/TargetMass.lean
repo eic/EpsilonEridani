@@ -26,6 +26,12 @@ structure function.
 
 ## Main results
 
+* `DisKinematics.W2_eq_M2_add_Q2_mul_inv_xBj_sub_one`: for a symmetric form and `x ≠ 0`, the
+  hadronic invariant mass in terms of the Bjorken variable, `W² = M² + Q² (1/x - 1)`.
+* `DisKinematics.M2_le_W2_iff_xBj_le_one`, `DisKinematics.W2_eq_M2_iff_xBj_eq_one`: for
+  `p·q > 0` (respectively `p·q ≠ 0`), the inelastic threshold `W² ≥ M²` is the bound `x ≤ 1`, and
+  elastic scattering `W² = M²` is its edge `x = 1`. With the target mass set to the mass of a
+  nucleus this is the kinematic origin of the support of nuclear parton densities.
 * `DisKinematics.gammaSq_eq_M2_mul_Q2_div`: the equivalent invariant form
   `γ² = M² Q² / (p·q)²`, which needs no hypotheses.
 * `DisKinematics.gammaSq_pos`, `DisKinematics.gamma_pos`: for a massive target, a spacelike
@@ -64,6 +70,31 @@ def M2 (g : Bilin V) (K : DisKinematics V) : ℝ :=
   g K.p K.p
 
 lemma M2_def (g : Bilin V) (K : DisKinematics V) : K.M2 g = g K.p K.p := (rfl)
+
+/-- **The hadronic invariant mass in terms of `x`**: for a symmetric form and `x ≠ 0`,
+`W² = M² + Q² (1/x - 1)`. -/
+theorem W2_eq_M2_add_Q2_mul_inv_xBj_sub_one (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
+    (hx : K.xBj g ≠ 0) : K.W2 g = K.M2 g + K.Q2 g * ((K.xBj g)⁻¹ - 1) := by
+  have hBj := K.two_xBj_mul_pq g (K.pq_ne_zero_of_xBj_ne_zero g hx)
+  have hQx : K.Q2 g * (K.xBj g)⁻¹ = 2 * g K.p K.q := by
+    rw [← hBj]
+    field_simp
+  rw [W2_eq_with_Q2 g K hg, M2_def, mul_sub, hQx, mul_one]
+  ring
+
+/-- **The inelastic threshold is `x ≤ 1`**: for a symmetric form and `p·q > 0`, the hadronic
+final state is at or above the target mass, `W² ≥ M²`, exactly when `x ≤ 1`. -/
+theorem M2_le_W2_iff_xBj_le_one (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
+    (hpq : 0 < g K.p K.q) : K.M2 g ≤ K.W2 g ↔ K.xBj g ≤ 1 := by
+  rw [W2_eq_with_Q2 g K hg, M2_def, xBj, div_le_one (by linarith)]
+  constructor <;> intro h <;> linarith
+
+/-- **Elastic scattering is `x = 1`**: for a symmetric form and `p·q ≠ 0`, the hadronic final
+state has exactly the target mass, `W² = M²`, exactly when `x = 1`. -/
+theorem W2_eq_M2_iff_xBj_eq_one (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
+    (hpq : g K.p K.q ≠ 0) : K.W2 g = K.M2 g ↔ K.xBj g = 1 := by
+  rw [W2_eq_with_Q2 g K hg, M2_def, xBj, div_eq_one_iff_eq (mul_ne_zero two_ne_zero hpq)]
+  constructor <;> intro h <;> linarith
 
 /-- The kinematic factor `γ² := 4 M² x² / Q²`. -/
 def gammaSq (g : Bilin V) (K : DisKinematics V) : ℝ :=
