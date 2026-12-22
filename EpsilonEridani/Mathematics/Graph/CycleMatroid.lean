@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Graph.LoopNumber
 import EpsilonEridani.Mathematics.Graph.Bridge
 public import Mathlib.Combinatorics.Matroid.IndepAxioms
-public import Mathlib.Combinatorics.Matroid.Minor.Delete
+public import Mathlib.Combinatorics.Matroid.Minor.Contract
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 
 /-!
@@ -25,7 +25,10 @@ the self-loops of the graph.
 Its bases are the spanning forests. For finitely many vertices and edges, Euler's identity for
 forests then gives the rank formula `r + c = |V|`, with `c` the number of connected components,
 so every spanning forest has `|V| - c` edges and its complement has `loopNumber G` edges, the
-rank of the dual matroid. Deleting edges of the graph deletes them from the matroid.
+rank of the dual matroid. Deleting or contracting edges of the graph performs the corresponding
+matroid minor operation. The matroid closure of an edge set consists of the edges whose endpoints
+are connected by that set. Together with reachability in restricted contractions, this identifies
+the closure after graph contraction with Mathlib's `Matroid.contract_closure_eq`.
 
 `Graph.IsSpanningForest` and its basic API (`reachable_restrict_iff`, `componentCount_restrict`,
 `ncard_add_componentCount`, `exists_isSpanningForest`) are adapted from TauCeti's
@@ -56,7 +59,8 @@ identity argument, from TauCeti's `SimpleGraph.IsAcyclic.exists_adj_not_reachabl
   its complement has `loopNumber G` edges.
 * `Graph.eRank_cycleMatroid_add_componentCount` and `Graph.eRank_dual_cycleMatroid`: the rank of
   the cycle matroid is `|V| - c` and the rank of its dual is the loop number.
-* `Graph.cycleMatroid_delete`: deletion of edges commutes with the cycle matroid.
+* `Graph.cycleMatroid_delete` and `Graph.cycleMatroid_contract`: deletion and contraction of
+  edges commute with the cycle matroid.
 
 ## References
 
@@ -241,6 +245,66 @@ theorem cycleMatroid_delete (D : Set β) :
   simp only [Matroid.delete_indep_iff, cycleMatroid_indep_iff, edgeSet_deleteEdges, hgraph,
     subset_sdiff, hIe, true_and]
   tauto
+
+/-- Restricting the graph to `F` restricts its cycle matroid to the actual edges in `F`. -/
+@[simp]
+theorem cycleMatroid_restrict (F : Set β) :
+    (cycleMatroid G).restrict (F ∩ E(G)) = cycleMatroid (G.restrict F) := by
+  rw [restrict_eq_deleteEdges, ← cycleMatroid_delete, Matroid.delete_eq_restrict,
+    cycleMatroid_ground, sdiff_sdiff_right_self, inter_comm]
+
+/-- An edge belongs to the matroid closure of `F` exactly when its endpoints are joined by
+edges of `F`. This includes self-loops even when `F` is empty. -/
+theorem IsLink.mem_cycleMatroid_closure_iff {x y : α} (he : G.IsLink e x y) :
+    e ∈ (cycleMatroid G).closure F ↔ (G.restrict F).Reachable x y := by
+  obtain ⟨I, hI⟩ := (cycleMatroid G).exists_isBasis' F
+  have hB : (cycleMatroid (G.restrict F)).IsBase I := by
+    rw [← cycleMatroid_restrict, Matroid.isBase_restrict_iff']
+    exact hI.isBasis_inter_ground.isBasis'
+  have hforest := cycleMatroid_isBase_iff.mp hB
+  have hreach : (G.restrict I).Reachable x y ↔ (G.restrict F).Reachable x y := by
+    simpa only [restrict_restrict, inter_eq_right.mpr hI.subset] using
+      hforest.reachable_restrict_iff (x := x) (y := y)
+  rw [← hI.closure_eq_closure, ← hreach]
+  by_cases heI : e ∈ I
+  · exact iff_of_true ((cycleMatroid G).mem_closure_of_mem' heI (hI.indep.subset_ground heI))
+      (he.reachable_restrict heI)
+  · have hi := cycleMatroid_indep_iff.mp hI.indep
+    rw [hI.indep.mem_closure_iff_of_notMem heI, Matroid.dep_iff, cycleMatroid_indep_iff,
+      cycleMatroid_ground, hi.2.isForest_restrict_insert_iff he heI]
+    simp only [insert_subset he.edge_mem hi.1, true_and, and_true, not_not]
+
+/-- The closure of `F` in the cycle matroid consists of the edges whose endpoints lie in the
+same connected component of the spanning restriction to `F`. -/
+@[simp]
+theorem mem_cycleMatroid_closure_iff :
+    e ∈ (cycleMatroid G).closure F ↔
+      ∃ x y, G.IsLink e x y ∧ (G.restrict F).Reachable x y := by
+  constructor
+  · intro h
+    have he := (cycleMatroid G).closure_subset_ground F h
+    rw [cycleMatroid_ground] at he
+    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet he
+    exact ⟨x, y, hxy, hxy.mem_cycleMatroid_closure_iff.mp h⟩
+  · rintro ⟨x, y, hxy, h⟩
+    exact hxy.mem_cycleMatroid_closure_iff.mpr h
+
+/-- Contracting an arbitrary edge set in the cycle matroid gives the cycle matroid of the
+contracted graph. -/
+@[simp]
+theorem cycleMatroid_contract (F : Set β) :
+    (cycleMatroid G).contract F = cycleMatroid (G.contract F) := by
+  apply Matroid.ext_closure
+  intro I
+  ext e
+  rw [Matroid.contract_closure_eq, mem_sdiff, mem_cycleMatroid_closure_iff,
+    mem_cycleMatroid_closure_iff]
+  constructor
+  · rintro ⟨⟨x, y, hlink, hreach⟩, heF⟩
+    exact ⟨_, _, hlink.contract heF, (reachable_contract_restrict_iff I).mpr hreach⟩
+  · rintro ⟨u, v, hlink, hreach⟩
+    obtain ⟨heF, x, y, hxy, rfl, rfl⟩ := contract_isLink_iff.mp hlink
+    exact ⟨⟨x, y, hxy, (reachable_contract_restrict_iff I).mp hreach⟩, heF⟩
 
 variable [Finite V(G)] [Finite E(G)]
 

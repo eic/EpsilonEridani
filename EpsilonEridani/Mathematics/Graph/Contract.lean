@@ -15,7 +15,9 @@ import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 
 Contracting a set of edges identifies vertices in each connected component of the spanning
 restriction to those edges, and removes the contracted edges. Uncontracted edges retain their
-identities, including parallel edges and edges that become self-loops.
+identities, including parallel edges and edges that become self-loops. Reachability in the
+contraction along a set `F`, restricted to edges in `I`, corresponds to reachability using
+edges in `I ∪ F` in the original graph.
 
 We use `Graph.map` and `Graph.deleteEdges` and the reachability and connected component API
 from TauCeti (`Graph.Reachable`, `Graph.connectedComponentOf`). The ambient quotient keeps
@@ -108,20 +110,6 @@ theorem IsLink.contract (h : G.IsLink e x y) (he : e ∉ F) :
     (G.contract F).IsLink e (G.contractVertex F x) (G.contractVertex F y) :=
   contract_isLink_iff.mpr ⟨he, x, y, h, rfl, rfl⟩
 
-/-- Reachability is preserved by contracting any edge set. -/
-theorem Reachable.contract (h : G.Reachable x y) (F : Set β) :
-    (G.contract F).Reachable (G.contractVertex F x) (G.contractVertex F y) := by
-  classical
-  obtain ⟨hx, ⟨p⟩⟩ := reachable_def.mp h
-  clear h
-  induction p with
-  | nil => exact Reachable.refl (contractVertex_mem_vertexSet_iff.mpr hx)
-  | cons e hlink p ih =>
-    have hp := ih hlink.right_mem
-    by_cases he : e ∈ F
-    · rwa [hlink.contractVertex_eq he]
-    · exact (hlink.contract he).reachable.trans hp
-
 /-- A vertex function identifying the two endpoints of every contracted edge descends to the
 vertex quotient. -/
 def contractLift {δ : Sort*} (G : Graph α β) (F : Set β) (f : α → δ)
@@ -146,28 +134,62 @@ theorem contractLift_unique {δ : Sort*} (f : α → δ)
     funext x
     simp only [Function.comp_apply, contractLift_contractVertex])
 
+/-- Reachability using edges in `I` after contracting `F` is precisely reachability using
+edges in `I ∪ F` in the original graph. -/
+@[simp]
+theorem reachable_contract_restrict_iff (I : Set β) :
+    ((G.contract F).restrict I).Reachable (G.contractVertex F x) (G.contractVertex F y) ↔
+      (G.restrict (I ∪ F)).Reachable x y := by
+  constructor
+  · intro h
+    -- Descend the connected-class map for the larger restriction to the contracted vertices.
+    let f := G.contractLift F (Quot.mk (G.restrict (I ∪ F)).Reachable)
+      (fun _ _ _ he hab => Quot.sound (hab.reachable_restrict (mem_union_right I he)))
+    have heq : f (G.contractVertex F x) = f (G.contractVertex F y) := h.elim fun p =>
+      p.eq_of_forall_isLink f (by
+        intro e u v he
+        rw [restrict_isLink] at he
+        obtain ⟨heI, he⟩ := he
+        obtain ⟨_, a, b, hab, rfl, rfl⟩ := contract_isLink_iff.mp he
+        simpa only [f, contractLift_contractVertex] using
+          Quot.sound (hab.reachable_restrict (mem_union_left F heI)))
+    have hxy : Quot.mk (G.restrict (I ∪ F)).Reachable x =
+        Quot.mk (G.restrict (I ∪ F)).Reachable y := by
+      simpa only [f, contractLift_contractVertex] using heq
+    rcases eqvGen_reachable_iff.mp (Quot.eqvGen_exact hxy) with rfl | hr
+    · apply Reachable.refl
+      rw [vertexSet_restrict, ← contractVertex_mem_vertexSet_iff (G := G) (F := F)]
+      simpa only [vertexSet_restrict] using h.left_mem
+    · exact hr
+  · intro h
+    obtain ⟨hx, ⟨p⟩⟩ := reachable_def.mp h
+    clear h
+    induction p with
+    | nil =>
+      apply Reachable.refl
+      rw [vertexSet_restrict, contractVertex_mem_vertexSet_iff]
+      simpa only [vertexSet_restrict] using hx
+    | cons e hlink p ih =>
+      have hp := ih hlink.right_mem
+      rw [restrict_isLink] at hlink
+      obtain ⟨he, hab⟩ := hlink
+      by_cases heF : e ∈ F
+      · rwa [hab.contractVertex_eq heF]
+      · have hstep := hab.contract heF
+        exact (hstep.reachable_restrict (he.resolve_right heF)).trans hp
+
 /-- Contraction neither separates nor joins connected components of the original graph. -/
 @[simp]
 theorem reachable_contract_iff :
     (G.contract F).Reachable (G.contractVertex F x) (G.contractVertex F y) ↔ G.Reachable x y := by
-  refine ⟨fun h => ?_, fun h => h.contract F⟩
-  -- Map each contracted vertex to its original connected class in the ambient quotient.
-  let f : Quot (G.restrict F).Reachable → Quot G.Reachable :=
-    Quot.factor _ _ (fun _ _ h => h.mono restrict_le)
-  have hf (a : α) : f (G.contractVertex F a) = Quot.mk G.Reachable a := by
-    simpa only [f, contractVertex, Function.comp_apply] using
-      congrFun (Quot.factor_mk_eq _ _ (fun _ _ h => h.mono restrict_le)) a
-  have heq : f (G.contractVertex F x) = f (G.contractVertex F y) := h.elim fun p =>
-    p.eq_of_forall_isLink f (by
-      intro e u v he
-      obtain ⟨_, a, b, hab, rfl, rfl⟩ := contract_isLink_iff.mp he
-      rw [hf, hf]
-      exact Quot.sound hab.reachable)
-  have hxy : Quot.mk G.Reachable x = Quot.mk G.Reachable y := by
-    simpa only [hf] using heq
-  rcases eqvGen_reachable_iff.mp (Quot.eqvGen_exact hxy) with rfl | hr
-  · exact Reachable.refl (contractVertex_mem_vertexSet_iff.mp h.left_mem)
-  · exact hr
+  have h := reachable_contract_restrict_iff (G := G) (F := F) (x := x) (y := y) univ
+  rwa [Set.univ_union, (restrict_eq_self_iff _ _).mpr (subset_univ _),
+    (restrict_eq_self_iff _ _).mpr (subset_univ _)] at h
+
+/-- Reachability is preserved by contracting any edge set. -/
+theorem Reachable.contract (h : G.Reachable x y) (F : Set β) :
+    (G.contract F).Reachable (G.contractVertex F x) (G.contractVertex F y) :=
+  reachable_contract_iff.mpr h
 
 /-- Contraction preserves and reflects connectedness, including for the empty graph. -/
 @[simp]
