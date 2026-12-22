@@ -364,8 +364,8 @@ theorem IsLorentzCovariant.ioffeTimeDistribution_eq (hF : IsLorentzCovariant F)
       F K K.dualMomentum / 2 := by
   rw [ioffeTimeDistribution_def, hF.vectorIoffeTimeAmplitudes_eq K hM]
 
-/-- The contracted vector bilocal decomposes into the two invariant amplitudes, for every
-insertion vector and every spacelike separation. -/
+/-- A Lorentz-covariant vector matrix element decomposes into the two invariant amplitudes,
+for every insertion vector and every spacelike separation. -/
 theorem IsLorentzCovariant.apply_eq_smul_fst_add_smul_snd_vectorIoffeTimeAmplitudes
     (hF : IsLorentzCovariant F) (hM : 0 < M) (w : Vector d) :
     let A := vectorIoffeTimeAmplitudes F hM K.ioffeTime
