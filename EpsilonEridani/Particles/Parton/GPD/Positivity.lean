@@ -111,12 +111,13 @@ lemma helicityNonFlip_zero_skewness (M : Model Flavor) (i : Flavor) (x t : ℝ) 
     helicityNonFlip M i x 0 t = M.H i x 0 t := by
   simp [helicityNonFlip_def]
 
-/-- For `|ξ| < 1` the non-flip combination is `√(1 - ξ²) (H - ξ² / (1 - ξ²) E)`. -/
-lemma helicityNonFlip_eq_sqrt_mul (M : Model Flavor) (i : Flavor) {x ξ : ℝ} (t : ℝ)
-    (hξ : |ξ| < 1) :
+/-- The non-flip combination is `√(1 - ξ²) (H - ξ² / (1 - ξ²) E)`. For `|ξ| ≥ 1` both sides
+vanish, since then `√(1 - ξ²) = 0`. -/
+lemma helicityNonFlip_eq_sqrt_mul (M : Model Flavor) (i : Flavor) (x ξ t : ℝ) :
     helicityNonFlip M i x ξ t =
       √(1 - ξ ^ 2) * (M.H i x ξ t - ξ ^ 2 / (1 - ξ ^ 2) * M.E i x ξ t) := by
-  have hpos : 0 < 1 - ξ ^ 2 := sub_pos.2 (sq_lt_one_iff_abs_lt_one ξ |>.2 hξ)
+  rcases le_or_gt (1 - ξ ^ 2) 0 with hneg | hpos
+  · simp [helicityNonFlip_def, Real.sqrt_eq_zero'.2 hneg]
   have hs : 0 < √(1 - ξ ^ 2) := Real.sqrt_pos.2 hpos
   have hsq : √(1 - ξ ^ 2) ^ 2 = 1 - ξ ^ 2 := Real.sq_sqrt hpos.le
   rw [helicityNonFlip_def]
@@ -172,7 +173,7 @@ theorem abs_sub_le_positivityBound {M : Model Flavor} {f : PDF.Pdf Flavor} {Q2 :
     |M.H i x ξ t - ξ ^ 2 / (1 - ξ ^ 2) * M.E i x ξ t| ≤ positivityBound f Q2 i x ξ := by
   obtain ⟨-, -, hle⟩ := posSemidef_positivityMatrix_iff.1 hP
   have hpos : 0 < 1 - ξ ^ 2 := sub_pos.2 (sq_lt_one_iff_abs_lt_one ξ |>.2 hξ)
-  rw [helicityNonFlip_eq_sqrt_mul M i t hξ, mul_pow, Real.sq_sqrt hpos.le] at hle
+  rw [helicityNonFlip_eq_sqrt_mul M i x ξ t, mul_pow, Real.sq_sqrt hpos.le] at hle
   rw [positivityBound_def]
   refine Real.abs_le_sqrt ?_
   rw [le_div_iff₀ hpos]
