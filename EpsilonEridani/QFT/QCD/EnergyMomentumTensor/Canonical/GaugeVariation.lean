@@ -16,10 +16,12 @@ For a local gauge transformation with quark matrix `U` and adjoint matrix `R`, w
 The ordinary derivatives in the canonical tensor acquire inhomogeneous terms:
 `∂_ν ψ' = U ∂_ν ψ + χ_ν ψ'` and
 `∂_ν A'_ρ = R ∂_ν A_ρ + ωχ_ν (R A_ρ) - ∂_ν χ_ρ`.
-The Lagrangian terms remain invariant by `quarkCovariantDeriv_gaugeTransform` and
-`gluonCurvature_gaugeTransform`, which establish the homogeneous transformation laws for
-the covariant quark derivatives and curvature. Consequently the difference of the canonical tensors
-is a contraction of the rotated colour current with `χ` and of the rotated curvature with
+The lemmas `quarkCovariantDeriv_gaugeTransform` and `gluonCurvature_gaugeTransform`
+establish the homogeneous transformation laws for the covariant quark derivatives and curvature.
+The bilinear-preservation hypotheses `hU` and `hM` ensure the invariance of the quark Lagrangian
+(`quarkLagrangian_mulVec`), and orthogonality `hR` ensures the invariance of the gluon Lagrangian
+(`gluonFieldSq_gaugeRotate`). Consequently the difference of the canonical tensors is a contraction
+of the rotated colour current with `χ` and of the rotated curvature with
 `ωχ_ν (R A_ρ) - ∂_ν χ_ρ`. No field equations are needed.
 
 In the pointwise gauge-jet model, a symmetric array `H` represents the Hessian of the gauge
