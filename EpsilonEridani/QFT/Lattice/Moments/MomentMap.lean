@@ -123,7 +123,7 @@ theorem predict_truncatedMoments_surjective (N : ℕ) :
     Function.Surjective (predict (truncatedMoments N)) := by
   rw [truncatedMoments_def]
   exact predict_experimentOfKernels_surjective_iff.mpr <|
-    (linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow (p := 2) zero_lt_one).comp _
+    (linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow (𝕜 := ℝ) (p := 2) zero_lt_one).comp _
       Fin.val_injective
 
 /-- **The kernel of the truncated moment map has codimension exactly `N`.** The densities whose
