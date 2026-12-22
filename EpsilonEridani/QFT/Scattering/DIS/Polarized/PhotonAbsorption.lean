@@ -505,43 +505,35 @@ end PhotonFrame
 
 section Example
 
-open Kinematics.Witness (gFour)
+open Kinematics.Witness (gFour eventFour)
 
-/-- A massive target at rest and backward-scattered massless lepton, with `Q² = 16`,
-`p·q = 12`, and Bjorken `x = 2/3`. -/
-private def photonEvent : DisKinematics (Fin 4 → ℝ) where
-  p := ![4, 0, 0, 0]
-  pPrime := 0
-  k := ![4, 0, 0, 4]
-  kPrime := ![1, 0, 0, -1]
-  q := ![3, 0, 0, 5]
-  hq := by ext i; fin_cases i <;> norm_num
-
-private def photonFrame : PhotonFrame gFour photonEvent where
+/-- The photon frame of `eventFour`: a massive target at rest and a backward-scattered massless
+lepton, with `Q² = 16`, `p·q = 12` and Bjorken `x = 2/3`. -/
+private def photonFrame : PhotonFrame gFour eventFour where
   basis := Pi.basisFun ℝ (Fin 4)
   gram := by
     intro i j
     fin_cases i <;> fin_cases j <;> norm_num [Pi.basisFun_apply, Pi.single_apply]
-  p_rest := by ext i; fin_cases i <;> norm_num [photonEvent, Pi.basisFun_apply, Pi.single_apply]
-  q_axis := by ext i; fin_cases i <;> norm_num [photonEvent, Pi.basisFun_apply, Pi.single_apply]
-  mass_coord_pos := by norm_num [photonEvent]
-  energy_coord_pos := by norm_num [photonEvent]
-  momentum_coord_pos := by norm_num [photonEvent]
-  virtuality_pos := by norm_num [photonEvent, DisKinematics.Q2_def]
+  p_rest := by ext i; fin_cases i <;> norm_num [Pi.basisFun_apply, Pi.single_apply]
+  q_axis := by ext i; fin_cases i <;> norm_num [Pi.basisFun_apply, Pi.single_apply]
+  mass_coord_pos := by norm_num
+  energy_coord_pos := by norm_num
+  momentum_coord_pos := by norm_num
+  virtuality_pos := by norm_num
 
 example :
-    photonFrame.A1 (fromF1F2 gFour photonEvent 2 1 +
+    photonFrame.A1 (fromF1F2 gFour eventFour 2 1 +
       fromG1G2 photonFrame.basis.det photonFrame.longitudinalTarget (1 / 2) (1 / 4))
       (photonFrame.sigmaT_add_ne_zero (fromF1F2_isDecomposition _ _ _ _) (by norm_num)
         (isAlt_fromG1G2 _ _ _ _)) = 1 / 36 ∧
-    photonFrame.A2 (fromF1F2 gFour photonEvent 2 1 +
+    photonFrame.A2 (fromF1F2 gFour eventFour 2 1 +
       fromG1G2 photonFrame.basis.det photonFrame.transverseTarget (1 / 2) (1 / 4))
       (photonFrame.sigmaT_add_ne_zero (fromF1F2_isDecomposition _ _ _ _) (by norm_num)
         (isAlt_fromG1G2 _ _ _ _)) = 1 / 2 := by
   rw [photonFrame.A1_eq (fromF1F2_isDecomposition _ _ _ _) (by norm_num),
     photonFrame.A2_eq (fromF1F2_isDecomposition _ _ _ _) (by norm_num),
     photonFrame.gammaSq_eq, photonFrame.gamma_eq]
-  norm_num [PhotonFrame.energy, photonFrame, photonEvent, DisKinematics.Q2_def]
+  norm_num [PhotonFrame.energy, photonFrame]
 
 end Example
 
