@@ -300,6 +300,12 @@ theorem lightFrontFourier_def (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Trans
     lightFrontFourier kPlus kT φ =
       ∫ z : ℝ × Transverse, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) * φ z := (rfl)
 
+/-- Multiplying a profile by a constant multiplies its light-front Fourier transform. -/
+theorem lightFrontFourier_const_mul (kPlus : ℝ) (kT : Transverse)
+    (c : ℂ) (φ : ℝ × Transverse → ℂ) :
+    lightFrontFourier kPlus kT (fun z => c * φ z) = c * lightFrontFourier kPlus kT φ := by
+  simp only [lightFrontFourier_def, mul_left_comm _ c, integral_const_mul]
+
 /-- Conjugating and reflecting a profile conjugates its light-front Fourier transform. -/
 theorem lightFrontFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse → ℂ}
     (h : ∀ z, ψ z = conj (φ (-z))) (kPlus : ℝ) (kT : Transverse) :
@@ -405,8 +411,11 @@ theorem regularQuarkCorrelator_smul_spin (c : ℂ) (x : ℝ) (kT : Transverse) :
     regularQuarkCorrelator W ρ ψ (c • A) f L Λ v u
         (integrable_quarkLightFrontProfile_smul_spin W ρ ψ A f L Λ v u h c) x kT =
       c * regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT := by
-  simp only [regularQuarkCorrelator_def, lightFrontFourier_def, quarkLightFrontProfile_smul_spin,
-    mul_left_comm _ c, integral_const_mul]
+  have hP : quarkLightFrontProfile W ρ ψ (c • A) f L Λ v u =
+      fun z => c * quarkLightFrontProfile W ρ ψ A f L Λ v u z :=
+    funext (quarkLightFrontProfile_smul_spin W ρ ψ A f L Λ v u c)
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hP, lightFrontFourier_const_mul,
+    mul_left_comm _ c]
 
 /-- **Conjugate correlator of a reflected profile.** If a second profile, between states whose
 momenta have the same sum `p + p'`, is at every separation `z` the complex conjugate of the profile
