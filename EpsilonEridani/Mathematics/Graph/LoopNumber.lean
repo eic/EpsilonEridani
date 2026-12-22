@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 public import EpsilonEridani.Mathematics.Graph.Contract
+import EpsilonEridani.Mathematics.Graph.Bridge
 import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
 import TauCeti.Combinatorics.Graph.Serre.Cycle.Component
@@ -23,8 +24,16 @@ is invariant under graph isomorphisms and additive under disjoint unions and one
 gluings.
 
 For finite graphs, deleting a bridge preserves the loop number, whereas deleting any
-other edge decreases it by one. The underlying theory of connected components and bridges
-is from TauCeti, as is the cycle-rank formula
+other edge decreases it by one. For a finite forest Euler's identity reads `|E| + c = |V|`.
+It gives the exchange property of forests: a graph with finitely many edges, fewer than a forest
+on whose vertices it lives, leaves the ends of some edge of the forest unjoined, and hence the
+augmentation axiom of the cycle matroid. The exchange property and its proof, by Euler's identity
+on the finitely many vertices that the edges touch, are adapted from TauCeti's
+`SimpleGraph.IsAcyclic.exists_adj_not_reachable_of_ncard_lt` (in
+`TauCeti.Combinatorics.SimpleGraph.Acyclic`).
+
+The underlying theory of connected components and bridges is from TauCeti, as is the
+cycle-rank formula
 `TauCeti.SerreGraph.finrank_ker_incidenceBoundary_add_card` for the associated Serre graph.
 
 This is the graph-theoretic loop number used in power counting (see Nakanishi,
@@ -126,6 +135,78 @@ theorem loopNumber_eq_zero_iff [Finite V(G)] [Finite E(G)] : loopNumber G = 0 �
       Graph.vertexSet_deleteEdges] at hc
     rw [loopNumber_def]
     omega
+
+/-- Euler's identity for a finite forest: its edges and its components together count its
+vertices. -/
+theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] [Finite E(G)] (h : G.IsForest) :
+    E(G).ncard + G.componentCount = V(G).ncard := by
+  have := loopNumber_add_ncard_vertexSet G
+  rw [loopNumber_eq_zero_iff.mpr h] at this
+  omega
+
+/-- The case of `Graph.IsForest.exists_isLink_not_reachable_of_ncard_lt` with finitely many
+vertices. -/
+private theorem IsForest.exists_isLink_not_reachable_of_ncard_lt_of_finite [Finite V(G)]
+    [Finite E(G)] [Finite E(H)] (hG : G.IsForest) (hV : V(H) = V(G))
+    (h : E(H).ncard < E(G).ncard) : ∃ e x y, G.IsLink e x y ∧ ¬ H.Reachable x y := by
+  by_contra! hreach
+  have hc : H.componentCount ≤ G.componentCount :=
+    componentCount_le_of_reachable_le hV.subset fun x y hxy =>
+      hxy.of_forall_isLink_reachable (by rw [hV]; exact hxy.left_mem) fun e a b hl =>
+        hreach e a b hl
+  have hH := ncard_vertexSet_le_ncard_edgeSet_add_componentCount H
+  have hG' := hG.ncard_edgeSet_add_componentCount
+  rw [hV] at hH
+  omega
+
+/-- **Exchange for forests.** If a graph `H` with finitely many edges, whose vertices are
+vertices of a forest `G`, has fewer edges than `G`, then some edge of `G` joins two vertices that
+are not reachable from each other in `H`. -/
+theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(H)]
+    (hG : G.IsForest) (hV : V(H) ⊆ V(G)) (h : E(H).ncard < E(G).ncard) :
+    ∃ e x y, G.IsLink e x y ∧ ¬ H.Reachable x y := by
+  have : Finite E(G) := (finite_of_ncard_pos (by omega)).to_subtype
+  -- Restrict both graphs to the finite set `S` of ends of their edges.
+  set S : Set α := (⋃ f ∈ E(G), {x | G.Inc f x}) ∪ ⋃ f ∈ E(H), {x | H.Inc f x}
+  have hS : S.Finite := ((toFinite E(G)).biUnion fun f _ => G.finite_setOf_inc f).union
+    ((toFinite E(H)).biUnion fun f _ => H.finite_setOf_inc f)
+  have : Finite S := hS.to_subtype
+  have hGS : ∀ ⦃f x⦄, G.Inc f x → x ∈ S := fun _ _ hx =>
+    mem_union_left _ (mem_biUnion hx.edge_mem hx)
+  have hHS : ∀ ⦃f x⦄, H.Inc f x → x ∈ S := fun _ _ hx =>
+    mem_union_right _ (mem_biUnion hx.edge_mem hx)
+  have hSG : S ⊆ V(G) := union_subset (iUnion₂_subset fun _ _ _ hx => hx.vertex_mem)
+    (iUnion₂_subset fun _ _ _ hx => hV hx.vertex_mem)
+  have : Finite V(G.induce S) := by rwa [vertexSet_induce]
+  have : Finite E(G.induce S) := by rw [edgeSet_induce_of_forall_inc hGS]; infer_instance
+  have : Finite E(H.induce S) := by rw [edgeSet_induce_of_forall_inc hHS]; infer_instance
+  obtain ⟨e, x, y, hl, hxy⟩ :=
+    (hG.anti (induce_le hSG)).exists_isLink_not_reachable_of_ncard_lt_of_finite
+      (H := H.induce S) (by simp)
+      (by rwa [edgeSet_induce_of_forall_inc hGS, edgeSet_induce_of_forall_inc hHS])
+  rw [induce_isLink] at hl
+  -- A walk of `H` from a vertex of `S` stays in `S`.
+  refine ⟨e, x, y, hl.1, fun hr => hxy (hr.of_forall_isLink_reachable hl.2.1 fun f a b hf => ?_)⟩
+  have hl' : (H.induce S).IsLink f a b := by
+    rw [induce_isLink]
+    exact ⟨hf, hHS hf.inc_left, hHS hf.inc_right⟩
+  exact hl'.reachable
+
+/-- **Augmentation of forests.** If finite edges `I` and edges `J` of `G` both form forests and `I`
+has fewer elements than `J`, then adding some edge of `J` not in `I` to `I` gives a forest. -/
+theorem exists_isForest_restrict_insert_of_ncard_lt {I J : Set β} (hI : I ⊆ E(G))
+    (hIfin : I.Finite) (hIf : (G.restrict I).IsForest) (hJ : J ⊆ E(G))
+    (hJf : (G.restrict J).IsForest) (hlt : I.ncard < J.ncard) :
+    ∃ e ∈ J, e ∉ I ∧ (G.restrict (insert e I)).IsForest := by
+  have : Finite E(G.restrict I) := by
+    rw [edgeSet_restrict_of_subset hI]
+    exact hIfin.to_subtype
+  obtain ⟨e, x, y, hlink, hxy⟩ :=
+    hJf.exists_isLink_not_reachable_of_ncard_lt (H := G.restrict I) (by simp)
+      (by rwa [edgeSet_restrict_of_subset hI, edgeSet_restrict_of_subset hJ])
+  rw [restrict_isLink] at hlink
+  have heI : e ∉ I := fun h => hxy (hlink.2.reachable_restrict h)
+  exact ⟨e, hlink.1, heI, (hIf.isForest_restrict_insert_iff hlink.2 heI).mpr hxy⟩
 
 /-- Adding isolated vertices does not change the cycle rank. More precisely, a subgraph
 with the same edge set as its supergraph has the same loop number. -/

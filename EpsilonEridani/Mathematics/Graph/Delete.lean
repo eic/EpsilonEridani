@@ -11,7 +11,10 @@ public import Mathlib.Data.Set.Finite.Basic
 /-!
 # Finiteness of graphs under edge restriction and deletion
 
-Restricting or deleting edges preserves finiteness of the vertex and edge sets.
+Restricting or deleting edges preserves finiteness of the vertex and edge sets, restricting to
+a set of edges of the graph keeps exactly those edges, and deleting edges from a restriction is
+again a restriction. Each edge has finitely many ends, and inducing on a set of vertices that
+contains every end of every edge keeps every edge.
 -/
 
 public section
@@ -35,5 +38,32 @@ instance [Finite V(G)] : Finite V(G.deleteEdges F) := by
 
 instance [Finite E(G)] : Finite E(G.deleteEdges F) :=
   ((Set.toFinite E(G)).subset deleteEdges_le.edgeSet_mono).to_subtype
+
+/-- Restricting to a set of edges of the graph keeps exactly that set of edges. -/
+theorem edgeSet_restrict_of_subset (h : F ⊆ E(G)) : E(G.restrict F) = F := by
+  rw [edgeSet_restrict, inter_eq_right.mpr h]
+
+/-- Each edge has finitely many ends. -/
+theorem finite_setOf_inc (G : Graph α β) (e : β) : {x | G.Inc e x}.Finite := by
+  by_cases he : e ∈ E(G)
+  · obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet he
+    exact (toFinite {a, b}).subset fun _ hz => hz.eq_or_eq_of_isLink hab
+  · exact finite_empty.subset fun _ hz => he hz.edge_mem
+
+/-- Inducing on a set of vertices containing every end of every edge keeps every edge. -/
+theorem edgeSet_induce_of_forall_inc {X : Set α} (h : ∀ ⦃e x⦄, G.Inc e x → x ∈ X) :
+    E(G.induce X) = E(G) := by
+  rw [edgeSet_induce]
+  refine Subset.antisymm (fun _ ⟨_, _, he, _⟩ => he.edge_mem) fun e he => ?_
+  obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet he
+  exact ⟨a, b, hab, h hab.inc_left, h hab.inc_right⟩
+
+/-- Deleting edges from a restriction restricts to the remaining edges. -/
+@[simp]
+theorem restrict_deleteEdges (G : Graph α β) (F D : Set β) :
+    (G.restrict F).deleteEdges D = G.restrict (F \ D) :=
+  Graph.ext (by simp) fun e x y => by
+    simp only [deleteEdges_isLink, restrict_isLink, mem_sdiff]
+    tauto
 
 end Graph
