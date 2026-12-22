@@ -189,9 +189,9 @@ fixed scale `Q²`.
 It is collected here rather than assumed inline at each use, per the repository convention for
 definitions that integrate. Only `g₁` appears: `g₂^WW` is built from it. The one-dimensional
 integrability of `g₁` and of the tail on `[0, 1]` are not separate fields: both follow from
-`prod_integrable` (`WandzuraWilczekAssumptions.g1_integrableOn`,
-`WandzuraWilczekAssumptions.tail_integrableOn`). Conversely, integrability of `g₁` on `[0, 1]`
-implies `prod_integrable` (`wandzuraWilczekAssumptions_iff_integrableOn`). -/
+`prod_integrable` (`WandzuraWilczekAssumptions.g1_integrableOn`, then `integrableOn_pow_mul_tail`
+at `n = 0`). Conversely, integrability of `g₁` on `[0, 1]` implies `prod_integrable`
+(`wandzuraWilczekAssumptions_iff_integrableOn`). -/
 structure WandzuraWilczekAssumptions (G : StructureFunctions) (Q2 : ℝ) : Prop where
   /-- The integrand of the double integral is integrable for the product measure on
   `[0, 1] × [0, 1]`. This is exactly the hypothesis that licenses the Fubini swap
@@ -236,15 +236,6 @@ private lemma setIntegral_pow_mul_ite (G : StructureFunctions) (Q2 : ℝ) (n : �
     MeasureTheory.integral_mul_const, setIntegral_Ico_pow hy.1, zero_pow n.succ_ne_zero,
     sub_zero]
   ring
-
-/-- The Wandzura-Wilczek tail `x ↦ ∫_(x,1] dy g₁(y, Q²)/y` is integrable on `[0, 1]`: it is
-the `x`-marginal of the integrand of `prod_integrable`. -/
-lemma WandzuraWilczekAssumptions.tail_integrableOn
-    {G : StructureFunctions} {Q2 : ℝ} (hWW : WandzuraWilczekAssumptions G Q2) :
-    MeasureTheory.IntegrableOn
-      (fun x : ℝ => ∫ y in Set.Ioc x 1, G.g1 y Q2 / y) (Set.Icc (0 : ℝ) 1) :=
-  MeasureTheory.IntegrableOn.congr_fun hWW.prod_integrable.integral_prod_left
-    (fun _ hx => (integral_tail_eq_setIntegral_ite G Q2 hx.1).symm) measurableSet_Icc
 
 /-- `g₁(·, Q²)` is integrable on the physical support `[0, 1]`: up to the null point `y = 0`
 it is the `y`-marginal `g₁(y)/y · y` of the integrand of `prod_integrable`. -/
