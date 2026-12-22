@@ -191,7 +191,7 @@ def predictLin (X : Experiment E m) : E →ₗ[ℝ] (Fin m → ℝ) where
     funext a
     simp [predict]
 
-@[simp]
+-- Not `@[simp]`: simp reaches the same normal form through `coe_predictLin` and `predict_apply`.
 lemma predictLin_apply (X : Experiment E m) (f : E) (a : Fin m) :
     predictLin X f a = X a f := rfl
 
