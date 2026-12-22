@@ -20,7 +20,8 @@ spatial integral and vanishing of the integrated spatial divergence. A nonzero i
 therefore implies that neither part has a conserved four-momentum, even though their sum has
 zero time derivative there. The gluon rate is stated for an arbitrary source current `J`.
 The theorem `deriv_integral_quarkPart_eq_neg_deriv_integral_gluonPart` gives the exchange when
-the source is the quark colour current, and `deriv_integral_parts_ne_zero_of_force_ne_zero`
+the source is the quark colour current, and
+`deriv_integral_quarkPart_and_gluonPart_ne_zero_of_integral_gluonForceDensity_ne_zero`
 gives nonzero rates when the integrated force is nonzero.
 
 ## References
@@ -169,7 +170,7 @@ theorem deriv_integral_quarkPart_eq_neg_deriv_integral_gluonPart :
 /-- If the integrated colour force in component `ν` is nonzero, both the quark and gluon
 four-momentum components have nonzero time derivative at `t` on the coupled field equations,
 provided both tensors satisfy `TimeSliceRegularity` at `t` for the index `ν`. -/
-theorem deriv_integral_parts_ne_zero_of_force_ne_zero
+theorem deriv_integral_quarkPart_and_gluonPart_ne_zero_of_integral_gluonForceDensity_ne_zero
     (hforce : (∫ y : Fin d → ℝ, gluonForceDensity g (F (Fin.cons t y))
       (quarkColorCurrent β γ T (ψ (Fin.cons t y))) ν) ≠ 0) :
     deriv (fun r => ∫ y : Fin d → ℝ, quarkPart β γ (ψ (Fin.cons r y)) (Dψ (Fin.cons r y)) 0 ν) t ≠
