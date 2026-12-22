@@ -18,6 +18,11 @@ import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 A span containing a timelike vector has nondegenerate restricted Minkowski form. The
 Witt extension theorem (as formalized in TauCeti) extends an isometry of such spans
 to the ambient space.
+
+## References
+
+* The Gram-family argument adapts the Gram comparison in the original proof of
+  `Particles.Parton.GPD.OffForwardKinematics.exists_isometryEquiv_of_skewness_eq_of_tMom_eq`.
 -/
 
 public section
@@ -85,10 +90,7 @@ theorem exists_minkowskiIsometryEquiv_of_pullback_eq {d : ℕ} {E : Type*}
   exact ⟨g, fun x => (hg (F.rangeRestrict x)).trans (he x)⟩
 
 /-- Families with the same Minkowski Gram matrix are related by a Minkowski isometry
-if some finitely supported linear combination is timelike.
-
-The Gram comparison argument generalizes the original proof of
-`Particles.Parton.GPD.OffForwardKinematics.exists_isometryEquiv_of_skewness_eq_of_tMom_eq`. -/
+if some finitely supported linear combination is timelike. -/
 theorem exists_minkowskiIsometryEquiv_of_gram_eq {d : ℕ} {ι : Type*}
     (v v' : ι → Vector d) (hGram : ∀ i j, ⟪v i, v j⟫ₘ = ⟪v' i, v' j⟫ₘ)
     (a : ι →₀ ℝ)

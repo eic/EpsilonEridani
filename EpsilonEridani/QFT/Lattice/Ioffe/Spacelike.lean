@@ -9,6 +9,7 @@ public import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import EpsilonEridani.QFT.Lattice.Quasi.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
 # Spacelike Ioffe-time amplitudes
@@ -257,16 +258,27 @@ orthogonal to both momentum and separation. -/
 theorem IsStabilizerCovariant.apply_eq_zero_of_orthogonal (hL : K.IsStabilizerCovariant L)
     (hM : M ≠ 0) {w : Vector d}
     (hp : ⟪K.p, w⟫ₘ = 0) (hz : ⟪K.z, w⟫ₘ = 0) : L w = 0 := by
-  have hg : ∀ i j : Fin 3,
-      ⟪(![K.p, K.z, w] : Fin 3 → Vector d) i, ![K.p, K.z, w] j⟫ₘ =
-      ⟪(![K.p, K.z, -w] : Fin 3 → Vector d) i, ![K.p, K.z, -w] j⟫ₘ := by
-    intro i j
-    fin_cases i <;> fin_cases j <;>
-      simp [hp, hz, minkowskiProduct_symm w K.p, minkowskiProduct_symm w K.z]
-  obtain ⟨e, he⟩ := exists_minkowskiIsometryEquiv_of_gram_eq _ _ hg (Finsupp.single 0 1)
-    (by simpa using sq_pos_of_ne_zero hM)
-  have hew : e w = -w := by simpa using he 2
-  have h := hL e (by simpa using he 0) (by simpa using he 1) w
+  by_cases hw : w = 0
+  · simp [hw]
+  have ht : causalCharacter K.p = .timeLike :=
+    (timeLike_iff_norm_sq_pos _).2 (by simpa using sq_pos_of_ne_zero hM)
+  let Q := (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap
+  have hQ : Q w ≠ 0 := by
+    simpa [Q, LinearMap.BilinMap.toQuadraticMap_apply] using
+      (minkowskiProduct_self_neg_of_timeLike_orthogonal ht hw hp).ne
+  let r := TauCeti.QuadraticMap.reflectionOrthogonalOfNeZero Q w hQ
+  let e := TauCeti.QuadraticMap.orthogonalGroupEquivIsometryEquiv Q r
+  have hfix (x : Vector d) (hx : ⟪x, w⟫ₘ = 0) : e x = x := by
+    have hpolar : QuadraticMap.polar Q w x = 0 := by
+      simp [Q, LinearMap.BilinMap.polar_toQuadraticMap, minkowskiProduct_symm w x, hx]
+    simpa only [e, r, TauCeti.QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv] using
+      TauCeti.QuadraticMap.reflectionOrthogonalOfNeZero_apply_of_polar_eq_zero Q w hQ hpolar
+  let _ : Invertible (Q w) := invertibleOfNonzero hQ
+  have hew : e w = -w := by
+    simp only [e, r, TauCeti.QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv,
+      TauCeti.QuadraticMap.reflectionOrthogonalOfNeZero_eq,
+      TauCeti.QuadraticMap.coe_reflectionOrthogonal, TauCeti.QuadraticMap.reflection_apply_self]
+  have h := hL e (hfix K.p hp) (hfix K.z hz) w
   rw [hew, map_neg] at h
   exact (neg_eq_self.mp h)
 
