@@ -177,35 +177,34 @@ theorem Robust₂.of_le {P : ℝ → ℝ → Prop} {k' : ℚ≥0} (hk : k ≤ k'
   (robust₂_iff_robust x y k P).mpr (Robust.of_le hk ((robust₂_iff_robust x y k' P).mp h))
 
 /-- The corner reduction for two quantities: a relation antitone in its first argument and
-monotone in its second holds robustly exactly when it holds at the upper endpoint of `x` and the
-lower endpoint of `y`. -/
-theorem robust₂_iff_of_antitone_of_monotone {P : ℝ → ℝ → Prop} (hP₁ : ∀ t, Antitone (P · t))
-    (hP₂ : ∀ s, Monotone (P s)) : x.Robust₂ y k P ↔ P (x.upper k) (y.lower k) := by
-  rw [robust₂_iff_robust]
-  refine (robust_iff_corner ![x, y] k ![false, true] ?_ ?_).trans ?_
-  · intro i hi t _ a _ b _ hab hp
-    fin_cases i
-    · simp at hi
-    · simpa [Function.update] using hP₂ (t 0) hab (by simpa [Function.update] using hp)
-  · intro i hi t _ a _ b _ hab hp
-    fin_cases i
-    · simpa [Function.update] using hP₁ (t 1) hab (by simpa [Function.update] using hp)
-    · simp at hi
-  · simp [corner_def]
+monotone in its second on the measured box holds robustly exactly when it holds at the upper
+endpoint of `x` and the lower endpoint of `y`. -/
+theorem robust₂_iff_of_antitone_of_monotone {P : ℝ → ℝ → Prop}
+    (hP₁ : ∀ t ∈ y.realInterval k, AntitoneOn (P · t) (x.realInterval k))
+    (hP₂ : ∀ s ∈ x.realInterval k, MonotoneOn (P s) (y.realInterval k)) :
+    x.Robust₂ y k P ↔ P (x.upper k) (y.lower k) :=
+  ⟨fun h => h _ (x.upper_mem_realInterval k) _ (y.lower_mem_realInterval k),
+    fun h _ hs t ht => hP₁ t ht hs (x.upper_mem_realInterval k) ((x.mem_realInterval k).mp hs).2
+      (hP₂ _ (x.upper_mem_realInterval k) (y.lower_mem_realInterval k) ht
+        ((y.mem_realInterval k).mp ht).1 h)⟩
 
 /-- Robust strict order is a comparison of endpoints: every value allowed for `x` lies below every
 value allowed for `y` exactly when the upper endpoint of `x` lies below the lower endpoint of
 `y`. -/
 @[simp]
 theorem robust₂_lt_iff : x.Robust₂ y k (· < ·) ↔ x.upper k < y.lower k :=
-  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· < ·)) (fun _ _ _ hs h => hs.trans_lt h)
-    (fun _ _ _ ht h => h.trans_le ht)).trans Rat.cast_lt
+  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· < ·))
+    (fun t _ => Antitone.antitoneOn (f := (· < t)) (fun _ _ hs h => hs.trans_lt h) _)
+    (fun s _ => Monotone.monotoneOn (f := (s < ·)) (fun _ _ ht h => h.trans_le ht) _)).trans
+      Rat.cast_lt
 
 /-- Robust weak order is a comparison of endpoints. -/
 @[simp]
 theorem robust₂_le_iff : x.Robust₂ y k (· ≤ ·) ↔ x.upper k ≤ y.lower k :=
-  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· ≤ ·)) (fun _ _ _ hs h => hs.trans h)
-    (fun _ _ _ ht h => h.trans ht)).trans Rat.cast_le
+  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· ≤ ·))
+    (fun t _ => Antitone.antitoneOn (f := (· ≤ t)) (fun _ _ hs h => hs.trans h) _)
+    (fun s _ => Monotone.monotoneOn (f := (s ≤ ·)) (fun _ _ ht h => h.trans ht) _)).trans
+      Rat.cast_le
 
 /-- Robust strict order is asymmetric. -/
 theorem robust₂_lt_asymm (h : x.Robust₂ y k (· < ·)) : ¬ y.Robust₂ x k (· < ·) := by
@@ -349,18 +348,18 @@ example (m : Fin 3 → Measured) (k : ℚ≥0) (h₀ : 0 ≤ (m 0).lower k)
     fin_cases i
     · simp [increasing] at hi
     · simp [increasing] at hi
-    · have hle : t 0 * t 1 ≤ a := by simpa [Function.update] using hp
-      simpa [Function.update] using hle.trans hab
+    · have hle : t 0 * t 1 ≤ a := by simpa [Function.update_apply] using hp
+      simpa [Function.update_apply] using hle.trans hab
   · intro i hi t ht a ha b hb hab hp
     have ht₀ : 0 ≤ t 0 := (by exact_mod_cast h₀ : (0 : ℝ) ≤ (m 0).lower k).trans
       (((m 0).mem_realInterval k).mp (ht 0)).1
     have ht₁ : 0 ≤ t 1 := (by exact_mod_cast h₁ : (0 : ℝ) ≤ (m 1).lower k).trans
       (((m 1).mem_realInterval k).mp (ht 1)).1
     fin_cases i
-    · have hle : b * t 1 ≤ t 2 := by simpa [Function.update] using hp
-      simpa [Function.update] using (mul_le_mul_of_nonneg_right hab ht₁).trans hle
-    · have hle : t 0 * b ≤ t 2 := by simpa [Function.update] using hp
-      simpa [Function.update] using (mul_le_mul_of_nonneg_left hab ht₀).trans hle
+    · have hle : b * t 1 ≤ t 2 := by simpa [Function.update_apply] using hp
+      simpa [Function.update_apply] using (mul_le_mul_of_nonneg_right hab ht₁).trans hle
+    · have hle : t 0 * b ≤ t 2 := by simpa [Function.update_apply] using hp
+      simpa [Function.update_apply] using (mul_le_mul_of_nonneg_left hab ht₀).trans hle
     · simp [increasing] at hi
   · simp [increasing, ← Rat.cast_mul]
 
