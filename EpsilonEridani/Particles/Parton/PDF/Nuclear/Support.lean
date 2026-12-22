@@ -15,7 +15,8 @@ Nuclear parton densities (`NuclearPdf`) are written per nucleon, in the momentum
 `x = Q² / (2 p_N·q)` relative to the per-nucleon momentum `p_N = P_A / A`, and they are supported
 on `(0, A]` rather than on `(0, 1]`. This file shows that the per-nucleon Bjorken variable of
 deep-inelastic kinematics, with the target mass set to the mass of the nucleus, lies in `(0, A]`,
-the interval on which `NuclearPdf` is supported, exactly when `P_A·q > 0` and `W² ≥ M_A²`.
+the interval on which `NuclearPdf` is supported: for a symmetric form and a spacelike probe, it
+lies there exactly when `P_A·q > 0` and `W² ≥ M_A²`.
 
 The deep-inelastic kinematics seen by one nucleon of the nucleus `nuc` are
 `perNucleonKinematics nuc K`: the hadron momentum `P_A` of `K` is replaced by `p_N = P_A / A`,
@@ -23,25 +24,25 @@ everything else is unchanged. Its Bjorken variable is the per-nucleon momentum f
 `A` times the Bjorken variable `x_A = Q² / (2 P_A·q)` of the nucleus
 (`xBj_perNucleonKinematics`).
 
-* **The support theorem** (`xBj_perNucleonKinematics_mem_Ioc`): for a symmetric form, a
-  spacelike probe and a hadronic final state at or above the nuclear mass, `W² ≥ M_A²`, the
-  per-nucleon momentum fraction lies in `(0, A]`. Conversely, for a spacelike probe the
+* **The support theorem** (`xBj_perNucleonKinematics_mem_Ioc`): for a symmetric form, a spacelike
+  probe and a hadronic final state at or above the nuclear mass, `W² ≥ M_A²`, the per-nucleon
+  momentum fraction lies in `(0, A]`. Conversely, for a symmetric form and a spacelike probe the
   per-nucleon momentum fraction lies in `(0, A]` exactly when `P_A·q > 0` and `W² ≥ M_A²`
   (`xBj_perNucleonKinematics_mem_Ioc_iff`). Without a symmetry assumption, for `Q² > 0` it lies
   there exactly when `P_A·q > 0` and `Q² ≤ 2 P_A·q`
   (`xBj_perNucleonKinematics_mem_Ioc_iff_Q2_le_two_mul_pq`,
-  `xBj_perNucleonKinematics_mem_Ioc_of_Q2_le_two_mul_pq`), so every
-  configuration satisfying `DisKinematics.BasicAssumptions` has it there
-  (`xBj_perNucleonKinematics_mem_Ioc_of_basicAssumptions`). The proof is the
-  threshold `W² ≥ M² ↔ x ≤ 1` of `DisKinematics.M2_le_W2_iff_xBj_le_one` at the nuclear mass.
+  `xBj_perNucleonKinematics_mem_Ioc_of_Q2_le_two_mul_pq`), so every configuration satisfying
+  `DisKinematics.BasicAssumptions` has it there
+  (`xBj_perNucleonKinematics_mem_Ioc_of_basicAssumptions`). At the nuclear mass the threshold
+  `W² ≥ M_A²` is the bound `x_A ≤ 1` (`DisKinematics.M2_le_W2_iff_xBj_le_one`).
 * The upper end `x = A` is attained exactly in elastic scattering off the whole nucleus,
   `W² = M_A²` (`xBj_perNucleonKinematics_eq_massNumber_iff`).
-* The region `1 < x` is exactly where the final state of a free nucleon of momentum `p_N` would lie
-  below that nucleon's mass, `(p_N + q)² < p_N²` (`one_lt_xBj_perNucleonKinematics_iff`): it is
-  forbidden for scattering off a free nucleon and allowed for a nucleus. For a free nucleon,
-  `A = 1`, the per-nucleon kinematics are the kinematics themselves
-  (`perNucleonKinematics_eq_self_of_massNumber_eq_one`), so the support theorem reduces to the bound
-  `x ≤ 1`.
+* For a symmetric form and `P_A·q > 0`, the region `1 < x` is exactly where the final state of a
+  free nucleon of momentum `p_N` would lie below that nucleon's mass, `(p_N + q)² < p_N²`
+  (`one_lt_xBj_perNucleonKinematics_iff`): it is forbidden for scattering off a free nucleon and
+  allowed for a nucleus. For a free nucleon, `A = 1`, the per-nucleon kinematics are the kinematics
+  themselves (`perNucleonKinematics_eq_self_of_massNumber_eq_one`), so the support theorem reduces
+  to the bound `x ≤ 1`.
 * For every nucleus with `A > 1` the region `1 < x ≤ A` is not empty: the configuration
   `Kinematics.Witness.eventFour`, with massless leptons, a massive target and the bounds of
   `DisKinematics.BasicAssumptions`, has `x = 2A/3 > 1`
