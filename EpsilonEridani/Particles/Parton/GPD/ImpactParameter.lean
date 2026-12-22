@@ -51,8 +51,8 @@ value (`integral_impactParameterTransform`).
 
 * `fourier_zeroSkewnessProfile_apply`: reality — the complex Fourier transform of the profile is the
   real function `impactParameterTransform H i x`, because the profile is real and even in `Δ⊥`.
-* `impactParameterTransform_sub`: linearity — the transform of a GPD whose zero-skewness profile
-  is the difference of two integrable profiles is the difference of their transforms.
+* `impactParameterTransform_sub`: linearity — the transform of a difference of two GPDs with
+  integrable profiles is the difference of their transforms.
 * `isRadial_impactParameterTransform`, `impactParameterTransform_comp_linearIsometryEquiv`: the
   transform is radial, so invariant under every linear isometry of the transverse plane, in
   particular under rotations and under `b ↦ -b`.
@@ -112,6 +112,12 @@ lemma zeroSkewnessProfile_apply (H : Gpd Flavor) (i : Flavor) (x : ℝ) (Δ : Tr
     zeroSkewnessProfile H i x Δ = (H i x 0 (-‖Δ‖ ^ 2) : ℂ) :=
   (rfl)
 
+/-- The profile of a difference of GPDs is the difference of their profiles. -/
+lemma zeroSkewnessProfile_sub (H₁ H₂ : Gpd Flavor) (i : Flavor) (x : ℝ) (Δ : Transverse) :
+    zeroSkewnessProfile (H₁ - H₂) i x Δ =
+      zeroSkewnessProfile H₁ i x Δ - zeroSkewnessProfile H₂ i x Δ := by
+  simp
+
 /-- At vanishing transverse momentum transfer the profile is the forward value `H(x, 0, 0)`. -/
 lemma zeroSkewnessProfile_zero (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
     zeroSkewnessProfile H i x 0 = (H i x 0 0 : ℂ) := by
@@ -170,17 +176,18 @@ lemma fourier_zeroSkewnessProfile (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
     𝓕 (zeroSkewnessProfile H i x) = fun b => (impactParameterTransform H i x b : ℂ) :=
   funext (fourier_zeroSkewnessProfile_apply H i x)
 
-/-- **Linearity.** The transform of a GPD whose zero-skewness profile is the difference of two
-integrable profiles is the difference of their transforms. -/
-theorem impactParameterTransform_sub {H H₁ H₂ : Gpd Flavor} {i : Flavor} {x : ℝ}
-    (hprof : zeroSkewnessProfile H i x =
-      zeroSkewnessProfile H₁ i x - zeroSkewnessProfile H₂ i x)
+/-- **Linearity.** The transform of a difference of two GPDs with integrable zero-skewness
+profiles is the difference of their transforms. -/
+theorem impactParameterTransform_sub {H₁ H₂ : Gpd Flavor} {i : Flavor} {x : ℝ}
     (h₁ : Integrable (zeroSkewnessProfile H₁ i x)) (h₂ : Integrable (zeroSkewnessProfile H₂ i x))
     (b : Transverse) :
-    impactParameterTransform H i x b =
+    impactParameterTransform (H₁ - H₂) i x b =
       impactParameterTransform H₁ i x b - impactParameterTransform H₂ i x b := by
-  rw [impactParameterTransform_def, hprof, h₁.fourier_sub h₂, Pi.sub_apply, Complex.sub_re,
-    impactParameterTransform_def, impactParameterTransform_def]
+  have hprof : zeroSkewnessProfile (H₁ - H₂) i x =
+      zeroSkewnessProfile H₁ i x - zeroSkewnessProfile H₂ i x :=
+    funext (zeroSkewnessProfile_sub H₁ H₂ i x)
+  rw [impactParameterTransform_def, hprof, h₁.fourier_sub h₂]
+  simp
 
 /-- **Transverse isotropy.** The transform is invariant under every linear isometry of the
 transverse plane: it depends on `b` only through `‖b‖`. -/
