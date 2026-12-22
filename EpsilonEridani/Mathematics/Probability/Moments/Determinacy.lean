@@ -57,10 +57,10 @@ them.
   determinacy from finitely many moments.**
 - `not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero`: a nonzero polynomial is not almost
   everywhere zero for Lebesgue measure on a nondegenerate interval.
-- `integrable_pow_restrict_Ioc`, `polynomialEvalLp_restrict_Ioc_injective` and
+- `memLp_pow_restrict_Ioc`, `polynomialEvalLp_restrict_Ioc_injective` and
   `linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow`: consequently TauCeti's
-  `TauCeti.polynomialEvalLp` embeds the real polynomials into `L²((a, b])`, and the monomials are
-  linearly independent there.
+  `TauCeti.polynomialEvalLp` embeds the real polynomials into `Lᵖ((a, b])` for every finite `p`
+  (in particular `L²`), and the monomials are linearly independent there.
 
 ## References
 
@@ -262,35 +262,38 @@ theorem exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_ze
     ← Polynomial.natDegree_lt_iff_degree_lt hp] at hdeg
   omega
 
-/-- The monomials are integrable for Lebesgue measure on `(a, b]`: the moment hypothesis of
+/-- The monomials lie in `Lᵖ((a, b])` for every finite exponent `p`: the moment hypothesis of
 `TauCeti.polynomialEvalLp`. -/
-theorem integrable_pow_restrict_Ioc (a b : ℝ) (k : ℕ) :
-    Integrable (fun x : ℝ => x ^ k) (volume.restrict (Ioc a b)) :=
-  (continuous_pow k).integrableOn_Ioc
+theorem memLp_pow_restrict_Ioc (a b : ℝ) {p : ENNReal} (hp : p ≠ ⊤) (k : ℕ) :
+    MemLp (fun x : ℝ => x ^ k) p (volume.restrict (Ioc a b)) :=
+  TauCeti.memLp_pow_of_forall_integrable_pow (g := fun x : ℝ => x) (fun x _ _ => norm_pow x _) hp
+    (fun n => (continuous_pow n).integrableOn_Ioc) k
 
-/-- A polynomial is determined by its class in `L²((a, b])` for a nondegenerate interval
-`a < b`: `polynomialEvalLp` is injective there. -/
-theorem polynomialEvalLp_restrict_Ioc_injective (hab : a < b) :
+/-- A polynomial is determined by its class in `Lᵖ((a, b])`, `p ≠ ∞`, for a nondegenerate
+interval `a < b`: `polynomialEvalLp` is injective there. -/
+theorem polynomialEvalLp_restrict_Ioc_injective {p : ENNReal} (hp : p ≠ ⊤) (hab : a < b) :
     Function.Injective
-      (TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc a b)) := by
-  refine (injective_iff_map_eq_zero _).mpr fun p hp => ?_
+      (TauCeti.polynomialEvalLp ℝ (memLp_pow_restrict_Ioc a b hp)) := by
+  refine (injective_iff_map_eq_zero _).mpr fun q hq => ?_
   by_contra hne
   refine not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero hab hne ?_
   rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc]
-  have hcoe := TauCeti.coeFn_polynomialEvalLp ℝ (integrable_pow_restrict_Ioc a b) p
-  rw [hp] at hcoe
-  filter_upwards [hcoe, Lp.coeFn_zero ℝ 2 (volume.restrict (Ioc a b))] with x hx h0
+  have hcoe := TauCeti.coeFn_polynomialEvalLp ℝ (memLp_pow_restrict_Ioc a b hp) q
+  rw [hq] at hcoe
+  filter_upwards [hcoe, Lp.coeFn_zero ℝ p (volume.restrict (Ioc a b))] with x hx h0
   rw [h0] at hx
   simpa using hx.symm
 
-/-- The monomials `xⁿ` are linearly independent in `L²((a, b])` for a nondegenerate interval. -/
-theorem linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow (hab : a < b) :
+/-- The monomials `xⁿ` are linearly independent in `Lᵖ((a, b])`, `p ≠ ∞`, for a nondegenerate
+interval. -/
+theorem linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow {p : ENNReal} (hp : p ≠ ⊤)
+    (hab : a < b) :
     LinearIndependent ℝ fun n : ℕ =>
-      TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc a b)
+      TauCeti.polynomialEvalLp ℝ (memLp_pow_restrict_Ioc a b hp)
         (Polynomial.X ^ n) := by
   have h := (Polynomial.basisMonomials ℝ).linearIndependent.map'
-    (TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc a b))
-    (LinearMap.ker_eq_bot.mpr (polynomialEvalLp_restrict_Ioc_injective hab))
+    (TauCeti.polynomialEvalLp ℝ (memLp_pow_restrict_Ioc a b hp))
+    (LinearMap.ker_eq_bot.mpr (polynomialEvalLp_restrict_Ioc_injective hp hab))
   simpa [Function.comp_def, Polynomial.coe_basisMonomials,
     Polynomial.monomial_one_right_eq_X_pow] using h
 

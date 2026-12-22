@@ -89,14 +89,16 @@ open EpsilonEridani.QFT.Scattering.DIS.Inference.Identifiability
 kernel is the monomial `xⁿ`. -/
 def truncatedMoments (N : ℕ) : Experiment DensityL2 N :=
   experimentOfKernels fun n =>
-    TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc 0 1) (X ^ (n : ℕ))
+    TauCeti.polynomialEvalLp ℝ (memLp_pow_restrict_Ioc 0 1 (p := 2) ENNReal.ofNat_ne_top)
+      (X ^ (n : ℕ))
 
 /-- `truncatedMoments N` is the experiment whose kernels are the monomials `xⁿ`, `n < N`. The
 definition is not exposed, so this is how other modules apply `experimentOfKernels` results to
 it. -/
 theorem truncatedMoments_def (N : ℕ) :
     truncatedMoments N = experimentOfKernels fun n =>
-      TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc 0 1) (X ^ (n : ℕ)) :=
+      TauCeti.polynomialEvalLp ℝ (memLp_pow_restrict_Ioc 0 1 (p := 2) ENNReal.ofNat_ne_top)
+        (X ^ (n : ℕ)) :=
   (rfl)
 
 /-- The `n`-th measurement of `truncatedMoments N` is the moment `∫₀¹ xⁿ f(x) dx`. -/
@@ -105,8 +107,8 @@ theorem truncatedMoments_apply (N : ℕ) (n : Fin N) (f : DensityL2) :
     truncatedMoments N n f = ∫ x in Ioc (0 : ℝ) 1, x ^ (n : ℕ) * f x := by
   rw [truncatedMoments_def, experimentOfKernels_apply, kernelMeasurement_apply]
   refine integral_congr_ae ?_
-  filter_upwards [TauCeti.coeFn_polynomialEvalLp ℝ (integrable_pow_restrict_Ioc 0 1)
-    (X ^ (n : ℕ))] with x hx
+  filter_upwards [TauCeti.coeFn_polynomialEvalLp ℝ
+    (memLp_pow_restrict_Ioc 0 1 (p := 2) ENNReal.ofNat_ne_top) (X ^ (n : ℕ))] with x hx
   simp [hx]
 
 /-- The moments returned by `truncatedMoments N` are the Mellin transform `mellinDis` of the
@@ -121,8 +123,8 @@ theorem predict_truncatedMoments_surjective (N : ℕ) :
     Function.Surjective (predict (truncatedMoments N)) := by
   rw [truncatedMoments_def]
   exact predict_experimentOfKernels_surjective_iff.mpr <|
-    (linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow zero_lt_one).comp _
-      Fin.val_injective
+    (linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow (p := 2) ENNReal.ofNat_ne_top
+      zero_lt_one).comp _ Fin.val_injective
 
 /-- **The kernel of the truncated moment map has codimension exactly `N`.** The densities whose
 first `N` moments vanish form a subspace of `L²((0, 1])` of codimension `N`, so each moment cuts
