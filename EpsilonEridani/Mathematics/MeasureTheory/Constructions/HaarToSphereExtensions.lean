@@ -6,9 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
-# Radial integrals and the radial projection
+# Radial integrals and polar coordinate maps
 
 Mathlib's `MeasureTheory.integral_fun_norm_addHaar` integrates a radial function `f ‖x‖` over a
 finite-dimensional normed space `E` with an additive Haar measure `μ` in polar coordinates. This
@@ -22,6 +23,9 @@ the integrability criterion `MeasureTheory.integrable_fun_norm_addHaar`
 (`MeasureTheory.integrableOn_preimage_norm_fun_norm_addHaar`). The tail case `s = Ioi R`, over the
 separations beyond a radius `R ≥ 0`, is `MeasureTheory.setIntegral_lt_norm_fun_norm_addHaar` and
 `MeasureTheory.integrableOn_lt_norm_fun_norm_addHaar`.
+
+The radial projection and the map reconstructing a vector from polar coordinates are
+quasi-measure-preserving.
 -/
 
 public section
@@ -39,6 +43,18 @@ theorem Measure.quasiMeasurePreserving_snd_volumeIoiPow {α : Type*} [Measurable
   Measure.quasiMeasurePreserving_snd.mono_right (by
     rw [Measure.volumeIoiPow]
     exact withDensity_absolutelyContinuous _ _)
+
+/-- Reconstructing a vector from its unit direction and positive radius is
+quasi-measure-preserving from the polar product measure to the ambient Haar measure. -/
+theorem Measure.quasiMeasurePreserving_smul_toSphere_prod_volumeIoiPow {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] :
+    QuasiMeasurePreserving (fun q : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ q.2.val • q.1.val)
+      (μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) μ := by
+  refine ⟨by fun_prop, Measure.AbsolutelyContinuous.mk ?_⟩
+  intro s hs hnull
+  rw [Measure.map_apply (by fun_prop) hs, measure_eq_zero_iff_ae_notMem]
+  exact μ.ae_toSphere_prod_volumeIoiPow_of_ae (measure_eq_zero_iff_ae_notMem.mp hnull)
 
 /-- Restricting a radial function to the points whose norm lies in `s` is restricting its profile
 to `s`. -/

@@ -10,7 +10,6 @@ public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.Precompositio
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.Subtype
 public import TauCeti.MeasureTheory.Function.WeightL2Isometry
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -108,19 +107,13 @@ variable {E A 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivi
 
 local notation "P" => μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))
 
-omit [Nontrivial E] in
-private theorem quasiMeasurePreserving_polar :
-    QuasiMeasurePreserving (fun q : Metric.sphere (0 : E) 1 × R ↦ q.2.val • q.1.val) P μ := by
-  refine ⟨by fun_prop, Measure.AbsolutelyContinuous.mk ?_⟩
-  intro s hs hnull
-  rw [Measure.map_apply (by fun_prop) hs, measure_eq_zero_iff_ae_notMem]
-  exact μ.ae_toSphere_prod_volumeIoiPow_of_ae (measure_eq_zero_iff_ae_notMem.mp hnull)
-
 private theorem polarLpEquiv_apply_eq_compQuasiMeasurePreservingTop
     [NormedAddCommGroup A] [NormedSpace 𝕜 A] (a : Lp A ∞ μ) :
-    polarLpEquiv 𝕜 μ a = compQuasiMeasurePreservingTop 𝕜 (quasiMeasurePreserving_polar μ) a :=
+    polarLpEquiv 𝕜 μ a =
+      compQuasiMeasurePreservingTop 𝕜 μ.quasiMeasurePreserving_smul_toSphere_prod_volumeIoiPow a :=
   Lp.ext ((coeFn_polarLpEquiv 𝕜 μ a).trans
-    (coeFn_compQuasiMeasurePreservingTop (quasiMeasurePreserving_polar μ) a).symm)
+    (coeFn_compQuasiMeasurePreservingTop μ.quasiMeasurePreserving_smul_toSphere_prod_volumeIoiPow
+      a).symm)
 
 /-- The polar change of coordinates on `L∞` preserves the pointwise star operation. -/
 @[simp]
