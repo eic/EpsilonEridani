@@ -51,9 +51,10 @@ function through `Convolution.mellinConv` and `Convolution.doubleMellinConv`, an
 The leading-order coefficient function, with delta functions in both variables, is not related to
 `sidisStructureFunction` here: the parton side of `sidisStructureFunction` is the convolution
 `Factorization.DIS.loChannel` with a function kernel, and no collinear hard kernel reproduces
-`δ(1 - y)`, since `mellinConv` has no unit (`Convolution.not_exists_forall_mellinConv_ae_eq`). The
-case of a general, non-collinear function kernel is not proved here. That statement needs a
-distributional hard-kernel interface first.
+`δ(1 - y)`, since `mellinConv` has no unit
+(`Convolution.not_exists_forall_mellinConv_ae_eq_of_mellinDisConvergent` in
+`Convolution.Algebra`). The case of a general, non-collinear function kernel is not proved here.
+That statement needs a distributional hard-kernel interface first.
 
 The delta functions act as the unit of the Mellin convolution, that is, as the restriction of a
 density to `(0,1]`. Plus distributions in either variable, which the next-to-leading-order
