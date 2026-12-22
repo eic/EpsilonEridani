@@ -179,32 +179,38 @@ theorem isHermitian_comptonMatrix {W : Bilin V} {A : V →ₗ[ℝ] Bilin V} (hW 
     smul_kronecker, ← Finset.smul_sum, smul_smul, star_def, conj_I]
   norm_num
 
+/-- The probe state `(e₁ − i t e₂) ⊗ |+⟩`: a transverse photon polarisation in the `e₁, e₂`
+plane (circular for `t = ±1`) on nucleon helicity `+1/2`. -/
+private def transverseState (t : ℝ) : Fin 3 × Fin 2 → ℂ :=
+  fun i => ![1, -t * I, 0] i.1 * ![1, 0] i.2
+
+/-- The probe state `ε_L ⊗ |−⟩`: the longitudinal photon on nucleon helicity `−1/2`. -/
+private def longitudinalState : Fin 3 × Fin 2 → ℂ :=
+  fun i => ![0, 0, 1] i.1 * ![0, 1] i.2
+
 /-- Real part of the quadratic form of the Compton matrix on the state `(e₁ ∓ i e₂) ⊗ |+⟩`. -/
 private lemma re_transverse (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) (t : ℝ) :
-    re (star (fun i : Fin 3 × Fin 2 => ![1, -t * I, 0] i.1 * ![1, 0] i.2) ⬝ᵥ
-        B.comptonMatrix W A *ᵥ fun i => ![1, -t * I, 0] i.1 * ![1, 0] i.2) =
+    re (star (transverseState t) ⬝ᵥ B.comptonMatrix W A *ᵥ transverseState t) =
       W (B.basis 1) (B.basis 1) + t ^ 2 * W (B.basis 2) (B.basis 2) +
         2 * t * B.sigmaTTPrime (A (B.basis 3)) := by
-  simp [dotProduct, mulVec, Fintype.sum_prod_type, Fin.sum_univ_three, Fin.sum_univ_two,
-    comptonMatrix_apply, pauliMatrix]
+  simp [transverseState, dotProduct, mulVec, Fintype.sum_prod_type,
+    Fin.sum_univ_three, Fin.sum_univ_two, comptonMatrix_apply, pauliMatrix]
   ring
 
 /-- Real part of the quadratic form of the Compton matrix on the state `ε_L ⊗ |−⟩`. -/
 private lemma re_longitudinal (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) :
-    re (star (fun i : Fin 3 × Fin 2 => ![0, 0, 1] i.1 * ![0, 1] i.2) ⬝ᵥ
-        B.comptonMatrix W A *ᵥ fun i => ![0, 0, 1] i.1 * ![0, 1] i.2) =
+    re (star longitudinalState ⬝ᵥ B.comptonMatrix W A *ᵥ longitudinalState) =
       B.sigmaL W := by
-  simp [dotProduct, mulVec, Fintype.sum_prod_type, Fin.sum_univ_three, Fin.sum_univ_two,
-    comptonMatrix_apply, pauliMatrix]
+  simp [longitudinalState, dotProduct, mulVec, Fintype.sum_prod_type,
+    Fin.sum_univ_three, Fin.sum_univ_two, comptonMatrix_apply, pauliMatrix]
 
 /-- Real part of the interference of `(e₁ − i t e₂) ⊗ |+⟩` with `ε_L ⊗ |−⟩`. -/
 private lemma re_interference (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) (t : ℝ) :
-    re (star (fun i : Fin 3 × Fin 2 => ![1, -t * I, 0] i.1 * ![1, 0] i.2) ⬝ᵥ
-        B.comptonMatrix W A *ᵥ fun i => ![0, 0, 1] i.1 * ![0, 1] i.2) =
+    re (star (transverseState t) ⬝ᵥ B.comptonMatrix W A *ᵥ longitudinalState) =
       A (B.basis 2) (B.basis 1) B.longitudinalPhoton -
         t * A (B.basis 1) (B.basis 2) B.longitudinalPhoton := by
-  simp [dotProduct, mulVec, Fintype.sum_prod_type, Fin.sum_univ_three, Fin.sum_univ_two,
-    comptonMatrix_apply, pauliMatrix]
+  simp [transverseState, longitudinalState, dotProduct, mulVec, Fintype.sum_prod_type,
+    Fin.sum_univ_three, Fin.sum_univ_two, comptonMatrix_apply, pauliMatrix]
   ring
 
 variable {B} {W : Bilin V} {A : V →ₗ[ℝ] Bilin V}
@@ -212,8 +218,7 @@ variable {B} {W : Bilin V} {A : V →ₗ[ℝ] Bilin V}
 /-- Positivity of the forward amplitudes makes the longitudinal absorption `σ_L` nonnegative. -/
 theorem sigmaL_nonneg_of_posSemidef (hH : (B.comptonMatrix W A).PosSemidef) :
     0 ≤ B.sigmaL W := by
-  have h := hH.re_dotProduct_nonneg
-    (fun i : Fin 3 × Fin 2 => ![0, 0, 1] i.1 * ![0, 1] i.2)
+  have h := hH.re_dotProduct_nonneg longitudinalState
   rwa [RCLike.re_to_complex, B.re_longitudinal] at h
 
 /-- The transverse helicity difference for target spin along the photon is bounded by the
@@ -221,10 +226,8 @@ transverse absorption, `|σ_TT'| ≤ σ_T`: the photon states `e₁ ∓ i e₂` 
 are absorbed with the nonnegative probabilities `σ_T ± σ_TT'`. -/
 theorem abs_sigmaTTPrime_le_sigmaT (hH : (B.comptonMatrix W A).PosSemidef) :
     |B.sigmaTTPrime (A (B.basis 3))| ≤ B.sigmaT W := by
-  have h₁ := hH.re_dotProduct_nonneg
-    (fun i : Fin 3 × Fin 2 => ![1, -((1 : ℝ) : ℂ) * I, 0] i.1 * ![1, 0] i.2)
-  have h₂ := hH.re_dotProduct_nonneg
-    (fun i : Fin 3 × Fin 2 => ![1, -((-1 : ℝ) : ℂ) * I, 0] i.1 * ![1, 0] i.2)
+  have h₁ := hH.re_dotProduct_nonneg (transverseState 1)
+  have h₂ := hH.re_dotProduct_nonneg (transverseState (-1))
   rw [RCLike.re_to_complex, B.re_transverse] at h₁ h₂
   rw [sigmaT_apply, abs_le]
   constructor <;> linarith
@@ -244,12 +247,9 @@ theorem sq_sub_le_two_mul_sigmaT_add_sigmaTTPrime_mul_sigmaL
     (A (B.basis 2) (B.basis 1) B.longitudinalPhoton -
         A (B.basis 1) (B.basis 2) B.longitudinalPhoton) ^ 2 ≤
       2 * (B.sigmaT W + B.sigmaTTPrime (A (B.basis 3))) * B.sigmaL W := by
-  have hcs := hH.normSq_star_dotProduct_mulVec_le
-    (fun i : Fin 3 × Fin 2 => ![1, -((1 : ℝ) : ℂ) * I, 0] i.1 * ![1, 0] i.2)
-    (fun i : Fin 3 × Fin 2 => ![0, 0, 1] i.1 * ![0, 1] i.2)
+  have hcs := hH.normSq_star_dotProduct_mulVec_le (transverseState 1) longitudinalState
   have hre := RCLike.re_sq_le_normSq
-    (star (fun i : Fin 3 × Fin 2 => ![1, -((1 : ℝ) : ℂ) * I, 0] i.1 * ![1, 0] i.2) ⬝ᵥ
-      B.comptonMatrix W A *ᵥ fun i => ![0, 0, 1] i.1 * ![0, 1] i.2)
+    (star (transverseState 1) ⬝ᵥ B.comptonMatrix W A *ᵥ longitudinalState)
   rw [RCLike.re_to_complex, RCLike.re_to_complex, B.re_transverse, B.re_longitudinal] at hcs
   rw [RCLike.re_to_complex, B.re_interference] at hre
   rw [sigmaT_apply]
