@@ -28,7 +28,8 @@ subtractions of the R-operation act on, and the elements of the forests in
 ## Main statements
 
 * `IsRenormalizationPart.ne_bot`: a renormalisation part is non-empty, so it lies in at most one
-  element of a pairwise disjoint family (`Set.PairwiseDisjoint.eq_of_le_of_le`).
+  element of a pairwise disjoint family (`Set.PairwiseDisjoint.eq_of_le`,
+  `Set.PairwiseDisjoint.elim'`).
 * `isRenormalizationPart_iff_of_le`: being a renormalisation part is intrinsic to the subgraph.
 * `isRenormalizationPart_banana_pair`: a pair of parallel lines, the one-loop bubble of `φ⁴`
   theory, is a renormalisation part of every graph containing it.
@@ -55,6 +56,7 @@ degree. -/
 def IsRenormalizationPart (ω : Graph α β → ℝ) (G γ : Graph α β) : Prop :=
   γ ≤ G ∧ γ.IsOneParticleIrreducible ∧ E(γ).Nonempty ∧ 0 ≤ ω γ
 
+@[simp low]
 theorem isRenormalizationPart_iff : IsRenormalizationPart ω G γ ↔
     γ ≤ G ∧ γ.IsOneParticleIrreducible ∧ E(γ).Nonempty ∧ 0 ≤ ω γ := Iff.rfl
 

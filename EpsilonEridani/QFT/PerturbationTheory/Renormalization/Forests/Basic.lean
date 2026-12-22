@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.RenormalizationPart
 public import EpsilonEridani.Mathematics.Order.NestedOrDisjoint
-import EpsilonEridani.Mathematics.Data.Set.Pairwise.Basic
 import EpsilonEridani.Mathematics.Graph.Subgraph
 import EpsilonEridani.Mathematics.Order.Preorder.Finite
 
@@ -86,11 +85,14 @@ def IsNormalForest (ω : Graph α β → ℝ) (G : Graph α β) (F : Set (Graph 
 def IsFullForest (ω : Graph α β → ℝ) (G : Graph α β) (F : Set (Graph α β)) : Prop :=
   IsZimmermannForest ω G F ∧ G ∈ F
 
+@[simp low]
 theorem isZimmermannForest_iff : IsZimmermannForest ω G F ↔
     (∀ γ ∈ F, IsRenormalizationPart ω G γ) ∧ F.Pairwise NestedOrDisjoint := Iff.rfl
 
+@[simp low]
 theorem isNormalForest_iff : IsNormalForest ω G F ↔ IsZimmermannForest ω G F ∧ G ∉ F := Iff.rfl
 
+@[simp low]
 theorem isFullForest_iff : IsFullForest ω G F ↔ IsZimmermannForest ω G F ∧ G ∈ F := Iff.rfl
 
 theorem IsZimmermannForest.isRenormalizationPart (h : IsZimmermannForest ω G F) (hγ : γ ∈ F) :
@@ -142,7 +144,9 @@ theorem IsNormalForest.lt (h : IsNormalForest ω G F) (hγ : γ ∈ F) : γ < G 
 
 /-- The sets of pairwise disjoint parts of `G` that are normal forests are the sets of pairwise
 disjoint proper renormalisation parts of `G`: pairwise disjoint parts are automatically nested or
-disjoint. -/
+disjoint. Marked `simp↓` so that it fires before the `@[simp low]` defining lemmas unfold the
+`IsNormalForest` conjunct. -/
+@[simp↓]
 theorem isNormalForest_and_pairwiseDisjoint_iff :
     IsNormalForest ω G F ∧ F.PairwiseDisjoint id ↔
       (∀ γ ∈ F, IsRenormalizationPart ω G γ ∧ γ < G) ∧ F.PairwiseDisjoint id :=
@@ -171,6 +175,7 @@ theorem isZimmermannForest_singleton :
     IsZimmermannForest ω G {γ} ↔ IsRenormalizationPart ω G γ := by
   simp [isZimmermannForest_iff]
 
+@[simp]
 theorem isZimmermannForest_insert : IsZimmermannForest ω G (insert γ F) ↔
     IsRenormalizationPart ω G γ ∧ IsZimmermannForest ω G F ∧ ∀ δ ∈ F, NestedOrDisjoint γ δ := by
   simp only [isZimmermannForest_iff, forall_mem_insert, pairwise_insert_of_symm_of_refl, and_assoc]
@@ -279,12 +284,12 @@ theorem IsNormalForest.setOf_maximal (h : IsNormalForest ω G F) :
     IsNormalForest ω G {γ | Maximal (· ∈ F) γ} ∧ {γ | Maximal (· ∈ F) γ}.PairwiseDisjoint id :=
   ⟨h.mono fun _ hγ => hγ.prop, h.isZimmermannForest.pairwise.pairwiseDisjoint_setOf_maximal⟩
 
-/-- The elements of a normal forest strictly inside one of its elements `γ` form a normal
+/-- The elements of a forest strictly inside one of its elements `γ` form a normal
 forest of `γ`. -/
-theorem IsNormalForest.setOf_lt (h : IsNormalForest ω G F) (hγ : γ ∈ F) :
+theorem IsZimmermannForest.setOf_lt (h : IsZimmermannForest ω G F) (hγ : γ ∈ F) :
     IsNormalForest ω γ {δ ∈ F | δ < γ} :=
-  IsZimmermannForest.isNormalForest ((isZimmermannForest_iff_of_le (h.isZimmermannForest.le hγ)).mpr
-    ⟨h.isZimmermannForest.mono fun _ hδ => hδ.1, fun _ hδ => hδ.2.le⟩) fun hγ' => hγ'.2.false
+  IsZimmermannForest.isNormalForest ((isZimmermannForest_iff_of_le (h.le hγ)).mpr
+    ⟨h.mono fun _ hδ => hδ.1, fun _ hδ => hδ.2.le⟩) fun hγ' => hγ'.2.false
 
 section Assemble
 
@@ -327,38 +332,20 @@ theorem IsNormalForest.union_iUnion (hM : IsNormalForest ω G M) (hdisj : M.Pair
     · obtain ⟨γ, hG⟩ := mem_iUnion.mp hG
       exact ((hΦ γ).lt hG).not_ge (hM.isZimmermannForest.le γ.property)
 
-/-- The maximal elements of the assembled normal forest are the elements of `M`. -/
-theorem IsNormalForest.setOf_maximal_union_iUnion_eq (hM : IsNormalForest ω G M)
+/-- The maximal elements of `M ∪ ⋃ γ, Φ γ` are the elements of `M`. -/
+theorem IsZimmermannForest.setOf_maximal_union_iUnion_eq (hM : IsZimmermannForest ω G M)
     (hdisj : M.PairwiseDisjoint id) (hΦ : ∀ γ : M, IsNormalForest ω γ (Φ γ)) :
-    {γ | Maximal (· ∈ M ∪ ⋃ γ, Φ γ) γ} = M := by
-  ext γ
-  refine ⟨fun hγ => ?_, fun hγ => ⟨.inl hγ, fun ε hε hle => ?_⟩⟩
-  · rcases hγ.prop with hγM | hγΦ
-    · exact hγM
-    · obtain ⟨γ', hγ'⟩ := mem_iUnion.mp hγΦ
-      have hlt := (hΦ γ').lt hγ'
-      exact (hlt.ne (hγ.eq_of_le (.inl γ'.property) hlt.le)).elim
-  · have hpart := hM.isZimmermannForest.isRenormalizationPart hγ
-    rcases hε with hε | hε
-    · exact (hdisj.eq_of_le_of_le hpart.ne_bot hγ hε le_rfl hle).ge
-    · obtain ⟨γ', hε⟩ := mem_iUnion.mp hε
-      have hεγ' := ((hΦ γ').lt hε).le
-      exact hεγ'.trans (hdisj.eq_of_le_of_le hpart.ne_bot hγ γ'.property le_rfl (hle.trans hεγ')).ge
+    {γ | Maximal (· ∈ M ∪ ⋃ γ, Φ γ) γ} = M :=
+  hdisj.setOf_maximal_union_iUnion_eq (fun _ hγ => (hM.isRenormalizationPart hγ).ne_bot)
+    fun γ _ hδ => (hΦ γ).lt hδ
 
-/-- The elements of the assembled normal forest strictly inside `γ ∈ M` are those of `Φ γ`. -/
-theorem IsNormalForest.setOf_lt_union_iUnion_eq (hM : IsNormalForest ω G M)
+/-- The elements of `M ∪ ⋃ γ, Φ γ` strictly inside `γ ∈ M` are those of `Φ γ`. -/
+theorem IsZimmermannForest.setOf_lt_union_iUnion_eq (hM : IsZimmermannForest ω G M)
     (hdisj : M.PairwiseDisjoint id) (hΦ : ∀ γ : M, IsNormalForest ω γ (Φ γ)) (γ : M) :
-    {δ ∈ M ∪ ⋃ γ, Φ γ | δ < γ} = Φ γ := by
-  ext δ
-  refine ⟨fun ⟨hδ, hlt⟩ => ?_, fun hδ => ⟨.inr (mem_iUnion.mpr ⟨γ, hδ⟩), (hΦ γ).lt hδ⟩⟩
-  rcases hδ with hδ | hδ
-  · exact (hlt.ne (hdisj.eq_of_le_of_le (hM.isZimmermannForest.isRenormalizationPart hδ).ne_bot
-      hδ γ.property le_rfl hlt.le)).elim
-  · obtain ⟨γ', hδ'⟩ := mem_iUnion.mp hδ
-    have hpart := (hΦ γ').isZimmermannForest.isRenormalizationPart hδ'
-    obtain rfl : γ' = γ :=
-      Subtype.ext (hdisj.eq_of_le_of_le hpart.ne_bot γ'.property γ.property hpart.le hlt.le)
-    exact hδ'
+    {δ ∈ M ∪ ⋃ γ, Φ γ | δ < γ} = Φ γ :=
+  hdisj.setOf_lt_union_iUnion_eq (fun _ hδ => (hM.isRenormalizationPart hδ).ne_bot)
+    (fun γ' _ hδ => ⟨(hΦ γ').lt hδ,
+      ((hΦ γ').isZimmermannForest.isRenormalizationPart hδ).ne_bot⟩) γ
 
 end Assemble
 
@@ -382,15 +369,15 @@ def normalForestEquivSigma [Finite V(G)] [Finite E(G)] :
       Σ M : {M // IsNormalForest ω G M ∧ M.PairwiseDisjoint id},
         (γ : M.val) → {F // IsNormalForest ω γ F} where
   toFun F := ⟨⟨{γ | Maximal (· ∈ F.val) γ}, F.property.setOf_maximal⟩,
-    fun γ => ⟨{δ ∈ F.val | δ < γ}, F.property.setOf_lt γ.property.prop⟩⟩
+    fun γ => ⟨{δ ∈ F.val | δ < γ}, F.property.isZimmermannForest.setOf_lt γ.property.prop⟩⟩
   invFun p := ⟨p.1.val ∪ ⋃ γ, (p.2 γ).val,
     p.1.property.1.union_iUnion p.1.property.2 fun γ => (p.2 γ).property⟩
   left_inv F := Subtype.ext F.property.isZimmermannForest.finite.eq_union_iUnion_setOf_lt.symm
   right_inv := by
     rintro ⟨⟨M, hM⟩, Φ⟩
     have hΦ (γ : M) : IsNormalForest ω γ (Φ γ).val := (Φ γ).property
-    exact sigma_ext (hM.1.setOf_maximal_union_iUnion_eq hM.2 hΦ)
-      fun γ _ hγ' => hM.1.setOf_lt_union_iUnion_eq hM.2 hΦ ⟨γ, hγ'⟩
+    exact sigma_ext (hM.1.isZimmermannForest.setOf_maximal_union_iUnion_eq hM.2 hΦ)
+      fun γ _ hγ' => hM.1.isZimmermannForest.setOf_lt_union_iUnion_eq hM.2 hΦ ⟨γ, hγ'⟩
 
 /-- The codomain of `normalForestEquivSigma` is finite. Its fibres are finite as well: the
 elements of `M` are subgraphs of `G`, so `finite_setOf_isNormalForest_of_le` applies to each. -/
