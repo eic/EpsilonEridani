@@ -353,23 +353,43 @@ lemma det_basis_one_longitudinalPhoton_q_basis_two :
   rw [hσ, AlternatingMap.map_perm, B.det_longitudinalPhoton_basis_two_q_basis_one]
   simp [Equiv.Perm.sign_mul]
 
+/-- At spin `e₃` along the photon, the spin-linear decomposed tensor `fromG1G2LinearMap` is the
+tensor `fromG1G2` of the longitudinal target `PhotonFrame.longitudinalTarget`. -/
+theorem fromG1G2LinearMap_basis_three (g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3) =
+      fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂ :=
+  fromG1G2LinearMap_apply_S B.basis.det B.longitudinalTarget g₁ g₂
+
+/-- At spin `e₁` transverse to the photon, the spin-linear decomposed tensor
+`fromG1G2LinearMap` is the tensor `fromG1G2` of the transverse target
+`PhotonFrame.transverseTarget`. -/
+theorem fromG1G2LinearMap_basis_one (g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1) =
+      fromG1G2 B.basis.det B.transverseTarget g₁ g₂ :=
+  fromG1G2LinearMap_apply_S B.basis.det B.transverseTarget g₁ g₂
+
 /-- For the spin-linear decomposed tensor `fromG1G2LinearMap`, the transverse helicity
 difference at spin `e₃` along the photon is `g₁ − γ² g₂`. -/
 theorem sigmaTTPrime_fromG1G2LinearMap (g₁ g₂ : ℝ) :
     B.sigmaTTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) =
       g₁ - K.gammaSq g * g₂ := by
-  have h := fromG1G2LinearMap_apply_S B.basis.det B.longitudinalTarget g₁ g₂
-  simp only [longitudinalTarget_toDisKinematics, longitudinalTarget_S] at h
-  rw [h, B.sigmaTTPrime_fromG1G2]
+  rw [B.fromG1G2LinearMap_basis_three, B.sigmaTTPrime_fromG1G2]
 
 /-- For the spin-linear decomposed tensor `fromG1G2LinearMap`, the longitudinal-transverse
 interference at spin `e₁` transverse to the photon is `γ (g₁ + g₂)`. -/
 theorem sigmaLTPrime_fromG1G2LinearMap (g₁ g₂ : ℝ) :
     B.sigmaLTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1)) =
       K.gamma g * (g₁ + g₂) := by
-  have h := fromG1G2LinearMap_apply_S B.basis.det B.transverseTarget g₁ g₂
-  simp only [transverseTarget_toDisKinematics, transverseTarget_S] at h
-  rw [h, B.sigmaLTPrime_fromG1G2]
+  rw [B.fromG1G2LinearMap_basis_one, B.sigmaLTPrime_fromG1G2]
+
+/-- For the spin-linear decomposed tensor `fromG1G2LinearMap` at spin `e₁`, the `(e₂, ε_L)`
+entry is `-γ (g₁ + g₂)`: by antisymmetry it is minus the interference
+`sigmaLTPrime_fromG1G2LinearMap`. -/
+theorem fromG1G2LinearMap_basis_one_basis_two_longitudinalPhoton (g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1) (B.basis 2) B.longitudinalPhoton =
+      -(K.gamma g * (g₁ + g₂)) := by
+  have hA := isAlt_fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1)
+  rw [← B.sigmaLTPrime_fromG1G2LinearMap, B.sigmaLTPrime_eq_of_isAlt hA, hA.neg_eq]
 
 /-- For the spin-linear decomposed tensor `fromG1G2LinearMap` at spin `e₂`, the `(e₁, ε_L)`
 entry is `γ (g₁ + g₂)`, the transverse-spin partner of `sigmaLTPrime_fromG1G2LinearMap`. -/

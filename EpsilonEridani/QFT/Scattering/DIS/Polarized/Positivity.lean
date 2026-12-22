@@ -284,10 +284,8 @@ theorem two_mul_sq_gamma_mul_add_le
     (hH : (B.comptonMatrix W (fromG1G2LinearMap g B.basis.det K g₁ g₂)).PosSemidef) :
     2 * (K.gamma g * (g₁ + g₂)) ^ 2 ≤ (B.sigmaT W + (g₁ - K.gammaSq g * g₂)) * B.sigmaL W := by
   have h := sq_sub_le_two_mul_sigmaT_add_sigmaTTPrime_mul_sigmaL hH
-  have h₁ := B.sigmaLTPrime_fromG1G2LinearMap g₁ g₂
-  rw [B.sigmaLTPrime_eq_of_isAlt (isAlt_fromG1G2LinearMap _ _ _ _ _ _),
-    ← (isAlt_fromG1G2LinearMap _ _ _ _ _ _).neg_eq, neg_eq_iff_eq_neg] at h₁
-  rw [B.fromG1G2LinearMap_basis_two_basis_one_longitudinalPhoton, h₁,
+  rw [B.fromG1G2LinearMap_basis_two_basis_one_longitudinalPhoton,
+    B.fromG1G2LinearMap_basis_one_basis_two_longitudinalPhoton,
     B.sigmaTTPrime_fromG1G2LinearMap] at h
   nlinarith
 
@@ -303,14 +301,12 @@ theorem abs_A1_le_one (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
     (hH : (B.comptonMatrix W (fromG1G2LinearMap g B.basis.det K g₁ g₂)).PosSemidef) :
     |B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
         (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])| ≤ 1 := by
-  have h := fromG1G2LinearMap_apply_S B.basis.det B.longitudinalTarget g₁ g₂
-  simp only [longitudinalTarget_toDisKinematics, longitudinalTarget_S] at h
   have hT : B.sigmaT (W + fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) ≠ 0 := by
-    rwa [h, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]
+    rwa [B.fromG1G2LinearMap_basis_three, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]
   have hA1 := abs_A1_le_one_of_posSemidef (hW.isSymm B.isSymm)
     (isAlt_fromG1G2LinearMap _ _ _ _ _ _) hH hT
   rw [A1_def] at hA1 ⊢
-  rwa [h] at hA1
+  rwa [B.fromG1G2LinearMap_basis_three] at hA1
 
 /-- The refined positivity bound on the virtual-photon asymmetry `A₂` of the decomposed tensor,
 `A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / F₁`, in the form given by Soffer and Teryaev. -/
