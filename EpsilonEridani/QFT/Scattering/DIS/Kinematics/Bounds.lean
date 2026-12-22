@@ -35,11 +35,14 @@ structure BasicAssumptions (g : Bilin V) (K : DisKinematics V) : Prop where
   q2_le_two_p_dot_q : K.Q2 g ≤ 2 * g K.p K.q
   p_dot_q_le_p_dot_k : g K.p K.q ≤ g K.p K.k
 
+/-- For a spacelike probe, the Bjorken variable is positive exactly when `p·q` is. -/
+lemma xBj_pos_iff (g : Bilin V) (K : DisKinematics V) (hQ : 0 < K.Q2 g) :
+    0 < K.xBj g ↔ 0 < g K.p K.q := by
+  rw [xBj_def, div_pos_iff_of_pos_left hQ, mul_pos_iff_of_pos_left two_pos]
+
 lemma xBj_pos (g : Bilin V) (K : DisKinematics V) (hQ : 0 < K.Q2 g) (hpq : 0 < g K.p K.q) :
-    0 < K.xBj g := by
-  unfold xBj
-  have hden : 0 < 2 * g K.p K.q := by linarith
-  exact div_pos hQ hden
+    0 < K.xBj g :=
+  (xBj_pos_iff g K hQ).2 hpq
 
 lemma xBj_le_one (g : Bilin V) (K : DisKinematics V) (hpq : 0 < g K.p K.q)
     (h : K.Q2 g ≤ 2 * g K.p K.q) : K.xBj g ≤ 1 := by

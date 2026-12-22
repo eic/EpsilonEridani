@@ -26,8 +26,11 @@ structure function.
 
 ## Main results
 
-* `DisKinematics.W2_eq_M2_add_Q2_mul_inv_xBj_sub_one`: for a symmetric form and `x ≠ 0`, the
+* `DisKinematics.W2_eq_M2_add_Q2_mul_inv_xBj_sub_one`: for a symmetric form and `Q² ≠ 0`, the
   hadronic invariant mass in terms of the Bjorken variable, `W² = M² + Q² (1/x - 1)`.
+* `DisKinematics.M2_le_W2_iff_Q2_le_two_mul_pq`: for a symmetric form, the inelastic threshold
+  `W² ≥ M²` is `Q² ≤ 2 p·q`; with a spacelike probe it forces `p·q > 0`
+  (`DisKinematics.pq_pos_of_M2_le_W2`).
 * `DisKinematics.M2_le_W2_iff_xBj_le_one`, `DisKinematics.W2_eq_M2_iff_xBj_eq_one`: for
   `p·q > 0` (respectively `p·q ≠ 0`), the inelastic threshold `W² ≥ M²` is the bound `x ≤ 1`, and
   elastic scattering `W² = M²` is its edge `x = 1`. With the target mass set to the mass of a
@@ -71,23 +74,34 @@ def M2 (g : Bilin V) (K : DisKinematics V) : ℝ :=
 
 lemma M2_def (g : Bilin V) (K : DisKinematics V) : K.M2 g = g K.p K.p := (rfl)
 
-/-- **The hadronic invariant mass in terms of `x`**: for a symmetric form and `x ≠ 0`,
-`W² = M² + Q² (1/x - 1)`. -/
+/-- **The hadronic invariant mass in terms of `x`**: for a symmetric form and a probe with
+`Q² ≠ 0`, `W² = M² + Q² (1/x - 1)`. When `p·q = 0` the Bjorken variable is the junk value `0` and
+both sides are `M² - Q²`. -/
 theorem W2_eq_M2_add_Q2_mul_inv_xBj_sub_one (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
-    (hx : K.xBj g ≠ 0) : K.W2 g = K.M2 g + K.Q2 g * ((K.xBj g)⁻¹ - 1) := by
-  have hBj := K.two_xBj_mul_pq g (K.pq_ne_zero_of_xBj_ne_zero g hx)
-  have hQx : K.Q2 g * (K.xBj g)⁻¹ = 2 * g K.p K.q := by
-    rw [← hBj]
-    field_simp
-  rw [W2_eq_with_Q2 g K hg, M2_def, mul_sub, hQx, mul_one]
+    (hQ : K.Q2 g ≠ 0) : K.W2 g = K.M2 g + K.Q2 g * ((K.xBj g)⁻¹ - 1) := by
+  rw [W2_eq_with_Q2 g K hg, M2_def, xBj, inv_div]
+  field_simp
   ring
+
+/-- **The inelastic threshold in raw form**: for a symmetric form, the hadronic final state is at
+or above the target mass, `W² ≥ M²`, exactly when `Q² ≤ 2 p·q`. -/
+theorem M2_le_W2_iff_Q2_le_two_mul_pq (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V) :
+    K.M2 g ≤ K.W2 g ↔ K.Q2 g ≤ 2 * g K.p K.q := by
+  rw [W2_eq_with_Q2 g K hg, M2_def]
+  constructor <;> intro h <;> linarith
+
+/-- Above the inelastic threshold a spacelike probe has `p·q > 0`: for a symmetric form,
+`Q² > 0` and `W² ≥ M²` force `0 < p·q`. -/
+theorem pq_pos_of_M2_le_W2 (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
+    (hQ : 0 < K.Q2 g) (hW : K.M2 g ≤ K.W2 g) : 0 < g K.p K.q := by
+  have h := hQ.trans_le ((M2_le_W2_iff_Q2_le_two_mul_pq g hg K).1 hW)
+  linarith
 
 /-- **The inelastic threshold is `x ≤ 1`**: for a symmetric form and `p·q > 0`, the hadronic
 final state is at or above the target mass, `W² ≥ M²`, exactly when `x ≤ 1`. -/
 theorem M2_le_W2_iff_xBj_le_one (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
     (hpq : 0 < g K.p K.q) : K.M2 g ≤ K.W2 g ↔ K.xBj g ≤ 1 := by
-  rw [W2_eq_with_Q2 g K hg, M2_def, xBj, div_le_one (by linarith)]
-  constructor <;> intro h <;> linarith
+  rw [M2_le_W2_iff_Q2_le_two_mul_pq g hg K, xBj, div_le_one (by linarith)]
 
 /-- **Elastic scattering is `x = 1`**: for a symmetric form and `p·q ≠ 0`, the hadronic final
 state has exactly the target mass, `W² = M²`, exactly when `x = 1`. -/

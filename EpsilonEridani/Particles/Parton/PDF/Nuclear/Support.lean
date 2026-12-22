@@ -48,9 +48,10 @@ everything else is unchanged. Its Bjorken variable is the per-nucleon momentum f
   (`W2_eq_M2_add_Q2_mul_massNumber_div_xBj_perNucleonKinematics_sub_one`), which makes the
   threshold `W² ≥ M_A² ↔ x ≤ A` visible.
 
-Since the free-nucleon reference densities vanish above `x = 1`, a modification ratio against them
-is the junk value `0` there (`NuclearPdf.modificationRatio_eq_zero_of_eq_zero`); the content of a
-nuclear density above `x = 1` is described by the density itself.
+Where the free-nucleon reference density vanishes, as a physical free-nucleon density does above
+`x = 1`, a modification ratio against it is the junk value `0`
+(`NuclearPdf.modificationRatio_eq_zero_of_eq_zero`); the content of a nuclear density above `x = 1`
+is then described by the density itself.
 
 ## Main definitions
 
@@ -118,6 +119,7 @@ variable (g : Bilin V)
 lemma Q2_perNucleonKinematics : (perNucleonKinematics nuc K).Q2 g = K.Q2 g := (rfl)
 
 /-- The per-nucleon target mass squared is `M_A² / A²`. -/
+@[simp]
 theorem M2_perNucleonKinematics :
     (perNucleonKinematics nuc K).M2 g = K.M2 g / nuc.massNumber ^ 2 := by
   simp only [DisKinematics.M2_def, perNucleonKinematics_p, map_smul, LinearMap.smul_apply,
@@ -133,6 +135,7 @@ lemma p_dot_q_perNucleonKinematics :
 
 /-- **The per-nucleon momentum fraction is `A` times that of the nucleus**: `x = A x_A`, with
 `x = Q² / (2 p_N·q)` and `x_A = Q² / (2 P_A·q)`. -/
+@[simp]
 theorem xBj_perNucleonKinematics :
     (perNucleonKinematics nuc K).xBj g = nuc.massNumber * K.xBj g := by
   rw [DisKinematics.xBj_def, DisKinematics.xBj_def, Q2_perNucleonKinematics,
@@ -143,14 +146,13 @@ theorem xBj_perNucleonKinematics :
   field_simp
 
 /-- **The hadronic invariant mass in the per-nucleon momentum fraction**: for a symmetric form and
-`x ≠ 0`, `W² = M_A² + Q² (A / x - 1)`, where `W²` and `M_A²` are the invariant mass of the final
-state and the mass of the nucleus. -/
+a probe with `Q² ≠ 0`, `W² = M_A² + Q² (A / x - 1)`, where `W²` and `M_A²` are the invariant mass
+of the final state and the mass of the nucleus. -/
 theorem W2_eq_M2_add_Q2_mul_massNumber_div_xBj_perNucleonKinematics_sub_one (hg : g.IsSymm)
-    (hx : (perNucleonKinematics nuc K).xBj g ≠ 0) :
+    (hQ : K.Q2 g ≠ 0) :
     K.W2 g = K.M2 g + K.Q2 g * (nuc.massNumber / (perNucleonKinematics nuc K).xBj g - 1) := by
-  rw [xBj_perNucleonKinematics] at hx ⊢
-  rw [DisKinematics.W2_eq_M2_add_Q2_mul_inv_xBj_sub_one g hg K (right_ne_zero_of_mul hx),
-    div_mul_cancel_left₀ (left_ne_zero_of_mul hx)]
+  rw [xBj_perNucleonKinematics, DisKinematics.W2_eq_M2_add_Q2_mul_inv_xBj_sub_one g hg K hQ,
+    div_mul_cancel_left₀ (by simp : (nuc.massNumber : ℝ) ≠ 0)]
 
 /-- The per-nucleon momentum fraction is at most the mass number `A` exactly when the
 Bjorken variable `x_A` of the nucleus is at most one. -/
@@ -170,21 +172,17 @@ theorem xBj_perNucleonKinematics_mem_Ioc_iff (hg : g.IsSymm) (hQ : 0 < K.Q2 g) :
     (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber ↔
       0 < g K.p K.q ∧ K.M2 g ≤ K.W2 g := by
   rw [mem_Ioc, xBj_perNucleonKinematics_pos_iff, xBj_perNucleonKinematics_le_massNumber_iff,
-    DisKinematics.xBj_def, div_pos_iff_of_pos_left hQ, mul_pos_iff_of_pos_left two_pos]
-  exact and_congr_right fun hpq => by
-    rw [← DisKinematics.xBj_def, DisKinematics.M2_le_W2_iff_xBj_le_one g hg K hpq]
+    DisKinematics.xBj_pos_iff g K hQ]
+  exact and_congr_right fun hpq => (DisKinematics.M2_le_W2_iff_xBj_le_one g hg K hpq).symm
 
 /-- **The support theorem.** For a symmetric form, a spacelike probe and a hadronic final state at
 or above the nuclear mass, `W² ≥ M_A²`, the per-nucleon momentum fraction `x = Q² / (2 p_N·q)`
 lies in `(0, A]`, the support of a `NuclearPdf`. -/
 theorem xBj_perNucleonKinematics_mem_Ioc (hg : g.IsSymm) (hQ : 0 < K.Q2 g)
     (hW : K.M2 g ≤ K.W2 g) :
-    (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber := by
-  -- `W² - M_A² = 2 P_A·q - Q²`, so `W² ≥ M_A²` and `Q² > 0` force `P_A·q > 0`.
-  have hpq : 0 < g K.p K.q := by
-    rw [DisKinematics.W2_eq_with_Q2 g K hg, DisKinematics.M2_def] at hW
-    linarith
-  exact (xBj_perNucleonKinematics_mem_Ioc_iff nuc K g hg hQ).2 ⟨hpq, hW⟩
+    (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber :=
+  (xBj_perNucleonKinematics_mem_Ioc_iff nuc K g hg hQ).2
+    ⟨DisKinematics.pq_pos_of_M2_le_W2 g hg K hQ hW, hW⟩
 
 /-- **The support theorem without a symmetry assumption.** Every configuration satisfying the
 bounds of `DisKinematics.BasicAssumptions` has its per-nucleon momentum fraction in `(0, A]`. -/
