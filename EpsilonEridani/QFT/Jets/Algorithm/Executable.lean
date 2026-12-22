@@ -49,59 +49,109 @@ open EpsilonEridani.Numerics
 
 variable {ps : Array FourMom} {q2 : Float}
 
+/-- The inner step of `closestPair` at the outer index `i`: the pair `(i, j)` replaces the best
+pair found so far when `i < j` and it is strictly closer. -/
+private def closestPairStep (ps : Array FourMom) (q2 : Float) (i : Nat)
+    (best : Option (Float × Nat × Nat)) (j : Nat) : Option (Float × Nat × Nat) :=
+  if i < j then
+    let y := durhamY ps[i]! ps[j]! q2
+    match best with
+    | none => some (y, i, j)
+    | some b => if y < b.1 then some (y, i, j) else best
+  else best
+
+private theorem closestPair_eq_foldl : closestPair ps q2 = (List.range ps.size).foldl
+    (fun best i => (List.range ps.size).foldl (closestPairStep ps q2 i) best) none := rfl
+
+/-- A step of `closestPair` either keeps the best pair so far or replaces it by `(i, j)` with
+`i < j`. -/
+private theorem closestPairStep_eq_or (i : Nat) (best : Option (Float × Nat × Nat)) (j : Nat) :
+    closestPairStep ps q2 i best j = best ∨
+      i < j ∧ closestPairStep ps q2 i best j = some (durhamY ps[i]! ps[j]! q2, i, j) := by
+  unfold closestPairStep
+  split
+  · rcases best with _ | b
+    · simp_all
+    · dsimp only
+      split <;> simp_all
+  · simp
+
+/-- A step of `closestPair` at a pair `i < j` has a best pair, and a step never loses one. -/
+private theorem isSome_closestPairStep {i j : Nat} {best : Option (Float × Nat × Nat)}
+    (h : best.isSome ∨ i < j) : (closestPairStep ps q2 i best j).isSome := by
+  unfold closestPairStep
+  split
+  · rcases best with _ | b
+    · rfl
+    · dsimp only
+      split <;> rfl
+  · exact h.resolve_right ‹_›
+
+/-- Invariant of `closestPair`: a property of `none` and of every candidate `some (y, i, j)` with
+`i < j < ps.size` holds of the result. -/
+private theorem closestPair_induction (P : Option (Float × Nat × Nat) → Prop) (h0 : P none)
+    (hstep : ∀ i j, i < j → j < ps.size → P (some (durhamY ps[i]! ps[j]! q2, i, j))) :
+    P (closestPair ps q2) := by
+  rw [closestPair_eq_foldl]
+  refine List.foldlRecOn (motive := P) _ _ h0 fun best hbest i _ => ?_
+  refine List.foldlRecOn (motive := P) _ _ hbest fun best hbest j hj => ?_
+  rcases closestPairStep_eq_or (ps := ps) (q2 := q2) i best j with hs | ⟨hij, hs⟩ <;> rw [hs]
+  · exact hbest
+  · exact hstep i j hij (List.mem_range.1 hj)
+
+/-- A fold reaches a property kept by every step once some step establishes it. -/
+private theorem foldl_of_mem {α β : Type*} {Q : β → Prop} {f : β → α → β} {l : List α} {x : α}
+    (hx : x ∈ l) (hfx : ∀ b, Q (f b x)) (hf : ∀ b a, Q b → Q (f b a)) (b : β) :
+    Q (l.foldl f b) := by
+  induction l generalizing b with
+  | nil => simp at hx
+  | cons a l ih =>
+    rw [List.foldl_cons]
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact List.foldlRecOn (motive := Q) _ _ (hfx b) fun b hb a _ => hf b a hb
+    · exact ih hx _
+
 /-- `closestPair` finds no pair exactly when there are fewer than two entries. -/
 @[simp]
 theorem closestPair_eq_none_iff : closestPair ps q2 = none ↔ ps.size < 2 := by
   refine ⟨fun h => Nat.lt_of_not_le fun hn => ?_, fun hn => ?_⟩
-  · obtain ⟨m, hm⟩ : ∃ m, ps.size = m + 2 := ⟨ps.size - 2, by omega⟩
-    rw [closestPair, hm] at h
-    simp only [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, Nat.lt_irrefl,
-      Nat.lt_add_one, ↓reduceIte, Nat.not_succ_lt_self] at h
-    -- the step `j = m + 1` of the outer step `i = m` finds a pair; every later step keeps one
-    rw [← Option.not_isSome_iff_eq_none] at h
-    refine h (List.foldlRecOn (motive := fun o => Option.isSome o) _ _ ?_ ?_)
-    · split
-      · simp
-      · rename_i hfound
-        split
-        · simp
-        · simp [hfound]
-    · intro b hb j _
-      obtain ⟨b, rfl⟩ := Option.isSome_iff_exists.1 hb
-      dsimp only
-      split
-      · split <;> simp
-      · simp
-  · rw [closestPair]
-    apply List.foldlRecOn (motive := fun o : Option (Float × Nat × Nat) => o = none) _ _ rfl
-    intro b hb i hi
-    apply List.foldlRecOn (motive := fun o : Option (Float × Nat × Nat) => o = none) _ _ hb
-    intro b hb j hj
-    rw [List.mem_range] at hi hj
-    rw [ite_eq_right_iff.2 fun h => by omega, hb]
+  · -- the step at the pair `(0, 1)` finds a pair, and no later step loses it
+    rw [← Option.not_isSome_iff_eq_none, closestPair_eq_foldl] at h
+    apply h
+    refine foldl_of_mem (Q := fun o : Option (Float × Nat × Nat) => o.isSome) (x := 0)
+      (List.mem_range.2 (by omega)) (fun b => ?_) (fun b i hb => ?_) none
+    · exact foldl_of_mem (Q := fun o : Option (Float × Nat × Nat) => o.isSome) (x := 1)
+        (List.mem_range.2 (by omega)) (fun _ => isSome_closestPairStep (.inr Nat.one_pos))
+        (fun _ _ hb => isSome_closestPairStep (.inl hb)) b
+    · exact List.foldlRecOn (motive := fun o : Option (Float × Nat × Nat) => o.isSome) _ _ hb
+        fun _ hb _ _ => isSome_closestPairStep (.inl hb)
+  · exact closestPair_induction (· = none) rfl fun i j hij hj => by omega
 
 /-- The pair `(i, j)` returned by `closestPair` consists of two valid indices with `i < j`. -/
 theorem lt_and_lt_size_of_closestPair_eq_some {y : Float} {i j : Nat}
     (h : closestPair ps q2 = some (y, i, j)) : i < j ∧ j < ps.size := by
-  rw [closestPair] at h
   revert h
-  apply List.foldlRecOn (motive := fun o : Option (Float × Nat × Nat) =>
-    ∀ y a b, o = some (y, a, b) → a < b ∧ b < ps.size) _ _ (by simp) _ y i j
-  intro best hbest k _
-  apply List.foldlRecOn (motive := fun o : Option (Float × Nat × Nat) =>
-    ∀ y a b, o = some (y, a, b) → a < b ∧ b < ps.size) _ _ hbest
-  intro best hbest l hl y a b h
-  rw [List.mem_range] at hl
-  rcases best with _ | _ <;> dsimp only at h <;> split_ifs at h <;>
-    first
-    | exact hbest y a b h
-    | (simp only [Option.some.injEq, Prod.mk.injEq] at h; omega)
+  refine closestPair_induction (fun o => o = some (y, i, j) → i < j ∧ j < ps.size) (by simp) ?_
+  intro a b hab hb h
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  omega
 
 /-- `mergeClosest` has nothing to merge exactly when there are fewer than two entries. -/
 @[simp]
 theorem mergeClosest_eq_none_iff : mergeClosest ps q2 = none ↔ ps.size < 2 := by
   rw [mergeClosest, ← closestPair_eq_none_iff (q2 := q2)]
   split <;> simp_all
+
+/-- Below `n`, the indices other than two distinct indices `i` and `j` number `n` less the
+count of those of `i` and `j` below `n`. -/
+private theorem countP_range_ne_add {i j : Nat} (hij : i ≠ j) (n : Nat) :
+    (List.range n).countP (fun k => !(k == i || k == j)) + (if i < n then 1 else 0) +
+      (if j < n then 1 else 0) = n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.countP_append, List.countP_singleton]
+    by_cases hi : n = i <;> by_cases hj : n = j <;> grind
 
 /-- A merge removes the two merged entries and appends their sum, so it shortens the array by
 one. -/
@@ -112,21 +162,11 @@ theorem size_add_one_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
   · simp at h
   · rename_i y' i j hij
     obtain ⟨hlt, hj⟩ := lt_and_lt_size_of_closestPair_eq_some hij
+    have := countP_range_ne_add (Nat.ne_of_lt hlt) ps.size
     simp only [Option.some.injEq, Prod.mk.injEq] at h
-    rw [← h.2, Array.size_push, List.size_toArray, List.length_filterMap_eq_countP]
-    -- the indices below `n` other than `i` and `j`
-    have hcount (n : Nat) : (List.range n).countP (fun k => !(k == i || k == j)) +
-        (if i < n then 1 else 0) + (if j < n then 1 else 0) = n := by
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        rw [List.range_succ, List.countP_append, List.countP_singleton]
-        by_cases hi : n = i <;> by_cases hj : n = j <;> simp [hi, hj] at ih ⊢ <;> grind
-    have := hcount ps.size
-    simp only [hj, Nat.lt_trans hlt hj, ite_true] at this
-    refine (congrArg (· + 1 + 1) (List.countP_congr fun k _ => ?_)).trans this
-    split <;> grind
-
+    rw [← h.2]
+    simp [List.length_filterMap_eq_countP]
+    grind
 /-- Fuel adequacy of `clusterTo`: once the fuel `k` is at least one less than the number of
 entries, more fuel does not change the result, since every merge shortens the array by one. -/
 theorem clusterTo_eq_of_size_le_add_one {yCut : Float} {k k' : Nat} (h : ps.size ≤ k + 1)
@@ -208,6 +248,7 @@ private theorem size_mergeScales_go {a : Array FourMom} {acc : Array Float} {k :
       omega
 
 /-- `mergeScales` records every merge: `n` partons give `n - 1` merge scales. -/
+@[simp]
 theorem size_mergeScales (l : List FourMom) : (mergeScales l q2).size = l.length - 1 := by
   rw [mergeScales, size_mergeScales_go (a := l.toArray) (k := l.length) (by simp)]
   simp
