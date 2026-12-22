@@ -64,9 +64,9 @@ lemma canonicalSpinCurrent_apply_eq_belinfanteSuperpotential_sub
     quarkSpinCurrent_swap_last (β := β) (γ := γ) ψ κ μ ν]
   ring
 
-/-- The line derivative of the canonical spin current is the difference of the line derivatives
-of the corresponding two Belinfante superpotential components. -/
-private theorem hasLineDerivAt_canonicalSpinCurrent_apply {E : Type*} [AddCommGroup E] [Module ℝ E]
+/-- The line derivative of the canonical spin current, with the gauge-field product rule and
+the Dirac bilinear written as the antisymmetrized Belinfante superpotential derivative. -/
+theorem hasLineDerivAt_canonicalSpinCurrent_apply {E : Type*} [AddCommGroup E] [Module ℝ E]
     {β : Matrix m m ℂ} {γ : n → Matrix m m ℂ} {ψ : E → m → ℂ}
     {F : E → ι → Matrix n n ℝ} {A : E → n → ι → ℝ} {x v : E}
     {dψ : m → ℂ} {dF : ι → Matrix n n ℝ} {dA : n → ι → ℝ} {κ μ ν : n}
@@ -78,11 +78,14 @@ private theorem hasLineDerivAt_canonicalSpinCurrent_apply {E : Type*} [AddCommGr
     (hdAμ : ∀ a, HasLineDerivAt ℝ (fun y => A y μ a) (dA μ a) x v)
     (hdAν : ∀ a, HasLineDerivAt ℝ (fun y => A y ν a) (dA ν a) x v) :
     HasLineDerivAt ℝ (fun y => canonicalSpinCurrent β γ (ψ y) (F y) (A y) κ μ ν)
-      (lineDeriv ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) ν κ μ) x v -
-        lineDeriv ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) μ κ ν) x v) x v := by
+      ((gluonSuperpotential dF (A x) ν κ μ + gluonSuperpotential (F x) dA ν κ μ +
+        (I * (star (ψ x) ⬝ᵥ (β * (γ κ * (γ μ * γ ν - γ ν * γ μ) +
+          (γ μ * γ ν - γ ν * γ μ) * γ κ)) *ᵥ dψ)).re / 4 / 2) -
+        (gluonSuperpotential dF (A x) μ κ ν + gluonSuperpotential (F x) dA μ κ ν +
+        (I * (star (ψ x) ⬝ᵥ (β * (γ κ * (γ ν * γ μ - γ μ * γ ν) +
+          (γ ν * γ μ - γ μ * γ ν) * γ κ)) *ᵥ dψ)).re / 4 / 2)) x v := by
   have h₁ := hasLineDerivAt_belinfanteSuperpotential_apply hψ hβ hβγκ hβγμ hβγν hdFμ hdAν
   have h₂ := hasLineDerivAt_belinfanteSuperpotential_apply hψ hβ hβγκ hβγν hβγμ hdFν hdAμ
-  rw [h₁.lineDeriv, h₂.lineDeriv]
   simp only [HasLineDerivAt] at h₁ h₂ ⊢
   simpa only [canonicalSpinCurrent_apply_eq_belinfanteSuperpotential_sub] using h₁.fun_sub h₂
 
@@ -136,9 +139,19 @@ theorem tensorDivergence_tensorPartialDeriv_canonicalSpinCurrent [DecidableEq m]
   have hs := (isSymm_total (β := β) (γ := γ) hg (ψ x)
     (quarkCovariantDeriv T (ψ x) dψ (A x)) (F x)).apply μ ν
   -- Identify the divergence with the difference of the two superpotential divergences.
-  have hd (ρ κ : n) := (hasLineDerivAt_canonicalSpinCurrent_apply (hψ ρ) hβ
-    (hβγ κ) (hβγ μ) (hβγ ν) (fun a => hdF ρ a κ μ) (fun a => hdF ρ a κ ν)
-    (hdA ρ μ) (hdA ρ ν)).lineDeriv
+  have hd (ρ κ : n) :
+      lineDeriv ℝ (fun y => canonicalSpinCurrent β γ (ψ y) (F y) (A y) κ μ ν) x (Pi.single ρ 1) =
+        lineDeriv ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) ν κ μ) x
+          (Pi.single ρ 1) -
+        lineDeriv ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) μ κ ν) x
+          (Pi.single ρ 1) := by
+    rw [(hasLineDerivAt_canonicalSpinCurrent_apply (hψ ρ) hβ
+      (hβγ κ) (hβγ μ) (hβγ ν) (fun a => hdF ρ a κ μ) (fun a => hdF ρ a κ ν)
+      (hdA ρ μ) (hdA ρ ν)).lineDeriv,
+      (hasLineDerivAt_belinfanteSuperpotential_apply (hψ ρ) hβ
+        (hβγ κ) (hβγ μ) (hβγ ν) (fun a => hdF ρ a κ μ) (hdA ρ ν)).lineDeriv,
+      (hasLineDerivAt_belinfanteSuperpotential_apply (hψ ρ) hβ
+        (hβγ κ) (hβγ ν) (hβγ μ) (fun a => hdF ρ a κ ν) (hdA ρ μ)).lineDeriv]
   simp only [tensorDivergence_apply, Matrix.mul_apply, tensorPartialDeriv_apply, of_apply, hd,
     mul_sub, Finset.sum_sub_distrib] at ⊢
   simp only [tensorDivergence_apply, Matrix.mul_apply, tensorPartialDeriv_apply] at hμν hνμ
