@@ -32,10 +32,11 @@ structure function.
 * `DisKinematics.M2_le_W2_iff_Q2_le_two_mul_pq`: for a symmetric form, the inelastic threshold
   `W² ≥ M²` is `Q² ≤ 2 p·q`; with a spacelike probe it forces `p·q > 0`
   (`DisKinematics.pq_pos_of_M2_le_W2`).
-* `DisKinematics.M2_le_W2_iff_xBj_le_one`, `DisKinematics.W2_eq_M2_iff_xBj_eq_one`: for
-  `p·q > 0` (respectively `p·q ≠ 0`), the inelastic threshold `W² ≥ M²` is the bound `x ≤ 1`, and
-  elastic scattering `W² = M²` is its edge `x = 1`. With the target mass set to the mass of a
-  nucleus this is the kinematic origin of the support of nuclear parton densities.
+* `DisKinematics.M2_le_W2_iff_xBj_le_one`, `DisKinematics.W2_eq_M2_iff_xBj_eq_one`: for a
+  symmetric form and `p·q > 0` (respectively `p·q ≠ 0`), the inelastic threshold `W² ≥ M²` is the
+  bound `x ≤ 1`, and elastic scattering `W² = M²` is its edge `x = 1`. With the target mass set
+  to the mass of a nucleus this is the kinematic origin of the support of nuclear parton
+  densities.
 * `DisKinematics.gammaSq_eq_M2_mul_Q2_div`: the equivalent invariant form
   `γ² = M² Q² / (p·q)²`, which needs no hypotheses.
 * `DisKinematics.gammaSq_pos`, `DisKinematics.gamma_pos`: for a massive target, a spacelike
