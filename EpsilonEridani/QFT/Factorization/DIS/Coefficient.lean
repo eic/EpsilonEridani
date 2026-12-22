@@ -54,4 +54,10 @@ theorem isLOFactorizedByCoefficient_iff (F : ℝ → ℝ → ℝ)
     IsLOFactorizedByCoefficient F C f ↔ ∀ x Q2, F x Q2 = loCoefficientStructureFunction C f x Q2 :=
   Iff.rfl
 
+/-- The canonical structure function is factorized by its coefficient functionals. -/
+theorem loCoefficientStructureFunction_isFactorized
+    (C : Flavor → ℝ → ℝ → CoefficientFunctional) (f : Pdf Flavor) :
+    IsLOFactorizedByCoefficient (loCoefficientStructureFunction C f) C f :=
+  (isLOFactorizedByCoefficient_iff _ _ _).mpr fun _ _ => rfl
+
 end EpsilonEridani.QFT.Factorization.DIS

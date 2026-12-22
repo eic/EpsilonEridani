@@ -402,6 +402,19 @@ def ElasticChannel.hardF2Coefficient (E : ElasticChannel Flavor) (i : Flavor) (x
     CoefficientFunctional :=
   CoefficientFunctional.deltaAtOne (E.hardF2 i x x Q2)
 
+/-- The elastic transverse coefficient functional samples the test function at unit
+Mellin fraction. -/
+@[simp] theorem ElasticChannel.hardF1Coefficient_apply (E : ElasticChannel Flavor) (i : Flavor)
+    (x Q2 : ℝ) (φ : ℝ → ℝ) :
+    E.hardF1Coefficient i x Q2 φ = E.hardF1 i x x Q2 * φ 1 := by
+  simp [ElasticChannel.hardF1Coefficient]
+
+/-- The elastic `F₂` coefficient functional samples the test function at unit Mellin fraction. -/
+@[simp] theorem ElasticChannel.hardF2Coefficient_apply (E : ElasticChannel Flavor) (i : Flavor)
+    (x Q2 : ℝ) (φ : ℝ → ℝ) :
+    E.hardF2Coefficient i x Q2 φ = E.hardF2 i x x Q2 * φ 1 := by
+  simp [ElasticChannel.hardF2Coefficient]
+
 /-- **`F_L` is itself leading-order factorized, with the longitudinal hard kernel.** This is
 the exact remainder of the Callan-Gross relation: it assumes no on-shell condition and no
 property of the elastic weight, only that the two channel integrands are integrable. -/
@@ -546,7 +559,7 @@ theorem isCallanGross_spinHalfChannel_coefficient [Fintype Flavor] (charge : Fla
 
 /-- Nonzero `F_L` excludes a leading-order representation by the elastic spin-half
 coefficient functionals. -/
-theorem not_isLOFactorizedByCoefficient_spinHalfChannel_of_FL_ne_zero [Fintype Flavor]
+theorem not_isLOFactorizedByCoefficient_f1_and_f2_spinHalfChannel_of_FL_ne_zero [Fintype Flavor]
     (charge : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ → ℝ → ℝ) (f : Pdf Flavor)
     (F1 F2 : ℝ → ℝ → ℝ) {x Q2 : ℝ} (hFL : FL x (F1 x Q2) (F2 x Q2) ≠ 0) :
     ¬ (IsLOFactorizedByCoefficient F1 (spinHalfChannel charge pq weight).hardF1Coefficient f ∧
@@ -651,7 +664,9 @@ lemma scalarChannel_hardF1_apply (charge : Flavor → ℝ) (pq : ℝ) (weight : 
 theorem scalarChannel_hardF2Coefficient_eq_spinHalfChannel (charge : Flavor → ℝ) (pq : ℝ)
     (weight : ℝ → ℝ → ℝ → ℝ) :
     (scalarChannel charge pq weight).hardF2Coefficient =
-      (spinHalfChannel charge pq weight).hardF2Coefficient := rfl
+      (spinHalfChannel charge pq weight).hardF2Coefficient := by
+  funext i x Q2 φ
+  simp only [ElasticChannel.hardF2Coefficient_apply, scalarChannel_hardF2_apply]
 
 /-- The elastic scalar `F₁` coefficient functional vanishes. -/
 @[simp] theorem scalarChannel_hardF1Coefficient_eq_zero (charge : Flavor → ℝ) (pq : ℝ)
