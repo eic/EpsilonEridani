@@ -126,28 +126,26 @@ theorem integral_norm_sub_pow_four_multivariateGaussian {ι : Type*} [Fintype ι
   -- `‖x - m‖⁴` is the double sum over coordinates of `(x i - m i)² (x j - m j)²`
   have hpt (x : EuclideanSpace ℝ ι) : ‖x - m‖ ^ 4 =
       ∑ i, ∑ j, (x i - m i) * (x i - m i) * (x j - m j) * (x j - m j) := by
-    rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, EuclideanSpace.real_norm_sq_eq, sq,
+    rw [(by norm_num : (4 : ℕ) = 2 * 2), pow_mul, EuclideanSpace.real_norm_sq_eq, sq,
       Finset.sum_mul_sum]
     simp only [PiLp.sub_apply, sq]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     ring
   have hint (i j : ι) : Integrable (fun x : EuclideanSpace ℝ ι ↦
       (x i - m i) * (x i - m i) * (x j - m j) * (x j - m j)) (multivariateGaussian m S) := by
-    simpa [Fin.prod_univ_four, sub_eq_add_neg, mul_assoc] using
-      IsGaussian.integrable_prod_clm (multivariateGaussian m S) (Finset.univ : Finset (Fin 4))
-        ![EuclideanSpace.proj i, EuclideanSpace.proj i, EuclideanSpace.proj j,
-          EuclideanSpace.proj j] ![-m i, -m i, -m j, -m j]
+    convert IsGaussian.integrable_prod_clm (multivariateGaussian m S)
+      (Finset.univ : Finset (Fin 4)) ![EuclideanSpace.proj i, EuclideanSpace.proj i,
+        EuclideanSpace.proj j, EuclideanSpace.proj j] ![-m i, -m i, -m j, -m j] using 2 with x
+    simp [Fin.prod_univ_four]
+    ring
   -- Isserlis' theorem evaluates each term, and `S` is symmetric
   have hsymm (i j : ι) : S j i = S i j := by simpa using hS.isHermitian.apply i j
   simp_rw [hpt]
   rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
   simp_rw [integral_finsetSum _ fun j _ ↦ hint _ j,
     TauCeti.Probability.integral_mul_mul_mul_sub_multivariateGaussian m hS]
-  rw [Matrix.trace, Matrix.trace, sq, Finset.sum_mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Matrix.diag_apply, Matrix.mul_apply, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [hsymm j i]
-  ring
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, sq, Finset.sum_mul,
+    Finset.mul_sum, ← Finset.sum_add_distrib, hsymm]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 end ProbabilityTheory

@@ -46,10 +46,11 @@ directions. For `qhat ℓ ≤ 0`, and in particular in the vacuum `qhat = 0`, it
 * `harmonicOscillatorKernel_eq_dirac_iff`: it is the point mass `δ₀`, so there is no broadening,
   exactly when `qhat ℓ ≤ 0`.
 * `integral_id_harmonicOscillatorKernel`: its mean transverse momentum vanishes.
-* `integral_norm_sq_harmonicOscillatorKernel`: its second moment is `⟨p⊥²⟩ = qhat ℓ`, so the
-  approximation reproduces `qhat` by construction.
-* `integral_norm_pow_four_harmonicOscillatorKernel`: its fourth moment is `⟨p⊥⁴⟩ = 2 (qhat ℓ)²`,
-  and `integral_norm_pow_four_harmonicOscillatorKernel_eq_two_mul_sq_integral_norm_sq` states this
+* `integral_norm_sq_harmonicOscillatorKernel`: its second moment is `⟨p⊥²⟩ = qhat ℓ` for
+  `qhat ℓ ≥ 0`, so the approximation reproduces `qhat` by construction.
+* `integral_norm_pow_four_harmonicOscillatorKernel`: its fourth moment is
+  `⟨p⊥⁴⟩ = 2 (qhat ℓ)²` for `qhat ℓ ≥ 0`, and
+  `integral_norm_pow_four_harmonicOscillatorKernel_eq_two_mul_sq_integral_norm_sq` states this
   as twice the square of the second moment, for every `qhat` and `ℓ`.
 
 The semigroup property is TauCeti's
@@ -158,8 +159,10 @@ theorem isPathLengthSemigroup_harmonicOscillatorKernel (qhat : ℝ) :
   rcases le_or_gt 0 qhat with hq | hq
   · simp only [harmonicOscillatorKernel_def]
     rw [multivariateGaussian_conv_multivariateGaussian 0 0
-      (Matrix.PosSemidef.one.smul (by positivity)) (Matrix.PosSemidef.one.smul (by positivity)),
-      add_zero, ← add_smul, mul_add, add_div]
+      (Matrix.PosSemidef.one.smul (by positivity)) (Matrix.PosSemidef.one.smul (by positivity))]
+    congr 1
+    · simp
+    · module
   · -- for `qhat < 0` every kernel along the path is `δ₀`
     have h (u : ℝ) (hu : 0 ≤ u) : harmonicOscillatorKernel qhat u = Measure.dirac 0 :=
       harmonicOscillatorKernel_eq_dirac_iff.2 (by nlinarith)
