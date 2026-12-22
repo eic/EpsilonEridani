@@ -15,8 +15,9 @@ public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 
 Nuclear parton densities (`NuclearPdf`) are written per nucleon, in the momentum fraction
 `x = Q² / (2 p_N·q)` relative to the per-nucleon momentum `p_N = P_A / A`, and they are supported
-on `(0, A]` rather than on `(0, 1]`. This file shows that this support is deep-inelastic
-kinematics with the target mass set to the mass of the nucleus, and nothing more.
+on `(0, A]` rather than on `(0, 1]`. This file shows that the per-nucleon Bjorken variable of
+deep-inelastic kinematics, with the target mass set to the mass of the nucleus, ranges exactly over
+`(0, A]`, the interval on which `NuclearPdf` is supported.
 
 The deep-inelastic kinematics seen by one nucleon of the nucleus `nuc` are
 `perNucleonKinematics nuc K`: the hadron momentum `P_A` of `K` is replaced by `p_N = P_A / A`,
@@ -44,9 +45,6 @@ everything else is unchanged. Its Bjorken variable is the per-nucleon momentum f
   region `1 < x ≤ 2` is not empty: a configuration with massless leptons, a massive target and
   the bounds of `DisKinematics.BasicAssumptions` has `x = 3 / 2`
   (`exists_one_lt_xBj_perNucleonKinematics_deuteron`).
-* In the per-nucleon variable the deep-inelastic identity reads `W² = M_A² + Q² (A / x - 1)`
-  (`W2_eq_M2_add_Q2_mul_massNumber_div_xBj_perNucleonKinematics_sub_one`), which makes the
-  threshold `W² ≥ M_A² ↔ x ≤ A` visible.
 
 Where the free-nucleon reference density vanishes, as a physical free-nucleon density does above
 `x = 1`, a modification ratio against it is the junk value `0`
@@ -161,15 +159,6 @@ theorem xBj_perNucleonKinematics :
   rcases eq_or_ne (g K.p K.q) 0 with hpq | hpq
   · simp [hpq]
   field_simp
-
-/-- **The hadronic invariant mass in the per-nucleon momentum fraction**: for a symmetric form and
-a probe with `Q² ≠ 0`, `W² = M_A² + Q² (A / x - 1)`, where `W²` and `M_A²` are the invariant mass
-of the final state and the mass of the nucleus. -/
-theorem W2_eq_M2_add_Q2_mul_massNumber_div_xBj_perNucleonKinematics_sub_one (hg : g.IsSymm)
-    (hQ : K.Q2 g ≠ 0) :
-    K.W2 g = K.M2 g + K.Q2 g * (nuc.massNumber / (perNucleonKinematics nuc K).xBj g - 1) := by
-  rw [xBj_perNucleonKinematics, DisKinematics.W2_eq_M2_add_Q2_mul_inv_xBj_sub_one g hg K hQ,
-    div_mul_cancel_left₀ (by simp : (nuc.massNumber : ℝ) ≠ 0)]
 
 /-- The per-nucleon momentum fraction is at most the mass number `A` exactly when the
 Bjorken variable `x_A` of the nucleus is at most one. -/
