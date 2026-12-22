@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Topology.Algebra.Group.Order
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -168,7 +169,8 @@ theorem integrable_impactParameterTransform_of_integrable_norm_sq_mul
   by_cases hint : Integrable (zeroSkewnessProfile H i x)
   · exact (continuous_impactParameterTransform hint).locallyIntegrable
       |>.integrable_of_integrable_norm_pow_smul 2 (by simpa only [smul_eq_mul] using hmom)
-  · rw [impactParameterTransform_of_not_integrable hint]
+  · simp only [funext (impactParameterTransform_def H i x),
+      Real.fourier_eq_zero_of_not_integrable hint, Pi.zero_apply, Complex.zero_re]
     exact integrable_zero _ _ _
 
 /-- A finite second moment `∫ ‖b‖² q` of the impact-parameter transform bounds each coordinate
