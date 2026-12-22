@@ -30,10 +30,10 @@ numbers form the Gram matrix of two wave functions,
                           √(1 - ξ²) H - ξ² / √(1 - ξ²) E, q(x_out)]`,
 
 and a Gram matrix is positive semidefinite. It is the helicity non-flip `2 × 2` principal minor of
-the matrix of helicity amplitudes; the minors involving helicity flip and `H̃` are not treated
-here. That overlap representation is the physical origin of
-the bound; it is not formalised here. Positive semidefiniteness of `nonFlipPositivityMatrix` is the
-hypothesis of the bounds `abs_sub_le_nonFlipPositivityBound` and
+the matrix of helicity amplitudes; the minors involving helicity flip and the polarized GPD
+H-tilde are not treated here. That overlap representation is the physical origin of the bound;
+it is not formalised here. Positive semidefiniteness of `nonFlipPositivityMatrix` is the hypothesis
+of the bounds `abs_sub_le_nonFlipPositivityBound` and
 `abs_H_zero_skewness_le_of_posSemidef_nonFlipPositivityMatrix`, which are its principal minors;
 the degeneration statement `tendsto_nonFlipPositivityBound_nhdsGT` concerns `nonFlipPositivityBound`
 alone. The hypothesis concerns a physically defined, non-negative quark density: like the forward
