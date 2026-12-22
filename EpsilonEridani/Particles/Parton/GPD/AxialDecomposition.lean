@@ -85,21 +85,27 @@ theorem axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
     mul_neg, neg_div, sub_eq_add_neg]
   rw [_root_.neg_smul, mul_div_assoc]
 
+private theorem trace_mul_axialGpdSandwich_mul_gamma5_eq
+    (A : Matrix (Fin 4) (Fin 4) ℂ) (c : ℂ × ℂ) :
+    trace (A * (axialGpdSandwich K c * γ5)) =
+      -c.1 * trace (A * (S₁ * N * diracMassShellNumerator K.p (-M))) +
+        (c.2 * (K.skewness : ℂ) / (M : ℂ)) *
+          trace (A * (S₁ * 1 * diracMassShellNumerator K.p (-M))) := by
+  rw [axialGpdSandwich_mul_gamma5]
+  simp only [mul_sub, mul_smul_comm, mul_neg, trace_sub, trace_smul, trace_neg,
+    smul_eq_mul, mul_one]
+  ring
+
 /-- The trace against chirality evaluates the first linear probe of the axial coefficients. -/
 theorem trace_axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
     trace (axialGpdSandwich K c * γ5) =
       -8 * (M : ℂ) * (K.skewness : ℂ) * c.1 -
         2 * (K.tMom : ℂ) * (c.2 * (K.skewness : ℂ) / (M : ℂ)) := by
-  rw [axialGpdSandwich_mul_gamma5]
-  simp only [diracMassShellNumerator_def, Complex.ofReal_neg, _root_.neg_smul,
-    neg_add_rev, neg_neg, add_mul, mul_add, mul_neg, neg_mul, trace_neg,
-    mul_smul_comm, smul_mul_assoc, one_mul, mul_one, trace_sub, trace_add, trace_smul,
-    trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
-    trace_diracSlash, trace_one, Fintype.card_fin, minkowskiProduct_symm K.pPrime,
-    K.minkowskiProduct_normalizedLightConeDirection_p_eq,
-    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq,
-    K.minkowskiProduct_p_pPrime_eq, smul_eq_mul]
-  push_cast
+  rw [← one_mul (axialGpdSandwich K c * γ5), trace_mul_axialGpdSandwich_mul_gamma5_eq,
+    trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator,
+    trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator]
+  simp [trace_diracSlash_mul_diracSlash, minkowskiProduct_symm K.pPrime,
+    K.minkowskiProduct_p_pPrime_eq]
   ring
 
 /-- The trace with chirality and the normalized light-cone slash gives the second
@@ -108,17 +114,11 @@ theorem trace_slash_mul_axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
     trace (N * (axialGpdSandwich K c * γ5)) =
       -8 * (1 - (K.skewness : ℂ) ^ 2) * c.1 +
         8 * (M : ℂ) * (K.skewness : ℂ) * (c.2 * (K.skewness : ℂ) / (M : ℂ)) := by
-  rw [axialGpdSandwich_mul_gamma5]
-  simp only [diracMassShellNumerator_def, Complex.ofReal_neg, _root_.neg_smul,
-    neg_add_rev, neg_neg, add_mul, mul_add, sub_mul, mul_sub, mul_neg, neg_mul, trace_neg,
-    mul_smul_comm, smul_mul_assoc, one_mul, mul_one, trace_sub, trace_add, trace_smul,
-    ← mul_assoc, trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
-    trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
-    trace_diracSlash, minkowskiProduct_symm K.pPrime,
-    K.minkowskiProduct_normalizedLightConeDirection_self,
-    K.minkowskiProduct_normalizedLightConeDirection_p_eq,
-    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq, smul_eq_mul]
-  push_cast
+  rw [trace_mul_axialGpdSandwich_mul_gamma5_eq,
+    trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator,
+    trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator]
+  simp [trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
+    trace_diracSlash_mul_diracSlash, minkowskiProduct_symm K.pPrime]
   ring
 
 /-- Away from zero skewness and minimum transfer, the axial and pseudoscalar
@@ -167,7 +167,7 @@ of its mass-shell decomposition. The inverse extracts the two invariant coeffici
 def axialGpdDecomposition (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     (ht : K.tMom < tZero M K.skewness) :
     (ℂ × ℂ) ≃ₗ[ℂ] LinearMap.range (axialGpdSandwich K) :=
-  diracMassShellDecomposition (V := axialGpdVertex K) (axialGpdSandwich_injective K hm hξ ht)
+  LinearEquiv.ofInjective _ (axialGpdSandwich_injective K hm hξ ht)
 
 /-- The decomposition equivalence synthesizes the sandwiched axial matrix. -/
 @[simp]
@@ -175,8 +175,7 @@ theorem coe_axialGpdDecomposition_apply (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     (ht : K.tMom < tZero M K.skewness) (c : ℂ × ℂ) :
     (axialGpdDecomposition K hm hξ ht c : Matrix (Fin 4) (Fin 4) ℂ) =
       axialGpdSandwich K c := by
-  exact coe_diracMassShellDecomposition_apply (V := axialGpdVertex K)
-    (axialGpdSandwich_injective K hm hξ ht) c
+  rw [axialGpdDecomposition, LinearEquiv.ofInjective_apply]
 
 /-- At zero skewness equality of sandwiched axial matrices is equivalent to equality
 of the first coefficient. -/

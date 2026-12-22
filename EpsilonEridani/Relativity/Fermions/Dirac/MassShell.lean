@@ -143,21 +143,18 @@ theorem diracMassShellSandwich_coeff_eq {C : Type*} [AddCommMonoid C] [Module �
   simp only [diracMassShellSandwich_apply]
   exact diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq hp hp' h
 
-/-- The linear equivalence extracting coefficients from an injective sandwiched vertex family. -/
-def diracMassShellDecomposition {C : Type*} [AddCommMonoid C] [Module ℂ C]
-    {p p' : Vector 3} {m : ℝ} {V : C →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ}
-    (hi : Function.Injective (diracMassShellSandwich p p' m V)) :
-    C ≃ₗ[ℂ] LinearMap.range (diracMassShellSandwich p p' m V) :=
-  LinearEquiv.ofInjective _ hi
-
-/-- Synthesis by the decomposition equivalence gives the sandwiched vertex matrix. -/
-@[simp]
-theorem coe_diracMassShellDecomposition_apply {C : Type*} [AddCommMonoid C] [Module ℂ C]
-    {p p' : Vector 3} {m : ℝ} {V : C →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ}
-    (hi : Function.Injective (diracMassShellSandwich p p' m V)) (c : C) :
-    (diracMassShellDecomposition hi c : Matrix (Fin 4) (Fin 4) ℂ) =
-      diracMassShellSandwich p p' m V c := by
-  rw [diracMassShellDecomposition, LinearEquiv.ofInjective_apply]
+/-- Expansion of a trace probe of a vertex between two Dirac numerators, with
+independent incoming and outgoing masses. -/
+theorem trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator
+    (p p' : Vector 3) (m m' : ℝ) (A B : Matrix (Fin 4) (Fin 4) ℂ) :
+    trace (A * (diracMassShellNumerator p' m' * B * diracMassShellNumerator p m)) =
+      trace (A * slash p' * B * slash p) +
+        (m : ℂ) * trace (A * slash p' * B) +
+        (m' : ℂ) * trace (A * B * slash p) +
+        (m' : ℂ) * (m : ℂ) * trace (A * B) := by
+  simp only [diracMassShellNumerator_def, mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
+    one_mul, mul_one, trace_add, trace_smul, smul_eq_mul, ← mul_assoc]
+  ring
 
 /-- At nonzero mass a matrix with vanishing mass-shell sandwich has zero bilinear on every
 pair of physical spinors. -/

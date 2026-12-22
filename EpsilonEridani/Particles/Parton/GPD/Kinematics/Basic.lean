@@ -346,6 +346,11 @@ lemma abs_skewness_lt_one : |K.skewness| < 1 := by
   rw [skewness_eq_div]
   exact abs_sub_div_add_lt_one K.minkowskiProduct_n_p_pos K.minkowskiProduct_n_pPrime_pos
 
+/-- The factor `1 - ξ²` is nonzero also after casting to complex scalars. -/
+lemma one_sub_ofReal_skewness_sq_ne_zero :
+    1 - (K.skewness : ℂ) ^ 2 ≠ 0 := by
+  exact_mod_cast (one_sub_sq_pos K.abs_skewness_lt_one).ne'
+
 /-- The plus-component of the momentum transfer is `Δ⁺ = -2 ξ P⁺`. -/
 lemma minkowskiProduct_n_delta_eq :
     ⟪K.n, K.delta⟫ₘ = -(2 * K.skewness) * ⟪K.n, K.avgMomentum⟫ₘ := by

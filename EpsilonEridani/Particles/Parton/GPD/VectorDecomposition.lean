@@ -220,15 +220,14 @@ bijection at nonzero mass and strict transfer. The inverse extracts `(H,E)` for 
 correlator represented in the span of the two vector structures. -/
 def vectorGpdDecomposition (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) :
     (ℂ × ℂ) ≃ₗ[ℂ] LinearMap.range (vectorGpdSandwich K) :=
-  diracMassShellDecomposition (V := vectorGpdVertex K) (vectorGpdSandwich_injective K hm ht)
+  LinearEquiv.ofInjective _ (vectorGpdSandwich_injective K hm ht)
 
 /-- The decomposition equivalence synthesizes the sandwiched vector matrix. -/
 @[simp]
 theorem coe_vectorGpdDecomposition_apply (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
     (c : ℂ × ℂ) : (vectorGpdDecomposition K hm ht c : Matrix (Fin 4) (Fin 4) ℂ) =
     vectorGpdSandwich K c := by
-  exact coe_diracMassShellDecomposition_apply (V := vectorGpdVertex K)
-    (vectorGpdSandwich_injective K hm ht) c
+  rw [vectorGpdDecomposition, LinearEquiv.ofInjective_apply]
 
 /-- At a forward transition the Pauli term vanishes, regardless of its coefficient. -/
 theorem vectorGpdVertex_of_delta_eq_zero (hΔ : K.delta = 0) (c : ℂ × ℂ) :
