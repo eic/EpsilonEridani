@@ -310,9 +310,6 @@ lemma wandzuraWilczekAssumptions_iff_integrableOn {G : StructureFunctions} {Q2 :
     WandzuraWilczekAssumptions G Q2 ↔
       MeasureTheory.IntegrableOn (fun x : ℝ => G.g1 x Q2) (Set.Icc (0 : ℝ) 1) := by
   refine ⟨WandzuraWilczekAssumptions.g1_integrableOn, fun h => ⟨?_⟩⟩
-  have hfin : MeasureTheory.IsFiniteMeasure
-      (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)) :=
-    ⟨by rw [MeasureTheory.Measure.restrict_apply_univ]; exact isCompact_Icc.measure_lt_top⟩
   have hF : (fun p : ℝ × ℝ => if p.1 < p.2 then G.g1 p.2 Q2 / p.2 else 0) =
       {p : ℝ × ℝ | p.1 < p.2}.indicator (fun p => G.g1 p.2 Q2 / p.2) := by
     ext p
@@ -332,15 +329,20 @@ lemma wandzuraWilczekAssumptions_iff_integrableOn {G : StructureFunctions} {Q2 :
     filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Icc,
       MeasureTheory.ae_restrict_of_ae (MeasureTheory.Measure.ae_ne MeasureTheory.volume (0 : ℝ))]
       with y hy hy0
-    have hset : Set.Icc (0 : ℝ) 1 ∩ Set.Iio y = Set.Ico 0 y := by
-      ext x
-      simp only [Set.mem_inter_iff, Set.mem_Icc, Set.mem_Iio, Set.mem_Ico]
-      exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, h.2.le.trans hy.2⟩, h.2⟩⟩
+    -- The slice is `‖g₁(y)/y‖` on `[0, 1] ∩ (-∞, y) = [0, y)`, of length `y`.
     simp only [hslice, norm_indicator_eq_indicator_norm]
-    rw [MeasureTheory.setIntegral_indicator measurableSet_Iio, hset,
-      MeasureTheory.setIntegral_const, Real.volume_real_Ico_of_le hy.1, sub_zero, smul_eq_mul,
-      norm_div, Real.norm_of_nonneg hy.1]
+    rw [MeasureTheory.setIntegral_indicator measurableSet_Iio, ← Set.Ici_inter_Iic,
+      Set.inter_assoc,
+      Set.inter_eq_right.2 (Set.Iio_subset_Iic_self.trans (Set.Iic_subset_Iic.2 hy.2)),
+      Set.Ici_inter_Iio]
+    simp [Real.volume_real_Ico_of_le hy.1, abs_of_nonneg hy.1]
     field_simp
+
+/-- A regular pair satisfies `WandzuraWilczekAssumptions` at every scale: `Regularity` includes
+integrability of `g₁` on `[0, 1]` (`wandzuraWilczekAssumptions_iff_integrableOn`). -/
+lemma Regularity.wandzuraWilczekAssumptions {G : StructureFunctions} (hG : Regularity G)
+    (Q2 : ℝ) : WandzuraWilczekAssumptions G Q2 :=
+  wandzuraWilczekAssumptions_iff_integrableOn.2 (hG.integrableOn_g1 Q2)
 
 /-- Fubini on the triangle `{(x, y) : 0 ≤ x ≤ 1, x < y ≤ 1}` with the weight `xⁿ`: integrating
 `xⁿ` times the Wandzura-Wilczek tail over `x ∈ [0, 1]` and swapping the order of integration
