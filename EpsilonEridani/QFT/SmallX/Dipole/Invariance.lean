@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.Mathematics.Analysis.Semigroups.ConvexInvariance
 public import EpsilonEridani.QFT.SmallX.Dipole.Space
+import EpsilonEridani.Mathematics.Topology.Bornology.Basic
+import Mathlib.Analysis.Normed.Group.Pointwise
 
 /-!
 # Invariance of the admissible set under rapidity evolution
@@ -23,9 +25,10 @@ criterion by which it is checked on the generator of a linear evolution.
   This is how invariance is verified for the linear part of an evolution equation without
   solving it.
 * Invariance gives the unitarity bound `0 ≤ N ≤ 1` pointwise along every orbit starting from
-  admissible data, and the supremum-norm bound `‖N‖ ≤ 1` along it.
+  admissible data.
 * Conversely, since the admissible set is bounded, an evolution with an unbounded orbit from an
-  admissible amplitude cannot leave the admissible set invariant. This is the shape of the
+  admissible amplitude cannot leave the admissible set invariant
+  (`Bornology.IsBounded.not_forall_mapsTo_of_not_isBounded_range`). This is the shape of the
   unitarity violation of linear (BFKL) evolution, whose exponential growth makes some orbit
   unbounded; a non-linear term is needed to restore invariance.
 
@@ -41,9 +44,8 @@ for Linear Evolution Equations*, Springer 2000, ch. II, for semigroups and their
 * `SmallX.forall_mapsTo_admissibleSet_iff_eventually_mapsTo_smul_resolvent`: the resolvent
   criterion for invariance of the admissible set under a strongly continuous semigroup on the
   dipole space.
-* `SmallX.toAmplitude_apply_mem_Icc_of_forall_mapsTo` and
-  `SmallX.norm_apply_le_one_of_forall_mapsTo`: unitarity along every orbit from admissible data
-  of an evolution leaving the admissible set invariant.
+* `SmallX.toAmplitude_apply_mem_Icc_of_forall_mapsTo`: unitarity along every orbit from admissible
+  data of an evolution leaving the admissible set invariant.
 * `SmallX.not_forall_mapsTo_admissibleSet_of_not_bddAbove`: an evolution with an orbit from
   admissible data whose norm is unbounded does not leave the admissible set invariant.
 -/
@@ -76,20 +78,15 @@ theorem toAmplitude_apply_mem_Icc_of_forall_mapsTo
     (x y : EuclideanSpace ℝ (Fin 2)) : toAmplitude (T Y f) x y ∈ Icc 0 1 :=
   (mem_admissibleSet_iff.1 (hT Y hf)).mem_Icc x y
 
-/-- If every map `T Y` of an evolution leaves the admissible set invariant, then every orbit from
-an admissible amplitude stays in the closed unit ball of the dipole space. -/
-theorem norm_apply_le_one_of_forall_mapsTo (hT : ∀ Y, MapsTo (T Y) admissibleSet admissibleSet)
-    (hf : f ∈ admissibleSet) (Y : ι) : ‖T Y f‖ ≤ 1 :=
-  norm_le_one_of_mem_admissibleSet (hT Y hf)
-
 /-- **An unbounded orbit violates unitarity.** If the orbit of an admissible amplitude under an
 evolution `T` is unbounded in the supremum norm, then `T` does not leave the admissible set
 invariant: the admissible set is bounded, so an invariant one would confine the orbit to the unit
 ball. -/
 theorem not_forall_mapsTo_admissibleSet_of_not_bddAbove (hf : f ∈ admissibleSet)
     (hT : ¬BddAbove (range fun Y ↦ ‖T Y f‖)) :
-    ¬∀ Y, MapsTo (T Y) admissibleSet admissibleSet := fun h ↦
-  hT ⟨1, forall_mem_range.2 (norm_apply_le_one_of_forall_mapsTo h hf)⟩
+    ¬∀ Y, MapsTo (T Y) admissibleSet admissibleSet :=
+  isBounded_admissibleSet.not_forall_mapsTo_of_not_isBounded_range hf fun h ↦
+    hT (by simpa only [← range_comp, Function.comp_def] using h.bddAbove_norm (E := dipoleSpace))
 
 end SmallX
 end QFT
