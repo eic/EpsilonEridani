@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Particles.Catalogue.Measured.Basic
+public import EpsilonEridani.Particles.Catalogue.Measured.Robust
 public import TauCeti.Algebra.Order.Interval.CornerHull
 public import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 public import Mathlib.Algebra.Order.Interval.Basic

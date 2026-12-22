@@ -14,7 +14,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Measured quantities, their intervals, and robust comparisons
+# Measured quantities and their intervals
 
 A tabulated measurement, as the *Review of Particle Physics* prints it, is a central value with an
 upward and a downward uncertainty. This file holds such a quantity as exact data: the value is a
@@ -37,10 +37,6 @@ the type and no statement carries a side condition on them.
 * `Limit`: an upper limit, a lower limit or an allowed range. A limit has no central value and is
   not a measured quantity; the confidence level a source attaches to it is stored and not
   interpreted.
-* `Measured.Robust₂`: the *robust* form of a relation between two measured quantities, which
-  holds for every pair of real values in their intervals at multiplier `k`.
-* `Measured.threeWay`: the three-way comparison of two measured quantities at multiplier `k`:
-  robustly less, robustly greater, or undetermined.
 
 ## Main statements
 
@@ -48,16 +44,8 @@ the type and no statement carries a side condition on them.
   interval grows with the multiplier, is the point `{value}` at multiplier zero, and always contains
   the value; `Measured.midpoint_lower_upper_eq_value_iff`: at a positive multiplier the interval is
   centred on the value exactly when the two half-widths agree.
-* `Measured.robust₂_iff_of_antitone_of_monotone`: a relation antitone in its first argument and
-  monotone in its second holds robustly exactly when it holds at one corner, the upper endpoint
-  of the first quantity and the lower endpoint of the second. In particular
-  (`Measured.robust₂_lt_iff`, `Measured.robust₂_le_iff`) robust strict and weak order is a
-  comparison of one upper endpoint with one lower endpoint.
-* `Measured.threeWay_eq_robustlyLess_iff`, `Measured.threeWay_eq_robustlyGreater_iff`,
-  `Measured.threeWay_eq_undetermined_iff`: the three outcomes of the comparison are exactly robust
-  order in each direction and a nonempty intersection of the two real intervals. Consequently
-  these three conditions are exclusive and exhaustive (`Measured.disjoint_realInterval_iff`,
-  `Measured.robust₂_lt_asymm`), and each is decidable.
+* `Measured.nonempty_inter_realInterval_iff`: endpoint comparisons characterize when two real
+  intervals meet.
 
 ## References
 
@@ -240,58 +228,6 @@ theorem realInterval_monotone : Monotone x.realInterval := fun _ _ h =>
 theorem realInterval_zero : x.realInterval 0 = {(x.value : ℝ)} := by
   simp [realInterval_def]
 
-/-! ### Robust statements and the three-way comparison -/
-
-/-- The robust form at multiplier `k` of a relation `P` between two measured quantities: `P s t`
-holds for every real `s` in the interval of `x` and every real `t` in the interval of `y`. -/
-def Robust₂ (P : ℝ → ℝ → Prop) : Prop :=
-  ∀ s ∈ x.realInterval k, ∀ t ∈ y.realInterval k, P s t
-
-/-- The robust form of an arbitrary relation, unfolded. -/
-theorem robust₂_def (P : ℝ → ℝ → Prop) :
-    x.Robust₂ y k P ↔ ∀ s ∈ x.realInterval k, ∀ t ∈ y.realInterval k, P s t := (Iff.rfl)
-
-variable {x y k} in
-/-- A robust statement at a multiplier still holds at every smaller multiplier. -/
-theorem Robust₂.of_le {P : ℝ → ℝ → Prop} {k' : ℚ≥0} (hk : k ≤ k') (h : x.Robust₂ y k' P) :
-    x.Robust₂ y k P := fun s hs t ht =>
-  h s (x.realInterval_monotone hk hs) t (y.realInterval_monotone hk ht)
-
-/-- The corner reduction for two quantities: a relation antitone in its first argument and
-monotone in its second holds robustly exactly when it holds at the upper endpoint of `x` and the
-lower endpoint of `y`. -/
-theorem robust₂_iff_of_antitone_of_monotone {P : ℝ → ℝ → Prop} (hP₁ : ∀ t, Antitone (P · t))
-    (hP₂ : ∀ s, Monotone (P s)) : x.Robust₂ y k P ↔ P (x.upper k) (y.lower k) :=
-  ⟨fun h => h _ (x.upper_mem_realInterval k) _ (y.lower_mem_realInterval k),
-    fun h _ hs _ ht => hP₁ _ hs.2 (hP₂ _ ht.1 h)⟩
-
-/-- Robust strict order is a comparison of endpoints: every value allowed for `x` lies below every
-value allowed for `y` exactly when the upper endpoint of `x` lies below the lower endpoint of
-`y`. -/
-@[simp]
-theorem robust₂_lt_iff : x.Robust₂ y k (· < ·) ↔ x.upper k < y.lower k :=
-  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· < ·)) (fun _ _ _ hs h => hs.trans_lt h)
-    (fun _ _ _ ht h => h.trans_le ht)).trans Rat.cast_lt
-
-/-- Robust weak order is a comparison of endpoints. -/
-@[simp]
-theorem robust₂_le_iff : x.Robust₂ y k (· ≤ ·) ↔ x.upper k ≤ y.lower k :=
-  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· ≤ ·)) (fun _ _ _ hs h => hs.trans h)
-    (fun _ _ _ ht h => h.trans ht)).trans Rat.cast_le
-
-/-- Robust strict order is asymmetric. -/
-theorem robust₂_lt_asymm (h : x.Robust₂ y k (· < ·)) : ¬ y.Robust₂ x k (· < ·) := by
-  rw [robust₂_lt_iff] at h ⊢
-  have := x.lower_le_upper k
-  have := y.lower_le_upper k
-  linarith
-
-instance : Decidable (x.Robust₂ y k (· < ·)) :=
-  decidable_of_iff _ (x.robust₂_lt_iff y k).symm
-
-instance : Decidable (x.Robust₂ y k (· ≤ ·)) :=
-  decidable_of_iff _ (x.robust₂_le_iff y k).symm
-
 /-- The two real intervals meet exactly when neither upper endpoint lies below the other lower
 endpoint. -/
 theorem nonempty_inter_realInterval_iff :
@@ -302,106 +238,6 @@ theorem nonempty_inter_realInterval_iff :
   rw [realInterval_def, realInterval_def, Set.Icc_inter_Icc, Set.nonempty_Icc]
   simp only [le_inf_iff, sup_le_iff, Rat.cast_le]
   tauto
-
-/-- The outcome of comparing two measured quantities at a multiplier. -/
-inductive ThreeWay
-  /-- Every allowed value of the first quantity lies below every allowed value of the second. -/
-  | robustlyLess
-  /-- Every allowed value of the first quantity lies above every allowed value of the second. -/
-  | robustlyGreater
-  /-- Neither quantity lies robustly below the other; equivalently, the two real intervals meet.
-  This does not exclude robust weak order when the intervals only touch. -/
-  | undetermined
-  deriving DecidableEq, Repr
-
-/-- The outcome of the comparison with the two quantities exchanged. -/
-def ThreeWay.swap : ThreeWay → ThreeWay
-  | .robustlyLess => .robustlyGreater
-  | .robustlyGreater => .robustlyLess
-  | .undetermined => .undetermined
-
-@[simp] theorem ThreeWay.swap_robustlyLess : ThreeWay.robustlyLess.swap = .robustlyGreater := (rfl)
-
-@[simp] theorem ThreeWay.swap_robustlyGreater : ThreeWay.robustlyGreater.swap = .robustlyLess :=
-  (rfl)
-
-@[simp] theorem ThreeWay.swap_undetermined : ThreeWay.undetermined.swap = .undetermined := (rfl)
-
-@[simp]
-theorem ThreeWay.swap_swap (o : ThreeWay) : o.swap.swap = o := by cases o <;> rfl
-
-/-- The three-way comparison of `x` and `y` at multiplier `k`, computed from the endpoints:
-`robustlyLess` when the upper endpoint of `x` lies below the lower endpoint of `y`,
-`robustlyGreater` in the opposite case, and `undetermined` otherwise. -/
-@[expose] def threeWay : ThreeWay :=
-  if x.upper k < y.lower k then .robustlyLess
-  else if y.upper k < x.lower k then .robustlyGreater
-  else .undetermined
-
-/-- The comparison reports `robustlyLess` exactly when `x` lies robustly below `y`. -/
-@[simp]
-theorem threeWay_eq_robustlyLess_iff :
-    x.threeWay y k = .robustlyLess ↔ x.Robust₂ y k (· < ·) := by
-  rw [robust₂_lt_iff, threeWay]
-  split_ifs <;> simp_all
-
-/-- The comparison reports `robustlyGreater` exactly when `y` lies robustly below `x`. -/
-@[simp]
-theorem threeWay_eq_robustlyGreater_iff :
-    x.threeWay y k = .robustlyGreater ↔ y.Robust₂ x k (· < ·) := by
-  rw [robust₂_lt_iff, threeWay]
-  split_ifs with h₁ h₂
-  · simpa [robust₂_lt_iff] using x.robust₂_lt_asymm y k ((x.robust₂_lt_iff y k).2 h₁)
-  · simpa using h₂
-  · simpa using h₂
-
-/-- The comparison is undetermined exactly when the two real intervals meet. -/
-@[simp]
-theorem threeWay_eq_undetermined_iff :
-    x.threeWay y k = .undetermined ↔ (x.realInterval k ∩ y.realInterval k).Nonempty := by
-  rw [nonempty_inter_realInterval_iff, threeWay]
-  split_ifs with h₁ h₂ <;> simp only [false_iff, true_iff, not_and_or, not_le]
-  · exact .inr h₁
-  · exact .inl h₂
-  · exact ⟨not_lt.1 h₂, not_lt.1 h₁⟩
-
-/-- Exchanging the two quantities exchanges the two robust outcomes. -/
-theorem threeWay_swap : y.threeWay x k = (x.threeWay y k).swap := by
-  cases h : x.threeWay y k
-  · rwa [ThreeWay.swap_robustlyLess, threeWay_eq_robustlyGreater_iff,
-      ← threeWay_eq_robustlyLess_iff]
-  · rwa [ThreeWay.swap_robustlyGreater, threeWay_eq_robustlyLess_iff,
-      ← threeWay_eq_robustlyGreater_iff]
-  · rw [ThreeWay.swap_undetermined, threeWay_eq_undetermined_iff, Set.inter_comm,
-      ← threeWay_eq_undetermined_iff, h]
-
-variable {x y k} in
-/-- A robustly less outcome at a multiplier persists at every smaller multiplier. -/
-theorem threeWay_eq_robustlyLess_of_le {k' : ℚ≥0} (hk : k ≤ k')
-    (h : x.threeWay y k' = .robustlyLess) : x.threeWay y k = .robustlyLess := by
-  rw [threeWay_eq_robustlyLess_iff] at h ⊢
-  exact h.of_le hk
-
-variable {x y k} in
-/-- A robustly greater outcome at a multiplier persists at every smaller multiplier. -/
-theorem threeWay_eq_robustlyGreater_of_le {k' : ℚ≥0} (hk : k ≤ k')
-    (h : x.threeWay y k' = .robustlyGreater) : x.threeWay y k = .robustlyGreater := by
-  rw [threeWay_eq_robustlyGreater_iff] at h ⊢
-  exact h.of_le hk
-
-/-- The two real intervals are disjoint exactly when one quantity lies robustly below the other.
-Together with `robust₂_lt_asymm`, this says that robust order in either direction and a
-nonempty intersection are exclusive and exhaustive. -/
-theorem disjoint_realInterval_iff :
-    Disjoint (x.realInterval k) (y.realInterval k) ↔
-      x.Robust₂ y k (· < ·) ∨ y.Robust₂ x k (· < ·) := by
-  rw [Set.disjoint_iff_inter_eq_empty, ← Set.not_nonempty_iff_eq_empty,
-    ← threeWay_eq_undetermined_iff, ← threeWay_eq_robustlyLess_iff,
-    ← threeWay_eq_robustlyGreater_iff]
-  cases x.threeWay y k <;> simp
-
-instance : Decidable (x.realInterval k ∩ y.realInterval k).Nonempty :=
-  decidable_of_iff _ (x.threeWay_eq_undetermined_iff y k)
 
 end Measured
 
@@ -462,19 +298,6 @@ theorem toSet_nonempty : ∀ l : Limit, l.toSet.Nonempty
   | range _ _ h _ => Set.nonempty_Icc.2 (by exact_mod_cast h)
 
 end Limit
-
-/-! ### Examples
-
-A quantity `1.00 +0.10 -0.20` lies robustly below `1.20 +0.03 -0.05` at multiplier `1`, but at
-multiplier `3` the two intervals meet and the order is undetermined. -/
-
-example :
-    (⟨1, 1 / 10, 1 / 5⟩ : Measured).threeWay ⟨6 / 5, 3 / 100, 1 / 20⟩ 1 = .robustlyLess := by
-  decide +kernel
-
-example :
-    (⟨1, 1 / 10, 1 / 5⟩ : Measured).threeWay ⟨6 / 5, 3 / 100, 1 / 20⟩ 3 = .undetermined := by
-  decide +kernel
 
 end EpsilonEridani.Particles.Catalogue
 
