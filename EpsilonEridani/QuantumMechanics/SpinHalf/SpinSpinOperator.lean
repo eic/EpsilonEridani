@@ -6,21 +6,31 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions
+import EpsilonEridani.Mathematics.InnerProductSpace.TensorProduct
 
 /-!
 # The spin-spin operator of two spin-`1/2` particles and the hyperfine ratio
 
 The spin-spin (hyperfine) interaction of two spin-`1/2` particles couples their spins through the
 scalar product `S(1) · S(2)`, multiplied by an operator on their relative motion:
-`V_SS(r) S(1) · S(2)` for a spin-spin potential `V_SS`, and for the contact (Fermi) interaction
-of an S-wave pair `V_SS(r) ∝ δ³(r)`. This file treats the orbital factor as an arbitrary linear
-operator `A` on an orbital space `E`, and defines the spin-spin operator
+`V_SS(r) S(1) · S(2)` for a spin-spin potential `V_SS`. This file treats the orbital factor as an
+arbitrary linear operator `A` on an orbital space `E`, and defines the spin-spin operator
 
 `spinSpinOperator A = A ⊗ S(1) · S(2)`
 
 on the spin-orbital space `E ⊗ (ℂ² ⊗ ℂ²)`, with `S(1) · S(2)` the scalar product
 `PhyslibAlpha.Sl2.AngularMomentumRepresentation.dot pauliSpinHalf pauliSpinHalf` of the spins of
-`EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions`.
+`EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions`. It is `ℂ`-linear in `A`
+(`spinSpinOperator_zero`, `spinSpinOperator_add`, `spinSpinOperator_smul`, `spinSpinOperator_neg`,
+`spinSpinOperator_sub`), and symmetric when `A` is (`isSymmetric_spinSpinOperator`), since
+`S(1) · S(2)` is symmetric
+(`PhyslibAlpha.Sl2.AngularMomentumRepresentation.isSymmetric_dot_pauliSpinHalf_pauliSpinHalf`).
+
+The contact (Fermi) interaction of an S-wave pair, `V_SS(r) ∝ δ³(r)`, is not of this form:
+multiplication by `δ³(r)` is not a linear operator on a space of orbital wave functions. It enters
+only through its expectation value `⟪φ, δ³ φ⟫ = |φ(0)|²`. The expectation values below depend on
+`A` only through the number `⟪φ, A φ⟫`, so the same computation with `|φ(0)|²` in its place gives
+the contact term the same `-3 : 1` ratio; that substitution is not formalised here.
 
 The spin factor takes the value `-3/4` on the spin singlet (the antisymmetric tensors of
 `ℂ² ⊗ ℂ²`) and `1/4` on the spin triplet (the symmetric tensors)
@@ -42,8 +52,11 @@ The spin factor takes the value `-3/4` on the spin singlet (the antisymmetric te
 * **the hyperfine ratio**: the expectation values `⟪φ ⊗ χ, spinSpinOperator A (φ ⊗ χ)⟫` of a
   spin-singlet and a spin-triplet state with the same orbital state `φ` and spin parts of equal
   norm are in the ratio `-3 : 1`, whatever the orbital operator `A`
-  (`inner_tmul_spinSpinOperator_tmul_eq_neg_three_mul`). For unit states these expectation
-  values are the first-order shifts of the two levels.
+  (`inner_tmul_spinSpinOperator_tmul_eq_neg_three_mul`). When `φ` is the unit orbital state of an
+  unperturbed level shared by its four spin states, the spin-spin operator is diagonal in the
+  singlet–triplet basis of that level (previous item), and first-order perturbation theory, which
+  is not formalised here, identifies these expectation values for unit spin parts with the shifts
+  of the two levels.
 
 The three triplet states weighted against the one singlet state leave the centre of gravity of the
 level unshifted, `1 · (-3/4) + 3 · (1/4) = 0`; in operator form this is the tracelessness of
@@ -114,11 +127,47 @@ theorem spinSpinOperator_tmul_of_mem_symmetricTensors (A : Module.End ℂ E) (φ
   rw [spinSpinOperator_tmul, dot_pauliSpinHalf_pauliSpinHalf_apply_of_mem_symmetricTensors hχ,
     tmul_smul]
 
+/-- The spin-spin operator with zero orbital factor vanishes. -/
+@[simp]
+theorem spinSpinOperator_zero : spinSpinOperator (0 : Module.End ℂ E) = 0 := by
+  rw [spinSpinOperator_def, map_zero_left]
+
+/-- The spin-spin operator is additive in its orbital factor. -/
+@[simp]
+theorem spinSpinOperator_add (A B : Module.End ℂ E) :
+    spinSpinOperator (A + B) = spinSpinOperator A + spinSpinOperator B := by
+  simp only [spinSpinOperator_def, map_add_left]
+
+/-- The spin-spin operator is homogeneous in its orbital factor. -/
+@[simp]
+theorem spinSpinOperator_smul (c : ℂ) (A : Module.End ℂ E) :
+    spinSpinOperator (c • A) = c • spinSpinOperator A := by
+  simp only [spinSpinOperator_def, map_smul_left]
+
+/-- The spin-spin operator commutes with negating its orbital factor. -/
+@[simp]
+theorem spinSpinOperator_neg (A : Module.End ℂ E) :
+    spinSpinOperator (-A) = -spinSpinOperator A := by
+  rw [← neg_one_smul ℂ A, spinSpinOperator_smul, neg_one_smul ℂ (spinSpinOperator A)]
+
+/-- The spin-spin operator commutes with subtracting orbital factors. -/
+@[simp]
+theorem spinSpinOperator_sub (A B : Module.End ℂ E) :
+    spinSpinOperator (A - B) = spinSpinOperator A - spinSpinOperator B := by
+  rw [sub_eq_add_neg, spinSpinOperator_add, spinSpinOperator_neg, ← sub_eq_add_neg]
+
 end Module
 
 section InnerProductSpace
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+
+/-- The spin-spin operator is symmetric when its orbital factor is: it is the tensor product of
+`A` with the symmetric operator `S(1) · S(2)`. -/
+theorem isSymmetric_spinSpinOperator {A : Module.End ℂ E} (hA : A.IsSymmetric) :
+    LinearMap.IsSymmetric (𝕜 := ℂ) (E := E ⊗[ℂ] (ℂ² ⊗[ℂ] ℂ²)) (spinSpinOperator A) := by
+  rw [spinSpinOperator_def]
+  exact hA.map isSymmetric_dot_pauliSpinHalf_pauliSpinHalf
 
 /-- The matrix elements of the spin-spin operator into a state whose spin part lies in the singlet
 channel: `⟪φ' ⊗ χ', (A ⊗ S(1) · S(2)) (φ ⊗ χ)⟫ = -(3/4) ⟪φ', A φ⟫ ⟪χ', χ⟫`. -/
@@ -142,8 +191,7 @@ theorem inner_tmul_spinSpinOperator_tmul_of_mem_symmetricTensors (A : Module.End
 
 /-- **The hyperfine ratio.** For a spin-singlet state `φ ⊗ χ₀` and a spin-triplet state `φ ⊗ χ₁`
 with the same orbital state `φ` and spin parts of equal norm, the expectation values of the
-spin-spin operator are in the ratio `-3 : 1`, for every orbital operator `A`. For unit states these
-are the first-order energy shifts of the two levels. -/
+spin-spin operator are in the ratio `-3 : 1`, for every orbital operator `A`. -/
 theorem inner_tmul_spinSpinOperator_tmul_eq_neg_three_mul (A : Module.End ℂ E) (φ : E)
     {χ₀ χ₁ : ℂ² ⊗[ℂ] ℂ²} (hχ₀ : χ₀ ∈ TauCeti.antisymmetricTensors ℂ ℂ²)
     (hχ₁ : χ₁ ∈ TauCeti.symmetricTensors ℂ ℂ²) (hnorm : ‖χ₀‖ = ‖χ₁‖) :
