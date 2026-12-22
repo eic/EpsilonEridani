@@ -162,6 +162,21 @@ lemma MellinDisConvergent.add {f g : ℝ → ℝ} {N : ℂ}
   refine (hf.add hg).congr_fun (fun x _ => ?_) measurableSet_Ioc
   simp only [Pi.add_apply, Complex.ofReal_add, mul_add]
 
+/-- Negating a density preserves absolute Mellin convergence. -/
+lemma MellinDisConvergent.neg {f : ℝ → ℝ} {N : ℂ} (hf : MellinDisConvergent f N) :
+    MellinDisConvergent (-f) N := by
+  rw [mellinDisConvergent_def] at hf ⊢
+  refine hf.neg.congr_fun (fun x _ => ?_) measurableSet_Ioc
+  simp only [Pi.neg_apply, Complex.ofReal_neg, mul_neg]
+
+/-- The convergence strip of a difference contains the intersection of the individual strips. -/
+lemma MellinDisConvergent.sub {f g : ℝ → ℝ} {N : ℂ}
+    (hf : MellinDisConvergent f N) (hg : MellinDisConvergent g N) :
+    MellinDisConvergent (fun x => f x - g x) N := by
+  rw [mellinDisConvergent_def] at hf hg ⊢
+  refine (hf.sub hg).congr_fun (fun x _ => ?_) measurableSet_Ioc
+  simp only [Pi.sub_apply, Complex.ofReal_sub, mul_sub]
+
 /-- The Mellin transform is additive on the convergence strip. -/
 lemma mellinDis_add (f g : ℝ → ℝ) (N : ℂ)
     (hf : MellinDisConvergent f N) (hg : MellinDisConvergent g N) :

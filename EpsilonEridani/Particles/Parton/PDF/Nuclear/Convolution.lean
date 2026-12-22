@@ -23,7 +23,7 @@ The rescaled density `A φ_A(A u)` is a probability density in the unit-interval
 `u = y / A`. This allows the use of `Convolution.mellinConv`, the unit-interval collinear
 convolution, for nuclei of arbitrary mass number. The natural moments of the nuclear convolution
 factorise into the moments of the nucleon momentum density and those of the free PDF, by
-`mellinDis_mellinConv`. Weighted almost-everywhere additivity (`mellinConv_add_right_ae`) also
+`mellinDis_mellinConv`. Weighted almost-everywhere subtraction (`mellinConv_sub_right_ae`) also
 allows the valence moment to be preserved when the quark and antiquark densities individually
 have convergent momentum moments and their difference has a convergent number moment.
 Only the restriction of the free PDF to `(0, 1]` enters this model. The distribution is a
@@ -141,6 +141,7 @@ def convolve (fN : Pdf Flavor) : NuclearPdf nuc Flavor :=
       rw [mellinConv_apply_eq_zero_of_notMem _ _ hx, mul_zero])
 
 /-- Convolution in the per-nucleus convention, using the rescaled momentum density. -/
+@[simp high]
 lemma convolve_perNucleus (fN : Pdf Flavor) (i : Flavor) (xA Q2 : ℝ) :
     (φ.convolve fN).perNucleus i xA Q2 =
       nuc.massNumber * mellinConv φ.unitDensity (fun z => fN i z Q2) xA := by
@@ -163,17 +164,22 @@ theorem convolve_perNucleon_nonneg (fN : Pdf Flavor) (i : Flavor) (x Q2 : ℝ)
   exact div_nonneg (mellinConv_apply_nonneg (fun z _ => φ.unitDensity_nonneg z) hf _)
     nuc.cast_massNumber_pos.le
 
+/-- An absolutely integrable free density yields an integrable per-nucleus convolution. -/
+theorem intervalIntegrable_convolve_perNucleus (fN : Pdf Flavor) (i : Flavor) (Q2 : ℝ)
+    (hf : MellinDisConvergent (fun z => fN i z Q2) 1) :
+    IntervalIntegrable (fun xA => (φ.convolve fN).perNucleus i xA Q2) volume 0 1 := by
+  have hφ : MellinDisConvergent φ.unitDensity 1 :=
+    φ.mellinDisConvergent_unitDensity (by simp)
+  have hi := mellinDisConvergent_one_iff_intervalIntegrable.mp (hφ.mellinConv hf)
+  simpa only [convolve_perNucleus] using hi.const_mul (nuc.massNumber : ℝ)
+
 /-- An absolutely integrable free density yields an integrable per-nucleon convolution. -/
 theorem intervalIntegrable_convolve_perNucleon (fN : Pdf Flavor) (i : Flavor) (Q2 : ℝ)
     (hf : MellinDisConvergent (fun z => fN i z Q2) 1) :
     IntervalIntegrable (fun x => (φ.convolve fN).perNucleon i x Q2) volume 0 nuc.massNumber := by
-  have hφ : MellinDisConvergent φ.unitDensity 1 :=
-    φ.mellinDisConvergent_unitDensity (by simp)
-  have hi := mellinDisConvergent_one_iff_intervalIntegrable.mp (hφ.mellinConv hf)
-  have hper : IntervalIntegrable (fun xA => (φ.convolve fN).perNucleus i xA Q2) volume 0 1 := by
-    simpa only [convolve_perNucleus] using hi.const_mul (nuc.massNumber : ℝ)
   simpa only [mul_zero, mul_one] using
-    ((φ.convolve fN).intervalIntegrable_perNucleus_iff i Q2 0 1).1 hper
+    ((φ.convolve fN).intervalIntegrable_perNucleus_iff i Q2 0 1).1
+      (φ.intervalIntegrable_convolve_perNucleus fN i Q2 hf)
 
 /-- The nucleon convolution on the full nuclear support, `∫_x^A φ_A(y) f_N(x/y) dy/y`. -/
 theorem convolve_perNucleon_eq_integral (fN : Pdf Flavor) (i : Flavor) {x : ℝ} (Q2 : ℝ)
@@ -296,23 +302,17 @@ theorem ConvolutionRepresentation.numberSumRule_iff_integral_valenceDensity
   let vN : Pdf Flavor := fun j z q => valenceDensity fN j q z
   have hφ : MellinDisConvergent φ.unitDensity (2 : ℝ) :=
     φ.mellinDisConvergent_unitDensity (by norm_num)
-  have hqbar' : MellinDisConvergent (-(fun z => fN (.antiquark i) z Q2)) (2 : ℝ) := by
-    rw [funext fun z => Pi.neg_apply (fun z => fN (.antiquark i) z Q2) z]
-    simpa only [neg_one_mul, Complex.ofReal_ofNat] using hqbar.const_mul (-1)
   -- Take the valence combination after convolution, using distributivity in the weighted
   -- integrable space to allow sea densities with non-integrable zeroth moments.
-  have hadd := mellinConv_add_right_ae hφ (by simpa using hq) hqbar'
+  have hsub := mellinConv_sub_right_ae hφ (by simpa using hq) (by simpa using hqbar)
   have hEq : (fun u => (φ.convolve vN).perNucleus i u Q2) =ᵐ[volume.restrict (Ioc 0 1)]
       valenceDensity f.perNucleus i Q2 := by
     rw [(f.convolutionRepresentation_iff φ fN).1 h]
-    filter_upwards [hadd] with u hu
+    filter_upwards [hsub] with u hu
     simp only [NucleonMomentumDistribution.convolve_perNucleus, valenceDensity_apply, ← mul_sub]
     congr 1
-    simpa only [vN, valenceDensity_apply, Pi.neg_apply, ← sub_eq_add_neg,
-      mellinConv_neg_right] using hu
-  have hi := φ.intervalIntegrable_convolve_perNucleon vN i Q2 hv
-  have hu : IntervalIntegrable (fun u => (φ.convolve vN).perNucleus i u Q2) volume 0 1 :=
-    ((φ.convolve vN).intervalIntegrable_perNucleus_iff i Q2 0 1).2 (by simpa using hi)
+    simpa only [vN, valenceDensity_apply] using hu
+  have hu := φ.intervalIntegrable_convolve_perNucleus vN i Q2 hv
   have hEq' : (fun u => (φ.convolve vN).perNucleus i u Q2) =ᵐ[volume.restrict (uIoc (0 : ℝ) 1)]
       valenceDensity f.perNucleus i Q2 := by
     simpa only [uIoc_of_le zero_le_one] using hEq
@@ -339,8 +339,7 @@ theorem ConvolutionRepresentation.numberSumRule_iff_valenceNumber
   have hiq := mellinDisConvergent_one_iff_intervalIntegrable.mp hq
   have hiqbar := mellinDisConvergent_one_iff_intervalIntegrable.mp hqbar
   have hv : MellinDisConvergent (valenceDensity fN i Q2) 1 := by
-    rw [funext (valenceDensity_apply fN i Q2)]
-    simpa only [neg_one_mul, ← sub_eq_add_neg] using hq.add (hqbar.const_mul (-1))
+    simpa only [← valenceDensity_apply] using hq.sub hqbar
   rw [h.numberSumRule_iff_integral_valenceDensity i Q2 count
     (hq.of_re_le_re (by norm_num)) (hqbar.of_re_le_re (by norm_num)) hv,
     PDF.valenceNumber_eq_intervalIntegral_valenceDensity hiq hiqbar]
