@@ -12,9 +12,9 @@ import EpsilonEridani.Mathematics.Graph.Bridge
 # Spanning k-forests of multigraphs
 
 For `0 < k`, a spanning `k`-forest is obtained by deleting `k - 1` edges of an ordinary
-spanning forest. On a graph with finitely many vertices, it is equivalently an acyclic
-set of edges whose spanning restriction has `k - 1` more connected components than the
-original graph. On a finite connected graph it therefore has exactly `k` components.
+spanning forest. On a graph with finitely many connected components, it is equivalently an
+acyclic set of edges whose spanning restriction has `k - 1` more connected components than
+the original graph. On a connected graph it therefore has exactly `k` components.
 
 For finite graphs its complement has `loopNumber G + k - 1` edges. In particular, the
 complements of spanning two-forests index the summands of the momentum-dependent part of
@@ -70,6 +70,87 @@ theorem isSpanningKForest_one_iff : G.IsSpanningKForest 1 F ↔ G.IsSpanningFore
   · intro h
     exact ⟨by decide, F, h, subset_rfl, by simp⟩
 
+/-- On a graph with finitely many connected components, spanning `k`-forests are precisely
+acyclic edge sets whose spanning restrictions have `k - 1` additional connected components,
+for a positive index. -/
+theorem isSpanningKForest_iff_componentCount_restrict_eq [Finite G.ConnectedComponent] :
+    G.IsSpanningKForest k F ↔ 0 < k ∧ F ⊆ E(G) ∧ (G.restrict F).IsForest ∧
+      (G.restrict F).componentCount = G.componentCount + (k - 1) := by
+  have hfinite (S : Set β) (h : G.componentCount ≤ (G.restrict S).componentCount) :
+      Finite (G.restrict S).ConnectedComponent := by
+    by_cases h0 : G.componentCount = 0
+    · have : IsEmpty V(G.restrict S) := by
+        rw [vertexSet_restrict, componentCount_eq_zero_iff.mp h0]
+        infer_instance
+      infer_instance
+    · exact Nat.finite_of_card_ne_zero (by rw [← componentCount_def]; omega)
+  have hcount (T D : Set β) (hT : G.IsSpanningForest T) (hDT : D ⊆ T) (hD : D.Finite) :
+      (G.restrict (T \ D)).componentCount = G.componentCount + D.ncard := by
+    have : Finite (G.restrict T).ConnectedComponent :=
+      hfinite T (by rw [hT.componentCount_restrict])
+    have hb : D ⊆ (G.restrict T).bridgeSet := fun e he => mem_bridgeSet.mpr
+      (hT.isForest.isBridge (by rw [edgeSet_restrict_of_subset hT.subset_edgeSet]; exact hDT he))
+    simpa only [restrict_deleteEdges, hT.componentCount_restrict] using
+      componentCount_deleteEdges_of_subset_bridgeSet_of_finite hb hD
+  constructor
+  · intro h
+    obtain ⟨T, hT, hFT, hdiff⟩ := h.exists_isSpanningForest
+    have hfin := finite_of_encard_eq_coe hdiff
+    have hcard := hcount T (T \ F) hT sdiff_subset hfin
+    rw [sdiff_sdiff_cancel_left hFT] at hcard
+    rw [← hfin.cast_ncard_eq, Nat.cast_inj] at hdiff
+    exact ⟨h.pos, h.subset_edgeSet, h.isForest, hcard.trans (by rw [hdiff])⟩
+  · rintro ⟨hk, hFE, hF, hc⟩
+    obtain ⟨T, hT, hFT⟩ := (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
+    have hT' := cycleMatroid_isBase_iff.mp hT
+    have : Finite (G.restrict F).ConnectedComponent := hfinite F (by rw [hc]; omega)
+    -- An infinite deletion would contain arbitrarily large finite sets of bridges, forcing
+    -- arbitrarily many components in the spanning restriction.
+    have hfin : (T \ F).Finite := by
+      by_contra hinf
+      obtain ⟨D, hD, hDfin, hcard⟩ := Set.Infinite.exists_subset_ncard_eq hinf
+        ((G.restrict F).componentCount + 1)
+      have hsub : F ⊆ T \ D := fun e he => ⟨hFT he, fun hd => (hD hd).2 he⟩
+      have hle := componentCount_le_of_reachable_le (G := G.restrict F) (H := G.restrict (T \ D))
+        (by simp) fun _ _ h => h.mono (G.restrict_mono_right hsub)
+      rw [hcount T D hT' (hD.trans sdiff_subset) hDfin, hcard] at hle
+      omega
+    have hcard := hcount T (T \ F) hT' sdiff_subset hfin
+    rw [sdiff_sdiff_cancel_left hFT, hc] at hcard
+    refine ⟨hk, T, hT', hFT, ?_⟩
+    rw [← hfin.cast_ncard_eq, Nat.cast_inj]
+    omega
+
+/-- A spanning `k`-forest of a graph with finitely many components has `k - 1` additional
+connected components. -/
+theorem IsSpanningKForest.componentCount_restrict [Finite G.ConnectedComponent]
+    (h : G.IsSpanningKForest k F) :
+    (G.restrict F).componentCount = G.componentCount + (k - 1) :=
+  (isSpanningKForest_iff_componentCount_restrict_eq.mp h).2.2.2
+
+/-- For a connected graph the spanning restriction in a spanning `k`-forest has exactly
+`k` connected components. -/
+theorem IsSpanningKForest.componentCount_restrict_of_connected (hF : G.IsSpanningKForest k F)
+    (hG : G.Connected) : (G.restrict F).componentCount = k := by
+  have hGcount := componentCount_eq_one_iff.mpr hG
+  have : Finite G.ConnectedComponent := Nat.finite_of_card_ne_zero (by
+    rw [← componentCount_def, hGcount]; decide)
+  rw [hF.componentCount_restrict, hGcount]
+  have := hF.pos
+  omega
+
+/-- For a connected graph, spanning `k`-forests are precisely acyclic edge sets with
+`k` connected components in their spanning restriction, for a positive index. Positivity
+excludes restrictions with infinitely many components, whose natural component count is zero. -/
+theorem isSpanningKForest_iff_of_connected (hG : G.Connected) : G.IsSpanningKForest k F ↔
+    0 < k ∧ F ⊆ E(G) ∧ (G.restrict F).IsForest ∧ (G.restrict F).componentCount = k := by
+  have hGcount := componentCount_eq_one_iff.mpr hG
+  have : Finite G.ConnectedComponent := Nat.finite_of_card_ne_zero (by
+    rw [← componentCount_def, hGcount]; decide)
+  rw [isSpanningKForest_iff_componentCount_restrict_eq, hGcount]
+  refine and_congr_right fun hk => and_congr_right fun _ => and_congr_right fun _ => ?_
+  omega
+
 variable [Finite V(G)]
 
 /-- For `0 < k`, a spanning `k`-forest of a finite-vertex graph is obtained by deleting exactly
@@ -106,44 +187,6 @@ theorem isSpanningKForest_iff_ncard_add : G.IsSpanningKForest k F ↔
     obtain ⟨T, hT, hFT⟩ := (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
     have hT' := cycleMatroid_isBase_iff.mp hT
     exact ⟨T, hT', hFT, (hdiff_iff T hT' hFT).mpr hcard⟩
-
-/-- On a finite-vertex graph, spanning `k`-forests are precisely acyclic edge sets whose
-spanning restrictions have `k - 1` additional connected components, for a positive index. -/
-theorem isSpanningKForest_iff_componentCount_restrict_eq : G.IsSpanningKForest k F ↔
-    0 < k ∧ F ⊆ E(G) ∧ (G.restrict F).IsForest ∧
-      (G.restrict F).componentCount = G.componentCount + (k - 1) := by
-  rw [isSpanningKForest_iff_ncard_add]
-  refine and_congr_right fun _ => and_congr_right fun hFE => and_congr_right fun hF => ?_
-  have hEuler := hF.ncard_edgeSet_add_componentCount
-  rw [edgeSet_restrict_of_subset hFE, vertexSet_restrict] at hEuler
-  omega
-
-/-- A spanning `k`-forest has `k - 1` additional connected components. -/
-theorem IsSpanningKForest.componentCount_restrict (h : G.IsSpanningKForest k F) :
-    (G.restrict F).componentCount = G.componentCount + (k - 1) :=
-  (isSpanningKForest_iff_componentCount_restrict_eq.mp h).2.2.2
-
-/-- For a connected finite-vertex graph the spanning restriction in a spanning `k`-forest
-has exactly `k` connected components. -/
-theorem IsSpanningKForest.componentCount_restrict_of_connected (hF : G.IsSpanningKForest k F)
-    (hG : G.Connected) : (G.restrict F).componentCount = k := by
-  rw [hF.componentCount_restrict, componentCount_eq_one_iff.mpr hG]
-  have := hF.pos
-  omega
-
-/-- For a connected finite-vertex graph, spanning `k`-forests are precisely acyclic edge sets
-with `k` connected components in their spanning restriction. -/
-theorem isSpanningKForest_iff_of_connected (hG : G.Connected) : G.IsSpanningKForest k F ↔
-    F ⊆ E(G) ∧ (G.restrict F).IsForest ∧ (G.restrict F).componentCount = k := by
-  refine ⟨fun h => ⟨h.subset_edgeSet, h.isForest, h.componentCount_restrict_of_connected hG⟩,
-    fun ⟨hFE, hF, hc⟩ => ?_⟩
-  have hk : 0 < k := Nat.pos_of_ne_zero fun hk => by
-    have hv := componentCount_eq_zero_iff.mp (hc.trans hk)
-    rw [vertexSet_restrict] at hv
-    exact hG.nonempty.ne_empty hv
-  refine isSpanningKForest_iff_componentCount_restrict_eq.mpr ⟨hk, hFE, hF, ?_⟩
-  rw [hc, componentCount_eq_one_iff.mpr hG]
-  omega
 
 /-- The number of edges of a spanning `k`-forest plus its component count equals the number
 of vertices. The component count is `c(G) + k - 1`. -/
