@@ -115,13 +115,9 @@ theorem tendstoUniformlyOn_tsum_wilsonTerm_sub_twist (O : ι → FieldContent)
   have hn' : (0 : ℝ) < n - 1 := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
-  have hg : PowerSuppressed (fun Q => (M / Q) ^ ((n : ℝ) - 1) * (1 + |log (Q / M)|) ^ m)
-      M ((n : ℝ) - 1) := by
-    refine powerSuppressed_def.2 ⟨1, M, m, fun Q hQ => ?_⟩
-    have hQ0 : 0 < Q := hM.trans_le hQ
-    rw [Real.norm_of_nonneg (by positivity), one_mul]
   exact (isBigO_tsum_wilsonTerm_sub_twist O C A hM hκ hk hMass hBoost hw Q₀ hBound).trans_tendsto
-    ((hg.tendsto_zero hM hn').comp tendsto_fst)
+    (((powerSuppressed_rpow_mul_one_add_abs_log_pow hM.le _ m).tendsto_zero hM hn').comp
+      tendsto_fst)
 
 /-- **The leading-twist limit on compact subsets.** For `2 ≤ n`, if every compact subset of an
 open set `U` carries a summable majorant that is uniform in `x` on it, an `x`-dependent family of

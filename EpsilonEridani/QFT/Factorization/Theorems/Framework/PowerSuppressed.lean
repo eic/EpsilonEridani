@@ -34,6 +34,8 @@ is strictly weaker than a pure power bound at the nominal exponent.
   `R = O((Λ / Q) ^ p log (Q / Λ) ^ m)` as `Q → ∞` for some `m : ℕ`.
 * `powerSuppressed_of_isBigO_rpow`: for `0 ≤ Λ`, a pure power bound `R = O((Λ / Q) ^ p)` is a
   power-suppressed remainder.
+* `powerSuppressed_rpow_mul_one_add_abs_log_pow`: for `0 ≤ Λ`, the gauge
+  `(Λ / Q) ^ p (1 + |log (Q / Λ)|) ^ m` of the definition is power-suppressed.
 * `PowerSuppressed.isLittleO_rpow`: for `0 < Λ`, a power-suppressed remainder is `o((Λ / Q) ^ q)`
   for every real exponent `q < p`, so the logarithm costs less than any positive power.
 * `PowerSuppressed.tendsto_zero`: for `0 < Λ` and `0 < p`, a power-suppressed remainder tends
@@ -150,6 +152,12 @@ theorem PowerSuppressed.of_isBigO {F : Type*} [SeminormedAddGroup F] {S : ℝ �
 theorem powerSuppressed_of_isBigO_rpow (hΛ : 0 ≤ Λ) (h : R =O[atTop] fun Q => (Λ / Q) ^ p) :
     PowerSuppressed R Λ p :=
   (powerSuppressed_iff_isBigO_one_add_abs_log hΛ).2 ⟨0, by simpa only [pow_zero, mul_one]⟩
+
+/-- For `0 ≤ Λ`, the gauge `(Λ / Q) ^ p (1 + |log (Q / Λ)|) ^ m` of the definition is itself
+suppressed by the power `p`. -/
+theorem powerSuppressed_rpow_mul_one_add_abs_log_pow (hΛ : 0 ≤ Λ) (p : ℝ) (m : ℕ) :
+    PowerSuppressed (fun Q => (Λ / Q) ^ p * (1 + |log (Q / Λ)|) ^ m) Λ p :=
+  (powerSuppressed_iff_isBigO_one_add_abs_log hΛ).2 ⟨m, isBigO_refl _ _⟩
 
 /-- **Monotonicity in the power.** For `0 < Λ`, a remainder suppressed by the power `p` is
 suppressed by every lower power `q ≤ p`. -/
