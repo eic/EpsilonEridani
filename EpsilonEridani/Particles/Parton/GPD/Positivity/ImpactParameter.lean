@@ -134,11 +134,9 @@ private lemma sq_two_mul_exp_sub_exp_le_one {t : ℝ} (ht : t ≤ 0) :
   have hpos := Real.exp_pos t
   have hle : Real.exp t ≤ 1 := Real.exp_le_one_iff.2 ht
   rw [h4]
-  have h1 : Real.exp t ^ 4 ≤ Real.exp t := by
-    calc Real.exp t ^ 4 ≤ Real.exp t ^ 1 :=
-          pow_le_pow_of_le_one hpos.le hle (by norm_num)
-      _ = Real.exp t := pow_one _
-  nlinarith [pow_nonneg hpos.le 4]
+  have h1 := pow_le_of_le_one hpos.le hle (by norm_num : 4 ≠ 0)
+  rw [sq_le_one_iff_abs_le_one, abs_le]
+  constructor <;> linarith [pow_nonneg hpos.le 4]
 
 /-- **The model satisfies the positivity-matrix bound.** With the flat forward density
 `PDF.modelPdf Flavor 0 0`, its positivity matrix is positive semidefinite for `0 ≤ ξ < x ≤ 1` and
@@ -167,8 +165,8 @@ theorem posSemidef_nonFlipPositivityMatrix_gaussianDifferenceModel {Q2 : ℝ} {i
   simp only [h1in, h1out, helicityNonFlip_def, hH, gaussianDifferenceModel_E, mul_zero, sub_zero,
     mul_pow, Real.sq_sqrt hpos, mul_one]
   refine ⟨zero_le_one, zero_le_one, ?_⟩
-  have := sq_two_mul_exp_sub_exp_le_one ht
-  nlinarith [sq_nonneg ξ, sq_nonneg (2 * Real.exp (4 * t) - Real.exp t)]
+  exact (mul_le_of_le_one_left (sq_nonneg _) (by linarith [sq_nonneg ξ])).trans
+    (sq_two_mul_exp_sub_exp_le_one ht)
 
 /-- The first component `2 e^{4t}` of the model's profile, in the exponential form
 `q e^{B t}` of `impactParameterTransform_eq_of_exp`. -/

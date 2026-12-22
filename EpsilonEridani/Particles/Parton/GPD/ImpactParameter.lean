@@ -114,16 +114,10 @@ lemma zeroSkewnessProfile_apply (H : Gpd Flavor) (i : Flavor) (x : ℝ) (Δ : Tr
     zeroSkewnessProfile H i x Δ = (H i x 0 (-‖Δ‖ ^ 2) : ℂ) :=
   (rfl)
 
-/-- The profile of a difference of GPDs is the difference of their profiles. -/
-lemma zeroSkewnessProfile_sub_apply (H₁ H₂ : Gpd Flavor) (i : Flavor) (x : ℝ) (Δ : Transverse) :
-    zeroSkewnessProfile (H₁ - H₂) i x Δ =
-      zeroSkewnessProfile H₁ i x Δ - zeroSkewnessProfile H₂ i x Δ := by
-  simp
-
 /-- The profile of a difference of GPDs is the difference of their profiles, as functions. -/
 lemma zeroSkewnessProfile_sub (H₁ H₂ : Gpd Flavor) (i : Flavor) (x : ℝ) :
     zeroSkewnessProfile (H₁ - H₂) i x = zeroSkewnessProfile H₁ i x - zeroSkewnessProfile H₂ i x :=
-  funext (zeroSkewnessProfile_sub_apply H₁ H₂ i x)
+  funext fun Δ => by simp
 
 /-- At vanishing transverse momentum transfer the profile is the forward value `H(x, 0, 0)`. -/
 lemma zeroSkewnessProfile_zero (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
