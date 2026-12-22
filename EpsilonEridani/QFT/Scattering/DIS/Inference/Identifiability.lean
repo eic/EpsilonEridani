@@ -6,8 +6,8 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Inference.Unfolding
-public import TauCeti.LinearAlgebra.Dual.Codimension
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
+import TauCeti.LinearAlgebra.Dual.Codimension
 /-!
 
 # Identifiability of the parton-distribution inverse problem

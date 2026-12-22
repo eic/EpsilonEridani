@@ -7,7 +7,9 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
 public import EpsilonEridani.QFT.Scattering.DIS.Inference.Identifiability
-public import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
+public import TauCeti.MeasureTheory.Function.LocallyIntegrable
+public import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 
 /-!
 # The truncated Mellin moment map on square-integrable densities
