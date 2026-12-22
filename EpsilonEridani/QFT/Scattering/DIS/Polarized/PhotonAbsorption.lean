@@ -282,6 +282,13 @@ lemma sigmaT_add_eq_F1 {W A : Bilin V} {F1 F2c : ℝ}
     (hW : IsF1F2Decomposition g K W F1 F2c) (hA : A.IsAlt) : B.sigmaT (W + A) = F1 := by
   rw [map_add, B.sigmaT_eq_F1 hW, B.sigmaT_eq_zero_of_isAlt hA, add_zero]
 
+/-- Adding an alternating spin-dependent tensor to a decomposed tensor with `F₁ ≠ 0` gives a
+nonzero transverse absorption, so the asymmetries `A1` and `A2` of the sum are defined. -/
+lemma sigmaT_add_ne_zero {W A : Bilin V} {F1 F2c : ℝ}
+    (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0) (hA : A.IsAlt) :
+    B.sigmaT (W + A) ≠ 0 := by
+  rwa [B.sigmaT_add_eq_F1 hW hA]
+
 /-- The longitudinal photon vector is the normalized transverse target momentum. -/
 lemma pTransverse_eq : pTransverse g K = (M * κ / Q) • B.longitudinalPhoton := by
   have hQ : Q ^ 2 = K.Q2 g := Real.sq_sqrt B.virtuality_pos.le
@@ -430,7 +437,7 @@ lemma A2_def (W : Bilin V) (hT : B.sigmaT W ≠ 0) :
 theorem A1_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
     (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
     B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
-        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]) =
+        (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _)) =
       (g₁ - K.gammaSq g * g₂) / F1 := by
   rw [A1_def, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _), map_add,
     B.sigmaTTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm), zero_add, B.sigmaTTPrime_fromG1G2]
@@ -439,7 +446,7 @@ theorem A1_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2
 theorem A2_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
     (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
     B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
-        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]) =
+        (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _)) =
       K.gamma g * (g₁ + g₂) / F1 := by
   rw [A2_def, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _), map_add,
     B.sigmaLTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm), zero_add, B.sigmaLTPrime_fromG1G2]
@@ -468,9 +475,9 @@ supplies the nonzero `γ` needed to recover `g₂`. -/
 theorem g1_eq_and_g2_eq_of_asymmetries {W : Bilin V} {F1 F2c : ℝ}
     (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
     let a₁ := B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
-      (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])
+      (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     let a₂ := B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
-      (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])
+      (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     g₁ = F1 * (a₁ + K.gamma g * a₂) / (1 + K.gammaSq g) ∧
       g₂ = F1 * (a₂ / K.gamma g - a₁) / (1 + K.gammaSq g) := by
   dsimp only
@@ -508,12 +515,12 @@ private def photonFrame : PhotonFrame gFour photonEvent where
 example :
     photonFrame.A1 (fromF1F2 gFour photonEvent 2 1 +
       fromG1G2 photonFrame.basis.det photonFrame.longitudinalTarget (1 / 2) (1 / 4))
-      (by rw [photonFrame.sigmaT_add_eq_F1 (fromF1F2_isDecomposition _ _ _ _)
-        (isAlt_fromG1G2 _ _ _ _)]; norm_num) = 1 / 36 ∧
+      (photonFrame.sigmaT_add_ne_zero (fromF1F2_isDecomposition _ _ _ _) (by norm_num)
+        (isAlt_fromG1G2 _ _ _ _)) = 1 / 36 ∧
     photonFrame.A2 (fromF1F2 gFour photonEvent 2 1 +
       fromG1G2 photonFrame.basis.det photonFrame.transverseTarget (1 / 2) (1 / 4))
-      (by rw [photonFrame.sigmaT_add_eq_F1 (fromF1F2_isDecomposition _ _ _ _)
-        (isAlt_fromG1G2 _ _ _ _)]; norm_num) = 1 / 2 := by
+      (photonFrame.sigmaT_add_ne_zero (fromF1F2_isDecomposition _ _ _ _) (by norm_num)
+        (isAlt_fromG1G2 _ _ _ _)) = 1 / 2 := by
   rw [photonFrame.A1_eq (fromF1F2_isDecomposition _ _ _ _) (by norm_num),
     photonFrame.A2_eq (fromF1F2_isDecomposition _ _ _ _) (by norm_num),
     photonFrame.gammaSq_eq, photonFrame.gamma_eq]

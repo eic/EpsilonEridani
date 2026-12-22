@@ -301,9 +301,10 @@ private lemma F1_pos (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
 theorem abs_A1_le_one (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
     (hH : (B.comptonMatrix W (fromG1G2LinearMap g B.basis.det K g₁ g₂)).PosSemidef) :
     |B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
-        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])| ≤ 1 := by
+        (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))| ≤ 1 := by
   have hT : B.sigmaT (W + fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) ≠ 0 := by
-    rwa [B.fromG1G2LinearMap_basis_three, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]
+    rw [B.fromG1G2LinearMap_basis_three]
+    exact B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _)
   have hA1 := abs_A1_le_one_of_posSemidef (hW.isSymm B.isSymm)
     (isAlt_fromG1G2LinearMap _ _ _ _ _ _) hH hT
   rw [A1_def] at hA1 ⊢
@@ -315,9 +316,9 @@ Phys. Rev. D **51** (1995) 25. -/
 theorem sq_A2_le (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
     (hH : (B.comptonMatrix W (fromG1G2LinearMap g B.basis.det K g₁ g₂)).PosSemidef) :
     B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
-        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]) ^ 2 ≤
+        (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _)) ^ 2 ≤
       B.sigmaL W / F1 * (1 + B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
-        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])) / 2 := by
+        (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))) / 2 := by
   have hF0 := F1_pos hW hF hH
   have h := two_mul_sq_gamma_mul_add_le hH
   rw [B.sigmaT_eq_F1 hW] at h
@@ -330,7 +331,7 @@ tensor, with `R = σ_L / F₁`. It follows from `sq_A2_le` because `A₁ ≤ 1`.
 theorem abs_A2_le_sqrt (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
     (hH : (B.comptonMatrix W (fromG1G2LinearMap g B.basis.det K g₁ g₂)).PosSemidef) :
     |B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
-        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])| ≤
+        (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))| ≤
       √(B.sigmaL W / F1) := by
   have hR : 0 ≤ B.sigmaL W / F1 :=
     div_nonneg (sigmaL_nonneg_of_posSemidef hH) (F1_pos hW hF hH).le
