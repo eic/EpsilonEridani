@@ -97,7 +97,7 @@ lemma unitDensity_eq_zero_of_notMem {u : ℝ} (hu : u ∉ Ioc (0 : ℝ) 1) : φ.
     mul_zero]
 
 /-- Transport a weighted interval integral from the variable `u` to `y = A u`. -/
-theorem integral_mul_unitDensity (w : ℝ → ℝ) (a b : ℝ) :
+theorem integral_comp_mul_mul_unitDensity (w : ℝ → ℝ) (a b : ℝ) :
     ∫ u in a..b, w (nuc.massNumber * u) * φ.unitDensity u =
       ∫ y in nuc.massNumber * a..nuc.massNumber * b, w y * φ.density y := by
   simp only [unitDensity_apply, mul_left_comm (w _) (nuc.massNumber : ℝ),
@@ -110,7 +110,8 @@ theorem integral_mul_unitDensity (w : ℝ → ℝ) (a b : ℝ) :
 theorem integral_unitDensity : ∫ u in (0 : ℝ)..1, φ.unitDensity u = 1 := by
   calc
     _ = ∫ y in (0 : ℝ)..nuc.massNumber, φ.density y := by
-      simpa only [one_mul, mul_zero, mul_one] using φ.integral_mul_unitDensity (fun _ => 1) 0 1
+      simpa only [one_mul, mul_zero, mul_one] using
+        φ.integral_comp_mul_mul_unitDensity (fun _ => 1) 0 1
     _ = 1 := φ.integral_density
 
 /-- The rescaled probability density has an absolutely convergent Mellin transform
@@ -129,7 +130,8 @@ theorem pow_mul_integral_pow_mul_unitDensity (n : ℕ) :
     (nuc.massNumber : ℝ) ^ n * (∫ u in (0 : ℝ)..1, u ^ n * φ.unitDensity u) =
       ∫ y in (0 : ℝ)..nuc.massNumber, y ^ n * φ.density y := by
   rw [← intervalIntegral.integral_const_mul]
-  simpa only [mul_pow, mul_assoc, mul_zero, mul_one] using φ.integral_mul_unitDensity (· ^ n) 0 1
+  simpa only [mul_pow, mul_assoc, mul_zero, mul_one] using
+    φ.integral_comp_mul_mul_unitDensity (· ^ n) 0 1
 
 variable {Flavor : Type}
 
@@ -200,7 +202,7 @@ theorem convolve_perNucleon_eq_integral (fN : Pdf Flavor) (i : Flavor) {x : ℝ}
         mul_comm (φ.unitDensity u)]
     _ = _ := by
       simpa only [mul_div_cancel₀ _ hA.ne', mul_one, div_mul_eq_mul_div, mul_comm] using
-        φ.integral_mul_unitDensity (fun y => fN i (x / y) Q2 / y) (x / nuc.massNumber) 1
+        φ.integral_comp_mul_mul_unitDensity (fun y => fN i (x / y) Q2 / y) (x / nuc.massNumber) 1
 
 end NucleonMomentumDistribution
 
