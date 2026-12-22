@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.RingTheory.Polynomial.Basic
+public import TauCeti.MeasureTheory.Function.LocallyIntegrable
+public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 public import TauCeti.Probability.Moments.VanishingMoments
 
 /-!
@@ -56,6 +58,11 @@ them.
   determinacy from finitely many moments.**
 - `not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero`: a nonzero polynomial is not almost
   everywhere zero for Lebesgue measure on a nondegenerate interval.
+- `polynomialEvalLp_restrict_Ioc_injective` and
+  `linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow`: consequently TauCeti's
+  `TauCeti.polynomialEvalLp` embeds the real polynomials into `Lᵖ((a, b])` for every exponent `p`
+  (in particular `L²`), and the monomials are linearly independent there. The monomials lie in
+  every such `Lᵖ` by TauCeti's `Continuous.memLp_restrict_Ioc`.
 
 ## References
 
@@ -256,5 +263,39 @@ theorem exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_ze
   rw [SetLike.mem_coe, Polynomial.mem_degreeLT,
     ← Polynomial.natDegree_lt_iff_degree_lt hp] at hdeg
   omega
+
+/-- A real polynomial is determined by its class in `Lᵖ((a, b])` for a nondegenerate interval
+`a < b`, with values cast into any `RCLike` scalar field `𝕜`: `polynomialEvalLp 𝕜` is injective
+there. -/
+theorem polynomialEvalLp_restrict_Ioc_injective {𝕜 : Type*} [RCLike 𝕜] {p : ENNReal}
+    (hab : a < b) :
+    Function.Injective
+      (TauCeti.polynomialEvalLp 𝕜 fun k =>
+        (continuous_pow (M := ℝ) k).memLp_restrict_Ioc (μ := volume) (a := a) (b := b) p) := by
+  refine (injective_iff_map_eq_zero _).mpr fun q hq => ?_
+  by_contra hne
+  refine not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero hab hne ?_
+  rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc]
+  have hcoe := TauCeti.coeFn_polynomialEvalLp 𝕜
+    (fun k => (continuous_pow (M := ℝ) k).memLp_restrict_Ioc (μ := volume) (a := a) (b := b) p) q
+  rw [hq] at hcoe
+  filter_upwards [hcoe, Lp.coeFn_zero 𝕜 p (volume.restrict (Ioc a b))] with x hx h0
+  rw [h0] at hx
+  simpa using hx.symm
+
+/-- The monomials `xⁿ` are linearly independent in `Lᵖ((a, b])` for a nondegenerate interval,
+with values cast into any `RCLike` scalar field `𝕜`. -/
+theorem linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow {𝕜 : Type*} [RCLike 𝕜]
+    {p : ENNReal} (hab : a < b) :
+    LinearIndependent ℝ fun n : ℕ =>
+      TauCeti.polynomialEvalLp 𝕜
+        (fun k => (continuous_pow (M := ℝ) k).memLp_restrict_Ioc (μ := volume) (a := a) (b := b) p)
+        (Polynomial.X ^ n) := by
+  have h := (Polynomial.basisMonomials ℝ).linearIndependent.map'
+    (TauCeti.polynomialEvalLp 𝕜
+      fun k => (continuous_pow (M := ℝ) k).memLp_restrict_Ioc (μ := volume) (a := a) (b := b) p)
+    (LinearMap.ker_eq_bot.mpr (polynomialEvalLp_restrict_Ioc_injective hab))
+  simpa [Function.comp_def, Polynomial.coe_basisMonomials,
+    Polynomial.monomial_one_right_eq_X_pow] using h
 
 end EpsilonEridani
