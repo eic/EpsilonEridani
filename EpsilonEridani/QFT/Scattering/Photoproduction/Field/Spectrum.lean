@@ -156,7 +156,7 @@ private theorem integral_fourier_component_sq (q : ℝ) {β : ℝ} (hβ : |β| <
   have heven : Function.Even f := by
     intro t
     simp [f, boostedCoulombTransverseElectricField_at_plane_apply q hβ s hs hb, mul_neg]
-  have hFeven : Function.Even (𝓕 f) := fourier_even heven
+  have hFeven : Function.Even (𝓕 f) := Function.Even.fourier heven
   have habs : (fun x : ℝ ↦ ‖𝓕 f |x|‖ ^ 2) = fun x ↦ ‖𝓕 f x‖ ^ 2 := by
     funext x
     rcases le_or_gt 0 x with hx | hx

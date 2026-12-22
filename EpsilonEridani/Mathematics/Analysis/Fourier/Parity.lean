@@ -26,18 +26,18 @@ variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The Fourier transform of a reflected function is the reflected Fourier transform. -/
-theorem fourier_neg_apply (f : V → E) (x : V) :
+theorem fourier_apply_neg (f : V → E) (x : V) :
     𝓕 f (-x) = 𝓕 (fun y => f (-y)) x := by
   rw [← Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_comp_neg]
 
 /-- The Fourier transform preserves evenness. -/
-theorem fourier_even {f : V → E} (hf : Function.Even f) : Function.Even (𝓕 f) := by
+theorem Function.Even.fourier {f : V → E} (hf : Function.Even f) : Function.Even (𝓕 f) := by
   intro x
-  rw [fourier_neg_apply, show (fun y => f (-y)) = f from funext hf]
+  rw [fourier_apply_neg, show (fun y => f (-y)) = f from funext hf]
 
 /-- The Fourier transform preserves oddness. -/
-theorem fourier_odd {f : V → E} (hf : Function.Odd f) : Function.Odd (𝓕 f) := by
+theorem Function.Odd.fourier {f : V → E} (hf : Function.Odd f) : Function.Odd (𝓕 f) := by
   intro x
-  rw [fourier_neg_apply, show (fun y => f (-y)) = -f from funext hf, Real.fourier_neg, Pi.neg_apply]
+  rw [fourier_apply_neg, show (fun y => f (-y)) = -f from funext hf, Real.fourier_neg, Pi.neg_apply]
 
 end EpsilonEridani

@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import Mathlib.Analysis.Fourier.Inversion
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import EpsilonEridani.Mathematics.Analysis.Fourier.Gaussian
 import EpsilonEridani.Mathematics.Analysis.Fourier.Parity
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.ZeroAtInfty
@@ -197,9 +197,9 @@ theorem tendsto_quasiDistribution_cocompact (P : ℝ) (m : ℝ → ℂ) :
   exact Real.zero_at_infty_fourier _
 
 /-- Reflecting the momentum fraction is equivalent to reflecting the separation profile. -/
-theorem quasiDistribution_neg_apply (x : ℝ) :
+theorem quasiDistribution_apply_neg (x : ℝ) :
     quasiDistribution P m (-x) = quasiDistribution P (fun z => m (-z)) x := by
-  rw [quasiDistribution_def, fourier_neg_apply, quasiDistribution_def]
+  rw [quasiDistribution_def, fourier_apply_neg, quasiDistribution_def]
   simp only [mul_neg]
 
 /-- Conjugating a quasi-distribution corresponds to conjugating and reflecting its profile. -/
@@ -217,11 +217,11 @@ theorem conj_quasiDistribution_eq_self (hm : ∀ z, m (-z) = conj (m z)) (x : �
 
 /-- An even separation profile gives an even quasi-distribution. -/
 theorem even_quasiDistribution (hm : Function.Even m) : Function.Even (quasiDistribution P m) :=
-  fourier_even (hm.comp_odd (fun t => mul_neg _ t))
+  Function.Even.fourier (hm.comp_odd (fun t => mul_neg _ t))
 
 /-- An odd separation profile gives an odd quasi-distribution. -/
 theorem odd_quasiDistribution (hm : Function.Odd m) : Function.Odd (quasiDistribution P m) :=
-  fourier_odd (hm.comp_odd (fun t => mul_neg _ t))
+  Function.Odd.fourier (hm.comp_odd (fun t => mul_neg _ t))
 
 /-- A regular quasi-distribution as a tempered distribution, constructed by Fourier transforming
 its integrable rescaled equal-time profile. -/
@@ -276,19 +276,13 @@ theorem integral_quasiDistribution (hp : P ≠ 0) (hm : Integrable m)
   simpa only [mul_zero, zero_div, Real.fourierInv_apply_zero] using
     (fourierInv_quasiDistribution hp hm hq h0)
 
-private theorem fourier_gaussian_self :
-    𝓕 (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) =
-      fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2) := by
-  simpa only [mul_one, Complex.one_cpow, div_one, one_mul] using
-    fourier_gaussian_pi (b := 1) (by simp)
-
 /-- The Gaussian model `m(z) = exp(-π z²)` has a Gaussian quasi-distribution whose width in
 momentum fraction is inversely proportional to the magnitude of the hadron momentum. -/
 theorem quasiDistribution_gaussian (P x : ℝ) :
     quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) x =
       (|P| / (2 * Real.pi) : ℝ) •
       Complex.exp (-(Real.pi : ℂ) * (↑(P * x / (2 * Real.pi)) : ℂ) ^ 2) := by
-  rw [quasiDistribution_eq_fourier, fourier_gaussian_self]
+  rw [quasiDistribution_eq_fourier, fourier_gaussian_pi_eq_self]
 
 /-- The Gaussian profile and its quasi-distribution satisfy the sum rule with normalization
 one at every nonzero longitudinal momentum. -/
@@ -296,7 +290,7 @@ theorem integral_quasiDistribution_gaussian (hp : P ≠ 0) :
     ∫ x, quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) x = 1 := by
   have h : Integrable (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) :=
     integrable_cexp_neg_mul_sq (by simp [Real.pi_pos])
-  have hq := (integrable_quasiDistribution_iff (m := _) hp).2 (fourier_gaussian_self.symm ▸ h)
+  have hq := (integrable_quasiDistribution_iff (m := _) hp).2 (fourier_gaussian_pi_eq_self.symm ▸ h)
   simpa using integral_quasiDistribution hp h hq (by fun_prop)
 
 /-- The Gaussian model has full momentum-fraction support for every nonzero longitudinal
