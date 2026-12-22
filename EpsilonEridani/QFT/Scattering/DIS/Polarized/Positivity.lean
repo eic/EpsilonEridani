@@ -56,11 +56,14 @@ For arbitrary `W` and `A`, positive semidefiniteness gives:
   transverse-spin part of `A`; the Cauchy–Schwarz inequality for this pair bounds the square of
   the real part of the interference by `2 (σ_T + σ_TT') σ_L`.
 
+* `PhotonFrame.abs_A1_le_one_of_posSemidef`: `|A₁| ≤ 1` for the tensor `W + A(e₃)` with
+  symmetric `W` and `A(e₃)` alternating.
+
 For the decomposed tensor, with `W` satisfying `IsF1F2Decomposition` and
 `A = fromG1G2LinearMap g B.basis.det K g₁ g₂` in the orientation of the frame:
 
 * `PhotonFrame.abs_sub_gammaSq_mul_le_sigmaT` and `PhotonFrame.abs_A1_le_one`:
-  `|g₁ − γ² g₂| ≤ σ_T`, that is `|A₁| ≤ 1`.
+  `|g₁ − γ² g₂| ≤ σ_T`, that is `|A₁| ≤ 1` as a case of `abs_A1_le_one_of_posSemidef`.
 * `PhotonFrame.two_mul_sq_gamma_mul_add_le` and `PhotonFrame.sq_A2_le`:
   `2 γ² (g₁ + g₂)² ≤ (σ_T + g₁ − γ² g₂) σ_L`, that is the refined bound
   `A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / σ_T`. In the standard conventions for `A₁`, `A₂` and
@@ -150,12 +153,10 @@ theorem partialTraceRight_comptonMatrix_mul_one_kronecker (W : Bilin V) (A : V �
     simp [trace_vectorMatrix]
   have hσ (k : Fin 3) :
       trace (pauliMatrix (Sum.inr k) * ((1 / 2 : ℂ) • (1 + vectorMatrix s))) = (s k : ℂ) := by
-    rw [Matrix.mul_smul, trace_smul, Matrix.mul_add, trace_add, Matrix.mul_one,
-      trace_pauliMatrix_inr_mul_vectorMatrix, ← vectorMatrix_single, trace_vectorMatrix]
-    simp
-  rw [comptonMatrix_def, Matrix.add_mul, Matrix.smul_mul, Matrix.sum_mul, partialTraceRight_add,
-    partialTraceRight_smul, partialTraceRight_sum]
-  simp only [← mul_kronecker_mul, Matrix.mul_one, partialTraceRight_kronecker, h₁, hσ, one_smul]
+    simp [Matrix.mul_add, trace_pauliMatrix_inr]
+  simp only [comptonMatrix_def, Matrix.add_mul, Matrix.smul_mul, Matrix.sum_mul,
+    partialTraceRight_add, partialTraceRight_smul, partialTraceRight_sum, ← mul_kronecker_mul,
+    Matrix.mul_one, partialTraceRight_kronecker, h₁, hσ, one_smul]
   ext a b
   simp [Matrix.sum_apply, map_sum, Finset.mul_sum]
 
@@ -253,6 +254,19 @@ theorem sq_sub_le_two_mul_sigmaT_add_sigmaTTPrime_mul_sigmaL
   rw [sigmaT_apply]
   nlinarith
 
+/-- For a symmetric spin-independent part `W` and a spin-dependent part `A` alternating at spin
+`e₃` along the photon, positivity of the forward amplitudes bounds the virtual-photon asymmetry
+of the tensor `W + A(e₃)` by `|A₁| ≤ 1`. -/
+theorem abs_A1_le_one_of_posSemidef (hW : W.IsSymm) (hA : (A (B.basis 3)).IsAlt)
+    (hH : (B.comptonMatrix W A).PosSemidef) (hT : B.sigmaT (W + A (B.basis 3)) ≠ 0) :
+    |B.A1 (W + A (B.basis 3)) hT| ≤ 1 := by
+  have hT' : B.sigmaT W ≠ 0 := by
+    rwa [map_add, B.sigmaT_eq_zero_of_isAlt hA, add_zero] at hT
+  have hT0 := lt_of_le_of_ne (sigmaT_nonneg_of_posSemidef hH) hT'.symm
+  rw [A1_def, map_add, map_add, B.sigmaT_eq_zero_of_isAlt hA, add_zero,
+    B.sigmaTTPrime_eq_zero_of_isSymm hW, zero_add, abs_div, abs_of_pos hT0, div_le_one hT0]
+  exact abs_sigmaTTPrime_le_sigmaT hH
+
 /-! ### The decomposed tensor -/
 
 variable {F1 F2c g₁ g₂ : ℝ}
@@ -289,9 +303,14 @@ theorem abs_A1_le_one (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
     (hH : (B.comptonMatrix W (fromG1G2LinearMap g B.basis.det K g₁ g₂)).PosSemidef) :
     |B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
         (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])| ≤ 1 := by
-  have hF0 := F1_pos hW hF hH
-  rw [B.A1_eq hW hF, abs_div, abs_of_pos hF0, div_le_one hF0, ← B.sigmaT_eq_F1 hW]
-  exact abs_sub_gammaSq_mul_le_sigmaT hH
+  have h := fromG1G2LinearMap_apply_S B.basis.det B.longitudinalTarget g₁ g₂
+  simp only [longitudinalTarget_toDisKinematics, longitudinalTarget_S] at h
+  have hT : B.sigmaT (W + fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) ≠ 0 := by
+    rwa [h, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]
+  have hA1 := abs_A1_le_one_of_posSemidef (hW.isSymm B.isSymm)
+    (isAlt_fromG1G2LinearMap _ _ _ _ _ _) hH hT
+  rw [A1_def] at hA1 ⊢
+  rwa [h] at hA1
 
 /-- The refined positivity bound on the virtual-photon asymmetry `A₂` of the decomposed tensor,
 `A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / F₁`, in the form given by Soffer and Teryaev. -/
