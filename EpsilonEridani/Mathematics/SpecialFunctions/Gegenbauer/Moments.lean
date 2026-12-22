@@ -168,7 +168,7 @@ theorem integral_pow_mul_gegenbauerThreeHalves_of_lt {k n : ℕ} (h : k < n) :
 the weight measure is invariant under `x ↦ -x`. -/
 theorem integral_pow_mul_gegenbauerThreeHalves_of_odd {k n : ℕ} (h : Odd (n + k)) :
     ∫ x, x ^ k * (gegenbauerThreeHalves ℝ n).eval x ∂gegenbauerThreeHalvesMeasure = 0 := by
-  refine integral_eq_zero_of_odd fun x => ?_
+  refine integral_eq_zero_of_odd (Filter.Eventually.of_forall fun x => ?_)
   have h₁ : (-1 : ℝ) ^ n * (-1) ^ k = -1 := by rw [← pow_add]; exact h.neg_one_pow
   rw [gegenbauerThreeHalves_eval_neg, neg_pow]
   linear_combination (x ^ k * (gegenbauerThreeHalves ℝ n).eval x) * h₁

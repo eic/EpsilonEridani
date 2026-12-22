@@ -137,8 +137,8 @@ def transverseBoost (hB : B.IsRefl) (a : L.transverse) : LightConeBasis B where
   nMinus := L.nMinus + (a : V) - (⅟2 * B a a) • L.nPlus
   nPlus_nPlus_eq_zero := L.nPlus_nPlus_eq_zero
   nMinus_nMinus_eq_zero := by
-    obtain ⟨hp, hm⟩ := L.mem_transverse_iff.1 a.2
-    obtain ⟨hp', hm'⟩ := (L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.2
+    obtain ⟨hp, hm⟩ := L.mem_transverse_iff.1 a.property
+    obtain ⟨hp', hm'⟩ := (L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.property
     rw [plus_apply] at hp
     rw [minus_apply] at hm
     simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply,
@@ -146,9 +146,9 @@ def transverseBoost (hB : B.IsRefl) (a : L.transverse) : LightConeBasis B where
       nMinus_nMinus_eq_zero, nPlus_nMinus_eq_one, nMinus_nPlus_eq_one]
     linear_combination (-B a a) * invOf_two_add_invOf_two (R := R)
   nPlus_nMinus_eq_one := by
-    simp [← minus_apply, (L.mem_transverse_iff.1 a.2).2]
+    simp [← minus_apply, (L.mem_transverse_iff.1 a.property).2]
   nMinus_nPlus_eq_one := by
-    simp [(L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.2]
+    simp [(L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.property]
 
 variable (hB : B.IsRefl) (a : L.transverse)
 
@@ -193,7 +193,7 @@ the transverse part of `v` in the frame boosted by `a` is `v_T - v⁻ a`. -/
 theorem transverseProj_transverseProj_transverseBoost (v : V) :
     L.transverseProj ((L.transverseBoost hB a).transverseProj v) =
       L.transverseProj v - L.minus v • (a : V) := by
-  simp [transverseProj_transverseBoost_apply, L.isProj_transverseProj.map_id _ a.2]
+  simp [transverseProj_transverseBoost_apply, L.isProj_transverseProj.map_id _ a.property]
 
 -- Pre-order (`simp↓`), so this fires before `nMinus_transverseBoost` expands the inner `n₋`;
 -- with a plain `@[simp]` the left-hand side is not in simp normal form.
@@ -201,7 +201,7 @@ theorem transverseProj_transverseProj_transverseBoost (v : V) :
 @[simp↓]
 theorem transverseProj_nMinus_transverseBoost :
     L.transverseProj (L.transverseBoost hB a).nMinus = a := by
-  simp [L.isProj_transverseProj.map_id _ a.2]
+  simp [L.isProj_transverseProj.map_id _ a.property]
 
 /-- A transverse boost is determined by its parameter. -/
 theorem transverseBoost_injective : Function.Injective (L.transverseBoost hB) := fun a b h => by
@@ -260,7 +260,7 @@ theorem transverseBoost_transverseBoost (b : (L.transverseBoost hB a).transverse
     (L.transverseBoost hB a).transverseBoost hB b =
       L.transverseBoost hB (a + L.isProj_transverseProj.codRestrict b) := by
   refine (L.eq_transverseBoost_iff hB _).2 ⟨rfl, ?_⟩
-  simp [LinearMap.IsProj.codRestrict_apply, L.isProj_transverseProj.map_id _ a.2]
+  simp [LinearMap.IsProj.codRestrict_apply, L.isProj_transverseProj.map_id _ a.property]
 
 end CommRing
 
@@ -298,29 +298,31 @@ theorem transverseBoostMap_apply (v : V) :
 /-- The minus component `v⁻` is unchanged by a transverse boost. -/
 @[simp]
 theorem minus_transverseBoostMap (v : V) : L.minus (L.transverseBoostMap a v) = L.minus v := by
-  simp [transverseBoostMap_apply, (L.mem_transverse_iff.1 a.2).2]
+  simp [transverseBoostMap_apply, (L.mem_transverse_iff.1 a.property).2]
 
 /-- The plus component after a transverse boost, `v⁺ - a · v - ½ (a · a) v⁻`. -/
 @[simp]
 theorem plus_transverseBoostMap (v : V) :
     L.plus (L.transverseBoostMap a v) = L.plus v - B a v - ⅟2 * B a a * L.minus v := by
-  simp [transverseBoostMap_apply, (L.mem_transverse_iff.1 a.2).1]
+  simp [transverseBoostMap_apply, (L.mem_transverse_iff.1 a.property).1]
   ring
 
 /-- The transverse part after a transverse boost, `v_T + v⁻ a`. -/
 @[simp]
 theorem transverseProj_transverseBoostMap (v : V) :
     L.transverseProj (L.transverseBoostMap a v) = L.transverseProj v + L.minus v • (a : V) := by
-  simp [transverseBoostMap_apply, L.isProj_transverseProj.map_id _ a.2]
+  simp [transverseBoostMap_apply, L.isProj_transverseProj.map_id _ a.property]
 
 @[simp]
 theorem transverseBoostMap_nPlus (hB : B.IsRefl) : L.transverseBoostMap a L.nPlus = L.nPlus := by
-  simp [transverseBoostMap_apply, ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.2).1]
+  simp [transverseBoostMap_apply,
+    ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.property).1]
 
 @[simp]
 theorem transverseBoostMap_nMinus (hB : B.IsRefl) :
     L.transverseBoostMap a L.nMinus = L.nMinus + (a : V) - (⅟2 * B a a) • L.nPlus := by
-  simp [transverseBoostMap_apply, ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.2).2]
+  simp [transverseBoostMap_apply,
+    ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.property).2]
 
 @[simp]
 theorem transverseBoostMap_zero : L.transverseBoostMap 0 = LinearMap.id := by
@@ -334,9 +336,9 @@ theorem transverseBoostMap_eq_quadraticMap_transvection (hS : B.IsSymm) :
       (QuadraticMap.transvection ((⅟2 : R) • B.toQuadraticMap) (u := L.nPlus) (w := (a : V))
         (by simp) (by
           rw [hS.polar_invOf_two_smul_toQuadraticMap, ← minus_apply]
-          exact (L.mem_transverse_iff.1 a.2).2) : V →ₗ[R] V) := by
+          exact (L.mem_transverse_iff.1 a.property).2) : V →ₗ[R] V) := by
   ext v
-  simp only [LinearEquiv.coe_coe, QuadraticMap.transvection_apply,
+  simp only [LinearEquiv.coe_toLinearMap, QuadraticMap.transvection_apply,
     hS.polar_invOf_two_smul_toQuadraticMap, transverseBoostMap_apply,
     L.bilinForm_nPlus_right_eq_minus hS.isRefl, hS.eq v a, _root_.smul_apply,
     BilinMap.toQuadraticMap_apply, smul_eq_mul]
@@ -352,7 +354,7 @@ theorem rescaleMap_eq_hyperbolicPairTorus (hS : B.IsSymm) (c : Rˣ) :
         (by rw [hS.polar_invOf_two_smul_toQuadraticMap, nPlus_nMinus_eq_one]) c : V ≃ₗ[R] V) :
         V →ₗ[R] V) := by
   ext v
-  simp only [LinearEquiv.coe_coe, TauCeti.QuadraticMap.hyperbolicPairTorus_apply,
+  simp only [LinearEquiv.coe_toLinearMap, TauCeti.QuadraticMap.hyperbolicPairTorus_apply,
     hS.polar_invOf_two_smul_toQuadraticMap, L.bilinForm_nMinus_right_eq_plus hS.isRefl,
     L.bilinForm_nPlus_right_eq_minus hS.isRefl, rescaleMap_apply, transverseProj_apply]
   module
@@ -379,8 +381,8 @@ theorem transverseBoostMap_transverseBoostMap (hS : B.IsSymm) (b : L.transverse)
 @[simp]
 theorem transverseBoostMap_neg_transverseBoostMap (hB : B.IsRefl) (v : V) :
     L.transverseBoostMap (-a) (L.transverseBoostMap a v) = v := by
-  have ha : B a L.nPlus = 0 := ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.2).1
-  have hm : L.minus a = 0 := (L.mem_transverse_iff.1 a.2).2
+  have ha : B a L.nPlus = 0 := ((L.mem_transverse_iff_bilinForm_right_eq_zero hB).1 a.property).1
+  have hm : L.minus a = 0 := (L.mem_transverse_iff.1 a.property).2
   simp only [transverseBoostMap_apply, NegMemClass.coe_neg, map_neg, LinearMap.neg_apply, map_add,
     map_sub, map_smul, ha, hm, L.minus_nPlus_eq_zero]
   linear_combination (norm := module) (-(B a a * L.minus v)) • (invOf_mul_self (2 : R)) • L.nPlus
@@ -403,7 +405,7 @@ theorem transverseBoostMap_bijective (hB : B.IsRefl) :
 (`QuadraticMap.transvection_mem_orthogonalGroup`). -/
 theorem isOrthogonal_transverseBoostMap (hS : B.IsSymm) :
     B.IsOrthogonal (L.transverseBoostMap a) := fun v w => by
-  rw [L.transverseBoostMap_eq_quadraticMap_transvection a hS, LinearEquiv.coe_coe]
+  rw [L.transverseBoostMap_eq_quadraticMap_transvection a hS, LinearEquiv.coe_toLinearMap]
   exact (hS.polar_invOf_two_smul_toQuadraticMap _ _).symm.trans
     ((TauCeti.QuadraticMap.polar_apply_of_mem_orthogonalGroup
       (QuadraticMap.transvection_mem_orthogonalGroup _ _) v w).trans

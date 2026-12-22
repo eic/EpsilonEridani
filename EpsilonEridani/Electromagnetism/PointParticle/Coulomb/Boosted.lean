@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Electromagnetism.Kinematics.Boosts
 public import EpsilonEridani.Electromagnetism.PointParticle.Coulomb.Basic
 public import Physlib.SpaceAndTime.SpaceTime.Boosts
+public import Physlib.SpaceAndTime.Space.CrossProduct
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 
@@ -34,7 +35,7 @@ public section
 noncomputable section
 
 open Lorentz LorentzGroup TensorProduct TensorSpecies Tensor Tensorial
-open scoped InnerProductSpace
+open scoped InnerProductSpace Matrix
 
 namespace EpsilonEridani.Electromagnetism
 
@@ -204,6 +205,20 @@ theorem boostedCoulombTransverseElectricField_eq (q : ℝ) {β : ℝ} (hβ : |β
   rw [boostedCoulombTransverseElectricField_eq_electricField, boostedCoulombElectricField_eq]
   ext i
   fin_cases i <;> simp [PiLp.smul_apply]
+
+/-- The beam-axis component of the Poynting vector of the boosted Coulomb field, in
+rationalized units with light speed one. Its sign tracks the signed source velocity. -/
+theorem boostedCoulombElectricField_cross_boostedCoulombMagneticField_apply_zero
+    (q : ℝ) {β : ℝ} (hβ : |β| < 1) (x : SpaceTime) :
+    (boostedCoulombElectricField q hβ x ⨯ₑ₃ boostedCoulombMagneticField q hβ x) 0 =
+      β * ‖boostedCoulombTransverseElectricField q hβ x‖ ^ 2 := by
+  rw [boostedCoulombElectricField_eq, boostedCoulombMagneticField_eq,
+    boostedCoulombTransverseElectricField_eq, EuclideanSpace.real_norm_sq_eq]
+  beta_reduce
+  rw [cross_apply]
+  simp [Fin.sum_univ_three, PiLp.smul_apply, smul_eq_mul, WithLp.equiv_apply,
+    WithLp.equiv_symm_apply]
+  ring
 
 /-- The transverse electric field and the magnetic field are exactly orthogonal. -/
 theorem inner_boostedCoulombTransverseElectricField_boostedCoulombMagneticField_eq_zero

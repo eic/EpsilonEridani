@@ -37,6 +37,6 @@ theorem sum_mul_integral_eq_of_eq_starProjection
     apply ContinuousMap.toLp_injective ν (p := 2) (𝕜 := ℝ)
     rw [hg, Submodule.starProjection_apply, b.orthogonalProjectionOnto_apply_eq_sum]
     simp [map_sum, ← hY, ContinuousMap.inner_toLp, mul_comm]
-  simpa [ContinuousMap.sum_apply, mul_comm] using DFunLike.congr_fun he x
+  simpa [sum_apply, mul_comm] using DFunLike.congr_fun he x
 
 end EpsilonEridani

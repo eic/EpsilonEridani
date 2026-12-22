@@ -146,7 +146,7 @@ theorem finiteDimensional_of_finiteDimensional_ker {M N : Type*}
       have hz : f (z : M) = f.domRestrict q z := rfl
       rw [hy, hz, hyz, sub_self]
     have hmem : (y : M) - (z : M) ∈ LinearMap.ker f ⊓ q :=
-      ⟨LinearMap.mem_ker.mpr hzero, q.sub_mem y.2 z.2⟩
+      ⟨LinearMap.mem_ker.mpr hzero, q.sub_mem y.property z.property⟩
     rw [hq.inf_eq_bot, Submodule.mem_bot] at hmem
     exact Subtype.ext (eq_of_sub_eq_zero hmem)
   have : FiniteDimensional ℝ q := FiniteDimensional.of_injective (f.domRestrict q) hinj

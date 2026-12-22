@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Meromorphic.SimplePole
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 public import EpsilonEridani.Particles.Parton.SingletDecomposition
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder

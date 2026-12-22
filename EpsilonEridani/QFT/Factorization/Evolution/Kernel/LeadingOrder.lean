@@ -47,6 +47,9 @@ what makes the second momentum identity hold.
 ## Main results
 
 * `pairing_pqq`: `P_qq` is the plus distribution `C_F [(1 + z²)/(1 - z)]₊`.
+* `forall_pairing_eq_pqq_iff`: up to the almost-everywhere class of its regular
+  part, `P_qq` is the only kernel in normal form with a locally integrable regular part that acts
+  as `C_F [(1 + z²)/(1 - z)]₊` on test functions.
 * `pairing_pgg`: `P_gg` is `2 C_A [z [1/(1-z)]₊ + (1-z)/z + z (1-z)]` plus its delta term.
 * `intervalIntegrable_pqq_regular_mul`, `intervalIntegrable_pgq_regular_mul`,
   `intervalIntegrable_pqgSinglet_regular_mul`, `intervalIntegrable_pgg_regular_mul`: the test
@@ -85,7 +88,8 @@ namespace QFT
 namespace Factorization
 namespace Evolution
 
-open MeasureTheory QCD
+open MeasureTheory QCD TopologicalSpace
+open scoped Distributions
 
 variable (c : ColorFactors)
 
@@ -268,6 +272,29 @@ theorem pairing_pqq {φ : ℝ → ℝ}
     ring
   rw [(pqq c).pairing_eq_plusFunctional_add hφ₁ hrφ hr, plusFunctional_congr_ae_left φ hK,
     plusFunctional_const_mul_left, hd, zero_mul, add_zero]
+
+/-- **The normal form of `C_F [(1 + z²)/(1 - z)]₊` is `P_qq`.** A kernel in normal form whose
+regular part is locally integrable on `(0, 1]` acts on the test functions on `(0, ∞)` as
+`C_F [(1 + z²)/(1 - z)]₊` if and only if its regular part is `-C_F (1 + z)` almost everywhere on
+`(0, 1]`, its coefficient of `[1/(1-z)]₊` is `2 C_F` and its coefficient of `δ(1 - z)` is
+`(3/2) C_F`. The coefficients `2 C_F` and `(3/2) C_F` of `P_qq` are therefore determined by the
+unregularised expression together with the plus prescription. -/
+theorem forall_pairing_eq_pqq_iff {Q : KernelForm}
+    (hQ : LocallyIntegrableOn Q.regular (Set.Ioc 0 1)) :
+    (∀ φ : 𝓓((⟨Set.Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ),
+        Q.pairing φ = c.cF * plusFunctional (fun z => (1 + z ^ 2) / (1 - z)) φ) ↔
+      Q.regular =ᵐ[volume.restrict (Set.Ioc 0 1)] (fun z => -c.cF * (1 + z)) ∧
+        Q.plusCoeff = 2 * c.cF ∧ Q.deltaCoeff = 3 / 2 * c.cF := by
+  have hpqq : LocallyIntegrableOn (pqq c).regular (Set.Ioc 0 1) := by
+    rw [pqq_regular]
+    exact (by fun_prop : Continuous fun z : ℝ => -c.cF * (1 + z)).continuousOn.locallyIntegrableOn
+      measurableSet_Ioc
+  have hφ : ∀ φ : 𝓓((⟨Set.Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ),
+      c.cF * plusFunctional (fun z => (1 + z ^ 2) / (1 - z)) φ = (pqq c).pairing φ := fun φ =>
+    (pairing_pqq c (intervalIntegrable_plusOneMinus_integrand_of_contDiffOn
+      φ.contDiff.contDiffOn (by simp))).symm
+  simp only [hφ]
+  rw [KernelForm.forall_pairing_eq_iff hQ hpqq, pqq_regular, pqq_plusCoeff, pqq_deltaCoeff]
 
 /-- **`P_gg` in its familiar form.** The normal form of `P_gg` pairs with a test function `φ` as
 `2 C_A [z [1/(1-z)]₊ + (1-z)/z + z (1-z)] + ((11/6) C_A - (2/3) n_f T_F) δ(1-z)`, for every `φ`

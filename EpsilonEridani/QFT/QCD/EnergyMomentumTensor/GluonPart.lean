@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Electromagnetism.EnergyMomentumTensor
 public import EpsilonEridani.QFT.QCD.GaugeField
-public import EpsilonEridani.Mathematics.Calculus.TensorPartialDeriv
+public import EpsilonEridani.Mathematics.Calculus.Tensor.PartialDeriv
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Matrix

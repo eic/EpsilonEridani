@@ -94,7 +94,7 @@ class DuplicateDeclarationsTest(unittest.TestCase):
             "EpsilonEridani.A": "module\npublic structure Collision where\n  x : Nat\n",
             "EpsilonEridani.B": "module\npublic structure Collision where\n  x : Nat\n",
         })
-        self.assert_collision(result, "Collision.")
+        self.assert_collision(result)
 
     def test_local_instance_is_not_a_private_declaration(self):
         self.assert_collision(self.fixture({

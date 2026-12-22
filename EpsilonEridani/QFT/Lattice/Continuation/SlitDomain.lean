@@ -56,7 +56,8 @@ statement about a boundary. This file proves:
   (`re_invariantLength_eq_zero_iff`).
 * **Uniqueness on the slit domain.** For `d ≥ 1`, two functions holomorphic on `slitDomain d`
   that agree at the continuation of every nonzero Euclidean separation agree on all of it
-  (`eqOn_slitDomain_of_eq_continuation`).
+  (`eqOn_slitDomain_of_eq_continuation`). They also agree at the origin if both have a finite
+  continuous limit there from the slit domain (`eqOn_insert_zero_slitDomain_of_eq_continuation`).
 
 ## The argument for connectedness
 
@@ -320,6 +321,25 @@ theorem eqOn_slitDomain_of_eq_continuation [NeZero d] {F : Type*} [NormedAddComm
   rw [SetLike.mem_coe, euclideanSection_def] at hzE
   obtain ⟨x, rfl⟩ := hzE
   exact hfg x (continuation_mem_slitDomain_iff.1 hz)
+
+/-- Exact Euclidean values at nonzero separations determine the continued matrix element on
+the slit domain together with the origin, provided both continuations have a finite continuous
+limit at the origin from the slit domain. In particular this determines the value for every
+local or spacelike real separation. -/
+theorem eqOn_insert_zero_slitDomain_of_eq_continuation [NeZero d]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {f g : ComplexSeparation d → F}
+    (hf : AnalyticOnNhd ℂ f (slitDomain d)) (hg : AnalyticOnNhd ℂ g (slitDomain d))
+    (hf0 : ContinuousWithinAt f (slitDomain d) 0) (hg0 : ContinuousWithinAt g (slitDomain d) 0)
+    (hfg : ∀ x : EuclideanSeparation d, x ≠ 0 → f (continuation x) = g (continuation x)) :
+    EqOn f g (insert 0 (slitDomain d)) := by
+  refine (eqOn_slitDomain_of_eq_continuation hf hg hfg).of_subset_closure
+    ?_ ?_ (subset_insert _ _) ?_
+  · simp only [ContinuousOn, continuousWithinAt_insert, forall_mem_insert]
+    exact ⟨hf0, hf.continuousOn⟩
+  · simp only [ContinuousOn, continuousWithinAt_insert, forall_mem_insert]
+    exact ⟨hg0, hg.continuousOn⟩
+  · rw [dense_slitDomain.closure_eq]
+    exact subset_univ _
 
 end Continuation
 end Lattice

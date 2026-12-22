@@ -110,7 +110,7 @@ decays as `exp (-σ² ‖t‖²)`; in physics this is the factor by which the co
 isotropic Gaussian charge distribution of width `σ` is suppressed at momentum `t`. -/
 theorem norm_sq_charFun_map_smul_stdGaussian (σ : ℝ) (t : E) :
     ‖charFun ((stdGaussian E).map (σ • ·)) t‖ ^ 2 = Real.exp (-(σ ^ 2 * ‖t‖ ^ 2)) := by
-  rw [norm_charFun_map_smul_stdGaussian, ← Real.exp_nat_mul]
+  rw [norm_charFun_map_smul_stdGaussian, ← Real.exp_natCast_mul]
   congr 1
   push_cast
   ring

@@ -307,7 +307,7 @@ private theorem bind_thinnedKernel {h : ℝ → ℝ} (hh : Continuous h) (hh0 : 
     rw [thinnedKernel_def, Kernel.withDensity_apply _
       (measurable_uncurry_thinnedDensity hGi hh.measurable), Kernel.const_apply]
   rw [funext hker,
-    Measure.bind_withDensity _ _ (measurable_uncurry_thinnedDensity hGi hh.measurable)]
+    Measure.bind_withDensity _ _ (measurable_uncurry_thinnedDensity hGi hh.measurable).aemeasurable]
   conv_rhs => rw [← withDensity_indicator measurableSet_Iic]
   congr 1
   funext t

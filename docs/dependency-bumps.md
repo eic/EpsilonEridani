@@ -141,6 +141,16 @@ moving mathlib forward on master always could. That extends the trust the projec
 places in those branches (main builds them today) to their future commits; every build still
 runs sandboxed. `scripts/test_check_bump.py` runs the guard end to end against a fake `gh`.
 
+## The docs pin: warned about, not gated
+
+`docbuild/` builds the API reference with the root toolchain but pins doc-gen4 itself, in a
+human-owned lakefile the bump cannot touch, and doc-gen4 uses Lean internals. A Lean move can
+therefore merge green and break the Pages docs build afterwards (v4.37.0 did). When the chosen
+set moves Lean, the `docs-pin` job of `update.yml` runs the Pages workflow's own compatibility
+step (`lake build doc-gen4` in `docbuild/`) against the new pins, and the bump PR's body says
+whether the pinned doc-gen4 builds. It is advisory: an incompatible pin does not block the bump,
+because that would make every Lean bump wait for a human. It tells one that the pin needs moving.
+
 ## Reporting: held back is not stuck
 
 The resolver reports, for every pin, how far it is behind its branch tip and what holds it

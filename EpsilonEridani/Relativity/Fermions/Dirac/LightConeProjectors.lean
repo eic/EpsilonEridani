@@ -997,7 +997,7 @@ a solution is parametrised by its good component. -/
 def goodProjectorEquiv (hshell : ⟪p, p⟫ₘ = m ^ 2) (hp : L.plus p ≠ 0) :
     ker (gammaMatrix p - m • 1) ≃ₗ[ℂ] range L.goodProjector :=
   LinearEquiv.ofBijective (L.goodProjector.restrict fun ψ _ => mem_range_self _ ψ) <| by
-    refine ⟨fun ψ₁ ψ₂ h => Subtype.ext (L.injOn_goodProjector hp ψ₁.2 ψ₂.2 ?_), ?_⟩
+    refine ⟨fun ψ₁ ψ₂ h => Subtype.ext (L.injOn_goodProjector hp ψ₁.property ψ₂.property ?_), ?_⟩
     · simpa only [coe_restrict_apply] using congr_arg Subtype.val h
     · rintro ⟨χ, hχ⟩
       refine ⟨⟨_, mem_ker.2 (L.gammaMatrix_sub_smul_one_apply_self_add_badOfGood_apply_eq_zero
@@ -1022,11 +1022,11 @@ theorem coe_goodProjectorEquiv_symm_apply (hshell : ⟪p, p⟫ₘ = m ^ 2) (hp :
     ((L.goodProjectorEquiv hshell hp).symm χ : Dirac) = χ + L.badOfGood p m χ := by
   let ψ : ker (gammaMatrix p - m • 1) :=
     ⟨_, mem_ker.2 (L.gammaMatrix_sub_smul_one_apply_self_add_badOfGood_apply_eq_zero hshell hp
-      χ.2)⟩
+      χ.property)⟩
   have h : χ = L.goodProjectorEquiv hshell hp ψ := by
     refine Subtype.ext ?_
     rw [coe_goodProjectorEquiv_apply]
-    exact (L.goodProjector_apply_self_add_badOfGood_apply_eq_self χ.2).symm
+    exact (L.goodProjector_apply_self_add_badOfGood_apply_eq_self χ.property).symm
   exact congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).2 h)
 
 /-- On the mass shell `p² = m²` with `p⁺ ≠ 0`, the solutions of the Dirac equation

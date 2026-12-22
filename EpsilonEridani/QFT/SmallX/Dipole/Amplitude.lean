@@ -228,7 +228,8 @@ theorem isClosed_setOfPred_isAdmissible : IsClosed {N | IsAdmissible N} := by
       (dipoleSMatrix ⁻¹' {S | S.PosSemidef}) ∩ ⋂ x, ⋂ y, {N | N x y ≤ 1} := by
     ext N
     simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, Set.mem_preimage]
-    exact ⟨fun hN => ⟨⟨hN.1, hN.2⟩, hN.3⟩, fun ⟨⟨h₁, h₂⟩, h₃⟩ => ⟨h₁, h₂, h₃⟩⟩
+    exact ⟨fun hN => ⟨⟨hN.apply_self, hN.posSemidef_dipoleSMatrix⟩, hN.le_one⟩,
+      fun ⟨⟨h₁, h₂⟩, h₃⟩ => ⟨h₁, h₂, h₃⟩⟩
   have hS : Continuous (dipoleSMatrix (α := EuclideanSpace ℝ (Fin 2))) :=
     continuous_pi fun x => continuous_pi fun y => by
       simp only [dipoleSMatrix_apply]

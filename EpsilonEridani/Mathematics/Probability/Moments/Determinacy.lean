@@ -208,7 +208,7 @@ theorem mem_ker_polynomialMomentsIcc_iff [IsFiniteMeasureOnCompacts μ] {N : ℕ
     p ∈ LinearMap.ker (polynomialMomentsIcc a b N μ) ↔
       ∀ n ≤ N, ∫ x in Icc a b, x ^ n * p.eval x ∂μ = 0 := by
   simp only [LinearMap.mem_ker, funext_iff, polynomialMomentsIcc_apply, Pi.zero_apply]
-  exact ⟨fun h n hn => h ⟨n, Nat.lt_succ_of_le hn⟩, fun h n => h n (Nat.le_of_lt_succ n.2)⟩
+  exact ⟨fun h n hn => h ⟨n, Nat.lt_succ_of_le hn⟩, fun h n => h n (Nat.le_of_lt_succ n.isLt)⟩
 
 /-- **The counterexamples to determinacy from `N + 1` moments form a nonzero subspace.** The
 polynomials of degree at most `N + 1` whose moments of order `0, …, N` on `[a, b]` against `μ` all
@@ -223,7 +223,7 @@ theorem ker_polynomialMomentsIcc_inf_degreeLT_ne_bot [IsFiniteMeasureOnCompacts 
       ((polynomialMomentsIcc a b N μ).comp (Polynomial.degreeLT ℝ (N + 2)).subtype) ≠ ⊥ :=
     LinearMap.ker_ne_bot_of_finrank_lt (by simp [e.finrank_eq])
   obtain ⟨q, hq, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  exact (Submodule.ne_bot_iff _).mpr ⟨q, ⟨hq, q.2⟩, fun h => hq0 (Subtype.ext h)⟩
+  exact (Submodule.ne_bot_iff _).mpr ⟨q, ⟨hq, q.property⟩, fun h => hq0 (Subtype.ext h)⟩
 
 /-- A nonzero polynomial is not almost everywhere zero for Lebesgue measure on a nondegenerate
 interval: it has finitely many roots, a null set, while `[a, b]` has positive length. -/

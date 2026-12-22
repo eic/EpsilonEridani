@@ -115,7 +115,7 @@ its modulus is at most one. -/
 theorem abs_multipoleS_le_one (U : WilsonConfiguration Nc) {n : ℕ}
     (x y : Fin n → EuclideanSpace ℝ (Fin 2)) : |multipoleS U x y| ≤ 1 := by
   simpa [multipoleS_def] using abs_inv_card_mul_re_trace_le_one_of_mem_unitaryGroup
-    (List.ofFn fun i => U (x i) * star (U (y i))).prod.2
+    (List.ofFn fun i => U (x i) * star (U (y i))).prod.property
 
 /-- Coincidence limit: when the first quark and the first antiquark sit at the same position,
 their Wilson lines cancel and the `2(n + 1)`-point correlator is the `2n`-point correlator of the
