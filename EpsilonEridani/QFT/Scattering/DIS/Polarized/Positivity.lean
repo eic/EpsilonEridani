@@ -244,13 +244,14 @@ theorem sq_sub_le_two_mul_sigmaT_add_sigmaTTPrime_mul_sigmaL
     (A (B.basis 2) (B.basis 1) B.longitudinalPhoton -
         A (B.basis 1) (B.basis 2) B.longitudinalPhoton) ^ 2 ≤
       2 * (B.sigmaT W + B.sigmaTTPrime (A (B.basis 3))) * B.sigmaL W := by
-  set x : Fin 3 × Fin 2 → ℂ := fun i => ![1, -((1 : ℝ) : ℂ) * I, 0] i.1 * ![1, 0] i.2 with hx
-  set y : Fin 3 × Fin 2 → ℂ := fun i => ![0, 0, 1] i.1 * ![0, 1] i.2 with hy
-  have hcs := hH.normSq_star_dotProduct_mulVec_le x y
-  have hre := RCLike.re_sq_le_normSq (star x ⬝ᵥ B.comptonMatrix W A *ᵥ y)
-  rw [RCLike.re_to_complex, RCLike.re_to_complex, hx, hy, B.re_transverse,
-    B.re_longitudinal] at hcs
-  rw [RCLike.re_to_complex, hx, hy, B.re_interference] at hre
+  have hcs := hH.normSq_star_dotProduct_mulVec_le
+    (fun i : Fin 3 × Fin 2 => ![1, -((1 : ℝ) : ℂ) * I, 0] i.1 * ![1, 0] i.2)
+    (fun i : Fin 3 × Fin 2 => ![0, 0, 1] i.1 * ![0, 1] i.2)
+  have hre := RCLike.re_sq_le_normSq
+    (star (fun i : Fin 3 × Fin 2 => ![1, -((1 : ℝ) : ℂ) * I, 0] i.1 * ![1, 0] i.2) ⬝ᵥ
+      B.comptonMatrix W A *ᵥ fun i => ![0, 0, 1] i.1 * ![0, 1] i.2)
+  rw [RCLike.re_to_complex, RCLike.re_to_complex, B.re_transverse, B.re_longitudinal] at hcs
+  rw [RCLike.re_to_complex, B.re_interference] at hre
   rw [sigmaT_apply]
   nlinarith
 

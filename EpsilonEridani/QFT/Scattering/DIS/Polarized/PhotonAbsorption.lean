@@ -148,6 +148,12 @@ lemma gamma_eq : K.gamma g = Q / ν := by
   rw [DisKinematics.gamma_def, B.gammaSq_eq, Real.sqrt_div B.virtuality_pos.le,
     Real.sqrt_sq_eq_abs, abs_of_pos B.energy_pos]
 
+include B in
+/-- The prefactor `M / (p·q)` of the spin structures, times `Q`, is `γ`. -/
+lemma sqrt_M2_div_p_dot_q_mul_sqrt_Q2 : Real.sqrt (K.M2 g) / g K.p K.q * Q = K.gamma g := by
+  rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq]
+  field_simp [B.mass_pos.ne', B.energy_pos.ne']
+
 /-- The longitudinal photon polarisation, a unit timelike vector orthogonal to `q`. -/
 def longitudinalPhoton : V := Q⁻¹ • (κ • B.basis 0 + ν • B.basis 3)
 
@@ -337,7 +343,8 @@ theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
     spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero _ _ hS, spinStructureOne_apply]
   simp only [LinearMap.smul_apply, smul_eq_mul, spinStructureOne_apply,
     B.transverseTarget_S, B.transverseTarget_toDisKinematics]
-  rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq, B.det_longitudinalPhoton_basis_two_q_basis_one]
+  rw [B.det_longitudinalPhoton_basis_two_q_basis_one, ← B.sqrt_M2_div_p_dot_q_mul_sqrt_Q2,
+    B.p_dot_q]
   field_simp [B.mass_pos.ne', B.energy_pos.ne']
 
 /-- The frame orientation on `(e₁, ε_L, q, e₂)` is the photon virtuality `Q`: the arguments
@@ -401,8 +408,8 @@ theorem fromG1G2LinearMap_basis_two_basis_one_longitudinalPhoton (g₁ g₂ : �
   rw [fromG1G2LinearMap_apply_of_apply_q_eq_zero _ _ _ _ _ hq]
   simp only [LinearMap.smul_apply, smul_eq_mul, spinStructureOneLinearMap_apply,
     AlternatingMap.bilinMap_apply]
-  rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq, B.det_basis_one_longitudinalPhoton_q_basis_two]
-  field_simp [B.mass_pos.ne', B.energy_pos.ne']
+  rw [B.det_basis_one_longitudinalPhoton_q_basis_two, ← B.sqrt_M2_div_p_dot_q_mul_sqrt_Q2]
+  ring
 
 /-- The virtual-photon transverse asymmetry, using the tensor with longitudinal target spin.
 The physical ratio requires nonzero transverse absorption. -/
