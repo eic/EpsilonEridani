@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission
+public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Basic
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
@@ -25,7 +25,7 @@ isolates the infrared divergence at finite lepton mass, including its finite par
 requiring the dilogarithmic evaluation of the full vertex. The triangle is stripped of the
 loop normalization and numerator coefficients. The coefficient is evaluated using
 `Real.integral_one_sub_sq_inv_eq_artanh` from TauCeti, then compared to the angular average of
-`SoftEmission` to identify the weighted scalar-triangle coefficient needed for infrared
+`SoftEmission.Basic` to identify the weighted scalar-triangle coefficient needed for infrared
 cancellation.
 -/
 

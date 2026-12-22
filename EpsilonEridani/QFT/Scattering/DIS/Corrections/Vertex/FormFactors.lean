@@ -358,7 +358,7 @@ theorem tendsto_vertexPauliFormFactor_zero_transfer (α : ℝ) {m : ℝ} (hm : m
 
 /-- The Dirac part of the virtual relative correction (twice the amplitude correction)
  plus the soft-real relative correction of a unit-charged lepton line has a finite limit.
- The soft cutoff is measured in the incoming lepton rest frame, as in `SoftEmission`.
+ The soft cutoff is measured in the incoming lepton rest frame, as in `SoftEmission.Basic`.
  The Pauli term is separately finite by `tendsto_vertexPauliFormFactor`. -/
 theorem tendsto_two_mul_vertexDiracCorrection_add_chargedLineSoftRelativeCorrection
     (α : ℝ) {m Q2 ω₀ : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) (hω : 0 < ω₀) :
