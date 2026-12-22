@@ -72,6 +72,7 @@ axis `j`).
 * `abs_gpd_zero_skewness_sub_le`: the Lipschitz bound
   `|H(x, 0, -‖Δ⊥‖²) - H(x, 0, 0)| ≤ 2π² ‖Δ⊥‖² ∫ d²b ‖b‖² |q(x, b)|`, which lets the slope pass under
   an integral over `x` (`EpsilonEridani.Particles.Parton.GPD.ChargeRadius`).
+  `abs_gpd_zero_skewness_sub_le_of_nonpos` is its form in `t = -‖Δ⊥‖² ≤ 0`.
 * `impactParameterSecondMoment_nonneg`, `transverseRadiusSq_nonneg`: if the transform is
   non-negative almost everywhere — in particular under the positive-definiteness hypothesis
   that makes it a density — the second moment and the radius are non-negative.
@@ -226,6 +227,11 @@ theorem integral_one_sub_cos_mul_impactParameterTransform
   rw [integral_sub hFint hcos, integral_cos_mul_impactParameterTransform hint hFint hΔ,
     integral_impactParameterTransform hint hFint h0]
 
+/-- On the spacelike half-line `t ≤ 0`, the axis vector `√(-t) eⱼ` has `‖√(-t) eⱼ‖² = -t`. -/
+private lemma norm_sqrt_neg_smul_single_sq {t : ℝ} (ht : t ≤ 0) (j : Fin 2) :
+    ‖√(-t) • EuclideanSpace.single j (1 : ℝ)‖ ^ 2 = -t := by
+  simp [norm_smul, sq_sqrt (neg_nonneg.2 ht)]
+
 /-- The coordinate axis `Δ⊥ = √(-t) eⱼ`: for `t < 0` close to `0`, the profile is continuous at
 it (given continuity near `0`), `-‖Δ⊥‖² = t`, and `2π ⟪b, Δ⊥⟫ = 2π √(-t) bⱼ`. -/
 private lemma eventually_axis_impactParameter
@@ -239,7 +245,7 @@ private lemma eventually_axis_impactParameter
     have hc : Continuous fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ) := by fun_prop
     simpa using hc.continuousWithinAt.tendsto (s := Iio 0) (x := 0)
   filter_upwards [hΔ.eventually hcont, self_mem_nhdsWithin] with t ht ht0
-  refine ⟨ht, by simp [norm_smul, sq_sqrt (neg_nonneg.2 ht0.le)], fun b => ?_⟩
+  refine ⟨ht, by rw [norm_sqrt_neg_smul_single_sq ht0.le, neg_neg], fun b => ?_⟩
   -- `EuclideanSpace.inner_single_right` leaves a `conj`, trivial on `ℝ`.
   simp only [inner_smul_right, EuclideanSpace.inner_single_right, one_mul, conj_trivial,
     mul_assoc]
@@ -379,6 +385,20 @@ theorem abs_gpd_zero_skewness_sub_le
     nlinarith [sq_nonneg π]
   simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 (cos_le_one _))]
   linarith [mul_le_mul_of_nonneg_right hu (abs_nonneg (impactParameterTransform H i x b))]
+
+/-- **The Lipschitz bound in `t`.** Under the hypotheses of `abs_gpd_zero_skewness_sub_le` at
+`Δ⊥ = √(-t) eⱼ`, for `t ≤ 0`,
+`|H(x, 0, t) - H(x, 0, 0)| ≤ 2π² (-t) ∫ d²b ‖b‖² |q(x, b)|`. -/
+theorem abs_gpd_zero_skewness_sub_le_of_nonpos
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b) {t : ℝ} (ht : t ≤ 0)
+    (j : Fin 2)
+    (hΔ : ContinuousAt (zeroSkewnessProfile H i x) (√(-t) • EuclideanSpace.single j (1 : ℝ)))
+    (h0 : ContinuousAt (zeroSkewnessProfile H i x) 0) :
+    |H i x 0 t - H i x 0 0| ≤
+      2 * π ^ 2 * (-t) * ∫ b, ‖b‖ ^ 2 * |impactParameterTransform H i x b| := by
+  have h := abs_gpd_zero_skewness_sub_le hint hmom hΔ h0
+  rwa [norm_sqrt_neg_smul_single_sq ht, neg_neg] at h
 
 /-! ### The exponential `t`-profile -/
 

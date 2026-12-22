@@ -119,14 +119,9 @@ theorem hasDerivWithinAt_mellinMomentGpd_zero_zero_skewness
     rcases ht.lt_or_eq with ht | rfl
     · exact hmeas t ht
     · exact hH0.aestronglyMeasurable
-  · -- The bound `abs_gpd_zero_skewness_sub_le` at `Δ⊥ = √(-t) e₀`, where `-‖Δ⊥‖² = t`.
-    filter_upwards [self_mem_nhdsWithin] with t (ht : t ≤ 0)
+  · filter_upwards [self_mem_nhdsWithin] with t (ht : t ≤ 0)
     filter_upwards [hint, hmom, hcont] with x hi hm hc
-    have hn : ‖√(-t) • EuclideanSpace.single (0 : Fin 2) (1 : ℝ)‖ ^ 2 = -t := by
-      simp [norm_smul, sq_sqrt (neg_nonneg.2 ht)]
-    have h := abs_gpd_zero_skewness_sub_le hi hm hc.continuousAt hc.continuousAt
-      (Δ := √(-t) • EuclideanSpace.single (0 : Fin 2) (1 : ℝ))
-    rw [hn, neg_neg] at h
+    have h := abs_gpd_zero_skewness_sub_le_of_nonpos hi hm ht 0 hc.continuousAt hc.continuousAt
     rw [Real.norm_eq_abs, Real.norm_eq_abs, sub_zero, abs_of_nonpos ht]
     linarith
   · filter_upwards [hint, hmom, hcont] with x hi hm hc
