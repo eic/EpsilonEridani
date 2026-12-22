@@ -62,7 +62,7 @@ theorem tensorPartialDeriv_const (X : Matrix n n 𝕜) (x : n → 𝕜) :
   funext ρ
   apply tensorPartialDeriv_eq_of_hasLineDerivAt
   intro μ ν
-  change HasDerivAt (fun _ : 𝕜 => X μ ν) 0 0
+  simp only [HasLineDerivAt]
   exact hasDerivAt_const (0 : 𝕜) (X μ ν)
 
 end EpsilonEridani

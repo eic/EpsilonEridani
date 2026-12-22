@@ -19,6 +19,7 @@ public section
 namespace minkowskiMatrix
 
 /-- The inverse Minkowski matrix equals the Minkowski matrix in any dimension. -/
+@[simp]
 lemma inv_eq_self {d : ℕ} : (@minkowskiMatrix d)⁻¹ = minkowskiMatrix :=
   Matrix.inv_eq_left_inv minkowskiMatrix.sq
 
