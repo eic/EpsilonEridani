@@ -5,11 +5,11 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.LightCone
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.PhysicalRegion
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.RapidityGap.Basic
 public import EpsilonEridani.Relativity.LightConeBasis
+import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 
 /-!
 # The rapidity gap bounded by `ln(1/ξ)`
