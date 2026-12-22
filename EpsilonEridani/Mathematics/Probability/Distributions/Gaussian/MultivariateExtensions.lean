@@ -16,10 +16,10 @@ import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 Mathlib's standard Gaussian measure `stdGaussian E` on a finite-dimensional real inner product
 space has independent standard normal coordinates in any orthonormal basis. This file computes
-the second moments `∫ ⟪x, v⟫² ∂(stdGaussian E) = ‖v‖²` of the coordinates
-(`ProbabilityTheory.integral_inner_sq_stdGaussian`), themselves the case `L = innerSL ℝ v` of the
-second moment `∫ (L x)² ∂(stdGaussian E) = ‖L‖²` of a continuous linear functional `L`
-(`ProbabilityTheory.integral_dual_sq_stdGaussian`). The second moment of the norm,
+the second moment `∫ (L x)² ∂(stdGaussian E) = ‖L‖²` of a continuous linear functional `L`
+(`ProbabilityTheory.integral_dual_sq_stdGaussian`); its case `L = innerSL ℝ v`, the second moment
+`∫ ⟪v, x⟫² ∂(stdGaussian E) = ‖v‖²` of a coordinate, is TauCeti's
+`TauCeti.Probability.integral_sq_inner_stdGaussian`. The second moment of the norm,
 `∫ ‖x‖² ∂(stdGaussian E) = dim E`, is TauCeti's `TauCeti.Probability.integral_norm_sq_stdGaussian`;
 this file gives the same moment for its image under `x ↦ σ • x`, the isotropic Gaussian of width
 `σ`,
@@ -63,14 +63,6 @@ theorem integral_dual_sq_stdGaussian (L : StrongDual ℝ E) :
   -- `L` is a centred random variable of variance `‖L‖²`
   rw [← variance_of_integral_eq_zero (by fun_prop) (integral_strongDual_stdGaussian L),
     variance_dual_stdGaussian]
-
-/-- The coordinate `⟪x, v⟫` of the standard Gaussian has second moment `‖v‖²`:
-`∫ ⟪x, v⟫² ∂(stdGaussian E) = ‖v‖²`. -/
-@[simp]
-theorem integral_inner_sq_stdGaussian (v : E) :
-    ∫ x, ⟪x, v⟫ ^ 2 ∂(stdGaussian E) = ‖v‖ ^ 2 := by
-  -- the coordinate is the continuous linear functional `innerSL ℝ v`, up to symmetry
-  simpa [real_inner_comm] using integral_dual_sq_stdGaussian (innerSL ℝ v)
 
 /-- The second moment of the standard Gaussian dilated by `σ` is `σ²` times the dimension:
 `∫ ‖x‖² ∂((stdGaussian E).map (σ • ·)) = σ² dim E`. -/
@@ -120,6 +112,7 @@ theorem norm_sq_charFun_map_smul_stdGaussian (σ : ℝ) (t : E) :
 positive-semidefinite covariance parameter `S`: `E‖X - m‖⁴ = (tr S)² + 2 tr (S²)`. For the
 isotropic law `S = c • 1` on `EuclideanSpace ℝ ι` this is `d (d + 2) c²`, with `d` the cardinality
 of `ι`. -/
+@[simp]
 theorem integral_norm_sub_pow_four_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) :
     ∫ x, ‖x - m‖ ^ 4 ∂multivariateGaussian m S = S.trace ^ 2 + 2 * (S * S).trace := by
