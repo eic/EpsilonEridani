@@ -138,8 +138,9 @@ theorem loopNumber_eq_zero_iff [Finite V(G)] [Finite E(G)] : loopNumber G = 0 â†
 
 /-- Euler's identity for a finite forest: its edges and its components together count its
 vertices. -/
-theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] [Finite E(G)] (h : G.IsForest) :
+theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] (h : G.IsForest) :
     E(G).ncard + G.componentCount = V(G).ncard := by
+  let : Finite E(G) := h.finite_edgeSet.to_subtype
   have := loopNumber_add_ncard_vertexSet G
   rw [loopNumber_eq_zero_iff.mpr h] at this
   omega

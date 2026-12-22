@@ -139,8 +139,9 @@ theorem isSpanningForest_iff_componentCount_restrict_eq [Finite V(G)] : G.IsSpan
     connectedComponentOf_eq_connectedComponentOf_iff]
   exact hxy
 
-/-- A spanning forest has as many edges as vertices, less the number of connected components. -/
-theorem IsSpanningForest.ncard_add_componentCount [Finite V(G)] [Finite E(G)]
+/-- A spanning forest of a finite-vertex graph has as many edges as vertices, less the number of
+connected components. -/
+theorem IsSpanningForest.ncard_add_componentCount [Finite V(G)]
     (hF : G.IsSpanningForest F) : F.ncard + G.componentCount = V(G).ncard := by
   have h := hF.isForest.ncard_edgeSet_add_componentCount
   rwa [edgeSet_restrict_of_subset hF.subset_edgeSet, hF.componentCount_restrict,
