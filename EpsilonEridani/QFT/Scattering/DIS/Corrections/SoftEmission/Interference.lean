@@ -24,9 +24,10 @@ bounded away from zero throughout the closed unit ball. Consequently the angular
 Lipschitz up to the null endpoint and the common radial estimate gives a logarithmic
 photon-mass asymptotic, with an absolutely integrable remainder and a quadratic mass-to-cutoff
 error bound. The angular and radial contractions are algebraic for arbitrary leg families.
-Their polarization-sum interpretation requires charge conservation of both currents, enforced
-by `softRealRelativeCorrection` through `netCharge L = 0` and `netCharge M = 0`. The mixed
-contraction of two separately conserved currents enters their squared sum with a factor of two.
+Their polarization-sum interpretation requires charge conservation and nonvanishing photon
+denominators for both currents. `softRealRelativeCorrection` requires zero net charge and
+future timelike momenta for each family. The mixed contraction of two separately conserved
+currents enters their squared sum with a factor of two.
 
 The convention for the soft current is that of Yennie, Frautschi and Suura, Ann. Phys. 13
 (1961), 379–452. All integrals here are in the eikonal approximation and the coordinate frame
@@ -234,25 +235,35 @@ theorem exists_lipschitzOnWith_eikonalAngularAverage (L : ι → ChargedLeg (Lor
 cross section, with future timelike external momenta, positive regulator mass and cutoff at or
 above the mass. For two distinct conserved currents the interference contribution is twice this
 value. The angular average includes the signed charges of the external legs. The net-charge
-proofs license the polarization sum; the underlying algebraic integral `softRadialIntegral`
-is available for arbitrary angular weights. -/
+and future timelike proofs license the polarization sum by ensuring current conservation;
+the underlying algebraic integral `softRadialIntegral` is available for arbitrary angular
+weights. -/
 def softRealRelativeCorrection (α : ℝ) (L : ι → ChargedLeg (Lorentz.Vector 3))
-    (M : κ → ChargedLeg (Lorentz.Vector 3)) (_hQL : netCharge L = 0) (_hQM : netCharge M = 0)
+    (M : κ → ChargedLeg (Lorentz.Vector 3))
+    (_hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
+    (_hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
+    (_hQL : netCharge L = 0) (_hQM : netCharge M = 0)
     (lam ω₀ : ℝ) : ℝ :=
   α / Real.pi * softRadialIntegral (eikonalAngularAverage L M) lam ω₀
 
 lemma softRealRelativeCorrection_def (α : ℝ) (L : ι → ChargedLeg (Lorentz.Vector 3))
-    (M : κ → ChargedLeg (Lorentz.Vector 3)) (hQL : netCharge L = 0) (hQM : netCharge M = 0)
+    (M : κ → ChargedLeg (Lorentz.Vector 3))
+    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
+    (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
+    (hQL : netCharge L = 0) (hQM : netCharge M = 0)
     (lam ω₀ : ℝ) :
-    softRealRelativeCorrection α L M hQL hQM lam ω₀ =
+    softRealRelativeCorrection α L M hL hM hQL hQM lam ω₀ =
       α / Real.pi * softRadialIntegral (eikonalAngularAverage L M) lam ω₀ := (rfl)
 
 /-- Exchanging the charged-leg families preserves the mixed contribution. -/
 theorem softRealRelativeCorrection_comm (α : ℝ) (L : ι → ChargedLeg (Lorentz.Vector 3))
-    (M : κ → ChargedLeg (Lorentz.Vector 3)) (hQL : netCharge L = 0) (hQM : netCharge M = 0)
+    (M : κ → ChargedLeg (Lorentz.Vector 3))
+    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
+    (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
+    (hQL : netCharge L = 0) (hQM : netCharge M = 0)
     (lam ω₀ : ℝ) :
-    softRealRelativeCorrection α L M hQL hQM lam ω₀ =
-      softRealRelativeCorrection α M L hQM hQL lam ω₀ := by
+    softRealRelativeCorrection α L M hL hM hQL hQM lam ω₀ =
+      softRealRelativeCorrection α M L hM hL hQM hQL lam ω₀ := by
   simp only [softRealRelativeCorrection_def, funext (eikonalAngularAverage_comm L M)]
 
 /-- The self term of a conserved current is nonnegative for a nonnegative coupling and
@@ -261,7 +272,7 @@ theorem softRealRelativeCorrection_self_nonneg {α : ℝ} (hα : 0 ≤ α)
     (L : ι → ChargedLeg (Lorentz.Vector 3))
     (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
     (hQ : netCharge L = 0) {lam ω₀ : ℝ} (hlam : 0 < lam) (hcut : lam ≤ ω₀) :
-    0 ≤ softRealRelativeCorrection α L L hQ hQ lam ω₀ := by
+    0 ≤ softRealRelativeCorrection α L L hL hL hQ hQ lam ω₀ := by
   rw [softRealRelativeCorrection_def, softRadialIntegral_def]
   apply mul_nonneg (div_nonneg hα Real.pi_pos.le)
   apply intervalIntegral.integral_nonneg ((le_div_iff₀ hlam).2 (by simpa using hcut))
@@ -281,10 +292,11 @@ theorem softRealRelativeCorrection_sumElim_self (α : ℝ)
     (hQL : netCharge L = 0) (hQM : netCharge M = 0)
     {lam ω₀ : ℝ} (hlam : 0 < lam) (hcut : lam ≤ ω₀) :
     softRealRelativeCorrection α (Sum.elim L M) (Sum.elim L M)
+        (Sum.rec hL hM) (Sum.rec hL hM)
         (by simp [hQL, hQM]) (by simp [hQL, hQM]) lam ω₀ =
-      softRealRelativeCorrection α L L hQL hQL lam ω₀ +
-        softRealRelativeCorrection α M M hQM hQM lam ω₀ +
-        2 * softRealRelativeCorrection α L M hQL hQM lam ω₀ := by
+      softRealRelativeCorrection α L L hL hL hQL hQL lam ω₀ +
+        softRealRelativeCorrection α M M hM hM hQM hQM lam ω₀ +
+        2 * softRealRelativeCorrection α L M hL hM hQL hQM lam ω₀ := by
   obtain ⟨_, hLL⟩ := exists_lipschitzOnWith_eikonalAngularAverage L L hL hL
   obtain ⟨_, hMM⟩ := exists_lipschitzOnWith_eikonalAngularAverage M M hM hM
   obtain ⟨_, hLM⟩ := exists_lipschitzOnWith_eikonalAngularAverage L M hL hM
@@ -311,7 +323,7 @@ theorem tendsto_softRealRelativeCorrection_sub_log (α : ℝ)
     (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
     (hQL : netCharge L = 0) (hQM : netCharge M = 0)
     {ω₀ : ℝ} (hω : 0 < ω₀) :
-    Tendsto (fun lam => softRealRelativeCorrection α L M hQL hQM lam ω₀ -
+    Tendsto (fun lam => softRealRelativeCorrection α L M hL hM hQL hQM lam ω₀ -
       α / Real.pi * (eikonalAngularAverage L M 1 * Real.log (ω₀ / lam))) (𝓝[>] 0)
       (𝓝 (α / Real.pi * softRadialRemainder (eikonalAngularAverage L M))) := by
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_eikonalAngularAverage L M hL hM
@@ -326,7 +338,7 @@ theorem exists_abs_softRealRelativeCorrection_sub_log_sub_le
     (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
     (hQL : netCharge L = 0) (hQM : netCharge M = 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (α : ℝ) {lam ω₀ : ℝ}, 0 < lam → lam ≤ ω₀ →
-      |softRealRelativeCorrection α L M hQL hQM lam ω₀ -
+      |softRealRelativeCorrection α L M hL hM hQL hQM lam ω₀ -
         α / Real.pi * (eikonalAngularAverage L M 1 * Real.log (ω₀ / lam)) -
         α / Real.pi * softRadialRemainder (eikonalAngularAverage L M)| ≤
         |α / Real.pi| * (C * (lam / ω₀) ^ 2 / 2) := by
