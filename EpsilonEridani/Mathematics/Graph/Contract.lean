@@ -305,7 +305,7 @@ def contractContractEquiv (G : Graph α β) (h : F₁ ∪ F₂ = F) :
       by_cases he₁ : e ∈ F₁
       · rw [hab.contractVertex_eq he₁]
       · exact (hab.contract he₁).contractVertex_eq
-          (((h.symm.subset he) : e ∈ F₁ ∪ F₂).resolve_left he₁)
+          (((mem_union _ _ _).mp (h.symm.subset he)).resolve_left he₁)
   left_inv q := by
     obtain ⟨u, rfl⟩ := (G.contract F₁).contractVertex_surjective F₂ q
     obtain ⟨x, rfl⟩ := G.contractVertex_surjective F₁ u
@@ -339,7 +339,7 @@ theorem contractVertex_contractVertex_eq_iff (h : F₁ ∪ F₂ = F) {x y : α} 
 /-- A class is a vertex of the once-contracted graph exactly when its preimage under the
 relabelling is a vertex of the twice-contracted graph. -/
 -- `simp↓`: the subterm lemma `vertexSet_contract` would otherwise rewrite `V(G.contract F)` first.
-@[simp↓]
+@[simp↓, grind =]
 theorem contractContractEquiv_mem_vertexSet_iff (h : F₁ ∪ F₂ = F)
     {u : Quot ((G.contract F₁).restrict F₂).Reachable} :
     G.contractContractEquiv h u ∈ V(G.contract F) ↔ u ∈ V((G.contract F₁).contract F₂) := by
@@ -350,7 +350,7 @@ theorem contractContractEquiv_mem_vertexSet_iff (h : F₁ ∪ F₂ = F)
 /-- The relabelling matches the links of the twice-contracted graph with those of the
 once-contracted graph. -/
 -- `simp↓`: `contract_isLink_iff` would otherwise unfold the left-hand side first.
-@[simp↓]
+@[simp↓, grind =]
 theorem contract_isLink_contractContractEquiv_iff (h : F₁ ∪ F₂ = F)
     {u v : Quot ((G.contract F₁).restrict F₂).Reachable} :
     (G.contract F).IsLink e (G.contractContractEquiv h u) (G.contractContractEquiv h v) ↔
@@ -359,7 +359,8 @@ theorem contract_isLink_contractContractEquiv_iff (h : F₁ ∪ F₂ = F)
   obtain ⟨x, rfl⟩ := G.contractVertex_surjective F₁ u
   obtain ⟨v, rfl⟩ := (G.contract F₁).contractVertex_surjective F₂ v
   obtain ⟨y, rfl⟩ := G.contractVertex_surjective F₁ v
-  simp only [contractContractEquiv_contractVertex, contract_isLink_iff, ← h, mem_union, not_or]
+  have hF : e ∉ F ↔ e ∉ F₁ ∧ e ∉ F₂ := by rw [← h, mem_union, not_or]
+  simp only [contractContractEquiv_contractVertex, contract_isLink_iff, hF]
   constructor
   · rintro ⟨⟨he₁, he₂⟩, a, b, hab, hx, hy⟩
     exact ⟨he₂, _, _, ⟨he₁, a, b, hab, rfl, rfl⟩, (contractVertex_contractVertex_eq_iff h).mpr hx,
@@ -435,6 +436,35 @@ theorem coe_contractCommIso_vertexEquiv (u : V((G.contract F₁).contract F₂))
 theorem coe_contractCommIso_edgeEquiv (e : E((G.contract F₁).contract F₂)) :
     ((G.contractCommIso F₁ F₂).edgeEquiv e : β) = e := by
   simp [contractCommIso, Iso.trans_edgeEquiv, Iso.symm_edgeEquiv]
+
+/-- Commuting the contractions back is the inverse isomorphism. -/
+@[simp]
+theorem contractCommIso_symm : (G.contractCommIso F₁ F₂).symm = G.contractCommIso F₂ F₁ := by
+  refine Iso.ext (Equiv.ext fun u => ?_) (Equiv.ext fun e => ?_)
+  · rw [Iso.symm_vertexEquiv, Equiv.symm_apply_eq]
+    obtain ⟨u, hu⟩ := u
+    obtain ⟨u, rfl⟩ := (G.contract F₂).contractVertex_surjective F₁ u
+    obtain ⟨x, rfl⟩ := G.contractVertex_surjective F₂ u
+    ext
+    simp
+  · rw [Iso.symm_edgeEquiv, Equiv.symm_apply_eq]
+    ext
+    simp
+
+/-- The inverse vertex bijection of `Graph.contractCommIso` passes through the classes of
+`G.contract (F₂ ∪ F₁)`. -/
+@[simp]
+theorem coe_contractCommIso_vertexEquiv_symm (u : V((G.contract F₂).contract F₁)) :
+    ((G.contractCommIso F₁ F₂).vertexEquiv.symm u :
+        Quot ((G.contract F₁).restrict F₂).Reachable) =
+      (G.contractContractEquiv (union_comm F₁ F₂)).symm (G.contractContractEquiv rfl u) := by
+  rw [← Iso.symm_vertexEquiv, contractCommIso_symm, coe_contractCommIso_vertexEquiv]
+
+/-- The inverse edge bijection of `Graph.contractCommIso` keeps every edge. -/
+@[simp]
+theorem coe_contractCommIso_edgeEquiv_symm (e : E((G.contract F₂).contract F₁)) :
+    ((G.contractCommIso F₁ F₂).edgeEquiv.symm e : β) = e := by
+  rw [← Iso.symm_edgeEquiv, contractCommIso_symm, coe_contractCommIso_edgeEquiv]
 
 end ContractContract
 
