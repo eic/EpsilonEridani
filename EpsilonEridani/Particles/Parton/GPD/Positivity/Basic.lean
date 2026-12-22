@@ -186,7 +186,7 @@ theorem abs_sub_le_nonFlipPositivityBound {M : Model Flavor} {f : PDF.Pdf Flavor
     (hξ : |ξ| < 1) :
     |M.H i x ξ t - ξ ^ 2 / (1 - ξ ^ 2) * M.E i x ξ t| ≤ nonFlipPositivityBound f Q2 i x ξ := by
   obtain ⟨-, -, hle⟩ := posSemidef_nonFlipPositivityMatrix_iff.1 hP
-  have hpos : 0 < 1 - ξ ^ 2 := sub_pos.2 (sq_lt_one_iff_abs_lt_one ξ |>.2 hξ)
+  have hpos : 0 < 1 - ξ ^ 2 := one_sub_sq_pos hξ
   rw [helicityNonFlip_eq_sqrt_mul M i x ξ t, mul_pow, Real.sq_sqrt hpos.le] at hle
   rw [nonFlipPositivityBound_def]
   refine Real.abs_le_sqrt ?_
@@ -211,7 +211,7 @@ theorem tendsto_nonFlipPositivityBound_nhdsGT {f : PDF.Pdf Flavor} {Q2 : ℝ} {i
     {ξ c : ℝ} (hξ : |ξ| < 1) (hc : 0 < c) (hf : Tendsto (fun y => f i y Q2) (𝓝[>] 0) atTop)
     (hin : ∀ᶠ x in 𝓝[>] ξ, c ≤ f i (momentumFractionIn x ξ) Q2) :
     Tendsto (fun x => nonFlipPositivityBound f Q2 i x ξ) (𝓝[>] ξ) atTop := by
-  have hpos : 0 < 1 - ξ ^ 2 := sub_pos.2 (sq_lt_one_iff_abs_lt_one ξ |>.2 hξ)
+  have hpos : 0 < 1 - ξ ^ 2 := one_sub_sq_pos hξ
   have hout : Tendsto (fun x => f i (momentumFractionOut x ξ) Q2) (𝓝[>] ξ) atTop :=
     hf.comp (tendsto_momentumFractionOut_nhdsGT (abs_lt.1 hξ).2)
   have hlow : Tendsto (fun x => c / (1 - ξ ^ 2) * f i (momentumFractionOut x ξ) Q2) (𝓝[>] ξ)
