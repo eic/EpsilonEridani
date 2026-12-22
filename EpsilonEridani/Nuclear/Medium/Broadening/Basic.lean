@@ -119,6 +119,12 @@ theorem harmonicOscillatorKernel_def (qhat ℓ : ℝ) :
     harmonicOscillatorKernel qhat ℓ = multivariateGaussian 0 ((qhat * ℓ / 2) • 1) :=
   (rfl)
 
+/-- The covariance `(qhat ℓ / 2) • 1` of the harmonic-oscillator kernel is positive semidefinite
+for `qhat ℓ ≥ 0`. -/
+private lemma posSemidef_covariance {qhat ℓ : ℝ} (h : 0 ≤ qhat * ℓ) :
+    ((qhat * ℓ / 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).PosSemidef :=
+  Matrix.PosSemidef.one.smul (by linarith)
+
 /-- The harmonic-oscillator kernel is a Gaussian measure, in particular a probability measure. -/
 instance (qhat ℓ : ℝ) : IsGaussian (harmonicOscillatorKernel qhat ℓ) := by
   rw [harmonicOscillatorKernel_def]
@@ -132,10 +138,10 @@ theorem harmonicOscillatorKernel_eq_dirac_iff {qhat ℓ : ℝ} :
   rcases le_or_gt (qhat * ℓ) 0 with h | h
   · -- a covariance `c • 1` with `c ≤ 0` is the negative of a positive-semidefinite matrix
     refine iff_of_true ?_ h
-    rw [← neg_neg (qhat * ℓ / 2), neg_smul]
-    exact multivariateGaussian_neg_right 0 (Matrix.PosSemidef.one.smul (by linarith))
+    rw [show qhat * ℓ / 2 = -(-qhat * ℓ / 2) by ring, neg_smul]
+    exact multivariateGaussian_neg_right 0 (posSemidef_covariance (by linarith))
   · refine iff_of_false ?_ h.not_ge
-    rw [multivariateGaussian_eq_dirac_iff 0 (Matrix.PosSemidef.one.smul (by linarith)),
+    rw [multivariateGaussian_eq_dirac_iff 0 (posSemidef_covariance h.le),
       smul_eq_zero, not_or]
     exact ⟨by linarith, one_ne_zero⟩
 
@@ -159,7 +165,7 @@ theorem isPathLengthSemigroup_harmonicOscillatorKernel (qhat : ℝ) :
   rcases le_or_gt 0 qhat with hq | hq
   · simp only [harmonicOscillatorKernel_def]
     rw [multivariateGaussian_conv_multivariateGaussian 0 0
-      (Matrix.PosSemidef.one.smul (by positivity)) (Matrix.PosSemidef.one.smul (by positivity))]
+      (posSemidef_covariance (mul_nonneg hq hs)) (posSemidef_covariance (mul_nonneg hq ht))]
     congr 1
     · simp
     · module
@@ -179,23 +185,20 @@ theorem integral_id_harmonicOscillatorKernel (qhat ℓ : ℝ) :
 approximation reproduces the transport coefficient `qhat` by construction. -/
 theorem integral_norm_sq_harmonicOscillatorKernel {qhat ℓ : ℝ} (h : 0 ≤ qhat * ℓ) :
     ∫ p, ‖p‖ ^ 2 ∂harmonicOscillatorKernel qhat ℓ = qhat * ℓ := by
-  have h2 := integral_norm_sub_sq_multivariateGaussian
-    (Matrix.PosSemidef.one.smul (by linarith : 0 ≤ qhat * ℓ / 2))
+  have h2 := integral_norm_sub_sq_multivariateGaussian_smul_one (by linarith : 0 ≤ qhat * ℓ / 2)
     (0 : EuclideanSpace ℝ (Fin 2))
-  simp only [sub_zero, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, smul_eq_mul] at h2
-  rw [harmonicOscillatorKernel_def, h2]
+  simp only [sub_zero] at h2
+  rw [harmonicOscillatorKernel_def, h2, Fintype.card_fin]
   ring
 
 /-- The fourth moment of the harmonic-oscillator kernel is `⟨p⊥⁴⟩ = 2 (qhat ℓ)²` for `qhat ℓ ≥ 0`,
 twice the square of its second moment, as for every centred isotropic Gaussian on the plane. -/
 theorem integral_norm_pow_four_harmonicOscillatorKernel {qhat ℓ : ℝ} (h : 0 ≤ qhat * ℓ) :
     ∫ p, ‖p‖ ^ 4 ∂harmonicOscillatorKernel qhat ℓ = 2 * (qhat * ℓ) ^ 2 := by
-  have h4 := integral_norm_sub_pow_four_multivariateGaussian
-    (Matrix.PosSemidef.one.smul (by linarith : 0 ≤ qhat * ℓ / 2))
-    (0 : EuclideanSpace ℝ (Fin 2))
-  simp only [sub_zero, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
-    Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, smul_eq_mul] at h4
-  rw [harmonicOscillatorKernel_def, h4]
+  have h4 := integral_norm_sub_pow_four_multivariateGaussian_smul_one
+    (by linarith : 0 ≤ qhat * ℓ / 2) (0 : EuclideanSpace ℝ (Fin 2))
+  simp only [sub_zero] at h4
+  rw [harmonicOscillatorKernel_def, h4, Fintype.card_fin]
   ring
 
 /-- The fourth moment of the harmonic-oscillator kernel is twice the square of its second moment,

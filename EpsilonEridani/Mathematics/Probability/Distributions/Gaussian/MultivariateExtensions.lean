@@ -42,7 +42,10 @@ parameter `S`, the fourth moment of the distance from the mean is
 (`ProbabilityTheory.integral_norm_sub_pow_four_multivariateGaussian`). It is Isserlis' theorem for
 the fourth mixed moments of the coordinates,
 `TauCeti.Probability.integral_mul_mul_mul_sub_multivariateGaussian`, summed over pairs of
-coordinates.
+coordinates. For the isotropic law with covariance `c • 1`, `c ≥ 0`, on `EuclideanSpace ℝ ι`, the
+second and fourth moments of the distance from the mean are `d c` and `d (d + 2) c²`, with `d` the
+cardinality of `ι` (`ProbabilityTheory.integral_norm_sub_sq_multivariateGaussian_smul_one`,
+`ProbabilityTheory.integral_norm_sub_pow_four_multivariateGaussian_smul_one`).
 -/
 
 public section
@@ -110,8 +113,8 @@ theorem norm_sq_charFun_map_smul_stdGaussian (σ : ℝ) (t : E) :
 
 /-- The fourth moment of the distance of a multivariate Gaussian law from its mean, for a
 positive-semidefinite covariance parameter `S`: `E‖X - m‖⁴ = (tr S)² + 2 tr (S²)`. For the
-isotropic law `S = c • 1` on `EuclideanSpace ℝ ι` this is `d (d + 2) c²`, with `d` the cardinality
-of `ι`. -/
+isotropic law `S = c • 1` this is `d (d + 2) c²`
+(`ProbabilityTheory.integral_norm_sub_pow_four_multivariateGaussian_smul_one`). -/
 @[simp]
 theorem integral_norm_sub_pow_four_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) :
@@ -129,8 +132,7 @@ theorem integral_norm_sub_pow_four_multivariateGaussian {ι : Type*} [Fintype ι
     convert IsGaussian.integrable_prod_clm (multivariateGaussian m S)
       (Finset.univ : Finset (Fin 4)) ![EuclideanSpace.proj i, EuclideanSpace.proj i,
         EuclideanSpace.proj j, EuclideanSpace.proj j] ![-m i, -m i, -m j, -m j] using 2 with x
-    simp [Fin.prod_univ_four]
-    ring
+    simp [Fin.prod_univ_four, sub_eq_add_neg, mul_assoc]
   -- Isserlis' theorem evaluates each term, and `S` is symmetric
   have hsymm (i j : ι) : S j i = S i j := by simpa using hS.isHermitian.apply i j
   simp_rw [hpt]
@@ -138,7 +140,26 @@ theorem integral_norm_sub_pow_four_multivariateGaussian {ι : Type*} [Fintype ι
   simp_rw [integral_finsetSum _ fun j _ ↦ hint _ j,
     TauCeti.Probability.integral_mul_mul_mul_sub_multivariateGaussian m hS]
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, sq, Finset.sum_mul,
-    Finset.mul_sum, ← Finset.sum_add_distrib, hsymm]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [hsymm i j]; ring
+
+/-- The mean squared distance of the isotropic multivariate Gaussian law with covariance `c • 1`,
+`c ≥ 0`, from its mean is `d c`, with `d` the cardinality of `ι`. -/
+theorem integral_norm_sub_sq_multivariateGaussian_smul_one {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {c : ℝ} (hc : 0 ≤ c) (m : EuclideanSpace ℝ ι) :
+    ∫ x, ‖x - m‖ ^ 2 ∂multivariateGaussian m (c • (1 : Matrix ι ι ℝ)) = Fintype.card ι * c := by
+  rw [TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian
+    (Matrix.PosSemidef.one.smul hc), Matrix.trace_smul, Matrix.trace_one, smul_eq_mul, mul_comm]
+
+/-- The fourth moment of the distance of the isotropic multivariate Gaussian law with covariance
+`c • 1`, `c ≥ 0`, from its mean is `d (d + 2) c²`, with `d` the cardinality of `ι`. -/
+theorem integral_norm_sub_pow_four_multivariateGaussian_smul_one {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {c : ℝ} (hc : 0 ≤ c) (m : EuclideanSpace ℝ ι) :
+    ∫ x, ‖x - m‖ ^ 4 ∂multivariateGaussian m (c • (1 : Matrix ι ι ℝ)) =
+      Fintype.card ι * (Fintype.card ι + 2) * c ^ 2 := by
+  rw [integral_norm_sub_pow_four_multivariateGaussian (Matrix.PosSemidef.one.smul hc),
+    Matrix.smul_mul, Matrix.one_mul, smul_smul, Matrix.trace_smul, Matrix.trace_smul,
+    Matrix.trace_one, smul_eq_mul, smul_eq_mul]
+  ring
 
 end ProbabilityTheory
