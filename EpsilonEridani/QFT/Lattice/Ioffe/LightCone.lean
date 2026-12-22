@@ -247,11 +247,13 @@ theorem iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinDis (n : ℕ)
     (hq : IntegrableOn q (Icc 0 1)) (hs : ∀ᵐ x ∂volume, x ∉ Icc (0 : ℝ) 1 → q x = 0) :
     iteratedDeriv n (lightConeIoffeTimeDistribution q) 0 =
       I ^ n * mellinDis q ((n : ℂ) + 1) := by
+  have hzero (k : ℕ) : ∀ᵐ x ∂volume, x ∉ Icc (0 : ℝ) 1 → x ^ k * q x = 0 :=
+    hs.mono fun x hx hx' => by simp [hx hx']
   rw [iteratedDeriv_lightConeIoffeTimeDistribution n
-    (fun k _ => integrable_pow_mul_of_ae_eq_zero_off_Icc hq hs k),
+    (fun k _ => (integrableOn_Icc_pow_mul hq k).integrable_of_ae_notMem_eq_zero (hzero k)),
     Pi.smul_apply, smul_eq_mul, lightConeIoffeTimeDistribution_apply_zero,
     mellinDis_natCast_add_one_eq_ofReal, ← integral_Icc_eq_integral_Ioc]
-  rw [setIntegral_eq_integral_of_ae_compl_eq_zero (hs.mono fun x hx hx' => by simp [hx hx'])]
+  rw [setIntegral_eq_integral_of_ae_compl_eq_zero (hzero n)]
 
 /-- For a collinear PDF integrable on and supported almost everywhere on the unit interval,
 the Ioffe-time derivative of order `n` at zero gives the `n`-th moment at the chosen parton

@@ -94,14 +94,6 @@ theorem integrableOn_Icc_pow_mul (hf : IntegrableOn f (Icc a b) μ) (n : ℕ) :
     IntegrableOn (fun x => x ^ n * f x) (Icc a b) μ :=
   IntegrableOn.continuousOn_mul (by fun_prop) hf isCompact_Icc
 
-/-- A function vanishing almost everywhere off a compact interval has integrable monomial
-weights whenever it is integrable on the interval. -/
-theorem integrable_pow_mul_of_ae_eq_zero_off_Icc (hf : IntegrableOn f (Icc a b) μ)
-    (hs : ∀ᵐ x ∂μ, x ∉ Icc a b → f x = 0) (n : ℕ) :
-    Integrable (fun x => x ^ n * f x) μ :=
-  (integrableOn_Icc_pow_mul hf n).integrable_of_ae_notMem_eq_zero
-    (hs.mono fun x hx hx' => by simp [hx hx'])
-
 /-- **Determinacy of the Hausdorff moment problem.** An integrable function on a compact
 interval all of whose moments vanish is almost everywhere zero.
 
