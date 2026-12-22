@@ -35,7 +35,6 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
 * `PauliMatrix.conjTranspose_vectorMatrix`, `PauliMatrix.trace_vectorMatrix`: `a · σ` is
   Hermitian and traceless.
-* `PauliMatrix.trace_pauliMatrix_inr_mul_vectorMatrix`: `tr (σₖ (a · σ)) = 2 aₖ`.
 * `PauliMatrix.det_vectorMatrix`: `det (a · σ) = -(a · a)`.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_pauliMatrix`: each Pauli matrix acts on `ℂ²` as a
   self-adjoint operator.
@@ -110,14 +109,6 @@ theorem conjTranspose_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a)ᴴ = v
 @[simp]
 theorem trace_vectorMatrix (a : Fin 3 → ℝ) : Matrix.trace (vectorMatrix a) = 0 := by
   simp [vectorMatrix, Fin.sum_univ_three]
-
-/-- The trace of a Pauli matrix against the Pauli vector picks out the component,
-`tr (σₖ (a · σ)) = 2 aₖ`. -/
-@[simp]
-theorem trace_pauliMatrix_inr_mul_vectorMatrix (k : Fin 3) (a : Fin 3 → ℝ) :
-    Matrix.trace (pauliMatrix (Sum.inr k) * vectorMatrix a) = 2 * a k := by
-  fin_cases k <;> apply Complex.ext <;>
-    simp [vectorMatrix, Fin.sum_univ_three, Matrix.trace_fin_two, pauliMatrix] <;> ring
 
 /-- The determinant of the Pauli vector is `det (a · σ) = -(a · a)`. -/
 @[simp]
