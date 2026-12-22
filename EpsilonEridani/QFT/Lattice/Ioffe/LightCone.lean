@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
+import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
@@ -37,9 +38,6 @@ at the origin to the Mellin moments, with the factor `i^n` and the Mellin index 
   pseudo-parton distribution functions*, Phys. Rev. D 96 (2017) 034025.
 * K. Orginos, A. Radyushkin, J. Karpie and S. Zafeiropoulos,
   Phys. Rev. D 96 (2017) 094503.
-
-Fourier uniqueness and almost-everywhere inversion use TauCeti's
-`MeasureTheory.Integrable.ae_eq_of_fourier_eq` and `fourierInv_fourier_ae_eq`.
 -/
 
 public section
@@ -196,8 +194,7 @@ theorem fourier_lightConeIoffeTimeDistribution_ae_eq (hq : Integrable q)
   filter_upwards [hq.ofReal.fourierInv_fourier_ae_eq hF] with x hx
   have hscale : 𝓕 (lightConeIoffeTimeDistribution q) ((2 * Real.pi)⁻¹ * x) =
       (2 * Real.pi) • 𝓕⁻ (𝓕 (fun x : ℝ => (q x : ℂ))) x := by
-    change 𝓕 (fun ν => 𝓕 (fun y : ℝ => (q y : ℂ)) ((-(2 * Real.pi))⁻¹ • ν))
-      ((2 * Real.pi)⁻¹ * x) = _
+    simp only [lightConeIoffeTimeDistribution_def, ← smul_eq_mul ((-(2 * Real.pi))⁻¹)]
     rw [TauCeti.fourier_comp_smul]
     have hJacobian : |(-(2 * Real.pi))⁻¹ ^ Module.finrank ℝ ℝ|⁻¹ = 2 * Real.pi := by
       rw [Module.finrank_self, pow_one, abs_inv, abs_neg, inv_inv, abs_of_pos hp]
@@ -242,32 +239,25 @@ theorem iteratedDeriv_lightConeIoffeTimeDistribution (n : ℕ)
   simp only [Pi.smul_apply, Complex.real_smul, smul_eq_mul, ← mul_assoc, Complex.ofReal_pow]
   rw [← mul_pow, hscalar]
 
-/-- A density vanishing almost everywhere off a compact interval has integrable polynomial
-weights whenever it is integrable on the interval. -/
-private theorem integrable_pow_mul_of_ae_eq_zero_off_Icc {a b : ℝ}
-    (hq : IntegrableOn q (Icc a b)) (hs : ∀ᵐ x ∂volume, x ∉ Icc a b → q x = 0)
-    (k : ℕ) : Integrable (fun x => x ^ k * q x) :=
-  (IntegrableOn.continuousOn_mul (by fun_prop) hq isCompact_Icc).integrable_of_ae_notMem_eq_zero
-    (hs.mono fun x hx hx' => by simp [hx hx'])
-
-/-- For an integrable collinear density supported almost everywhere on the unit interval,
+/-- For a collinear density integrable on and supported almost everywhere on the unit interval,
 the derivatives at zero Ioffe time recover its Mellin moments. The derivative of order
 `n` corresponds to Mellin index `n+1`. -/
 theorem iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinDis (n : ℕ)
-    (hq : Integrable q) (hs : ∀ᵐ x ∂volume, x ∉ Icc (0 : ℝ) 1 → q x = 0) :
+    (hq : IntegrableOn q (Icc 0 1)) (hs : ∀ᵐ x ∂volume, x ∉ Icc (0 : ℝ) 1 → q x = 0) :
     iteratedDeriv n (lightConeIoffeTimeDistribution q) 0 =
       I ^ n * mellinDis q ((n : ℂ) + 1) := by
   rw [iteratedDeriv_lightConeIoffeTimeDistribution n
-    (fun k _ => integrable_pow_mul_of_ae_eq_zero_off_Icc hq.integrableOn hs k),
+    (fun k _ => integrable_pow_mul_of_ae_eq_zero_off_Icc hq hs k),
     Pi.smul_apply, smul_eq_mul, lightConeIoffeTimeDistribution_apply_zero,
     mellinDis_natCast_add_one_eq_ofReal, ← integral_Icc_eq_integral_Ioc]
   rw [setIntegral_eq_integral_of_ae_compl_eq_zero (hs.mono fun x hx hx' => by simp [hx hx'])]
 
-/-- In the collinear PDF vocabulary, the Ioffe-time derivative of order `n` gives the
-`n`-th moment at the chosen parton index and scale, with the factor `i^n`. -/
+/-- For a collinear PDF integrable on and supported almost everywhere on the unit interval,
+the Ioffe-time derivative of order `n` at zero gives the `n`-th moment at the chosen parton
+index and scale, with the factor `i^n`. -/
 theorem iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinMoment
     {Flavor : Type} (f : Particles.Parton.PDF.Pdf Flavor) (i : Flavor) (Q2 : ℝ) (n : ℕ)
-    (hf : Integrable (fun x => f i x Q2))
+    (hf : IntegrableOn (fun x => f i x Q2) (Icc 0 1))
     (hs : ∀ᵐ x ∂volume, x ∉ Icc (0 : ℝ) 1 → f i x Q2 = 0) :
     iteratedDeriv n (lightConeIoffeTimeDistribution (fun x => f i x Q2)) 0 =
       I ^ n * (Particles.Parton.PDF.mellinMoment f n i Q2 : ℂ) := by
