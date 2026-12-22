@@ -148,6 +148,12 @@ lemma gamma_eq : K.gamma g = Q / ν := by
   rw [DisKinematics.gamma_def, B.gammaSq_eq, Real.sqrt_div B.virtuality_pos.le,
     Real.sqrt_sq_eq_abs, abs_of_pos B.energy_pos]
 
+include B in
+/-- The prefactor `M / (p·q)` of the spin structures, times `Q`, is `γ`. -/
+lemma sqrt_M2_div_p_dot_q_mul_sqrt_Q2 : Real.sqrt (K.M2 g) / g K.p K.q * Q = K.gamma g := by
+  rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq]
+  field_simp [B.mass_pos.ne', B.energy_pos.ne']
+
 /-- The longitudinal photon polarisation, a unit timelike vector orthogonal to `q`. -/
 def longitudinalPhoton : V := Q⁻¹ • (κ • B.basis 0 + ν • B.basis 3)
 
@@ -271,10 +277,22 @@ theorem sigmaT_eq_F1 {W : Bilin V} {F1 F2c : ℝ}
   rw [sigmaT_apply, h 1 (by decide) (by decide), h 2 (by decide) (by decide)]
   ring
 
+/-- Adding an alternating tensor does not change the transverse absorption. -/
+lemma sigmaT_add_of_isAlt (W : Bilin V) {A : Bilin V} (hA : A.IsAlt) :
+    B.sigmaT (W + A) = B.sigmaT W := by
+  rw [map_add, B.sigmaT_eq_zero_of_isAlt hA, add_zero]
+
 /-- Adding an alternating spin-dependent tensor preserves the transverse absorption `F₁`. -/
 lemma sigmaT_add_eq_F1 {W A : Bilin V} {F1 F2c : ℝ}
     (hW : IsF1F2Decomposition g K W F1 F2c) (hA : A.IsAlt) : B.sigmaT (W + A) = F1 := by
-  rw [map_add, B.sigmaT_eq_F1 hW, B.sigmaT_eq_zero_of_isAlt hA, add_zero]
+  rw [B.sigmaT_add_of_isAlt W hA, B.sigmaT_eq_F1 hW]
+
+/-- Adding an alternating spin-dependent tensor to a decomposed tensor with `F₁ ≠ 0` gives a
+nonzero transverse absorption, so the asymmetries `A1` and `A2` of the sum are defined. -/
+lemma sigmaT_add_ne_zero {W A : Bilin V} {F1 F2c : ℝ}
+    (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0) (hA : A.IsAlt) :
+    B.sigmaT (W + A) ≠ 0 := by
+  rwa [B.sigmaT_add_eq_F1 hW hA]
 
 /-- The longitudinal photon vector is the normalized transverse target momentum. -/
 lemma pTransverse_eq : pTransverse g K = (M * κ / Q) • B.longitudinalPhoton := by
@@ -316,6 +334,14 @@ theorem sigmaTTPrime_fromG1G2 (g₁ g₂ : ℝ) :
   field_simp [B.mass_pos.ne', B.energy_pos.ne']
   ring
 
+/-- The frame orientation on `(ε_L, e₂, q, e₁)` is the photon virtuality `Q`. -/
+lemma det_longitudinalPhoton_basis_two_q_basis_one :
+    B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 1] = Q := by
+  rw [B.longitudinalPhoton_def, B.q_eq, Basis.det_apply, Matrix.det_fin_four]
+  simp [Basis.toMatrix_apply]
+  field_simp [B.Q_ne_zero]
+  linear_combination -(Real.sq_sqrt B.virtuality_pos.le) - B.Q2_eq
+
 /-- Longitudinal-transverse interference for target spin transverse to the photon momentum
 is `γ (g₁ + g₂)`. -/
 theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
@@ -329,14 +355,75 @@ theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
     spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero _ _ hS, spinStructureOne_apply]
   simp only [LinearMap.smul_apply, smul_eq_mul, spinStructureOne_apply,
     B.transverseTarget_S, B.transverseTarget_toDisKinematics]
-  rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq]
-  have h : B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 1] = Q := by
-    rw [B.longitudinalPhoton_def, B.q_eq, Basis.det_apply, Matrix.det_fin_four]
-    simp [Basis.toMatrix_apply]
-    field_simp [B.Q_ne_zero]
-    linear_combination -(Real.sq_sqrt B.virtuality_pos.le) - B.Q2_eq
-  rw [h]
+  rw [B.det_longitudinalPhoton_basis_two_q_basis_one, ← B.sqrt_M2_div_p_dot_q_mul_sqrt_Q2,
+    B.p_dot_q]
   field_simp [B.mass_pos.ne', B.energy_pos.ne']
+
+/-- The frame orientation on `(e₁, ε_L, q, e₂)` is the photon virtuality `Q`: the arguments
+are an even permutation of those of `det_longitudinalPhoton_basis_two_q_basis_one`. -/
+lemma det_basis_one_longitudinalPhoton_q_basis_two :
+    B.basis.det ![B.basis 1, B.longitudinalPhoton, K.q, B.basis 2] = Q := by
+  -- `![e₁, ε_L, q, e₂]` is `![ε_L, e₂, q, e₁]` reindexed by the 3-cycle `(0 1)(0 3)`.
+  have hσ : ![B.basis 1, B.longitudinalPhoton, K.q, B.basis 2] =
+      ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 1] ∘
+        (Equiv.swap 0 1 * Equiv.swap 0 3 : Equiv.Perm (Fin 4)) := by
+    ext i
+    fin_cases i <;> simp [Equiv.swap_apply_def]
+  rw [hσ, AlternatingMap.map_perm, B.det_longitudinalPhoton_basis_two_q_basis_one]
+  simp [Equiv.Perm.sign_mul]
+
+/-- At spin `e₃` along the photon, the spin-linear decomposed tensor `fromG1G2LinearMap` is the
+tensor `fromG1G2` of the longitudinal target `PhotonFrame.longitudinalTarget`. -/
+theorem fromG1G2LinearMap_basis_three (g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3) =
+      fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂ := by
+  have h := fromG1G2LinearMap_apply_S B.basis.det B.longitudinalTarget g₁ g₂
+  rwa [B.longitudinalTarget_toDisKinematics, B.longitudinalTarget_S] at h
+
+/-- At spin `e₁` transverse to the photon, the spin-linear decomposed tensor
+`fromG1G2LinearMap` is the tensor `fromG1G2` of the transverse target
+`PhotonFrame.transverseTarget`. -/
+theorem fromG1G2LinearMap_basis_one (g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1) =
+      fromG1G2 B.basis.det B.transverseTarget g₁ g₂ := by
+  have h := fromG1G2LinearMap_apply_S B.basis.det B.transverseTarget g₁ g₂
+  rwa [B.transverseTarget_toDisKinematics, B.transverseTarget_S] at h
+
+/-- For the spin-linear decomposed tensor `fromG1G2LinearMap`, the transverse helicity
+difference at spin `e₃` along the photon is `g₁ − γ² g₂`. -/
+theorem sigmaTTPrime_fromG1G2LinearMap (g₁ g₂ : ℝ) :
+    B.sigmaTTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) =
+      g₁ - K.gammaSq g * g₂ := by
+  rw [B.fromG1G2LinearMap_basis_three, B.sigmaTTPrime_fromG1G2]
+
+/-- For the spin-linear decomposed tensor `fromG1G2LinearMap`, the longitudinal-transverse
+interference at spin `e₁` transverse to the photon is `γ (g₁ + g₂)`. -/
+theorem sigmaLTPrime_fromG1G2LinearMap (g₁ g₂ : ℝ) :
+    B.sigmaLTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1)) =
+      K.gamma g * (g₁ + g₂) := by
+  rw [B.fromG1G2LinearMap_basis_one, B.sigmaLTPrime_fromG1G2]
+
+/-- For the spin-linear decomposed tensor `fromG1G2LinearMap` at spin `e₁`, the `(e₂, ε_L)`
+entry is `-γ (g₁ + g₂)`: by antisymmetry it is minus the interference
+`sigmaLTPrime_fromG1G2LinearMap`. -/
+theorem fromG1G2LinearMap_basis_one_basis_two_longitudinalPhoton (g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1) (B.basis 2) B.longitudinalPhoton =
+      -(K.gamma g * (g₁ + g₂)) := by
+  have hA := isAlt_fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1)
+  rw [← B.sigmaLTPrime_fromG1G2LinearMap, B.sigmaLTPrime_eq_of_isAlt hA, hA.neg_eq]
+
+/-- For the spin-linear decomposed tensor `fromG1G2LinearMap` at spin `e₂`, the `(e₁, ε_L)`
+entry is `γ (g₁ + g₂)`, the transverse-spin partner of `sigmaLTPrime_fromG1G2LinearMap`. -/
+theorem fromG1G2LinearMap_basis_two_basis_one_longitudinalPhoton (g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 2) (B.basis 1) B.longitudinalPhoton =
+      K.gamma g * (g₁ + g₂) := by
+  have hq : g (B.basis 2) K.q = 0 := by
+    rw [B.isSymm.eq]; exact B.apply_q_basis_eq_zero (by decide) (by decide)
+  rw [fromG1G2LinearMap_apply_of_apply_q_eq_zero _ _ _ _ _ hq]
+  simp only [LinearMap.smul_apply, smul_eq_mul, spinStructureOneLinearMap_apply,
+    AlternatingMap.bilinMap_apply]
+  rw [B.det_basis_one_longitudinalPhoton_q_basis_two, ← B.sqrt_M2_div_p_dot_q_mul_sqrt_Q2]
+  ring
 
 /-- The virtual-photon transverse asymmetry, using the tensor with longitudinal target spin.
 The physical ratio requires nonzero transverse absorption. -/
@@ -351,23 +438,35 @@ lemma A1_def (W : Bilin V) (hT : B.sigmaT W ≠ 0) :
 lemma A2_def (W : Bilin V) (hT : B.sigmaT W ≠ 0) :
     B.A2 W hT = B.sigmaLTPrime W / B.sigmaT W := (rfl)
 
+/-- For a symmetric `W` and an alternating `A`, the asymmetry `A₁` of `W + A` is the transverse
+helicity difference of `A` over the transverse absorption of `W`. -/
+lemma A1_add_eq {W A : Bilin V} (hW : W.IsSymm) (hA : A.IsAlt) (hT : B.sigmaT (W + A) ≠ 0) :
+    B.A1 (W + A) hT = B.sigmaTTPrime A / B.sigmaT W := by
+  rw [A1_def, B.sigmaT_add_of_isAlt W hA, map_add, B.sigmaTTPrime_eq_zero_of_isSymm hW, zero_add]
+
+/-- For a symmetric `W` and an alternating `A`, the asymmetry `A₂` of `W + A` is the
+longitudinal-transverse interference of `A` over the transverse absorption of `W`. -/
+lemma A2_add_eq {W A : Bilin V} (hW : W.IsSymm) (hA : A.IsAlt) (hT : B.sigmaT (W + A) ≠ 0) :
+    B.A2 (W + A) hT = B.sigmaLTPrime A / B.sigmaT W := by
+  rw [A2_def, B.sigmaT_add_of_isAlt W hA, map_add, B.sigmaLTPrime_eq_zero_of_isSymm hW, zero_add]
+
 /-- The longitudinal-target asymmetry in terms of the two structure-function values. -/
 theorem A1_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
     (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
     B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
-        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]) =
+        (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _)) =
       (g₁ - K.gammaSq g * g₂) / F1 := by
-  rw [A1_def, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _), map_add,
-    B.sigmaTTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm), zero_add, B.sigmaTTPrime_fromG1G2]
+  rw [B.A1_add_eq (hW.isSymm B.isSymm) (isAlt_fromG1G2 _ _ _ _), B.sigmaT_eq_F1 hW,
+    B.sigmaTTPrime_fromG1G2]
 
 /-- The transverse-target asymmetry in terms of the two structure-function values. -/
 theorem A2_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
     (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
     B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
-        (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)]) =
+        (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _)) =
       K.gamma g * (g₁ + g₂) / F1 := by
-  rw [A2_def, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _), map_add,
-    B.sigmaLTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm), zero_add, B.sigmaLTPrime_fromG1G2]
+  rw [B.A2_add_eq (hW.isSymm B.isSymm) (isAlt_fromG1G2 _ _ _ _), B.sigmaT_eq_F1 hW,
+    B.sigmaLTPrime_fromG1G2]
 
 include B in
 /-- The photon-aligned physical frame has nonzero `γ`, so the transverse-target
@@ -393,9 +492,9 @@ supplies the nonzero `γ` needed to recover `g₂`. -/
 theorem g1_eq_and_g2_eq_of_asymmetries {W : Bilin V} {F1 F2c : ℝ}
     (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
     let a₁ := B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
-      (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])
+      (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     let a₂ := B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
-      (by rwa [B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _)])
+      (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     g₁ = F1 * (a₁ + K.gamma g * a₂) / (1 + K.gammaSq g) ∧
       g₂ = F1 * (a₂ / K.gamma g - a₁) / (1 + K.gammaSq g) := by
   dsimp only
@@ -433,12 +532,12 @@ private def photonFrame : PhotonFrame gFour photonEvent where
 example :
     photonFrame.A1 (fromF1F2 gFour photonEvent 2 1 +
       fromG1G2 photonFrame.basis.det photonFrame.longitudinalTarget (1 / 2) (1 / 4))
-      (by rw [photonFrame.sigmaT_add_eq_F1 (fromF1F2_isDecomposition _ _ _ _)
-        (isAlt_fromG1G2 _ _ _ _)]; norm_num) = 1 / 36 ∧
+      (photonFrame.sigmaT_add_ne_zero (fromF1F2_isDecomposition _ _ _ _) (by norm_num)
+        (isAlt_fromG1G2 _ _ _ _)) = 1 / 36 ∧
     photonFrame.A2 (fromF1F2 gFour photonEvent 2 1 +
       fromG1G2 photonFrame.basis.det photonFrame.transverseTarget (1 / 2) (1 / 4))
-      (by rw [photonFrame.sigmaT_add_eq_F1 (fromF1F2_isDecomposition _ _ _ _)
-        (isAlt_fromG1G2 _ _ _ _)]; norm_num) = 1 / 2 := by
+      (photonFrame.sigmaT_add_ne_zero (fromF1F2_isDecomposition _ _ _ _) (by norm_num)
+        (isAlt_fromG1G2 _ _ _ _)) = 1 / 2 := by
   rw [photonFrame.A1_eq (fromF1F2_isDecomposition _ _ _ _) (by norm_num),
     photonFrame.A2_eq (fromF1F2_isDecomposition _ _ _ _) (by norm_num),
     photonFrame.gammaSq_eq, photonFrame.gamma_eq]

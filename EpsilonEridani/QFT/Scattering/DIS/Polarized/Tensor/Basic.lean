@@ -38,7 +38,10 @@ conserved at every spin, and evaluation at `S` recovers the corresponding fixed-
 (M / (p·q)) · g₁ · E₁ + (M / (p·q)²) · g₂ · E₂ = (M / (p·q)) · ε(·, ·, q, g₁ S + g₂ S_⊥),
 ```
 with `M = √(p·p)` the target mass and `S_⊥ = S − ((S·q)/(p·q)) p` (the second form is
-`fromG1G2_eq_smul_bilinMap`). `IsG1G2Decomposition ε K G W` says that `W` is `fromG1G2` at the
+`fromG1G2_eq_smul_bilinMap`). Its spin-linear form `fromG1G2LinearMap g ε K g₁ g₂` sends an
+arbitrary spin vector to the corresponding tensor, alternating and conserved at every spin,
+and recovers `fromG1G2` at `S`.
+`IsG1G2Decomposition ε K G W` says that `W` is `fromG1G2` at the
 values of `G` at the kinematic point of `K`. These are the antisymmetric counterparts of
 `Tensors.Hadronic.IsF1F2Decomposition` and `Tensors.Hadronic.fromF1F2`.
 
@@ -442,6 +445,64 @@ theorem tensorAssumptions_fromG1G2 (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Pola
   simp only [fromG1G2_apply, LinearMap.neg_apply, spinStructureOne_neg_orientation,
     spinStructureTwo_neg_orientation]
   ring
+
+/-- `fromG1G2` as a linear family of spin vectors at fixed unpolarised kinematics: the spin
+vector `s` is sent to `(M / (p·q)) · g₁ · E₁(s) + (M / (p·q)²) · g₂ · E₂(s)`, built from
+`spinStructureOneLinearMap` and `spinStructureTwoLinearMap`. It is the spin-dependent tensor
+for an arbitrary spin vector, and agrees with `fromG1G2` at the spin vector of a
+`PolarizedKinematics` (`fromG1G2LinearMap_apply_S`). -/
+def fromG1G2LinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V)
+    (g₁ g₂ : ℝ) : V →ₗ[ℝ] Bilin V :=
+  (√(K.M2 g) / g K.p K.q * g₁) • spinStructureOneLinearMap ε K
+    + (√(K.M2 g) / g K.p K.q ^ 2 * g₂) • spinStructureTwoLinearMap g ε K
+
+/-- Evaluation of `fromG1G2LinearMap` at a spin vector. -/
+@[simp low] lemma fromG1G2LinearMap_apply (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (g₁ g₂ : ℝ) (s : V) :
+    fromG1G2LinearMap g ε K g₁ g₂ s =
+      (√(K.M2 g) / g K.p K.q * g₁) • spinStructureOneLinearMap ε K s
+        + (√(K.M2 g) / g K.p K.q ^ 2 * g₂) • spinStructureTwoLinearMap g ε K s :=
+  (rfl)
+
+/-- At the spin vector of a `PolarizedKinematics`, `fromG1G2LinearMap` is `fromG1G2`. -/
+@[simp] lemma fromG1G2LinearMap_apply_S (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : PolarizedKinematics g)
+    (g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g ε K.toDisKinematics g₁ g₂ K.S = fromG1G2 ε K g₁ g₂ := by
+  rw [fromG1G2LinearMap_apply, spinStructureOneLinearMap_apply_S,
+    spinStructureTwoLinearMap_apply_S, fromG1G2_def]
+
+/-- At a spin vector orthogonal to `q`, the two structures coincide up to the factor `p·q`, so
+`fromG1G2LinearMap` is `(M / (p·q)) · (g₁ + g₂) · ε(·, ·, q, s)`. -/
+theorem fromG1G2LinearMap_apply_of_apply_q_eq_zero (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (g₁ g₂ : ℝ) {s : V} (hs : g s K.q = 0) :
+    fromG1G2LinearMap g ε K g₁ g₂ s =
+      (√(K.M2 g) / g K.p K.q * (g₁ + g₂)) • spinStructureOneLinearMap ε K s := by
+  rw [fromG1G2LinearMap_apply, spinStructureTwoLinearMap_apply, hs, zero_smul, sub_zero,
+    map_smul, smul_smul, ← add_smul]
+  rcases eq_or_ne (g K.p K.q) 0 with hpq | hpq
+  · simp [hpq]
+  · congr 1
+    field_simp
+
+/-- At every spin, `fromG1G2LinearMap` is alternating. -/
+theorem isAlt_fromG1G2LinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (g₁ g₂ : ℝ) (s : V) : (fromG1G2LinearMap g ε K g₁ g₂ s).IsAlt :=
+  ((isAlt_spinStructureOneLinearMap ε K s).smul _).add
+    ((isAlt_spinStructureTwoLinearMap g ε K s).smul _)
+
+/-- At every spin, `fromG1G2LinearMap` is conserved in its first slot. -/
+@[simp↓] theorem fromG1G2LinearMap_conserved_left (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (g₁ g₂ : ℝ) (s w : V) : fromG1G2LinearMap g ε K g₁ g₂ s K.q w = 0 := by
+  simp only [fromG1G2LinearMap_apply, LinearMap.add_apply, LinearMap.smul_apply,
+    spinStructureOneLinearMap_conserved_left, spinStructureTwoLinearMap_conserved_left,
+    smul_zero, add_zero]
+
+/-- At every spin, `fromG1G2LinearMap` is conserved in its second slot. -/
+@[simp↓] theorem fromG1G2LinearMap_conserved_right (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (g₁ g₂ : ℝ) (s v : V) : fromG1G2LinearMap g ε K g₁ g₂ s v K.q = 0 := by
+  simp only [fromG1G2LinearMap_apply, LinearMap.add_apply, LinearMap.smul_apply,
+    spinStructureOneLinearMap_conserved_right, spinStructureTwoLinearMap_conserved_right,
+    smul_zero, add_zero]
 
 /-! ### The decomposition predicate -/
 
