@@ -77,7 +77,7 @@ theorem dipoleS_eq_multipoleS (U : WilsonConfiguration Nc) (x y : EuclideanSpace
 /-- The dipole operator as an explicit normalised trace. -/
 lemma dipoleS_def (U : WilsonConfiguration Nc) (x y : EuclideanSpace ℝ (Fin 2)) :
     dipoleS U x y =
-      (Nc : ℝ)⁻¹ * (trace ((U x : Matrix (Fin Nc) (Fin Nc) ℂ) * star (U y).1)).re := by
+      (Nc : ℝ)⁻¹ * (trace ((U x : Matrix (Fin Nc) (Fin Nc) ℂ) * star (U y).val)).re := by
   simp [dipoleS_eq_multipoleS, multipoleS_def]
 
 /-- The two-point correlator is the dipole operator. -/

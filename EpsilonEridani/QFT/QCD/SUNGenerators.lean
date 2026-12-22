@@ -336,8 +336,8 @@ abbrev SUNIndex (N : ℕ) : Type := OffPair N ⊕ OffPair N ⊕ Fin (N - 1)
 /-- Matrix entries of the fundamental `su(N)` generators `Tᵃ = λᵃ/2` in the generalized
 Gell-Mann basis. -/
 def suNGenEntry (N : ℕ) : SUNIndex N → Fin N → Fin N → ℂ
-  | Sum.inl o, i, l => offGen (1 / 2) (1 / 2) o.1.1 o.1.2 i l
-  | Sum.inr (Sum.inl o), i, l => offGen (-I / 2) (I / 2) o.1.1 o.1.2 i l
+  | Sum.inl o, i, l => offGen (1 / 2) (1 / 2) o.val.1 o.val.2 i l
+  | Sum.inr (Sum.inl o), i, l => offGen (-I / 2) (I / 2) o.val.1 o.val.2 i l
   | Sum.inr (Sum.inr d), i, l => kd i l * (dNorm d * dVec d i)
 
 /-- Kronecker delta on the adjoint index set of `su(N)`. -/
@@ -527,13 +527,13 @@ lemma kd_eq_deltaFund (i j : Fin N) : kd i j = ((suNDeltaFund i j : ℝ) : ℂ) 
 double sum minus its diagonal.  This is how the two off-diagonal families, which are
 indexed by `OffPair N`, are converted into unrestricted sums over `Fin N × Fin N`. -/
 lemma sum_offPair (h : Fin N → Fin N → ℂ) (hs : ∀ p q, h p q = h q p) :
-    (∑ o : OffPair N, h o.1.1 o.1.2)
+    (∑ o : OffPair N, h o.val.1 o.val.2)
       = (1 / 2 : ℂ) * ((∑ p : Fin N, ∑ q : Fin N, h p q) - ∑ p : Fin N, h p p) := by
   have hmem : ∀ x : Fin N × Fin N,
       x ∈ Finset.univ.filter (fun x : Fin N × Fin N => x.1 < x.2) ↔ x.1 < x.2 := by
     intro x
     simp
-  have e1 : (∑ o : OffPair N, h o.1.1 o.1.2)
+  have e1 : (∑ o : OffPair N, h o.val.1 o.val.2)
       = ∑ x ∈ Finset.univ.filter (fun x : Fin N × Fin N => x.1 < x.2), h x.1 x.2 :=
     (Finset.sum_subtype _ hmem (fun x : Fin N × Fin N => h x.1 x.2)).symm
   have e2 : (∑ x ∈ Finset.univ.filter (fun x : Fin N × Fin N => x.1 < x.2), h x.1 x.2)
@@ -597,8 +597,8 @@ lemma offGen_pair_sum (p q i j k l : Fin N) :
 
 /-- The off-diagonal families' total contribution to the completeness sum. -/
 lemma sum_offPair_kd (i j k l : Fin N) :
-    (∑ o : OffPair N, ((kd i o.1.1 * kd l o.1.1) * (kd j o.1.2 * kd k o.1.2)
-        + (kd i o.1.2 * kd l o.1.2) * (kd j o.1.1 * kd k o.1.1)))
+    (∑ o : OffPair N, ((kd i o.val.1 * kd l o.val.1) * (kd j o.val.2 * kd k o.val.2)
+        + (kd i o.val.2 * kd l o.val.2) * (kd j o.val.1 * kd k o.val.1)))
       = (kd i l * kd j k) - (kd i j * kd k l) * kd i k := by
   have hkk : ∀ x y : Fin N, (∑ p : Fin N, kd x p * kd y p) = kd x y := by
     intro x y
@@ -838,11 +838,11 @@ lemma suN_completeness (i j k l : Fin N) :
         suNGenEntry N (Sum.inl o) i j * suNGenEntry N (Sum.inl o) k l
           + suNGenEntry N (Sum.inr (Sum.inl o)) i j
             * suNGenEntry N (Sum.inr (Sum.inl o)) k l
-        = (1 / 2 : ℂ) * ((kd i o.1.1 * kd l o.1.1) * (kd j o.1.2 * kd k o.1.2)
-            + (kd i o.1.2 * kd l o.1.2) * (kd j o.1.1 * kd k o.1.1)) := by
+        = (1 / 2 : ℂ) * ((kd i o.val.1 * kd l o.val.1) * (kd j o.val.2 * kd k o.val.2)
+            + (kd i o.val.2 * kd l o.val.2) * (kd j o.val.1 * kd k o.val.1)) := by
       intro o
       simp only [suNGenEntry]
-      exact offGen_pair_sum o.1.1 o.1.2 i j k l
+      exact offGen_pair_sum o.val.1 o.val.2 i j k l
     rw [Finset.sum_congr rfl (fun o _ => hp o), ← Finset.mul_sum, sum_offPair_kd]
   have hdiag : (∑ d : Fin (N - 1), suNGenEntry N (Sum.inr (Sum.inr d)) i j
       * suNGenEntry N (Sum.inr (Sum.inr d)) k l)

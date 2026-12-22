@@ -1,0 +1,86 @@
+/-
+Copyright (c) 2026 witeg4. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: witeg4
+-/
+module
+
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
+public import EpsilonEridani.Relativity.Fermions.Dirac.LightFrontParity
+
+/-!
+# Light-front parity of the quark correlator
+
+Light-front parity is a reflection in the transverse plane, leaving both light-cone components
+unchanged. The transverse covariance theorem gives parity of the helicity matrix using the spin
+representative of this reflection. In a parity-invariant model the transformed field and gauge
+link are the original ones.
+
+The light-front parity convention follows C. Lorcé and B. Pasquini, *Structure analysis of the
+generalized correlator of quark and gluon for a spin-1/2 target*, JHEP 09 (2013) 138,
+[arXiv:1307.4497](https://arxiv.org/abs/1307.4497), §3.2, Eq. (3.25).
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani.Particles.Parton.GTMD
+
+open MeasureTheory Lorentz.Vector Fermion Fermion.Dirac LightFront
+open scoped InnerProductSpace ComplexConjugate Matrix
+
+variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
+  [NormedAddCommGroup C] [InnerProductSpace ℂ C] [Group G]
+  {W W' : TMD.GaugeLink Lorentz.Vector G} (ρ : G →* C ≃ₗᵢ[ℂ] C)
+  {ψ ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C}
+  (f : Flavor) (L : TMD.LinkPath)
+  (U : H →ₗ[ℂ] H)
+
+variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p p' : Lorentz.Vector}
+  (Λ : ℝ)
+
+local notation "R[" n "]" => Submodule.reflection ((ℝ ∙ n)ᗮ)
+local notation "F[" n "]" => transverseIsometry (R[n])
+local notation "S[" n "]" => transverseReflectionSpin n
+
+variable (n : Transverse) (hn : ‖n‖ = 1)
+  (hPW : ∀ a b, W' (F[n] a) (F[n] b) = W a b)
+  (hPψ : ∀ a w, ψ' f (F[n] a) (U w) = QuarkSpinor.endLift (S[n]) (ψ f a w))
+  (hPU : ∀ a w, T (Multiplicative.ofAdd (F[n] a)) (U w) =
+    U (T (Multiplicative.ofAdd a) w))
+
+include hn hPW hPψ hPU in
+/-- **Light-front parity of the helicity matrix.** Reflection of the two transverse momenta
+and transformation of the two hadron helicity families by the parity action on states
+conjugates the Dirac projection `Γ` by the spin reflection. The momentum fraction, skewness,
+and link path are unchanged. In a parity-invariant model the transformed background
+`W', ψ'` is the original one. -/
+theorem regularQuarkCorrelatorMatrix_lightFrontParity {ι κ : Type*}
+    (Γ : Module.End ℂ Dirac) (vs : ι → MomentumEigenstate T p')
+    (us : κ → MomentumEigenstate T p)
+    (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ
+      (gamma (Sum.inl 0) * (S[n] * Γ * S[n])) f L Λ (vs i) (us j)))
+    (k : Lorentz.Vector) :
+    regularQuarkCorrelatorMatrix W' ρ ψ' (gamma (Sum.inl 0) * Γ) f L Λ
+        (fun i => (vs i).mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (fun j => (us j).mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (fun i j => integrable_quarkLightFrontProfile_transverseIsometry
+          ρ (gamma (Sum.inl 0) * Γ) f L (R[n]) U (S[n]) hPW hPψ hPU Λ (vs i) (us j)
+          (by rw [transverseReflectionSpin_congr_gamma_inl_zero_mul hn]; exact h i j))
+        (Kinematics.ofMomenta (F[n] p) (F[n] p') (F[n] k)).x
+        (Kinematics.ofMomenta (F[n] p) (F[n] p') (F[n] k)).kT =
+      regularQuarkCorrelatorMatrix W ρ ψ (gamma (Sum.inl 0) * (S[n] * Γ * S[n])) f L Λ
+        vs us h (Kinematics.ofMomenta p p' k).x (Kinematics.ofMomenta p p' k).kT := by
+  have hc := transverseReflectionSpin_congr_gamma_inl_zero_mul hn Γ
+  have h' (i : ι) (j : κ) : Integrable (quarkLightFrontProfile W ρ ψ
+      (chiralAdjoint (S[n]) * ((gamma (Sum.inl 0) * Γ) * S[n])) f L Λ (vs i) (us j)) := by
+    rw [hc]
+    exact h i j
+  rw [Kinematics.ofMomenta_transverseIsometry]
+  rw [regularQuarkCorrelatorMatrix_transverseIsometry
+    ρ (gamma (Sum.inl 0) * Γ) f L (R[n]) U (S[n]) hPW hPψ hPU Λ vs us h'
+    (Kinematics.ofMomenta p p' k).x (Kinematics.ofMomenta p p' k).kT]
+  congr 1
+
+end EpsilonEridani.Particles.Parton.GTMD

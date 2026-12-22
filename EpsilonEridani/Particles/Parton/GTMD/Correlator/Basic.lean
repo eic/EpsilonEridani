@@ -71,6 +71,8 @@ helicities gives the correlator as a matrix in the helicity indices,
 * `GTMD.regularQuarkCorrelator_ofMomenta`: at the kinematics `GTMD.Kinematics.ofMomenta p p' k`
   with no transverse average momentum, the correlator is evaluated at `k⁺ / P⁺` and the transverse
   part of `k`.
+* `GTMD.quarkBilocalOfLinkPath_map`: covariance of the bilocal under a linear map of spacetime
+  with simultaneous transport of the fields and link.
 * `GTMD.quarkBilocalOfLinkPath_straight`, `GTMD.quarkBilocalOfLinkPath_of_sub_mem_span_singleton`:
   along the straight path, and along every path at separation along the legs, the bilocal is the
   straight-link bilocal `GPD.quarkBilocal`.
@@ -141,6 +143,25 @@ theorem quarkBilocalOfLinkPath_endLift (S : Module.End ℂ Dirac) (n : Lorentz.V
     quarkBilocalOfLinkPath W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L n Λ a b v u =
       quarkBilocalOfLinkPath W ρ ψ (chiralAdjoint S * (A * S)) f L n Λ a b v u :=
   GPD.quarkBilocalOfLink_endLift ρ ψ A f S _ a b v u
+
+variable {W ψ} in
+/-- The transformation laws of the links and quark fields imply covariance of the bilocal
+along any link path, with the staple direction transformed together with its endpoints. -/
+theorem quarkBilocalOfLinkPath_map
+    {W' : TMD.GaugeLink Lorentz.Vector G}
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C}
+    (U : H →ₗ[ℂ] H) (S : Module.End ℂ Dirac) (F : Lorentz.Vector →ₗ[ℝ] Lorentz.Vector)
+    (hW : ∀ a b, W' (F a) (F b) = W a b)
+    (hψ : ∀ a w, ψ' f (F a) (U w) = QuarkSpinor.endLift S (ψ f a w))
+    (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLinkPath W' ρ ψ' A f L (F n) Λ (F a) (F b) (U v) (U u) =
+      quarkBilocalOfLinkPath W ρ ψ (chiralAdjoint S * (A * S)) f L n Λ a b v u := by
+  have hLink : W'.pathLink (L.cutoffPath (F n) Λ (F a) (F b)) =
+      W.pathLink (L.cutoffPath n Λ a b) := by
+    rw [← L.map_cutoffPath F n Λ a b]
+    exact W.pathLink_map W' F hW _
+  rw [← quarkBilocalOfLinkPath_endLift W ρ ψ A f L S]
+  simp only [quarkBilocalOfLinkPath_eq_sum, hLink, hψ, LinearMap.comp_apply]
 
 /-- Along the straight link path the bilocal is the straight-link bilocal. -/
 @[simp]

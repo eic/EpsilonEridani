@@ -5,8 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Physlib.Relativity.Causality.Basic
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
 # Extensions of the causal character of Lorentz vectors
@@ -20,6 +21,8 @@ equal-time
 projection `v - ofTemporalComponent v.timeComponent` of a vector with nonzero spatial part is
 spacelike
 (`causalCharacter_sub_ofTemporalComponent_timeComponent_eq_spaceLike_of_spatialPart_ne_zero`).
+Every spacelike vector also has a future-timelike Minkowski-orthogonal vector
+(`exists_future_timeLike_orthogonal_of_spaceLike`).
 -/
 
 public section
@@ -61,6 +64,29 @@ lemma causalCharacter_sub_ofTemporalComponent_timeComponent_eq_spaceLike_of_spat
   causalCharacter_eq_spaceLike_of_timeComponent_eq_zero
     (timeComponent_sub_ofTemporalComponent_timeComponent v)
     (fun h => hv (by rw [← spatialPart_sub_ofTemporalComponent v v.timeComponent, h]; ext i; simp))
+
+/-- Every spacelike vector is Minkowski-orthogonal to a future-timelike vector. -/
+lemma exists_future_timeLike_orthogonal_of_spaceLike {d : ℕ} (v : Vector d)
+    (hv : causalCharacter v = .spaceLike) :
+    ∃ u : Vector d, 0 < ⟪u, u⟫ₘ ∧ 0 < u.timeComponent ∧ ⟪u, v⟫ₘ = 0 := by
+  let u := ofTimeAndSpatial (‖v.spatialPart‖ ^ 2) (v.timeComponent • v.spatialPart)
+  have hvs : v.timeComponent ^ 2 < ‖v.spatialPart‖ ^ 2 := by
+    have h := (spaceLike_iff_norm_sq_neg v).1 hv
+    rw [minkowskiProduct_self_eq_sq_sub] at h
+    linarith
+  have hsp : 0 < ‖v.spatialPart‖ ^ 2 := (sq_nonneg v.timeComponent).trans_lt hvs
+  have hu0 : 0 < u.timeComponent := by
+    simpa only [u, timeComponent_ofTimeAndSpatial_eq] using hsp
+  have hu : 0 < ⟪u, u⟫ₘ := by
+    simp only [u, minkowskiProduct_ofTimeAndSpatial_eq, real_inner_self_eq_norm_sq,
+      norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+    nlinarith [mul_pos hsp (sub_pos.mpr hvs)]
+  have huv : ⟪u, v⟫ₘ = 0 := by
+    rw [← ofTimeAndSpatial_timeComponent_spatialPart_eq v]
+    simp only [u, minkowskiProduct_ofTimeAndSpatial_eq, real_inner_smul_left,
+      real_inner_self_eq_norm_sq]
+    ring
+  exact ⟨u, hu, hu0, huv⟩
 
 end Vector
 end Lorentz

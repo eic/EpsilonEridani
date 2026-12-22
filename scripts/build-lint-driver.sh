@@ -18,7 +18,7 @@ DRIVER_SOURCE="${2:?usage: build-lint-driver.sh PROJECT_ROOT DRIVER_SOURCE OUT_D
 OUT_DIR="${3:?usage: build-lint-driver.sh PROJECT_ROOT DRIVER_SOURCE OUT_DIR}"
 
 BATTERIES_DIR="$PROJECT_ROOT/.lake/packages/batteries"
-if [ ! -f "$BATTERIES_DIR/Batteries/Tactic/Lint.lean" ]; then
+if [ ! -f "$BATTERIES_DIR/Batteries/Linter.lean" ]; then
   echo "build-lint-driver: no Batteries checkout at $BATTERIES_DIR; fetch dependencies first" >&2
   exit 1
 fi

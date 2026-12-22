@@ -394,6 +394,126 @@ class Resolution(unittest.TestCase):
             rd.Resolver(g, requires, {"mathlib": "m1"}, lean("v4.34.0"))
 
 
+FR = "example/PhyslibFrontier"
+WITH_FRONTIER = [("Physlib", PL, "master"), ("TauCeti", TC, "main"),
+                 ("PhyslibFrontier", FR, "main"), ("mathlib", ML, "master")]
+
+
+def manifest_with(mathlib_rev, **deps):
+    """A manifest pinning mathlib and, by name, other packages (a dependency's own pins)."""
+    packages = [{"name": "mathlib", "rev": mathlib_rev}]
+    packages += [{"name": name, "rev": rev, "inherited": True} for name, rev in deps.items()]
+    return json.dumps({"packages": packages})
+
+
+def frontier_on_physlib(g):
+    """Physlib p1 (m1) -> p2 (m2) -> p3 (m3, exact) -> p4 (m4, whose cache is not published), so the
+    set on m3 takes p3. PhyslibFrontier pins Physlib: f1 (m1, p1) -> f2 (m3, p2) -> f3 (m3, p4)."""
+    mathlib_line(g)
+    g.commit(ML, "m4", "m3", branch="master")
+    g.uncached = {"m4"}
+    g.commit(PL, "p1", manifest=manifest("m1"), lean_toolchain=lean("v4.34.0"))
+    g.commit(PL, "p2", "p1", lake_manifest=manifest("m2"))
+    g.commit(PL, "p3", "p2", lake_manifest=manifest("m3"), lean_toolchain=lean("v4.35.0-rc1"))
+    g.commit(PL, "p4", "p3", branch="master", lake_manifest=manifest("m4"))
+    g.commit(TC, "t1", manifest=manifest("m1"), lean_toolchain=lean("v4.34.0"))
+    g.commit(TC, "t2", "t1", branch="main", lake_manifest=manifest("m3"), lean_toolchain=lean("v4.35.0-rc1"))
+    g.commit(FR, "f1", manifest=manifest_with("m1", Physlib="p1"), lean_toolchain=lean("v4.34.0"))
+    g.commit(FR, "f2", "f1", lake_manifest=manifest_with("m3", Physlib="p2"), lean_toolchain=lean("v4.35.0-rc1"))
+    g.commit(FR, "f3", "f2", branch="main", lake_manifest=manifest_with("m3", Physlib="p4"))
+    return {"mathlib": "m1", "Physlib": "p1", "TauCeti": "t1", "PhyslibFrontier": "f1"}
+
+
+class DependencyPins(unittest.TestCase):
+    """A dependency that pins another direct dependency (PhyslibFrontier pins Physlib)."""
+
+    def run_on(self, g, pins, requires=WITH_FRONTIER):
+        return rd.Resolver(g, requires, pins, lean("v4.34.0")).resolve()
+
+    def test_a_commit_needing_a_newer_pin_than_the_set_has_is_not_taken(self):
+        # f3 fits mathlib m3 exactly, but pins Physlib p4, which the chosen Physlib p3 does not include
+        g = Graph()
+        r = self.run_on(g, frontier_on_physlib(g))
+        self.assertEqual({n: (p["rev"], p["fit"]) for n, p in r["pins"].items()},
+                         {"mathlib": ("m3", "descendant"), "Physlib": ("p3", "exact"),
+                          "TauCeti": ("t2", "exact"), "PhyslibFrontier": ("f2", "exact")})
+        self.assertEqual(r["pins"]["PhyslibFrontier"]["requires"], {"Physlib": "p2"})
+        self.assertEqual(r["pins"]["Physlib"]["requires"], {})
+
+    def test_the_hold_names_the_dependency_it_waits_for(self):
+        g = Graph()
+        r = self.run_on(g, frontier_on_physlib(g))
+        held = {h["pin"]: h for h in r["holds"]}
+        self.assertEqual(held["PhyslibFrontier"]["held_by"], ["Physlib"])
+        self.assertIn("newer commits pin Physlib p4, which the chosen Physlib p3 does not include",
+                      held["PhyslibFrontier"]["text"])
+
+    def test_a_pairing_newer_than_its_own_pin_is_reported_not_held(self):
+        # f2 pins Physlib p2; Lake builds it against the root's p3. Physlib is not held back for it.
+        g = Graph()
+        r = self.run_on(g, frontier_on_physlib(g))
+        self.assertEqual(r["other_pins"], [{"dependency": "PhyslibFrontier", "pins": "Physlib", "own": "p2",
+                                            "used": "p3", "status": "ahead", "commits": 1}])
+        self.assertIn("PhyslibFrontier pins Physlib p2; it is built against p3, 1 commits newer",
+                      rd.summary(r))
+
+    def test_without_a_fitting_commit_off_the_line_it_blocks_mathlib(self):
+        # Only f2's successor reaches 4.35, and it needs p4; f1 is on the old line. m3 is blocked
+        # by PhyslibFrontier, so mathlib stays on the 4.34 line.
+        g = Graph()
+        pins = frontier_on_physlib(g)
+        g.repos[FR] = {"commits": {}, "branches": {}}
+        g.commit(FR, "f1", manifest=manifest_with("m1", Physlib="p1"), lean_toolchain=lean("v4.34.0"))
+        g.commit(FR, "f3", "f1", branch="main", lake_manifest=manifest_with("m3", Physlib="p4"),
+                 lean_toolchain=lean("v4.35.0-rc1"))
+        r = self.run_on(g, pins)
+        self.assertEqual(r["toolchain"]["chosen"][:-1], lean("v4.34."))
+        blocked = {b["mathlib"]: b["blockers"] for b in r["blocked"]}
+        self.assertEqual([b["dependency"] for b in blocked["m3"]], ["PhyslibFrontier"])
+        self.assertIn("needs a newer Physlib than p3", blocked["m3"][0]["reason"])
+        self.assertIn("PhyslibFrontier", {h["pin"]: h for h in r["holds"]}["mathlib"]["held_by"])
+
+    def test_the_order_of_the_requires_does_not_matter(self):
+        # Listed before Physlib, PhyslibFrontier is still resolved after it; the report keeps the
+        # lakefile's order.
+        g = Graph()
+        requires = [WITH_FRONTIER[2], *WITH_FRONTIER[:2], WITH_FRONTIER[3]]
+        r = self.run_on(g, frontier_on_physlib(g), requires)
+        self.assertEqual(r["pins"]["PhyslibFrontier"]["rev"], "f2")
+        self.assertEqual(list(r["pins"]), ["mathlib", "PhyslibFrontier", "Physlib", "TauCeti"])
+
+    def test_a_carried_pin_is_not_checked_and_its_pairing_is_shown_as_is(self):
+        # Main already pins f3 (on p4) with Physlib p3: nothing newer fits, so f3 is carried on the
+        # current line unchecked, and the report says p3 does not include p4 rather than "newer".
+        g = Graph()
+        frontier_on_physlib(g)
+        pins = {"mathlib": "m3", "Physlib": "p3", "TauCeti": "t2", "PhyslibFrontier": "f3"}
+        r = rd.Resolver(g, WITH_FRONTIER, pins, lean("v4.35.0-rc1")).resolve()
+        self.assertEqual((r["pins"]["PhyslibFrontier"]["rev"], r["pins"]["PhyslibFrontier"]["fit"]),
+                         ("f3", "carried"))
+        self.assertEqual([(n["own"], n["used"], n["status"]) for n in r["other_pins"]], [("p4", "p3", "behind")])
+        self.assertIn("it is built against p3, which does not include it (behind)", rd.summary(r))
+
+    def test_an_unknown_comparison_is_not_met(self):
+        g = Graph()
+        pins = frontier_on_physlib(g)
+        g.too_slow.add((PL, "p2", "p3"))
+        r = self.run_on(g, pins)
+        self.assertIn(f"{PL} p2...p3", r["unknown_compares"])
+        self.assertNotEqual(r["pins"]["PhyslibFrontier"]["rev"], "f2")
+
+    def test_dependencies_that_pin_each_other_in_a_cycle_fail_cleanly(self):
+        g = Graph()
+        pins = frontier_on_physlib(g)
+        g.commit(PL, "p5", "p4", branch="master", lake_manifest=manifest_with("m4", PhyslibFrontier="f1"))
+        with self.assertRaisesRegex(RuntimeError, "cycle"):
+            self.run_on(g, pins)
+
+    def test_a_manifest_pin_of_a_package_the_root_does_not_require_is_ignored(self):
+        text = manifest_with("m1", Physlib="p1", batteries="b1")
+        self.assertEqual(rd.pins_of(text, {"Physlib", "TauCeti"}), {"Physlib": "p1"})
+
+
 class RewrittenBranch(unittest.TestCase):
     """A dependency whose branch no longer contains its pin: nothing on it is a forward move, which the
     bump guard would refuse (bump_moves.dependency_move), so the resolver offers none and says why."""

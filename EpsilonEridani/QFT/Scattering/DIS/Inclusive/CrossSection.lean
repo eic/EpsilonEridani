@@ -135,6 +135,12 @@ lemma Yplus_sub_Yminus (y : ℝ) : Yplus y - Yminus y = 2 * (1 - y) ^ 2 := by
   rw [Yplus_def, Yminus_def]
   ring
 
+/-- `Y₊ - y² = 2 (1 - y)`: the longitudinal weight `y² / Y₊` is below one exactly when `y < 1`
+and reaches one at `y = 1`. -/
+lemma Yplus_sub_sq (y : ℝ) : Yplus y - y ^ 2 = 2 * (1 - y) := by
+  rw [Yplus_def]
+  ring
+
 lemma one_le_Yplus (y : ℝ) : 1 ≤ Yplus y := by
   have := yFactor_ge_half y
   rw [Yplus_eq_two_mul_yFactor]
@@ -143,6 +149,11 @@ lemma one_le_Yplus (y : ℝ) : 1 ≤ Yplus y := by
 lemma Yplus_pos (y : ℝ) : 0 < Yplus y := lt_of_lt_of_le one_pos (one_le_Yplus y)
 
 lemma Yplus_ne_zero (y : ℝ) : Yplus y ≠ 0 := (Yplus_pos y).ne'
+
+/-- The weight `y² / Y₊` of the longitudinal structure function in the reduced cross section is
+non-negative. -/
+lemma sq_div_Yplus_nonneg (y : ℝ) : 0 ≤ y ^ 2 / Yplus y :=
+  div_nonneg (sq_nonneg y) (Yplus_pos y).le
 
 @[fun_prop] lemma continuous_Yplus : Continuous Yplus := by
   simp only [funext Yplus_def]

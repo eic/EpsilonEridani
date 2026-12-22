@@ -41,4 +41,25 @@ def MomentumEigenstate.cast {p q : Lorentz.Vector} (h : p = q)
 theorem MomentumEigenstate.val_cast {p q : Lorentz.Vector} (h : p = q)
     (w : MomentumEigenstate T p) : (w.cast h).val = w.val := (rfl)
 
+/-- A linear map intertwining translations under a Minkowski isometry sends a momentum
+eigenstate at `p` to one at the transformed momentum. -/
+def MomentumEigenstate.mapLorentz {p : Lorentz.Vector} (w : MomentumEigenstate T p)
+    (F : Lorentz.Vector ≃ₗ[ℝ] Lorentz.Vector)
+    (hF : ∀ a b, ⟪F a, F b⟫ₘ = ⟪a, b⟫ₘ)
+    (U : H →ₗ[ℂ] H)
+    (hU : ∀ a v, T (Multiplicative.ofAdd (F a)) (U v) =
+      U (T (Multiplicative.ofAdd a) v)) : MomentumEigenstate T (F p) :=
+  ⟨U w.val, by
+    intro a
+    obtain ⟨b, rfl⟩ := F.surjective a
+    rw [hU, w.property, map_smul, hF]⟩
+
+@[simp]
+theorem MomentumEigenstate.val_mapLorentz {p : Lorentz.Vector} (w : MomentumEigenstate T p)
+    (F : Lorentz.Vector ≃ₗ[ℝ] Lorentz.Vector)
+    (hF : ∀ a b, ⟪F a, F b⟫ₘ = ⟪a, b⟫ₘ)
+    (U : H →ₗ[ℂ] H)
+    (hU : ∀ a v, T (Multiplicative.ofAdd (F a)) (U v) =
+      U (T (Multiplicative.ofAdd a) v)) : (w.mapLorentz F hF U hU).val = U w.val := (rfl)
+
 end EpsilonEridani

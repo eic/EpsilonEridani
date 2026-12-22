@@ -12,7 +12,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.PiExtensions
 import TauCeti.Analysis.InnerProductSpace.L2.Pi
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Coherent and incoherent diffraction off a nucleus of independent nucleons

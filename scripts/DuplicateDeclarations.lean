@@ -60,9 +60,20 @@ def check (env : Environment) (localModules : NameSet) : IO UInt32 := do
     for (name, _) in declRangeExt.getModuleEntries env i do
       if collisionNames.contains name then
         explicitNames := explicitNames.insert name
+  -- Extensions are not loaded (`loadExts := false`), so reserved-name predicates that consult
+  -- extension state, such as the one for matcher congruence equations `m.congr_eq_<i>`,
+  -- cannot recognize those names. Recover matcher names from the raw imported entries.
+  let mut matchers : NameSet := {}
+  for i in [:modules.size] do
+    for entry in Meta.Match.Extension.extension.getModuleEntries env i do
+      matchers := matchers.insert entry.name
+  let isMatchCongrEqn : Name → Bool
+    | .str p s => Meta.Match.isCongrEqnReservedNameSuffix s && matchers.contains p
+    | _ => false
   let mut bad := 0
   for (name, previous, mod) in collisions do
-    if !explicitNames.contains name && isReservedName env name then continue
+    if !explicitNames.contains name && (isReservedName env name || isMatchCongrEqn name) then
+      continue
     IO.eprintln s!"duplicate-declarations: {name} is declared in both {previous} and {mod}"
     bad := bad + 1
   if bad != 0 then

@@ -52,7 +52,7 @@ for every such choice.
   these basis vectors, as elements of `L²(S², μ.toSphere)`.
 * `EpsilonEridani.sphericalHarmonic μ i`: the continuous function on `S²` representing
   `sphericalHarmonicLp μ i`, giving the spherical harmonics pointwise values (as Mathlib's
-  `fourier` represents `fourierLp`).
+  `AddCircle.fourier` represents `AddCircle.fourierLp`).
 
 ## Main statements
 
