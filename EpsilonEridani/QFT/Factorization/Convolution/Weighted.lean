@@ -90,12 +90,20 @@ theorem mellinConv_add_right_ae (hf : MellinDisConvergent f σ) (hg : MellinDisC
   rw [mellinConv_comm f (fun x => g x + h x), mellinConv_comm f g, mellinConv_comm f h]
   exact mellinConv_add_left_ae hg hh hf
 
+/-- Left distributivity over subtraction of Mellin convolution on the weighted `L¹` space. -/
+theorem mellinConv_sub_left_ae (hf : MellinDisConvergent f σ) (hg : MellinDisConvergent g σ)
+    (hh : MellinDisConvergent h σ) :
+    mellinConv (fun x => f x - g x) h =ᵐ[volume.restrict (Ioc 0 1)]
+      fun x => mellinConv f h x - mellinConv g h x := by
+  simpa only [Pi.neg_apply, mellinConv_neg_left, ← sub_eq_add_neg] using
+    mellinConv_add_left_ae hf hg.neg hh
+
 /-- Right distributivity over subtraction of Mellin convolution on the weighted `L¹` space. -/
 theorem mellinConv_sub_right_ae (hf : MellinDisConvergent f σ) (hg : MellinDisConvergent g σ)
     (hh : MellinDisConvergent h σ) :
     mellinConv f (fun x => g x - h x) =ᵐ[volume.restrict (Ioc 0 1)]
       fun x => mellinConv f g x - mellinConv f h x := by
-  simpa only [Pi.neg_apply, mellinConv_neg_right, ← sub_eq_add_neg] using
-    mellinConv_add_right_ae hf hg hh.neg
+  rw [mellinConv_comm f (fun x => g x - h x), mellinConv_comm f g, mellinConv_comm f h]
+  exact mellinConv_sub_left_ae hg hh hf
 
 end EpsilonEridani.QFT.Factorization.Convolution
