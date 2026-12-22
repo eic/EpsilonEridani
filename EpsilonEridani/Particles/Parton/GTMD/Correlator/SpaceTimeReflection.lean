@@ -96,9 +96,11 @@ theorem quarkBilocalOfLinkPath_spaceTimeReflection (n : Lorentz.Vector) (Λ : �
   have hLink : W'.pathLink (L.reverse.cutoffPath n Λ (-a) (-b)) =
       θ (W.pathLink (L.cutoffPath n Λ a b)) := by
     have h := W.pathLink_map_hom W' (-LinearMap.id : Lorentz.Vector →ₗ[ℝ] Lorentz.Vector) θ
-      (fun a b => by simpa using hW a b) (L.cutoffPath n Λ a b)
-    rw [TMD.LinkPath.map_cutoffPath, LinearMap.neg_apply, LinearMap.id_apply] at h
-    rwa [TMD.LinkPath.cutoffPath_reverse]
+      (fun a b => by simpa only [LinearMap.neg_apply, LinearMap.id_apply] using hW a b)
+      (L.cutoffPath n Λ a b)
+    simp only [TMD.LinkPath.map_cutoffPath, LinearMap.neg_apply, LinearMap.id_apply] at h
+    rw [TMD.LinkPath.cutoffPath_reverse]
+    exact h
   rw [quarkBilocalOfLinkPath_def, quarkBilocalOfLinkPath_def, hLink]
   exact GPD.quarkBilocalOfLink_eq_conj_chiralConj ρ ψ A f κ hκ (hρ _) (hψ a v) (hψ b u)
 
