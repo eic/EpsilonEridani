@@ -354,7 +354,7 @@ theorem IsNormalForest.union_iUnion (hM : IsNormalForest ω G M) (hdisj : M.Pair
       exact ((hΦ γ).lt hG).not_ge (hM.isZimmermannForest.le γ.property)
 
 /-- The maximal elements of the assembled normal forest are the elements of `M`. -/
-theorem IsNormalForest.setOf_maximal_union_iUnion (hM : IsNormalForest ω G M)
+theorem IsNormalForest.setOf_maximal_union_iUnion_eq (hM : IsNormalForest ω G M)
     (hdisj : M.PairwiseDisjoint id) (hΦ : ∀ γ : M, IsNormalForest ω γ (Φ γ)) :
     {γ | Maximal (· ∈ M ∪ ⋃ γ, Φ γ) γ} = M := by
   ext γ
@@ -377,7 +377,7 @@ theorem IsNormalForest.setOf_maximal_union_iUnion (hM : IsNormalForest ω G M)
           (hdisj hγ γ'.property hne)).elim
 
 /-- The elements of the assembled normal forest strictly inside `γ ∈ M` are those of `Φ γ`. -/
-theorem IsNormalForest.setOf_lt_union_iUnion (hM : IsNormalForest ω G M)
+theorem IsNormalForest.setOf_lt_union_iUnion_eq (hM : IsNormalForest ω G M)
     (hdisj : M.PairwiseDisjoint id) (hΦ : ∀ γ : M, IsNormalForest ω γ (Φ γ)) (γ : M) :
     {δ ∈ M ∪ ⋃ γ, Φ γ | δ < γ} = Φ γ := by
   ext δ
@@ -421,8 +421,8 @@ def normalForestEquivSigma [Finite V(G)] [Finite E(G)] :
   right_inv := by
     rintro ⟨⟨M, hM⟩, Φ⟩
     have hΦ (γ : M) : IsNormalForest ω γ (Φ γ).val := (Φ γ).property
-    exact sigma_ext (hM.1.setOf_maximal_union_iUnion hM.2 hΦ)
-      fun γ _ hγ' => hM.1.setOf_lt_union_iUnion hM.2 hΦ ⟨γ, hγ'⟩
+    exact sigma_ext (hM.1.setOf_maximal_union_iUnion_eq hM.2 hΦ)
+      fun γ _ hγ' => hM.1.setOf_lt_union_iUnion_eq hM.2 hΦ ⟨γ, hγ'⟩
 
 @[simp]
 theorem coe_normalForestEquivSigma_apply_fst [Finite V(G)] [Finite E(G)]
