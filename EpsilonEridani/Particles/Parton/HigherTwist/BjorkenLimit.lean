@@ -17,15 +17,16 @@ by an `x`-indexed family of terms of twist at least two. Each term is a Wilson t
 forward matrix element depend on `x`. Under the canonical mass and boost laws and a summable
 majorant that is uniform in `x` on a set `K`, the family minus its twist-two part tends to zero
 as `Q → ∞` uniformly for `x ∈ K`, at the rate `M / Q` up to logarithms. It also gives an
-example, a coefficient `x⁻¹`, for which uniformity fails on all of `(0, 1)` because of the
-singularity at `x = 0`.
+example, a coefficient `x⁻¹` under the canonical mass and boost laws, for which uniformity fails
+on all of `(0, 1)` because of the singularity at `x = 0`.
 
 The parameter `x` ranges over an arbitrary type `X`; for deep inelastic scattering it is the
 Bjorken fraction in `Set.Ioo 0 1`. The uniform majorant is a hypothesis. It is the uniformity
 in `x` that the operator product expansion has to supply on compact subsets of `(0, 1)`, and
-it does not extend to all of `(0, 1)` in general: a coefficient `x⁻¹`, singular at the endpoint
-`x = 0`, gives a contribution that tends to zero locally uniformly on `(0, 1)` but not uniformly
-on `(0, 1)`.
+it does not extend to all of `(0, 1)` in general. Under the canonical mass and boost laws, a
+contribution of twist at least three with nonzero reference matrix element and coefficient
+`x⁻¹`, singular at the endpoint `x = 0`, tends to zero locally uniformly on `(0, 1)` but not
+uniformly on `(0, 1)`.
 
 ## Main results
 
@@ -37,10 +38,12 @@ on `(0, 1)`.
 * `tendstoLocallyUniformlyOn_tsum_wilsonTerm_sub_twist`: for `2 ≤ n`, if every compact subset
   of an open set `U` carries a uniform majorant, the remainder tends to zero locally uniformly
   on `U`.
-* `tendstoLocallyUniformlyOn_wilsonTerm_inv_Ioo`: a contribution of twist at least three with
-  coefficient `x⁻¹` tends to zero locally uniformly on `(0, 1)`.
-* `not_tendstoUniformlyOn_wilsonTerm_inv_Ioo`: a contribution with coefficient `x⁻¹` and nonzero
-  reference matrix element does not tend to zero uniformly on `(0, 1)`.
+* `tendstoLocallyUniformlyOn_wilsonTerm_inv_Ioo`: under the canonical mass and boost laws, a
+  contribution of twist at least three with coefficient `x⁻¹` tends to zero locally uniformly on
+  `(0, 1)`.
+* `not_tendstoUniformlyOn_wilsonTerm_inv_Ioo`: under the canonical mass and boost laws, a
+  contribution with coefficient `x⁻¹` and nonzero reference matrix element does not tend to zero
+  uniformly on `(0, 1)`.
 
 ## References
 
@@ -147,9 +150,9 @@ end Uniform
 
 section Endpoint
 
-/-- **A coefficient singular at `x = 0` on compact subsets.** A contribution of twist at least
-three whose dimensionless coefficient is `x⁻¹` tends to zero locally uniformly on `(0, 1)` as
-`Q → ∞`. -/
+/-- **A coefficient singular at `x = 0` on compact subsets.** Under the canonical mass and
+boost laws, a contribution of twist at least three whose dimensionless coefficient is `x⁻¹` tends
+to zero locally uniformly on `(0, 1)` as `Q → ∞`. -/
 theorem tendstoLocallyUniformlyOn_wilsonTerm_inv_Ioo [CompleteSpace E] (O : FieldContent)
     (A : ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ) (hO : 3 ≤ O.twist)
     (hMass : A M (κ * M) = M ^ ((O.massDimension : ℝ) - 2) • A 1 κ)
@@ -172,9 +175,10 @@ theorem tendstoLocallyUniformlyOn_wilsonTerm_inv_Ioo [CompleteSpace E] (O : Fiel
     rw [pow_zero, mul_one, norm_smul, norm_inv, Real.norm_of_nonneg (hKU hx).1.le]
     exact mul_le_mul_of_nonneg_right (inv_anti₀ ha (haK x hx)) (norm_nonneg _)
 
-/-- **Failure of uniformity at the endpoint `x = 0`.** A contribution with nonzero reference
-matrix element whose dimensionless coefficient is `x⁻¹` does not tend to zero uniformly on
-`(0, 1)` as `Q → ∞`, whatever its twist: at each `Q > 0` it is unbounded as `x → 0`. -/
+/-- **Failure of uniformity at the endpoint `x = 0`.** Under the canonical mass and
+boost laws, a contribution with nonzero reference matrix element whose dimensionless coefficient
+is `x⁻¹` does not tend to zero uniformly on `(0, 1)` as `Q → ∞`, whatever its twist: at each
+`Q > 0` it is unbounded as `x → 0`. -/
 theorem not_tendstoUniformlyOn_wilsonTerm_inv_Ioo (O : FieldContent) (A : ℝ → ℝ → E)
     {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ)
     (hMass : A M (κ * M) = M ^ ((O.massDimension : ℝ) - 2) • A 1 κ)
