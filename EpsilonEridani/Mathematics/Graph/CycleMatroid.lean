@@ -42,6 +42,9 @@ The construction follows the cycle matroid of a simple graph in TauCeti
 its independence axioms are facts about forests, and the augmentation axiom is the exchange
 property `Graph.IsForest.exists_isLink_not_reachable_of_ncard_lt`, adapted, with the same Euler
 identity argument, from TauCeti's `SimpleGraph.IsAcyclic.exists_adj_not_reachable_of_ncard_lt`.
+The spanning-forest deletion results use TauCeti's
+`Graph.componentCount_deleteEdges_of_subset_bridgeSet_of_finite` and the counting argument of
+`Graph.finite_bridgeSet` (both in `TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic`).
 
 ## Main definitions
 
@@ -106,6 +109,42 @@ theorem IsSpanningForest.componentCount_restrict (hF : G.IsSpanningForest F) :
     (G.restrict F).componentCount = G.componentCount :=
   componentCount_eq_of_reachable_eq (funext₂ fun _ _ => propext hF.reachable_restrict_iff)
 
+/-- Deleting a finite subset of a spanning forest increases the component count by the number
+of deleted edges, provided the original graph has finitely many components. -/
+theorem IsSpanningForest.componentCount_restrict_sdiff [Finite G.ConnectedComponent]
+    (hF : G.IsSpanningForest F) {D : Set β} (hDF : D ⊆ F) (hD : D.Finite) :
+    (G.restrict (F \ D)).componentCount = G.componentCount + D.ncard := by
+  have : Finite (G.restrict F).ConnectedComponent :=
+    finite_connectedComponent_of_componentCount_le (G := G) (by simp)
+      (by rw [hF.componentCount_restrict])
+  have hb : D ⊆ (G.restrict F).bridgeSet := fun e he => mem_bridgeSet.mpr
+    (hF.isForest.isBridge (by rw [edgeSet_restrict_of_subset hF.subset_edgeSet]; exact hDF he))
+  simpa only [restrict_deleteEdges, hF.componentCount_restrict] using
+    componentCount_deleteEdges_of_subset_bridgeSet_of_finite hb hD
+
+/-- If the restriction to a subset of a spanning forest has finitely many connected components,
+then only finitely many edges of the spanning forest were omitted. -/
+theorem IsSpanningForest.finite_sdiff_of_finite_connectedComponent
+    (hF : G.IsSpanningForest F) (hIF : I ⊆ F) [Finite (G.restrict I).ConnectedComponent] :
+    (F \ I).Finite := by
+  have : Finite G.ConnectedComponent :=
+    Finite.of_surjective _ (ConnectedComponent.mapOfLE_surjective
+      ⟨restrict_le, vertexSet_restrict G I⟩)
+  -- An infinite deletion would contain arbitrarily large finite sets of bridges, forcing
+  -- arbitrarily many components in the spanning restriction.
+  by_contra hinf
+  obtain ⟨D, hD, hDfin, hcard⟩ := Set.Infinite.exists_subset_ncard_eq hinf
+    ((G.restrict I).componentCount + 1)
+  have hsub : I ⊆ F \ D := fun e he => ⟨hIF he, fun hd => (hD hd).2 he⟩
+  have hle := componentCount_le_of_reachable_le (G := G.restrict I) (H := G.restrict (F \ D))
+    (by simp) fun _ _ h => h.mono (G.restrict_mono_right hsub)
+  rw [hF.componentCount_restrict_sdiff (hD.trans sdiff_subset) hDfin, hcard] at hle
+  omega
+
+/-- A spanning forest of a graph with finitely many vertices has finitely many edges. -/
+theorem IsSpanningForest.finite [Finite V(G)] (hF : G.IsSpanningForest F) : F.Finite := by
+  simpa only [edgeSet_restrict_of_subset hF.subset_edgeSet] using hF.isForest.finite_edgeSet
+
 /-- The edge set of `G` is a spanning forest exactly when `G` is a forest. -/
 @[simp]
 theorem isSpanningForest_edgeSet_iff : G.IsSpanningForest E(G) ↔ G.IsForest :=
@@ -118,11 +157,14 @@ theorem finite_setOf_isSpanningForest [Finite E(G)] : {F | G.IsSpanningForest F}
 
 /-- A set of edges of `G` containing no cycle is a spanning forest exactly when it has as many
 connected components as `G`. -/
-theorem isSpanningForest_iff_componentCount_restrict_eq [Finite V(G)] : G.IsSpanningForest F ↔
+theorem isSpanningForest_iff_componentCount_restrict_eq [Finite G.ConnectedComponent] :
+    G.IsSpanningForest F ↔
     F ⊆ E(G) ∧ (G.restrict F).IsForest ∧ (G.restrict F).componentCount = G.componentCount := by
   refine ⟨fun hF => ⟨hF.subset_edgeSet, hF.isForest, hF.componentCount_restrict⟩,
     fun ⟨hFE, hF, hc⟩ => ⟨hFE, hF, fun x y hxy => ?_⟩⟩
   -- The components of `F` map onto those of `G`; as there are equally many, the map is injective.
+  have : Finite (G.restrict F).ConnectedComponent :=
+    finite_connectedComponent_of_componentCount_le (G := G) (by simp) hc.ge
   have hinj := ((ConnectedComponent.mapOfLE_surjective (G := G) (H := G.restrict F)
     ⟨restrict_le, vertexSet_restrict G F⟩).bijective_of_nat_card_le
       (by rw [← componentCount_def, ← componentCount_def, hc])).1
@@ -139,8 +181,9 @@ theorem isSpanningForest_iff_componentCount_restrict_eq [Finite V(G)] : G.IsSpan
     connectedComponentOf_eq_connectedComponentOf_iff]
   exact hxy
 
-/-- A spanning forest has as many edges as vertices, less the number of connected components. -/
-theorem IsSpanningForest.ncard_add_componentCount [Finite V(G)] [Finite E(G)]
+/-- A spanning forest of a finite-vertex graph has as many edges as vertices, less the number of
+connected components. -/
+theorem IsSpanningForest.ncard_add_componentCount [Finite V(G)]
     (hF : G.IsSpanningForest F) : F.ncard + G.componentCount = V(G).ncard := by
   have h := hF.isForest.ncard_edgeSet_add_componentCount
   rwa [edgeSet_restrict_of_subset hF.subset_edgeSet, hF.componentCount_restrict,
@@ -157,7 +200,7 @@ theorem IsSpanningForest.ncard_sdiff_eq_loopNumber [Finite V(G)] [Finite E(G)]
 
 /-- A spanning forest of a connected graph, that is a spanning tree, has one edge fewer than
 the graph has vertices. -/
-theorem IsSpanningForest.ncard_add_one_of_connected [Finite V(G)] [Finite E(G)]
+theorem IsSpanningForest.ncard_add_one_of_connected [Finite V(G)]
     (hF : G.IsSpanningForest F) (hG : G.Connected) : F.ncard + 1 = V(G).ncard := by
   rw [← componentCount_eq_one_iff.mpr hG]
   exact hF.ncard_add_componentCount
@@ -252,6 +295,12 @@ theorem cycleMatroid_isBase_iff : (cycleMatroid G).IsBase F ↔ G.IsSpanningFore
 theorem exists_isSpanningForest : ∃ F, G.IsSpanningForest F := by
   obtain ⟨B, hB⟩ := (cycleMatroid G).exists_isBase
   exact ⟨B, cycleMatroid_isBase_iff.mp hB⟩
+
+/-- Every acyclic set of edges of a multigraph extends to a spanning forest. -/
+theorem exists_isSpanningForest_superset (hFE : F ⊆ E(G)) (hF : (G.restrict F).IsForest) :
+    ∃ T, G.IsSpanningForest T ∧ F ⊆ T := by
+  simpa only [cycleMatroid_isBase_iff] using
+    (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
 
 /-- A spanning forest of `G` with a non-bridge edge `e` deleted is a spanning forest of `G`: the
 deletion does not change which vertices are joined. -/

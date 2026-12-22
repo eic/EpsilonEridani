@@ -138,8 +138,9 @@ theorem loopNumber_eq_zero_iff [Finite V(G)] [Finite E(G)] : loopNumber G = 0 �
 
 /-- Euler's identity for a finite forest: its edges and its components together count its
 vertices. -/
-theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] [Finite E(G)] (h : G.IsForest) :
+theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] (h : G.IsForest) :
     E(G).ncard + G.componentCount = V(G).ncard := by
+  let : Finite E(G) := h.finite_edgeSet.to_subtype
   have := loopNumber_add_ncard_vertexSet G
   rw [loopNumber_eq_zero_iff.mpr h] at this
   omega
@@ -147,7 +148,7 @@ theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] [Finite E(G)] (h
 /-- The case of `Graph.IsForest.exists_isLink_not_reachable_of_ncard_lt` with finitely many
 vertices. -/
 private theorem IsForest.exists_isLink_not_reachable_of_ncard_lt_of_finite [Finite V(G)]
-    [Finite E(G)] [Finite E(H)] (hG : G.IsForest) (hV : V(H) = V(G))
+    [Finite E(H)] (hG : G.IsForest) (hV : V(H) = V(G))
     (h : E(H).ncard < E(G).ncard) : ∃ e x y, G.IsLink e x y ∧ ¬ H.Reachable x y := by
   by_contra! hreach
   have hc : H.componentCount ≤ G.componentCount :=
@@ -178,7 +179,6 @@ theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(H)]
   have hSG : S ⊆ V(G) := union_subset (iUnion₂_subset fun _ _ _ hx => hx.vertex_mem)
     (iUnion₂_subset fun _ _ _ hx => hV hx.vertex_mem)
   have : Finite V(G.induce S) := by rwa [vertexSet_induce]
-  have : Finite E(G.induce S) := by rw [edgeSet_induce_of_forall_inc hGS]; infer_instance
   have : Finite E(H.induce S) := by rw [edgeSet_induce_of_forall_inc hHS]; infer_instance
   obtain ⟨e, x, y, hl, hxy⟩ :=
     (hG.anti (induce_le hSG)).exists_isLink_not_reachable_of_ncard_lt_of_finite
