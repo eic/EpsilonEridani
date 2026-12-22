@@ -29,10 +29,10 @@ claimed about the operator.
 
 The remainder pair `twistThreeRemainder G = (g₁, g₂bar)` inherits `Regularity` from `G`
 (`Regularity.twistThreeRemainder`). It does not in general inherit
-physical support. Off `[0, 1]` the remainder is `−g₂^WW` whenever `G` has physical support, and
-`g₂^WW` need not vanish there (`g2WW_modelStructureFunctions_of_neg`). So, given that `G` has
-physical support, the remainder pair has it exactly when the Wandzura-Wilczek pair does
-(`HasPhysicalSupport.twistThreeRemainder_iff`), and the model pair is an explicit failure
+physical support. Off `[0, 1]` the remainder is `−g₂^WW` whenever `g₂` vanishes there, and
+`g₂^WW` need not vanish there (`g2WW_modelStructureFunctions_of_neg`). So, given that `g₂` is
+supported in `[0, 1]`, the remainder pair has physical support exactly when the Wandzura-Wilczek
+pair does (`hasPhysicalSupport_twistThreeRemainder_iff`), and the model pair is an explicit failure
 (`not_hasPhysicalSupport_twistThreeRemainder_modelStructureFunctions`). Every moment below is an
 integral over `[0, 1]`, so none is affected.
 
@@ -47,8 +47,10 @@ integral over `[0, 1]`, so none is affected.
   remainder has the same first moment as `g₂`, so the Burkhardt-Cottingham sum rule holds for the
   remainder exactly when it holds for `g₂`, consistently with its holding for `g₂^WW`
   (`burkhardtCottingham_wandzuraWilczek`).
-* `d2_eq_integral`: under `WandzuraWilczekAssumptions`, `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)`, the form
-  in which `d₂` is measured, with no twist separation on the right.
+* `d2_eq_integral`: under `WandzuraWilczekAssumptions`, `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)`, with no
+  twist separation on the right. When `g₂(·, Q²)` is integrable on `[0, 1]` (for instance under
+  `Regularity`) this is the form in which `d₂` is measured. Without that, both sides may be
+  undefined integrals, equal only through the value `0` that Lean assigns to them.
 * `d2_wandzuraWilczek`: `d₂` vanishes for every Wandzura-Wilczek pair, and
   `exists_g2_ne_g2WW_of_d2_ne_zero`: a nonzero `d₂` forces `g₂ ≠ g₂^WW` somewhere on `[0, 1]`,
   whatever `g₁` is. A nonzero `d₂` thus signals, model-independently, a failure of the
@@ -125,13 +127,14 @@ theorem twistThreeRemainder_g2 (G : StructureFunctions) :
     (twistThreeRemainder G).g2 = g2Bar G :=
   (rfl)
 
-/-- Given that `G` has physical support, the remainder pair has physical support exactly when the
-Wandzura-Wilczek pair does: off `[0, 1]` the remainder is `0 − g₂^WW`. -/
-theorem HasPhysicalSupport.twistThreeRemainder_iff {G : StructureFunctions}
-    (hG : HasPhysicalSupport G) :
+/-- Given that `g₂` is supported in `[0, 1]`, the remainder pair has physical support exactly when
+the Wandzura-Wilczek pair does: both have the `g₁` of `G`, and off `[0, 1]` the remainder is
+`0 − g₂^WW`. No support hypothesis on `g₁` is needed. -/
+theorem hasPhysicalSupport_twistThreeRemainder_iff {G : StructureFunctions}
+    (hG2 : ∀ x Q2, x < 0 ∨ 1 < x → G.g2 x Q2 = 0) :
     HasPhysicalSupport (twistThreeRemainder G) ↔ HasPhysicalSupport (wandzuraWilczek G) := by
-  constructor <;> exact fun h => ⟨by simpa using hG.support_g1, fun x Q2 hx => by
-    simpa [g2Bar_apply, hG.support_g2 x Q2 hx] using h.support_g2 x Q2 hx⟩
+  constructor <;> exact fun h => ⟨by simpa using h.support_g1, fun x Q2 hx => by
+    simpa [g2Bar_apply, hG2 x Q2 hx] using h.support_g2 x Q2 hx⟩
 
 /-- The remainder pair need not inherit physical support from `G`. The model pair has physical
 support (`assumptions_modelStructureFunctions`), but its remainder is `0 − 1 = −1` at every
@@ -244,7 +247,10 @@ theorem d2_def (G : StructureFunctions) (Q2 : ℝ) :
 `d₂(Q²) = ∫₀¹ dx x² (2 g₁(x, Q²) + 3 g₂(x, Q²))`:
 
 the `n = 2` case of `integral_pow_mul_g2Bar`. The right-hand side makes no reference to the
-twist decomposition, which is what makes `d₂` measurable. -/
+twist decomposition. When `g₂(·, Q²)` is integrable on `[0, 1]` (for instance under
+`Regularity`), both sides are genuine integrals, and this is what makes `d₂` measurable from `g₁`
+and `g₂`. Only `WandzuraWilczekAssumptions` is assumed, so otherwise both sides may be undefined
+integrals, and the identity then holds only through the value `0` that Lean assigns to them. -/
 theorem d2_eq_integral (G : StructureFunctions) (Q2 : ℝ)
     (hWW : WandzuraWilczekAssumptions G Q2) :
     d2 G Q2 = ∫ x in Set.Icc (0 : ℝ) 1, x ^ 2 * (2 * G.g1 x Q2 + 3 * G.g2 x Q2) := by
@@ -265,12 +271,9 @@ theorem d2_wandzuraWilczek (G : StructureFunctions) (Q2 : ℝ) : d2 (wandzuraWil
 hypothesis on `g₁` or `g₂` is needed. -/
 theorem exists_g2_ne_g2WW_of_d2_ne_zero {G : StructureFunctions} {Q2 : ℝ} (h : d2 G Q2 ≠ 0) :
     ∃ x ∈ Set.Icc (0 : ℝ) 1, G.g2 x Q2 ≠ g2WW G x Q2 := by
-  by_contra hcon
-  simp only [not_exists, not_and, not_not] at hcon
-  refine h ?_
-  rw [d2_def, setIntegral_congr_fun measurableSet_Icc (g := fun _ => 0) fun x hx => by
-    simp [g2Bar_apply, hcon x hx]]
-  simp
+  rw [d2_def] at h
+  obtain ⟨x, hx, hne⟩ := exists_ne_zero_of_setIntegral_ne_zero (right_ne_zero_of_mul h)
+  exact ⟨x, hx, fun heq => hne (by simp [g2Bar_apply, heq])⟩
 
 /-- **An explicit pair with nonzero `d₂`.** The pair `g₁ = x`, `g₂ = 0` on `[0, 1]`
 (`modelStructureFunctions`) has `d₂ = 2 ∫₀¹ dx x³ = 1/2` at every scale. By
