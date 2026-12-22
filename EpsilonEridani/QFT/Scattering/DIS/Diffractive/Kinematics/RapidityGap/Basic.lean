@@ -161,6 +161,21 @@ theorem rapidityGap_le {Λ : LorentzGroup d} {n : EuclideanSpace ℝ (Fin d)}
   obtain ⟨_, ⟨j, rfl⟩, _, ⟨k, rfl⟩, hjk, hd, rfl⟩ := mem_gapLengths.1 hδ
   exact h j k hjk fun l hl => Set.disjoint_left.1 hd hl ⟨l, rfl⟩
 
+/-- If a final state has only two distinct rapidities (or just one), its gap is the
+difference between those rapidities. Multiple particles may occupy either rapidity. -/
+theorem rapidityGap_eq_sub_of_forall_eq_or_eq {Λ : LorentzGroup d}
+    {n : EuclideanSpace ℝ (Fin d)} {p : ι → Lorentz.Vector d} {j k : ι}
+    (hjk : (Λ • p j).rapidity n ≤ (Λ • p k).rapidity n)
+    (h : ∀ l, (Λ • p l).rapidity n = (Λ • p j).rapidity n ∨
+      (Λ • p l).rapidity n = (Λ • p k).rapidity n) :
+    rapidityGap p Λ n = (Λ • p k).rapidity n - (Λ • p j).rapidity n := by
+  rw [rapidityGap_def]
+  have heq : (range fun l => (Λ • p l).rapidity n) =
+      {(Λ • p j).rapidity n, (Λ • p k).rapidity n} := by
+    refine (range_subset_iff.mpr fun l => ?_).antisymm (pair_subset_iff.mpr ⟨⟨j, rfl⟩, ⟨k, rfl⟩⟩)
+    simpa using h l
+  rw [heq, maxGap_pair hjk]
+
 /-- **A separation bound on the rapidity gap.** If a finite final state splits into two nonempty
 parts `s` and `sᶜ` and every particle of `sᶜ` lies at least `c` higher in rapidity than every
 particle of `s`, then the rapidity gap is at least `c`: the interval between the highest particle

@@ -176,6 +176,21 @@ theorem maxGap_le {s : Set ℝ} {c : ℝ} (h : ∀ δ ∈ s.gapLengths, δ ≤ c
   rw [maxGap_def]
   exact Real.sSup_le h hc
 
+/-- The largest gap of a pair of ordered points is their difference. -/
+theorem maxGap_pair {a b : ℝ} (h : a ≤ b) : ({a, b} : Set ℝ).maxGap = b - a := by
+  apply le_antisymm
+  · refine maxGap_le (fun δ hδ => ?_) (sub_nonneg.mpr h)
+    obtain ⟨x, hx, y, hy, _, _, rfl⟩ := mem_gapLengths.mp hδ
+    simp only [mem_insert_iff, mem_singleton_iff] at hx hy
+    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> linarith
+  · refine sub_le_maxGap ((finite_singleton b).insert a).gapLengths.bddAbove
+      (by simp) (by simp) (disjoint_left.2 ?_)
+    intro x hx hx'
+    simp only [mem_insert_iff, mem_singleton_iff] at hx'
+    rcases hx' with rfl | rfl
+    · exact lt_irrefl _ hx.1
+    · exact lt_irrefl _ hx.2
+
 /-- **The largest gap of a finite set is attained.** For a finite nonempty set `s` there are
 points `a ≤ b` of `s` with no point of `s` strictly between them and `b - a = s.maxGap`. -/
 theorem exists_maxGap_eq {s : Set ℝ} (hs : s.Finite) (hne : s.Nonempty) :
