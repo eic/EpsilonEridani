@@ -196,6 +196,42 @@ theorem powerSuppressed_tsum_wilsonTerm [CompleteSpace E] {ι : Type*} (O : ι �
   rw [hS.tsum_eq]
   exact hle
 
+/-- At a hard scale `Q ≥ M`, removing the terms of twist `n` from a family of terms of twist at
+least `n` leaves a remainder bounded by the power `(n : ℝ) - 1` of `M / Q`, up to the logarithmic
+factor of a summable majorant for the dimensionless coefficients times their reference matrix
+elements. -/
+theorem norm_tsum_wilsonTerm_sub_twist_le [CompleteSpace E] {ι : Type*} (O : ι → FieldContent)
+    (C : ι → ℝ → ℝ) (A : ι → ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ) {n : ℕ}
+    (hk : ∀ i, n ≤ (O i).twist)
+    (hMass : ∀ i, A i M (κ * M) = M ^ (((O i).massDimension : ℝ) - 2) • A i 1 κ)
+    (hBoost : ∀ i b, 0 < b →
+      A i M (b * (κ * M)) = b ^ ((O i).lightConeSpin : ℝ) • A i M (κ * M))
+    {Q : ℝ} (hQM : M ≤ Q) {w : ι → ℝ} (hw : Summable w) {m : ℕ}
+    (hBound : ∀ i, ‖C i Q • A i 1 κ‖ ≤ w i * (1 + |log (Q / M)|) ^ m) :
+    ‖(∑' i, (O i).wilsonTerm (C i) (A i) M κ Q) -
+      ∑' i : ↑({i | (O i).twist = n} : Set ι), (O i).wilsonTerm (C i) (A i) M κ Q‖ ≤
+      (∑' i, w i) * (M / Q) ^ ((n : ℝ) - 1) * (1 + |log (Q / M)|) ^ m := by
+  let s : Set ι := {i | (O i).twist = n}
+  have hn (i : ↑(sᶜ : Set ι)) : n + 1 ≤ (O i).twist := by
+    have hi : (O i).twist ≠ n := by
+      simpa only [s, Set.mem_compl_iff, Set.mem_ofPred_eq] using i.property
+    exact Nat.succ_le_of_lt (lt_of_le_of_ne (hk i) hi.symm)
+  have hw0 (i : ι) : 0 ≤ w i :=
+    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hBound i)) (by positivity)
+  obtain ⟨S, hS, hle⟩ := exists_hasSum_wilsonTerm_norm_le (fun i : ↑(sᶜ : Set ι) => O i)
+    (fun i => C i) (fun i => A i) hM hκ hn (fun i => hMass i) (fun i => hBoost i) hQM
+    (hw.subtype _) (fun i => hBound i)
+  obtain ⟨T, hT, -⟩ := exists_hasSum_wilsonTerm_norm_le O C A hM hκ hk hMass hBoost hQM hw hBound
+  rw [← hT.summable.tsum_subtype_add_tsum_subtype_compl s, add_sub_cancel_left, hS.tsum_eq]
+  have hp : ((n + 1 : ℕ) : ℝ) - 2 = (n : ℝ) - 1 := by
+    push_cast
+    ring
+  rw [hp] at hle
+  have hQ : 0 < Q := hM.trans_le hQM
+  refine hle.trans ?_
+  gcongr ?_ * _ * _
+  exact hw.tsum_subtype_le w _ hw0
+
 /-- Removing the terms of twist `n` from a family of terms of twist at least `n` leaves a
 remainder bounded by the power `(n : ℝ) - 1` of `M / Q`, up to logarithms. The common summable
 majorant ensures convergence of the full expansion and its two subseries at sufficiently
@@ -211,25 +247,10 @@ theorem powerSuppressed_tsum_wilsonTerm_sub_twist [CompleteSpace E] {ι : Type*}
     (hBound : ∀ Q ≥ Q₀, ∀ i, ‖C i Q • A i 1 κ‖ ≤ w i * (1 + |log (Q / M)|) ^ m) :
     PowerSuppressed (fun Q => (∑' i, (O i).wilsonTerm (C i) (A i) M κ Q) -
       ∑' i : ↑({i | (O i).twist = n} : Set ι), (O i).wilsonTerm (C i) (A i) M κ Q)
-      M ((n : ℝ) - 1) := by
-  let s : Set ι := {i | (O i).twist = n}
-  have hn (i : ↑(sᶜ : Set ι)) : n + 1 ≤ (O i).twist := by
-    have hi : (O i).twist ≠ n := by
-      simpa only [s, Set.mem_compl_iff, Set.mem_ofPred_eq] using i.property
-    exact Nat.succ_le_of_lt (lt_of_le_of_ne (hk i) hi.symm)
-  have ht := powerSuppressed_tsum_wilsonTerm (ι := ↑(sᶜ : Set ι)) (fun i => O i) (fun i => C i)
-    (fun i => A i) hM hκ hn (fun i => hMass i) (fun i => hBoost i) (hw.subtype fun i => i ∈ sᶜ) Q₀
-    (fun Q hQ i => hBound Q hQ i)
-  have hp : ((n + 1 : ℕ) : ℝ) - 2 = (n : ℝ) - 1 := by
-    push_cast
-    ring
-  rw [hp] at ht
-  refine ht.of_isBigO (Filter.EventuallyEq.isBigO ?_)
-  filter_upwards [eventually_ge_atTop (max Q₀ M)] with Q hQ
-  obtain ⟨S, hS, _⟩ := exists_hasSum_wilsonTerm_norm_le O C A hM hκ hk hMass hBoost
-    (le_of_max_le_right hQ) hw (hBound Q (le_of_max_le_left hQ))
-  rw [← hS.summable.tsum_subtype_add_tsum_subtype_compl s]
-  simp only [s, add_sub_cancel_left]
+      M ((n : ℝ) - 1) :=
+  powerSuppressed_def.2 ⟨∑' i, w i, max Q₀ M, m, fun Q hQ =>
+    norm_tsum_wilsonTerm_sub_twist_le O C A hM hκ hk hMass hBoost (le_of_max_le_right hQ) hw
+      (hBound Q (le_of_max_le_left hQ))⟩
 
 /-- The twist-two truncation of a family of terms of twist at least two leaves a remainder
 suppressed by at least one power of `M / Q`, up to logarithms, under a common summable majorant. -/

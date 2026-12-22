@@ -36,6 +36,8 @@ is strictly weaker than a pure power bound at the nominal exponent.
   power-suppressed remainder.
 * `PowerSuppressed.isLittleO_rpow`: for `0 < Λ`, a power-suppressed remainder is `o((Λ / Q) ^ q)`
   for every real exponent `q < p`, so the logarithm costs less than any positive power.
+* `PowerSuppressed.tendsto_zero`: for `0 < Λ` and `0 < p`, a power-suppressed remainder tends
+  to zero as `Q → ∞`.
 * `PowerSuppressed.mono_power`: for `0 < Λ`, the predicate weakens as the power decreases.
 * `powerSuppressed_scale_iff`: the predicate does not depend on the choice of the positive
   hadronic scale.
@@ -273,6 +275,14 @@ theorem PowerSuppressed.const_smul {𝕜 : Type*} [SeminormedAddGroup 𝕜] [SMu
   h.of_isBigO <| IsBigO.of_bound ‖c‖ <| Eventually.of_forall fun Q => by
     rw [Pi.smul_apply]
     exact norm_smul_le c (R Q)
+
+/-- **Vanishing in the limit.** For `0 < Λ`, a remainder suppressed by a positive power of
+`Λ / Q` tends to zero as `Q → ∞`. -/
+theorem PowerSuppressed.tendsto_zero (h : PowerSuppressed R Λ p) (hΛ : 0 < Λ) (hp : 0 < p) :
+    Tendsto R atTop (𝓝 0) := by
+  have h₀ := h.isLittleO_rpow hΛ hp
+  simp only [rpow_zero] at h₀
+  exact isLittleO_one_iff ℝ |>.1 h₀
 
 end Group
 
