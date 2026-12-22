@@ -107,6 +107,7 @@ theorem integral_comp_mul_mul_unitDensity (w : ℝ → ℝ) (a b : ℝ) :
       (a := a) (b := b) (nuc.massNumber : ℝ)
 
 /-- The rescaled probability density has unit integral. -/
+@[simp]
 theorem integral_unitDensity : ∫ u in (0 : ℝ)..1, φ.unitDensity u = 1 := by
   calc
     _ = ∫ y in (0 : ℝ)..nuc.massNumber, φ.density y := by
@@ -119,9 +120,7 @@ at every index with real part at least one. -/
 theorem mellinDisConvergent_unitDensity {N : ℂ} (hN : 1 ≤ N.re) :
     MellinDisConvergent φ.unitDensity N := by
   have hi : IntervalIntegrable φ.unitDensity volume 0 1 :=
-    intervalIntegral.intervalIntegrable_of_integral_ne_zero (by
-      rw [φ.integral_unitDensity]
-      exact one_ne_zero)
+    intervalIntegral.intervalIntegrable_of_integral_ne_zero (by simp)
   exact (mellinDisConvergent_one_iff_intervalIntegrable.mpr hi).of_re_le_re
     (by simpa only [Complex.one_re] using hN)
 
