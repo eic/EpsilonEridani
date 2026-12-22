@@ -7,8 +7,10 @@ module
 
 public import Physlib.Relativity.Causality.TimeLike
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Extension
 import Mathlib.LinearAlgebra.Basis.Bilinear
+import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
 /-!
 # Minkowski geometry of timelike vectors
@@ -82,29 +84,29 @@ theorem exists_minkowskiIsometryEquiv_of_pullback_eq {d : ℕ} {E : Type*}
   obtain ⟨g, hg⟩ := iso.exists_extension hnd
   exact ⟨g, fun x => (hg (F.rangeRestrict x)).trans (he x)⟩
 
-/-- Finite families with the same Minkowski Gram matrix are related by a Minkowski
-isometry if one member is timelike. -/
-theorem exists_minkowskiIsometryEquiv_of_gram_eq {d : ℕ} {ι : Type*} [Finite ι]
+/-- Families with the same Minkowski Gram matrix are related by a Minkowski isometry
+if some finitely supported linear combination is timelike.
+
+The Gram comparison argument generalizes the original proof of
+`Particles.Parton.GPD.OffForwardKinematics.exists_isometryEquiv_of_skewness_eq_of_tMom_eq`. -/
+theorem exists_minkowskiIsometryEquiv_of_gram_eq {d : ℕ} {ι : Type*}
     (v v' : ι → Vector d) (hGram : ∀ i j, ⟪v i, v j⟫ₘ = ⟪v' i, v' j⟫ₘ)
-    (i : ι) (hi : 0 < ⟪v i, v i⟫ₘ) :
+    (a : ι →₀ ℝ)
+    (ha : 0 < ⟪Finsupp.linearCombination ℝ v a, Finsupp.linearCombination ℝ v a⟫ₘ) :
     ∃ e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
         (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap,
       ∀ j, e (v j) = v' j := by
-  classical
-  let := Fintype.ofFinite ι
-  let F := Fintype.linearCombination ℝ v
-  let F' := Fintype.linearCombination ℝ v'
+  let F := Finsupp.linearCombination ℝ v
+  let F' := Finsupp.linearCombination ℝ v'
   have h : ∀ x y, ⟪F x, F y⟫ₘ = ⟪F' x, F' y⟫ₘ := by
     let B := (minkowskiProduct (d := d)).toBilinForm
     suffices h : B.comp F F = B.comp F' F' by
       exact fun x y => LinearMap.congr_fun (LinearMap.congr_fun h x) y
-    apply LinearMap.ext_basis (Pi.basisFun ℝ ι) (Pi.basisFun ℝ ι)
+    apply LinearMap.ext_basis Finsupp.basisSingleOne Finsupp.basisSingleOne
     intro j k
-    simpa [B, F, F', Fintype.linearCombination_apply_single] using hGram j k
-  have hi' : 0 < ⟪F (Pi.single i 1), F (Pi.single i 1)⟫ₘ := by
-    simpa [F, Fintype.linearCombination_apply_single] using hi
-  obtain ⟨e, he⟩ := exists_minkowskiIsometryEquiv_of_pullback_eq F F' h (Pi.single i 1) hi'
+    simpa [B, F, F', Finsupp.coe_basisSingleOne] using hGram j k
+  obtain ⟨e, he⟩ := exists_minkowskiIsometryEquiv_of_pullback_eq F F' h a ha
   refine ⟨e, fun j => ?_⟩
-  simpa [F, F', Fintype.linearCombination_apply_single] using he (Pi.single j 1)
+  simpa [F, F'] using he (Finsupp.single j 1)
 
 end EpsilonEridani

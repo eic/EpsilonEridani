@@ -18,7 +18,7 @@ separation `z` are classified, up to Minkowski isometry, by the Ioffe time `ν =
 the invariant separation `s = z² < 0`. In at least one spatial dimension both invariants
 can be prescribed independently.
 
-A spin-averaged vector bilocal with straight link, contracted with an insertion vector `w`,
+A vector bilocal with straight link, contracted with an insertion vector `w`,
 is real-linear in `w`. Under Lorentz covariance (including spatial reflection), its forward
 matrix element has the form `2 (P · w) 𝓜(ν,s) + (z · w) 𝓝(ν,s)`. The two complex amplitudes
 are unique. At equal time the normalized temporal insertion isolates `𝓜`. The Lorentz
@@ -134,7 +134,7 @@ theorem exists_isometryEquiv_iff {K' : SpacelikeKinematics d M} (hM : M ≠ 0) :
       fin_cases i <;> fin_cases j <;>
         simp [← ioffeTime_def, ← separationSq_def, hν, hs,
           minkowskiProduct_symm K.z K.p, minkowskiProduct_symm K'.z K'.p]
-    obtain ⟨e, he⟩ := exists_minkowskiIsometryEquiv_of_gram_eq _ _ hg 0
+    obtain ⟨e, he⟩ := exists_minkowskiIsometryEquiv_of_gram_eq _ _ hg (Finsupp.single 0 1)
       (by simpa using sq_pos_of_ne_zero hM)
     exact ⟨e, by simpa using he 0, by simpa using he 1⟩
 
@@ -209,42 +209,99 @@ theorem isLorentzCovariant_iff (F : SpacelikeKinematics d M → Vector d →ₗ[
             (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap),
         e K.p = K'.p → e K.z = K'.z → ∀ w, F K' (e w) = F K w := (Iff.rfl)
 
-variable {F : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ}
+variable {F F' : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ}
 
-/-- A covariant vector matrix element vanishes on an insertion orthogonal to both momentum
-and separation. -/
-theorem IsLorentzCovariant.apply_eq_zero_of_orthogonal (hF : IsLorentzCovariant F)
+/-- The zero matrix element is Lorentz covariant. -/
+theorem isLorentzCovariant_zero : IsLorentzCovariant (0 : SpacelikeKinematics d M →
+    Vector d →ₗ[ℝ] ℂ) :=
+  fun _ _ _ _ _ _ => rfl
+
+/-- The sum of two Lorentz covariant matrix elements is Lorentz covariant. -/
+theorem IsLorentzCovariant.add (hF : IsLorentzCovariant F) (hF' : IsLorentzCovariant F') :
+    IsLorentzCovariant (F + F') := by
+  intro L L' e hp hz w
+  simp only [Pi.add_apply, LinearMap.add_apply, hF L L' e hp hz w, hF' L L' e hp hz w]
+
+/-- The negative of a Lorentz covariant matrix element is Lorentz covariant. -/
+theorem IsLorentzCovariant.neg (hF : IsLorentzCovariant F) : IsLorentzCovariant (-F) := by
+  intro L L' e hp hz w
+  simp only [Pi.neg_apply, LinearMap.neg_apply, hF L L' e hp hz w]
+
+/-- A complex scalar multiple of a Lorentz covariant matrix element is Lorentz covariant. -/
+theorem IsLorentzCovariant.smul (hF : IsLorentzCovariant F) (c : ℂ) :
+    IsLorentzCovariant (c • F) := by
+  intro L L' e hp hz w
+  simp only [Pi.smul_apply, LinearMap.smul_apply, hF L L' e hp hz w]
+
+/-- Pointwise covariance under every Minkowski isometry fixing both the momentum and separation. -/
+def IsStabilizerCovariant (L : Vector d →ₗ[ℝ] ℂ) : Prop :=
+  ∀ (e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
+        (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap),
+    e K.p = K.p → e K.z = K.z → ∀ w, L (e w) = L w
+
+theorem isStabilizerCovariant_iff (L : Vector d →ₗ[ℝ] ℂ) :
+    K.IsStabilizerCovariant L ↔
+      ∀ (e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
+          (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap),
+        e K.p = K.p → e K.z = K.z → ∀ w, L (e w) = L w := (Iff.rfl)
+
+/-- Global Lorentz covariance implies covariance under the stabilizer at each kinematics. -/
+theorem IsLorentzCovariant.isStabilizerCovariant (hF : IsLorentzCovariant F) :
+    K.IsStabilizerCovariant (F K) :=
+  hF K K
+
+variable {L : Vector d →ₗ[ℝ] ℂ}
+
+/-- A vector matrix element covariant under the stabilizer vanishes on every insertion
+orthogonal to both momentum and separation. -/
+theorem IsStabilizerCovariant.apply_eq_zero_of_orthogonal (hL : K.IsStabilizerCovariant L)
     (hM : M ≠ 0) {w : Vector d}
-    (hp : ⟪K.p, w⟫ₘ = 0) (hz : ⟪K.z, w⟫ₘ = 0) : F K w = 0 := by
+    (hp : ⟪K.p, w⟫ₘ = 0) (hz : ⟪K.z, w⟫ₘ = 0) : L w = 0 := by
   have hg : ∀ i j : Fin 3,
       ⟪(![K.p, K.z, w] : Fin 3 → Vector d) i, ![K.p, K.z, w] j⟫ₘ =
       ⟪(![K.p, K.z, -w] : Fin 3 → Vector d) i, ![K.p, K.z, -w] j⟫ₘ := by
     intro i j
     fin_cases i <;> fin_cases j <;>
       simp [hp, hz, minkowskiProduct_symm w K.p, minkowskiProduct_symm w K.z]
-  obtain ⟨e, he⟩ := exists_minkowskiIsometryEquiv_of_gram_eq _ _ hg 0
+  obtain ⟨e, he⟩ := exists_minkowskiIsometryEquiv_of_gram_eq _ _ hg (Finsupp.single 0 1)
     (by simpa using sq_pos_of_ne_zero hM)
   have hew : e w = -w := by simpa using he 2
-  have h := hF K K e (by simpa using he 0) (by simpa using he 1) w
+  have h := hL e (by simpa using he 0) (by simpa using he 1) w
   rw [hew, map_neg] at h
   exact (neg_eq_self.mp h)
 
-/-- The matrix element is determined by its contractions with the two dual vectors. -/
-theorem IsLorentzCovariant.apply_eq_smul_dualMomentum_add_smul_dualSeparation
-    (hF : IsLorentzCovariant F) (hM : M ≠ 0)
-    (w : Vector d) :
-    F K w = ⟪K.p, w⟫ₘ • F K K.dualMomentum + ⟪K.z, w⟫ₘ • F K K.dualSeparation := by
+/-- A matrix element covariant under the stabilizer is determined by its contractions with
+the two dual vectors. -/
+theorem IsStabilizerCovariant.apply_eq_smul_dualMomentum_add_smul_dualSeparation
+    (hL : K.IsStabilizerCovariant L) (hM : M ≠ 0) (w : Vector d) :
+    L w = ⟪K.p, w⟫ₘ • L K.dualMomentum + ⟪K.z, w⟫ₘ • L K.dualSeparation := by
   let v := ⟪K.p, w⟫ₘ • K.dualMomentum + ⟪K.z, w⟫ₘ • K.dualSeparation
   have hD := (K.gramDet_neg hM).ne
   have hp : ⟪K.p, w - v⟫ₘ = 0 := by simp [v, hD]
   have hz : ⟪K.z, w - v⟫ₘ = 0 := by simp [v, hD]
-  have h := hF.apply_eq_zero_of_orthogonal K hM hp hz
+  have h := hL.apply_eq_zero_of_orthogonal K hM hp hz
   simpa [v, sub_eq_zero] using h
+
+/-- A Lorentz covariant vector matrix element vanishes on every insertion orthogonal to
+both momentum and separation. -/
+theorem IsLorentzCovariant.apply_eq_zero_of_orthogonal (hF : IsLorentzCovariant F)
+    (hM : M ≠ 0) {w : Vector d}
+    (hp : ⟪K.p, w⟫ₘ = 0) (hz : ⟪K.z, w⟫ₘ = 0) : F K w = 0 :=
+  (hF.isStabilizerCovariant K).apply_eq_zero_of_orthogonal K hM hp hz
+
+/-- The Lorentz covariant matrix element is determined by its contractions with the two
+dual vectors. -/
+theorem IsLorentzCovariant.apply_eq_smul_dualMomentum_add_smul_dualSeparation
+    (hF : IsLorentzCovariant F) (hM : M ≠ 0) (w : Vector d) :
+    F K w = ⟪K.p, w⟫ₘ • F K K.dualMomentum + ⟪K.z, w⟫ₘ • F K K.dualSeparation :=
+  (hF.isStabilizerCovariant K).apply_eq_smul_dualMomentum_add_smul_dualSeparation K hM w
 
 variable [NeZero d]
 
-/-- The pair `(𝓜, 𝓝)` of invariant amplitudes of a contracted vector matrix element,
-normalized so that the kinematic structures are `2 P · w` and `z · w`. -/
+/-- The pair `(𝓜, 𝓝)` of rest-frame amplitudes of a contracted vector matrix element,
+normalized so that the kinematic structures are `2 P · w` and `z · w`.
+For a Lorentz covariant matrix element, `IsLorentzCovariant.vectorIoffeTimeAmplitudes_eq`
+establishes their independence of the representative kinematics. -/
 def vectorIoffeTimeAmplitudes (F : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ)
     (hM : 0 < M) (ν : ℝ) (s : Set.Iio (0 : ℝ)) : ℂ × ℂ :=
   let L := ofInvariants hM (0 : Fin d) ν s
@@ -255,6 +312,16 @@ theorem vectorIoffeTimeAmplitudes_def (F : SpacelikeKinematics d M → Vector d 
     vectorIoffeTimeAmplitudes F hM ν s =
       let L := ofInvariants hM (0 : Fin d) ν s
       (F L L.dualMomentum / 2, F L L.dualSeparation) := (rfl)
+
+/-- The spacelike Ioffe-time distribution at fixed separation square `s`, given by the
+primary rest-frame amplitude `𝓜(ν,s)`. Lorentz covariance makes this an invariant amplitude. -/
+def ioffeTimeDistribution (F : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ)
+    (hM : 0 < M) (ν : ℝ) (s : Set.Iio (0 : ℝ)) : ℂ :=
+  (vectorIoffeTimeAmplitudes F hM ν s).1
+
+theorem ioffeTimeDistribution_def (F : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ)
+    (hM : 0 < M) (ν : ℝ) (s : Set.Iio (0 : ℝ)) :
+    ioffeTimeDistribution F hM ν s = (vectorIoffeTimeAmplitudes F hM ν s).1 := (rfl)
 
 /-- Evaluating the invariant amplitudes at the invariants of any physical kinematics gives
 the two dual contractions of its matrix element. -/
@@ -277,10 +344,18 @@ theorem IsLorentzCovariant.vectorIoffeTimeAmplitudes_eq (hF : IsLorentzCovariant
   rw [hdZ] at hZ
   simp [vectorIoffeTimeAmplitudes, L, hP, hZ]
 
+/-- At the invariants of any physical kinematics, the Ioffe-time distribution is the
+normalized momentum-dual contraction of the Lorentz covariant matrix element. -/
+theorem IsLorentzCovariant.ioffeTimeDistribution_eq (hF : IsLorentzCovariant F)
+    (hM : 0 < M) :
+    ioffeTimeDistribution F hM K.ioffeTime ⟨K.separationSq, K.separationSq_neg⟩ =
+      F K K.dualMomentum / 2 := by
+  rw [ioffeTimeDistribution_def, hF.vectorIoffeTimeAmplitudes_eq K hM]
+
 /-- The contracted vector bilocal decomposes into the two invariant amplitudes, for every
 insertion vector and every spacelike separation. -/
-theorem IsLorentzCovariant.apply_eq_smul_vectorIoffeTimeAmplitudes (hF : IsLorentzCovariant F)
-    (hM : 0 < M) (w : Vector d) :
+theorem IsLorentzCovariant.apply_eq_smul_fst_add_smul_snd_vectorIoffeTimeAmplitudes
+    (hF : IsLorentzCovariant F) (hM : 0 < M) (w : Vector d) :
     let A := vectorIoffeTimeAmplitudes F hM K.ioffeTime
       ⟨K.separationSq, K.separationSq_neg⟩
     F K w = (2 * ⟪K.p, w⟫ₘ) • A.1 + ⟪K.z, w⟫ₘ • A.2 := by
@@ -292,12 +367,13 @@ theorem IsLorentzCovariant.apply_eq_smul_vectorIoffeTimeAmplitudes (hF : IsLoren
 
 /-- The normalized insertion with `P · w = 1/2` and `z · w = 0` isolates the first
 Ioffe-time amplitude. This includes the temporal insertion at equal time. -/
-theorem IsLorentzCovariant.eq_fst_vectorIoffeTimeAmplitudes (hF : IsLorentzCovariant F)
+theorem IsLorentzCovariant.apply_eq_ioffeTimeDistribution (hF : IsLorentzCovariant F)
     (hM : 0 < M) {w : Vector d}
     (hp : ⟪K.p, w⟫ₘ = 1 / 2) (hz : ⟪K.z, w⟫ₘ = 0) :
-    F K w = (vectorIoffeTimeAmplitudes F hM K.ioffeTime
-      ⟨K.separationSq, K.separationSq_neg⟩).1 := by
-  simpa [hp, hz] using hF.apply_eq_smul_vectorIoffeTimeAmplitudes K hM w
+    F K w = ioffeTimeDistribution F hM K.ioffeTime
+      ⟨K.separationSq, K.separationSq_neg⟩ := by
+  simpa [ioffeTimeDistribution_def, hp, hz] using
+    hF.apply_eq_smul_fst_add_smul_snd_vectorIoffeTimeAmplitudes K hM w
 
 /-- Any pair of amplitudes satisfying the vector decomposition at all spacelike kinematics
 equals the invariant amplitudes, on their entire physical domain. -/
@@ -349,7 +425,7 @@ def forwardVectorBilocal (K : SpacelikeKinematics 3 M) : Lorentz.Vector →ₗ[�
     (u K.p K.minkowskiProduct_p_self K.timeComponent_p_pos).val
     (u K.p K.minkowskiProduct_p_self K.timeComponent_p_pos).val
   map_add' w w' := by
-    simp only [map_add, quarkBilocal_eq_sum, Matrix.add_apply, add_mul, Finset.sum_add_distrib]
+    simp only [map_add, quarkBilocal_add_spin]
   map_smul' c w := by
     rw [vectorSpinInsertion_smul, quarkBilocal_smul_spin, Complex.real_smul]
     rfl
@@ -374,17 +450,17 @@ theorem forwardVectorBilocal_eq_quarkEqualTimeProfile (K : SpacelikeKinematics 3
 
 /-- With the normalized temporal insertion, the equal-time quark profile measures precisely
 the first invariant amplitude when the supplied forward matrix element is Lorentz covariant. -/
-theorem quarkEqualTimeProfile_temporal_eq_fst_vectorIoffeTimeAmplitudes
+theorem quarkEqualTimeProfile_temporal_eq_ioffeTimeDistribution
     (hF : SpacelikeKinematics.IsLorentzCovariant (forwardVectorBilocal W ρ ψ f u))
     (hM : 0 < M) (K : SpacelikeKinematics 3 M)
     (i : Fin 3) (z : ℝ) (hz : K.z = z • basis (Sum.inr i)) :
     Quasi.quarkEqualTimeProfile W ρ ψ
         (vectorSpinInsertion ((2 * K.p.timeComponent)⁻¹ • basis (Sum.inl 0))) f
         (u K.p K.minkowskiProduct_p_self K.timeComponent_p_pos) i z =
-      (SpacelikeKinematics.vectorIoffeTimeAmplitudes (forwardVectorBilocal W ρ ψ f u)
-        hM K.ioffeTime ⟨K.separationSq, K.separationSq_neg⟩).1 := by
+      SpacelikeKinematics.ioffeTimeDistribution (forwardVectorBilocal W ρ ψ f u)
+        hM K.ioffeTime ⟨K.separationSq, K.separationSq_neg⟩ := by
   rw [← forwardVectorBilocal_eq_quarkEqualTimeProfile W ρ ψ f u K i z hz]
-  apply hF.eq_fst_vectorIoffeTimeAmplitudes K hM
+  apply hF.apply_eq_ioffeTimeDistribution K hM
   · simp only [map_smul, smul_eq_mul, minkowskiProduct_basis_right]
     have hp : K.p.timeComponent ≠ 0 := K.timeComponent_p_pos.ne'
     rw [minkowskiMatrix.inl_0_inl_0, one_mul]
