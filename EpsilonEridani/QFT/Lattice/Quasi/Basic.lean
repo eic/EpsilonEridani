@@ -217,11 +217,11 @@ theorem conj_quasiDistribution_eq_self (hm : âˆ€ z, m (-z) = conj (m z)) (x : â„
 
 /-- An even separation profile gives an even quasi-distribution. -/
 theorem even_quasiDistribution (hm : Function.Even m) : Function.Even (quasiDistribution P m) :=
-  Function.Even.fourier (hm.comp_odd (fun t => mul_neg _ t))
+  (hm.comp_odd (fun t => mul_neg _ t)).fourier
 
 /-- An odd separation profile gives an odd quasi-distribution. -/
 theorem odd_quasiDistribution (hm : Function.Odd m) : Function.Odd (quasiDistribution P m) :=
-  Function.Odd.fourier (hm.comp_odd (fun t => mul_neg _ t))
+  (hm.comp_odd (fun t => mul_neg _ t)).fourier
 
 /-- A regular quasi-distribution as a tempered distribution, constructed by Fourier transforming
 its integrable rescaled equal-time profile. -/

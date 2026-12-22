@@ -31,12 +31,12 @@ theorem fourier_apply_neg (f : V → E) (x : V) :
   rw [← Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_comp_neg]
 
 /-- The Fourier transform preserves evenness. -/
-theorem Function.Even.fourier {f : V → E} (hf : Function.Even f) : Function.Even (𝓕 f) := by
+theorem _root_.Function.Even.fourier {f : V → E} (hf : Function.Even f) : Function.Even (𝓕 f) := by
   intro x
   rw [fourier_apply_neg, show (fun y => f (-y)) = f from funext hf]
 
 /-- The Fourier transform preserves oddness. -/
-theorem Function.Odd.fourier {f : V → E} (hf : Function.Odd f) : Function.Odd (𝓕 f) := by
+theorem _root_.Function.Odd.fourier {f : V → E} (hf : Function.Odd f) : Function.Odd (𝓕 f) := by
   intro x
   rw [fourier_apply_neg, show (fun y => f (-y)) = -f from funext hf, Real.fourier_neg, Pi.neg_apply]
 
