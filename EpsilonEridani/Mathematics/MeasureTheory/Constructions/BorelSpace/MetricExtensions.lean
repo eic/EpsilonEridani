@@ -16,8 +16,8 @@ Extensions to `Mathlib.MeasureTheory.Constructions.BorelSpace.Metric`. A functio
 real normed space, with values in a second-countable linear order such as `ℝ`, that does not
 increase with the norm, `‖x‖ ≤ ‖y‖ → f y ≤ f x`, is an antitone function of `‖x‖`, and is
 therefore measurable (`measurable_of_norm_le_imp_le`). No measurability needs to be assumed:
-radially decreasing profiles, such as spherically symmetric nuclear densities, are measurable for
-this reason alone.
+radially decreasing profiles, such as the hard-sphere, Gaussian and Woods–Saxon densities, are
+measurable for this reason alone.
 -/
 
 public section

@@ -40,12 +40,12 @@ thickness `T_A(0) = 3A / (2π R²)`.
 The radial shape of the density carries over to the thickness. A profile that does not increase
 with the distance from the origin, `‖x‖ ≤ ‖y‖ → ρ_A(y) ≤ ρ_A(x)` (the hard-sphere, Gaussian and
 Woods–Saxon profiles, by `hardSphere_density_le_of_norm_le`, `gaussian_density_le_of_norm_le` and
-`woodsSaxon_density_le_of_norm_le`), is integrable along every line, the central one included:
-it is at most its central value, and at most `3A / (4π r³)` at distance `r`
-(`density_mul_le_massNumber`). Its thickness does not increase with the impact parameter, so it
-is largest on the line through the centre, and is at most `A / (π ‖b‖²)` at impact parameter
-`b`; it is therefore bounded and vanishes at infinity, the two hypotheses under which the
-overlap of two nuclei vanishes at large separation (`tendsto_overlap_cocompact`).
+`woodsSaxon_density_le_of_norm_le`), is integrable along every line parallel to the beam
+(third) axis, the central one included: it is at most `(4ρ(0) + 3A/π) (1 + r)^{-3}` at distance
+`r` (`density_le_mul_one_add_norm_rpow`). Its thickness does not increase with the impact
+parameter, so it is largest on the line through the centre, and is at most `A / (π ‖b‖²)` at
+impact parameter `b`; it is therefore bounded and vanishes at infinity, the two hypotheses under
+which the overlap of two nuclei vanishes at large separation (`tendsto_overlap_cocompact`).
 
 The `A^{1/3}` growth of nuclear thickness is not a law but a consequence of a geometric
 hypothesis on the radius, `R_A = r₀ A^{1/3}`; that hypothesis is the predicate
@@ -133,34 +133,23 @@ include hρ
 along every line parallel to the third coordinate axis, the line through the centre included. -/
 theorem integrable_density_slice_symm (b : Space 2) :
     Integrable fun z : ℝ => ρ.density ((Space.slice 2).symm (z, b)) := by
-  -- Dominate by `C (1 + |z|)⁻³`: the profile is at most its central value `ρ(0)`, and at most
-  -- `3A / (4π |z|³)` (`density_mul_le_massNumber`), since the point lies at distance at least
-  -- `|z|` from the origin.
+  -- Dominate by `C (1 + |z|)⁻³`: the profile is at most `C (1 + ‖p‖)⁻³`
+  -- (`density_le_mul_one_add_norm_rpow`), and the point `p` lies at distance at least `|z|` from
+  -- the origin.
   have hdom : Integrable fun z : ℝ =>
       (4 * ρ.density 0 + 3 * nuc.massNumber / π) * (1 + ‖z‖) ^ (-3 : ℝ) :=
     (integrable_one_add_norm (by norm_num)).const_mul _
   refine hdom.mono' ((measurable_of_norm_le_imp_le hρ).comp (by fun_prop)).aestronglyMeasurable
     (.of_forall fun z => ?_)
-  set p := (Space.slice 2).symm (z, b)
-  have hd := ρ.density_nonneg p
-  have h0 : ρ.density p ≤ ρ.density 0 := hρ (by simp)
-  have hA := density_mul_le_massNumber hρ p
-  have hz : |z| ^ 3 ≤ ‖p‖ ^ 3 :=
-    pow_le_pow_left₀ (abs_nonneg z) (Space.abs_right_le_norm_slice_symm 2 z b) 3
-  have hpow : (1 + |z|) ^ (-3 : ℝ) = ((1 + |z|) ^ 3)⁻¹ := by
-    rw [rpow_neg (by positivity)]
-    norm_cast
-  rw [Real.norm_of_nonneg hd, Real.norm_eq_abs, hpow, ← div_eq_mul_inv,
-    le_div_iff₀ (by positivity)]
-  have hmass : 4 * (ρ.density p * ‖p‖ ^ 3) ≤ 3 * nuc.massNumber / π := by
-    rw [le_div_iff₀ pi_pos]
-    nlinarith
-  calc ρ.density p * (1 + |z|) ^ 3 ≤ ρ.density p * (4 * (1 + |z| ^ 3)) := by
-        gcongr
-        nlinarith [abs_nonneg z, sq_nonneg (|z| - 1)]
-    _ = 4 * ρ.density p + 4 * (ρ.density p * |z| ^ 3) := by ring
-    _ ≤ 4 * ρ.density 0 + 4 * (ρ.density p * ‖p‖ ^ 3) := by gcongr
-    _ ≤ 4 * ρ.density 0 + 3 * nuc.massNumber / π := by linarith
+  rw [Real.norm_of_nonneg (ρ.density_nonneg _)]
+  refine (density_le_mul_one_add_norm_rpow hρ _).trans ?_
+  have hC : 0 ≤ 4 * ρ.density 0 + 3 * nuc.massNumber / π := by
+    have := ρ.density_nonneg 0
+    positivity
+  refine mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos (by positivity) ?_ (by norm_num)) hC
+  rw [Real.norm_eq_abs]
+  gcongr
+  exact Space.abs_right_le_norm_slice_symm 2 z b
 
 /-- The thickness function of a density profile that does not increase with the distance from the
 origin does not increase with the impact parameter: `‖b‖ ≤ ‖b'‖ → T_A(b') ≤ T_A(b)`. In
@@ -185,8 +174,9 @@ thickness at impact parameter `b` is at most `A / (π ‖b‖²)`: it is at leas
 of radius `‖b‖`, and integrates to the mass number. -/
 theorem thickness_mul_le_massNumber (b : Space 2) :
     ρ.thickness b * (π * ‖b‖ ^ 2) ≤ nuc.massNumber := by
-  have h := mul_measureReal_closedBall_le_integral (.of_forall ρ.thickness_nonneg)
-    ρ.integrable_thickness (fun _ _ => thickness_le_of_norm_le hρ) b
+  have h := mul_measureReal_le_integral_of_le_on (.of_forall ρ.thickness_nonneg)
+    ρ.integrable_thickness (s := Metric.closedBall 0 ‖b‖)
+    fun _ hx => thickness_le_of_norm_le hρ (mem_closedBall_zero_iff.1 hx)
   rwa [Space.volume_real_closedBall_two _ (norm_nonneg b), ρ.integral_thickness] at h
 
 /-- The thickness function of a density profile that does not increase with the distance from the

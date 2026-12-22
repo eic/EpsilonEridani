@@ -71,9 +71,11 @@ All declarations live in the namespace `EpsilonEridani.Particles.Nuclei`.
   it is positive when the value is.
 * `Nucleus.DensityProfile.hardSphere_density_le_of_norm_le`, `gaussian_density_le_of_norm_le`
   and `woodsSaxon_density_le_of_norm_le`: the three profiles do not increase with the distance
-  from the centre (from `antitone_hardSphereDensity` and `antitone_woodsSaxonDensity`).
+  from the centre (from `antitone_hardSphereDensity`, `Gaussian.isotropicDensity_le_of_norm_le`
+  and `antitone_woodsSaxonDensity`).
 * `Nucleus.DensityProfile.density_mul_le_massNumber`: a profile that does not increase with the
-  distance from the origin is at most `3A / (4π r³)` at distance `r`.
+  distance from the origin is at most `3A / (4π r³)` at distance `r`; hence
+  `density_le_mul_one_add_norm_rpow`: it is at most `(4ρ(0) + 3A/π) (1 + r)^{-3}`.
 
 ## References
 
@@ -131,8 +133,36 @@ variable {ρ} in
 theorem density_mul_le_massNumber
     (hρ : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρ.density y ≤ ρ.density x) (y : Space) :
     ρ.density y * (4 / 3 * π * ‖y‖ ^ 3) ≤ nuc.massNumber := by
-  have h := mul_measureReal_closedBall_le_integral (.of_forall ρ.density_nonneg) ρ.integrable hρ y
+  have h := mul_measureReal_le_integral_of_le_on (.of_forall ρ.density_nonneg) ρ.integrable
+    (s := closedBall 0 ‖y‖) fun x hx => hρ (mem_closedBall_zero_iff.1 hx)
   rwa [Space.volume_real_closedBall_three _ (norm_nonneg y), ρ.integral_density] at h
+
+variable {ρ} in
+/-- A density profile that does not increase with the distance from the origin decays like the
+inverse cube of the distance: `ρ(y) ≤ (4 ρ(0) + 3A / π) (1 + ‖y‖)^{-3}`. It is at most its central
+value `ρ(0)`, and at most `3A / (4π ‖y‖³)` by `density_mul_le_massNumber`. -/
+theorem density_le_mul_one_add_norm_rpow
+    (hρ : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρ.density y ≤ ρ.density x) (y : Space) :
+    ρ.density y ≤ (4 * ρ.density 0 + 3 * nuc.massNumber / π) * (1 + ‖y‖) ^ (-3 : ℝ) := by
+  have hd := ρ.density_nonneg y
+  have h0 : ρ.density y ≤ ρ.density 0 := hρ (by simp)
+  have hA := density_mul_le_massNumber hρ y
+  have hmass : 4 * (ρ.density y * ‖y‖ ^ 3) ≤ 3 * nuc.massNumber / π := by
+    rw [le_div_iff₀ pi_pos]
+    nlinarith
+  -- `(1 + r)³ ≤ 4 (1 + r³)` for `r ≥ 0`, so `ρ(y) (1 + ‖y‖)³ ≤ 4 ρ(0) + 4 ρ(y) ‖y‖³`.
+  have hcube : ρ.density y * (1 + ‖y‖) ^ 3 ≤ 4 * ρ.density 0 + 3 * nuc.massNumber / π :=
+    calc ρ.density y * (1 + ‖y‖) ^ 3 ≤ ρ.density y * (4 * (1 + ‖y‖ ^ 3)) := by
+          gcongr
+          nlinarith [norm_nonneg y, sq_nonneg (‖y‖ - 1)]
+      _ = 4 * ρ.density y + 4 * (ρ.density y * ‖y‖ ^ 3) := by ring
+      _ ≤ 4 * ρ.density 0 + 3 * nuc.massNumber / π := by linarith
+  have hpos : 0 < (1 + ‖y‖) ^ 3 := by positivity
+  calc ρ.density y = ρ.density y * (1 + ‖y‖) ^ 3 * ((1 + ‖y‖) ^ 3)⁻¹ := by field_simp
+    _ ≤ (4 * ρ.density 0 + 3 * nuc.massNumber / π) * ((1 + ‖y‖) ^ 3)⁻¹ := by gcongr
+    _ = (4 * ρ.density 0 + 3 * nuc.massNumber / π) * (1 + ‖y‖) ^ (-3 : ℝ) := by
+      rw [rpow_neg (by positivity)]
+      norm_cast
 
 end DensityProfile
 
