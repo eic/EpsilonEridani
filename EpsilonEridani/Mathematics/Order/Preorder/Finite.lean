@@ -12,7 +12,7 @@ import Mathlib.Data.Set.Lattice.Indexed
 /-!
 # Decomposing a finite set by its maximal elements
 
-Every element of a finite set `F` in a partial order lies below a maximal element of `F`
+Every element of a finite set `F` in a preorder lies below a maximal element of `F`
 (`Set.Finite.exists_le_maximal`), so `F` is the union of its maximal elements and of the
 elements of `F` strictly below each of them (`Set.Finite.eq_union_iUnion_setOf_lt`).
 -/
@@ -21,17 +21,18 @@ public section
 
 namespace Set.Finite
 
-variable {α : Type*} [PartialOrder α] {F : Set α}
+variable {α : Type*} [Preorder α] {F : Set α}
 
-/-- A finite set in a partial order is the union of its maximal elements and of its elements
+/-- A finite set in a preorder is the union of its maximal elements and of its elements
 strictly below each maximal element. -/
 theorem eq_union_iUnion_setOf_lt (hF : F.Finite) :
     F = {γ | Maximal (· ∈ F) γ} ∪ ⋃ γ : {γ | Maximal (· ∈ F) γ}, {δ ∈ F | δ < γ} := by
   refine Subset.antisymm (fun δ hδ => ?_) (union_subset (fun _ hγ => hγ.prop) ?_)
   · obtain ⟨γ, hδγ, hγ⟩ := hF.exists_le_maximal hδ
-    rcases hδγ.lt_or_eq with hlt | rfl
-    · exact .inr (mem_iUnion.mpr ⟨⟨γ, hγ⟩, hδ, hlt⟩)
-    · exact .inl hγ
+    by_cases hγδ : γ ≤ δ
+    -- `δ` lies above the maximal element `γ`, so it is maximal itself
+    · exact .inl ⟨hδ, fun _ hε hδε => (hγ.2 hε (hγδ.trans hδε)).trans hγδ⟩
+    · exact .inr (mem_iUnion.mpr ⟨⟨γ, hγ⟩, hδ, lt_of_le_not_ge hδγ hγδ⟩)
   · exact iUnion_subset fun _ _ hδ => hδ.1
 
 end Set.Finite
