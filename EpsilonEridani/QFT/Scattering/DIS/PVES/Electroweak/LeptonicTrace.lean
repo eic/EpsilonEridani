@@ -30,6 +30,8 @@ The massless approximation enters in the spin densities used in the trace. The a
 identities themselves hold for arbitrary momentum vectors. In the charged-current case the
 vertex is `(slash v) P_L`, and the positive-helicity fermion trace vanishes by
 projector orthogonality (`trace_rightChiralProjector_mul_slash_mul_leftChiralProjector_eq_zero`).
+More generally, the trace vanishes whenever either vertex annihilates the chiral component
+selected by the helicity (`helicityLeptonicTrace_eq_zero_of_helicityCoupling_eq_zero`).
 
 References: Halzen and Martin, *Quarks and Leptons* (1984); Devenish and Cooper-Sarkar,
 *Deep Inelastic Scattering* (2004), ch. 3.
@@ -168,6 +170,16 @@ theorem helicityLeptonicTrace_eq (K : DisKinematics (Vector 3)) (h : Bool)
       simpa only [A, B, mul_assoc] using
         congrArg (fun z : ℂ => (c.helicityCoupling h : ℂ) * (d.helicityCoupling h : ℂ) * z)
           (trace_helicityProjector_mul_slash_mul_slash_mul_slash_mul_slash K h v w)
+
+/-- **The chiral projection.** If either vertex `γ^μ (c_V - c_A γ⁵)` annihilates the chiral
+component selected by the helicity, `c_V - λ c_A = 0`, the helicity-projected leptonic trace
+vanishes for every pair of Lorentz slots. For a purely left-handed vertex (`g_R = 0`) this is the
+vanishing of the right-helicity trace. -/
+theorem helicityLeptonicTrace_eq_zero_of_helicityCoupling_eq_zero (K : DisKinematics (Vector 3))
+    {h : Bool} {c d : FermionNeutralCurrentCouplings}
+    (hcd : c.helicityCoupling h = 0 ∨ d.helicityCoupling h = 0) (v w : Vector 3) :
+    helicityLeptonicTrace K h c d v w = 0 := by
+  rcases hcd with hc | hd <;> simp [helicityLeptonicTrace_eq, *]
 
 /-- The helicity sum of the interference trace has a symmetric coefficient
 c_V d_V + c_A d_A and a parity-odd coefficient c_V d_A + c_A d_V. -/
