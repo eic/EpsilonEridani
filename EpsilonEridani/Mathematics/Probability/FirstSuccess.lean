@@ -14,6 +14,7 @@ public import Mathlib.Probability.ProductMeasure
 
 import Mathlib.Data.Nat.Cast.WithTop
 import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.Process.PathLaw.Filtration
 
@@ -127,9 +128,7 @@ theorem measurable_untopA_hittingAfter (hA : MeasurableSet A) :
 /-- The first successful trial is measurable. -/
 theorem measurable_apply_untopA_hittingAfter (hA : MeasurableSet A) :
     Measurable fun ω : ℕ → β => ω (Function.hittingAfter ω A 0).untopA :=
-  (measurable_from_prod_countable_left (f := fun q : (ℕ → β) × ℕ => q.1 q.2)
-    fun n => measurable_pi_apply n).comp
-    (measurable_id.prodMk (measurable_untopA_hittingAfter hA))
+  measurable_id.eval_index (measurable_untopA_hittingAfter hA)
 
 /-- The success probability `P.real A` as a point of the unit interval. -/
 private def successProb (P : Measure β) [IsProbabilityMeasure P] (A : Set β) : unitInterval :=
