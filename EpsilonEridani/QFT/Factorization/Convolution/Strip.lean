@@ -127,6 +127,14 @@ theorem mellinDisConvergent_iff_integrableOn_rpow_mul {N : ℂ} :
     integrable_norm_iff <| (measurable_id.pow_const _).aestronglyMeasurable.mul hf
   exact h₁.trans (h₂.trans (h₃.trans h₄))
 
+/-- The absolute value of a density with a convergent Mellin transform also converges. -/
+theorem MellinDisConvergent.abs {N : ℂ} (hf : MellinDisConvergent f N) :
+    MellinDisConvergent (fun x => |f x|) N := by
+  rw [mellinDisConvergent_iff_integrableOn_rpow_mul] at hf ⊢
+  refine hf.norm.congr ?_
+  filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Real.rpow_nonneg hx.1.le _)]
+
 /-- Convergence of the Mellin transform depends only on the real part of the index. -/
 theorem mellinDisConvergent_iff_re {N : ℂ} :
     MellinDisConvergent f N ↔ MellinDisConvergent f N.re := by

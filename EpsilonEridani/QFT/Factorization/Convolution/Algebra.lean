@@ -6,7 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.TailIntegral
-public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
+public import EpsilonEridani.QFT.Factorization.Convolution.Strip
+public import TauCeti.Analysis.MellinTransform.Convolution
 
 /-!
 
@@ -37,17 +38,19 @@ The value at `x = 0` is set to zero rather than to the integral: at `x = 0` the 
 - `support_mellinConv_subset`: the convolution is supported in `(0,1]`.
 - `mellinConv_comm`: commutativity, with no hypothesis on `f` or `g`.
 - `IsCollinearKernel.convolveAt_eq_mellinConv_of_mem`: a collinear kernel convolves as `mellinConv`.
-- `mellinConv_congr_of_eqOn`: only the values on `(0,1]` enter the convolution.
+- `mellinConv_congr_of_eqOn`, `mellinConv_congr_ae`: only the almost-everywhere classes on
+  `(0,1]` enter the convolution.
 - `mellinConv_smul_left`, `mellinConv_neg_left`, `mellinConv_add_left_apply`,
   `mellinConv_sub_left_apply` and their right-hand versions: bilinearity, additivity requiring
   integrability at the point.
-- `mellinConv_apply_nonneg`: the convolution of non-negative densities is non-negative.
+- `mellinConv_apply_nonneg`, `abs_mellinConv_le`: positivity and absolute value domination.
 - `not_mellinConv_indicator_one_ae_eq` and `not_exists_forall_mellinConv_ae_eq`: no function is
   a unit for `mellinConv`, even almost everywhere on `(0,1]` and even against the single density
   `1` on `(0,1]`. The unit of the convolution is the distribution `δ(1 - x)`, which is not a
   function.
 - `mellinDis_mellinConv`: the Mellin transform of `mellinConv f g` is the product of the
-  transforms, transferred from `mellinDis_convolveAt`.
+  transforms, by restriction of `TauCeti.hasMellin_mellinConv`, with convergence on the
+  intersection of the individual strips (`MellinDisConvergent.mellinConv`).
 
 ## Implementation notes
 
@@ -293,15 +296,101 @@ theorem not_exists_forall_mellinConv_ae_eq :
     ((integrableOn_const measure_Ioc_lt_top.ne).integrable_indicator measurableSet_Ioc)
     ((support_indicator_subset).trans Ioc_subset_Icc_self)
 
-/-- The Mellin transform of a Mellin convolution: `M[f ⊗ g] (N) = M[f] (N) * M[g] (N)` under the
-hypotheses of the convolution theorem. -/
-theorem mellinDis_mellinConv (f g : ℝ → ℝ) (N : ℂ) (h : MellinConvolutionAssumptions f g N) :
+/-- The absolute value of a convolution is bounded pointwise by the convolution of the
+absolute values. -/
+theorem abs_mellinConv_le (f g : ℝ → ℝ) (x : ℝ) :
+    |mellinConv f g x| ≤ mellinConv (fun y => |f y|) (fun y => |g y|) x := by
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1
+  · rw [mellinConv_apply_of_mem _ _ hx, mellinConv_apply_of_mem _ _ hx, ← Real.norm_eq_abs]
+    refine (norm_integral_le_integral_norm _).trans_eq ?_
+    refine setIntegral_congr_fun measurableSet_Icc fun y hy => ?_
+    simp only [Real.norm_eq_abs, abs_div, abs_mul, abs_of_nonneg (hx.1.le.trans hy.1)]
+  · simp [mellinConv_apply_eq_zero_of_notMem _ _ hx]
+
+/-- On the positive half-line, the collinear convolution is TauCeti's Mellin convolution of
+both densities restricted to `(0,1]` and extended by zero. -/
+theorem ofReal_mellinConv_eq_mellinConv_indicator (f g : ℝ → ℝ) {x : ℝ} (hx : 0 < x) :
+    (mellinConv f g x : ℂ) = TauCeti.mellinConv
+      ((Ioc 0 1).indicator fun y => (f y : ℂ)) ((Ioc 0 1).indicator fun y => (g y : ℂ)) x := by
+  rw [TauCeti.mellinConv_def, setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
+    (s := Icc x 1) (fun y hy => hx.trans_le hy.1)]
+  · have h : (∫ y in Icc x 1, (Ioc 0 1).indicator (fun y => (f y : ℂ)) y *
+          (Ioc 0 1).indicator (fun y => (g y : ℂ)) (x / y) / (y : ℂ)) =
+        ∫ y in Icc x 1, ((f y * g (x / y) / y : ℝ) : ℂ) := by
+      refine setIntegral_congr_fun measurableSet_Icc fun y hy => ?_
+      have hypos := hx.trans_le hy.1
+      rw [indicator_of_mem (show y ∈ Ioc 0 1 from ⟨hypos, hy.2⟩),
+        indicator_of_mem (show x / y ∈ Ioc 0 1 from ⟨div_pos hx hypos,
+          (div_le_one hypos).mpr hy.1⟩)]
+      push_cast
+      rfl
+    rw [h, integral_complex_ofReal]
+    by_cases hx1 : x ≤ 1
+    · rw [mellinConv_apply_of_mem f g ⟨hx, hx1⟩]
+    · simp [mellinConv_apply_eq_zero_of_notMem f g (fun h => hx1 h.2), Icc_eq_empty hx1]
+  · intro y hy
+    by_cases hy1 : y ≤ 1
+    · have hxy : y < x := lt_of_not_ge fun h => hy.2 ⟨h, hy1⟩
+      have hdiv : 1 < x / y := (lt_div_iff₀ hy.1).2 (by simpa using hxy)
+      rw [indicator_of_notMem (show x / y ∉ Ioc 0 1 from fun h => hdiv.not_ge h.2),
+        mul_zero, zero_div]
+    · rw [indicator_of_notMem (show y ∉ Ioc 0 1 from fun h => hy1 h.2), zero_mul, zero_div]
+
+/-- The convolution depends only on the almost-everywhere classes of its two inputs on
+`(0,1]`. It is independent of the choice of representatives even pointwise. -/
+theorem mellinConv_congr_ae {f f' g g' : ℝ → ℝ}
+    (hf : f =ᵐ[volume.restrict (Ioc 0 1)] f')
+    (hg : g =ᵐ[volume.restrict (Ioc 0 1)] g') : mellinConv f g = mellinConv f' g' := by
+  have hind {u v : ℝ → ℝ} (h : u =ᵐ[volume.restrict (Ioc 0 1)] v) :
+      (Ioc 0 1).indicator (fun y => (u y : ℂ)) =ᵐ[volume.restrict (Ioi 0)]
+        (Ioc 0 1).indicator (fun y => (v y : ℂ)) := by
+    rw [← ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc,
+      Measure.restrict_restrict_of_subset Ioc_subset_Ioi_self]
+    exact h.mono fun y hy => congrArg Complex.ofReal hy
+  funext x
+  by_cases hx : 0 < x
+  · apply Complex.ofReal_injective
+    rw [ofReal_mellinConv_eq_mellinConv_indicator f g hx,
+      ofReal_mellinConv_eq_mellinConv_indicator f' g' hx]
+    exact TauCeti.mellinConv_congr_ae (hind hf) (hind hg) hx
+  · simp only [mellinConv_apply_eq_zero_of_notMem _ _ (fun h => hx h.1)]
+
+/-- The weighted integrable densities are closed under Mellin convolution, and their transforms
+multiply at every index in the intersection of their strips of absolute convergence. The
+half-line result is `TauCeti.hasMellin_mellinConv`. -/
+private theorem hasMellin_mellinConv {f g : ℝ → ℝ} {N : ℂ}
+    (hf : MellinDisConvergent f N) (hg : MellinDisConvergent g N) :
+    HasMellin (fun x => (mellinConv f g x : ℂ)) N (mellinDis f N * mellinDis g N) := by
+  have h := TauCeti.hasMellin_mellinConv
+    (mellinDisConvergent_iff_mellinConvergent_indicator.mp hf)
+    (mellinDisConvergent_iff_mellinConvergent_indicator.mp hg)
+  rw [← mellinDis_eq_mellin_indicator, ← mellinDis_eq_mellin_indicator] at h
+  have heq : EqOn (fun x => (mellinConv f g x : ℂ))
+      (TauCeti.mellinConv ((Ioc 0 1).indicator fun y => (f y : ℂ))
+        ((Ioc 0 1).indicator fun y => (g y : ℂ))) (Ioi 0) :=
+    fun x hx => ofReal_mellinConv_eq_mellinConv_indicator f g hx
+  refine ⟨?_, ?_⟩
+  · exact (integrableOn_congr_fun (fun (x : ℝ) hx => congrArg ((x : ℂ) ^ (N - 1) • ·) (heq hx))
+      measurableSet_Ioi).mpr h.1
+  · exact (setIntegral_congr_fun measurableSet_Ioi fun (x : ℝ) hx =>
+      congrArg ((x : ℂ) ^ (N - 1) • ·) (heq hx)).trans h.2
+
+/-- Absolute convergence on the common strip is preserved by Mellin convolution. -/
+theorem MellinDisConvergent.mellinConv {f g : ℝ → ℝ} {N : ℂ}
+    (hf : MellinDisConvergent f N) (hg : MellinDisConvergent g N) :
+    MellinDisConvergent (mellinConv f g) N :=
+  mellinDisConvergent_iff_mellinConvergent_of_support_subset
+    ((support_mellinConv_subset f g).trans Ioc_subset_Iic_self) |>.mpr
+      (hasMellin_mellinConv hf hg).1
+
+/-- The Mellin transform of a convolution is the product of the transforms on the intersection
+of the strips of convergence. -/
+theorem mellinDis_mellinConv {f g : ℝ → ℝ} {N : ℂ}
+    (hf : MellinDisConvergent f N) (hg : MellinDisConvergent g N) :
     mellinDis (mellinConv f g) N = mellinDis f N * mellinDis g N := by
-  have hcongr : mellinDis (mellinConv g f) N = mellinDis (convolveAt (collinearKernel f) g) N :=
-    setIntegral_congr_fun measurableSet_Ioc fun x hx => by
-      rw [mellinConv_apply_eq_convolveAt_of_mem g f hx]
-  rw [mellinConv_comm, hcongr]
-  exact mellinDis_convolveAt f g N h
+  rw [mellinDis_eq_mellin_of_support_subset
+    ((support_mellinConv_subset f g).trans Ioc_subset_Iic_self)]
+  exact (hasMellin_mellinConv hf hg).2
 
 end Convolution
 end Factorization

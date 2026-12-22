@@ -109,6 +109,14 @@ theorem mellinDis_def {f : ℝ → ℝ} {N : ℂ} :
 lemma mellinDis_zero (N : ℂ) : mellinDis (fun _ => 0) N = 0 := by
   simp [mellinDis]
 
+/-- Absolute convergence on the unit interval depends only on the almost-everywhere class
+of the density. -/
+theorem mellinDisConvergent_congr_ae {f g : ℝ → ℝ} {N : ℂ}
+    (h : f =ᵐ[MeasureTheory.volume.restrict (Set.Ioc 0 1)] g) :
+    MellinDisConvergent f N ↔ MellinDisConvergent g N := by
+  rw [mellinDisConvergent_def, mellinDisConvergent_def]
+  exact MeasureTheory.integrableOn_congr_fun_ae (h.mono fun x hx => by simp only [hx])
+
 /-- The Mellin transform on the unit interval depends only on the almost-everywhere class
 of the density, at every index. -/
 theorem mellinDis_congr_ae {f g : ℝ → ℝ}
@@ -134,6 +142,26 @@ lemma mellinDis_const_mul (c : ℝ) (f : ℝ → ℝ) (N : ℂ) :
     simp only [Complex.ofReal_mul, smul_eq_mul]
     ring
   rw [mellinDis, h, MeasureTheory.integral_smul, mellinDis, smul_eq_mul]
+
+/-- The zero density has a convergent Mellin transform at every index. -/
+@[simp]
+theorem mellinDisConvergent_zero (N : ℂ) : MellinDisConvergent (fun _ => 0) N := by
+  simp [mellinDisConvergent_def]
+
+/-- Multiplication by a real constant preserves absolute convergence. -/
+theorem MellinDisConvergent.const_mul {f : ℝ → ℝ} {N : ℂ} (hf : MellinDisConvergent f N)
+    (c : ℝ) : MellinDisConvergent (fun x => c * f x) N := by
+  rw [mellinDisConvergent_def] at hf ⊢
+  refine (hf.const_mul (c : ℂ)).congr ?_
+  exact Filter.Eventually.of_forall fun x => by simp only [Complex.ofReal_mul, mul_left_comm]
+
+/-- The convergence strip of a sum contains the intersection of the individual strips. -/
+lemma MellinDisConvergent.add {f g : ℝ → ℝ} {N : ℂ}
+    (hf : MellinDisConvergent f N) (hg : MellinDisConvergent g N) :
+    MellinDisConvergent (fun x => f x + g x) N := by
+  rw [mellinDisConvergent_def] at hf hg ⊢
+  refine (hf.add hg).congr_fun (fun x _ => ?_) measurableSet_Ioc
+  simp only [Pi.add_apply, Complex.ofReal_add, mul_add]
 
 /-- The Mellin transform is additive on the convergence strip. -/
 lemma mellinDis_add (f g : ℝ → ℝ) (N : ℂ)
@@ -177,9 +205,16 @@ lemma mellinDis_finsetSum {ι : Type*} (s : Finset ι) (g : ι → ℝ → ℝ) 
 
 /-!
 
-## C. Natural indices and the bridge to `mellinMoment`
+## C. Real and natural indices and the bridge to `mellinMoment`
 
 -/
+
+/-- At every real index, the Mellin transform is a real weighted integral. -/
+lemma mellinDis_ofReal (f : ℝ → ℝ) (σ : ℝ) :
+    mellinDis f σ = ((∫ x in Set.Ioc (0 : ℝ) 1, x ^ (σ - 1) * f x : ℝ) : ℂ) := by
+  rw [mellinDis_def, ← integral_complex_ofReal]
+  refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
+  rw [Complex.ofReal_mul, Complex.ofReal_cpow hx.1.le, Complex.ofReal_sub, Complex.ofReal_one]
 
 /-- At index `n + 1` with `n : ℕ` the complex weight collapses to the real monomial `x ^ n`;
 this is the identity that makes the natural-moment corollaries free of complex analysis. -/
