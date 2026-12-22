@@ -13,12 +13,12 @@ public import EpsilonEridani.QFT.Scattering.DIS.Polarized.SumRules
 The Wandzura-Wilczek expression `g₂^WW` (`Polarized.g2WW`) is the part of `g₂` fixed by the
 twist-two operators that also determine `g₁`. What is left over,
 
-`ḡ₂(x, Q²) = g₂(x, Q²) − g₂^WW(x, Q²)`  for `0 ≤ x ≤ 1`,
+`g₂bar(x, Q²) = g₂(x, Q²) − g₂^WW(x, Q²)`  for `0 ≤ x ≤ 1`,
 
 is the twist-three remainder (`Polarized.g2Bar`). Its `x²`-weighted moment is the reduced matrix
 element
 
-`d₂(Q²) = 3 ∫₀¹ dx x² ḡ₂(x, Q²)`
+`d₂(Q²) = 3 ∫₀¹ dx x² g₂bar(x, Q²)`
 
 (`Polarized.d2`), which in the operator-product expansion is the matrix element of a
 quark-gluon operator; here it is defined as a moment of structure functions, and nothing is
@@ -28,7 +28,7 @@ The remainder is cut off to the physical interval `[0, 1]`. On `[0, 1]` it is th
 `g₂ − g₂^WW` (`g2Bar_of_mem`), and every moment below is an integral over `[0, 1]`. Off `[0, 1]`
 the difference itself need not vanish even when `g₁` and `g₂` do, because `g₂^WW` does not
 (`g2WW_modelStructureFunctions_of_neg`); with the cut-off, the remainder pair
-`twistThreeRemainder G = (g₁, ḡ₂)` has physical support exactly when `g₁` does
+`twistThreeRemainder G = (g₁, g₂bar)` has physical support exactly when `g₁` does
 (`hasPhysicalSupport_twistThreeRemainder_iff`), and it inherits `Regularity` from `G` under
 `WandzuraWilczekAssumptions` (`Regularity.twistThreeRemainder`).
 
@@ -36,9 +36,9 @@ the difference itself need not vanish even when `g₁` and `g₂` do, because `g
 
 * `integral_pow_mul_g2Bar`: for every natural `n`, the moments of the remainder are moments of
   the physical structure functions,
-  `∫₀¹ dx xⁿ ḡ₂ = ∫₀¹ dx xⁿ (g₂ + (n/(n + 1)) g₁)`,
+  `∫₀¹ dx xⁿ g₂bar = ∫₀¹ dx xⁿ (g₂ + (n/(n + 1)) g₁)`,
   by the moment relation `integral_pow_mul_g2WW` for `g₂^WW`. No integrability of `g₂` is
-  assumed: if `xⁿ (g₂ + (n/(n + 1)) g₁)` is not integrable on `[0, 1]`, neither is `xⁿ ḡ₂`.
+  assumed: if `xⁿ (g₂ + (n/(n + 1)) g₁)` is not integrable on `[0, 1]`, neither is `xⁿ g₂bar`.
 * `firstMomentG2_twistThreeRemainder`, `burkhardtCottingham_twistThreeRemainder_iff`: the
   remainder has the same first moment as `g₂`, so the Burkhardt-Cottingham sum rule holds for the
   remainder exactly when it holds for `g₂`, consistently with its holding for `g₂^WW`
@@ -75,7 +75,7 @@ open MeasureTheory
 
 /-! ### The twist-three remainder -/
 
-/-- The twist-three remainder `ḡ₂(x, Q²) = g₂(x, Q²) − g₂^WW(x, Q²)` on the physical interval
+/-- The twist-three remainder `g₂bar(x, Q²) = g₂(x, Q²) − g₂^WW(x, Q²)` on the physical interval
 `0 ≤ x ≤ 1`, and `0` outside it. -/
 def g2Bar (G : StructureFunctions) (x Q2 : ℝ) : ℝ :=
   (Set.Icc (0 : ℝ) 1).indicator (fun x => G.g2 x Q2 - g2WW G x Q2) x
@@ -97,7 +97,7 @@ theorem g2Bar_of_notMem (G : StructureFunctions) {x : ℝ} (hx : x ∉ Set.Icc (
   Set.indicator_of_notMem hx _
 
 /-- On the physical interval `g₂` splits into its Wandzura-Wilczek part and the remainder,
-`g₂ = g₂^WW + ḡ₂`. -/
+`g₂ = g₂^WW + g₂bar`. -/
 theorem g2WW_add_g2Bar (G : StructureFunctions) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1)
     (Q2 : ℝ) : g2WW G x Q2 + g2Bar G x Q2 = G.g2 x Q2 := by
   rw [g2Bar_of_mem G hx]
@@ -112,7 +112,7 @@ theorem g2Bar_wandzuraWilczek (G : StructureFunctions) (x Q2 : ℝ) :
   · simp [g2Bar_of_mem _ hx, g2WW_apply]
   · exact g2Bar_of_notMem _ hx Q2
 
-/-- The remainder pair `(g₁, ḡ₂)`: the same `g₁` as `G`, and `g₂` replaced by its twist-three
+/-- The remainder pair `(g₁, g₂bar)`: the same `g₁` as `G`, and `g₂` replaced by its twist-three
 remainder `g2Bar G`. Together with `wandzuraWilczek G` it splits `G` on the physical interval
 (`g2WW_add_g2Bar`). -/
 def twistThreeRemainder (G : StructureFunctions) : StructureFunctions where
@@ -124,7 +124,7 @@ def twistThreeRemainder (G : StructureFunctions) : StructureFunctions where
 theorem twistThreeRemainder_g1 (G : StructureFunctions) : (twistThreeRemainder G).g1 = G.g1 :=
   (rfl)
 
-/-- The `g₂` of the remainder pair is the twist-three remainder `ḡ₂`. -/
+/-- The `g₂` of the remainder pair is the twist-three remainder `g₂bar`. -/
 @[simp]
 theorem twistThreeRemainder_g2 (G : StructureFunctions) :
     (twistThreeRemainder G).g2 = g2Bar G :=
@@ -164,7 +164,7 @@ theorem Regularity.twistThreeRemainder {G : StructureFunctions} (hG : Regularity
 
 /-- **The moments of the twist-three remainder.** For every natural `n`,
 
-`∫₀¹ dx xⁿ ḡ₂(x, Q²) = ∫₀¹ dx xⁿ (g₂(x, Q²) + (n/(n + 1)) g₁(x, Q²))`,
+`∫₀¹ dx xⁿ g₂bar(x, Q²) = ∫₀¹ dx xⁿ (g₂(x, Q²) + (n/(n + 1)) g₁(x, Q²))`,
 
 from the moment relation `∫₀¹ dx xⁿ g₂^WW = −(n/(n + 1)) ∫₀¹ dx xⁿ g₁` of
 `integral_pow_mul_g2WW`. Only `WandzuraWilczekAssumptions` is assumed: when the right-hand
@@ -223,7 +223,7 @@ theorem burkhardtCottingham_twistThreeRemainder_iff (G : StructureFunctions)
 
 /-! ### The reduced matrix element `d₂` -/
 
-/-- The reduced twist-three matrix element `d₂(Q²) = 3 ∫₀¹ dx x² ḡ₂(x, Q²)`, the
+/-- The reduced twist-three matrix element `d₂(Q²) = 3 ∫₀¹ dx x² g₂bar(x, Q²)`, the
 `x²`-weighted moment of the twist-three remainder, in the standard normalisation in which
 `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)` (`d2_eq_integral`). -/
 def d2 (G : StructureFunctions) (Q2 : ℝ) : ℝ :=
