@@ -56,6 +56,8 @@ axis `j`).
   integrable, and so are its coordinate moments `bⱼ² q`.
 * `integrable_cos_mul_impactParameterTransform`: an integrable transform stays integrable
   against a cosine phase `cos (f b)`.
+* `integral_one_sub_cos_mul_impactParameterTransform`: Fourier inversion relative to the
+  forward value, `∫ d²b (1 - cos(2π ⟪b, Δ⊥⟫)) q(x, b) = H(x, 0, 0) - H(x, 0, -‖Δ⊥‖²)`.
 * `eventually_integral_cos_mul_impactParameterTransform`,
   `eventually_integral_one_sub_cos_mul_impactParameterTransform`: Fourier inversion along a
   coordinate axis, `∫ d²b cos(2π √(-t) bⱼ) q(x, b) = H(x, 0, t)` for `t < 0` near `0`, and its
@@ -208,6 +210,40 @@ theorem integrable_sq_apply_mul_impactParameterTransform
   simp only [norm_mul, norm_pow, Real.norm_eq_abs, sq_abs, abs_norm]
   gcongr
 
+/-- **Inversion relative to the forward value.** If the zero-skewness profile is integrable and
+continuous at `0` and at `Δ⊥`, and its impact-parameter transform is integrable, then
+`∫ d²b (1 - cos(2π ⟪b, Δ⊥⟫)) q(x, b) = H(x, 0, 0) - H(x, 0, -‖Δ⊥‖²)`. -/
+theorem integral_one_sub_cos_mul_impactParameterTransform
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hFint : Integrable (impactParameterTransform H i x)) {Δ : Transverse}
+    (hΔ : ContinuousAt (zeroSkewnessProfile H i x) Δ)
+    (h0 : ContinuousAt (zeroSkewnessProfile H i x) 0) :
+    ∫ b, (1 - cos (2 * π * ⟪b, Δ⟫_ℝ)) * impactParameterTransform H i x b =
+      H i x 0 0 - H i x 0 (-‖Δ‖ ^ 2) := by
+  have hcos := integrable_cos_mul_impactParameterTransform hFint
+    (f := fun b => 2 * π * ⟪b, Δ⟫_ℝ) (by fun_prop)
+  simp only [one_sub_mul]
+  rw [integral_sub hFint hcos, integral_cos_mul_impactParameterTransform hint hFint hΔ,
+    integral_impactParameterTransform hint hFint h0]
+
+/-- The coordinate axis `Δ⊥ = √(-t) eⱼ`: for `t < 0` close to `0`, the profile is continuous at
+it (given continuity near `0`), `-‖Δ⊥‖² = t`, and `2π ⟪b, Δ⊥⟫ = 2π √(-t) bⱼ`. -/
+private lemma eventually_axis_impactParameter
+    (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) (j : Fin 2) :
+    ∀ᶠ t in 𝓝[<] 0,
+      ContinuousAt (zeroSkewnessProfile H i x) (√(-t) • EuclideanSpace.single j (1 : ℝ)) ∧
+      -‖√(-t) • EuclideanSpace.single j (1 : ℝ)‖ ^ 2 = t ∧
+      ∀ b : Transverse,
+        2 * π * ⟪b, √(-t) • EuclideanSpace.single j (1 : ℝ)⟫_ℝ = 2 * π * √(-t) * b j := by
+  have hΔ : Tendsto (fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ)) (𝓝[<] 0) (𝓝 0) := by
+    have hc : Continuous fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ) := by fun_prop
+    simpa using hc.continuousWithinAt.tendsto (s := Iio 0) (x := 0)
+  filter_upwards [hΔ.eventually hcont, self_mem_nhdsWithin] with t ht ht0
+  refine ⟨ht, by simp [norm_smul, sq_sqrt (neg_nonneg.2 ht0.le)], fun b => ?_⟩
+  -- `EuclideanSpace.inner_single_right` leaves a `conj`, trivial on `ℝ`.
+  simp only [inner_smul_right, EuclideanSpace.inner_single_right, one_mul, conj_trivial,
+    mul_assoc]
+
 /-- **Inversion along a coordinate axis.** Under the hypotheses of
 `fourierInv_impactParameterTransform_apply` near `Δ⊥ = 0`, for `t < 0` close to `0` the value
 `H(x, 0, t)` is the cosine transform of `q` at `Δ = √(-t) eⱼ`:
@@ -218,32 +254,22 @@ theorem eventually_integral_cos_mul_impactParameterTransform
     (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) (j : Fin 2) :
     ∀ᶠ t in 𝓝[<] 0,
       ∫ b, cos (2 * π * √(-t) * b j) * impactParameterTransform H i x b = H i x 0 t := by
-  have hΔ : Tendsto (fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ)) (𝓝[<] 0) (𝓝 0) := by
-    have hc : Continuous fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ) := by fun_prop
-    simpa using hc.continuousWithinAt.tendsto (s := Iio 0) (x := 0)
-  filter_upwards [hΔ.eventually hcont, self_mem_nhdsWithin] with t ht ht0
-  have hn : -‖√(-t) • EuclideanSpace.single j (1 : ℝ)‖ ^ 2 = t := by
-    simp [norm_smul, sq_sqrt (neg_nonneg.2 ht0.le)]
-  have h := integral_cos_mul_impactParameterTransform hint hFint ht
-  -- `EuclideanSpace.inner_single_right` leaves a `conj`, trivial on `ℝ`.
-  simpa only [inner_smul_right, EuclideanSpace.inner_single_right, one_mul, hn, conj_trivial,
-    mul_assoc] using h
+  filter_upwards [eventually_axis_impactParameter hcont j] with t ⟨ht, hn, hb⟩
+  simpa only [hb, hn] using integral_cos_mul_impactParameterTransform hint hFint ht
 
 /-- Fourier inversion along a coordinate axis, relative to the forward value: under the
 hypotheses of `eventually_integral_cos_mul_impactParameterTransform`, for `t < 0` close to `0`,
-`∫ d²b (1 - cos(2π √(-t) bⱼ)) q(x, b) = H(x, 0, 0) - H(x, 0, t)`. -/
+`∫ d²b (1 - cos(2π √(-t) bⱼ)) q(x, b) = H(x, 0, 0) - H(x, 0, t)`. This is
+`integral_one_sub_cos_mul_impactParameterTransform` at `Δ⊥ = √(-t) eⱼ`. -/
 theorem eventually_integral_one_sub_cos_mul_impactParameterTransform
     (hint : Integrable (zeroSkewnessProfile H i x))
     (hFint : Integrable (impactParameterTransform H i x))
     (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) (j : Fin 2) :
     ∀ᶠ t in 𝓝[<] 0, ∫ b, (1 - cos (2 * π * √(-t) * b j)) * impactParameterTransform H i x b =
       H i x 0 0 - H i x 0 t := by
-  filter_upwards [eventually_integral_cos_mul_impactParameterTransform hint hFint hcont j]
-    with t ht
-  have hcos := integrable_cos_mul_impactParameterTransform hFint
-    (f := fun b => 2 * π * √(-t) * b j) (by fun_prop)
-  simp only [one_sub_mul]
-  rw [integral_sub hFint hcos, ht, integral_impactParameterTransform hint hFint hcont.self_of_nhds]
+  filter_upwards [eventually_axis_impactParameter hcont j] with t ⟨ht, hn, hb⟩
+  simpa only [hb, hn] using
+    integral_one_sub_cos_mul_impactParameterTransform hint hFint ht hcont.self_of_nhds
 
 /-- **The `t`-slope is the second moment.** If the zero-skewness profile is integrable, its
 impact-parameter transform has a finite second moment, and the profile is continuous near
@@ -334,19 +360,12 @@ theorem abs_gpd_zero_skewness_sub_le
     |H i x 0 (-‖Δ‖ ^ 2) - H i x 0 0| ≤
       2 * π ^ 2 * ‖Δ‖ ^ 2 * ∫ b, ‖b‖ ^ 2 * |impactParameterTransform H i x b| := by
   have hFint := integrable_impactParameterTransform_of_integrable_norm_sq_mul hmom
-  have hcos := integrable_cos_mul_impactParameterTransform hFint
-    (f := fun b => 2 * π * ⟪b, Δ⟫_ℝ) (by fun_prop)
   have hg : Integrable fun b => ‖b‖ ^ 2 * |impactParameterTransform H i x b| :=
     hmom.abs.congr (ae_of_all _ fun b => by simp only [abs_mul, abs_pow, abs_norm])
-  -- Fourier inversion at `Δ⊥` and at `0` writes the difference as a `1 - cos` integral.
-  have heq : H i x 0 0 - H i x 0 (-‖Δ‖ ^ 2) =
-      ∫ b, (1 - cos (2 * π * ⟪b, Δ⟫_ℝ)) * impactParameterTransform H i x b := by
-    simp only [one_sub_mul]
-    rw [integral_sub hFint hcos, integral_cos_mul_impactParameterTransform hint hFint hΔ,
-      integral_impactParameterTransform hint hFint h0]
   calc |H i x 0 (-‖Δ‖ ^ 2) - H i x 0 0|
       = ‖∫ b, (1 - cos (2 * π * ⟪b, Δ⟫_ℝ)) * impactParameterTransform H i x b‖ := by
-        rw [abs_sub_comm, heq, Real.norm_eq_abs]
+        rw [abs_sub_comm, integral_one_sub_cos_mul_impactParameterTransform hint hFint hΔ h0,
+          Real.norm_eq_abs]
     _ ≤ ∫ b, 2 * π ^ 2 * ‖Δ‖ ^ 2 * (‖b‖ ^ 2 * |impactParameterTransform H i x b|) :=
         norm_integral_le_of_norm_le (hg.const_mul _) (ae_of_all _ fun b => ?_)
     _ = 2 * π ^ 2 * ‖Δ‖ ^ 2 * ∫ b, ‖b‖ ^ 2 * |impactParameterTransform H i x b| :=

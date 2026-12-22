@@ -27,7 +27,7 @@ weights `eᵢ`.
 
 At fixed momentum fraction the slope of `t ↦ Hᵢ(x, 0, t)` is `π²` times the second moment of
 the impact-parameter transform `qᵢ(x, b)`. Integrating over `x` and summing with the weights
-gives, unconditionally,
+gives, under the hypotheses below and with no assumption that `Hᵢ(x, 0, 0) ≠ 0`,
 
 `chargeRadiusSq F = (3 / 2) ∑ᵢ eᵢ ∫_{-1}^{1} dx (2π)² ∫ d²b ‖b‖² qᵢ(x, b)`.
 
