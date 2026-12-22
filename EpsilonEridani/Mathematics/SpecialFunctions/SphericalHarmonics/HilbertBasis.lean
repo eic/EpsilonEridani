@@ -33,12 +33,7 @@ variable {σ : Type*} [Fintype σ] (μ : Measure (EuclideanSpace ℝ σ)) [μ.Is
 /-- The subspaces of spherical harmonics of all degrees together have dense span in `L²(S)`. -/
 theorem topologicalClosure_iSup_sphericalHarmonicSubmodule :
     (⨆ l, sphericalHarmonicSubmodule σ μ l).topologicalClosure = ⊤ := by
-  have heq (l : ℕ) : sphericalHarmonicSubmodule σ μ l =
-      (LinearMap.range (harmonicSphereRestriction (R := ℝ) σ l)).map
-        (ContinuousMap.toLp 2 μ.toSphere ℝ).toLinearMap := by
-    ext f
-    simp [mem_sphericalHarmonicSubmodule_iff, Submodule.mem_map, harmonicSphereRestriction_coe]
-  simp_rw [heq]
+  simp_rw [sphericalHarmonicSubmodule_eq_map]
   exact TauCeti.topologicalClosure_iSup_map_toLp_harmonicSphereRestriction 2 (by simp) μ.toSphere
 
 variable (ν : Measure (EuclideanSpace ℝ (Fin 3))) [ν.IsAddHaarMeasure]
