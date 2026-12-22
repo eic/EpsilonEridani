@@ -51,6 +51,11 @@ noncomputable def superficialDegree (d : ℝ) (G : Graph α β) (ν : β → ℝ
 theorem superficialDegree_def (d : ℝ) (G : Graph α β) (ν : β → ℝ) (n : ℕ) :
     superficialDegree d G ν n = d * G.loopNumber - 2 * (∑ᶠ e ∈ E(G), ν e) + n := (rfl)
 
+/-- For a finite edge set, the degree is expressed by the finite sum of propagator powers. -/
+theorem superficialDegree_eq_sum [Fintype E(G)] :
+    superficialDegree d G ν n = d * G.loopNumber - 2 * ∑ e : E(G), ν e + n := by
+  rw [superficialDegree_def, ← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype]
+
 /-- A numerator of degree `n` increases the zero-numerator degree by `n`. -/
 theorem superficialDegree_eq_superficialDegree_zero_add :
     superficialDegree d G ν n = superficialDegree d G ν 0 + n := by

@@ -7,15 +7,16 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.PowerCounting
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SuperficialDegree
-public import TauCeti.Combinatorics.Graph.Orientation.Basic
+public import TauCeti.Combinatorics.Graph.EdgeEnds
+import TauCeti.Data.Multiset.Filter
 import Mathlib.Data.Rat.BigOperators
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Labelled power counting
 
-A choice of orientation permits labelling the two half-edges of every internal line of a
-multigraph separately, including the two ends of a self-loop. External legs have their own
+An unordered pair of vertex-field labels records the two half-edges of every internal line
+of a multigraph, including both ends of a self-loop. External legs have their own
 attachment map. Matching the incident fields at each vertex to its interaction type gives a
 weighted handshake identity. Together with Euler's relation, this identifies the superficial
 degree computed from momentum powers with the expression in terms of coupling and external
@@ -35,23 +36,23 @@ namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
 
 open FeynmanIntegrals
 
-/-- Labels for an oriented internal multigraph and a separate type of external legs.
+/-- Labels for an internal multigraph and a separate type of external legs.
 The vertex types belong to the theory. The two end labels of an edge are independent,
 allowing, for example, a quark and antiquark to be the ends of a Dirac propagator. -/
 @[ext]
 structure GraphLabeling {F α β : Type*} (T : TheoryDatum F) (G : Graph α β) (L : Type*) where
-  /-- Orientation identifying the two ends of each internal line. -/
-  orientation : G.Orientation
   /-- Interaction type at each actual vertex. -/
   vertexType : V(G) → ↥T.vertices
-  /-- Field at the tail of each internal line. -/
-  tailField : E(G) → F
-  /-- Field at the head of each internal line. -/
-  headField : E(G) → F
+  /-- The unordered pair of labelled endpoints of each internal line. -/
+  endFields : E(G) → Sym2 (V(G) × F)
+  /-- The vertices of the labelled endpoints are the endpoints of the underlying edge. -/
+  endFields_map_fst : ∀ e, (endFields e).map Prod.fst = G.edgeEnds e
   /-- Field at each external leg. -/
   legField : L → F
 
 namespace GraphLabeling
+
+attribute [simp] endFields_map_fst
 
 variable {F α β L : Type*} {T : TheoryDatum F} {G : Graph α β}
 variable (g : GraphLabeling T G L)
@@ -105,13 +106,13 @@ theorem sum_map_vertexTypes [Fintype V(G)] {M : Type*} [AddCommMonoid M]
 end fields. In momentum space the large-momentum degree of that propagator is `-2 * ν e`.
 The condition involves only actual internal edges. -/
 def HasPropagatorPowers (d : ℕ) (ν : β → ℝ) : Prop :=
-  ∀ e : E(G), 2 * ν e = d - (T.fieldDim d (g.tailField e) : ℝ) -
-    (T.fieldDim d (g.headField e) : ℝ)
+  ∀ e : E(G), 2 * ν e = d -
+    ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum
 
 theorem hasPropagatorPowers_iff (d : ℕ) (ν : β → ℝ) :
     g.HasPropagatorPowers d ν ↔ ∀ e : E(G),
-      2 * ν e = d - (T.fieldDim d (g.tailField e) : ℝ) -
-        (T.fieldDim d (g.headField e) : ℝ) := Iff.rfl
+      2 * ν e = d -
+        ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := Iff.rfl
 
 variable [DecidableEq V(G)]
 
@@ -119,25 +120,22 @@ variable [DecidableEq V(G)]
 occurrences, and an external leg contributes once at its attachment vertex. -/
 def incidentFields [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (v : V(G)) : Multiset F :=
-  ((univ.filter fun e => g.orientation.tail e = v).val.map g.tailField) +
-    ((univ.filter fun e => g.orientation.head e = v).val.map g.headField) +
+  (univ.val.bind fun e => ((g.endFields e).toMultiset.filter fun p => p.1 = v).map Prod.snd) +
     ((univ.filter fun l => attach l = v).val.map g.legField)
 
 theorem incidentFields_def [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (v : V(G)) :
     g.incidentFields attach v =
-      ((univ.filter fun e => g.orientation.tail e = v).val.map g.tailField) +
-      ((univ.filter fun e => g.orientation.head e = v).val.map g.headField) +
+      (univ.val.bind fun e => ((g.endFields e).toMultiset.filter fun p => p.1 = v).map Prod.snd) +
       ((univ.filter fun l => attach l = v).val.map g.legField) := (rfl)
 
 @[simp]
 theorem mem_incidentFields [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (v : V(G)) {f : F} :
     f ∈ g.incidentFields attach v ↔
-      (∃ e, g.orientation.tail e = v ∧ g.tailField e = f) ∨
-      (∃ e, g.orientation.head e = v ∧ g.headField e = f) ∨
+      (∃ e, (v, f) ∈ g.endFields e) ∨
       (∃ l, attach l = v ∧ g.legField l = f) := by
-  simp [incidentFields_def, Multiset.mem_map, or_assoc]
+  simp [incidentFields_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
 
 /-- Vertex compatibility requires that the incident fields, with multiplicity, are
 precisely the fields of the chosen interaction type at every vertex. -/
@@ -156,11 +154,17 @@ multisets counts each internal half-edge once and each external leg once. -/
 theorem IsVertexCompatible.sum_map_fields {M : Type*} [AddCommMonoid M]
     (h : g.IsVertexCompatible attach) (w : F → M) :
     (∑ v, ((g.vertexType v).val.fields.map w).sum) =
-      (∑ e, (w (g.tailField e) + w (g.headField e))) + ∑ l, w (g.legField l) := by
+      (∑ e, ((g.endFields e).toMultiset.map fun p => w p.2).sum) + ∑ l, w (g.legField l) := by
   simp only [isVertexCompatible_iff] at h
-  simp only [h, incidentFields_def, Multiset.map_add, Multiset.sum_add, Multiset.map_map,
-    Function.comp_def, Finset.sum_map_val, Finset.sum_add_distrib]
-  rw [Finset.sum_fiberwise, Finset.sum_fiberwise, Finset.sum_fiberwise]
+  simp only [h, incidentFields_def, Multiset.map_add, Multiset.sum_add, Multiset.map_bind,
+    Multiset.sum_bind, Multiset.map_map, Function.comp_def, Finset.sum_map_val,
+    Finset.sum_add_distrib]
+  rw [Finset.sum_fiberwise, Finset.sum_comm]
+  congr 1
+  refine Finset.sum_congr rfl fun e _ => ?_
+  simp_rw [Multiset.sum_map_filter]
+  rw [← Multiset.sum_map_sum]
+  simp
 
 /-- The graph degree is the label degree with one extra contribution of `d` for each
 connected component beyond the first. The correction also accounts for the empty graph.
@@ -173,19 +177,14 @@ theorem IsVertexCompatible.superficialDegree_eq_labelDegree_add (h : g.IsVertexC
       (T.labelDegree d g.externalFields g.vertexTypes : ℝ) + d * ((G.componentCount : ℝ) - 1) := by
   have hEuler := congrArg (fun n : ℕ => (n : ℝ)) G.loopNumber_add_ncard_vertexSet
   push_cast at hEuler
-  have hFields := congrArg (fun q : ℚ => (q : ℝ)) (h.sum_map_fields (T.fieldDim d))
-  push_cast at hFields
-  simp only [Finset.sum_add_distrib] at hFields
+  have hFields := h.sum_map_fields (fun f => (T.fieldDim d f : ℝ))
   have hPowers := Finset.sum_congr (s₁ := (univ : Finset E(G))) rfl
     (fun e _ => (g.hasPropagatorPowers_iff d ν).mp hν e)
-  simp only [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
-    Set.fintypeCard_eq_ncard, ← Finset.mul_sum] at hPowers
-  rw [superficialDegree_def, ← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype,
-    TheoryDatum.labelDegree_def, sum_map_externalFields, sum_map_vertexTypes]
-  simp only [TheoryDatum.couplingDim_def]
+  simp only [superficialDegree_eq_sum, TheoryDatum.labelDegree_def, sum_map_externalFields,
+    sum_map_vertexTypes, TheoryDatum.couplingDim_def]
   push_cast
   simp only [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
-    Set.fintypeCard_eq_ncard]
+    Set.fintypeCard_eq_ncard, ← Finset.mul_sum, Multiset.map_map, Function.comp_def] at hPowers ⊢
   linarith only [congrArg (d * · : ℝ → ℝ) hEuler, hFields, hPowers]
 
 /-- In a connected graph, the superficial degree is the space-time dimension minus the
