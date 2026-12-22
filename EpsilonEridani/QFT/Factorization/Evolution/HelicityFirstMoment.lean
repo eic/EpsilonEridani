@@ -24,6 +24,11 @@ quark helicity singlet and the gluon helicity is explicit.
 * At one loop `E = α_s(τ₀) / α_s(τ)`, so `Δg` grows like `1 / α_s`, logarithmically in the scale,
   and the combination `α_s (Δg + (3 C_F / β₀) ΔΣ)` is independent of the scale.
 
+The last two statements concern the gluon helicity `ΔG` of the nucleon spin decomposition: they are
+the leading-order input for the statement that `α_s ΔG` tends to a constant as `α_s → 0`, so that
+`ΔG` grows logarithmically rather than settling to a finite fraction of the nucleon spin. The limit
+itself is not stated here.
+
 The statements are about a moment-space system whose anomalous-dimension matrix at its index `N`
 is `Δγ^S(1)`. In the convention of `EpsilonEridani.Particles.Parton.PDF.mellinMoment` the first
 moment `∫ Δf dx` sits at `N = valenceMomentIndex`, and the literature's index `1` is the argument

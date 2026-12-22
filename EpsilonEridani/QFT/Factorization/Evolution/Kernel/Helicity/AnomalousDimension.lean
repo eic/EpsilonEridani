@@ -346,9 +346,9 @@ theorem singletGluon_flavorBlindMatrix_mulVec_eq_deltaGammaS_mulVec {Flavor : Ty
       deltaGammaS c N *ᵥ singletGluon v := by
   rw [singletGluon_flavorBlindMatrix_mulVec, h, deltaGammaS_apply]
 
-/-- At natural `N ≥ 1`, where all four helicity kernel moments converge, `Δγ^S(N)` is the matrix
-of the moments of the four kernels, with `ΔP_qq = P_qq` and the singlet-normalised `2 n_f ΔP_qg`
-in the quark-from-gluon entry. -/
+/-- At natural `N ≥ 1`, where the moment of `ΔP_gg` is known in closed form in the harmonic numbers
+(`moment_deltaPgg`), `Δγ^S(N)` is the matrix of the moments of the four kernels, with
+`ΔP_qq = P_qq` and the singlet-normalised `2 n_f ΔP_qg` in the quark-from-gluon entry. -/
 theorem deltaGammaS_natCast_eq_moment {n : ℕ} (hn : n ≠ 0) :
     deltaGammaS c n =
       (!![(pqq c).moment n, (deltaPqgSinglet c).moment n;
