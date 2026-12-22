@@ -57,14 +57,14 @@ theorem multiplicationOperator_radialSymbol_partialWaveEmbedding (a : Lp 𝕜 �
   apply (polarLpEquiv 𝕜 μ).injective
   apply Lp.ext
   have hemb := (coeFn_polarLpEquiv 𝕜 μ (partialWaveEmbedding μ b i u)).symm.trans
-    (coeFn_polarLpEquiv_partialWaveEmbedding_hilbertBasis μ b i u)
+    (coeFn_polarLpEquiv_partialWaveEmbedding μ b i u)
   filter_upwards [coeFn_polarLpEquiv 𝕜 μ
       (multiplicationOperator (radialSymbol μ a) (partialWaveEmbedding μ b i u)),
     μ.ae_toSphere_prod_volumeIoiPow_of_ae
       (multiplicationOperator_ae (radialSymbol μ a) (partialWaveEmbedding μ b i u)),
     coeFn_radialSymbol_apply_smul μ a, hemb,
-    coeFn_polarLpEquiv_partialWaveEmbedding_hilbertBasis μ b i (multiplicationOperator a u),
-    (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower).ae_eq_comp
+    coeFn_polarLpEquiv_partialWaveEmbedding μ b i (multiplicationOperator a u),
+    (μ.toSphere.quasiMeasurePreserving_snd_volumeIoiPow radialPower).ae_eq_comp
       (multiplicationOperator_ae a u)] with q hmul hamb hrad he hprod hu
   simp only [Function.comp_apply] at hu
   rw [hmul, hamb, hrad, he, hprod, hu]

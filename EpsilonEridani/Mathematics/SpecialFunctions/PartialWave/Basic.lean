@@ -71,7 +71,7 @@ theorem polarLpEquiv_partialWaveEmbedding (i : ι) (f : Lp 𝕜 2 dr) :
 
 /-- The polar representative of a partial wave is the angular basis vector times the radial
 amplitude divided by the square root of the radial density. -/
-theorem coeFn_polarLpEquiv_partialWaveEmbedding_hilbertBasis (i : ι) (f : Lp 𝕜 2 dr) :
+theorem coeFn_polarLpEquiv_partialWaveEmbedding (i : ι) (f : Lp 𝕜 2 dr) :
     polarLpEquiv 𝕜 μ (partialWaveEmbedding μ b i f) =ᵐ[
       μ.toSphere.prod (Measure.volumeIoiPow radialPower)]
       fun q : Metric.sphere (0 : E) 1 × R ↦
@@ -164,11 +164,11 @@ variable (μ : Measure V) [μ.IsAddHaarMeasure]
 local notation "Y" => sphericalHarmonicHilbertBasis μ
 
 /-- The polar representative of a single partial wave is `Yᵢ(ω) u(r) / r`. -/
-theorem coeFn_polarLpEquiv_partialWaveEmbedding (i : I) (f : Lp ℝ 2 dr) :
+theorem coeFn_polarLpEquiv_partialWaveEmbedding_sphericalHarmonic (i : I) (f : Lp ℝ 2 dr) :
     polarLpEquiv ℝ μ (partialWaveEmbedding μ Y i f) =ᵐ[
       μ.toSphere.prod (Measure.volumeIoiPow radialPower)]
       fun q : S × R ↦ sphericalHarmonic μ i q.1 * (f q.2 / q.2.val) := by
-  filter_upwards [coeFn_polarLpEquiv_partialWaveEmbedding_hilbertBasis μ Y i f,
+  filter_upwards [coeFn_polarLpEquiv_partialWaveEmbedding μ Y i f,
     Measure.quasiMeasurePreserving_fst.ae_eq_comp (coeFn_sphericalHarmonicLp μ i)]
     with q hq hy
   have hweight : √(q.2.val ^ radialPower) = q.2.val := by
@@ -187,7 +187,7 @@ theorem coeFn_partialWaveEmbedding (i : I) (f : Lp ℝ 2 dr) :
           f ⟨‖x‖, norm_pos_iff.mpr hx⟩ / ‖x‖ := by
   have h := coeFn_polarLpEquiv_symm_of_ae_eq ℝ μ
     (polarLpEquiv ℝ μ (partialWaveEmbedding μ Y i f))
-    (coeFn_polarLpEquiv_partialWaveEmbedding μ i f)
+    (coeFn_polarLpEquiv_partialWaveEmbedding_sphericalHarmonic μ i f)
   rw [LinearIsometryEquiv.symm_apply_apply] at h
   filter_upwards [h] with x hx hx'
   have hx'' : x ∈ ({0}ᶜ : Set V) := Set.mem_compl_singleton_iff.mpr hx'

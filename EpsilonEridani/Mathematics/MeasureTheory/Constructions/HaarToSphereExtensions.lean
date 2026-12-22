@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 
 /-!
-# Radial integrals over a set of radii
+# Radial integrals and the radial projection
 
 Mathlib's `MeasureTheory.integral_fun_norm_addHaar` integrates a radial function `f ‖x‖` over a
 finite-dimensional normed space `E` with an additive Haar measure `μ` in polar coordinates. This
@@ -29,6 +29,16 @@ public section
 open Set Metric Real
 
 namespace MeasureTheory
+
+/-- Projection to the radial coordinate of a polar product measure is quasi-measure-preserving
+with respect to Lebesgue measure on the positive half-line. -/
+theorem Measure.quasiMeasurePreserving_snd_volumeIoiPow {α : Type*} [MeasurableSpace α]
+    (ν : Measure α) (n : ℕ) :
+    QuasiMeasurePreserving (Prod.snd : α × Ioi (0 : ℝ) → Ioi (0 : ℝ))
+      (ν.prod (Measure.volumeIoiPow n)) (volume.comap Subtype.val) :=
+  Measure.quasiMeasurePreserving_snd.mono_right (by
+    rw [Measure.volumeIoiPow]
+    exact withDensity_absolutelyContinuous _ _)
 
 /-- Restricting a radial function to the points whose norm lies in `s` is restricting its profile
 to `s`. -/
