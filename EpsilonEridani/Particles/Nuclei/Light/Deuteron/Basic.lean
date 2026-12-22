@@ -143,11 +143,21 @@ theorem protonMass_pos : 0 < d.protonMass := by
 theorem mass_pos : 0 < d.mass :=
   d.protonMass_pos.trans d.protonMass_lt_mass
 
-theorem abs_protonMass_lt_mass : |d.protonMass| < d.mass :=
-  (abs_of_pos d.protonMass_pos).trans_lt d.protonMass_lt_mass
+/-- The squared nucleon masses differ by less than the squared deuteron mass,
+`|m_p ^ 2 - m_n ^ 2| < M ^ 2`: both nucleons carry positive energy at the bound-state pole. -/
+theorem abs_protonMass_sq_sub_neutronMass_sq_lt_mass_sq :
+    |d.protonMass ^ 2 - d.neutronMass ^ 2| < d.mass ^ 2 :=
+  abs_sub_lt_of_nonneg_of_lt (sq_nonneg _)
+    (pow_lt_pow_left₀ d.protonMass_lt_mass d.protonMass_pos.le two_ne_zero) (sq_nonneg _)
+    (pow_lt_pow_left₀ d.neutronMass_lt_mass d.neutronMass_pos.le two_ne_zero)
 
-theorem abs_neutronMass_lt_mass : |d.neutronMass| < d.mass :=
-  (abs_of_pos d.neutronMass_pos).trans_lt d.neutronMass_lt_mass
+theorem protonMass_sq_sub_neutronMass_sq_lt_mass_sq :
+    d.protonMass ^ 2 - d.neutronMass ^ 2 < d.mass ^ 2 :=
+  (abs_sub_lt_iff.1 d.abs_protonMass_sq_sub_neutronMass_sq_lt_mass_sq).1
+
+theorem neutronMass_sq_sub_protonMass_sq_lt_mass_sq :
+    d.neutronMass ^ 2 - d.protonMass ^ 2 < d.mass ^ 2 :=
+  (abs_sub_lt_iff.1 d.abs_protonMass_sq_sub_neutronMass_sq_lt_mass_sq).2
 
 /-- The deuteron lies above the pseudo-threshold `|m_p - m_n|`. -/
 theorem abs_protonMass_sub_neutronMass_lt_mass : |d.protonMass - d.neutronMass| < d.mass :=
@@ -226,10 +236,10 @@ theorem protonEnergy_add_neutronEnergy : d.protonEnergy + d.neutronEnergy = d.ma
   twoBodyEnergy_add_twoBodyEnergy d.mass_pos.ne' _ _
 
 theorem protonEnergy_pos : 0 < d.protonEnergy :=
-  twoBodyEnergy_pos _ d.abs_neutronMass_lt_mass
+  twoBodyEnergy_pos d.mass_pos d.neutronMass_sq_sub_protonMass_sq_lt_mass_sq
 
 theorem neutronEnergy_pos : 0 < d.neutronEnergy :=
-  twoBodyEnergy_pos _ d.abs_protonMass_lt_mass
+  twoBodyEnergy_pos d.mass_pos d.protonMass_sq_sub_neutronMass_sq_lt_mass_sq
 
 /-! ### The binding momentum -/
 
@@ -275,25 +285,29 @@ theorem neutronEnergy_sq_add_bindingMomentum_sq :
 
 /-- The binding momentum is smaller than the proton mass. -/
 theorem bindingMomentum_lt_protonMass : d.bindingMomentum < d.protonMass :=
-  bindingMomentum_lt d.kallen_neg.le d.protonMass_pos.le d.abs_neutronMass_lt_mass
+  bindingMomentum_lt d.mass_pos d.kallen_neg.le d.protonMass_pos.le
+    d.neutronMass_sq_sub_protonMass_sq_lt_mass_sq
 
 /-- The binding momentum is smaller than the neutron mass. -/
 theorem bindingMomentum_lt_neutronMass : d.bindingMomentum < d.neutronMass := by
   rw [bindingMomentum_def']
-  exact bindingMomentum_lt d.kallen_neg'.le d.neutronMass_pos.le d.abs_protonMass_lt_mass
+  exact bindingMomentum_lt d.mass_pos d.kallen_neg'.le d.neutronMass_pos.le
+    d.protonMass_sq_sub_neutronMass_sq_lt_mass_sq
 
 /-- The proton energy at the bound-state pole is `√(m_p ^ 2 - κ ^ 2)`. -/
 @[simp]
 theorem sqrt_protonMass_sq_sub_bindingMomentum_sq :
     √(d.protonMass ^ 2 - d.bindingMomentum ^ 2) = d.protonEnergy :=
-  sqrt_sq_sub_bindingMomentum_sq d.kallen_neg.le d.abs_neutronMass_lt_mass
+  sqrt_sq_sub_bindingMomentum_sq d.mass_pos d.kallen_neg.le
+    d.neutronMass_sq_sub_protonMass_sq_lt_mass_sq.le
 
 /-- The neutron energy at the bound-state pole is `√(m_n ^ 2 - κ ^ 2)`. -/
 @[simp]
 theorem sqrt_neutronMass_sq_sub_bindingMomentum_sq :
     √(d.neutronMass ^ 2 - d.bindingMomentum ^ 2) = d.neutronEnergy := by
   rw [bindingMomentum_def']
-  exact sqrt_sq_sub_bindingMomentum_sq d.kallen_neg'.le d.abs_protonMass_lt_mass
+  exact sqrt_sq_sub_bindingMomentum_sq d.mass_pos d.kallen_neg'.le
+    d.protonMass_sq_sub_neutronMass_sq_lt_mass_sq.le
 
 /-- The bound-state condition: a proton and a neutron on their mass shells with relative
 momentum `i κ` have total energy equal to the deuteron mass,
@@ -301,16 +315,16 @@ momentum `i κ` have total energy equal to the deuteron mass,
 theorem sqrt_add_sqrt_eq_mass :
     √(d.protonMass ^ 2 - d.bindingMomentum ^ 2) + √(d.neutronMass ^ 2 - d.bindingMomentum ^ 2) =
       d.mass :=
-  sqrt_add_sqrt_bindingMomentum d.protonMass_lt_mass d.neutronMass_lt_mass
-    d.mass_lt_protonMass_add_neutronMass
+  sqrt_add_sqrt_bindingMomentum d.mass_pos d.kallen_neg.le
+    d.abs_protonMass_sq_sub_neutronMass_sq_lt_mass_sq.le
 
 /-- The binding momentum is the only momentum `k ≥ 0` for which a proton and a neutron on their
 mass shells with relative momentum `i k` have total energy equal to the deuteron mass. -/
 theorem sqrt_add_sqrt_eq_mass_iff {k : ℝ} (hk : 0 ≤ k) :
     √(d.protonMass ^ 2 - k ^ 2) + √(d.neutronMass ^ 2 - k ^ 2) = d.mass ↔
       k = d.bindingMomentum :=
-  sqrt_add_sqrt_eq_iff_eq_bindingMomentum d.protonMass_lt_mass d.neutronMass_lt_mass
-    d.mass_lt_protonMass_add_neutronMass hk
+  sqrt_add_sqrt_eq_iff_eq_bindingMomentum d.mass_pos d.kallen_neg.le
+    d.abs_protonMass_sq_sub_neutronMass_sq_lt_mass_sq.le hk
 
 /-- The relativistic binding momentum lies below its non-relativistic value `√(2 μ B)`:
 `κ ^ 2 ≤ 2 μ B`. -/
