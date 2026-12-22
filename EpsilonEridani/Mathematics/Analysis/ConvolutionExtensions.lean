@@ -32,16 +32,16 @@ open MeasureTheory Set
 open scoped Pointwise
 
 /-- For a right-invariant measure `μ` and an s-finite measure `ν` on an additive group, a function
-`g` `μ`-integrable on a measurable set `S` gives a function `(u, v) ↦ g (u - v)` integrable on
-`s × t` for `μ` on `s` and `ν` on `t`, for measurable `s` and `t` with `s - t ⊆ S` and
-`ν t ≠ ∞`. -/
+`g` `μ`-integrable on a `μ`-null-measurable set `S` gives a function `(u, v) ↦ g (u - v)`
+integrable on `s × t` for `μ` on `s` and `ν` on `t`, for `s` null-measurable for `μ` and `t`
+null-measurable for `ν`, with `s - t ⊆ S` and `ν t ≠ ∞`. -/
 theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod {G E : Type*} [AddGroup G]
     [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G] [NormedAddCommGroup E]
     {μ ν : Measure G} [SFinite μ] [μ.IsAddRightInvariant] [SFinite ν] {g : G → E}
-    {s t S : Set G} (hg : IntegrableOn g S μ) (hS : MeasurableSet S) (hs : MeasurableSet s)
-    (ht : MeasurableSet t) (htν : ν t ≠ ⊤) (hst : s - t ⊆ S) :
+    {s t S : Set G} (hg : IntegrableOn g S μ) (hS : NullMeasurableSet S μ)
+    (hs : NullMeasurableSet s μ) (ht : NullMeasurableSet t ν) (htν : ν t ≠ ⊤) (hst : s - t ⊆ S) :
     Integrable (fun p : G × G => g (p.1 - p.2)) ((μ.restrict s).prod (ν.restrict t)) := by
-  have hg' : Integrable (S.indicator g) μ := (integrable_indicator_iff hS).2 hg
+  have hg' : Integrable (S.indicator g) μ := (integrable_indicator_iff₀ hS).2 hg
   -- The norm of `g` cut off to `S`, along `u - v`, is the convolution integrand of `1` on `t`
   -- with that norm.
   have h₁ : Integrable (fun _ : G => (1 : ℝ)) (ν.restrict t) := integrableOn_const htν
@@ -51,8 +51,8 @@ theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod {G E : Type*} [AddGr
     (quasiMeasurePreserving_sub_of_right_invariant μ _))).1 hn).restrict (s := s ×ˢ univ)
   rw [← Measure.prod_restrict, Measure.restrict_univ] at h
   refine h.congr ?_
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem hs),
-    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem ht)] with p h₁ h₂
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem₀ hs),
+    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem₀ ht)] with p h₁ h₂
   exact indicator_of_mem (hst (sub_mem_sub h₁ h₂)) _
 
 /-- A function `g` integrable on `[a - d, b - c]` gives a function `(u, v) ↦ g (u - v)` integrable
@@ -61,5 +61,6 @@ theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc {E : Type*} [Nor
     {g : ℝ → E} {a b c d : ℝ} (hg : IntegrableOn g (Icc (a - d) (b - c))) :
     Integrable (fun p : ℝ × ℝ => g (p.1 - p.2))
       ((volume.restrict (Icc a b)).prod (volume.restrict (Icc c d))) :=
-  hg.integrable_comp_sub_prod measurableSet_Icc measurableSet_Icc measurableSet_Icc
+  hg.integrable_comp_sub_prod measurableSet_Icc.nullMeasurableSet
+    measurableSet_Icc.nullMeasurableSet measurableSet_Icc.nullMeasurableSet
     measure_Icc_lt_top.ne (Icc_sub_Icc_subset a b c d)
