@@ -69,16 +69,17 @@ theorem posSemidef_nonFlipPositivityMatrix_zero_skewness_of_posSemidef_zeroSkewn
     (ht : t ≤ 0) :
     (nonFlipPositivityMatrix M f Q2 i x 0 t).PosSemidef := by
   -- A transverse transfer `Δ` with `-‖Δ‖² = t`.
-  set Δ : Transverse := EuclideanSpace.single (0 : Fin 2) √(-t)
+  obtain ⟨Δ, hΔn⟩ := exists_norm_eq Transverse (Real.sqrt_nonneg (-t))
   have hΔ : -‖Δ‖ ^ 2 = t := by
-    simp [Δ, PiLp.norm_single, Real.sq_sqrt (neg_nonneg.2 ht)]
+    rw [hΔn, Real.sq_sqrt (neg_nonneg.2 ht), neg_neg]
   have hle : |M.H i x 0 t| ≤ M.H i x 0 0 := by
     simpa [hΔ] using hpd.norm_apply_le_map_zero_re Δ
   have h0 : 0 ≤ M.H i x 0 0 := (abs_nonneg _).trans hle
   rw [posSemidef_nonFlipPositivityMatrix_iff]
   simp only [momentumFractionIn_zero_right, momentumFractionOut_zero_right,
     helicityNonFlip_zero_skewness, ← hfwd]
-  exact ⟨h0, h0, by rw [← sq, ← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hle 2⟩
+  obtain ⟨hlo, hhi⟩ := abs_le.1 hle
+  exact ⟨h0, h0, (sq_le_sq' hlo hhi).trans_eq (sq _)⟩
 
 /-! ### Bounds without positive definiteness -/
 
@@ -161,12 +162,11 @@ theorem posSemidef_nonFlipPositivityMatrix_gaussianDifferenceModel {Q2 : ℝ} {i
   have h1out : PDF.modelPdf Flavor 0 0 i (momentumFractionOut x ξ) Q2 = 1 :=
     PDF.modelPdf_zero_zero_apply_of_mem_Icc _ hout _ _
   have hpos : 0 ≤ 1 - ξ ^ 2 := by nlinarith
-  rw [posSemidef_nonFlipPositivityMatrix_iff]
-  simp only [h1in, h1out, helicityNonFlip_def, hH, gaussianDifferenceModel_E, mul_zero, sub_zero,
-    mul_pow, Real.sq_sqrt hpos, mul_one]
-  refine ⟨zero_le_one, zero_le_one, ?_⟩
-  exact (mul_le_of_le_one_left (sq_nonneg _) (by linarith [sq_nonneg ξ])).trans
-    (sq_two_mul_exp_sub_exp_le_one ht)
+  have hle : (1 - ξ ^ 2) * (2 * Real.exp (4 * t) - Real.exp t) ^ 2 ≤ 1 :=
+    (mul_le_of_le_one_left (sq_nonneg _) (by linarith [sq_nonneg ξ])).trans
+      (sq_two_mul_exp_sub_exp_le_one ht)
+  rw [posSemidef_nonFlipPositivityMatrix_iff, helicityNonFlip_eq_sqrt_mul, hH, h1in, h1out]
+  simpa [mul_pow, Real.sq_sqrt hpos] using hle
 
 /-- The first component `2 e^{4t}` of the model's profile, in the exponential form
 `q e^{B t}` of `impactParameterTransform_eq_of_exp`. -/
@@ -213,7 +213,7 @@ theorem impactParameterTransform_gaussianDifferenceModel_zero {i : Flavor} {x : 
     (hx1 : x ≤ 1) :
     impactParameterTransform (gaussianDifferenceModel Flavor).H i x 0 = -(π / 2) := by
   rw [impactParameterTransform_gaussianDifferenceModel hx0 hx1]
-  simp only [norm_zero, zero_pow two_ne_zero, mul_zero, zero_div, neg_zero, Real.exp_zero, mul_one]
+  norm_num
   ring
 
 /-- **Positive definiteness is strictly stronger than the positivity-matrix bound.** For
