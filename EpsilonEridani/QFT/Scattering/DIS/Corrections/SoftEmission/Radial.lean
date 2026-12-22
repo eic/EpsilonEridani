@@ -272,7 +272,7 @@ theorem exists_abs_softRadialIntegral_sub_log_sub_le {A : ℝ → ℝ} {K : ℝ�
         C * (lam / ω₀) ^ 2 / 2 := by
   obtain ⟨C, hC, hbound⟩ := exists_abs_softRadialWeight_sub_le hA
   refine ⟨C, hC, fun {lam ω₀} hlam hcut => ?_⟩
-  have hcut' : 1 ≤ ω₀ / lam := (le_div_iff₀ hlam).2 (by simpa using hcut)
+  have hcut' : 1 ≤ ω₀ / lam := (one_le_div hlam).2 hcut
   have hpos : 0 < ω₀ / lam := zero_lt_one.trans_le hcut'
   have hi := integrableOn_softRadialWeight_sub_div hA
   rw [softRadialIntegral_sub_log_eq_integral hA.continuousOn hcut', softRadialRemainder_def,

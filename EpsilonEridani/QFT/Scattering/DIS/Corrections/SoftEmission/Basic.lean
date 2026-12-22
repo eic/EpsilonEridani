@@ -342,99 +342,35 @@ theorem exists_lipschitzOnWith_chargedLineAngularAverage {β : ℝ} (hβ : |β| 
   rw [Set.domRestrict_apply, chargedLineAngularAverage_def, Function.comp_apply,
     smul_eq_mul, div_eq_inv_mul]
 
-/-- The soft-real phase-space weight in the energy ratio `r = ω/λ` for a photon of mass `λ`.
-The speed `√(1 - r⁻²)` multiplies the angular average because the radial phase-space measure
-`|ℓ| dω` is `ω v dω`. -/
-def chargedLineSoftWeight (β r : ℝ) : ℝ :=
-  softRadialWeight (chargedLineAngularAverage β) r
-
-lemma chargedLineSoftWeight_def (β r : ℝ) : chargedLineSoftWeight β r =
-    massivePhotonSpeed r * chargedLineAngularAverage β (massivePhotonSpeed r) :=
-  softRadialWeight_def ..
-
-@[simp] lemma chargedLineSoftWeight_zero_left (r : ℝ) : chargedLineSoftWeight 0 r = 0 := by
-  simp [chargedLineSoftWeight_def]
-
-@[simp] lemma chargedLineSoftWeight_one (β : ℝ) : chargedLineSoftWeight β 1 = 0 := by
-  simp [chargedLineSoftWeight_def]
-
-/-- The reduced soft-real integral for a single charged line, with photon mass `λ` and soft
-energy cutoff `ω₀`. Multiplication by `α Q²/π` gives the relative cross-section correction
-in the eikonal approximation with fine-structure constant `α` and charge `Q`. The integral
-uses energy in units of the regulator mass, in the physical region `0 < λ ≤ ω₀`. -/
-def chargedLineSoftIntegral (β lam ω₀ : ℝ) : ℝ :=
-  softRadialIntegral (chargedLineAngularAverage β) lam ω₀
-
-lemma chargedLineSoftIntegral_def (β lam ω₀ : ℝ) :
-    chargedLineSoftIntegral β lam ω₀ = ∫ r in 1..ω₀ / lam, chargedLineSoftWeight β r / r :=
-  softRadialIntegral_def ..
-
-@[simp] lemma chargedLineSoftIntegral_zero_left (lam ω₀ : ℝ) :
-    chargedLineSoftIntegral 0 lam ω₀ = 0 := by
-  simp [chargedLineSoftIntegral_def]
-
-@[simp] lemma chargedLineSoftIntegral_self (β : ℝ) {lam : ℝ} (hlam : lam ≠ 0) :
-    chargedLineSoftIntegral β lam lam = 0 := by
-  simp [chargedLineSoftIntegral_def, hlam]
-
-/-- The same integral in photon energy rather than energy in units of the regulator mass. -/
-theorem chargedLineSoftIntegral_eq_integral_energy (β : ℝ) {lam ω₀ : ℝ} (hlam : lam ≠ 0) :
-    chargedLineSoftIntegral β lam ω₀ = ∫ ω in lam..ω₀, chargedLineSoftWeight β (ω / lam) / ω :=
-  softRadialIntegral_eq_integral_energy _ hlam
-
-/-- The finite remainder of the reduced soft-real integral after subtracting the infrared
-logarithm, at fixed massive charged-line velocity `β`. -/
-def chargedLineSoftRemainder (β : ℝ) : ℝ :=
-  softRadialRemainder (chargedLineAngularAverage β)
-
-lemma chargedLineSoftRemainder_def (β : ℝ) :
-    chargedLineSoftRemainder β =
-      ∫ r in Ioi 1, (chargedLineSoftWeight β r - chargedLineAngularAverage β 1) / r :=
-  softRadialRemainder_def ..
-
-/-- The soft-real integral at fixed positive cutoff has a finite remainder after subtracting
-its infrared logarithm, whose coefficient is the null angular average. The remainder is the
-integral of the subtracted radial weight over energy ratios greater than one. -/
-theorem tendsto_chargedLineSoftIntegral_sub_log {β ω₀ : ℝ} (hβ : |β| < 1) (hω : 0 < ω₀) :
-    Tendsto (fun lam => chargedLineSoftIntegral β lam ω₀ -
-      chargedLineAngularAverage β 1 * Real.log (ω₀ / lam)) (𝓝[>] 0)
-      (𝓝 (chargedLineSoftRemainder β)) := by
-  obtain ⟨K, hK⟩ := exists_lipschitzOnWith_chargedLineAngularAverage hβ
-  exact tendsto_softRadialIntegral_sub_log (hK.mono (Icc_subset_Icc_left (by norm_num))) hω
+@[simp] lemma softRadialIntegral_chargedLineAngularAverage_zero (lam ω₀ : ℝ) :
+    softRadialIntegral (chargedLineAngularAverage 0) lam ω₀ = 0 := by
+  simp [softRadialIntegral_def, softRadialWeight_def]
 
 /-- A nonzero change of velocity of a massive charged particle produces a divergent soft-real
 integral as the photon mass is removed. -/
-theorem tendsto_chargedLineSoftIntegral_nhdsGT_zero_atTop {β ω₀ : ℝ} (hβ : |β| < 1)
-    (hn : β ≠ 0) (hω : 0 < ω₀) :
-    Tendsto (fun lam => chargedLineSoftIntegral β lam ω₀) (𝓝[>] 0) atTop := by
+theorem tendsto_softRadialIntegral_chargedLineAngularAverage_nhdsGT_zero_atTop {β ω₀ : ℝ}
+    (hβ : |β| < 1) (hn : β ≠ 0) (hω : 0 < ω₀) :
+    Tendsto (fun lam => softRadialIntegral (chargedLineAngularAverage β) lam ω₀)
+      (𝓝[>] 0) atTop := by
+  obtain ⟨K, hK⟩ := exists_lipschitzOnWith_chargedLineAngularAverage hβ
   have ht := tendsto_const_div_nhdsGT_zero_atTop hω
   have hlog := (Real.tendsto_log_atTop.comp ht).const_mul_atTop
     (chargedLineAngularAverage_one_pos hβ hn)
-  exact (hlog.atTop_add (tendsto_chargedLineSoftIntegral_sub_log hβ hω)).congr
-    (fun _ => by
-      simp only [Function.comp_apply]
-      ring)
-
-/-- The error in the logarithm-plus-finite-remainder formula is of order `(λ/ω₀)²`, with a
-constant depending only on the charged particle's velocity. -/
-theorem exists_abs_chargedLineSoftIntegral_sub_log_sub_le {β : ℝ} (hβ : |β| < 1) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam ω₀ : ℝ}, 0 < lam → lam ≤ ω₀ →
-      |chargedLineSoftIntegral β lam ω₀ - chargedLineAngularAverage β 1 * Real.log (ω₀ / lam) -
-        chargedLineSoftRemainder β| ≤
-        C * (lam / ω₀) ^ 2 / 2 := by
-  obtain ⟨K, hK⟩ := exists_lipschitzOnWith_chargedLineAngularAverage hβ
-  exact exists_abs_softRadialIntegral_sub_log_sub_le
-    (hK.mono (Icc_subset_Icc_left (by norm_num)))
+  have hrem := tendsto_softRadialIntegral_sub_log
+    (hK.mono (Icc_subset_Icc_left (by norm_num))) hω
+  exact (hlog.atTop_add hrem).congr (fun _ => by
+    simp only [Function.comp_apply]
+    ring)
 
 /-- The soft-real relative cross-section correction from a single charged line in the eikonal
 approximation, with fine-structure constant `α`, charge `Q` in units of the positron charge,
 photon mass `λ` and soft energy cutoff `ω₀`. The physical domain is `0 < λ ≤ ω₀` and `|β| < 1`. -/
 def chargedLineSoftRelativeCorrection (α Q β lam ω₀ : ℝ) : ℝ :=
-  α * Q ^ 2 / Real.pi * chargedLineSoftIntegral β lam ω₀
+  α * Q ^ 2 / Real.pi * softRadialIntegral (chargedLineAngularAverage β) lam ω₀
 
 lemma chargedLineSoftRelativeCorrection_def (α Q β lam ω₀ : ℝ) :
     chargedLineSoftRelativeCorrection α Q β lam ω₀ =
-      α * Q ^ 2 / Real.pi * chargedLineSoftIntegral β lam ω₀ := (rfl)
+      α * Q ^ 2 / Real.pi * softRadialIntegral (chargedLineAngularAverage β) lam ω₀ := (rfl)
 
 /-- At fixed positive cutoff, subtracting the infrared logarithm from the relative correction
 leaves the finite remainder with the same physical normalization. -/
@@ -442,9 +378,11 @@ theorem tendsto_chargedLineSoftRelativeCorrection_sub_log (α Q : ℝ) {β ω₀
     (hβ : |β| < 1) (hω : 0 < ω₀) :
     Tendsto (fun lam => chargedLineSoftRelativeCorrection α Q β lam ω₀ -
       α * Q ^ 2 / Real.pi * (chargedLineAngularAverage β 1 * Real.log (ω₀ / lam)))
-      (𝓝[>] 0) (𝓝 (α * Q ^ 2 / Real.pi * chargedLineSoftRemainder β)) := by
+      (𝓝[>] 0) (𝓝 (α * Q ^ 2 / Real.pi * softRadialRemainder (chargedLineAngularAverage β))) := by
+  obtain ⟨K, hK⟩ := exists_lipschitzOnWith_chargedLineAngularAverage hβ
   simpa only [chargedLineSoftRelativeCorrection_def, mul_sub] using
-    (tendsto_chargedLineSoftIntegral_sub_log hβ hω).const_mul (α * Q ^ 2 / Real.pi)
+    (tendsto_softRadialIntegral_sub_log
+      (hK.mono (Icc_subset_Icc_left (by norm_num))) hω).const_mul (α * Q ^ 2 / Real.pi)
 
 /-- The normalized error after subtracting the infrared logarithm and finite remainder is
 bounded by the inverse-square cutoff-to-mass ratio times the absolute normalization and a
@@ -453,9 +391,11 @@ theorem exists_abs_chargedLineSoftRelativeCorrection_sub_log_sub_le {β : ℝ} (
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (α Q : ℝ) {lam ω₀ : ℝ}, 0 < lam → lam ≤ ω₀ →
       |chargedLineSoftRelativeCorrection α Q β lam ω₀ -
         α * Q ^ 2 / Real.pi * (chargedLineAngularAverage β 1 * Real.log (ω₀ / lam)) -
-        α * Q ^ 2 / Real.pi * chargedLineSoftRemainder β| ≤
+        α * Q ^ 2 / Real.pi * softRadialRemainder (chargedLineAngularAverage β)| ≤
         |α * Q ^ 2 / Real.pi| * (C * (lam / ω₀) ^ 2 / 2) := by
-  obtain ⟨C, hC, hbound⟩ := exists_abs_chargedLineSoftIntegral_sub_log_sub_le hβ
+  obtain ⟨K, hK⟩ := exists_lipschitzOnWith_chargedLineAngularAverage hβ
+  obtain ⟨C, hC, hbound⟩ := exists_abs_softRadialIntegral_sub_log_sub_le
+    (hK.mono (Icc_subset_Icc_left (by norm_num)))
   refine ⟨C, hC, fun α Q {lam ω₀} hlam hcut => ?_⟩
   rw [chargedLineSoftRelativeCorrection_def, ← mul_sub, ← mul_sub, abs_mul]
   exact mul_le_mul_of_nonneg_left (hbound hlam hcut) (abs_nonneg _)
