@@ -17,8 +17,9 @@ with at least two constituents has a momentum determined by the sum of its const
 independently of the bracketing of the recombinations. A singleton jet retains its input energy,
 including for massive particles.
 
-For every terminal clustering history we identify the constituent multiset partition and
-express the exact four-momentum defect as a multiple of the frame vector. For a symmetric form
+In every clustering history the total spatial momentum of pseudojets and jets is conserved,
+and the exact four-momentum defect is a multiple of the frame vector. For every terminal
+history we identify the constituent multiset partition. For a symmetric form
 nonpositive on spatial momenta and inputs with energy at least their spatial magnitude,
 each constituent block has a nonnegative energy loss. In particular these hypotheses include
 future-directed massless inputs in a Minkowski frame.
@@ -140,6 +141,55 @@ end Frame
 variable {F : Frame g} {m : ClusteringMeasure V} {yCut : WithTop ℝ}
   {s : Multiset V} {t : ClusterState V}
 
+/-- In the `p` scheme a step conserves the total spatial momentum of the pseudojets and jets
+together. -/
+theorem ClusterStep.spatialPart_sum_add_sum_pScheme {s : ClusterState V}
+    (h : ClusterStep m F.pScheme yCut s t) :
+    F.spatialPart (t.pseudojets.sum + t.jets.sum) =
+      F.spatialPart (s.pseudojets.sum + s.jets.sum) := by
+  cases h <;> simp [add_assoc, add_left_comm]
+
+/-- In the `p` scheme a history conserves the total spatial momentum of the pseudojets and jets
+together. -/
+theorem spatialPart_sum_add_sum_of_reflTransGen_clusterStep_pScheme {s : ClusterState V}
+    (h : ReflTransGen (ClusterStep m F.pScheme yCut) s t) :
+    F.spatialPart (t.pseudojets.sum + t.jets.sum) =
+      F.spatialPart (s.pseudojets.sum + s.jets.sum) := by
+  simpa [reflTransGen_eq_self, eq_comm] using h.lift (p := Eq)
+    (fun u => F.spatialPart (u.pseudojets.sum + u.jets.sum)) fun _ _ h =>
+      h.spatialPart_sum_add_sum_pScheme.symm
+
+/-- Spatial momentum is conserved in any terminal `p`-scheme clustering history. -/
+theorem spatialPart_jets_sum_eq_of_reflTransGen_clusterStep_pScheme
+    (h : ReflTransGen (ClusterStep m F.pScheme yCut) (.init s) t) (ht : t.IsTerminal) :
+    F.spatialPart t.jets.sum = F.spatialPart s.sum := by
+  simpa [ClusterState.isTerminal_def.1 ht] using
+    spatialPart_sum_add_sum_of_reflTransGen_clusterStep_pScheme h
+
+/-- The initial total momentum minus the final total momentum along a `p`-scheme clustering
+history is purely along the frame vector, with coefficient given by the initial energy minus
+the final energy divided by `sqrt (g n n)`.
+This holds also for massive inputs and arbitrary clustering measures. -/
+theorem sum_add_sum_sub_sum_add_sum_eq_smul_n_of_reflTransGen_clusterStep_pScheme
+    {s : ClusterState V} (h : ReflTransGen (ClusterStep m F.pScheme yCut) s t) :
+    (s.pseudojets.sum + s.jets.sum) - (t.pseudojets.sum + t.jets.sum) =
+      ((F.energy (s.pseudojets.sum + s.jets.sum) - F.energy (t.pseudojets.sum + t.jets.sum)) /
+        Real.sqrt (g F.n F.n)) • F.n := by
+  have hs := spatialPart_sum_add_sum_of_reflTransGen_clusterStep_pScheme h
+  rw [← F.energy_div_smul_add_spatialPart_eq
+    ((s.pseudojets.sum + s.jets.sum) - (t.pseudojets.sum + t.jets.sum)),
+    map_sub, map_sub, hs, sub_self, add_zero]
+
+/-- The momentum defect for a terminal `p`-scheme history is purely along the frame vector,
+with coefficient given by the total input energy minus the total output energy divided by
+`sqrt (g n n)`. -/
+theorem sum_sub_jets_sum_eq_smul_n_of_reflTransGen_clusterStep_pScheme
+    (h : ReflTransGen (ClusterStep m F.pScheme yCut) (.init s) t) (ht : t.IsTerminal) :
+    s.sum - t.jets.sum = ((F.energy s.sum - F.energy t.jets.sum) /
+      Real.sqrt (g F.n F.n)) • F.n := by
+  simpa [ClusterState.isTerminal_def.1 ht] using
+    sum_add_sum_sub_sum_add_sum_eq_smul_n_of_reflTransGen_clusterStep_pScheme h
+
 /-- For every terminal `p`-scheme history there is a multiset partition of the input labels
 into nonempty constituent blocks. Each jet is the `p`-scheme momentum of its block. -/
 theorem exists_constituents_of_reflTransGen_clusterStep_pScheme {α : Type*}
@@ -163,36 +213,15 @@ private theorem map_sums_of_constituents_pScheme {α W H : Type*} [AddCommMonoid
       rw [← hC]
       exact Multiset.map_join p C
     rw [hmap, Multiset.sum_join, map_multiset_sum, Multiset.map_map, Multiset.map_map]
-    rfl
+    simp only [Function.comp_def]
   · rw [← hJ, map_multiset_sum, Multiset.map_map]
-    rfl
-
-/-- Spatial momentum is conserved in any terminal `p`-scheme clustering history. -/
-theorem spatialPart_jets_sum_eq_of_reflTransGen_clusterStep_pScheme
-    (h : ReflTransGen (ClusterStep m F.pScheme yCut) (.init s) t) (ht : t.IsTerminal) :
-    F.spatialPart t.jets.sum = F.spatialPart s.sum := by
-  obtain ⟨C, _, hC, hJ⟩ := exists_constituents_of_reflTransGen_clusterStep_pScheme id
-    (by simpa using h) ht
-  obtain ⟨hin, hout⟩ := map_sums_of_constituents_pScheme id F.spatialPart hC hJ
-  simp only [Multiset.map_id, F.spatialPart_pSchemeJetMomentum] at hin hout
-  exact hout.trans hin.symm
-
-/-- The momentum defect for a terminal `p`-scheme history is purely along the frame vector,
-with coefficient given by the total input energy minus the total output energy divided by
-`sqrt (g n n)`. This holds also for massive inputs and arbitrary clustering measures. -/
-theorem momentum_defect_of_reflTransGen_clusterStep_pScheme
-    (h : ReflTransGen (ClusterStep m F.pScheme yCut) (.init s) t) (ht : t.IsTerminal) :
-    s.sum - t.jets.sum = ((F.energy s.sum - F.energy t.jets.sum) /
-      Real.sqrt (g F.n F.n)) • F.n := by
-  have hs := spatialPart_jets_sum_eq_of_reflTransGen_clusterStep_pScheme h ht
-  rw [← F.energy_div_smul_add_spatialPart_eq (s.sum - t.jets.sum), map_sub, map_sub, hs,
-    sub_self, add_zero]
+    simp only [Function.comp_def]
 
 /-- The energy defect equals the sum over the constituent blocks of the losses incurred by
 replacing the energy of each merged block by its spatial momentum magnitude. Singleton blocks
 contribute zero. -/
-theorem exists_constituents_energy_defect_of_reflTransGen_clusterStep_pScheme {α : Type*}
-    {I : Multiset α} (p : α → V)
+theorem exists_constituents_energy_sum_sub_energy_jets_sum_eq_of_reflTransGen_clusterStep_pScheme
+    {α : Type*} {I : Multiset α} (p : α → V)
     (h : ReflTransGen (ClusterStep m F.pScheme yCut) (.init (I.map p)) t) (ht : t.IsTerminal) :
     ∃ C : Multiset (Multiset α), (∀ B ∈ C, B ≠ 0) ∧ C.sum = I ∧
       C.map (fun B => F.pSchemeJetMomentum (B.map p)) = t.jets ∧
@@ -218,7 +247,7 @@ theorem energy_jets_sum_le_of_reflTransGen_clusterStep_pScheme (hg : g.IsSymm)
     (h : ReflTransGen (ClusterStep m F.pScheme yCut) (.init s) t) (ht : t.IsTerminal) :
     F.energy t.jets.sum ≤ F.energy s.sum := by
   obtain ⟨C, _, hC, hJ⟩ := exists_constituents_of_reflTransGen_clusterStep_pScheme id
-    (by simpa using h) ht
+    (I := s) ((Multiset.map_id s).symm ▸ h) ht
   obtain ⟨hin, hout⟩ := map_sums_of_constituents_pScheme id F.energy hC hJ
   simp only [Multiset.map_id] at hin hout
   rw [hin, hout]

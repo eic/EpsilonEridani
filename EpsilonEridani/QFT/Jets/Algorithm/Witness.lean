@@ -26,7 +26,7 @@ open Relation
 /-- The inclusive Cambridge–Aachen clustering at radius `2π` of two back-to-back photons of
 unit energy has a terminal `p`-scheme output consisting of the zero momentum. The momentum defect
 is twice the rest frame vector. -/
-theorem exists_reflTransGen_clusterStep_pScheme_momentum_defect :
+theorem exists_reflTransGen_clusterStep_pScheme_sum_sub_jets_sum_eq_two_smul_n :
     ∃ t, ReflTransGen (ClusterStep (restFrameWit.genKtMeasure gWit_isSymm 0 (2 * Real.pi))
         restFrameWit.pScheme ⊤)
         (.init (((1, 1, 0) : ℝ × ℝ × ℝ) ::ₘ (1, -1, 0) ::ₘ 0)) t ∧
@@ -65,7 +65,7 @@ theorem exists_reflTransGen_clusterStep_pScheme_momentum_defect :
   have hhist := ReflTransGen.head hstep (.single hfinish)
   have ht : (⟨0, {0}⟩ : ClusterState (ℝ × ℝ × ℝ)).IsTerminal := by simp
   refine ⟨⟨0, {0}⟩, hhist, ht, rfl, ?_⟩
-  rw [momentum_defect_of_reflTransGen_clusterStep_pScheme hhist ht]
+  rw [sum_sub_jets_sum_eq_smul_n_of_reflTransGen_clusterStep_pScheme hhist ht]
   norm_num [Prod.mk_add_mk]
 
 end EpsilonEridani.QFT.Jets.Frame.Witness
