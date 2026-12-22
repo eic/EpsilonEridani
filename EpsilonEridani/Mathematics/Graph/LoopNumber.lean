@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 public import EpsilonEridani.Mathematics.Graph.Contract
+import EpsilonEridani.Mathematics.Graph.Bridge
 import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
 import TauCeti.Combinatorics.Graph.Serre.Cycle.Component
@@ -25,13 +26,10 @@ gluings.
 For finite graphs, deleting a bridge preserves the loop number, whereas deleting any
 other edge decreases it by one. For a finite forest Euler's identity reads `|E| + c = |V|`.
 It gives the exchange property of forests: a graph with finitely many edges, fewer than a forest
-on whose vertices it lives, leaves the ends of some edge of the forest unjoined. Adding an edge to a
-forest keeps it a forest exactly when its ends are not already joined, and a set of edges forms
-a forest when each of its finite subsets does. Together these give the augmentation and
-finitary axioms of the cycle matroid. The exchange property and its proof, by Euler's identity
+on whose vertices it lives, leaves the ends of some edge of the forest unjoined, and hence the
+augmentation axiom of the cycle matroid. The exchange property and its proof, by Euler's identity
 on the finitely many vertices that the edges touch, are adapted from TauCeti's
-`SimpleGraph.IsAcyclic.exists_adj_not_reachable_of_ncard_lt`, and the finiteness of cycles from
-`SimpleGraph.isAcyclic_fromEdgeSet_iff_forall_finite` (both in
+`SimpleGraph.IsAcyclic.exists_adj_not_reachable_of_ncard_lt` (in
 `TauCeti.Combinatorics.SimpleGraph.Acyclic`).
 
 The underlying theory of connected components and bridges is from TauCeti, as is the
@@ -194,40 +192,6 @@ theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(H)]
     exact ⟨hf, hHS hf.inc_left, hHS hf.inc_right⟩
   exact hl'.reachable
 
-/-- A cycle of the edges `I` of `G` uses an edge outside any forest `J ⊆ I` of `G`. -/
-theorem IsForest.exists_mem_edges_notMem_of_isCycle {I J : Set β}
-    (hJ : (G.restrict J).IsForest) (hJI : J ⊆ I) {u : α} {p : (G.restrict I).Walk u u}
-    (hp : p.IsCycle) : ∃ f ∈ p.edges, f ∉ J := by
-  by_contra! hpJ
-  have hpJ' : ∀ f ∈ p.edges, f ∈ E(G.restrict J) := fun f hf => by
-    rw [edgeSet_restrict]
-    exact ⟨restrict_le.edgeSet_mono (p.edges_subset_edgeSet hf), hpJ f hf⟩
-  exact isForest_def.mp hJ _
-    ((Walk.isCycle_transfer (G.restrict_mono_right hJI) p hpJ').mpr hp)
-
-/-- If the edges `I` of `G` form a forest and an edge `e ∉ I` of `G` joins `x` and `y`, then
-`insert e I` forms a forest exactly when `x` and `y` are not joined by `I`. -/
-theorem IsForest.isForest_restrict_insert_iff {I : Set β} {x y : α}
-    (hI : (G.restrict I).IsForest) (he : G.IsLink e x y) (heI : e ∉ I) :
-    (G.restrict (insert e I)).IsForest ↔ ¬ (G.restrict I).Reachable x y := by
-  have hdel : (G.restrict (insert e I)).deleteEdges {e} = G.restrict I := by
-    rw [restrict_deleteEdges, insert_sdiff_self_of_notMem heI]
-  have hlink : (G.restrict (insert e I)).IsLink e x y := by
-    rw [restrict_isLink]
-    exact ⟨mem_insert e I, he⟩
-  rw [← hdel, ← hlink.isBridge_iff_not_reachable_deleteEdges]
-  refine ⟨fun h => h.isBridge hlink.edge_mem, fun hb => isForest_def.mpr fun u p hp => ?_⟩
-  -- A cycle uses an edge of `insert e I` outside `I`, that is the bridge `e`.
-  obtain ⟨f, hf, hfI⟩ := hI.exists_mem_edges_notMem_of_isCycle (subset_insert e I) hp
-  have hfE := p.edges_subset_edgeSet hf
-  rw [edgeSet_restrict] at hfE
-  obtain rfl := (mem_insert_iff.mp hfE.2).resolve_right hfI
-  exact hb.notMem_edges_of_isCycle hp hf
-
-/-- A graph without edges is a forest. -/
-theorem isForest_of_edgeSet_eq_empty (h : E(G) = ∅) : G.IsForest :=
-  isForest_iff_forall_isBridge.mpr fun _ he => by simp [h] at he
-
 /-- **Augmentation of forests.** If finite edges `I` and edges `J` of `G` both form forests and `I`
 has fewer elements than `J`, then adding some edge of `J` not in `I` to `I` gives a forest. -/
 theorem exists_isForest_restrict_insert_of_ncard_lt {I J : Set β} (hI : I ⊆ E(G))
@@ -243,21 +207,6 @@ theorem exists_isForest_restrict_insert_of_ncard_lt {I J : Set β} (hI : I ⊆ E
   rw [restrict_isLink] at hlink
   have heI : e ∉ I := fun h => hxy (hlink.2.reachable_restrict h)
   exact ⟨e, hlink.1, heI, (hIf.isForest_restrict_insert_iff hlink.2 heI).mpr hxy⟩
-
-/-- **Cycles are finite.** The edges `I` of `G` form a forest exactly when every finite subset
-of `I` does. -/
-theorem isForest_restrict_iff_forall_finite {I : Set β} :
-    (G.restrict I).IsForest ↔ ∀ J ⊆ I, J.Finite → (G.restrict J).IsForest := by
-  refine ⟨fun h J hJ _ => h.anti (G.restrict_mono_right hJ), fun h => ?_⟩
-  refine isForest_def.mpr fun u p hp => ?_
-  -- The edges of a cycle form a finite subset of `I` that is not a forest.
-  have hJI : {f | f ∈ p.edges} ⊆ I := fun f hf => by
-    have hfE := p.edges_subset_edgeSet hf
-    rw [edgeSet_restrict] at hfE
-    exact hfE.2
-  obtain ⟨f, hf, hfJ⟩ :=
-    (h _ hJI p.edges.finite_toSet).exists_mem_edges_notMem_of_isCycle hJI hp
-  exact hfJ hf
 
 /-- Adding isolated vertices does not change the cycle rank. More precisely, a subgraph
 with the same edge set as its supergraph has the same loop number. -/

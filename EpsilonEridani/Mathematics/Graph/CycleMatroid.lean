@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Graph.LoopNumber
+import EpsilonEridani.Mathematics.Graph.Bridge
 public import Mathlib.Combinatorics.Matroid.IndepAxioms
 public import Mathlib.Combinatorics.Matroid.Minor.Delete
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
