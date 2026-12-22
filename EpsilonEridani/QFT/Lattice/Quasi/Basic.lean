@@ -203,7 +203,8 @@ theorem tendsto_quasiDistribution_cocompact (P : ℝ) (m : ℝ → ℂ) :
 /-- Reflecting the momentum fraction is equivalent to reflecting the separation profile. -/
 theorem quasiDistribution_apply_neg (x : ℝ) :
     quasiDistribution P m (-x) = quasiDistribution P (fun z => m (-z)) x := by
-  rw [quasiDistribution_def, fourier_apply_neg, quasiDistribution_def]
+  rw [quasiDistribution_def, ← Real.fourierInv_eq_fourier_neg,
+    Real.fourierInv_eq_fourier_comp_neg, quasiDistribution_def]
   simp only [mul_neg]
 
 /-- Conjugating a quasi-distribution corresponds to conjugating and reflecting its profile. -/
