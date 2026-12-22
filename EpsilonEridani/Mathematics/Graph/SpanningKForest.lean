@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Graph.CycleMatroid
-import EpsilonEridani.Mathematics.Graph.Bridge
 
 /-!
 # Spanning k-forests of multigraphs
@@ -19,6 +18,18 @@ the original graph. On a connected graph it therefore has exactly `k` components
 For finite graphs its complement has `loopNumber G + k - 1` edges. In particular, the
 complements of spanning two-forests index the summands of the momentum-dependent part of
 the second Symanzik polynomial, and determine their degree.
+
+The component-count characterization uses TauCeti's
+`Graph.componentCount_deleteEdges_of_subset_bridgeSet_of_finite`
+(`TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic`) through
+`Graph.IsSpanningForest.componentCount_restrict_sdiff`.
+
+## References
+
+* Christian Bogner and Stefan Weinzierl, "Feynman graph polynomials",
+  Int. J. Mod. Phys. A 25 (2010), 2585–2618, §§2–3.
+* James Oxley, *Matroid Theory*, second edition, Oxford University Press, 2011, Chapter 1
+  (extension of independent sets to bases).
 -/
 
 public section
@@ -107,17 +118,7 @@ theorem isSpanningKForest_iff_componentCount_restrict_eq [Finite G.ConnectedComp
     obtain ⟨T, hT, hFT⟩ := exists_isSpanningForest_superset hFE hF
     have : Finite (G.restrict F).ConnectedComponent :=
       finite_connectedComponent_of_componentCount_le (G := G) (by simp) (by rw [hc]; omega)
-    -- An infinite deletion would contain arbitrarily large finite sets of bridges, forcing
-    -- arbitrarily many components in the spanning restriction.
-    have hfin : (T \ F).Finite := by
-      by_contra hinf
-      obtain ⟨D, hD, hDfin, hcard⟩ := Set.Infinite.exists_subset_ncard_eq hinf
-        ((G.restrict F).componentCount + 1)
-      have hsub : F ⊆ T \ D := fun e he => ⟨hFT he, fun hd => (hD hd).2 he⟩
-      have hle := componentCount_le_of_reachable_le (G := G.restrict F) (H := G.restrict (T \ D))
-        (by simp) fun _ _ h => h.mono (G.restrict_mono_right hsub)
-      rw [hT.componentCount_restrict_sdiff (hD.trans sdiff_subset) hDfin, hcard] at hle
-      omega
+    have hfin := hT.finite_sdiff_of_finite_connectedComponent hFT
     have hcard := hT.componentCount_restrict_sdiff sdiff_subset hfin
     rw [sdiff_sdiff_cancel_left hFT, hc] at hcard
     refine ⟨hk, T, hT, hFT, ?_⟩
@@ -144,7 +145,8 @@ theorem IsSpanningKForest.componentCount_restrict_of_connected (hF : G.IsSpannin
 /-- For a connected graph, spanning `k`-forests are precisely acyclic edge sets with
 `k` connected components in their spanning restriction, for a positive index. Positivity
 excludes restrictions with infinitely many components, whose natural component count is zero. -/
-theorem isSpanningKForest_iff_of_connected (hG : G.Connected) : G.IsSpanningKForest k F ↔
+theorem isSpanningKForest_iff_componentCount_restrict_eq_of_connected (hG : G.Connected) :
+    G.IsSpanningKForest k F ↔
     0 < k ∧ F ⊆ E(G) ∧ (G.restrict F).IsForest ∧ (G.restrict F).componentCount = k := by
   have hGcount := componentCount_eq_one_iff.mpr hG
   have := hG.finite_connectedComponent
@@ -166,30 +168,29 @@ theorem isSpanningKForest_iff_exists_isSpanningForest :
 
 /-- A spanning `k`-forest of a finite-vertex graph has `k - 1` fewer edges than a spanning forest.
 This characterizes spanning `k`-forests among acyclic sets of actual edges. -/
-theorem isSpanningKForest_iff_ncard_add : G.IsSpanningKForest k F ↔
+theorem isSpanningKForest_iff_ncard_add_componentCount : G.IsSpanningKForest k F ↔
     0 < k ∧ F ⊆ E(G) ∧ (G.restrict F).IsForest ∧
       F.ncard + G.componentCount + (k - 1) = V(G).ncard := by
-  rw [isSpanningKForest_iff_exists_isSpanningForest]
-  refine and_congr_right fun _ => ?_
   have hdiff_iff (T : Set β) (hT : G.IsSpanningForest T) (hFT : F ⊆ T) :
       (T \ F).ncard = k - 1 ↔ F.ncard + G.componentCount + (k - 1) = V(G).ncard := by
     have ht := hT.ncard_add_componentCount
     have hdiff := ncard_sdiff_add_ncard_of_subset hFT hT.finite
     omega
   constructor
-  · rintro ⟨T, hT, hFT, hdiff⟩
-    exact ⟨hFT.trans hT.subset_edgeSet, hT.isForest.anti (G.restrict_mono_right hFT),
-      (hdiff_iff T hT hFT).mp hdiff⟩
-  · rintro ⟨hFE, hF, hcard⟩
+  · intro h
+    obtain ⟨hk, T, hT, hFT, hdiff⟩ := isSpanningKForest_iff_exists_isSpanningForest.mp h
+    exact ⟨hk, h.subset_edgeSet, h.isForest, (hdiff_iff T hT hFT).mp hdiff⟩
+  · rintro ⟨hk, hFE, hF, hcard⟩
     obtain ⟨T, hT, hFT⟩ := exists_isSpanningForest_superset hFE hF
-    exact ⟨T, hT, hFT, (hdiff_iff T hT hFT).mpr hcard⟩
+    exact isSpanningKForest_iff_exists_isSpanningForest.mpr
+      ⟨hk, T, hT, hFT, (hdiff_iff T hT hFT).mpr hcard⟩
 
 /-- The number of edges of a spanning `k`-forest plus its component count equals the number
 of vertices. The component count is `c(G) + k - 1`. -/
 theorem IsSpanningKForest.ncard_add_componentCount
     (h : G.IsSpanningKForest k F) :
     F.ncard + G.componentCount + (k - 1) = V(G).ncard :=
-  (isSpanningKForest_iff_ncard_add.mp h).2.2.2
+  (isSpanningKForest_iff_ncard_add_componentCount.mp h).2.2.2
 
 /-- The complement of a spanning `k`-forest contains the loop number plus `k - 1` edges. -/
 theorem IsSpanningKForest.ncard_sdiff_eq_loopNumber_add [Finite E(G)]
@@ -210,9 +211,8 @@ theorem exists_isSpanningKForest_iff :
   · rintro ⟨hk, hle⟩
     obtain ⟨T, hT⟩ := G.exists_isSpanningForest
     have hcard := hT.ncard_add_componentCount
-    obtain ⟨F, hFT, hFc⟩ := exists_subset_card_eq (s := T)
-      (n := V(G).ncard - (G.componentCount + (k - 1))) (by omega)
-    exact ⟨F, isSpanningKForest_iff_ncard_add.mpr
-      ⟨hk, hFT.trans hT.subset_edgeSet, hT.isForest.anti (G.restrict_mono_right hFT), by omega⟩⟩
+    obtain ⟨D, hDT, hDc⟩ := exists_subset_card_eq (s := T) (n := k - 1) (by omega)
+    exact ⟨T \ D, hT.isSpanningKForest_sdiff hDT
+      (by rwa [← (hT.finite.subset hDT).cast_ncard_eq, Nat.cast_inj]) hk⟩
 
 end Graph

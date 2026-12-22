@@ -42,6 +42,9 @@ The construction follows the cycle matroid of a simple graph in TauCeti
 its independence axioms are facts about forests, and the augmentation axiom is the exchange
 property `Graph.IsForest.exists_isLink_not_reachable_of_ncard_lt`, adapted, with the same Euler
 identity argument, from TauCeti's `SimpleGraph.IsAcyclic.exists_adj_not_reachable_of_ncard_lt`.
+The spanning-forest deletion results use TauCeti's
+`Graph.componentCount_deleteEdges_of_subset_bridgeSet_of_finite` and the counting argument of
+`Graph.finite_bridgeSet` (both in `TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic`).
 
 ## Main definitions
 
@@ -118,6 +121,25 @@ theorem IsSpanningForest.componentCount_restrict_sdiff [Finite G.ConnectedCompon
     (hF.isForest.isBridge (by rw [edgeSet_restrict_of_subset hF.subset_edgeSet]; exact hDF he))
   simpa only [restrict_deleteEdges, hF.componentCount_restrict] using
     componentCount_deleteEdges_of_subset_bridgeSet_of_finite hb hD
+
+/-- If the restriction to a subset of a spanning forest has finitely many connected components,
+then only finitely many edges of the spanning forest were omitted. -/
+theorem IsSpanningForest.finite_sdiff_of_finite_connectedComponent
+    (hF : G.IsSpanningForest F) (hIF : I ⊆ F) [Finite (G.restrict I).ConnectedComponent] :
+    (F \ I).Finite := by
+  have : Finite G.ConnectedComponent :=
+    Finite.of_surjective _ (ConnectedComponent.mapOfLE_surjective
+      ⟨restrict_le, vertexSet_restrict G I⟩)
+  -- An infinite deletion would contain arbitrarily large finite sets of bridges, forcing
+  -- arbitrarily many components in the spanning restriction.
+  by_contra hinf
+  obtain ⟨D, hD, hDfin, hcard⟩ := Set.Infinite.exists_subset_ncard_eq hinf
+    ((G.restrict I).componentCount + 1)
+  have hsub : I ⊆ F \ D := fun e he => ⟨hIF he, fun hd => (hD hd).2 he⟩
+  have hle := componentCount_le_of_reachable_le (G := G.restrict I) (H := G.restrict (F \ D))
+    (by simp) fun _ _ h => h.mono (G.restrict_mono_right hsub)
+  rw [hF.componentCount_restrict_sdiff (hD.trans sdiff_subset) hDfin, hcard] at hle
+  omega
 
 /-- A spanning forest of a graph with finitely many vertices has finitely many edges. -/
 theorem IsSpanningForest.finite [Finite V(G)] (hF : G.IsSpanningForest F) : F.Finite := by
