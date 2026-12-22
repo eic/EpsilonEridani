@@ -273,6 +273,15 @@ lemma WandzuraWilczekAssumptions.g1_integrableOn
   rw [setIntegral_pow_mul_ite G Q2 0 hy]
   simp [hy0]
 
+/-- The Wandzura-Wilczek `g₂(·, Q²)` is integrable on the physical support `[0, 1]`: it is `−g₁`
+plus the tail, both integrable there (`WandzuraWilczekAssumptions.g1_integrableOn`,
+`WandzuraWilczekAssumptions.tail_integrableOn`). -/
+lemma WandzuraWilczekAssumptions.g2WW_integrableOn
+    {G : StructureFunctions} {Q2 : ℝ} (hWW : WandzuraWilczekAssumptions G Q2) :
+    MeasureTheory.IntegrableOn (fun x : ℝ => g2WW G x Q2) (Set.Icc (0 : ℝ) 1) := by
+  simp only [g2WW_apply]
+  exact hWW.g1_integrableOn.neg.add hWW.tail_integrableOn
+
 /-- Fubini on the triangle `{(x, y) : 0 ≤ x ≤ 1, x < y ≤ 1}` with the weight `xⁿ`: integrating
 `xⁿ` times the Wandzura-Wilczek tail over `x ∈ [0, 1]` and swapping the order of integration
 replaces the inner `x`-integral by `∫_[0,y) dx xⁿ = yⁿ⁺¹/(n + 1)`.
