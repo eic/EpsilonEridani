@@ -53,8 +53,8 @@ For arbitrary `W` and `A`, positive semidefiniteness gives:
 * `PhotonFrame.sq_sub_le_two_mul_sigmaT_add_sigmaTTPrime_mul_sigmaL`: the photon state
   `e₁ − i e₂` on nucleon helicity `+1/2` and the longitudinal photon on nucleon helicity `−1/2`
   carry the same angular-momentum projection along the photon axis and interfere through the
-  transverse-spin part of `A`; the Cauchy–Schwarz inequality for this pair bounds the interference
-  by `2 (σ_T + σ_TT') σ_L`.
+  transverse-spin part of `A`; the Cauchy–Schwarz inequality for this pair bounds the square of
+  the real part of the interference by `2 (σ_T + σ_TT') σ_L`.
 
 For the decomposed tensor, with `W` satisfying `IsF1F2Decomposition` and
 `A = fromG1G2LinearMap g B.basis.det K g₁ g₂` in the orientation of the frame:
@@ -104,6 +104,8 @@ variable {g : Bilin V} {K : DisKinematics V} (B : PhotonFrame g K)
 longitudinal polarisation `ε_L`. -/
 def polarization : Fin 3 → V := ![B.basis 1, B.basis 2, B.longitudinalPhoton]
 
+lemma polarization_def : B.polarization = ![B.basis 1, B.basis 2, B.longitudinalPhoton] := (rfl)
+
 @[simp] lemma polarization_zero : B.polarization 0 = B.basis 1 := (rfl)
 @[simp] lemma polarization_one : B.polarization 1 = B.basis 2 := (rfl)
 @[simp] lemma polarization_two : B.polarization 2 = B.longitudinalPhoton := (rfl)
@@ -119,6 +121,13 @@ def comptonMatrix (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) :
       (of fun a b => (A (B.basis k.succ) (B.polarization a) (B.polarization b) : ℂ)) ⊗ₖ
         pauliMatrix (Sum.inr k)
 
+lemma comptonMatrix_def (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) :
+    B.comptonMatrix W A =
+      (of fun a b => (W (B.polarization a) (B.polarization b) : ℂ)) ⊗ₖ 1 +
+        I • ∑ k : Fin 3,
+          (of fun a b => (A (B.basis k.succ) (B.polarization a) (B.polarization b) : ℂ)) ⊗ₖ
+            pauliMatrix (Sum.inr k) := (rfl)
+
 /-- The entries of `comptonMatrix`. -/
 @[simp low] lemma comptonMatrix_apply (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) (a b : Fin 3)
     (h h' : Fin 2) :
@@ -126,7 +135,7 @@ def comptonMatrix (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) :
       W (B.polarization a) (B.polarization b) * (1 : Matrix (Fin 2) (Fin 2) ℂ) h h' +
         I * ∑ k : Fin 3, A (B.basis k.succ) (B.polarization a) (B.polarization b) *
           pauliMatrix (Sum.inr k) h h' := by
-  simp [comptonMatrix, Matrix.sum_apply]
+  simp [comptonMatrix_def, Matrix.sum_apply]
 
 /-- The partial trace of `comptonMatrix` against the matrix `(1 + s·σ)/2`, the nucleon density
 matrix of rest-frame spin `s` when `‖s‖ ≤ 1`, is the hadronic tensor `W + i A(S)` of the spin
@@ -144,7 +153,7 @@ theorem partialTraceRight_comptonMatrix_mul_one_kronecker (W : Bilin V) (A : V �
     rw [Matrix.mul_smul, trace_smul, Matrix.mul_add, trace_add, Matrix.mul_one,
       trace_pauliMatrix_inr_mul_vectorMatrix, ← vectorMatrix_single, trace_vectorMatrix]
     simp
-  rw [comptonMatrix, Matrix.add_mul, Matrix.smul_mul, Matrix.sum_mul, partialTraceRight_add,
+  rw [comptonMatrix_def, Matrix.add_mul, Matrix.smul_mul, Matrix.sum_mul, partialTraceRight_add,
     partialTraceRight_smul, partialTraceRight_sum]
   simp only [← mul_kronecker_mul, Matrix.mul_one, partialTraceRight_kronecker, h₁, hσ, one_smul]
   ext a b
@@ -164,7 +173,7 @@ theorem isHermitian_comptonMatrix {W : Bilin V} {A : V →ₗ[ℝ] Bilin V} (hW 
           (A (B.basis k.succ) (B.polarization a) (B.polarization b) : ℂ) := by
     ext a b
     simp [← (hA _).neg_eq (B.polarization a)]
-  rw [IsHermitian, comptonMatrix, conjTranspose_add, conjTranspose_smul, conjTranspose_sum]
+  rw [IsHermitian, comptonMatrix_def, conjTranspose_add, conjTranspose_smul, conjTranspose_sum]
   simp only [conjTranspose_kronecker, conjTranspose_one, hW', hA', pauliMatrix_selfAdjoint,
     smul_kronecker, ← Finset.smul_sum, smul_smul, star_def, conj_I]
   norm_num
