@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
-public import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Eikonal
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Radial
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
