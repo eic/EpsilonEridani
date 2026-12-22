@@ -171,7 +171,7 @@ theorem IsSpanningForest.ncard_sdiff_eq_loopNumber [Finite V(G)] [Finite E(G)]
 
 /-- A spanning forest of a connected graph, that is a spanning tree, has one edge fewer than
 the graph has vertices. -/
-theorem IsSpanningForest.ncard_add_one_of_connected [Finite V(G)] [Finite E(G)]
+theorem IsSpanningForest.ncard_add_one_of_connected [Finite V(G)]
     (hF : G.IsSpanningForest F) (hG : G.Connected) : F.ncard + 1 = V(G).ncard := by
   rw [← componentCount_eq_one_iff.mpr hG]
   exact hF.ncard_add_componentCount
