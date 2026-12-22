@@ -49,7 +49,7 @@ For arbitrary `W` and `A`, positive semidefiniteness gives:
   `σ_T ≥ 0` and `σ_L ≥ 0`.
 * `PhotonFrame.abs_sigmaTTPrime_le_sigmaT`: `|σ_TT'| ≤ σ_T` for target spin along the photon. The
   photon states `e₁ ∓ i e₂` on a nucleon of helicity `+1/2` are absorbed with probabilities
-  `σ_T ± σ_TT'`.
+  `2 (σ_T ± σ_TT')`.
 * `PhotonFrame.sq_sub_le_two_mul_sigmaT_add_sigmaTTPrime_mul_sigmaL`: the photon state
   `e₁ − i e₂` on nucleon helicity `+1/2` and the longitudinal photon on nucleon helicity `−1/2`
   carry the same angular-momentum projection along the photon axis and interfere through the
@@ -223,7 +223,7 @@ theorem sigmaL_nonneg_of_posSemidef (hH : (B.comptonMatrix W A).PosSemidef) :
 
 /-- The transverse helicity difference for target spin along the photon is bounded by the
 transverse absorption, `|σ_TT'| ≤ σ_T`: the photon states `e₁ ∓ i e₂` on nucleon helicity `+1/2`
-are absorbed with the nonnegative probabilities `σ_T ± σ_TT'`. -/
+are absorbed with the nonnegative probabilities `2 (σ_T ± σ_TT')`. -/
 theorem abs_sigmaTTPrime_le_sigmaT (hH : (B.comptonMatrix W A).PosSemidef) :
     |B.sigmaTTPrime (A (B.basis 3))| ≤ B.sigmaT W := by
   have h₁ := hH.re_dotProduct_nonneg (transverseState 1)
