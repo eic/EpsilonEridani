@@ -5,8 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic
-public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
+public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Dirac
 
 /-!
 # Axial-vector and pseudoscalar structures of the GPD
@@ -44,7 +43,6 @@ variable {M : ℝ} (K : OffForwardKinematics 3 M)
 local notation "N" => slash K.normalizedLightConeDirection
 local notation "S₁" => diracMassShellNumerator K.pPrime M
 local notation "S₂" => diracMassShellNumerator K.p M
-local notation "S₋" => ((M : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) - slash K.p)
 
 /-- The axial vertex for the coefficient pair `(Htilde, Etilde)`. Its Dirac bilinear divided
 by two gives the axial light-cone decomposition at nonzero mass. -/
@@ -64,20 +62,23 @@ theorem axialGpdVertex_of_skewness_eq_zero (hξ : K.skewness = 0) (c : ℂ × �
 
 /-- The axial vertex between the outgoing and incoming Dirac numerators. -/
 def axialGpdSandwich : ℂ × ℂ →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
-  (LinearMap.mulRight ℂ S₂).comp ((LinearMap.mulLeft ℂ S₁).comp (axialGpdVertex K))
+  diracMassShellSandwich K.p K.pPrime M (axialGpdVertex K)
 
 @[simp]
 theorem axialGpdSandwich_apply (c : ℂ × ℂ) :
-    axialGpdSandwich K c = S₁ * axialGpdVertex K c * S₂ := (rfl)
+    axialGpdSandwich K c = S₁ * axialGpdVertex K c * S₂ := by
+  rw [axialGpdSandwich, diracMassShellSandwich_apply]
 
 /-- Multiplying the sandwiched axial vertex on the right by chirality removes the
 chirality insertion and reverses the sign of the incoming slash. -/
 theorem axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
     axialGpdSandwich K c * γ5 =
-      c.1 • (S₁ * N * S₋) - (c.2 * (K.skewness : ℂ) / (M : ℂ)) • (S₁ * S₋) := by
-  have h : γ5 * S₂ * γ5 = S₋ := by
+      c.1 • (S₁ * N * (-diracMassShellNumerator K.p (-M))) -
+        (c.2 * (K.skewness : ℂ) / (M : ℂ)) • (S₁ * (-diracMassShellNumerator K.p (-M))) := by
+  have h : γ5 * S₂ * γ5 = -diracMassShellNumerator K.p (-M) := by
     simp only [diracMassShellNumerator_def, mul_add, add_mul, gamma5_mul_diracSlash,
-      mul_smul_comm, smul_mul_assoc, mul_one, neg_mul, mul_assoc, γ5_mul_self]
+      mul_smul_comm, smul_mul_assoc, mul_one, neg_mul, mul_assoc, γ5_mul_self,
+      Complex.ofReal_neg, _root_.neg_smul]
     abel
   simp only [axialGpdSandwich_apply, axialGpdVertex_apply, mul_add, add_mul,
     mul_smul_comm, smul_mul_assoc, mul_assoc, h, smul_smul,
@@ -90,7 +91,8 @@ theorem trace_axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
       -8 * (M : ℂ) * (K.skewness : ℂ) * c.1 -
         2 * (K.tMom : ℂ) * (c.2 * (K.skewness : ℂ) / (M : ℂ)) := by
   rw [axialGpdSandwich_mul_gamma5]
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, mul_sub,
+  simp only [diracMassShellNumerator_def, Complex.ofReal_neg, _root_.neg_smul,
+    neg_add_rev, neg_neg, add_mul, mul_add, mul_neg, neg_mul, trace_neg,
     mul_smul_comm, smul_mul_assoc, one_mul, mul_one, trace_sub, trace_add, trace_smul,
     trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
     trace_diracSlash, trace_one, Fintype.card_fin, minkowskiProduct_symm K.pPrime,
@@ -107,7 +109,8 @@ theorem trace_slash_mul_axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
       -8 * (1 - (K.skewness : ℂ) ^ 2) * c.1 +
         8 * (M : ℂ) * (K.skewness : ℂ) * (c.2 * (K.skewness : ℂ) / (M : ℂ)) := by
   rw [axialGpdSandwich_mul_gamma5]
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, sub_mul, mul_sub,
+  simp only [diracMassShellNumerator_def, Complex.ofReal_neg, _root_.neg_smul,
+    neg_add_rev, neg_neg, add_mul, mul_add, sub_mul, mul_sub, mul_neg, neg_mul, trace_neg,
     mul_smul_comm, smul_mul_assoc, one_mul, mul_one, trace_sub, trace_add, trace_smul,
     ← mul_assoc, trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
     trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
@@ -129,10 +132,7 @@ theorem axialGpdSandwich_injective (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
   have h2 := congrArg (fun A => trace (N * (A * γ5))) hc
   rw [trace_axialGpdSandwich_mul_gamma5, zero_mul, trace_zero] at h1
   rw [trace_slash_mul_axialGpdSandwich_mul_gamma5, zero_mul, mul_zero, trace_zero] at h2
-  have hpos := one_sub_sq_pos K.abs_skewness_lt_one
-  have hd : (1 - K.skewness ^ 2) * K.tMom + 4 * K.skewness ^ 2 * M ^ 2 < 0 := by
-    rw [tZero_def, lt_div_iff₀ hpos] at ht
-    linarith
+  have hd := (lt_tZero_iff M K.abs_skewness_lt_one K.tMom).mp ht
   have hdC : (1 - (K.skewness : ℂ) ^ 2) * (K.tMom : ℂ) +
       4 * (K.skewness : ℂ) ^ 2 * (M : ℂ) ^ 2 ≠ 0 := by
     exact_mod_cast hd.ne
@@ -159,17 +159,15 @@ theorem axialGpdVertex_coeff_eq (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
       slash K.p *ᵥ u = (M : ℂ) • u →
       diracBilinear v (axialGpdVertex K c) u = diracBilinear v (axialGpdVertex K c') u) :
     c = c' := by
-  apply axialGpdSandwich_injective K hm hξ ht
-  rw [axialGpdSandwich_apply, axialGpdSandwich_apply]
-  exact diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq
-    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self h
+  exact diracMassShellSandwich_coeff_eq K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self
+    (axialGpdSandwich_injective K hm hξ ht) h
 
 /-- The nondegenerate axial coefficient pair is linearly equivalent to the range
 of its mass-shell decomposition. The inverse extracts the two invariant coefficients. -/
 def axialGpdDecomposition (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     (ht : K.tMom < tZero M K.skewness) :
     (ℂ × ℂ) ≃ₗ[ℂ] LinearMap.range (axialGpdSandwich K) :=
-  LinearEquiv.ofInjective _ (axialGpdSandwich_injective K hm hξ ht)
+  diracMassShellDecomposition (V := axialGpdVertex K) (axialGpdSandwich_injective K hm hξ ht)
 
 /-- The decomposition equivalence synthesizes the sandwiched axial matrix. -/
 @[simp]
@@ -177,7 +175,8 @@ theorem coe_axialGpdDecomposition_apply (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     (ht : K.tMom < tZero M K.skewness) (c : ℂ × ℂ) :
     (axialGpdDecomposition K hm hξ ht c : Matrix (Fin 4) (Fin 4) ℂ) =
       axialGpdSandwich K c := by
-  rw [axialGpdDecomposition, LinearEquiv.ofInjective_apply]
+  exact coe_diracMassShellDecomposition_apply (V := axialGpdVertex K)
+    (axialGpdSandwich_injective K hm hξ ht) c
 
 /-- At zero skewness equality of sandwiched axial matrices is equivalent to equality
 of the first coefficient. -/
@@ -196,37 +195,22 @@ theorem axialGpdSandwich_eq_iff_of_skewness_eq_zero (hξ : K.skewness = 0) (c c'
 theorem axialGpdSandwich_eq_zero_of_tMom_eq_tZero (hm : M ≠ 0)
     (ht : K.tMom = tZero M K.skewness) :
     axialGpdSandwich K ((K.skewness : ℂ) ^ 2, 1 - (K.skewness : ℂ) ^ 2) = 0 := by
-  -- Collinearity at minimum transfer relates the normalized direction to both hadron momenta.
-  have hw := K.deltaOrthN_eq_smul_normalizedLightConeDirection_of_tMom_eq_tZero ht
-  have he : (1 + K.skewness) • K.pPrime - (1 - K.skewness) • K.p =
-      (2 * K.skewness * (M ^ 2 - K.tMom / 4)) • K.normalizedLightConeDirection := by
-    rw [← hw, K.deltaOrthN_def, K.delta_def, K.avgMomentum_def]
+  have hp := diracSlash_mul_diracMassShellNumerator (m := -M)
+    (by simpa only [neg_sq] using K.minkowskiProduct_p_self)
+  have hp' : slash K.p * (-diracMassShellNumerator K.p (-M)) =
+      -(M : ℂ) • (-diracMassShellNumerator K.p (-M)) := by
+    rw [mul_neg, hp, Complex.ofReal_neg, _root_.smul_neg]
+  have hs := K.smul_diracMassShellNumerator_mul_eq_of_tMom_eq_tZero ht hp'
+  have hs' : (2 * (M : ℂ)) • (S₁ * (-diracMassShellNumerator K.p (-M))) =
+      (2 * (K.skewness : ℂ) * ((M : ℂ) ^ 2 - (K.tMom : ℂ) / 4)) •
+        (S₁ * N * (-diracMassShellNumerator K.p (-M))) := by
+    convert hs using 1
     module
-  let B := S₋
-  have hp : slash K.p * B = -(M : ℂ) • B := by
-    dsimp only [B]
-    simp only [mul_sub, mul_smul_comm, mul_one, diracSlash_mul_self,
-      K.minkowskiProduct_p_self, Complex.ofReal_pow]
-    module
-  have hs := congrArg (fun v => S₁ * slashLinear v * B) he
-  simp only [map_sub, map_smul, slashLinear_apply, ← Complex.coe_smul, mul_sub, sub_mul,
-    mul_smul_comm, smul_mul_assoc, Complex.ofReal_add, Complex.ofReal_sub,
-    Complex.ofReal_one, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_pow,
-    Complex.ofReal_div] at hs
-  rw [diracMassShellNumerator_mul_diracSlash K.minkowskiProduct_pPrime_self] at hs
-  simp only [mul_assoc, hp, smul_mul_assoc, mul_smul_comm, smul_smul] at hs
-  have hs' : (2 * (M : ℂ)) • (S₁ * B) =
-      (2 * (K.skewness : ℂ) * ((M : ℂ) ^ 2 - (K.tMom : ℂ) / 4)) • (S₁ * (N * B)) := by
-    convert hs using 1 <;> module
   -- Rescale the mass-shell relation by the transfer-dependent scalar to exhibit a kernel pair.
   have hmC := Complex.ofReal_ne_zero.mpr hm
-  have hne : 1 - (K.skewness : ℂ) ^ 2 ≠ 0 := by
-    exact_mod_cast (one_sub_sq_pos K.abs_skewness_lt_one).ne'
+  have hne := K.one_sub_ofReal_skewness_sq_ne_zero
   have hP : (M : ℂ) ^ 2 - (K.tMom : ℂ) / 4 = (M : ℂ) ^ 2 / (1 - (K.skewness : ℂ) ^ 2) := by
-    rw [ht, tZero_def]
-    push_cast
-    field_simp [hne]
-    ring
+    exact_mod_cast K.mass_sq_sub_tMom_div_four_of_tMom_eq_tZero ht
   have hrel := congrArg (fun A =>
     ((1 - (K.skewness : ℂ) ^ 2) * (K.skewness : ℂ) / (2 * (M : ℂ) ^ 2)) • A) hs'
   have hl : (1 - (K.skewness : ℂ) ^ 2) * (K.skewness : ℂ) / (2 * (M : ℂ) ^ 2) *
@@ -240,8 +224,18 @@ theorem axialGpdSandwich_eq_zero_of_tMom_eq_tZero (hm : M ≠ 0)
   simp only [smul_smul, hl, hr] at hrel
   have hz : axialGpdSandwich K ((K.skewness : ℂ) ^ 2, 1 - (K.skewness : ℂ) ^ 2) * γ5 = 0 := by
     rw [axialGpdSandwich_mul_gamma5]
-    exact sub_eq_zero.mpr (by simpa only [B, mul_assoc] using hrel.symm)
+    exact sub_eq_zero.mpr hrel.symm
   simpa only [mul_assoc, γ5_mul_self, mul_one, zero_mul] using congrArg (· * γ5) hz
+
+/-- The nonzero boundary coefficient pair gives zero for every pair of physical spinors. -/
+theorem diracBilinear_axialGpdVertex_eq_zero_of_tMom_eq_tZero
+    (hm : M ≠ 0) (ht : K.tMom = tZero M K.skewness) {v u : Fin 4 → ℂ}
+    (hv : slash K.pPrime *ᵥ v = (M : ℂ) • v) (hu : slash K.p *ᵥ u = (M : ℂ) • u) :
+    diracBilinear v (axialGpdVertex K ((K.skewness : ℂ) ^ 2, 1 - (K.skewness : ℂ) ^ 2)) u = 0 := by
+  have h := axialGpdSandwich_eq_zero_of_tMom_eq_tZero K hm ht
+  rw [axialGpdSandwich_apply] at h
+  exact diracBilinear_eq_zero_of_diracMassShellNumerator_mul_eq_zero
+    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self hm h hv hu
 
 /-- At minimum transfer the sole observable coefficient combination is
 `(1 - ξ²) Htilde - ξ² Etilde`. The kernel is exactly the line spanned by `(ξ², 1 - ξ²)`. -/
@@ -250,8 +244,7 @@ theorem axialGpdSandwich_eq_zero_iff_of_tMom_eq_tZero (hm : M ≠ 0)
     axialGpdSandwich K c = 0 ↔
       (1 - (K.skewness : ℂ) ^ 2) * c.1 = (K.skewness : ℂ) ^ 2 * c.2 := by
   have hmC := Complex.ofReal_ne_zero.mpr hm
-  have hne : 1 - (K.skewness : ℂ) ^ 2 ≠ 0 := by
-    exact_mod_cast (one_sub_sq_pos K.abs_skewness_lt_one).ne'
+  have hne := K.one_sub_ofReal_skewness_sq_ne_zero
   constructor
   · intro hc
     have h := congrArg (fun A => trace (N * (A * γ5))) hc

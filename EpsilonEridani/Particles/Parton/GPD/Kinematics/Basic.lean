@@ -157,6 +157,12 @@ lemma le_tZero_iff (M : ℝ) {ξ : ℝ} (hξ : |ξ| < 1) (t : ℝ) :
   simp only [tZero_def M ξ, le_div_iff₀ h]
   constructor <;> intro h' <;> linarith
 
+/-- For `|ξ| < 1`, `t < t₀(ξ)` is equivalent to `(1 - ξ²) t + 4 ξ² M² < 0`. -/
+lemma lt_tZero_iff (M : ℝ) {ξ : ℝ} (hξ : |ξ| < 1) (t : ℝ) :
+    t < tZero M ξ ↔ (1 - ξ ^ 2) * t + 4 * ξ ^ 2 * M ^ 2 < 0 := by
+  simp only [tZero_def M ξ, lt_div_iff₀ (one_sub_sq_pos hξ)]
+  constructor <;> intro h' <;> linarith
+
 /-- The physical region of the off-forward variables `(ξ, t)` for a hadron of mass `M`: the
 skewness satisfies `|ξ| < 1` and the momentum transfer satisfies `t ≤ t₀(ξ)`. In at least two
 spatial dimensions it is exactly the set of attainable pairs
@@ -423,6 +429,24 @@ theorem deltaOrthN_eq_smul_normalizedLightConeDirection_of_tMom_eq_tZero
       minkowskiProduct_avgMomentum_deltaOrthN_eq,
       minkowskiProduct_avgMomentum_normalizedLightConeDirection, hn',
       minkowskiProduct_normalizedLightConeDirection_self, add_zero, mul_one, sub_self]
+
+/-- At minimum transfer the weighted difference of the hadron momenta is collinear
+with the normalized light-cone direction. -/
+lemma one_add_skewness_smul_pPrime_sub_one_sub_skewness_smul_p_of_tMom_eq_tZero
+    (ht : K.tMom = tZero M K.skewness) :
+    (1 + K.skewness) • K.pPrime - (1 - K.skewness) • K.p =
+      (2 * K.skewness * (M ^ 2 - K.tMom / 4)) • K.normalizedLightConeDirection := by
+  rw [← K.deltaOrthN_eq_smul_normalizedLightConeDirection_of_tMom_eq_tZero ht,
+    K.deltaOrthN_def, K.delta_def, K.avgMomentum_def]
+  module
+
+/-- At minimum transfer the average momentum square `M² - t/4` equals `M²/(1 - ξ²)`. -/
+lemma mass_sq_sub_tMom_div_four_of_tMom_eq_tZero
+    (ht : K.tMom = tZero M K.skewness) :
+    M ^ 2 - K.tMom / 4 = M ^ 2 / (1 - K.skewness ^ 2) := by
+  rw [ht, tZero_def]
+  field_simp [(one_sub_sq_pos K.abs_skewness_lt_one).ne']
+  ring
 
 /-- Every off-forward configuration lies in the physical region, in any dimension. -/
 lemma skewness_tMom_mem_physicalRegion : (K.skewness, K.tMom) ∈ physicalRegion M :=
