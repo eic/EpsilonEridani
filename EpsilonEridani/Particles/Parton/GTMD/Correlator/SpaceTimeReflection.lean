@@ -113,14 +113,11 @@ theorem quarkLightFrontProfile_spaceTimeReflection (z : ℝ × Transverse) :
     quarkLightFrontProfile W' ρ ψ' A f L.reverse Λ (v.mapAntilinear Θ hΘ)
         (u.mapAntilinear Θ hΘ) z =
       conj (quarkLightFrontProfile W ρ ψ (chiralConj A) f L Λ v u (-z)) := by
-  have hneg (s : ℝ) (w : Transverse) : ofLightFront 0 (-s) (-w) = -ofLightFront 0 s w := by
-    rw [← ofLightFront_neg, neg_zero]
-  have h := quarkBilocalOfLinkPath_spaceTimeReflection ρ A f L hκ hρ hW hψ (ofLightFront 0 1 0) Λ
-    (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
-    v.val u.val
-  rw [← hneg (z.1 / 2), ← hneg (-(z.1 / 2)), neg_neg, neg_neg] at h
   simpa only [quarkLightFrontProfile_def, MomentumEigenstate.val_mapAntilinear, Prod.fst_neg,
-    Prod.snd_neg, neg_div, neg_neg, _root_.smul_neg] using h
+    Prod.snd_neg, neg_div, neg_neg, _root_.smul_neg, ofLightFront_zero_neg] using
+    quarkBilocalOfLinkPath_spaceTimeReflection ρ A f L hκ hρ hW hψ (ofLightFront 0 1 0) Λ
+      (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) (-ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))
+      v.val u.val
 
 /-- Space-time reflection preserves integrability of the profile: the reflected profile is the
 complex conjugate of the original one at `-z`. -/
