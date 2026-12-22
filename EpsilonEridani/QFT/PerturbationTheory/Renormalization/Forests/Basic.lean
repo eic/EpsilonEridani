@@ -45,7 +45,8 @@ and Parasiuk.
 * `IsForest.isChain_setOf_le`, `IsForest.eq_of_covBy`: the elements of a forest containing a
   given element form a chain, so every element has at most one immediate successor in the
   forest; this is the property that the name "forest" records.
-* `IsForest.disjoint_of_maximal`: distinct maximal elements of a forest are disjoint.
+* `IsNormalForest.setOf_maximal`: the maximal elements of a normal forest form a normal forest of
+  pairwise disjoint parts.
 * `normalForestEquivFullForest`: when `G` is itself a renormalisation part, `F ↦ insert G F`
   is a bijection from normal to full forests, with inverse `F ↦ F \ {G}`.
 * `normalForestEquivSigma`: a normal forest of a finite graph is the same as a normal forest
@@ -247,16 +248,6 @@ theorem IsForest.eq_of_covBy (h : IsForest ω G F) {a b c : F} (hab : a ⋖ b) (
     b = c :=
   h.pairwise.eq_of_covBy (h.isRenormalizationPart a.property).ne_bot hab hac
 
-/-- Distinct maximal elements of a forest are disjoint. -/
-theorem IsForest.disjoint_of_maximal (h : IsForest ω G F) (hγ : Maximal (· ∈ F) γ)
-    (hδ : Maximal (· ∈ F) δ) (hne : γ ≠ δ) : Disjoint γ δ :=
-  h.pairwise.disjoint_of_maximal hγ hδ hne
-
-/-- The maximal elements of a forest are pairwise disjoint. -/
-theorem IsForest.pairwiseDisjoint_setOf_maximal (h : IsForest ω G F) :
-    {γ | Maximal (· ∈ F) γ}.PairwiseDisjoint id :=
-  h.pairwise.pairwiseDisjoint_setOf_maximal
-
 /-! ### Full and normal forests -/
 
 /-- When `G` is a renormalisation part of itself, adding `G` to a forest gives a forest. -/
@@ -288,7 +279,7 @@ theorem coe_normalForestEquivFullForest_symm_apply (hG : IsRenormalizationPart �
 /-- The maximal elements of a normal forest form a normal forest of pairwise disjoint parts. -/
 theorem IsNormalForest.setOf_maximal (h : IsNormalForest ω G F) :
     IsNormalForest ω G {γ | Maximal (· ∈ F) γ} ∧ {γ | Maximal (· ∈ F) γ}.PairwiseDisjoint id :=
-  ⟨h.mono fun _ hγ => hγ.prop, h.isForest.pairwiseDisjoint_setOf_maximal⟩
+  ⟨h.mono fun _ hγ => hγ.prop, h.isForest.pairwise.pairwiseDisjoint_setOf_maximal⟩
 
 /-- The elements of a normal forest strictly inside one of its elements `γ` form a normal
 forest of `γ`. -/
