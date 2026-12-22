@@ -53,7 +53,7 @@ The leading-order coefficient function, with delta functions in both variables, 
 `Factorization.DIS.loChannel` with a function kernel, and no collinear hard kernel reproduces
 `δ(1 - y)`, since `mellinConv` has no unit
 (`Convolution.not_exists_forall_mellinConv_ae_eq_of_mellinDisConvergent` in
-`Convolution.Weighted`). The case of a general, non-collinear function kernel is not proved here.
+`Convolution.Algebra`). The case of a general, non-collinear function kernel is not proved here.
 That statement needs a distributional hard-kernel interface first.
 
 The delta functions act as the unit of the Mellin convolution, that is, as the restriction of a

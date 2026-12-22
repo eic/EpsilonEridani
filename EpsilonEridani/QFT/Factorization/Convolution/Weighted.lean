@@ -90,38 +90,4 @@ theorem mellinConv_add_right_ae (hf : MellinDisConvergent f σ) (hg : MellinDisC
   rw [mellinConv_comm f (fun x => g x + h x), mellinConv_comm f g, mellinConv_comm f h]
   exact mellinConv_add_left_ae hg hh hf
 
-/-- For every real weight index the weighted integrable densities have no convolution identity,
-even if it is only required to act as the identity almost everywhere on supported densities. -/
-theorem not_exists_forall_mellinConv_ae_eq_of_mellinDisConvergent (σ : ℝ) :
-    ¬ ∃ e : ℝ → ℝ, ∀ f : ℝ → ℝ, MellinDisConvergent f σ →
-      Function.support f ⊆ Icc 0 1 → mellinConv e f =ᵐ[volume.restrict (Ioc 0 1)] f := by
-  rintro ⟨e, he⟩
-  let a := 1 - σ
-  let f := (Ioc (0 : ℝ) 1).indicator fun x => x ^ a
-  have hf : MellinDisConvergent (fun x => x ^ a) σ := by
-    apply mellinDisConvergent_rpow_iff.mpr
-    simp only [Complex.ofReal_re, a]
-    linarith
-  have hf_eq : f =ᵐ[volume.restrict (Ioc 0 1)] fun x => x ^ a := by
-    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx
-    exact indicator_of_mem hx _
-  have heq := he f ((mellinDisConvergent_congr_ae hf_eq).mpr hf)
-    (support_indicator_subset.trans Ioc_subset_Icc_self)
-  -- Multiplying a density by a power transfers the putative identity to the constant density.
-  apply not_mellinConv_indicator_one_ae_eq (fun y => e y * y ^ (-a))
-  filter_upwards [heq, hf_eq, ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx hfx hxmem
-  have hconv : mellinConv e f x = x ^ a *
-      mellinConv (fun y => e y * y ^ (-a)) ((Ioc (0 : ℝ) 1).indicator 1) x := by
-    rw [mellinConv_apply_of_mem _ _ hxmem, mellinConv_indicator_one_apply_of_mem _ hxmem,
-      ← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Icc fun y hy => ?_
-    have hypos := hxmem.1.trans_le hy.1
-    have hxy : x / y ∈ Ioc (0 : ℝ) 1 := ⟨div_pos hxmem.1 hypos, (div_le_one hypos).mpr hy.1⟩
-    have hfy : f (x / y) = (x / y) ^ a := indicator_of_mem hxy _
-    rw [hfy, Real.div_rpow hxmem.1.le hypos.le, Real.rpow_neg hypos.le]
-    ring
-  rw [hconv, hfx] at hx
-  rw [indicator_of_mem hxmem, Pi.one_apply]
-  exact mul_left_cancel₀ (Real.rpow_pos_of_pos hxmem.1 a).ne' (hx.trans (mul_one _).symm)
-
 end EpsilonEridani.QFT.Factorization.Convolution
