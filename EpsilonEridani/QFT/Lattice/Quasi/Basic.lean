@@ -7,11 +7,12 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import Mathlib.Analysis.Fourier.Inversion
-import EpsilonEridani.Mathematics.Analysis.Fourier.Gaussian
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import EpsilonEridani.Mathematics.Analysis.Fourier.Parity
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.ZeroAtInfty
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 
 /-!
 # Equal-time quark profiles and quasi-distributions
@@ -46,7 +47,7 @@ noncomputable section
 namespace EpsilonEridani.QFT.Lattice.Quasi
 
 open MeasureTheory Lorentz.Vector Fermion Fermion.Dirac Filter
-open scoped FourierTransform SchwartzMap ComplexConjugate Topology
+open scoped FourierTransform SchwartzMap ComplexConjugate Topology ENNReal
 
 section Bilocal
 
@@ -167,9 +168,12 @@ theorem quasiDistribution_sub {n : ℝ → ℂ} (hm : Integrable m) (hn : Integr
   ext x
   simp only [quasiDistribution_eq_fourier, hm.fourier_sub hn, Pi.sub_apply, _root_.smul_sub]
 
-private theorem integrable_rescaledProfile (hp : P ≠ 0) (hm : Integrable m) :
-    Integrable (fun t : ℝ => m ((2 * Real.pi / P) * t)) :=
-  hm.comp_mul_left' (div_ne_zero (by positivity) hp)
+private theorem memLp_rescaledProfile {p : ℝ≥0∞} (hp : P ≠ 0) (hm : MemLp m p) :
+    MemLp (fun t : ℝ => m ((2 * Real.pi / P) * t)) p := by
+  have hc : 2 * Real.pi / P ≠ 0 := div_ne_zero (by positivity) hp
+  simpa only [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0,
+    smul_eq_mul] using hm.comp_continuousLinearEquiv
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi / P) hc))
 
 /-- At nonzero momentum, the quasi-distribution is integrable exactly when the physical
 separation Fourier transform is integrable. -/
@@ -223,30 +227,34 @@ theorem even_quasiDistribution (hm : Function.Even m) : Function.Even (quasiDist
 theorem odd_quasiDistribution (hm : Function.Odd m) : Function.Odd (quasiDistribution P m) :=
   (hm.comp_odd (fun t => mul_neg _ t)).fourier
 
-/-- A regular quasi-distribution as a tempered distribution, constructed by Fourier transforming
-its integrable rescaled equal-time profile. -/
-def temperedQuasiDistribution (hp : P ≠ 0) (hm : Integrable m) : 𝓢'(ℝ, ℂ) :=
-  𝓕 (Lp.toTemperedDistribution ((memLp_one_iff_integrable.mpr
-    (integrable_rescaledProfile hp hm)).toLp
-      (fun t : ℝ => m ((2 * Real.pi / P) * t))))
+/-- The quasi-distribution as a tempered distribution, obtained by Fourier transforming its
+rescaled `Lᵖ` equal-time profile for `1 ≤ p ≤ ∞`. This also admits bounded measurable profiles
+at `p = ∞`. -/
+def temperedQuasiDistribution {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : P ≠ 0)
+    (hm : MemLp m p) : 𝓢'(ℝ, ℂ) :=
+  𝓕 (Lp.toTemperedDistribution ((memLp_rescaledProfile hp hm).toLp
+    (fun t : ℝ => m ((2 * Real.pi / P) * t))))
+
+/-- The tempered quasi-distribution pairs the rescaled profile with the Fourier transform
+of a Schwartz test function. -/
+theorem temperedQuasiDistribution_apply_eq_integral_fourier {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : P ≠ 0) (hm : MemLp m p) (φ : 𝓢(ℝ, ℂ)) :
+    temperedQuasiDistribution hp hm φ = ∫ t : ℝ, (𝓕 φ) t * m ((2 * Real.pi / P) * t) := by
+  rw [temperedQuasiDistribution, TemperedDistribution.fourier_apply,
+    Lp.toTemperedDistribution_apply]
+  exact integral_congr_ae ((memLp_rescaledProfile hp hm).coeFn_toLp.mono fun t ht => by
+    simp only [ht, smul_eq_mul])
 
 /-- The tempered quasi-distribution acts by integrating its regular Fourier density against
 Schwartz test functions. -/
 theorem temperedQuasiDistribution_apply (hp : P ≠ 0) (hm : Integrable m) (φ : 𝓢(ℝ, ℂ)) :
-    temperedQuasiDistribution hp hm φ = ∫ x, φ x * quasiDistribution P m x := by
-  have h : Integrable (fun t : ℝ => m ((2 * Real.pi / P) * t)) :=
-    integrable_rescaledProfile hp hm
-  rw [temperedQuasiDistribution, TemperedDistribution.fourier_apply,
-    Lp.toTemperedDistribution_apply]
-  calc
-    _ = ∫ t : ℝ, (𝓕 φ) t * m ((2 * Real.pi / P) * t) := by
-      apply integral_congr_ae
-      filter_upwards [(memLp_one_iff_integrable.mpr h).coeFn_toLp] with t ht
-      rw [ht, smul_eq_mul]
-    _ = _ := by
-      simpa only [SchwartzMap.fourier_coe, ContinuousLinearMap.mul_apply', quasiDistribution_def]
-        using (φ.integrable (μ := volume)).integral_bilin_fourier_eq h
-          (ContinuousLinearMap.mul ℂ ℂ)
+    temperedQuasiDistribution hp (memLp_one_iff_integrable.mpr hm) φ =
+      ∫ x, φ x * quasiDistribution P m x := by
+  have h := memLp_rescaledProfile hp (memLp_one_iff_integrable.mpr hm)
+  rw [temperedQuasiDistribution_apply_eq_integral_fourier]
+  simpa only [SchwartzMap.fourier_coe, ContinuousLinearMap.mul_apply', quasiDistribution_def] using
+    (φ.integrable (μ := volume)).integral_bilin_fourier_eq (memLp_one_iff_integrable.mp h)
+      (ContinuousLinearMap.mul ℂ ℂ)
 
 /-- Fourier inversion recovers the normalized matrix element at each continuity point, when
 both the matrix element and its quasi-distribution are integrable. -/
@@ -256,7 +264,7 @@ theorem fourierInv_quasiDistribution (hp : P ≠ 0) (hm : Integrable m)
   have hc : (2 * Real.pi / P) * (P * z / (2 * Real.pi)) = z := by
     field_simp [hp, Real.pi_ne_zero]
   have h : Integrable (fun t : ℝ => m ((2 * Real.pi / P) * t)) :=
-    integrable_rescaledProfile hp hm
+    hm.comp_mul_left' (div_ne_zero (by positivity) hp)
   have hcont : ContinuousAt (fun t : ℝ => m ((2 * Real.pi / P) * t))
       (P * z / (2 * Real.pi)) := by
     have hg : ContinuousAt (fun t : ℝ => (2 * Real.pi / P) * t)
@@ -282,7 +290,10 @@ theorem quasiDistribution_gaussian (P x : ℝ) :
     quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) x =
       (|P| / (2 * Real.pi) : ℝ) •
       Complex.exp (-(Real.pi : ℂ) * (↑(P * x / (2 * Real.pi)) : ℂ) ^ 2) := by
-  rw [quasiDistribution_eq_fourier, fourier_gaussian_pi_eq_self]
+  rw [quasiDistribution_eq_fourier]
+  have hg := fourier_gaussian_pi (b := 1) (by simp)
+  simp only [mul_one, Complex.one_cpow, div_one, one_mul] at hg
+  rw [hg]
 
 /-- The Gaussian profile and its quasi-distribution satisfy the sum rule with normalization
 one at every nonzero longitudinal momentum. -/
@@ -290,7 +301,9 @@ theorem integral_quasiDistribution_gaussian (hp : P ≠ 0) :
     ∫ x, quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) x = 1 := by
   have h : Integrable (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) :=
     integrable_cexp_neg_mul_sq (by simp [Real.pi_pos])
-  have hq := (integrable_quasiDistribution_iff (m := _) hp).2 (fourier_gaussian_pi_eq_self.symm ▸ h)
+  have hg := fourier_gaussian_pi (b := 1) (by simp)
+  simp only [mul_one, Complex.one_cpow, div_one, one_mul] at hg
+  have hq := (integrable_quasiDistribution_iff (m := _) hp).2 (hg.symm ▸ h)
   simpa using integral_quasiDistribution hp h hq (by fun_prop)
 
 /-- The Gaussian model has full momentum-fraction support for every nonzero longitudinal
