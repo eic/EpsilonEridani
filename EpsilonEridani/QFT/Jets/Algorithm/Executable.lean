@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Generator.Jets
+import EpsilonEridani.Mathematics.DataStructures.List.Basic
 import Mathlib.Tactic.Common
 
 /-!
@@ -99,18 +100,6 @@ private theorem closestPair_induction (P : Option (Float × Nat × Nat) → Prop
   · exact hbest
   · exact hstep i j hij (List.mem_range.1 hj)
 
-/-- A fold reaches a property kept by every step once some step establishes it. -/
-private theorem foldl_of_mem {α β : Type*} {Q : β → Prop} {f : β → α → β} {l : List α} {x : α}
-    (hx : x ∈ l) (hfx : ∀ b, Q (f b x)) (hf : ∀ b a, Q b → Q (f b a)) (b : β) :
-    Q (l.foldl f b) := by
-  induction l generalizing b with
-  | nil => simp at hx
-  | cons a l ih =>
-    rw [List.foldl_cons]
-    rcases List.mem_cons.1 hx with rfl | hx
-    · exact List.foldlRecOn (motive := Q) _ _ (hfx b) fun b hb a _ => hf b a hb
-    · exact ih hx _
-
 /-- `closestPair` finds no pair exactly when there are fewer than two entries. -/
 @[simp]
 theorem closestPair_eq_none_iff : closestPair ps q2 = none ↔ ps.size < 2 := by
@@ -118,9 +107,9 @@ theorem closestPair_eq_none_iff : closestPair ps q2 = none ↔ ps.size < 2 := by
   · -- the step at the pair `(0, 1)` finds a pair, and no later step loses it
     rw [← Option.not_isSome_iff_eq_none, closestPair_eq_foldl] at h
     apply h
-    refine foldl_of_mem (Q := fun o : Option (Float × Nat × Nat) => o.isSome) (x := 0)
+    refine List.foldl_of_mem (Q := fun o : Option (Float × Nat × Nat) => o.isSome) (x := 0)
       (List.mem_range.2 (by omega)) (fun b => ?_) (fun b i hb => ?_) none
-    · exact foldl_of_mem (Q := fun o : Option (Float × Nat × Nat) => o.isSome) (x := 1)
+    · exact List.foldl_of_mem (Q := fun o : Option (Float × Nat × Nat) => o.isSome) (x := 1)
         (List.mem_range.2 (by omega)) (fun _ => isSome_closestPairStep (.inr Nat.one_pos))
         (fun _ _ hb => isSome_closestPairStep (.inl hb)) b
     · exact List.foldlRecOn (motive := fun o : Option (Float × Nat × Nat) => o.isSome) _ _ hb
@@ -142,17 +131,6 @@ theorem mergeClosest_eq_none_iff : mergeClosest ps q2 = none ↔ ps.size < 2 := 
   rw [mergeClosest, ← closestPair_eq_none_iff (q2 := q2)]
   split <;> simp_all
 
-/-- Below `n`, the indices other than two distinct indices `i` and `j` number `n` less the
-count of those of `i` and `j` below `n`. -/
-private theorem countP_range_ne_add {i j : Nat} (hij : i ≠ j) (n : Nat) :
-    (List.range n).countP (fun k => !(k == i || k == j)) + (if i < n then 1 else 0) +
-      (if j < n then 1 else 0) = n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.range_succ, List.countP_append, List.countP_singleton]
-    by_cases hi : n = i <;> by_cases hj : n = j <;> grind
-
 /-- A merge removes the two merged entries and appends their sum, so it shortens the array by
 one. -/
 theorem size_add_one_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
@@ -162,11 +140,13 @@ theorem size_add_one_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
   · simp at h
   · rename_i y' i j hij
     obtain ⟨hlt, hj⟩ := lt_and_lt_size_of_closestPair_eq_some hij
-    have := countP_range_ne_add (Nat.ne_of_lt hlt) ps.size
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     rw [← h.2]
-    simp [List.length_filterMap_eq_countP]
-    grind
+    have hc := List.countP_range_ne_and_ne (Nat.ne_of_lt hlt) (Nat.lt_trans hlt hj) hj
+    simp [List.length_filterMap_eq_countP, apply_ite] at hc ⊢
+    omega
+
+
 /-- Fuel adequacy of `clusterTo`: once the fuel `k` is at least one less than the number of
 entries, more fuel does not change the result, since every merge shortens the array by one. -/
 theorem clusterTo_eq_of_size_le_add_one {yCut : Float} {k k' : Nat} (h : ps.size ≤ k + 1)
