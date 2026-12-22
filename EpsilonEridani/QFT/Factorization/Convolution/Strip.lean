@@ -152,6 +152,12 @@ theorem MellinDisConvergent.of_re_le_re {N M : ℂ} (h : MellinDisConvergent f N
   simp only [← smul_eq_mul] at h ⊢
   exact h.rpow_smul_Ioc_of_le (by linarith)
 
+/-- Convergence at a real index implies convergence along its vertical line. -/
+theorem MellinDisConvergent.of_re_eq {σ : ℝ} {N : ℂ} (hf : MellinDisConvergent f σ)
+    (hN : N.re = σ) : MellinDisConvergent f N := by
+  rw [mellinDisConvergent_iff_re, hN]
+  exact hf
+
 /-- The real indices at which the Mellin transform on the unit interval converges form an upper
 set. -/
 theorem isUpperSet_setOfPred_mellinDisConvergent (f : ℝ → ℝ) :

@@ -60,10 +60,9 @@ theorem mellinConv_assoc_ae (hf : MellinDisConvergent f σ) (hg : MellinDisConve
   apply ((hf.mellinConv hg).mellinConv hh).ae_eq_of_mellinDis_eq_on_verticalLine
     (hf.mellinConv (hg.mellinConv hh))
   intro N hN
-  have hN' : N.re = σ := hN
-  have hfN : MellinDisConvergent f N := mellinDisConvergent_iff_re.mpr (hN'.symm ▸ hf)
-  have hgN : MellinDisConvergent g N := mellinDisConvergent_iff_re.mpr (hN'.symm ▸ hg)
-  have hhN : MellinDisConvergent h N := mellinDisConvergent_iff_re.mpr (hN'.symm ▸ hh)
+  have hfN : MellinDisConvergent f N := hf.of_re_eq hN
+  have hgN : MellinDisConvergent g N := hg.of_re_eq hN
+  have hhN : MellinDisConvergent h N := hh.of_re_eq hN
   simp only [mellinDis_mellinConv (hfN.mellinConv hgN) hhN,
     mellinDis_mellinConv hfN (hgN.mellinConv hhN), mellinDis_mellinConv hfN hgN,
     mellinDis_mellinConv hgN hhN, mul_assoc]
@@ -76,10 +75,9 @@ theorem mellinConv_add_left_ae (hf : MellinDisConvergent f σ) (hg : MellinDisCo
   apply ((hf.add hg).mellinConv hh).ae_eq_of_mellinDis_eq_on_verticalLine
     ((hf.mellinConv hh).add (hg.mellinConv hh))
   intro N hN
-  have hN' : N.re = σ := hN
-  have hfN : MellinDisConvergent f N := mellinDisConvergent_iff_re.mpr (hN'.symm ▸ hf)
-  have hgN : MellinDisConvergent g N := mellinDisConvergent_iff_re.mpr (hN'.symm ▸ hg)
-  have hhN : MellinDisConvergent h N := mellinDisConvergent_iff_re.mpr (hN'.symm ▸ hh)
+  have hfN : MellinDisConvergent f N := hf.of_re_eq hN
+  have hgN : MellinDisConvergent g N := hg.of_re_eq hN
+  have hhN : MellinDisConvergent h N := hh.of_re_eq hN
   rw [mellinDis_mellinConv (hfN.add hgN) hhN,
     mellinDis_add f g N hfN hgN, mellinDis_add _ _ N (hfN.mellinConv hhN) (hgN.mellinConv hhN),
     mellinDis_mellinConv hfN hhN, mellinDis_mellinConv hgN hhN, add_mul]

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.TailIntegral
+public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
 public import EpsilonEridani.QFT.Factorization.Convolution.Strip
 public import TauCeti.Analysis.MellinTransform.Convolution
 
@@ -19,8 +20,9 @@ This module defines the Mellin convolution of two densities on the momentum-frac
 ```
 extended by zero outside `(0,1]`, as a binary operation `mellinConv` on functions `ℝ → ℝ`. It
 proves support, commutativity, bilinearity and positivity of that operation, the absence of a
-unit, and the transfer of the Mellin convolution theorem. Only additivity needs an
-integrability hypothesis.
+unit, and the Mellin convolution theorem. Pointwise additivity requires integrability at the
+point, while closure under convolution and the convolution theorem require convergence of both
+transforms at the index.
 
 `mellinConv f g` is the collinear convolution `convolveAt (collinearKernel g) f` of
 `EpsilonEridani.QFT.Factorization.Convolution.Collinear`, truncated to `(0,1]` by
@@ -51,6 +53,8 @@ The value at `x = 0` is set to zero rather than to the integral: at `x = 0` the 
 - `mellinDis_mellinConv`: the Mellin transform of `mellinConv f g` is the product of the
   transforms, by restriction of `TauCeti.hasMellin_mellinConv`, with convergence on the
   intersection of the individual strips (`MellinDisConvergent.mellinConv`).
+- `mellinDis_convolveAt`, `moment_convolveAt`, `mellinMoment_convolveAt`: the corresponding
+  convolution theorem for the collinear integral operator and the natural-moment corollaries.
 
 ## Implementation notes
 
@@ -309,7 +313,7 @@ theorem abs_mellinConv_le (f g : ℝ → ℝ) (x : ℝ) :
 
 /-- On the positive half-line, the collinear convolution is TauCeti's Mellin convolution of
 both densities restricted to `(0,1]` and extended by zero. -/
-theorem ofReal_mellinConv_eq_mellinConv_indicator (f g : ℝ → ℝ) {x : ℝ} (hx : 0 < x) :
+theorem ofReal_mellinConv_eq_tauCetiMellinConv_indicator (f g : ℝ → ℝ) {x : ℝ} (hx : 0 < x) :
     (mellinConv f g x : ℂ) = TauCeti.mellinConv
       ((Ioc 0 1).indicator fun y => (f y : ℂ)) ((Ioc 0 1).indicator fun y => (g y : ℂ)) x := by
   rw [TauCeti.mellinConv_def, setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
@@ -322,8 +326,7 @@ theorem ofReal_mellinConv_eq_mellinConv_indicator (f g : ℝ → ℝ) {x : ℝ} 
       rw [indicator_of_mem (show y ∈ Ioc 0 1 from ⟨hypos, hy.2⟩),
         indicator_of_mem (show x / y ∈ Ioc 0 1 from ⟨div_pos hx hypos,
           (div_le_one hypos).mpr hy.1⟩)]
-      push_cast
-      rfl
+      simp only [Complex.ofReal_div, Complex.ofReal_mul]
     rw [h, integral_complex_ofReal]
     by_cases hx1 : x ≤ 1
     · rw [mellinConv_apply_of_mem f g ⟨hx, hx1⟩]
@@ -350,8 +353,8 @@ theorem mellinConv_congr_ae {f f' g g' : ℝ → ℝ}
   funext x
   by_cases hx : 0 < x
   · apply Complex.ofReal_injective
-    rw [ofReal_mellinConv_eq_mellinConv_indicator f g hx,
-      ofReal_mellinConv_eq_mellinConv_indicator f' g' hx]
+    rw [ofReal_mellinConv_eq_tauCetiMellinConv_indicator f g hx,
+      ofReal_mellinConv_eq_tauCetiMellinConv_indicator f' g' hx]
     exact TauCeti.mellinConv_congr_ae (hind hf) (hind hg) hx
   · simp only [mellinConv_apply_eq_zero_of_notMem _ _ (fun h => hx h.1)]
 
@@ -368,7 +371,7 @@ private theorem hasMellin_mellinConv {f g : ℝ → ℝ} {N : ℂ}
   have heq : EqOn (fun x => (mellinConv f g x : ℂ))
       (TauCeti.mellinConv ((Ioc 0 1).indicator fun y => (f y : ℂ))
         ((Ioc 0 1).indicator fun y => (g y : ℂ))) (Ioi 0) :=
-    fun x hx => ofReal_mellinConv_eq_mellinConv_indicator f g hx
+    fun x hx => ofReal_mellinConv_eq_tauCetiMellinConv_indicator f g hx
   refine ⟨?_, ?_⟩
   · exact (integrableOn_congr_fun (fun (x : ℝ) hx => congrArg ((x : ℂ) ^ (N - 1) • ·) (heq hx))
       measurableSet_Ioi).mpr h.1
@@ -391,6 +394,56 @@ theorem mellinDis_mellinConv {f g : ℝ → ℝ} {N : ℂ}
   rw [mellinDis_eq_mellin_of_support_subset
     ((support_mellinConv_subset f g).trans Ioc_subset_Iic_self)]
   exact (hasMellin_mellinConv hf hg).2
+
+/-- The collinear convolution has Mellin transform equal to the product of the individual
+transforms on their common convergence strip. -/
+theorem mellinDis_convolveAt {C f : ℝ → ℝ} {N : ℂ}
+    (hC : MellinDisConvergent C N) (hf : MellinDisConvergent f N) :
+    mellinDis (convolveAt (collinearKernel C) f) N = mellinDis C N * mellinDis f N := by
+  have heq : convolveAt (collinearKernel C) f =ᵐ[volume.restrict (Ioc 0 1)] mellinConv C f := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx
+    rw [mellinConv_comm C f, mellinConv_apply_eq_convolveAt_of_mem f C hx]
+  exact (mellinDis_congr_ae heq N).trans (mellinDis_mellinConv hC hf)
+
+/-- The collinear convolution is commutative in moment space at every index, by commutativity
+on `(0,1]`. -/
+theorem mellinDis_convolveAt_comm (C f : ℝ → ℝ) (N : ℂ) :
+    mellinDis (convolveAt (collinearKernel C) f) N
+      = mellinDis (convolveAt (collinearKernel f) C) N := by
+  apply mellinDis_congr_ae
+  filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx
+  rw [← mellinConv_apply_eq_convolveAt_of_mem f C hx,
+    ← mellinConv_apply_eq_convolveAt_of_mem C f hx, mellinConv_comm f C]
+
+/-- **Natural moments multiply.** At integer index the convolution theorem is an identity between
+real integrals, with no complex analysis in the statement:
+`∫_{(0,1]} x ^ n (C ⊗ f) (x) dx = (∫_{(0,1]} u ^ n C u du) * (∫_{(0,1]} z ^ n f z dz)`.
+This is the form used by the sum rules (`n = 0` for number, `n = 1` for momentum) and by DGLAP in
+moment space. -/
+theorem moment_convolveAt (C f : ℝ → ℝ) (n : ℕ)
+    (hC : MellinDisConvergent C ((n : ℂ) + 1))
+    (hf : MellinDisConvergent f ((n : ℂ) + 1)) :
+    (∫ x in Set.Ioc (0 : ℝ) 1, x ^ n * convolveAt (collinearKernel C) f x)
+      = (∫ u in Set.Ioc (0 : ℝ) 1, u ^ n * C u) * ∫ z in Set.Ioc (0 : ℝ) 1, z ^ n * f z := by
+  have h' := mellinDis_convolveAt hC hf
+  rw [mellinDis_natCast_add_one_eq_ofReal, mellinDis_natCast_add_one_eq_ofReal,
+    mellinDis_natCast_add_one_eq_ofReal] at h'
+  exact_mod_cast h'
+
+/-- The natural-moment convolution theorem in terms of the repository's `mellinMoment`, which is
+the form the sum-rule and evolution interfaces consume. Note the index shift: `mellinMoment ... n`
+appears against the weight `x ^ n`, i.e. at Mellin index `n + 1`. -/
+theorem mellinMoment_convolveAt {Flavor : Type} (C : ℝ → ℝ)
+    (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (n : ℕ) (i : Flavor) (Q2 : ℝ)
+    (hC : MellinDisConvergent C ((n : ℂ) + 1))
+    (hf : MellinDisConvergent (fun x => f i x Q2) ((n : ℂ) + 1)) :
+    (∫ x in Set.Ioc (0 : ℝ) 1, x ^ n * convolveAt (collinearKernel C) (fun z => f i z Q2) x)
+      = (∫ u in Set.Ioc (0 : ℝ) 1, u ^ n * C u)
+        * EpsilonEridani.Particles.Parton.PDF.mellinMoment f n i Q2 := by
+  rw [moment_convolveAt C (fun x => f i x Q2) n hC hf]
+  congr 1
+  simp only [EpsilonEridani.Particles.Parton.PDF.mellinMoment]
+  rw [MeasureTheory.integral_Icc_eq_integral_Ioc]
 
 end Convolution
 end Factorization
