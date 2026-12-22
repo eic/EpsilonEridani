@@ -15,10 +15,11 @@ In normalized Minkowski coordinates the covariant four-momentum of each part of 
 energy-momentum tensor is the spatial integral of its time row. The local divergence identities
 on the Dirac and Yang–Mills equations give opposite rates of change of the quark and gluon
 four-momenta, namely the spatial integral of the colour force density `F^a_{να} J^{a α}` and its
-negative. The analytic hypotheses in `TimeSliceIntegrability` ensure differentiation through the
+negative. The analytic hypotheses in `TimeSliceRegularity` ensure differentiation through the
 spatial integral and vanishing of the integrated spatial divergence. A nonzero integrated force
 therefore implies that neither part has a conserved four-momentum, even though their sum is
-conserved.
+conserved. The gluon rate is stated for an arbitrary source current `J`; taking `J y` to be
+the quark colour current at `Fin.cons t y` gives the quark-gluon exchange.
 
 ## References
 
@@ -67,7 +68,7 @@ theorem hasDerivAt_integral_quarkPart [DecidableEq m] (hg : g.IsSymm) (hdet : Is
     (hF : ∀ (y : Fin d → ℝ) a, (F (Fin.cons t y) a)ᵀ = -F (Fin.cons t y) a)
     (hcurv : ∀ y ρ μ, DDψ y ρ μ - DDψ y μ ρ =
       (∑ a, (F (Fin.cons t y) a ρ μ : ℂ) • T a) *ᵥ ψ (Fin.cons t y))
-    (hReg : TimeSliceIntegrability (fun x => quarkPart β γ (ψ x) (Dψ x)) t ν) :
+    (hReg : TimeSliceRegularity (fun x => quarkPart β γ (ψ x) (Dψ x)) t ν) :
     HasDerivAt (fun r => ∫ y : Fin d → ℝ,
       quarkPart β γ (ψ (Fin.cons r y)) (Dψ (Fin.cons r y)) 0 ν)
       (∫ y : Fin d → ℝ, gluonForceDensity g (F (Fin.cons t y))
@@ -82,10 +83,10 @@ theorem hasDerivAt_integral_quarkPart [DecidableEq m] (hg : g.IsSymm) (hdet : Is
     (hasLineDerivAt_quarkPart_apply (hψ y i.succ) (hDψ y i.succ) κ ν).lineDifferentiableAt
   simpa only [hdiv] using hasDerivAt_integral_timeComponent hg00 hg0i hReg hSpace
 
-/-- On the Yang–Mills equation with the quark colour current as its source, and the Bianchi
-identity, the rate of change of a component of the integrated gluon four-momentum is minus the
-integrated colour force density. The inverse metric has unit time-time entry and vanishing mixed
-time-space entries, as in `hasDerivAt_integral_quarkPart`. -/
+/-- On the Yang–Mills equation with source current `J` and the Bianchi identity, the rate of
+change of a component of the integrated gluon four-momentum is minus the integrated colour
+force density. The inverse metric has unit time-time entry and vanishing mixed time-space
+entries, as in `hasDerivAt_integral_quarkPart`. -/
 theorem hasDerivAt_integral_gluonPart (hg : g.IsSymm)
     (hg00 : g⁻¹ 0 0 = 1) (hg0i : ∀ i : Fin d, g⁻¹ 0 i.succ = 0)
     (hF : ∀ x a, (F x a)ᵀ = -F x a)
@@ -96,14 +97,13 @@ theorem hasDerivAt_integral_gluonPart (hg : g.IsSymm)
     (hω : ∀ y ρ, (ω y ρ)ᵀ = -ω y ρ)
     (hDF : ∀ y ρ, DF y ρ = dF y ρ + gaugeRotate (ω y ρ) (F (Fin.cons t y)))
     (hbianchi : ∀ y a ρ μ κ, DF y ρ a μ κ + DF y μ a κ ρ + DF y κ a ρ μ = 0)
-    (hYM : ∀ y a, tensorDivergence g (fun ρ => DF y ρ a) =
-      quarkColorCurrent β γ T (ψ (Fin.cons t y)) a)
-    (hReg : TimeSliceIntegrability (fun x => gluonPart g (F x)) t ν) :
+    {J : (Fin d → ℝ) → ι → Fin (d + 1) → ℝ}
+    (hJ : ∀ y a, tensorDivergence g (fun ρ => DF y ρ a) = J y a)
+    (hReg : TimeSliceRegularity (fun x => gluonPart g (F x)) t ν) :
     HasDerivAt (fun r => ∫ y : Fin d → ℝ, gluonPart g (F (Fin.cons r y)) 0 ν)
-      (-∫ y : Fin d → ℝ, gluonForceDensity g (F (Fin.cons t y))
-        (quarkColorCurrent β γ T (ψ (Fin.cons t y))) ν) t := by
+      (-∫ y : Fin d → ℝ, gluonForceDensity g (F (Fin.cons t y)) (J y) ν) t := by
   have hdiv (y : Fin d → ℝ) := tensorDivergence_tensorPartialDeriv_gluonPart hg hF (hdF y)
-    (hω y) (hDF y) (hbianchi y) (hYM y)
+    (hω y) (hDF y) (hbianchi y) (hJ y)
   have hSpace (i : Fin d) κ (y : Fin d → ℝ) :
       LineDifferentiableAt ℝ (fun x => gluonPart g (F x) κ ν)
         (Fin.cons t y) (Pi.single i.succ 1) :=

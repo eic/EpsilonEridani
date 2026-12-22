@@ -47,6 +47,9 @@ strengths is as in `EpsilonEridani.QFT.QCD.EnergyMomentumTensor.GluonPart`.
   Dirac-representation gamma matrices acting on the spin index.
 * `quarkForceDensity_sum_smul`: the force density of the curvature `Σ_a F^a T_a` on the quark field
   is the colour force density `F^a_{να} J^{a α}` on the quark colour current.
+* `tensorDivergence_tensorPartialDeriv_quarkPart_eq_gluonForceDensity`: on the Dirac equation and
+  Ricci identity, `∂^μ T_q{}_{μν}` is the colour force density `F^a_{να} J^{a α}` on the quark
+  colour current.
 * `tensorDivergence_tensorPartialDeriv_total_eq_zero`: `∂^μ T_{μν} = 0` on solutions of the
   Dirac and Yang–Mills equations, for covariant derivatives obeying the Bianchi and Ricci
   identities.
