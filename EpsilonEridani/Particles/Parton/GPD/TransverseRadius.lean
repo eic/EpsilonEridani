@@ -38,8 +38,10 @@ from the physical side. Written in the positive variable `Δ⊥² = -t` it is
 
 The transform uses Mathlib's Fourier convention `exp(-2πi ⟪Δ, b⟫)`, so its position variable `b`
 is the physical impact parameter divided by `2π`. The radius `transverseRadiusSq` is
-stated in the physical impact parameter, `(2π)² ∫ ‖b‖² q / ∫ q`; this is where the factor `4`
-of the slope formula comes from, independently of the convention.
+stated in the physical impact parameter, `(2π)² ∫ ‖b‖² q / ∫ q`. This cancels the `π²` of
+Mathlib's convention, so the slope relation has the convention-independent coefficient `4`: the
+Taylor factor `1 / 2` times the two transverse dimensions (`∫ b_j² q = ½ ∫ ‖b‖² q` for each
+axis `j`).
 
 ## Main definitions
 

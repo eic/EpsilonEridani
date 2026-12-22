@@ -21,8 +21,8 @@ Neither integrability nor measurability of `ρ` itself is assumed: the integrand
 `(1 - cos (u f)) ρ / u² = f² sinc² (u f / 2) ρ / 2` is dominated by `f² |ρ| / 2` through
 `|sinc| ≤ 1`, so the limit follows from dominated convergence. Applied to a cosine (Fourier)
 transform `u ↦ ∫ cos (u f) ρ` with `ρ` integrable, it gives the second-order Taylor coefficient of
-the transform at `u = 0` from the second moment alone, without the lower moments that
-differentiability of the transform would require.
+the transform at `u = 0` directly as a limit; the lemma itself needs integrability of `f² ρ`
+only.
 -/
 
 public section
