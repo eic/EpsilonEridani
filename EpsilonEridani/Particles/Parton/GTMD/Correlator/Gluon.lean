@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
 # Gluon correlators with two staple links
@@ -45,7 +44,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.GTMD
 
 open MeasureTheory Lorentz.Vector LightFront Matrix
-open scoped InnerProductSpace ComplexConjugate Matrix
+open scoped InnerProductSpace ComplexConjugate Matrix PauliMatrix
 
 /-- The two staple-link topologies of gluon GTMDs, with the orientation of the first
 staple specified by `future` (true for the future-pointing staple). -/
@@ -237,65 +236,45 @@ theorem integrable_gluonLightFrontProfile_swap {i j : Fin 2}
   h.of_eq_conj_neg (gluonLightFrontProfile_swap W F L Λ v u i j)
 
 /-- The regular finite-cutoff gluon correlator with the specified link topology.
-The momentum fraction and transverse momentum are evaluated in the frame with zero
-average transverse hadron momentum. The profile must be integrable and the factor `x P⁺`
-must be nonzero. -/
+The transverse momentum `kT` is the parton transverse momentum in the light-front frame
+with staple direction `ofLightFront 0 1 0`. When `transversePart (p + p') = 0`, `x` and `kT`
+are the GTMD variables (`regularGluonCorrelator_ofMomenta`). The profile must be integrable.
+At `x P⁺ = 0` the value is zero by the total-division convention. -/
 def regularGluonCorrelator (i j : Fin 2)
-    (_h : Integrable (gluonLightFrontProfile W F L Λ v u i j)) (x : ℝ) (kT : Transverse)
-    (_hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) : ℂ :=
+    (_h : Integrable (gluonLightFrontProfile W F L Λ v u i j)) (x : ℝ) (kT : Transverse) : ℂ :=
   (↑(4 * Real.pi ^ 3 * (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) : ℝ) : ℂ)⁻¹ *
-    ∫ z : ℝ × Transverse,
-      Complex.exp (↑(x * plusComponent ((2⁻¹ : ℝ) • (p + p')) * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) *
-        gluonLightFrontProfile W F L Λ v u i j z
+    lightFrontFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
+      (gluonLightFrontProfile W F L Λ v u i j)
 
 lemma regularGluonCorrelator_def (i j : Fin 2)
-    (h : Integrable (gluonLightFrontProfile W F L Λ v u i j)) (x : ℝ) (kT : Transverse)
-    (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
-    regularGluonCorrelator W F L Λ v u i j h x kT hx =
+    (h : Integrable (gluonLightFrontProfile W F L Λ v u i j)) (x : ℝ) (kT : Transverse) :
+    regularGluonCorrelator W F L Λ v u i j h x kT =
       (↑(4 * Real.pi ^ 3 * (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) : ℝ) : ℂ)⁻¹ *
-        ∫ z : ℝ × Transverse,
-          Complex.exp (↑(x * plusComponent ((2⁻¹ : ℝ) • (p + p')) * z.1 - ⟪kT, z.2⟫_ℝ) *
-            Complex.I) * gluonLightFrontProfile W F L Λ v u i j z := (rfl)
+        lightFrontFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
+          (gluonLightFrontProfile W F L Λ v u i j) := (rfl)
 
 /-- In a frame with no average transverse hadron momentum, the momentum fraction and
 relative transverse momentum in the GTMD kinematics are the Fourier arguments of the
 gluon correlator. -/
 theorem regularGluonCorrelator_ofMomenta (i j : Fin 2)
     (h : Integrable (gluonLightFrontProfile W F L Λ v u i j)) (k : Lorentz.Vector)
-    (hT : transversePart (p + p') = 0)
-    (hx : (Kinematics.ofMomenta p p' k).x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
+    (hT : transversePart (p + p') = 0) :
     regularGluonCorrelator W F L Λ v u i j h (Kinematics.ofMomenta p p' k).x
-        (Kinematics.ofMomenta p p' k).kT hx =
+        (Kinematics.ofMomenta p p' k).kT =
       regularGluonCorrelator W F L Λ v u i j h
-        (plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p'))) (transversePart k)
-        (by
-          rw [Kinematics.x_ofMomenta] at hx
-          simpa only [plusComponent_smul, plusComponent_add, div_mul_eq_div_div,
-            div_inv_eq_mul, mul_comm (plusComponent k) 2] using hx) := by
-  rw [regularGluonCorrelator_def, regularGluonCorrelator_def, Kinematics.kT_ofMomenta,
-    relativeTransverse_of_transversePart_eq_zero _
-      (by rw [transversePart_smul, hT, _root_.smul_zero]), Kinematics.x_ofMomenta]
-  simp only [plusComponent_smul, plusComponent_add, div_mul_eq_div_div, div_inv_eq_mul,
-    mul_comm (plusComponent k) 2]
+        (plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p'))) (transversePart k) := by
+  rw [regularGluonCorrelator_def, regularGluonCorrelator_def, lightFrontFourier_ofMomenta p p' k hT,
+    Kinematics.x_ofMomenta_eq_div]
 
 /-- Hermiticity of the regular gluon correlator, for either topology and orientation. -/
 theorem regularGluonCorrelator_swap {i j : Fin 2}
-    (h : Integrable (gluonLightFrontProfile W F L Λ v u i j)) (x : ℝ) (kT : Transverse)
-    (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
+    (h : Integrable (gluonLightFrontProfile W F L Λ v u i j)) (x : ℝ) (kT : Transverse) :
     regularGluonCorrelator W F L Λ u v j i
-        (integrable_gluonLightFrontProfile_swap W F L Λ v u h) x kT
-        (by rwa [add_comm p' p]) =
-      conj (regularGluonCorrelator W F L Λ v u i j h x kT hx) := by
-  rw [regularGluonCorrelator_def, regularGluonCorrelator_def, add_comm p' p, map_mul]
-  simp_rw [gluonLightFrontProfile_swap W F L Λ v u]
-  congr 1
-  · simp only [← Complex.ofReal_inv, Complex.conj_ofReal]
-  · refine integral_mul_conj_neg fun z => ?_
-    simp only [map_mul, ← Complex.exp_conj, Complex.conj_ofReal, Complex.conj_I, Prod.fst_neg,
-      Prod.snd_neg, inner_neg_right]
-    congr 1
-    push_cast
-    ring
+        (integrable_gluonLightFrontProfile_swap W F L Λ v u h) x kT =
+      conj (regularGluonCorrelator W F L Λ v u i j h x kT) := by
+  rw [regularGluonCorrelator_def, regularGluonCorrelator_def, add_comm p' p, map_mul,
+    lightFrontFourier_eq_conj_of_eq_conj_neg (gluonLightFrontProfile_swap W F L Λ v u i j)]
+  simp only [← Complex.ofReal_inv, Complex.conj_ofReal]
 
 variable {F} in
 /-- Profile integrability is preserved by simultaneous gauge transformations. -/
@@ -316,12 +295,11 @@ theorem regularGluonCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → unitaryGr
     {F' : Lorentz.Vector → Fin 2 → H →ₗ[ℂ] Matrix c c ℂ}
     (hF : ∀ a i v, F' a i v = (Ω a : Matrix c c ℂ) * F a i v *
       (Ω a : Matrix c c ℂ)ᴴ) {i j : Fin 2}
-    (h : Integrable (gluonLightFrontProfile W F L Λ v u i j)) (x : ℝ) (kT : Transverse)
-    (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
+    (h : Integrable (gluonLightFrontProfile W F L Λ v u i j)) (x : ℝ) (kT : Transverse) :
     regularGluonCorrelator (Ω • W) F' L Λ v u i j
-        (integrable_gluonLightFrontProfile_gaugeLink_smul W L Λ v u Ω hF h) x kT hx =
-      regularGluonCorrelator W F L Λ v u i j h x kT hx := by
-  simp only [regularGluonCorrelator_def,
+        (integrable_gluonLightFrontProfile_gaugeLink_smul W L Λ v u Ω hF h) x kT =
+      regularGluonCorrelator W F L Λ v u i j h x kT := by
+  simp only [regularGluonCorrelator_def, lightFrontFourier_def,
     gluonLightFrontProfile_gaugeLink_smul W L Λ v u Ω hF]
 
 variable {ι κ : Type*}
@@ -331,32 +309,63 @@ field-strength indices. The two hadron helicity index types are `Fin 2` for spin
 def regularGluonCorrelatorMatrix (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p) (i j : Fin 2)
     (h : ∀ a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
+    (x : ℝ) (kT : Transverse) :
     Matrix ι κ ℂ :=
-  Matrix.of fun a b => regularGluonCorrelator W F L Λ (v a) (u b) i j (h a b) x kT hx
+  Matrix.of fun a b => regularGluonCorrelator W F L Λ (v a) (u b) i j (h a b) x kT
 
 @[simp]
 lemma regularGluonCorrelatorMatrix_apply (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p) (i j : Fin 2)
     (h : ∀ a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0)
+    (x : ℝ) (kT : Transverse)
     (a : ι) (b : κ) :
-    regularGluonCorrelatorMatrix W F L Λ v u i j h x kT hx a b =
-      regularGluonCorrelator W F L Λ (v a) (u b) i j (h a b) x kT hx := (rfl)
+    regularGluonCorrelatorMatrix W F L Λ v u i j h x kT a b =
+      regularGluonCorrelator W F L Λ (v a) (u b) i j (h a b) x kT := (rfl)
 
 /-- Hadron-helicity hermiticity of the gluon correlator also transposes the two gluon
 field-strength indices. -/
 theorem regularGluonCorrelatorMatrix_swap (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p) (i j : Fin 2)
     (h : ∀ a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
+    (x : ℝ) (kT : Transverse) :
     regularGluonCorrelatorMatrix W F L Λ u v j i
         (fun a b => integrable_gluonLightFrontProfile_swap W F L Λ (v b) (u a) (h b a))
-        x kT (by rwa [add_comm p' p]) =
-      (regularGluonCorrelatorMatrix W F L Λ v u i j h x kT hx)ᴴ := by
+        x kT =
+      (regularGluonCorrelatorMatrix W F L Λ v u i j h x kT)ᴴ := by
   ext a b
   simp only [regularGluonCorrelatorMatrix_apply, conjTranspose_apply, Complex.star_def]
-  exact regularGluonCorrelator_swap W F L Λ (v b) (u a) (h b a) x kT hx
+  exact regularGluonCorrelator_swap W F L Λ (v b) (u a) (h b a) x kT
+
+/-- Exchanging the hadrons and reversing the GTMD kinematics conjugate-transposes the
+helicity matrix, with the transverse field-strength indices exchanged. -/
+theorem regularGluonCorrelatorMatrix_swap_ofMomenta (v : ι → MomentumEigenstate T p')
+    (u : κ → MomentumEigenstate T p) (i j : Fin 2)
+    (h : ∀ a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
+    (k : Lorentz.Vector) :
+    regularGluonCorrelatorMatrix W F L Λ u v j i
+        (fun a b => integrable_gluonLightFrontProfile_swap W F L Λ (v b) (u a) (h b a))
+        (Kinematics.ofMomenta p p' k).reverse.x (Kinematics.ofMomenta p p' k).reverse.kT =
+      (regularGluonCorrelatorMatrix W F L Λ v u i j h (Kinematics.ofMomenta p p' k).x
+        (Kinematics.ofMomenta p p' k).kT)ᴴ := by
+  simpa only [Kinematics.x_reverse, Kinematics.kT_reverse] using
+    regularGluonCorrelatorMatrix_swap W F L Λ v u i j h
+      (Kinematics.ofMomenta p p' k).x (Kinematics.ofMomenta p p' k).kT
+
+variable {F} in
+/-- The helicity matrix is invariant under simultaneous gauge transformations of the
+field strengths and both gauge links. -/
+theorem regularGluonCorrelatorMatrix_gaugeLink_smul (Ω : Lorentz.Vector → unitaryGroup c ℂ)
+    {F' : Lorentz.Vector → Fin 2 → H →ₗ[ℂ] Matrix c c ℂ}
+    (hF : ∀ a i v, F' a i v = (Ω a : Matrix c c ℂ) * F a i v * (Ω a : Matrix c c ℂ)ᴴ)
+    (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p) (i j : Fin 2)
+    (h : ∀ a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
+    (x : ℝ) (kT : Transverse) :
+    regularGluonCorrelatorMatrix (Ω • W) F' L Λ v u i j
+        (fun a b => integrable_gluonLightFrontProfile_gaugeLink_smul W L Λ (v a) (u b) Ω hF
+          (h a b)) x kT =
+      regularGluonCorrelatorMatrix W F L Λ v u i j h x kT := by
+  ext a b
+  exact regularGluonCorrelator_gaugeLink_smul W L Λ (v a) (u b) Ω hF (h a b) x kT
 
 /-- Contract the two gluon field-strength indices against a transverse polarization
 matrix `A`. The unpolarized and helicity projections use respectively the identity and
@@ -364,48 +373,50 @@ the Pauli matrix `σ₂` (whose entries are `-i εᵢⱼ` for `ε₀₁ = 1`). -
 def regularGluonCorrelatorContract (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p) (A : Matrix (Fin 2) (Fin 2) ℂ)
     (h : ∀ i j a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
+    (x : ℝ) (kT : Transverse) :
     Matrix ι κ ℂ :=
-  ∑ i, ∑ j, A i j • regularGluonCorrelatorMatrix W F L Λ v u i j (h i j) x kT hx
+  ∑ i, ∑ j, A i j • regularGluonCorrelatorMatrix W F L Λ v u i j (h i j) x kT
 
 lemma regularGluonCorrelatorContract_def (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p) (A : Matrix (Fin 2) (Fin 2) ℂ)
     (h : ∀ i j a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
-    regularGluonCorrelatorContract W F L Λ v u A h x kT hx =
-      ∑ i, ∑ j, A i j • regularGluonCorrelatorMatrix W F L Λ v u i j (h i j) x kT hx := (rfl)
+    (x : ℝ) (kT : Transverse) :
+    regularGluonCorrelatorContract W F L Λ v u A h x kT =
+      ∑ i, ∑ j, A i j • regularGluonCorrelatorMatrix W F L Λ v u i j (h i j) x kT := (rfl)
 
 /-- Contracting with the identity gives the sum of the two diagonal transverse components. -/
 @[simp]
 lemma regularGluonCorrelatorContract_one (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p)
     (h : ∀ i j a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
-    regularGluonCorrelatorContract W F L Λ v u 1 h x kT hx =
-      ∑ i, regularGluonCorrelatorMatrix W F L Λ v u i i (h i i) x kT hx := by
+    (x : ℝ) (kT : Transverse) :
+    regularGluonCorrelatorContract W F L Λ v u 1 h x kT =
+      ∑ i, regularGluonCorrelatorMatrix W F L Λ v u i i (h i i) x kT := by
   simp [regularGluonCorrelatorContract_def, Matrix.one_apply]
 
 /-- Contracting with the second Pauli matrix selects the antisymmetric helicity component. -/
-lemma regularGluonCorrelatorContract_pauliMatrix (v : ι → MomentumEigenstate T p')
+lemma regularGluonCorrelatorContract_σ2 (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p)
     (h : ∀ i j a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
-    regularGluonCorrelatorContract W F L Λ v u (PauliMatrix.pauliMatrix (Sum.inr 1)) h x kT hx =
-      Complex.I • (regularGluonCorrelatorMatrix W F L Λ v u 1 0 (h 1 0) x kT hx -
-        regularGluonCorrelatorMatrix W F L Λ v u 0 1 (h 0 1) x kT hx) := by
-  simp [regularGluonCorrelatorContract_def, Fin.sum_univ_two, PauliMatrix.pauliMatrix,
-    sub_eq_add_neg, add_comm]
+    (x : ℝ) (kT : Transverse) :
+    regularGluonCorrelatorContract W F L Λ v u σ2 h x kT =
+      Complex.I • (regularGluonCorrelatorMatrix W F L Λ v u 1 0 (h 1 0) x kT -
+        regularGluonCorrelatorMatrix W F L Λ v u 0 1 (h 0 1) x kT) := by
+  rw [regularGluonCorrelatorContract_def, show σ2 = !![0, -Complex.I; Complex.I, 0] from rfl]
+  simp only [Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    zero_smul, zero_add, add_zero]
+  module
 
 /-- Hermiticity extends to transverse contractions, with the adjoint polarization matrix
 on the exchanged states. In particular Hermitian polarizations preserve hermiticity. -/
 theorem regularGluonCorrelatorContract_swap (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p) (A : Matrix (Fin 2) (Fin 2) ℂ)
     (h : ∀ i j a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
+    (x : ℝ) (kT : Transverse) :
     regularGluonCorrelatorContract W F L Λ u v Aᴴ
         (fun i j a b => integrable_gluonLightFrontProfile_swap W F L Λ (v b) (u a) (h j i b a))
-        x kT (by rwa [add_comm p' p]) =
-      (regularGluonCorrelatorContract W F L Λ v u A h x kT hx)ᴴ := by
+        x kT =
+      (regularGluonCorrelatorContract W F L Λ v u A h x kT)ᴴ := by
   simp only [regularGluonCorrelatorContract_def, conjTranspose_sum, conjTranspose_smul,
     conjTranspose_apply]
   rw [Finset.sum_comm]
@@ -413,7 +424,42 @@ theorem regularGluonCorrelatorContract_swap (v : ι → MomentumEigenstate T p')
   intro i _
   apply Finset.sum_congr rfl
   intro j _
-  rw [regularGluonCorrelatorMatrix_swap W F L Λ v u i j (h i j) x kT hx]
+  rw [regularGluonCorrelatorMatrix_swap W F L Λ v u i j (h i j) x kT]
+
+/-- At the reversed GTMD kinematics, exchanging hadrons and taking the adjoint
+polarization conjugate-transposes the contracted correlator. -/
+theorem regularGluonCorrelatorContract_swap_ofMomenta (v : ι → MomentumEigenstate T p')
+    (u : κ → MomentumEigenstate T p) (A : Matrix (Fin 2) (Fin 2) ℂ)
+    (h : ∀ i j a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
+    (k : Lorentz.Vector) :
+    regularGluonCorrelatorContract W F L Λ u v Aᴴ
+        (fun i j a b => integrable_gluonLightFrontProfile_swap W F L Λ (v b) (u a) (h j i b a))
+        (Kinematics.ofMomenta p p' k).reverse.x (Kinematics.ofMomenta p p' k).reverse.kT =
+      (regularGluonCorrelatorContract W F L Λ v u A h (Kinematics.ofMomenta p p' k).x
+        (Kinematics.ofMomenta p p' k).kT)ᴴ := by
+  simpa only [Kinematics.x_reverse, Kinematics.kT_reverse] using
+    regularGluonCorrelatorContract_swap W F L Λ v u A h
+      (Kinematics.ofMomenta p p' k).x (Kinematics.ofMomenta p p' k).kT
+
+variable {F} in
+/-- Gauge invariance holds for every transverse polarization contraction. -/
+theorem regularGluonCorrelatorContract_gaugeLink_smul (Ω : Lorentz.Vector → unitaryGroup c ℂ)
+    {F' : Lorentz.Vector → Fin 2 → H →ₗ[ℂ] Matrix c c ℂ}
+    (hF : ∀ a i v, F' a i v = (Ω a : Matrix c c ℂ) * F a i v * (Ω a : Matrix c c ℂ)ᴴ)
+    (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
+    (A : Matrix (Fin 2) (Fin 2) ℂ)
+    (h : ∀ i j a b, Integrable (gluonLightFrontProfile W F L Λ (v a) (u b) i j))
+    (x : ℝ) (kT : Transverse) :
+    regularGluonCorrelatorContract (Ω • W) F' L Λ v u A
+        (fun i j a b => integrable_gluonLightFrontProfile_gaugeLink_smul W L Λ (v a) (u b) Ω hF
+          (h i j a b)) x kT =
+      regularGluonCorrelatorContract W F L Λ v u A h x kT := by
+  simp only [regularGluonCorrelatorContract_def]
+  apply Finset.sum_congr rfl
+  intro i _
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [regularGluonCorrelatorMatrix_gaugeLink_smul W L Λ Ω hF v u i j (h i j) x kT]
 
 /-- The Weizsäcker–Williams gluon correlator, with both gauge links pointing to
 the infinity selected by `future`. -/
@@ -421,34 +467,67 @@ def weizsaeckerWilliamsCorrelator (future : Bool) (v : ι → MomentumEigenstate
     (u : κ → MomentumEigenstate T p) (i j : Fin 2)
     (h : ∀ a b, Integrable
       (gluonLightFrontProfile W F (.weizsaeckerWilliams future) Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
+    (x : ℝ) (kT : Transverse) :
     Matrix ι κ ℂ :=
-  regularGluonCorrelatorMatrix W F (.weizsaeckerWilliams future) Λ v u i j h x kT hx
+  regularGluonCorrelatorMatrix W F (.weizsaeckerWilliams future) Λ v u i j h x kT
 
 @[simp]
 lemma weizsaeckerWilliamsCorrelator_def (future : Bool) (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p) (i j : Fin 2)
     (h : ∀ a b, Integrable
       (gluonLightFrontProfile W F (.weizsaeckerWilliams future) Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
-    weizsaeckerWilliamsCorrelator W F Λ future v u i j h x kT hx =
-      regularGluonCorrelatorMatrix W F (.weizsaeckerWilliams future) Λ v u i j h x kT hx := (rfl)
+    (x : ℝ) (kT : Transverse) :
+    weizsaeckerWilliamsCorrelator W F Λ future v u i j h x kT =
+      regularGluonCorrelatorMatrix W F (.weizsaeckerWilliams future) Λ v u i j h x kT := (rfl)
+
+variable {F} in
+/-- Gauge invariance of the Weizsäcker–Williams gluon correlator. -/
+theorem weizsaeckerWilliamsCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → unitaryGroup c ℂ)
+    {F' : Lorentz.Vector → Fin 2 → H →ₗ[ℂ] Matrix c c ℂ}
+    (hF : ∀ a i v, F' a i v = (Ω a : Matrix c c ℂ) * F a i v * (Ω a : Matrix c c ℂ)ᴴ)
+    (future : Bool) (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
+    (i j : Fin 2) (h : ∀ a b, Integrable
+      (gluonLightFrontProfile W F (.weizsaeckerWilliams future) Λ (v a) (u b) i j))
+    (x : ℝ) (kT : Transverse) :
+    weizsaeckerWilliamsCorrelator (Ω • W) F' Λ future v u i j
+        (fun a b => integrable_gluonLightFrontProfile_gaugeLink_smul W (.weizsaeckerWilliams future)
+          Λ (v a) (u b) Ω hF (h a b)) x kT =
+      weizsaeckerWilliamsCorrelator W F Λ future v u i j h x kT := by
+  simpa only [weizsaeckerWilliamsCorrelator_def] using
+    regularGluonCorrelatorMatrix_gaugeLink_smul W (.weizsaeckerWilliams future) Λ Ω hF
+      v u i j h x kT
 
 /-- The dipole gluon correlator, with the first gauge link pointing to the infinity
 selected by `future` and the second pointing to the opposite infinity. -/
 def dipoleCorrelator (future : Bool) (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p) (i j : Fin 2)
     (h : ∀ a b, Integrable (gluonLightFrontProfile W F (.dipole future) Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
+    (x : ℝ) (kT : Transverse) :
     Matrix ι κ ℂ :=
-  regularGluonCorrelatorMatrix W F (.dipole future) Λ v u i j h x kT hx
+  regularGluonCorrelatorMatrix W F (.dipole future) Λ v u i j h x kT
 
 @[simp]
 lemma dipoleCorrelator_def (future : Bool) (v : ι → MomentumEigenstate T p')
     (u : κ → MomentumEigenstate T p) (i j : Fin 2)
     (h : ∀ a b, Integrable (gluonLightFrontProfile W F (.dipole future) Λ (v a) (u b) i j))
-    (x : ℝ) (kT : Transverse) (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) ≠ 0) :
-    dipoleCorrelator W F Λ future v u i j h x kT hx =
-      regularGluonCorrelatorMatrix W F (.dipole future) Λ v u i j h x kT hx := (rfl)
+    (x : ℝ) (kT : Transverse) :
+    dipoleCorrelator W F Λ future v u i j h x kT =
+      regularGluonCorrelatorMatrix W F (.dipole future) Λ v u i j h x kT := (rfl)
+
+variable {F} in
+/-- Gauge invariance of the dipole gluon correlator. -/
+theorem dipoleCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → unitaryGroup c ℂ)
+    {F' : Lorentz.Vector → Fin 2 → H →ₗ[ℂ] Matrix c c ℂ}
+    (hF : ∀ a i v, F' a i v = (Ω a : Matrix c c ℂ) * F a i v * (Ω a : Matrix c c ℂ)ᴴ)
+    (future : Bool) (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
+    (i j : Fin 2) (h : ∀ a b, Integrable
+      (gluonLightFrontProfile W F (.dipole future) Λ (v a) (u b) i j))
+    (x : ℝ) (kT : Transverse) :
+    dipoleCorrelator (Ω • W) F' Λ future v u i j
+        (fun a b => integrable_gluonLightFrontProfile_gaugeLink_smul W (.dipole future)
+          Λ (v a) (u b) Ω hF (h a b)) x kT =
+      dipoleCorrelator W F Λ future v u i j h x kT := by
+  simpa only [dipoleCorrelator_def] using
+    regularGluonCorrelatorMatrix_gaugeLink_smul W (.dipole future) Λ Ω hF v u i j h x kT
 
 end EpsilonEridani.Particles.Parton.GTMD

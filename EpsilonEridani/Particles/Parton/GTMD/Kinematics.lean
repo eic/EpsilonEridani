@@ -264,6 +264,11 @@ def ofMomenta (p p' k : Lorentz.Vector 3) : Kinematics where
 
 variable (p p' k : Lorentz.Vector 3)
 
+/-- The momentum fraction is the ratio of the parton plus momentum to the average hadron
+plus momentum, including the total-division value at zero. -/
+lemma x_ofMomenta_eq_div :
+    (ofMomenta p p' k).x = plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p')) := (rfl)
+
 @[simp]
 lemma x_ofMomenta :
     (ofMomenta p p' k).x = 2 * plusComponent k / (plusComponent p + plusComponent p') := by

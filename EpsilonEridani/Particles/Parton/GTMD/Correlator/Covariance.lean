@@ -89,7 +89,8 @@ theorem regularQuarkCorrelator_transverseIsometry
         (integrable_quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u h)
         x (R kT) =
       regularQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u h x kT := by
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def]
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, lightFrontFourier_def,
+    lightFrontFourier_def]
   congr 1
   let e := (MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv
   have he : MeasurePreserving (Prod.map (id : ℝ → ℝ) R) volume volume :=
