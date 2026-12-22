@@ -96,21 +96,21 @@ lemma unitDensity_eq_zero_of_notMem {u : ℝ} (hu : u ∉ Ioc (0 : ℝ) 1) : φ.
     simpa only [mem_Ioc, mul_pos_iff_of_pos_left hA, mul_le_iff_le_one_right hA] using hu),
     mul_zero]
 
-/-- Transport an arbitrary weight to the nuclear interval using `y = A u`. -/
-theorem integral_mul_unitDensity (w : ℝ → ℝ) :
-    ∫ u in (0 : ℝ)..1, w (nuc.massNumber * u) * φ.unitDensity u =
-      ∫ y in (0 : ℝ)..nuc.massNumber, w y * φ.density y := by
+/-- Transport a weighted interval integral from the variable `u` to `y = A u`. -/
+theorem integral_mul_unitDensity (w : ℝ → ℝ) (a b : ℝ) :
+    ∫ u in a..b, w (nuc.massNumber * u) * φ.unitDensity u =
+      ∫ y in nuc.massNumber * a..nuc.massNumber * b, w y * φ.density y := by
   simp only [unitDensity_apply, mul_left_comm (w _) (nuc.massNumber : ℝ),
     intervalIntegral.integral_const_mul]
-  simpa only [smul_eq_mul, mul_zero, mul_one] using
+  simpa only [smul_eq_mul] using
     intervalIntegral.smul_integral_comp_mul_left (fun y => w y * φ.density y)
-      (a := 0) (b := 1) (nuc.massNumber : ℝ)
+      (a := a) (b := b) (nuc.massNumber : ℝ)
 
 /-- The rescaled probability density has unit integral. -/
 theorem integral_unitDensity : ∫ u in (0 : ℝ)..1, φ.unitDensity u = 1 := by
   calc
     _ = ∫ y in (0 : ℝ)..nuc.massNumber, φ.density y := by
-      simpa only [one_mul] using φ.integral_mul_unitDensity (fun _ => 1)
+      simpa only [one_mul, mul_zero, mul_one] using φ.integral_mul_unitDensity (fun _ => 1) 0 1
     _ = 1 := φ.integral_density
 
 /-- The rescaled probability density has an absolutely convergent Mellin transform
@@ -129,7 +129,7 @@ theorem pow_mul_integral_pow_mul_unitDensity (n : ℕ) :
     (nuc.massNumber : ℝ) ^ n * (∫ u in (0 : ℝ)..1, u ^ n * φ.unitDensity u) =
       ∫ y in (0 : ℝ)..nuc.massNumber, y ^ n * φ.density y := by
   rw [← intervalIntegral.integral_const_mul]
-  simpa only [mul_pow, mul_assoc] using φ.integral_mul_unitDensity (· ^ n)
+  simpa only [mul_pow, mul_assoc, mul_zero, mul_one] using φ.integral_mul_unitDensity (· ^ n) 0 1
 
 variable {Flavor : Type}
 
@@ -190,22 +190,17 @@ theorem convolve_perNucleon_eq_integral (fN : Pdf Flavor) (i : Flavor) {x : ℝ}
   have hxA : x / nuc.massNumber ∈ Ioc (0 : ℝ) 1 :=
     ⟨div_pos hx.1 hA, (div_le_one hA).2 hx.2⟩
   rw [convolve_perNucleon, mellinConv_apply_of_mem _ _ hxA, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le hxA.2, div_eq_mul_inv, ← intervalIntegral.integral_mul_const]
+    ← intervalIntegral.integral_of_le hxA.2, ← intervalIntegral.integral_div]
   calc
-    _ = ∫ u in x / nuc.massNumber..1, nuc.massNumber *
-          (φ.density (nuc.massNumber * u) * fN i (x / (nuc.massNumber * u)) Q2 /
-            (nuc.massNumber * u)) := by
+    _ = ∫ u in x / nuc.massNumber..1,
+          (fN i (x / (nuc.massNumber * u)) Q2 / (nuc.massNumber * u)) * φ.unitDensity u := by
       apply intervalIntegral.integral_congr
-      intro u hu
-      have hu' : 0 < u := hxA.1.trans_le ((uIcc_of_le hxA.2 ▸ hu).1)
-      dsimp only
-      rw [unitDensity_apply, div_div]
-      field_simp
+      intro u _
+      simp only [div_div, div_mul_eq_mul_div, mul_comm u (nuc.massNumber : ℝ),
+        mul_comm (φ.unitDensity u)]
     _ = _ := by
-      rw [intervalIntegral.integral_const_mul]
-      simpa only [smul_eq_mul, mul_div_cancel₀ _ hA.ne', mul_one] using
-        intervalIntegral.smul_integral_comp_mul_left (fun y => φ.density y * fN i (x / y) Q2 / y)
-          (a := x / nuc.massNumber) (b := 1) (nuc.massNumber : ℝ)
+      simpa only [mul_div_cancel₀ _ hA.ne', mul_one, div_mul_eq_mul_div, mul_comm] using
+        φ.integral_mul_unitDensity (fun y => fN i (x / y) Q2 / y) (x / nuc.massNumber) 1
 
 end NucleonMomentumDistribution
 
