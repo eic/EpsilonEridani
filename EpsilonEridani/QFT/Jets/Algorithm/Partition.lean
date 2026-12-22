@@ -116,20 +116,35 @@ theorem exists_jetTrees_of_reflTransGen_clusterStep {I : Multiset α} (p : α �
   have hzero : P = 0 := Multiset.map_eq_zero.1 (hP.trans (ClusterState.isTerminal_def.1 ht))
   exact ⟨J, hJ, by simpa [hzero] using hI⟩
 
+/-- If the momentum of each recombination tree is determined by the multiset of its leaf
+momenta, a terminal history partitions the input labels into nonempty blocks whose jet
+momenta are given by that same multiset function. -/
+theorem exists_constituents_of_reflTransGen_clusterStep_of_evalTree_eq
+    {I : Multiset α} (p : α → V) (f : Multiset V → V)
+    (hf : ∀ T, R.evalTree p T = f (T.treeConstituents.map p))
+    (h : ReflTransGen (ClusterStep m R yCut) (.init (I.map p)) t) (ht : t.IsTerminal) :
+    ∃ C : Multiset (Multiset α), (∀ B ∈ C, B ≠ 0) ∧ C.sum = I ∧
+      C.map (fun B => f (B.map p)) = t.jets := by
+  obtain ⟨J, hJ, hI⟩ := exists_jetTrees_of_reflTransGen_clusterStep p h ht
+  refine ⟨J.map treeConstituents, ?_, ?_, ?_⟩
+  · intro B hB
+    obtain ⟨T, _, rfl⟩ := Multiset.mem_map.1 hB
+    exact T.treeConstituents_ne_zero
+  · -- Multiset bind sums the multiset of constituent blocks.
+    rw [Multiset.bind, Multiset.join] at hI
+    exact hI
+  · rw [Multiset.map_map, ← hJ]
+    exact Multiset.map_congr rfl fun T _ => (hf T).symm
+
 /-- In the `E` scheme the output jets are sums over nonempty submultisets whose multiset sum
 is the input, allowing repeated momenta in the input and repeated momenta in the output. -/
 theorem exists_constituents_of_reflTransGen_clusterStep_eScheme [AddCommMonoid V]
     {I : Multiset α} (p : α → V)
     (h : ReflTransGen (ClusterStep m (eScheme V) yCut) (.init (I.map p)) t) (ht : t.IsTerminal) :
     ∃ C : Multiset (Multiset α), (∀ B ∈ C, B ≠ 0) ∧ C.sum = I ∧
-      C.map (fun B => (B.map p).sum) = t.jets := by
-  obtain ⟨J, hJ, hI⟩ := exists_jetTrees_of_reflTransGen_clusterStep p h ht
-  refine ⟨J.map treeConstituents, ?_, ?_, ?_⟩
-  · intro B hB
-    obtain ⟨T, _, rfl⟩ := Multiset.mem_map.1 hB
-    exact T.treeConstituents_ne_zero
-  · simpa [Multiset.bind, Multiset.join] using hI
-  · simpa [Multiset.map_map, Function.comp_def] using hJ
+      C.map (fun B => (B.map p).sum) = t.jets :=
+  exists_constituents_of_reflTransGen_clusterStep_of_evalTree_eq p Multiset.sum
+    (RecombinationScheme.evalTree_eScheme p) h ht
 
 open Classical in
 /-- For distinct input labels every terminal clustering history produces a `Finpartition` with
