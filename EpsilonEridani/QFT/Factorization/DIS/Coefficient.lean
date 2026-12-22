@@ -43,6 +43,19 @@ theorem loCoefficientStructureFunction_def (C : Flavor → ℝ → ℝ → Coeff
         ∑ i, CoefficientFunctional.convolve (C i x Q2) (fun z => f i z Q2) x
       else 0 := (rfl)
 
+/-- On the physical Bjorken interval the structure function is the flavour sum of convolutions. -/
+theorem loCoefficientStructureFunction_of_mem (C : Flavor → ℝ → ℝ → CoefficientFunctional)
+    (f : Pdf Flavor) {x : ℝ} (hx : x ∈ Set.Ioc (0 : ℝ) 1) (Q2 : ℝ) :
+    loCoefficientStructureFunction C f x Q2 =
+      ∑ i, CoefficientFunctional.convolve (C i x Q2) (fun z => f i z Q2) x := by
+  simp [loCoefficientStructureFunction_def, hx]
+
+/-- Outside the physical Bjorken interval the structure function vanishes. -/
+@[simp] theorem loCoefficientStructureFunction_eq_zero_of_notMem
+    (C : Flavor → ℝ → ℝ → CoefficientFunctional) (f : Pdf Flavor) {x : ℝ}
+    (hx : x ∉ Set.Ioc (0 : ℝ) 1) (Q2 : ℝ) : loCoefficientStructureFunction C f x Q2 = 0 := by
+  simp [loCoefficientStructureFunction_def, hx]
+
 /-- Leading-order factorization of a structure function by coefficient functionals. -/
 def IsLOFactorizedByCoefficient (F : ℝ → ℝ → ℝ)
     (C : Flavor → ℝ → ℝ → CoefficientFunctional) (f : Pdf Flavor) : Prop :=

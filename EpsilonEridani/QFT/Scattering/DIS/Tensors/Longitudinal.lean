@@ -139,7 +139,8 @@ open Hadronic
 open Kinematics (Bilin DisKinematics)
 open EpsilonEridani.QFT.Factorization (CoefficientFunctional)
 open EpsilonEridani.QFT.Factorization.DIS (HardKernel loChannel loStructureFunction IsLOFactorized
-  loCoefficientStructureFunction loCoefficientStructureFunction_def IsLOFactorizedByCoefficient
+  loCoefficientStructureFunction loCoefficientStructureFunction_def
+  loCoefficientStructureFunction_of_mem IsLOFactorizedByCoefficient
   isLOFactorizedByCoefficient_iff)
 open EpsilonEridani.QFT.Factorization.Convolution
   (convolveAt integrand convolveAt_eq_zero_of_integrand_zero)
@@ -553,9 +554,9 @@ theorem isCallanGross_spinHalfChannel_coefficient [Fintype Flavor] (charge : Fla
         f x Q2) := by
   rw [isCallanGross_iff]
   by_cases hx : x ∈ Set.Ioc (0 : ℝ) 1
-  · simp [loCoefficientStructureFunction_def, hx, spinHalfChannel_hardF2Coefficient_eq_smul,
+  · simp [loCoefficientStructureFunction_of_mem _ _ hx, spinHalfChannel_hardF2Coefficient_eq_smul,
       Finset.mul_sum]
-  · simp [loCoefficientStructureFunction_def, hx]
+  · simp [hx]
 
 /-- Nonzero `F_L` excludes a leading-order representation by the elastic spin-half
 coefficient functionals. -/
@@ -675,7 +676,7 @@ theorem scalarChannel_hardF2Coefficient_eq_spinHalfChannel (charge : Flavor → 
   simp [ElasticChannel.hardF1Coefficient, scalarChannel_hardF1_apply]
 
 /-- The scalar elastic coefficient convolution has vanishing `F₁`. -/
-theorem loCoefficientStructureFunction_scalarChannel_hardF1 [Fintype Flavor]
+@[simp] theorem loCoefficientStructureFunction_scalarChannel_hardF1 [Fintype Flavor]
     (charge : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ → ℝ → ℝ) (f : Pdf Flavor) (x Q2 : ℝ) :
     loCoefficientStructureFunction (scalarChannel charge pq weight).hardF1Coefficient
       f x Q2 = 0 := by

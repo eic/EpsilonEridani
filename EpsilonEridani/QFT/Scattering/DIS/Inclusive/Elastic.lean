@@ -43,11 +43,11 @@ theorem loCoefficientStructureFunction_spinHalfChannel_hardF1 (charge : Flavor �
     loCoefficientStructureFunction (spinHalfChannel charge pq (elasticWeight pq)).hardF1Coefficient
       f x Q2 = (Ioc 0 1).indicator (fun z => f1LO charge f z Q2) x := by
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · simp only [loCoefficientStructureFunction_def, ite_eq_left hx, indicator_of_mem hx, f1LO_def,
+  · simp only [loCoefficientStructureFunction_of_mem _ _ hx, indicator_of_mem hx, f1LO_def,
       Finset.sum_div, spinHalfChannel_hardF1Coefficient_elasticWeight charge hpq hx.1.ne',
       CoefficientFunctional.convolve_deltaAtOne _ _ hx.2]
     exact Finset.sum_congr rfl fun i _ => by ring
-  · simp [loCoefficientStructureFunction_def, hx]
+  · simp [hx]
 
 /-- The normalized spin-half elastic coefficient convolution recovers the parton-model `F₂`
 on the physical interval and vanishes elsewhere. -/
@@ -56,10 +56,10 @@ theorem loCoefficientStructureFunction_spinHalfChannel_hardF2 (charge : Flavor �
     loCoefficientStructureFunction (spinHalfChannel charge pq (elasticWeight pq)).hardF2Coefficient
       f x Q2 = (Ioc 0 1).indicator (fun z => f2LO charge f z Q2) x := by
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · simp only [loCoefficientStructureFunction_def, ite_eq_left hx, indicator_of_mem hx, f2LO_def,
+  · simp only [loCoefficientStructureFunction_of_mem _ _ hx, indicator_of_mem hx, f2LO_def,
       Finset.mul_sum, spinHalfChannel_hardF2Coefficient_elasticWeight charge hpq,
       CoefficientFunctional.convolve_deltaAtOne _ _ hx.2, mul_assoc]
-  · simp [loCoefficientStructureFunction_def, hx]
+  · simp [hx]
 
 /-- The physical-domain parton-model `F₁` is factorized by the normalized elastic coefficient. -/
 theorem isLOFactorizedByCoefficient_f1LO_indicator (charge : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0)
