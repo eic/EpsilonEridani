@@ -127,6 +127,12 @@ theorem mellinDisConvergent_iff_integrableOn_rpow_mul {N : ℂ} :
     integrable_norm_iff <| (measurable_id.pow_const _).aestronglyMeasurable.mul hf
   exact h₁.trans (h₂.trans (h₃.trans h₄))
 
+/-- At Mellin index one, absolute convergence is ordinary integrability on the unit interval. -/
+theorem mellinDisConvergent_one_iff_intervalIntegrable :
+    MellinDisConvergent f 1 ↔ IntervalIntegrable f volume 0 1 := by
+  simp only [mellinDisConvergent_iff_integrableOn_rpow_mul, Complex.one_re, sub_self,
+    Real.rpow_zero, one_mul, ← intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+
 /-- The absolute value of a density with a convergent Mellin transform also converges. -/
 theorem MellinDisConvergent.abs {N : ℂ} (hf : MellinDisConvergent f N) :
     MellinDisConvergent (fun x => |f x|) N := by
