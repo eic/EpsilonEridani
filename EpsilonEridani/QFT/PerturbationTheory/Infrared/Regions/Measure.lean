@@ -26,6 +26,9 @@ Minkowski light-cone basis.
 
 * J. C. Collins, *Foundations of Perturbative QCD*, Cambridge University Press (2011),
   §5.5 and §5.8.
+* `TauCeti.Analysis.Normed.Module.QuadraticMap`, whose theorem
+  `QuadraticMap.Anisotropic.isCompact_setOf_norm_apply_le_of_continuous` supplies compactness
+  of the transverse quadratic sublevel set.
 -/
 
 public section
@@ -69,7 +72,7 @@ theorem mem_scalingRegion {L : LightConeBasis B} {s : Scaling} {Q lam : ℝ} {k 
 
 /-- A family with a uniform scaling bound eventually lies in the corresponding region
 after enlarging the scale by a fixed positive factor. -/
-theorem HasScalingLE.eventually_mem_scalingRegion {L : LightConeBasis B} {s : Scaling}
+theorem HasScalingLE.exists_pos_eventually_mem_scalingRegion {L : LightConeBasis B} {s : Scaling}
     {Q : ℝ} {k : ℝ → V} (h : HasScalingLE L s Q k) (hQ : 0 ≤ Q) :
     ∃ C > 0, ∀ᶠ lam in 𝓝[>] 0, k lam ∈ scalingRegion L s (C * Q) lam := by
   obtain ⟨A, hA, ha⟩ := h.plus.exists_pos
@@ -105,11 +108,11 @@ theorem HasScalingLE.eventually_mem_scalingRegion {L : LightConeBasis B} {s : Sc
 
 /-- The uniform cutoffs defining the scaling regions characterize the asymptotic upper
 bound on a family of momenta. -/
-theorem hasScalingLE_iff_eventually_mem_scalingRegion {L : LightConeBasis B} {s : Scaling}
-    {Q : ℝ} {k : ℝ → V} (hQ : 0 ≤ Q) :
+theorem hasScalingLE_iff_exists_pos_eventually_mem_scalingRegion
+    {L : LightConeBasis B} {s : Scaling} {Q : ℝ} {k : ℝ → V} (hQ : 0 ≤ Q) :
     HasScalingLE L s Q k ↔
       ∃ C > 0, ∀ᶠ lam in 𝓝[>] 0, k lam ∈ scalingRegion L s (C * Q) lam := by
-  refine ⟨fun h => h.eventually_mem_scalingRegion hQ, ?_⟩
+  refine ⟨fun h => h.exists_pos_eventually_mem_scalingRegion hQ, ?_⟩
   rintro ⟨C, hC, h⟩
   refine ⟨IsBigO.of_bound C ?_, IsBigO.of_bound C ?_, IsBigO.of_bound (C ^ 2) ?_⟩
   · filter_upwards [h, self_mem_nhdsWithin] with lam hl (hlam : 0 < lam)
