@@ -31,28 +31,48 @@ namespace DIS
 
 variable {Flavor : Type}
 
-/-- The flavor-channel LO contribution represented as a convolution. -/
+open MeasureTheory
+
+/-- The flavor-channel LO contribution represented as a convolution against `μ`. -/
 def loChannel
     (C : HardKernel Flavor) (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)
-    (i : Flavor) (x Q2 : ℝ) : ℝ :=
-  Convolution.convolveAt (fun x' z => C i x' z Q2) (fun z => f i z Q2) x
+    (i : Flavor) (x Q2 : ℝ) (μ : Measure ℝ := volume) : ℝ :=
+  Convolution.convolveAt (fun x' z => C i x' z Q2) (fun z => f i z Q2) x μ
 
 /-- The full LO structure function as a flavor sum of channel convolutions. -/
 def loStructureFunction [Fintype Flavor]
     (C : HardKernel Flavor) (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)
-    (x Q2 : ℝ) : ℝ :=
-  ∑ i, loChannel C f i x Q2
+    (x Q2 : ℝ) (μ : Measure ℝ := volume) : ℝ :=
+  ∑ i, loChannel C f i x Q2 μ
 
-/-- Abstract statement that `F` is represented by an LO factorization formula. -/
+/-- A point-mass channel evaluates the hard kernel and density at the mass's location when it
+lies in the integration interval. -/
+@[simp] theorem loChannel_dirac (C : HardKernel Flavor)
+    (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (i : Flavor) (x Q2 z : ℝ) :
+    loChannel C f i x Q2 (Measure.dirac z) =
+      if z ∈ Set.Icc (0 : ℝ) 1 then C i x z Q2 * f i z Q2 else 0 := by
+  simp [loChannel, Convolution.integrand]
+
+/-- The full structure function against a point mass is the flavour sum at that point. -/
+@[simp] theorem loStructureFunction_dirac [Fintype Flavor] (C : HardKernel Flavor)
+    (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (x Q2 z : ℝ) :
+    loStructureFunction C f x Q2 (Measure.dirac z) =
+      if z ∈ Set.Icc (0 : ℝ) 1 then ∑ i, C i x z Q2 * f i z Q2 else 0 := by
+  by_cases hz : z ∈ Set.Icc (0 : ℝ) 1 <;> simp [loStructureFunction, hz]
+
+/-- Abstract statement that `F` is represented by an LO factorization formula, with the
+convolution measure allowed to depend on `x` and `Q2`. -/
 def IsLOFactorized [Fintype Flavor]
     (F : ℝ → ℝ → ℝ)
-    (C : HardKernel Flavor) (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) : Prop :=
-  ∀ x Q2, F x Q2 = loStructureFunction C f x Q2
+    (C : HardKernel Flavor) (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)
+    (μ : ℝ → ℝ → Measure ℝ := fun _ _ => volume) : Prop :=
+  ∀ x Q2, F x Q2 = loStructureFunction C f x Q2 (μ x Q2)
 
 /-- Canonical LO representation theorem. -/
 lemma loStructureFunction_isFactorized [Fintype Flavor]
-    (C : HardKernel Flavor) (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) :
-    IsLOFactorized (loStructureFunction C f) C f := by
+    (C : HardKernel Flavor) (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)
+    (μ : ℝ → ℝ → Measure ℝ := fun _ _ => volume) :
+    IsLOFactorized (fun x Q2 => loStructureFunction C f x Q2 (μ x Q2)) C f μ := by
   intro x Q2
   rfl
 
@@ -60,9 +80,9 @@ lemma loStructureFunction_isFactorized [Fintype Flavor]
 lemma loStructureFunction_singleFlavor_kernel [Fintype Flavor]
     (C0 : ℝ → ℝ → ℝ → ℝ)
     (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)
-    (x Q2 : ℝ) :
-    loStructureFunction (fun _ x' z q2 => C0 x' z q2) f x Q2
-      = ∑ i, Convolution.convolveAt (fun x' z => C0 x' z Q2) (fun z => f i z Q2) x := by
+    (x Q2 : ℝ) (μ : Measure ℝ := volume) :
+    loStructureFunction (fun _ x' z q2 => C0 x' z q2) f x Q2 μ
+      = ∑ i, Convolution.convolveAt (fun x' z => C0 x' z Q2) (fun z => f i z Q2) x μ := by
   simp [loStructureFunction, loChannel]
 
 /-- Physics-facing marker in the leading-order factorization signature.
