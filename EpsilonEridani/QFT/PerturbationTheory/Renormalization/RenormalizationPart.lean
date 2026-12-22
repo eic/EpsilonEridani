@@ -75,6 +75,9 @@ theorem IsRenormalizationPart.vertexSet_nonempty (h : IsRenormalizationPart ω G
     V(γ).Nonempty :=
   h.isOneParticleIrreducible.connected.nonempty
 
+/-- A renormalisation part is not the empty graph `⊥`, since it has a vertex. It therefore lies
+in at most one element of a pairwise disjoint family of subgraphs (`Set.PairwiseDisjoint.eq_of_le`,
+`Set.PairwiseDisjoint.elim'`). -/
 theorem IsRenormalizationPart.ne_bot (h : IsRenormalizationPart ω G γ) : γ ≠ ⊥ :=
   Graph.ne_bot_iff.mpr h.vertexSet_nonempty
 

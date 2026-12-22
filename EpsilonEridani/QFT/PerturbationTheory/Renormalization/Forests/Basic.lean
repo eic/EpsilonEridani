@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.RenormalizationPart
 public import EpsilonEridani.Mathematics.Order.NestedOrDisjoint
+import EpsilonEridani.Mathematics.Data.Set.Pairwise.Basic
 import EpsilonEridani.Mathematics.Graph.Subgraph
 import EpsilonEridani.Mathematics.Order.Preorder.Finite
 
