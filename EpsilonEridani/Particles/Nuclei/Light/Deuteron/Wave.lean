@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.HalfLine
+public import EpsilonEridani.Particles.Nuclei.Light.Channel
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.MemLp
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -63,6 +64,8 @@ potential, whose ground state fixes the interior.
 * `DeuteronWave.sStateProbability`, `DeuteronWave.dStateProbability`: the channel weights.
 * `DeuteronWave.quadrupoleMoment`: the electric quadrupole moment.
 * `DeuteronWave.HasAsymptoticSStateNormalization`: the asymptotic s-state normalisation.
+* `DeuteronWave.channelAmplitude`: the radial amplitude in a two-nucleon channel `ChannelLabel`,
+  `uS` in `³S₁`, `uD` in `³D₁` and zero elsewhere.
 
 ## Main statements
 
@@ -72,6 +75,10 @@ potential, whose ground state fixes the interior.
 * `DeuteronWave.sStateProbability_add_dStateProbability`, `DeuteronWave.dStateProbability_mem_Icc`.
 * `DeuteronWave.dStateProbability_eq_zero_iff`: `P_D = 0` iff `uD = 0` almost everywhere.
 * `DeuteronWave.quadrupoleMoment_eq_zero_of_dStateProbability_eq_zero`.
+* `DeuteronWave.J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero`,
+  `DeuteronWave.pauliAllowed_zero_of_channelAmplitude_ne_zero`,
+  `DeuteronWave.not_pauliAllowed_one_of_channelAmplitude_ne_zero`: a deuteron wave function has
+  amplitude only in channels of total angular momentum `1`, positive parity and isospin `0`.
 * `DeuteronWave.exists_eqOn_Ioi_quadrupoleMoment_eq_dStateProbability_ne` and
   `DeuteronWave.exists_hasAsymptoticSStateNormalization_quadrupoleMoment_eq_dStateProbability_ne`:
   the d-state probability is not determined by the exterior wave function and the quadrupole
@@ -281,14 +288,68 @@ theorem dStateProbability_pos_of_quadrupoleMoment_ne_zero (h : ψ.quadrupoleMome
   ψ.dStateProbability_nonneg.lt_of_ne fun h' =>
     h (ψ.quadrupoleMoment_eq_zero_of_dStateProbability_eq_zero h'.symm)
 
+/-! ### The amplitudes by channel -/
+
+/-- The radial amplitude of `ψ` in the two-nucleon channel `c`: `uS` in `³S₁`, `uD` in `³D₁`,
+and `0` in every other channel. A deuteron wave function has amplitude only in channels of total
+angular momentum `1`, positive parity and isospin `0`
+(`DeuteronWave.J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero`,
+`DeuteronWave.pauliAllowed_zero_of_channelAmplitude_ne_zero`). -/
+def channelAmplitude (c : ChannelLabel) : ℝ → ℝ :=
+  if c = .tripletS1 then ψ.uS else if c = .tripletD1 then ψ.uD else 0
+
+@[simp] theorem channelAmplitude_tripletS1 : ψ.channelAmplitude .tripletS1 = ψ.uS := by
+  simp [channelAmplitude]
+
+@[simp] theorem channelAmplitude_tripletD1 : ψ.channelAmplitude .tripletD1 = ψ.uD := by
+  simp [channelAmplitude]
+
+/-- The amplitude vanishes in every channel other than `³S₁` and `³D₁`. -/
+theorem channelAmplitude_eq_zero {c : ChannelLabel} (hS : c ≠ .tripletS1) (hD : c ≠ .tripletD1) :
+    ψ.channelAmplitude c = 0 := by
+  simp [channelAmplitude, hS, hD]
+
+/-- A channel in which a deuteron wave function has an amplitude has total angular momentum `1`
+and positive parity. -/
+theorem J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero {c : ChannelLabel}
+    (h : ψ.channelAmplitude c ≠ 0) : c.J = 1 ∧ c.parity = 1 := by
+  refine ChannelLabel.eq_tripletS1_or_eq_tripletD1_iff.1 ?_
+  by_contra! hc
+  exact h (ψ.channelAmplitude_eq_zero hc.1 hc.2)
+
+/-- A channel in which a deuteron wave function has an amplitude is allowed by the Pauli
+principle in isospin `0`, the isospin of the deuteron. -/
+theorem pauliAllowed_zero_of_channelAmplitude_ne_zero {c : ChannelLabel}
+    (h : ψ.channelAmplitude c ≠ 0) : c.PauliAllowed 0 := by
+  obtain ⟨hJ, hP⟩ := ψ.J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero h
+  exact (ChannelLabel.pauliAllowed_iff_isospin_eq_zero_of_J_eq_one_of_parity_eq_one hJ hP
+    zero_le_one).2 rfl
+
+/-- A channel in which a deuteron wave function has an amplitude is forbidden by the Pauli
+principle in isospin `1`: there is no proton-proton or neutron-neutron state with the deuteron's
+spin and parity. -/
+theorem not_pauliAllowed_one_of_channelAmplitude_ne_zero {c : ChannelLabel}
+    (h : ψ.channelAmplitude c ≠ 0) : ¬c.PauliAllowed 1 := by
+  obtain ⟨hJ, hP⟩ := ψ.J_eq_one_and_parity_eq_one_of_channelAmplitude_ne_zero h
+  rw [ChannelLabel.pauliAllowed_iff_isospin_eq_zero_of_J_eq_one_of_parity_eq_one hJ hP le_rfl]
+  exact one_ne_zero
+
+/-- The channel weights of a deuteron wave function add up to one. -/
+theorem sum_integral_channelAmplitude_sq :
+    ∑ c ∈ {.tripletS1, .tripletD1}, ∫ r in Ioi 0, ψ.channelAmplitude c r ^ 2 = 1 := by
+  rw [Finset.sum_pair ChannelLabel.tripletS1_ne_tripletD1, channelAmplitude_tripletS1,
+    channelAmplitude_tripletD1, ← sStateProbability_def, ← dStateProbability_def,
+    sStateProbability_add_dStateProbability]
+
 /-! ### The asymptotic normalisation -/
 
 /-- `ψ` has asymptotic s-state normalisation `A` at binding momentum `κ`: the s-wave amplitude
 behaves as `uS r ~ A * exp (-κ * r)` as `r → ∞`.
 
 Outside the range of the nuclear force the s-wave amplitude is the decaying free solution, and
-`κ` is fixed by the binding energy `B` through `κ ^ 2 = 2 m_red B`, with `m_red` the reduced
-mass of the proton-neutron pair (in natural units). -/
+`κ` is fixed by the binding energy `B`: in a non-relativistic model through `κ ^ 2 = 2 μ B`, with
+`μ` the reduced mass of the proton-neutron pair (in natural units), and at the bound-state pole of
+the physical deuteron by the relativistic relation of `Deuteron.bindingMomentum`. -/
 def HasAsymptoticSStateNormalization (κ A : ℝ) : Prop :=
   Tendsto (fun r => Real.exp (κ * r) * ψ.uS r) atTop (𝓝 A)
 
