@@ -27,8 +27,9 @@ acceptance probability is nonzero (that is, `∫⁻ min f (c * g) ≠ 0`), runni
 sequence of independent trials and stopping at the first acceptance returns a variate with exactly
 this law, after a geometric number of rejections.
 
-Nothing here assumes that `g` is normalised against `μ`, so the trial law's measure of the
-acceptance event is a mass, not necessarily a probability. It is the acceptance probability
+Outside the results on running the algorithm, which need a normalised proposal (a probability
+trial law), nothing here assumes that `g` is normalised against `μ`, so the trial law's measure
+of the acceptance event is a mass, not necessarily a probability. It is the acceptance probability
 exactly when the proposal law `μ.withDensity g` is a probability measure, in which case the
 trial law is one too.
 
@@ -79,10 +80,11 @@ what lets the results below carry no sign hypothesis on `f` or `g`.
   `f ≤ c * g`, where the output law is `f` normalised, provided the target has nonzero mass, and
   so does not depend on `c`.
 * `AcceptReject.integral_untopA_hittingAfter_acceptSet_add_one` and
-  `AcceptReject.integral_untopA_hittingAfter_acceptSet_add_one_of_ae_le`: the expected number of
-  trials, the accepted one included, is `c / (∫⁻ min f (c * g)).toReal`, provided the clipped
-  target has nonzero mass, and `c / (∫⁻ f).toReal` when `f ≤ c * g`, provided the target has
-  nonzero mass, so that a looser bound costs proportionally more trials.
+  `AcceptReject.integral_untopA_hittingAfter_acceptSet_add_one_of_ae_le`: for a normalised
+  proposal, the expected number of trials, the accepted one included, is
+  `c / (∫⁻ min f (c * g)).toReal`, provided the clipped target has nonzero mass, and
+  `c / (∫⁻ f).toReal` when `f ≤ c * g`, provided the target has nonzero mass, so that a looser
+  bound costs proportionally more trials.
 * `AcceptReject.isProbabilityMeasure_trialLaw_of_lintegral_eq_one`: a proposal density
   normalised against `μ` gives a probability trial law.
 * `AcceptReject.isProbabilityMeasure_trialLaw_one`: the trial law of a proposal of constant
@@ -453,14 +455,16 @@ Running acceptance–rejection draws independent trials `ω 0, ω 1, …` from `
 coordinates of `Measure.infinitePi fun _ : ℕ => trialLaw μ g`, and stops at the first trial in
 `acceptSet f g c`. The number of rejected trials is
 `(Function.hittingAfter ω (acceptSet f g c) 0).untopA`, and the output is the proposal of the
-first accepted trial. The results below give their laws for a normalised proposal; the general
+first accepted trial. The results below give their laws for a normalised proposal, that is,
+when the trial law `trialLaw μ g` is a probability measure (as it is whenever the proposal law
+`μ.withDensity g` is one, by `isProbabilityMeasure_trialLaw`); the general
 statements about first successes are in `EpsilonEridani.Mathematics.Probability.FirstSuccess`,
 which also shows that the number of rejections is independent of the accepted trial
 (`EpsilonEridani.indepFun_untopA_hittingAfter_apply`). -/
 
 section Run
 
-variable [IsProbabilityMeasure (μ.withDensity fun x => ENNReal.ofReal (g x))]
+variable [IsProbabilityMeasure (trialLaw μ g)]
 
 /-- **The number of rejections is geometric.** For a normalised proposal, the number of trials
 the algorithm rejects before its first acceptance has the geometric law with success probability

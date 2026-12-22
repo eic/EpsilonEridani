@@ -38,6 +38,9 @@ information about the value drawn.
 
 ## Main results
 
+* `EpsilonEridani.setOf_hittingAfter_eq_and_mem_eq_pi`: the event that the first success happens
+  at trial `n` and lands in `B` is the cylinder on which trials `0, …, n - 1` miss `A` and trial
+  `n` lands in `A ∩ B`.
 * `EpsilonEridani.infinitePi_setOf_hittingAfter_eq_and_mem`: the first success happens at trial
   `n` and lands in `B` with probability `P Aᶜ ^ n * P (A ∩ B)`.
 * `EpsilonEridani.ae_hittingAfter_ne_top_infinitePi`: when `P A ≠ 0`, a success happens almost
@@ -68,6 +71,19 @@ open scoped ENNReal
 
 variable {β : Type*} [MeasurableSpace β] {P : Measure β} [IsProbabilityMeasure P] {A B : Set β}
 
+omit [MeasurableSpace β] in
+/-- **The first success at a given trial, as a cylinder.** The sequences whose first trial landing
+in `A` is trial `n`, and lands in `B`, are those whose trials `0, …, n - 1` miss `A` and whose
+trial `n` lands in `A ∩ B`. -/
+theorem setOf_hittingAfter_eq_and_mem_eq_pi (A B : Set β) (n : ℕ) :
+    {ω : ℕ → β | Function.hittingAfter ω A 0 = n ∧ ω n ∈ B} =
+      Set.pi (Finset.range (n + 1) : Set ℕ) fun k => if k < n then Aᶜ else A ∩ B := by
+  ext ω
+  rw [Set.mem_ofPred_eq, Nat.cast_withTop]
+  simp only [le_antisymm_iff, Function.hittingAfter_le_iff, Function.le_hittingAfter_iff,
+    WithTop.coe_le_coe, Set.mem_pi, Finset.coe_range, Set.mem_Iio, Set.mem_Icc]
+  grind
+
 /-- **The first success at a given trial.** In a sequence of independent trials with law `P`, the
 first trial landing in `A` is trial `n`, and it lands in `B`, with probability
 `P Aᶜ ^ n * P (A ∩ B)`. -/
@@ -76,29 +92,7 @@ theorem infinitePi_setOf_hittingAfter_eq_and_mem (hA : MeasurableSet A) (hB : Me
     Measure.infinitePi (fun _ : ℕ => P) {ω | Function.hittingAfter ω A 0 = n ∧ ω n ∈ B} =
       P Aᶜ ^ n * P (A ∩ B) := by
   classical
-  -- The event is the cylinder: trials `0, …, n - 1` miss `A`, trial `n` lands in `A ∩ B`.
-  have hset : {ω : ℕ → β | Function.hittingAfter ω A 0 = n ∧ ω n ∈ B} =
-      Set.pi (Finset.range (n + 1) : Set ℕ) fun k => if k < n then Aᶜ else A ∩ B := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Set.mem_pi, Finset.coe_range, Set.mem_Iio, Nat.cast_withTop,
-      le_antisymm_iff, Function.hittingAfter_le_iff, Function.le_hittingAfter_iff,
-      WithTop.coe_le_coe, Set.mem_Icc, zero_le, true_and, forall_const]
-    constructor
-    · rintro ⟨⟨⟨s, hs, hsA⟩, hno⟩, hB⟩ k hk
-      split_ifs with hkn
-      · exact fun hkA => (hno k hkA).not_gt hkn
-      · have hs' : s = n := le_antisymm hs (hno s hsA)
-        have hk' : k = n := by omega
-        subst hs' hk'
-        exact ⟨hsA, hB⟩
-    · intro h
-      have hn := h n (Nat.lt_succ_self n)
-      rw [ite_eq_right (lt_irrefl n)] at hn
-      refine ⟨⟨⟨n, le_rfl, hn.1⟩, fun k hkA => not_lt.1 fun hk => ?_⟩, hn.2⟩
-      have := h k (Nat.lt_succ_of_lt hk)
-      rw [ite_eq_left hk] at this
-      exact this hkA
-  rw [hset, Measure.infinitePi_pi]
+  rw [setOf_hittingAfter_eq_and_mem_eq_pi, Measure.infinitePi_pi]
   · simp [Finset.prod_range_succ, apply_ite P, Finset.prod_ite_of_true, Finset.mem_range]
   · intro k _
     split_ifs
@@ -137,11 +131,17 @@ theorem measurable_apply_untopA_hittingAfter (hA : MeasurableSet A) :
     fun n => measurable_pi_apply n).comp
     (measurable_id.prodMk (measurable_untopA_hittingAfter hA))
 
-/-- A nonzero success probability `p = P.real A` makes `A` an event of nonzero measure. -/
-private theorem measure_ne_zero_of_measureReal_eq {p : unitInterval} (hp : P.real A = p)
-    (hp0 : p ≠ 0) : P A ≠ 0 := by
-  rw [← ofReal_measureReal, hp]
-  exact ENNReal.ofReal_ne_zero_iff.2 (unitInterval.pos_iff_ne_zero.2 hp0)
+/-- The success probability `P.real A` as a point of the unit interval. -/
+private def successProb (P : Measure β) [IsProbabilityMeasure P] (A : Set β) : unitInterval :=
+  ⟨P.real A, measureReal_nonneg, measureReal_le_one⟩
+
+/-- The success probability is `P.real A` as a real number. -/
+@[simp] private theorem coe_successProb : (successProb P A : ℝ) = P.real A := Subtype.coe_mk _ _
+
+/-- A success probability `p = P.real A` is nonzero exactly when `A` has nonzero measure. -/
+private theorem ne_zero_iff_of_measureReal_eq {p : unitInterval} (hp : P.real A = p) :
+    p ≠ 0 ↔ P A ≠ 0 := by
+  rw [← unitInterval.coe_ne_zero, ← hp, measureReal_ne_zero_iff]
 
 /-- The geometric law with success probability `p = P.real A` gives `n` failures the probability
 `P Aᶜ ^ n * P A` of `n` misses followed by a hit. -/
@@ -163,7 +163,7 @@ theorem hasLaw_prodMk_untopA_hittingAfter_apply (hA : MeasurableSet A) {p : unit
     HasLaw (fun ω : ℕ → β =>
         ((Function.hittingAfter ω A 0).untopA, ω (Function.hittingAfter ω A 0).untopA))
       ((geometricMeasure p).prod P[|A]) (Measure.infinitePi fun _ : ℕ => P) := by
-  have hP0 : P A ≠ 0 := measure_ne_zero_of_measureReal_eq hp hp0
+  have hP0 : P A ≠ 0 := (ne_zero_iff_of_measureReal_eq hp).1 hp0
   have hτ := TauCeti.Probability.measurable_hittingAfter_coord hA 0 (α := β)
   have hΦ : Measurable fun ω : ℕ → β =>
       ((Function.hittingAfter ω A 0).untopA, ω (Function.hittingAfter ω A 0).untopA) :=
@@ -180,17 +180,15 @@ theorem hasLaw_prodMk_untopA_hittingAfter_apply (hA : MeasurableSet A) {p : unit
     obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 hω
     simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_ofPred_eq]
     -- At a sequence first succeeding at trial `m`, both sides say `(m, ω m) ∈ S`.
-    rw [← hm]
-    simp only [WithTop.untopA, WithTop.untopD_coe]
+    rw [← hm, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
     simp
   rw [measure_congr hae, measure_iUnion]
   · -- Term by term, both sides are `P Aᶜ ^ n * P (A ∩ Sₙ)` once `p` is written through `P A`.
     refine tsum_congr fun n => ?_
     rw [infinitePi_setOf_hittingAfter_eq_and_mem hA (measurable_prodMk_left hS),
-      geometricMeasure_singleton_eq_measure_compl_pow_mul hA hp hp0, cond_apply hA]
-    -- Cancel `(P A)⁻¹ * P A`.
-    nth_rw 1 [← mul_one (_ * _), ← ENNReal.inv_mul_cancel hP0 (measure_ne_top P A)]
-    ring
+      geometricMeasure_singleton_eq_measure_compl_pow_mul hA hp hp0, cond_apply hA,
+      mul_comm (P Aᶜ ^ n) (P A), mul_mul_mul_comm,
+      ENNReal.inv_mul_cancel hP0 (measure_ne_top P A), one_mul, mul_comm]
   · intro i j hij
     exact Set.disjoint_left.2 fun ω hi hj => hij (WithTop.coe_injective (hi.1.symm.trans hj.1))
   · intro n
@@ -204,26 +202,18 @@ theorem hasLaw_untopA_hittingAfter (hA : MeasurableSet A) {p : unitInterval} (hp
     (hp0 : p ≠ 0) :
     HasLaw (fun ω : ℕ → β => (Function.hittingAfter ω A 0).untopA) (geometricMeasure p)
       (Measure.infinitePi fun _ : ℕ => P) := by
-  have := cond_isProbabilityMeasure (μ := P) (measure_ne_zero_of_measureReal_eq hp hp0)
+  have := cond_isProbabilityMeasure (μ := P) ((ne_zero_iff_of_measureReal_eq hp).1 hp0)
   have hfst : HasLaw Prod.fst (geometricMeasure p) ((geometricMeasure p).prod P[|A]) :=
     ⟨measurable_fst.aemeasurable, by simp⟩
   exact hfst.comp (hasLaw_prodMk_untopA_hittingAfter_apply hA hp hp0)
-
-/-- The success probability `P.real A` as a point of the unit interval is nonzero when
-`P A ≠ 0`. -/
-private theorem mk_measureReal_ne_zero (hP : P A ≠ 0) :
-    (⟨P.real A, measureReal_nonneg, measureReal_le_one⟩ : unitInterval) ≠ 0 :=
-  unitInterval.pos_iff_ne_zero.1 (by
-    rw [← unitInterval.coe_pos, Subtype.coe_mk, measureReal_def]
-    exact ENNReal.toReal_pos hP (measure_ne_top P A))
 
 /-- **The successful trial has the conditional law.** In a sequence of independent trials with law
 `P`, the first trial landing in `A` has the law `P[|A]`, provided `P A ≠ 0`. -/
 theorem hasLaw_apply_untopA_hittingAfter (hA : MeasurableSet A) (hP : P A ≠ 0) :
     HasLaw (fun ω : ℕ → β => ω (Function.hittingAfter ω A 0).untopA) P[|A]
       (Measure.infinitePi fun _ : ℕ => P) := by
-  have hp0 := mk_measureReal_ne_zero hP
-  exact HasLaw.comp (hX := hasLaw_prodMk_untopA_hittingAfter_apply hA rfl hp0)
+  have hp0 := (ne_zero_iff_of_measureReal_eq coe_successProb.symm).2 hP
+  exact HasLaw.comp (hX := hasLaw_prodMk_untopA_hittingAfter_apply hA coe_successProb.symm hp0)
     ⟨measurable_snd.aemeasurable, by simp⟩
 
 /-- **The count carries no information about the success.** In a sequence of independent trials
@@ -232,10 +222,10 @@ successful trial, provided `P A ≠ 0`. -/
 theorem indepFun_untopA_hittingAfter_apply (hA : MeasurableSet A) (hP : P A ≠ 0) :
     IndepFun (fun ω : ℕ → β => (Function.hittingAfter ω A 0).untopA)
       (fun ω => ω (Function.hittingAfter ω A 0).untopA) (Measure.infinitePi fun _ : ℕ => P) := by
-  have hp0 := mk_measureReal_ne_zero hP
-  exact (indepFun_iff_hasLaw_prodMk_prod (hasLaw_untopA_hittingAfter hA rfl hp0)
+  have hp0 := (ne_zero_iff_of_measureReal_eq coe_successProb.symm).2 hP
+  exact (indepFun_iff_hasLaw_prodMk_prod (hasLaw_untopA_hittingAfter hA coe_successProb.symm hp0)
     (hasLaw_apply_untopA_hittingAfter hA hP)).2
-    (hasLaw_prodMk_untopA_hittingAfter_apply hA rfl hp0)
+    (hasLaw_prodMk_untopA_hittingAfter_apply hA coe_successProb.symm hp0)
 
 /-- **The expected number of trials.** In a sequence of independent trials with law `P`, the
 expected number of trials up to and including the first one landing in `A` is `1 / P.real A`,
@@ -243,9 +233,10 @@ provided `P A ≠ 0`. -/
 theorem integral_untopA_hittingAfter_add_one (hA : MeasurableSet A) (hP : P A ≠ 0) :
     ∫ ω, (((Function.hittingAfter ω A 0).untopA : ℕ) + 1 : ℝ)
         ∂Measure.infinitePi (fun _ : ℕ => P) = (P.real A)⁻¹ := by
-  set p : unitInterval := ⟨P.real A, measureReal_nonneg, measureReal_le_one⟩ with hp_def
-  have hp0 : p ≠ 0 := mk_measureReal_ne_zero hP
-  have hlaw := (hasLaw_untopA_hittingAfter hA (p := p) rfl hp0).integral_comp
+  set p := successProb P A with hp_def
+  have hpA : (p : ℝ) = P.real A := by rw [hp_def, coe_successProb]
+  have hp0 : p ≠ 0 := (ne_zero_iff_of_measureReal_eq hpA.symm).2 hP
+  have hlaw := (hasLaw_untopA_hittingAfter hA hpA.symm hp0).integral_comp
     (f := fun k : ℕ => (k : ℝ) + 1) (by fun_prop)
   rw [Function.comp_def] at hlaw
   have hmean : ∫ k : ℕ, (k : ℝ) ∂geometricMeasure p = (1 - (p : ℝ)) / p := by
@@ -255,7 +246,6 @@ theorem integral_untopA_hittingAfter_add_one (hA : MeasurableSet A) (hP : P A �
   rw [hlaw, integral_add TauCeti.Probability.integrable_cast_geometricMeasure (integrable_const 1),
     hmean]
   have hpos : (p : ℝ) ≠ 0 := unitInterval.coe_ne_zero.2 hp0
-  have hpA : (p : ℝ) = P.real A := by rw [hp_def]
   simp only [integral_const, probReal_univ, smul_eq_mul, mul_one]
   rw [← hpA]
   field_simp
