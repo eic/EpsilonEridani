@@ -109,6 +109,15 @@ theorem mellinDis_def {f : ℝ → ℝ} {N : ℂ} :
 lemma mellinDis_zero (N : ℂ) : mellinDis (fun _ => 0) N = 0 := by
   simp [mellinDis]
 
+/-- The Mellin transform on the unit interval depends only on the almost-everywhere class
+of the density, at every index. -/
+theorem mellinDis_congr_ae {f g : ℝ → ℝ}
+    (h : f =ᵐ[MeasureTheory.volume.restrict (Set.Ioc 0 1)] g) (N : ℂ) :
+    mellinDis f N = mellinDis g N := by
+  rw [mellinDis_def, mellinDis_def]
+  apply MeasureTheory.integral_congr_ae
+  filter_upwards [h] with x hx using by rw [hx]
+
 /-!
 
 ## B. Linearity
@@ -320,7 +329,7 @@ lemma integral_mellinIntegrand_of_mem (C f : ℝ → ℝ) (N : ℂ) {z : ℝ}
     have hdiv : z * u / z = u := by field_simp
     simp only [mellinIntegrand, integrand, collinearKernel_of_mem C hz0 hzu, hdiv,
       Complex.ofReal_mul, Complex.ofReal_inv]
-    rw [Complex.mul_cpow_ofReal_nonneg hz0.le hu0.le]
+    rw [Complex.ofReal_mul_cpow hz0.le]
     ring
   rw [step1, step2, MeasureTheory.setIntegral_congr_fun measurableSet_Ioc step3]
   -- (4) Pull the constants out; what is left is exactly `mellinDis C N`.

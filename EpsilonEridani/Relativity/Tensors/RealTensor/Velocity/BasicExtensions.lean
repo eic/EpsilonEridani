@@ -23,11 +23,11 @@ namespace Lorentz
 namespace Velocity
 
 /-- The rest velocity is the basis vector `e₀ = (1, 0)`. -/
-lemma val_zero {d : ℕ} : (0 : Velocity d).1 = Vector.basis (Sum.inl 0) := rfl
+lemma val_zero {d : ℕ} : (0 : Velocity d).val = Vector.basis (Sum.inl 0) := rfl
 
 /-- The rest velocity `(1, 0)` has vanishing spatial part. -/
 @[simp]
-lemma zero_spatialPart {d : ℕ} : (0 : Velocity d).1.spatialPart = 0 := by
+lemma zero_spatialPart {d : ℕ} : (0 : Velocity d).val.spatialPart = 0 := by
   rw [val_zero]
   ext i
   exact Vector.spatialPart_basis_sum_inl i

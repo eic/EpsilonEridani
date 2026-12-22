@@ -13,11 +13,9 @@ import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
 # Spectator frames and turns of the spectator plane
 
 Kinematic inputs of the parity-odd sector (`Tensors.ParityOdd`) and of the three-coefficient
-decomposition (`Tensors.Decomposition`). Like `SpectatorAssumptions` they are, apart from the
-last three results below, facts about `g`, `p`, `q` and the isometry group rather than about the
-hadronic tensor; they supply the determinant-one stabilizer elements that
-`IsProperLorentzCovariant` constrains. The last three results are their consequences for a
-conserved, properly covariant tensor.
+decomposition (`Tensors.Decomposition`). The spectator frames supply determinant-one
+stabilizer elements that constrain conserved, properly covariant tensors. A single
+spectator reflection also constrains a spin-linear family satisfying axial covariance.
 
 ## Main definitions
 
@@ -34,6 +32,9 @@ conserved, properly covariant tensor.
 - `exists_half_turn`: two orthogonal spectators are both reversed by such an element.
 - `exists_quarter_turn`: two orthogonal spectators of equal norm are turned into each other,
   `u ↦ u' ↦ -u`, by such an element.
+- `apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal`: reflection in a non-null
+  spectator direction orthogonal to the spin forces the axially covariant spin-linear
+  tensor's component on `(p, s)` to vanish.
 - `IsProperLorentzCovariant.apply_eq_of_spectatorPair`: the half-turn removes the mixed
   `p_T`-spectator components of a conserved, properly covariant tensor, leaving `W(p_T, p_T)`
   and its four spectator components.
@@ -118,6 +119,24 @@ lemma exists_quarter_turn {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm)
       g.reflection_apply_of_orthogonal _ _ huu']
   · rw [LinearMap.comp_apply, g.reflection_sub_apply_right hSymm hnorm hdd0,
       g.reflection_apply_self _ hu]
+
+/-- At spin `s`, axial covariance forces the `(p,s)` entry to vanish if there is a
+non-null vector orthogonal to the target momentum, probe momentum and spin. -/
+theorem apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal {g : Bilin V}
+    [FiniteDimensional ℝ V] (K : DisKinematics V) (s u : V) (hSymm : g.IsSymm)
+    (hp : g K.p u = 0) (hq : g K.q u = 0) (hs : g s u = 0) (hnu : g u u ≠ 0)
+    (A : V →ₗ[ℝ] Bilin V)
+    (hcov : ∀ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f →
+      ∀ v w, A (LinearMap.det f • f s) (f v) (f w) = A s v w) :
+    A s K.p s = 0 := by
+  have hf : IsKinematicStabilizer g K (g.reflection u) :=
+    g.isPairStabilizer_reflection hSymm u (by rwa [hSymm.eq]) (by rwa [hSymm.eq])
+  have hfs : g.reflection u s = s :=
+    g.reflection_apply_of_orthogonal u s (by rwa [hSymm.eq])
+  have h := hcov (g.reflection u) hf K.p s
+  rw [g.det_reflection hnu, hfs, hf.fixes_left, neg_one_smul, map_neg,
+    LinearMap.neg_apply, LinearMap.neg_apply] at h
+  linarith
 
 /-!
 ## Spectator pairs and planes

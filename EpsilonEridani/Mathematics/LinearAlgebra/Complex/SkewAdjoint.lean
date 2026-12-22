@@ -9,12 +9,13 @@ public import Mathlib.LinearAlgebra.Complex.Module
 public import EpsilonEridani.Mathematics.Algebra.Star.Module
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # Real dimensions of the self-adjoint and skew-adjoint parts of a complex star module
 
 In a complex star module, multiplication by `-Complex.I` is a real-linear equivalence from the
-skew-adjoint part onto the self-adjoint part (`skewAdjoint.negISMulEquiv`), with inverse
+skew-adjoint part onto the self-adjoint part (Tau Ceti's `skewAdjoint.negISMulEquiv`), with inverse
 multiplication by `Complex.I`. The two parts therefore have the same real dimension, and since
 they are complementary (`finrank_selfAdjoint_add_finrank_skewAdjoint`) each has real dimension
 equal to the complex dimension of the whole space.
@@ -24,8 +25,6 @@ skew-Hermitian matrices, the Lie algebra `𝔲(n)` of the unitary group, as `n²
 
 ## Main results
 
-* `skewAdjoint.negISMulEquiv`: multiplication by `-I` as a real-linear equivalence
-  `skewAdjoint A ≃ₗ[ℝ] selfAdjoint A`.
 * `Complex.finrank_real_skewAdjoint_eq_finrank_selfAdjoint`: in a complex star module, the
   skew-adjoint and self-adjoint parts have the same real dimension.
 * `Complex.finrank_real_selfAdjoint`, `Complex.finrank_real_skewAdjoint`: in a finite-dimensional
@@ -40,29 +39,6 @@ public section
 open Module Complex
 
 variable {A : Type*} [AddCommGroup A] [Module ℂ A] [StarAddMonoid A] [StarModule ℂ A]
-
-/-- Multiplication by `-I` as a real-linear equivalence from the skew-adjoint part of a complex
-star module onto its self-adjoint part, with inverse multiplication by `I`. Its forward map is
-`skewAdjoint.negISMul`. -/
-def skewAdjoint.negISMulEquiv : skewAdjoint A ≃ₗ[ℝ] selfAdjoint A where
-  toFun := skewAdjoint.negISMul
-  map_add' := skewAdjoint.negISMul.map_add
-  map_smul' := skewAdjoint.negISMul.map_smul
-  invFun b := ⟨I • (b : A), I_smul_mem_skewAdjoint_iff_isSelfAdjoint.2 b.2⟩
-  left_inv a := Subtype.ext (skewAdjoint.I_smul_neg_I a)
-  right_inv b := by ext; simp [smul_smul]
-
-/-- The forward map of `skewAdjoint.negISMulEquiv` is `skewAdjoint.negISMul`. -/
-@[simp]
-theorem skewAdjoint.negISMulEquiv_apply (a : skewAdjoint A) :
-    skewAdjoint.negISMulEquiv a = skewAdjoint.negISMul a :=
-  (rfl)
-
-/-- The inverse of `skewAdjoint.negISMulEquiv` is multiplication by `I`. -/
-@[simp]
-theorem skewAdjoint.coe_negISMulEquiv_symm_apply (b : selfAdjoint A) :
-    ((skewAdjoint.negISMulEquiv.symm b : skewAdjoint A) : A) = I • (b : A) :=
-  (rfl)
 
 namespace Complex
 

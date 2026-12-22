@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Integrals.LogPower
+public import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Power
 
 /-!
 # Reflected logarithmic moment integrals

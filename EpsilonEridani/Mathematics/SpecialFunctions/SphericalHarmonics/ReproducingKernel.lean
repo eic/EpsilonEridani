@@ -70,7 +70,7 @@ theorem toLp_sphericalHarmonicKernel_mem_sphericalHarmonicSubmodule (l : ℕ) (x
   have hx : sphericalHarmonicKernel μ l x =
       ∑ m : Fin (2 * l + 1), sphericalHarmonic μ ⟨l, m⟩ x • sphericalHarmonic μ ⟨l, m⟩ := by
     ext y
-    simp [ContinuousMap.sum_apply]
+    simp [sum_apply]
   rw [hx, map_sum]
   exact Submodule.sum_mem _ fun m _ ↦ by
     rw [map_smul]
@@ -172,5 +172,16 @@ theorem integral_sphericalHarmonicKernel_mul_sphericalHarmonic_of_ne
   apply integral_sphericalHarmonicKernel_mul_of_mem_orthogonal
   exact (isOrtho_sphericalHarmonicSubmodule h).ge
     (toLp_sphericalHarmonic_mem_sphericalHarmonicSubmodule μ k m)
+
+/-- The diagonal of the degree-`l` reproducing kernel integrates to the dimension of the
+space of degree-`l` harmonics. -/
+@[simp↓]
+theorem integral_sphericalHarmonicKernel_diag (l : ℕ) :
+    ∫ x, sphericalHarmonicKernel μ l x x ∂μ.toSphere = (2 * l + 1 : ℝ) := by
+  simp only [sphericalHarmonicKernel, ContinuousMap.coe_mk]
+  simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] using
+    integral_finiteRankKernel_self (μ := μ.toSphere)
+      (φ := fun m : Fin (2 * l + 1) ↦ sphericalHarmonic μ ⟨l, m⟩)
+      (fun m ↦ by simp [integral_sphericalHarmonic_mul_sphericalHarmonic])
 
 end EpsilonEridani

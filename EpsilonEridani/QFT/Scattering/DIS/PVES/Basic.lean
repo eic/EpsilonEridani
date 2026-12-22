@@ -12,13 +12,15 @@ public import EpsilonEridani.QFT.Scattering.DIS.PVES.Processes.EE
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Processes.EP
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Examples.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Examples.Moller.Basic
+public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.Contraction
 /-!
 
 # DIS PVES Basic API
 
 This module exports base PVES interfaces:
 - electroweak parameter and effective coupling contracts,
-- neutral-current mediator and gamma/Z/interference decomposition contracts.
+- neutral-current mediator and gamma/Z/interference decomposition contracts,
+- neutral-current cross sections from the leptonic trace contraction.
 
 ## Scope of the present formalization
 

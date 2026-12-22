@@ -245,6 +245,21 @@ theorem pathLink_cons_cons (W : GaugeLink V G) (x y : V) (l : List V) :
     W.pathLink (x :: y :: l) = W x y * W.pathLink (y :: l) := by
   rw [pathLink]
 
+/-- A map of the corners that preserves the individual segment links preserves the link
+along the whole path. -/
+theorem pathLink_map {V' : Type*} [AddCommGroup V'] [Module ℝ V']
+    (W : GaugeLink V G) (W' : GaugeLink V' G) (F : V → V')
+    (h : ∀ a b, W' (F a) (F b) = W a b) (l : List V) :
+    W'.pathLink (l.map F) = W.pathLink l := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    cases l with
+    | nil => simp
+    | cons b l =>
+      simp only [List.map_cons, pathLink_cons_cons] at ih ⊢
+      rw [h, ← ih]
+
 /-- **Composition under concatenation**: the link along a path through the corner `y` is the
 product of the links of the part before `y` and the part after `y`. -/
 theorem pathLink_append_cons (W : GaugeLink V G) (l₁ l₂ : List V) (y : V) :

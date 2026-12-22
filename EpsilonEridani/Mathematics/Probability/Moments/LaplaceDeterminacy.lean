@@ -64,7 +64,7 @@ theorem Measure.ext_of_integral_exp_eqOn_Ioi {μ ν : Measure ℝ} {t₀ : ℝ}
   have hlt : ∀ {u : ℝ}, u < 1 → t₀ < s - u := fun hu => by linarith
   have hI : Iio 1 ⊆ integrableExpSet id (μ.withDensity fun E => w E) :=
     fun _ hu => hmem (hμ _ (hlt hu))
-  have := TauCeti.isFiniteMeasure_of_zero_mem_integrableExpSet
+  have := TauCeti.zero_mem_integrableExpSet_iff.1
     (hmem (ρ := ν) (hν _ (hlt (u := 0) one_pos)))
   have htilt : (μ.withDensity fun E => w E) = ν.withDensity fun E => w E :=
     TauCeti.Measure.ext_of_mgf (interior_mono hI (by simp))

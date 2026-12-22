@@ -120,6 +120,22 @@ theorem transpose_gluonSuperpotential (F : ι → Matrix n n ℝ) (A : n → ι 
   have h (a : ι) := apply_eq_neg_of_transpose_eq_neg (hF a) κ μ
   simp [gluonSuperpotential_apply, dotProduct, h]
 
+omit [Fintype n] [DecidableEq n] in
+/-- The line derivative of a component of the gauge-field superpotential, by the product rule. -/
+theorem hasLineDerivAt_gluonSuperpotential_apply {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {F : E → ι → Matrix n n ℝ} {A : E → n → ι → ℝ} {x v : E}
+    {dF : ι → Matrix n n ℝ} {dA : n → ι → ℝ} {ν κ μ : n}
+    (hdF : ∀ a, HasLineDerivAt ℝ (fun y => F y a κ μ) (dF a κ μ) x v)
+    (hdA : ∀ a, HasLineDerivAt ℝ (fun y => A y ν a) (dA ν a) x v) :
+    HasLineDerivAt ℝ (fun y => gluonSuperpotential (F y) (A y) ν κ μ)
+      (gluonSuperpotential dF (A x) ν κ μ + gluonSuperpotential (F x) dA ν κ μ) x v := by
+  simp only [HasLineDerivAt] at hdF hdA ⊢
+  have h := (HasDerivAt.fun_sum fun a (_ : a ∈ Finset.univ) =>
+    (hdF a).fun_mul (hdA a)).fun_neg
+  simp only [gluonSuperpotential_apply, dotProduct]
+  rw [← neg_add, ← Finset.sum_add_distrib]
+  simpa only [zero_smul, add_zero] using h
+
 omit [Fintype n] in
 /-- The ordinary coordinate derivative of the superpotential, by the product rule. -/
 theorem tensorPartialDeriv_gluonSuperpotential {F : (n → ℝ) → ι → Matrix n n ℝ}
@@ -131,13 +147,8 @@ theorem tensorPartialDeriv_gluonSuperpotential {F : (n → ℝ) → ι → Matri
       gluonSuperpotential (dF ρ) (A x) ν + gluonSuperpotential (F x) (dA ρ) ν := by
   apply tensorPartialDeriv_eq_of_hasLineDerivAt
   intro κ μ
-  -- The product rule is applied to each colour component along the coordinate line.
-  simp only [HasLineDerivAt] at hdF hdA ⊢
-  have h := (HasDerivAt.fun_sum fun a (_ : a ∈ Finset.univ) =>
-    (hdF a κ μ).fun_mul (hdA a)).fun_neg
-  simp only [Matrix.add_apply, gluonSuperpotential_apply, dotProduct]
-  rw [← neg_add, ← Finset.sum_add_distrib]
-  simpa only [zero_smul, add_zero] using h
+  simpa only [Matrix.add_apply] using
+    hasLineDerivAt_gluonSuperpotential_apply (fun a => hdF a κ μ) hdA
 
 /-- For a symmetric metric and antisymmetric field strengths, the improved gluon tensor is
 `gluonCanonicalPart` with the potential derivatives `∂_ν A_ρ` replaced by `F_{νρ}`. -/

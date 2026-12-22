@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Graph.Maps
 public import EpsilonEridani.Mathematics.Graph.Component
+public import EpsilonEridani.Mathematics.Graph.Delete
 import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 
 /-!
@@ -71,6 +72,14 @@ theorem vertexSet_contract (G : Graph α β) (F : Set β) :
 theorem edgeSet_contract (G : Graph α β) (F : Set β) :
     E(G.contract F) = E(G) \ F := by
   simp [contract]
+
+instance [Finite V(G)] : Finite V(G.contract F) := by
+  rw [vertexSet_contract]
+  exact ((Set.toFinite V(G)).image _).to_subtype
+
+instance [Finite E(G)] : Finite E(G.contract F) := by
+  rw [edgeSet_contract]
+  exact (Set.toFinite E(G)).sdiff.to_subtype
 
 /-- The vertex map lands in the vertex set of the contraction exactly on original vertices. -/
 @[simp↓, grind =]
@@ -262,7 +271,6 @@ theorem IsLink.ncard_vertexSet_contract_singleton_add_one [Finite V(G)]
     exact sdiff_eq_empty.mpr inter_subset_right
   have hbridge : H.IsBridge e := hlink.isBridge_iff_not_reachable_deleteEdges.mpr
     fun hr => hne (hr.eq_of_edgeSet_eq_empty hempty)
-  have : Finite V(H) := by simpa [H] using (inferInstance : Finite V(G))
   have hc := hbridge.componentCount_deleteEdges
   rw [componentCount_eq_ncard_vertexSet_of_edgeSet_eq_empty hempty] at hc
   rw [ncard_vertexSet_contract]

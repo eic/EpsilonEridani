@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -35,6 +36,8 @@ vectors fixed by the stabilizer of the pair.
   with non-zero Gram determinant spans together with its orthogonal complement, by Cramer's rule.
 * `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl.symm`, `IsAnisotropicOrthogonalCompl.symm`:
   both properties are independent of the order of the pair.
+* `LinearMap.BilinForm.IsAnisotropicOrthogonalCompl.separatingRight`:
+  anisotropy of the spectator space implies right-separation.
 * `LinearMap.BilinForm.apply_eq_zero_of_forall_isPairStabilizer`: for symmetric `g` in
   characteristic `≠ 2`, a vector fixed by the stabilizer `IsPairStabilizer g a b` is
   `g`-orthogonal to every non-null vector orthogonal to `a` and `b`, since the reflection in that
@@ -46,7 +49,7 @@ vectors fixed by the stabilizer of the pair.
 ## Relation to the orthogonal-complement API
 
 The vectors `g`-orthogonal to both `a` and `b` are the elements of the orthogonal complement
-`g.orthogonal (Submodule.span R {a, b})` (`LinearMap.BilinForm.orthogonal`,
+`g.orthogonal (Submodule.span R {a, b})` (`LinearMap.BilinForm.orthogonal`, and Tau Ceti's
 `LinearMap.BilinForm.mem_orthogonal_span_pair_iff`). In those terms
 `IsSpanningWithOrthogonalCompl g a b` says that `span R {a, b}` and its orthogonal complement have
 sup `⊤` (`LinearMap.BilinForm.isSpanningWithOrthogonalCompl_iff`), and
@@ -102,15 +105,12 @@ lemma IsAnisotropicOrthogonalCompl.symm {g : BilinForm R M} {a b : M}
     (h : g.IsAnisotropicOrthogonalCompl a b) : g.IsAnisotropicOrthogonalCompl b a :=
   ⟨fun u hbu hau hu => h.apply_self_ne_zero u hau hbu hu⟩
 
-/-- A vector lies in the `g`-orthogonal complement of `span R {a, b}` exactly when it is
-`g`-orthogonal to both `a` and `b`. -/
--- High priority, matching `Submodule.mem_orthogonalBilin_span`, so it is preferred over
--- `LinearMap.BilinForm.mem_orthogonal_iff`.
-@[simp high]
-lemma mem_orthogonal_span_pair_iff {g : BilinForm R M} {a b u : M} :
-    u ∈ g.orthogonal (Submodule.span R {a, b}) ↔ g a u = 0 ∧ g b u = 0 := by
-  rw [orthogonal, Submodule.mem_orthogonalBilin_span]
-  simp
+/-- Anisotropy of the orthogonal complement of a pair implies right-separation. -/
+lemma IsAnisotropicOrthogonalCompl.separatingRight {g : BilinForm R M} {a b : M}
+    (h : g.IsAnisotropicOrthogonalCompl a b) : g.SeparatingRight := by
+  intro u hu
+  by_contra hne
+  exact h.apply_self_ne_zero u (hu a) (hu b) hne (hu u)
 
 /-- The spanning property in terms of the orthogonal-complement API: `span R {a, b}` and its
 `g`-orthogonal complement have sup `⊤`. -/

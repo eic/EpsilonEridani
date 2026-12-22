@@ -307,6 +307,20 @@ theorem ofMomenta_transverseBoost (v : Transverse) (hP : plusComponent p + plusC
   · simp only [deltaT_ofMomenta, ← map_add, ← map_smul, ← map_sub]
     exact relativeTransverse_transverseBoost v (p' - p) hP'
 
+/-- A transverse isometry fixes the momentum fractions and acts on both relative transverse
+momenta by the same isometry. -/
+theorem ofMomenta_transverseIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse) :
+    ofMomenta (transverseIsometry R p) (transverseIsometry R p')
+      (transverseIsometry R k) =
+      ⟨(ofMomenta p p' k).x, (ofMomenta p p' k).skewness,
+        R (ofMomenta p p' k).kT, R (ofMomenta p p' k).deltaT⟩ := by
+  apply Kinematics.ext
+  · simp
+  · simp
+  · simp only [kT_ofMomenta, ← map_add, ← map_smul, relativeTransverse_transverseIsometry]
+  · simp only [deltaT_ofMomenta, ← map_add, ← map_smul, ← map_sub,
+      relativeTransverse_transverseIsometry]
+
 /-- If the plus components of both hadrons are positive, the skewness lies in `(-1, 1)`. -/
 lemma abs_skewness_ofMomenta_lt_one {p p' : Lorentz.Vector 3} (hp : 0 < plusComponent p)
     (hp' : 0 < plusComponent p') : |(ofMomenta p p' k).skewness| < 1 := by
