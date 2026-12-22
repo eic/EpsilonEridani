@@ -45,24 +45,6 @@ open Matrix Complex
 
 variable {n m ι : Type*} [Fintype n] [DecidableEq n] [Fintype m] [Fintype ι]
 
-/-- The quark Lagrangian is invariant under a simultaneous rotation of the quark field and
-its covariant derivatives preserving the vector and mass bilinears. -/
-theorem quarkLagrangian_mulVec (g : Matrix n n ℝ) (β : Matrix m m ℂ)
-    (γ : n → Matrix m m ℂ) (M : Matrix m m ℂ)
-    {U : Matrix m m ℂ} (hU : ∀ μ, Uᴴ * (β * γ μ) * U = β * γ μ)
-    (hM : Uᴴ * (β * M) * U = β * M) (ψ : m → ℂ) (Dψ : n → m → ℂ) :
-    quarkLagrangian g β γ M (U *ᵥ ψ) (fun ν => U *ᵥ Dψ ν) =
-      quarkLagrangian g β γ M ψ Dψ := by
-  have hbilin (μ ν : n) :
-      star (U *ᵥ ψ) ⬝ᵥ β *ᵥ (γ μ *ᵥ (U *ᵥ Dψ ν)) =
-        star ψ ⬝ᵥ β *ᵥ (γ μ *ᵥ Dψ ν) := by
-    rw [mulVec_mulVec (U *ᵥ Dψ ν) β (γ μ), mulVec_mulVec (Dψ ν) β (γ μ),
-      star_mulVec_dotProduct_mulVec_mulVec, hU μ]
-  simp only [quarkLagrangian_def, mulVec_sub, dotProduct_sub, sub_re, diracOpApply_def,
-    mulVec_smul, mulVec_sum, dotProduct_smul, dotProduct_sum, hbilin]
-  rw [mulVec_mulVec (U *ᵥ ψ) β M, mulVec_mulVec ψ β M,
-    star_mulVec_dotProduct_mulVec_mulVec, hM]
-
 /-- Under a colour rotation of the curvature and ordinary potential derivatives, with an
 additional inhomogeneous term `E` in the latter, only the contraction of the rotated curvature
 with `E` contributes to the change in the canonical gluon tensor. -/
@@ -72,8 +54,11 @@ theorem gluonCanonicalPart_gaugeRotate_add [DecidableEq ι] (g : Matrix n n ℝ)
     gluonCanonicalPart g (gaugeRotate R F) (fun ν ρ => R *ᵥ dA ν ρ + E ν ρ) =
       gluonCanonicalPart g F dA + of (fun μ ν =>
         ∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => gaugeRotate R F a κ μ) ⬝ᵥ E ν ρ)) := by
-  change gluonCanonicalPart g (gaugeRotate R F) ((fun ν ρ => R *ᵥ dA ν ρ) + E) = _
-  rw [gluonCanonicalPart_add_right]
+  have hshift : (fun ν ρ => R *ᵥ dA ν ρ + E ν ρ) =
+      (fun ν ρ => R *ᵥ dA ν ρ) + E := by
+    funext ν ρ
+    simp only [Pi.add_apply]
+  rw [hshift, gluonCanonicalPart_add_right]
   congr 1
   ext μ ν
   simp only [gluonCanonicalPart_apply, gluonFieldSq_gaugeRotate g hR,

@@ -157,11 +157,9 @@ theorem gluonCurvature_gaugeTransform {n ι : Type*} [Fintype ι]
 theorem gluonCurvature_sub_of_symm {n ι : Type*} [Fintype ι] (A : n → ι → ℝ)
     (dA H : n → n → ι → ℝ) (ω : n → Matrix ι ι ℝ) (hH : ∀ ν ρ, H ν ρ = H ρ ν) :
     gluonCurvature A (dA - H) ω = gluonCurvature A dA ω := by
-  classical
-  change gluonCurvature A (fun ν ρ => dA ν ρ - H ν ρ) ω = _
-  simpa only [one_mulVec, Pi.zero_apply, zero_mulVec, sub_zero, zero_sub, add_zero,
-    ← sub_eq_add_neg, gaugeRotate_one] using
-    gluonCurvature_gaugeTransform (1 : Matrix ι ι ℝ) A 0 dA H ω ω 0
-      (by simp) (by simp) (by intro ν ρ; simp [hH ν ρ])
+  funext a
+  ext ν ρ
+  simp only [gluonCurvature_apply, Pi.sub_apply, hH ν ρ]
+  ring
 
 end EpsilonEridani.QFT.QCD
