@@ -106,8 +106,8 @@ at most `log ((Q² + M_X² - t) / m²)` when `W² > 0` and `M² ≤ Q²`
   the invariant fraction `ξ = Δ·q / P·q` (`xi`).
 * `rapidityGap_mem_Icc_log_inv_xi`: the two-sided bound with the invariant fraction, with
   `rapidityGap_mem_Icc_log_inv_xi_of_mem_physicalRegion` its physical-region corollary.
-* `xi_mem_Icc_exp_of_rapidityGap_eq_two`: the allowed interval of invariant momentum fractions
-  at a measured gap of two units.
+* `xi_mem_Icc_exp_of_mem_physicalRegion`: the allowed interval of invariant momentum fractions
+  at a measured gap in the physical region.
 
 ## References
 
@@ -541,9 +541,10 @@ theorem rapidityGap_mem_Icc_log_inv_xi_of_mem_physicalRegion (i : Fin d)
     (tMom_le_MX2_of_mem_physicalRegion isSymm_toBilinForm_minkowskiProduct hK)
     hX hY hs hsc hqT hT hqm hplus hminus hmX hmY hmXs hmYs
 
-/-- On the physical region, a measured gap of two units restricts the invariant momentum
-fraction to `[exp(-2 - c₁), exp(c₂ - 2)]`, retaining both computed error terms. -/
-theorem xi_mem_Icc_exp_of_rapidityGap_eq_two (i : Fin d) (K : DisKinematics (Vector d))
+/-- On the physical region, a measured rapidity gap `Δη` restricts the invariant momentum
+fraction to `[exp(-Δη - c₁), exp(c₂ - Δη)]`, retaining both computed error terms.
+For a gap of two units, this gives `[exp(-2 - c₁), exp(c₂ - 2)]`. -/
+theorem xi_mem_Icc_exp_of_mem_physicalRegion (i : Fin d) (K : DisKinematics (Vector d))
     (p : ι → Vector d) {M MY : ℝ}
     (hK : K ∈ physicalRegion (minkowskiProduct (d := d)).toBilinForm M MY) {s : Finset ι}
     (hX : pX K = ∑ j ∈ s, p j) (hY : K.pPrime = ∑ j ∈ sᶜ, p j)
@@ -554,20 +555,20 @@ theorem xi_mem_Icc_exp_of_rapidityGap_eq_two (i : Fin d) (K : DisKinematics (Vec
     (hminus : ∀ j ∉ s, 0 < (minkowskiAxis i).minus (p j)) {mX mY : ℝ} (hmX : 0 < mX)
     (hmY : 0 < mY)
     (hmXs : ∀ j ∈ s, mX ^ 2 ≤ 2 * (minkowskiAxis i).plus (p j) * (minkowskiAxis i).minus (p j))
-    (hmYs : ∀ j ∉ s, mY ^ 2 ≤ 2 * (minkowskiAxis i).plus (p j) * (minkowskiAxis i).minus (p j))
-    (hgap : rapidityGap p 1 (EuclideanSpace.single i 1) = 2) :
+    (hmYs : ∀ j ∉ s, mY ^ 2 ≤ 2 * (minkowskiAxis i).plus (p j) * (minkowskiAxis i).minus (p j)) :
     xi (minkowskiProduct (d := d)).toBilinForm K ∈ Set.Icc
-      (Real.exp (-2 - rapidityGapInvariantLowerError (minkowskiAxis i) K mX mY))
+      (Real.exp (-rapidityGap p 1 (EuclideanSpace.single i 1) -
+        rapidityGapInvariantLowerError (minkowskiAxis i) K mX mY))
       (Real.exp (rapidityGapUpperError (K.Q2 (minkowskiProduct (d := d)).toBilinForm)
         (MX2 (minkowskiProduct (d := d)).toBilinForm K)
         (tMom (minkowskiProduct (d := d)).toBilinForm K)
         (K.W2 (minkowskiProduct (d := d)).toBilinForm)
-        ((minkowskiProduct (d := d)).toBilinForm K.p K.p) (min mX mY) - 2)) := by
+        ((minkowskiProduct (d := d)).toBilinForm K.p K.p) (min mX mY) -
+        rapidityGap p 1 (EuclideanSpace.single i 1))) := by
   have hξ := xi_pos_of_mem_physicalRegion isSymm_toBilinForm_minkowskiProduct hK
-  have h := (mem_Icc_log_inv_iff hξ _ _ _).1
+  exact (mem_Icc_log_inv_iff hξ _ _ _).1
     (rapidityGap_mem_Icc_log_inv_xi_of_mem_physicalRegion i K p hK hX hY hs hsc hqT hT hqm
       hplus hminus hmX hmY hmXs hmYs)
-  simpa only [hgap] using h
 
 end Kinematics
 end Diffractive
