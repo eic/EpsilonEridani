@@ -65,6 +65,10 @@ axis `j`).
 * `hasDerivWithinAt_log_gpd_zero_skewness` and
   `transverseRadiusSq_eq_four_mul_derivWithin_log`: the radius is four times the
   logarithmic `t`-slope of `t ↦ H(x, 0, t)` at `t = 0`, when `H(x, 0, 0) ≠ 0`.
+* `abs_gpd_zero_skewness_sub_le`: the Lipschitz bound
+  `|H(x, 0, -‖Δ⊥‖²) - H(x, 0, 0)| ≤ 2π² ‖Δ⊥‖² ∫ d²b ‖b‖² |q(x, b)|`, which lets the slope pass under
+  an integral over `x` (`EpsilonEridani.Particles.Parton.GPD.ChargeRadius`).
+  `abs_gpd_zero_skewness_sub_le_of_nonpos` is its form in `t = -‖Δ⊥‖² ≤ 0`.
 * `impactParameterSecondMoment_nonneg`, `transverseRadiusSq_nonneg`: if the transform is
   non-negative almost everywhere — in particular under the positive-definiteness hypothesis
   that makes it a density — the second moment and the radius are non-negative.
@@ -193,6 +197,29 @@ theorem integrable_sq_apply_mul_impactParameterTransform
   simp only [norm_mul, norm_pow, Real.norm_eq_abs, sq_abs, abs_norm]
   gcongr
 
+/-- On the spacelike half-line `t ≤ 0`, the axis vector `√(-t) eⱼ` has `‖√(-t) eⱼ‖² = -t`. -/
+private lemma norm_sqrt_neg_smul_single_sq {t : ℝ} (ht : t ≤ 0) (j : Fin 2) :
+    ‖√(-t) • EuclideanSpace.single j (1 : ℝ)‖ ^ 2 = -t := by
+  simp [norm_smul, sq_sqrt (neg_nonneg.2 ht)]
+
+/-- The coordinate axis `Δ⊥ = √(-t) eⱼ`: for `t < 0` close to `0`, the profile is continuous at
+it (given continuity near `0`), `-‖Δ⊥‖² = t`, and `2π ⟪b, Δ⊥⟫ = 2π √(-t) bⱼ`. -/
+private lemma eventually_axis_impactParameter
+    (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) (j : Fin 2) :
+    ∀ᶠ t in 𝓝[<] 0,
+      ContinuousAt (zeroSkewnessProfile H i x) (√(-t) • EuclideanSpace.single j (1 : ℝ)) ∧
+      -‖√(-t) • EuclideanSpace.single j (1 : ℝ)‖ ^ 2 = t ∧
+      ∀ b : Transverse,
+        2 * π * ⟪b, √(-t) • EuclideanSpace.single j (1 : ℝ)⟫_ℝ = 2 * π * √(-t) * b j := by
+  have hΔ : Tendsto (fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ)) (𝓝[<] 0) (𝓝 0) := by
+    have hc : Continuous fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ) := by fun_prop
+    simpa using hc.continuousWithinAt.tendsto (s := Iio 0) (x := 0)
+  filter_upwards [hΔ.eventually hcont, self_mem_nhdsWithin] with t ht ht0
+  refine ⟨ht, by rw [norm_sqrt_neg_smul_single_sq ht0.le, neg_neg], fun b => ?_⟩
+  -- `EuclideanSpace.inner_single_right` leaves a `conj`, trivial on `ℝ`.
+  simp only [inner_smul_right, EuclideanSpace.inner_single_right, one_mul, conj_trivial,
+    mul_assoc]
+
 /-- **Inversion along a coordinate axis.** Under the hypotheses of
 `fourierInv_impactParameterTransform_apply` near `Δ⊥ = 0`, for `t < 0` close to `0` the value
 `H(x, 0, t)` is the cosine transform of `q` at `Δ = √(-t) eⱼ`:
@@ -203,33 +230,22 @@ theorem eventually_integral_cos_mul_impactParameterTransform
     (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) (j : Fin 2) :
     ∀ᶠ t in 𝓝[<] 0,
       ∫ b, cos (2 * π * √(-t) * b j) * impactParameterTransform H i x b = H i x 0 t := by
-  have hΔ : Tendsto (fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ)) (𝓝[<] 0) (𝓝 0) := by
-    have hc : Continuous fun t : ℝ => √(-t) • EuclideanSpace.single j (1 : ℝ) := by fun_prop
-    simpa using hc.continuousWithinAt.tendsto (s := Iio 0) (x := 0)
-  filter_upwards [hΔ.eventually hcont, self_mem_nhdsWithin] with t ht ht0
-  have hn : -‖√(-t) • EuclideanSpace.single j (1 : ℝ)‖ ^ 2 = t := by
-    simp [norm_smul, sq_sqrt (neg_nonneg.2 ht0.le)]
-  have h := integral_cos_mul_impactParameterTransform hint hFint ht
-  -- `EuclideanSpace.inner_single_right` leaves a `conj`, trivial on `ℝ`.
-  simpa only [inner_smul_right, EuclideanSpace.inner_single_right, one_mul, hn, conj_trivial,
-    mul_assoc] using h
+  filter_upwards [eventually_axis_impactParameter hcont j] with t ⟨ht, hn, hb⟩
+  simpa only [hb, hn] using integral_cos_mul_impactParameterTransform hint hFint ht
 
 /-- Fourier inversion along a coordinate axis, relative to the forward value: under the
 hypotheses of `eventually_integral_cos_mul_impactParameterTransform`, for `t < 0` close to `0`,
-`∫ d²b (1 - cos(2π √(-t) bⱼ)) q(x, b) = H(x, 0, 0) - H(x, 0, t)`. -/
+`∫ d²b (1 - cos(2π √(-t) bⱼ)) q(x, b) = H(x, 0, 0) - H(x, 0, t)`. This is
+`integral_one_sub_cos_mul_impactParameterTransform` at `Δ⊥ = √(-t) eⱼ`. -/
 theorem eventually_integral_one_sub_cos_mul_impactParameterTransform
     (hint : Integrable (zeroSkewnessProfile H i x))
     (hFint : Integrable (impactParameterTransform H i x))
     (hcont : ∀ᶠ Δ in 𝓝 0, ContinuousAt (zeroSkewnessProfile H i x) Δ) (j : Fin 2) :
     ∀ᶠ t in 𝓝[<] 0, ∫ b, (1 - cos (2 * π * √(-t) * b j)) * impactParameterTransform H i x b =
       H i x 0 0 - H i x 0 t := by
-  filter_upwards [eventually_integral_cos_mul_impactParameterTransform hint hFint hcont j]
-    with t ht
-  have hcos : Integrable fun b => cos (2 * π * √(-t) * b j) * impactParameterTransform H i x b :=
-    hFint.bdd_mul (c := 1) (by fun_prop) (ae_of_all _ fun b => by
-      simpa only [norm_eq_abs] using abs_cos_le_one _)
-  simp only [one_sub_mul]
-  rw [integral_sub hFint hcos, ht, integral_impactParameterTransform hint hFint hcont.self_of_nhds]
+  filter_upwards [eventually_axis_impactParameter hcont j] with t ⟨ht, hn, hb⟩
+  simpa only [hb, hn] using
+    integral_one_sub_cos_mul_impactParameterTransform hint hFint ht hcont.self_of_nhds
 
 /-- **The `t`-slope is the second moment.** If the zero-skewness profile is integrable, its
 impact-parameter transform has a finite second moment, and the profile is continuous near
@@ -305,6 +321,54 @@ theorem transverseRadiusSq_eq_four_mul_derivWithin_log
   rw [(hasDerivWithinAt_log_gpd_zero_skewness hint hmom hcont h0).derivWithin
     (uniqueDiffWithinAt_Iic 0)]
   ring
+
+/-- **A Lipschitz bound at `t = 0`.** If the zero-skewness profile is integrable, its
+impact-parameter transform has a finite second moment, and the profile is continuous at `0` and at
+`Δ⊥`, then `|H(x, 0, -‖Δ⊥‖²) - H(x, 0, 0)| ≤ 2π² ‖Δ⊥‖² ∫ d²b ‖b‖² |q(x, b)|`. The constant is
+independent of `Δ⊥`, so of `t = -‖Δ⊥‖²`; integrated over the momentum fraction it is the
+dominating function that lets the slope of `hasDerivWithinAt_gpd_zero_skewness` pass under an
+integral over `x`. -/
+theorem abs_gpd_zero_skewness_sub_le
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b) {Δ : Transverse}
+    (hΔ : ContinuousAt (zeroSkewnessProfile H i x) Δ)
+    (h0 : ContinuousAt (zeroSkewnessProfile H i x) 0) :
+    |H i x 0 (-‖Δ‖ ^ 2) - H i x 0 0| ≤
+      2 * π ^ 2 * ‖Δ‖ ^ 2 * ∫ b, ‖b‖ ^ 2 * |impactParameterTransform H i x b| := by
+  have hFint := integrable_impactParameterTransform_of_integrable_norm_sq_mul hmom
+  have hg : Integrable fun b => ‖b‖ ^ 2 * |impactParameterTransform H i x b| :=
+    hmom.abs.congr (ae_of_all _ fun b => by simp only [abs_mul, abs_pow, abs_norm])
+  calc |H i x 0 (-‖Δ‖ ^ 2) - H i x 0 0|
+      = ‖∫ b, (1 - cos (2 * π * ⟪b, Δ⟫_ℝ)) * impactParameterTransform H i x b‖ := by
+        rw [abs_sub_comm, integral_one_sub_cos_mul_impactParameterTransform hint hFint hΔ h0,
+          Real.norm_eq_abs]
+    _ ≤ ∫ b, 2 * π ^ 2 * ‖Δ‖ ^ 2 * (‖b‖ ^ 2 * |impactParameterTransform H i x b|) :=
+        norm_integral_le_of_norm_le (hg.const_mul _) (ae_of_all _ fun b => ?_)
+    _ = 2 * π ^ 2 * ‖Δ‖ ^ 2 * ∫ b, ‖b‖ ^ 2 * |impactParameterTransform H i x b| :=
+        integral_const_mul _ _
+  -- `1 - cos u ≤ u² / 2` with `u = 2π ⟪b, Δ⟫`, and `⟪b, Δ⟫² ≤ ‖b‖² ‖Δ‖²`.
+  have hin : ⟪b, Δ⟫_ℝ ^ 2 ≤ (‖b‖ * ‖Δ‖) ^ 2 := by
+    simpa only [sq_abs] using
+      pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm b Δ) 2
+  have hu : 1 - cos (2 * π * ⟪b, Δ⟫_ℝ) ≤ 2 * π ^ 2 * ‖Δ‖ ^ 2 * ‖b‖ ^ 2 := by
+    have h := one_sub_sq_div_two_le_cos (x := 2 * π * ⟪b, Δ⟫_ℝ)
+    nlinarith [sq_nonneg π]
+  simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 (cos_le_one _))]
+  linarith [mul_le_mul_of_nonneg_right hu (abs_nonneg (impactParameterTransform H i x b))]
+
+/-- **The Lipschitz bound in `t`.** Under the hypotheses of `abs_gpd_zero_skewness_sub_le` at
+`Δ⊥ = √(-t) eⱼ`, for `t ≤ 0`,
+`|H(x, 0, t) - H(x, 0, 0)| ≤ 2π² (-t) ∫ d²b ‖b‖² |q(x, b)|`. -/
+theorem abs_gpd_zero_skewness_sub_le_of_nonpos
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b) {t : ℝ} (ht : t ≤ 0)
+    (j : Fin 2)
+    (hΔ : ContinuousAt (zeroSkewnessProfile H i x) (√(-t) • EuclideanSpace.single j (1 : ℝ)))
+    (h0 : ContinuousAt (zeroSkewnessProfile H i x) 0) :
+    |H i x 0 t - H i x 0 0| ≤
+      2 * π ^ 2 * (-t) * ∫ b, ‖b‖ ^ 2 * |impactParameterTransform H i x b| := by
+  have h := abs_gpd_zero_skewness_sub_le hint hmom hΔ h0
+  rwa [norm_sqrt_neg_smul_single_sq ht, neg_neg] at h
 
 /-! ### The exponential `t`-profile -/
 
