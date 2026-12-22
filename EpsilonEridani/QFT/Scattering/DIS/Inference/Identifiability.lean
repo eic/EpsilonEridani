@@ -243,8 +243,11 @@ theorem sub_mem_blindSubspace_of_predict_eq (X : Experiment E m) (f g : E)
   have ha : X a f = X a g := congrFun h a
   rw [map_sub, ha, sub_self]
 
+-- `high`: Mathlib's `@[simp]` `ContinuousLinearMap.coe_pi'` would otherwise rewrite the
+-- left-hand side to `fun c i => X i c` first (simpNF).
 /-- The prediction map of an experiment is bounded: it is the continuous linear map
 `ContinuousLinearMap.pi X` into `Fin m → ℝ`. -/
+@[simp high]
 theorem coe_pi_eq_predict (X : Experiment E m) : ⇑(ContinuousLinearMap.pi X) = predict X := by
   funext f a
   rw [ContinuousLinearMap.pi_apply, predict_apply]
@@ -564,7 +567,7 @@ against the kernel. -/
 def kernelMeasurement (K : DensityL2) : DensityL2 →L[ℝ] ℝ := innerSL ℝ K
 
 /-- The measurement functional attached to a kernel is the inner product against it. -/
-lemma kernelMeasurement_eq_innerSL (K : DensityL2) : kernelMeasurement K = innerSL ℝ K := (rfl)
+lemma kernelMeasurement_def (K : DensityL2) : kernelMeasurement K = innerSL ℝ K := (rfl)
 
 /-- The measurement functional in integral form.
 
@@ -592,10 +595,10 @@ every data vector in `Fin m → ℝ` exactly when its kernels are linearly indep
 theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {K : Fin m → H} :
     Function.Surjective (predict fun a => innerSL ℝ (K a)) ↔ LinearIndependent ℝ K := by
-  -- A kernel is determined by its measurement functional, which pairs it with itself.
+  -- A kernel is determined by its measurement functional (`innerSL_inj`).
   let L : H →ₗ[ℝ] H → ℝ := (LinearMap.ltoFun ℝ H ℝ ℝ).comp (innerₗ H)
-  have hL : LinearMap.ker L = ⊥ := LinearMap.ker_eq_bot'.mpr fun k hk => by
-    simpa [L] using congrFun hk k
+  have hL : LinearMap.ker L = ⊥ := LinearMap.ker_eq_bot.mpr fun k k' h =>
+    innerSL_inj (𝕜 := ℝ) |>.mp <| ContinuousLinearMap.ext fun f => by simpa [L] using congrFun h f
   have hLK : ⇑L ∘ K = fun a => ⇑(innerSL ℝ (K a)) := by
     funext a f
     simp [L]
@@ -606,7 +609,7 @@ theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [Inner
 theorem predict_experimentOfKernels_surjective_iff {K : Fin m → DensityL2} :
     Function.Surjective (predict (experimentOfKernels K)) ↔ LinearIndependent ℝ K := by
   have hK : experimentOfKernels K = fun a => innerSL ℝ (K a) := funext fun a => by
-    rw [experimentOfKernels_apply, kernelMeasurement_eq_innerSL]
+    rw [experimentOfKernels_apply, kernelMeasurement_def]
   rw [hK]
   exact predict_innerSL_surjective_iff
 

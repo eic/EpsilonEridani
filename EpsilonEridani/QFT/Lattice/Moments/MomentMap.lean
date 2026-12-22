@@ -57,7 +57,7 @@ what makes the range computable through a Gram matrix.
 
 ## Main statements
 
-* `truncatedMoments_eq_experimentOfKernels`: `truncatedMoments N` as a kernel experiment.
+* `truncatedMoments_def`: `truncatedMoments N` as a kernel experiment.
 * `truncatedMoments_apply`: the `n`-th measurement is the moment `∫₀¹ xⁿ f(x) dx`.
 * `predict_truncatedMoments_surjective`: every vector in `ℝᴺ` is a list of first `N` moments.
 * `finrank_quotient_blindSubspace_truncatedMoments`: the densities with vanishing first `N`
@@ -94,7 +94,7 @@ def truncatedMoments (N : ℕ) : Experiment DensityL2 N :=
 /-- `truncatedMoments N` is the experiment whose kernels are the monomials `xⁿ`, `n < N`. The
 definition is not exposed, so this is how other modules apply `experimentOfKernels` results to
 it. -/
-theorem truncatedMoments_eq_experimentOfKernels (N : ℕ) :
+theorem truncatedMoments_def (N : ℕ) :
     truncatedMoments N = experimentOfKernels fun n =>
       TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc 0 1) (X ^ (n : ℕ)) :=
   (rfl)
@@ -103,7 +103,7 @@ theorem truncatedMoments_eq_experimentOfKernels (N : ℕ) :
 @[simp]
 theorem truncatedMoments_apply (N : ℕ) (n : Fin N) (f : DensityL2) :
     truncatedMoments N n f = ∫ x in Ioc (0 : ℝ) 1, x ^ (n : ℕ) * f x := by
-  rw [truncatedMoments_eq_experimentOfKernels, experimentOfKernels_apply, kernelMeasurement_apply]
+  rw [truncatedMoments_def, experimentOfKernels_apply, kernelMeasurement_apply]
   refine integral_congr_ae ?_
   filter_upwards [TauCeti.coeFn_polynomialEvalLp ℝ (integrable_pow_restrict_Ioc 0 1)
     (X ^ (n : ℕ))] with x hx
@@ -119,7 +119,7 @@ theorem ofReal_truncatedMoments_apply (N : ℕ) (n : Fin N) (f : DensityL2) :
 first `N` Mellin moments of some square-integrable density on `(0, 1]`. -/
 theorem predict_truncatedMoments_surjective (N : ℕ) :
     Function.Surjective (predict (truncatedMoments N)) := by
-  rw [truncatedMoments_eq_experimentOfKernels]
+  rw [truncatedMoments_def]
   exact predict_experimentOfKernels_surjective_iff.mpr <|
     (linearIndependent_polynomialEvalLp_restrict_Ioc_X_pow zero_lt_one).comp _
       Fin.val_injective
@@ -137,7 +137,7 @@ densities sharing their first `N` moments with a given one form an affine subspa
 dimension (`Identifiability.mem_mk'_blindSubspace_iff`), however large `N` is. -/
 theorem not_finiteDimensional_blindSubspace_truncatedMoments (N : ℕ) :
     ¬ FiniteDimensional ℝ (blindSubspace (truncatedMoments N)) := by
-  rw [truncatedMoments_eq_experimentOfKernels]
+  rw [truncatedMoments_def]
   exact not_finiteDimensional_blindSubspace_kernels _
 
 end Moments

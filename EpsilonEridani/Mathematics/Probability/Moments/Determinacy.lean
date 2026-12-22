@@ -268,8 +268,8 @@ theorem integrable_pow_restrict_Ioc (a b : ℝ) (k : ℕ) :
     Integrable (fun x : ℝ => x ^ k) (volume.restrict (Ioc a b)) :=
   (continuous_pow k).integrableOn_Ioc
 
-/-- A polynomial is determined by its class in `L²((a, b])` for a nondegenerate interval: a
-nonzero polynomial has finitely many roots, so it does not vanish almost everywhere there. -/
+/-- A polynomial is determined by its class in `L²((a, b])` for a nondegenerate interval
+`a < b`: `polynomialEvalLp` is injective there. -/
 theorem polynomialEvalLp_restrict_Ioc_injective (hab : a < b) :
     Function.Injective
       (TauCeti.polynomialEvalLp ℝ (integrable_pow_restrict_Ioc a b)) := by
