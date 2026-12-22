@@ -122,7 +122,7 @@ theorem integral_norm_sub_pow_four_multivariateGaussian {ι : Type*} [Fintype ι
   -- `‖x - m‖⁴` is the double sum over coordinates of `(x i - m i)² (x j - m j)²`
   have hpt (x : EuclideanSpace ℝ ι) : ‖x - m‖ ^ 4 =
       ∑ i, ∑ j, (x i - m i) * (x i - m i) * (x j - m j) * (x j - m j) := by
-    rw [(by norm_num : (4 : ℕ) = 2 * 2), pow_mul, EuclideanSpace.real_norm_sq_eq, sq,
+    rw [show ‖x - m‖ ^ 4 = (‖x - m‖ ^ 2) ^ 2 by ring, EuclideanSpace.real_norm_sq_eq, sq,
       Finset.sum_mul_sum]
     simp only [PiLp.sub_apply, sq]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -148,8 +148,8 @@ theorem integral_norm_sub_pow_four_multivariateGaussian {ι : Type*} [Fintype ι
 theorem integral_norm_sub_sq_multivariateGaussian_smul_one {ι : Type*} [Fintype ι]
     [DecidableEq ι] {c : ℝ} (hc : 0 ≤ c) (m : EuclideanSpace ℝ ι) :
     ∫ x, ‖x - m‖ ^ 2 ∂multivariateGaussian m (c • (1 : Matrix ι ι ℝ)) = Fintype.card ι * c := by
-  rw [TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian
-    (Matrix.PosSemidef.one.smul hc), Matrix.trace_smul, Matrix.trace_one, smul_eq_mul, mul_comm]
+  simp [TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian
+    (Matrix.PosSemidef.one.smul hc), mul_comm]
 
 /-- The fourth moment of the distance of the isotropic multivariate Gaussian law with covariance
 `c • 1`, `c ≥ 0`, from its mean is `d (d + 2) c²`, with `d` the cardinality of `ι`. -/
@@ -157,9 +157,8 @@ theorem integral_norm_sub_pow_four_multivariateGaussian_smul_one {ι : Type*} [F
     [DecidableEq ι] {c : ℝ} (hc : 0 ≤ c) (m : EuclideanSpace ℝ ι) :
     ∫ x, ‖x - m‖ ^ 4 ∂multivariateGaussian m (c • (1 : Matrix ι ι ℝ)) =
       Fintype.card ι * (Fintype.card ι + 2) * c ^ 2 := by
-  rw [integral_norm_sub_pow_four_multivariateGaussian (Matrix.PosSemidef.one.smul hc),
-    Matrix.smul_mul, Matrix.one_mul, smul_smul, Matrix.trace_smul, Matrix.trace_smul,
-    Matrix.trace_one, smul_eq_mul, smul_eq_mul]
+  -- `simp` evaluates the traces `tr (c • 1) = c d` and `tr (c • 1 * c • 1) = c² d`
+  simp [integral_norm_sub_pow_four_multivariateGaussian (Matrix.PosSemidef.one.smul hc)]
   ring
 
 end ProbabilityTheory
