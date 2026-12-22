@@ -24,10 +24,11 @@ The definition takes a real density on the full real line, so it
 also applies to quark channels with a signed momentum fraction. For the individual collinear
 PDFs the support is `[0, 1]`.
 
-For integrable densities the transform is continuous, vanishes at large absolute Ioffe time,
-and is injective up to almost-everywhere equality, without assuming integrability
-of the transform itself. When both are integrable, Fourier inversion with the negative physical
-phase recovers the density almost everywhere. Differentiating the transform relates its derivatives
+The transform is continuous and vanishes at large absolute Ioffe time for every density,
+by totalization of the Fourier integral. For integrable densities it is injective up to
+almost-everywhere equality, without assuming integrability of the transform itself. When both are
+integrable, Fourier inversion with the negative physical phase recovers the density almost
+everywhere. Differentiating the transform relates its derivatives
 at the origin to the Mellin moments, with the factor `i^n` and the Mellin index `n+1`.
 
 ## References
@@ -54,7 +55,7 @@ open Complex (I)
 /-- The light-cone Ioffe-time distribution of a real density at fixed renormalization scale.
 Mathlib uses a factor of `2π` in its Fourier phase, so the frequency is rescaled by
 `-(2π)⁻¹` to obtain the positive physical phase. As with the Bochner integral, the transform
-is totalized; its physical analytic properties are stated for integrable densities. -/
+is totalized and vanishes identically for non-integrable densities. -/
 def lightConeIoffeTimeDistribution (q : ℝ → ℝ) : ℝ → ℂ :=
   fun ν => 𝓕 (fun x : ℝ => (q x : ℂ)) ((-(2 * Real.pi))⁻¹ * ν)
 
@@ -62,6 +63,13 @@ def lightConeIoffeTimeDistribution (q : ℝ → ℝ) : ℝ → ℂ :=
 theorem lightConeIoffeTimeDistribution_def (q : ℝ → ℝ) :
     lightConeIoffeTimeDistribution q =
       fun ν => 𝓕 (fun x : ℝ => (q x : ℂ)) ((-(2 * Real.pi))⁻¹ * ν) := (rfl)
+
+/-- At Ioffe time `-(2π) w`, the distribution agrees with the Fourier transform at frequency `w`. -/
+theorem lightConeIoffeTimeDistribution_neg_two_pi_mul (q : ℝ → ℝ) (w : ℝ) :
+    lightConeIoffeTimeDistribution q (-(2 * Real.pi) * w) =
+      𝓕 (fun x : ℝ => (q x : ℂ)) w := by
+  have hp : -(2 * Real.pi) ≠ 0 := neg_ne_zero.mpr (by positivity)
+  simp only [lightConeIoffeTimeDistribution_def, ← mul_assoc, inv_mul_cancel₀ hp, one_mul]
 
 /-- The physical Fourier phase with Ioffe time `ν = P·z`. -/
 theorem lightConeIoffeTimeDistribution_eq_integral (q : ℝ → ℝ) (ν : ℝ) :
@@ -75,9 +83,9 @@ theorem lightConeIoffeTimeDistribution_eq_integral (q : ℝ → ℝ) (ν : ℝ) 
 
 variable {q r : ℝ → ℝ}
 
-/-- The distribution at zero Ioffe time counts the integral of an integrable collinear density. -/
+/-- The distribution at zero Ioffe time gives the totalized integral of the collinear density. -/
 @[simp]
-theorem lightConeIoffeTimeDistribution_apply_zero (_hq : Integrable q) :
+theorem lightConeIoffeTimeDistribution_apply_zero (q : ℝ → ℝ) :
     lightConeIoffeTimeDistribution q 0 = (∫ x, q x : ℝ) := by
   simp only [lightConeIoffeTimeDistribution_def, mul_zero, Real.fourier_apply_zero]
   exact integral_ofReal
@@ -111,29 +119,43 @@ theorem lightConeIoffeTimeDistribution_zero :
     lightConeIoffeTimeDistribution 0 = 0 := by
   simpa only [zero_smul] using (lightConeIoffeTimeDistribution_smul 0 (0 : ℝ → ℝ))
 
-/-- The Ioffe-time amplitude of an integrable density is bounded by its absolute integral. -/
-theorem norm_lightConeIoffeTimeDistribution_le (_hq : Integrable q) (ν : ℝ) :
+/-- Negating the density negates its Ioffe-time distribution. -/
+@[simp]
+theorem lightConeIoffeTimeDistribution_neg (q : ℝ → ℝ) :
+    lightConeIoffeTimeDistribution (-q) = -lightConeIoffeTimeDistribution q := by
+  simpa only [neg_one_smul] using (lightConeIoffeTimeDistribution_smul (-1) q)
+
+/-- The Ioffe-time distribution of a difference of integrable densities is the difference of
+their distributions. -/
+theorem lightConeIoffeTimeDistribution_sub (hq : Integrable q) (hr : Integrable r) :
+    lightConeIoffeTimeDistribution (q - r) =
+      lightConeIoffeTimeDistribution q - lightConeIoffeTimeDistribution r := by
+  rw [sub_eq_add_neg, lightConeIoffeTimeDistribution_add hq hr.neg,
+    lightConeIoffeTimeDistribution_neg, ← sub_eq_add_neg]
+
+/-- The Ioffe-time amplitude is bounded by the totalized absolute integral of the density. -/
+theorem norm_lightConeIoffeTimeDistribution_le (q : ℝ → ℝ) (ν : ℝ) :
     ‖lightConeIoffeTimeDistribution q ν‖ ≤ ∫ x, ‖q x‖ := by
   rw [lightConeIoffeTimeDistribution_def]
   simpa only [Complex.norm_real] using
     Real.norm_fourier_le_integral_norm (fun x : ℝ => (q x : ℂ)) ((-(2 * Real.pi))⁻¹ * ν)
 
-/-- The light-cone Ioffe-time distribution of an integrable density is continuous. -/
-theorem continuous_lightConeIoffeTimeDistribution (_hq : Integrable q) :
+/-- The totalized light-cone Ioffe-time distribution of every density is continuous. -/
+theorem continuous_lightConeIoffeTimeDistribution (q : ℝ → ℝ) :
     Continuous (lightConeIoffeTimeDistribution q) := by
   rw [lightConeIoffeTimeDistribution_def]
   exact (Real.uniformContinuous_fourier _).continuous.comp (continuous_const.mul continuous_id)
 
-/-- For an integrable density, the Riemann–Lebesgue lemma gives decay in both directions of
-Ioffe time. -/
-theorem tendsto_lightConeIoffeTimeDistribution_cocompact (_hq : Integrable q) :
+/-- The totalized Ioffe-time distribution decays in both directions of Ioffe time by the
+Riemann–Lebesgue lemma. -/
+theorem tendsto_lightConeIoffeTimeDistribution_cocompact (q : ℝ → ℝ) :
     Tendsto (lightConeIoffeTimeDistribution q) (cocompact ℝ) (𝓝 0) := by
   rw [lightConeIoffeTimeDistribution_def]
   exact (Real.zero_at_infty_fourier _).comp
     (Filter.tendsto_cocompact_mul_left₀ (inv_ne_zero (neg_ne_zero.mpr (by positivity))))
 
 /-- Hermitian reflection in Ioffe time follows from the reality of the collinear density. -/
-theorem lightConeIoffeTimeDistribution_neg (q : ℝ → ℝ) (ν : ℝ) :
+theorem lightConeIoffeTimeDistribution_apply_neg (q : ℝ → ℝ) (ν : ℝ) :
     lightConeIoffeTimeDistribution q (-ν) = conj (lightConeIoffeTimeDistribution q ν) := by
   simp only [lightConeIoffeTimeDistribution_def, mul_neg]
   have hstar : star (fun x : ℝ => (q x : ℂ)) = (fun x : ℝ => (q x : ℂ)) := by
@@ -157,7 +179,7 @@ theorem lightConeIoffeTimeDistribution_eq_iff (hq : Integrable q) (hr : Integrab
   have heq : 𝓕 (fun x : ℝ => (q x : ℂ)) = 𝓕 (fun x : ℝ => (r x : ℂ)) := by
     funext w
     have hw := congrFun h (-(2 * Real.pi) * w)
-    simpa [lightConeIoffeTimeDistribution_def, ← mul_assoc, Real.pi_ne_zero] using hw
+    simpa only [lightConeIoffeTimeDistribution_neg_two_pi_mul] using hw
   exact (hq.ofReal.ae_eq_of_fourier_eq hr.ofReal heq).mono fun _ hx =>
     Complex.ofReal_injective hx
 
@@ -168,16 +190,20 @@ theorem fourier_lightConeIoffeTimeDistribution_ae_eq (hq : Integrable q)
     (fun x => (2 * Real.pi)⁻¹ • 𝓕 (lightConeIoffeTimeDistribution q)
       ((2 * Real.pi)⁻¹ * x)) =ᵐ[volume] fun x => (q x : ℂ) := by
   have hp : 0 < 2 * Real.pi := by positivity
-  have hF : Integrable (𝓕 (fun x : ℝ => (q x : ℂ))) :=
-    (integrable_comp_mul_left_iff _ (inv_ne_zero (neg_ne_zero.mpr hp.ne'))).mp
-      (by simpa only [lightConeIoffeTimeDistribution_def] using hM)
+  have hF : Integrable (𝓕 (fun x : ℝ => (q x : ℂ))) := by
+    simpa only [lightConeIoffeTimeDistribution_neg_two_pi_mul] using
+      hM.comp_mul_left' (neg_ne_zero.mpr hp.ne')
   filter_upwards [hq.ofReal.fourierInv_fourier_ae_eq hF] with x hx
   have hscale : 𝓕 (lightConeIoffeTimeDistribution q) ((2 * Real.pi)⁻¹ * x) =
       (2 * Real.pi) • 𝓕⁻ (𝓕 (fun x : ℝ => (q x : ℂ))) x := by
-    simpa [lightConeIoffeTimeDistribution_def, Module.finrank_self, abs_of_pos hp,
-      hp.ne', smul_eq_mul, ← mul_assoc, Real.fourierInv_eq_fourier_neg] using
-      TauCeti.fourier_comp_smul (𝓕 (fun x : ℝ => (q x : ℂ))) (-(2 * Real.pi))⁻¹
-        ((2 * Real.pi)⁻¹ * x)
+    change 𝓕 (fun ν => 𝓕 (fun y : ℝ => (q y : ℂ)) ((-(2 * Real.pi))⁻¹ • ν))
+      ((2 * Real.pi)⁻¹ * x) = _
+    rw [TauCeti.fourier_comp_smul]
+    have hJacobian : |(-(2 * Real.pi))⁻¹ ^ Module.finrank ℝ ℝ|⁻¹ = 2 * Real.pi := by
+      rw [Module.finrank_self, pow_one, abs_inv, abs_neg, inv_inv, abs_of_pos hp]
+    have hfreq : ((-(2 * Real.pi))⁻¹)⁻¹ • ((2 * Real.pi)⁻¹ * x) = -x := by
+      rw [inv_inv, smul_eq_mul, ← mul_assoc, neg_mul, mul_inv_cancel₀ hp.ne', neg_one_mul]
+    rw [hJacobian, hfreq, Real.fourierInv_eq_fourier_neg]
   rw [hscale, smul_smul, inv_mul_cancel₀ hp.ne', one_smul, hx]
 
 /-- Integrable momentum-weighted densities through order `n` give an Ioffe-time distribution
@@ -206,16 +232,23 @@ theorem iteratedDeriv_lightConeIoffeTimeDistribution (n : ℕ)
   have heq : (fun x : ℝ => (-2 * (Real.pi : ℂ) * I * x) ^ n • (q x : ℂ)) =
       (-2 * (Real.pi : ℂ) * I) ^ n • (fun x : ℝ => (↑(x ^ n * q x) : ℂ)) := by
     funext x
-    simp [smul_eq_mul]
+    simp only [Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul, Complex.ofReal_pow, mul_pow]
     ring
+  have hscalar : (↑((-(2 * Real.pi))⁻¹) : ℂ) * (-2 * (Real.pi : ℂ) * I) = I := by
+    push_cast
+    field_simp [Real.pi_ne_zero]
   rw [heq, Real.fourier_const_smul, lightConeIoffeTimeDistribution_def]
   funext ν
-  simp only [Pi.smul_apply, Complex.real_smul, smul_eq_mul, ← mul_assoc]
-  congr 1
-  push_cast
-  rw [← mul_pow]
-  congr 1
-  field_simp [Real.pi_ne_zero]
+  simp only [Pi.smul_apply, Complex.real_smul, smul_eq_mul, ← mul_assoc, Complex.ofReal_pow]
+  rw [← mul_pow, hscalar]
+
+/-- A density vanishing almost everywhere off a compact interval has integrable polynomial
+weights whenever it is integrable on the interval. -/
+private theorem integrable_pow_mul_of_ae_eq_zero_off_Icc {a b : ℝ}
+    (hq : IntegrableOn q (Icc a b)) (hs : ∀ᵐ x ∂volume, x ∉ Icc a b → q x = 0)
+    (k : ℕ) : Integrable (fun x => x ^ k * q x) :=
+  (IntegrableOn.continuousOn_mul (by fun_prop) hq isCompact_Icc).integrable_of_ae_notMem_eq_zero
+    (hs.mono fun x hx hx' => by simp [hx hx'])
 
 /-- For an integrable collinear density supported almost everywhere on the unit interval,
 the derivatives at zero Ioffe time recover its Mellin moments. The derivative of order
@@ -224,16 +257,9 @@ theorem iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinDis (n : ℕ)
     (hq : Integrable q) (hs : ∀ᵐ x ∂volume, x ∉ Icc (0 : ℝ) 1 → q x = 0) :
     iteratedDeriv n (lightConeIoffeTimeDistribution q) 0 =
       I ^ n * mellinDis q ((n : ℂ) + 1) := by
-  have hmom (k : ℕ) (_ : k ≤ n) : Integrable (fun x => x ^ k * q x) := by
-    refine hq.norm.mono' ((continuous_pow k).aestronglyMeasurable.mul hq.aestronglyMeasurable) ?_
-    filter_upwards [hs] with x hx
-    by_cases h : x ∈ Icc (0 : ℝ) 1
-    · rw [norm_mul, norm_pow, Real.norm_eq_abs x]
-      exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (abs_nonneg _)
-        (abs_le.mpr ⟨by linarith [h.1], h.2⟩))
-    · simp [hx h]
-  rw [iteratedDeriv_lightConeIoffeTimeDistribution n hmom, Pi.smul_apply, smul_eq_mul,
-    lightConeIoffeTimeDistribution_apply_zero (hmom n le_rfl),
+  rw [iteratedDeriv_lightConeIoffeTimeDistribution n
+    (fun k _ => integrable_pow_mul_of_ae_eq_zero_off_Icc hq.integrableOn hs k),
+    Pi.smul_apply, smul_eq_mul, lightConeIoffeTimeDistribution_apply_zero,
     mellinDis_natCast_add_one_eq_ofReal, ← integral_Icc_eq_integral_Ioc]
   rw [setIntegral_eq_integral_of_ae_compl_eq_zero (hs.mono fun x hx hx' => by simp [hx hx'])]
 
