@@ -276,6 +276,7 @@ theorem IsLink.mem_cycleMatroid_closure_iff {x y : α} (he : G.IsLink e x y) :
 
 /-- The closure of `F` in the cycle matroid consists of the edges whose endpoints lie in the
 same connected component of the spanning restriction to `F`. -/
+@[simp]
 theorem mem_cycleMatroid_closure_iff :
     e ∈ (cycleMatroid G).closure F ↔
       ∃ x y, G.IsLink e x y ∧ (G.restrict F).Reachable x y := by
