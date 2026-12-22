@@ -100,10 +100,6 @@ section Weight
 variable {F 𝕜 : Type*} [NormedAddCommGroup F] [NormedRing 𝕜] [NormedSpace ℝ F]
   [Module 𝕜 F] [IsBoundedSMul 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 
-private theorem volumeIoiPow_eq_withDensity (n : ℕ) :
-    Measure.volumeIoiPow n = (dr).withDensity (fun r : R ↦ ENNReal.ofReal (r.val ^ n)) :=
-  rfl
-
 private theorem ae_pos_radialWeight (n : ℕ) : ∀ᵐ r : R ∂dr, 0 < r.val ^ n :=
   ae_of_all _ fun r ↦ pow_pos r.property n
 
@@ -112,35 +108,28 @@ private theorem aemeasurable_radialWeight (n : ℕ) :
 
 variable (𝕜)
 
-/-- Multiplication by the square root of the radial density `r^n`, i.e. by `r^(n/2)`,
-is an isometry from `L²(r^n dr)` onto `L²(dr)` on the positive half-line. -/
+/-- Multiplication by the square root `√(r^n)` of the radial density is an isometry from
+`L²(r^n dr)` onto `L²(dr)` on the positive half-line. -/
 noncomputable def volumeIoiPowL2Equiv (n : ℕ) :
     Lp F 2 (Measure.volumeIoiPow n) ≃ₗᵢ[𝕜] Lp F 2 dr :=
-  (TauCeti.castLpₗᵢ (volumeIoiPow_eq_withDensity n)).trans
-    (TauCeti.weightL2Isometry 𝕜 dr (fun r : R ↦ r.val ^ n)
-      (ae_pos_radialWeight n) (aemeasurable_radialWeight n))
+  TauCeti.weightL2Isometry 𝕜 dr (fun r : R ↦ r.val ^ n)
+    (ae_pos_radialWeight n) (aemeasurable_radialWeight n)
 
 /-- The radial isometry multiplies by the square root of the radial density. -/
 theorem coeFn_volumeIoiPowL2Equiv (n : ℕ) (f : Lp F 2 (Measure.volumeIoiPow n)) :
-    volumeIoiPowL2Equiv 𝕜 n f =ᵐ[dr] fun r : R ↦ √(r.val ^ n) • f r := by
-  simp only [volumeIoiPowL2Equiv, LinearIsometryEquiv.trans_apply]
-  simpa only [TauCeti.coeFn_castLpₗᵢ] using
-    TauCeti.coeFn_weightL2Isometry 𝕜 dr (fun r : R ↦ r.val ^ n)
-      (ae_pos_radialWeight n) (aemeasurable_radialWeight n)
-      (TauCeti.castLpₗᵢ (𝕜 := 𝕜) (volumeIoiPow_eq_withDensity n) f)
+    volumeIoiPowL2Equiv 𝕜 n f =ᵐ[dr] fun r : R ↦ √(r.val ^ n) • f r :=
+  TauCeti.coeFn_weightL2Isometry 𝕜 dr (fun r : R ↦ r.val ^ n)
+    (ae_pos_radialWeight n) (aemeasurable_radialWeight n) f
 
 /-- The inverse radial isometry divides by the square root of the radial density. -/
 theorem coeFn_volumeIoiPowL2Equiv_symm (n : ℕ) (f : Lp F 2 dr) :
     (volumeIoiPowL2Equiv 𝕜 n).symm f =ᵐ[Measure.volumeIoiPow n]
       fun r : R ↦ (√(r.val ^ n))⁻¹ • f r := by
   have hac : Measure.volumeIoiPow n ≪ dr := by
-    rw [volumeIoiPow_eq_withDensity]
+    rw [Measure.volumeIoiPow]
     exact withDensity_absolutelyContinuous _ _
-  have h := (TauCeti.coeFn_weightL2Isometry_symm 𝕜 dr (fun r : R ↦ r.val ^ n)
+  exact (TauCeti.coeFn_weightL2Isometry_symm 𝕜 dr (fun r : R ↦ r.val ^ n)
     (ae_pos_radialWeight n) (aemeasurable_radialWeight n) f).filter_mono hac.ae_le
-  filter_upwards [h] with r hr
-  simpa only [volumeIoiPowL2Equiv, LinearIsometryEquiv.symm_trans,
-    LinearIsometryEquiv.trans_apply, TauCeti.castLpₗᵢ_symm, TauCeti.coeFn_castLpₗᵢ] using hr
 
 end Weight
 
