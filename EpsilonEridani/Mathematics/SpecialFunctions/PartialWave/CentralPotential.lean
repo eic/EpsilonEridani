@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Mathematics.SpecialFunctions.PartialWave.Basic
 public import Mathlib.Analysis.Normed.Lp.lpHolder
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
@@ -45,53 +44,6 @@ variable {E 𝕜 ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontriv
   (μ : Measure E) [μ.IsAddHaarMeasure]
 
 local notation "radialPower" => (Module.finrank ℝ E - 1)
-local notation "P" => μ.toSphere.prod (Measure.volumeIoiPow radialPower)
-
-/-- The symbol on ambient space of a bounded central potential, with the radial
-profile given as an essentially bounded function on the positive half-line. -/
-noncomputable def radialSymbol : Lp 𝕜 ∞ dr →L[𝕜] Lp 𝕜 ∞ μ :=
-  (polarLpEquiv 𝕜 μ).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
-    (compQuasiMeasurePreservingTop 𝕜
-      (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower))
-
-/-- Central symbols have essential supremum bounded by that of their radial profiles. -/
-theorem norm_radialSymbol_le (a : Lp 𝕜 ∞ dr) :
-    ‖radialSymbol μ a‖ ≤ ‖a‖ := by
-  simpa [radialSymbol] using
-    norm_compQuasiMeasurePreservingTop_le (𝕜 := 𝕜)
-      (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower) a
-
-/-- In polar coordinates the central symbol is the radial profile, independent of direction. -/
-theorem coeFn_polarLpEquiv_radialSymbol (a : Lp 𝕜 ∞ dr) :
-    polarLpEquiv 𝕜 μ (radialSymbol μ a) =ᵐ[P]
-      fun q : Metric.sphere (0 : E) 1 × R ↦ a q.2 := by
-  simpa [radialSymbol, Function.comp_def] using
-    coeFn_compQuasiMeasurePreservingTop (𝕜 := 𝕜)
-      (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower) a
-
-/-- Away from the origin, the central symbol is evaluated at the positive radius. -/
-theorem coeFn_radialSymbol (a : Lp 𝕜 ∞ dr) :
-    ∀ᵐ x ∂μ, ∀ hx : x ≠ 0, radialSymbol μ a x = a ⟨‖x‖, norm_pos_iff.mpr hx⟩ := by
-  have h := coeFn_polarLpEquiv_symm_of_ae_eq 𝕜 μ
-    (polarLpEquiv 𝕜 μ (radialSymbol μ a)) (coeFn_polarLpEquiv_radialSymbol μ a)
-  rw [LinearIsometryEquiv.symm_apply_apply] at h
-  filter_upwards [h] with x hx hx'
-  exact (hx (Set.mem_compl_singleton_iff.mpr hx')).trans
-    (congrArg a (Subtype.ext (homeomorphUnitSphereProd_apply_snd_coe E _)))
-
-/-- Lifting a radial symbol preserves conjugation. -/
-@[simp]
-theorem radialSymbol_star (a : Lp 𝕜 ∞ dr) :
-    radialSymbol μ (star a) = star (radialSymbol μ a) := by
-  apply (polarLpEquiv 𝕜 μ).injective
-  apply Lp.ext
-  filter_upwards [coeFn_polarLpEquiv_radialSymbol μ (star a),
-    coeFn_polarLpEquiv 𝕜 μ (star (radialSymbol μ a)),
-    coeFn_polarLpEquiv_radialSymbol μ a, coeFn_polarLpEquiv 𝕜 μ (radialSymbol μ a),
-    μ.ae_toSphere_prod_volumeIoiPow_of_ae (Lp.coeFn_star (radialSymbol μ a)),
-    (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower).ae_eq_comp (Lp.coeFn_star a)]
-    with q ha hs hb hc hd he
-  simpa only [Function.comp_apply, Pi.star_apply, ha, hs, hd, ← hc, hb] using he
 
 variable (b : HilbertBasis ι 𝕜 (Lp 𝕜 2 μ.toSphere))
 
@@ -104,29 +56,19 @@ theorem multiplicationOperator_radialSymbol_partialWaveEmbedding (a : Lp 𝕜 �
       partialWaveEmbedding μ b i (multiplicationOperator a u) := by
   apply (polarLpEquiv 𝕜 μ).injective
   apply Lp.ext
-  rw [polarLpEquiv_partialWaveEmbedding]
-  have hprod (v : Lp 𝕜 2 dr) :
-      prodMul (b i) ((volumeIoiPowL2Equiv 𝕜 radialPower).symm v) =ᵐ[P]
-        fun q : Metric.sphere (0 : E) 1 × R ↦
-          b i q.1 * ((√(q.2.val ^ radialPower))⁻¹ • v q.2) := by
-    filter_upwards [coeFn_prodMul (b i) ((volumeIoiPowL2Equiv 𝕜 radialPower).symm v),
-      Measure.quasiMeasurePreserving_snd.ae_eq_comp
-        (coeFn_volumeIoiPowL2Equiv_symm 𝕜 radialPower v)] with q hq hv
-    exact hq.trans (congrArg (b i q.1 * ·) hv)
-  have hemb := coeFn_polarLpEquiv 𝕜 μ (partialWaveEmbedding μ b i u)
-  rw [polarLpEquiv_partialWaveEmbedding] at hemb
-  have hrad := coeFn_polarLpEquiv 𝕜 μ (radialSymbol μ a)
+  have hemb := (coeFn_polarLpEquiv 𝕜 μ (partialWaveEmbedding μ b i u)).symm.trans
+    (coeFn_polarLpEquiv_partialWaveEmbedding_hilbertBasis μ b i u)
   filter_upwards [coeFn_polarLpEquiv 𝕜 μ
       (multiplicationOperator (radialSymbol μ a) (partialWaveEmbedding μ b i u)),
     μ.ae_toSphere_prod_volumeIoiPow_of_ae
       (multiplicationOperator_ae (radialSymbol μ a) (partialWaveEmbedding μ b i u)),
-    hrad, coeFn_polarLpEquiv_radialSymbol μ a, hemb, hprod u,
-    hprod (multiplicationOperator a u),
+    coeFn_radialSymbol_apply_smul μ a, hemb,
+    coeFn_polarLpEquiv_partialWaveEmbedding_hilbertBasis μ b i (multiplicationOperator a u),
     (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower).ae_eq_comp
-      (multiplicationOperator_ae a u)]
-    with q h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
-  simp only [Function.comp_apply] at h₈
-  simp only [h₁, h₂, ← h₃, h₄, ← h₅, h₆, h₇, h₈, smul_eq_mul, RCLike.real_smul_eq_coe_mul]
+      (multiplicationOperator_ae a u)] with q hmul hamb hrad he hprod hu
+  simp only [Function.comp_apply] at hu
+  rw [hmul, hamb, hrad, he, hprod, hu]
+  simp only [smul_eq_mul, RCLike.real_smul_eq_coe_mul]
   ring
 
 /-- The partial-wave transform of a wave function multiplied by a bounded central potential
@@ -138,10 +80,17 @@ theorem partialWaveTransform_multiplicationOperator_radialSymbol (a : Lp 𝕜 �
       multiplicationOperator a (partialWaveTransform μ b f i) := by
   apply ext_inner_left 𝕜
   intro g
-  rw [inner_partialWaveTransform_apply, ← star_star (radialSymbol μ a),
-    ← inner_multiplicationOperator_left, ← radialSymbol_star,
-    multiplicationOperator_radialSymbol_partialWaveEmbedding,
-    ← inner_partialWaveTransform_apply, inner_multiplicationOperator_left, star_star]
+  calc
+    _ = ⟪partialWaveEmbedding μ b i g, multiplicationOperator (radialSymbol μ a) f⟫_𝕜 :=
+      inner_partialWaveTransform_apply μ b i _ g
+    _ = ⟪multiplicationOperator (radialSymbol μ (star a)) (partialWaveEmbedding μ b i g), f⟫_𝕜 := by
+      -- The adjoint of central multiplication has the conjugated radial symbol.
+      rw [inner_multiplicationOperator_left, radialSymbol_star, star_star]
+    _ = ⟪partialWaveEmbedding μ b i (multiplicationOperator (star a) g), f⟫_𝕜 := by
+      rw [multiplicationOperator_radialSymbol_partialWaveEmbedding]
+    _ = ⟪multiplicationOperator (star a) g, partialWaveTransform μ b f i⟫_𝕜 :=
+      (inner_partialWaveTransform_apply μ b i f _).symm
+    _ = _ := by rw [inner_multiplicationOperator_left, star_star]
 
 /-- As an operator identity, the partial-wave transform intertwines central multiplication
 with the componentwise multiplication operator on the Hilbert sum of radial amplitudes. -/

@@ -7,8 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
+public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 public import TauCeti.MeasureTheory.Function.Lp.Subtype
 public import TauCeti.MeasureTheory.Function.WeightL2Isometry
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Polar coordinates in Lebesgue spaces
@@ -18,6 +21,8 @@ equivalence between the ambient `Lᵖ` space and `Lᵖ` of the product of the un
 positive half-line with radial measure `r^(dim E - 1) dr`.
 For `L²`, TauCeti's `weightL2Isometry` also
 absorbs the radial density into the function, giving an isometry to the space with measure `dr`.
+On `L^∞`, TauCeti's `compQuasiMeasurePreservingTop` lifts an essentially bounded radial
+profile to an ambient function that depends only on the radius.
 -/
 
 public section
@@ -103,6 +108,101 @@ theorem coeFn_polarLpEquiv_symm (g : Lp F p P) :
   coeFn_polarLpEquiv_symm_of_ae_eq 𝕜 μ g Filter.EventuallyEq.rfl
 
 end Polar
+
+section RadialSymbol
+
+variable {E 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [RCLike 𝕜]
+  (μ : Measure E) [μ.IsAddHaarMeasure]
+
+local notation "radialPower" => (Module.finrank ℝ E - 1)
+local notation "P" => μ.toSphere.prod (Measure.volumeIoiPow radialPower)
+
+/-- The symbol on ambient space of a bounded central potential, with the radial
+profile given as an essentially bounded function on the positive half-line. -/
+noncomputable def radialSymbol : Lp 𝕜 ∞ dr →L[𝕜] Lp 𝕜 ∞ μ :=
+  (polarLpEquiv 𝕜 μ).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+    (compQuasiMeasurePreservingTop 𝕜
+      (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower))
+
+/-- Central symbols have essential supremum bounded by that of their radial profiles. -/
+theorem norm_radialSymbol_le (a : Lp 𝕜 ∞ dr) :
+    ‖radialSymbol μ a‖ ≤ ‖a‖ := by
+  simpa [radialSymbol] using
+    norm_compQuasiMeasurePreservingTop_le (𝕜 := 𝕜)
+      (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower) a
+
+/-- In polar coordinates the central symbol is the radial profile, independent of direction. -/
+theorem coeFn_polarLpEquiv_radialSymbol (a : Lp 𝕜 ∞ dr) :
+    polarLpEquiv 𝕜 μ (radialSymbol μ a) =ᵐ[P]
+      fun q : Metric.sphere (0 : E) 1 × R ↦ a q.2 := by
+  simpa [radialSymbol, Function.comp_def] using
+    coeFn_compQuasiMeasurePreservingTop (𝕜 := 𝕜)
+      (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower) a
+
+/-- At the ambient point corresponding to a polar coordinate pair, the central symbol is
+the radial profile almost everywhere for the polar product measure. -/
+theorem coeFn_radialSymbol_apply_smul (a : Lp 𝕜 ∞ dr) :
+    ∀ᵐ q : Metric.sphere (0 : E) 1 × R ∂P,
+      radialSymbol μ a (q.2.val • q.1.val) = a q.2 :=
+  (coeFn_polarLpEquiv 𝕜 μ (radialSymbol μ a)).symm.trans
+    (coeFn_polarLpEquiv_radialSymbol μ a)
+
+/-- Away from the origin, the central symbol is evaluated at the positive radius. -/
+theorem coeFn_radialSymbol (a : Lp 𝕜 ∞ dr) :
+    ∀ᵐ x ∂μ, ∀ hx : x ≠ 0, radialSymbol μ a x = a ⟨‖x‖, norm_pos_iff.mpr hx⟩ := by
+  have h := coeFn_polarLpEquiv_symm_of_ae_eq 𝕜 μ
+    (polarLpEquiv 𝕜 μ (radialSymbol μ a)) (coeFn_polarLpEquiv_radialSymbol μ a)
+  rw [LinearIsometryEquiv.symm_apply_apply] at h
+  filter_upwards [h] with x hx hx'
+  exact (hx (Set.mem_compl_singleton_iff.mpr hx')).trans
+    (congrArg a (Subtype.ext (homeomorphUnitSphereProd_apply_snd_coe E _)))
+
+/-- Lifting a radial symbol preserves conjugation. -/
+@[simp]
+theorem radialSymbol_star (a : Lp 𝕜 ∞ dr) :
+    radialSymbol μ (star a) = star (radialSymbol μ a) := by
+  apply (polarLpEquiv 𝕜 μ).injective
+  apply Lp.ext
+  filter_upwards [coeFn_polarLpEquiv_radialSymbol μ (star a),
+    coeFn_polarLpEquiv 𝕜 μ (star (radialSymbol μ a)),
+    coeFn_radialSymbol_apply_smul μ a,
+    μ.ae_toSphere_prod_volumeIoiPow_of_ae (Lp.coeFn_star (radialSymbol μ a)),
+    (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower).ae_eq_comp (Lp.coeFn_star a)]
+    with q ha hs hb hd he
+  simp only [Function.comp_apply, Pi.star_apply] at hd he
+  rw [ha, hs, hd, hb, he]
+
+/-- Lifting radial symbols preserves products. -/
+@[simp]
+theorem radialSymbol_mul (a b : Lp 𝕜 ∞ dr) :
+    radialSymbol μ (a * b) = radialSymbol μ a * radialSymbol μ b := by
+  apply (polarLpEquiv 𝕜 μ).injective
+  apply Lp.ext
+  filter_upwards [coeFn_polarLpEquiv_radialSymbol μ (a * b),
+    coeFn_polarLpEquiv 𝕜 μ (radialSymbol μ a * radialSymbol μ b),
+    coeFn_radialSymbol_apply_smul μ a, coeFn_radialSymbol_apply_smul μ b,
+    μ.ae_toSphere_prod_volumeIoiPow_of_ae (Lp.coeFn_mul (radialSymbol μ a) (radialSymbol μ b)),
+    (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower).ae_eq_comp (Lp.coeFn_mul a b)]
+    with q hab hpolar ha hb hmul hrad
+  simp only [Function.comp_apply, Pi.mul_apply] at hmul hrad
+  rw [hab, hpolar, hmul, ha, hb, hrad]
+
+/-- The constant unit radial profile lifts to the constant unit ambient symbol. -/
+@[simp]
+theorem radialSymbol_one : radialSymbol μ (1 : Lp 𝕜 ∞ dr) = 1 := by
+  apply (polarLpEquiv 𝕜 μ).injective
+  apply Lp.ext
+  filter_upwards [coeFn_polarLpEquiv_radialSymbol μ (1 : Lp 𝕜 ∞ dr),
+    coeFn_polarLpEquiv 𝕜 μ (1 : Lp 𝕜 ∞ μ),
+    μ.ae_toSphere_prod_volumeIoiPow_of_ae (Lp.coeFn_one (E := 𝕜) (μ := μ)),
+    (quasiMeasurePreserving_snd_volumeIoiPow μ.toSphere radialPower).ae_eq_comp
+      (Lp.coeFn_one (E := 𝕜) (μ := dr))]
+    with q ha hs hμ hdr
+  simp only [Function.comp_apply, Pi.one_apply] at hμ hdr
+  rw [ha, hs, hμ, hdr]
+
+end RadialSymbol
 
 section Weight
 

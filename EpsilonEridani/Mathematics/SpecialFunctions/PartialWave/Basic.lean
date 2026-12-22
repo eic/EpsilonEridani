@@ -69,6 +69,19 @@ theorem polarLpEquiv_partialWaveEmbedding (i : ι) (f : Lp 𝕜 2 dr) :
       prodMul (b i) ((volumeIoiPowL2Equiv 𝕜 radialPower).symm f) := by
   simp [partialWaveEmbedding]
 
+/-- The polar representative of a partial wave is the angular basis vector times the radial
+amplitude divided by the square root of the radial density. -/
+theorem coeFn_polarLpEquiv_partialWaveEmbedding_hilbertBasis (i : ι) (f : Lp 𝕜 2 dr) :
+    polarLpEquiv 𝕜 μ (partialWaveEmbedding μ b i f) =ᵐ[
+      μ.toSphere.prod (Measure.volumeIoiPow radialPower)]
+      fun q : Metric.sphere (0 : E) 1 × R ↦
+        b i q.1 * ((√(q.2.val ^ radialPower))⁻¹ • f q.2) := by
+  rw [polarLpEquiv_partialWaveEmbedding]
+  filter_upwards [coeFn_prodMul (b i) ((volumeIoiPowL2Equiv 𝕜 radialPower).symm f),
+    Measure.quasiMeasurePreserving_snd.ae_eq_comp
+      (coeFn_volumeIoiPowL2Equiv_symm 𝕜 radialPower f)] with q hq hf
+  exact hq.trans (congrArg (b i q.1 * ·) hf)
+
 /-- Partial waves are orthogonal whenever their angular basis indices differ. -/
 theorem orthogonalFamily_partialWaveEmbedding :
     OrthogonalFamily 𝕜 (fun _ : ι ↦ Lp 𝕜 2 dr)
@@ -155,18 +168,14 @@ theorem coeFn_polarLpEquiv_partialWaveEmbedding (i : I) (f : Lp ℝ 2 dr) :
     polarLpEquiv ℝ μ (partialWaveEmbedding μ Y i f) =ᵐ[
       μ.toSphere.prod (Measure.volumeIoiPow radialPower)]
       fun q : S × R ↦ sphericalHarmonic μ i q.1 * (f q.2 / q.2.val) := by
-  rw [polarLpEquiv_partialWaveEmbedding, sphericalHarmonicHilbertBasis_apply]
-  filter_upwards [coeFn_prodMul (sphericalHarmonicLp μ i)
-      ((volumeIoiPowL2Equiv ℝ radialPower).symm f),
-    Measure.quasiMeasurePreserving_fst.ae_eq_comp (coeFn_sphericalHarmonicLp μ i),
-    Measure.quasiMeasurePreserving_snd.ae_eq_comp
-      (coeFn_volumeIoiPowL2Equiv_symm ℝ radialPower f)]
-    with q hq hy hf
+  filter_upwards [coeFn_polarLpEquiv_partialWaveEmbedding_hilbertBasis μ Y i f,
+    Measure.quasiMeasurePreserving_fst.ae_eq_comp (coeFn_sphericalHarmonicLp μ i)]
+    with q hq hy
   have hweight : √(q.2.val ^ radialPower) = q.2.val := by
     norm_num [finrank_euclideanSpace_fin, Real.sqrt_sq q.2.property.le]
-  simp only [Function.comp_apply] at hf
-  rw [hweight, smul_eq_mul, ← div_eq_inv_mul] at hf
-  exact hq.trans (congrArg₂ (· * ·) hy hf)
+  simp only [Function.comp_apply] at hy
+  rw [hweight, smul_eq_mul, ← div_eq_inv_mul, sphericalHarmonicHilbertBasis_apply, hy] at hq
+  exact hq
 
 /-- On three-space away from the origin, the single partial wave has representative
 `Yᵢ(x / ‖x‖) u(‖x‖) / ‖x‖` almost everywhere. -/
