@@ -85,10 +85,10 @@ theorem posSemidef_nonFlipPositivityMatrix_zero_skewness_of_posSemidef_zeroSkewn
 /-- A model which, with the flat forward density `PDF.modelPdf Flavor 0 0`, has a positivity matrix
 that is positive semidefinite for `0 ≤ ξ < x ≤ 1` and `t ≤ 0` — so it satisfies the two-by-two
 positivity-matrix bound of `EpsilonEridani.Particles.Parton.GPD.Positivity.Basic` there — but whose
-impact-parameter transform is negative at the origin. At `ξ = 0` and `t > 0` the matrix is not
-positive semidefinite, since then `2 e^{4t} - e^t > 1`. On `0 ≤ x ≤ 1` and `|ξ| ≤ 1` its
-distribution `H` is the `t`-profile `2 e^{4t} - e^t`, independent of `x` and `ξ`, and it vanishes
-elsewhere; its `E` vanishes. -/
+impact-parameter transform is negative at the origin. At `ξ = 0`, `0 ≤ x ≤ 1` and `t > 0` the
+matrix is not positive semidefinite, since then `2 e^{4t} - e^t > 1`. On `0 ≤ x ≤ 1` and
+`|ξ| ≤ 1` its distribution `H` is the `t`-profile `2 e^{4t} - e^t`, independent of `x` and `ξ`,
+and it vanishes elsewhere; its `E` vanishes. -/
 def gaussianDifferenceModel (Flavor : Type) : Model Flavor where
   H _ x ξ t := if 0 ≤ x ∧ x ≤ 1 ∧ |ξ| ≤ 1 then 2 * Real.exp (4 * t) - Real.exp t else 0
   E _ _ _ _ := 0
@@ -170,6 +170,19 @@ theorem posSemidef_nonFlipPositivityMatrix_gaussianDifferenceModel {Q2 : ℝ} {i
   have := sq_two_mul_exp_sub_exp_le_one ht
   nlinarith [sq_nonneg ξ, sq_nonneg (2 * Real.exp (4 * t) - Real.exp t)]
 
+/-- The first component `2 e^{4t}` of the model's profile, in the exponential form
+`q e^{B t}` of `impactParameterTransform_eq_of_exp`. -/
+private lemma two_mul_exp_four_mul_eq_of_exp (i : Flavor) (x : ℝ) :
+    ∀ t ≤ 0, (fun _ _ _ t => 2 * Real.exp (4 * t) : Gpd Flavor) i x 0 t =
+      2 * Real.exp (4 * t) :=
+  fun _ _ => rfl
+
+/-- The second component `e^t` of the model's profile, in the exponential form `1 · e^{1 · t}` of
+`impactParameterTransform_eq_of_exp`. -/
+private lemma exp_eq_of_exp (i : Flavor) (x : ℝ) :
+    ∀ t ≤ 0, (fun _ _ _ t => Real.exp t : Gpd Flavor) i x 0 t = 1 * Real.exp (1 * t) :=
+  fun t _ => by simp
+
 /-- For `0 ≤ x ≤ 1` the zero-skewness profile of the model is that of the difference of the
 exponential distributions `2 e^{4t}` and `e^t`. -/
 lemma zeroSkewnessProfile_gaussianDifferenceModel {i : Flavor} {x : ℝ} (hx0 : 0 ≤ x)
@@ -186,12 +199,8 @@ theorem impactParameterTransform_gaussianDifferenceModel {i : Flavor} {x : ℝ} 
     (hx1 : x ≤ 1) (b : Transverse) :
     impactParameterTransform (gaussianDifferenceModel Flavor).H i x b =
       π / 2 * Real.exp (-(π ^ 2 * ‖b‖ ^ 2 / 4)) - π * Real.exp (-(π ^ 2 * ‖b‖ ^ 2)) := by
-  -- `e^t` is written as `1 · e^{1 · t}`, the exponential form of
-  -- `impactParameterTransform_eq_of_exp`.
-  have hH₁ : ∀ t ≤ 0, (fun _ _ _ t => 2 * Real.exp (4 * t) : Gpd Flavor) i x 0 t =
-      2 * Real.exp (4 * t) := fun _ _ => rfl
-  have hH₂ : ∀ t ≤ 0, (fun _ _ _ t => Real.exp t : Gpd Flavor) i x 0 t =
-      1 * Real.exp (1 * t) := fun t _ => by simp
+  have hH₁ := two_mul_exp_four_mul_eq_of_exp (Flavor := Flavor) i x
+  have hH₂ := exp_eq_of_exp (Flavor := Flavor) i x
   rw [impactParameterTransform_congr_of_zeroSkewnessProfile_eq
       (zeroSkewnessProfile_gaussianDifferenceModel hx0 hx1),
     impactParameterTransform_sub (integrable_zeroSkewnessProfile_of_exp (by norm_num) hH₁)
@@ -206,8 +215,7 @@ theorem impactParameterTransform_gaussianDifferenceModel_zero {i : Flavor} {x : 
     (hx1 : x ≤ 1) :
     impactParameterTransform (gaussianDifferenceModel Flavor).H i x 0 = -(π / 2) := by
   rw [impactParameterTransform_gaussianDifferenceModel hx0 hx1]
-  simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
-    zero_div, neg_zero, Real.exp_zero, mul_one]
+  simp only [norm_zero, zero_pow two_ne_zero, mul_zero, zero_div, neg_zero, Real.exp_zero, mul_one]
   ring
 
 /-- **Positive definiteness is strictly stronger than the positivity-matrix bound.** For
@@ -220,10 +228,9 @@ theorem not_posSemidef_zeroSkewnessProfile_gaussianDifferenceModel {i : Flavor} 
       zeroSkewnessProfile (gaussianDifferenceModel Flavor).H i x (a - b) := by
   intro hpd
   have hcont : Continuous (zeroSkewnessProfile (gaussianDifferenceModel Flavor).H i x) := by
-    rw [zeroSkewnessProfile_gaussianDifferenceModel hx0 hx1,
-      funext (zeroSkewnessProfile_sub _ _ i x)]
-    exact (continuous_zeroSkewnessProfile_of_exp (q := 2) (B := 4) fun _ _ => rfl).sub
-      (continuous_zeroSkewnessProfile_of_exp (q := 1) (B := 1) fun t _ => by simp)
+    rw [zeroSkewnessProfile_gaussianDifferenceModel hx0 hx1, zeroSkewnessProfile_sub]
+    exact (continuous_zeroSkewnessProfile_of_exp (two_mul_exp_four_mul_eq_of_exp i x)).sub
+      (continuous_zeroSkewnessProfile_of_exp (exp_eq_of_exp i x))
   have h := impactParameterTransform_nonneg hpd hcont 0
   rw [impactParameterTransform_gaussianDifferenceModel_zero hx0 hx1] at h
   linarith [Real.pi_pos]

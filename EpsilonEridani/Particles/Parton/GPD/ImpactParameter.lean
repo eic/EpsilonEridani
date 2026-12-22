@@ -115,10 +115,15 @@ lemma zeroSkewnessProfile_apply (H : Gpd Flavor) (i : Flavor) (x : ℝ) (Δ : Tr
   (rfl)
 
 /-- The profile of a difference of GPDs is the difference of their profiles. -/
-lemma zeroSkewnessProfile_sub (H₁ H₂ : Gpd Flavor) (i : Flavor) (x : ℝ) (Δ : Transverse) :
+lemma zeroSkewnessProfile_sub_apply (H₁ H₂ : Gpd Flavor) (i : Flavor) (x : ℝ) (Δ : Transverse) :
     zeroSkewnessProfile (H₁ - H₂) i x Δ =
       zeroSkewnessProfile H₁ i x Δ - zeroSkewnessProfile H₂ i x Δ := by
   simp
+
+/-- The profile of a difference of GPDs is the difference of their profiles, as functions. -/
+lemma zeroSkewnessProfile_sub (H₁ H₂ : Gpd Flavor) (i : Flavor) (x : ℝ) :
+    zeroSkewnessProfile (H₁ - H₂) i x = zeroSkewnessProfile H₁ i x - zeroSkewnessProfile H₂ i x :=
+  funext (zeroSkewnessProfile_sub_apply H₁ H₂ i x)
 
 /-- At vanishing transverse momentum transfer the profile is the forward value `H(x, 0, 0)`. -/
 lemma zeroSkewnessProfile_zero (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
@@ -191,10 +196,7 @@ theorem impactParameterTransform_sub {H₁ H₂ : Gpd Flavor} {i : Flavor} {x : 
     (b : Transverse) :
     impactParameterTransform (H₁ - H₂) i x b =
       impactParameterTransform H₁ i x b - impactParameterTransform H₂ i x b := by
-  have hprof : zeroSkewnessProfile (H₁ - H₂) i x =
-      zeroSkewnessProfile H₁ i x - zeroSkewnessProfile H₂ i x :=
-    funext (zeroSkewnessProfile_sub H₁ H₂ i x)
-  rw [impactParameterTransform_def, hprof, h₁.fourier_sub h₂]
+  rw [impactParameterTransform_def, zeroSkewnessProfile_sub, h₁.fourier_sub h₂]
   simp
 
 /-- **Transverse isotropy.** The transform is invariant under every linear isometry of the
