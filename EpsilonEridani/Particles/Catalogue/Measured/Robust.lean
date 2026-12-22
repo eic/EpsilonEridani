@@ -179,7 +179,7 @@ theorem Robust₂.of_le {P : ℝ → ℝ → Prop} {k' : ℚ≥0} (hk : k ≤ k'
 /-- The corner reduction for two quantities: a relation antitone in its first argument and
 monotone in its second on the measured box holds robustly exactly when it holds at the upper
 endpoint of `x` and the lower endpoint of `y`. -/
-theorem robust₂_iff_of_antitone_of_monotone {P : ℝ → ℝ → Prop}
+theorem robust₂_iff_of_antitoneOn_of_monotoneOn {P : ℝ → ℝ → Prop}
     (hP₁ : ∀ t ∈ y.realInterval k, AntitoneOn (P · t) (x.realInterval k))
     (hP₂ : ∀ s ∈ x.realInterval k, MonotoneOn (P s) (y.realInterval k)) :
     x.Robust₂ y k P ↔ P (x.upper k) (y.lower k) :=
@@ -193,7 +193,7 @@ value allowed for `y` exactly when the upper endpoint of `x` lies below the lowe
 `y`. -/
 @[simp]
 theorem robust₂_lt_iff : x.Robust₂ y k (· < ·) ↔ x.upper k < y.lower k :=
-  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· < ·))
+  (x.robust₂_iff_of_antitoneOn_of_monotoneOn y k (P := (· < ·))
     (fun t _ => Antitone.antitoneOn (f := (· < t)) (fun _ _ hs h => hs.trans_lt h) _)
     (fun s _ => Monotone.monotoneOn (f := (s < ·)) (fun _ _ ht h => h.trans_le ht) _)).trans
       Rat.cast_lt
@@ -201,7 +201,7 @@ theorem robust₂_lt_iff : x.Robust₂ y k (· < ·) ↔ x.upper k < y.lower k :
 /-- Robust weak order is a comparison of endpoints. -/
 @[simp]
 theorem robust₂_le_iff : x.Robust₂ y k (· ≤ ·) ↔ x.upper k ≤ y.lower k :=
-  (x.robust₂_iff_of_antitone_of_monotone y k (P := (· ≤ ·))
+  (x.robust₂_iff_of_antitoneOn_of_monotoneOn y k (P := (· ≤ ·))
     (fun t _ => Antitone.antitoneOn (f := (· ≤ t)) (fun _ _ hs h => hs.trans h) _)
     (fun s _ => Monotone.monotoneOn (f := (s ≤ ·)) (fun _ _ ht h => h.trans ht) _)).trans
       Rat.cast_le
