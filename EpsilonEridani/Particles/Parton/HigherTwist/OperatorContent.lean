@@ -33,15 +33,15 @@ the number of insertions; it bounds the number of insertions other than `D^+`
 (`OperatorContent.card_add_card_le_twist`).
 
 Second, the classifications acquire `D^i` and `D^-` insertions. A quark-number-neutral operator of
-twist three is either a derivative-free twist-three operator dressed with `D^+` insertions, or a
-twist-two field content with one `D^i`, or a single `F^{+i}` with two `D^i` or one `D^-`. In
-particular, up to `D^+` insertions, the twist-three operators bilinear in the quark field are the
-two-field operators with a bad component (`ψbar_+ ψ_-`, `ψbar_- ψ_+`), the transverse-derivative
-operator `ψbar_+ D^i ψ_+` and the quark-gluon-quark operator `ψbar_+ F^{+i} ψ_+`. These are the
-structures that the equations of motion relate. The light-cone constraint of
-`EpsilonEridani.Particles.Parton.HigherTwist.QuarkConstraint` expresses `ψ_-` through `D^i ψ_+` and
-the quark mass, and `[D^+, D^i] = -i g F^{+i}` relates `D^i` to `F^{+i}`; both sides of the
-commutator have twist one.
+twist three with at least one field is either a derivative-free twist-three operator dressed with
+`D^+` insertions, or a twist-two field content with one `D^i`, or a single `F^{+i}` with two `D^i`
+or one `D^-`. In particular, up to `D^+` insertions, the twist-three operators bilinear in the quark
+field are the two-field operators with a bad component (`ψbar_+ ψ_-`, `ψbar_- ψ_+`), the
+transverse-derivative operator `ψbar_+ D^i ψ_+` and the quark-gluon-quark operator
+`ψbar_+ F^{+i} ψ_+`. These are the structures that the equations of motion relate. The light-cone
+constraint of `EpsilonEridani.Particles.Parton.HigherTwist.QuarkConstraint` expresses `ψ_-` through
+`D^i ψ_+` and the quark mass, and `[D^+, D^i] = -i g F^{+i}` relates `D^i` to `F^{+i}`; both sides
+of the commutator have twist one.
 
 ## Main definitions
 
@@ -66,7 +66,7 @@ commutator have twist one.
   operator with at least one field splits between its fields and its derivatives.
 * `OperatorContent.twist_eq_two_iff_of_quarkNumber_eq_zero`,
   `OperatorContent.twist_eq_three_iff_of_quarkNumber_eq_zero`: the quark-number-neutral
-  operators of twist two and three with covariant derivatives.
+  operators with at least one field of twist two and three, with covariant derivatives.
 
 ## References
 
@@ -136,6 +136,10 @@ theorem twist_eq_one_sub_lightConeSpin (d : DerivativeComponent) :
 /-- The covariant-derivative component of twist two is `D^-`. -/
 @[simp] theorem twist_eq_two_iff {d : DerivativeComponent} : d.twist = 2 ↔ d = minus := by
   cases d <;> simp
+
+/-- Every covariant-derivative component other than `D^+` has twist at least one. -/
+theorem one_le_twist_of_ne_plus {d : DerivativeComponent} (h : d ≠ plus) : 1 ≤ d.twist := by
+  cases d <;> simp_all
 
 end DerivativeComponent
 
@@ -257,13 +261,13 @@ insertions. -/
 theorem card_le_twist_of_forall_ne_plus {D : DerivativeContent} (hD : ∀ d ∈ D, d ≠ .plus) :
     Multiset.card D ≤ twist D := by
   simpa [twist_def] using Multiset.card_nsmul_le_sum (a := 1) (s := D.map DerivativeComponent.twist)
-    (by simpa using fun d hd ↦ Nat.one_le_iff_ne_zero.2 (by simpa using hD d hd))
+    (Multiset.forall_mem_map_iff.2 fun d hd ↦ DerivativeComponent.one_le_twist_of_ne_plus (hD d hd))
 
 /-- Covariant-derivative insertions have twist at least their number of `D^i` and `D^-`
 insertions. -/
-theorem card_filter_ne_plus_le_twist (D : DerivativeContent) :
+@[grind .] theorem card_filter_ne_plus_le_twist (D : DerivativeContent) :
     Multiset.card (D.filter (· ≠ .plus)) ≤ twist D :=
-  twist_filter_ne_plus D ▸ card_le_twist_of_forall_ne_plus fun _ hd ↦ (Multiset.mem_filter.1 hd).2
+  twist_filter_ne_plus D ▸ card_le_twist_of_forall_ne_plus fun _ ↦ Multiset.of_mem_filter
 
 /-- Covariant-derivative insertions have twist one exactly when, apart from `D^+` insertions,
 they are a single `D^i`. -/
@@ -271,9 +275,8 @@ theorem twist_eq_one_iff {D : DerivativeContent} :
     twist D = 1 ↔ D.filter (· ≠ .plus) = {.transverse} := by
   rw [← twist_filter_ne_plus]
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  have hE : ∀ d ∈ D.filter (· ≠ .plus), d ≠ .plus := fun _ hd ↦ (Multiset.mem_filter.1 hd).2
-  generalize D.filter (· ≠ .plus) = E at h hE ⊢
-  have hcard := card_le_twist_of_forall_ne_plus hE
+  have hcard := (card_filter_ne_plus_le_twist D).trans_eq (twist_filter_ne_plus D).symm
+  generalize D.filter (· ≠ .plus) = E at h hcard ⊢
   obtain h0 | h1 : Multiset.card E = 0 ∨ Multiset.card E = 1 := by omega
   · simp_all
   · obtain ⟨a, rfl⟩ := Multiset.card_eq_one.1 h1
@@ -286,9 +289,9 @@ theorem twist_eq_two_iff {D : DerivativeContent} :
       D.filter (· ≠ .plus) = {.minus} := by
   rw [← twist_filter_ne_plus]
   refine ⟨fun h ↦ ?_, by rintro (h | h) <;> simp [h]⟩
-  have hE : ∀ d ∈ D.filter (· ≠ .plus), d ≠ .plus := fun _ hd ↦ (Multiset.mem_filter.1 hd).2
-  generalize D.filter (· ≠ .plus) = E at h hE ⊢
-  have hcard := card_le_twist_of_forall_ne_plus hE
+  have hE : ∀ d ∈ D.filter (· ≠ .plus), d ≠ .plus := fun _ ↦ Multiset.of_mem_filter
+  have hcard := (card_filter_ne_plus_le_twist D).trans_eq (twist_filter_ne_plus D).symm
+  generalize D.filter (· ≠ .plus) = E at h hE hcard ⊢
   obtain h0 | h1 | h2 : Multiset.card E = 0 ∨ Multiset.card E = 1 ∨ Multiset.card E = 2 := by
     omega
   · simp_all
@@ -333,7 +336,15 @@ instance : AddCommMonoid OperatorContent where
   zero_add _ := OperatorContent.ext (by simp) (by simp)
   add_zero _ := OperatorContent.ext (by simp) (by simp)
   add_comm _ _ := OperatorContent.ext (by simp [add_comm]) (by simp [add_comm])
-  nsmul := nsmulRec
+  nsmul n O := ⟨n • O.fields, n • O.derivatives⟩
+  nsmul_zero _ := OperatorContent.ext (zero_nsmul _) (zero_nsmul _)
+  nsmul_succ _ _ := OperatorContent.ext (succ_nsmul _ _) (succ_nsmul _ _)
+
+@[simp] theorem fields_nsmul (n : ℕ) (O : OperatorContent) : (n • O).fields = n • O.fields :=
+  (rfl)
+
+@[simp] theorem derivatives_nsmul (n : ℕ) (O : OperatorContent) :
+    (n • O).derivatives = n • O.derivatives := (rfl)
 
 /-- The mass dimension of an operator, that of its fields plus that of its covariant
 derivatives. -/
@@ -391,6 +402,28 @@ theorem twist_def (O : OperatorContent) : twist O = O.fields.twist + O.derivativ
   simp only [twist_def, fields_add, derivatives_add, FieldContent.twist_add,
     DerivativeContent.twist_add, add_add_add_comm]
 
+/-- The mass dimension of the `n`-fold product of an operator is `n` times its mass dimension. -/
+@[simp] theorem massDimension_nsmul (n : ℕ) (O : OperatorContent) :
+    massDimension (n • O) = n * massDimension O := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [succ_nsmul, massDimension_add, ih, Nat.cast_succ, add_one_mul]
+
+/-- The light-cone spin of the `n`-fold product of an operator is `n` times its light-cone
+spin. -/
+@[simp] theorem lightConeSpin_nsmul (n : ℕ) (O : OperatorContent) :
+    lightConeSpin (n • O) = n * lightConeSpin O := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [succ_nsmul, lightConeSpin_add, ih, Nat.cast_succ, add_one_mul]
+
+/-- The twist of the `n`-fold product of an operator is `n` times its twist. -/
+@[simp, grind =] theorem twist_nsmul (n : ℕ) (O : OperatorContent) :
+    twist (n • O) = n * twist O := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [succ_nsmul, twist_add, ih, Nat.succ_mul]
+
 /-- The twist of an operator is its mass dimension minus its light-cone spin. -/
 theorem twist_eq_massDimension_sub_lightConeSpin (O : OperatorContent) :
     (twist O : ℚ) = massDimension O - lightConeSpin O := by
@@ -400,9 +433,15 @@ theorem twist_eq_massDimension_sub_lightConeSpin (O : OperatorContent) :
 
 /-- An operator has twist at least its number of fields plus its number of `D^i` and `D^-`
 insertions; the `D^+` insertions are not bounded by the twist. -/
-theorem card_add_card_le_twist (O : OperatorContent) :
+@[grind .] theorem card_add_card_le_twist (O : OperatorContent) :
     Multiset.card O.fields + Multiset.card (O.derivatives.filter (· ≠ .plus)) ≤ twist O :=
   add_le_add O.fields.card_le_twist O.derivatives.card_filter_ne_plus_le_twist
+
+/-- An operator has twist zero exactly when it has no fields and its covariant derivatives are
+all `D^+`. -/
+@[simp] theorem twist_eq_zero_iff {O : OperatorContent} :
+    twist O = 0 ↔ O.fields = 0 ∧ ∀ d ∈ O.derivatives, d = .plus := by
+  simp [twist_def]
 
 /-- An operator with at least one field has twist two exactly when its fields have twist two and
 its derivatives are all `D^+`, or its fields have twist one and its derivatives twist one. -/
