@@ -38,8 +38,8 @@ spanning trees enter so that a disconnected graph does not get the polynomial `0
 
 * `coeff_symanzikU`: the coefficient of a monomial is `1` when its exponent is the indicator of
   the complement of a spanning forest and `0` otherwise.
-* `mem_support_symanzikU_iff`: the monomials of `U_G` are those of the complements of spanning
-  forests.
+* `exists_isSpanningForest_of_mem_support_symanzikU` and `mem_support_symanzikU_iff`: the
+  monomials of `U_G` are those of the complements of spanning forests.
 * `symanzikU_isHomogeneous`: `U_G` is homogeneous of degree `loopNumber G`.
 * `degreeOf_symanzikU_le_one`: `U_G` has degree at most one in each variable.
 * `symanzikU_ne_zero` and `symanzikU_eq_one_iff`: `U_G` is non-zero, and equal to `1` exactly when
@@ -121,12 +121,23 @@ theorem coeff_symanzikU_eq_zero_or_eq_one [Finite E(G)] (n : β →₀ ℕ) :
   rw [coeff_symanzikU]
   split_ifs <;> simp
 
+/-- The exponent of a monomial occurring in the first Symanzik polynomial is the indicator of the
+complement of a spanning forest. -/
+theorem exists_isSpanningForest_of_mem_support_symanzikU [Finite E(G)] {n : β →₀ ℕ}
+    (hn : n ∈ (symanzikU R G).support) :
+    ∃ F, G.IsSpanningForest F ∧ ⇑n = (E(G) \ F).indicator 1 := by
+  rw [mem_support_iff, coeff_symanzikU] at hn
+  by_contra h
+  simp only [h, ↓reduceIte] at hn
+  exact hn rfl
+
 /-- **The monomials of the first Symanzik polynomial.** A monomial occurs in the first Symanzik
 polynomial exactly when its exponent is the indicator of the complement of a spanning forest. -/
 theorem mem_support_symanzikU_iff [Nontrivial R] [Finite E(G)] {n : β →₀ ℕ} :
     n ∈ (symanzikU R G).support ↔ ∃ F, G.IsSpanningForest F ∧ ⇑n = (E(G) \ F).indicator 1 := by
+  refine ⟨exists_isSpanningForest_of_mem_support_symanzikU, fun h => ?_⟩
   rw [mem_support_iff, coeff_symanzikU]
-  split_ifs with h <;> simpa using h
+  simp only [h, ↓reduceIte, ne_eq, one_ne_zero, not_false_eq_true]
 
 /-- **Homogeneity.** The first Symanzik polynomial is homogeneous of degree the loop number. -/
 theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
@@ -140,12 +151,9 @@ theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
 
 /-- The first Symanzik polynomial has degree at most one in each variable. -/
 theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by
-  -- Over the zero ring the polynomial is `0`.
-  cases subsingleton_or_nontrivial R
-  · simp [Subsingleton.elim (symanzikU R G) 0]
   refine degreeOf_le_iff.mpr fun n hn => ?_
   classical
-  obtain ⟨F, -, hn⟩ := mem_support_symanzikU_iff.mp hn
+  obtain ⟨F, -, hn⟩ := exists_isSpanningForest_of_mem_support_symanzikU hn
   rw [hn, indicator_apply]
   split_ifs <;> simp
 
@@ -195,12 +203,9 @@ theorem eval_symanzikU_pos [PartialOrder R] [IsStrictOrderedRing R] [Finite E(G)
 bridge lies in every spanning forest. -/
 theorem notMem_vars_symanzikU_of_isBridge [Finite E(G)] (he : G.IsBridge e) :
     e ∉ vars (symanzikU R G) := by
-  -- Over the zero ring the polynomial is `0`.
-  cases subsingleton_or_nontrivial R
-  · simp [Subsingleton.elim (symanzikU R G) 0]
   rw [mem_vars_iff_mem_support]
   rintro ⟨n, hn, hen⟩
-  obtain ⟨F, hF, hn⟩ := mem_support_symanzikU_iff.mp hn
+  obtain ⟨F, hF, hn⟩ := exists_isSpanningForest_of_mem_support_symanzikU hn
   rw [Finsupp.mem_support_iff, hn,
     indicator_of_notMem fun h : e ∈ E(G) \ F => h.2 (he.mem_of_isSpanningForest hF)] at hen
   exact hen rfl
@@ -214,7 +219,7 @@ theorem symanzikU_eq_X_mul_of_isLoopAt [Finite E(G)] {x : α} (h : G.IsLoopAt e 
   rw [symanzikU_def, symanzikU_def, hS, mul_finsum_mem' _ _ finite_setOf_isSpanningForest]
   refine finsum_mem_congr rfl fun F hF => ?_
   -- The complement of a spanning forest contains the self-loop `e`.
-  have heF : e ∉ F := h.notMem_of_isSpanningForest hF
+  have heF : e ∉ F := h.notMem_of_isForest_restrict hF.isForest
   have hcompl : E(G) \ F = insert e (E(G.deleteEdges {e}) \ F) := by
     ext f
     obtain rfl | hfe := eq_or_ne f e <;> simp [*, h.edge_mem]
