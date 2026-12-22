@@ -63,6 +63,28 @@ lemma canonicalSpinCurrent_apply_eq_belinfanteSuperpotential_sub
     quarkSpinCurrent_swap_last (β := β) (γ := γ) ψ κ μ ν]
   ring
 
+/-- The line derivative of the canonical spin current is the difference of the line derivatives
+of the corresponding two Belinfante superpotential components. -/
+theorem hasLineDerivAt_canonicalSpinCurrent_apply {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {β : Matrix m m ℂ} {γ : n → Matrix m m ℂ} {ψ : E → m → ℂ}
+    {F : E → ι → Matrix n n ℝ} {A : E → n → ι → ℝ} {x v : E}
+    {dψ : m → ℂ} {dF : ι → Matrix n n ℝ} {dA : n → ι → ℝ} {κ μ ν : n}
+    (hψ : ∀ i, HasLineDerivAt ℝ (fun y => ψ y i) (dψ i) x v)
+    (hβ : β.IsHermitian) (hβγκ : (β * γ κ).IsHermitian)
+    (hβγμ : (β * γ μ).IsHermitian) (hβγν : (β * γ ν).IsHermitian)
+    (hdFμ : ∀ a, HasLineDerivAt ℝ (fun y => F y a κ μ) (dF a κ μ) x v)
+    (hdFν : ∀ a, HasLineDerivAt ℝ (fun y => F y a κ ν) (dF a κ ν) x v)
+    (hdAμ : ∀ a, HasLineDerivAt ℝ (fun y => A y μ a) (dA μ a) x v)
+    (hdAν : ∀ a, HasLineDerivAt ℝ (fun y => A y ν a) (dA ν a) x v) :
+    HasLineDerivAt ℝ (fun y => canonicalSpinCurrent β γ (ψ y) (F y) (A y) κ μ ν)
+      (lineDeriv ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) ν κ μ) x v -
+        lineDeriv ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) μ κ ν) x v) x v := by
+  have h₁ := hasLineDerivAt_belinfanteSuperpotential_apply hψ hβ hβγκ hβγμ hβγν hdFμ hdAν
+  have h₂ := hasLineDerivAt_belinfanteSuperpotential_apply hψ hβ hβγκ hβγν hβγμ hdFν hdAμ
+  rw [h₁.lineDeriv, h₂.lineDeriv]
+  simp only [HasLineDerivAt] at h₁ h₂ ⊢
+  simpa only [canonicalSpinCurrent_apply_eq_belinfanteSuperpotential_sub] using h₁.fun_sub h₂
+
 /-- The canonical spin current is antisymmetric in the Lorentz-generator indices. -/
 @[simp]
 theorem transpose_canonicalSpinCurrent (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ)
@@ -113,30 +135,92 @@ theorem tensorDivergence_tensorPartialDeriv_canonicalSpinCurrent [DecidableEq m]
   have hs := (isSymm_total (β := β) (γ := γ) hg (ψ x)
     (quarkCovariantDeriv T (ψ x) dψ (A x)) (F x)).apply μ ν
   -- Identify the divergence with the difference of the two superpotential divergences.
-  have hd (ρ κ : n) :
-      lineDeriv ℝ (fun y => canonicalSpinCurrent β γ (ψ y) (F y) (A y) κ μ ν)
-          x (Pi.single ρ 1) =
-        lineDeriv ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) ν κ μ)
-          x (Pi.single ρ 1) -
-        lineDeriv ℝ (fun y => belinfanteSuperpotential β γ (ψ y) (F y) (A y) μ κ ν)
-          x (Pi.single ρ 1) := by
-    have h₁ := hasLineDerivAt_belinfanteSuperpotential_apply (hψ ρ) hβ (hβγ κ) (hβγ μ)
-      (hβγ ν) (fun a => hdF ρ a κ μ) (hdA ρ ν)
-    have h₂ := hasLineDerivAt_belinfanteSuperpotential_apply (hψ ρ) hβ (hβγ κ) (hβγ ν)
-      (hβγ μ) (fun a => hdF ρ a κ ν) (hdA ρ μ)
-    simp only [canonicalSpinCurrent_apply_eq_belinfanteSuperpotential_sub,
-      h₁.lineDeriv, h₂.lineDeriv]
-    simp only [HasLineDerivAt] at h₁ h₂
-    simpa only [lineDeriv] using (h₁.fun_sub h₂).deriv
+  have hd (ρ κ : n) := (hasLineDerivAt_canonicalSpinCurrent_apply (hψ ρ) hβ
+    (hβγ κ) (hβγ μ) (hβγ ν) (fun a => hdF ρ a κ μ) (fun a => hdF ρ a κ ν)
+    (hdA ρ μ) (hdA ρ ν)).lineDeriv
   simp only [tensorDivergence_apply, Matrix.mul_apply, tensorPartialDeriv_apply, of_apply, hd,
     mul_sub, Finset.sum_sub_distrib] at ⊢
   simp only [tensorDivergence_apply, Matrix.mul_apply, tensorPartialDeriv_apply] at hμν hνμ
   linarith
 
-/-- The canonical translation current can be nonsymmetric even on shell. Choose a unit
-colour direction `c` whose adjoint action is `Ω`. The Lie bracket with itself vanishes, so
-`Ω *ᵥ c = 0`. The potential `A₁ = (x⁰ + x¹)c` produces a constant electric field in this
-direction. The quark field vanishes, and both field equations hold at every point. -/
+namespace AffineElectricField
+
+/-- The spacetime profile with only its first spatial component nonzero, equal to `x⁰ + x¹`. -/
+def profile (x : (Fin 1 ⊕ Fin 3) → ℝ) (ν : Fin 1 ⊕ Fin 3) : ℝ :=
+  if ν = Sum.inr 0 then x (Sum.inl 0) + x (Sum.inr 0) else 0
+
+/-- The constant partial derivatives of the affine profile. -/
+def profileDeriv (ρ ν : Fin 1 ⊕ Fin 3) : ℝ := profile (Pi.single ρ 1) ν
+
+/-- An affine gauge potential in the fixed colour direction `c`. -/
+def potential (c : ι → ℝ) (x : (Fin 1 ⊕ Fin 3) → ℝ) (ν : Fin 1 ⊕ Fin 3) : ι → ℝ :=
+  profile x ν • c
+
+/-- The constant partial derivatives of the affine gauge potential. -/
+def potentialDeriv (c : ι → ℝ) (ρ ν : Fin 1 ⊕ Fin 3) : ι → ℝ := profileDeriv ρ ν • c
+
+/-- The colour connection with the same spacetime profile as the potential and generator `Ω`. -/
+def connection (Ω : Matrix ι ι ℝ) (x : (Fin 1 ⊕ Fin 3) → ℝ) (ρ : Fin 1 ⊕ Fin 3) :
+    Matrix ι ι ℝ := profile x ρ • Ω
+
+/-- The constant electric field strength in the colour direction `c`. -/
+def curvature (c : ι → ℝ) (a : ι) : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℝ :=
+  of fun μ ν => (profileDeriv μ ν - profileDeriv ν μ) * c a
+
+omit [Fintype ι] in
+/-- The affine potential has the stated constant coordinate derivatives. -/
+theorem hasLineDerivAt_potential_apply (c : ι → ℝ) (x : (Fin 1 ⊕ Fin 3) → ℝ)
+    (ρ ν : Fin 1 ⊕ Fin 3) (a : ι) :
+    HasLineDerivAt ℝ (fun y => potential c y ν a) (potentialDeriv c ρ ν a) x (Pi.single ρ 1) := by
+  by_cases h : ν = Sum.inr 0
+  · simp only [potential, potentialDeriv, profileDeriv, profile, h, ite_true, HasLineDerivAt,
+      Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    have ht := ((hasDerivAt_id (0 : ℝ)).mul_const
+      ((Pi.single ρ 1 : (Fin 1 ⊕ Fin 3) → ℝ) (Sum.inl 0))).const_add (x (Sum.inl 0))
+    have hs := ((hasDerivAt_id (0 : ℝ)).mul_const
+      ((Pi.single ρ 1 : (Fin 1 ⊕ Fin 3) → ℝ) (Sum.inr 0))).const_add (x (Sum.inr 0))
+    simpa only [one_mul, id_eq] using (ht.fun_add hs).mul_const (c a)
+  · simp [potential, potentialDeriv, profileDeriv, profile, h, HasLineDerivAt, hasDerivAt_const]
+
+/-- A generator annihilating the colour direction also annihilates each potential component. -/
+theorem connection_mulVec_potential (c : ι → ℝ) (Ω : Matrix ι ι ℝ) (hΩc : Ω *ᵥ c = 0)
+    (x : (Fin 1 ⊕ Fin 3) → ℝ) (ρ ν : Fin 1 ⊕ Fin 3) :
+    connection Ω x ρ *ᵥ potential c x ν = 0 := by
+  simp [connection, potential, smul_mulVec, mulVec_smul, hΩc]
+
+/-- When the connection annihilates the colour direction, the curvature contains only the
+ordinary derivative terms. -/
+theorem gluonCurvature_potential (c : ι → ℝ) (Ω : Matrix ι ι ℝ) (hΩc : Ω *ᵥ c = 0)
+    (x : (Fin 1 ⊕ Fin 3) → ℝ) :
+    gluonCurvature (potential c x) (potentialDeriv c) (connection Ω x) = curvature c := by
+  ext a μ ν
+  simp [curvature, potentialDeriv, gluonCurvature_apply, connection_mulVec_potential c Ω hΩc,
+    sub_mul]
+
+omit [Fintype ι] in
+/-- Each spacetime component of the curvature is a scalar multiple of the colour direction. -/
+lemma curvature_apply_eq_smul (c : ι → ℝ) (μ ν : Fin 1 ⊕ Fin 3) :
+    (fun a => curvature c a μ ν) = (profileDeriv μ ν - profileDeriv ν μ) • c := by
+  rfl
+
+/-- The induced infinitesimal gauge rotation vanishes when the generator annihilates `c`. -/
+theorem gaugeRotate_connection_curvature (c : ι → ℝ) (Ω : Matrix ι ι ℝ) (hΩc : Ω *ᵥ c = 0)
+    (x : (Fin 1 ⊕ Fin 3) → ℝ) (ρ : Fin 1 ⊕ Fin 3) (a : ι) :
+    gaugeRotate (connection Ω x ρ) (curvature c) a = 0 := by
+  ext μ ν
+  have h : connection Ω x ρ *ᵥ (fun b => curvature c b μ ν) = 0 := by
+    rw [curvature_apply_eq_smul]
+    simp [connection, smul_mulVec, mulVec_smul, hΩc]
+  simpa only [gaugeRotate_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
+    Matrix.zero_apply, mulVec, dotProduct, Pi.zero_apply] using congrFun h a
+
+end AffineElectricField
+
+open AffineElectricField in
+/-- The canonical translation current can be nonsymmetric even on shell. For any unit colour
+direction `c` and skew-symmetric `Ω` with `Ω *ᵥ c = 0`, the potential `A₁ = (x⁰ + x¹)c` with
+connection `ω_ρ = (A_ρ ⬝ᵥ c) • Ω` produces a constant electric field in this direction.
+The quark field vanishes, and both field equations hold at every point. -/
 theorem exists_canonical_not_isSymm (β : Matrix m m ℂ)
     (γ : (Fin 1 ⊕ Fin 3) → Matrix m m ℂ) (M : Matrix m m ℂ) (T : ι → Matrix m m ℂ)
     (c : ι → ℝ) (hc : c ⬝ᵥ c = 1) (Ω : Matrix ι ι ℝ) (hΩ : Ωᵀ = -Ω)
@@ -155,74 +239,44 @@ theorem exists_canonical_not_isSymm (β : Matrix m m ℂ)
         tensorPartialDeriv (fun _ => F a) x ρ + gaugeRotate (ω x ρ) F a) =
           quarkColorCurrent β γ T 0 a) ∧
       (∀ x, ¬ (canonical minkowskiMatrix β γ M T 0 0 (A x) dA (ω x)).IsSymm) := by
-  -- Construct the affine potential and its constant derivative in the colour direction c.
-  let t : Fin 1 ⊕ Fin 3 := Sum.inl 0
-  let s : Fin 1 ⊕ Fin 3 := Sum.inr 0
-  let u (x : (Fin 1 ⊕ Fin 3) → ℝ) (ν : Fin 1 ⊕ Fin 3) : ℝ :=
-    if ν = s then x t + x s else 0
-  let du (ρ ν : Fin 1 ⊕ Fin 3) : ℝ :=
-    if ν = s then
-      (Pi.single ρ 1 : (Fin 1 ⊕ Fin 3) → ℝ) t + (Pi.single ρ 1 : (Fin 1 ⊕ Fin 3) → ℝ) s
-    else 0
-  let A (x : (Fin 1 ⊕ Fin 3) → ℝ) (ν : Fin 1 ⊕ Fin 3) := u x ν • c
-  let dA (ρ ν : Fin 1 ⊕ Fin 3) := du ρ ν • c
-  let ω (x : (Fin 1 ⊕ Fin 3) → ℝ) (ρ : Fin 1 ⊕ Fin 3) := u x ρ • Ω
-  let F (a : ι) : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℝ :=
-    of fun ν ρ => (du ν ρ - du ρ ν) * c a
-  -- All connection terms vanish on this field because the adjoint action kills c.
-  have hωA (x : (Fin 1 ⊕ Fin 3) → ℝ) (ρ ν : Fin 1 ⊕ Fin 3) : ω x ρ *ᵥ A x ν = 0 := by
-    simp [ω, A, smul_mulVec, mulVec_smul, hΩc]
-  have hF (x : (Fin 1 ⊕ Fin 3) → ℝ) : gluonCurvature (A x) dA (ω x) = F := by
-    ext a μ ν
-    simp [F, dA, gluonCurvature_apply, hωA, sub_mul]
-  have hFcomp (μ ν : Fin 1 ⊕ Fin 3) : (fun a => F a μ ν) = (du μ ν - du ν μ) • c := by
-    funext a
-    simp [F]
-  have hrotate (x : (Fin 1 ⊕ Fin 3) → ℝ) (ρ : Fin 1 ⊕ Fin 3) (a : ι) :
-      gaugeRotate (ω x ρ) F a = 0 := by
-    ext μ ν
-    have h : ω x ρ *ᵥ (fun b => F b μ ν) = 0 := by
-      rw [hFcomp]
-      simp [ω, smul_mulVec, mulVec_smul, hΩc]
-    simpa only [gaugeRotate_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-      Matrix.zero_apply, mulVec, dotProduct, Pi.zero_apply] using congrFun h a
-  refine ⟨A, dA, F, ω, ?_, ?_, ?_, ?_, hF, ?_, ?_, ?_⟩
-  · intro x ρ ν a
-    by_cases h : ν = s
-    · simp only [A, dA, u, du, h, ite_true, HasLineDerivAt, Pi.add_apply,
-        Pi.smul_apply, smul_eq_mul]
-      have ht := ((hasDerivAt_id (0 : ℝ)).mul_const
-        ((Pi.single ρ 1 : (Fin 1 ⊕ Fin 3) → ℝ) t)).const_add (x t)
-      have hs := ((hasDerivAt_id (0 : ℝ)).mul_const
-        ((Pi.single ρ 1 : (Fin 1 ⊕ Fin 3) → ℝ) s)).const_add (x s)
-      simpa only [one_mul, id_eq] using (ht.fun_add hs).mul_const (c a)
-    · simp [A, dA, u, du, h, HasLineDerivAt, hasDerivAt_const]
+  refine ⟨potential c, potentialDeriv c, curvature c, connection Ω,
+    hasLineDerivAt_potential_apply c, ?_, ?_, ?_, gluonCurvature_potential c Ω hΩc, ?_, ?_, ?_⟩
   · intro x ρ
-    simp [A, ω, smul_dotProduct, hc]
+    simp [potential, connection, smul_dotProduct, hc]
   · intro x ρ
-    simp [ω, transpose_smul, hΩ]
+    simp [connection, transpose_smul, hΩ]
   · intro x ν ρ
-    simp only [hωA, neg_zero]
+    simp only [connection_mulVec_potential c Ω hΩc, neg_zero]
   · intro x
     simp [diracOpApply_def, quarkCovariantDeriv_apply]
   · intro x a
     ext ν
-    simp only [hrotate, add_zero]
+    simp only [gaugeRotate_connection_curvature c Ω hΩc, add_zero]
     simp [tensorDivergence_apply, Matrix.mul_apply, tensorPartialDeriv_apply, lineDeriv,
       quarkColorCurrent_apply]
   · intro x h
-    have hst := h.apply t s
     have hg : (@minkowskiMatrix 3)⁻¹ = minkowskiMatrix := inv_eq_left_inv minkowskiMatrix.sq
     have hdot (ρ κ μ ν : Fin 1 ⊕ Fin 3) :
-        (fun a => F a κ μ) ⬝ᵥ dA ν ρ = (du κ μ - du μ κ) * du ν ρ := by
-      rw [hFcomp]
-      simp [dA, smul_dotProduct, dotProduct_smul, hc, mul_comm]
-    -- With this potential the two off-diagonal canonical components are zero and one.
-    simp only [canonical_def, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
-      quarkKinetic_apply, star_zero, Pi.zero_apply, mulVec_zero, dotProduct_zero, sub_zero,
-      mul_zero, Complex.zero_re, zero_div, zero_add, quarkLagrangian_def, zero_dotProduct,
-      smul_eq_mul, hF, gluonCanonicalPart_apply, hg, hdot] at hst
-    simp [t, s, du, Fintype.sum_sum_type, Fin.sum_univ_succ, Pi.single_apply,
-      minkowskiMatrix.as_diagonal] at hst
+        (fun a => curvature c a κ μ) ⬝ᵥ potentialDeriv c ν ρ =
+          (profileDeriv κ μ - profileDeriv μ κ) * profileDeriv ν ρ := by
+      rw [curvature_apply_eq_smul]
+      simp [potentialDeriv, smul_dotProduct, dotProduct_smul, hc, mul_comm]
+    have hcanonical : canonical minkowskiMatrix β γ M T 0 0 (potential c x) (potentialDeriv c)
+        (connection Ω x) = gluonCanonicalPart minkowskiMatrix (curvature c) (potentialDeriv c) := by
+      ext μ ν
+      simp [canonical_def, quarkKinetic_apply, quarkLagrangian_def,
+        gluonCurvature_potential c Ω hΩc]
+    have hts : canonical minkowskiMatrix β γ M T 0 0 (potential c x) (potentialDeriv c)
+        (connection Ω x) (Sum.inl 0) (Sum.inr 0) = 1 := by
+      rw [hcanonical, gluonCanonicalPart_apply, hg]
+      simp [hdot, profileDeriv, profile, minkowskiMatrix.as_diagonal]
+    have hst : canonical minkowskiMatrix β γ M T 0 0 (potential c x) (potentialDeriv c)
+        (connection Ω x) (Sum.inr 0) (Sum.inl 0) = 0 := by
+      rw [hcanonical, gluonCanonicalPart_apply, hg]
+      simp [hdot, profileDeriv, profile, Fintype.sum_sum_type, Fin.sum_univ_succ, Pi.single_apply,
+        minkowskiMatrix.as_diagonal]
+    have he := h.apply (Sum.inl 0) (Sum.inr 0)
+    rw [hts, hst] at he
+    norm_num at he
 
 end EpsilonEridani.QFT.QCD.EnergyMomentumTensor
