@@ -364,16 +364,18 @@ lemma det_basis_one_longitudinalPhoton_q_basis_two :
 tensor `fromG1G2` of the longitudinal target `PhotonFrame.longitudinalTarget`. -/
 theorem fromG1G2LinearMap_basis_three (g₁ g₂ : ℝ) :
     fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3) =
-      fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂ :=
-  fromG1G2LinearMap_apply_S B.basis.det B.longitudinalTarget g₁ g₂
+      fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂ := by
+  have h := fromG1G2LinearMap_apply_S B.basis.det B.longitudinalTarget g₁ g₂
+  rwa [B.longitudinalTarget_toDisKinematics, B.longitudinalTarget_S] at h
 
 /-- At spin `e₁` transverse to the photon, the spin-linear decomposed tensor
 `fromG1G2LinearMap` is the tensor `fromG1G2` of the transverse target
 `PhotonFrame.transverseTarget`. -/
 theorem fromG1G2LinearMap_basis_one (g₁ g₂ : ℝ) :
     fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1) =
-      fromG1G2 B.basis.det B.transverseTarget g₁ g₂ :=
-  fromG1G2LinearMap_apply_S B.basis.det B.transverseTarget g₁ g₂
+      fromG1G2 B.basis.det B.transverseTarget g₁ g₂ := by
+  have h := fromG1G2LinearMap_apply_S B.basis.det B.transverseTarget g₁ g₂
+  rwa [B.transverseTarget_toDisKinematics, B.transverseTarget_S] at h
 
 /-- For the spin-linear decomposed tensor `fromG1G2LinearMap`, the transverse helicity
 difference at spin `e₃` along the photon is `g₁ − γ² g₂`. -/

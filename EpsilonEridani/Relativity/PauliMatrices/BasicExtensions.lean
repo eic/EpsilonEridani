@@ -9,7 +9,6 @@ public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.Analysis.Matrix.Hermitian
-import Physlib.Relativity.PauliMatrices.SelfAdjoint
 
 /-!
 # The spatial Pauli matrices: the sum of their squares and the Pauli vector `a · σ`
@@ -123,8 +122,8 @@ theorem trace_pauliMatrix_inr (k : Fin 3) : Matrix.trace (pauliMatrix (Sum.inr k
 @[simp]
 theorem trace_pauliMatrix_inr_mul_vectorMatrix (k : Fin 3) (a : Fin 3 → ℝ) :
     Matrix.trace (pauliMatrix (Sum.inr k) * vectorMatrix a) = 2 * a k := by
-  simp [vectorMatrix, Matrix.mul_sum, Matrix.trace_sum, trace_pauliMatrix_mul_pauliMatrix,
-    KroneckerDelta.kroneckerDelta, mul_comm]
+  fin_cases k <;> apply Complex.ext <;>
+    simp [vectorMatrix, Fin.sum_univ_three, Matrix.trace_fin_two, pauliMatrix] <;> ring
 
 /-- The determinant of the Pauli vector is `det (a · σ) = -(a · a)`. -/
 @[simp]
