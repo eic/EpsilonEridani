@@ -65,6 +65,9 @@ axis `j`).
 * `hasDerivWithinAt_log_gpd_zero_skewness` and
   `transverseRadiusSq_eq_four_mul_derivWithin_log`: the radius is four times the
   logarithmic `t`-slope of `t ↦ H(x, 0, t)` at `t = 0`, when `H(x, 0, 0) ≠ 0`.
+* `abs_gpd_zero_skewness_sub_le`: the Lipschitz bound
+  `|H(x, 0, -‖Δ⊥‖²) - H(x, 0, 0)| ≤ 2π² ‖Δ⊥‖² ∫ d²b ‖b‖² |q(x, b)|`, which lets the slope pass under
+  an integral over `x` (`EpsilonEridani.Particles.Parton.GPD.ChargeRadius`).
 * `impactParameterSecondMoment_nonneg`, `transverseRadiusSq_nonneg`: if the transform is
   non-negative almost everywhere — in particular under the positive-definiteness hypothesis
   that makes it a density — the second moment and the radius are non-negative.
@@ -305,6 +308,39 @@ theorem transverseRadiusSq_eq_four_mul_derivWithin_log
   rw [(hasDerivWithinAt_log_gpd_zero_skewness hint hmom hcont h0).derivWithin
     (uniqueDiffWithinAt_Iic 0)]
   ring
+
+/-- **A Lipschitz bound at `t = 0`.** If the zero-skewness profile is integrable, its
+impact-parameter transform has a finite second moment, and the profile is continuous at `0` and at
+`Δ⊥`, then `|H(x, 0, -‖Δ⊥‖²) - H(x, 0, 0)| ≤ 2π² ‖Δ⊥‖² ∫ d²b ‖b‖² |q(x, b)|`. The constant is
+uniform in the momentum fraction once the absolute second moment is, which is what lets the slope
+of `hasDerivWithinAt_gpd_zero_skewness` pass under an integral over `x`. -/
+theorem abs_gpd_zero_skewness_sub_le
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hmom : Integrable fun b => ‖b‖ ^ 2 * impactParameterTransform H i x b) {Δ : Transverse}
+    (hΔ : ContinuousAt (zeroSkewnessProfile H i x) Δ)
+    (h0 : ContinuousAt (zeroSkewnessProfile H i x) 0) :
+    |H i x 0 (-‖Δ‖ ^ 2) - H i x 0 0| ≤
+      2 * π ^ 2 * ‖Δ‖ ^ 2 * ∫ b, ‖b‖ ^ 2 * |impactParameterTransform H i x b| := by
+  have hFint := integrable_impactParameterTransform_of_integrable_norm_sq_mul hmom
+  have hcos : Integrable fun b => cos (2 * π * ⟪b, Δ⟫_ℝ) * impactParameterTransform H i x b :=
+    hFint.bdd_mul (c := 1) (by fun_prop) (ae_of_all _ fun b => by
+      simpa only [norm_eq_abs] using abs_cos_le_one _)
+  have hg : Integrable fun b => ‖b‖ ^ 2 * |impactParameterTransform H i x b| :=
+    hmom.abs.congr (ae_of_all _ fun b => by simp only [abs_mul, abs_pow, abs_norm])
+  rw [← integral_cos_mul_impactParameterTransform hint hFint hΔ,
+    ← integral_impactParameterTransform hint hFint h0, ← integral_sub hcos hFint,
+    ← integral_const_mul, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le (hg.const_mul _) (ae_of_all _ fun b => ?_)
+  -- `1 - cos u ≤ u² / 2` with `u = 2π ⟪b, Δ⟫`, and `⟪b, Δ⟫² ≤ ‖b‖² ‖Δ‖²`.
+  have hin : ⟪b, Δ⟫_ℝ ^ 2 ≤ (‖b‖ * ‖Δ‖) ^ 2 := by
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm b Δ) 2
+  have hu : 1 - cos (2 * π * ⟪b, Δ⟫_ℝ) ≤ 2 * π ^ 2 * ‖Δ‖ ^ 2 * ‖b‖ ^ 2 := by
+    have h := one_sub_sq_div_two_le_cos (x := 2 * π * ⟪b, Δ⟫_ℝ)
+    nlinarith [sq_nonneg π]
+  rw [← sub_one_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_of_nonpos (sub_nonpos.2 (cos_le_one _)), neg_sub, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right hu (abs_nonneg _)
 
 /-! ### The exponential `t`-profile -/
 
