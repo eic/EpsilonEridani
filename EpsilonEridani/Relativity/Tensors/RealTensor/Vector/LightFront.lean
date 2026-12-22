@@ -551,7 +551,7 @@ lemma ofLightFront_neg (a b : ℝ) (kT : E²) :
 /-- With zero plus component, as for every separation on the light-front hyperplane `z⁺ = 0`,
 negating the minus and transverse components negates the four-vector. -/
 @[simp]
-lemma ofLightFront_zero_neg (b : ℝ) (kT : E²) :
+lemma ofLightFront_zero_left_neg (b : ℝ) (kT : E²) :
     ofLightFront 0 (-b) (-kT) = -ofLightFront 0 b kT := by
   rw [← ofLightFront_neg, neg_zero]
 

@@ -128,7 +128,7 @@ theorem quarkLightFrontProfile_spaceTimeReflection (z : ℝ × Transverse) :
         (u.mapAntilinear Θ hΘ) z =
       conj (quarkLightFrontProfile W ρ ψ (chiralConj A) f L Λ v u (-z)) := by
   simpa only [quarkLightFrontProfile_def, MomentumEigenstate.val_mapAntilinear, Prod.fst_neg,
-    Prod.snd_neg, neg_div, neg_neg, _root_.smul_neg, ofLightFront_zero_neg] using
+    Prod.snd_neg, neg_div, neg_neg, _root_.smul_neg, ofLightFront_zero_left_neg] using
     quarkBilocalOfLinkPath_spaceTimeReflection ρ A f L hκ hρ hW hψ (ofLightFront 0 1 0) Λ
       (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) (-ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))
       v.val u.val
