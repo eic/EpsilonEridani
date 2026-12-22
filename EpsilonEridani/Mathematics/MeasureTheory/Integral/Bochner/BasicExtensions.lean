@@ -28,6 +28,11 @@ probability measure these read `∫ (c - f) dμ = c - ∫ f dμ` and `∫ (f - c
 The integral of the negative part of a real function is at most the integral of its absolute
 value (`MeasureTheory.integral_negPart_le_integral_abs`), the companion of Mathlib's
 `MeasureTheory.abs_integral_le_integral_abs`.
+
+Markov's inequality restricted to a subset: a non-negative integrable real function that is at
+least `c` on a set `s` satisfies `c * μ.real s ≤ ∫ f dμ`
+(`MeasureTheory.mul_measureReal_le_integral_of_le_on`), with no measurability or finiteness
+assumption on `s`.
 -/
 
 public section
@@ -85,5 +90,27 @@ theorem integral_negPart_le_integral_abs {f : α → ℝ} (hf : Integrable (fun 
     (.of_forall fun x => negPart_le_abs (f x))
 
 end NegPart
+
+section Markov
+
+variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+
+/-- Markov's inequality restricted to a subset: a non-negative integrable function that is at
+least `c` on a set `s` satisfies `c * μ.real s ≤ ∫ f dμ`. No measurability of `s` is needed. -/
+theorem mul_measureReal_le_integral_of_le_on {f : α → ℝ} {s : Set α} {c : ℝ}
+    (hf_nonneg : 0 ≤ᵐ[μ] f) (hf_int : Integrable f μ) (hc : ∀ x ∈ s, c ≤ f x) :
+    c * μ.real s ≤ ∫ x, f x ∂μ := by
+  rcases le_or_gt c 0 with hc0 | hc0
+  · exact (mul_nonpos_of_nonpos_of_nonneg hc0 measureReal_nonneg).trans
+      (integral_nonneg_of_ae hf_nonneg)
+  -- `s` lies in the superlevel set `{x | c ≤ f x}`, which has finite measure since `0 < c`;
+  -- Markov's inequality bounds `c` times its measure.
+  calc c * μ.real s ≤ c * μ.real {x | c ≤ f x} := by
+        gcongr
+        · exact (hf_int.measure_ge_lt_top hc0).ne
+        · exact hc
+    _ ≤ ∫ x, f x ∂μ := mul_meas_ge_le_integral_of_nonneg hf_nonneg hf_int c
+
+end Markov
 
 end MeasureTheory

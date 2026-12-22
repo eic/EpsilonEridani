@@ -10,7 +10,11 @@ public import EpsilonEridani.Particles.Nuclei.Radius
 public import Physlib.SpaceAndTime.Space.Slice
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Constructions.BorelSpace.MetricExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
+import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 
 /-!
 # The nuclear thickness function
@@ -33,6 +37,16 @@ Because a density profile is normalised to the mass number, so is its thickness 
 `T_A(b) = (3A / 2π R³) √(R² - ‖b‖²)`, which vanishes for `‖b‖ ≥ R` and gives the central
 thickness `T_A(0) = 3A / (2π R²)`.
 
+The radial shape of the density carries over to the thickness. A profile that does not increase
+with the distance from the origin, `‖x‖ ≤ ‖y‖ → ρ_A(y) ≤ ρ_A(x)` (the hard-sphere, Gaussian and
+Woods–Saxon profiles, by `hardSphere_density_le_of_norm_le`, `gaussian_density_le_of_norm_le` and
+`woodsSaxon_density_le_of_norm_le`), is integrable along every line parallel to the beam
+(third) axis, the central one included: it is at most `(4ρ(0) + 3A/π) (1 + r)^{-3}` at distance
+`r` (`density_le_mul_one_add_norm_rpow`). Its thickness does not increase with the impact
+parameter, so it is largest on the line through the centre, and is at most `A / (π ‖b‖²)` at
+impact parameter `b`; it is therefore bounded and vanishes at infinity, the two hypotheses under
+which the overlap of two nuclei vanishes at large separation (`tendsto_overlap_cocompact`).
+
 The `A^{1/3}` growth of nuclear thickness is not a law but a consequence of a geometric
 hypothesis on the radius, `R_A = r₀ A^{1/3}`; that hypothesis is the predicate
 `RadiusCubeRootScaling` (in `EpsilonEridani.Particles.Nuclei.Radius`), and under it the
@@ -49,6 +63,11 @@ hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
 * `Nucleus.DensityProfile.integrable_thickness`: the thickness function is integrable over the
   transverse plane.
 * `Nucleus.DensityProfile.integral_thickness`: `∫ T_A(b) d²b = A`.
+* `Nucleus.DensityProfile.thickness_le_of_norm_le`: for a profile that does not increase with
+  the distance from the origin, `‖b‖ ≤ ‖b'‖ → T_A(b') ≤ T_A(b)`; hence
+  `bddAbove_range_thickness`: `T_A` is bounded by its central value `T_A(0)`.
+* `Nucleus.DensityProfile.thickness_mul_le_massNumber`: for such a profile,
+  `T_A(b) · π ‖b‖² ≤ A`, and `tendsto_thickness_cocompact`: `T_A(b) → 0` as `‖b‖ → ∞`.
 * `Nucleus.DensityProfile.hardSphere_thickness`: the closed form of the hard-sphere thickness,
   and `hardSphere_thickness_eq_zero_of_ge`: it vanishes for `R ≤ ‖b‖`.
 * `Nucleus.DensityProfile.hardSphere_thickness_zero`: the hard-sphere central thickness
@@ -71,7 +90,7 @@ namespace EpsilonEridani
 namespace Particles
 namespace Nuclei
 
-open MeasureTheory Real Set
+open MeasureTheory Real Set Filter Topology
 
 namespace Nucleus.DensityProfile
 
@@ -101,6 +120,79 @@ theorem integrable_thickness : Integrable ρ.thickness :=
 theorem integral_thickness : ∫ b, ρ.thickness b = nuc.massNumber := by
   simp_rw [thickness_def]
   rw [Space.integral_integral_slice_symm ρ.integrable 2, ρ.integral_density]
+
+/-! ### Radially decreasing profiles -/
+
+section RadiallyDecreasing
+
+variable {ρ}
+variable (hρ : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρ.density y ≤ ρ.density x)
+include hρ
+
+/-- A density profile that does not increase with the distance from the origin is integrable
+along every line parallel to the third coordinate axis, the line through the centre included. -/
+theorem integrable_density_slice_symm (b : Space 2) :
+    Integrable fun z : ℝ => ρ.density ((Space.slice 2).symm (z, b)) := by
+  -- Dominate by `C (1 + |z|)⁻³`: the profile is at most `C (1 + ‖p‖)⁻³`
+  -- (`density_le_mul_one_add_norm_rpow`), and the point `p` lies at distance at least `|z|` from
+  -- the origin.
+  have hdom : Integrable fun z : ℝ =>
+      (4 * ρ.density 0 + 3 * nuc.massNumber / π) * (1 + ‖z‖) ^ (-3 : ℝ) :=
+    (integrable_one_add_norm (by norm_num)).const_mul _
+  refine hdom.mono' ((measurable_of_norm_le_imp_le hρ).comp (by fun_prop)).aestronglyMeasurable
+    (.of_forall fun z => ?_)
+  rw [Real.norm_of_nonneg (ρ.density_nonneg _)]
+  refine (density_le_mul_one_add_norm_rpow hρ _).trans ?_
+  have hC : 0 ≤ 4 * ρ.density 0 + 3 * nuc.massNumber / π := by
+    have := ρ.density_nonneg 0
+    positivity
+  refine mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos (by positivity) ?_ (by norm_num)) hC
+  rw [Real.norm_eq_abs]
+  gcongr
+  exact Space.abs_right_le_norm_slice_symm 2 z b
+
+/-- The thickness function of a density profile that does not increase with the distance from the
+origin does not increase with the impact parameter: `‖b‖ ≤ ‖b'‖ → T_A(b') ≤ T_A(b)`. In
+particular it depends on `b` only through `‖b‖`. -/
+theorem thickness_le_of_norm_le {b b' : Space 2} (h : ‖b‖ ≤ ‖b'‖) :
+    ρ.thickness b' ≤ ρ.thickness b := by
+  rw [thickness_def, thickness_def]
+  refine integral_mono (integrable_density_slice_symm hρ b') (integrable_density_slice_symm hρ b)
+    fun z => hρ ?_
+  rw [Space.norm_slice_symm_eq, Space.norm_slice_symm_eq]
+  gcongr
+
+/-- The thickness function of a density profile that does not increase with the distance from the
+origin is bounded, by its value `T_A(0)` on the line through the centre. -/
+theorem bddAbove_range_thickness : BddAbove (range ρ.thickness) :=
+  ⟨ρ.thickness 0, by
+    rintro _ ⟨b, rfl⟩
+    exact thickness_le_of_norm_le hρ (by simp)⟩
+
+/-- For a density profile that does not increase with the distance from the origin, the
+thickness at impact parameter `b` is at most `A / (π ‖b‖²)`: it is at least `T_A(b)` on the disc
+of radius `‖b‖`, and integrates to the mass number. -/
+theorem thickness_mul_le_massNumber (b : Space 2) :
+    ρ.thickness b * (π * ‖b‖ ^ 2) ≤ nuc.massNumber := by
+  have h := mul_measureReal_le_integral_of_le_on (.of_forall ρ.thickness_nonneg)
+    ρ.integrable_thickness (s := Metric.closedBall 0 ‖b‖)
+    fun _ hx => thickness_le_of_norm_le hρ (mem_closedBall_zero_iff.1 hx)
+  rwa [Space.volume_real_closedBall_two _ (norm_nonneg b), ρ.integral_thickness] at h
+
+/-- The thickness function of a density profile that does not increase with the distance from the
+origin vanishes at large impact parameter. -/
+theorem tendsto_thickness_cocompact : Tendsto ρ.thickness (cocompact (Space 2)) (𝓝 0) := by
+  have hlim : Tendsto (fun b : Space 2 => (nuc.massNumber : ℝ) / (π * ‖b‖ ^ 2))
+      (cocompact (Space 2)) (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (Tendsto.const_mul_atTop pi_pos
+      ((tendsto_pow_atTop two_ne_zero).comp tendsto_norm_cocompact_atTop))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (.of_forall ρ.thickness_nonneg) ?_
+  filter_upwards [tendsto_norm_cocompact_atTop.eventually_gt_atTop 0] with b hb
+  rw [le_div_iff₀ (by positivity)]
+  exact thickness_mul_le_massNumber hρ b
+
+end RadiallyDecreasing
 
 /-! ### The hard sphere -/
 
