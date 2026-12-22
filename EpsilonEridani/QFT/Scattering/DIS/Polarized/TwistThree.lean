@@ -41,15 +41,17 @@ integral over `[0, 1]`, so none is affected.
 * `integral_pow_mul_g2Bar`: for every natural `n`, the moments of the remainder are moments of
   the physical structure functions,
   `∫₀¹ dx xⁿ g₂bar = ∫₀¹ dx xⁿ (g₂ + (n/(n + 1)) g₁)`,
-  by the moment relation `integral_pow_mul_g2WW` for `g₂^WW`. No integrability of `g₂` is
-  assumed: if `xⁿ (g₂ + (n/(n + 1)) g₁)` is not integrable on `[0, 1]`, neither is `xⁿ g₂bar`.
+  by the moment relation `integral_pow_mul_g2WW` for `g₂^WW`. The only hypothesis is
+  integrability of `xⁿ g₁` on `[0, 1]`, which `WandzuraWilczekAssumptions` implies for every `n`.
+  No integrability of `g₂` is assumed: if `xⁿ (g₂ + (n/(n + 1)) g₁)` is not integrable on
+  `[0, 1]`, neither is `xⁿ g₂bar`.
 * `firstMomentG2_twistThreeRemainder`, `burkhardtCottingham_twistThreeRemainder_iff`: the
   remainder has the same first moment as `g₂`, so the Burkhardt-Cottingham sum rule holds for the
   remainder exactly when it holds for `g₂`, consistently with its holding for `g₂^WW`
   (`burkhardtCottingham_wandzuraWilczek`).
-* `d2_eq_integral`: under `WandzuraWilczekAssumptions`, `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)`, with no
-  twist separation on the right. When `g₂(·, Q²)` is integrable on `[0, 1]` (for instance under
-  `Regularity`) this is the form in which `d₂` is measured. Without that, both sides may be
+* `d2_eq_integral`: when `x² g₁` is integrable on `[0, 1]`, `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)`, with
+  no twist separation on the right. When `x² g₂(·, Q²)` is integrable on `[0, 1]` (for instance
+  under `Regularity`) this is the form in which `d₂` is measured. Without that, both sides may be
   undefined integrals, equal only through the value `0` that Lean assigns to them.
 * `d2_wandzuraWilczek`: `d₂` vanishes for every Wandzura-Wilczek pair, and
   `exists_g2_ne_g2WW_of_d2_ne_zero`: a nonzero `d₂` forces `g₂ ≠ g₂^WW` somewhere on `[0, 1]`,
@@ -170,31 +172,30 @@ theorem Regularity.twistThreeRemainder {G : StructureFunctions} (hG : Regularity
 `∫₀¹ dx xⁿ g₂bar(x, Q²) = ∫₀¹ dx xⁿ (g₂(x, Q²) + (n/(n + 1)) g₁(x, Q²))`,
 
 from the moment relation `∫₀¹ dx xⁿ g₂^WW = −(n/(n + 1)) ∫₀¹ dx xⁿ g₁` of
-`integral_pow_mul_g2WW`. Only `WandzuraWilczekAssumptions` is assumed. When `g₂(·, Q²)` is
-integrable on `[0, 1]` (for instance under `Regularity`), both sides are genuine integrals and
-this is the physical moment identity. Otherwise the left-hand integrand is integrable exactly when
-the right-hand one is, so either both sides are genuine integrals or both are undefined, with the
-value `0` that Lean assigns to an undefined integral. An integrability hypothesis would only weaken
-the statement. -/
-theorem integral_pow_mul_g2Bar (G : StructureFunctions) (Q2 : ℝ)
-    (hWW : WandzuraWilczekAssumptions G Q2) (n : ℕ) :
+`integral_pow_mul_g2WW`. Only the weight-`n` hypothesis of that relation is assumed:
+integrability of `xⁿ g₁(·, Q²)` on `[0, 1]`, which `WandzuraWilczekAssumptions` implies for every
+`n` (`WandzuraWilczekAssumptions.integrableOn_pow_mul_g1`) and which is strictly weaker for
+`n > 0`. When `xⁿ g₂(·, Q²)` is integrable on `[0, 1]` (for instance under `Regularity`), both
+sides are genuine integrals and this is the physical moment identity. Otherwise the left-hand
+integrand is integrable exactly when the right-hand one is, so either both sides are genuine
+integrals or both are undefined, with the value `0` that Lean assigns to an undefined integral.
+An integrability hypothesis on `g₂` would only weaken the statement. -/
+theorem integral_pow_mul_g2Bar (G : StructureFunctions) (Q2 : ℝ) {n : ℕ}
+    (hn : IntegrableOn (fun x : ℝ => x ^ n * G.g1 x Q2) (Set.Icc (0 : ℝ) 1)) :
     (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * g2Bar G x Q2) =
       ∫ x in Set.Icc (0 : ℝ) 1, x ^ n * (G.g2 x Q2 + n / (n + 1) * G.g1 x Q2) := by
   set c : ℝ := n / (n + 1)
-  have hcont : ContinuousOn (fun x : ℝ => x ^ n) (Set.Icc (0 : ℝ) 1) :=
-    (continuous_pow n).continuousOn
-  have hg1 := hWW.g1_integrableOn.continuousOn_mul hcont isCompact_Icc
-  have hWW' := hWW.g2WW_integrableOn.continuousOn_mul hcont isCompact_Icc
+  have hWW' := integrableOn_pow_mul_g2WW hn
   -- The Wandzura-Wilczek integrand `xⁿ (g₂^WW + c g₁)` is integrable with vanishing integral.
   have hh : IntegrableOn (fun x => x ^ n * (g2WW G x Q2 + c * G.g1 x Q2))
       (Set.Icc (0 : ℝ) 1) := by
-    refine (hWW'.add (hg1.const_mul c)).congr_fun (fun x _ => ?_) measurableSet_Icc
+    refine (hWW'.add (hn.const_mul c)).congr_fun (fun x _ => ?_) measurableSet_Icc
     simp only [Pi.add_apply]
     ring
   have hh0 : (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * (g2WW G x Q2 + c * G.g1 x Q2)) = 0 := by
     simp only [mul_add, mul_left_comm _ c]
-    rw [integral_add hWW' (hg1.const_mul c), integral_const_mul,
-      integral_pow_mul_g2WW G Q2 hWW n]
+    rw [integral_add hWW' (hn.const_mul c), integral_const_mul,
+      integral_pow_mul_g2WW G Q2 hn]
     ring
   have heq : Set.EqOn (fun x => x ^ n * g2Bar G x Q2)
       (fun x => x ^ n * (G.g2 x Q2 + c * G.g1 x Q2) -
@@ -216,7 +217,7 @@ theorem integral_pow_mul_g2Bar (G : StructureFunctions) (Q2 : ℝ)
 theorem firstMomentG2_twistThreeRemainder (G : StructureFunctions) (Q2 : ℝ)
     (hWW : WandzuraWilczekAssumptions G Q2) :
     firstMomentG2 (twistThreeRemainder G) Q2 = firstMomentG2 G Q2 := by
-  simpa [firstMomentG2] using integral_pow_mul_g2Bar G Q2 hWW 0
+  simpa [firstMomentG2] using integral_pow_mul_g2Bar G Q2 (hWW.integrableOn_pow_mul_g1 0)
 
 /-- The Burkhardt-Cottingham sum rule holds for the twist-three remainder exactly when it holds
 for `g₂`. Under the same hypothesis it holds for the Wandzura-Wilczek part
@@ -231,8 +232,8 @@ theorem burkhardtCottingham_twistThreeRemainder_iff (G : StructureFunctions)
 /-! ### The reduced matrix element `d₂` -/
 
 /-- The reduced matrix element `d₂(Q²) = 3 ∫₀¹ dx x² g₂bar(x, Q²)`, the `x²`-weighted moment of
-the remainder `g₂ − g₂^WW`, in the standard normalisation in which, under
-`WandzuraWilczekAssumptions`, `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)` (`d2_eq_integral`). It is defined
+the remainder `g₂ − g₂^WW`, in the standard normalisation in which, when `x² g₁` is integrable
+on `[0, 1]`, `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)` (`d2_eq_integral`). It is defined
 as a moment of structure functions. Its identification with a twist-three operator matrix element
 is not claimed. -/
 def d2 (G : StructureFunctions) (Q2 : ℝ) : ℝ :=
@@ -248,21 +249,24 @@ theorem d2_def (G : StructureFunctions) (Q2 : ℝ) :
 `d₂(Q²) = ∫₀¹ dx x² (2 g₁(x, Q²) + 3 g₂(x, Q²))`:
 
 the `n = 2` case of `integral_pow_mul_g2Bar`. The right-hand side makes no reference to the
-twist decomposition. When `g₂(·, Q²)` is integrable on `[0, 1]` (for instance under
-`Regularity`), both sides are genuine integrals, and this is what makes `d₂` measurable from `g₁`
-and `g₂`. Only `WandzuraWilczekAssumptions` is assumed, so otherwise both sides may be undefined
-integrals, and the identity then holds only through the value `0` that Lean assigns to them. -/
+twist decomposition. Only the weight-two hypothesis is assumed: integrability of `x² g₁(·, Q²)`
+on `[0, 1]`, which `WandzuraWilczekAssumptions` implies
+(`WandzuraWilczekAssumptions.integrableOn_pow_mul_g1`).
+When `x² g₂(·, Q²)` is integrable on `[0, 1]` (for instance under `Regularity`), both sides are
+genuine integrals, and this is what makes `d₂` measurable from `g₁` and `g₂`. Otherwise both
+sides may be undefined integrals, and the identity then holds only through the value `0` that
+Lean assigns to them. -/
 theorem d2_eq_integral (G : StructureFunctions) (Q2 : ℝ)
-    (hWW : WandzuraWilczekAssumptions G Q2) :
+    (h2 : IntegrableOn (fun x : ℝ => x ^ 2 * G.g1 x Q2) (Set.Icc (0 : ℝ) 1)) :
     d2 G Q2 = ∫ x in Set.Icc (0 : ℝ) 1, x ^ 2 * (2 * G.g1 x Q2 + 3 * G.g2 x Q2) := by
-  rw [d2_def, integral_pow_mul_g2Bar G Q2 hWW 2, ← integral_const_mul]
+  rw [d2_def, integral_pow_mul_g2Bar G Q2 h2, ← integral_const_mul]
   congr 1 with x
   push_cast
   ring
 
 /-- `d₂` vanishes for every Wandzura-Wilczek pair, with no integrability hypothesis: the
 remainder vanishes identically (`g2Bar_wandzuraWilczek`). With `d2_eq_integral` this gives
-`∫₀¹ dx x² (2 g₁ + 3 g₂^WW) = 0` whenever `WandzuraWilczekAssumptions` holds. -/
+`∫₀¹ dx x² (2 g₁ + 3 g₂^WW) = 0` whenever `x² g₁` is integrable on `[0, 1]`. -/
 @[simp]
 theorem d2_wandzuraWilczek (G : StructureFunctions) (Q2 : ℝ) : d2 (wandzuraWilczek G) Q2 = 0 := by
   simp [d2_def]
@@ -281,7 +285,8 @@ theorem exists_g2_ne_g2WW_of_d2_ne_zero {G : StructureFunctions} {Q2 : ℝ} (h :
 `exists_g2_ne_g2WW_of_d2_ne_zero` its vanishing `g₂` is therefore not the Wandzura-Wilczek `g₂`
 of its `g₁`. -/
 theorem d2_modelStructureFunctions (Q2 : ℝ) : d2 modelStructureFunctions Q2 = 1 / 2 := by
-  rw [d2_eq_integral _ Q2 (wandzuraWilczekAssumptions_modelStructureFunctions Q2)]
+  rw [d2_eq_integral _ Q2
+    ((wandzuraWilczekAssumptions_modelStructureFunctions Q2).integrableOn_pow_mul_g1 2)]
   have heq : (fun x : ℝ => x ^ 2 * (2 * modelStructureFunctions.g1 x Q2 +
       3 * modelStructureFunctions.g2 x Q2)) =
       fun x => 2 * (x ^ 2 * modelStructureFunctions.g1 x Q2) := by
