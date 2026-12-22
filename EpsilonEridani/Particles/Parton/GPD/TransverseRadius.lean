@@ -111,7 +111,8 @@ variable {Flavor : Type} {H : Gpd Flavor} {i : Flavor} {x : ℝ}
 
 /-- The second moment `∫ d²b ‖b‖² q(x, b)` of the impact-parameter transform of a GPD, in the
 position variable of `impactParameterTransform` (the physical impact parameter divided by
-`2π`). -/
+`2π`). It is the Bochner integral, so it is `0` when `‖b‖² q` is not integrable; the slope
+theorems below assume that integrability as their `hmom` hypothesis. -/
 def impactParameterSecondMoment (H : Gpd Flavor) (i : Flavor) (x : ℝ) : ℝ :=
   ∫ b, ‖b‖ ^ 2 * impactParameterTransform H i x b
 
@@ -122,8 +123,10 @@ lemma impactParameterSecondMoment_def (H : Gpd Flavor) (i : Flavor) (x : ℝ) :
 /-- The mean squared transverse radius `⟨b⊥²⟩(x)` of the parton at momentum fraction `x`: the
 second moment of the impact-parameter transform divided by its normalisation `∫ q`, in the
 physical impact parameter `2π b`. It is the mean of `b⊥²` when the transform is a density (under
-the hypothesis of `impactParameterTransform_nonneg`); for a signed transform it is only a
-normalised second moment, and it is `0` when `∫ q = 0`. -/
+the hypothesis of `impactParameterTransform_nonneg`) with finite second moment, that is with
+`‖b‖² q` integrable (the `hmom` hypothesis of the slope theorems); for a signed transform it is
+only a normalised second moment. It is `0` when `∫ q = 0`, and also when `‖b‖² q` is not
+integrable, where `impactParameterSecondMoment` is `0` rather than infinite. -/
 def transverseRadiusSq (H : Gpd Flavor) (i : Flavor) (x : ℝ) : ℝ :=
   (2 * π) ^ 2 * impactParameterSecondMoment H i x / ∫ b, impactParameterTransform H i x b
 
