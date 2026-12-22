@@ -106,8 +106,9 @@ theorem integral_comp_mul_mul_unitDensity (w : ℝ → ℝ) (a b : ℝ) :
     intervalIntegral.smul_integral_comp_mul_left (fun y => w y * φ.density y)
       (a := a) (b := b) (nuc.massNumber : ℝ)
 
+-- Apply the normalization before `unitDensity_apply` unfolds the integrand.
 /-- The rescaled probability density has unit integral. -/
-@[simp]
+@[simp↓]
 theorem integral_unitDensity : ∫ u in (0 : ℝ)..1, φ.unitDensity u = 1 := by
   calc
     _ = ∫ y in (0 : ℝ)..nuc.massNumber, φ.density y := by
