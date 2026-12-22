@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Topology.Algebra.Group.Order
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The transverse radius of a GPD as a function of the momentum fraction
