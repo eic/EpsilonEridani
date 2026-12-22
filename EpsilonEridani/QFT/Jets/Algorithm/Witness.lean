@@ -52,10 +52,9 @@ theorem exists_reflTransGen_clusterStep_pScheme_momentum_defect :
     simp only [Multiset.card_cons, Multiset.card_zero] at hc
     have hr0 : r = 0 := Multiset.card_eq_zero.1 (by omega)
     subst r
-    have hpair : s(c, d) = s(a, b) := by
-      apply (Sym2.equivMultiset _).injective
-      exact Subtype.ext hr
-    rcases Sym2.eq_iff.1 hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    simp only [Multiset.cons_zero, Multiset.cons_eq_cons, Multiset.singleton_inj,
+      Multiset.singleton_eq_cons_iff, exists_eq_right_right, and_true] at hr
+    rcases hr with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩
     · rfl
     · rw [m.pairDist_comm]
   have hfinish : ClusterStep m restFrameWit.pScheme ⊤ ⟨{0}, 0⟩ ⟨0, {0}⟩ := by

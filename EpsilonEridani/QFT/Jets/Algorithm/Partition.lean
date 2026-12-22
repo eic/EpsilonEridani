@@ -130,7 +130,8 @@ theorem exists_constituents_of_reflTransGen_clusterStep_of_evalTree_eq
   · intro B hB
     obtain ⟨T, _, rfl⟩ := Multiset.mem_map.1 hB
     exact T.treeConstituents_ne_zero
-  · change J.bind treeConstituents = I
+  · -- Multiset bind sums the multiset of constituent blocks.
+    rw [Multiset.bind, Multiset.join] at hI
     exact hI
   · rw [Multiset.map_map, ← hJ]
     exact Multiset.map_congr rfl fun T _ => (hf T).symm

@@ -50,6 +50,9 @@ is assigned zero. -/
 def pSchemeJetMomentum (B : Multiset V) : V :=
   if 1 < B.card then F.pScheme.merge B.sum 0 else B.sum
 
+theorem pSchemeJetMomentum_def (B : Multiset V) :
+    F.pSchemeJetMomentum B = if 1 < B.card then F.pScheme.merge B.sum 0 else B.sum := (rfl)
+
 @[simp]
 theorem pSchemeJetMomentum_zero : F.pSchemeJetMomentum 0 = 0 := by
   simp [pSchemeJetMomentum]
@@ -97,7 +100,6 @@ theorem spatialPart_evalTree_pScheme {α : Type*} (p : α → V) (T : FreeAddMag
 
 /-- With the `p` scheme, the constituent multiset determines the momentum of a jet regardless
 of the order of its recombinations. -/
-@[simp]
 theorem evalTree_pScheme {α : Type*} (p : α → V) (T : FreeAddMagma α) :
     F.pScheme.evalTree p T = F.pSchemeJetMomentum (T.treeConstituents.map p) := by
   induction T using FreeAddMagma.recOnAdd with
