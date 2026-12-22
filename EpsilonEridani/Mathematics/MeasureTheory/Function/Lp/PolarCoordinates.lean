@@ -30,6 +30,15 @@ namespace EpsilonEridani
 local notation "R" => Set.Ioi (0 : ℝ)
 local notation "dr" => (volume.comap ((↑) : R → ℝ))
 
+/-- Projection to the radial coordinate of a polar product measure is quasi-measure-preserving
+with respect to Lebesgue measure on the positive half-line. -/
+theorem quasiMeasurePreserving_snd_volumeIoiPow {α : Type*} [MeasurableSpace α]
+    (ν : Measure α) (n : ℕ) :
+    QuasiMeasurePreserving (Prod.snd : α × R → R) (ν.prod (Measure.volumeIoiPow n)) dr :=
+  Measure.quasiMeasurePreserving_snd.mono_right (by
+    rw [Measure.volumeIoiPow]
+    exact withDensity_absolutelyContinuous _ _)
+
 section Polar
 
 variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
