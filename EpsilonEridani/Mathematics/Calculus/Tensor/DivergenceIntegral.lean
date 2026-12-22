@@ -36,7 +36,8 @@ open scoped Topology
 variable {d : ℕ}
 
 /-- The spatial partial derivative of a tensor component integrates to zero on a constant-time
-slice when the component and the derivative are integrable. -/
+slice when the component is differentiable along that coordinate at every point of the slice
+and the component and its derivative are integrable. -/
 theorem integral_tensorPartialDeriv_succ_eq_zero
     {X : (Fin (d + 1) → ℝ) → Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ}
     (t : ℝ) (i : Fin d) (κ ν : Fin (d + 1))
@@ -116,7 +117,9 @@ structure TimeSliceRegularity
     tensorPartialDeriv X (Fin.cons t y) i.succ κ ν)
 
 /-- In coordinates with `g^{00} = 1` and `g^{0i} = 0`, the rate of change of the integrated
-component `X_{0ν}` is the spatial integral of the divergence `∂^μ X_{μν}`. -/
+component `X_{0ν}` is the spatial integral of the divergence `∂^μ X_{μν}`, provided `X` satisfies
+`TimeSliceRegularity` at `t` for the index `ν` and the components `X_{κν}` are differentiable in
+each spatial direction at every point of the slice. -/
 theorem hasDerivAt_integral_timeComponent
     {g : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ}
     (hg00 : g⁻¹ 0 0 = 1) (hg0i : ∀ i : Fin d, g⁻¹ 0 i.succ = 0)
@@ -136,9 +139,8 @@ theorem hasDerivAt_integral_timeComponent
   have hdiv (y : Fin d → ℝ) : tensorDivergence g (tensorPartialDeriv X (Fin.cons t y)) ν =
       tensorPartialDeriv X (Fin.cons t y) 0 0 ν +
         ∑ i : Fin d, ∑ κ, g⁻¹ i.succ κ * tensorPartialDeriv X (Fin.cons t y) i.succ κ ν := by
-    simp only [tensorDivergence_apply, Matrix.mul_apply, Fin.sum_univ_succ (f := fun ρ =>
-      ∑ κ, g⁻¹ ρ κ * tensorPartialDeriv X (Fin.cons t y) ρ κ ν)]
-    simp [Fin.sum_univ_succ, hg00, hg0i]
+    simpa only [hg00, one_mul] using
+      tensorDivergence_eq_time_add_spatial hg0i (tensorPartialDeriv X (Fin.cons t y)) ν
   simp_rw [hdiv]
   rw [integral_add_sum_mul_tensorPartialDeriv_succ (fun i κ => g⁻¹ i.succ κ) t ν
     hSpace h.integrableComponent h.integrableSpatialDerivative htInt]
@@ -170,11 +172,8 @@ theorem integral_timeComponent_eq_of_add_superpotential_divergence
       rw [tensorPartialDeriv_apply, hb00]
       exact ((hasFDerivAt_const (0 : ℝ) (Fin.cons t y : Fin (d + 1) → ℝ)).hasLineDerivAt
         (Pi.single 0 1)).lineDeriv
-    simp only [tensorDivergence_apply, Matrix.mul_apply, Fin.sum_univ_succ (f := fun ρ =>
-      ∑ κ, g⁻¹ ρ κ * tensorPartialDeriv B (Fin.cons t y) ρ κ 0)]
-    simp only [Fin.sum_univ_succ (f := fun κ =>
-      g⁻¹ 0 κ * tensorPartialDeriv B (Fin.cons t y) 0 κ 0), hd00, hg, mul_zero, zero_mul,
-      Finset.sum_const_zero, zero_add]
+    simpa only [hd00, mul_zero, zero_add] using
+      tensorDivergence_eq_time_add_spatial hg (tensorPartialDeriv B (Fin.cons t y)) 0
   simp_rw [hImprovement, hdiv]
   exact integral_add_sum_mul_tensorPartialDeriv_succ (fun i κ => g⁻¹ i.succ κ) t 0
     hDiff hInt hdInt hY
