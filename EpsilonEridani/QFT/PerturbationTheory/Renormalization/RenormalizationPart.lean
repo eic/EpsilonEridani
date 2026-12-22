@@ -29,9 +29,11 @@ subtractions of the R-operation act on, and the elements of the forests in
 
 * `IsRenormalizationPart.ne_bot`, `IsRenormalizationPart.not_disjoint_of_le`: a renormalisation
   part is non-empty, so two graphs containing it are not disjoint.
+* `IsRenormalizationPart.eq_of_le_of_le`: a renormalisation part lies in at most one element of
+  a pairwise disjoint family.
 * `isRenormalizationPart_iff_of_le`: being a renormalisation part is intrinsic to the subgraph.
 * `isRenormalizationPart_banana_pair`: a pair of parallel lines, the one-loop bubble of `φ⁴`
-  theory, is a renormalisation part of every banana graph containing it.
+  theory, is a renormalisation part of every graph containing it.
 
 ## References
 
@@ -82,6 +84,12 @@ theorem IsRenormalizationPart.not_disjoint_of_le (h : IsRenormalizationPart ω G
     (hδ : γ ≤ δ) (hδ' : γ ≤ δ') : ¬ Disjoint δ δ' := fun hd =>
   h.ne_bot (disjoint_self.mp (hd.mono hδ hδ'))
 
+/-- A renormalisation part lies in at most one element of a pairwise disjoint family. -/
+theorem IsRenormalizationPart.eq_of_le_of_le {M : Set (Graph α β)}
+    (h : IsRenormalizationPart ω G γ) (hM : M.PairwiseDisjoint id) (hδ : δ ∈ M)
+    (hδ' : δ' ∈ M) (h₁ : γ ≤ δ) (h₂ : γ ≤ δ') : δ = δ' :=
+  hM.elim hδ hδ' (h.not_disjoint_of_le h₁ h₂)
+
 /-- A renormalisation part of `G` is one of every graph containing `G`. -/
 theorem IsRenormalizationPart.mono (h : IsRenormalizationPart ω G γ) (hG : G ≤ G') :
     IsRenormalizationPart ω G' γ :=
@@ -97,14 +105,15 @@ theorem isRenormalizationPart_iff_of_le (hγ : γ ≤ G) :
 
 section Banana
 
-variable {u v : α} {e₁ e₂ : β} {S : Set β}
+variable {u v : α} {e₁ e₂ : β}
 
 /-- In four-dimensional scalar power counting, a pair of parallel lines, the one-loop bubble of
-`φ⁴` theory, is a renormalisation part of every banana graph containing it. -/
-theorem isRenormalizationPart_banana_pair (huv : u ≠ v) (hne : e₁ ≠ e₂) (hS : {e₁, e₂} ⊆ S) :
+`φ⁴` theory, is a renormalisation part of every graph containing it. -/
+theorem isRenormalizationPart_banana_pair (huv : u ≠ v) (hne : e₁ ≠ e₂)
+    (hG : Graph.banana u v {e₁, e₂} ≤ G) :
     IsRenormalizationPart (fun γ => FeynmanIntegrals.superficialDegree 4 γ fun _ => 1)
-      (Graph.banana u v S) (Graph.banana u v {e₁, e₂}) := by
-  refine ⟨(Graph.IsSpanningSubgraph.banana_mono hS).le,
+      G (Graph.banana u v {e₁, e₂}) := by
+  refine ⟨hG,
     (Graph.isOneParticleIrreducible_banana_iff huv).mpr (encard_pair hne).ge, ⟨e₁, by simp⟩, ?_⟩
   simp only [FeynmanIntegrals.superficialDegree_banana huv, ncard_pair hne, finsum_mem_pair hne]
   norm_num

@@ -339,15 +339,10 @@ theorem IsNormalForest.setOf_maximal_union_iUnion_eq (hM : IsNormalForest ω G M
       exact (hlt.ne (hγ.eq_of_le (.inl γ'.property) hlt.le)).elim
   · have hpart := hM.isZimmermannForest.isRenormalizationPart hγ
     rcases hε with hε | hε
-    · rcases eq_or_ne γ ε with rfl | hne
-      · exact le_rfl
-      · exact (hpart.not_disjoint_of_le le_rfl hle (hdisj hγ hε hne)).elim
+    · exact (hpart.eq_of_le_of_le hdisj hγ hε le_rfl hle).ge
     · obtain ⟨γ', hε⟩ := mem_iUnion.mp hε
       have hεγ' := ((hΦ γ').lt hε).le
-      rcases eq_or_ne γ γ' with rfl | hne
-      · exact hεγ'
-      · exact (hpart.not_disjoint_of_le le_rfl (hle.trans hεγ')
-          (hdisj hγ γ'.property hne)).elim
+      exact hεγ'.trans (hpart.eq_of_le_of_le hdisj hγ γ'.property le_rfl (hle.trans hεγ')).ge
 
 /-- The elements of the assembled normal forest strictly inside `γ ∈ M` are those of `Φ γ`. -/
 theorem IsNormalForest.setOf_lt_union_iUnion_eq (hM : IsNormalForest ω G M)
@@ -356,14 +351,13 @@ theorem IsNormalForest.setOf_lt_union_iUnion_eq (hM : IsNormalForest ω G M)
   ext δ
   refine ⟨fun ⟨hδ, hlt⟩ => ?_, fun hδ => ⟨.inr (mem_iUnion.mpr ⟨γ, hδ⟩), (hΦ γ).lt hδ⟩⟩
   rcases hδ with hδ | hδ
-  · have hpart := hM.isZimmermannForest.isRenormalizationPart hδ
-    exact (hpart.not_disjoint_of_le le_rfl hlt.le (hdisj hδ γ.property hlt.ne)).elim
+  · exact (hlt.ne ((hM.isZimmermannForest.isRenormalizationPart hδ).eq_of_le_of_le hdisj hδ
+      γ.property le_rfl hlt.le)).elim
   · obtain ⟨γ', hδ'⟩ := mem_iUnion.mp hδ
-    rcases eq_or_ne γ' γ with rfl | hne
-    · exact hδ'
-    · have hpart := ((hΦ γ').isZimmermannForest.isRenormalizationPart hδ')
-      exact (hpart.not_disjoint_of_le hpart.le hlt.le
-        (hdisj γ'.property γ.property (Subtype.coe_injective.ne hne))).elim
+    have hpart := (hΦ γ').isZimmermannForest.isRenormalizationPart hδ'
+    obtain rfl : γ' = γ := Subtype.ext (hpart.eq_of_le_of_le hdisj γ'.property γ.property hpart.le
+      hlt.le)
+    exact hδ'
 
 end Assemble
 
