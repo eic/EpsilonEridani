@@ -14,8 +14,8 @@ public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 Nuclear parton densities (`NuclearPdf`) are written per nucleon, in the momentum fraction
 `x = Q² / (2 p_N·q)` relative to the per-nucleon momentum `p_N = P_A / A`, and they are supported
 on `(0, A]` rather than on `(0, 1]`. This file shows that the per-nucleon Bjorken variable of
-deep-inelastic kinematics, with the target mass set to the mass of the nucleus, ranges exactly over
-`(0, A]`, the interval on which `NuclearPdf` is supported.
+deep-inelastic kinematics, with the target mass set to the mass of the nucleus, lies in `(0, A]`,
+the interval on which `NuclearPdf` is supported, exactly when `P_A·q > 0` and `W² ≥ M_A²`.
 
 The deep-inelastic kinematics seen by one nucleon of the nucleus `nuc` are
 `perNucleonKinematics nuc K`: the hadron momentum `P_A` of `K` is replaced by `p_N = P_A / A`,
@@ -27,8 +27,10 @@ everything else is unchanged. Its Bjorken variable is the per-nucleon momentum f
   spacelike probe and a hadronic final state at or above the nuclear mass, `W² ≥ M_A²`, the
   per-nucleon momentum fraction lies in `(0, A]`. Conversely, for a spacelike probe the
   per-nucleon momentum fraction lies in `(0, A]` exactly when `P_A·q > 0` and `W² ≥ M_A²`
-  (`xBj_perNucleonKinematics_mem_Ioc_iff`). Without a symmetry assumption, `Q² > 0` and
-  `Q² ≤ 2 P_A·q` put it there (`xBj_perNucleonKinematics_mem_Ioc_of_Q2_le_two_mul_pq`), so every
+  (`xBj_perNucleonKinematics_mem_Ioc_iff`). Without a symmetry assumption, for `Q² > 0` it lies
+  there exactly when `P_A·q > 0` and `Q² ≤ 2 P_A·q`
+  (`xBj_perNucleonKinematics_mem_Ioc_iff_Q2_le_two_mul_pq`,
+  `xBj_perNucleonKinematics_mem_Ioc_of_Q2_le_two_mul_pq`), so every
   configuration satisfying `DisKinematics.BasicAssumptions` has it there
   (`xBj_perNucleonKinematics_mem_Ioc_of_basicAssumptions`). The proof is the
   threshold `W² ≥ M² ↔ x ≤ 1` of `DisKinematics.M2_le_W2_iff_xBj_le_one` at the nuclear mass.
@@ -38,7 +40,7 @@ everything else is unchanged. Its Bjorken variable is the per-nucleon momentum f
   below that nucleon's mass, `(p_N + q)² < p_N²` (`one_lt_xBj_perNucleonKinematics_iff`): it is
   forbidden for scattering off a free nucleon and allowed for a nucleus. For a free nucleon,
   `A = 1`, the per-nucleon kinematics are the kinematics themselves
-  (`perNucleonKinematics_of_massNumber_eq_one`), so the support theorem reduces to the bound
+  (`perNucleonKinematics_eq_self_of_massNumber_eq_one`), so the support theorem reduces to the bound
   `x ≤ 1`.
 * For every nucleus with `A > 1` the region `1 < x ≤ A` is not empty: the configuration
   `Kinematics.Witness.eventFour`, with massless leptons, a massive target and the bounds of
@@ -102,7 +104,7 @@ lemma massNumber_smul_perNucleonKinematics_p :
   rw [perNucleonKinematics_p, smul_inv_smul₀ (by simp)]
 
 /-- For a free nucleon, `A = 1`, the per-nucleon kinematics are the kinematics themselves. -/
-theorem perNucleonKinematics_of_massNumber_eq_one (h : nuc.massNumber = 1) :
+theorem perNucleonKinematics_eq_self_of_massNumber_eq_one (h : nuc.massNumber = 1) :
     perNucleonKinematics nuc K = K := by
   ext <;> simp [h]
 
@@ -168,15 +170,24 @@ nucleus is. -/
 lemma xBj_perNucleonKinematics_pos_iff : 0 < (perNucleonKinematics nuc K).xBj g ↔ 0 < K.xBj g := by
   rw [xBj_perNucleonKinematics, mul_pos_iff_of_pos_left nuc.cast_massNumber_pos]
 
+/-- **The support theorem in raw form, as an equivalence.** For a spacelike probe, the per-nucleon
+momentum fraction lies in `(0, A]` exactly when `P_A·q > 0` and `Q² ≤ 2 P_A·q`. No symmetry of the
+form is needed. -/
+theorem xBj_perNucleonKinematics_mem_Ioc_iff_Q2_le_two_mul_pq (hQ : 0 < K.Q2 g) :
+    (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber ↔
+      0 < g K.p K.q ∧ K.Q2 g ≤ 2 * g K.p K.q := by
+  rw [mem_Ioc, xBj_perNucleonKinematics_pos_iff, xBj_perNucleonKinematics_le_massNumber_iff,
+    DisKinematics.xBj_pos_iff g K hQ]
+  exact and_congr_right (DisKinematics.xBj_le_one_iff g K)
+
 /-- **The support theorem, as an equivalence.** For a symmetric form and a spacelike probe, the
 per-nucleon momentum fraction lies in `(0, A]` exactly when `P_A·q > 0` and the hadronic final
 state is at or above the nuclear mass, `W² ≥ M_A²`. -/
 theorem xBj_perNucleonKinematics_mem_Ioc_iff (hg : g.IsSymm) (hQ : 0 < K.Q2 g) :
     (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber ↔
-      0 < g K.p K.q ∧ K.M2 g ≤ K.W2 g := by
-  rw [mem_Ioc, xBj_perNucleonKinematics_pos_iff, xBj_perNucleonKinematics_le_massNumber_iff,
-    DisKinematics.xBj_pos_iff g K hQ]
-  exact and_congr_right fun hpq => (DisKinematics.M2_le_W2_iff_xBj_le_one g hg K hpq).symm
+      0 < g K.p K.q ∧ K.M2 g ≤ K.W2 g :=
+  (xBj_perNucleonKinematics_mem_Ioc_iff_Q2_le_two_mul_pq nuc K g hQ).trans
+    (and_congr_right fun _ => (DisKinematics.M2_le_W2_iff_Q2_le_two_mul_pq g hg K).symm)
 
 /-- **The support theorem.** For a symmetric form, a spacelike probe and a hadronic final state at
 or above the nuclear mass, `W² ≥ M_A²`, the per-nucleon momentum fraction `x = Q² / (2 p_N·q)`
@@ -197,10 +208,9 @@ theorem xBj_perNucleonKinematics_le_massNumber (hpq : 0 < g K.p K.q)
 `Q² ≤ 2 P_A·q`, the per-nucleon momentum fraction lies in `(0, A]`. -/
 theorem xBj_perNucleonKinematics_mem_Ioc_of_Q2_le_two_mul_pq (hQ : 0 < K.Q2 g)
     (h : K.Q2 g ≤ 2 * g K.p K.q) :
-    (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber := by
-  have hpq : 0 < g K.p K.q := by linarith
-  exact ⟨(xBj_perNucleonKinematics_pos_iff nuc K g).2 (DisKinematics.xBj_pos g K hQ hpq),
-    xBj_perNucleonKinematics_le_massNumber nuc K g hpq h⟩
+    (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber :=
+  (xBj_perNucleonKinematics_mem_Ioc_iff_Q2_le_two_mul_pq nuc K g hQ).2
+    ⟨by linarith, h⟩
 
 /-- Every configuration satisfying the bounds of `DisKinematics.BasicAssumptions` has its
 per-nucleon momentum fraction in `(0, A]`. -/
@@ -244,7 +254,7 @@ theorem exists_one_lt_xBj_perNucleonKinematics (hA : 1 < nuc.massNumber) :
   rw [xBj_perNucleonKinematics, Witness.xBj_eventFour]
   linarith
 
-/-- For the deuteron, `P_N·q > 0` and `Q² ≤ 2 P_A·q` bound the per-nucleon momentum fraction by
+/-- For the deuteron, `P_A·q > 0` and `Q² ≤ 2 P_A·q` bound the per-nucleon momentum fraction by
 `2`. -/
 theorem xBj_perNucleonKinematics_deuteron_le_two {g : Bilin V} {K : DisKinematics V}
     (hpq : 0 < g K.p K.q) (h : K.Q2 g ≤ 2 * g K.p K.q) :
