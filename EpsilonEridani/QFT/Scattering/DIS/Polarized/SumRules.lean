@@ -40,10 +40,10 @@ moments `Γ₁(Q²) = ∫₀¹ dx g₁(x, Q²)` and `Γ₂(Q²) = ∫₀¹ dx g�
   relation, as stated by Cortes, Pire and Ralston), by a Fubini argument on the triangle
   `0 ≤ x < y ≤ 1` (`integral_pow_mul_tail_swap`). Its `n = 0` case is
   `firstMoment_g2WW_eq_zero`, so the Wandzura-Wilczek `g₂` satisfies the Burkhardt-Cottingham
-  sum rule (`burkhardtCottingham_wandzuraWilczek`). `WandzuraWilczekAssumptions`, whose one field
-  `prod_integrable`, the product-measure integrability that Fubini needs, is equivalent to
-  integrability of `g₁` on `[0, 1]`. The `n`-th moment needs only its weight-`n` analogue,
-  integrability of `xⁿ g₁` on `[0, 1]` (via
+  sum rule (`burkhardtCottingham_wandzuraWilczek`). `WandzuraWilczekAssumptions` has one field,
+  `prod_integrable`, the product-measure integrability that Fubini needs; it is equivalent to
+  integrability of `g₁` on `[0, 1]` (`wandzuraWilczekAssumptions_iff_integrableOn`). The `n`-th
+  moment needs only its weight-`n` analogue, integrability of `xⁿ g₁` on `[0, 1]` (via
   `EpsilonEridani.integrable_pow_smul_ite_lt_inv_smul_of_integrableOn`), which
   `WandzuraWilczekAssumptions` implies for every `n` and which is strictly weaker for `n > 0`.
 
@@ -202,7 +202,9 @@ at `n = 0`). Conversely, integrability of `g₁` on `[0, 1]` implies `prod_integ
 structure WandzuraWilczekAssumptions (G : StructureFunctions) (Q2 : ℝ) : Prop where
   /-- The integrand of the double integral is integrable for the product measure on
   `[0, 1] × [0, 1]`. This is exactly the hypothesis that licenses the Fubini swap
-  `∫₀¹ dx ∫_x¹ dy = ∫₀¹ dy ∫₀^y dx`. -/
+  `∫₀¹ dx ∫_x¹ dy = ∫₀¹ dy ∫₀^y dx`. It is equivalent to integrability of `g₁(·, Q²)` on
+  `[0, 1]` (`wandzuraWilczekAssumptions_iff_integrableOn`), which is how callers usually
+  discharge it. -/
   prod_integrable :
     MeasureTheory.Integrable
       (fun p : ℝ × ℝ => if p.1 < p.2 then G.g1 p.2 Q2 / p.2 else 0)

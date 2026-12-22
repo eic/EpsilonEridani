@@ -251,8 +251,8 @@ theorem integrable_ite_lt_inv_smul_of_integrableOn {f : ℝ → E} {b : ℝ}
 
 /-- **The weighted kernel `xⁿ y⁻¹ f(y)` on the strict triangle of `[0, b]²` is integrable**
 whenever `xⁿ f(x)` is integrable on `[0, b]`. This is the weight-`n` analogue of
-`integrable_ite_lt_inv_smul_of_integrableOn`; for `n > 0` its hypothesis is strictly weaker
-than integrability of `f` on `[0, b]`. -/
+`integrable_ite_lt_inv_smul_of_integrableOn`. For `n > 0` and `0 < b` its hypothesis is
+strictly weaker than integrability of `f` on `[0, b]` (e.g. `f y = y ^ (-3/2 : ℝ)`). -/
 theorem integrable_pow_smul_ite_lt_inv_smul_of_integrableOn {f : ℝ → E} {b : ℝ} {n : ℕ}
     (hn : IntegrableOn (fun x : ℝ => x ^ n • f x) (Icc 0 b)) :
     Integrable (fun p : ℝ × ℝ => p.1 ^ n • if p.1 < p.2 then p.2⁻¹ • f p.2 else 0)
