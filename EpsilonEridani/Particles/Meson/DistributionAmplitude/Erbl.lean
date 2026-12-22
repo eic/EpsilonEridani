@@ -9,7 +9,7 @@ public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.PlusPrescription
 public import EpsilonEridani.QFT.QCD.Basic
-import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.BoundsExtensions
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 import EpsilonEridani.Mathematics.Topology.MetricSpace.HolderExtensions

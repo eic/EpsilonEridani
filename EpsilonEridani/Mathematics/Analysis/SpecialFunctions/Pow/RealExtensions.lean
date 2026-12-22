@@ -5,8 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Splitting a `1 / x` singularity between a cutoff and a square root
