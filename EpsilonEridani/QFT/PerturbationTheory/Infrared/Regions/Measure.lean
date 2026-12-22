@@ -5,7 +5,6 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Topology
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Regions.Scaling
 public import EpsilonEridani.Relativity.LightConeBasis
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -27,8 +26,8 @@ Minkowski light-cone basis.
 * J. C. Collins, *Foundations of Perturbative QCD*, Cambridge University Press (2011),
   §5.5 and §5.8.
 * `TauCeti.Analysis.Normed.Module.QuadraticMap`, whose theorem
-  `QuadraticMap.Anisotropic.isCompact_setOf_norm_apply_le_of_continuous` supplies compactness
-  of the transverse quadratic sublevel set.
+  `QuadraticMap.Anisotropic.isCompact_setOf_norm_apply_le` supplies compactness
+  of the transverse quadratic sublevel set. We also use TauCeti’s `QuadraticMap.continuous`.
 -/
 
 public section
@@ -178,16 +177,21 @@ private theorem exists_linearMap_image_momentumBox (L : LightConeBasis B)
     obtain ⟨w, rfl⟩ := hsurj v
     exact ⟨w, (hmem w).1 hv, rfl⟩
 
-section Measure
+section Topology
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsModuleTopology ℝ E] [Module.Finite ℝ E]
   {B : LinearMap.BilinForm ℝ E} (L : LightConeBasis B)
 
 /-- Momentum boxes are closed sets. -/
 theorem isClosed_momentumBox (a b c : ℝ) : IsClosed (momentumBox L a b c) := by
-  have hp := L.plus.continuous_of_finiteDimensional
-  have hm := L.minus.continuous_of_finiteDimensional
-  have hB := L.continuous_bilinForm_transverseProj_self
+  have := IsModuleTopology.toContinuousAdd ℝ E
+  have hp := IsModuleTopology.continuous_of_linearMap L.plus
+  have hm := IsModuleTopology.continuous_of_linearMap L.minus
+  have hB : Continuous (fun v => B (L.transverseProj v) (L.transverseProj v)) := by
+    simpa only [Function.comp_def, LinearMap.BilinMap.toQuadraticMap_apply] using
+      (QuadraticMap.continuous B.toQuadraticMap).comp
+        (IsModuleTopology.continuous_of_linearMap L.transverseProj)
   exact (isClosed_le hp.abs continuous_const).inter
     ((isClosed_le hm.abs continuous_const).inter (isClosed_le hB.abs continuous_const))
 
@@ -207,9 +211,8 @@ theorem isCompact_momentumBox (a b c : ℝ)
     intro w hw
     apply Subtype.ext
     exact htr w w.property (by simpa [q, LinearMap.BilinMap.toQuadraticMap_apply] using hw)
-  have : IsModuleTopology ℝ L.transverse := isModuleTopologyOfFiniteDimensional
-  have ht := hq.isCompact_setOf_norm_apply_le_of_continuous q.continuous (c ^ 2)
-  let e := L.lightConeCoordinates.toContinuousLinearEquiv
+  have ht := hq.isCompact_setOf_norm_apply_le (c ^ 2)
+  let e := L.lightConeCoordinates.toContinuousLinearEquivOfIsModuleTopology
   have hbox : momentumBox L a b c =
       e ⁻¹' (Icc (-a) a ×ˢ (Icc (-b) b ×ˢ {w | ‖q w‖ ≤ c ^ 2})) := by
     ext v
@@ -217,6 +220,42 @@ theorem isCompact_momentumBox (a b c : ℝ)
       LinearMap.BilinMap.toQuadraticMap_apply, Real.norm_eq_abs]
   rw [hbox]
   exact e.toHomeomorph.isCompact_preimage.mpr (isCompact_Icc.prod (isCompact_Icc.prod ht))
+
+variable [MeasurableSpace E] (μ : Measure E)
+
+/-- Under definiteness of the transverse square the scaling region has finite measure
+for any measure finite on compact sets. -/
+theorem measure_scalingRegion_lt_top [IsFiniteMeasureOnCompacts μ] (s : Scaling) {Q lam : ℝ}
+    (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
+    μ (scalingRegion L s Q lam) < ∞ := by
+  rw [scalingRegion_def]
+  exact (isCompact_momentumBox L _ _ _ htr).measure_lt_top
+
+/-- The unit momentum box has positive measure for any measure positive on nonempty open sets. -/
+theorem measure_momentumBox_one_pos [IsOpenPosMeasure μ] : 0 < μ (momentumBox L 1 1 1) := by
+  let U := {v : E | |L.plus v| < 1 ∧ |L.minus v| < 1 ∧
+    |B (L.transverseProj v) (L.transverseProj v)| < 1}
+  have := IsModuleTopology.toContinuousAdd ℝ E
+  have hp := IsModuleTopology.continuous_of_linearMap L.plus
+  have hm := IsModuleTopology.continuous_of_linearMap L.minus
+  have hB : Continuous (fun v => B (L.transverseProj v) (L.transverseProj v)) := by
+    simpa only [Function.comp_def, LinearMap.BilinMap.toQuadraticMap_apply] using
+      (QuadraticMap.continuous B.toQuadraticMap).comp
+        (IsModuleTopology.continuous_of_linearMap L.transverseProj)
+  have hU : IsOpen U := (isOpen_lt hp.abs continuous_const).inter
+    ((isOpen_lt hm.abs continuous_const).inter (isOpen_lt hB.abs continuous_const))
+  have h0 : (0 : E) ∈ U := by simp [U]
+  refine (hU.measure_pos μ ⟨0, h0⟩).trans_le (measure_mono ?_)
+  intro v hv
+  obtain ⟨h₁, h₂, h₃⟩ := hv
+  exact mem_momentumBox.mpr ⟨h₁.le, h₂.le, by simpa using h₃.le⟩
+
+end Topology
+
+section Measure
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {B : LinearMap.BilinForm ℝ E} (L : LightConeBasis B)
 
 variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
 
@@ -240,37 +279,13 @@ theorem measure_scalingRegion [IsAddHaarMeasure μ] (s : Scaling) {Q lam : ℝ}
   rw [scalingRegion_def, measure_momentumBox L μ (by positivity) (by positivity) (by positivity)]
   rw [s.cutoff_product_eq L.finrank_transverse_add_two_eq hlam]
 
-omit [BorelSpace E] in
-/-- Under definiteness of the transverse square the scaling region has finite measure
-for any measure finite on compact sets. -/
-theorem measure_scalingRegion_lt_top [IsFiniteMeasureOnCompacts μ] (s : Scaling) {Q lam : ℝ}
-    (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
-    μ (scalingRegion L s Q lam) < ∞ := by
-  rw [scalingRegion_def]
-  exact (isCompact_momentumBox L _ _ _ htr).measure_lt_top
-
-omit [BorelSpace E] in
-/-- The unit momentum box has positive measure for any measure positive on nonempty open sets. -/
-theorem measure_momentumBox_one_pos [IsOpenPosMeasure μ] : 0 < μ (momentumBox L 1 1 1) := by
-  let U := {v : E | |L.plus v| < 1 ∧ |L.minus v| < 1 ∧
-    |B (L.transverseProj v) (L.transverseProj v)| < 1}
-  have hp := L.plus.continuous_of_finiteDimensional
-  have hm := L.minus.continuous_of_finiteDimensional
-  have hB := L.continuous_bilinForm_transverseProj_self
-  have hU : IsOpen U := (isOpen_lt hp.abs continuous_const).inter
-    ((isOpen_lt hm.abs continuous_const).inter (isOpen_lt hB.abs continuous_const))
-  have h0 : (0 : E) ∈ U := by simp [U]
-  refine (hU.measure_pos μ ⟨0, h0⟩).trans_le (measure_mono ?_)
-  intro v hv
-  obtain ⟨h₁, h₂, h₃⟩ := hv
-  exact mem_momentumBox.mpr ⟨h₁.le, h₂.le, by simpa using h₃.le⟩
-
 /-- The volume of a scaling region has exactly the order given by its measure exponent.
 The transverse square must be definite to ensure finite transverse volume. -/
 theorem isTheta_measureReal_scalingRegion [IsAddHaarMeasure μ] (s : Scaling) {Q : ℝ} (hQ : 0 < Q)
     (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
     (fun lam => μ.real (scalingRegion L s Q lam)) =Θ[𝓝[>] 0]
       fun lam => Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ) := by
+  have : IsModuleTopology ℝ E := isModuleTopologyOfFiniteDimensional
   have hpos : 0 < (μ (momentumBox L 1 1 1)).toReal :=
     ENNReal.toReal_pos (measure_momentumBox_one_pos L μ).ne'
       (isCompact_momentumBox L 1 1 1 htr).measure_ne_top
