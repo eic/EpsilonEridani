@@ -14,7 +14,7 @@ public import Mathlib.Probability.ProductMeasure
 
 import Mathlib.Data.Nat.Cast.WithTop
 import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
-import TauCeti.Probability.Distributions.Geometric.HasLaw
+import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.Process.PathLaw.Filtration
 
 /-!
@@ -80,30 +80,26 @@ theorem infinitePi_setOf_hittingAfter_eq_and_mem (hA : MeasurableSet A) (hB : Me
   have hset : {ω : ℕ → β | Function.hittingAfter ω A 0 = n ∧ ω n ∈ B} =
       Set.pi (Finset.range (n + 1) : Set ℕ) fun k => if k < n then Aᶜ else A ∩ B := by
     ext ω
-    simp only [Set.mem_ofPred_eq, Set.mem_pi, Finset.coe_range, Set.mem_Iio]
-    rw [Nat.cast_withTop, le_antisymm_iff, Function.hittingAfter_le_iff, ← not_lt,
-      Function.hittingAfter_lt_iff]
+    simp only [Set.mem_ofPred_eq, Set.mem_pi, Finset.coe_range, Set.mem_Iio, Nat.cast_withTop,
+      le_antisymm_iff, Function.hittingAfter_le_iff, Function.le_hittingAfter_iff,
+      WithTop.coe_le_coe, Set.mem_Icc, zero_le, true_and, forall_const]
     constructor
     · rintro ⟨⟨⟨s, hs, hsA⟩, hno⟩, hB⟩ k hk
       split_ifs with hkn
-      · exact fun hkA => hno ⟨k, ⟨Nat.zero_le k, hkn⟩, hkA⟩
-      · have hs' : s = n :=
-          le_antisymm hs.2 (not_lt.1 fun hsn => hno ⟨s, ⟨Nat.zero_le s, hsn⟩, hsA⟩)
+      · exact fun hkA => (hno k hkA).not_gt hkn
+      · have hs' : s = n := le_antisymm hs (hno s hsA)
         have hk' : k = n := by omega
         subst hs' hk'
         exact ⟨hsA, hB⟩
     · intro h
       have hn := h n (Nat.lt_succ_self n)
       rw [ite_eq_right (lt_irrefl n)] at hn
-      refine ⟨⟨⟨n, ⟨Nat.zero_le n, le_rfl⟩, hn.1⟩, ?_⟩, hn.2⟩
-      rintro ⟨k, hk, hkA⟩
-      have := h k (Nat.lt_succ_of_lt hk.2)
-      rw [ite_eq_left hk.2] at this
+      refine ⟨⟨⟨n, le_rfl, hn.1⟩, fun k hkA => not_lt.1 fun hk => ?_⟩, hn.2⟩
+      have := h k (Nat.lt_succ_of_lt hk)
+      rw [ite_eq_left hk] at this
       exact this hkA
   rw [hset, Measure.infinitePi_pi]
-  · rw [Finset.prod_range_succ, ite_eq_right (lt_irrefl n),
-      Finset.prod_congr rfl fun k hk => by rw [ite_eq_left (Finset.mem_range.1 hk)],
-      Finset.prod_const, Finset.card_range]
+  · simp [Finset.prod_range_succ, apply_ite P, Finset.prod_ite_of_true, Finset.mem_range]
   · intro k _
     split_ifs
     exacts [hA.compl, hA.inter hB]
@@ -147,6 +143,16 @@ private theorem measure_ne_zero_of_measureReal_eq {p : unitInterval} (hp : P.rea
   rw [← ofReal_measureReal, hp]
   exact ENNReal.ofReal_ne_zero_iff.2 (unitInterval.pos_iff_ne_zero.2 hp0)
 
+/-- The geometric law with success probability `p = P.real A` gives `n` failures the probability
+`P Aᶜ ^ n * P A` of `n` misses followed by a hit. -/
+private theorem geometricMeasure_singleton_eq_measure_compl_pow_mul (hA : MeasurableSet A)
+    {p : unitInterval} (hp : P.real A = p) (hp0 : p ≠ 0) (n : ℕ) :
+    geometricMeasure p {n} = P Aᶜ ^ n * P A := by
+  have h1p : (0 : ℝ) ≤ 1 - p := sub_nonneg.2 p.property.2
+  rw [geometricMeasure_singleton hp0, ENNReal.ofReal_mul (pow_nonneg h1p n),
+    ENNReal.ofReal_pow h1p, ENNReal.ofReal_sub _ p.property.1, ENNReal.ofReal_one, ← hp,
+    ofReal_measureReal, prob_compl_eq_one_sub hA]
+
 /-- **The law of the first success.** In a sequence of independent trials with law `P`, the number
 of failures before the first trial landing in `A` and that successful trial have the joint law
 `geometricMeasure p` times `P[|A]`, where `p = P.real A` is the success probability, here assumed
@@ -157,10 +163,7 @@ theorem hasLaw_prodMk_untopA_hittingAfter_apply (hA : MeasurableSet A) {p : unit
     HasLaw (fun ω : ℕ → β =>
         ((Function.hittingAfter ω A 0).untopA, ω (Function.hittingAfter ω A 0).untopA))
       ((geometricMeasure p).prod P[|A]) (Measure.infinitePi fun _ : ℕ => P) := by
-  have hPA : P A = ENNReal.ofReal p := by rw [← hp, ofReal_measureReal]
   have hP0 : P A ≠ 0 := measure_ne_zero_of_measureReal_eq hp hp0
-  have hPc : P Aᶜ = ENNReal.ofReal (1 - p) := by
-    rw [prob_compl_eq_one_sub hA, hPA, ENNReal.ofReal_sub _ p.property.1, ENNReal.ofReal_one]
   have hτ := TauCeti.Probability.measurable_hittingAfter_coord hA 0 (α := β)
   have hΦ : Measurable fun ω : ℕ → β =>
       ((Function.hittingAfter ω A 0).untopA, ω (Function.hittingAfter ω A 0).untopA) :=
@@ -184,12 +187,10 @@ theorem hasLaw_prodMk_untopA_hittingAfter_apply (hA : MeasurableSet A) {p : unit
   · -- Term by term, both sides are `P Aᶜ ^ n * P (A ∩ Sₙ)` once `p` is written through `P A`.
     refine tsum_congr fun n => ?_
     rw [infinitePi_setOf_hittingAfter_eq_and_mem hA (measurable_prodMk_left hS),
-      geometricMeasure_singleton hp0, cond_apply hA, ENNReal.ofReal_mul (pow_nonneg (by
-        linarith [p.property.2]) n), ENNReal.ofReal_pow (by linarith [p.property.2]), ← hPc, ← hPA]
-    calc P Aᶜ ^ n * P (A ∩ Prod.mk n ⁻¹' S)
-        = P Aᶜ ^ n * P (A ∩ Prod.mk n ⁻¹' S) * ((P A)⁻¹ * P A) := by
-          rw [ENNReal.inv_mul_cancel hP0 (measure_ne_top P A), mul_one]
-      _ = (P A)⁻¹ * P (A ∩ Prod.mk n ⁻¹' S) * (P Aᶜ ^ n * P A) := by ring
+      geometricMeasure_singleton_eq_measure_compl_pow_mul hA hp hp0, cond_apply hA]
+    -- Cancel `(P A)⁻¹ * P A`.
+    nth_rw 1 [← mul_one (_ * _), ← ENNReal.inv_mul_cancel hP0 (measure_ne_top P A)]
+    ring
   · intro i j hij
     exact Set.disjoint_left.2 fun ω hi hj => hij (WithTop.coe_injective (hi.1.symm.trans hj.1))
   · intro n

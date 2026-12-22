@@ -22,9 +22,10 @@ One trial is a point `(x, u)` distributed according to `trialLaw μ g`, the prod
 proposal law `μ.withDensity g` with the standard uniform law
 `TauCeti.Probability.uniformMeasure 0 1`. The event that the trial is accepted is
 `acceptSet f g c`, and the law of the accepted variate is `acceptedLaw μ f g c`, the first
-marginal of the trial law conditioned on acceptance. For a normalised proposal, running the
-algorithm on a sequence of independent trials and stopping at the first acceptance returns a
-variate with exactly this law, after a geometric number of rejections.
+marginal of the trial law conditioned on acceptance. For a normalised proposal, when the
+acceptance probability is nonzero (that is, `∫⁻ min f (c * g) ≠ 0`), running the algorithm on a
+sequence of independent trials and stopping at the first acceptance returns a variate with exactly
+this law, after a geometric number of rejections.
 
 Nothing here assumes that `g` is normalised against `μ`, so the trial law's measure of the
 acceptance event is a mass, not necessarily a probability. It is the acceptance probability
@@ -68,15 +69,20 @@ what lets the results below carry no sign hypothesis on `f` or `g`.
   positive, every proposal is accepted, and the accepted law is nevertheless `f` normalised.
 * `AcceptReject.hasLaw_untopA_hittingAfter_acceptSet`: for a normalised proposal, the number of
   trials rejected before the first acceptance is geometric, with success probability the
-  acceptance probability `(∫⁻ min f (c * g)).toReal / c`;
+  acceptance probability `(∫⁻ min f (c * g)).toReal / c`, provided it is nonzero;
   `AcceptReject.hasLaw_untopA_hittingAfter_acceptSet_of_ae_le` is the case `f ≤ c * g`, with
   success probability `(∫⁻ f).toReal / c`.
-* `AcceptReject.hasLaw_fst_apply_untopA_hittingAfter_acceptSet`: the proposal of the first
-  accepted trial has the law `acceptedLaw μ f g c`.
+* `AcceptReject.hasLaw_fst_apply_untopA_hittingAfter_acceptSet`: for a normalised proposal, the
+  proposal of the first accepted trial has the law `acceptedLaw μ f g c`, provided the clipped
+  target `min f (c * g)` has nonzero mass;
+  `AcceptReject.hasLaw_fst_apply_untopA_hittingAfter_acceptSet_of_ae_le` is the case
+  `f ≤ c * g`, where the output law is `f` normalised, provided the target has nonzero mass, and
+  so does not depend on `c`.
 * `AcceptReject.integral_untopA_hittingAfter_acceptSet_add_one` and
   `AcceptReject.integral_untopA_hittingAfter_acceptSet_add_one_of_ae_le`: the expected number of
-  trials, the accepted one included, is `c / (∫⁻ min f (c * g)).toReal`, and `c / (∫⁻ f).toReal`
-  when `f ≤ c * g`, so that a looser bound costs proportionally more trials.
+  trials, the accepted one included, is `c / (∫⁻ min f (c * g)).toReal`, provided the clipped
+  target has nonzero mass, and `c / (∫⁻ f).toReal` when `f ≤ c * g`, provided the target has
+  nonzero mass, so that a looser bound costs proportionally more trials.
 * `AcceptReject.isProbabilityMeasure_trialLaw_of_lintegral_eq_one`: a proposal density
   normalised against `μ` gives a probability trial law.
 * `AcceptReject.isProbabilityMeasure_trialLaw_one`: the trial law of a proposal of constant
@@ -490,6 +496,18 @@ theorem hasLaw_fst_apply_untopA_hittingAfter_acceptSet (hc : 0 < c) (hf : Measur
   exact HasLaw.comp (hX := hasLaw_apply_untopA_hittingAfter (measurableSet_acceptSet c hf hg)
     (trialLaw_acceptSet_ne_zero hc hf hg h₀)) (hasLaw_map measurable_fst.aemeasurable)
 
+/-- **The output law does not depend on the bound.** For a normalised proposal and
+`f ≤ c * g` almost everywhere, the proposal of the first trial the algorithm accepts has the law
+`f` normalised, provided the target has nonzero mass. -/
+theorem hasLaw_fst_apply_untopA_hittingAfter_acceptSet_of_ae_le (hc : 0 < c) (hf : Measurable f)
+    (hg : Measurable g) (hle : ∀ᵐ x ∂μ, f x ≤ c * g x) (h₀ : ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≠ 0) :
+    HasLaw (fun ω : ℕ → α × ℝ => (ω (Function.hittingAfter ω (acceptSet f g c) 0).untopA).1)
+      ((∫⁻ x, ENNReal.ofReal (f x) ∂μ)⁻¹ • μ.withDensity fun x => ENNReal.ofReal (f x))
+      (Measure.infinitePi fun _ : ℕ => trialLaw μ g) := by
+  rw [← acceptedLaw_eq_smul_withDensity_of_ae_le hc hf hg hle]
+  exact hasLaw_fst_apply_untopA_hittingAfter_acceptSet hc hf hg
+    (by rwa [lintegral_congr_ae (ofReal_min_ae_eq_of_ae_le hle)])
+
 /-- **The expected number of trials.** For a normalised proposal, the expected number of trials
 up to and including the first acceptance is `c / (∫⁻ min f (c * g)).toReal`, provided the clipped
 target has nonzero mass. -/
@@ -503,8 +521,8 @@ theorem integral_untopA_hittingAfter_acceptSet_add_one (hc : 0 < c) (hf : Measur
 
 /-- **A looser bound costs proportionally more trials.** When `f ≤ c * g` almost everywhere, the
 expected number of trials up to and including the first acceptance is `c / (∫⁻ f).toReal`,
-provided the target has nonzero mass; by `acceptedLaw_eq_smul_withDensity_of_ae_le` the output law
-does not depend on `c`. -/
+provided the target has nonzero mass; by `hasLaw_fst_apply_untopA_hittingAfter_acceptSet_of_ae_le`
+the output law does not depend on `c`. -/
 theorem integral_untopA_hittingAfter_acceptSet_add_one_of_ae_le (hc : 0 < c) (hf : Measurable f)
     (hg : Measurable g) (hle : ∀ᵐ x ∂μ, f x ≤ c * g x) (h₀ : ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≠ 0) :
     ∫ ω, (((Function.hittingAfter ω (acceptSet f g c) 0).untopA : ℕ) + 1 : ℝ)
