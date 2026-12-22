@@ -26,16 +26,18 @@ combination
 and the two diagonal overlaps are the forward quark densities `q(x_in)` and `q(x_out)`. These three
 numbers form the Gram matrix of two wave functions,
 
-  `positivityMatrix = !![q(x_in), √(1 - ξ²) H - ξ² / √(1 - ξ²) E;
+  `nonFlipPositivityMatrix = !![q(x_in), √(1 - ξ²) H - ξ² / √(1 - ξ²) E;
                           √(1 - ξ²) H - ξ² / √(1 - ξ²) E, q(x_out)]`,
 
-and a Gram matrix is positive semidefinite. That overlap representation is the physical origin of
-the bound; it is not formalised here. Positive semidefiniteness of `positivityMatrix` is the
-hypothesis of the bounds `abs_sub_le_positivityBound` and
-`abs_H_zero_skewness_le_of_posSemidef_positivityMatrix`, which are its principal minors; the
-degeneration statement `tendsto_positivityBound_nhdsGT` concerns `positivityBound` alone. The
-hypothesis concerns a physically defined, non-negative quark density: like the forward bounds of
-`EpsilonEridani.Particles.Parton.PDF.Positivity`, it is not preserved verbatim by a
+and a Gram matrix is positive semidefinite. It is the helicity non-flip `2 × 2` principal minor of
+the matrix of helicity amplitudes; the minors involving helicity flip and `H̃` are not treated
+here. That overlap representation is the physical origin of
+the bound; it is not formalised here. Positive semidefiniteness of `nonFlipPositivityMatrix` is the
+hypothesis of the bounds `abs_sub_le_nonFlipPositivityBound` and
+`abs_H_zero_skewness_le_of_posSemidef_nonFlipPositivityMatrix`, which are its principal minors;
+the degeneration statement `tendsto_nonFlipPositivityBound_nhdsGT` concerns `nonFlipPositivityBound`
+alone. The hypothesis concerns a physically defined, non-negative quark density: like the forward
+bounds of `EpsilonEridani.Particles.Parton.PDF.Positivity`, it is not preserved verbatim by a
 minimal-subtraction redefinition of the densities
 (`EpsilonEridani.Particles.Parton.PDF.MsbarPositivity`).
 No bound is claimed in the region `|x| < ξ`, where the distribution is an amplitude for emitting a
@@ -44,18 +46,23 @@ quark–antiquark pair and has no density interpretation.
 ## Main definitions
 
 * `GPD.helicityNonFlip`: the combination `√(1 - ξ²) H - ξ² / √(1 - ξ²) E`.
-* `GPD.positivityMatrix`: the `2 × 2` matrix above, for a model, a forward density and a scale.
-* `GPD.positivityBound`: the geometric mean `√(q(x_in) q(x_out) / (1 - ξ²))`.
+* `GPD.nonFlipPositivityMatrix`: the `2 × 2` matrix above, for a model, a forward density and a
+  scale.
+* `GPD.nonFlipPositivityBound`: the geometric mean `√(q(x_in) q(x_out) / (1 - ξ²))`.
 
 ## Main results
 
-* `posSemidef_positivityMatrix_iff`: the matrix is positive semidefinite exactly when both forward
-  densities are non-negative and the square of the non-flip combination is at most their product.
-* `abs_sub_le_positivityBound`: the bound `|H - ξ² / (1 - ξ²) E| ≤ √(q(x_in) q(x_out) / (1 - ξ²))`.
-* `abs_H_zero_skewness_le_of_posSemidef_positivityMatrix`: at zero skewness, `|H(x, 0, t)| ≤ q(x)`.
-* `tendsto_positivityBound_nhdsGT`: the bound degenerates as `x → ξ⁺`. There `x_out → 0⁺`, and if
-  the forward density diverges at small momentum fraction the bound tends to `+∞`, so it carries no
-  information near the boundary of the quark region.
+* `posSemidef_nonFlipPositivityMatrix_iff`: the matrix is positive semidefinite exactly when both
+  forward densities are non-negative and the square of the non-flip combination is at most their
+  product.
+* `abs_sub_le_nonFlipPositivityBound`: the bound
+  `|H - ξ² / (1 - ξ²) E| ≤ √(q(x_in) q(x_out) / (1 - ξ²))`.
+* `abs_H_zero_skewness_le_of_posSemidef_nonFlipPositivityMatrix`: at zero skewness,
+  `|H(x, 0, t)| ≤ q(x)`.
+* `tendsto_nonFlipPositivityBound_nhdsGT`: the bound degenerates as `x → ξ⁺`. There `x_out → 0⁺`,
+  and if the forward density diverges at small momentum fraction and stays bounded below by a
+  positive constant at `x_in`, the bound tends to `+∞`, so it carries no information near the
+  boundary of the quark region.
 
 The relation to positive definiteness of the zero-skewness profile in the transverse momentum
 transfer, and a model satisfying the bound but not positive definite, are in
@@ -112,37 +119,40 @@ lemma helicityNonFlip_eq_sqrt_mul (M : Model Flavor) (i : Flavor) (x ξ t : ℝ)
   · simp [helicityNonFlip_def, Real.sqrt_eq_zero'.2 hneg]
   have hs : 0 < √(1 - ξ ^ 2) := Real.sqrt_pos.2 hpos
   have hsq : √(1 - ξ ^ 2) ^ 2 = 1 - ξ ^ 2 := Real.sq_sqrt hpos.le
-  rw [helicityNonFlip_def]
-  field_simp
-  rw [hsq]
+  have hdiv : ξ ^ 2 / √(1 - ξ ^ 2) = √(1 - ξ ^ 2) * (ξ ^ 2 / (1 - ξ ^ 2)) := by
+    rw [mul_div_assoc', div_eq_div_iff hs.ne' hpos.ne']
+    linear_combination -(ξ ^ 2) * hsq
+  rw [helicityNonFlip_def, hdiv]
+  ring
 
-/-- The positivity matrix of flavour `i` at `(x, ξ, t)` for a model `M` and a forward density `f`
-at scale `Q2`: the forward densities at the incoming and outgoing momentum fractions on the
-diagonal and the helicity non-flip combination off the diagonal. For a physical hadron, in the
+/-- The helicity non-flip positivity matrix of flavour `i` at `(x, ξ, t)` for a model `M` and a
+forward density `f` at scale `Q2`: the forward densities at the incoming and outgoing momentum
+fractions on the diagonal and the helicity non-flip combination off the diagonal. For a physical
+hadron, in the
 overlap representation, this is the Gram matrix of the incoming and outgoing light-cone wave
 functions in the quark region `0 ≤ ξ < x ≤ 1`. Its positive semidefiniteness is a hypothesis of
 the bounds below, not a property of the definition. -/
-def positivityMatrix (M : Model Flavor) (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor)
+def nonFlipPositivityMatrix (M : Model Flavor) (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor)
     (x ξ t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![f i (momentumFractionIn x ξ) Q2, helicityNonFlip M i x ξ t;
     helicityNonFlip M i x ξ t, f i (momentumFractionOut x ξ) Q2]
 
-lemma positivityMatrix_def (M : Model Flavor) (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor)
+lemma nonFlipPositivityMatrix_def (M : Model Flavor) (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor)
     (x ξ t : ℝ) :
-    positivityMatrix M f Q2 i x ξ t =
+    nonFlipPositivityMatrix M f Q2 i x ξ t =
       !![f i (momentumFractionIn x ξ) Q2, helicityNonFlip M i x ξ t;
         helicityNonFlip M i x ξ t, f i (momentumFractionOut x ξ) Q2] := (rfl)
 
 /-- The positivity matrix is positive semidefinite exactly when both forward densities are
 non-negative and the square of the non-flip combination is at most their product: its principal
 minors. -/
-theorem posSemidef_positivityMatrix_iff {M : Model Flavor} {f : PDF.Pdf Flavor} {Q2 : ℝ}
+theorem posSemidef_nonFlipPositivityMatrix_iff {M : Model Flavor} {f : PDF.Pdf Flavor} {Q2 : ℝ}
     {i : Flavor} {x ξ t : ℝ} :
-    (positivityMatrix M f Q2 i x ξ t).PosSemidef ↔
+    (nonFlipPositivityMatrix M f Q2 i x ξ t).PosSemidef ↔
       0 ≤ f i (momentumFractionIn x ξ) Q2 ∧ 0 ≤ f i (momentumFractionOut x ξ) Q2 ∧
         helicityNonFlip M i x ξ t ^ 2 ≤
           f i (momentumFractionIn x ξ) Q2 * f i (momentumFractionOut x ξ) Q2 := by
-  simpa [positivityMatrix_def] using Matrix.posSemidef_fin_two_ofReal_iff (𝕜 := ℝ)
+  simpa [nonFlipPositivityMatrix_def] using Matrix.posSemidef_fin_two_ofReal_iff (𝕜 := ℝ)
     (f i (momentumFractionIn x ξ) Q2) (helicityNonFlip M i x ξ t)
     (f i (momentumFractionOut x ξ) Q2)
 
@@ -151,56 +161,56 @@ theorem posSemidef_positivityMatrix_iff {M : Model Flavor} {f : PDF.Pdf Flavor} 
 /-- The positivity bound `√(q(x_in) q(x_out) / (1 - ξ²))` of flavour `i` at `(x, ξ)`: the
 geometric mean of the forward density `f` at scale `Q2` at the incoming and outgoing momentum
 fractions, divided by `√(1 - ξ²)`. -/
-def positivityBound (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor) (x ξ : ℝ) : ℝ :=
+def nonFlipPositivityBound (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor) (x ξ : ℝ) : ℝ :=
   √(f i (momentumFractionIn x ξ) Q2 * f i (momentumFractionOut x ξ) Q2 / (1 - ξ ^ 2))
 
-lemma positivityBound_def (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor) (x ξ : ℝ) :
-    positivityBound f Q2 i x ξ =
+lemma nonFlipPositivityBound_def (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor) (x ξ : ℝ) :
+    nonFlipPositivityBound f Q2 i x ξ =
       √(f i (momentumFractionIn x ξ) Q2 * f i (momentumFractionOut x ξ) Q2 / (1 - ξ ^ 2)) :=
   (rfl)
 
-lemma positivityBound_nonneg (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor) (x ξ : ℝ) :
-    0 ≤ positivityBound f Q2 i x ξ :=
+lemma nonFlipPositivityBound_nonneg (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor) (x ξ : ℝ) :
+    0 ≤ nonFlipPositivityBound f Q2 i x ξ :=
   Real.sqrt_nonneg _
 
 /-- At zero skewness both momentum fractions are `x`, and the bound is `|q(x)|`. -/
 @[simp]
-lemma positivityBound_zero_skewness (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor) (x : ℝ) :
-    positivityBound f Q2 i x 0 = |f i x Q2| := by
-  simp [positivityBound_def, Real.sqrt_mul_self_eq_abs]
+lemma nonFlipPositivityBound_zero_skewness (f : PDF.Pdf Flavor) (Q2 : ℝ) (i : Flavor) (x : ℝ) :
+    nonFlipPositivityBound f Q2 i x 0 = |f i x Q2| := by
+  simp [nonFlipPositivityBound_def, Real.sqrt_mul_self_eq_abs]
 
 /-- **The positivity bound.** If the positivity matrix is positive semidefinite then
 `|H - ξ² / (1 - ξ²) E| ≤ √(q(x_in) q(x_out) / (1 - ξ²))`. -/
-theorem abs_sub_le_positivityBound {M : Model Flavor} {f : PDF.Pdf Flavor} {Q2 : ℝ}
-    {i : Flavor} {x ξ t : ℝ} (hP : (positivityMatrix M f Q2 i x ξ t).PosSemidef)
+theorem abs_sub_le_nonFlipPositivityBound {M : Model Flavor} {f : PDF.Pdf Flavor} {Q2 : ℝ}
+    {i : Flavor} {x ξ t : ℝ} (hP : (nonFlipPositivityMatrix M f Q2 i x ξ t).PosSemidef)
     (hξ : |ξ| < 1) :
-    |M.H i x ξ t - ξ ^ 2 / (1 - ξ ^ 2) * M.E i x ξ t| ≤ positivityBound f Q2 i x ξ := by
-  obtain ⟨-, -, hle⟩ := posSemidef_positivityMatrix_iff.1 hP
+    |M.H i x ξ t - ξ ^ 2 / (1 - ξ ^ 2) * M.E i x ξ t| ≤ nonFlipPositivityBound f Q2 i x ξ := by
+  obtain ⟨-, -, hle⟩ := posSemidef_nonFlipPositivityMatrix_iff.1 hP
   have hpos : 0 < 1 - ξ ^ 2 := sub_pos.2 (sq_lt_one_iff_abs_lt_one ξ |>.2 hξ)
   rw [helicityNonFlip_eq_sqrt_mul M i x ξ t, mul_pow, Real.sq_sqrt hpos.le] at hle
-  rw [positivityBound_def]
+  rw [nonFlipPositivityBound_def]
   refine Real.abs_le_sqrt ?_
   rw [le_div_iff₀ hpos]
   linarith
 
 /-- **The zero-skewness bound.** If the positivity matrix at zero skewness is positive
 semidefinite then `|H(x, 0, t)| ≤ q(x)`. -/
-theorem abs_H_zero_skewness_le_of_posSemidef_positivityMatrix {M : Model Flavor}
+theorem abs_H_zero_skewness_le_of_posSemidef_nonFlipPositivityMatrix {M : Model Flavor}
     {f : PDF.Pdf Flavor} {Q2 : ℝ} {i : Flavor} {x t : ℝ}
-    (hP : (positivityMatrix M f Q2 i x 0 t).PosSemidef) :
+    (hP : (nonFlipPositivityMatrix M f Q2 i x 0 t).PosSemidef) :
     |M.H i x 0 t| ≤ f i x Q2 := by
-  have h := abs_sub_le_positivityBound hP (by norm_num)
-  have hf : 0 ≤ f i x Q2 := by simpa using (posSemidef_positivityMatrix_iff.1 hP).1
+  have h := abs_sub_le_nonFlipPositivityBound hP (by norm_num)
+  have hf : 0 ≤ f i x Q2 := by simpa using (posSemidef_nonFlipPositivityMatrix_iff.1 hP).1
   simpa [abs_of_nonneg hf] using h
 
 /-- **The bound degenerates at the boundary of the quark region.** For `|ξ| < 1`, as `x`
 decreases to `ξ` (in the quark region `0 ≤ ξ`, from within that region), the outgoing momentum
 fraction tends to `0`. If the forward density diverges there and stays bounded below by `c > 0` at
 the incoming momentum fraction, the positivity bound tends to `+∞`. -/
-theorem tendsto_positivityBound_nhdsGT {f : PDF.Pdf Flavor} {Q2 : ℝ} {i : Flavor} {ξ c : ℝ}
-    (hξ : |ξ| < 1) (hc : 0 < c) (hf : Tendsto (fun y => f i y Q2) (𝓝[>] 0) atTop)
+theorem tendsto_nonFlipPositivityBound_nhdsGT {f : PDF.Pdf Flavor} {Q2 : ℝ} {i : Flavor}
+    {ξ c : ℝ} (hξ : |ξ| < 1) (hc : 0 < c) (hf : Tendsto (fun y => f i y Q2) (𝓝[>] 0) atTop)
     (hin : ∀ᶠ x in 𝓝[>] ξ, c ≤ f i (momentumFractionIn x ξ) Q2) :
-    Tendsto (fun x => positivityBound f Q2 i x ξ) (𝓝[>] ξ) atTop := by
+    Tendsto (fun x => nonFlipPositivityBound f Q2 i x ξ) (𝓝[>] ξ) atTop := by
   have hpos : 0 < 1 - ξ ^ 2 := sub_pos.2 (sq_lt_one_iff_abs_lt_one ξ |>.2 hξ)
   have hout : Tendsto (fun x => f i (momentumFractionOut x ξ) Q2) (𝓝[>] ξ) atTop :=
     hf.comp (tendsto_momentumFractionOut_nhdsGT (abs_lt.1 hξ).2)
