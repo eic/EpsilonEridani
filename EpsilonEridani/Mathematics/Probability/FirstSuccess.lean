@@ -143,15 +143,18 @@ private theorem ne_zero_iff_of_measureReal_eq {p : unitInterval} (hp : P.real A 
     p ≠ 0 ↔ P A ≠ 0 := by
   rw [← unitInterval.coe_ne_zero, ← hp, measureReal_ne_zero_iff]
 
+/-- The success probability is nonzero when `A` has nonzero measure. -/
+private theorem successProb_ne_zero (hP : P A ≠ 0) : successProb P A ≠ 0 :=
+  (ne_zero_iff_of_measureReal_eq coe_successProb.symm).2 hP
+
 /-- The geometric law with success probability `p = P.real A` gives `n` failures the probability
 `P Aᶜ ^ n * P A` of `n` misses followed by a hit. -/
 private theorem geometricMeasure_singleton_eq_measure_compl_pow_mul (hA : MeasurableSet A)
     {p : unitInterval} (hp : P.real A = p) (hp0 : p ≠ 0) (n : ℕ) :
     geometricMeasure p {n} = P Aᶜ ^ n * P A := by
-  have h1p : (0 : ℝ) ≤ 1 - p := sub_nonneg.2 p.property.2
-  rw [geometricMeasure_singleton hp0, ENNReal.ofReal_mul (pow_nonneg h1p n),
-    ENNReal.ofReal_pow h1p, ENNReal.ofReal_sub _ p.property.1, ENNReal.ofReal_one, ← hp,
-    ofReal_measureReal, prob_compl_eq_one_sub hA]
+  have h1p : (0 : ℝ) ≤ 1 - P.real A := sub_nonneg.2 measureReal_le_one
+  rw [geometricMeasure_singleton hp0, ← hp, prob_compl_eq_one_sub hA]
+  simp [ENNReal.ofReal_mul, ENNReal.ofReal_pow, ENNReal.ofReal_sub, h1p, ofReal_measureReal]
 
 /-- **The law of the first success.** In a sequence of independent trials with law `P`, the number
 of failures before the first trial landing in `A` and that successful trial have the joint law
@@ -186,9 +189,12 @@ theorem hasLaw_prodMk_untopA_hittingAfter_apply (hA : MeasurableSet A) {p : unit
   · -- Term by term, both sides are `P Aᶜ ^ n * P (A ∩ Sₙ)` once `p` is written through `P A`.
     refine tsum_congr fun n => ?_
     rw [infinitePi_setOf_hittingAfter_eq_and_mem hA (measurable_prodMk_left hS),
-      geometricMeasure_singleton_eq_measure_compl_pow_mul hA hp hp0, cond_apply hA,
-      mul_comm (P Aᶜ ^ n) (P A), mul_mul_mul_comm,
-      ENNReal.inv_mul_cancel hP0 (measure_ne_top P A), one_mul, mul_comm]
+      geometricMeasure_singleton_eq_measure_compl_pow_mul hA hp hp0, cond_apply hA]
+    -- Cancel `(P A)⁻¹` against the successful trial's `P A`.
+    calc P Aᶜ ^ n * P (A ∩ Prod.mk n ⁻¹' S)
+        = (P A)⁻¹ * P A * (P Aᶜ ^ n * P (A ∩ Prod.mk n ⁻¹' S)) := by
+          rw [ENNReal.inv_mul_cancel hP0 (measure_ne_top P A), one_mul]
+      _ = _ := by ring
   · intro i j hij
     exact Set.disjoint_left.2 fun ω hi hj => hij (WithTop.coe_injective (hi.1.symm.trans hj.1))
   · intro n
@@ -212,7 +218,7 @@ theorem hasLaw_untopA_hittingAfter (hA : MeasurableSet A) {p : unitInterval} (hp
 theorem hasLaw_apply_untopA_hittingAfter (hA : MeasurableSet A) (hP : P A ≠ 0) :
     HasLaw (fun ω : ℕ → β => ω (Function.hittingAfter ω A 0).untopA) P[|A]
       (Measure.infinitePi fun _ : ℕ => P) := by
-  have hp0 := (ne_zero_iff_of_measureReal_eq coe_successProb.symm).2 hP
+  have hp0 := successProb_ne_zero hP
   exact HasLaw.comp (hX := hasLaw_prodMk_untopA_hittingAfter_apply hA coe_successProb.symm hp0)
     ⟨measurable_snd.aemeasurable, by simp⟩
 
@@ -222,7 +228,7 @@ successful trial, provided `P A ≠ 0`. -/
 theorem indepFun_untopA_hittingAfter_apply (hA : MeasurableSet A) (hP : P A ≠ 0) :
     IndepFun (fun ω : ℕ → β => (Function.hittingAfter ω A 0).untopA)
       (fun ω => ω (Function.hittingAfter ω A 0).untopA) (Measure.infinitePi fun _ : ℕ => P) := by
-  have hp0 := (ne_zero_iff_of_measureReal_eq coe_successProb.symm).2 hP
+  have hp0 := successProb_ne_zero hP
   exact (indepFun_iff_hasLaw_prodMk_prod (hasLaw_untopA_hittingAfter hA coe_successProb.symm hp0)
     (hasLaw_apply_untopA_hittingAfter hA hP)).2
     (hasLaw_prodMk_untopA_hittingAfter_apply hA coe_successProb.symm hp0)
@@ -233,21 +239,19 @@ provided `P A ≠ 0`. -/
 theorem integral_untopA_hittingAfter_add_one (hA : MeasurableSet A) (hP : P A ≠ 0) :
     ∫ ω, (((Function.hittingAfter ω A 0).untopA : ℕ) + 1 : ℝ)
         ∂Measure.infinitePi (fun _ : ℕ => P) = (P.real A)⁻¹ := by
-  set p := successProb P A with hp_def
-  have hpA : (p : ℝ) = P.real A := by rw [hp_def, coe_successProb]
-  have hp0 : p ≠ 0 := (ne_zero_iff_of_measureReal_eq hpA.symm).2 hP
-  have hlaw := (hasLaw_untopA_hittingAfter hA hpA.symm hp0).integral_comp
+  have hlaw := (hasLaw_untopA_hittingAfter hA coe_successProb.symm
+    (successProb_ne_zero hP)).integral_comp
     (f := fun k : ℕ => (k : ℝ) + 1) (by fun_prop)
   rw [Function.comp_def] at hlaw
-  have hmean : ∫ k : ℕ, (k : ℝ) ∂geometricMeasure p = (1 - (p : ℝ)) / p := by
+  have hmean : ∫ k : ℕ, (k : ℝ) ∂geometricMeasure (successProb P A) =
+      (1 - (successProb P A : ℝ)) / successProb P A := by
     rw [← TauCeti.Probability.integral_id_map_cast_geometricMeasure,
       integral_map (f := fun x : ℝ => x) (measurable_of_countable _).aemeasurable
         aestronglyMeasurable_id]
   rw [hlaw, integral_add TauCeti.Probability.integrable_cast_geometricMeasure (integrable_const 1),
-    hmean]
-  have hpos : (p : ℝ) ≠ 0 := unitInterval.coe_ne_zero.2 hp0
+    hmean, coe_successProb]
+  have hpos : P.real A ≠ 0 := (measureReal_ne_zero_iff (measure_ne_top P A)).2 hP
   simp only [integral_const, probReal_univ, smul_eq_mul, mul_one]
-  rw [← hpA]
   field_simp
   ring
 
