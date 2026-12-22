@@ -22,8 +22,8 @@ With the invariant Ioffe time `ν = P·z`, the light-cone Ioffe-time distributio
 collinear density `q` at a fixed scale is the integral of `exp(i ν x) q(x)` over momentum
 fraction, using the light-cone phase convention of the quark quasi-distribution module.
 The definition takes a real density on the full real line, so it
-also applies to quark channels with a signed momentum fraction. For the individual collinear
-PDFs the support is `[0, 1]`.
+also applies to quark channels with a signed momentum fraction. The Mellin moment theorems below
+assume that the density vanishes almost everywhere outside `[0, 1]`.
 
 The transform is continuous and vanishes at large absolute Ioffe time for every density,
 by totalization of the Fourier integral. For integrable densities it is injective up to
@@ -153,6 +153,7 @@ theorem tendsto_lightConeIoffeTimeDistribution_cocompact (q : ℝ → ℝ) :
     (Filter.tendsto_cocompact_mul_left₀ (inv_ne_zero (neg_ne_zero.mpr (by positivity))))
 
 /-- Hermitian reflection in Ioffe time follows from the reality of the collinear density. -/
+@[simp]
 theorem lightConeIoffeTimeDistribution_apply_neg (q : ℝ → ℝ) (ν : ℝ) :
     lightConeIoffeTimeDistribution q (-ν) = conj (lightConeIoffeTimeDistribution q ν) := by
   simp only [lightConeIoffeTimeDistribution_def, mul_neg]
