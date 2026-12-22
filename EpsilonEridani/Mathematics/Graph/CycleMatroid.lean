@@ -11,39 +11,39 @@ public import Mathlib.Combinatorics.Matroid.Minor.Delete
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 
 /-!
-# Spanning forests and the cycle matroid of a finite multigraph
+# Spanning forests and the cycle matroid of a multigraph
 
 A *spanning forest* of a multigraph `G` is a set of edges of `G` that contains no cycle and joins
 every pair of vertices that `G` joins, so that it meets every connected component of `G` in a
-spanning tree of that component. The *cycle matroid* of a multigraph with finitely many vertices
-and edges is the matroid on the edges whose ground set is `E(G)` and whose independent sets are
-the sets of edges containing no cycle. Unlike the cycle matroid of a simple graph, its elements
+spanning tree of that component. The *cycle matroid* of a multigraph is the matroid on the edges
+whose ground set is `E(G)` and whose independent sets are the sets of edges containing no
+cycle. Unlike the cycle matroid of a simple graph, its elements
 are the edges themselves: parallel edges are distinct elements, and the loops of the matroid are
 the self-loops of the graph.
 
-Its bases are the spanning forests. Euler's identity for forests then gives the rank formula
-`r + c = |V|`, with `c` the number of connected components, so every spanning forest has
-`|V| - c` edges and its complement has `loopNumber G` edges, the rank of the dual matroid.
-Deleting edges of the graph deletes them from the matroid.
+Its bases are the spanning forests. For finitely many vertices and edges, Euler's identity for
+forests then gives the rank formula `r + c = |V|`, with `c` the number of connected components,
+so every spanning forest has `|V| - c` edges and its complement has `loopNumber G` edges, the
+rank of the dual matroid. Deleting edges of the graph deletes them from the matroid.
 
 TauCeti's `TauCeti.SerreGraph.IsSpanningForest` is the analogous notion for a Serre graph with a
 chosen orientation; here a spanning forest is a set of edges of a `Graph α β`, with no orientation.
 The construction follows the cycle matroid of a simple graph in TauCeti
-(`SimpleGraph.cycleMatroid` in `TauCeti.Combinatorics.Matroid.Graphic`): the independence
-axioms are facts about forests, and the augmentation axiom is the exchange property
-`Graph.IsForest.exists_isLink_not_reachable_of_ncard_lt`, which here is a consequence of Euler's
-identity for the cycle rank.
+(`SimpleGraph.cycleMatroid` in `TauCeti.Combinatorics.Matroid.Graphic`): the matroid is finitary,
+its independence axioms are facts about forests, and the augmentation axiom is the exchange
+property `Graph.IsForest.exists_isLink_not_reachable_of_ncard_lt`, adapted, with the same Euler
+identity argument, from TauCeti's `SimpleGraph.IsAcyclic.exists_adj_not_reachable_of_ncard_lt`.
 
 ## Main definitions
 
 * `Graph.IsSpanningForest G F`: `F` is a spanning forest of `G`.
-* `Graph.cycleMatroid G`: the cycle matroid of a multigraph with finitely many vertices and edges.
+* `Graph.cycleMatroid G`: the cycle matroid of a multigraph.
 
 ## Main results
 
 * `Graph.cycleMatroid_isBase_iff`: the bases of the cycle matroid are the spanning forests.
 * `Graph.cycleMatroid_isLoop_iff`: the loops of the cycle matroid are the self-loops.
-* `Graph.exists_isSpanningForest`: every finite multigraph has a spanning forest.
+* `Graph.exists_isSpanningForest`: every multigraph has a spanning forest.
 * `Graph.isSpanningForest_iff_componentCount_restrict_eq`: a forest of edges of `G` is spanning
   exactly when it has as many connected components as `G`.
 * `Graph.IsSpanningForest.ncard_add_componentCount` and
@@ -87,16 +87,15 @@ theorem IsSpanningForest.reachable_restrict_iff (hF : G.IsSpanningForest F) {x y
   ⟨fun h => h.mono restrict_le, fun h => hF.reachable h⟩
 
 /-- A spanning forest has as many connected components as the graph. -/
-theorem IsSpanningForest.componentCount_restrict [Finite V(G)] (hF : G.IsSpanningForest F) :
+theorem IsSpanningForest.componentCount_restrict (hF : G.IsSpanningForest F) :
     (G.restrict F).componentCount = G.componentCount :=
-  le_antisymm (componentCount_le_of_reachable_le (by simp) fun _ _ h => hF.reachable h)
-    (componentCount_le_of_reachable_le (by simp) (reachable_mono restrict_le))
+  componentCount_eq_of_reachable_eq (funext₂ fun _ _ => propext hF.reachable_restrict_iff)
 
 /-- A spanning forest has as many edges as vertices, less the number of connected components. -/
 theorem IsSpanningForest.ncard_add_componentCount [Finite V(G)] [Finite E(G)]
     (hF : G.IsSpanningForest F) : F.ncard + G.componentCount = V(G).ncard := by
   have h := hF.isForest.ncard_edgeSet_add_componentCount
-  rwa [edgeSet_restrict, inter_eq_right.mpr hF.subset_edgeSet, hF.componentCount_restrict,
+  rwa [edgeSet_restrict_of_subset hF.subset_edgeSet, hF.componentCount_restrict,
     vertexSet_restrict] at h
 
 /-- The complement of a spanning forest has `loopNumber G` edges. -/
@@ -117,25 +116,30 @@ theorem IsSpanningForest.ncard_add_one_of_connected [Finite V(G)] [Finite E(G)]
 
 /-! ### The cycle matroid -/
 
-/-- The *cycle matroid* of a multigraph with finitely many vertices and edges: the matroid on
-the edges whose ground set is `E(G)` and whose independent sets are the sets of edges of `G`
-containing no cycle. -/
-noncomputable def cycleMatroid (G : Graph α β) [Finite V(G)] [Finite E(G)] : Matroid β :=
-  (IndepMatroid.ofFinite (toFinite E(G)) (fun I => I ⊆ E(G) ∧ (G.restrict I).IsForest)
+/-- The *cycle matroid* of a multigraph: the matroid on the edges whose ground set is `E(G)` and
+whose independent sets are the sets of edges of `G` containing no cycle. -/
+noncomputable def cycleMatroid (G : Graph α β) : Matroid β :=
+  (IndepMatroid.ofFinitaryCardAugment E(G) (fun I => I ⊆ E(G) ∧ (G.restrict I).IsForest)
     ⟨empty_subset _, isForest_iff_forall_isBridge.mpr fun _ he => by simp at he⟩
     (fun _ _ hJ hIJ => ⟨hIJ.trans hJ.1, hJ.2.anti (G.restrict_mono_right hIJ)⟩)
-    (fun I J hI hJ hlt => by
-      have hIe : E(G.restrict I) = I := by rw [edgeSet_restrict, inter_eq_right.mpr hI.1]
-      have hJe : E(G.restrict J) = J := by rw [edgeSet_restrict, inter_eq_right.mpr hJ.1]
+    (fun I J hI hIfin hJ hJfin hlt => by
+      have : Finite E(G.restrict I) := by
+        rw [edgeSet_restrict_of_subset hI.1]
+        exact hIfin.to_subtype
+      have : Finite E(G.restrict J) := by
+        rw [edgeSet_restrict_of_subset hJ.1]
+        exact hJfin.to_subtype
       obtain ⟨e, x, y, hlink, hxy⟩ :=
         hJ.2.exists_isLink_not_reachable_of_ncard_lt (H := G.restrict I) (by simp)
-          (by rwa [hIe, hJe])
-      obtain ⟨heJ, he⟩ : e ∈ J ∧ G.IsLink e x y := by simpa using hlink
-      refine ⟨e, heJ, fun heI => hxy (IsLink.reachable (e := e) (by simpa [heI] using he)),
-        insert_subset he.edge_mem hI.1, hI.2.restrict_insert_of_not_reachable he hxy⟩)
+          (by rwa [edgeSet_restrict_of_subset hI.1, edgeSet_restrict_of_subset hJ.1])
+      rw [restrict_isLink] at hlink
+      have heI : e ∉ I := fun h => hxy (hlink.2.reachable_restrict h)
+      exact ⟨e, hlink.1, heI, insert_subset hlink.2.edge_mem hI.1,
+        (hI.2.restrict_insert_iff hlink.2 heI).mpr hxy⟩)
+    (fun I h => ⟨fun e he => singleton_subset_iff.mp
+        (h {e} (singleton_subset_iff.mpr he) (finite_singleton e)).1,
+      isForest_restrict_iff_forall_finite.mpr fun J hJ hJfin => (h J hJ hJfin).2⟩)
     (fun _ h => h.1)).matroid
-
-variable [Finite V(G)] [Finite E(G)]
 
 /-- The ground set of the cycle matroid is the edge set of the graph. -/
 @[simp]
@@ -148,8 +152,8 @@ theorem cycleMatroid_indep_iff :
     (cycleMatroid G).Indep I ↔ I ⊆ E(G) ∧ (G.restrict I).IsForest := by
   simp [cycleMatroid]
 
-/-- The cycle matroid of a finite multigraph is finite. -/
-instance : (cycleMatroid G).Finite :=
+/-- The cycle matroid of a multigraph with finitely many edges is finite. -/
+instance [Finite E(G)] : (cycleMatroid G).Finite :=
   ⟨by rw [cycleMatroid_ground]; exact toFinite _⟩
 
 /-- An edge is a loop of the cycle matroid exactly when it is a self-loop of the graph. -/
@@ -163,11 +167,11 @@ theorem cycleMatroid_isLoop_iff : (cycleMatroid G).IsLoop e ↔ ∃ x, G.IsLoopA
     refine ⟨x, ?_⟩
     by_contra hloop
     have hne : x ≠ y := fun h => hloop (h ▸ hxy)
-    -- An edge with distinct ends is a bridge of the graph consisting of that edge alone.
-    refine hnot ⟨he, isForest_iff_forall_isBridge.mpr fun f hf => ?_⟩
-    obtain rfl : f = e := by simpa using hf.2
-    have hlink : (G.restrict {f}).IsLink f x y := by simpa using hxy
-    rw [hlink.isBridge_iff_not_reachable_deleteEdges, deleteEdges_restrict, Set.sdiff_self]
+    -- An edge with distinct ends added to the empty forest gives a forest.
+    have h0 : (G.restrict ∅).IsForest :=
+      isForest_iff_forall_isBridge.mpr fun _ hf => by simp at hf
+    refine hnot ⟨he, ?_⟩
+    rw [← insert_empty_eq, h0.restrict_insert_iff hxy (notMem_empty e)]
     exact fun h => hne (h.eq_of_edgeSet_eq_empty (by simp))
   · rintro ⟨x, hx⟩
     refine ⟨fun ⟨_, hF⟩ => ?_, hx.edge_mem⟩
@@ -175,6 +179,7 @@ theorem cycleMatroid_isLoop_iff : (cycleMatroid G).IsLoop e ↔ ∃ x, G.IsLoopA
     exact (G.restrict {e}).not_isLoopAt e x (restrict_isLoopAt.mpr ⟨hx, rfl⟩)
 
 /-- **The bases of the cycle matroid are the spanning forests.** -/
+@[simp]
 theorem cycleMatroid_isBase_iff : (cycleMatroid G).IsBase F ↔ G.IsSpanningForest F := by
   constructor
   · intro hB
@@ -182,25 +187,38 @@ theorem cycleMatroid_isBase_iff : (cycleMatroid G).IsBase F ↔ G.IsSpanningFore
     refine ⟨hF.1, hF.2, fun x y hxy => hxy.of_forall_isLink hxy.left_mem fun f a b hf => ?_⟩
     -- An edge of `G` whose ends are not joined by `F` could be added to the base.
     by_contra hab
-    have hfF : f ∉ F := fun h => hab (IsLink.reachable (e := f) (by simpa [h] using hf))
+    have hfF : f ∉ F := fun h => hab (hf.reachable_restrict h)
     exact (hB.insert_dep ⟨hf.edge_mem, hfF⟩).not_indep (cycleMatroid_indep_iff.mpr
-      ⟨insert_subset hf.edge_mem hF.1, hF.2.restrict_insert_of_not_reachable hf hab⟩)
+      ⟨insert_subset hf.edge_mem hF.1, (hF.2.restrict_insert_iff hf hfF).mpr hab⟩)
   · intro hF
     refine (cycleMatroid_indep_iff.mpr ⟨hF.subset_edgeSet, hF.isForest⟩).isBase_of_forall_insert
       fun f hf hind => ?_
-    -- An edge `f ∉ F` closes a cycle with the path of `F` joining its ends, so it is not a bridge
-    -- of the edges `insert f F`, which are therefore not a forest.
+    -- An edge `f ∉ F` closes a cycle with the path of `F` joining its ends, so `insert f F` is
+    -- not a forest.
     obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet hf.1
-    have hlink : (G.restrict (insert f F)).IsLink f x y := by simpa using hxy
-    refine hlink.isBridge_iff_not_reachable_deleteEdges.mp
-      ((cycleMatroid_indep_iff.mp hind).2.isBridge hlink.edge_mem) ?_
-    rw [deleteEdges_restrict, insert_sdiff_self_of_notMem hf.2]
-    exact hF.reachable hxy.reachable
+    exact (hF.isForest.restrict_insert_iff hxy hf.2).mp (cycleMatroid_indep_iff.mp hind).2
+      (hF.reachable hxy.reachable)
 
-/-- Every finite multigraph has a spanning forest. -/
+/-- Every multigraph has a spanning forest. -/
 theorem exists_isSpanningForest : ∃ F, G.IsSpanningForest F := by
   obtain ⟨B, hB⟩ := (cycleMatroid G).exists_isBase
   exact ⟨B, cycleMatroid_isBase_iff.mp hB⟩
+
+/-- Deleting a set of edges from the cycle matroid gives the cycle matroid of the graph with those
+edges deleted. -/
+@[simp]
+theorem cycleMatroid_delete (D : Set β) :
+    (cycleMatroid G).delete D = cycleMatroid (G.deleteEdges D) := by
+  refine Matroid.ext_indep (by simp) fun I hI => ?_
+  rw [Matroid.delete_ground, cycleMatroid_ground] at hI
+  have hIe : I ⊆ E(G) := hI.trans sdiff_subset
+  have hgraph : (G.deleteEdges D).restrict I = G.restrict I := by
+    rw [← restrict_edgeSet_sdiff_eq_deleteEdges, restrict_restrict, inter_eq_right.mpr hI]
+  simp only [Matroid.delete_indep_iff, cycleMatroid_indep_iff, edgeSet_deleteEdges, hgraph,
+    subset_sdiff, hIe, true_and]
+  tauto
+
+variable [Finite V(G)] [Finite E(G)]
 
 /-- A set of edges of `G` containing no cycle is a spanning forest exactly when it has as many
 connected components as `G`. -/
@@ -212,7 +230,7 @@ theorem isSpanningForest_iff_componentCount_restrict_eq : G.IsSpanningForest F �
   obtain ⟨B, hB, hFB⟩ := (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
   have hB' := cycleMatroid_isBase_iff.mp hB
   have hFn := hF.ncard_edgeSet_add_componentCount
-  rw [edgeSet_restrict, inter_eq_right.mpr hFE, hc, vertexSet_restrict] at hFn
+  rw [edgeSet_restrict_of_subset hFE, hc, vertexSet_restrict] at hFn
   have hBn := hB'.ncard_add_componentCount
   rw [eq_of_subset_of_ncard_le hFB (by omega) ((toFinite E(G)).subset hB'.subset_edgeSet)]
   exact hB'
@@ -233,19 +251,5 @@ theorem eRank_dual_cycleMatroid : (cycleMatroid G)✶.eRank = loopNumber G := by
   rw [← hB.encard_compl_eq, cycleMatroid_ground,
     ← ((toFinite E(G)).subset sdiff_subset).cast_ncard_eq,
     (cycleMatroid_isBase_iff.mp hB).ncard_sdiff_eq_loopNumber]
-
-/-- Deleting a set of edges from the cycle matroid gives the cycle matroid of the graph with those
-edges deleted. -/
-@[simp]
-theorem cycleMatroid_delete (D : Set β) :
-    (cycleMatroid G).delete D = cycleMatroid (G.deleteEdges D) := by
-  refine Matroid.ext_indep (by simp) fun I hI => ?_
-  rw [Matroid.delete_ground, cycleMatroid_ground] at hI
-  have hIe : I ⊆ E(G) := hI.trans sdiff_subset
-  have hgraph : (G.deleteEdges D).restrict I = G.restrict I := by
-    rw [← restrict_edgeSet_sdiff_eq_deleteEdges, restrict_restrict, inter_eq_right.mpr hI]
-  simp only [Matroid.delete_indep_iff, cycleMatroid_indep_iff, edgeSet_deleteEdges, hgraph,
-    subset_sdiff, hIe, true_and]
-  tauto
 
 end Graph
