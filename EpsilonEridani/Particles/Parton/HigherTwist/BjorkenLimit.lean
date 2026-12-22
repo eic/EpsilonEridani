@@ -11,14 +11,14 @@ public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 /-!
 # The leading-twist limit uniformly in the momentum fraction
 
-A structure function at Bjorken fraction `x` and hard scale `Q` is expanded in terms of
-operators of twist at least two. Each term is a Wilson term of
+This module models the operator product expansion at Bjorken fraction `x` and hard scale `Q`
+by an `x`-indexed family of terms of twist at least two. Each term is a Wilson term of
 `EpsilonEridani.Particles.Parton.HigherTwist.PowerCounting` whose dimensionless coefficient and
-forward matrix element now depend on `x`. In the Bjorken limit `Q → ∞` at fixed `x`, the
-expansion converges to its twist-two part, and the difference is of order `M / Q` up to
-logarithms. This module proves that the convergence, and the rate, are uniform in `x` on every
-set on which the summable majorant of the power-counting theorem is uniform in `x`. It also
-shows why such a set must stay away from the endpoints.
+forward matrix element depend on `x`. Under the canonical mass and boost laws and a summable
+majorant that is uniform in `x` on a set `K`, the family minus its twist-two part tends to zero
+as `Q → ∞` uniformly for `x ∈ K`, at the rate `M / Q` up to logarithms. It also gives an
+example, a coefficient `x⁻¹`, for which uniformity fails on all of `(0, 1)` because of the
+singularity at `x = 0`.
 
 The parameter `x` ranges over an arbitrary type `X`; for deep inelastic scattering it is the
 Bjorken fraction in `Set.Ioo 0 1`. The uniform majorant is a hypothesis. It is the uniformity
@@ -37,10 +37,10 @@ on `(0, 1)`.
 * `tendstoLocallyUniformlyOn_tsum_wilsonTerm_sub_twist`: for `2 ≤ n`, if every compact subset
   of an open set `U` carries a uniform majorant, the remainder tends to zero locally uniformly
   on `U`.
-* `tendstoLocallyUniformlyOn_wilsonTerm_inv_Ioo` and
-  `not_tendstoUniformlyOn_wilsonTerm_inv_Ioo`: a contribution of twist at least three with
-  coefficient `x⁻¹` satisfies the compact-subset hypothesis on `(0, 1)` and tends to zero
-  locally uniformly there, but not uniformly on `(0, 1)`.
+* `tendstoLocallyUniformlyOn_wilsonTerm_inv_Ioo`: a contribution of twist at least three with
+  coefficient `x⁻¹` tends to zero locally uniformly on `(0, 1)`.
+* `not_tendstoUniformlyOn_wilsonTerm_inv_Ioo`: a contribution with coefficient `x⁻¹` and nonzero
+  reference matrix element does not tend to zero uniformly on `(0, 1)`.
 
 ## References
 
@@ -92,8 +92,9 @@ theorem isBigO_tsum_wilsonTerm_sub_twist (O : ι → FieldContent) (C : ι → X
 
 /-- **The leading-twist limit, uniformly.** For `2 ≤ n`, an `x`-dependent family of terms of twist
 at least `n` converges to its twist-`n` part as `Q → ∞`, uniformly for `x ∈ K`, under the
-canonical mass and boost laws and a summable majorant that is uniform in `x ∈ K`. For `n = 2`
-this is the statement that the twist-two part is the whole Bjorken limit. -/
+canonical mass and boost laws and a summable majorant that is uniform in `x ∈ K`. For `n = 2`,
+the twist-two part reproduces the full expansion up to a remainder that vanishes uniformly on
+`K`. -/
 theorem tendstoUniformlyOn_tsum_wilsonTerm_sub_twist (O : ι → FieldContent)
     (C : ι → X → ℝ → ℝ) (A : ι → X → ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ) {n : ℕ}
     (hn : 2 ≤ n) (hk : ∀ i, n ≤ (O i).twist) {K : Set X}
@@ -147,8 +148,8 @@ end Uniform
 section Endpoint
 
 /-- **A coefficient singular at `x = 0` on compact subsets.** A contribution of twist at least
-three whose dimensionless coefficient is `x⁻¹` satisfies the uniform majorant on every compact
-subset of `(0, 1)`, and therefore tends to zero locally uniformly on `(0, 1)` as `Q → ∞`. -/
+three whose dimensionless coefficient is `x⁻¹` tends to zero locally uniformly on `(0, 1)` as
+`Q → ∞`. -/
 theorem tendstoLocallyUniformlyOn_wilsonTerm_inv_Ioo [CompleteSpace E] (O : FieldContent)
     (A : ℝ → ℝ → E) {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ) (hO : 3 ≤ O.twist)
     (hMass : A M (κ * M) = M ^ ((O.massDimension : ℝ) - 2) • A 1 κ)
@@ -173,7 +174,7 @@ theorem tendstoLocallyUniformlyOn_wilsonTerm_inv_Ioo [CompleteSpace E] (O : Fiel
 
 /-- **Failure of uniformity at the endpoint `x = 0`.** A contribution with nonzero reference
 matrix element whose dimensionless coefficient is `x⁻¹` does not tend to zero uniformly on
-`(0, 1)` as `Q → ∞`, whatever its twist: at each `Q` it is unbounded as `x → 0`. -/
+`(0, 1)` as `Q → ∞`, whatever its twist: at each `Q > 0` it is unbounded as `x → 0`. -/
 theorem not_tendstoUniformlyOn_wilsonTerm_inv_Ioo (O : FieldContent) (A : ℝ → ℝ → E)
     {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ)
     (hMass : A M (κ * M) = M ^ ((O.massDimension : ℝ) - 2) • A 1 κ)
@@ -192,10 +193,14 @@ theorem not_tendstoUniformlyOn_wilsonTerm_inv_Ioo (O : FieldContent) (A : ℝ �
       ∃ x : ℝ, 0 < x ∧ x < 1 ∧ x ≤ (M / Q) ^ ((O.twist : ℝ) - 2) * ‖A 1 κ‖ :=
     ⟨min (1 / 2) _, lt_min (by norm_num) hc, (min_le_left _ _).trans_lt (by norm_num),
       min_le_right _ _⟩
+  have hn : ‖O.wilsonTerm (fun _ => x⁻¹) A M κ Q‖ =
+      (M / Q) ^ ((O.twist : ℝ) - 2) * ‖A 1 κ‖ / x := by
+    rw [O.wilsonTerm_eq _ A hM hκ hQ0 hMass hBoost, norm_smul,
+      Real.norm_of_nonneg (by positivity)]
+    ring
   have hlt := hQ1 x ⟨hx0, hx1⟩
-  rw [dist_zero_left, O.wilsonTerm_eq _ A hM hκ hQ0 hMass hBoost, norm_smul,
-    Real.norm_of_nonneg (by positivity), mul_right_comm, ← div_eq_mul_inv] at hlt
-  linarith [(one_le_div hx0).2 hxc]
+  rw [dist_zero_left, hn, div_lt_one hx0] at hlt
+  linarith
 
 end Endpoint
 

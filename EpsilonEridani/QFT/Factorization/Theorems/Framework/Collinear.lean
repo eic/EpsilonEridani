@@ -257,10 +257,8 @@ theorem FactorizesToAllOrders.of_sub (h : FactorizesToAllOrders F C f Λ p)
 momentum fraction in `(0,1)` tends to zero as the hard scale grows. -/
 theorem FactorizesToAllOrders.tendsto_sub_zero (h : FactorizesToAllOrders F C f Λ p)
     (hΛ : 0 < Λ) (hp : 0 < p) (n : ℕ) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    Tendsto (fun Q => F n x Q - orderConvolution C f n x Q) atTop (𝓝 0) := by
-  apply (isLittleO_one_iff ℝ).mp
-  simpa only [Real.rpow_zero] using
-    (factorizesToAllOrders_iff.mp h n x hx).isLittleO_rpow hΛ hp
+    Tendsto (fun Q => F n x Q - orderConvolution C f n x Q) atTop (𝓝 0) :=
+  (factorizesToAllOrders_iff.mp h n x hx).tendsto_zero hΛ hp
 
 /-- A constant nonzero observable cannot factorise with the zero coefficient series at
 positive hadronic scale and remainder power, regardless of the supplied density. -/
