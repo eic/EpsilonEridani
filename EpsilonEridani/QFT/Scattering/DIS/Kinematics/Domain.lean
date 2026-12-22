@@ -191,8 +191,7 @@ theorem invariants_mem_kinematicDomain_iff' (g : Bilin V) (K : DisKinematics V)
   constructor
   · rintro ⟨hx, hx1, -, hy⟩
     have hpq := (xBj_pos_iff g K hQ).1 hx
-    rw [xBj, div_le_one (by linarith)] at hx1
-    exact ⟨hx1, (Q2_le_xBj_mul_two_p_dot_k_iff g K hQ hpq).1 hy⟩
+    exact ⟨(xBj_le_one_iff g K hpq).1 hx1, (Q2_le_xBj_mul_two_p_dot_k_iff g K hQ hpq).1 hy⟩
   · rintro ⟨h1, h2⟩
     -- `Q² ≤ 2 P·q` together with `Q² > 0` forces `2 P·q > 0`.
     have h2pq : 0 < 2 * g K.p K.q := hQ.trans_le h1

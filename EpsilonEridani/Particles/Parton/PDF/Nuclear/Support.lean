@@ -133,6 +133,23 @@ lemma p_dot_q_perNucleonKinematics :
   simp only [perNucleonKinematics_p, perNucleonKinematics_q, map_smul, LinearMap.smul_apply,
     smul_eq_mul]
 
+/-- For a symmetric form, the per-nucleon hadronic invariant mass is
+`(p_N + q)² = M_A² / A² + 2 P_A·q / A - Q²`. -/
+theorem W2_perNucleonKinematics (hg : g.IsSymm) :
+    (perNucleonKinematics nuc K).W2 g =
+      K.M2 g / nuc.massNumber ^ 2 + 2 * g K.p K.q / nuc.massNumber - K.Q2 g := by
+  rw [DisKinematics.W2_eq_with_Q2 g _ hg, ← DisKinematics.M2_def, M2_perNucleonKinematics,
+    p_dot_q_perNucleonKinematics, Q2_perNucleonKinematics]
+  ring
+
+/-- The inelasticity is the same per nucleon and per nucleus: the factor `A⁻¹` cancels in
+`y = p·q / p·k`. -/
+@[simp]
+lemma yInel_perNucleonKinematics : (perNucleonKinematics nuc K).yInel g = K.yInel g := by
+  simp only [DisKinematics.yInel_def, perNucleonKinematics_p, perNucleonKinematics_q,
+    perNucleonKinematics_k, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  exact mul_div_mul_left _ _ (inv_ne_zero (by simp))
+
 /-- **The per-nucleon momentum fraction is `A` times that of the nucleus**: `x = A x_A`, with
 `x = Q² / (2 p_N·q)` and `x_A = Q² / (2 P_A·q)`. -/
 @[simp]

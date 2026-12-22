@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
 
 /-!
 # The target mass and the kinematic factor `γ`
@@ -100,8 +100,8 @@ theorem pq_pos_of_M2_le_W2 (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
 /-- **The inelastic threshold is `x ≤ 1`**: for a symmetric form and `p·q > 0`, the hadronic
 final state is at or above the target mass, `W² ≥ M²`, exactly when `x ≤ 1`. -/
 theorem M2_le_W2_iff_xBj_le_one (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
-    (hpq : 0 < g K.p K.q) : K.M2 g ≤ K.W2 g ↔ K.xBj g ≤ 1 := by
-  rw [M2_le_W2_iff_Q2_le_two_mul_pq g hg K, xBj, div_le_one (by linarith)]
+    (hpq : 0 < g K.p K.q) : K.M2 g ≤ K.W2 g ↔ K.xBj g ≤ 1 :=
+  (M2_le_W2_iff_Q2_le_two_mul_pq g hg K).trans (xBj_le_one_iff g K hpq).symm
 
 /-- **Elastic scattering is `x = 1`**: for a symmetric form and `p·q ≠ 0`, the hadronic final
 state has exactly the target mass, `W² = M²`, exactly when `x = 1`. -/

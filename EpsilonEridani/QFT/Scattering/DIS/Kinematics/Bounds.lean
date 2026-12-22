@@ -44,11 +44,14 @@ lemma xBj_pos (g : Bilin V) (K : DisKinematics V) (hQ : 0 < K.Q2 g) (hpq : 0 < g
     0 < K.xBj g :=
   (xBj_pos_iff g K hQ).2 hpq
 
+/-- For `p·q > 0`, the Bjorken variable is at most one exactly when `Q² ≤ 2 p·q`. -/
+lemma xBj_le_one_iff (g : Bilin V) (K : DisKinematics V) (hpq : 0 < g K.p K.q) :
+    K.xBj g ≤ 1 ↔ K.Q2 g ≤ 2 * g K.p K.q := by
+  rw [xBj_def, div_le_one (by linarith)]
+
 lemma xBj_le_one (g : Bilin V) (K : DisKinematics V) (hpq : 0 < g K.p K.q)
-    (h : K.Q2 g ≤ 2 * g K.p K.q) : K.xBj g ≤ 1 := by
-  unfold xBj
-  have hden : 0 < 2 * g K.p K.q := by linarith
-  exact (div_le_one hden).2 h
+    (h : K.Q2 g ≤ 2 * g K.p K.q) : K.xBj g ≤ 1 :=
+  (xBj_le_one_iff g K hpq).2 h
 
 lemma yInel_pos (g : Bilin V) (K : DisKinematics V) (hpq : 0 < g K.p K.q)
     (hpk : 0 < g K.p K.k) : 0 < K.yInel g := by
