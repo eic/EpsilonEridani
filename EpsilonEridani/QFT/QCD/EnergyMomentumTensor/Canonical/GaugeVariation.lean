@@ -22,6 +22,13 @@ the covariant quark derivatives and curvature. Consequently the difference of th
 is a contraction of the rotated colour current with `χ` and of the rotated curvature with
 `ωχ_ν (R A_ρ) - ∂_ν χ_ρ`. No field equations are needed.
 
+A gauge transformation with `U = 1` and `χ = 0` at a point can shift the potential
+derivatives by a symmetric Hessian `H`, preserving the curvature and the quark data.
+The canonical tensor changes by the negative curvature-Hessian contraction
+(`canonical_sub_canonical_of_symm`). An explicit Minkowski example gives a component
+of this difference equal to `-1` (`exists_canonical_sub_canonical_apply_eq_neg_one`),
+establishing gauge dependence.
+
 ## References
 
 * E. Leader and C. Lorcé, *Phys. Rep.* **541** (2014) 163, arXiv:1309.4235,
@@ -65,23 +72,22 @@ theorem gluonCanonicalPart_gaugeRotate_add [DecidableEq ι] (g : Matrix n n ℝ)
     gluonCanonicalPart g (gaugeRotate R F) (fun ν ρ => R *ᵥ dA ν ρ + E ν ρ) =
       gluonCanonicalPart g F dA + of (fun μ ν =>
         ∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => gaugeRotate R F a κ μ) ⬝ᵥ E ν ρ)) := by
-  have hdot := mem_orthogonalGroup_iff_dotProduct_mulVec.mp hR
-  have hrot (κ μ : n) : (fun a => gaugeRotate R F a κ μ) =
-      R *ᵥ (fun a => F a κ μ) := by
-    funext a
-    simp [gaugeRotate_apply, mulVec, dotProduct]
+  change gluonCanonicalPart g (gaugeRotate R F) ((fun ν ρ => R *ᵥ dA ν ρ) + E) = _
+  rw [gluonCanonicalPart_add_right]
+  congr 1
   ext μ ν
-  simp only [gluonCanonicalPart_apply, gluonFieldSq_gaugeRotate g hR, Matrix.add_apply, of_apply,
-    hrot, dotProduct_add, hdot, mul_add, Finset.sum_add_distrib]
-  ring
+  simp only [gluonCanonicalPart_apply, gluonFieldSq_gaugeRotate g hR,
+    gaugeRotate_apply_apply_eq_mulVec, mem_orthogonalGroup_iff_dotProduct_mulVec.mp hR]
 
 /-- The finite local gauge variation of the canonical translation current at a point.
-The primed jets are related to the unprimed jets by the inhomogeneous derivative laws with
-right logarithmic derivative `χ`, its adjoint action `ωχ` and derivative `dχ`. The representation
-intertwining laws `hT` and `hω`, the bracket antisymmetry `hbracket` and the Maurer–Cartan
-identity `hMC` give the homogeneous transformation of the covariant derivatives and curvature.
-The signs use `Dψ = ∂ψ + Aψ`. -/
-theorem canonical_sub_canonical_of_gauge [DecidableEq ι] (g : Matrix n n ℝ)
+The difference is
+`Σ_{ρ,κ,a} g^{ρκ} (R F)^a_{κμ} (ωχ_ν (R A_ρ) - ∂_ν χ_ρ)^a - Σ_a J'^a_μ χ^a_ν`,
+where `J'` is the rotated quark colour current. No field equations are needed.
+Here `χ` is the right logarithmic derivative of the gauge transformation, `ωχ = ad χ`,
+and `ω'` is the adjoint action of the transformed connection `A' = RA - χ`.
+The hypotheses encode representation intertwining, bracket antisymmetry and the
+Maurer–Cartan identity. The signs use `Dψ = ∂ψ + Aψ`. -/
+theorem canonical_sub_canonical_of_gaugeTransform [DecidableEq ι] (g : Matrix n n ℝ)
     (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (M : Matrix m m ℂ)
     (hγ : ∀ μ, (β * γ μ).IsHermitian) (T : ι → Matrix m m ℂ)
     {U : Matrix m m ℂ} (hU : ∀ μ, Uᴴ * (β * γ μ) * U = β * γ μ)
@@ -114,42 +120,27 @@ theorem canonical_sub_canonical_of_gauge [DecidableEq ι] (g : Matrix n n ℝ)
 can still change the ordinary potential derivatives by a symmetric Hessian `H`. The curvature
 is unchanged, and the canonical tensor changes by the indicated curvature-Hessian contraction.
 This is the case `χ = 0` of a local transformation. -/
-theorem canonical_sub_symmetricHessian (g : Matrix n n ℝ)
+theorem canonical_sub_canonical_of_symm (g : Matrix n n ℝ)
     (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (M : Matrix m m ℂ)
     (T : ι → Matrix m m ℂ) (ψ : m → ℂ) (dψ : n → m → ℂ) (A : n → ι → ℝ)
     (dA H : n → n → ι → ℝ) (ω : n → Matrix ι ι ℝ) (hH : ∀ ν ρ, H ν ρ = H ρ ν) :
     canonical g β γ M T ψ dψ A (dA - H) ω - canonical g β γ M T ψ dψ A dA ω =
       -of (fun μ ν => ∑ ρ, ∑ κ, g⁻¹ ρ κ *
         ((fun a => gluonCurvature A dA ω a κ μ) ⬝ᵥ H ν ρ)) := by
-  have hF : gluonCurvature A (dA - H) ω = gluonCurvature A dA ω := by
-    funext a
-    ext ν ρ
-    simp only [gluonCurvature_apply, Pi.sub_apply, hH ν ρ]
-    ring
-  classical
-  have hId : gaugeRotate (1 : Matrix ι ι ℝ) (gluonCurvature A dA ω) =
-      gluonCurvature A dA ω := by
-    funext a
-    simp [gaugeRotate_apply, Matrix.one_apply, ite_smul]
-  have h := gluonCanonicalPart_gaugeRotate_add g (R := 1) (by simp)
-    (gluonCurvature A dA ω) dA (-H)
-  simp only [hId, one_mulVec, Pi.neg_apply, ← sub_eq_add_neg, dotProduct_neg, mul_neg,
-    Finset.sum_neg_distrib] at h
-  have hdA : (fun ν ρ => dA ν ρ - H ν ρ) = dA - H := by
-    funext ν ρ
-    simp only [Pi.sub_apply]
-  rw [hdA] at h
-  rw [canonical_def, canonical_def, hF, h]
+  rw [canonical_def, canonical_def, gluonCurvature_sub_of_symm A dA H ω hH,
+    sub_eq_add_neg dA H, gluonCanonicalPart_add_right]
   ext μ ν
-  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.neg_apply, of_apply]
+  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.neg_apply, of_apply, Pi.neg_apply,
+    dotProduct_neg, mul_neg, Finset.sum_neg_distrib]
   ring
 
 /-- In four-dimensional Minkowski coordinates the canonical tensor can change even when
 `U = 1`, `χ = 0` and the connection vanishes at the point. In a single colour direction `a`,
-choose the derivative of the connection from `A₁ = x⁰ T_a` and the Hessian of the gauge parameter
-`(x⁰)² T_a / 2`, at the origin. The `10` component changes by `-1`, with the same curvature
-and the same quark data. This example works in any colour multiplet containing `a`. -/
-theorem exists_canonical_sub_symmetricHessian_apply_eq_neg_one
+choose the derivative of the connection from `A₁ = x⁰ e_a` and the Hessian of the gauge parameter
+`(x⁰)² e_a / 2`, at the origin. The `10` component changes by `-1`, with the same curvature
+and the same quark data, for any colour index `a`, any generators `T` and any quark data
+`ψ`, `dψ`. -/
+theorem exists_canonical_sub_canonical_apply_eq_neg_one
     (a : ι) (β : Matrix m m ℂ) (γ : Fin 1 ⊕ Fin 3 → Matrix m m ℂ) (M : Matrix m m ℂ)
     (T : ι → Matrix m m ℂ) (ψ : m → ℂ) (dψ : Fin 1 ⊕ Fin 3 → m → ℂ) :
     ∃ dA H : (Fin 1 ⊕ Fin 3) → (Fin 1 ⊕ Fin 3) → ι → ℝ, (∀ ν ρ, H ν ρ = H ρ ν) ∧
@@ -163,7 +154,7 @@ theorem exists_canonical_sub_symmetricHessian_apply_eq_neg_one
   have hH (ν ρ : Fin 1 ⊕ Fin 3) : H ν ρ = H ρ ν := by
     simp [H, and_comm]
   refine ⟨dA, H, hH, ?_⟩
-  rw [canonical_sub_symmetricHessian _ β γ M T ψ dψ _ dA H _ hH,
+  rw [canonical_sub_canonical_of_symm _ β γ M T ψ dψ _ dA H _ hH,
     Matrix.inv_eq_left_inv minkowskiMatrix.sq]
   simp [H, dA, gluonCurvature_apply, minkowskiMatrix.as_diagonal, Fintype.sum_sum_type,
     Fin.sum_univ_three]

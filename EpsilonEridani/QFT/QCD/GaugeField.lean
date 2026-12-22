@@ -50,6 +50,22 @@ lemma gaugeRotate_apply {n ι : Type*} [Fintype ι] (R : Matrix ι ι ℝ)
     (F : ι → Matrix n n ℝ) (a : ι) :
     gaugeRotate R F a = ∑ b, R a b • F b := (rfl)
 
+/-- At fixed spacetime indices, a colour rotation acts by matrix-vector multiplication. -/
+lemma gaugeRotate_apply_apply_eq_mulVec {n ι : Type*} [Fintype ι] (R : Matrix ι ι ℝ)
+    (F : ι → Matrix n n ℝ) (κ μ : n) :
+    (fun a => gaugeRotate R F a κ μ) = R *ᵥ (fun a => F a κ μ) := by
+  funext a
+  simp only [gaugeRotate_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
+    mulVec_apply_eq_sum]
+
+/-- The identity colour rotation leaves the field unchanged. -/
+@[simp]
+lemma gaugeRotate_one {n ι : Type*} [Fintype ι] [DecidableEq ι] (F : ι → Matrix n n ℝ) :
+    gaugeRotate 1 F = F := by
+  funext a
+  ext κ μ
+  simpa only [one_mulVec] using congrFun (gaugeRotate_apply_apply_eq_mulVec 1 F κ μ) a
+
 /-- The curvature at a point of the colour connection `A`, with ordinary derivatives
 `dA ν ρ a` and adjoint actions `ω ρ`. Its components are
 `F_{νρ} = ∂_ν A_ρ - ∂_ρ A_ν - ω_ρ A_ν`. -/
@@ -134,8 +150,18 @@ theorem gluonCurvature_gaugeTransform {n ι : Type*} [Fintype ι]
     abel
   funext a
   ext ν ρ
-  have ha := congrFun (hcurv ν ρ) a
-  simpa only [gluonCurvature_apply, Pi.add_apply, Pi.sub_apply, gaugeRotate_apply,
-    Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, mulVec, dotProduct] using ha
+  exact congrFun ((hcurv ν ρ).trans
+    (gaugeRotate_apply_apply_eq_mulVec R (gluonCurvature A dA ω) ν ρ).symm) a
+
+/-- Subtracting a symmetric tensor from the ordinary potential derivatives preserves curvature. -/
+theorem gluonCurvature_sub_of_symm {n ι : Type*} [Fintype ι] (A : n → ι → ℝ)
+    (dA H : n → n → ι → ℝ) (ω : n → Matrix ι ι ℝ) (hH : ∀ ν ρ, H ν ρ = H ρ ν) :
+    gluonCurvature A (dA - H) ω = gluonCurvature A dA ω := by
+  classical
+  change gluonCurvature A (fun ν ρ => dA ν ρ - H ν ρ) ω = _
+  simpa only [one_mulVec, Pi.zero_apply, zero_mulVec, sub_zero, zero_sub, add_zero,
+    ← sub_eq_add_neg, gaugeRotate_one] using
+    gluonCurvature_gaugeTransform (1 : Matrix ι ι ℝ) A 0 dA H ω ω 0
+      (by simp) (by simp) (by intro ν ρ; simp [hH ν ρ])
 
 end EpsilonEridani.QFT.QCD

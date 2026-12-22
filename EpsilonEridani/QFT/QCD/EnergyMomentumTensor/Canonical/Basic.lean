@@ -66,6 +66,17 @@ lemma gluonCanonicalPart_apply (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ)
       (∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => F a κ μ) ⬝ᵥ dA ν ρ)) +
         gluonFieldSq g F / 4 * g μ ν := (rfl)
 
+/-- Shifting the ordinary potential derivatives changes the canonical gluon tensor by
+the contraction of the curvature with the shift. -/
+theorem gluonCanonicalPart_add_right (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ)
+    (dA E : n → n → ι → ℝ) :
+    gluonCanonicalPart g F (dA + E) = gluonCanonicalPart g F dA + of (fun μ ν =>
+      ∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => F a κ μ) ⬝ᵥ E ν ρ)) := by
+  ext μ ν
+  simp only [gluonCanonicalPart_apply, Pi.add_apply, Matrix.add_apply, of_apply, dotProduct_add,
+    mul_add, Finset.sum_add_distrib]
+  ring
+
 /-- The quark Lagrangian evaluated on the quark field and its covariant derivatives; the
 real part implements the symmetrized Dirac Lagrangian when each `β * γ μ` and `β * M`
 is Hermitian. -/
@@ -202,8 +213,9 @@ theorem gluonPart_eq_gluonCanonicalPart_add_divergence_add_current
         (fun a => F x a κ μ) ⬝ᵥ (ω ρ *ᵥ A x ν) := by
     have hrot : (fun a => DF ρ a κ μ) =
         (fun a => dF ρ a κ μ) + ω ρ *ᵥ (fun a => F x a κ μ) := by
+      rw [← gaugeRotate_apply_apply_eq_mulVec]
       funext a
-      simp [hDF, gaugeRotate_apply, Matrix.sum_apply, mulVec, dotProduct]
+      simp only [hDF, Pi.add_apply, Matrix.add_apply]
     rw [hrot, add_dotProduct, mulVec_dotProduct_eq_neg_of_transpose_eq_neg (hω ρ), sub_eq_add_neg]
   have hcurv' (ρ : n) : (fun a => F x a ν ρ) = dA ν ρ - dA ρ ν - ω ρ *ᵥ A x ν := by
     funext a
