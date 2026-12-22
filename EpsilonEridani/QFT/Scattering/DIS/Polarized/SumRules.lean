@@ -282,6 +282,25 @@ lemma WandzuraWilczekAssumptions.g2WW_integrableOn
   simp only [g2WW_apply]
   exact hWW.g1_integrableOn.neg.add hWW.tail_integrableOn
 
+/-- The Wandzura-Wilczek `g₂(·, Q²)` is almost-everywhere strongly measurable on the whole line
+whenever `g₁(·, Q²)` is: the tail `x ↦ ∫_(x,1] dy g₁(y)/y` is a parametric integral of the jointly
+measurable integrand `1_{x < y ≤ 1} g₁(y)/y`. -/
+lemma aestronglyMeasurable_g2WW {G : StructureFunctions} {Q2 : ℝ}
+    (h : MeasureTheory.AEStronglyMeasurable (fun x : ℝ => G.g1 x Q2)) :
+    MeasureTheory.AEStronglyMeasurable (fun x : ℝ => g2WW G x Q2) := by
+  simp only [g2WW_apply]
+  refine h.neg.add ?_
+  have hF : MeasureTheory.AEStronglyMeasurable
+      (fun p : ℝ × ℝ => {p : ℝ × ℝ | p.2 ∈ Set.Ioc p.1 1}.indicator
+        (fun p => G.g1 p.2 Q2 / p.2) p)
+      (MeasureTheory.volume.prod MeasureTheory.volume) :=
+    ((h.div₀ measurable_id.aestronglyMeasurable).comp_snd).indicator
+      ((measurableSet_lt measurable_fst measurable_snd).inter
+        (measurableSet_le measurable_snd measurable_const))
+  refine hF.integral_prod_right'.congr (Filter.Eventually.of_forall fun x => ?_)
+  simp only [← MeasureTheory.integral_indicator measurableSet_Ioc]
+  simp [Set.indicator_apply]
+
 /-- Fubini on the triangle `{(x, y) : 0 ≤ x ≤ 1, x < y ≤ 1}` with the weight `xⁿ`: integrating
 `xⁿ` times the Wandzura-Wilczek tail over `x ∈ [0, 1]` and swapping the order of integration
 replaces the inner `x`-integral by `∫_[0,y) dx xⁿ = yⁿ⁺¹/(n + 1)`.

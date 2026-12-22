@@ -10,13 +10,16 @@ public import EpsilonEridani.QFT.Scattering.DIS.Polarized.SumRules
 /-!
 # The twist-three part of `g₂` and the reduced matrix element `d₂`
 
-The Wandzura-Wilczek expression `g₂^WW` (`Polarized.g2WW`) is the part of `g₂` fixed by the
-twist-two operators that also determine `g₁`. What is left over,
+The Wandzura-Wilczek expression `g₂^WW` (`Polarized.g2WW`) is the part of `g₂` fixed by `g₁`
+alone. What is left over,
 
-`g₂bar(x, Q²) = g₂(x, Q²) − g₂^WW(x, Q²)`  for `0 ≤ x ≤ 1`,
+`g₂bar(x, Q²) = g₂(x, Q²) − g₂^WW(x, Q²)`,
 
-is the twist-three remainder (`Polarized.g2Bar`). Its `x²`-weighted moment is the reduced matrix
-element
+is conventionally called the twist-three remainder (`Polarized.g2Bar`). In this file it is only
+the deviation of `g₂` from the Wandzura-Wilczek relation. Identifying it with twist-three operator
+content needs the operator-product-expansion input that `g₂^WW` is the whole twist-two part of
+`g₂`. That input is not formalised here, and nothing below depends on it. Its `x²`-weighted
+moment is the reduced matrix element
 
 `d₂(Q²) = 3 ∫₀¹ dx x² g₂bar(x, Q²)`
 
@@ -24,13 +27,14 @@ element
 quark-gluon operator; here it is defined as a moment of structure functions, and nothing is
 claimed about the operator.
 
-The remainder is cut off to the physical interval `[0, 1]`. On `[0, 1]` it is the difference
-`g₂ − g₂^WW` (`g2Bar_of_mem`), and every moment below is an integral over `[0, 1]`. Off `[0, 1]`
-the difference itself need not vanish even when `g₁` and `g₂` do, because `g₂^WW` does not
-(`g2WW_modelStructureFunctions_of_neg`); with the cut-off, the remainder pair
-`twistThreeRemainder G = (g₁, g₂bar)` has physical support exactly when `g₁` does
-(`hasPhysicalSupport_twistThreeRemainder_iff`), and it inherits `Regularity` from `G` under
-`WandzuraWilczekAssumptions` (`Regularity.twistThreeRemainder`).
+The remainder pair `twistThreeRemainder G = (g₁, g₂bar)` inherits `Regularity` from `G` under
+`WandzuraWilczekAssumptions` (`Regularity.twistThreeRemainder`). It does not in general inherit
+physical support. Off `[0, 1]` the remainder is `−g₂^WW` whenever `G` has physical support, and
+`g₂^WW` need not vanish there (`g2WW_modelStructureFunctions_of_neg`). So, given that `G` has
+physical support, the remainder pair has it exactly when the Wandzura-Wilczek pair does
+(`HasPhysicalSupport.twistThreeRemainder_iff`), and the model pair is an explicit failure
+(`not_hasPhysicalSupport_twistThreeRemainder_modelStructureFunctions`). Every moment below is an
+integral over `[0, 1]`, so none is affected.
 
 ## Main statements
 
@@ -47,7 +51,9 @@ the difference itself need not vanish even when `g₁` and `g₂` do, because `g
   twist separation on the right.
 * `d2_wandzuraWilczek`: `d₂` vanishes for every Wandzura-Wilczek pair, and
   `exists_g2_ne_g2WW_of_d2_ne_zero`: a nonzero `d₂` forces `g₂ ≠ g₂^WW` somewhere on `[0, 1]`,
-  whatever `g₁` is. A nonzero `d₂` is thus a model-independent signal of twist three.
+  whatever `g₁` is. A nonzero `d₂` thus signals, model-independently, a failure of the
+  Wandzura-Wilczek relation. Reading this as a signal of twist-three operators needs the
+  operator-product-expansion input that is not formalised here.
 * `d2_modelStructureFunctions`: the explicit pair `g₁ = x`, `g₂ = 0` of `Polarized.SumRules` has
   `d₂ = 1/2`, so it is not a Wandzura-Wilczek pair.
 
@@ -75,32 +81,20 @@ open MeasureTheory
 
 /-! ### The twist-three remainder -/
 
-/-- The twist-three remainder `g₂bar(x, Q²) = g₂(x, Q²) − g₂^WW(x, Q²)` on the physical interval
-`0 ≤ x ≤ 1`, and `0` outside it. -/
+/-- The twist-three remainder `g₂bar(x, Q²) = g₂(x, Q²) − g₂^WW(x, Q²)`: the deviation of `g₂`
+from the Wandzura-Wilczek relation. -/
 def g2Bar (G : StructureFunctions) (x Q2 : ℝ) : ℝ :=
-  (Set.Icc (0 : ℝ) 1).indicator (fun x => G.g2 x Q2 - g2WW G x Q2) x
+  G.g2 x Q2 - g2WW G x Q2
 
-/-- The remainder at a fixed scale is the indicator of `[0, 1]` carrying `g₂ − g₂^WW`. -/
-theorem g2Bar_eq_indicator (G : StructureFunctions) (Q2 : ℝ) :
-    (fun x => g2Bar G x Q2) =
-      (Set.Icc (0 : ℝ) 1).indicator (fun x => G.g2 x Q2 - g2WW G x Q2) :=
+/-- The defining formula of `g2Bar`. -/
+theorem g2Bar_apply (G : StructureFunctions) (x Q2 : ℝ) :
+    g2Bar G x Q2 = G.g2 x Q2 - g2WW G x Q2 :=
   (rfl)
 
-/-- On the physical interval the remainder is the difference `g₂ − g₂^WW`. -/
-theorem g2Bar_of_mem (G : StructureFunctions) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (Q2 : ℝ) :
-    g2Bar G x Q2 = G.g2 x Q2 - g2WW G x Q2 :=
-  Set.indicator_of_mem hx _
-
-/-- Off the physical interval the remainder vanishes. -/
-theorem g2Bar_of_notMem (G : StructureFunctions) {x : ℝ} (hx : x ∉ Set.Icc (0 : ℝ) 1)
-    (Q2 : ℝ) : g2Bar G x Q2 = 0 :=
-  Set.indicator_of_notMem hx _
-
-/-- On the physical interval `g₂` splits into its Wandzura-Wilczek part and the remainder,
-`g₂ = g₂^WW + g₂bar`. -/
-theorem g2WW_add_g2Bar (G : StructureFunctions) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1)
-    (Q2 : ℝ) : g2WW G x Q2 + g2Bar G x Q2 = G.g2 x Q2 := by
-  rw [g2Bar_of_mem G hx]
+/-- `g₂` splits into its Wandzura-Wilczek part and the remainder, `g₂ = g₂^WW + g₂bar`. -/
+theorem g2WW_add_g2Bar (G : StructureFunctions) (x Q2 : ℝ) :
+    g2WW G x Q2 + g2Bar G x Q2 = G.g2 x Q2 := by
+  rw [g2Bar_apply]
   ring
 
 /-- A Wandzura-Wilczek pair has no twist-three remainder: `g₂^WW` is built from `g₁` alone, and
@@ -108,13 +102,10 @@ theorem g2WW_add_g2Bar (G : StructureFunctions) {x : ℝ} (hx : x ∈ Set.Icc (0
 @[simp]
 theorem g2Bar_wandzuraWilczek (G : StructureFunctions) (x Q2 : ℝ) :
     g2Bar (wandzuraWilczek G) x Q2 = 0 := by
-  by_cases hx : x ∈ Set.Icc (0 : ℝ) 1
-  · simp [g2Bar_of_mem _ hx, g2WW_apply]
-  · exact g2Bar_of_notMem _ hx Q2
+  simp [g2Bar_apply, g2WW_apply]
 
 /-- The remainder pair `(g₁, g₂bar)`: the same `g₁` as `G`, and `g₂` replaced by its twist-three
-remainder `g2Bar G`. Together with `wandzuraWilczek G` it splits `G` on the physical interval
-(`g2WW_add_g2Bar`). -/
+remainder `g2Bar G`. Together with `wandzuraWilczek G` it splits `G` (`g2WW_add_g2Bar`). -/
 def twistThreeRemainder (G : StructureFunctions) : StructureFunctions where
   g1 := G.g1
   g2 := g2Bar G
@@ -130,35 +121,41 @@ theorem twistThreeRemainder_g2 (G : StructureFunctions) :
     (twistThreeRemainder G).g2 = g2Bar G :=
   (rfl)
 
-/-- The remainder pair has physical support exactly when `g₁` does: its `g₂` vanishes off
-`[0, 1]` by construction. -/
-theorem hasPhysicalSupport_twistThreeRemainder_iff {G : StructureFunctions} :
-    HasPhysicalSupport (twistThreeRemainder G) ↔ ∀ x Q2, x < 0 ∨ 1 < x → G.g1 x Q2 = 0 := by
-  refine ⟨fun h => by simpa using h.support_g1, fun h => ⟨by simpa using h, fun x Q2 hx => ?_⟩⟩
-  rw [twistThreeRemainder_g2, g2Bar_of_notMem]
-  rintro ⟨h0, h1⟩
-  rcases hx with hx | hx <;> linarith
+/-- Given that `G` has physical support, the remainder pair has physical support exactly when the
+Wandzura-Wilczek pair does: off `[0, 1]` the remainder is `0 − g₂^WW`. -/
+theorem HasPhysicalSupport.twistThreeRemainder_iff {G : StructureFunctions}
+    (hG : HasPhysicalSupport G) :
+    HasPhysicalSupport (twistThreeRemainder G) ↔ HasPhysicalSupport (wandzuraWilczek G) := by
+  refine ⟨fun h => ⟨by simpa using hG.support_g1, fun x Q2 hx => ?_⟩,
+    fun h => ⟨by simpa using hG.support_g1, fun x Q2 hx => ?_⟩⟩
+  · simpa [g2Bar_apply, hG.support_g2 x Q2 hx] using h.support_g2 x Q2 hx
+  · simpa [g2Bar_apply, hG.support_g2 x Q2 hx] using h.support_g2 x Q2 hx
 
-/-- The remainder pair inherits physical support from `G`. -/
-theorem HasPhysicalSupport.twistThreeRemainder {G : StructureFunctions}
-    (h : HasPhysicalSupport G) : HasPhysicalSupport (twistThreeRemainder G) :=
-  hasPhysicalSupport_twistThreeRemainder_iff.2 h.support_g1
+/-- The remainder pair need not inherit physical support from `G`. The model pair has physical
+support (`assumptions_modelStructureFunctions`), but its remainder is `0 − 1 = −1` at every
+`x < 0` (`g2WW_modelStructureFunctions_of_neg`). -/
+theorem not_hasPhysicalSupport_twistThreeRemainder_modelStructureFunctions :
+    ¬ HasPhysicalSupport (twistThreeRemainder modelStructureFunctions) := by
+  intro h
+  have h1 := h.support_g2 (-1) 0 (Or.inl (by norm_num))
+  rw [twistThreeRemainder_g2, g2Bar_apply,
+    g2WW_modelStructureFunctions_of_neg (by norm_num)] at h1
+  simp [modelStructureFunctions] at h1
 
 /-- The remainder pair inherits `Regularity` from `G` at every scale at which the
-Wandzura-Wilczek moments are licensed: `g₂^WW` is integrable on `[0, 1]`
-(`WandzuraWilczekAssumptions.g2WW_integrableOn`), and the cut-off to `[0, 1]` makes the remainder
-measurable on the whole line. -/
+Wandzura-Wilczek moments are licensed. `g₂^WW` is measurable whenever `g₁` is
+(`aestronglyMeasurable_g2WW`) and integrable on `[0, 1]`
+(`WandzuraWilczekAssumptions.g2WW_integrableOn`). -/
 theorem Regularity.twistThreeRemainder {G : StructureFunctions} (hG : Regularity G)
     (hWW : ∀ Q2, WandzuraWilczekAssumptions G Q2) : Regularity (twistThreeRemainder G) where
   measurable_g1 := by simpa using hG.measurable_g1
   measurable_g2 Q2 := by
-    rw [twistThreeRemainder_g2, g2Bar_eq_indicator,
-      aestronglyMeasurable_indicator_iff measurableSet_Icc]
-    exact (hG.measurable_g2 Q2).restrict.sub (hWW Q2).g2WW_integrableOn.aestronglyMeasurable
+    simp only [twistThreeRemainder_g2, g2Bar_apply]
+    exact (hG.measurable_g2 Q2).sub (aestronglyMeasurable_g2WW (hG.measurable_g1 Q2))
   integrableOn_g1 := by simpa using hG.integrableOn_g1
   integrableOn_g2 Q2 := by
-    rw [twistThreeRemainder_g2, g2Bar_eq_indicator]
-    exact ((hG.integrableOn_g2 Q2).sub (hWW Q2).g2WW_integrableOn).indicator measurableSet_Icc
+    simp only [twistThreeRemainder_g2, g2Bar_apply]
+    exact (hG.integrableOn_g2 Q2).sub (hWW Q2).g2WW_integrableOn
 
 /-! ### Moments of the remainder -/
 
@@ -167,8 +164,12 @@ theorem Regularity.twistThreeRemainder {G : StructureFunctions} (hG : Regularity
 `∫₀¹ dx xⁿ g₂bar(x, Q²) = ∫₀¹ dx xⁿ (g₂(x, Q²) + (n/(n + 1)) g₁(x, Q²))`,
 
 from the moment relation `∫₀¹ dx xⁿ g₂^WW = −(n/(n + 1)) ∫₀¹ dx xⁿ g₁` of
-`integral_pow_mul_g2WW`. Only `WandzuraWilczekAssumptions` is assumed: when the right-hand
-integrand is not integrable on `[0, 1]`, neither is the left-hand one, and both sides are `0`. -/
+`integral_pow_mul_g2WW`. Only `WandzuraWilczekAssumptions` is assumed. When `g₂(·, Q²)` is
+integrable on `[0, 1]` (for instance under `Regularity`), both sides are genuine integrals and
+this is the physical moment identity. Otherwise the left-hand integrand is integrable exactly when
+the right-hand one is, so either both sides are genuine integrals or both are undefined, with the
+value `0` that Lean assigns to an undefined integral. An integrability hypothesis would only weaken
+the statement. -/
 theorem integral_pow_mul_g2Bar (G : StructureFunctions) (Q2 : ℝ)
     (hWW : WandzuraWilczekAssumptions G Q2) (n : ℕ) :
     (∫ x in Set.Icc (0 : ℝ) 1, x ^ n * g2Bar G x Q2) =
@@ -178,7 +179,7 @@ theorem integral_pow_mul_g2Bar (G : StructureFunctions) (Q2 : ℝ)
     (continuous_pow n).continuousOn
   have hg1 := hWW.g1_integrableOn.continuousOn_mul hcont isCompact_Icc
   have hWW' := hWW.g2WW_integrableOn.continuousOn_mul hcont isCompact_Icc
-  -- The twist-two integrand `xⁿ (g₂^WW + c g₁)` is integrable with vanishing integral.
+  -- The Wandzura-Wilczek integrand `xⁿ (g₂^WW + c g₁)` is integrable with vanishing integral.
   have hh : IntegrableOn (fun x => x ^ n * (g2WW G x Q2 + c * G.g1 x Q2))
       (Set.Icc (0 : ℝ) 1) := by
     refine (hWW'.add (hg1.const_mul c)).congr_fun (fun x _ => ?_) measurableSet_Icc
@@ -191,13 +192,13 @@ theorem integral_pow_mul_g2Bar (G : StructureFunctions) (Q2 : ℝ)
     ring
   have heq : Set.EqOn (fun x => x ^ n * g2Bar G x Q2)
       (fun x => x ^ n * (G.g2 x Q2 + c * G.g1 x Q2) -
-        x ^ n * (g2WW G x Q2 + c * G.g1 x Q2)) (Set.Icc (0 : ℝ) 1) := fun x hx => by
-    simp only [g2Bar_of_mem G hx]
+        x ^ n * (g2WW G x Q2 + c * G.g1 x Q2)) (Set.Icc (0 : ℝ) 1) := fun x _ => by
+    simp only [g2Bar_apply]
     ring
   rw [setIntegral_congr_fun measurableSet_Icc heq]
   by_cases hf : IntegrableOn (fun x => x ^ n * (G.g2 x Q2 + c * G.g1 x Q2)) (Set.Icc (0 : ℝ) 1)
   · rw [integral_sub hf hh, hh0, sub_zero]
-  · -- Neither side is integrable: the twist-two integrand is, so their difference is not.
+  · -- Neither side is integrable: the Wandzura-Wilczek integrand is, so their difference is not.
     rw [integral_undef hf, integral_undef]
     intro h'
     refine hf ((IntegrableOn.add h' hh).congr_fun (fun x _ => ?_) measurableSet_Icc)
@@ -212,7 +213,7 @@ theorem firstMomentG2_twistThreeRemainder (G : StructureFunctions) (Q2 : ℝ)
   simpa [firstMomentG2] using integral_pow_mul_g2Bar G Q2 hWW 0
 
 /-- The Burkhardt-Cottingham sum rule holds for the twist-three remainder exactly when it holds
-for `g₂`. Under the same hypothesis it holds for the twist-two part
+for `g₂`. Under the same hypothesis it holds for the Wandzura-Wilczek part
 (`burkhardtCottingham_wandzuraWilczek`), so the sum rule is a constraint on the remainder
 alone. -/
 theorem burkhardtCottingham_twistThreeRemainder_iff (G : StructureFunctions)
@@ -223,9 +224,10 @@ theorem burkhardtCottingham_twistThreeRemainder_iff (G : StructureFunctions)
 
 /-! ### The reduced matrix element `d₂` -/
 
-/-- The reduced twist-three matrix element `d₂(Q²) = 3 ∫₀¹ dx x² g₂bar(x, Q²)`, the
-`x²`-weighted moment of the twist-three remainder, in the standard normalisation in which
-`d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)` (`d2_eq_integral`). -/
+/-- The reduced matrix element `d₂(Q²) = 3 ∫₀¹ dx x² g₂bar(x, Q²)`, the `x²`-weighted moment of
+the remainder `g₂ − g₂^WW`, in the standard normalisation in which
+`d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)` (`d2_eq_integral`). It is defined as a moment of structure
+functions. Its identification with a twist-three operator matrix element is not claimed. -/
 def d2 (G : StructureFunctions) (Q2 : ℝ) : ℝ :=
   3 * ∫ x in Set.Icc (0 : ℝ) 1, x ^ 2 * g2Bar G x Q2
 
@@ -255,16 +257,16 @@ remainder vanishes identically (`g2Bar_wandzuraWilczek`). With `d2_eq_integral` 
 theorem d2_wandzuraWilczek (G : StructureFunctions) (Q2 : ℝ) : d2 (wandzuraWilczek G) Q2 = 0 := by
   simp [d2_def]
 
-/-- **A nonzero `d₂` is a signal of twist three.** If `d₂(Q²) ≠ 0`, then `g₂(·, Q²)` differs from
-its Wandzura-Wilczek part somewhere on the physical interval. No hypothesis on `g₁` or `g₂` is
-needed. -/
+/-- **A nonzero `d₂` signals a failure of the Wandzura-Wilczek relation.** If `d₂(Q²) ≠ 0`, then
+`g₂(·, Q²)` differs from its Wandzura-Wilczek expression somewhere on the physical interval. No
+hypothesis on `g₁` or `g₂` is needed. -/
 theorem exists_g2_ne_g2WW_of_d2_ne_zero {G : StructureFunctions} {Q2 : ℝ} (h : d2 G Q2 ≠ 0) :
     ∃ x ∈ Set.Icc (0 : ℝ) 1, G.g2 x Q2 ≠ g2WW G x Q2 := by
   by_contra hcon
   simp only [not_exists, not_and, not_not] at hcon
   refine h ?_
   rw [d2_def, setIntegral_congr_fun measurableSet_Icc (g := fun _ => 0) fun x hx => by
-    simp [g2Bar_of_mem G hx, hcon x hx]]
+    simp [g2Bar_apply, hcon x hx]]
   simp
 
 /-- **An explicit pair with nonzero `d₂`.** The pair `g₁ = x`, `g₂ = 0` on `[0, 1]`
