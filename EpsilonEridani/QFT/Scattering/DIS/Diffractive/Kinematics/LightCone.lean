@@ -32,6 +32,10 @@ target with no transverse momentum
 (`deltaLostRelativeTransverse_eq_transverseProj_of_transverseProj_eq_zero`), and its
 square is that of `Δ - ξ P` (`apply_deltaLostRelativeTransverse_self_eq_apply_sub_smul_self`).
 
+For a longitudinal photon with `q⁺ ≤ 0 ≤ q⁻`, the diffractive system's plus momentum satisfies
+`p_X⁺ (q⁻)² ≤ (Δ·q) max(q⁻, P⁻)` when `P'⁻ ≥ 0` and `t ≤ M_X²`
+(`plus_pX_mul_sq_minus_q_le`). This bounds the gap in terms of the invariant fraction.
+
 -/
 
 public section
@@ -73,6 +77,41 @@ theorem plus_p_eq_plus_pPrime_add_plus_deltaLost (L : LightConeBasis g) (K : Dis
     L.plus K.p = L.plus K.pPrime + L.plus (deltaLost K) := by
   rw [deltaLost_def, map_sub]
   ring
+
+/-- In a light-cone basis in which the photon has no transverse momentum and has
+`q⁺ ≤ 0 ≤ q⁻`, the plus momentum of the diffractive system satisfies
+`p_X⁺ (q⁻)² ≤ (Δ·q) max(q⁻, P⁻)`. Here the target-side system has nonnegative minus momentum
+and `t ≤ M_X²`, as in the physical region. The maximum retains the finite-energy correction
+even when the incoming target's minus momentum exceeds that of the photon. -/
+theorem plus_pX_mul_sq_minus_q_le (hg : g.IsSymm) (L : LightConeBasis g) (K : DisKinematics V)
+    (hqT : L.transverseProj K.q = 0) (hqp : L.plus K.q ≤ 0) (hqm : 0 ≤ L.minus K.q)
+    (hYm : 0 ≤ L.minus K.pPrime) (ht : tMom g K ≤ MX2 g K) :
+    L.plus (pX K) * L.minus K.q ^ 2 ≤ g (deltaLost K) K.q * max (L.minus K.q) (L.minus K.p) := by
+  have hD := two_mul_apply_deltaLost_q_eq_Q2_add_MX2_sub_tMom g hg K
+  rw [DisKinematics.Q2, L.bilinForm_self_eq_two_mul_plus_mul_minus_of_transverseProj_eq_zero
+    hg.isRefl hqT] at hD
+  have hA : 0 ≤ -(L.plus K.q * L.minus K.q) :=
+    neg_nonneg.mpr (mul_nonpos_of_nonpos_of_nonneg hqp hqm)
+  have hDA : 0 ≤ g (deltaLost K) K.q + L.plus K.q * L.minus K.q := by linarith
+  have hΔm : L.minus (deltaLost K) ≤ L.minus K.p := by
+    rw [deltaLost_def, map_sub]
+    linarith
+  have hprod := L.bilinForm_eq_plus_mul_minus_add hg.isRefl (deltaLost K) K.q
+  rw [hqT, map_zero, add_zero] at hprod
+  -- The left side is a weighted sum of q⁻ and Δ⁻, with weights summing to Δ·q.
+  calc
+    L.plus (pX K) * L.minus K.q ^ 2 =
+        (g (deltaLost K) K.q + L.plus K.q * L.minus K.q) * L.minus K.q -
+          L.plus K.q * L.minus K.q * L.minus (deltaLost K) := by
+      rw [plus_pX_eq_plus_q_add_plus_deltaLost, hprod]
+      ring
+    _ ≤ (g (deltaLost K) K.q + L.plus K.q * L.minus K.q) *
+          max (L.minus K.q) (L.minus K.p) +
+          -(L.plus K.q * L.minus K.q) * max (L.minus K.q) (L.minus K.p) := by
+      rw [sub_eq_add_neg, ← neg_mul]
+      exact add_le_add (mul_le_mul_of_nonneg_left (le_max_left _ _) hDA)
+        (mul_le_mul_of_nonneg_left (hΔm.trans (le_max_right _ _)) hA)
+    _ = _ := by ring
 
 /-- The plus momentum retained by the target-side system is the fraction `1 - ξ` of the
 target's: `1 - ξ = P'⁺/P⁺`. -/
