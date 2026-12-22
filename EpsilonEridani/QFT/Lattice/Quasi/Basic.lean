@@ -8,7 +8,9 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
+import EpsilonEridani.Mathematics.Analysis.Fourier.Parity
+import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.ZeroAtInfty
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
@@ -76,12 +78,25 @@ theorem quarkEqualTimeProfile_zero :
       Particles.Parton.GPD.quarkBilocalOfLink ρ ψ A f 1 0 0 u.val u.val := by
   simp [quarkEqualTimeProfile_def, Particles.Parton.GPD.quarkBilocal_def]
 
+/-- Exchanging the equal-time endpoints and taking the chiral adjoint conjugates the profile. -/
+theorem quarkEqualTimeProfile_swap (z : ℝ) :
+    quarkEqualTimeProfile W ρ ψ (chiralAdjoint A) f u i (-z) =
+      conj (quarkEqualTimeProfile W ρ ψ A f u i z) := by
+  simpa only [quarkEqualTimeProfile_def, neg_div, neg_neg] using
+    Particles.Parton.GPD.quarkBilocal_swap W ρ ψ A f
+      (-(z / 2) • basis (Sum.inr i)) ((z / 2) • basis (Sum.inr i)) u.val u.val
+
 /-- A self-adjoint spin insertion gives a Hermitian profile in the separation variable. -/
 theorem quarkEqualTimeProfile_neg_eq_conj (hA : chiralAdjoint A = A) (z : ℝ) :
     quarkEqualTimeProfile W ρ ψ A f u i (-z) = conj (quarkEqualTimeProfile W ρ ψ A f u i z) := by
-  simpa only [quarkEqualTimeProfile_def, neg_div, neg_neg, hA] using
-    Particles.Parton.GPD.quarkBilocal_swap W ρ ψ A f
-      (-(z / 2) • basis (Sum.inr i)) ((z / 2) • basis (Sum.inr i)) u.val u.val
+  simpa only [hA] using quarkEqualTimeProfile_swap W ρ ψ A f u i z
+
+/-- Rescaling the spin insertion rescales the equal-time profile. -/
+@[simp]
+theorem quarkEqualTimeProfile_smul_spin (c : ℂ) (z : ℝ) :
+    quarkEqualTimeProfile W ρ ψ (c • A) f u i z =
+      c * quarkEqualTimeProfile W ρ ψ A f u i z := by
+  simp [quarkEqualTimeProfile_def]
 
 /-- The forward equal-time profile is invariant under a simultaneous gauge transformation of
 its fields and straight link. -/
@@ -128,6 +143,34 @@ theorem quasiDistribution_eq_integral (P : ℝ) (m : ℝ → ℂ) (x : ℝ) :
 
 variable {P : ℝ} {m : ℝ → ℂ}
 
+/-- The quasi-distribution is additive on integrable profiles. -/
+theorem quasiDistribution_add {n : ℝ → ℂ} (hm : Integrable m) (hn : Integrable n) :
+    quasiDistribution P (m + n) = quasiDistribution P m + quasiDistribution P n := by
+  ext x
+  simp only [quasiDistribution_eq_fourier, hm.fourier_add hn, Pi.add_apply, _root_.smul_add]
+
+/-- Scalar multiplication of the profile rescales the quasi-distribution. -/
+@[simp]
+theorem quasiDistribution_smul (c : ℂ) :
+    quasiDistribution P (c • m) = c • quasiDistribution P m :=
+  Real.fourier_const_smul c (fun t : ℝ => m ((2 * Real.pi / P) * t))
+
+/-- Negating the profile negates the quasi-distribution. -/
+@[simp]
+theorem quasiDistribution_neg : quasiDistribution P (-m) = -quasiDistribution P m :=
+  Real.fourier_neg (fun t : ℝ => m ((2 * Real.pi / P) * t))
+
+/-- The quasi-distribution of a difference of integrable profiles is the difference of their
+quasi-distributions. -/
+theorem quasiDistribution_sub {n : ℝ → ℂ} (hm : Integrable m) (hn : Integrable n) :
+    quasiDistribution P (m - n) = quasiDistribution P m - quasiDistribution P n := by
+  ext x
+  simp only [quasiDistribution_eq_fourier, hm.fourier_sub hn, Pi.sub_apply, _root_.smul_sub]
+
+private theorem integrable_rescaledProfile (hp : P ≠ 0) (hm : Integrable m) :
+    Integrable (fun t : ℝ => m ((2 * Real.pi / P) * t)) :=
+  hm.comp_mul_left' (div_ne_zero (by positivity) hp)
+
 /-- At nonzero momentum, the quasi-distribution is integrable exactly when the physical
 separation Fourier transform is integrable. -/
 theorem integrable_quasiDistribution_iff (hp : P ≠ 0) :
@@ -142,12 +185,9 @@ theorem integrable_quasiDistribution_iff (hp : P ≠ 0) :
     rw [div_mul_eq_mul_div]
   rw [he, integrable_comp_mul_left_iff _ (div_ne_zero hp (by positivity))]
 
-/-- An integrable equal-time profile gives a continuous momentum-fraction distribution. -/
-theorem continuous_quasiDistribution (hp : P ≠ 0) (hm : Integrable m) :
-    Continuous (quasiDistribution P m) := by
-  rw [quasiDistribution_def]
-  exact VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar continuous_inner
-    (hm.comp_mul_left' (div_ne_zero (by positivity) hp))
+/-- The quasi-distribution is continuous in the momentum fraction. -/
+theorem continuous_quasiDistribution : Continuous (quasiDistribution P m) :=
+  (Real.uniformContinuous_fourier _).continuous
 
 /-- The regular quasi-distribution vanishes at large absolute momentum fraction, by the
 Riemann–Lebesgue lemma. -/
@@ -156,45 +196,40 @@ theorem tendsto_quasiDistribution_cocompact (P : ℝ) (m : ℝ → ℂ) :
   rw [quasiDistribution_def]
   exact Real.zero_at_infty_fourier _
 
+/-- Reflecting the momentum fraction is equivalent to reflecting the separation profile. -/
+theorem quasiDistribution_neg_apply (x : ℝ) :
+    quasiDistribution P m (-x) = quasiDistribution P (fun z => m (-z)) x := by
+  rw [quasiDistribution_def, fourier_neg_apply, quasiDistribution_def]
+  simp only [mul_neg]
+
+/-- Conjugating a quasi-distribution corresponds to conjugating and reflecting its profile. -/
+theorem conj_quasiDistribution (x : ℝ) :
+    conj (quasiDistribution P m x) = quasiDistribution P (fun z => conj (m (-z))) x := by
+  rw [← quasiDistribution_neg_apply (m := fun z => conj (m z))]
+  rw [quasiDistribution_def, quasiDistribution_def]
+  simpa only [neg_neg, Pi.star_def, starRingEnd_apply] using
+    (Real.fourier_star_apply (fun t : ℝ => m ((2 * Real.pi / P) * t)) (-x)).symm
+
 /-- Hermiticity in separation gives a real-valued quasi-distribution. -/
 theorem conj_quasiDistribution_eq_self (hm : ∀ z, m (-z) = conj (m z)) (x : ℝ) :
     conj (quasiDistribution P m x) = quasiDistribution P m x := by
-  rw [quasiDistribution_def, Real.conj_fourier_apply]
-  have he : (fun t : ℝ => conj (m ((2 * Real.pi / P) * -t))) =
-      fun t : ℝ => m ((2 * Real.pi / P) * t) := by
-    funext t
-    rw [mul_neg, hm, RCLike.conj_conj]
-  rw [he]
+  rw [conj_quasiDistribution, show (fun z => conj (m (-z))) = m from by
+    funext z
+    rw [hm, RCLike.conj_conj]]
 
 /-- An even separation profile gives an even quasi-distribution. -/
-theorem even_quasiDistribution (hm : Function.Even m) : Function.Even (quasiDistribution P m) := by
-  intro x
-  rw [quasiDistribution_def, ← Real.fourierInv_eq_fourier_neg,
-    Real.fourierInv_eq_fourier_comp_neg]
-  have he : (fun t : ℝ => m ((2 * Real.pi / P) * -t)) =
-      fun t : ℝ => m ((2 * Real.pi / P) * t) := by
-    funext t
-    rw [mul_neg, hm]
-  rw [he]
+theorem even_quasiDistribution (hm : Function.Even m) : Function.Even (quasiDistribution P m) :=
+  fourier_even (hm.comp_odd (fun t => mul_neg _ t))
 
 /-- An odd separation profile gives an odd quasi-distribution. -/
-theorem odd_quasiDistribution (hm : Function.Odd m) : Function.Odd (quasiDistribution P m) := by
-  intro x
-  rw [quasiDistribution_def, ← Real.fourierInv_eq_fourier_neg,
-    Real.fourierInv_eq_fourier_comp_neg]
-  have he : (fun t : ℝ => m ((2 * Real.pi / P) * -t)) =
-      -(fun t : ℝ => m ((2 * Real.pi / P) * t)) := by
-    funext t
-    rw [mul_neg, hm, Pi.neg_apply]
-  rw [he]
-  simp only [Real.fourier_eq, Pi.neg_apply, Circle.smul_def, smul_eq_mul, mul_neg]
-  exact integral_neg _
+theorem odd_quasiDistribution (hm : Function.Odd m) : Function.Odd (quasiDistribution P m) :=
+  fourier_odd (hm.comp_odd (fun t => mul_neg _ t))
 
 /-- A regular quasi-distribution as a tempered distribution, constructed by Fourier transforming
 its integrable rescaled equal-time profile. -/
 def temperedQuasiDistribution (hp : P ≠ 0) (hm : Integrable m) : 𝓢'(ℝ, ℂ) :=
   𝓕 (Lp.toTemperedDistribution ((memLp_one_iff_integrable.mpr
-    (hm.comp_mul_left' (div_ne_zero (by positivity) hp))).toLp
+    (integrable_rescaledProfile hp hm)).toLp
       (fun t : ℝ => m ((2 * Real.pi / P) * t))))
 
 /-- The tempered quasi-distribution acts by integrating its regular Fourier density against
@@ -202,7 +237,7 @@ Schwartz test functions. -/
 theorem temperedQuasiDistribution_apply (hp : P ≠ 0) (hm : Integrable m) (φ : 𝓢(ℝ, ℂ)) :
     temperedQuasiDistribution hp hm φ = ∫ x, φ x * quasiDistribution P m x := by
   have h : Integrable (fun t : ℝ => m ((2 * Real.pi / P) * t)) :=
-    hm.comp_mul_left' (div_ne_zero (by positivity) hp)
+    integrable_rescaledProfile hp hm
   rw [temperedQuasiDistribution, TemperedDistribution.fourier_apply,
     Lp.toTemperedDistribution_apply]
   calc
@@ -211,11 +246,9 @@ theorem temperedQuasiDistribution_apply (hp : P ≠ 0) (hm : Integrable m) (φ :
       filter_upwards [(memLp_one_iff_integrable.mpr h).coeFn_toLp] with t ht
       rw [ht, smul_eq_mul]
     _ = _ := by
-      have hflip := VectorFourier.integral_fourierIntegral_smul_eq_flip
-        (L := innerₗ ℝ) Real.continuous_fourierChar continuous_inner h (φ.integrable (μ := volume))
-      simpa only [quasiDistribution_def, SchwartzMap.fourier_coe, Real.fourier_eq,
-        flip_innerₗ, VectorFourier.fourierIntegral, innerₗ_apply_apply, smul_eq_mul, mul_comm]
-        using hflip.symm
+      simpa only [SchwartzMap.fourier_coe, ContinuousLinearMap.mul_apply', quasiDistribution_def]
+        using (φ.integrable (μ := volume)).integral_bilin_fourier_eq h
+          (ContinuousLinearMap.mul ℂ ℂ)
 
 /-- Fourier inversion recovers the normalized matrix element at each continuity point, when
 both the matrix element and its quasi-distribution are integrable. -/
@@ -225,7 +258,7 @@ theorem fourierInv_quasiDistribution (hp : P ≠ 0) (hm : Integrable m)
   have hc : (2 * Real.pi / P) * (P * z / (2 * Real.pi)) = z := by
     field_simp [hp, Real.pi_ne_zero]
   have h : Integrable (fun t : ℝ => m ((2 * Real.pi / P) * t)) :=
-    hm.comp_mul_left' (div_ne_zero (by positivity) hp)
+    integrable_rescaledProfile hp hm
   have hcont : ContinuousAt (fun t : ℝ => m ((2 * Real.pi / P) * t))
       (P * z / (2 * Real.pi)) := by
     have hg : ContinuousAt (fun t : ℝ => (2 * Real.pi / P) * t)
@@ -242,7 +275,7 @@ normalized matrix element at zero separation, at any nonzero longitudinal moment
 theorem integral_quasiDistribution (hp : P ≠ 0) (hm : Integrable m)
     (hq : Integrable (quasiDistribution P m)) (h0 : ContinuousAt m 0) :
     ∫ x, quasiDistribution P m x = m 0 := by
-  simpa [Real.fourierInv_eq] using
+  simpa only [mul_zero, zero_div, Real.fourierInv_apply_zero] using
     (fourierInv_quasiDistribution hp hm hq h0)
 
 /-- The Gaussian model `m(z) = exp(-π z²)` has a Gaussian quasi-distribution whose width in
@@ -301,12 +334,22 @@ theorem quasiDistribution_quarkEqualTimeProfile_eq_integral (x : ℝ) :
     ring
   simp only [hphase]
 
+/-- Conjugating the forward quark quasi-distribution takes the chiral adjoint of the insertion. -/
+theorem conj_quasiDistribution_quarkEqualTimeProfile (x : ℝ) :
+    conj (quasiDistribution (p (Sum.inr i)) (quarkEqualTimeProfile W ρ ψ A f u i) x) =
+      quasiDistribution (p (Sum.inr i))
+        (quarkEqualTimeProfile W ρ ψ (chiralAdjoint A) f u i) x := by
+  rw [conj_quasiDistribution]
+  congr 1
+  funext z
+  simpa only [neg_neg] using (quarkEqualTimeProfile_swap W ρ ψ A f u i (-z)).symm
+
 /-- A forward quark quasi-distribution is real for a self-adjoint spin insertion, in particular
 for the temporal or spatial vector insertions `vectorSpinInsertion w`. -/
 theorem conj_quasiDistribution_quarkEqualTimeProfile_eq_self (hA : chiralAdjoint A = A) (x : ℝ) :
     conj (quasiDistribution (p (Sum.inr i)) (quarkEqualTimeProfile W ρ ψ A f u i) x) =
-      quasiDistribution (p (Sum.inr i)) (quarkEqualTimeProfile W ρ ψ A f u i) x :=
-  conj_quasiDistribution_eq_self (quarkEqualTimeProfile_neg_eq_conj W ρ ψ A f u i hA) x
+      quasiDistribution (p (Sum.inr i)) (quarkEqualTimeProfile W ρ ψ A f u i) x := by
+  simpa only [hA] using conj_quasiDistribution_quarkEqualTimeProfile W ρ ψ A f u i x
 
 /-- The quark quasi-distribution sum rule gives the local forward bilocal with trivial link.
 The insertion carries the current normalization, including the factor `1/(2 P·w)` for a
