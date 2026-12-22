@@ -169,13 +169,8 @@ private theorem exists_linearMap_image_momentumBox (L : LightConeBasis B)
     rw [h₁, h₂, h₃]
   have hsurj : Function.Surjective f :=
     (f.equivOfDetNeZero (by rw [hdet]; positivity)).surjective
-  ext v
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    exact (hmem w).2 hw
-  · intro hv
-    obtain ⟨w, rfl⟩ := hsurj v
-    exact ⟨w, (hmem w).1 hv, rfl⟩
+  have hpreimage : f ⁻¹' momentumBox L a b c = momentumBox L 1 1 1 := Set.ext hmem
+  rw [← hpreimage, hsurj.image_preimage]
 
 section Topology
 
