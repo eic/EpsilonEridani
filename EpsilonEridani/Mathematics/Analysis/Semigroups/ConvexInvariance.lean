@@ -10,7 +10,7 @@ public import Mathlib.Probability.Distributions.Exponential
 public import TauCeti.Analysis.Semigroups.Generation.HilleYosida.Generation
 public import TauCeti.Analysis.Semigroups.Generator.Uniqueness
 public import TauCeti.Analysis.Semigroups.Resolvent.Identity
-import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.ExponentialConvex
+import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Convex
 import EpsilonEridani.Mathematics.Analysis.Normed.Operator.LinearPMap.Yosida
 import TauCeti.Probability.Distributions.Exponential.Basic
 

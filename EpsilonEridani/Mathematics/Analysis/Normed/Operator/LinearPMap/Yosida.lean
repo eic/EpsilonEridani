@@ -49,13 +49,14 @@ theorem exp_smul_yosidaApproximation_subScalar [CompleteSpace X]
     Real.exp (ω * t) • (exp (t • yosidaApproximation (subScalar A ω) lam) : X →L[ℝ] X) =
       Real.exp (t * ω ^ 2 / (lam + ω)) •
         exp ((t * lam ^ 2 / (lam + ω)) • ((lam + ω) • resolvent A (lam + ω) - 1)) := by
-  have h1 : t * lam ^ 2 / (lam + ω) * (lam + ω) = t * lam ^ 2 := by field_simp
   have hsplit : t • yosidaApproximation (subScalar A ω) lam =
       (t * lam ^ 2 / (lam + ω)) • ((lam + ω) • resolvent A (lam + ω) - 1) +
         (t * lam ^ 2 / (lam + ω) - t * lam) • (1 : X →L[ℝ] X) := by
-    rw [yosidaApproximation_def, TauCeti.LinearPMap.resolvent_subScalar hres,
-      smul_sub, smul_sub, smul_smul, smul_smul, smul_smul, h1]
-    module
+    rw [yosidaApproximation_def, TauCeti.LinearPMap.resolvent_subScalar hres]
+    match_scalars
+    · field_simp
+    · field_simp
+      ring
   rw [hsplit, exp_add_real_smul_one, smul_smul, ← Real.exp_add]
   congr 2
   field_simp
