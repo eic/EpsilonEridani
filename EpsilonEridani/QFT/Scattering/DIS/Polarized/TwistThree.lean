@@ -94,6 +94,7 @@ theorem g2Bar_apply (G : StructureFunctions) (x Q2 : ℝ) :
   (rfl)
 
 /-- `g₂` splits into its Wandzura-Wilczek part and the remainder, `g₂ = g₂^WW + g₂bar`. -/
+@[simp]
 theorem g2WW_add_g2Bar (G : StructureFunctions) (x Q2 : ℝ) :
     g2WW G x Q2 + g2Bar G x Q2 = G.g2 x Q2 := by
   rw [g2Bar_apply]

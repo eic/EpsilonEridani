@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Calculus.IntegralRpow
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 /-!
 
 # Polarized Sum Rules
@@ -303,40 +304,37 @@ lemma aestronglyMeasurable_g2WW {G : StructureFunctions} {Q2 : ℝ}
   simp [Set.indicator_apply]
 
 /-- **`WandzuraWilczekAssumptions` is integrability of `g₁` on `[0, 1]`.** One direction is
-`WandzuraWilczekAssumptions.g1_integrableOn`. Conversely, by Tonelli the product integrand of
-`prod_integrable` has `y`-marginal `∫₀¹ dx |1_{x < y} g₁(y)/y| = |g₁(y)|` for `0 < y ≤ 1`, which
-is integrable whenever `g₁` is. -/
+`WandzuraWilczekAssumptions.g1_integrableOn`. Conversely, the triangular-kernel integrability
+`TauCeti.integrable_indicator_lt_pow_smul` (at `t = 0`, `j = 0`) applied to `g₁(y)/y` cut off at
+`y = 1` needs only `y · g₁(y)/y = g₁(y)` integrable on `(0, 1]`. -/
 lemma wandzuraWilczekAssumptions_iff_integrableOn {G : StructureFunctions} {Q2 : ℝ} :
     WandzuraWilczekAssumptions G Q2 ↔
       MeasureTheory.IntegrableOn (fun x : ℝ => G.g1 x Q2) (Set.Icc (0 : ℝ) 1) := by
   refine ⟨WandzuraWilczekAssumptions.g1_integrableOn, fun h => ⟨?_⟩⟩
-  have hF : (fun p : ℝ × ℝ => if p.1 < p.2 then G.g1 p.2 Q2 / p.2 else 0) =
-      {p : ℝ × ℝ | p.1 < p.2}.indicator (fun p => G.g1 p.2 Q2 / p.2) := by
-    ext p
-    simp [Set.indicator_apply]
-  have hf : MeasureTheory.AEStronglyMeasurable (fun y : ℝ => G.g1 y Q2 / y)
-      (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)) :=
-    h.aestronglyMeasurable.div₀ measurable_id.aestronglyMeasurable
-  rw [hF, MeasureTheory.integrable_prod_iff'
-    (hf.comp_snd.indicator (measurableSet_lt measurable_fst measurable_snd))]
-  have hslice : ∀ y x : ℝ, {p : ℝ × ℝ | p.1 < p.2}.indicator (fun p => G.g1 p.2 Q2 / p.2) (x, y)
-      = (Set.Iio y).indicator (fun _ => G.g1 y Q2 / y) x := fun y x => by
-    simp [Set.indicator_apply]
-  refine ⟨Filter.Eventually.of_forall fun y => ?_, ?_⟩
-  · simp only [hslice]
-    exact (MeasureTheory.integrable_const _).indicator measurableSet_Iio
-  · refine h.norm.congr ?_
-    filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Icc,
-      MeasureTheory.ae_restrict_of_ae (MeasureTheory.Measure.ae_ne MeasureTheory.volume (0 : ℝ))]
-      with y hy hy0
-    -- The slice is `‖g₁(y)/y‖` on `[0, 1] ∩ (-∞, y) = [0, y)`, of length `y`.
-    simp only [hslice, norm_indicator_eq_indicator_norm]
-    rw [MeasureTheory.setIntegral_indicator measurableSet_Iio, ← Set.Ici_inter_Iic,
-      Set.inter_assoc,
-      Set.inter_eq_right.2 (Set.Iio_subset_Iic_self.trans (Set.Iic_subset_Iic.2 hy.2)),
-      Set.Ici_inter_Iio]
-    simp [Real.volume_real_Ico_of_le hy.1, abs_of_nonneg hy.1]
-    field_simp
+  set g : ℝ → ℝ := (Set.Iic 1).indicator fun y => G.g1 y Q2 / y with hg
+  have hg1 : MeasureTheory.IntegrableOn (fun τ => (τ - 0) ^ (0 + 1) • g τ) (Set.Ioi 0) := by
+    have h' : MeasureTheory.IntegrableOn ((Set.Iic 1).indicator fun y => G.g1 y Q2)
+        (Set.Ioi 0) := by
+      rw [MeasureTheory.IntegrableOn, MeasureTheory.integrable_indicator_iff measurableSet_Iic,
+        MeasureTheory.IntegrableOn, MeasureTheory.Measure.restrict_restrict measurableSet_Iic,
+        Set.Iic_inter_Ioi]
+      exact h.mono_set Set.Ioc_subset_Icc_self
+    refine h'.congr_fun (fun τ (hτ : 0 < τ) => ?_) measurableSet_Ioi
+    by_cases hτ1 : τ ≤ 1
+    · simp [hg, hτ1, mul_div_cancel₀ _ hτ.ne']
+    · simp [hg, hτ1]
+  -- Restrict the integrability on `(0, ∞)²` to `(0, 1]²`, which is `[0, 1]²` up to a null set.
+  have hT := (TauCeti.integrable_indicator_lt_pow_smul hg1).restrict
+    (s := Set.Ioc (0 : ℝ) 1 ×ˢ Set.Ioc (0 : ℝ) 1)
+  rw [← MeasureTheory.Measure.prod_restrict,
+    MeasureTheory.Measure.restrict_restrict measurableSet_Ioc,
+    Set.inter_eq_left.2 Set.Ioc_subset_Ioi_self] at hT
+  rw [MeasureTheory.Measure.restrict_congr_set MeasureTheory.Ioc_ae_eq_Icc.symm]
+  refine hT.congr ?_
+  rw [MeasureTheory.Measure.prod_restrict]
+  filter_upwards [MeasureTheory.ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)]
+    with q hq
+  simp [hg, Set.indicator_apply, hq.2.2]
 
 /-- A regular pair satisfies `WandzuraWilczekAssumptions` at every scale: `Regularity` includes
 integrability of `g₁` on `[0, 1]` (`wandzuraWilczekAssumptions_iff_integrableOn`). -/
