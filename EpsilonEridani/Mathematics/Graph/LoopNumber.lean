@@ -23,8 +23,13 @@ is invariant under graph isomorphisms and additive under disjoint unions and one
 gluings.
 
 For finite graphs, deleting a bridge preserves the loop number, whereas deleting any
-other edge decreases it by one. The underlying theory of connected components and bridges
-is from TauCeti, as is the cycle-rank formula
+other edge decreases it by one. For a finite forest Euler's identity reads `|E| + c = |V|`.
+It gives the exchange property of forests: a graph with fewer edges than a forest on the same
+vertices leaves the ends of some edge of the forest unjoined. Adding such an edge to a forest
+keeps it a forest. Together these give the augmentation axiom of the cycle matroid.
+
+The underlying theory of connected components and bridges is from TauCeti, as is the
+cycle-rank formula
 `TauCeti.SerreGraph.finrank_ker_incidenceBoundary_add_card` for the associated Serre graph.
 
 This is the graph-theoretic loop number used in power counting (see Nakanishi,
@@ -126,6 +131,44 @@ theorem loopNumber_eq_zero_iff [Finite V(G)] [Finite E(G)] : loopNumber G = 0 �
       Graph.vertexSet_deleteEdges] at hc
     rw [loopNumber_def]
     omega
+
+/-- Euler's identity for a finite forest: its edges and its components together count its
+vertices. -/
+theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] [Finite E(G)] (h : G.IsForest) :
+    E(G).ncard + G.componentCount = V(G).ncard := by
+  have := loopNumber_add_ncard_vertexSet G
+  rw [loopNumber_eq_zero_iff.mpr h] at this
+  omega
+
+/-- **Exchange for forests.** If a graph `H` with finitely many edges has fewer edges than a
+forest `G` on the same finite vertex set, then some edge of `G` joins two vertices that are not
+reachable from each other in `H`. -/
+theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite V(G)] [Finite E(G)]
+    [Finite E(H)] (hG : G.IsForest) (hV : V(H) = V(G)) (h : E(H).ncard < E(G).ncard) :
+    ∃ e x y, G.IsLink e x y ∧ ¬ H.Reachable x y := by
+  by_contra! hreach
+  have hc : H.componentCount ≤ G.componentCount :=
+    componentCount_le_of_reachable_le hV.subset fun x y hxy =>
+      hxy.of_forall_isLink (by rw [hV]; exact hxy.left_mem) fun e a b hl => hreach e a b hl
+  have hH := ncard_vertexSet_le_ncard_edgeSet_add_componentCount H
+  have hG' := hG.ncard_edgeSet_add_componentCount
+  rw [hV] at hH
+  omega
+
+/-- If the edges `I` of `G` form a forest and the ends of an edge `e` of `G` are not joined by `I`,
+then `insert e I` forms a forest as well. -/
+theorem IsForest.restrict_insert_of_not_reachable [Finite V(G)] [Finite E(G)] {I : Set β}
+    {x y : α} (hI : (G.restrict I).IsForest) (he : G.IsLink e x y)
+    (hxy : ¬ (G.restrict I).Reachable x y) : (G.restrict (insert e I)).IsForest := by
+  have heI : e ∉ I := fun h => hxy (IsLink.reachable (e := e) (by simpa [h] using he))
+  have hdel : (G.restrict (insert e I)).deleteEdges {e} = G.restrict I := by
+    rw [deleteEdges_restrict, Set.insert_sdiff_self_of_notMem heI]
+  have hlink : (G.restrict (insert e I)).IsLink e x y := by simpa using he
+  by_cases hb : (G.restrict (insert e I)).IsBridge e
+  · rw [← loopNumber_eq_zero_iff, ← hb.loopNumber_deleteEdges, hdel, loopNumber_eq_zero_iff]
+    exact hI
+  · rw [hlink.isBridge_iff_not_reachable_deleteEdges, not_not, hdel] at hb
+    exact absurd hb hxy
 
 /-- Adding isolated vertices does not change the cycle rank. More precisely, a subgraph
 with the same edge set as its supergraph has the same loop number. -/
