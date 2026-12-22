@@ -280,7 +280,7 @@ theorem forwardLimitToPdfAtScale_gaussianDifferenceModel (Q2 : ℝ) :
 private lemma sq_two_mul_exp_sub_exp_le_one {t : ℝ} (ht : t ≤ 0) :
     (2 * Real.exp (4 * t) - Real.exp t) ^ 2 ≤ 1 := by
   have h4 : Real.exp (4 * t) = Real.exp t ^ 4 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     norm_num
   have hpos := Real.exp_pos t
   have hle : Real.exp t ≤ 1 := Real.exp_le_one_iff.2 ht
