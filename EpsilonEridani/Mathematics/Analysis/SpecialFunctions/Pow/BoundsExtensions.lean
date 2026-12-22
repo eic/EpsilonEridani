@@ -34,8 +34,9 @@ theorem abs_div_le_mul_rpow_neg_one_half_mul_rpow_neg_one_half {a x y M : ℝ} (
     (hax : a ≤ x) (hy : |y| ≤ M) :
     |y / x| ≤ M * (a ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
   have hx : 0 < x := ha.trans_le hax
+  have hexp : (-(1 / 2) : ℝ) + -(1 / 2) = -1 := by norm_num
   have hinv : x⁻¹ = x ^ (-(1 / 2) : ℝ) * x ^ (-(1 / 2) : ℝ) := by
-    rw [← Real.rpow_add hx, show (-(1 / 2) : ℝ) + -(1 / 2) = -1 by norm_num, Real.rpow_neg_one]
+    rw [← Real.rpow_add hx, hexp, Real.rpow_neg_one]
   rw [abs_div, abs_of_pos hx, div_eq_mul_inv, hinv]
   exact mul_le_mul hy
     (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos ha hax (by norm_num))
