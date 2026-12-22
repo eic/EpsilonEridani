@@ -104,8 +104,7 @@ theorem isSpanningKForest_iff_componentCount_restrict_eq [Finite G.ConnectedComp
     rw [← hfin.cast_ncard_eq, Nat.cast_inj] at hdiff
     exact ⟨h.pos, h.subset_edgeSet, h.isForest, hcard.trans (by rw [hdiff])⟩
   · rintro ⟨hk, hFE, hF, hc⟩
-    obtain ⟨T, hT, hFT⟩ := (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
-    have hT' := cycleMatroid_isBase_iff.mp hT
+    obtain ⟨T, hT, hFT⟩ := exists_isSpanningForest_superset hFE hF
     have : Finite (G.restrict F).ConnectedComponent :=
       finite_connectedComponent_of_componentCount_le (G := G) (by simp) (by rw [hc]; omega)
     -- An infinite deletion would contain arbitrarily large finite sets of bridges, forcing
@@ -117,11 +116,11 @@ theorem isSpanningKForest_iff_componentCount_restrict_eq [Finite G.ConnectedComp
       have hsub : F ⊆ T \ D := fun e he => ⟨hFT he, fun hd => (hD hd).2 he⟩
       have hle := componentCount_le_of_reachable_le (G := G.restrict F) (H := G.restrict (T \ D))
         (by simp) fun _ _ h => h.mono (G.restrict_mono_right hsub)
-      rw [hT'.componentCount_restrict_sdiff (hD.trans sdiff_subset) hDfin, hcard] at hle
+      rw [hT.componentCount_restrict_sdiff (hD.trans sdiff_subset) hDfin, hcard] at hle
       omega
-    have hcard := hT'.componentCount_restrict_sdiff sdiff_subset hfin
+    have hcard := hT.componentCount_restrict_sdiff sdiff_subset hfin
     rw [sdiff_sdiff_cancel_left hFT, hc] at hcard
-    refine ⟨hk, T, hT', hFT, ?_⟩
+    refine ⟨hk, T, hT, hFT, ?_⟩
     rw [← hfin.cast_ncard_eq, Nat.cast_inj]
     omega
 
@@ -182,9 +181,8 @@ theorem isSpanningKForest_iff_ncard_add : G.IsSpanningKForest k F ↔
     exact ⟨hFT.trans hT.subset_edgeSet, hT.isForest.anti (G.restrict_mono_right hFT),
       (hdiff_iff T hT hFT).mp hdiff⟩
   · rintro ⟨hFE, hF, hcard⟩
-    obtain ⟨T, hT, hFT⟩ := (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
-    have hT' := cycleMatroid_isBase_iff.mp hT
-    exact ⟨T, hT', hFT, (hdiff_iff T hT' hFT).mpr hcard⟩
+    obtain ⟨T, hT, hFT⟩ := exists_isSpanningForest_superset hFE hF
+    exact ⟨T, hT, hFT, (hdiff_iff T hT hFT).mpr hcard⟩
 
 /-- The number of edges of a spanning `k`-forest plus its component count equals the number
 of vertices. The component count is `c(G) + k - 1`. -/

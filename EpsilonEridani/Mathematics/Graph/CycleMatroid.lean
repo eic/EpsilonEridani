@@ -274,6 +274,12 @@ theorem exists_isSpanningForest : ∃ F, G.IsSpanningForest F := by
   obtain ⟨B, hB⟩ := (cycleMatroid G).exists_isBase
   exact ⟨B, cycleMatroid_isBase_iff.mp hB⟩
 
+/-- Every acyclic set of edges of a multigraph extends to a spanning forest. -/
+theorem exists_isSpanningForest_superset (hFE : F ⊆ E(G)) (hF : (G.restrict F).IsForest) :
+    ∃ T, G.IsSpanningForest T ∧ F ⊆ T := by
+  simpa only [cycleMatroid_isBase_iff] using
+    (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
+
 /-- A spanning forest of `G` with a non-bridge edge `e` deleted is a spanning forest of `G`: the
 deletion does not change which vertices are joined. -/
 theorem IsSpanningForest.of_deleteEdges_of_not_isBridge
