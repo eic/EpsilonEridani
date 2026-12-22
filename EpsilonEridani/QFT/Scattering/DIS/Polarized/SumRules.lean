@@ -44,7 +44,7 @@ moments `Γ₁(Q²) = ∫₀¹ dx g₁(x, Q²)` and `Γ₂(Q²) = ∫₀¹ dx g�
   `prod_integrable`, the product-measure integrability that Fubini needs, is equivalent to
   integrability of `g₁` on `[0, 1]`. The `n`-th moment needs only its weight-`n` analogue,
   integrability of `xⁿ g₁` on `[0, 1]` (via
-  `EpsilonEridani.integrable_pow_mul_ite_lt_div_of_integrableOn`), which
+  `EpsilonEridani.integrable_pow_smul_ite_lt_inv_smul_of_integrableOn`), which
   `WandzuraWilczekAssumptions` implies for every `n` and which is strictly weaker for `n > 0`.
 
 ## iii. Table of contents
@@ -287,7 +287,8 @@ lemma wandzuraWilczekAssumptions_iff_integrableOn {G : StructureFunctions} {Q2 :
     WandzuraWilczekAssumptions G Q2 ↔
       MeasureTheory.IntegrableOn (fun x : ℝ => G.g1 x Q2) (Set.Icc (0 : ℝ) 1) :=
   ⟨WandzuraWilczekAssumptions.g1_integrableOn,
-    fun h => ⟨integrable_ite_lt_div_of_integrableOn h⟩⟩
+    fun h => ⟨(integrable_ite_lt_inv_smul_of_integrableOn h).congr
+      (.of_forall fun _ => by simp only [smul_eq_mul, div_eq_inv_mul])⟩⟩
 
 /-- A regular pair satisfies `WandzuraWilczekAssumptions` at every scale: `Regularity` includes
 integrability of `g₁` on `[0, 1]` (`wandzuraWilczekAssumptions_iff_integrableOn`). -/
@@ -303,15 +304,29 @@ lemma WandzuraWilczekAssumptions.integrableOn_pow_mul_g1
     MeasureTheory.IntegrableOn (fun x : ℝ => x ^ n * G.g1 x Q2) (Set.Icc (0 : ℝ) 1) :=
   hWW.g1_integrableOn.continuousOn_mul (continuous_pow n).continuousOn isCompact_Icc
 
+/-- The weighted Wandzura-Wilczek product integrand `xⁿ 1_{x < y} g₁(y)/y` is integrable on
+`[0, 1]²` whenever `xⁿ g₁(x, Q²)` is integrable on `[0, 1]`: the `ℝ`-valued, `b = 1` case of
+`integrable_pow_smul_ite_lt_inv_smul_of_integrableOn` at `f = g₁(·, Q²)`, written with `*` and
+`/` as the Fubini swap below needs it. -/
+private lemma integrable_pow_mul_ite_lt_div_g1 {G : StructureFunctions} {Q2 : ℝ} {n : ℕ}
+    (hn : MeasureTheory.IntegrableOn (fun x : ℝ => x ^ n * G.g1 x Q2) (Set.Icc (0 : ℝ) 1)) :
+    MeasureTheory.Integrable
+      (fun p : ℝ × ℝ => p.1 ^ n * (if p.1 < p.2 then G.g1 p.2 Q2 / p.2 else 0))
+      ((MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)).prod
+        (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1))) :=
+  (integrable_pow_smul_ite_lt_inv_smul_of_integrableOn (f := fun x => G.g1 x Q2)
+    (by simpa only [smul_eq_mul] using hn)).congr
+    (.of_forall fun _ => by simp only [smul_eq_mul, div_eq_inv_mul])
+
 /-- The weighted Wandzura-Wilczek tail `x ↦ xⁿ ∫_(x,1] dy g₁(y, Q²)/y` is integrable on
 `[0, 1]` whenever `xⁿ g₁(x, Q²)` is: it is the `x`-marginal of the weighted product integrand
-(`integrable_pow_mul_ite_lt_div_of_integrableOn`). -/
+(`integrable_pow_smul_ite_lt_inv_smul_of_integrableOn`). -/
 lemma integrableOn_pow_mul_tail {G : StructureFunctions} {Q2 : ℝ} {n : ℕ}
     (hn : MeasureTheory.IntegrableOn (fun x : ℝ => x ^ n * G.g1 x Q2) (Set.Icc (0 : ℝ) 1)) :
     MeasureTheory.IntegrableOn
       (fun x : ℝ => x ^ n * ∫ y in Set.Ioc x 1, G.g1 y Q2 / y) (Set.Icc (0 : ℝ) 1) :=
   MeasureTheory.IntegrableOn.congr_fun
-    (integrable_pow_mul_ite_lt_div_of_integrableOn hn).integral_prod_left
+    (integrable_pow_mul_ite_lt_div_g1 hn).integral_prod_left
     (fun x hx => by
       simp only [MeasureTheory.integral_const_mul, integral_tail_eq_setIntegral_ite G Q2 hx.1])
     measurableSet_Icc
@@ -337,7 +352,7 @@ lemma WandzuraWilczekAssumptions.g2WW_integrableOn
 replaces the inner `x`-integral by `∫_[0,y) dx xⁿ = yⁿ⁺¹/(n + 1)`.
 
 The only hypothesis is integrability of `xⁿ g₁` on `[0, 1]`, which makes the weighted product
-integrand integrable (`integrable_pow_mul_ite_lt_div_of_integrableOn`).
+integrand integrable (`integrable_pow_smul_ite_lt_inv_smul_of_integrableOn`).
 
 The `n = 0` case of this swap is due to grex. -/
 lemma integral_pow_mul_tail_swap
@@ -354,8 +369,8 @@ lemma integral_pow_mul_tail_swap
     rw [integral_tail_eq_setIntegral_ite G Q2 hx.1, MeasureTheory.integral_const_mul]
   rw [MeasureTheory.setIntegral_congr_fun measurableSet_Icc step1]
   -- (2) Fubini on the product of the two restricted measures; the weighted integrand is
-  -- integrable by `integrable_pow_mul_ite_lt_div_of_integrableOn`.
-  rw [MeasureTheory.integral_integral_swap (integrable_pow_mul_ite_lt_div_of_integrableOn hn)]
+  -- integrable by `integrable_pow_smul_ite_lt_inv_smul_of_integrableOn` at `b = 1`.
+  rw [MeasureTheory.integral_integral_swap (integrable_pow_mul_ite_lt_div_g1 hn)]
   -- (3) The inner `x`-integral is `∫_[0,y) dx xⁿ` times the constant `g₁(y)/y` (the `y`-slice).
   exact MeasureTheory.setIntegral_congr_fun measurableSet_Icc fun y hy =>
     setIntegral_pow_mul_ite G Q2 n hy

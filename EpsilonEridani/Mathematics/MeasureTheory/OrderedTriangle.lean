@@ -42,11 +42,11 @@ order of the two integrations over it, by the slice-by-slice Fubini theorem
 * `EpsilonEridani.setIntegral_Icc_setIntegral_Icc_swap_of_integrableOn_orderedTriangle`: the
   exchange of the two iterated integrals,
   `∫_{[a,b]} dy ∫_{[y,b]} du F = ∫_{[a,b]} du ∫_{[a,u]} dy F`.
-* `EpsilonEridani.integrable_ite_lt_div_of_integrableOn`,
-  `EpsilonEridani.integrable_pow_mul_ite_lt_div_of_integrableOn`: on the strict triangle
-  `x < y` of `[0, 1]²`, the kernel `(x, y) ↦ f(y)/y` (weighted by `xⁿ`) is integrable for the
-  product of the restricted Lebesgue measures whenever `f` (resp. `xⁿ f`) is integrable on
-  `[0, 1]`: the hypothesis of the Fubini swap `∫₀¹ dx ∫_x¹ dy = ∫₀¹ dy ∫₀^y dx`.
+* `EpsilonEridani.integrable_ite_lt_inv_smul_of_integrableOn`,
+  `EpsilonEridani.integrable_pow_smul_ite_lt_inv_smul_of_integrableOn`: on the strict triangle
+  `x < y` of `[0, b]²`, the kernel `(x, y) ↦ y⁻¹ • f(y)` (weighted by `xⁿ`) is integrable for the
+  product of the restricted Lebesgue measures whenever `f` (resp. `xⁿ • f`) is integrable on
+  `[0, b]`: the hypothesis of the Fubini swap `∫₀ᵇ dx ∫_xᵇ dy = ∫₀ᵇ dy ∫₀^y dx`.
 -/
 
 public section
@@ -216,74 +216,67 @@ theorem setIntegral_Icc_setIntegral_Icc_swap_of_integrableOn_orderedTriangle
       ∫ u in Icc a b, ∫ y in Icc a u, F (y, u) ∂μ ∂ν :=
   (setIntegral_orderedTriangle hF).symm.trans (setIntegral_orderedTriangle_symm hF)
 
-/-! ### The kernel `f(y)/y` on the strict triangle of `[0, 1]²` -/
+/-! ### The kernel `y⁻¹ f(y)` on the strict triangle of `[0, b]²` -/
 
-/-- **The kernel `f(y)/y` on the strict triangle of `[0, 1]²` is integrable.** For `f` integrable
-on `[0, 1]`, the integrand `(x, y) ↦ f(y)/y` on the triangle `x < y` (and `0` off it) is
-integrable for the product measure on `[0, 1] × [0, 1]`, so the Fubini swap
-`∫₀¹ dx ∫_x¹ dy = ∫₀¹ dy ∫₀^y dx` applies to it. -/
-theorem integrable_ite_lt_div_of_integrableOn {f : ℝ → ℝ}
-    (h : MeasureTheory.IntegrableOn f (Set.Icc (0 : ℝ) 1)) :
-    MeasureTheory.Integrable (fun p : ℝ × ℝ => if p.1 < p.2 then f p.2 / p.2 else 0)
-      ((MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)).prod
-        (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1))) := by
+/-- **The kernel `y⁻¹ f(y)` on the strict triangle of `[0, b]²` is integrable.** For `f`
+integrable on `[0, b]`, the integrand `(x, y) ↦ y⁻¹ • f(y)` on the triangle `x < y` (and `0` off
+it) is integrable for the product measure on `[0, b] × [0, b]`, so the Fubini swap
+`∫₀ᵇ dx ∫_xᵇ dy = ∫₀ᵇ dy ∫₀^y dx` applies to it. -/
+theorem integrable_ite_lt_inv_smul_of_integrableOn {f : ℝ → E} {b : ℝ}
+    (h : IntegrableOn f (Icc 0 b)) :
+    Integrable (fun p : ℝ × ℝ => if p.1 < p.2 then p.2⁻¹ • f p.2 else 0)
+      ((volume.restrict (Icc 0 b)).prod (volume.restrict (Icc 0 b))) := by
   -- TauCeti's triangular-kernel integrability `integrable_indicator_lt_pow_smul` at `t = 0`,
-  -- `j = 0`, applied to `f(y)/y` cut off at `y = 1`, needs only `y · f(y)/y = f(y)`
-  -- integrable on `(0, 1]`.
-  set g : ℝ → ℝ := (Set.Iic 1).indicator fun y => f y / y with hg
-  have hg1 : MeasureTheory.IntegrableOn (fun τ => (τ - 0) ^ (0 + 1) • g τ) (Set.Ioi 0) := by
-    have h' : MeasureTheory.IntegrableOn ((Set.Iic 1).indicator f) (Set.Ioi 0) := by
-      rw [MeasureTheory.integrableOn_indicator_iff measurableSet_Iic.nullMeasurableSet,
-        Set.Iic_inter_Ioi]
-      exact h.mono_set Set.Ioc_subset_Icc_self
+  -- `j = 0`, applied to `y⁻¹ f(y)` cut off at `y = b`, needs only `y • y⁻¹ • f(y) = f(y)`
+  -- integrable on `(0, b]`.
+  set g : ℝ → E := (Iic b).indicator fun y => y⁻¹ • f y with hg
+  have hg1 : IntegrableOn (fun τ => (τ - 0) ^ (0 + 1) • g τ) (Ioi 0) := by
+    have h' : IntegrableOn ((Iic b).indicator f) (Ioi 0) := by
+      rw [integrableOn_indicator_iff measurableSet_Iic.nullMeasurableSet, Iic_inter_Ioi]
+      exact h.mono_set Ioc_subset_Icc_self
     refine h'.congr_fun (fun τ (hτ : 0 < τ) => ?_) measurableSet_Ioi
-    by_cases hτ1 : τ ≤ 1
-    · simp [hg, hτ1, mul_div_cancel₀ _ hτ.ne']
-    · simp [hg, hτ1]
-  -- Restrict the integrability on `(0, ∞)²` to `(0, 1]²`, which is `[0, 1]²` up to a null set.
+    by_cases hτb : τ ≤ b
+    · simp [hg, hτb, smul_inv_smul₀ hτ.ne']
+    · simp [hg, hτb]
+  -- Restrict the integrability on `(0, ∞)²` to `(0, b]²`, which is `[0, b]²` up to a null set.
   have hT := (TauCeti.integrable_indicator_lt_pow_smul hg1).restrict
-    (s := Set.Ioc (0 : ℝ) 1 ×ˢ Set.Ioc (0 : ℝ) 1)
-  rw [← MeasureTheory.Measure.prod_restrict,
-    MeasureTheory.Measure.restrict_restrict measurableSet_Ioc,
-    Set.inter_eq_left.2 Set.Ioc_subset_Ioi_self] at hT
-  rw [MeasureTheory.Measure.restrict_congr_set MeasureTheory.Ioc_ae_eq_Icc.symm]
+    (s := Ioc (0 : ℝ) b ×ˢ Ioc (0 : ℝ) b)
+  rw [← Measure.prod_restrict, Measure.restrict_restrict measurableSet_Ioc,
+    inter_eq_left.2 Ioc_subset_Ioi_self] at hT
+  rw [Measure.restrict_congr_set Ioc_ae_eq_Icc.symm]
   refine hT.congr ?_
-  rw [MeasureTheory.Measure.prod_restrict]
-  filter_upwards [MeasureTheory.ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)]
-    with q hq
-  simp [hg, Set.indicator_apply, hq.2.2]
+  rw [Measure.prod_restrict]
+  filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with q hq
+  simp [hg, indicator_apply, hq.2.2]
 
-/-- **The weighted kernel `xⁿ f(y)/y` on the strict triangle of `[0, 1]²` is integrable**
-whenever `xⁿ f(x)` is integrable on `[0, 1]`. This is the weight-`n` analogue of
-`integrable_ite_lt_div_of_integrableOn`; for `n > 0` its hypothesis is strictly weaker than
-integrability of `f` on `[0, 1]`. -/
-theorem integrable_pow_mul_ite_lt_div_of_integrableOn {f : ℝ → ℝ} {n : ℕ}
-    (hn : MeasureTheory.IntegrableOn (fun x : ℝ => x ^ n * f x) (Set.Icc (0 : ℝ) 1)) :
-    MeasureTheory.Integrable
-      (fun p : ℝ × ℝ => p.1 ^ n * (if p.1 < p.2 then f p.2 / p.2 else 0))
-      ((MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)).prod
-        (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1))) := by
-  have hIcc : MeasurableSet (Set.Icc (0 : ℝ) 1) := measurableSet_Icc
-  -- On the triangle `0 ≤ x < y ≤ 1` the integrand `xⁿ f(y)/y` is `(x/y)ⁿ`, bounded by `1`,
-  -- times `yⁿ f(y)/y`, the unweighted kernel of `yⁿ f(y)`, which is integrable.
-  have hF := integrable_ite_lt_div_of_integrableOn hn
-  refine (hF.bdd_mul (c := 1) (f := fun p : ℝ × ℝ => if p.1 < p.2 then (p.1 / p.2) ^ n else 0)
+/-- **The weighted kernel `xⁿ y⁻¹ f(y)` on the strict triangle of `[0, b]²` is integrable**
+whenever `xⁿ f(x)` is integrable on `[0, b]`. This is the weight-`n` analogue of
+`integrable_ite_lt_inv_smul_of_integrableOn`; for `n > 0` its hypothesis is strictly weaker
+than integrability of `f` on `[0, b]`. -/
+theorem integrable_pow_smul_ite_lt_inv_smul_of_integrableOn {f : ℝ → E} {b : ℝ} {n : ℕ}
+    (hn : IntegrableOn (fun x : ℝ => x ^ n • f x) (Icc 0 b)) :
+    Integrable (fun p : ℝ × ℝ => p.1 ^ n • if p.1 < p.2 then p.2⁻¹ • f p.2 else 0)
+      ((volume.restrict (Icc 0 b)).prod (volume.restrict (Icc 0 b))) := by
+  have hIcc : MeasurableSet (Icc (0 : ℝ) b) := measurableSet_Icc
+  -- On the triangle `0 ≤ x < y ≤ b` the integrand `xⁿ y⁻¹ f(y)` is `(x/y)ⁿ`, bounded by `1`,
+  -- times `y⁻¹ yⁿ f(y)`, the unweighted kernel of `yⁿ f(y)`, which is integrable.
+  have hF := integrable_ite_lt_inv_smul_of_integrableOn hn
+  refine (hF.bdd_smul 1 (φ := fun p : ℝ × ℝ => if p.1 < p.2 then (p.1 / p.2) ^ n else 0)
     ?_ ?_).congr (Filter.Eventually.of_forall fun p => ?_)
   · exact (Measurable.ite (measurableSet_lt measurable_fst measurable_snd)
       ((measurable_fst.div measurable_snd).pow_const n) measurable_const).aestronglyMeasurable
-  · rw [MeasureTheory.Measure.prod_restrict]
-    filter_upwards [MeasureTheory.ae_restrict_mem (hIcc.prod hIcc)] with p hp
+  · rw [Measure.prod_restrict]
+    filter_upwards [ae_restrict_mem (hIcc.prod hIcc)] with p hp
     split_ifs with h
     · have h0 : 0 ≤ p.1 / p.2 := div_nonneg hp.1.1 (hp.1.1.trans h.le)
       rw [norm_pow, Real.norm_of_nonneg h0]
       exact pow_le_one₀ h0 ((div_le_one (hp.1.1.trans_lt h)).2 h.le)
     · simp
-  · dsimp only
+  · simp only [Pi.smul_apply']
     split_ifs with h
     · rcases eq_or_ne p.2 0 with h0 | h0
       · simp [h0]
-      · rw [div_pow]
-        field_simp
+      · rw [smul_comm p.2⁻¹, smul_smul, div_pow, div_mul_cancel₀ _ (pow_ne_zero n h0)]
     · simp
 
 end EpsilonEridani
