@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
@@ -299,7 +300,7 @@ theorem integrable_quarkLightFrontProfile_smul_spin
 theorem integrable_quarkLightFrontProfile_swap
     (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) :
     Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) :=
-  integrable_of_eq_conj_neg h (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)
+  h.of_eq_conj_neg (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)
 
 /-- A simultaneous gauge transformation preserves integrability of the profile. -/
 theorem integrable_quarkLightFrontProfile_gaugeLink_smul

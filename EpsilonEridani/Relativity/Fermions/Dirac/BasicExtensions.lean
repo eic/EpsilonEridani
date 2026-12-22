@@ -131,6 +131,7 @@ theorem _root_.Module.End.chiralConj_mul (A B : Module.End ℂ Dirac) :
   simp [LinearMap.toMatrix_mul, Matrix.mul_apply]
 
 /-- The chiral conjugation commutes with the chiral adjoint. -/
+@[simp]
 theorem _root_.Module.End.chiralConj_chiralAdjoint (A : Module.End ℂ Dirac) :
     chiralConj (chiralAdjoint A) = chiralAdjoint (chiralConj A) := by
   apply (LinearMap.toMatrix chiralBasis chiralBasis).injective

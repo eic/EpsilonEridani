@@ -13,6 +13,7 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
@@ -499,7 +500,7 @@ theorem integrable_quarkLightConeProfile_swap
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u)) :
     Integrable (quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K.swap
       (u.cast (by simp)) (v.cast (by simp))) :=
-  integrable_of_eq_conj_neg h (quarkLightConeProfile_swap W ρ ψ A f K v u)
+  h.of_eq_conj_neg (quarkLightConeProfile_swap W ρ ψ A f K v u)
 
 /-- Exchanging the incoming and outgoing momenta and states and taking the spin adjoint
 conjugates the correlator at the same momentum fraction. -/
