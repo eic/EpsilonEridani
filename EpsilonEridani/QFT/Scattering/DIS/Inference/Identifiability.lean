@@ -265,12 +265,17 @@ theorem mem_mk'_blindSubspace_iff (X : Experiment E m) {f g : E} :
 /-- **Which data vectors an experiment can produce.** An experiment attains every data vector in
 `Fin m → ℝ` exactly when its `m` measurements are linearly independent functionals. -/
 theorem predict_surjective_iff (X : Experiment E m) :
-    Function.Surjective (predict X) ↔ LinearIndependent ℝ fun a => ⇑(X a) := by
-  have hflip : flip (fun a => ⇑(X a)) = ⇑(predictLin X) := by
+    Function.Surjective (predict X) ↔ LinearIndependent ℝ X := by
+  -- Linear independence transfers along the injective linear coercion `(E →L[ℝ] ℝ) → (E → ℝ)`.
+  let C : (E →L[ℝ] ℝ) →ₗ[ℝ] E → ℝ :=
+    (LinearMap.ltoFun ℝ E ℝ ℝ).comp (ContinuousLinearMap.coeLM ℝ)
+  have hC : LinearMap.ker C = ⊥ := LinearMap.ker_eq_bot.mpr fun φ ψ h =>
+    ContinuousLinearMap.ext fun f => by simpa [C] using congrFun h f
+  have hflip : flip (⇑C ∘ X) = ⇑(predictLin X) := by
     funext f a
-    rw [predictLin_apply, Function.flip_def]
-  rw [← span_flip_eq_top_iff_linearIndependent, hflip, ← LinearMap.coe_range, Submodule.span_eq,
-    LinearMap.range_eq_top, coe_predictLin]
+    simp [C, Function.flip_def]
+  rw [← C.linearIndependent_iff hC, ← span_flip_eq_top_iff_linearIndependent, hflip,
+    ← LinearMap.coe_range, Submodule.span_eq, LinearMap.range_eq_top, coe_predictLin]
 
 /-- The blind subspace of an experiment is closed: it is the intersection of the kernels of
 finitely many continuous measurements. -/
@@ -302,10 +307,9 @@ exactly `m`: each of its measurements removes one dimension of ambiguity, and no
 theorem finrank_quotient_blindSubspace_of_surjective (X : Experiment E m)
     (hX : Function.Surjective (predict X)) :
     Module.finrank ℝ (E ⧸ blindSubspace X) = m := by
-  have hrange : LinearMap.range (predictLin X) = ⊤ :=
-    LinearMap.range_eq_top.mpr (by rwa [coe_predictLin])
-  rw [finrank_quotient_blindSubspace_eq_finrank_range, hrange, finrank_top,
-    Module.finrank_fin_fun]
+  rw [blindSubspace]
+  exact (LinearMap.quotKerEquivOfSurjective (predictLin X)
+    (by rwa [coe_predictLin])).finrank_eq.trans (Module.finrank_fin_fun ℝ)
 
 /-- **Identifiability failure.** With finitely many bounded measurements of an
 infinite-dimensional density space, the blind subspace is not finite-dimensional: the set of
@@ -595,12 +599,15 @@ every data vector in `Fin m → ℝ` exactly when its kernels are linearly indep
 theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {K : Fin m → H} :
     Function.Surjective (predict fun a => innerSL ℝ (K a)) ↔ LinearIndependent ℝ K := by
-  -- A kernel is determined by its measurement functional (`innerSL_inj`).
-  let L : H →ₗ[ℝ] H → ℝ := (LinearMap.ltoFun ℝ H ℝ ℝ).comp (innerₗ H)
-  have hL : LinearMap.ker L = ⊥ := LinearMap.ker_eq_bot.mpr fun k k' h =>
-    innerSL_inj (𝕜 := ℝ) |>.mp <| ContinuousLinearMap.ext fun f => by simpa [L] using congrFun h f
-  have hLK : ⇑L ∘ K = fun a => ⇑(innerSL ℝ (K a)) := by
-    funext a f
+  -- Over `ℝ`, `innerSL` is linear (conjugation is trivial, as in Mathlib's `flip_innerSL_real`),
+  -- and a kernel is determined by its measurement functional (`innerSL_inj`).
+  let L : H →ₗ[ℝ] H →L[ℝ] ℝ :=
+    { toFun := innerSL ℝ
+      map_add' := map_add _
+      map_smul' := fun c k => by ext; simp }
+  have hL : LinearMap.ker L = ⊥ := LinearMap.ker_eq_bot.mpr fun _ _ => innerSL_inj.mp
+  have hLK : ⇑L ∘ K = fun a => innerSL ℝ (K a) := by
+    funext a
     simp [L]
   rw [predict_surjective_iff, ← L.linearIndependent_iff hL, hLK]
 
