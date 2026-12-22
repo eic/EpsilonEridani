@@ -87,7 +87,6 @@ lemma secondPath_dipole (future : Bool) :
     (dipole future).secondPath = (dipole future).firstPath.reverse := (rfl)
 
 /-- The dipole topology always uses two distinct staple paths. -/
-@[simp]
 lemma firstPath_ne_secondPath_dipole (future : Bool) :
     (dipole future).firstPath ≠ (dipole future).secondPath := by
   cases future <;> simp
