@@ -31,7 +31,8 @@ detailed balance with the kernel, `K(x, z) f(z) = K(z, x) f(x)` for almost every
 interval, is annihilated at `x`.
 
 The operator `f ↦ plusConvolveAt K f x` is homogeneous for every `f`, and additive on functions
-whose plus-prescription integrands are integrable on the unit interval.
+whose plus-prescription integrands are integrable on the unit interval. The same holds for the
+map `K ↦ plusConvolveAt K f x` on kernels.
 
 ## Main definitions
 
@@ -44,6 +45,8 @@ whose plus-prescription integrands are integrable on the unit interval.
   function almost everywhere on the unit interval, and on the value `f(x)`.
 * `plusConvolveAt_add`, `plusConvolveAt_sub`, `plusConvolveAt_smul`, `plusConvolveAt_neg`:
   linearity in the function.
+* `plusConvolveAt_add_kernel`, `plusConvolveAt_sub_kernel`, `plusConvolveAt_smul_kernel`,
+  `plusConvolveAt_neg_kernel`: linearity in the kernel.
 * `plusConvolveAt_eq_convolveAt_sub`: when both terms converge, the plus-prescription convolution
   is the convolution minus the subtraction term.
 * `plusConvolveAt_eq_zero_of_mul_eq_mul`: a function in detailed balance with the kernel at `x`,
@@ -137,6 +140,44 @@ theorem plusConvolveAt_sub
     (hg : IntegrableOn (fun z => K x z * g z - K z x * g x) (Icc 0 1)) :
     plusConvolveAt K (f - g) x = plusConvolveAt K f x - plusConvolveAt K g x := by
   rw [plusConvolveAt_def, plusConvolveAt_def, plusConvolveAt_def, ← integral_sub hf hg]
+  congr 1 with z
+  simp only [Pi.sub_apply]
+  ring
+
+/-- Homogeneity in the kernel. -/
+@[simp]
+theorem plusConvolveAt_smul_kernel (c : ℝ) (K : Kernel) (f : ℝ → ℝ) (x : ℝ) :
+    plusConvolveAt (c • K) f x = c * plusConvolveAt K f x := by
+  rw [plusConvolveAt_def, plusConvolveAt_def, ← integral_const_mul]
+  congr 1 with z
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- Negation in the kernel. -/
+@[simp]
+theorem plusConvolveAt_neg_kernel (K : Kernel) (f : ℝ → ℝ) (x : ℝ) :
+    plusConvolveAt (-K) f x = -plusConvolveAt K f x := by
+  rw [plusConvolveAt_def, plusConvolveAt_def, ← integral_neg]
+  congr 1 with z
+  simp only [Pi.neg_apply]
+  ring
+
+/-- Additivity in the kernel, when both plus-prescription integrands are integrable. -/
+theorem plusConvolveAt_add_kernel {K' : Kernel}
+    (hK : IntegrableOn (fun z => K x z * f z - K z x * f x) (Icc 0 1))
+    (hK' : IntegrableOn (fun z => K' x z * f z - K' z x * f x) (Icc 0 1)) :
+    plusConvolveAt (K + K') f x = plusConvolveAt K f x + plusConvolveAt K' f x := by
+  rw [plusConvolveAt_def, plusConvolveAt_def, plusConvolveAt_def, ← integral_add hK hK']
+  congr 1 with z
+  simp only [Pi.add_apply]
+  ring
+
+/-- Subtractivity in the kernel, when both plus-prescription integrands are integrable. -/
+theorem plusConvolveAt_sub_kernel {K' : Kernel}
+    (hK : IntegrableOn (fun z => K x z * f z - K z x * f x) (Icc 0 1))
+    (hK' : IntegrableOn (fun z => K' x z * f z - K' z x * f x) (Icc 0 1)) :
+    plusConvolveAt (K - K') f x = plusConvolveAt K f x - plusConvolveAt K' f x := by
+  rw [plusConvolveAt_def, plusConvolveAt_def, plusConvolveAt_def, ← integral_sub hK hK']
   congr 1 with z
   simp only [Pi.sub_apply]
   ring
