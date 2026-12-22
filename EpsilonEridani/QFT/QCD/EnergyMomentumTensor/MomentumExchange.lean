@@ -44,7 +44,8 @@ variable {d : ℕ} {m ι : Type*} [Fintype m] [Fintype ι]
   {t : ℝ} {ν : Fin (d + 1)}
 
 /-- On the Dirac equation, its covariant derivative and the Ricci identity, the rate of change
-of a component of the integrated quark four-momentum is the integrated colour force density.
+of a component of the integrated quark four-momentum is the integrated colour force density,
+provided the quark tensor satisfies `TimeSliceRegularity` at `t` for the index `ν`.
 The equations are imposed at each point of the time slice. The inverse metric has unit time-time
 entry and vanishing mixed time-space entries. -/
 theorem hasDerivAt_integral_quarkPart [DecidableEq m] (hg : g.IsSymm) (hdet : IsUnit g.det)
@@ -87,7 +88,8 @@ theorem hasDerivAt_integral_quarkPart [DecidableEq m] (hg : g.IsSymm) (hdet : Is
 
 /-- On the Yang–Mills equation with source current `J` and the Bianchi identity, the rate of
 change of a component of the integrated gluon four-momentum is minus the integrated colour
-force density. The inverse metric has unit time-time entry and vanishing mixed time-space
+force density, provided the gluon tensor satisfies `TimeSliceRegularity` at `t` for the index `ν`.
+The inverse metric has unit time-time entry and vanishing mixed time-space
 entries, as in `hasDerivAt_integral_quarkPart`. -/
 theorem hasDerivAt_integral_gluonPart (hg : g.IsSymm)
     (hg00 : g⁻¹ 0 0 = 1) (hg0i : ∀ i : Fin d, g⁻¹ 0 i.succ = 0)
@@ -154,7 +156,8 @@ include hg hdet hg00 hg0i hβ hββ hβγ hcliff hM hMγ hT hTβ hTγ hψ hDψ h
   hdirac hdirac' hF hcurv hRegQ hdF hω hDF hbianchi hYM hRegG
 
 /-- On the coupled Dirac and Yang–Mills equations with quark colour current as source, the
-quark and gluon four-momentum components have opposite time derivatives at `t`. -/
+quark and gluon four-momentum components have opposite time derivatives at `t`, provided both
+tensors satisfy `TimeSliceRegularity` at `t` for the index `ν`. -/
 theorem deriv_integral_quarkPart_eq_neg_deriv_integral_gluonPart :
     deriv (fun r => ∫ y : Fin d → ℝ, quarkPart β γ (ψ (Fin.cons r y)) (Dψ (Fin.cons r y)) 0 ν) t =
       -deriv (fun r => ∫ y : Fin d → ℝ, gluonPart g (F (Fin.cons r y)) 0 ν) t := by
@@ -164,7 +167,8 @@ theorem deriv_integral_quarkPart_eq_neg_deriv_integral_gluonPart :
     neg_neg]
 
 /-- If the integrated colour force in component `ν` is nonzero, both the quark and gluon
-four-momentum components have nonzero time derivative at `t` on the coupled field equations. -/
+four-momentum components have nonzero time derivative at `t` on the coupled field equations,
+provided both tensors satisfy `TimeSliceRegularity` at `t` for the index `ν`. -/
 theorem deriv_integral_parts_ne_zero_of_force_ne_zero
     (hforce : (∫ y : Fin d → ℝ, gluonForceDensity g (F (Fin.cons t y))
       (quarkColorCurrent β γ T (ψ (Fin.cons t y))) ν) ≠ 0) :
