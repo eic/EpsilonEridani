@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Asymptotics.Inv
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
+public import EpsilonEridani.Mathematics.Topology.Algebra.Support
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
@@ -326,15 +327,8 @@ theorem pairing_comp_one_sub_of_tsupport_subset {P Q : KernelForm}
       fun z => Q.regular z + Q.plusCoeff * (1 - z)⁻¹)
     {φ : ℝ → ℝ} (hφ : Continuous φ) (hφs : tsupport φ ⊆ Ioo 0 1) :
     P.pairing (fun z => φ (1 - z)) = Q.pairing φ := by
-  -- The reflected test function is again supported in `(0, 1)`.
-  have hψs : tsupport (fun z => φ (1 - z)) ⊆ Ioo 0 1 := by
-    intro z hz
-    rw [show (fun z => φ (1 - z)) = φ ∘ Homeomorph.subLeft (1 : ℝ) from rfl,
-      tsupport_comp_eq_preimage] at hz
-    have h := hφs hz
-    simp only [Homeomorph.subLeft_apply, mem_Ioo] at h
-    constructor <;> linarith [h.1, h.2]
-  rw [P.pairing_eq_integral_of_tsupport_subset hP (by fun_prop) hψs,
+  rw [P.pairing_eq_integral_of_tsupport_subset hP (by fun_prop)
+      (tsupport_comp_one_sub_subset_Ioo hφs),
     Q.pairing_eq_integral_of_tsupport_subset hQ hφ hφs]
   -- Substitute `u = 1 - z` in the integral of the reflected test function.
   have hsub := intervalIntegral.integral_comp_sub_left

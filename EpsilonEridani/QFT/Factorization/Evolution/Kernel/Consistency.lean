@@ -127,12 +127,8 @@ the exchange `z ↦ 1 - z` of the momentum fractions of the two daughter gluons.
 theorem pairing_pgg_comp_one_sub_of_tsupport_subset {φ : ℝ → ℝ} (hφ : Continuous φ)
     (hφs : tsupport φ ⊆ Ioo 0 1) :
     (pgg c).pairing (fun z => φ (1 - z)) = (pgg c).pairing φ := by
-  have hgg : LocallyIntegrableOn (pgg c).regular (Ioo 0 1) := by
-    have h : ∀ z ∈ Ioo (0 : ℝ) 1, z ≠ 0 := fun z hz => hz.1.ne'
-    rw [pgg_regular]
-    exact (by fun_prop (disch := assumption) : ContinuousOn
-      (fun z : ℝ => 2 * c.cA * (-1 + (1 - z) / z + z * (1 - z))) (Ioo 0 1)).locallyIntegrableOn
-      measurableSet_Ioo
+  have hgg : LocallyIntegrableOn (pgg c).regular (Ioo 0 1) :=
+    (locallyIntegrableOn_pgg_regular c).mono_set Ioo_subset_Ioi_self
   refine KernelForm.pairing_comp_one_sub_of_tsupport_subset hgg hgg
     (ae_restrict_of_forall_mem measurableSet_Ioo fun z hz => ?_) hφ hφs
   have hz0 : z ≠ 0 := hz.1.ne'
@@ -151,16 +147,9 @@ relation is stated on the open interval only. -/
 theorem pairing_pqq_comp_one_sub_eq_pairing_pgq_of_tsupport_subset {φ : ℝ → ℝ}
     (hφ : Continuous φ) (hφs : tsupport φ ⊆ Ioo 0 1) :
     (pqq c).pairing (fun z => φ (1 - z)) = (pgq c).pairing φ := by
-  have hqq : LocallyIntegrableOn (pqq c).regular (Ioo 0 1) := by
-    rw [pqq_regular]
-    exact (by fun_prop : Continuous fun z : ℝ => -c.cF * (1 + z)).continuousOn.locallyIntegrableOn
-      measurableSet_Ioo
-  have hgq : LocallyIntegrableOn (pgq c).regular (Ioo 0 1) := by
-    have h : ∀ z ∈ Ioo (0 : ℝ) 1, z ≠ 0 := fun z hz => hz.1.ne'
-    rw [pgq_regular]
-    exact (by fun_prop (disch := assumption) : ContinuousOn
-      (fun z : ℝ => c.cF * (1 + (1 - z) ^ 2) / z) (Ioo 0 1)).locallyIntegrableOn measurableSet_Ioo
-  refine KernelForm.pairing_comp_one_sub_of_tsupport_subset hqq hgq
+  refine KernelForm.pairing_comp_one_sub_of_tsupport_subset
+    ((locallyIntegrable_pqq_regular c).locallyIntegrableOn _)
+    ((locallyIntegrableOn_pgq_regular c).mono_set Ioo_subset_Ioi_self)
     (ae_restrict_of_forall_mem measurableSet_Ioo fun z hz => ?_) hφ hφs
   have hz0 : z ≠ 0 := hz.1.ne'
   simp only [pqq_regular, pqq_plusCoeff, pgq_regular, pgq_plusCoeff, zero_mul, add_zero]
