@@ -150,6 +150,7 @@ theorem gluonCurvature_gaugeTransform {n ι : Type*} [Fintype ι]
     abel
   funext a
   ext ν ρ
+  rw [gluonCurvature_apply]
   exact congrFun ((hcurv ν ρ).trans
     (gaugeRotate_apply_apply_eq_mulVec R (gluonCurvature A dA ω) ν ρ).symm) a
 

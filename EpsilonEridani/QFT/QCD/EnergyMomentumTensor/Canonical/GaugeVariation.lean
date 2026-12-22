@@ -22,12 +22,12 @@ the covariant quark derivatives and curvature. Consequently the difference of th
 is a contraction of the rotated colour current with `χ` and of the rotated curvature with
 `ωχ_ν (R A_ρ) - ∂_ν χ_ρ`. No field equations are needed.
 
-A gauge transformation with `U = 1` and `χ = 0` at a point can shift the potential
-derivatives by a symmetric Hessian `H`, preserving the curvature and the quark data.
-The canonical tensor changes by the negative curvature-Hessian contraction
-(`canonical_sub_canonical_of_symm`). An explicit Minkowski example gives a component
-of this difference equal to `-1` (`exists_canonical_sub_canonical_apply_eq_neg_one`),
-establishing gauge dependence.
+In the pointwise gauge-jet model, a symmetric array `H` represents the Hessian of the gauge
+parameter when `U = 1` and `χ = 0`. Subtracting `H` from the potential derivatives preserves
+the curvature and the quark data. The canonical tensor changes by the negative
+curvature-Hessian contraction (`canonical_sub_canonical_of_symm`). An explicit Minkowski
+example gives a component of this difference equal to `-1`
+(`exists_canonical_sub_canonical_apply_eq_neg_one`), exhibiting gauge dependence in this model.
 
 ## References
 
@@ -101,10 +101,10 @@ theorem canonical_sub_canonical_of_gaugeTransform [DecidableEq ι] (g : Matrix n
     gluonCanonicalPart_gaugeRotate_add g hR]
   abel
 
-/-- A gauge transformation equal to the identity with vanishing first derivative at a point
-can still change the ordinary potential derivatives by a symmetric Hessian `H`. The curvature
-is unchanged, and the canonical tensor changes by the indicated curvature-Hessian contraction.
-This is the case `χ = 0` of a local transformation. -/
+/-- In the pointwise gauge-jet model, a symmetric shift `H` represents the Hessian of the gauge
+parameter in the case `U = 1` and `χ = 0`. Subtracting `H` from the ordinary potential derivatives
+preserves the curvature, and the canonical tensor changes by the indicated curvature-Hessian
+contraction. -/
 theorem canonical_sub_canonical_of_symm (g : Matrix n n ℝ)
     (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (M : Matrix m m ℂ)
     (T : ι → Matrix m m ℂ) (ψ : m → ℂ) (dψ : n → m → ℂ) (A : n → ι → ℝ)
@@ -119,12 +119,11 @@ theorem canonical_sub_canonical_of_symm (g : Matrix n n ℝ)
     dotProduct_neg, mul_neg, Finset.sum_neg_distrib]
   ring
 
-/-- In four-dimensional Minkowski coordinates the canonical tensor can change even when
-`U = 1`, `χ = 0` and the connection vanishes at the point. In a single colour direction `a`,
-choose the derivative of the connection from `A₁ = x⁰ e_a` and the Hessian of the gauge parameter
-`(x⁰)² e_a / 2`, at the origin. The `10` component changes by `-1`, with the same curvature
-and the same quark data, for any colour index `a`, any generators `T` and any quark data
-`ψ`, `dψ`. -/
+/-- In four-dimensional Minkowski coordinates the canonical tensor can change under a symmetric
+derivative shift modelling `U = 1`, `χ = 0` with the connection zero at the point. In a single
+colour direction `a`, the chosen arrays model the derivative of `A₁ = x⁰ e_a` and the Hessian of
+`(x⁰)² e_a / 2` at the origin. The `10` component changes by `-1`, with the same curvature and
+quark data, for any colour index `a`, any generators `T` and any quark data `ψ`, `dψ`. -/
 theorem exists_canonical_sub_canonical_apply_eq_neg_one
     (a : ι) (β : Matrix m m ℂ) (γ : Fin 1 ⊕ Fin 3 → Matrix m m ℂ) (M : Matrix m m ℂ)
     (T : ι → Matrix m m ℂ) (ψ : m → ℂ) (dψ : Fin 1 ⊕ Fin 3 → m → ℂ) :
