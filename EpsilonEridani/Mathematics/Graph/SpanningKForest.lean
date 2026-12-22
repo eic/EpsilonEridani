@@ -76,34 +76,19 @@ for a positive index. -/
 theorem isSpanningKForest_iff_componentCount_restrict_eq [Finite G.ConnectedComponent] :
     G.IsSpanningKForest k F ↔ 0 < k ∧ F ⊆ E(G) ∧ (G.restrict F).IsForest ∧
       (G.restrict F).componentCount = G.componentCount + (k - 1) := by
-  have hfinite (S : Set β) (h : G.componentCount ≤ (G.restrict S).componentCount) :
-      Finite (G.restrict S).ConnectedComponent := by
-    by_cases h0 : G.componentCount = 0
-    · have : IsEmpty V(G.restrict S) := by
-        rw [vertexSet_restrict, componentCount_eq_zero_iff.mp h0]
-        infer_instance
-      infer_instance
-    · exact Nat.finite_of_card_ne_zero (by rw [← componentCount_def]; omega)
-  have hcount (T D : Set β) (hT : G.IsSpanningForest T) (hDT : D ⊆ T) (hD : D.Finite) :
-      (G.restrict (T \ D)).componentCount = G.componentCount + D.ncard := by
-    have : Finite (G.restrict T).ConnectedComponent :=
-      hfinite T (by rw [hT.componentCount_restrict])
-    have hb : D ⊆ (G.restrict T).bridgeSet := fun e he => mem_bridgeSet.mpr
-      (hT.isForest.isBridge (by rw [edgeSet_restrict_of_subset hT.subset_edgeSet]; exact hDT he))
-    simpa only [restrict_deleteEdges, hT.componentCount_restrict] using
-      componentCount_deleteEdges_of_subset_bridgeSet_of_finite hb hD
   constructor
   · intro h
     obtain ⟨T, hT, hFT, hdiff⟩ := h.exists_isSpanningForest
     have hfin := finite_of_encard_eq_coe hdiff
-    have hcard := hcount T (T \ F) hT sdiff_subset hfin
+    have hcard := hT.componentCount_restrict_sdiff sdiff_subset hfin
     rw [sdiff_sdiff_cancel_left hFT] at hcard
     rw [← hfin.cast_ncard_eq, Nat.cast_inj] at hdiff
     exact ⟨h.pos, h.subset_edgeSet, h.isForest, hcard.trans (by rw [hdiff])⟩
   · rintro ⟨hk, hFE, hF, hc⟩
     obtain ⟨T, hT, hFT⟩ := (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
     have hT' := cycleMatroid_isBase_iff.mp hT
-    have : Finite (G.restrict F).ConnectedComponent := hfinite F (by rw [hc]; omega)
+    have : Finite (G.restrict F).ConnectedComponent :=
+      finite_connectedComponent_of_componentCount_le (G := G) (by simp) (by rw [hc]; omega)
     -- An infinite deletion would contain arbitrarily large finite sets of bridges, forcing
     -- arbitrarily many components in the spanning restriction.
     have hfin : (T \ F).Finite := by
@@ -113,9 +98,9 @@ theorem isSpanningKForest_iff_componentCount_restrict_eq [Finite G.ConnectedComp
       have hsub : F ⊆ T \ D := fun e he => ⟨hFT he, fun hd => (hD hd).2 he⟩
       have hle := componentCount_le_of_reachable_le (G := G.restrict F) (H := G.restrict (T \ D))
         (by simp) fun _ _ h => h.mono (G.restrict_mono_right hsub)
-      rw [hcount T D hT' (hD.trans sdiff_subset) hDfin, hcard] at hle
+      rw [hT'.componentCount_restrict_sdiff (hD.trans sdiff_subset) hDfin, hcard] at hle
       omega
-    have hcard := hcount T (T \ F) hT' sdiff_subset hfin
+    have hcard := hT'.componentCount_restrict_sdiff sdiff_subset hfin
     rw [sdiff_sdiff_cancel_left hFT, hc] at hcard
     refine ⟨hk, T, hT', hFT, ?_⟩
     rw [← hfin.cast_ncard_eq, Nat.cast_inj]

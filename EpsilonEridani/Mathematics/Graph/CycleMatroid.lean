@@ -106,6 +106,19 @@ theorem IsSpanningForest.componentCount_restrict (hF : G.IsSpanningForest F) :
     (G.restrict F).componentCount = G.componentCount :=
   componentCount_eq_of_reachable_eq (funext₂ fun _ _ => propext hF.reachable_restrict_iff)
 
+/-- Deleting a finite subset of a spanning forest increases the component count by the number
+of deleted edges, provided the original graph has finitely many components. -/
+theorem IsSpanningForest.componentCount_restrict_sdiff [Finite G.ConnectedComponent]
+    (hF : G.IsSpanningForest F) {D : Set β} (hDF : D ⊆ F) (hD : D.Finite) :
+    (G.restrict (F \ D)).componentCount = G.componentCount + D.ncard := by
+  have : Finite (G.restrict F).ConnectedComponent :=
+    finite_connectedComponent_of_componentCount_le (G := G) (by simp)
+      (by rw [hF.componentCount_restrict])
+  have hb : D ⊆ (G.restrict F).bridgeSet := fun e he => mem_bridgeSet.mpr
+    (hF.isForest.isBridge (by rw [edgeSet_restrict_of_subset hF.subset_edgeSet]; exact hDF he))
+  simpa only [restrict_deleteEdges, hF.componentCount_restrict] using
+    componentCount_deleteEdges_of_subset_bridgeSet_of_finite hb hD
+
 /-- The edge set of `G` is a spanning forest exactly when `G` is a forest. -/
 @[simp]
 theorem isSpanningForest_edgeSet_iff : G.IsSpanningForest E(G) ↔ G.IsForest :=

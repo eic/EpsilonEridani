@@ -152,6 +152,18 @@ theorem componentCount_le_of_reachable_le [Finite G.ConnectedComponent] (hV : V(
   rw [ConnectedComponent.lift_connectedComponentOf]
   exact (C.eq_connectedComponentOf hx).symm
 
+/-- If `G` has finitely many components, `H` has no additional vertices, and the natural
+component count of `H` is at least that of `G`, then `H` also has finitely many components. -/
+theorem finite_connectedComponent_of_componentCount_le [Finite G.ConnectedComponent]
+    (hV : V(H) ⊆ V(G)) (h : G.componentCount ≤ H.componentCount) :
+    Finite H.ConnectedComponent := by
+  by_cases h0 : G.componentCount = 0
+  · have hEmpty : V(H) = ∅ := Set.subset_empty_iff.mp (by
+      simpa only [componentCount_eq_zero_iff.mp h0] using hV)
+    have : IsEmpty V(H) := by rw [hEmpty]; infer_instance
+    infer_instance
+  · exact Nat.finite_of_card_ne_zero (by rw [← componentCount_def]; omega)
+
 /-- Graphs with the same reachability relation have equally many connected components. -/
 theorem componentCount_eq_of_reachable_eq (h : H.Reachable = G.Reachable) :
     H.componentCount = G.componentCount := by
