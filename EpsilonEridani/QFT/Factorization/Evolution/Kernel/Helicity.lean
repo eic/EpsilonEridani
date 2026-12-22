@@ -43,8 +43,9 @@ as the unpolarised ones,
   `ΔP_qq + ΔP_gq = 2 n_f ΔP_qg + ΔP_gg`,
 
 as distributions on the momentum-fraction interval and hence for the moments at every real
-`N > 0`. It fails if any of the four helicity kernels carries a wrong coefficient, and it is
-independent of the first-moment values above.
+`N > 0`. It is a consistency check at the supersymmetric point only: it constrains the kernels
+along that line of colour factors, so it does not see an error proportional to `C_A - C_F` or to
+`C_A - 2 n_f T_F`.
 
 ## Main definitions
 
@@ -53,6 +54,13 @@ independent of the first-moment values above.
 
 ## Main results
 
+* `deltaPgg_deltaCoeff_eq_beta0_div_two`: the delta coefficient of `ΔP_gg` is `β₀ / 2`.
+* `intervalIntegrable_deltaPgq_regular_mul`, `intervalIntegrable_deltaPqgSinglet_regular_mul`,
+  `intervalIntegrable_deltaPgg_regular_mul`: the regular parts of `ΔP_gq`, `2 n_f ΔP_qg` and
+  `ΔP_gg` are integrable against every function integrable on `[0, 1]`.
+* `locallyIntegrable_deltaPgq_regular`, `locallyIntegrable_deltaPqgSinglet_regular`,
+  `locallyIntegrable_deltaPgg_regular`: these regular parts are locally integrable on the whole
+  line.
 * `moment_deltaPgq`, `moment_deltaPqg`, `moment_deltaPqgSinglet`: the moments in closed form at
   every real `N > 0`, as rational functions of `N`.
 * `integral_deltaPgg_regular_mul_pow`, `moment_deltaPgg`: the natural moments of `ΔP_gg`, in terms
@@ -165,6 +173,57 @@ theorem deltaPgg_plusCoeff : (deltaPgg c).plusCoeff = 2 * c.cA :=
 theorem deltaPgg_deltaCoeff : (deltaPgg c).deltaCoeff = 11 / 6 * c.cA - 2 / 3 * c.nF * c.tF :=
   (rfl)
 
+/-- The coefficient of `δ(1-z)` in `ΔP_gg` is half the one-loop beta-function coefficient,
+`β₀ / 2 = (11/6) C_A - (2/3) n_f T_F`, as for `P_gg` (`pgg_deltaCoeff_eq_beta0_div_two`). -/
+theorem deltaPgg_deltaCoeff_eq_beta0_div_two : (deltaPgg c).deltaCoeff = beta0 c / 2 := by
+  rw [deltaPgg_deltaCoeff, beta0]
+  ring
+
+/-! ### Integrability of the regular parts -/
+
+/-- The regular part `C_F (2 - z)` of `ΔP_gq` is continuous, hence bounded on `[0, 1]`, so it is
+integrable against every function integrable on `[0, 1]`. -/
+theorem intervalIntegrable_deltaPgq_regular_mul {φ : ℝ → ℝ}
+    (hφ : IntervalIntegrable φ volume 0 1) :
+    IntervalIntegrable (fun z => (deltaPgq c).regular z * φ z) volume 0 1 := by
+  simpa only [deltaPgq_regular] using
+    hφ.continuousOn_mul (g := fun z => c.cF * (2 - z)) (by fun_prop)
+
+/-- The regular part `2 n_f T_F (2z - 1)` of `2 n_f ΔP_qg` is continuous, hence bounded on
+`[0, 1]`, so it is integrable against every function integrable on `[0, 1]`. -/
+theorem intervalIntegrable_deltaPqgSinglet_regular_mul {φ : ℝ → ℝ}
+    (hφ : IntervalIntegrable φ volume 0 1) :
+    IntervalIntegrable (fun z => (deltaPqgSinglet c).regular z * φ z) volume 0 1 := by
+  simpa only [deltaPqgSinglet_regular] using
+    hφ.continuousOn_mul (g := fun z => 2 * c.nF * c.tF * (2 * z - 1)) (by fun_prop)
+
+/-- The regular part `2 C_A (1 - 2z)` of `ΔP_gg` is continuous, hence bounded on `[0, 1]`, so it
+is integrable against every function integrable on `[0, 1]`. -/
+theorem intervalIntegrable_deltaPgg_regular_mul {φ : ℝ → ℝ}
+    (hφ : IntervalIntegrable φ volume 0 1) :
+    IntervalIntegrable (fun z => (deltaPgg c).regular z * φ z) volume 0 1 := by
+  simpa only [deltaPgg_regular] using
+    hφ.continuousOn_mul (g := fun z => 2 * c.cA * (1 - 2 * z)) (by fun_prop)
+
+/-- The regular part `C_F (2 - z)` of `ΔP_gq` is continuous, hence locally integrable on the
+whole real line. -/
+theorem locallyIntegrable_deltaPgq_regular : LocallyIntegrable (deltaPgq c).regular := by
+  rw [deltaPgq_regular]
+  exact (by fun_prop : Continuous fun z : ℝ => c.cF * (2 - z)).locallyIntegrable
+
+/-- The regular part `2 n_f T_F (2z - 1)` of `2 n_f ΔP_qg` is continuous, hence locally integrable
+on the whole real line. -/
+theorem locallyIntegrable_deltaPqgSinglet_regular :
+    LocallyIntegrable (deltaPqgSinglet c).regular := by
+  rw [deltaPqgSinglet_regular]
+  exact (by fun_prop : Continuous fun z : ℝ => 2 * c.nF * c.tF * (2 * z - 1)).locallyIntegrable
+
+/-- The regular part `2 C_A (1 - 2z)` of `ΔP_gg` is continuous, hence locally integrable on the
+whole real line. -/
+theorem locallyIntegrable_deltaPgg_regular : LocallyIntegrable (deltaPgg c).regular := by
+  rw [deltaPgg_regular]
+  exact (by fun_prop : Continuous fun z : ℝ => 2 * c.cA * (1 - 2 * z)).locallyIntegrable
+
 /-! ### Moments in closed form -/
 
 /-- The helicity gluon-in-quark moment `Δγ_gq(N) = C_F (N + 2) / (N (N + 1))`, at every real
@@ -256,10 +315,10 @@ coefficient, `Δγ_gg(1) = β₀ / 2`: the `C_A` terms of the regular and plus p
 the delta coefficient. -/
 @[simp]
 theorem moment_deltaPgg_one : (deltaPgg c).moment 1 = beta0 c / 2 := by
-  rw [show (deltaPgg c).moment 1 = (deltaPgg c).moment ((1 : ℕ) : ℝ) by norm_num,
-    moment_deltaPgg c one_ne_zero, harmonic_one, beta0]
-  push_cast
-  ring
+  rw [show (deltaPgg c).moment 1 = (deltaPgg c).moment (((0 : ℕ) : ℝ) + 1) by norm_num,
+    KernelForm.moment_natCast_add_one, KernelForm.pairing_pow, integral_deltaPgg_regular_mul_pow,
+    deltaPgg_plusCoeff, deltaPgg_deltaCoeff_eq_beta0_div_two, harmonic_zero]
+  norm_num
 
 /-! ### The supersymmetric relation -/
 
@@ -276,22 +335,23 @@ theorem pairing_pqq_add_deltaPgq_eq_deltaPqgSinglet_add_deltaPgg_of_isSupersymme
     (hc : c.IsSupersymmetric) {φ : ℝ → ℝ} (hφ : IntervalIntegrable φ volume 0 1) :
     (pqq c).pairing φ + (deltaPgq c).pairing φ =
       (deltaPqgSinglet c).pairing φ + (deltaPgg c).pairing φ := by
-  -- Every regular part is a polynomial, so it is integrable against `φ`.
-  have hpoly (g : ℝ → ℝ) (hg : Continuous g) : IntervalIntegrable (fun z => g z * φ z) volume 0 1 :=
-    hφ.continuousOn_mul hg.continuousOn
   have hreg : (∫ z in (0 : ℝ)..1, (pqq c).regular z * φ z) +
       ∫ z in (0 : ℝ)..1, (deltaPgq c).regular z * φ z =
       (∫ z in (0 : ℝ)..1, (deltaPqgSinglet c).regular z * φ z) +
         ∫ z in (0 : ℝ)..1, (deltaPgg c).regular z * φ z := by
-    simp only [pqq_regular, deltaPgq_regular, deltaPqgSinglet_regular, deltaPgg_regular]
-    rw [← intervalIntegral.integral_add (hpoly _ (by fun_prop)) (hpoly _ (by fun_prop)),
-      ← intervalIntegral.integral_add (hpoly _ (by fun_prop)) (hpoly _ (by fun_prop))]
+    rw [← intervalIntegral.integral_add (intervalIntegrable_pqq_regular_mul c hφ)
+        (intervalIntegrable_deltaPgq_regular_mul c hφ),
+      ← intervalIntegral.integral_add (intervalIntegrable_deltaPqgSinglet_regular_mul c hφ)
+        (intervalIntegrable_deltaPgg_regular_mul c hφ)]
     refine intervalIntegral.integral_congr fun z _ => ?_
-    simp only [hc.cF_eq_cA, ← hc.two_mul_nF_mul_tF_eq_cA]
+    simp only [pqq_regular, deltaPgq_regular, deltaPqgSinglet_regular, deltaPgg_regular,
+      hc.cF_eq_cA, ← hc.two_mul_nF_mul_tF_eq_cA]
     ring
   -- The delta coefficients agree because `β₀ = 3 C_A` at the supersymmetric point.
   have hdelta : (deltaPgg c).deltaCoeff = (pqq c).deltaCoeff := by
-    rw [deltaPgg_deltaCoeff, pqq_deltaCoeff, hc.cF_eq_cA, ← hc.two_mul_nF_mul_tF_eq_cA]
+    rw [deltaPgg_deltaCoeff_eq_beta0_div_two,
+      beta0_eq_three_mul_cA_of_two_mul_nF_mul_tF_eq_cA hc.two_mul_nF_mul_tF_eq_cA, pqq_deltaCoeff,
+      hc.cF_eq_cA]
     ring
   simp only [KernelForm.pairing_def, hdelta, pqq_plusCoeff, deltaPgq_plusCoeff,
     deltaPgq_deltaCoeff, deltaPqgSinglet_plusCoeff, deltaPqgSinglet_deltaCoeff, deltaPgg_plusCoeff,

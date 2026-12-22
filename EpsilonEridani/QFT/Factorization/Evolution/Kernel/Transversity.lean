@@ -43,6 +43,9 @@ and `n_f = 3` is the familiar `α_s^(4/27)`.
 
 ## Main results
 
+* `intervalIntegrable_deltaTPqq_regular_mul`, `locallyIntegrable_deltaTPqq_regular`: the constant
+  regular part `-2 C_F` is integrable against every function integrable on `[0, 1]`, and locally
+  integrable on the whole line.
 * `pairing_deltaTPqq`: `δ_T P_qq` is `C_F [2z [1/(1-z)]₊ + (3/2) δ(1-z)]`.
 * `forall_pairing_eq_deltaTPqq_iff`: up to the almost-everywhere class of its regular part,
   `δ_T P_qq` is the only kernel in normal form with a locally integrable regular part that acts as
@@ -92,6 +95,21 @@ theorem deltaTPqq_plusCoeff : (deltaTPqq c).plusCoeff = 2 * c.cF :=
 theorem deltaTPqq_deltaCoeff : (deltaTPqq c).deltaCoeff = 3 / 2 * c.cF :=
   (rfl)
 
+/-! ### Integrability of the regular part -/
+
+/-- The regular part `-2 C_F` of `δ_T P_qq` is constant, so it is integrable against every
+function integrable on `[0, 1]`. -/
+theorem intervalIntegrable_deltaTPqq_regular_mul {φ : ℝ → ℝ}
+    (hφ : IntervalIntegrable φ volume 0 1) :
+    IntervalIntegrable (fun z => (deltaTPqq c).regular z * φ z) volume 0 1 := by
+  simpa only [deltaTPqq_regular] using hφ.const_mul (-2 * c.cF)
+
+/-- The regular part `-2 C_F` of `δ_T P_qq` is constant, hence locally integrable on the whole
+real line. -/
+theorem locallyIntegrable_deltaTPqq_regular : LocallyIntegrable (deltaTPqq c).regular := by
+  rw [deltaTPqq_regular]
+  exact locallyIntegrable_const _
+
 /-! ### The unregularised form -/
 
 /-- **`δ_T P_qq` is `C_F [2z [1/(1-z)]₊ + (3/2) δ(1-z)]`.** The normal form of `δ_T P_qq` pairs
@@ -120,7 +138,8 @@ theorem forall_pairing_eq_deltaTPqq_iff {Q : KernelForm}
     fun φ => (pairing_deltaTPqq c (intervalIntegrable_plusOneMinus_integrand_of_contDiffOn
       φ.contDiff.contDiffOn (by simp))).symm
   simp only [hφ]
-  rw [KernelForm.forall_pairing_eq_iff hQ (by simpa using locallyIntegrableOn_const _),
+  rw [KernelForm.forall_pairing_eq_iff hQ
+      ((locallyIntegrable_deltaTPqq_regular c).locallyIntegrableOn _),
     deltaTPqq_regular, deltaTPqq_plusCoeff, deltaTPqq_deltaCoeff]
 
 /-- **`δ_T P_qq = P_qq - C_F (1 - z)`.** The transversity kernel differs from the unpolarised
@@ -128,17 +147,17 @@ theorem forall_pairing_eq_deltaTPqq_iff {Q : KernelForm}
 `⟨δ_T P_qq, φ⟩ = ⟨P_qq, φ⟩ - C_F ∫₀¹ (1 - z) φ z dz`. -/
 theorem pairing_deltaTPqq_eq_pairing_pqq_sub {φ : ℝ → ℝ} (hφ : IntervalIntegrable φ volume 0 1) :
     (deltaTPqq c).pairing φ = (pqq c).pairing φ - c.cF * ∫ z in (0 : ℝ)..1, (1 - z) * φ z := by
-  have hpoly (g : ℝ → ℝ) (hg : Continuous g) : IntervalIntegrable (fun z => g z * φ z) volume 0 1 :=
-    hφ.continuousOn_mul hg.continuousOn
-  have hreg : ∫ z in (0 : ℝ)..1, -2 * c.cF * φ z =
-      (∫ z in (0 : ℝ)..1, -c.cF * (1 + z) * φ z) - c.cF * ∫ z in (0 : ℝ)..1, (1 - z) * φ z := by
-    rw [← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_sub (hpoly _ (by fun_prop)) ((hpoly _ (by fun_prop)).const_mul _)]
+  have hreg : (∫ z in (0 : ℝ)..1, (pqq c).regular z * φ z) -
+      ∫ z in (0 : ℝ)..1, (deltaTPqq c).regular z * φ z =
+      c.cF * ∫ z in (0 : ℝ)..1, (1 - z) * φ z := by
+    rw [← intervalIntegral.integral_sub (intervalIntegrable_pqq_regular_mul c hφ)
+      (intervalIntegrable_deltaTPqq_regular_mul c hφ), ← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun z _ => ?_
+    simp only [pqq_regular, deltaTPqq_regular]
     ring
-  simp only [KernelForm.pairing_def, deltaTPqq_regular, deltaTPqq_plusCoeff, deltaTPqq_deltaCoeff,
-    pqq_regular, pqq_plusCoeff, pqq_deltaCoeff, hreg]
-  ring
+  simp only [KernelForm.pairing_def, deltaTPqq_plusCoeff, deltaTPqq_deltaCoeff, pqq_plusCoeff,
+    pqq_deltaCoeff]
+  linear_combination -hreg
 
 /-! ### Moments -/
 
