@@ -97,8 +97,8 @@ theorem quarkBilocalOfLinkPath_spaceTimeReflection (n : Lorentz.Vector) (Λ : �
       θ (W.pathLink (L.cutoffPath n Λ a b)) := by
     have h := W.pathLink_map_hom W' (-LinearMap.id : Lorentz.Vector →ₗ[ℝ] Lorentz.Vector) θ
       (fun a b => by simpa using hW a b) (L.cutoffPath n Λ a b)
-    rw [TMD.LinkPath.map_cutoffPath] at h
-    simpa using h
+    rw [TMD.LinkPath.map_cutoffPath, LinearMap.neg_apply, LinearMap.id_apply] at h
+    rwa [TMD.LinkPath.cutoffPath_reverse]
   rw [quarkBilocalOfLinkPath_def, quarkBilocalOfLinkPath_def, hLink]
   exact GPD.quarkBilocalOfLink_eq_conj_chiralConj ρ ψ A f κ hκ (hρ _) (hψ a v) (hψ b u)
 
@@ -127,12 +127,9 @@ complex conjugate of the original one at `-z`. -/
 theorem integrable_quarkLightFrontProfile_spaceTimeReflection
     (h : Integrable (quarkLightFrontProfile W ρ ψ (chiralConj A) f L Λ v u)) :
     Integrable (quarkLightFrontProfile W' ρ ψ' A f L.reverse Λ (v.mapAntilinear Θ hΘ)
-      (u.mapAntilinear Θ hΘ)) := by
-  have hNeg := (Measure.measurePreserving_neg
-    (volume : Measure (ℝ × Transverse))).integrable_comp_of_integrable h
-  convert Complex.conjCLE.toContinuousLinearMap.integrable_comp hNeg using 1
-  funext z
-  exact quarkLightFrontProfile_spaceTimeReflection ρ A f L hκ hρ hW hψ hΘ Λ v u z
+      (u.mapAntilinear Θ hΘ)) :=
+  integrable_of_eq_conj_neg h
+    (quarkLightFrontProfile_spaceTimeReflection ρ A f L hκ hρ hW hψ hΘ Λ v u)
 
 /-- **Space-time reflection of the correlator.** Along the reversed link path, between the
 reflected states, the correlator with insertion `A` is the complex conjugate of the original
@@ -144,17 +141,9 @@ theorem regularQuarkCorrelator_spaceTimeReflection
     regularQuarkCorrelator W' ρ ψ' A f L.reverse Λ (v.mapAntilinear Θ hΘ) (u.mapAntilinear Θ hΘ)
         (integrable_quarkLightFrontProfile_spaceTimeReflection ρ A f L hκ hρ hW hψ hΘ Λ v u h)
         x kT =
-      conj (regularQuarkCorrelator W ρ ψ (chiralConj A) f L Λ v u h x kT) := by
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, map_mul]
-  simp_rw [quarkLightFrontProfile_spaceTimeReflection ρ A f L hκ hρ hW hψ hΘ Λ v u]
-  congr 1
-  · simp [map_ofNat (starRingEnd ℂ) 16]
-  · refine integral_mul_conj_neg fun z => ?_
-    simp only [← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I, Prod.fst_neg,
-      Prod.snd_neg, inner_neg_right]
-    congr 1
-    push_cast
-    ring
+      conj (regularQuarkCorrelator W ρ ψ (chiralConj A) f L Λ v u h x kT) :=
+  regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg W ρ ψ _ f L Λ v u h _ rfl
+    (quarkLightFrontProfile_spaceTimeReflection ρ A f L hκ hρ hW hψ hΘ Λ v u) x kT
 
 variable {ι ι' : Type*}
 

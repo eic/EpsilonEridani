@@ -498,12 +498,8 @@ theorem regularQuarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : �
 theorem integrable_quarkLightConeProfile_swap
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u)) :
     Integrable (quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K.swap
-      (u.cast (by simp)) (v.cast (by simp))) := by
-  have hNeg := (Measure.measurePreserving_neg (volume : Measure ℝ)).integrable_comp_of_integrable h
-  have hc := Complex.conjCLE.toContinuousLinearMap.integrable_comp hNeg
-  convert hc using 1
-  funext s
-  exact quarkLightConeProfile_swap W ρ ψ A f K v u s
+      (u.cast (by simp)) (v.cast (by simp))) :=
+  integrable_of_eq_conj_neg h (quarkLightConeProfile_swap W ρ ψ A f K v u)
 
 /-- Exchanging the incoming and outgoing momenta and states and taking the spin adjoint
 conjugates the correlator at the same momentum fraction. -/
