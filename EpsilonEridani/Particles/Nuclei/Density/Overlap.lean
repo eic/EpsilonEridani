@@ -39,7 +39,10 @@ separations is therefore the product of the integrals of the two thickness funct
 * `Nucleus.DensityProfile.integrable_overlap`: `T_AB` is integrable over the transverse plane.
 * `Nucleus.DensityProfile.integral_overlap`: `∫ T_AB(bSep) d²bSep = A B`.
 * `Nucleus.DensityProfile.tendsto_overlap_cocompact`: if `T_B` is bounded and vanishes at
-  infinity, then the overlap vanishes at large separation.
+  infinity, then the overlap vanishes at large separation. Both hypotheses hold when the density
+  of `B` does not increase with the distance from its centre
+  (`Nucleus.DensityProfile.bddAbove_range_thickness`,
+  `Nucleus.DensityProfile.tendsto_thickness_cocompact`).
 * `Nucleus.DensityProfile.hardSphere_overlap_eq_zero_of_add_le`: two hard spheres of radii
   `R_A` and `R_B` do not overlap at separations `R_A + R_B ≤ ‖bSep‖`.
 

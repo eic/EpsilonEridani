@@ -13,13 +13,15 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 Extensions to `Physlib.SpaceAndTime.Space.Integrals.Basic`, which evaluates the volume of the
 unit ball of `Space`. Scaling it, the closed ball of radius `R ≥ 0` about any point of `Space`
-has volume `4/3 π R³`. With the area of the unit disc in `Space 2`, which that module also
-evaluates, polar coordinates on the plane (Mathlib's `integral_fun_norm_addHaar`) integrate the
-powers of the half-chord `√(R² - ‖b‖²)` of the ball of radius `R` over the plane.
+has volume `4/3 π R³`; scaling the area of the unit disc in `Space 2`, which that module also
+evaluates, the closed disc of radius `R ≥ 0` has area `π R²`. With that unit area, polar
+coordinates on the plane (Mathlib's `integral_fun_norm_addHaar`) integrate the powers of the
+half-chord `√(R² - ‖b‖²)` of the ball of radius `R` over the plane.
 
 ## Main statements
 
 * `Space.volume_real_closedBall_three`: `volume.real (closedBall x R) = 4 / 3 * π * R ^ 3`.
+* `Space.volume_real_closedBall_two`: `volume.real (closedBall x R) = π * R ^ 2` in `Space 2`.
 * `Space.integral_sqrt_sq_sub_norm_sq_pow`: in polar coordinates on `Space 2`,
   `∫ √(R² - ‖b‖²)^(m+1) d²b = 2π R^(m+3) / (m + 3)`.
 -/
@@ -35,6 +37,13 @@ namespace Space
 lemma volume_real_closedBall_three (x : Space) {R : ℝ} (hR : 0 ≤ R) :
     volume.real (closedBall x R) = 4 / 3 * π * R ^ 3 := by
   simp [Measure.addHaar_real_closedBall _ _ hR, finrank_eq_dim, volume_metricBall_three_real]
+  ring
+
+/-- The closed disc of radius `R ≥ 0` about any point of `Space 2` has area `π R²`. -/
+@[simp]
+lemma volume_real_closedBall_two (x : Space 2) {R : ℝ} (hR : 0 ≤ R) :
+    volume.real (closedBall x R) = π * R ^ 2 := by
+  simp [Measure.addHaar_real_closedBall _ _ hR, finrank_eq_dim, volume_metricBall_two_real]
   ring
 
 open Set in
