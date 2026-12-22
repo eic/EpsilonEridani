@@ -27,24 +27,24 @@ disjoint* (`TauCeti.NestedOrDisjoint`) when one contains the other or they are d
 *overlapping* otherwise.
 
 A *forest* of `G` is a set of renormalisation parts of `G`, any two of which are nested or
-disjoint; it is a forest in Zimmermann's sense, not an acyclic graph (`Graph.IsForest`). It is
-*normal* if it does not contain `G` and *full* if it does. Forests index the
-subtractions of Zimmermann's forest formula, and the decomposition of a normal forest proved
-here is the bijection that turns the forest sum into the recursive R-operation of Bogoliubov
-and Parasiuk.
+disjoint (`IsZimmermannForest`); it is a forest in Zimmermann's sense, not an acyclic graph
+(`Graph.IsForest`), hence the name. It is *normal* if it does not contain `G` and *full* if it
+does. Forests index the subtractions of Zimmermann's forest formula, and the decomposition of a
+normal forest proved here is the bijection that turns the forest sum into the recursive
+R-operation of Bogoliubov and Parasiuk.
 
 ## Main definitions
 
 * `IsRenormalizationPart ω G γ`: `γ` is a renormalisation part of `G`.
-* `IsForest ω G F`, `IsNormalForest ω G F`, `IsFullForest ω G F`: forests of `G`.
+* `IsZimmermannForest ω G F`, `IsNormalForest ω G F`, `IsFullForest ω G F`: forests of `G`.
 
 ## Main statements
 
-* `IsForest.finite`, `finite_setOf_isForest`: a finite graph has finitely many forests, each of
-  them finite.
-* `IsForest.isChain_setOf_le`, `IsForest.eq_of_covBy`: the elements of a forest containing a
-  given element form a chain, so every element has at most one immediate successor in the
-  forest; this is the property that the name "forest" records.
+* `IsZimmermannForest.finite`, `finite_setOf_isZimmermannForest`: a finite graph has finitely
+  many forests, each of them finite.
+* `IsZimmermannForest.isChain_setOf_le`, `IsZimmermannForest.eq_of_covBy`: the elements of a
+  forest containing a given element form a chain, so every element has at most one immediate
+  successor in the forest; this is the property that the name "forest" records.
 * `IsNormalForest.setOf_maximal`: the maximal elements of a normal forest form a normal forest of
   pairwise disjoint parts.
 * `normalForestEquivFullForest`: when `G` is itself a renormalisation part, `F ↦ insert G F`
@@ -54,8 +54,8 @@ and Parasiuk.
   element of `M` (the elements of the forest strictly inside it). By
   `isNormalForest_and_pairwiseDisjoint_iff`, such an `M` is just a set of pairwise disjoint proper
   renormalisation parts.
-* `isRenormalizationPart_banana_pair`, `not_isForest_banana_pair_pair`: the two-line subgraphs
-  of the sunset graph of `φ⁴` theory are overlapping renormalisation parts.
+* `isRenormalizationPart_banana_pair`, `not_isZimmermannForest_banana_pair_pair`: the two-line
+  subgraphs of the sunset graph of `φ⁴` theory are overlapping renormalisation parts.
 
 ## References
 
@@ -123,63 +123,70 @@ theorem isRenormalizationPart_iff_of_le (hγ : γ ≤ G) :
 
 /-- A forest of `G` is a set of renormalisation parts of `G` any two of which are nested or
 disjoint. -/
-def IsForest (ω : Graph α β → ℝ) (G : Graph α β) (F : Set (Graph α β)) : Prop :=
+def IsZimmermannForest (ω : Graph α β → ℝ) (G : Graph α β) (F : Set (Graph α β)) : Prop :=
   (∀ γ ∈ F, IsRenormalizationPart ω G γ) ∧ F.Pairwise NestedOrDisjoint
 
 /-- A normal forest of `G` is a forest of `G` that does not contain `G`. -/
 def IsNormalForest (ω : Graph α β → ℝ) (G : Graph α β) (F : Set (Graph α β)) : Prop :=
-  IsForest ω G F ∧ G ∉ F
+  IsZimmermannForest ω G F ∧ G ∉ F
 
 /-- A full forest of `G` is a forest of `G` that contains `G`. -/
 def IsFullForest (ω : Graph α β → ℝ) (G : Graph α β) (F : Set (Graph α β)) : Prop :=
-  IsForest ω G F ∧ G ∈ F
+  IsZimmermannForest ω G F ∧ G ∈ F
 
-theorem isForest_iff : IsForest ω G F ↔
+theorem isZimmermannForest_iff : IsZimmermannForest ω G F ↔
     (∀ γ ∈ F, IsRenormalizationPart ω G γ) ∧ F.Pairwise NestedOrDisjoint := Iff.rfl
 
-theorem isNormalForest_iff : IsNormalForest ω G F ↔ IsForest ω G F ∧ G ∉ F := Iff.rfl
+theorem isNormalForest_iff : IsNormalForest ω G F ↔ IsZimmermannForest ω G F ∧ G ∉ F := Iff.rfl
 
-theorem isFullForest_iff : IsFullForest ω G F ↔ IsForest ω G F ∧ G ∈ F := Iff.rfl
+theorem isFullForest_iff : IsFullForest ω G F ↔ IsZimmermannForest ω G F ∧ G ∈ F := Iff.rfl
 
-theorem IsForest.isRenormalizationPart (h : IsForest ω G F) (hγ : γ ∈ F) :
+theorem IsZimmermannForest.isRenormalizationPart (h : IsZimmermannForest ω G F) (hγ : γ ∈ F) :
     IsRenormalizationPart ω G γ :=
   h.1 γ hγ
 
 /-- The elements of a forest are pairwise nested or disjoint. -/
-theorem IsForest.pairwise (h : IsForest ω G F) : F.Pairwise NestedOrDisjoint := h.2
+theorem IsZimmermannForest.pairwise (h : IsZimmermannForest ω G F) :
+    F.Pairwise NestedOrDisjoint :=
+  h.2
 
 /-- Any two elements of a forest, equal or not, are nested or disjoint. -/
-theorem IsForest.nestedOrDisjoint (h : IsForest ω G F) (hγ : γ ∈ F) (hδ : δ ∈ F) :
-    NestedOrDisjoint γ δ :=
+theorem IsZimmermannForest.nestedOrDisjoint (h : IsZimmermannForest ω G F) (hγ : γ ∈ F)
+    (hδ : δ ∈ F) : NestedOrDisjoint γ δ :=
   h.pairwise.forall₂ hγ hδ
 
-theorem IsForest.le (h : IsForest ω G F) (hγ : γ ∈ F) : γ ≤ G :=
+theorem IsZimmermannForest.le (h : IsZimmermannForest ω G F) (hγ : γ ∈ F) : γ ≤ G :=
   (h.isRenormalizationPart hγ).le
 
 /-- A set of pairwise disjoint renormalisation parts of `G` is a forest of `G`. -/
-theorem isForest_of_pairwiseDisjoint (h : ∀ γ ∈ F, IsRenormalizationPart ω G γ)
-    (hF : F.PairwiseDisjoint id) : IsForest ω G F :=
+theorem isZimmermannForest_of_pairwiseDisjoint (h : ∀ γ ∈ F, IsRenormalizationPart ω G γ)
+    (hF : F.PairwiseDisjoint id) : IsZimmermannForest ω G F :=
   ⟨h, hF.mono' fun _ _ hd => .of_disjoint hd⟩
 
-theorem IsNormalForest.isForest (h : IsNormalForest ω G F) : IsForest ω G F := h.1
+theorem IsNormalForest.isZimmermannForest (h : IsNormalForest ω G F) :
+    IsZimmermannForest ω G F :=
+  h.1
 
 theorem IsNormalForest.notMem (h : IsNormalForest ω G F) : G ∉ F := h.2
 
-theorem IsFullForest.isForest (h : IsFullForest ω G F) : IsForest ω G F := h.1
+theorem IsFullForest.isZimmermannForest (h : IsFullForest ω G F) : IsZimmermannForest ω G F :=
+  h.1
 
 theorem IsFullForest.mem (h : IsFullForest ω G F) : G ∈ F := h.2
 
 /-- A forest of `G` not containing `G` is a normal forest. -/
-theorem IsForest.isNormalForest (h : IsForest ω G F) (hG : G ∉ F) : IsNormalForest ω G F :=
+theorem IsZimmermannForest.isNormalForest (h : IsZimmermannForest ω G F) (hG : G ∉ F) :
+    IsNormalForest ω G F :=
   ⟨h, hG⟩
 
 /-- A forest of `G` containing `G` is a full forest. -/
-theorem IsForest.isFullForest (h : IsForest ω G F) (hG : G ∈ F) : IsFullForest ω G F :=
+theorem IsZimmermannForest.isFullForest (h : IsZimmermannForest ω G F) (hG : G ∈ F) :
+    IsFullForest ω G F :=
   ⟨h, hG⟩
 
 /-- An element of a normal forest is a proper subgraph. -/
 theorem IsNormalForest.lt (h : IsNormalForest ω G F) (hγ : γ ∈ F) : γ < G :=
-  (h.isForest.le hγ).lt_of_ne fun he => h.notMem (he ▸ hγ)
+  (h.isZimmermannForest.le hγ).lt_of_ne fun he => h.notMem (he ▸ hγ)
 
 /-- The sets of pairwise disjoint parts of `G` that are normal forests are the sets of pairwise
 disjoint proper renormalisation parts of `G`: pairwise disjoint parts are automatically nested or
@@ -187,80 +194,85 @@ disjoint. -/
 theorem isNormalForest_and_pairwiseDisjoint_iff :
     IsNormalForest ω G F ∧ F.PairwiseDisjoint id ↔
       (∀ γ ∈ F, IsRenormalizationPart ω G γ ∧ γ < G) ∧ F.PairwiseDisjoint id :=
-  ⟨fun h => ⟨fun _ hγ => ⟨h.1.isForest.isRenormalizationPart hγ, h.1.lt hγ⟩, h.2⟩,
-    fun h => ⟨(isForest_of_pairwiseDisjoint (fun γ hγ => (h.1 γ hγ).1) h.2).isNormalForest
+  ⟨fun h => ⟨fun _ hγ => ⟨h.1.isZimmermannForest.isRenormalizationPart hγ, h.1.lt hγ⟩, h.2⟩,
+    fun h => ⟨(isZimmermannForest_of_pairwiseDisjoint (fun γ hγ => (h.1 γ hγ).1) h.2).isNormalForest
       fun hG => (h.1 G hG).2.false, h.2⟩⟩
 
 @[simp]
-theorem isForest_empty : IsForest ω G ∅ := ⟨by simp, pairwise_empty _⟩
+theorem isZimmermannForest_empty : IsZimmermannForest ω G ∅ := ⟨by simp, pairwise_empty _⟩
 
 @[simp]
 theorem isNormalForest_empty : IsNormalForest ω G ∅ :=
-  isForest_empty.isNormalForest (notMem_empty G)
+  isZimmermannForest_empty.isNormalForest (notMem_empty G)
 
 /-- A subset of a forest is a forest. -/
-theorem IsForest.mono (h : IsForest ω G F) (hF : F' ⊆ F) : IsForest ω G F' :=
+theorem IsZimmermannForest.mono (h : IsZimmermannForest ω G F) (hF : F' ⊆ F) :
+    IsZimmermannForest ω G F' :=
   ⟨fun _ hγ => h.isRenormalizationPart (hF hγ), h.pairwise.mono hF⟩
 
 /-- A subset of a normal forest is a normal forest. -/
 theorem IsNormalForest.mono (h : IsNormalForest ω G F) (hF : F' ⊆ F) : IsNormalForest ω G F' :=
-  (h.isForest.mono hF).isNormalForest fun hG => h.notMem (hF hG)
+  (h.isZimmermannForest.mono hF).isNormalForest fun hG => h.notMem (hF hG)
 
 @[simp]
-theorem isForest_singleton : IsForest ω G {γ} ↔ IsRenormalizationPart ω G γ := by
-  simp [isForest_iff]
+theorem isZimmermannForest_singleton :
+    IsZimmermannForest ω G {γ} ↔ IsRenormalizationPart ω G γ := by
+  simp [isZimmermannForest_iff]
 
-theorem isForest_insert : IsForest ω G (insert γ F) ↔
-    IsRenormalizationPart ω G γ ∧ IsForest ω G F ∧ ∀ δ ∈ F, NestedOrDisjoint γ δ := by
-  simp only [isForest_iff, forall_mem_insert, pairwise_insert_of_symm_of_refl, and_assoc]
+theorem isZimmermannForest_insert : IsZimmermannForest ω G (insert γ F) ↔
+    IsRenormalizationPart ω G γ ∧ IsZimmermannForest ω G F ∧ ∀ δ ∈ F, NestedOrDisjoint γ δ := by
+  simp only [isZimmermannForest_iff, forall_mem_insert, pairwise_insert_of_symm_of_refl, and_assoc]
 
 /-- A forest of a subgraph `γ ≤ G` is a forest of `G`. -/
-theorem IsForest.mono_left (h : IsForest ω γ F) (hγ : γ ≤ G) : IsForest ω G F :=
+theorem IsZimmermannForest.mono_left (h : IsZimmermannForest ω γ F) (hγ : γ ≤ G) :
+    IsZimmermannForest ω G F :=
   ⟨fun _ hδ => (h.isRenormalizationPart hδ).mono hγ, h.pairwise⟩
 
 /-- The forests of a subgraph `γ ≤ G` are the forests of `G` all of whose elements lie in
 `γ`. -/
-theorem isForest_iff_of_le (hγ : γ ≤ G) :
-    IsForest ω γ F ↔ IsForest ω G F ∧ ∀ δ ∈ F, δ ≤ γ :=
+theorem isZimmermannForest_iff_of_le (hγ : γ ≤ G) :
+    IsZimmermannForest ω γ F ↔ IsZimmermannForest ω G F ∧ ∀ δ ∈ F, δ ≤ γ :=
   ⟨fun h => ⟨h.mono_left hγ, fun _ hδ => h.le hδ⟩, fun ⟨h, hle⟩ =>
     ⟨fun δ hδ => (isRenormalizationPart_iff_of_le hγ).mpr ⟨hle δ hδ, h.isRenormalizationPart hδ⟩,
       h.pairwise⟩⟩
 
 /-- A forest of a finite graph is finite. -/
-theorem IsForest.finite [Finite V(G)] [Finite E(G)] (h : IsForest ω G F) : F.Finite :=
+theorem IsZimmermannForest.finite [Finite V(G)] [Finite E(G)] (h : IsZimmermannForest ω G F) :
+    F.Finite :=
   Graph.finite_Iic.subset fun _ hγ => h.le hγ
 
 /-- A finite graph has finitely many forests. -/
-theorem finite_setOf_isForest [Finite V(G)] [Finite E(G)] : {F | IsForest ω G F}.Finite :=
-  Graph.finite_Iic.finite_subsets.subset fun _ hF _ hγ => IsForest.le hF hγ
+theorem finite_setOf_isZimmermannForest [Finite V(G)] [Finite E(G)] :
+    {F | IsZimmermannForest ω G F}.Finite :=
+  Graph.finite_Iic.finite_subsets.subset fun _ hF _ hγ => IsZimmermannForest.le hF hγ
 
 /-! ### The order structure of a forest -/
 
 /-- The elements of a forest containing a given element form a chain: a forest is a laminar
 family whose elements are non-empty, so this is `Set.Pairwise.isChain_setOf_le`. -/
-theorem IsForest.isChain_setOf_le (h : IsForest ω G F) (hγ : γ ∈ F) :
+theorem IsZimmermannForest.isChain_setOf_le (h : IsZimmermannForest ω G F) (hγ : γ ∈ F) :
     IsChain (· ≤ ·) {δ ∈ F | γ ≤ δ} :=
   h.pairwise.isChain_setOf_le (h.isRenormalizationPart hγ).ne_bot
 
 /-- Every element of a forest has at most one immediate successor in the forest, so that the
 Hasse diagram of the forest does not branch upwards. -/
-theorem IsForest.eq_of_covBy (h : IsForest ω G F) {a b c : F} (hab : a ⋖ b) (hac : a ⋖ c) :
-    b = c :=
+theorem IsZimmermannForest.eq_of_covBy (h : IsZimmermannForest ω G F) {a b c : F} (hab : a ⋖ b)
+    (hac : a ⋖ c) : b = c :=
   h.pairwise.eq_of_covBy (h.isRenormalizationPart a.property).ne_bot hab hac
 
 /-! ### Full and normal forests -/
 
 /-- When `G` is a renormalisation part of itself, adding `G` to a forest gives a forest. -/
-theorem IsForest.insert_self (h : IsForest ω G F) (hG : IsRenormalizationPart ω G G) :
-    IsForest ω G (insert G F) :=
-  isForest_insert.mpr ⟨hG, h, fun _ hδ => .of_ge (h.le hδ)⟩
+theorem IsZimmermannForest.insert_self (h : IsZimmermannForest ω G F)
+    (hG : IsRenormalizationPart ω G G) : IsZimmermannForest ω G (insert G F) :=
+  isZimmermannForest_insert.mpr ⟨hG, h, fun _ hδ => .of_ge (h.le hδ)⟩
 
 /-- When `G` is itself a renormalisation part, `F ↦ insert G F` is a bijection from the normal
 forests of `G` to its full forests, with inverse `F ↦ F \ {G}`. -/
 def normalForestEquivFullForest (hG : IsRenormalizationPart ω G G) :
     {F // IsNormalForest ω G F} ≃ {F // IsFullForest ω G F} where
-  toFun F := ⟨insert G F.val, F.property.isForest.insert_self hG, mem_insert G _⟩
-  invFun F := ⟨F.val \ {G}, F.property.isForest.mono sdiff_subset, fun h => h.2 rfl⟩
+  toFun F := ⟨insert G F.val, F.property.isZimmermannForest.insert_self hG, mem_insert G _⟩
+  invFun F := ⟨F.val \ {G}, F.property.isZimmermannForest.mono sdiff_subset, fun h => h.2 rfl⟩
   left_inv F := Subtype.ext (insert_sdiff_self_of_notMem F.property.notMem)
   right_inv F := Subtype.ext (insert_sdiff_singleton.trans (insert_eq_of_mem F.property.mem))
 
@@ -279,14 +291,14 @@ theorem coe_normalForestEquivFullForest_symm_apply (hG : IsRenormalizationPart �
 /-- The maximal elements of a normal forest form a normal forest of pairwise disjoint parts. -/
 theorem IsNormalForest.setOf_maximal (h : IsNormalForest ω G F) :
     IsNormalForest ω G {γ | Maximal (· ∈ F) γ} ∧ {γ | Maximal (· ∈ F) γ}.PairwiseDisjoint id :=
-  ⟨h.mono fun _ hγ => hγ.prop, h.isForest.pairwise.pairwiseDisjoint_setOf_maximal⟩
+  ⟨h.mono fun _ hγ => hγ.prop, h.isZimmermannForest.pairwise.pairwiseDisjoint_setOf_maximal⟩
 
 /-- The elements of a normal forest strictly inside one of its elements `γ` form a normal
 forest of `γ`. -/
 theorem IsNormalForest.setOf_lt (h : IsNormalForest ω G F) (hγ : γ ∈ F) :
     IsNormalForest ω γ {δ ∈ F | δ < γ} :=
-  IsForest.isNormalForest ((isForest_iff_of_le (h.isForest.le hγ)).mpr
-    ⟨h.isForest.mono fun _ hδ => hδ.1, fun _ hδ => hδ.2.le⟩) fun hγ' => hγ'.2.false
+  IsZimmermannForest.isNormalForest ((isZimmermannForest_iff_of_le (h.isZimmermannForest.le hγ)).mpr
+    ⟨h.isZimmermannForest.mono fun _ hδ => hδ.1, fun _ hδ => hδ.2.le⟩) fun hγ' => hγ'.2.false
 
 /-- A normal forest of a finite graph is the union of its maximal elements and of the elements
 strictly inside each of them. -/
@@ -294,7 +306,7 @@ theorem IsNormalForest.eq_union_iUnion [Finite V(G)] [Finite E(G)] (h : IsNormal
     F = {γ | Maximal (· ∈ F) γ} ∪
       ⋃ γ : {γ | Maximal (· ∈ F) γ}, {δ ∈ F | δ < (γ : Graph α β)} := by
   refine Subset.antisymm (fun δ hδ => ?_) (union_subset (fun _ hγ => hγ.prop) ?_)
-  · obtain ⟨γ, hδγ, hγ⟩ := h.isForest.finite.exists_le_maximal hδ
+  · obtain ⟨γ, hδγ, hγ⟩ := h.isZimmermannForest.finite.exists_le_maximal hδ
     rcases hδγ.lt_or_eq with hlt | rfl
     · exact .inr (mem_iUnion.mpr ⟨⟨γ, hγ⟩, hδ, hlt⟩)
     · exact .inl hγ
@@ -318,16 +330,17 @@ theorem IsNormalForest.union_iUnion (hM : IsNormalForest ω G M) (hdisj : M.Pair
   -- two elements inside elements of `M` are nested or disjoint
   have hΦ' (γ : M) {δ} (hδ : δ ∈ Φ γ) (γ' : M) {ε} (hε : ε ∈ Φ γ') : NestedOrDisjoint δ ε := by
     rcases eq_or_ne γ γ' with rfl | h
-    · exact (hΦ γ).isForest.nestedOrDisjoint hδ hε
+    · exact (hΦ γ).isZimmermannForest.nestedOrDisjoint hδ hε
     · exact .of_disjoint ((hdisj γ.property γ'.property (Subtype.coe_injective.ne h)).mono
         (hsub γ hδ) (hsub γ' hε))
-  refine IsForest.isNormalForest ⟨?_, fun δ hδ ε hε _ => ?_⟩ ?_
+  refine IsZimmermannForest.isNormalForest ⟨?_, fun δ hδ ε hε _ => ?_⟩ ?_
   · rintro δ (hδ | hδ)
-    · exact hM.isForest.isRenormalizationPart hδ
+    · exact hM.isZimmermannForest.isRenormalizationPart hδ
     · obtain ⟨γ, hδ⟩ := mem_iUnion.mp hδ
-      exact ((hΦ γ).isForest.isRenormalizationPart hδ).mono (hM.isForest.le γ.property)
+      exact ((hΦ γ).isZimmermannForest.isRenormalizationPart hδ).mono
+        (hM.isZimmermannForest.le γ.property)
   · rcases hδ with hδ | hδ <;> rcases hε with hε | hε
-    · exact hM.isForest.nestedOrDisjoint hδ hε
+    · exact hM.isZimmermannForest.nestedOrDisjoint hδ hε
     · obtain ⟨γ', hε⟩ := mem_iUnion.mp hε
       exact (hM' γ' hε hδ).symm
     · obtain ⟨γ, hδ⟩ := mem_iUnion.mp hδ
@@ -338,7 +351,7 @@ theorem IsNormalForest.union_iUnion (hM : IsNormalForest ω G M) (hdisj : M.Pair
   · rintro (hG | hG)
     · exact hM.notMem hG
     · obtain ⟨γ, hG⟩ := mem_iUnion.mp hG
-      exact ((hΦ γ).lt hG).not_ge (hM.isForest.le γ.property)
+      exact ((hΦ γ).lt hG).not_ge (hM.isZimmermannForest.le γ.property)
 
 /-- The maximal elements of the assembled normal forest are the elements of `M`. -/
 theorem IsNormalForest.setOf_maximal_union_iUnion (hM : IsNormalForest ω G M)
@@ -351,7 +364,7 @@ theorem IsNormalForest.setOf_maximal_union_iUnion (hM : IsNormalForest ω G M)
     · obtain ⟨γ', hγ'⟩ := mem_iUnion.mp hγΦ
       have hlt := (hΦ γ').lt hγ'
       exact (hlt.ne (hγ.eq_of_le (.inl γ'.property) hlt.le)).elim
-  · have hpart := hM.isForest.isRenormalizationPart hγ
+  · have hpart := hM.isZimmermannForest.isRenormalizationPart hγ
     rcases hε with hε | hε
     · rcases eq_or_ne γ ε with rfl | hne
       · exact le_rfl
@@ -370,12 +383,12 @@ theorem IsNormalForest.setOf_lt_union_iUnion (hM : IsNormalForest ω G M)
   ext δ
   refine ⟨fun ⟨hδ, hlt⟩ => ?_, fun hδ => ⟨.inr (mem_iUnion.mpr ⟨γ, hδ⟩), (hΦ γ).lt hδ⟩⟩
   rcases hδ with hδ | hδ
-  · have hpart := hM.isForest.isRenormalizationPart hδ
+  · have hpart := hM.isZimmermannForest.isRenormalizationPart hδ
     exact (hpart.not_disjoint_of_le le_rfl hlt.le (hdisj hδ γ.property hlt.ne)).elim
   · obtain ⟨γ', hδ'⟩ := mem_iUnion.mp hδ
     rcases eq_or_ne γ' γ with rfl | hne
     · exact hδ'
-    · have hpart := ((hΦ γ').isForest.isRenormalizationPart hδ')
+    · have hpart := ((hΦ γ').isZimmermannForest.isRenormalizationPart hδ')
       exact (hpart.not_disjoint_of_le hpart.le hlt.le
         (hdisj γ'.property γ.property (Subtype.coe_injective.ne hne))).elim
 
@@ -446,8 +459,8 @@ theorem isRenormalizationPart_banana_pair (huv : u ≠ v) (hne : e₁ ≠ e₂) 
 /-- Two pairs of parallel lines sharing exactly one line overlap, so no forest contains both.
 In the three-line sunset graph of `φ⁴` theory they are renormalisation parts by
 `isRenormalizationPart_banana_pair`, so the sunset graph has overlapping divergences. -/
-theorem not_isForest_banana_pair_pair (h₁₂ : e₁ ≠ e₂) (h₁₃ : e₁ ≠ e₃) (h₂₃ : e₂ ≠ e₃) :
-    ¬ IsForest ω G {Graph.banana u v {e₁, e₂}, Graph.banana u v {e₂, e₃}} := fun h =>
+theorem not_isZimmermannForest_banana_pair_pair (h₁₂ : e₁ ≠ e₂) (h₁₃ : e₁ ≠ e₃) (h₂₃ : e₂ ≠ e₃) :
+    ¬ IsZimmermannForest ω G {Graph.banana u v {e₁, e₂}, Graph.banana u v {e₂, e₃}} := fun h =>
   Graph.not_nestedOrDisjoint_banana (by simp [insert_subset_iff, h₁₂, h₁₃])
     (by simp [insert_subset_iff, h₁₃.symm, h₂₃.symm])
     (h.nestedOrDisjoint (mem_insert _ _) (mem_insert_of_mem _ (mem_singleton _)))

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
 public import EpsilonEridani.Mathematics.Graph.Bridge
-public import TauCeti.Order.NestedOrDisjoint
+import EpsilonEridani.Mathematics.Graph.Subgraph
 
 /-!
 # One-particle irreducibility and bridge components
@@ -137,16 +137,6 @@ are at least two such edges. -/
     IsOneParticleIrreducible (Graph.banana u v F) ↔ 2 ≤ F.encard := by
   rw [isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two, isEdgeConnected_banana_iff huv]
   simp
-
-/-- Two sets of parallel lines between the same two vertices, neither contained in the other,
-overlap: they share the two vertices, and each has a line the other lacks. -/
-theorem not_nestedOrDisjoint_banana {u v : α} {S T : Set β} (hST : ¬ S ⊆ T) (hTS : ¬ T ⊆ S) :
-    ¬ TauCeti.NestedOrDisjoint (Graph.banana u v S) (Graph.banana u v T) := by
-  rw [TauCeti.nestedOrDisjoint_def]
-  rintro (h | h | h)
-  · exact hST (by simpa using h.edgeSet_mono)
-  · exact hTS (by simpa using h.edgeSet_mono)
-  · exact Graph.not_disjoint_of_mem_mem (x := u) (by simp) (by simp) h
 
 /-- Two overlapping 1PI subgraphs can have a reducible intersection. In a graph of three
 parallel edges, two distinct pairs of edges are 1PI and meet in a single bridge. -/
