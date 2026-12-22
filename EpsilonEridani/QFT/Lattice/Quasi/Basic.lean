@@ -301,9 +301,12 @@ theorem integral_quasiDistribution_gaussian (hp : P ≠ 0) :
     ∫ x, quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) x = 1 := by
   have h : Integrable (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) :=
     integrable_cexp_neg_mul_sq (by simp [Real.pi_pos])
-  have hg := fourier_gaussian_pi (b := 1) (by simp)
-  simp only [mul_one, Complex.one_cpow, div_one, one_mul] at hg
-  have hq := (integrable_quasiDistribution_iff (m := _) hp).2 (hg.symm ▸ h)
+  have hq : Integrable
+      (quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2))) := by
+    change Integrable (fun x => quasiDistribution P _ x)
+    simp_rw [quasiDistribution_gaussian, ← div_mul_eq_mul_div]
+    exact (h.comp_mul_left' (div_ne_zero hp (by positivity : 2 * Real.pi ≠ 0))).smul
+      (|P| / (2 * Real.pi))
   simpa using integral_quasiDistribution hp h hq (by fun_prop)
 
 /-- The Gaussian model has full momentum-fraction support for every nonzero longitudinal
