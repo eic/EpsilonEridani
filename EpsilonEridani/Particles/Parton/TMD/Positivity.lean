@@ -5,11 +5,11 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.Complex.NormExtensions
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
 public import EpsilonEridani.Particles.Parton.PDF.SpinDensityC
 public import EpsilonEridani.Particles.Parton.TMD.LeadingTwist
-public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import EpsilonEridani.Mathematics.Analysis.Complex.NormExtensions
+import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Positivity of the leading-twist quark TMD spin-density matrix

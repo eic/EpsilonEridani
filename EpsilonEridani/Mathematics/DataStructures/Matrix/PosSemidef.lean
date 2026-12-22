@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Tactic.Linarith
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
-public import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
+import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 
 
 /-!
@@ -99,7 +99,7 @@ ring-level lemmas (`of_submatrix_dotProduct_mulVec_nonneg`, `apply_self_le_trace
 `posSemidef_single_self_iff`) to `Mathlib/LinearAlgebra/Matrix/PosDef.lean`.
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
