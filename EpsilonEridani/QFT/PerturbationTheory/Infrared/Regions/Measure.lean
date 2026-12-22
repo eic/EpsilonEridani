@@ -215,12 +215,13 @@ theorem isCompact_momentumBox (a b c : ℝ)
   rw [hbox]
   exact e.toHomeomorph.isCompact_preimage.mpr (isCompact_Icc.prod (isCompact_Icc.prod ht))
 
-variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [IsAddHaarMeasure μ]
+variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
 
 /-- The measure of a momentum box with positive cutoffs is the measure of the unit box
 times the product of the cutoffs, counting the transverse cutoff once per transverse
 dimension. This identity holds for any normalization of additive Haar measure. -/
-theorem measure_momentumBox {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
+theorem measure_momentumBox [IsAddHaarMeasure μ] {a b c : ℝ}
+    (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
     μ (momentumBox L a b c) =
       ENNReal.ofReal (a * b * c ^ finrank ℝ L.transverse) * μ (momentumBox L 1 1 1) := by
   obtain ⟨f, hf, hdet⟩ := exists_linearMap_image_momentumBox L ha hb hc
@@ -228,7 +229,8 @@ theorem measure_momentumBox {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
 
 /-- The exact measure scaling of the region in spacetime dimension `finrank ℝ E`
 for positive hard scale and expansion parameter. -/
-theorem measure_scalingRegion (s : Scaling) {Q lam : ℝ} (hQ : 0 < Q) (hlam : 0 < lam) :
+theorem measure_scalingRegion [IsAddHaarMeasure μ] (s : Scaling) {Q lam : ℝ}
+    (hQ : 0 < Q) (hlam : 0 < lam) :
     μ (scalingRegion L s Q lam) =
       ENNReal.ofReal (Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ)) *
         μ (momentumBox L 1 1 1) := by
@@ -236,16 +238,17 @@ theorem measure_scalingRegion (s : Scaling) {Q lam : ℝ} (hQ : 0 < Q) (hlam : 0
   rw [s.cutoff_product_eq L.finrank_transverse_add_two_eq hlam]
 
 omit [BorelSpace E] in
-/-- Under definiteness of the transverse square the scaling region has finite volume. -/
-theorem measure_scalingRegion_lt_top (s : Scaling) {Q lam : ℝ}
+/-- Under definiteness of the transverse square the scaling region has finite measure
+for any measure finite on compact sets. -/
+theorem measure_scalingRegion_lt_top [IsFiniteMeasureOnCompacts μ] (s : Scaling) {Q lam : ℝ}
     (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
     μ (scalingRegion L s Q lam) < ∞ := by
   rw [scalingRegion_def]
   exact (isCompact_momentumBox L _ _ _ htr).measure_lt_top
 
 omit [BorelSpace E] in
-/-- The unit momentum box has positive Haar measure. -/
-theorem measure_momentumBox_one_pos : 0 < μ (momentumBox L 1 1 1) := by
+/-- The unit momentum box has positive measure for any measure positive on nonempty open sets. -/
+theorem measure_momentumBox_one_pos [IsOpenPosMeasure μ] : 0 < μ (momentumBox L 1 1 1) := by
   let U := {v : E | |L.plus v| < 1 ∧ |L.minus v| < 1 ∧
     |B (L.transverseProj v) (L.transverseProj v)| < 1}
   have hp := L.plus.continuous_of_finiteDimensional
@@ -261,7 +264,7 @@ theorem measure_momentumBox_one_pos : 0 < μ (momentumBox L 1 1 1) := by
 
 /-- The volume of a scaling region has exactly the order given by its measure exponent.
 The transverse square must be definite to ensure finite transverse volume. -/
-theorem isTheta_measureReal_scalingRegion (s : Scaling) {Q : ℝ} (hQ : 0 < Q)
+theorem isTheta_measureReal_scalingRegion [IsAddHaarMeasure μ] (s : Scaling) {Q : ℝ} (hQ : 0 < Q)
     (htr : ∀ w ∈ L.transverse, B w w = 0 → w = 0) :
     (fun lam => μ.real (scalingRegion L s Q lam)) =Θ[𝓝[>] 0]
       fun lam => Q ^ finrank ℝ E * lam ^ s.measureExp (finrank ℝ E : ℝ) := by
