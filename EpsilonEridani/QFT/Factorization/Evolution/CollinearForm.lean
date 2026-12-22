@@ -121,9 +121,9 @@ theorem mellinDis_dglapOperator [Fintype Flavor]
     funext (fun x => dglapOperator_eq_sum_collinear P p hP f i x Q2)
   have hconv (j : Flavor) : Convolution.MellinDisConvergent
       (Convolution.convolveAt (Convolution.collinearKernel (p i j)) (fun z => f j z Q2)) N := by
-    refine (Convolution.mellinDisConvergent_congr_ae ?_).mp ((hf j).mellinConv (hp j))
-    filter_upwards [MeasureTheory.ae_restrict_mem (μ := MeasureTheory.volume) measurableSet_Ioc]
-      with x hx using Convolution.mellinConv_apply_eq_convolveAt_of_mem _ _ hx
+    exact (Convolution.mellinDisConvergent_congr_ae
+      (Convolution.convolveAt_collinearKernel_ae_eq_mellinConv (p i j) _)).mpr
+      ((hf j).mellinConv (hp j))
   rw [hop, Convolution.mellinDis_finsetSum Finset.univ _ N (fun j _ => hconv j)]
   refine Finset.sum_congr rfl (fun j _ => ?_)
   exact Convolution.mellinDis_convolveAt (hp j) (hf j)

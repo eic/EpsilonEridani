@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Copyright (c) 2026 Wouter Deconinck, Joseph Tooby-Smith. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Wouter Deconinck
+Authors: Wouter Deconinck, Joseph Tooby-Smith
 -/
 module
 
@@ -41,15 +41,14 @@ The value at `x = 0` is set to zero rather than to the integral: at `x = 0` the 
 - `mellinConv_comm`: commutativity, with no hypothesis on `f` or `g`.
 - `IsCollinearKernel.convolveAt_eq_mellinConv_of_mem`: a collinear kernel convolves as `mellinConv`.
 - `mellinConv_congr_of_eqOn`, `mellinConv_congr_ae`: only the almost-everywhere classes on
-  `(0,1]` enter the convolution.
+  `(0,1]` enter the convolution, using `TauCeti.mellinConv_congr_ae` for the latter.
 - `mellinConv_smul_left`, `mellinConv_neg_left`, `mellinConv_add_left_apply`,
   `mellinConv_sub_left_apply` and their right-hand versions: bilinearity, additivity requiring
   integrability at the point.
 - `mellinConv_apply_nonneg`, `abs_mellinConv_le`: positivity and absolute value domination.
-- `not_mellinConv_indicator_one_ae_eq` and `not_exists_forall_mellinConv_ae_eq`: no function is
-  a unit for `mellinConv`, even almost everywhere on `(0,1]` and even against the single density
-  `1` on `(0,1]`. The unit of the convolution is the distribution `δ(1 - x)`, which is not a
-  function.
+- `not_mellinConv_indicator_one_ae_eq`: no function is a unit for `mellinConv`, even almost
+  everywhere on `(0,1]` and even against the single density `1` on `(0,1]`. The unit of the
+  convolution is the distribution `δ(1 - x)`, which is not a function.
 - `mellinDis_mellinConv`: the Mellin transform of `mellinConv f g` is the product of the
   transforms, by restriction of `TauCeti.hasMellin_mellinConv`, with convergence on the
   intersection of the individual strips (`MellinDisConvergent.mellinConv`).
@@ -97,6 +96,12 @@ theorem mellinConv_apply_eq_zero_of_notMem (f g : ℝ → ℝ) {x : ℝ} (hx : x
 theorem mellinConv_apply_eq_convolveAt_of_mem (f g : ℝ → ℝ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
     mellinConv f g x = convolveAt (collinearKernel g) f x :=
   indicator_of_mem hx _
+
+/-- On `(0,1]` the collinear convolution agrees almost everywhere with the Mellin convolution. -/
+theorem convolveAt_collinearKernel_ae_eq_mellinConv (C f : ℝ → ℝ) :
+    convolveAt (collinearKernel C) f =ᵐ[volume.restrict (Ioc 0 1)] mellinConv f C := by
+  filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx
+  exact (mellinConv_apply_eq_convolveAt_of_mem f C hx).symm
 
 /-- The Mellin convolution is supported in `(0,1]`. -/
 theorem support_mellinConv_subset (f g : ℝ → ℝ) :
@@ -291,15 +296,6 @@ theorem not_mellinConv_indicator_one_ae_eq (e : ℝ → ℝ) :
   rw [← mellinConv_indicator_one_apply_of_mem e hx01, hx']
   simp only [indicator_of_mem hx01, Pi.one_apply]
 
-/-- The integrable densities supported in `[0,1]` have no unit for the Mellin convolution, even
-up to equality almost everywhere on `(0,1]`. -/
-theorem not_exists_forall_mellinConv_ae_eq :
-    ¬ ∃ e : ℝ → ℝ, ∀ f : ℝ → ℝ, Integrable f → Function.support f ⊆ Icc 0 1 →
-      mellinConv e f =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)] f := fun ⟨e, he⟩ =>
-  not_mellinConv_indicator_one_ae_eq e <| he _
-    ((integrableOn_const measure_Ioc_lt_top.ne).integrable_indicator measurableSet_Ioc)
-    ((support_indicator_subset).trans Ioc_subset_Icc_self)
-
 /-- The absolute value of a convolution is bounded pointwise by the convolution of the
 absolute values. -/
 theorem abs_mellinConv_le (f g : ℝ → ℝ) (x : ℝ) :
@@ -400,20 +396,17 @@ transforms on their common convergence strip. -/
 theorem mellinDis_convolveAt {C f : ℝ → ℝ} {N : ℂ}
     (hC : MellinDisConvergent C N) (hf : MellinDisConvergent f N) :
     mellinDis (convolveAt (collinearKernel C) f) N = mellinDis C N * mellinDis f N := by
-  have heq : convolveAt (collinearKernel C) f =ᵐ[volume.restrict (Ioc 0 1)] mellinConv C f := by
-    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx
-    rw [mellinConv_comm C f, mellinConv_apply_eq_convolveAt_of_mem f C hx]
-  exact (mellinDis_congr_ae heq N).trans (mellinDis_mellinConv hC hf)
+  rw [mellinDis_congr_ae (convolveAt_collinearKernel_ae_eq_mellinConv C f) N,
+    mellinConv_comm f C]
+  exact mellinDis_mellinConv hC hf
 
 /-- The collinear convolution is commutative in moment space at every index, by commutativity
 on `(0,1]`. -/
 theorem mellinDis_convolveAt_comm (C f : ℝ → ℝ) (N : ℂ) :
     mellinDis (convolveAt (collinearKernel C) f) N
       = mellinDis (convolveAt (collinearKernel f) C) N := by
-  apply mellinDis_congr_ae
-  filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with x hx
-  rw [← mellinConv_apply_eq_convolveAt_of_mem f C hx,
-    ← mellinConv_apply_eq_convolveAt_of_mem C f hx, mellinConv_comm f C]
+  rw [mellinDis_congr_ae (convolveAt_collinearKernel_ae_eq_mellinConv C f) N,
+    mellinDis_congr_ae (convolveAt_collinearKernel_ae_eq_mellinConv f C) N, mellinConv_comm f C]
 
 /-- **Natural moments multiply.** At integer index the convolution theorem is an identity between
 real integrals, with no complex analysis in the statement:

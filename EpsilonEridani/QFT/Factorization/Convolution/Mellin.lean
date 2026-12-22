@@ -209,30 +209,25 @@ lemma mellinDis_finsetSum {ι : Type*} (s : Finset ι) (g : ι → ℝ → ℝ) 
 -/
 
 /-- At every real index, the Mellin transform is a real weighted integral. -/
-lemma mellinDis_ofReal (f : ℝ → ℝ) (σ : ℝ) :
+lemma mellinDis_ofReal_eq_ofReal (f : ℝ → ℝ) (σ : ℝ) :
     mellinDis f σ = ((∫ x in Set.Ioc (0 : ℝ) 1, x ^ (σ - 1) * f x : ℝ) : ℂ) := by
   rw [mellinDis_def, ← integral_complex_ofReal]
   refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
   rw [Complex.ofReal_mul, Complex.ofReal_cpow hx.1.le, Complex.ofReal_sub, Complex.ofReal_one]
 
-/-- At index `n + 1` with `n : ℕ` the complex weight collapses to the real monomial `x ^ n`;
-this is the identity that makes the natural-moment corollaries free of complex analysis. -/
-lemma mellinDis_natCast_add_one (f : ℝ → ℝ) (n : ℕ) :
-    mellinDis f ((n : ℂ) + 1) = ∫ x in Set.Ioc (0 : ℝ) 1, ((x ^ n * f x : ℝ) : ℂ) := by
-  have h : (fun x : ℝ => (x : ℂ) ^ (((n : ℂ) + 1) - 1) * (f x : ℂ))
-      = fun x : ℝ => ((x ^ n * f x : ℝ) : ℂ) := by
-    funext x
-    rw [add_sub_cancel_right, Complex.cpow_natCast]
-    push_cast
-    ring
-  rw [mellinDis, h]
-
 /-- At natural indices the Mellin transform is the complexification of a real integral. -/
 lemma mellinDis_natCast_add_one_eq_ofReal (f : ℝ → ℝ) (n : ℕ) :
     mellinDis f ((n : ℂ) + 1)
       = ((∫ x in Set.Ioc (0 : ℝ) 1, x ^ n * f x : ℝ) : ℂ) := by
-  rw [mellinDis_natCast_add_one]
-  exact integral_ofReal
+  simpa only [Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_one,
+    add_sub_cancel_right, Real.rpow_natCast] using mellinDis_ofReal_eq_ofReal f ((n : ℝ) + 1)
+
+/-- At index `n + 1` with `n : ℕ` the complex weight collapses to the real monomial `x ^ n`;
+this is the identity that makes the natural-moment corollaries free of complex analysis. -/
+lemma mellinDis_natCast_add_one (f : ℝ → ℝ) (n : ℕ) :
+    mellinDis f ((n : ℂ) + 1) = ∫ x in Set.Ioc (0 : ℝ) 1, ((x ^ n * f x : ℝ) : ℂ) := by
+  rw [mellinDis_natCast_add_one_eq_ofReal]
+  exact integral_ofReal.symm
 
 /-- **Bridge to the repository's integer moments.** `mellinMoment f n` is
 `∫_{[0,1]} x ^ n * f x dx`, so it is the Mellin transform at index `n + 1`, *not* at index `n`.

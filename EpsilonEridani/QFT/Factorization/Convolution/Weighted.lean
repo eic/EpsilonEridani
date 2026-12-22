@@ -43,7 +43,7 @@ theorem integral_rpow_mul_abs_mellinConv_le (hf : MellinDisConvergent f σ)
       (∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * |f x|) *
       (∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * |g x|) := by
   have hprod := mellinDis_mellinConv hf.abs hg.abs
-  simp only [mellinDis_ofReal, ← Complex.ofReal_mul, Complex.ofReal_inj] at hprod
+  simp only [mellinDis_ofReal_eq_ofReal, ← Complex.ofReal_mul, Complex.ofReal_inj] at hprod
   rw [← hprod]
   refine setIntegral_mono_on ?_ ?_ measurableSet_Ioc fun x hx => ?_
   · simpa only [Complex.ofReal_re] using
@@ -60,9 +60,9 @@ theorem mellinConv_assoc_ae (hf : MellinDisConvergent f σ) (hg : MellinDisConve
   apply ((hf.mellinConv hg).mellinConv hh).ae_eq_of_mellinDis_eq_on_verticalLine
     (hf.mellinConv (hg.mellinConv hh))
   intro N hN
-  have hfN : MellinDisConvergent f N := hf.of_re_eq hN
-  have hgN : MellinDisConvergent g N := hg.of_re_eq hN
-  have hhN : MellinDisConvergent h N := hh.of_re_eq hN
+  have hfN : MellinDisConvergent f N := hf.of_re_le_re (by rw [Complex.ofReal_re, hN])
+  have hgN : MellinDisConvergent g N := hg.of_re_le_re (by rw [Complex.ofReal_re, hN])
+  have hhN : MellinDisConvergent h N := hh.of_re_le_re (by rw [Complex.ofReal_re, hN])
   simp only [mellinDis_mellinConv (hfN.mellinConv hgN) hhN,
     mellinDis_mellinConv hfN (hgN.mellinConv hhN), mellinDis_mellinConv hfN hgN,
     mellinDis_mellinConv hgN hhN, mul_assoc]
@@ -75,9 +75,9 @@ theorem mellinConv_add_left_ae (hf : MellinDisConvergent f σ) (hg : MellinDisCo
   apply ((hf.add hg).mellinConv hh).ae_eq_of_mellinDis_eq_on_verticalLine
     ((hf.mellinConv hh).add (hg.mellinConv hh))
   intro N hN
-  have hfN : MellinDisConvergent f N := hf.of_re_eq hN
-  have hgN : MellinDisConvergent g N := hg.of_re_eq hN
-  have hhN : MellinDisConvergent h N := hh.of_re_eq hN
+  have hfN : MellinDisConvergent f N := hf.of_re_le_re (by rw [Complex.ofReal_re, hN])
+  have hgN : MellinDisConvergent g N := hg.of_re_le_re (by rw [Complex.ofReal_re, hN])
+  have hhN : MellinDisConvergent h N := hh.of_re_le_re (by rw [Complex.ofReal_re, hN])
   rw [mellinDis_mellinConv (hfN.add hgN) hhN,
     mellinDis_add f g N hfN hgN, mellinDis_add _ _ N (hfN.mellinConv hhN) (hgN.mellinConv hhN),
     mellinDis_mellinConv hfN hhN, mellinDis_mellinConv hgN hhN, add_mul]
