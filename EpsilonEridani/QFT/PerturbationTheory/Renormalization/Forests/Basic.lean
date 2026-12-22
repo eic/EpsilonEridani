@@ -35,8 +35,10 @@ R-operation of Bogoliubov and Parasiuk.
 
 * `IsZimmermannForest.finite`, `finite_setOf_isZimmermannForest`, `finite_setOf_isNormalForest`,
   `finite_setOf_isFullForest`: a finite graph has finitely many forests, normal forests and full
-  forests, each of them finite; the corresponding subtypes are `Finite` instances, so that sums
-  over forests can be transported along the equivalences below.
+  forests, each of them finite, and so has each of its subgraphs
+  (`finite_setOf_isNormalForest_of_le` and its siblings). The forest subtypes and the codomain
+  of `normalForestEquivSigma` are `Finite` instances, so that sums over forests can be
+  transported along the equivalences below.
 * `IsZimmermannForest.isChain_setOf_le`, `IsZimmermannForest.eq_of_covBy`: the elements of a
   forest containing a given element form a chain, so every element has at most one immediate
   successor in the forest; this is the property that the name "forest" records.
@@ -190,20 +192,35 @@ theorem IsZimmermannForest.finite [Finite V(G)] [Finite E(G)] (h : IsZimmermannF
     F.Finite :=
   Graph.finite_Iic.subset fun _ hγ => h.le hγ
 
+/-- A subgraph `γ ≤ G` of a finite graph has finitely many forests. -/
+theorem finite_setOf_isZimmermannForest_of_le [Finite V(G)] [Finite E(G)] (hγ : γ ≤ G) :
+    {F | IsZimmermannForest ω γ F}.Finite :=
+  Graph.finite_Iic.finite_subsets.subset fun _ hF _ hδ => (IsZimmermannForest.le hF hδ).trans hγ
+
+/-- A subgraph `γ ≤ G` of a finite graph has finitely many normal forests. -/
+theorem finite_setOf_isNormalForest_of_le [Finite V(G)] [Finite E(G)] (hγ : γ ≤ G) :
+    {F | IsNormalForest ω γ F}.Finite :=
+  (finite_setOf_isZimmermannForest_of_le hγ).subset fun _ hF => hF.isZimmermannForest
+
+/-- A subgraph `γ ≤ G` of a finite graph has finitely many full forests. -/
+theorem finite_setOf_isFullForest_of_le [Finite V(G)] [Finite E(G)] (hγ : γ ≤ G) :
+    {F | IsFullForest ω γ F}.Finite :=
+  (finite_setOf_isZimmermannForest_of_le hγ).subset fun _ hF => hF.isZimmermannForest
+
 /-- A finite graph has finitely many forests. -/
 theorem finite_setOf_isZimmermannForest [Finite V(G)] [Finite E(G)] :
     {F | IsZimmermannForest ω G F}.Finite :=
-  Graph.finite_Iic.finite_subsets.subset fun _ hF _ hγ => IsZimmermannForest.le hF hγ
+  finite_setOf_isZimmermannForest_of_le le_rfl
 
 /-- A finite graph has finitely many normal forests. -/
 theorem finite_setOf_isNormalForest [Finite V(G)] [Finite E(G)] :
     {F | IsNormalForest ω G F}.Finite :=
-  finite_setOf_isZimmermannForest.subset fun _ hF => hF.isZimmermannForest
+  finite_setOf_isNormalForest_of_le le_rfl
 
 /-- A finite graph has finitely many full forests. -/
 theorem finite_setOf_isFullForest [Finite V(G)] [Finite E(G)] :
     {F | IsFullForest ω G F}.Finite :=
-  finite_setOf_isZimmermannForest.subset fun _ hF => hF.isZimmermannForest
+  finite_setOf_isFullForest_of_le le_rfl
 
 instance [Finite V(G)] [Finite E(G)] : Finite {F // IsZimmermannForest ω G F} :=
   finite_setOf_isZimmermannForest.to_subtype
@@ -379,6 +396,13 @@ def normalForestEquivSigma [Finite V(G)] [Finite E(G)] :
     have hΦ (γ : M) : IsNormalForest ω γ (Φ γ).val := (Φ γ).property
     exact sigma_ext (hM.1.setOf_maximal_union_iUnion_eq hM.2 hΦ)
       fun γ _ hγ' => hM.1.setOf_lt_union_iUnion_eq hM.2 hΦ ⟨γ, hγ'⟩
+
+/-- The codomain of `normalForestEquivSigma` is finite. Its fibres are finite as well: the
+elements of `M` are subgraphs of `G`, so `finite_setOf_isNormalForest_of_le` applies to each. -/
+instance [Finite V(G)] [Finite E(G)] :
+    Finite (Σ M : {M // IsNormalForest ω G M ∧ M.PairwiseDisjoint id},
+      (γ : M.val) → {F // IsNormalForest ω γ F}) :=
+  Finite.of_equiv _ normalForestEquivSigma
 
 @[simp]
 theorem coe_normalForestEquivSigma_apply_fst [Finite V(G)] [Finite E(G)]
