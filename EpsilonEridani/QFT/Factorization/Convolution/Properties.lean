@@ -34,10 +34,9 @@ lemma integrand_smul_kernel (c : ℝ) (K : Kernel) (f : ℝ → ℝ) (x z : ℝ)
 
 lemma convolveAt_eq_of_kernel_eq
     (K K' : Kernel) (f : ℝ → ℝ) (x : ℝ)
-    (hK : ∀ x z, K x z = K' x z)
-    (μ : MeasureTheory.Measure ℝ := MeasureTheory.volume) :
-    convolveAt K f x μ = convolveAt K' f x μ := by
-  refine convolveAt_congr K K' f f x ?_ μ
+    (hK : ∀ x z, K x z = K' x z) :
+    convolveAt K f x = convolveAt K' f x := by
+  apply convolveAt_congr K K' f f x
   intro z
   simp [integrand, hK]
 

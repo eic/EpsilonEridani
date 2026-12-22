@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: witeg4
+-/
+module
+
+public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+public import EpsilonEridani.Particles.Parton.PDF.Basic
+
+/-!
+# DIS factorization with coefficient functionals
+
+The DIS structure function is a flavour sum of Mellin convolutions with coefficient
+functionals. The explicit Bjorken variable in the coefficient allows for the kinematic
+prefactors of the individual structure functions, such as the factor of `x` in `F₂`.
+The convolution is extended by zero outside the physical interval `(0, 1]`.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani.QFT.Factorization.DIS
+
+open EpsilonEridani.Particles.Parton.PDF (Pdf)
+
+variable {Flavor : Type} [Fintype Flavor]
+
+/-- The leading-order flavour sum of coefficient-functional convolutions, extended by
+zero outside the physical Bjorken interval. -/
+def loCoefficientStructureFunction (C : Flavor → ℝ → ℝ → CoefficientFunctional)
+    (f : Pdf Flavor) (x Q2 : ℝ) : ℝ :=
+  if x ∈ Set.Ioc (0 : ℝ) 1 then
+    ∑ i, CoefficientFunctional.convolve (C i x Q2) (fun z => f i z Q2) x
+  else 0
+
+/-- The coefficient-functional flavour sum on the physical interval, and zero outside it. -/
+theorem loCoefficientStructureFunction_def (C : Flavor → ℝ → ℝ → CoefficientFunctional)
+    (f : Pdf Flavor) (x Q2 : ℝ) :
+    loCoefficientStructureFunction C f x Q2 =
+      if x ∈ Set.Ioc (0 : ℝ) 1 then
+        ∑ i, CoefficientFunctional.convolve (C i x Q2) (fun z => f i z Q2) x
+      else 0 := (rfl)
+
+/-- Leading-order factorization of a structure function by coefficient functionals. -/
+def IsLOFactorizedByCoefficient (F : ℝ → ℝ → ℝ)
+    (C : Flavor → ℝ → ℝ → CoefficientFunctional) (f : Pdf Flavor) : Prop :=
+  ∀ x Q2, F x Q2 = loCoefficientStructureFunction C f x Q2
+
+/-- A leading-order coefficient factorization is pointwise equality with the flavour sum. -/
+theorem isLOFactorizedByCoefficient_iff (F : ℝ → ℝ → ℝ)
+    (C : Flavor → ℝ → ℝ → CoefficientFunctional) (f : Pdf Flavor) :
+    IsLOFactorizedByCoefficient F C f ↔ ∀ x Q2, F x Q2 = loCoefficientStructureFunction C f x Q2 :=
+  Iff.rfl
+
+end EpsilonEridani.QFT.Factorization.DIS
