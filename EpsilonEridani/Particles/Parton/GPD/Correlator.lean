@@ -13,6 +13,7 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
@@ -25,8 +26,8 @@ transport from `b` to `a` as an external classical (c-number) link. Where the li
 identity, as in light-cone gauge along the link direction, the formula reduces to the
 link-free quark matrix element used in QCD. The bilocal is built from
 `quarkBilocalOfLink`, which takes the link element as an argument; its expansion, rescaling,
-conjugation, spin-congruence, identity-link and gauge lemmas serve every choice of link, such as
-the link along a staple path.
+conjugation, spin-congruence, antiunitary-transformation, identity-link and gauge lemmas serve
+every choice of link, such as the link along a staple path.
 
 The light-cone separation is `z = s n̂`, with `P · n̂ = 1`. The two fields are evaluated at
 `-z/2` and `z/2` and Fourier transformed with phase `exp(i x s)` and measure `ds/(4π)`.
@@ -136,6 +137,22 @@ theorem quarkBilocalOfLink_endLift (S : Module.End ℂ Dirac) (U : G) (a b : Lor
     map_smul, inner_sum, inner_smul_right, Finset.sum_mul, Finset.mul_sum, mul_assoc,
     starRingEnd_apply]
   rw [Finset.sum_comm]
+
+/-- **Antiunitary transformation of the bilocal.** Suppose the chiral components of the two fields
+`ψ'` (at `a'`, `b'`, on the states `v'`, `u'`) are the images under an antiunitary colour map `κ`
+of those of `ψ` (at `a`, `b`, on `v`, `u`), and the link element `U'` acts on `κ`-images as `U`
+acts before `κ`. Then the bilocal with insertion `A` is the complex conjugate of the bilocal with
+the chirally conjugated insertion `chiralConj A`. -/
+theorem quarkBilocalOfLink_eq_conj_chiralConj
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} (κ : C → C)
+    (hκ : ∀ c d, ⟪κ c, κ d⟫_ℂ = ⟪d, c⟫_ℂ) {U U' : G} (hU : ∀ c, ρ U' (κ c) = κ (ρ U c))
+    {a b a' b' : Lorentz.Vector} {v u v' u' : H}
+    (hv : ∀ i, ψ' f a' v' (chiralBasis.coord i) = κ (ψ f a v (chiralBasis.coord i)))
+    (hu : ∀ i, ψ' f b' u' (chiralBasis.coord i) = κ (ψ f b u (chiralBasis.coord i))) :
+    quarkBilocalOfLink ρ ψ' A f U' a' b' v' u' =
+      conj (quarkBilocalOfLink ρ ψ (chiralConj A) f U a b v u) := by
+  simp only [quarkBilocalOfLink_eq_sum, hv, hu, hU, hκ, map_sum, map_mul,
+    Module.End.toMatrix_chiralConj, Matrix.map_apply, RCLike.conj_conj, inner_conj_symm]
 
 /-- The flavour-`f` quark bilocal between bra `v` and ket `u`, with an external classical
 colour link. The spin endomorphism `A` represents `γ⁰Γ`. -/
@@ -482,12 +499,8 @@ theorem regularQuarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : �
 theorem integrable_quarkLightConeProfile_swap
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u)) :
     Integrable (quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K.swap
-      (u.cast (by simp)) (v.cast (by simp))) := by
-  have hNeg := (Measure.measurePreserving_neg (volume : Measure ℝ)).integrable_comp_of_integrable h
-  have hc := Complex.conjCLE.toContinuousLinearMap.integrable_comp hNeg
-  convert hc using 1
-  funext s
-  exact quarkLightConeProfile_swap W ρ ψ A f K v u s
+      (u.cast (by simp)) (v.cast (by simp))) :=
+  h.of_eq_conj_neg (quarkLightConeProfile_swap W ρ ψ A f K v u)
 
 /-- Exchanging the incoming and outgoing momenta and states and taking the spin adjoint
 conjugates the correlator at the same momentum fraction. -/

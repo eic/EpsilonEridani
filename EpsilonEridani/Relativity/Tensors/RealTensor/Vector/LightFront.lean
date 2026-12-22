@@ -543,6 +543,18 @@ lemma ofLightFront_smul (c a b : ℝ) (kT : E²) :
 lemma ofLightFront_zero : ofLightFront 0 0 (0 : E²) = 0 :=
   map_zero lightFrontEquiv.symm
 
+@[simp]
+lemma ofLightFront_neg (a b : ℝ) (kT : E²) :
+    ofLightFront (-a) (-b) (-kT) = -ofLightFront a b kT :=
+  map_neg lightFrontEquiv.symm (a, b, kT)
+
+/-- With zero plus component, as for every separation on the light-front hyperplane `z⁺ = 0`,
+negating the minus and transverse components negates the four-vector. -/
+@[simp]
+lemma ofLightFront_zero_left_neg (b : ℝ) (kT : E²) :
+    ofLightFront 0 (-b) (-kT) = -ofLightFront 0 b kT := by
+  rw [← ofLightFront_neg, neg_zero]
+
 /-- The four-vector with light-front components `(0, b, 0)` is `b` times the light-like direction
 `ofLightFront 0 1 0`. -/
 lemma ofLightFront_zero_left_zero_right_eq_smul (b : ℝ) :

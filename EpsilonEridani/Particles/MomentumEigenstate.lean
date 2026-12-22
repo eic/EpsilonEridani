@@ -13,7 +13,10 @@ public import Mathlib.RepresentationTheory.Basic
 # Momentum eigenstates
 
 A momentum eigenstate in a representation of spacetime translations transforms by the
-character `a ↦ exp(i p · a)` of its four-momentum `p`.
+character `a ↦ exp(i p · a)` of its four-momentum `p`. Momentum eigenstates are transported
+along linear maps intertwining translations with a Minkowski isometry
+(`MomentumEigenstate.mapLorentz`), and along antilinear maps reversing translations
+(`MomentumEigenstate.mapAntilinear`), which keep the four-momentum.
 -/
 
 public section
@@ -61,5 +64,23 @@ theorem MomentumEigenstate.val_mapLorentz {p : Lorentz.Vector} (w : MomentumEige
     (U : H →ₗ[ℂ] H)
     (hU : ∀ a v, T (Multiplicative.ofAdd (F a)) (U v) =
       U (T (Multiplicative.ofAdd a) v)) : (w.mapLorentz F hF U hU).val = U w.val := (rfl)
+
+/-- An antilinear map reversing translations, `T a ∘ Θ = Θ ∘ T (-a)`, as for an antiunitary
+space-time reflection, sends a momentum eigenstate to one of the same four-momentum: the
+reversal of the translation and the complex conjugation of the phase compensate. -/
+def MomentumEigenstate.mapAntilinear {p : Lorentz.Vector} (w : MomentumEigenstate T p)
+    (Θ : H →ₗ⋆[ℂ] H)
+    (hΘ : ∀ a v, T (Multiplicative.ofAdd a) (Θ v) = Θ (T (Multiplicative.ofAdd (-a)) v)) :
+    MomentumEigenstate T p :=
+  ⟨Θ w.val, by
+    intro a
+    rw [hΘ, w.property, map_smulₛₗ, map_neg, ← Complex.exp_conj]
+    simp⟩
+
+@[simp]
+theorem MomentumEigenstate.val_mapAntilinear {p : Lorentz.Vector} (w : MomentumEigenstate T p)
+    (Θ : H →ₗ⋆[ℂ] H)
+    (hΘ : ∀ a v, T (Multiplicative.ofAdd a) (Θ v) = Θ (T (Multiplicative.ofAdd (-a)) v)) :
+    (w.mapAntilinear Θ hΘ).val = Θ w.val := (rfl)
 
 end EpsilonEridani
