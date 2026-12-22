@@ -26,6 +26,8 @@ behind the name "forest" in Zimmermann's forest formula.
   successor in the family.
 * `Set.Pairwise.disjoint_of_maximal`, `Set.Pairwise.pairwiseDisjoint_setOf_maximal`: the maximal
   elements of a laminar family are pairwise disjoint.
+* `Set.PairwiseDisjoint.eq_of_le_of_le`: a non-bottom element lies below at most one element of
+  a pairwise disjoint family.
 
 ## References
 
@@ -73,3 +75,14 @@ theorem pairwiseDisjoint_setOf_maximal (hF : F.Pairwise NestedOrDisjoint) :
   hF.disjoint_of_maximal ha hb hne
 
 end Set.Pairwise
+
+namespace Set.PairwiseDisjoint
+
+variable {α : Type*} [PartialOrder α] [OrderBot α] {M : Set α} {a b c : α}
+
+/-- A non-bottom element lies below at most one element of a pairwise disjoint family. -/
+theorem eq_of_le_of_le (hM : M.PairwiseDisjoint id) (ha : a ≠ ⊥) (hb : b ∈ M) (hc : c ∈ M)
+    (hab : a ≤ b) (hac : a ≤ c) : b = c :=
+  hM.elim hb hc fun hd => ha (disjoint_self.mp (hd.mono hab hac))
+
+end Set.PairwiseDisjoint

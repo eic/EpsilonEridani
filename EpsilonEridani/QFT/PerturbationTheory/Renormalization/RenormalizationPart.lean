@@ -27,10 +27,8 @@ subtractions of the R-operation act on, and the elements of the forests in
 
 ## Main statements
 
-* `IsRenormalizationPart.ne_bot`, `IsRenormalizationPart.not_disjoint_of_le`: a renormalisation
-  part is non-empty, so two graphs containing it are not disjoint.
-* `IsRenormalizationPart.eq_of_le_of_le`: a renormalisation part lies in at most one element of
-  a pairwise disjoint family.
+* `IsRenormalizationPart.ne_bot`: a renormalisation part is non-empty, so it lies in at most one
+  element of a pairwise disjoint family (`Set.PairwiseDisjoint.eq_of_le_of_le`).
 * `isRenormalizationPart_iff_of_le`: being a renormalisation part is intrinsic to the subgraph.
 * `isRenormalizationPart_banana_pair`: a pair of parallel lines, the one-loop bubble of `φ⁴`
   theory, is a renormalisation part of every graph containing it.
@@ -77,18 +75,6 @@ theorem IsRenormalizationPart.vertexSet_nonempty (h : IsRenormalizationPart ω G
 
 theorem IsRenormalizationPart.ne_bot (h : IsRenormalizationPart ω G γ) : γ ≠ ⊥ :=
   Graph.ne_bot_iff.mpr h.vertexSet_nonempty
-
-/-- Two graphs that both contain a renormalisation part are not disjoint (a renormalisation part
-is not disjoint from itself). -/
-theorem IsRenormalizationPart.not_disjoint_of_le (h : IsRenormalizationPart ω G γ)
-    (hδ : γ ≤ δ) (hδ' : γ ≤ δ') : ¬ Disjoint δ δ' := fun hd =>
-  h.ne_bot (disjoint_self.mp (hd.mono hδ hδ'))
-
-/-- A renormalisation part lies in at most one element of a pairwise disjoint family. -/
-theorem IsRenormalizationPart.eq_of_le_of_le {M : Set (Graph α β)}
-    (h : IsRenormalizationPart ω G γ) (hM : M.PairwiseDisjoint id) (hδ : δ ∈ M)
-    (hδ' : δ' ∈ M) (h₁ : γ ≤ δ) (h₂ : γ ≤ δ') : δ = δ' :=
-  hM.elim hδ hδ' (h.not_disjoint_of_le h₁ h₂)
 
 /-- A renormalisation part of `G` is one of every graph containing `G`. -/
 theorem IsRenormalizationPart.mono (h : IsRenormalizationPart ω G γ) (hG : G ≤ G') :
