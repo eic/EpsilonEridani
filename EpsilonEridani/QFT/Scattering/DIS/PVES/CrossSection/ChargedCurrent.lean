@@ -12,7 +12,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.ChargedCurrent
 # The charged-current cross section and its helicity structure
 
 In charged-current deep-inelastic scattering the lepton exchanges a `W` boson with the target:
-`e⁻ p → ν X` and `ν̄ p → e⁺ X` deliver a `W⁻` to the target, `e⁺ p → ν̄ X` and `ν p → e⁻ X` a
+`e⁻ p → ν X` and `νbar p → e⁺ X` deliver a `W⁻` to the target, `e⁺ p → νbar X` and `ν p → e⁻ X` a
 `W⁺`. This file defines the differential cross section `d²σ/dx dQ²` of a massless lepton of
 definite helicity as the contraction of the helicity-projected leptonic Dirac trace
 (`Electroweak.helicityLeptonicTrace`), with a charged-current vertex at each end, with the
@@ -27,13 +27,13 @@ the Standard Model vertex is `γ^μ (1 - γ⁵) = 2 γ^μ P_L` (`leptonChargedCu
 antilepton is described by the charge-conjugate pair `(-1, 1)`
 (`antileptonChargedCurrentCouplings`), whose vertex is `-2 γ^μ P_R`.
 
-With the charged-current interaction `-(g / (2√2)) ψ̄ γ^μ (1 - γ⁵) ψ' W_μ` and
+With the charged-current interaction `-(g / (2√2)) ψbar γ^μ (1 - γ⁵) ψ' W_μ` and
 `G_F / √2 = g² / (8 M_W²)`, the `W`-exchange amplitude is the photon-exchange one with `e²/Q²`
 replaced by `(g²/8) / (Q² + M_W²)`. In the normalisation of `Inclusive.dSigmaDxDQ2` this replaces
 the photon flux factor `K / (x Q²) = 2π α² / (x Q⁴)` by `G_F² / (16 π x) · (M_W² / (M_W² + Q²))²`,
 the square of the `W` propagator relative to its value at `Q² = 0`. The hadronic structure functions
 `F₁`, `F₂`, `F₃` are those of the `W` current `γ^μ (1 - γ⁵)` on the target, in the normalisation
-of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (u_i + d̄_j)`.
+of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (u_i + dbar_j)`.
 
 ## Main results
 
@@ -43,7 +43,7 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
 * **The helicity theorem.** `CrossSection.chargedCurrent_true_eq_zero_of_gR_eq_zero`: for a purely
   left-handed vertex (`g_R = 0`), the cross section of a right-handed beam vanishes identically, at
   every kinematic point and for every hadronic tensor. The proof is the chiral projection: the
-  right-helicity spin density `P_R k̸` is annihilated by the left-handed vertex
+  right-helicity spin density `P_R (slash k)` is annihilated by the left-handed vertex
   (`Electroweak.helicityProjector_mul_va`), so the Dirac trace itself vanishes
   (`Electroweak.helicityLeptonicTrace_eq_zero_of_helicityCoupling_eq_zero`). In particular a
   right-handed electron and a left-handed positron have no charged-current cross section
@@ -55,7 +55,7 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   functions `DIS.f2CCMinusLO`, `DIS.xf3CCMinusLO` (and their `W⁺` versions) with mixing matrix `V`
   and the Callan–Gross `F₁ = F₂ / (2x)`. They depend on `V` only through the moduli of its entries
   (`CrossSection.chargedCurrentMinusLO_eq_of_norm_eq`). For an electron and a positron beam they
-  are the textbook `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (u_i + (1-y)² d̄_j)` and
+  are the textbook `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (u_i + (1-y)² dbar_j)` and
   `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (ū_i + (1-y)² d_j)`
   (`CrossSection.chargedCurrentMinusLO_lepton_false`,
   `CrossSection.chargedCurrentPlusLO_antilepton_true`).
@@ -377,7 +377,7 @@ private theorem sum_sum_mul_add_mul (w : ι → κ → ℝ) (a : ι → ℝ) (b 
 
 /-- **The electron cross section.** For a left-handed electron, massless leptons, a massless
 target and `x ≠ 0`, the leading-order `W⁻` cross section is
-`G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (u_i + (1-y)² d̄_j)`. -/
+`G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (u_i + (1-y)² dbar_j)`. -/
 theorem chargedCurrentMinusLO_lepton_false (hk : g K.k K.k = 0)
     (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = 0) (hpk : g K.p K.k ≠ 0)
     (hx : K.xBj g ≠ 0) :
