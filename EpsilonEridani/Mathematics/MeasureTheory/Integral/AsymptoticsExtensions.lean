@@ -44,14 +44,14 @@ theorem LocallyIntegrable.integrable_of_integrable_norm_pow_smul (hf : LocallyIn
 
 end MeasureTheory
 
-namespace EpsilonEridani
+namespace Asymptotics
 
-open Asymptotics Filter MeasureTheory Set
+open Filter MeasureTheory Set
 
 /-- Asymptotically equivalent real functions have asymptotically equivalent tail integrals
 when the comparison function is eventually nonnegative and both are integrable on sufficiently
 far tails. -/
-theorem isEquivalent_integral_Ioi_of_nonneg (f g : ℝ → ℝ) {μ : Measure ℝ}
+theorem IsEquivalent.integral_Ioi_of_nonneg {f g : ℝ → ℝ} {μ : Measure ℝ}
     (h : f ~[atTop] g) (hg₀ : ∀ᶠ x in atTop, 0 ≤ g x)
     (hf : ∀ᶠ x in atTop, IntegrableOn f (Ioi x) μ)
     (hg : ∀ᶠ x in atTop, IntegrableOn g (Ioi x) μ) :
@@ -68,4 +68,4 @@ theorem isEquivalent_integral_Ioi_of_nonneg (f g : ℝ → ℝ) {μ : Measure �
   simpa only [Pi.sub_apply, Real.norm_of_nonneg (hnonneg t ht)] using
     (hR t (hx.trans ht.le)).1
 
-end EpsilonEridani
+end Asymptotics

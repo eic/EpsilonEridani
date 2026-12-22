@@ -48,7 +48,7 @@ theorem isEquivalent_photonFluxProfile_atTop :
   have hg (ξ : ℝ) : IntegrableOn (fun x : ℝ ↦ π / 2 * exp (-(2 * x))) (Ioi ξ) := by
     simpa only [IntegrableOn, neg_mul] using
       (integrableOn_exp_mul_Ioi (by norm_num : (-2 : ℝ) < 0) ξ).const_mul (π / 2)
-  have h := isEquivalent_integral_Ioi_of_nonneg _ _ (isEquivalent_mul_besselK_sq_atTop 1)
+  have h := (isEquivalent_mul_besselK_sq_atTop 1).integral_Ioi_of_nonneg
     (.of_forall fun _ ↦ by positivity) hf (.of_forall hg)
   exact (h.congr_left ((eventually_gt_atTop 0).mono fun _ hξ ↦
     (photonFluxProfile_eq_integral hξ).symm)).congr_right (.of_forall hexp)
