@@ -213,10 +213,11 @@ theorem integrable_lightConeProfile_integrand
 
 /-- Translation covariance of the dressed field gives the light-cone bilocal as the Fourier
 transform of its positive spectral measure (using the negative sign in the phase).
-Both integrals use the Bochner integral convention, with absolute convergence of the state
-sum ensured by `integrable_lightConeProfile_integrand`. -/
+Integrability of the squared origin amplitude ensures finite spectral weight and, by
+`integrable_lightConeProfile_integrand`, absolute convergence of the state sum. -/
 theorem lightConeProfile_eq_charFun
     (hr : Measurable fun x => K.frequency (r x)) (hA : Measurable (K.stateWeight A))
+    (_hweight : Integrable (fun x => ‖A K 0 x‖ ^ 2) μ)
     (s : ℝ) (hphase : ∀ᵐ x ∂μ, A K s x =
       Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • A K 0 x) :
     K.lightConeProfile μ A s = charFun (K.spectralMeasure μ r A) (-s) := by
@@ -226,19 +227,21 @@ theorem lightConeProfile_eq_charFun
   simpa only [Complex.ofReal_mul] using K.inner_ae_eq_of_phase μ r A s hphase
 
 /-- The Fourier phase is a consequence of translation covariance for the matrix element of the
-field on momentum eigenstates of the full observed-plus-unobserved system. -/
+field on momentum eigenstates of the full observed-plus-unobserved system, with integrable
+squared origin amplitude. -/
 theorem lightConeProfile_eq_charFun_of_translation {H : Type*} [AddCommGroup H] [Module ℂ H]
     {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
     (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
     (v : (x : X) → MomentumEigenstate T (K.momentum + r x))
     (hr : Measurable fun x => K.frequency (r x))
     (hA : Measurable (K.stateWeight (quarkAmplitudeOfField ψ fun x => (v x).val)))
+    (hweight : Integrable (fun x => ‖quarkAmplitudeOfField ψ (fun x => (v x).val) K 0 x‖ ^ 2) μ)
     (s : ℝ)
     (htranslate : ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection)
       (T (Multiplicative.ofAdd (s • K.lightConeDirection)) (v x).val) = ψ K 0 (v x).val) :
     K.lightConeProfile μ (quarkAmplitudeOfField ψ fun x => (v x).val) s =
       charFun (K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val)) (-s) := by
-  apply K.lightConeProfile_eq_charFun μ r _ hr hA s
+  apply K.lightConeProfile_eq_charFun μ r _ hr hA hweight s
   filter_upwards [htranslate] with x hx
   rw [(v x).property, map_smul] at hx
   have he : ⟪K.momentum + r x, s • K.lightConeDirection⟫ₘ = s * K.frequency (r x) := by
