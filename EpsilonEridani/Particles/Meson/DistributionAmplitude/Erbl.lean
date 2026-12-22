@@ -357,7 +357,8 @@ theorem integrableOn_erblKernel_mul_sub_erblKernel_mul {φ : ℝ → ℝ} {C r :
   -- integrable in `v`.
   have h₀ : IntegrableOn (fun v : ℝ => |u - v| ^ ((r : ℝ) - 1)) (Icc 0 1) := by
     simpa only [Real.norm_eq_abs] using TauCeti.integrableOn_norm_sub_rpow_of_isBounded (E := ℝ)
-      (mu := volume) (by simpa using NNReal.coe_pos.2 hr) (Metric.isBounded_Icc 0 1) u
+      (mu := volume) (by rw [Module.finrank_self, Nat.cast_one]; linarith [NNReal.coe_pos.2 hr])
+      (Metric.isBounded_Icc 0 1) u
   have hg := ((h₀.const_mul C).add ((integrableOn_rpow_Icc (by norm_num : (-1 : ℝ) < -(1 / 2))
     0 1).const_mul (M * u ^ (-(1 / 2) : ℝ)))).add ((integrableOn_sub_rpow_Icc
     (by norm_num : (-1 : ℝ) < -(1 / 2)) 0 1).const_mul (M * (1 - u) ^ (-(1 / 2) : ℝ)))

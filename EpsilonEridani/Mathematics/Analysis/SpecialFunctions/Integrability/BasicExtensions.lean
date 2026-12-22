@@ -53,7 +53,8 @@ theorem integrable_abs_sub_rpow_prod_Icc {s : ℝ} (hs : -1 < s) (a b c d : ℝ)
     Integrable (fun p : ℝ × ℝ => |p.1 - p.2| ^ s)
       ((volume.restrict (Icc a b)).prod (volume.restrict (Icc c d))) := by
   simpa only [zero_sub, norm_neg, Real.norm_eq_abs] using
-    (TauCeti.integrableOn_norm_sub_rpow_of_isBounded (E := ℝ) (mu := volume) (by simpa using hs)
-      (Metric.isBounded_Icc (a - d) (b - c)) 0).integrable_comp_sub_prod_Icc
+    (TauCeti.integrableOn_norm_sub_rpow_of_isBounded (E := ℝ) (mu := volume)
+      (by rwa [Module.finrank_self, Nat.cast_one]) (Metric.isBounded_Icc (a - d) (b - c))
+      0).integrable_comp_sub_prod_Icc
 
 end EpsilonEridani
