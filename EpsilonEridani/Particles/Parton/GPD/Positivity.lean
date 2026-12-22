@@ -9,7 +9,7 @@ public import EpsilonEridani.Particles.Parton.GPD.ImpactParameter
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic
 public import EpsilonEridani.Particles.Parton.PDF.Model
 import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
-import TauCeti.Analysis.PositiveDefinite.AddGroup
+import TauCeti.Analysis.PositiveDefinite.Kernel.Bounds
 
 /-!
 # Positivity bounds on generalized parton distributions
@@ -216,7 +216,7 @@ plane and `H(x, 0, 0)` is the forward density, then the positivity matrix at zer
 positive semidefinite for every `t ≤ 0`. Positive definiteness is the hypothesis of
 `impactParameterTransform_nonneg`, so it implies the zero-skewness bound. -/
 theorem posSemidef_positivityMatrix_zero_skewness_of_posSemidef {M : Model Flavor}
-    {f : PDF.Pdf Flavor} {Q2 : ℝ} {i : Flavor} {x t : ℝ} (hfwd : ForwardLimitToPdfAtScale M f Q2)
+    {f : PDF.Pdf Flavor} {Q2 : ℝ} {i : Flavor} {x t : ℝ} (hfwd : M.H i x 0 0 = f i x Q2)
     (hpd : Matrix.PosSemidef fun a b : Transverse => zeroSkewnessProfile M.H i x (a - b))
     (ht : t ≤ 0) :
     (positivityMatrix M f Q2 i x 0 t).PosSemidef := by
@@ -224,12 +224,12 @@ theorem posSemidef_positivityMatrix_zero_skewness_of_posSemidef {M : Model Flavo
   set Δ : Transverse := EuclideanSpace.single (0 : Fin 2) √(-t)
   have hΔ : -‖Δ‖ ^ 2 = t := by
     simp [Δ, PiLp.norm_single, Real.sq_sqrt (neg_nonneg.2 ht)]
-  have hle := (TauCeti.IsPositiveDefiniteSub.of_posSemidef hpd).norm_apply_le_map_zero_re Δ
+  have hle := hpd.norm_apply_le_map_zero_re Δ
   norm_num [hΔ] at hle
   have h0 : 0 ≤ M.H i x 0 0 := (abs_nonneg _).trans hle
   rw [posSemidef_positivityMatrix_iff]
   simp only [momentumFractionIn_zero_right, momentumFractionOut_zero_right,
-    helicityNonFlip_zero_skewness, ← hfwd i x]
+    helicityNonFlip_zero_skewness, ← hfwd]
   exact ⟨h0, h0, by rw [← sq, ← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hle 2⟩
 
 /-! ### Bounds without positive definiteness -/
