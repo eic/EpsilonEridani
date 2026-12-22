@@ -316,6 +316,14 @@ theorem sigmaTTPrime_fromG1G2 (g₁ g₂ : ℝ) :
   field_simp [B.mass_pos.ne', B.energy_pos.ne']
   ring
 
+/-- The frame orientation on `(ε_L, e₂, q, e₁)` is the photon virtuality `Q`. -/
+lemma det_longitudinalPhoton_basis_two_q_basis_one :
+    B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 1] = Q := by
+  rw [B.longitudinalPhoton_def, B.q_eq, Basis.det_apply, Matrix.det_fin_four]
+  simp [Basis.toMatrix_apply]
+  field_simp [B.Q_ne_zero]
+  linear_combination -(Real.sq_sqrt B.virtuality_pos.le) - B.Q2_eq
+
 /-- Longitudinal-transverse interference for target spin transverse to the photon momentum
 is `γ (g₁ + g₂)`. -/
 theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
@@ -329,13 +337,7 @@ theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
     spinStructureTwo_eq_smul_spinStructureOne_of_S_q_eq_zero _ _ hS, spinStructureOne_apply]
   simp only [LinearMap.smul_apply, smul_eq_mul, spinStructureOne_apply,
     B.transverseTarget_S, B.transverseTarget_toDisKinematics]
-  rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq]
-  have h : B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 1] = Q := by
-    rw [B.longitudinalPhoton_def, B.q_eq, Basis.det_apply, Matrix.det_fin_four]
-    simp [Basis.toMatrix_apply]
-    field_simp [B.Q_ne_zero]
-    linear_combination -(Real.sq_sqrt B.virtuality_pos.le) - B.Q2_eq
-  rw [h]
+  rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq, B.det_longitudinalPhoton_basis_two_q_basis_one]
   field_simp [B.mass_pos.ne', B.energy_pos.ne']
 
 /-- The virtual-photon transverse asymmetry, using the tensor with longitudinal target spin.

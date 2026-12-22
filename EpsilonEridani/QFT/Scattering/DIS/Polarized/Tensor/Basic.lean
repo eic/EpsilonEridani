@@ -457,8 +457,8 @@ def fromG1G2LinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Dis
     + (√(K.M2 g) / g K.p K.q ^ 2 * g₂) • spinStructureTwoLinearMap g ε K
 
 /-- Evaluation of `fromG1G2LinearMap` at a spin vector. -/
-lemma fromG1G2LinearMap_apply (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V)
-    (g₁ g₂ : ℝ) (s : V) :
+@[simp low] lemma fromG1G2LinearMap_apply (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (g₁ g₂ : ℝ) (s : V) :
     fromG1G2LinearMap g ε K g₁ g₂ s =
       (√(K.M2 g) / g K.p K.q * g₁) • spinStructureOneLinearMap ε K s
         + (√(K.M2 g) / g K.p K.q ^ 2 * g₂) • spinStructureTwoLinearMap g ε K s :=
@@ -491,14 +491,14 @@ theorem isAlt_fromG1G2LinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ
     ((isAlt_spinStructureTwoLinearMap g ε K s).smul _)
 
 /-- At every spin, `fromG1G2LinearMap` is conserved in its first slot. -/
-@[simp] theorem fromG1G2LinearMap_conserved_left (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+@[simp↓] theorem fromG1G2LinearMap_conserved_left (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : DisKinematics V) (g₁ g₂ : ℝ) (s w : V) : fromG1G2LinearMap g ε K g₁ g₂ s K.q w = 0 := by
   simp only [fromG1G2LinearMap_apply, LinearMap.add_apply, LinearMap.smul_apply,
     spinStructureOneLinearMap_conserved_left, spinStructureTwoLinearMap_conserved_left,
     smul_zero, add_zero]
 
 /-- At every spin, `fromG1G2LinearMap` is conserved in its second slot. -/
-@[simp] theorem fromG1G2LinearMap_conserved_right (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+@[simp↓] theorem fromG1G2LinearMap_conserved_right (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : DisKinematics V) (g₁ g₂ : ℝ) (s v : V) : fromG1G2LinearMap g ε K g₁ g₂ s v K.q = 0 := by
   simp only [fromG1G2LinearMap_apply, LinearMap.add_apply, LinearMap.smul_apply,
     spinStructureOneLinearMap_conserved_right, spinStructureTwoLinearMap_conserved_right,

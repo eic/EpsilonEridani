@@ -8,6 +8,9 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.PhotonAbsorption
 public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
+import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
+import Physlib.Relativity.PauliMatrices.SelfAdjoint
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
@@ -27,10 +30,11 @@ comptonMatrix W A = W ⊗ 1 + i ∑ₖ A(eₖ) ⊗ σₖ,
 ```
 
 with `σₖ` the Pauli matrices (`PhotonFrame.comptonMatrix`): taking its partial trace against the
-nucleon density matrix `(1 + s·σ)/2` recovers the tensor `W + i A(S)` on the photon polarisations
-(`PhotonFrame.sum_comptonMatrix`). This matrix is the Gram matrix of the transition amplitudes
-`⟨X| J·ε |N, h⟩` summed over final states `X`, so the probability interpretation of the forward
-amplitudes makes it positive semidefinite. That is the single physical hypothesis of this module,
+matrix `(1 + s·σ)/2`, the nucleon density matrix when `‖s‖ ≤ 1`, recovers the tensor `W + i A(S)`
+on the photon polarisations (`PhotonFrame.partialTraceRight_comptonMatrix_mul_one_kronecker`).
+This matrix is the Gram matrix of the transition amplitudes `⟨X| J·ε |N, h⟩` summed over final
+states `X`, so the probability interpretation of the forward amplitudes makes it positive
+semidefinite. That is the single physical hypothesis of this module,
 carried as `(B.comptonMatrix W A).PosSemidef`, in the style of `PDF.SpinDensity`; for a symmetric
 `W` and alternating `A` the matrix is Hermitian (`PhotonFrame.isHermitian_comptonMatrix`), so only
 positivity is assumed. Averaging over the nucleon spin leaves the unpolarised helicity matrix
@@ -58,7 +62,7 @@ For the decomposed tensor, with `W` satisfying `IsF1F2Decomposition` and
   `|g₁ − γ² g₂| ≤ σ_T`, that is `|A₁| ≤ 1`.
 * `PhotonFrame.two_mul_sq_gamma_mul_add_le` and `PhotonFrame.sq_A2_le`:
   `2 γ² (g₁ + g₂)² ≤ (σ_T + g₁ − γ² g₂) σ_L`, that is the refined bound
-  `A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / σ_T`. This is the form given by Soffer and Teryaev; the
+  `A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / σ_T`. This is the improved bound of Soffer and Teryaev; the
   factor `1/2` reflects the normalisation of `PhotonFrame.sigmaLTPrime` as a single antisymmetric
   entry, and the sign in `1 + A₁` is that of the orientation `B.basis.det` used by
   `PhotonFrame.A1`.
@@ -73,8 +77,10 @@ Every statement is at one kinematic point.
 
 * M. Anselmino, A. Efremov and E. Leader, *The theory and phenomenology of polarized deep
   inelastic scattering*, Phys. Rept. **261** (1995) 1, §§2–3.
-* J. Soffer and O. V. Teryaev, *The role of g₂ in relating the Schwinger and
-  Gerasimov-Drell-Hearn sum rules*, Phys. Rev. D **51** (1995) 25.
+* J. Soffer and O. V. Teryaev, *Improved positivity bound for deep inelastic scattering on
+  transversely polarized nucleon*, arXiv:hep-ph/9906455 (1999).
+* J. Soffer and O. V. Teryaev, *Positivity constraints and flavor dependence of higher twists*,
+  Phys. Lett. B **490** (2000) 106, arXiv:hep-ph/0005132.
 -/
 
 public section
@@ -113,36 +119,59 @@ def comptonMatrix (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) :
         pauliMatrix (Sum.inr k)
 
 /-- The entries of `comptonMatrix`. -/
-lemma comptonMatrix_apply (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) (a b : Fin 3) (h h' : Fin 2) :
+@[simp low] lemma comptonMatrix_apply (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) (a b : Fin 3)
+    (h h' : Fin 2) :
     B.comptonMatrix W A (a, h) (b, h') =
       W (B.polarization a) (B.polarization b) * (1 : Matrix (Fin 2) (Fin 2) ℂ) h h' +
         I * ∑ k : Fin 3, A (B.basis k.succ) (B.polarization a) (B.polarization b) *
           pauliMatrix (Sum.inr k) h h' := by
   simp [comptonMatrix, Matrix.sum_apply]
 
-/-- The partial trace of `comptonMatrix` against the nucleon density matrix `(1 + s·σ)/2` of
-rest-frame spin `s` is the hadronic tensor `W + i A(S)` of the spin four-vector
-`S = ∑ₖ sₖ eₖ`, evaluated on the photon polarisations. -/
-theorem sum_comptonMatrix (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) (s : Fin 3 → ℝ) (a b : Fin 3) :
-    ∑ h : Fin 2, ∑ h' : Fin 2, ((1 / 2 : ℂ) • (1 + vectorMatrix s)) h' h *
-        B.comptonMatrix W A (a, h) (b, h') =
-      W (B.polarization a) (B.polarization b) +
+/-- The partial trace of `comptonMatrix` against the matrix `(1 + s·σ)/2`, the nucleon density
+matrix of rest-frame spin `s` when `‖s‖ ≤ 1`, is the hadronic tensor `W + i A(S)` of the spin
+four-vector `S = ∑ₖ sₖ eₖ`, evaluated on the photon polarisations. -/
+theorem partialTraceRight_comptonMatrix_mul_one_kronecker (W : Bilin V) (A : V →ₗ[ℝ] Bilin V)
+    (s : Fin 3 → ℝ) :
+    partialTraceRight (B.comptonMatrix W A *
+        ((1 : Matrix (Fin 3) (Fin 3) ℂ) ⊗ₖ ((1 / 2 : ℂ) • (1 + vectorMatrix s)))) =
+      of fun a b => (W (B.polarization a) (B.polarization b) : ℂ) +
         I * A (∑ k : Fin 3, s k • B.basis k.succ) (B.polarization a) (B.polarization b) := by
-  simp [comptonMatrix_apply, Fin.sum_univ_two, Fin.sum_univ_three, vectorMatrix, pauliMatrix,
-    map_smul]
-  ring_nf
-  rw [I_pow_three]
-  ring
+  have h₁ : trace ((1 : Matrix (Fin 2) (Fin 2) ℂ) * ((1 / 2 : ℂ) • (1 + vectorMatrix s))) = 1 := by
+    simp [trace_vectorMatrix]
+  have hσ (k : Fin 3) :
+      trace (pauliMatrix (Sum.inr k) * ((1 / 2 : ℂ) • (1 + vectorMatrix s))) = (s k : ℂ) := by
+    have h₀ := trace_pauliMatrix_mul_pauliMatrix (Sum.inl 0) (Sum.inr k)
+    rw [pauliMatrix_inl_zero_eq_one, Matrix.one_mul] at h₀
+    simp [vectorMatrix, Matrix.mul_add, trace_sum, h₀, KroneckerDelta.kroneckerDelta,
+      Finset.mul_sum]
+    ring
+  have hsum (f : Fin 3 → Matrix (Fin 3 × Fin 2) (Fin 3 × Fin 2) ℂ) :
+      partialTraceRight (∑ k, f k) = ∑ k, partialTraceRight (f k) :=
+    map_sum (AddMonoidHom.mk' partialTraceRight partialTraceRight_add) f _
+  rw [comptonMatrix, Matrix.add_mul, Matrix.smul_mul, Matrix.sum_mul, partialTraceRight_add,
+    partialTraceRight_smul, hsum]
+  simp only [← mul_kronecker_mul, Matrix.mul_one, partialTraceRight_kronecker, h₁, hσ, one_smul]
+  ext a b
+  simp [Matrix.sum_apply, map_sum, Finset.mul_sum]
 
 /-- For a symmetric spin-independent part and an alternating spin-dependent part,
 `comptonMatrix` is Hermitian. -/
 theorem isHermitian_comptonMatrix {W : Bilin V} {A : V →ₗ[ℝ] Bilin V} (hW : W.IsSymm)
     (hA : ∀ s, (A s).IsAlt) : (B.comptonMatrix W A).IsHermitian := by
-  ext ⟨a, h⟩ ⟨b, h'⟩
-  simp only [conjTranspose_apply, comptonMatrix_apply, Fin.sum_univ_three]
-  rw [hW.eq (B.polarization a), ← (hA _).neg_eq (B.polarization a),
-    ← (hA _).neg_eq (B.polarization a), ← (hA _).neg_eq (B.polarization a)]
-  fin_cases h <;> fin_cases h' <;> simp [pauliMatrix] <;> ring
+  have hW' : (of fun a b => (W (B.polarization a) (B.polarization b) : ℂ))ᴴ =
+      of fun a b => (W (B.polarization a) (B.polarization b) : ℂ) := by
+    ext a b
+    simp [hW.eq (B.polarization a)]
+  have hA' (k : Fin 3) :
+      (of fun a b => (A (B.basis k.succ) (B.polarization a) (B.polarization b) : ℂ))ᴴ =
+        (-1 : ℂ) • of fun a b =>
+          (A (B.basis k.succ) (B.polarization a) (B.polarization b) : ℂ) := by
+    ext a b
+    simp [← (hA _).neg_eq (B.polarization a)]
+  rw [IsHermitian, comptonMatrix, conjTranspose_add, conjTranspose_smul, conjTranspose_sum]
+  simp only [conjTranspose_kronecker, conjTranspose_one, hW', hA', pauliMatrix_selfAdjoint,
+    smul_kronecker, ← Finset.smul_sum, smul_smul, star_def, conj_I]
+  norm_num
 
 /-- Real part of the quadratic form of the Compton matrix on the state `(e₁ ∓ i e₂) ⊗ |+⟩`. -/
 private lemma re_transverse (W : Bilin V) (A : V →ₗ[ℝ] Bilin V) (t : ℝ) :
@@ -241,7 +270,6 @@ private lemma interference_fromG1G2LinearMap (g₁ g₂ : ℝ) :
     fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 2) (B.basis 1) B.longitudinalPhoton -
         fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1) (B.basis 2) B.longitudinalPhoton =
       2 * (K.gamma g * (g₁ + g₂)) := by
-  have hQ : Real.sqrt (K.Q2 g) ≠ 0 := (Real.sqrt_pos.mpr B.virtuality_pos).ne'
   have hq (i : Fin 4) (hi : i ≠ 0) (hi' : i ≠ 3) : g (B.basis i) K.q = 0 := by
     rw [B.isSymm.eq]; exact B.apply_q_basis_eq_zero hi hi'
   have h₁ : fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1) (B.basis 2)
@@ -259,10 +287,12 @@ private lemma interference_fromG1G2LinearMap (g₁ g₂ : ℝ) :
     rw [B.sqrt_M2_eq, B.p_dot_q, B.gamma_eq]
     have h : B.basis.det ![B.basis 1, B.longitudinalPhoton, K.q, B.basis 2] =
         Real.sqrt (K.Q2 g) := by
-      rw [B.longitudinalPhoton_def, B.q_eq, Basis.det_apply, Matrix.det_fin_four]
-      simp [Basis.toMatrix_apply]
-      field_simp [hQ]
-      linear_combination -(Real.sq_sqrt B.virtuality_pos.le) - B.Q2_eq
+      have hσ : ![B.basis 1, B.longitudinalPhoton, K.q, B.basis 2] =
+          ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 1] ∘
+            (Equiv.swap 0 1 * Equiv.swap 0 3 : Equiv.Perm (Fin 4)) := by
+        ext i; fin_cases i <;> rfl
+      rw [← B.det_longitudinalPhoton_basis_two_q_basis_one, hσ, AlternatingMap.map_perm]
+      simp [Equiv.Perm.sign_mul]
     rw [h]
     field_simp [B.mass_pos.ne', B.energy_pos.ne']
   rw [h₁, h₂]
@@ -274,7 +304,8 @@ variable {F1 F2c g₁ g₂ : ℝ}
 theorem abs_sub_gammaSq_mul_le_sigmaT
     (hH : (B.comptonMatrix W (fromG1G2LinearMap g B.basis.det K g₁ g₂)).PosSemidef) :
     |g₁ - K.gammaSq g * g₂| ≤ B.sigmaT W := by
-  simpa [B.sigmaTTPrime_fromG1G2LinearMap] using abs_sigmaTTPrime_le_sigmaT hH
+  rw [← B.sigmaTTPrime_fromG1G2LinearMap]
+  exact abs_sigmaTTPrime_le_sigmaT hH
 
 /-- For the decomposed spin-dependent tensor, the longitudinal-transverse interference
 `σ_LT' = γ (g₁ + g₂)` obeys `2 σ_LT'² ≤ (σ_T + σ_TT') σ_L` with `σ_TT' = g₁ − γ² g₂`. -/
@@ -327,9 +358,7 @@ theorem abs_A2_le_sqrt (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
     div_nonneg (sigmaL_nonneg_of_posSemidef hH) (F1_pos hW hF hH).le
   have h₁ := (abs_le.mp (B.abs_A1_le_one hW hF hH)).2
   have h₂ := B.sq_A2_le hW hF hH
-  rw [← Real.sqrt_sq_eq_abs]
-  refine Real.sqrt_le_sqrt ?_
-  nlinarith
+  exact Real.abs_le_sqrt (by nlinarith)
 
 /-- The positivity bound on `g₂` of the decomposed tensor, obtained by substituting
 `|A₁| ≤ 1` and `|A₂| ≤ √R` into the inversion `g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)`, with
