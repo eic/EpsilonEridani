@@ -120,22 +120,12 @@ theorem IsSpanningForest.ncard_add_one_of_connected [Finite V(G)] [Finite E(G)]
 whose independent sets are the sets of edges of `G` containing no cycle. -/
 noncomputable def cycleMatroid (G : Graph α β) : Matroid β :=
   (IndepMatroid.ofFinitaryCardAugment E(G) (fun I => I ⊆ E(G) ∧ (G.restrict I).IsForest)
-    ⟨empty_subset _, isForest_iff_forall_isBridge.mpr fun _ he => by simp at he⟩
+    ⟨empty_subset _, isForest_of_edgeSet_eq_empty (by simp)⟩
     (fun _ _ hJ hIJ => ⟨hIJ.trans hJ.1, hJ.2.anti (G.restrict_mono_right hIJ)⟩)
-    (fun I J hI hIfin hJ hJfin hlt => by
-      have : Finite E(G.restrict I) := by
-        rw [edgeSet_restrict_of_subset hI.1]
-        exact hIfin.to_subtype
-      have : Finite E(G.restrict J) := by
-        rw [edgeSet_restrict_of_subset hJ.1]
-        exact hJfin.to_subtype
-      obtain ⟨e, x, y, hlink, hxy⟩ :=
-        hJ.2.exists_isLink_not_reachable_of_ncard_lt (H := G.restrict I) (by simp)
-          (by rwa [edgeSet_restrict_of_subset hI.1, edgeSet_restrict_of_subset hJ.1])
-      rw [restrict_isLink] at hlink
-      have heI : e ∉ I := fun h => hxy (hlink.2.reachable_restrict h)
-      exact ⟨e, hlink.1, heI, insert_subset hlink.2.edge_mem hI.1,
-        (hI.2.restrict_insert_iff hlink.2 heI).mpr hxy⟩)
+    (fun _ _ hI hIfin hJ _ hlt => by
+      obtain ⟨e, heJ, heI, hf⟩ :=
+        exists_isForest_restrict_insert_of_ncard_lt hI.1 hIfin hI.2 hJ.1 hJ.2 hlt
+      exact ⟨e, heJ, heI, insert_subset (hJ.1 heJ) hI.1, hf⟩)
     (fun I h => ⟨fun e he => singleton_subset_iff.mp
         (h {e} (singleton_subset_iff.mpr he) (finite_singleton e)).1,
       isForest_restrict_iff_forall_finite.mpr fun J hJ hJfin => (h J hJ hJfin).2⟩)
@@ -168,10 +158,9 @@ theorem cycleMatroid_isLoop_iff : (cycleMatroid G).IsLoop e ↔ ∃ x, G.IsLoopA
     by_contra hloop
     have hne : x ≠ y := fun h => hloop (h ▸ hxy)
     -- An edge with distinct ends added to the empty forest gives a forest.
-    have h0 : (G.restrict ∅).IsForest :=
-      isForest_iff_forall_isBridge.mpr fun _ hf => by simp at hf
     refine hnot ⟨he, ?_⟩
-    rw [← insert_empty_eq, h0.restrict_insert_iff hxy (notMem_empty e)]
+    rw [← insert_empty_eq, (isForest_of_edgeSet_eq_empty (by simp)).isForest_restrict_insert_iff
+      hxy (notMem_empty e)]
     exact fun h => hne (h.eq_of_edgeSet_eq_empty (by simp))
   · rintro ⟨x, hx⟩
     refine ⟨fun ⟨_, hF⟩ => ?_, hx.edge_mem⟩
@@ -184,20 +173,21 @@ theorem cycleMatroid_isBase_iff : (cycleMatroid G).IsBase F ↔ G.IsSpanningFore
   constructor
   · intro hB
     have hF := cycleMatroid_indep_iff.mp hB.indep
-    refine ⟨hF.1, hF.2, fun x y hxy => hxy.of_forall_isLink hxy.left_mem fun f a b hf => ?_⟩
+    refine ⟨hF.1, hF.2, fun x y hxy =>
+      hxy.of_forall_isLink_reachable hxy.left_mem fun f a b hf => ?_⟩
     -- An edge of `G` whose ends are not joined by `F` could be added to the base.
     by_contra hab
     have hfF : f ∉ F := fun h => hab (hf.reachable_restrict h)
     exact (hB.insert_dep ⟨hf.edge_mem, hfF⟩).not_indep (cycleMatroid_indep_iff.mpr
-      ⟨insert_subset hf.edge_mem hF.1, (hF.2.restrict_insert_iff hf hfF).mpr hab⟩)
+      ⟨insert_subset hf.edge_mem hF.1, (hF.2.isForest_restrict_insert_iff hf hfF).mpr hab⟩)
   · intro hF
     refine (cycleMatroid_indep_iff.mpr ⟨hF.subset_edgeSet, hF.isForest⟩).isBase_of_forall_insert
       fun f hf hind => ?_
     -- An edge `f ∉ F` closes a cycle with the path of `F` joining its ends, so `insert f F` is
     -- not a forest.
     obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet hf.1
-    exact (hF.isForest.restrict_insert_iff hxy hf.2).mp (cycleMatroid_indep_iff.mp hind).2
-      (hF.reachable hxy.reachable)
+    exact (hF.isForest.isForest_restrict_insert_iff hxy hf.2).mp
+      (cycleMatroid_indep_iff.mp hind).2 (hF.reachable hxy.reachable)
 
 /-- Every multigraph has a spanning forest. -/
 theorem exists_isSpanningForest : ∃ F, G.IsSpanningForest F := by

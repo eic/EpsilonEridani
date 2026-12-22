@@ -25,7 +25,7 @@ gluings.
 For finite graphs, deleting a bridge preserves the loop number, whereas deleting any
 other edge decreases it by one. For a finite forest Euler's identity reads `|E| + c = |V|`.
 It gives the exchange property of forests: a graph with finitely many edges, fewer than a forest
-on the same vertices, leaves the ends of some edge of the forest unjoined. Adding an edge to a
+on whose vertices it lives, leaves the ends of some edge of the forest unjoined. Adding an edge to a
 forest keeps it a forest exactly when its ends are not already joined, and a set of edges forms
 a forest when each of its finite subsets does. Together these give the augmentation and
 finitary axioms of the cycle matroid. The exchange property and its proof, by Euler's identity
@@ -154,18 +154,20 @@ private theorem IsForest.exists_isLink_not_reachable_of_ncard_lt_of_finite [Fini
   by_contra! hreach
   have hc : H.componentCount ≤ G.componentCount :=
     componentCount_le_of_reachable_le hV.subset fun x y hxy =>
-      hxy.of_forall_isLink (by rw [hV]; exact hxy.left_mem) fun e a b hl => hreach e a b hl
+      hxy.of_forall_isLink_reachable (by rw [hV]; exact hxy.left_mem) fun e a b hl =>
+        hreach e a b hl
   have hH := ncard_vertexSet_le_ncard_edgeSet_add_componentCount H
   have hG' := hG.ncard_edgeSet_add_componentCount
   rw [hV] at hH
   omega
 
-/-- **Exchange for forests.** If a graph `H` with finitely many edges has fewer edges than a
-forest `G` on the same vertices, then some edge of `G` joins two vertices that are not
-reachable from each other in `H`. -/
-theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(G)] [Finite E(H)]
-    (hG : G.IsForest) (hV : V(H) = V(G)) (h : E(H).ncard < E(G).ncard) :
+/-- **Exchange for forests.** If a graph `H` with finitely many edges, whose vertices are
+vertices of a forest `G`, has fewer edges than `G`, then some edge of `G` joins two vertices that
+are not reachable from each other in `H`. -/
+theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(H)]
+    (hG : G.IsForest) (hV : V(H) ⊆ V(G)) (h : E(H).ncard < E(G).ncard) :
     ∃ e x y, G.IsLink e x y ∧ ¬ H.Reachable x y := by
+  have : Finite E(G) := (finite_of_ncard_pos (by omega)).to_subtype
   -- Restrict both graphs to the finite set `S` of ends of their edges.
   have hends (K : Graph α β) (f : β) : {x | K.Inc f x}.Finite := by
     by_cases hf : f ∈ E(K)
@@ -183,7 +185,7 @@ theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(G)] [Finite E
     ⟨mem_union_right _ (mem_biUnion hf.edge_mem hf.inc_left),
       mem_union_right _ (mem_biUnion hf.edge_mem hf.inc_right)⟩
   have hSG : S ⊆ V(G) := union_subset (iUnion₂_subset fun _ _ _ hx => hx.vertex_mem)
-    (iUnion₂_subset fun _ _ _ hx => hV ▸ hx.vertex_mem)
+    (iUnion₂_subset fun _ _ _ hx => hV hx.vertex_mem)
   -- Inducing on `S` keeps every edge of both graphs.
   have hE (K : Graph α β) (hK : ∀ {f a b}, K.IsLink f a b → a ∈ S ∧ b ∈ S) :
       E(K.induce S) = E(K) := by
@@ -199,7 +201,7 @@ theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(G)] [Finite E
       (H := H.induce S) (by simp) (by rwa [hE G hGS, hE H hHS])
   rw [induce_isLink] at hl
   -- A walk of `H` from a vertex of `S` stays in `S`.
-  refine ⟨e, x, y, hl.1, fun hr => hxy (hr.of_forall_isLink hl.2.1 fun f a b hf => ?_)⟩
+  refine ⟨e, x, y, hl.1, fun hr => hxy (hr.of_forall_isLink_reachable hl.2.1 fun f a b hf => ?_)⟩
   have hl' : (H.induce S).IsLink f a b := by
     rw [induce_isLink]
     exact ⟨hf, hHS hf⟩
@@ -207,8 +209,8 @@ theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(G)] [Finite E
 
 /-- If the edges `I` of `G` form a forest and an edge `e ∉ I` of `G` joins `x` and `y`, then
 `insert e I` forms a forest exactly when `x` and `y` are not joined by `I`. -/
-theorem IsForest.restrict_insert_iff {I : Set β} {x y : α} (hI : (G.restrict I).IsForest)
-    (he : G.IsLink e x y) (heI : e ∉ I) :
+theorem IsForest.isForest_restrict_insert_iff {I : Set β} {x y : α}
+    (hI : (G.restrict I).IsForest) (he : G.IsLink e x y) (heI : e ∉ I) :
     (G.restrict (insert e I)).IsForest ↔ ¬ (G.restrict I).Reachable x y := by
   have hdel : (G.restrict (insert e I)).deleteEdges {e} = G.restrict I := by
     rw [restrict_deleteEdges, insert_sdiff_self_of_notMem heI]
@@ -225,6 +227,26 @@ theorem IsForest.restrict_insert_iff {I : Set β} {x y : α} (hI : (G.restrict I
     tauto
   exact isForest_def.mp hI _
     ((Walk.isCycle_transfer (G.restrict_mono_right (subset_insert e I)) p hpI).mpr hp)
+
+/-- A graph without edges is a forest. -/
+theorem isForest_of_edgeSet_eq_empty (h : E(G) = ∅) : G.IsForest :=
+  isForest_iff_forall_isBridge.mpr fun _ he => by simp [h] at he
+
+/-- **Augmentation of forests.** If finite edges `I` and edges `J` of `G` both form forests and `I`
+has fewer elements than `J`, then adding some edge of `J` not in `I` to `I` gives a forest. -/
+theorem exists_isForest_restrict_insert_of_ncard_lt {I J : Set β} (hI : I ⊆ E(G))
+    (hIfin : I.Finite) (hIf : (G.restrict I).IsForest) (hJ : J ⊆ E(G))
+    (hJf : (G.restrict J).IsForest) (hlt : I.ncard < J.ncard) :
+    ∃ e ∈ J, e ∉ I ∧ (G.restrict (insert e I)).IsForest := by
+  have : Finite E(G.restrict I) := by
+    rw [edgeSet_restrict_of_subset hI]
+    exact hIfin.to_subtype
+  obtain ⟨e, x, y, hlink, hxy⟩ :=
+    hJf.exists_isLink_not_reachable_of_ncard_lt (H := G.restrict I) (by simp)
+      (by rwa [edgeSet_restrict_of_subset hI, edgeSet_restrict_of_subset hJ])
+  rw [restrict_isLink] at hlink
+  have heI : e ∉ I := fun h => hxy (hlink.2.reachable_restrict h)
+  exact ⟨e, hlink.1, heI, (hIf.isForest_restrict_insert_iff hlink.2 heI).mpr hxy⟩
 
 /-- **Cycles are finite.** The edges `I` of `G` form a forest exactly when every finite subset
 of `I` does. -/

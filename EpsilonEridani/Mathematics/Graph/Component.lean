@@ -22,7 +22,7 @@ whose vertices are vertices of `G` and which joins every pair that `G` joins has
 components as `G`; graphs with the same reachability relation have equally many components.
 Every connected subgraph is contained in a unique connected component.
 
-`Graph.Reachable.of_forall_isLink` is adapted from TauCeti's
+`Graph.Reachable.of_forall_isLink_reachable` is adapted from TauCeti's
 `SimpleGraph.Reachable.of_forall_adj_reachable`
 (`TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected`), and
 `Graph.componentCount_le_of_reachable_le` isolates the component-count comparison in TauCeti's
@@ -128,7 +128,7 @@ theorem componentCount_eq_ncard_vertexSet_of_edgeSet_eq_empty (hG : E(G) = ∅) 
 
 /-- If the ends of every edge of `G` are reachable in `H`, then every pair reachable in `G` from
 a vertex of `H` is reachable in `H`. -/
-theorem Reachable.of_forall_isLink (h : G.Reachable x y) (hx : x ∈ V(H))
+theorem Reachable.of_forall_isLink_reachable (h : G.Reachable x y) (hx : x ∈ V(H))
     (hH : ∀ ⦃e a b⦄, G.IsLink e a b → H.Reachable a b) : H.Reachable x y := by
   obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp h
   clear h
