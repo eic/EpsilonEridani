@@ -164,6 +164,13 @@ theorem finite_connectedComponent_of_componentCount_le [Finite G.ConnectedCompon
     infer_instance
   · exact Nat.finite_of_card_ne_zero (by rw [← componentCount_def]; omega)
 
+/-- A connected graph has finitely many connected components. -/
+theorem Connected.finite_connectedComponent (hG : G.Connected) :
+    Finite G.ConnectedComponent := by
+  apply Nat.finite_of_card_ne_zero
+  rw [← componentCount_def, componentCount_eq_one_iff.mpr hG]
+  decide
+
 /-- Graphs with the same reachability relation have equally many connected components. -/
 theorem componentCount_eq_of_reachable_eq (h : H.Reachable = G.Reachable) :
     H.componentCount = G.componentCount := by

@@ -44,6 +44,25 @@ structure IsSpanningKForest (G : Graph α β) (k : ℕ) (F : Set β) : Prop wher
 theorem not_isSpanningKForest_zero : ¬ G.IsSpanningKForest 0 F :=
   fun h => Nat.not_lt_zero _ h.pos
 
+/-- Deleting exactly `k - 1` edges of a spanning forest yields a spanning `k`-forest
+for a positive index. -/
+theorem IsSpanningForest.isSpanningKForest_sdiff (hF : G.IsSpanningForest F) {D : Set β}
+    (hDF : D ⊆ F) (hD : D.encard = ↑(k - 1 : ℕ)) (hk : 0 < k) :
+    G.IsSpanningKForest k (F \ D) :=
+  ⟨hk, F, hF, sdiff_subset, by rwa [sdiff_sdiff_cancel_left hDF]⟩
+
+/-- Deleting a finite subset of a spanning `k`-forest increases its index by the number
+of deleted edges. -/
+theorem IsSpanningKForest.sdiff (h : G.IsSpanningKForest k F) {D : Set β}
+    (hDF : D ⊆ F) (hD : D.Finite) : G.IsSpanningKForest (k + D.ncard) (F \ D) := by
+  obtain ⟨T, hT, hFT, hcard⟩ := h.exists_isSpanningForest
+  have hk := h.pos
+  refine ⟨by omega, T, hT, sdiff_subset.trans hFT, ?_⟩
+  rw [sdiff_sdiff_eq_sdiff_union (hDF.trans hFT),
+    encard_union_eq (disjoint_sdiff_self_left.mono_right hDF), hcard,
+    ← hD.cast_ncard_eq, ← Nat.cast_add, Nat.cast_inj]
+  omega
+
 /-- A spanning `k`-forest consists of edges of the original graph. -/
 theorem IsSpanningKForest.subset_edgeSet (h : G.IsSpanningKForest k F) : F ⊆ E(G) := by
   obtain ⟨T, hT, hFT, _⟩ := h.exists_isSpanningForest
@@ -118,8 +137,7 @@ theorem IsSpanningKForest.componentCount_restrict [Finite G.ConnectedComponent]
 theorem IsSpanningKForest.componentCount_restrict_of_connected (hF : G.IsSpanningKForest k F)
     (hG : G.Connected) : (G.restrict F).componentCount = k := by
   have hGcount := componentCount_eq_one_iff.mpr hG
-  have : Finite G.ConnectedComponent := Nat.finite_of_card_ne_zero (by
-    rw [← componentCount_def, hGcount]; decide)
+  have := hG.finite_connectedComponent
   rw [hF.componentCount_restrict, hGcount]
   have := hF.pos
   omega
@@ -130,8 +148,7 @@ excludes restrictions with infinitely many components, whose natural component c
 theorem isSpanningKForest_iff_of_connected (hG : G.Connected) : G.IsSpanningKForest k F ↔
     0 < k ∧ F ⊆ E(G) ∧ (G.restrict F).IsForest ∧ (G.restrict F).componentCount = k := by
   have hGcount := componentCount_eq_one_iff.mpr hG
-  have : Finite G.ConnectedComponent := Nat.finite_of_card_ne_zero (by
-    rw [← componentCount_def, hGcount]; decide)
+  have := hG.finite_connectedComponent
   rw [isSpanningKForest_iff_componentCount_restrict_eq, hGcount]
   refine and_congr_right fun hk => and_congr_right fun _ => and_congr_right fun _ => ?_
   omega
@@ -146,9 +163,7 @@ theorem isSpanningKForest_iff_exists_isSpanningForest :
   rw [isSpanningKForest_iff]
   refine and_congr_right fun _ => exists_congr fun T => and_congr_right fun hT =>
     and_congr_right fun _ => ?_
-  have hfin : T.Finite := by
-    simpa only [edgeSet_restrict_of_subset hT.subset_edgeSet] using hT.isForest.finite_edgeSet
-  rw [← hfin.sdiff.cast_ncard_eq, Nat.cast_inj]
+  rw [← hT.finite.sdiff.cast_ncard_eq, Nat.cast_inj]
 
 /-- A spanning `k`-forest of a finite-vertex graph has `k - 1` fewer edges than a spanning forest.
 This characterizes spanning `k`-forests among acyclic sets of actual edges. -/
@@ -160,9 +175,7 @@ theorem isSpanningKForest_iff_ncard_add : G.IsSpanningKForest k F ↔
   have hdiff_iff (T : Set β) (hT : G.IsSpanningForest T) (hFT : F ⊆ T) :
       (T \ F).ncard = k - 1 ↔ F.ncard + G.componentCount + (k - 1) = V(G).ncard := by
     have ht := hT.ncard_add_componentCount
-    have hfin : T.Finite := by
-      simpa only [edgeSet_restrict_of_subset hT.subset_edgeSet] using hT.isForest.finite_edgeSet
-    have hdiff := ncard_sdiff_add_ncard_of_subset hFT hfin
+    have hdiff := ncard_sdiff_add_ncard_of_subset hFT hT.finite
     omega
   constructor
   · rintro ⟨T, hT, hFT, hdiff⟩

@@ -119,6 +119,10 @@ theorem IsSpanningForest.componentCount_restrict_sdiff [Finite G.ConnectedCompon
   simpa only [restrict_deleteEdges, hF.componentCount_restrict] using
     componentCount_deleteEdges_of_subset_bridgeSet_of_finite hb hD
 
+/-- A spanning forest of a graph with finitely many vertices has finitely many edges. -/
+theorem IsSpanningForest.finite [Finite V(G)] (hF : G.IsSpanningForest F) : F.Finite := by
+  simpa only [edgeSet_restrict_of_subset hF.subset_edgeSet] using hF.isForest.finite_edgeSet
+
 /-- The edge set of `G` is a spanning forest exactly when `G` is a forest. -/
 @[simp]
 theorem isSpanningForest_edgeSet_iff : G.IsSpanningForest E(G) ↔ G.IsForest :=
@@ -131,11 +135,14 @@ theorem finite_setOf_isSpanningForest [Finite E(G)] : {F | G.IsSpanningForest F}
 
 /-- A set of edges of `G` containing no cycle is a spanning forest exactly when it has as many
 connected components as `G`. -/
-theorem isSpanningForest_iff_componentCount_restrict_eq [Finite V(G)] : G.IsSpanningForest F ↔
+theorem isSpanningForest_iff_componentCount_restrict_eq [Finite G.ConnectedComponent] :
+    G.IsSpanningForest F ↔
     F ⊆ E(G) ∧ (G.restrict F).IsForest ∧ (G.restrict F).componentCount = G.componentCount := by
   refine ⟨fun hF => ⟨hF.subset_edgeSet, hF.isForest, hF.componentCount_restrict⟩,
     fun ⟨hFE, hF, hc⟩ => ⟨hFE, hF, fun x y hxy => ?_⟩⟩
   -- The components of `F` map onto those of `G`; as there are equally many, the map is injective.
+  have : Finite (G.restrict F).ConnectedComponent :=
+    finite_connectedComponent_of_componentCount_le (G := G) (by simp) hc.ge
   have hinj := ((ConnectedComponent.mapOfLE_surjective (G := G) (H := G.restrict F)
     ⟨restrict_le, vertexSet_restrict G F⟩).bijective_of_nat_card_le
       (by rw [← componentCount_def, ← componentCount_def, hc])).1
