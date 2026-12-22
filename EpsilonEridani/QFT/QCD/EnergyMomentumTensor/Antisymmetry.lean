@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.Belinfante
+import EpsilonEridani.Relativity.MinkowskiMatrixExtensions
 
 /-!
 # The canonical QCD spin current and the antisymmetric translation current
@@ -123,8 +124,8 @@ theorem tensorDivergence_tensorPartialDeriv_canonicalSpinCurrent [DecidableEq m]
     (hYM : ∀ a, tensorDivergence g (fun ρ => DF ρ a) = quarkColorCurrent β γ T (ψ x) a)
     (μ ν : n) :
     tensorDivergence g
-      (tensorPartialDeriv (fun y => of fun κ ν => canonicalSpinCurrent β γ (ψ y) (F y) (A y)
-        κ μ ν) x) ν =
+      (tensorPartialDeriv (fun y => of fun κ σ => canonicalSpinCurrent β γ (ψ y) (F y) (A y)
+        κ μ σ) x) ν =
       canonical g β γ M T (ψ x) dψ (A x) dA ω ν μ -
         canonical g β γ M T (ψ x) dψ (A x) dA ω μ ν := by
   have h := total_eq_canonical_add_divergence hg hdet β γ hβ hβγ hcliff M hM hMγ T hTβ hTγ
@@ -233,15 +234,11 @@ private lemma curvature_dotProduct_potentialDeriv (c : ι → ℝ) (hc : c ⬝�
   rw [curvature_apply_eq_smul]
   simp [potentialDeriv, smul_dotProduct, dotProduct_smul, hc, mul_comm]
 
-/-- The Minkowski matrix is its own inverse. -/
-private lemma minkowskiMatrix_inv : (@minkowskiMatrix 3)⁻¹ = minkowskiMatrix :=
-  inv_eq_left_inv minkowskiMatrix.sq
-
 /-- The time-space component of the canonical gluon tensor for the affine field is one. -/
 private lemma gluonCanonicalPart_inl_zero_inr_zero_eq_one (c : ι → ℝ) (hc : c ⬝ᵥ c = 1) :
     gluonCanonicalPart minkowskiMatrix (curvature c) (potentialDeriv c)
       (Sum.inl 0) (Sum.inr 0) = 1 := by
-  rw [gluonCanonicalPart_apply, minkowskiMatrix_inv]
+  rw [gluonCanonicalPart_apply, minkowskiMatrix.inv_eq_self]
   simp [curvature_dotProduct_potentialDeriv c hc, profileDeriv, profile,
     minkowskiMatrix.as_diagonal]
 
@@ -249,10 +246,9 @@ private lemma gluonCanonicalPart_inl_zero_inr_zero_eq_one (c : ι → ℝ) (hc :
 private lemma gluonCanonicalPart_inr_zero_inl_zero_eq_zero (c : ι → ℝ) (hc : c ⬝ᵥ c = 1) :
     gluonCanonicalPart minkowskiMatrix (curvature c) (potentialDeriv c)
       (Sum.inr 0) (Sum.inl 0) = 0 := by
-  rw [gluonCanonicalPart_apply, minkowskiMatrix_inv]
+  rw [gluonCanonicalPart_apply, minkowskiMatrix.inv_eq_self]
   simp [curvature_dotProduct_potentialDeriv c hc, profileDeriv, profile,
-    minkowskiMatrix.as_diagonal]
-  simp [Pi.single_apply, eq_comm]
+    minkowskiMatrix.as_diagonal, Pi.single_apply, eq_comm]
 
 end AffineElectricField
 
@@ -292,9 +288,9 @@ theorem exists_canonical_not_isSymm (β : Matrix m m ℂ)
     simp [diracOpApply_def, quarkCovariantDeriv_apply]
   · intro x a
     ext ν
-    simp only [gaugeRotate_adjointAction_curvature_eq_zero c Ω hΩc, add_zero]
-    simp [tensorDivergence_apply, Matrix.mul_apply, tensorPartialDeriv_apply, lineDeriv,
-      quarkColorCurrent_apply]
+    simp only [tensorPartialDeriv_const, Pi.zero_apply,
+      gaugeRotate_adjointAction_curvature_eq_zero c Ω hΩc, add_zero]
+    simp [quarkColorCurrent_apply]
   · intro x h
     have he := h.apply (Sum.inl 0) (Sum.inr 0)
     rw [canonical_potential_eq_gluonCanonicalPart β γ M T c Ω hΩc x,
