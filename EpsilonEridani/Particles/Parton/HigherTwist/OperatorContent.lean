@@ -62,11 +62,13 @@ of the commutator have twist one.
   `DerivativeContent.twist_eq_two_iff`: the derivative contents of twist at most two.
 * `OperatorContent.card_add_card_le_twist`: an operator has twist at least its number of fields
   plus its number of `D^i` and `D^-` insertions.
-* `OperatorContent.twist_eq_two_iff`, `OperatorContent.twist_eq_three_iff`: how the twist of an
-  operator with at least one field splits between its fields and its derivatives.
-* `OperatorContent.twist_eq_two_iff_of_quarkNumber_eq_zero`,
+* `OperatorContent.twist_eq_one_iff`, `OperatorContent.twist_eq_two_iff`,
+  `OperatorContent.twist_eq_three_iff`: how the twist of an operator with at least one field
+  splits between its fields and its derivatives.
+* `OperatorContent.twist_eq_one_iff_of_quarkNumber_eq_zero`,
+  `OperatorContent.twist_eq_two_iff_of_quarkNumber_eq_zero`,
   `OperatorContent.twist_eq_three_iff_of_quarkNumber_eq_zero`: the quark-number-neutral
-  operators with at least one field of twist two and three, with covariant derivatives.
+  operators with at least one field of twist one, two and three, with covariant derivatives.
 
 ## References
 
@@ -405,24 +407,25 @@ theorem twist_def (O : OperatorContent) : twist O = O.fields.twist + O.derivativ
 
 /-- The mass dimension of the `n`-fold product of an operator is `n` times its mass dimension. -/
 @[simp] theorem massDimension_nsmul (n : ℕ) (O : OperatorContent) :
-    massDimension (n • O) = n * massDimension O :=
-  (map_nsmul
-    (⟨⟨massDimension, massDimension_zero⟩, massDimension_add⟩ : OperatorContent →+ ℚ) n O).trans
-    (nsmul_eq_mul _ _)
+    massDimension (n • O) = n * massDimension O := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [succ_nsmul, ih, add_mul]
 
 /-- The light-cone spin of the `n`-fold product of an operator is `n` times its light-cone
 spin. -/
 @[simp] theorem lightConeSpin_nsmul (n : ℕ) (O : OperatorContent) :
-    lightConeSpin (n • O) = n * lightConeSpin O :=
-  (map_nsmul
-    (⟨⟨lightConeSpin, lightConeSpin_zero⟩, lightConeSpin_add⟩ : OperatorContent →+ ℚ) n O).trans
-    (nsmul_eq_mul _ _)
+    lightConeSpin (n • O) = n * lightConeSpin O := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [succ_nsmul, ih, add_mul]
 
 /-- The twist of the `n`-fold product of an operator is `n` times its twist. -/
 @[simp, grind =] theorem twist_nsmul (n : ℕ) (O : OperatorContent) :
-    twist (n • O) = n * twist O :=
-  (map_nsmul (⟨⟨twist, twist_zero⟩, twist_add⟩ : OperatorContent →+ ℕ) n O).trans
-    (nsmul_eq_mul _ _)
+    twist (n • O) = n * twist O := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [succ_nsmul, ih, add_mul]
 
 /-- The twist of an operator is its mass dimension minus its light-cone spin. -/
 theorem twist_eq_massDimension_sub_lightConeSpin (O : OperatorContent) :
@@ -443,6 +446,14 @@ all `D^+`. -/
     twist O = 0 ↔ O.fields = 0 ∧ ∀ d ∈ O.derivatives, d = .plus := by
   simp [twist_def]
 
+/-- An operator with at least one field has twist one exactly when its fields have twist one and
+its derivatives are all `D^+`. -/
+theorem twist_eq_one_iff {O : OperatorContent} (hF : O.fields ≠ 0) :
+    twist O = 1 ↔ O.fields.twist = 1 ∧ O.derivatives.twist = 0 := by
+  have : O.fields.twist ≠ 0 := by simpa using hF
+  rw [twist_def]
+  omega
+
 /-- An operator with at least one field has twist two exactly when its fields have twist two and
 its derivatives are all `D^+`, or its fields have twist one and its derivatives twist one. -/
 theorem twist_eq_two_iff {O : OperatorContent} (hF : O.fields ≠ 0) :
@@ -461,6 +472,16 @@ theorem twist_eq_three_iff {O : OperatorContent} (hF : O.fields ≠ 0) :
   have : O.fields.twist ≠ 0 := by simpa using hF
   rw [twist_def]
   omega
+
+open LightConeField in
+/-- A quark-number-neutral operator of twist one with at least one field is a single `F^{+i}`
+dressed with `D^+` insertions. -/
+theorem twist_eq_one_iff_of_quarkNumber_eq_zero {O : OperatorContent} (hF : O.fields ≠ 0)
+    (hO : O.fields.quarkNumber = 0) :
+    twist O = 1 ↔
+      O.fields = {fieldStrength .plusTransverse} ∧ ∀ d ∈ O.derivatives, d = .plus := by
+  rw [twist_eq_one_iff hF, FieldContent.twist_eq_one_iff_of_quarkNumber_eq_zero hO,
+    DerivativeContent.twist_eq_zero_iff]
 
 open LightConeField in
 /-- A quark-number-neutral operator of twist two with at least one field is a derivative-free
