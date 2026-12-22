@@ -31,6 +31,8 @@ variable {α 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α} [RCLike 𝕜
   [NormedSpace ℝ E] [NormedSpace 𝕜 E] {F : 𝕜 → α → E} {F' : α → E} {x₀ : 𝕜} {s : Set 𝕜}
   {bound : α → ℝ}
 
+namespace EpsilonEridani
+
 /-- **Differentiation under the integral sign within a set.** If `F x` is a.e.-strongly
 measurable for `x` near `x₀` in `s`, `F x₀` is integrable, `‖F x a - F x₀ a‖ ≤ bound a * ‖x - x₀‖`
 for `x` near `x₀` in `s` with an integrable `bound`, and `x ↦ F x a` has derivative `F' a` at
@@ -59,13 +61,17 @@ theorem hasDerivWithinAt_integral_of_dominated_loc_of_lip
       simp only [slope_def_module]
       exact (hx.sub hF_int.1).const_smul (x - x₀)⁻¹
     · filter_upwards [hs h_lip, self_mem_nhdsWithin] with x hlip hx
-      have hx' : x - x₀ ≠ 0 := sub_ne_zero.2 hx.2
+      have hx' : ‖x - x₀‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hx.2)
       filter_upwards [hlip] with a ha
-      rw [slope_def_module, norm_smul, norm_inv, inv_mul_le_iff₀ (norm_pos_iff.2 hx'), mul_comm]
-      exact ha
+      calc ‖slope (F · a) x₀ x‖ = ‖x - x₀‖⁻¹ * ‖F x a - F x₀ a‖ := by
+            simp only [slope_def_module, norm_smul, norm_inv]
+        _ ≤ ‖x - x₀‖⁻¹ * (bound a * ‖x - x₀‖) := by gcongr
+        _ = bound a := by field_simp
     · filter_upwards [h_diff] with a ha
       exact (hasDerivWithinAt_iff_tendsto_slope.1 ha)
   refine hlim.congr' ?_
   filter_upwards [hs hF_int'] with x hx
   simp only [slope_def_module]
   rw [integral_smul, integral_sub hx hF_int]
+
+end EpsilonEridani

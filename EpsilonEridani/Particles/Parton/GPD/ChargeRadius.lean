@@ -26,10 +26,15 @@ neither proved nor used here: the theorems below are about the function `F` itse
 weights `eᵢ`.
 
 At fixed momentum fraction the slope of `t ↦ Hᵢ(x, 0, t)` is `π²` times the second moment of
-the impact-parameter transform `qᵢ(x, b)`, which is `Hᵢ(x, 0, 0) ⟨b⊥²⟩ᵢ(x) / (4π²)` with
-`⟨b⊥²⟩ᵢ(x)` the mean squared transverse radius
-(`EpsilonEridani.Particles.Parton.GPD.TransverseRadius`). Integrating over `x` and summing with
-the weights relates the two notions of size:
+the impact-parameter transform `qᵢ(x, b)`. Integrating over `x` and summing with the weights
+gives, unconditionally,
+
+`chargeRadiusSq F = (3 / 2) ∑ᵢ eᵢ ∫_{-1}^{1} dx (2π)² ∫ d²b ‖b‖² qᵢ(x, b)`.
+
+When `Hᵢ(x, 0, 0) ≠ 0`, the second moment is `Hᵢ(x, 0, 0) ⟨b⊥²⟩ᵢ(x) / (4π²)` with `⟨b⊥²⟩ᵢ(x)`
+the mean squared transverse radius (`EpsilonEridani.Particles.Parton.GPD.TransverseRadius`); where
+`Hᵢ(x, 0, 0) = 0` the radius is `0` by convention while the second moment need not be. So, when
+`Hᵢ(x, 0, 0) ≠ 0` for almost every `x`, the special case relates the two notions of size:
 
 `chargeRadiusSq F = (3 / 2) ∑ᵢ eᵢ ∫_{-1}^{1} dx Hᵢ(x, 0, 0) ⟨b⊥²⟩ᵢ(x)`.
 
@@ -55,7 +60,10 @@ slope. For the exponential profile `Hᵢ(x, 0, t) = qᵢ(x) e^{B t}` both sides 
 Beyond the hypotheses of `hasDerivWithinAt_gpd_zero_skewness` for almost every `x` (with the
 profile continuous on the whole transverse plane), the slope passes under the `x`-integral when
 the absolute second moment `x ↦ ∫ d²b ‖b‖² |q(x, b)|` is integrable on `[-1, 1]`: by
-`abs_gpd_zero_skewness_sub_le` it dominates the difference quotients in `t` uniformly in `x`.
+`abs_gpd_zero_skewness_sub_le` the difference quotient `|H(x, 0, t) - H(x, 0, 0)| / |t|` is at most
+`2π² ∫ d²b ‖b‖² |q(x, b)|`, a bound independent of `t`, and integrating that bound over
+`x ∈ [-1, 1]` gives the dominating function for differentiating under the `x`-integral. The
+identity in terms of `⟨b⊥²⟩ᵢ(x)` further needs `Hᵢ(x, 0, 0) ≠ 0` for almost every `x`.
 The forward values `x ↦ H(x, 0, 0)` are assumed integrable and `x ↦ H(x, 0, t)` measurable.
 
 ## References
