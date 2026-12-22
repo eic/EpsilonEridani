@@ -205,10 +205,8 @@ theorem quasiDistribution_neg_apply (x : ℝ) :
 /-- Conjugating a quasi-distribution corresponds to conjugating and reflecting its profile. -/
 theorem conj_quasiDistribution (x : ℝ) :
     conj (quasiDistribution P m x) = quasiDistribution P (fun z => conj (m (-z))) x := by
-  rw [← quasiDistribution_neg_apply (m := fun z => conj (m z))]
-  rw [quasiDistribution_def, quasiDistribution_def]
-  simpa only [neg_neg, Pi.star_def, starRingEnd_apply] using
-    (Real.fourier_star_apply (fun t : ℝ => m ((2 * Real.pi / P) * t)) (-x)).symm
+  rw [quasiDistribution_def, Real.conj_fourier_apply, quasiDistribution_def]
+  simp only [mul_neg]
 
 /-- Hermiticity in separation gives a real-valued quasi-distribution. -/
 theorem conj_quasiDistribution_eq_self (hm : ∀ z, m (-z) = conj (m z)) (x : ℝ) :
@@ -278,15 +276,19 @@ theorem integral_quasiDistribution (hp : P ≠ 0) (hm : Integrable m)
   simpa only [mul_zero, zero_div, Real.fourierInv_apply_zero] using
     (fourierInv_quasiDistribution hp hm hq h0)
 
+private theorem fourier_gaussian_self :
+    𝓕 (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) =
+      fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2) := by
+  simpa only [mul_one, Complex.one_cpow, div_one, one_mul] using
+    fourier_gaussian_pi (b := 1) (by simp)
+
 /-- The Gaussian model `m(z) = exp(-π z²)` has a Gaussian quasi-distribution whose width in
 momentum fraction is inversely proportional to the magnitude of the hadron momentum. -/
 theorem quasiDistribution_gaussian (P x : ℝ) :
     quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) x =
       (|P| / (2 * Real.pi) : ℝ) •
       Complex.exp (-(Real.pi : ℂ) * (↑(P * x / (2 * Real.pi)) : ℂ) ^ 2) := by
-  rw [quasiDistribution_eq_fourier]
-  simpa using congrArg (fun g : ℝ → ℂ => (|P| / (2 * Real.pi) : ℝ) •
-    g (P * x / (2 * Real.pi))) (fourier_gaussian_pi (b := 1) (by simp))
+  rw [quasiDistribution_eq_fourier, fourier_gaussian_self]
 
 /-- The Gaussian profile and its quasi-distribution satisfy the sum rule with normalization
 one at every nonzero longitudinal momentum. -/
@@ -294,10 +296,7 @@ theorem integral_quasiDistribution_gaussian (hp : P ≠ 0) :
     ∫ x, quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) x = 1 := by
   have h : Integrable (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) :=
     integrable_cexp_neg_mul_sq (by simp [Real.pi_pos])
-  have hf : 𝓕 (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) =
-      fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2) := by
-    simpa using fourier_gaussian_pi (b := 1) (by simp)
-  have hq := (integrable_quasiDistribution_iff (m := _) hp).2 (hf.symm ▸ h)
+  have hq := (integrable_quasiDistribution_iff (m := _) hp).2 (fourier_gaussian_self.symm ▸ h)
   simpa using integral_quasiDistribution hp h hq (by fun_prop)
 
 /-- The Gaussian model has full momentum-fraction support for every nonzero longitudinal
@@ -330,7 +329,7 @@ theorem quasiDistribution_quarkEqualTimeProfile_eq_integral (x : ℝ) :
   congr 1
   refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
   have hphase : x * ⟪p, z • basis (Sum.inr i)⟫ₘ = -(x * p (Sum.inr i) * z) := by
-    simp [map_smul]
+    simp only [map_smul, minkowskiProduct_basis_right, minkowskiMatrix.inr_i_inr_i, smul_eq_mul]
     ring
   simp only [hphase]
 

@@ -38,7 +38,6 @@ theorem fourier_even {f : V → E} (hf : Function.Even f) : Function.Even (𝓕 
 /-- The Fourier transform preserves oddness. -/
 theorem fourier_odd {f : V → E} (hf : Function.Odd f) : Function.Odd (𝓕 f) := by
   intro x
-  rw [fourier_neg_apply, show (fun y => f (-y)) = -f from funext hf, Real.fourier_neg]
-  rfl
+  rw [fourier_neg_apply, show (fun y => f (-y)) = -f from funext hf, Real.fourier_neg, Pi.neg_apply]
 
 end EpsilonEridani
