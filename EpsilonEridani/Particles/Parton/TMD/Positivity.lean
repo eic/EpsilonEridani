@@ -51,7 +51,7 @@ above (right-handed chirality is positive quark helicity). The T-odd functions `
 `h₁ = h_{1T} + (k_T² / 2M²) h_{1T}^⊥`, the coefficient of `S_T^i` once the `k_T`-dependent
 transverse-spin structure is made traceless.
 
-The four bounds on the triple `(f₁, g_{1L}, h₁)` — `f1_nonneg`, `abs_g1L_le_f1`, `soffer_bound`
+The four bounds on the triple `(f₁, g_{1L}, h₁)` — `f1_nonneg`, `abs_g1L_le_f1`, `soffer_tmd`
 and `abs_h1_le_f1` — are the pointwise analogues, at fixed `(x, k_T)`, of the collinear bounds of
 `PDF.SpinDensityC`; they follow from the entrywise positivity lemmas of
 `EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef` alone. When the triple
@@ -78,18 +78,18 @@ conditions are equivalent to their nonnegativity, eqs. (23)-(26) there. The boun
 from positive semidefiniteness alone:
 
 * `LeadingTwist.f1_nonneg`: `0 ≤ f₁`, and `LeadingTwist.abs_g1L_le_f1`: `|g_{1L}| ≤ f₁`;
-* `LeadingTwist.soffer_bound`: the Soffer bound `2 |h₁| ≤ f₁ + g_{1L}`, and
+* `LeadingTwist.soffer_tmd`: the Soffer bound `2 |h₁| ≤ f₁ + g_{1L}`, and
   `LeadingTwist.abs_h1_le_f1`; these four are the pointwise analogues, at fixed `(x, k_T)`, of
   the collinear bounds of `PDF.SpinDensityC`;
-* `LeadingTwist.sq_norm_mul_abs_h1Tperp_le_f1_sub_g1L`: the pretzelosity bound
+* `LeadingTwist.pretzelosity_bound`: the pretzelosity bound
   `‖κ‖² |h_{1T}^⊥| ≤ f₁ - g_{1L}`;
 * `LeadingTwist.abs_two_mul_h1_sub_sq_norm_mul_h1Tperp_le_two_mul_f1`: `|h_{1T}| ≤ f₁`;
 * `LeadingTwist.sq_norm_mul_g1T_sq_add_f1Tperp_sq_le` and
   `LeadingTwist.sq_norm_mul_h1Lperp_sq_add_h1perp_sq_le`: the two-by-two minors
   `‖κ‖² (g_{1T}² + f_{1T}^⊥²) ≤ (f₁ + g_{1L}) (f₁ - g_{1L})` and its chiral-odd partner;
 * their consequences `‖κ‖ |D| ≤ f₁` for `D` each of `g_{1T}`, `h_{1L}^⊥` and the two T-odd
-  functions: the Sivers bound `LeadingTwist.norm_mul_abs_f1Tperp_le_f1` and the Boer-Mulders bound
-  `LeadingTwist.norm_mul_abs_h1perp_le_f1`.
+  functions: the Sivers bound `LeadingTwist.sivers_bound` and the Boer-Mulders bound
+  `LeadingTwist.boer_mulders_bound`.
 
 The Sivers bound is attained with `f₁ ≠ 0`
 (`LeadingTwist.exists_posSemidef_spinDensityMatrix_norm_mul_abs_f1Tperp_eq_f1`), so the T-odd
@@ -150,6 +150,7 @@ lemma spinDensityMatrix_def (D : LeadingTwist) (κ : ℂ) :
   (rfl)
 
 /-- The leading-twist spin-density matrix is hermitian. -/
+@[simp]
 lemma isHermitian_spinDensityMatrix (D : LeadingTwist) (κ : ℂ) :
     (D.spinDensityMatrix κ).IsHermitian := by
   ext i j
@@ -377,7 +378,7 @@ theorem f1_nonneg (hD : (D.spinDensityMatrix κ).PosSemidef) : 0 ≤ D.f1 :=
 
 /-- **The Soffer bound** on the transversity distribution, `2 |h₁| ≤ f₁ + g_{1L}`, at fixed
 `(x, k_T)`: the pointwise analogue of the collinear `PDF.SpinDensityC.soffer_bound`. -/
-theorem soffer_bound (hD : (D.spinDensityMatrix κ).PosSemidef) :
+theorem soffer_tmd (hD : (D.spinDensityMatrix κ).PosSemidef) :
     2 * |D.h1| ≤ D.f1 + D.g1L := by
   have h := hD.two_mul_norm_apply_le 0 3
   rw [spinDensityMatrix_apply_zero_three, spinDensityMatrix_apply_zero_zero,
@@ -391,7 +392,7 @@ theorem soffer_bound (hD : (D.spinDensityMatrix κ).PosSemidef) :
 `PDF.SpinDensityC.norm_transversity_le_f1`. -/
 theorem abs_h1_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) : |D.h1| ≤ D.f1 := by
   obtain ⟨hg₁, hg₂⟩ := abs_le.1 (abs_g1L_le_f1 hD)
-  linarith [soffer_bound hD]
+  linarith [soffer_tmd hD]
 
 end Triple
 
@@ -399,7 +400,7 @@ end Triple
 `g_{1L} ≤ f₁`, the conditions under which the collinear helicity-amplitude matrix
 `PDF.SpinDensityC.ofCollinear` of the triple exists, then at `κ = 0` the leading-twist
 spin-density matrix is twice that collinear matrix. Both conditions hold when the matrix is
-positive semidefinite at some `κ`, by `soffer_bound` and `abs_g1L_le_f1`. -/
+positive semidefinite at some `κ`, by `soffer_tmd` and `abs_g1L_le_f1`. -/
 theorem spinDensityMatrix_zero_eq_two_smul_mat_ofCollinear {D : LeadingTwist}
     (hS : 2 * |D.h1| ≤ D.f1 + D.g1L) (hdq : D.g1L ≤ D.f1) :
     D.spinDensityMatrix 0 = (2 : ℂ) • (PDF.SpinDensityC.ofCollinear D.f1 D.g1L D.h1
@@ -416,7 +417,7 @@ variable {D : LeadingTwist} {κ : ℂ}
 
 /-- **The pretzelosity bound**, `‖κ‖² |h_{1T}^⊥| ≤ f₁ - g_{1L}`, that is
 `(k_T² / 2M²) |h_{1T}^⊥| ≤ (f₁ - g_{1L}) / 2`. -/
-theorem sq_norm_mul_abs_h1Tperp_le_f1_sub_g1L (hD : (D.spinDensityMatrix κ).PosSemidef) :
+theorem pretzelosity_bound (hD : (D.spinDensityMatrix κ).PosSemidef) :
     ‖κ‖ ^ 2 * |D.h1Tperp| ≤ D.f1 - D.g1L := by
   obtain ⟨⟨-, h₂, -⟩, ⟨-, h₄, -⟩⟩ := (posSemidef_spinDensityMatrix_iff D κ).1 hD
   rw [← abs_of_nonneg (sq_nonneg ‖κ‖), ← abs_mul]
@@ -476,13 +477,13 @@ private lemma norm_mul_norm_h1Lperp_add_h1perp_mul_I_le_f1
   linarith
 
 /-- **The Sivers bound**, `‖κ‖ |f_{1T}^⊥| ≤ f₁`, that is `(|k_T| / M) |f_{1T}^⊥| ≤ f₁`. -/
-theorem norm_mul_abs_f1Tperp_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :
+theorem sivers_bound (hD : (D.spinDensityMatrix κ).PosSemidef) :
     ‖κ‖ * |D.f1Tperp| ≤ D.f1 :=
   (mul_le_mul_of_nonneg_left (by simpa using Complex.abs_im_le_norm ((D.g1T : ℂ) + D.f1Tperp * I))
     (norm_nonneg κ)).trans (norm_mul_norm_g1T_add_f1Tperp_mul_I_le_f1 hD)
 
 /-- **The Boer-Mulders bound**, `‖κ‖ |h₁^⊥| ≤ f₁`, that is `(|k_T| / M) |h₁^⊥| ≤ f₁`. -/
-theorem norm_mul_abs_h1perp_le_f1 (hD : (D.spinDensityMatrix κ).PosSemidef) :
+theorem boer_mulders_bound (hD : (D.spinDensityMatrix κ).PosSemidef) :
     ‖κ‖ * |D.h1perp| ≤ D.f1 :=
   (mul_le_mul_of_nonneg_left
     (by simpa using Complex.abs_im_le_norm ((D.h1Lperp : ℂ) + D.h1perp * I))
@@ -506,7 +507,7 @@ end Bounds
 /-- **The Sivers bound is attained.** The values `f₁ = f_{1T}^⊥ = 1`, with the other six
 distributions zero, at `κ = 1` give a positive-semidefinite spin-density matrix with
 `‖κ‖ |f_{1T}^⊥| = f₁ ≠ 0`. So positivity does not force the T-odd entries to vanish, and
-`norm_mul_abs_f1Tperp_le_f1` cannot be improved. -/
+`sivers_bound` cannot be improved. -/
 theorem exists_posSemidef_spinDensityMatrix_norm_mul_abs_f1Tperp_eq_f1 :
     ∃ (D : LeadingTwist) (κ : ℂ), (D.spinDensityMatrix κ).PosSemidef ∧ D.f1 ≠ 0 ∧
       ‖κ‖ * |D.f1Tperp| = D.f1 :=
