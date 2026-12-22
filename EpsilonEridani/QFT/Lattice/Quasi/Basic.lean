@@ -156,6 +156,11 @@ theorem quasiDistribution_smul (c : ℂ) :
     quasiDistribution P (c • m) = c • quasiDistribution P m :=
   Real.fourier_const_smul c (fun t : ℝ => m ((2 * Real.pi / P) * t))
 
+/-- The quasi-distribution of the zero profile vanishes. -/
+@[simp]
+theorem quasiDistribution_zero : quasiDistribution P 0 = 0 := by
+  simpa only [zero_smul] using (quasiDistribution_smul (P := P) (m := 0) 0)
+
 /-- Negating the profile negates the quasi-distribution. -/
 @[simp]
 theorem quasiDistribution_neg : quasiDistribution P (-m) = -quasiDistribution P m :=
