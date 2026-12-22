@@ -189,7 +189,8 @@ It is collected here rather than assumed inline at each use, per the repository 
 definitions that integrate. Only `g₁` appears: `g₂^WW` is built from it. The one-dimensional
 integrability of `g₁` and of the tail on `[0, 1]` are not separate fields: both follow from
 `prod_integrable` (`WandzuraWilczekAssumptions.g1_integrableOn`,
-`WandzuraWilczekAssumptions.tail_integrableOn`). -/
+`WandzuraWilczekAssumptions.tail_integrableOn`). Conversely, integrability of `g₁` on `[0, 1]`
+implies `prod_integrable` (`wandzuraWilczekAssumptions_iff_integrableOn`). -/
 structure WandzuraWilczekAssumptions (G : StructureFunctions) (Q2 : ℝ) : Prop where
   /-- The integrand of the double integral is integrable for the product measure on
   `[0, 1] × [0, 1]`. This is exactly the hypothesis that licenses the Fubini swap
@@ -300,6 +301,46 @@ lemma aestronglyMeasurable_g2WW {G : StructureFunctions} {Q2 : ℝ}
   refine hF.integral_prod_right'.congr (Filter.Eventually.of_forall fun x => ?_)
   simp only [← MeasureTheory.integral_indicator measurableSet_Ioc]
   simp [Set.indicator_apply]
+
+/-- **`WandzuraWilczekAssumptions` is integrability of `g₁` on `[0, 1]`.** One direction is
+`WandzuraWilczekAssumptions.g1_integrableOn`. Conversely, by Tonelli the product integrand of
+`prod_integrable` has `y`-marginal `∫₀¹ dx |1_{x < y} g₁(y)/y| = |g₁(y)|` for `0 < y ≤ 1`, which
+is integrable whenever `g₁` is. -/
+lemma wandzuraWilczekAssumptions_iff_integrableOn {G : StructureFunctions} {Q2 : ℝ} :
+    WandzuraWilczekAssumptions G Q2 ↔
+      MeasureTheory.IntegrableOn (fun x : ℝ => G.g1 x Q2) (Set.Icc (0 : ℝ) 1) := by
+  refine ⟨WandzuraWilczekAssumptions.g1_integrableOn, fun h => ⟨?_⟩⟩
+  have hfin : MeasureTheory.IsFiniteMeasure
+      (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)) :=
+    ⟨by rw [MeasureTheory.Measure.restrict_apply_univ]; exact isCompact_Icc.measure_lt_top⟩
+  have hF : (fun p : ℝ × ℝ => if p.1 < p.2 then G.g1 p.2 Q2 / p.2 else 0) =
+      {p : ℝ × ℝ | p.1 < p.2}.indicator (fun p => G.g1 p.2 Q2 / p.2) := by
+    ext p
+    simp [Set.indicator_apply]
+  have hf : MeasureTheory.AEStronglyMeasurable (fun y : ℝ => G.g1 y Q2 / y)
+      (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)) :=
+    h.aestronglyMeasurable.div₀ measurable_id.aestronglyMeasurable
+  rw [hF, MeasureTheory.integrable_prod_iff'
+    (hf.comp_snd.indicator (measurableSet_lt measurable_fst measurable_snd))]
+  have hslice : ∀ y x : ℝ, {p : ℝ × ℝ | p.1 < p.2}.indicator (fun p => G.g1 p.2 Q2 / p.2) (x, y)
+      = (Set.Iio y).indicator (fun _ => G.g1 y Q2 / y) x := fun y x => by
+    simp [Set.indicator_apply]
+  refine ⟨Filter.Eventually.of_forall fun y => ?_, ?_⟩
+  · simp only [hslice]
+    exact (MeasureTheory.integrable_const _).indicator measurableSet_Iio
+  · refine h.norm.congr ?_
+    filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Icc,
+      MeasureTheory.ae_restrict_of_ae (MeasureTheory.Measure.ae_ne MeasureTheory.volume (0 : ℝ))]
+      with y hy hy0
+    have hset : Set.Icc (0 : ℝ) 1 ∩ Set.Iio y = Set.Ico 0 y := by
+      ext x
+      simp only [Set.mem_inter_iff, Set.mem_Icc, Set.mem_Iio, Set.mem_Ico]
+      exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, h.2.le.trans hy.2⟩, h.2⟩⟩
+    simp only [hslice, norm_indicator_eq_indicator_norm]
+    rw [MeasureTheory.setIntegral_indicator measurableSet_Iio, hset,
+      MeasureTheory.setIntegral_const, Real.volume_real_Ico_of_le hy.1, sub_zero, smul_eq_mul,
+      norm_div, Real.norm_of_nonneg hy.1]
+    field_simp
 
 /-- Fubini on the triangle `{(x, y) : 0 ≤ x ≤ 1, x < y ≤ 1}` with the weight `xⁿ`: integrating
 `xⁿ` times the Wandzura-Wilczek tail over `x ∈ [0, 1]` and swapping the order of integration

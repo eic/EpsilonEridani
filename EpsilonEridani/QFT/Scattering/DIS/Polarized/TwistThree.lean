@@ -27,8 +27,8 @@ moment is the reduced matrix element
 quark-gluon operator; here it is defined as a moment of structure functions, and nothing is
 claimed about the operator.
 
-The remainder pair `twistThreeRemainder G = (g₁, g₂bar)` inherits `Regularity` from `G` under
-`WandzuraWilczekAssumptions` (`Regularity.twistThreeRemainder`). It does not in general inherit
+The remainder pair `twistThreeRemainder G = (g₁, g₂bar)` inherits `Regularity` from `G`
+(`Regularity.twistThreeRemainder`). It does not in general inherit
 physical support. Off `[0, 1]` the remainder is `−g₂^WW` whenever `G` has physical support, and
 `g₂^WW` need not vanish there (`g2WW_modelStructureFunctions_of_neg`). So, given that `G` has
 physical support, the remainder pair has it exactly when the Wandzura-Wilczek pair does
@@ -47,8 +47,8 @@ integral over `[0, 1]`, so none is affected.
   remainder has the same first moment as `g₂`, so the Burkhardt-Cottingham sum rule holds for the
   remainder exactly when it holds for `g₂`, consistently with its holding for `g₂^WW`
   (`burkhardtCottingham_wandzuraWilczek`).
-* `d2_eq_integral`: `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)`, the form in which `d₂` is measured, with no
-  twist separation on the right.
+* `d2_eq_integral`: under `WandzuraWilczekAssumptions`, `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)`, the form
+  in which `d₂` is measured, with no twist separation on the right.
 * `d2_wandzuraWilczek`: `d₂` vanishes for every Wandzura-Wilczek pair, and
   `exists_g2_ne_g2WW_of_d2_ne_zero`: a nonzero `d₂` forces `g₂ ≠ g₂^WW` somewhere on `[0, 1]`,
   whatever `g₁` is. A nonzero `d₂` thus signals, model-independently, a failure of the
@@ -106,20 +106,10 @@ theorem g2Bar_wandzuraWilczek (G : StructureFunctions) (x Q2 : ℝ) :
 
 /-- The remainder pair `(g₁, g₂bar)`: the same `g₁` as `G`, and `g₂` replaced by its twist-three
 remainder `g2Bar G`. Together with `wandzuraWilczek G` it splits `G` (`g2WW_add_g2Bar`). -/
+@[expose, simps]
 def twistThreeRemainder (G : StructureFunctions) : StructureFunctions where
   g1 := G.g1
   g2 := g2Bar G
-
-/-- The remainder pair has the `g₁` of `G`. -/
-@[simp]
-theorem twistThreeRemainder_g1 (G : StructureFunctions) : (twistThreeRemainder G).g1 = G.g1 :=
-  (rfl)
-
-/-- The `g₂` of the remainder pair is the twist-three remainder `g₂bar`. -/
-@[simp]
-theorem twistThreeRemainder_g2 (G : StructureFunctions) :
-    (twistThreeRemainder G).g2 = g2Bar G :=
-  (rfl)
 
 /-- Given that `G` has physical support, the remainder pair has physical support exactly when the
 Wandzura-Wilczek pair does: off `[0, 1]` the remainder is `0 − g₂^WW`. -/
@@ -142,12 +132,12 @@ theorem not_hasPhysicalSupport_twistThreeRemainder_modelStructureFunctions :
     g2WW_modelStructureFunctions_of_neg (by norm_num)] at h1
   simp [modelStructureFunctions] at h1
 
-/-- The remainder pair inherits `Regularity` from `G` at every scale at which the
-Wandzura-Wilczek moments are licensed. `g₂^WW` is measurable whenever `g₁` is
-(`aestronglyMeasurable_g2WW`) and integrable on `[0, 1]`
-(`WandzuraWilczekAssumptions.g2WW_integrableOn`). -/
-theorem Regularity.twistThreeRemainder {G : StructureFunctions} (hG : Regularity G)
-    (hWW : ∀ Q2, WandzuraWilczekAssumptions G Q2) : Regularity (twistThreeRemainder G) where
+/-- The remainder pair inherits `Regularity` from `G`. `g₂^WW` is measurable whenever `g₁` is
+(`aestronglyMeasurable_g2WW`), and integrable on `[0, 1]` whenever `g₁` is: integrability of `g₁`
+there is `WandzuraWilczekAssumptions` (`wandzuraWilczekAssumptions_iff_integrableOn`), which gives
+`WandzuraWilczekAssumptions.g2WW_integrableOn`. -/
+theorem Regularity.twistThreeRemainder {G : StructureFunctions} (hG : Regularity G) :
+    Regularity (twistThreeRemainder G) where
   measurable_g1 := by simpa using hG.measurable_g1
   measurable_g2 Q2 := by
     simp only [twistThreeRemainder_g2, g2Bar_apply]
@@ -155,7 +145,8 @@ theorem Regularity.twistThreeRemainder {G : StructureFunctions} (hG : Regularity
   integrableOn_g1 := by simpa using hG.integrableOn_g1
   integrableOn_g2 Q2 := by
     simp only [twistThreeRemainder_g2, g2Bar_apply]
-    exact (hG.integrableOn_g2 Q2).sub (hWW Q2).g2WW_integrableOn
+    exact (hG.integrableOn_g2 Q2).sub
+      (wandzuraWilczekAssumptions_iff_integrableOn.2 (hG.integrableOn_g1 Q2)).g2WW_integrableOn
 
 /-! ### Moments of the remainder -/
 
@@ -225,9 +216,10 @@ theorem burkhardtCottingham_twistThreeRemainder_iff (G : StructureFunctions)
 /-! ### The reduced matrix element `d₂` -/
 
 /-- The reduced matrix element `d₂(Q²) = 3 ∫₀¹ dx x² g₂bar(x, Q²)`, the `x²`-weighted moment of
-the remainder `g₂ − g₂^WW`, in the standard normalisation in which
-`d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)` (`d2_eq_integral`). It is defined as a moment of structure
-functions. Its identification with a twist-three operator matrix element is not claimed. -/
+the remainder `g₂ − g₂^WW`, in the standard normalisation in which, under
+`WandzuraWilczekAssumptions`, `d₂ = ∫₀¹ dx x² (2 g₁ + 3 g₂)` (`d2_eq_integral`). It is defined
+as a moment of structure functions. Its identification with a twist-three operator matrix element
+is not claimed. -/
 def d2 (G : StructureFunctions) (Q2 : ℝ) : ℝ :=
   3 * ∫ x in Set.Icc (0 : ℝ) 1, x ^ 2 * g2Bar G x Q2
 
