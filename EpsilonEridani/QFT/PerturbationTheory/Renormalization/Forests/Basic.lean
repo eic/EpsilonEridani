@@ -9,9 +9,7 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.OneParticle
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SuperficialDegree
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.Graph.Lattice
-public import Mathlib.Order.Cover
-public import Mathlib.Order.Preorder.Chain
-public import TauCeti.Order.NestedOrDisjoint
+public import EpsilonEridani.Mathematics.Order.NestedOrDisjoint
 import EpsilonEridani.Mathematics.Graph.Subgraph
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.NormNum.Basic
@@ -52,7 +50,9 @@ and Parasiuk.
   is a bijection from normal to full forests, with inverse `F ↦ F \ {G}`.
 * `normalForestEquivSigma`: a normal forest of a finite graph is the same as a normal forest
   `M` of pairwise disjoint parts (its maximal elements) together with a normal forest of each
-  element of `M` (the elements of the forest strictly inside it).
+  element of `M` (the elements of the forest strictly inside it). By
+  `isNormalForest_and_pairwiseDisjoint_iff`, such an `M` is just a set of pairwise disjoint proper
+  renormalisation parts.
 * `isRenormalizationPart_banana_pair`, `not_isForest_banana_pair_pair`: the two-line subgraphs
   of the sunset graph of `φ⁴` theory are overlapping renormalisation parts.
 
@@ -101,8 +101,8 @@ theorem IsRenormalizationPart.vertexSet_nonempty (h : IsRenormalizationPart ω G
 theorem IsRenormalizationPart.ne_bot (h : IsRenormalizationPart ω G γ) : γ ≠ ⊥ :=
   Graph.ne_bot_iff.mpr h.vertexSet_nonempty
 
-/-- A renormalisation part is not disjoint from itself, so it is disjoint from no subgraph
-containing it. -/
+/-- Two graphs that both contain a renormalisation part are not disjoint (a renormalisation part
+is not disjoint from itself). -/
 theorem IsRenormalizationPart.not_disjoint_of_le (h : IsRenormalizationPart ω G γ)
     (hδ : γ ≤ δ) (hδ' : γ ≤ δ') : ¬ Disjoint δ δ' := fun hd =>
   h.ne_bot (disjoint_self.mp (hd.mono hδ hδ'))
@@ -144,31 +144,66 @@ theorem IsForest.isRenormalizationPart (h : IsForest ω G F) (hγ : γ ∈ F) :
     IsRenormalizationPart ω G γ :=
   h.1 γ hγ
 
+/-- The elements of a forest are pairwise nested or disjoint. -/
+theorem IsForest.pairwise (h : IsForest ω G F) : F.Pairwise NestedOrDisjoint := h.2
+
 /-- Any two elements of a forest, equal or not, are nested or disjoint. -/
 theorem IsForest.nestedOrDisjoint (h : IsForest ω G F) (hγ : γ ∈ F) (hδ : δ ∈ F) :
     NestedOrDisjoint γ δ :=
-  h.2.forall₂ hγ hδ
+  h.pairwise.forall₂ hγ hδ
 
 theorem IsForest.le (h : IsForest ω G F) (hγ : γ ∈ F) : γ ≤ G :=
   (h.isRenormalizationPart hγ).le
 
+/-- A set of pairwise disjoint renormalisation parts of `G` is a forest of `G`. -/
+theorem isForest_of_pairwiseDisjoint (h : ∀ γ ∈ F, IsRenormalizationPart ω G γ)
+    (hF : F.PairwiseDisjoint id) : IsForest ω G F :=
+  ⟨h, hF.mono' fun _ _ hd => .of_disjoint hd⟩
+
+theorem IsNormalForest.isForest (h : IsNormalForest ω G F) : IsForest ω G F := h.1
+
+theorem IsNormalForest.notMem (h : IsNormalForest ω G F) : G ∉ F := h.2
+
+theorem IsFullForest.isForest (h : IsFullForest ω G F) : IsForest ω G F := h.1
+
+theorem IsFullForest.mem (h : IsFullForest ω G F) : G ∈ F := h.2
+
+/-- A forest of `G` not containing `G` is a normal forest. -/
+theorem IsForest.isNormalForest (h : IsForest ω G F) (hG : G ∉ F) : IsNormalForest ω G F :=
+  ⟨h, hG⟩
+
+/-- A forest of `G` containing `G` is a full forest. -/
+theorem IsForest.isFullForest (h : IsForest ω G F) (hG : G ∈ F) : IsFullForest ω G F :=
+  ⟨h, hG⟩
+
 /-- An element of a normal forest is a proper subgraph. -/
 theorem IsNormalForest.lt (h : IsNormalForest ω G F) (hγ : γ ∈ F) : γ < G :=
-  (h.1.le hγ).lt_of_ne fun he => h.2 (he ▸ hγ)
+  (h.isForest.le hγ).lt_of_ne fun he => h.notMem (he ▸ hγ)
+
+/-- The sets of pairwise disjoint parts of `G` that are normal forests are the sets of pairwise
+disjoint proper renormalisation parts of `G`: pairwise disjoint parts are automatically nested or
+disjoint. -/
+theorem isNormalForest_and_pairwiseDisjoint_iff :
+    IsNormalForest ω G F ∧ F.PairwiseDisjoint id ↔
+      (∀ γ ∈ F, IsRenormalizationPart ω G γ ∧ γ < G) ∧ F.PairwiseDisjoint id :=
+  ⟨fun h => ⟨fun _ hγ => ⟨h.1.isForest.isRenormalizationPart hγ, h.1.lt hγ⟩, h.2⟩,
+    fun h => ⟨(isForest_of_pairwiseDisjoint (fun γ hγ => (h.1 γ hγ).1) h.2).isNormalForest
+      fun hG => (h.1 G hG).2.false, h.2⟩⟩
 
 @[simp]
 theorem isForest_empty : IsForest ω G ∅ := ⟨by simp, pairwise_empty _⟩
 
 @[simp]
-theorem isNormalForest_empty : IsNormalForest ω G ∅ := ⟨isForest_empty, notMem_empty G⟩
+theorem isNormalForest_empty : IsNormalForest ω G ∅ :=
+  isForest_empty.isNormalForest (notMem_empty G)
 
 /-- A subset of a forest is a forest. -/
 theorem IsForest.mono (h : IsForest ω G F) (hF : F' ⊆ F) : IsForest ω G F' :=
-  ⟨fun γ hγ => h.1 γ (hF hγ), h.2.mono hF⟩
+  ⟨fun _ hγ => h.isRenormalizationPart (hF hγ), h.pairwise.mono hF⟩
 
 /-- A subset of a normal forest is a normal forest. -/
 theorem IsNormalForest.mono (h : IsNormalForest ω G F) (hF : F' ⊆ F) : IsNormalForest ω G F' :=
-  ⟨h.1.mono hF, fun hG => h.2 (hF hG)⟩
+  (h.isForest.mono hF).isNormalForest fun hG => h.notMem (hF hG)
 
 @[simp]
 theorem isForest_singleton : IsForest ω G {γ} ↔ IsRenormalizationPart ω G γ := by
@@ -176,23 +211,19 @@ theorem isForest_singleton : IsForest ω G {γ} ↔ IsRenormalizationPart ω G �
 
 theorem isForest_insert : IsForest ω G (insert γ F) ↔
     IsRenormalizationPart ω G γ ∧ IsForest ω G F ∧ ∀ δ ∈ F, NestedOrDisjoint γ δ := by
-  simp only [isForest_iff, forall_mem_insert, pairwise_insert_of_symm]
-  refine ⟨fun ⟨⟨h₁, h₂⟩, h₃, h₄⟩ => ⟨h₁, ⟨h₂, h₃⟩, fun δ hδ => ?_⟩,
-    fun ⟨h₁, ⟨h₂, h₃⟩, h₄⟩ => ⟨⟨h₁, h₂⟩, h₃, fun δ hδ _ => h₄ δ hδ⟩⟩
-  rcases eq_or_ne γ δ with rfl | hne
-  · exact .refl γ
-  · exact h₄ δ hδ hne
+  simp only [isForest_iff, forall_mem_insert, pairwise_insert_of_symm_of_refl, and_assoc]
 
 /-- A forest of a subgraph `γ ≤ G` is a forest of `G`. -/
-theorem IsForest.mono_right (h : IsForest ω γ F) (hγ : γ ≤ G) : IsForest ω G F :=
-  ⟨fun _ hδ => (h.isRenormalizationPart hδ).mono hγ, h.2⟩
+theorem IsForest.mono_left (h : IsForest ω γ F) (hγ : γ ≤ G) : IsForest ω G F :=
+  ⟨fun _ hδ => (h.isRenormalizationPart hδ).mono hγ, h.pairwise⟩
 
 /-- The forests of a subgraph `γ ≤ G` are the forests of `G` all of whose elements lie in
 `γ`. -/
 theorem isForest_iff_of_le (hγ : γ ≤ G) :
     IsForest ω γ F ↔ IsForest ω G F ∧ ∀ δ ∈ F, δ ≤ γ :=
-  ⟨fun h => ⟨h.mono_right hγ, fun _ hδ => h.le hδ⟩, fun ⟨h, hle⟩ =>
-    ⟨fun δ hδ => (isRenormalizationPart_iff_of_le hγ).mpr ⟨hle δ hδ, h.1 δ hδ⟩, h.2⟩⟩
+  ⟨fun h => ⟨h.mono_left hγ, fun _ hδ => h.le hδ⟩, fun ⟨h, hle⟩ =>
+    ⟨fun δ hδ => (isRenormalizationPart_iff_of_le hγ).mpr ⟨hle δ hδ, h.isRenormalizationPart hδ⟩,
+      h.pairwise⟩⟩
 
 /-- A forest of a finite graph is finite. -/
 theorem IsForest.finite [Finite V(G)] [Finite E(G)] (h : IsForest ω G F) : F.Finite :=
@@ -204,38 +235,27 @@ theorem finite_setOf_isForest [Finite V(G)] [Finite E(G)] : {F | IsForest ω G F
 
 /-! ### The order structure of a forest -/
 
-/-- The elements of a forest containing a given element form a chain. -/
+/-- The elements of a forest containing a given element form a chain: a forest is a laminar
+family whose elements are non-empty, so this is `Set.Pairwise.isChain_setOf_le`. -/
 theorem IsForest.isChain_setOf_le (h : IsForest ω G F) (hγ : γ ∈ F) :
-    IsChain (· ≤ ·) {δ ∈ F | γ ≤ δ} := by
-  rintro δ ⟨hδ, hγδ⟩ δ' ⟨hδ', hγδ'⟩ -
-  rcases nestedOrDisjoint_def.mp (h.nestedOrDisjoint hδ hδ') with hle | hle | hd
-  · exact .inl hle
-  · exact .inr hle
-  · exact ((h.isRenormalizationPart hγ).not_disjoint_of_le hγδ hγδ' hd).elim
+    IsChain (· ≤ ·) {δ ∈ F | γ ≤ δ} :=
+  h.pairwise.isChain_setOf_le (h.isRenormalizationPart hγ).ne_bot
 
 /-- Every element of a forest has at most one immediate successor in the forest, so that the
 Hasse diagram of the forest does not branch upwards. -/
 theorem IsForest.eq_of_covBy (h : IsForest ω G F) {a b c : F} (hab : a ⋖ b) (hac : a ⋖ c) :
-    b = c := by
-  have hchain := h.isChain_setOf_le a.property
-  have hb : (b : Graph α β) ∈ {δ ∈ F | (a : Graph α β) ≤ δ} := ⟨b.property, hab.le⟩
-  have hc : (c : Graph α β) ∈ {δ ∈ F | (a : Graph α β) ≤ δ} := ⟨c.property, hac.le⟩
-  rcases hchain.total hb hc with hbc | hcb
-  · exact (Subtype.coe_le_coe.mp hbc).lt_or_eq.resolve_left (hac.2 hab.lt)
-  · exact ((Subtype.coe_le_coe.mp hcb).lt_or_eq.resolve_left (hab.2 hac.lt)).symm
+    b = c :=
+  h.pairwise.eq_of_covBy (h.isRenormalizationPart a.property).ne_bot hab hac
 
 /-- Distinct maximal elements of a forest are disjoint. -/
 theorem IsForest.disjoint_of_maximal (h : IsForest ω G F) (hγ : Maximal (· ∈ F) γ)
-    (hδ : Maximal (· ∈ F) δ) (hne : γ ≠ δ) : Disjoint γ δ := by
-  rcases nestedOrDisjoint_def.mp (h.nestedOrDisjoint hγ.prop hδ.prop) with hle | hle | hd
-  · exact (hne (hγ.eq_of_le hδ.prop hle)).elim
-  · exact (hne (hδ.eq_of_le hγ.prop hle).symm).elim
-  · exact hd
+    (hδ : Maximal (· ∈ F) δ) (hne : γ ≠ δ) : Disjoint γ δ :=
+  h.pairwise.disjoint_of_maximal hγ hδ hne
 
 /-- The maximal elements of a forest are pairwise disjoint. -/
 theorem IsForest.pairwiseDisjoint_setOf_maximal (h : IsForest ω G F) :
-    {γ | Maximal (· ∈ F) γ}.PairwiseDisjoint id := fun _ hγ _ hδ hne =>
-  h.disjoint_of_maximal hγ hδ hne
+    {γ | Maximal (· ∈ F) γ}.PairwiseDisjoint id :=
+  h.pairwise.pairwiseDisjoint_setOf_maximal
 
 /-! ### Full and normal forests -/
 
@@ -248,10 +268,10 @@ theorem IsForest.insert_self (h : IsForest ω G F) (hG : IsRenormalizationPart �
 forests of `G` to its full forests, with inverse `F ↦ F \ {G}`. -/
 def normalForestEquivFullForest (hG : IsRenormalizationPart ω G G) :
     {F // IsNormalForest ω G F} ≃ {F // IsFullForest ω G F} where
-  toFun F := ⟨insert G F.val, F.property.1.insert_self hG, mem_insert G _⟩
-  invFun F := ⟨F.val \ {G}, F.property.1.mono sdiff_subset, fun h => h.2 rfl⟩
-  left_inv F := Subtype.ext (insert_sdiff_self_of_notMem F.property.2)
-  right_inv F := Subtype.ext (insert_sdiff_singleton.trans (insert_eq_of_mem F.property.2))
+  toFun F := ⟨insert G F.val, F.property.isForest.insert_self hG, mem_insert G _⟩
+  invFun F := ⟨F.val \ {G}, F.property.isForest.mono sdiff_subset, fun h => h.2 rfl⟩
+  left_inv F := Subtype.ext (insert_sdiff_self_of_notMem F.property.notMem)
+  right_inv F := Subtype.ext (insert_sdiff_singleton.trans (insert_eq_of_mem F.property.mem))
 
 @[simp]
 theorem coe_normalForestEquivFullForest_apply (hG : IsRenormalizationPart ω G G)
@@ -268,14 +288,14 @@ theorem coe_normalForestEquivFullForest_symm_apply (hG : IsRenormalizationPart �
 /-- The maximal elements of a normal forest form a normal forest of pairwise disjoint parts. -/
 theorem IsNormalForest.setOf_maximal (h : IsNormalForest ω G F) :
     IsNormalForest ω G {γ | Maximal (· ∈ F) γ} ∧ {γ | Maximal (· ∈ F) γ}.PairwiseDisjoint id :=
-  ⟨h.mono fun _ hγ => hγ.prop, h.1.pairwiseDisjoint_setOf_maximal⟩
+  ⟨h.mono fun _ hγ => hγ.prop, h.isForest.pairwiseDisjoint_setOf_maximal⟩
 
 /-- The elements of a normal forest strictly inside one of its elements `γ` form a normal
 forest of `γ`. -/
 theorem IsNormalForest.setOf_lt (h : IsNormalForest ω G F) (hγ : γ ∈ F) :
     IsNormalForest ω γ {δ ∈ F | δ < γ} :=
-  ⟨(isForest_iff_of_le (h.1.le hγ)).mpr ⟨h.1.mono fun _ hδ => hδ.1, fun _ hδ => hδ.2.le⟩,
-    fun hγ' => hγ'.2.false⟩
+  IsForest.isNormalForest ((isForest_iff_of_le (h.isForest.le hγ)).mpr
+    ⟨h.isForest.mono fun _ hδ => hδ.1, fun _ hδ => hδ.2.le⟩) fun hγ' => hγ'.2.false
 
 /-- A normal forest of a finite graph is the union of its maximal elements and of the elements
 strictly inside each of them. -/
@@ -283,7 +303,7 @@ theorem IsNormalForest.eq_union_iUnion [Finite V(G)] [Finite E(G)] (h : IsNormal
     F = {γ | Maximal (· ∈ F) γ} ∪
       ⋃ γ : {γ | Maximal (· ∈ F) γ}, {δ ∈ F | δ < (γ : Graph α β)} := by
   refine Subset.antisymm (fun δ hδ => ?_) (union_subset (fun _ hγ => hγ.prop) ?_)
-  · obtain ⟨γ, hδγ, hγ⟩ := h.1.finite.exists_le_maximal hδ
+  · obtain ⟨γ, hδγ, hγ⟩ := h.isForest.finite.exists_le_maximal hδ
     rcases hδγ.lt_or_eq with hlt | rfl
     · exact .inr (mem_iUnion.mpr ⟨⟨γ, hγ⟩, hδ, hlt⟩)
     · exact .inl hγ
@@ -307,16 +327,16 @@ theorem IsNormalForest.union_iUnion (hM : IsNormalForest ω G M) (hdisj : M.Pair
   -- two elements inside elements of `M` are nested or disjoint
   have hΦ' (γ : M) {δ} (hδ : δ ∈ Φ γ) (γ' : M) {ε} (hε : ε ∈ Φ γ') : NestedOrDisjoint δ ε := by
     rcases eq_or_ne γ γ' with rfl | h
-    · exact (hΦ γ).1.nestedOrDisjoint hδ hε
+    · exact (hΦ γ).isForest.nestedOrDisjoint hδ hε
     · exact .of_disjoint ((hdisj γ.property γ'.property (Subtype.coe_injective.ne h)).mono
         (hsub γ hδ) (hsub γ' hε))
-  refine ⟨⟨?_, fun δ hδ ε hε _ => ?_⟩, ?_⟩
+  refine IsForest.isNormalForest ⟨?_, fun δ hδ ε hε _ => ?_⟩ ?_
   · rintro δ (hδ | hδ)
-    · exact hM.1.isRenormalizationPart hδ
+    · exact hM.isForest.isRenormalizationPart hδ
     · obtain ⟨γ, hδ⟩ := mem_iUnion.mp hδ
-      exact ((hΦ γ).1.isRenormalizationPart hδ).mono (hM.1.le γ.property)
+      exact ((hΦ γ).isForest.isRenormalizationPart hδ).mono (hM.isForest.le γ.property)
   · rcases hδ with hδ | hδ <;> rcases hε with hε | hε
-    · exact hM.1.nestedOrDisjoint hδ hε
+    · exact hM.isForest.nestedOrDisjoint hδ hε
     · obtain ⟨γ', hε⟩ := mem_iUnion.mp hε
       exact (hM' γ' hε hδ).symm
     · obtain ⟨γ, hδ⟩ := mem_iUnion.mp hδ
@@ -325,9 +345,9 @@ theorem IsNormalForest.union_iUnion (hM : IsNormalForest ω G M) (hdisj : M.Pair
       obtain ⟨γ', hε⟩ := mem_iUnion.mp hε
       exact hΦ' γ hδ γ' hε
   · rintro (hG | hG)
-    · exact hM.2 hG
+    · exact hM.notMem hG
     · obtain ⟨γ, hG⟩ := mem_iUnion.mp hG
-      exact ((hΦ γ).lt hG).not_ge (hM.1.le γ.property)
+      exact ((hΦ γ).lt hG).not_ge (hM.isForest.le γ.property)
 
 /-- The maximal elements of the assembled normal forest are the elements of `M`. -/
 theorem IsNormalForest.setOf_maximal_union_iUnion (hM : IsNormalForest ω G M)
@@ -340,7 +360,7 @@ theorem IsNormalForest.setOf_maximal_union_iUnion (hM : IsNormalForest ω G M)
     · obtain ⟨γ', hγ'⟩ := mem_iUnion.mp hγΦ
       have hlt := (hΦ γ').lt hγ'
       exact (hlt.ne (hγ.eq_of_le (.inl γ'.property) hlt.le)).elim
-  · have hpart := hM.1.isRenormalizationPart hγ
+  · have hpart := hM.isForest.isRenormalizationPart hγ
     rcases hε with hε | hε
     · rcases eq_or_ne γ ε with rfl | hne
       · exact le_rfl
@@ -359,12 +379,12 @@ theorem IsNormalForest.setOf_lt_union_iUnion (hM : IsNormalForest ω G M)
   ext δ
   refine ⟨fun ⟨hδ, hlt⟩ => ?_, fun hδ => ⟨.inr (mem_iUnion.mpr ⟨γ, hδ⟩), (hΦ γ).lt hδ⟩⟩
   rcases hδ with hδ | hδ
-  · have hpart := hM.1.isRenormalizationPart hδ
+  · have hpart := hM.isForest.isRenormalizationPart hδ
     exact (hpart.not_disjoint_of_le le_rfl hlt.le (hdisj hδ γ.property hlt.ne)).elim
   · obtain ⟨γ', hδ'⟩ := mem_iUnion.mp hδ
     rcases eq_or_ne γ' γ with rfl | hne
     · exact hδ'
-    · have hpart := ((hΦ γ').1.isRenormalizationPart hδ')
+    · have hpart := ((hΦ γ').isForest.isRenormalizationPart hδ')
       exact (hpart.not_disjoint_of_le hpart.le hlt.le
         (hdisj γ'.property γ.property (Subtype.coe_injective.ne hne))).elim
 
@@ -423,7 +443,7 @@ section Banana
 variable {u v : α} {e₁ e₂ e₃ : β} {S : Set β}
 
 /-- In four-dimensional scalar power counting, a pair of parallel lines, the one-loop bubble of
-`φ⁴` theory, is a renormalisation part, of degree zero, of every banana graph containing it. -/
+`φ⁴` theory, is a renormalisation part of every banana graph containing it. -/
 theorem isRenormalizationPart_banana_pair (huv : u ≠ v) (hne : e₁ ≠ e₂) (hS : {e₁, e₂} ⊆ S) :
     IsRenormalizationPart (fun γ => FeynmanIntegrals.superficialDegree 4 γ fun _ => 1)
       (Graph.banana u v S) (Graph.banana u v {e₁, e₂}) := by
@@ -436,13 +456,10 @@ theorem isRenormalizationPart_banana_pair (huv : u ≠ v) (hne : e₁ ≠ e₂) 
 In the three-line sunset graph of `φ⁴` theory they are renormalisation parts by
 `isRenormalizationPart_banana_pair`, so the sunset graph has overlapping divergences. -/
 theorem not_isForest_banana_pair_pair (h₁₂ : e₁ ≠ e₂) (h₁₃ : e₁ ≠ e₃) (h₂₃ : e₂ ≠ e₃) :
-    ¬ IsForest ω G {Graph.banana u v {e₁, e₂}, Graph.banana u v {e₂, e₃}} := fun h => by
-  rcases nestedOrDisjoint_def.mp (h.nestedOrDisjoint (mem_insert _ _)
-    (mem_insert_of_mem _ (mem_singleton _))) with hle | hle | hd
-  · simpa [h₁₂, h₁₃] using hle.edgeSet_mono (by simp : e₁ ∈ E(Graph.banana u v {e₁, e₂}))
-  · simpa [h₁₃.symm, h₂₃.symm] using
-      hle.edgeSet_mono (by simp : e₃ ∈ E(Graph.banana u v {e₂, e₃}))
-  · exact Graph.not_disjoint_of_mem_mem (x := u) (by simp) (by simp) hd
+    ¬ IsForest ω G {Graph.banana u v {e₁, e₂}, Graph.banana u v {e₂, e₃}} := fun h =>
+  Graph.not_nestedOrDisjoint_banana (by simp [insert_subset_iff, h₁₂, h₁₃])
+    (by simp [insert_subset_iff, h₁₃.symm, h₂₃.symm])
+    (h.nestedOrDisjoint (mem_insert _ _) (mem_insert_of_mem _ (mem_singleton _)))
 
 end Banana
 
