@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.OneParticleIrreducible
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SuperficialDegree
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Combinatorics.Graph.Lattice
 import Mathlib.Tactic.NormNum.Basic
 
 /-!

@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.RenormalizationPart
 public import EpsilonEridani.Mathematics.Order.NestedOrDisjoint
 import EpsilonEridani.Mathematics.Graph.Subgraph
-import Mathlib.Order.Preorder.Finite
+import EpsilonEridani.Mathematics.Order.Preorder.Finite
 
 /-!
 # Forests
@@ -33,8 +33,10 @@ R-operation of Bogoliubov and Parasiuk.
 
 ## Main statements
 
-* `IsZimmermannForest.finite`, `finite_setOf_isZimmermannForest`: a finite graph has finitely
-  many forests, each of them finite.
+* `IsZimmermannForest.finite`, `finite_setOf_isZimmermannForest`, `finite_setOf_isNormalForest`,
+  `finite_setOf_isFullForest`: a finite graph has finitely many forests, normal forests and full
+  forests, each of them finite; the corresponding subtypes are `Finite` instances, so that sums
+  over forests can be transported along the equivalences below.
 * `IsZimmermannForest.isChain_setOf_le`, `IsZimmermannForest.eq_of_covBy`: the elements of a
   forest containing a given element form a chain, so every element has at most one immediate
   successor in the forest; this is the property that the name "forest" records.
@@ -193,6 +195,25 @@ theorem finite_setOf_isZimmermannForest [Finite V(G)] [Finite E(G)] :
     {F | IsZimmermannForest ω G F}.Finite :=
   Graph.finite_Iic.finite_subsets.subset fun _ hF _ hγ => IsZimmermannForest.le hF hγ
 
+/-- A finite graph has finitely many normal forests. -/
+theorem finite_setOf_isNormalForest [Finite V(G)] [Finite E(G)] :
+    {F | IsNormalForest ω G F}.Finite :=
+  finite_setOf_isZimmermannForest.subset fun _ hF => hF.isZimmermannForest
+
+/-- A finite graph has finitely many full forests. -/
+theorem finite_setOf_isFullForest [Finite V(G)] [Finite E(G)] :
+    {F | IsFullForest ω G F}.Finite :=
+  finite_setOf_isZimmermannForest.subset fun _ hF => hF.isZimmermannForest
+
+instance [Finite V(G)] [Finite E(G)] : Finite {F // IsZimmermannForest ω G F} :=
+  finite_setOf_isZimmermannForest.to_subtype
+
+instance [Finite V(G)] [Finite E(G)] : Finite {F // IsNormalForest ω G F} :=
+  finite_setOf_isNormalForest.to_subtype
+
+instance [Finite V(G)] [Finite E(G)] : Finite {F // IsFullForest ω G F} :=
+  finite_setOf_isFullForest.to_subtype
+
 /-! ### The order structure of a forest -/
 
 /-- The elements of a forest containing a given element form a chain: a forest is a laminar
@@ -246,18 +267,6 @@ theorem IsNormalForest.setOf_lt (h : IsNormalForest ω G F) (hγ : γ ∈ F) :
     IsNormalForest ω γ {δ ∈ F | δ < γ} :=
   IsZimmermannForest.isNormalForest ((isZimmermannForest_iff_of_le (h.isZimmermannForest.le hγ)).mpr
     ⟨h.isZimmermannForest.mono fun _ hδ => hδ.1, fun _ hδ => hδ.2.le⟩) fun hγ' => hγ'.2.false
-
-/-- A normal forest of a finite graph is the union of its maximal elements and of the elements
-strictly inside each of them. -/
-theorem IsNormalForest.eq_union_iUnion [Finite V(G)] [Finite E(G)] (h : IsNormalForest ω G F) :
-    F = {γ | Maximal (· ∈ F) γ} ∪
-      ⋃ γ : {γ | Maximal (· ∈ F) γ}, {δ ∈ F | δ < (γ : Graph α β)} := by
-  refine Subset.antisymm (fun δ hδ => ?_) (union_subset (fun _ hγ => hγ.prop) ?_)
-  · obtain ⟨γ, hδγ, hγ⟩ := h.isZimmermannForest.finite.exists_le_maximal hδ
-    rcases hδγ.lt_or_eq with hlt | rfl
-    · exact .inr (mem_iUnion.mpr ⟨⟨γ, hγ⟩, hδ, hlt⟩)
-    · exact .inl hγ
-  · exact iUnion_subset fun _ _ hδ => hδ.1
 
 section Assemble
 
@@ -364,7 +373,7 @@ def normalForestEquivSigma [Finite V(G)] [Finite E(G)] :
     fun γ => ⟨{δ ∈ F.val | δ < γ}, F.property.setOf_lt γ.property.prop⟩⟩
   invFun p := ⟨p.1.val ∪ ⋃ γ, (p.2 γ).val,
     p.1.property.1.union_iUnion p.1.property.2 fun γ => (p.2 γ).property⟩
-  left_inv F := Subtype.ext F.property.eq_union_iUnion.symm
+  left_inv F := Subtype.ext F.property.isZimmermannForest.finite.eq_union_iUnion_setOf_lt.symm
   right_inv := by
     rintro ⟨⟨M, hM⟩, Φ⟩
     have hΦ (γ : M) : IsNormalForest ω γ (Φ γ).val := (Φ γ).property
