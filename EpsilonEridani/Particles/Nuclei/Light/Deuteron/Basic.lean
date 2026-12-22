@@ -87,7 +87,6 @@ deuteron's masses.
 * J. J. de Swart, C. P. F. Terheggen and V. G. J. Stoks, *The low-energy np scattering parameters
   and the deuteron*, arXiv:nucl-th/9509032 (1995), §3 (the relativistic relation between the
   deuteron binding energy and the binding momentum).
-* T. E. O. Ericson and W. Weise, *Pions and Nuclei*, Clarendon Press (1988).
 * E. Byckling and K. Kajantie, *Particle Kinematics*, Wiley (1973), §II.3 (two-body kinematics
   and the Källén function).
 -/
@@ -98,7 +97,7 @@ noncomputable section
 
 namespace EpsilonEridani.Particles.Nuclei
 
-open QFT.Scattering.Kinematics (kallen kallen_right_comm kallen_sq_sq kallen_sq_sq_neg_of_lt
+open QFT.Scattering.Kinematics (kallen kallen_right_comm kallen_sq_sq_neg
   twoBodyEnergy twoBodyEnergy_add_twoBodyEnergy twoBodyEnergy_pos
   twoBodyEnergy_sq_add_bindingMomentum_sq bindingMomentum_comm bindingMomentum_lt
   sqrt_sq_sub_bindingMomentum_sq sqrt_add_sqrt_bindingMomentum
@@ -144,6 +143,17 @@ theorem protonMass_pos : 0 < d.protonMass := by
 theorem mass_pos : 0 < d.mass :=
   d.protonMass_pos.trans d.protonMass_lt_mass
 
+theorem abs_protonMass_lt_mass : |d.protonMass| < d.mass :=
+  (abs_of_pos d.protonMass_pos).trans_lt d.protonMass_lt_mass
+
+theorem abs_neutronMass_lt_mass : |d.neutronMass| < d.mass :=
+  (abs_of_pos d.neutronMass_pos).trans_lt d.neutronMass_lt_mass
+
+/-- The deuteron lies above the pseudo-threshold `|m_p - m_n|`. -/
+theorem abs_protonMass_sub_neutronMass_lt_mass : |d.protonMass - d.neutronMass| < d.mass :=
+  abs_sub_lt_iff.2 ⟨by linarith [d.protonMass_lt_mass, d.neutronMass_pos],
+    by linarith [d.neutronMass_lt_mass, d.protonMass_pos]⟩
+
 /-- The binding energy `B = m_p + m_n - M`: the energy needed to separate the deuteron into a
 free proton and a free neutron at rest. -/
 def bindingEnergy : ℝ := d.protonMass + d.neutronMass - d.mass
@@ -175,8 +185,12 @@ theorem bindingEnergy_lt_neutronMass : d.bindingEnergy < d.neutronMass := by
 /-- The triangle function `λ(M ^ 2, m_p ^ 2, m_n ^ 2)` is negative: the deuteron lies between
 the pseudo-threshold and the threshold. -/
 theorem kallen_neg : kallen (d.mass ^ 2) (d.protonMass ^ 2) (d.neutronMass ^ 2) < 0 :=
-  kallen_sq_sq_neg_of_lt d.protonMass_lt_mass d.neutronMass_lt_mass
-    d.mass_lt_protonMass_add_neutronMass
+  kallen_sq_sq_neg d.abs_protonMass_sub_neutronMass_lt_mass d.mass_lt_protonMass_add_neutronMass
+
+/-- `Deuteron.kallen_neg` with the nucleon masses in the order neutron, proton. -/
+theorem kallen_neg' : kallen (d.mass ^ 2) (d.neutronMass ^ 2) (d.protonMass ^ 2) < 0 := by
+  rw [kallen_right_comm]
+  exact d.kallen_neg
 
 /-- The reduced mass `μ = m_p m_n / (m_p + m_n)` of the proton-neutron pair, the inertial mass of
 their relative motion. -/
@@ -212,10 +226,10 @@ theorem protonEnergy_add_neutronEnergy : d.protonEnergy + d.neutronEnergy = d.ma
   twoBodyEnergy_add_twoBodyEnergy d.mass_pos.ne' _ _
 
 theorem protonEnergy_pos : 0 < d.protonEnergy :=
-  twoBodyEnergy_pos _ ((abs_of_pos d.neutronMass_pos).trans_lt d.neutronMass_lt_mass)
+  twoBodyEnergy_pos _ d.abs_neutronMass_lt_mass
 
 theorem neutronEnergy_pos : 0 < d.neutronEnergy :=
-  twoBodyEnergy_pos _ ((abs_of_pos d.protonMass_pos).trans_lt d.protonMass_lt_mass)
+  twoBodyEnergy_pos _ d.abs_protonMass_lt_mass
 
 /-! ### The binding momentum -/
 
@@ -230,14 +244,18 @@ theorem bindingMomentum_def :
     d.bindingMomentum =
       QFT.Scattering.Kinematics.bindingMomentum d.mass d.protonMass d.neutronMass := (rfl)
 
+/-- The binding momentum with the nucleon masses in the order neutron, proton. -/
+theorem bindingMomentum_def' :
+    d.bindingMomentum =
+      QFT.Scattering.Kinematics.bindingMomentum d.mass d.neutronMass d.protonMass := by
+  rw [bindingMomentum_def, bindingMomentum_comm]
+
 /-- The square of the binding momentum,
 `κ ^ 2 = ((m_p + m_n) ^ 2 - M ^ 2) (M ^ 2 - (m_p - m_n) ^ 2) / (4 M ^ 2)`. -/
 theorem bindingMomentum_sq : d.bindingMomentum ^ 2 =
     ((d.protonMass + d.neutronMass) ^ 2 - d.mass ^ 2) *
-      (d.mass ^ 2 - (d.protonMass - d.neutronMass) ^ 2) / (4 * d.mass ^ 2) := by
-  rw [bindingMomentum_def, QFT.Scattering.Kinematics.bindingMomentum_sq d.kallen_neg.le,
-    kallen_sq_sq]
-  ring
+      (d.mass ^ 2 - (d.protonMass - d.neutronMass) ^ 2) / (4 * d.mass ^ 2) :=
+  QFT.Scattering.Kinematics.bindingMomentum_sq_eq_mul_div d.kallen_neg.le
 
 theorem bindingMomentum_pos : 0 < d.bindingMomentum :=
   QFT.Scattering.Kinematics.bindingMomentum_pos d.mass_pos d.kallen_neg
@@ -252,35 +270,30 @@ theorem protonEnergy_sq_add_bindingMomentum_sq :
 @[simp]
 theorem neutronEnergy_sq_add_bindingMomentum_sq :
     d.neutronEnergy ^ 2 + d.bindingMomentum ^ 2 = d.neutronMass ^ 2 := by
-  rw [bindingMomentum_def, ← bindingMomentum_comm]
-  exact twoBodyEnergy_sq_add_bindingMomentum_sq d.mass_pos.ne'
-    (kallen_right_comm _ _ _ ▸ d.kallen_neg.le)
+  rw [bindingMomentum_def']
+  exact twoBodyEnergy_sq_add_bindingMomentum_sq d.mass_pos.ne' d.kallen_neg'.le
 
 /-- The binding momentum is smaller than the proton mass. -/
 theorem bindingMomentum_lt_protonMass : d.bindingMomentum < d.protonMass :=
-  bindingMomentum_lt d.kallen_neg.le d.protonMass_pos.le
-    ((abs_of_pos d.neutronMass_pos).trans_lt d.neutronMass_lt_mass)
+  bindingMomentum_lt d.kallen_neg.le d.protonMass_pos.le d.abs_neutronMass_lt_mass
 
 /-- The binding momentum is smaller than the neutron mass. -/
 theorem bindingMomentum_lt_neutronMass : d.bindingMomentum < d.neutronMass := by
-  rw [bindingMomentum_def, ← bindingMomentum_comm]
-  exact bindingMomentum_lt (kallen_right_comm _ _ _ ▸ d.kallen_neg.le) d.neutronMass_pos.le
-    ((abs_of_pos d.protonMass_pos).trans_lt d.protonMass_lt_mass)
+  rw [bindingMomentum_def']
+  exact bindingMomentum_lt d.kallen_neg'.le d.neutronMass_pos.le d.abs_protonMass_lt_mass
 
 /-- The proton energy at the bound-state pole is `√(m_p ^ 2 - κ ^ 2)`. -/
 @[simp]
 theorem sqrt_protonMass_sq_sub_bindingMomentum_sq :
     √(d.protonMass ^ 2 - d.bindingMomentum ^ 2) = d.protonEnergy :=
-  sqrt_sq_sub_bindingMomentum_sq d.kallen_neg.le
-    ((abs_of_pos d.neutronMass_pos).trans_lt d.neutronMass_lt_mass)
+  sqrt_sq_sub_bindingMomentum_sq d.kallen_neg.le d.abs_neutronMass_lt_mass
 
 /-- The neutron energy at the bound-state pole is `√(m_n ^ 2 - κ ^ 2)`. -/
 @[simp]
 theorem sqrt_neutronMass_sq_sub_bindingMomentum_sq :
     √(d.neutronMass ^ 2 - d.bindingMomentum ^ 2) = d.neutronEnergy := by
-  rw [bindingMomentum_def, ← bindingMomentum_comm]
-  exact sqrt_sq_sub_bindingMomentum_sq (kallen_right_comm _ _ _ ▸ d.kallen_neg.le)
-    ((abs_of_pos d.protonMass_pos).trans_lt d.protonMass_lt_mass)
+  rw [bindingMomentum_def']
+  exact sqrt_sq_sub_bindingMomentum_sq d.kallen_neg'.le d.abs_protonMass_lt_mass
 
 /-- The bound-state condition: a proton and a neutron on their mass shells with relative
 momentum `i κ` have total energy equal to the deuteron mass,
@@ -303,17 +316,15 @@ theorem sqrt_add_sqrt_eq_mass_iff {k : ℝ} (hk : 0 ≤ k) :
 `κ ^ 2 ≤ 2 μ B`. -/
 theorem bindingMomentum_sq_le :
     d.bindingMomentum ^ 2 ≤ 2 * d.reducedMass * d.bindingEnergy :=
-  QFT.Scattering.Kinematics.bindingMomentum_sq_le d.protonMass_lt_mass d.neutronMass_lt_mass
+  QFT.Scattering.Kinematics.bindingMomentum_sq_le d.abs_protonMass_sub_neutronMass_lt_mass
     d.mass_lt_protonMass_add_neutronMass
 
 /-- For equal proton and neutron masses `m`, the binding momentum is `κ ^ 2 = m B - B ^ 2 / 4`,
 the non-relativistic `2 μ B = m B` with the relativistic correction `- B ^ 2 / 4`. -/
 theorem bindingMomentum_sq_of_protonMass_eq_neutronMass (h : d.protonMass = d.neutronMass) :
     d.bindingMomentum ^ 2 = d.protonMass * d.bindingEnergy - d.bindingEnergy ^ 2 / 4 := by
-  have := d.mass_pos
-  rw [bindingMomentum_sq, bindingEnergy_def, ← h]
-  field_simp
-  ring
+  rw [bindingEnergy_def]
+  exact QFT.Scattering.Kinematics.bindingMomentum_sq_of_eq d.mass_pos.ne' d.kallen_neg.le h
 
 end Deuteron
 
