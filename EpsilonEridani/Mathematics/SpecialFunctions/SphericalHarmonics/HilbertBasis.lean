@@ -56,7 +56,8 @@ noncomputable def sphericalHarmonicHilbertBasis :
   HilbertBasis.mk (orthonormal_sphericalHarmonicLp ν)
     (topologicalClosure_span_sphericalHarmonicLp ν).ge
 
-/-- The Hilbert basis extends the chosen orthonormal family without changing its vectors. -/
+/-- The vectors of the Hilbert basis are the chosen spherical harmonics
+`sphericalHarmonicLp ν i`. -/
 @[simp]
 theorem sphericalHarmonicHilbertBasis_apply (i : Σ l : ℕ, Fin (2 * l + 1)) :
     sphericalHarmonicHilbertBasis ν i = sphericalHarmonicLp ν i := by
