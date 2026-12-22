@@ -12,7 +12,7 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
 # Axial-vector and pseudoscalar structures of the GPD
 
 For a massive spin-half target the axial light-cone decomposition is
-`(1/2) ubar(p') [/n̂ γ⁵ H̃ + (n̂ · Δ)/(2M) γ⁵ Ẽ] u(p)`, with `n̂ · P = 1`.
+`(1/2) ubar(p') [/n̂ γ⁵ Htilde + (n̂ · Δ)/(2M) γ⁵ Etilde] u(p)`, with `n̂ · P = 1`.
 In the symmetric convention the pseudoscalar coefficient is multiplied by `-ξ/M`.
 
 The two structures are independent on the mass shell precisely at nonzero skewness
@@ -46,7 +46,7 @@ local notation "S₁" => diracMassShellNumerator K.pPrime M
 local notation "S₂" => diracMassShellNumerator K.p M
 local notation "S₋" => ((M : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) - slash K.p)
 
-/-- The axial vertex for the coefficient pair `(H̃,Ẽ)`. Its Dirac bilinear divided
+/-- The axial vertex for the coefficient pair `(Htilde, Etilde)`. Its Dirac bilinear divided
 by two gives the axial light-cone decomposition at nonzero mass. -/
 def axialGpdVertex : ℂ × ℂ →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
   (LinearMap.fst ℂ ℂ ℂ).smulRight (N * γ5) +
@@ -244,7 +244,7 @@ theorem axialGpdSandwich_eq_zero_of_tMom_eq_tZero (hm : M ≠ 0)
   simpa only [mul_assoc, γ5_mul_self, mul_one, zero_mul] using congrArg (· * γ5) hz
 
 /-- At minimum transfer the sole observable coefficient combination is
-`(1 - ξ²) H̃ - ξ² Ẽ`. The kernel is exactly the line spanned by `(ξ², 1 - ξ²)`. -/
+`(1 - ξ²) Htilde - ξ² Etilde`. The kernel is exactly the line spanned by `(ξ², 1 - ξ²)`. -/
 theorem axialGpdSandwich_eq_zero_iff_of_tMom_eq_tZero (hm : M ≠ 0)
     (ht : K.tMom = tZero M K.skewness) (c : ℂ × ℂ) :
     axialGpdSandwich K c = 0 ↔
