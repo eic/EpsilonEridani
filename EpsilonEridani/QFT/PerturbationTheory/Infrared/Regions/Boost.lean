@@ -22,8 +22,9 @@ the scaling. In this sense the collinear scalings are frame dependent: the colli
 `(0, 2, 1)` is the boost by `1` of the soft scaling `(1, 1, 1)`, so a collinear momentum boosted
 by the rapidity `log lam` has soft components, while the boost by `-log lam` does not make it soft.
 The sum `a + b` and the transverse exponent `c` are invariant, hence so are the virtuality exponent
-`min (a + b) (2 c)` and membership of the Glauber set `{(a, b, 1) | a + b > 2}`; in particular no
-boost of the soft scaling is a Glauber scaling, however large its rapidity.
+`min (a + b) (2 c)`, the measure exponent `a + b + (d - 2) * c`, and membership of the Glauber set
+`{(a, b, 1) | a + b > 2}`; in particular no boost of the soft scaling is a Glauber scaling,
+however large its rapidity.
 
 The transport of a scaling is stated for any family of momenta whose light-cone components are
 related to those of the original family as above (`hasScaling_boost_iff`), and specialised to the
@@ -37,9 +38,9 @@ the Lorentz boosts along a coordinate axis of Minkowski space.
 
 ## Main results
 
-* `Scaling.virtExp_boost`, `Scaling.boost_mem_glauber_iff`: the virtuality exponent and the Glauber
-  set are boost invariant; `Scaling.soft_boost_notMem_glauber`: no boost of the soft scaling is
-  Glauber.
+* `Scaling.virtExp_boost`, `Scaling.measureExp_boost`, `Scaling.boost_mem_glauber_iff`: the
+  virtuality exponent, measure exponent and Glauber set are boost invariant;
+  `Scaling.soft_boost_notMem_glauber`: no boost of the soft scaling is Glauber.
 * `Scaling.boost_injective`, `Scaling.boost_inj`, `Scaling.boost_le_boost_iff`,
   `Scaling.boost_inf`, `Scaling.boost_sup`: a boost is injective and preserves the order and the
   lattice operations on scalings.
@@ -141,6 +142,12 @@ longitudinal exponents and the transverse exponent `c`. -/
 @[simp]
 theorem virtExp_boost (s : Scaling) (r : ℝ) : (s.boost r).virtExp = s.virtExp := by
   simp only [virtExp_def, boost_plus, boost_minus, boost_transverse, sub_add_add_cancel]
+
+/-- The measure exponent is boost invariant in every spacetime dimension. -/
+@[simp]
+theorem measureExp_boost (s : Scaling) (r d : ℝ) :
+    (s.boost r).measureExp d = s.measureExp d := by
+  simp only [measureExp_def, boost_plus, boost_minus, boost_transverse, sub_add_add_cancel]
 
 /-- **The Glauber set is boost invariant.** -/
 theorem boost_mem_glauber_iff {s : Scaling} {r : ℝ} : s.boost r ∈ glauber ↔ s ∈ glauber := by
