@@ -192,6 +192,37 @@ lemma spatialPart_ofTimeAndSpatial_eq {d : ℕ} (x : ℝ) (s : EuclideanSpace �
   ext i
   simp [ofTimeAndSpatial_def, ofTemporalComponent, ofSpatialComponent, apply_sum, basis_apply]
 
+/-- The temporal coordinate of a vector assembled from its time and spatial components. -/
+@[simp low]
+lemma ofTimeAndSpatial_apply_inl {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) (i : Fin 1) :
+    ofTimeAndSpatial x s (Sum.inl i) = x := by
+  fin_cases i
+  exact timeComponent_ofTimeAndSpatial_eq x s
+
+/-- The spatial coordinates of a vector assembled from its time and spatial components. -/
+@[simp]
+lemma ofTimeAndSpatial_apply_inr {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
+    ofTimeAndSpatial x s (Sum.inr i) = s i := by
+  rw [← spatialPart_apply_eq_toCoord, spatialPart_ofTimeAndSpatial_eq]
+
+/-- Assembling time and spatial components commutes with addition. -/
+lemma ofTimeAndSpatial_add {d : ℕ} (x y : ℝ) (s t : EuclideanSpace ℝ (Fin d)) :
+    ofTimeAndSpatial (x + y) (s + t) = ofTimeAndSpatial x s + ofTimeAndSpatial y t := by
+  apply ext_of_apply
+  rintro (i | i) <;> simp
+
+/-- Assembling time and spatial components commutes with subtraction. -/
+lemma ofTimeAndSpatial_sub {d : ℕ} (x y : ℝ) (s t : EuclideanSpace ℝ (Fin d)) :
+    ofTimeAndSpatial (x - y) (s - t) = ofTimeAndSpatial x s - ofTimeAndSpatial y t := by
+  apply ext_of_apply
+  rintro (i | i) <;> simp
+
+/-- Assembling time and spatial components commutes with negation. -/
+lemma ofTimeAndSpatial_neg {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) :
+    ofTimeAndSpatial (-x) (-s) = -ofTimeAndSpatial x s := by
+  apply ext_of_apply
+  rintro (i | i) <;> simp
+
 /-- Every vector is assembled from its time component and its spatial part. -/
 @[simp]
 lemma ofTimeAndSpatial_timeComponent_spatialPart_eq {d : ℕ} (v : Vector d) :

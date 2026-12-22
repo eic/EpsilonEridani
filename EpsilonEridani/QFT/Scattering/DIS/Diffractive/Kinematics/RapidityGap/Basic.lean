@@ -163,28 +163,18 @@ theorem rapidityGap_le {Λ : LorentzGroup d} {n : EuclideanSpace ℝ (Fin d)}
 
 /-- If a final state has only two distinct rapidities (or just one), its gap is the
 difference between those rapidities. Multiple particles may occupy either rapidity. -/
-theorem rapidityGap_eq_sub_of_forall_eq {Λ : LorentzGroup d}
+theorem rapidityGap_eq_sub_of_forall_eq_or_eq {Λ : LorentzGroup d}
     {n : EuclideanSpace ℝ (Fin d)} {p : ι → Lorentz.Vector d} {j k : ι}
     (hjk : (Λ • p j).rapidity n ≤ (Λ • p k).rapidity n)
     (h : ∀ l, (Λ • p l).rapidity n = (Λ • p j).rapidity n ∨
       (Λ • p l).rapidity n = (Λ • p k).rapidity n) :
     rapidityGap p Λ n = (Λ • p k).rapidity n - (Λ • p j).rapidity n := by
-  apply le_antisymm
-  · refine rapidityGap_le (fun a b _ _ => ?_) (sub_nonneg.mpr hjk)
-    rcases h a with ha | ha <;> rcases h b with hb | hb <;> rw [ha, hb] <;> linarith
-  · rw [rapidityGap_def]
-    have hfin : (range fun l => (Λ • p l).rapidity n).Finite :=
-      ((finite_singleton ((Λ • p k).rapidity n)).insert ((Λ • p j).rapidity n)).subset
-        (by
-          rintro _ ⟨l, rfl⟩
-          simpa using h l)
-    refine sub_le_maxGap hfin.gapLengths.bddAbove ⟨j, rfl⟩ ⟨k, rfl⟩
-      (Set.disjoint_left.2 ?_)
-    rintro _ hl ⟨l, rfl⟩
-    simp only [mem_Ioo] at hl
-    rcases h l with he | he <;> rw [he] at hl
-    · exact lt_irrefl _ hl.1
-    · exact lt_irrefl _ hl.2
+  rw [rapidityGap_def]
+  have heq : (range fun l => (Λ • p l).rapidity n) =
+      {(Λ • p j).rapidity n, (Λ • p k).rapidity n} := by
+    refine (range_subset_iff.mpr fun l => ?_).antisymm (pair_subset_iff.mpr ⟨⟨j, rfl⟩, ⟨k, rfl⟩⟩)
+    simpa using h l
+  rw [heq, maxGap_pair hjk]
 
 /-- **A separation bound on the rapidity gap.** If a finite final state splits into two nonempty
 parts `s` and `sᶜ` and every particle of `sᶜ` lies at least `c` higher in rapidity than every

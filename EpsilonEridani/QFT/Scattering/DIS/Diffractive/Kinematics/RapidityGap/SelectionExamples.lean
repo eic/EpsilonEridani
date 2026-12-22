@@ -43,38 +43,46 @@ open scoped BigOperators
 
 local notation "g" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3))
 local notation "axis" => EuclideanSpace.single (0 : Fin 3) (1 : ℝ)
-local notation "mom" => (fun E z : ℝ => ofTimeAndSpatial (d := 3) E (EuclideanSpace.single 0 z))
-
-private theorem selectionMomentum_spatial (E z : ℝ) (i : Fin 3) :
-    (mom E z) (Sum.inr i) = if i = 0 then z else 0 := by
-  rw [← spatialPart_apply_eq_toCoord, spatialPart_ofTimeAndSpatial_eq]
-  simp [PiLp.single_apply]
+local notation "mom[" E ", " z "]" => ofTimeAndSpatial (d := 3) E (EuclideanSpace.single 0 z)
 
 /-- The common incoming momenta and the variable target-side system of the two examples. -/
 private def selectionKinematics (E z : ℝ) : DisKinematics (Vector 3) where
-  p := mom 5 4
-  pPrime := mom E z
-  k := mom (15 / 4) (-15 / 4)
-  kPrime := mom (1 / 4) (1 / 4)
-  q := mom (7 / 2) (-4)
+  p := mom[5, 4]
+  pPrime := mom[E, z]
+  k := mom[15 / 4, -15 / 4]
+  kPrime := mom[1 / 4, 1 / 4]
+  q := mom[7 / 2, -4]
   hq := by
-    apply ext_of_apply
-    rintro (i | i)
-    · fin_cases i
-      norm_num [Vector.apply_sub]
-    · fin_cases i <;> norm_num [Vector.apply_sub, selectionMomentum_spatial]
+    rw [← ofTimeAndSpatial_sub, ← PiLp.single_sub]
+    norm_num
 
 private theorem pX_selectionKinematics (E z : ℝ) :
-    pX (selectionKinematics E z) = mom (17 / 2 - E) (-z) := by
+    pX (selectionKinematics E z) = mom[17 / 2 - E, -z] := by
   rw [pX_def, deltaLost_def]
-  apply ext_of_apply
-  rintro (i | i)
-  · fin_cases i
-    norm_num [selectionKinematics, Vector.apply_add, Vector.apply_sub]
+  change mom[7 / 2, -4] + (mom[5, 4] - mom[E, z]) = _
+  rw [← ofTimeAndSpatial_sub, ← PiLp.single_sub, ← ofTimeAndSpatial_add, ← PiLp.single_add]
+  congr 1
+  · ring
+  · congr 1
     ring
-  · fin_cases i <;> norm_num [selectionKinematics, Vector.apply_add, Vector.apply_sub,
-      selectionMomentum_spatial]
-    ring
+
+private theorem selectionKinematics_k_null (E z : ℝ) :
+    g (selectionKinematics E z).k (selectionKinematics E z).k = 0 := by
+  norm_num [selectionKinematics, ContinuousLinearMap.toBilinForm_apply,
+    EuclideanSpace.inner_single_right]
+
+private theorem selectionKinematics_kPrime_null (E z : ℝ) :
+    g (selectionKinematics E z).kPrime (selectionKinematics E z).kPrime = 0 := by
+  norm_num [selectionKinematics, ContinuousLinearMap.toBilinForm_apply,
+    EuclideanSpace.inner_single_right]
+
+private theorem selectionKinematics_k_timeComponent_pos (E z : ℝ) :
+    0 < (selectionKinematics E z).k.timeComponent := by
+  norm_num [selectionKinematics]
+
+private theorem selectionKinematics_kPrime_timeComponent_pos (E z : ℝ) :
+    0 < (selectionKinematics E z).kPrime.timeComponent := by
+  norm_num [selectionKinematics]
 
 private theorem selectionKinematics_mem {E z MY : ℝ} (hY : E ^ 2 - z ^ 2 = MY ^ 2)
     (hM : 3 ≤ MY) (hE : |z| < E) (hX : |z| < 17 / 2 - E) :
@@ -98,141 +106,121 @@ private theorem selectionKinematics_mem {E z MY : ℝ} (hY : E ^ 2 - z ^ 2 = MY 
     · norm_num [selectionKinematics, ContinuousLinearMap.toBilinForm_apply,
         EuclideanSpace.inner_single_right]
     · simp [MY2_def, selectionKinematics, ContinuousLinearMap.toBilinForm_apply, ← sq, hY]
-    · simpa [selectionKinematics, selectionMomentum_spatial] using
-        (div_nonneg (by linarith : 0 ≤ E + z) (by positivity : 0 ≤ √(2 : ℝ)))
-    · simpa [selectionKinematics, selectionMomentum_spatial] using
-        (div_nonneg (by linarith : 0 ≤ E - z) (by positivity : 0 ≤ √(2 : ℝ)))
-    · rw [pX_selectionKinematics]
-      simpa [selectionMomentum_spatial] using
-        (div_nonneg (by linarith : 0 ≤ 17 / 2 - E + -z) (by positivity : 0 ≤ √(2 : ℝ)))
-    · rw [pX_selectionKinematics]
-      simpa [selectionMomentum_spatial] using
-        (div_nonneg (by linarith : 0 ≤ 17 / 2 - E - -z) (by positivity : 0 ≤ √(2 : ℝ)))
+    · change 0 ≤ (minkowskiAxis 0).plus (mom[E, z])
+      rw [minkowskiAxis_plus_ofTimeAndSpatial_single]
+      exact div_nonneg (by linarith) (by positivity)
+    · change 0 ≤ (minkowskiAxis 0).minus (mom[E, z])
+      rw [minkowskiAxis_minus_ofTimeAndSpatial_single]
+      exact div_nonneg (by linarith) (by positivity)
+    · rw [pX_selectionKinematics, minkowskiAxis_plus_ofTimeAndSpatial_single]
+      exact div_nonneg (by linarith) (by positivity)
+    · rw [pX_selectionKinematics, minkowskiAxis_minus_ofTimeAndSpatial_single]
+      exact div_nonneg (by linarith) (by positivity)
   exact mem_physicalRegionProper_iff.mpr ⟨hreg,
     (tMom_nonpos_of_mem_physicalRegion isSymm_toBilinForm_minkowskiProduct hreg).trans_lt hMX⟩
 
-private theorem rapidity_mom (E z : ℝ) (h : |z| < E) :
-    (mom E z).rapidity axis = 1 / 2 * Real.log ((E + z) / (E - z)) := by
-  rw [rapidity_single_eq_half_log_minkowskiAxis]
-  · simp [minkowskiAxis_plus_apply, minkowskiAxis_minus_apply, selectionMomentum_spatial,
-      div_div_div_cancel_right₀ (by positivity : √(2 : ℝ) ≠ 0)]
-  · have hh := abs_lt.mp h
-    simpa [minkowskiAxis_plus_apply, minkowskiAxis_minus_apply, selectionMomentum_spatial] using
-      mul_pos (div_pos (by linarith : 0 < E + z) (by positivity : 0 < √(2 : ℝ)))
-        (div_pos (by linarith : 0 < E - z) (by positivity : 0 < √(2 : ℝ)))
+private theorem targetSideMass_selectionKinematics {E z MY : ℝ}
+    (hK : selectionKinematics E z ∈ physicalRegionProper g 3 MY) :
+    targetSideMass g (selectionKinematics E z) = |MY| :=
+  targetSideMass_of_mem_physicalRegion (mem_physicalRegionProper_iff.mp hK).1
+
+private theorem rapidityGap_eq_half_log_div {ι : Type*} {p : ι → Vector 3} {j k : ι}
+    {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
+    (hj : ((1 : LorentzGroup 3) • p j).rapidity axis = 1 / 2 * Real.log a)
+    (hk : ((1 : LorentzGroup 3) • p k).rapidity axis = 1 / 2 * Real.log b)
+    (h : ∀ l, p l = p j ∨ p l = p k) :
+    rapidityGap p 1 axis = 1 / 2 * Real.log (b / a) := by
+  have hle : ((1 : LorentzGroup 3) • p j).rapidity axis ≤
+      ((1 : LorentzGroup 3) • p k).rapidity axis := by
+    rw [hj, hk]
+    exact mul_le_mul_of_nonneg_left (Real.log_le_log ha hab) (by positivity)
+  rw [rapidityGap_eq_sub_of_forall_eq_or_eq hle
+    (fun l => by rcases h l with he | he <;> simp [he]), hj, hk, ← mul_sub,
+    ← Real.log_div (ha.trans_le hab).ne' ha.ne']
 
 /-- An elastic two-particle diffractive final state passes the mass cut `3` but fails the
 rapidity-gap cut `log 3`. The final-state momenta sum to the incoming hadronic momentum, and
 both particles have positive energy and strictly positive invariant mass squared. -/
 theorem exists_massSelected_not_gapSelected :
     ∃ (K : DisKinematics (Vector 3)) (p : Fin 2 → Vector 3),
-      K ∈ physicalRegionProper g 3 3 ∧ K.p = mom 5 4 ∧ K.q = mom (7 / 2) (-4) ∧
+      K ∈ physicalRegionProper g 3 3 ∧ K.p = ofTimeAndSpatial 5 (EuclideanSpace.single 0 4) ∧
+      K.q = ofTimeAndSpatial (7 / 2) (EuclideanSpace.single 0 (-4)) ∧
       g K.k K.k = 0 ∧ g K.kPrime K.kPrime = 0 ∧ 0 < K.k.timeComponent ∧
       0 < K.kPrime.timeComponent ∧ p 0 = pX K ∧ p 1 = K.pPrime ∧
       (∑ j, p j) = K.p + K.q ∧ (∀ j, 0 < (p j).timeComponent ∧ 0 < g (p j) (p j)) ∧
       targetSideMass g K ≤ 3 ∧ rapidityGap p 1 axis = 1 / 2 * Real.log (117 / 32) ∧
       rapidityGap p 1 axis < Real.log 3 := by
   let K := selectionKinematics (13 / 4) (5 / 4)
-  let p : Fin 2 → Vector 3 := ![mom (21 / 4) (-5 / 4), mom (13 / 4) (5 / 4)]
+  let p : Fin 2 → Vector 3 := ![mom[21 / 4, -5 / 4], mom[13 / 4, 5 / 4]]
   have hK : K ∈ physicalRegionProper g 3 3 := selectionKinematics_mem
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
   have hp0 : p 0 = pX K := by norm_num [p, K, pX_selectionKinematics]
   have hp1 : p 1 = K.pPrime := by simp [p, K, selectionKinematics]
   have h0 : ((1 : LorentzGroup 3) • p 0).rapidity axis = 1 / 2 * Real.log (8 / 13) := by
-    have hp : p 0 = mom (21 / 4) (-5 / 4) := rfl
-    rw [one_smul, hp, rapidity_mom _ _ (by norm_num)]
+    have hp : p 0 = mom[21 / 4, -5 / 4] := rfl
+    rw [one_smul, hp, rapidity_ofTimeAndSpatial_single (0 : Fin 3) _ _ (by norm_num)]
     norm_num
   have h1 : ((1 : LorentzGroup 3) • p 1).rapidity axis = 1 / 2 * Real.log (9 / 4) := by
     rw [one_smul]
-    norm_num [p, rapidity_mom (13 / 4) (5 / 4) (by norm_num)]
+    norm_num [p, rapidity_ofTimeAndSpatial_single (0 : Fin 3) (13 / 4) (5 / 4) (by norm_num)]
   have hgap : rapidityGap p 1 axis = 1 / 2 * Real.log (117 / 32) := by
-    have hle : ((1 : LorentzGroup 3) • p 0).rapidity axis ≤
-        ((1 : LorentzGroup 3) • p 1).rapidity axis := by
-      rw [h0, h1]
-      linarith [Real.log_lt_log (by norm_num : 0 < (8 / 13 : ℝ))
-        (by norm_num : (8 / 13 : ℝ) < 9 / 4)]
-    rw [rapidityGap_eq_sub_of_forall_eq (j := 0) (k := 1) hle
-      (fun j => by fin_cases j <;> simp), h0, h1,
-      ← mul_sub, ← Real.log_div (by norm_num) (by norm_num)]
+    rw [rapidityGap_eq_half_log_div (by norm_num) (by norm_num) h0 h1
+      (fun j => by fin_cases j <;> simp)]
     norm_num
-  refine ⟨K, p, hK, rfl, rfl, ?_, ?_, ?_, ?_, hp0, hp1, ?_, ?_, ?_, hgap, ?_⟩
-  · norm_num [K, selectionKinematics, ContinuousLinearMap.toBilinForm_apply,
-      EuclideanSpace.inner_single_right]
-  · norm_num [K, selectionKinematics, ContinuousLinearMap.toBilinForm_apply,
-      EuclideanSpace.inner_single_right]
-  · norm_num [K, selectionKinematics]
-  · norm_num [K, selectionKinematics]
-  · rw [Fin.sum_univ_two, hp0, hp1, pX_def, deltaLost_def]
-    abel
+  refine ⟨K, p, hK, rfl, rfl, selectionKinematics_k_null _ _, selectionKinematics_kPrime_null _ _,
+    selectionKinematics_k_timeComponent_pos _ _, selectionKinematics_kPrime_timeComponent_pos _ _,
+    hp0, hp1, ?_, ?_, ?_, hgap, ?_⟩
+  · rw [Fin.sum_univ_two, hp0, hp1, p_add_q_eq_pPrime_add_pX, _root_.add_comm]
   · intro j
     fin_cases j <;> norm_num [p, ContinuousLinearMap.toBilinForm_apply,
       EuclideanSpace.inner_single_right]
-  · rw [targetSideMass_of_mem_physicalRegion (mem_physicalRegionProper_iff.mp hK).1]
+  · rw [targetSideMass_selectionKinematics hK]
     norm_num
-  · rw [hgap]
-    have h := Real.log_lt_log (by norm_num : 0 < (117 / 32 : ℝ))
-      (by norm_num : (117 / 32 : ℝ) < 3 ^ 2)
-    rw [Real.log_pow] at h
-    norm_num at h
-    linarith
+  · rw [hgap, one_div_mul_eq_div, ← Real.log_sqrt (by norm_num),
+      Real.log_lt_log_iff (by positivity) (by norm_num), Real.sqrt_lt' (by norm_num)]
+    norm_num
 
 /-- A dissociative final state with two target-side particles passes the gap cut `log 3` but
 fails the mass cut `3` at the same incoming momenta. -/
 theorem exists_gapSelected_not_massSelected :
     ∃ (K : DisKinematics (Vector 3)) (p : Fin 3 → Vector 3),
-      K ∈ physicalRegionProper g 3 4 ∧ K.p = mom 5 4 ∧ K.q = mom (7 / 2) (-4) ∧
+      K ∈ physicalRegionProper g 3 4 ∧ K.p = ofTimeAndSpatial 5 (EuclideanSpace.single 0 4) ∧
+      K.q = ofTimeAndSpatial (7 / 2) (EuclideanSpace.single 0 (-4)) ∧
       g K.k K.k = 0 ∧ g K.kPrime K.kPrime = 0 ∧ 0 < K.k.timeComponent ∧
       0 < K.kPrime.timeComponent ∧ p 0 = pX K ∧ p 1 + p 2 = K.pPrime ∧
       (∑ j, p j) = K.p + K.q ∧ (∀ j, 0 < (p j).timeComponent ∧ 0 < g (p j) (p j)) ∧
       3 < targetSideMass g K ∧ rapidityGap p 1 axis = 1 / 2 * Real.log 52 ∧
       Real.log 3 ≤ rapidityGap p 1 axis := by
   let K := selectionKinematics 5 3
-  let p : Fin 3 → Vector 3 := ![mom (7 / 2) (-3), mom (5 / 2) (3 / 2), mom (5 / 2) (3 / 2)]
+  let p : Fin 3 → Vector 3 := ![mom[7 / 2, -3], mom[5 / 2, 3 / 2], mom[5 / 2, 3 / 2]]
   have hK : K ∈ physicalRegionProper g 3 4 := selectionKinematics_mem
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
   have hp0 : p 0 = pX K := by norm_num [p, K, pX_selectionKinematics]
   have hpY : p 1 + p 2 = K.pPrime := by
-    apply ext_of_apply
-    rintro (i | i)
-    · fin_cases i
-      norm_num [p, K, selectionKinematics, Vector.apply_add]
-    · fin_cases i <;> norm_num [p, K, selectionKinematics, Vector.apply_add,
-        selectionMomentum_spatial]
+    change mom[5 / 2, 3 / 2] + mom[5 / 2, 3 / 2] = mom[5, 3]
+    rw [← ofTimeAndSpatial_add, ← PiLp.single_add]
+    norm_num
   have h0 : ((1 : LorentzGroup 3) • p 0).rapidity axis = 1 / 2 * Real.log (1 / 13) := by
     rw [one_smul]
-    norm_num [p, rapidity_mom (7 / 2) (-3) (by norm_num)]
+    norm_num [p, rapidity_ofTimeAndSpatial_single (0 : Fin 3) (7 / 2) (-3) (by norm_num)]
   have h1 : ((1 : LorentzGroup 3) • p 1).rapidity axis = 1 / 2 * Real.log 4 := by
     rw [one_smul]
-    norm_num [p, rapidity_mom (5 / 2) (3 / 2) (by norm_num)]
+    norm_num [p, rapidity_ofTimeAndSpatial_single (0 : Fin 3) (5 / 2) (3 / 2) (by norm_num)]
   have hgap : rapidityGap p 1 axis = 1 / 2 * Real.log 52 := by
-    have hle : ((1 : LorentzGroup 3) • p 0).rapidity axis ≤
-        ((1 : LorentzGroup 3) • p 1).rapidity axis := by
-      rw [h0, h1]
-      linarith [Real.log_lt_log (by norm_num : 0 < (1 / 13 : ℝ))
-        (by norm_num : (1 / 13 : ℝ) < 4)]
-    rw [rapidityGap_eq_sub_of_forall_eq (j := 0) (k := 1) hle
-      (fun j => by fin_cases j <;> simp [p]), h0, h1,
-      ← mul_sub, ← Real.log_div (by norm_num) (by norm_num)]
+    rw [rapidityGap_eq_half_log_div (by norm_num) (by norm_num) h0 h1
+      (fun j => by fin_cases j <;> simp [p])]
     norm_num
-  refine ⟨K, p, hK, rfl, rfl, ?_, ?_, ?_, ?_, hp0, hpY, ?_, ?_, ?_, hgap, ?_⟩
-  · norm_num [K, selectionKinematics, ContinuousLinearMap.toBilinForm_apply,
-      EuclideanSpace.inner_single_right]
-  · norm_num [K, selectionKinematics, ContinuousLinearMap.toBilinForm_apply,
-      EuclideanSpace.inner_single_right]
-  · norm_num [K, selectionKinematics]
-  · norm_num [K, selectionKinematics]
-  · rw [Fin.sum_univ_three, _root_.add_assoc, hp0, hpY, pX_def, deltaLost_def]
-    abel
+  refine ⟨K, p, hK, rfl, rfl, selectionKinematics_k_null _ _, selectionKinematics_kPrime_null _ _,
+    selectionKinematics_k_timeComponent_pos _ _, selectionKinematics_kPrime_timeComponent_pos _ _,
+    hp0, hpY, ?_, ?_, ?_, hgap, ?_⟩
+  · rw [Fin.sum_univ_three, _root_.add_assoc, hp0, hpY, p_add_q_eq_pPrime_add_pX, _root_.add_comm]
   · intro j
     fin_cases j <;> norm_num [p, ContinuousLinearMap.toBilinForm_apply,
       EuclideanSpace.inner_single_right]
-  · rw [targetSideMass_of_mem_physicalRegion (mem_physicalRegionProper_iff.mp hK).1]
+  · rw [targetSideMass_selectionKinematics hK]
     norm_num
-  · rw [hgap]
-    have h := Real.log_lt_log (by norm_num : 0 < (3 : ℝ) ^ 2)
-      (by norm_num : (3 : ℝ) ^ 2 < 52)
-    rw [Real.log_pow] at h
-    norm_num at h
-    linarith
+  · rw [hgap, one_div_mul_eq_div, ← Real.log_sqrt (by norm_num),
+      Real.log_le_log_iff (by norm_num) (by positivity), Real.le_sqrt' (by norm_num)]
+    norm_num
 
 end EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics

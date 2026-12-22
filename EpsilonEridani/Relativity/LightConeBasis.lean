@@ -222,6 +222,16 @@ theorem minkowskiAxis_minus_apply (i : Fin d) (v : Vector d) :
   rw [minus_apply, ContinuousLinearMap.toBilinForm_apply, minkowskiAxis_nPlus_eq,
     minkowskiProduct_axisVector_left, one_mul]
 
+/-- The plus component of a time-longitudinal vector along its spatial axis. -/
+theorem minkowskiAxis_plus_ofTimeAndSpatial_single (i : Fin d) (E z : ℝ) :
+    (minkowskiAxis i).plus (ofTimeAndSpatial E (EuclideanSpace.single i z)) = (E + z) / √2 := by
+  simp [minkowskiAxis_plus_apply]
+
+/-- The minus component of a time-longitudinal vector along its spatial axis. -/
+theorem minkowskiAxis_minus_ofTimeAndSpatial_single (i : Fin d) (E z : ℝ) :
+    (minkowskiAxis i).minus (ofTimeAndSpatial E (EuclideanSpace.single i z)) = (E - z) / √2 := by
+  simp [minkowskiAxis_minus_apply]
+
 /-- A vector is transverse to the standard light-cone basis along axis `i` iff its time and
 `i`-th spatial components vanish. -/
 @[simp high]
@@ -641,6 +651,18 @@ theorem rapidity_single_eq_half_log_minkowskiAxis {d : ℕ} (i : Fin d) {v : Vec
   simp only [PiLp.norm_single, norm_one, one_mul, EuclideanSpace.inner_single_right,
     conj_trivial]
   rw [div_div_div_cancel_right₀ hs0]
+
+/-- The rapidity of a future timelike vector with time component `E` and spatial momentum
+`z` along the coordinate axis `i`. -/
+theorem rapidity_ofTimeAndSpatial_single {d : ℕ} (i : Fin d) (E z : ℝ) (h : |z| < E) :
+    (ofTimeAndSpatial E (EuclideanSpace.single i z)).rapidity (EuclideanSpace.single i 1) =
+      1 / 2 * Real.log ((E + z) / (E - z)) := by
+  have hz := abs_lt.mp h
+  rw [rapidity_single_eq_half_log_minkowskiAxis,
+    minkowskiAxis_plus_ofTimeAndSpatial_single, minkowskiAxis_minus_ofTimeAndSpatial_single,
+    div_div_div_cancel_right₀ (by positivity : √(2 : ℝ) ≠ 0)]
+  rw [minkowskiAxis_plus_ofTimeAndSpatial_single, minkowskiAxis_minus_ofTimeAndSpatial_single]
+  exact mul_pos (div_pos (by linarith) (by positivity)) (div_pos (by linarith) (by positivity))
 
 /-- **A lower bound on a rapidity difference from transverse masses.** Along the axis `i`, let
 `u` and `v` have transverse masses at least `m_u > 0` and `m_v > 0`, in the form
