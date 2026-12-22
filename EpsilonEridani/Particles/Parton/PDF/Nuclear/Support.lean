@@ -5,9 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Particles.Nuclei.Basic
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
+public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 
 /-!
@@ -29,8 +27,9 @@ everything else is unchanged. Its Bjorken variable is the per-nucleon momentum f
   spacelike probe and a hadronic final state at or above the nuclear mass, `W² ≥ M_A²`, the
   per-nucleon momentum fraction lies in `(0, A]`. Conversely, for a spacelike probe the
   per-nucleon momentum fraction lies in `(0, A]` exactly when `P_A·q > 0` and `W² ≥ M_A²`
-  (`xBj_perNucleonKinematics_mem_Ioc_iff`), and every configuration satisfying
-  `DisKinematics.BasicAssumptions` has it there
+  (`xBj_perNucleonKinematics_mem_Ioc_iff`). Without a symmetry assumption, `Q² > 0` and
+  `Q² ≤ 2 P_A·q` put it there (`xBj_perNucleonKinematics_mem_Ioc_of_Q2_le_two_mul_pq`), so every
+  configuration satisfying `DisKinematics.BasicAssumptions` has it there
   (`xBj_perNucleonKinematics_mem_Ioc_of_basicAssumptions`). The proof is the
   threshold `W² ≥ M² ↔ x ≤ 1` of `DisKinematics.M2_le_W2_iff_xBj_le_one` at the nuclear mass.
 * The upper end `x = A` is attained exactly in elastic scattering off the whole nucleus,
@@ -41,15 +40,12 @@ everything else is unchanged. Its Bjorken variable is the per-nucleon momentum f
   `A = 1`, the per-nucleon kinematics are the kinematics themselves
   (`perNucleonKinematics_of_massNumber_eq_one`), so the support theorem reduces to the bound
   `x ≤ 1`.
+* For every nucleus with `A > 1` the region `1 < x ≤ A` is not empty: the configuration
+  `Kinematics.Witness.eventFour`, with massless leptons, a massive target and the bounds of
+  `DisKinematics.BasicAssumptions`, has `x = 2A/3 > 1`
+  (`exists_one_lt_xBj_perNucleonKinematics`).
 * For the deuteron the bound is `x ≤ 2` (`xBj_perNucleonKinematics_deuteron_le_two`), and the
-  region `1 < x ≤ 2` is not empty: a configuration with massless leptons, a massive target and
-  the bounds of `DisKinematics.BasicAssumptions` has `x = 3 / 2`
-  (`exists_one_lt_xBj_perNucleonKinematics_deuteron`).
-
-Where the free-nucleon reference density vanishes, as a physical free-nucleon density does above
-`x = 1`, a modification ratio against it is the junk value `0`
-(`NuclearPdf.modificationRatio_eq_zero_of_eq_zero`); the content of a nuclear density above `x = 1`
-is then described by the density itself.
+  region `1 < x ≤ 2` is not empty (`exists_one_lt_xBj_perNucleonKinematics_deuteron`).
 
 ## Main definitions
 
@@ -133,6 +129,7 @@ lemma p_dot_q_perNucleonKinematics :
 
 /-- For a symmetric form, the per-nucleon hadronic invariant mass is
 `(p_N + q)² = M_A² / A² + 2 P_A·q / A - Q²`. -/
+@[simp]
 theorem W2_perNucleonKinematics (hg : g.IsSymm) :
     (perNucleonKinematics nuc K).W2 g =
       K.M2 g / nuc.massNumber ^ 2 + 2 * g K.p K.q / nuc.massNumber - K.Q2 g := by
@@ -190,13 +187,27 @@ theorem xBj_perNucleonKinematics_mem_Ioc (hg : g.IsSymm) (hQ : 0 < K.Q2 g)
   (xBj_perNucleonKinematics_mem_Ioc_iff nuc K g hg hQ).2
     ⟨DisKinematics.pq_pos_of_M2_le_W2 g hg K hQ hW, hW⟩
 
-/-- **The support theorem without a symmetry assumption.** Every configuration satisfying the
-bounds of `DisKinematics.BasicAssumptions` has its per-nucleon momentum fraction in `(0, A]`. -/
+/-- **The upper end of the support without a symmetry assumption.** For `P_A·q > 0` and
+`Q² ≤ 2 P_A·q`, the per-nucleon momentum fraction is at most the mass number `A`. -/
+theorem xBj_perNucleonKinematics_le_massNumber (hpq : 0 < g K.p K.q)
+    (h : K.Q2 g ≤ 2 * g K.p K.q) : (perNucleonKinematics nuc K).xBj g ≤ nuc.massNumber :=
+  (xBj_perNucleonKinematics_le_massNumber_iff nuc K g).2 (DisKinematics.xBj_le_one g K hpq h)
+
+/-- **The support theorem without a symmetry assumption.** For a spacelike probe, `Q² > 0`, with
+`Q² ≤ 2 P_A·q`, the per-nucleon momentum fraction lies in `(0, A]`. -/
+theorem xBj_perNucleonKinematics_mem_Ioc_of_Q2_le_two_mul_pq (hQ : 0 < K.Q2 g)
+    (h : K.Q2 g ≤ 2 * g K.p K.q) :
+    (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber := by
+  have hpq : 0 < g K.p K.q := by linarith
+  exact ⟨(xBj_perNucleonKinematics_pos_iff nuc K g).2 (DisKinematics.xBj_pos g K hQ hpq),
+    xBj_perNucleonKinematics_le_massNumber nuc K g hpq h⟩
+
+/-- Every configuration satisfying the bounds of `DisKinematics.BasicAssumptions` has its
+per-nucleon momentum fraction in `(0, A]`. -/
 theorem xBj_perNucleonKinematics_mem_Ioc_of_basicAssumptions {g : Bilin V}
     {K : DisKinematics V} (h : K.BasicAssumptions g) (nuc : Nucleus) :
-    (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber := by
-  rw [mem_Ioc, xBj_perNucleonKinematics_pos_iff, xBj_perNucleonKinematics_le_massNumber_iff]
-  exact ⟨h.xBj_pos, h.xBj_le_one⟩
+    (perNucleonKinematics nuc K).xBj g ∈ Ioc (0 : ℝ) nuc.massNumber :=
+  xBj_perNucleonKinematics_mem_Ioc_of_Q2_le_two_mul_pq nuc K g h.q2_pos h.q2_le_two_p_dot_q
 
 /-- **The upper end of the support is elastic scattering off the nucleus.** For a symmetric form
 and `P_A·q ≠ 0`, the per-nucleon momentum fraction equals `A` exactly when `W² = M_A²`. -/
@@ -217,27 +228,39 @@ theorem one_lt_xBj_perNucleonKinematics_iff (hg : g.IsSymm) (hpq : 0 < g K.p K.q
     exact mul_pos (inv_pos.2 nuc.cast_massNumber_pos) hpq
   rw [← not_le, ← not_le, DisKinematics.M2_le_W2_iff_xBj_le_one g hg _ hpq']
 
-/-- For the deuteron, the per-nucleon momentum fraction of a configuration satisfying the bounds
-of `DisKinematics.BasicAssumptions` is at most `2`. -/
+/-- **Nuclei reach beyond unit momentum fraction.** For every nucleus with `A > 1`, there is a
+configuration on `ℝ⁴` with the `+---` Minkowski form, massless leptons, a massive target and the
+bounds of `DisKinematics.BasicAssumptions` whose per-nucleon momentum fraction exceeds one, in the
+region `1 < x ≤ A` that a free nucleon cannot reach. The configuration is
+`Kinematics.Witness.eventFour`, with `x_A = 2/3` and so `x = 2A/3`. -/
+theorem exists_one_lt_xBj_perNucleonKinematics (hA : 1 < nuc.massNumber) :
+    ∃ K : DisKinematics (Fin 4 → ℝ), Witness.gFour K.k K.k = 0 ∧
+      Witness.gFour K.kPrime K.kPrime = 0 ∧ 0 < K.M2 Witness.gFour ∧
+      K.BasicAssumptions Witness.gFour ∧
+      1 < (perNucleonKinematics nuc K).xBj Witness.gFour := by
+  have hA' : (2 : ℝ) ≤ nuc.massNumber := by exact_mod_cast hA
+  refine ⟨Witness.eventFour, Witness.gFour_k_k_eventFour, Witness.gFour_kPrime_kPrime_eventFour,
+    by norm_num, Witness.basicAssumptions_eventFour, ?_⟩
+  rw [xBj_perNucleonKinematics, Witness.xBj_eventFour]
+  linarith
+
+/-- For the deuteron, `P_N·q > 0` and `Q² ≤ 2 P_A·q` bound the per-nucleon momentum fraction by
+`2`. -/
 theorem xBj_perNucleonKinematics_deuteron_le_two {g : Bilin V} {K : DisKinematics V}
-    (h : K.BasicAssumptions g) : (perNucleonKinematics Nucleus.deuteron K).xBj g ≤ 2 := by
-  simpa using (xBj_perNucleonKinematics_mem_Ioc_of_basicAssumptions h Nucleus.deuteron).2
+    (hpq : 0 < g K.p K.q) (h : K.Q2 g ≤ 2 * g K.p K.q) :
+    (perNucleonKinematics Nucleus.deuteron K).xBj g ≤ 2 := by
+  simpa using xBj_perNucleonKinematics_le_massNumber Nucleus.deuteron K g hpq h
 
 /-- **The deuteron reaches beyond unit momentum fraction.** On `ℝ⁴` with the `+---` Minkowski form,
 there is a configuration with massless leptons, a massive target and the bounds of
 `DisKinematics.BasicAssumptions` whose per-nucleon momentum fraction for the deuteron exceeds one
-(it is `3 / 2`), in the region `1 < x ≤ 2` that a free nucleon cannot reach. -/
+(it is `4 / 3`), in the region `1 < x ≤ 2` that a free nucleon cannot reach. -/
 theorem exists_one_lt_xBj_perNucleonKinematics_deuteron :
     ∃ K : DisKinematics (Fin 4 → ℝ), Witness.gFour K.k K.k = 0 ∧
       Witness.gFour K.kPrime K.kPrime = 0 ∧ 0 < K.M2 Witness.gFour ∧
       K.BasicAssumptions Witness.gFour ∧
-      1 < (perNucleonKinematics Nucleus.deuteron K).xBj Witness.gFour := by
-  -- `P_A = (2, 0, 0, 0)`, `k = (5/2, 3/2, 0, 2)`, `k' = (3/2, 3/2, 0, 0)`, `q = (1, 0, 0, 2)`:
-  -- `Q² = 3`, `P_A·q = 2`, `P_A·k = 5`, so `x_A = 3/4`.
-  refine ⟨⟨![2, 0, 0, 0], 0, ![5 / 2, 3 / 2, 0, 2], ![3 / 2, 3 / 2, 0, 0], ![1, 0, 0, 2],
-    by ext i; fin_cases i <;> norm_num⟩, ?_, ?_, ?_, ⟨?_, ?_, ?_⟩, ?_⟩ <;>
-    norm_num [DisKinematics.M2_def, DisKinematics.Q2_def, xBj_perNucleonKinematics,
-      DisKinematics.xBj_def]
+      1 < (perNucleonKinematics Nucleus.deuteron K).xBj Witness.gFour :=
+  exists_one_lt_xBj_perNucleonKinematics Nucleus.deuteron (by simp)
 
 end PDF
 end Parton

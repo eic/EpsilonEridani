@@ -5,7 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
+import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
 
 /-!
 # The target mass and the kinematic factor `γ`
