@@ -75,7 +75,8 @@ theorem axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
     axialGpdSandwich K c * γ5 =
       c.1 • (S₁ * N * (-diracMassShellNumerator K.p (-M))) -
         (c.2 * (K.skewness : ℂ) / (M : ℂ)) • (S₁ * (-diracMassShellNumerator K.p (-M))) := by
-  have h : γ5 * S₂ * γ5 = -diracMassShellNumerator K.p (-M) := by
+  have h : γ5 * (S₂ * γ5) = -diracMassShellNumerator K.p (-M) := by
+    rw [← mul_assoc]
     simp only [diracMassShellNumerator_def, mul_add, add_mul, gamma5_mul_diracSlash,
       mul_smul_comm, smul_mul_assoc, mul_one, neg_mul, mul_assoc, γ5_mul_self,
       Complex.ofReal_neg, _root_.neg_smul]
@@ -83,8 +84,10 @@ theorem axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
   simp only [axialGpdSandwich_apply, axialGpdVertex_apply, mul_add, add_mul,
     mul_smul_comm, smul_mul_assoc, mul_assoc, h, smul_smul,
     mul_neg, neg_div, sub_eq_add_neg]
-  rw [_root_.neg_smul, mul_div_assoc]
+  module
 
+-- Insert the identity as the middle matrix of the scalar term so both terms
+-- match the shared trace expansion for a vertex between two Dirac numerators.
 private theorem trace_mul_axialGpdSandwich_mul_gamma5_eq
     (A : Matrix (Fin 4) (Fin 4) ℂ) (c : ℂ × ℂ) :
     trace (A * (axialGpdSandwich K c * γ5)) =
@@ -101,6 +104,7 @@ theorem trace_axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
     trace (axialGpdSandwich K c * γ5) =
       -8 * (M : ℂ) * (K.skewness : ℂ) * c.1 -
         2 * (K.tMom : ℂ) * (c.2 * (K.skewness : ℂ) / (M : ℂ)) := by
+  -- The identity is the left trace probe for this specialization of the shared expansion.
   rw [← one_mul (axialGpdSandwich K c * γ5), trace_mul_axialGpdSandwich_mul_gamma5_eq,
     trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator,
     trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator]
@@ -199,28 +203,17 @@ theorem axialGpdSandwich_eq_zero_of_tMom_eq_tZero (hm : M ≠ 0)
   have hp' : slash K.p * (-diracMassShellNumerator K.p (-M)) =
       -(M : ℂ) • (-diracMassShellNumerator K.p (-M)) := by
     rw [mul_neg, hp, Complex.ofReal_neg, _root_.smul_neg]
-  have hs := K.smul_diracMassShellNumerator_mul_eq_of_tMom_eq_tZero ht hp'
-  have hs' : (2 * (M : ℂ)) • (S₁ * (-diracMassShellNumerator K.p (-M))) =
-      (2 * (K.skewness : ℂ) * ((M : ℂ) ^ 2 - (K.tMom : ℂ) / 4)) •
-        (S₁ * N * (-diracMassShellNumerator K.p (-M))) := by
-    convert hs using 1
-    module
-  -- Rescale the mass-shell relation by the transfer-dependent scalar to exhibit a kernel pair.
+  have hs := K.smul_diracMassShellNumerator_mul_eq_skewness_smul_of_tMom_eq_tZero hm ht hp'
   have hmC := Complex.ofReal_ne_zero.mpr hm
-  have hne := K.one_sub_ofReal_skewness_sq_ne_zero
-  have hP : (M : ℂ) ^ 2 - (K.tMom : ℂ) / 4 = (M : ℂ) ^ 2 / (1 - (K.skewness : ℂ) ^ 2) := by
-    exact_mod_cast K.mass_sq_sub_tMom_div_four_of_tMom_eq_tZero ht
-  have hrel := congrArg (fun A =>
-    ((1 - (K.skewness : ℂ) ^ 2) * (K.skewness : ℂ) / (2 * (M : ℂ) ^ 2)) • A) hs'
-  have hl : (1 - (K.skewness : ℂ) ^ 2) * (K.skewness : ℂ) / (2 * (M : ℂ) ^ 2) *
-      (2 * (M : ℂ)) = (1 - (K.skewness : ℂ) ^ 2) * (K.skewness : ℂ) / (M : ℂ) := by
-    field_simp
-  have hr : (1 - (K.skewness : ℂ) ^ 2) * (K.skewness : ℂ) / (2 * (M : ℂ) ^ 2) *
-      (2 * (K.skewness : ℂ) * ((M : ℂ) ^ 2 - (K.tMom : ℂ) / 4)) =
-        (K.skewness : ℂ) ^ 2 := by
-    rw [hP]
-    field_simp
-  simp only [smul_smul, hl, hr] at hrel
+  have hrel : ((1 - (K.skewness : ℂ) ^ 2) * (K.skewness : ℂ) / (M : ℂ)) •
+      (S₁ * (-diracMassShellNumerator K.p (-M))) =
+      (K.skewness : ℂ) ^ 2 • (S₁ * N * (-diracMassShellNumerator K.p (-M))) := by
+    have hs' := congrArg (fun A => (K.skewness : ℂ) • A) hs
+    simp only [smul_smul] at hs'
+    convert hs' using 2
+    · field_simp
+      ring
+    · ring
   have hz : axialGpdSandwich K ((K.skewness : ℂ) ^ 2, 1 - (K.skewness : ℂ) ^ 2) * γ5 = 0 := by
     rw [axialGpdSandwich_mul_gamma5]
     exact sub_eq_zero.mpr hrel.symm
@@ -248,8 +241,9 @@ theorem axialGpdSandwich_eq_zero_iff_of_tMom_eq_tZero (hm : M ≠ 0)
   · intro hc
     have h := congrArg (fun A => trace (N * (A * γ5))) hc
     rw [trace_slash_mul_axialGpdSandwich_mul_gamma5, zero_mul, mul_zero, trace_zero] at h
-    field_simp [hmC] at h
-    linear_combination -h / 8
+    have hmul : (M : ℂ) * (c.2 * (K.skewness : ℂ) / (M : ℂ)) = (K.skewness : ℂ) * c.2 := by
+      field_simp
+    linear_combination -h / 8 + (K.skewness : ℂ) * hmul
   · intro hc
     have he : c = (c.2 / (1 - (K.skewness : ℂ) ^ 2)) •
         ((K.skewness : ℂ) ^ 2, 1 - (K.skewness : ℂ) ^ 2) := by

@@ -47,4 +47,27 @@ theorem smul_diracMassShellNumerator_mul_eq_of_tMom_eq_tZero
   simp only [← mul_assoc] at hs
   convert hs using 1 <;> module
 
+/-- At minimum transfer and nonzero mass, the scalar and normalized light-cone slash
+structures between mass-shell factors satisfy a relation with slash coefficient `ξ`. -/
+theorem smul_diracMassShellNumerator_mul_eq_skewness_smul_of_tMom_eq_tZero
+    (hm : M ≠ 0) (ht : K.tMom = tZero M K.skewness)
+    {B : Matrix (Fin 4) (Fin 4) ℂ} {z : ℂ} (hp : slash K.p * B = z • B) :
+    ((1 - (K.skewness : ℂ) ^ 2) *
+      ((1 + (K.skewness : ℂ)) * (M : ℂ) - (1 - (K.skewness : ℂ)) * z) /
+        (2 * (M : ℂ) ^ 2)) • (diracMassShellNumerator K.pPrime M * B) =
+      (K.skewness : ℂ) •
+        (diracMassShellNumerator K.pPrime M * slash K.normalizedLightConeDirection * B) := by
+  have hmC := Complex.ofReal_ne_zero.mpr hm
+  have hne := K.one_sub_ofReal_skewness_sq_ne_zero
+  have hP : (M : ℂ) ^ 2 - (K.tMom : ℂ) / 4 = (M : ℂ) ^ 2 / (1 - (K.skewness : ℂ) ^ 2) := by
+    exact_mod_cast K.mass_sq_sub_tMom_div_four_of_tMom_eq_tZero ht
+  have hs := congrArg (fun A => ((1 - (K.skewness : ℂ) ^ 2) / (2 * (M : ℂ) ^ 2)) • A)
+    (K.smul_diracMassShellNumerator_mul_eq_of_tMom_eq_tZero ht hp)
+  have hr : (1 - (K.skewness : ℂ) ^ 2) / (2 * (M : ℂ) ^ 2) *
+      (2 * (K.skewness : ℂ) * ((M : ℂ) ^ 2 - (K.tMom : ℂ) / 4)) = (K.skewness : ℂ) := by
+    rw [hP]
+    field_simp
+  rw [smul_smul, smul_smul, hr, div_mul_eq_mul_div] at hs
+  exact hs
+
 end EpsilonEridani.Particles.Parton.GPD.OffForwardKinematics

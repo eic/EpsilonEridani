@@ -255,28 +255,15 @@ theorem vectorGpdSandwich_eq_zero_of_tMom_eq_tZero (hm : M ≠ 0) (ht : K.tMom =
       Complex.ofReal_zero, zero_pow two_ne_zero, zero_smul, mul_zero, zero_mul]
   -- At nonzero skewness, the collinearity of the orthogonalized transfer relates the
   -- scalar and vector matrices after applying the two mass-shell equations.
-  have hs := K.smul_diracMassShellNumerator_mul_eq_of_tMom_eq_tZero ht
+  have hs := K.smul_diracMassShellNumerator_mul_eq_skewness_smul_of_tMom_eq_tZero hm ht
     (diracSlash_mul_diracMassShellNumerator K.minkowskiProduct_p_self)
-  have hs' : (2 * (K.skewness : ℂ) * (M : ℂ)) • (S₁ * S₂) =
-      (2 * (K.skewness : ℂ) * ((M : ℂ) ^ 2 - (K.tMom : ℂ) / 4)) • (S₁ * N * S₂) := by
-    convert hs using 1
-    module
-  have hne := K.one_sub_ofReal_skewness_sq_ne_zero
   have hmC := Complex.ofReal_ne_zero.mpr hm
-  have hξC := Complex.ofReal_ne_zero.mpr hξ
-  have hP : (M : ℂ) ^ 2 - (K.tMom : ℂ) / 4 = (M : ℂ) ^ 2 / (1 - (K.skewness : ℂ) ^ 2) := by
-    exact_mod_cast K.mass_sq_sub_tMom_div_four_of_tMom_eq_tZero ht
-  -- Cancel the nonzero scalar from that relation using the minimum-transfer identity.
-  have hrel := congrArg (fun A =>
-    ((1 - (K.skewness : ℂ) ^ 2) / (2 * (K.skewness : ℂ) * (M : ℂ) ^ 2)) • A) hs'
-  have hleft : (1 - (K.skewness : ℂ) ^ 2) / (2 * (K.skewness : ℂ) * (M : ℂ) ^ 2) *
-      (2 * (K.skewness : ℂ) * (M : ℂ)) = (1 - (K.skewness : ℂ) ^ 2) / (M : ℂ) := by
+  have hrel : ((1 - (K.skewness : ℂ) ^ 2) / (M : ℂ)) • (S₁ * S₂) = S₁ * N * S₂ := by
+    apply smul_right_injective _ (Complex.ofReal_ne_zero.mpr hξ)
+    simp only [smul_smul]
+    convert hs using 2
     field_simp
-  have hright : (1 - (K.skewness : ℂ) ^ 2) / (2 * (K.skewness : ℂ) * (M : ℂ) ^ 2) *
-      (2 * (K.skewness : ℂ) * ((M : ℂ) ^ 2 - (K.tMom : ℂ) / 4)) = 1 := by
-    rw [hP]
-    field_simp
-  simp only [smul_smul, hleft, hright, one_smul] at hrel
+    ring
   rw [vectorGpdSandwich_eq_gordon K hm]
   simp only [hrel, add_sub_cancel, one_smul, sub_self]
 
