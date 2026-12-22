@@ -264,18 +264,21 @@ lemma aestronglyMeasurable_g2WW {G : StructureFunctions} {Q2 : ℝ}
     ((measurableSet_lt measurable_fst measurable_snd).inter
       (measurableSet_le measurable_snd measurable_const)))
 
-/-- **`WandzuraWilczekAssumptions` is integrability of `g₁` on `[0, 1]`.** One direction is
-`WandzuraWilczekAssumptions.g1_integrableOn`. Conversely, the triangular-kernel integrability
-`TauCeti.integrable_indicator_lt_pow_smul` (at `t = 0`, `j = 0`) applied to `g₁(y)/y` cut off at
-`y = 1` needs only `y · g₁(y)/y = g₁(y)` integrable on `(0, 1]`. -/
-lemma wandzuraWilczekAssumptions_iff_integrableOn {G : StructureFunctions} {Q2 : ℝ} :
-    WandzuraWilczekAssumptions G Q2 ↔
-      MeasureTheory.IntegrableOn (fun x : ℝ => G.g1 x Q2) (Set.Icc (0 : ℝ) 1) := by
-  refine ⟨WandzuraWilczekAssumptions.g1_integrableOn, fun h => ⟨?_⟩⟩
-  set g : ℝ → ℝ := (Set.Iic 1).indicator fun y => G.g1 y Q2 / y with hg
+/-- **The Wandzura-Wilczek product integrand of a function integrable on `[0, 1]` is
+integrable.** For `f` integrable on `[0, 1]`, the integrand `(x, y) ↦ f(y)/y` on the triangle
+`x < y` (and `0` off it) is integrable for the product measure on `[0, 1] × [0, 1]`, so the
+Fubini swap `∫₀¹ dx ∫_x¹ dy = ∫₀¹ dy ∫₀^y dx` applies to it. -/
+lemma integrable_ite_lt_div_of_integrableOn {f : ℝ → ℝ}
+    (h : MeasureTheory.IntegrableOn f (Set.Icc (0 : ℝ) 1)) :
+    MeasureTheory.Integrable (fun p : ℝ × ℝ => if p.1 < p.2 then f p.2 / p.2 else 0)
+      ((MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)).prod
+        (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1))) := by
+  -- TauCeti's triangular-kernel integrability `integrable_indicator_lt_pow_smul` at `t = 0`,
+  -- `j = 0`, applied to `f(y)/y` cut off at `y = 1`, needs only `y · f(y)/y = f(y)`
+  -- integrable on `(0, 1]`.
+  set g : ℝ → ℝ := (Set.Iic 1).indicator fun y => f y / y with hg
   have hg1 : MeasureTheory.IntegrableOn (fun τ => (τ - 0) ^ (0 + 1) • g τ) (Set.Ioi 0) := by
-    have h' : MeasureTheory.IntegrableOn ((Set.Iic 1).indicator fun y => G.g1 y Q2)
-        (Set.Ioi 0) := by
+    have h' : MeasureTheory.IntegrableOn ((Set.Iic 1).indicator f) (Set.Ioi 0) := by
       rw [MeasureTheory.integrableOn_indicator_iff measurableSet_Iic.nullMeasurableSet,
         Set.Iic_inter_Ioi]
       exact h.mono_set Set.Ioc_subset_Icc_self
@@ -296,6 +299,16 @@ lemma wandzuraWilczekAssumptions_iff_integrableOn {G : StructureFunctions} {Q2 :
     with q hq
   simp [hg, Set.indicator_apply, hq.2.2]
 
+/-- **`WandzuraWilczekAssumptions` is integrability of `g₁` on `[0, 1]`.** The product-measure
+hypothesis reduces to one-dimensional integrability of `g₁(·, Q²)`, so a caller can discharge
+`WandzuraWilczekAssumptions G Q2` from `IntegrableOn (G.g1 · Q2) (Icc 0 1)`, as
+`Regularity.wandzuraWilczekAssumptions` does. -/
+lemma wandzuraWilczekAssumptions_iff_integrableOn {G : StructureFunctions} {Q2 : ℝ} :
+    WandzuraWilczekAssumptions G Q2 ↔
+      MeasureTheory.IntegrableOn (fun x : ℝ => G.g1 x Q2) (Set.Icc (0 : ℝ) 1) :=
+  ⟨WandzuraWilczekAssumptions.g1_integrableOn,
+    fun h => ⟨integrable_ite_lt_div_of_integrableOn h⟩⟩
+
 /-- A regular pair satisfies `WandzuraWilczekAssumptions` at every scale: `Regularity` includes
 integrability of `g₁` on `[0, 1]` (`wandzuraWilczekAssumptions_iff_integrableOn`). -/
 lemma Regularity.wandzuraWilczekAssumptions {G : StructureFunctions} (hG : Regularity G)
@@ -312,10 +325,8 @@ lemma WandzuraWilczekAssumptions.integrableOn_pow_mul_g1
 
 /-- **The weighted Wandzura-Wilczek product integrand is integrable** whenever `xⁿ g₁(x, Q²)` is
 integrable on `[0, 1]`: this is the weight-`n` analogue of `prod_integrable`, the hypothesis that
-licenses the Fubini swap of `integral_pow_mul_tail_swap`. On the triangle `0 ≤ x < y ≤ 1` the
-integrand `xⁿ g₁(y)/y` is `(x/y)ⁿ`, bounded by `1`, times `yⁿ g₁(y)/y`, the unweighted product
-integrand for `yⁿ g₁(y)`, which is integrable by `wandzuraWilczekAssumptions_iff_integrableOn`.
-For `n > 0` the hypothesis is strictly weaker than `WandzuraWilczekAssumptions`. -/
+licenses the Fubini swap of `integral_pow_mul_tail_swap`. For `n > 0` the hypothesis is strictly
+weaker than `WandzuraWilczekAssumptions`. -/
 lemma prod_integrable_pow_of_integrableOn {G : StructureFunctions} {Q2 : ℝ} {n : ℕ}
     (hn : MeasureTheory.IntegrableOn (fun x : ℝ => x ^ n * G.g1 x Q2) (Set.Icc (0 : ℝ) 1)) :
     MeasureTheory.Integrable
@@ -323,9 +334,9 @@ lemma prod_integrable_pow_of_integrableOn {G : StructureFunctions} {Q2 : ℝ} {n
       ((MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)).prod
         (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1))) := by
   have hIcc : MeasurableSet (Set.Icc (0 : ℝ) 1) := measurableSet_Icc
-  -- The unweighted product integrand of `yⁿ g₁(y)` is integrable.
-  have hF := ((wandzuraWilczekAssumptions_iff_integrableOn
-    (G := ⟨fun y Q => y ^ n * G.g1 y Q, G.g2⟩) (Q2 := Q2)).2 hn).prod_integrable
+  -- On the triangle `0 ≤ x < y ≤ 1` the integrand `xⁿ g₁(y)/y` is `(x/y)ⁿ`, bounded by `1`,
+  -- times `yⁿ g₁(y)/y`, the unweighted product integrand of `yⁿ g₁(y)`, which is integrable.
+  have hF := integrable_ite_lt_div_of_integrableOn hn
   refine (hF.bdd_mul (c := 1) (f := fun p : ℝ × ℝ => if p.1 < p.2 then (p.1 / p.2) ^ n else 0)
     ?_ ?_).congr (Filter.Eventually.of_forall fun p => ?_)
   · exact (Measurable.ite (measurableSet_lt measurable_fst measurable_snd)
