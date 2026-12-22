@@ -107,7 +107,6 @@ theorem integral_mul_unitDensity (w : ℝ → ℝ) :
       (a := 0) (b := 1) (nuc.massNumber : ℝ)
 
 /-- The rescaled probability density has unit integral. -/
-@[simp]
 theorem integral_unitDensity : ∫ u in (0 : ℝ)..1, φ.unitDensity u = 1 := by
   calc
     _ = ∫ y in (0 : ℝ)..nuc.massNumber, φ.density y := by
@@ -143,7 +142,7 @@ def convolve (fN : Pdf Flavor) : NuclearPdf nuc Flavor :=
     mellinConv φ.unitDensity (fun z => fN i z Q2) xA) (fun i xA Q2 hx => by
       rw [mellinConv_apply_eq_zero_of_notMem _ _ hx, mul_zero])
 
-@[simp]
+/-- Convolution in the per-nucleus convention, using the rescaled momentum density. -/
 lemma convolve_perNucleus (fN : Pdf Flavor) (i : Flavor) (xA Q2 : ℝ) :
     (φ.convolve fN).perNucleus i xA Q2 =
       nuc.massNumber * mellinConv φ.unitDensity (fun z => fN i z Q2) xA := by
