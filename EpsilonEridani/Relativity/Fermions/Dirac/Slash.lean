@@ -165,6 +165,12 @@ theorem diracBar_diracSlash (v : Vector 3) :
     simp [coord]
   rw [h, mul_assoc]
 
+/-- Chirality anticommutes with the lowered-index Dirac slash. -/
+theorem gamma5_mul_diracSlash (v : Vector 3) :
+    γ5 * Fermion.Dirac.Slash.slash v = -(Fermion.Dirac.Slash.slash v * γ5) := by
+  rw [γ5_eq_endEquivMatrix, Fermion.Dirac.Slash.slash, ← map_mul, ← map_mul,
+    Fermion.Dirac.gamma5_mul_gammaMatrix, map_neg]
+
 open scoped Lorentz.Vector
 
 /-- The anticommutator of the lowered-index slashes is twice the Minkowski pairing. -/
