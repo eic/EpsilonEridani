@@ -51,7 +51,8 @@ of the commutator have twist one.
   `DerivativeContent.massDimension`, `DerivativeContent.lightConeSpin` and
   `DerivativeContent.twist`.
 * `OperatorContent`: the field content and derivative content of an operator monomial, with
-  `OperatorContent.massDimension`, `OperatorContent.lightConeSpin` and `OperatorContent.twist`.
+  `OperatorContent.massDimension`, `OperatorContent.lightConeSpin`, `OperatorContent.twist` and
+  `OperatorContent.quarkNumber`.
 
 ## Main statements
 
@@ -364,6 +365,10 @@ it equals the mass dimension minus the light-cone spin
 (`twist_eq_massDimension_sub_lightConeSpin`). -/
 def twist (O : OperatorContent) : ℕ := O.fields.twist + O.derivatives.twist
 
+/-- The quark number of an operator, that of its fields; covariant derivatives carry no quark
+number. -/
+def quarkNumber (O : OperatorContent) : ℤ := O.fields.quarkNumber
+
 theorem massDimension_def (O : OperatorContent) :
     massDimension O = O.fields.massDimension + O.derivatives.massDimension := (rfl)
 
@@ -371,6 +376,8 @@ theorem lightConeSpin_def (O : OperatorContent) :
     lightConeSpin O = O.fields.lightConeSpin + O.derivatives.lightConeSpin := (rfl)
 
 theorem twist_def (O : OperatorContent) : twist O = O.fields.twist + O.derivatives.twist := (rfl)
+
+theorem quarkNumber_def (O : OperatorContent) : quarkNumber O = O.fields.quarkNumber := (rfl)
 
 @[simp] theorem massDimension_mk (F : FieldContent) (D : DerivativeContent) :
     massDimension ⟨F, D⟩ = F.massDimension + D.massDimension := (rfl)
@@ -381,11 +388,16 @@ theorem twist_def (O : OperatorContent) : twist O = O.fields.twist + O.derivativ
 @[simp, grind =] theorem twist_mk (F : FieldContent) (D : DerivativeContent) :
     twist ⟨F, D⟩ = F.twist + D.twist := (rfl)
 
+@[simp, grind =] theorem quarkNumber_mk (F : FieldContent) (D : DerivativeContent) :
+    quarkNumber ⟨F, D⟩ = F.quarkNumber := (rfl)
+
 @[simp] theorem massDimension_zero : massDimension 0 = 0 := by simp [massDimension_def]
 
 @[simp] theorem lightConeSpin_zero : lightConeSpin 0 = 0 := by simp [lightConeSpin_def]
 
 @[simp, grind =] theorem twist_zero : twist 0 = 0 := by simp [twist_def]
+
+@[simp, grind =] theorem quarkNumber_zero : quarkNumber 0 = 0 := by simp [quarkNumber_def]
 
 /-- The mass dimension is additive under products of operators. -/
 @[simp] theorem massDimension_add (O O' : OperatorContent) :
@@ -405,6 +417,11 @@ theorem twist_def (O : OperatorContent) : twist O = O.fields.twist + O.derivativ
   simp only [twist_def, fields_add, derivatives_add, FieldContent.twist_add,
     DerivativeContent.twist_add, add_add_add_comm]
 
+/-- The quark number is additive under products of operators. -/
+@[simp, grind =] theorem quarkNumber_add (O O' : OperatorContent) :
+    quarkNumber (O + O') = quarkNumber O + quarkNumber O' := by
+  simp only [quarkNumber_def, fields_add, FieldContent.quarkNumber_add]
+
 /-- The mass dimension of the `n`-fold product of an operator is `n` times its mass dimension. -/
 @[simp] theorem massDimension_nsmul (n : ℕ) (O : OperatorContent) :
     massDimension (n • O) = n * massDimension O := by
@@ -423,6 +440,13 @@ spin. -/
 /-- The twist of the `n`-fold product of an operator is `n` times its twist. -/
 @[simp, grind =] theorem twist_nsmul (n : ℕ) (O : OperatorContent) :
     twist (n • O) = n * twist O := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [succ_nsmul, ih, add_mul]
+
+/-- The quark number of the `n`-fold product of an operator is `n` times its quark number. -/
+@[simp, grind =] theorem quarkNumber_nsmul (n : ℕ) (O : OperatorContent) :
+    quarkNumber (n • O) = n * quarkNumber O := by
   induction n with
   | zero => simp
   | succ n ih => simp [succ_nsmul, ih, add_mul]
@@ -477,9 +501,10 @@ open LightConeField in
 /-- A quark-number-neutral operator of twist one with at least one field is a single `F^{+i}`
 dressed with `D^+` insertions. -/
 theorem twist_eq_one_iff_of_quarkNumber_eq_zero {O : OperatorContent} (hF : O.fields ≠ 0)
-    (hO : O.fields.quarkNumber = 0) :
+    (hO : O.quarkNumber = 0) :
     twist O = 1 ↔
       O.fields = {fieldStrength .plusTransverse} ∧ ∀ d ∈ O.derivatives, d = .plus := by
+  rw [quarkNumber_def] at hO
   rw [twist_eq_one_iff hF, FieldContent.twist_eq_one_iff_of_quarkNumber_eq_zero hO,
     DerivativeContent.twist_eq_zero_iff]
 
@@ -488,7 +513,7 @@ open LightConeField in
 twist-two operator (`ψbar_+ ψ_+`, `F^{+i} F^{+j}`, `F^{+-}` or `F^{ij}`) dressed with `D^+`
 insertions, or a single `F^{+i}` with one `D^i` and any number of `D^+` insertions. -/
 theorem twist_eq_two_iff_of_quarkNumber_eq_zero {O : OperatorContent} (hF : O.fields ≠ 0)
-    (hO : O.fields.quarkNumber = 0) :
+    (hO : O.quarkNumber = 0) :
     twist O = 2 ↔
       ((O.fields = {quarkBar .good, quark .good} ∨
         O.fields = {fieldStrength .plusTransverse, fieldStrength .plusTransverse} ∨
@@ -496,6 +521,7 @@ theorem twist_eq_two_iff_of_quarkNumber_eq_zero {O : OperatorContent} (hF : O.fi
         ∀ d ∈ O.derivatives, d = .plus) ∨
       (O.fields = {fieldStrength .plusTransverse} ∧
         O.derivatives.filter (· ≠ .plus) = {.transverse}) := by
+  rw [quarkNumber_def] at hO
   rw [twist_eq_two_iff hF, FieldContent.twist_eq_two_iff_of_quarkNumber_eq_zero hO,
     FieldContent.twist_eq_one_iff_of_quarkNumber_eq_zero hO, DerivativeContent.twist_eq_zero_iff,
     DerivativeContent.twist_eq_one_iff]
@@ -508,7 +534,7 @@ insertions; a twist-two field content (`ψbar_+ ψ_+`, `F^{+i} F^{+j}`, `F^{+-}`
 one `D^i` and any number of `D^+` insertions; or a single `F^{+i}` with two `D^i` or one `D^-`
 and any number of `D^+` insertions. -/
 theorem twist_eq_three_iff_of_quarkNumber_eq_zero {O : OperatorContent} (hF : O.fields ≠ 0)
-    (hO : O.fields.quarkNumber = 0) :
+    (hO : O.quarkNumber = 0) :
     twist O = 3 ↔
       ((O.fields = {quarkBar .good, quark .bad} ∨ O.fields = {quarkBar .bad, quark .good} ∨
         O.fields = {fieldStrength .plusTransverse, fieldStrength .plusMinus} ∨
@@ -525,6 +551,7 @@ theorem twist_eq_three_iff_of_quarkNumber_eq_zero {O : OperatorContent} (hF : O.
       (O.fields = {fieldStrength .plusTransverse} ∧
         (O.derivatives.filter (· ≠ .plus) = {.transverse, .transverse} ∨
           O.derivatives.filter (· ≠ .plus) = {.minus})) := by
+  rw [quarkNumber_def] at hO
   rw [twist_eq_three_iff hF, FieldContent.twist_eq_three_iff_of_quarkNumber_eq_zero hO,
     FieldContent.twist_eq_two_iff_of_quarkNumber_eq_zero hO,
     FieldContent.twist_eq_one_iff_of_quarkNumber_eq_zero hO, DerivativeContent.twist_eq_zero_iff,
