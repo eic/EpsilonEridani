@@ -12,7 +12,6 @@ public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Radial
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.RelativeSpeed
 import TauCeti.Analysis.Holder.Integral
-import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Angular integration of soft radiation from a charged line
@@ -344,7 +343,7 @@ theorem exists_lipschitzOnWith_chargedLineAngularAverage {β : ℝ} (hβ : |β| 
 
 @[simp] lemma softRadialIntegral_chargedLineAngularAverage_zero (lam ω₀ : ℝ) :
     softRadialIntegral (chargedLineAngularAverage 0) lam ω₀ = 0 := by
-  simp [softRadialIntegral_def, softRadialWeight_def]
+  rw [softRadialIntegral_congr (B := 0) (fun v _ => by simp), softRadialIntegral_zero]
 
 /-- A nonzero change of velocity of a massive charged particle produces a divergent soft-real
 integral as the photon mass is removed. -/
@@ -353,14 +352,8 @@ theorem tendsto_softRadialIntegral_chargedLineAngularAverage_nhdsGT_zero_atTop {
     Tendsto (fun lam => softRadialIntegral (chargedLineAngularAverage β) lam ω₀)
       (𝓝[>] 0) atTop := by
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_chargedLineAngularAverage hβ
-  have ht := tendsto_const_div_nhdsGT_zero_atTop hω
-  have hlog := (Real.tendsto_log_atTop.comp ht).const_mul_atTop
-    (chargedLineAngularAverage_one_pos hβ hn)
-  have hrem := tendsto_softRadialIntegral_sub_log
-    (hK.mono (Icc_subset_Icc_left (by norm_num))) hω
-  exact (hlog.atTop_add hrem).congr (fun _ => by
-    simp only [Function.comp_apply]
-    ring)
+  exact tendsto_softRadialIntegral_nhdsGT_zero_atTop
+    (hK.mono (Icc_subset_Icc_left (by norm_num))) (chargedLineAngularAverage_one_pos hβ hn) hω
 
 /-- The soft-real relative cross-section correction from a single charged line in the eikonal
 approximation, with fine-structure constant `α`, charge `Q` in units of the positron charge,

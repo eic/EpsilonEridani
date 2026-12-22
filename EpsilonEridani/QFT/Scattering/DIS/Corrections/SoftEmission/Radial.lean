@@ -129,6 +129,10 @@ def softRadialIntegral (A : ℝ → ℝ) (lam ω₀ : ℝ) : ℝ :=
 lemma softRadialIntegral_def (A : ℝ → ℝ) (lam ω₀ : ℝ) :
     softRadialIntegral A lam ω₀ = ∫ r in 1..ω₀ / lam, softRadialWeight A r / r := (rfl)
 
+@[simp] lemma softRadialIntegral_zero (lam ω₀ : ℝ) :
+    softRadialIntegral 0 lam ω₀ = 0 := by
+  simp [softRadialIntegral_def, softRadialWeight_def]
+
 @[simp] lemma softRadialIntegral_self (A : ℝ → ℝ) {lam : ℝ} (hlam : lam ≠ 0) :
     softRadialIntegral A lam lam = 0 := by
   simp [softRadialIntegral_def, hlam]
@@ -248,6 +252,38 @@ lemma softRadialRemainder_def (A : ℝ → ℝ) :
     softRadialRemainder A =
       ∫ r in Ioi 1, (softRadialWeight A r - A 1) / r := (rfl)
 
+/-- The finite remainder depends only on the angular average at causal speeds. -/
+theorem softRadialRemainder_congr {A B : ℝ → ℝ} (h : EqOn A B (Icc 0 1)) :
+    softRadialRemainder A = softRadialRemainder B := by
+  rw [softRadialRemainder_def, softRadialRemainder_def]
+  apply setIntegral_congr_fun measurableSet_Ioi
+  intro r _
+  simp only [softRadialWeight_def, h (massivePhotonSpeed_mem_Icc r),
+    h (by norm_num : (1 : ℝ) ∈ Icc 0 1)]
+
+/-- The finite remainder is additive when both subtracted radial integrands are integrable. -/
+theorem softRadialRemainder_add {A B : ℝ → ℝ}
+    (hA : IntegrableOn (fun r => (softRadialWeight A r - A 1) / r) (Ioi 1))
+    (hB : IntegrableOn (fun r => (softRadialWeight B r - B 1) / r) (Ioi 1)) :
+    softRadialRemainder (A + B) = softRadialRemainder A + softRadialRemainder B := by
+  simp only [softRadialRemainder_def, ← MeasureTheory.integral_add hA hB]
+  apply setIntegral_congr_fun measurableSet_Ioi
+  intro r _
+  simp only [softRadialWeight_def, Pi.add_apply]
+  ring
+
+/-- Overall charge and coupling factors commute with the finite radial remainder. -/
+theorem softRadialRemainder_const_mul (A : ℝ → ℝ) (c : ℝ) :
+    softRadialRemainder (fun v => c * A v) = c * softRadialRemainder A := by
+  simp only [softRadialRemainder_def, ← MeasureTheory.integral_const_mul]
+  apply setIntegral_congr_fun measurableSet_Ioi
+  intro r _
+  simp only [softRadialWeight_def]
+  ring
+
+@[simp] lemma softRadialRemainder_zero : softRadialRemainder 0 = 0 := by
+  simp [softRadialRemainder_def, softRadialWeight_def]
+
 /-- The soft-real integral at fixed positive cutoff has a finite remainder after subtracting
 its infrared logarithm, whose coefficient is the null angular average. The remainder is the
 integral of the subtracted radial weight over energy ratios greater than one. -/
@@ -261,6 +297,18 @@ theorem tendsto_softRadialIntegral_sub_log {A : ℝ → ℝ} {K : ℝ≥0} {ω�
     (integrableOn_softRadialWeight_sub_div hA) ht).congr' ?_
   filter_upwards [ht.eventually (eventually_ge_atTop (1 : ℝ))] with lam hlam
   exact (softRadialIntegral_sub_log_eq_integral hA.continuousOn hlam).symm
+
+/-- A positive null angular coefficient gives a divergent soft-real integral as the
+photon mass tends to zero at fixed positive cutoff. -/
+theorem tendsto_softRadialIntegral_nhdsGT_zero_atTop {A : ℝ → ℝ} {K : ℝ≥0} {ω₀ : ℝ}
+    (hA : LipschitzOnWith K A (Icc 0 1)) (hpos : 0 < A 1) (hω : 0 < ω₀) :
+    Tendsto (fun lam => softRadialIntegral A lam ω₀) (𝓝[>] 0) atTop := by
+  have ht := tendsto_const_div_nhdsGT_zero_atTop hω
+  have hlog := (Real.tendsto_log_atTop.comp ht).const_mul_atTop hpos
+  have hrem := tendsto_softRadialIntegral_sub_log hA hω
+  exact (hlog.atTop_add hrem).congr (fun _ => by
+    simp only [Function.comp_apply]
+    ring)
 
 /-- The error in the logarithm-plus-finite-remainder formula is of order `(λ/ω₀)²`, with a
 constant depending only on the angular average. -/
