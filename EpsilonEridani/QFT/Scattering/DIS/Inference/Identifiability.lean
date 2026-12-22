@@ -6,6 +6,8 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Inference.Unfolding
+public import TauCeti.LinearAlgebra.Dual.Codimension
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 /-!
 
 # Identifiability of the parton-distribution inverse problem
@@ -266,16 +268,10 @@ theorem mem_mk'_blindSubspace_iff (X : Experiment E m) {f g : E} :
 `Fin m → ℝ` exactly when its `m` measurements are linearly independent functionals. -/
 theorem predict_surjective_iff (X : Experiment E m) :
     Function.Surjective (predict X) ↔ LinearIndependent ℝ X := by
-  -- Linear independence transfers along the injective linear coercion `(E →L[ℝ] ℝ) → (E → ℝ)`.
-  let C : (E →L[ℝ] ℝ) →ₗ[ℝ] E → ℝ :=
-    (LinearMap.ltoFun ℝ E ℝ ℝ).comp (ContinuousLinearMap.coeLM ℝ)
-  have hC : LinearMap.ker C = ⊥ := LinearMap.ker_eq_bot.mpr fun φ ψ h =>
-    ContinuousLinearMap.ext fun f => by simpa [C] using congrFun h f
-  have hflip : flip (⇑C ∘ X) = ⇑(predictLin X) := by
-    funext f a
-    simp [C, Function.flip_def]
-  rw [← C.linearIndependent_iff hC, ← span_flip_eq_top_iff_linearIndependent, hflip,
-    ← LinearMap.coe_range, Submodule.span_eq, LinearMap.range_eq_top, coe_predictLin]
+  rw [← coe_pi_eq_predict]
+  refine ⟨fun h => ?_, LinearIndependent.continuousLinearMap_pi_surjective⟩
+  simpa only [ContinuousLinearMap.proj_pi] using
+    ContinuousLinearMap.linearIndependent_proj_comp_of_surjective h
 
 /-- The blind subspace of an experiment is closed: it is the intersection of the kernels of
 finitely many continuous measurements. -/
@@ -299,8 +295,8 @@ theorem finrank_quotient_blindSubspace_eq_finrank_range (X : Experiment E m) :
 measurement removes at most one dimension of ambiguity. -/
 theorem finrank_quotient_blindSubspace_le (X : Experiment E m) :
     Module.finrank ℝ (E ⧸ blindSubspace X) ≤ m := by
-  rw [finrank_quotient_blindSubspace_eq_finrank_range]
-  exact (Submodule.finrank_le _).trans (Module.finrank_fin_fun ℝ).le
+  rw [blindSubspace_eq_iInf]
+  simpa using Module.Dual.finrank_quotient_iInf_ker_le_card fun a => (X a : E →ₗ[ℝ] ℝ)
 
 /-- The blind subspace of an experiment whose predictions exhaust `Fin m → ℝ` has codimension
 exactly `m`: each of its measurements removes one dimension of ambiguity, and no fewer. -/
@@ -599,17 +595,10 @@ every data vector in `Fin m → ℝ` exactly when its kernels are linearly indep
 theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {K : Fin m → H} :
     Function.Surjective (predict fun a => innerSL ℝ (K a)) ↔ LinearIndependent ℝ K := by
-  -- Over `ℝ`, `innerSL` is linear (conjugation is trivial, as in Mathlib's `flip_innerSL_real`),
-  -- and a kernel is determined by its measurement functional (`innerSL_inj`).
-  let L : H →ₗ[ℝ] H →L[ℝ] ℝ :=
-    { toFun := innerSL ℝ
-      map_add' := map_add _
-      map_smul' := fun c k => by ext; simp }
-  have hL : LinearMap.ker L = ⊥ := LinearMap.ker_eq_bot.mpr fun _ _ => innerSL_inj.mp
-  have hLK : ⇑L ∘ K = fun a => innerSL ℝ (K a) := by
-    funext a
-    simp [L]
-  rw [predict_surjective_iff, ← L.linearIndependent_iff hL, hLK]
+  -- Over `ℝ`, `innerSL` is linear, and a kernel is determined by its measurement functional.
+  rw [predict_surjective_iff, ← (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).toLinearMap.linearIndependent_iff
+    (LinearMap.ker_eq_bot.mpr fun _ _ => innerSL_inj.mp)]
+  simp only [Function.comp_def, ContinuousLinearMap.coe_coe]
 
 /-- An experiment built from square-integrable kernels attains every data vector in
 `Fin m → ℝ` exactly when its kernels are linearly independent. -/
