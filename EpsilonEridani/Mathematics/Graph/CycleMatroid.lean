@@ -107,6 +107,7 @@ theorem IsSpanningForest.componentCount_restrict (hF : G.IsSpanningForest F) :
   componentCount_eq_of_reachable_eq (funext₂ fun _ _ => propext hF.reachable_restrict_iff)
 
 /-- The edge set of `G` is a spanning forest exactly when `G` is a forest. -/
+@[simp]
 theorem isSpanningForest_edgeSet_iff : G.IsSpanningForest E(G) ↔ G.IsForest :=
   ⟨fun h => by simpa using h.isForest,
     fun h => ⟨subset_rfl, by rwa [restrict_self], fun x y hxy => by rwa [restrict_self]⟩⟩
@@ -199,6 +200,13 @@ instance : (cycleMatroid G).Finitary := by
 instance [Finite E(G)] : (cycleMatroid G).Finite :=
   ⟨by rw [cycleMatroid_ground]; exact toFinite _⟩
 
+/-- A self-loop lies in no set of edges containing no cycle, in particular in no spanning
+forest. -/
+theorem IsLoopAt.notMem_of_isForest_restrict {x : α} (h : G.IsLoopAt e x)
+    (hF : (G.restrict F).IsForest) : e ∉ F := fun heF =>
+  have := hF.loopless
+  (G.restrict F).not_isLoopAt e x (restrict_isLoopAt.mpr ⟨h, heF⟩)
+
 /-- An edge is a loop of the cycle matroid exactly when it is a self-loop of the graph. -/
 @[simp]
 theorem cycleMatroid_isLoop_iff : (cycleMatroid G).IsLoop e ↔ ∃ x, G.IsLoopAt e x := by
@@ -216,9 +224,7 @@ theorem cycleMatroid_isLoop_iff : (cycleMatroid G).IsLoop e ↔ ∃ x, G.IsLoopA
       hxy (notMem_empty e)]
     exact fun h => hne (h.eq_of_edgeSet_eq_empty (by simp))
   · rintro ⟨x, hx⟩
-    refine ⟨fun ⟨_, hF⟩ => ?_, hx.edge_mem⟩
-    have := hF.loopless
-    exact (G.restrict {e}).not_isLoopAt e x (restrict_isLoopAt.mpr ⟨hx, rfl⟩)
+    exact ⟨fun ⟨_, hF⟩ => hx.notMem_of_isForest_restrict hF rfl, hx.edge_mem⟩
 
 /-- **The bases of the cycle matroid are the spanning forests.** -/
 @[simp]
@@ -292,13 +298,6 @@ theorem cycleMatroid_delete (D : Set β) :
   simp only [Matroid.delete_indep_iff, cycleMatroid_indep_iff, edgeSet_deleteEdges, hgraph,
     subset_sdiff, hIe, true_and]
   tauto
-
-/-- A self-loop lies in no set of edges containing no cycle, in particular in no spanning
-forest. -/
-theorem IsLoopAt.notMem_of_isForest_restrict {x : α} (h : G.IsLoopAt e x)
-    (hF : (G.restrict F).IsForest) : e ∉ F := fun heF =>
-  have := hF.loopless
-  (G.restrict F).not_isLoopAt e x (restrict_isLoopAt.mpr ⟨h, heF⟩)
 
 /-- Deleting a self-loop does not change the spanning forests. -/
 theorem IsLoopAt.isSpanningForest_deleteEdges_iff {x : α} (h : G.IsLoopAt e x) :
