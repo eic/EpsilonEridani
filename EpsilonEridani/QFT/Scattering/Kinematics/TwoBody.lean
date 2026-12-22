@@ -1,0 +1,254 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+
+/-!
+# Two-body kinematics and the bound-state pole
+
+The triangle (Källén) function `λ(x, y, z) = x ^ 2 + y ^ 2 + z ^ 2 - 2 x y - 2 y z - 2 z x`
+(`kallen`) governs the kinematics of two bodies of masses `m₁`, `m₂` in a state of invariant mass
+`M`. It factorises as `λ(M ^ 2, m₁ ^ 2, m₂ ^ 2) = (M ^ 2 - (m₁ + m₂) ^ 2) (M ^ 2 - (m₁ - m₂) ^ 2)`
+(`kallen_sq_sq`), so it is negative strictly between the pseudo-threshold `|m₁ - m₂|` and the
+threshold `m₁ + m₂` (`kallen_sq_sq_neg`).
+
+In the rest frame of the state, two bodies on their mass shells with opposite three-momenta have
+energies `E₁ = (M ^ 2 + m₁ ^ 2 - m₂ ^ 2) / (2 M)` (`twoBodyEnergy M m₁ m₂`) and
+`E₂ = twoBodyEnergy M m₂ m₁`, which add up to `M`. Below threshold the three-momenta are
+imaginary, `± i κ`, with the *binding momentum* `κ = √(-λ(M ^ 2, m₁ ^ 2, m₂ ^ 2)) / (2 M)`
+(`bindingMomentum`): `E₁ ^ 2 + κ ^ 2 = m₁ ^ 2` (`twoBodyEnergy_sq_add_bindingMomentum_sq`).
+
+For a bound state, `m₁, m₂ < M < m₁ + m₂`, both energies are positive, so
+`√(m₁ ^ 2 - κ ^ 2) + √(m₂ ^ 2 - κ ^ 2) = M` (`sqrt_add_sqrt_bindingMomentum`): this is the
+bound-state pole, and `κ` is the only non-negative momentum at which it occurs
+(`sqrt_add_sqrt_eq_iff_eq_bindingMomentum`). The non-relativistic binding momentum `√(2 μ B)`,
+with the reduced mass `μ = m₁ m₂ / (m₁ + m₂)` (`reducedMass`) and the binding energy
+`B = m₁ + m₂ - M`, is an upper bound: `κ ^ 2 ≤ 2 μ B` (`bindingMomentum_sq_le`).
+
+The window `m₁, m₂ < M` is needed for the pole: for `m₁ = 1`, `m₂ = 10`, `M = 19 / 2`, which lies
+strictly between pseudo-threshold and threshold, `E₁ < 0`, so `√(m₁ ^ 2 - κ ^ 2) = -E₁` and the
+two square roots add up to `E₂ - E₁ ≠ M`.
+
+## Main definitions
+
+* `kallen`: the triangle function `λ(x, y, z)`.
+* `reducedMass`: `μ = m₁ m₂ / (m₁ + m₂)`.
+* `twoBodyEnergy M m₁ m₂`: `(M ^ 2 + m₁ ^ 2 - m₂ ^ 2) / (2 M)`.
+* `bindingMomentum M m₁ m₂`: `√(-λ(M ^ 2, m₁ ^ 2, m₂ ^ 2)) / (2 M)`.
+
+## References
+
+* E. Byckling and K. Kajantie, *Particle Kinematics*, Wiley (1973), §II.3 (two-body kinematics
+  and the Källén function).
+* J. J. de Swart, C. P. F. Terheggen and V. G. J. Stoks, *The low-energy np scattering parameters
+  and the deuteron*, arXiv:nucl-th/9509032 (1995), §3 (the relativistic relation between the
+  binding energy and the binding momentum).
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani
+namespace QFT
+namespace Scattering
+namespace Kinematics
+
+/-! ### The triangle function -/
+
+/-- The triangle (Källén) function `λ(x, y, z) = x ^ 2 + y ^ 2 + z ^ 2 - 2 x y - 2 y z - 2 z x`. -/
+def kallen (x y z : ℝ) : ℝ := x ^ 2 + y ^ 2 + z ^ 2 - 2 * x * y - 2 * y * z - 2 * z * x
+
+theorem kallen_def (x y z : ℝ) :
+    kallen x y z = x ^ 2 + y ^ 2 + z ^ 2 - 2 * x * y - 2 * y * z - 2 * z * x := (rfl)
+
+/-- The triangle function is symmetric in its last two arguments. -/
+theorem kallen_right_comm (x y z : ℝ) : kallen x y z = kallen x z y := by
+  simp only [kallen_def]
+  ring
+
+/-- The factorisation `λ(s, m₁ ^ 2, m₂ ^ 2) = (s - (m₁ + m₂) ^ 2) (s - (m₁ - m₂) ^ 2)` into the
+threshold and pseudo-threshold factors. -/
+theorem kallen_sq_sq (s m₁ m₂ : ℝ) :
+    kallen s (m₁ ^ 2) (m₂ ^ 2) = (s - (m₁ + m₂) ^ 2) * (s - (m₁ - m₂) ^ 2) := by
+  rw [kallen_def]
+  ring
+
+/-- Strictly between the pseudo-threshold `|m₁ - m₂|` and the threshold `m₁ + m₂`, the triangle
+function `λ(M ^ 2, m₁ ^ 2, m₂ ^ 2)` is negative. -/
+theorem kallen_sq_sq_neg {M m₁ m₂ : ℝ} (h₁ : |m₁ - m₂| < M) (h₂ : M < m₁ + m₂) :
+    kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) < 0 := by
+  have hM : 0 ≤ M := (abs_nonneg _).trans h₁.le
+  rw [kallen_sq_sq]
+  refine mul_neg_of_neg_of_pos (sub_neg.2 (pow_lt_pow_left₀ h₂ hM two_ne_zero)) (sub_pos.2 ?_)
+  rw [← sq_abs (m₁ - m₂)]
+  exact pow_lt_pow_left₀ h₁ (abs_nonneg _) two_ne_zero
+
+/-- For a bound state, `m₁, m₂ < M < m₁ + m₂`, the triangle function is negative. -/
+theorem kallen_sq_sq_neg_of_lt {M m₁ m₂ : ℝ} (h₁ : m₁ < M) (h₂ : m₂ < M) (h : M < m₁ + m₂) :
+    kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) < 0 :=
+  kallen_sq_sq_neg (abs_sub_lt_iff.2 ⟨by linarith, by linarith⟩) h
+
+/-! ### The reduced mass -/
+
+/-- The reduced mass `μ = m₁ m₂ / (m₁ + m₂)` of two bodies, the inertial mass of their relative
+motion. -/
+def reducedMass (m₁ m₂ : ℝ) : ℝ := m₁ * m₂ / (m₁ + m₂)
+
+theorem reducedMass_def (m₁ m₂ : ℝ) : reducedMass m₁ m₂ = m₁ * m₂ / (m₁ + m₂) := (rfl)
+
+theorem reducedMass_pos {m₁ m₂ : ℝ} (h₁ : 0 < m₁) (h₂ : 0 < m₂) : 0 < reducedMass m₁ m₂ := by
+  rw [reducedMass_def]
+  positivity
+
+/-! ### The energies in the rest frame -/
+
+/-- The energy `E₁ = (M ^ 2 + m₁ ^ 2 - m₂ ^ 2) / (2 M)` of the first of two bodies of masses `m₁`
+and `m₂` on their mass shells with opposite three-momenta, in the rest frame of their state of
+invariant mass `M`. The three-momenta are real at or above threshold and imaginary, `± i κ` with
+`κ = bindingMomentum M m₁ m₂`, below it. The energy of the second body is
+`twoBodyEnergy M m₂ m₁`. -/
+def twoBodyEnergy (M m₁ m₂ : ℝ) : ℝ := (M ^ 2 + m₁ ^ 2 - m₂ ^ 2) / (2 * M)
+
+theorem twoBodyEnergy_def (M m₁ m₂ : ℝ) :
+    twoBodyEnergy M m₁ m₂ = (M ^ 2 + m₁ ^ 2 - m₂ ^ 2) / (2 * M) := (rfl)
+
+/-- The two energies add up to the invariant mass. -/
+@[simp]
+theorem twoBodyEnergy_add_twoBodyEnergy {M : ℝ} (hM : M ≠ 0) (m₁ m₂ : ℝ) :
+    twoBodyEnergy M m₁ m₂ + twoBodyEnergy M m₂ m₁ = M := by
+  rw [twoBodyEnergy_def, twoBodyEnergy_def]
+  field_simp
+  ring
+
+/-- The first body has positive energy when the second is lighter than the state. -/
+theorem twoBodyEnergy_pos {M m₂ : ℝ} (m₁ : ℝ) (h : |m₂| < M) : 0 < twoBodyEnergy M m₁ m₂ := by
+  have hM : 0 < M := (abs_nonneg _).trans_lt h
+  rw [twoBodyEnergy_def, ← sq_abs m₂]
+  have := pow_lt_pow_left₀ h (abs_nonneg _) two_ne_zero
+  apply div_pos _ (by positivity)
+  nlinarith
+
+/-! ### The binding momentum -/
+
+/-- The binding momentum `κ = √(-λ(M ^ 2, m₁ ^ 2, m₂ ^ 2)) / (2 M)`: below threshold, the
+magnitude of the imaginary three-momenta `± i κ` of two bodies of masses `m₁`, `m₂` on their mass
+shells in the rest frame of their state of invariant mass `M`. -/
+def bindingMomentum (M m₁ m₂ : ℝ) : ℝ := √(-kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2)) / (2 * M)
+
+theorem bindingMomentum_def (M m₁ m₂ : ℝ) :
+    bindingMomentum M m₁ m₂ = √(-kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2)) / (2 * M) := (rfl)
+
+/-- The binding momentum is symmetric in the two masses. -/
+theorem bindingMomentum_comm (M m₁ m₂ : ℝ) : bindingMomentum M m₂ m₁ = bindingMomentum M m₁ m₂ := by
+  rw [bindingMomentum_def, bindingMomentum_def, kallen_right_comm]
+
+theorem bindingMomentum_nonneg {M : ℝ} (hM : 0 ≤ M) (m₁ m₂ : ℝ) :
+    0 ≤ bindingMomentum M m₁ m₂ := by
+  rw [bindingMomentum_def]
+  positivity
+
+/-- The square of the binding momentum, `κ ^ 2 = -λ(M ^ 2, m₁ ^ 2, m₂ ^ 2) / (4 M ^ 2)`. -/
+theorem bindingMomentum_sq {M m₁ m₂ : ℝ} (h : kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) ≤ 0) :
+    bindingMomentum M m₁ m₂ ^ 2 = -kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) / (4 * M ^ 2) := by
+  rw [bindingMomentum_def, div_pow, Real.sq_sqrt (neg_nonneg.2 h)]
+  ring
+
+theorem bindingMomentum_pos {M m₁ m₂ : ℝ} (hM : 0 < M) (h : kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) < 0) :
+    0 < bindingMomentum M m₁ m₂ := by
+  rw [bindingMomentum_def]
+  exact div_pos (Real.sqrt_pos.2 (neg_pos.2 h)) (by positivity)
+
+/-- The first body is on its mass shell with three-momentum `i κ`: `E₁ ^ 2 + κ ^ 2 = m₁ ^ 2`. -/
+theorem twoBodyEnergy_sq_add_bindingMomentum_sq {M m₁ m₂ : ℝ} (hM : M ≠ 0)
+    (h : kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) ≤ 0) :
+    twoBodyEnergy M m₁ m₂ ^ 2 + bindingMomentum M m₁ m₂ ^ 2 = m₁ ^ 2 := by
+  rw [bindingMomentum_sq h, twoBodyEnergy_def, kallen_def]
+  field_simp
+  ring
+
+/-- The binding momentum is smaller than the mass of a body when the other is lighter than the
+state. -/
+theorem bindingMomentum_lt {M m₁ m₂ : ℝ} (h : kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) ≤ 0)
+    (h₁ : 0 ≤ m₁) (h₂ : |m₂| < M) : bindingMomentum M m₁ m₂ < m₁ := by
+  have hM : 0 < M := (abs_nonneg _).trans_lt h₂
+  have := twoBodyEnergy_pos m₁ h₂
+  refine (pow_lt_pow_iff_left₀ (bindingMomentum_nonneg hM.le m₁ m₂) h₁ two_ne_zero).1 ?_
+  nlinarith [twoBodyEnergy_sq_add_bindingMomentum_sq hM.ne' h]
+
+/-- The energy of the first body at the bound-state pole is `√(m₁ ^ 2 - κ ^ 2)`, when the second
+is lighter than the state. -/
+theorem sqrt_sq_sub_bindingMomentum_sq {M m₁ m₂ : ℝ} (h : kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) ≤ 0)
+    (h₂ : |m₂| < M) : √(m₁ ^ 2 - bindingMomentum M m₁ m₂ ^ 2) = twoBodyEnergy M m₁ m₂ := by
+  have hM : 0 < M := (abs_nonneg _).trans_lt h₂
+  rw [← twoBodyEnergy_sq_add_bindingMomentum_sq hM.ne' h, add_sub_cancel_right,
+    Real.sqrt_sq (twoBodyEnergy_pos m₁ h₂).le]
+
+/-- The bound-state pole: for `m₁, m₂ < M < m₁ + m₂`, two bodies on their mass shells with
+three-momenta `± i κ` have total energy `M`, `√(m₁ ^ 2 - κ ^ 2) + √(m₂ ^ 2 - κ ^ 2) = M`. -/
+theorem sqrt_add_sqrt_bindingMomentum {M m₁ m₂ : ℝ} (h₁ : m₁ < M) (h₂ : m₂ < M)
+    (h : M < m₁ + m₂) :
+    √(m₁ ^ 2 - bindingMomentum M m₁ m₂ ^ 2) + √(m₂ ^ 2 - bindingMomentum M m₁ m₂ ^ 2) = M := by
+  have hkallen := (kallen_sq_sq_neg_of_lt h₁ h₂ h).le
+  rw [sqrt_sq_sub_bindingMomentum_sq hkallen (abs_lt.2 ⟨by linarith, h₂⟩), ← bindingMomentum_comm,
+    sqrt_sq_sub_bindingMomentum_sq (kallen_right_comm _ _ _ ▸ hkallen) (abs_lt.2 ⟨by linarith, h₁⟩),
+    twoBodyEnergy_add_twoBodyEnergy (by linarith)]
+
+/-- For `m₁, m₂ < M < m₁ + m₂`, the binding momentum is the only momentum `k ≥ 0` for which two
+bodies on their mass shells with three-momenta `± i k` have total energy `M`. -/
+theorem sqrt_add_sqrt_eq_iff_eq_bindingMomentum {M m₁ m₂ k : ℝ} (h₁ : m₁ < M) (h₂ : m₂ < M)
+    (h : M < m₁ + m₂) (hk : 0 ≤ k) :
+    √(m₁ ^ 2 - k ^ 2) + √(m₂ ^ 2 - k ^ 2) = M ↔ k = bindingMomentum M m₁ m₂ := by
+  refine ⟨fun hs => ?_, fun hκ => hκ ▸ sqrt_add_sqrt_bindingMomentum h₁ h₂ h⟩
+  have hM : 0 < M := by linarith
+  -- If `k > m₁`, the first root vanishes and the second is below `M`, so `k ≤ m₁`; likewise
+  -- `k ≤ m₂`.
+  have hle {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hbM : b < M)
+      (hab : √(a ^ 2 - k ^ 2) + √(b ^ 2 - k ^ 2) = M) : k ≤ a := by
+    by_contra hka
+    have hka : a < k := not_le.1 hka
+    rw [Real.sqrt_eq_zero'.2 (by nlinarith), zero_add] at hab
+    exact (Real.sqrt_lt' hM).2 (by nlinarith) |>.ne hab
+  have hk₁ := hle (by linarith) (by linarith) h₂ hs
+  have hk₂ := hle (by linarith) (by linarith) h₁ ((add_comm _ _).trans hs)
+  -- `a = √(m₁ ^ 2 - k ^ 2)` and `b = √(m₂ ^ 2 - k ^ 2)` satisfy `a + b = M` and
+  -- `a ^ 2 - b ^ 2 = m₁ ^ 2 - m₂ ^ 2`, so `a = E₁` and `k ^ 2 = m₁ ^ 2 - E₁ ^ 2 = κ ^ 2`.
+  have ha := Real.sq_sqrt (sub_nonneg.2 (pow_le_pow_left₀ hk hk₁ 2))
+  have hb := Real.sq_sqrt (sub_nonneg.2 (pow_le_pow_left₀ hk hk₂ 2))
+  set a := √(m₁ ^ 2 - k ^ 2)
+  set b := √(m₂ ^ 2 - k ^ 2)
+  have hab : a = twoBodyEnergy M m₁ m₂ := by
+    rw [twoBodyEnergy_def, eq_div_iff (mul_pos two_pos hM).ne', ← hs]
+    linear_combination ha - hb
+  have hk2 : k ^ 2 = bindingMomentum M m₁ m₂ ^ 2 := by
+    linear_combination ha - hab * (a + twoBodyEnergy M m₁ m₂) -
+      twoBodyEnergy_sq_add_bindingMomentum_sq hM.ne' (kallen_sq_sq_neg_of_lt h₁ h₂ h).le
+  exact (pow_left_inj₀ hk (bindingMomentum_nonneg hM.le _ _) two_ne_zero).1 hk2
+
+/-- The relativistic binding momentum lies below its non-relativistic value `√(2 μ B)`, with the
+binding energy `B = m₁ + m₂ - M`: `κ ^ 2 ≤ 2 μ B`. -/
+theorem bindingMomentum_sq_le {M m₁ m₂ : ℝ} (h₁ : m₁ < M) (h₂ : m₂ < M) (h : M < m₁ + m₂) :
+    bindingMomentum M m₁ m₂ ^ 2 ≤ 2 * reducedMass m₁ m₂ * (m₁ + m₂ - M) := by
+  have hM : 0 < M := by linarith
+  have hm₁ : 0 < m₁ := by linarith
+  have hm₂ : 0 < m₂ := by linarith
+  have hS : 0 < m₁ + m₂ := by linarith
+  -- With `S = m₁ + m₂` and `B = S - M`, the difference `2 μ B - κ ^ 2` is the manifestly
+  -- non-negative
+  -- `B ^ 2 ((S B - 2 (m₁ ^ 2 + m₂ ^ 2)) ^ 2 + 4 m₁ m₂ (m₁ - m₂) ^ 2) / (4 S ^ 2 M ^ 2)`.
+  have e : 2 * reducedMass m₁ m₂ * (m₁ + m₂ - M) - bindingMomentum M m₁ m₂ ^ 2 =
+      (m₁ + m₂ - M) ^ 2 * (((m₁ + m₂) * (m₁ + m₂ - M) - 2 * (m₁ ^ 2 + m₂ ^ 2)) ^ 2 +
+        4 * m₁ * m₂ * (m₁ - m₂) ^ 2) / (4 * (m₁ + m₂) ^ 2 * M ^ 2) := by
+    rw [bindingMomentum_sq (kallen_sq_sq_neg_of_lt h₁ h₂ h).le, reducedMass_def, kallen_def]
+    field_simp
+    ring
+  exact sub_nonneg.1 (e ▸ by positivity)
+
+end Kinematics
+end Scattering
+end QFT
+end EpsilonEridani
