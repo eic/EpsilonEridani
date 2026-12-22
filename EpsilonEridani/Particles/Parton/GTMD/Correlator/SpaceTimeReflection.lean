@@ -18,10 +18,10 @@ past-pointing staples, which is `TMD.LinkPath.reverse`
 (`TMD.LinkPath.cutoffPath_reverse`), and fixes the straight line. This module proves the
 resulting transformation law of the unintegrated off-forward quark correlator of
 `EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic` between a background (gauge link `W`,
-quark field `ψ`) and its reflected background (`W'`, `ψ'`): the correlator in the reflected
-background (`W'`, `ψ'`) along the reversed path, between the reflected external states, is the
-complex conjugate of the correlator in the original background along the original path, at the
-same momentum fraction and transverse parton momentum.
+quark field `ψ`) and its reflected background (`W'`, `ψ'`): the correlator with insertion `A` in
+the reflected background (`W'`, `ψ'`) along the reversed path, between the reflected external
+states, is the complex conjugate of the correlator with insertion `chiralConj A` in the original
+background along the original path, at the same momentum fraction and transverse parton momentum.
 
 The reflection is given by transformation laws, not by a field theory. On the external states it
 is an antilinear map `Θ` reversing translations, so it keeps the four-momentum
@@ -35,28 +35,33 @@ congruent insertion `S† A S`. In this form the spin insertion `A` of the refle
 corresponds to the chirally conjugated insertion `chiralConj A` of the original one.
 
 Combined with hermiticity, `GTMD.regularQuarkCorrelatorMatrix_swap`, the complex conjugation
-disappears: the helicity matrix in the reflected background (`W'`, `ψ'`) along the reversed path
-is the transpose of the helicity matrix in the original background along the original path with
-the hadrons exchanged (`GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_eq_transpose`).
+disappears: the helicity matrix with insertion `A` in the reflected background (`W'`, `ψ'`) along
+the reversed path is the transpose of the helicity matrix with insertion
+`chiralAdjoint (chiralConj A)`, the chiral transpose of `A`, in the original background along the
+original path with the hadrons exchanged
+(`GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_eq_transpose`).
 This is a transformation law between the two backgrounds. It becomes a linear constraint relating
 the two staples of a single correlator only when the theory is reflection-invariant, that is, when
 `W' = W` and `ψ' = ψ`; no declaration here assumes this. Reading off which amplitudes are even or
-odd under the exchange of the staples further needs a spin representative of the reflection and its
-action on the twist-two insertions, which this module does not provide.
+odd under the exchange of the staples further needs an explicit spin representative of the
+reflection and its action on the twist-two insertions, which this module does not provide.
 
 ## Main results
 
-* `GTMD.quarkBilocalOfLinkPath_spaceTimeReflection`: the bilocal along the reversed path at the
-  reflected field points is the complex conjugate of the original bilocal.
+* `GTMD.quarkBilocalOfLinkPath_spaceTimeReflection`: the bilocal with insertion `A` in the
+  reflected background (`W'`, `ψ'`) along the reversed path at the reflected field points is the
+  complex conjugate of the original bilocal with insertion `chiralConj A`.
 * `GTMD.quarkLightFrontProfile_spaceTimeReflection`: the same for the light-front profile, which
   is evaluated at the reflected separation `-z`.
 * `GTMD.regularQuarkCorrelator_spaceTimeReflection`,
   `GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection`: the correlator and its helicity matrix
-  in the reflected background (`W'`, `ψ'`) along the reversed path are the complex conjugates of
-  those in the original background along the original path.
-* `GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_eq_transpose`: the helicity matrix in the
-  reflected background (`W'`, `ψ'`) along the reversed path is the transpose of the
-  hadron-exchanged helicity matrix in the original background along the original path.
+  with insertion `A` in the reflected background (`W'`, `ψ'`) along the reversed path are the
+  complex conjugates of those with insertion `chiralConj A` in the original background along the
+  original path.
+* `GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_eq_transpose`: the helicity matrix with
+  insertion `A` in the reflected background (`W'`, `ψ'`) along the reversed path is the transpose
+  of the hadron-exchanged helicity matrix with insertion `chiralAdjoint (chiralConj A)`, the
+  chiral transpose of `A`, in the original background along the original path.
 
 ## References
 
@@ -114,9 +119,10 @@ variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p p' : Lore
   (hΘ : ∀ a w, T (Multiplicative.ofAdd a) (Θ w) = Θ (T (Multiplicative.ofAdd (-a)) w))
   (Λ : ℝ) (v : MomentumEigenstate T p') (u : MomentumEigenstate T p)
 
-/-- **Space-time reflection of the light-front profile.** The profile along the reversed path
-between the reflected states, at the separation `z`, is the complex conjugate of the original
-profile with the chirally conjugated insertion at the reflected separation `-z`. -/
+/-- **Space-time reflection of the light-front profile.** The profile with insertion `A` in the
+reflected background (`W'`, `ψ'`) along the reversed path between the reflected states, at the
+separation `z`, is the complex conjugate of the original profile (in `W`, `ψ`) with the chirally
+conjugated insertion at the reflected separation `-z`. -/
 theorem quarkLightFrontProfile_spaceTimeReflection (z : ℝ × Transverse) :
     quarkLightFrontProfile W' ρ ψ' A f L.reverse Λ (v.mapAntilinear Θ hΘ)
         (u.mapAntilinear Θ hΘ) z =
@@ -127,8 +133,8 @@ theorem quarkLightFrontProfile_spaceTimeReflection (z : ℝ × Transverse) :
       (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) (-ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))
       v.val u.val
 
-/-- Space-time reflection preserves integrability of the profile: the reflected profile is the
-complex conjugate of the original one at `-z`. -/
+/-- Space-time reflection preserves integrability of the profile: the profile in the reflected
+background (`W'`, `ψ'`) is the complex conjugate of the original one at `-z`. -/
 theorem integrable_quarkLightFrontProfile_spaceTimeReflection
     (h : Integrable (quarkLightFrontProfile W ρ ψ (chiralConj A) f L Λ v u)) :
     Integrable (quarkLightFrontProfile W' ρ ψ' A f L.reverse Λ (v.mapAntilinear Θ hΘ)
