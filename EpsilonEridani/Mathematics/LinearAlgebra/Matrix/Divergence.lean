@@ -25,6 +25,8 @@ commutative ring.
 
 * `tensorDivergence_mul_right`: the divergence of `X_{ρα} M_{αν}` in the index `ρ` is
   `(∂^ρ X_{ρα}) M_{αν}`, the divergence of `X` contracted with the fixed matrix `M`.
+* `tensorDivergence_eq_time_add_spatial`: the time term and spatial sum of the divergence
+  when the inverse metric has vanishing mixed time-space entries in its time row.
 -/
 
 public section
@@ -47,6 +49,18 @@ def tensorDivergence [DecidableEq n] (g : Matrix n n R) : (n → Matrix n n R) �
 @[simp]
 lemma tensorDivergence_apply [DecidableEq n] (g : Matrix n n R) (dX : n → Matrix n n R) (ν : n) :
     tensorDivergence g dX ν = ∑ ρ, (g⁻¹ * dX ρ) ρ ν := (rfl)
+
+/-- When the time row of the inverse metric has vanishing spatial entries, the divergence
+splits into the time term `g^{00} ∂₀ X_{0ν}` and the sum over spatial derivative directions. -/
+theorem tensorDivergence_eq_time_add_spatial {d : ℕ}
+    {g : Matrix (Fin (d + 1)) (Fin (d + 1)) R}
+    (hg0i : ∀ i : Fin d, g⁻¹ 0 i.succ = 0)
+    (dX : Fin (d + 1) → Matrix (Fin (d + 1)) (Fin (d + 1)) R) (ν : Fin (d + 1)) :
+    tensorDivergence g dX ν = g⁻¹ 0 0 * dX 0 0 ν +
+      ∑ i : Fin d, ∑ κ, g⁻¹ i.succ κ * dX i.succ κ ν := by
+  rw [tensorDivergence_apply, Fin.sum_univ_succ]
+  simp only [Matrix.mul_apply, Fin.sum_univ_succ (f := fun κ => g⁻¹ 0 κ * dX 0 κ ν),
+    hg0i, zero_mul, Finset.sum_const_zero, add_zero]
 
 /-- The divergence commutes with multiplication on the right by a fixed matrix: the divergence
 in the index `ρ` of `X_{ρα} M_{αν}` is `(∂^ρ X_{ρα}) M_{αν}`. -/
