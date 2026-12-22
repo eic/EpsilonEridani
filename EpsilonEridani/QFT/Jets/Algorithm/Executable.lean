@@ -27,7 +27,9 @@ the distances `EpsilonEridani.Generator.durhamY`: which pair is merged is left e
 
 * `closestPair_eq_none_iff`, `lt_and_lt_size_of_closestPair_eq_some`: `closestPair` returns a
   pair of valid indices `i < j` exactly when there are at least two entries.
-* `size_add_one_of_mergeClosest_eq_some`: a merge shortens the array by one.
+* `eq_durhamY_of_closestPair_eq_some`: the scale returned with the pair is its Durham distance.
+* `size_add_one_of_mergeClosest_eq_some`, `two_le_size_of_mergeClosest_eq_some`: a merge needs at
+  least two entries and shortens the array by one.
 * `clusterTo_eq_of_size_le_add_one`: once the fuel is at least one less than the number of
   entries, more fuel does not change the result of `clusterTo`; in particular
   `durhamJets_eq_clusterTo`.
@@ -125,6 +127,17 @@ theorem lt_and_lt_size_of_closestPair_eq_some {y : Float} {i j : Nat}
   simp only [Option.some.injEq, Prod.mk.injEq] at h
   omega
 
+/-- The scale returned by `closestPair` is the Durham distance of the returned pair. -/
+theorem eq_durhamY_of_closestPair_eq_some {y : Float} {i j : Nat}
+    (h : closestPair ps q2 = some (y, i, j)) : y = durhamY ps[i]! ps[j]! q2 := by
+  revert h
+  refine closestPair_induction (fun o => o = some (y, i, j) → y = durhamY ps[i]! ps[j]! q2)
+    (by simp) ?_
+  intro a b _ _ h
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl, rfl⟩ := h
+  rfl
+
 /-- `mergeClosest` has nothing to merge exactly when there are fewer than two entries. -/
 @[simp]
 theorem mergeClosest_eq_none_iff : mergeClosest ps q2 = none ↔ ps.size < 2 := by
@@ -141,10 +154,18 @@ theorem size_add_one_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
   · rename_i y' i j hij
     obtain ⟨hlt, hj⟩ := lt_and_lt_size_of_closestPair_eq_some hij
     simp only [Option.some.injEq, Prod.mk.injEq] at h
-    rw [← h.2]
-    have hc := List.countP_range_ne_and_ne (Nat.ne_of_lt hlt) (Nat.lt_trans hlt hj) hj
-    simp [List.length_filterMap_eq_countP, apply_ite] at hc ⊢
+    -- the kept entries are those at the indices other than `i` and `j`
+    have hc : (List.range ps.size).countP
+        (fun k => (if (k == i || k == j) then none else some ps[k]!).isSome) = ps.size - 2 := by
+      rw [← List.countP_range_ne_and_ne (Nat.ne_of_lt hlt) (Nat.lt_trans hlt hj) hj]
+      exact List.countP_congr fun k _ => by grind
+    rw [← h.2, Array.size_push, List.size_toArray, List.length_filterMap_eq_countP, hc]
     omega
+
+/-- A merge needs at least two entries. -/
+theorem two_le_size_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
+    (h : mergeClosest ps q2 = some (y, next)) : 2 ≤ ps.size :=
+  Nat.le_of_not_lt fun hlt => by simp [mergeClosest_eq_none_iff.2 hlt] at h
 
 
 /-- Fuel adequacy of `clusterTo`: once the fuel `k` is at least one less than the number of
@@ -221,9 +242,7 @@ private theorem size_mergeScales_go {a : Array FourMom} {acc : Array Float} {k :
       omega
     · rename_i y next hmerge
       have hsize := size_add_one_of_mergeClosest_eq_some hmerge
-      have hpair : ¬ a.size < 2 := fun hlt => by
-        rw [← mergeClosest_eq_none_iff (q2 := q2), hmerge] at hlt
-        exact absurd hlt (by simp)
+      have hpair := two_le_size_of_mergeClosest_eq_some hmerge
       rw [ih (by omega), Array.size_push]
       omega
 
