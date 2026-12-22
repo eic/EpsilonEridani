@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Generator.Jets
+import Mathlib.Tactic.Common
 
 /-!
 # Fuel adequacy of the executable Durham clustering
@@ -91,16 +92,10 @@ theorem lt_and_lt_size_of_closestPair_eq_some {y : Float} {i j : Nat}
     ∀ y a b, o = some (y, a, b) → a < b ∧ b < ps.size) _ _ hbest
   intro best hbest l hl y a b h
   rw [List.mem_range] at hl
-  dsimp only at h
-  split at h
-  · split at h
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
-      omega
-    · split at h
-      · simp only [Option.some.injEq, Prod.mk.injEq] at h
-        omega
-      · exact hbest y a b h
-  · exact hbest y a b h
+  rcases best with _ | _ <;> dsimp only at h <;> split_ifs at h <;>
+    first
+    | exact hbest y a b h
+    | (simp only [Option.some.injEq, Prod.mk.injEq] at h; omega)
 
 /-- `mergeClosest` has nothing to merge exactly when there are fewer than two entries. -/
 @[simp]
@@ -130,7 +125,7 @@ theorem size_add_one_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
     have := hcount ps.size
     simp only [hj, Nat.lt_trans hlt hj, ite_true] at this
     refine (congrArg (· + 1 + 1) (List.countP_congr fun k _ => ?_)).trans this
-    split <;> simp_all <;> omega
+    split <;> grind
 
 /-- Fuel adequacy of `clusterTo`: once the fuel `k` is at least one less than the number of
 entries, more fuel does not change the result, since every merge shortens the array by one. -/
