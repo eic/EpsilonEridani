@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.LightCone
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.PhysicalRegion
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.RapidityGap.Basic
@@ -103,10 +104,10 @@ at most `log ((Q² + M_X² - t) / m²)` when `W² > 0` and `M² ≤ Q²`
   gap is at most `log (W² / m²)`.
 * `rapidityGap_le_log_inv_xi_add_rapidityGapUpperError`: the gap is at most `ln(1/ξ) + c₂`, for
   the invariant fraction `ξ = Δ·q / P·q` (`xi`).
-* `rapidityGap_mem_Icc_log_inv_xi`: the two-sided bound with the invariant fraction on the
-  physical region.
-* `rapidityGap_mem_Icc_log_inv_xi_iff`: the corresponding allowed interval of invariant momentum
-  fractions at a measured gap.
+* `rapidityGap_mem_Icc_log_inv_xi`: the two-sided bound with the invariant fraction, with
+  `rapidityGap_mem_Icc_log_inv_xi_of_mem_physicalRegion` its physical-region corollary.
+* `xi_mem_Icc_exp_of_rapidityGap_eq_two`: the allowed interval of invariant momentum fractions
+  at a measured gap of two units.
 
 ## References
 
@@ -456,16 +457,19 @@ theorem rapidityGap_le_log_inv_xi_add_rapidityGapUpperError [Nonempty ι] (i : F
   obtain ⟨hN, hD⟩ := div_ne_zero_iff.1 hξ
   exact (log_inv_div_add_rapidityGapUpperError hN hD hW2.ne' hm.ne').symm
 
-/-- **Two-sided invariant gap–`ξ` bound.** In the physical region, consider an event with
-nonempty systems `X` and `Y` in a frame where the photon and the total hadronic momentum are
-longitudinal, such as the hadronic centre-of-mass frame with the target along the axis.
+/-- **Two-sided invariant gap–`ξ` bound.** Assume `Q² > 0`, `P·q > 0` and `t ≤ M_X²`.
+Consider an event with nonempty systems `X` and `Y` in a frame where the photon and the total
+hadronic momentum are longitudinal, such as the hadronic centre-of-mass frame with the target
+along the axis.
 Orient the axis so that `q⁻ > 0`. With positive particle light-cone momenta and transverse-mass
 bounds `m_X, m_Y > 0`, the gap
 lies in `[ln(1/ξ) - c₁, ln(1/ξ) + c₂]`, where both occurrences of `ξ` are the invariant
 fraction `Δ·q / P·q`. The upper error uses the common mass bound `min(m_X, m_Y)`. -/
 theorem rapidityGap_mem_Icc_log_inv_xi (i : Fin d) (K : DisKinematics (Vector d))
-    (p : ι → Vector d) {M MY : ℝ}
-    (hK : K ∈ physicalRegion (minkowskiProduct (d := d)).toBilinForm M MY) {s : Finset ι}
+    (p : ι → Vector d) (hQ2 : 0 < K.Q2 (minkowskiProduct (d := d)).toBilinForm)
+    (hpq : 0 < (minkowskiProduct (d := d)).toBilinForm K.p K.q)
+    (ht : tMom (minkowskiProduct (d := d)).toBilinForm K ≤
+      MX2 (minkowskiProduct (d := d)).toBilinForm K) {s : Finset ι}
     (hX : pX K = ∑ j ∈ s, p j) (hY : K.pPrime = ∑ j ∈ sᶜ, p j)
     (hs : s.Nonempty) (hsc : sᶜ.Nonempty) (hqT : (minkowskiAxis i).transverseProj K.q = 0)
     (hT : (minkowskiAxis i).transverseProj (K.p + K.q) = 0)
@@ -487,7 +491,6 @@ theorem rapidityGap_mem_Icc_log_inv_xi (i : Fin d) (K : DisKinematics (Vector d)
   set L := minkowskiAxis i
   have hg := isSymm_toBilinForm_minkowskiProduct (d := d)
   have hqp : L.plus K.q < 0 := by
-    have hQ2 := Q2_pos_of_mem_physicalRegion hK
     rw [DisKinematics.Q2_def] at hQ2
     exact neg_of_mul_neg_left
       (L.plus_mul_minus_neg_of_transverseProj_eq_zero hg.isRefl hqT (neg_pos.mp hQ2)) hqm.le
@@ -506,25 +509,65 @@ theorem rapidityGap_mem_Icc_log_inv_xi (i : Fin d) (K : DisKinematics (Vector d)
     · exact (pow_le_pow_left₀ hm.le (min_le_right _ _) 2).trans (hmYs j hj)
   have : Nonempty ι := ⟨hs.choose⟩
   refine ⟨log_inv_xi_sub_rapidityGapInvariantLowerError_le_rapidityGap i K p hX hY hs hsc
-    hqT hqp.le hqm (apply_p_q_pos_of_mem_physicalRegion hK)
-    (tMom_le_MX2_of_mem_physicalRegion hg hK) hplus hminus hmX hmY hmXs hmYs,
+    hqT hqp.le hqm hpq ht hplus hminus hmX hmY hmXs hmYs,
     rapidityGap_le_log_inv_xi_add_rapidityGapUpperError i K p htotal hT hplusAll hm hmass
-      (xi_pos_of_mem_physicalRegion hg hK).ne'⟩
+      (xi_pos hg K hQ2 hpq ht).ne'⟩
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- **Inverting the gap bounds.** For a positive invariant fraction, the lower and upper
-gap errors `c₁` and `c₂` give the equivalent interval of fractions
-`exp(-Δη - c₁) ≤ ξ ≤ exp(c₂ - Δη)`. In particular a measurement of two units of rapidity
-restricts the fraction to `[exp(-2 - c₁), exp(c₂ - 2)]`, retaining both error terms. -/
-theorem rapidityGap_mem_Icc_log_inv_xi_iff {V : Type} [AddCommGroup V] [Module ℝ V]
-    {g : LinearMap.BilinForm ℝ V} {K : DisKinematics V} (hξ : 0 < xi g K)
-    (p : ι → Vector d) (Λ : LorentzGroup d) (n : EuclideanSpace ℝ (Fin d)) (c₁ c₂ : ℝ) :
-    rapidityGap p Λ n ∈ Set.Icc (Real.log (xi g K)⁻¹ - c₁) (Real.log (xi g K)⁻¹ + c₂) ↔
-      xi g K ∈ Set.Icc (Real.exp (-rapidityGap p Λ n - c₁))
-        (Real.exp (c₂ - rapidityGap p Λ n)) := by
-  rw [Set.mem_Icc, Set.mem_Icc, Real.log_inv, ← Real.le_log_iff_exp_le hξ,
-    ← Real.log_le_iff_le_exp hξ]
-  constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+/-- On the physical region, the invariant gap lies between `ln(1/ξ) - c₁` and `ln(1/ξ) + c₂`
+with the same frame and particle mass hypotheses as `rapidityGap_mem_Icc_log_inv_xi`. -/
+theorem rapidityGap_mem_Icc_log_inv_xi_of_mem_physicalRegion (i : Fin d)
+    (K : DisKinematics (Vector d)) (p : ι → Vector d) {M MY : ℝ}
+    (hK : K ∈ physicalRegion (minkowskiProduct (d := d)).toBilinForm M MY) {s : Finset ι}
+    (hX : pX K = ∑ j ∈ s, p j) (hY : K.pPrime = ∑ j ∈ sᶜ, p j)
+    (hs : s.Nonempty) (hsc : sᶜ.Nonempty) (hqT : (minkowskiAxis i).transverseProj K.q = 0)
+    (hT : (minkowskiAxis i).transverseProj (K.p + K.q) = 0)
+    (hqm : 0 < (minkowskiAxis i).minus K.q)
+    (hplus : ∀ j ∈ s, 0 < (minkowskiAxis i).plus (p j))
+    (hminus : ∀ j ∉ s, 0 < (minkowskiAxis i).minus (p j)) {mX mY : ℝ} (hmX : 0 < mX)
+    (hmY : 0 < mY)
+    (hmXs : ∀ j ∈ s, mX ^ 2 ≤ 2 * (minkowskiAxis i).plus (p j) * (minkowskiAxis i).minus (p j))
+    (hmYs : ∀ j ∉ s, mY ^ 2 ≤ 2 * (minkowskiAxis i).plus (p j) * (minkowskiAxis i).minus (p j)) :
+    rapidityGap p 1 (EuclideanSpace.single i 1) ∈ Set.Icc
+      (Real.log (xi (minkowskiProduct (d := d)).toBilinForm K)⁻¹ -
+        rapidityGapInvariantLowerError (minkowskiAxis i) K mX mY)
+      (Real.log (xi (minkowskiProduct (d := d)).toBilinForm K)⁻¹ +
+        rapidityGapUpperError (K.Q2 (minkowskiProduct (d := d)).toBilinForm)
+          (MX2 (minkowskiProduct (d := d)).toBilinForm K)
+          (tMom (minkowskiProduct (d := d)).toBilinForm K)
+          (K.W2 (minkowskiProduct (d := d)).toBilinForm)
+          ((minkowskiProduct (d := d)).toBilinForm K.p K.p) (min mX mY)) :=
+  rapidityGap_mem_Icc_log_inv_xi i K p (Q2_pos_of_mem_physicalRegion hK)
+    (apply_p_q_pos_of_mem_physicalRegion hK)
+    (tMom_le_MX2_of_mem_physicalRegion isSymm_toBilinForm_minkowskiProduct hK)
+    hX hY hs hsc hqT hT hqm hplus hminus hmX hmY hmXs hmYs
+
+/-- On the physical region, a measured gap of two units restricts the invariant momentum
+fraction to `[exp(-2 - c₁), exp(c₂ - 2)]`, retaining both computed error terms. -/
+theorem xi_mem_Icc_exp_of_rapidityGap_eq_two (i : Fin d) (K : DisKinematics (Vector d))
+    (p : ι → Vector d) {M MY : ℝ}
+    (hK : K ∈ physicalRegion (minkowskiProduct (d := d)).toBilinForm M MY) {s : Finset ι}
+    (hX : pX K = ∑ j ∈ s, p j) (hY : K.pPrime = ∑ j ∈ sᶜ, p j)
+    (hs : s.Nonempty) (hsc : sᶜ.Nonempty) (hqT : (minkowskiAxis i).transverseProj K.q = 0)
+    (hT : (minkowskiAxis i).transverseProj (K.p + K.q) = 0)
+    (hqm : 0 < (minkowskiAxis i).minus K.q)
+    (hplus : ∀ j ∈ s, 0 < (minkowskiAxis i).plus (p j))
+    (hminus : ∀ j ∉ s, 0 < (minkowskiAxis i).minus (p j)) {mX mY : ℝ} (hmX : 0 < mX)
+    (hmY : 0 < mY)
+    (hmXs : ∀ j ∈ s, mX ^ 2 ≤ 2 * (minkowskiAxis i).plus (p j) * (minkowskiAxis i).minus (p j))
+    (hmYs : ∀ j ∉ s, mY ^ 2 ≤ 2 * (minkowskiAxis i).plus (p j) * (minkowskiAxis i).minus (p j))
+    (hgap : rapidityGap p 1 (EuclideanSpace.single i 1) = 2) :
+    xi (minkowskiProduct (d := d)).toBilinForm K ∈ Set.Icc
+      (Real.exp (-2 - rapidityGapInvariantLowerError (minkowskiAxis i) K mX mY))
+      (Real.exp (rapidityGapUpperError (K.Q2 (minkowskiProduct (d := d)).toBilinForm)
+        (MX2 (minkowskiProduct (d := d)).toBilinForm K)
+        (tMom (minkowskiProduct (d := d)).toBilinForm K)
+        (K.W2 (minkowskiProduct (d := d)).toBilinForm)
+        ((minkowskiProduct (d := d)).toBilinForm K.p K.p) (min mX mY) - 2)) := by
+  have hξ := xi_pos_of_mem_physicalRegion isSymm_toBilinForm_minkowskiProduct hK
+  have h := (mem_Icc_log_inv_iff hξ _ _ _).1
+    (rapidityGap_mem_Icc_log_inv_xi_of_mem_physicalRegion i K p hK hX hY hs hsc hqT hT hqm
+      hplus hminus hmX hmY hmXs hmYs)
+  simpa only [hgap] using h
 
 end Kinematics
 end Diffractive
