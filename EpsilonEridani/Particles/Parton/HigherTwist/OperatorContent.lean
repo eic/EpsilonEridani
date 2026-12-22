@@ -275,7 +275,8 @@ theorem twist_eq_one_iff {D : DerivativeContent} :
     twist D = 1 ↔ D.filter (· ≠ .plus) = {.transverse} := by
   rw [← twist_filter_ne_plus]
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  have hcard := (card_filter_ne_plus_le_twist D).trans_eq (twist_filter_ne_plus D).symm
+  have hcard := card_le_twist_of_forall_ne_plus (D := D.filter (· ≠ .plus))
+    fun _ ↦ Multiset.of_mem_filter
   generalize D.filter (· ≠ .plus) = E at h hcard ⊢
   obtain h0 | h1 : Multiset.card E = 0 ∨ Multiset.card E = 1 := by omega
   · simp_all
@@ -290,7 +291,7 @@ theorem twist_eq_two_iff {D : DerivativeContent} :
   rw [← twist_filter_ne_plus]
   refine ⟨fun h ↦ ?_, by rintro (h | h) <;> simp [h]⟩
   have hE : ∀ d ∈ D.filter (· ≠ .plus), d ≠ .plus := fun _ ↦ Multiset.of_mem_filter
-  have hcard := (card_filter_ne_plus_le_twist D).trans_eq (twist_filter_ne_plus D).symm
+  have hcard := card_le_twist_of_forall_ne_plus hE
   generalize D.filter (· ≠ .plus) = E at h hE hcard ⊢
   obtain h0 | h1 | h2 : Multiset.card E = 0 ∨ Multiset.card E = 1 ∨ Multiset.card E = 2 := by
     omega
@@ -404,25 +405,24 @@ theorem twist_def (O : OperatorContent) : twist O = O.fields.twist + O.derivativ
 
 /-- The mass dimension of the `n`-fold product of an operator is `n` times its mass dimension. -/
 @[simp] theorem massDimension_nsmul (n : ℕ) (O : OperatorContent) :
-    massDimension (n • O) = n * massDimension O := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [succ_nsmul, massDimension_add, ih, Nat.cast_succ, add_one_mul]
+    massDimension (n • O) = n * massDimension O :=
+  (map_nsmul
+    (⟨⟨massDimension, massDimension_zero⟩, massDimension_add⟩ : OperatorContent →+ ℚ) n O).trans
+    (nsmul_eq_mul _ _)
 
 /-- The light-cone spin of the `n`-fold product of an operator is `n` times its light-cone
 spin. -/
 @[simp] theorem lightConeSpin_nsmul (n : ℕ) (O : OperatorContent) :
-    lightConeSpin (n • O) = n * lightConeSpin O := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [succ_nsmul, lightConeSpin_add, ih, Nat.cast_succ, add_one_mul]
+    lightConeSpin (n • O) = n * lightConeSpin O :=
+  (map_nsmul
+    (⟨⟨lightConeSpin, lightConeSpin_zero⟩, lightConeSpin_add⟩ : OperatorContent →+ ℚ) n O).trans
+    (nsmul_eq_mul _ _)
 
 /-- The twist of the `n`-fold product of an operator is `n` times its twist. -/
 @[simp, grind =] theorem twist_nsmul (n : ℕ) (O : OperatorContent) :
-    twist (n • O) = n * twist O := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [succ_nsmul, twist_add, ih, Nat.succ_mul]
+    twist (n • O) = n * twist O :=
+  (map_nsmul (⟨⟨twist, twist_zero⟩, twist_add⟩ : OperatorContent →+ ℕ) n O).trans
+    (nsmul_eq_mul _ _)
 
 /-- The twist of an operator is its mass dimension minus its light-cone spin. -/
 theorem twist_eq_massDimension_sub_lightConeSpin (O : OperatorContent) :
