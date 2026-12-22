@@ -35,7 +35,6 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
 * `PauliMatrix.conjTranspose_vectorMatrix`, `PauliMatrix.trace_vectorMatrix`: `a · σ` is
   Hermitian and traceless.
-* `PauliMatrix.trace_pauliMatrix_inr`: the spatial Pauli matrices are traceless.
 * `PauliMatrix.trace_pauliMatrix_inr_mul_vectorMatrix`: `tr (σₖ (a · σ)) = 2 aₖ`.
 * `PauliMatrix.det_vectorMatrix`: `det (a · σ) = -(a · a)`.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_pauliMatrix`: each Pauli matrix acts on `ℂ²` as a
@@ -111,11 +110,6 @@ theorem conjTranspose_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a)ᴴ = v
 @[simp]
 theorem trace_vectorMatrix (a : Fin 3 → ℝ) : Matrix.trace (vectorMatrix a) = 0 := by
   simp [vectorMatrix, Fin.sum_univ_three]
-
-/-- The spatial Pauli matrices are traceless, `tr σₖ = 0`. -/
-@[simp]
-theorem trace_pauliMatrix_inr (k : Fin 3) : Matrix.trace (pauliMatrix (Sum.inr k)) = 0 := by
-  fin_cases k <;> simp
 
 /-- The trace of a Pauli matrix against the Pauli vector picks out the component,
 `tr (σₖ (a · σ)) = 2 aₖ`. -/

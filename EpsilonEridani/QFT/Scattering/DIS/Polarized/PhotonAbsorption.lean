@@ -277,10 +277,15 @@ theorem sigmaT_eq_F1 {W : Bilin V} {F1 F2c : ℝ}
   rw [sigmaT_apply, h 1 (by decide) (by decide), h 2 (by decide) (by decide)]
   ring
 
+/-- Adding an alternating tensor does not change the transverse absorption. -/
+lemma sigmaT_add_of_isAlt (W : Bilin V) {A : Bilin V} (hA : A.IsAlt) :
+    B.sigmaT (W + A) = B.sigmaT W := by
+  rw [map_add, B.sigmaT_eq_zero_of_isAlt hA, add_zero]
+
 /-- Adding an alternating spin-dependent tensor preserves the transverse absorption `F₁`. -/
 lemma sigmaT_add_eq_F1 {W A : Bilin V} {F1 F2c : ℝ}
     (hW : IsF1F2Decomposition g K W F1 F2c) (hA : A.IsAlt) : B.sigmaT (W + A) = F1 := by
-  rw [map_add, B.sigmaT_eq_F1 hW, B.sigmaT_eq_zero_of_isAlt hA, add_zero]
+  rw [B.sigmaT_add_of_isAlt W hA, B.sigmaT_eq_F1 hW]
 
 /-- Adding an alternating spin-dependent tensor to a decomposed tensor with `F₁ ≠ 0` gives a
 nonzero transverse absorption, so the asymmetries `A1` and `A2` of the sum are defined. -/
@@ -433,14 +438,26 @@ lemma A1_def (W : Bilin V) (hT : B.sigmaT W ≠ 0) :
 lemma A2_def (W : Bilin V) (hT : B.sigmaT W ≠ 0) :
     B.A2 W hT = B.sigmaLTPrime W / B.sigmaT W := (rfl)
 
+/-- For a symmetric `W` and an alternating `A`, the asymmetry `A₁` of `W + A` is the transverse
+helicity difference of `A` over the transverse absorption of `W`. -/
+lemma A1_add_eq {W A : Bilin V} (hW : W.IsSymm) (hA : A.IsAlt) (hT : B.sigmaT (W + A) ≠ 0) :
+    B.A1 (W + A) hT = B.sigmaTTPrime A / B.sigmaT W := by
+  rw [A1_def, B.sigmaT_add_of_isAlt W hA, map_add, B.sigmaTTPrime_eq_zero_of_isSymm hW, zero_add]
+
+/-- For a symmetric `W` and an alternating `A`, the asymmetry `A₂` of `W + A` is the
+longitudinal-transverse interference of `A` over the transverse absorption of `W`. -/
+lemma A2_add_eq {W A : Bilin V} (hW : W.IsSymm) (hA : A.IsAlt) (hT : B.sigmaT (W + A) ≠ 0) :
+    B.A2 (W + A) hT = B.sigmaLTPrime A / B.sigmaT W := by
+  rw [A2_def, B.sigmaT_add_of_isAlt W hA, map_add, B.sigmaLTPrime_eq_zero_of_isSymm hW, zero_add]
+
 /-- The longitudinal-target asymmetry in terms of the two structure-function values. -/
 theorem A1_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
     (hF : F1 ≠ 0) (g₁ g₂ : ℝ) :
     B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
         (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _)) =
       (g₁ - K.gammaSq g * g₂) / F1 := by
-  rw [A1_def, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _), map_add,
-    B.sigmaTTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm), zero_add, B.sigmaTTPrime_fromG1G2]
+  rw [B.A1_add_eq (hW.isSymm B.isSymm) (isAlt_fromG1G2 _ _ _ _), B.sigmaT_eq_F1 hW,
+    B.sigmaTTPrime_fromG1G2]
 
 /-- The transverse-target asymmetry in terms of the two structure-function values. -/
 theorem A2_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2c)
@@ -448,8 +465,8 @@ theorem A2_eq {W : Bilin V} {F1 F2c : ℝ} (hW : IsF1F2Decomposition g K W F1 F2
     B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
         (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _)) =
       K.gamma g * (g₁ + g₂) / F1 := by
-  rw [A2_def, B.sigmaT_add_eq_F1 hW (isAlt_fromG1G2 _ _ _ _), map_add,
-    B.sigmaLTPrime_eq_zero_of_isSymm (hW.isSymm B.isSymm), zero_add, B.sigmaLTPrime_fromG1G2]
+  rw [B.A2_add_eq (hW.isSymm B.isSymm) (isAlt_fromG1G2 _ _ _ _), B.sigmaT_eq_F1 hW,
+    B.sigmaLTPrime_fromG1G2]
 
 include B in
 /-- The photon-aligned physical frame has nonzero `γ`, so the transverse-target

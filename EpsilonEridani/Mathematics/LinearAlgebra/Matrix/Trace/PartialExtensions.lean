@@ -25,7 +25,9 @@ variable {ι R m n : Type*} [Fintype n] [AddCommMonoid R]
 @[simp]
 theorem partialTraceRight_sum (s : Finset ι) (f : ι → Matrix (m × n) (m × n) R) :
     partialTraceRight (∑ i ∈ s, f i) = ∑ i ∈ s, partialTraceRight (f i) :=
-  map_sum (⟨⟨partialTraceRight, partialTraceRight_zero⟩, partialTraceRight_add⟩ :
-    Matrix (m × n) (m × n) R →+ Matrix m m R) f s
+  map_sum
+    ({ toFun := partialTraceRight
+       map_zero' := partialTraceRight_zero
+       map_add' := partialTraceRight_add } : Matrix (m × n) (m × n) R →+ Matrix m m R) f s
 
 end Matrix

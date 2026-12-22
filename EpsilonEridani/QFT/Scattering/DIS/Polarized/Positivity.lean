@@ -56,14 +56,14 @@ For arbitrary `W` and `A`, positive semidefiniteness gives:
   transverse-spin part of `A`; the Cauchy–Schwarz inequality for this pair bounds the square of
   the real part of the interference by `2 (σ_T + σ_TT') σ_L`.
 
-* `PhotonFrame.abs_A1_le_one_of_posSemidef`: `|A₁| ≤ 1` for the tensor `W + A(e₃)` with
+* `PhotonFrame.abs_A1_add_le_one`: `|A₁| ≤ 1` for the tensor `W + A(e₃)` with
   symmetric `W` and `A(e₃)` alternating.
 
 For the decomposed tensor, with `W` satisfying `IsF1F2Decomposition` and
 `A = fromG1G2LinearMap g B.basis.det K g₁ g₂` in the orientation of the frame:
 
 * `PhotonFrame.abs_sub_gammaSq_mul_le_sigmaT` and `PhotonFrame.abs_A1_le_one`:
-  `|g₁ − γ² g₂| ≤ σ_T`, that is `|A₁| ≤ 1` as a case of `abs_A1_le_one_of_posSemidef`.
+  `|g₁ − γ² g₂| ≤ σ_T`, that is `|A₁| ≤ 1` as a case of `abs_A1_add_le_one`.
 * `PhotonFrame.two_mul_sq_gamma_mul_add_le` and `PhotonFrame.sq_A2_le`:
   `2 γ² (g₁ + g₂)² ≤ (σ_T + g₁ − γ² g₂) σ_L`, that is the refined bound
   `A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / σ_T`. In the standard conventions for `A₁`, `A₂` and
@@ -151,9 +151,11 @@ theorem partialTraceRight_comptonMatrix_mul_one_kronecker (W : Bilin V) (A : V �
         I * A (∑ k : Fin 3, s k • B.basis k.succ) (B.polarization a) (B.polarization b) := by
   have h₁ : trace ((1 : Matrix (Fin 2) (Fin 2) ℂ) * ((1 / 2 : ℂ) • (1 + vectorMatrix s))) = 1 := by
     simp [trace_vectorMatrix]
+  have h0 (k : Fin 3) : trace (pauliMatrix (Sum.inr k)) = 0 := by
+    simpa [vectorMatrix_single] using trace_vectorMatrix (Pi.single k 1)
   have hσ (k : Fin 3) :
       trace (pauliMatrix (Sum.inr k) * ((1 / 2 : ℂ) • (1 + vectorMatrix s))) = (s k : ℂ) := by
-    simp [Matrix.mul_add, trace_pauliMatrix_inr]
+    simp [Matrix.mul_add, h0]
   simp only [comptonMatrix_def, Matrix.add_mul, Matrix.smul_mul, Matrix.sum_mul,
     partialTraceRight_add, partialTraceRight_smul, partialTraceRight_sum, ← mul_kronecker_mul,
     Matrix.mul_one, partialTraceRight_kronecker, h₁, hσ, one_smul]
@@ -258,14 +260,12 @@ theorem sq_sub_le_two_mul_sigmaT_add_sigmaTTPrime_mul_sigmaL
 /-- For a symmetric spin-independent part `W` and a spin-dependent part `A` alternating at spin
 `e₃` along the photon, positivity of the forward amplitudes bounds the virtual-photon asymmetry
 of the tensor `W + A(e₃)` by `|A₁| ≤ 1`. -/
-theorem abs_A1_le_one_of_posSemidef (hW : W.IsSymm) (hA : (A (B.basis 3)).IsAlt)
+theorem abs_A1_add_le_one (hW : W.IsSymm) (hA : (A (B.basis 3)).IsAlt)
     (hH : (B.comptonMatrix W A).PosSemidef) (hT : B.sigmaT (W + A (B.basis 3)) ≠ 0) :
     |B.A1 (W + A (B.basis 3)) hT| ≤ 1 := by
-  have hT' : B.sigmaT W ≠ 0 := by
-    rwa [map_add, B.sigmaT_eq_zero_of_isAlt hA, add_zero] at hT
+  have hT' : B.sigmaT W ≠ 0 := by rwa [B.sigmaT_add_of_isAlt W hA] at hT
   have hT0 := lt_of_le_of_ne (sigmaT_nonneg_of_posSemidef hH) hT'.symm
-  rw [A1_def, map_add, map_add, B.sigmaT_eq_zero_of_isAlt hA, add_zero,
-    B.sigmaTTPrime_eq_zero_of_isSymm hW, zero_add, abs_div, abs_of_pos hT0, div_le_one hT0]
+  rw [B.A1_add_eq hW hA, abs_div, abs_of_pos hT0, div_le_one hT0]
   exact abs_sigmaTTPrime_le_sigmaT hH
 
 /-! ### The decomposed tensor -/
@@ -305,7 +305,7 @@ theorem abs_A1_le_one (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
   have hT : B.sigmaT (W + fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) ≠ 0 := by
     rw [B.fromG1G2LinearMap_basis_three]
     exact B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _)
-  have hA1 := abs_A1_le_one_of_posSemidef (hW.isSymm B.isSymm)
+  have hA1 := abs_A1_add_le_one (hW.isSymm B.isSymm)
     (isAlt_fromG1G2LinearMap _ _ _ _ _ _) hH hT
   rw [A1_def] at hA1 ⊢
   rwa [B.fromG1G2LinearMap_basis_three] at hA1
