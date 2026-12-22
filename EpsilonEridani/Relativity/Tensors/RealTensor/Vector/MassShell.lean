@@ -188,6 +188,26 @@ theorem onShellMomentum_spatialPart_of_timeComponent_nonneg {m : ℝ} {v : Loren
   rw [onShellMomentum_def, onShellEnergy, ← hv, sub_add_cancel, Real.sqrt_sq h0,
     Lorentz.Vector.ofTimeAndSpatial_timeComponent_spatialPart_eq]
 
+/-- The image of the mass-shell chart is exactly the mass shell of nonnegative energy. -/
+@[simp]
+theorem exists_onShellMomentum_eq_iff {m : ℝ} {v : Lorentz.Vector d} :
+    (∃ p, onShellMomentum m p = v) ↔ ⟪v, v⟫ₘ = m ^ 2 ∧ 0 ≤ v.timeComponent := by
+  constructor
+  · rintro ⟨p, rfl⟩
+    simp [onShellEnergy_nonneg]
+  · rintro ⟨hv, h0⟩
+    exact ⟨v.spatialPart, onShellMomentum_spatialPart_of_timeComponent_nonneg hv h0⟩
+
+/-- The mass-shell chart is a closed embedding, including at the tip of the massless shell. -/
+theorem isClosedEmbedding_onShellMomentum (m : ℝ) :
+    Topology.IsClosedEmbedding (onShellMomentum (d := d) m) := by
+  have hsp : Continuous (Lorentz.Vector.spatialPart : Lorentz.Vector d → _) := by
+    rw [← funext (@Lorentz.Vector.spatialCLM_apply d)]
+    exact (Lorentz.Vector.spatialCLM d).continuous
+  have hleft : Function.LeftInverse Lorentz.Vector.spatialPart (onShellMomentum (d := d) m) :=
+    spatialPart_onShellMomentum m
+  exact hleft.isClosedEmbedding hsp (continuous_onShellMomentum m)
+
 /-! ### The map a Lorentz transformation induces on the shell -/
 
 /-- The map a Lorentz transformation induces on the mass shell, read on spatial momenta: the

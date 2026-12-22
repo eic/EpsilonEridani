@@ -10,8 +10,24 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 /-!
 # Consistency relations of the leading-order splitting kernels
 
-Two checks on the coefficients of the leading-order kernels `pqq`, `pgq`, `pqgSinglet`, `pgg`
-beyond the conservation identities proved with them.
+Three checks on the leading-order kernels `pqq`, `pgq`, `pqg`, `pqgSinglet`, `pgg` beyond the
+conservation identities proved with them.
+
+**Reflection symmetries.** The real-emission vertices are symmetric under the exchange
+`z ↦ 1 - z` of the momentum fractions of the two daughter partons. As distributions,
+
+  `P_qg(z) = P_qg(1 - z)`,  `P_gg(z) = P_gg(1 - z)`,  `P_gq(z) = P_qq(1 - z)`.
+
+The first holds on the closed interval, since `P_qg` is a polynomial with no plus or delta part.
+The other two hold on the open interval `(0, 1)`, that is against continuous test functions
+supported there (`KernelForm.pairing_comp_one_sub_of_tsupport_subset`). There `[1 / (1 - z)]₊` is
+the function `1 / (1 - z)` and `δ(1 - z)` vanishes, so `P_gg` is
+`2 C_A [z / (1 - z) + (1 - z) / z + z (1 - z)]` and `P_qq` is `C_F (1 + z²) / (1 - z)`, whose
+reflection is `P_gq`. The plus and delta parts of `P_qq` and `P_gg` are concentrated at `z = 1`,
+and their reflections would sit at `z = 0`, where no kernel in normal form carries such terms, so
+these two relations are stated on the open interval only. Nor do they hold for the regular parts
+`r` of the normal forms alone: the regular part `-C_F (1 + z)` of `P_qq` does not reflect to
+`P_gq`, and the plus part contributes the `1 / z` of the reflected function.
 
 **The supersymmetric relation.** At the supersymmetric point `C_F = C_A = 2 n_f T_F`
 (`EpsilonEridani.QFT.QCD.ColorFactors.IsSupersymmetric`) the quark column and the gluon column of
@@ -46,6 +62,11 @@ region, slowly.
 
 ## Main results
 
+* `pairing_pqg_comp_one_sub`: `P_qg(z) = P_qg(1 - z)` as distributions on `[0, 1]`.
+* `pairing_pgg_comp_one_sub_of_tsupport_subset`: `P_gg(z) = P_gg(1 - z)` as distributions on
+  `(0, 1)`.
+* `pairing_pqq_comp_one_sub_eq_pairing_pgq_of_tsupport_subset`: `P_gq(z) = P_qq(1 - z)` as
+  distributions on `(0, 1)`.
 * `pairing_pqq_add_pairing_pgq_eq_pairing_pqgSinglet_add_pairing_pgg_of_isSupersymmetric`: the
   supersymmetric relation for the pairing with any test function `φ` for which `φ z / z` is
   integrable on `[0, 1]`.
@@ -58,6 +79,8 @@ region, slowly.
 
 ## References
 
+* G. Altarelli and G. Parisi, *Asymptotic freedom in parton language*, Nucl. Phys. B 126 (1977)
+  298, for the reflection symmetries of the real-emission kernels.
 * Yu. L. Dokshitzer, *Calculation of the structure functions for deep inelastic scattering and
   e⁺e⁻ annihilation by perturbation theory in quantum chromodynamics*, Sov. Phys. JETP 46 (1977)
   641, for the supersymmetric relation.
@@ -77,6 +100,61 @@ namespace Evolution
 open MeasureTheory Set Filter Asymptotics QCD
 
 variable {c : ColorFactors}
+
+/-! ### Reflection symmetries -/
+
+/-- **`P_qg(z) = P_qg(1 - z)`.** The quark-in-gluon kernel is symmetric under the exchange
+`z ↦ 1 - z` of the momentum fractions of the quark and the antiquark: `⟨P_qg, φ(1 - ·)⟩ =
+⟨P_qg, φ⟩` for every `φ`. Since `P_qg` has neither a plus nor a delta part, this holds as
+distributions on the closed interval `[0, 1]`, without any condition on `φ`. -/
+theorem pairing_pqg_comp_one_sub (φ : ℝ → ℝ) :
+    (pqg c).pairing (fun z => φ (1 - z)) = (pqg c).pairing φ := by
+  have hsub := intervalIntegral.integral_comp_sub_left
+    (fun u => c.tF * (u ^ 2 + (1 - u) ^ 2) * φ u) (a := (0 : ℝ)) (b := 1) 1
+  simp only [sub_sub_cancel, sub_self, sub_zero] at hsub
+  simp only [KernelForm.pairing_def, pqg_regular, pqg_plusCoeff, pqg_deltaCoeff, zero_mul,
+    add_zero]
+  rw [← hsub]
+  congr 1 with z
+  ring
+
+/-- **`P_gg(z) = P_gg(1 - z)` on the open interval.** Away from the endpoints the gluon-to-gluon
+kernel is the function `2 C_A [z / (1 - z) + (1 - z) / z + z (1 - z)]`, which is symmetric under
+the exchange `z ↦ 1 - z` of the momentum fractions of the two daughter gluons. As distributions on
+`(0, 1)`, `⟨P_gg, φ(1 - ·)⟩ = ⟨P_gg, φ⟩` for every continuous `φ` with topological support in
+`(0, 1)`. The symmetry is a statement about the open interval only: the plus and delta parts of
+`P_gg` sit at `z = 1`, and their reflections at `z = 0` are not part of `P_gg`. -/
+theorem pairing_pgg_comp_one_sub_of_tsupport_subset {φ : ℝ → ℝ} (hφ : Continuous φ)
+    (hφs : tsupport φ ⊆ Ioo 0 1) :
+    (pgg c).pairing (fun z => φ (1 - z)) = (pgg c).pairing φ := by
+  have hgg : LocallyIntegrableOn (pgg c).regular (Ioo 0 1) :=
+    (locallyIntegrableOn_pgg_regular c).mono_set Ioo_subset_Ioi_self
+  refine KernelForm.pairing_comp_one_sub_of_tsupport_subset hgg hgg
+    (ae_restrict_of_forall_mem measurableSet_Ioo fun z hz => ?_) hφ hφs
+  have hz0 : z ≠ 0 := hz.1.ne'
+  have hz1 : 1 - z ≠ 0 := sub_ne_zero.2 hz.2.ne'
+  simp only [pgg_regular, pgg_plusCoeff]
+  field_simp
+  ring
+
+/-- **`P_gq(z) = P_qq(1 - z)` on the open interval.** Away from the endpoints the quark-to-quark
+kernel is the function `C_F (1 + z²) / (1 - z)`, and its reflection `z ↦ 1 - z` is the
+gluon-in-quark kernel `C_F (1 + (1 - z)²) / z`: the splitting `q → q g` read with the momentum
+fraction of the gluon instead of that of the quark. As distributions on `(0, 1)`,
+`⟨P_qq, φ(1 - ·)⟩ = ⟨P_gq, φ⟩` for every continuous `φ` with topological support in `(0, 1)`. The
+plus and delta parts of `P_qq`, which sit at `z = 1`, have no counterpart in `P_gq`, so the
+relation is stated on the open interval only. -/
+theorem pairing_pqq_comp_one_sub_eq_pairing_pgq_of_tsupport_subset {φ : ℝ → ℝ}
+    (hφ : Continuous φ) (hφs : tsupport φ ⊆ Ioo 0 1) :
+    (pqq c).pairing (fun z => φ (1 - z)) = (pgq c).pairing φ := by
+  refine KernelForm.pairing_comp_one_sub_of_tsupport_subset
+    ((locallyIntegrable_pqq_regular c).locallyIntegrableOn _)
+    ((locallyIntegrableOn_pgq_regular c).mono_set Ioo_subset_Ioi_self)
+    (ae_restrict_of_forall_mem measurableSet_Ioo fun z hz => ?_) hφ hφs
+  have hz0 : z ≠ 0 := hz.1.ne'
+  simp only [pqq_regular, pqq_plusCoeff, pgq_regular, pgq_plusCoeff, zero_mul, add_zero]
+  field_simp
+  ring
 
 /-! ### The supersymmetric relation -/
 

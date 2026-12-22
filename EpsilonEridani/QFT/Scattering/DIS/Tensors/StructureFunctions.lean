@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Decomposition
 
 /-!
 # Extracting structure functions from the hadronic tensor
@@ -14,6 +15,10 @@ For a parity-even spin-zero target such as a charged pion or kaon, two diagonal 
 suffice to reconstruct the hadronic tensor. A spacelike spectator `e` measures transverse
 absorption, and the projection `p_T` of the target momentum orthogonal to the momentum
 transfer measures longitudinal absorption. Neither vector needs to be normalised.
+With a parity-odd term, the two diagonal measurements still recover the even coefficients.
+The mixed component on an orthogonal spectator pair measures the third structure function
+through `projectedF3`. These three projections reconstruct a conserved, properly covariant
+tensor in the dimensionless normalisation of `fromF1F2F3`.
 
 * `projectedF1`, `projectedF2` and `projectedFL` are linear in the tensor. Multiplying
   `projectedF2Coeff` by `p·q` gives the physical `F₂`, so for `p·q ≠ 0` the coefficient
@@ -211,5 +216,82 @@ theorem forall_apply_self_nonneg_iff_projectedF1_nonneg_and_projectedFL_nonneg
     hSymm (K.q_sq_ne_zero_of_xBj_ne_zero g hx.ne') hTT.ne' hspec hqe hTe hee
 
 end IsF1F2Decomposition
+
+/-! ## Projections for the three-coefficient tensor -/
+
+/-- Dimensionless `F₃` from the mixed spectator component. The factor `p·q` converts
+the coefficient of the chosen parity-odd structure `A` into the dimensionless function.
+For the physical cross-section convention, `A` is half the standard volume form contraction. -/
+def projectedF3 (g : Bilin V) (K : DisKinematics V) (A : Bilin V) (e e' : V) :
+    Bilin V →ₗ[ℝ] ℝ :=
+  (g K.p K.q / A e e') • (applyₗ e' ∘ₗ applyₗ e)
+
+@[simp] lemma projectedF3_apply (g : Bilin V) (K : DisKinematics V) (A : Bilin V)
+    (e e' : V) (W : Bilin V) :
+    projectedF3 g K A e e' W = g K.p K.q * (W e e' / A e e') := by
+  simp [projectedF3, div_eq_mul_inv]
+  ring
+
+variable {A : Bilin V} {e' : V} {F2 F3 : ℝ}
+
+/-- A diagonal spectator measurement recovers `F₁` even in the presence of the alternating
+term, whose self-pairing vanishes. -/
+lemma projectedF1_fromF1F2F3 (hA : A.IsAlt)
+    (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (hee : g e e ≠ 0) :
+    projectedF1 g e (fromF1F2F3 g K A F1 F2 F3) = F1 := by
+  rw [fromF1F2F3_def, projectedF1_apply,
+    fromF1F2_add_smul_apply_self_of_spectator hA heq heT]
+  field_simp
+
+/-- The two diagonal measurements recover dimensionless `F₂`, with the alternating term
+absent from both projections. -/
+lemma projectedF2_fromF1F2F3 (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
+    (hpq : g K.p K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
+    (hA : A.IsAlt) (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0)
+    (hee : g e e ≠ 0) :
+    projectedF2 g K e (fromF1F2F3 g K A F1 F2 F3) = F2 := by
+  rw [projectedF2_apply, projectedF2Coeff_apply,
+    projectedF1_fromF1F2F3 hA heq heT hee, fromF1F2F3_def,
+    fromF1F2_add_smul_apply_pTransverse hSymm hQ2 hA]
+  field_simp
+  ring
+
+/-- The mixed spectator measurement recovers dimensionless `F₃`. Orthogonality eliminates
+both even terms, while the chosen odd structure must have a nonzero component. -/
+lemma projectedF3_fromF1F2F3 (hpq : g K.p K.q ≠ 0)
+    (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (hee' : g e e' = 0)
+    (hA : A e e' ≠ 0) :
+    projectedF3 g K A e e' (fromF1F2F3 g K A F1 F2 F3) = F3 := by
+  rw [projectedF3_apply, fromF1F2F3_def,
+    fromF1F2_add_smul_apply_of_spectator A heq heT hee']
+  field_simp
+
+/-- Longitudinal absorption of the full three-coefficient tensor is the target-mass-exact
+`F_L`. The alternating term makes no contribution on the longitudinal direction. -/
+theorem projectedFL_fromF1F2F3 (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
+    (hpq : g K.p K.q ≠ 0) (hM : g K.p K.p = M ^ 2)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hA : A.IsAlt) :
+    projectedFL g K (fromF1F2F3 g K A F1 F2 F3) =
+      FLExact M (K.xBj g) (K.Q2 g) F1 F2 := by
+  have hOdd : projectedFL g K A = 0 := by
+    rw [projectedFL_apply, hA.self_eq_zero, mul_zero]
+  simp only [fromF1F2F3_def, map_add, map_smul, hOdd, smul_zero, add_zero]
+  rw [(fromF1F2_isDecomposition g K F1 _).projectedFL_eq_FLExact hSymm hQ2 hpq hM hTT]
+  congr 1
+  rw [structureF2]
+  field_simp [hpq]
+
+/-- The dimensionless structure functions of a conserved, properly covariant tensor are
+obtained by the two diagonal projections and the mixed spectator projection. -/
+theorem IsProperLorentzCovariant.eq_fromF1F2F3_projected (hcov : IsProperLorentzCovariant g K W)
+    (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0)
+    (hP : SpectatorPlane g K) (hsign : 0 < g hP.e₁ hP.e₁ * g hP.e₂ hP.e₂)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hA : ParityOddAssumptions g K A)
+    (hA0 : A ≠ 0) (hleft : ∀ v : V, W K.q v = 0) (hright : ∀ v : V, W v K.q = 0) :
+    W = fromF1F2F3 g K A (projectedF1 g hP.e₁ W) (projectedF2 g K hP.e₁ W)
+      (projectedF3 g K A hP.e₁ hP.e₂ W) := by
+  rw [fromF1F2F3_def, projectedF2_apply, projectedF3_apply,
+    mul_div_cancel_left₀ _ hpq, mul_div_cancel_left₀ _ hpq]
+  exact hcov.eq_fromF1F2_add_div_smul hSymm hQ2 hP hsign hTT hA hA0 hleft hright
 
 end EpsilonEridani.QFT.Scattering.DIS.Tensors.Hadronic

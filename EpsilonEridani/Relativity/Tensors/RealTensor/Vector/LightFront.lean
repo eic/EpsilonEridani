@@ -8,6 +8,7 @@ module
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
+public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 
 /-!
@@ -83,6 +84,8 @@ momentum in a frame where it has no transverse part.
   additive group of the transverse plane.
 * `EpsilonEridani.LightFront.transversePart_transverseBoost_eq_zero_iff`: the unique boost to the
   frame with vanishing transverse momentum.
+* `EpsilonEridani.LightFront.relativeTransverse_eq_neg_smul_relativeTransverse`: exchanging the
+  two momenta reverses and rescales their relative transverse momentum.
 * `EpsilonEridani.LightFront.relativeTransverse_transverseBoost`: relative transverse momenta are
   boost invariant.
 * `EpsilonEridani.LightFront.areaForm_relativeTransverse_transverseBoost`: the oriented area
@@ -499,6 +502,17 @@ namespace LightFront
 
 open Lorentz.Vector
 
+/-- Exchanging the momentum and its reference reverses the relative transverse momentum
+and rescales it by the ratio of their plus components. -/
+lemma relativeTransverse_eq_neg_smul_relativeTransverse {P k : Lorentz.Vector 3}
+    (hP : P.plusComponent ≠ 0) (hk : k.plusComponent ≠ 0) :
+    relativeTransverse P k = -(P.plusComponent / k.plusComponent) • relativeTransverse k P := by
+  rw [_root_.neg_smul, relativeTransverse_def, relativeTransverse_def, _root_.smul_sub, smul_smul]
+  have h : P.plusComponent / k.plusComponent * (k.plusComponent / P.plusComponent) = 1 := by
+    field_simp
+  rw [h, one_smul]
+  abel
+
 /-- The transverse plane. -/
 local notation "E²" => EuclideanSpace ℝ (Fin 2)
 
@@ -528,6 +542,18 @@ lemma ofLightFront_smul (c a b : ℝ) (kT : E²) :
 @[simp]
 lemma ofLightFront_zero : ofLightFront 0 0 (0 : E²) = 0 :=
   map_zero lightFrontEquiv.symm
+
+@[simp]
+lemma ofLightFront_neg (a b : ℝ) (kT : E²) :
+    ofLightFront (-a) (-b) (-kT) = -ofLightFront a b kT :=
+  map_neg lightFrontEquiv.symm (a, b, kT)
+
+/-- With zero plus component, as for every separation on the light-front hyperplane `z⁺ = 0`,
+negating the minus and transverse components negates the four-vector. -/
+@[simp]
+lemma ofLightFront_zero_left_neg (b : ℝ) (kT : E²) :
+    ofLightFront 0 (-b) (-kT) = -ofLightFront 0 b kT := by
+  rw [← ofLightFront_neg, neg_zero]
 
 /-- The four-vector with light-front components `(0, b, 0)` is `b` times the light-like direction
 `ofLightFront 0 1 0`. -/
@@ -802,6 +828,19 @@ lemma transverseIsometry_symm (R : E² ≃ₗᵢ[ℝ] E²) :
 lemma minkowskiProduct_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (p q : Lorentz.Vector 3) :
     ⟪transverseIsometry R p, transverseIsometry R q⟫ₘ = ⟪p, q⟫ₘ := by
   simp [minkowskiProduct_eq_lightFront]
+
+/-- Reflection in the transverse line normal to a unit vector, expressed in four-vector
+coordinates. -/
+theorem transverseIsometry_reflection {n : EuclideanSpace ℝ (Fin 2)} (hn : ‖n‖ = 1)
+    (p : Lorentz.Vector) :
+    transverseIsometry ((ℝ ∙ n)ᗮ.reflection) p =
+      p + (2 * ⟪ofLightFront 0 0 n, p⟫ₘ) • ofLightFront 0 0 n := by
+  apply ext_lightFront
+  · simp
+  · simp
+  · simp [Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply, hn,
+      minkowskiProduct_ofLightFront_left]
+    module
 
 /-- Conjugating a transverse boost by a transverse isometry `R` maps its parameter by `R`. -/
 lemma transverseBoost_trans_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (v : E²) :

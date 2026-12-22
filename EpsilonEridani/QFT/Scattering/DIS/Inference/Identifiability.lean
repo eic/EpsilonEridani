@@ -6,6 +6,8 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Inference.Unfolding
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
+import TauCeti.LinearAlgebra.Dual.Codimension
 /-!
 
 # Identifiability of the parton-distribution inverse problem
@@ -25,6 +27,15 @@ proves the resulting identifiability failure, together with its positive counter
 - `not_finiteDimensional_blindSubspace`: finitely many bounded measurements of an
   infinite-dimensional density space leave a blind subspace that is not finite-dimensional,
   so the set of densities indistinguishable from any given one is infinite-dimensional.
+- `coe_pi_eq_predict`: the prediction map of an experiment is the bounded linear map
+  `ContinuousLinearMap.pi X`.
+- `mem_mk'_blindSubspace_iff`, `isClosed_blindSubspace`, `isClosed_mk'_blindSubspace`: the
+  densities indistinguishable from a given one form the affine subspace it spans with the blind
+  subspace, and both are closed.
+- `finrank_quotient_blindSubspace_eq_finrank_range`, `finrank_quotient_blindSubspace_le`,
+  `finrank_quotient_blindSubspace_of_surjective`: the blind subspace has codimension the rank of the
+  prediction map, so at most the number of measurements, and exactly that number when the
+  experiment can return every data vector.
 - `foldForward_eq_predict`: the bridge to the finite-dimensional layer of
   `DIS.Inference.Unfolding`. A response matrix acting on bin contents is the composition of a
   continuum experiment with a binning, so the binned forward map is the restriction of a
@@ -35,6 +46,10 @@ proves the resulting identifiability failure, together with its positive counter
   total chi-square plus a strictly convex penalty has a unique minimizer.
 - `not_finiteDimensional_blindSubspace_kernels`: the concrete instance, on square-integrable
   densities over the physical support `(0, 1]` of the Bjorken variable.
+- `predict_surjective_iff`: an experiment can return every data vector exactly when its
+  measurements are linearly independent functionals; `predict_innerSL_surjective_iff` and
+  `predict_experimentOfKernels_surjective_iff` specialise this to measurements by inner products
+  against kernels, where the condition is linear independence of the kernels.
 
 ## iii. Table of contents
 
@@ -161,6 +176,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {m n : ℕ}
 /-- The predictions of an experiment for a given density. -/
 def predict (X : Experiment E m) (f : E) : Fin m → ℝ := fun a => X a f
 
+/-- The `a`-th prediction of an experiment is its `a`-th measurement. -/
+@[simp]
+lemma predict_apply (X : Experiment E m) (f : E) (a : Fin m) : predict X f a = X a f := (rfl)
+
 /-- The prediction map of an experiment, packaged as a linear map into the
 finite-dimensional space `Fin m → ℝ`. Each component is continuous by construction;
 continuity of the joint map is not needed for the dimension count below, so only the linear
@@ -174,9 +193,13 @@ def predictLin (X : Experiment E m) : E →ₗ[ℝ] (Fin m → ℝ) where
     funext a
     simp [predict]
 
-@[simp]
+-- Not `@[simp]`: simp reaches the same normal form through `coe_predictLin` and `predict_apply`.
 lemma predictLin_apply (X : Experiment E m) (f : E) (a : Fin m) :
     predictLin X f a = X a f := rfl
+
+/-- As a function, the packaged prediction map is the prediction map. -/
+@[simp]
+lemma coe_predictLin (X : Experiment E m) : ⇑(predictLin X) = predict X := (rfl)
 
 /-- The blind subspace of an experiment: the densities on which every one of the `m`
 measurements returns zero. Two densities are indistinguishable by the experiment exactly
@@ -221,6 +244,68 @@ theorem sub_mem_blindSubspace_of_predict_eq (X : Experiment E m) (f g : E)
   intro a
   have ha : X a f = X a g := congrFun h a
   rw [map_sub, ha, sub_self]
+
+-- `high`: Mathlib's `@[simp]` `ContinuousLinearMap.coe_pi'` would otherwise rewrite the
+-- left-hand side to `fun c i => X i c` first (simpNF).
+/-- The prediction map of an experiment is bounded: it is the continuous linear map
+`ContinuousLinearMap.pi X` into `Fin m → ℝ`. -/
+@[simp high]
+theorem coe_pi_eq_predict (X : Experiment E m) : ⇑(ContinuousLinearMap.pi X) = predict X := by
+  funext f a
+  rw [ContinuousLinearMap.pi_apply, predict_apply]
+
+-- `@[simp↓]`: the post-lemma `AffineSubspace.mem_mk'` would otherwise rewrite the left-hand side
+-- to `g - f ∈ blindSubspace X` first.
+/-- The densities an experiment cannot distinguish from `f` are exactly the affine subspace
+through `f` directed by the blind subspace. -/
+@[simp↓]
+theorem mem_mk'_blindSubspace_iff (X : Experiment E m) {f g : E} :
+    g ∈ AffineSubspace.mk' f (blindSubspace X) ↔ predict X g = predict X f := by
+  rw [AffineSubspace.mem_mk', vsub_eq_sub]
+  exact ⟨predict_eq_of_sub_mem_blindSubspace X g f, sub_mem_blindSubspace_of_predict_eq X g f⟩
+
+/-- **Which data vectors an experiment can produce.** An experiment attains every data vector in
+`Fin m → ℝ` exactly when its `m` measurements are linearly independent functionals. -/
+theorem predict_surjective_iff (X : Experiment E m) :
+    Function.Surjective (predict X) ↔ LinearIndependent ℝ X := by
+  rw [← coe_pi_eq_predict]
+  refine ⟨fun h => ?_, LinearIndependent.continuousLinearMap_pi_surjective⟩
+  simpa only [ContinuousLinearMap.proj_pi] using
+    ContinuousLinearMap.linearIndependent_proj_comp_of_surjective h
+
+/-- The blind subspace of an experiment is closed: it is the intersection of the kernels of
+finitely many continuous measurements. -/
+theorem isClosed_blindSubspace (X : Experiment E m) : IsClosed (blindSubspace X : Set E) := by
+  rw [blindSubspace_eq_iInf, Submodule.coe_iInf]
+  exact isClosed_iInter fun a => (X a).isClosed_ker
+
+/-- The densities an experiment cannot distinguish from `f` form a closed affine subspace. -/
+theorem isClosed_mk'_blindSubspace (X : Experiment E m) (f : E) :
+    IsClosed (AffineSubspace.mk' f (blindSubspace X) : Set E) := by
+  rw [← AffineSubspace.isClosed_direction_iff, AffineSubspace.direction_mk']
+  exact isClosed_blindSubspace X
+
+/-- The codimension of the blind subspace of an experiment is the rank of its prediction map. -/
+theorem finrank_quotient_blindSubspace_eq_finrank_range (X : Experiment E m) :
+    Module.finrank ℝ (E ⧸ blindSubspace X) = Module.finrank ℝ (LinearMap.range (predictLin X)) := by
+  rw [blindSubspace]
+  exact (LinearMap.quotKerEquivRange (predictLin X)).finrank_eq
+
+/-- The blind subspace of an experiment with `m` measurements has codimension at most `m`: each
+measurement removes at most one dimension of ambiguity. -/
+theorem finrank_quotient_blindSubspace_le (X : Experiment E m) :
+    Module.finrank ℝ (E ⧸ blindSubspace X) ≤ m := by
+  rw [blindSubspace_eq_iInf]
+  simpa using Module.Dual.finrank_quotient_iInf_ker_le_card fun a => (X a : E →ₗ[ℝ] ℝ)
+
+/-- The blind subspace of an experiment whose predictions exhaust `Fin m → ℝ` has codimension
+exactly `m`: each of its measurements removes one dimension of ambiguity, and no fewer. -/
+theorem finrank_quotient_blindSubspace_of_surjective (X : Experiment E m)
+    (hX : Function.Surjective (predict X)) :
+    Module.finrank ℝ (E ⧸ blindSubspace X) = m := by
+  rw [blindSubspace]
+  exact (LinearMap.quotKerEquivOfSurjective (predictLin X)
+    (by rwa [coe_predictLin])).finrank_eq.trans (Module.finrank_fin_fun ℝ)
 
 /-- **Identifiability failure.** With finitely many bounded measurements of an
 infinite-dimensional density space, the blind subspace is not finite-dimensional: the set of
@@ -481,6 +566,9 @@ abbrev DensityL2 : Type :=
 against the kernel. -/
 def kernelMeasurement (K : DensityL2) : DensityL2 →L[ℝ] ℝ := innerSL ℝ K
 
+/-- The measurement functional attached to a kernel is the inner product against it. -/
+lemma kernelMeasurement_def (K : DensityL2) : kernelMeasurement K = innerSL ℝ K := (rfl)
+
 /-- The measurement functional in integral form.
 
 `kernelMeasurement K` is `innerSL ℝ K`, so this is `MeasureTheory.L2.inner_def` (which is
@@ -495,6 +583,31 @@ lemma kernelMeasurement_apply (K f : DensityL2) :
 /-- An experiment built from `m` square-integrable measurement kernels. -/
 def experimentOfKernels (K : Fin m → DensityL2) : Experiment DensityL2 m :=
   fun a => kernelMeasurement (K a)
+
+/-- The `a`-th measurement of a kernel experiment is the measurement against the `a`-th kernel. -/
+@[simp]
+lemma experimentOfKernels_apply (K : Fin m → DensityL2) (a : Fin m) :
+    experimentOfKernels K a = kernelMeasurement (K a) := (rfl)
+
+/-- **Which data vectors an inner-product experiment can produce.** The experiment whose
+measurements are the inner products against kernels `K a` in a real inner product space attains
+every data vector in `Fin m → ℝ` exactly when its kernels are linearly independent. -/
+theorem predict_innerSL_surjective_iff {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    {K : Fin m → H} :
+    Function.Surjective (predict fun a => innerSL ℝ (K a)) ↔ LinearIndependent ℝ K := by
+  -- Over `ℝ`, `innerSL` is linear, and a kernel is determined by its measurement functional.
+  rw [predict_surjective_iff, ← (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).toLinearMap.linearIndependent_iff
+    (LinearMap.ker_eq_bot.mpr fun _ _ => innerSL_inj.mp)]
+  simp only [Function.comp_def, ContinuousLinearMap.coe_coe]
+
+/-- An experiment built from square-integrable kernels attains every data vector in
+`Fin m → ℝ` exactly when its kernels are linearly independent. -/
+theorem predict_experimentOfKernels_surjective_iff {K : Fin m → DensityL2} :
+    Function.Surjective (predict (experimentOfKernels K)) ↔ LinearIndependent ℝ K := by
+  have hK : experimentOfKernels K = fun a => innerSL ℝ (K a) := funext fun a => by
+    rw [experimentOfKernels_apply, kernelMeasurement_def]
+  rw [hK]
+  exact predict_innerSL_surjective_iff
 
 /-- The half-open intervals `(1/(k+2), 1/(k+1)]`: a countable pairwise-disjoint family inside
 the physical support `(0, 1]`.

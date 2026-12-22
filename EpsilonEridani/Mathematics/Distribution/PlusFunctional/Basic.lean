@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
 import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -38,6 +39,10 @@ object.
   `z ∈ (0, 1]`.
 * `EpsilonEridani.abs_plusFunctional_le`: the absolute pairing is bounded by the endpoint
   Lipschitz constant times the integral of `|K z| * (1 - z)`.
+* `EpsilonEridani.intervalIntegrable_plusOneMinus_integrand_of_lipschitzOnWith`,
+  `EpsilonEridani.intervalIntegrable_plusOneMinus_integrand_of_contDiffOn`: the pairing with
+  `[1 / (1 - z)]₊` converges for test functions Lipschitz on `(0, 1]`, in particular for functions
+  `C¹` on `[0, 1]`.
 * `EpsilonEridani.intervalIntegrable_of_plusOneMinus_integrand`: conversely, a test function whose
   integrand against `[1 / (1 - z)]₊` is integrable is itself integrable on `[0, 1]`.
 * `EpsilonEridani.plusFunctional_congr_ae_left`, `EpsilonEridani.plusFunctional_congr_ae_right`:
@@ -172,6 +177,26 @@ theorem intervalIntegrable_plusOneMinus_integrand {φ : ℝ → ℝ} {L : ℝ}
   refine (intervalIntegrable_const (c := (1 : ℝ))).congr_ae ?_
   filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
   rw [inv_mul_cancel₀ (sub_ne_zero.2 (Ne.symm hz))]
+
+/-- The integrand of the plus distribution `[1 / (1 - z)]₊` is integrable on `[0, 1]` for every
+test function that is Lipschitz on `(0, 1]`. -/
+theorem intervalIntegrable_plusOneMinus_integrand_of_lipschitzOnWith {φ : ℝ → ℝ} {L : NNReal}
+    (hφ : LipschitzOnWith L φ (Ioc 0 1)) :
+    IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 := by
+  refine intervalIntegrable_plusOneMinus_integrand (L := L)
+    (hφ.continuousOn.aestronglyMeasurable measurableSet_Ioc) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+  have h := hφ.dist_le_mul z hz 1 ⟨zero_lt_one, le_rfl⟩
+  simpa [Real.dist_eq, abs_of_nonpos (sub_nonpos.2 hz.2)] using h
+
+/-- The integrand of the plus distribution `[1 / (1 - z)]₊` is integrable on `[0, 1]` for every
+test function that is `Cⁿ` on `[0, 1]` for some `n ≠ 0`, such as the monomials `z ^ n` and the
+smooth compactly supported test functions. -/
+theorem intervalIntegrable_plusOneMinus_integrand_of_contDiffOn {φ : ℝ → ℝ}
+    {n : WithTop ℕ∞} (hφ : ContDiffOn ℝ n φ (Icc 0 1)) (hn : n ≠ 0) :
+    IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 := by
+  obtain ⟨L, hL⟩ := hφ.exists_lipschitzOnWith hn (convex_Icc 0 1) isCompact_Icc
+  exact intervalIntegrable_plusOneMinus_integrand_of_lipschitzOnWith (hL.mono Ioc_subset_Icc_self)
 
 /-- A test function whose integrand against `[1 / (1 - z)]₊` is integrable on `[0, 1]` is itself
 integrable there: `φ z - φ 1` is that integrand times the bounded factor `1 - z`. Convergence of

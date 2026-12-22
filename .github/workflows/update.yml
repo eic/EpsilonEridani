@@ -13,6 +13,10 @@ name: Update Dependencies
 # A set whose build fails inside a dependency is recorded by scripts/bump_excludes.py (carried in the
 # bump PR's body) and passed to `resolve_deps.py --exclude`, so the next feasible set is tried; a set
 # whose build fails in EpsilonEridani/ stays offered, for a worker's bump round to adapt.
+#   - `docs-pin` is an early warning, never a gate. docbuild/ builds the API docs with the root
+#     toolchain but pins doc-gen4 itself, a human-owned pin the bump cannot move, and doc-gen4 uses
+#     Lean internals. When the chosen set moves Lean, this job compiles the pinned doc-gen4 against
+#     it, and `bump` says in the PR body whether the Pages docs build will survive the merge.
 
 on:
   schedule:
@@ -70,8 +74,102 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  bump:
+  # The Lean v4.37.0 bump (#446) merged green and then failed every Pages run: the doc-gen4 revision
+  # pinned in docbuild/lakefile.toml used an environment field that release removed, and nothing
+  # between the resolver and the merge builds docbuild/. This job runs the same compatibility step
+  # pages.yml runs (`lake build doc-gen4` in docbuild/, a few minutes) against the pins the bump is
+  # about to propose, so the mismatch is known while the bump PR is still open.
+  #
+  # It reports and does not block: the pin is human-owned, so a required check here would stall
+  # every Lean bump, and everything queued behind it, on a human. A stale API reference is the
+  # cheaper failure. It also runs apart from `bump` on purpose, because it executes doc-gen4's
+  # lakefile and sources and `bump` holds the App token; all it hands over is one fixed word.
+  docs-pin:
     needs: resolve
+    if: needs.resolve.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      # unchanged | compatible | incompatible. Empty when this job did not get that far.
+      status: ${{ steps.report.outputs.status }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: resolved
+
+      - name: Write the chosen pins
+        id: pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/write_bump.py --resolved resolved.json
+          # Only a Lean move can break the pinned doc-gen4: it depends on nothing the other pins move
+          # except through the toolchain, so a mathlib-only bump skips the build.
+          if git diff --quiet -- lean-toolchain; then
+            echo "toolchain-moved=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "toolchain-moved=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The same pinned, checksummed elan as every other workflow (scripts/test_elan_pin.py).
+      - name: Install elan (pinned + checksum)
+        if: steps.pins.outputs.toolchain-moved == 'true'
+        env:
+          ELAN_SHA256: df0b2b3a439961ffcbb3985214365ffe40f49bc871df04dff268c7d8e21ca8b2
+          ELAN_VER: v4.2.3
+        run: |
+          curl -sSL -H "Accept: application/octet-stream" \
+            "https://github.com/leanprover/elan/releases/download/${ELAN_VER}/elan-x86_64-unknown-linux-gnu.tar.gz" -o elan.tar.gz
+          echo "${ELAN_SHA256}  elan.tar.gz" | sha256sum -c -
+          tar -xzf elan.tar.gz elan-init
+          ./elan-init -y --default-toolchain none
+          rm -f elan.tar.gz elan-init
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # Exactly what pages.yml does before its own compatibility step: link the root toolchain,
+      # copy the root's locked revisions into the nested manifest, compile doc-gen4 alone.
+      - name: Build the pinned doc-gen4 against the chosen toolchain
+        id: build
+        if: steps.pins.outputs.toolchain-moved == 'true'
+        continue-on-error: true
+        working-directory: docbuild
+        run: |
+          set -euo pipefail
+          ln -s ../lean-toolchain lean-toolchain
+          python3 sync_manifest.py
+          lake build doc-gen4
+
+      - name: Report
+        id: report
+        env:
+          MOVED: ${{ steps.pins.outputs.toolchain-moved }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          set -euo pipefail
+          if [ "$MOVED" != true ]; then
+            status=unchanged
+            echo "Lean does not move in this set; the docs pin was not rebuilt." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$BUILD" = success ]; then
+            status=compatible
+            echo "The doc-gen4 revision pinned in docbuild/ builds with $(cat lean-toolchain)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            status=incompatible
+            echo "::warning title=Docs pin needs a human::the doc-gen4 revision pinned in docbuild/lakefile.toml does not build with $(cat lean-toolchain); the Pages docs build will fail once this bump merges"
+            echo "The doc-gen4 revision pinned in docbuild/ does NOT build with $(cat lean-toolchain)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+  bump:
+    # docs-pin is advisory: skipped, failed or timed out, the bump still goes out, saying so.
+    needs: [resolve, docs-pin]
+    if: ${{ !cancelled() && needs.resolve.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -122,6 +220,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           REPO: ${{ github.repository }}
           CHANGED: ${{ needs.resolve.outputs.changed }}
+          DOCS_PIN: ${{ needs.docs-pin.outputs.status }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -183,6 +282,21 @@ jobs:
             echo "bump-guard validates the move and the sandboxed build decides whether the set builds."
             echo
             cat summary.md
+            echo
+            # The docs-pin job's verdict. Matched against fixed words, never echoed: that job runs
+            # doc-gen4's code, and this one holds the App token.
+            case "$DOCS_PIN" in
+              unchanged) ;;
+              compatible)
+                echo "Docs: the doc-gen4 revision pinned in docbuild/ builds with the new toolchain." ;;
+              incompatible)
+                echo "> [!WARNING]"
+                echo "> Docs: the doc-gen4 revision pinned in \`docbuild/lakefile.toml\` does not build with the"
+                echo "> new toolchain ($RUN_URL). This does not block the bump, but once it merges the Pages"
+                echo "> docs build fails until a human moves that pin (and re-locks \`docbuild/lake-manifest.json\`)." ;;
+              *)
+                echo "Docs: the doc-gen4 pin in docbuild/ could not be checked against this set ($RUN_URL)." ;;
+            esac
             echo
             echo "Roadmap: none"
             # The excluded sets, carried to the next run (scripts/bump_excludes.py).

@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
@@ -71,6 +72,8 @@ helicities gives the correlator as a matrix in the helicity indices,
 * `GTMD.regularQuarkCorrelator_ofMomenta`: at the kinematics `GTMD.Kinematics.ofMomenta p p' k`
   with no transverse average momentum, the correlator is evaluated at `k⁺ / P⁺` and the transverse
   part of `k`.
+* `GTMD.quarkBilocalOfLinkPath_map`: covariance of the bilocal under a linear map of spacetime
+  with simultaneous transport of the fields and link.
 * `GTMD.quarkBilocalOfLinkPath_straight`, `GTMD.quarkBilocalOfLinkPath_of_sub_mem_span_singleton`:
   along the straight path, and along every path at separation along the legs, the bilocal is the
   straight-link bilocal `GPD.quarkBilocal`.
@@ -141,6 +144,25 @@ theorem quarkBilocalOfLinkPath_endLift (S : Module.End ℂ Dirac) (n : Lorentz.V
     quarkBilocalOfLinkPath W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A f L n Λ a b v u =
       quarkBilocalOfLinkPath W ρ ψ (chiralAdjoint S * (A * S)) f L n Λ a b v u :=
   GPD.quarkBilocalOfLink_endLift ρ ψ A f S _ a b v u
+
+variable {W ψ} in
+/-- The transformation laws of the links and quark fields imply covariance of the bilocal
+along any link path, with the staple direction transformed together with its endpoints. -/
+theorem quarkBilocalOfLinkPath_map
+    {W' : TMD.GaugeLink Lorentz.Vector G}
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C}
+    (U : H →ₗ[ℂ] H) (S : Module.End ℂ Dirac) (F : Lorentz.Vector →ₗ[ℝ] Lorentz.Vector)
+    (hW : ∀ a b, W' (F a) (F b) = W a b)
+    (hψ : ∀ a w, ψ' f (F a) (U w) = QuarkSpinor.endLift S (ψ f a w))
+    (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLinkPath W' ρ ψ' A f L (F n) Λ (F a) (F b) (U v) (U u) =
+      quarkBilocalOfLinkPath W ρ ψ (chiralAdjoint S * (A * S)) f L n Λ a b v u := by
+  have hLink : W'.pathLink (L.cutoffPath (F n) Λ (F a) (F b)) =
+      W.pathLink (L.cutoffPath n Λ a b) := by
+    rw [← L.map_cutoffPath F n Λ a b]
+    exact W.pathLink_map W' F hW _
+  rw [← quarkBilocalOfLinkPath_endLift W ρ ψ A f L S]
+  simp only [quarkBilocalOfLinkPath_eq_sum, hLink, hψ, LinearMap.comp_apply]
 
 /-- Along the straight link path the bilocal is the straight-link bilocal. -/
 @[simp]
@@ -277,12 +299,8 @@ theorem integrable_quarkLightFrontProfile_smul_spin
 /-- Taking the spin adjoint and exchanging the hadrons preserves integrability of the profile. -/
 theorem integrable_quarkLightFrontProfile_swap
     (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) :
-    Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) := by
-  have hNeg := (Measure.measurePreserving_neg
-    (volume : Measure (ℝ × Transverse))).integrable_comp_of_integrable h
-  convert Complex.conjCLE.toContinuousLinearMap.integrable_comp hNeg using 1
-  funext z
-  exact quarkLightFrontProfile_swap W ρ ψ A f L Λ v u z
+    Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) :=
+  h.of_eq_conj_neg (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)
 
 /-- A simultaneous gauge transformation preserves integrability of the profile. -/
 theorem integrable_quarkLightFrontProfile_gaugeLink_smul
@@ -358,15 +376,22 @@ theorem regularQuarkCorrelator_smul_spin (c : ℂ) (x : ℝ) (kT : Transverse) :
   simp only [regularQuarkCorrelator_def, quarkLightFrontProfile_smul_spin, mul_left_comm _ c,
     integral_const_mul]
 
-/-- **Hermiticity of the correlator**: exchanging the hadrons and their states and taking the
-adjoint spin insertion conjugates the correlator, at the same `x` and `k_T` and along the same
-link path. -/
-theorem regularQuarkCorrelator_swap (x : ℝ) (kT : Transverse) :
-    regularQuarkCorrelator W ρ ψ (chiralAdjoint A) f L Λ u v
-        (integrable_quarkLightFrontProfile_swap W ρ ψ A f L Λ v u h) x kT =
+/-- **Conjugate correlator of a reflected profile.** If a second profile, between states whose
+momenta have the same sum `p + p'`, is at every separation `z` the complex conjugate of the profile
+of `v`, `u` at `-z`, then its correlator is the complex conjugate of the correlator of `v`, `u`, at
+the same `x` and `k_T`. -/
+theorem regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg
+    {W' : TMD.GaugeLink Lorentz.Vector G} {ρ' : G →* C ≃ₗᵢ[ℂ] C}
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} {A' : Module.End ℂ Dirac}
+    {f' : Flavor} {L' : TMD.LinkPath} {Λ' : ℝ} {q q' : Lorentz.Vector}
+    {v' : MomentumEigenstate T q'} {u' : MomentumEigenstate T q}
+    (h' : Integrable (quarkLightFrontProfile W' ρ' ψ' A' f' L' Λ' v' u')) (hq : q + q' = p + p')
+    (hP : ∀ z, quarkLightFrontProfile W' ρ' ψ' A' f' L' Λ' v' u' z =
+      conj (quarkLightFrontProfile W ρ ψ A f L Λ v u (-z))) (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator W' ρ' ψ' A' f' L' Λ' v' u' h' x kT =
       conj (regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT) := by
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, add_comm p' p, map_mul]
-  simp_rw [quarkLightFrontProfile_swap]
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, hq, map_mul]
+  simp_rw [hP]
   congr 1
   · simp [map_ofNat (starRingEnd ℂ) 16]
   · refine integral_mul_conj_neg fun z => ?_
@@ -375,6 +400,16 @@ theorem regularQuarkCorrelator_swap (x : ℝ) (kT : Transverse) :
     congr 1
     push_cast
     ring
+
+/-- **Hermiticity of the correlator**: exchanging the hadrons and their states and taking the
+adjoint spin insertion conjugates the correlator, at the same `x` and `k_T` and along the same
+link path. -/
+theorem regularQuarkCorrelator_swap (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator W ρ ψ (chiralAdjoint A) f L Λ u v
+        (integrable_quarkLightFrontProfile_swap W ρ ψ A f L Λ v u h) x kT =
+      conj (regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT) :=
+  regularQuarkCorrelator_eq_conj_of_profile_eq_conj_neg W ρ ψ A f L Λ v u h _ (add_comm p' p)
+    (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u) x kT
 
 /-- Simultaneous gauge transformation of the link and of the quark fields preserves the
 correlator. -/

@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission
+public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Basic
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
@@ -25,7 +25,7 @@ isolates the infrared divergence at finite lepton mass, including its finite par
 requiring the dilogarithmic evaluation of the full vertex. The triangle is stripped of the
 loop normalization and numerator coefficients. The coefficient is evaluated using
 `Real.integral_one_sub_sq_inv_eq_artanh` from TauCeti, then compared to the angular average of
-`SoftEmission` to identify the weighted scalar-triangle coefficient needed for infrared
+`SoftEmission.Basic` to identify the weighted scalar-triangle coefficient needed for infrared
 cancellation.
 -/
 
@@ -67,15 +67,74 @@ lemma intervalIntegrable_inv_vertexParameterMassSq {m Q2 : ℝ} (hm : m ≠ 0) (
   ((continuous_vertexParameterMassSq m Q2).continuousOn.inv₀
     (fun _ ht => (vertexParameterMassSq_pos hm hQ ht).ne')).intervalIntegrable_of_Icc zero_le_one
 
+/-- The denominator of the triangle in square Feynman coordinates `(t,s)`. -/
+def vertexDenominator (m Q2 lam : ℝ) (u : ℝ × ℝ) : ℝ :=
+  vertexParameterMassSq m Q2 u.1 * u.2 ^ 2 + lam ^ 2 * (1 - u.2)
+
+lemma vertexDenominator_def (m Q2 lam : ℝ) (u : ℝ × ℝ) : vertexDenominator m Q2 lam u =
+    vertexParameterMassSq m Q2 u.1 * u.2 ^ 2 + lam ^ 2 * (1 - u.2) := (rfl)
+
+@[simp] lemma vertexDenominator_zero_transfer (m lam : ℝ) (u : ℝ × ℝ) :
+    vertexDenominator m 0 lam u = m ^ 2 * u.2 ^ 2 + lam ^ 2 * (1 - u.2) := by
+  rw [vertexDenominator_def, vertexParameterMassSq_zero_transfer]
+
+@[simp] lemma vertexDenominator_zero_regulator (m Q2 : ℝ) (u : ℝ × ℝ) :
+    vertexDenominator m Q2 0 u = vertexParameterMassSq m Q2 u.1 * u.2 ^ 2 := by
+  simp [vertexDenominator_def]
+
+@[fun_prop] lemma continuous_vertexDenominator (m Q2 : ℝ) :
+    Continuous (fun v : ℝ × (ℝ × ℝ) => vertexDenominator m Q2 v.1 v.2) := by
+  unfold vertexDenominator
+  fun_prop
+
+lemma sq_mul_sq_le_vertexDenominator {m Q2 lam : ℝ} {u : ℝ × ℝ} (hQ : 0 ≤ Q2)
+    (hu : u ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :
+    m ^ 2 * u.2 ^ 2 ≤ vertexDenominator m Q2 lam u := by
+  rw [vertexDenominator_def]
+  exact (mul_le_mul_of_nonneg_right (sq_le_vertexParameterMassSq hQ hu.1) (sq_nonneg _)).trans
+    (le_add_of_nonneg_right (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hu.2.2)))
+
+/-- Positivity of the vertex denominator away from the zero radial parameter, even when
+the photon mass vanishes. -/
+lemma vertexDenominator_pos {m Q2 lam : ℝ} {u : ℝ × ℝ} (hm : m ≠ 0)
+    (hQ : 0 ≤ Q2) (hu : u ∈ Icc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) :
+    0 < vertexDenominator m Q2 lam u :=
+  (mul_pos (sq_pos_of_ne_zero hm) (sq_pos_of_pos hu.2.1)).trans_le
+    (sq_mul_sq_le_vertexDenominator hQ ⟨hu.1, Ioc_subset_Icc_self hu.2⟩)
+
+/-- The ratio of the zero-transfer denominator to the denominator at spacelike transfer
+has bounds independent of the photon mass when the radial parameter is positive. -/
+lemma vertexDenominator_ratio_bounds {m Q2 lam : ℝ} {u : ℝ × ℝ} (hm : m ≠ 0)
+    (hQ : 0 ≤ Q2) (hu : u ∈ Icc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) :
+    m ^ 2 / (m ^ 2 + Q2) ≤ vertexDenominator m 0 lam u / vertexDenominator m Q2 lam u ∧
+    vertexDenominator m 0 lam u / vertexDenominator m Q2 lam u ≤ 1 := by
+  have hd := vertexDenominator_pos hm hQ (lam := lam) hu
+  have hA : vertexParameterMassSq m Q2 u.1 ≤ m ^ 2 + Q2 := by
+    rw [vertexParameterMassSq_def]
+    have h₁ : u.1 * (1 - u.1) ≤ 1 := by nlinarith [sq_nonneg u.1, hu.1.2]
+    linarith [mul_le_mul_of_nonneg_left h₁ hQ]
+  have hle : vertexDenominator m Q2 lam u ≤
+      (m ^ 2 + Q2) * u.2 ^ 2 + lam ^ 2 * (1 - u.2) := by
+    rw [vertexDenominator_def]
+    gcongr
+  constructor
+  · rw [div_le_div_iff₀ (by positivity) hd, vertexDenominator_zero_transfer]
+    nlinarith [mul_le_mul_of_nonneg_left hle (sq_nonneg m),
+      mul_nonneg hQ (mul_nonneg (sq_nonneg lam) (sub_nonneg.mpr hu.2.2))]
+  · rw [div_le_one hd, vertexDenominator_zero_transfer, vertexDenominator_def]
+    gcongr
+    exact sq_le_vertexParameterMassSq hQ hu.1
+
 /-- The reduced scalar vertex triangle in square Feynman-parameter coordinates, with a
 photon mass regulator. The physical domain is `m ≠ 0`, `Q2 ≥ 0`, `lam > 0`. -/
 def vertexTriangleIntegral (m Q2 lam : ℝ) : ℝ :=
   ∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
-    s / (vertexParameterMassSq m Q2 t * s ^ 2 + lam ^ 2 * (1 - s))
+    s / vertexDenominator m Q2 lam (t, s)
 
 lemma vertexTriangleIntegral_def (m Q2 lam : ℝ) : vertexTriangleIntegral m Q2 lam =
     ∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
-      s / (vertexParameterMassSq m Q2 t * s ^ 2 + lam ^ 2 * (1 - s)) := (rfl)
+      s / (vertexParameterMassSq m Q2 t * s ^ 2 + lam ^ 2 * (1 - s)) := by
+  simp only [vertexTriangleIntegral, vertexDenominator_def]
 
 /-- Coefficient of `log (1/lam)` in the scalar vertex triangle. -/
 def vertexTriangleLogCoefficient (m Q2 : ℝ) : ℝ :=
@@ -94,6 +153,34 @@ private lemma radialDenominator_pos {a lam s : ℝ} (ha : 0 < a) (hlam : lam ≠
   · simp [← h, sq_pos_of_ne_zero hlam]
   · exact add_pos_of_pos_of_nonneg (mul_pos ha (sq_pos_of_pos h))
       (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hs.2))
+
+/-- With a nonzero photon mass the vertex denominator is positive on the whole square. -/
+lemma vertexDenominator_pos_of_regulator_ne_zero {m Q2 lam : ℝ} {u : ℝ × ℝ}
+    (hm : m ≠ 0) (hQ : 0 ≤ Q2) (hlam : lam ≠ 0)
+    (hu : u ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) : 0 < vertexDenominator m Q2 lam u := by
+  rw [vertexDenominator_def]
+  exact radialDenominator_pos (vertexParameterMassSq_pos hm hQ hu.1) hlam hu.2
+
+/-- The iterated scalar triangle integral is the integral over the square Feynman parameters. -/
+theorem vertexTriangleIntegral_eq_integral_prod {m Q2 lam : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2)
+    (hlam : lam ≠ 0) : vertexTriangleIntegral m Q2 lam =
+    ∫ u : ℝ × ℝ, u.2 / vertexDenominator m Q2 lam u
+      ∂((volume.restrict (Ioc 0 1)).prod (volume.restrict (Ioc 0 1))) := by
+  have hcont : ContinuousOn (fun u : ℝ × ℝ => u.2 / vertexDenominator m Q2 lam u)
+      (Icc 0 1 ×ˢ Icc 0 1) := by
+    apply continuous_snd.continuousOn.div
+      ((continuous_vertexDenominator m Q2).comp
+        (continuous_const.prodMk continuous_id)).continuousOn
+    exact fun u hu => (vertexDenominator_pos_of_regulator_ne_zero hm hQ hlam hu).ne'
+  have hint : Integrable (fun u : ℝ × ℝ => u.2 / vertexDenominator m Q2 lam u)
+      ((volume.restrict (Ioc 0 1)).prod (volume.restrict (Ioc 0 1))) := by
+    rw [Measure.prod_restrict]
+    exact (hcont.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
+  rw [integral_prod _ hint, vertexTriangleIntegral_def, intervalIntegral.integral_of_le zero_le_one]
+  apply MeasureTheory.integral_congr_ae
+  exact Eventually.of_forall fun t => by
+    simp only [intervalIntegral.integral_of_le zero_le_one, vertexDenominator_def]
 
 private def radialRemainderIntegrand (a lam s : ℝ) : ℝ :=
   lam ^ 2 / (2 * a * (a * s ^ 2 + lam ^ 2 * (1 - s)))

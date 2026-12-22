@@ -25,7 +25,9 @@ the Minkowski product, preserves the Euclidean norm of the spatial part
 (`norm_spatialPart_smul_of_timeComponent_eq_one`). Hence such a `Λ` acts on
 `EuclideanSpace ℝ (Fin d)` as the linear isometry equivalence `spatialLinearIsometryEquiv hΛ`,
 `v ↦ (Λ • (0, v))ₛ`, through which it acts on the spatial part of every vector
-(`spatialPart_smul_of_timeComponent_eq_one`).
+(`spatialPart_smul_of_timeComponent_eq_one`). Conversely, an orthochronous transformation whose
+first column has vanishing spatial part has time-time entry `1`
+(`timeComponent_eq_one_of_toVector_spatialPart_eq_zero`).
 -/
 
 public section
@@ -123,5 +125,16 @@ theorem spatialPart_smul_of_timeComponent_eq_one {Λ : LorentzGroup d}
   rw [spatialLinearIsometryEquiv_apply, spatialPart_smul_apply_of_timeComponent_eq_one hΛ,
     spatialPart_smul_apply_of_timeComponent_eq_one hΛ,
     Lorentz.Vector.spatialPart_ofSpatialComponent]
+
+/-- An orthochronous Lorentz transformation with vanishing spatial part of its first column
+has time-time entry one. -/
+theorem timeComponent_eq_one_of_toVector_spatialPart_eq_zero {Λ : LorentzGroup d}
+    (hΛ : IsOrthochronous Λ) (hp : (toVector Λ).spatialPart = 0) :
+    Λ.val (Sum.inl 0) (Sum.inl 0) = 1 := by
+  have hs := toVector_minkowskiProduct_self Λ
+  rw [Lorentz.Vector.minkowskiProduct_self_eq_sq_sub, hp, norm_zero,
+    toVector_timeComponent] at hs
+  have htime := (isOrthochronous_iff_ge_one Λ).mp hΛ
+  nlinarith
 
 end LorentzGroup

@@ -245,6 +245,31 @@ theorem pathLink_cons_cons (W : GaugeLink V G) (x y : V) (l : List V) :
     W.pathLink (x :: y :: l) = W x y * W.pathLink (y :: l) := by
   rw [pathLink]
 
+/-- A map of the corners whose segment links are the images of the original segment links under
+a group homomorphism `θ` maps the link along the whole path by `θ`. An antiunitary symmetry such as
+time reversal acts on the gauge group by a non-identity `θ` (complex conjugation of the colour
+matrices). -/
+theorem pathLink_map_hom {V' G' : Type*} [AddCommGroup V'] [Module ℝ V'] [Group G']
+    (W : GaugeLink V G) (W' : GaugeLink V' G') (F : V → V') (θ : G →* G')
+    (h : ∀ a b, W' (F a) (F b) = θ (W a b)) (l : List V) :
+    W'.pathLink (l.map F) = θ (W.pathLink l) := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    cases l with
+    | nil => simp
+    | cons b l =>
+      simp only [List.map_cons, pathLink_cons_cons, map_mul] at ih ⊢
+      rw [h, ← ih]
+
+/-- A map of the corners that preserves the individual segment links preserves the link
+along the whole path. -/
+theorem pathLink_map {V' : Type*} [AddCommGroup V'] [Module ℝ V']
+    (W : GaugeLink V G) (W' : GaugeLink V' G) (F : V → V')
+    (h : ∀ a b, W' (F a) (F b) = W a b) (l : List V) :
+    W'.pathLink (l.map F) = W.pathLink l :=
+  by simpa using W.pathLink_map_hom W' F (MonoidHom.id G) (by simpa using h) l
+
 /-- **Composition under concatenation**: the link along a path through the corner `y` is the
 product of the links of the part before `y` and the part after `y`. -/
 theorem pathLink_append_cons (W : GaugeLink V G) (l₁ l₂ : List V) (y : V) :

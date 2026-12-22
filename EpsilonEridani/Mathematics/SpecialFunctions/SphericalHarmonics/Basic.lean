@@ -93,6 +93,13 @@ homogeneous polynomials of degree `l`. -/
 noncomputable def sphericalHarmonicSubmodule (l : ℕ) : Submodule ℝ (Lp ℝ 2 μ.toSphere) :=
   LinearMap.range ((ContinuousMap.toLp 2 μ.toSphere ℝ).toLinearMap ∘ₗ harmonicSphereRestriction σ l)
 
+/-- The degree subspace is the image in `L²` of the range of harmonic sphere restriction. -/
+theorem sphericalHarmonicSubmodule_eq_map (l : ℕ) :
+    sphericalHarmonicSubmodule σ μ l =
+      (LinearMap.range (harmonicSphereRestriction (R := ℝ) σ l)).map
+        (ContinuousMap.toLp 2 μ.toSphere ℝ).toLinearMap :=
+  LinearMap.range_comp _ _
+
 variable {σ μ}
 
 /-- An element of `L²` of the sphere is a spherical harmonic of degree `l` exactly when it is the

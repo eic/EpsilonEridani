@@ -123,6 +123,11 @@ lemma modelPdf_apply_of_mem_Icc (Flavor : Type) (a b : ℕ) {x : ℝ} (hx : x �
     (i : Flavor) (Q2 : ℝ) : modelPdf Flavor a b i x Q2 = x ^ a * (1 - x) ^ b := by
   rw [modelPdf_apply, Set.indicator_of_mem hx, betaShape]
 
+/-- The flat model `a = b = 0` is `1` on the unit interval. -/
+lemma modelPdf_zero_zero_apply_of_mem_Icc (Flavor : Type) {x : ℝ}
+    (hx : x ∈ Set.Icc (0 : ℝ) 1) (i : Flavor) (Q2 : ℝ) : modelPdf Flavor 0 0 i x Q2 = 1 := by
+  rw [modelPdf_apply_of_mem_Icc Flavor 0 0 hx, pow_zero, pow_zero, mul_one]
+
 /-- The model does not depend on the parton index, so reindexing it gives the model over the new
 index type. -/
 @[simp]

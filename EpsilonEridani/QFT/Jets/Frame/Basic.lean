@@ -411,6 +411,21 @@ theorem abs_apply_spatialPart_le (hg : g.IsSymm)
   rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs a))]
   exact Real.abs_le_sqrt h
 
+/-- The spatial momentum magnitude satisfies the triangle inequality for a symmetric form
+that is nonpositive on spatial momenta. -/
+theorem spatialNorm_add_le (hg : g.IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
+    F.spatialNorm (a + b) ≤ F.spatialNorm a + F.spatialNorm b := by
+  have ha : F.spatialNorm a ^ 2 = -g (F.spatialPart a) (F.spatialPart a) := by
+    rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 (hs a))]
+  have hb : F.spatialNorm b ^ 2 = -g (F.spatialPart b) (F.spatialPart b) := by
+    rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 (hs b))]
+  have hab := (abs_le.1 (F.abs_apply_spatialPart_le hg hs a b)).1
+  rw [spatialNorm_def, Real.sqrt_le_left (add_nonneg (F.spatialNorm_nonneg a)
+    (F.spatialNorm_nonneg b))]
+  simp only [map_add, LinearMap.add_apply, hg.eq (F.spatialPart b) (F.spatialPart a)]
+  nlinarith
+
 /-- For a symmetric `g` that is nonpositive on spatial momenta, `cos θ_ab` lies in `[-1, 1]`. -/
 theorem abs_cosAngle_le_one (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) : |F.cosAngle a b| ≤ 1 := by
