@@ -15,8 +15,9 @@ sequential-recombination algorithm undoes it when it merges that pair before any
 its recombination scheme returns `p`; the jets are then the jets of the unsplit final state. This
 file proves that, with the separation of the split pair as a stated hypothesis: the pair distance
 of the two fragments is strictly below the pair distance of every other pair, every beam distance
-and the cut. It holds for an exact splitting under the generalised-`k_T` measure, where the two
-fragments are at pair distance `0`, as soon as every other distance and the cut are positive.
+and the cut. Under the generalised-`k_T` measure it holds for an exact splitting with `0 < z < 1`
+of a momentum of nonzero spatial norm, where the two fragments are at pair distance `0`, as soon
+as every other distance and the cut are positive.
 
 ## Main statements
 
@@ -33,8 +34,9 @@ fragments are at pair distance `0`, as soon as every other distance and the cut 
   (`RecombinationScheme.IsCollinearExactOn.jetMultiplicity_smul_cons_one_sub_smul_cons`).
 * `Frame.jets_genKtMeasure_smul_cons_one_sub_smul_cons` and
   `Frame.jetMultiplicity_genKtMeasure_smul_cons_one_sub_smul_cons`: for the generalised-`k_T`
-  measure the separation hypothesis of an exact splitting reduces to the positivity of the
-  remaining distances and of the cut.
+  measure, a scheme collinear exact on a set containing the split momentum and an exact splitting
+  with `0 < z < 1` of a momentum of nonzero spatial norm, the separation hypothesis reduces to the
+  positivity of the remaining distances and of the cut.
 
 ## References
 
