@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Factorization.DIS.LO
+public import EpsilonEridani.QFT.Factorization.DIS.Coefficient
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 /-!
 
@@ -87,9 +88,9 @@ and `F_L = F₂`, so the relation fails maximally. The contrast is what shows th
 dynamics and not a kinematic identity.
 
 Normalization convention: the `F₂` slot of `Tensors.Hadronic.IsF1F2Decomposition` is the
-literature's `F₂/(p·q)`, so the physical `F₂` is recovered by `structureF2`. With the physical
-elastic weight `weight(x, z, Q²) = δ(z - x) / (4 z (p·q))` the kernels of `spinHalfChannel`
-reproduce the textbook parton model, `F₁ = (1/2) Σ e_i² q_i(x)` and `F₂ = x Σ e_i² q_i(x)`.
+literature's `F₂/(p·q)`, so the physical `F₂` is recovered by `structureF2`. The Born atom
+at unit Mellin fraction, with normalization `elasticWeight pq = 1 / (4 z (p·q))`, gives
+`F₁ = (1/2) Σ e_i² q_i(x)` and `F₂ = x Σ e_i² q_i(x)` for `0 < x ≤ 1`.
 The `x` convention is that of `Kinematics.DisKinematics.xBj`.
 
 ## Status and limitations
@@ -102,10 +103,11 @@ the delta, but a Lebesgue *function* satisfying it vanishes off the diagonal and
 everywhere, so every function-valued instance of `callan_gross` has `F₁ = F₂ = 0`. The content
 that survives for an arbitrary weight is carried by the two remainder results, which assume no
 on-shell condition at all: `spinHalfChannel_longitudinalKernel` (pointwise, unconditional) and
-`loStructureFunction_longitudinalKernel` (integrated, needing only integrability). Making
-`callan_gross` itself non-degenerate requires generalizing `convolveAt` to a measure-valued
-kernel — `Measure.dirac x` is then the physical choice — which is a change to
-`Factorization/Convolution/Basic.lean` and is deliberately not made here.
+`loStructureFunction_longitudinalKernel` (integrated, needing only integrability).
+The physical elastic channel uses the coefficient functional `deltaAtOne` in the Mellin
+variable `x/z`, with the tensor coefficients evaluated at `z = x` (see
+`ElasticChannel.hardF1Coefficient` and `ElasticChannel.hardF2Coefficient`). The resulting
+convolutions realize Callan-Gross for arbitrary densities, including nonzero ones.
 
 ## References
 
@@ -135,7 +137,11 @@ namespace Longitudinal
 
 open Hadronic
 open Kinematics (Bilin DisKinematics)
-open EpsilonEridani.QFT.Factorization.DIS (HardKernel loChannel loStructureFunction IsLOFactorized)
+open EpsilonEridani.QFT.Factorization (CoefficientFunctional)
+open EpsilonEridani.QFT.Factorization.DIS (HardKernel loChannel loStructureFunction IsLOFactorized
+  loCoefficientStructureFunction loCoefficientStructureFunction_def
+  loCoefficientStructureFunction_of_mem IsLOFactorizedByCoefficient
+  isLOFactorizedByCoefficient_iff)
 open EpsilonEridani.QFT.Factorization.Convolution
   (convolveAt integrand convolveAt_eq_zero_of_integrand_zero)
 open EpsilonEridani.Particles.Parton.PDF (Pdf)
@@ -350,17 +356,17 @@ variable {Flavor : Type}
 
 /-- An elastic photon-parton channel of the parton model. It is pure data: the two
 coefficients of the elastic partonic tensor in the transverse basis of `Tensors.Hadronic`,
-the parton charges, the invariant `p·q` of the external kinematics, and the elastic weight
-that carries the on-shell condition. The spin of the struck parton enters **only** through
+the parton charges, the invariant `p·q` of the external kinematics, and the regular elastic
+weight. The spin of the struck parton enters **only** through
 `transverseCoeff` and `longitudinalCoeff`; see `spinHalfChannel` and `scalarChannel`. -/
 structure ElasticChannel (Flavor : Type) where
   /-- Electric charge of each parton flavour, in units of the positron charge. -/
   charge : Flavor → ℝ
   /-- The invariant `p·q` of the external kinematics. -/
   pq : ℝ
-  /-- The elastic weight `D(x, z, Q²)`. Physically `δ(z - x) / (4 z (p·q))`; every statement
-  below holds for an arbitrary weight, and the on-shell property that the parton-model delta
-  supplies is isolated in `IsOnShell`. -/
+  /-- The regular weight of the partonic tensor. For the physical coefficient functional
+  this is `1 / (4 z (p·q))`; the atom at `z = x` is supplied by the elastic coefficient
+  construction. For a function-valued kernel `IsOnShell` models the support condition. -/
   weight : ℝ → ℝ → ℝ → ℝ
   /-- Coefficient of the transverse projector `-g + q ⊗ q / q²` in the elastic partonic
   tensor, as a function of the light-cone fraction `z` of the struck parton. -/
@@ -384,6 +390,31 @@ def ElasticChannel.hardF2 (E : ElasticChannel Flavor) : HardKernel Flavor :=
 whose leading-order convolution with the densities is `F_L`. -/
 def ElasticChannel.longitudinalKernel (E : ElasticChannel Flavor) : HardKernel Flavor :=
   fun i x z Q2 => E.hardF2 i x z Q2 - 2 * x * E.hardF1 i x z Q2
+
+/-- The elastic `F₁` coefficient functional in the Mellin variable `x/z`. Its atom is at
+`1`, where the incoming parton fraction `z` equals `x`. -/
+def ElasticChannel.hardF1Coefficient (E : ElasticChannel Flavor) (i : Flavor) (x Q2 : ℝ) :
+    CoefficientFunctional :=
+  CoefficientFunctional.deltaAtOne (E.hardF1 i x x Q2)
+
+/-- The elastic `F₂` coefficient functional, including the normalization of the physical
+`F₂` tensor coefficient at the on-shell fraction. -/
+def ElasticChannel.hardF2Coefficient (E : ElasticChannel Flavor) (i : Flavor) (x Q2 : ℝ) :
+    CoefficientFunctional :=
+  CoefficientFunctional.deltaAtOne (E.hardF2 i x x Q2)
+
+/-- The elastic transverse coefficient functional samples the test function at unit
+Mellin fraction. -/
+@[simp] theorem ElasticChannel.hardF1Coefficient_apply (E : ElasticChannel Flavor) (i : Flavor)
+    (x Q2 : ℝ) (φ : ℝ → ℝ) :
+    E.hardF1Coefficient i x Q2 φ = E.hardF1 i x x Q2 * φ 1 := by
+  simp [ElasticChannel.hardF1Coefficient]
+
+/-- The elastic `F₂` coefficient functional samples the test function at unit Mellin fraction. -/
+@[simp] theorem ElasticChannel.hardF2Coefficient_apply (E : ElasticChannel Flavor) (i : Flavor)
+    (x Q2 : ℝ) (φ : ℝ → ℝ) :
+    E.hardF2Coefficient i x Q2 φ = E.hardF2 i x x Q2 * φ 1 := by
+  simp [ElasticChannel.hardF2Coefficient]
 
 /-- **`F_L` is itself leading-order factorized, with the longitudinal hard kernel.** This is
 the exact remainder of the Callan-Gross relation: it assumes no on-shell condition and no
@@ -449,6 +480,48 @@ def spinHalfChannel (charge : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ �
   transverseCoeff := fun z => 2 * z * pq
   longitudinalCoeff := fun z => 4 * z ^ 2
 
+/-- Kinematic normalization of the elastic partonic tensor for the Born coefficient functional.
+The reciprocal is evaluated at the struck parton's fraction `z`. -/
+def elasticWeight (pq : ℝ) : ℝ → ℝ → ℝ → ℝ := fun _ z _ => (4 * z * pq)⁻¹
+
+/-- The elastic weight evaluated at the struck parton fraction. -/
+@[simp] theorem elasticWeight_apply (pq x z Q2 : ℝ) :
+    elasticWeight pq x z Q2 = (4 * z * pq)⁻¹ := rfl
+
+/-- The independently normalized spin-half transverse hard coefficient is `eᵢ² / 2` at
+nonzero parton fraction and `p·q`. -/
+theorem spinHalfChannel_hardF1_elasticWeight (charge : Flavor → ℝ) {pq z : ℝ}
+    (hpq : pq ≠ 0) (hz : z ≠ 0) (i : Flavor) (x Q2 : ℝ) :
+    (spinHalfChannel charge pq (elasticWeight pq)).hardF1 i x z Q2 = charge i ^ 2 / 2 := by
+  simp only [spinHalfChannel, ElasticChannel.hardF1, elasticWeight_apply]
+  field_simp
+  ring
+
+/-- The independently normalized spin-half `F₂` hard coefficient is `z eᵢ²`. -/
+theorem spinHalfChannel_hardF2_elasticWeight (charge : Flavor → ℝ) {pq z : ℝ}
+    (hpq : pq ≠ 0) (i : Flavor) (x Q2 : ℝ) :
+    (spinHalfChannel charge pq (elasticWeight pq)).hardF2 i x z Q2 = z * charge i ^ 2 := by
+  by_cases hz : z = 0
+  · simp [hz, spinHalfChannel, ElasticChannel.hardF2]
+  · simp only [spinHalfChannel, ElasticChannel.hardF2, elasticWeight_apply]
+    field_simp
+
+/-- The normalized spin-half `F₁` Born coefficient is `(eᵢ² / 2) δ(1 - u)` in the
+Mellin fraction `u`. -/
+theorem spinHalfChannel_hardF1Coefficient_elasticWeight (charge : Flavor → ℝ) {pq x : ℝ}
+    (hpq : pq ≠ 0) (hx : x ≠ 0) (i : Flavor) (Q2 : ℝ) :
+    (spinHalfChannel charge pq (elasticWeight pq)).hardF1Coefficient i x Q2 =
+      CoefficientFunctional.deltaAtOne (charge i ^ 2 / 2) := by
+  rw [ElasticChannel.hardF1Coefficient, spinHalfChannel_hardF1_elasticWeight charge hpq hx]
+
+/-- The normalized spin-half `F₂` Born coefficient is `x eᵢ² δ(1 - u)` in the
+Mellin fraction `u`. -/
+theorem spinHalfChannel_hardF2Coefficient_elasticWeight (charge : Flavor → ℝ) {pq : ℝ}
+    (hpq : pq ≠ 0) (i : Flavor) (x Q2 : ℝ) :
+    (spinHalfChannel charge pq (elasticWeight pq)).hardF2Coefficient i x Q2 =
+      CoefficientFunctional.deltaAtOne (x * charge i ^ 2) := by
+  rw [ElasticChannel.hardF2Coefficient, spinHalfChannel_hardF2_elasticWeight charge hpq]
+
 /-- **The longitudinal remainder of the spin-1/2 channel, unconditionally.** No on-shell
 condition and no property of the weight are used: the factor `(z - x)` is what the elastic
 kinematics has to supply, and it is the whole of the Callan-Gross relation. -/
@@ -459,6 +532,44 @@ lemma spinHalfChannel_longitudinalKernel (charge : Flavor → ℝ) (pq : ℝ)
   simp only [ElasticChannel.longitudinalKernel, ElasticChannel.hardF1, ElasticChannel.hardF2,
     spinHalfChannel]
   ring
+
+/-- The elastic spin-half longitudinal coefficient functional is zero. The delta samples
+the longitudinal remainder at `z = x`, so the factor `z - x` vanishes. -/
+theorem spinHalfChannel_hardF2Coefficient_eq_smul (charge : Flavor → ℝ) (pq : ℝ)
+    (weight : ℝ → ℝ → ℝ → ℝ) (i : Flavor) (x Q2 : ℝ) :
+    (spinHalfChannel charge pq weight).hardF2Coefficient i x Q2 =
+      (2 * x) • (spinHalfChannel charge pq weight).hardF1Coefficient i x Q2 := by
+  have h := spinHalfChannel_longitudinalKernel charge pq weight i x x Q2
+  simp only [ElasticChannel.longitudinalKernel, sub_self, zero_mul, mul_zero] at h
+  rw [ElasticChannel.hardF2Coefficient, ElasticChannel.hardF1Coefficient,
+    ← CoefficientFunctional.deltaAtOne_mul, sub_eq_zero.mp h]
+
+/-- Every elastic spin-half coefficient convolution satisfies Callan-Gross, independently
+of the density and the regular normalization weight. -/
+theorem isCallanGross_spinHalfChannel_coefficient [Fintype Flavor] (charge : Flavor → ℝ)
+    (pq : ℝ) (weight : ℝ → ℝ → ℝ → ℝ) (f : Pdf Flavor) (x Q2 : ℝ) :
+    IsCallanGross x
+      (loCoefficientStructureFunction (spinHalfChannel charge pq weight).hardF1Coefficient f x Q2)
+      (loCoefficientStructureFunction (spinHalfChannel charge pq weight).hardF2Coefficient
+        f x Q2) := by
+  rw [isCallanGross_iff]
+  by_cases hx : x ∈ Set.Ioc (0 : ℝ) 1
+  · simp [loCoefficientStructureFunction_of_mem _ _ hx, spinHalfChannel_hardF2Coefficient_eq_smul,
+      Finset.mul_sum]
+  · simp [hx]
+
+/-- Nonzero `F_L` excludes a leading-order representation by the elastic spin-half
+coefficient functionals. -/
+theorem not_isLOFactorizedByCoefficient_f1_and_f2_spinHalfChannel_of_FL_ne_zero [Fintype Flavor]
+    (charge : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ → ℝ → ℝ) (f : Pdf Flavor)
+    (F1 F2 : ℝ → ℝ → ℝ) {x Q2 : ℝ} (hFL : FL x (F1 x Q2) (F2 x Q2) ≠ 0) :
+    ¬ (IsLOFactorizedByCoefficient F1 (spinHalfChannel charge pq weight).hardF1Coefficient f ∧
+      IsLOFactorizedByCoefficient F2 (spinHalfChannel charge pq weight).hardF2Coefficient f) := by
+  rintro ⟨h1, h2⟩
+  apply hFL
+  rw [(isLOFactorizedByCoefficient_iff _ _ _).mp h1 x Q2,
+    (isLOFactorizedByCoefficient_iff _ _ _).mp h2 x Q2]
+  exact isCallanGross_spinHalfChannel_coefficient charge pq weight f x Q2
 
 /-- On shell, the two spin-1/2 hard kernels differ by exactly `2 x`. -/
 lemma spinHalfChannel_hardF2_apply (charge : Flavor → ℝ) (pq : ℝ)
@@ -549,6 +660,27 @@ lemma scalarChannel_hardF1_apply (charge : Flavor → ℝ) (pq : ℝ) (weight : 
     (i : Flavor) (x z Q2 : ℝ) :
     (scalarChannel charge pq weight).hardF1 i x z Q2 = 0 := by
   simp [ElasticChannel.hardF1, scalarChannel]
+
+/-- The elastic scalar `F₂` coefficient functional equals the spin-half coefficient. -/
+theorem scalarChannel_hardF2Coefficient_eq_spinHalfChannel (charge : Flavor → ℝ) (pq : ℝ)
+    (weight : ℝ → ℝ → ℝ → ℝ) :
+    (scalarChannel charge pq weight).hardF2Coefficient =
+      (spinHalfChannel charge pq weight).hardF2Coefficient := by
+  funext i x Q2 φ
+  simp only [ElasticChannel.hardF2Coefficient_apply, scalarChannel_hardF2_apply]
+
+/-- The elastic scalar `F₁` coefficient functional vanishes. -/
+@[simp] theorem scalarChannel_hardF1Coefficient_eq_zero (charge : Flavor → ℝ) (pq : ℝ)
+    (weight : ℝ → ℝ → ℝ → ℝ) (i : Flavor) (x Q2 : ℝ) :
+    (scalarChannel charge pq weight).hardF1Coefficient i x Q2 = 0 := by
+  simp [ElasticChannel.hardF1Coefficient, scalarChannel_hardF1_apply]
+
+/-- The scalar elastic coefficient convolution has vanishing `F₁`. -/
+@[simp] theorem loCoefficientStructureFunction_scalarChannel_hardF1 [Fintype Flavor]
+    (charge : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ → ℝ → ℝ) (f : Pdf Flavor) (x Q2 : ℝ) :
+    loCoefficientStructureFunction (scalarChannel charge pq weight).hardF1Coefficient
+      f x Q2 = 0 := by
+  simp [loCoefficientStructureFunction_def]
 
 /-- The leading-order `F₁` of a scalar-parton model vanishes. -/
 lemma loStructureFunction_scalarChannel_hardF1 [Fintype Flavor] (charge : Flavor → ℝ)

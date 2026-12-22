@@ -97,6 +97,21 @@ lemma two_xBj_mul_pq (g : Bilin V) (K : DisKinematics V) (hpq : g K.p K.q ≠ 0)
   rw [xBj_def]
   field_simp
 
+/-- Elastic kinematics for a massless collinear parton. The struck parton with incoming
+momentum `z • p` has null outgoing momentum precisely at the Bjorken fraction. -/
+theorem outgoingParton_sq_eq_zero_iff (g : Bilin V) (K : DisKinematics V) (hg : g.IsSymm)
+    (hp : g K.p K.p = 0) (hpq : g K.p K.q ≠ 0) (z : ℝ) :
+    g (z • K.p + K.q) (z • K.p + K.q) = 0 ↔ z = K.xBj g := by
+  have hBj := K.two_xBj_mul_pq g hpq
+  rw [K.Q2_def] at hBj
+  have hsq : g (z • K.p + K.q) (z • K.p + K.q) =
+      2 * g K.p K.q * (z - K.xBj g) := by
+    rw [Bilin.apply_add_self g hg]
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hp, mul_zero, zero_add]
+    linear_combination hBj
+  rw [hsq]
+  simp [hpq, sub_eq_zero]
+
 /-- The inelasticity variable `y := (p·q)/(p·k)`. -/
 noncomputable def yInel (g : Bilin V) (K : DisKinematics V) : ℝ :=
   g K.p K.q / g K.p K.k
