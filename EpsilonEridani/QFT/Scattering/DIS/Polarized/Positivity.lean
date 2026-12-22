@@ -67,9 +67,9 @@ For the decomposed tensor, with `W` satisfying `IsF1F2Decomposition` and
 * `PhotonFrame.two_mul_sq_gamma_mul_add_le` and `PhotonFrame.sq_A2_le`:
   `2 γ² (g₁ + g₂)² ≤ (σ_T + g₁ − γ² g₂) σ_L`, that is the refined bound
   `A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / σ_T`. In the standard conventions for `A₁`, `A₂` and
-  `R` this is the improved bound `|A₂| ≤ √(R (1 + A₁) / 2)` of Soffer and Teryaev, which reduces
-  to `|A₂| ≤ √R` at `A₁ = 1`; the sign in `1 + A₁` is that of the orientation `B.basis.det` used
-  by `PhotonFrame.A1`.
+  `R` this is the improved bound `|A₂| ≤ √(R (1 + A₁) / 2)` of Soffer and Teryaev
+  (Phys. Rev. D **51** (1995) 25), which reduces to `|A₂| ≤ √R` at `A₁ = 1`; the sign in `1 + A₁`
+  is that of the orientation `B.basis.det` used by `PhotonFrame.A1`.
 * `PhotonFrame.abs_A2_le_sqrt`: the weaker bound `|A₂| ≤ √R`, which follows since `A₁ ≤ 1`.
 * `PhotonFrame.abs_g2_le`: substituting both bounds into the inversion
   `g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)` (`PhotonFrame.g1_eq_and_g2_eq_of_asymmetries`) bounds `g₂` by
@@ -81,8 +81,8 @@ Every statement is at one kinematic point.
 
 * M. Anselmino, A. Efremov and E. Leader, *The theory and phenomenology of polarized deep
   inelastic scattering*, Phys. Rept. **261** (1995) 1, §§2–3.
-* J. Soffer and O. V. Teryaev, *Improved positivity bound for deep inelastic scattering on
-  transversely polarized nucleon*, arXiv:hep-ph/9906455 (1999).
+* J. Soffer and O. V. Teryaev, *The role of g₂ in relating the Schwinger and
+  Gerasimov-Drell-Hearn sum rules*, Phys. Rev. D **51** (1995) 25, arXiv:hep-ph/9405228.
 * J. Soffer and O. V. Teryaev, *Positivity constraints and flavor dependence of higher twists*,
   Phys. Lett. B **490** (2000) 106, arXiv:hep-ph/0005132.
 -/
@@ -310,7 +310,8 @@ theorem abs_A1_le_one (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
   rwa [B.fromG1G2LinearMap_basis_three] at hA1
 
 /-- The refined positivity bound on the virtual-photon asymmetry `A₂` of the decomposed tensor,
-`A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / F₁`, in the form given by Soffer and Teryaev. -/
+`A₂² ≤ R (1 + A₁) / 2` with `R = σ_L / F₁`, in the form given by Soffer and Teryaev,
+Phys. Rev. D **51** (1995) 25. -/
 theorem sq_A2_le (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
     (hH : (B.comptonMatrix W (fromG1G2LinearMap g B.basis.det K g₁ g₂)).PosSemidef) :
     B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
