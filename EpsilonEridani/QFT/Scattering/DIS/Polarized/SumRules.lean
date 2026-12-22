@@ -291,17 +291,11 @@ lemma aestronglyMeasurable_g2WW {G : StructureFunctions} {Q2 : ℝ}
     (h : MeasureTheory.AEStronglyMeasurable (fun x : ℝ => G.g1 x Q2)) :
     MeasureTheory.AEStronglyMeasurable (fun x : ℝ => g2WW G x Q2) := by
   simp only [g2WW_apply]
-  refine h.neg.add ?_
-  have hF : MeasureTheory.AEStronglyMeasurable
-      (fun p : ℝ × ℝ => {p : ℝ × ℝ | p.2 ∈ Set.Ioc p.1 1}.indicator
-        (fun p => G.g1 p.2 Q2 / p.2) p)
-      (MeasureTheory.volume.prod MeasureTheory.volume) :=
-    ((h.div₀ measurable_id.aestronglyMeasurable).comp_snd).indicator
-      ((measurableSet_lt measurable_fst measurable_snd).inter
-        (measurableSet_le measurable_snd measurable_const))
-  refine hF.integral_prod_right'.congr (Filter.Eventually.of_forall fun x => ?_)
-  simp only [← MeasureTheory.integral_indicator measurableSet_Ioc]
-  simp [Set.indicator_apply]
+  exact h.neg.add (TauCeti.aestronglyMeasurable_setIntegral_of_measurableSet
+    (K := fun _ y => G.g1 y Q2 / y) (R := fun x y => y ∈ Set.Ioc x 1)
+    (h.div₀ measurable_id.aestronglyMeasurable).comp_snd
+    ((measurableSet_lt measurable_fst measurable_snd).inter
+      (measurableSet_le measurable_snd measurable_const)))
 
 /-- **`WandzuraWilczekAssumptions` is integrability of `g₁` on `[0, 1]`.** One direction is
 `WandzuraWilczekAssumptions.g1_integrableOn`. Conversely, the triangular-kernel integrability
@@ -471,6 +465,11 @@ def modelStructureFunctions : StructureFunctions where
 /-- The `g₁` of the model pair: `x` on `[0, 1]`, `0` outside. -/
 @[simp] lemma modelStructureFunctions_g1_apply (x Q2 : ℝ) :
     modelStructureFunctions.g1 x Q2 = Set.indicator (Set.Icc (0 : ℝ) 1) id x :=
+  rfl
+
+/-- The `g₂` of the model pair vanishes identically. -/
+@[simp] lemma modelStructureFunctions_g2_apply (x Q2 : ℝ) :
+    modelStructureFunctions.g2 x Q2 = 0 :=
   rfl
 
 /-- The Wandzura-Wilczek integrand of the model is the indicator of `(0, 1]`. -/

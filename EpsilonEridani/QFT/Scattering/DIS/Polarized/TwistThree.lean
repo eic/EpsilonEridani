@@ -146,7 +146,7 @@ theorem not_hasPhysicalSupport_twistThreeRemainder_modelStructureFunctions :
   have h1 := h.support_g2 (-1) 0 (Or.inl (by norm_num))
   rw [twistThreeRemainder_g2, g2Bar_apply,
     g2WW_modelStructureFunctions_of_neg (by norm_num)] at h1
-  simp [modelStructureFunctions] at h1
+  simp at h1
 
 /-- The remainder pair inherits `Regularity` from `G`. `g₂^WW` is measurable whenever `g₁` is
 (`aestronglyMeasurable_g2WW`), and integrable on `[0, 1]` because a regular pair satisfies
@@ -286,7 +286,7 @@ theorem d2_modelStructureFunctions (Q2 : ℝ) : d2 modelStructureFunctions Q2 = 
       3 * modelStructureFunctions.g2 x Q2)) =
       fun x => 2 * (x ^ 2 * modelStructureFunctions.g1 x Q2) := by
     funext x
-    simp only [modelStructureFunctions]
+    simp only [modelStructureFunctions_g2_apply]
     ring
   rw [heq, integral_const_mul, integral_pow_mul_modelG1]
   norm_num
