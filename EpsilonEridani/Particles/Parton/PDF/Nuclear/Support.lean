@@ -33,8 +33,9 @@ everything else is unchanged. Its Bjorken variable is the per-nucleon momentum f
   (`xBj_perNucleonKinematics_mem_Ioc_iff_Q2_le_two_mul_pq`,
   `xBj_perNucleonKinematics_mem_Ioc_of_Q2_le_two_mul_pq`), so every configuration satisfying
   `DisKinematics.BasicAssumptions` has it there
-  (`xBj_perNucleonKinematics_mem_Ioc_of_basicAssumptions`). At the nuclear mass the threshold
-  `W² ≥ M_A²` is the bound `x_A ≤ 1` (`DisKinematics.M2_le_W2_iff_xBj_le_one`).
+  (`xBj_perNucleonKinematics_mem_Ioc_of_basicAssumptions`). At the nuclear mass, for a symmetric
+  form and `P_A·q > 0`, the threshold `W² ≥ M_A²` is the bound `x_A ≤ 1`
+  (`DisKinematics.M2_le_W2_iff_xBj_le_one`).
 * The upper end `x = A` is attained exactly in elastic scattering off the whole nucleus,
   `W² = M_A²` (`xBj_perNucleonKinematics_eq_massNumber_iff`).
 * For a symmetric form and `P_A·q > 0`, the region `1 < x` is exactly where the final state of a
