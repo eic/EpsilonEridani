@@ -70,7 +70,10 @@ theorem tendsto_integral_one_sub_cos_mul_mul_div_sq (hf : AEStronglyMeasurable f
   refine integral_congr_ae (ae_of_all _ fun a => ?_)
   -- `1 - cos (u f) = 1 - cos (2 (u / 2 · f)) = 2 (u / 2 · f)² sinc² (u / 2 · f)`, by the
   -- double-angle formula `Real.cos_two_mul_eq_one_sub` with the sine written through
-  -- `Real.mul_sinc`.
+  -- `Real.mul_sinc`. TauCeti states this identity as `Real.one_sub_cos_eq_sq_div_two_mul_sinc_sq`,
+  -- but its module redeclares `Real.mul_sinc` and `Real.analyticAt_sinc` of
+  -- `EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.Sinc`, so the two modules cannot
+  -- be imported into one environment.
   have h : cos (2 * (u / 2 * f a)) = 1 - 2 * (u / 2 * f a) ^ 2 * sinc (u / 2 * f a) ^ 2 := by
     rw [cos_two_mul_eq_one_sub, ← mul_sinc]
     ring
