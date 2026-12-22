@@ -22,7 +22,8 @@ cycle. Unlike the cycle matroid of a simple graph, its elements
 are the edges themselves: parallel edges are distinct elements, and the loops of the matroid are
 the self-loops of the graph.
 
-Its bases are the spanning forests. For finitely many vertices and edges, Euler's identity for
+Its bases are the spanning forests and its coloops are the bridges, the
+edges lying in every spanning forest. For finitely many vertices and edges, Euler's identity for
 forests then gives the rank formula `r + c = |V|`, with `c` the number of connected components,
 so every spanning forest has `|V| - c` edges and its complement has `loopNumber G` edges, the
 rank of the dual matroid. Deleting or contracting edges of the graph performs the corresponding
@@ -51,6 +52,9 @@ identity argument, from TauCeti's `SimpleGraph.IsAcyclic.exists_adj_not_reachabl
 
 * `Graph.cycleMatroid_isBase_iff`: the bases of the cycle matroid are the spanning forests.
 * `Graph.cycleMatroid_isLoop_iff`: the loops of the cycle matroid are the self-loops.
+* `Graph.cycleMatroid_isColoop_iff`: the coloops of the cycle matroid are the bridges.
+* `Graph.IsBridge.mem_of_isSpanningForest` and `Graph.IsLoopAt.notMem_of_isForest_restrict`:
+  a bridge lies in every spanning forest, and a self-loop in no forest of edges.
 * `Graph.exists_isSpanningForest`: every multigraph has a spanning forest.
 * `Graph.isSpanningForest_iff_componentCount_restrict_eq`: a forest of edges of `G` is spanning
   exactly when it has as many connected components as `G`.
@@ -61,6 +65,8 @@ identity argument, from TauCeti's `SimpleGraph.IsAcyclic.exists_adj_not_reachabl
   the cycle matroid is `|V| - c` and the rank of its dual is the loop number.
 * `Graph.cycleMatroid_delete` and `Graph.cycleMatroid_contract`: deletion and contraction of
   edges commute with the cycle matroid.
+* `Graph.IsLoopAt.isSpanningForest_deleteEdges_iff`: deleting a self-loop does not change the
+  spanning forests.
 
 ## References
 
@@ -99,6 +105,16 @@ theorem IsSpanningForest.reachable_restrict_iff (hF : G.IsSpanningForest F) {x y
 theorem IsSpanningForest.componentCount_restrict (hF : G.IsSpanningForest F) :
     (G.restrict F).componentCount = G.componentCount :=
   componentCount_eq_of_reachable_eq (funext₂ fun _ _ => propext hF.reachable_restrict_iff)
+
+/-- The edge set of `G` is a spanning forest exactly when `G` is a forest. -/
+@[simp]
+theorem isSpanningForest_edgeSet_iff : G.IsSpanningForest E(G) ↔ G.IsForest :=
+  ⟨fun h => by simpa using h.isForest,
+    fun h => ⟨subset_rfl, by rwa [restrict_self], fun x y hxy => by rwa [restrict_self]⟩⟩
+
+/-- A graph with finitely many edges has finitely many spanning forests. -/
+theorem finite_setOf_isSpanningForest [Finite E(G)] : {F | G.IsSpanningForest F}.Finite :=
+  (toFinite E(G)).finite_subsets.subset fun _ hF => hF.subset_edgeSet
 
 /-- A set of edges of `G` containing no cycle is a spanning forest exactly when it has as many
 connected components as `G`. -/
@@ -184,6 +200,13 @@ instance : (cycleMatroid G).Finitary := by
 instance [Finite E(G)] : (cycleMatroid G).Finite :=
   ⟨by rw [cycleMatroid_ground]; exact toFinite _⟩
 
+/-- A self-loop lies in no set of edges containing no cycle, in particular in no spanning
+forest. -/
+theorem IsLoopAt.notMem_of_isForest_restrict {x : α} (h : G.IsLoopAt e x)
+    (hF : (G.restrict F).IsForest) : e ∉ F := fun heF =>
+  have := hF.loopless
+  (G.restrict F).not_isLoopAt e x (restrict_isLoopAt.mpr ⟨h, heF⟩)
+
 /-- An edge is a loop of the cycle matroid exactly when it is a self-loop of the graph. -/
 @[simp]
 theorem cycleMatroid_isLoop_iff : (cycleMatroid G).IsLoop e ↔ ∃ x, G.IsLoopAt e x := by
@@ -201,9 +224,7 @@ theorem cycleMatroid_isLoop_iff : (cycleMatroid G).IsLoop e ↔ ∃ x, G.IsLoopA
       hxy (notMem_empty e)]
     exact fun h => hne (h.eq_of_edgeSet_eq_empty (by simp))
   · rintro ⟨x, hx⟩
-    refine ⟨fun ⟨_, hF⟩ => ?_, hx.edge_mem⟩
-    have := hF.loopless
-    exact (G.restrict {e}).not_isLoopAt e x (restrict_isLoopAt.mpr ⟨hx, rfl⟩)
+    exact ⟨fun ⟨_, hF⟩ => hx.notMem_of_isForest_restrict hF rfl, hx.edge_mem⟩
 
 /-- **The bases of the cycle matroid are the spanning forests.** -/
 @[simp]
@@ -232,6 +253,39 @@ theorem exists_isSpanningForest : ∃ F, G.IsSpanningForest F := by
   obtain ⟨B, hB⟩ := (cycleMatroid G).exists_isBase
   exact ⟨B, cycleMatroid_isBase_iff.mp hB⟩
 
+/-- A spanning forest of `G` with a non-bridge edge `e` deleted is a spanning forest of `G`: the
+deletion does not change which vertices are joined. -/
+theorem IsSpanningForest.of_deleteEdges_of_not_isBridge
+    (hF : (G.deleteEdges {e}).IsSpanningForest F) (he : ¬ G.IsBridge e) :
+    G.IsSpanningForest F := by
+  have hFe : F ⊆ E(G) \ {e} := by simpa using hF.subset_edgeSet
+  have hres := deleteEdges_restrict_of_disjoint (G := G) (subset_sdiff.mp hFe).2
+  exact ⟨hFe.trans sdiff_subset, hres ▸ hF.isForest, fun u v huv =>
+    hres ▸ hF.reachable ((reachable_deleteEdges_iff_of_not_isBridge he).mpr huv)⟩
+
+/-- **The coloops of the cycle matroid are the bridges.** An edge lies in every spanning forest
+exactly when it is a bridge. -/
+@[simp]
+theorem cycleMatroid_isColoop_iff : (cycleMatroid G).IsColoop e ↔ G.IsBridge e := by
+  simp only [Matroid.isColoop_iff_forall_mem_isBase, cycleMatroid_isBase_iff]
+  refine ⟨fun h => ?_, fun he F hF => ?_⟩
+  · -- A spanning forest of `G` with `e` deleted misses `e`, so if `e` is not a bridge it is a
+    -- spanning forest of `G` missing `e`.
+    by_contra hnb
+    obtain ⟨B, hB⟩ := (G.deleteEdges {e}).exists_isSpanningForest
+    simpa using hB.subset_edgeSet (h (hB.of_deleteEdges_of_not_isBridge hnb))
+  · -- A spanning forest missing `e` would join the ends of `e` with `e` deleted.
+    by_contra heF
+    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet he.mem_edgeSet
+    have hres := deleteEdges_restrict_of_disjoint (G := G) (disjoint_singleton_right.mpr heF)
+    exact he.not_reachable_deleteEdges hxy
+      ((hF.reachable hxy.reachable).mono (hres ▸ restrict_le))
+
+/-- A bridge lies in every spanning forest. -/
+theorem IsBridge.mem_of_isSpanningForest (he : G.IsBridge e) (hF : G.IsSpanningForest F) :
+    e ∈ F :=
+  (cycleMatroid_isColoop_iff.mpr he).mem_of_isBase (cycleMatroid_isBase_iff.mpr hF)
+
 /-- Deleting a set of edges from the cycle matroid gives the cycle matroid of the graph with those
 edges deleted. -/
 @[simp]
@@ -240,11 +294,23 @@ theorem cycleMatroid_delete (D : Set β) :
   refine Matroid.ext_indep (by simp) fun I hI => ?_
   rw [Matroid.delete_ground, cycleMatroid_ground] at hI
   have hIe : I ⊆ E(G) := hI.trans sdiff_subset
-  have hgraph : (G.deleteEdges D).restrict I = G.restrict I := by
-    rw [← restrict_edgeSet_sdiff_eq_deleteEdges, restrict_restrict, inter_eq_right.mpr hI]
+  have hgraph := deleteEdges_restrict_of_disjoint (G := G) (subset_sdiff.mp hI).2
   simp only [Matroid.delete_indep_iff, cycleMatroid_indep_iff, edgeSet_deleteEdges, hgraph,
     subset_sdiff, hIe, true_and]
   tauto
+
+/-- Deleting a self-loop does not change the spanning forests. -/
+theorem IsLoopAt.isSpanningForest_deleteEdges_iff {x : α} (h : G.IsLoopAt e x) :
+    (G.deleteEdges {e}).IsSpanningForest F ↔ G.IsSpanningForest F := by
+  obtain ⟨B, hB⟩ := G.exists_isSpanningForest
+  have hcoind : (cycleMatroid G).Coindep {e} := Matroid.coindep_iff_exists'.mpr
+    ⟨⟨B, cycleMatroid_isBase_iff.mpr hB, subset_sdiff.mpr ⟨hB.subset_edgeSet,
+      disjoint_singleton_right.mpr (h.notMem_of_isForest_restrict hB.isForest)⟩⟩,
+      singleton_subset_iff.mpr h.edge_mem⟩
+  rw [← cycleMatroid_isBase_iff, ← cycleMatroid_delete, hcoind.delete_isBase_iff,
+    cycleMatroid_isBase_iff.symm]
+  exact and_iff_left_of_imp fun hF => disjoint_singleton_right.mpr
+    (h.notMem_of_isForest_restrict (cycleMatroid_indep_iff.mp hF.indep).2)
 
 /-- Restricting the graph to `F` restricts its cycle matroid to the actual edges in `F`. -/
 @[simp]
