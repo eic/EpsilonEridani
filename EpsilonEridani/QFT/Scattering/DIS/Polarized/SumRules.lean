@@ -451,7 +451,7 @@ model: with the moments of `g₁` in closed form (`integral_pow_mul_modelG1`,
 The model is the simplest one whose tail integral has a closed form: `g₁(x, Q²) = x` on
 `[0, 1]` and `0` outside, at every scale. Then `g₁(y)/y` is the indicator of `(0, 1]` — the
 point `y = 0` included, where `g₁(0) = 0` and the junk value of `0/0` is `0`
-(`modelG1_div_eq_indicator`, on which the discharge rests) — so the Wandzura-Wilczek tail is
+(`modelG1_div_eq_indicator`, on which the tail computation rests) — so the Wandzura-Wilczek tail is
 `1 - max x 0` (`integral_tail_modelG1`).
 
 It also settles a question about `g2WW` that the definition leaves open:
@@ -510,45 +510,12 @@ lemma integrable_modelG1 (Q2 : ℝ) :
   exact (MeasureTheory.integrable_indicator_iff measurableSet_Icc).mpr
     continuous_id.integrableOn_Icc
 
-/-- **`WandzuraWilczekAssumptions` holds for the model**, at every scale. Its one field
-`prod_integrable` holds because the integrand is bounded by `1` and both factors of the product
-measure are finite, so Fubini applies with no further hypothesis. -/
+/-- **`WandzuraWilczekAssumptions` holds for the model**, at every scale: the model `g₁` is
+integrable (`integrable_modelG1`), which is all `WandzuraWilczekAssumptions` asks
+(`wandzuraWilczekAssumptions_iff_integrableOn`). -/
 lemma wandzuraWilczekAssumptions_modelStructureFunctions (Q2 : ℝ) :
-    WandzuraWilczekAssumptions modelStructureFunctions Q2 := by
-  have hfin : MeasureTheory.IsFiniteMeasure
-      (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1)) :=
-    ⟨by rw [MeasureTheory.Measure.restrict_apply_univ]; exact isCompact_Icc.measure_lt_top⟩
-  have hmeasF : Measurable (fun y : ℝ => modelStructureFunctions.g1 y Q2 / y) := by
-    rw [modelG1_div_eq_indicator Q2]
-    exact measurable_const.indicator measurableSet_Ioc
-  have hifeq : (fun p : ℝ × ℝ =>
-        if p.1 < p.2 then modelStructureFunctions.g1 p.2 Q2 / p.2 else 0)
-      = Set.indicator {p : ℝ × ℝ | p.1 < p.2}
-          (fun p : ℝ × ℝ => modelStructureFunctions.g1 p.2 Q2 / p.2) := by
-    funext p
-    by_cases h : p.1 < p.2
-    · simp [h]
-    · simp [h]
-  have hprodmeas : Measurable (fun p : ℝ × ℝ =>
-      if p.1 < p.2 then modelStructureFunctions.g1 p.2 Q2 / p.2 else 0) := by
-    rw [hifeq]
-    exact (hmeasF.comp measurable_snd).indicator
-      (measurableSet_lt measurable_fst measurable_snd)
-  have hbound : ∀ p : ℝ × ℝ,
-      ‖(if p.1 < p.2 then modelStructureFunctions.g1 p.2 Q2 / p.2 else 0)‖ ≤ 1 := by
-    intro p
-    have hval : modelStructureFunctions.g1 p.2 Q2 / p.2
-        = Set.indicator (Set.Ioc (0 : ℝ) 1) (fun _ => (1 : ℝ)) p.2 :=
-      congrFun (modelG1_div_eq_indicator Q2) p.2
-    by_cases h : p.1 < p.2
-    · rw [ite_eq_left h, hval]
-      by_cases hm : p.2 ∈ Set.Ioc (0 : ℝ) 1
-      · simp [hm]
-      · simp [hm]
-    · rw [ite_eq_right h]
-      simp
-  exact ⟨MeasureTheory.Integrable.mono' (MeasureTheory.integrable_const (1 : ℝ))
-    hprodmeas.aestronglyMeasurable (Filter.Eventually.of_forall hbound)⟩
+    WandzuraWilczekAssumptions modelStructureFunctions Q2 :=
+  wandzuraWilczekAssumptions_iff_integrableOn.2 (integrable_modelG1 Q2).integrableOn
 
 /-- **The Burkhardt-Cottingham sum rule, unconditionally, for an explicit pair.**
 `∫₀¹ dx g₂^WW(x, Q²) = 0` at every scale for the Wandzura-Wilczek `g₂` built from `modelG1`,
