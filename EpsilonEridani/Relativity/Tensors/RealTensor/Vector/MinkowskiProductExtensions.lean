@@ -81,6 +81,8 @@ declaration order, the file contains:
   part `s` (defined in `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions`),
   `⟪ofTimeAndSpatial x s, ofTimeAndSpatial x' s'⟫ₘ = x x' - ⟪s, s'⟫`
   (`minkowskiProduct_ofTimeAndSpatial_eq`);
+* positivity of the product of a future timelike vector with a causal vector of unit time component
+  (`minkowskiProduct_ofTimeAndSpatial_one_pos`);
 * the causal-orthogonality bound: the Minkowski orthogonal complement of a non-zero causal
   (time-like or light-like) vector `n` contains no time-like vector, i.e. every `w` with
   `⟪n, w⟫ₘ = 0` has `⟪w, w⟫ₘ ≤ 0` (`minkowskiProduct_self_nonpos_of_causal_of_orthogonal`). For
@@ -360,6 +362,16 @@ theorem minkowskiProduct_self_eq_sq_sub_inner_sq_of_spatialPart_eq_smul {d : ℕ
 lemma minkowskiProduct_ofTimeAndSpatial_eq {d : ℕ} (x x' : ℝ) (s s' : EuclideanSpace ℝ (Fin d)) :
     ⟪ofTimeAndSpatial x s, ofTimeAndSpatial x' s'⟫ₘ = x * x' - ⟪s, s'⟫_ℝ := by
   simp [minkowskiProduct_eq_timeComponent_spatialPart]
+
+/-- The Minkowski product of a future timelike vector with a causal vector of unit time
+component is positive. -/
+lemma minkowskiProduct_ofTimeAndSpatial_one_pos {d : ℕ} {p : Vector d}
+    (hp : ‖p.spatialPart‖ < p.timeComponent) {u : EuclideanSpace ℝ (Fin d)}
+    (hu : ‖u‖ ≤ 1) : 0 < ⟪p, ofTimeAndSpatial 1 u⟫ₘ := by
+  rw [minkowskiProduct_eq_timeComponent_spatialPart, timeComponent_ofTimeAndSpatial_eq,
+    spatialPart_ofTimeAndSpatial_eq, mul_one]
+  exact sub_pos.mpr (((real_inner_le_norm _ _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) hu)).trans_lt hp)
 
 /-- A vector Minkowski-orthogonal to a non-zero causal vector is space-like or light-like:
 if `0 ≤ ⟪n, n⟫ₘ`, `n ≠ 0` and `⟪n, w⟫ₘ = 0`, then `⟪w, w⟫ₘ ≤ 0`. -/

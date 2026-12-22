@@ -358,7 +358,7 @@ theorem tendsto_vertexPauliFormFactor_zero_transfer (α : ℝ) {m : ℝ} (hm : m
 
 /-- The Dirac part of the virtual relative correction (twice the amplitude correction)
  plus the soft-real relative correction of a unit-charged lepton line has a finite limit.
- The soft cutoff is measured in the incoming lepton rest frame, as in `SoftEmission`.
+ The soft cutoff is measured in the incoming lepton rest frame, as in `SoftEmission.Basic`.
  The Pauli term is separately finite by `tendsto_vertexPauliFormFactor`. -/
 theorem tendsto_two_mul_vertexDiracCorrection_add_chargedLineSoftRelativeCorrection
     (α : ℝ) {m Q2 ω₀ : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) (hω : 0 < ω₀) :
@@ -366,7 +366,8 @@ theorem tendsto_two_mul_vertexDiracCorrection_add_chargedLineSoftRelativeCorrect
     Tendsto (fun lam => 2 * vertexDiracCorrection α m Q2 lam +
       chargedLineSoftRelativeCorrection α 1 β lam ω₀) (𝓝[>] 0)
       (𝓝 (2 * vertexDiracFinitePart α m Q2 + α / Real.pi *
-        (chargedLineSoftRemainder β + chargedLineAngularAverage β 1 * Real.log ω₀))) := by
+        (softRadialRemainder (chargedLineAngularAverage β) +
+          chargedLineAngularAverage β 1 * Real.log ω₀))) := by
   dsimp only
   let β := vertexRelativeSpeed m Q2
   have hd := (tendsto_vertexDiracCorrection_add_log α hm hQ).const_mul 2
@@ -374,10 +375,12 @@ theorem tendsto_two_mul_vertexDiracCorrection_add_chargedLineSoftRelativeCorrect
     (abs_vertexRelativeSpeed_lt_one hm hQ) hω
   simp only [one_pow, mul_one] at hs
   have hlim := (hd.add hs).add_const (α / Real.pi * (chargedLineAngularAverage β 1 * Real.log ω₀))
-  have heq : 2 * vertexDiracFinitePart α m Q2 + α / Real.pi * chargedLineSoftRemainder β +
+  have heq : 2 * vertexDiracFinitePart α m Q2 +
+      α / Real.pi * softRadialRemainder (chargedLineAngularAverage β) +
       α / Real.pi * (chargedLineAngularAverage β 1 * Real.log ω₀) =
       2 * vertexDiracFinitePart α m Q2 + α / Real.pi *
-        (chargedLineSoftRemainder β + chargedLineAngularAverage β 1 * Real.log ω₀) := by ring
+        (softRadialRemainder (chargedLineAngularAverage β) +
+          chargedLineAngularAverage β 1 * Real.log ω₀) := by ring
   rw [← heq]
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin (s := Ioi (0 : ℝ))] with lam hlam
