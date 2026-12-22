@@ -309,8 +309,7 @@ lemma wandzuraWilczekAssumptions_iff_integrableOn {G : StructureFunctions} {Q2 :
   have hg1 : MeasureTheory.IntegrableOn (fun τ => (τ - 0) ^ (0 + 1) • g τ) (Set.Ioi 0) := by
     have h' : MeasureTheory.IntegrableOn ((Set.Iic 1).indicator fun y => G.g1 y Q2)
         (Set.Ioi 0) := by
-      rw [MeasureTheory.IntegrableOn, MeasureTheory.integrable_indicator_iff measurableSet_Iic,
-        MeasureTheory.IntegrableOn, MeasureTheory.Measure.restrict_restrict measurableSet_Iic,
+      rw [MeasureTheory.integrableOn_indicator_iff measurableSet_Iic.nullMeasurableSet,
         Set.Iic_inter_Ioi]
       exact h.mono_set Set.Ioc_subset_Icc_self
     refine h'.congr_fun (fun τ (hτ : 0 < τ) => ?_) measurableSet_Ioi
