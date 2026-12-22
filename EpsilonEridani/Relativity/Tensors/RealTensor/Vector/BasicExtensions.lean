@@ -217,6 +217,22 @@ lemma ofTimeAndSpatial_sub {d : ℕ} (x y : ℝ) (s t : EuclideanSpace ℝ (Fin 
   simp only [ofTimeAndSpatial_def, map_sub]
   abel
 
+/-- Adding two vectors with spatial momentum along the same coordinate axis adds their time
+components and longitudinal momenta. -/
+lemma ofTimeAndSpatial_single_add {d : ℕ} (i : Fin d) (x y z w : ℝ) :
+    ofTimeAndSpatial (x + y) (EuclideanSpace.single i (z + w)) =
+      ofTimeAndSpatial x (EuclideanSpace.single i z) +
+        ofTimeAndSpatial y (EuclideanSpace.single i w) := by
+  rw [← ofTimeAndSpatial_add, ← PiLp.single_add]
+
+/-- Subtracting two vectors with spatial momentum along the same coordinate axis subtracts their
+time components and longitudinal momenta. -/
+lemma ofTimeAndSpatial_single_sub {d : ℕ} (i : Fin d) (x y z w : ℝ) :
+    ofTimeAndSpatial (x - y) (EuclideanSpace.single i (z - w)) =
+      ofTimeAndSpatial x (EuclideanSpace.single i z) -
+        ofTimeAndSpatial y (EuclideanSpace.single i w) := by
+  rw [← ofTimeAndSpatial_sub, ← PiLp.single_sub]
+
 /-- Every vector is assembled from its time component and its spatial part. -/
 @[simp]
 lemma ofTimeAndSpatial_timeComponent_spatialPart_eq {d : ℕ} (v : Vector d) :

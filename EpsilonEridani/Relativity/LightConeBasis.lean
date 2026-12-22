@@ -652,19 +652,6 @@ theorem rapidity_single_eq_half_log_minkowskiAxis {d : ℕ} (i : Fin d) {v : Vec
     conj_trivial]
   rw [div_div_div_cancel_right₀ hs0]
 
-/-- The rapidity of a timelike vector with time component `E` and spatial momentum
-`z` along the coordinate axis `i`, in either time direction. -/
-theorem rapidity_ofTimeAndSpatial_single {d : ℕ} (i : Fin d) (E z : ℝ) (h : |z| < |E|) :
-    (ofTimeAndSpatial E (EuclideanSpace.single i z)).rapidity (EuclideanSpace.single i 1) =
-      1 / 2 * Real.log ((E + z) / (E - z)) := by
-  have hz := sq_lt_sq.mpr h
-  rw [rapidity_single_eq_half_log_minkowskiAxis,
-    minkowskiAxis_plus_ofTimeAndSpatial_single, minkowskiAxis_minus_ofTimeAndSpatial_single,
-    div_div_div_cancel_right₀ (by positivity : √(2 : ℝ) ≠ 0)]
-  rw [minkowskiAxis_plus_ofTimeAndSpatial_single, minkowskiAxis_minus_ofTimeAndSpatial_single,
-    div_mul_div_comm, Real.mul_self_sqrt zero_le_two]
-  exact div_pos (by nlinarith only [hz]) (by norm_num)
-
 /-- **A lower bound on a rapidity difference from transverse masses.** Along the axis `i`, let
 `u` and `v` have transverse masses at least `m_u > 0` and `m_v > 0`, in the form
 `m_u² ≤ 2 u⁺ u⁻ = (u⁰)² - (uⁱ)²` and `m_v² ≤ 2 v⁺ v⁻`, with `u⁺ > 0` and `v⁻ > 0`. Then `v` lies

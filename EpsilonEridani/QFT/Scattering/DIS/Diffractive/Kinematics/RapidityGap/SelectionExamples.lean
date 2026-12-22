@@ -53,7 +53,7 @@ private def selectionKinematics (E z : ℝ) : DisKinematics (Vector 3) where
   kPrime := mom[1 / 4, 1 / 4]
   q := mom[7 / 2, -4]
   hq := by
-    rw [← ofTimeAndSpatial_sub, ← PiLp.single_sub]
+    rw [← ofTimeAndSpatial_single_sub]
     norm_num
 
 @[simp] private theorem selectionKinematics_p (E z : ℝ) :
@@ -69,7 +69,7 @@ private theorem pX_selectionKinematics (E z : ℝ) :
     pX (selectionKinematics E z) = mom[17 / 2 - E, -z] := by
   rw [pX_def, deltaLost_def, selectionKinematics_q, selectionKinematics_p,
     selectionKinematics_pPrime]
-  rw [← ofTimeAndSpatial_sub, ← PiLp.single_sub, ← ofTimeAndSpatial_add, ← PiLp.single_add]
+  rw [← ofTimeAndSpatial_single_sub, ← ofTimeAndSpatial_single_add]
   congr 1
   · ring
   · congr 1
@@ -212,7 +212,7 @@ theorem exists_gapSelected_not_massSelected :
   have hpY : p 1 + p 2 = K.pPrime := by
     simp only [p, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_zero, Matrix.head_cons,
       Matrix.tail_cons, K, selectionKinematics_pPrime]
-    rw [← ofTimeAndSpatial_add, ← PiLp.single_add]
+    rw [← ofTimeAndSpatial_single_add]
     norm_num
   have h0 : ((1 : LorentzGroup 3) • p 0).rapidity axis = 1 / 2 * Real.log (1 / 13) := by
     rw [one_smul]

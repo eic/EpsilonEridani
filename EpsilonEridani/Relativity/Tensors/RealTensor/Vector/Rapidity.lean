@@ -318,6 +318,14 @@ theorem rapidity_single (v : Vector d) (i : Fin d) :
     v.rapidity (EuclideanSpace.single i 1) = artanh (v (Sum.inr i) / v (Sum.inl 0)) := by
   simp [rapidity_def, EuclideanSpace.inner_single_right]
 
+/-- The rapidity of a timelike vector with time component `E` and spatial momentum
+`z` along the coordinate axis `i`, in either time direction. -/
+theorem rapidity_ofTimeAndSpatial_single (i : Fin d) (E z : ℝ) (h : |z| < |E|) :
+    (ofTimeAndSpatial E (EuclideanSpace.single i z)).rapidity (EuclideanSpace.single i 1) =
+      1 / 2 * Real.log ((E + z) / (E - z)) := by
+  rw [rapidity_eq_half_log (by simpa [EuclideanSpace.inner_single_right] using h)]
+  simp [EuclideanSpace.inner_single_right]
+
 /-- **Rapidity is additive under boosts along the axis.** The boost with speed `β`, `|β| < 1`,
 along the coordinate axis `i` lowers the rapidity along that axis by `artanh β`, the rapidity of
 the boost, for any `v` inside the light cone along the axis, `|vⁱ| < |v⁰|`, in either time
