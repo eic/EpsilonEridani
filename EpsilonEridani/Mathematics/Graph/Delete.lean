@@ -13,9 +13,8 @@ public import Mathlib.Data.Set.Finite.Basic
 
 Restricting or deleting edges preserves finiteness of the vertex and edge sets, restricting to
 a set of edges of the graph keeps exactly those edges, and deleting edges from a restriction is
-again a restriction; restricting to edges disjoint from the deleted ones undoes a deletion. Each
-edge has finitely many ends, and inducing on a set of vertices that contains every end of every
-edge keeps every edge.
+again a restriction, as is restricting a graph with edges deleted. Each edge has finitely many
+ends, and inducing on a set of vertices that contains every end of every edge keeps every edge.
 -/
 
 public section
@@ -24,7 +23,7 @@ open Set
 
 namespace Graph
 
-variable {α β : Type*} {G : Graph α β} {F D : Set β}
+variable {α β : Type*} {G : Graph α β} {F : Set β}
 
 instance [Finite V(G)] : Finite V(G.restrict F) := by
   rw [vertexSet_restrict]
@@ -67,12 +66,12 @@ theorem restrict_deleteEdges (G : Graph α β) (F D : Set β) :
     simp only [deleteEdges_isLink, restrict_isLink, mem_sdiff]
     tauto
 
-/-- Restricting to edges disjoint from the deleted ones undoes the deletion. -/
-theorem deleteEdges_restrict_of_disjoint (h : Disjoint F D) :
-    (G.deleteEdges D).restrict F = G.restrict F :=
+/-- Restricting a graph with edges deleted restricts to the remaining edges. -/
+@[simp]
+theorem deleteEdges_restrict (G : Graph α β) (F D : Set β) :
+    (G.deleteEdges D).restrict F = G.restrict (F \ D) :=
   Graph.ext (by simp) fun e x y => by
-    simp only [restrict_isLink, deleteEdges_isLink]
-    have := fun he : e ∈ F => h.notMem_of_mem_left he
+    simp only [restrict_isLink, deleteEdges_isLink, mem_sdiff]
     tauto
 
 end Graph
