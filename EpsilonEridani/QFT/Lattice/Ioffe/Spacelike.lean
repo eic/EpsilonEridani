@@ -5,10 +5,7 @@ Authors: witeg4, Codex
 -/
 module
 
-public import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import EpsilonEridani.QFT.Lattice.Quasi.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
