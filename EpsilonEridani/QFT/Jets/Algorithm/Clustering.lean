@@ -69,6 +69,8 @@ never paired with itself.
   history ending in a terminal state ends with the jets `jets m R yCut s`, which are then a
   function of the input; `jets_congr`: two final states whose clusterings reach the same terminal
   states have the same jets.
+* `jetMultiplicity m R yCut s` is the number of jets, at most the number of particles of `s`
+  (`jetMultiplicity_le`).
 
 ## References
 
@@ -313,6 +315,17 @@ theorem ClusterStep.beam_of_beamDist_eq {a c : V} {rest : Multiset V} (jets : Mu
     fun e f r he => hpair e f (a ::ₘ r) ?_
   rw [← he, Multiset.cons_swap a e, Multiset.cons_swap a f]
 
+/-- Merging the same unordered pair of two decompositions `a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest'`
+of a multiset of pseudojets gives the same pseudojets. -/
+theorem RecombinationScheme.merge_cons_eq_merge_cons_of_sym2_eq (R : RecombinationScheme V)
+    {a b c d : V} {rest rest' : Multiset V} (hs : a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest')
+    (h : s(a, b) = s(c, d)) : R.merge a b ::ₘ rest = R.merge c d ::ₘ rest' := by
+  rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · rw [Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
+    rw [hs]
+  · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
+    rw [hs, R.merge_comm]
+
 /-- The local confluence of the clustering when no pair distance below the cut is tied: two steps
 from a state whose pair distances below the cut are not tied either agree or are joined by one
 further step each. -/
@@ -324,12 +337,8 @@ theorem ClusterStep.eq_or_join_of_isPairTieFree (hP : IsPairTieFree m yCut s.pse
   case merge.merge a b rest jets hp hb hc c d rest' hp' hb' hc' =>
     have heq := le_antisymm (hp c d rest' hs.symm) (hp' a b rest hs)
     left
-    rcases Sym2.eq_iff.1 (hP.eq_of_pairDist_eq a b c d rest rest' rfl hs.symm hc heq) with
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rw [Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
-      rw [hs]
-    · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
-      rw [hs, R.merge_comm]
+    rw [R.merge_cons_eq_merge_cons_of_sym2_eq hs
+      (hP.eq_of_pairDist_eq a b c d rest rest' rfl hs.symm hc heq)]
   case merge.beam a b rest jets hp hb hc c rest' hb' hp' =>
     have hcP : c ∈ a ::ₘ b ::ₘ rest := hs ▸ Multiset.mem_cons_self c rest'
     exact absurd (hp' a b rest hs) (hP.not_beamDist_le_pairDist_or_le_pairDist hb hc hcP)
@@ -393,7 +402,7 @@ history ends with these jets (`jets_eq_of_isPairTieFree`); at a tie different hi
 with different jets (`exists_reflTransGen_clusterStep_jets_card_ne`), and `jets` is one of them.
 The choice depends only on the terminal states reachable from `s`, so two final states whose
 clusterings reach the same terminal states have the same jets (`jets_congr`). The jet multiplicity
-is `(jets m R yCut s).card`. -/
+is `jetMultiplicity m R yCut s`. -/
 noncomputable def jets (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ)
     (s : Multiset V) : Multiset V :=
   Classical.epsilon fun J => ReflTransGen (ClusterStep m R yCut) (.init s) ⟨0, J⟩
@@ -430,19 +439,16 @@ theorem jets_eq_of_isPairTieFree {s : Multiset V}
   rw [eq_of_reflTransGen_clusterStep_of_isPairTieFree hsep h ht
     (reflTransGen_clusterStep_init_jets m R yCut s) (ClusterState.isTerminal_def.2 rfl)]
 
-/-- The empty final state has no jets. -/
-@[simp]
-theorem jets_zero (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ) :
-    jets m R yCut 0 = 0 := by
-  rcases (reflTransGen_clusterStep_init_jets m R yCut 0).cases_head with h | ⟨_, h, -⟩
-  · rw [ClusterState.init_def] at h
-    exact (ClusterState.mk.inj h).2.symm
-  · exact absurd (ClusterState.isTerminal_def.2 rfl) h.not_isTerminal
-
 /-- A clustering of `s` has at most as many jets as `s` has particles. -/
 theorem card_jets_le (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ)
     (s : Multiset V) : (jets m R yCut s).card ≤ s.card :=
   card_jets_le_of_reflTransGen_clusterStep_init (reflTransGen_clusterStep_init_jets m R yCut s)
+
+/-- The empty final state has no jets. -/
+@[simp]
+theorem jets_zero (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ) :
+    jets m R yCut 0 = 0 :=
+  Multiset.card_eq_zero.1 (Nat.le_zero.1 (card_jets_le m R yCut 0))
 
 /-- Conservation of momentum in the `E` scheme: the jets of a clustering of `s` add up to the
 total momentum of `s`. -/
@@ -451,6 +457,27 @@ theorem jets_sum_eScheme [AddCommMonoid V] (m : ClusteringMeasure V) (yCut : Wit
     (s : Multiset V) : (jets m (eScheme V) yCut s).sum = s.sum :=
   jets_sum_eq_of_reflTransGen_clusterStep_eScheme (reflTransGen_clusterStep_init_jets m _ yCut s)
     (ClusterState.isTerminal_def.2 rfl)
+
+/-- The jet multiplicity of the final state `s` clustered with the measure `m`, the scheme `R` and
+the cut `yCut`: the number of jets `(jets m R yCut s).card`. -/
+noncomputable def jetMultiplicity (m : ClusteringMeasure V) (R : RecombinationScheme V)
+    (yCut : WithTop ℝ) (s : Multiset V) : ℕ :=
+  (jets m R yCut s).card
+
+theorem jetMultiplicity_def (m : ClusteringMeasure V) (R : RecombinationScheme V)
+    (yCut : WithTop ℝ) (s : Multiset V) : jetMultiplicity m R yCut s = (jets m R yCut s).card :=
+  (rfl)
+
+/-- The empty final state has jet multiplicity `0`. -/
+@[simp]
+theorem jetMultiplicity_zero (m : ClusteringMeasure V) (R : RecombinationScheme V)
+    (yCut : WithTop ℝ) : jetMultiplicity m R yCut 0 = 0 := by
+  rw [jetMultiplicity_def, jets_zero, Multiset.card_zero]
+
+/-- The jet multiplicity of a clustering of `s` is at most the number of particles of `s`. -/
+theorem jetMultiplicity_le (m : ClusteringMeasure V) (R : RecombinationScheme V)
+    (yCut : WithTop ℝ) (s : Multiset V) : jetMultiplicity m R yCut s ≤ s.card :=
+  card_jets_le m R yCut s
 
 /-! ### An explicit tie -/
 

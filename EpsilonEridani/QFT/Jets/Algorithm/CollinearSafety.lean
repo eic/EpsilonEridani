@@ -26,11 +26,15 @@ fragments are at pair distance `0`, as soon as every other distance and the cut 
   merging such a pair first changes neither the terminal states reached nor the jets.
 * `RecombinationScheme.IsCollinearExactOn.jets_smul_cons_one_sub_smul_cons`: collinear safety of
   the jets, for a scheme collinear exact on a set containing the split momentum (the `E` scheme
-  on every momentum, the `p` and `E₀` schemes on massless momenta). The jet multiplicity
-  `(jets m R yCut s).card`, the jet momenta and every function of them are therefore unchanged.
-* `Frame.jets_genKtMeasure_smul_cons_one_sub_smul_cons`: for the generalised-`k_T` measure the
-  separation hypothesis of an exact splitting reduces to the positivity of the remaining
-  distances and of the cut.
+  on every momentum, the `p` and `E₀` schemes on massless momenta of nonnegative (for `E₀`,
+  positive) energy (`Frame.isCollinearExactOn_pScheme`, `Frame.isCollinearExactOn_e0Scheme`)).
+  The jet momenta and every function of them are therefore unchanged, in particular the jet
+  multiplicity
+  (`RecombinationScheme.IsCollinearExactOn.jetMultiplicity_smul_cons_one_sub_smul_cons`).
+* `Frame.jets_genKtMeasure_smul_cons_one_sub_smul_cons` and
+  `Frame.jetMultiplicity_genKtMeasure_smul_cons_one_sub_smul_cons`: for the generalised-`k_T`
+  measure the separation hypothesis of an exact splitting reduces to the positivity of the
+  remaining distances and of the cut.
 
 ## References
 
@@ -66,11 +70,7 @@ theorem clusterStep_cons_cons_iff_of_pairDist_lt
       injection hs with hs hJ
       subst hJ
       by_cases hcd : s(c, d) = s(a, b)
-      · rcases Sym2.eq_iff.1 hcd with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · rw [Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
-          rw [hs]
-        · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
-          rw [hs, R.merge_comm]
+      · rw [R.merge_cons_eq_merge_cons_of_sym2_eq hs.symm hcd]
       · exact absurd (hp a b rest hs) (not_le.2 (hpair c d rest' hs.symm hcd))
     | beam c rest' J' hb hp =>
       injection hs with hs
@@ -135,6 +135,22 @@ theorem RecombinationScheme.IsCollinearExactOn.jets_smul_cons_one_sub_smul_cons 
     jets m R yCut (z • p ::ₘ (1 - z) • p ::ₘ s) = jets m R yCut (p ::ₘ s) := by
   rw [jets_cons_cons_of_pairDist_lt hpair hbeam hcut, hR.merge_smul_one_sub_smul hp z hz]
 
+/-- Collinear safety of the jet multiplicity: for a scheme collinear exact on a set `S` containing
+`p`, splitting `p` into the collinear pair `z • p`, `(1 - z) • p` does not change the jet
+multiplicity, provided the pair distance of the two fragments is strictly below that of every
+other pair, every beam distance and the cut. -/
+theorem RecombinationScheme.IsCollinearExactOn.jetMultiplicity_smul_cons_one_sub_smul_cons
+    {S : Set V} (hR : R.IsCollinearExactOn S) {p : V} (hp : p ∈ S) {z : ℝ}
+    (hz : z ∈ Set.Icc (0 : ℝ) 1) {s : Multiset V}
+    (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = z • p ::ₘ (1 - z) • p ::ₘ s →
+      s(c, d) ≠ s(z • p, (1 - z) • p) → m.pairDist (z • p) ((1 - z) • p) < m.pairDist c d)
+    (hbeam : ∀ c ∈ z • p ::ₘ (1 - z) • p ::ₘ s, m.pairDist (z • p) ((1 - z) • p) < m.beamDist c)
+    (hcut : (m.pairDist (z • p) ((1 - z) • p) : WithTop ℝ) < yCut) :
+    jetMultiplicity m R yCut (z • p ::ₘ (1 - z) • p ::ₘ s) =
+      jetMultiplicity m R yCut (p ::ₘ s) := by
+  rw [jetMultiplicity_def, jetMultiplicity_def,
+    hR.jets_smul_cons_one_sub_smul_cons hp hz hpair hbeam hcut]
+
 end Collinear
 
 section GenKt
@@ -165,6 +181,22 @@ theorem Frame.jets_genKtMeasure_smul_cons_one_sub_smul_cons (hg : g.IsSymm) (p �
   · exact hpair
   · exact hbeam
   · exact hcut
+
+/-- Collinear safety of the generalised-`k_T` jet multiplicity: for a scheme collinear exact on a
+set containing a momentum `k` of nonzero spatial norm, the exact collinear splitting of `k` into
+`z • k`, `(1 - z) • k` with `0 < z < 1` does not change the jet multiplicity as soon as every other
+pair distance, every beam distance and the cut are positive. -/
+theorem Frame.jetMultiplicity_genKtMeasure_smul_cons_one_sub_smul_cons (hg : g.IsSymm)
+    (p ρ : ℝ) {S : Set V} (hR : R.IsCollinearExactOn S) {k : V} (hkS : k ∈ S)
+    (hk : F.spatialNorm k ≠ 0) {z : ℝ} (hz : z ∈ Set.Ioo (0 : ℝ) 1) {s : Multiset V}
+    (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = z • k ::ₘ (1 - z) • k ::ₘ s →
+      s(c, d) ≠ s(z • k, (1 - z) • k) → 0 < F.genKtDist p ρ c d)
+    (hbeam : ∀ c ∈ z • k ::ₘ (1 - z) • k ::ₘ s, 0 < F.genKtBeamDist p c)
+    (hcut : (0 : WithTop ℝ) < yCut) :
+    jetMultiplicity (F.genKtMeasure hg p ρ) R yCut (z • k ::ₘ (1 - z) • k ::ₘ s) =
+      jetMultiplicity (F.genKtMeasure hg p ρ) R yCut (k ::ₘ s) := by
+  rw [jetMultiplicity_def, jetMultiplicity_def,
+    F.jets_genKtMeasure_smul_cons_one_sub_smul_cons hg p ρ hR hkS hk hz hpair hbeam hcut]
 
 end GenKt
 
