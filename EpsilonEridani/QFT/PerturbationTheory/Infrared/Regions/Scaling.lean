@@ -44,6 +44,7 @@ the exponent is only an upper bound.
   `(2, 2, 2)`.
 * `Scaling.glauber`: the Glauber set, the triples `(a, b, 1)` with `a + b > 2`.
 * `Scaling.virtExp`: the virtuality exponent `min (a + b) (2 c)`.
+* `Scaling.measureExp`: the measure exponent `a + b + (d - 2) * c` in spacetime dimension `d`.
 * `HasScalingLE L s Q k`: the light-cone components of the family `k lam` are bounded by the
   powers of `lam` that `s` prescribes, as `lam → 0⁺`.
 * `HasScaling L s Q k`: they are of exactly those orders.
@@ -235,6 +236,57 @@ theorem virtExp_ultrasoft : ultrasoft.virtExp = 4 := by
 theorem virtExp_of_mem_glauber {s : Scaling} (hs : s ∈ glauber) : s.virtExp = 2 := by
   rw [virtExp_eq_two_mul_transverse (two_mul_transverse_lt_of_mem_glauber hs).le,
     (mem_glauber.1 hs).1, mul_one]
+
+/-- The measure exponent in spacetime dimension `d`. The two longitudinal coordinates
+contribute one power each, and the `d - 2` transverse coordinates contribute the remaining
+powers. The exponent is defined for real `d` to allow dimensional regularization. -/
+def measureExp (s : Scaling) (d : ℝ) : ℝ :=
+  s.plus + s.minus + (d - 2) * s.transverse
+
+-- The dedicated simp lemmas below normalize the named scalings. This formula can be
+-- used explicitly for arbitrary scalings.
+theorem measureExp_def (s : Scaling) (d : ℝ) :
+    s.measureExp d = s.plus + s.minus + (d - 2) * s.transverse := (rfl)
+
+/-- The product of the scaling cutoffs, counting the transverse dimensions, is the
+power-counting factor given by the measure exponent. -/
+theorem cutoff_product_eq (s : Scaling) {n d : ℕ} (hd : n + 2 = d)
+    {Q lam : ℝ} (hlam : 0 < lam) :
+    (Q * lam ^ s.plus) * (Q * lam ^ s.minus) * (Q * lam ^ s.transverse) ^ n =
+      Q ^ d * lam ^ s.measureExp (d : ℝ) := by
+  subst d
+  have hexp : s.measureExp (↑(n + 2) : ℝ) = s.plus + s.minus + s.transverse * n := by
+    simp [measureExp_def, mul_comm]
+  rw [hexp, Real.rpow_add hlam, Real.rpow_add hlam, Real.rpow_mul_natCast hlam.le]
+  rw [mul_pow, pow_add]
+  ring
+
+/-- The hard region has measure exponent zero. -/
+@[simp]
+theorem measureExp_hard (d : ℝ) : hard.measureExp d = 0 := by
+  simp [measureExp_def]
+
+/-- The collinear-plus region has measure exponent `d`. -/
+@[simp]
+theorem measureExp_collinearPlus (d : ℝ) : collinearPlus.measureExp d = d := by
+  simp [measureExp_def]
+
+/-- The collinear-minus region has measure exponent `d`. -/
+@[simp]
+theorem measureExp_collinearMinus (d : ℝ) : collinearMinus.measureExp d = d := by
+  simp [measureExp_def]
+
+/-- The soft region has measure exponent `d`. -/
+@[simp]
+theorem measureExp_soft (d : ℝ) : soft.measureExp d = d := by
+  simp [measureExp_def]
+  ring
+
+/-- The ultrasoft region has measure exponent `2 * d`. -/
+@[simp]
+theorem measureExp_ultrasoft (d : ℝ) : ultrasoft.measureExp d = 2 * d := by
+  simp [measureExp_def]
+  ring
 
 /-! ### The order on scalings
 
