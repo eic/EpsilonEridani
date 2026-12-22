@@ -54,10 +54,6 @@ axis `j`).
 * `integrable_impactParameterTransform_of_integrable_norm_sq_mul`,
   `integrable_sq_apply_mul_impactParameterTransform`: a transform with a finite second moment is
   integrable, and so are its coordinate moments `bⱼ² q`.
-* `integrable_cos_mul_impactParameterTransform`: an integrable transform stays integrable
-  against a cosine phase `cos (f b)`.
-* `integral_one_sub_cos_mul_impactParameterTransform`: Fourier inversion relative to the
-  forward value, `∫ d²b (1 - cos(2π ⟪b, Δ⊥⟫)) q(x, b) = H(x, 0, 0) - H(x, 0, -‖Δ⊥‖²)`.
 * `eventually_integral_cos_mul_impactParameterTransform`,
   `eventually_integral_one_sub_cos_mul_impactParameterTransform`: Fourier inversion along a
   coordinate axis, `∫ d²b cos(2π √(-t) bⱼ) q(x, b) = H(x, 0, t)` for `t < 0` near `0`, and its
@@ -186,16 +182,6 @@ theorem integrable_impactParameterTransform_of_integrable_norm_sq_mul
       Real.fourier_eq_zero_of_not_integrable hint, Pi.zero_apply, Complex.zero_re]
     exact integrable_zero _ _ _
 
-/-- An integrable impact-parameter transform stays integrable against a cosine phase:
-`b ↦ cos (f b) q(x, b)` is integrable for any a.e.-strongly measurable phase `f`, since
-`|cos| ≤ 1`. -/
-theorem integrable_cos_mul_impactParameterTransform
-    (hFint : Integrable (impactParameterTransform H i x)) {f : Transverse → ℝ}
-    (hf : AEStronglyMeasurable f) :
-    Integrable fun b => cos (f b) * impactParameterTransform H i x b :=
-  hFint.bdd_mul (c := 1) (continuous_cos.comp_aestronglyMeasurable hf) (ae_of_all _ fun b => by
-    simpa only [norm_eq_abs] using abs_cos_le_one _)
-
 /-- A finite second moment `∫ ‖b‖² q` of the impact-parameter transform bounds each coordinate
 moment: `b ↦ bⱼ² q(x, b)` is integrable. -/
 theorem integrable_sq_apply_mul_impactParameterTransform
@@ -210,22 +196,6 @@ theorem integrable_sq_apply_mul_impactParameterTransform
       pow_le_pow_left₀ (norm_nonneg _) (PiLp.norm_apply_le b j) 2
   simp only [norm_mul, norm_pow, Real.norm_eq_abs, sq_abs, abs_norm]
   gcongr
-
-/-- **Inversion relative to the forward value.** If the zero-skewness profile is integrable and
-continuous at `0` and at `Δ⊥`, and its impact-parameter transform is integrable, then
-`∫ d²b (1 - cos(2π ⟪b, Δ⊥⟫)) q(x, b) = H(x, 0, 0) - H(x, 0, -‖Δ⊥‖²)`. -/
-theorem integral_one_sub_cos_mul_impactParameterTransform
-    (hint : Integrable (zeroSkewnessProfile H i x))
-    (hFint : Integrable (impactParameterTransform H i x)) {Δ : Transverse}
-    (hΔ : ContinuousAt (zeroSkewnessProfile H i x) Δ)
-    (h0 : ContinuousAt (zeroSkewnessProfile H i x) 0) :
-    ∫ b, (1 - cos (2 * π * ⟪b, Δ⟫_ℝ)) * impactParameterTransform H i x b =
-      H i x 0 0 - H i x 0 (-‖Δ‖ ^ 2) := by
-  have hcos := integrable_cos_mul_impactParameterTransform hFint
-    (f := fun b => 2 * π * ⟪b, Δ⟫_ℝ) (by fun_prop)
-  simp only [one_sub_mul]
-  rw [integral_sub hFint hcos, integral_cos_mul_impactParameterTransform hint hFint hΔ,
-    integral_impactParameterTransform hint hFint h0]
 
 /-- On the spacelike half-line `t ≤ 0`, the axis vector `√(-t) eⱼ` has `‖√(-t) eⱼ‖² = -t`. -/
 private lemma norm_sqrt_neg_smul_single_sq {t : ℝ} (ht : t ≤ 0) (j : Fin 2) :

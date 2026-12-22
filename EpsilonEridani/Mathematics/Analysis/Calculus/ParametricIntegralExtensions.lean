@@ -11,14 +11,15 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 /-!
 # Derivatives of parametric integrals within a set
 
-Mathlib's `hasDerivAt_integral_of_dominated_loc_of_lip` differentiates `x ↦ ∫ F x a ∂μ` under
-the integral sign at an interior point, from a Lipschitz bound on a neighbourhood of `x₀`. This
+Mathlib's `hasFDerivAt_integral_of_dominated_loc_of_lip'` differentiates `x ↦ ∫ F x a ∂μ` under
+the integral sign at an interior point, from a pointwise Lipschitz bound at `x₀` on a
+neighbourhood of `x₀` (the primed form; the unprimed names take `LipschitzOnWith`). This
 file gives the one-sided analogue, for a derivative within a set `s`: the Lipschitz bound
 `‖F x a - F x₀ a‖ ≤ bound a * ‖x - x₀‖` is needed only for `x` near `x₀` in `s`, and the
 pointwise derivatives are derivatives within `s`. It applies, for instance, to a one-sided slope
 at the endpoint of a half-line, where no two-sided Lipschitz bound is available.
 
-* `hasDerivWithinAt_integral_of_dominated_loc_of_lip`: under these hypotheses
+* `hasDerivWithinAt_integral_of_dominated_loc_of_lip'`: under these hypotheses
   `x ↦ ∫ F x a ∂μ` has derivative `∫ F' a ∂μ` at `x₀` within `s`.
 -/
 
@@ -38,7 +39,7 @@ measurable for `x` near `x₀` in `s`, `F x₀` is integrable, `‖F x a - F x�
 for `x` near `x₀` in `s` with an integrable `bound`, and `x ↦ F x a` has derivative `F' a` at
 `x₀` within `s` for almost every `a`, then `x ↦ ∫ F x a ∂μ` has derivative `∫ F' a ∂μ` at `x₀`
 within `s`. -/
-theorem hasDerivWithinAt_integral_of_dominated_loc_of_lip
+theorem hasDerivWithinAt_integral_of_dominated_loc_of_lip'
     (hF_meas : ∀ᶠ x in 𝓝[s] x₀, AEStronglyMeasurable (F x) μ) (hF_int : Integrable (F x₀) μ)
     (h_lip : ∀ᶠ x in 𝓝[s] x₀, ∀ᵐ a ∂μ, ‖F x a - F x₀ a‖ ≤ bound a * ‖x - x₀‖)
     (bound_integrable : Integrable bound μ)

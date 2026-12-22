@@ -112,7 +112,7 @@ theorem hasDerivWithinAt_mellinMomentGpd_zero_zero_skewness
     ext t
     simp only [mellinMomentGpd_eq_integral, pow_zero, one_mul]
   rw [hM, ← integral_const_mul]
-  refine hasDerivWithinAt_integral_of_dominated_loc_of_lip
+  refine hasDerivWithinAt_integral_of_dominated_loc_of_lip'
     (bound := fun x => 2 * π ^ 2 * ∫ b, ‖b‖ ^ 2 * |impactParameterTransform H i x b|)
     ?_ hH0 ?_ (hbound.const_mul _) ?_
   · filter_upwards [self_mem_nhdsWithin] with t (ht : t ≤ 0)
