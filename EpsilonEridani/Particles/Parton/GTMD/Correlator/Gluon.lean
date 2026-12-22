@@ -263,7 +263,7 @@ lemma regularGluonCorrelator_def (i j : Fin 2)
           (gluonLightFrontProfile W ρ F L Λ v u i j) := (rfl)
 
 /-- The regular gluon correlator vanishes at zero parton plus momentum by total division. -/
-theorem regularGluonCorrelator_of_mul_plusComponent_eq_zero (i j : Fin 2)
+theorem regularGluonCorrelator_eq_zero_of_mul_plusComponent_eq_zero (i j : Fin 2)
     (h : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j)) (x : ℝ) (kT : Transverse)
     (hx : x * plusComponent ((2⁻¹ : ℝ) • (p + p')) = 0) :
     regularGluonCorrelator W ρ F L Λ v u i j h x kT = 0 := by
