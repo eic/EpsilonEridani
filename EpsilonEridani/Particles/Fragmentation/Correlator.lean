@@ -141,8 +141,18 @@ variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
 def stateWeight (x : X) : ℝ≥0 := ‖A K 0 x‖₊ ^ 2
 
 omit [MeasurableSpace X] in
+theorem stateWeight_def (x : X) : K.stateWeight A x = ‖A K 0 x‖₊ ^ 2 := (rfl)
+
+omit [MeasurableSpace X] in
 @[simp]
 theorem coe_stateWeight (x : X) : (K.stateWeight A x : ℝ) = ‖A K 0 x‖ ^ 2 := (rfl)
+
+/-- A measurable origin amplitude gives measurable final-state weights. -/
+@[fun_prop]
+theorem measurable_stateWeight [MeasurableSpace E] [OpensMeasurableSpace E]
+    (hA : Measurable (A K 0)) : Measurable (K.stateWeight A) := by
+  rw [funext (K.stateWeight_def A)]
+  exact hA.nnNorm.pow_const 2
 
 /-- The spectral weight grouped by light-cone Fourier frequency. -/
 def spectralMeasure : Measure ℝ :=
@@ -163,9 +173,30 @@ theorem spectralMeasure_apply (hr : Measurable fun x => K.frequency (r x))
 is finite. -/
 theorem isFiniteMeasure_spectralMeasure_iff (hr : Measurable fun x => K.frequency (r x)) :
     IsFiniteMeasure (K.spectralMeasure μ r A) ↔
-      (∫⁻ x, (K.stateWeight A x : ℝ≥0∞) ∂μ) < ∞ := by
-  rw [isFiniteMeasure_iff, K.spectralMeasure_apply μ r A hr MeasurableSet.univ]
-  simp
+      (∫⁻ x, (K.stateWeight A x : ℝ≥0∞) ∂μ) < ∞ :=
+  (Measure.isFiniteMeasure_map_iff hr.aemeasurable).trans
+    (isFiniteMeasure_withDensity_iff.trans lt_top_iff_ne_top.symm)
+
+/-- Lower integration against the spectrum is the weighted lower integral over final states. -/
+theorem lintegral_spectralMeasure (hr : Measurable fun x => K.frequency (r x))
+    (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ ω, f ω ∂K.spectralMeasure μ r A =
+      ∫⁻ x, (K.stateWeight A x : ℝ≥0∞) * f (K.frequency (r x)) ∂μ := by
+  rw [spectralMeasure_def, lintegral_map hf hr]
+  simpa only [Pi.mul_apply, Function.comp_def] using
+    lintegral_withDensity_eq_lintegral_mul₀ hA.coe_nnreal_ennreal (hf.comp hr).aemeasurable
+
+/-- An almost everywhere strongly measurable test function is integrable against the spectrum
+exactly when its weighted pullback to the final states is integrable. -/
+theorem integrable_spectralMeasure_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hr : Measurable fun x => K.frequency (r x))
+    (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → F}
+    (hf : AEStronglyMeasurable f (K.spectralMeasure μ r A)) :
+    Integrable f (K.spectralMeasure μ r A) ↔
+      Integrable (fun x => ‖A K 0 x‖ ^ 2 • f (K.frequency (r x))) μ := by
+  rw [spectralMeasure_def] at hf ⊢
+  rw [integrable_map_measure hf hr.aemeasurable, integrable_withDensity_iff_integrable_coe_smul₀ hA]
+  simp only [Function.comp_def, coe_stateWeight]
 
 /-- Integrating a measurable test function against the spectrum amounts to summing its values
 on the final states, weighted by the squared matrix elements. -/
@@ -254,7 +285,7 @@ end Profile
 
 /-- The spectrum is concentrated on frequencies at least one, as a consequence of the causal
 condition on the unobserved momentum. -/
-theorem ae_one_le_spectralMeasure
+theorem ae_spectralMeasure_one_le
     (hr : Measurable fun x => K.frequency (r x))
     (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) :
     ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω := by
@@ -277,18 +308,14 @@ theorem fractionMeasure_eq_map (hr : Measurable fun x => K.frequency (r x)) :
   simp only [fractionMeasure_def, spectralMeasure_def, Measure.map_map measurable_inv hr,
     Function.comp_def, fraction_def]
 
-/-- Measurability of the frequency on final states gives measurability of its reciprocal. -/
-theorem measurable_fraction_comp (hr : Measurable fun x => K.frequency (r x)) :
-    Measurable fun x => K.fraction (r x) := by
-  simpa only [fraction_def, Function.comp_def] using measurable_inv.comp hr
-
 /-- The weight of a measurable set of fractions is the sum over final states with fraction in
 that set. -/
 theorem fractionMeasure_apply (hr : Measurable fun x => K.frequency (r x))
     {t : Set ℝ} (ht : MeasurableSet t) :
     K.fractionMeasure μ r A t =
       ∫⁻ x in (fun x => K.fraction (r x)) ⁻¹' t, (K.stateWeight A x : ℝ≥0∞) ∂μ := by
-  have hf := K.measurable_fraction_comp r hr
+  have hf : Measurable fun x => K.fraction (r x) := by
+    simpa only [fraction_def] using hr.fun_inv
   rw [K.fractionMeasure_eq_map μ r A hr, Measure.map_apply hf ht,
     withDensity_apply _ (hf ht)]
 
@@ -296,6 +323,29 @@ theorem fractionMeasure_apply (hr : Measurable fun x => K.frequency (r x))
 theorem isFiniteMeasure_fractionMeasure_iff :
     IsFiniteMeasure (K.fractionMeasure μ r A) ↔ IsFiniteMeasure (K.spectralMeasure μ r A) := by
   rw [fractionMeasure_def, Measure.isFiniteMeasure_map_iff measurable_inv.aemeasurable]
+
+/-- Lower integration against the fraction spectrum is the weighted lower integral of the test
+function evaluated at each state's momentum fraction. -/
+theorem lintegral_fractionMeasure (hr : Measurable fun x => K.frequency (r x))
+    (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ z, f z ∂K.fractionMeasure μ r A =
+      ∫⁻ x, (K.stateWeight A x : ℝ≥0∞) * f (K.fraction (r x)) ∂μ := by
+  rw [fractionMeasure_def, lintegral_map hf measurable_inv]
+  simpa only [fraction_def, Function.comp_def] using
+    K.lintegral_spectralMeasure μ r A hr hA (hf.comp measurable_inv)
+
+/-- An almost everywhere strongly measurable test function is integrable against the fraction
+spectrum exactly when its weighted pullback to the final states is integrable. -/
+theorem integrable_fractionMeasure_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hr : Measurable fun x => K.frequency (r x))
+    (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → F}
+    (hf : AEStronglyMeasurable f (K.fractionMeasure μ r A)) :
+    Integrable f (K.fractionMeasure μ r A) ↔
+      Integrable (fun x => ‖A K 0 x‖ ^ 2 • f (K.fraction (r x))) μ := by
+  rw [fractionMeasure_def] at hf ⊢
+  rw [integrable_map_measure hf measurable_inv.aemeasurable]
+  simpa only [fraction_def, Function.comp_def] using
+    K.integrable_spectralMeasure_iff μ r A hr hA (hf.comp_measurable measurable_inv)
 
 /-- Integration against the fraction spectrum is the weighted final-state sum of the test
 function evaluated at each state's momentum fraction. -/
@@ -308,11 +358,12 @@ theorem integral_fractionMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace
     K.integral_spectralMeasure μ r A hr hA (hf.comp_measurable measurable_inv)
 
 /-- The spectral weight in the `z` variable is concentrated on the physical interval `(0,1]`. -/
-theorem ae_mem_Ioc_fractionMeasure
+theorem ae_fractionMeasure_mem_Ioc
     (hr : Measurable fun x => K.frequency (r x))
     (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) :
     ∀ᵐ z ∂K.fractionMeasure μ r A, z ∈ Set.Ioc (0 : ℝ) 1 := by
-  have hf := K.measurable_fraction_comp r hr
+  have hf : Measurable fun x => K.fraction (r x) := by
+    simpa only [fraction_def] using hr.fun_inv
   rw [K.fractionMeasure_eq_map μ r A hr, ae_map_iff hf.aemeasurable
     (p := fun z : ℝ => z ∈ Set.Ioc 0 1) measurableSet_Ioc]
   exact (withDensity_absolutelyContinuous _ _).ae_le <|
