@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Convolution
 /-!
 # Integrability of a function of a difference on a product of sets
 
-For a right-invariant measure `μ` and an s-finite measure `ν` on an additive group, a function `g`
+For a right-invariant measure `μ` and a measure `ν` on an additive group, a function `g`
 `μ`-integrable on `S` gives, through the difference `u - v`, a function `(u, v) ↦ g (u - v)`
 integrable on `s × t` for `μ` on `s` and `ν` on `t` whenever `s - t ⊆ S` and `ν t` is finite. It
 is the convolution integrand of the constant `1` on `t` with `g` cut off to `S`
@@ -31,16 +31,17 @@ public section
 open MeasureTheory Set
 open scoped Pointwise
 
-/-- For a right-invariant measure `μ` and an s-finite measure `ν` on an additive group, a function
+/-- For a right-invariant measure `μ` and a measure `ν` on an additive group, a function
 `g` `μ`-integrable on a `μ`-null-measurable set `S` gives a function `(u, v) ↦ g (u - v)`
 integrable on `s × t` for `μ` on `s` and `ν` on `t`, for `s` null-measurable for `μ` and `t`
 null-measurable for `ν`, with `s - t ⊆ S` and `ν t ≠ ∞`. -/
 theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod {G E : Type*} [AddGroup G]
     [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G] [NormedAddCommGroup E]
-    {μ ν : Measure G} [SFinite μ] [μ.IsAddRightInvariant] [SFinite ν] {g : G → E}
+    {μ ν : Measure G} [SFinite μ] [μ.IsAddRightInvariant] {g : G → E}
     {s t S : Set G} (hg : IntegrableOn g S μ) (hS : NullMeasurableSet S μ)
     (hs : NullMeasurableSet s μ) (ht : NullMeasurableSet t ν) (htν : ν t ≠ ⊤) (hst : s - t ⊆ S) :
     Integrable (fun p : G × G => g (p.1 - p.2)) ((μ.restrict s).prod (ν.restrict t)) := by
+  have : IsFiniteMeasure (ν.restrict t) := isFiniteMeasure_restrict.2 htν
   have hg' : Integrable (S.indicator g) μ := (integrable_indicator_iff₀ hS).2 hg
   -- The norm of `g` cut off to `S`, along `u - v`, is the convolution integrand of `1` on `t`
   -- with that norm.
