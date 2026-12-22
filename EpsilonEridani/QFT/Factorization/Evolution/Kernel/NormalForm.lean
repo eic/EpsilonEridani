@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Asymptotics.Inv
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.Mathematics.HarmonicSum.Asymptotics
+public import EpsilonEridani.Mathematics.Topology.Algebra.Support
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
@@ -80,6 +81,12 @@ converges.
   plus distribution `[p / (1 - z) + r]₊` plus `(d + ∫₀¹ r z dz) δ(1 - z)`.
 * `KernelForm.pairing_eq_integral_of_apply_one_eq_zero`: on a test function vanishing at `z = 1`
   the kernel acts as the function `r(z) + p / (1 - z)`.
+* `KernelForm.pairing_eq_integral_of_tsupport_subset`: on a continuous test function supported in
+  `(0, 1)` the kernel acts as the function `r(z) + p / (1 - z)`, with no integrability hypothesis
+  beyond local integrability of `r` on `(0, 1)`.
+* `KernelForm.pairing_comp_one_sub_of_tsupport_subset`: if the reflection `z ↦ 1 - z` carries the
+  function `r_P(z) + p_P / (1 - z)` of one kernel to that of another, then the reflection carries
+  the first kernel to the second as distributions on `(0, 1)`.
 * `KernelForm.pairing_congr_ae_left`, `KernelForm.pairing_congr_ae_right`,
   `KernelForm.moment_congr_ae`: the pairing sees only the almost-everywhere class of the regular
   part on `(0, 1]` and of the test function there together with its value `φ 1`.
@@ -279,6 +286,61 @@ theorem pairing_eq_integral_of_apply_one_eq_zero (P : KernelForm) {φ : ℝ → 
   congr 1 with z
   ring
 
+/-! ### Kernels on the open interval and the reflection `z ↦ 1 - z` -/
+
+/-- **On a test function supported in `(0, 1)` a kernel is the function `r(z) + p / (1 - z)`.**
+If the regular part is locally integrable on `(0, 1)` and `φ` is continuous with topological
+support in `(0, 1)`, then `⟨P, φ⟩ = ∫₀¹ (r z + p / (1 - z)) φ z dz`: away from the endpoints
+`[1 / (1 - z)]₊` is the function `1 / (1 - z)` and `δ(1 - z)` vanishes. -/
+theorem pairing_eq_integral_of_tsupport_subset (P : KernelForm)
+    (hP : LocallyIntegrableOn P.regular (Ioo 0 1)) {φ : ℝ → ℝ} (hφ : Continuous φ)
+    (hφs : tsupport φ ⊆ Ioo 0 1) :
+    P.pairing φ = ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) * φ z := by
+  have hφc : IsCompact (tsupport φ) :=
+    isCompact_Icc.of_isClosed_subset (isClosed_tsupport φ) (hφs.trans Ioo_subset_Icc_self)
+  -- A function locally integrable on `(0, 1)` is integrable against `φ`, which is bounded and
+  -- vanishes off a compact subset of `(0, 1)`.
+  have hint : ∀ {g : ℝ → ℝ}, LocallyIntegrableOn g (Ioo 0 1) →
+      IntervalIntegrable (fun z => g z * φ z) volume 0 1 := fun hg =>
+    ((integrableOn_iff_integrable_of_support_subset
+      ((Function.support_mul_subset_right _ _).trans (subset_tsupport φ))).1
+      ((hg.integrableOn_compact_subset hφs hφc).mul_continuousOn hφ.continuousOn
+        hφc)).intervalIntegrable
+  have hinv : LocallyIntegrableOn (fun z : ℝ => (1 - z)⁻¹) (Ioo 0 1) :=
+    ((continuousOn_const.sub continuousOn_id).inv₀ fun z (hz : z ∈ Ioo 0 1) =>
+      sub_ne_zero.2 hz.2.ne').locallyIntegrableOn measurableSet_Ioo
+  exact P.pairing_eq_integral_of_apply_one_eq_zero
+    (image_eq_zero_of_notMem_tsupport fun h => lt_irrefl _ (hφs h).2) (hint hP) (hint hinv)
+
+/-- **The reflection `z ↦ 1 - z` of a kernel on the open interval.** Let the functions
+`r_P(z) + p_P / (1 - z)` and `r_Q(z) + p_Q / (1 - z)` that two kernels are on `(0, 1)` be
+exchanged by the reflection, `r_P(1 - z) + p_P / z = r_Q(z) + p_Q / (1 - z)` almost everywhere on
+`(0, 1)`. Then `⟨P, φ(1 - ·)⟩ = ⟨Q, φ⟩` for every continuous `φ` with topological support in
+`(0, 1)`: `Q` is the reflection of `P` as distributions on the open interval.
+
+The restriction to test functions supported in `(0, 1)` is what the statement needs. The plus and
+delta parts of a kernel are concentrated at `z = 1`, and the reflection would move them to
+`z = 0`, where no kernel in normal form carries such terms. -/
+theorem pairing_comp_one_sub_of_tsupport_subset {P Q : KernelForm}
+    (hP : LocallyIntegrableOn P.regular (Ioo 0 1)) (hQ : LocallyIntegrableOn Q.regular (Ioo 0 1))
+    (hPQ : (fun z => P.regular (1 - z) + P.plusCoeff * z⁻¹) =ᵐ[volume.restrict (Ioo 0 1)]
+      fun z => Q.regular z + Q.plusCoeff * (1 - z)⁻¹)
+    {φ : ℝ → ℝ} (hφ : Continuous φ) (hφs : tsupport φ ⊆ Ioo 0 1) :
+    P.pairing (fun z => φ (1 - z)) = Q.pairing φ := by
+  rw [P.pairing_eq_integral_of_tsupport_subset hP (by fun_prop)
+      (tsupport_comp_one_sub_subset_Ioo hφs),
+    Q.pairing_eq_integral_of_tsupport_subset hQ hφ hφs]
+  -- Substitute `u = 1 - z` in the integral of the reflected test function.
+  have hsub := intervalIntegral.integral_comp_sub_left
+    (fun u => (P.regular u + P.plusCoeff * (1 - u)⁻¹) * φ (1 - u)) (a := (0 : ℝ)) (b := 1) 1
+  simp only [sub_sub_cancel, sub_self, sub_zero] at hsub
+  rw [← hsub]
+  refine intervalIntegral.integral_congr_ae ?_
+  rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo] at hPQ
+  filter_upwards [hPQ, Measure.ae_ne volume (1 : ℝ)] with z hz h1 hmem
+  rw [uIoc_of_le zero_le_one] at hmem
+  rw [hz ⟨hmem.1, lt_of_le_of_ne hmem.2 h1⟩]
+
 /-- Scaling a kernel scales its regular part and both coefficients. -/
 instance : SMul ℝ KernelForm where
   smul c P := ⟨fun z => c * P.regular z, c * P.plusCoeff, c * P.deltaCoeff⟩
@@ -349,19 +411,9 @@ theorem pairing_monoCLM_eq_ofFun {R : KernelForm}
     exact Ioo_subset_Ioi_self
   have hψ : ⇑ψ = φ := by
     rw [TestFunction.monoCLM_apply, ite_eq_left ⟨le_rfl, hle⟩]
-  have h1 : ψ 1 = 0 := by
-    rw [hψ]
-    exact φ.zero_on_compl (by simp)
-  have hreg : IntervalIntegrable (fun z => R.regular z * ψ z) volume 0 1 := by
-    have h := (φ.integrable_smul hR).intervalIntegrable (a := 0) (b := 1)
-    rw [← hψ] at h
-    simpa only [smul_eq_mul, mul_comm] using h
-  have hpg : IntervalIntegrable (fun z => (1 - z)⁻¹ * ψ z) volume 0 1 := by
-    simpa only [h1, sub_zero] using
-      intervalIntegrable_plusOneMinus_integrand_of_contDiffOn ψ.contDiff.contDiffOn (by simp)
   calc R.pairing ψ
       = ∫ z in (0 : ℝ)..1, (R.regular z + R.plusCoeff * (1 - z)⁻¹) * ψ z :=
-        pairing_eq_integral_of_apply_one_eq_zero R h1 hreg hpg
+        R.pairing_eq_integral_of_tsupport_subset hR ψ.continuous (hψ ▸ φ.tsupport_subset)
     _ = ∫ z in Ioc (0 : ℝ) 1, (R.regular z + R.plusCoeff * (1 - z)⁻¹) * φ z := by
         rw [hψ, intervalIntegral.integral_of_le zero_le_one]
     -- `φ` vanishes off `(0, 1)`, so the integral over `(0, 1]` is the one over `ℝ`.

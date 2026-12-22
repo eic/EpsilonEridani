@@ -55,6 +55,9 @@ what makes the second momentum identity hold.
   `intervalIntegrable_pqgSinglet_regular_mul`, `intervalIntegrable_pgg_regular_mul`: the test
   functions against which the regular parts of `P_qq`, `P_gq`, `2 n_f P_qg` and `P_gg` are
   integrable.
+* `locallyIntegrable_pqq_regular`, `locallyIntegrableOn_pgq_regular`,
+  `locallyIntegrableOn_pgg_regular`: the regular parts of `P_qq`, `P_gq` and `P_gg` are locally
+  integrable, on the whole line for `P_qq` and on `(0, ∞)` for the other two.
 * `moment_pgq`, `moment_pqg`, `moment_pqgSinglet`: the moments in closed form at every real
   index `N` for which the integral converges, as rational functions of `N`.
 * `integral_pqq_regular_mul_pow`, `integral_pgg_regular_mul_pow`: the natural moments of the
@@ -243,6 +246,29 @@ theorem intervalIntegrable_pgg_regular_mul {φ : ℝ → ℝ}
     (hφz.continuousOn_mul (g := fun z => 2 * c.cA * (1 - z)) (by fun_prop))).congr
     fun z _ => by simp only [pgg_regular]; ring
 
+/-- The regular part `-C_F (1 + z)` of `P_qq` is continuous, hence locally integrable on the
+whole real line. -/
+theorem locallyIntegrable_pqq_regular : LocallyIntegrable (pqq c).regular := by
+  rw [pqq_regular]
+  exact (by fun_prop : Continuous fun z : ℝ => -c.cF * (1 + z)).locallyIntegrable
+
+/-- The regular part `C_F (1 + (1 - z)²) / z` of `P_gq` is continuous away from `z = 0`, hence
+locally integrable on `(0, ∞)`. -/
+theorem locallyIntegrableOn_pgq_regular : LocallyIntegrableOn (pgq c).regular (Set.Ioi 0) := by
+  have h : ∀ z ∈ Set.Ioi (0 : ℝ), z ≠ 0 := fun z hz => ne_of_gt hz
+  rw [pgq_regular]
+  exact (by fun_prop (disch := assumption) : ContinuousOn
+    (fun z : ℝ => c.cF * (1 + (1 - z) ^ 2) / z) (Set.Ioi 0)).locallyIntegrableOn measurableSet_Ioi
+
+/-- The regular part `2 C_A (-1 + (1 - z) / z + z (1 - z))` of `P_gg` is continuous away from
+`z = 0`, hence locally integrable on `(0, ∞)`. -/
+theorem locallyIntegrableOn_pgg_regular : LocallyIntegrableOn (pgg c).regular (Set.Ioi 0) := by
+  have h : ∀ z ∈ Set.Ioi (0 : ℝ), z ≠ 0 := fun z hz => ne_of_gt hz
+  rw [pgg_regular]
+  exact (by fun_prop (disch := assumption) : ContinuousOn
+    (fun z : ℝ => 2 * c.cA * (-1 + (1 - z) / z + z * (1 - z))) (Set.Ioi 0)).locallyIntegrableOn
+    measurableSet_Ioi
+
 /-- **`P_qq` is `C_F [(1 + z²)/(1 - z)]₊`.** The normal form of `P_qq` pairs with a test
 function `φ` as the plus functional of `C_F (1 + z²)/(1 - z)`, for every `φ` whose pairing with
 `[1/(1-z)]₊` converges; such a `φ` is integrable on `[0, 1]` by
@@ -285,16 +311,13 @@ theorem forall_pairing_eq_pqq_iff {Q : KernelForm}
         Q.pairing φ = c.cF * plusFunctional (fun z => (1 + z ^ 2) / (1 - z)) φ) ↔
       Q.regular =ᵐ[volume.restrict (Set.Ioc 0 1)] (fun z => -c.cF * (1 + z)) ∧
         Q.plusCoeff = 2 * c.cF ∧ Q.deltaCoeff = 3 / 2 * c.cF := by
-  have hpqq : LocallyIntegrableOn (pqq c).regular (Set.Ioc 0 1) := by
-    rw [pqq_regular]
-    exact (by fun_prop : Continuous fun z : ℝ => -c.cF * (1 + z)).continuousOn.locallyIntegrableOn
-      measurableSet_Ioc
   have hφ : ∀ φ : 𝓓((⟨Set.Ioi 0, isOpen_Ioi⟩ : Opens ℝ), ℝ),
       c.cF * plusFunctional (fun z => (1 + z ^ 2) / (1 - z)) φ = (pqq c).pairing φ := fun φ =>
     (pairing_pqq c (intervalIntegrable_plusOneMinus_integrand_of_contDiffOn
       φ.contDiff.contDiffOn (by simp))).symm
   simp only [hφ]
-  rw [KernelForm.forall_pairing_eq_iff hQ hpqq, pqq_regular, pqq_plusCoeff, pqq_deltaCoeff]
+  rw [KernelForm.forall_pairing_eq_iff hQ ((locallyIntegrable_pqq_regular c).locallyIntegrableOn _),
+    pqq_regular, pqq_plusCoeff, pqq_deltaCoeff]
 
 /-- **`P_gg` in its familiar form.** The normal form of `P_gg` pairs with a test function `φ` as
 `2 C_A [z [1/(1-z)]₊ + (1-z)/z + z (1-z)] + ((11/6) C_A - (2/3) n_f T_F) δ(1-z)`, for every `φ`
