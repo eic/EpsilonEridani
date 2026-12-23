@@ -16,6 +16,7 @@ import EpsilonEridani.Mathematics.RepresentationTheory.Sl2.TensorHighestWeightEx
 import EpsilonEridani.QuantumMechanics.AngularMomentum.AdditionExtensions
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
+import EpsilonEridani.Mathematics.InnerProductSpace.TensorProduct
 
 /-!
 # The spin-`1/2` angular momentum representation
@@ -36,7 +37,8 @@ TensorProduct.comm` swaps the two tensor factors, gives the scalar product of th
 `S(1) · S(2) = (2 P₁₂ - 1) / 4`. Their total spin squared is then
 `S² = S(1)² + S(2)² + 2 S(1) · S(2) = 1 + P₁₂`, twice the symmetrizer `TensorProduct.symmetrizer`
 of `ℂ² ⊗ ℂ²`. On the antisymmetric part, the spin-singlet channel, and the symmetric part, the
-spin-triplet channel, the total spin squared takes the values `S (S + 1) = 0` and `2`.
+spin-triplet channel, the total spin squared takes the values `S (S + 1) = 0` and `2`, and the
+scalar product `S(1) · S(2) = (S² - 3/2) / 2` takes the values `-3/4` and `1/4`.
 
 Neither the invariance of these channels under the total spin nor its ingredients are proved in
 this file. The total spin acts on `ℂ² ⊗ ℂ²` through the diagonal action
@@ -105,6 +107,16 @@ spin-`n/2` representation `standard n` of PhyslibAlpha.
 * `Jsq_tensor_pauliSpinHalf_mul_antisymmetrizer`, `Jsq_tensor_pauliSpinHalf_mul_symmetrizer` and
   their right-multiplied forms: the total spin squared is `0` on the antisymmetric and `2` on the
   symmetric part.
+* `isSymmetric_dot_pauliSpinHalf_pauliSpinHalf`: the scalar product `S(1) · S(2)` of the two
+  spins is a symmetric operator.
+* `dot_pauliSpinHalf_pauliSpinHalf_eq_smul_symmetrizer_sub_smul_antisymmetrizer`:
+  `S(1) · S(2) = (1/4) Π₁ - (3/4) Π₀` in terms of the symmetrizer `Π₁` and the antisymmetrizer
+  `Π₀`.
+* `dot_pauliSpinHalf_pauliSpinHalf_mul_antisymmetrizer`,
+  `dot_pauliSpinHalf_pauliSpinHalf_mul_symmetrizer`, their right-multiplied forms, and
+  `dot_pauliSpinHalf_pauliSpinHalf_apply_of_mem_antisymmetricTensors`,
+  `dot_pauliSpinHalf_pauliSpinHalf_apply_of_mem_symmetricTensors`: the scalar product of the two
+  spins is `-3/4` on the antisymmetric and `1/4` on the symmetric part.
 
 ## References
 
@@ -249,6 +261,15 @@ theorem dot_pauliSpinHalf_pauliSpinHalf :
     TensorProduct.map_smul_right, smul_smul]
   module
 
+/-- The scalar product `S(1) · S(2)` of the spins of two spin-`1/2` systems is a symmetric
+operator on `ℂ² ⊗ ℂ²`, by the exchange identity `S(1) · S(2) = (2 P₁₂ - 1) / 4` and the symmetry
+of the exchange `P₁₂` (`TensorProduct.isSymmetric_comm`). -/
+theorem isSymmetric_dot_pauliSpinHalf_pauliSpinHalf :
+    (AngularMomentumRepresentation.dot pauliSpinHalf pauliSpinHalf).IsSymmetric := by
+  rw [dot_pauliSpinHalf_pauliSpinHalf]
+  exact (((TensorProduct.isSymmetric_comm ℂ _).smul (Complex.conj_ofNat 2)).sub .one).smul
+    (by rw [map_inv₀, Complex.conj_ofNat])
+
 /-! ### Two spin-`1/2` systems -/
 
 /-- The total spin squared `S² = Σᵢ Sᵢ Sᵢ` of two spin-`1/2` systems is twice the symmetrizer of
@@ -331,5 +352,80 @@ theorem symmetrizer_mul_Jsq_tensor_pauliSpinHalf :
       (AngularMomentumRepresentation.tensor pauliSpinHalf pauliSpinHalf).Jsq =
         (2 : ℂ) • TensorProduct.symmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) := by
   rw [Jsq_tensor_pauliSpinHalf, mul_smul_comm, symmetrizer_mul_self]
+
+/-! ### The scalar product of two spins on the spin channels -/
+
+/-- The scalar product of the spins of two spin-`1/2` systems in terms of the projectors onto the
+spin channels: `S(1) · S(2) = (1/4) Π₁ - (3/4) Π₀`, where the symmetrizer `Π₁` projects onto the
+spin triplet and the antisymmetrizer `Π₀` onto the spin singlet of `ℂ² ⊗ ℂ²`. -/
+theorem dot_pauliSpinHalf_pauliSpinHalf_eq_smul_symmetrizer_sub_smul_antisymmetrizer :
+    AngularMomentumRepresentation.dot pauliSpinHalf pauliSpinHalf =
+      (1 / 4 : ℂ) • TensorProduct.symmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) -
+        (3 / 4 : ℂ) • TensorProduct.antisymmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) := by
+  rw [dot_pauliSpinHalf_pauliSpinHalf, comm_eq_symmetrizer_sub_antisymmetrizer,
+    ← symmetrizer_add_antisymmetrizer ℂ (EuclideanSpace ℂ (Fin 2))]
+  module
+
+/-- The scalar product of the spins of two spin-`1/2` systems takes the value `-3/4` on the
+antisymmetric part, the singlet channel: `S(1) · S(2) Π₀ = -(3/4) Π₀`. -/
+@[simp]
+theorem dot_pauliSpinHalf_pauliSpinHalf_mul_antisymmetrizer :
+    AngularMomentumRepresentation.dot pauliSpinHalf pauliSpinHalf *
+      TensorProduct.antisymmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) =
+        (-3 / 4 : ℂ) • TensorProduct.antisymmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) := by
+  simp only [dot_pauliSpinHalf_pauliSpinHalf_eq_smul_symmetrizer_sub_smul_antisymmetrizer,
+    sub_mul, smul_mul_assoc, symmetrizer_mul_antisymmetrizer, antisymmetrizer_mul_self]
+  module
+
+/-- The scalar product of the spins of two spin-`1/2` systems takes the value `1/4` on the
+symmetric part, the triplet channel: `S(1) · S(2) Π₁ = (1/4) Π₁`. -/
+@[simp]
+theorem dot_pauliSpinHalf_pauliSpinHalf_mul_symmetrizer :
+    AngularMomentumRepresentation.dot pauliSpinHalf pauliSpinHalf *
+      TensorProduct.symmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) =
+        (1 / 4 : ℂ) • TensorProduct.symmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) := by
+  simp only [dot_pauliSpinHalf_pauliSpinHalf_eq_smul_symmetrizer_sub_smul_antisymmetrizer,
+    sub_mul, smul_mul_assoc, symmetrizer_mul_self, antisymmetrizer_mul_symmetrizer]
+  module
+
+/-- The scalar product of the spins of two spin-`1/2` systems takes the value `-3/4` on the
+antisymmetric part, multiplying from the right. -/
+@[simp]
+theorem antisymmetrizer_mul_dot_pauliSpinHalf_pauliSpinHalf :
+    TensorProduct.antisymmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) *
+      AngularMomentumRepresentation.dot pauliSpinHalf pauliSpinHalf =
+        (-3 / 4 : ℂ) • TensorProduct.antisymmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) := by
+  simp only [dot_pauliSpinHalf_pauliSpinHalf_eq_smul_symmetrizer_sub_smul_antisymmetrizer,
+    mul_sub, mul_smul_comm, antisymmetrizer_mul_symmetrizer, antisymmetrizer_mul_self]
+  module
+
+/-- The scalar product of the spins of two spin-`1/2` systems takes the value `1/4` on the
+symmetric part, multiplying from the right. -/
+@[simp]
+theorem symmetrizer_mul_dot_pauliSpinHalf_pauliSpinHalf :
+    TensorProduct.symmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) *
+      AngularMomentumRepresentation.dot pauliSpinHalf pauliSpinHalf =
+        (1 / 4 : ℂ) • TensorProduct.symmetrizer ℂ (EuclideanSpace ℂ (Fin 2)) := by
+  simp only [dot_pauliSpinHalf_pauliSpinHalf_eq_smul_symmetrizer_sub_smul_antisymmetrizer,
+    mul_sub, mul_smul_comm, symmetrizer_mul_self, symmetrizer_mul_antisymmetrizer]
+  module
+
+/-- The scalar product of the spins of two spin-`1/2` systems takes the value `-3/4` on an
+antisymmetric state, which lies in the singlet channel: `S(1) · S(2) x = -(3/4) x`. -/
+theorem dot_pauliSpinHalf_pauliSpinHalf_apply_of_mem_antisymmetricTensors
+    {x : EuclideanSpace ℂ (Fin 2) ⊗[ℂ] EuclideanSpace ℂ (Fin 2)}
+    (hx : x ∈ TauCeti.antisymmetricTensors ℂ (EuclideanSpace ℂ (Fin 2))) :
+    AngularMomentumRepresentation.dot pauliSpinHalf pauliSpinHalf x = (-3 / 4 : ℂ) • x := by
+  rw [← (antisymmetrizer_apply_eq_self_iff x).mpr hx, ← mul_apply_eq_comp,
+    dot_pauliSpinHalf_pauliSpinHalf_mul_antisymmetrizer, LinearMap.smul_apply]
+
+/-- The scalar product of the spins of two spin-`1/2` systems takes the value `1/4` on a
+symmetric state, which lies in the triplet channel: `S(1) · S(2) x = (1/4) x`. -/
+theorem dot_pauliSpinHalf_pauliSpinHalf_apply_of_mem_symmetricTensors
+    {x : EuclideanSpace ℂ (Fin 2) ⊗[ℂ] EuclideanSpace ℂ (Fin 2)}
+    (hx : x ∈ TauCeti.symmetricTensors ℂ (EuclideanSpace ℂ (Fin 2))) :
+    AngularMomentumRepresentation.dot pauliSpinHalf pauliSpinHalf x = (1 / 4 : ℂ) • x := by
+  rw [← (symmetrizer_apply_eq_self_iff x).mpr hx, ← mul_apply_eq_comp,
+    dot_pauliSpinHalf_pauliSpinHalf_mul_symmetrizer, LinearMap.smul_apply]
 
 end PhyslibAlpha.Sl2.AngularMomentumRepresentation
