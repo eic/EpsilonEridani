@@ -160,6 +160,35 @@ theorem reducedIoffeTimeDistribution_ioffeTimeDistribution_eq_of_mul (hM : 0 < M
 
 variable {K K' : SpacelikeKinematics d M} {w w' : Vector d}
 
+/-- The ratio of two normalized contractions of a Lorentz covariant matrix element
+is its reduced Ioffe-time distribution when the reference has zero Ioffe time and
+the same invariant separation. -/
+theorem SpacelikeKinematics.IsLorentzCovariant.div_eq_reducedIoffeTimeDistribution
+    {F : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ}
+    (hF : IsLorentzCovariant F) (hM : 0 < M)
+    (hs : K.separationSq = K'.separationSq) (hν' : K'.ioffeTime = 0)
+    (hp : ⟪K.p, w⟫ₘ = 1 / 2) (hz : ⟪K.z, w⟫ₘ = 0)
+    (hp' : ⟪K'.p, w'⟫ₘ = 1 / 2) (hz' : ⟪K'.z, w'⟫ₘ = 0) :
+    F K w / F K' w' =
+      reducedIoffeTimeDistribution (ioffeTimeDistribution F hM) K.ioffeTime
+        ⟨K.separationSq, K.separationSq_neg⟩ := by
+  have hs' : (⟨K.separationSq, K.separationSq_neg⟩ : Set.Iio (0 : ℝ)) =
+      ⟨K'.separationSq, K'.separationSq_neg⟩ := Subtype.ext hs
+  rw [hF.apply_eq_ioffeTimeDistribution K hM hp hz,
+    hF.apply_eq_ioffeTimeDistribution K' hM hp' hz', hν', ← hs',
+    reducedIoffeTimeDistribution_def]
+
+omit [NeZero d] in
+/-- A nonzero separation-dependent multiplicative factor cancels from the ratio of
+two contractions at equal invariant separation. -/
+theorem div_eq_div_of_mul_of_separationSq_eq
+    (hs : K.separationSq = K'.separationSq)
+    {Z : ℝ → ℂ} (hZ : Z K.separationSq ≠ 0)
+    (hν : bare K w = Z K.separationSq * ren K w)
+    (h0 : bare K' w' = Z K'.separationSq * ren K' w') :
+    bare K w / bare K' w' = ren K w / ren K' w' := by
+  rw [hν, h0, ← hs, mul_div_mul_left _ _ hZ]
+
 /-- At equal invariant separation, a common nonzero factor cancels from the ratio of two
 normalized vector contractions. Only the renormalized matrix element needs Lorentz covariance.
 In particular the bare matrix elements can be sampled at equal time with temporal insertions. -/
@@ -174,12 +203,8 @@ theorem div_eq_reducedIoffeTimeDistribution_of_mul (hM : 0 < M)
     bare K w / bare K' w' =
       reducedIoffeTimeDistribution (ioffeTimeDistribution ren hM) K.ioffeTime
         ⟨K.separationSq, K.separationSq_neg⟩ := by
-  have hs' : (⟨K.separationSq, K.separationSq_neg⟩ : Set.Iio (0 : ℝ)) =
-      ⟨K'.separationSq, K'.separationSq_neg⟩ := Subtype.ext hs
-  rw [hν, h0, ← hs, mul_div_mul_left _ _ hZ,
-    hCov.apply_eq_ioffeTimeDistribution K hM hp hz,
-    hCov.apply_eq_ioffeTimeDistribution K' hM hp' hz', hν', ← hs',
-    reducedIoffeTimeDistribution_def]
+  rw [div_eq_div_of_mul_of_separationSq_eq hs hZ hν h0,
+    hCov.div_eq_reducedIoffeTimeDistribution hM hs hν' hp hz hp' hz']
 
 /-- The straight-link factor, including the mass counterterm and the common wave-function
 factor, cancels between two physical vector matrix elements at equal invariant separation. -/
@@ -248,15 +273,10 @@ theorem tendsto_div_nhds_reducedIoffeTimeDistribution_of_mul (hM : 0 < M)
     Tendsto (fun a => bare a K w / bare a K' w') l
       (𝓝 (reducedIoffeTimeDistribution (ioffeTimeDistribution F hM) K.ioffeTime
         ⟨K.separationSq, K.separationSq_neg⟩)) := by
-  have hs' : (⟨K.separationSq, K.separationSq_neg⟩ : Set.Iio (0 : ℝ)) =
-      ⟨K'.separationSq, K'.separationSq_neg⟩ := Subtype.ext hs
-  have hlim := hνlim.div h0lim hF
-  rw [hCov.apply_eq_ioffeTimeDistribution K hM hp hz,
-    hCov.apply_eq_ioffeTimeDistribution K' hM hp' hz', hν', ← hs',
-    ← reducedIoffeTimeDistribution_def] at hlim
-  apply hlim.congr'
+  rw [← hCov.div_eq_reducedIoffeTimeDistribution hM hs hν' hp hz hp' hz']
+  apply (hνlim.div h0lim hF).congr'
   filter_upwards [hZ, hν, h0] with a hZa hνa h0a
-  simp only [Pi.div_apply, hνa, h0a, ← hs, mul_div_mul_left _ _ hZa]
+  simpa only [Pi.div_apply] using (div_eq_div_of_mul_of_separationSq_eq hs hZa hνa h0a).symm
 
 /-- Continuum cancellation for straight-link vector matrix elements at fixed physical
 invariant separation, assuming Lorentz covariance of the limiting matrix element. The
