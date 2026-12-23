@@ -619,7 +619,6 @@ theorem antileptonChargedCurrentCouplings_vertex :
         antileptonChargedCurrentCouplings.gA • γ5 = (-2 : ℂ) • rightChiralProjector := by
   rw [rightChiralProjector_eq, smul_smul, antileptonChargedCurrentCouplings_gV,
     antileptonChargedCurrentCouplings_gA]
-  norm_num
   module
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak
