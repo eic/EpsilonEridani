@@ -16,11 +16,10 @@ import EpsilonEridani.Mathematics.Analysis.PositiveDefinite.CondNegDefExtensions
 In the dipole picture of transverse-momentum broadening, a parton crossing a path length `t` of a
 medium with dipole cross section `σDip` has the transverse-momentum law whose characteristic
 function, the *dipole S-matrix*, is `r ↦ exp (-t σDip r)` at transverse size `r`; the dipole
-amplitude, in the sense of `SmallX`, is then `N = 1 - exp (-t σDip r)`. A model dipole
-cross section is *admissible* (`IsAdmissibleDipoleCrossSection`) when this prescription defines a
-probability measure at every nonnegative path length. Admissibility is a condition to be
-checked, not a consequence of the qualitative properties a model dipole cross section usually
-has.
+amplitude, in the sense of `SmallX`, is then `N = 1 - exp (-t σDip r)`. A dipole cross section
+is *admissible* (`IsAdmissibleDipoleCrossSection`) when this prescription defines a probability
+measure at every nonnegative path length. Admissibility is a condition to be checked: it does not
+follow from vanishing at zero size, monotonicity in `‖r‖` and saturation alone.
 
 By Bochner's theorem in characteristic-function form and Schoenberg's theorem, on a
 finite-dimensional real inner product space (such as the transverse plane) a continuous even
@@ -40,7 +39,10 @@ fourfold when its argument doubles (`TauCeti.IsCondNegDef.apply_nsmul_le`), wher
 `quarticSaturatingDipoleCrossSection` grows more than eightfold from `‖r‖ = 1/2` to `‖r‖ = 1`.
 Hence it is not admissible: at some path length no probability measure on transverse momentum has
 the dipole S-matrix `exp (-t σDip)`. Vanishing at zero, monotonicity and saturation therefore do
-not imply admissibility.
+not imply admissibility. The example is not a realistic model dipole cross section: it vanishes as
+`‖r‖⁴` at small size rather than quadratically up to a logarithm, and this fast small-size growth
+is exactly what violates the fourfold bound. It says nothing about dipole cross sections with
+quadratic small-size behaviour.
 
 The characteristic function is Mathlib's `MeasureTheory.charFun`, `∫ p, exp (i ⟪p, r⟫) ∂μ`.
 Admissibility does not depend on the Fourier convention, since rescaling the momentum variable
@@ -50,8 +52,8 @@ maps probability measures to probability measures.
 
 * `IsAdmissibleDipoleCrossSection σDip`: for every path length `t ≥ 0`, `exp (-t σDip)` is the
   characteristic function of a probability measure.
-* `quarticSaturatingDipoleCrossSection`: the saturating dipole cross section
-  `‖r‖⁴ / (1 + ‖r‖⁴)`.
+* `quarticSaturatingDipoleCrossSection`: the function `‖r‖⁴ / (1 + ‖r‖⁴)`, which vanishes at
+  zero size, is monotone and saturates, but vanishes quartically rather than quadratically.
 
 ## Main results
 
@@ -245,10 +247,11 @@ section Quartic
 
 variable {E : Type*} [SeminormedAddCommGroup E]
 
-/-- The saturating dipole cross section `‖r‖⁴ / (1 + ‖r‖⁴)`: it vanishes at zero size, is
-monotone in `‖r‖`, and tends to one for large dipoles, but on a nontrivial real normed space (such
-as the transverse plane) it is not conditionally negative definite, hence not admissible. At small
-size it vanishes as `‖r‖⁴`, so it grows too fast when the dipole doubles: by
+/-- The function `‖r‖⁴ / (1 + ‖r‖⁴)`, a candidate dipole cross section: it vanishes at zero size,
+is monotone in `‖r‖`, and tends to one for large dipoles, but on a nontrivial real normed space
+(such as the transverse plane) it is not conditionally negative definite, hence not admissible. It
+is not a realistic model dipole cross section: at small size it vanishes as `‖r‖⁴`, not
+quadratically up to a logarithm, and this is why it grows too fast when the dipole doubles: by
 `TauCeti.IsCondNegDef.apply_nsmul_le` an even conditionally negative definite function `ψ`
 vanishing at zero satisfies `ψ (2 • x) ≤ 4 ψ x`, whereas from `‖r‖ = 1/2` to `‖2 • r‖ = 1` this
 one grows from `1/17` to `1/2`. -/
@@ -306,9 +309,10 @@ theorem tendsto_quarticSaturatingDipoleCrossSection_cobounded :
       ((tendsto_pow_atTop (by norm_num : (4 : ℕ) ≠ 0)).comp tendsto_norm_cobounded_atTop)
   simpa using tendsto_const_nhds.sub (tendsto_inv_atTop_zero.comp hden)
 
-/-- The quartic saturating dipole cross section is not conditionally negative definite: from
-`‖r‖ = 1/2` to `‖2 • r‖ = 1` it grows from `1/17` to `1/2`, more than the factor `4` that
-conditional negative definiteness allows. -/
+/-- The quartic saturating dipole cross section is not conditionally negative definite: because it
+vanishes as `‖r‖⁴` rather than quadratically at small size, from `‖r‖ = 1/2` to `‖2 • r‖ = 1` it
+grows from `1/17` to `1/2`, more than the factor `4` that conditional negative definiteness
+allows. -/
 theorem not_isCondNegDef_quarticSaturatingDipoleCrossSection {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [Nontrivial E] :
     ¬ IsCondNegDef (quarticSaturatingDipoleCrossSection (E := E)) := by
@@ -323,7 +327,8 @@ theorem not_isCondNegDef_quarticSaturatingDipoleCrossSection {E : Type*} [Normed
 /-- The quartic saturating dipole cross section is not admissible: although it vanishes at zero
 size, is monotone and saturates, at some path length `t ≥ 0` the dipole S-matrix
 `exp (-t σDip)` is not the characteristic function of any probability measure on transverse
-momentum. -/
+momentum. Its quartic, rather than quadratic, small-size behaviour is what rules out conditional
+negative definiteness. -/
 theorem not_isAdmissibleDipoleCrossSection_quarticSaturatingDipoleCrossSection {V : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V] [OpensMeasurableSpace V]
     [Nontrivial V] :
