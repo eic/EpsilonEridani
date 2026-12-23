@@ -332,6 +332,20 @@ theorem quarkSubAntiquark_chargeConj (f : Pdf (Species Flavor)) :
   ext i x Q2
   simp
 
+/-- If every flavour in `s` has vanishing quark and antiquark densities at `x` and `Q2`, every
+weighted sum of `q + qbar` over `s` vanishes there. -/
+theorem sum_mul_quarkAddAntiquark_eq_zero {f : Pdf (Species Flavor)} {s : Finset Flavor}
+    {x Q2 : ℝ} (h : ∀ i ∈ s, f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0)
+    (g : Flavor → ℝ) : ∑ i ∈ s, g i * quarkAddAntiquark f i x Q2 = 0 :=
+  Finset.sum_eq_zero fun i hi => by simp [(h i hi).1, (h i hi).2]
+
+/-- If every flavour in `s` has vanishing quark and antiquark densities at `x` and `Q2`, every
+weighted sum of `q - qbar` over `s` vanishes there. -/
+theorem sum_mul_quarkSubAntiquark_eq_zero {f : Pdf (Species Flavor)} {s : Finset Flavor}
+    {x Q2 : ℝ} (h : ∀ i ∈ s, f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0)
+    (g : Flavor → ℝ) : ∑ i ∈ s, g i * quarkSubAntiquark f i x Q2 = 0 :=
+  Finset.sum_eq_zero fun i hi => by simp [(h i hi).1, (h i hi).2]
+
 /-- When the quark and the antiquark moment integrands are integrable on the unit interval, the
 moment of `q_i + qbar_i` is the sum of the moments of the quark and of the antiquark density. -/
 theorem mellinMoment_quarkAddAntiquark {f : Pdf (Species Flavor)} {n : ℕ} {i : Flavor} {Q2 : ℝ}

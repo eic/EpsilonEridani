@@ -37,6 +37,8 @@ and depend on the sign `s` only through the parity-odd term
   `F_L = F₂ - 2 x F₁`, `Y₊ F₂ ∓ Y₋ x F₃ - y² F_L - (2 M² x² y² / Q²) F₂`, exactly; at `M = 0`
   the last term vanishes and this is the familiar `Y₊ F₂ ∓ Y₋ x F₃ - y² F_L`. The target
   mass enters only through the last term.
+* `crossSectionBracket_of_isCallanGross`: on a Callan-Gross pair the longitudinal term drops out
+  and the bracket is `(Y₊ - 2 M² x² y² / Q²) F₂ - s Y₋ x F₃`.
 * `Yplus_eq_two_mul_yFactor` and `dSigmaDxDQ2_eq_loNCdSigma`: for photon exchange, no parity-odd
   term, zero target mass and the Callan-Gross relation, `dSigmaDxDQ2` is the leading-order
   cross section `loNCdSigma`.
@@ -266,6 +268,16 @@ theorem crossSectionBracket_eq_FL (M s x Q2 y F1 F2 F3 : ℝ) :
         - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 * F2 := by
   rw [crossSectionBracket_def, Yplus_def]
   unfold FL
+  ring
+
+/-- **The bracket of a Callan-Gross pair.** When `F₂ = 2 x F₁`, the bracket is
+`(Y₊ - 2 M² x² y² / Q²) F₂ - s Y₋ x F₃`, for every sign `s`: the longitudinal term of
+`crossSectionBracket_eq_FL` drops out. -/
+theorem crossSectionBracket_of_isCallanGross {M s x Q2 y F1 F2 F3 : ℝ}
+    (h : IsCallanGross x F1 F2) :
+    crossSectionBracket M s x Q2 y F1 F2 F3 =
+      (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) * F2 - s * Yminus y * (x * F3) := by
+  rw [crossSectionBracket_def, Yplus_def, (Tensors.Longitudinal.isCallanGross_iff x F1 F2).1 h]
   ring
 
 /-- The inclusive cross section `d²σ/dx dQ² = (K / (x Q²)) · bracket` for an exchange with flux

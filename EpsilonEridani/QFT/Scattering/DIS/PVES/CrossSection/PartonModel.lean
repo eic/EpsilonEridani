@@ -15,6 +15,12 @@ The unpolarised quark-parton model supplies the photon, photon-`Z` interference 
 structure functions of `NeutralCurrentStructureFunctions` from the existing `DIS.f1LO`,
 `DIS.f2LO` and `DIS.xf3NCLO`. The even interference weights include both orderings of the
 currents, and the odd functions use the valence-density formula for `xF₃`.
+The interference pair, like the photon pair, obeys the Callan-Gross relation
+(`isCallanGross_neutralCurrentStructureFunctionsLO_gammaZ`), so on these structure functions the
+parity-even brackets of the photon and interference terms are `x P` times flavour sums of the
+densities, with `P = Y₊ - 2 M² x² y² / Q²`
+(`crossSectionBracket_neutralCurrentStructureFunctionsLO_photon`,
+`crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ`).
 
 ## References
 
@@ -28,7 +34,8 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection
 
-open Electroweak
+open Inclusive Electroweak
+open Tensors.Longitudinal (IsCallanGross isCallanGross_iff)
 open Particles.Parton (Species)
 open Particles.Parton.PDF (Pdf quarkAddAntiquark)
 
@@ -181,5 +188,48 @@ lemma x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
   by_cases hx : x = 0
   · simp [hx, xf3NCLO_def]
   · exact mul_div_cancel₀ _ hx
+
+/-- **The interference pair obeys the Callan-Gross relation.** The leading-order photon-`Z`
+interference structure functions satisfy `F₂ = 2 x F₁`, since each of the three leading-order
+pairs from which they are polarised does (`DIS.f2LO_eq_two_mul_mul_f1LO`). -/
+theorem isCallanGross_neutralCurrentStructureFunctionsLO_gammaZ (e : Flavor → ℝ)
+    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    IsCallanGross x (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1
+      (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 := by
+  rw [isCallanGross_iff, neutralCurrentStructureFunctionsLO_gammaZF1,
+    neutralCurrentStructureFunctionsLO_gammaZF2]
+  simp only [f2LO_eq_two_mul_mul_f1LO]
+  ring
+
+/-- **The photon bracket in the parton model.** The parity-even bracket of the leading-order
+photon structure functions is `x P Σᵢ eᵢ² (qᵢ + qbarᵢ)`, with `P = Y₊ - 2 M² x² y² / Q²`: the
+leading-order pair is a Callan-Gross pair (`DIS.isCallanGross_f1LO_f2LO`), whose bracket is
+`P F₂` (`Inclusive.crossSectionBracket_of_isCallanGross`). -/
+theorem crossSectionBracket_neutralCurrentStructureFunctionsLO_photon (M y : ℝ)
+    (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+    (x Q2 : ℝ) :
+    crossSectionBracket M 0 x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2).photonF1
+        (neutralCurrentStructureFunctionsLO e c f x Q2).photonF2 0 =
+      x * ((Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) *
+        ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2) := by
+  rw [neutralCurrentStructureFunctionsLO_photonF1, neutralCurrentStructureFunctionsLO_photonF2,
+    crossSectionBracket_of_isCallanGross (isCallanGross_f1LO_f2LO e _ x Q2), f2LO_def]
+  ring
+
+/-- **The interference bracket in the parton model.** The parity-even bracket of the leading-order
+photon-`Z` interference structure functions is `2 x P Σᵢ eᵢ g_Vᵢ (qᵢ + qbarᵢ)`, with
+`P = Y₊ - 2 M² x² y² / Q²`: the interference pair is a Callan-Gross pair
+(`isCallanGross_neutralCurrentStructureFunctionsLO_gammaZ`), whose bracket is `P F₂`. -/
+theorem crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ (M y : ℝ)
+    (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+    (x Q2 : ℝ) :
+    crossSectionBracket M 0 x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1
+        (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 0 =
+      x * (2 * (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) *
+        ∑ i, e i * (c i).gV * quarkAddAntiquark f i x Q2) := by
+  have hCG := isCallanGross_neutralCurrentStructureFunctionsLO_gammaZ e c f x Q2
+  rw [crossSectionBracket_of_isCallanGross hCG, (isCallanGross_iff _ _ _).1 hCG,
+    neutralCurrentStructureFunctionsLO_gammaZF1_eq]
+  ring
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection
