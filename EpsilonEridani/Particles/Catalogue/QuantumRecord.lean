@@ -22,8 +22,8 @@ The additive numbers form a separate record so that they can also be supplied by
 number decoder. The Gell-Mann–Nishijima relation for hadrons determines the electric charge
 from the third component of isospin and the flavour quantum numbers. The finite set
 `isospinCharges` enumerates the corresponding charges in thirds for a fixed isospin and
-hadronic hypercharge. When a charge assignment is possible, the set has `2I + 1` members,
-spaced by one unit of electric charge.
+baryon-number and flavour sum `B + S + C + B′ + T`. When a charge assignment is possible,
+the set has `2I + 1` members, spaced by one unit of electric charge.
 
 ## References
 
@@ -68,21 +68,23 @@ theorem isNeutral_iff (a : AdditiveQuantumNumbers) : a.IsNeutral ↔
 instance : DecidablePred IsNeutral := fun a =>
   decidable_of_iff _ (a.isNeutral_iff).symm
 
-/-- Three times the hadronic hypercharge `B + S + C + B′ + T`. -/
-def hadronicHypercharge3 (a : AdditiveQuantumNumbers) : ℤ :=
+/-- Three times the baryon-number and flavour sum `B + S + C + B′ + T` in the generalized
+Gell-Mann–Nishijima relation (PDG, Eq. 15.1). The unscaled sum can differ from the PDG
+hypercharge `Y = B + S − (C − B′ + T)/3` (Eq. 15.2) when heavy-flavour numbers are nonzero. -/
+def baryonFlavourSum3 (a : AdditiveQuantumNumbers) : ℤ :=
   a.baryon3 + 3 * (a.strangeness + a.charm + a.bottomness + a.topness)
 
-theorem hadronicHypercharge3_def (a : AdditiveQuantumNumbers) :
-    a.hadronicHypercharge3 =
+theorem baryonFlavourSum3_def (a : AdditiveQuantumNumbers) :
+    a.baryonFlavourSum3 =
       a.baryon3 + 3 * (a.strangeness + a.charm + a.bottomness + a.topness) := (rfl)
 
 /-- The Gell-Mann–Nishijima relation `Q = I₃ + (B + S + C + B′ + T)/2`, with the isospin
 projection `twoI3` given in doubled units. -/
 def GellMannNishijima (a : AdditiveQuantumNumbers) (twoI3 : ℤ) : Prop :=
-  2 * a.charge3 = 3 * twoI3 + a.hadronicHypercharge3
+  2 * a.charge3 = 3 * twoI3 + a.baryonFlavourSum3
 
 theorem gellMannNishijima_iff (a : AdditiveQuantumNumbers) (twoI3 : ℤ) :
-    a.GellMannNishijima twoI3 ↔ 2 * a.charge3 = 3 * twoI3 + a.hadronicHypercharge3 := Iff.rfl
+    a.GellMannNishijima twoI3 ↔ 2 * a.charge3 = 3 * twoI3 + a.baryonFlavourSum3 := Iff.rfl
 
 instance (a : AdditiveQuantumNumbers) : DecidablePred a.GellMannNishijima := fun m =>
   decidable_of_iff _ (a.gellMannNishijima_iff m).symm
@@ -141,12 +143,17 @@ theorem not_isWellFormed_of_charge3_ne_zero {q : QuantumRecord} (hq : q.charge3 
     (hc : q.chargeConj.isSome) : ¬ q.IsWellFormed := fun h =>
   hq ((q.toAdditiveQuantumNumbers.isNeutral_iff.mp (h.isNeutral hc)).1)
 
-/-- In a well-formed record, the presence of G-parity requires isospin and vanishing baryon,
-lepton and flavour numbers. -/
-theorem IsWellFormed.gParity_isSome_imp {q : QuantumRecord} (h : q.IsWellFormed)
-    (hg : q.gParity.isSome) : q.twoI.isSome ∧ q.baryon3 = 0 ∧ q.lepton = 0 ∧
+/-- In a well-formed record, the presence of G-parity requires isospin. -/
+theorem IsWellFormed.twoI_isSome_of_gParity_isSome {q : QuantumRecord} (h : q.IsWellFormed)
+    (hg : q.gParity.isSome) : q.twoI.isSome :=
+  ((q.isWellFormed_iff.mp h).2.1 hg).1
+
+/-- In a well-formed record, the presence of G-parity requires vanishing baryon, lepton and
+flavour numbers. -/
+theorem IsWellFormed.baryon3_lepton_flavours_eq_zero_of_gParity_isSome {q : QuantumRecord}
+    (h : q.IsWellFormed) (hg : q.gParity.isSome) : q.baryon3 = 0 ∧ q.lepton = 0 ∧
       q.strangeness = 0 ∧ q.charm = 0 ∧ q.bottomness = 0 ∧ q.topness = 0 :=
-  (q.isWellFormed_iff.mp h).2.1 hg
+  ((q.isWellFormed_iff.mp h).2.1 hg).2
 
 /-- The spin and fermion-number parity condition on a well-formed record. -/
 theorem IsWellFormed.odd_twoJ_iff {q : QuantumRecord} (h : q.IsWellFormed) :
@@ -163,13 +170,14 @@ end QuantumRecord
 /-! ### Electric charges of an isospin multiplet -/
 
 /-- The set of electric charges (in thirds) admitted by the Gell-Mann–Nishijima relation at fixed
-`twoI = 2I` and `hypercharge3 = 3(B + S + C + B′ + T)`. The lowest projection is `-I`, so the
-lowest charge in thirds is `(hypercharge3 - 3 * twoI) / 2`, and successive projections increase
-it by three. If the numerator is odd, no integer charge in thirds is possible. -/
-def isospinCharges (twoI : ℕ) (hypercharge3 : ℤ) : Finset ℤ :=
-  if Even (hypercharge3 - 3 * (twoI : ℤ)) then
+`twoI = 2I` and `baryonFlavourSum3 = 3(B + S + C + B′ + T)`. The lowest projection is `-I`,
+so the lowest charge in thirds is `(baryonFlavourSum3 - 3 * twoI) / 2`, and successive
+projections increase it by three. If the numerator is odd, no integer charge in thirds is
+possible. -/
+def isospinCharges (twoI : ℕ) (baryonFlavourSum3 : ℤ) : Finset ℤ :=
+  if Even (baryonFlavourSum3 - 3 * (twoI : ℤ)) then
     (Finset.range (twoI + 1)).image
-      (fun j : ℕ => (hypercharge3 - 3 * (twoI : ℤ)) / 2 + 3 * (j : ℤ))
+      (fun j : ℕ => (baryonFlavourSum3 - 3 * (twoI : ℤ)) / 2 + 3 * (j : ℤ))
   else ∅
 
 /-- Membership in the charge set is equivalent to an allowed doubled isospin projection and
@@ -193,12 +201,12 @@ theorem mem_isospinCharges_iff {i : ℕ} {y c : ℤ} :
 /-- The permitted charges are exactly those with projections satisfying the hadronic
 Gell-Mann–Nishijima relation. -/
 theorem AdditiveQuantumNumbers.charge3_mem_isospinCharges_iff (a : AdditiveQuantumNumbers)
-    (i : ℕ) : a.charge3 ∈ isospinCharges i a.hadronicHypercharge3 ↔
+    (i : ℕ) : a.charge3 ∈ isospinCharges i a.baryonFlavourSum3 ↔
       ∃ m : ℤ, -(i : ℤ) ≤ m ∧ m ≤ i ∧ Even (m + i) ∧ a.GellMannNishijima m := by
   simp only [mem_isospinCharges_iff, gellMannNishijima_iff]
 
-/-- If the hypercharge and isospin permit charges in thirds, the charge set is the arithmetic
-progression from the lowest to the highest charge, with step three. -/
+/-- If the baryon-number and flavour sum and the isospin permit charges in thirds, the charge set
+is the arithmetic progression from the lowest to the highest charge, with step three. -/
 theorem mem_isospinCharges_iff_of_even {i : ℕ} {y c : ℤ} (h : Even (y - 3 * (i : ℤ))) :
     c ∈ isospinCharges i y ↔
       (y - 3 * (i : ℤ)) / 2 ≤ c ∧ c ≤ (y + 3 * (i : ℤ)) / 2 ∧
@@ -224,7 +232,7 @@ theorem card_isospinCharges (i : ℕ) (y : ℤ) :
   · rfl
 
 /-- Whenever one admissible member of an isospin multiplet exists, there are exactly `2I + 1`
-possible electric charges at that isospin and hypercharge. -/
+possible electric charges at that isospin and baryon-number and flavour sum. -/
 theorem card_isospinCharges_of_mem {i : ℕ} {y c : ℤ} (h : c ∈ isospinCharges i y) :
     (isospinCharges i y).card = i + 1 := by
   obtain ⟨m, -, -, hm, hc⟩ := mem_isospinCharges_iff.mp h
@@ -267,8 +275,9 @@ example :
     q.IsWellFormed ∧ ¬ ({ q with twoJ := 0 }).IsWellFormed := by
   decide +kernel
 
--- The hadronic hypercharge-zero isovector has charges -1, 0, +1. The hypercharge-one
--- isodoublet has charges 0, +1, as in the nucleon and positive-strangeness kaon doublets.
+-- An isovector with B + S + C + B′ + T = 0 has charges -1, 0, +1. An isodoublet with
+-- B + S + C + B′ + T = 1 has charges 0, +1, as in the nucleon and positive-strangeness
+-- kaon doublets.
 example : isospinCharges 2 0 = {-3, 0, 3} := by decide +kernel
 example : isospinCharges 1 3 = {0, 3} := by decide +kernel
 example : isospinCharges 1 0 = ∅ := by decide +kernel
