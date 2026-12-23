@@ -34,7 +34,7 @@ vectors fixed by the stabilizer of the pair.
   orthogonal complement `g.orthogonal (Submodule.span R {a, b})`.
 * `LinearMap.BilinForm.pairGramDet`, `pairDualLeft`, `pairDualRight`: the Gram determinant and
   the two vectors dual to the pair when that determinant is nonzero.
-* `LinearMap.BilinForm.isSpanningWithOrthogonalCompl_of_gramDet_ne_zero`: over a field, a pair
+* `LinearMap.BilinForm.isSpanningWithOrthogonalCompl_of_pairGramDet_ne_zero`: over a field, a pair
   with non-zero Gram determinant spans together with its orthogonal complement, by Cramer's rule.
 * `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl.symm`, `IsAnisotropicOrthogonalCompl.symm`:
   both properties are independent of the order of the pair.
@@ -73,7 +73,7 @@ The spanning property deliberately asserts no directness. The stronger statement
 `LinearMap.BilinForm.isCompl_orthogonal_of_restrict_bijective`
 (`TauCeti.LinearAlgebra.BilinearForm.Orthogonal`), but it takes as hypotheses a symmetric form
 and bijectivity of `g.restrict (span K {a, b})`. For a pair, establishing that bijectivity is the
-same Cramer computation that proves `isSpanningWithOrthogonalCompl_of_gramDet_ne_zero` directly,
+same Cramer computation that proves `isSpanningWithOrthogonalCompl_of_pairGramDet_ne_zero` directly,
 which moreover needs no symmetry of `g`.
 -/
 
@@ -223,7 +223,7 @@ lemma apply_right_pairDualRight (g : BilinForm K V) {a b : V} (hD : g.pairGramDe
 complement: the coefficients of `v` solve the
 linear system `g a v = x g a a + y g a b`, `g b v = x g b a + y g b b` by Cramer's rule, and the
 remainder is `g`-orthogonal to both. -/
-lemma isSpanningWithOrthogonalCompl_of_gramDet_ne_zero (g : BilinForm K V) {a b : V}
+lemma isSpanningWithOrthogonalCompl_of_pairGramDet_ne_zero (g : BilinForm K V) {a b : V}
     (hD : g.pairGramDet a b ≠ 0) : g.IsSpanningWithOrthogonalCompl a b := by
   refine ⟨fun v => ?_⟩
   let D := g.pairGramDet a b
