@@ -11,6 +11,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
+import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # The unintegrated off-forward quark correlator
@@ -350,6 +351,21 @@ theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
       (Filter.Eventually.of_forall fun z => by
         simp only [phase, Complex.norm_exp_ofReal_mul_I, le_refl])
   simp only [lightFrontFourier_def, ← integral_finsetSum s hi, Finset.mul_sum, phase]
+
+/-- The light-front Fourier phase and separation measure are invariant under a simultaneous
+transverse isometry of momentum and separation. -/
+theorem lightFrontFourier_transverseIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
+    (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
+    lightFrontFourier kPlus (R kT) φ =
+      lightFrontFourier kPlus kT (fun z => φ (z.1, R z.2)) := by
+  let e := (MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv
+  have he : MeasurePreserving (Prod.map (id : ℝ → ℝ) R) volume volume :=
+    (MeasurePreserving.id volume).prod R.measurePreserving
+  rw [lightFrontFourier_def, lightFrontFourier_def, ← he.integral_comp e.measurableEmbedding]
+  apply integral_congr_ae
+  filter_upwards [] with z
+  rcases z with ⟨a, b⟩
+  simp [LinearIsometryEquiv.inner_map_map]
 
 /-- Conjugating and reflecting a profile conjugates its light-front Fourier transform. -/
 theorem lightFrontFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse → ℂ}

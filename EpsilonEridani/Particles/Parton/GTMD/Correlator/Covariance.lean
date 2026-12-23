@@ -98,19 +98,10 @@ theorem regularQuarkCorrelator_transverseIsometry
         (integrable_quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u h)
         x (R kT) =
       regularQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u h x kT := by
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, lightFrontFourier_def,
-    lightFrontFourier_def]
-  congr 1
-  let e := (MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv
-  have he : MeasurePreserving (Prod.map (id : ℝ → ℝ) R) volume volume :=
-    (MeasurePreserving.id volume).prod R.measurePreserving
-  rw [← he.integral_comp e.measurableEmbedding]
-  apply integral_congr_ae
-  filter_upwards [] with z
-  simp only [Prod.map_fst, Prod.map_snd, id_eq, plusComponent_smul,
-    plusComponent_add, plusComponent_transverseIsometry, LinearIsometryEquiv.inner_map_map]
-  have hz := quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u z
-  exact congrArg (_ * ·) hz
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def,
+    lightFrontFourier_transverseIsometry]
+  simp only [plusComponent_smul, plusComponent_add, plusComponent_transverseIsometry,
+    quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u]
 
 /-- Transverse covariance holds entrywise for the helicity matrix, with the incoming and
 outgoing helicity families transformed by the state action. -/
