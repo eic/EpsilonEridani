@@ -61,21 +61,23 @@ namespace EpsilonEridani
 
 open Filter Topology
 
-variable {κ E : Type*} [AddCommGroup E] [Module ℝ E]
+variable {𝕜 κ E : Type*} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E]
 
 /-- The directions at `k` that keep active every constraint `c i ≤ f i k` which is active at
 `k`: the common kernel of the `f i` with `i ∈ TauCeti.activeSet f c k`. For `k` in the polyhedron
 `TauCeti.polyhedron f c` and a finite index type `κ`, this is the vector span of the face of the
 polyhedron through `k`, by `vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq`. -/
-def faceDirection (f : κ → Module.Dual ℝ E) (c : κ → ℝ) (k : E) : Submodule ℝ E :=
+def faceDirection (f : κ → Module.Dual 𝕜 E) (c : κ → 𝕜) (k : E) : Submodule 𝕜 E :=
   ⨅ i ∈ TauCeti.activeSet f c k, LinearMap.ker (f i)
 
-variable {f : κ → Module.Dual ℝ E} {c : κ → ℝ}
-
 @[simp]
-theorem mem_faceDirection {k v : E} :
+theorem mem_faceDirection {f : κ → Module.Dual 𝕜 E} {c : κ → 𝕜} {k v : E} :
     v ∈ faceDirection f c k ↔ ∀ i, f i k = c i → f i v = 0 := by
   simp [faceDirection]
+
+section Real
+
+variable [Module ℝ E] {f : κ → Module.Dual ℝ E} {c : κ → ℝ}
 
 /-- **The face direction is the direction of the face.** For a point `k` of the polyhedron
 `TauCeti.polyhedron f c`, the vector span of the face through `k` — the extreme subset
@@ -116,13 +118,17 @@ theorem vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq [Finite κ] {k : E
   simp only [AffineMap.sub_linear, AffineMap.const_linear, LinearMap.toAffineMap_linear,
     zero_sub, LinearMap.ker_neg, faceDirection]
 
+end Real
+
 section
 
-variable [TopologicalSpace E]
+variable [TopologicalSpace 𝕜] [TopologicalSpace E] {f : κ → Module.Dual 𝕜 E} {c : κ → 𝕜}
 
 /-- A polyhedron cut out by continuous linear forms is closed: it is an intersection of closed
 half-spaces. -/
-theorem isClosed_polyhedron (hf : ∀ i, Continuous (f i)) : IsClosed (TauCeti.polyhedron f c) := by
+theorem isClosed_polyhedron [LinearOrder 𝕜] [OrderClosedTopology 𝕜]
+    (hf : ∀ i, Continuous (f i)) :
+    IsClosed (TauCeti.polyhedron f c) := by
   have h : TauCeti.polyhedron f c = ⋂ i, {x | c i ≤ f i x} := by
     ext x
     simp [TauCeti.mem_polyhedron]
@@ -132,7 +138,8 @@ theorem isClosed_polyhedron (hf : ∀ i, Continuous (f i)) : IsClosed (TauCeti.p
 /-- **Active sets only shrink nearby.** If the `f i` are continuous at `k`, then near `k` every
 active constraint is among those active at `k`: a constraint inactive at `k` has `f i k ≠ c i`,
 which persists in a neighbourhood of `k`. -/
-theorem eventually_activeSet_subset [Finite κ] (k : E) (hf : ∀ i, ContinuousAt (f i) k) :
+theorem eventually_activeSet_subset [T1Space 𝕜] [Finite κ] (k : E)
+    (hf : ∀ i, ContinuousAt (f i) k) :
     ∀ᶠ k' in 𝓝 k, TauCeti.activeSet f c k' ⊆ TauCeti.activeSet f c k := by
   have hact : ∀ i, ∀ᶠ k' in 𝓝 k, f i k' = c i → f i k = c i := fun i => by
     by_cases hi : f i k = c i
@@ -144,7 +151,8 @@ theorem eventually_activeSet_subset [Finite κ] (k : E) (hf : ∀ i, ContinuousA
 /-- Near a point `k`, the active constraints are among those active at `k`
 (`eventually_activeSet_subset`), so the face directions at `k` are face directions at every
 nearby point. -/
-theorem eventually_faceDirection_le [Finite κ] (k : E) (hf : ∀ i, ContinuousAt (f i) k) :
+theorem eventually_faceDirection_le [T1Space 𝕜] [Finite κ] (k : E)
+    (hf : ∀ i, ContinuousAt (f i) k) :
     ∀ᶠ k' in 𝓝 k, faceDirection f c k ≤ faceDirection f c k' := by
   filter_upwards [eventually_activeSet_subset (c := c) k hf] with k' hk'
   exact biInf_mono fun i hi => hk' hi
