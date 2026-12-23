@@ -75,6 +75,10 @@ theorem IsForest.isForest_restrict_insert_iff {I : Set β} {x y : α}
   obtain rfl := (mem_insert_iff.mp hfE.2).resolve_right hfI
   exact hb.notMem_edges_of_isCycle hp hf
 
+/-- A forest with finitely many vertices has finitely many edges. -/
+theorem IsForest.finite_edgeSet [Finite V(G)] (h : G.IsForest) : E(G).Finite :=
+  finite_bridgeSet.subset fun _ he => mem_bridgeSet.mpr (h.isBridge he)
+
 /-- A graph without edges is a forest. -/
 theorem isForest_of_edgeSet_eq_empty (h : E(G) = ∅) : G.IsForest :=
   isForest_iff_forall_isBridge.mpr fun _ he => by simp [h] at he

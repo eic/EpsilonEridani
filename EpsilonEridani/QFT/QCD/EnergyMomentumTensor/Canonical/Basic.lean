@@ -66,6 +66,17 @@ lemma gluonCanonicalPart_apply (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ)
       (∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => F a κ μ) ⬝ᵥ dA ν ρ)) +
         gluonFieldSq g F / 4 * g μ ν := (rfl)
 
+/-- Shifting the ordinary potential derivatives changes the canonical gluon tensor by
+the contraction of the curvature with the shift. -/
+theorem gluonCanonicalPart_add_right (g : Matrix n n ℝ) (F : ι → Matrix n n ℝ)
+    (dA E : n → n → ι → ℝ) :
+    gluonCanonicalPart g F (dA + E) = gluonCanonicalPart g F dA + of (fun μ ν =>
+      ∑ ρ, ∑ κ, g⁻¹ ρ κ * ((fun a => F a κ μ) ⬝ᵥ E ν ρ)) := by
+  ext μ ν
+  simp only [gluonCanonicalPart_apply, Pi.add_apply, Matrix.add_apply, of_apply, dotProduct_add,
+    mul_add, Finset.sum_add_distrib]
+  ring
+
 /-- The quark Lagrangian evaluated on the quark field and its covariant derivatives; the
 real part implements the symmetrized Dirac Lagrangian when each `β * γ μ` and `β * M`
 is Hermitian. -/
@@ -83,6 +94,24 @@ lemma quarkLagrangian_eq_zero_of_diracEq (g : Matrix n n ℝ) (β : Matrix m m �
     (γ : n → Matrix m m ℂ) (M : Matrix m m ℂ) (ψ : m → ℂ) (Dψ : n → m → ℂ)
     (h : diracOpApply g γ Dψ = M *ᵥ ψ) : quarkLagrangian g β γ M ψ Dψ = 0 := by
   simp [quarkLagrangian_def, h]
+
+/-- The quark Lagrangian is invariant under a simultaneous rotation of the quark field and
+its covariant derivatives preserving the vector and mass bilinears. -/
+theorem quarkLagrangian_mulVec (g : Matrix n n ℝ) (β : Matrix m m ℂ)
+    (γ : n → Matrix m m ℂ) (M : Matrix m m ℂ)
+    {U : Matrix m m ℂ} (hU : ∀ μ, Uᴴ * (β * γ μ) * U = β * γ μ)
+    (hM : Uᴴ * (β * M) * U = β * M) (ψ : m → ℂ) (Dψ : n → m → ℂ) :
+    quarkLagrangian g β γ M (U *ᵥ ψ) (fun ν => U *ᵥ Dψ ν) =
+      quarkLagrangian g β γ M ψ Dψ := by
+  have hbilin (μ ν : n) :
+      star (U *ᵥ ψ) ⬝ᵥ β *ᵥ (γ μ *ᵥ (U *ᵥ Dψ ν)) =
+        star ψ ⬝ᵥ β *ᵥ (γ μ *ᵥ Dψ ν) := by
+    rw [mulVec_mulVec (U *ᵥ Dψ ν) β (γ μ), mulVec_mulVec (Dψ ν) β (γ μ),
+      star_mulVec_dotProduct_mulVec_mulVec, hU μ]
+  simp only [quarkLagrangian_def, mulVec_sub, dotProduct_sub, sub_re, diracOpApply_def,
+    mulVec_smul, mulVec_sum, dotProduct_smul, dotProduct_sum, hbilin]
+  rw [mulVec_mulVec (U *ᵥ ψ) β M, mulVec_mulVec ψ β M,
+    star_mulVec_dotProduct_mulVec_mulVec, hM]
 
 /-- The canonical translation current of the classical Dirac–Yang–Mills Lagrangian at a point,
 with ordinary quark derivatives `dψ`, colour connection `A`, and its ordinary derivatives `dA`.
@@ -202,8 +231,9 @@ theorem gluonPart_eq_gluonCanonicalPart_add_divergence_add_current
         (fun a => F x a κ μ) ⬝ᵥ (ω ρ *ᵥ A x ν) := by
     have hrot : (fun a => DF ρ a κ μ) =
         (fun a => dF ρ a κ μ) + ω ρ *ᵥ (fun a => F x a κ μ) := by
+      rw [← gaugeRotate_apply_apply_eq_mulVec]
       funext a
-      simp [hDF, gaugeRotate_apply, Matrix.sum_apply, mulVec, dotProduct]
+      simp only [hDF, Pi.add_apply, Matrix.add_apply]
     rw [hrot, add_dotProduct, mulVec_dotProduct_eq_neg_of_transpose_eq_neg (hω ρ), sub_eq_add_neg]
   have hcurv' (ρ : n) : (fun a => F x a ν ρ) = dA ν ρ - dA ρ ν - ω ρ *ᵥ A x ν := by
     funext a

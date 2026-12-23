@@ -8,9 +8,9 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Divergence
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
+public import EpsilonEridani.Relativity.MinkowskiMatrixExtensions
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-public import Physlib.Relativity.MinkowskiMatrix
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Calculus.FDeriv.QuadraticMap
@@ -367,7 +367,7 @@ theorem maxwellTensor_minkowski_inl_inl {F : Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕
   have h00 : F (Sum.inl 0) (Sum.inl 0) = 0 := by
     have := hanti (Sum.inl 0) (Sum.inl 0)
     linarith
-  rw [maxwellTensor_apply, fieldStrengthSq_apply, Matrix.inv_eq_left_inv sq, as_diagonal]
+  rw [maxwellTensor_apply, fieldStrengthSq_apply, minkowskiMatrix.inv_eq_self, as_diagonal]
   simp only [Matrix.add_apply, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul]
   simp only [Matrix.mul_apply, transpose_apply, trace, diag_apply, diagonal_apply, ite_mul, mul_ite,
     zero_mul, mul_zero, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ, ite_true]

@@ -14,8 +14,9 @@ public import TauCeti.Analysis.PDE.HeatKernel.Basic
 The centred isotropic Gaussian density on a finite-dimensional real inner product space `V`,
 `isotropicDensity m R x = m (π R²)^{-n/2} exp(-‖x‖²/R²)` with `n = finrank ℝ V`, normalised to
 integral `m` against Lebesgue measure when `R ≠ 0` (`integral_isotropicDensity`) and integrable
-for every range `R` (`integrable_isotropicDensity`). It is `m` times TauCeti's heat kernel
-`TauCeti.heatKernel` at time `R² / 4`, whose normalisation it inherits.
+for every range `R` (`integrable_isotropicDensity`). For non-negative mass it does not increase
+with the distance from the origin (`isotropicDensity_le_of_norm_le`). It is `m` times TauCeti's
+heat kernel `TauCeti.heatKernel` at time `R² / 4`, whose normalisation it inherits.
 
 On the Euclidean plane, `gaussianProfile w y = exp (-‖y‖ ^ 2 / (2 * w ^ 2)) / (2 * π * w ^ 2)`
 is the unit-mass Gaussian parametrised by its width `w`, normalised to unit integral when
@@ -65,6 +66,13 @@ theorem isotropicDensity_nonneg {m : ℝ} (hm : 0 ≤ m) (R : ℝ) (x : V) :
     0 ≤ isotropicDensity m R x := by
   rw [isotropicDensity_apply]
   positivity
+
+/-- For non-negative mass, the Gaussian density does not increase with the norm: it is a
+non-increasing function of the distance from the origin. -/
+theorem isotropicDensity_le_of_norm_le {m : ℝ} (hm : 0 ≤ m) (R : ℝ) ⦃x y : V⦄ (h : ‖x‖ ≤ ‖y‖) :
+    isotropicDensity m R y ≤ isotropicDensity m R x := by
+  rw [isotropicDensity_apply, isotropicDensity_apply]
+  gcongr
 
 variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 

@@ -1,0 +1,228 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.Mathematics.Graph.CycleMatroid
+public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.MvPolynomial.Variables
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import Mathlib.Algebra.GroupWithZero.Indicator
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+
+/-!
+# The first Symanzik polynomial
+
+The first Symanzik polynomial of a multigraph `G` is the polynomial in one variable `X e` for each
+edge `e`
+`U_G = ∑_F ∏_{e ∈ E(G) \ F} X e`,
+the sum running over the spanning forests `F` of `G` (the spanning trees when `G` is connected).
+It is the polynomial `U` of the Schwinger and Feynman-parameter representations of a Feynman
+integral, in which `X e` is the Schwinger parameter of the propagator `e`. Its homogeneity of
+degree the loop number fixes the power of the overall scale of the parameters, and its positivity
+on the positive orthant makes `U ^ (-d / 2)` well defined there. External legs carry no variable,
+and the polynomial is stated for the underlying `Graph`, so it depends neither on the legs nor
+on an orientation of the edges.
+
+Sums over spanning forests are taken as finite sums (`finsum`), so the definition needs no
+finiteness assumption, and the results assume finitely many edges. Spanning forests rather than
+spanning trees enter so that a disconnected graph does not get the polynomial `0`.
+
+## Main definitions
+
+* `symanzikU R G`: the first Symanzik polynomial of `G`, with coefficients in `R`.
+
+## Main results
+
+* `coeff_symanzikU`: the coefficient of a monomial is `1` when its exponent is the indicator of
+  the complement of a spanning forest and `0` otherwise.
+* `exists_isSpanningForest_of_mem_support_symanzikU` and `mem_support_symanzikU_iff`: the
+  monomials of `U_G` are those of the complements of spanning forests.
+* `symanzikU_isHomogeneous`: `U_G` is homogeneous of degree `loopNumber G`.
+* `degreeOf_symanzikU_le_one`: `U_G` has degree at most one in each variable.
+* `symanzikU_ne_zero` and `symanzikU_eq_one_iff`: `U_G` is non-zero, and equal to `1` exactly when
+  `G` is a forest.
+* `eval_symanzikU_pos`: `U_G` is positive at every point with positive edge coordinates.
+* `notMem_vars_symanzikU_of_isBridge`: the variable of a bridge does not occur in `U_G`.
+* `symanzikU_eq_X_mul_of_isLoopAt`: the variable of a self-loop `e` divides `U_G`, with quotient
+  the polynomial of `G` with `e` deleted.
+
+## References
+
+* C. Bogner and S. Weinzierl, *Feynman graph polynomials*, Int. J. Mod. Phys. A 25 (2010) 2585,
+  §3.
+* N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach (1971), ch. 2.
+-/
+
+public section
+
+open Set Graph MvPolynomial
+
+namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
+
+variable {α β R : Type*} [CommSemiring R] {G : Graph α β} {e : β}
+
+variable (R) in
+/-- The *first Symanzik polynomial* `∑_F ∏_{e ∈ E(G) \ F} X e` of a multigraph, the sum over its
+spanning forests `F`. The sums are `finsum`s, meaningful for finitely many edges. -/
+noncomputable def symanzikU (G : Graph α β) : MvPolynomial β R :=
+  ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ e ∈ E(G) \ F, X e
+
+variable (R) in
+/-- The first Symanzik polynomial as the sum over spanning forests defining it. -/
+theorem symanzikU_def (G : Graph α β) :
+    symanzikU R G = ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ e ∈ E(G) \ F, X e := (rfl)
+
+/-- The first Symanzik polynomial as a finite sum over the spanning forests of finite products of
+edge variables. -/
+theorem symanzikU_eq_sum_prod [Finite E(G)] :
+    symanzikU R G = ∑ F ∈ (finite_setOf_isSpanningForest (G := G)).toFinset,
+      ∏ e ∈ (E(G) \ F).toFinite.toFinset, X e := by
+  rw [symanzikU_def, finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest]
+  exact Finset.sum_congr rfl fun F _ => finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite
+
+open Classical in
+/-- **The coefficients of the first Symanzik polynomial.** The coefficient of a monomial is `1`
+when its exponent is the indicator of the complement `E(G) \ F` of a spanning forest `F`, and `0`
+otherwise. -/
+theorem coeff_symanzikU [Finite E(G)] (n : β →₀ ℕ) :
+    (symanzikU R G).coeff n =
+      if ∃ F, G.IsSpanningForest F ∧ ⇑n = (E(G) \ F).indicator 1 then 1 else 0 := by
+  rw [symanzikU_eq_sum_prod, coeff_sum]
+  -- The monomial of `F` has exponent `n` exactly when `n` is the indicator of `E(G) \ F`.
+  have hmon (F : Set β) : (∏ e ∈ (E(G) \ F).toFinite.toFinset, (X e : MvPolynomial β R)).coeff n =
+      if ⇑n = (E(G) \ F).indicator 1 then 1 else 0 := by
+    have hind : ⇑(Finsupp.indicator (E(G) \ F).toFinite.toFinset fun _ _ => 1) =
+        (E(G) \ F).indicator 1 := by
+      ext x
+      simp [Finsupp.indicator_apply, indicator_apply]
+    simpa only [pow_one, ← DFunLike.coe_fn_eq, hind] using
+      coeff_prod_X_pow (R := R) n (fun _ => 1) (E(G) \ F).toFinite.toFinset
+  simp_rw [hmon]
+  split_ifs with h
+  · obtain ⟨F, hF, hn⟩ := h
+    rw [Finset.sum_eq_single_of_mem F (by simpa using hF) fun F' hF' hne => ?_]
+    · simp only [hn, ↓reduceIte]
+    -- Two spanning forests with the same complement in `E(G)` are equal.
+    rw [Finite.mem_toFinset, mem_ofPred_eq] at hF'
+    have hn' : ¬ ⇑n = (E(G) \ F').indicator 1 := fun hn' => hne <| by
+      rw [← sdiff_sdiff_cancel_left hF'.subset_edgeSet, indicator_one_inj ℕ (hn'.symm.trans hn),
+        sdiff_sdiff_cancel_left hF.subset_edgeSet]
+    simp only [hn', ↓reduceIte]
+  · refine Finset.sum_eq_zero fun F hF => ?_
+    have hn : ¬ ⇑n = (E(G) \ F).indicator 1 := fun hn => h ⟨F, by simpa using hF, hn⟩
+    simp only [hn, ↓reduceIte]
+
+/-- Every coefficient of the first Symanzik polynomial is `0` or `1`. -/
+theorem coeff_symanzikU_eq_zero_or_eq_one [Finite E(G)] (n : β →₀ ℕ) :
+    (symanzikU R G).coeff n = 0 ∨ (symanzikU R G).coeff n = 1 := by
+  rw [coeff_symanzikU]
+  split_ifs <;> simp
+
+/-- The exponent of a monomial occurring in the first Symanzik polynomial is the indicator of the
+complement of a spanning forest. -/
+theorem exists_isSpanningForest_of_mem_support_symanzikU [Finite E(G)] {n : β →₀ ℕ}
+    (hn : n ∈ (symanzikU R G).support) :
+    ∃ F, G.IsSpanningForest F ∧ ⇑n = (E(G) \ F).indicator 1 := by
+  rw [mem_support_iff, coeff_symanzikU] at hn
+  by_contra h
+  simp only [h, ↓reduceIte] at hn
+  exact hn rfl
+
+/-- **The monomials of the first Symanzik polynomial.** A monomial occurs in the first Symanzik
+polynomial exactly when its exponent is the indicator of the complement of a spanning forest. -/
+theorem mem_support_symanzikU_iff [Nontrivial R] [Finite E(G)] {n : β →₀ ℕ} :
+    n ∈ (symanzikU R G).support ↔ ∃ F, G.IsSpanningForest F ∧ ⇑n = (E(G) \ F).indicator 1 := by
+  refine ⟨exists_isSpanningForest_of_mem_support_symanzikU, fun h => ?_⟩
+  rw [mem_support_iff, coeff_symanzikU]
+  simp only [h, ↓reduceIte, ne_eq, one_ne_zero, not_false_eq_true]
+
+/-- **Homogeneity.** The first Symanzik polynomial is homogeneous of degree the loop number. -/
+theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
+    (symanzikU R G).IsHomogeneous (loopNumber G) := by
+  rw [symanzikU_eq_sum_prod]
+  refine IsHomogeneous.sum _ _ _ fun F hF => ?_
+  rw [Finite.mem_toFinset, mem_ofPred_eq] at hF
+  rw [← hF.ncard_sdiff_eq_loopNumber, ncard_eq_toFinset_card _ (E(G) \ F).toFinite,
+    Finset.card_eq_sum_ones]
+  exact IsHomogeneous.prod _ _ _ fun e _ => isHomogeneous_X R e
+
+/-- The first Symanzik polynomial has degree at most one in each variable. -/
+theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by
+  refine degreeOf_le_iff.mpr fun n hn => ?_
+  classical
+  obtain ⟨F, -, hn⟩ := exists_isSpanningForest_of_mem_support_symanzikU hn
+  rw [hn, indicator_apply]
+  split_ifs <;> simp
+
+/-- The first Symanzik polynomial is not zero. -/
+theorem symanzikU_ne_zero [Nontrivial R] [Finite E(G)] : symanzikU R G ≠ 0 := by
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  intro h0
+  simpa [h0] using (mem_support_symanzikU_iff (R := R)).mpr ⟨F, hF, Finsupp.ofSupportFinite_coe
+    (f := (E(G) \ F).indicator 1) (hf := (E(G) \ F).toFinite.subset support_indicator_subset)⟩
+
+/-- **The first Symanzik polynomial of a forest.** The first Symanzik polynomial is `1` exactly
+when the graph is a forest. -/
+theorem symanzikU_eq_one_iff [Nontrivial R] [Finite E(G)] : symanzikU R G = 1 ↔ G.IsForest := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · -- The constant coefficient is `1`, so the edge set itself is a spanning forest.
+    have h0 := congrArg (fun p : MvPolynomial β R => p.coeff 0) h
+    rw [AddMonoidAlgebra.coeff_one_zero, coeff_symanzikU] at h0
+    split_ifs at h0 with h'
+    · obtain ⟨F, hF, h0⟩ := h'
+      have hE : E(G) \ F = ∅ :=
+        indicator_one_inj ℕ (by rw [indicator_empty', ← h0, FunLike.coe_zero])
+      rw [← isSpanningForest_edgeSet_iff, ← hF.subset_edgeSet.antisymm (sdiff_eq_empty.mp hE)]
+      exact hF
+    · exact absurd h0 zero_ne_one
+  · -- The edge set is the only spanning forest of a forest.
+    have hE := isSpanningForest_edgeSet_iff.mpr h
+    have hS : {F | G.IsSpanningForest F} = {E(G)} := by
+      ext F
+      refine ⟨fun hF => ?_, fun hF => (mem_singleton_iff.mp hF) ▸ hE⟩
+      exact (cycleMatroid_isBase_iff.mpr hF).eq_of_subset_isBase (cycleMatroid_isBase_iff.mpr hE)
+        hF.subset_edgeSet
+    simp [symanzikU_def, hS]
+
+/-- **Positivity.** The first Symanzik polynomial is positive at every point whose coordinates on
+the edges are positive. -/
+theorem eval_symanzikU_pos [PartialOrder R] [IsStrictOrderedRing R] [Finite E(G)] {x : β → R}
+    (hx : ∀ e ∈ E(G), 0 < x e) : 0 < eval x (symanzikU R G) := by
+  rw [symanzikU_eq_sum_prod, map_sum]
+  obtain ⟨F₀, hF₀⟩ := G.exists_isSpanningForest
+  refine Finset.sum_pos (fun F _ => ?_) ⟨F₀, by simpa using hF₀⟩
+  rw [map_prod]
+  exact Finset.prod_pos fun e he => by
+    rw [eval_X]
+    exact hx e ((Finite.mem_toFinset _).mp he).1
+
+/-- **Bridges.** The variable of a bridge does not occur in the first Symanzik polynomial, as a
+bridge lies in every spanning forest. -/
+theorem notMem_vars_symanzikU_of_isBridge [Finite E(G)] (he : G.IsBridge e) :
+    e ∉ vars (symanzikU R G) := by
+  rw [mem_vars_iff_mem_support]
+  rintro ⟨n, hn, hen⟩
+  obtain ⟨F, hF, hn⟩ := exists_isSpanningForest_of_mem_support_symanzikU hn
+  rw [Finsupp.mem_support_iff, hn,
+    indicator_of_notMem fun h : e ∈ E(G) \ F => h.2 (he.mem_of_isSpanningForest hF)] at hen
+  exact hen rfl
+
+/-- **Self-loops.** The variable of a self-loop `e` divides the first Symanzik polynomial, with
+quotient the first Symanzik polynomial of the graph with `e` deleted. -/
+theorem symanzikU_eq_X_mul_of_isLoopAt [Finite E(G)] {x : α} (h : G.IsLoopAt e x) :
+    symanzikU R G = X e * symanzikU R (G.deleteEdges {e}) := by
+  have hS : {F | (G.deleteEdges {e}).IsSpanningForest F} = {F | G.IsSpanningForest F} :=
+    Set.ext fun _ => h.isSpanningForest_deleteEdges_iff
+  rw [symanzikU_def, symanzikU_def, hS, mul_finsum_mem' _ _ finite_setOf_isSpanningForest]
+  refine finsum_mem_congr rfl fun F hF => ?_
+  -- The complement of a spanning forest contains the self-loop `e`.
+  have heF : e ∉ F := h.notMem_of_isForest_restrict hF.isForest
+  have hcompl : E(G) \ F = insert e (E(G.deleteEdges {e}) \ F) := by
+    ext f
+    obtain rfl | hfe := eq_or_ne f e <;> simp [*, h.edge_mem]
+  rw [hcompl, finprod_mem_insert _ (by simp) (toFinite _)]
+
+end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

@@ -192,6 +192,47 @@ lemma spatialPart_ofTimeAndSpatial_eq {d : ℕ} (x : ℝ) (s : EuclideanSpace �
   ext i
   simp [ofTimeAndSpatial_def, ofTemporalComponent, ofSpatialComponent, apply_sum, basis_apply]
 
+/-- The temporal coordinate of a vector assembled from its time and spatial components. -/
+@[simp low]
+lemma ofTimeAndSpatial_apply_inl {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) (i : Fin 1) :
+    ofTimeAndSpatial x s (Sum.inl i) = x := by
+  fin_cases i
+  exact timeComponent_ofTimeAndSpatial_eq x s
+
+/-- The spatial coordinates of a vector assembled from its time and spatial components. -/
+@[simp]
+lemma ofTimeAndSpatial_apply_inr {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
+    ofTimeAndSpatial x s (Sum.inr i) = s i := by
+  rw [← spatialPart_apply_eq_toCoord, spatialPart_ofTimeAndSpatial_eq]
+
+/-- Assembling time and spatial components commutes with addition. -/
+lemma ofTimeAndSpatial_add {d : ℕ} (x y : ℝ) (s t : EuclideanSpace ℝ (Fin d)) :
+    ofTimeAndSpatial (x + y) (s + t) = ofTimeAndSpatial x s + ofTimeAndSpatial y t := by
+  simp only [ofTimeAndSpatial_def, map_add]
+  abel
+
+/-- Assembling time and spatial components commutes with subtraction. -/
+lemma ofTimeAndSpatial_sub {d : ℕ} (x y : ℝ) (s t : EuclideanSpace ℝ (Fin d)) :
+    ofTimeAndSpatial (x - y) (s - t) = ofTimeAndSpatial x s - ofTimeAndSpatial y t := by
+  simp only [ofTimeAndSpatial_def, map_sub]
+  abel
+
+/-- Adding two vectors with spatial momentum along the same coordinate axis adds their time
+components and longitudinal momenta. -/
+lemma ofTimeAndSpatial_single_add {d : ℕ} (i : Fin d) (x y z w : ℝ) :
+    ofTimeAndSpatial (x + y) (EuclideanSpace.single i (z + w)) =
+      ofTimeAndSpatial x (EuclideanSpace.single i z) +
+        ofTimeAndSpatial y (EuclideanSpace.single i w) := by
+  rw [← ofTimeAndSpatial_add, ← PiLp.single_add]
+
+/-- Subtracting two vectors with spatial momentum along the same coordinate axis subtracts their
+time components and longitudinal momenta. -/
+lemma ofTimeAndSpatial_single_sub {d : ℕ} (i : Fin d) (x y z w : ℝ) :
+    ofTimeAndSpatial (x - y) (EuclideanSpace.single i (z - w)) =
+      ofTimeAndSpatial x (EuclideanSpace.single i z) -
+        ofTimeAndSpatial y (EuclideanSpace.single i w) := by
+  rw [← ofTimeAndSpatial_sub, ← PiLp.single_sub]
+
 /-- Every vector is assembled from its time component and its spatial part. -/
 @[simp]
 lemma ofTimeAndSpatial_timeComponent_spatialPart_eq {d : ℕ} (v : Vector d) :

@@ -444,6 +444,18 @@ theorem mellinDis_convolveAt_comm (C f : ℝ → ℝ) (N : ℂ) :
   rw [mellinDis_congr_ae (convolveAt_collinearKernel_ae_eq_mellinConv C f) N,
     mellinDis_congr_ae (convolveAt_collinearKernel_ae_eq_mellinConv f C) N, mellinConv_comm f C]
 
+/-- The natural moment of a Mellin convolution is the product of the corresponding moments
+of its factors when both converge absolutely at index `n + 1`. -/
+theorem moment_mellinConv (f g : ℝ → ℝ) (n : ℕ)
+    (hf : MellinDisConvergent f ((n : ℂ) + 1))
+    (hg : MellinDisConvergent g ((n : ℂ) + 1)) :
+    (∫ x in Ioc (0 : ℝ) 1, x ^ n * mellinConv f g x)
+      = (∫ u in Ioc (0 : ℝ) 1, u ^ n * f u) * ∫ z in Ioc (0 : ℝ) 1, z ^ n * g z := by
+  have h := mellinDis_mellinConv hf hg
+  rw [mellinDis_natCast_add_one_eq_ofReal, mellinDis_natCast_add_one_eq_ofReal,
+    mellinDis_natCast_add_one_eq_ofReal] at h
+  exact_mod_cast h
+
 /-- **Natural moments multiply.** At integer index the convolution theorem is an identity between
 real integrals, with no complex analysis in the statement:
 `∫_{(0,1]} x ^ n (C ⊗ f) (x) dx = (∫_{(0,1]} u ^ n C u du) * (∫_{(0,1]} z ^ n f z dz)`.
@@ -454,10 +466,9 @@ theorem moment_convolveAt (C f : ℝ → ℝ) (n : ℕ)
     (hf : MellinDisConvergent f ((n : ℂ) + 1)) :
     (∫ x in Set.Ioc (0 : ℝ) 1, x ^ n * convolveAt (collinearKernel C) f x)
       = (∫ u in Set.Ioc (0 : ℝ) 1, u ^ n * C u) * ∫ z in Set.Ioc (0 : ℝ) 1, z ^ n * f z := by
-  have h' := mellinDis_convolveAt hC hf
-  rw [mellinDis_natCast_add_one_eq_ofReal, mellinDis_natCast_add_one_eq_ofReal,
-    mellinDis_natCast_add_one_eq_ofReal] at h'
-  exact_mod_cast h'
+  rw [integral_congr_ae ((convolveAt_collinearKernel_ae_eq_mellinConv C f).mono
+    fun x hx => congrArg (x ^ n * ·) hx), mellinConv_comm f C]
+  exact moment_mellinConv C f n hC hf
 
 /-- The natural-moment convolution theorem in terms of the repository's `mellinMoment`, which is
 the form the sum-rule and evolution interfaces consume. Note the index shift: `mellinMoment ... n`

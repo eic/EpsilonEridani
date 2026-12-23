@@ -222,6 +222,16 @@ theorem minkowskiAxis_minus_apply (i : Fin d) (v : Vector d) :
   rw [minus_apply, ContinuousLinearMap.toBilinForm_apply, minkowskiAxis_nPlus_eq,
     minkowskiProduct_axisVector_left, one_mul]
 
+/-- The plus component of a time-longitudinal vector along its spatial axis. -/
+theorem minkowskiAxis_plus_ofTimeAndSpatial_single (i : Fin d) (E z : ℝ) :
+    (minkowskiAxis i).plus (ofTimeAndSpatial E (EuclideanSpace.single i z)) = (E + z) / √2 := by
+  simp [minkowskiAxis_plus_apply]
+
+/-- The minus component of a time-longitudinal vector along its spatial axis. -/
+theorem minkowskiAxis_minus_ofTimeAndSpatial_single (i : Fin d) (E z : ℝ) :
+    (minkowskiAxis i).minus (ofTimeAndSpatial E (EuclideanSpace.single i z)) = (E - z) / √2 := by
+  simp [minkowskiAxis_minus_apply]
+
 /-- A vector is transverse to the standard light-cone basis along axis `i` iff its time and
 `i`-th spatial components vanish. -/
 @[simp high]

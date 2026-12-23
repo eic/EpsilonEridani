@@ -118,4 +118,56 @@ theorem diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq {p p' : Vecto
   exact mul_left_cancel₀
     (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hmC) hmC) two_ne_zero) he
 
+/-- A linear family of vertices between the outgoing and incoming Dirac numerators. -/
+def diracMassShellSandwich {C : Type*} [AddCommMonoid C] [Module ℂ C]
+    (p p' : Vector 3) (m : ℝ) (V : C →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ) :
+    C →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
+  (LinearMap.mulLeftRight ℂ (diracMassShellNumerator p' m,
+    diracMassShellNumerator p m)).comp V
+
+@[simp]
+theorem diracMassShellSandwich_apply {C : Type*} [AddCommMonoid C] [Module ℂ C]
+    (p p' : Vector 3) (m : ℝ) (V : C →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ) (c : C) :
+    diracMassShellSandwich p p' m V c =
+      diracMassShellNumerator p' m * V c * diracMassShellNumerator p m := (rfl)
+
+/-- An injective sandwiched vertex family has unique coefficients on the physical spinor spaces. -/
+theorem diracMassShellSandwich_coeff_eq {C : Type*} [AddCommMonoid C] [Module ℂ C]
+    {p p' : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    {V : C →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ}
+    (hi : Function.Injective (diracMassShellSandwich p p' m V)) {c c' : C}
+    (h : ∀ (v u : Fin 4 → ℂ), slash p' *ᵥ v = (m : ℂ) • v →
+      slash p *ᵥ u = (m : ℂ) • u → diracBilinear v (V c) u = diracBilinear v (V c') u) :
+    c = c' := by
+  apply hi
+  simp only [diracMassShellSandwich_apply]
+  exact diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq hp hp' h
+
+/-- Expansion of a trace probe of a vertex between two Dirac numerators, with
+independent incoming and outgoing masses. -/
+theorem trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator
+    (p p' : Vector 3) (m m' : ℝ) (A B : Matrix (Fin 4) (Fin 4) ℂ) :
+    trace (A * (diracMassShellNumerator p' m' * B * diracMassShellNumerator p m)) =
+      trace (A * slash p' * B * slash p) +
+        (m : ℂ) * trace (A * slash p' * B) +
+        (m' : ℂ) * trace (A * B * slash p) +
+        (m' : ℂ) * (m : ℂ) * trace (A * B) := by
+  simp only [diracMassShellNumerator_def, mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
+    one_mul, mul_one, trace_add, trace_smul, smul_eq_mul, ← mul_assoc]
+  ring
+
+/-- At nonzero mass a matrix with vanishing mass-shell sandwich has zero bilinear on every
+pair of physical spinors. -/
+theorem diracBilinear_eq_zero_of_diracMassShellNumerator_mul_eq_zero {p p' : Vector 3} {m : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) (hm : m ≠ 0)
+    {A : Matrix (Fin 4) (Fin 4) ℂ}
+    (h : diracMassShellNumerator p' m * A * diracMassShellNumerator p m = 0)
+    {v u : Fin 4 → ℂ} (hv : slash p' *ᵥ v = (m : ℂ) • v)
+    (hu : slash p *ᵥ u = (m : ℂ) • u) : diracBilinear v A u = 0 := by
+  have he := (diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq hp hp' hm).1
+    (h.trans (by simp only [mul_zero, zero_mul] :
+      0 = diracMassShellNumerator p' m * (0 : Matrix (Fin 4) (Fin 4) ℂ) *
+        diracMassShellNumerator p m)) v u hv hu
+  simpa only [diracBilinear_zero] using he
+
 end EpsilonEridani

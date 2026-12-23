@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Field.Fourier
+import EpsilonEridani.Mathematics.Analysis.Fourier.Parity
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import EpsilonEridani.SpaceAndTime.WaveVectorSpace.Fourier.BasicExtensions
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
@@ -155,12 +156,7 @@ private theorem integral_fourier_component_sq (q : ℝ) {β : ℝ} (hβ : |β| <
   have heven : Function.Even f := by
     intro t
     simp [f, boostedCoulombTransverseElectricField_at_plane_apply q hβ s hs hb, mul_neg]
-  have hcomp : f ∘ LinearIsometryEquiv.neg ℝ = f := funext heven
-  have hFeven : Function.Even (𝓕 f) := by
-    intro x
-    have h := Real.fourier_comp_linearIsometry (LinearIsometryEquiv.neg ℝ) f x
-    rw [hcomp] at h
-    simpa only [LinearIsometryEquiv.coe_neg] using h.symm
+  have hFeven : Function.Even (𝓕 f) := heven.fourier
   have habs : (fun x : ℝ ↦ ‖𝓕 f |x|‖ ^ 2) = fun x ↦ ‖𝓕 f x‖ ^ 2 := by
     funext x
     rcases le_or_gt 0 x with hx | hx

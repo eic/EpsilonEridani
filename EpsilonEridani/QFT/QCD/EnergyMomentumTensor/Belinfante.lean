@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.Canonical
+public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.Canonical.Basic
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.SpinCurrent
 public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.Total
 public import EpsilonEridani.Mathematics.Calculus.Tensor.DivergenceIntegral

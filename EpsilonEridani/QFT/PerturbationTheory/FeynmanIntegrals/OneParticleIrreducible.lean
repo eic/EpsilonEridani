@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
 public import EpsilonEridani.Mathematics.Graph.Bridge
+import EpsilonEridani.Mathematics.Graph.Subgraph
 
 /-!
 # One-particle irreducibility and bridge components
@@ -145,20 +146,15 @@ theorem exists_overlapping_isOneParticleIrreducible_not_isOneParticleIrreducible
   let H := Graph.banana false true ({0, 1} : Set (Fin 3))
   let K := Graph.banana false true ({1, 2} : Set (Fin 3))
   have huv : false ≠ true := by decide
+  have hover : ¬ TauCeti.NestedOrDisjoint H K :=
+    not_nestedOrDisjoint_banana (by simp [insert_subset_iff]) (by simp [insert_subset_iff])
   refine ⟨H, K, (isOneParticleIrreducible_banana_iff huv).mpr ?_,
     (isOneParticleIrreducible_banana_iff huv).mpr ?_, ?_, ?_, ?_, ?_⟩
   · rw [encard_pair (by decide : (0 : Fin 3) ≠ 1)]
   · rw [encard_pair (by decide : (1 : Fin 3) ≠ 2)]
-  · rw [Graph.disjoint_iff, Set.not_disjoint_iff]
-    exact ⟨false, by simp [H], by simp [K]⟩
-  · intro h
-    have hmem : (0 : Fin 3) ∈ E(H) := by simp [H]
-    have he := h.edgeSet_mono hmem
-    simp [K] at he
-  · intro h
-    have hmem : (2 : Fin 3) ∈ E(K) := by simp [K]
-    have he := h.edgeSet_mono hmem
-    simp [H] at he
+  · exact fun h => hover (.of_disjoint h)
+  · exact fun h => hover (.of_le h)
+  · exact fun h => hover (.of_ge h)
   · have hinf : H ⊓ K = Graph.banana false true ({1} : Set (Fin 3)) := by
       refine Graph.ext (by simp [H, K]) fun e x y => ?_
       simp only [H, K, inf_isLink, banana_isLink, mem_insert_iff, mem_singleton_iff]

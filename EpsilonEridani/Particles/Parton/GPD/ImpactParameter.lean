@@ -67,7 +67,10 @@ value (`integral_impactParameterTransform`).
   by the Riemann–Lebesgue lemma.
 * `fourierInv_impactParameterTransform_apply`, `integral_impactParameterTransform`: Fourier
   inversion recovers the profile from the transform, and the transform integrates to the forward
-  value `H(x, 0, 0)`; `integrable_impactParameterTransform` supplies the integrability of the
+  value `H(x, 0, 0)`; `integral_cos_mul_impactParameterTransform` is the real cosine form of the
+  inversion and `integral_one_sub_cos_mul_impactParameterTransform` its difference from the
+  forward value, `∫ d²b (1 - cos(2π ⟪b, Δ⊥⟫)) q(x, b) = H(x, 0, 0) - H(x, 0, -‖Δ⊥‖²)`;
+  `integrable_impactParameterTransform` supplies the integrability of the
   transform under the positive-definiteness hypothesis.
 * `impactParameterTransform_eq_of_exp`, `posSemidef_zeroSkewnessProfile_of_exp`: for an
   exponential `t`-profile `H(x, 0, t) = q e^{B t}` the transform is the Gaussian
@@ -90,7 +93,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex Filter
-open scoped FourierTransform Topology ComplexConjugate ComplexOrder Real
+open scoped FourierTransform Topology ComplexConjugate ComplexOrder Real InnerProductSpace
 
 namespace EpsilonEridani
 namespace Particles
@@ -266,6 +269,22 @@ theorem fourierInv_impactParameterTransform_apply {H : Gpd Flavor} {i : Flavor} 
   rw [← fourier_zeroSkewnessProfile] at hFint' ⊢
   exact hint.fourierInv_fourier_eq hFint' hΔ
 
+/-- **Inversion, real form.** Under the hypotheses of `fourierInv_impactParameterTransform_apply`,
+the zero-skewness distribution is the cosine transform of the impact-parameter transform:
+`∫ d²b cos(2π ⟪b, Δ⟫) q(b) = H(x, 0, -‖Δ‖²)`. -/
+theorem integral_cos_mul_impactParameterTransform {H : Gpd Flavor} {i : Flavor} {x : ℝ}
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hFint : Integrable (impactParameterTransform H i x)) {Δ : Transverse}
+    (hΔ : ContinuousAt (zeroSkewnessProfile H i x) Δ) :
+    ∫ b, Real.cos (2 * π * ⟪b, Δ⟫_ℝ) * impactParameterTransform H i x b = H i x 0 (-‖Δ‖ ^ 2) := by
+  have h := congrArg re (fourierInv_impactParameterTransform_apply hint hFint hΔ)
+  rw [Real.fourierInv_eq', ← RCLike.re_to_complex, ← integral_re] at h
+  · simpa only [RCLike.re_to_complex, smul_eq_mul, re_mul_ofReal, exp_ofReal_mul_I_re, ofReal_re]
+      using h
+  · -- The integrand is the integrable transform times a unimodular phase.
+    exact hFint.ofReal.bdd_smul 1 (by fun_prop)
+      (ae_of_all _ fun b => (norm_exp_ofReal_mul_I _).le)
+
 /-- **Normalisation.** The impact-parameter transform integrates over the transverse plane to the
 forward value `H(x, 0, 0)`, under the hypotheses of Fourier inversion at `Δ⊥ = 0`. -/
 theorem integral_impactParameterTransform {H : Gpd Flavor} {i : Flavor} {x : ℝ}
@@ -276,6 +295,24 @@ theorem integral_impactParameterTransform {H : Gpd Flavor} {i : Flavor} {x : ℝ
   -- Fourier inversion at `Δ⊥ = 0`, where the Fourier character is identically `1`.
   simpa [Real.fourierInv_eq, integral_complex_ofReal] using
     fourierInv_impactParameterTransform_apply hint hFint h0
+
+/-- **Inversion relative to the forward value.** If the zero-skewness profile is integrable and
+continuous at `0` and at `Δ⊥`, and its impact-parameter transform is integrable, then
+`∫ d²b (1 - cos(2π ⟪b, Δ⊥⟫)) q(x, b) = H(x, 0, 0) - H(x, 0, -‖Δ⊥‖²)`. -/
+theorem integral_one_sub_cos_mul_impactParameterTransform {H : Gpd Flavor} {i : Flavor} {x : ℝ}
+    (hint : Integrable (zeroSkewnessProfile H i x))
+    (hFint : Integrable (impactParameterTransform H i x)) {Δ : Transverse}
+    (hΔ : ContinuousAt (zeroSkewnessProfile H i x) Δ)
+    (h0 : ContinuousAt (zeroSkewnessProfile H i x) 0) :
+    ∫ b, (1 - Real.cos (2 * π * ⟪b, Δ⟫_ℝ)) * impactParameterTransform H i x b =
+      H i x 0 0 - H i x 0 (-‖Δ‖ ^ 2) := by
+  -- The cosine-weighted transform is integrable since `|cos| ≤ 1`.
+  have hcos : Integrable fun b => Real.cos (2 * π * ⟪b, Δ⟫_ℝ) * impactParameterTransform H i x b :=
+    hFint.bdd_mul (c := 1) (by fun_prop) (ae_of_all _ fun b => by
+      simpa only [Real.norm_eq_abs] using Real.abs_cos_le_one _)
+  simp only [one_sub_mul]
+  rw [integral_sub hFint hcos, integral_cos_mul_impactParameterTransform hint hFint hΔ,
+    integral_impactParameterTransform hint hFint h0]
 
 /-! ### The exponential `t`-profile -/
 

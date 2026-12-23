@@ -68,7 +68,8 @@ theorem pWit_add_pWitPrime_ne_zero : pWit + pWitPrime ≠ 0 := by
 /-- The witness momenta and their spectators span the space: their Gram determinant is
 `9 · 9 - 15 · 15 = -144 ≠ 0`. -/
 theorem isSpanningWithOrthogonalCompl_pWit : gWit.IsSpanningWithOrthogonalCompl pWit pWitPrime :=
-  gWit.isSpanningWithOrthogonalCompl_of_gramDet_ne_zero (by norm_num)
+  gWit.isSpanningWithOrthogonalCompl_of_pairGramDet_ne_zero (by
+    norm_num [LinearMap.BilinForm.pairGramDet_def])
 
 /-- No non-zero spectator of the witness transition is null: the spectators are the multiples of
 `(0, 0, 1)`. -/
