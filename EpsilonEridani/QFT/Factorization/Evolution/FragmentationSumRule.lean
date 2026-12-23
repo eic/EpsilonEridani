@@ -46,19 +46,31 @@ and `C_F` are non-zero.
 
 The first moment `zMoment D 1` sits at the moment-space index `momentumMomentIndex = 1` of
 `MomentSpace`, which is the literature's `N = 2` at which the anomalous dimensions are evaluated.
-The statements are about moment vectors that solve the moment-space system. Reducing the
-`z`-space evolution equation to that system needs the Mellin convolution theorem and
-differentiation under the moment integral, as for the parton densities in
-`MomentReductionAssumptions`, and is an input here.
+The scale argument of `zMoment` is the squared scale `Q²`, so the scale variables `Q2₀` and `Q2`
+below are squared scales, and the log scale of the moment-space system is `τ = log Q²`.
+
+## Scope
+
+The timelike evolution itself is not formalized here. There are no timelike splitting kernels as
+`SplittingKernel`s, and no `z`-space timelike evolution equation whose solutions are shown to
+have moments solving the moment-space system. Both are inputs. That the first moments of the
+fragmentation functions solve a moment-space system is the hypothesis `hD`. That its
+anomalous-dimension matrix is the leading-order timelike one is the hypothesis `hS`, which encodes
+the leading-order coincidence of the timelike and spacelike kernels. Reducing a `z`-space
+evolution equation to that system needs the Mellin convolution theorem and differentiation under
+the moment integral, as for the parton densities in `MomentReductionAssumptions`. What is proved
+is the conservation of the sum rule by any moment-space system with vanishing row sums, the
+kernel-moment condition at `N = 2` for the leading-order timelike matrix, and the non-conservation
+of the non-singlet first moments.
 
 ## Main statements
 
 * `sum_zMoment_one_eq_one_of_isMomentSolution`: if the first moments of the fragmentation
   functions into each hadron solve a moment-space system with vanishing row sums, the momentum sum
-  rule at one positive scale gives it at every positive scale.
-* `sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two`: the same for the leading-order
-  timelike system, with no hypothesis on the anomalous dimensions beyond `n_f` being the number
-  of quark flavours.
+  rule at one positive squared scale gives it at every positive squared scale.
+* `sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two`: the same for a moment-space system
+  whose matrix at the momentum index is the leading-order timelike one, with no hypothesis on the
+  anomalous dimensions beyond `n_f` being the number of quark flavours.
 * `IsMomentSolution.hasDerivAt_dotProduct_of_mem_nonSingletSector`: a non-singlet combination of a
   solution of a flavour-blind system evolves alone, at the rate of the quark-quark entry.
 * `IsMomentSolution.deriv_dotProduct_ne_zero_of_gamma_eq_flavorBlindMatrix_two`: at leading order
@@ -86,20 +98,21 @@ open Matrix Particles.Fragmentation Particles.Parton Particles.Parton.Species
 /-- **The fragmentation momentum sum rule is scale independent.** If, for every hadron `h`, the
 first moments `∫₀¹ z D_h^i(z, Q²) dz` solve a moment-space system at the momentum index whose
 anomalous-dimension matrix has vanishing row sums, then the momentum sum rule
-`∑_h ∫₀¹ z D_h^i(z, Q²) dz = 1` for every parton `i` at one positive scale `Q₀` gives it at every
-positive scale `Q`. -/
+`∑_h ∫₀¹ z D_h^i(z, Q²) dz = 1` for every parton `i` at one positive squared scale `Q2₀ = Q₀²`
+gives it at every positive squared scale `Q2 = Q²`. -/
 theorem sum_zMoment_one_eq_one_of_isMomentSolution {Hadron ι : Type} [Fintype Hadron]
     [Fintype ι] {S : DglapMomentSystem ι}
     (hrow : ∀ i, ∑ j, S.gamma momentumMomentIndex i j = 0) {D : Frag Hadron ι}
     (hD : ∀ h, IsMomentSolution S momentumMomentIndex fun τ i =>
       ((zMoment D 1 h i (Real.exp τ) : ℝ) : ℂ))
-    {Q₀ Q : ℝ} (hQ₀ : 0 < Q₀) (hQ : 0 < Q) (h₀ : ∀ i, ∑ h, zMoment D 1 h i Q₀ = 1) (i : ι) :
-    ∑ h, zMoment D 1 h i Q = 1 := by
-  have key := sum_eq_one_of_isMomentSolution_of_sum_eq_zero hrow hD (τ₀ := Real.log Q₀)
-    (funext fun j => by simpa [Real.exp_log hQ₀] using congrArg (fun x : ℝ => (x : ℂ)) (h₀ j))
-    (Real.log Q)
+    {Q2₀ Q2 : ℝ} (hQ2₀ : 0 < Q2₀) (hQ2 : 0 < Q2) (h₀ : ∀ i, ∑ h, zMoment D 1 h i Q2₀ = 1)
+    (i : ι) :
+    ∑ h, zMoment D 1 h i Q2 = 1 := by
+  have key := sum_eq_one_of_isMomentSolution_of_sum_eq_zero hrow hD (τ₀ := Real.log Q2₀)
+    (funext fun j => by simpa [Real.exp_log hQ2₀] using congrArg (fun x : ℝ => (x : ℂ)) (h₀ j))
+    (Real.log Q2)
   have hi := congrFun key i
-  simp only [Finset.sum_apply, Real.exp_log hQ, Pi.one_apply] at hi
+  simp only [Finset.sum_apply, Real.exp_log hQ2, Pi.one_apply] at hi
   exact_mod_cast hi
 
 /-- **The momentum sum rule is conserved by leading-order timelike evolution.** If, for every
@@ -107,7 +120,7 @@ hadron `h`, the first moments of the fragmentation functions of the parton speci
 a moment-space system whose anomalous-dimension matrix at the momentum index is the leading-order
 timelike matrix, the transpose of the flavour-blind matrix of the four leading-order anomalous
 dimensions at `N = 2`, and `n_f` is the number of quark flavours, then the momentum sum rule at
-one positive scale gives it at every positive scale. -/
+one positive squared scale `Q2₀` gives it at every positive squared scale `Q2`. -/
 theorem sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two (c : QCD.ColorFactors)
     {Hadron Flavor : Type} [Fintype Hadron] [Fintype Flavor] [DecidableEq Flavor]
     (hnf : (Fintype.card Flavor : ℂ) = c.nF) {S : DglapMomentSystem (Species Flavor)}
@@ -116,10 +129,10 @@ theorem sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two (c : QCD.ColorF
     {D : Frag Hadron (Species Flavor)}
     (hD : ∀ h, IsMomentSolution S momentumMomentIndex fun τ i =>
       ((zMoment D 1 h i (Real.exp τ) : ℝ) : ℂ))
-    {Q₀ Q : ℝ} (hQ₀ : 0 < Q₀) (hQ : 0 < Q) (h₀ : ∀ i, ∑ h, zMoment D 1 h i Q₀ = 1)
+    {Q2₀ Q2 : ℝ} (hQ2₀ : 0 < Q2₀) (hQ2 : 0 < Q2) (h₀ : ∀ i, ∑ h, zMoment D 1 h i Q2₀ = 1)
     (i : Species Flavor) :
-    ∑ h, zMoment D 1 h i Q = 1 := by
-  refine sum_zMoment_one_eq_one_of_isMomentSolution (fun k => ?_) hD hQ₀ hQ h₀ i
+    ∑ h, zMoment D 1 h i Q2 = 1 := by
+  refine sum_zMoment_one_eq_one_of_isMomentSolution (fun k => ?_) hD hQ2₀ hQ2 h₀ i
   have hk := congrFun (one_vecMul_flavorBlindMatrix_two_eq_zero c hnf) k
   rw [hS, ← transpose_flavorBlindMatrix]
   simpa [vecMul, dotProduct] using hk
@@ -140,14 +153,10 @@ theorem IsMomentSolution.hasDerivAt_dotProduct_of_mem_nonSingletSector {Flavor :
     (hw : w ∈ nonSingletSector) (τ : ℝ) :
     HasDerivAt (fun s => w ⬝ᵥ F s)
       (((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) * qq * (w ⬝ᵥ F τ)) τ := by
-  have hd : HasDerivAt (fun s => w ⬝ᵥ F s) (w ⬝ᵥ fun i => momentRhs S N τ (F τ) i) τ := by
+  have hd : HasDerivAt (fun s => w ⬝ᵥ F s) (w ⬝ᵥ momentRhs S N τ (F τ)) τ := by
     simp only [dotProduct]
     exact HasDerivAt.fun_sum fun i _ => (hF i τ).const_mul (w i)
-  have hrhs : (fun i => momentRhs S N τ (F τ) i) =
-      ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) • (S.gamma N *ᵥ F τ) := by
-    ext i
-    simp [momentRhs, mulVec, dotProduct]
-  rwa [hrhs, dotProduct_smul, hS,
+  rwa [momentRhs_eq_smul_mulVec, dotProduct_smul, hS,
     dotProduct_flavorBlindMatrix_mulVec_of_mem_nonSingletSector _ _ _ _ hw, smul_eq_mul,
     ← mul_assoc] at hd
 

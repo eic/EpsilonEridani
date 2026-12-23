@@ -512,16 +512,8 @@ theorem one_vecMul_flavorBlindMatrix_two_eq_zero {Flavor : Type} [Fintype Flavor
   simp only [vecMul, dotProduct, Fin.sum_univ_two, Pi.one_apply, one_mul, Pi.zero_apply,
     gammaS_zero_zero, gammaS_one_zero, gammaS_zero_one, gammaS_one_one, gammaQGSinglet_apply]
     at hq hg
-  rw [← mulVec_transpose, transpose_flavorBlindMatrix]
-  ext s
-  cases s with
-  | quark i => simpa [add_comm] using hq
-  | antiquark i => simpa [add_comm] using hq
-  | gluon =>
-    simp only [flavorBlindMatrix_mulVec_gluon, singlet_apply, Pi.one_apply, Finset.sum_const,
-      Finset.card_univ, nsmul_eq_mul, Pi.zero_apply]
-    rw [h]
-    linear_combination hg
+  rw [one_vecMul_flavorBlindMatrix, h, hq, show 2 * c.nF * gammaQG c 2 + gammaGG c 2 = 0 by
+    linear_combination hg, zero_smul, zero_smul, add_zero]
 
 /-- The singlet matrix at the momentum index,
 `γ^S(2) = !![-(4/3) C_F, (2/3) n_f T_F; (4/3) C_F, -(2/3) n_f T_F]`. -/

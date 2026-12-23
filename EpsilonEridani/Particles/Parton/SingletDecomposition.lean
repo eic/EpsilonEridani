@@ -64,6 +64,8 @@ every statement here applies to it as well.
   `Species.dotProduct_flavorBlindMatrix_mulVec_of_mem_nonSingletSector`: non-singlet vectors
   and combinations are eigenvectors with eigenvalue `qq`.
 * `Species.flavorBlindMatrix_mulVec_mem_singletSector`: the singlet sector is invariant.
+* `Species.one_vecMul_flavorBlindMatrix`: the column sums, `qq + gq` on every quark and
+  antiquark and `2 n_f qg + gg` on the gluon.
 * `Species.sub_smul_singletVector_add_smul_single_gluon_mem_nonSingletSector`: the explicit
   decomposition of a vector into its singlet-sector part and a non-singlet remainder.
 * `Species.isCompl_singletSector_nonSingletSector`: the two sectors are complementary.
@@ -504,6 +506,19 @@ theorem singlet_flavorBlindMatrix_mulVec (v : Species Flavor → R) :
   simp only [singlet_apply, flavorBlindMatrix_mulVec_quark, flavorBlindMatrix_mulVec_antiquark,
     Finset.mul_sum, Finset.sum_add_distrib, mul_add, Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul]
+  ring
+
+/-- **Column sums of a flavour-blind kernel.** Every quark and antiquark column sums to `qq + gq`,
+the kernel staying a quark plus the kernel becoming the gluon, and the gluon column sums to
+`2 n_f qg + gg`, the kernel becoming each of the `2 n_f` quarks and antiquarks plus the kernel
+staying the gluon. -/
+theorem one_vecMul_flavorBlindMatrix :
+    1 ᵥ* flavorBlindMatrix qq qg gq gg =
+      (qq + gq) • singletVector +
+        (2 * Fintype.card Flavor * qg + gg) • Pi.single (gluon : Species Flavor) 1 := by
+  rw [← mulVec_transpose, transpose_flavorBlindMatrix]
+  ext s
+  cases s <;> simp [singlet_apply]
   ring
 
 /-- **The singlet-gluon pair evolves in closed form.** The quark singlet and the gluon component

@@ -34,7 +34,8 @@ here.
 
 - `DglapMomentSystem` is the data of the moment-space system: anomalous dimensions as a
   function of the Mellin index, and a running coupling continuous in the log scale.
-- `IsMomentSolution` is the linear ODE system, stated componentwise with `HasDerivAt`.
+- `IsMomentSolution` is the linear ODE system, stated componentwise with `HasDerivAt`;
+  `momentRhs_eq_smul_mulVec` is the matrix form of its right-hand side.
 - `momentEvolution S N τ₀ τ` is the evolution operator
   `exp ((∫_{τ₀}^{τ} αs (e^s)/(2π) ds) • γ(N))`, the exponential of the anomalous-dimension matrix
   times the `integratedCouplingLogScale` of the log-scale coupling `S.alphaSLogScale`;
@@ -131,10 +132,17 @@ structure DglapMomentSystem (ι : Type) where
 
 This is the `i`-th component of the matrix-vector product of the coefficient matrix
 `(S.alphaSLogScale τ / (2 * π)) • S.gamma N` with `F`, written out as a sum so that no matrix
-notation is needed downstream. -/
+notation is needed downstream; `momentRhs_eq_smul_mulVec` is the matrix form. -/
 def momentRhs {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N : ℂ) (τ : ℝ)
     (F : ι → ℂ) (i : ι) : ℂ :=
   ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) * ∑ j, S.gamma N i j * F j
+
+/-- The right-hand side of the moment-space DGLAP system in matrix form: the coupling
+`S.alphaSLogScale τ / (2 * π)` times the matrix-vector product `S.gamma N *ᵥ F`. -/
+theorem momentRhs_eq_smul_mulVec {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N : ℂ)
+    (τ : ℝ) (F : ι → ℂ) :
+    momentRhs S N τ F = ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) • (S.gamma N *ᵥ F) :=
+  (rfl)
 
 /-- `F` solves the moment-space DGLAP system at Mellin index `N`: every component is
 differentiable in `τ = log Q2` with derivative the corresponding component of
@@ -336,8 +344,8 @@ theorem isMomentSolution_momentEvolution_mulVec (S : DglapMomentSystem ι) (N : 
     (F₀ : ι → ℂ) :
     IsMomentSolution S N fun τ => momentEvolution S N τ₀ τ *ᵥ F₀ := by
   intro i τ
-  have h := hasDerivAt_pi.1 (hasDerivAt_momentEvolution_mulVec S N τ₀ τ F₀) i
-  simpa only [momentRhs, Pi.smul_apply, smul_eq_mul, Matrix.mulVec_apply_eq_sum] using h
+  rw [momentRhs_eq_smul_mulVec]
+  exact hasDerivAt_pi.1 (hasDerivAt_momentEvolution_mulVec S N τ₀ τ F₀) i
 
 /-- Every solution of the moment-space system is the evolution operator applied to its value at
 any reference scale: `F τ = momentEvolution S N τ₀ τ *ᵥ F τ₀`. -/
@@ -509,6 +517,7 @@ variable {ι : Type}
 
 /-- The moment-space system with the transposed anomalous-dimension matrix
 `(S.gamma N)ᵀ` and the same running coupling. -/
+@[no_expose]
 def DglapMomentSystem.transpose (S : DglapMomentSystem ι) : DglapMomentSystem ι where
   gamma N := (S.gamma N)ᵀ
   alphaSLogScale := S.alphaSLogScale
