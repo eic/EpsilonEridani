@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.Parameters
+public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.LeptonicTrace
 public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 
@@ -607,19 +607,24 @@ theorem antileptonChargedCurrentCouplings_gL : antileptonChargedCurrentCouplings
 theorem antileptonChargedCurrentCouplings_gR : antileptonChargedCurrentCouplings.gR = -1 := by
   norm_num [VectorAxialCouplings.gR_def]
 
+/-- The antilepton vertex is the charge conjugate of the lepton vertex. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_chargeConj :
+    leptonChargedCurrentCouplings.chargeConj = antileptonChargedCurrentCouplings := by
+  ext <;> simp
+
 /-- The lepton vertex matrix `1 - γ⁵` is twice the left chiral projector. -/
 theorem leptonChargedCurrentCouplings_va_eq_two_smul_leftChiralProjector :
     leptonChargedCurrentCouplings.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) -
         leptonChargedCurrentCouplings.gA • γ5 = (2 : ℂ) • leftChiralProjector := by
-  rw [leftChiralProjector_eq, smul_smul]
+  rw [va_eq_smul_leftChiralProjector_add_smul_rightChiralProjector]
   norm_num
 
 /-- The antilepton vertex matrix `-1 - γ⁵` is minus twice the right chiral projector. -/
 theorem antileptonChargedCurrentCouplings_va_eq_neg_two_smul_rightChiralProjector :
     antileptonChargedCurrentCouplings.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) -
         antileptonChargedCurrentCouplings.gA • γ5 = (-2 : ℂ) • rightChiralProjector := by
-  rw [rightChiralProjector_eq, smul_smul, antileptonChargedCurrentCouplings_gV,
-    antileptonChargedCurrentCouplings_gA]
-  module
+  rw [va_eq_smul_leftChiralProjector_add_smul_rightChiralProjector]
+  norm_num
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak

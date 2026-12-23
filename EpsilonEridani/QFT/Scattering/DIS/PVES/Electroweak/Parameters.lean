@@ -162,6 +162,35 @@ theorem helicityCoupling_false : c.helicityCoupling false = 2 * c.gL := by
   rw [helicityCoupling_def, gL_def, helicitySign_false]
   ring
 
+/-- The charge-conjugate coupling pair `(-g_V, g_A)`: the vertex `γ^μ (g_V - g_A γ⁵)` as seen by
+the antiparticle of the fermion it couples. -/
+@[no_expose] def chargeConj : VectorAxialCouplings := ⟨-c.gV, c.gA⟩
+
+/-- The charge-conjugate pair has the opposite vector coupling. -/
+@[simp]
+theorem chargeConj_gV : c.chargeConj.gV = -c.gV :=
+  (rfl)
+
+/-- The charge-conjugate pair has the same axial coupling. -/
+@[simp]
+theorem chargeConj_gA : c.chargeConj.gA = c.gA :=
+  (rfl)
+
+/-- Charge conjugation of coupling pairs is an involution. -/
+@[simp]
+theorem chargeConj_chargeConj : c.chargeConj.chargeConj = c := by
+  ext <;> simp
+
+/-- The charge-conjugate vertex at the opposite helicity has the opposite helicity coupling:
+`-g_V - (-λ) g_A = -(g_V - λ g_A)`. -/
+@[simp]
+theorem helicityCoupling_chargeConj_not (h : Bool) :
+    c.chargeConj.helicityCoupling (!h) = -c.helicityCoupling h := by
+  cases h <;>
+  · simp only [helicityCoupling_def, chargeConj_gV, chargeConj_gA, Bool.not_false, Bool.not_true,
+      helicitySign_false, helicitySign_true]
+    ring
+
 end VectorAxialCouplings
 
 /-- Effective neutral-current coupling bundle used in PVES channels. -/

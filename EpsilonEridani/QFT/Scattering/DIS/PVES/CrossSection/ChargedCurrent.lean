@@ -298,15 +298,6 @@ theorem chargedCurrentPlusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j
 ### Charge conjugation
 -/
 
-/-- The charge-conjugate vertex `(-g_V, g_A)` at the opposite helicity has the opposite helicity
-coupling. -/
-private theorem helicityCoupling_neg_gV_not :
-    VectorAxialCouplings.helicityCoupling ⟨-ℓ.gV, ℓ.gA⟩ (!h) = -ℓ.helicityCoupling h := by
-  cases h <;>
-  · simp only [VectorAxialCouplings.helicityCoupling_def, Bool.not_false, Bool.not_true,
-      helicitySign_false, helicitySign_true]
-    ring
-
 /-- **Charge conjugation of the charged-current cross section.** On a hadronic tensor with
 parity-odd structure function `-F₃`, a beam of helicity `λ` with vertex `(g_V, g_A)` has the cross
 section of a beam of the opposite helicity with the charge-conjugate vertex `(-g_V, g_A)` on `F₃`,
@@ -314,11 +305,12 @@ at every kinematic point: the two have opposite helicity couplings, and the cont
 the helicity sign `λ` and `F₃` only through `λ F₃`. -/
 theorem chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_not (F1 F2 F3 : ℝ) :
     chargedCurrentCrossSection K GF mW ℓ h F1 F2 (-F3) =
-      chargedCurrentCrossSection K GF mW ⟨-ℓ.gV, ℓ.gA⟩ (!h) F1 F2 F3 := by
+      chargedCurrentCrossSection K GF mW ℓ.chargeConj (!h) F1 F2 F3 := by
   simp only [chargedCurrentCrossSection_def]
   congr 1
   exact helicityLeptonicContraction_congr K
-    (by rw [helicityCoupling_neg_gV_not, neg_mul_neg]) (by cases h <;> simp) F1 F2
+    (by rw [VectorAxialCouplings.helicityCoupling_chargeConj_not, neg_mul_neg])
+    (by cases h <;> simp) F1 F2
 
 /-- **The `W⁺` cross section is the `W⁻` cross section of the charge-conjugate target.** The
 leading-order `W⁺` cross section of a beam of helicity `λ` with vertex `(g_V, g_A)` is the `W⁻`
@@ -327,7 +319,7 @@ on the target with quarks and antiquarks exchanged. For a right-handed positron 
 left-handed electron, for a left-handed neutrino a right-handed antineutrino. -/
 theorem chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj :
     chargedCurrentPlusLO K GF mW ℓ h V up down f =
-      chargedCurrentMinusLO K GF mW ⟨-ℓ.gV, ℓ.gA⟩ (!h) V up down (chargeConj f) := by
+      chargedCurrentMinusLO K GF mW ℓ.chargeConj (!h) V up down (chargeConj f) := by
   rw [chargedCurrentPlusLO_def, chargedCurrentMinusLO_def, f2CCPlusLO_eq_f2CCMinusLO_chargeConj,
     xf3CCPlusLO_eq_neg_xf3CCMinusLO_chargeConj, neg_div,
     chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_not]
@@ -379,7 +371,8 @@ theorem chargedCurrentPlusLO_eq (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime 
             (bif h then 1 else (1 - K.yInel g) ^ 2) *
               f (antiquark (up i)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj,
-    chargedCurrentMinusLO_eq K GF mW _ _ V up down _ hk hk' hp hpk hx, helicityCoupling_neg_gV_not,
+    chargedCurrentMinusLO_eq K GF mW _ _ V up down _ hk hk' hp hpk hx,
+    VectorAxialCouplings.helicityCoupling_chargeConj_not,
     neg_div, neg_sq]
   congr 1
   refine Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => ?_
@@ -550,7 +543,7 @@ theorem dependsOn_chargedCurrentPlusLO_iff {S : Set (Species Flavor)} :
   -- The `W⁺` cross section is the `W⁻` one of the conjugate vertex on the conjugate target, so
   -- that `W⁻` cross section depends only on the conjugates of the species in `S`.
   have hS' : DependsOn (fun f : Pdf (Species Flavor) =>
-      chargedCurrentMinusLO K GF mW ⟨-ℓ.gV, ℓ.gA⟩ (!h) V up down f) (Species.conj ⁻¹' S) := by
+      chargedCurrentMinusLO K GF mW ℓ.chargeConj (!h) V up down f) (Species.conj ⁻¹' S) := by
     intro f f' hff'
     dsimp only
     rw [← chargeConj_chargeConj f, ← chargeConj_chargeConj f',
@@ -559,8 +552,8 @@ theorem dependsOn_chargedCurrentPlusLO_iff {S : Set (Species Flavor)} :
     refine hS fun t ht => ?_
     funext x Q2
     rw [chargeConj_apply, chargeConj_apply, hff' _ (by simpa [Species.conj_conj] using ht)]
-  have hℓ' : VectorAxialCouplings.helicityCoupling ⟨-ℓ.gV, ℓ.gA⟩ (!h) ≠ 0 := by
-    rw [helicityCoupling_neg_gV_not]
+  have hℓ' : ℓ.chargeConj.helicityCoupling (!h) ≠ 0 := by
+    rw [VectorAxialCouplings.helicityCoupling_chargeConj_not]
     exact neg_ne_zero.2 hℓ
   simpa [Species.conj_conj] using
     (dependsOn_chargedCurrentMinusLO_iff hk hk' hp hpk hx hGF hmW hQ2 hy hrow hcol hℓ').1 hS'
