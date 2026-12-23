@@ -245,6 +245,15 @@ theorem integral_fourParticleCorrelation_pi (μ : Measure (AddCircle T)) [IsProb
 
 section Cumulant
 
+/-- `√√x` is a fourth root of a nonnegative `x`. -/
+private theorem pow_four_sqrt_sqrt {x : ℝ} (hx : 0 ≤ x) : √√x ^ 4 = x := by
+  rw [show (4 : ℕ) = 2 * 2 by norm_num, pow_mul, Real.sq_sqrt (Real.sqrt_nonneg _),
+    Real.sq_sqrt hx]
+
+/-- `√√(x ^ 4) = x` for a nonnegative `x`. -/
+private theorem sqrt_sqrt_pow_four {x : ℝ} (hx : 0 ≤ x) : √√(x ^ 4) = x := by
+  rw [show x ^ 4 = (x ^ 2) ^ 2 by ring, Real.sqrt_sq (sq_nonneg x), Real.sqrt_sq hx]
+
 variable (Q : Measure (ι → AddCircle T)) (n : ℤ)
 
 /-- The two-particle cumulant `c_n{2} = ⟨⟨2⟩⟩` of an ensemble `Q` of events: the average of the
@@ -319,8 +328,7 @@ theorem vnCumulantTwo_sq (h : 0 ≤ twoParticleCumulant Q n) :
 /-- For a nonpositive four-particle cumulant, `vₙ{4}⁴ = -c_n{4}`. -/
 theorem vnCumulantFour_pow_four (h : fourParticleCumulant Q n ≤ 0) :
     vnCumulantFour Q n ^ 4 = -fourParticleCumulant Q n := by
-  rw [vnCumulantFour_def, show (4 : ℕ) = 2 * 2 from rfl, pow_mul, Real.sq_sqrt (Real.sqrt_nonneg _),
-    Real.sq_sqrt (neg_nonneg.2 h)]
+  rw [vnCumulantFour_def, pow_four_sqrt_sqrt (neg_nonneg.2 h)]
 
 /-- For a negative two-particle cumulant the estimate `vₙ{2}` does not exist and takes the junk
 value `0`; at `c_n{2} = 0` the value `0` is genuine. -/
@@ -370,9 +378,7 @@ theorem vnCumulantTwo_pi (hM : 1 < Fintype.card ι) (n : ℤ) :
 /-- For `M ≥ 4` particles drawn independently from `μ`, `vₙ{4} = |V_n|`. -/
 theorem vnCumulantFour_pi (hM : 4 ≤ Fintype.card ι) (n : ℤ) :
     vnCumulantFour (Measure.pi fun _ : ι => μ) n = ‖anisotropyCoeff μ n‖ := by
-  rw [vnCumulantFour_def, fourParticleCumulant_pi μ hM, neg_neg,
-    show ‖anisotropyCoeff μ n‖ ^ 4 = (‖anisotropyCoeff μ n‖ ^ 2) ^ 2 by ring,
-    Real.sqrt_sq (by positivity), Real.sqrt_sq (norm_nonneg _)]
+  rw [vnCumulantFour_def, fourParticleCumulant_pi μ hM, neg_neg, sqrt_sqrt_pow_four (norm_nonneg _)]
 
 end Pi
 
@@ -390,7 +396,7 @@ include hκ
 omit [IsProbabilityMeasure P] [IsMarkovKernel κ] [∀ θ, IsProbabilityMeasure (μ θ)] in
 /-- The average of `f` over the events of class `θ` is, for `P`-almost every `θ`, its average over
 `M` independent draws from `μ θ`. -/
-private theorem integral_kernel_ae_eq_integral_pi (f : (ι → AddCircle T) → ℝ) :
+theorem integral_kernel_ae_eq_integral_pi (f : (ι → AddCircle T) → ℝ) :
     (fun θ => ∫ φ, f φ ∂κ θ) =ᵐ[P] fun θ => ∫ φ, f φ ∂Measure.pi fun _ => μ θ := by
   filter_upwards [hκ] with θ hθ
   rw [hθ]
@@ -398,7 +404,7 @@ private theorem integral_kernel_ae_eq_integral_pi (f : (ι → AddCircle T) → 
 omit [IsProbabilityMeasure P] [IsMarkovKernel κ] [∀ θ, IsProbabilityMeasure (μ θ)] in
 /-- The ensemble average over the mixture `κ ∘ₘ P` is the average over the event classes `θ` of
 the average over `M` independent draws from `μ θ`. -/
-private theorem integral_comp_eq_integral_pi {f : (ι → AddCircle T) → ℝ}
+theorem integral_comp_eq_integral_pi {f : (ι → AddCircle T) → ℝ}
     (hf : Integrable f (κ ∘ₘ P)) :
     ∫ φ, f φ ∂(κ ∘ₘ P) = ∫ θ, ∫ φ, f φ ∂(Measure.pi fun _ => μ θ) ∂P := by
   rw [Measure.integral_bind κ.aemeasurable hf]
@@ -448,14 +454,26 @@ theorem vnCumulantFour_pow_four_comp (hM : 4 ≤ Fintype.card ι) (n : ℤ)
     fourParticleCumulant_comp hκ hM]
   ring
 
+/-- For a fluctuating ensemble with `M ≥ 2`, `vₙ{2} = √⟨vₙ²⟩`. -/
+theorem vnCumulantTwo_comp (hM : 1 < Fintype.card ι) (n : ℤ) :
+    vnCumulantTwo (κ ∘ₘ P) n = √(∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P) := by
+  rw [vnCumulantTwo_def, twoParticleCumulant_comp hκ hM]
+
+/-- For a fluctuating ensemble with `M ≥ 4`, `vₙ{4} = (2 ⟨vₙ²⟩² - ⟨vₙ⁴⟩)^{1/4}`. -/
+theorem vnCumulantFour_comp (hM : 4 ≤ Fintype.card ι) (n : ℤ) :
+    vnCumulantFour (κ ∘ₘ P) n =
+      √√(2 * (∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P) ^ 2 -
+        ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 4 ∂P) := by
+  rw [vnCumulantFour_def, fourParticleCumulant_comp hκ hM, neg_sub]
+
 omit [IsProbabilityMeasure P] [IsMarkovKernel κ] in
 /-- The squared event-by-event anisotropy `vₙ² = |V_n(μ θ)|²` is `P`-almost everywhere equal to
 the average of `⟨2⟩` over the events of class `θ`, which is measurable in `θ`. -/
-private theorem aestronglyMeasurable_norm_anisotropyCoeff_sq (hM : 1 < Fintype.card ι) (n : ℤ) :
-    AEStronglyMeasurable (fun θ => ‖anisotropyCoeff (μ θ) n‖ ^ 2) P := by
-  exact ((continuous_twoParticleCorrelation n).stronglyMeasurable.integral_kernel
+theorem aestronglyMeasurable_norm_anisotropyCoeff_sq (hM : 1 < Fintype.card ι) (n : ℤ) :
+    AEStronglyMeasurable (fun θ => ‖anisotropyCoeff (μ θ) n‖ ^ 2) P :=
+  ((continuous_twoParticleCorrelation n).stronglyMeasurable.integral_kernel
     (κ := κ)).aestronglyMeasurable.congr ((integral_kernel_ae_eq_integral_pi hκ _).mono
-      fun θ hθ => hθ.trans (integral_twoParticleCorrelation_pi _ hM n))
+      fun _ hθ => hθ.trans (integral_twoParticleCorrelation_pi _ hM n))
 
 omit [IsMarkovKernel κ] in
 /-- The moments `a = ⟨vₙ²⟩` and `b = ⟨vₙ⁴⟩` of the event-by-event anisotropy satisfy
@@ -501,11 +519,10 @@ anisotropy never exceeds the two-particle one. -/
 theorem vnCumulantFour_le_vnCumulantTwo_comp (hM : 4 ≤ Fintype.card ι) (n : ℤ) :
     vnCumulantFour (κ ∘ₘ P) n ≤ vnCumulantTwo (κ ∘ₘ P) n := by
   obtain ⟨ha, hab, -, -⟩ := moments_norm_anisotropyCoeff hκ (by omega) n
-  rw [vnCumulantFour_def, vnCumulantTwo_def, fourParticleCumulant_comp hκ hM,
-    twoParticleCumulant_comp hκ (by omega)]
+  rw [vnCumulantFour_comp hκ hM, vnCumulantTwo_comp hκ (by omega)]
   set a := ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P
   set b := ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 4 ∂P
-  exact Real.sqrt_le_sqrt ((Real.sqrt_le_sqrt (by linarith : -(b - 2 * a ^ 2) ≤ a ^ 2)).trans_eq
+  exact Real.sqrt_le_sqrt ((Real.sqrt_le_sqrt (by linarith : 2 * a ^ 2 - b ≤ a ^ 2)).trans_eq
     (Real.sqrt_sq ha))
 
 /-- **`vₙ{4} = vₙ{2}` exactly without fluctuations.** For a fluctuating ensemble with `M ≥ 4`, the
@@ -515,12 +532,9 @@ theorem vnCumulantFour_eq_vnCumulantTwo_comp_iff (hM : 4 ≤ Fintype.card ι) (n
     vnCumulantFour (κ ∘ₘ P) n = vnCumulantTwo (κ ∘ₘ P) n ↔
       ∃ c, ∀ᵐ θ ∂P, ‖anisotropyCoeff (μ θ) n‖ = c := by
   obtain ⟨ha, hab, hba, hiff⟩ := moments_norm_anisotropyCoeff hκ (by omega) n
-  rw [← hiff, vnCumulantFour_def, vnCumulantTwo_def, fourParticleCumulant_comp hκ hM,
-    twoParticleCumulant_comp hκ (by omega)]
+  rw [← hiff, vnCumulantFour_comp hκ hM, vnCumulantTwo_comp hκ (by omega)]
   set a := ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P
   set b := ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 4 ∂P
-  have hx : -(b - 2 * a ^ 2) = 2 * a ^ 2 - b := by ring
-  rw [hx]
   constructor
   · intro h
     -- square twice: `√(2a² - b) = a`, so `2a² - b = a²` unless `a = 0`, and then `b ≤ a`
