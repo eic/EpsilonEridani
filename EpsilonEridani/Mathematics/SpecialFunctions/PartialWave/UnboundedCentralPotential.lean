@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.PartialWave.CentralPotential
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.MaximalMultiplication.BasicExtensions
+public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.NormExtensions
 
 /-!
 # Unbounded central multiplication in partial waves
@@ -100,16 +101,41 @@ theorem mem_domain_maximalMultiplication_radial_iff_partialWaveTransform (a : �
     rw [LinearIsometryEquiv.apply_symm_apply, mem_graph_maximalMultiplication_iff]
     exact (h i).coeFn_toLp
 
+/-- Each radial amplitude of a wave function in the maximal domain of a central potential
+belongs to the maximal domain of the radial potential. -/
+theorem partialWaveTransform_mem_domain_maximalMultiplication_radial (a : ℝ → 𝕜)
+    (ha : AEStronglyMeasurable (fun r : R ↦ a r) dr)
+    (f : (maximalMultiplication (E := 𝕜) 2 μ (fun x ↦ a ‖x‖)).domain) (i : ι) :
+    partialWaveTransform μ b (f : Lp 𝕜 2 μ) i ∈
+      (maximalMultiplication (E := 𝕜) 2 dr (fun r : R ↦ a r)).domain :=
+  LinearPMap.mem_domain_of_mem_graph
+    ((mem_graph_maximalMultiplication_radial_iff_partialWaveTransform μ b a ha _ _).1
+      (LinearPMap.mem_graph _ f) i)
+
+/-- The partial-wave transform intertwines maximal central multiplication with maximal
+radial multiplication on each radial amplitude of a wave function in the ambient domain. -/
+@[simp]
+theorem partialWaveTransform_maximalMultiplication_radial (a : ℝ → 𝕜)
+    (ha : AEStronglyMeasurable (fun r : R ↦ a r) dr)
+    (f : (maximalMultiplication (E := 𝕜) 2 μ (fun x ↦ a ‖x‖)).domain) (i : ι) :
+    partialWaveTransform μ b (maximalMultiplication 2 μ (fun x ↦ a ‖x‖) f) i =
+      maximalMultiplication 2 dr (fun r : R ↦ a r)
+        ⟨partialWaveTransform μ b (f : Lp 𝕜 2 μ) i,
+          partialWaveTransform_mem_domain_maximalMultiplication_radial μ b a ha f i⟩ :=
+  LinearPMap.mem_graph_snd_inj _
+    ((mem_graph_maximalMultiplication_radial_iff_partialWaveTransform μ b a ha _ _).1
+      (LinearPMap.mem_graph _ f) i)
+    (LinearPMap.mem_graph _ _) rfl
+
 /-- The radial amplitudes of the image of a wave function in the maximal domain are obtained
 by multiplying its original amplitudes by the radial potential, almost everywhere. -/
 theorem coeFn_partialWaveTransform_maximalMultiplication_radial (a : ℝ → 𝕜)
     (ha : AEStronglyMeasurable (fun r : R ↦ a r) dr)
     (f : (maximalMultiplication (E := 𝕜) 2 μ (fun x ↦ a ‖x‖)).domain) (i : ι) :
     partialWaveTransform μ b (maximalMultiplication 2 μ (fun x ↦ a ‖x‖) f) i =ᵐ[dr]
-      fun r : R ↦ a r • partialWaveTransform μ b (f : Lp 𝕜 2 μ) i r :=
-  mem_graph_maximalMultiplication_iff.1
-    ((mem_graph_maximalMultiplication_radial_iff_partialWaveTransform μ b a ha _ _).1
-      (LinearPMap.mem_graph _ f) i)
+      fun r : R ↦ a r • partialWaveTransform μ b (f : Lp 𝕜 2 μ) i r := by
+  rw [partialWaveTransform_maximalMultiplication_radial μ b a ha]
+  exact coeFn_maximalMultiplication _
 
 /-- A single angular mode and its image satisfy the central multiplication equation exactly
 when their weighted radial amplitudes satisfy the radial multiplication equation. -/
