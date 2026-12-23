@@ -107,7 +107,7 @@ theorem doubleReducedIoffeTimeDistribution_ne_zero_iff :
   simp [doubleReducedIoffeTimeDistribution_def, and_assoc]
 
 /-- A unit reference amplitude leaves the sampled amplitude unchanged under reduction. -/
-theorem reducedIoffeTimeDistribution_of_zero_eq_one (h : A 0 s = 1) :
+theorem reducedIoffeTimeDistribution_eq_apply_of_apply_zero_eq_one (h : A 0 s = 1) :
     reducedIoffeTimeDistribution A ν s = A ν s := by
   simp [reducedIoffeTimeDistribution_def, h]
 
@@ -256,7 +256,7 @@ variable {d : ℕ} [NeZero d] {M : ℝ} {K K' : SpacelikeKinematics d M} {w w' :
 /-- The physical ratio at fixed kinematics converges when the renormalized invariant amplitudes
 converge, with a nonzero limiting reference amplitude and eventual cancellation of the
 common factor. The kinematics and insertions may be those of equal-time lattice samples. -/
-theorem tendsto_div_of_mul (hM : 0 < M)
+theorem tendsto_div_nhds_reducedIoffeTimeDistribution_of_mul (hM : 0 < M)
     (hs : K.separationSq = K'.separationSq) (hν' : K'.ioffeTime = 0)
     (hp : ⟪K.p, w⟫ₘ = 1 / 2) (hz : ⟪K.z, w⟫ₘ = 0)
     (hp' : ⟪K'.p, w'⟫ₘ = 1 / 2) (hz' : ⟪K'.z, w'⟫ₘ = 0)
@@ -281,7 +281,7 @@ theorem tendsto_div_of_mul (hM : 0 < M)
 /-- Continuum cancellation for straight-link vector matrix elements at fixed physical
 invariant separation. The wave-function factor and the mass counterterm may depend on the
 cutoff, with the lattice continuum limit given by the filter `𝓝[>] 0`. -/
-theorem tendsto_div_of_straightLinkMassFactor (hM : 0 < M)
+theorem tendsto_div_nhds_reducedIoffeTimeDistribution_of_straightLinkMassFactor (hM : 0 < M)
     (hs : K.separationSq = K'.separationSq) (hν' : K'.ioffeTime = 0)
     (hp : ⟪K.p, w⟫ₘ = 1 / 2) (hz : ⟪K.z, w⟫ₘ = 0)
     (hp' : ⟪K'.p, w'⟫ₘ = 1 / 2) (hz' : ⟪K'.z, w'⟫ₘ = 0)
@@ -300,7 +300,7 @@ theorem tendsto_div_of_straightLinkMassFactor (hM : 0 < M)
     (hA : A 0 ⟨K.separationSq, K.separationSq_neg⟩ ≠ 0) :
     Tendsto (fun a => bare a K w / bare a K' w') l
       (𝓝 (reducedIoffeTimeDistribution A K.ioffeTime ⟨K.separationSq, K.separationSq_neg⟩)) :=
-  tendsto_div_of_mul hM hs hν' hp hz hp' hz'
+  tendsto_div_nhds_reducedIoffeTimeDistribution_of_mul hM hs hν' hp hz hp' hz'
     (Z := fun a t => Z a t * (straightLinkMassFactor (δm a) (√(-t)) : ℂ))
     (hZ.mono fun a ha =>
       mul_ne_zero ha (by exact_mod_cast straightLinkMassFactor_ne_zero (δm a) (√(-K.separationSq))))
@@ -357,14 +357,14 @@ theorem reducedIoffeTimeDistribution_log_add_power (c r : ℝ → ℂ) (hc : c 0
     reducedIoffeTimeDistribution (fun w t =>
       1 + c w * (Real.log (-t.val * μ ^ 2) : ℂ) + r w * (-t.val * Λ ^ 2 : ℝ)) ν s =
       1 + c ν * (Real.log (-s.val * μ ^ 2) : ℂ) + r ν * (-s.val * Λ ^ 2 : ℝ) := by
-  apply reducedIoffeTimeDistribution_of_zero_eq_one
+  apply reducedIoffeTimeDistribution_eq_apply_of_apply_zero_eq_one
   simp [hc, hr]
 
 /-- The reduced amplitude of a unit-charge plane-wave model retains its Ioffe-time phase. -/
 theorem reducedIoffeTimeDistribution_planeWave (ν : ℝ) (s : Set.Iio (0 : ℝ)) :
     reducedIoffeTimeDistribution (fun w _ => Complex.exp (Complex.I * w)) ν s =
       Complex.exp (Complex.I * ν) := by
-  apply reducedIoffeTimeDistribution_of_zero_eq_one
+  apply reducedIoffeTimeDistribution_eq_apply_of_apply_zero_eq_one
   simp
 
 end EpsilonEridani.QFT.Lattice.Ioffe
