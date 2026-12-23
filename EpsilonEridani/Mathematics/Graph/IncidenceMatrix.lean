@@ -515,7 +515,7 @@ variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
 
 /-- The cycle space is trivial exactly when the graph is a forest. -/
 @[simp]
-theorem cycleSpace_eq_bot_iff [Nontrivial R] : cycleSpace R o = ⊥ ↔ G.IsForest := by
+theorem cycleSpace_eq_bot_iff_isForest [Nontrivial R] : cycleSpace R o = ⊥ ↔ G.IsForest := by
   constructor
   · intro h
     obtain ⟨F, hF⟩ := G.exists_isSpanningForest
