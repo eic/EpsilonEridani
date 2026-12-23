@@ -45,7 +45,7 @@ variable {E 𝕜 ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontriv
 /-- The maximal central multiplication graph is carried by the partial-wave transform to
 componentwise maximal radial multiplication. Both wave functions and their images are in
 `L²`; the potential need only be almost everywhere strongly measurable on positive radii. -/
-theorem mem_graph_maximalMultiplication_radial_iff (a : ℝ → 𝕜)
+theorem mem_graph_maximalMultiplication_radial_iff_partialWaveTransform (a : ℝ → 𝕜)
     (ha : AEStronglyMeasurable (fun r : R ↦ a r) dr) (f g : Lp 𝕜 2 μ) :
     (f, g) ∈ (maximalMultiplication (E := 𝕜) 2 μ (fun x ↦ a ‖x‖)).graph ↔
       ∀ i, (partialWaveTransform μ b f i, partialWaveTransform μ b g i) ∈
@@ -77,7 +77,7 @@ theorem mem_graph_maximalMultiplication_radial_iff (a : ℝ → 𝕜)
 
 /-- A wave function is in the maximal domain of a central potential exactly when every
 multiplied radial amplitude is square-integrable and the resulting family is square-summable. -/
-theorem mem_domain_maximalMultiplication_radial_iff (a : ℝ → 𝕜)
+theorem mem_domain_maximalMultiplication_radial_iff_partialWaveTransform (a : ℝ → 𝕜)
     (ha : AEStronglyMeasurable (fun r : R ↦ a r) dr) (f : Lp 𝕜 2 μ) :
     f ∈ (maximalMultiplication (E := 𝕜) 2 μ (fun x ↦ a ‖x‖)).domain ↔
       ∃ h : ∀ i, MemLp (fun r : R ↦ a r • partialWaveTransform μ b f i r) 2 dr,
@@ -86,7 +86,7 @@ theorem mem_domain_maximalMultiplication_radial_iff (a : ℝ → 𝕜)
   constructor
   · rintro ⟨g, hg⟩
     have heq (i : ι) := mem_graph_maximalMultiplication_iff.1
-      ((mem_graph_maximalMultiplication_radial_iff μ b a ha f g).1 hg i)
+      ((mem_graph_maximalMultiplication_radial_iff_partialWaveTransform μ b a ha f g).1 hg i)
     let h (i : ι) := (Lp.memLp (partialWaveTransform μ b g i)).ae_eq (heq i)
     refine ⟨h, ?_⟩
     have hfamily : (fun i ↦ (h i).toLp _) = ⇑(partialWaveTransform μ b g) :=
@@ -96,7 +96,7 @@ theorem mem_domain_maximalMultiplication_radial_iff (a : ℝ → 𝕜)
   · rintro ⟨h, hs⟩
     let v : lp (fun _ : ι ↦ Lp 𝕜 2 dr) 2 := ⟨_, hs⟩
     refine ⟨(partialWaveTransform μ b).symm v,
-      (mem_graph_maximalMultiplication_radial_iff μ b a ha _ _).2 fun i ↦ ?_⟩
+      (mem_graph_maximalMultiplication_radial_iff_partialWaveTransform μ b a ha _ _).2 fun i ↦ ?_⟩
     rw [LinearIsometryEquiv.apply_symm_apply, mem_graph_maximalMultiplication_iff]
     exact (h i).coeFn_toLp
 
@@ -108,7 +108,7 @@ theorem coeFn_partialWaveTransform_maximalMultiplication_radial (a : ℝ → �
     partialWaveTransform μ b (maximalMultiplication 2 μ (fun x ↦ a ‖x‖) f) i =ᵐ[dr]
       fun r : R ↦ a r • partialWaveTransform μ b (f : Lp 𝕜 2 μ) i r :=
   mem_graph_maximalMultiplication_iff.1
-    ((mem_graph_maximalMultiplication_radial_iff μ b a ha _ _).1
+    ((mem_graph_maximalMultiplication_radial_iff_partialWaveTransform μ b a ha _ _).1
       (LinearPMap.mem_graph _ f) i)
 
 /-- A single angular mode and its image satisfy the central multiplication equation exactly
@@ -119,7 +119,7 @@ theorem mem_graph_maximalMultiplication_radial_partialWaveEmbedding_iff (a : ℝ
       (maximalMultiplication (E := 𝕜) 2 μ (fun x ↦ a ‖x‖)).graph ↔
         (u, v) ∈ (maximalMultiplication (E := 𝕜) 2 dr (fun r : R ↦ a r)).graph := by
   classical
-  rw [mem_graph_maximalMultiplication_radial_iff μ b a ha]
+  rw [mem_graph_maximalMultiplication_radial_iff_partialWaveTransform μ b a ha]
   simp only [partialWaveTransform_partialWaveEmbedding]
   constructor
   · intro h
@@ -143,7 +143,7 @@ theorem mem_domain_maximalMultiplication_radial_partialWaveEmbedding_iff (a : �
   constructor
   · rintro ⟨g, hg⟩
     refine ⟨partialWaveTransform μ b g i, ?_⟩
-    have h := (mem_graph_maximalMultiplication_radial_iff μ b a ha _ _).1 hg i
+    have h := (mem_graph_maximalMultiplication_radial_iff_partialWaveTransform μ b a ha _ _).1 hg i
     simpa only [partialWaveTransform_partialWaveEmbedding, lp.single_apply_self] using h
   · rintro ⟨v, hv⟩
     exact ⟨partialWaveEmbedding μ b i v,
@@ -152,7 +152,7 @@ theorem mem_domain_maximalMultiplication_radial_partialWaveEmbedding_iff (a : �
 /-- On a single partial wave in the maximal domain, central multiplication acts by maximal
 multiplication of its weighted radial amplitude. -/
 @[simp]
-theorem maximalMultiplication_partialWaveEmbedding (a : ℝ → 𝕜)
+theorem maximalMultiplication_radial_partialWaveEmbedding (a : ℝ → 𝕜)
     (ha : AEStronglyMeasurable (fun r : R ↦ a r) dr) (i : ι)
     (u : (maximalMultiplication (E := 𝕜) 2 dr (fun r : R ↦ a r)).domain) :
     maximalMultiplication 2 μ (fun x ↦ a ‖x‖)
@@ -180,7 +180,8 @@ theorem maximalMultiplication_radial_mem_partialWaveSubmodule (a : ℝ → ℝ)
   rw [mem_partialWaveSubmodule_iff_partialWaveTransform] at hf ⊢
   intro i hi
   exact (maximalMultiplication (E := ℝ) 2 dr (fun r : R ↦ a r)).graph_fst_eq_zero_snd
-    ((mem_graph_maximalMultiplication_radial_iff μ (sphericalHarmonicHilbertBasis μ) a ha _ _).1
+    ((mem_graph_maximalMultiplication_radial_iff_partialWaveTransform μ
+      (sphericalHarmonicHilbertBasis μ) a ha _ _).1
       (LinearPMap.mem_graph _ f) i) (hf i hi)
 
 end EpsilonEridani
