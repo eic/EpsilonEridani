@@ -170,8 +170,8 @@ theorem orbitalAngularMomentumAlong_fun_smul (b : Fin 3 → ℝ) {g : ℝ³ → 
     {x : ℝ³} (hg : DifferentiableAt ℝ g x) (hψ : DifferentiableAt ℝ ψ x) :
     orbitalAngularMomentumAlong b (fun y ↦ g y • ψ y) x =
       g x • orbitalAngularMomentumAlong b ψ x + orbitalAngularMomentumAlong b g x • ψ x := by
-  simp [orbitalAngularMomentumAlong_def, lieDeriv_fun_smul _ hg hψ, smul_add, smul_smul, mul_comm,
-    add_comm]
+  simp [orbitalAngularMomentumAlong_def, lieDeriv_fun_smul_left _ hg hψ, smul_add, smul_smul,
+    mul_comm, add_comm]
 
 /-- The Leibniz rule for the orbital angular momentum and a scalar function `g`:
 `L · b (g ψ) = g (L · b ψ) + (L · b g) ψ`. -/

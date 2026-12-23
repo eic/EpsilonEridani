@@ -28,8 +28,8 @@ rules for `fderiv`, and the Leibniz rules between normed spaces.
   differentiability assumed only for sums and differences.
 * `TauCeti.lieDeriv_add_right`, `TauCeti.lieDeriv_neg_right`, `TauCeti.lieDeriv_sub_right`,
   `TauCeti.lieDeriv_const_smul_right`: linearity in the vector field, with no regularity assumption.
-* `TauCeti.lieDeriv_smul`, `TauCeti.lieDeriv_fun_smul`: the Leibniz rule for a scalar function
-  times a map.
+* `TauCeti.lieDeriv_smul_left`, `TauCeti.lieDeriv_fun_smul_left`: the Leibniz rule for a scalar
+  function times a map.
 * `TauCeti.lieDeriv_clm_apply`: the Leibniz rule for an operator-valued map applied to a map, the
   operators being possibly linear over a larger field.
 * `Filter.EventuallyEq.lieDeriv_eq`: the Lie derivative at a point depends only on the germ of the
@@ -141,17 +141,17 @@ variable {𝕜' : Type*} [NormedRing 𝕜'] [NormedAlgebra 𝕜 𝕜'] [Module �
 
 /-- The Leibniz rule for the Lie derivative of a scalar function `c` times a map `g`, in the form
 `D (fun y ↦ c y • g y) = c • D g + (D c) • g`. -/
-theorem lieDeriv_fun_smul {c : E → 𝕜'} {g : E → F} (u : E → E) {y : E}
+theorem lieDeriv_fun_smul_left {c : E → 𝕜'} {g : E → F} (u : E → E) {y : E}
     (hc : DifferentiableAt 𝕜 c y) (hg : DifferentiableAt 𝕜 g y) :
     lieDeriv 𝕜 (fun z ↦ c z • g z) u y = c y • lieDeriv 𝕜 g u y + lieDeriv 𝕜 c u y • g y := by
   simp [lieDeriv_apply, fderiv_fun_smul hc hg]
 
 /-- The Leibniz rule for the Lie derivative of a scalar function `c` times a map `g`:
 `D (c • g) = c • D g + (D c) • g`. -/
-theorem lieDeriv_smul {c : E → 𝕜'} {g : E → F} (u : E → E) {y : E}
+theorem lieDeriv_smul_left {c : E → 𝕜'} {g : E → F} (u : E → E) {y : E}
     (hc : DifferentiableAt 𝕜 c y) (hg : DifferentiableAt 𝕜 g y) :
     lieDeriv 𝕜 (c • g) u y = c y • lieDeriv 𝕜 g u y + lieDeriv 𝕜 c u y • g y :=
-  lieDeriv_fun_smul u hc hg
+  lieDeriv_fun_smul_left u hc hg
 
 end Leibniz
 

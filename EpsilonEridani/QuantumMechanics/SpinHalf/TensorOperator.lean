@@ -13,11 +13,11 @@ import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.Analysis.Normed.Lp.Matrix
-import EpsilonEridani.Mathematics.Analysis.Calculus.BumpFunction.FiniteDimensionExtensions
 import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.CompCLMExtensions
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
 # The tensor operator of two spin-`1/2` particles
@@ -525,8 +525,10 @@ theorem exists_orbitalAngularMomentumAlong_tensorForceOperator_ne :
     by_contra! h
     exact hab (LinearMap.ext fun v ↦ by simpa using h v)
   -- The witness is `v` times a bump `φ` equal to `1` near `x` and vanishing near the origin.
-  obtain ⟨φ, hφ0, hφc, hφ, -, hφ1⟩ :=
-    exists_contDiff_tsupport_subset_eventuallyEq_one (n := ⊤) (isOpen_compl_singleton.mem_nhds hx)
+  obtain ⟨φ, hφ, -, hφ1, hφc, hφ0⟩ :=
+    (isCompact_singleton (x := x)).exists_contDiff_cutoff_eventuallyEq_one isOpen_compl_singleton
+      (Set.singleton_subset_iff.2 hx)
+  replace hφ1 : φ =ᶠ[nhds x] 1 := hφ1 x rfl
   set g : EuclideanSpace ℝ (Fin 3) → ℂ := fun y ↦ (φ y : ℂ)
   have hψ : (fun y ↦ g y • v) =ᶠ[nhds x] fun _ ↦ v := hφ1.mono fun y hy ↦ by simp [g, hy]
   have hsmooth : ContDiff ℝ ∞ fun y ↦ g y • v :=
