@@ -69,6 +69,7 @@ theorem pos (h : RadiusCubeRootScaling radius r₀) (hr₀ : 0 < r₀) (nuc : Nu
 
 /-- Under cube-root scaling with a positive coefficient, nuclear radii are ordered exactly as
 their mass numbers. -/
+@[simp]
 theorem le_iff_massNumber_le (h : RadiusCubeRootScaling radius r₀) (hr₀ : 0 < r₀)
     (nuc nuc' : Nucleus) : radius nuc ≤ radius nuc' ↔ nuc.massNumber ≤ nuc'.massNumber := by
   rw [h.eq nuc, h.eq nuc', mul_le_mul_iff_right₀ hr₀,

@@ -37,8 +37,8 @@ dynamical conclusion about shadowing.
 * `coherenceEndpoint_le_coherenceEndpoint_iff`: the endpoint decreases with increasing radius.
 * `CoherenceEstimate.of_le`: the estimate holds at every smaller positive radius.
 * `coherenceEndpoint_eq_of_radiusCubeRootScaling`: the endpoint scales as `A^{-1/3}`.
-* `coherenceEndpoint_le_iff_massNumber_le`: endpoint ordering reverses mass-number ordering
-  under cube-root radius scaling.
+* `coherenceEndpoint_le_coherenceEndpoint_iff_massNumber_le`: endpoint ordering reverses
+  mass-number ordering under cube-root radius scaling.
 * `CoherenceEstimate.of_massNumber_le`: under that scaling, the estimate for a heavier nucleus
   implies the estimate for a lighter one.
 
@@ -84,17 +84,22 @@ lemma coherenceEndpoint_def (m R : ℝ) :
 
 variable {m R R' x : ℝ}
 
+@[grind →]
 lemma CoherenceEstimate.mass_pos (h : CoherenceEstimate m R x) : 0 < m := h.1
 
+@[grind →]
 lemma CoherenceEstimate.radius_pos (h : CoherenceEstimate m R x) : 0 < R := h.2.1
 
+@[grind →]
 lemma CoherenceEstimate.pos (h : CoherenceEstimate m R x) : 0 < x := h.2.2.1
 
+@[grind →]
 lemma CoherenceEstimate.le_coherenceLengthEstimate (h : CoherenceEstimate m R x) :
     R ≤ coherenceLengthEstimate m x := h.2.2.2
 
 /-- The coherence estimate at a positive radius implies the estimate at any smaller positive
 radius for the same mass and momentum fraction. -/
+@[grind →]
 theorem CoherenceEstimate.of_le (hR : 0 < R) (hRR' : R ≤ R')
     (hc : CoherenceEstimate m R' x) : CoherenceEstimate m R x :=
   ⟨hc.mass_pos, hR, hc.pos, hRR'.trans hc.le_coherenceLengthEstimate⟩
@@ -106,7 +111,7 @@ theorem coherenceEstimate_iff_mul_le_one (hm : 0 < m) (hR : 0 < R) :
   simp only [coherenceEstimate_def, hm, hR, true_and]
   refine and_congr_right fun hx => ?_
   rw [coherenceLengthEstimate_def, le_div_iff₀ (by positivity : 0 < 2 * m * x)]
-  rw [show R * (2 * m * x) = 2 * m * R * x by ring]
+  ring_nf
 
 /-- The set of momentum fractions satisfying the coherence estimate is exactly the interval
 `(0, 1 / (2 M_N R)]`. -/
@@ -127,12 +132,14 @@ theorem coherenceEndpoint_eq (hm : 0 < m) (hR : 0 < R) :
     coherenceEndpoint m R = 1 / (2 * m * R) := by
   rw [coherenceEndpoint_def, (isGreatest_coherenceEstimate hm hR).csSup_eq]
 
+@[grind .]
 lemma coherenceEndpoint_pos (hm : 0 < m) (hR : 0 < R) : 0 < coherenceEndpoint m R := by
   rw [coherenceEndpoint_eq hm hR]
   positivity
 
 /-- At fixed positive reference mass, the coherence endpoint reverses the order of positive
 radii. -/
+@[simp]
 theorem coherenceEndpoint_le_coherenceEndpoint_iff (hm : 0 < m) (hR : 0 < R) (hR' : 0 < R') :
     coherenceEndpoint m R' ≤ coherenceEndpoint m R ↔ R ≤ R' := by
   rw [coherenceEndpoint_eq hm hR', coherenceEndpoint_eq hm hR,
@@ -140,6 +147,7 @@ theorem coherenceEndpoint_le_coherenceEndpoint_iff (hm : 0 < m) (hR : 0 < R) (hR
     mul_le_mul_iff_right₀ (by positivity : 0 < 2 * m)]
 
 /-- The coherence estimate holds precisely on the interval `(0, 1 / (2 M_N R)]`. -/
+@[simp]
 theorem coherenceEstimate_iff_mem_Ioc (hm : 0 < m) (hR : 0 < R) :
     CoherenceEstimate m R x ↔ x ∈ Ioc 0 (coherenceEndpoint m R) := by
   rw [coherenceEndpoint_eq hm hR]
@@ -152,7 +160,7 @@ theorem lt_coherenceLengthEstimate_iff (hm : 0 < m) (hR : 0 < R) (hx : 0 < x) :
   rw [coherenceLengthEstimate_def, coherenceEndpoint_eq hm hR,
     lt_div_iff₀ (by positivity : 0 < 2 * m * x),
     lt_div_iff₀ (by positivity : 0 < 2 * m * R)]
-  rw [show R * (2 * m * x) = x * (2 * m * R) by ring]
+  ring_nf
 
 /-- At the coherence endpoint the estimated interaction length equals the radius. -/
 @[simp]
@@ -182,8 +190,9 @@ theorem coherenceEndpoint_eq_of_radiusCubeRootScaling (h : RadiusCubeRootScaling
 
 /-- At fixed reference nucleon mass and positive radius coefficient, the ordering of coherence
 endpoints is exactly the reverse of the ordering of nuclear mass numbers. -/
-theorem coherenceEndpoint_le_iff_massNumber_le (h : RadiusCubeRootScaling radius r₀)
-    (hm : 0 < m) (hr₀ : 0 < r₀) (nuc nuc' : Nucleus) :
+@[simp]
+theorem coherenceEndpoint_le_coherenceEndpoint_iff_massNumber_le
+    (h : RadiusCubeRootScaling radius r₀) (hm : 0 < m) (hr₀ : 0 < r₀) (nuc nuc' : Nucleus) :
     coherenceEndpoint m (radius nuc') ≤ coherenceEndpoint m (radius nuc) ↔
       nuc.massNumber ≤ nuc'.massNumber := by
   rw [coherenceEndpoint_le_coherenceEndpoint_iff hm (h.pos hr₀ nuc) (h.pos hr₀ nuc'),
@@ -191,6 +200,7 @@ theorem coherenceEndpoint_le_iff_massNumber_le (h : RadiusCubeRootScaling radius
 
 /-- Every momentum fraction satisfying the coherence estimate for a heavier nucleus satisfies it
 for a lighter nucleus with the same radius scaling and reference nucleon mass. -/
+@[grind →]
 theorem CoherenceEstimate.of_massNumber_le (h : RadiusCubeRootScaling radius r₀)
     {nuc nuc' : Nucleus} (hA : nuc.massNumber ≤ nuc'.massNumber)
     (hc : CoherenceEstimate m (radius nuc') x) : CoherenceEstimate m (radius nuc) x := by
