@@ -321,19 +321,31 @@ theorem mem_unitaryGroup (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSp
     (t : ℝ) : Ω x t ∈ unitaryGroup (Fin Nc) ℂ :=
   Ω.mem_unitaryGroup_toFun' x t
 
+/-- Unitarity of a gauge transformation, `Ω Ω† = 1`. -/
+@[simp]
+theorem mul_star_self (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2))
+    (t : ℝ) : Ω x t * star (Ω x t) = 1 :=
+  Unitary.mul_star_self_of_mem (Ω.mem_unitaryGroup x t)
+
+/-- Unitarity of a gauge transformation, `Ω† Ω = 1`. -/
+@[simp]
+theorem star_mul_self (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2))
+    (t : ℝ) : star (Ω x t) * Ω x t = 1 :=
+  Unitary.star_mul_self_of_mem (Ω.mem_unitaryGroup x t)
+
 /-- Cancellation of `Ω Ω† = 1` on the left. -/
 @[simp]
 theorem mul_star_cancel_left (Ω : LightConeGaugeTransformation Nc)
     (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) (B : Matrix (Fin Nc) (Fin Nc) ℂ) :
     Ω x t * (star (Ω x t) * B) = B := by
-  rw [← Matrix.mul_assoc, Unitary.mul_star_self_of_mem (Ω.mem_unitaryGroup x t), Matrix.one_mul]
+  rw [← Matrix.mul_assoc, Ω.mul_star_self, Matrix.one_mul]
 
 /-- Cancellation of `Ω† Ω = 1` on the left. -/
 @[simp]
 theorem star_mul_cancel_left (Ω : LightConeGaugeTransformation Nc)
     (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) (B : Matrix (Fin Nc) (Fin Nc) ℂ) :
     star (Ω x t) * (Ω x t * B) = B := by
-  rw [← Matrix.mul_assoc, Unitary.star_mul_self_of_mem (Ω.mem_unitaryGroup x t), Matrix.one_mul]
+  rw [← Matrix.mul_assoc, Ω.star_mul_self, Matrix.one_mul]
 
 /-- A gauge transformation is differentiable in the light-cone time. -/
 theorem differentiable (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2)) :
@@ -363,8 +375,7 @@ theorem deriv_mul_star_mem_skewAdjoint (Ω : LightConeGaugeTransformation Nc)
   have h : deriv (Ω x) t * star (Ω x t) + Ω x t * star (deriv (Ω x) t) = 0 := by
     open scoped Matrix.Norms.L2Operator in
     simpa using (Ω.hasDerivAt x t).star.star_mul_mul_add_star_mul_mul_eq_zero (a := 1)
-      (Filter.Eventually.of_forall fun s => by
-        simpa using Unitary.mul_star_self_of_mem (Ω.mem_unitaryGroup x s))
+      (Filter.Eventually.of_forall fun s => by simp)
   rw [skewAdjoint.mem_iff, star_mul, star_star]
   exact eq_neg_of_add_eq_zero_right h
 
@@ -513,7 +524,7 @@ theorem wilsonLine_gaugeTransform {g : ℝ} (hg : g ≠ 0) (Ω : LightConeGaugeT
     wilsonLine g (A.gaugeTransform g Ω) x t = Ω x t * wilsonLine g A x t * star (Ω x 0) := by
   set V : ℝ → Matrix (Fin Nc) (Fin Nc) ℂ := fun s => Ω x s * wilsonLine g A x s * star (Ω x 0)
   -- `V` solves the path-ordering equation of the transformed field, and `V 0 = 1`
-  have hV0 : V 0 = 1 := by simp [V, Unitary.mul_star_self_of_mem (Ω.mem_unitaryGroup x 0)]
+  have hV0 : V 0 = 1 := by simp [V]
   have hgI : (g * I : ℂ) * (I / g) = -1 := by
     field_simp [ofReal_ne_zero.2 hg]
     rw [I_sq]
