@@ -122,6 +122,7 @@ theorem coe_mk (A : EuclideanSpace ℝ (Fin 2) → ℝ → Matrix (Fin Nc) (Fin 
   (rfl)
 
 /-- A light-cone gauge field is continuous in the light-cone time. -/
+@[fun_prop]
 theorem continuous (A : LightConeGaugeField Nc) (x : EuclideanSpace ℝ (Fin 2)) :
     Continuous (A x) :=
   A.continuous_toFun' x
@@ -185,6 +186,7 @@ theorem eq_wilsonLine_mul {g : ℝ} {A : LightConeGaugeField Nc} {x : EuclideanS
     (fun s => by rw [neg_ofReal_neg_mul]; exact hf s) t
 
 /-- The Wilson line is continuous in the light-cone time. -/
+@[fun_prop]
 theorem continuous_wilsonLine (g : ℝ) (A : LightConeGaugeField Nc)
     (x : EuclideanSpace ℝ (Fin 2)) : Continuous (wilsonLine g A x) :=
   open scoped Matrix.Norms.L2Operator in
@@ -348,6 +350,7 @@ theorem star_mul_cancel_left (Ω : LightConeGaugeTransformation Nc)
   rw [← Matrix.mul_assoc, Ω.star_mul_self, Matrix.one_mul]
 
 /-- A gauge transformation is differentiable in the light-cone time. -/
+@[fun_prop]
 theorem differentiable (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2)) :
     Differentiable ℝ (Ω x) :=
   Ω.differentiable_toFun' x
@@ -358,11 +361,13 @@ theorem hasDerivAt (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace �
   (Ω.differentiable x t).hasDerivAt
 
 /-- A gauge transformation is continuous in the light-cone time. -/
+@[fun_prop]
 theorem continuous (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2)) :
     Continuous (Ω x) :=
   (Ω.differentiable x).continuous
 
 /-- The light-cone derivative of a gauge transformation is continuous. -/
+@[fun_prop]
 theorem continuous_deriv (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2)) :
     Continuous (deriv (Ω x)) :=
   Ω.continuous_deriv_toFun' x
@@ -417,10 +422,6 @@ instance : Mul (LightConeGaugeTransformation Nc) :=
       open scoped Matrix.Norms.L2Operator in
       have hd : deriv (Ω₁ x * Ω₂ x) = deriv (Ω₁ x) * Ω₂ x + Ω₁ x * deriv (Ω₂ x) :=
         funext fun t => deriv_mul (Ω₁.differentiable x t) (Ω₂.differentiable x t)
-      have h₁ := Ω₁.continuous x
-      have h₁' := Ω₁.continuous_deriv x
-      have h₂ := Ω₂.continuous x
-      have h₂' := Ω₂.continuous_deriv x
       rw [hd]
       fun_prop⟩⟩
 
@@ -475,11 +476,7 @@ adjoint action `Ω A⁻ Ω†`. -/
 def gaugeTransform (g : ℝ) (Ω : LightConeGaugeTransformation Nc) (A : LightConeGaugeField Nc) :
     LightConeGaugeField Nc where
   toFun x t := Ω x t * A x t * star (Ω x t) - (I / g : ℂ) • (deriv (Ω x) t * star (Ω x t))
-  continuous_toFun' x := by
-    have hΩ := Ω.continuous x
-    have hΩ' := Ω.continuous_deriv x
-    have hA := A.continuous x
-    fun_prop
+  continuous_toFun' x := by fun_prop
   isHermitian_toFun' x t := by
     refine IsHermitian.sub ?_ ?_
     · exact isHermitian_mul_mul_conjTranspose _ (A.isHermitian x t)
