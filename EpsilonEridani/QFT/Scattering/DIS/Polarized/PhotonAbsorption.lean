@@ -135,6 +135,32 @@ lemma k_eq_of_repr_two_eq_zero (hplane : B.basis.repr K.k 2 = 0) :
   simpa only [Fin.sum_univ_four, hplane, zero_smul, add_zero, beamEnergy_def,
     beamTransverseMomentum_def, beamLongitudinalMomentum_def] using (B.basis.sum_repr K.k).symm
 
+section BeamCoordinates
+
+variable {E a b : ℝ} (hk : K.k = E • B.basis 0 + a • B.basis 1 + b • B.basis 3)
+
+include hk in
+lemma beamEnergy_eq_of_k_eq : B.beamEnergy = E := by
+  rw [B.beamEnergy_def, hk]
+  norm_num [Basis.repr_self_apply]
+
+include hk in
+lemma beamTransverseMomentum_eq_of_k_eq : B.beamTransverseMomentum = a := by
+  rw [B.beamTransverseMomentum_def, hk]
+  norm_num [Basis.repr_self_apply]
+
+include hk in
+lemma beamLongitudinalMomentum_eq_of_k_eq : B.beamLongitudinalMomentum = b := by
+  rw [B.beamLongitudinalMomentum_def, hk]
+  norm_num [Basis.repr_self_apply]
+
+include hk in
+lemma repr_two_eq_zero_of_k_eq : B.basis.repr K.k 2 = 0 := by
+  rw [hk]
+  norm_num [Basis.repr_self_apply]
+
+end BeamCoordinates
+
 lemma mass_pos : 0 < M := B.mass_coord_pos
 lemma energy_pos : 0 < ν := B.energy_coord_pos
 lemma momentum_pos : 0 < κ := B.momentum_coord_pos
@@ -150,9 +176,13 @@ lemma M2_eq : K.M2 g = M ^ 2 := by
 lemma sqrt_M2_eq : Real.sqrt (K.M2 g) = M := by
   rw [B.M2_eq, Real.sqrt_sq_eq_abs, abs_of_pos B.mass_pos]
 
-lemma p_dot_q : g K.p K.q = M * ν := by
-  rw [B.p_eq, B.q_eq]
-  norm_num [B.gram]
+/-- Pairing with the rest-frame target momentum extracts the time component. -/
+lemma p_dot_eq_mass_mul_repr_zero (v : V) : g K.p v = M * B.basis.repr v 0 := by
+  conv_lhs => rw [B.p_eq, ← B.basis.sum_repr v]
+  simp only [Fin.sum_univ_four, map_add, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  norm_num [B.gram, mul_comm]
+
+lemma p_dot_q : g K.p K.q = M * ν := B.p_dot_eq_mass_mul_repr_zero K.q
 
 lemma Q2_eq : K.Q2 g = κ ^ 2 - ν ^ 2 := by
   rw [DisKinematics.Q2_def, B.q_eq]

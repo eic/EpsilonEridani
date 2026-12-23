@@ -136,7 +136,7 @@ lemma longitudinalDepolarization_def :
     B.longitudinalDepolarization = bₖ * (κ * Eₖ - ν * bₖ) / Eₖ := (rfl)
 
 /-- The longitudinal depolarisation weight times the nonzero beam energy. -/
-lemma longitudinalDepolarization_mul_energy (hE : Eₖ ≠ 0) :
+lemma longitudinalDepolarization_mul_beamEnergy (hE : Eₖ ≠ 0) :
     B.longitudinalDepolarization * Eₖ = bₖ * (κ * Eₖ - ν * bₖ) := by
   rw [B.longitudinalDepolarization_def, div_mul_cancel₀ _ hE]
 
@@ -150,7 +150,7 @@ lemma longitudinalAdmixture_def :
 /-- The longitudinal admixture expressed directly in the beam coordinates. -/
 lemma longitudinalAdmixture_eq (hE : Eₖ ≠ 0) :
     B.longitudinalAdmixture = Q * aₖ ^ 2 / (bₖ * (κ * Eₖ - ν * bₖ)) := by
-  rw [B.longitudinalAdmixture_def, B.longitudinalDepolarization_mul_energy hE]
+  rw [B.longitudinalAdmixture_def, B.longitudinalDepolarization_mul_beamEnergy hE]
 
 /-- The reduced depolarisation weight of `A₁` for beam-transverse target spin,
 in a frame aligned with the scattering plane. -/
@@ -166,63 +166,74 @@ def transverseDepolarizationA2 : ℝ := Q * aₖ * (bₖ / Eₖ)
 lemma transverseDepolarizationA2_def :
     B.transverseDepolarizationA2 = Q * aₖ * (bₖ / Eₖ) := (rfl)
 
-section BeamAxes
-
-include hk
-
 /-- A massless incoming lepton has energy squared equal to its spatial momentum squared. -/
-theorem beam_sq_of_k_eq (hnull : g K.k K.k = 0) : E ^ 2 = a ^ 2 + b ^ 2 := by
-  rw [hk] at hnull
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul] at hnull
+theorem beamEnergy_sq_eq_sum_spatial_sq (hnull : g K.k K.k = 0) :
+    Eₖ ^ 2 = aₖ ^ 2 + (B.basis.repr K.k 2) ^ 2 + bₖ ^ 2 := by
+  rw [← B.basis.sum_repr K.k] at hnull
+  simp only [Fin.sum_univ_four, map_add, map_smul, LinearMap.add_apply,
+    LinearMap.smul_apply, smul_eq_mul] at hnull
   norm_num [B.gram] at hnull
+  rw [B.beamEnergy_def, B.beamTransverseMomentum_def, B.beamLongitudinalMomentum_def]
   linarith
 
 /-- With both leptons massless, the longitudinal beam momentum is fixed by the
 energy and virtuality of the photon and the incoming lepton energy. -/
-theorem beam_transfer_of_k_eq (hnull : g K.k K.k = 0) (hnull' : g K.kPrime K.kPrime = 0) :
-    κ * b = ν * E + K.Q2 g / 2 := by
+theorem momentum_mul_beamLongitudinalMomentum_eq_energy_mul_beamEnergy_add_Q2_div_two
+    (hnull : g K.k K.k = 0) (hnull' : g K.kPrime K.kPrime = 0) :
+    κ * bₖ = ν * Eₖ + K.Q2 g / 2 := by
   rw [K.kPrime_eq, Bilin.apply_sub_self g B.isSymm, hnull, q_sq_eq_neg_Q2,
-    hk, B.q_eq] at hnull'
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul] at hnull'
+    ← B.basis.sum_repr K.k, B.q_eq] at hnull'
+  simp only [Fin.sum_univ_four, map_add, map_smul, LinearMap.add_apply,
+    LinearMap.smul_apply, smul_eq_mul] at hnull'
   norm_num [B.gram] at hnull'
+  rw [B.beamEnergy_def, B.beamLongitudinalMomentum_def]
   linarith
 
-/-- The beam energy in the target rest frame is `(p·k)/M`. -/
-theorem p_dot_k_of_k_eq : g K.p K.k = B.mass * E := by
-  rw [B.p_eq, hk]
-  norm_num [B.gram]
+/-- The lepton has positive momentum along the photon axis when both leptons are massless
+and the incident lepton has positive energy. -/
+theorem beamLongitudinalMomentum_pos (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
+    (hnull' : g K.kPrime K.kPrime = 0) : 0 < bₖ := by
+  have ht := B.momentum_mul_beamLongitudinalMomentum_eq_energy_mul_beamEnergy_add_Q2_div_two
+    hnull hnull'
+  have h := add_pos (mul_pos B.energy_pos hE) (half_pos B.virtuality_pos)
+  exact pos_of_mul_pos_right (ht.symm ▸ h) B.momentum_pos.le
+
+section BeamAxes
+
+include hk
 
 /-- The target spin vector aligned with the incident lepton beam, written in
 photon-frame coordinates. -/
 theorem longitudinalSpin_eq_of_k_eq (hE : E ≠ 0) :
     longitudinalSpin g K = (a / E) • e 1 + (b / E) • e 3 := by
-  rw [longitudinalSpin_def, B.sqrt_M2_eq, B.p_dot_k_of_k_eq hk, B.p_eq, hk]
+  rw [longitudinalSpin_def, B.sqrt_M2_eq, B.p_dot_eq_mass_mul_repr_zero K.k,
+    ← B.beamEnergy_def, B.beamEnergy_eq_of_k_eq hk, B.p_eq, hk]
   simp only [smul_add, smul_smul]
   have hM := B.mass_pos.ne'
   field_simp
   module
 
-/-- The lepton has positive momentum along the photon axis when both leptons are massless. -/
-theorem beam_longitudinal_pos (hE : 0 < E) (hnull : g K.k K.k = 0)
-    (hnull' : g K.kPrime K.kPrime = 0) : 0 < b := by
-  have ht := B.beam_transfer_of_k_eq hk hnull hnull'
-  have h := add_pos (mul_pos B.energy_pos hE) (half_pos B.virtuality_pos)
-  exact pos_of_mul_pos_right (ht.symm ▸ h) B.momentum_pos.le
-
 /-- The transverse spin in the scattering plane, with positive first spatial component,
 is obtained by projecting the first frame direction orthogonally to the beam. -/
 theorem transverseSpin_eq_of_k_eq (hE : 0 < E) (hb : 0 < b) (hnull : g K.k K.k = 0) :
     transverseSpin g K (e 1) = (b / E) • e 1 - (a / E) • e 3 := by
-  have hs := B.beam_sq_of_k_eq hk hnull
+  have hs : E ^ 2 = a ^ 2 + b ^ 2 := by
+    simpa only [B.beamEnergy_eq_of_k_eq hk, B.beamTransverseMomentum_eq_of_k_eq hk,
+      B.beamLongitudinalMomentum_eq_of_k_eq hk, B.repr_two_eq_zero_of_k_eq hk,
+      zero_pow (by decide : 2 ≠ 0), add_zero] using B.beamEnergy_sq_eq_sum_spatial_sq hnull
   have hkn : g K.k (e 1) = -a := by rw [hk]; norm_num [B.gram]
   have hpn : g K.p (e 1) = 0 := by rw [B.p_eq]; norm_num [B.gram]
   have hc : transverseComponent g K (e 1) =
       (b / E) • ((b / E) • e 1 - (a / E) • e 3) := by
-    rw [transverseComponent_def, B.p_dot_k_of_k_eq hk, B.M2_eq, hkn, hpn, B.p_eq, hk]
+    rw [transverseComponent_def, B.p_dot_eq_mass_mul_repr_zero K.k, ← B.beamEnergy_def,
+      B.beamEnergy_eq_of_k_eq hk, B.M2_eq, hkn, hpn, B.p_eq, hk]
     simp only [smul_add, smul_sub, smul_smul]
     have hM := B.mass_pos.ne'
     have hE0 := hE.ne'
-    match_scalars <;> field_simp <;> nlinarith only [congrArg (B.mass * ·) hs]
+    match_scalars <;> field_simp
+    · linear_combination B.mass * hs
+    · ring
+    · ring
   have hn : g ((b / E) • e 1 - (a / E) • e 3)
       ((b / E) • e 1 - (a / E) • e 3) = -1 := by
     simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
@@ -257,14 +268,15 @@ theorem crossSectionDifference_transverseSpin (hE : 0 < E) (hb : 0 < b)
 end BeamAxes
 
 /-- The longitudinal momentum component of a massless lepton is at most its nonnegative energy. -/
-theorem beamLongitudinalMomentum_le_beamEnergy (hplane : B.basis.repr K.k 2 = 0)
-    (hE : 0 ≤ Eₖ) (hnull : g K.k K.k = 0) : bₖ ≤ Eₖ := by
-  have hs := B.beam_sq_of_k_eq (B.k_eq_of_repr_two_eq_zero hplane) hnull
-  exact le_of_sq_le_sq (by nlinarith only [hs, sq_nonneg aₖ]) hE
+theorem beamLongitudinalMomentum_le_beamEnergy (hE : 0 ≤ Eₖ)
+    (hnull : g K.k K.k = 0) : bₖ ≤ Eₖ := by
+  have hs := B.beamEnergy_sq_eq_sum_spatial_sq hnull
+  exact le_of_sq_le_sq (by nlinarith only [hs, sq_nonneg aₖ, sq_nonneg (B.basis.repr K.k 2)]) hE
 
 /-- The transverse helicity weight is positive for positive beam energy when the longitudinal
 beam momentum is bounded above by that energy. -/
-theorem momentum_mul_beamEnergy_sub_pos (hE : 0 < Eₖ) (hbE : bₖ ≤ Eₖ) :
+theorem momentum_mul_beamEnergy_sub_energy_mul_beamLongitudinalMomentum_pos
+    (hE : 0 < Eₖ) (hbE : bₖ ≤ Eₖ) :
     0 < κ * Eₖ - ν * bₖ := by
   have h₁ := mul_lt_mul_of_pos_right B.energy_lt_momentum hE
   have h₂ := mul_le_mul_of_nonneg_left hbE B.energy_pos.le
@@ -272,36 +284,37 @@ theorem momentum_mul_beamEnergy_sub_pos (hE : 0 < Eₖ) (hbE : bₖ ≤ Eₖ) :
 
 /-- The longitudinal depolarisation weight times the beam energy is strictly positive in
 physical massless-lepton kinematics. -/
-theorem longitudinalDepolarization_mul_energy_pos (hplane : B.basis.repr K.k 2 = 0)
-    (hE : 0 < Eₖ) (hnull : g K.k K.k = 0) (hnull' : g K.kPrime K.kPrime = 0) :
+theorem longitudinalDepolarization_mul_beamEnergy_pos (hE : 0 < Eₖ)
+    (hnull : g K.k K.k = 0) (hnull' : g K.kPrime K.kPrime = 0) :
     0 < B.longitudinalDepolarization * Eₖ := by
-  rw [B.longitudinalDepolarization_mul_energy hE.ne']
-  exact mul_pos (B.beam_longitudinal_pos (B.k_eq_of_repr_two_eq_zero hplane) hE hnull hnull')
-    (B.momentum_mul_beamEnergy_sub_pos hE
-      (B.beamLongitudinalMomentum_le_beamEnergy hplane hE.le hnull))
+  rw [B.longitudinalDepolarization_mul_beamEnergy hE.ne']
+  exact mul_pos (B.beamLongitudinalMomentum_pos hE hnull hnull')
+    (B.momentum_mul_beamEnergy_sub_energy_mul_beamLongitudinalMomentum_pos hE
+      (B.beamLongitudinalMomentum_le_beamEnergy hE.le hnull))
 
 /-- The longitudinal admixture is nonnegative in physical massless-lepton kinematics. -/
-theorem longitudinalAdmixture_nonneg (hplane : B.basis.repr K.k 2 = 0)
-    (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
+theorem longitudinalAdmixture_nonneg (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
     (hnull' : g K.kPrime K.kPrime = 0) : 0 ≤ B.longitudinalAdmixture := by
   rw [B.longitudinalAdmixture_def]
   exact div_nonneg (by positivity)
-    (B.longitudinalDepolarization_mul_energy_pos hplane hE hnull hnull').le
+    (B.longitudinalDepolarization_mul_beamEnergy_pos hE hnull hnull').le
 
 /-- For massless leptons, the longitudinal admixture is at most `γ`. -/
-theorem longitudinalAdmixture_le_gamma (hplane : B.basis.repr K.k 2 = 0)
-    (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
+theorem longitudinalAdmixture_le_gamma (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
     (hnull' : g K.kPrime K.kPrime = 0) : B.longitudinalAdmixture ≤ K.gamma g := by
-  have hden := B.longitudinalDepolarization_mul_energy_pos hplane hE hnull hnull'
+  have hden := B.longitudinalDepolarization_mul_beamEnergy_pos hE hnull hnull'
   rw [B.longitudinalAdmixture_def, B.gamma_eq, div_le_div_iff₀ hden B.energy_pos,
-    B.longitudinalDepolarization_mul_energy hE.ne']
-  have hs := B.beam_sq_of_k_eq (B.k_eq_of_repr_two_eq_zero hplane) hnull
-  have ht := B.beam_transfer_of_k_eq (B.k_eq_of_repr_two_eq_zero hplane) hnull hnull'
+    B.longitudinalDepolarization_mul_beamEnergy hE.ne']
+  have hs := B.beamEnergy_sq_eq_sum_spatial_sq hnull
+  have ht := B.momentum_mul_beamLongitudinalMomentum_eq_energy_mul_beamEnergy_add_Q2_div_two
+    hnull hnull'
   have hbound : ν * aₖ ^ 2 ≤ bₖ * (κ * Eₖ - ν * bₖ) := by
     have h₁ := mul_le_mul_of_nonneg_right (show ν * Eₖ ≤ κ * bₖ by
       linarith only [ht, B.virtuality_pos]) hE.le
     calc
-      ν * aₖ ^ 2 = ν * Eₖ ^ 2 - ν * bₖ ^ 2 := by linear_combination -ν * hs
+      ν * aₖ ^ 2 ≤ ν * (aₖ ^ 2 + (B.basis.repr K.k 2) ^ 2) := by
+        exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (sq_nonneg _)) B.energy_pos.le
+      _ = ν * Eₖ ^ 2 - ν * bₖ ^ 2 := by linear_combination -ν * hs
       _ ≤ bₖ * (κ * Eₖ - ν * bₖ) := by nlinarith only [h₁]
   have h₂ := mul_le_mul_of_nonneg_left hbound (Real.sqrt_nonneg (K.Q2 g))
   convert h₂ using 1
@@ -311,13 +324,16 @@ theorem longitudinalAdmixture_le_gamma (hplane : B.basis.repr K.k 2 = 0)
 asymmetries, with the transverse absorption and the beam depolarisation weights explicit. -/
 theorem crossSectionDifference_longitudinalSpin_eq_asymmetries {W : Bilin V} {F1 F2c : ℝ}
     (hplane : B.basis.repr K.k 2 = 0) (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
-    (hE : Eₖ ≠ 0) (hd : B.longitudinalDepolarization ≠ 0) :
+    (hd : B.longitudinalDepolarization ≠ 0) :
     let a₁ := B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
       (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     let a₂ := B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
       (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     B.crossSectionDifference (A (longitudinalSpin g K)) =
       F1 * B.longitudinalDepolarization * (a₁ + B.longitudinalAdmixture * a₂) := by
+  have hE : Eₖ ≠ 0 := by
+    intro h
+    simp [B.longitudinalDepolarization_def, h] at hd
   dsimp only
   rw [B.crossSectionDifference_longitudinalSpin (B.k_eq_of_repr_two_eq_zero hplane) g₁ g₂ hE,
     B.A1_eq hW hF, B.A2_eq hW hF, B.longitudinalAdmixture_def]
@@ -383,7 +399,12 @@ example :
     fin_cases i <;> norm_num [obliqueEvent, obliquePhotonFrame, Pi.basisFun_apply, Pi.single_apply]
   have hnull : gFour obliqueEvent.k obliqueEvent.k = 0 := by norm_num [obliqueEvent]
   have hnull' : gFour obliqueEvent.kPrime obliqueEvent.kPrime = 0 := by norm_num [obliqueEvent]
-  have hb := obliquePhotonFrame.beam_longitudinal_pos hk (by norm_num) hnull hnull'
+  have hE : 0 < obliquePhotonFrame.beamEnergy := by
+    rw [obliquePhotonFrame.beamEnergy_eq_of_k_eq hk]
+    norm_num
+  have hb : 0 < (35 / 8 : ℝ) := by
+    simpa only [obliquePhotonFrame.beamLongitudinalMomentum_eq_of_k_eq hk] using
+      obliquePhotonFrame.beamLongitudinalMomentum_pos hE hnull hnull'
   rw [obliquePhotonFrame.crossSectionDifference_longitudinalSpin hk 1 0 (by norm_num),
     obliquePhotonFrame.crossSectionDifference_transverseSpin hk 1 0 (by norm_num) hb hnull,
     obliquePhotonFrame.gamma_eq]
