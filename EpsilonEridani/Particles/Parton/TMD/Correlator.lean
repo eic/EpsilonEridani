@@ -72,7 +72,8 @@ theorem regularQuarkDiracMatrix_mul_gamma_inl_zero_apply_eq_integral (x : ℝ) (
   have hp : (2⁻¹ : ℝ) • (p + p) = p := by
     rw [← two_smul ℝ p, smul_smul]
     norm_num
-  rw [regularQuarkDiracMatrix_def, GTMD.regularQuarkDiracMatrix_mul_gamma_inl_zero,
+  simp only [regularQuarkDiracMatrix_def, gamma_toMatrix,
+    GTMD.regularQuarkDiracMatrix_mul_gamma_inl_zero,
     GTMD.regularQuarkSpinMatrix_apply_eq_integral, hp]
 
 /-- For equal bra and ket, the forward correlator obeys Dirac hermiticity. -/

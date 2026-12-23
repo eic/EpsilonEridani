@@ -79,10 +79,13 @@ theorem regularQuarkDiracMatrix_def (x : ℝ) (kT : Transverse) :
 /-- Right multiplication by `γ⁰` recovers the spin matrix from the Dirac correlator. -/
 @[simp]
 theorem regularQuarkDiracMatrix_mul_gamma_inl_zero (x : ℝ) (kT : Transverse) :
-    regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT * g₀ =
+    regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT *
+        !![0, 0, 1, 0; 0, 0, 0, 1; 1, 0, 0, 0; 0, 1, 0, 0] =
       regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT := by
-  rw [regularQuarkDiracMatrix_def, mul_assoc, ← LinearMap.toMatrix_mul, gamma_inl_zero_mul_self,
-    LinearMap.toMatrix_one, mul_one]
+  have hg := gamma_toMatrix (Sum.inl 0)
+  dsimp only at hg
+  rw [← hg, regularQuarkDiracMatrix_def, mul_assoc,
+    ← LinearMap.toMatrix_mul, gamma_inl_zero_mul_self, LinearMap.toMatrix_one, mul_one]
 
 /-- With average external momentum `P = (p + p')/2`, an open spin-matrix entry has Fourier phase
 `exp(i (x P⁺ z⁻ - k_T · z_T))` and the color pairing of the corresponding ket and bra
