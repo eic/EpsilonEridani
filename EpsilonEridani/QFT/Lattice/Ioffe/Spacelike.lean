@@ -122,7 +122,9 @@ theorem exists_isometryEquiv_iff {K' : SpacelikeKinematics d M} (hM : M ≠ 0) :
       K.ioffeTime = K'.ioffeTime ∧ K.separationSq = K'.separationSq := by
   constructor
   · rintro ⟨e, hp, hz⟩
-    have he := minkowskiIsometryEquiv_isOrthogonal e
+    have he := LinearMap.BilinForm.isOrthogonal_of_isometryEquiv
+      (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
+      isSymm_toBilinForm_minkowskiProduct e
     constructor
     · simpa only [ContinuousLinearMap.toBilinForm_apply, LinearEquiv.coe_toLinearMap,
         QuadraticMap.IsometryEquiv.coe_toLinearEquiv, hp, hz, ioffeTime_def] using
@@ -150,11 +152,40 @@ theorem pairGramDet_neg (hM : M ≠ 0) :
   exact sub_neg_of_lt (lt_of_lt_of_le
     (mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hM) K.separationSq_neg) (sq_nonneg _))
 
+/-- The momentum pairs to one with its Minkowski Gram-dual vector at nonzero mass. -/
+@[simp]
+theorem minkowskiProduct_p_pairDualLeft (hM : M ≠ 0) :
+    ⟪K.p, minkowskiProduct.toBilinForm.pairDualLeft K.p K.z⟫ₘ = 1 := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    minkowskiProduct.toBilinForm.apply_left_pairDualLeft (K.pairGramDet_neg hM).ne
+
+/-- The separation is orthogonal to the Minkowski Gram-dual vector of the momentum. -/
+@[simp]
+theorem minkowskiProduct_z_pairDualLeft :
+    ⟪K.z, minkowskiProduct.toBilinForm.pairDualLeft K.p K.z⟫ₘ = 0 := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    minkowskiProduct.toBilinForm.apply_right_pairDualLeft K.p K.z
+
+/-- The momentum is orthogonal to the Minkowski Gram-dual vector of the separation. -/
+@[simp]
+theorem minkowskiProduct_p_pairDualRight :
+    ⟪K.p, minkowskiProduct.toBilinForm.pairDualRight K.p K.z⟫ₘ = 0 := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    minkowskiProduct.toBilinForm.apply_left_pairDualRight K.p K.z
+
+/-- The separation pairs to one with its Minkowski Gram-dual vector at nonzero mass. -/
+@[simp]
+theorem minkowskiProduct_z_pairDualRight (hM : M ≠ 0) :
+    ⟪K.z, minkowskiProduct.toBilinForm.pairDualRight K.p K.z⟫ₘ = 1 := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    minkowskiProduct.toBilinForm.apply_right_pairDualRight (K.pairGramDet_neg hM).ne
+
 /-- The orthogonal complement of the momentum and separation is anisotropic at nonzero mass,
 because the momentum is timelike. -/
 theorem isAnisotropicOrthogonalCompl (hM : M ≠ 0) :
     minkowskiProduct.toBilinForm.IsAnisotropicOrthogonalCompl K.p K.z :=
-  isAnisotropicOrthogonalCompl_of_pos (by simpa using sq_pos_of_ne_zero hM) K.z
+  isAnisotropicOrthogonalCompl_minkowskiProduct_of_self_pos
+    (by simpa using sq_pos_of_ne_zero hM) K.z
 
 /-- Covariance of a forward vector matrix element, expressed by its contraction with the
 insertion vector. It is required for simultaneous Minkowski isometries of physical kinematics,
@@ -238,9 +269,11 @@ theorem IsLorentzCovariant.vectorIoffeTimeAmplitudes_eq (hF : IsLorentzCovariant
   obtain ⟨e, hp, hz⟩ := (K.exists_isometryEquiv_iff hM.ne').2 ⟨hν, hs⟩
   let g := (minkowskiProduct (d := d)).toBilinForm
   let f := e.toLinearEquiv.toLinearMap
-  have he : g.IsOrthogonal f := minkowskiIsometryEquiv_isOrthogonal e
-  have hp' : f K.p = L.p := hp
-  have hz' : f K.z = L.z := hz
+  have he : g.IsOrthogonal f := LinearMap.BilinForm.isOrthogonal_of_isometryEquiv
+    (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
+    isSymm_toBilinForm_minkowskiProduct e
+  have hp' : f K.p = L.p := by simpa [f] using hp
+  have hz' : f K.z = L.z := by simpa [f] using hz
   have hP := hF K L f he hp' hz' (g.pairDualLeft K.p K.z)
   have hZ := hF K L f he hp' hz' (g.pairDualRight K.p K.z)
   rw [g.pairDualLeft_map he, hp', hz'] at hP
@@ -291,19 +324,18 @@ theorem vectorIoffeTimeAmplitudes_unique (hM : 0 < M)
   have hν : L.ioffeTime = ν := by simp [L]
   have hs : (⟨L.separationSq, L.separationSq_neg⟩ : Set.Iio (0 : ℝ)) = s :=
     Subtype.ext (by simp [L])
-  have hD := (L.pairGramDet_neg hM.ne').ne
   have hP : F L (minkowskiProduct.toBilinForm.pairDualLeft L.p L.z) = 2 * (A ν s).1 := by
-    simpa [← ContinuousLinearMap.toBilinForm_apply, hν, hs, hD] using
+    simpa [hν, hs, hM.ne'] using
       hA L (minkowskiProduct.toBilinForm.pairDualLeft L.p L.z)
   have hZ : F L (minkowskiProduct.toBilinForm.pairDualRight L.p L.z) = (A ν s).2 := by
-    simpa [← ContinuousLinearMap.toBilinForm_apply, hν, hs, hD] using
+    simpa [hν, hs, hM.ne'] using
       hA L (minkowskiProduct.toBilinForm.pairDualRight L.p L.z)
   apply Prod.ext
   · have h : (A ν s).1 = F L (minkowskiProduct.toBilinForm.pairDualLeft L.p L.z) / 2 := by
       rw [hP]
       ring
-    simpa only [vectorIoffeTimeAmplitudes, L] using h
-  · exact hZ.symm
+    simpa only [vectorIoffeTimeAmplitudes_def, L] using h
+  · simpa only [vectorIoffeTimeAmplitudes_def, L] using hZ.symm
 
 end SpacelikeKinematics
 

@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
@@ -86,6 +87,16 @@ open LinearMap (BilinForm)
 section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- An isometric equivalence of the quadratic form of a symmetric bilinear form preserves
+the bilinear form if multiplication by two is injective. -/
+lemma isOrthogonal_of_isometryEquiv {g : BilinForm R M} (h2 : IsLeftRegular (2 : R))
+    (hSymm : g.IsSymm) (e : g.toQuadraticMap.IsometryEquiv g.toQuadraticMap) :
+    g.IsOrthogonal e.toLinearEquiv.toLinearMap := by
+  apply LinearMap.isOrthogonal_of_forall_apply_same _ h2 (isSymm_iff.mp hSymm)
+  intro x
+  simpa only [LinearEquiv.coe_toLinearMap, QuadraticMap.IsometryEquiv.coe_toLinearEquiv,
+    LinearMap.BilinMap.toQuadraticMap_apply] using e.map_app x
 
 /-- The pair `(a, b)` and its `g`-orthogonal complement span `M`: every vector is a combination of
 `a` and `b` plus a vector `g`-orthogonal to both. No directness of the sum is asserted. -/

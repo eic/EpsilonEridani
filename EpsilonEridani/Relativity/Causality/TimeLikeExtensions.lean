@@ -36,22 +36,10 @@ theorem eq_zero_of_minkowskiProduct_self_eq_zero_of_orthogonal {d : ℕ}
     ((timeLike_iff_norm_sq_pos _).2 ha) h hab).ne hb
 
 /-- The orthogonal complement of a pair containing a timelike vector is anisotropic. -/
-theorem isAnisotropicOrthogonalCompl_of_pos {d : ℕ} {a : Vector d}
+theorem isAnisotropicOrthogonalCompl_minkowskiProduct_of_self_pos {d : ℕ} {a : Vector d}
     (ha : 0 < ⟪a, a⟫ₘ) (b : Vector d) :
     minkowskiProduct.toBilinForm.IsAnisotropicOrthogonalCompl a b :=
   ⟨fun _ hau _ hne huu => hne (eq_zero_of_minkowskiProduct_self_eq_zero_of_orthogonal ha huu hau)⟩
-
-/-- A Minkowski quadratic-form isometry preserves the Minkowski bilinear form. -/
-theorem minkowskiIsometryEquiv_isOrthogonal {d : ℕ}
-    (e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-      (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap) :
-    minkowskiProduct.toBilinForm.IsOrthogonal e.toLinearEquiv.toLinearMap := by
-  intro x y
-  simpa only [QuadraticMap.associated_left_inverse (S := ℝ)
-    (B₁ := (minkowskiProduct (d := d)).toBilinForm) minkowskiProduct_symm,
-    QuadraticMap.IsometryEquiv.toIsometry_apply, LinearEquiv.coe_toLinearMap,
-    QuadraticMap.IsometryEquiv.coe_toLinearEquiv] using
-    e.toIsometry.associated_apply x y
 
 /-- Two families with the same Minkowski products are related by a Minkowski isometry
 if one family contains a timelike vector. -/
