@@ -42,6 +42,9 @@ The results are:
   constants and is additive on differentiable functions;
 * it commutes with negation and with constant complex scalars, and is subtractive on
   differentiable functions;
+* like `ρ.Jalong b`, it is real-linear in the axis `b`, with no regularity assumption
+  (`orbitalAngularMomentumAlong_add_left`, `orbitalAngularMomentumAlong_smul_left`), and so is the
+  total angular momentum;
 * it obeys the Leibniz rule `L · b (g ψ) = g (L · b ψ) + (L · b g) ψ` for a scalar function `g`
   (`orbitalAngularMomentumAlong_smul`, `orbitalAngularMomentumAlong_fun_smul`), and
   `L · b (A ψ) = A (L · b ψ) + (L · b A) ψ` for an operator-valued function `A`
@@ -210,6 +213,43 @@ theorem orbitalAngularMomentumAlong_comp_norm (b : Fin 3 → ℝ) (f : ℝ → V
     linear_combination (norm := module) (-(1 / 2 : ℝ)) • h
   simp [orbitalAngularMomentumAlong_def, ← hw, h]
 
+/-! #### Linearity in the axis -/
+
+/-- The orbital angular momentum about the zero vector vanishes. -/
+@[simp]
+theorem orbitalAngularMomentumAlong_zero_left (ψ : ℝ³ → V) :
+    orbitalAngularMomentumAlong 0 ψ = 0 := by
+  ext x
+  simp [orbitalAngularMomentumAlong_def]
+
+/-- The orbital angular momentum is additive in the axis: `L · (b + c) = L · b + L · c`. -/
+theorem orbitalAngularMomentumAlong_add_left (b c : Fin 3 → ℝ) (ψ : ℝ³ → V) :
+    orbitalAngularMomentumAlong (b + c) ψ =
+      orbitalAngularMomentumAlong b ψ + orbitalAngularMomentumAlong c ψ := by
+  ext x
+  simp [orbitalAngularMomentumAlong_def, smul_add, add_comm]
+
+/-- The orbital angular momentum is real-homogeneous in the axis: `L · (t b) = t (L · b)`. -/
+@[simp]
+theorem orbitalAngularMomentumAlong_smul_left (t : ℝ) (b : Fin 3 → ℝ) (ψ : ℝ³ → V) :
+    orbitalAngularMomentumAlong (t • b) ψ = (t : ℂ) • orbitalAngularMomentumAlong b ψ := by
+  ext x
+  simp [orbitalAngularMomentumAlong_def, Complex.coe_smul, smul_comm (t : ℝ) I]
+
+/-- The orbital angular momentum about `-b` is minus that about `b`. -/
+@[simp]
+theorem orbitalAngularMomentumAlong_neg_left (b : Fin 3 → ℝ) (ψ : ℝ³ → V) :
+    orbitalAngularMomentumAlong (-b) ψ = -orbitalAngularMomentumAlong b ψ := by
+  ext x
+  simp [orbitalAngularMomentumAlong_def]
+
+/-- The orbital angular momentum is subtractive in the axis: `L · (b - c) = L · b - L · c`. -/
+theorem orbitalAngularMomentumAlong_sub_left (b c : Fin 3 → ℝ) (ψ : ℝ³ → V) :
+    orbitalAngularMomentumAlong (b - c) ψ =
+      orbitalAngularMomentumAlong b ψ - orbitalAngularMomentumAlong c ψ := by
+  rw [sub_eq_add_neg, orbitalAngularMomentumAlong_add_left, orbitalAngularMomentumAlong_neg_left,
+    ← sub_eq_add_neg]
+
 /-! ### Total angular momentum -/
 
 /-- The component `J · b = L · b + S · b` of the total angular momentum applied to a wave function
@@ -280,6 +320,46 @@ theorem totalAngularMomentumAlong_const_smul (b : Fin 3 → ℝ)
     totalAngularMomentumAlong b ρ (c • ψ) = c • totalAngularMomentumAlong b ρ ψ := by
   ext x
   simp [totalAngularMomentumAlong_def, smul_add]
+
+/-- The total angular momentum about the zero vector vanishes. -/
+@[simp]
+theorem totalAngularMomentumAlong_zero_left (ρ : AngularMomentumRepresentation V) (ψ : ℝ³ → V) :
+    totalAngularMomentumAlong 0 ρ ψ = 0 := by
+  ext x
+  simp [totalAngularMomentumAlong_def]
+
+/-- The total angular momentum is additive in the axis: `J · (b + c) = J · b + J · c`. -/
+theorem totalAngularMomentumAlong_add_left (b c : Fin 3 → ℝ)
+    (ρ : AngularMomentumRepresentation V) (ψ : ℝ³ → V) :
+    totalAngularMomentumAlong (b + c) ρ ψ =
+      totalAngularMomentumAlong b ρ ψ + totalAngularMomentumAlong c ρ ψ := by
+  ext x
+  simp only [totalAngularMomentumAlong_def, orbitalAngularMomentumAlong_add_left,
+    AngularMomentumRepresentation.Jalong_add, Pi.add_apply, LinearMap.add_apply]
+  abel
+
+/-- The total angular momentum is real-homogeneous in the axis: `J · (t b) = t (J · b)`. -/
+@[simp]
+theorem totalAngularMomentumAlong_smul_left (t : ℝ) (b : Fin 3 → ℝ)
+    (ρ : AngularMomentumRepresentation V) (ψ : ℝ³ → V) :
+    totalAngularMomentumAlong (t • b) ρ ψ = (t : ℂ) • totalAngularMomentumAlong b ρ ψ := by
+  ext x
+  simp [totalAngularMomentumAlong_def, smul_add]
+
+/-- The total angular momentum about `-b` is minus that about `b`. -/
+@[simp]
+theorem totalAngularMomentumAlong_neg_left (b : Fin 3 → ℝ) (ρ : AngularMomentumRepresentation V)
+    (ψ : ℝ³ → V) : totalAngularMomentumAlong (-b) ρ ψ = -totalAngularMomentumAlong b ρ ψ := by
+  ext x
+  simp [totalAngularMomentumAlong_def, add_comm]
+
+/-- The total angular momentum is subtractive in the axis: `J · (b - c) = J · b - J · c`. -/
+theorem totalAngularMomentumAlong_sub_left (b c : Fin 3 → ℝ)
+    (ρ : AngularMomentumRepresentation V) (ψ : ℝ³ → V) :
+    totalAngularMomentumAlong (b - c) ρ ψ =
+      totalAngularMomentumAlong b ρ ψ - totalAngularMomentumAlong c ρ ψ := by
+  rw [sub_eq_add_neg, totalAngularMomentumAlong_add_left, totalAngularMomentumAlong_neg_left,
+    ← sub_eq_add_neg]
 
 /-- An operator field `A : ℝ³ → V →L[ℂ] V` commutes with the total angular momentum,
 `J · b (A ψ) = A (J · b ψ)` at a point `r` at which `A` and the wave function `ψ` are
