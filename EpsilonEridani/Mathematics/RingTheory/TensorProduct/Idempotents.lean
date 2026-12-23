@@ -7,59 +7,76 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.Idempotents
-import TauCeti.LinearAlgebra.End.TensorProduct
-import TauCeti.RingTheory.Idempotents.Combination
 
 /-!
 # Tensor products of families of orthogonal idempotents
 
-If `e i` (`i : ι`) are orthogonal idempotent endomorphisms of `M` and `f j` (`j : κ`) are
-orthogonal idempotent endomorphisms of `N`, then the tensor products `e i ⊗ f j`, indexed by pairs
-`(i, j) : ι × κ`, are orthogonal idempotent endomorphisms of `M ⊗ N`, and they are complete when
-both families are. This is the decomposition of `M ⊗ N` into the tensor products of the summands
-of `M` and of `N`.
+If `e i` (`i : ι`) are orthogonal idempotents of an `R`-algebra `A` and `f j` (`j : κ`) are
+orthogonal idempotents of an `R`-algebra `B`, then the pure tensors `e i ⊗ₜ f j`, indexed by pairs
+`(i, j) : ι × κ`, are orthogonal idempotents of `A ⊗[R] B`, and they are complete when both
+families are.
 
-The proof writes `e i ⊗ f j` as the product `(e i).rTensor N * (f j).lTensor M` of two commuting
-endomorphisms (`Module.End.map_eq_rTensor_mul_lTensor`) and applies
-`CompleteOrthogonalIdempotents.mul_of_commute`.
+Applied to `A = Module.End R M` and `B = Module.End R N` through `Module.endTensorEndAlgHom`, this
+says that the tensor products `TensorProduct.map (e i) (f j)` of two (complete) families of
+orthogonal idempotent endomorphisms are a (complete) family of orthogonal idempotent endomorphisms
+of `M ⊗ N`: the decomposition of `M ⊗ N` into the tensor products of the summands of `M` and of
+`N`.
 
 ## Main results
 
-* `Module.End.map_eq_rTensor_mul_lTensor`, `Module.End.map_eq_lTensor_mul_rTensor`: the tensor
-  product `f ⊗ g` of two endomorphisms is the product, in either order, of `f ⊗ 1` and `1 ⊗ g`.
-
-* `OrthogonalIdempotents.tensorProductMap`: the tensor products of two families of orthogonal
-  idempotents are orthogonal idempotents.
-* `CompleteOrthogonalIdempotents.tensorProductMap`: the tensor products of two complete families
-  of orthogonal idempotents are a complete family of orthogonal idempotents.
+* `OrthogonalIdempotents.tmul`, `CompleteOrthogonalIdempotents.tmul`: the pure tensors of two
+  (complete) families of orthogonal idempotents are a (complete) family of orthogonal idempotents.
+* `OrthogonalIdempotents.tensorProductMap`, `CompleteOrthogonalIdempotents.tensorProductMap`: the
+  same for the tensor products `TensorProduct.map (e i) (f j)` of endomorphisms.
 -/
 
 public section
 
+open TensorProduct
+
+section Algebra
+
+variable {R A B ι κ : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
+  [Algebra R B] {e : ι → A} {f : κ → B}
+
+/-- The pure tensors `e i ⊗ₜ f j` of two families of orthogonal idempotents are a family of
+orthogonal idempotents of `A ⊗[R] B`, indexed by pairs. -/
+theorem OrthogonalIdempotents.tmul (he : OrthogonalIdempotents e) (hf : OrthogonalIdempotents f) :
+    OrthogonalIdempotents fun x : ι × κ ↦ e x.1 ⊗ₜ[R] f x.2 where
+  idem x := by
+    rw [IsIdempotentElem, Algebra.TensorProduct.tmul_mul_tmul, (he.idem x.1).eq, (hf.idem x.2).eq]
+  ortho x y hxy := by
+    dsimp only
+    rw [Algebra.TensorProduct.tmul_mul_tmul]
+    by_cases h₁ : x.1 = y.1
+    · rw [hf.ortho fun h₂ ↦ hxy (Prod.ext h₁ h₂), tmul_zero]
+    · rw [he.ortho h₁, zero_tmul]
+
+/-- The pure tensors `e i ⊗ₜ f j` of two complete families of orthogonal idempotents are a
+complete family of orthogonal idempotents of `A ⊗[R] B`, indexed by pairs. -/
+theorem CompleteOrthogonalIdempotents.tmul [Fintype ι] [Fintype κ]
+    (he : CompleteOrthogonalIdempotents e) (hf : CompleteOrthogonalIdempotents f) :
+    CompleteOrthogonalIdempotents fun x : ι × κ ↦ e x.1 ⊗ₜ[R] f x.2 where
+  __ := he.toOrthogonalIdempotents.tmul hf.toOrthogonalIdempotents
+  complete := by
+    rw [Fintype.sum_prod_type]
+    simp_rw [← tmul_sum, ← sum_tmul, he.complete, hf.complete, Algebra.TensorProduct.one_def]
+
+end Algebra
+
+section Module
+
 variable {R M N ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N] {e : ι → Module.End R M} {f : κ → Module.End R N}
-
-/-- The tensor product `f ⊗ g` of two endomorphisms is the product `(f ⊗ 1) * (1 ⊗ g)` of their
-one-sided extensions. -/
-theorem Module.End.map_eq_rTensor_mul_lTensor (f : Module.End R M) (g : Module.End R N) :
-    TensorProduct.map f g = f.rTensor N * g.lTensor M :=
-  (LinearMap.rTensor_comp_lTensor _ f g).symm
-
-/-- The tensor product `f ⊗ g` of two endomorphisms is the product `(1 ⊗ g) * (f ⊗ 1)` of their
-one-sided extensions. -/
-theorem Module.End.map_eq_lTensor_mul_rTensor (f : Module.End R M) (g : Module.End R N) :
-    TensorProduct.map f g = g.lTensor M * f.rTensor N :=
-  (LinearMap.lTensor_comp_rTensor _ f g).symm
 
 /-- The tensor products `TensorProduct.map (e i) (f j)` of two families of orthogonal idempotent
 endomorphisms are a family of orthogonal idempotent endomorphisms of `M ⊗ N`, indexed by pairs. -/
 theorem OrthogonalIdempotents.tensorProductMap (he : OrthogonalIdempotents e)
     (hf : OrthogonalIdempotents f) :
     OrthogonalIdempotents fun x : ι × κ ↦ TensorProduct.map (e x.1) (f x.2) := by
-  simp_rw [Module.End.map_eq_rTensor_mul_lTensor]
-  exact (he.map (Module.End.rTensorAlgHom R M N).toRingHom).mul_of_commute
-    (hf.map (Module.End.lTensorAlgHom R N M).toRingHom)
-    fun _ _ ↦ Module.End.commute_rTensor_lTensor _ _
+  simpa only [Function.comp_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    Module.endTensorEndAlgHom_apply, AlgebraTensorModule.map_eq] using
+    (he.tmul (R := R) hf).map (Module.endTensorEndAlgHom (S := R) (A := R)).toRingHom
 
 /-- The tensor products `TensorProduct.map (e i) (f j)` of two complete families of orthogonal
 idempotent endomorphisms are a complete family of orthogonal idempotent endomorphisms of
@@ -67,7 +84,8 @@ idempotent endomorphisms are a complete family of orthogonal idempotent endomorp
 theorem CompleteOrthogonalIdempotents.tensorProductMap [Fintype ι] [Fintype κ]
     (he : CompleteOrthogonalIdempotents e) (hf : CompleteOrthogonalIdempotents f) :
     CompleteOrthogonalIdempotents fun x : ι × κ ↦ TensorProduct.map (e x.1) (f x.2) := by
-  simp_rw [Module.End.map_eq_rTensor_mul_lTensor]
-  exact (he.map (Module.End.rTensorAlgHom R M N).toRingHom).mul_of_commute
-    (hf.map (Module.End.lTensorAlgHom R N M).toRingHom)
-    fun _ _ ↦ Module.End.commute_rTensor_lTensor _ _
+  simpa only [Function.comp_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    Module.endTensorEndAlgHom_apply, AlgebraTensorModule.map_eq] using
+    (he.tmul (R := R) hf).map (Module.endTensorEndAlgHom (S := R) (A := R)).toRingHom
+
+end Module

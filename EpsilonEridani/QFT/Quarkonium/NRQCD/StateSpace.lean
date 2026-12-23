@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.ColorDecomposition
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.SpinDecomposition
 public import Mathlib.RingTheory.TensorProduct.Maps
+import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.MapExtensions
 import EpsilonEridani.Mathematics.RingTheory.TensorProduct.Idempotents
 import TauCeti.LinearAlgebra.End.TensorProduct
 
@@ -84,9 +85,9 @@ constant on each channel (`rTensor_casimir_genM_mul_colorSpinProj`).
 * `rTensor_casimir_genM_mul_colorSpinProj`, `lTensor_Jsq_mul_colorSpinProj`,
   `lTensor_comm_mul_colorSpinProj`: the colour Casimir, the total spin squared and the spin
   exchange are constant on each colour-spin channel, as instances of
-  `rTensor_mul_colorSpinProj_of_mul_proj` and `lTensor_mul_colorSpinProj_of_mul_proj`: an
-  operator acting on one factor as a scalar on a channel of that factor acts as the same scalar on
-  every colour-spin channel above it.
+  `Module.End.rTensor_mul_map_of_mul_eq_smul` and `Module.End.lTensor_mul_map_of_mul_eq_smul`:
+  an operator acting on one factor as a scalar on a channel of that factor acts as the same scalar
+  on every colour-spin channel above it.
 
 ## References
 
@@ -169,6 +170,12 @@ theorem equivFinTwo_singlet : equivFinTwo singlet = 0 := (rfl)
 
 @[simp]
 theorem equivFinTwo_octet : equivFinTwo octet = 1 := (rfl)
+
+@[simp]
+theorem equivFinTwo_symm_zero : equivFinTwo.symm 0 = singlet := (rfl)
+
+@[simp]
+theorem equivFinTwo_symm_one : equivFinTwo.symm 1 = octet := (rfl)
 
 /-- The colour projectors are complete orthogonal idempotents: the family
 `![colorSingletProj N, colorOctetProj N]`, reindexed by `ColorChannel`. -/
@@ -266,6 +273,12 @@ theorem equivFinTwo_singlet : equivFinTwo singlet = 0 := (rfl)
 @[simp]
 theorem equivFinTwo_triplet : equivFinTwo triplet = 1 := (rfl)
 
+@[simp]
+theorem equivFinTwo_symm_zero : equivFinTwo.symm 0 = singlet := (rfl)
+
+@[simp]
+theorem equivFinTwo_symm_one : equivFinTwo.symm 1 = triplet := (rfl)
+
 /-- The spin projectors are complete orthogonal idempotents: the family
 `![antisymmetrizer, symmetrizer]`, reindexed by `SpinChannel`. -/
 theorem completeOrthogonalIdempotents_proj : CompleteOrthogonalIdempotents proj := by
@@ -360,9 +373,10 @@ theorem colorSpinProj_eq_lTensor_mul_rTensor (ch : ColorChannel × SpinChannel) 
 /-- The four colour-spin projectors are complete orthogonal idempotents: the colour-spin space of
 the pair is the direct sum of the four channels. -/
 theorem completeOrthogonalIdempotents_colorSpinProj :
-    CompleteOrthogonalIdempotents (colorSpinProj N) :=
-  ColorChannel.completeOrthogonalIdempotents_proj.tensorProductMap
-    SpinChannel.completeOrthogonalIdempotents_proj
+    CompleteOrthogonalIdempotents (colorSpinProj N) := by
+  simpa only [← colorSpinProj_def] using
+    ColorChannel.completeOrthogonalIdempotents_proj.tensorProductMap
+      SpinChannel.completeOrthogonalIdempotents_proj
 
 @[simp]
 theorem colorSpinProj_mul_self (ch : ColorChannel × SpinChannel) :
@@ -389,43 +403,25 @@ theorem trace_colorSpinProj [NeZero N] (ch : ColorChannel × SpinChannel) :
 theorem commute_rTensor_ad_colorSpinProj (X : Matrix (Fin N) (Fin N) ℂ)
     (ch : ColorChannel × SpinChannel) :
     Commute ((LieAlgebra.ad ℂ _ X).rTensor _) (colorSpinProj N ch) := by
-  rw [colorSpinProj_eq_rTensor_mul_lTensor]
-  exact ((ColorChannel.commute_ad_proj X ch.1).map
-    (Module.End.rTensorAlgHom ℂ _ _)).mul_right (Module.End.commute_rTensor_lTensor _ _)
+  rw [colorSpinProj_def]
+  exact (ColorChannel.commute_ad_proj X ch.1).rTensor_map _
 
 /-- Each colour-spin channel is invariant under the diagonal spin action `1 ⊗ (X ⊗ 1 + 1 ⊗ X)`,
 in particular under the total spin of the pair. -/
 theorem commute_lTensor_diagEnd_colorSpinProj (X : Module.End ℂ (EuclideanSpace ℂ (Fin 2)))
     (ch : ColorChannel × SpinChannel) :
     Commute ((diagEnd X X).lTensor (Matrix (Fin N) (Fin N) ℂ)) (colorSpinProj N ch) := by
-  rw [colorSpinProj_eq_rTensor_mul_lTensor]
-  exact (Module.End.commute_rTensor_lTensor _ _).symm.mul_right
-    ((SpinChannel.commute_diagEnd_proj X ch.2).map (Module.End.lTensorAlgHom ℂ _ _))
-
-/-- A colour operator `f` that acts as the scalar `a` on the colour channel `c` acts as `a` on
-every colour-spin channel `(c, s)`. -/
-theorem rTensor_mul_colorSpinProj_of_mul_proj {f : Module.End ℂ (Matrix (Fin N) (Fin N) ℂ)}
-    {a : ℂ} (ch : ColorChannel × SpinChannel) (h : f * ch.1.proj N = a • ch.1.proj N) :
-    f.rTensor _ * colorSpinProj N ch = a • colorSpinProj N ch := by
-  rw [colorSpinProj_eq_rTensor_mul_lTensor, ← mul_assoc, ← LinearMap.rTensor_mul, h,
-    LinearMap.rTensor_smul, smul_mul_assoc]
-
-/-- A spin operator `f` that acts as the scalar `a` on the spin channel `s` acts as `a` on every
-colour-spin channel `(c, s)`. -/
-theorem lTensor_mul_colorSpinProj_of_mul_proj
-    {f : Module.End ℂ (EuclideanSpace ℂ (Fin 2) ⊗[ℂ] EuclideanSpace ℂ (Fin 2))} {a : ℂ}
-    (ch : ColorChannel × SpinChannel) (h : f * ch.2.proj = a • ch.2.proj) :
-    f.lTensor (Matrix (Fin N) (Fin N) ℂ) * colorSpinProj N ch = a • colorSpinProj N ch := by
-  rw [colorSpinProj_eq_lTensor_mul_rTensor, ← mul_assoc, ← LinearMap.lTensor_mul, h,
-    LinearMap.lTensor_smul, smul_mul_assoc]
+  rw [colorSpinProj_def]
+  exact (SpinChannel.commute_diagEnd_proj X ch.2).lTensor_map _
 
 /-- The colour Casimir of the pair takes the value `c.casimir N` on the colour-spin channel
 `(c, s)`. -/
 @[simp]
 theorem rTensor_casimir_genM_mul_colorSpinProj (ch : ColorChannel × SpinChannel) :
     (LieModule.casimir ℂ _ _ (genM N) (genM N)).rTensor _ * colorSpinProj N ch =
-      (ch.1.casimir N : ℂ) • colorSpinProj N ch :=
-  rTensor_mul_colorSpinProj_of_mul_proj ch (ColorChannel.casimir_genM_mul_proj ch.1)
+      (ch.1.casimir N : ℂ) • colorSpinProj N ch := by
+  rw [colorSpinProj_def]
+  exact Module.End.rTensor_mul_map_of_mul_eq_smul _ (ColorChannel.casimir_genM_mul_proj ch.1)
 
 /-- The total spin squared of the pair takes the value `S (S + 1)` on the colour-spin channel
 `(c, s)` of spin `S`. -/
@@ -433,8 +429,9 @@ theorem rTensor_casimir_genM_mul_colorSpinProj (ch : ColorChannel × SpinChannel
 theorem lTensor_Jsq_mul_colorSpinProj (ch : ColorChannel × SpinChannel) :
     (tensor pauliSpinHalf pauliSpinHalf).Jsq.lTensor (Matrix (Fin N) (Fin N) ℂ) *
         colorSpinProj N ch =
-      ((ch.2.spin * (ch.2.spin + 1) : ℕ) : ℂ) • colorSpinProj N ch :=
-  lTensor_mul_colorSpinProj_of_mul_proj ch (SpinChannel.Jsq_mul_proj ch.2)
+      ((ch.2.spin * (ch.2.spin + 1) : ℕ) : ℂ) • colorSpinProj N ch := by
+  rw [colorSpinProj_def]
+  exact Module.End.lTensor_mul_map_of_mul_eq_smul _ (SpinChannel.Jsq_mul_proj ch.2)
 
 /-- The exchange of the two spins takes the value `(-1)^(S + 1)` on the colour-spin channel
 `(c, s)` of spin `S`. -/
@@ -443,8 +440,9 @@ theorem lTensor_comm_mul_colorSpinProj (ch : ColorChannel × SpinChannel) :
     (TensorProduct.comm ℂ (EuclideanSpace ℂ (Fin 2))
         (EuclideanSpace ℂ (Fin 2))).toLinearMap.lTensor (Matrix (Fin N) (Fin N) ℂ) *
         colorSpinProj N ch =
-      ((-1 : ℂ) ^ (ch.2.spin + 1)) • colorSpinProj N ch :=
-  lTensor_mul_colorSpinProj_of_mul_proj ch (SpinChannel.comm_mul_proj ch.2)
+      ((-1 : ℂ) ^ (ch.2.spin + 1)) • colorSpinProj N ch := by
+  rw [colorSpinProj_def]
+  exact Module.End.lTensor_mul_map_of_mul_eq_smul _ (SpinChannel.comm_mul_proj ch.2)
 
 /-! ### The full state space -/
 
@@ -454,8 +452,10 @@ variable (O : Type*) [AddCommGroup O] [Module ℂ O]
 `O`, the four colour-spin projectors, acting as the identity on the orbital factor, are complete
 orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_rTensor_colorSpinProj :
-    CompleteOrthogonalIdempotents fun ch ↦ (colorSpinProj N ch).rTensor O :=
-  completeOrthogonalIdempotents_colorSpinProj.map (Module.End.rTensorAlgHom ℂ _ O).toRingHom
+    CompleteOrthogonalIdempotents fun ch ↦ (colorSpinProj N ch).rTensor O := by
+  simpa only [Function.comp_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    Module.End.rTensorAlgHom_apply] using
+    completeOrthogonalIdempotents_colorSpinProj.map (Module.End.rTensorAlgHom ℂ _ O).toRingHom
 
 @[simp]
 theorem rTensor_colorSpinProj_mul_self (ch : ColorChannel × SpinChannel) :
