@@ -69,7 +69,6 @@ lemma neutralCurrentStructureFunctionsLO_photonF2 (e : Flavor → ℝ)
       f2LO e (quarkAddAntiquark f) x Q2 := (rfl)
 
 /-- The even interference `F₁`, obtained by polarisation. -/
-@[simp]
 lemma neutralCurrentStructureFunctionsLO_gammaZF1 (e : Flavor → ℝ)
     (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1 =
@@ -78,7 +77,6 @@ lemma neutralCurrentStructureFunctionsLO_gammaZF1 (e : Flavor → ℝ)
         f1LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2 := (rfl)
 
 /-- The even interference `F₂`, obtained by polarisation. -/
-@[simp]
 lemma neutralCurrentStructureFunctionsLO_gammaZF2 (e : Flavor → ℝ)
     (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 =
@@ -94,7 +92,6 @@ lemma neutralCurrentStructureFunctionsLO_gammaZF3 (e : Flavor → ℝ)
       xf3NCLO e (fun i => (c i).gA) f x Q2 / x := (rfl)
 
 /-- The pure-`Z` transverse structure function is the sum of the vector and axial terms. -/
-@[simp]
 lemma neutralCurrentStructureFunctionsLO_zBosonF1 (e : Flavor → ℝ)
     (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF1 =
@@ -102,7 +99,6 @@ lemma neutralCurrentStructureFunctionsLO_zBosonF1 (e : Flavor → ℝ)
         f1LO (fun i => (c i).gA) (quarkAddAntiquark f) x Q2 := (rfl)
 
 /-- The pure-`Z` `F₂` is the sum of the vector and axial terms. -/
-@[simp]
 lemma neutralCurrentStructureFunctionsLO_zBosonF2 (e : Flavor → ℝ)
     (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF2 =
@@ -117,6 +113,7 @@ lemma neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
       xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) f x Q2 / x := (rfl)
 
 /-- The leading-order interference `F₁` has flavour weight `eᵢ g_Vᵢ`. -/
+@[simp]
 theorem neutralCurrentStructureFunctionsLO_gammaZF1_eq (e : Flavor → ℝ)
     (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1 =
@@ -129,6 +126,7 @@ theorem neutralCurrentStructureFunctionsLO_gammaZF1_eq (e : Flavor → ℝ)
 
 /-- In the parton model the even interference structure function has weight `2 eᵢ g_Vᵢ`.
 This factor counts both photon/`Z` orderings in the squared amplitude. -/
+@[simp]
 theorem neutralCurrentStructureFunctionsLO_gammaZF2_eq (e : Flavor → ℝ)
     (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 =
@@ -141,6 +139,7 @@ theorem neutralCurrentStructureFunctionsLO_gammaZF2_eq (e : Flavor → ℝ)
   ring
 
 /-- The leading-order pure-`Z` `F₁` has flavour weight `(g_Vᵢ² + g_Aᵢ²)/2`. -/
+@[simp]
 theorem neutralCurrentStructureFunctionsLO_zBosonF1_eq (e : Flavor → ℝ)
     (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF1 =
@@ -152,6 +151,7 @@ theorem neutralCurrentStructureFunctionsLO_zBosonF1_eq (e : Flavor → ℝ)
   ring
 
 /-- The leading-order pure-`Z` structure function has even weight `g_Vᵢ² + g_Aᵢ²`. -/
+@[simp]
 theorem neutralCurrentStructureFunctionsLO_zBosonF2_eq (e : Flavor → ℝ)
     (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF2 =
