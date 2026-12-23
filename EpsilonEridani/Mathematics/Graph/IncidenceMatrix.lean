@@ -136,7 +136,6 @@ theorem transpose_signedIncMatrix_reverseOn_mulVec_piSignChange (R : Type*) [Rin
   by_cases he : p e <;> simp [he]
 
 /-- The boundary of an edge with coefficient one is the difference of its endpoint indicators. -/
-@[simp]
 theorem transpose_signedIncMatrix_mulVecLin_single (R : Type*) [CommRing R]
     [Fintype E(G)] [DecidableEq E(G)] (tail head : E(G) → V(G)) (e : E(G)) :
     (signedIncMatrix R tail head)ᵀ.mulVecLin (Pi.single e 1) =
