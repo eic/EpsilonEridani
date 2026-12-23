@@ -289,6 +289,12 @@ lemma comap_neg (σ : κ → ι) (f : Pdf ι) : comap σ (-f) = -comap σ f :=
 lemma comap_sub (σ : κ → ι) (f g : Pdf ι) : comap σ (f - g) = comap σ f - comap σ g :=
   rfl
 
+/-- A function of the densities over `κ` determined by the densities on `S` becomes, after
+pulling its argument back along `σ`, determined by the densities on the image `σ '' S`. -/
+lemma dependsOn_comp_comap {β : Type*} (σ : κ → ι) {F : Pdf κ → β} {S : Set κ}
+    (hF : DependsOn F S) : DependsOn (F ∘ comap σ) (σ '' S) :=
+  fun _ _ hff' => hF fun _ hk => hff' _ (Set.mem_image_of_mem σ hk)
+
 @[simp]
 lemma mellinMoment_comap (σ : κ → ι) (f : Pdf ι) (n : ℕ) (k : κ) (Q2 : ℝ) :
     mellinMoment (comap σ f) n k Q2 = mellinMoment f n (σ k) Q2 :=

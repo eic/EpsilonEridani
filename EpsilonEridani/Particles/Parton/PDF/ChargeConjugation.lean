@@ -132,10 +132,8 @@ charge conjugation of its argument, determined by the densities of the conjugate
 theorem dependsOn_comp_chargeConj {β : Type*} {F : Pdf (Species Flavor) → β}
     {S : Set (Species Flavor)} (hF : DependsOn F S) :
     DependsOn (F ∘ chargeConj) (conj ⁻¹' S) := by
-  intro f f' hff'
-  refine hF fun s hs => ?_
-  funext x Q2
-  rw [chargeConj_apply, chargeConj_apply, hff' _ (by rwa [Set.mem_preimage, conj_conj])]
+  rw [← conj_involutive.image_eq_preimage_symm, funext chargeConj_eq_comap]
+  exact dependsOn_comp_comap conj hF
 
 @[simp]
 theorem mellinMoment_chargeConj (f : Pdf (Species Flavor)) (n : ℕ) (s : Species Flavor)
