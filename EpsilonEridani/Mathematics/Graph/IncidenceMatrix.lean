@@ -19,6 +19,8 @@ We use TauCeti's `Graph.Orientation` and `Graph.signedIncMatrix`, whose rows are
 and whose columns are vertices. The boundary operator on edge momenta is therefore the
 transpose of this matrix, with positive sign at the tail and negative sign at the head.
 The cut space is the existing `Graph.exactCochains`, the range of the edge differential.
+The commutative-ring cycle-space results generalize TauCeti's results for unit-length harmonic
+cochains over a field. The equality `cycleSpace_eq_harmonicCochains` relates the two spaces.
 
 For finitely many vertices, the rank is the vertex count minus the connected-component
 count over commutative rings satisfying the strong rank condition. Over such rings,
@@ -41,15 +43,19 @@ TauCeti's Serre-graph API in `TauCeti.Combinatorics.Graph.Serre.Cycle.Basis`.
   The rank proof here uses TauCeti's `Graph.ker_edgeDifferentialLinear`.
 * TauCeti, `Graph.sum_mul_edgeDivergence_of_forall_mem` and
   `Graph.orthogonal_exactCochains` in `TauCeti.Combinatorics.Graph.HarmonicCochain`.
+* TauCeti, `Graph.Orientation.apply_eq_zero_of_mem_harmonicCochains_of_isBridge` and
+  `Graph.Orientation.harmonicCochains_eq_bot_iff_isForest` in
+  `TauCeti.Combinatorics.Graph.Orientation.Bridge`, the weighted model for the bridge
+  and forest vanishing results.
 * R. B. Bapat, *Graphs and Matrices*, second edition, Springer, 2014, Chapter 2.
 * N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach, 1971, Chapter 1.
 -/
 
 public section
 
-open Graph Matrix Finset
+open Matrix Finset
 
-namespace EpsilonEridani.Graph
+namespace Graph
 
 universe u w
 
@@ -145,6 +151,15 @@ theorem transpose_signedIncMatrix_mulVecLin_single (R : Type*) [CommRing R]
       Pi.single (tail e) 1 - Pi.single (head e) 1 := by
   rw [mulVecLin_apply, mulVec_single_one, col_transpose, signedIncMatrix_row]
 
+/-- The boundary at a vertex is the sum of coefficients on edges leaving it minus the sum
+on edges entering it. -/
+@[simp]
+theorem transpose_signedIncMatrix_mulVec_apply (R : Type*) [NonAssocRing R] [Fintype E(G)]
+    (tail head : E(G) → V(G)) (c : E(G) → R) (v : V(G)) :
+    ((signedIncMatrix R tail head)ᵀ *ᵥ c) v =
+      (∑ e with tail e = v, c e) - ∑ e with head e = v, c e := by
+  simp [mulVec, dotProduct, signedIncMatrix_apply, sub_mul, ite_mul, sum_sub_distrib, sum_filter]
+
 section Boundary
 
 variable (R : Type*) [CommRing R] (o : G.Orientation)
@@ -164,6 +179,18 @@ all vertices. -/
 theorem mem_cycleSpace_iff [Fintype E(G)] (c : E(G) → R) :
     c ∈ cycleSpace R o ↔ (signedIncMatrix R o.tail o.head)ᵀ *ᵥ c = 0 := by
   rw [cycleSpace_def, LinearMap.mem_ker, Matrix.mulVecLin_apply]
+
+/-- A cycle has equal incoming and outgoing coefficient sums at every vertex. -/
+theorem mem_cycleSpace_iff_forall_vertex [Fintype E(G)] (c : E(G) → R) :
+    c ∈ cycleSpace R o ↔ ∀ v, (∑ e with o.tail e = v, c e) = ∑ e with o.head e = v, c e := by
+  simp [mem_cycleSpace_iff, funext_iff, sub_eq_zero]
+
+/-- Over a field the cycle space is the space of harmonic cochains with unit edge lengths. -/
+theorem cycleSpace_eq_harmonicCochains (K : Type*) [Field K] [Fintype E(G)] :
+    cycleSpace K o = harmonicCochains K o.tail o.head (fun _ => 1) := by
+  ext c
+  rw [mem_cycleSpace_iff_forall_vertex, mem_harmonicCochains_iff]
+  simp [funext_iff, edgeDivergence_apply, sum_sub_distrib, sum_filter, sub_eq_zero]
 
 /-- Reversing selected edges sends the entire cycle space through the corresponding coordinate
 sign change. -/
@@ -474,8 +501,6 @@ theorem cycleChordCoordinates_cycleBasis [DecidableEq (E(G) \ F : Set β)]
 
 end IsSpanningForest
 
-open EpsilonEridani
-
 /-- The dimension of the cycle space equals the number of independent loops. -/
 theorem finrank_cycleSpace (K : Type*) [CommRing K] [StrongRankCondition K]
     (o : G.Orientation) [Finite V(G)] [Fintype E(G)] :
@@ -616,4 +641,4 @@ theorem mem_range_transpose_signedIncMatrix_iff [Fintype V(G)]
 
 end CycleCoordinates
 
-end EpsilonEridani.Graph
+end Graph
