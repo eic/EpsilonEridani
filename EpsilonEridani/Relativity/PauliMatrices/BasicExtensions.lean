@@ -175,3 +175,16 @@ theorem tensorProductMap_toEuclideanLin_vectorMatrix_mul_self (a b : Fin 3 → �
     mul_comm]
 
 end PauliMatrix
+
+namespace EpsilonEridani
+
+open scoped Matrix PauliMatrix
+
+/-- Congruence of the second Pauli matrix by a complex two-by-two matrix scales it by the
+matrix determinant. -/
+lemma transpose_mul_σ2_mul (M : Matrix (Fin 2) (Fin 2) ℂ) : Mᵀ * σ2 * M = M.det • σ2 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.det_fin_two, PauliMatrix.pauliMatrix] <;> ring
+
+end EpsilonEridani

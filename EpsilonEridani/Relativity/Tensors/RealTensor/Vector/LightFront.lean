@@ -773,6 +773,36 @@ lemma areaForm_transversePart_relativeTransverse_transverseBoost (o : Orientatio
 
 /-! ### Isometries of the transverse plane -/
 
+/-- The Cartesian matrix of a transverse isometry, with real entries viewed as complex scalars. -/
+def transverseIsometryMatrix (R : E² ≃ₗᵢ[ℝ] E²) : Matrix (Fin 2) (Fin 2) ℂ :=
+  RingHom.mapMatrix Complex.ofRealHom
+    (LinearMap.toMatrix (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
+      (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis R.toLinearMap)
+
+/-- The entries of the complex Cartesian matrix are the images of the transverse basis vectors. -/
+@[simp]
+theorem transverseIsometryMatrix_apply (R : E² ≃ₗᵢ[ℝ] E²) (i j : Fin 2) :
+    transverseIsometryMatrix R i j = ((R (EuclideanSpace.basisFun (Fin 2) ℝ j) i : ℝ) : ℂ) := by
+  simp [transverseIsometryMatrix, RingHom.mapMatrix_apply, LinearMap.toMatrix_apply,
+    OrthonormalBasis.coe_toBasis_repr_apply]
+
+open scoped Matrix in
+/-- The complex Cartesian matrix of a transverse isometry is orthogonal. -/
+theorem transverseIsometryMatrix_transpose_mul_self (R : E² ≃ₗᵢ[ℝ] E²) :
+    (transverseIsometryMatrix R)ᵀ * transverseIsometryMatrix R = 1 := by
+  let e := EuclideanSpace.basisFun (Fin 2) ℝ
+  have hO := Matrix.mem_unitaryGroup_iff'.mp (R.toMatrix_mem_unitaryGroup e e)
+  rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] at hO
+  have hh := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℝ => M.map Complex.ofRealHom) hO
+  simpa only [transverseIsometryMatrix, RingHom.mapMatrix_apply, Matrix.map_mul,
+    Matrix.transpose_map, Matrix.map_one, map_zero, map_one] using hh
+
+/-- The determinant of the complex Cartesian matrix is the real isometry determinant. -/
+theorem det_transverseIsometryMatrix (R : E² ≃ₗᵢ[ℝ] E²) :
+    (transverseIsometryMatrix R).det = (↑(LinearMap.det R.toLinearMap) : ℂ) := by
+  rw [transverseIsometryMatrix, ← Complex.ofRealHom.map_det, LinearMap.det_toMatrix,
+    Complex.ofRealHom_eq_coe]
+
 /-- An isometry `R` of the transverse plane acting on four-vectors: it fixes `p⁺` and `p⁻` and
 maps the transverse part by `R`. For `R` a rotation this is a rotation about the longitudinal
 axis. -/

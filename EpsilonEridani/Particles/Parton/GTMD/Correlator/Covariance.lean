@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # Transverse covariance of the quark correlator
@@ -70,10 +69,7 @@ theorem integrable_quarkLightFrontProfile_transverseIsometry
     Integrable (quarkLightFrontProfile W' ρ ψ' A f L Λ
         (v.mapLorentz (transverseIsometry R) (minkowskiProduct_transverseIsometry R) U hU)
         (u.mapLorentz (transverseIsometry R) (minkowskiProduct_transverseIsometry R) U hU)) := by
-  let e := (MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv
-  have he : MeasurePreserving (Prod.map (id : ℝ → ℝ) R) volume volume :=
-    (MeasurePreserving.id volume).prod R.measurePreserving
-  apply (he.integrable_comp_emb e.measurableEmbedding).mp
+  apply (integrable_comp_transverseIsometry_iff R).mp
   convert h using 1
   funext z
   exact quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u z
