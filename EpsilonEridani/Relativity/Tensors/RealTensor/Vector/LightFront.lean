@@ -786,8 +786,25 @@ theorem transverseIsometryMatrix_apply (R : E² ≃ₗᵢ[ℝ] E²) (i j : Fin 2
   simp [transverseIsometryMatrix, RingHom.mapMatrix_apply, LinearMap.toMatrix_apply,
     OrthonormalBasis.coe_toBasis_repr_apply]
 
+/-- The Cartesian matrix of the identity isometry is the identity matrix. -/
+@[simp]
+theorem transverseIsometryMatrix_refl :
+    transverseIsometryMatrix (LinearIsometryEquiv.refl ℝ E²) = 1 := by
+  rw [transverseIsometryMatrix,
+    show (LinearIsometryEquiv.refl ℝ E²).toLinearMap = LinearMap.id from rfl,
+    LinearMap.toMatrix_id, map_one]
+
+/-- Composition of transverse isometries corresponds to multiplication of their matrices. -/
+theorem transverseIsometryMatrix_trans (R S : E² ≃ₗᵢ[ℝ] E²) :
+    transverseIsometryMatrix (R.trans S) =
+      transverseIsometryMatrix S * transverseIsometryMatrix R := by
+  simp only [transverseIsometryMatrix]
+  rw [show (R.trans S).toLinearMap = S.toLinearMap.comp R.toLinearMap from rfl,
+    LinearMap.toMatrix_comp _ (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis _, map_mul]
+
 open scoped Matrix in
 /-- The complex Cartesian matrix of a transverse isometry is orthogonal. -/
+@[simp]
 theorem transverseIsometryMatrix_transpose_mul_self (R : E² ≃ₗᵢ[ℝ] E²) :
     (transverseIsometryMatrix R)ᵀ * transverseIsometryMatrix R = 1 := by
   let e := EuclideanSpace.basisFun (Fin 2) ℝ
@@ -797,7 +814,24 @@ theorem transverseIsometryMatrix_transpose_mul_self (R : E² ≃ₗᵢ[ℝ] E²)
   simpa only [transverseIsometryMatrix, RingHom.mapMatrix_apply, Matrix.map_mul,
     Matrix.transpose_map, Matrix.map_one, map_zero, map_one] using hh
 
+open scoped Matrix in
+/-- A transverse isometry's Cartesian matrix has its transpose as a right inverse. -/
+@[simp]
+theorem transverseIsometryMatrix_mul_transpose (R : E² ≃ₗᵢ[ℝ] E²) :
+    transverseIsometryMatrix R * (transverseIsometryMatrix R)ᵀ = 1 :=
+  mul_eq_one_comm.mp (transverseIsometryMatrix_transpose_mul_self R)
+
+open scoped Matrix in
+/-- The Cartesian matrix of the inverse isometry is the transpose of the original matrix. -/
+@[simp]
+theorem transverseIsometryMatrix_symm (R : E² ≃ₗᵢ[ℝ] E²) :
+    transverseIsometryMatrix R.symm = (transverseIsometryMatrix R)ᵀ := by
+  apply left_inv_eq_right_inv _ (transverseIsometryMatrix_mul_transpose R)
+  rw [← transverseIsometryMatrix_trans, LinearIsometryEquiv.self_trans_symm,
+    transverseIsometryMatrix_refl]
+
 /-- The determinant of the complex Cartesian matrix is the real isometry determinant. -/
+@[simp]
 theorem det_transverseIsometryMatrix (R : E² ≃ₗᵢ[ℝ] E²) :
     (transverseIsometryMatrix R).det = (↑(LinearMap.det R.toLinearMap) : ℂ) := by
   rw [transverseIsometryMatrix, ← Complex.ofRealHom.map_det, LinearMap.det_toMatrix,

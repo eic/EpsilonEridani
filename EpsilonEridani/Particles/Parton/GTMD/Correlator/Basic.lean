@@ -160,12 +160,9 @@ theorem quarkBilocalOfLinkPath_map
     (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
     quarkBilocalOfLinkPath W' ρ ψ' A f L (F n) Λ (F a) (F b) (U v) (U u) =
       quarkBilocalOfLinkPath W ρ ψ (chiralAdjoint S * (A * S)) f L n Λ a b v u := by
-  have hLink : W'.pathLink (L.cutoffPath (F n) Λ (F a) (F b)) =
-      W.pathLink (L.cutoffPath n Λ a b) := by
-    rw [← L.map_cutoffPath F n Λ a b]
-    exact W.pathLink_map W' F hW _
   rw [← quarkBilocalOfLinkPath_endLift W ρ ψ A f L S]
-  simp only [quarkBilocalOfLinkPath_eq_sum, hLink, hψ, LinearMap.comp_apply]
+  simp only [quarkBilocalOfLinkPath_eq_sum, TMD.LinkPath.pathLink_cutoffPath_map W W' F hW,
+    hψ, LinearMap.comp_apply]
 
 /-- Along the straight link path the bilocal is the straight-link bilocal. -/
 @[simp]
@@ -352,26 +349,26 @@ theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
         simp only [phase, Complex.norm_exp_ofReal_mul_I, le_refl])
   simp only [lightFrontFourier_def, ← integral_finsetSum s hi, Finset.mul_sum, phase]
 
-private theorem measurePreserving_transverseIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse) :
+private theorem measurePreserving_prodMap_linearIsometryEquiv (R : Transverse ≃ₗᵢ[ℝ] Transverse) :
     MeasurePreserving (Prod.map (id : ℝ → ℝ) R) volume volume :=
   (MeasurePreserving.id volume).prod R.measurePreserving
 
 /-- Integrability on the light-front separation space is invariant under a transverse isometry. -/
-theorem integrable_comp_transverseIsometry_iff {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
-    (R : Transverse ≃ₗᵢ[ℝ] Transverse) {φ : ℝ × Transverse → E} :
+theorem integrable_comp_prodMap_linearIsometryEquiv_iff {E : Type*} [TopologicalSpace E]
+    [ContinuousENorm E] (R : Transverse ≃ₗᵢ[ℝ] Transverse) {φ : ℝ × Transverse → E} :
     Integrable (fun z : ℝ × Transverse => φ (z.1, R z.2)) ↔ Integrable φ :=
-  (measurePreserving_transverseIsometry R).integrable_comp_emb
+  (measurePreserving_prodMap_linearIsometryEquiv R).integrable_comp_emb
     ((MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv).measurableEmbedding
 
 /-- The light-front Fourier phase and separation measure are invariant under a simultaneous
 transverse isometry of momentum and separation. -/
-theorem lightFrontFourier_transverseIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
+theorem lightFrontFourier_apply_linearIsometryEquiv (R : Transverse ≃ₗᵢ[ℝ] Transverse)
     (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
     lightFrontFourier kPlus (R kT) φ =
       lightFrontFourier kPlus kT (fun z => φ (z.1, R z.2)) := by
   let e := (MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv
   rw [lightFrontFourier_def, lightFrontFourier_def,
-    ← (measurePreserving_transverseIsometry R).integral_comp e.measurableEmbedding]
+    ← (measurePreserving_prodMap_linearIsometryEquiv R).integral_comp e.measurableEmbedding]
   apply integral_congr_ae
   filter_upwards [] with z
   rcases z with ⟨a, b⟩

@@ -62,13 +62,8 @@ theorem gluonBilocal_transverseIsometry (n : Lorentz.Vector) (Λ : ℝ) (a b : L
   have hLink (P : TMD.LinkPath) (a b : Lorentz.Vector) :
       W'.pathLink (P.cutoffPath (transverseIsometry R n) Λ
         (transverseIsometry R a) (transverseIsometry R b)) =
-        W.pathLink (P.cutoffPath n Λ a b) := by
-    have hm : List.map (transverseIsometry R) (P.cutoffPath n Λ a b) =
-        P.cutoffPath (transverseIsometry R n) Λ (transverseIsometry R a)
-          (transverseIsometry R b) :=
-      P.map_cutoffPath (transverseIsometry R).toLinearMap n Λ a b
-    rw [← hm]
-    exact W.pathLink_map W' (transverseIsometry R) hW _
+        W.pathLink (P.cutoffPath n Λ a b) :=
+    TMD.LinkPath.pathLink_cutoffPath_map W W' (transverseIsometry R).toLinearMap hW P n Λ a b
   simp only [gluonBilocal_def, hLink, hF, conjTranspose_sum, conjTranspose_smul,
     transverseIsometryMatrix_apply, Complex.star_def, Complex.conj_ofReal, Finset.sum_mul,
     Matrix.mul_sum, Matrix.trace_sum, Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul,
@@ -107,7 +102,7 @@ each transformed profile. -/
 theorem integrable_gluonLightFrontProfile_transverseIsometry
     (h : ∀ i j, Integrable (gluonLightFrontProfile W ρ F L Λ v u i j)) (i j : Fin 2) :
     Integrable (gluonLightFrontProfile W' ρ F' L Λ (transport v) (transport u) i j) := by
-  apply (integrable_comp_transverseIsometry_iff R).mp
+  apply (integrable_comp_prodMap_linearIsometryEquiv_iff R).mp
   have heq : (fun z : ℝ × Transverse =>
       gluonLightFrontProfile W' ρ F' L Λ (transport v) (transport u) i j (z.1, R z.2)) =
       fun z => ∑ s : Fin 2, ∑ t : Fin 2, (B i s * B j t) *
@@ -127,7 +122,7 @@ theorem regularGluonCorrelator_transverseIsometry
       ∑ s : Fin 2, ∑ t : Fin 2, (B i s * B j t) *
         regularGluonCorrelator W ρ F L Λ v u s t (h s t) x kT := by
   simp only [regularGluonCorrelator_def, plusComponent_smul, plusComponent_add,
-    plusComponent_transverseIsometry, lightFrontFourier_transverseIsometry,
+    plusComponent_transverseIsometry, lightFrontFourier_apply_linearIsometryEquiv,
     gluonLightFrontProfile_transverseIsometry ρ L R U hW hF hU Λ v u]
   rw [lightFrontFourier_finsetSum _ _ _ _
     (fun s _ => integrable_finsetSum _ fun t _ => (h s t).const_mul _)]
@@ -202,7 +197,7 @@ theorem regularGluonCorrelatorContract_σ2_transverseIsometry {ι κ : Type*}
       (↑(LinearMap.det R.toLinearMap) : ℂ) •
         regularGluonCorrelatorContract W ρ F L Λ vs us σ2 h x kT := by
   rw [regularGluonCorrelatorContract_transverseIsometry ρ L R U hW hF hU Λ vs us _ h x kT]
-  rw [transpose_mul_σ2_mul, det_transverseIsometryMatrix]
+  rw [PauliMatrix.transpose_mul_σ2_mul, det_transverseIsometryMatrix]
   simp only [regularGluonCorrelatorContract_def, Matrix.smul_apply, Finset.smul_sum,
     smul_smul, smul_eq_mul]
 

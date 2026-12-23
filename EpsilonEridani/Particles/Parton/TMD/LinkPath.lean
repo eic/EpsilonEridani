@@ -194,9 +194,17 @@ theorem map_cutoffPath {V' : Type*} [AddCommGroup V'] [Module ℝ V']
     (L.cutoffPath n Λ x y).map F = L.cutoffPath (F n) Λ (F x) (F y) := by
   cases L <;> simp [staplePath_def]
 
-/-! ### Separation along the legs -/
-
 variable {G : Type*} [Group G]
+
+/-- A linear change of coordinates preserving straight links preserves the link along any
+realized path, with its endpoints and leg direction transformed together. -/
+theorem pathLink_cutoffPath_map {V' : Type*} [AddCommGroup V'] [Module ℝ V']
+    (W : GaugeLink V G) (W' : GaugeLink V' G) (F : V →ₗ[ℝ] V')
+    (hW : ∀ a b, W' (F a) (F b) = W a b)
+    (L : LinkPath) (n : V) (Λ : ℝ) (a b : V) :
+    W'.pathLink (L.cutoffPath (F n) Λ (F a) (F b)) = W.pathLink (L.cutoffPath n Λ a b) := by
+  rw [← L.map_cutoffPath F]
+  exact W.pathLink_map W' F hW _
 
 /-- A reflection of all field points reverses the staple direction. If the straight links
 transform by a group homomorphism, the realized reversed path transforms by the same map. -/
@@ -225,6 +233,8 @@ theorem pathLink_cutoffPath_smul (Ω : V → G) (W : GaugeLink V G) (L : LinkPat
     (Ω • W).pathLink (L.cutoffPath n Λ x y) =
       Ω x * W.pathLink (L.cutoffPath n Λ x y) * (Ω y)⁻¹ := by
   cases L <;> simp
+
+/-! ### Separation along the legs -/
 
 /-- **At separation along the legs every path gives the straight link.** When the field points
 `x` and `y` are separated along the leg direction `n` — at zero transverse separation — every
