@@ -32,9 +32,9 @@ Let `S` be a strongly continuous semigroup on a real Banach space `X`, with gene
   (`Convex.mapsTo_exp_smul_sub_one`). For the Yosida approximations `A_λ` of `A - ω`, with `ω` a
   growth exponent of `S`, the rescaled exponentials `e^{ωt} exp (t A_λ)` are, up to a scalar factor
   tending to one, of the form `exp (s (P - 1))` with `s ≥ 0`
-  (`LinearPMap.exp_smul_yosidaApproximation_subScalar`), and they converge strongly to `S(t)` by
-  the Hille-Yosida theorem (`tendsto_hilleYosidaSemigroup`), so `S(t)` maps `C` into its closure,
-  which is `C`.
+  (`LinearPMap.exp_mul_smul_exp_yosidaApproximation_subScalar`), and they converge strongly to
+  `S(t)` by the Hille-Yosida theorem (`tendsto_hilleYosidaSemigroup`), so `S(t)` maps `C` into its
+  closure, which is `C`.
 
 The resolvent criterion is the form in which a pointwise constraint on an evolution equation is
 checked on its generator: the constraint set is invariant under the flow exactly when the
@@ -139,7 +139,7 @@ theorem mapsTo_of_eventually_mapsTo_smul_resolvent [CompleteSpace X]
   filter_upwards [hshift.eventually hR, hshift.eventually (eventually_gt_atTop 0),
     hshift.eventually (eventually_gt_atTop ω)] with lam hRlam hμ₀ hμω
   have hexp := congrArg (fun T : X →L[ℝ] X ↦ T x)
-    (_root_.LinearPMap.exp_smul_yosidaApproximation_subScalar (t := (t : ℝ)) hμ₀.ne'
+    (_root_.LinearPMap.exp_mul_smul_exp_yosidaApproximation_subScalar (t := (t : ℝ)) hμ₀.ne'
       (hres _ hμω))
   simp only [smul_apply] at hexp
   rw [hexp, smul_smul, inv_mul_cancel₀ (Real.exp_pos _).ne', one_smul]
