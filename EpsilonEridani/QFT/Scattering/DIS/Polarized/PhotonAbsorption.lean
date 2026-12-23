@@ -97,6 +97,15 @@ def energy : ℝ := B.basis.repr K.q 0
 /-- Photon three-momentum magnitude in the target rest frame. -/
 def momentum : ℝ := B.basis.repr K.q 3
 
+/-- Incident lepton energy in the target rest frame. -/
+def beamEnergy : ℝ := B.basis.repr K.k 0
+
+/-- Signed incident lepton momentum along the first spatial axis. -/
+def beamTransverseMomentum : ℝ := B.basis.repr K.k 1
+
+/-- Signed incident lepton momentum along the photon axis. -/
+def beamLongitudinalMomentum : ℝ := B.basis.repr K.k 3
+
 local notation "M" => B.mass
 local notation "ν" => B.energy
 local notation "κ" => B.momentum
@@ -105,6 +114,9 @@ local notation "Q" => Real.sqrt (K.Q2 g)
 lemma mass_def : M = B.basis.repr K.p 0 := (rfl)
 lemma energy_def : ν = B.basis.repr K.q 0 := (rfl)
 lemma momentum_def : κ = B.basis.repr K.q 3 := (rfl)
+lemma beamEnergy_def : B.beamEnergy = B.basis.repr K.k 0 := (rfl)
+lemma beamTransverseMomentum_def : B.beamTransverseMomentum = B.basis.repr K.k 1 := (rfl)
+lemma beamLongitudinalMomentum_def : B.beamLongitudinalMomentum = B.basis.repr K.k 3 := (rfl)
 
 include B in
 /-- The diagonal Gram matrix makes the metric symmetric. -/
@@ -115,6 +127,13 @@ lemma isSymm : g.IsSymm := (LinearMap.BilinForm.isSymm_iff_basis B.basis).2 fun 
 
 lemma p_eq : K.p = M • B.basis 0 := B.p_rest
 lemma q_eq : K.q = ν • B.basis 0 + κ • B.basis 3 := B.q_axis
+
+/-- The incident lepton in a frame aligned with the scattering plane. -/
+lemma k_eq_of_repr_two_eq_zero (hplane : B.basis.repr K.k 2 = 0) :
+    K.k = B.beamEnergy • B.basis 0 + B.beamTransverseMomentum • B.basis 1 +
+      B.beamLongitudinalMomentum • B.basis 3 := by
+  simpa only [Fin.sum_univ_four, hplane, zero_smul, add_zero, beamEnergy_def,
+    beamTransverseMomentum_def, beamLongitudinalMomentum_def] using (B.basis.sum_repr K.k).symm
 
 lemma mass_pos : 0 < M := B.mass_coord_pos
 lemma energy_pos : 0 < ν := B.energy_coord_pos
@@ -139,6 +158,12 @@ lemma Q2_eq : K.Q2 g = κ ^ 2 - ν ^ 2 := by
   rw [DisKinematics.Q2_def, B.q_eq]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
   norm_num [B.gram]; ring
+
+/-- The spacelike photon has energy smaller than its momentum magnitude. -/
+lemma energy_lt_momentum : ν < κ := by
+  have hQ := B.virtuality_pos
+  rw [B.Q2_eq] at hQ
+  nlinarith only [hQ, B.energy_pos, B.momentum_pos]
 
 lemma gammaSq_eq : K.gammaSq g = K.Q2 g / ν ^ 2 := by
   rw [DisKinematics.gammaSq_eq_M2_mul_Q2_div, B.M2_eq, B.p_dot_q]
@@ -344,8 +369,10 @@ lemma det_longitudinalPhoton_basis_two_q_basis_one :
 
 /-- The determinant vanishes if, besides the longitudinal photon and transfer,
 a third argument lies in the time and photon-momentum plane. -/
-lemma det_longitudinalPhoton_q_smul_add_eq_zero (v : V) (x y : ℝ) :
-    B.basis.det ![B.longitudinalPhoton, v, K.q, x • B.basis 0 + y • B.basis 3] = 0 := by
+lemma det_longitudinalPhoton_q_eq_zero_of_mem_span (v : V) {w : V}
+    (hw : w ∈ Submodule.span ℝ ({B.basis 0, B.basis 3} : Set V)) :
+    B.basis.det ![B.longitudinalPhoton, v, K.q, w] = 0 := by
+  obtain ⟨x, y, rfl⟩ := Submodule.mem_span_pair.mp hw
   rw [B.longitudinalPhoton_def, B.q_eq, Basis.det_apply, Matrix.det_fin_four]
   simp [Basis.toMatrix_apply]
 
@@ -434,10 +461,14 @@ theorem sigmaLTPrime_fromG1G2LinearMap_basis_three (g₁ g₂ : ℝ) :
     spinStructureOneLinearMap_apply, AlternatingMap.bilinMap_apply]
   have hspin (x y : ℝ) :
       B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, x • B.basis 3 - y • K.p] = 0 := by
-    rw [B.p_eq, smul_smul, sub_eq_add_neg, ← neg_smul, add_comm]
-    exact B.det_longitudinalPhoton_q_smul_add_eq_zero (B.basis 2) (-(y * M)) x
+    apply B.det_longitudinalPhoton_q_eq_zero_of_mem_span
+    rw [B.p_eq]
+    exact Submodule.sub_mem _
+      (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+      (Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.subset_span (by simp))))
   have h3 : B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 3] = 0 := by
-    simpa using B.det_longitudinalPhoton_q_smul_add_eq_zero (B.basis 2) 0 1
+    exact B.det_longitudinalPhoton_q_eq_zero_of_mem_span (B.basis 2)
+      (Submodule.subset_span (by simp))
   rw [h3, hspin]
   ring
 

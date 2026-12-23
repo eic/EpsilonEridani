@@ -48,6 +48,9 @@ variable {g : Bilin V} {K : DisKinematics V} (B : PhotonFrame g K)
 local notation "ν" => B.energy
 local notation "κ" => B.momentum
 local notation "Q" => Real.sqrt (K.Q2 g)
+local notation "Eₖ" => B.beamEnergy
+local notation "aₖ" => B.beamTransverseMomentum
+local notation "bₖ" => B.beamLongitudinalMomentum
 local notation "L" => B.longitudinalPhoton
 local notation "e" => B.basis
 local notation "T" => lMuNuOdd B.basis.det K
@@ -94,8 +97,8 @@ theorem crossSectionDifference_eq_of_k_eq (W : Bilin V) :
   have hplane (v : V) :
       B.basis.det ![L, v, K.q, e 0] = 0 ∧ B.basis.det ![L, v, K.q, e 3] = 0 := by
     constructor
-    · simpa using B.det_longitudinalPhoton_q_smul_add_eq_zero v 1 0
-    · simpa using B.det_longitudinalPhoton_q_smul_add_eq_zero v 0 1
+    · exact B.det_longitudinalPhoton_q_eq_zero_of_mem_span v (Submodule.subset_span (by simp))
+    · exact B.det_longitudinalPhoton_q_eq_zero_of_mem_span v (Submodule.subset_span (by simp))
   have h (v : V) : T L v = a * B.basis.det ![L, v, K.q, e 1] := by
     rw [lMuNuOdd_eq_bilinMap, hk]
     simp only [AlternatingMap.bilinMap_pair_add_snd, AlternatingMap.bilinMap_pair_smul_snd,
@@ -126,43 +129,42 @@ theorem crossSectionDifference_fromG1G2LinearMap (u v : ℝ) :
   ring
 
 /-- The reduced depolarisation weight of `A₁` for beam-aligned target spin,
-given the beam energy `E` and momentum component `b` along the photon axis. -/
-def longitudinalDepolarisation (E b : ℝ) : ℝ := b * (κ * E - ν * b) / E
+in a frame aligned with the scattering plane. -/
+def longitudinalDepolarization : ℝ := bₖ * (κ * Eₖ - ν * bₖ) / Eₖ
 
-lemma longitudinalDepolarisation_def (E b : ℝ) :
-    B.longitudinalDepolarisation E b = b * (κ * E - ν * b) / E := (rfl)
+lemma longitudinalDepolarization_def :
+    B.longitudinalDepolarization = bₖ * (κ * Eₖ - ν * bₖ) / Eₖ := (rfl)
 
 /-- The longitudinal depolarisation weight times the nonzero beam energy. -/
-lemma longitudinalDepolarisation_mul_energy (E b : ℝ) (hE : E ≠ 0) :
-    B.longitudinalDepolarisation E b * E = b * (κ * E - ν * b) := by
-  rw [B.longitudinalDepolarisation_def, div_mul_cancel₀ _ hE]
+lemma longitudinalDepolarization_mul_energy (hE : Eₖ ≠ 0) :
+    B.longitudinalDepolarization * Eₖ = bₖ * (κ * Eₖ - ν * bₖ) := by
+  rw [B.longitudinalDepolarization_def, div_mul_cancel₀ _ hE]
 
-/-- The relative weight `η` of `A₂` for beam-aligned target spin, with `a` the
-transverse lepton momentum and `E, b` its energy and photon-axis momentum.
-For nonzero beam energy, this is `Q a² / (b (κ E - ν b))`. -/
-def longitudinalAdmixture (E a b : ℝ) : ℝ :=
-  Q * a ^ 2 / (B.longitudinalDepolarisation E b * E)
+/-- The relative weight `η` of `A₂` for beam-aligned target spin in a frame aligned with
+the scattering plane. For nonzero beam energy, this is `Q a² / (b (κ E - ν b))`. -/
+def longitudinalAdmixture : ℝ := Q * aₖ ^ 2 / (B.longitudinalDepolarization * Eₖ)
 
-lemma longitudinalAdmixture_def (E a b : ℝ) :
-    B.longitudinalAdmixture E a b = Q * a ^ 2 / (B.longitudinalDepolarisation E b * E) := (rfl)
+lemma longitudinalAdmixture_def :
+    B.longitudinalAdmixture = Q * aₖ ^ 2 / (B.longitudinalDepolarization * Eₖ) := (rfl)
 
 /-- The longitudinal admixture expressed directly in the beam coordinates. -/
-lemma longitudinalAdmixture_eq (E a b : ℝ) (hE : E ≠ 0) :
-    B.longitudinalAdmixture E a b = Q * a ^ 2 / (b * (κ * E - ν * b)) := by
-  rw [B.longitudinalAdmixture_def, B.longitudinalDepolarisation_mul_energy E b hE]
+lemma longitudinalAdmixture_eq (hE : Eₖ ≠ 0) :
+    B.longitudinalAdmixture = Q * aₖ ^ 2 / (bₖ * (κ * Eₖ - ν * bₖ)) := by
+  rw [B.longitudinalAdmixture_def, B.longitudinalDepolarization_mul_energy hE]
 
-/-- The reduced depolarisation weight of `A₁` for beam-transverse target spin. -/
-def transverseDepolarisationA1 (E a b : ℝ) : ℝ := -(κ * E - ν * b) * (a / E)
+/-- The reduced depolarisation weight of `A₁` for beam-transverse target spin,
+in a frame aligned with the scattering plane. -/
+def transverseDepolarizationA1 : ℝ := -(κ * Eₖ - ν * bₖ) * (aₖ / Eₖ)
 
-lemma transverseDepolarisationA1_def (E a b : ℝ) :
-    B.transverseDepolarisationA1 E a b = -(κ * E - ν * b) * (a / E) := (rfl)
+lemma transverseDepolarizationA1_def :
+    B.transverseDepolarizationA1 = -(κ * Eₖ - ν * bₖ) * (aₖ / Eₖ) := (rfl)
 
-/-- The reduced depolarisation weight of `A₂` for beam-transverse target spin. -/
-def transverseDepolarisationA2 (E a b : ℝ) : ℝ :=
-  Real.sqrt (κ ^ 2 - ν ^ 2) * a * (b / E)
+/-- The reduced depolarisation weight of `A₂` for beam-transverse target spin,
+in a frame aligned with the scattering plane. -/
+def transverseDepolarizationA2 : ℝ := Q * aₖ * (bₖ / Eₖ)
 
-lemma transverseDepolarisationA2_def (E a b : ℝ) :
-    B.transverseDepolarisationA2 E a b = Real.sqrt (κ ^ 2 - ν ^ 2) * a * (b / E) := (rfl)
+lemma transverseDepolarizationA2_def :
+    B.transverseDepolarizationA2 = Q * aₖ * (bₖ / Eₖ) := (rfl)
 
 section BeamAxes
 
@@ -220,13 +222,13 @@ theorem transverseSpin_eq_of_k_eq (hE : 0 < E) (hb : 0 < b) (hnull : g K.k K.k =
     simp only [smul_add, smul_sub, smul_smul]
     have hM := B.mass_pos.ne'
     have hE0 := hE.ne'
-    match_scalars <;> field_simp <;> nlinarith [congrArg (B.mass * ·) hs]
+    match_scalars <;> field_simp <;> nlinarith only [congrArg (B.mass * ·) hs]
   have hn : g ((b / E) • e 1 - (a / E) • e 3)
       ((b / E) • e 1 - (a / E) • e 3) = -1 := by
     simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
     norm_num [B.gram]
     field_simp
-    nlinarith
+    linear_combination hs
   have hnorm : -g (transverseComponent g K (e 1)) (transverseComponent g K (e 1)) =
       (b / E) ^ 2 := by
     rw [hc]
@@ -252,85 +254,94 @@ theorem crossSectionDifference_transverseSpin (hE : 0 < E) (hb : 0 < b)
     B.crossSectionDifference_fromG1G2LinearMap hk]
   ring
 
-/-- The denominator of the longitudinal admixture is strictly positive in physical
-massless-lepton kinematics. -/
-theorem longitudinalAdmixture_den_pos (hE : 0 < E) (hnull : g K.k K.k = 0)
-    (hnull' : g K.kPrime K.kPrime = 0) : 0 < B.longitudinalDepolarisation E b * E := by
-  rw [B.longitudinalDepolarisation_mul_energy E b hE.ne']
-  have hb := B.beam_longitudinal_pos hk hE hnull hnull'
-  have hs := B.beam_sq_of_k_eq hk hnull
-  have hκ : ν < κ := by
-    have hQ := B.virtuality_pos
-    rw [B.Q2_eq] at hQ
-    nlinarith [B.energy_pos, B.momentum_pos]
-  have hbE : b ≤ E := le_of_sq_le_sq (by nlinarith [sq_nonneg a]) hE.le
-  have hc : 0 < κ * E - ν * b := by
-    have h₁ := mul_lt_mul_of_pos_right hκ hE
-    have h₂ := mul_le_mul_of_nonneg_left hbE B.energy_pos.le
-    linarith
-  exact mul_pos hb hc
+end BeamAxes
+
+/-- The longitudinal momentum component of a massless lepton is at most its nonnegative energy. -/
+theorem beamLongitudinalMomentum_le_beamEnergy (hplane : B.basis.repr K.k 2 = 0)
+    (hE : 0 ≤ Eₖ) (hnull : g K.k K.k = 0) : bₖ ≤ Eₖ := by
+  have hs := B.beam_sq_of_k_eq (B.k_eq_of_repr_two_eq_zero hplane) hnull
+  exact le_of_sq_le_sq (by nlinarith only [hs, sq_nonneg aₖ]) hE
+
+/-- The transverse helicity weight is positive for positive beam energy when the longitudinal
+beam momentum is bounded above by that energy. -/
+theorem momentum_mul_beamEnergy_sub_pos (hE : 0 < Eₖ) (hbE : bₖ ≤ Eₖ) :
+    0 < κ * Eₖ - ν * bₖ := by
+  have h₁ := mul_lt_mul_of_pos_right B.energy_lt_momentum hE
+  have h₂ := mul_le_mul_of_nonneg_left hbE B.energy_pos.le
+  linarith only [h₁, h₂]
+
+/-- The longitudinal depolarisation weight times the beam energy is strictly positive in
+physical massless-lepton kinematics. -/
+theorem longitudinalDepolarization_mul_energy_pos (hplane : B.basis.repr K.k 2 = 0)
+    (hE : 0 < Eₖ) (hnull : g K.k K.k = 0) (hnull' : g K.kPrime K.kPrime = 0) :
+    0 < B.longitudinalDepolarization * Eₖ := by
+  rw [B.longitudinalDepolarization_mul_energy hE.ne']
+  exact mul_pos (B.beam_longitudinal_pos (B.k_eq_of_repr_two_eq_zero hplane) hE hnull hnull')
+    (B.momentum_mul_beamEnergy_sub_pos hE
+      (B.beamLongitudinalMomentum_le_beamEnergy hplane hE.le hnull))
 
 /-- The longitudinal admixture is nonnegative in physical massless-lepton kinematics. -/
-theorem longitudinalAdmixture_nonneg (hE : 0 < E) (hnull : g K.k K.k = 0)
-    (hnull' : g K.kPrime K.kPrime = 0) : 0 ≤ B.longitudinalAdmixture E a b := by
+theorem longitudinalAdmixture_nonneg (hplane : B.basis.repr K.k 2 = 0)
+    (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
+    (hnull' : g K.kPrime K.kPrime = 0) : 0 ≤ B.longitudinalAdmixture := by
   rw [B.longitudinalAdmixture_def]
-  exact div_nonneg (by positivity) (B.longitudinalAdmixture_den_pos hk hE hnull hnull').le
+  exact div_nonneg (by positivity)
+    (B.longitudinalDepolarization_mul_energy_pos hplane hE hnull hnull').le
 
 /-- For massless leptons, the longitudinal admixture is at most `γ`. -/
-theorem longitudinalAdmixture_le_gamma (hE : 0 < E) (hnull : g K.k K.k = 0)
-    (hnull' : g K.kPrime K.kPrime = 0) :
-    B.longitudinalAdmixture E a b ≤ K.gamma g := by
-  have hden := B.longitudinalAdmixture_den_pos hk hE hnull hnull'
-  rw [B.longitudinalDepolarisation_mul_energy E b hE.ne'] at hden
-  rw [B.longitudinalAdmixture_eq E a b hE.ne']
-  have hs := B.beam_sq_of_k_eq hk hnull
-  have ht := B.beam_transfer_of_k_eq hk hnull hnull'
-  rw [B.gamma_eq, div_le_div_iff₀ hden B.energy_pos]
-  have hbound : ν * a ^ 2 ≤ b * (κ * E - ν * b) := by
-    have h₁ := mul_le_mul_of_nonneg_right (show ν * E ≤ κ * b by
-      linarith [B.virtuality_pos]) hE.le
-    nlinarith [congrArg (ν * ·) hs]
+theorem longitudinalAdmixture_le_gamma (hplane : B.basis.repr K.k 2 = 0)
+    (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
+    (hnull' : g K.kPrime K.kPrime = 0) : B.longitudinalAdmixture ≤ K.gamma g := by
+  have hden := B.longitudinalDepolarization_mul_energy_pos hplane hE hnull hnull'
+  rw [B.longitudinalAdmixture_def, B.gamma_eq, div_le_div_iff₀ hden B.energy_pos,
+    B.longitudinalDepolarization_mul_energy hE.ne']
+  have hs := B.beam_sq_of_k_eq (B.k_eq_of_repr_two_eq_zero hplane) hnull
+  have ht := B.beam_transfer_of_k_eq (B.k_eq_of_repr_two_eq_zero hplane) hnull hnull'
+  have hbound : ν * aₖ ^ 2 ≤ bₖ * (κ * Eₖ - ν * bₖ) := by
+    have h₁ := mul_le_mul_of_nonneg_right (show ν * Eₖ ≤ κ * bₖ by
+      linarith only [ht, B.virtuality_pos]) hE.le
+    calc
+      ν * aₖ ^ 2 = ν * Eₖ ^ 2 - ν * bₖ ^ 2 := by linear_combination -ν * hs
+      _ ≤ bₖ * (κ * Eₖ - ν * bₖ) := by nlinarith only [h₁]
   have h₂ := mul_le_mul_of_nonneg_left hbound (Real.sqrt_nonneg (K.Q2 g))
-  nlinarith
+  convert h₂ using 1
+  ring
 
-/-- The measured longitudinal cross-section difference as a combination of the photon
+/-- The reduced longitudinal cross-section difference as a combination of the photon
 asymmetries, with the transverse absorption and the beam depolarisation weights explicit. -/
 theorem crossSectionDifference_longitudinalSpin_eq_asymmetries {W : Bilin V} {F1 F2c : ℝ}
-    (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0) (hE : 0 < E)
-    (hnull : g K.k K.k = 0) (hnull' : g K.kPrime K.kPrime = 0) :
+    (hplane : B.basis.repr K.k 2 = 0) (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
+    (hE : Eₖ ≠ 0) (hd : B.longitudinalDepolarization ≠ 0) :
     let a₁ := B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
       (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     let a₂ := B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
       (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     B.crossSectionDifference (A (longitudinalSpin g K)) =
-      F1 * B.longitudinalDepolarisation E b * (a₁ + B.longitudinalAdmixture E a b * a₂) := by
+      F1 * B.longitudinalDepolarization * (a₁ + B.longitudinalAdmixture * a₂) := by
   dsimp only
-  rw [B.crossSectionDifference_longitudinalSpin hk g₁ g₂ hE.ne', B.A1_eq hW hF, B.A2_eq hW hF]
-  have hden := (B.longitudinalAdmixture_den_pos hk hE hnull hnull').ne'
-  rw [B.longitudinalDepolarisation_mul_energy E b hE.ne'] at hden
-  rw [B.longitudinalAdmixture_eq E a b hE.ne', B.longitudinalDepolarisation_def]
-  rw [show (κ * E - ν * b) * (b / E) = (b * (κ * E - ν * b)) / E by ring]
-  generalize hd : b * (κ * E - ν * b) = d at hden ⊢
-  field_simp [hE.ne', hden]
+  rw [B.crossSectionDifference_longitudinalSpin (B.k_eq_of_repr_two_eq_zero hplane) g₁ g₂ hE,
+    B.A1_eq hW hF, B.A2_eq hW hF, B.longitudinalAdmixture_def]
+  rw [show (κ * Eₖ - ν * bₖ) * (bₖ / Eₖ) = B.longitudinalDepolarization by
+    rw [B.longitudinalDepolarization_def]; ring]
+  field_simp [hE, hd, hF]
 
-/-- The measured transverse cross-section difference as the other linear combination of
+/-- The reduced transverse cross-section difference as the other linear combination of
 the photon asymmetries. The transverse target points toward positive `e₁` in the
 scattering plane. -/
 theorem crossSectionDifference_transverseSpin_eq_asymmetries {W : Bilin V} {F1 F2c : ℝ}
-    (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0) (hE : 0 < E)
-    (hb : 0 < b) (hnull : g K.k K.k = 0) :
+    (hplane : B.basis.repr K.k 2 = 0) (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
+    (hE : 0 < Eₖ) (hb : 0 < bₖ) (hnull : g K.k K.k = 0) :
     let a₁ := B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
       (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     let a₂ := B.A2 (W + fromG1G2 B.basis.det B.transverseTarget g₁ g₂)
       (B.sigmaT_add_ne_zero hW hF (isAlt_fromG1G2 _ _ _ _))
     B.crossSectionDifference (A (transverseSpin g K (e 1))) =
-      F1 * (B.transverseDepolarisationA1 E a b * a₁ + B.transverseDepolarisationA2 E a b * a₂) := by
+      F1 * (B.transverseDepolarizationA1 * a₁ + B.transverseDepolarizationA2 * a₂) := by
   dsimp only
-  rw [B.crossSectionDifference_transverseSpin hk g₁ g₂ hE hb hnull, B.A1_eq hW hF,
-    B.A2_eq hW hF, B.transverseDepolarisationA1_def, B.transverseDepolarisationA2_def, ← B.Q2_eq]
+  rw [B.crossSectionDifference_transverseSpin (B.k_eq_of_repr_two_eq_zero hplane) g₁ g₂ hE hb hnull,
+    B.A1_eq hW hF, B.A2_eq hW hF, B.transverseDepolarizationA1_def,
+    B.transverseDepolarizationA2_def]
   field_simp [hE.ne']
-
-end BeamAxes
 
 end PhotonFrame
 
