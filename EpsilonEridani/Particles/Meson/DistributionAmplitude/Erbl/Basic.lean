@@ -59,8 +59,9 @@ amplitudes (`erbl_add`, `erbl_sub`); it is homogeneous on every amplitude (`erbl
 On the open unit square, where `u (1 - u)` and `v (1 - v)` do not vanish, detailed balance says
 that `V₀(u, v) / (u (1 - u))` is symmetric under `u ↔ v`, which is the symmetry of the
 operator on the space weighted by `1 / (u (1 - u))` in which the weighted Gegenbauer polynomials
-`u (1 - u) C_n^{(3/2)}(2u - 1)` are orthogonal. Their eigenvalues, the non-singlet moments
-`γ_qq(n + 1)`, are not computed here.
+`u (1 - u) C_n^{(3/2)}(2u - 1)` are orthogonal. That these are the eigenfunctions, with
+eigenvalues the non-singlet moments `γ_qq(n + 1)`, is proved in
+`EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Eigenfunction`.
 
 ## Main definitions
 
@@ -74,6 +75,8 @@ operator on the space weighted by `1 / (u (1 - u))` in which the weighted Gegenb
 * `measurable_uncurry_erblKernel`, `measurable_erblKernel_left`, `measurable_erblKernel_right`:
   joint and separate measurability of the kernel.
 * `erbl_asymptotic`: the asymptotic amplitude is a zero mode of the ERBL operator.
+* `erblKernel_mul_sub_erblKernel_mul_eq`, `erbl_mul_mul_one_sub`: on the unit interval, the
+  operator applied to `v (1 - v) g(v)` is `C_F u (1 - u) ∫₀¹ V₀(v, u) (g(v) - g(u)) dv`.
 * `erblKernel_one_sub_one_sub_of_ne`, `erblKernel_one_sub_one_sub`, `erbl_comp_one_sub`: the kernel
   is invariant, and the operator equivariant, under the reflection `u ↦ 1 - u`.
 * `erbl_one_sub_of_forall_one_sub_eq`, `DistributionAmplitude.IsReflectionInvariant.erbl_one_sub`:
@@ -165,6 +168,22 @@ theorem erbl_asymptotic (c : ColorFactors) (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : �
   rw [DistributionAmplitude.asymptotic_apply_of_mem hv,
     DistributionAmplitude.asymptotic_apply_of_mem hu]
   linear_combination 6 * erblKernel_mul_mul_one_sub_comm hu hv
+
+/-- **Factoring out the weight.** On the unit square, detailed balance turns the
+plus-prescription integrand of `v (1 - v) g(v)` into `u (1 - u)` times `V₀(v, u) (g(v) - g(u))`. -/
+theorem erblKernel_mul_sub_erblKernel_mul_eq (g : ℝ → ℝ) (hu : u ∈ Icc (0 : ℝ) 1)
+    (hv : v ∈ Icc (0 : ℝ) 1) :
+    erblKernel u v * (v * (1 - v) * g v) - erblKernel v u * (u * (1 - u) * g u) =
+      u * (1 - u) * (erblKernel v u * (g v - g u)) := by
+  linear_combination g v * erblKernel_mul_mul_one_sub_comm hu hv
+
+/-- On the unit interval, the ERBL operator applied to `v (1 - v) g(v)` is `C_F u (1 - u)` times
+`∫₀¹ V₀(v, u) (g(v) - g(u)) dv`, by detailed balance. -/
+theorem erbl_mul_mul_one_sub (c : ColorFactors) (g : ℝ → ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
+    erbl c (fun v => v * (1 - v) * g v) u =
+      c.cF * (u * (1 - u) * ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (g v - g u)) := by
+  rw [erbl_eq_integral, setIntegral_congr_fun measurableSet_Icc fun v hv =>
+    erblKernel_mul_sub_erblKernel_mul_eq g hu hv, integral_const_mul]
 
 /-! ### Reflection -/
 
