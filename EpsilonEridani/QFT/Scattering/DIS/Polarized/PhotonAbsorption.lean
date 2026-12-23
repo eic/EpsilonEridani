@@ -342,6 +342,13 @@ lemma det_longitudinalPhoton_basis_two_q_basis_one :
   field_simp [B.Q_ne_zero]
   linear_combination -(Real.sq_sqrt B.virtuality_pos.le) - B.Q2_eq
 
+/-- The determinant vanishes if, besides the longitudinal photon and transfer,
+a third argument lies in the time and photon-momentum plane. -/
+lemma det_longitudinalPhoton_q_smul_add_eq_zero (v : V) (x y : ℝ) :
+    B.basis.det ![B.longitudinalPhoton, v, K.q, x • B.basis 0 + y • B.basis 3] = 0 := by
+  rw [B.longitudinalPhoton_def, B.q_eq, Basis.det_apply, Matrix.det_fin_four]
+  simp [Basis.toMatrix_apply]
+
 /-- Longitudinal-transverse interference for target spin transverse to the photon momentum
 is `γ (g₁ + g₂)`. -/
 theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
@@ -402,6 +409,37 @@ theorem sigmaLTPrime_fromG1G2LinearMap (g₁ g₂ : ℝ) :
     B.sigmaLTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1)) =
       K.gamma g * (g₁ + g₂) := by
   rw [B.fromG1G2LinearMap_basis_one, B.sigmaLTPrime_fromG1G2]
+
+/-- Transverse target spin along the first spatial axis gives zero transverse
+helicity difference. -/
+theorem sigmaTTPrime_fromG1G2LinearMap_basis_one (g₁ g₂ : ℝ) :
+    B.sigmaTTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1)) = 0 := by
+  have hq : g (B.basis 1) K.q = 0 := by
+    rw [B.isSymm.eq]
+    exact B.apply_q_basis_eq_zero (by decide) (by decide)
+  rw [B.sigmaTTPrime_eq_of_isAlt (isAlt_fromG1G2LinearMap _ _ _ _ _ _),
+    fromG1G2LinearMap_apply_of_apply_q_eq_zero _ _ _ _ _ hq]
+  simp only [LinearMap.smul_apply, smul_eq_mul, spinStructureOneLinearMap_apply,
+    AlternatingMap.bilinMap_apply]
+  have hdet : B.basis.det ![B.basis 1, B.basis 2, K.q, B.basis 1] = 0 :=
+    B.basis.det.map_eq_zero_of_eq _ (i := 0) (j := 3) (by simp) (by decide)
+  rw [hdet, mul_zero]
+
+/-- Target spin along the photon axis gives zero longitudinal-transverse interference. -/
+theorem sigmaLTPrime_fromG1G2LinearMap_basis_three (g₁ g₂ : ℝ) :
+    B.sigmaLTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) = 0 := by
+  rw [B.sigmaLTPrime_eq_of_isAlt (isAlt_fromG1G2LinearMap _ _ _ _ _ _),
+    fromG1G2LinearMap_apply, spinStructureTwoLinearMap_apply]
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+    spinStructureOneLinearMap_apply, AlternatingMap.bilinMap_apply]
+  have hspin (x y : ℝ) :
+      B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, x • B.basis 3 - y • K.p] = 0 := by
+    rw [B.p_eq, smul_smul, sub_eq_add_neg, ← neg_smul, add_comm]
+    exact B.det_longitudinalPhoton_q_smul_add_eq_zero (B.basis 2) (-(y * M)) x
+  have h3 : B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 3] = 0 := by
+    simpa using B.det_longitudinalPhoton_q_smul_add_eq_zero (B.basis 2) 0 1
+  rw [h3, hspin]
+  ring
 
 /-- For the spin-linear decomposed tensor `fromG1G2LinearMap` at spin `e₁`, the `(e₂, ε_L)`
 entry is `-γ (g₁ + g₂)`: by antisymmetry it is minus the interference
