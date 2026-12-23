@@ -50,6 +50,15 @@ Wilson line of the transformed field is `Ω(L, x) U(x) Ω(0, x)†`: the configu
 configuration are built to respect, so that, for instance, `SmallX.dipoleS_gaugeTransform`
 applies to the Wilson lines of a gauge field.
 
+Matrices carry no global norm instance, so every statement below, including continuity and
+`HasDerivAt` in `x⁺`, is about the product topology on `Matrix (Fin N_c) (Fin N_c) ℂ`, the one
+`NormedSpace.exp` uses on matrices. The propagator API of `TauCeti.hamiltonianPropagator` and the
+calculus lemmas for `star` and products are stated in a normed (C⋆-)algebra; the proofs open the
+`L²` operator norm (`Matrix.Norms.L2Operator`) locally to use them. That norm is built with
+`replaceTopology` and `replaceUniformity`, so it induces the product topology definitionally,
+which is why those lemmas close the product-topology goals directly. No matrix norm appears in
+any statement.
+
 See Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, for the Wilson
 line of a target field and its gauge transformation, and McLerran and Venugopalan,
 *Phys. Rev.* **D49** (1994) 2233, for the colour field of a large nucleus.
@@ -235,6 +244,8 @@ theorem wilsonLine_eq_exp_of_forall_eq {g : ℝ} {A : LightConeGaugeField Nc}
   have hA : A x = fun _ => a := funext h
   open scoped Matrix.Norms.L2Operator in
   rw [wilsonLine, hA, hamiltonianPropagator_const]
+  -- Both sides are `NormedSpace.exp`; `congr 2` discharges the agreement of the `L²`-operator
+  -- and product-topology instances by defeq, leaving the equality of the scalars.
   congr 2
   push_cast
   ring
