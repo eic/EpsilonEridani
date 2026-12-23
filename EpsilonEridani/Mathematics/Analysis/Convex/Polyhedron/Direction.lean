@@ -25,10 +25,11 @@ the face is `faceDirection f c k`, the intersection of the kernels of the active
 constraints.
 
 Active sets only shrink nearby: a constraint inactive at `k` stays inactive in a neighbourhood
-of `k` as soon as the `f i` are continuous at `k`, so `faceDirection f c k` is contained in
-`faceDirection f c k'` for every `k'` near `k` (`eventually_faceDirection_le`). A tangent space
-that does not shrink near a point is what a gluing argument over the faces of a polyhedral
-domain needs: face directions serve as the tangent spaces of the boundary strata.
+of `k` as soon as the `f i` are continuous at `k` (`eventually_activeSet_subset`), so
+`faceDirection f c k` is contained in `faceDirection f c k'` for every `k'` near `k`
+(`eventually_faceDirection_le`). A tangent space that does not shrink near a point is what a
+gluing argument over the faces of a polyhedral domain needs: face directions serve as the
+tangent spaces of the boundary strata.
 
 ## Main definitions
 
@@ -39,6 +40,8 @@ domain needs: face directions serve as the tangent spaces of the boundary strata
 
 * `EpsilonEridani.vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq`: for a point `k` of the
   polyhedron, the face direction is the vector span of the face of the polyhedron through `k`.
+* `EpsilonEridani.eventually_activeSet_subset`: active sets of a polyhedron only shrink near a
+  point.
 * `EpsilonEridani.eventually_faceDirection_le`: face directions of a polyhedron do not shrink
   near a point.
 * `EpsilonEridani.isClosed_polyhedron`: a polyhedron cut out by continuous linear forms is
@@ -126,17 +129,25 @@ theorem isClosed_polyhedron (hf : ∀ i, Continuous (f i)) : IsClosed (TauCeti.p
   rw [h]
   exact isClosed_iInter fun i => isClosed_le continuous_const (hf i)
 
-/-- Near a point `k`, the active constraints are among those active at `k`, so the face
-directions at `k` are face directions at every nearby point. -/
-theorem eventually_faceDirection_le [Finite κ] (k : E) (hf : ∀ i, ContinuousAt (f i) k) :
-    ∀ᶠ k' in 𝓝 k, faceDirection f c k ≤ faceDirection f c k' := by
+/-- **Active sets only shrink nearby.** If the `f i` are continuous at `k`, then near `k` every
+active constraint is among those active at `k`: a constraint inactive at `k` has `f i k ≠ c i`,
+which persists in a neighbourhood of `k`. -/
+theorem eventually_activeSet_subset [Finite κ] (k : E) (hf : ∀ i, ContinuousAt (f i) k) :
+    ∀ᶠ k' in 𝓝 k, TauCeti.activeSet f c k' ⊆ TauCeti.activeSet f c k := by
   have hact : ∀ i, ∀ᶠ k' in 𝓝 k, f i k' = c i → f i k = c i := fun i => by
     by_cases hi : f i k = c i
     · exact Eventually.of_forall fun _ _ => hi
     · exact ((hf i).eventually_ne hi).mono fun _ h' h'' => absurd h'' h'
-  filter_upwards [eventually_all.mpr hact] with k' hk' v hv
-  rw [mem_faceDirection] at hv ⊢
-  exact fun i hi => hv i (hk' i hi)
+  filter_upwards [eventually_all.mpr hact] with k' hk' i hi
+  exact TauCeti.mem_activeSet.2 (hk' i (TauCeti.mem_activeSet.1 hi))
+
+/-- Near a point `k`, the active constraints are among those active at `k`
+(`eventually_activeSet_subset`), so the face directions at `k` are face directions at every
+nearby point. -/
+theorem eventually_faceDirection_le [Finite κ] (k : E) (hf : ∀ i, ContinuousAt (f i) k) :
+    ∀ᶠ k' in 𝓝 k, faceDirection f c k ≤ faceDirection f c k' := by
+  filter_upwards [eventually_activeSet_subset (c := c) k hf] with k' hk'
+  exact biInf_mono fun i hi => hk' hi
 
 end
 
