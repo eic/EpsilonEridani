@@ -8,20 +8,24 @@ module
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Analysis.Normed.Operator.Exponential
 import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential
 
 /-!
-# Derivatives, unmixed rows and two-eigenvalue closed forms of the matrix exponential
+# Matrix exponentials: operators, derivatives and closed forms
 
-This file extends `Mathlib.Analysis.Normed.Algebra.MatrixExponential` with three facts about the
-exponential of a matrix `A`, the first two with entries in a complete normed algebra `𝔸`:
+This file extends `Mathlib.Analysis.Normed.Algebra.MatrixExponential` with facts about the
+exponential of a matrix `A`, including:
 
 * its derivative along a scalar path, `u ↦ exp (u • A)`: this says that `exp (u • A)` solves
   the linear system `x' = A x` in matrix form;
+* its agreement with the exponential of the continuous linear operator of multiplication by
+  `A` on a finite coordinate space over `ℝ` or `ℂ`;
 * its entries on a row `i` whose off-diagonal entries vanish: such a row of `exp A` is
   `exp (A i i)` on the diagonal and zero elsewhere. This is the closed form of a component of a
   linear system whose evolution receives no contribution from any other component, e.g. a
@@ -49,6 +53,8 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
 ## Main results
 
 - `Matrix.hasDerivAt_exp_smul_const'`: `d/du exp (u • A) = A * exp (u • A)`.
+- `EpsilonEridani.exp_mulVecLin_toContinuousLinearMap`: the operator of multiplication
+  by `exp A` is the exponential of the operator of multiplication by `A`.
 - `HasDerivAt.matrix_exp_smul_const'`: along a scalar path `f` with derivative `f'` at `t`,
   `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
 - `Matrix.exp_apply_of_row_apply_eq_zero_of_ne`: if the off-diagonal entries of row `i` of `A`
@@ -65,7 +71,8 @@ The entrywise comparison of exponential series in
 `Matrix.exp_series_hasSum_exp_apply` and `Matrix.exp_apply_eq_of_forall_pow_apply_eq` of
 `TauCeti.Analysis.Normed.Algebra.MatrixExponential`: the exponential series is read off at a
 single entry, and the resulting sums are compared through the entries of the powers. The
-argument is reproved here so that this module depends only on Mathlib.
+argument uses Mathlib's exponential-series API directly. The matrix-to-operator exponential
+identity uses TauCeti's `ContinuousLinearMap.toMatrix_exp`.
 -/
 
 public section
@@ -93,6 +100,23 @@ private theorem exp_series_hasSum_exp_of_completeSpace {A : Type*} [NormedRing A
   exact NormedSpace.exp_series_hasSum_exp' x
 
 variable {𝕜 𝕂 𝔸 m : Type*} [NontriviallyNormedField 𝕜]
+
+namespace EpsilonEridani
+
+/-- In the coordinate basis, the operator exponential of multiplication by a matrix agrees
+with multiplication by the matrix exponential. -/
+theorem exp_mulVecLin_toContinuousLinearMap [Fintype m] [DecidableEq m] [RCLike 𝕂]
+    (A : Matrix m m 𝕂) :
+    NormedSpace.exp A.mulVecLin.toContinuousLinearMap =
+      (NormedSpace.exp A).mulVecLin.toContinuousLinearMap := by
+  have h := ContinuousLinearMap.toMatrix_exp (Pi.basisFun 𝕂 m)
+    A.mulVecLin.toContinuousLinearMap
+  simp only [LinearMap.toMatrix_eq_toMatrix', LinearMap.coe_toContinuousLinearMap,
+    Matrix.toMatrix'_mulVecLin] at h
+  apply ContinuousLinearMap.coe_injective
+  rw [LinearMap.coe_toContinuousLinearMap, ← h, LinearMap.mulVecLin_toMatrix']
+
+end EpsilonEridani
 
 section RCLike
 

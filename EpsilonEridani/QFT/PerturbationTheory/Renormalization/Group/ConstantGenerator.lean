@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import TauCeti.Analysis.Semigroups.Group.Generator
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
@@ -59,27 +59,15 @@ theorem renormalizationGroup_domain_eq_top (γ : Matrix ι ι ℝ) :
     (renormalizationGroup γ).domain = ⊤ := by
   rw [renormalizationGroup_def, StronglyContinuousGroup.ofBounded_domain_eq_top]
 
-/-- The matrix and operator exponentials agree in the coordinate basis, by TauCeti's
-`ContinuousLinearMap.toMatrix_exp`. -/
-private theorem exp_smul_mulVecLin_toContinuousLinearMap [DecidableEq ι]
-    (γ : Matrix ι ι ℝ) (t : ℝ) :
-    exp (t • γ.mulVecLin.toContinuousLinearMap) =
-      (exp (t • γ)).mulVecLin.toContinuousLinearMap := by
-  have h := ContinuousLinearMap.toMatrix_exp (Pi.basisFun ℝ ι)
-    (t • γ.mulVecLin.toContinuousLinearMap)
-  simp only [LinearMap.toMatrix_eq_toMatrix', ContinuousLinearMap.toLinearMap_smul, map_smul,
-    LinearMap.coe_toContinuousLinearMap, Matrix.toMatrix'_mulVecLin] at h
-  apply ContinuousLinearMap.coe_injective
-  rw [LinearMap.coe_toContinuousLinearMap, ← h, LinearMap.mulVecLin_toMatrix']
-
 /-- The evolution at a logarithmic scale separation `t` acts by the matrix exponential
 `exp (t • γ)`. -/
 theorem renormalizationGroup_apply [DecidableEq ι] (γ : Matrix ι ι ℝ)
     (t : ℝ) (c : ι → ℝ) :
     renormalizationGroup γ t c = exp (t • γ) *ᵥ c := by
-  simp only [renormalizationGroup_def, StronglyContinuousGroup.ofBounded_apply,
-    exp_smul_mulVecLin_toContinuousLinearMap, LinearMap.coe_toContinuousLinearMap',
-    Matrix.mulVecLin_apply]
+  rw [renormalizationGroup_def, StronglyContinuousGroup.ofBounded_apply,
+    ← map_smul LinearMap.toContinuousLinearMap, ← map_smul (Matrix.mulVecBilin ℝ ℝ),
+    exp_mulVecLin_toContinuousLinearMap]
+  simp only [LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply]
 
 /-- The coefficient orbit solves `dc / d(log μ) = γ c` at every real time. -/
 theorem hasDerivAt_renormalizationGroup (γ : Matrix ι ι ℝ)
