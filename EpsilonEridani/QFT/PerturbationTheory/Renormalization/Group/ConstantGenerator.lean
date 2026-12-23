@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Semigroups.Group.Generator
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Operator.Exponential
-import EpsilonEridani.Mathematics.Data.Matrix.Mul
 
 /-!
 # Renormalisation-group evolution with a constant generator
@@ -23,7 +22,7 @@ The action at time `t` on coefficients `c` is `exp (t • γ) *ᵥ c`. It solves
 equation uniquely given the coefficients at any one scale. For a diagonal matrix the coefficients
 run independently. Restriction to a block receiving no contributions from omitted coefficients
 agrees with evolution by the corresponding principal block, using
-`Matrix.mulVec_comp_of_injective` and TauCeti's `ContinuousLinearMap.comp_exp_of_comp_eq`.
+`Matrix.exp_mulVec_comp_of_injective`.
 -/
 
 public section
@@ -114,19 +113,8 @@ theorem constantRenormalizationGroup_apply_comp_of_injective {κ : Type*} [Finty
     (hγ : ∀ i j, j ∉ Set.range e → γ (e i) j = 0) (t : ℝ) (c : ι → ℝ) :
     (constantRenormalizationGroup γ t c) ∘ e =
       constantRenormalizationGroup (γ.submatrix e e) t (c ∘ e) := by
-  rw [constantRenormalizationGroup_def, constantRenormalizationGroup_def,
-    StronglyContinuousGroup.ofBounded_apply, StronglyContinuousGroup.ofBounded_apply]
-  let restrict := (LinearMap.funLeft ℝ ℝ e).toContinuousLinearMap
-  have hrestrict (v : ι → ℝ) : restrict v = v ∘ e := by
-    ext i
-    simp [restrict]
-  have hintertwine : restrict.comp (t • γ.mulVecLin.toContinuousLinearMap) =
-      (t • (γ.submatrix e e).mulVecLin.toContinuousLinearMap).comp restrict := by
-    ext v i
-    simp only [ContinuousLinearMap.comp_apply, smul_apply, hrestrict,
-      Matrix.mulVecLin_toContinuousLinearMap_apply, Function.comp_apply, Pi.smul_apply]
-    exact congrArg (t • ·) (congrFun (Matrix.mulVec_comp_of_injective γ v e e he hγ) i)
-  simpa only [ContinuousLinearMap.comp_apply, hrestrict] using
-    congr($(ContinuousLinearMap.comp_exp_of_comp_eq restrict hintertwine) c)
+  classical
+  simpa only [constantRenormalizationGroup_apply, Matrix.submatrix_smul, Pi.smul_apply] using
+    Matrix.exp_mulVec_comp_of_injective (t • γ) e he (fun i j hj => by simp [hγ i j hj]) c
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization

@@ -27,6 +27,8 @@ exponential of a matrix `A`, including:
   the linear system `x' = A x` in matrix form;
 * its agreement with the exponential of the continuous linear operator of multiplication by
   `A` on a finite coordinate space over `ℝ` or `ℂ`;
+* its action on selected rows when those rows of `A` vanish outside the corresponding principal
+  block: the restricted vector evolves by the exponential of that block;
 * its entries on a row `i` whose off-diagonal entries vanish: such a row of `exp A` is
   `exp (A i i)` on the diagonal and zero elsewhere. This is the closed form of a component of a
   linear system whose evolution receives no contribution from any other component, e.g. a
@@ -56,6 +58,8 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
 - `Matrix.hasDerivAt_exp_smul_const'`: `d/du exp (u • A) = A * exp (u • A)`.
 - `Matrix.exp_mulVecLin_toContinuousLinearMap`: the operator of multiplication
   by `exp A` is the exponential of the operator of multiplication by `A`.
+- `Matrix.exp_mulVec_comp_of_injective`: restriction to a principal block with no contributions
+  from omitted columns commutes with the action of the matrix exponential.
 - `HasDerivAt.matrix_exp_smul_const'`: along a scalar path `f` with derivative `f'` at `t`,
   `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
 - `Matrix.exp_apply_of_row_apply_eq_zero_of_ne`: if the off-diagonal entries of row `i` of `A`
@@ -71,6 +75,7 @@ The entrywise computation of `Matrix.exp_apply_of_row_apply_eq_zero_of_ne` follo
 `Matrix.exp_series_hasSum_exp_apply` and `Matrix.exp_apply_eq_of_forall_pow_apply_eq` in
 `TauCeti.Analysis.Normed.Algebra.MatrixExponential`.
 The matrix-to-operator exponential identity uses TauCeti's `ContinuousLinearMap.toMatrix_exp`.
+The principal-block restriction uses TauCeti's `ContinuousLinearMap.comp_exp_of_comp_eq`.
 -/
 
 public section
@@ -91,6 +96,28 @@ theorem exp_mulVecLin_toContinuousLinearMap [Fintype m] [DecidableEq m] [RCLike 
     Matrix.toMatrix'_mulVecLin] at h
   apply ContinuousLinearMap.coe_injective
   rw [LinearMap.coe_toContinuousLinearMap, ← h, LinearMap.mulVecLin_toMatrix']
+
+/-- If the selected rows of a matrix vanish outside the columns selected by an injection,
+the restricted action of its exponential agrees with the action of the principal block
+exponential. -/
+theorem exp_mulVec_comp_of_injective {n : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] [DecidableEq n] [RCLike 𝕂] (A : Matrix m m 𝕂) (e : n → m)
+    (he : Function.Injective e) (hA : ∀ i j, j ∉ Set.range e → A (e i) j = 0)
+    (v : m → 𝕂) :
+    (NormedSpace.exp A *ᵥ v) ∘ e = NormedSpace.exp (A.submatrix e e) *ᵥ (v ∘ e) := by
+  let restrict := (LinearMap.funLeft 𝕂 𝕂 e).toContinuousLinearMap
+  have hrestrict (w : m → 𝕂) : restrict w = w ∘ e := by
+    ext i
+    simp [restrict]
+  have hintertwine : restrict.comp A.mulVecLin.toContinuousLinearMap =
+      (A.submatrix e e).mulVecLin.toContinuousLinearMap.comp restrict := by
+    ext w i
+    simp only [ContinuousLinearMap.comp_apply, hrestrict, mulVecLin_toContinuousLinearMap_apply]
+    exact congrFun (mulVec_comp_of_injective A w e e he hA) i
+  have h := ContinuousLinearMap.comp_exp_of_comp_eq restrict hintertwine
+  rw [exp_mulVecLin_toContinuousLinearMap, exp_mulVecLin_toContinuousLinearMap] at h
+  simpa only [ContinuousLinearMap.comp_apply, hrestrict, mulVecLin_toContinuousLinearMap_apply]
+    using congr($(h) v)
 
 end Matrix
 
