@@ -14,7 +14,7 @@ public import Mathlib.Data.Finset.Card
 
 A catalogue distinguishes spin and isospin in doubled units from additive quantum numbers.
 Charge and baryon number are integers in thirds of their usual units, accommodating quarks
-as well as hadrons. An absent parity, charge conjugation, G-parity or isospin is recorded as
+as well as hadrons. An absent parity, C-parity, G-parity or isospin is recorded as
 `none`. The well-formedness predicate checks the compatibility of the recorded assignments,
 including the spin and fermion-number parity condition. It is decidable on concrete records.
 
@@ -56,16 +56,16 @@ structure AdditiveQuantumNumbers where
 namespace AdditiveQuantumNumbers
 
 /-- All additive quantum numbers vanish. -/
-def IsNeutral (a : AdditiveQuantumNumbers) : Prop :=
+def IsAllZero (a : AdditiveQuantumNumbers) : Prop :=
   a.charge3 = 0 ∧ a.baryon3 = 0 ∧ a.lepton = 0 ∧ a.strangeness = 0 ∧ a.charm = 0 ∧
     a.bottomness = 0 ∧ a.topness = 0
 
-theorem isNeutral_iff (a : AdditiveQuantumNumbers) : a.IsNeutral ↔
+theorem isAllZero_iff (a : AdditiveQuantumNumbers) : a.IsAllZero ↔
     a.charge3 = 0 ∧ a.baryon3 = 0 ∧ a.lepton = 0 ∧ a.strangeness = 0 ∧ a.charm = 0 ∧
       a.bottomness = 0 ∧ a.topness = 0 := Iff.rfl
 
-instance : DecidablePred IsNeutral := fun a =>
-  decidable_of_iff _ (a.isNeutral_iff).symm
+instance : DecidablePred IsAllZero := fun a =>
+  decidable_of_iff _ (a.isAllZero_iff).symm
 
 /-- Three times the baryon-number and flavour sum `B + S + C + B′ + T` in the generalized
 Gell-Mann–Nishijima relation (PDG, Eq. 15.1). The unscaled sum can differ from the PDG
@@ -99,8 +99,8 @@ structure QuantumRecord extends AdditiveQuantumNumbers where
   twoJ : ℕ
   /-- Parity, where defined. -/
   parity : Option ℤˣ
-  /-- Charge-conjugation eigenvalue, where defined. -/
-  chargeConj : Option ℤˣ
+  /-- C-parity (charge-conjugation eigenvalue), where defined. -/
+  cParity : Option ℤˣ
   /-- G-parity, where defined. -/
   gParity : Option ℤˣ
   /-- Twice the isospin, where defined. -/
@@ -115,23 +115,23 @@ end
 
 namespace QuantumRecord
 
-/-- Compatibility of the recorded quantum numbers: charge conjugation requires vanishing
+/-- Compatibility of the recorded quantum numbers: C-parity requires vanishing
 additive numbers, G-parity requires isospin and vanishing baryon, lepton and flavour numbers,
 and when all three of `C`, `G` and `I` are present, `I` is integral and `G = C · (-1)^I`.
 The doubled spin is odd exactly when `3B + L` is odd (`L` is lepton number). -/
 def IsWellFormed (q : QuantumRecord) : Prop :=
-  (q.chargeConj.isSome → q.toAdditiveQuantumNumbers.IsNeutral) ∧
+  (q.cParity.isSome → q.toAdditiveQuantumNumbers.IsAllZero) ∧
     (q.gParity.isSome → q.twoI.isSome ∧ q.baryon3 = 0 ∧ q.lepton = 0 ∧
       q.strangeness = 0 ∧ q.charm = 0 ∧ q.bottomness = 0 ∧ q.topness = 0) ∧
-    (∀ c ∈ q.chargeConj, ∀ g ∈ q.gParity, ∀ i ∈ q.twoI,
+    (∀ c ∈ q.cParity, ∀ g ∈ q.gParity, ∀ i ∈ q.twoI,
       Even i ∧ g = c * (-1) ^ (i / 2)) ∧
     (Odd q.twoJ ↔ Odd (q.baryon3 + q.lepton))
 
 theorem isWellFormed_iff (q : QuantumRecord) : q.IsWellFormed ↔
-    (q.chargeConj.isSome → q.toAdditiveQuantumNumbers.IsNeutral) ∧
+    (q.cParity.isSome → q.toAdditiveQuantumNumbers.IsAllZero) ∧
       (q.gParity.isSome → q.twoI.isSome ∧ q.baryon3 = 0 ∧ q.lepton = 0 ∧
         q.strangeness = 0 ∧ q.charm = 0 ∧ q.bottomness = 0 ∧ q.topness = 0) ∧
-      (∀ c ∈ q.chargeConj, ∀ g ∈ q.gParity, ∀ i ∈ q.twoI,
+      (∀ c ∈ q.cParity, ∀ g ∈ q.gParity, ∀ i ∈ q.twoI,
         Even i ∧ g = c * (-1) ^ (i / 2)) ∧
       (Odd q.twoJ ↔ Odd (q.baryon3 + q.lepton)) := Iff.rfl
 
@@ -140,14 +140,14 @@ instance : DecidablePred IsWellFormed := fun q =>
 
 /-- In a well-formed record, the presence of a charge-conjugation eigenvalue requires all
 additive quantum numbers to vanish. -/
-theorem IsWellFormed.isNeutral {q : QuantumRecord} (h : q.IsWellFormed)
-    (hc : q.chargeConj.isSome) : q.toAdditiveQuantumNumbers.IsNeutral :=
+theorem IsWellFormed.toAdditiveQuantumNumbers_isAllZero {q : QuantumRecord}
+    (h : q.IsWellFormed) (hc : q.cParity.isSome) : q.toAdditiveQuantumNumbers.IsAllZero :=
   (q.isWellFormed_iff.mp h).1 hc
 
 /-- A charged particle cannot carry a charge-conjugation eigenvalue. -/
 theorem not_isWellFormed_of_charge3_ne_zero {q : QuantumRecord} (hq : q.charge3 ≠ 0)
-    (hc : q.chargeConj.isSome) : ¬ q.IsWellFormed := fun h =>
-  hq ((q.toAdditiveQuantumNumbers.isNeutral_iff.mp (h.isNeutral hc)).1)
+    (hc : q.cParity.isSome) : ¬ q.IsWellFormed := fun h =>
+  hq ((q.toAdditiveQuantumNumbers.isAllZero_iff.mp (h.toAdditiveQuantumNumbers_isAllZero hc)).1)
 
 /-- In a well-formed record, the presence of G-parity requires isospin. -/
 theorem IsWellFormed.twoI_isSome_of_gParity_isSome {q : QuantumRecord} (h : q.IsWellFormed)
@@ -165,10 +165,10 @@ theorem IsWellFormed.baryon3_lepton_flavors_eq_zero_of_gParity_isSome {q : Quant
 theorem IsWellFormed.odd_twoJ_iff {q : QuantumRecord} (h : q.IsWellFormed) :
     Odd q.twoJ ↔ Odd (q.baryon3 + q.lepton) := (q.isWellFormed_iff.mp h).2.2.2
 
-/-- When charge conjugation, G-parity and isospin are all present, isospin is integral and
+/-- When C-parity, G-parity and isospin are all present, isospin is integral and
 `G = C · (-1)^I`. -/
 theorem IsWellFormed.even_twoI_and_gParity_eq {q : QuantumRecord} (h : q.IsWellFormed)
-    {c g : ℤˣ} {i : ℕ} (hc : c ∈ q.chargeConj) (hg : g ∈ q.gParity) (hi : i ∈ q.twoI) :
+    {c g : ℤˣ} {i : ℕ} (hc : c ∈ q.cParity) (hg : g ∈ q.gParity) (hi : i ∈ q.twoI) :
     Even i ∧ g = c * (-1) ^ (i / 2) := (q.isWellFormed_iff.mp h).2.2.1 c hc g hg i hi
 
 end QuantumRecord
@@ -253,14 +253,14 @@ theorem card_isospinCharges_of_mem {i : ℕ} {y c : ℤ} (h : c ∈ isospinCharg
 -- Charged spin-zero isovector with negative parity and G-parity, as for the charged pion.
 example :
     ({ charge3 := 3, baryon3 := 0, lepton := 0, strangeness := 0, charm := 0,
-       bottomness := 0, topness := 0, twoJ := 0, parity := some (-1), chargeConj := none,
+       bottomness := 0, topness := 0, twoJ := 0, parity := some (-1), cParity := none,
        gParity := some (-1), twoI := some 2 } : QuantumRecord).IsWellFormed := by
   decide +kernel
 
 -- The same assignment with a charge-conjugation eigenvalue is ill formed.
 example :
     ¬ ({ charge3 := 3, baryon3 := 0, lepton := 0, strangeness := 0, charm := 0,
-         bottomness := 0, topness := 0, twoJ := 0, parity := some (-1), chargeConj := some 1,
+         bottomness := 0, topness := 0, twoJ := 0, parity := some (-1), cParity := some 1,
          gParity := some (-1), twoI := some 2 } : QuantumRecord).IsWellFormed := by
   decide +kernel
 
@@ -268,7 +268,7 @@ example :
 example :
     let q : QuantumRecord :=
       { charge3 := 0, baryon3 := 0, lepton := 0, strangeness := 0, charm := 0,
-        bottomness := 0, topness := 0, twoJ := 0, parity := some (-1), chargeConj := some 1,
+        bottomness := 0, topness := 0, twoJ := 0, parity := some (-1), cParity := some 1,
         gParity := some (-1), twoI := some 2 }
     q.IsWellFormed ∧ ¬ ({ q with gParity := some 1 }).IsWellFormed := by
   decide +kernel
@@ -277,7 +277,7 @@ example :
 example :
     let q : QuantumRecord :=
       { charge3 := 3, baryon3 := 3, lepton := 0, strangeness := 0, charm := 0,
-        bottomness := 0, topness := 0, twoJ := 1, parity := some 1, chargeConj := none,
+        bottomness := 0, topness := 0, twoJ := 1, parity := some 1, cParity := none,
         gParity := none, twoI := some 1 }
     q.IsWellFormed ∧ ¬ ({ q with twoJ := 0 }).IsWellFormed := by
   decide +kernel
