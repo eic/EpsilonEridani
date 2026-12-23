@@ -19,10 +19,9 @@ radius corresponds to `x < x_c`.
 
 Under `Nuclei.RadiusCubeRootScaling` the endpoint is
 `x_c(A) = (1 / (2 M_N r₀)) A^{-1/3}`. In particular the estimated region shrinks as the mass
-number increases. When discussing modification ratios one intersects this region with the
-free-nucleon kinematic interval `(0, 1]`. The length comparison is a scale estimate, independent
-of any inequality on a parton-density ratio. The geometric coherence region alone supplies no
-dynamical conclusion about shadowing.
+number increases. The per-nucleon nuclear kinematic support is `(0, A]`. The length comparison
+is a scale estimate, independent of any inequality on a parton-density ratio. The geometric
+coherence region alone supplies no dynamical conclusion about shadowing.
 
 ## Main definitions
 
@@ -34,6 +33,7 @@ dynamical conclusion about shadowing.
 
 * `coherenceEstimate_iff_mem_Ioc`: the coherence region is the interval `(0, x_c]`.
 * `coherenceEndpoint_eq`: the endpoint is `1 / (2 M_N R)`.
+* `coherenceEndpoint_eq_zero`: the endpoint is zero if either scale is nonpositive.
 * `coherenceEndpoint_le_coherenceEndpoint_iff`: the endpoint decreases with increasing radius.
 * `CoherenceEstimate.of_le`: the estimate holds at every smaller positive radius.
 * `coherenceEndpoint_eq_of_radiusCubeRootScaling`: the endpoint scales as `A^{-1/3}`.
@@ -146,7 +146,8 @@ theorem coherenceEndpoint_eq (hm : 0 < m) (hR : 0 < R) :
     coherenceEndpoint m R = 1 / (2 * m * R) := by
   rw [coherenceEndpoint_def, (isGreatest_coherenceEstimate hm hR).csSup_eq]
 
-private theorem coherenceEndpoint_eq_zero (h : ¬ (0 < m ∧ 0 < R)) :
+/-- The coherence endpoint is zero if the mass or radius is nonpositive. -/
+theorem coherenceEndpoint_eq_zero (h : ¬ (0 < m ∧ 0 < R)) :
     coherenceEndpoint m R = 0 := by
   have hemp : {x | CoherenceEstimate m R x} = ∅ :=
     Set.eq_empty_iff_forall_notMem.mpr fun _ hc => h ⟨hc.mass_pos, hc.radius_pos⟩
