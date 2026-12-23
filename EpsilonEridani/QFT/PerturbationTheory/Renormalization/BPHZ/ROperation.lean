@@ -21,17 +21,17 @@ subgraphs of a graph `Γ` are renormalisation parts, a commutative ring `A` of v
 value of the graph `Γ.contract F` obtained from `Γ` by contracting the lines `F`; in particular
 `U Γ ∅` is the value of `Γ` itself. Bogoliubov and Parasiuk define, by recursion over subgraphs,
 
-* the *prepared value* `R̄(Γ) = Σ_M U(Γ/M) · Π_{γ ∈ M} C(γ)` (`preparedValue`), the sum over the
+* the *prepared value* `R‾(Γ) = Σ_M U(Γ/M) · Π_{γ ∈ M} C(γ)` (`preparedValue`), the sum over the
   sets `M` of pairwise disjoint proper renormalisation parts of `Γ`, the term `M = ∅` being
   `U(Γ)`;
-* the *counterterm* `C(Γ) = -T(R̄(Γ))` (`counterterm`);
-* the *renormalised value* `R(Γ) = R̄(Γ) + C(Γ)` (`renormalizedValue`).
+* the *counterterm* `C(Γ) = -T(R‾(Γ))` (`counterterm`);
+* the *renormalised value* `R(Γ) = R‾(Γ) + C(Γ)` (`renormalizedValue`).
 
 Zimmermann's forest formula solves this recursion. For a forest `F` of `Γ`, the term
 `Π_{γ ∈ F} (-T_γ) U(Γ)` (`forestTerm`) applies the subtractions from the innermost element of the
 forest outwards: the cograph of `Γ` by the maximal elements of `F` below `Γ` is multiplied by
 `-T` of the terms of these maximal elements, each computed from the elements of `F` strictly
-inside it, and `-T` is applied once more if `Γ ∈ F`. The forest formula states that `R̄(Γ)` is the
+inside it, and `-T` is applied once more if `Γ ∈ F`. The forest formula states that `R‾(Γ)` is the
 sum of these terms over the normal forests of `Γ`, `C(Γ)` the sum over its full forests and `R(Γ)`
 the sum over all of its forests. Its proof is the bijection `normalForestEquivSigma` between normal
 forests and sets of disjoint parts carrying a normal forest each.
@@ -50,11 +50,11 @@ is not of this product form and is not treated here.
 
 ## Main statements
 
-* `preparedValue_eq`: the recursion defining `R̄`, valid for finite graphs.
+* `preparedValue_eq`: the recursion defining `R‾`, valid for finite graphs.
 * `preparedValue_eq_finsum_forestTerm`, `counterterm_eq_finsum_forestTerm`,
   `renormalizedValue_eq_finsum_forestTerm`: the forest formula.
 * `preparedValue_of_forall_not_lt`, `renormalizedValue_of_forall_not_lt`: for a graph without
-  proper renormalisation parts, `R̄(Γ) = U(Γ)` and `R(Γ) = (1 - T) U(Γ)`.
+  proper renormalisation parts, `R‾(Γ) = U(Γ)` and `R(Γ) = (1 - T) U(Γ)`.
 
 ## References
 
@@ -78,7 +78,7 @@ variable {α β A : Type*} [CommRing A] {ω : Graph α β → ℝ} {U : Graph α
 /-! ### The R-operation -/
 
 open scoped Classical in
-/-- Bogoliubov's prepared value `R̄(Γ) = Σ_M U(Γ/M) · Π_{γ ∈ M} (-T(R̄(γ)))`, the sum over the
+/-- Bogoliubov's prepared value `R‾(Γ) = Σ_M U(Γ/M) · Π_{γ ∈ M} (-T(R‾(γ)))`, the sum over the
 sets `M` of pairwise disjoint proper renormalisation parts of `Γ`, where `U Γ F` is the value of
 `Γ` with the lines `F` contracted. It is the value of `Γ` with all its subdivergences subtracted,
 but not its overall divergence. The recursion is over proper subgraphs of finite graphs; see
@@ -95,12 +95,12 @@ decreasing_by
   have := _h.2.2.to_subtype
   exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt _h.1
 
-/-- The counterterm `C(Γ) = -T(R̄(Γ))` of the R-operation. -/
+/-- The counterterm `C(Γ) = -T(R‾(Γ))` of the R-operation. -/
 noncomputable def counterterm (ω : Graph α β → ℝ) (U : Graph α β → Set β → A) (T : A →+ A)
     (Γ : Graph α β) : A :=
   -T (preparedValue ω U T Γ)
 
-/-- The renormalised value `R(Γ) = R̄(Γ) + C(Γ)` of the R-operation. -/
+/-- The renormalised value `R(Γ) = R‾(Γ) + C(Γ)` of the R-operation. -/
 noncomputable def renormalizedValue (ω : Graph α β → ℝ) (U : Graph α β → Set β → A)
     (T : A →+ A) (Γ : Graph α β) : A :=
   preparedValue ω U T Γ + counterterm ω U T Γ
@@ -117,7 +117,7 @@ theorem renormalizedValue_eq_sub (Γ : Graph α β) :
   rw [renormalizedValue_def, counterterm_def, sub_eq_add_neg]
 
 /-- **Bogoliubov's recursion.** For a finite graph `Γ`,
-`R̄(Γ) = Σ_M U(Γ/M) · Π_{γ ∈ M} C(γ)`, the sum over the sets `M` of pairwise disjoint proper
+`R‾(Γ) = Σ_M U(Γ/M) · Π_{γ ∈ M} C(γ)`, the sum over the sets `M` of pairwise disjoint proper
 renormalisation parts of `Γ` (`isNormalForest_and_pairwiseDisjoint_iff`). -/
 theorem preparedValue_eq (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
     preparedValue ω U T Γ = ∑ᶠ M : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id},
@@ -193,7 +193,7 @@ theorem forestTerm_empty [Finite V(Γ)] [Finite E(Γ)] : forestTerm U T Γ ∅ =
 
 /-! ### The forest formula -/
 
-/-- **Zimmermann's forest formula** for the prepared value: for a finite graph `Γ`, `R̄(Γ)` is
+/-- **Zimmermann's forest formula** for the prepared value: for a finite graph `Γ`, `R‾(Γ)` is
 the sum of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over the normal forests `F` of `Γ`. -/
 theorem preparedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
     preparedValue ω U T Γ = ∑ᶠ F : {F // IsNormalForest ω Γ F}, forestTerm U T Γ F := by
@@ -281,7 +281,7 @@ theorem renormalizedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)]
 
 /-! ### Primitive graphs -/
 
-/-- For a finite graph without proper renormalisation parts, `R̄(Γ) = U(Γ)`. -/
+/-- For a finite graph without proper renormalisation parts, `R‾(Γ) = U(Γ)`. -/
 theorem preparedValue_of_forall_not_lt [Finite V(Γ)] [Finite E(Γ)]
     (h : ∀ γ, IsRenormalizationPart ω Γ γ → ¬ γ < Γ) : preparedValue ω U T Γ = U Γ ∅ := by
   have hM (M : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id}) : M.val = ∅ :=
@@ -298,7 +298,7 @@ theorem renormalizedValue_of_forall_not_lt [Finite V(Γ)] [Finite E(Γ)]
   rw [renormalizedValue_eq_sub, preparedValue_of_forall_not_lt h]
 
 /-- For a finite graph with a single proper renormalisation part `γ`,
-`R̄(Γ) = U(Γ) - T(R̄(γ)) · U(Γ/γ)`. -/
+`R‾(Γ) = U(Γ) - T(R‾(γ)) · U(Γ/γ)`. -/
 theorem preparedValue_of_forall_lt_eq [Finite V(Γ)] [Finite E(Γ)] {γ : Graph α β}
     (hγ : IsRenormalizationPart ω Γ γ) (hlt : γ < Γ)
     (h : ∀ δ, IsRenormalizationPart ω Γ δ → δ < Γ → δ = γ) :
