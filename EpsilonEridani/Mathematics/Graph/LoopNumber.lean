@@ -328,4 +328,18 @@ theorem loopNumber_union_of_inter_vertexSet_eq_singleton
   have hc : 0 < G.componentCount := by rw [componentCount_def]; exact Nat.card_pos
   omega
 
+/-- A union of two finite multigraphs with disjoint edge sets and at most one common vertex
+is a forest exactly when both pieces are forests. -/
+theorem isForest_union_iff_of_subsingleton_inter [Finite V(G)] [Finite V(H)]
+    [Finite E(G)] [Finite E(H)] (hE : Disjoint E(G) E(H))
+    (hV : (V(G) ∩ V(H)).Subsingleton) :
+    (Compatible.of_disjoint_edgeSet hE).union.IsForest ↔ G.IsForest ∧ H.IsForest := by
+  have hadd : (Compatible.of_disjoint_edgeSet hE).union.loopNumber =
+      G.loopNumber + H.loopNumber := by
+    rcases hV.eq_empty_or_singleton with h | ⟨x, hx⟩
+    · exact loopNumber_union_of_disjoint hE (Set.disjoint_iff_inter_eq_empty.mpr h)
+    · exact loopNumber_union_of_inter_vertexSet_eq_singleton hE hx
+  rw [← loopNumber_eq_zero_iff, hadd, Nat.add_eq_zero_iff, loopNumber_eq_zero_iff,
+    loopNumber_eq_zero_iff]
+
 end Graph
