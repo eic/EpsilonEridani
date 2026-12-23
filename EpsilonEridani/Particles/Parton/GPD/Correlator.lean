@@ -81,6 +81,14 @@ theorem quarkBilocalOfLink_eq_sum (U : G) (a b : Lorentz.Vector) (v u : H) :
   simp [quarkBilocalOfLink_def, QuarkSpinor.endLift_apply, Module.End.chiralBasis_coord_comp,
     inner_sum, inner_smul_right]
 
+/-- The bilocal with a given link element is additive in the spin insertion. -/
+@[simp]
+theorem quarkBilocalOfLink_add_spin (A' : Module.End ℂ Dirac) (U : G) (a b : Lorentz.Vector)
+    (v u : H) :
+    quarkBilocalOfLink ρ ψ (A + A') f U a b v u =
+      quarkBilocalOfLink ρ ψ A f U a b v u + quarkBilocalOfLink ρ ψ A' f U a b v u := by
+  simp only [quarkBilocalOfLink_eq_sum, map_add, Matrix.add_apply, add_mul, Finset.sum_add_distrib]
+
 /-- Rescaling the spin insertion rescales the bilocal with a given link element. -/
 @[simp]
 theorem quarkBilocalOfLink_smul_spin (c : ℂ) (U : G) (a b : Lorentz.Vector) (v u : H) :
@@ -169,6 +177,13 @@ theorem quarkBilocal_eq_sum (a b : Lorentz.Vector) (v u : H) :
       ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
         ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (ψ f b u (chiralBasis.coord j))⟫_ℂ :=
   quarkBilocalOfLink_eq_sum ρ ψ A f (W a b) a b v u
+
+/-- The bilocal matrix element is additive in the spin insertion. -/
+@[simp]
+theorem quarkBilocal_add_spin (A' : Module.End ℂ Dirac) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocal W ρ ψ (A + A') f a b v u =
+      quarkBilocal W ρ ψ A f a b v u + quarkBilocal W ρ ψ A' f a b v u :=
+  quarkBilocalOfLink_add_spin ρ ψ A f A' (W a b) a b v u
 
 /-- Rescaling the spin insertion rescales the bilocal matrix element. -/
 @[simp]
