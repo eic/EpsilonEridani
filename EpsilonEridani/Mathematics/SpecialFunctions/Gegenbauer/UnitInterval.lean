@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.SpecialFunctions.Gegenbauer.HilbertBasi
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 public import EpsilonEridani.Mathematics.Probability.Distributions.BetaExtensions
+import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Probability.Distributions.Beta.Symmetric
 
@@ -217,19 +218,11 @@ theorem integral_eval_mul_self_gegenbauerThreeHalvesUnitIntervalMeasure_eq_zero_
     exact mul_nonneg (mul_nonneg hu.1.le (sub_nonneg.2 hu.2)) (mul_self_nonneg _)
   have hae := (setIntegral_eq_zero_iff_of_nonneg_ae hnn
     (P.continuous.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self)).1 h
-  -- Otherwise `P` vanishes only on its finitely many roots, so not almost everywhere on `(0, 1]`.
+  rw [Measure.restrict_congr_set Ioc_ae_eq_Icc] at hae
   by_contra hr
   have h1X : (1 - X : ℝ[X]) ≠ 0 := fun h => by simpa using congrArg (eval 0) h
-  have hP0 : P ≠ 0 := mul_ne_zero (mul_ne_zero (mul_ne_zero X_ne_zero h1X) hr) hr
-  have hfin : volume {u | P.eval u = 0} = 0 :=
-    (P.roots.toFinset.finite_toSet.subset fun u hu => by
-      simpa [Multiset.mem_toFinset, mem_roots hP0] using hu).measure_zero volume
-  have hfalse : ∀ᵐ _ ∂volume.restrict (Set.Ioc (0 : ℝ) 1), False := by
-    filter_upwards [hae, ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hfin)] with u h1 h2
-    exact h2 h1
-  rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero,
-    Real.volume_Ioc] at hfalse
-  norm_num at hfalse
+  exact not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero zero_lt_one
+    (mul_ne_zero (mul_ne_zero (mul_ne_zero X_ne_zero h1X) hr) hr) hae
 
 /-! ### The change of variable `x = 2u - 1` -/
 

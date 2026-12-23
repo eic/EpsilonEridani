@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 import EpsilonEridani.Mathematics.Algebra.Polynomial.Comp.OneSubXExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
+import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
 # The eigenfunctions of the leading-order ERBL operator
@@ -21,9 +22,10 @@ is the moment `γ_qq(n + 1) = ∫₀¹ zⁿ P_qq(z) dz` of the leading-order non
   `V[u (1 - u) C_n^{(3/2)}(2u - 1)] = γ_qq(n + 1) u (1 - u) C_n^{(3/2)}(2u - 1)` on `[0, 1]`,
   `γ_qq(n + 1) = C_F [3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))]`.
 
-The `n`-th Gegenbauer coefficient of an amplitude therefore evolves at leading order with the
-same exponent as the `(n + 1)`-th Mellin moment of a non-singlet parton density. The eigenvalue is
-`0` at `n = 0`, so the asymptotic amplitude `6 u (1 - u)` is a zero mode.
+Once the leading-order evolution is constructed, this makes the `n`-th Gegenbauer coefficient of an
+amplitude evolve with the same exponent as the `(n + 1)`-th Mellin moment of a non-singlet parton
+density; that evolution is not constructed here. The eigenvalue is `0` at `n = 0`, so the
+asymptotic amplitude `6 u (1 - u)` is a zero mode of the operator.
 
 The proof has three steps.
 
@@ -48,7 +50,9 @@ The proof has three steps.
   orthogonal for that pairing, and a symmetric operator that does not raise the degree maps
   `C_n^{(3/2)}(2u - 1)` into the span of `C_0^{(3/2)}(2u - 1), …, C_n^{(3/2)}(2u - 1)` orthogonally
   to the first `n` of them. So it is a multiple of `C_n^{(3/2)}(2u - 1)`, the multiple being the
-  diagonal entry (`erblPolynomial_gegenbauerThreeHalves_comp`).
+  diagonal entry. This general argument is
+  `EpsilonEridani.map_eq_C_mul_of_integral_eval_mul_eval_map_comm`, and its ERBL case is
+  `erblPolynomial_gegenbauerThreeHalves_comp`.
 
 ## Main definitions
 
@@ -143,14 +147,15 @@ private theorem lower_monomial (n : ℕ) (hu : 0 < u) :
   simp only [integral_pow, intervalIntegral.integral_mul_const, integral_id]
   have hsum : ∑ i ∈ Finset.range n, (u ^ (i + 1 + 1) - 0 ^ (i + 1 + 1)) / ((i + 1 : ℕ) + 1 : ℝ) *
       (u ^ (n - 1 - i) / u) = ((harmonic (n + 1) : ℝ) - 1) * u ^ n := by
-    have hH : ∀ n : ℕ, (harmonic (n + 1) : ℝ) - 1 = ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 2) := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        rw [harmonic_succ, Rat.cast_add, Finset.sum_range_succ, ← ih]
-        push_cast
-        ring
+    have hH : (harmonic (n + 1) : ℝ) - 1 = ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 2) :=
+      calc (harmonic (n + 1) : ℝ) - 1 = harmonic (n + 1) - harmonic 1 := by simp
+        _ = ∑ k ∈ Finset.Ioc 1 (n + 1), (k : ℝ)⁻¹ :=
+          TauCeti.cast_harmonic_sub_harmonic_eq_sum_Ioc (by omega)
+        _ = ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 2) := by
+          rw [← Finset.Ico_add_one_add_one_eq_Ioc, Finset.sum_Ico_eq_sum_range]
+          refine Finset.sum_congr (by simp) fun i _ => ?_
+          push_cast
+          ring
     rw [hH, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i hi => ?_
     obtain ⟨k, rfl⟩ : ∃ k, n = i + 1 + k := ⟨n - (i + 1), by rw [Finset.mem_range] at hi; omega⟩
@@ -267,11 +272,14 @@ private theorem coeff_erblLower_succ (p : ℝ[X]) (m : ℕ) :
       coeff_monomial]
     by_cases h1 : n = m
     · subst h1
-      simp [-harmonic_succ]
+      simp only [one_div, ↓reduceIte, mul_one, Nat.add_eq_left, one_ne_zero, mul_zero, sub_zero,
+        Finsupp.single_eq_same, ne_eq, not_false_eq_true, Finsupp.single_eq_of_ne]
       ring
     · by_cases h2 : n = m + 1
       · subst h2
-        simp [-harmonic_succ]
+        simp only [Nat.cast_add, Nat.cast_one, one_div, Nat.left_eq_add, one_ne_zero, ↓reduceIte,
+          mul_zero, mul_one, zero_sub, neg_sub, ne_eq, not_false_eq_true, Finsupp.single_eq_of_ne,
+          Finsupp.single_eq_same]
         ring
       · simp [Ne.symm h1, Ne.symm h2]
 
@@ -328,15 +336,6 @@ theorem coeff_erblPolynomial_of_natDegree_le {p : ℝ[X]} {n : ℕ} (hp : p.natD
     (erblPolynomial p).coeff n =
       (3 / 2 - 2 * (harmonic (n + 1) : ℝ) + 1 / ((n + 1) * (n + 2))) * p.coeff n :=
   (coeff_erblPolynomial_aux hp).2
-
-private theorem degree_erblPolynomial_lt {p : ℝ[X]} {n : ℕ} (hp : p.degree < n) :
-    (erblPolynomial p).degree < n := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · simp
-  · rw [degree_lt_iff_coeff_zero]
-    intro m hm
-    exact coeff_eq_zero_of_natDegree_lt (((natDegree_erblPolynomial_le p).trans_lt
-      ((natDegree_lt_iff_degree_lt hp0).2 hp)).trans_le hm)
 
 /-! ### Symmetry -/
 
@@ -417,46 +416,18 @@ theorem erblPolynomial_gegenbauerThreeHalves_comp (n : ℕ) :
     erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) =
       C (3 / 2 - 2 * (harmonic (n + 1) : ℝ) + 1 / ((n + 1) * (n + 2))) *
         (gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1) := by
-  set g := (gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)
-  set e : ℝ := 3 / 2 - 2 * (harmonic (n + 1) : ℝ) + 1 / ((n + 1) * (n + 2))
-  have hg : g.natDegree = n := by
+  have hg : ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)).natDegree = n := by
     simpa using (shiftedGegenbauerThreeHalvesSequence ℝ).natDegree_eq n
-  set r := erblPolynomial g - C e * g
-  -- The difference `r` has degree below `n`: its `n`-th coefficient is the diagonal entry.
-  have hr : r.degree < n := by
-    rw [degree_lt_iff_coeff_zero]
-    intro m hm
-    rcases hm.eq_or_lt with rfl | hm
-    · simp only [r, coeff_sub, coeff_C_mul, coeff_erblPolynomial_of_natDegree_le hg.le, e, sub_self]
-    · simp only [r, coeff_sub, coeff_C_mul]
-      rw [coeff_eq_zero_of_natDegree_lt ((natDegree_erblPolynomial_le g).trans_lt (hg ▸ hm)),
-        coeff_eq_zero_of_natDegree_lt (hg ▸ hm), mul_zero, sub_zero]
-  have hint : ∀ p q : ℝ[X], Integrable (fun u => p.eval u * q.eval u)
-      gegenbauerThreeHalvesUnitIntervalMeasure := fun p q =>
-    (p.continuous.mul q.continuous).continuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure
-  -- `r` is orthogonal to `g`, and, by symmetry, to `erblPolynomial g`; hence to itself.
-  have horth : ∀ q : ℝ[X], q.degree < n →
-      ∫ u, g.eval u * q.eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure = 0 := fun q hq => by
-    simpa [g] using integral_gegenbauerThreeHalves_two_mul_sub_one_mul_eval_of_degree_lt hq
-  have h1 : ∫ u, r.eval u * g.eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure = 0 := by
-    simp_rw [mul_comm (r.eval _)]
-    exact horth r hr
-  have h2 : ∫ u, r.eval u * (erblPolynomial g).eval u
-      ∂gegenbauerThreeHalvesUnitIntervalMeasure = 0 := by
-    rw [integral_eval_mul_eval_erblPolynomial_comm g r]
-    exact horth _ (degree_erblPolynomial_lt hr)
-  have h3 : ∫ u, r.eval u * r.eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure = 0 := by
-    calc ∫ u, r.eval u * r.eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
-        ∫ u, (r.eval u * (erblPolynomial g).eval u - e * (r.eval u * g.eval u))
-          ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-          refine integral_congr_ae (ae_of_all _ fun u => ?_)
-          simp only [r, eval_sub, eval_mul, eval_C]
-          ring
-      _ = 0 := by
-        rw [integral_sub (hint _ _) ((hint _ _).const_mul e), integral_const_mul, h1, h2]
-        ring
-  exact sub_eq_zero.1
-    (integral_eval_mul_self_gegenbauerThreeHalvesUnitIntervalMeasure_eq_zero_iff.1 h3)
+  simpa only [shiftedGegenbauerThreeHalvesSequence_apply] using
+    map_eq_C_mul_of_integral_eval_mul_eval_map_comm
+    (S := shiftedGegenbauerThreeHalvesSequence ℝ) (n := n)
+    (fun p q => (p.continuous.mul q.continuous).continuousOn
+      |>.integrable_gegenbauerThreeHalvesUnitIntervalMeasure)
+    (fun _ => integral_eval_mul_self_gegenbauerThreeHalvesUnitIntervalMeasure_eq_zero_iff.1)
+    (fun i hi => by simp [hi.ne]) natDegree_erblPolynomial_le
+    integral_eval_mul_eval_erblPolynomial_comm
+    (by rw [shiftedGegenbauerThreeHalvesSequence_apply]
+        exact coeff_erblPolynomial_of_natDegree_le hg.le)
 
 /-- **The ERBL eigenfunctions.** On the unit interval, the weighted Gegenbauer polynomial
 `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction of the leading-order ERBL operator, with

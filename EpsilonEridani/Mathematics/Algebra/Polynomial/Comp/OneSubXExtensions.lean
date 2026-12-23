@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Comp.OneSubX
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The coefficients of a polynomial after the substitution `X ↦ 1 - X`
@@ -29,20 +28,18 @@ public section
 
 namespace Polynomial
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [Ring R]
 
 /-- The coefficients of `(1 - X)ʲ` are the signed binomial coefficients. -/
 theorem coeff_one_sub_X_pow (j m : ℕ) :
     ((1 - X : R[X]) ^ j).coeff m = (-1) ^ m * j.choose m := by
-  have h : (1 - X : R[X]) = C (-1) * (X + C (-1)) := by
-    simp only [map_neg, map_one]
-    ring
-  rw [h, mul_pow, ← C_pow, coeff_C_mul, coeff_X_add_C_pow]
+  have h : (1 - X : R[X]) ^ j = C ((-1) ^ j) * (X + C (-1)) ^ j := by
+    rw [C_pow, map_neg, map_one, ← neg_pow, neg_add, neg_neg, neg_add_eq_sub]
+  rw [h, coeff_C_mul, coeff_X_add_C_pow]
   rcases le_or_gt m j with hmj | hmj
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmj
-    have hk : ((-1 : R) ^ k) * (-1) ^ k = 1 := by rw [← pow_add, Even.neg_one_pow ⟨k, rfl⟩]
-    rw [Nat.add_sub_cancel_left, pow_add]
-    linear_combination ((-1 : R) ^ m * ((m + k).choose m : R)) * hk
+    rw [Nat.add_sub_cancel_left, pow_add, mul_assoc, ← mul_assoc ((-1 : R) ^ k), ← pow_add,
+      Even.neg_one_pow ⟨k, rfl⟩, one_mul]
   · simp [Nat.choose_eq_zero_of_lt hmj]
 
 /-- The coefficients of `p(1 - X)`, for a polynomial `p` of degree at most `N`:
@@ -53,8 +50,8 @@ theorem coeff_comp_one_sub_X_of_natDegree_le {p : R[X]} {N : ℕ} (hp : p.natDeg
   conv_lhs => rw [p.as_sum_range' (N + 1) (Nat.lt_succ_of_le hp)]
   rw [sum_comp, finsetSum_coeff, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [monomial_comp, coeff_C_mul, coeff_one_sub_X_pow]
-  ring
+  rw [monomial_comp, coeff_C_mul, coeff_one_sub_X_pow, ← mul_assoc,
+    ← ((Commute.neg_one_left (p.coeff j)).pow_left m).eq, mul_assoc, Nat.cast_comm]
 
 /-- The `N`-th coefficient of `p(1 - X)`, for a polynomial `p` of degree at most `N`, is
 `(-1)ᴺ p_N`. -/
