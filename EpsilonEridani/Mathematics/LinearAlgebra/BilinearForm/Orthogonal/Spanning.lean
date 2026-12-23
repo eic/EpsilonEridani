@@ -9,7 +9,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 
 /-!
@@ -32,6 +32,8 @@ vectors fixed by the stabilizer of the pair.
 * `LinearMap.BilinForm.isSpanningWithOrthogonalCompl_iff`,
   `LinearMap.BilinForm.isAnisotropicOrthogonalCompl_iff`: both properties in terms of the
   orthogonal complement `g.orthogonal (Submodule.span R {a, b})`.
+* `LinearMap.BilinForm.pairGramDet`, `pairDualLeft`, `pairDualRight`: the Gram determinant and
+  the two vectors dual to the pair when that determinant is nonzero.
 * `LinearMap.BilinForm.isSpanningWithOrthogonalCompl_of_gramDet_ne_zero`: over a field, a pair
   with non-zero Gram determinant spans together with its orthogonal complement, by Cramer's rule.
 * `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl.symm`, `IsAnisotropicOrthogonalCompl.symm`:
@@ -45,6 +47,11 @@ vectors fixed by the stabilizer of the pair.
 * `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl.exists_eq_smul_add_smul`: for symmetric `g`
   in characteristic `≠ 2` and under both properties, a vector fixed by the stabilizer of the pair
   is a combination of `a` and `b`.
+* `LinearMap.BilinForm.linearMap_apply_eq_zero_of_forall_isPairStabilizer`: a linear map
+  invariant under the pair stabilizer vanishes on non-null vectors orthogonal to the pair.
+* `LinearMap.BilinForm.IsAnisotropicOrthogonalCompl.linearMap_apply_eq_smul_add_smul`:
+  with anisotropic orthogonal complement and nonzero Gram determinant, such a map is
+  determined by its values on the dual vectors.
 
 ## Relation to the orthogonal-complement API
 
@@ -140,6 +147,51 @@ section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
+/-- The determinant of the Gram matrix of an ordered pair. -/
+@[expose] def pairGramDet (g : BilinForm K V) (a b : V) : K :=
+  g a a * g b b - g a b * g b a
+
+/-- The vector in the span of the pair dual to the first vector, when the Gram determinant
+is nonzero. -/
+@[expose] noncomputable def pairDualLeft (g : BilinForm K V) (a b : V) : V :=
+  (g.pairGramDet a b)⁻¹ • (g b b • a - g b a • b)
+
+/-- The vector in the span of the pair dual to the second vector, when the Gram determinant
+is nonzero. -/
+@[expose] noncomputable def pairDualRight (g : BilinForm K V) (a b : V) : V :=
+  (g.pairGramDet a b)⁻¹ • (g a a • b - g a b • a)
+
+/-- The first vector pairs to one with its Gram-dual vector. -/
+@[simp]
+lemma apply_pairDualLeft_left (g : BilinForm K V) {a b : V} (hD : g.pairGramDet a b ≠ 0) :
+    g a (g.pairDualLeft a b) = 1 := by
+  simp only [pairDualLeft, map_smul, map_sub, smul_eq_mul]
+  convert inv_mul_cancel₀ hD using 1
+  rw [pairGramDet]
+  ring
+
+/-- The second vector is orthogonal to the Gram-dual vector of the first. -/
+@[simp]
+lemma apply_pairDualLeft_right (g : BilinForm K V) (a b : V) :
+    g b (g.pairDualLeft a b) = 0 := by
+  simp only [pairDualLeft, map_smul, map_sub, smul_eq_mul]
+  ring
+
+/-- The first vector is orthogonal to the Gram-dual vector of the second. -/
+@[simp]
+lemma apply_pairDualRight_left (g : BilinForm K V) (a b : V) :
+    g a (g.pairDualRight a b) = 0 := by
+  simp only [pairDualRight, map_smul, map_sub, smul_eq_mul]
+  ring
+
+/-- The second vector pairs to one with its Gram-dual vector. -/
+@[simp]
+lemma apply_pairDualRight_right (g : BilinForm K V) {a b : V} (hD : g.pairGramDet a b ≠ 0) :
+    g b (g.pairDualRight a b) = 1 := by
+  simp only [pairDualRight, map_smul, map_sub, smul_eq_mul]
+  convert inv_mul_cancel₀ hD using 1
+  rw [pairGramDet]
+
 /-- Two vectors with non-zero Gram determinant span `V` together with their orthogonal
 complement: the coefficients of `v` solve the
 linear system `g a v = x g a a + y g a b`, `g b v = x g b a + y g b b` by Cramer's rule, and the
@@ -147,11 +199,18 @@ remainder is `g`-orthogonal to both. -/
 lemma isSpanningWithOrthogonalCompl_of_gramDet_ne_zero (g : BilinForm K V) {a b : V}
     (h : g a a * g b b - g a b * g b a ≠ 0) : g.IsSpanningWithOrthogonalCompl a b := by
   refine ⟨fun v => ?_⟩
-  set D := g a a * g b b - g a b * g b a
-  set x := (g a v * g b b - g a b * g b v) / D
-  set y := (g a a * g b v - g b a * g a v) / D
-  refine ⟨x, y, v - x • a - y • b, ?_, ?_, by abel⟩ <;>
-    simp only [map_sub, map_smul, smul_eq_mul, x, y] <;> field_simp <;> ring
+  have hD : g.pairGramDet a b ≠ 0 := h
+  let D := g.pairGramDet a b
+  let x := D⁻¹ * (g a v * g b b - g a b * g b v)
+  let y := D⁻¹ * (g a a * g b v - g b a * g a v)
+  let u := v - (g a v • g.pairDualLeft a b + g b v • g.pairDualRight a b)
+  refine ⟨x, y, u, by simp [u, hD], by simp [u, hD], ?_⟩
+  have hxy : x • a + y • b = g a v • g.pairDualLeft a b + g b v • g.pairDualRight a b := by
+    dsimp only [x, y, D, pairDualLeft, pairDualRight]
+    module
+  rw [hxy]
+  dsimp only [u]
+  abel
 
 /-- For symmetric `g` in characteristic `≠ 2`, a vector `v` fixed by every element of the
 stabilizer of `(a, b)` is `g`-orthogonal to every non-null `u` orthogonal to `a` and `b`: the
@@ -179,6 +238,40 @@ theorem IsSpanningWithOrthogonalCompl.exists_eq_smul_add_smul {g : BilinForm K V
   have hub : g u b = 0 := by rwa [hSymm.eq]
   simp only [map_add, map_smul, hua, hub, smul_zero, zero_add] at h
   exact absurd h huu
+
+variable {N : Type*} [AddCommGroup N] [Module K N]
+
+/-- A linear map invariant under the pair stabilizer vanishes on every non-null vector
+orthogonal to the pair, since reflection in that vector reverses it. -/
+lemma linearMap_apply_eq_zero_of_forall_isPairStabilizer (g : BilinForm K V) (h2 : (2 : K) ≠ 0)
+    (hSymm : g.IsSymm) {a b u : V} {L : V →ₗ[K] N}
+    (hL : ∀ f, g.IsPairStabilizer a b f → L ∘ₗ f = L)
+    (hu : g u u ≠ 0) (hau : g a u = 0) (hbu : g b u = 0) : L u = 0 := by
+  have h := LinearMap.congr_fun
+    (hL _ (g.isPairStabilizer_reflection hSymm u
+      (by rwa [hSymm.eq]) (by rwa [hSymm.eq]))) u
+  rw [LinearMap.comp_apply, g.reflection_apply_self u hu, map_neg] at h
+  apply (smul_eq_zero_iff_right h2).mp
+  rw [two_smul]
+  exact neg_eq_iff_add_eq_zero.mp h
+
+/-- A linear map invariant under the pair stabilizer is determined by its values on the
+Gram-dual vectors if the Gram determinant is nonzero and the orthogonal complement is
+anisotropic. -/
+theorem IsAnisotropicOrthogonalCompl.linearMap_apply_eq_smul_add_smul
+    {g : BilinForm K V} {a b : V} (han : g.IsAnisotropicOrthogonalCompl a b)
+    (h2 : (2 : K) ≠ 0) (hSymm : g.IsSymm) (hD : g.pairGramDet a b ≠ 0)
+    {L : V →ₗ[K] N} (hL : ∀ f, g.IsPairStabilizer a b f → L ∘ₗ f = L) (v : V) :
+    L v = g a v • L (g.pairDualLeft a b) + g b v • L (g.pairDualRight a b) := by
+  let u := v - (g a v • g.pairDualLeft a b + g b v • g.pairDualRight a b)
+  have hau : g a u = 0 := by simp [u, hD]
+  have hbu : g b u = 0 := by simp [u, hD]
+  have hzero : L u = 0 := by
+    by_cases hu : u = 0
+    · simp [hu]
+    · exact g.linearMap_apply_eq_zero_of_forall_isPairStabilizer h2 hSymm hL
+        (han.apply_self_ne_zero u hau hbu hu) hau hbu
+  simpa [u, sub_eq_zero] using hzero
 
 end Field
 
