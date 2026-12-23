@@ -156,22 +156,6 @@ theorem ioffeTimeDistribution_eq_mul (hM : 0 < M) {Z : ℝ → ℂ}
   simp only [ioffeTimeDistribution_def, vectorIoffeTimeAmplitudes_def,
     h, separationSq_ofInvariants, mul_div_assoc]
 
-/-- A straight-link multiplicative relation on the contracted vector matrix elements induces
-the same relation on their primary rest-frame amplitudes. `Z` contains the common wave-function
-factor and any additional dependence on the invariant separation, and `δm` is the mass
-counterterm, at fixed scale and regulator parameters. -/
-theorem ioffeTimeDistribution_eq_straightLinkMassFactor_mul (hM : 0 < M)
-    (Z : ℝ → ℂ) (δm : ℝ)
-    (h : ∀ (K : SpacelikeKinematics d M) w,
-      bare K w = (Z K.separationSq * (straightLinkMassFactor δm (√(-K.separationSq)) : ℂ)) *
-        ren K w)
-    (ν : ℝ) (s : Set.Iio (0 : ℝ)) :
-    ioffeTimeDistribution bare hM ν s =
-      (Z s.val * (straightLinkMassFactor δm (√(-s.val)) : ℂ)) *
-        ioffeTimeDistribution ren hM ν s :=
-  ioffeTimeDistribution_eq_mul hM
-    (Z := fun t => Z t * (straightLinkMassFactor δm (√(-t)) : ℂ)) h ν s
-
 /-- A nonzero common separation-dependent factor cancels from the ratio of rest-frame
 amplitudes when the multiplicative relation holds throughout spacelike kinematics. -/
 theorem reducedIoffeTimeDistribution_ioffeTimeDistribution_eq_of_mul (hM : 0 < M)
