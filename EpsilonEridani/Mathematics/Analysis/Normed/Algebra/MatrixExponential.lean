@@ -10,8 +10,12 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Matrix.Normed
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential
@@ -31,6 +35,8 @@ exponential of a matrix `A`, including:
   linear system whose evolution receives no contribution from any other component, e.g. a
   non-singlet channel of DGLAP evolution in moment space, inside a system whose other components
   mix;
+* its action on coefficients restricted to a block receiving no contributions from outside the
+  block, which agrees with the exponential of the corresponding principal submatrix;
 * its closed form when `A` has entries in `𝕂 = ℝ` or `ℂ` and is annihilated by a split quadratic
   polynomial, with distinct roots `a ≠ b` (`exp (t • A) = exp (t a) P_a + exp (t b) P_b` with
   the spectral projectors `P_a = (A - b) / (a - b)`, `P_b = (A - a) / (b - a)`) or with a double
@@ -53,12 +59,14 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
 ## Main results
 
 - `Matrix.hasDerivAt_exp_smul_const'`: `d/du exp (u • A) = A * exp (u • A)`.
-- `EpsilonEridani.exp_mulVecLin_toContinuousLinearMap`: the operator of multiplication
+- `Matrix.exp_mulVecLin_toContinuousLinearMap`: the operator of multiplication
   by `exp A` is the exponential of the operator of multiplication by `A`.
 - `HasDerivAt.matrix_exp_smul_const'`: along a scalar path `f` with derivative `f'` at `t`,
   `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
 - `Matrix.exp_apply_of_row_apply_eq_zero_of_ne`: if the off-diagonal entries of row `i` of `A`
   vanish, row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere.
+- `Matrix.exp_mulVec_comp_of_injective`: matrix exponential evolution commutes with
+  restriction to a block receiving no contributions from outside the block.
 - `Matrix.exp_smul_eq_of_sub_mul_sub_eq_zero`: if `(A - a) (A - b) = 0` with `a ≠ b`, then
   `exp (t • A) = exp (t a) P_a + exp (t b) P_b`.
 - `Matrix.exp_smul_eq_of_sub_sq_eq_zero`: if `(A - a)² = 0`, then
@@ -66,42 +74,35 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
 
 ## References
 
-The entrywise comparison of exponential series in
-`Matrix.exp_apply_of_row_apply_eq_zero_of_ne` follows the two steps
-`Matrix.exp_series_hasSum_exp_apply` and `Matrix.exp_apply_eq_of_forall_pow_apply_eq` of
-`TauCeti.Analysis.Normed.Algebra.MatrixExponential`: the exponential series is read off at a
-single entry, and the resulting sums are compared through the entries of the powers. The
-argument uses Mathlib's exponential-series API directly. The matrix-to-operator exponential
-identity uses TauCeti's `ContinuousLinearMap.toMatrix_exp`.
+The entrywise computation of `Matrix.exp_apply_of_row_apply_eq_zero_of_ne` and the
+intertwining argument for block restriction follow `Matrix.exp_series_hasSum_exp_apply` and
+`Matrix.exp_mul_eq_mul_exp_of_mul_eq_mul` in `TauCeti.Analysis.Normed.Algebra.MatrixExponential`.
+The exponential-series steps use Mathlib's API and TauCeti's operator-norm completeness instance,
+since the TauCeti matrix-exponential module and Physlib's Lie trace formula both define
+`Matrix.det_exp`. The block argument uses TauCeti's `Matrix.submatrix_mul_of_injective` and
+`Matrix.pow_mul_eq_mul_pow_of_mul_eq_mul`. The matrix-to-operator exponential identity uses
+TauCeti's `ContinuousLinearMap.toMatrix_exp`.
 -/
 
 public section
 
-/-! The two private helpers below take the `CompleteSpace` instance of a general normed algebra
-as an explicit argument. Under the scoped operator norm, typeclass synthesis cannot match the
-`CompleteSpace` instance of the product uniformity on `Matrix m m 𝔸` against the operator-norm
-uniformity of the normed algebra structure: the two uniformities agree only beyond instance
-transparency, so a local `letI : CompleteSpace (Matrix m m 𝔸)` is rejected for the same reason.
-An explicit argument instead leaves the check to the elaborator's definitional equality. -/
-
-/-- `_root_.hasDerivAt_exp_smul_const'` with the completeness of the algebra passed explicitly. -/
-private theorem hasDerivAt_exp_smul_const_of_completeSpace {𝕂 A : Type*} [RCLike 𝕂]
-    [NormedRing A] [NormedAlgebra 𝕂 A] (hA : CompleteSpace A) (x : A) (t : 𝕂) :
-    HasDerivAt (fun u : 𝕂 => NormedSpace.exp (u • x)) (x * NormedSpace.exp (t • x)) t := by
-  have := hA
-  exact _root_.hasDerivAt_exp_smul_const' x t
-
-/-- `NormedSpace.exp_series_hasSum_exp'` over `ℚ`, with the completeness of the algebra passed
-explicitly. -/
-private theorem exp_series_hasSum_exp_of_completeSpace {A : Type*} [NormedRing A]
-    [NormedAlgebra ℚ A] (hA : CompleteSpace A) (x : A) :
-    HasSum (fun n => (n.factorial⁻¹ : ℚ) • x ^ n) (NormedSpace.exp x) := by
-  have := hA
-  exact NormedSpace.exp_series_hasSum_exp' x
-
 variable {𝕜 𝕂 𝔸 m : Type*} [NontriviallyNormedField 𝕜]
 
-namespace EpsilonEridani
+namespace Matrix
+
+/-- The continuous linear map associated with matrix multiplication acts by `mulVec`. -/
+@[simp]
+theorem mulVecLin_toContinuousLinearMap_apply {n : Type*} [Fintype n] [CompleteSpace 𝕜]
+    (A : Matrix m n 𝕜) (v : n → 𝕜) : A.mulVecLin.toContinuousLinearMap v = A *ᵥ v := by
+  rw [LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply]
+
+/-- Scaling a matrix scales its continuous linear map of multiplication. -/
+theorem smul_mulVecLin_toContinuousLinearMap {n : Type*} [Fintype n] [CompleteSpace 𝕜]
+    (A : Matrix m n 𝕜) (t : 𝕜) :
+    (t • A).mulVecLin.toContinuousLinearMap = t • A.mulVecLin.toContinuousLinearMap := by
+  apply ContinuousLinearMap.ext
+  intro v
+  simp
 
 /-- In the coordinate basis, the operator exponential of multiplication by a matrix agrees
 with multiplication by the matrix exponential. -/
@@ -116,7 +117,7 @@ theorem exp_mulVecLin_toContinuousLinearMap [Fintype m] [DecidableEq m] [RCLike 
   apply ContinuousLinearMap.coe_injective
   rw [LinearMap.coe_toContinuousLinearMap, ← h, LinearMap.mulVecLin_toMatrix']
 
-end EpsilonEridani
+end Matrix
 
 section RCLike
 
@@ -130,7 +131,7 @@ namespace Matrix
 theorem hasDerivAt_exp_smul_const' (A : Matrix m m 𝔸) (t : 𝕂) :
     HasDerivAt (fun u : 𝕂 => NormedSpace.exp (u • A)) (A * NormedSpace.exp (t • A)) t :=
   open scoped Norms.Operator in
-  hasDerivAt_exp_smul_const_of_completeSpace (inferInstance : CompleteSpace (Matrix m m 𝔸)) A t
+  _root_.hasDerivAt_exp_smul_const' A t
 
 end Matrix
 
@@ -155,23 +156,49 @@ row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere. -/
 theorem exp_apply_of_row_apply_eq_zero_of_ne {A : Matrix m m 𝔸} {i : m}
     (h : ∀ j, j ≠ i → A i j = 0) (j : m) :
     NormedSpace.exp A i j = if i = j then NormedSpace.exp (A i i) else 0 := by
-  -- the exponential series of `A`, read off at entry `(i, j)`; the entry map is continuous for
-  -- the operator-norm topology, which is the product topology
   have hs : HasSum (fun k : ℕ => (k.factorial⁻¹ : ℚ) • (A ^ k) i j) (NormedSpace.exp A i j) := by
     open scoped Norms.Operator in
-    have h := (exp_series_hasSum_exp_of_completeSpace
-      (inferInstance : CompleteSpace (Matrix m m 𝔸)) A).map
-        (entryAddMonoidHom 𝔸 i j) (continuous_id.matrix_elem i j)
-    -- `simp only` reads the entrywise `•`; the final `exact` (not `simpa`) matches the topology
-    -- of `𝔸` reached through the operator norm with that of the statement by unfolding
-    simp only [Function.comp_def, entryAddMonoidHom_apply, Matrix.smul_apply] at h
-    exact h
+    have hs := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) A).map
+      (entryLinearMap ℚ 𝔸 i j).toAddMonoidHom (continuous_id.matrix_elem i j)
+    simp only [Function.comp_def, LinearMap.toAddMonoidHom_coe, entryLinearMap_apply,
+      Matrix.smul_apply] at hs
+    exact hs
   -- row `i` of each power of `A` is that of the scalar diagonal matrix `A i i`
   simp only [pow_apply_of_row_apply_eq_zero_of_ne h, smul_ite, smul_zero] at hs
   refine hs.unique ?_
   split_ifs
   · exact NormedSpace.exp_series_hasSum_exp' _
   · exact hasSum_zero
+
+/-- If the rows selected by `e` receive no contributions from columns outside its range,
+exponential evolution of the selected coefficients agrees with evolution by the principal block. -/
+theorem exp_mulVec_comp_of_injective {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix m m 𝔸) (e : n → m) (he : Function.Injective e)
+    (hA : ∀ i j, j ∉ Set.range e → A (e i) j = 0) (v : m → 𝔸) :
+    (NormedSpace.exp A *ᵥ v) ∘ e = NormedSpace.exp (A.submatrix e e) *ᵥ (v ∘ e) := by
+  let X := (1 : Matrix m m 𝔸).submatrix e (Equiv.refl m)
+  have hX (w : m → 𝔸) : X *ᵥ w = w ∘ e := by
+    change (1 : Matrix m m 𝔸).submatrix e (Equiv.refl m) *ᵥ w = w ∘ e
+    rw [Matrix.submatrix_mulVec_equiv]
+    simp
+  have h : A.submatrix e e * X = X * A := by
+    dsimp only [X]
+    rw [Matrix.one_submatrix_mul, ← Matrix.submatrix_mul_of_injective A 1 e e _ he]
+    · simp
+    · exact fun i j hj => by_contra fun hn => hj (hA i j hn)
+  have hexp : NormedSpace.exp (A.submatrix e e) * X = X * NormedSpace.exp A := by
+    open scoped Norms.Operator in
+    have hs₁ := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) (A.submatrix e e)).map
+      (mulRightLinearMap n ℚ X).toAddMonoidHom (continuous_id.matrix_mul continuous_const)
+    open scoped Norms.Operator in
+    have hs₂ := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) A).map
+      (mulLeftLinearMap m ℚ X).toAddMonoidHom (continuous_const.matrix_mul continuous_id)
+    refine hs₁.unique (hs₂.congr_fun fun k => ?_)
+    simpa only [Function.comp_apply, LinearMap.toAddMonoidHom_coe, mulRightLinearMap_apply,
+      mulLeftLinearMap_apply, Matrix.smul_mul, Matrix.mul_smul] using
+      congrArg ((k.factorial⁻¹ : ℚ) • ·) (Matrix.pow_mul_eq_mul_pow_of_mul_eq_mul h k)
+  simpa only [← Matrix.mulVec_mulVec, hX] using
+    congrArg (fun M : Matrix n m 𝔸 => M *ᵥ v) hexp.symm
 
 end Matrix
 

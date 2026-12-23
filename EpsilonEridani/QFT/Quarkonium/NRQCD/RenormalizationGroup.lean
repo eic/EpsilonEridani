@@ -41,30 +41,30 @@ variable {B : Type*} (P : PowerCounting B) {n : ℕ}
 restricted coefficients by the corresponding principal block for arbitrary initial coefficients,
 when each coefficient receives contributions only from coefficients of equal or lower total degree
 (`hγ`). -/
-theorem renormalizationGroup_apply_comp_inclusion
+theorem constantRenormalizationGroup_apply_comp_inclusion
     (γ : Matrix (P.truncation n) (P.truncation n) ℝ)
     (hγ : γ.BlockTriangular (fun o => OrderDual.toDual (totalDegree (compositeDeg P.deg o))))
     {k : ℕ} (hk : k ≤ n) (c : P.truncation n → ℝ) (t : ℝ) :
-    (renormalizationGroup γ t c) ∘ Set.inclusion (P.truncation_mono hk) =
-      renormalizationGroup (γ.submatrix (Set.inclusion (P.truncation_mono hk))
+    (constantRenormalizationGroup γ t c) ∘ Set.inclusion (P.truncation_mono hk) =
+      constantRenormalizationGroup (γ.submatrix (Set.inclusion (P.truncation_mono hk))
         (Set.inclusion (P.truncation_mono hk))) t (c ∘ Set.inclusion (P.truncation_mono hk)) := by
-  apply renormalizationGroup_apply_comp_of_injective _ _ (Set.inclusion_injective _)
+  apply constantRenormalizationGroup_apply_comp_of_injective _ _ (Set.inclusion_injective _)
   intro i j hj
   have hij : totalDegree (compositeDeg P.deg (i : FreeMonoid B)) <
       totalDegree (compositeDeg P.deg j) :=
     lt_of_le_of_lt (P.mem_truncation.1 i.property)
-      (lt_of_not_ge (mt (P.mem_range_inclusion_truncation hk j).2 hj))
+      (lt_of_not_ge fun h => hj ⟨⟨j, P.mem_truncation.2 h⟩, rfl⟩)
   exact hγ (OrderDual.toDual_lt_toDual.2 (by simpa only [Set.coe_inclusion] using hij))
 
 /-- If the coefficients through total degree `k` vanish, they remain zero under arbitrary scale
 changes when the anomalous-dimension matrix has triangular mixing. -/
-theorem renormalizationGroup_apply_eq_zero_of_le
+theorem constantRenormalizationGroup_apply_eq_zero_of_le
     (γ : Matrix (P.truncation n) (P.truncation n) ℝ)
     (hγ : γ.BlockTriangular (fun o => OrderDual.toDual (totalDegree (compositeDeg P.deg o))))
     {k : ℕ} (c : P.truncation n → ℝ)
     (hc : ∀ o : P.truncation n, totalDegree (compositeDeg P.deg o) ≤ k → c o = 0)
     (t : ℝ) (o : P.truncation n) (ho : totalDegree (compositeDeg P.deg o) ≤ k) :
-    renormalizationGroup γ t c o = 0 := by
+    constantRenormalizationGroup γ t c o = 0 := by
   have hzero : c ∘ Set.inclusion (P.truncation_mono (min_le_right k n)) = 0 := by
     funext i
     exact hc _ ((P.mem_truncation.1 i.property).trans (min_le_left k n))
@@ -72,7 +72,7 @@ theorem renormalizationGroup_apply_eq_zero_of_le
     ⟨o, P.mem_truncation.2 (le_min ho (P.mem_truncation.1 o.property))⟩
   have hi : Set.inclusion (P.truncation_mono (min_le_right k n)) i = o :=
     Set.inclusion_right (P.truncation_mono (min_le_right k n)) o i.property
-  have h := congrFun (P.renormalizationGroup_apply_comp_inclusion γ hγ
+  have h := congrFun (P.constantRenormalizationGroup_apply_comp_inclusion γ hγ
     (min_le_right k n) c t) i
   rw [hzero, map_zero] at h
   simpa only [Function.comp_apply, Pi.zero_apply, hi] using h
