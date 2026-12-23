@@ -63,6 +63,8 @@ object.
   `⟨[K]₊, φ⟩ = ∫₀¹ K z φ z dz - φ 1 ∫₀¹ K z dz`.
 * `EpsilonEridani.plusOneMinus_pow`: the moments of the plus distribution are harmonic numbers,
   `⟨[1 / (1 - z)]₊, z ^ n⟩ = -H_n`.
+* `EpsilonEridani.ofReal_plusOneMinus_rpow_sub_one`: the moment `⟨[1 / (1 - z)]₊, z ^ (σ - 1)⟩`
+  at a real index is the complex integral `∫₀¹ (z ^ (σ - 1) - 1) / (1 - z) dz` at `N = σ`.
 * `EpsilonEridani.plusOneMinus_one_sub_pow_succ`: its shifted monomial moments are
   `⟨[1 / (1 - z)]₊, (1 - z) ^ (j + 1)⟩ = 1 / (j + 1)`.
 
@@ -398,6 +400,19 @@ theorem plusOneMinus_pow (n : ℕ) : plusOneMinus (fun z => z ^ n) = -(harmonic 
     ring
   simp [hgeom, intervalIntegral.integral_finsetSum fun i _ =>
     (continuous_pow i).intervalIntegrable 0 1, integral_pow, harmonic]
+
+/-- **The moments of `[1 / (1 - z)]₊` at a real index.** The pairing with `z ^ (σ - 1)` is the
+complex integral `∫₀¹ (z ^ (σ - 1) - 1) / (1 - z) dz` at the real point `N = σ`. This is the form
+in which the moment enters the Mellin transform of a convolution with `[1 / (1 - z)]₊`, whose
+index is complex. -/
+theorem ofReal_plusOneMinus_rpow_sub_one (σ : ℝ) :
+    ((plusOneMinus fun z => z ^ (σ - 1) : ℝ) : ℂ) =
+      ∫ z in (0 : ℝ)..1, ((z : ℂ) ^ ((σ : ℂ) - 1) - 1) / (1 - z) := by
+  rw [plusOneMinus_def, plusFunctional_def, ← intervalIntegral.integral_ofReal]
+  refine intervalIntegral.integral_congr fun z hz => ?_
+  rw [uIcc_of_le zero_le_one] at hz
+  simp only [Real.one_rpow, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_sub,
+    Complex.ofReal_one, Complex.ofReal_cpow hz.1, div_eq_inv_mul]
 
 /-- The pairing with `(1 - z)^(j + 1)` is `1 / (j + 1)`. These shifted monomials vanish
 at the subtraction point. -/

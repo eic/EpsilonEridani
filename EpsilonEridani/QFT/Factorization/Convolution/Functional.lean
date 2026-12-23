@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
 
 /-!
@@ -41,6 +42,19 @@ fraction, which holds both, and relates it to the function-valued kernels of
 * `Convolution.IsCollinearKernel.convolveAt_eq_convolve_ofRegular`: for `0 < x`, the
   convolution against a collinear kernel with coefficient function `C` is the convolution with
   the functional `ofRegular C`.
+* `Convolution.measurable_mellinTestFunction`: for measurable `f`, `mellinTestFunction f x z` is
+  jointly measurable in `(x, z)`.
+* `Convolution.mellinDis_mellinTestFunction`,
+  `Convolution.mellinDisConvergent_mellinTestFunction_iff`: for `z ∈ (0, 1]`, the dilated
+  density `x ↦ mellinTestFunction f x z` has Mellin transform `z ^ (N - 1) M[f](N)`, convergent
+  exactly when that of `f` is.
+* `CoefficientFunctional.mellinDis_convolve_plusOneMinus`: the convolution theorem for the plus
+  distribution, `M[[1 / (1 - z)]₊ ⊗ f](N) = (∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz) M[f](N)`, when
+  the Mellin integrand of the convolution converges absolutely as a double integral over the unit
+  square; `CoefficientFunctional.mellinDisConvergent_convolve_plusOneMinus` gives the convergence
+  of the transform of the convolution under the same hypothesis.
+* `CoefficientFunctional.integrableOn_plusOneMinus_convolve_integrand_of_lipschitzOnWith`: that
+  hypothesis holds for every density Lipschitz on `[0, 1]` when `0 < Re N`.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
   kernel tend to zero.
 * `CoefficientFunctional.not_exists_forall_ofRegular_pow_eq_deltaAtOne`: for `c ≠ 0` no
@@ -126,6 +140,89 @@ theorem mellinTestFunction_eq_collinearKernel (f : ℝ → ℝ) {x : ℝ} (hx : 
   · rw [mellinTestFunction_of_le f hxz, collinearKernel_of_mem f (hx.trans_le hxz) hxz,
       div_eq_inv_mul]
   · rw [mellinTestFunction_of_lt f hzx, collinearKernel_of_lt f hzx]
+
+/-- For a measurable density `f`, the test function of the collinear convolution is jointly
+measurable in the point `x` and the variable `z`. -/
+theorem measurable_mellinTestFunction {f : ℝ → ℝ} (hf : Measurable f) :
+    Measurable fun p : ℝ × ℝ => mellinTestFunction f p.1 p.2 := by
+  have h : (fun p : ℝ × ℝ => mellinTestFunction f p.1 p.2) =
+      fun p => if p.1 ≤ p.2 then f (p.1 / p.2) / p.2 else 0 := by
+    funext p
+    split_ifs with hp
+    · exact mellinTestFunction_of_le f hp
+    · exact mellinTestFunction_of_lt f (not_le.1 hp)
+  rw [h]
+  exact Measurable.ite (measurableSet_le measurable_fst measurable_snd)
+    ((hf.comp (measurable_fst.div measurable_snd)).div measurable_snd) measurable_const
+
+/-- On the unit interval, the test function of the collinear convolution at a point `z` of
+`(0, 1]`, as a function of `x`, is the dilation `x ↦ z⁻¹ f (x / z)` of the density truncated to
+`(0, 1]`. -/
+private theorem indicator_mellinTestFunction_eq {f : ℝ → ℝ} {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) :
+    ((Ioc 0 1).indicator fun x => (mellinTestFunction f x z : ℂ)) =
+      fun x => (z⁻¹ : ℂ) * (Ioc 0 1).indicator (fun u => (f u : ℂ)) (x * z⁻¹) := by
+  funext x
+  have hz0 := hz.1
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1
+  · rw [indicator_of_mem hx]
+    rcases le_or_gt x z with hxz | hzx
+    · have hu : x * z⁻¹ ∈ Ioc (0 : ℝ) 1 :=
+        ⟨mul_pos hx.1 (inv_pos.2 hz0), by rw [← div_eq_mul_inv]; exact (div_le_one hz0).2 hxz⟩
+      rw [indicator_of_mem hu, mellinTestFunction_of_le f hxz]
+      push_cast
+      rw [div_eq_mul_inv, div_eq_mul_inv]
+      ring
+    · have hu : x * z⁻¹ ∉ Ioc (0 : ℝ) 1 := fun h => by
+        have := h.2
+        rw [← div_eq_mul_inv, div_le_one hz0] at this
+        linarith
+      rw [indicator_of_notMem hu, mellinTestFunction_of_lt f hzx]
+      simp
+  · rw [indicator_of_notMem hx]
+    have hu : x * z⁻¹ ∉ Ioc (0 : ℝ) 1 := fun h => by
+      apply hx
+      have h1 := h.1
+      have h2 := h.2
+      rw [← div_eq_mul_inv] at h1 h2
+      exact ⟨(div_pos_iff_of_pos_right hz0).1 h1, ((div_le_one hz0).1 h2).trans hz.2⟩
+    rw [indicator_of_notMem hu, mul_zero]
+
+/-- For `z ∈ (0, 1]`, the density `x ↦ mellinTestFunction f x z`, which is `f (x / z) / z` for
+`x ≤ z` and `0` above, has an absolutely convergent Mellin transform at `N` exactly when `f`
+does. -/
+theorem mellinDisConvergent_mellinTestFunction_iff {f : ℝ → ℝ} {z : ℝ}
+    (hz : z ∈ Ioc (0 : ℝ) 1) {N : ℂ} :
+    MellinDisConvergent (fun x => mellinTestFunction f x z) N ↔ MellinDisConvergent f N := by
+  rw [mellinDisConvergent_iff_mellinConvergent_indicator,
+    mellinDisConvergent_iff_mellinConvergent_indicator, indicator_mellinTestFunction_eq hz]
+  constructor
+  · intro h
+    have h2 := h.const_smul (z : ℂ)
+    simp only [smul_eq_mul, ← mul_assoc,
+      mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 hz.1.ne'), one_mul] at h2
+    simpa only [mul_comm] using (MellinConvergent.comp_mul_left (inv_pos.2 hz.1)).1
+      (by simpa only [mul_comm] using h2)
+  · intro h
+    have h2 := (MellinConvergent.comp_mul_left (f := (Ioc 0 1).indicator (fun u => (f u : ℂ)))
+      (s := N) (inv_pos.2 hz.1)).2 h
+    simpa only [smul_eq_mul, mul_comm (z⁻¹ : ℝ)] using h2.const_smul (z⁻¹ : ℂ)
+
+/-- **The Mellin transform of a dilated density.** For `z ∈ (0, 1]`, the density
+`x ↦ mellinTestFunction f x z`, which is `f (x / z) / z` for `x ≤ z` and `0` above, has Mellin
+transform `z ^ (N - 1) M[f](N)`. -/
+theorem mellinDis_mellinTestFunction (f : ℝ → ℝ) {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) (N : ℂ) :
+    mellinDis (fun x => mellinTestFunction f x z) N = (z : ℂ) ^ (N - 1) * mellinDis f N := by
+  rw [mellinDis_eq_mellin_indicator, mellinDis_eq_mellin_indicator,
+    indicator_mellinTestFunction_eq hz]
+  have h := mellin_const_smul (fun x => (Ioc 0 1).indicator (fun u => (f u : ℂ)) (x * z⁻¹)) N
+    (z⁻¹ : ℂ)
+  simp only [smul_eq_mul] at h
+  rw [h, mellin_comp_mul_right _ _ (inv_pos.2 hz.1), smul_eq_mul, ← mul_assoc]
+  congr 1
+  have hz0 : (z : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hz.1.ne'
+  rw [Complex.ofReal_inv, Complex.inv_cpow _ _ (by
+      rw [Complex.arg_ofReal_of_nonneg hz.1.le]; exact Real.pi_ne_zero.symm),
+    Complex.cpow_neg, inv_inv, Complex.cpow_sub _ _ hz0, Complex.cpow_one, div_eq_inv_mul]
 
 end Convolution
 
@@ -284,6 +381,237 @@ theorem convolve_ofRegular_eq_mellinConv (K f : ℝ → ℝ) {x : ℝ} (hx : 0 <
   · exact (mellinConv_apply_eq_convolveAt_of_mem K f ⟨hx, hx1⟩).symm
   · rw [convolveAt_collinearKernel_eq_zero_of_one_lt f K hx1,
       mellinConv_apply_eq_zero_of_notMem K f fun h => not_le.mpr hx1 h.2]
+
+/-!
+## The convolution theorem for the plus distribution
+
+The convolution of `[1 / (1 - z)]₊` with a density `f` at `x ∈ (0, 1]` is
+`∫₀¹ (1 - z)⁻¹ (mellinTestFunction f x z - f x) dz`: neither term converges on its own at
+`z = 1`, so the Mellin transform of the convolution is not covered by
+`Convolution.mellinDis_mellinConv`. When the double integral over `(x, z)` converges absolutely,
+Fubini's theorem exchanges the two integrations, and at fixed `z` the dilation of
+`Convolution.mellinDis_mellinTestFunction` turns the `x`-integral into
+`(z ^ (N - 1) - 1) M[f](N) / (1 - z)`. The joint integrability is a genuine hypothesis, as it
+is for associativity (`Convolution.mellinConv_assoc`); it holds for every density Lipschitz on
+`[0, 1]` when `0 < Re N`
+(`integrableOn_plusOneMinus_convolve_integrand_of_lipschitzOnWith`).
+-/
+
+/-- The Mellin integrand of `[1 / (1 - z)]₊ ⊗ f` at a point `x` of `(0, 1]` is the integral over
+`z` of the joint integrand. -/
+private theorem cpow_mul_convolve_plusOneMinus {f : ℝ → ℝ} {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
+    (N : ℂ) :
+    (x : ℂ) ^ (N - 1) * (convolve plusOneMinus f x : ℂ) =
+      ∫ z in Ioc (0 : ℝ) 1, (x : ℂ) ^ (N - 1) *
+        (((1 - z)⁻¹ * (mellinTestFunction f x z - f x) : ℝ) : ℂ) := by
+  rw [convolve_def, plusOneMinus_def, plusFunctional_def, mellinTestFunction_one f hx.2,
+    intervalIntegral.integral_of_le zero_le_one, ← integral_complex_ofReal, integral_const_mul]
+
+/-- If the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f`, written as a double integral over the unit
+square, converges absolutely, then so does the Mellin transform of the convolution. -/
+theorem mellinDisConvergent_convolve_plusOneMinus {f : ℝ → ℝ} {N : ℂ}
+    (hint : IntegrableOn (fun p : ℝ × ℝ => (p.1 : ℂ) ^ (N - 1) *
+      (((1 - p.2)⁻¹ * (mellinTestFunction f p.1 p.2 - f p.1) : ℝ) : ℂ)) (Ioc 0 1 ×ˢ Ioc 0 1)) :
+    MellinDisConvergent (convolve plusOneMinus f) N := by
+  rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict] at hint
+  exact (integrableOn_congr_fun (fun x hx => cpow_mul_convolve_plusOneMinus hx N)
+    measurableSet_Ioc).2 hint.integral_prod_left
+
+/-- **The convolution theorem for the plus distribution.** If the Mellin transform of `f`
+converges at `N` and the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f`, written as a double integral
+over the unit square, converges absolutely, then
+`M[[1 / (1 - z)]₊ ⊗ f](N) = (∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz) M[f](N)`: the transform of the
+convolution is the moment of the plus distribution times the transform of the density. At a real
+index the first factor is the pairing of `[1 / (1 - z)]₊` with `z ^ (N - 1)`
+(`EpsilonEridani.ofReal_plusOneMinus_rpow_sub_one`). -/
+theorem mellinDis_convolve_plusOneMinus {f : ℝ → ℝ} {N : ℂ} (hf : MellinDisConvergent f N)
+    (hint : IntegrableOn (fun p : ℝ × ℝ => (p.1 : ℂ) ^ (N - 1) *
+      (((1 - p.2)⁻¹ * (mellinTestFunction f p.1 p.2 - f p.1) : ℝ) : ℂ)) (Ioc 0 1 ×ˢ Ioc 0 1)) :
+    mellinDis (convolve plusOneMinus f) N =
+      (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) * mellinDis f N := by
+  rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict] at hint
+  rw [mellinDis_def, setIntegral_congr_fun measurableSet_Ioc
+    (fun x hx => cpow_mul_convolve_plusOneMinus hx N), integral_integral_swap hint,
+    intervalIntegral.integral_of_le zero_le_one, ← integral_mul_const]
+  refine setIntegral_congr_fun measurableSet_Ioc fun z hz => ?_
+  have hA := (mellinDisConvergent_mellinTestFunction_iff (f := f) hz (N := N)).2 hf
+  have h := mellinDis_mellinTestFunction f hz N
+  rw [mellinDis_def] at h
+  simp only [Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_inv]
+  calc ∫ x in Ioc (0 : ℝ) 1, (x : ℂ) ^ (N - 1) *
+        ((1 - (z : ℂ))⁻¹ * ((mellinTestFunction f x z : ℂ) - (f x : ℂ)))
+      = ∫ x in Ioc (0 : ℝ) 1, (1 - (z : ℂ))⁻¹ *
+          ((x : ℂ) ^ (N - 1) * (mellinTestFunction f x z : ℂ) - (x : ℂ) ^ (N - 1) * (f x : ℂ)) :=
+        integral_congr_ae (Eventually.of_forall fun x => by ring)
+    _ = (1 - (z : ℂ))⁻¹ * ((z : ℂ) ^ (N - 1) * mellinDis f N - mellinDis f N) := by
+        rw [integral_const_mul, integral_sub hA hf, h, mellinDis_def]
+    _ = ((z : ℂ) ^ (N - 1) - 1) / (1 - z) * mellinDis f N := by ring
+
+/-- The plus-convolution integrand of a Lipschitz function is bounded by `K / z` for `x ≤ z` and
+by `K / (1 - z)` for `z < x`, with `K = 2 L + |g 1|`. -/
+private theorem abs_inv_one_sub_mul_mellinTestFunction_sub_le {g : ℝ → ℝ} {L : NNReal}
+    (hg : LipschitzWith L g) {x z : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hz : z ∈ Ioc (0 : ℝ) 1) :
+    |(1 - z)⁻¹ * (mellinTestFunction g x z - g x)| ≤
+      (2 * L + |g 1|) * if x ≤ z then z⁻¹ else (1 - z)⁻¹ := by
+  have hb : |g x| ≤ |g 1| + L := by
+    have h := hg.dist_le_mul x 1
+    rw [Real.dist_eq, Real.dist_eq, abs_sub_comm x 1, abs_of_nonneg (sub_nonneg.2 hx.2)] at h
+    have := abs_sub_abs_le_abs_sub (g x) (g 1)
+    nlinarith [hx.1, NNReal.coe_nonneg L]
+  split_ifs with hxz
+  · rw [mellinTestFunction_of_le g hxz]
+    rcases eq_or_lt_of_le hz.2 with rfl | hz1
+    · simp only [sub_self, inv_zero, zero_mul, abs_zero]
+      positivity
+    have hz0 := hz.1
+    have h1z : 0 < 1 - z := sub_pos.2 hz1
+    have hab : |g (x / z) - g x| ≤ L * (x / z - x) := by
+      have hnn : 0 ≤ x / z - x := by
+        rw [sub_nonneg, le_div_iff₀ hz0]
+        exact mul_le_of_le_one_right hx.1.le hz.2
+      have h := hg.dist_le_mul (x / z) x
+      rwa [Real.dist_eq, Real.dist_eq, abs_of_nonneg hnn] at h
+    -- Split off the increment `g (x / z) - g x`, which the Lipschitz bound controls.
+    have e : (1 - z)⁻¹ * (g (x / z) / z - g x) =
+        (g (x / z) - g x) / (z * (1 - z)) + g x / z := by
+      field_simp
+      ring
+    have h1 : |(g (x / z) - g x) / (z * (1 - z))| ≤ L / z := by
+      rw [abs_div, abs_of_pos (mul_pos hz0 h1z), div_le_div_iff₀ (mul_pos hz0 h1z) hz0]
+      calc |g (x / z) - g x| * z ≤ L * (x / z - x) * z := by gcongr
+        _ = L * x * (1 - z) := by field_simp
+        _ ≤ L * z * (1 - z) := by gcongr
+        _ = L * (z * (1 - z)) := by ring
+    have h2 : |g x / z| ≤ (|g 1| + L) / z := by
+      rw [abs_div, abs_of_pos hz0]
+      gcongr
+    rw [e]
+    calc _ ≤ |(g (x / z) - g x) / (z * (1 - z))| + |g x / z| := abs_add_le _ _
+      _ ≤ L / z + (|g 1| + L) / z := add_le_add h1 h2
+      _ = _ := by rw [div_eq_mul_inv, div_eq_mul_inv]; ring
+  · rw [mellinTestFunction_of_lt g (not_le.1 hxz), zero_sub, abs_mul, abs_neg,
+      abs_of_nonneg (inv_nonneg.2 (sub_nonneg.2 hz.2)), mul_comm]
+    exact mul_le_mul_of_nonneg_right (by linarith [NNReal.coe_nonneg L])
+      (inv_nonneg.2 (sub_nonneg.2 hz.2))
+
+/-- The weighted bound `x ^ (σ - 1)` times that of `abs_inv_one_sub_mul_mellinTestFunction_sub_le`,
+with `x ^ (σ - 1) ≤ 1 + z ^ (σ - 1)` used for `z < x`, is integrable on the unit square for
+`0 < σ`: at fixed `z < 1` its integral over `x` is `K (z ^ (σ - 1) / σ + 1 + z ^ (σ - 1))`.
+The proof checks the two conditions of `integrable_prod_iff'`: integrability of each `z`-section,
+split at `x = z`, and integrability in `z` of the section integrals, computed on `(0, 1)`. -/
+private theorem integrableOn_mul_ite_rpow_inv {K σ : ℝ} (hK : 0 ≤ K) (hσ : 0 < σ) :
+    IntegrableOn (fun p : ℝ × ℝ => K * if p.1 ≤ p.2 then p.1 ^ (σ - 1) * p.2⁻¹
+      else (1 + p.2 ^ (σ - 1)) * (1 - p.2)⁻¹) (Ioc 0 1 ×ˢ Ioc 0 1) := by
+  have hmeas : Measurable fun p : ℝ × ℝ => K * if p.1 ≤ p.2 then p.1 ^ (σ - 1) * p.2⁻¹
+      else (1 + p.2 ^ (σ - 1)) * (1 - p.2)⁻¹ :=
+    measurable_const.mul (Measurable.ite (measurableSet_le measurable_fst measurable_snd)
+      (by fun_prop) (by fun_prop))
+  rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict,
+    integrable_prod_iff' hmeas.aestronglyMeasurable]
+  have hr : IntegrableOn (fun x : ℝ => x ^ (σ - 1)) (Ioc 0 1) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
+      (intervalIntegral.intervalIntegrable_rpow' (by linarith))
+  -- At fixed `z`, the bound is `K x ^ (σ - 1) / z` on `(0, z]` and a constant on `(z, 1]`.
+  have hsec : ∀ z ∈ Ioc (0 : ℝ) 1, IntegrableOn (fun x : ℝ => K * if x ≤ z then x ^ (σ - 1) * z⁻¹
+      else (1 + z ^ (σ - 1)) * (1 - z)⁻¹) (Ioc 0 1) := fun z hz => by
+    rw [← Ioc_union_Ioc_eq_Ioc hz.1.le hz.2]
+    refine IntegrableOn.union ?_ ?_
+    · refine IntegrableOn.congr_fun (f := fun x => x ^ (σ - 1) * (K * z⁻¹))
+        ((hr.mono_set (Ioc_subset_Ioc_right hz.2)).mul_const _) (fun x hx => ?_) measurableSet_Ioc
+      simp only [hx.2, ↓reduceIte]
+      ring
+    · exact (integrableOn_const (C := K * ((1 + z ^ (σ - 1)) * (1 - z)⁻¹))
+        measure_Ioc_lt_top.ne).congr_fun
+        (fun x hx => by simp only [not_le.2 hx.1, ↓reduceIte]) measurableSet_Ioc
+  refine ⟨(ae_restrict_iff' measurableSet_Ioc).2 (Eventually.of_forall hsec), ?_⟩
+  have hval : ∀ z ∈ Ioo (0 : ℝ) 1, (∫ x in Ioc (0 : ℝ) 1, ‖K * if x ≤ z then x ^ (σ - 1) * z⁻¹
+      else (1 + z ^ (σ - 1)) * (1 - z)⁻¹‖) = K * (z ^ (σ - 1) / σ + (1 + z ^ (σ - 1))) :=
+      fun z hz => by
+    have hn : IntegrableOn (fun x => ‖K * if x ≤ z then x ^ (σ - 1) * z⁻¹
+        else (1 + z ^ (σ - 1)) * (1 - z)⁻¹‖) (Ioc 0 1) := (hsec z (Ioo_subset_Ioc_self hz)).norm
+    have hz1 : 0 < 1 - z := sub_pos.2 hz.2
+    rw [← Ioc_union_Ioc_eq_Ioc hz.1.le hz.2.le,
+      setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
+        (hn.mono_set (Ioc_subset_Ioc_right hz.2.le))
+        (hn.mono_set (Ioc_subset_Ioc_left hz.1.le)),
+      setIntegral_congr_fun (s := Ioc 0 z) measurableSet_Ioc
+        (g := fun x => K * z⁻¹ * x ^ (σ - 1)) fun x hx => by
+        simp only [hx.2, ↓reduceIte, Real.norm_eq_abs]
+        rw [abs_of_nonneg (mul_nonneg hK (mul_nonneg (Real.rpow_nonneg hx.1.le _)
+          (inv_nonneg.2 hz.1.le)))]
+        ring,
+      setIntegral_congr_fun (s := Ioc z 1) measurableSet_Ioc
+        (g := fun _ => K * ((1 + z ^ (σ - 1)) * (1 - z)⁻¹)) fun x hx => by
+        simp only [not_le.2 hx.1, ↓reduceIte, Real.norm_eq_abs]
+        exact abs_of_nonneg (mul_nonneg hK (mul_nonneg
+          (add_nonneg zero_le_one (Real.rpow_nonneg hz.1.le _)) (inv_nonneg.2 hz1.le))),
+      integral_const_mul, ← intervalIntegral.integral_of_le hz.1.le,
+      integral_rpow (Or.inl (by linarith)), setIntegral_const,
+      Real.volume_real_Ioc_of_le hz.2.le, smul_eq_mul, sub_add_cancel,
+      Real.zero_rpow hσ.ne', sub_zero, Real.rpow_sub_one hz.1.ne']
+    field_simp
+  refine IntegrableOn.congr_fun_ae (f := fun z => K * ((σ⁻¹ + 1) * z ^ (σ - 1) + 1))
+    (((hr.const_mul (σ⁻¹ + 1)).add (integrableOn_const (C := 1)
+    measure_Ioc_lt_top.ne)).const_mul K) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc,
+    ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz h1
+  rw [hval z ⟨hz.1, lt_of_le_of_ne hz.2 h1⟩]
+  ring
+
+/-- **Lipschitz densities satisfy the hypothesis of the plus convolution theorem.** For `f`
+Lipschitz on `[0, 1]` and `0 < Re N`, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f`, written as a
+double integral over the unit square, converges absolutely. With `K = 2 L + |f 1|`, the
+integrand is bounded by `K x ^ (Re N - 1) / z` for `x ≤ z` and by
+`K (1 + z ^ (Re N - 1)) / (1 - z)` for `z < x`, and these bounds are integrable on the square. -/
+theorem integrableOn_plusOneMinus_convolve_integrand_of_lipschitzOnWith {f : ℝ → ℝ}
+    {L : NNReal} (hf : LipschitzOnWith L f (Icc 0 1)) {N : ℂ} (hN : 0 < N.re) :
+    IntegrableOn (fun p : ℝ × ℝ => (p.1 : ℂ) ^ (N - 1) *
+      (((1 - p.2)⁻¹ * (mellinTestFunction f p.1 p.2 - f p.1) : ℝ) : ℂ)) (Ioc 0 1 ×ˢ Ioc 0 1) := by
+  -- Replace `f` by a Lipschitz extension `g` to the whole line: on the unit square the integrand
+  -- sees `f` only on `[0, 1]`, and `g` is measurable.
+  obtain ⟨g, hg, hfg⟩ := hf.extend_real
+  have hs : MeasurableSet (Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) :=
+    measurableSet_Ioc.prod measurableSet_Ioc
+  have heq : EqOn (fun p : ℝ × ℝ => (p.1 : ℂ) ^ (N - 1) *
+      (((1 - p.2)⁻¹ * (mellinTestFunction f p.1 p.2 - f p.1) : ℝ) : ℂ))
+      (fun p : ℝ × ℝ => (p.1 : ℂ) ^ (N - 1) *
+      (((1 - p.2)⁻¹ * (mellinTestFunction g p.1 p.2 - g p.1) : ℝ) : ℂ))
+      (Ioc 0 1 ×ˢ Ioc 0 1) := by
+    rintro ⟨x, z⟩ ⟨hx, hz⟩
+    have hx' : x ∈ Icc (0 : ℝ) 1 := Ioc_subset_Icc_self hx
+    rcases le_or_gt x z with hxz | hzx
+    · have hxz' : x / z ∈ Icc (0 : ℝ) 1 :=
+        ⟨div_nonneg hx.1.le hz.1.le, (div_le_one hz.1).2 hxz⟩
+      simp only [mellinTestFunction_of_le _ hxz, hfg hxz', hfg hx']
+    · simp only [mellinTestFunction_of_lt _ hzx, hfg hx']
+  rw [integrableOn_congr_fun heq hs]
+  have hK : 0 ≤ 2 * (L : ℝ) + |g 1| := by positivity
+  refine (integrableOn_mul_ite_rpow_inv hK hN).mono' ?_
+    ((ae_restrict_iff' hs).2 (Eventually.of_forall ?_))
+  · exact (((Complex.measurable_ofReal.comp measurable_fst).pow_const _).mul
+      (Complex.measurable_ofReal.comp (((measurable_const.sub measurable_snd).inv).mul
+        ((measurable_mellinTestFunction hg.continuous.measurable).sub
+          (hg.continuous.measurable.comp measurable_fst))))).aestronglyMeasurable
+  · rintro ⟨x, z⟩ ⟨hx, hz⟩
+    have hre : (N - 1).re = N.re - 1 := by simp
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_cpow_eq_rpow_re_of_pos hx.1,
+      hre]
+    have hb := abs_inv_one_sub_mul_mellinTestFunction_sub_le hg hx hz
+    have hx0 : 0 ≤ x ^ (N.re - 1) := Real.rpow_nonneg hx.1.le _
+    dsimp only
+    split_ifs at hb ⊢ with hxz
+    · calc _ ≤ x ^ (N.re - 1) * ((2 * L + |g 1|) * z⁻¹) := mul_le_mul_of_nonneg_left hb hx0
+        _ = _ := by ring
+    · -- For `z < x` the weight is at most `1` if `Re N ≥ 1` and at most `z ^ (Re N - 1)` if not.
+      have hz0 : 0 ≤ z ^ (N.re - 1) := Real.rpow_nonneg hz.1.le _
+      have hxle : x ^ (N.re - 1) ≤ 1 + z ^ (N.re - 1) := by
+        rcases le_or_gt 0 (N.re - 1) with h | h
+        · exact (Real.rpow_le_one hx.1.le hx.2 h).trans (le_add_of_nonneg_right hz0)
+        · exact (Real.rpow_le_rpow_of_nonpos hz.1 (not_le.1 hxz).le h.le).trans
+            (le_add_of_nonneg_left zero_le_one)
+      calc _ ≤ (1 + z ^ (N.re - 1)) * ((2 * L + |g 1|) * (1 - z)⁻¹) :=
+            mul_le_mul hxle hb (abs_nonneg _) (add_nonneg zero_le_one hz0)
+        _ = _ := by ring
 
 /-!
 ## The Born term is not a regular kernel

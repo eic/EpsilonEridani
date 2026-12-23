@@ -51,8 +51,9 @@ holomorphy on the half-plane `b < Re N`.
 The convolution theorem in `EpsilonEridani.QFT.Factorization.Convolution.Algebra` is for
 *integrable* coefficient functions. Physical splitting
 kernels have `1 / (1 - z)` endpoint singularities regulated by plus-distributions; those are not
-functions `ℝ → ℝ` and are out of scope, as is the corresponding `1 / (1 - z)` term of the
-transform. Extending the theorem to distributional kernels is a separate development.
+functions `ℝ → ℝ`, and their convolution theorem is proved for coefficient functionals in
+`EpsilonEridani.QFT.Factorization.Convolution.Functional`
+(`CoefficientFunctional.mellinDis_convolve_plusOneMinus`).
 
 ## Table of contents
 
