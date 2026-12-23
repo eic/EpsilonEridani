@@ -15,7 +15,7 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
-import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.IsometryEquivExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.IsometryExtensions
 
 /-!
 # Extensions of the Minkowski product on Lorentz vectors
@@ -140,9 +140,9 @@ theorem _root_.EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv {d : ℕ}
     (e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
       (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap) :
     minkowskiProduct.toBilinForm.IsOrthogonal e.toLinearEquiv.toLinearMap :=
-  LinearMap.BilinForm.isOrthogonal_of_isometryEquiv
+  LinearMap.BilinForm.isOrthogonal_of_isometry
     (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
-    EpsilonEridani.isSymm_toBilinForm_minkowskiProduct e
+    EpsilonEridani.isSymm_toBilinForm_minkowskiProduct e.toIsometry
 
 /-- The Lorentz action `p ↦ Λ • p` as an isometry of the Minkowski product, which it preserves
 (`minkowskiProduct_invariant`). Through it, statements about isometries `g →bᵢ h` of abstract

@@ -141,24 +141,30 @@ lemma isAnisotropicOrthogonalCompl_iff {g : BilinForm R M} {a b : M} :
   exact ⟨fun h u hu huu => by_contra fun hne => h.apply_self_ne_zero u hu.1 hu.2 hne huu,
     fun h => ⟨fun u hau hbu hne huu => hne (h u ⟨hau, hbu⟩ huu)⟩⟩
 
+/-- The determinant of the Gram matrix of an ordered pair. -/
+def pairGramDet (g : BilinForm R M) (a b : M) : R :=
+  g a a * g b b - g a b * g b a
+
+lemma pairGramDet_def (g : BilinForm R M) (a b : M) :
+    g.pairGramDet a b = g a a * g b b - g a b * g b a := (rfl)
+
+/-- Exchanging the vectors leaves the Gram determinant unchanged. -/
+lemma pairGramDet_comm (g : BilinForm R M) (a b : M) :
+    g.pairGramDet b a = g.pairGramDet a b := by
+  simp only [pairGramDet_def]
+  ring
+
+/-- The Gram determinant is preserved by a form-preserving linear map. -/
+@[simp]
+lemma pairGramDet_map (g : BilinForm R M) {f : M →ₗ[R] M} (hf : g.IsOrthogonal f) (a b : M) :
+    g.pairGramDet (f a) (f b) = g.pairGramDet a b := by
+  simp only [pairGramDet_def, hf a a, hf b b, hf a b, hf b a]
+
 end CommRing
 
 section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-/-- The determinant of the Gram matrix of an ordered pair. -/
-def pairGramDet (g : BilinForm K V) (a b : V) : K :=
-  g a a * g b b - g a b * g b a
-
-lemma pairGramDet_def (g : BilinForm K V) (a b : V) :
-    g.pairGramDet a b = g a a * g b b - g a b * g b a := (rfl)
-
-/-- Exchanging the vectors leaves the Gram determinant unchanged. -/
-lemma pairGramDet_comm (g : BilinForm K V) (a b : V) :
-    g.pairGramDet b a = g.pairGramDet a b := by
-  simp only [pairGramDet_def]
-  ring
 
 /-- The vector in the span of the pair dual to the first vector, when the Gram determinant
 is nonzero. -/
@@ -194,12 +200,6 @@ lemma pairDualRight_mem_span (g : BilinForm K V) (a b : V) :
     g.pairDualRight a b ∈ Submodule.span K {a, b} := by
   rw [← pairDualLeft_comm, Set.pair_comm a b]
   exact g.pairDualLeft_mem_span b a
-
-/-- The Gram determinant is preserved by a form-preserving linear map. -/
-@[simp]
-lemma pairGramDet_map (g : BilinForm K V) {f : V →ₗ[K] V} (hf : g.IsOrthogonal f) (a b : V) :
-    g.pairGramDet (f a) (f b) = g.pairGramDet a b := by
-  simp only [pairGramDet_def, hf a a, hf b b, hf a b, hf b a]
 
 /-- A form-preserving linear map transports the first Gram-dual vector. -/
 @[simp]
