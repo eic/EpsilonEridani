@@ -6,9 +6,10 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Graph.CycleMatroid
-public import TauCeti.Combinatorics.Graph.Orientation.Laplacian
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Combinatorics.Graph.Orientation.Cochains
+public import TauCeti.Combinatorics.Graph.Orientation.Subgraph
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
-public import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Incidence matrices and the cycle space of multigraphs
@@ -19,7 +20,7 @@ transpose of this matrix, with positive sign at the tail and negative sign at th
 The cut space is the existing `Graph.exactCochains`, the range of the edge differential.
 
 For finitely many vertices, the rank is the vertex count minus the connected-component
-count over rings satisfying rank-nullity and the strong rank condition. Over a field,
+count over commutative rings satisfying the strong rank condition. Over such rings,
 the cycle space has dimension the loop number. Over a commutative ring, the cut space is the
 orthogonal complement of the cycle space, and for a finite vertex set a vertex source is a
 boundary exactly when its sum on each component is zero.
@@ -32,7 +33,7 @@ TauCeti's Serre-graph API in `TauCeti.Combinatorics.Graph.Serre.Cycle.Basis`.
 
 ## References
 
-* TauCeti, `Graph.finrank_ker_edgeDifferentialLinear` and
+* TauCeti, `Graph.mem_ker_edgeDifferentialLinear_iff` and
   `SimpleGraph.isTotallyUnimodular_orientedIncMatrix`.
 * R. B. Bapat, *Graphs and Matrices*, second edition, Springer, 2014, Chapter 2.
 * N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach, 1971, Chapter 1.
@@ -192,33 +193,50 @@ theorem mem_cycleSpace_restrict_of_support_subset [Fintype E(G)] {H : Graph α �
 
 end Boundary
 
-section CycleSpace
-
 /-- The rank of the signed incidence matrix is the number of vertices minus the number
 of connected components. Only the vertex set needs to be finite. -/
 theorem rank_signedIncMatrix (K : Type w) [CommRing K] [StrongRankCondition K]
-    [HasRankNullity.{max u w} K] (o : G.Orientation) [Finite V(G)] :
+    (o : G.Orientation) [Finite V(G)] :
     (signedIncMatrix K o.tail o.head).rank = V(G).ncard - G.componentCount := by
+  classical
   let : Fintype V(G) := Fintype.ofFinite _
-  have h := (edgeDifferentialLinear K (A := K) o.tail o.head).finrank_range_add_finrank_ker
-  rw [finrank_ker_edgeDifferentialLinear K o, edgeDifferentialLinear_eq_mulVecLin,
-    finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, Fintype.card_eq_nat_card,
-    Nat.card_coe_set_eq] at h
-  omega
-
-variable (K : Type*) [Field K] (o : G.Orientation)
-
-/-- The dimension of the cycle space equals the number of independent loops. -/
-theorem finrank_cycleSpace [Finite V(G)] [Fintype E(G)] :
-    Module.finrank K (cycleSpace K o) = G.loopNumber := by
-  let : Fintype V(G) := Fintype.ofFinite _
-  rw [cycleSpace_def, Matrix.finrank_ker_mulVecLin, rank_transpose, rank_signedIncMatrix,
-    Fintype.card_eq_nat_card, Nat.card_coe_set_eq]
-  have h := G.loopNumber_add_ncard_vertexSet
-  have hc := componentCount_le_ncard_vertexSet (G := G)
-  omega
-
-end CycleSpace
+  have hrep (C : G.toSimpleGraph.ConnectedComponent) :
+      ∃ v, G.toSimpleGraph.connectedComponentMk v = C := C.exists_rep
+  choose r hr using hrep
+  let S := Pi.spanSubset K (Set.range r)ᶜ
+  let d := edgeDifferentialLinear K (A := K) o.tail o.head
+  -- A potential vanishing at every component representative is determined by its differential.
+  have hinj : Function.Injective (d.domRestrict S) := by
+    rw [← LinearMap.ker_eq_bot]
+    refine (Submodule.eq_bot_iff _).mpr fun f hf => ?_
+    rw [LinearMap.mem_ker, LinearMap.domRestrict_apply] at hf
+    have hconst := (mem_ker_edgeDifferentialLinear_iff K o f.val).mp
+      (LinearMap.mem_ker.mpr hf)
+    apply Subtype.ext
+    funext v
+    rw [hconst v (r (G.toSimpleGraph.connectedComponentMk v))
+      (toSimpleGraph_connectedComponentMk_eq_iff.mp (hr _).symm)]
+    exact Pi.mem_spanSubset_iff.mp f.property _ (by simp)
+  -- Subtracting a componentwise constant makes any potential vanish at the representatives.
+  have hrange : LinearMap.range (d.domRestrict S) = LinearMap.range d := by
+    refine le_antisymm (LinearMap.range_domRestrict_le_range d S) ?_
+    rintro _ ⟨f, rfl⟩
+    let g : V(G) → K := f ∘ r ∘ G.toSimpleGraph.connectedComponentMk
+    have hg : g ∈ LinearMap.ker d := by
+      apply (mem_ker_edgeDifferentialLinear_iff K o g).mpr
+      intro x y hxy
+      simp only [g, Function.comp_apply, toSimpleGraph_connectedComponentMk_eq_iff.mpr hxy]
+    have hfg : f - g ∈ S := by
+      apply Pi.mem_spanSubset_iff.mpr
+      intro v hv
+      obtain ⟨C, rfl⟩ := Set.notMem_compl_iff.mp hv
+      simp [g, hr]
+    refine ⟨⟨f - g, hfg⟩, ?_⟩
+    rw [LinearMap.domRestrict_apply, map_sub, LinearMap.mem_ker.mp hg, sub_zero]
+  rw [← finrank_range_mulVecLin, ← edgeDifferentialLinear_eq_mulVecLin, ← hrange,
+    LinearMap.finrank_range_of_inj hinj, Pi.dim_spanSubset, Set.ncard_compl,
+    Set.ncard_range_of_injective (Function.LeftInverse.injective hr), Nat.card_coe_set_eq,
+    componentCount_eq_natCard_toSimpleGraph]
 
 section CycleCoordinates
 
@@ -382,23 +400,20 @@ theorem cycleChordCoordinates_surjective : Function.Surjective (cycleChordCoordi
   have hcd := hc (i d) d.property.2
   simp [z, i, Pi.basisFun_apply, Pi.single_apply, hcd, Subtype.ext_iff]
 
-/-- Restriction to chords of a spanning forest is bijective. -/
-theorem cycleChordCoordinates_bijective : Function.Bijective (cycleChordCoordinates R o F) :=
-  ⟨cycleChordCoordinates_injective hF R o, cycleChordCoordinates_surjective hF R o⟩
-
 /-- Coefficients on the complement of a spanning forest uniquely determine a cycle, and
 every assignment on that complement arises from a cycle. These are the free loop momenta. -/
 noncomputable def cycleEquiv :
     cycleSpace R o ≃ₗ[R] ((E(G) \ F : Set β) → R) :=
   LinearEquiv.ofBijective (cycleChordCoordinates R o F)
-    (cycleChordCoordinates_bijective hF R o)
+    ⟨cycleChordCoordinates_injective hF R o, cycleChordCoordinates_surjective hF R o⟩
 
 /-- The cycle coordinate equivalence reads the original edge coefficient at each chord. -/
 @[simp]
 theorem cycleEquiv_apply
     (c : cycleSpace R o) (e : (E(G) \ F : Set β)) :
     cycleEquiv hF R o c e = c.val ⟨e.val, e.property.1⟩ := by
-  rw [cycleEquiv, LinearEquiv.ofBijective_apply, cycleChordCoordinates_apply]
+  -- The inlined bijectivity proof is elaborated with the unfolded `Function.Bijective` type.
+  erw [cycleEquiv, LinearEquiv.ofBijective_apply, cycleChordCoordinates_apply]
 
 /-- Completing chord coordinates preserves every prescribed coefficient. -/
 @[simp]
@@ -428,13 +443,30 @@ theorem cycleBasis_apply_chord [DecidableEq (E(G) \ F : Set β)]
     (cycleBasis hF R o e).val ⟨d.val, d.property.1⟩ = if e = d then 1 else 0 := by
   rw [← cycleBasis_repr hF R o, Module.Basis.repr_self_apply]
 
+/-- The complete chord-coordinate vector of a fundamental cycle is its unit vector. -/
+@[simp]
+theorem cycleChordCoordinates_cycleBasis [DecidableEq (E(G) \ F : Set β)]
+    (e : (E(G) \ F : Set β)) :
+    cycleChordCoordinates R o F (cycleBasis hF R o e) = Pi.single e 1 := by
+  ext d
+  simp [Pi.single_apply, eq_comm]
+
 end IsSpanningForest
+
+/-- The dimension of the cycle space equals the number of independent loops. -/
+theorem finrank_cycleSpace (K : Type*) [CommRing K] [StrongRankCondition K]
+    (o : G.Orientation) [Finite V(G)] [Fintype E(G)] :
+    Module.finrank K (cycleSpace K o) = G.loopNumber := by
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  rw [Module.finrank_eq_nat_card_basis (IsSpanningForest.cycleBasis hF K o), Nat.card_coe_set_eq,
+    hF.ncard_sdiff_eq_loopNumber]
 
 section CycleCoordinates
 
 variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
 
 /-- The cycle space is trivial exactly when the graph is a forest. -/
+@[simp]
 theorem cycleSpace_eq_bot_iff [Nontrivial R] : cycleSpace R o = ⊥ ↔ G.IsForest := by
   constructor
   · intro h
