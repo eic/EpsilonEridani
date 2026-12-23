@@ -399,7 +399,7 @@ theorem quarkEqualTimeProfile_temporal_eq_ioffeTimeDistribution
     have hp : K.p.timeComponent ≠ 0 := K.timeComponent_p_pos.ne'
     rw [minkowskiMatrix.inl_0_inl_0, one_mul]
     field_simp [hp]
-  · simp [hz, minkowskiProduct_basis_right, minkowskiMatrix]
+  · simp [hz, minkowskiProduct_basis_right]
 
 end QuarkBilocal
 
