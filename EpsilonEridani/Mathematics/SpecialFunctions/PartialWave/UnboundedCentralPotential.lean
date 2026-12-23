@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.PartialWave.CentralPotential
-public import TauCeti.MeasureTheory.Function.Lp.MaximalMultiplication.Basic
+public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.MaximalMultiplication.BasicExtensions
 
 /-!
 # Unbounded central multiplication in partial waves
@@ -52,46 +52,23 @@ theorem mem_graph_maximalMultiplication_radial_iff (a : ℝ → 𝕜)
         (maximalMultiplication (E := 𝕜) 2 dr (fun r : R ↦ a r)).graph := by
   -- Rescale the multiplication equation so that both coefficients are bounded by one.
   let d : ℝ → 𝕜 := fun r ↦ ((1 + ‖a r‖ : ℝ) : 𝕜)⁻¹
-  have hd : MemLp (fun r : R ↦ d r) ∞ dr := by
-    refine memLp_top_inv_of_ae_le_norm (ε := 1) ?_ zero_lt_one ?_
-    · exact RCLike.continuous_ofReal.comp_aestronglyMeasurable
-        (aestronglyMeasurable_const.add ha.norm)
-    · exact ae_of_all _ fun r ↦ by
-        rw [RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-        exact le_add_of_nonneg_right (norm_nonneg _)
-  have hc : MemLp (fun r : R ↦ d r * a r) ∞ dr := by
-    apply memLp_top_of_bound (hd.aestronglyMeasurable.fun_mul ha) 1
-    exact ae_of_all _ fun r ↦ by
-      simp only [d, norm_mul, norm_inv, RCLike.norm_ofReal]
-      rw [abs_of_nonneg (by positivity : 0 ≤ 1 + ‖a r.val‖), ← div_eq_inv_mul,
-        div_le_iff₀ (by positivity), one_mul]
-      exact le_add_of_nonneg_left zero_le_one
+  have hd : MemLp (fun r : R ↦ d r) ∞ dr := memLp_top_inv_one_add_norm ha
+  have hc : MemLp (fun r : R ↦ d r * a r) ∞ dr := memLp_top_inv_one_add_norm_mul ha
   let u := hd.toLp _
   let v := hc.toLp _
-  have hclear (r : ℝ) (x y : 𝕜) : y = a r • x ↔ d r * y = (d r * a r) * x := by
-    have hne : d r ≠ 0 := inv_ne_zero (RCLike.ofReal_ne_zero.mpr (by positivity))
-    rw [smul_eq_mul, mul_assoc, mul_right_inj' hne]
+  have hd0 (r : ℝ) : d r ≠ 0 := inv_ne_zero (RCLike.ofReal_ne_zero.mpr (by positivity))
   have hrad (x y : Lp 𝕜 2 dr) :
       (x, y) ∈ (maximalMultiplication (E := 𝕜) 2 dr (fun r : R ↦ a r)).graph ↔
-        multiplicationOperator u y = multiplicationOperator v x := by
-    rw [mem_graph_maximalMultiplication_iff, Lp.ext_iff]
-    apply eventually_congr
-    filter_upwards [multiplicationOperator_ae u y, multiplicationOperator_ae v x,
-      hd.coeFn_toLp, hc.coeFn_toLp] with r hy hx hu hv
-    rw [hy, hx, hu, hv, smul_eq_mul, smul_eq_mul]
-    exact hclear r _ _
+        multiplicationOperator u y = multiplicationOperator v x :=
+    mem_graph_maximalMultiplication_iff_multiplicationOperator
+      (ae_of_all _ fun r : R ↦ hd0 r) hd.coeFn_toLp hc.coeFn_toLp x y
   have hamb :
       (f, g) ∈ (maximalMultiplication (E := 𝕜) 2 μ (fun x ↦ a ‖x‖)).graph ↔
         multiplicationOperator (radialSymbol μ u) g =
-          multiplicationOperator (radialSymbol μ v) f := by
-    rw [mem_graph_maximalMultiplication_iff, Lp.ext_iff]
-    apply eventually_congr
-    filter_upwards [multiplicationOperator_ae (radialSymbol μ u) g,
-      multiplicationOperator_ae (radialSymbol μ v) f,
-      coeFn_radialSymbol_of_ae_eq μ u (f := d) hd.coeFn_toLp,
-      coeFn_radialSymbol_of_ae_eq μ v (f := fun r ↦ d r * a r) hc.coeFn_toLp] with x hg hf hu hv
-    rw [hg, hf, hu, hv, smul_eq_mul, smul_eq_mul]
-    exact hclear ‖x‖ _ _
+          multiplicationOperator (radialSymbol μ v) f :=
+    mem_graph_maximalMultiplication_iff_multiplicationOperator (ae_of_all _ fun x ↦ hd0 ‖x‖)
+      (coeFn_radialSymbol_of_ae_eq μ u (f := d) hd.coeFn_toLp)
+      (coeFn_radialSymbol_of_ae_eq μ v (f := fun r ↦ d r * a r) hc.coeFn_toLp) f g
   -- The bounded intertwining theorem now transports the rescaled equation in both directions.
   rw [hamb]
   simp_rw [hrad, ← partialWaveTransform_multiplicationOperator_radialSymbol]
