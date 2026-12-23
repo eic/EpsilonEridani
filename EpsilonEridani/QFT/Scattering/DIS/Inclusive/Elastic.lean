@@ -73,6 +73,18 @@ theorem isLOFactorizedByCoefficient_f1LO_indicator (charge : Flavor → ℝ) {pq
   (isLOFactorizedByCoefficient_iff _ _ _).mpr fun x Q2 =>
     (loCoefficientStructureFunction_spinHalfChannel_hardF1 charge hpq f x Q2).symm
 
+private theorem mul_eq_indicator_Ioc (F : ℝ → ℝ) (x : ℝ)
+    (hF : x < 0 ∨ 1 < x → F x = 0) :
+    x * F x = (Ioc 0 1).indicator (fun z => z * F z) x := by
+  symm
+  apply Set.indicator_apply_eq_self.mpr
+  intro hx
+  rcases lt_trichotomy x 0 with hneg | heq | hpos
+  · simp [hF (Or.inl hneg)]
+  · simp [heq]
+  · have hgt : 1 < x := lt_of_not_ge fun h => hx ⟨hpos, h⟩
+    simp [hF (Or.inr hgt)]
+
 /-- For densities supported on the unit interval, the existing parton-model `f2LO` is
 leading-order factorized by the normalized elastic coefficient at every Bjorken fraction. -/
 theorem isLOFactorizedByCoefficient_f2LO (charge : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0)
@@ -82,14 +94,10 @@ theorem isLOFactorizedByCoefficient_f2LO (charge : Flavor → ℝ) {pq : ℝ} (h
   apply (isLOFactorizedByCoefficient_iff _ _ _).mpr
   intro x Q2
   rw [loCoefficientStructureFunction_spinHalfChannel_hardF2 charge hpq]
-  by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · rw [indicator_of_mem hx]
-  · rw [indicator_of_notMem hx, f2LO_def]
-    rcases lt_trichotomy x 0 with hneg | heq | hpos
-    · simp [hs _ _ _ (Or.inl hneg)]
-    · simp [heq]
-    · have hgt : 1 < x := lt_of_not_ge fun h => hx ⟨hpos, h⟩
-      simp [hs _ _ _ (Or.inr hgt)]
+  simp only [f2LO_def]
+  apply mul_eq_indicator_Ioc
+  intro hx
+  simp [hs _ _ _ hx]
 
 /-- Spin zero has the same normalized `F₂` as spin half. -/
 theorem loCoefficientStructureFunction_scalarChannel_hardF2 (charge : Flavor → ℝ) {pq : ℝ}
@@ -120,11 +128,10 @@ theorem loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3
       (fun i z q => z • (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF3Coefficient i z q)
       (fun i z q => valenceDensity f i q z) x Q2 =
       (Ioc 0 1).indicator (fun z => xf3NCLO v a f z Q2) x := by
+  rw [loCoefficientStructureFunction_smul_id,
+    loCoefficientStructureFunction_spinHalfChannelOdd_hardF3 v a hpq]
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · simp only [loCoefficientStructureFunction_of_mem _ _ hx, indicator_of_mem hx,
-      spinHalfChannelOdd_hardF3Coefficient_elasticWeight v a hpq hx.1.ne',
-      CoefficientFunctional.convolve_smul, CoefficientFunctional.convolve_deltaAtOne _ _ hx.2,
-      xf3NCLO_def, valenceDensity_apply, Finset.mul_sum]
+  · simp only [indicator_of_mem hx, xf3NCLO_def, valenceDensity_apply]
   · simp [hx]
 
 /-- For densities supported on `[0,1]`, the neutral-current `x F₃` is globally leading-order
@@ -137,13 +144,9 @@ theorem isLOFactorizedByCoefficient_xf3NCLO (v a : Flavor → ℝ) {pq : ℝ} (h
   apply (isLOFactorizedByCoefficient_iff _ _ _).mpr
   intro x Q2
   rw [loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3 v a hpq]
-  by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · rw [indicator_of_mem hx]
-  · rw [indicator_of_notMem hx, xf3NCLO_def]
-    rcases lt_trichotomy x 0 with hneg | heq | hpos
-    · simp [hs _ _ _ (Or.inl hneg)]
-    · simp [heq]
-    · have hgt : 1 < x := lt_of_not_ge fun h => hx ⟨hpos, h⟩
-      simp [hs _ _ _ (Or.inr hgt)]
+  simp only [xf3NCLO_def]
+  apply mul_eq_indicator_Ioc
+  intro hx
+  simp [hs _ _ _ hx]
 
 end EpsilonEridani.QFT.Scattering.DIS.Inclusive

@@ -133,6 +133,28 @@ theorem bilinMap_update_add (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → 
   ext v w
   simp only [bilinMap_apply, LinearMap.add_apply, vecCons_update, f.map_update_add]
 
+/-- The bilinear map vanishes when both fixed vectors are the same. -/
+@[simp]
+theorem bilinMap_pair_self (f : M [⋀^Fin 4]→ₗ[R] N) (a : M) :
+    f.bilinMap ![a, a] = 0 :=
+  f.bilinMap_eq_zero_of_eq (i := (0 : Fin 2)) (j := 1) (by simp) (by decide)
+
+/-- Scaling the first of two fixed vectors scales the bilinear map. -/
+@[simp]
+theorem bilinMap_pair_smul_fst (f : M [⋀^Fin 4]→ₗ[R] N) (a b : M) (r : R) :
+    f.bilinMap ![r • a, b] = r • f.bilinMap ![a, b] := by
+  have h (x : M) : Function.update ![a, b] 0 x = ![x, b] :=
+    Fin.update_cons_zero (α := fun _ => M) a ![b] x
+  simpa only [h] using f.bilinMap_update_smul ![a, b] 0 r a
+
+/-- Adding in the first of two fixed vectors adds the bilinear maps. -/
+@[simp]
+theorem bilinMap_pair_add_fst (f : M [⋀^Fin 4]→ₗ[R] N) (a b c : M) :
+    f.bilinMap ![a + b, c] = f.bilinMap ![a, c] + f.bilinMap ![b, c] := by
+  have h (x : M) : Function.update ![a, c] 0 x = ![x, c] :=
+    Fin.update_cons_zero (α := fun _ => M) a ![c] x
+  simpa only [h] using f.bilinMap_update_add ![a, c] 0 a b
+
 /-- Scaling the second of two fixed vectors scales the bilinear map. -/
 @[simp]
 theorem bilinMap_pair_smul_snd (f : M [⋀^Fin 4]→ₗ[R] N) (a b : M) (r : R) :

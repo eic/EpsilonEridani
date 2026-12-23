@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Decomposition
-public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.LeptonicTrace
 
 /-!
 # Parity-odd elastic partonic channel
@@ -21,8 +20,8 @@ normalization gives the Born coefficient `2 v a` for `F₃`. The elastic atom is
 by `CoefficientFunctional.deltaAtOne` in the Mellin fraction, as for the even channel.
 
 The symmetric coefficients of the vector/axial channel have effective charge squared
-`v² + a²`. The imaginary part is calculated using the massless helicity trace in
-`PVES.Electroweak.LeptonicTrace`. See Devenish and Cooper-Sarkar, *Deep Inelastic Scattering*
+`v² + a²`. The imaginary coefficient follows from the massless helicity trace evaluated in
+`PVES.Electroweak.PartonTrace`. See Devenish and Cooper-Sarkar, *Deep Inelastic Scattering*
 (2004), chapters 3 and 5.
 -/
 
@@ -34,7 +33,6 @@ namespace EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
 
 open EpsilonEridani.QFT.Factorization (CoefficientFunctional)
 open EpsilonEridani.QFT.Factorization.DIS (HardKernel)
-open Kinematics Hadronic Leptonic
 
 variable {Flavor : Type}
 
@@ -81,6 +79,16 @@ def spinHalfChannelOdd (v a : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ �
     (spinHalfChannelOdd v a pq weight).toElasticChannel =
       spinHalfChannel (fun i => Real.sqrt (v i ^ 2 + a i ^ 2)) pq weight := (rfl)
 
+/-- The odd coupling product of the vector/axial spin-half channel. -/
+@[simp] theorem spinHalfChannelOdd_vectorAxialCoupling (v a : Flavor → ℝ) (pq : ℝ)
+    (weight : ℝ → ℝ → ℝ → ℝ) :
+    (spinHalfChannelOdd v a pq weight).vectorAxialCoupling = fun i => v i * a i := (rfl)
+
+/-- The coefficient of the parity-odd tensor of the spin-half channel. -/
+@[simp] theorem spinHalfChannelOdd_oddCoeff (v a : Flavor → ℝ) (pq : ℝ)
+    (weight : ℝ → ℝ → ℝ → ℝ) :
+    (spinHalfChannelOdd v a pq weight).oddCoeff = fun z => 8 * z := (rfl)
+
 /-- The odd hard kernel before elastic normalization, including the vector/axial factors. -/
 theorem spinHalfChannelOdd_hardF3 (v a : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ → ℝ → ℝ)
     (i : Flavor) (x z Q2 : ℝ) :
@@ -102,45 +110,5 @@ theorem spinHalfChannelOdd_hardF3Coefficient_elasticWeight (v a : Flavor → ℝ
       CoefficientFunctional.deltaAtOne (2 * v i * a i) := by
   rw [ElasticChannelOdd.hardF3Coefficient,
     spinHalfChannelOdd_hardF3_elasticWeight v a hpq hx]
-
-section Trace
-
-open Lorentz Lorentz.Vector PVES.Electroweak
-
-/-- The parity-odd kinematic factor of the partonic trace, when the incoming and outgoing
-parton momenta are `z p` and `z p + q`, is `z` times the hadronic volume-form contraction. -/
-private theorem lMuNuOdd_partonic {V : Type} [AddCommGroup V] [Module ℝ V]
-    (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K P : DisKinematics V) (z : ℝ)
-    (hk : P.k = z • K.p) (hk' : P.kPrime = z • K.p + K.q) :
-    lMuNuOdd ε P = z • aOfAlt ε K := by
-  have hpair : ε.bilinMap ![z • K.p, z • K.p + K.q] = z • ε.bilinMap ![K.p, K.q] := by
-    rw [ε.bilinMap_pair_add_snd]
-    have hzero : ε.bilinMap ![z • K.p, z • K.p] = 0 :=
-      ε.bilinMap_eq_zero_of_eq (i := (0 : Fin 2)) (j := 1) (by simp) (by decide)
-    rw [hzero, zero_add]
-    simpa only [Matrix.vecCons, Fin.update_cons_zero] using
-      ε.bilinMap_update_smul ![K.p, K.q] (0 : Fin 2) z K.p
-  ext u w
-  have h := DFunLike.congr_fun (DFunLike.congr_fun hpair u) w
-  simpa only [lMuNuOdd_apply, aOfAlt_apply, hk, hk', ε.bilinMap_apply,
-    LinearMap.smul_apply] using h
-
-/-- The independent Dirac-trace calculation of the odd spin-half tensor coefficient. With
-massless spin densities, the half-sum of incoming helicities (spin average) has imaginary part
-`8 z vᵢ aᵢ` times the parity-odd basis `ε(·, ·, p, q) / 2`.
-Here `P` supplies the two parton momenta to the existing fermion trace. -/
-theorem spinAverageTrace_im_eq_spinHalfChannelOdd (v a : Flavor → ℝ) (i : Flavor)
-    (K P : DisKinematics (Vector 3)) (z pq : ℝ) (weight : ℝ → ℝ → ℝ → ℝ)
-    (hk : P.k = z • K.p) (hk' : P.kPrime = z • K.p + K.q) (u w : Vector 3) :
-    ((helicityLeptonicTrace P true ⟨v i, a i⟩ ⟨v i, a i⟩ u w +
-      helicityLeptonicTrace P false ⟨v i, a i⟩ ⟨v i, a i⟩ u w).im / 2) =
-      (spinHalfChannelOdd v a pq weight).vectorAxialCoupling i *
-        (spinHalfChannelOdd v a pq weight).oddCoeff z *
-        (((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) u w) := by
-  rw [helicityLeptonicTrace_true_add_false, lMuNuOdd_partonic _ _ _ _ hk hk']
-  simp [Complex.mul_im, Complex.mul_re, spinHalfChannelOdd]
-  ring
-
-end Trace
 
 end EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
