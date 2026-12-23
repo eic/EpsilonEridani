@@ -84,27 +84,38 @@ theorem F2D3_eq_zero_of_ge (h : tHi ≤ tLo) : F2D3 g K e w mY MYmax tLo tHi = 0
 theorem FLD3_eq_zero_of_ge (h : tHi ≤ tLo) : FLD3 g K w mY MYmax tLo tHi = 0 := by
   rw [FLD3_def, tIntegrate_eq_zero_of_ge h]
 
-/-- If the differential second structure function is nonnegative, the integrated second
-structure function is monotone under enlargement of the momentum-transfer interval. -/
-theorem F2D3_mono_range {a b : ℝ}
+/-- If the `F2D4` profile is integrable and nonnegative on `[a, b]`, then `F2D3` over
+`[tLo, tHi]` with `a ≤ tLo` and `tHi ≤ b` is at most `F2D3` over `[a, b]`. -/
+theorem F2D3_mono_set {a b : ℝ}
     (hi : IntegrableOn (fun t => F2D4 g K e (w t) (mY t) MYmax) (Icc a b))
     (hn : ∀ t ∈ Icc a b, 0 ≤ F2D4 g K e (w t) (mY t) MYmax)
     (ha : a ≤ tLo) (hb : tHi ≤ b) :
     F2D3 g K e w mY MYmax tLo tHi ≤ F2D3 g K e w mY MYmax a b := by
   simpa only [F2D3_def] using tIntegrate_mono_set hi hn ha hb
 
-/-- Adjacent momentum-transfer bins give additive second structure functions. -/
+/-- Adjacent momentum-transfer bins give additive transverse structure functions when the
+profile is integrable on the full range. -/
+theorem F1D3_eq_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ tHi)
+    (hi : IntegrableOn (fun t => F1D4 g e (w t) (mY t) MYmax) (Icc tLo tHi)) :
+    F1D3 g e w mY MYmax tLo tHi =
+      F1D3 g e w mY MYmax tLo tMid + F1D3 g e w mY MYmax tMid tHi := by
+  simpa only [F1D3_def] using tIntegrate_add_adjacent hLo hHi hi
+
+/-- Adjacent momentum-transfer bins give additive second structure functions when the profile
+is integrable on the full range. -/
 theorem F2D3_eq_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ tHi)
     (hi : IntegrableOn (fun t => F2D4 g K e (w t) (mY t) MYmax) (Icc tLo tHi)) :
     F2D3 g K e w mY MYmax tLo tHi =
       F2D3 g K e w mY MYmax tLo tMid + F2D3 g K e w mY MYmax tMid tHi := by
-  have h₁ := hi.mono_set (Icc_subset_Icc le_rfl hHi)
-  have h₂ := hi.mono_set (Icc_subset_Icc hLo le_rfl)
-  simp only [F2D3_def, tIntegrate_eq_intervalIntegral hLo,
-    tIntegrate_eq_intervalIntegral hHi, tIntegrate_eq_intervalIntegral (hLo.trans hHi)]
-  exact (intervalIntegral.integral_add_adjacent_intervals
-    ((intervalIntegrable_iff_integrableOn_Icc_of_le hLo).2 h₁)
-    ((intervalIntegrable_iff_integrableOn_Icc_of_le hHi).2 h₂)).symm
+  simpa only [F2D3_def] using tIntegrate_add_adjacent hLo hHi hi
+
+/-- Adjacent momentum-transfer bins give additive longitudinal structure functions when the
+profile is integrable on the full range. -/
+theorem FLD3_eq_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ tHi)
+    (hi : IntegrableOn (fun t => FLD4 g K (w t) (mY t) MYmax) (Icc tLo tHi)) :
+    FLD3 g K w mY MYmax tLo tHi =
+      FLD3 g K w mY MYmax tLo tMid + FLD3 g K w mY MYmax tMid tHi := by
+  simpa only [FLD3_def] using tIntegrate_add_adjacent hLo hHi hi
 
 /-- The transverse structure function is integrable if the corresponding diagonal tensor
 component is integrable on the measured range. -/
@@ -136,9 +147,27 @@ theorem integrableOn_FLD4
   simp only [FLD4_def, Tensors.Hadronic.projectedFL_apply]
   exact hT.const_mul _
 
+/-- Raising the dissociation mass bound adds the integrated transverse structure function of the
+newly accepted mass band when `mY t` is almost everywhere measurable for almost every `t` in
+`[tLo, tHi]` and both mass-bounded profiles are integrable there. -/
+theorem F1D3_eq_add_massBand {a b : ℝ} (hab : a ≤ b)
+    (hmY : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), AEMeasurable (mY t) (ν t))
+    (ha : IntegrableOn (fun t => F1D4 g e (w t) (mY t) a) (Icc tLo tHi))
+    (hb : IntegrableOn (fun t => F1D4 g e (w t) (mY t) b) (Icc tLo tHi)) :
+    F1D3 g e w mY b tLo tHi = F1D3 g e w mY a tLo tHi +
+      tIntegrate tLo tHi (fun t => projectedF1 g e ((w t).tensorOn (mY t ⁻¹' Ioc a b))) := by
+  have hband : (fun t => projectedF1 g e ((w t).tensorOn (mY t ⁻¹' Ioc a b))) =ᵐ[
+      volume.restrict (Icc tLo tHi)]
+      (fun t => F1D4 g e (w t) (mY t) b - F1D4 g e (w t) (mY t) a) := by
+    filter_upwards [hmY] with t ht
+    linarith [F1D4_eq_add (g := g) (e := e) (w t) ht hab]
+  simp only [F1D3_def]
+  rw [tIntegrate_congr_ae hband, tIntegrate_sub hb ha]
+  ring
+
 /-- Raising the dissociation mass bound adds the integrated second structure function of the
-newly accepted mass band. Integrability of the two measured profiles suffices, since the band
-profile is their difference. -/
+newly accepted mass band when `mY t` is almost everywhere measurable for almost every `t` in
+`[tLo, tHi]` and both mass-bounded profiles are integrable there. -/
 theorem F2D3_eq_add_massBand {a b : ℝ} (hab : a ≤ b)
     (hmY : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), AEMeasurable (mY t) (ν t))
     (ha : IntegrableOn (fun t => F2D4 g K e (w t) (mY t) a) (Icc tLo tHi))
@@ -150,8 +179,26 @@ theorem F2D3_eq_add_massBand {a b : ℝ} (hab : a ≤ b)
       (fun t => F2D4 g K e (w t) (mY t) b - F2D4 g K e (w t) (mY t) a) := by
     filter_upwards [hmY] with t ht
     linarith [F2D4_eq_add (g := g) (K := K) (e := e) (w t) ht hab]
-  simp only [F2D3_def, tIntegrate_def]
-  rw [integral_congr_ae hband, integral_sub hb ha]
+  simp only [F2D3_def]
+  rw [tIntegrate_congr_ae hband, tIntegrate_sub hb ha]
+  ring
+
+/-- Raising the dissociation mass bound adds the integrated longitudinal structure function of
+the newly accepted mass band when `mY t` is almost everywhere measurable for almost every `t`
+in `[tLo, tHi]` and both mass-bounded profiles are integrable there. -/
+theorem FLD3_eq_add_massBand {a b : ℝ} (hab : a ≤ b)
+    (hmY : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), AEMeasurable (mY t) (ν t))
+    (ha : IntegrableOn (fun t => FLD4 g K (w t) (mY t) a) (Icc tLo tHi))
+    (hb : IntegrableOn (fun t => FLD4 g K (w t) (mY t) b) (Icc tLo tHi)) :
+    FLD3 g K w mY b tLo tHi = FLD3 g K w mY a tLo tHi +
+      tIntegrate tLo tHi (fun t => projectedFL g K ((w t).tensorOn (mY t ⁻¹' Ioc a b))) := by
+  have hband : (fun t => projectedFL g K ((w t).tensorOn (mY t ⁻¹' Ioc a b))) =ᵐ[
+      volume.restrict (Icc tLo tHi)]
+      (fun t => FLD4 g K (w t) (mY t) b - FLD4 g K (w t) (mY t) a) := by
+    filter_upwards [hmY] with t ht
+    linarith [FLD4_eq_add (g := g) (K := K) (w t) ht hab]
+  simp only [FLD3_def]
+  rw [tIntegrate_congr_ae hband, tIntegrate_sub hb ha]
   ring
 
 section Spectator
@@ -167,16 +214,16 @@ include hW hS hqe hTe he hqe' hTe' he'
 of the admissible spectator. -/
 theorem F1D3_eq_of_spectator :
     F1D3 g e' w mY MYmax tLo tHi = F1D3 g e w mY MYmax tLo tHi := by
-  simp only [F1D3_def, tIntegrate_def]
-  exact integral_congr_ae (hW.mono fun _ ht => F1D4_eq_of_spectator ht hS hqe hTe he
+  simp only [F1D3_def]
+  exact tIntegrate_congr_ae (hW.mono fun _ ht => F1D4_eq_of_spectator ht hS hqe hTe he
     hqe' hTe' he')
 
 /-- Covariance almost everywhere on the measured interval makes `F₂^{D(3)}` independent
 of the admissible spectator. -/
 theorem F2D3_eq_of_spectator :
     F2D3 g K e' w mY MYmax tLo tHi = F2D3 g K e w mY MYmax tLo tHi := by
-  simp only [F2D3_def, tIntegrate_def]
-  exact integral_congr_ae (hW.mono fun _ ht => F2D4_eq_of_spectator ht hS hqe hTe he
+  simp only [F2D3_def]
+  exact tIntegrate_congr_ae (hW.mono fun _ ht => F2D4_eq_of_spectator ht hS hqe hTe he
     hqe' hTe' he')
 
 end Spectator
@@ -250,9 +297,9 @@ theorem FLD3_eq_FLExact
       (fun t => FLExact M (K.xBj g) (K.Q2 g)
         (F1D4 g e (w t) (mY t) MYmax) (F2D4 g K e (w t) (mY t) MYmax)) :=
     hW.mono fun _ ht => FLD4_eq_FLExact ht hSymm hqq hpq hM hTT hS hqe hTe he
-  rw [FLD3_def, tIntegrate_def, integral_congr_ae hFL]
-  simp only [Tensors.Longitudinal.FLExact_def, F1D3_def, F2D3_def, tIntegrate_def]
-  rw [integral_sub (h₂.const_mul _) (h₁.const_mul _), integral_const_mul, integral_const_mul]
+  rw [FLD3_def, tIntegrate_congr_ae hFL]
+  simp only [Tensors.Longitudinal.FLExact_def, F1D3_def, F2D3_def]
+  rw [tIntegrate_sub (h₂.const_mul _) (h₁.const_mul _), tIntegrate_const_mul, tIntegrate_const_mul]
 
 /-- At fixed inelasticity, the `t`-integrated reduced cross section is the same linear
 combination of the two three-fold structure functions as for the four-fold measurement. -/

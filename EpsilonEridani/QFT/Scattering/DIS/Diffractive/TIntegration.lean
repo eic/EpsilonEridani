@@ -101,6 +101,24 @@ theorem tIntegrate_congr (h : EqOn f g (Icc tLo tHi)) :
     tIntegrate tLo tHi f = tIntegrate tLo tHi g :=
   setIntegral_congr_fun measurableSet_Icc h
 
+/-- Profiles that agree almost everywhere on the range have the same integral. -/
+theorem tIntegrate_congr_ae (h : f =ᵐ[volume.restrict (Icc tLo tHi)] g) :
+    tIntegrate tLo tHi f = tIntegrate tLo tHi g :=
+  integral_congr_ae h
+
+/-- The integral over a range is the sum of the integrals over two adjacent subranges, provided
+the profile is integrable on the full range. -/
+theorem tIntegrate_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ tHi)
+    (hf : IntegrableOn f (Icc tLo tHi)) :
+    tIntegrate tLo tHi f = tIntegrate tLo tMid f + tIntegrate tMid tHi f := by
+  have h₁ := hf.mono_set (Icc_subset_Icc le_rfl hHi)
+  have h₂ := hf.mono_set (Icc_subset_Icc hLo le_rfl)
+  simp only [tIntegrate_eq_intervalIntegral hLo, tIntegrate_eq_intervalIntegral hHi,
+    tIntegrate_eq_intervalIntegral (hLo.trans hHi)]
+  exact (intervalIntegral.integral_add_adjacent_intervals
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hLo).2 h₁)
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hHi).2 h₂)).symm
+
 @[simp]
 theorem tIntegrate_zero (tLo tHi : ℝ) : tIntegrate tLo tHi 0 = 0 :=
   integral_zero _ _
