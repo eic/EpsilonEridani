@@ -65,11 +65,6 @@ def coherenceLengthEstimate (m x : ℝ) : ℝ := 1 / (2 * m * x)
 lemma coherenceLengthEstimate_def (m x : ℝ) :
     coherenceLengthEstimate m x = 1 / (2 * m * x) := (rfl)
 
-/-- The estimated interaction length expressed as successive divisions by `2 * m` and `x`. -/
-private lemma coherenceLengthEstimate_eq_div (m x : ℝ) :
-    coherenceLengthEstimate m x = 1 / (2 * m) / x :=
-  div_mul_eq_div_div 1 (2 * m) x
-
 /-- The estimated interaction length is at least the nuclear radius. Both scales and the
 momentum fraction are positive. -/
 def CoherenceEstimate (m R x : ℝ) : Prop :=
@@ -113,7 +108,7 @@ theorem CoherenceEstimate.of_le (hR : 0 < R) (hRR' : R ≤ R')
 the radius precisely when the fraction is at most `1 / (2 M_N R)`. -/
 private theorem le_coherenceLengthEstimate_iff_le_div (hR : 0 < R) (hx : 0 < x) :
     R ≤ coherenceLengthEstimate m x ↔ x ≤ 1 / (2 * m * R) := by
-  rw [coherenceLengthEstimate_eq_div, le_div_comm₀ hR hx, ← div_mul_eq_div_div]
+  rw [coherenceLengthEstimate_def, div_mul_eq_div_div, le_div_comm₀ hR hx, ← div_mul_eq_div_div]
 
 /-- For positive mass and radius, the coherence estimate holds exactly when `0 < x` and the
 dimensionless product `2 M_N R x` is at most one. -/
@@ -174,7 +169,7 @@ theorem le_coherenceLengthEstimate_iff (hm : 0 < m) (hR : 0 < R) (hx : 0 < x) :
 exceeds the radius precisely below the coherence endpoint. -/
 theorem lt_coherenceLengthEstimate_iff (hm : 0 < m) (hR : 0 < R) (hx : 0 < x) :
     R < coherenceLengthEstimate m x ↔ x < coherenceEndpoint m R := by
-  rw [coherenceLengthEstimate_eq_div, coherenceEndpoint_eq hm hR,
+  rw [coherenceLengthEstimate_def, div_mul_eq_div_div, coherenceEndpoint_eq hm hR,
     lt_div_comm₀ hR hx, ← div_mul_eq_div_div]
 
 /-- At the coherence endpoint the estimated interaction length equals the radius. -/
