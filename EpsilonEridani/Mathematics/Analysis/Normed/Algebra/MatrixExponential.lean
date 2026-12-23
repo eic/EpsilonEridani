@@ -8,9 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.SpecialFunctions.Exponential
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import EpsilonEridani.Mathematics.Topology.Algebra.Module.FiniteDimensionExtensions
 import Mathlib.Analysis.Matrix.Normed
-import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Operator.Exponential
@@ -79,20 +78,6 @@ public section
 variable {𝕜 𝕂 𝔸 m : Type*} [NontriviallyNormedField 𝕜]
 
 namespace Matrix
-
-/-- The continuous linear map associated with matrix multiplication acts by `mulVec`. -/
-@[simp]
-theorem mulVecLin_toContinuousLinearMap_apply {n : Type*} [Fintype n] [CompleteSpace 𝕜]
-    (A : Matrix m n 𝕜) (v : n → 𝕜) : A.mulVecLin.toContinuousLinearMap v = A *ᵥ v := by
-  rw [LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply]
-
-/-- Scaling a matrix scales its continuous linear map of multiplication. -/
-theorem smul_mulVecLin_toContinuousLinearMap {n : Type*} [Fintype n] [CompleteSpace 𝕜]
-    (A : Matrix m n 𝕜) (t : 𝕜) :
-    (t • A).mulVecLin.toContinuousLinearMap = t • A.mulVecLin.toContinuousLinearMap := by
-  apply ContinuousLinearMap.ext
-  intro v
-  simp
 
 /-- In the coordinate basis, the operator exponential of multiplication by a matrix agrees
 with multiplication by the matrix exponential. -/

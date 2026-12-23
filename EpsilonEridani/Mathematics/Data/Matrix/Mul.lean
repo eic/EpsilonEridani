@@ -15,6 +15,9 @@ If the off-diagonal entries of row `i` of a square matrix `A` vanish, then row `
 (`Matrix.pow_apply_of_row_apply_eq_zero_of_ne`). This is the algebraic input to the entrywise
 computation of the matrix exponential of such a matrix. The lemma `Matrix.sum_sum_mul_dotProduct`
 expresses weighted sums of dot products by summing first over the dot-product index.
+`Matrix.mulVec_comp_of_injective` computes selected rows of a matrix-vector product using only
+columns in the range of an injection when the selected rows vanish elsewhere. It is the vector
+analogue of TauCeti's `Matrix.submatrix_mul_of_injective`.
 -/
 
 public section
@@ -47,5 +50,16 @@ theorem sum_sum_mul_dotProduct {m n ι R : Type*} [Fintype m] [Fintype n] [Finty
   symm
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_comm
+
+/-- Selected rows of a matrix-vector product can be computed through the columns in the range
+of an injection if those rows vanish outside its range. -/
+theorem mulVec_comp_of_injective {m n l o R : Type*} [Fintype n] [Fintype o]
+    [NonUnitalNonAssocSemiring R] (A : Matrix m n R) (v : n → R) (f : l → m) (e : o → n)
+    (he : Function.Injective e) (hA : ∀ i j, j ∉ Set.range e → A (f i) j = 0) :
+    (A *ᵥ v) ∘ f = A.submatrix f e *ᵥ (v ∘ e) := by
+  funext i
+  simp only [Function.comp_apply, mulVec_apply_eq_sum, submatrix_apply]
+  exact (Fintype.sum_of_injective e he _ _ (fun j hj => by rw [hA i j hj, zero_mul])
+    (fun _ => rfl)).symm
 
 end Matrix
