@@ -187,7 +187,7 @@ lemma x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
   · exact mul_div_cancel₀ _ hx
 
 /-- **The photon bracket in the parton model.** The parity-even bracket of the leading-order
-photon structure functions is `x P Σᵢ eᵢ² (qᵢ + q̄ᵢ)`, with `P = Y₊ - 2 M² x² y² / Q²`: on a
+photon structure functions is `x P Σᵢ eᵢ² (qᵢ + qbarᵢ)`, with `P = Y₊ - 2 M² x² y² / Q²`: on a
 Callan-Gross pair the bracket is `P F₂`. -/
 theorem crossSectionBracket_neutralCurrentStructureFunctionsLO_photon (M y : ℝ)
     (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
@@ -202,7 +202,7 @@ theorem crossSectionBracket_neutralCurrentStructureFunctionsLO_photon (M y : ℝ
   ring
 
 /-- **The interference bracket in the parton model.** The parity-even bracket of the leading-order
-photon-`Z` interference structure functions is `2 x P Σᵢ eᵢ g_Vᵢ (qᵢ + q̄ᵢ)`, with
+photon-`Z` interference structure functions is `2 x P Σᵢ eᵢ g_Vᵢ (qᵢ + qbarᵢ)`, with
 `P = Y₊ - 2 M² x² y² / Q²`. -/
 theorem crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ (M y : ℝ)
     (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))

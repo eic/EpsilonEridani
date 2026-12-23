@@ -21,7 +21,8 @@ file evaluates it on the leading-order parton-model structure functions
 **The parton-model form.** For quark charges `eᵢ`, quark neutral-current couplings `cᵢ`, beam
 couplings `ℓ` and target densities `f`, at `x ≠ 0`,
 
-`asymmetryPVSlope = -(P Σᵢ eᵢ C₁ᵢ (qᵢ + q̄ᵢ) + Y₋ Σᵢ eᵢ C₂ᵢ (qᵢ - q̄ᵢ)) / (q P Σᵢ eᵢ² (qᵢ + q̄ᵢ))`,
+`asymmetryPVSlope =
+  -(P Σᵢ eᵢ C₁ᵢ (qᵢ + qbarᵢ) + Y₋ Σᵢ eᵢ C₂ᵢ (qᵢ - qbarᵢ)) / (q P Σᵢ eᵢ² (qᵢ + qbarᵢ))`,
 
 with `C₁ᵢ = 2 g_A^ℓ g_V^i`, `C₂ᵢ = 2 g_V^ℓ g_A^i` (`FermionNeutralCurrentCouplings.c1`, `.c2`),
 `q` the beam charge and `P = Y₊ - 2 M² x² y² / Q²` the parity-even inelasticity factor of a
@@ -96,7 +97,7 @@ variable (M x Q2 y q : ℝ) (ℓ : FermionNeutralCurrentCouplings) (e : Flavor �
 
 /-- **The parton-model form of the asymmetry slope.** At `x ≠ 0`, on the leading-order
 structure functions the slope of the single-spin asymmetry is
-`-(P Σᵢ eᵢ C₁ᵢ (qᵢ + q̄ᵢ) + Y₋ Σᵢ eᵢ C₂ᵢ (qᵢ - q̄ᵢ)) / (q P Σᵢ eᵢ² (qᵢ + q̄ᵢ))`, with
+`-(P Σᵢ eᵢ C₁ᵢ (qᵢ + qbarᵢ) + Y₋ Σᵢ eᵢ C₂ᵢ (qᵢ - qbarᵢ)) / (q P Σᵢ eᵢ² (qᵢ + qbarᵢ))`, with
 `P = Y₊ - 2 M² x² y² / Q²`, `C₁ᵢ = 2 g_A^ℓ g_V^i` and `C₂ᵢ = 2 g_V^ℓ g_A^i`. -/
 theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO (hx : x ≠ 0) :
     asymmetryPVSlope M x Q2 y q ℓ (neutralCurrentStructureFunctionsLO e c f x Q2) =
@@ -165,8 +166,8 @@ variable [DecidableEq Flavor] (e : Flavor → ℝ) (c : Flavor → FermionNeutra
 asymmetry on an isoscalar target, beyond the Cahn-Gilman slope `isoscalarAsymmetryPVSlope`:
 `-(N' - (3/5) L D') / (q ((5/9) S + D'))`. Here `S = u + ū` and `V = u - ū` are the light-quark
 densities, `L = (2 C_{1u} - C_{1d}) + (V / S) (Y₋ / P) (2 C_{2u} - C_{2d})` the bracket of the
-Cahn-Gilman slope, and `N' = Σᵢ eᵢ C₁ᵢ (qᵢ + q̄ᵢ) + (Y₋ / P) Σᵢ eᵢ C₂ᵢ (qᵢ - q̄ᵢ)` and
-`D' = Σᵢ eᵢ² (qᵢ + q̄ᵢ)` the parity-violating and electromagnetic sums over the other flavours,
+Cahn-Gilman slope, and `N' = Σᵢ eᵢ C₁ᵢ (qᵢ + qbarᵢ) + (Y₋ / P) Σᵢ eᵢ C₂ᵢ (qᵢ - qbarᵢ)` and
+`D' = Σᵢ eᵢ² (qᵢ + qbarᵢ)` the parity-violating and electromagnetic sums over the other flavours,
 with the couplings `C₁ᵢ`, `C₂ᵢ` of the electron of `C` to the quark of flavour `i`. Dividing
 numerator and denominator by `S` writes it through the ratios `N' / S` and `D' / S` of the
 heavier-flavour combinations to the light ones. -/
@@ -213,7 +214,7 @@ theorem isoscalarAsymmetryPVRemainder_eq_zero {u d : Flavor}
 the up- and down-type couplings of the bundle `C`, whose electron is the beam, and let the target
 have equal up and down quark densities and equal up and down antiquark densities at the kinematic
 point. Then, at `x ≠ 0`, with `P = Y₊ - 2 M² x² y² / Q²`, `u + ū` and the electromagnetic sum
-`Σᵢ eᵢ² (qᵢ + q̄ᵢ)` nonzero, the parton-model slope of the single-spin asymmetry is the
+`Σᵢ eᵢ² (qᵢ + qbarᵢ)` nonzero, the parton-model slope of the single-spin asymmetry is the
 Cahn-Gilman slope at the valence fraction `(u - ū) / (u + ū)` plus the heavier-flavour
 remainder. -/
 theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add
