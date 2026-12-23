@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
-import EpsilonEridani.Mathematics.MeasureTheory.Function.L2SpaceExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Extensions
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 
 /-!

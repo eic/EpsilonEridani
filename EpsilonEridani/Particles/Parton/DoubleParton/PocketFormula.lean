@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Prod
 public import EpsilonEridani.Mathematics.CauchySchwarz
 public import EpsilonEridani.Mathematics.Gaussian
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Extensions
 public import EpsilonEridani.Particles.Parton.CrossSection
 
 /-!
@@ -252,7 +252,7 @@ theorem effectiveCrossSection_self_pos {G : T → ℝ} (hG2 : MemLp G 2 μ)
   refine (integral_nonneg fun y => mul_self_nonneg (G y)).lt_of_ne fun h => ?_
   -- `∫ G² = 0` forces `G = 0` almost everywhere, contradicting `∫ G ≠ 0`.
   have hG0 : G =ᵐ[μ] 0 :=
-    (integral_sq_eq_zero_iff hG2.integrable_sq).1 (by simpa only [sq] using h.symm)
+    hG2.integral_norm_sq_eq_zero_iff.1 (by simpa only [Real.norm_eq_abs, sq_abs, ← sq] using h.symm)
   rw [integral_congr_ae hG0] at hnorm
   simp at hnorm
 

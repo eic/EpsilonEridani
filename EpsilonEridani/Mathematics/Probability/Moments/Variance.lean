@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Moments.Variance
-import EpsilonEridani.Mathematics.MeasureTheory.Function.L2SpaceExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Extensions
 
 /-!
 # The variance of a function with values in a real inner product space
