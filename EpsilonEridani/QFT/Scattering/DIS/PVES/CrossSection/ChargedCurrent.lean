@@ -154,13 +154,8 @@ theorem chargedCurrentCrossSection_eq_mul_crossSectionBracket (GF mW : ℝ) (ℓ
           crossSectionBracket M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3 := by
   by_cases hpq : g K.p K.q = 0
   · simp [chargedCurrentCrossSection_def, DisKinematics.xBj_def, hpq]
-  have hy : K.yInel g ^ 2 / (2 * g K.p K.q) * helicityLeptonicContraction K h ℓ ℓ F1 F2 F3 =
-      ℓ.helicityCoupling h ^ 2 *
-        crossSectionBracket M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3 := by
-    rw [div_mul_eq_mul_div, yInel_sq_mul_helicityLeptonicContraction K h ℓ ℓ M F1 F2 F3 hk hk' hp
-      hpk]
-    field_simp
-  rw [chargedCurrentCrossSection_def, mul_assoc _ (K.yInel g ^ 2 / _), hy]
+  rw [chargedCurrentCrossSection_def, mul_assoc _ (K.yInel g ^ 2 / _),
+    yInel_sq_div_mul_helicityLeptonicContraction K h ℓ ℓ M F1 F2 F3 hk hk' hp hpk hpq]
   ring
 
 /-- **The helicity theorem, general form.** If the vertex annihilates the chiral component of

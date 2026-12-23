@@ -145,6 +145,19 @@ theorem yInel_sq_mul_helicityLeptonicContraction (h : Bool)
     yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBracket
       K M (-helicitySign h) F1 F2 F3 hk hk' hp hpk, neg_neg]
 
+/-- The contraction normalised by the factor `y² / (2 p·q)` of the inclusive cross section is the
+coupling product `c_λ d_λ` times the inclusive bracket, for massless incident and outgoing leptons,
+target mass `M` and `p·q ≠ 0`. -/
+theorem yInel_sq_div_mul_helicityLeptonicContraction (h : Bool)
+    (c d : VectorAxialCouplings) (M F1 F2 F3 : ℝ)
+    (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
+    (hpk : g K.p K.k ≠ 0) (hpq : g K.p K.q ≠ 0) :
+    K.yInel g ^ 2 / (2 * g K.p K.q) * helicityLeptonicContraction K h c d F1 F2 F3 =
+      c.helicityCoupling h * d.helicityCoupling h *
+        crossSectionBracket M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3 := by
+  rw [div_mul_eq_mul_div, yInel_sq_mul_helicityLeptonicContraction K h c d M F1 F2 F3 hk hk' hp hpk]
+  field_simp
+
 /-- The spin-summed contraction in terms of `F₂`, `F_L = F₂ - 2 x F₁`, and `x F₃`, with
 exact target-mass kinematics. The parity-even coefficients are weighted by
 `c_V d_V + c_A d_A`, while the parity-odd coefficient is weighted by `c_V d_A + c_A d_V`.
@@ -180,21 +193,9 @@ theorem flux_mul_helicityLeptonicContraction_eq_mul_dSigmaDxDQ2 (h : Bool)
         dSigmaDxDQ2 flux M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3 := by
   by_cases hpq : g K.p K.q = 0
   · simp [dSigmaDxDQ2_def, DisKinematics.xBj_def, hpq]
-  calc
-    _ = flux / (K.xBj g * K.Q2 g) *
-        (K.yInel g ^ 2 * helicityLeptonicContraction K h c d F1 F2 F3 / (2 * g K.p K.q)) := by
-      ring
-    _ = _ := by
-      rw [yInel_sq_mul_helicityLeptonicContraction K h c d M F1 F2 F3 hk hk' hp hpk,
-        dSigmaDxDQ2_def]
-      have hn : 2 * g K.p K.q ≠ 0 := mul_ne_zero two_ne_zero hpq
-      have hfactor : 2 * c.helicityCoupling h * d.helicityCoupling h * (g K.p K.q *
-          crossSectionBracket M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3) =
-          (c.helicityCoupling h * d.helicityCoupling h *
-            crossSectionBracket M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3) *
-              (2 * g K.p K.q) := by ring
-      rw [hfactor, mul_div_cancel_right₀ _ hn]
-      ring
+  rw [mul_assoc, yInel_sq_div_mul_helicityLeptonicContraction K h c d M F1 F2 F3 hk hk' hp hpk hpq,
+    dSigmaDxDQ2_def]
+  ring
 
 /-- The full neutral-current cross section equals the sum of the Dirac trace contractions
 for the photon, interference and `Z` terms. The photon has vertex `(q, 0)` and no odd
