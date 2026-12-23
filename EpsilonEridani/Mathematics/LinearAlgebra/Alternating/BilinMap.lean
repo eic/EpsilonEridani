@@ -59,6 +59,7 @@ public section
 namespace AlternatingMap
 
 open Matrix (vecCons_update vecCons_pair_eq_update)
+open EpsilonEridani (vecCons_pair_eq_update_zero)
 
 section CommSemiring
 
@@ -143,17 +144,15 @@ theorem bilinMap_pair_self (f : M [⋀^Fin 4]→ₗ[R] N) (a : M) :
 @[simp]
 theorem bilinMap_pair_smul_fst (f : M [⋀^Fin 4]→ₗ[R] N) (a b : M) (r : R) :
     f.bilinMap ![r • a, b] = r • f.bilinMap ![a, b] := by
-  have h (x : M) : Function.update ![a, b] 0 x = ![x, b] :=
-    Fin.update_cons_zero (α := fun _ => M) a ![b] x
-  simpa only [h] using f.bilinMap_update_smul ![a, b] 0 r a
+  rw [vecCons_pair_eq_update_zero a b (r • a), bilinMap_update_smul,
+    ← vecCons_pair_eq_update_zero]
 
 /-- Adding in the first of two fixed vectors adds the bilinear maps. -/
 @[simp]
 theorem bilinMap_pair_add_fst (f : M [⋀^Fin 4]→ₗ[R] N) (a b c : M) :
     f.bilinMap ![a + b, c] = f.bilinMap ![a, c] + f.bilinMap ![b, c] := by
-  have h (x : M) : Function.update ![a, c] 0 x = ![x, c] :=
-    Fin.update_cons_zero (α := fun _ => M) a ![c] x
-  simpa only [h] using f.bilinMap_update_add ![a, c] 0 a b
+  rw [vecCons_pair_eq_update_zero a c (a + b), bilinMap_update_add,
+    ← vecCons_pair_eq_update_zero, ← vecCons_pair_eq_update_zero]
 
 /-- Scaling the second of two fixed vectors scales the bilinear map. -/
 @[simp]

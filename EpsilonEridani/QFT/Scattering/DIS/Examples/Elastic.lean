@@ -30,10 +30,10 @@ open EpsilonEridani.Particles.Parton.PDF
 functions satisfying Callan-Gross. At `x = 1/2`, both `F₁` and `F₂` equal `1/2`. -/
 theorem spinHalfChannel_modelPdf_half :
     loCoefficientStructureFunction
-      (spinHalfChannel (fun _ : Unit => 1) 1 (elasticWeight 1)).hardF1Coefficient
+      (spinHalfChannel (fun _ : Unit => (1 : ℝ) ^ 2) 1 (elasticWeight 1)).hardF1Coefficient
       (modelPdf Unit 0 0) (1 / 2) 1 = 1 / 2 ∧
     loCoefficientStructureFunction
-      (spinHalfChannel (fun _ : Unit => 1) 1 (elasticWeight 1)).hardF2Coefficient
+      (spinHalfChannel (fun _ : Unit => (1 : ℝ) ^ 2) 1 (elasticWeight 1)).hardF2Coefficient
       (modelPdf Unit 0 0) (1 / 2) 1 = 1 / 2 := by
   have hx : (1 / 2 : ℝ) ∈ Ioc 0 1 := by constructor <;> norm_num
   have hx' : (1 / 2 : ℝ) ∈ Icc 0 1 := ⟨hx.1.le, hx.2⟩
@@ -47,10 +47,10 @@ This channel violates Callan-Gross with a nonzero longitudinal structure functio
 theorem scalarChannel_modelPdf_FL_half :
     FL (1 / 2)
       (loCoefficientStructureFunction
-        (scalarChannel (fun _ : Unit => 1) 1 (elasticWeight 1)).hardF1Coefficient
+        (scalarChannel (fun _ : Unit => (1 : ℝ) ^ 2) 1 (elasticWeight 1)).hardF1Coefficient
         (modelPdf Unit 0 0) (1 / 2) 1)
       (loCoefficientStructureFunction
-        (scalarChannel (fun _ : Unit => 1) 1 (elasticWeight 1)).hardF2Coefficient
+        (scalarChannel (fun _ : Unit => (1 : ℝ) ^ 2) 1 (elasticWeight 1)).hardF2Coefficient
         (modelPdf Unit 0 0) (1 / 2) 1) = 1 / 2 := by
   rw [loCoefficientStructureFunction_scalarChannel_hardF1, FL_def,
     loCoefficientStructureFunction_scalarChannel_hardF2 _ one_ne_zero]
