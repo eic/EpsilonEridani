@@ -176,6 +176,18 @@ theorem chargeConj_gV : c.chargeConj.gV = -c.gV :=
 theorem chargeConj_gA : c.chargeConj.gA = c.gA :=
   (rfl)
 
+/-- The charge-conjugate pair has left-handed coupling `-g_R`. -/
+@[simp]
+theorem chargeConj_gL : c.chargeConj.gL = -c.gR := by
+  rw [gL_def, gR_def, chargeConj_gV, chargeConj_gA]
+  ring
+
+/-- The charge-conjugate pair has right-handed coupling `-g_L`. -/
+@[simp]
+theorem chargeConj_gR : c.chargeConj.gR = -c.gL := by
+  rw [gL_def, gR_def, chargeConj_gV, chargeConj_gA]
+  ring
+
 /-- Charge conjugation of coupling pairs is an involution. -/
 @[simp]
 theorem chargeConj_chargeConj : c.chargeConj.chargeConj = c := by

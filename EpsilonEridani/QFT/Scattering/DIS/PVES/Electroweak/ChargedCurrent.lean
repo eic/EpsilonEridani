@@ -613,6 +613,12 @@ theorem leptonChargedCurrentCouplings_chargeConj :
     leptonChargedCurrentCouplings.chargeConj = antileptonChargedCurrentCouplings := by
   ext <;> simp
 
+/-- The lepton vertex is the charge conjugate of the antilepton vertex. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_chargeConj :
+    antileptonChargedCurrentCouplings.chargeConj = leptonChargedCurrentCouplings := by
+  ext <;> simp
+
 /-- The lepton vertex matrix `1 - γ⁵` is twice the left chiral projector. -/
 theorem leptonChargedCurrentCouplings_va_eq_two_smul_leftChiralProjector :
     leptonChargedCurrentCouplings.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) -

@@ -83,9 +83,9 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
 * **Charge conjugation.** On the parity-odd structure function `-F₃`, a beam with vertex
   `(g_V, g_A)` has the cross section of a beam of the opposite helicity with the charge-conjugate
   vertex `(-g_V, g_A)` on `F₃`, at every kinematic point
-  (`CrossSection.chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_not`), so at leading
-  order the `W⁺` cross section is the `W⁻` cross section of the charge-conjugate vertex, beam
-  helicity and target
+  (`CrossSection.chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_chargeConj_not`),
+  so at leading order the `W⁺` cross section is the `W⁻` cross section of the charge-conjugate
+  vertex, beam helicity and target
   (`CrossSection.chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj`): the positron cross
   section is the electron cross section of the charge-conjugate target.
 
@@ -109,7 +109,8 @@ namespace EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection
 open Electroweak Inclusive Kinematics Lorentz Lorentz.Vector Function
 open Particles.Parton (Species)
 open Particles.Parton.Species (quark antiquark)
-open Particles.Parton.PDF (Pdf chargeConj chargeConj_apply chargeConj_chargeConj)
+open Particles.Parton.PDF (Pdf chargeConj chargeConj_apply chargeConj_chargeConj
+  dependsOn_comp_chargeConj)
 
 local notation "g" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3))
 
@@ -303,7 +304,8 @@ parity-odd structure function `-F₃`, a beam of helicity `λ` with vertex `(g_V
 section of a beam of the opposite helicity with the charge-conjugate vertex `(-g_V, g_A)` on `F₃`,
 at every kinematic point: the two have opposite helicity couplings, and the contraction depends on
 the helicity sign `λ` and `F₃` only through `λ F₃`. -/
-theorem chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_not (F1 F2 F3 : ℝ) :
+theorem chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_chargeConj_not
+    (F1 F2 F3 : ℝ) :
     chargedCurrentCrossSection K GF mW ℓ h F1 F2 (-F3) =
       chargedCurrentCrossSection K GF mW ℓ.chargeConj (!h) F1 F2 F3 := by
   simp only [chargedCurrentCrossSection_def]
@@ -322,7 +324,7 @@ theorem chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj :
       chargedCurrentMinusLO K GF mW ℓ.chargeConj (!h) V up down (chargeConj f) := by
   rw [chargedCurrentPlusLO_def, chargedCurrentMinusLO_def, f2CCPlusLO_eq_f2CCMinusLO_chargeConj,
     xf3CCPlusLO_eq_neg_xf3CCMinusLO_chargeConj, neg_div,
-    chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_not]
+    chargedCurrentCrossSection_neg_eq_chargedCurrentCrossSection_chargeConj_not]
 
 /-!
 ### The closed forms at leading order
@@ -454,11 +456,9 @@ densities only through those of the down-type quarks and the up-type antiquarks.
 theorem dependsOn_chargedCurrentPlusLO :
     DependsOn (fun f : Pdf (Species Flavor) => chargedCurrentPlusLO K GF mW ℓ h V up down f)
       (wPlusSpecies up down) := by
-  intro f f' hff'
-  simp only [chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj]
-  refine dependsOn_chargedCurrentMinusLO K GF mW _ _ V up down fun s hs => ?_
-  funext x Q2
-  rw [chargeConj_apply, chargeConj_apply, hff' _ ((conj_mem_wPlusSpecies_iff up down s).2 hs)]
+  simpa [Function.comp_def, ← chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj,
+    Set.preimage] using
+    dependsOn_comp_chargeConj (dependsOn_chargedCurrentMinusLO K GF mW ℓ.chargeConj (!h) V up down)
 
 section Selection
 
@@ -544,14 +544,8 @@ theorem dependsOn_chargedCurrentPlusLO_iff {S : Set (Species Flavor)} :
   -- that `W⁻` cross section depends only on the conjugates of the species in `S`.
   have hS' : DependsOn (fun f : Pdf (Species Flavor) =>
       chargedCurrentMinusLO K GF mW ℓ.chargeConj (!h) V up down f) (Species.conj ⁻¹' S) := by
-    intro f f' hff'
-    dsimp only
-    rw [← chargeConj_chargeConj f, ← chargeConj_chargeConj f',
-      ← chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj K GF mW ℓ h V up down,
-      ← chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj K GF mW ℓ h V up down]
-    refine hS fun t ht => ?_
-    funext x Q2
-    rw [chargeConj_apply, chargeConj_apply, hff' _ (by simpa [Species.conj_conj] using ht)]
+    simpa [Function.comp_def, chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj] using
+      dependsOn_comp_chargeConj hS
   have hℓ' : ℓ.chargeConj.helicityCoupling (!h) ≠ 0 := by
     rw [VectorAxialCouplings.helicityCoupling_chargeConj_not]
     exact neg_ne_zero.2 hℓ

@@ -55,6 +55,8 @@ only one scale.
 * `PDF.IsPartonDensity.chargeConj`, `PDF.Regularity.chargeConj`, `PDF.Assumptions.chargeConj`,
   `PDF.SumRuleAssumptions.chargeConj`: charge conjugation preserves the density assumptions and
   the sum-rule bundle.
+* `PDF.dependsOn_comp_chargeConj`: a function of the densities determined by a set of species is,
+  after charge conjugation, determined by the conjugate species.
 * `PDF.sum_mellinMoment_chargeConj`: it preserves every species-summed moment, in particular the
   momentum sum.
 * `PDF.chargeConj_weight`: it commutes with a species-wise rescaling, conjugating the weight.
@@ -124,6 +126,16 @@ theorem chargeConj_chargeConj (f : Pdf (Species Flavor)) : chargeConj (chargeCon
 theorem chargeConj_involutive :
     Function.Involutive (chargeConj : Pdf (Species Flavor) → Pdf (Species Flavor)) :=
   chargeConj_chargeConj
+
+/-- A function of the densities determined by the densities of the species in `S` becomes, after
+charge conjugation of its argument, determined by the densities of the conjugates of `S`. -/
+theorem dependsOn_comp_chargeConj {β : Type*} {F : Pdf (Species Flavor) → β}
+    {S : Set (Species Flavor)} (hF : DependsOn F S) :
+    DependsOn (F ∘ chargeConj) (conj ⁻¹' S) := by
+  intro f f' hff'
+  refine hF fun s hs => ?_
+  funext x Q2
+  rw [chargeConj_apply, chargeConj_apply, hff' _ (by rwa [Set.mem_preimage, conj_conj])]
 
 /-- The charge conjugate of a density carried by the single species `s` is carried by `s.conj`. -/
 @[simp]
