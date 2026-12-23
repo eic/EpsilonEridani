@@ -21,12 +21,12 @@ the quadratic Casimir of the colour representation and the propagator normalizat
 unit link is minus the self-energy.
 
 This explicit regulator gives `c (|z| / a - 1 - log (|z| / a))` for `0 < a ≤ |z|`.
-The coefficient of the linear divergence is `c |z|`, so the mass counterterm per unit length
-is `c / a`. Subtracting the linear term leaves a logarithmic divergence. Under exponentiation
-of the self-energy, the bare line factor tends to zero for a positive coefficient and nonzero
-length, while its inverse diverges. These are statements about the specified cutoff and the
-exponentiated one-loop term. The regulator-dependent coefficient for a lattice action and the
-all-orders exponentiation of its self-energy require additional physical input.
+The coefficient of the linear divergence is `c |z|`, so the mass counterterm is `c / a`:
+the linear term is `(c / a) |z|`. Subtracting it leaves a logarithmic divergence. Under
+exponentiation of the self-energy, the bare line factor tends to zero for a positive coefficient
+and nonzero length, while its inverse diverges. These are statements about the specified cutoff
+and the exponentiated one-loop term. The regulator-dependent coefficient for a lattice action
+and the all-orders exponentiation of its self-energy require additional physical input.
 
 ## References
 
@@ -82,6 +82,17 @@ theorem straightLinkSelfEnergy_zero (c : ℝ) {a : ℝ} (ha : 0 ≤ a) :
     straightLinkSelfEnergy c a 0 = 0 :=
   straightLinkSelfEnergy_eq_zero_of_abs_le c (by simpa using ha)
 
+private theorem integral_sub_zpow_neg_two_eq {a s : ℝ} (ha : 0 < a) (has : a ≤ s) :
+    ∫ t in 0..(s - a), (s - t) ^ (-2 : ℤ) = a⁻¹ - s⁻¹ := by
+  rw [intervalIntegral.integral_comp_sub_left (f := fun u : ℝ => u ^ (-2 : ℤ)),
+    sub_sub_cancel, sub_zero, integral_zpow]
+  · rw [show (-2 : ℤ) + 1 = -1 by decide, show ((-2 : ℤ) : ℝ) + 1 = -1 by norm_num,
+      zpow_neg_one, zpow_neg_one, div_neg, div_one, neg_sub]
+  · right
+    refine ⟨by norm_num, ?_⟩
+    rw [uIcc_of_le has]
+    exact fun h => ha.not_ge h.1
+
 /-- At positive cutoff below the physical length, the ordered insertion integral yields a linear
 term and a logarithmic endpoint term, with their coefficients fixed by the same contraction. -/
 theorem straightLinkSelfEnergy_eq (c : ℝ) {a z : ℝ} (ha : 0 < a) (hz : a ≤ |z|) :
@@ -96,16 +107,7 @@ theorem straightLinkSelfEnergy_eq (c : ℝ) {a z : ℝ} (ha : 0 < a) (hz : a ≤
         ∫ s in a..|z|, (a⁻¹ - s⁻¹) := by
       apply intervalIntegral.integral_congr
       intro s hs
-      have has : a ≤ s := (uIcc_of_le hz ▸ hs).1
-      dsimp only
-      rw [intervalIntegral.integral_comp_sub_left (f := fun u : ℝ => u ^ (-2 : ℤ)),
-        sub_sub_cancel, sub_zero, integral_zpow]
-      · norm_num
-        ring
-      · right
-        refine ⟨by norm_num, ?_⟩
-        rw [uIcc_of_le has]
-        exact fun h => (ha.not_ge h.1)
+      exact integral_sub_zpow_neg_two_eq ha (uIcc_of_le hz ▸ hs).1
     _ = |z| / a - 1 - log (|z| / a) := by
       rw [intervalIntegral.integral_sub intervalIntegrable_const,
         intervalIntegral.integral_const, integral_inv_of_pos ha (ha.trans_le hz)]
@@ -113,13 +115,19 @@ theorem straightLinkSelfEnergy_eq (c : ℝ) {a z : ℝ} (ha : 0 < a) (hz : a ≤
         field_simp [ha.ne']
       · exact (continuousOn_id.inv₀ fun s hs => (hpos s hs).ne').intervalIntegrable
 
-/-- For nonnegative coefficient and positive cutoff the self-energy is nonnegative. -/
-theorem straightLinkSelfEnergy_nonneg {c a z : ℝ} (hc : 0 ≤ c) (ha : 0 < a) :
+/-- The closed form of the self-energy with its length and cutoff logarithms separated. -/
+theorem straightLinkSelfEnergy_eq_sub_log (c : ℝ) {a z : ℝ} (ha : 0 < a) (hz : a ≤ |z|) :
+    straightLinkSelfEnergy c a z = c * (|z| / a - 1 - log |z| + log a) := by
+  rw [straightLinkSelfEnergy_eq c ha hz, log_div (ha.trans_le hz).ne' ha.ne']
+  ring
+
+/-- For nonnegative coefficient the self-energy is nonnegative. -/
+theorem straightLinkSelfEnergy_nonneg {c : ℝ} (a z : ℝ) (hc : 0 ≤ c) :
     0 ≤ straightLinkSelfEnergy c a z := by
-  rcases le_or_gt |z| a with hz | hz
-  · simp [straightLinkSelfEnergy_eq_zero_of_abs_le c hz]
-  · rw [straightLinkSelfEnergy_eq c ha hz.le]
-    exact mul_nonneg hc (sub_nonneg.mpr (log_le_sub_one_of_pos (div_pos (ha.trans hz) ha)))
+  rw [straightLinkSelfEnergy_def]
+  exact mul_nonneg hc (setIntegral_nonneg measurableSet_Ioc fun s hs =>
+    intervalIntegral.integral_nonneg (sub_nonneg.mpr hs.1.le) fun t _ =>
+      zpow_neg_two_nonneg (s - t))
 
 /-- The coefficient of the leading inverse-cutoff divergence at fixed separation. -/
 theorem tendsto_mul_straightLinkSelfEnergy (c z : ℝ) :
@@ -140,11 +148,10 @@ theorem tendsto_mul_straightLinkSelfEnergy (c z : ℝ) :
     (tendsto_const_nhds.sub ha |>.sub ((ha.mul tendsto_const_nhds).sub hlog)).const_mul c
   simp only [sub_zero, zero_mul] at h
   apply h.congr'
-  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
-    (eventually_lt_nhds hlen)] with a ha' haz
-  have hap : 0 < a := ha'
-  rw [straightLinkSelfEnergy_eq c hap haz.le, log_div hlen.ne' hap.ne']
-  field_simp [hap.ne']
+  filter_upwards [Ioo_mem_nhdsGT hlen] with a ha
+  rw [straightLinkSelfEnergy_eq_sub_log c ha.1 ha.2.le]
+  field_simp [ha.1.ne']
+  ring
 
 /-- Positive self-energy coefficient implies divergence to positive infinity as the cutoff
 is removed at fixed nonzero separation. -/
@@ -165,10 +172,8 @@ theorem tendsto_straightLinkSelfEnergy_sub_linear_atBot {c z : ℝ} (hc : 0 < c)
   have h : Tendsto (fun a : ℝ => (-c * (1 + log |z|)) + c * log a) (𝓝[>] 0) atBot :=
     (tendsto_atBot_add_const_left _ _ (tendsto_log_nhdsGT_zero.const_mul_atBot hc))
   apply h.congr'
-  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
-    (eventually_lt_nhds hlen)] with a ha haz
-  have hap : 0 < a := ha
-  rw [straightLinkSelfEnergy_eq c hap haz.le, log_div hlen.ne' hap.ne']
+  filter_upwards [Ioo_mem_nhdsGT hlen] with a ha
+  rw [straightLinkSelfEnergy_eq_sub_log c ha.1 ha.2.le]
   ring
 
 /-- Comparing two lengths after the linear subtraction cancels the common cutoff logarithm,
@@ -179,53 +184,53 @@ theorem straightLinkSelfEnergy_sub_sub_linear_eq (c : ℝ) {a z w : ℝ}
       c * (|z| - |w|) / a = -c * log (|z| / |w|) := by
   have hz' : |z| ≠ 0 := (ha.trans_le hz).ne'
   have hw' : |w| ≠ 0 := (ha.trans_le hw).ne'
-  rw [straightLinkSelfEnergy_eq c ha hz, straightLinkSelfEnergy_eq c ha hw,
-    log_div hz' ha.ne', log_div hw' ha.ne', log_div hz' hw']
+  rw [straightLinkSelfEnergy_eq_sub_log c ha hz, straightLinkSelfEnergy_eq_sub_log c ha hw,
+    log_div hz' hw']
   ring
 
-/-- The factor containing the linear divergence of the straight link in the distance-cutoff
-scheme. Its mass per unit length is `c / a`. -/
-def straightLinkLinearFactor (c a z : ℝ) : ℝ := exp (-(c / a) * |z|)
+/-- The factor containing the linear divergence of a straight link with mass counterterm `δm`.
+In the hard distance-cutoff scheme the mass counterterm is `c / a`. -/
+def straightLinkMassFactor (δm z : ℝ) : ℝ := exp (-δm * |z|)
 
 /-- The exponential form of the linear-divergence factor. -/
-theorem straightLinkLinearFactor_def (c a z : ℝ) :
-    straightLinkLinearFactor c a z = exp (-(c / a) * |z|) := (rfl)
+theorem straightLinkMassFactor_def (δm z : ℝ) :
+    straightLinkMassFactor δm z = exp (-δm * |z|) := (rfl)
 
 /-- The multiplicative linear-divergence factor is strictly positive. -/
-theorem straightLinkLinearFactor_pos (c a z : ℝ) : 0 < straightLinkLinearFactor c a z := by
-  rw [straightLinkLinearFactor_def]
+theorem straightLinkMassFactor_pos (δm z : ℝ) : 0 < straightLinkMassFactor δm z := by
+  rw [straightLinkMassFactor_def]
   exact exp_pos _
 
-/-- The factor can be divided out at any finite cutoff. -/
+/-- The factor can be divided out for any mass counterterm. -/
 @[simp]
-theorem straightLinkLinearFactor_ne_zero (c a z : ℝ) :
-    straightLinkLinearFactor c a z ≠ 0 := (straightLinkLinearFactor_pos c a z).ne'
+theorem straightLinkMassFactor_ne_zero (δm z : ℝ) :
+    straightLinkMassFactor δm z ≠ 0 := (straightLinkMassFactor_pos δm z).ne'
 
 /-- The multiplicative linear-divergence factor of an empty link is one. -/
 @[simp]
-theorem straightLinkLinearFactor_zero (c a : ℝ) : straightLinkLinearFactor c a 0 = 1 := by
-  simp [straightLinkLinearFactor_def]
+theorem straightLinkMassFactor_zero (δm : ℝ) : straightLinkMassFactor δm 0 = 1 := by
+  simp [straightLinkMassFactor_def]
 
-/-- At fixed cutoff this factor depends only on the link length, so equal-length links have
-the same linear divergence. -/
-theorem straightLinkLinearFactor_eq_of_abs_eq (c a : ℝ) {z w : ℝ} (h : |z| = |w|) :
-    straightLinkLinearFactor c a z = straightLinkLinearFactor c a w := by
-  simp only [straightLinkLinearFactor_def, h]
+/-- At fixed mass counterterm the factor depends only on the link length, so equal-length links
+have the same factor. -/
+theorem straightLinkMassFactor_eq_of_abs_eq (δm : ℝ) {z w : ℝ} (h : |z| = |w|) :
+    straightLinkMassFactor δm z = straightLinkMassFactor δm w := by
+  simp only [straightLinkMassFactor_def, h]
 
 /-- The factor is unchanged under reversing the link orientation. -/
 @[simp]
-theorem straightLinkLinearFactor_neg (c a z : ℝ) :
-    straightLinkLinearFactor c a (-z) = straightLinkLinearFactor c a z :=
-  straightLinkLinearFactor_eq_of_abs_eq c a (abs_neg z)
+theorem straightLinkMassFactor_neg (δm z : ℝ) :
+    straightLinkMassFactor δm (-z) = straightLinkMassFactor δm z :=
+  straightLinkMassFactor_eq_of_abs_eq δm (abs_neg z)
 
 /-- With positive coefficient and nonzero separation the linear-divergence factor alone
 suppresses the link in the cutoff limit. -/
-theorem tendsto_straightLinkLinearFactor {c z : ℝ} (hc : 0 < c) (hz : z ≠ 0) :
-    Tendsto (fun a => straightLinkLinearFactor c a z) (𝓝[>] 0) (𝓝 0) := by
+theorem tendsto_straightLinkMassFactor_nhds_zero {c z : ℝ} (hc : 0 < c) (hz : z ≠ 0) :
+    Tendsto (fun a => straightLinkMassFactor (c / a) z) (𝓝[>] 0) (𝓝 0) := by
   have h := (tendsto_inv_nhdsGT_zero (𝕜 := ℝ)).const_mul_atTop (mul_pos hc (abs_pos.mpr hz))
   apply (tendsto_exp_neg_atTop_nhds_zero.comp h).congr
   intro a
-  simp only [Function.comp_apply, straightLinkLinearFactor_def]
+  simp only [Function.comp_apply, straightLinkMassFactor_def]
   congr 1
   ring
 
@@ -233,14 +238,14 @@ theorem tendsto_straightLinkLinearFactor {c z : ℝ} (hc : 0 < c) (hz : z ≠ 0)
 endpoint contribution. The latter remains after removing the factor with mass `c / a`. -/
 theorem exp_neg_straightLinkSelfEnergy_eq (c : ℝ) {a z : ℝ} (ha : 0 < a) (hz : a ≤ |z|) :
     exp (-straightLinkSelfEnergy c a z) =
-      straightLinkLinearFactor c a z * exp (c * (1 + log (|z| / a))) := by
-  rw [straightLinkLinearFactor_def, ← exp_add, straightLinkSelfEnergy_eq c ha hz]
+      straightLinkMassFactor (c / a) z * exp (c * (1 + log (|z| / a))) := by
+  rw [straightLinkMassFactor_def, ← exp_add, straightLinkSelfEnergy_eq c ha hz]
   congr 1
   ring
 
 /-- With positive self-energy coefficient the exponentiated bare line factor vanishes in the
 cutoff limit at fixed nonzero separation. -/
-theorem tendsto_exp_neg_straightLinkSelfEnergy {c z : ℝ} (hc : 0 < c) (hz : z ≠ 0) :
+theorem tendsto_exp_neg_straightLinkSelfEnergy_nhds_zero {c z : ℝ} (hc : 0 < c) (hz : z ≠ 0) :
     Tendsto (fun a => exp (-straightLinkSelfEnergy c a z)) (𝓝[>] 0) (𝓝 0) :=
   tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_straightLinkSelfEnergy_atTop hc hz)
 
@@ -252,11 +257,12 @@ theorem tendsto_exp_straightLinkSelfEnergy_atTop {c z : ℝ} (hc : 0 < c) (hz : 
 /-- If the bare matrix element factorizes into the exponentiated self-energy and a remainder
 with a finite limit, the bare limit is zero. The factorization and the finite limit of the
 remainder are explicit hypotheses on the regularized matrix elements. -/
-theorem tendsto_bare_of_exp_neg_straightLinkSelfEnergy {c z : ℝ}
-    (hc : 0 < c) (hz : z ≠ 0) {bare residual : ℝ → ℂ} {m : ℂ}
+theorem tendsto_nhds_zero_of_exp_neg_straightLinkSelfEnergy_smul
+    {E : Type*} [TopologicalSpace E] [Zero E] [SMulWithZero ℝ E] [ContinuousSMul ℝ E]
+    {c z : ℝ} (hc : 0 < c) (hz : z ≠ 0) {bare residual : ℝ → E} {m : E}
     (hbare : ∀ᶠ a in 𝓝[>] 0, bare a = exp (-straightLinkSelfEnergy c a z) • residual a)
     (hm : Tendsto residual (𝓝[>] 0) (𝓝 m)) : Tendsto bare (𝓝[>] 0) (𝓝 0) := by
-  have h := (tendsto_exp_neg_straightLinkSelfEnergy hc hz).smul hm
+  have h := (tendsto_exp_neg_straightLinkSelfEnergy_nhds_zero hc hz).smul hm
   rw [zero_smul] at h
   exact h.congr' (hbare.mono fun _ ha => ha.symm)
 
