@@ -59,9 +59,9 @@ remainder.
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO`: the parton-model form of the slope.
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add`: for an
   isoscalar target, the slope is the Cahn-Gilman slope plus the heavier-flavour remainder.
-* `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage`: the same for the
-  isoscalar average of a proton and its isospin partner, without assuming the up/down density
-  equalities, which isospin supplies, and with the valence fraction
+* `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_speciesSwapFlavor`:
+  the same for the isoscalar average of a proton and its isospin partner, without assuming the
+  up/down density equalities, which isospin supplies, and with the valence fraction
   `(u - ū + d - dbar) / (u + ū + d + dbar)` in the proton densities; the proton's
   `u + ū + d + dbar` and the target's electromagnetic sum must still be nonzero.
 * `isoscalarAsymmetryPVRemainder_eq_zero`: the remainder vanishes without heavier flavours, as do
@@ -335,7 +335,8 @@ assumed. With the flavours `u ≠ d`, charges and couplings as there, at `x ≠ 
 electromagnetic sum `Σᵢ eᵢ² (qᵢ + qbarᵢ)` nonzero, the slope is the Cahn-Gilman slope at the
 valence fraction `(u - ū + d - dbar) / (u + ū + d + dbar)` of the proton plus the
 heavier-flavour remainder of the target. -/
-theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage
+theorem
+    asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_speciesSwapFlavor
     (p : Pdf (Species Flavor)) {u d : Flavor} (hud : u ≠ d) (heu : e u = 2 / 3)
     (hed : e d = -1 / 3) (hcu : c u = C.upType) (hcd : c d = C.downType) (hx : x ≠ 0)
     (hP : Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 ≠ 0)
