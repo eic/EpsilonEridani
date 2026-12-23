@@ -49,7 +49,8 @@ def ElasticChannelOdd.hardF3 (E : ElasticChannelOdd Flavor) : HardKernel Flavor 
   fun i x z Q2 => E.vectorAxialCoupling i * (E.pq * E.oddCoeff z) * E.weight x z Q2
 
 /-- Evaluation of the parity-odd hard kernel. -/
-theorem ElasticChannelOdd.hardF3_apply (E : ElasticChannelOdd Flavor) (i : Flavor) (x z Q2 : ℝ) :
+@[simp] theorem ElasticChannelOdd.hardF3_apply (E : ElasticChannelOdd Flavor)
+    (i : Flavor) (x z Q2 : ℝ) :
     E.hardF3 i x z Q2 =
       E.vectorAxialCoupling i * (E.pq * E.oddCoeff z) * E.weight x z Q2 := (rfl)
 
@@ -91,8 +92,8 @@ def spinHalfChannelOdd (v a : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ �
     (spinHalfChannelOdd v a pq weight).oddCoeff = fun z => 8 * z := (rfl)
 
 /-- The odd hard kernel before elastic normalization, including the vector/axial factors. -/
-theorem spinHalfChannelOdd_hardF3 (v a : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ → ℝ → ℝ)
-    (i : Flavor) (x z Q2 : ℝ) :
+theorem spinHalfChannelOdd_hardF3_apply (v a : Flavor → ℝ) (pq : ℝ)
+    (weight : ℝ → ℝ → ℝ → ℝ) (i : Flavor) (x z Q2 : ℝ) :
     (spinHalfChannelOdd v a pq weight).hardF3 i x z Q2 =
       v i * a i * (pq * (8 * z)) * weight x z Q2 := (rfl)
 
@@ -100,7 +101,7 @@ theorem spinHalfChannelOdd_hardF3 (v a : Flavor → ℝ) (pq : ℝ) (weight : �
 theorem spinHalfChannelOdd_hardF3_elasticWeight (v a : Flavor → ℝ) {pq z : ℝ}
     (hpq : pq ≠ 0) (hz : z ≠ 0) (i : Flavor) (x Q2 : ℝ) :
     (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF3 i x z Q2 = 2 * v i * a i := by
-  rw [spinHalfChannelOdd_hardF3, elasticWeight_apply]
+  rw [spinHalfChannelOdd_hardF3_apply, elasticWeight_apply]
   field_simp
   ring
 

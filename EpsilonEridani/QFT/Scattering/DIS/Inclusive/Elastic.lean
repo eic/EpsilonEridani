@@ -86,7 +86,7 @@ theorem isLOFactorizedByCoefficient_f2LO (charge : Flavor → ℝ) {pq : ℝ} (h
   intro x Q2
   rw [loCoefficientStructureFunction_spinHalfChannel_hardF2 charge hpq]
   simp only [f2LO_def]
-  apply mul_apply_eq_indicator_Ioc_of_eq_zero
+  apply mul_eq_indicator_Ioc_of_eq_zero
   intro hx
   simp [hs _ _ _ hx]
 
@@ -125,19 +125,20 @@ theorem loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3
   · simp only [indicator_of_mem hx, xf3NCLO_def, valenceDensity_apply]
   · simp [hx]
 
-/-- For densities supported on `[0,1]`, the neutral-current `x F₃` is globally leading-order
+/-- For valence densities supported on `[0,1]`, the neutral-current `x F₃` is globally leading-order
 factorized by the elastic parity-odd coefficient on the valence density. -/
 theorem isLOFactorizedByCoefficient_xf3NCLO (v a : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0)
-    (f : Pdf (Species Flavor)) (hs : ∀ i x Q2, x < 0 ∨ 1 < x → f i x Q2 = 0) :
+    (f : Pdf (Species Flavor))
+    (hs : ∀ i x Q2, x < 0 ∨ 1 < x → valenceDensity f i Q2 x = 0) :
     IsLOFactorizedByCoefficient (xf3NCLO v a f)
       (fun i z q => z • (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF3Coefficient i z q)
       (fun i z q => valenceDensity f i q z) := by
   apply (isLOFactorizedByCoefficient_iff _ _ _).mpr
   intro x Q2
   rw [loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3 v a hpq]
-  simp only [xf3NCLO_def]
-  apply mul_apply_eq_indicator_Ioc_of_eq_zero
+  simp only [xf3NCLO_def, ← valenceDensity_apply]
+  apply mul_eq_indicator_Ioc_of_eq_zero
   intro hx
-  simp [hs _ _ _ hx]
+  simp only [hs _ _ _ hx, mul_zero, Finset.sum_const_zero]
 
 end EpsilonEridani.QFT.Scattering.DIS.Inclusive

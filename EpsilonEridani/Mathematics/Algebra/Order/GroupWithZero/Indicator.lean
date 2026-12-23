@@ -10,6 +10,10 @@ public import Mathlib.Order.Interval.Set.LinearOrder
 
 /-!
 # Indicators of intervals and multiplication
+
+Multiplication by the coordinate vanishes at zero. For a function supported on `[0, b]`,
+this gives a pointwise indicator identity on `(0, b]`, useful when extending a formula
+from the positive interval to the whole domain.
 -/
 
 public section
@@ -20,7 +24,7 @@ open Set
 
 /-- For a function vanishing at `x` outside `[0, b]`, the product `x * F x` agrees
 with its indicator on `(0, b]`, including at `x = 0`. -/
-theorem mul_apply_eq_indicator_Ioc_of_eq_zero {R : Type*} [LinearOrder R] [MulZeroClass R]
+theorem mul_eq_indicator_Ioc_of_eq_zero {R : Type*} [LinearOrder R] [MulZeroClass R]
     (F : R → R) (x : R) {b : R} (hF : x < 0 ∨ b < x → F x = 0) :
     x * F x = (Ioc 0 b).indicator (fun z => z * F z) x := by
   symm
