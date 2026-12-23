@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
-public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Decomposition
 
 /-!
 # Parity-odd elastic partonic channel
@@ -79,6 +78,13 @@ def spinHalfChannelOdd (v a : Flavor → ℝ) (pq : ℝ) (weight : ℝ → ℝ �
     (spinHalfChannelOdd v a pq weight).toElasticChannel =
       spinHalfChannel (fun i => Real.sqrt (v i ^ 2 + a i ^ 2)) pq weight := (rfl)
 
+-- Simplify the squared charge before the projection lemma exposes the square root.
+/-- The effective charge squared of the parity-even spin-half channel is `vᵢ² + aᵢ²`. -/
+@[simp↓] theorem spinHalfChannelOdd_charge_sq (v a : Flavor → ℝ) (pq : ℝ)
+    (weight : ℝ → ℝ → ℝ → ℝ) (i : Flavor) :
+    (spinHalfChannelOdd v a pq weight).charge i ^ 2 = v i ^ 2 + a i ^ 2 := by
+  rw [spinHalfChannelOdd_toElasticChannel, spinHalfChannel, Real.sq_sqrt (by positivity)]
+
 /-- The odd coupling product of the vector/axial spin-half channel. -/
 @[simp] theorem spinHalfChannelOdd_vectorAxialCoupling (v a : Flavor → ℝ) (pq : ℝ)
     (weight : ℝ → ℝ → ℝ → ℝ) :
@@ -102,6 +108,23 @@ theorem spinHalfChannelOdd_hardF3_elasticWeight (v a : Flavor → ℝ) {pq z : �
   rw [spinHalfChannelOdd_hardF3, elasticWeight_apply]
   field_simp
   ring
+
+/-- The normalized `F₁` Born coefficient is `((vᵢ² + aᵢ²) / 2) δ(1-u)` in the Mellin
+fraction `u`. -/
+theorem spinHalfChannelOdd_hardF1Coefficient_elasticWeight (v a : Flavor → ℝ) {pq x : ℝ}
+    (hpq : pq ≠ 0) (hx : x ≠ 0) (i : Flavor) (Q2 : ℝ) :
+    (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF1Coefficient i x Q2 =
+      CoefficientFunctional.deltaAtOne ((v i ^ 2 + a i ^ 2) / 2) := by
+  rw [spinHalfChannelOdd_toElasticChannel, spinHalfChannel_hardF1Coefficient_elasticWeight _ hpq hx,
+    Real.sq_sqrt (by positivity)]
+
+/-- The normalized `F₂` Born coefficient is `x (vᵢ² + aᵢ²) δ(1-u)` in the Mellin fraction `u`. -/
+theorem spinHalfChannelOdd_hardF2Coefficient_elasticWeight (v a : Flavor → ℝ) {pq : ℝ}
+    (hpq : pq ≠ 0) (i : Flavor) (x Q2 : ℝ) :
+    (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF2Coefficient i x Q2 =
+      CoefficientFunctional.deltaAtOne (x * (v i ^ 2 + a i ^ 2)) := by
+  rw [spinHalfChannelOdd_toElasticChannel, spinHalfChannel_hardF2Coefficient_elasticWeight _ hpq,
+    Real.sq_sqrt (by positivity)]
 
 /-- The normalized `F₃` Born coefficient is `2 vᵢ aᵢ δ(1-u)` in the Mellin fraction `u`. -/
 theorem spinHalfChannelOdd_hardF3Coefficient_elasticWeight (v a : Flavor → ℝ) {pq x : ℝ}

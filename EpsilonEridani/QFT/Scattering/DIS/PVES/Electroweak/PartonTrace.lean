@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ElasticOdd
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.LeptonicTrace
 
 /-!
