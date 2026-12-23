@@ -29,10 +29,12 @@ Let `S` be a strongly continuous semigroup on a real Banach space `X`, with gene
 * *Resolvent to semigroup.* The bounded operator `P - 1` with `P = μ R(μ, A)` generates the
   uniformly continuous semigroup `exp (s (P - 1)) = e^{-s} ∑ sⁿ / n! Pⁿ`, a Poisson average of the
   powers of `P`; each power maps `C` into itself, so this semigroup leaves `C` invariant
-  (`ContinuousLinearMap.mapsTo_exp_smul_sub_one`). The Yosida approximations `A_λ` of `A` are,
-  up to a scalar factor tending to one, of this form
-  (`LinearPMap.exp_smul_yosidaApproximation_subScalar`), and their exponentials converge strongly to
-  `S(t)` by the Hille-Yosida theorem, so `S(t)` maps `C` into its closure, which is `C`.
+  (`Convex.mapsTo_exp_smul_sub_one`). For the Yosida approximations `A_λ` of `A - ω`, with `ω` a
+  growth exponent of `S`, the rescaled exponentials `e^{ωt} exp (t A_λ)` are, up to a scalar factor
+  tending to one, of the form `exp (s (P - 1))` with `s ≥ 0`
+  (`LinearPMap.exp_smul_yosidaApproximation_subScalar`), and they converge strongly to `S(t)` by
+  the Hille-Yosida theorem (`tendsto_hilleYosidaSemigroup`), so `S(t)` maps `C` into its closure,
+  which is `C`.
 
 The resolvent criterion is the form in which a pointwise constraint on an evolution equation is
 checked on its generator: the constraint set is invariant under the flow exactly when the
@@ -141,8 +143,7 @@ theorem mapsTo_of_eventually_mapsTo_smul_resolvent [CompleteSpace X]
       (hres _ hμω))
   simp only [smul_apply] at hexp
   rw [hexp, smul_smul, inv_mul_cancel₀ (Real.exp_pos _).ne', one_smul]
-  exact ContinuousLinearMap.mapsTo_exp_smul_sub_one hC hCc hRlam
-    (div_nonneg (by positivity) hμ₀.le) hx
+  exact hC.mapsTo_exp_smul_sub_one hCc hRlam (div_nonneg (by positivity) hμ₀.le) hx
 
 /-- **Invariance of a closed convex set under a strongly continuous semigroup.** A closed convex
 set `C` is invariant under every `S t` if and only if it is invariant under the scaled resolvent
