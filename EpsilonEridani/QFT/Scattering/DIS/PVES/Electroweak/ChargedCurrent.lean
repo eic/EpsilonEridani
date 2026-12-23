@@ -64,8 +64,9 @@ the vertex `Γ`, and is proved for `flavorBilinear`, as is its chirality for ver
   its own Dirac bar (`spaceTime.diracBar_γ_mul_leftChiralProjector`).
 * The lepton vertex. The charged-current vertex of an incoming lepton is the coupling pair
   `(1, 1)` (`leptonChargedCurrentCouplings`), with vertex `1 - γ⁵ = 2 P_L`
-  (`leptonChargedCurrentCouplings_vertex`), and that of an incoming antilepton is its charge
-  conjugate `(-1, 1)` (`antileptonChargedCurrentCouplings`), with vertex `-1 - γ⁵ = -2 P_R`.
+  (`leptonChargedCurrentCouplings_va_eq_two_smul_leftChiralProjector`), and that of an incoming
+  antilepton is its charge conjugate `(-1, 1)` (`antileptonChargedCurrentCouplings`), with vertex
+  `-1 - γ⁵ = -2 P_R`.
 
 ## References
 
@@ -607,14 +608,14 @@ theorem antileptonChargedCurrentCouplings_gR : antileptonChargedCurrentCouplings
   norm_num [VectorAxialCouplings.gR_def]
 
 /-- The lepton vertex matrix `1 - γ⁵` is twice the left chiral projector. -/
-theorem leptonChargedCurrentCouplings_vertex :
+theorem leptonChargedCurrentCouplings_va_eq_two_smul_leftChiralProjector :
     leptonChargedCurrentCouplings.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) -
         leptonChargedCurrentCouplings.gA • γ5 = (2 : ℂ) • leftChiralProjector := by
   rw [leftChiralProjector_eq, smul_smul]
   norm_num
 
 /-- The antilepton vertex matrix `-1 - γ⁵` is minus twice the right chiral projector. -/
-theorem antileptonChargedCurrentCouplings_vertex :
+theorem antileptonChargedCurrentCouplings_va_eq_neg_two_smul_rightChiralProjector :
     antileptonChargedCurrentCouplings.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) -
         antileptonChargedCurrentCouplings.gA • γ5 = (-2 : ℂ) • rightChiralProjector := by
   rw [rightChiralProjector_eq, smul_smul, antileptonChargedCurrentCouplings_gV,

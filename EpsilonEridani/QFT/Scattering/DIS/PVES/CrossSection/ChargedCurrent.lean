@@ -24,7 +24,7 @@ hadronic tensor of the absorbed `W`, normalised by the `W` propagator factor.
 The lepton vertex is `γ^μ (g_V - g_A γ⁵)` with a real coupling pair `ℓ`. For an incoming lepton
 the Standard Model vertex is `γ^μ (1 - γ⁵) = 2 γ^μ P_L`
 (`Electroweak.leptonChargedCurrentCouplings`, the pair `(1, 1)`), with `P_L` the left chiral
-projector (`Electroweak.leptonChargedCurrentCouplings_vertex`). As in
+projector (`Electroweak.leptonChargedCurrentCouplings_va_eq_two_smul_leftChiralProjector`). As in
 `CrossSection.neutralCurrent`, an incoming antilepton is described by the charge-conjugate pair
 `(-1, 1)` (`Electroweak.antileptonChargedCurrentCouplings`), whose vertex is `-2 γ^μ P_R`.
 
