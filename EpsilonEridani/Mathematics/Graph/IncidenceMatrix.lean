@@ -34,8 +34,11 @@ TauCeti's Serre-graph API in `TauCeti.Combinatorics.Graph.Serre.Cycle.Basis`.
 
 ## References
 
-* TauCeti, `Graph.ker_edgeDifferentialLinear` and
-  `SimpleGraph.isTotallyUnimodular_orientedIncMatrix`.
+* TauCeti, `TauCeti.Combinatorics.SimpleGraph.IncMatrix.Oriented`, the simple-graph
+  model for the incidence matrix results here, especially
+  `SimpleGraph.sum_orientedIncMatrix_apply`, `SimpleGraph.isTotallyUnimodular_orientedIncMatrix`,
+  `SimpleGraph.rank_orientedIncMatrix` and `SimpleGraph.mem_range_transpose_orientedIncMatrix_iff`.
+  The rank proof here uses TauCeti's `Graph.ker_edgeDifferentialLinear`.
 * TauCeti, `Graph.sum_mul_edgeDivergence_of_forall_mem` and
   `Graph.orthogonal_exactCochains` in `TauCeti.Combinatorics.Graph.HarmonicCochain`.
 * R. B. Bapat, *Graphs and Matrices*, second edition, Springer, 2014, Chapter 2.
@@ -169,8 +172,8 @@ theorem cycleSpace_reverseOn [Fintype E(G)] (p : E(G) → Prop) [DecidablePred p
   ext c
   rw [Submodule.mem_map_equiv, TauCeti.piSignChange_symm]
   have h := transpose_signedIncMatrix_reverseOn_mulVec_piSignChange R (o.reverseOn p) p c
-  simpa only [Orientation.reverseOn_reverseOn, mem_cycleSpace_iff] using
-    Iff.of_eq (congrArg (· = 0) h).symm
+  rw [Orientation.reverseOn_reverseOn] at h
+  rw [mem_cycleSpace_iff, mem_cycleSpace_iff, ← h]
 
 /-- A cycle supported on a subgraph's edges restricts to a cycle on that subgraph. -/
 theorem mem_cycleSpace_restrict_of_support_subset [Fintype E(G)] {H : Graph α β}
@@ -236,11 +239,11 @@ theorem rank_signedIncMatrix (K : Type w) [CommRing K] [StrongRankCondition K]
 /-- Pairing the edge differential with edge coefficients equals pairing the potential with
 the boundary, summing over any finite set containing all edge endpoints. This is the unweighted
 analogue of TauCeti’s `Graph.sum_mul_edgeDivergence_of_forall_mem`. -/
-theorem edgeDifferential_dotProduct_eq_sum (R : Type*) [Ring R] (o : G.Orientation)
+theorem edgeDifferential_dotProduct_eq_sum (R : Type*) [Ring R] (tail head : E(G) → V(G))
     [Fintype E(G)] (f : V(G) → R) (z : E(G) → R)
-    (s : Finset V(G)) (ht : ∀ e, o.tail e ∈ s) (hh : ∀ e, o.head e ∈ s) :
-    edgeDifferential o.tail o.head f ⬝ᵥ z =
-      ∑ v ∈ s, f v * ((signedIncMatrix R o.tail o.head)ᵀ *ᵥ z) v := by
+    (s : Finset V(G)) (ht : ∀ e, tail e ∈ s) (hh : ∀ e, head e ∈ s) :
+    edgeDifferential tail head f ⬝ᵥ z =
+      ∑ v ∈ s, f v * ((signedIncMatrix R tail head)ᵀ *ᵥ z) v := by
   classical
   simp only [dotProduct, edgeDifferential_apply, mulVec, transpose_apply, Finset.mul_sum]
   rw [sum_comm]
@@ -252,6 +255,18 @@ theorem edgeDifferential_dotProduct_eq_sum (R : Type*) [Ring R] (o : G.Orientati
 section CycleCoordinates
 
 variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
+
+private theorem exists_single_chain_of_isLink [DecidableEq E(G)] {e : E(G)} {x y : V(G)}
+    (h : G.IsLink e.val x.val y.val) :
+    ∃ a : R, (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin (Pi.single e a) =
+      Pi.single x 1 - Pi.single y 1 := by
+  rcases (o.isLink e).eq_and_eq_or_eq_and_eq h with ⟨ht, hh⟩ | ⟨ht, hh⟩
+  · refine ⟨1, ?_⟩
+    rw [transpose_signedIncMatrix_mulVecLin_single, Subtype.ext ht, Subtype.ext hh]
+  · refine ⟨-1, ?_⟩
+    rw [Pi.single_neg, map_neg, transpose_signedIncMatrix_mulVecLin_single,
+      Subtype.ext ht, Subtype.ext hh]
+    abel
 
 /-- Reachability using edges in `S` yields a chain supported on `S` whose boundary is the
 difference of the two vertex indicators. -/
@@ -276,24 +291,14 @@ theorem exists_supported_chain_of_reachable {S : Set β} {x y : V(G)}
       let d : E(G) := ⟨e, he'.2.edge_mem⟩
       let t : V(G) := ⟨w, he'.2.right_mem⟩
       obtain ⟨c, hc, hb⟩ := ih t.property hv
-      have hl := (o.isLink d).eq_and_eq_or_eq_and_eq he'.2
-      rcases hl with ⟨ht, hh⟩ | ⟨ht, hh⟩
-      · have htail : o.tail d = ⟨u, hu⟩ := Subtype.ext ht
-        have hhead : o.head d = t := Subtype.ext hh
-        refine ⟨Pi.single d 1 + c, ?_, ?_⟩
-        · intro f hf
-          have hne : d ≠ f := fun hdf => hf (congrArg Subtype.val hdf ▸ he'.1)
-          simp [Pi.add_apply, Ne.symm hne, hc f hf]
-        · simp only [map_add, hb, transpose_signedIncMatrix_mulVecLin_single, htail, hhead]
-          abel
-      · have htail : o.tail d = t := Subtype.ext ht
-        have hhead : o.head d = ⟨u, hu⟩ := Subtype.ext hh
-        refine ⟨c - Pi.single d 1, ?_, ?_⟩
-        · intro f hf
-          have hne : d ≠ f := fun hdf => hf (congrArg Subtype.val hdf ▸ he'.1)
-          simp [Pi.sub_apply, Ne.symm hne, hc f hf]
-        · simp only [map_sub, hb, transpose_signedIncMatrix_mulVecLin_single, htail, hhead]
-          abel
+      obtain ⟨a, ha⟩ := exists_single_chain_of_isLink R o (e := d)
+        (x := ⟨u, hu⟩) (y := t) he'.2
+      refine ⟨Pi.single d a + c, ?_, ?_⟩
+      · intro f hf
+        have hne : d ≠ f := fun hdf => hf (congrArg Subtype.val hdf ▸ he'.1)
+        simp [Pi.add_apply, Pi.single_eq_of_ne hne.symm, hc f hf]
+      · rw [map_add, ha, hb]
+        abel
   obtain ⟨_, ⟨p⟩⟩ := reachable_def.mp h
   exact hw p x.property y.property
 
@@ -301,11 +306,44 @@ private theorem edgeDifferential_dotProduct_eq_zero (f : V(G) → R) {z : E(G) �
     (hz : z ∈ cycleSpace R o) : edgeDifferential o.tail o.head f ⬝ᵥ z = 0 := by
   classical
   let s := univ.image o.tail ∪ univ.image o.head
-  rw [edgeDifferential_dotProduct_eq_sum R o f z s
+  rw [edgeDifferential_dotProduct_eq_sum R o.tail o.head f z s
     (fun e => mem_union_left _ (mem_image_of_mem _ (mem_univ e)))
     (fun e => mem_union_right _ (mem_image_of_mem _ (mem_univ e))),
     (mem_cycleSpace_iff R o z).mp hz]
   simp
+
+/-- A cycle supported on an edge set vanishes at every bridge of the restricted graph. -/
+theorem apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict
+    {F : Set β} {e : E(G)} (hb : (G.restrict F).IsBridge e.val) {c : E(G) → R}
+    (hc : c ∈ cycleSpace R o) (hs : ∀ e : E(G), e.val ∉ F → c e = 0) : c e = 0 := by
+  classical
+  have he := hb.mem_edgeSet
+  rw [edgeSet_restrict] at he
+  have hl : (G.restrict F).IsLink e.val (o.tail e).val (o.head e).val :=
+    (restrict_isLink ..).mpr ⟨he.2, o.isLink e⟩
+  let H := (G.restrict F).deleteEdges {e.val}
+  let f : V(G) → R := fun v => if H.Reachable (o.tail e).val v.val then 1 else 0
+  have ht : H.Reachable (o.tail e).val (o.tail e).val :=
+    Reachable.refl (by simp [H])
+  have hh : ¬ H.Reachable (o.tail e).val (o.head e).val :=
+    hl.isBridge_iff_not_reachable_deleteEdges.mp hb
+  have hz := edgeDifferential_dotProduct_eq_zero R o f hc
+  rw [dotProduct, sum_eq_single e] at hz
+  · simpa only [edgeDifferential_apply, f, ite_eq_left ht, ite_eq_right hh, sub_zero, one_mul]
+      using hz
+  · intro d _ hde
+    by_cases hd : d.val ∈ F
+    · have hd' : H.IsLink d.val (o.tail d).val (o.head d).val := by
+        dsimp only [H]
+        rw [deleteEdges_isLink, restrict_isLink]
+        exact ⟨⟨hd, o.isLink d⟩, by simpa [Subtype.ext_iff] using hde⟩
+      have hr := hd'.reachable
+      have hiff : H.Reachable (o.tail e).val (o.tail d).val ↔
+          H.Reachable (o.tail e).val (o.head d).val :=
+        ⟨(·.trans hr), (·.trans hr.symm)⟩
+      simp [edgeDifferential_apply, f, hiff]
+    · simp [hs d hd]
+  · simp
 
 /-- A cycle supported on the edges of a forest is identically zero. -/
 theorem eq_zero_of_mem_cycleSpace_of_isForest_restrict
@@ -314,31 +352,8 @@ theorem eq_zero_of_mem_cycleSpace_of_isForest_restrict
   classical
   funext e
   by_cases he : e.val ∈ F
-  · have hl : (G.restrict F).IsLink e.val (o.tail e).val (o.head e).val :=
-      by rw [restrict_isLink]; exact ⟨he, o.isLink e⟩
-    let H := (G.restrict F).deleteEdges {e.val}
-    let f : V(G) → R := fun v => if H.Reachable (o.tail e).val v.val then 1 else 0
-    have ht : H.Reachable (o.tail e).val (o.tail e).val :=
-      Reachable.refl (by simp [H])
-    have hh : ¬ H.Reachable (o.tail e).val (o.head e).val :=
-      hl.isBridge_iff_not_reachable_deleteEdges.mp (hF.isBridge hl.edge_mem)
-    have hz := edgeDifferential_dotProduct_eq_zero R o f hc
-    rw [dotProduct, sum_eq_single e] at hz
-    · simpa only [edgeDifferential_apply, f, ite_eq_left ht, ite_eq_right hh, sub_zero, one_mul,
-        Pi.zero_apply] using hz
-    · intro d _ hde
-      by_cases hd : d.val ∈ F
-      · have hd' : H.IsLink d.val (o.tail d).val (o.head d).val := by
-          dsimp only [H]
-          rw [deleteEdges_isLink, restrict_isLink]
-          exact ⟨⟨hd, o.isLink d⟩, by simpa [Subtype.ext_iff] using hde⟩
-        have hr := hd'.reachable
-        have hiff : H.Reachable (o.tail e).val (o.tail d).val ↔
-            H.Reachable (o.tail e).val (o.head d).val :=
-          ⟨(·.trans hr), (·.trans hr.symm)⟩
-        simp [edgeDifferential_apply, f, hiff]
-      · simp [hs d hd]
-    · simp
+  · exact apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict R o
+      (hF.isBridge (by rw [edgeSet_restrict]; exact ⟨e.property, he⟩)) hc hs
   · exact hs e he
 
 /-- The linear map restricting a cycle to the edges outside a given edge set. -/
@@ -459,12 +474,14 @@ theorem cycleChordCoordinates_cycleBasis [DecidableEq (E(G) \ F : Set β)]
 
 end IsSpanningForest
 
+open EpsilonEridani
+
 /-- The dimension of the cycle space equals the number of independent loops. -/
 theorem finrank_cycleSpace (K : Type*) [CommRing K] [StrongRankCondition K]
     (o : G.Orientation) [Finite V(G)] [Fintype E(G)] :
     Module.finrank K (cycleSpace K o) = G.loopNumber := by
   obtain ⟨F, hF⟩ := G.exists_isSpanningForest
-  rw [Module.finrank_eq_nat_card_basis (IsSpanningForest.cycleBasis hF K o), Nat.card_coe_set_eq,
+  rw [Module.finrank_eq_nat_card_basis (hF.cycleBasis K o), Nat.card_coe_set_eq,
     hF.ncard_sdiff_eq_loopNumber]
 
 section CycleCoordinates
@@ -482,13 +499,13 @@ theorem cycleSpace_eq_bot_iff [Nontrivial R] : cycleSpace R o = ⊥ ↔ G.IsFore
       by_contra hn
       let d : (E(G) \ F : Set β) := ⟨e, he, hn⟩
       classical
-      let z := (IsSpanningForest.cycleEquiv hF R o).symm (Pi.single d 1)
+      let z := (hF.cycleEquiv R o).symm (Pi.single d 1)
       have hz : z.val ∈ (⊥ : Submodule R (E(G) → R)) := h ▸ z.property
       rw [Submodule.mem_bot] at hz
       -- The inverse preserves the chosen unit chord coefficient of `z`.
       have hd : z.val ⟨d.val, d.property.1⟩ = 1 := by
         simpa only [Pi.single_eq_same] using
-          IsSpanningForest.cycleEquiv_symm_apply hF R o (Pi.single d 1)
+          hF.cycleEquiv_symm_apply R o (Pi.single d 1)
             ⟨d.val, d.property.1⟩ d.property.2
       simp [hz] at hd
     have hEq := Set.Subset.antisymm hF.subset_edgeSet hsub
@@ -514,9 +531,8 @@ private theorem exists_component_chains :
   exact ⟨r, a, ha⟩
 
 /-- The cut space consists of precisely the edge coefficients orthogonal to the cycle space
-for the bilinear dot product. The orthogonality argument adapts the length-weighted result
-`Graph.orthogonal_exactCochains` of TauCeti. -/
-theorem mem_exactCochains_iff_dotProduct (c : E(G) → R) :
+for the bilinear dot product. -/
+theorem mem_exactCochains_iff_forall_mem_cycleSpace_dotProduct_eq_zero (c : E(G) → R) :
     c ∈ exactCochains R o.tail o.head ↔ ∀ z ∈ cycleSpace R o, c ⬝ᵥ z = 0 := by
   classical
   rw [mem_exactCochains_iff]
@@ -555,7 +571,7 @@ theorem mem_range_transpose_signedIncMatrix_iff [Fintype V(G)]
       funext e
       simp [edgeDifferential_apply, f,
         toSimpleGraph_connectedComponentMk_eq_iff.mpr (o.isLink e).reachable]
-    have h := edgeDifferential_dotProduct_eq_sum R o f c univ
+    have h := edgeDifferential_dotProduct_eq_sum R o.tail o.head f c univ
       (fun _ => mem_univ _) (fun _ => mem_univ _)
     rw [hf, zero_dotProduct] at h
     simp only [Matrix.mulVecLin_apply]
