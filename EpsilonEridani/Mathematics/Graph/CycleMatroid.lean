@@ -181,6 +181,38 @@ theorem isSpanningForest_iff_componentCount_restrict_eq [Finite G.ConnectedCompo
     connectedComponentOf_eq_connectedComponentOf_iff]
   exact hxy
 
+/-- In a union along at most one common vertex, a set of actual edges is a spanning forest
+exactly when its intersections with the edge sets of the pieces are spanning forests. -/
+theorem isSpanningForest_union_iff_of_subsingleton_inter_vertexSet {H : Graph α β}
+    [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]
+    (hE : Disjoint E(G) E(H)) (hV : (V(G) ∩ V(H)).Subsingleton)
+    (hF : F ⊆ E(G) ∪ E(H)) :
+    (Compatible.of_disjoint_edgeSet hE).union.IsSpanningForest F ↔
+      G.IsSpanningForest (F ∩ E(G)) ∧ H.IsSpanningForest (F ∩ E(H)) := by
+  let h := Compatible.of_disjoint_edgeSet hE
+  have hrE : Disjoint E(G.restrict F) E(H.restrict F) :=
+    hE.mono restrict_le.edgeSet_mono restrict_le.edgeSet_mono
+  have hrV : (V(G.restrict F) ∩ V(H.restrict F)).Subsingleton := by simpa using hV
+  have hr : h.union.restrict F = (Compatible.of_disjoint_edgeSet hrE).union :=
+    h.restrict_union F
+  have hGc := G.componentCount_le_componentCount_restrict F
+  have hHc := H.componentCount_le_componentCount_restrict F
+  -- The component counts of both restrictions can only increase. In a one-vertex gluing
+  -- the same single component identification occurs before and after the restriction.
+  have hc : (h.union.restrict F).componentCount = h.union.componentCount ↔
+      (G.restrict F).componentCount = G.componentCount ∧
+      (H.restrict F).componentCount = H.componentCount := by
+    have hcU := h.componentCount_union_of_subsingleton_inter_vertexSet hV
+    have hcR :=
+      (Compatible.of_disjoint_edgeSet hrE).componentCount_union_of_subsingleton_inter_vertexSet hrV
+    rw [vertexSet_restrict, vertexSet_restrict] at hcR
+    rw [hr]
+    omega
+  simp only [isSpanningForest_iff_componentCount_restrict_eq, Compatible.edgeSet_union,
+    hF, inter_subset_right, true_and, restrict_inter_edgeSet]
+  rw [hc, hr, isForest_union_iff_of_subsingleton_inter_vertexSet hrE hrV]
+  tauto
+
 /-- A spanning forest of a finite-vertex graph has as many edges as vertices, less the number of
 connected components. -/
 theorem IsSpanningForest.ncard_add_componentCount [Finite V(G)]
