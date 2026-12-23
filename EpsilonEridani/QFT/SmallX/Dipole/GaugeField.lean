@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.SmallX.Dipole.WilsonLine
 public import TauCeti.Analysis.CStarAlgebra.HamiltonianPropagator
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.CStarAlgebra.Matrix
 
 /-!
@@ -43,8 +44,8 @@ the time scale `-g`, that is the left Dyson series of `x⁺ ↦ i g A⁻(x⁺, x
 
 A light-cone gauge transformation `Ω(x⁺, x)`, unitary and continuously differentiable in `x⁺`,
 acts on the field by `A⁻ ↦ Ω A⁻ Ω† - (i / g) (∂₊Ω) Ω†`. The main theorem,
-`SmallX.WilsonConfiguration.ofGaugeField_gaugeTransform`, is that the Wilson line of the
-transformed field is `Ω(L, x) U(x) Ω(0, x)†`: the configuration transforms by
+`SmallX.WilsonConfiguration.ofGaugeField_gaugeTransform`, is that at nonzero coupling `g` the
+Wilson line of the transformed field is `Ω(L, x) U(x) Ω(0, x)†`: the configuration transforms by
 `SmallX.WilsonConfiguration.gaugeTransform`, with the gauge transformation at the two ends of the
 light cone. This is the transformation law that the correlators of a configuration are built to
 respect, so that, for instance, `SmallX.dipoleS_gaugeTransform` applies to the Wilson lines of a
@@ -70,16 +71,17 @@ line of a target field and its gauge transformation, and McLerran and Venugopala
 - `SmallX.hasDerivAt_wilsonLine` and `SmallX.eq_wilsonLine_mul`: the Wilson line solves the
   path-ordering equation, and every solution is the Wilson line times its initial value.
 - `SmallX.wilsonLine_mem_unitaryGroup`: the Wilson line is unitary.
-- `SmallX.wilsonLine_of_forall_eq`: the Wilson line of a field constant in `x⁺` is the matrix
-  exponential `exp (i g x⁺ A⁻)`; `SmallX.WilsonConfiguration.ofGaugeField_zero`: the vacuum gives
-  the trivial configuration.
-- `SmallX.wilsonLine_eq_of_eqOn_Icc_zero`: the Wilson line does not change across a light-cone
-  interval where the field vanishes, so `SmallX.WilsonConfiguration.ofGaugeField_eq_of_le` makes
-  the configuration of a field supported in `[0, L]` independent of the endpoint.
+- `SmallX.wilsonLine_eq_exp_of_forall_eq`: the Wilson line of a field constant in `x⁺` is the
+  matrix exponential `exp (i g x⁺ A⁻)`; `SmallX.WilsonConfiguration.ofGaugeField_zero`: the vacuum
+  gives the trivial configuration.
+- `SmallX.wilsonLine_eq_of_eqOn_uIcc_zero`: the Wilson line does not change across a light-cone
+  interval where the field vanishes, so
+  `SmallX.WilsonConfiguration.ofGaugeField_eq_of_eqOn_uIcc_zero` makes the configuration of a
+  field supported in `[0, L]` independent of the endpoint.
 - `SmallX.LightConeGaugeField.gaugeTransform_one` and
   `SmallX.LightConeGaugeField.gaugeTransform_gaugeTransform`: gauge transformations act on fields.
 - `SmallX.wilsonLine_gaugeTransform` and `SmallX.WilsonConfiguration.ofGaugeField_gaugeTransform`:
-  gauge covariance of the Wilson line.
+  gauge covariance of the Wilson line at nonzero coupling `g`.
 -/
 
 public section
@@ -142,10 +144,11 @@ theorem zero_apply (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
 end LightConeGaugeField
 
 /-- The **Wilson line** of the light-cone gauge field `A` at the transverse position `x`, from
-light-cone time `0` to `t`, at coupling `g`: the path-ordered exponential
-`P exp (i g ∫₀ᵗ A⁻(x⁺, x) dx⁺)` with larger `x⁺` to the left. It is the solution of
-`∂₊ W = i g A⁻ W` with `W 0 = 1` (`SmallX.hasDerivAt_wilsonLine`, `SmallX.eq_wilsonLine_mul`), the
-Schrödinger propagator of the Hamiltonian `A⁻(·, x)` at the time scale `-g`. -/
+light-cone time `0` to `t`, at coupling `g`: the solution of `∂₊ W = i g A⁻ W` with `W 0 = 1`
+(`SmallX.hasDerivAt_wilsonLine`, `SmallX.eq_wilsonLine_mul`), the Schrödinger propagator of the
+Hamiltonian `A⁻(·, x)` at the time scale `-g`. For `0 ≤ t` it is the path-ordered exponential
+`P exp (i g ∫₀ᵗ A⁻(x⁺, x) dx⁺)` with larger `x⁺` to the left; for `t < 0` it is the inverse of
+the Wilson line from `t` to `0`. -/
 def wilsonLine (g : ℝ) (A : LightConeGaugeField Nc) (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
     Matrix (Fin Nc) (Fin Nc) ℂ :=
   open scoped Matrix.Norms.L2Operator in
@@ -158,6 +161,11 @@ theorem wilsonLine_apply_zero (g : ℝ) (A : LightConeGaugeField Nc)
   open scoped Matrix.Norms.L2Operator in
   hamiltonianPropagator_zero _ _
 
+/-- The coefficient `-(-g i) = g i` relating the time scale `-g` of the propagator to the
+coupling. -/
+private lemma neg_ofReal_neg_mul (g : ℝ) (z : ℂ) : -((-g : ℝ) * z : ℂ) = g * z := by
+  push_cast; ring
+
 /-- **The path-ordering equation.** The Wilson line solves `∂₊ W(x⁺) = i g A⁻(x⁺, x) W(x⁺)`:
 the field at the latest light-cone time acts on the left. -/
 theorem hasDerivAt_wilsonLine (g : ℝ) (A : LightConeGaugeField Nc)
@@ -165,9 +173,7 @@ theorem hasDerivAt_wilsonLine (g : ℝ) (A : LightConeGaugeField Nc)
     HasDerivAt (wilsonLine g A x) ((g * I : ℂ) • (A x t * wilsonLine g A x t)) t := by
   open scoped Matrix.Norms.L2Operator in
   have h := hasDerivAt_hamiltonianPropagator (A.continuous x) (-g) t
-  have hc : (-((-g : ℝ) * I) : ℂ) = g * I := by push_cast; ring
-  rw [hc] at h
-  exact h
+  rwa [neg_ofReal_neg_mul] at h
 
 /-- **Uniqueness of the Wilson line.** Every solution of `∂₊ f = i g A⁻ f` is the Wilson line
 times its value at light-cone time `0`. -/
@@ -175,9 +181,9 @@ theorem eq_wilsonLine_mul {g : ℝ} {A : LightConeGaugeField Nc} {x : EuclideanS
     {f : ℝ → Matrix (Fin Nc) (Fin Nc) ℂ}
     (hf : ∀ t, HasDerivAt f ((g * I : ℂ) • (A x t * f t)) t) (t : ℝ) :
     f t = wilsonLine g A x t * f 0 := by
-  have hc : (-((-g : ℝ) * I) : ℂ) = g * I := by push_cast; ring
   open scoped Matrix.Norms.L2Operator in
-  exact eq_hamiltonianPropagator_mul (A.continuous x) (T := -g) (fun s => by rw [hc]; exact hf s) t
+  exact eq_hamiltonianPropagator_mul (A.continuous x) (T := -g)
+    (fun s => by rw [neg_ofReal_neg_mul]; exact hf s) t
 
 /-- The Wilson line is continuous in the light-cone time. -/
 theorem continuous_wilsonLine (g : ℝ) (A : LightConeGaugeField Nc)
@@ -202,30 +208,32 @@ theorem wilsonLine_congr {g : ℝ} {A B : LightConeGaugeField Nc} {x : Euclidean
 
 /-- **The Wilson line of a constant field** is the matrix exponential: if `A⁻(x⁺, x) = a` for
 all `x⁺`, then `W(t) = exp (i g t a)`. -/
-theorem wilsonLine_of_forall_eq {g : ℝ} {A : LightConeGaugeField Nc}
+theorem wilsonLine_eq_exp_of_forall_eq {g : ℝ} {A : LightConeGaugeField Nc}
     {x : EuclideanSpace ℝ (Fin 2)} {a : Matrix (Fin Nc) (Fin Nc) ℂ} (h : ∀ s, A x s = a)
     (t : ℝ) : wilsonLine g A x t = NormedSpace.exp ((g * t * I : ℂ) • a) := by
   have hA : A x = fun _ => a := funext h
-  have hc : (-((-g : ℝ) * t * I) : ℂ) = g * t * I := by push_cast; ring
   open scoped Matrix.Norms.L2Operator in
-  rw [wilsonLine, hA, hamiltonianPropagator_const, hc]
+  rw [wilsonLine, hA, hamiltonianPropagator_const, mul_assoc, neg_ofReal_neg_mul, ← mul_assoc]
 
 /-- The Wilson line of the vacuum is the identity. -/
 @[simp]
 theorem wilsonLine_zero (g : ℝ) (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
     wilsonLine g (0 : LightConeGaugeField Nc) x t = 1 := by
-  rw [wilsonLine_of_forall_eq (a := 0) (fun _ => rfl), smul_zero, NormedSpace.exp_zero]
+  rw [wilsonLine_eq_exp_of_forall_eq (a := 0) (LightConeGaugeField.zero_apply x), smul_zero,
+    NormedSpace.exp_zero]
 
-/-- The Wilson line is constant across a light-cone interval `[L, t]` on which the field
-vanishes. -/
-theorem wilsonLine_eq_of_eqOn_Icc_zero {g : ℝ} {A : LightConeGaugeField Nc}
-    {x : EuclideanSpace ℝ (Fin 2)} {L t : ℝ} (hLt : L ≤ t) (h : EqOn (A x) 0 (Icc L t)) :
+/-- The Wilson line is constant across a light-cone interval between `L` and `t`, in either
+order, on which the field vanishes. -/
+theorem wilsonLine_eq_of_eqOn_uIcc_zero {g : ℝ} {A : LightConeGaugeField Nc}
+    {x : EuclideanSpace ℝ (Fin 2)} {L t : ℝ} (h : EqOn (A x) 0 (uIcc L t)) :
     wilsonLine g A x t = wilsonLine g A x L := by
   open scoped Matrix.Norms.L2Operator in
-  refine constant_of_has_deriv_right_zero (continuous_wilsonLine g A x).continuousOn
-    (fun s hs => ?_) t ⟨hLt, le_rfl⟩
-  have hd := (hasDerivAt_wilsonLine g A x s).hasDerivWithinAt (s := Ici s)
-  rwa [h (Ico_subset_Icc_self hs), Pi.zero_apply, zero_mul, smul_zero] at hd
+  have hb := (convex_uIcc L t).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := wilsonLine g A x) (f' := fun _ => 0) (C := 0) (fun s hs => by
+      have hd := (hasDerivAt_wilsonLine g A x s).hasDerivWithinAt (s := uIcc L t)
+      rwa [h hs, Pi.zero_apply, zero_mul, smul_zero] at hd)
+    (fun _ _ => by simp) left_mem_uIcc right_mem_uIcc
+  rwa [zero_mul, norm_le_zero_iff, sub_eq_zero] at hb
 
 namespace WilsonConfiguration
 
@@ -233,7 +241,7 @@ namespace WilsonConfiguration
 field `A` at coupling `g` across a target occupying the light-cone times `0 ≤ x⁺ ≤ L`,
 `U(x) = P exp (i g ∫₀ᴸ A⁻(x⁺, x) dx⁺)`. For a field supported in `0 ≤ x⁺ ≤ L` it is the
 Wilson line over the whole light cone: it is unchanged when `L` is moved beyond the support
-(`SmallX.WilsonConfiguration.ofGaugeField_eq_of_le`). -/
+(`SmallX.WilsonConfiguration.ofGaugeField_eq_of_eqOn_uIcc_zero`). -/
 def ofGaugeField (g : ℝ) (A : LightConeGaugeField Nc) (L : ℝ) : WilsonConfiguration Nc :=
   fun x => ⟨wilsonLine g A x L, wilsonLine_mem_unitaryGroup g A x L⟩
 
@@ -249,13 +257,13 @@ theorem ofGaugeField_zero (g L : ℝ) : ofGaugeField g (0 : LightConeGaugeField 
   ext x : 2
   simp
 
-/-- Once the field vanishes on `[L, L']`, extending the target from `L` to `L'` does not change
-its configuration. In particular, a field supported in `0 ≤ x⁺ ≤ L` has the same configuration
-for every endpoint beyond `L`, the Wilson line over the whole light cone. -/
-theorem ofGaugeField_eq_of_le {g : ℝ} {A : LightConeGaugeField Nc} {L L' : ℝ} (hL : L ≤ L')
-    (h : ∀ x, EqOn (A x) 0 (Icc L L')) : ofGaugeField g A L' = ofGaugeField g A L := by
+/-- Once the field vanishes between `L` and `L'`, moving the end of the target from `L` to `L'`
+does not change its configuration. In particular, a field supported in `0 ≤ x⁺ ≤ L` has the same
+configuration for every endpoint beyond `L`, the Wilson line over the whole light cone. -/
+theorem ofGaugeField_eq_of_eqOn_uIcc_zero {g : ℝ} {A : LightConeGaugeField Nc} {L L' : ℝ}
+    (h : ∀ x, EqOn (A x) 0 (uIcc L L')) : ofGaugeField g A L' = ofGaugeField g A L := by
   ext x : 1
-  exact Subtype.ext (wilsonLine_eq_of_eqOn_Icc_zero hL (h x))
+  exact Subtype.ext (wilsonLine_eq_of_eqOn_uIcc_zero (h x))
 
 end WilsonConfiguration
 
@@ -264,16 +272,15 @@ position and light-cone time, continuously differentiable in the light-cone time
 structure LightConeGaugeTransformation (Nc : ℕ) where
   /-- The gauge transformation `Ω(x⁺, x)`, as a function of the transverse position and then of
   `x⁺`. -/
-  toFun : EuclideanSpace ℝ (Fin 2) → ℝ → unitaryGroup (Fin Nc) ℂ
-  differentiable_toFun' :
-    ∀ x, Differentiable ℝ fun t => (toFun x t : Matrix (Fin Nc) (Fin Nc) ℂ)
-  continuous_deriv_toFun' :
-    ∀ x, Continuous (deriv fun t => (toFun x t : Matrix (Fin Nc) (Fin Nc) ℂ))
+  toFun : EuclideanSpace ℝ (Fin 2) → ℝ → Matrix (Fin Nc) (Fin Nc) ℂ
+  mem_unitaryGroup_toFun' : ∀ x t, toFun x t ∈ unitaryGroup (Fin Nc) ℂ
+  differentiable_toFun' : ∀ x, Differentiable ℝ (toFun x)
+  continuous_deriv_toFun' : ∀ x, Continuous (deriv (toFun x))
 
 namespace LightConeGaugeTransformation
 
 instance : FunLike (LightConeGaugeTransformation Nc) (EuclideanSpace ℝ (Fin 2))
-    (ℝ → unitaryGroup (Fin Nc) ℂ) where
+    (ℝ → Matrix (Fin Nc) (Fin Nc) ℂ) where
   coe := toFun
   coe_injective Ω Ω' h := by cases Ω; cases Ω'; congr
 
@@ -282,55 +289,55 @@ theorem ext {Ω Ω' : LightConeGaugeTransformation Nc} (h : ∀ x t, Ω x t = Ω
   DFunLike.ext _ _ fun x => funext (h x)
 
 @[simp]
-theorem coe_mk (Ω : EuclideanSpace ℝ (Fin 2) → ℝ → unitaryGroup (Fin Nc) ℂ) (hd hc) :
-    ⇑(⟨Ω, hd, hc⟩ : LightConeGaugeTransformation Nc) = Ω :=
+theorem coe_mk (Ω : EuclideanSpace ℝ (Fin 2) → ℝ → Matrix (Fin Nc) (Fin Nc) ℂ) (hU hd hc) :
+    ⇑(⟨Ω, hU, hd, hc⟩ : LightConeGaugeTransformation Nc) = Ω :=
   (rfl)
+
+/-- A gauge transformation takes unitary values. -/
+theorem mem_unitaryGroup (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2))
+    (t : ℝ) : Ω x t ∈ unitaryGroup (Fin Nc) ℂ :=
+  Ω.mem_unitaryGroup_toFun' x t
+
+/-- A gauge transformation is differentiable in the light-cone time. -/
+theorem differentiable (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2)) :
+    Differentiable ℝ (Ω x) :=
+  Ω.differentiable_toFun' x
 
 /-- The light-cone derivative `∂₊Ω(x⁺, x)` of a gauge transformation. -/
 theorem hasDerivAt (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2))
-    (t : ℝ) :
-    HasDerivAt (fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ))
-      (deriv (fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t) t :=
-  (Ω.differentiable_toFun' x t).hasDerivAt
+    (t : ℝ) : HasDerivAt (Ω x) (deriv (Ω x) t) t :=
+  (Ω.differentiable x t).hasDerivAt
 
 /-- A gauge transformation is continuous in the light-cone time. -/
-theorem continuous_coe (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2)) :
-    Continuous fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ) :=
-  (Ω.differentiable_toFun' x).continuous
+theorem continuous (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2)) :
+    Continuous (Ω x) :=
+  (Ω.differentiable x).continuous
 
 /-- The light-cone derivative of a gauge transformation is continuous. -/
 theorem continuous_deriv (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2)) :
-    Continuous (deriv fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ)) :=
+    Continuous (deriv (Ω x)) :=
   Ω.continuous_deriv_toFun' x
 
 /-- `(∂₊Ω) Ω†` is skew-Hermitian, the derivative of `Ω Ω† = 1`. -/
 theorem deriv_mul_star_mem_skewAdjoint (Ω : LightConeGaugeTransformation Nc)
     (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
-    deriv (fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t * star (Ω x t : Matrix (Fin Nc)
-      (Fin Nc) ℂ) ∈ skewAdjoint (Matrix (Fin Nc) (Fin Nc) ℂ) := by
-  set Ω' := deriv (fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t
+    deriv (Ω x) t * star (Ω x t) ∈ skewAdjoint (Matrix (Fin Nc) (Fin Nc) ℂ) := by
   -- `Ω Ω† = 1` is constant, so its derivative `Ω' Ω† + Ω Ω'†` vanishes
-  have h : Ω' * star (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ) +
-      (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ) * star Ω' = 0 := by
-    have hd : HasDerivAt
-        (fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ) * star (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ))
-        (Ω' * star (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ) +
-          (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ) * star Ω') t := by
-      open scoped Matrix.Norms.L2Operator in
-      exact (Ω.hasDerivAt x t).mul (Ω.hasDerivAt x t).star
+  have h : deriv (Ω x) t * star (Ω x t) + Ω x t * star (deriv (Ω x) t) = 0 := by
     open scoped Matrix.Norms.L2Operator in
-    exact hd.unique ((hasDerivAt_const t (1 : Matrix (Fin Nc) (Fin Nc) ℂ)).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun s => Unitary.mul_star_self_of_mem (Ω x s).property))
+    simpa using (Ω.hasDerivAt x t).star.star_mul_mul_add_star_mul_mul_eq_zero (a := 1)
+      (Filter.Eventually.of_forall fun s => by
+        simpa using Unitary.mul_star_self_of_mem (Ω.mem_unitaryGroup x s))
   rw [skewAdjoint.mem_iff, star_mul, star_star]
   exact eq_neg_of_add_eq_zero_right h
 
 /-- The trivial gauge transformation, `Ω = 1`. -/
 instance : One (LightConeGaugeTransformation Nc) :=
-  ⟨⟨fun _ _ => 1, fun _ => by simp, fun _ => by
-    have h : (deriv fun _ : ℝ => (1 : Matrix (Fin Nc) (Fin Nc) ℂ)) = fun _ => 0 := by
+  ⟨⟨fun _ _ => 1, fun _ _ => one_mem _, fun _ => by
       open scoped Matrix.Norms.L2Operator in
-      exact deriv_const' _
-    simpa [h] using continuous_const⟩⟩
+      exact differentiable_const _, fun _ => by
+      open scoped Matrix.Norms.L2Operator in
+      simpa only [deriv_const'] using continuous_const⟩⟩
 
 @[simp]
 theorem one_apply (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
@@ -338,43 +345,29 @@ theorem one_apply (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
   (rfl)
 
 /-- The trivial gauge transformation has vanishing light-cone derivative. -/
+@[simp]
 theorem deriv_one (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
-    deriv (fun s => ((1 : LightConeGaugeTransformation Nc) x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t =
-      0 := by
-  simp only [one_apply, OneMemClass.coe_one]
+    deriv ((1 : LightConeGaugeTransformation Nc) x) t = 0 :=
   open scoped Matrix.Norms.L2Operator in
-  exact deriv_const _ _
-
-/-- The product rule for two gauge transformations at a transverse position. -/
-theorem hasDerivAt_coe_mul_coe (Ω₁ Ω₂ : LightConeGaugeTransformation Nc)
-    (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
-    HasDerivAt (fun s => (Ω₁ x s : Matrix (Fin Nc) (Fin Nc) ℂ) *
-        (Ω₂ x s : Matrix (Fin Nc) (Fin Nc) ℂ))
-      (deriv (fun s => (Ω₁ x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t *
-          (Ω₂ x t : Matrix (Fin Nc) (Fin Nc) ℂ) +
-        (Ω₁ x t : Matrix (Fin Nc) (Fin Nc) ℂ) *
-          deriv (fun s => (Ω₂ x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t) t := by
-  open scoped Matrix.Norms.L2Operator in
-  exact (Ω₁.hasDerivAt x t).mul (Ω₂.hasDerivAt x t)
+  deriv_const _ _
 
 /-- The pointwise product of gauge transformations, `(Ω₁ Ω₂)(x⁺, x) = Ω₁(x⁺, x) Ω₂(x⁺, x)`:
 performing `Ω₂` and then `Ω₁`. -/
 instance : Mul (LightConeGaugeTransformation Nc) :=
-  ⟨fun Ω₁ Ω₂ => ⟨fun x t => Ω₁ x t * Ω₂ x t, fun x t => by
-      simpa only [UnitaryGroup.mul_val] using (hasDerivAt_coe_mul_coe Ω₁ Ω₂ x t).differentiableAt,
+  ⟨fun Ω₁ Ω₂ => ⟨fun x => Ω₁ x * Ω₂ x,
+    fun x t => mul_mem (Ω₁.mem_unitaryGroup x t) (Ω₂.mem_unitaryGroup x t),
     fun x => by
-      have hd : (deriv fun s => (Ω₁ x s : Matrix (Fin Nc) (Fin Nc) ℂ) *
-          (Ω₂ x s : Matrix (Fin Nc) (Fin Nc) ℂ)) = fun t =>
-            deriv (fun s => (Ω₁ x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t *
-              (Ω₂ x t : Matrix (Fin Nc) (Fin Nc) ℂ) +
-            (Ω₁ x t : Matrix (Fin Nc) (Fin Nc) ℂ) *
-              deriv (fun s => (Ω₂ x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t :=
-        funext fun t => (hasDerivAt_coe_mul_coe Ω₁ Ω₂ x t).deriv
-      have h₁ := Ω₁.continuous_coe x
+      open scoped Matrix.Norms.L2Operator in
+      exact (Ω₁.differentiable x).mul (Ω₂.differentiable x),
+    fun x => by
+      open scoped Matrix.Norms.L2Operator in
+      have hd : deriv (Ω₁ x * Ω₂ x) = deriv (Ω₁ x) * Ω₂ x + Ω₁ x * deriv (Ω₂ x) :=
+        funext fun t => deriv_mul (Ω₁.differentiable x t) (Ω₂.differentiable x t)
+      have h₁ := Ω₁.continuous x
       have h₁' := Ω₁.continuous_deriv x
-      have h₂ := Ω₂.continuous_coe x
+      have h₂ := Ω₂.continuous x
       have h₂' := Ω₂.continuous_deriv x
-      simp only [UnitaryGroup.mul_val, hd]
+      rw [hd]
       fun_prop⟩⟩
 
 @[simp]
@@ -383,19 +376,16 @@ theorem mul_apply (Ω₁ Ω₂ : LightConeGaugeTransformation Nc) (x : Euclidean
   (rfl)
 
 /-- The light-cone derivative of a product of gauge transformations, by the product rule. -/
+@[simp]
 theorem deriv_mul (Ω₁ Ω₂ : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2))
     (t : ℝ) :
-    deriv (fun s => ((Ω₁ * Ω₂) x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t =
-      deriv (fun s => (Ω₁ x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t *
-          (Ω₂ x t : Matrix (Fin Nc) (Fin Nc) ℂ) +
-        (Ω₁ x t : Matrix (Fin Nc) (Fin Nc) ℂ) *
-          deriv (fun s => (Ω₂ x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t := by
-  simp only [mul_apply, UnitaryGroup.mul_val]
-  exact (hasDerivAt_coe_mul_coe Ω₁ Ω₂ x t).deriv
+    deriv ((Ω₁ * Ω₂) x) t = deriv (Ω₁ x) t * Ω₂ x t + Ω₁ x t * deriv (Ω₂ x) t :=
+  open scoped Matrix.Norms.L2Operator in
+  _root_.deriv_mul (Ω₁.differentiable x t) (Ω₂.differentiable x t)
 
 /-- Light-cone gauge transformations form a monoid under pointwise multiplication. -/
 instance : Monoid (LightConeGaugeTransformation Nc) where
-  mul_assoc _ _ _ := by ext x t : 1; simp [mul_assoc]
+  mul_assoc _ _ _ := by ext x t : 1; simp [Matrix.mul_assoc]
   one_mul _ := by ext x t : 1; simp
   mul_one _ := by ext x t : 1; simp
 
@@ -404,15 +394,15 @@ end LightConeGaugeTransformation
 namespace LightConeGaugeField
 
 /-- The **gauge transform** of a light-cone gauge field at coupling `g`,
-`A⁻ ↦ Ω A⁻ Ω† - (i / g) (∂₊Ω) Ω†`. It is the field whose Wilson line is gauge-rotated by `Ω` at
-its two ends (`SmallX.wilsonLine_gaugeTransform`). -/
+`A⁻ ↦ Ω A⁻ Ω† - (i / g) (∂₊Ω) Ω†`. At nonzero coupling it is the field whose Wilson line is
+gauge-rotated by `Ω` at its two ends (`SmallX.wilsonLine_gaugeTransform`). At `g = 0` the
+inhomogeneous term `(i / g) (∂₊Ω) Ω†` takes the junk value `0`, and the definition reduces to the
+adjoint action `Ω A⁻ Ω†`. -/
 def gaugeTransform (g : ℝ) (Ω : LightConeGaugeTransformation Nc) (A : LightConeGaugeField Nc) :
     LightConeGaugeField Nc where
-  toFun x t := (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ) * A x t * star (Ω x t : Matrix (Fin Nc)
-      (Fin Nc) ℂ) - (I / g : ℂ) • (deriv (fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t *
-      star (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ))
+  toFun x t := Ω x t * A x t * star (Ω x t) - (I / g : ℂ) • (deriv (Ω x) t * star (Ω x t))
   continuous_toFun' x := by
-    have hΩ := Ω.continuous_coe x
+    have hΩ := Ω.continuous x
     have hΩ' := Ω.continuous_deriv x
     have hA := A.continuous x
     fun_prop
@@ -427,17 +417,14 @@ def gaugeTransform (g : ℝ) (Ω : LightConeGaugeTransformation Nc) (A : LightCo
 @[simp]
 theorem gaugeTransform_apply (g : ℝ) (Ω : LightConeGaugeTransformation Nc)
     (A : LightConeGaugeField Nc) (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
-    A.gaugeTransform g Ω x t = (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ) * A x t *
-      star (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ) - (I / g : ℂ) •
-        (deriv (fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ)) t *
-          star (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ)) :=
+    A.gaugeTransform g Ω x t =
+      Ω x t * A x t * star (Ω x t) - (I / g : ℂ) • (deriv (Ω x) t * star (Ω x t)) :=
   (rfl)
 
 /-- The trivial gauge transformation acts trivially. -/
 @[simp]
 theorem gaugeTransform_one (g : ℝ) (A : LightConeGaugeField Nc) : A.gaugeTransform g 1 = A := by
   ext x t : 1
-  rw [gaugeTransform_apply, LightConeGaugeTransformation.deriv_one]
   simp
 
 /-- Gauge transformations of a field compose: performing `Ω₁` and then `Ω₂` is the gauge
@@ -448,14 +435,12 @@ theorem gaugeTransform_gaugeTransform (g : ℝ) (Ω₁ Ω₂ : LightConeGaugeTra
     (A.gaugeTransform g Ω₁).gaugeTransform g Ω₂ = A.gaugeTransform g (Ω₂ * Ω₁) := by
   ext x t : 1
   -- `Ω₁ Ω₁† = 1` cancels inside `(Ω₂ Ω₁)'(Ω₂ Ω₁)† = Ω₂' Ω₂† + Ω₂ Ω₁' Ω₁† Ω₂†`
-  have hu (B : Matrix (Fin Nc) (Fin Nc) ℂ) :
-      (Ω₁ x t : Matrix (Fin Nc) (Fin Nc) ℂ) * (star (Ω₁ x t : Matrix (Fin Nc) (Fin Nc) ℂ) * B) =
-        B := by
-    rw [← Matrix.mul_assoc, Unitary.mul_star_self_of_mem (Ω₁ x t).property, Matrix.one_mul]
-  rw [gaugeTransform_apply, gaugeTransform_apply, gaugeTransform_apply,
-    LightConeGaugeTransformation.deriv_mul]
-  simp only [LightConeGaugeTransformation.mul_apply, UnitaryGroup.mul_val, star_mul, mul_sub,
-    sub_mul, add_mul, mul_smul_comm, smul_mul_assoc, smul_add, Matrix.mul_assoc, hu]
+  have hu (B : Matrix (Fin Nc) (Fin Nc) ℂ) : Ω₁ x t * (star (Ω₁ x t) * B) = B := by
+    rw [← Matrix.mul_assoc, Unitary.mul_star_self_of_mem (Ω₁.mem_unitaryGroup x t),
+      Matrix.one_mul]
+  simp only [gaugeTransform_apply, LightConeGaugeTransformation.deriv_mul,
+    LightConeGaugeTransformation.mul_apply, star_mul, mul_sub, sub_mul, add_mul, mul_smul_comm,
+    smul_mul_assoc, smul_add, Matrix.mul_assoc, hu]
   module
 
 end LightConeGaugeField
@@ -465,33 +450,29 @@ transform `Ω A⁻ Ω† - (i / g) (∂₊Ω) Ω†` is the Wilson line of `A⁻
 transformation at its two ends, `Ω(t, x) W(t) Ω(0, x)†`. -/
 theorem wilsonLine_gaugeTransform {g : ℝ} (hg : g ≠ 0) (Ω : LightConeGaugeTransformation Nc)
     (A : LightConeGaugeField Nc) (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
-    wilsonLine g (A.gaugeTransform g Ω) x t = (Ω x t : Matrix (Fin Nc) (Fin Nc) ℂ) *
-      wilsonLine g A x t * star (Ω x 0 : Matrix (Fin Nc) (Fin Nc) ℂ) := by
-  set V : ℝ → Matrix (Fin Nc) (Fin Nc) ℂ := fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ) *
-    wilsonLine g A x s * star (Ω x 0 : Matrix (Fin Nc) (Fin Nc) ℂ)
+    wilsonLine g (A.gaugeTransform g Ω) x t = Ω x t * wilsonLine g A x t * star (Ω x 0) := by
+  set V : ℝ → Matrix (Fin Nc) (Fin Nc) ℂ := fun s => Ω x s * wilsonLine g A x s * star (Ω x 0)
   -- `V` solves the path-ordering equation of the transformed field, and `V 0 = 1`
-  have hV0 : V 0 = 1 := by simp [V, Unitary.mul_star_self_of_mem (Ω x 0).property]
+  have hV0 : V 0 = 1 := by simp [V, Unitary.mul_star_self_of_mem (Ω.mem_unitaryGroup x 0)]
   have hgI : (g * I : ℂ) * (I / g) = -1 := by
     field_simp [ofReal_ne_zero.2 hg]
     rw [I_sq]
   suffices hd : ∀ s, HasDerivAt V ((g * I : ℂ) • (A.gaugeTransform g Ω x s * V s)) s by
     simpa [hV0] using (eq_wilsonLine_mul hd t).symm
   intro s
-  have hd : HasDerivAt V
-      ((deriv (fun s => (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ)) s * wilsonLine g A x s +
-        (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ) * ((g * I : ℂ) • (A x s * wilsonLine g A x s))) *
-          star (Ω x 0 : Matrix (Fin Nc) (Fin Nc) ℂ)) s := by
+  have hd : HasDerivAt V ((deriv (Ω x) s * wilsonLine g A x s +
+      Ω x s * ((g * I : ℂ) • (A x s * wilsonLine g A x s))) * star (Ω x 0)) s := by
     open scoped Matrix.Norms.L2Operator in
     exact ((Ω.hasDerivAt x s).mul (hasDerivAt_wilsonLine g A x s)).mul_const _
   convert hd using 1
-  -- expand, cancel `Ω† Ω = 1`, and use `(i g) (i / g) = -1`
-  have hu : star (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ) * (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ) =
-      1 := UnitaryGroup.star_mul_self (Ω x s)
-  simp only [LightConeGaugeField.gaugeTransform_apply, V, sub_mul, smul_mul_assoc, smul_sub,
-    smul_smul, hgI, mul_smul_comm, Matrix.mul_assoc]
-  simp only [← Matrix.mul_assoc (star (Ω x s : Matrix (Fin Nc) (Fin Nc) ℂ)), hu, Matrix.one_mul,
-    add_mul, neg_one_smul, sub_neg_eq_add, smul_mul_assoc, Matrix.mul_assoc]
-  exact add_comm _ _
+  -- cancel `Ω† Ω = 1`, use `(i g) (i / g) = -1`, and collect terms
+  have hu (B : Matrix (Fin Nc) (Fin Nc) ℂ) : star (Ω x s) * (Ω x s * B) = B := by
+    rw [← Matrix.mul_assoc, Unitary.star_mul_self_of_mem (Ω.mem_unitaryGroup x s),
+      Matrix.one_mul]
+  simp only [LightConeGaugeField.gaugeTransform_apply, V, sub_mul, smul_mul_assoc,
+    Matrix.mul_assoc, hu, smul_sub, smul_smul, hgI]
+  simp only [add_mul, mul_smul_comm, smul_mul_assoc, Matrix.mul_assoc]
+  module
 
 namespace WilsonConfiguration
 
@@ -502,7 +483,8 @@ transformation at the two ends `x⁺ = L` and `x⁺ = 0` of the target. -/
 theorem ofGaugeField_gaugeTransform {g : ℝ} (hg : g ≠ 0) (Ω : LightConeGaugeTransformation Nc)
     (A : LightConeGaugeField Nc) (L : ℝ) :
     ofGaugeField g (A.gaugeTransform g Ω) L =
-      gaugeTransform (fun x => Ω x L) (fun x => Ω x 0) (ofGaugeField g A L) := by
+      gaugeTransform (fun x => ⟨Ω x L, Ω.mem_unitaryGroup x L⟩)
+        (fun x => ⟨Ω x 0, Ω.mem_unitaryGroup x 0⟩) (ofGaugeField g A L) := by
   ext x : 2
   simp [wilsonLine_gaugeTransform hg]
 
