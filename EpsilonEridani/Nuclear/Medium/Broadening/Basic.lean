@@ -45,7 +45,7 @@ directions. For `qhat ℓ ≤ 0`, and in particular in the vacuum `qhat = 0`, it
   semigroup in path length.
 * `harmonicOscillatorKernel_eq_dirac_iff`: it is the point mass `δ₀`, so there is no broadening,
   exactly when `qhat ℓ ≤ 0`.
-* `charFun_harmonicOscillatorKernel`: its dipole amplitude is `exp (-qhat ℓ ‖r‖² / 4)` for
+* `charFun_harmonicOscillatorKernel`: its dipole S-matrix is `exp (-qhat ℓ ‖r‖² / 4)` for
   `qhat ℓ ≥ 0`.
 * `integral_id_harmonicOscillatorKernel`: its mean transverse momentum vanishes.
 * `integral_norm_sq_harmonicOscillatorKernel`: its second moment is `⟨p⊥²⟩ = qhat ℓ` for
@@ -159,7 +159,7 @@ theorem harmonicOscillatorKernel_zero_right (qhat : ℝ) :
     harmonicOscillatorKernel qhat 0 = Measure.dirac 0 :=
   harmonicOscillatorKernel_eq_dirac_iff.2 (by simp)
 
-/-- The dipole amplitude of the harmonic-oscillator kernel: for `qhat ℓ ≥ 0` its characteristic
+/-- The dipole S-matrix of the harmonic-oscillator kernel: for `qhat ℓ ≥ 0` its characteristic
 function at transverse size `r` is `exp (-qhat ℓ ‖r‖² / 4)`, so the kernel corresponds to the
 quadratic dipole cross section `qhat ‖r‖² / 4`. -/
 theorem charFun_harmonicOscillatorKernel {qhat ℓ : ℝ} (h : 0 ≤ qhat * ℓ)

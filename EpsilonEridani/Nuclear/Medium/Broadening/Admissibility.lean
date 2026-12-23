@@ -15,7 +15,8 @@ import EpsilonEridani.Mathematics.Analysis.PositiveDefinite.CondNegDefExtensions
 
 In the dipole picture of transverse-momentum broadening, a parton crossing a path length `t` of a
 medium with dipole cross section `σDip` has the transverse-momentum law whose characteristic
-function, the *dipole amplitude*, is `r ↦ exp (-t σDip r)` at transverse size `r`. A model dipole
+function, the *dipole S-matrix*, is `r ↦ exp (-t σDip r)` at transverse size `r`; the dipole
+amplitude, in the sense of `SmallX`, is then `N = 1 - exp (-t σDip r)`. A model dipole
 cross section is *admissible* (`IsAdmissibleDipoleCrossSection`) when this prescription defines a
 probability measure at every nonnegative path length. Admissibility is a condition to be
 checked, not a consequence of the qualitative properties a model dipole cross section usually
@@ -38,7 +39,7 @@ definite: an even conditionally negative definite function vanishing at zero gro
 fourfold when its argument doubles (`TauCeti.IsCondNegDef.apply_nsmul_le`), whereas
 `quarticSaturatingDipoleCrossSection` grows more than eightfold from `‖r‖ = 1/2` to `‖r‖ = 1`.
 Hence it is not admissible: at some path length no probability measure on transverse momentum has
-the dipole amplitude `exp (-t σDip)`. Vanishing at zero, monotonicity and saturation therefore do
+the dipole S-matrix `exp (-t σDip)`. Vanishing at zero, monotonicity and saturation therefore do
 not imply admissibility.
 
 The characteristic function is Mathlib's `MeasureTheory.charFun`, `∫ p, exp (i ⟪p, r⟫) ∂μ`.
@@ -63,10 +64,10 @@ maps probability measures to probability measures.
 * `isAdmissibleDipoleCrossSection_iff`: the characterisation in finite dimensions, admissible if
   and only if continuous, even, vanishing at zero size and conditionally negative definite.
 * `isAdmissibleDipoleCrossSection_qhat_mul_norm_sq_div_four`: the quadratic dipole cross section
-  of the harmonic-oscillator approximation is admissible, with the Gaussian
-  `harmonicOscillatorKernel` as its broadening kernel.
+  of the harmonic-oscillator approximation is admissible; by `charFun_harmonicOscillatorKernel`
+  its laws are the Gaussians `harmonicOscillatorKernel qhat t`.
 * `isPathLengthSemigroup_of_forall_charFun_eq`,
-  `IsAdmissibleDipoleCrossSection.exists_isPathLengthSemigroup`: laws with dipole amplitude
+  `IsAdmissibleDipoleCrossSection.exists_isPathLengthSemigroup`: laws with dipole S-matrix
   `exp (-t σDip)` form a convolution semigroup in path length.
 * `not_isCondNegDef_quarticSaturatingDipoleCrossSection`,
   `not_isAdmissibleDipoleCrossSection_quarticSaturatingDipoleCrossSection`: the monotone
@@ -96,7 +97,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Measurabl
   {σDip : V → ℝ}
 
 /-- A dipole cross section `σDip` is *admissible* if at every nonnegative path length `t` the
-dipole amplitude `r ↦ exp (-t σDip r)` is the characteristic function of a probability measure,
+dipole S-matrix `r ↦ exp (-t σDip r)` is the characteristic function of a probability measure,
 the transverse-momentum law after the path length `t`. -/
 def IsAdmissibleDipoleCrossSection (σDip : V → ℝ) : Prop :=
   ∀ t : ℝ, 0 ≤ t → ∃ μ : Measure V, IsProbabilityMeasure μ ∧
@@ -144,7 +145,7 @@ theorem IsAdmissibleDipoleCrossSection.continuous (h : IsAdmissibleDipoleCrossSe
   funext r
   simp
 
-/-- An admissible dipole cross section is conditionally negative definite: each dipole amplitude
+/-- An admissible dipole cross section is conditionally negative definite: each dipole S-matrix
 `exp (-t σDip)` is positive definite, as a characteristic function, and Schoenberg's theorem
 applies. -/
 theorem IsAdmissibleDipoleCrossSection.isCondNegDef (h : IsAdmissibleDipoleCrossSection σDip) :
@@ -191,7 +192,7 @@ theorem isAdmissibleDipoleCrossSection_iff [FiniteDimensional ℝ V] :
 variable [CompleteSpace V] [SecondCountableTopology V]
 
 /-- Laws whose characteristic functions are `exp (-t σDip)` at every path length `t ≥ 0` form a
-convolution semigroup in path length: the dipole amplitudes multiply as the path lengths add. -/
+convolution semigroup in path length: the dipole S-matrices multiply as the path lengths add. -/
 theorem isPathLengthSemigroup_of_forall_charFun_eq {law : ℝ → Measure V}
     (hlaw : ∀ t : ℝ, 0 ≤ t → IsProbabilityMeasure (law t) ∧
       charFun (law t) = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ)) :
@@ -214,7 +215,7 @@ theorem isPathLengthSemigroup_of_forall_charFun_eq {law : ℝ → Measure V}
     ring
 
 /-- An admissible dipole cross section defines a broadening kernel: a family of probability
-measures on transverse momentum with dipole amplitude `exp (-t σDip)` at every path length
+measures on transverse momentum with dipole S-matrix `exp (-t σDip)` at every path length
 `t ≥ 0`, which is a convolution semigroup in path length. -/
 theorem IsAdmissibleDipoleCrossSection.exists_isPathLengthSemigroup
     (h : IsAdmissibleDipoleCrossSection σDip) :
@@ -227,8 +228,8 @@ theorem IsAdmissibleDipoleCrossSection.exists_isPathLengthSemigroup
 end Admissible
 
 /-- The quadratic dipole cross section `qhat ‖r‖² / 4` of the harmonic-oscillator approximation is
-admissible for `qhat ≥ 0`: at path length `t` its dipole amplitude is the characteristic function of
-the Gaussian `harmonicOscillatorKernel qhat t`. -/
+admissible for `qhat ≥ 0`. By `charFun_harmonicOscillatorKernel`, at path length `t` its dipole
+S-matrix is the characteristic function of the Gaussian `harmonicOscillatorKernel qhat t`. -/
 theorem isAdmissibleDipoleCrossSection_qhat_mul_norm_sq_div_four {qhat : ℝ} (hq : 0 ≤ qhat) :
     IsAdmissibleDipoleCrossSection fun r : EuclideanSpace ℝ (Fin 2) => qhat * ‖r‖ ^ 2 / 4 := by
   refine isAdmissibleDipoleCrossSection_def.2 fun t ht =>
@@ -245,11 +246,12 @@ section Quartic
 variable {E : Type*} [SeminormedAddCommGroup E]
 
 /-- The saturating dipole cross section `‖r‖⁴ / (1 + ‖r‖⁴)`: it vanishes at zero size, is
-monotone in `‖r‖`, and tends to one for large dipoles, but it is not conditionally negative
-definite, hence not admissible. At small size it vanishes as `‖r‖⁴`, so it grows too fast when
-the dipole doubles: by `TauCeti.IsCondNegDef.apply_nsmul_le` an even conditionally negative
-definite function `ψ` vanishing at zero satisfies `ψ (2 • x) ≤ 4 ψ x`, whereas from `‖r‖ = 1/2` to
-`‖2 • r‖ = 1` this one grows from `1/17` to `1/2`. -/
+monotone in `‖r‖`, and tends to one for large dipoles, but on a nontrivial real normed space (such
+as the transverse plane) it is not conditionally negative definite, hence not admissible. At small
+size it vanishes as `‖r‖⁴`, so it grows too fast when the dipole doubles: by
+`TauCeti.IsCondNegDef.apply_nsmul_le` an even conditionally negative definite function `ψ`
+vanishing at zero satisfies `ψ (2 • x) ≤ 4 ψ x`, whereas from `‖r‖ = 1/2` to `‖2 • r‖ = 1` this
+one grows from `1/17` to `1/2`. -/
 noncomputable def quarticSaturatingDipoleCrossSection (r : E) : ℝ :=
   ‖r‖ ^ 4 / (1 + ‖r‖ ^ 4)
 
@@ -270,7 +272,7 @@ theorem quarticSaturatingDipoleCrossSection_neg (r : E) :
   simp only [quarticSaturatingDipoleCrossSection_def, norm_neg]
 
 /-- The quartic saturating dipole cross section is even. -/
-theorem even_quarticSaturatingDipoleCrossSection :
+theorem quarticSaturatingDipoleCrossSection_even :
     Function.Even (quarticSaturatingDipoleCrossSection (E := E)) :=
   quarticSaturatingDipoleCrossSection_neg
 
@@ -312,14 +314,14 @@ theorem not_isCondNegDef_quarticSaturatingDipoleCrossSection {E : Type*} [Normed
     ¬ IsCondNegDef (quarticSaturatingDipoleCrossSection (E := E)) := by
   intro hψ
   obtain ⟨x, hx⟩ := exists_norm_eq E (by norm_num : (0 : ℝ) ≤ 1 / 2)
-  have h := hψ.apply_nsmul_le even_quarticSaturatingDipoleCrossSection
+  have h := hψ.apply_nsmul_le quarticSaturatingDipoleCrossSection_even
     quarticSaturatingDipoleCrossSection_zero 2 x
   rw [quarticSaturatingDipoleCrossSection_def, quarticSaturatingDipoleCrossSection_def,
     RCLike.norm_nsmul ℝ, hx] at h
   norm_num at h
 
 /-- The quartic saturating dipole cross section is not admissible: although it vanishes at zero
-size, is monotone and saturates, at some path length `t ≥ 0` the dipole amplitude
+size, is monotone and saturates, at some path length `t ≥ 0` the dipole S-matrix
 `exp (-t σDip)` is not the characteristic function of any probability measure on transverse
 momentum. -/
 theorem not_isAdmissibleDipoleCrossSection_quarticSaturatingDipoleCrossSection {V : Type*}
