@@ -48,7 +48,7 @@ theorem pauliDot_eq_matrix (D : Fin 3 → A) :
 /-- Operator-algebra maps commute with the spin contraction. -/
 @[simp]
 theorem map_pauliDot (f : A →ₐ[ℂ] B) (D : Fin 3 → A) :
-    f.mapMatrix (pauliDot D) = pauliDot (fun j => f (D j)) := by
+    (pauliDot D).map f = pauliDot (fun j => f (D j)) := by
   ext a b
   simp
 

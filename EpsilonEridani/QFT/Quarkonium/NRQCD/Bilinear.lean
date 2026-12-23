@@ -143,7 +143,6 @@ theorem truncation_four : (powerCounting.truncation 4 : Set (FreeMonoid Bilinear
 /-- The one-body operator acting on the quark field. The positive mass `m` occurs with the
 normalisation of the dimensionless matching coefficients. Division at zero mass uses Lean's
 total division convention. -/
-@[simp]
 def operator (m : ℝ) (Dt : A) (D : Fin 3 → A) : BilinearTerm → Matrix (Fin 2) (Fin 2) A
   | timeDeriv => Matrix.scalar _ (I • Dt)
   | kinetic => ((1 / (2 * (m : ℂ))) : ℂ) • Matrix.scalar _ (∑ j, D j ^ 2)
@@ -156,20 +155,26 @@ def operator (m : ℝ) (Dt : A) (D : Fin 3 → A) : BilinearTerm → Matrix (Fin
       D (j + 1) * chromoelectric Dt D (j + 2) - D (j + 2) * chromoelectric Dt D (j + 1) -
       (chromoelectric Dt D (j + 1) * D (j + 2) - chromoelectric Dt D (j + 2) * D (j + 1)))
 
+-- Simplify the individual terms while keeping operators with an arbitrary label intact.
+attribute [simp] operator.eq_1 operator.eq_2 operator.eq_3 operator.eq_4
+  operator.eq_5 operator.eq_6
+
 /-- The corresponding operator for a field that creates an antiquark. -/
-@[simp]
 def antiquarkOperator (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
     Matrix (Fin 2) (Fin 2) A :=
   match b with
   | kinetic | relativisticKinetic | magnetic => -operator m Dt D b
   | timeDeriv | darwin | spinOrbit => operator m Dt D b
 
+attribute [simp] antiquarkOperator.eq_1 antiquarkOperator.eq_2 antiquarkOperator.eq_3
+  antiquarkOperator.eq_4 antiquarkOperator.eq_5 antiquarkOperator.eq_6
+
 /-- Every term is covariant under maps of the differential-operator algebra. In particular a
 change of gauge that conjugates the covariant derivatives conjugates the resulting operator
 entries by the same transformation. -/
 @[simp]
 theorem map_operator (f : A →ₐ[ℂ] B) (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
-    f.mapMatrix (operator m Dt D b) = operator m (f Dt) (fun j => f (D j)) b := by
+    (operator m Dt D b).map f = operator m (f Dt) (fun j => f (D j)) b := by
   cases b <;> ext a c <;> simp [Matrix.scalar, Matrix.diagonal_apply, apply_ite] <;>
     split <;> simp_all
 
@@ -177,9 +182,9 @@ theorem map_operator (f : A →ₐ[ℂ] B) (m : ℝ) (Dt : A) (D : Fin 3 → A) 
 @[simp]
 theorem map_antiquarkOperator (f : A →ₐ[ℂ] B) (m : ℝ) (Dt : A) (D : Fin 3 → A)
     (b : BilinearTerm) :
-    f.mapMatrix (antiquarkOperator m Dt D b) =
+    (antiquarkOperator m Dt D b).map f =
       antiquarkOperator m (f Dt) (fun j => f (D j)) b := by
-  cases b <;> simp only [antiquarkOperator, map_neg, map_operator]
+  cases b <;> simp only [antiquarkOperator, Matrix.map_neg f (map_neg f), map_operator]
 
 /-- The sum of the quark spatial kinetic and magnetic terms has the Pauli-square form. -/
 theorem kinetic_add_magnetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
