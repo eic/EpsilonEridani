@@ -11,7 +11,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import EpsilonEridani.Mathematics.MeasureTheory.LinearIsometryEquiv
 
 /-!
 # The unintegrated off-forward quark correlator
@@ -348,17 +348,6 @@ theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
       (Filter.Eventually.of_forall fun z => by
         simp only [phase, Complex.norm_exp_ofReal_mul_I, le_refl])
   simp only [lightFrontFourier_def, ← integral_finsetSum s hi, Finset.mul_sum, phase]
-
-private theorem measurePreserving_prodMap_linearIsometryEquiv (R : Transverse ≃ₗᵢ[ℝ] Transverse) :
-    MeasurePreserving (Prod.map (id : ℝ → ℝ) R) volume volume :=
-  (MeasurePreserving.id volume).prod R.measurePreserving
-
-/-- Integrability on the light-front separation space is invariant under a transverse isometry. -/
-theorem integrable_comp_prodMap_linearIsometryEquiv_iff {E : Type*} [TopologicalSpace E]
-    [ContinuousENorm E] (R : Transverse ≃ₗᵢ[ℝ] Transverse) {φ : ℝ × Transverse → E} :
-    Integrable (fun z : ℝ × Transverse => φ (z.1, R z.2)) ↔ Integrable φ :=
-  (measurePreserving_prodMap_linearIsometryEquiv R).integrable_comp_emb
-    ((MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv).measurableEmbedding
 
 /-- The light-front Fourier phase and separation measure are invariant under a simultaneous
 transverse isometry of momentum and separation. -/

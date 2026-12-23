@@ -774,6 +774,7 @@ lemma areaForm_transversePart_relativeTransverse_transverseBoost (o : Orientatio
 /-! ### Isometries of the transverse plane -/
 
 /-- The Cartesian matrix of a transverse isometry, with real entries viewed as complex scalars. -/
+@[no_expose]
 def transverseIsometryMatrix (R : E² ≃ₗᵢ[ℝ] E²) : Matrix (Fin 2) (Fin 2) ℂ :=
   RingHom.mapMatrix Complex.ofRealHom
     (LinearMap.toMatrix (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
@@ -786,12 +787,24 @@ theorem transverseIsometryMatrix_apply (R : E² ≃ₗᵢ[ℝ] E²) (i j : Fin 2
   simp [transverseIsometryMatrix, RingHom.mapMatrix_apply, LinearMap.toMatrix_apply,
     OrthonormalBasis.coe_toBasis_repr_apply]
 
+/-- Matrix multiplication gives the transverse isometry on real vectors viewed over `ℂ`. -/
+theorem transverseIsometryMatrix_mulVec (R : E² ≃ₗᵢ[ℝ] E²) (v : E²) (i : Fin 2) :
+    (transverseIsometryMatrix R).mulVec (fun j => (v j : ℂ)) i = (R v i : ℂ) := by
+  let b := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
+  have hb (w : E²) : (⇑(b.repr w) : Fin 2 → ℝ) = fun j => w j := by
+    funext j
+    simp [b, OrthonormalBasis.coe_toBasis_repr_apply]
+  change ((LinearMap.toMatrix b b R.toLinearMap).map Complex.ofRealHom).mulVec
+    (Complex.ofRealHom ∘ fun j => v j) i = Complex.ofRealHom (R v i)
+  rw [← RingHom.map_mulVec, ← hb v, LinearMap.toMatrix_mulVec_repr, hb]
+  simp only [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
+
 /-- The Cartesian matrix of the identity isometry is the identity matrix. -/
 @[simp]
 theorem transverseIsometryMatrix_refl :
     transverseIsometryMatrix (LinearIsometryEquiv.refl ℝ E²) = 1 := by
   rw [transverseIsometryMatrix,
-    show (LinearIsometryEquiv.refl ℝ E²).toLinearMap = LinearMap.id from rfl,
+    LinearIsometryEquiv.toLinearEquiv_refl, LinearEquiv.refl_toLinearMap,
     LinearMap.toMatrix_id, map_one]
 
 /-- Composition of transverse isometries corresponds to multiplication of their matrices. -/
@@ -799,7 +812,7 @@ theorem transverseIsometryMatrix_trans (R S : E² ≃ₗᵢ[ℝ] E²) :
     transverseIsometryMatrix (R.trans S) =
       transverseIsometryMatrix S * transverseIsometryMatrix R := by
   simp only [transverseIsometryMatrix]
-  rw [show (R.trans S).toLinearMap = S.toLinearMap.comp R.toLinearMap from rfl,
+  rw [LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.coe_trans,
     LinearMap.toMatrix_comp _ (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis _, map_mul]
 
 open scoped Matrix in
