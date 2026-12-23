@@ -8,9 +8,9 @@ module
 public import EpsilonEridani.Nuclear.Medium.Collective.Basic
 public import Mathlib.Data.Fintype.CardEmbedding
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Four-particle correlations and the cumulants `vₙ{2}` and `vₙ{4}`
@@ -26,11 +26,12 @@ The single-event four-particle correlation `⟨4⟩` (`fourParticleCorrelation`)
 independently from a distribution `μ` on the circle its expectation is exactly `|V_n|⁴` at every
 multiplicity `M ≥ 4` (`integral_fourParticleCorrelation`).
 
-Averaging over an ensemble `Q` of events gives the cumulants `c_n{2} = ⟨⟨2⟩⟩` (`cumulantTwo`) and
-`c_n{4} = ⟨⟨4⟩⟩ - 2 ⟨⟨2⟩⟩²` (`cumulantFour`), and from them the two estimates of the anisotropy
-`vₙ{2} = √(c_n{2})` (`vnCumulantTwo`) and `vₙ{4} = (-c_n{4})^{1/4}` (`vnCumulantFour`). The fourth
-root is only meaningful for `c_n{4} ≤ 0`; for `c_n{4} > 0` the estimate `vₙ{4}` does not exist and
-the definition takes the junk value `0`. Likewise `vₙ{2}` is only meaningful for `c_n{2} ≥ 0`; for
+Averaging over an ensemble `Q` of events gives the cumulants `c_n{2} = ⟨⟨2⟩⟩`
+(`twoParticleCumulant`) and `c_n{4} = ⟨⟨4⟩⟩ - 2 ⟨⟨2⟩⟩²` (`fourParticleCumulant`), and from them the
+two estimates of the anisotropy `vₙ{2} = √(c_n{2})` (`vnCumulantTwo`) and
+`vₙ{4} = (-c_n{4})^{1/4}` (`vnCumulantFour`). The fourth root is only meaningful for
+`c_n{4} ≤ 0`; for `c_n{4} > 0` the estimate `vₙ{4}` does not exist and the definition takes the
+junk value `0`. Likewise `vₙ{2}` is only meaningful for `c_n{2} ≥ 0`; for
 `c_n{2} < 0` it takes the junk value `0`.
 
 The single-particle distribution fluctuates from event to event. An ensemble with such
@@ -39,7 +40,7 @@ single-particle distribution `μ θ` for each class, and a Markov kernel `κ` wh
 law `Measure.pi fun _ => μ θ` of `M` independent draws from `μ θ`, for `P`-almost every `θ`. The
 kernel carries the measurability in `θ` that the mixture needs, and the measured ensemble is the
 mixture `κ ∘ₘ P`. For it the cumulants are moments of the event-by-event distribution of
-`vₙ = |V_n|`, with no dynamical input (`cumulantTwo_comp`, `cumulantFour_comp`):
+`vₙ = |V_n|`, with no dynamical input (`twoParticleCumulant_comp`, `fourParticleCumulant_comp`):
 
 `vₙ{2}² = ⟨vₙ²⟩` and `vₙ{4}⁴ = 2 ⟨vₙ²⟩² - ⟨vₙ⁴⟩`,
 
@@ -54,15 +55,17 @@ event-by-event fluctuations of the anisotropy.
 ## Main definitions
 
 * `fourParticleCorrelation n φ`: the single-event four-particle correlation `⟨4⟩`.
-* `cumulantTwo Q n`, `cumulantFour Q n`: the cumulants `c_n{2}` and `c_n{4}` of an ensemble `Q`
-  of events.
+* `twoParticleCumulant Q n`, `fourParticleCumulant Q n`: the cumulants `c_n{2}` and `c_n{4}` of an
+  ensemble `Q` of events.
 * `vnCumulantTwo Q n`, `vnCumulantFour Q n`: the estimates `vₙ{2}` and `vₙ{4}`.
 
 ## Main statements
 
 * `integral_fourParticleCorrelation`: `E ⟨4⟩ = |V_n|⁴` for independent draws and `M ≥ 4`.
-* `cumulantTwo_comp`, `cumulantFour_comp`: the cumulants of a fluctuating ensemble are
-  `⟨vₙ²⟩` and `⟨vₙ⁴⟩ - 2 ⟨vₙ²⟩²`.
+* `vnCumulantTwo_pi`, `vnCumulantFour_pi`: for independent draws from one distribution `μ`, both
+  estimates equal `|V_n|`.
+* `twoParticleCumulant_comp`, `fourParticleCumulant_comp`: the cumulants of a fluctuating
+  ensemble are `⟨vₙ²⟩` and `⟨vₙ⁴⟩ - 2 ⟨vₙ²⟩²`.
 * `vnCumulantTwo_sq_comp`, `vnCumulantFour_pow_four_comp`: the moment identities
   `vₙ{2}² = ⟨vₙ²⟩` and `vₙ{4}⁴ = 2 ⟨vₙ²⟩² - ⟨vₙ⁴⟩`.
 * `vnCumulantFour_le_vnCumulantTwo_comp`, `vnCumulantFour_eq_vnCumulantTwo_comp_iff`:
@@ -216,16 +219,15 @@ theorem integral_fourParticleCorrelation (hφ : ∀ j, HasLaw (φ j) μ P) (hind
   -- each of the `M (M - 1) (M - 2) (M - 3)` ordered quadruples contributes `|V_n|⁴`
   have hterm : ∀ e : Fin 4 ↪ ι, ∫ ω,
       (AddCircle.fourier n (φ (e 0) ω + φ (e 1) ω - φ (e 2) ω - φ (e 3) ω)).re ∂P =
-        ‖anisotropyCoeff μ n‖ ^ 4 := fun e => by
-    have h := Complex.reCLM.integral_comp_comm (hint e)
-    simp only [Complex.reCLM_apply] at h
-    rw [h, integral_fourier_embedding hφ hind e n, ← Complex.ofReal_pow, Complex.ofReal_re]
+        ‖anisotropyCoeff μ n‖ ^ 4 := fun e => (integral_re (hint e)).trans <| by
+    rw [RCLike.re_to_complex, integral_fourier_embedding hφ hind e n, ← Complex.ofReal_pow,
+      Complex.ofReal_re]
   simp_rw [fourParticleCorrelation_def]
   rw [integral_div, integral_finsetSum]
   · simp only [hterm, sum_const, card_univ, Fintype.card_embedding_eq, Fintype.card_fin,
       nsmul_eq_mul]
     field_simp
-  · exact fun e _ => Complex.reCLM.integrable_comp (hint e)
+  · exact fun e _ => (hint e).re
 
 end Expectation
 
@@ -247,47 +249,49 @@ variable (Q : Measure (ι → AddCircle T)) (n : ℤ)
 
 /-- The two-particle cumulant `c_n{2} = ⟨⟨2⟩⟩` of an ensemble `Q` of events: the average of the
 single-event two-particle correlation over the ensemble. -/
-def cumulantTwo : ℝ :=
+def twoParticleCumulant : ℝ :=
   ∫ φ, twoParticleCorrelation n φ ∂Q
 
-theorem cumulantTwo_def : cumulantTwo Q n = ∫ φ, twoParticleCorrelation n φ ∂Q :=
+theorem twoParticleCumulant_def : twoParticleCumulant Q n = ∫ φ, twoParticleCorrelation n φ ∂Q :=
   (rfl)
 
 /-- The four-particle cumulant `c_n{4} = ⟨⟨4⟩⟩ - 2 ⟨⟨2⟩⟩²` of an ensemble `Q` of events. -/
-def cumulantFour : ℝ :=
-  ∫ φ, fourParticleCorrelation n φ ∂Q - 2 * cumulantTwo Q n ^ 2
+def fourParticleCumulant : ℝ :=
+  ∫ φ, fourParticleCorrelation n φ ∂Q - 2 * twoParticleCumulant Q n ^ 2
 
-theorem cumulantFour_def :
-    cumulantFour Q n = ∫ φ, fourParticleCorrelation n φ ∂Q - 2 * cumulantTwo Q n ^ 2 :=
+theorem fourParticleCumulant_def :
+    fourParticleCumulant Q n =
+      ∫ φ, fourParticleCorrelation n φ ∂Q - 2 * twoParticleCumulant Q n ^ 2 :=
   (rfl)
 
 /-- The two-particle cumulant estimate `vₙ{2} = √(c_n{2})` of the anisotropy. It is only meaningful
 for `c_n{2} ≥ 0`; for `c_n{2} < 0` it takes the junk value `0`
-(`vnCumulantTwo_eq_zero_of_cumulantTwo_nonpos`, cf. the hypothesis of `vnCumulantTwo_sq`). -/
+(`vnCumulantTwo_eq_zero_of_twoParticleCumulant_nonpos`, cf. the hypothesis of
+`vnCumulantTwo_sq`). -/
 def vnCumulantTwo : ℝ :=
-  √(cumulantTwo Q n)
+  √(twoParticleCumulant Q n)
 
-theorem vnCumulantTwo_def : vnCumulantTwo Q n = √(cumulantTwo Q n) :=
+theorem vnCumulantTwo_def : vnCumulantTwo Q n = √(twoParticleCumulant Q n) :=
   (rfl)
 
 /-- The four-particle cumulant estimate `vₙ{4} = (-c_n{4})^{1/4}` of the anisotropy. It is only
 meaningful for `c_n{4} ≤ 0`; for `c_n{4} > 0` it takes the junk value `0`
-(`vnCumulantFour_eq_zero_of_cumulantFour_nonneg`). -/
+(`vnCumulantFour_eq_zero_of_fourParticleCumulant_nonneg`). -/
 def vnCumulantFour : ℝ :=
-  √√(-cumulantFour Q n)
+  √√(-fourParticleCumulant Q n)
 
-theorem vnCumulantFour_def : vnCumulantFour Q n = √√(-cumulantFour Q n) :=
+theorem vnCumulantFour_def : vnCumulantFour Q n = √√(-fourParticleCumulant Q n) :=
   (rfl)
 
 /-- The two-particle cumulants of harmonics `n` and `-n` coincide. -/
 @[simp]
-theorem cumulantTwo_neg : cumulantTwo Q (-n) = cumulantTwo Q n := by
-  simp [cumulantTwo_def]
+theorem twoParticleCumulant_neg : twoParticleCumulant Q (-n) = twoParticleCumulant Q n := by
+  simp [twoParticleCumulant_def]
 
 /-- The four-particle cumulants of harmonics `n` and `-n` coincide. -/
 @[simp]
-theorem cumulantFour_neg : cumulantFour Q (-n) = cumulantFour Q n := by
-  simp [cumulantFour_def]
+theorem fourParticleCumulant_neg : fourParticleCumulant Q (-n) = fourParticleCumulant Q n := by
+  simp [fourParticleCumulant_def]
 
 /-- The estimates `vₙ{2}` of harmonics `n` and `-n` coincide. -/
 @[simp]
@@ -308,28 +312,69 @@ theorem vnCumulantFour_nonneg : 0 ≤ vnCumulantFour Q n :=
 variable {Q n}
 
 /-- For a nonnegative two-particle cumulant, `vₙ{2}² = c_n{2}`. -/
-theorem vnCumulantTwo_sq (h : 0 ≤ cumulantTwo Q n) : vnCumulantTwo Q n ^ 2 = cumulantTwo Q n :=
+theorem vnCumulantTwo_sq (h : 0 ≤ twoParticleCumulant Q n) :
+    vnCumulantTwo Q n ^ 2 = twoParticleCumulant Q n :=
   Real.sq_sqrt h
 
 /-- For a nonpositive four-particle cumulant, `vₙ{4}⁴ = -c_n{4}`. -/
-theorem vnCumulantFour_pow_four (h : cumulantFour Q n ≤ 0) :
-    vnCumulantFour Q n ^ 4 = -cumulantFour Q n := by
+theorem vnCumulantFour_pow_four (h : fourParticleCumulant Q n ≤ 0) :
+    vnCumulantFour Q n ^ 4 = -fourParticleCumulant Q n := by
   rw [vnCumulantFour_def, show (4 : ℕ) = 2 * 2 from rfl, pow_mul, Real.sq_sqrt (Real.sqrt_nonneg _),
     Real.sq_sqrt (neg_nonneg.2 h)]
 
 /-- For a negative two-particle cumulant the estimate `vₙ{2}` does not exist and takes the junk
 value `0`; at `c_n{2} = 0` the value `0` is genuine. -/
-theorem vnCumulantTwo_eq_zero_of_cumulantTwo_nonpos (h : cumulantTwo Q n ≤ 0) :
+theorem vnCumulantTwo_eq_zero_of_twoParticleCumulant_nonpos (h : twoParticleCumulant Q n ≤ 0) :
     vnCumulantTwo Q n = 0 :=
   Real.sqrt_eq_zero_of_nonpos h
 
 /-- For `c_n{4} > 0` the estimate `vₙ{4}` does not exist and takes the junk value `0`; at
 `c_n{4} = 0` the value `0` is genuine. -/
-theorem vnCumulantFour_eq_zero_of_cumulantFour_nonneg (h : 0 ≤ cumulantFour Q n) :
+theorem vnCumulantFour_eq_zero_of_fourParticleCumulant_nonneg (h : 0 ≤ fourParticleCumulant Q n) :
     vnCumulantFour Q n = 0 := by
   simp [vnCumulantFour_def, Real.sqrt_eq_zero_of_nonpos (neg_nonpos.2 h)]
 
+/-- The estimate `vₙ{2}` is positive exactly when the two-particle cumulant is. -/
+theorem vnCumulantTwo_pos_iff : 0 < vnCumulantTwo Q n ↔ 0 < twoParticleCumulant Q n :=
+  Real.sqrt_pos
+
+/-- The estimate `vₙ{4}` is positive exactly when the four-particle cumulant is negative. -/
+theorem vnCumulantFour_pos_iff : 0 < vnCumulantFour Q n ↔ fourParticleCumulant Q n < 0 := by
+  rw [vnCumulantFour_def, Real.sqrt_pos, Real.sqrt_pos, neg_pos]
+
 end Cumulant
+
+/-! ### Cumulants of independent draws -/
+
+section Pi
+
+variable (μ : Measure (AddCircle T)) [IsProbabilityMeasure μ]
+
+/-- For `M ≥ 2` particles drawn independently from `μ`, `c_n{2} = |V_n|²`. -/
+theorem twoParticleCumulant_pi (hM : 1 < Fintype.card ι) (n : ℤ) :
+    twoParticleCumulant (Measure.pi fun _ : ι => μ) n = ‖anisotropyCoeff μ n‖ ^ 2 :=
+  integral_twoParticleCorrelation_pi μ hM n
+
+/-- For `M ≥ 4` particles drawn independently from `μ`, `c_n{4} = -|V_n|⁴`. -/
+theorem fourParticleCumulant_pi (hM : 4 ≤ Fintype.card ι) (n : ℤ) :
+    fourParticleCumulant (Measure.pi fun _ : ι => μ) n = -‖anisotropyCoeff μ n‖ ^ 4 := by
+  rw [fourParticleCumulant_def, integral_fourParticleCorrelation_pi μ hM,
+    twoParticleCumulant_pi μ (by omega)]
+  ring
+
+/-- For `M ≥ 2` particles drawn independently from `μ`, `vₙ{2} = |V_n|`. -/
+theorem vnCumulantTwo_pi (hM : 1 < Fintype.card ι) (n : ℤ) :
+    vnCumulantTwo (Measure.pi fun _ : ι => μ) n = ‖anisotropyCoeff μ n‖ := by
+  rw [vnCumulantTwo_def, twoParticleCumulant_pi μ hM, Real.sqrt_sq (norm_nonneg _)]
+
+/-- For `M ≥ 4` particles drawn independently from `μ`, `vₙ{4} = |V_n|`. -/
+theorem vnCumulantFour_pi (hM : 4 ≤ Fintype.card ι) (n : ℤ) :
+    vnCumulantFour (Measure.pi fun _ : ι => μ) n = ‖anisotropyCoeff μ n‖ := by
+  rw [vnCumulantFour_def, fourParticleCumulant_pi μ hM, neg_neg,
+    show ‖anisotropyCoeff μ n‖ ^ 4 = (‖anisotropyCoeff μ n‖ ^ 2) ^ 2 by ring,
+    Real.sqrt_sq (by positivity), Real.sqrt_sq (norm_nonneg _)]
+
+end Pi
 
 /-! ### Cumulants of an ensemble with event-by-event fluctuations -/
 
@@ -356,18 +401,16 @@ the average over `M` independent draws from `μ θ`. -/
 private theorem integral_comp_eq_integral_pi {f : (ι → AddCircle T) → ℝ}
     (hf : Integrable f (κ ∘ₘ P)) :
     ∫ φ, f φ ∂(κ ∘ₘ P) = ∫ θ, ∫ φ, f φ ∂(Measure.pi fun _ => μ θ) ∂P := by
-  rw [Measure.comp_eq_comp_const_apply] at hf ⊢
-  rw [Kernel.integral_comp hf, Kernel.const_apply]
+  rw [Measure.integral_bind κ.aemeasurable hf]
   exact integral_congr_ae (integral_kernel_ae_eq_integral_pi hκ f)
 
 /-- **The two-particle cumulant of a fluctuating ensemble.** For `M ≥ 2` particles drawn, in each
 event class `θ`, independently from `μ θ`, the two-particle cumulant is the mean square
 `⟨vₙ²⟩` of the event-by-event anisotropy. -/
-theorem cumulantTwo_comp (hM : 1 < Fintype.card ι) (n : ℤ) :
-    cumulantTwo (κ ∘ₘ P) n = ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P := by
-  rw [cumulantTwo_def, integral_comp_eq_integral_pi hκ
-    (.of_bound (continuous_twoParticleCorrelation n).aestronglyMeasurable 1
-      (.of_forall (abs_twoParticleCorrelation_le_one n)))]
+theorem twoParticleCumulant_comp (hM : 1 < Fintype.card ι) (n : ℤ) :
+    twoParticleCumulant (κ ∘ₘ P) n = ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P := by
+  rw [twoParticleCumulant_def, integral_comp_eq_integral_pi hκ
+    (integrable_twoParticleCorrelation (fun j => (measurable_pi_apply j).aemeasurable) n)]
   simp only [integral_twoParticleCorrelation_pi _ hM]
 
 /-- For `M ≥ 4` particles drawn, in each event class `θ`, independently from `μ θ`, the ensemble
@@ -376,25 +419,23 @@ anisotropy. -/
 theorem integral_fourParticleCorrelation_comp (hM : 4 ≤ Fintype.card ι) (n : ℤ) :
     ∫ φ, fourParticleCorrelation n φ ∂(κ ∘ₘ P) = ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 4 ∂P := by
   rw [integral_comp_eq_integral_pi hκ
-    (.of_bound (continuous_fourParticleCorrelation n).aestronglyMeasurable 1
-      (.of_forall (abs_fourParticleCorrelation_le_one n)))]
+    (integrable_fourParticleCorrelation (fun j => (measurable_pi_apply j).aemeasurable) n)]
   simp only [integral_fourParticleCorrelation_pi _ hM]
 
 /-- **The four-particle cumulant of a fluctuating ensemble.** For `M ≥ 4` particles drawn, in each
 event class `θ`, independently from `μ θ`, `c_n{4} = ⟨vₙ⁴⟩ - 2 ⟨vₙ²⟩²`. -/
-theorem cumulantFour_comp (hM : 4 ≤ Fintype.card ι) (n : ℤ) :
-    cumulantFour (κ ∘ₘ P) n =
+theorem fourParticleCumulant_comp (hM : 4 ≤ Fintype.card ι) (n : ℤ) :
+    fourParticleCumulant (κ ∘ₘ P) n =
       ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 4 ∂P - 2 * (∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P) ^ 2 := by
-  rw [cumulantFour_def, integral_fourParticleCorrelation_comp hκ hM,
-    cumulantTwo_comp hκ (by omega)]
+  rw [fourParticleCumulant_def, integral_fourParticleCorrelation_comp hκ hM,
+    twoParticleCumulant_comp hκ (by omega)]
 
 /-- **The moment identity for `vₙ{2}`.** For a fluctuating ensemble with `M ≥ 2`,
 `vₙ{2}² = ⟨vₙ²⟩`. -/
 theorem vnCumulantTwo_sq_comp (hM : 1 < Fintype.card ι) (n : ℤ) :
     vnCumulantTwo (κ ∘ₘ P) n ^ 2 = ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P := by
-  rw [vnCumulantTwo_sq, cumulantTwo_comp hκ hM]
-  rw [cumulantTwo_comp hκ hM]
-  positivity
+  rw [vnCumulantTwo_sq (by rw [twoParticleCumulant_comp hκ hM]; positivity),
+    twoParticleCumulant_comp hκ hM]
 
 /-- **The moment identity for `vₙ{4}`.** For a fluctuating ensemble with `M ≥ 4` and
 `⟨vₙ⁴⟩ ≤ 2 ⟨vₙ²⟩²`, so that `vₙ{4}` exists, `vₙ{4}⁴ = 2 ⟨vₙ²⟩² - ⟨vₙ⁴⟩`. -/
@@ -403,8 +444,8 @@ theorem vnCumulantFour_pow_four_comp (hM : 4 ≤ Fintype.card ι) (n : ℤ)
       2 * (∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P) ^ 2) :
     vnCumulantFour (κ ∘ₘ P) n ^ 4 =
       2 * (∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P) ^ 2 - ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 4 ∂P := by
-  rw [vnCumulantFour_pow_four (by rw [cumulantFour_comp hκ hM]; linarith),
-    cumulantFour_comp hκ hM]
+  rw [vnCumulantFour_pow_four (by rw [fourParticleCumulant_comp hκ hM]; linarith),
+    fourParticleCumulant_comp hκ hM]
   ring
 
 omit [IsProbabilityMeasure P] [IsMarkovKernel κ] in
@@ -460,10 +501,12 @@ anisotropy never exceeds the two-particle one. -/
 theorem vnCumulantFour_le_vnCumulantTwo_comp (hM : 4 ≤ Fintype.card ι) (n : ℤ) :
     vnCumulantFour (κ ∘ₘ P) n ≤ vnCumulantTwo (κ ∘ₘ P) n := by
   obtain ⟨ha, hab, -, -⟩ := moments_norm_anisotropyCoeff hκ (by omega) n
-  rw [vnCumulantFour_def, vnCumulantTwo_def, cumulantFour_comp hκ hM,
-    cumulantTwo_comp hκ (by omega)]
-  refine Real.sqrt_le_sqrt ((Real.sqrt_le_sqrt (y := (∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P) ^ 2)
-    (by linarith)).trans_eq (Real.sqrt_sq ha))
+  rw [vnCumulantFour_def, vnCumulantTwo_def, fourParticleCumulant_comp hκ hM,
+    twoParticleCumulant_comp hκ (by omega)]
+  set a := ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P
+  set b := ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 4 ∂P
+  exact Real.sqrt_le_sqrt ((Real.sqrt_le_sqrt (by linarith : -(b - 2 * a ^ 2) ≤ a ^ 2)).trans_eq
+    (Real.sqrt_sq ha))
 
 /-- **`vₙ{4} = vₙ{2}` exactly without fluctuations.** For a fluctuating ensemble with `M ≥ 4`, the
 two- and four-particle estimates of the anisotropy agree if and only if the event-by-event
@@ -472,8 +515,8 @@ theorem vnCumulantFour_eq_vnCumulantTwo_comp_iff (hM : 4 ≤ Fintype.card ι) (n
     vnCumulantFour (κ ∘ₘ P) n = vnCumulantTwo (κ ∘ₘ P) n ↔
       ∃ c, ∀ᵐ θ ∂P, ‖anisotropyCoeff (μ θ) n‖ = c := by
   obtain ⟨ha, hab, hba, hiff⟩ := moments_norm_anisotropyCoeff hκ (by omega) n
-  rw [← hiff, vnCumulantFour_def, vnCumulantTwo_def, cumulantFour_comp hκ hM,
-    cumulantTwo_comp hκ (by omega)]
+  rw [← hiff, vnCumulantFour_def, vnCumulantTwo_def, fourParticleCumulant_comp hκ hM,
+    twoParticleCumulant_comp hκ (by omega)]
   set a := ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 2 ∂P
   set b := ∫ θ, ‖anisotropyCoeff (μ θ) n‖ ^ 4 ∂P
   have hx : -(b - 2 * a ^ 2) = 2 * a ^ 2 - b := by ring
@@ -482,9 +525,7 @@ theorem vnCumulantFour_eq_vnCumulantTwo_comp_iff (hM : 4 ≤ Fintype.card ι) (n
   · intro h
     -- square twice: `√(2a² - b) = a`, so `2a² - b = a²` unless `a = 0`, and then `b ≤ a`
     -- forces `b = 0`
-    have h2 : √(2 * a ^ 2 - b) = a := by
-      have := congrArg (· ^ 2) h
-      simpa [Real.sq_sqrt (Real.sqrt_nonneg _), Real.sq_sqrt ha] using this
+    have h2 : √(2 * a ^ 2 - b) = a := (Real.sqrt_inj (Real.sqrt_nonneg _) ha).1 h
     rcases Real.sqrt_eq_cases.1 h2 with hsq | ⟨hneg, ha0⟩ <;> nlinarith
   · intro h
     rw [h, show 2 * a ^ 2 - a ^ 2 = a ^ 2 by ring, Real.sqrt_sq ha]
