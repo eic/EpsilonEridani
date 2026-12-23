@@ -140,14 +140,14 @@ instance : DecidablePred IsWellFormed := fun q =>
 
 /-- In a well-formed record, the presence of a charge-conjugation eigenvalue requires all
 additive quantum numbers to vanish. -/
-theorem IsWellFormed.toAdditiveQuantumNumbers_isAllZero {q : QuantumRecord}
+theorem IsWellFormed.isAllZero_of_cParity_isSome {q : QuantumRecord}
     (h : q.IsWellFormed) (hc : q.cParity.isSome) : q.toAdditiveQuantumNumbers.IsAllZero :=
   (q.isWellFormed_iff.mp h).1 hc
 
 /-- A charged particle cannot carry a charge-conjugation eigenvalue. -/
-theorem not_isWellFormed_of_charge3_ne_zero {q : QuantumRecord} (hq : q.charge3 ≠ 0)
-    (hc : q.cParity.isSome) : ¬ q.IsWellFormed := fun h =>
-  hq ((q.toAdditiveQuantumNumbers.isAllZero_iff.mp (h.toAdditiveQuantumNumbers_isAllZero hc)).1)
+theorem not_isWellFormed_of_charge3_ne_zero_of_cParity_isSome {q : QuantumRecord}
+    (hq : q.charge3 ≠ 0) (hc : q.cParity.isSome) : ¬ q.IsWellFormed := fun h =>
+  hq ((q.toAdditiveQuantumNumbers.isAllZero_iff.mp (h.isAllZero_of_cParity_isSome hc)).1)
 
 /-- In a well-formed record, the presence of G-parity requires isospin. -/
 theorem IsWellFormed.twoI_isSome_of_gParity_isSome {q : QuantumRecord} (h : q.IsWellFormed)
