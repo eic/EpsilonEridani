@@ -22,8 +22,8 @@ The cut space is the existing `Graph.exactCochains`, the range of the edge diffe
 
 For finitely many vertices, the rank is the vertex count minus the connected-component
 count over commutative rings satisfying the strong rank condition. Over such rings,
-the cycle space has dimension the loop number. Over a commutative ring, the cut space is the
-orthogonal complement of the cycle space, and for a finite vertex set a vertex source is a
+the cycle space has dimension the loop number. Over a commutative ring, the cycle and cut spaces
+are mutual orthogonal complements, and for a finite vertex set a vertex source is a
 boundary exactly when its sum on each component is zero.
 The coordinates outside a spanning forest give a fundamental cycle basis for momentum
 routing. Total unimodularity of the incidence matrix is useful for integral edge momenta
@@ -529,6 +529,26 @@ private theorem exists_component_chains :
     simpa using toSimpleGraph_connectedComponentMk_eq_iff.mp (hr _).symm
   choose a _ ha using fun v => exists_supported_chain_of_reachable R o (hreach v)
   exact ⟨r, a, ha⟩
+
+/-- The cycle space consists of precisely the edge coefficients orthogonal to the cut space
+for the bilinear dot product. -/
+theorem mem_cycleSpace_iff_forall_mem_exactCochains_dotProduct_eq_zero (z : E(G) → R) :
+    z ∈ cycleSpace R o ↔ ∀ c ∈ exactCochains R o.tail o.head, c ⬝ᵥ z = 0 := by
+  classical
+  constructor
+  · intro hz c hc
+    obtain ⟨f, rfl⟩ := (mem_exactCochains_iff R o.tail o.head c).mp hc
+    exact edgeDifferential_dotProduct_eq_zero R o f hz
+  · intro h
+    rw [mem_cycleSpace_iff]
+    funext v
+    let f : V(G) → R := Pi.single v 1
+    have hv := h (edgeDifferential o.tail o.head f)
+      ((mem_exactCochains_iff R o.tail o.head _).mpr ⟨f, rfl⟩)
+    let s := insert v (univ.image o.tail ∪ univ.image o.head)
+    rw [edgeDifferential_dotProduct_eq_sum R o.tail o.head f z s
+      (by simp [s]) (by simp [s])] at hv
+    simpa [f, Pi.single_apply, s] using hv
 
 /-- The cut space consists of precisely the edge coefficients orthogonal to the cycle space
 for the bilinear dot product. -/
