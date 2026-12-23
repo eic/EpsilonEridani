@@ -64,11 +64,13 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.mellinDis_convolve_plusOneMinus` and
   `CoefficientFunctional.mellinDisConvergent_convolve_plusOneMinus` are the case
   `[1 / (1 - z)]₊`, with moment `∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz`.
-* `CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_lipschitzOnWith`: the
-  integrability hypothesis holds for every density Lipschitz on `(0, 1]` when `0 < Re N`, for a
-  measurable kernel `K` with `(1 + z ^ (Re N - 1)) K z (1 - z)` integrable on `(0, 1]`;
-  `CoefficientFunctional.integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith` is its
-  case `[1 / (1 - z)]₊`, with no condition on the kernel.
+* `CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith`:
+  the integrability hypothesis holds for every density `x ^ (-α) g x` with `g` Lipschitz on
+  `(0, 1]`, `0 ≤ α ≤ 1` and `α < Re N`, for a measurable kernel `K` with
+  `(1 + z ^ (Re N - α - 1)) K z (1 - z)` integrable on `(0, 1]`;
+  `integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith`
+  is its case `[1 / (1 - z)]₊`, with no condition on the kernel. The `_of_lipschitzOnWith` forms
+  are the case `α = 0` of Lipschitz densities.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
   kernel tend to zero.
 * `CoefficientFunctional.not_exists_forall_ofRegular_pow_eq_deltaAtOne`: for `c ≠ 0` no
@@ -413,10 +415,11 @@ own at `z = 1`, so the Mellin transform of the convolution is not covered by
 `(x, z)` converges absolutely, Fubini's theorem exchanges the two integrations, and at fixed `z`
 the dilation of `Convolution.mellinDis_mellinTestFunction` turns the `x`-integral into
 `K z (z ^ (N - 1) - 1) M[f](N)`. The joint integrability is a genuine hypothesis, as it is for
-associativity (`Convolution.mellinConv_assoc`); it holds for every density Lipschitz on `(0, 1]`
-when `0 < Re N` and `(1 + z ^ (Re N - 1)) K z (1 - z)` is integrable on `(0, 1]`
-(`integrableOn_plusConvolveIntegrand_of_lipschitzOnWith`), in particular for `[1 / (1 - z)]₊`
-(`integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith`).
+associativity (`Convolution.mellinConv_assoc`); it holds for every density `x ^ (-α) g x` with
+`g` Lipschitz on `(0, 1]`, `0 ≤ α ≤ 1` and `α < Re N` when `(1 + z ^ (Re N - α - 1)) K z (1 - z)`
+is integrable on `(0, 1]` (`integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith`),
+in particular for `[1 / (1 - z)]₊`
+(`integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith`).
 -/
 
 /-- The Mellin integrand of the convolution `[K]₊ ⊗ f` of the plus distribution
@@ -517,100 +520,117 @@ theorem mellinDis_convolve_plusOneMinus {f : ℝ → ℝ} {N : ℂ} (hf : Mellin
   push_cast
   ring
 
-/-- The plus-convolution integrand of an `L`-Lipschitz function `g`, before the kernel, is
-bounded by `(2 L + |g 1|) (1 - z) / z` for `x ≤ z` and by `2 L + |g 1|` for `z < x`. -/
-private theorem abs_mellinTestFunction_sub_le {g : ℝ → ℝ} {L : NNReal}
-    (hg : LipschitzWith L g) {x z : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hz : z ∈ Ioc (0 : ℝ) 1) :
-    |mellinTestFunction g x z - g x| ≤
-      (2 * L + |g 1|) * if x ≤ z then (1 - z) * z⁻¹ else 1 := by
+/-- For `0 ≤ α ≤ 1` and an `L`-Lipschitz function `g`, the plus-convolution integrand of the
+density `x ^ (-α) g x`, before the kernel, is bounded by
+`(2 L + |g 1|) x ^ (-α) z ^ (α - 1) (1 - z)` for `x ≤ z` and by `(2 L + |g 1|) x ^ (-α)` for
+`z < x`. -/
+private theorem abs_mellinTestFunction_rpow_neg_mul_sub_le {g : ℝ → ℝ} {L : NNReal}
+    (hg : LipschitzWith L g) {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) {x z : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) (hz : z ∈ Ioc (0 : ℝ) 1) :
+    |mellinTestFunction (fun y => y ^ (-α) * g y) x z - x ^ (-α) * g x| ≤
+      (2 * L + |g 1|) * x ^ (-α) * if x ≤ z then z ^ (α - 1) * (1 - z) else 1 := by
   have hb : |g x| ≤ |g 1| + L := by
     have h := hg.dist_le_mul x 1
     rw [Real.dist_eq, Real.dist_eq, abs_sub_comm x 1, abs_of_nonneg (sub_nonneg.2 hx.2)] at h
     have := abs_sub_abs_le_abs_sub (g x) (g 1)
     nlinarith [hx.1, NNReal.coe_nonneg L]
+  have hxa : 0 < x ^ (-α) := Real.rpow_pos_of_pos hx.1 _
   rw [mellinTestFunction_eq_ite]
   split_ifs with hxz
   · have hz0 := hz.1
-    have hq : 0 ≤ (1 - z) * z⁻¹ := mul_nonneg (sub_nonneg.2 hz.2) (inv_nonneg.2 hz0.le)
-    have hab : |g (x / z) - g x| ≤ L * (x / z - x) := by
+    have h1z : 0 ≤ 1 - z := sub_nonneg.2 hz.2
+    -- `1 ≤ z ^ (α - 1)` and `z ^ (α - 1) z = z ^ α ≤ 1`, as `0 ≤ α ≤ 1`.
+    have hza : 1 ≤ z ^ (α - 1) :=
+      Real.one_le_rpow_of_pos_of_le_one_of_nonpos hz0 hz.2 (by linarith)
+    have hzα : z ^ (α - 1) * z ≤ 1 := by
+      rw [← Real.rpow_add_one hz0.ne', sub_add_cancel]
+      exact Real.rpow_le_one hz0.le hz.2 hα₀
+    have hab : |g (x / z) - g x| ≤ L * (1 - z) := by
+      have hxz' : x / z - x = x / z * (1 - z) := by field_simp
       have hnn : 0 ≤ x / z - x := by
-        rw [sub_nonneg, le_div_iff₀ hz0]
-        exact mul_le_of_le_one_right hx.1.le hz.2
+        rw [hxz']
+        exact mul_nonneg (div_nonneg hx.1.le hz0.le) h1z
       have h := hg.dist_le_mul (x / z) x
-      rwa [Real.dist_eq, Real.dist_eq, abs_of_nonneg hnn] at h
-    -- Split off the increment `g (x / z) - g x`, which the Lipschitz bound controls.
-    have e : g (x / z) / z - g x = (g (x / z) - g x) / z + g x * ((1 - z) * z⁻¹) := by
+      rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg hnn, hxz'] at h
+      exact h.trans (mul_le_mul_of_nonneg_left
+        (mul_le_of_le_one_left h1z ((div_le_one hz0).2 hxz)) (NNReal.coe_nonneg L))
+    -- Split off the increment `g (x / z) - g x`, which the Lipschitz bound controls, using
+    -- `(x / z) ^ (-α) / z = x ^ (-α) z ^ (α - 1)`.
+    have hpow : (x / z) ^ (-α) / z = x ^ (-α) * z ^ (α - 1) := by
+      rw [Real.div_rpow hx.1.le hz0.le, Real.rpow_neg hz0.le, Real.rpow_sub_one hz0.ne']
       field_simp
+    have e : (x / z) ^ (-α) * g (x / z) / z - x ^ (-α) * g x =
+        x ^ (-α) * (z ^ (α - 1) * (g (x / z) - g x) + g x * (z ^ (α - 1) - 1)) := by
+      rw [mul_div_right_comm, hpow]
       ring
-    have h1 : |(g (x / z) - g x) / z| ≤ L * ((1 - z) * z⁻¹) := by
-      rw [abs_div, abs_of_pos hz0, div_le_iff₀ hz0]
-      calc |g (x / z) - g x| ≤ L * (x / z - x) := hab
-        _ = L * x * ((1 - z) * z⁻¹) := by field_simp
-        _ ≤ L * z * ((1 - z) * z⁻¹) :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hxz (NNReal.coe_nonneg L)) hq
-        _ = L * ((1 - z) * z⁻¹) * z := by ring
-    have h2 : |g x * ((1 - z) * z⁻¹)| ≤ (|g 1| + L) * ((1 - z) * z⁻¹) := by
-      rw [abs_mul, abs_of_nonneg hq]
-      exact mul_le_mul_of_nonneg_right hb hq
-    rw [e]
-    calc _ ≤ |(g (x / z) - g x) / z| + |g x * ((1 - z) * z⁻¹)| := abs_add_le _ _
-      _ ≤ L * ((1 - z) * z⁻¹) + (|g 1| + L) * ((1 - z) * z⁻¹) := add_le_add h1 h2
+    have h1 : |z ^ (α - 1) * (g (x / z) - g x)| ≤ L * (z ^ (α - 1) * (1 - z)) := by
+      rw [abs_mul, abs_of_nonneg (by linarith)]
+      calc z ^ (α - 1) * |g (x / z) - g x| ≤ z ^ (α - 1) * (L * (1 - z)) :=
+            mul_le_mul_of_nonneg_left hab (by linarith)
+        _ = _ := by ring
+    have h2 : |g x * (z ^ (α - 1) - 1)| ≤ (|g 1| + L) * (z ^ (α - 1) * (1 - z)) := by
+      rw [abs_mul, abs_of_nonneg (a := z ^ (α - 1) - 1) (by linarith)]
+      refine mul_le_mul hb ?_ (by linarith) (by linarith [abs_nonneg (g 1), NNReal.coe_nonneg L])
+      rw [mul_sub, mul_one]
+      linarith
+    rw [e, abs_mul, abs_of_pos hxa]
+    calc _ ≤ x ^ (-α) * (L * (z ^ (α - 1) * (1 - z)) + (|g 1| + L) * (z ^ (α - 1) * (1 - z))) :=
+          mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add h1 h2)) hxa.le
       _ = _ := by ring
-  · rw [zero_sub, abs_neg, mul_one]
-    linarith [NNReal.coe_nonneg L]
+  · rw [zero_sub, abs_neg, mul_one, abs_mul, abs_of_pos hxa, mul_comm]
+    exact mul_le_mul_of_nonneg_right (by linarith [NNReal.coe_nonneg L]) hxa.le
 
-/-- For `0 < σ` and `z ∈ (0, 1]`, the function equal to `x ^ (σ - 1) (1 - z) / z` for `x ≤ z` and
-to `1 + z ^ (σ - 1)` for `z < x` is integrable over `x ∈ (0, 1]`. -/
-private theorem integrableOn_ite_rpow {σ z : ℝ} (hσ : 0 < σ) (hz : z ∈ Ioc (0 : ℝ) 1) :
-    IntegrableOn (fun x : ℝ => if x ≤ z then x ^ (σ - 1) * ((1 - z) * z⁻¹)
-      else 1 + z ^ (σ - 1)) (Ioc 0 1) := by
-  have hr : IntegrableOn (fun x : ℝ => x ^ (σ - 1)) (Ioc 0 z) :=
+/-- For `0 < τ`, `z ∈ (0, 1]` and constants `c`, `d`, the function equal to `x ^ (τ - 1) c` for
+`x ≤ z` and to `d` for `z < x` is integrable over `x ∈ (0, 1]`. -/
+private theorem integrableOn_ite_rpow {τ z : ℝ} (c d : ℝ) (hτ : 0 < τ)
+    (hz : z ∈ Ioc (0 : ℝ) 1) :
+    IntegrableOn (fun x : ℝ => if x ≤ z then x ^ (τ - 1) * c else d) (Ioc 0 1) := by
+  have hr : IntegrableOn (fun x : ℝ => x ^ (τ - 1)) (Ioc 0 z) :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hz.1.le).1
       (intervalIntegral.intervalIntegrable_rpow' (by linarith))
   rw [← Ioc_union_Ioc_eq_Ioc hz.1.le hz.2]
   refine IntegrableOn.union ?_ ?_
-  · exact IntegrableOn.congr_fun (f := fun x => x ^ (σ - 1) * ((1 - z) * z⁻¹)) (hr.mul_const _)
+  · exact IntegrableOn.congr_fun (f := fun x => x ^ (τ - 1) * c) (hr.mul_const _)
       (fun x hx => by simp only [hx.2, ↓reduceIte]) measurableSet_Ioc
-  · exact (integrableOn_const (C := 1 + z ^ (σ - 1)) measure_Ioc_lt_top.ne).congr_fun
+  · exact (integrableOn_const (C := d) measure_Ioc_lt_top.ne).congr_fun
       (fun x hx => by simp only [not_le.2 hx.1, ↓reduceIte]) measurableSet_Ioc
 
-/-- For `0 < σ` and `z ∈ (0, 1]`, the integral over `x ∈ (0, 1]` of the function equal to
-`x ^ (σ - 1) (1 - z) / z` for `x ≤ z` and to `1 + z ^ (σ - 1)` for `z < x` is
-`(1 - z) ((σ⁻¹ + 1) z ^ (σ - 1) + 1)`. -/
-private theorem integral_ite_rpow {σ z : ℝ} (hσ : 0 < σ) (hz : z ∈ Ioc (0 : ℝ) 1) :
-    (∫ x in Ioc (0 : ℝ) 1, if x ≤ z then x ^ (σ - 1) * ((1 - z) * z⁻¹) else 1 + z ^ (σ - 1)) =
-      (1 - z) * ((σ⁻¹ + 1) * z ^ (σ - 1) + 1) := by
-  have hi := integrableOn_ite_rpow hσ hz
-  -- On `(0, z]` the integrand is `x ^ (σ - 1) (1 - z) / z`, with integral `z ^ σ / σ (1 - z) / z`.
-  have h1 : (∫ x in Ioc 0 z, if x ≤ z then x ^ (σ - 1) * ((1 - z) * z⁻¹)
-      else 1 + z ^ (σ - 1)) = z ^ σ / σ * ((1 - z) * z⁻¹) := by
+/-- For `0 < τ`, `z ∈ (0, 1]` and constants `c`, `d`, the integral over `x ∈ (0, 1]` of the
+function equal to `x ^ (τ - 1) c` for `x ≤ z` and to `d` for `z < x` is
+`τ⁻¹ z ^ τ c + (1 - z) d`. -/
+private theorem integral_ite_rpow {τ z : ℝ} (c d : ℝ) (hτ : 0 < τ) (hz : z ∈ Ioc (0 : ℝ) 1) :
+    (∫ x in Ioc (0 : ℝ) 1, if x ≤ z then x ^ (τ - 1) * c else d) =
+      τ⁻¹ * z ^ τ * c + (1 - z) * d := by
+  have hi := integrableOn_ite_rpow c d hτ hz
+  -- On `(0, z]` the integrand is `x ^ (τ - 1) c`, with integral `z ^ τ / τ c`.
+  have h1 : (∫ x in Ioc 0 z, if x ≤ z then x ^ (τ - 1) * c else d) = τ⁻¹ * z ^ τ * c := by
     rw [setIntegral_congr_fun (s := Ioc 0 z) measurableSet_Ioc
-      (g := fun x => x ^ (σ - 1) * ((1 - z) * z⁻¹)) fun x hx => by simp only [hx.2, ↓reduceIte],
+      (g := fun x => x ^ (τ - 1) * c) fun x hx => by simp only [hx.2, ↓reduceIte],
       integral_mul_const, ← intervalIntegral.integral_of_le hz.1.le,
       integral_rpow (Or.inl (by linarith))]
-    simp [Real.zero_rpow hσ.ne']
-  -- On `(z, 1]` the integrand is the constant `1 + z ^ (σ - 1)`.
-  have h2 : (∫ x in Ioc z 1, if x ≤ z then x ^ (σ - 1) * ((1 - z) * z⁻¹)
-      else 1 + z ^ (σ - 1)) = (1 - z) * (1 + z ^ (σ - 1)) := by
+    simp [Real.zero_rpow hτ.ne', div_eq_inv_mul]
+  -- On `(z, 1]` the integrand is the constant `d`.
+  have h2 : (∫ x in Ioc z 1, if x ≤ z then x ^ (τ - 1) * c else d) = (1 - z) * d := by
     rw [setIntegral_congr_fun (s := Ioc z 1) measurableSet_Ioc
-      (g := fun _ => 1 + z ^ (σ - 1)) fun x hx => by simp only [not_le.2 hx.1, ↓reduceIte]]
+      (g := fun _ => d) fun x hx => by simp only [not_le.2 hx.1, ↓reduceIte]]
     simp [Real.volume_real_Ioc_of_le hz.2]
   rw [← Ioc_union_Ioc_eq_Ioc hz.1.le hz.2,
     setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
       (hi.mono_set (Ioc_subset_Ioc_right hz.2)) (hi.mono_set (Ioc_subset_Ioc_left hz.1.le)),
-    h1, h2, Real.rpow_sub_one hz.1.ne']
-  field_simp
-  ring
+    h1, h2]
 
-/-- For a measurable kernel `K` with `(1 + z ^ (σ - 1)) K z (1 - z)` integrable on `(0, 1]` and
-`0 < σ`, the function equal to `|K z| x ^ (σ - 1) (1 - z) / z` for `x ≤ z` and to
-`|K z| (1 + z ^ (σ - 1))` for `z < x` is integrable on the unit square. -/
-private theorem integrableOn_abs_mul_ite_rpow {K : ℝ → ℝ} {σ : ℝ} (hKm : Measurable K)
-    (hK : IntegrableOn (fun z => (1 + z ^ (σ - 1)) * (K z * (1 - z))) (Ioc 0 1)) (hσ : 0 < σ) :
-    IntegrableOn (fun p : ℝ × ℝ => |K p.2| * if p.1 ≤ p.2 then p.1 ^ (σ - 1) * ((1 - p.2) * p.2⁻¹)
-      else 1 + p.2 ^ (σ - 1)) (Ioc 0 1 ×ˢ Ioc 0 1) := by
+/-- For a measurable kernel `K` with `(1 + z ^ (σ - α - 1)) K z (1 - z)` integrable on `(0, 1]`,
+`0 ≤ α` and `α < σ`, the function equal to `|K z| x ^ (σ - α - 1) z ^ (α - 1) (1 - z)` for
+`x ≤ z` and to `|K z| (1 + z ^ (σ - α - 1))` for `z < x` is integrable on the unit square. -/
+private theorem integrableOn_abs_mul_ite_rpow {K : ℝ → ℝ} {σ α : ℝ} (hKm : Measurable K)
+    (hK : IntegrableOn (fun z => (1 + z ^ (σ - α - 1)) * (K z * (1 - z))) (Ioc 0 1))
+    (hα : 0 ≤ α) (hσ : α < σ) :
+    IntegrableOn (fun p : ℝ × ℝ => |K p.2| * if p.1 ≤ p.2 then
+      p.1 ^ (σ - α - 1) * (p.2 ^ (α - 1) * (1 - p.2)) else 1 + p.2 ^ (σ - α - 1))
+      (Ioc 0 1 ×ˢ Ioc 0 1) := by
+  have hτ : 0 < σ - α := sub_pos.2 hσ
   have hmeas : Measurable fun p : ℝ × ℝ => |K p.2| * if p.1 ≤ p.2 then
-      p.1 ^ (σ - 1) * ((1 - p.2) * p.2⁻¹) else 1 + p.2 ^ (σ - 1) :=
+      p.1 ^ (σ - α - 1) * (p.2 ^ (α - 1) * (1 - p.2)) else 1 + p.2 ^ (σ - α - 1) :=
     (hKm.comp measurable_snd).abs.mul (Measurable.ite (measurableSet_le measurable_fst
       measurable_snd) (by fun_prop) (by fun_prop))
   -- Check the two conditions of `integrable_prod_iff'`: integrability of each `z`-section, and
@@ -618,89 +638,138 @@ private theorem integrableOn_abs_mul_ite_rpow {K : ℝ → ℝ} {σ : ℝ} (hKm 
   rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict,
     integrable_prod_iff' hmeas.aestronglyMeasurable]
   refine ⟨(ae_restrict_iff' measurableSet_Ioc).2 (Eventually.of_forall fun z hz =>
-    (integrableOn_ite_rpow hσ hz).const_mul |K z|), ?_⟩
-  -- The section integral is `|K z| (1 - z) ((σ⁻¹ + 1) z ^ (σ - 1) + 1)`, which is dominated by
-  -- `σ⁻¹ + 1` times the integrand of `hK`.
-  have hexp : IntegrableOn (fun z => |K z| * ((1 - z) * ((σ⁻¹ + 1) * z ^ (σ - 1) + 1)))
-      (Ioc 0 1) := by
-    refine (hK.norm.const_mul (σ⁻¹ + 1)).mono' (by fun_prop)
+    (integrableOn_ite_rpow (z ^ (α - 1) * (1 - z)) (1 + z ^ (σ - α - 1)) hτ hz).const_mul
+      |K z|), ?_⟩
+  -- The section integral is
+  -- `|K z| ((σ - α)⁻¹ z ^ (σ - 1) (1 - z) + (1 - z) (1 + z ^ (σ - α - 1)))`, which is dominated
+  -- by `(σ - α)⁻¹ + 1` times the integrand of `hK`, as `z ^ (σ - 1) ≤ z ^ (σ - α - 1)` on
+  -- `(0, 1]`.
+  have hexp : IntegrableOn (fun z => |K z| * ((σ - α)⁻¹ * z ^ (σ - α) * (z ^ (α - 1) * (1 - z)) +
+      (1 - z) * (1 + z ^ (σ - α - 1)))) (Ioc 0 1) := by
+    refine (hK.norm.const_mul ((σ - α)⁻¹ + 1)).mono' (by fun_prop)
       ((ae_restrict_iff' measurableSet_Ioc).2 (Eventually.of_forall fun z hz => ?_))
-    have hs : 0 ≤ σ⁻¹ := inv_nonneg.2 hσ.le
-    have hzr : 0 ≤ z ^ (σ - 1) := Real.rpow_nonneg hz.1.le _
+    have hs : 0 ≤ (σ - α)⁻¹ := inv_nonneg.2 hτ.le
+    have hzr : 0 ≤ z ^ (σ - α - 1) := Real.rpow_nonneg hz.1.le _
+    have hzτ : 0 ≤ z ^ (σ - α) := Real.rpow_nonneg hz.1.le _
+    have hzα : 0 ≤ z ^ (α - 1) := Real.rpow_nonneg hz.1.le _
     have h1z : 0 ≤ 1 - z := sub_nonneg.2 hz.2
     have hK0 := abs_nonneg (K z)
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_eq_abs, abs_mul, abs_mul,
-      abs_of_nonneg (by positivity : 0 ≤ 1 + z ^ (σ - 1)), abs_of_nonneg h1z]
-    nlinarith [mul_nonneg (mul_nonneg hK0 h1z) hs]
+    have hzz : z ^ (σ - α) * z ^ (α - 1) ≤ z ^ (σ - α - 1) := by
+      rw [← Real.rpow_add hz.1]
+      exact Real.rpow_le_rpow_of_exponent_ge hz.1 hz.2 (by linarith)
+    have hnn : 0 ≤ (σ - α)⁻¹ * z ^ (σ - α) * (z ^ (α - 1) * (1 - z)) +
+        (1 - z) * (1 + z ^ (σ - α - 1)) :=
+      add_nonneg (mul_nonneg (mul_nonneg hs hzτ) (mul_nonneg hzα h1z))
+        (mul_nonneg h1z (add_nonneg zero_le_one hzr))
+    rw [Real.norm_of_nonneg (mul_nonneg hK0 hnn), Real.norm_eq_abs, abs_mul, abs_mul,
+      abs_of_nonneg (add_nonneg zero_le_one hzr), abs_of_nonneg h1z]
+    nlinarith [mul_le_mul_of_nonneg_left hzz (mul_nonneg (mul_nonneg hK0 h1z) hs),
+      mul_nonneg (mul_nonneg hK0 h1z) hs]
   refine hexp.congr_fun (fun z hz => ?_) measurableSet_Ioc
   dsimp only
-  rw [← integral_ite_rpow hσ hz, ← integral_const_mul]
+  rw [← integral_ite_rpow (z ^ (α - 1) * (1 - z)) (1 + z ^ (σ - α - 1)) hτ hz,
+    ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
   have h1z : 0 ≤ 1 - z := sub_nonneg.2 hz.2
   refine (Real.norm_of_nonneg (mul_nonneg (abs_nonneg _) ?_)).symm
   split_ifs
-  · exact mul_nonneg (Real.rpow_nonneg hx.1.le _) (mul_nonneg h1z (inv_nonneg.2 hz.1.le))
+  · exact mul_nonneg (Real.rpow_nonneg hx.1.le _)
+      (mul_nonneg (Real.rpow_nonneg hz.1.le _) h1z)
   · exact add_nonneg zero_le_one (Real.rpow_nonneg hz.1.le _)
 
-/-- **Lipschitz densities satisfy the hypothesis of the plus convolution theorem.** For a
-measurable kernel `K` with `(1 + z ^ (Re N - 1)) K z (1 - z)` integrable on `(0, 1]`, `f`
-Lipschitz on `(0, 1]` and `0 < Re N`, the Mellin integrand `plusConvolveIntegrand K f N` of
-`[K]₊ ⊗ f`, written as a double integral over the unit square, converges absolutely. -/
-theorem integrableOn_plusConvolveIntegrand_of_lipschitzOnWith {K f : ℝ → ℝ} (hKm : Measurable K)
-    {L : NNReal} (hf : LipschitzOnWith L f (Ioc 0 1)) {N : ℂ} (hN : 0 < N.re)
-    (hK : IntegrableOn (fun z => (1 + z ^ (N.re - 1)) * (K z * (1 - z))) (Ioc 0 1)) :
+/-- **Densities with a power singularity at `x = 0` satisfy the hypothesis of the plus
+convolution theorem.** Let `K` be a measurable kernel, `0 ≤ α ≤ 1` and `α < Re N`, with
+`(1 + z ^ (Re N - α - 1)) K z (1 - z)` integrable on `(0, 1]`. If `f x = x ^ (-α) g x` on
+`(0, 1]` for a function `g` Lipschitz on `(0, 1]`, then the Mellin integrand
+`plusConvolveIntegrand K f N` of `[K]₊ ⊗ f`, written as a double integral over the unit square,
+converges absolutely. -/
+theorem integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith {K f g : ℝ → ℝ}
+    (hKm : Measurable K) {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) {L : NNReal}
+    (hg : LipschitzOnWith L g (Ioc 0 1)) (hfg : EqOn f (fun x => x ^ (-α) * g x) (Ioc 0 1))
+    {N : ℂ} (hN : α < N.re)
+    (hK : IntegrableOn (fun z => (1 + z ^ (N.re - α - 1)) * (K z * (1 - z))) (Ioc 0 1)) :
     IntegrableOn (plusConvolveIntegrand K f N) (Ioc 0 1 ×ˢ Ioc 0 1) := by
-  -- Replace `f` by a Lipschitz extension `g` to the whole line: on the unit square the integrand
-  -- sees `f` only on `(0, 1]`, and `g` is measurable.
-  obtain ⟨g, hg, hfg⟩ := hf.extend_real
+  -- Replace `g` by a Lipschitz extension `G` to the whole line: on the unit square the integrand
+  -- sees `f` only on `(0, 1]`, and `x ^ (-α) G x` is measurable.
+  obtain ⟨G, hG, hgG⟩ := hg.extend_real
   have hs : MeasurableSet (Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) :=
     measurableSet_Ioc.prod measurableSet_Ioc
-  have heq : EqOn (plusConvolveIntegrand K f N) (plusConvolveIntegrand K g N)
-      (Ioc 0 1 ×ˢ Ioc 0 1) := by
+  have hfG {y : ℝ} (hy : y ∈ Ioc (0 : ℝ) 1) : f y = y ^ (-α) * G y := by
+    simp only [hfg hy, hgG hy]
+  have heq : EqOn (plusConvolveIntegrand K f N)
+      (plusConvolveIntegrand K (fun y => y ^ (-α) * G y) N) (Ioc 0 1 ×ˢ Ioc 0 1) := by
     rintro ⟨x, z⟩ ⟨hx, hz⟩
-    simp only [plusConvolveIntegrand_apply, mellinTestFunction_eq_ite, hfg hx]
+    simp only [plusConvolveIntegrand_apply, mellinTestFunction_eq_ite, hfG hx]
     by_cases hxz : x ≤ z
-    · simp only [hxz, ↓reduceIte, hfg ⟨div_pos hx.1 hz.1, (div_le_one hz.1).2 hxz⟩]
+    · simp only [hxz, ↓reduceIte, hfG ⟨div_pos hx.1 hz.1, (div_le_one hz.1).2 hxz⟩]
     · simp only [hxz, ↓reduceIte]
   rw [integrableOn_congr_fun heq hs]
-  -- With `C = 2 L + |g 1|`, the integrand is bounded by `C |K z| x ^ (Re N - 1) (1 - z) / z` for
-  -- `x ≤ z` and by `C |K z| (1 + z ^ (Re N - 1))` for `z < x`, which is integrable on the square.
-  refine ((integrableOn_abs_mul_ite_rpow hKm hK hN).const_mul (2 * (L : ℝ) + |g 1|)).mono'
-    (measurable_plusConvolveIntegrand hKm hg.continuous.measurable N).aestronglyMeasurable
+  -- With `C = 2 L + |G 1|`, the integrand is bounded by
+  -- `C |K z| x ^ (Re N - α - 1) z ^ (α - 1) (1 - z)` for `x ≤ z` and by
+  -- `C |K z| (1 + z ^ (Re N - α - 1))` for `z < x`, which is integrable on the square.
+  have hGm := hG.continuous.measurable
+  refine ((integrableOn_abs_mul_ite_rpow hKm hK hα₀ hN).const_mul (2 * (L : ℝ) + |G 1|)).mono'
+    (measurable_plusConvolveIntegrand hKm (by fun_prop) N).aestronglyMeasurable
     ((ae_restrict_iff' hs).2 (Eventually.of_forall ?_))
   rintro ⟨x, z⟩ ⟨hx, hz⟩
   have hre : (N - 1).re = N.re - 1 := by simp
   rw [plusConvolveIntegrand_apply, norm_mul, Complex.norm_real, Real.norm_eq_abs,
     Complex.norm_cpow_eq_rpow_re_of_pos hx.1, hre, abs_mul]
-  have hb := abs_mellinTestFunction_sub_le hg hx hz
+  have hb := abs_mellinTestFunction_rpow_neg_mul_sub_le hG hα₀ hα₁ hx hz
   have hx0 : 0 ≤ x ^ (N.re - 1) := Real.rpow_nonneg hx.1.le _
+  have hC : 0 ≤ 2 * (L : ℝ) + |G 1| := by positivity
+  -- `x ^ (Re N - 1) x ^ (-α) = x ^ (Re N - α - 1)`.
+  have hxx : x ^ (N.re - 1) * x ^ (-α) = x ^ (N.re - α - 1) := by
+    rw [← Real.rpow_add hx.1]
+    ring_nf
   dsimp only
   split_ifs at hb ⊢ with hxz
-  · calc _ ≤ x ^ (N.re - 1) * (|K z| * ((2 * L + |g 1|) * ((1 - z) * z⁻¹))) :=
+  · calc _ ≤ x ^ (N.re - 1) * (|K z| *
+          ((2 * L + |G 1|) * x ^ (-α) * (z ^ (α - 1) * (1 - z)))) :=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hb (abs_nonneg _)) hx0
-      _ = _ := by ring
-  · -- For `z < x` the weight is at most `1` if `Re N ≥ 1` and at most `z ^ (Re N - 1)` if not.
-    have hz0 : 0 ≤ z ^ (N.re - 1) := Real.rpow_nonneg hz.1.le _
-    have hxle : x ^ (N.re - 1) ≤ 1 + z ^ (N.re - 1) := by
-      rcases le_or_gt 0 (N.re - 1) with h | h
+      _ = _ := by rw [← hxx]; ring
+  · -- For `z < x` the weight is at most `1` if `Re N - α ≥ 1` and at most `z ^ (Re N - α - 1)`
+    -- if not.
+    have hz0 : 0 ≤ z ^ (N.re - α - 1) := Real.rpow_nonneg hz.1.le _
+    have hxle : x ^ (N.re - α - 1) ≤ 1 + z ^ (N.re - α - 1) := by
+      rcases le_or_gt 0 (N.re - α - 1) with h | h
       · exact (Real.rpow_le_one hx.1.le hx.2 h).trans (le_add_of_nonneg_right hz0)
       · exact (Real.rpow_le_rpow_of_nonpos hz.1 (not_le.1 hxz).le h.le).trans
           (le_add_of_nonneg_left zero_le_one)
-    calc _ ≤ (1 + z ^ (N.re - 1)) * (|K z| * ((2 * L + |g 1|) * 1)) :=
-          mul_le_mul hxle (mul_le_mul_of_nonneg_left hb (abs_nonneg _))
-            (mul_nonneg (abs_nonneg _) (abs_nonneg _)) (add_nonneg zero_le_one hz0)
+    calc _ ≤ x ^ (N.re - 1) * (|K z| * ((2 * L + |G 1|) * x ^ (-α) * 1)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hb (abs_nonneg _)) hx0
+      _ = x ^ (N.re - α - 1) * (|K z| * (2 * L + |G 1|)) := by rw [← hxx]; ring
+      _ ≤ (1 + z ^ (N.re - α - 1)) * (|K z| * (2 * L + |G 1|)) :=
+          mul_le_mul_of_nonneg_right hxle (mul_nonneg (abs_nonneg _) hC)
       _ = _ := by ring
 
-/-- **Lipschitz densities satisfy the hypothesis of the convolution theorem for
-`[1 / (1 - z)]₊`.** For `f` Lipschitz on `(0, 1]` and `0 < Re N`, the Mellin integrand
-`plusConvolveIntegrand` of `[1 / (1 - z)]₊ ⊗ f`, written as a double integral over the unit
-square, converges absolutely: the case `K = (1 - z)⁻¹` of
-`integrableOn_plusConvolveIntegrand_of_lipschitzOnWith`. -/
-theorem integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith {f : ℝ → ℝ}
-    {L : NNReal} (hf : LipschitzOnWith L f (Ioc 0 1)) {N : ℂ} (hN : 0 < N.re) :
+/-- **Lipschitz densities satisfy the hypothesis of the plus convolution theorem.** For a
+measurable kernel `K` with `(1 + z ^ (Re N - 1)) K z (1 - z)` integrable on `(0, 1]`, `f`
+Lipschitz on `(0, 1]` and `0 < Re N`, the Mellin integrand `plusConvolveIntegrand K f N` of
+`[K]₊ ⊗ f`, written as a double integral over the unit square, converges absolutely: the case
+`α = 0` of `integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith`. -/
+theorem integrableOn_plusConvolveIntegrand_of_lipschitzOnWith {K f : ℝ → ℝ} (hKm : Measurable K)
+    {L : NNReal} (hf : LipschitzOnWith L f (Ioc 0 1)) {N : ℂ} (hN : 0 < N.re)
+    (hK : IntegrableOn (fun z => (1 + z ^ (N.re - 1)) * (K z * (1 - z))) (Ioc 0 1)) :
+    IntegrableOn (plusConvolveIntegrand K f N) (Ioc 0 1 ×ˢ Ioc 0 1) :=
+  integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith hKm le_rfl zero_le_one hf
+    (fun x _ => by simp) hN (by simpa using hK)
+
+/-- **Densities with a power singularity at `x = 0` satisfy the hypothesis of the convolution
+theorem for `[1 / (1 - z)]₊`.** For `0 ≤ α ≤ 1`, `α < Re N` and `f x = x ^ (-α) g x` on `(0, 1]`
+with `g` Lipschitz on `(0, 1]`, the Mellin integrand `plusConvolveIntegrand` of
+`[1 / (1 - z)]₊ ⊗ f`, written as a double integral over the unit square, converges absolutely:
+the case `K = (1 - z)⁻¹` of `integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith`.
+-/
+theorem
+    integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith
+    {f g : ℝ → ℝ} {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) {L : NNReal}
+    (hg : LipschitzOnWith L g (Ioc 0 1)) (hfg : EqOn f (fun x => x ^ (-α) * g x) (Ioc 0 1))
+    {N : ℂ} (hN : α < N.re) :
     IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) f N) (Ioc 0 1 ×ˢ Ioc 0 1) := by
-  refine integrableOn_plusConvolveIntegrand_of_lipschitzOnWith (by fun_prop) hf hN ?_
-  have hr : IntegrableOn (fun z : ℝ => 1 + z ^ (N.re - 1)) (Ioc 0 1) :=
+  refine integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith (by fun_prop) hα₀ hα₁
+    hg hfg hN ?_
+  have hr : IntegrableOn (fun z : ℝ => 1 + z ^ (N.re - α - 1)) (Ioc 0 1) :=
     (integrableOn_const (C := 1) measure_Ioc_lt_top.ne).add
       ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
         (intervalIntegral.intervalIntegrable_rpow' (by linarith)))
@@ -708,6 +777,17 @@ theorem integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith {f : �
   refine hr.congr_fun_ae ?_
   filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z h1
   rw [inv_mul_cancel₀ (sub_ne_zero.2 (Ne.symm h1)), mul_one]
+
+/-- **Lipschitz densities satisfy the hypothesis of the convolution theorem for
+`[1 / (1 - z)]₊`.** For `f` Lipschitz on `(0, 1]` and `0 < Re N`, the Mellin integrand
+`plusConvolveIntegrand` of `[1 / (1 - z)]₊ ⊗ f`, written as a double integral over the unit
+square, converges absolutely: the case `α = 0` of
+`integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith`. -/
+theorem integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith {f : ℝ → ℝ}
+    {L : NNReal} (hf : LipschitzOnWith L f (Ioc 0 1)) {N : ℂ} (hN : 0 < N.re) :
+    IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) f N) (Ioc 0 1 ×ˢ Ioc 0 1) :=
+  integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith le_rfl
+    zero_le_one hf (fun x _ => by simp) hN
 
 /-!
 ## The Born term is not a regular kernel
