@@ -221,6 +221,37 @@ theorem quarkLightFrontProfile_def (z : ℝ × Transverse) :
         (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
         (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) v.val u.val := (rfl)
 
+local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
+local notation "E[" i "," j "]" =>
+  Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))
+
+/-- The elementary chiral spin insertion selects one color pairing of spin components. -/
+theorem quarkLightFrontProfile_single (i j : Fin 4) (z : ℝ × Transverse) :
+    quarkLightFrontProfile W ρ ψ E[i,j] f L Λ v u z =
+      ⟪ψ f (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2))) v.val (chiralBasis.coord i),
+        ρ (W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ
+          (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
+          (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))))
+          (ψ f (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) u.val (chiralBasis.coord j))⟫_ℂ := by
+  simp [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_eq_sum,
+    Matrix.single_apply, ite_and]
+
+/-- Expand an arbitrary spin insertion into elementary chiral matrix insertions. -/
+theorem quarkLightFrontProfile_eq_sum_single (z : ℝ × Transverse) :
+    quarkLightFrontProfile W ρ ψ A f L Λ v u z =
+      ∑ i, ∑ j, mat A i j * quarkLightFrontProfile W ρ ψ E[i,j] f L Λ v u z := by
+  simp only [quarkLightFrontProfile_single]
+  rw [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_eq_sum]
+
+/-- All spin projections are integrable exactly when the sixteen elementary chiral
+projections are integrable. -/
+theorem forall_integrable_quarkLightFrontProfile_iff :
+    (∀ A, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) ↔
+      ∀ i j : Fin 4, Integrable (quarkLightFrontProfile W ρ ψ E[i,j] f L Λ v u) := by
+  refine ⟨fun h i j => h _, fun h A => ?_⟩
+  rw [funext (quarkLightFrontProfile_eq_sum_single W ρ ψ A f L Λ v u)]
+  exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => (h i j).const_mul _
+
 /-- Rescaling the spin insertion rescales the profile. -/
 @[simp]
 theorem quarkLightFrontProfile_smul_spin (c : ℂ) (z : ℝ × Transverse) :
@@ -306,6 +337,20 @@ theorem lightFrontFourier_const_mul (kPlus : ℝ) (kT : Transverse)
     lightFrontFourier kPlus kT (fun z => c * φ z) = c * lightFrontFourier kPlus kT φ := by
   simp only [lightFrontFourier_def, mul_left_comm _ c, integral_const_mul]
 
+/-- The light-front Fourier transform distributes over finite sums of integrable profiles. -/
+theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
+    (s : Finset ι) (φ : ι → ℝ × Transverse → ℂ) (h : ∀ i ∈ s, Integrable (φ i)) :
+    lightFrontFourier kPlus kT (fun z => ∑ i ∈ s, φ i z) =
+      ∑ i ∈ s, lightFrontFourier kPlus kT (φ i) := by
+  let phase : ℝ × Transverse → ℂ := fun z =>
+    Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I)
+  have hc : Continuous phase := by fun_prop
+  have hi (i : ι) (his : i ∈ s) : Integrable (fun z => phase z * φ i z) :=
+    (h i his).bdd_mul (c := 1) hc.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun z => by
+        simp only [phase, Complex.norm_exp_ofReal_mul_I, le_refl])
+  simp only [lightFrontFourier_def, ← integral_finsetSum s hi, Finset.mul_sum, phase]
+
 /-- Conjugating and reflecting a profile conjugates its light-front Fourier transform. -/
 theorem lightFrontFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse → ℂ}
     (h : ∀ z, ψ z = conj (φ (-z))) (kPlus : ℝ) (kT : Transverse) :
@@ -343,6 +388,13 @@ theorem integrable_quarkLightFrontProfile_swap
     (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) :
     Integrable (quarkLightFrontProfile W ρ ψ (chiralAdjoint A) f L Λ u v) :=
   h.of_eq_conj_neg (quarkLightFrontProfile_swap W ρ ψ A f L Λ v u)
+
+/-- Exchanging the bra and ket preserves integrability of all spin projections. -/
+theorem integrable_quarkLightFrontProfile_swap_of_forall
+    (h : ∀ A, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u))
+    (A : Module.End ℂ Dirac) :
+    Integrable (quarkLightFrontProfile W ρ ψ A f L Λ u v) := by
+  simpa using integrable_quarkLightFrontProfile_swap W ρ ψ (chiralAdjoint A) f L Λ v u (h _)
 
 /-- A simultaneous gauge transformation preserves integrability of the profile. -/
 theorem integrable_quarkLightFrontProfile_gaugeLink_smul
@@ -383,6 +435,28 @@ theorem regularQuarkCorrelator_def (x : ℝ) (kT : Transverse) :
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ *
         lightFrontFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
           (quarkLightFrontProfile W ρ ψ A f L Λ v u) := (rfl)
+
+/-- The scalar correlator for any spin insertion is the corresponding linear combination of
+the correlators for elementary chiral matrix insertions. -/
+theorem regularQuarkCorrelator_eq_sum_single
+    (hAll : ∀ B, Integrable (quarkLightFrontProfile W ρ ψ B f L Λ v u))
+    (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator W ρ ψ A f L Λ v u (hAll A) x kT =
+      ∑ i, ∑ j, mat A i j * regularQuarkCorrelator W ρ ψ E[i,j] f L Λ v u (hAll _) x kT := by
+  let kPlus := x * plusComponent ((2⁻¹ : ℝ) • (p + p'))
+  let φ (i j : Fin 4) (z : ℝ × Transverse) :=
+    mat A i j * quarkLightFrontProfile W ρ ψ E[i,j] f L Λ v u z
+  have hi (i j : Fin 4) : Integrable (φ i j) := (hAll _).const_mul _
+  have hProfile : quarkLightFrontProfile W ρ ψ A f L Λ v u = fun z => ∑ i, ∑ j, φ i j z :=
+    funext (quarkLightFrontProfile_eq_sum_single W ρ ψ A f L Λ v u)
+  have hFourier (i : Fin 4) := lightFrontFourier_finsetSum kPlus kT Finset.univ (φ i)
+    (fun j _ => hi i j)
+  simp only [regularQuarkCorrelator_def, hProfile]
+  rw [lightFrontFourier_finsetSum kPlus kT Finset.univ (fun i z => ∑ j, φ i j z)
+    (fun i _ => integrable_finsetSum _ fun j _ => hi i j)]
+  simp only [hFourier, φ, lightFrontFourier_const_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  ring
 
 /-- The phase of the correlator is `e^{i k·z}` for every parton momentum `k` with plus component
 `x P⁺` and transverse part `k_T`, since `z⁺ = 0`. -/
