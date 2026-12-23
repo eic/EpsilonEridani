@@ -14,16 +14,16 @@ import Mathlib.Analysis.Real.Pi.Bounds
 # Units and lifetimes of catalogue entries
 
 A particle catalogue records every mass and width as a rational number of GeV, in natural units
-with `ħ = c = 1`. This file holds the two places where such a number meets the units of the
+with `ℏ = c = 1`. This file holds the two places where such a number meets the units of the
 International System.
 
 * **Energy.** `energyOfGeV x` is the energy of `x` GeV as a dimensionful energy of Physlib: `x`
   times `10⁹` electron volts, built on `DimEnergy.electronVolt`. It is injective, so no two
   rational numbers of GeV name the same energy.
-* **Lifetime.** A state of width `Γ` GeV has mean lifetime `ħ / Γ` seconds, where `ħ` is the
+* **Lifetime.** A state of width `Γ` GeV has mean lifetime `ℏ / Γ` seconds, where `ℏ` is the
   reduced Planck constant in GeV seconds. The International System fixes the Planck constant `h`
   and the elementary charge `e` exactly, so `h` in GeV seconds, `h / (10⁹ e)`, is the rational
-  number `planckConstantGeVSecond`; but `ħ = h / (2π)` is irrational. Hence a nonzero rational
+  number `planckConstantGeVSecond`; but `ℏ = h / (2π)` is irrational. Hence a nonzero rational
   width never has a rational lifetime: a table of exact rational widths and a table of exact
   rational lifetimes cannot describe the same states, and a catalogue stores the width and derives
   the lifetime as a real number.
@@ -32,21 +32,21 @@ The lifetime is strictly antitone in the width, and it maps the real interval of
 whose lower endpoint is positive onto the interval between the lifetimes of the two endpoints, in
 the opposite order.
 
-Physlib's `Constants.h` is defined as `2π` times a rounded value of `ħ` in joule seconds, so it is
+Physlib's `Constants.h` is defined as `2π` times a rounded value of `ℏ` in joule seconds, so it is
 not the exact value the International System assigns to `h`; it is not used here.
 
 ## Main definitions
 
 * `energyOfGeV`: a rational number of GeV as a `DimEnergy`.
 * `planckConstantGeVSecond`: the Planck constant in GeV seconds, an exact rational.
-* `reducedPlanckGeVSecond`: the reduced Planck constant `ħ` in GeV seconds, a real number.
-* `lifetime`: the mean lifetime `ħ / Γ`, in seconds, of a state of width `Γ` GeV.
+* `reducedPlanckGeVSecond`: the reduced Planck constant `ℏ` in GeV seconds, a real number.
+* `lifetime`: the mean lifetime `ℏ / Γ`, in seconds, of a state of width `Γ` GeV.
 
 ## Main statements
 
 * `energyOfGeV_apply`, `energyOfGeV_injective`: in every choice of units, `energyOfGeV x` is `x`
   times `10⁹` electron volts, and distinct rationals give distinct energies.
-* `irrational_reducedPlanckGeVSecond`: `ħ` in GeV seconds is irrational.
+* `irrational_reducedPlanckGeVSecond`: `ℏ` in GeV seconds is irrational.
 * `strictAntiOn_lifetime`, `image_lifetime_Icc`, `Measured.image_lifetime_realInterval`: the
   lifetime is strictly antitone in a positive width and maps width intervals onto lifetime
   intervals with the endpoints exchanged.
@@ -116,7 +116,7 @@ theorem planckConstantGeVSecond_mul_val_energyOfGeV_one_SI :
 theorem planckConstantGeVSecond_pos : 0 < planckConstantGeVSecond := by
   norm_num [planckConstantGeVSecond]
 
-/-- The reduced Planck constant `ħ = h / (2π)` in GeV seconds. -/
+/-- The reduced Planck constant `ℏ = h / (2π)` in GeV seconds. -/
 noncomputable def reducedPlanckGeVSecond : ℝ := planckConstantGeVSecond / (2 * π)
 
 theorem reducedPlanckGeVSecond_def :
@@ -148,8 +148,8 @@ theorem irrational_reducedPlanckGeVSecond : Irrational reducedPlanckGeVSecond :=
 
 /-! ### Lifetimes -/
 
-/-- The mean lifetime, in seconds, of a state of width `Γ` GeV: `ħ / Γ`. Only a positive width
-has a lifetime; at `Γ = 0` the expression takes the value `0` by the convention `ħ / 0 = 0`. -/
+/-- The mean lifetime, in seconds, of a state of width `Γ` GeV: `ℏ / Γ`. Only a positive width
+has a lifetime; at `Γ = 0` the expression takes the value `0` by the convention `ℏ / 0 = 0`. -/
 noncomputable def lifetime (Γ : ℝ) : ℝ := reducedPlanckGeVSecond / Γ
 
 theorem lifetime_def (Γ : ℝ) : lifetime Γ = reducedPlanckGeVSecond / Γ := (rfl)
@@ -157,7 +157,7 @@ theorem lifetime_def (Γ : ℝ) : lifetime Γ = reducedPlanckGeVSecond / Γ := (
 theorem lifetime_pos {Γ : ℝ} (hΓ : 0 < Γ) : 0 < lifetime Γ :=
   div_pos reducedPlanckGeVSecond_pos hΓ
 
-/-- The product of a nonzero width and its lifetime is `ħ`. -/
+/-- The product of a nonzero width and its lifetime is `ℏ`. -/
 theorem mul_lifetime {Γ : ℝ} (hΓ : Γ ≠ 0) : Γ * lifetime Γ = reducedPlanckGeVSecond :=
   mul_div_cancel₀ _ hΓ
 
