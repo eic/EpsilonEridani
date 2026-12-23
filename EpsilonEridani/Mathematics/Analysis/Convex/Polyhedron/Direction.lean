@@ -105,19 +105,8 @@ theorem vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq [Finite κ] {k : E
         (∀ i, (AffineMap.const ℝ E (c i) - (f i).toAffineMap) x ≤ 0) ∧
         ∀ i ∈ TauCeti.activeSet f c k, (AffineMap.const ℝ E (c i) - (f i).toAffineMap) x = 0} := by
     ext x
-    constructor
-    · rintro ⟨hx, hxk⟩
-      refine ⟨AffineSubspace.mem_top ℝ E x, fun i => ?_, fun i hi => ?_⟩
-      · rw [hcoe i, sub_nonpos]
-        exact TauCeti.mem_polyhedron.1 hx i
-      · rw [hcoe i, sub_eq_zero]
-        exact (TauCeti.mem_activeSet.1 (hxk hi)).symm
-    · rintro ⟨-, hall, hact⟩
-      constructor
-      · rw [TauCeti.mem_polyhedron]
-        exact fun i => sub_nonpos.1 (by rw [← hcoe i]; exact hall i)
-      · exact fun i hi =>
-          TauCeti.mem_activeSet.2 (sub_eq_zero.1 (by rw [← hcoe i]; exact hact i hi)).symm
+    simp [hcoe, TauCeti.mem_polyhedron, TauCeti.mem_activeSet, Set.subset_def, sub_eq_zero,
+      @eq_comm ℝ (c _)]
   rw [hset, h]
   -- The linear part of the centered constraint `x ↦ c i - f i x` is `- f i`, whose kernel is
   -- that of `f i`.
