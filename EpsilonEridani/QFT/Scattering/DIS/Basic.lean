@@ -39,6 +39,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Examples.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Examples.Elastic
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.PhotonAbsorption
+public import EpsilonEridani.QFT.Scattering.DIS.Polarized.CrossSection
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Positivity
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.SumRules
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Basic

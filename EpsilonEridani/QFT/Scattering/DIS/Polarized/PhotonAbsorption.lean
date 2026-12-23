@@ -97,14 +97,29 @@ def energy : ℝ := B.basis.repr K.q 0
 /-- Photon three-momentum magnitude in the target rest frame. -/
 def momentum : ℝ := B.basis.repr K.q 3
 
+/-- Incident lepton energy in the target rest frame. -/
+def beamEnergy : ℝ := B.basis.repr K.k 0
+
+/-- Signed incident lepton momentum along the first spatial axis. -/
+def beamTransverseMomentum : ℝ := B.basis.repr K.k 1
+
+/-- Signed incident lepton momentum along the photon axis. -/
+def beamLongitudinalMomentum : ℝ := B.basis.repr K.k 3
+
 local notation "M" => B.mass
 local notation "ν" => B.energy
 local notation "κ" => B.momentum
 local notation "Q" => Real.sqrt (K.Q2 g)
+local notation "Eₖ" => B.beamEnergy
+local notation "aₖ" => B.beamTransverseMomentum
+local notation "bₖ" => B.beamLongitudinalMomentum
 
 lemma mass_def : M = B.basis.repr K.p 0 := (rfl)
 lemma energy_def : ν = B.basis.repr K.q 0 := (rfl)
 lemma momentum_def : κ = B.basis.repr K.q 3 := (rfl)
+lemma beamEnergy_def : B.beamEnergy = B.basis.repr K.k 0 := (rfl)
+lemma beamTransverseMomentum_def : B.beamTransverseMomentum = B.basis.repr K.k 1 := (rfl)
+lemma beamLongitudinalMomentum_def : B.beamLongitudinalMomentum = B.basis.repr K.k 3 := (rfl)
 
 include B in
 /-- The diagonal Gram matrix makes the metric symmetric. -/
@@ -113,8 +128,51 @@ lemma isSymm : g.IsSymm := (LinearMap.BilinForm.isSymm_iff_basis B.basis).2 fun 
   · subst j; rfl
   · simp [B.gram, h, Ne.symm h]
 
+/-- The Minkowski pairing in the ordered orthonormal photon-frame coordinates. -/
+lemma apply_eq_repr (v w : V) :
+    g v w = B.basis.repr v 0 * B.basis.repr w 0 - B.basis.repr v 1 * B.basis.repr w 1 -
+      B.basis.repr v 2 * B.basis.repr w 2 - B.basis.repr v 3 * B.basis.repr w 3 := by
+  rw [← LinearMap.sum_repr_mul_repr_mul B.basis B.basis]
+  rw [Finsupp.sum_fintype _ _ (by simp)]
+  simp (disch := simp) only [Finsupp.sum_fintype, Fin.sum_univ_four]
+  norm_num [B.gram]
+  ring
+
 lemma p_eq : K.p = M • B.basis 0 := B.p_rest
 lemma q_eq : K.q = ν • B.basis 0 + κ • B.basis 3 := B.q_axis
+
+/-- The incident lepton in a frame aligned with the scattering plane. -/
+lemma k_eq_of_repr_two_eq_zero (hplane : B.basis.repr K.k 2 = 0) :
+    K.k = B.beamEnergy • B.basis 0 + B.beamTransverseMomentum • B.basis 1 +
+      B.beamLongitudinalMomentum • B.basis 3 := by
+  simpa only [Fin.sum_univ_four, hplane, zero_smul, add_zero, beamEnergy_def,
+    beamTransverseMomentum_def, beamLongitudinalMomentum_def] using (B.basis.sum_repr K.k).symm
+
+section BeamCoordinates
+
+variable {E a b : ℝ} (hk : K.k = E • B.basis 0 + a • B.basis 1 + b • B.basis 3)
+
+include hk in
+lemma beamEnergy_eq_of_k_eq : B.beamEnergy = E := by
+  rw [B.beamEnergy_def, hk]
+  norm_num [Basis.repr_self_apply]
+
+include hk in
+lemma beamTransverseMomentum_eq_of_k_eq : B.beamTransverseMomentum = a := by
+  rw [B.beamTransverseMomentum_def, hk]
+  norm_num [Basis.repr_self_apply]
+
+include hk in
+lemma beamLongitudinalMomentum_eq_of_k_eq : B.beamLongitudinalMomentum = b := by
+  rw [B.beamLongitudinalMomentum_def, hk]
+  norm_num [Basis.repr_self_apply]
+
+include hk in
+lemma repr_two_eq_zero_of_k_eq : B.basis.repr K.k 2 = 0 := by
+  rw [hk]
+  norm_num [Basis.repr_self_apply]
+
+end BeamCoordinates
 
 lemma mass_pos : 0 < M := B.mass_coord_pos
 lemma energy_pos : 0 < ν := B.energy_coord_pos
@@ -131,14 +189,65 @@ lemma M2_eq : K.M2 g = M ^ 2 := by
 lemma sqrt_M2_eq : Real.sqrt (K.M2 g) = M := by
   rw [B.M2_eq, Real.sqrt_sq_eq_abs, abs_of_pos B.mass_pos]
 
-lemma p_dot_q : g K.p K.q = M * ν := by
-  rw [B.p_eq, B.q_eq]
-  norm_num [B.gram]
+/-- Pairing with the rest-frame target momentum extracts the time component. -/
+lemma p_dot_eq_mass_mul_repr_zero (v : V) : g K.p v = M * B.basis.repr v 0 := by
+  rw [B.apply_eq_repr, B.p_eq]
+  norm_num [Basis.repr_self_apply]
+
+lemma p_dot_q : g K.p K.q = M * ν := B.p_dot_eq_mass_mul_repr_zero K.q
 
 lemma Q2_eq : K.Q2 g = κ ^ 2 - ν ^ 2 := by
   rw [DisKinematics.Q2_def, B.q_eq]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
   norm_num [B.gram]; ring
+
+/-- The spacelike photon has energy smaller than its momentum magnitude. -/
+lemma energy_lt_momentum : ν < κ := by
+  have hQ := B.virtuality_pos
+  rw [B.Q2_eq] at hQ
+  nlinarith only [hQ, B.energy_pos, B.momentum_pos]
+
+/-- A massless incoming lepton has energy squared equal to its spatial momentum squared. -/
+theorem beamEnergy_sq_eq_sum_spatial_sq (hnull : g K.k K.k = 0) :
+    Eₖ ^ 2 = aₖ ^ 2 + (B.basis.repr K.k 2) ^ 2 + bₖ ^ 2 := by
+  rw [B.apply_eq_repr] at hnull
+  rw [B.beamEnergy_def, B.beamTransverseMomentum_def, B.beamLongitudinalMomentum_def]
+  linarith
+
+/-- With both leptons massless, the longitudinal beam momentum is fixed by the
+energy and virtuality of the photon and the incoming lepton energy. -/
+theorem momentum_mul_beamLongitudinalMomentum_eq_energy_mul_beamEnergy_add_Q2_div_two
+    (hnull : g K.k K.k = 0) (hnull' : g K.kPrime K.kPrime = 0) :
+    κ * bₖ = ν * Eₖ + K.Q2 g / 2 := by
+  rw [K.kPrime_eq, Bilin.apply_sub_self g B.isSymm, hnull, q_sq_eq_neg_Q2,
+    B.apply_eq_repr, B.q_eq] at hnull'
+  norm_num [Basis.repr_self_apply] at hnull'
+  rw [B.beamEnergy_def, B.beamLongitudinalMomentum_def]
+  linarith
+
+/-- The lepton has positive momentum along the photon axis when both leptons are massless
+and the incident lepton has positive energy. -/
+theorem beamLongitudinalMomentum_pos (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
+    (hnull' : g K.kPrime K.kPrime = 0) : 0 < bₖ := by
+  have ht := B.momentum_mul_beamLongitudinalMomentum_eq_energy_mul_beamEnergy_add_Q2_div_two
+    hnull hnull'
+  have h := add_pos (mul_pos B.energy_pos hE) (half_pos B.virtuality_pos)
+  exact pos_of_mul_pos_right (ht.symm ▸ h) B.momentum_pos.le
+
+/-- The longitudinal momentum component of a massless lepton is at most its nonnegative energy. -/
+theorem beamLongitudinalMomentum_le_beamEnergy (hE : 0 ≤ Eₖ)
+    (hnull : g K.k K.k = 0) : bₖ ≤ Eₖ := by
+  have hs := B.beamEnergy_sq_eq_sum_spatial_sq hnull
+  exact le_of_sq_le_sq (by nlinarith only [hs, sq_nonneg aₖ, sq_nonneg (B.basis.repr K.k 2)]) hE
+
+/-- The transverse helicity weight is positive for positive beam energy when the longitudinal
+beam momentum is bounded above by that energy. -/
+theorem momentum_mul_beamEnergy_sub_energy_mul_beamLongitudinalMomentum_pos
+    (hE : 0 < Eₖ) (hbE : bₖ ≤ Eₖ) :
+    0 < κ * Eₖ - ν * bₖ := by
+  have h₁ := mul_lt_mul_of_pos_right B.energy_lt_momentum hE
+  have h₂ := mul_le_mul_of_nonneg_left hbE B.energy_pos.le
+  linarith only [h₁, h₂]
 
 lemma gammaSq_eq : K.gammaSq g = K.Q2 g / ν ^ 2 := by
   rw [DisKinematics.gammaSq_eq_M2_mul_Q2_div, B.M2_eq, B.p_dot_q]
@@ -342,6 +451,15 @@ lemma det_longitudinalPhoton_basis_two_q_basis_one :
   field_simp [B.Q_ne_zero]
   linear_combination -(Real.sq_sqrt B.virtuality_pos.le) - B.Q2_eq
 
+/-- The determinant vanishes if, besides the longitudinal photon and transfer,
+a third argument lies in the time and photon-momentum plane. -/
+lemma det_longitudinalPhoton_q_eq_zero_of_mem_span (v : V) {w : V}
+    (hw : w ∈ Submodule.span ℝ ({B.basis 0, B.basis 3} : Set V)) :
+    B.basis.det ![B.longitudinalPhoton, v, K.q, w] = 0 := by
+  obtain ⟨x, y, rfl⟩ := Submodule.mem_span_pair.mp hw
+  rw [B.longitudinalPhoton_def, B.q_eq, Basis.det_apply, Matrix.det_fin_four]
+  simp [Basis.toMatrix_apply]
+
 /-- Longitudinal-transverse interference for target spin transverse to the photon momentum
 is `γ (g₁ + g₂)`. -/
 theorem sigmaLTPrime_fromG1G2 (g₁ g₂ : ℝ) :
@@ -402,6 +520,41 @@ theorem sigmaLTPrime_fromG1G2LinearMap (g₁ g₂ : ℝ) :
     B.sigmaLTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1)) =
       K.gamma g * (g₁ + g₂) := by
   rw [B.fromG1G2LinearMap_basis_one, B.sigmaLTPrime_fromG1G2]
+
+/-- Transverse target spin along the first spatial axis gives zero transverse
+helicity difference. -/
+theorem sigmaTTPrime_fromG1G2LinearMap_basis_one (g₁ g₂ : ℝ) :
+    B.sigmaTTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 1)) = 0 := by
+  have hq : g (B.basis 1) K.q = 0 := by
+    rw [B.isSymm.eq]
+    exact B.apply_q_basis_eq_zero (by decide) (by decide)
+  rw [B.sigmaTTPrime_eq_of_isAlt (isAlt_fromG1G2LinearMap _ _ _ _ _ _),
+    fromG1G2LinearMap_apply_of_apply_q_eq_zero _ _ _ _ _ hq]
+  simp only [LinearMap.smul_apply, smul_eq_mul, spinStructureOneLinearMap_apply,
+    AlternatingMap.bilinMap_apply]
+  have hdet : B.basis.det ![B.basis 1, B.basis 2, K.q, B.basis 1] = 0 :=
+    B.basis.det.map_eq_zero_of_eq _ (i := 0) (j := 3) (by simp) (by decide)
+  rw [hdet, mul_zero]
+
+/-- Target spin along the photon axis gives zero longitudinal-transverse interference. -/
+theorem sigmaLTPrime_fromG1G2LinearMap_basis_three (g₁ g₂ : ℝ) :
+    B.sigmaLTPrime (fromG1G2LinearMap g B.basis.det K g₁ g₂ (B.basis 3)) = 0 := by
+  rw [B.sigmaLTPrime_eq_of_isAlt (isAlt_fromG1G2LinearMap _ _ _ _ _ _),
+    fromG1G2LinearMap_apply, spinStructureTwoLinearMap_apply]
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+    spinStructureOneLinearMap_apply, AlternatingMap.bilinMap_apply]
+  have hspin (x y : ℝ) :
+      B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, x • B.basis 3 - y • K.p] = 0 := by
+    apply B.det_longitudinalPhoton_q_eq_zero_of_mem_span
+    rw [B.p_eq]
+    exact Submodule.sub_mem _
+      (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+      (Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.subset_span (by simp))))
+  have h3 : B.basis.det ![B.longitudinalPhoton, B.basis 2, K.q, B.basis 3] = 0 := by
+    exact B.det_longitudinalPhoton_q_eq_zero_of_mem_span (B.basis 2)
+      (Submodule.subset_span (by simp))
+  rw [h3, hspin]
+  ring
 
 /-- For the spin-linear decomposed tensor `fromG1G2LinearMap` at spin `e₁`, the `(e₂, ε_L)`
 entry is `-γ (g₁ + g₂)`: by antisymmetry it is minus the interference
