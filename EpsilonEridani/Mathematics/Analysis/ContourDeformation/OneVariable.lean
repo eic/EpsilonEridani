@@ -11,11 +11,12 @@ import Mathlib.Analysis.Analytic.ChangeOrigin
 /-!
 # Analyticity of a contour integral under deformation of the contour
 
-Let `f (z, w)` be holomorphic in the integration variable `w ∈ ℂ` and in a parameter `z` from a
-finite-dimensional complex space, and let `γ` be a path in `ℂ`. The contour integral
+Let `f : V × ℂ → ℂ` be a function of a parameter `z` in a finite-dimensional complex space `V`
+and of the integration variable `w`, and let `γ` be a path in `ℂ`. The contour integral
 `z ↦ ∫_γ f (z, w) dw` is analytic at `z₀` provided that, for every `z` near `z₀` (including `z₀`
 itself), the path `γ` can be deformed with its endpoints fixed, through points where `f (z, ·)`
-is holomorphic, into one fixed path `γ'` along which `f` is jointly analytic at `z₀`. Each
+is holomorphic, into one fixed path `γ'` such that `f` is jointly analytic at `(z₀, w)` for every
+point `w` of `γ'`. Each
 `f (z, ·)`, in particular `f (z₀, ·)`, is then holomorphic on `γ`, the starting slice of the
 deformation, but `f` need not be jointly analytic in `(z, w)` at the points `(z₀, w)` with `w` on
 `γ`. This is the one-variable form of the statement that an integral can be singular only where
