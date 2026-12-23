@@ -28,10 +28,12 @@ the distances `EpsilonEridani.Generator.durhamY`: which pair is merged is left e
 * `closestPair_eq_none_iff`, `lt_and_lt_size_of_closestPair_eq_some`: `closestPair` returns a
   pair of valid indices `i < j` exactly when there are at least two entries.
 * `eq_durhamY_of_closestPair_eq_some`: the scale returned with the pair is its Durham distance.
+* `mergeClosest_eq_some_iff`: a merge combines the closest pair and keeps the other entries.
 * `size_add_one_of_mergeClosest_eq_some`, `two_le_size_of_mergeClosest_eq_some`: a merge needs at
   least two entries and shortens the array by one.
 * `clusterTo_eq_of_size_le_add_one`: once the fuel is at least one less than the number of
-  entries, more fuel does not change the result of `clusterTo`; in particular
+  entries, more fuel does not change the result of `clusterTo`, so
+  `clusterTo_eq_clusterTo_of_size_le` any two such fuels agree; in particular
   `durhamJets_eq_clusterTo`.
 * `lt_of_mergeClosest_clusterTo_eq_some` and `lt_of_mergeClosest_durhamJets_eq_some`: with
   adequate fuel the output is a stopping point of the recursion itself, with no closest pair at a
@@ -63,6 +65,8 @@ private def closestPairStep (ps : Array FourMom) (q2 : Float) (i : Nat)
     | some b => if y < b.1 then some (y, i, j) else best
   else best
 
+-- `closestPairStep` mirrors the inner fold of `closestPair` (in `EpsilonEridani.Generator.Jets`);
+-- this `rfl` is the check that the copy still matches the implementation.
 private theorem closestPair_eq_foldl : closestPair ps q2 = (List.range ps.size).foldl
     (fun best i => (List.range ps.size).foldl (closestPairStep ps q2 i) best) none := rfl
 
@@ -110,10 +114,10 @@ theorem closestPair_eq_none_iff : closestPair ps q2 = none ↔ ps.size < 2 := by
     rw [← Option.not_isSome_iff_eq_none, closestPair_eq_foldl] at h
     apply h
     refine List.foldl_of_mem (Q := fun o : Option (Float × Nat × Nat) => o.isSome) (x := 0)
-      (List.mem_range.2 (by omega)) (fun b => ?_) (fun b i hb => ?_) none
+      (List.mem_range.2 (by omega)) (fun b => ?_) (fun b hb i _ => ?_) none
     · exact List.foldl_of_mem (Q := fun o : Option (Float × Nat × Nat) => o.isSome) (x := 1)
         (List.mem_range.2 (by omega)) (fun _ => isSome_closestPairStep (.inr Nat.one_pos))
-        (fun _ _ hb => isSome_closestPairStep (.inl hb)) b
+        (fun _ hb _ _ => isSome_closestPairStep (.inl hb)) b
     · exact List.foldlRecOn (motive := fun o : Option (Float × Nat × Nat) => o.isSome) _ _ hb
         fun _ hb _ _ => isSome_closestPairStep (.inl hb)
   · exact closestPair_induction (· = none) rfl fun i j hij hj => by omega
@@ -144,29 +148,42 @@ theorem mergeClosest_eq_none_iff : mergeClosest ps q2 = none ↔ ps.size < 2 := 
   rw [mergeClosest, ← closestPair_eq_none_iff (q2 := q2)]
   split <;> simp_all
 
+/-- `mergeClosest` merges the closest pair `(i, j)`: it returns the scale of that pair together
+with the entries at the other indices, in order, followed by the sum of the two merged entries. -/
+theorem mergeClosest_eq_some_iff {y : Float} {next : Array FourMom} :
+    mergeClosest ps q2 = some (y, next) ↔ ∃ i j, closestPair ps q2 = some (y, i, j) ∧
+      next = ((List.range ps.size).filterMap fun k =>
+        if k == i || k == j then none else some ps[k]!).toArray.push
+          (FourMom.add ps[i]! ps[j]!) := by
+  rw [mergeClosest]
+  split
+  · rename_i hnone
+    simp [hnone]
+  · rename_i y' i j hij
+    simp only [hij, Option.some.injEq, Prod.mk.injEq]
+    constructor
+    · rintro ⟨rfl, rfl⟩
+      exact ⟨i, j, ⟨rfl, rfl, rfl⟩, rfl⟩
+    · rintro ⟨i, j, ⟨rfl, rfl, rfl⟩, rfl⟩
+      exact ⟨rfl, rfl⟩
+
 /-- A merge removes the two merged entries and appends their sum, so it shortens the array by
 one. -/
 theorem size_add_one_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
     (h : mergeClosest ps q2 = some (y, next)) : next.size + 1 = ps.size := by
-  rw [mergeClosest] at h
-  split at h
-  · simp at h
-  · rename_i y' i j hij
-    obtain ⟨hlt, hj⟩ := lt_and_lt_size_of_closestPair_eq_some hij
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    -- the kept entries are those at the indices other than `i` and `j`
-    have hc : (List.range ps.size).countP
-        (fun k => (if (k == i || k == j) then none else some ps[k]!).isSome) = ps.size - 2 := by
-      rw [← List.countP_range_ne_and_ne (Nat.ne_of_lt hlt) (Nat.lt_trans hlt hj) hj]
-      exact List.countP_congr fun k _ => by grind
-    rw [← h.2, Array.size_push, List.size_toArray, List.length_filterMap_eq_countP, hc]
-    omega
+  obtain ⟨i, j, hij, rfl⟩ := mergeClosest_eq_some_iff.1 h
+  obtain ⟨hlt, hj⟩ := lt_and_lt_size_of_closestPair_eq_some hij
+  -- the kept entries are those at the indices other than `i` and `j`
+  have hc := List.nodup_range.countP_ne_and_ne (Nat.ne_of_lt hlt)
+    (List.mem_range.2 (Nat.lt_trans hlt hj)) (List.mem_range.2 hj)
+  simp only [Array.size_push, List.size_toArray, List.length_filterMap_eq_countP,
+    List.length_range] at hc ⊢
+  grind
 
 /-- A merge needs at least two entries. -/
 theorem two_le_size_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
     (h : mergeClosest ps q2 = some (y, next)) : 2 ≤ ps.size :=
   Nat.le_of_not_lt fun hlt => by simp [mergeClosest_eq_none_iff.2 hlt] at h
-
 
 /-- Fuel adequacy of `clusterTo`: once the fuel `k` is at least one less than the number of
 entries, more fuel does not change the result, since every merge shortens the array by one. -/
@@ -212,15 +229,19 @@ theorem lt_of_mergeClosest_clusterTo_eq_some {yCut y : Float} {next : Array Four
         exact hy.1 ▸ hcut
       · exact ih (by have := size_add_one_of_mergeClosest_eq_some hmerge; omega) hy
 
+/-- Any two fuels at least one less than the number of entries give the same result of
+`clusterTo`. -/
+theorem clusterTo_eq_clusterTo_of_size_le {yCut : Float} {k k' : Nat} (h : ps.size ≤ k + 1)
+    (h' : ps.size ≤ k' + 1) : clusterTo ps q2 yCut k = clusterTo ps q2 yCut k' := by
+  rcases Nat.le_total k k' with hk | hk
+  · exact (clusterTo_eq_of_size_le_add_one h hk).symm
+  · exact clusterTo_eq_of_size_le_add_one h' hk
+
 /-- The exclusive Durham jets are computed with adequate fuel: any fuel at least one less than the
 number of partons gives the same jets. -/
 theorem durhamJets_eq_clusterTo {l : List FourMom} {yCut : Float} {k : Nat}
-    (h : l.length ≤ k + 1) : durhamJets l q2 yCut = clusterTo l.toArray q2 yCut k := by
-  rw [durhamJets]
-  dsimp only
-  rw [clusterTo_eq_of_size_le_add_one (k := l.length - 1) (k' := l.toArray.size) (by simp; omega)
-    (by simp), clusterTo_eq_of_size_le_add_one (k := l.length - 1) (k' := k) (by simp; omega)
-    (by omega)]
+    (h : l.length ≤ k + 1) : durhamJets l q2 yCut = clusterTo l.toArray q2 yCut k :=
+  clusterTo_eq_clusterTo_of_size_le (by simp) (by simpa using h)
 
 /-- The exclusive Durham jets are not truncated by the fuel: their closest pair, if any, is at a
 scale above the cut. -/
