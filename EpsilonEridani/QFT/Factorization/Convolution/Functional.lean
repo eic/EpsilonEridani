@@ -65,7 +65,7 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.mellinDisConvergent_convolve_plusOneMinus` are the case
   `[1 / (1 - z)]₊`, with moment `∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz`.
 * `CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_lipschitzOnWith`: the
-  integrability hypothesis holds for every density Lipschitz on `[0, 1]` when `0 < Re N`, for a
+  integrability hypothesis holds for every density Lipschitz on `(0, 1]` when `0 < Re N`, for a
   measurable kernel `K` with `(1 + z ^ (Re N - 1)) K z (1 - z)` integrable on `(0, 1]`;
   `CoefficientFunctional.integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith` is its
   case `[1 / (1 - z)]₊`, with no condition on the kernel.
@@ -413,7 +413,7 @@ own at `z = 1`, so the Mellin transform of the convolution is not covered by
 `(x, z)` converges absolutely, Fubini's theorem exchanges the two integrations, and at fixed `z`
 the dilation of `Convolution.mellinDis_mellinTestFunction` turns the `x`-integral into
 `K z (z ^ (N - 1) - 1) M[f](N)`. The joint integrability is a genuine hypothesis, as it is for
-associativity (`Convolution.mellinConv_assoc`); it holds for every density Lipschitz on `[0, 1]`
+associativity (`Convolution.mellinConv_assoc`); it holds for every density Lipschitz on `(0, 1]`
 when `0 < Re N` and `(1 + z ^ (Re N - 1)) K z (1 - z)` is integrable on `(0, 1]`
 (`integrableOn_plusConvolveIntegrand_of_lipschitzOnWith`), in particular for `[1 / (1 - z)]₊`
 (`integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith`).
@@ -644,24 +644,23 @@ private theorem integrableOn_abs_mul_ite_rpow {K : ℝ → ℝ} {σ : ℝ} (hKm 
 
 /-- **Lipschitz densities satisfy the hypothesis of the plus convolution theorem.** For a
 measurable kernel `K` with `(1 + z ^ (Re N - 1)) K z (1 - z)` integrable on `(0, 1]`, `f`
-Lipschitz on `[0, 1]` and `0 < Re N`, the Mellin integrand `plusConvolveIntegrand K f N` of
+Lipschitz on `(0, 1]` and `0 < Re N`, the Mellin integrand `plusConvolveIntegrand K f N` of
 `[K]₊ ⊗ f`, written as a double integral over the unit square, converges absolutely. -/
 theorem integrableOn_plusConvolveIntegrand_of_lipschitzOnWith {K f : ℝ → ℝ} (hKm : Measurable K)
-    {L : NNReal} (hf : LipschitzOnWith L f (Icc 0 1)) {N : ℂ} (hN : 0 < N.re)
+    {L : NNReal} (hf : LipschitzOnWith L f (Ioc 0 1)) {N : ℂ} (hN : 0 < N.re)
     (hK : IntegrableOn (fun z => (1 + z ^ (N.re - 1)) * (K z * (1 - z))) (Ioc 0 1)) :
     IntegrableOn (plusConvolveIntegrand K f N) (Ioc 0 1 ×ˢ Ioc 0 1) := by
   -- Replace `f` by a Lipschitz extension `g` to the whole line: on the unit square the integrand
-  -- sees `f` only on `[0, 1]`, and `g` is measurable.
+  -- sees `f` only on `(0, 1]`, and `g` is measurable.
   obtain ⟨g, hg, hfg⟩ := hf.extend_real
   have hs : MeasurableSet (Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) :=
     measurableSet_Ioc.prod measurableSet_Ioc
   have heq : EqOn (plusConvolveIntegrand K f N) (plusConvolveIntegrand K g N)
       (Ioc 0 1 ×ˢ Ioc 0 1) := by
     rintro ⟨x, z⟩ ⟨hx, hz⟩
-    simp only [plusConvolveIntegrand_apply, mellinTestFunction_eq_ite,
-      hfg (Ioc_subset_Icc_self hx)]
+    simp only [plusConvolveIntegrand_apply, mellinTestFunction_eq_ite, hfg hx]
     by_cases hxz : x ≤ z
-    · simp only [hxz, ↓reduceIte, hfg ⟨div_nonneg hx.1.le hz.1.le, (div_le_one hz.1).2 hxz⟩]
+    · simp only [hxz, ↓reduceIte, hfg ⟨div_pos hx.1 hz.1, (div_le_one hz.1).2 hxz⟩]
     · simp only [hxz, ↓reduceIte]
   rw [integrableOn_congr_fun heq hs]
   -- With `C = 2 L + |g 1|`, the integrand is bounded by `C |K z| x ^ (Re N - 1) (1 - z) / z` for
@@ -693,12 +692,12 @@ theorem integrableOn_plusConvolveIntegrand_of_lipschitzOnWith {K f : ℝ → ℝ
       _ = _ := by ring
 
 /-- **Lipschitz densities satisfy the hypothesis of the convolution theorem for
-`[1 / (1 - z)]₊`.** For `f` Lipschitz on `[0, 1]` and `0 < Re N`, the Mellin integrand
+`[1 / (1 - z)]₊`.** For `f` Lipschitz on `(0, 1]` and `0 < Re N`, the Mellin integrand
 `plusConvolveIntegrand` of `[1 / (1 - z)]₊ ⊗ f`, written as a double integral over the unit
 square, converges absolutely: the case `K = (1 - z)⁻¹` of
 `integrableOn_plusConvolveIntegrand_of_lipschitzOnWith`. -/
 theorem integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith {f : ℝ → ℝ}
-    {L : NNReal} (hf : LipschitzOnWith L f (Icc 0 1)) {N : ℂ} (hN : 0 < N.re) :
+    {L : NNReal} (hf : LipschitzOnWith L f (Ioc 0 1)) {N : ℂ} (hN : 0 < N.re) :
     IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) f N) (Ioc 0 1 ×ˢ Ioc 0 1) := by
   refine integrableOn_plusConvolveIntegrand_of_lipschitzOnWith (by fun_prop) hf hN ?_
   have hr : IntegrableOn (fun z : ℝ => 1 + z ^ (N.re - 1)) (Ioc 0 1) :=

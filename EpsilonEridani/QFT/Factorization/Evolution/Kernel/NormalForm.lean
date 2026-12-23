@@ -307,7 +307,7 @@ transform of the convolution `P ⊗ f` is
 through `Convolution.mellinDis_mellinConv`, the plus part through
 `CoefficientFunctional.mellinDis_convolve_plusOneMinus` and the delta part, which acts as
 multiplication (`CoefficientFunctional.convolve_deltaAtOne`), through its coefficient. The
-integrability hypothesis holds for every density Lipschitz on `[0, 1]` when `0 < Re N`
+integrability hypothesis holds for every density Lipschitz on `(0, 1]` when `0 < Re N`
 (`CoefficientFunctional.integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith`). At a
 real index the first factor is the moment `P.moment σ` (`mellinDis_convolve_pairing_ofReal`). -/
 theorem mellinDis_convolve_pairing (P : KernelForm) {f : ℝ → ℝ} {N : ℂ}
@@ -345,7 +345,7 @@ kernel has no plus part or the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f` conv
 double integral over the unit square,
 the Mellin transform of the convolution `P ⊗ f` is the moment of the kernel times the transform of
 the density: `M[P ⊗ f](σ) = M[P](σ) M[f](σ)`. The integrability hypothesis holds for every
-density Lipschitz on `[0, 1]` when `0 < σ`
+density Lipschitz on `(0, 1]` when `0 < σ`
 (`CoefficientFunctional.integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith`). -/
 theorem mellinDis_convolve_pairing_ofReal (P : KernelForm) {f : ℝ → ℝ} {σ : ℝ}
     (hr : Convolution.MellinDisConvergent P.regular σ) (hf : Convolution.MellinDisConvergent f σ)
