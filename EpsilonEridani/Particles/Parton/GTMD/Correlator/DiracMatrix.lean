@@ -163,14 +163,6 @@ theorem regularQuarkDiracMatrix_swap (x : ℝ) (kT : Transverse) :
     ← regularQuarkSpinMatrix_swap W ρ ψ f L Λ v u h x kT,
     mul_assoc, regularQuarkDiracMatrix_mul_gamma_inl_zero]
 
-/-- The diagonal-state Dirac correlator obeys `Φ† = γ⁰ Φ γ⁰`. -/
-theorem regularQuarkDiracMatrix_conjTranspose
-    (hv : ∀ A, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v v))
-    (x : ℝ) (kT : Transverse) :
-    (regularQuarkDiracMatrix W ρ ψ f L Λ v v hv x kT)ᴴ =
-      g₀ * regularQuarkDiracMatrix W ρ ψ f L Λ v v hv x kT * g₀ :=
-  regularQuarkDiracMatrix_swap W ρ ψ f L Λ v v hv x kT
-
 /-- The complete set of scalar Dirac projections characterizes the open-index correlator. -/
 theorem eq_regularQuarkDiracMatrix_iff (M : Matrix (Fin 4) (Fin 4) ℂ) (x : ℝ)
     (kT : Transverse) :
