@@ -509,14 +509,11 @@ theorem gammaQGSinglet_two_add_gammaGG_two_eq_zero : gammaQGSinglet c 2 + gammaG
 /-- **The momentum sum rule in moment space.** `(1, 1)` is a left null vector of `γ^S(2)`: both
 columns of the singlet matrix sum to zero at the momentum index `N = 2`. -/
 theorem one_vecMul_gammaS_two_eq_zero : 1 ᵥ* gammaS c 2 = 0 := by
-  have h := gammaS_natCast_eq_moment c (le_refl 2)
-  push_cast at h
-  rw [h]
-  refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>
-    simp only [vecMul, dotProduct, Fin.sum_univ_two, Pi.one_apply, one_mul, Pi.zero_apply,
-      map_apply, of_apply, cons_val_zero, cons_val_one]
-  · exact_mod_cast moment_pqq_two_add_moment_pgq_two_eq_zero c
-  · exact_mod_cast (add_comm _ _).trans (moment_pgg_two_add_moment_pqgSinglet_two_eq_zero c)
+  ext j
+  fin_cases j
+  · simpa [vecMul, dotProduct, Fin.sum_univ_two] using gammaQQ_two_add_gammaGQ_two_eq_zero c
+  · simpa [vecMul, dotProduct, Fin.sum_univ_two] using
+      gammaQGSinglet_two_add_gammaGG_two_eq_zero c
 
 open Particles.Parton.Species in
 /-- **The momentum sum rule on the parton species.** When `n_f` is the number of quark flavours,
@@ -528,7 +525,8 @@ theorem one_vecMul_flavorBlindMatrix_two_eq_zero {Flavor : Type} [Fintype Flavor
     (1 : Particles.Parton.Species Flavor → ℂ) ᵥ*
       flavorBlindMatrix (gammaQQ c 2) (gammaQG c 2) (gammaGQ c 2) (gammaGG c 2) = 0 := by
   rw [one_vecMul_flavorBlindMatrix, h, ← gammaQGSinglet_apply, gammaQQ_two_add_gammaGQ_two_eq_zero,
-    gammaQGSinglet_two_add_gammaGG_two_eq_zero, zero_smul, zero_smul, add_zero]
+    gammaQGSinglet_two_add_gammaGG_two_eq_zero]
+  simp
 
 /-- The singlet matrix at the momentum index,
 `γ^S(2) = !![-(4/3) C_F, (2/3) n_f T_F; (4/3) C_F, -(2/3) n_f T_F]`. -/

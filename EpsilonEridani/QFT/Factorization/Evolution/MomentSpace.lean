@@ -443,8 +443,8 @@ theorem IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul {ι : Type} [Fi
   have hd : HasDerivAt (fun s => w ⬝ᵥ F s) (w ⬝ᵥ momentRhs S N τ (F τ)) τ := by
     simp only [dotProduct]
     exact HasDerivAt.fun_sum fun i _ => (hF i τ).const_mul (w i)
-  rwa [momentRhs_eq_smul_mulVec, dotProduct_smul, Matrix.dotProduct_mulVec, hw, smul_dotProduct,
-    smul_eq_mul, smul_eq_mul, ← mul_assoc] at hd
+  rw [momentRhs_eq_smul_mulVec, dotProduct_smul, Matrix.dotProduct_mulVec, hw] at hd
+  simpa [smul_dotProduct, mul_assoc] using hd
 
 /-- **Sum-rule conservation in moment space.** If the anomalous-dimension matrix at Mellin
 index `N` has vanishing column sums, `∑ i, γ i j N = 0` for every `j`, then the total moment
@@ -457,26 +457,11 @@ theorem sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N
     (hcol : ∀ j, ∑ i, S.gamma N i j = 0)
     (F : ℝ → ι → ℂ) (hF : IsMomentSolution S N F) (τ₁ τ₂ : ℝ) :
     ∑ i, F τ₁ i = ∑ i, F τ₂ i := by
-  have hderiv : ∀ τ : ℝ, HasDerivAt (fun s => ∑ i, F s i) 0 τ := by
-    intro τ
-    have hsum : HasDerivAt (fun s => ∑ i, F s i) (∑ i, momentRhs S N τ (F τ) i) τ :=
-      HasDerivAt.fun_sum fun i _ => hF i τ
-    have hzero : ∑ i, momentRhs S N τ (F τ) i = 0 := by
-      calc ∑ i, momentRhs S N τ (F τ) i
-          = ∑ i, ∑ j, ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ)
-              * (S.gamma N i j * F τ j) := by
-            refine Finset.sum_congr rfl fun i _ => ?_
-            simp only [momentRhs, Finset.mul_sum]
-        _ = ∑ j, ∑ i, ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ)
-              * (S.gamma N i j * F τ j) := Finset.sum_comm
-        _ = ∑ j, ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ)
-              * ((∑ i, S.gamma N i j) * F τ j) := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [Finset.sum_mul, Finset.mul_sum]
-        _ = 0 := by
-            refine Finset.sum_eq_zero fun j _ => ?_
-            rw [hcol j, zero_mul, mul_zero]
-    rwa [hzero] at hsum
+  have hw : (1 : ι → ℂ) ᵥ* S.gamma N = (0 : ℂ) • 1 := by
+    ext j
+    simpa [Matrix.vecMul, dotProduct] using hcol j
+  have hderiv (τ : ℝ) : HasDerivAt (fun s => ∑ i, F s i) 0 τ := by
+    simpa [one_dotProduct] using hF.hasDerivAt_dotProduct_of_vecMul_eq_smul hw τ
   exact eq_of_hasDerivAt_zero hderiv τ₁ τ₂
 
 /-! ### C.2. The physical sum rules -/
