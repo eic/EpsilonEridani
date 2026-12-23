@@ -47,13 +47,13 @@ local notation "R[" n "]" => Submodule.reflection ((ℝ ∙ n)ᗮ)
 local notation "F[" n "]" => transverseIsometry (R[n])
 local notation "S[" n "]" => transverseReflectionSpin n
 
-variable (n : Transverse) (hn : ‖n‖ = 1)
+variable (n : Transverse)
   (hPW : ∀ a b, W' (F[n] a) (F[n] b) = W a b)
   (hPψ : ∀ a w, ψ' f (F[n] a) (U w) = QuarkSpinor.endLift (S[n]) (ψ f a w))
   (hPU : ∀ a w, T (Multiplicative.ofAdd (F[n] a)) (U w) =
     U (T (Multiplicative.ofAdd a) w))
 
-include hn hPW hPψ hPU in
+include hPW hPψ hPU in
 /-- **Light-front parity of the helicity matrix.** Reflection of the two transverse momenta
 and transformation of the two hadron helicity families by the parity action on states
 conjugates the Dirac projection `Γ` by the spin reflection. The momentum fraction, skewness,
@@ -70,12 +70,12 @@ theorem regularQuarkCorrelatorMatrix_lightFrontParity {ι κ : Type*}
         (fun j => (us j).mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
         (fun i j => integrable_quarkLightFrontProfile_transverseIsometry
           ρ (gamma (Sum.inl 0) * Γ) f L (R[n]) U (S[n]) hPW hPψ hPU Λ (vs i) (us j)
-          (by rw [transverseReflectionSpin_congr_gamma_inl_zero_mul hn]; exact h i j))
+          (by rw [transverseReflectionSpin_congr_gamma_inl_zero_mul n]; exact h i j))
         (Kinematics.ofMomenta (F[n] p) (F[n] p') (F[n] k)).x
         (Kinematics.ofMomenta (F[n] p) (F[n] p') (F[n] k)).kT =
       regularQuarkCorrelatorMatrix W ρ ψ (gamma (Sum.inl 0) * (S[n] * Γ * S[n])) f L Λ
         vs us h (Kinematics.ofMomenta p p' k).x (Kinematics.ofMomenta p p' k).kT := by
-  have hc := transverseReflectionSpin_congr_gamma_inl_zero_mul hn Γ
+  have hc := transverseReflectionSpin_congr_gamma_inl_zero_mul n Γ
   have h' (i : ι) (j : κ) : Integrable (quarkLightFrontProfile W ρ ψ
       (chiralAdjoint (S[n]) * ((gamma (Sum.inl 0) * Γ) * S[n])) f L Λ (vs i) (us j)) := by
     rw [hc]
