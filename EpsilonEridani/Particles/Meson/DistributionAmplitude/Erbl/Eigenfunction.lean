@@ -291,28 +291,27 @@ times that of `p`. -/
 private theorem coeff_erblPolynomial_aux {p : ℝ[X]} {n : ℕ} (hp : p.natDegree ≤ n) :
     (erblPolynomial p).coeff (n + 1) = 0 ∧ (erblPolynomial p).coeff n =
       (3 / 2 - 2 * (harmonic (n + 1) : ℝ) + 1 / ((n + 1) * (n + 2))) * p.coeff n := by
+  rw [erblPolynomial_apply, coeff_add, coeff_add]
   set s := p.comp (1 - X)
   have hs : s.natDegree ≤ n := natDegree_comp_one_sub_X.trans_le hp
   have hq : (erblLower s).natDegree ≤ n + 1 := natDegree_erblLower_le hs
   have hp1 : p.coeff (n + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
   have hs1 : s.coeff (n + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
   have hsn : s.coeff n = (-1) ^ n * p.coeff n := coeff_comp_one_sub_X_self_of_natDegree_le hp
-  rw [erblPolynomial_apply, coeff_add, coeff_add]
   constructor
-  · rw [coeff_comp_one_sub_X_self_of_natDegree_le hq, coeff_erblLower_succ, coeff_erblLower_succ,
-      hp1, hs1, hsn,
+  · simp only [coeff_comp_one_sub_X_self_of_natDegree_le hq, coeff_erblLower_succ, hp1, hs1, hsn,
       pow_succ]
     rcases neg_one_pow_eq_or ℝ n with h | h <;> rw [h] <;> ring
   · cases n with
     | zero =>
-      rw [coeff_erblLower_zero, coeff_comp_one_sub_X_of_natDegree_le_succ hq, coeff_erblLower_zero,
+      simp only [coeff_erblLower_zero, coeff_comp_one_sub_X_of_natDegree_le_succ hq,
         coeff_erblLower_succ, hs1]
       norm_num
     | succ m =>
       have hsm : s.coeff m = (-1) ^ m * (p.coeff m + (m + 1) * p.coeff (m + 1)) :=
         coeff_comp_one_sub_X_of_natDegree_le_succ hp
-      rw [coeff_erblLower_succ, coeff_comp_one_sub_X_of_natDegree_le_succ hq, coeff_erblLower_succ,
-        coeff_erblLower_succ, hsm, hsn, hs1, harmonic_succ (m + 1 + 1), pow_succ]
+      simp only [coeff_erblLower_succ, coeff_comp_one_sub_X_of_natDegree_le_succ hq, hsm, hsn, hs1,
+        harmonic_succ (m + 1 + 1), pow_succ]
       push_cast
       rcases neg_one_pow_eq_or ℝ m with h | h <;> rw [h] <;> field_simp <;> ring
 

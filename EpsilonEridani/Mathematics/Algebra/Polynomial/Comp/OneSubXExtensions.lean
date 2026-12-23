@@ -34,12 +34,13 @@ variable {R : Type*} [Ring R]
 theorem coeff_one_sub_X_pow (j m : ℕ) :
     ((1 - X : R[X]) ^ j).coeff m = (-1) ^ m * j.choose m := by
   have h : (1 - X : R[X]) ^ j = C ((-1) ^ j) * (X + C (-1)) ^ j := by
-    rw [C_pow, map_neg, map_one, ← neg_pow, neg_add, neg_neg, neg_add_eq_sub]
+    simp [← neg_pow, sub_eq_add_neg]
   rw [h, coeff_C_mul, coeff_X_add_C_pow]
   rcases le_or_gt m j with hmj | hmj
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmj
-    rw [Nat.add_sub_cancel_left, pow_add, mul_assoc, ← mul_assoc ((-1 : R) ^ k), ← pow_add,
-      Even.neg_one_pow ⟨k, rfl⟩, one_mul]
+    -- `(-1)^(m + k) (-1)^k = (-1)^(m + 2k) = (-1)^m`.
+    simp only [Nat.add_sub_cancel_left, ← mul_assoc, ← pow_add]
+    simp [add_assoc, ← two_mul, pow_add, pow_mul]
   · simp [Nat.choose_eq_zero_of_lt hmj]
 
 /-- The coefficients of `p(1 - X)`, for a polynomial `p` of degree at most `N`:
