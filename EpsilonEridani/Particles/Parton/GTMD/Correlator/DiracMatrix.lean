@@ -77,7 +77,7 @@ theorem regularQuarkDiracMatrix_def (x : ℝ) (kT : Transverse) :
       regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT * g₀ := (rfl)
 
 /-- Right multiplication by `γ⁰` recovers the spin matrix from the Dirac correlator. -/
-theorem regularQuarkDiracMatrix_mul_gammaZero (x : ℝ) (kT : Transverse) :
+theorem regularQuarkDiracMatrix_mul_gamma_inl_zero (x : ℝ) (kT : Transverse) :
     regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT * g₀ =
       regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT := by
   rw [regularQuarkDiracMatrix_def, mul_assoc, ← LinearMap.toMatrix_mul, gamma_inl_zero_mul_self,
@@ -161,7 +161,7 @@ theorem regularQuarkDiracMatrix_swap (x : ℝ) (kT : Transverse) :
   rw [regularQuarkDiracMatrix_def, Matrix.conjTranspose_mul, ← Module.End.toMatrix_chiralAdjoint,
     chiralAdjoint_gamma_inl_zero,
     ← regularQuarkSpinMatrix_swap W ρ ψ f L Λ v u h x kT,
-    mul_assoc, regularQuarkDiracMatrix_mul_gammaZero]
+    mul_assoc, regularQuarkDiracMatrix_mul_gamma_inl_zero]
 
 /-- The diagonal-state Dirac correlator obeys `Φ† = γ⁰ Φ γ⁰`. -/
 theorem regularQuarkDiracMatrix_conjTranspose
