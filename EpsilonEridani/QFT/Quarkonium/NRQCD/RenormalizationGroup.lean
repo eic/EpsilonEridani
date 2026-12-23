@@ -21,11 +21,12 @@ positive renormalisation scales. The resulting group is the bounded-generator gr
 `StronglyContinuousGroup.ofBounded`. The generator is held fixed, as appropriate for evolution
 with a fixed anomalous-dimension matrix at a specified perturbative order.
 
-The row of `γ` is the destination coefficient and the column is the source. If an operator
-can mix only into operators of equal or lower total degree, `γ` is block upper triangular with
-respect to the total degree of the operator. The vanishing of the forbidden matrix entries is
-a hypothesis on the anomalous dimensions. The evolution preserves this mixing pattern, so every
-smaller truncation inside the retained coefficient space is invariant under the entire group.
+The row of `γ` is the destination coefficient and the column is the source. Operator mixing
+into operators of equal or lower total degree corresponds, in the dual coefficient equation, to
+`γ` being block lower triangular with respect to total degree. The vanishing of entries with
+destination degree below source degree is a hypothesis on the anomalous dimensions. The evolution
+preserves this mixing pattern, so the coefficients of every smaller truncation evolve autonomously
+by the corresponding principal block of `γ`.
 
 ## References
 
@@ -107,34 +108,35 @@ theorem renormalizationGroup_diagonal_apply (d : P.truncation n → ℝ) (t : �
   rw [renormalizationGroup_apply, ← Matrix.diagonal_smul, Matrix.exp_diagonal]
   simp [Matrix.mulVec_diagonal, Real.exp_eq_exp_ℝ]
 
-/-- A coefficient vector supported on operators of total degree at most `k` remains supported
-there under arbitrary scale changes if the anomalous-dimension matrix has triangular mixing. -/
-theorem renormalizationGroup_apply_eq_zero_of_lt
+/-- If the coefficients through total degree `k` vanish, they remain zero under arbitrary scale
+changes when the anomalous-dimension matrix has triangular mixing. -/
+theorem renormalizationGroup_apply_eq_zero_of_le
     (γ : Matrix (P.truncation n) (P.truncation n) ℝ)
-    (hγ : γ.BlockTriangular (fun o => totalDegree (compositeDeg P.deg o)))
+    (hγ : γ.BlockTriangular (fun o => OrderDual.toDual (totalDegree (compositeDeg P.deg o))))
     {k : ℕ} (c : P.truncation n → ℝ)
-    (hc : ∀ o : P.truncation n, k < totalDegree (compositeDeg P.deg o) → c o = 0)
-    (t : ℝ) (o : P.truncation n) (ho : k < totalDegree (compositeDeg P.deg o)) :
+    (hc : ∀ o : P.truncation n, totalDegree (compositeDeg P.deg o) ≤ k → c o = 0)
+    (t : ℝ) (o : P.truncation n) (ho : totalDegree (compositeDeg P.deg o) ≤ k) :
     P.renormalizationGroup γ t c o = 0 := by
   classical
   rw [renormalizationGroup_apply, Matrix.mulVec, dotProduct]
   apply Finset.sum_eq_zero
   intro j _
-  by_cases hj : k < totalDegree (compositeDeg P.deg j)
+  by_cases hj : totalDegree (compositeDeg P.deg j) ≤ k
   · rw [hc j hj, mul_zero]
-  · rw [(hγ.smul t).exp (lt_of_le_of_lt (le_of_not_gt hj) ho), zero_mul]
+  · have hij : totalDegree (compositeDeg P.deg o) < totalDegree (compositeDeg P.deg j) :=
+      lt_of_le_of_lt ho (lt_of_not_ge hj)
+    rw [(hγ.smul t).exp hij, zero_mul]
 
-/-- Evolving a vector supported on a smaller truncation with the full anomalous-dimension
-matrix agrees on the smaller truncation with evolution by its corresponding principal block. -/
+/-- Restricting the full coefficient evolution to a smaller truncation agrees with evolving the
+restricted coefficients by the corresponding principal block, for arbitrary initial coefficients. -/
 theorem renormalizationGroup_submatrix_truncation
     (γ : Matrix (P.truncation n) (P.truncation n) ℝ)
-    (hγ : γ.BlockTriangular (fun o => totalDegree (compositeDeg P.deg o)))
+    (hγ : γ.BlockTriangular (fun o => OrderDual.toDual (totalDegree (compositeDeg P.deg o))))
     {k : ℕ} (hk : k ≤ n) (c : P.truncation n → ℝ)
-    (hc : ∀ o : P.truncation n, k < totalDegree (compositeDeg P.deg o) → c o = 0)
     (t : ℝ) :
     let e : P.truncation k → P.truncation n := Set.inclusion (P.truncation_mono hk)
-    P.renormalizationGroup (γ.submatrix e e) t (c ∘ e) =
-      (P.renormalizationGroup γ t c) ∘ e := by
+    (P.renormalizationGroup γ t c) ∘ e =
+      P.renormalizationGroup (γ.submatrix e e) t (c ∘ e) := by
   classical
   dsimp only
   let e : P.truncation k → P.truncation n := Set.inclusion (P.truncation_mono hk)
@@ -144,8 +146,8 @@ theorem renormalizationGroup_submatrix_truncation
     dsimp only [e]
     rw [Set.range_inclusion (P.truncation_mono hk)]
     exact P.mem_truncation
-  -- Restrict the full solution to the smaller truncation. Its omitted coordinates vanish
-  -- at every time, so the restricted orbit solves the equation for the principal block.
+  -- The omitted coefficients do not contribute to the derivatives of the retained coefficients,
+  -- so the restricted orbit solves the equation for the principal block.
   have hd (u : ℝ) : HasDerivAt (fun v => (P.renormalizationGroup γ v c) ∘ e)
       (γ.submatrix e e *ᵥ ((P.renormalizationGroup γ u c) ∘ e)) u := by
     refine hasDerivAt_pi.2 fun i => ?_
@@ -153,11 +155,14 @@ theorem renormalizationGroup_submatrix_truncation
         (γ *ᵥ P.renormalizationGroup γ u c) (e i) := by
       simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, Function.comp_apply]
       exact Fintype.sum_of_injective e he _ _ (fun j hj => by
-        rw [P.renormalizationGroup_apply_eq_zero_of_lt γ hγ c hc u j
-          (lt_of_not_ge (mt (hrange j).2 hj)), mul_zero]) fun _ => rfl
+        have hi := (hrange (e i)).1 (Set.mem_range_self i)
+        have hij : totalDegree (compositeDeg P.deg (e i)) <
+            totalDegree (compositeDeg P.deg j) :=
+          lt_of_le_of_lt hi (lt_of_not_ge (mt (hrange j).2 hj))
+        rw [hγ hij, zero_mul]) fun _ => rfl
     rw [hsum]
     exact hasDerivAt_pi.1 (P.hasDerivAt_renormalizationGroup γ u c) (e i)
   have h := P.eq_renormalizationGroup_of_hasDerivAt (γ.submatrix e e) hd 0 t
-  simpa only [sub_zero, StronglyContinuousGroup.map_zero_apply] using h.symm
+  simpa only [sub_zero, StronglyContinuousGroup.map_zero_apply] using h
 
 end EpsilonEridani.QFT.Quarkonium.PowerCounting
