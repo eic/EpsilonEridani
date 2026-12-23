@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Convex.Polyhedron.Extreme
+public import EpsilonEridani.Mathematics.Analysis.Convex.Polyhedron.Direction
 import EpsilonEridani.Mathematics.LinearAlgebra.Alternative.Basic
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
@@ -49,17 +50,19 @@ statement about the denominators.
 
 For the second step the tangent spaces must not shrink as one moves away from a point:
 `S k ≤ S k'` for `k'` near `k` in `K`. This holds when `K` is a polyhedron
-`TauCeti.polyhedron f c = {k | ∀ i, c i ≤ f i k}` and `S k` is the space `faceDirection f c k`
-of directions along which every constraint active at `k` stays active, since constraints
-inactive at `k` stay inactive nearby (`eventually_faceDirection_le`). The simplex of Feynman
+`TauCeti.polyhedron f c = {k | ∀ i, c i ≤ f i k}` with finitely many constraints and `S k` is
+the space `faceDirection f c k` of directions along which every constraint active at `k`
+stays active: that space is the direction of the face of the polyhedron through `k`
+(`vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq`), and it does not shrink near `k`
+because the constraints inactive at `k` stay inactive nearby
+(`eventually_faceDirection_le`); both are imported from
+`EpsilonEridani.Mathematics.Analysis.Convex.Polyhedron.Direction`. The simplex of Feynman
 parameters is of this form.
 
 ## Main definitions
 
 * `EpsilonEridani.admissibleDirections D S k`: the directions in `S k` along which every
   denominator vanishing at `k` increases.
-* `EpsilonEridani.faceDirection f c k`: the directions keeping the constraints `c i ≤ f i k`
-  active at `k` active.
 
 ## Main results
 
@@ -69,8 +72,6 @@ parameters is of this form.
   admissible at all points of `K` near `k`.
 * `EpsilonEridani.exists_contDiff_forall_mem_admissibleDirections`: pointwise admissible
   directions on a closed set `K` glue to a smooth vector field.
-* `EpsilonEridani.eventually_faceDirection_le`: face directions of a polyhedron do not shrink
-  near a point.
 
 ## References
 
@@ -203,37 +204,5 @@ theorem exists_contDiff_forall_mem_admissibleDirections [Finite ι] [FiniteDimen
   exact ⟨g, contMDiff_iff_contDiff.mp g.contMDiff, fun k hk => mem_iInter.mp (hg k) hk⟩
 
 end Admissible
-
-section Face
-
-variable {κ : Type*}
-
-/-- The directions at `k` that keep active every constraint `c i ≤ f i k` which is active at
-`k`: the common kernel of the `f i` with `i ∈ TauCeti.activeSet f c k`. For `k` in the polyhedron
-`TauCeti.polyhedron f c`, this is the direction of the face of the polyhedron through `k`, by
-`TauCeti.vectorSpan_setOf_active_eq`. -/
-def faceDirection (f : κ → Module.Dual ℝ E) (c : κ → ℝ) (k : E) : Submodule ℝ E :=
-  ⨅ i ∈ TauCeti.activeSet f c k, LinearMap.ker (f i)
-
-variable {f : κ → Module.Dual ℝ E} {c : κ → ℝ}
-
-@[simp]
-theorem mem_faceDirection {k v : E} :
-    v ∈ faceDirection f c k ↔ ∀ i, f i k = c i → f i v = 0 := by
-  simp [faceDirection]
-
-/-- Near a point `k`, the active constraints are among those active at `k`, so the face
-directions at `k` are face directions at every nearby point. -/
-theorem eventually_faceDirection_le [Finite κ] (hf : ∀ i, Continuous (f i)) (k : E) :
-    ∀ᶠ k' in 𝓝 k, faceDirection f c k ≤ faceDirection f c k' := by
-  have hact : ∀ i, ∀ᶠ k' in 𝓝 k, f i k' = c i → f i k = c i := fun i => by
-    by_cases hi : f i k = c i
-    · exact Eventually.of_forall fun _ _ => hi
-    · exact ((hf i).continuousAt.eventually_ne hi).mono fun _ h' h'' => absurd h'' h'
-  filter_upwards [eventually_all.mpr hact] with k' hk' v hv
-  rw [mem_faceDirection] at hv ⊢
-  exact fun i hi => hv i (hk' i hi)
-
-end Face
 
 end EpsilonEridani

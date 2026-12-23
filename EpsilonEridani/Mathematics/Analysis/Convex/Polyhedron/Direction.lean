@@ -1,0 +1,143 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
+public import TauCeti.Analysis.Convex.Polyhedron.Direction
+public import TauCeti.Analysis.Convex.Polyhedron.Extreme
+import Mathlib.Topology.Separation.Basic
+
+/-!
+# Face directions of a polyhedron
+
+The constraints `c i ≤ f i k` of the polyhedron `TauCeti.polyhedron f c` that are active at a
+point `k` cut out a face of the polyhedron through `k`: the extreme subset
+`TauCeti.polyhedron f c ∩ {x | TauCeti.activeSet f c k ⊆ TauCeti.activeSet f c x}` of the points
+where every constraint active at `k` remains active. The directions along that face are the
+vectors annihilated by the active constraints: for finitely many constraints, the vector span of
+the face is `faceDirection f c k`, the intersection of the kernels of the active `f i`
+(`vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq`). The identification is
+`TauCeti.vectorSpan_setOf_active_eq` applied to the centered affine constraints
+`x ↦ c i - f i x`: all its content is in the strict slack the point `k` has in the inactive
+constraints.
+
+Active sets only shrink nearby: a constraint inactive at `k` stays inactive in a neighbourhood
+of `k` as soon as the `f i` are continuous at `k`, so `faceDirection f c k` is contained in
+`faceDirection f c k'` for every `k'` near `k` (`eventually_faceDirection_le`). A tangent space
+that does not shrink near a point is what a gluing argument over the faces of a polyhedral
+domain needs: face directions serve as the tangent spaces of the boundary strata.
+
+## Main definitions
+
+* `EpsilonEridani.faceDirection f c k`: the common kernel of the constraints `c i ≤ f i k`
+  active at `k`.
+
+## Main results
+
+* `EpsilonEridani.vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq`: for a point `k` of the
+  polyhedron, the face direction is the vector span of the face of the polyhedron through `k`.
+* `EpsilonEridani.eventually_faceDirection_le`: face directions of a polyhedron do not shrink
+  near a point.
+
+## References
+
+* The identification of the direction of a face with the common kernel of the constraints
+  active at a point is `TauCeti.vectorSpan_setOf_active_eq`, itself adapted from
+  `Mei/Geometry/Convex/Polyhedron/Direction.lean` in
+  [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei).
+-/
+
+public section
+
+namespace EpsilonEridani
+
+open Filter Topology
+
+variable {κ E : Type*} [AddCommGroup E] [Module ℝ E]
+
+/-- The directions at `k` that keep active every constraint `c i ≤ f i k` which is active at
+`k`: the common kernel of the `f i` with `i ∈ TauCeti.activeSet f c k`. For `k` in the polyhedron
+`TauCeti.polyhedron f c` and a finite index type `κ`, this is the vector span of the face of the
+polyhedron through `k`, by `vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq`. -/
+def faceDirection (f : κ → Module.Dual ℝ E) (c : κ → ℝ) (k : E) : Submodule ℝ E :=
+  ⨅ i ∈ TauCeti.activeSet f c k, LinearMap.ker (f i)
+
+variable {f : κ → Module.Dual ℝ E} {c : κ → ℝ}
+
+@[simp]
+theorem mem_faceDirection {k v : E} :
+    v ∈ faceDirection f c k ↔ ∀ i, f i k = c i → f i v = 0 := by
+  simp [faceDirection]
+
+/-- **The face direction is the direction of the face.** For a point `k` of the polyhedron
+`TauCeti.polyhedron f c`, the vector span of the face through `k` — the extreme subset
+`TauCeti.polyhedron f c ∩ {x | TauCeti.activeSet f c k ⊆ TauCeti.activeSet f c x}` of
+`TauCeti.isExtreme_polyhedron_inter_setOf_subset_activeSet`, on which the constraints active at
+`k` remain active — is the common kernel `faceDirection f c k` of those constraints. The
+finiteness of `κ` is needed: it enters through `TauCeti.vectorSpan_setOf_active_eq`. -/
+theorem vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq [Finite κ] {k : E}
+    (hk : k ∈ TauCeti.polyhedron f c) :
+    vectorSpan ℝ (TauCeti.polyhedron f c ∩
+        {x | TauCeti.activeSet f c k ⊆ TauCeti.activeSet f c x}) =
+      faceDirection f c k := by
+  -- Center the constraints at their offsets: `x ↦ c i - f i x` is affine, with linear part
+  -- `- f i`, so that `TauCeti.polyhedron f c` is the set where every centered constraint is
+  -- nonpositive, and the constraints active at `k` are exactly the centered constraints
+  -- vanishing at `k`.
+  have hcoe : ∀ i (x : E),
+      (AffineMap.const ℝ E (c i) - (f i).toAffineMap) x = c i - f i x := fun i x => by simp
+  have h := TauCeti.vectorSpan_setOf_active_eq
+    (fun i => AffineMap.const ℝ E (c i) - (f i).toAffineMap) (⊤ : AffineSubspace ℝ E)
+    (TauCeti.activeSet f c k) (AffineSubspace.mem_top ℝ E k)
+    (fun i hi => by rw [hcoe i, TauCeti.mem_activeSet.1 hi, sub_self])
+    (fun i hi => by
+      have hlt := TauCeti.lt_of_mem_polyhedron_of_notMem_activeSet hk hi
+      rw [hcoe i]
+      linarith)
+  rw [AffineSubspace.direction_top, top_inf_eq] at h
+  have hset : TauCeti.polyhedron f c ∩ {x | TauCeti.activeSet f c k ⊆ TauCeti.activeSet f c x} =
+      {x | x ∈ (⊤ : AffineSubspace ℝ E) ∧
+        (∀ i, (AffineMap.const ℝ E (c i) - (f i).toAffineMap) x ≤ 0) ∧
+        ∀ i ∈ TauCeti.activeSet f c k, (AffineMap.const ℝ E (c i) - (f i).toAffineMap) x = 0} := by
+    ext x
+    constructor
+    · rintro ⟨hx, hxk⟩
+      refine ⟨AffineSubspace.mem_top ℝ E x, fun i => ?_, fun i hi => ?_⟩
+      · rw [hcoe i, sub_nonpos]
+        exact TauCeti.mem_polyhedron.1 hx i
+      · rw [hcoe i, sub_eq_zero]
+        exact (TauCeti.mem_activeSet.1 (hxk hi)).symm
+    · rintro ⟨-, hall, hact⟩
+      constructor
+      · rw [TauCeti.mem_polyhedron]
+        exact fun i => sub_nonpos.1 (by rw [← hcoe i]; exact hall i)
+      · exact fun i hi =>
+          TauCeti.mem_activeSet.2 (sub_eq_zero.1 (by rw [← hcoe i]; exact hact i hi)).symm
+  rw [hset, h]
+  -- The linear part of the centered constraint `x ↦ c i - f i x` is `- f i`, whose kernel is
+  -- that of `f i`.
+  simp only [AffineMap.sub_linear, AffineMap.const_linear, LinearMap.toAffineMap_linear,
+    zero_sub, LinearMap.ker_neg, faceDirection]
+
+section
+
+variable [TopologicalSpace E]
+
+/-- Near a point `k`, the active constraints are among those active at `k`, so the face
+directions at `k` are face directions at every nearby point. -/
+theorem eventually_faceDirection_le [Finite κ] (k : E) (hf : ∀ i, ContinuousAt (f i) k) :
+    ∀ᶠ k' in 𝓝 k, faceDirection f c k ≤ faceDirection f c k' := by
+  have hact : ∀ i, ∀ᶠ k' in 𝓝 k, f i k' = c i → f i k = c i := fun i => by
+    by_cases hi : f i k = c i
+    · exact Eventually.of_forall fun _ _ => hi
+    · exact ((hf i).eventually_ne hi).mono fun _ h' h'' => absurd h'' h'
+  filter_upwards [eventually_all.mpr hact] with k' hk' v hv
+  rw [mem_faceDirection] at hv ⊢
+  exact fun i hi => hv i (hk' i hi)
+
+end
+
+end EpsilonEridani
