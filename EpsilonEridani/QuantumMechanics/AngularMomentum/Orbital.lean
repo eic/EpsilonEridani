@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions
 public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.LieDerivExtensions
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Orbital and total angular momentum of a wave function with internal degrees of freedom
@@ -233,6 +232,7 @@ theorem orbitalAngularMomentumAlong_neg_left (b : Fin 3 → ℝ) (ψ : ℝ³ →
   simp [orbitalAngularMomentumAlong_def, LinearMap.coe_neg]
 
 /-- The orbital angular momentum is subtractive in the axis: `L · (b - c) = L · b - L · c`. -/
+@[simp]
 theorem orbitalAngularMomentumAlong_sub_left (b c : Fin 3 → ℝ) (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong (b - c) ψ =
       orbitalAngularMomentumAlong b ψ - orbitalAngularMomentumAlong c ψ := by
@@ -344,6 +344,7 @@ theorem totalAngularMomentumAlong_neg_left (b : Fin 3 → ℝ) (ρ : AngularMome
   simp [totalAngularMomentumAlong_def, add_comm]
 
 /-- The total angular momentum is subtractive in the axis: `J · (b - c) = J · b - J · c`. -/
+@[simp]
 theorem totalAngularMomentumAlong_sub_left (b c : Fin 3 → ℝ)
     (ρ : AngularMomentumRepresentation V) (ψ : ℝ³ → V) :
     totalAngularMomentumAlong (b - c) ρ ψ =

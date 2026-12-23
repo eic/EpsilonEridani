@@ -418,12 +418,8 @@ theorem differentiable_toContinuousLinearMap_tensorForceOperatorAt :
 theorem differentiableAt_tensorForceOperatorAt_apply
     {ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²} {x : EuclideanSpace ℝ (Fin 3)}
     (hψ : DifferentiableAt ℝ ψ x) :
-    DifferentiableAt ℝ (fun y ↦ tensorForceOperatorAt y.ofLp (ψ y)) x := by
-  set R := ContinuousLinearMap.restrictScalarsL ℂ (ℂ² ⊗[ℂ] ℂ²) (ℂ² ⊗[ℂ] ℂ²) ℝ ℝ
-  have h := (R.differentiableAt.comp x
-    (differentiable_toContinuousLinearMap_tensorForceOperatorAt x)).clm_apply hψ
-  simp only [Function.comp_def, R, ContinuousLinearMap.coe_restrict_scalarsL'] at h
-  exact h
+    DifferentiableAt ℝ (fun y ↦ tensorForceOperatorAt y.ofLp (ψ y)) x :=
+  (differentiable_toContinuousLinearMap_tensorForceOperatorAt x).clm_apply_restrictScalars hψ
 
 /-- The factor `|r|⁻²` relating `S₁₂(r̂)` to `S₁₂(r)` is differentiable away from the origin. -/
 private theorem differentiableAt_ofReal_inv_norm_sq {x : EuclideanSpace ℝ (Fin 3)} (hx : x ≠ 0) :
@@ -509,6 +505,19 @@ theorem totalAngularMomentumAlong_tensorForceOperator (b : Fin 3 → ℝ)
     totalAngularMomentumAlong_tensorForceOperatorAt_apply b hψ,
     tensorForceOperator_apply_eq_inv_norm_sq_smul]
 
+/-- A smooth compactly supported function equal to `1` near a point `x ≠ 0` and vanishing near
+the origin: a bump function about `x` of radius `|x| / 2`. -/
+private theorem exists_contDiff_hasCompactSupport_eventuallyEq_one
+    {x : EuclideanSpace ℝ (Fin 3)} (hx : x ≠ 0) :
+    ∃ g : EuclideanSpace ℝ (Fin 3) → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧ 0 ∉ tsupport g ∧
+      g =ᶠ[nhds x] 1 := by
+  have hx' : 0 < ‖x‖ := norm_pos_iff.mpr hx
+  let φ : ContDiffBump x := ⟨‖x‖ / 4, ‖x‖ / 2, by positivity, by linarith⟩
+  refine ⟨φ, φ.contDiff, φ.hasCompactSupport, fun h0 ↦ ?_, φ.eventuallyEq_one⟩
+  rw [φ.tsupport_eq, Metric.mem_closedBall, dist_zero_left] at h0
+  simp only [φ] at h0
+  linarith
+
 /-- The tensor operator `S₁₂(r̂)` does not commute with the orbital angular momentum: there are
 a vector `b` and a smooth compactly supported wave function `ψ` vanishing near the origin, with
 `S₁₂ ψ` differentiable everywhere, such that `L · b (S₁₂ ψ) ≠ S₁₂ (L · b ψ)`. Both orders are thus
@@ -530,22 +539,16 @@ theorem exists_orbitalAngularMomentumAlong_tensorForceOperator_ne :
   obtain ⟨v, hv⟩ : ∃ v, S (tensorForceOperatorAt a v) ≠ tensorForceOperatorAt a (S v) := by
     by_contra! h
     exact hab (LinearMap.ext fun v ↦ by simpa using h v)
-  -- A smooth bump `φ` equal to `1` near `x` and supported in the closed ball of radius `|x| / 2`.
-  have hx' : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  let φ : ContDiffBump x := ⟨‖x‖ / 4, ‖x‖ / 2, by positivity, by linarith⟩
+  -- The witness is `v` times a bump `φ` equal to `1` near `x` and vanishing near the origin.
+  obtain ⟨φ, hφ, hφc, hφ0, hφ1⟩ := exists_contDiff_hasCompactSupport_eventuallyEq_one hx
   set g : EuclideanSpace ℝ (Fin 3) → ℂ := fun y ↦ (φ y : ℂ)
-  have hψ : (fun y ↦ g y • v) =ᶠ[nhds x] fun _ ↦ v :=
-    φ.eventuallyEq_one.mono fun y hy ↦ by simp [g, hy]
+  have hψ : (fun y ↦ g y • v) =ᶠ[nhds x] fun _ ↦ v := hφ1.mono fun y hy ↦ by simp [g, hy]
   have hsmooth : ContDiff ℝ ∞ fun y ↦ g y • v :=
-    (Complex.ofRealCLM.contDiff.comp φ.contDiff).smul contDiff_const
-  have h0 : (0 : EuclideanSpace ℝ (Fin 3)) ∉ tsupport fun y ↦ g y • v := fun h0 ↦ by
-    have h0' := tsupport_comp_subset Complex.ofReal_zero φ (tsupport_smul_subset_left _ _ h0)
-    rw [φ.tsupport_eq, Metric.mem_closedBall, dist_zero_left] at h0'
-    simp only [φ] at h0'
-    linarith
-  refine ⟨b, fun y ↦ g y • v, hsmooth,
-    (φ.hasCompactSupport.comp_left Complex.ofReal_zero).smul_right, h0, fun y ↦ ?_,
-    fun h ↦ hv ?_⟩
+    (Complex.ofRealCLM.contDiff.comp hφ).smul contDiff_const
+  have h0 : (0 : EuclideanSpace ℝ (Fin 3)) ∉ tsupport fun y ↦ g y • v :=
+    fun h0 ↦ hφ0 (tsupport_comp_subset Complex.ofReal_zero φ (tsupport_smul_subset_left _ _ h0))
+  refine ⟨b, fun y ↦ g y • v, hsmooth, (hφc.comp_left Complex.ofReal_zero).smul_right, h0,
+    fun y ↦ ?_, fun h ↦ hv ?_⟩
   · -- Away from the origin `S₁₂` keeps `ψ` differentiable; near the origin `S₁₂ ψ` vanishes.
     rcases eq_or_ne y 0 with rfl | hy
     · refine (differentiableAt_const 0).congr_of_eventuallyEq ?_
@@ -560,6 +563,9 @@ theorem exists_orbitalAngularMomentumAlong_tensorForceOperator_ne :
     rw [← orbitalAngularMomentumAlong_eq_of_eventuallyEq b hT, congrFun h x,
       tensorForceOperator_apply, orbitalAngularMomentumAlong_eq_of_eventuallyEq b hψ,
       orbitalAngularMomentumAlong_const, Pi.zero_apply, map_zero]
+  -- `J · b` commutes with `S₁₂` on the constant `v` at `x`, and its orbital part `hL` vanishes
+  -- there, so the spin part `S · b` commutes with `S₁₂(x̂) = |x|⁻² S₁₂(a)` on `v`: dividing out
+  -- `|x|⁻² ≠ 0` contradicts `hv`.
   have hJ := totalAngularMomentumAlong_tensorForceOperator b hx
     (differentiableAt_const (c := v))
   rw [totalAngularMomentumAlong_def, hL] at hJ
