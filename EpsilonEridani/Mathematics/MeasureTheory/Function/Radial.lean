@@ -37,8 +37,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- In dimension different from one, a function is invariant almost everywhere under every
 proper rotation precisely when it agrees almost everywhere with a radial function. -/
-theorem exists_isRadial_ae_eq_iff_forall_ae_eq_comp_rotation (hdim : Module.finrank ℝ E ≠ 1)
-    {f : E → F} (hf : AEStronglyMeasurable f μ) :
+theorem exists_isRadial_ae_eq_iff_forall_det_eq_one_ae_eq_comp_linearIsometryEquiv
+    (hdim : Module.finrank ℝ E ≠ 1) {f : E → F} (hf : AEStronglyMeasurable f μ) :
     (∃ h : E → F, h.IsRadial ∧ f =ᵐ[μ] h) ↔
       ∀ r : E ≃ₗᵢ[ℝ] E, (LinearEquiv.det r.toLinearEquiv : ℝ) = 1 → f ∘ r =ᵐ[μ] f := by
   let G := TauCeti.specialOrthogonalGroup E

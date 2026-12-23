@@ -42,7 +42,7 @@ local notation "radialPower" => (Module.finrank ℝ V - 1)
 variable (μ : Measure V) [μ.IsAddHaarMeasure]
 
 /-- Every square-integrable radial wave belongs to the orbital angular momentum zero subspace. -/
-theorem mem_partialWaveSubmodule_zero_of_ae_eq_norm (f : Lp ℝ 2 μ) (g : ℝ → ℝ)
+theorem mem_partialWaveSubmodule_zero_of_ae_eq_comp_norm (f : Lp ℝ 2 μ) (g : ℝ → ℝ)
     (hg : f =ᵐ[μ] fun x ↦ g ‖x‖) : f ∈ partialWaveSubmodule μ 0 := by
   obtain ⟨c, hc, hconst⟩ := exists_ne_zero_sphericalHarmonic_zero_eq_const μ
   let ν := Measure.volumeIoiPow radialPower
@@ -98,7 +98,7 @@ theorem mem_partialWaveSubmodule_zero_iff_exists_isRadial (f : Lp ℝ 2 μ) :
     rw [hx hne, hconst]
     simp [g, norm_pos_iff.mpr hne]
   · rintro ⟨g, hg, hfg⟩
-    apply mem_partialWaveSubmodule_zero_of_ae_eq_norm μ f g.radialPart
+    apply mem_partialWaveSubmodule_zero_of_ae_eq_comp_norm μ f g.radialPart
     filter_upwards [hfg] with x hx
     rw [hg.radialPart_norm, hx]
 
@@ -112,20 +112,24 @@ theorem partialWaveTransform_eq_zero_of_isRadial {f : Lp ℝ 2 μ} {g : V → �
 
 /-- A square-integrable wave is an s-wave exactly when it is invariant almost everywhere
 under every proper rotation of three-space. -/
-theorem mem_partialWaveSubmodule_zero_iff_forall_ae_eq_comp_rotation (f : Lp ℝ 2 μ) :
+theorem mem_partialWaveSubmodule_zero_iff_forall_det_eq_one_ae_eq_comp_linearIsometryEquiv
+    (f : Lp ℝ 2 μ) :
     f ∈ partialWaveSubmodule μ 0 ↔
       ∀ r : V ≃ₗᵢ[ℝ] V, (LinearEquiv.det r.toLinearEquiv : ℝ) = 1 →
         (⇑f) ∘ r =ᵐ[μ] f :=
   (mem_partialWaveSubmodule_zero_iff_exists_isRadial μ f).trans
-    (exists_isRadial_ae_eq_iff_forall_ae_eq_comp_rotation (by simp) (Lp.aestronglyMeasurable f))
+    (exists_isRadial_ae_eq_iff_forall_det_eq_one_ae_eq_comp_linearIsometryEquiv
+      (by simp) (Lp.aestronglyMeasurable f))
 
 /-- Rotation invariance eliminates all partial-wave coefficients of positive degree. -/
-theorem partialWaveTransform_eq_zero_of_forall_ae_eq_comp_rotation (f : Lp ℝ 2 μ)
+theorem partialWaveTransform_eq_zero_of_forall_det_eq_one_ae_eq_comp_linearIsometryEquiv
+    (f : Lp ℝ 2 μ)
     (hf : ∀ r : V ≃ₗᵢ[ℝ] V, (LinearEquiv.det r.toLinearEquiv : ℝ) = 1 →
       (⇑f) ∘ r =ᵐ[μ] f) (i : I) (hi : i.1 ≠ 0) :
     partialWaveTransform μ (sphericalHarmonicHilbertBasis μ) f i = 0 :=
   (mem_partialWaveSubmodule_iff_partialWaveTransform μ).mp
-    ((mem_partialWaveSubmodule_zero_iff_forall_ae_eq_comp_rotation μ f).mpr hf) i hi
+    ((mem_partialWaveSubmodule_zero_iff_forall_det_eq_one_ae_eq_comp_linearIsometryEquiv μ f).mpr
+      hf) i hi
 
 /-- Every centered Gaussian `exp (-b ‖x‖²)` with `b > 0` represents a square-integrable
 wave with all its positive-degree partial-wave coefficients zero. -/
