@@ -80,6 +80,8 @@ the real index `N` decreases to `1`.
   acts on `(Σ, g)`.
 * `one_vecMul_gammaS_two_eq_zero`: `(1, 1)` is a left null vector of `γ^S(2)`, the momentum sum
   rule.
+* `one_vecMul_flavorBlindMatrix_two_eq_zero`: the same on the parton species, every column of
+  the flavour-blind matrix of the four anomalous dimensions at `N = 2` sums to zero.
 * `gammaS_two`: the explicit matrix `γ^S(2)`.
 
 ## References
@@ -495,6 +497,31 @@ theorem one_vecMul_gammaS_two_eq_zero : 1 ᵥ* gammaS c 2 = 0 := by
       map_apply, of_apply, cons_val_zero, cons_val_one]
   · exact_mod_cast moment_pqq_two_add_moment_pgq_two_eq_zero c
   · exact_mod_cast (add_comm _ _).trans (moment_pgg_two_add_moment_pqgSinglet_two_eq_zero c)
+
+open Particles.Parton.Species in
+/-- **The momentum sum rule on the parton species.** When `n_f` is the number of quark flavours,
+every column of the flavour-blind matrix of the four leading-order anomalous dimensions sums to
+zero at the momentum index `N = 2`: the momentum a quark or a gluon loses to radiation is carried
+by the partons it radiates. -/
+theorem one_vecMul_flavorBlindMatrix_two_eq_zero {Flavor : Type} [Fintype Flavor]
+    [DecidableEq Flavor] (h : (Fintype.card Flavor : ℂ) = c.nF) :
+    (1 : Particles.Parton.Species Flavor → ℂ) ᵥ*
+      flavorBlindMatrix (gammaQQ c 2) (gammaQG c 2) (gammaGQ c 2) (gammaGG c 2) = 0 := by
+  have hq := congrFun (one_vecMul_gammaS_two_eq_zero c) 0
+  have hg := congrFun (one_vecMul_gammaS_two_eq_zero c) 1
+  simp only [vecMul, dotProduct, Fin.sum_univ_two, Pi.one_apply, one_mul, Pi.zero_apply,
+    gammaS_zero_zero, gammaS_one_zero, gammaS_zero_one, gammaS_one_one, gammaQGSinglet_apply]
+    at hq hg
+  rw [← mulVec_transpose, transpose_flavorBlindMatrix]
+  ext s
+  cases s with
+  | quark i => simpa [add_comm] using hq
+  | antiquark i => simpa [add_comm] using hq
+  | gluon =>
+    simp only [flavorBlindMatrix_mulVec_gluon, singlet_apply, Pi.one_apply, Finset.sum_const,
+      Finset.card_univ, nsmul_eq_mul, Pi.zero_apply]
+    rw [h]
+    linear_combination hg
 
 /-- The singlet matrix at the momentum index,
 `γ^S(2) = !![-(4/3) C_F, (2/3) n_f T_F; (4/3) C_F, -(2/3) n_f T_F]`. -/
