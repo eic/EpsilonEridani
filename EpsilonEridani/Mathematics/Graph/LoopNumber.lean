@@ -324,8 +324,7 @@ theorem loopNumber_union_of_inter_vertexSet_eq_singleton
   have hg := loopNumber_add_ncard_vertexSet G
   have hh := loopNumber_add_ncard_vertexSet H
   have hx : x ∈ V(G) ∩ V(H) := hV ▸ Set.mem_singleton x
-  have : Nonempty G.ConnectedComponent := ⟨G.connectedComponentOf x hx.1⟩
-  have hc : 0 < G.componentCount := by rw [componentCount_def]; exact Nat.card_pos
+  have hc := componentCount_pos_of_mem hx.1
   omega
 
 /-- A union of two finite multigraphs with disjoint edge sets and at most one common vertex

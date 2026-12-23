@@ -28,6 +28,7 @@ open Set
 variable {α β : Type*} {G H K : Graph α β}
 
 /-- Restricting the union to an edge set restricts both pieces to that edge set. -/
+@[simp]
 theorem restrict_union (h : G.Compatible H) (F : Set β) :
     h.union.restrict F = (h.anti restrict_le restrict_le :
       (G.restrict F).Compatible (H.restrict F)).union := by

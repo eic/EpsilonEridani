@@ -195,10 +195,8 @@ theorem isSpanningForest_union_iff_of_subsingleton_inter {H : Graph α β}
   have hrV : (V(G.restrict F) ∩ V(H.restrict F)).Subsingleton := by simpa using hV
   have hr : h.union.restrict F = (Compatible.of_disjoint_edgeSet hrE).union :=
     h.restrict_union F
-  have hGc : G.componentCount ≤ (G.restrict F).componentCount :=
-    componentCount_le_of_reachable_le (by simp) fun _ _ hxy => hxy.mono restrict_le
-  have hHc : H.componentCount ≤ (H.restrict F).componentCount :=
-    componentCount_le_of_reachable_le (by simp) fun _ _ hxy => hxy.mono restrict_le
+  have hGc := G.componentCount_le_componentCount_restrict F
+  have hHc := H.componentCount_le_componentCount_restrict F
   -- The component counts of both restrictions can only increase. In a one-vertex gluing
   -- the same single component identification occurs before and after the restriction.
   have hc : (h.union.restrict F).componentCount = h.union.componentCount ↔
@@ -214,9 +212,7 @@ theorem isSpanningForest_union_iff_of_subsingleton_inter {H : Graph α β}
         (Compatible.of_disjoint_edgeSet hrE).componentCount_union_of_inter_vertexSet_eq_singleton
           (by simpa using hx)]
       have hxG : x ∈ V(G) := (show x ∈ V(G) ∩ V(H) by simp [hx]).1
-      have hpos : 0 < G.componentCount := by
-        rw [Nat.pos_iff_ne_zero]
-        exact fun hz => Set.Nonempty.ne_empty ⟨x, hxG⟩ (componentCount_eq_zero_iff.mp hz)
+      have hpos := componentCount_pos_of_mem hxG
       omega
   simp only [isSpanningForest_iff_componentCount_restrict_eq, Compatible.edgeSet_union,
     hF, inter_subset_right, true_and, restrict_inter_edgeSet]

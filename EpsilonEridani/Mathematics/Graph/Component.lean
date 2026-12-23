@@ -152,6 +152,20 @@ theorem componentCount_le_of_reachable_le [Finite G.ConnectedComponent] (hV : V(
   rw [ConnectedComponent.lift_connectedComponentOf]
   exact (C.eq_connectedComponentOf hx).symm
 
+/-- Restricting the edges can only increase the component count when the restriction has
+finitely many connected components. -/
+theorem componentCount_le_componentCount_restrict (G : Graph α β) (F : Set β)
+    [Finite (G.restrict F).ConnectedComponent] : G.componentCount ≤ (G.restrict F).componentCount :=
+  componentCount_le_of_reachable_le (by simp) fun _ _ hxy => hxy.mono restrict_le
+
+/-- A graph with finitely many connected components and an actual vertex has positive component
+count. -/
+theorem componentCount_pos_of_mem [Finite G.ConnectedComponent] (hx : x ∈ V(G)) :
+    0 < G.componentCount := by
+  have : Nonempty G.ConnectedComponent := ⟨G.connectedComponentOf x hx⟩
+  rw [componentCount_def]
+  exact Nat.card_pos
+
 /-- If `G` has finitely many components, `H` has no additional vertices, and the natural
 component count of `H` is at least that of `G`, then `H` also has finitely many components. -/
 theorem finite_connectedComponent_of_componentCount_le [Finite G.ConnectedComponent]
