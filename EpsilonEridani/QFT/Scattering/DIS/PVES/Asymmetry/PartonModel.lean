@@ -40,35 +40,43 @@ their valence fraction `R_V = (u - ū) / (u + ū)`, and the slope is
 `isoscalarAsymmetryPVSlope = -(3 / (5 q)) ((2 C_{1u} - C_{1d}) + R_V (Y₋ / P) (2 C_{2u} - C_{2d}))`
 
 plus the contribution of the remaining flavours, `isoscalarAsymmetryPVRemainder`, which is
-exhibited exactly and vanishes when the other flavours carry no density. If moreover
-`ū = 0`, `u ≠ 0` and the other flavours carry no density, then `R_V = 1`, the remainder
-vanishes, and the slope depends on the electroweak couplings and the inelasticity alone. The
-three assumptions are kept separate: isospin symmetry and the treatment of the deuteron as a free
-isoscalar target are used only through the two equalities of densities, so a nuclear correction
-enters as a violation of those equalities; the neglect of heavier flavours is the vanishing of the
-remainder.
+exhibited exactly and vanishes when the other flavours carry no density. The Cahn-Gilman slope
+itself splits as its value at `R_V = 1`, which depends on the electroweak couplings and the
+inelasticity alone, plus the light-sea term `isoscalarAsymmetryPVSeaRemainder`, proportional to
+`R_V - 1 = -2 ū / (u + ū)`; the main statements are written in this three-term form. If moreover
+`ū = 0`, `u ≠ 0` and the other flavours carry no density, then `R_V = 1`, both remainders
+vanish, and the slope is the density-free value. The three assumptions are kept separate: isospin
+symmetry and the treatment of the deuteron as a free isoscalar target are used only through the
+two equalities of densities, so a nuclear correction enters as a violation of those equalities;
+the neglect of heavier flavours is the vanishing of the heavier-flavour remainder.
 
 ## Main definitions
 
 * `isoscalarAsymmetryPVSlope M x Q2 y q R C`: the Cahn-Gilman slope of an isoscalar target with
   valence fraction `R`.
+* `isoscalarAsymmetryPVSeaRemainder M x Q2 y q R C`: the light-sea term, the shift of the
+  Cahn-Gilman slope from valence fraction `1` to `R`.
 * `isoscalarAsymmetryPVRemainder`: the exact contribution of the flavours other than `u` and `d`.
 
 ## Main statements
 
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO`: the parton-model form of the slope.
+* `isoscalarAsymmetryPVSlope_eq_isoscalarAsymmetryPVSlope_one_add`: the Cahn-Gilman slope is its
+  density-free value at valence fraction `1` plus the light-sea term.
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add`: for an
-  isoscalar target, the slope is the Cahn-Gilman slope plus the heavier-flavour remainder.
+  isoscalar target, the slope is the density-free Cahn-Gilman slope plus the light-sea term plus
+  the heavier-flavour remainder.
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_speciesSwapFlavor`:
   the same for the isoscalar average of a proton and its isospin partner, without assuming the
-  up/down density equalities, which isospin supplies, and with the valence fraction
-  `(u - ū + d - dbar) / (u + ū + d + dbar)` in the proton densities; the proton's
+  up/down density equalities, which isospin supplies, and with the light-sea term at the valence
+  fraction `(u - ū + d - dbar) / (u + ū + d + dbar)` in the proton densities; the proton's
   `u + ū + d + dbar` and the target's electromagnetic sum must still be nonzero.
 * `isoscalarAsymmetryPVRemainder_eq_zero`: the remainder vanishes without heavier flavours, as do
   the flavour sums over them (`PDF.sum_mul_quarkAddAntiquark_eq_zero`,
   `PDF.sum_mul_quarkSubAntiquark_eq_zero`).
 * `isBigO_asymmetryPV_propagator_sub_isoscalarAsymmetryPVSlope_add_mul`: the isoscalar asymmetry
-  itself is `κ r` times the slope, up to `O(r²)` in the propagator ratio `r = Q² / M_Z²`.
+  itself is `κ r` times this three-term slope, up to `O(r²)` in the propagator ratio
+  `r = Q² / M_Z²`.
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_one`: with
   only valence up and down quarks, the slope is
   `-(3 / (5 q)) ((2 C_{1u} - C_{1d}) + (Y₋ / P) (2 C_{2u} - C_{2d}))`.
@@ -166,6 +174,38 @@ theorem isoscalarAsymmetryPVSlope_smTreeLevelCouplings (s : ℝ) :
   rw [isoscalarAsymmetryPVSlope_def, smTreeLevelCouplings_two_mul_c1Up_sub_c1Down,
     smTreeLevelCouplings_two_mul_c2Up_sub_c2Down]
 
+/-- The **light-sea term** of the slope of the single-spin asymmetry on an isoscalar target,
+`-(3 / (5 q)) (R - 1) (Y₋ / P) (2 C_{2u} - C_{2d})` with `P = Y₊ - 2 M² x² y² / Q²`: the shift of
+the Cahn-Gilman slope away from its density-free value at valence fraction `1`. For the valence
+fraction `R = (u - ū) / (u + ū)` of the target, `R - 1 = -2 ū / (u + ū)` is minus twice the ratio
+of the light sea to the light-quark density, so the term vanishes without light antiquarks. -/
+def isoscalarAsymmetryPVSeaRemainder : ℝ :=
+  -3 / (5 * q) * ((R - 1) * (Yminus y / (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2)) *
+    (2 * C.c2Up - C.c2Down))
+
+/-- The light-sea term unfolded. -/
+theorem isoscalarAsymmetryPVSeaRemainder_def :
+    isoscalarAsymmetryPVSeaRemainder M x Q2 y q R C =
+      -3 / (5 * q) * ((R - 1) * (Yminus y / (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2)) *
+        (2 * C.c2Up - C.c2Down)) :=
+  (rfl)
+
+/-- At valence fraction `1` there is no light-sea term. -/
+@[simp]
+theorem isoscalarAsymmetryPVSeaRemainder_one :
+    isoscalarAsymmetryPVSeaRemainder M x Q2 y q 1 C = 0 := by
+  simp [isoscalarAsymmetryPVSeaRemainder_def]
+
+/-- **The Cahn-Gilman slope splits off its light sea.** At any valence fraction `R` it is the
+density-free slope at valence fraction `1` plus the light-sea term. -/
+theorem isoscalarAsymmetryPVSlope_eq_isoscalarAsymmetryPVSlope_one_add :
+    isoscalarAsymmetryPVSlope M x Q2 y q R C =
+      isoscalarAsymmetryPVSlope M x Q2 y q 1 C +
+        isoscalarAsymmetryPVSeaRemainder M x Q2 y q R C := by
+  rw [isoscalarAsymmetryPVSlope_def, isoscalarAsymmetryPVSlope_def,
+    isoscalarAsymmetryPVSeaRemainder_def]
+  ring
+
 variable [DecidableEq Flavor] (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings)
   (f : Pdf (Species Flavor))
 
@@ -218,8 +258,8 @@ the up- and down-type couplings of the bundle `C`, whose electron is the beam, a
 have equal up and down quark densities and equal up and down antiquark densities at the kinematic
 point. Then, at `x ≠ 0`, with `P = Y₊ - 2 M² x² y² / Q²`, `u + ū` and the electromagnetic sum
 `Σᵢ eᵢ² (qᵢ + qbarᵢ)` nonzero, the parton-model slope of the single-spin asymmetry is the
-Cahn-Gilman slope at the valence fraction `(u - ū) / (u + ū)` plus the heavier-flavour
-remainder. -/
+density-free Cahn-Gilman slope at valence fraction `1`, plus the light-sea term at the valence
+fraction `(u - ū) / (u + ū)`, plus the heavier-flavour remainder. -/
 theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add
     {u d : Flavor} (hud : u ≠ d) (heu : e u = 2 / 3) (hed : e d = -1 / 3) (hcu : c u = C.upType)
     (hcd : c d = C.downType) (hq : f (.quark u) x Q2 = f (.quark d) x Q2)
@@ -227,9 +267,11 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetr
     (hP : Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 ≠ 0) (hS : quarkAddAntiquark f u x Q2 ≠ 0)
     (hD : ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2 ≠ 0) :
     asymmetryPVSlope M x Q2 y q C.electron (neutralCurrentStructureFunctionsLO e c f x Q2) =
-      isoscalarAsymmetryPVSlope M x Q2 y q
-          (quarkSubAntiquark f u x Q2 / quarkAddAntiquark f u x Q2) C +
+      isoscalarAsymmetryPVSlope M x Q2 y q 1 C +
+          isoscalarAsymmetryPVSeaRemainder M x Q2 y q
+            (quarkSubAntiquark f u x Q2 / quarkAddAntiquark f u x Q2) C +
         isoscalarAsymmetryPVRemainder M x Q2 y q C e c f u d := by
+  rw [← isoscalarAsymmetryPVSlope_eq_isoscalarAsymmetryPVSlope_one_add]
   have hSd : quarkAddAntiquark f d x Q2 = quarkAddAntiquark f u x Q2 := by
     simp only [quarkAddAntiquark_apply, hq, hqbar]
   have hVd : quarkSubAntiquark f d x Q2 = quarkSubAntiquark f u x Q2 := by
@@ -270,7 +312,8 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetr
 `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add`, with a
 charged beam `q ≠ 0` and `K / (x Q²) ≠ 0`, for the propagator form `η(r) = κ r / (1 + r)` of the
 `Z`-to-photon ratio, the single-spin asymmetry is
-`κ r (isoscalarAsymmetryPVSlope + isoscalarAsymmetryPVRemainder) + O(r²)` as `r → 0`, at fixed
+`κ r (isoscalarAsymmetryPVSlope 1 + isoscalarAsymmetryPVSeaRemainder +
+isoscalarAsymmetryPVRemainder) + O(r²)` as `r → 0`, at fixed
 kinematics and densities; `r` reads as `Q² / M_Z²`, as in
 `isBigO_asymmetryPV_propagator_sub_mul`. -/
 theorem isBigO_asymmetryPV_propagator_sub_isoscalarAsymmetryPVSlope_add_mul (K κ : ℝ)
@@ -281,8 +324,9 @@ theorem isBigO_asymmetryPV_propagator_sub_isoscalarAsymmetryPVSlope_add_mul (K �
     (hD : ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2 ≠ 0) (hK : K / (x * Q2) ≠ 0) (hq0 : q ≠ 0) :
     (fun r => asymmetryPV K M x Q2 y q (κ * r / (1 + r)) C.electron
         (neutralCurrentStructureFunctionsLO e c f x Q2) -
-      κ * (isoscalarAsymmetryPVSlope M x Q2 y q
-          (quarkSubAntiquark f u x Q2 / quarkAddAntiquark f u x Q2) C +
+      κ * (isoscalarAsymmetryPVSlope M x Q2 y q 1 C +
+          isoscalarAsymmetryPVSeaRemainder M x Q2 y q
+            (quarkSubAntiquark f u x Q2 / quarkAddAntiquark f u x Q2) C +
         isoscalarAsymmetryPVRemainder M x Q2 y q C e c f u d) * r) =O[𝓝 0] fun r => r ^ 2 := by
   rw [← asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add
     M x Q2 y q C e c f hud heu hed hcu hcd hq hqbar hx hP hS hD]
@@ -323,7 +367,7 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetr
   rw [asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add
       M x Q2 y q C e c f hud heu hed hcu hcd hq hqbar hx hP (by rwa [hS]) hD0,
     isoscalarAsymmetryPVRemainder_eq_zero M x Q2 y q C e c f hheavy, add_zero, hS, hV,
-    div_self hu]
+    div_self hu, isoscalarAsymmetryPVSeaRemainder_one, add_zero]
 
 /-- **The free deuteron.** Let the target be the isoscalar average of a proton with densities `p`
 and of the neutron obtained from it by exchanging the up and down flavours, as exact isospin
@@ -332,9 +376,10 @@ are then equal, so the density equalities of
 `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add` need not be
 assumed. With the flavours `u ≠ d`, charges and couplings as there, at `x ≠ 0`, with
 `P = Y₊ - 2 M² x² y² / Q²` nonzero, the proton's `u + ū + d + dbar` nonzero and the target's
-electromagnetic sum `Σᵢ eᵢ² (qᵢ + qbarᵢ)` nonzero, the slope is the Cahn-Gilman slope at the
-valence fraction `(u - ū + d - dbar) / (u + ū + d + dbar)` of the proton plus the
-heavier-flavour remainder of the target. -/
+electromagnetic sum `Σᵢ eᵢ² (qᵢ + qbarᵢ)` nonzero, the slope is the density-free Cahn-Gilman
+slope at valence fraction `1`, plus the light-sea term at the valence fraction
+`(u - ū + d - dbar) / (u + ū + d + dbar)` of the proton, plus the heavier-flavour remainder of the
+target. -/
 theorem
     asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_speciesSwapFlavor
     (p : Pdf (Species Flavor)) {u d : Flavor} (hud : u ≠ d) (heu : e u = 2 / 3)
@@ -346,9 +391,10 @@ theorem
     asymmetryPVSlope M x Q2 y q C.electron
         (neutralCurrentStructureFunctionsLO e c (isoscalarAverage p (speciesSwapFlavor u d p)) x
           Q2) =
-      isoscalarAsymmetryPVSlope M x Q2 y q
-          ((quarkSubAntiquark p u x Q2 + quarkSubAntiquark p d x Q2) /
-            (quarkAddAntiquark p u x Q2 + quarkAddAntiquark p d x Q2)) C +
+      isoscalarAsymmetryPVSlope M x Q2 y q 1 C +
+          isoscalarAsymmetryPVSeaRemainder M x Q2 y q
+            ((quarkSubAntiquark p u x Q2 + quarkSubAntiquark p d x Q2) /
+              (quarkAddAntiquark p u x Q2 + quarkAddAntiquark p d x Q2)) C +
         isoscalarAsymmetryPVRemainder M x Q2 y q C e c
           (isoscalarAverage p (speciesSwapFlavor u d p)) u d := by
   -- The light densities of the average at `u` are the means of the proton's at `u` and `d`.
@@ -360,13 +406,17 @@ theorem
         quarkAddAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) u x Q2 := by
     rw [hSu, Particles.Parton.PDF.quarkSubAntiquark_isoscalarAverage_speciesSwapFlavor_left,
       div_div_div_cancel_right₀ two_ne_zero]
+  -- The average is invariant under the isospin exchange, so its `u` and `d` densities agree.
+  have hinv := Particles.Parton.PDF.comap_isoscalarAverage_comap_self
+    (Species.map_involutive (Equiv.swap_apply_self u d)) p
+  simp only [← Particles.Parton.PDF.speciesSwapFlavor_eq_comap] at hinv
   rw [hR]
   refine asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add
     M x Q2 y q C e c _ hud heu hed hcu hcd ?_ ?_ hx hP
     (by rw [hSu]; exact div_ne_zero hS two_ne_zero) hD <;>
-  · simp only [Particles.Parton.PDF.isoscalarAverage_apply, speciesSwapFlavor_apply,
-      Species.map_quark, Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right]
-    ring
+  · conv_lhs => rw [← hinv]
+    simp only [speciesSwapFlavor_apply, Species.map_quark, Species.map_antiquark,
+      Equiv.swap_apply_left]
 
 end isoscalar
 
