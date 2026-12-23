@@ -154,6 +154,12 @@ def pairGramDet (g : BilinForm K V) (a b : V) : K :=
 lemma pairGramDet_def (g : BilinForm K V) (a b : V) :
     g.pairGramDet a b = g a a * g b b - g a b * g b a := (rfl)
 
+/-- Exchanging the vectors leaves the Gram determinant unchanged. -/
+lemma pairGramDet_comm (g : BilinForm K V) (a b : V) :
+    g.pairGramDet b a = g.pairGramDet a b := by
+  simp only [pairGramDet_def]
+  ring
+
 /-- The vector in the span of the pair dual to the first vector, when the Gram determinant
 is nonzero. -/
 noncomputable def pairDualLeft (g : BilinForm K V) (a b : V) : V :=
@@ -169,6 +175,25 @@ noncomputable def pairDualRight (g : BilinForm K V) (a b : V) : V :=
 
 lemma pairDualRight_def (g : BilinForm K V) (a b : V) :
     g.pairDualRight a b = (g.pairGramDet a b)⁻¹ • (g a a • b - g a b • a) := (rfl)
+
+/-- Exchanging the vectors exchanges their Gram-dual vectors. -/
+lemma pairDualLeft_comm (g : BilinForm K V) (a b : V) :
+    g.pairDualLeft b a = g.pairDualRight a b := by
+  rw [pairDualLeft_def, pairDualRight_def, pairGramDet_comm g a b]
+
+/-- The first Gram-dual vector lies in the span of the pair. -/
+lemma pairDualLeft_mem_span (g : BilinForm K V) (a b : V) :
+    g.pairDualLeft a b ∈ Submodule.span K {a, b} := by
+  rw [pairDualLeft_def]
+  apply Submodule.smul_mem
+  apply Submodule.sub_mem <;> apply Submodule.smul_mem <;>
+    exact Submodule.subset_span (by simp)
+
+/-- The second Gram-dual vector lies in the span of the pair. -/
+lemma pairDualRight_mem_span (g : BilinForm K V) (a b : V) :
+    g.pairDualRight a b ∈ Submodule.span K {a, b} := by
+  rw [← pairDualLeft_comm, Set.pair_comm a b]
+  exact g.pairDualLeft_mem_span b a
 
 /-- The Gram determinant is preserved by a form-preserving linear map. -/
 @[simp]

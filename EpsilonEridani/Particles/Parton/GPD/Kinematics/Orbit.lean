@@ -42,7 +42,12 @@ theorem exists_isometryEquiv_of_skewness_eq_of_tMom_eq {d : ℕ} {M : ℝ}
         minkowskiProduct_symm K.pPrime K.p, minkowskiProduct_symm K'.pPrime K'.p]
   obtain ⟨e, he⟩ := exists_minkowskiIsometryEquiv_of_gram_eq (v K) (v K') hGram
     (Finsupp.single 0 1 + Finsupp.single 1 1) (by
-      simp [v]
+      rw [map_add, Finsupp.linearCombination_single, Finsupp.linearCombination_single,
+        one_smul, one_smul, minkowskiProduct_add_self]
+      simp only [v, Matrix.cons_val_zero, Matrix.cons_val_one,
+        minkowskiProduct_normalizedLightConeDirection_self,
+        minkowskiProduct_normalizedLightConeDirection_p_eq, OnShellPair.minkowskiProduct_p_self,
+        zero_add]
       linarith [sq_nonneg M, neg_abs_le K.skewness, K.abs_skewness_lt_one])
   exact ⟨e, by simpa [v] using he 1, by simpa [v] using he 2, by simpa [v] using he 0⟩
 

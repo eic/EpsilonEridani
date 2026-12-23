@@ -122,9 +122,7 @@ theorem exists_isometryEquiv_iff {K' : SpacelikeKinematics d M} (hM : M ≠ 0) :
       K.ioffeTime = K'.ioffeTime ∧ K.separationSq = K'.separationSq := by
   constructor
   · rintro ⟨e, hp, hz⟩
-    have he := LinearMap.BilinForm.isOrthogonal_of_isometryEquiv
-      (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
-      isSymm_toBilinForm_minkowskiProduct e
+    have he := isOrthogonal_minkowskiIsometryEquiv e
     constructor
     · simpa only [ContinuousLinearMap.toBilinForm_apply, LinearEquiv.coe_toLinearMap,
         QuadraticMap.IsometryEquiv.coe_toLinearEquiv, hp, hz, ioffeTime_def] using
@@ -269,9 +267,7 @@ theorem IsLorentzCovariant.vectorIoffeTimeAmplitudes_eq (hF : IsLorentzCovariant
   obtain ⟨e, hp, hz⟩ := (K.exists_isometryEquiv_iff hM.ne').2 ⟨hν, hs⟩
   let g := (minkowskiProduct (d := d)).toBilinForm
   let f := e.toLinearEquiv.toLinearMap
-  have he : g.IsOrthogonal f := LinearMap.BilinForm.isOrthogonal_of_isometryEquiv
-    (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
-    isSymm_toBilinForm_minkowskiProduct e
+  have he : g.IsOrthogonal f := isOrthogonal_minkowskiIsometryEquiv e
   have hp' : f K.p = L.p := by simpa [f] using hp
   have hz' : f K.z = L.z := by simpa [f] using hz
   have hP := hF K L f he hp' hz' (g.pairDualLeft K.p K.z)
