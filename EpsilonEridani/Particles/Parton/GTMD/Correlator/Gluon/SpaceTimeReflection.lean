@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
+import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 
 /-!
 # Space-time reflection of gluon correlators
@@ -97,11 +98,9 @@ theorem regularGluonCorrelator_spaceTimeReflection {i j : Fin 2}
     regularGluonCorrelator W' ρ F' L.reverse Λ (v.mapAntilinear Θ hΘ) (u.mapAntilinear Θ hΘ)
         i j (integrable_gluonLightFrontProfile_spaceTimeReflection ρ L hρ hW hF hΘ Λ v u h)
         x kT =
-      conj (regularGluonCorrelator W ρ F L Λ v u i j h x kT) := by
-  rw [regularGluonCorrelator_def, regularGluonCorrelator_def, map_mul,
-    lightFrontFourier_eq_conj_of_eq_conj_neg
-      (gluonLightFrontProfile_spaceTimeReflection ρ L hρ hW hF hΘ Λ v u i j)]
-  simp only [← Complex.ofReal_inv, Complex.conj_ofReal]
+      conj (regularGluonCorrelator W ρ F L Λ v u i j h x kT) :=
+  regularGluonCorrelator_eq_conj_of_profile_eq_conj_neg W ρ F L Λ v u h _ rfl
+    (gluonLightFrontProfile_spaceTimeReflection ρ L hρ hW hF hΘ Λ v u i j) x kT
 
 variable {ι κ : Type*}
 
@@ -137,6 +136,86 @@ theorem regularGluonCorrelatorMatrix_spaceTimeReflection_eq_transpose
     regularGluonCorrelatorMatrix_swap W ρ F L Λ vs us i j h x kT]
   ext a b
   simp [Matrix.conjTranspose_apply]
+
+/-- Reversing both Weizsäcker–Williams staples under space-time reflection conjugates
+the hadron-helicity matrix. -/
+theorem weizsaeckerWilliamsCorrelator_spaceTimeReflection
+    (future : Bool) (vs : ι → MomentumEigenstate T p') (us : κ → MomentumEigenstate T p)
+    (i j : Fin 2) (h : ∀ a b, Integrable
+      (gluonLightFrontProfile W ρ F (.weizsaeckerWilliams future) Λ (vs a) (us b) i j))
+    (x : ℝ) (kT : Transverse) :
+    weizsaeckerWilliamsCorrelator W' ρ F' Λ (!future) (fun a => (vs a).mapAntilinear Θ hΘ)
+        (fun b => (us b).mapAntilinear Θ hΘ) i j
+        (fun a b => by
+          simpa only [GluonLinkTopology.reverse_weizsaeckerWilliams] using
+            integrable_gluonLightFrontProfile_spaceTimeReflection ρ
+              (.weizsaeckerWilliams future) hρ hW hF hΘ Λ (vs a) (us b) (h a b)) x kT =
+      (weizsaeckerWilliamsCorrelator W ρ F Λ future vs us i j h x kT).map (starRingEnd ℂ) := by
+  simp only [weizsaeckerWilliamsCorrelator_def]
+  convert regularGluonCorrelatorMatrix_spaceTimeReflection ρ (.weizsaeckerWilliams future)
+    hρ hW hF hΘ Λ vs us i j h x kT using 2
+  rw [GluonLinkTopology.reverse_weizsaeckerWilliams]
+
+/-- Space-time reflection and hermiticity relate Weizsäcker–Williams correlators with
+opposite staple orientations by transposition and exchange of the hadrons and transverse indices. -/
+theorem weizsaeckerWilliamsCorrelator_spaceTimeReflection_eq_transpose
+    (future : Bool) (vs : ι → MomentumEigenstate T p') (us : κ → MomentumEigenstate T p)
+    (i j : Fin 2) (h : ∀ a b, Integrable
+      (gluonLightFrontProfile W ρ F (.weizsaeckerWilliams future) Λ (vs a) (us b) i j))
+    (x : ℝ) (kT : Transverse) :
+    weizsaeckerWilliamsCorrelator W' ρ F' Λ (!future) (fun a => (vs a).mapAntilinear Θ hΘ)
+        (fun b => (us b).mapAntilinear Θ hΘ) i j
+        (fun a b => by
+          simpa only [GluonLinkTopology.reverse_weizsaeckerWilliams] using
+            integrable_gluonLightFrontProfile_spaceTimeReflection ρ
+              (.weizsaeckerWilliams future) hρ hW hF hΘ Λ (vs a) (us b) (h a b)) x kT =
+      (weizsaeckerWilliamsCorrelator W ρ F Λ future us vs j i
+        (fun b a => integrable_gluonLightFrontProfile_swap W ρ F (.weizsaeckerWilliams future)
+          Λ (vs a) (us b) (h a b)) x kT)ᵀ := by
+  simp only [weizsaeckerWilliamsCorrelator_def]
+  convert regularGluonCorrelatorMatrix_spaceTimeReflection_eq_transpose ρ
+    (.weizsaeckerWilliams future) hρ hW hF hΘ Λ vs us i j h x kT using 2
+  rw [GluonLinkTopology.reverse_weizsaeckerWilliams]
+
+/-- Reversing both dipole staples under space-time reflection conjugates
+the hadron-helicity matrix. -/
+theorem dipoleCorrelator_spaceTimeReflection
+    (future : Bool) (vs : ι → MomentumEigenstate T p') (us : κ → MomentumEigenstate T p)
+    (i j : Fin 2) (h : ∀ a b, Integrable
+      (gluonLightFrontProfile W ρ F (.dipole future) Λ (vs a) (us b) i j))
+    (x : ℝ) (kT : Transverse) :
+    dipoleCorrelator W' ρ F' Λ (!future) (fun a => (vs a).mapAntilinear Θ hΘ)
+        (fun b => (us b).mapAntilinear Θ hΘ) i j
+        (fun a b => by
+          simpa only [GluonLinkTopology.reverse_dipole] using
+            integrable_gluonLightFrontProfile_spaceTimeReflection ρ
+              (.dipole future) hρ hW hF hΘ Λ (vs a) (us b) (h a b)) x kT =
+      (dipoleCorrelator W ρ F Λ future vs us i j h x kT).map (starRingEnd ℂ) := by
+  simp only [dipoleCorrelator_def]
+  convert regularGluonCorrelatorMatrix_spaceTimeReflection ρ (.dipole future) hρ hW hF hΘ Λ
+    vs us i j h x kT using 2
+  rw [GluonLinkTopology.reverse_dipole]
+
+/-- Space-time reflection and hermiticity relate dipole correlators with opposite first-staple
+orientations by transposition and exchange of the hadrons and transverse indices. -/
+theorem dipoleCorrelator_spaceTimeReflection_eq_transpose
+    (future : Bool) (vs : ι → MomentumEigenstate T p') (us : κ → MomentumEigenstate T p)
+    (i j : Fin 2) (h : ∀ a b, Integrable
+      (gluonLightFrontProfile W ρ F (.dipole future) Λ (vs a) (us b) i j))
+    (x : ℝ) (kT : Transverse) :
+    dipoleCorrelator W' ρ F' Λ (!future) (fun a => (vs a).mapAntilinear Θ hΘ)
+        (fun b => (us b).mapAntilinear Θ hΘ) i j
+        (fun a b => by
+          simpa only [GluonLinkTopology.reverse_dipole] using
+            integrable_gluonLightFrontProfile_spaceTimeReflection ρ
+              (.dipole future) hρ hW hF hΘ Λ (vs a) (us b) (h a b)) x kT =
+      (dipoleCorrelator W ρ F Λ future us vs j i
+        (fun b a => integrable_gluonLightFrontProfile_swap W ρ F (.dipole future)
+          Λ (vs a) (us b) (h a b)) x kT)ᵀ := by
+  simp only [dipoleCorrelator_def]
+  convert regularGluonCorrelatorMatrix_spaceTimeReflection_eq_transpose ρ (.dipole future)
+    hρ hW hF hΘ Λ vs us i j h x kT using 2
+  rw [GluonLinkTopology.reverse_dipole]
 
 /-- Reflection of a polarized gluon correlator conjugates the polarization coefficients
 as well as the helicity matrix. -/
@@ -184,16 +263,9 @@ theorem regularGluonCorrelatorContract_σ2_spaceTimeReflection
         (fun i j a b => integrable_gluonLightFrontProfile_spaceTimeReflection ρ L hρ hW hF hΘ Λ
           (vs a) (us b) (h i j a b)) x kT =
       -(regularGluonCorrelatorContract W ρ F L Λ vs us σ2 h x kT).map (starRingEnd ℂ) := by
-  have hσ : (σ2).map (starRingEnd ℂ) = -σ2 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [PauliMatrix.pauliMatrix]
   have he := regularGluonCorrelatorContract_spaceTimeReflection ρ L hρ hW hF hΘ Λ
     vs us σ2 h x kT
-  rw [hσ] at he
-  rw [← neg_eq_iff_eq_neg]
-  ext a b
-  simpa only [regularGluonCorrelatorContract_def, Matrix.neg_apply, Matrix.sum_apply,
-    Matrix.smul_apply, smul_eq_mul, neg_mul, Finset.sum_neg_distrib] using
-    congrArg (fun M : Matrix ι κ ℂ => M a b) he
+  rw [PauliMatrix.map_starRingEnd_σ2, regularGluonCorrelatorContract_neg] at he
+  exact neg_eq_iff_eq_neg.mp he
 
 end EpsilonEridani.Particles.Parton.GTMD
