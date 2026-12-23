@@ -85,6 +85,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.deltaAtOne_one_conv`: the product of functionals is associative with
   unit `deltaAtOne 1`, with no hypothesis on the functionals. More generally
   `CoefficientFunctional.deltaAtOne_conv`: `conv (deltaAtOne c) D = c • D`.
+  `CoefficientFunctional.conv_zero`: `conv C 0` is the constant functional with value `C 0`, so
+  the zero functional is a right zero only for functionals vanishing on the zero test function.
 
 ## Implementation notes
 
@@ -780,6 +782,18 @@ theorem add_conv (C C' D : CoefficientFunctional) : conv (C + C') D = conv C D +
 /-- The zero functional is a left zero of the product, for arbitrary functionals. -/
 @[simp]
 theorem zero_conv (D : CoefficientFunctional) : conv 0 D = 0 :=
+  (rfl)
+
+/-- The product with the zero functional is the constant functional with value `C 0`, the left
+factor at the zero test function. It is zero exactly when `C 0 = 0`, as it is for every linear
+functional; for an arbitrary functional the zero functional is not a right zero. -/
+@[simp]
+theorem conv_zero (C : CoefficientFunctional) : conv C 0 = fun _ => C 0 :=
+  (rfl)
+
+/-- The product at the zero test function: the left factor at the constant test function with
+value `D 0`. -/
+theorem conv_apply_zero (C D : CoefficientFunctional) : conv C D 0 = C fun _ => D 0 :=
   (rfl)
 
 /-- The product is homogeneous in its left factor, for arbitrary functionals. -/
