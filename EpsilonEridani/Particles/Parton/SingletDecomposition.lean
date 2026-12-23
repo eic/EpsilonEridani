@@ -518,8 +518,12 @@ theorem one_vecMul_flavorBlindMatrix :
         (2 * Fintype.card Flavor * qg + gg) • Pi.single (gluon : Species Flavor) 1 := by
   rw [← mulVec_transpose, transpose_flavorBlindMatrix]
   ext s
-  cases s <;> simp [singlet_apply]
-  ring
+  cases s with
+  | quark i => simp
+  | antiquark i => simp
+  | gluon =>
+    simp [singlet_apply]
+    ring
 
 /-- **The singlet-gluon pair evolves in closed form.** The quark singlet and the gluon component
 of `P *ᵥ v` are obtained from those of `v` by `singletGluonMatrix`; no non-singlet information

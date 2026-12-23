@@ -51,17 +51,15 @@ below are squared scales, and the log scale of the moment-space system is `τ = 
 
 ## Scope
 
-The timelike evolution itself is not formalized here. There are no timelike splitting kernels as
-`SplittingKernel`s, and no `z`-space timelike evolution equation whose solutions are shown to
-have moments solving the moment-space system. Both are inputs. That the first moments of the
-fragmentation functions solve a moment-space system is the hypothesis `hD`. That its
-anomalous-dimension matrix is the leading-order timelike one is the hypothesis `hS`, which encodes
-the leading-order coincidence of the timelike and spacelike kernels. Reducing a `z`-space
-evolution equation to that system needs the Mellin convolution theorem and differentiation under
-the moment integral, as for the parton densities in `MomentReductionAssumptions`. What is proved
-is the conservation of the sum rule by any moment-space system with vanishing row sums, the
-kernel-moment condition at `N = 2` for the leading-order timelike matrix, and the non-conservation
-of the non-singlet first moments.
+This file does not derive the moment-space system from a `z`-space timelike evolution equation.
+That the first moments of the fragmentation functions solve a moment-space system is the
+hypothesis `hD`. That its anomalous-dimension matrix is the leading-order timelike one is the
+hypothesis `hS`, which encodes the leading-order coincidence of the timelike and spacelike kernels.
+Reducing a `z`-space evolution equation to that system needs the Mellin convolution theorem and
+differentiation under the moment integral, as for the parton densities in
+`MomentReductionAssumptions`. What is proved is the conservation of the sum rule by any
+moment-space system with vanishing row sums, the kernel-moment condition at `N = 2` for the
+leading-order timelike matrix, and the non-conservation of the non-singlet first moments.
 
 ## Main statements
 
@@ -142,7 +140,9 @@ theorem sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two (c : QCD.ColorF
 /-- **Non-singlet combinations evolve alone.** For a moment-space system on the parton species
 whose anomalous-dimension matrix at `N` is flavour blind, a non-singlet combination `w ⬝ᵥ F` of a
 solution `F` evolves with no contribution from the singlet or the gluon: its derivative in the log
-scale is the coupling `α_s / (2π)` times the quark-quark entry `qq` times `w ⬝ᵥ F` itself.
+scale is the coupling `α_s / (2π)` times the quark-quark entry `qq` times `w ⬝ᵥ F` itself. This
+is `IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul`, since a non-singlet `w` is a left
+eigenvector of a flavour-blind matrix with eigenvalue `qq`.
 
 The transpose of a flavour-blind matrix is flavour blind with the same quark-quark entry, so this
 applies to the parton densities and to the fragmentation functions alike. -/
@@ -153,12 +153,9 @@ theorem IsMomentSolution.hasDerivAt_dotProduct_of_mem_nonSingletSector {Flavor :
     (hw : w ∈ nonSingletSector) (τ : ℝ) :
     HasDerivAt (fun s => w ⬝ᵥ F s)
       (((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) * qq * (w ⬝ᵥ F τ)) τ := by
-  have hd : HasDerivAt (fun s => w ⬝ᵥ F s) (w ⬝ᵥ momentRhs S N τ (F τ)) τ := by
-    simp only [dotProduct]
-    exact HasDerivAt.fun_sum fun i _ => (hF i τ).const_mul (w i)
-  rwa [momentRhs_eq_smul_mulVec, dotProduct_smul, hS,
-    dotProduct_flavorBlindMatrix_mulVec_of_mem_nonSingletSector _ _ _ _ hw, smul_eq_mul,
-    ← mul_assoc] at hd
+  refine hF.hasDerivAt_dotProduct_of_vecMul_eq_smul ?_ τ
+  rw [hS, ← mulVec_transpose, transpose_flavorBlindMatrix,
+    flavorBlindMatrix_mulVec_eq_smul_of_mem_nonSingletSector _ _ _ _ hw]
 
 /-- **Non-singlet first moments are not conserved.** At leading order and at the momentum index,
 where the quark-quark anomalous dimension is `γ_qq(2) = -(4/3) C_F`, a non-singlet combination

@@ -51,6 +51,8 @@ here.
   the same fact for the corresponding row of the evolution operator, and
   `momentEvolution_eq_diagonal_of_gamma_eq_diagonal` is the evolution operator of a diagonal
   anomalous-dimension matrix.
+- `IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul`: the combination of a solution
+  along a left eigenvector of `γ(N)` evolves alone, at the rate of its eigenvalue.
 - `sumRule_conserved` is the conservation law: if the anomalous-dimension matrix has
   vanishing column sums at `N`, then `∑ i, F i` is `τ`-independent.
 - `momentum_sumRule_conserved` and `valence_sumRule_conserved` are its specializations to
@@ -428,6 +430,21 @@ end Existence
 /-! ## C. Sum-rule conservation -/
 
 /-! ### C.1. The general conservation law -/
+
+/-- **Left eigenvectors evolve alone.** If `w` is a left eigenvector of the anomalous-dimension
+matrix at `N` with eigenvalue `μ`, `w ᵥ* S.gamma N = μ • w`, then the combination `w ⬝ᵥ F` of a
+solution `F` has derivative in the log scale the coupling `α_s / (2π)` times `μ` times
+`w ⬝ᵥ F` itself: no other combination of the channels enters its evolution. -/
+theorem IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul {ι : Type} [Fintype ι]
+    {S : DglapMomentSystem ι} {N : ℂ} {F : ℝ → ι → ℂ} (hF : IsMomentSolution S N F)
+    {w : ι → ℂ} {μ : ℂ} (hw : w ᵥ* S.gamma N = μ • w) (τ : ℝ) :
+    HasDerivAt (fun s => w ⬝ᵥ F s)
+      (((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) * μ * (w ⬝ᵥ F τ)) τ := by
+  have hd : HasDerivAt (fun s => w ⬝ᵥ F s) (w ⬝ᵥ momentRhs S N τ (F τ)) τ := by
+    simp only [dotProduct]
+    exact HasDerivAt.fun_sum fun i _ => (hF i τ).const_mul (w i)
+  rwa [momentRhs_eq_smul_mulVec, dotProduct_smul, Matrix.dotProduct_mulVec, hw, smul_dotProduct,
+    smul_eq_mul, smul_eq_mul, ← mul_assoc] at hd
 
 /-- **Sum-rule conservation in moment space.** If the anomalous-dimension matrix at Mellin
 index `N` has vanishing column sums, `∑ i, γ i j N = 0` for every `j`, then the total moment

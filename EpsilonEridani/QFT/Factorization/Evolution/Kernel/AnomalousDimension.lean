@@ -78,6 +78,8 @@ the real index `N` decreases to `1`.
 * `singletGluon_flavorBlindMatrix_mulVec_eq_gammaS_mulVec`: when `n_f` is the number of quark
   flavours, `γ^S` is the matrix by which the flavour-blind matrix of the four anomalous dimensions
   acts on `(Σ, g)`.
+* `gammaQQ_two_add_gammaGQ_two_eq_zero`, `gammaQGSinglet_two_add_gammaGG_two_eq_zero`: the
+  columns of the anomalous-dimension matrix sum to zero at `N = 2`, the momentum sum rule.
 * `one_vecMul_gammaS_two_eq_zero`: `(1, 1)` is a left null vector of `γ^S(2)`, the momentum sum
   rule.
 * `one_vecMul_flavorBlindMatrix_two_eq_zero`: the same on the parton species, every column of
@@ -486,6 +488,24 @@ theorem gammaS_natCast_eq_moment {n : ℕ} (hn : 2 ≤ n) :
   fin_cases i <;> fin_cases j <;>
     simp [gammaQQ_natCast_eq_moment c (n := n) (by omega), hqg, hgq, gammaGG_natCast_eq_moment c hn]
 
+/-- **Momentum conservation in the quark column.** `γ_qq(2) + γ_gq(2) = 0`: the momentum a quark
+loses to radiation is carried by the gluon it radiates. -/
+theorem gammaQQ_two_add_gammaGQ_two_eq_zero : gammaQQ c 2 + gammaGQ c 2 = 0 := by
+  have hq := gammaQQ_natCast_eq_moment c two_ne_zero
+  have hg := gammaGQ_ofReal_eq_moment c (N := 2) one_lt_two
+  push_cast at hq hg
+  rw [hq, hg]
+  exact_mod_cast moment_pqq_two_add_moment_pgq_two_eq_zero c
+
+/-- **Momentum conservation in the gluon column.** `2 n_f γ_qg(2) + γ_gg(2) = 0`: the momentum a
+gluon loses to radiation is carried by the quarks and antiquarks it radiates. -/
+theorem gammaQGSinglet_two_add_gammaGG_two_eq_zero : gammaQGSinglet c 2 + gammaGG c 2 = 0 := by
+  have hq := gammaQGSinglet_ofReal_eq_moment c (N := 2) two_pos
+  have hg := gammaGG_natCast_eq_moment c (le_refl 2)
+  push_cast at hq hg
+  rw [hq, hg]
+  exact_mod_cast (add_comm _ _).trans (moment_pgg_two_add_moment_pqgSinglet_two_eq_zero c)
+
 /-- **The momentum sum rule in moment space.** `(1, 1)` is a left null vector of `γ^S(2)`: both
 columns of the singlet matrix sum to zero at the momentum index `N = 2`. -/
 theorem one_vecMul_gammaS_two_eq_zero : 1 ᵥ* gammaS c 2 = 0 := by
@@ -507,13 +527,8 @@ theorem one_vecMul_flavorBlindMatrix_two_eq_zero {Flavor : Type} [Fintype Flavor
     [DecidableEq Flavor] (h : (Fintype.card Flavor : ℂ) = c.nF) :
     (1 : Particles.Parton.Species Flavor → ℂ) ᵥ*
       flavorBlindMatrix (gammaQQ c 2) (gammaQG c 2) (gammaGQ c 2) (gammaGG c 2) = 0 := by
-  have hq := congrFun (one_vecMul_gammaS_two_eq_zero c) 0
-  have hg := congrFun (one_vecMul_gammaS_two_eq_zero c) 1
-  simp only [vecMul, dotProduct, Fin.sum_univ_two, Pi.one_apply, one_mul, Pi.zero_apply,
-    gammaS_zero_zero, gammaS_one_zero, gammaS_zero_one, gammaS_one_one, gammaQGSinglet_apply]
-    at hq hg
-  rw [one_vecMul_flavorBlindMatrix, h, hq, show 2 * c.nF * gammaQG c 2 + gammaGG c 2 = 0 by
-    linear_combination hg, zero_smul, zero_smul, add_zero]
+  rw [one_vecMul_flavorBlindMatrix, h, ← gammaQGSinglet_apply, gammaQQ_two_add_gammaGQ_two_eq_zero,
+    gammaQGSinglet_two_add_gammaGG_two_eq_zero, zero_smul, zero_smul, add_zero]
 
 /-- The singlet matrix at the momentum index,
 `γ^S(2) = !![-(4/3) C_F, (2/3) n_f T_F; (4/3) C_F, -(2/3) n_f T_F]`. -/
