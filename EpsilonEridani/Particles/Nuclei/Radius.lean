@@ -26,6 +26,7 @@ from it takes the predicate as an explicit hypothesis.
 
 * `RadiusCubeRootScaling.eq`: under the hypothesis, `radius nuc = r₀ A^{1/3}`.
 * `RadiusCubeRootScaling.pos`: under the hypothesis with `0 < r₀`, every radius is positive.
+* `RadiusCubeRootScaling.coeff_pos_of_radius_pos`: a positive radius implies a positive coefficient.
 * `RadiusCubeRootScaling.le_iff_massNumber_le`: for a positive coefficient, radius ordering
   agrees with mass-number ordering.
 
@@ -66,6 +67,12 @@ theorem pos (h : RadiusCubeRootScaling radius r₀) (hr₀ : 0 < r₀) (nuc : Nu
     0 < radius nuc := by
   rw [h.eq nuc]
   exact mul_pos hr₀ (Real.rpow_pos_of_pos nuc.cast_massNumber_pos _)
+
+/-- Under cube-root scaling, the coefficient is positive if a nuclear radius is positive. -/
+theorem coeff_pos_of_radius_pos (h : RadiusCubeRootScaling radius r₀) (nuc : Nucleus)
+    (hr : 0 < radius nuc) : 0 < r₀ := by
+  rw [h.eq nuc] at hr
+  exact pos_of_mul_pos_left hr (Real.rpow_nonneg (Nat.cast_nonneg _) _)
 
 /-- Under cube-root scaling with a positive coefficient, nuclear radii are ordered exactly as
 their mass numbers. -/
