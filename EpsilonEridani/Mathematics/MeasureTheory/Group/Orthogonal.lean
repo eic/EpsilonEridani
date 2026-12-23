@@ -5,16 +5,15 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.SpecialOrthogonal
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
-# Haar measure and the special orthogonal group
+# Haar measure and the orthogonal group
 
-The special orthogonal group of a finite-dimensional real inner product space is compact,
-so it admits normalized Haar measure. Its action preserves additive Haar measure on the
-space, by invariance under the orthogonal group.
+Orthogonal transformations of a finite-dimensional real inner product space preserve additive
+Haar measure on the space. The same invariance holds for the special orthogonal subgroup.
 -/
 
 public section

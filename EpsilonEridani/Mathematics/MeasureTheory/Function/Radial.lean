@@ -7,7 +7,8 @@ module
 
 public import EpsilonEridani.Mathematics.MeasureTheory.Group.InvariantRepresentative
 public import Mathlib.Analysis.Normed.Group.RadialFunction
-public import EpsilonEridani.Mathematics.MeasureTheory.Group.SpecialOrthogonal
+public import EpsilonEridani.Mathematics.MeasureTheory.Group.Orthogonal
+public import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.SpecialOrthogonal
 import Mathlib.Topology.Algebra.Star.Unitary
 import TauCeti.Geometry.Sphere.Unitary
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
