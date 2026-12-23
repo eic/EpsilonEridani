@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.NeutralCurrent
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ElasticOdd
 
 /-!
 # Elastic parton-model structure functions
@@ -19,6 +20,8 @@ and `F₂`, while spin zero gives the same `F₂` and vanishing `F₁`.
 The formulae are valid for `0 < x ≤ 1` and `p·q ≠ 0`. The indicator of `(0,1]` in the global
 factorization formula accounts for the physical support and the singular weight at `x = 0`.
 In particular `F₂` agrees everywhere with `f2LO` for densities supported on `[0,1]`.
+The vector/axial channel convoluted against the quark-minus-antiquark density gives the
+parity-odd neutral-current structure function.
 The elastic coefficients and normalization follow the convention of `Tensors.Longitudinal`
 and Devenish and Cooper-Sarkar, *Deep Inelastic Scattering* (2004), chapter 5.
 -/
@@ -32,7 +35,8 @@ namespace EpsilonEridani.QFT.Scattering.DIS.Inclusive
 open Set Tensors.Longitudinal
 open EpsilonEridani.QFT.Factorization (CoefficientFunctional)
 open EpsilonEridani.QFT.Factorization.DIS
-open EpsilonEridani.Particles.Parton.PDF (Pdf)
+open EpsilonEridani.Particles.Parton (Species)
+open EpsilonEridani.Particles.Parton.PDF (Pdf valenceDensity valenceDensity_apply)
 
 variable {Flavor : Type} [Fintype Flavor]
 
@@ -94,5 +98,52 @@ theorem loCoefficientStructureFunction_scalarChannel_hardF2 (charge : Flavor →
       f x Q2 = (Ioc 0 1).indicator (fun z => f2LO charge f z Q2) x := by
   rw [scalarChannel_hardF2Coefficient_eq_spinHalfChannel,
     loCoefficientStructureFunction_spinHalfChannel_hardF2 charge hpq]
+
+/-- The neutral-current spin-half odd coefficient functional convoluted with the valence
+(quark minus antiquark) density gives `F₃` on the physical interval and zero elsewhere. -/
+theorem loCoefficientStructureFunction_spinHalfChannelOdd_hardF3 (v a : Flavor → ℝ) {pq : ℝ}
+    (hpq : pq ≠ 0) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    loCoefficientStructureFunction (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF3Coefficient
+      (fun i z q => valenceDensity f i q z) x Q2 =
+      (Ioc 0 1).indicator (fun z => ∑ i, 2 * v i * a i * valenceDensity f i Q2 z) x := by
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1
+  · simp only [loCoefficientStructureFunction_of_mem _ _ hx, indicator_of_mem hx,
+      spinHalfChannelOdd_hardF3Coefficient_elasticWeight v a hpq hx.1.ne',
+      CoefficientFunctional.convolve_deltaAtOne _ _ hx.2]
+  · simp [hx]
+
+/-- The `x F₃` coefficient convolution recovers the existing neutral-current parton-model
+formula on the physical interval, extended by zero outside that interval. -/
+theorem loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3
+    (v a : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    loCoefficientStructureFunction
+      (fun i z q => z • (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF3Coefficient i z q)
+      (fun i z q => valenceDensity f i q z) x Q2 =
+      (Ioc 0 1).indicator (fun z => xf3NCLO v a f z Q2) x := by
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1
+  · simp only [loCoefficientStructureFunction_of_mem _ _ hx, indicator_of_mem hx,
+      spinHalfChannelOdd_hardF3Coefficient_elasticWeight v a hpq hx.1.ne',
+      CoefficientFunctional.convolve_smul, CoefficientFunctional.convolve_deltaAtOne _ _ hx.2,
+      xf3NCLO_def, valenceDensity_apply, Finset.mul_sum]
+  · simp [hx]
+
+/-- For densities supported on `[0,1]`, the neutral-current `x F₃` is globally leading-order
+factorized by the elastic parity-odd coefficient on the valence density. -/
+theorem isLOFactorizedByCoefficient_xf3NCLO (v a : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0)
+    (f : Pdf (Species Flavor)) (hs : ∀ i x Q2, x < 0 ∨ 1 < x → f i x Q2 = 0) :
+    IsLOFactorizedByCoefficient (xf3NCLO v a f)
+      (fun i z q => z • (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF3Coefficient i z q)
+      (fun i z q => valenceDensity f i q z) := by
+  apply (isLOFactorizedByCoefficient_iff _ _ _).mpr
+  intro x Q2
+  rw [loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3 v a hpq]
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1
+  · rw [indicator_of_mem hx]
+  · rw [indicator_of_notMem hx, xf3NCLO_def]
+    rcases lt_trichotomy x 0 with hneg | heq | hpos
+    · simp [hs _ _ _ (Or.inl hneg)]
+    · simp [heq]
+    · have hgt : 1 < x := lt_of_not_ge fun h => hx ⟨hpos, h⟩
+      simp [hs _ _ _ (Or.inr hgt)]
 
 end EpsilonEridani.QFT.Scattering.DIS.Inclusive

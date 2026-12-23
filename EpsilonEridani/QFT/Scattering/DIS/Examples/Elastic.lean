@@ -11,8 +11,8 @@ public import EpsilonEridani.Particles.Parton.PDF.Model
 /-!
 # Elastic DIS examples
 
-Evaluate the spin-half and scalar elastic coefficient convolutions for a single-flavour,
-unit-charge constant density at Bjorken fraction `1/2` and unit hard scale.
+Evaluate the even and odd spin-half and scalar elastic coefficient convolutions for a
+single-flavour constant density at Bjorken fraction `1/2` and unit hard scale.
 -/
 
 public section
@@ -23,6 +23,7 @@ namespace EpsilonEridani.QFT.Scattering.DIS.Examples
 
 open Set Tensors.Longitudinal Inclusive
 open EpsilonEridani.QFT.Factorization.DIS
+open EpsilonEridani.Particles.Parton (Species)
 open EpsilonEridani.Particles.Parton.PDF
 
 /-- A unit-charge, single-flavour constant valence density gives nonzero spin-half structure
@@ -57,5 +58,20 @@ theorem scalarChannel_modelPdf_FL_half :
   have hx' : (1 / 2 : ℝ) ∈ Icc 0 1 := ⟨hx.1.le, hx.2⟩
   rw [indicator_of_mem hx]
   norm_num [f2LO_def, modelPdf_zero_zero_apply_of_mem_Icc Unit hx']
+
+/-- A single-flavour constant valence-only density has `F₃ = 2` at unit vector and axial
+couplings, so `x F₃ = 1` at `x = 1/2`. This evaluates the odd coefficient convolution. -/
+theorem spinHalfChannelOdd_modelPdf_half :
+    loCoefficientStructureFunction
+      (fun i z q => z • (spinHalfChannelOdd (fun _ : Unit => 1) (fun _ => 1) 1
+        (elasticWeight 1)).hardF3Coefficient i z q)
+      (fun i z q => valenceDensity
+        (weight (fun s : Species Unit => if s = .quark () then 1 else 0)
+          (modelPdf (Species Unit) 0 0)) i q z) (1 / 2) 1 = 1 := by
+  have hx : (1 / 2 : ℝ) ∈ Ioc 0 1 := by constructor <;> norm_num
+  have hx' : (1 / 2 : ℝ) ∈ Icc 0 1 := ⟨hx.1.le, hx.2⟩
+  rw [loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3 _ _ one_ne_zero,
+    indicator_of_mem hx]
+  norm_num [xf3NCLO_def, weight_apply, modelPdf_zero_zero_apply_of_mem_Icc _ hx']
 
 end EpsilonEridani.QFT.Scattering.DIS.Examples
