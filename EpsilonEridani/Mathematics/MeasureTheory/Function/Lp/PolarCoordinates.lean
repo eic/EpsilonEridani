@@ -207,6 +207,21 @@ theorem coeFn_radialSymbol (a : Lp 𝕜 ∞ dr) :
   exact (hx (Set.mem_compl_singleton_iff.mpr hx')).trans
     (congrArg a (Subtype.ext (homeomorphUnitSphereProd_apply_snd_coe E _)))
 
+/-- A representative of a bounded radial profile on positive radii gives a representative of its
+central lift by evaluating it at the norm. The value at the origin is irrelevant
+almost everywhere. -/
+theorem coeFn_radialSymbol_of_ae_eq (a : Lp 𝕜 ∞ dr) {f : ℝ → 𝕜}
+    (hf : a =ᵐ[dr] fun r : R ↦ f r) :
+    radialSymbol μ a =ᵐ[μ] fun x ↦ f ‖x‖ := by
+  have hp := (coeFn_polarLpEquiv_radialSymbol μ a).trans
+    ((μ.toSphere.quasiMeasurePreserving_snd_volumeIoiPow radialPower).ae_eq_comp hf)
+  have h := coeFn_polarLpEquiv_symm_of_ae_eq 𝕜 μ
+    (polarLpEquiv 𝕜 μ (radialSymbol μ a)) hp
+  rw [LinearIsometryEquiv.symm_apply_apply] at h
+  filter_upwards [h, μ.ae_ne (0 : E)] with x hx hne
+  simpa only [Function.comp_apply, homeomorphUnitSphereProd_apply_snd_coe] using
+    hx (Set.mem_compl_singleton_iff.mpr hne)
+
 /-- A symbol that agrees almost everywhere away from the origin with a radial profile is
 its central lift. -/
 theorem eq_radialSymbol_of_ae (g : Lp 𝕜 ∞ μ) (a : Lp 𝕜 ∞ dr)
