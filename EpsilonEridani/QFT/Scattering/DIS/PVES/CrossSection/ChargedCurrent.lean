@@ -463,6 +463,18 @@ theorem dependsOn_chargedCurrentPlusLO :
   funext f
   exact chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj K GF mW ℓ h V up down f
 
+/-- A mixing-weighted double sum `∑ᵢⱼ ‖V_ij‖² (w a_i + w' b_j)` with nonnegative weights and
+entries is positive as soon as one entry `V_ij ≠ 0` has a positive bracket. -/
+private theorem sum_sum_norm_sq_mul_add_mul_pos {w w' : ℝ} {a : ι → ℝ} {b : κ → ℝ}
+    (hw : 0 ≤ w) (hw' : 0 ≤ w') (ha : ∀ i, 0 ≤ a i) (hb : ∀ j, 0 ≤ b j) {i j}
+    (hij : V i j ≠ 0) (hpos : 0 < w * a i + w' * b j) :
+    0 < ∑ i, ∑ j, ‖V i j‖ ^ 2 * (w * a i + w' * b j) := by
+  have hterm (i j) : 0 ≤ ‖V i j‖ ^ 2 * (w * a i + w' * b j) :=
+    mul_nonneg (sq_nonneg _) (add_nonneg (mul_nonneg hw (ha i)) (mul_nonneg hw' (hb j)))
+  exact Finset.sum_pos' (fun i _ => Finset.sum_nonneg fun j _ => hterm i j)
+    ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun j _ => hterm i j)
+      ⟨j, Finset.mem_univ _, mul_pos (pow_pos (norm_pos_iff.2 hij) 2) hpos⟩⟩
+
 section Selection
 
 variable {K GF mW ℓ h V up down}
@@ -482,39 +494,24 @@ private theorem chargedCurrentMinusLO_single_ne_zero [DecidableEq Flavor]
   have hpre : GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
       (ℓ.helicityCoupling h / 2) ^ 2 ≠ 0 := by
     simp [hGF, hmW, hW, hℓ, Real.pi_ne_zero]
-  refine mul_ne_zero hpre ?_
-  -- Name the test density and the two weights, so that the positivity bounds below can be stated.
-  generalize hu : (Pi.single s 1 : Pdf (Species Flavor)) = u
-  generalize hw : (bif h then (1 - K.yInel g) ^ 2 else 1) = w
-  generalize hw' : (bif h then 1 else (1 - K.yInel g) ^ 2) = w'
+  refine mul_ne_zero hpre (ne_of_gt ?_)
   have hy' : 0 < (1 - K.yInel g) ^ 2 := even_two.pow_pos (sub_ne_zero.2 hy.symm)
-  have hwpos : 0 < w ∧ 0 < w' := by
-    subst hw hw'
+  have hwpos : 0 < (bif h then (1 - K.yInel g) ^ 2 else 1) ∧
+      0 < (bif h then 1 else (1 - K.yInel g) ^ 2) := by
     cases h <;> simp [hy']
-  have h0 (t : Species Flavor) : 0 ≤ u t (K.xBj g) (K.Q2 g) := by
+  have h0 (t : Species Flavor) :
+      0 ≤ (Pi.single s 1 : Pdf (Species Flavor)) t (K.xBj g) (K.Q2 g) := by
     rcases eq_or_ne t s with rfl | ht
-    · simp [← hu]
-    · simp [← hu, ht]
-  -- Every term is nonnegative, and the row or column of `s` contains a positive one.
-  have hterm (i j) : 0 ≤ ‖V i j‖ ^ 2 * (w * u (quark (up i)) (K.xBj g) (K.Q2 g) +
-      w' * u (antiquark (down j)) (K.xBj g) (K.Q2 g)) :=
-    mul_nonneg (sq_nonneg _)
-      (add_nonneg (mul_nonneg hwpos.1.le (h0 _)) (mul_nonneg hwpos.2.le (h0 _)))
-  have hpos {i j} (hij : V i j ≠ 0) (h : 0 < w * u (quark (up i)) (K.xBj g) (K.Q2 g) +
-      w' * u (antiquark (down j)) (K.xBj g) (K.Q2 g)) :
-      0 < ∑ i, ∑ j, ‖V i j‖ ^ 2 * (w * u (quark (up i)) (K.xBj g) (K.Q2 g) +
-        w' * u (antiquark (down j)) (K.xBj g) (K.Q2 g)) :=
-    Finset.sum_pos' (fun i _ => Finset.sum_nonneg fun j _ => hterm i j)
-      ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun j _ => hterm i j)
-        ⟨j, Finset.mem_univ _, mul_pos (pow_pos (norm_pos_iff.2 hij) 2) h⟩⟩
-  refine ne_of_gt ?_
+    · simp
+    · simp [ht]
+  -- The row or column of `s` contains a nonzero entry, whose bracket is the positive weight of `s`.
   rcases (mem_wMinusSpecies_iff up down s).1 hs with ⟨i₀, rfl⟩ | ⟨j₀, rfl⟩
   · obtain ⟨j, hj⟩ := hrow i₀
-    exact hpos hj (add_pos_of_pos_of_nonneg (by simpa [← hu] using hwpos.1)
-      (mul_nonneg hwpos.2.le (h0 _)))
+    exact sum_sum_norm_sq_mul_add_mul_pos V hwpos.1.le hwpos.2.le (fun _ => h0 _) (fun _ => h0 _)
+      hj (add_pos_of_pos_of_nonneg (by simpa using hwpos.1) (mul_nonneg hwpos.2.le (h0 _)))
   · obtain ⟨i, hi⟩ := hcol j₀
-    exact hpos hi (add_pos_of_nonneg_of_pos (mul_nonneg hwpos.1.le (h0 _))
-      (by simpa [← hu] using hwpos.2))
+    exact sum_sum_norm_sq_mul_add_mul_pos V hwpos.1.le hwpos.2.le (fun _ => h0 _) (fun _ => h0 _)
+      hi (add_pos_of_nonneg_of_pos (mul_nonneg hwpos.1.le (h0 _)) (by simpa using hwpos.2))
 
 /-- **Flavour selection for `W⁻`: the minimal set of species.** For a beam whose helicity the
 vertex does not annihilate, `g_V - λ g_A ≠ 0`, the leading-order `W⁻` cross section is determined

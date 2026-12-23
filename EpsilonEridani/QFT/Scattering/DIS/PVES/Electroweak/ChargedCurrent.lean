@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.Parameters
+public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.LeptonicTrace
 public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 
@@ -62,10 +62,8 @@ the vertex `Γ`, and is proved for `flavorBilinear`, as is its chirality for ver
   conjugate of the current, to which the `W⁻` couples, is the current of the down-type into the
   up-type spinors with mixing matrix `Vᴴ` (`star_chargedCurrent`), because the vertex `γ^μ P_L` is
   its own Dirac bar (`spaceTime.diracBar_γ_mul_leftChiralProjector`).
-* The lepton vertex. A vector/axial vertex `g_V - g_A γ⁵` is `2 g_L P_L + 2 g_R P_R`
-  (`va_eq_smul_leftChiralProjector_add_smul_rightChiralProjector`). The charged-current vertex of
-  an incoming lepton is the coupling pair `(1, 1)` (`leptonChargedCurrentCouplings`), with vertex
-  `1 - γ⁵ = 2 P_L`
+* The lepton vertex. The charged-current vertex of an incoming lepton is the coupling pair
+  `(1, 1)` (`leptonChargedCurrentCouplings`), with vertex `1 - γ⁵ = 2 P_L`
   (`leptonChargedCurrentCouplings_va_eq_two_smul_leftChiralProjector`), and that of an incoming
   antilepton is its charge conjugate `(-1, 1)` (`antileptonChargedCurrentCouplings`), with vertex
   `-1 - γ⁵ = -2 P_R`.
@@ -620,16 +618,6 @@ theorem leptonChargedCurrentCouplings_chargeConj :
 theorem antileptonChargedCurrentCouplings_chargeConj :
     antileptonChargedCurrentCouplings.chargeConj = leptonChargedCurrentCouplings := by
   ext <;> simp
-
-/-- **The chiral decomposition of the vector/axial factor.** The vertex factor `g_V - g_A γ⁵` is
-`2 g_L P_L + 2 g_R P_R`, with `P_L`, `P_R` the left and right chiral projectors. -/
-theorem va_eq_smul_leftChiralProjector_add_smul_rightChiralProjector (c : VectorAxialCouplings) :
-    c.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) - c.gA • γ5 =
-      ((2 * c.gL : ℝ) : ℂ) • leftChiralProjector + ((2 * c.gR : ℝ) : ℂ) • rightChiralProjector := by
-  rw [leftChiralProjector_eq, rightChiralProjector_eq, VectorAxialCouplings.gL_def,
-    VectorAxialCouplings.gR_def, ← Complex.coe_smul, ← Complex.coe_smul]
-  push_cast
-  module
 
 /-- The lepton vertex matrix `1 - γ⁵` is twice the left chiral projector. -/
 theorem leptonChargedCurrentCouplings_va_eq_two_smul_leftChiralProjector :
