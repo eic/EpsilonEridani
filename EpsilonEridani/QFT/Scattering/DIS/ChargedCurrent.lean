@@ -78,9 +78,10 @@ The quark-parton model makes the following consequences exact at leading order.
 * `f2CCMinusLO`, `xf3CCMinusLO`: `F₂` and `x F₃` for `W⁻` absorption.
 * `f2CCPlusLO`, `xf3CCPlusLO`: `F₂` and `x F₃` for `W⁺` absorption.
 * `wMinusSpecies`, `wPlusSpecies`: the parton species that absorb a `W⁻` and a `W⁺`, whose
-  densities are the ones that enter the structure functions. They are swapped by charge
-  conjugation (`conj_mem_wMinusSpecies_iff`) and are disjoint exactly when no flavour is both
-  up-type and down-type (`disjoint_wMinusSpecies_wPlusSpecies_iff`).
+  densities are the ones that enter the structure functions (`dependsOn_f2CCMinusLO` and its
+  siblings). They are swapped by charge conjugation (`conj_mem_wMinusSpecies_iff`) and are
+  disjoint exactly when no flavour is both up-type and down-type
+  (`disjoint_wMinusSpecies_wPlusSpecies_iff`).
 
 ## References
 
@@ -674,12 +675,90 @@ theorem conj_mem_wPlusSpecies_iff (s : Species Flavor) :
 up-type and down-type. -/
 theorem disjoint_wMinusSpecies_wPlusSpecies_iff :
     Disjoint (wMinusSpecies up down) (wPlusSpecies up down) ↔ ∀ i j, up i ≠ down j := by
-  simp only [wMinusSpecies, wPlusSpecies, Set.disjoint_union_left, Set.disjoint_union_right,
-    Set.disjoint_range_iff, ne_eq, Species.quark.injEq, Species.antiquark.injEq, reduceCtorEq,
-    not_false_eq_true, implies_true, and_true, true_and]
-  exact ⟨And.left, fun h => ⟨h, fun j i => Ne.symm (h i j)⟩⟩
+  simp [wMinusSpecies, wPlusSpecies, Set.disjoint_range_iff]
+  grind
 
 end AbsorbingSpecies
+
+/-!
+## Dependence on the mixing matrix and on the parton densities
+-/
+
+section Dependence
+
+variable {up down f x Q2}
+
+/-- `F₂^{W⁻}` depends on the mixing matrix only through the moduli of its entries. -/
+theorem f2CCMinusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
+    f2CCMinusLO V up down f x Q2 = f2CCMinusLO W up down f x Q2 := by
+  simp only [f2CCMinusLO_def, hVW]
+
+/-- `x F₃^{W⁻}` depends on the mixing matrix only through the moduli of its entries. -/
+theorem xf3CCMinusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
+    xf3CCMinusLO V up down f x Q2 = xf3CCMinusLO W up down f x Q2 := by
+  simp only [xf3CCMinusLO_def, hVW]
+
+/-- `F₂^{W⁺}` depends on the mixing matrix only through the moduli of its entries. -/
+theorem f2CCPlusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
+    f2CCPlusLO V up down f x Q2 = f2CCPlusLO W up down f x Q2 := by
+  simp only [f2CCPlusLO_def, hVW]
+
+/-- `x F₃^{W⁺}` depends on the mixing matrix only through the moduli of its entries. -/
+theorem xf3CCPlusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
+    xf3CCPlusLO V up down f x Q2 = xf3CCPlusLO W up down f x Q2 := by
+  simp only [xf3CCPlusLO_def, hVW]
+
+variable (V up down x Q2)
+
+/-- **Flavour selection for `F₂^{W⁻}`.** It depends on the parton densities only through those of
+the species that absorb a `W⁻`. -/
+theorem dependsOn_f2CCMinusLO :
+    DependsOn (fun f : Pdf (Species Flavor) => f2CCMinusLO V up down f x Q2)
+      (wMinusSpecies up down) := by
+  intro f f' hff'
+  have hq (i : ι) : f (quark (up i)) = f' (quark (up i)) :=
+    hff' _ ((quark_mem_wMinusSpecies_iff up down _).2 ⟨i, rfl⟩)
+  have ha (j : κ) : f (antiquark (down j)) = f' (antiquark (down j)) :=
+    hff' _ ((antiquark_mem_wMinusSpecies_iff up down _).2 ⟨j, rfl⟩)
+  simp only [f2CCMinusLO_def, hq, ha]
+
+/-- **Flavour selection for `x F₃^{W⁻}`.** It depends on the parton densities only through those
+of the species that absorb a `W⁻`. -/
+theorem dependsOn_xf3CCMinusLO :
+    DependsOn (fun f : Pdf (Species Flavor) => xf3CCMinusLO V up down f x Q2)
+      (wMinusSpecies up down) := by
+  intro f f' hff'
+  have hq (i : ι) : f (quark (up i)) = f' (quark (up i)) :=
+    hff' _ ((quark_mem_wMinusSpecies_iff up down _).2 ⟨i, rfl⟩)
+  have ha (j : κ) : f (antiquark (down j)) = f' (antiquark (down j)) :=
+    hff' _ ((antiquark_mem_wMinusSpecies_iff up down _).2 ⟨j, rfl⟩)
+  simp only [xf3CCMinusLO_def, hq, ha]
+
+/-- **Flavour selection for `F₂^{W⁺}`.** It depends on the parton densities only through those of
+the species that absorb a `W⁺`. -/
+theorem dependsOn_f2CCPlusLO :
+    DependsOn (fun f : Pdf (Species Flavor) => f2CCPlusLO V up down f x Q2)
+      (wPlusSpecies up down) := by
+  intro f f' hff'
+  have hq (j : κ) : f (quark (down j)) = f' (quark (down j)) :=
+    hff' _ ((quark_mem_wPlusSpecies_iff up down _).2 ⟨j, rfl⟩)
+  have ha (i : ι) : f (antiquark (up i)) = f' (antiquark (up i)) :=
+    hff' _ ((antiquark_mem_wPlusSpecies_iff up down _).2 ⟨i, rfl⟩)
+  simp only [f2CCPlusLO_def, hq, ha]
+
+/-- **Flavour selection for `x F₃^{W⁺}`.** It depends on the parton densities only through those
+of the species that absorb a `W⁺`. -/
+theorem dependsOn_xf3CCPlusLO :
+    DependsOn (fun f : Pdf (Species Flavor) => xf3CCPlusLO V up down f x Q2)
+      (wPlusSpecies up down) := by
+  intro f f' hff'
+  have hq (j : κ) : f (quark (down j)) = f' (quark (down j)) :=
+    hff' _ ((quark_mem_wPlusSpecies_iff up down _).2 ⟨j, rfl⟩)
+  have ha (i : ι) : f (antiquark (up i)) = f' (antiquark (up i)) :=
+    hff' _ ((antiquark_mem_wPlusSpecies_iff up down _).2 ⟨i, rfl⟩)
+  simp only [xf3CCPlusLO_def, hq, ha]
+
+end Dependence
 
 end DIS
 end Scattering

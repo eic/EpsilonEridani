@@ -97,6 +97,29 @@ theorem helicityLeptonicContraction_eq (h : Bool) (c d : FermionNeutralCurrentCo
     Complex.I_re, Complex.I_im, Complex.re_ofNat, Complex.im_ofNat]
   ring
 
+/-- The contraction depends on the helicity and on the parity-odd structure function only through
+the product `λ F₃`, and on the two vertices only through the product `c_λ d_λ` of their chiral
+couplings. This holds at every kinematic point. -/
+theorem helicityLeptonicContraction_congr {h h' : Bool} {c d c' d' : FermionNeutralCurrentCouplings}
+    {F3 F3' : ℝ} (hcd : c.helicityCoupling h * d.helicityCoupling h =
+      c'.helicityCoupling h' * d'.helicityCoupling h')
+    (hF : helicitySign h * F3 = helicitySign h' * F3') (F1 F2 : ℝ) :
+    helicityLeptonicContraction K h c d F1 F2 F3 =
+      helicityLeptonicContraction K h' c' d' F1 F2 F3' := by
+  -- Both sides are `2 c_λ d_λ (S + λ F₃ A)` with `S`, `A` independent of the helicity and `F₃`.
+  have key (h : Bool) (c d : FermionNeutralCurrentCouplings) (F3 : ℝ) :
+      helicityLeptonicContraction K h c d F1 F2 F3 =
+        2 * (c.helicityCoupling h * d.helicityCoupling h) *
+          (minkowskiContract (lMuNu g K) (fromF1F2 g K F1 (F2 / g K.p K.q)) +
+            helicitySign h * F3 * (minkowskiContract (lMuNuOdd minkowskiVolumeForm K)
+              (aOfAlt minkowskiVolumeForm K) / (2 * g K.p K.q))) := by
+    rw [helicityLeptonicContraction_eq, fromF1F2F3_flip isSymm_toBilinForm_minkowskiProduct
+      ((isAlt_aOfAlt minkowskiVolumeForm K).smul _), fromF1F2F3_def, smul_smul,
+      minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
+        (isAlt_aOfAlt minkowskiVolumeForm K)]
+    ring
+  rw [key, key, hcd, hF]
+
 /-- The contraction evaluated in the DIS invariants, for massless incident and outgoing
 leptons and target mass `M`. The factor of the coupling product comes from the two vertices.
 The identity remains valid when `p·q = 0`, since both sides then vanish. -/

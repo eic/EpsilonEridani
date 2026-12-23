@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.Contraction
+public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.ChargedCurrent
 public import EpsilonEridani.QFT.Scattering.DIS.ChargedCurrent
 
 /-!
@@ -38,8 +39,8 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
 ## Main results
 
 * `CrossSection.chargedCurrent_eq_mul_crossSectionBracket`: for massless leptons and target mass
-  `M`, the trace contraction is `G_F²/(16π x) (M_W²/(M_W² + Q²))² (g_V - λ g_A)²` times the
-  inclusive bracket `Inclusive.crossSectionBracket` at helicity sign `λ`.
+  `M`, the charged-current cross section is `G_F²/(16π x) (M_W²/(M_W² + Q²))² (g_V - λ g_A)²`
+  times the inclusive bracket `Inclusive.crossSectionBracket` at helicity sign `λ`.
 * **The helicity theorem.** `CrossSection.chargedCurrent_true_eq_zero_of_gR_eq_zero`: for a purely
   left-handed vertex (`g_R = 0`), the cross section of a right-handed beam vanishes identically, at
   every kinematic point and for all structure functions `F₁`, `F₂`, `F₃`. The proof is the chiral
@@ -54,8 +55,9 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   `CrossSection.chargedCurrentPlusLO` evaluate the cross section on the parton-model structure
   functions `DIS.f2CCMinusLO`, `DIS.xf3CCMinusLO` (and their `W⁺` versions) with mixing matrix `V`
   and the Callan–Gross `F₁ = F₂ / (2x)`. They depend on `V` only through the moduli of its entries
-  (`CrossSection.chargedCurrentMinusLO_eq_of_norm_eq`). For an electron and a positron beam they
-  are the textbook `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (u_i + (1-y)² dbar_j)` and
+  (`CrossSection.chargedCurrentMinusLO_eq_of_norm_eq`). For a left-handed electron and a
+  right-handed positron, with massless leptons and target and `x ≠ 0`, they are
+  `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (u_i + (1-y)² dbar_j)` and
   `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (ū_i + (1-y)² d_j)`
   (`CrossSection.chargedCurrentMinusLO_lepton_false`,
   `CrossSection.chargedCurrentPlusLO_antilepton_true`).
@@ -63,12 +65,14 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   (`DIS.wMinusSpecies`), a `W⁺` by the down-type quarks and the up-type antiquarks
   (`DIS.wPlusSpecies`). The leading-order cross sections depend only on the densities of
   these species (`CrossSection.dependsOn_chargedCurrentMinusLO`,
-  `CrossSection.dependsOn_chargedCurrentPlusLO`). For a left-handed electron and a
+  `CrossSection.dependsOn_chargedCurrentPlusLO`), as the structure functions do
+  (`DIS.dependsOn_f2CCMinusLO` and its siblings). For a left-handed electron and a
   right-handed positron these sets are exactly the species the cross section sees: it is
   determined by the densities on a set `S` if and only if `S` contains them
   (`CrossSection.dependsOn_chargedCurrentMinusLO_lepton_false_iff`,
-  `CrossSection.dependsOn_chargedCurrentPlusLO_antilepton_true_iff`), provided `y ≠ 1` and no
-  row or column of the mixing matrix vanishes.
+  `CrossSection.dependsOn_chargedCurrentPlusLO_antilepton_true_iff`), under the nondegeneracy
+  hypotheses of these theorems: massless leptons and target, `p·k ≠ 0`, `x ≠ 0`, `G_F ≠ 0`,
+  `M_W ≠ 0`, `Q² ≥ 0`, `y ≠ 1` and no vanishing row or column of the mixing matrix.
 * **Charge conjugation.** A right-handed antilepton on the parity-odd structure function `-F₃`
   has the cross section of a left-handed lepton on `F₃`, at every kinematic point
   (`CrossSection.chargedCurrent_antilepton_true_neg_eq_chargedCurrent_lepton_false`), so at
@@ -125,8 +129,8 @@ theorem chargedCurrent_def (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings) 
   (rfl)
 
 /-- **The charged-current cross section in the structure functions.** For massless leptons and
-target mass `M`, the trace contraction is the coupling factor `(c_V - λ c_A)²` of the two
-vertices times `G_F² / (16 π x) (M_W² / (M_W² + Q²))²` and the inclusive bracket at helicity
+target mass `M`, the charged-current cross section is the coupling factor `(c_V - λ c_A)²` of the
+two vertices times `G_F² / (16 π x) (M_W² / (M_W² + Q²))²` and the inclusive bracket at helicity
 sign `λ`. When `p·q = 0`, both sides vanish under the totalised division convention. -/
 theorem chargedCurrent_eq_mul_crossSectionBracket (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings)
     (h : Bool) (M F1 F2 F3 : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0)
@@ -229,25 +233,25 @@ theorem chargedCurrentPlusLO_def :
         (xf3CCPlusLO V up down f (K.xBj g) (K.Q2 g) / K.xBj g) :=
   (rfl)
 
-/-- A right-handed electron absorbs no `W⁻`. -/
+/-- A right-handed electron has no leading-order `W⁻`-exchange cross section. -/
 @[simp]
 theorem chargedCurrentMinusLO_lepton_true :
     chargedCurrentMinusLO K GF mW leptonChargedCurrentCouplings true V up down f = 0 :=
   chargedCurrent_lepton_true K GF mW _ _ _
 
-/-- A left-handed positron absorbs no `W⁺`. -/
+/-- A left-handed positron has no leading-order `W⁺`-exchange cross section. -/
 @[simp]
 theorem chargedCurrentPlusLO_antilepton_false :
     chargedCurrentPlusLO K GF mW antileptonChargedCurrentCouplings false V up down f = 0 :=
   chargedCurrent_antilepton_false K GF mW _ _ _
 
-/-- A left-handed antineutrino absorbs no `W⁻`. -/
+/-- A left-handed antineutrino has no leading-order `W⁻`-exchange cross section. -/
 @[simp]
 theorem chargedCurrentMinusLO_antilepton_false :
     chargedCurrentMinusLO K GF mW antileptonChargedCurrentCouplings false V up down f = 0 :=
   chargedCurrent_antilepton_false K GF mW _ _ _
 
-/-- A right-handed neutrino absorbs no `W⁺`. -/
+/-- A right-handed neutrino has no leading-order `W⁺`-exchange cross section. -/
 @[simp]
 theorem chargedCurrentPlusLO_lepton_true :
     chargedCurrentPlusLO K GF mW leptonChargedCurrentCouplings true V up down f = 0 :=
@@ -263,14 +267,16 @@ whose entries have equal moduli give the same leading-order cross section. -/
 theorem chargedCurrentMinusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
     chargedCurrentMinusLO K GF mW ℓ h V up down f =
       chargedCurrentMinusLO K GF mW ℓ h W up down f := by
-  simp only [chargedCurrentMinusLO_def, f2CCMinusLO_def, xf3CCMinusLO_def, hVW]
+  rw [chargedCurrentMinusLO_def, chargedCurrentMinusLO_def, f2CCMinusLO_eq_of_norm_eq hVW,
+    xf3CCMinusLO_eq_of_norm_eq hVW]
 
 variable {V} in
 /-- **The `W⁺` cross section sees only the moduli of the mixing matrix.** -/
 theorem chargedCurrentPlusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
     chargedCurrentPlusLO K GF mW ℓ h V up down f =
       chargedCurrentPlusLO K GF mW ℓ h W up down f := by
-  simp only [chargedCurrentPlusLO_def, f2CCPlusLO_def, xf3CCPlusLO_def, hVW]
+  rw [chargedCurrentPlusLO_def, chargedCurrentPlusLO_def, f2CCPlusLO_eq_of_norm_eq hVW,
+    xf3CCPlusLO_eq_of_norm_eq hVW]
 
 /-!
 ### Charge conjugation
@@ -283,16 +289,10 @@ contraction depends on the helicity sign `λ` and `F₃` only through `λ F₃`.
 theorem chargedCurrent_antilepton_true_neg_eq_chargedCurrent_lepton_false (F1 F2 F3 : ℝ) :
     chargedCurrent K GF mW antileptonChargedCurrentCouplings true F1 F2 (-F3) =
       chargedCurrent K GF mW leptonChargedCurrentCouplings false F1 F2 F3 := by
-  simp only [chargedCurrent_def, helicityLeptonicContraction_def, helicityLeptonicTrace_eq,
-    FermionNeutralCurrentCouplings.helicityCoupling_def, helicitySign_true, helicitySign_false,
-    antileptonChargedCurrentCouplings_gV, antileptonChargedCurrentCouplings_gA,
-    leptonChargedCurrentCouplings_gV, leptonChargedCurrentCouplings_gA]
+  simp only [chargedCurrent_def]
   congr 1
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  simp only [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im, Complex.sub_re,
-    Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-    Complex.re_ofNat, Complex.im_ofNat]
-  ring
+  exact helicityLeptonicContraction_congr K
+    (by norm_num [FermionNeutralCurrentCouplings.helicityCoupling_def]) (by simp) F1 F2
 
 /-- **The positron cross section is the electron cross section of the charge-conjugate target.**
 The leading-order `W⁺` cross section of a right-handed positron is the `W⁻` cross section of a
@@ -328,9 +328,9 @@ theorem chargedCurrentMinusLO_lepton_false (hk : g K.k K.k = 0)
         (1 - K.yInel g) ^ 2 *
           ∑ j, (∑ i, ‖V i j‖ ^ 2) * f (antiquark (down j)) (K.xBj g) (K.Q2 g) := by
     simp only [mul_add, Finset.sum_add_distrib, Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm (f := fun i j =>
-      ‖V i j‖ ^ 2 * ((1 - K.yInel g) ^ 2 * f (antiquark (down j)) (K.xBj g) (K.Q2 g)))]
-    exact congrArg _ (Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
+    congr 1
+    exact Finset.sum_comm.trans
+      (Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
   rw [hsum]
   simp only [crossSectionBracket_def, FermionNeutralCurrentCouplings.helicityCoupling_def,
     helicitySign_false, leptonChargedCurrentCouplings_gV, leptonChargedCurrentCouplings_gA,
@@ -363,11 +363,11 @@ theorem dependsOn_chargedCurrentMinusLO :
     DependsOn (fun f : Pdf (Species Flavor) => chargedCurrentMinusLO K GF mW ℓ h V up down f)
       (wMinusSpecies up down) := by
   intro f f' hff'
-  have hq : ∀ i, f (quark (up i)) = f' (quark (up i)) := fun i =>
-    hff' _ ((quark_mem_wMinusSpecies_iff up down _).2 ⟨i, rfl⟩)
-  have ha : ∀ j, f (antiquark (down j)) = f' (antiquark (down j)) := fun j =>
-    hff' _ ((antiquark_mem_wMinusSpecies_iff up down _).2 ⟨j, rfl⟩)
-  simp only [chargedCurrentMinusLO_def, f2CCMinusLO_def, xf3CCMinusLO_def, hq, ha]
+  have h2 : f2CCMinusLO V up down f (K.xBj g) (K.Q2 g) = f2CCMinusLO V up down f' _ _ :=
+    dependsOn_f2CCMinusLO V up down _ _ hff'
+  have h3 : xf3CCMinusLO V up down f (K.xBj g) (K.Q2 g) = xf3CCMinusLO V up down f' _ _ :=
+    dependsOn_xf3CCMinusLO V up down _ _ hff'
+  simp only [chargedCurrentMinusLO_def, h2, h3]
 
 /-- **Flavour selection for `W⁺`.** The leading-order `W⁺` cross section depends on the parton
 densities only through those of the down-type quarks and the up-type antiquarks. -/
@@ -375,11 +375,11 @@ theorem dependsOn_chargedCurrentPlusLO :
     DependsOn (fun f : Pdf (Species Flavor) => chargedCurrentPlusLO K GF mW ℓ h V up down f)
       (wPlusSpecies up down) := by
   intro f f' hff'
-  have hq : ∀ j, f (quark (down j)) = f' (quark (down j)) := fun j =>
-    hff' _ ((quark_mem_wPlusSpecies_iff up down _).2 ⟨j, rfl⟩)
-  have ha : ∀ i, f (antiquark (up i)) = f' (antiquark (up i)) := fun i =>
-    hff' _ ((antiquark_mem_wPlusSpecies_iff up down _).2 ⟨i, rfl⟩)
-  simp only [chargedCurrentPlusLO_def, f2CCPlusLO_def, xf3CCPlusLO_def, hq, ha]
+  have h2 : f2CCPlusLO V up down f (K.xBj g) (K.Q2 g) = f2CCPlusLO V up down f' _ _ :=
+    dependsOn_f2CCPlusLO V up down _ _ hff'
+  have h3 : xf3CCPlusLO V up down f (K.xBj g) (K.Q2 g) = xf3CCPlusLO V up down f' _ _ :=
+    dependsOn_xf3CCPlusLO V up down _ _ hff'
+  simp only [chargedCurrentPlusLO_def, h2, h3]
 
 section Selection
 
@@ -399,10 +399,12 @@ private theorem chargedCurrentMinusLO_lepton_false_single_ne_zero [DecidableEq F
   have hW : mW ^ 2 + K.Q2 g ≠ 0 := by positivity
   refine mul_ne_zero (mul_ne_zero (div_ne_zero (pow_ne_zero 2 hGF) Real.pi_ne_zero)
     (pow_ne_zero 2 (div_ne_zero (pow_ne_zero 2 hmW) hW))) ?_
-  obtain ⟨u, hu⟩ : ∃ u : Pdf (Species Flavor), u = Pi.single s 1 := ⟨_, rfl⟩
-  rw [← hu]
+  -- Name the test density, so that the positivity bounds below can be stated for it.
+  generalize hu : (Pi.single s 1 : Pdf (Species Flavor)) = u
   have h0 (t : Species Flavor) : 0 ≤ u t (K.xBj g) (K.Q2 g) := by
-    rcases eq_or_ne t s with rfl | ht <;> simp [*]
+    rcases eq_or_ne t s with rfl | ht
+    · simp [← hu]
+    · simp [← hu, ht]
   -- Every term is nonnegative, and the row or column of `s` contains a positive one.
   have hterm (i j) : 0 ≤ ‖V i j‖ ^ 2 * (u (quark (up i)) (K.xBj g) (K.Q2 g) +
       (1 - K.yInel g) ^ 2 * u (antiquark (down j)) (K.xBj g) (K.Q2 g)) :=
@@ -417,10 +419,10 @@ private theorem chargedCurrentMinusLO_lepton_false_single_ne_zero [DecidableEq F
   refine ne_of_gt ?_
   rcases (mem_wMinusSpecies_iff up down s).1 hs with ⟨i₀, rfl⟩ | ⟨j₀, rfl⟩
   · obtain ⟨j, hj⟩ := hrow i₀
-    exact hpos hj (add_pos_of_pos_of_nonneg (by simp [hu]) (mul_nonneg (sq_nonneg _) (h0 _)))
+    exact hpos hj (add_pos_of_pos_of_nonneg (by simp [← hu]) (mul_nonneg (sq_nonneg _) (h0 _)))
   · obtain ⟨i, hi⟩ := hcol j₀
     have hy' : 1 - K.yInel g ≠ 0 := sub_ne_zero.2 hy.symm
-    exact hpos hi (add_pos_of_nonneg_of_pos (h0 _) (by simpa [hu] using even_two.pow_pos hy'))
+    exact hpos hi (add_pos_of_nonneg_of_pos (h0 _) (by simpa [← hu] using even_two.pow_pos hy'))
 
 /-- **Flavour selection for an electron beam: the minimal set of species.** For a left-handed
 electron, the leading-order `W⁻` cross section is determined by the densities
@@ -439,7 +441,7 @@ theorem dependsOn_chargedCurrentMinusLO_lepton_false_iff {S : Set (Species Flavo
   by_contra hsS
   apply chargedCurrentMinusLO_lepton_false_single_ne_zero hk hk' hp hpk hx hGF hmW hQ2 hy hrow hcol
     hs
-  refine (hS (y := 0) fun t ht => ?_).trans ?_
+  refine (@hS _ 0 fun t ht => ?_).trans ?_
   · simp [Pi.single_eq_of_ne (ne_of_mem_of_not_mem ht hsS)]
   · simp [chargedCurrentMinusLO_lepton_false K GF mW V up down _ hk hk' hp hpk hx]
 
@@ -459,7 +461,7 @@ theorem dependsOn_chargedCurrentPlusLO_antilepton_true_iff {S : Set (Species Fla
     ((conj_mem_wMinusSpecies_iff up down s).2 hs)
   rw [← chargeConj_single, ←
     chargedCurrentPlusLO_antilepton_true_eq_chargedCurrentMinusLO_chargeConj K GF mW V up down]
-  refine (hS (y := 0) fun t ht => ?_).trans ?_
+  refine (@hS _ 0 fun t ht => ?_).trans ?_
   · simp [Pi.single_eq_of_ne (ne_of_mem_of_not_mem ht hsS)]
   · simp [chargedCurrentPlusLO_antilepton_true K GF mW V up down _ hk hk' hp hpk hx]
 
