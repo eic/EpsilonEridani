@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L2SpaceExtensions
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 
 /-!
@@ -72,7 +73,7 @@ open MeasureTheory
 namespace EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker
 
 variable {Ω E : Type*} {m m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
-  [IsFiniteMeasure μ] {A : Ω → E}
+  {A : Ω → E}
 
 section SubSigmaAlgebra
 
@@ -80,10 +81,11 @@ section SubSigmaAlgebra
 conditional expectation on a coarser σ-algebra `m` leaves the coherent cross section unchanged. -/
 @[simp]
 theorem coherentCrossSection_condExp [NormedSpace ℝ E] [CompleteSpace E] (hm : m ≤ mΩ)
-    (A : Ω → E) : coherentCrossSection μ (μ[A | m]) = coherentCrossSection μ A := by
+    [SigmaFinite (μ.trim hm)] (A : Ω → E) :
+    coherentCrossSection μ (μ[A | m]) = coherentCrossSection μ A := by
   rw [coherentCrossSection_def, coherentCrossSection_def, integral_condExp hm]
 
-variable [InnerProductSpace ℝ E] [CompleteSpace E]
+variable [InnerProductSpace ℝ E] [CompleteSpace E] [IsFiniteMeasure μ]
 
 /-- **The incoherent cross section lost under coarse-graining.** For a square-integrable
 amplitude `A` and a coarser σ-algebra `m`, the incoherent cross section of the coarse amplitude
@@ -114,19 +116,10 @@ not resolve the configurations that `m` identifies. -/
 theorem incoherentCrossSection_condExp_eq_iff (hm : m ≤ mΩ) (hA : MemLp A 2 μ) :
     incoherentCrossSection μ (μ[A | m]) = incoherentCrossSection μ A ↔
       AEStronglyMeasurable[m] A μ := by
-  have hsub : MemLp (fun ω ↦ A ω - μ[A | m] ω) 2 μ := hA.sub (hA.condExp one_le_two)
-  have hint : Integrable (fun ω ↦ ‖A ω - μ[A | m] ω‖ ^ 2) μ :=
-    (memLp_two_iff_integrable_sq_norm hsub.aestronglyMeasurable).1 hsub
   rw [← incoherentCrossSection_condExp_add_integral_norm_sub_condExp_sq hm hA, left_eq_add,
-    integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
-  constructor
-  · intro h
-    refine ⟨μ[A | m], stronglyMeasurable_condExp, ?_⟩
-    filter_upwards [h] with ω hω
-    simpa [sub_eq_zero] using hω
-  · intro h
-    filter_upwards [condExp_of_aestronglyMeasurable' hm h (hA.integrable one_le_two)] with ω hω
-    simp [hω]
+    hA.integral_norm_sub_sq_eq_zero_iff (hA.condExp one_le_two)]
+  exact ⟨fun h ↦ ⟨μ[A | m], stronglyMeasurable_condExp, h⟩,
+    fun h ↦ (condExp_of_aestronglyMeasurable' hm h (hA.integrable one_le_two)).symm⟩
 
 /-- **Monotonicity under refinement.** For a square-integrable amplitude `A` and σ-algebras
 `m₁ ≤ m₂` describing the target ever more finely, the coarse amplitudes satisfy
@@ -149,14 +142,14 @@ configurations to coarse ones, and let the coarse amplitude `A'` be the fibre av
 amplitude `A`, i.e. `A' ∘ π = μ[A | mΩ'.comap π]` almost everywhere. Then the coherent cross
 section off the coarse target `μ.map π` is that off the fine target. -/
 theorem coherentCrossSection_map_of_ae_eq_condExp [NormedSpace ℝ E] [CompleteSpace E]
-    (hπ : Measurable π)
+    (hπ : Measurable π) [SigmaFinite (μ.trim hπ.comap_le)]
     (hA' : AEStronglyMeasurable A' (μ.map π))
     (hA'A : (fun ω ↦ A' (π ω)) =ᵐ[μ] μ[A | mΩ'.comap π]) :
     coherentCrossSection (μ.map π) A' = coherentCrossSection μ A := by
   rw [coherentCrossSection_map hπ.aemeasurable hA', coherentCrossSection_congr_ae hA'A,
     coherentCrossSection_condExp hπ.comap_le]
 
-variable [InnerProductSpace ℝ E] [CompleteSpace E]
+variable [InnerProductSpace ℝ E] [CompleteSpace E] [IsFiniteMeasure μ]
 
 /-- **The incoherent cross section lost under coarse-graining.** Let `π : Ω → Ω'` map fine target
 configurations to coarse ones, and let the coarse amplitude `A'` be the fibre average of the
@@ -195,14 +188,8 @@ theorem incoherentCrossSection_map_eq_iff (hπ : Measurable π)
     (hA'A : (fun ω ↦ A' (π ω)) =ᵐ[μ] μ[A | mΩ'.comap π]) (hA : MemLp A 2 μ) :
     incoherentCrossSection (μ.map π) A' = incoherentCrossSection μ A ↔
       A =ᵐ[μ] fun ω ↦ A' (π ω) := by
-  have hsub : MemLp (fun ω ↦ A ω - A' (π ω)) 2 μ :=
-    (hA.sub (hA.condExp (m := mΩ'.comap π) one_le_two)).ae_eq
-      (hA'A.mono fun ω hω ↦ by simp only [Pi.sub_apply, hω])
-  have hint : Integrable (fun ω ↦ ‖A ω - A' (π ω)‖ ^ 2) μ :=
-    (memLp_two_iff_integrable_sq_norm hsub.aestronglyMeasurable).1 hsub
   rw [← incoherentCrossSection_map_add_integral_norm_sub_sq hπ hA' hA'A hA, left_eq_add,
-    integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
-  exact Filter.eventually_congr (.of_forall fun ω ↦ by simp [sub_eq_zero])
+    hA.integral_norm_sub_sq_eq_zero_iff ((hA.condExp one_le_two).ae_eq hA'A.symm)]
 
 end Pushforward
 
