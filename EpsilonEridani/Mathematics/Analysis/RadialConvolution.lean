@@ -12,11 +12,10 @@ import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 # Convolution of radially decreasing functions
 
 The convolution of two real-valued functions that decrease with distance from the origin also
-decreases with distance, wherever the convolution exists. Reflecting across the perpendicular
-bisector of two evaluation points pairs the integrands in the convolution. On the side of the
-bisector containing the origin, the two differences of function values have the same sign.
-The argument uses TauCeti's `dist_le_dist_hyperplaneReflection` and
-`measurePreserving_hyperplaneReflection`.
+decreases with distance, wherever the convolution exists. This gives radial monotonicity of
+overlap kernels formed by integrating the product of two displaced radial profiles. In
+particular, the overlap of two radially decreasing nuclear thickness functions decreases
+with the impact parameter.
 -/
 
 public section
@@ -41,6 +40,7 @@ theorem convolution_mul_le_of_norm_le {f g : E → ℝ}
       (f ⋆[ContinuousLinearMap.mul ℝ ℝ, μ] g) x := by
   rcases eq_or_ne x y with rfl | hne
   · rfl
+  -- The geometric comparison and measure preservation use TauCeti's hyperplane reflection lemmas.
   -- The perpendicular bisector of `x` and `y` has normal `x - y`. Its closed half-space
   -- containing `x` also contains the origin, because `‖x‖ ≤ ‖y‖`.
   let ν := x - y
