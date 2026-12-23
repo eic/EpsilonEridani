@@ -9,8 +9,6 @@ public import Physlib.Relativity.Causality.TimeLike
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Spanning
-import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.IsometryEquivExtensions
-import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Extension
 import Mathlib.LinearAlgebra.Basis.Bilinear
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
@@ -92,15 +90,6 @@ theorem exists_minkowskiIsometryEquiv_of_pullback_eq {d : ℕ} {E : Type*}
       ((minkowskiProduct_symm _ _).trans (hz (F.rangeRestrict a)))
   obtain ⟨g, hg⟩ := iso.exists_extension hnd
   exact ⟨g, fun x => (hg (F.rangeRestrict x)).trans (he x)⟩
-
-/-- An isometry of the Minkowski quadratic form preserves the Minkowski bilinear form. -/
-theorem isOrthogonal_minkowskiIsometryEquiv {d : ℕ}
-    (e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-      (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap) :
-    minkowskiProduct.toBilinForm.IsOrthogonal e.toLinearEquiv.toLinearMap :=
-  LinearMap.BilinForm.isOrthogonal_of_isometryEquiv
-    (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
-    isSymm_toBilinForm_minkowskiProduct e
 
 /-- Families with the same Minkowski Gram matrix are related by a Minkowski isometry
 if some finitely supported linear combination is timelike. -/

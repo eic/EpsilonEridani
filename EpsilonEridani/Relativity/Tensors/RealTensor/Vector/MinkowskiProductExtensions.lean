@@ -10,10 +10,12 @@ public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtension
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Isometry
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.IsometryEquivExtensions
 
 /-!
 # Extensions of the Minkowski product on Lorentz vectors
@@ -30,6 +32,8 @@ declaration order, the file contains:
   hypothesis of the reflexive-form results about light-cone bases in
   `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`, and the symmetry
   hypothesis of the polarization identity below;
+* the preservation of the Minkowski bilinear form by isometries of its quadratic form
+  (`EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
 * the Lorentz action as an isometry of the Minkowski product (`actionIsometry`), through which
   statements about isometries of abstract bilinear forms apply to a change of Lorentz frame;
 * the product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`
@@ -130,6 +134,15 @@ of `LightConeBasis.bilinForm_eq_plus_mul_minus_add` and
 theorem _root_.EpsilonEridani.isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
     (minkowskiProduct (d := d)).toBilinForm.IsSymm :=
   ⟨minkowskiProduct_symm⟩
+
+/-- An isometry of the Minkowski quadratic form preserves the Minkowski bilinear form. -/
+theorem _root_.EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv {d : ℕ}
+    (e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
+      (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap) :
+    minkowskiProduct.toBilinForm.IsOrthogonal e.toLinearEquiv.toLinearMap :=
+  LinearMap.BilinForm.isOrthogonal_of_isometryEquiv
+    (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
+    EpsilonEridani.isSymm_toBilinForm_minkowskiProduct e
 
 /-- The Lorentz action `p ↦ Λ • p` as an isometry of the Minkowski product, which it preserves
 (`minkowskiProduct_invariant`). Through it, statements about isometries `g →bᵢ h` of abstract
