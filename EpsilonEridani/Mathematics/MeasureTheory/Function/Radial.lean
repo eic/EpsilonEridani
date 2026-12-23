@@ -7,10 +7,9 @@ module
 
 public import EpsilonEridani.Mathematics.MeasureTheory.Group.InvariantRepresentative
 public import Mathlib.Analysis.Normed.Group.RadialFunction
-public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
-import Mathlib.Analysis.CStarAlgebra.Basic
+public import EpsilonEridani.Mathematics.MeasureTheory.Group.SpecialOrthogonal
 import Mathlib.Topology.Algebra.Star.Unitary
-import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Geometry.Sphere.Unitary
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -43,38 +42,28 @@ theorem exists_isRadial_ae_eq_iff_forall_ae_eq_comp_rotation (hdim : Module.finr
     (∃ h : E → F, h.IsRadial ∧ f =ᵐ[μ] h) ↔
       ∀ r : E ≃ₗᵢ[ℝ] E, (LinearEquiv.det r.toLinearEquiv : ℝ) = 1 → f ∘ r =ᵐ[μ] f := by
   let G := TauCeti.specialOrthogonalGroup E
-  have : CompactSpace G := isCompact_iff_compactSpace.mp
-    (TauCeti.isClosed_specialOrthogonalGroup (V := E)).isCompact
   let ν : Measure G := Measure.haarMeasure ⊤
   have : ν.IsMulRightInvariant :=
     Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure ν
-  have hpres (a : G) : QuasiMeasurePreserving (a • · : E → E) μ μ :=
-    (Unitary.linearIsometryEquiv a.val).measurePreserving_addHaar μ |>.quasiMeasurePreserving
-  have hcoe : Continuous (fun a : G ↦ (a.val : E →L[ℝ] E)) :=
-    continuous_subtypeVal.comp continuous_subtypeVal
-  have : MeasurableSMul₂ G E :=
-    ⟨((hcoe.comp continuous_fst).clm_apply continuous_snd).measurable⟩
-  have hInv := exists_smul_invariant_ae_eq_iff ν hf hpres
+  have hInv := exists_smul_invariant_ae_eq_iff ν hf
+    (fun a : G ↦ (measurePreserving_smul a μ).quasiMeasurePreserving)
   constructor
   · rintro ⟨h, hrad, heq⟩ r hr
     filter_upwards [(r.measurePreserving_addHaar μ).quasiMeasurePreserving.ae_eq_comp heq,
       heq] with x hx hx'
     exact hx.trans ((hrad (r.norm_map x)).trans hx'.symm)
   · intro hinv
-    have hrot (a : G) :
-        (LinearEquiv.det (Unitary.linearIsometryEquiv a.val).toLinearEquiv : ℝ) = 1 := by
-      rw [← Unitary.det_coe_symm_linearIsometryEquiv, MulEquiv.symm_apply_apply]
-      exact TauCeti.mem_specialOrthogonalGroup_iff.mp a.property
-    obtain ⟨h, hh, heq⟩ := hInv.mpr fun a ↦ hinv (Unitary.linearIsometryEquiv a.val) (hrot a)
+    obtain ⟨h, hh, heq⟩ := hInv.mpr fun a ↦ hinv (Unitary.linearIsometryEquiv a.val)
+      (det_linearIsometryEquiv_specialOrthogonalGroup_eq_one a)
     refine ⟨h, ?_, heq⟩
     intro x y hxy
-    obtain ⟨r, hr, hmap⟩ := TauCeti.exists_det_eq_one_apply_eq hdim hxy
-    let a : G := ⟨Unitary.linearIsometryEquiv.symm r, by
-      rw [TauCeti.mem_specialOrthogonalGroup_iff, Unitary.det_coe_symm_linearIsometryEquiv, hr]⟩
+    have : Fact (Module.finrank ℝ E ≠ 1) := ⟨hdim⟩
+    let x' : Metric.sphere (0 : E) ‖x‖ := ⟨x, mem_sphere_zero_iff_norm.mpr rfl⟩
+    let y' : Metric.sphere (0 : E) ‖x‖ := ⟨y, mem_sphere_zero_iff_norm.mpr hxy.symm⟩
+    obtain ⟨a, ha'⟩ := MulAction.exists_smul_eq (TauCeti.specialOrthogonalGroup E) x' y'
     have ha : a • x = y := by
-      simpa only [a, Subgroup.mk_smul, Submonoid.smul_def,
-        Unitary.coe_symm_linearIsometryEquiv_apply, ContinuousLinearMap.smul_def,
-        LinearIsometryEquiv.coe_coe''] using hmap
+      simpa only [Subgroup.smul_def, TauCeti.Sphere.coe_smul_of_isIsometricSMul, x', y'] using
+        congrArg Subtype.val ha'
     exact (hh a x).symm.trans (congrArg h ha)
 
 end EpsilonEridani

@@ -37,7 +37,7 @@ local notation "S" => Metric.sphere (0 : V) 1
 local notation "R" => Set.Ioi (0 : ℝ)
 local notation "I" => (Σ l : ℕ, Fin (2 * l + 1))
 local notation "i₀" => (⟨0, 0⟩ : I)
-local notation "n" => (Module.finrank ℝ V - 1)
+local notation "radialPower" => (Module.finrank ℝ V - 1)
 
 variable (μ : Measure V) [μ.IsAddHaarMeasure]
 
@@ -45,7 +45,7 @@ variable (μ : Measure V) [μ.IsAddHaarMeasure]
 theorem mem_partialWaveSubmodule_zero_of_ae_eq_norm (f : Lp ℝ 2 μ) (g : ℝ → ℝ)
     (hg : f =ᵐ[μ] fun x ↦ g ‖x‖) : f ∈ partialWaveSubmodule μ 0 := by
   obtain ⟨c, hc, hconst⟩ := exists_ne_zero_sphericalHarmonic_zero_eq_const μ
-  let ν := Measure.volumeIoiPow n
+  let ν := Measure.volumeIoiPow radialPower
   let F := polarLpEquiv ℝ μ f
   have hpolar : F =ᵐ[μ.toSphere.prod ν] fun q : S × R ↦ g q.2.val := by
     filter_upwards [coeFn_polarLpEquiv ℝ μ f, μ.ae_toSphere_prod_volumeIoiPow_of_ae hg]
@@ -65,7 +65,7 @@ theorem mem_partialWaveSubmodule_zero_of_ae_eq_norm (f : Lp ℝ 2 μ) (g : ℝ �
     hmem.const_smul c⁻¹
   let v : Lp ℝ 2 ν := hscaled.toLp _
   have hv : v =ᵐ[ν] fun r : R ↦ c⁻¹ * g r.val := hscaled.coeFn_toLp
-  let u := volumeIoiPowL2Equiv ℝ n v
+  let u := volumeIoiPowL2Equiv ℝ radialPower v
   have hu : partialWaveEmbedding μ (sphericalHarmonicHilbertBasis μ) i₀ u = f := by
     apply (polarLpEquiv ℝ μ).injective
     rw [polarLpEquiv_partialWaveEmbedding]
@@ -120,7 +120,7 @@ theorem mem_partialWaveSubmodule_zero_iff_forall_ae_eq_comp_rotation (f : Lp ℝ
     (exists_isRadial_ae_eq_iff_forall_ae_eq_comp_rotation (by simp) (Lp.aestronglyMeasurable f))
 
 /-- Rotation invariance eliminates all partial-wave coefficients of positive degree. -/
-theorem partialWaveTransform_eq_zero_of_rotationInvariant (f : Lp ℝ 2 μ)
+theorem partialWaveTransform_eq_zero_of_forall_ae_eq_comp_rotation (f : Lp ℝ 2 μ)
     (hf : ∀ r : V ≃ₗᵢ[ℝ] V, (LinearEquiv.det r.toLinearEquiv : ℝ) = 1 →
       (⇑f) ∘ r =ᵐ[μ] f) (i : I) (hi : i.1 ≠ 0) :
     partialWaveTransform μ (sphericalHarmonicHilbertBasis μ) f i = 0 :=
