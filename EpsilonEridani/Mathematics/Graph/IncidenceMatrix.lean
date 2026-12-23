@@ -76,6 +76,7 @@ theorem signedIncMatrix_row_eq_zero_iff [NeZero (1 : R)] (e : E(G)) :
     simp [signedIncMatrix_apply, h]
 
 /-- Reversing selected edges negates their rows of the signed incidence matrix. -/
+@[simp]
 theorem signedIncMatrix_reverseOn_apply (p : E(G) → Prop) [DecidablePred p]
     (e : E(G)) (v : V(G)) :
     signedIncMatrix R (o.reverseOn p).tail (o.reverseOn p).head e v =
@@ -104,6 +105,7 @@ theorem isTotallyUnimodular_signedIncMatrix (R : Type*) [CommRing R]
 
 /-- Restricting an orientation to a subgraph restricts its incidence matrix to the corresponding
 rows and columns. -/
+@[simp]
 theorem signedIncMatrix_restrict_apply (R : Type*) [AddGroupWithOne R] {H : Graph α β}
     [DecidableEq V(H)] (o : G.Orientation) (h : H ≤ G) (e : E(H)) (v : V(H)) :
     signedIncMatrix R (o.restrict h).tail (o.restrict h).head e v =
@@ -225,6 +227,21 @@ theorem rank_signedIncMatrix (K : Type w) [CommRing K] [StrongRankCondition K]
     Set.ncard_range_of_injective (Function.LeftInverse.injective hr), Nat.card_coe_set_eq,
     componentCount_eq_natCard_toSimpleGraph]
 
+/-- Pairing the edge differential with edge coefficients equals pairing the potential with
+the boundary, summing over any finite set containing all edge endpoints. -/
+theorem edgeDifferential_dotProduct_eq_sum (R : Type*) [Ring R] (o : G.Orientation)
+    [Fintype E(G)] (f : V(G) → R) (z : E(G) → R)
+    (s : Finset V(G)) (ht : ∀ e, o.tail e ∈ s) (hh : ∀ e, o.head e ∈ s) :
+    edgeDifferential o.tail o.head f ⬝ᵥ z =
+      ∑ v ∈ s, f v * ((signedIncMatrix R o.tail o.head)ᵀ *ᵥ z) v := by
+  classical
+  simp only [dotProduct, edgeDifferential_apply, mulVec, transpose_apply, Finset.mul_sum]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro e _
+  simp [signedIncMatrix_apply, mul_sub, sub_mul, mul_ite, ite_mul, sum_sub_distrib,
+    ht e, hh e, eq_comm]
+
 section CycleCoordinates
 
 variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
@@ -274,20 +291,6 @@ theorem exists_supported_chain_of_reachable {S : Set β} {x y : V(G)}
           abel
   obtain ⟨_, ⟨p⟩⟩ := reachable_def.mp h
   exact hw p x.property y.property
-
-/-- Pairing the edge differential with edge coefficients equals pairing the potential with
-the boundary, summing over any finite set containing all edge endpoints. -/
-theorem edgeDifferential_dotProduct_eq_sum (f : V(G) → R) (z : E(G) → R)
-    (s : Finset V(G)) (ht : ∀ e, o.tail e ∈ s) (hh : ∀ e, o.head e ∈ s) :
-    edgeDifferential o.tail o.head f ⬝ᵥ z =
-      ∑ v ∈ s, f v * ((signedIncMatrix R o.tail o.head)ᵀ *ᵥ z) v := by
-  classical
-  simp only [dotProduct, edgeDifferential_apply, mulVec, transpose_apply, Finset.mul_sum]
-  rw [sum_comm]
-  apply sum_congr rfl
-  intro e _
-  simp [signedIncMatrix_apply, mul_sub, sub_mul, mul_ite, ite_mul, sum_sub_distrib,
-    ht e, hh e, eq_comm]
 
 private theorem edgeDifferential_dotProduct_eq_zero (f : V(G) → R) {z : E(G) → R}
     (hz : z ∈ cycleSpace R o) : edgeDifferential o.tail o.head f ⬝ᵥ z = 0 := by
