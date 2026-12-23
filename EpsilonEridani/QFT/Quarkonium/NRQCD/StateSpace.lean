@@ -53,14 +53,17 @@ being of the form `P ⊗ 1`, they map a product state `x ⊗ φ` to `P x ⊗ φ`
 operator `1 ⊗ A` acting on the orbital factor alone (`Module.End.commute_rTensor_lTensor`). In
 particular an operator of relative motion alone, independent of colour and spin, such as the
 kinetic energy of the relative motion, preserves each colour-spin channel. A colour-dependent
-potential, such as the quarkonium potential (attractive in the colour singlet and repulsive in the
-colour octet), is not of this form: it is block-diagonal only because it is built as
-`∑ ch, colorSpinProj N ch ⊗ V_ch` from the channel projectors themselves.
+potential such as `(T_Q · T_Q̄) ⊗ V(r)` (attractive in the colour singlet and repulsive in the
+colour octet) is not of this form. It preserves each channel for a different reason:
+`T_Q · T_Q̄ = (C_pair - 2 C_F) / 2` is built from the colour Casimir `C_pair` of the pair, which is
+constant on each channel (`rTensor_casimir_genM_mul_colorSpinProj`).
 
 ## Main definitions
 
 * `ColorChannel`, `SpinChannel`: the colour channels (singlet, octet) and the spin channels
   (singlet, triplet) of the pair.
+* `ColorChannel.equivFinTwo`, `SpinChannel.equivFinTwo`: their enumerations by `Fin 2`, singlet
+  first, matching the order of the existing two-projector families.
 * `ColorChannel.proj`, `SpinChannel.proj`: their projectors.
 * `ColorChannel.dim`, `ColorChannel.casimir`: the dimension `1`, `N² - 1` of a colour channel and
   the value `0`, `N` of the colour Casimir on it.
@@ -75,7 +78,7 @@ colour octet), is not of this form: it is block-diagonal only because it is buil
   `completeOrthogonalIdempotents_rTensor_colorSpinProj`: the channel projectors are complete
   orthogonal idempotents, on the colour, spin, colour-spin and full state spaces; the rewrite
   forms `colorSpinProj_mul_self`, `colorSpinProj_mul_colorSpinProj_of_ne`, `sum_colorSpinProj`
-  (and their colour and spin analogues) are simp lemmas.
+  (and their colour, spin and full-state analogues) are simp lemmas.
 * `ColorChannel.trace_proj`, `SpinChannel.trace_proj`, `trace_colorSpinProj`,
   `trace_rTensor_colorSpinProj`: the dimensions of the channels.
 * `rTensor_casimir_genM_mul_colorSpinProj`, `lTensor_Jsq_mul_colorSpinProj`,
@@ -151,19 +154,30 @@ theorem casimir_singlet : casimir N singlet = 0 := (rfl)
 @[simp]
 theorem casimir_octet : casimir N octet = N := (rfl)
 
+/-- The enumeration of the colour channels by `Fin 2`: the singlet is `0` and the octet is `1`,
+matching the order of `![colorSingletProj N, colorOctetProj N]`. -/
+def equivFinTwo : ColorChannel ≃ Fin 2 where
+  toFun
+    | singlet => 0
+    | octet => 1
+  invFun := ![singlet, octet]
+  left_inv := by rintro (_ | _) <;> rfl
+  right_inv := by decide
+
+@[simp]
+theorem equivFinTwo_singlet : equivFinTwo singlet = 0 := (rfl)
+
+@[simp]
+theorem equivFinTwo_octet : equivFinTwo octet = 1 := (rfl)
+
 /-- The colour projectors are complete orthogonal idempotents: the family
 `![colorSingletProj N, colorOctetProj N]`, reindexed by `ColorChannel`. -/
 theorem completeOrthogonalIdempotents_proj : CompleteOrthogonalIdempotents (proj N) := by
-  let e : ColorChannel ≃ Fin 2 :=
-    { toFun := fun | singlet => 0 | octet => 1
-      invFun := ![singlet, octet]
-      left_inv := by rintro (_ | _) <;> rfl
-      right_inv := by decide }
-  have h : proj N = ![colorSingletProj N, colorOctetProj N] ∘ e := by
+  have h : proj N = ![colorSingletProj N, colorOctetProj N] ∘ equivFinTwo := by
     ext1 c
-    cases c <;> rfl
+    cases c <;> simp
   rw [h]
-  exact (CompleteOrthogonalIdempotents.equiv e).2
+  exact (CompleteOrthogonalIdempotents.equiv equivFinTwo).2
     completeOrthogonalIdempotents_colorSingletProj_colorOctetProj
 
 @[simp]
@@ -236,20 +250,31 @@ theorem spin_singlet : spin singlet = 0 := (rfl)
 @[simp]
 theorem spin_triplet : spin triplet = 1 := (rfl)
 
+/-- The enumeration of the spin channels by `Fin 2`: the singlet is `0` and the triplet is `1`,
+matching the order of `![antisymmetrizer, symmetrizer]`. -/
+def equivFinTwo : SpinChannel ≃ Fin 2 where
+  toFun
+    | singlet => 0
+    | triplet => 1
+  invFun := ![singlet, triplet]
+  left_inv := by rintro (_ | _) <;> rfl
+  right_inv := by decide
+
+@[simp]
+theorem equivFinTwo_singlet : equivFinTwo singlet = 0 := (rfl)
+
+@[simp]
+theorem equivFinTwo_triplet : equivFinTwo triplet = 1 := (rfl)
+
 /-- The spin projectors are complete orthogonal idempotents: the family
 `![antisymmetrizer, symmetrizer]`, reindexed by `SpinChannel`. -/
 theorem completeOrthogonalIdempotents_proj : CompleteOrthogonalIdempotents proj := by
-  let e : SpinChannel ≃ Fin 2 :=
-    { toFun := fun | singlet => 0 | triplet => 1
-      invFun := ![singlet, triplet]
-      left_inv := by rintro (_ | _) <;> rfl
-      right_inv := by decide }
   have h : proj = ![antisymmetrizer ℂ (EuclideanSpace ℂ (Fin 2)),
-      symmetrizer ℂ (EuclideanSpace ℂ (Fin 2))] ∘ e := by
+      symmetrizer ℂ (EuclideanSpace ℂ (Fin 2))] ∘ equivFinTwo := by
     ext1 s
-    cases s <;> rfl
+    cases s <;> simp
   rw [h]
-  exact (CompleteOrthogonalIdempotents.equiv e).2
+  exact (CompleteOrthogonalIdempotents.equiv equivFinTwo).2
     (completeOrthogonalIdempotents_antisymmetrizer_symmetrizer ℂ (EuclideanSpace ℂ (Fin 2)))
 
 @[simp]
@@ -323,14 +348,14 @@ theorem colorSpinProj_tmul (ch : ColorChannel × SpinChannel) (ψ : Matrix (Fin 
 /-- The colour-spin projector is the product of the colour projector acting on the first factor
 and the spin projector acting on the second. -/
 theorem colorSpinProj_eq_rTensor_mul_lTensor (ch : ColorChannel × SpinChannel) :
-    colorSpinProj N ch = (ch.1.proj N).rTensor _ * ch.2.proj.lTensor _ := by
-  rw [colorSpinProj_def, Module.End.mul_eq_comp, LinearMap.rTensor_comp_lTensor]
+    colorSpinProj N ch = (ch.1.proj N).rTensor _ * ch.2.proj.lTensor _ :=
+  Module.End.map_eq_rTensor_mul_lTensor _ _
 
 /-- The colour-spin projector is the product of the spin projector acting on the second factor
 and the colour projector acting on the first. -/
 theorem colorSpinProj_eq_lTensor_mul_rTensor (ch : ColorChannel × SpinChannel) :
-    colorSpinProj N ch = ch.2.proj.lTensor _ * (ch.1.proj N).rTensor _ := by
-  rw [colorSpinProj_def, Module.End.mul_eq_comp, LinearMap.lTensor_comp_rTensor]
+    colorSpinProj N ch = ch.2.proj.lTensor _ * (ch.1.proj N).rTensor _ :=
+  Module.End.map_eq_lTensor_mul_rTensor _ _
 
 /-- The four colour-spin projectors are complete orthogonal idempotents: the colour-spin space of
 the pair is the direct sum of the four channels. -/
@@ -431,6 +456,22 @@ orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_rTensor_colorSpinProj :
     CompleteOrthogonalIdempotents fun ch ↦ (colorSpinProj N ch).rTensor O :=
   completeOrthogonalIdempotents_colorSpinProj.map (Module.End.rTensorAlgHom ℂ _ O).toRingHom
+
+@[simp]
+theorem rTensor_colorSpinProj_mul_self (ch : ColorChannel × SpinChannel) :
+    (colorSpinProj N ch).rTensor O * (colorSpinProj N ch).rTensor O =
+      (colorSpinProj N ch).rTensor O :=
+  ((completeOrthogonalIdempotents_rTensor_colorSpinProj O).idem ch).eq
+
+@[simp]
+theorem rTensor_colorSpinProj_mul_rTensor_colorSpinProj_of_ne
+    {ch ch' : ColorChannel × SpinChannel} (h : ch ≠ ch') :
+    (colorSpinProj N ch).rTensor O * (colorSpinProj N ch').rTensor O = 0 :=
+  (completeOrthogonalIdempotents_rTensor_colorSpinProj O).ortho h
+
+@[simp]
+theorem sum_rTensor_colorSpinProj : ∑ ch, (colorSpinProj N ch).rTensor O = 1 :=
+  (completeOrthogonalIdempotents_rTensor_colorSpinProj O).complete
 
 /-- On the full state space with a finite-dimensional orbital space `O`, the colour-spin channel
 `(c, s)` has dimension `dim c · (2 S + 1) · dim O`. -/
