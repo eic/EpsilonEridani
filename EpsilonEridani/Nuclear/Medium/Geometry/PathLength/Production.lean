@@ -1,0 +1,152 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.Nuclear.Medium.Geometry.PathLength.HardSphere
+public import EpsilonEridani.Particles.Nuclei.Density.Basic
+public import EpsilonEridani.Particles.Nuclei.Radius
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+
+/-!
+# Density-weighted production and nuclear mass-number scaling
+
+With uniform incident flux in the nuclear rest frame, the probability of producing a parton
+at a point is proportional to the local nucleon number density. The production-point law
+`productionPointMeasure` therefore has density `ρ_A / A` with respect to volume, using the
+existing `Nucleus.DensityProfile`. For a hard sphere it is precisely the uniform probability
+measure on the ball, independently of the mass number at fixed radius.
+
+The path-length moments for a family of hard spheres with `R_A = r₀ A^(1/3)` consequently scale
+as `A^(n/3)` at order `n`. In particular the first two moments are `(3 r₀ / 4) A^(1/3)` and
+`(4 r₀² / 5) A^(2/3)`. These are the geometry factors multiplying a local attenuation rate
+proportional to path length and a coherent loss proportional to squared path length.
+
+## References
+
+* A. Accardi, F. Arleo, W. K. Brooks, D. D'Enterria, V. Muccifora, *Parton propagation and
+  fragmentation in QCD matter*, Riv. Nuovo Cim. 32 (2009) 439, §6.3.1.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Metric Set Real
+open scoped ENNReal
+
+namespace EpsilonEridani.Nuclear.Medium.Geometry
+
+open Particles.Nuclei
+
+/-- The probability law of the production point for uniform incident flux. The nucleon number
+density of the target is normalized by its positive mass number. -/
+def productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityProfile) : Measure Space :=
+  volume.withDensity fun x => ENNReal.ofReal (ρ.density x / nuc.massNumber)
+
+/-- The production-point law expressed as a measure with a normalized density. -/
+lemma productionPointMeasure_def {nuc : Nucleus} (ρ : nuc.DensityProfile) :
+    productionPointMeasure ρ =
+      volume.withDensity (fun x => ENNReal.ofReal (ρ.density x / nuc.massNumber)) := (rfl)
+
+/-- The production-point law of a normalized nuclear density is a probability measure. -/
+instance {nuc : Nucleus} (ρ : nuc.DensityProfile) :
+    IsProbabilityMeasure (productionPointMeasure ρ) := by
+  rw [productionPointMeasure_def]
+  apply TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+  · exact ae_of_all _ fun x => div_nonneg (ρ.density_nonneg x) (Nat.cast_nonneg _)
+  · rw [integral_div, ρ.integral_density, div_self nuc.cast_massNumber_pos.ne']
+
+/-- The probability of production in a spatial region is the integral of the number density over
+that region, divided by the mass number. -/
+theorem productionPointMeasure_real_apply {nuc : Nucleus} (ρ : nuc.DensityProfile)
+    {s : Set Space} (hs : NullMeasurableSet s volume) :
+    (productionPointMeasure ρ).real s = (∫ x in s, ρ.density x) / nuc.massNumber := by
+  rw [productionPointMeasure_def, TauCeti.MeasureTheory.measureReal_withDensity_ofReal,
+    integral_div]
+  · exact ae_of_all _ fun x => div_nonneg (ρ.density_nonneg x) (Nat.cast_nonneg _)
+  · exact hs
+  · exact (ρ.integrable.aemeasurable.mono_measure Measure.restrict_le_self).div_const _
+
+/-- An expectation over production points is the spatial integral weighted by the local density
+and divided by the mass number. -/
+theorem integral_productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityProfile)
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (f : Space → G) :
+    ∫ x, f x ∂productionPointMeasure ρ = ∫ x, (ρ.density x / nuc.massNumber) • f x := by
+  rw [productionPointMeasure_def]
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
+    (ρ.integrable.aemeasurable.div_const _) (ae_of_all _ fun x =>
+      div_nonneg (ρ.density_nonneg x) (Nat.cast_nonneg _)) f
+
+/-- For a hard-sphere profile, density-weighted production is uniform in the closed ball. -/
+@[simp]
+theorem productionPointMeasure_hardSphere (nuc : Nucleus) {R : ℝ} (hR : 0 < R) :
+    productionPointMeasure (Nucleus.DensityProfile.hardSphere nuc R hR) =
+      volume[|closedBall (0 : Space) R] := by
+  let B := closedBall (0 : Space) R
+  let c : ℝ≥0∞ := ENNReal.ofReal (3 * (nuc.massNumber : ℝ) / (4 * π * R ^ 3) / nuc.massNumber)
+  have hf : (fun x => ENNReal.ofReal
+      ((Nucleus.DensityProfile.hardSphere nuc R hR).density x / nuc.massNumber)) =
+      B.indicator (fun _ => c) := by
+    have hd : (Nucleus.DensityProfile.hardSphere nuc R hR).density =
+        B.indicator (fun _ => 3 * (nuc.massNumber : ℝ) / (4 * π * R ^ 3)) := by
+      funext x
+      rw [Nucleus.DensityProfile.hardSphere_density_apply]
+      exact congrFun (hardSphereDensity_norm_eq_indicator nuc.massNumber R) x
+    rw [hd]
+    exact (Set.indicator_comp_of_zero
+      (g := fun y : ℝ => ENNReal.ofReal (y / nuc.massNumber)) (by simp)).symm
+  have hμ : productionPointMeasure (Nucleus.DensityProfile.hardSphere nuc R hR) =
+      c • volume.restrict B := by
+    rw [productionPointMeasure_def, hf, withDensity_indicator measurableSet_closedBall,
+      withDensity_const]
+  have hc : c * volume B = 1 := by
+    have h := measure_univ (μ := productionPointMeasure
+      (Nucleus.DensityProfile.hardSphere nuc R hR))
+    rwa [hμ, smul_apply, smul_eq_mul, Measure.restrict_apply MeasurableSet.univ,
+      univ_inter] at h
+  rw [hμ, ENNReal.eq_inv_of_mul_eq_one_left hc, ProbabilityTheory.cond]
+
+variable {ν : Measure Space} [IsProbabilityMeasure ν]
+
+/-- Under `R_A = r₀ A^(1/3)`, the `n`-th path-length moment for density-weighted production
+in a hard sphere is a constant times `A^(n/3)`. -/
+theorem moment_id_pathLengthDistribution_hardSphere_of_radiusCubeRootScaling
+    {radius : Nucleus → ℝ} {r₀ : ℝ} (h : RadiusCubeRootScaling radius r₀)
+    (nuc : Nucleus) (hR : 0 < radius nuc) (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (n : ℕ) :
+    moment id n (pathLengthDistribution (closedBall (0 : Space) (radius nuc))
+      (productionPointMeasure (Nucleus.DensityProfile.hardSphere nuc (radius nuc) hR)) ν) =
+        (3 * 2 ^ n * r₀ ^ n / ((n + 1) * (n + 3))) *
+          (nuc.massNumber : ℝ) ^ ((n : ℝ) / 3) := by
+  have he : (1 / 3 : ℝ) * n = (n : ℝ) / 3 := by ring
+  rw [productionPointMeasure_hardSphere, moment_id_pathLengthDistribution_closedBall_cond hR hν,
+    h.eq nuc, mul_pow, ← Real.rpow_mul_natCast (Nat.cast_nonneg _), he]
+  ring
+
+/-- The mean path length for a hard sphere with cube-root radius scaling is
+`(3 r₀ / 4) A^(1/3)`. -/
+theorem moment_id_one_pathLengthDistribution_hardSphere_of_radiusCubeRootScaling
+    {radius : Nucleus → ℝ} {r₀ : ℝ} (h : RadiusCubeRootScaling radius r₀)
+    (nuc : Nucleus) (hR : 0 < radius nuc) (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) :
+    moment id 1 (pathLengthDistribution (closedBall (0 : Space) (radius nuc))
+      (productionPointMeasure (Nucleus.DensityProfile.hardSphere nuc (radius nuc) hR)) ν) =
+        (3 * r₀ / 4) * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) := by
+  rw [moment_id_pathLengthDistribution_hardSphere_of_radiusCubeRootScaling h nuc hR hν]
+  norm_num
+  ring
+
+/-- The second path-length moment for a hard sphere with cube-root radius scaling is
+`(4 r₀² / 5) A^(2/3)`. -/
+theorem moment_id_two_pathLengthDistribution_hardSphere_of_radiusCubeRootScaling
+    {radius : Nucleus → ℝ} {r₀ : ℝ} (h : RadiusCubeRootScaling radius r₀)
+    (nuc : Nucleus) (hR : 0 < radius nuc) (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) :
+    moment id 2 (pathLengthDistribution (closedBall (0 : Space) (radius nuc))
+      (productionPointMeasure (Nucleus.DensityProfile.hardSphere nuc (radius nuc) hR)) ν) =
+        (4 * r₀ ^ 2 / 5) * (nuc.massNumber : ℝ) ^ (2 / 3 : ℝ) := by
+  rw [moment_id_pathLengthDistribution_hardSphere_of_radiusCubeRootScaling h nuc hR hν]
+  norm_num
+  ring
+
+end EpsilonEridani.Nuclear.Medium.Geometry
