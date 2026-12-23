@@ -147,15 +147,6 @@ open Lorentz Lorentz.Vector SpacelikeKinematics
 variable {d : ℕ} [NeZero d] {M : ℝ}
   {bare ren : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ}
 
-/-- A multiplicative relation on the contracted matrix elements with factor depending only
-on the invariant separation induces the same relation on their primary rest-frame amplitudes. -/
-theorem ioffeTimeDistribution_eq_mul (hM : 0 < M) {Z : ℝ → ℂ}
-    (h : ∀ (K : SpacelikeKinematics d M) w, bare K w = Z K.separationSq * ren K w)
-    (ν : ℝ) (s : Set.Iio (0 : ℝ)) :
-    ioffeTimeDistribution bare hM ν s = Z s.val * ioffeTimeDistribution ren hM ν s := by
-  simp only [ioffeTimeDistribution_def, vectorIoffeTimeAmplitudes_def,
-    h, separationSq_ofInvariants, mul_div_assoc]
-
 /-- A nonzero common separation-dependent factor cancels from the ratio of rest-frame
 amplitudes when the multiplicative relation holds throughout spacelike kinematics. -/
 theorem reducedIoffeTimeDistribution_ioffeTimeDistribution_eq_of_mul (hM : 0 < M)
@@ -163,8 +154,9 @@ theorem reducedIoffeTimeDistribution_ioffeTimeDistribution_eq_of_mul (hM : 0 < M
     (h : ∀ (K : SpacelikeKinematics d M) w, bare K w = Z K.separationSq * ren K w) :
     reducedIoffeTimeDistribution (ioffeTimeDistribution bare hM) ν s =
       reducedIoffeTimeDistribution (ioffeTimeDistribution ren hM) ν s :=
-  reducedIoffeTimeDistribution_eq_of_mul hZ (ioffeTimeDistribution_eq_mul hM h ν s)
-    (ioffeTimeDistribution_eq_mul hM h 0 s)
+  reducedIoffeTimeDistribution_eq_of_mul hZ
+    (SpacelikeKinematics.ioffeTimeDistribution_eq_mul hM h ν s)
+    (SpacelikeKinematics.ioffeTimeDistribution_eq_mul hM h 0 s)
 
 variable {K K' : SpacelikeKinematics d M} {w w' : Vector d}
 
@@ -236,59 +228,62 @@ open Lorentz Lorentz.Vector SpacelikeKinematics
 variable {d : ℕ} [NeZero d] {M : ℝ} {K K' : SpacelikeKinematics d M} {w w' : Vector d}
   {ι : Type*} {l : Filter ι}
   {bare ren : ι → SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ}
+  {F : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ}
 
-/-- The physical ratio at fixed kinematics converges when the renormalized invariant amplitudes
-converge, with a nonzero limiting reference amplitude and eventual cancellation of the
-common factor. The kinematics and insertions may be those of equal-time lattice samples. -/
+/-- The physical ratio at fixed kinematics converges when the two renormalized contractions
+converge to those of a Lorentz covariant matrix element, with a nonzero limiting reference
+amplitude and eventual cancellation of the common factor. The kinematics and insertions may
+be those of equal-time lattice samples. -/
 theorem tendsto_div_nhds_reducedIoffeTimeDistribution_of_mul (hM : 0 < M)
     (hs : K.separationSq = K'.separationSq) (hν' : K'.ioffeTime = 0)
     (hp : ⟪K.p, w⟫ₘ = 1 / 2) (hz : ⟪K.z, w⟫ₘ = 0)
     (hp' : ⟪K'.p, w'⟫ₘ = 1 / 2) (hz' : ⟪K'.z, w'⟫ₘ = 0)
     {Z : ι → ℝ → ℂ} (hZ : ∀ᶠ a in l, Z a K.separationSq ≠ 0)
-    (hCov : ∀ᶠ a in l, IsLorentzCovariant (ren a))
+    (hCov : IsLorentzCovariant F)
     (hν : ∀ᶠ a in l, bare a K w = Z a K.separationSq * ren a K w)
     (h0 : ∀ᶠ a in l, bare a K' w' = Z a K'.separationSq * ren a K' w')
-    (hνlim : Tendsto (fun a => ioffeTimeDistribution (ren a) hM K.ioffeTime
-      ⟨K.separationSq, K.separationSq_neg⟩) l
-      (𝓝 (A K.ioffeTime ⟨K.separationSq, K.separationSq_neg⟩)))
-    (h0lim : Tendsto (fun a => ioffeTimeDistribution (ren a) hM 0
-      ⟨K.separationSq, K.separationSq_neg⟩) l (𝓝 (A 0 ⟨K.separationSq, K.separationSq_neg⟩)))
-    (hA : A 0 ⟨K.separationSq, K.separationSq_neg⟩ ≠ 0) :
+    (hνlim : Tendsto (fun a => ren a K w) l (𝓝 (F K w)))
+    (h0lim : Tendsto (fun a => ren a K' w') l (𝓝 (F K' w')))
+    (hF : F K' w' ≠ 0) :
     Tendsto (fun a => bare a K w / bare a K' w') l
-      (𝓝 (reducedIoffeTimeDistribution A K.ioffeTime ⟨K.separationSq, K.separationSq_neg⟩)) := by
-  rw [reducedIoffeTimeDistribution_def]
-  apply (hνlim.div h0lim hA).congr'
-  filter_upwards [hZ, hCov, hν, h0] with a hZa hCova hνa h0a
-  exact (div_eq_reducedIoffeTimeDistribution_of_mul hM hCova hs hν' hp hz hp' hz'
-    hZa hνa h0a).symm
+      (𝓝 (reducedIoffeTimeDistribution (ioffeTimeDistribution F hM) K.ioffeTime
+        ⟨K.separationSq, K.separationSq_neg⟩)) := by
+  have hs' : (⟨K.separationSq, K.separationSq_neg⟩ : Set.Iio (0 : ℝ)) =
+      ⟨K'.separationSq, K'.separationSq_neg⟩ := Subtype.ext hs
+  have hlim := hνlim.div h0lim hF
+  rw [hCov.apply_eq_ioffeTimeDistribution K hM hp hz,
+    hCov.apply_eq_ioffeTimeDistribution K' hM hp' hz', hν', ← hs',
+    ← reducedIoffeTimeDistribution_def] at hlim
+  apply hlim.congr'
+  filter_upwards [hZ, hν, h0] with a hZa hνa h0a
+  simp only [Pi.div_apply, hνa, h0a, ← hs, mul_div_mul_left _ _ hZa]
 
 /-- Continuum cancellation for straight-link vector matrix elements at fixed physical
-invariant separation. The wave-function factor and the mass counterterm may depend on the
-cutoff, with the lattice continuum limit given by the filter `𝓝[>] 0`. -/
+invariant separation, assuming Lorentz covariance of the limiting matrix element. The
+wave-function factor and the mass counterterm may depend on the cutoff, with the lattice
+continuum limit given by the filter `𝓝[>] 0`. -/
 theorem tendsto_div_nhds_reducedIoffeTimeDistribution_of_straightLinkMassFactor (hM : 0 < M)
     (hs : K.separationSq = K'.separationSq) (hν' : K'.ioffeTime = 0)
     (hp : ⟪K.p, w⟫ₘ = 1 / 2) (hz : ⟪K.z, w⟫ₘ = 0)
     (hp' : ⟪K'.p, w'⟫ₘ = 1 / 2) (hz' : ⟪K'.z, w'⟫ₘ = 0)
     {Z : ι → ℝ → ℂ} (δm : ι → ℝ) (hZ : ∀ᶠ a in l, Z a K.separationSq ≠ 0)
-    (hCov : ∀ᶠ a in l, IsLorentzCovariant (ren a))
+    (hCov : IsLorentzCovariant F)
     (hν : ∀ᶠ a in l, bare a K w =
       (Z a K.separationSq * (straightLinkMassFactor (δm a) (√(-K.separationSq)) : ℂ)) * ren a K w)
     (h0 : ∀ᶠ a in l, bare a K' w' =
       (Z a K'.separationSq * (straightLinkMassFactor (δm a) (√(-K'.separationSq)) : ℂ)) *
         ren a K' w')
-    (hνlim : Tendsto (fun a => ioffeTimeDistribution (ren a) hM K.ioffeTime
-      ⟨K.separationSq, K.separationSq_neg⟩) l
-      (𝓝 (A K.ioffeTime ⟨K.separationSq, K.separationSq_neg⟩)))
-    (h0lim : Tendsto (fun a => ioffeTimeDistribution (ren a) hM 0
-      ⟨K.separationSq, K.separationSq_neg⟩) l (𝓝 (A 0 ⟨K.separationSq, K.separationSq_neg⟩)))
-    (hA : A 0 ⟨K.separationSq, K.separationSq_neg⟩ ≠ 0) :
+    (hνlim : Tendsto (fun a => ren a K w) l (𝓝 (F K w)))
+    (h0lim : Tendsto (fun a => ren a K' w') l (𝓝 (F K' w')))
+    (hF : F K' w' ≠ 0) :
     Tendsto (fun a => bare a K w / bare a K' w') l
-      (𝓝 (reducedIoffeTimeDistribution A K.ioffeTime ⟨K.separationSq, K.separationSq_neg⟩)) :=
+      (𝓝 (reducedIoffeTimeDistribution (ioffeTimeDistribution F hM) K.ioffeTime
+        ⟨K.separationSq, K.separationSq_neg⟩)) :=
   tendsto_div_nhds_reducedIoffeTimeDistribution_of_mul hM hs hν' hp hz hp' hz'
     (Z := fun a t => Z a t * (straightLinkMassFactor (δm a) (√(-t)) : ℂ))
     (hZ.mono fun a ha =>
       mul_ne_zero ha (by exact_mod_cast straightLinkMassFactor_ne_zero (δm a) (√(-K.separationSq))))
-    hCov hν h0 hνlim h0lim hA
+    hCov hν h0 hνlim h0lim hF
 
 end VectorContinuum
 

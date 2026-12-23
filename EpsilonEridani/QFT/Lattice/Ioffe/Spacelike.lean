@@ -254,6 +254,15 @@ theorem ioffeTimeDistribution_def (F : SpacelikeKinematics d M → Vector d →�
     (hM : 0 < M) (ν : ℝ) (s : Set.Iio (0 : ℝ)) :
     ioffeTimeDistribution F hM ν s = (vectorIoffeTimeAmplitudes F hM ν s).1 := (rfl)
 
+/-- A multiplicative relation on the contracted matrix elements with factor depending only
+on the invariant separation induces the same relation on their primary rest-frame amplitudes. -/
+theorem ioffeTimeDistribution_eq_mul (hM : 0 < M) {Z : ℝ → ℂ}
+    (h : ∀ (L : SpacelikeKinematics d M) w, F L w = Z L.separationSq * F' L w)
+    (ν : ℝ) (s : Set.Iio (0 : ℝ)) :
+    ioffeTimeDistribution F hM ν s = Z s.val * ioffeTimeDistribution F' hM ν s := by
+  simp only [ioffeTimeDistribution_def, vectorIoffeTimeAmplitudes_def,
+    h, separationSq_ofInvariants, mul_div_assoc]
+
 /-- Evaluating the invariant amplitudes at the invariants of any physical kinematics gives
 the two dual contractions of its matrix element. -/
 theorem IsLorentzCovariant.vectorIoffeTimeAmplitudes_eq (hF : IsLorentzCovariant F)
