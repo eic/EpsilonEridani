@@ -6,9 +6,9 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.BasicExtensions
+public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.LieDerivExtensions
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Orbital and total angular momentum of a wave function with internal degrees of freedom
@@ -20,11 +20,13 @@ component along a real three-vector `b` of the orbital angular momentum `L = r �
 
 `(L · b) ψ (r) = b · (r × (-i ∇ψ (r))) = -i (b × r) · ∇ψ (r)`,
 
-the derivative of `ψ` along the velocity field `r ↦ b × r` of the rotations about `b`, TauCeti's
-infinitesimal rotation `TauCeti.euclideanCrossProduct`
+`-i` times the Lie derivative `TauCeti.lieDeriv` of `ψ` along the velocity field `r ↦ b × r` of
+the rotations about `b`, TauCeti's infinitesimal rotation `TauCeti.euclideanCrossProduct`
 (`EpsilonEridani.QuantumMechanics.orbitalAngularMomentumAlong`). It is defined here pointwise,
 for an arbitrary function, through the Fréchet derivative; its values carry meaning at points
-where `ψ` is differentiable, elsewhere the derivative being zero by convention. If an angular
+where `ψ` is differentiable, elsewhere the derivative being zero by convention. The linearity and
+Leibniz rules are those of the Lie derivative along any vector field
+(`EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.LieDerivExtensions`). If an angular
 momentum representation `ρ` acts on `V` (a spin), the total angular momentum is
 `J · b = L · b + S · b`, with `S · b = ρ.Jalong b` acting on the value of the wave function
 (`EpsilonEridani.QuantumMechanics.totalAngularMomentumAlong`).
@@ -82,15 +84,16 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 /-! ### Orbital angular momentum -/
 
 /-- The component `L · b` of the orbital angular momentum, in units of `ℏ`, applied to a wave
-function `ψ : ℝ³ → V`: `(L · b) ψ (r) = -i (b × r) · ∇ψ (r)`, the derivative of `ψ` at `r` along
-the rotation field `b × r`, times `-i`. -/
+function `ψ : ℝ³ → V`: `(L · b) ψ (r) = -i (b × r) · ∇ψ (r)`, the Lie derivative of `ψ` at `r`
+along the rotation field `b × r`, times `-i`. -/
 noncomputable def orbitalAngularMomentumAlong (b : Fin 3 → ℝ) (ψ : ℝ³ → V) (x : ℝ³) : V :=
-  -(I • fderiv ℝ ψ x (euclideanCrossProduct (toLp 2 b) x))
+  -(I • lieDeriv ℝ ψ (euclideanCrossProduct (toLp 2 b)) x)
 
-/-- The defining formula `(L · b) ψ (r) = -i Dψ(r) (b × r)`. -/
+/-- The defining formula `(L · b) ψ (r) = -i Dψ(r) (b × r)`, with `D` the Lie derivative along the
+rotation field. -/
 theorem orbitalAngularMomentumAlong_def (b : Fin 3 → ℝ) (ψ : ℝ³ → V) (x : ℝ³) :
     orbitalAngularMomentumAlong b ψ x =
-      -(I • fderiv ℝ ψ x (euclideanCrossProduct (toLp 2 b) x)) :=
+      -(I • lieDeriv ℝ ψ (euclideanCrossProduct (toLp 2 b)) x) :=
   (rfl)
 
 /-- `L · b` is `-i` times the derivative along the rotation orbit `t ↦ r + t (b × r)`: if the
@@ -100,8 +103,7 @@ theorem orbitalAngularMomentumAlong_eq_of_hasDerivAt (b : Fin 3 → ℝ) {ψ : �
     {v : V} (hψ : DifferentiableAt ℝ ψ x)
     (h : HasDerivAt (fun t : ℝ ↦ ψ (x + t • euclideanCrossProduct (toLp 2 b) x)) v 0) :
     orbitalAngularMomentumAlong b ψ x = -(I • v) := by
-  rw [orbitalAngularMomentumAlong_def,
-    (HasFDerivAt.hasLineDerivAt hψ.hasFDerivAt (euclideanCrossProduct (toLp 2 b) x)).unique h]
+  rw [orbitalAngularMomentumAlong_def, lieDeriv_eq_of_hasDerivAt hψ h]
 
 /-- The orbital angular momentum annihilates constant wave functions. -/
 @[simp]
@@ -121,28 +123,28 @@ theorem orbitalAngularMomentumAlong_zero (b : Fin 3 → ℝ) :
 @[simp]
 theorem orbitalAngularMomentumAlong_apply_zero (b : Fin 3 → ℝ) (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong b ψ 0 = 0 := by
-  simp [orbitalAngularMomentumAlong_def]
+  simp [orbitalAngularMomentumAlong_def, lieDeriv_apply]
 
 /-- The orbital angular momentum is additive on wave functions differentiable at the point. -/
 theorem orbitalAngularMomentumAlong_add (b : Fin 3 → ℝ) {ψ φ : ℝ³ → V} {x : ℝ³}
     (hψ : DifferentiableAt ℝ ψ x) (hφ : DifferentiableAt ℝ φ x) :
     orbitalAngularMomentumAlong b (ψ + φ) x =
       orbitalAngularMomentumAlong b ψ x + orbitalAngularMomentumAlong b φ x := by
-  simp [orbitalAngularMomentumAlong_def, fderiv_add hψ hφ, smul_add, add_comm]
+  simp [orbitalAngularMomentumAlong_def, lieDeriv_add_left _ hψ hφ, smul_add, add_comm]
 
 /-- The orbital angular momentum commutes with negation of the wave function. -/
 @[simp]
 theorem orbitalAngularMomentumAlong_neg (b : Fin 3 → ℝ) (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong b (-ψ) = -orbitalAngularMomentumAlong b ψ := by
   ext x
-  simp [orbitalAngularMomentumAlong_def, fderiv_neg]
+  simp [orbitalAngularMomentumAlong_def]
 
 /-- The orbital angular momentum is subtractive on wave functions differentiable at the point. -/
 theorem orbitalAngularMomentumAlong_sub (b : Fin 3 → ℝ) {ψ φ : ℝ³ → V} {x : ℝ³}
     (hψ : DifferentiableAt ℝ ψ x) (hφ : DifferentiableAt ℝ φ x) :
     orbitalAngularMomentumAlong b (ψ - φ) x =
       orbitalAngularMomentumAlong b ψ x - orbitalAngularMomentumAlong b φ x := by
-  simp [orbitalAngularMomentumAlong_def, fderiv_sub hψ hφ, smul_sub]
+  simp [orbitalAngularMomentumAlong_def, lieDeriv_sub_left _ hψ hφ, smul_sub]
   abel
 
 /-- The orbital angular momentum is complex-linear: `L · b (c ψ) = c (L · b ψ)` for a constant
@@ -150,12 +152,8 @@ theorem orbitalAngularMomentumAlong_sub (b : Fin 3 → ℝ) {ψ φ : ℝ³ → V
 @[simp]
 theorem orbitalAngularMomentumAlong_const_smul (b : Fin 3 → ℝ) (c : ℂ) (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong b (c • ψ) = c • orbitalAngularMomentumAlong b ψ := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · ext x
-    simp [orbitalAngularMomentumAlong_def]
-  let := invertibleOfNonzero hc
   ext x
-  simp [orbitalAngularMomentumAlong_def, fderiv_const_smul_of_invertible, smul_comm c I]
+  simp [orbitalAngularMomentumAlong_def, smul_comm c I]
 
 /-- The Leibniz rule for the orbital angular momentum and a scalar function `g`, in the form
 `L · b (fun r ↦ g r • ψ r) = g (L · b ψ) + (L · b g) ψ`. -/
@@ -163,8 +161,8 @@ theorem orbitalAngularMomentumAlong_fun_smul (b : Fin 3 → ℝ) {g : ℝ³ → 
     {x : ℝ³} (hg : DifferentiableAt ℝ g x) (hψ : DifferentiableAt ℝ ψ x) :
     orbitalAngularMomentumAlong b (fun y ↦ g y • ψ y) x =
       g x • orbitalAngularMomentumAlong b ψ x + orbitalAngularMomentumAlong b g x • ψ x := by
-  simp only [orbitalAngularMomentumAlong_def, fderiv_fun_smul hg hψ]
-  simp [smul_add, smul_smul, mul_comm, neg_smul, add_comm]
+  simp [orbitalAngularMomentumAlong_def, lieDeriv_fun_smul _ hg hψ, smul_add, smul_smul, mul_comm,
+    add_comm]
 
 /-- The Leibniz rule for the orbital angular momentum and a scalar function `g`:
 `L · b (g ψ) = g (L · b ψ) + (L · b g) ψ`. -/
@@ -182,11 +180,7 @@ theorem orbitalAngularMomentumAlong_clm_apply {W : Type*} [NormedAddCommGroup W]
     (hA : DifferentiableAt ℝ A x) (hψ : DifferentiableAt ℝ ψ x) :
     orbitalAngularMomentumAlong b (fun y ↦ A y (ψ y)) x =
       A x (orbitalAngularMomentumAlong b ψ x) + orbitalAngularMomentumAlong b A x (ψ x) := by
-  set R := ContinuousLinearMap.restrictScalarsL ℂ V W ℝ ℝ
-  have h : HasFDerivAt (fun y ↦ A y (ψ y))
-      ((R (A x)).comp (fderiv ℝ ψ x) + (R.comp (fderiv ℝ A x)).flip (ψ x)) x :=
-    (R.hasFDerivAt.comp x hA.hasFDerivAt).clm_apply hψ.hasFDerivAt
-  simp [orbitalAngularMomentumAlong_def, h.fderiv, R, smul_add, add_comm]
+  simp [orbitalAngularMomentumAlong_def, lieDeriv_clm_apply _ hA hψ, smul_add, add_comm]
 
 /-- The orbital angular momentum annihilates every radial wave function `r ↦ f (|r|)`, whatever
 the regularity of the profile `f`. -/
@@ -196,7 +190,7 @@ theorem orbitalAngularMomentumAlong_comp_norm (b : Fin 3 → ℝ) (f : ℝ → V
   ext x
   by_cases hg : DifferentiableAt ℝ (fun y : ℝ³ ↦ f ‖y‖) x
   swap
-  · simp [orbitalAngularMomentumAlong_def, fderiv_zero_of_not_differentiableAt hg]
+  · simp [orbitalAngularMomentumAlong_def, lieDeriv_apply, fderiv_zero_of_not_differentiableAt hg]
   set w := euclideanCrossProduct (toLp 2 b) x with hw
   -- `|x - t w| = |x + t w|` because `w ⊥ x`, so the derivatives along `±w` agree.
   have heven : (fun t : ℝ ↦ f ‖x + t • -w‖) = fun t : ℝ ↦ f ‖x + t • w‖ := by
@@ -211,7 +205,7 @@ theorem orbitalAngularMomentumAlong_comp_norm (b : Fin 3 → ℝ) (f : ℝ → V
     have h := (hline (-w)).unique (heven ▸ hline w)
     rw [map_neg] at h
     linear_combination (norm := module) (-(1 / 2 : ℝ)) • h
-  simp [orbitalAngularMomentumAlong_def, ← hw, h]
+  simp [orbitalAngularMomentumAlong_def, lieDeriv_apply, ← hw, h]
 
 /-! #### Linearity in the axis -/
 
@@ -221,27 +215,27 @@ theorem orbitalAngularMomentumAlong_zero_left (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong 0 ψ = 0 := by
   ext x
   simp [orbitalAngularMomentumAlong_def]
-
+  simp [lieDeriv_apply]
 /-- The orbital angular momentum is additive in the axis: `L · (b + c) = L · b + L · c`. -/
 theorem orbitalAngularMomentumAlong_add_left (b c : Fin 3 → ℝ) (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong (b + c) ψ =
       orbitalAngularMomentumAlong b ψ + orbitalAngularMomentumAlong c ψ := by
   ext x
-  simp [orbitalAngularMomentumAlong_def, smul_add, add_comm]
+  simp [orbitalAngularMomentumAlong_def, LinearMap.coe_add, lieDeriv_add_right, smul_add, add_comm]
 
 /-- The orbital angular momentum is real-homogeneous in the axis: `L · (t b) = t (L · b)`. -/
 @[simp]
 theorem orbitalAngularMomentumAlong_smul_left (t : ℝ) (b : Fin 3 → ℝ) (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong (t • b) ψ = (t : ℂ) • orbitalAngularMomentumAlong b ψ := by
   ext x
-  simp [orbitalAngularMomentumAlong_def, Complex.coe_smul, smul_comm (t : ℝ) I]
+  simp [orbitalAngularMomentumAlong_def, LinearMap.coe_smul, Complex.coe_smul, smul_comm (t : ℝ) I]
 
 /-- The orbital angular momentum about `-b` is minus that about `b`. -/
 @[simp]
 theorem orbitalAngularMomentumAlong_neg_left (b : Fin 3 → ℝ) (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong (-b) ψ = -orbitalAngularMomentumAlong b ψ := by
   ext x
-  simp [orbitalAngularMomentumAlong_def]
+  simp [orbitalAngularMomentumAlong_def, LinearMap.coe_neg]
 
 /-- The orbital angular momentum is subtractive in the axis: `L · (b - c) = L · b - L · c`. -/
 theorem orbitalAngularMomentumAlong_sub_left (b c : Fin 3 → ℝ) (ψ : ℝ³ → V) :
