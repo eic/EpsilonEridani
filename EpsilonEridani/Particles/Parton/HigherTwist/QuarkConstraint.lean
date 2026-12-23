@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.QuarkSpinor
-public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
+public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Shift

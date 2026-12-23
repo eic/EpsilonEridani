@@ -1,0 +1,143 @@
+/-
+Copyright (c) 2026 Epsilon Eridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: witeg4, Codex
+-/
+module
+
+public import EpsilonEridani.Particles.Parton.GPD.Correlator
+public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Derivative
+public import EpsilonEridani.QFT.Lattice.Ioffe.LightCone
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+
+/-!
+# Local covariant-derivative bilinears and light-cone moments
+
+The Taylor coefficients of a straight-link quark matrix element are local matrix elements
+with covariant derivatives on the ket field. The derivative acts on the colour component
+of the field, including the straight gauge link, before the Dirac pairing at the base
+point. For the vector insertion along a null direction `n` normalized by `P · n = 1`,
+these give the directional expressions used for the all-`n` contractions of the
+spin-`k+1` operators. Such contractions are unaffected by symmetrization or terms
+proportional to the metric.
+
+At fixed renormalization parameters, assume the forward bilocal with endpoints `0` and
+`s • n` represents the collinear density, with the normalization and phase of
+`GPD.quarkCorrelator_apply` (the inverse Fourier phase in the momentum-fraction correlator).
+Then the local matrix element with `k` factors of `i D_n` divided by two is the Mellin
+moment of order `k`. The analytic condition for differentiating the density transform is
+integrability on its physical support. Smoothness of the transported colour components
+allows differentiation of the bilocal; no equations of motion are required.
+
+## References
+
+* M. Diehl, *Generalized parton distributions*, Phys. Rept. 388 (2003) 41, §3.2 and §3.4.
+* J. C. Collins, *Foundations of Perturbative QCD*, Cambridge University Press (2011).
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani.QFT.Lattice.Moments
+
+open Particles.Parton Particles.Parton.PDF Fermion Fermion.Dirac MeasureTheory
+open scoped InnerProductSpace
+
+variable {H C G : Type*} [AddCommGroup H] [Module ℂ H]
+  [NormedAddCommGroup C] [InnerProductSpace ℂ C] [Group G]
+  (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* C ≃ₗᵢ[ℂ] C)
+
+section Local
+
+variable {Flavor : Type*} (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C)
+  (A : Module.End ℂ Dirac) (f : Flavor)
+
+/-- The local quark bilinear at `a`, with `k` right-acting covariant derivatives along `n`.
+The spin insertion `A` acts on the ket and the derivative is evaluated at the base point.
+The factor `i^k` used for the Mellin moments is supplied separately. -/
+def localCovariantBilinear (a n : Lorentz.Vector) (v u : H) (k : ℕ) : ℂ :=
+  ∑ i, ⟪ψ f a v (chiralBasis.coord i),
+    ((W.covariantDerivAlong ρ a n)^[k]
+      (fun t => QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i))) 0⟫_ℂ
+
+/-- The local matrix element as the chiral spin-component pairing. -/
+theorem localCovariantBilinear_def (a n : Lorentz.Vector) (v u : H) (k : ℕ) :
+    localCovariantBilinear W ρ ψ A f a n v u k =
+      ∑ i, ⟪ψ f a v (chiralBasis.coord i),
+        ((W.covariantDerivAlong ρ a n)^[k]
+          (fun t => QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i))) 0⟫_ℂ := (rfl)
+
+/-- With no derivative insertions, the local bilinear is the coincident-point quark bilinear. -/
+@[simp]
+theorem localCovariantBilinear_zero (a n : Lorentz.Vector) (v u : H) :
+    localCovariantBilinear W ρ ψ A f a n v u 0 =
+      GPD.quarkBilocal W ρ ψ A f a a v u := by
+  simp [localCovariantBilinear_def, GPD.quarkBilocal_def, GPD.quarkBilocalOfLink_def]
+
+/-- A simultaneous gauge transformation of the link and quark fields preserves the local
+bilinear with any number of covariant-derivative insertions. -/
+@[simp]
+theorem localCovariantBilinear_gaugeLink_smul (Ω : Lorentz.Vector → G)
+    (a n : Lorentz.Vector) (v u : H) (k : ℕ) :
+    localCovariantBilinear (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      A f a n v u k = localCovariantBilinear W ρ ψ A f a n v u k := by
+  simp only [localCovariantBilinear_def, QuarkSpinor.endLift_apply, LinearMap.comp_apply,
+    LinearMap.llcomp_apply, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
+    W.iterate_covariantDerivAlong_smul, zero_smul, add_zero, LinearIsometryEquiv.inner_map_map]
+
+/-- The Taylor derivative of the straight-link bilocal, with the bra kept at the base point,
+is the local bilinear with `k` covariant derivatives on the ket. -/
+theorem iteratedDeriv_quarkBilocal_zero (a n : Lorentz.Vector) (v u : H) (k : ℕ)
+    (h : ∀ i, ContDiffAt ℝ k (fun t : ℝ => ρ (W a (a + t • n))
+      (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i))) 0) :
+    iteratedDeriv k (fun t : ℝ => GPD.quarkBilocal W ρ ψ A f a (a + t • n) v u) 0 =
+      localCovariantBilinear W ρ ψ A f a n v u k := by
+  simp only [GPD.quarkBilocal_def, GPD.quarkBilocalOfLink_def, localCovariantBilinear_def]
+  have h' (i : Fin 4) : ContDiffAt ℝ k (fun t : ℝ =>
+      ⟪ψ f a v (chiralBasis.coord i), ρ (W a (a + t • n))
+        (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i))⟫_ℂ) 0 :=
+    ((innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ).contDiff.contDiffAt.comp 0
+      (h i)
+  rw [iteratedDeriv_fun_sum (fun i _ => h' i)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  let L := (innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ
+  have he := L.iteratedDeriv_comp_left (h i) le_rfl
+  rw [W.iteratedDeriv_transport_zero] at he
+  exact he
+
+end Local
+
+variable {Flavor : Type} (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C) (f : Flavor)
+
+/-- The reduced local quark matrix element gives the Mellin moment at the selected scale.
+The physical direction `n` is lightlike and normalized by `P · n = 1` when this is used for
+collinear vector densities. The Fourier identification of the anchored forward profile with
+the given PDF is made explicit, with the sign appropriate to `GPD.quarkCorrelator_apply`. -/
+theorem mellinMoment_eq_localCovariantBilinear
+    (pdf : Pdf Flavor) (Q2 : ℝ) (n : Lorentz.Vector) (u : H) (k : ℕ)
+    (hq : IntegrableOn (fun x => pdf f x Q2) (Set.Icc 0 1))
+    (hs : ∀ᵐ x ∂volume, x ∉ Set.Icc (0 : ℝ) 1 → pdf f x Q2 = 0)
+    (h : ∀ j, ContDiffAt ℝ k (fun t : ℝ => ρ (W 0 (t • n))
+      (QuarkSpinor.endLift (vectorSpinInsertion n) (ψ f (t • n) u) (chiralBasis.coord j))) 0)
+    (hProfile : ∀ t : ℝ, GPD.quarkBilocal W ρ ψ (vectorSpinInsertion n) f 0 (t • n) u u =
+      2 * Ioffe.lightConeIoffeTimeDistribution (fun x => pdf f x Q2) (-t)) :
+    (mellinMoment pdf k f Q2 : ℂ) = Complex.I ^ k / 2 *
+      localCovariantBilinear W ρ ψ (vectorSpinInsertion n) f 0 n u u k := by
+  have hD := iteratedDeriv_quarkBilocal_zero W ρ ψ (vectorSpinInsertion n) f 0 n u u k
+    (by simpa only [zero_add] using h)
+  simp only [zero_add] at hD
+  rw [← hD, funext hProfile, iteratedDeriv_const_mul_field, iteratedDeriv_comp_neg,
+    neg_zero,
+    Ioffe.iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinMoment pdf f Q2 k hq hs]
+  simp only [Complex.real_smul, Complex.ofReal_pow, Complex.ofReal_neg, Complex.ofReal_one]
+  symm
+  calc
+    _ = (Complex.I * (-1) * Complex.I) ^ k * (mellinMoment pdf k f Q2 : ℂ) := by
+      rw [mul_pow, mul_pow]
+      ring
+    _ = _ := by simp
+
+end EpsilonEridani.QFT.Lattice.Moments

@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
+public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import TauCeti.LinearAlgebra.Span.Basic
