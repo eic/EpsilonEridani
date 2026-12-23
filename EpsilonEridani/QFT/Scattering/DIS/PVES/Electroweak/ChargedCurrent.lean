@@ -564,11 +564,11 @@ theorem star_chargedCurrent (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d
 
 /-- The vector/axial coupling pair `(1, 1)` of the charged-current vertex of an incoming lepton,
 `γ^μ (1 - γ⁵) = 2 γ^μ P_L`. -/
-def leptonChargedCurrentCouplings : FermionNeutralCurrentCouplings := ⟨1, 1⟩
+def leptonChargedCurrentCouplings : VectorAxialCouplings := ⟨1, 1⟩
 
 /-- The charge-conjugate pair `(-1, 1)`, describing the charged-current vertex of an incoming
 antilepton in the conventions of `CrossSection.neutralCurrent`. -/
-def antileptonChargedCurrentCouplings : FermionNeutralCurrentCouplings := ⟨-1, 1⟩
+def antileptonChargedCurrentCouplings : VectorAxialCouplings := ⟨-1, 1⟩
 
 /-- The lepton vertex has vector coupling `1`. -/
 @[simp]
@@ -589,22 +589,22 @@ theorem antileptonChargedCurrentCouplings_gA : antileptonChargedCurrentCouplings
 /-- The lepton vertex is purely left-handed: `g_R = 0`. -/
 @[simp]
 theorem leptonChargedCurrentCouplings_gR : leptonChargedCurrentCouplings.gR = 0 := by
-  simp [FermionNeutralCurrentCouplings.gR_def]
+  simp [VectorAxialCouplings.gR_def]
 
 /-- The lepton vertex has `g_L = 1`. -/
 @[simp]
 theorem leptonChargedCurrentCouplings_gL : leptonChargedCurrentCouplings.gL = 1 := by
-  norm_num [FermionNeutralCurrentCouplings.gL_def]
+  norm_num [VectorAxialCouplings.gL_def]
 
 /-- The antilepton vertex has no left-handed coupling: `g_L = 0`. -/
 @[simp]
 theorem antileptonChargedCurrentCouplings_gL : antileptonChargedCurrentCouplings.gL = 0 := by
-  simp [FermionNeutralCurrentCouplings.gL_def]
+  simp [VectorAxialCouplings.gL_def]
 
 /-- The antilepton vertex has `g_R = -1`. -/
 @[simp]
 theorem antileptonChargedCurrentCouplings_gR : antileptonChargedCurrentCouplings.gR = -1 := by
-  norm_num [FermionNeutralCurrentCouplings.gR_def]
+  norm_num [VectorAxialCouplings.gR_def]
 
 /-- The lepton vertex matrix `1 - γ⁵` is twice the left chiral projector. -/
 theorem leptonChargedCurrentCouplings_vertex :

@@ -116,13 +116,13 @@ whose hadronic tensor for the absorbed `W` has structure functions `F₁`, `F₂
 contraction `CrossSection.helicityLeptonicContraction` of the helicity-projected Dirac trace with
 the hadronic tensor, normalised by `G_F² / (16 π x)` times the squared `W` propagator
 `(M_W² / (M_W² + Q²))²` and the factor `y² / (2 p·q)` of the inclusive cross section. -/
-def chargedCurrent (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings) (h : Bool)
+def chargedCurrent (GF mW : ℝ) (ℓ : VectorAxialCouplings) (h : Bool)
     (F1 F2 F3 : ℝ) : ℝ :=
   GF ^ 2 / (16 * Real.pi * K.xBj g) * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
     (K.yInel g ^ 2 / (2 * g K.p K.q)) * helicityLeptonicContraction K h ℓ ℓ F1 F2 F3
 
 /-- The charged-current cross section unfolded. -/
-theorem chargedCurrent_def (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings) (h : Bool)
+theorem chargedCurrent_def (GF mW : ℝ) (ℓ : VectorAxialCouplings) (h : Bool)
     (F1 F2 F3 : ℝ) :
     chargedCurrent K GF mW ℓ h F1 F2 F3 =
       GF ^ 2 / (16 * Real.pi * K.xBj g) * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
@@ -134,7 +134,7 @@ target mass `M` and `p·k ≠ 0`, the charged-current cross section is the coupl
 `(c_V - λ c_A)²` of the two vertices times `G_F² / (16 π x) (M_W² / (M_W² + Q²))²` and the
 inclusive bracket at helicity sign `λ`. When `p·q = 0`, both sides vanish under the totalised
 division convention. -/
-theorem chargedCurrent_eq_mul_crossSectionBracket (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings)
+theorem chargedCurrent_eq_mul_crossSectionBracket (GF mW : ℝ) (ℓ : VectorAxialCouplings)
     (h : Bool) (M F1 F2 F3 : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0)
     (hp : g K.p K.p = M ^ 2) (hpk : g K.p K.k ≠ 0) :
     chargedCurrent K GF mW ℓ h F1 F2 F3 =
@@ -156,7 +156,7 @@ theorem chargedCurrent_eq_mul_crossSectionBracket (GF mW : ℝ) (ℓ : FermionNe
 helicity `λ`, `c_V - λ c_A = 0`, the cross section of a beam of that helicity vanishes
 identically: at every kinematic point and for all structure functions `F₁`, `F₂`, `F₃`. -/
 theorem chargedCurrent_eq_zero_of_helicityCoupling_eq_zero (GF mW : ℝ)
-    {ℓ : FermionNeutralCurrentCouplings} {h : Bool} (hℓ : ℓ.helicityCoupling h = 0)
+    {ℓ : VectorAxialCouplings} {h : Bool} (hℓ : ℓ.helicityCoupling h = 0)
     (F1 F2 F3 : ℝ) : chargedCurrent K GF mW ℓ h F1 F2 F3 = 0 := by
   simp [chargedCurrent_def, helicityLeptonicContraction_def,
     helicityLeptonicTrace_eq_zero_of_helicityCoupling_eq_zero K (Or.inl hℓ)]
@@ -164,14 +164,14 @@ theorem chargedCurrent_eq_zero_of_helicityCoupling_eq_zero (GF mW : ℝ)
 /-- **The charged-current helicity theorem.** For a massless lepton and a purely left-handed
 vertex (`g_R = 0`), the cross section of a right-handed beam is identically zero. -/
 theorem chargedCurrent_true_eq_zero_of_gR_eq_zero (GF mW : ℝ)
-    {ℓ : FermionNeutralCurrentCouplings} (hℓ : ℓ.gR = 0) (F1 F2 F3 : ℝ) :
+    {ℓ : VectorAxialCouplings} (hℓ : ℓ.gR = 0) (F1 F2 F3 : ℝ) :
     chargedCurrent K GF mW ℓ true F1 F2 F3 = 0 :=
   chargedCurrent_eq_zero_of_helicityCoupling_eq_zero K GF mW (by simp [hℓ]) F1 F2 F3
 
 /-- For a massless antilepton and a vertex with no left-handed coupling (`g_L = 0`), the cross
 section of a left-handed beam is identically zero. -/
 theorem chargedCurrent_false_eq_zero_of_gL_eq_zero (GF mW : ℝ)
-    {ℓ : FermionNeutralCurrentCouplings} (hℓ : ℓ.gL = 0) (F1 F2 F3 : ℝ) :
+    {ℓ : VectorAxialCouplings} (hℓ : ℓ.gL = 0) (F1 F2 F3 : ℝ) :
     chargedCurrent K GF mW ℓ false F1 F2 F3 = 0 :=
   chargedCurrent_eq_zero_of_helicityCoupling_eq_zero K GF mW (by simp [hℓ]) F1 F2 F3
 
@@ -200,7 +200,7 @@ electron, with `ℓ = leptonChargedCurrentCouplings`, or antineutrino, with
 `V` and up- and down-type flavours `up`, `down`. The structure functions are `F₂ = DIS.f2CCMinusLO`,
 `x F₃ = DIS.xf3CCMinusLO` and the Callan–Gross `F₁ = F₂ / (2x)`, at the Bjorken `x` and `Q²` of
 `K`. -/
-def chargedCurrentMinusLO (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings) (h : Bool)
+def chargedCurrentMinusLO (GF mW : ℝ) (ℓ : VectorAxialCouplings) (h : Bool)
     (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : κ → Flavor) (f : Pdf (Species Flavor)) : ℝ :=
   chargedCurrent K GF mW ℓ h (f2CCMinusLO V up down f (K.xBj g) (K.Q2 g) / (2 * K.xBj g))
     (f2CCMinusLO V up down f (K.xBj g) (K.Q2 g))
@@ -210,13 +210,13 @@ def chargedCurrentMinusLO (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings) (
 positron, with `ℓ = antileptonChargedCurrentCouplings`, or neutrino, with
 `ℓ = leptonChargedCurrentCouplings`), with `F₂ = DIS.f2CCPlusLO`, `x F₃ = DIS.xf3CCPlusLO` and the
 Callan–Gross `F₁ = F₂ / (2x)`. -/
-def chargedCurrentPlusLO (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings) (h : Bool)
+def chargedCurrentPlusLO (GF mW : ℝ) (ℓ : VectorAxialCouplings) (h : Bool)
     (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : κ → Flavor) (f : Pdf (Species Flavor)) : ℝ :=
   chargedCurrent K GF mW ℓ h (f2CCPlusLO V up down f (K.xBj g) (K.Q2 g) / (2 * K.xBj g))
     (f2CCPlusLO V up down f (K.xBj g) (K.Q2 g))
     (xf3CCPlusLO V up down f (K.xBj g) (K.Q2 g) / K.xBj g)
 
-variable (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings) (h : Bool) (V : Matrix ι κ ℂ)
+variable (GF mW : ℝ) (ℓ : VectorAxialCouplings) (h : Bool) (V : Matrix ι κ ℂ)
   (up : ι → Flavor) (down : κ → Flavor) (f : Pdf (Species Flavor))
 
 /-- The `W⁻` leading-order cross section unfolded. -/
@@ -294,7 +294,7 @@ theorem chargedCurrent_antilepton_true_neg_eq_chargedCurrent_lepton_false (F1 F2
   simp only [chargedCurrent_def]
   congr 1
   exact helicityLeptonicContraction_congr K
-    (by norm_num [FermionNeutralCurrentCouplings.helicityCoupling_def]) (by simp) F1 F2
+    (by norm_num [VectorAxialCouplings.helicityCoupling_def]) (by simp) F1 F2
 
 /-- **The positron cross section is the electron cross section of the charge-conjugate target.**
 The leading-order `W⁺` cross section of a right-handed positron is the `W⁻` cross section of a
@@ -333,7 +333,7 @@ theorem chargedCurrentMinusLO_lepton_false (hk : g K.k K.k = 0)
     simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
   rw [hterm]
-  simp only [crossSectionBracket_def, FermionNeutralCurrentCouplings.helicityCoupling_def,
+  simp only [crossSectionBracket_def, VectorAxialCouplings.helicityCoupling_def,
     helicitySign_false, leptonChargedCurrentCouplings_gV, leptonChargedCurrentCouplings_gA,
     Yminus_def]
   field_simp

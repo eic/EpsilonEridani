@@ -16,21 +16,21 @@ public import Mathlib.Tactic.Ring
 This module defines electroweak parameter and effective neutral-current coupling
 interfaces used by parity-violating electron scattering (PVES) contracts, together with the
 left- and right-handed couplings `g_L = (g_V + g_A) / 2` and `g_R = (g_V - g_A) / 2` of a
-vector/axial coupling pair. The pair `FermionNeutralCurrentCouplings` describes a generic vertex
+vector/axial coupling pair. The pair `VectorAxialCouplings` describes a generic vertex
 `γ^μ (g_V - g_A γ⁵)`, used for both the neutral- and the charged-current couplings. With the
 beam-helicity sign `helicitySign`, the coupling of a massless fermion of definite helicity is
-`FermionNeutralCurrentCouplings.helicityCoupling`, `g_V - λ g_A`, which is `2 g_R` for a
+`VectorAxialCouplings.helicityCoupling`, `g_V - λ g_A`, which is `2 g_R` for a
 right-handed and `2 g_L` for a left-handed fermion.
 
 It also defines the neutral-current couplings of an arbitrary fermion as functions of its quantum
 numbers: `chiralCoupling t3 q s2 = T³ - Q sin²θ_W` is the `Z` coupling of a chiral field, and
-`FermionNeutralCurrentCouplings.ofQuantumNumbers t3 q s2` is the pair
+`VectorAxialCouplings.ofQuantumNumbers t3 q s2` is the pair
 `g_V = T³ - 2 Q sin²θ_W`, `g_A = T³` of a fermion whose left-handed component has weak-isospin
 third component `t3`, whose right-handed component is a singlet, and whose electric charge is `q`.
 Its chiral couplings are `chiralCoupling t3 q s2` and `-Q sin²θ_W`, the value
-`chiralCoupling 0 q s2` of a singlet (`FermionNeutralCurrentCouplings.ofQuantumNumbers_gL`,
-`FermionNeutralCurrentCouplings.ofQuantumNumbers_gR`), and
-`FermionNeutralCurrentCouplings.eq_ofQuantumNumbers_iff` characterises it by these two values.
+`chiralCoupling 0 q s2` of a singlet (`VectorAxialCouplings.ofQuantumNumbers_gL`,
+`VectorAxialCouplings.ofQuantumNumbers_gR`), and
+`VectorAxialCouplings.eq_ofQuantumNumbers_iff` characterises it by these two values.
 
 -/
 
@@ -80,17 +80,17 @@ right-handed beam and `helicitySign false = -1` for a left-handed one. -/
 /-- A vector/axial coupling pair `(g_V, g_A)` of one fermion species, describing the vertex
 `γ^μ (g_V - g_A γ⁵)`. The pair is channel-neutral: it carries the effective neutral-current (`Z`)
 couplings of a fermion, and also the charged-current (`W`) vertex of a lepton, `(1, 1)`, or of an
-antilepton, `(-1, 1)`. The name records its first use, for the neutral current. -/
+antilepton, `(-1, 1)`. -/
 @[ext]
-structure FermionNeutralCurrentCouplings where
+structure VectorAxialCouplings where
   /-- Vector coupling. -/
   gV : ℝ
   /-- Axial coupling. -/
   gA : ℝ
 
-namespace FermionNeutralCurrentCouplings
+namespace VectorAxialCouplings
 
-variable (c d : FermionNeutralCurrentCouplings)
+variable (c d : VectorAxialCouplings)
 
 /-- The left-handed coupling `g_L = (g_V + g_A) / 2`. -/
 @[no_expose] def gL : ℝ := (c.gV + c.gA) / 2
@@ -162,16 +162,16 @@ theorem helicityCoupling_false : c.helicityCoupling false = 2 * c.gL := by
   rw [helicityCoupling_def, gL_def, helicitySign_false]
   ring
 
-end FermionNeutralCurrentCouplings
+end VectorAxialCouplings
 
 /-- Effective neutral-current coupling bundle used in PVES channels. -/
 structure NeutralCurrentCouplings where
   /-- Electron couplings `(gV^e, gA^e)`. -/
-  electron : FermionNeutralCurrentCouplings
+  electron : VectorAxialCouplings
   /-- Up-type quark couplings `(gV^u, gA^u)`. -/
-  upType : FermionNeutralCurrentCouplings
+  upType : VectorAxialCouplings
   /-- Down-type quark couplings `(gV^d, gA^d)`. -/
-  downType : FermionNeutralCurrentCouplings
+  downType : VectorAxialCouplings
 
 /-- Tree-level weak-mixing relation contract. -/
 def weakMixingConsistency (P : Parameters) : Prop :=
@@ -368,13 +368,13 @@ theorem chiralCoupling_isospin_zero (q s2 : ℝ) : chiralCoupling 0 q s2 = -(q *
 theorem chiralCoupling_charge_zero (t3 s2 : ℝ) : chiralCoupling t3 0 s2 = t3 := by
   rw [chiralCoupling_def, zero_mul, sub_zero]
 
-namespace FermionNeutralCurrentCouplings
+namespace VectorAxialCouplings
 
 /-- The neutral-current couplings `g_V = T³ - 2 Q sin²θ_W` and `g_A = T³` of a fermion whose
 left-handed component has weak-isospin third component `t3`, whose right-handed component is a
 weak-isospin singlet, and whose electric charge is `q`, at `sin²θ_W = s2`. The normalisation is
 that of the Particle Data Group: the `Z` vertex is `-i (g / (2 cos θ_W)) γ^μ (g_V - g_A γ⁵)`. -/
-@[no_expose] def ofQuantumNumbers (t3 q s2 : ℝ) : FermionNeutralCurrentCouplings where
+@[no_expose] def ofQuantumNumbers (t3 q s2 : ℝ) : VectorAxialCouplings where
   gV := t3 - 2 * q * s2
   gA := t3
 
@@ -406,7 +406,7 @@ theorem ofQuantumNumbers_gR (t3 q s2 : ℝ) : (ofQuantumNumbers t3 q s2).gR = -(
 /-- A vector/axial coupling pair is that of the quantum numbers `(t3, q)` exactly when its
 left-handed coupling is the `Z` coupling of a field with these quantum numbers and its
 right-handed coupling is `-Q sin²θ_W`, the `Z` coupling of a singlet of the same charge. -/
-theorem eq_ofQuantumNumbers_iff {c : FermionNeutralCurrentCouplings} {t3 q s2 : ℝ} :
+theorem eq_ofQuantumNumbers_iff {c : VectorAxialCouplings} {t3 q s2 : ℝ} :
     c = ofQuantumNumbers t3 q s2 ↔ c.gL = chiralCoupling t3 q s2 ∧ c.gR = -(q * s2) := by
   rw [ext_gL_gR_iff, ofQuantumNumbers_gL, ofQuantumNumbers_gR]
 
@@ -417,7 +417,7 @@ theorem ofQuantumNumbers_charge_zero (t3 s2 : ℝ) :
   rw [ofQuantumNumbers]
   simp
 
-end FermionNeutralCurrentCouplings
+end VectorAxialCouplings
 
 /-- Standard-model tree-level neutral-current couplings at a given `sin^2(theta_W)`. -/
 @[no_expose] def smTreeLevelCouplings (s2 : ℝ) : NeutralCurrentCouplings where
