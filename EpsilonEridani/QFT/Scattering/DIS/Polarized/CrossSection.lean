@@ -398,13 +398,7 @@ example :
     ext i
     fin_cases i <;> norm_num [obliqueEvent, obliquePhotonFrame, Pi.basisFun_apply, Pi.single_apply]
   have hnull : gFour obliqueEvent.k obliqueEvent.k = 0 := by norm_num [obliqueEvent]
-  have hnull' : gFour obliqueEvent.kPrime obliqueEvent.kPrime = 0 := by norm_num [obliqueEvent]
-  have hE : 0 < obliquePhotonFrame.beamEnergy := by
-    rw [obliquePhotonFrame.beamEnergy_eq_of_k_eq hk]
-    norm_num
-  have hb : 0 < (35 / 8 : ℝ) := by
-    simpa only [obliquePhotonFrame.beamLongitudinalMomentum_eq_of_k_eq hk] using
-      obliquePhotonFrame.beamLongitudinalMomentum_pos hE hnull hnull'
+  have hb : 0 < (35 / 8 : ℝ) := by norm_num
   rw [obliquePhotonFrame.crossSectionDifference_longitudinalSpin hk 1 0 (by norm_num),
     obliquePhotonFrame.crossSectionDifference_transverseSpin hk 1 0 (by norm_num) hb hnull,
     obliquePhotonFrame.gamma_eq]
