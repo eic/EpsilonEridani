@@ -79,13 +79,15 @@ fraction `z` of the struck parton:
 The two spins therefore share the *same* `p_T ⊗ p_T` coefficient and differ only in the
 transverse one. From those inputs the longitudinal hard kernel of the spin-1/2 channel is
 
-  `hardF₂ - 2 x hardF₁ = 4 e_i² (p·q) z (z - x) · weight(x, z, Q²)`
+  `hardF₂ - 2 x hardF₁ = 4 chargeSq_i (p·q) z (z - x) · weight(x, z, Q²)`
   (`spinHalfChannel_longitudinalKernel`),
 
 which vanishes precisely because the elastic channel is on shell, `z = x`. That single
 arithmetic fact is the Callan-Gross relation; for the scalar channel `hardF₁ = 0` identically
 and `F_L = F₂`, so the relation fails maximally. The contrast is what shows the relation is
 dynamics and not a kinematic identity.
+The squared coupling `chargeSq_i` is `e_i²` for photon exchange and `v_i² + a_i²` for the
+vector/axial spin-half channel.
 
 Normalization convention: the `F₂` slot of `Tensors.Hadronic.IsF1F2Decomposition` is the
 literature's `F₂/(p·q)`, so the physical `F₂` is recovered by `structureF2`. The Born atom

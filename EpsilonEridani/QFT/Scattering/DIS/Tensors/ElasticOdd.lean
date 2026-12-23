@@ -60,6 +60,11 @@ def ElasticChannelOdd.hardF3Coefficient (E : ElasticChannelOdd Flavor) (i : Flav
     CoefficientFunctional :=
   CoefficientFunctional.deltaAtOne (E.hardF3 i x x Q2)
 
+/-- The elastic `F₃` coefficient functional is the atom weighted by the on-shell hard kernel. -/
+theorem ElasticChannelOdd.hardF3Coefficient_eq_deltaAtOne (E : ElasticChannelOdd Flavor)
+    (i : Flavor) (x Q2 : ℝ) :
+    E.hardF3Coefficient i x Q2 = CoefficientFunctional.deltaAtOne (E.hardF3 i x x Q2) := (rfl)
+
 /-- Action of the elastic `F₃` coefficient functional on a test function. -/
 @[simp] theorem ElasticChannelOdd.hardF3Coefficient_apply (E : ElasticChannelOdd Flavor)
     (i : Flavor) (x Q2 : ℝ) (φ : ℝ → ℝ) :
@@ -110,7 +115,7 @@ theorem spinHalfChannelOdd_hardF3Coefficient_elasticWeight (v a : Flavor → ℝ
     (hpq : pq ≠ 0) (hx : x ≠ 0) (i : Flavor) (Q2 : ℝ) :
     (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF3Coefficient i x Q2 =
       CoefficientFunctional.deltaAtOne (2 * v i * a i) := by
-  rw [ElasticChannelOdd.hardF3Coefficient,
+  rw [ElasticChannelOdd.hardF3Coefficient_eq_deltaAtOne,
     spinHalfChannelOdd_hardF3_elasticWeight v a hpq hx]
 
 end EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
