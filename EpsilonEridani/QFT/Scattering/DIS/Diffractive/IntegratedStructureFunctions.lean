@@ -135,36 +135,6 @@ theorem FLD3_eq_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ t
       FLD3 g K w mY MYmax tLo tMid + FLD3 g K w mY MYmax tMid tHi := by
   simpa only [FLD3_def] using tIntegrate_eq_add_adjacent hLo hHi hi
 
-/-- The transverse structure function is integrable if the corresponding diagonal tensor
-component is integrable with respect to the same measure. -/
-theorem integrable_F1D4 {μ : Measure ℝ}
-    (he : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax e e) μ) :
-    Integrable (fun t => F1D4 g e (w t) (mY t) MYmax) μ := by
-  simp only [F1D4_def, Tensors.Hadronic.projectedF1_apply]
-  exact he.div_const _
-
-/-- The second structure function is integrable when the two diagonal components used in its
-projection are integrable with respect to the same measure. -/
-theorem integrable_F2D4 {μ : Measure ℝ}
-    (he : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax e e) μ)
-    (hT : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax
-      (pTransverse g K) (pTransverse g K)) μ) :
-    Integrable (fun t => F2D4 g K e (w t) (mY t) MYmax) μ := by
-  simp only [F2D4_def, Tensors.Hadronic.projectedF2_apply,
-    Tensors.Hadronic.projectedF2Coeff_apply]
-  have h₁ := integrable_F1D4 (g := g) he
-  simp only [F1D4_def] at h₁
-  exact (((hT.div_const _).add h₁).div_const _).const_mul _
-
-/-- The longitudinal structure function is integrable if the longitudinal diagonal tensor
-component is integrable with respect to the same measure. -/
-theorem integrable_FLD4 {μ : Measure ℝ}
-    (hT : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax
-      (pTransverse g K) (pTransverse g K)) μ) :
-    Integrable (fun t => FLD4 g K (w t) (mY t) MYmax) μ := by
-  simp only [FLD4_def, Tensors.Hadronic.projectedFL_apply]
-  exact hT.const_mul _
-
 /-- Raising the dissociation mass bound adds the integrated transverse structure function of the
 newly accepted mass band when `mY t` is almost everywhere measurable for almost every `t` in
 `[tLo, tHi]` and both mass-bounded profiles are integrable there. -/
