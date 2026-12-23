@@ -192,11 +192,8 @@ lemma assumptions_modelPdf (Flavor : Type) (a b : ℕ) : Assumptions (modelPdf F
 
 /-- Every Mellin moment of the model is nonnegative. -/
 lemma mellinMoment_modelPdf_nonneg (Flavor : Type) (a b n : ℕ) (i : Flavor) (Q2 : ℝ) :
-    0 ≤ mellinMoment (modelPdf Flavor a b) n i Q2 := by
-  refine MeasureTheory.setIntegral_nonneg measurableSet_Icc ?_
-  intro x hx
-  exact mul_nonneg (pow_nonneg hx.1 n)
-    ((isPartonDensity_modelPdf Flavor a b).nonneg i x Q2 hx.1 hx.2)
+    0 ≤ mellinMoment (modelPdf Flavor a b) n i Q2 :=
+  (isPartonDensity_modelPdf Flavor a b).mellinMoment_nonneg n i Q2
 
 /-! ### D. Moments in closed form -/
 

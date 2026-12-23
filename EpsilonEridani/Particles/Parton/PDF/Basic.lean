@@ -171,6 +171,13 @@ lemma Assumptions.isPartonDensity {f : Pdf Flavor} (h : Assumptions f) :
     IsPartonDensity f :=
   { support := h.support, nonneg := h.nonneg }
 
+/-- Every Mellin moment of a parton density is non-negative, since the moment integrand
+`xⁿ f` is non-negative on `[0, 1]`. -/
+lemma IsPartonDensity.mellinMoment_nonneg {f : Pdf Flavor} (h : IsPartonDensity f) (n : ℕ)
+    (i : Flavor) (Q2 : ℝ) : 0 ≤ mellinMoment f n i Q2 :=
+  MeasureTheory.setIntegral_nonneg measurableSet_Icc fun x hx =>
+    mul_nonneg (pow_nonneg hx.1 n) (h.nonneg i x Q2 hx.1 hx.2)
+
 /-- The analytic half of a full assumption bundle. -/
 lemma Assumptions.regularity {f : Pdf Flavor} (h : Assumptions f) : Regularity f :=
   { measurable := h.measurable, momentIntegrable := h.momentIntegrable }

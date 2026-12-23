@@ -69,6 +69,9 @@ only one scale.
   `∫₀¹ (Δq_i + Δqbar_i)`.
 * `PDF.helicityCharge_eq_mellinMoment_quarkAddAntiquark`: for integrable densities the helicity
   charge is the zeroth moment of `PDF.quarkAddAntiquark`.
+* `PDF.SumRuleAssumptions.sum_mellinMoment_one_quark_add_antiquark_eq_one_sub`: under the
+  sum-rule bundle, the quark and antiquark momentum fractions sum to one minus the gluon momentum
+  fraction.
 * `PDF.valenceNumber_eq_sub_valenceTarget`: under the sum-rule bundle, the valence number is the
   quark target minus the antiquark target.
 * `PDF.forall_valenceNumber_eq_iff_valenceTarget`: under the sum-rule bundle, prescribed valence
@@ -173,6 +176,19 @@ theorem SumRuleAssumptions.chargeConj_valenceTarget [Fintype Flavor] {f : Pdf (S
     (h : SumRuleAssumptions f) (s : Species Flavor) :
     h.chargeConj.valenceTarget s = h.valenceTarget s.conj :=
   (rfl)
+
+/-- **The momentum sum rule, quarks against the gluon.** Under the sum-rule bundle the momentum
+fractions `∫₀¹ x q_i` and `∫₀¹ x qbar_i` of the quarks and antiquarks of all flavours add up to one
+minus the momentum fraction `∫₀¹ x g` of the gluon, at every scale: the momentum the quarks and
+antiquarks do not carry is carried by the gluon. -/
+theorem SumRuleAssumptions.sum_mellinMoment_one_quark_add_antiquark_eq_one_sub
+    [Fintype Flavor] {f : Pdf (Species Flavor)} (h : SumRuleAssumptions f) (Q2 : ℝ) :
+    ∑ i, (mellinMoment f 1 (.quark i) Q2 + mellinMoment f 1 (.antiquark i) Q2)
+      = 1 - mellinMoment f 1 .gluon Q2 := by
+  have hm := h.momentum Q2
+  rw [Species.sum_univ] at hm
+  rw [Finset.sum_add_distrib]
+  linarith
 
 /-- The valence number `∫₀¹ (q_i(x, Q²) - qbar_i(x, Q²)) dx` of flavour `i` in the density `f`:
 the net number of quarks of flavour `i` that the density carries at the scale `Q2`. It is the
