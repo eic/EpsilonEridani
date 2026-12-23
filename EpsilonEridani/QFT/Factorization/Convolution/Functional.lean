@@ -235,19 +235,15 @@ theorem mellinDisConvergent_mellinTestFunction_iff {f : ℝ → ℝ} {z : ℝ}
 transform `z ^ (N - 1) M[f](N)`. -/
 theorem mellinDis_mellinTestFunction (f : ℝ → ℝ) {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) (N : ℂ) :
     mellinDis (fun x => mellinTestFunction f x z) N = (z : ℂ) ^ (N - 1) * mellinDis f N := by
-  have hg := (mellinDisConvergent_mellinTestFunction_iff (f := f) hz (N := N)).not
   rw [mellinDis_eq_mellin_indicator, mellinDis_eq_mellin_indicator,
     indicator_mellinTestFunction_eq hz]
-  rw [mellinDisConvergent_iff_mellinConvergent_indicator,
-    mellinDisConvergent_iff_mellinConvergent_indicator, indicator_mellinTestFunction_eq hz] at hg
-  by_cases hf : MellinConvergent ((Ioc 0 1).indicator fun u => (f u : ℂ)) N
-  · -- TauCeti's dilation rule for Mellin transforms, with prefactor `z⁻¹`.
-    rw [(HasMellin.const_smul_comp_div ⟨hf, rfl⟩ (z⁻¹ : ℂ) hz.1).2, smul_eq_mul,
-      Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 hz.1.ne'), Complex.cpow_one,
-      div_eq_inv_mul]
-  · -- Otherwise neither transform converges, and both Mellin integrals are zero
-    -- (`MellinConvergent` is by definition the integrability of the Mellin integrand).
-    rw [mellin, mellin, integral_undef (hg.2 hf), integral_undef hf, mul_zero]
+  simp_rw [div_eq_mul_inv]
+  -- Mathlib's unconditional scalar and dilation rules, then `z⁻¹ (z⁻¹) ^ (-N) = z ^ (N - 1)`.
+  rw [mellin_const_smul, mellin_comp_mul_right _ _ (inv_pos.2 hz.1), smul_eq_mul, smul_eq_mul,
+    ← mul_assoc]
+  congr 1
+  simp [Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 hz.1.ne'), Complex.cpow_neg,
+    Complex.inv_cpow, Complex.arg_ofReal_of_nonneg hz.1.le, Real.pi_ne_zero.symm, div_eq_inv_mul]
 
 end Convolution
 
