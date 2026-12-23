@@ -103,7 +103,7 @@ each transformed profile. -/
 theorem integrable_gluonLightFrontProfile_transverseIsometry
     (h : ∀ i j, Integrable (gluonLightFrontProfile W ρ F L Λ v u i j)) (i j : Fin 2) :
     Integrable (gluonLightFrontProfile W' ρ F' L Λ (transport v) (transport u) i j) := by
-  apply (integrable_comp_prodMap_linearIsometryEquiv_iff R).mp
+  apply (R.integrable_comp_prodMap_id_iff (volume : Measure ℝ)).mp
   have heq : (fun z : ℝ × Transverse =>
       gluonLightFrontProfile W' ρ F' L Λ (transport v) (transport u) i j (z.1, R z.2)) =
       fun z => ∑ s : Fin 2, ∑ t : Fin 2, (B i s * B j t) *

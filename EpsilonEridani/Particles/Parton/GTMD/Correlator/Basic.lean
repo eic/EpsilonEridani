@@ -355,9 +355,8 @@ theorem lightFrontFourier_apply_linearIsometryEquiv (R : Transverse ≃ₗᵢ[�
     (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
     lightFrontFourier kPlus (R kT) φ =
       lightFrontFourier kPlus kT (fun z => φ (z.1, R z.2)) := by
-  let e := (MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv
-  rw [lightFrontFourier_def, lightFrontFourier_def,
-    ← (measurePreserving_prodMap_linearIsometryEquiv R).integral_comp e.measurableEmbedding]
+  rw [lightFrontFourier_def, lightFrontFourier_def, Measure.volume_eq_prod,
+    ← R.integral_comp_prodMap_id (volume : Measure ℝ)]
   apply integral_congr_ae
   filter_upwards [] with z
   rcases z with ⟨a, b⟩

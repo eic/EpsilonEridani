@@ -70,7 +70,7 @@ theorem integrable_quarkLightFrontProfile_transverseIsometry
     Integrable (quarkLightFrontProfile W' ρ ψ' A f L Λ
         (v.mapLorentz (transverseIsometry R) (minkowskiProduct_transverseIsometry R) U hU)
         (u.mapLorentz (transverseIsometry R) (minkowskiProduct_transverseIsometry R) U hU)) := by
-  apply (integrable_comp_prodMap_linearIsometryEquiv_iff R).mp
+  apply (R.integrable_comp_prodMap_id_iff (volume : Measure ℝ)).mp
   convert h using 1
   funext z
   exact quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u z

@@ -64,6 +64,8 @@ momentum in a frame where it has no transverse part.
   `v`, as a linear equivalence.
 * `EpsilonEridani.LightFront.transverseIsometry R`: an isometry `R` of the transverse plane acting
   on four-vectors, as a linear equivalence.
+* `EpsilonEridani.LightFront.transverseIsometryMatrix R`: the Cartesian matrix of `R`, with real
+  entries viewed over `ℂ`. It is orthogonal and its determinant equals that of `R`.
 * `Lorentz.Vector.relativeTransverse k P`: the transverse momentum of `k` relative to `P`.
 
 ## Main statements
@@ -794,6 +796,8 @@ theorem transverseIsometryMatrix_mulVec (R : E² ≃ₗᵢ[ℝ] E²) (v : E²) (
   have hb (w : E²) : (⇑(b.repr w) : Fin 2 → ℝ) = fun j => w j := by
     funext j
     simp [b, OrthonormalBasis.coe_toBasis_repr_apply]
+  -- Express the matrix and vector casts as applications of the same ring homomorphism so that
+  -- `RingHom.map_mulVec` can move the scalar extension outside the matrix-vector product.
   change ((LinearMap.toMatrix b b R.toLinearMap).map Complex.ofRealHom).mulVec
     (Complex.ofRealHom ∘ fun j => v j) i = Complex.ofRealHom (R v i)
   rw [← RingHom.map_mulVec, ← hb v, LinearMap.toMatrix_mulVec_repr, hb]
