@@ -75,7 +75,7 @@ theorem regularQuarkDiracMatrix_mul_gamma_inl_zero_apply_eq_integral (x : ℝ) (
     inv_smul_smul₀ two_ne_zero]
 
 /-- Half the trace with a Dirac insertion `Γ` is the forward Fourier transform of the profile
-with spin insertion `γ⁰ Γ`, with longitudinal parton momentum `x p⁺`. -/
+with spin insertion `γ⁰ Γ`, normalization `1/(16π³)` and longitudinal parton momentum `x p⁺`. -/
 theorem trace_mul_regularQuarkDiracMatrix_eq_fourier (Γ : Module.End ℂ Dirac) (x : ℝ)
     (kT : GTMD.Transverse) :
     (2 : ℂ)⁻¹ * Matrix.trace (mat Γ * GTMD.regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT) =

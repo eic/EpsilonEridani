@@ -54,7 +54,9 @@ local notation "E[" i "," j "]" =>
 
 /-- The quark spin matrix, with entry `i,j` given by the Fourier transform of
 `⟨ψ_j(-z/2), W ψ_i(z/2)⟩` between bra `v` and ket `u`, with Fourier normalization `1/(2π)³`.
-The matrix equals `Φ γ⁰`, so its diagonal-state form is Hermitian in the chiral basis. -/
+The matrix equals `Φ γ⁰`, so its diagonal-state form is Hermitian in the chiral basis.
+By `forall_integrable_quarkLightFrontProfile_iff`, the integrability hypothesis is equivalent
+to integrability of the sixteen elementary chiral spin insertions. -/
 def regularQuarkSpinMatrix
     (h : ∀ A, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u))
     (x : ℝ) (kT : Transverse) : Matrix (Fin 4) (Fin 4) ℂ :=
