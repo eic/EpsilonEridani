@@ -43,15 +43,13 @@ theorem one_sub_fourierAtom_re_mem_Icc (r q : E) : 1 - (fourierAtom r q).re ∈ 
     by linarith [Real.neg_one_le_cos (2 * Real.pi * ⟪q, r⟫_ℝ)]⟩
 
 /-- An integrable density remains integrable when weighted by the subtracted real Fourier atom. -/
-theorem integrable_mul_one_sub_fourierAtom_re [MeasurableSpace E] [BorelSpace E]
+theorem integrable_mul_one_sub_fourierAtom_re [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure E} {f : E → ℝ} (hf : Integrable f μ) (r : E) :
     Integrable (fun q => f q * (1 - (fourierAtom r q).re)) μ := by
   apply hf.mul_bdd (c := 2) (continuous_one_sub_fourierAtom_re r).aestronglyMeasurable
   exact ae_of_all _ fun q => by
     have h := one_sub_fourierAtom_re_mem_Icc r q
-    change ‖1 - (fourierAtom r q).re‖ ≤ 2
-    rw [Real.norm_of_nonneg h.1]
-    exact h.2
+    simpa only [Real.norm_of_nonneg h.1] using h.2
 
 /-- The integral against the subtracted real Fourier atom is the difference of the total
 integral and the real part of the Fourier transform. -/

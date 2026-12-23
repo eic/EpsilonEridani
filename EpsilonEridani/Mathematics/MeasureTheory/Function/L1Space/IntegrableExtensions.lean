@@ -22,7 +22,7 @@ namespace EpsilonEridani
 /-- The norm of an integrable function truncated to a compact set has finite weighted
 moments of every natural order, with respect to the same measure. -/
 theorem integrable_norm_pow_mul_norm_indicator {E F : Type*} [NormedAddCommGroup E]
-    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] {μ : Measure E}
+    [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] {μ : Measure E}
     {s : Set E} {f : E → F} (hs : IsCompact s) (hf : IntegrableOn f s μ) (k : ℕ) :
     Integrable (fun x => ‖x‖ ^ k * ‖s.indicator f x‖) μ := by
   have hi : IntegrableOn (fun x => ‖x‖ ^ k * ‖f x‖) s μ :=

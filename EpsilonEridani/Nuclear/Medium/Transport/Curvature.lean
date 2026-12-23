@@ -98,20 +98,14 @@ theorem laplacian_cutoffDipoleCrossSection_zero
     Δ (cutoffDipoleCrossSection σ Λ) 0 =
       4 * Real.pi ^ 2 * ∫ q in closedBall 0 Λ, ‖q‖ ^ 2 * σ q := by
   have hint := hσ.integrable_indicator measurableSet_closedBall
-  have hm (k : ℕ) (_ : k ≤ 2) :
-      Integrable (fun q => ‖q‖ ^ k * (closedBall 0 Λ).indicator σ q) := by
-    apply (integrable_norm_iff ((by fun_prop : Continuous (fun q : EuclideanSpace ℝ (Fin 2) =>
-      ‖q‖ ^ k)).aestronglyMeasurable.mul hint.aestronglyMeasurable)).mp
-    change Integrable (fun q => ‖‖q‖ ^ k * (closedBall 0 Λ).indicator σ q‖)
-    simpa only [norm_mul, Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) _)] using
-      integrable_norm_pow_mul_norm_indicator (isCompact_closedBall _ _) hσ k
   have hrep : cutoffDipoleCrossSection σ Λ =
       fun r => ∫ q, (closedBall 0 Λ).indicator σ q * (1 - (fourierAtom r q).re) := by
     funext r
     rw [cutoffDipoleCrossSection_def, ← integral_indicator measurableSet_closedBall]
     congr 1 with q
     exact indicator_mul_left _ _ _
-  rw [hrep, laplacian_integral_mul_one_sub_fourierAtom_re_zero hm,
+  rw [hrep, laplacian_integral_mul_one_sub_fourierAtom_re_zero hint.aestronglyMeasurable
+    (fun k _ => integrable_norm_pow_mul_norm_indicator (isCompact_closedBall _ _) hσ k),
     ← integral_indicator measurableSet_closedBall]
   simp only [indicator_mul_right]
 
@@ -123,7 +117,7 @@ theorem abs_cutoffDipoleCrossSection_sub_quadratic_le
     |cutoffDipoleCrossSection σ Λ r -
       (∫ q in closedBall 0 Λ, σ q * ((2 * Real.pi * ⟪q, r⟫_ℝ) ^ 2 / 2))| ≤
       ∫ q in closedBall 0 Λ, |σ q| * ((2 * Real.pi * ⟪q, r⟫_ℝ) ^ 4 / 24) := by
-  let θ (q : EuclideanSpace ℝ (Fin 2)) := 2 * Real.pi * ⟪q, r⟫_ℝ
+  set θ := fun q : EuclideanSpace ℝ (Fin 2) => 2 * Real.pi * ⟪q, r⟫_ℝ with hθdef
   have hθ : Continuous θ := by fun_prop
   have hσ₁ : IntegrableOn (fun q => σ q * (1 - (fourierAtom r q).re)) (closedBall 0 Λ) :=
     integrable_mul_one_sub_fourierAtom_re hσ r
@@ -136,7 +130,6 @@ theorem abs_cutoffDipoleCrossSection_sub_quadratic_le
   filter_upwards [] with q
   rw [← mul_sub, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, fourierAtom_re]
   apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
-  change |1 - Real.cos (θ q) - θ q ^ 2 / 2| ≤ θ q ^ 4 / 24
   rw [abs_le]
   constructor
   · linarith [Real.cos_le_one_sub_sq_div_two_add_pow_four (θ q)]
@@ -154,15 +147,12 @@ theorem abs_dipoleCrossSection_sub_cutoffDipoleCrossSection_le
     (r : EuclideanSpace ℝ (Fin 2)) :
     |σDip r - cutoffDipoleCrossSection (singleScatteringCrossSection C σDip) Λ r| ≤
       2 * ∫ q in (closedBall 0 Λ)ᶜ, singleScatteringCrossSection C σDip q := by
-  let σ := singleScatteringCrossSection C σDip
+  set σ := singleScatteringCrossSection C σDip with hσdef
   have hσ : Integrable σ := integrable_singleScatteringCrossSection hc heven hlim hi hn
   have hp : ∀ q, 0 ≤ σ q := (singleScatteringCrossSection_nonneg_iff hc heven hlim hi).mpr hn
   have hf := integrable_mul_one_sub_fourierAtom_re hσ r
   rw [dipoleCrossSection_eq_integral_mul_singleScatteringCrossSection hc heven hlim hi hn hzero,
-    cutoffDipoleCrossSection_def]
-  change |(∫ q, σ q * (1 - (fourierAtom r q).re)) -
-    (∫ q in closedBall 0 Λ, σ q * (1 - (fourierAtom r q).re))| ≤
-    2 * ∫ q in (closedBall 0 Λ)ᶜ, σ q
+    ← hσdef, cutoffDipoleCrossSection_def]
   rw [← integral_add_compl (s := closedBall 0 Λ) measurableSet_closedBall hf]
   simp only [add_sub_cancel_left, ← Real.norm_eq_abs, ← integral_const_mul]
   apply norm_integral_le_of_norm_le (hσ.integrableOn.const_mul 2)
