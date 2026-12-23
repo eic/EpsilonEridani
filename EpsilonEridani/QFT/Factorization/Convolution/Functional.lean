@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.RpowStep
+import TauCeti.Analysis.MellinTransform
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 
 /-!
@@ -178,8 +180,9 @@ theorem measurable_mellinTestFunction {f : ℝ → ℝ} (hf : Measurable f) :
 `(0, 1]`. -/
 private theorem indicator_mellinTestFunction_eq {f : ℝ → ℝ} {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) :
     ((Ioc 0 1).indicator fun x => (mellinTestFunction f x z : ℂ)) =
-      fun x => (z⁻¹ : ℂ) * (Ioc 0 1).indicator (fun u => (f u : ℂ)) (x * z⁻¹) := by
+      fun x => (z⁻¹ : ℂ) • (Ioc 0 1).indicator (fun u => (f u : ℂ)) (x / z) := by
   funext x
+  rw [smul_eq_mul, div_eq_mul_inv]
   have hz0 := hz.1
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
   · rw [indicator_of_mem hx, mellinTestFunction_eq_ite]
@@ -218,34 +221,30 @@ theorem mellinDisConvergent_mellinTestFunction_iff {f : ℝ → ℝ} {z : ℝ}
     have h2 := h.const_smul (z : ℂ)
     simp only [smul_eq_mul, ← mul_assoc,
       mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 hz.1.ne'), one_mul] at h2
-    -- `h2` is the convergence of `x ↦ g (x * z⁻¹)`; undo the dilation by `z⁻¹`.
+    -- `h2` is the convergence of `x ↦ g (x / z) = g (x * z⁻¹)`; undo the dilation by `z⁻¹`.
     exact (MellinConvergent.comp_mul_left (inv_pos.2 hz.1)).1
-      (by simpa only [mul_comm (z⁻¹ : ℝ)] using h2)
-  · intro h
-    have h2 := (MellinConvergent.comp_mul_left (f := (Ioc 0 1).indicator (fun u => (f u : ℂ)))
-      (s := N) (inv_pos.2 hz.1)).2 h
-    simpa only [smul_eq_mul, mul_comm (z⁻¹ : ℝ)] using h2.const_smul (z⁻¹ : ℂ)
-
-/-- The factor produced by the dilation `x ↦ x * z⁻¹` together with the prefactor `z⁻¹`:
-`z⁻¹ (z⁻¹) ^ (-N) = z ^ (N - 1)` for `0 < z`. -/
-private theorem inv_mul_ofReal_inv_cpow_neg {z : ℝ} (hz : 0 < z) (N : ℂ) :
-    (z : ℂ)⁻¹ * ((z⁻¹ : ℝ) : ℂ) ^ (-N) = (z : ℂ) ^ (N - 1) := by
-  have hz0 : (z : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hz.ne'
-  simp [Complex.cpow_sub _ _ hz0, Complex.cpow_neg, Complex.inv_cpow,
-    Complex.arg_ofReal_of_nonneg hz.le, Real.pi_ne_zero.symm, div_eq_inv_mul]
+      (by simpa only [div_eq_mul_inv, mul_comm (z⁻¹ : ℝ)] using h2)
+  · -- TauCeti's dilation rule for Mellin transforms, with prefactor `z⁻¹`.
+    exact fun h => (HasMellin.const_smul_comp_div ⟨h, rfl⟩ (z⁻¹ : ℂ) hz.1).1
 
 /-- **The Mellin transform of a dilated density.** For `z ∈ (0, 1]`, the density
 `x ↦ mellinTestFunction f x z`, which is `f (x / z) / z` for `x ≤ z` and `0` above, has Mellin
 transform `z ^ (N - 1) M[f](N)`. -/
 theorem mellinDis_mellinTestFunction (f : ℝ → ℝ) {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) (N : ℂ) :
     mellinDis (fun x => mellinTestFunction f x z) N = (z : ℂ) ^ (N - 1) * mellinDis f N := by
+  have hg := (mellinDisConvergent_mellinTestFunction_iff (f := f) hz (N := N)).not
   rw [mellinDis_eq_mellin_indicator, mellinDis_eq_mellin_indicator,
     indicator_mellinTestFunction_eq hz]
-  have h := mellin_const_smul (fun x => (Ioc 0 1).indicator (fun u => (f u : ℂ)) (x * z⁻¹)) N
-    (z⁻¹ : ℂ)
-  simp only [smul_eq_mul] at h
-  rw [h, mellin_comp_mul_right _ _ (inv_pos.2 hz.1), smul_eq_mul, ← mul_assoc]
-  rw [inv_mul_ofReal_inv_cpow_neg hz.1]
+  rw [mellinDisConvergent_iff_mellinConvergent_indicator,
+    mellinDisConvergent_iff_mellinConvergent_indicator, indicator_mellinTestFunction_eq hz] at hg
+  by_cases hf : MellinConvergent ((Ioc 0 1).indicator fun u => (f u : ℂ)) N
+  · -- TauCeti's dilation rule for Mellin transforms, with prefactor `z⁻¹`.
+    rw [(HasMellin.const_smul_comp_div ⟨hf, rfl⟩ (z⁻¹ : ℂ) hz.1).2, smul_eq_mul,
+      Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 hz.1.ne'), Complex.cpow_one,
+      div_eq_inv_mul]
+  · -- Otherwise neither transform converges, and both Mellin integrals are zero
+    -- (`MellinConvergent` is by definition the integrability of the Mellin integrand).
+    rw [mellin, mellin, integral_undef (hg.2 hf), integral_undef hf, mul_zero]
 
 end Convolution
 
@@ -576,51 +575,6 @@ private theorem abs_mellinTestFunction_rpow_neg_mul_sub_le {g : ℝ → ℝ} {L 
   · rw [zero_sub, abs_neg, mul_one, abs_mul, abs_of_pos hxa]
     nlinarith [mul_le_mul_of_nonneg_left hb hxa.le,
       mul_nonneg (mul_nonneg (add_nonneg zero_le_one (abs_nonneg (α - 1))) hC) hxa.le]
-
-/-- For `0 < τ`, `z ∈ (0, 1]` and constants `c`, `d`, the function `x ^ (τ - 1)` times `c` for
-`x ≤ z` and times `d` for `z < x` is integrable over `x ∈ (0, 1]`. -/
-private theorem integrableOn_rpow_mul_ite {τ z : ℝ} (c d : ℝ) (hτ : 0 < τ)
-    (hz : z ∈ Ioc (0 : ℝ) 1) :
-    IntegrableOn (fun x : ℝ => x ^ (τ - 1) * if x ≤ z then c else d) (Ioc 0 1) := by
-  have hr : IntegrableOn (fun x : ℝ => x ^ (τ - 1)) (Ioc 0 1) :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
-      (intervalIntegral.intervalIntegrable_rpow' (by linarith))
-  rw [← Ioc_union_Ioc_eq_Ioc hz.1.le hz.2]
-  refine IntegrableOn.union ?_ ?_
-  · exact IntegrableOn.congr_fun (f := fun x => x ^ (τ - 1) * c)
-      ((hr.mono_set (Ioc_subset_Ioc_right hz.2)).mul_const c)
-      (fun x hx => by simp only [hx.2, ↓reduceIte]) measurableSet_Ioc
-  · exact IntegrableOn.congr_fun (f := fun x => x ^ (τ - 1) * d)
-      ((hr.mono_set (Ioc_subset_Ioc_left hz.1.le)).mul_const d)
-      (fun x hx => by simp only [not_le.2 hx.1, ↓reduceIte]) measurableSet_Ioc
-
-/-- For `0 < τ`, `z ∈ (0, 1]` and constants `c`, `d`, the integral over `x ∈ (0, 1]` of
-`x ^ (τ - 1)` times `c` for `x ≤ z` and times `d` for `z < x` is
-`τ⁻¹ z ^ τ c + τ⁻¹ (1 - z ^ τ) d`. -/
-private theorem integral_rpow_mul_ite {τ z : ℝ} (c d : ℝ) (hτ : 0 < τ)
-    (hz : z ∈ Ioc (0 : ℝ) 1) :
-    (∫ x in Ioc (0 : ℝ) 1, x ^ (τ - 1) * if x ≤ z then c else d) =
-      τ⁻¹ * z ^ τ * c + τ⁻¹ * (1 - z ^ τ) * d := by
-  have hi := integrableOn_rpow_mul_ite c d hτ hz
-  have h1 : (∫ x in Ioc 0 z, x ^ (τ - 1) * if x ≤ z then c else d) = τ⁻¹ * z ^ τ * c := by
-    rw [setIntegral_congr_fun (s := Ioc 0 z) measurableSet_Ioc
-      (g := fun x => x ^ (τ - 1) * c) fun x hx => by simp only [hx.2, ↓reduceIte],
-      integral_mul_const, ← intervalIntegral.integral_of_le hz.1.le,
-      integral_rpow (Or.inl (by linarith))]
-    simp only [sub_add_cancel, Real.zero_rpow hτ.ne', sub_zero]
-    ring
-  have h2 : (∫ x in Ioc z 1, x ^ (τ - 1) * if x ≤ z then c else d) =
-      τ⁻¹ * (1 - z ^ τ) * d := by
-    rw [setIntegral_congr_fun (s := Ioc z 1) measurableSet_Ioc
-      (g := fun x => x ^ (τ - 1) * d) fun x hx => by simp only [not_le.2 hx.1, ↓reduceIte],
-      integral_mul_const, ← intervalIntegral.integral_of_le hz.2,
-      integral_rpow (Or.inl (by linarith))]
-    simp only [sub_add_cancel, Real.one_rpow]
-    ring
-  rw [← Ioc_union_Ioc_eq_Ioc hz.1.le hz.2,
-    setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
-      (hi.mono_set (Ioc_subset_Ioc_right hz.2)) (hi.mono_set (Ioc_subset_Ioc_left hz.1.le)),
-    h1, h2]
 
 /-- For a measurable kernel `K` with `(1 + z ^ (σ - 1)) K z (1 - z)` integrable on `(0, 1]` and
 `α < σ`, the function `|K z| x ^ (σ - α - 1)` times `(1 + z ^ (α - 1)) (1 - z)` for `x ≤ z` and
