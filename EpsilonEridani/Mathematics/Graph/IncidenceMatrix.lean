@@ -36,6 +36,8 @@ TauCeti's Serre-graph API in `TauCeti.Combinatorics.Graph.Serre.Cycle.Basis`.
 
 * TauCeti, `Graph.ker_edgeDifferentialLinear` and
   `SimpleGraph.isTotallyUnimodular_orientedIncMatrix`.
+* TauCeti, `Graph.sum_mul_edgeDivergence_of_forall_mem` and
+  `Graph.orthogonal_exactCochains` in `TauCeti.Combinatorics.Graph.HarmonicCochain`.
 * R. B. Bapat, *Graphs and Matrices*, second edition, Springer, 2014, Chapter 2.
 * N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach, 1971, Chapter 1.
 -/
@@ -133,6 +135,14 @@ theorem transpose_signedIncMatrix_reverseOn_mulVec_piSignChange (R : Type*) [Rin
   refine sum_congr rfl fun e _ => ?_
   by_cases he : p e <;> simp [he]
 
+/-- The boundary of an edge with coefficient one is the difference of its endpoint indicators. -/
+@[simp]
+theorem transpose_signedIncMatrix_mulVecLin_single (R : Type*) [CommRing R]
+    [Fintype E(G)] [DecidableEq E(G)] (tail head : E(G) → V(G)) (e : E(G)) :
+    (signedIncMatrix R tail head)ᵀ.mulVecLin (Pi.single e 1) =
+      Pi.single (tail e) 1 - Pi.single (head e) 1 := by
+  rw [mulVecLin_apply, mulVec_single_one, col_transpose, signedIncMatrix_row]
+
 section Boundary
 
 variable (R : Type*) [CommRing R] (o : G.Orientation)
@@ -215,14 +225,18 @@ theorem rank_signedIncMatrix (K : Type w) [CommRing K] [StrongRankCondition K]
     ext f
     rw [LinearMap.mem_ker_funLeft, Pi.mem_spanSubset_iff]
     simp
-  rw [← finrank_range_mulVecLin, ← edgeDifferentialLinear_eq_mulVecLin,
-    ← d.quotKerEquivRange.finrank_eq, (Submodule.quotientEquivOfIsCompl _ _ hcompl).finrank_eq,
-    hker, Pi.dim_spanSubset, Set.ncard_compl,
-    Set.ncard_range_of_injective (Function.LeftInverse.injective hr), Nat.card_coe_set_eq,
-    componentCount_eq_natCard_toSimpleGraph]
+  have hrange : Module.finrank K (LinearMap.range d) = Module.finrank K (LinearMap.ker p) := by
+    rw [← d.quotKerEquivRange.finrank_eq, (Submodule.quotientEquivOfIsCompl _ _ hcompl).finrank_eq]
+  have hdim : Module.finrank K (LinearMap.ker p) = V(G).ncard - (Set.range r).ncard := by
+    rw [hker, Pi.dim_spanSubset, Set.ncard_compl, Nat.card_coe_set_eq]
+  have hcount : (Set.range r).ncard = G.componentCount := by
+    rw [Set.ncard_range_of_injective (Function.LeftInverse.injective hr),
+      componentCount_eq_natCard_toSimpleGraph]
+  rw [← finrank_range_mulVecLin, ← edgeDifferentialLinear_eq_mulVecLin, hrange, hdim, hcount]
 
 /-- Pairing the edge differential with edge coefficients equals pairing the potential with
-the boundary, summing over any finite set containing all edge endpoints. -/
+the boundary, summing over any finite set containing all edge endpoints. This is the unweighted
+analogue of TauCeti’s `Graph.sum_mul_edgeDivergence_of_forall_mem`. -/
 theorem edgeDifferential_dotProduct_eq_sum (R : Type*) [Ring R] (o : G.Orientation)
     [Fintype E(G)] (f : V(G) → R) (z : E(G) → R)
     (s : Finset V(G)) (ht : ∀ e, o.tail e ∈ s) (hh : ∀ e, o.head e ∈ s) :
@@ -271,8 +285,7 @@ theorem exists_supported_chain_of_reachable {S : Set β} {x y : V(G)}
         · intro f hf
           have hne : d ≠ f := fun hdf => hf (congrArg Subtype.val hdf ▸ he'.1)
           simp [Pi.add_apply, Ne.symm hne, hc f hf]
-        · rw [map_add, hb, mulVecLin_apply, mulVec_single_one, col_transpose,
-            signedIncMatrix_row, htail, hhead]
+        · simp only [map_add, hb, transpose_signedIncMatrix_mulVecLin_single, htail, hhead]
           abel
       · have htail : o.tail d = t := Subtype.ext ht
         have hhead : o.head d = ⟨u, hu⟩ := Subtype.ext hh
@@ -280,8 +293,7 @@ theorem exists_supported_chain_of_reachable {S : Set β} {x y : V(G)}
         · intro f hf
           have hne : d ≠ f := fun hdf => hf (congrArg Subtype.val hdf ▸ he'.1)
           simp [Pi.sub_apply, Ne.symm hne, hc f hf]
-        · rw [map_sub, hb, mulVecLin_apply, mulVec_single_one, col_transpose,
-            signedIncMatrix_row, htail, hhead]
+        · simp only [map_sub, hb, transpose_signedIncMatrix_mulVecLin_single, htail, hhead]
           abel
   obtain ⟨_, ⟨p⟩⟩ := reachable_def.mp h
   exact hw p x.property y.property
@@ -343,27 +355,23 @@ theorem cycleChordCoordinates_apply {F : Set β} (c : cycleSpace R o)
   rw [cycleChordCoordinates, LinearMap.comp_apply, LinearMap.funLeft_apply,
     Submodule.subtype_apply]
 
-end CycleCoordinates
-
-namespace IsSpanningForest
-
-variable {F : Set β} (hF : G.IsSpanningForest F)
-include hF
-variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
-
-/-- A cycle is determined by its coefficients outside a spanning forest. -/
-theorem cycleChordCoordinates_injective : Function.Injective (cycleChordCoordinates R o F) := by
+/-- A cycle is determined by its coefficients outside any acyclic edge set. -/
+theorem cycleChordCoordinates_injective_of_isForest {F : Set β} (hF : (G.restrict F).IsForest) :
+    Function.Injective (cycleChordCoordinates R o F) := by
   rw [← LinearMap.ker_eq_bot]
   refine (Submodule.eq_bot_iff _).mpr fun c hc => ?_
   rw [LinearMap.mem_ker] at hc
   apply Subtype.ext
-  refine eq_zero_of_mem_cycleSpace_of_isForest_restrict R o hF.isForest c.property ?_
+  refine eq_zero_of_mem_cycleSpace_of_isForest_restrict R o hF c.property ?_
   intro e he
   simpa only [cycleChordCoordinates_apply, Pi.zero_apply] using
     congrFun hc ⟨e.val, e.property, he⟩
 
-/-- Every assignment of coefficients outside a spanning forest extends to a cycle. -/
-theorem cycleChordCoordinates_surjective : Function.Surjective (cycleChordCoordinates R o F) := by
+/-- Every assignment of coefficients outside an edge set preserving reachability extends to a
+cycle. -/
+theorem cycleChordCoordinates_surjective_of_reachable {F : Set β}
+    (hF : ∀ ⦃x y⦄, G.Reachable x y → (G.restrict F).Reachable x y) :
+    Function.Surjective (cycleChordCoordinates R o F) := by
   classical
   let i : (E(G) \ F : Set β) → E(G) := Set.inclusion Set.sdiff_subset
   let : Fintype (E(G) \ F : Set β) := Fintype.ofFinite _
@@ -372,39 +380,50 @@ theorem cycleChordCoordinates_surjective : Function.Surjective (cycleChordCoordi
   apply Submodule.span_le.mpr
   rintro _ ⟨e, rfl⟩
   obtain ⟨c, hc, hb⟩ := exists_supported_chain_of_reachable R o
-    (hF.reachable (o.isLink (i e)).reachable)
+    (hF (o.isLink (i e)).reachable)
   let z := Pi.single (i e) 1 - c
   have hz : z ∈ cycleSpace R o := by
     rw [cycleSpace_def, LinearMap.mem_ker]
     dsimp only [z]
-    rw [map_sub, hb, mulVecLin_apply, mulVec_single_one, col_transpose,
-      signedIncMatrix_row, sub_self]
+    rw [map_sub, hb, transpose_signedIncMatrix_mulVecLin_single, sub_self]
   refine ⟨⟨z, hz⟩, ?_⟩
   ext d
   have hcd := hc (i d) d.property.2
   simp [z, i, Pi.basisFun_apply, Pi.single_apply, hcd, Subtype.ext_iff]
+
+end CycleCoordinates
+
+namespace IsSpanningForest
+
+variable {F : Set β} (hF : G.IsSpanningForest F)
+include hF
+variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
+
+/-- Restricting cycles to the edges outside a spanning forest is bijective. -/
+theorem cycleChordCoordinates_bijective : Function.Bijective (cycleChordCoordinates R o F) :=
+  ⟨cycleChordCoordinates_injective_of_isForest R o hF.isForest,
+    cycleChordCoordinates_surjective_of_reachable R o hF.reachable⟩
 
 /-- Coefficients on the complement of a spanning forest uniquely determine a cycle, and
 every assignment on that complement arises from a cycle. These are the free loop momenta. -/
 noncomputable def cycleEquiv :
     cycleSpace R o ≃ₗ[R] ((E(G) \ F : Set β) → R) :=
   LinearEquiv.ofBijective (cycleChordCoordinates R o F)
-    ⟨cycleChordCoordinates_injective hF R o, cycleChordCoordinates_surjective hF R o⟩
+    (cycleChordCoordinates_bijective hF R o)
 
 /-- The cycle coordinate equivalence reads the original edge coefficient at each chord. -/
 @[simp]
 theorem cycleEquiv_apply
     (c : cycleSpace R o) (e : (E(G) \ F : Set β)) :
     cycleEquiv hF R o c e = c.val ⟨e.val, e.property.1⟩ := by
-  -- The inlined bijectivity proof is elaborated with the unfolded `Function.Bijective` type.
-  erw [cycleEquiv, LinearEquiv.ofBijective_apply, cycleChordCoordinates_apply]
+  rw [cycleEquiv, LinearEquiv.ofBijective_apply, cycleChordCoordinates_apply]
 
 /-- Completing chord coordinates preserves every prescribed coefficient. -/
 @[simp]
 theorem cycleEquiv_symm_apply
-    (a : (E(G) \ F : Set β) → R) (e : (E(G) \ F : Set β)) :
-    ((cycleEquiv hF R o).symm a).val ⟨e.val, e.property.1⟩ = a e := by
-  rw [← cycleEquiv_apply hF R o, LinearEquiv.apply_symm_apply]
+    (a : (E(G) \ F : Set β) → R) (d : E(G)) (hd : d.val ∉ F) :
+    ((cycleEquiv hF R o).symm a).val d = a ⟨d.val, d.property, hd⟩ := by
+  rw [← cycleEquiv_apply hF R o (e := ⟨d.val, d.property, hd⟩), LinearEquiv.apply_symm_apply]
 
 /-- The fundamental cycle basis associated to a spanning forest, normalized to coefficient one
 on its distinguished chord and zero on every other chord. -/
@@ -422,18 +441,22 @@ theorem cycleBasis_repr
 /-- The chord coefficients of a fundamental cycle are one at its indexing edge and zero
 elsewhere. -/
 @[simp]
-theorem cycleBasis_apply_chord [DecidableEq (E(G) \ F : Set β)]
-    (e d : (E(G) \ F : Set β)) :
-    (cycleBasis hF R o e).val ⟨d.val, d.property.1⟩ = if e = d then 1 else 0 := by
-  rw [← cycleBasis_repr hF R o, Module.Basis.repr_self_apply]
+theorem cycleBasis_apply_chord [DecidableEq E(G)]
+    (e : (E(G) \ F : Set β)) (d : E(G)) (hd : d.val ∉ F) :
+    (cycleBasis hF R o e).val d = (Pi.single ⟨e.val, e.property.1⟩ 1 : E(G) → R) d := by
+  classical
+  rw [← cycleBasis_repr hF R o (e := ⟨d.val, d.property, hd⟩), Module.Basis.repr_self_apply]
+  simp [Pi.single_apply, Subtype.ext_iff, eq_comm]
 
 /-- The complete chord-coordinate vector of a fundamental cycle is its unit vector. -/
 @[simp]
 theorem cycleChordCoordinates_cycleBasis [DecidableEq (E(G) \ F : Set β)]
     (e : (E(G) \ F : Set β)) :
     cycleChordCoordinates R o F (cycleBasis hF R o e) = Pi.single e 1 := by
+  classical
   ext d
-  simp [Pi.single_apply, eq_comm]
+  rw [cycleChordCoordinates_apply, cycleBasis_apply_chord hF R o e _ d.property.2]
+  simp [Pi.single_apply, Subtype.ext_iff]
 
 end IsSpanningForest
 
@@ -466,7 +489,8 @@ theorem cycleSpace_eq_bot_iff [Nontrivial R] : cycleSpace R o = ⊥ ↔ G.IsFore
       -- The inverse preserves the chosen unit chord coefficient of `z`.
       have hd : z.val ⟨d.val, d.property.1⟩ = 1 := by
         simpa only [Pi.single_eq_same] using
-          IsSpanningForest.cycleEquiv_symm_apply hF R o (Pi.single d 1) d
+          IsSpanningForest.cycleEquiv_symm_apply hF R o (Pi.single d 1)
+            ⟨d.val, d.property.1⟩ d.property.2
       simp [hz] at hd
     have hEq := Set.Subset.antisymm hF.subset_edgeSet hsub
     exact isSpanningForest_edgeSet_iff.mp (hEq ▸ hF)
@@ -491,7 +515,8 @@ private theorem exists_component_chains :
   exact ⟨r, a, ha⟩
 
 /-- The cut space consists of precisely the edge coefficients orthogonal to the cycle space
-for the bilinear dot product. -/
+for the bilinear dot product. The orthogonality argument adapts the length-weighted result
+`Graph.orthogonal_exactCochains` of TauCeti. -/
 theorem mem_exactCochains_iff_dotProduct (c : E(G) → R) :
     c ∈ exactCochains R o.tail o.head ↔ ∀ z ∈ cycleSpace R o, c ⬝ᵥ z = 0 := by
   classical
@@ -509,8 +534,7 @@ theorem mem_exactCochains_iff_dotProduct (c : E(G) → R) :
     let z := a (o.tail e) - a (o.head e) - Pi.single e 1
     have hz : z ∈ cycleSpace R o := by
       rw [cycleSpace_def, LinearMap.mem_ker]
-      simp only [z, map_sub, ha, hroot]
-      rw [mulVecLin_apply, mulVec_single_one, col_transpose, signedIncMatrix_row]
+      simp only [z, map_sub, ha, hroot, transpose_signedIncMatrix_mulVecLin_single]
       abel
     have hc := h z hz
     simp only [z, dotProduct_sub, dotProduct_single_one] at hc
