@@ -108,7 +108,7 @@ theorem tIntegrate_congr_ae (h : f =ᵐ[volume.restrict (Icc tLo tHi)] g) :
 
 /-- The integral over a range is the sum of the integrals over two adjacent subranges, provided
 the profile is integrable on the full range. -/
-theorem tIntegrate_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ tHi)
+theorem tIntegrate_eq_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ tHi)
     (hf : IntegrableOn f (Icc tLo tHi)) :
     tIntegrate tLo tHi f = tIntegrate tLo tMid f + tIntegrate tMid tHi f := by
   have h₁ := hf.mono_set (Icc_subset_Icc le_rfl hHi)

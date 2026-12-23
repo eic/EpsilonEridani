@@ -84,6 +84,15 @@ theorem F2D3_eq_zero_of_ge (h : tHi ≤ tLo) : F2D3 g K e w mY MYmax tLo tHi = 0
 theorem FLD3_eq_zero_of_ge (h : tHi ≤ tLo) : FLD3 g K w mY MYmax tLo tHi = 0 := by
   rw [FLD3_def, tIntegrate_eq_zero_of_ge h]
 
+/-- If the `F1D4` profile is integrable and nonnegative on `[a, b]`, then `F1D3` over
+`[tLo, tHi]` with `a ≤ tLo` and `tHi ≤ b` is at most `F1D3` over `[a, b]`. -/
+theorem F1D3_mono_set {a b : ℝ}
+    (hi : IntegrableOn (fun t => F1D4 g e (w t) (mY t) MYmax) (Icc a b))
+    (hn : ∀ t ∈ Icc a b, 0 ≤ F1D4 g e (w t) (mY t) MYmax)
+    (ha : a ≤ tLo) (hb : tHi ≤ b) :
+    F1D3 g e w mY MYmax tLo tHi ≤ F1D3 g e w mY MYmax a b := by
+  simpa only [F1D3_def] using tIntegrate_mono_set hi hn ha hb
+
 /-- If the `F2D4` profile is integrable and nonnegative on `[a, b]`, then `F2D3` over
 `[tLo, tHi]` with `a ≤ tLo` and `tHi ≤ b` is at most `F2D3` over `[a, b]`. -/
 theorem F2D3_mono_set {a b : ℝ}
@@ -93,13 +102,22 @@ theorem F2D3_mono_set {a b : ℝ}
     F2D3 g K e w mY MYmax tLo tHi ≤ F2D3 g K e w mY MYmax a b := by
   simpa only [F2D3_def] using tIntegrate_mono_set hi hn ha hb
 
+/-- If the `FLD4` profile is integrable and nonnegative on `[a, b]`, then `FLD3` over
+`[tLo, tHi]` with `a ≤ tLo` and `tHi ≤ b` is at most `FLD3` over `[a, b]`. -/
+theorem FLD3_mono_set {a b : ℝ}
+    (hi : IntegrableOn (fun t => FLD4 g K (w t) (mY t) MYmax) (Icc a b))
+    (hn : ∀ t ∈ Icc a b, 0 ≤ FLD4 g K (w t) (mY t) MYmax)
+    (ha : a ≤ tLo) (hb : tHi ≤ b) :
+    FLD3 g K w mY MYmax tLo tHi ≤ FLD3 g K w mY MYmax a b := by
+  simpa only [FLD3_def] using tIntegrate_mono_set hi hn ha hb
+
 /-- Adjacent momentum-transfer bins give additive transverse structure functions when the
 profile is integrable on the full range. -/
 theorem F1D3_eq_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ tHi)
     (hi : IntegrableOn (fun t => F1D4 g e (w t) (mY t) MYmax) (Icc tLo tHi)) :
     F1D3 g e w mY MYmax tLo tHi =
       F1D3 g e w mY MYmax tLo tMid + F1D3 g e w mY MYmax tMid tHi := by
-  simpa only [F1D3_def] using tIntegrate_add_adjacent hLo hHi hi
+  simpa only [F1D3_def] using tIntegrate_eq_add_adjacent hLo hHi hi
 
 /-- Adjacent momentum-transfer bins give additive second structure functions when the profile
 is integrable on the full range. -/
@@ -107,7 +125,7 @@ theorem F2D3_eq_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ t
     (hi : IntegrableOn (fun t => F2D4 g K e (w t) (mY t) MYmax) (Icc tLo tHi)) :
     F2D3 g K e w mY MYmax tLo tHi =
       F2D3 g K e w mY MYmax tLo tMid + F2D3 g K e w mY MYmax tMid tHi := by
-  simpa only [F2D3_def] using tIntegrate_add_adjacent hLo hHi hi
+  simpa only [F2D3_def] using tIntegrate_eq_add_adjacent hLo hHi hi
 
 /-- Adjacent momentum-transfer bins give additive longitudinal structure functions when the
 profile is integrable on the full range. -/
@@ -115,35 +133,35 @@ theorem FLD3_eq_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ t
     (hi : IntegrableOn (fun t => FLD4 g K (w t) (mY t) MYmax) (Icc tLo tHi)) :
     FLD3 g K w mY MYmax tLo tHi =
       FLD3 g K w mY MYmax tLo tMid + FLD3 g K w mY MYmax tMid tHi := by
-  simpa only [FLD3_def] using tIntegrate_add_adjacent hLo hHi hi
+  simpa only [FLD3_def] using tIntegrate_eq_add_adjacent hLo hHi hi
 
 /-- The transverse structure function is integrable if the corresponding diagonal tensor
-component is integrable on the measured range. -/
-theorem integrableOn_F1D4
-    (he : IntegrableOn (fun t => hadronicTensorD4 (w t) (mY t) MYmax e e) (Icc tLo tHi)) :
-    IntegrableOn (fun t => F1D4 g e (w t) (mY t) MYmax) (Icc tLo tHi) := by
+component is integrable with respect to the same measure. -/
+theorem integrable_F1D4 {μ : Measure ℝ}
+    (he : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax e e) μ) :
+    Integrable (fun t => F1D4 g e (w t) (mY t) MYmax) μ := by
   simp only [F1D4_def, Tensors.Hadronic.projectedF1_apply]
   exact he.div_const _
 
-/-- The second structure function is integrable on the measured range when the two diagonal
-components used in its projection are integrable there. -/
-theorem integrableOn_F2D4
-    (he : IntegrableOn (fun t => hadronicTensorD4 (w t) (mY t) MYmax e e) (Icc tLo tHi))
-    (hT : IntegrableOn (fun t => hadronicTensorD4 (w t) (mY t) MYmax
-      (pTransverse g K) (pTransverse g K)) (Icc tLo tHi)) :
-    IntegrableOn (fun t => F2D4 g K e (w t) (mY t) MYmax) (Icc tLo tHi) := by
+/-- The second structure function is integrable when the two diagonal components used in its
+projection are integrable with respect to the same measure. -/
+theorem integrable_F2D4 {μ : Measure ℝ}
+    (he : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax e e) μ)
+    (hT : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax
+      (pTransverse g K) (pTransverse g K)) μ) :
+    Integrable (fun t => F2D4 g K e (w t) (mY t) MYmax) μ := by
   simp only [F2D4_def, Tensors.Hadronic.projectedF2_apply,
     Tensors.Hadronic.projectedF2Coeff_apply]
-  have h₁ := integrableOn_F1D4 (g := g) he
+  have h₁ := integrable_F1D4 (g := g) he
   simp only [F1D4_def] at h₁
   exact (((hT.div_const _).add h₁).div_const _).const_mul _
 
 /-- The longitudinal structure function is integrable if the longitudinal diagonal tensor
-component is integrable on the measured range. -/
-theorem integrableOn_FLD4
-    (hT : IntegrableOn (fun t => hadronicTensorD4 (w t) (mY t) MYmax
-      (pTransverse g K) (pTransverse g K)) (Icc tLo tHi)) :
-    IntegrableOn (fun t => FLD4 g K (w t) (mY t) MYmax) (Icc tLo tHi) := by
+component is integrable with respect to the same measure. -/
+theorem integrable_FLD4 {μ : Measure ℝ}
+    (hT : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax
+      (pTransverse g K) (pTransverse g K)) μ) :
+    Integrable (fun t => FLD4 g K (w t) (mY t) MYmax) μ := by
   simp only [FLD4_def, Tensors.Hadronic.projectedFL_apply]
   exact hT.const_mul _
 
@@ -301,16 +319,24 @@ theorem FLD3_eq_FLExact
   simp only [Tensors.Longitudinal.FLExact_def, F1D3_def, F2D3_def]
   rw [tIntegrate_sub (h₂.const_mul _) (h₁.const_mul _), tIntegrate_const_mul, tIntegrate_const_mul]
 
+/-- At fixed inelasticity, momentum-transfer integration commutes with the reduced cross section
+of any two integrable structure-function profiles. -/
+theorem tIntegrate_reducedCrossSectionD4 (y : ℝ) {f₂ fL : ℝ → ℝ}
+    (h₂ : IntegrableOn f₂ (Icc tLo tHi)) (hL : IntegrableOn fL (Icc tLo tHi)) :
+    tIntegrate tLo tHi (fun t => reducedCrossSectionD4 y (f₂ t) (fL t)) =
+      reducedCrossSectionD4 y (tIntegrate tLo tHi f₂) (tIntegrate tLo tHi fL) := by
+  simp only [reducedCrossSectionD4_def]
+  rw [tIntegrate_sub h₂ (hL.const_mul _), tIntegrate_const_mul]
+
 /-- At fixed inelasticity, the `t`-integrated reduced cross section is the same linear
 combination of the two three-fold structure functions as for the four-fold measurement. -/
-theorem tIntegrate_reducedCrossSectionD4 (y : ℝ)
+theorem tIntegrate_reducedCrossSectionD4_F2D4_FLD4 (y : ℝ)
     (h₂ : IntegrableOn (fun t => F2D4 g K e (w t) (mY t) MYmax) (Icc tLo tHi))
     (hL : IntegrableOn (fun t => FLD4 g K (w t) (mY t) MYmax) (Icc tLo tHi)) :
     tIntegrate tLo tHi (fun t => reducedCrossSectionD4 y
       (F2D4 g K e (w t) (mY t) MYmax) (FLD4 g K (w t) (mY t) MYmax)) =
-      F2D3 g K e w mY MYmax tLo tHi - y ^ 2 / Inclusive.Yplus y *
-        FLD3 g K w mY MYmax tLo tHi := by
-  simp only [reducedCrossSectionD4_def, F2D3_def, FLD3_def]
-  rw [tIntegrate_sub h₂ (hL.const_mul _), tIntegrate_const_mul]
+      reducedCrossSectionD4 y (F2D3 g K e w mY MYmax tLo tHi)
+        (FLD3 g K w mY MYmax tLo tHi) := by
+  simpa only [F2D3_def, FLD3_def] using tIntegrate_reducedCrossSectionD4 y h₂ hL
 
 end EpsilonEridani.QFT.Scattering.DIS.Diffractive
