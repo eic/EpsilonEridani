@@ -57,8 +57,7 @@ namespace IsCondNegDef
 theorem apply_zero_le (hψ : IsCondNegDef ψ) (heven : Function.Even ψ) (x : G) :
     ψ 0 ≤ ψ x := by
   have h := hψ.sum_nonpos ![1, -1] ![x, 0] (by simp)
-  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, sub_self, sub_zero,
-    zero_sub, heven x] at h
+  simp [Fin.sum_univ_two, heven x] at h
   linarith
 
 /-- An even conditionally negative definite function vanishing at zero is nonnegative. -/
@@ -75,9 +74,7 @@ theorem sqrt_apply_add_le (hψ : IsCondNegDef ψ) (heven : Function.Even ψ) (hz
   -- the defining inequality on the points `0`, `x`, `x + y` with coefficients `s`, `-(s + 1)`, `1`
   have hquad (s : ℝ) : 0 ≤ ψ x * (s * s) + (ψ x + ψ y - ψ (x + y)) * s + ψ y := by
     have h := hψ.sum_nonpos ![s, -(s + 1), 1] ![0, x, x + y] (by simp [Fin.sum_univ_three])
-    simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.tail_cons, Matrix.head_cons, sub_self, sub_zero, zero_sub, sub_add_cancel_left,
-      add_sub_cancel_left, heven x, heven y, heven (x + y), hzero] at h
+    simp [Fin.sum_univ_three, heven _, hzero, -neg_add_rev] at h
     linarith
   -- this quadratic in `s` is nonnegative, so its discriminant is nonpositive:
   -- `(ψ x + ψ y - ψ (x + y))² ≤ 4 ψ x ψ y = (2 √(ψ x ψ y))²`
@@ -89,9 +86,8 @@ theorem sqrt_apply_add_le (hψ : IsCondNegDef ψ) (heven : Function.Even ψ) (hz
   -- hence `ψ (x + y) ≤ ψ x + ψ y + 2 √(ψ x ψ y) = (√ψ x + √ψ y)²`
   have hkey : ψ (x + y) ≤ ψ x + ψ y + 2 * √(ψ x * ψ y) := by
     linarith [(abs_le_of_sq_le_sq' hdisc (by positivity)).1]
-  rw [Real.sqrt_le_left (by positivity), add_sq, Real.sq_sqrt ha, Real.sq_sqrt hb, mul_assoc,
-    ← Real.sqrt_mul ha]
-  linarith
+  rw [Real.sqrt_le_left (by positivity)]
+  nlinarith [Real.sq_sqrt ha, Real.sq_sqrt hb, Real.sqrt_mul ha (ψ y)]
 
 /-- For an even conditionally negative definite function `ψ` with `ψ 0 = 0`,
 `√ψ (n • x) ≤ n √ψ x`. -/
