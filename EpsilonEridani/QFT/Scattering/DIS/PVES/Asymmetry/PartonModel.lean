@@ -65,8 +65,8 @@ remainder.
   `(u - ū + d - dbar) / (u + ū + d + dbar)` in the proton densities; the proton's
   `u + ū + d + dbar` and the target's electromagnetic sum must still be nonzero.
 * `isoscalarAsymmetryPVRemainder_eq_zero`: the remainder vanishes without heavier flavours, as do
-  the flavour sums over them (`sum_compl_mul_quarkAddAntiquark_eq_zero`,
-  `sum_compl_mul_quarkSubAntiquark_eq_zero`).
+  the flavour sums over them (`PDF.sum_mul_quarkAddAntiquark_eq_zero`,
+  `PDF.sum_mul_quarkSubAntiquark_eq_zero`).
 * `isBigO_asymmetryPV_propagator_sub_isoscalarAsymmetryPVSlope_add_mul`: the isoscalar asymmetry
   itself is `κ r` times the slope, up to `O(r²)` in the propagator ratio `r = Q² / M_Z²`.
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_one`: with
@@ -93,7 +93,8 @@ namespace EpsilonEridani.QFT.Scattering.DIS.PVES
 open Asymptotics Topology Inclusive CrossSection Electroweak
 open Particles.Parton (Species)
 open Particles.Parton.PDF (Pdf quarkAddAntiquark quarkSubAntiquark quarkAddAntiquark_apply
-  quarkSubAntiquark_apply speciesSwapFlavor speciesSwapFlavor_apply isoscalarAverage)
+  quarkSubAntiquark_apply sum_mul_quarkAddAntiquark_eq_zero sum_mul_quarkSubAntiquark_eq_zero
+  speciesSwapFlavor speciesSwapFlavor_apply isoscalarAverage)
 
 variable {Flavor : Type} [Fintype Flavor]
 
@@ -143,7 +144,8 @@ variable (M x Q2 y q R : ℝ) (C : NeutralCurrentCouplings)
 `-(3 / (5 q)) ((2 C_{1u} - C_{1d}) + R (Y₋ / P) (2 C_{2u} - C_{2d}))` with
 `P = Y₊ - 2 M² x² y² / Q²`, for beam charge `q`, the electron-quark couplings `C_{1q}`, `C_{2q}` of
 the bundle `C` and the valence fraction `R = (u - ū) / (u + ū)` of the target. It depends on the
-target only through `R`, which is `1` when the target carries no light antiquarks. -/
+target, apart from the target mass `M` in `P`, only through `R`, which is `1` when the target
+carries no light antiquarks and a nonzero up-quark density. -/
 def isoscalarAsymmetryPVSlope : ℝ :=
   -3 / (5 * q) * ((2 * C.c1Up - C.c1Down) +
     R * (Yminus y / (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2)) * (2 * C.c2Up - C.c2Down))
@@ -201,36 +203,14 @@ theorem isoscalarAsymmetryPVRemainder_def (u d : Flavor) :
           ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, e i ^ 2 * quarkAddAntiquark f i x Q2)) :=
   (rfl)
 
-/-- **No density beyond `u` and `d`, `q + qbar`.** If every flavour other than `u` and `d` has
-vanishing quark and antiquark densities at the kinematic point, every weighted sum of `q + qbar`
-over those flavours vanishes. -/
-theorem sum_compl_mul_quarkAddAntiquark_eq_zero {u d : Flavor}
-    (h : ∀ i, i ≠ u → i ≠ d → f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0)
-    (g : Flavor → ℝ) :
-    ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, g i * quarkAddAntiquark f i x Q2 = 0 := by
-  refine Finset.sum_eq_zero fun i hi => ?_
-  simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hi
-  simp [(h i hi.1 hi.2).1, (h i hi.1 hi.2).2]
-
-/-- **No density beyond `u` and `d`, `q - qbar`.** If every flavour other than `u` and `d` has
-vanishing quark and antiquark densities at the kinematic point, every weighted sum of `q - qbar`
-over those flavours vanishes. -/
-theorem sum_compl_mul_quarkSubAntiquark_eq_zero {u d : Flavor}
-    (h : ∀ i, i ≠ u → i ≠ d → f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0)
-    (g : Flavor → ℝ) :
-    ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, g i * quarkSubAntiquark f i x Q2 = 0 := by
-  refine Finset.sum_eq_zero fun i hi => ?_
-  simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hi
-  simp [(h i hi.1 hi.2).1, (h i hi.1 hi.2).2]
-
-/-- **Without heavier flavours there is no remainder.** If every flavour other than `u` and `d`
-has vanishing quark and antiquark densities at the kinematic point, the remainder vanishes. -/
+/-- **Without heavier flavours there is no remainder.** If every flavour other than `u` and `d`,
+that is every flavour in `{u, d}ᶜ`, has vanishing quark and antiquark densities at the kinematic
+point, the remainder vanishes. -/
 theorem isoscalarAsymmetryPVRemainder_eq_zero {u d : Flavor}
-    (h : ∀ i, i ≠ u → i ≠ d → f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0) :
+    (h : ∀ i ∈ ({u, d} : Finset Flavor)ᶜ, f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0) :
     isoscalarAsymmetryPVRemainder M x Q2 y q C e c f u d = 0 := by
-  rw [isoscalarAsymmetryPVRemainder_def, sum_compl_mul_quarkAddAntiquark_eq_zero x Q2 f h,
-    sum_compl_mul_quarkAddAntiquark_eq_zero x Q2 f h,
-    sum_compl_mul_quarkSubAntiquark_eq_zero x Q2 f h]
+  rw [isoscalarAsymmetryPVRemainder_def, sum_mul_quarkAddAntiquark_eq_zero h,
+    sum_mul_quarkAddAntiquark_eq_zero h, sum_mul_quarkSubAntiquark_eq_zero h]
   simp
 
 /-- **The isoscalar asymmetry.** Let the flavours `u ≠ d` carry the charges `2/3` and `-1/3` and
@@ -310,11 +290,11 @@ theorem isBigO_asymmetryPV_propagator_sub_isoscalarAsymmetryPVSlope_add_mul (K �
   rw [crossSectionBracket_neutralCurrentStructureFunctionsLO_photon]
   exact mul_ne_zero hq0 (mul_ne_zero hx (mul_ne_zero hP hD))
 
-omit [DecidableEq Flavor] in
 /-- **The valence isoscalar asymmetry.** Under the hypotheses of
 `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add`,
 if moreover the target carries no up antiquarks (hence no down antiquarks), a nonzero up-quark
-density and no density of any other flavour at the kinematic point, the parton-model slope of the
+density and no density of any other flavour (any flavour in `{u, d}ᶜ`) at the kinematic point,
+the parton-model slope of the
 single-spin asymmetry is the Cahn-Gilman slope at valence fraction `1`,
 `-(3 / (5 q)) ((2 C_{1u} - C_{1d}) + (Y₋ / P) (2 C_{2u} - C_{2d}))`: the parton densities have
 cancelled completely. -/
@@ -324,17 +304,17 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetr
     (hqbar : f (.antiquark u) x Q2 = f (.antiquark d) x Q2) (hx : x ≠ 0)
     (hP : Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 ≠ 0) (hu : f (.quark u) x Q2 ≠ 0)
     (hubar : f (.antiquark u) x Q2 = 0)
-    (hheavy : ∀ i, i ≠ u → i ≠ d → f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0) :
+    (hheavy : ∀ i ∈ ({u, d} : Finset Flavor)ᶜ,
+      f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0) :
     asymmetryPVSlope M x Q2 y q C.electron (neutralCurrentStructureFunctionsLO e c f x Q2) =
       isoscalarAsymmetryPVSlope M x Q2 y q 1 C := by
-  classical
   have hS : quarkAddAntiquark f u x Q2 = f (.quark u) x Q2 := by
     simp [quarkAddAntiquark_apply, hubar]
   have hV : quarkSubAntiquark f u x Q2 = f (.quark u) x Q2 := by
     simp [quarkSubAntiquark_apply, hubar]
   -- Only the up and down flavours contribute to the electromagnetic sum, equally.
   have hD : ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2 = 5 / 9 * f (.quark u) x Q2 := by
-    rw [Fintype.sum_eq_add_add_sum_compl hud, sum_compl_mul_quarkAddAntiquark_eq_zero x Q2 f hheavy]
+    rw [Fintype.sum_eq_add_add_sum_compl hud, sum_mul_quarkAddAntiquark_eq_zero hheavy]
     simp only [quarkAddAntiquark_apply, heu, hed, ← hq, ← hqbar, hubar]
     ring
   have hD0 : ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2 ≠ 0 := by
