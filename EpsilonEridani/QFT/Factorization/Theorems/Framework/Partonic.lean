@@ -23,13 +23,15 @@ The reason is that the sum is triangular in the order. Since the order-zero dens
 involving only `Cₖ` with `k < n`. The coefficient functionals are therefore obtained by
 recursive subtraction of the partonic densities from the partonic observables,
 `Cₙ,ⱼ = Fₙ,ⱼ - ∑_{k < n} ∑ᵢ Cₖ,ᵢ ⋆ Dₙ₋ₖ,ᵢⱼ`; this is `partonicCoefficient F D`. Every
-coefficient series that reproduces `F` through order `N` agrees with it through order `N`. In
-particular, once the scheme fixes the partonic densities, two coefficient series that give the
-same partonic observables are equal. At one loop the recursion is the familiar
+coefficient series vanishing on the zero test function that reproduces `F` through order `N`
+agrees with it through order `N`. In particular, once the scheme fixes the partonic densities,
+two coefficient series vanishing on the zero test function that give the same partonic
+observables are equal. At one loop the recursion is the familiar
 `C₁,ⱼ = F₁,ⱼ - ∑ᵢ F₀,ᵢ ⋆ D₁,ᵢⱼ`.
 
-The recursion alone constrains nothing: every partonic series `F` is reproduced by exactly one
-coefficient series. The physical content of a factorisation theorem is that these subtracted
+The recursion alone constrains nothing: when the densities of positive order vanish on the zero
+test function, every partonic series `F` vanishing there is reproduced by exactly one coefficient
+series vanishing there. The physical content of a factorisation theorem is that these subtracted
 coefficient functionals are finite at the physical dimension and are the same ones that appear
 in the hadronic formula `FactorizesToAllOrders`. What is proved here is that no other choice is
 possible.
@@ -212,8 +214,11 @@ theorem partonicOrderConvolution_eq_add_sum_range [DecidableEq Flavor]
 /-- The coefficient functionals determined by partonic observables `F n j` and partonic
 densities `D l i j`, obtained by recursive subtraction:
 `C n j = F n j - ∑_{k < n} ∑ᵢ conv (C k i) (D (n - k) i j)`. When the order-zero density is
-`δᵢⱼ δ(1 - z)`, this is the unique coefficient series vanishing on the zero test function whose
-partonic sums are `F` (`forall_partonicOrderConvolution_eq_iff`). -/
+`δᵢⱼ δ(1 - z)`, every coefficient series vanishing on the zero test function whose partonic sums
+are `F` equals it (`forall_partonicOrderConvolution_eq_iff`). When moreover `F` and the densities
+of positive order vanish on the zero test function, it vanishes there itself
+(`partonicCoefficient_apply_zero`) and its partonic sums are `F`
+(`partonicOrderConvolution_partonicCoefficient`). -/
 def partonicCoefficient (F : ℕ → Flavor → CoefficientFunctional)
     (D : ℕ → Flavor → Flavor → CoefficientFunctional) (n : ℕ) (j : Flavor) :
     CoefficientFunctional :=
@@ -257,7 +262,7 @@ theorem partonicCoefficient_apply_zero (hF : ∀ n j, F n j 0 = 0)
     refine sum_eq_zero fun k hk => sum_eq_zero fun i _ => ?_
     have hkn := mem_range.mp hk
     obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
-    rw [conv_apply_zero, hl, hD, ← Pi.zero_def, ih k hkn]
+    simp only [conv_apply, Pi.zero_apply, hl, ← Pi.zero_def, hD, ih k hkn]
 
 /-- **The partonic observables determine the coefficient functionals.** Let the order-zero
 density of parton `i` in parton `j` be `δᵢⱼ δ(1 - z)`, and let the coefficient functionals of

@@ -791,11 +791,6 @@ functional; for an arbitrary functional the zero functional is not a right zero.
 theorem conv_zero (C : CoefficientFunctional) : conv C 0 = fun _ => C 0 :=
   (rfl)
 
-/-- The product at the zero test function: the left factor at the constant test function with
-value `D 0`. -/
-theorem conv_apply_zero (C D : CoefficientFunctional) : conv C D 0 = C fun _ => D 0 :=
-  (rfl)
-
 /-- The product is homogeneous in its left factor, for arbitrary functionals. -/
 @[simp]
 theorem smul_conv (a : ℝ) (C D : CoefficientFunctional) : conv (a • C) D = a • conv C D :=
