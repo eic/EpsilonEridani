@@ -308,7 +308,7 @@ through `Convolution.mellinDis_mellinConv`, the plus part through
 `CoefficientFunctional.mellinDis_convolve_plusOneMinus` and the delta part, which acts as
 multiplication (`CoefficientFunctional.convolve_deltaAtOne`), through its coefficient. The
 integrability hypothesis holds for every density `x ^ (-α) g x` with `g` Lipschitz on `(0, 1]`,
-`0 ≤ α ≤ 1` and `α < Re N`
+`α < Re N` and `0 < Re N`
 (`integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith` in
 `CoefficientFunctional`). At a real index the first factor is the moment `P.moment σ`
 (`mellinDis_convolve_pairing_ofReal`). -/
@@ -347,7 +347,7 @@ kernel has no plus part or the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f` conv
 double integral over the unit square,
 the Mellin transform of the convolution `P ⊗ f` is the moment of the kernel times the transform of
 the density: `M[P ⊗ f](σ) = M[P](σ) M[f](σ)`. The integrability hypothesis holds for every
-density `x ^ (-α) g x` with `g` Lipschitz on `(0, 1]`, `0 ≤ α ≤ 1` and `α < σ`
+density `x ^ (-α) g x` with `g` Lipschitz on `(0, 1]`, `α < σ` and `0 < σ`
 (`integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith` in
 `CoefficientFunctional`). -/
 theorem mellinDis_convolve_pairing_ofReal (P : KernelForm) {f : ℝ → ℝ} {σ : ℝ}
