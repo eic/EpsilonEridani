@@ -58,13 +58,14 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   functions `DIS.f2CCMinusLO`, `DIS.xf3CCMinusLO` (and their `W⁺` versions) with mixing matrix `V`
   and the Callan–Gross `F₁ = F₂ / (2x)`. They depend on `V` only through the moduli of its entries
   (`CrossSection.chargedCurrentMinusLO_eq_of_norm_eq`). For any vertex `ℓ` and helicity, with
-  massless leptons and target, `p·k ≠ 0` and `x ≠ 0`, they are
+  massless leptons, target mass `M`, `p·k ≠ 0` and `x ≠ 0`, they are
   `G_F²/π (M_W²/(M_W²+Q²))² ((g_V - λ g_A)/2)² Σᵢⱼ ‖V_ij‖² (w u_i + w' dbar_j)` and
   `G_F²/π (M_W²/(M_W²+Q²))² ((g_V - λ g_A)/2)² Σᵢⱼ ‖V_ij‖² (w d_j + w' ubar_i)`, with weights
-  `(w, w') = (1, (1-y)²)` for a left-handed beam and `((1-y)², 1)` for a right-handed one
+  `(w, w') = (1 - μ, (1-y)² - μ)` for a left-handed beam and `((1-y)² - μ, 1 - μ)` for a
+  right-handed one, where `μ = M² x² y² / Q²` is the target-mass term
   (`CrossSection.chargedCurrentMinusLO_eq`, `CrossSection.chargedCurrentPlusLO_eq`). The
-  electron, antineutrino, neutrino and positron cross sections are their specialisations
-  (`CrossSection.chargedCurrentMinusLO_lepton_false`,
+  electron, antineutrino, neutrino and positron cross sections on a massless target are their
+  specialisations (`CrossSection.chargedCurrentMinusLO_lepton_false`,
   `CrossSection.chargedCurrentMinusLO_antilepton_true`,
   `CrossSection.chargedCurrentPlusLO_lepton_false`,
   `CrossSection.chargedCurrentPlusLO_antilepton_true`).
@@ -331,19 +332,23 @@ theorem chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj :
 -/
 
 /-- **The leading-order `W⁻` cross section.** For any vertex `ℓ` and helicity, massless leptons,
-a massless target, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁻` cross section is
+target mass `M`, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁻` cross section is
 `G_F²/π (M_W²/(M_W²+Q²))² ((g_V - λ g_A)/2)² Σᵢⱼ ‖V_ij‖² (w u_i + w' dbar_j)`, with weights
-`(w, w') = (1, (1-y)²)` for a left-handed beam and `((1-y)², 1)` for a right-handed one. -/
-theorem chargedCurrentMinusLO_eq (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0)
-    (hp : g K.p K.p = 0) (hpk : g K.p K.k ≠ 0) (hx : K.xBj g ≠ 0) :
+`(w, w') = (1 - μ, (1-y)² - μ)` for a left-handed beam and `((1-y)² - μ, 1 - μ)` for a
+right-handed one, where `μ = M² x² y² / Q²` is the target-mass term of the inclusive bracket. -/
+theorem chargedCurrentMinusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0)
+    (hp : g K.p K.p = M ^ 2) (hpk : g K.p K.k ≠ 0) (hx : K.xBj g ≠ 0) :
     chargedCurrentMinusLO K GF mW ℓ h V up down f =
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 * (ℓ.helicityCoupling h / 2) ^ 2 *
         ∑ i, ∑ j, ‖V i j‖ ^ 2 *
-          ((bif h then (1 - K.yInel g) ^ 2 else 1) * f (quark (up i)) (K.xBj g) (K.Q2 g) +
-            (bif h then 1 else (1 - K.yInel g) ^ 2) *
+          (((bif h then (1 - K.yInel g) ^ 2 else 1) -
+              M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g) *
+              f (quark (up i)) (K.xBj g) (K.Q2 g) +
+            ((bif h then 1 else (1 - K.yInel g) ^ 2) -
+              M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g) *
               f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentMinusLO_def, chargedCurrentCrossSection_eq_mul_crossSectionBracket K GF mW ℓ h
-    0 _ _ _ hk hk' (by simp [hp]) hpk, f2CCMinusLO_def, xf3CCMinusLO_def]
+    M _ _ _ hk hk' hp hpk, f2CCMinusLO_def, xf3CCMinusLO_def]
   -- Split each channel term into its `F₂` and `x F₃` parts.
   have hterm (w w' : ℝ) : ∑ i, ∑ j, ‖V i j‖ ^ 2 * (w * f (quark (up i)) (K.xBj g) (K.Q2 g) +
         w' * f (antiquark (down j)) (K.xBj g) (K.Q2 g)) =
@@ -357,23 +362,29 @@ theorem chargedCurrentMinusLO_eq (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime
   cases h <;>
   · simp only [crossSectionBracket_def, VectorAxialCouplings.helicityCoupling_def,
       helicitySign_false, helicitySign_true, Bool.cond_false, Bool.cond_true, Yminus_def]
+    -- The target-mass term enters both sides only as the common shift `μ` of the two weights.
+    generalize M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g = μ
     field_simp
     ring
 
 /-- **The leading-order `W⁺` cross section.** For any vertex `ℓ` and helicity, massless leptons,
-a massless target, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁺` cross section is
+target mass `M`, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁺` cross section is
 `G_F²/π (M_W²/(M_W²+Q²))² ((g_V - λ g_A)/2)² Σᵢⱼ ‖V_ij‖² (w d_j + w' ubar_i)`, with weights
-`(w, w') = (1, (1-y)²)` for a left-handed beam and `((1-y)², 1)` for a right-handed one. -/
-theorem chargedCurrentPlusLO_eq (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0)
-    (hp : g K.p K.p = 0) (hpk : g K.p K.k ≠ 0) (hx : K.xBj g ≠ 0) :
+`(w, w') = (1 - μ, (1-y)² - μ)` for a left-handed beam and `((1-y)² - μ, 1 - μ)` for a
+right-handed one, where `μ = M² x² y² / Q²` is the target-mass term of the inclusive bracket. -/
+theorem chargedCurrentPlusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0)
+    (hp : g K.p K.p = M ^ 2) (hpk : g K.p K.k ≠ 0) (hx : K.xBj g ≠ 0) :
     chargedCurrentPlusLO K GF mW ℓ h V up down f =
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 * (ℓ.helicityCoupling h / 2) ^ 2 *
         ∑ i, ∑ j, ‖V i j‖ ^ 2 *
-          ((bif h then (1 - K.yInel g) ^ 2 else 1) * f (quark (down j)) (K.xBj g) (K.Q2 g) +
-            (bif h then 1 else (1 - K.yInel g) ^ 2) *
+          (((bif h then (1 - K.yInel g) ^ 2 else 1) -
+              M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g) *
+              f (quark (down j)) (K.xBj g) (K.Q2 g) +
+            ((bif h then 1 else (1 - K.yInel g) ^ 2) -
+              M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g) *
               f (antiquark (up i)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj,
-    chargedCurrentMinusLO_eq K GF mW _ _ V up down _ hk hk' hp hpk hx,
+    chargedCurrentMinusLO_eq K GF mW _ _ V up down _ M hk hk' hp hpk hx,
     VectorAxialCouplings.helicityCoupling_chargeConj_not,
     neg_div, neg_sq]
   congr 1
@@ -393,7 +404,7 @@ theorem chargedCurrentMinusLO_lepton_false (hk : g K.k K.k = 0)
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
         ∑ i, ∑ j, ‖V i j‖ ^ 2 * (f (quark (up i)) (K.xBj g) (K.Q2 g) +
           (1 - K.yInel g) ^ 2 * f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
-  rw [chargedCurrentMinusLO_eq K GF mW _ false V up down f hk hk' hp hpk hx]
+  rw [chargedCurrentMinusLO_eq K GF mW _ false V up down f 0 hk hk' (by simp [hp]) hpk hx]
   norm_num [VectorAxialCouplings.helicityCoupling_def]
 
 /-- **The antineutrino cross section.** For a right-handed antineutrino, massless leptons, a
@@ -406,7 +417,7 @@ theorem chargedCurrentMinusLO_antilepton_true (hk : g K.k K.k = 0)
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
         ∑ i, ∑ j, ‖V i j‖ ^ 2 * ((1 - K.yInel g) ^ 2 * f (quark (up i)) (K.xBj g) (K.Q2 g) +
           f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
-  rw [chargedCurrentMinusLO_eq K GF mW _ true V up down f hk hk' hp hpk hx]
+  rw [chargedCurrentMinusLO_eq K GF mW _ true V up down f 0 hk hk' (by simp [hp]) hpk hx]
   norm_num [VectorAxialCouplings.helicityCoupling_def]
 
 /-- **The neutrino cross section.** For a left-handed neutrino, massless leptons, a massless
@@ -419,7 +430,7 @@ theorem chargedCurrentPlusLO_lepton_false (hk : g K.k K.k = 0)
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
         ∑ i, ∑ j, ‖V i j‖ ^ 2 * (f (quark (down j)) (K.xBj g) (K.Q2 g) +
           (1 - K.yInel g) ^ 2 * f (antiquark (up i)) (K.xBj g) (K.Q2 g)) := by
-  rw [chargedCurrentPlusLO_eq K GF mW _ false V up down f hk hk' hp hpk hx]
+  rw [chargedCurrentPlusLO_eq K GF mW _ false V up down f 0 hk hk' (by simp [hp]) hpk hx]
   norm_num [VectorAxialCouplings.helicityCoupling_def]
 
 /-- **The positron cross section.** For a right-handed positron, massless leptons, a massless
@@ -432,7 +443,7 @@ theorem chargedCurrentPlusLO_antilepton_true (hk : g K.k K.k = 0)
       GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
         ∑ i, ∑ j, ‖V i j‖ ^ 2 * ((1 - K.yInel g) ^ 2 * f (quark (down j)) (K.xBj g) (K.Q2 g) +
           f (antiquark (up i)) (K.xBj g) (K.Q2 g)) := by
-  rw [chargedCurrentPlusLO_eq K GF mW _ true V up down f hk hk' hp hpk hx]
+  rw [chargedCurrentPlusLO_eq K GF mW _ true V up down f 0 hk hk' (by simp [hp]) hpk hx]
   norm_num [VectorAxialCouplings.helicityCoupling_def]
 
 /-!
@@ -489,7 +500,9 @@ a single `W⁻`-absorbing species `s` and zero elsewhere. -/
 private theorem chargedCurrentMinusLO_single_ne_zero [DecidableEq Flavor]
     {s : Species Flavor} (hs : s ∈ wMinusSpecies up down) :
     chargedCurrentMinusLO K GF mW ℓ h V up down (Pi.single s 1) ≠ 0 := by
-  rw [chargedCurrentMinusLO_eq K GF mW ℓ h V up down _ hk hk' hp hpk hx]
+  rw [chargedCurrentMinusLO_eq K GF mW ℓ h V up down _ 0 hk hk' (by simp [hp]) hpk hx]
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, zero_div,
+    sub_zero]
   have hW : mW ^ 2 + K.Q2 g ≠ 0 := by positivity
   have hpre : GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
       (ℓ.helicityCoupling h / 2) ^ 2 ≠ 0 := by
@@ -530,7 +543,7 @@ theorem dependsOn_chargedCurrentMinusLO_iff {S : Set (Species Flavor)} :
   apply chargedCurrentMinusLO_single_ne_zero hk hk' hp hpk hx hGF hmW hQ2 hy hrow hcol hℓ hs
   refine (@hS _ 0 fun t ht => ?_).trans ?_
   · simp [Pi.single_eq_of_ne (ne_of_mem_of_not_mem ht hsS)]
-  · simp [chargedCurrentMinusLO_eq K GF mW ℓ h V up down _ hk hk' hp hpk hx]
+  · simp [chargedCurrentMinusLO_eq K GF mW ℓ h V up down _ 0 hk hk' (by simp [hp]) hpk hx]
 
 /-- **Flavour selection for `W⁺`: the minimal set of species.** For a beam whose helicity the
 vertex does not annihilate, `g_V - λ g_A ≠ 0`, the leading-order `W⁺` cross section is determined
