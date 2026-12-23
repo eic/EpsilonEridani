@@ -283,15 +283,32 @@ theorem regularGluonCorrelator_ofMomenta (i j : Fin 2)
   rw [regularGluonCorrelator_def, regularGluonCorrelator_def, lightFrontFourier_ofMomenta p p' k hT,
     Kinematics.x_ofMomenta_eq_div]
 
+/-- If a second profile is the conjugate of the original profile at opposite separation,
+and the external momentum sums agree, the correlators are conjugate at the same `x` and `kT`. -/
+theorem regularGluonCorrelator_eq_conj_of_profile_eq_conj_neg
+    {i j : Fin 2} (h : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j))
+    {W' : TMD.GaugeLink Lorentz.Vector G} {ρ' : G →* unitaryGroup c ℂ}
+    {F' : Lorentz.Vector → Fin 2 → H →ₗ[ℂ] Matrix c c ℂ}
+    {L' : GluonLinkTopology} {Λ' : ℝ} {q q' : Lorentz.Vector}
+    {v' : MomentumEigenstate T q'} {u' : MomentumEigenstate T q} {i' j' : Fin 2}
+    (h' : Integrable (gluonLightFrontProfile W' ρ' F' L' Λ' v' u' i' j'))
+    (hq : q + q' = p + p')
+    (hP : ∀ z, gluonLightFrontProfile W' ρ' F' L' Λ' v' u' i' j' z =
+      conj (gluonLightFrontProfile W ρ F L Λ v u i j (-z))) (x : ℝ) (kT : Transverse) :
+    regularGluonCorrelator W' ρ' F' L' Λ' v' u' i' j' h' x kT =
+      conj (regularGluonCorrelator W ρ F L Λ v u i j h x kT) := by
+  rw [regularGluonCorrelator_def, regularGluonCorrelator_def, hq, map_mul,
+    lightFrontFourier_eq_conj_of_eq_conj_neg hP]
+  simp only [← Complex.ofReal_inv, Complex.conj_ofReal]
+
 /-- Hermiticity of the regular gluon correlator, for either topology and orientation. -/
 theorem regularGluonCorrelator_swap {i j : Fin 2}
     (h : Integrable (gluonLightFrontProfile W ρ F L Λ v u i j)) (x : ℝ) (kT : Transverse) :
     regularGluonCorrelator W ρ F L Λ u v j i
         (integrable_gluonLightFrontProfile_swap W ρ F L Λ v u h) x kT =
-      conj (regularGluonCorrelator W ρ F L Λ v u i j h x kT) := by
-  rw [regularGluonCorrelator_def, regularGluonCorrelator_def, add_comm p' p, map_mul,
-    lightFrontFourier_eq_conj_of_eq_conj_neg (gluonLightFrontProfile_swap W ρ F L Λ v u i j)]
-  simp only [← Complex.ofReal_inv, Complex.conj_ofReal]
+      conj (regularGluonCorrelator W ρ F L Λ v u i j h x kT) :=
+  regularGluonCorrelator_eq_conj_of_profile_eq_conj_neg W ρ F L Λ v u h _ (add_comm p' p)
+    (gluonLightFrontProfile_swap W ρ F L Λ v u i j) x kT
 
 /-- Profile integrability is invariant under simultaneous gauge transformations. -/
 @[simp]
@@ -388,6 +405,18 @@ lemma regularGluonCorrelatorContract_def (v : ι → MomentumEigenstate T p')
     (x : ℝ) (kT : Transverse) :
     regularGluonCorrelatorContract W ρ F L Λ v u A h x kT =
       ∑ i, ∑ j, A i j • regularGluonCorrelatorMatrix W ρ F L Λ v u i j (h i j) x kT := (rfl)
+
+/-- Negating the transverse polarization matrix negates the contracted correlator. -/
+@[simp]
+lemma regularGluonCorrelatorContract_neg (v : ι → MomentumEigenstate T p')
+    (u : κ → MomentumEigenstate T p) (A : Matrix (Fin 2) (Fin 2) ℂ)
+    (h : ∀ i j a b, Integrable (gluonLightFrontProfile W ρ F L Λ (v a) (u b) i j))
+    (x : ℝ) (kT : Transverse) :
+    regularGluonCorrelatorContract W ρ F L Λ v u (-A) h x kT =
+      -regularGluonCorrelatorContract W ρ F L Λ v u A h x kT := by
+  ext a b
+  simp only [regularGluonCorrelatorContract_def, Matrix.neg_apply, Matrix.sum_apply,
+    Matrix.smul_apply, smul_eq_mul, neg_mul, Finset.sum_neg_distrib]
 
 /-- Contracting with the identity gives the sum of the two diagonal transverse components. -/
 @[simp]

@@ -54,6 +54,12 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 
 namespace PauliMatrix
 
+/-- Entrywise complex conjugation negates the second Pauli matrix. -/
+@[simp]
+lemma map_starRingEnd_σ2 : (σ2).map (starRingEnd ℂ) = -σ2 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [pauliMatrix]
+
 /-- The sum of the squares of the three spatial Pauli matrices: `σ1 σ1 + σ2 σ2 + σ3 σ3 = 3`. -/
 theorem sum_pauliMatrix_inr_mul_self :
     ∑ i : Fin 3, pauliMatrix (Sum.inr i) * pauliMatrix (Sum.inr i) = (3 : ℂ) • 1 := by
