@@ -52,6 +52,13 @@ section Entries
 
 variable (R : Type*) [AddGroupWithOne R] (o : G.Orientation)
 
+/-- Each incidence matrix row is the difference of the endpoint indicators. -/
+@[simp]
+theorem signedIncMatrix_row (tail head : E(G) → V(G)) (e : E(G)) :
+    (signedIncMatrix R tail head).row e = Pi.single (tail e) 1 - Pi.single (head e) 1 := by
+  ext v
+  simp [signedIncMatrix_apply, Pi.single_apply, eq_comm]
+
 /-- An edge row vanishes exactly for a self-loop, provided the coefficient one is nonzero. -/
 @[simp]
 theorem signedIncMatrix_row_eq_zero_iff [NeZero (1 : R)] (e : E(G)) :
@@ -217,14 +224,6 @@ section CycleCoordinates
 
 variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
 
-/-- The boundary of a unit edge coefficient is the difference of the endpoint indicators. -/
-@[simp]
-theorem transpose_signedIncMatrix_mulVecLin_single_one [DecidableEq E(G)] (e : E(G)) :
-    (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin (Pi.single e 1) =
-      Pi.single (o.tail e) 1 - Pi.single (o.head e) 1 := by
-  ext v
-  simp [signedIncMatrix_apply, Pi.single_apply, eq_comm]
-
 /-- Reachability using edges in `S` yields a chain supported on `S` whose boundary is the
 difference of the two vertex indicators. -/
 theorem exists_supported_chain_of_reachable {S : Set β} {x y : V(G)}
@@ -256,7 +255,8 @@ theorem exists_supported_chain_of_reachable {S : Set β} {x y : V(G)}
         · intro f hf
           have hne : d ≠ f := fun hdf => hf (congrArg Subtype.val hdf ▸ he'.1)
           simp [Pi.add_apply, Ne.symm hne, hc f hf]
-        · rw [map_add, transpose_signedIncMatrix_mulVecLin_single_one, hb, htail, hhead]
+        · rw [map_add, hb, mulVecLin_apply, mulVec_single_one, col_transpose,
+            signedIncMatrix_row, htail, hhead]
           abel
       · have htail : o.tail d = t := Subtype.ext ht
         have hhead : o.head d = ⟨u, hu⟩ := Subtype.ext hh
@@ -264,7 +264,8 @@ theorem exists_supported_chain_of_reachable {S : Set β} {x y : V(G)}
         · intro f hf
           have hne : d ≠ f := fun hdf => hf (congrArg Subtype.val hdf ▸ he'.1)
           simp [Pi.sub_apply, Ne.symm hne, hc f hf]
-        · rw [map_sub, transpose_signedIncMatrix_mulVecLin_single_one, hb, htail, hhead]
+        · rw [map_sub, hb, mulVecLin_apply, mulVec_single_one, col_transpose,
+            signedIncMatrix_row, htail, hhead]
           abel
   obtain ⟨_, ⟨p⟩⟩ := reachable_def.mp h
   exact hw p x.property y.property
@@ -374,7 +375,8 @@ theorem cycleChordCoordinates_surjective : Function.Surjective (cycleChordCoordi
   have hz : z ∈ cycleSpace R o := by
     rw [cycleSpace_def, LinearMap.mem_ker]
     dsimp only [z]
-    rw [map_sub, transpose_signedIncMatrix_mulVecLin_single_one, hb, sub_self]
+    rw [map_sub, hb, mulVecLin_apply, mulVec_single_one, col_transpose,
+      signedIncMatrix_row, sub_self]
   refine ⟨⟨z, hz⟩, ?_⟩
   ext d
   have hcd := hc (i d) d.property.2
@@ -491,7 +493,8 @@ theorem mem_exactCochains_iff_dotProduct (c : E(G) → R) :
     let z := a (o.tail e) - a (o.head e) - Pi.single e 1
     have hz : z ∈ cycleSpace R o := by
       rw [cycleSpace_def, LinearMap.mem_ker]
-      simp only [z, map_sub, ha, transpose_signedIncMatrix_mulVecLin_single_one, hroot]
+      simp only [z, map_sub, ha, hroot]
+      rw [mulVecLin_apply, mulVec_single_one, col_transpose, signedIncMatrix_row]
       abel
     have hc := h z hz
     simp only [z, dotProduct_sub, dotProduct_single_one] at hc
