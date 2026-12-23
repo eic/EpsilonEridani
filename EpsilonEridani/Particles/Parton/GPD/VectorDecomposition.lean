@@ -21,6 +21,9 @@ and scalar bilinears. Two traces of the sandwiched matrix determine the two coef
 when `t < t₀(ξ)`. This establishes uniqueness on the actual mass-shell spinor spaces.
 At `t = t₀(ξ)` the nonzero coefficient pair `(ξ², 1 - ξ²)` gives zero on shell.
 At forward kinematics the Pauli structure vanishes, so the vector correlator cannot fix `E` there.
+The Dirac bar maps the vertex to the vertex at exchanged hadron momenta with conjugated
+coefficients. Thus hermiticity of the matrix elements makes the coefficients at `-ξ` the
+complex conjugates of those at `ξ`.
 
 The linear equivalence onto the range of the two structures is the coefficient extraction
 for correlators admitting this decomposition. Lorentz and discrete-symmetry restrictions
@@ -288,5 +291,40 @@ theorem vectorGpdSandwich_injective_iff (hm : M ≠ 0) :
   · have hc := hi ((vectorGpdSandwich_eq_zero_of_tMom_eq_tZero K hm ht).trans (map_zero _).symm)
     have he := congrArg (fun c : ℂ × ℂ => c.1 + c.2) hc
     simp at he
+
+/-! ### Hermiticity -/
+
+/-- The Dirac bar of the vector vertex is the vertex at the exchanged kinematics with conjugated
+coefficients. Both structures are self-adjoint in the Dirac sense, the `i` of the Pauli
+structure is conjugated, and exchanging the hadrons reverses `Δ`. -/
+theorem diracBar_vectorGpdVertex (c : ℂ × ℂ) :
+    diracBar (vectorGpdVertex K c) = vectorGpdVertex K.swap (star c) := by
+  have hΔ : slash K.swap.delta = -slash K.delta := by
+    have hd : K.swap.delta = -K.delta := by simp
+    rw [hd, ← slashLinear_apply, map_neg, slashLinear_apply]
+  rw [vectorGpdVertex_eq_commutator, vectorGpdVertex_eq_commutator, hΔ,
+    K.normalizedLightConeDirection_swap]
+  simp only [diracBar_add, diracBar_smul, diracBar_sub, diracBar_mul, diracBar_diracSlash,
+    Prod.fst_star, Prod.snd_star, star_div₀, star_mul', Complex.star_def, Complex.conj_ofReal,
+    map_ofNat, neg_mul, mul_neg]
+  module
+
+/-- Hermiticity fixes the vector coefficients at the exchanged kinematics. Suppose the
+on-shell matrix elements with coefficients `c'` at the exchanged kinematics are the complex
+conjugates of those with coefficients `c`. Then `c' = c*` strictly below the minimum-transfer
+boundary. Since exchanging the hadrons reverses the skewness and keeps `t`, this is
+`(H, E)(x, -ξ, t) = (H, E)(x, ξ, t)*`. -/
+theorem vectorGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
+    {c c' : ℂ × ℂ}
+    (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →
+      slash K.p *ᵥ u = (M : ℂ) • u →
+      diracBilinear u (vectorGpdVertex K.swap c') v =
+        star (diracBilinear v (vectorGpdVertex K c) u)) :
+    c' = star c := by
+  have hi := vectorGpdSandwich_injective K.swap hm (by simpa using ht)
+  rw [vectorGpdSandwich, show K.swap.p = K.pPrime by simp,
+    show K.swap.pPrime = K.p by simp] at hi
+  exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self (diracBar_vectorGpdVertex K) hi h
 
 end EpsilonEridani.Particles.Parton.GPD

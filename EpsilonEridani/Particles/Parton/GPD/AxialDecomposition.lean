@@ -18,6 +18,9 @@ The two structures are independent on the mass shell precisely at nonzero skewne
 and transfer strictly below the minimum-transfer boundary. At zero skewness the
 pseudoscalar structure vanishes, even for nonzero transverse transfer. At minimum
 transfer, the kernel is the line spanned by `(ξ², 1 - ξ²)`.
+The Dirac bar maps the vertex to the vertex at exchanged hadron momenta with conjugated
+coefficients. Thus hermiticity of the matrix elements makes the coefficients at `-ξ` the
+complex conjugates of those at `ξ`.
 
 The equivalence onto the range extracts coefficients of correlators admitting the
 axial decomposition. A general correlator's membership in this range requires a
@@ -269,5 +272,58 @@ theorem axialGpdSandwich_injective_iff (hm : M ≠ 0) :
   · have hc := hi ((axialGpdSandwich_eq_zero_of_tMom_eq_tZero K hm ht).trans (map_zero _).symm)
     have he := congrArg (fun c : ℂ × ℂ => c.1 + c.2) hc
     simp at he
+
+/-! ### Hermiticity -/
+
+/-- The Dirac bar of the axial vertex is the vertex at the exchanged kinematics with conjugated
+coefficients. The axial structure `/n̂ γ⁵` is self-adjoint in the Dirac sense, while `γ⁵` is
+anti-self-adjoint and its factor `-ξ / M` changes sign with the skewness. -/
+theorem diracBar_axialGpdVertex (c : ℂ × ℂ) :
+    diracBar (axialGpdVertex K c) = axialGpdVertex K.swap (star c) := by
+  simp only [axialGpdVertex_apply, diracBar_add, diracBar_smul, diracBar_mul, diracBar_γ5,
+    diracBar_diracSlash, K.normalizedLightConeDirection_swap, K.skewness_swap,
+    Prod.fst_star, Prod.snd_star, star_div₀, Complex.star_def, map_neg, Complex.conj_ofReal,
+    neg_mul]
+  rw [gamma5_mul_diracSlash, neg_neg, Complex.ofReal_neg]
+  module
+
+/-- Hermiticity fixes the axial coefficients at the exchanged kinematics. Suppose the on-shell
+matrix elements with coefficients `c'` at the exchanged kinematics are the complex conjugates of
+those with coefficients `c`. Then `c' = c*` at nonzero skewness strictly below the
+minimum-transfer boundary. This is `(Htilde, Etilde)(x, -ξ, t) = (Htilde, Etilde)(x, ξ, t)*`. -/
+theorem axialGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
+    (ht : K.tMom < tZero M K.skewness) {c c' : ℂ × ℂ}
+    (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →
+      slash K.p *ᵥ u = (M : ℂ) • u →
+      diracBilinear u (axialGpdVertex K.swap c') v =
+        star (diracBilinear v (axialGpdVertex K c) u)) :
+    c' = star c := by
+  have hi := axialGpdSandwich_injective K.swap hm (by simpa using hξ) (by simpa using ht)
+  rw [axialGpdSandwich, show K.swap.p = K.pPrime by simp,
+    show K.swap.pPrime = K.p by simp] at hi
+  exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self (diracBar_axialGpdVertex K) hi h
+
+/-- At zero skewness, hermiticity fixes the axial coefficient `Htilde`, at every transfer and
+any mass: the coefficient at the exchanged kinematics is the complex conjugate. The pseudoscalar
+coefficient does not enter the vertex there. -/
+theorem axialGpdVertex_swap_fst_eq_star_of_skewness_eq_zero (hξ : K.skewness = 0)
+    {c c' : ℂ × ℂ}
+    (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →
+      slash K.p *ᵥ u = (M : ℂ) • u →
+      diracBilinear u (axialGpdVertex K.swap c') v =
+        star (diracBilinear v (axialGpdVertex K c) u)) :
+    c'.1 = star c.1 := by
+  have hp : K.swap.p = K.pPrime := by simp
+  have hp' : K.swap.pPrime = K.p := by simp
+  have hs := diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq
+    K.swap.minkowskiProduct_p_self K.swap.minkowskiProduct_pPrime_self
+    (A := axialGpdVertex K.swap c') (B := axialGpdVertex K.swap (star c)) fun u v hu hv => by
+      rw [hp'] at hu
+      rw [hp] at hv
+      rw [h v u hv hu, star_diracBilinear, diracBar_axialGpdVertex]
+  have he := (axialGpdSandwich_eq_iff_of_skewness_eq_zero K.swap (by simpa using hξ) c'
+    (star c)).1 (by rw [axialGpdSandwich_apply, axialGpdSandwich_apply, hs])
+  simpa using he
 
 end EpsilonEridani.Particles.Parton.GPD
