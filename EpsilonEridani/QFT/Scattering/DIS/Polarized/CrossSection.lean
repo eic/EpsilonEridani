@@ -166,38 +166,6 @@ def transverseDepolarizationA2 : ℝ := Q * aₖ * (bₖ / Eₖ)
 lemma transverseDepolarizationA2_def :
     B.transverseDepolarizationA2 = Q * aₖ * (bₖ / Eₖ) := (rfl)
 
-/-- A massless incoming lepton has energy squared equal to its spatial momentum squared. -/
-theorem beamEnergy_sq_eq_sum_spatial_sq (hnull : g K.k K.k = 0) :
-    Eₖ ^ 2 = aₖ ^ 2 + (B.basis.repr K.k 2) ^ 2 + bₖ ^ 2 := by
-  rw [← B.basis.sum_repr K.k] at hnull
-  simp only [Fin.sum_univ_four, map_add, map_smul, LinearMap.add_apply,
-    LinearMap.smul_apply, smul_eq_mul] at hnull
-  norm_num [B.gram] at hnull
-  rw [B.beamEnergy_def, B.beamTransverseMomentum_def, B.beamLongitudinalMomentum_def]
-  linarith
-
-/-- With both leptons massless, the longitudinal beam momentum is fixed by the
-energy and virtuality of the photon and the incoming lepton energy. -/
-theorem momentum_mul_beamLongitudinalMomentum_eq_energy_mul_beamEnergy_add_Q2_div_two
-    (hnull : g K.k K.k = 0) (hnull' : g K.kPrime K.kPrime = 0) :
-    κ * bₖ = ν * Eₖ + K.Q2 g / 2 := by
-  rw [K.kPrime_eq, Bilin.apply_sub_self g B.isSymm, hnull, q_sq_eq_neg_Q2,
-    ← B.basis.sum_repr K.k, B.q_eq] at hnull'
-  simp only [Fin.sum_univ_four, map_add, map_smul, LinearMap.add_apply,
-    LinearMap.smul_apply, smul_eq_mul] at hnull'
-  norm_num [B.gram] at hnull'
-  rw [B.beamEnergy_def, B.beamLongitudinalMomentum_def]
-  linarith
-
-/-- The lepton has positive momentum along the photon axis when both leptons are massless
-and the incident lepton has positive energy. -/
-theorem beamLongitudinalMomentum_pos (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
-    (hnull' : g K.kPrime K.kPrime = 0) : 0 < bₖ := by
-  have ht := B.momentum_mul_beamLongitudinalMomentum_eq_energy_mul_beamEnergy_add_Q2_div_two
-    hnull hnull'
-  have h := add_pos (mul_pos B.energy_pos hE) (half_pos B.virtuality_pos)
-  exact pos_of_mul_pos_right (ht.symm ▸ h) B.momentum_pos.le
-
 section BeamAxes
 
 include hk
@@ -221,8 +189,12 @@ theorem transverseSpin_eq_of_k_eq (hE : 0 < E) (hb : 0 < b) (hnull : g K.k K.k =
     simpa only [B.beamEnergy_eq_of_k_eq hk, B.beamTransverseMomentum_eq_of_k_eq hk,
       B.beamLongitudinalMomentum_eq_of_k_eq hk, B.repr_two_eq_zero_of_k_eq hk,
       zero_pow (by decide : 2 ≠ 0), add_zero] using B.beamEnergy_sq_eq_sum_spatial_sq hnull
-  have hkn : g K.k (e 1) = -a := by rw [hk]; norm_num [B.gram]
-  have hpn : g K.p (e 1) = 0 := by rw [B.p_eq]; norm_num [B.gram]
+  have hkn : g K.k (e 1) = -a := by
+    rw [B.apply_eq_repr, hk]
+    norm_num [Basis.repr_self_apply]
+  have hpn : g K.p (e 1) = 0 := by
+    rw [B.p_dot_eq_mass_mul_repr_zero]
+    norm_num [Basis.repr_self_apply]
   have hc : transverseComponent g K (e 1) =
       (b / E) • ((b / E) • e 1 - (a / E) • e 3) := by
     rw [transverseComponent_def, B.p_dot_eq_mass_mul_repr_zero K.k, ← B.beamEnergy_def,
@@ -230,14 +202,11 @@ theorem transverseSpin_eq_of_k_eq (hE : 0 < E) (hb : 0 < b) (hnull : g K.k K.k =
     simp only [smul_add, smul_sub, smul_smul]
     have hM := B.mass_pos.ne'
     have hE0 := hE.ne'
-    match_scalars <;> field_simp
-    · linear_combination B.mass * hs
-    · ring
-    · ring
+    match_scalars <;> field_simp <;> first | (ring; done) | linear_combination B.mass * hs
   have hn : g ((b / E) • e 1 - (a / E) • e 3)
       ((b / E) • e 1 - (a / E) • e 3) = -1 := by
-    simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
-    norm_num [B.gram]
+    rw [B.apply_eq_repr]
+    norm_num [Basis.repr_self_apply]
     field_simp
     linear_combination hs
   have hnorm : -g (transverseComponent g K (e 1)) (transverseComponent g K (e 1)) =
@@ -249,14 +218,14 @@ theorem transverseSpin_eq_of_k_eq (hE : 0 < E) (hb : 0 < b) (hnull : g K.k K.k =
     smul_smul, inv_mul_cancel₀ (div_pos hb hE).ne', one_smul]
 
 /-- The reduced longitudinal cross-section difference in terms of the spin structure functions. -/
-theorem crossSectionDifference_longitudinalSpin (hE : E ≠ 0) :
+theorem crossSectionDifference_fromG1G2LinearMap_longitudinalSpin (hE : E ≠ 0) :
     B.crossSectionDifference (A (longitudinalSpin g K)) =
       (κ * E - ν * b) * (b / E) * (g₁ - K.gammaSq g * g₂) +
         (Q * a) * (a / E) * (K.gamma g * (g₁ + g₂)) := by
   rw [B.longitudinalSpin_eq_of_k_eq hk hE, B.crossSectionDifference_fromG1G2LinearMap hk]
 
 /-- The reduced transverse cross-section difference in terms of the spin structure functions. -/
-theorem crossSectionDifference_transverseSpin (hE : 0 < E) (hb : 0 < b)
+theorem crossSectionDifference_fromG1G2LinearMap_transverseSpin (hE : 0 < E) (hb : 0 < b)
     (hnull : g K.k K.k = 0) :
     B.crossSectionDifference (A (transverseSpin g K (e 1))) =
       -(κ * E - ν * b) * (a / E) * (g₁ - K.gammaSq g * g₂) +
@@ -266,21 +235,6 @@ theorem crossSectionDifference_transverseSpin (hE : 0 < E) (hb : 0 < b)
   ring
 
 end BeamAxes
-
-/-- The longitudinal momentum component of a massless lepton is at most its nonnegative energy. -/
-theorem beamLongitudinalMomentum_le_beamEnergy (hE : 0 ≤ Eₖ)
-    (hnull : g K.k K.k = 0) : bₖ ≤ Eₖ := by
-  have hs := B.beamEnergy_sq_eq_sum_spatial_sq hnull
-  exact le_of_sq_le_sq (by nlinarith only [hs, sq_nonneg aₖ, sq_nonneg (B.basis.repr K.k 2)]) hE
-
-/-- The transverse helicity weight is positive for positive beam energy when the longitudinal
-beam momentum is bounded above by that energy. -/
-theorem momentum_mul_beamEnergy_sub_energy_mul_beamLongitudinalMomentum_pos
-    (hE : 0 < Eₖ) (hbE : bₖ ≤ Eₖ) :
-    0 < κ * Eₖ - ν * bₖ := by
-  have h₁ := mul_lt_mul_of_pos_right B.energy_lt_momentum hE
-  have h₂ := mul_le_mul_of_nonneg_left hbE B.energy_pos.le
-  linarith only [h₁, h₂]
 
 /-- The longitudinal depolarisation weight times the beam energy is strictly positive in
 physical massless-lepton kinematics. -/
@@ -322,7 +276,8 @@ theorem longitudinalAdmixture_le_gamma (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
 
 /-- The reduced longitudinal cross-section difference as a combination of the photon
 asymmetries, with the transverse absorption and the beam depolarisation weights explicit. -/
-theorem crossSectionDifference_longitudinalSpin_eq_asymmetries {W : Bilin V} {F1 F2c : ℝ}
+theorem crossSectionDifference_fromG1G2LinearMap_longitudinalSpin_eq_asymmetries
+    {W : Bilin V} {F1 F2c : ℝ}
     (hplane : B.basis.repr K.k 2 = 0) (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
     (hd : B.longitudinalDepolarization ≠ 0) :
     let a₁ := B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
@@ -335,7 +290,8 @@ theorem crossSectionDifference_longitudinalSpin_eq_asymmetries {W : Bilin V} {F1
     intro h
     simp [B.longitudinalDepolarization_def, h] at hd
   dsimp only
-  rw [B.crossSectionDifference_longitudinalSpin (B.k_eq_of_repr_two_eq_zero hplane) g₁ g₂ hE,
+  rw [B.crossSectionDifference_fromG1G2LinearMap_longitudinalSpin
+      (B.k_eq_of_repr_two_eq_zero hplane) g₁ g₂ hE,
     B.A1_eq hW hF, B.A2_eq hW hF, B.longitudinalAdmixture_def]
   rw [show (κ * Eₖ - ν * bₖ) * (bₖ / Eₖ) = B.longitudinalDepolarization by
     rw [B.longitudinalDepolarization_def]; ring]
@@ -344,7 +300,8 @@ theorem crossSectionDifference_longitudinalSpin_eq_asymmetries {W : Bilin V} {F1
 /-- The reduced transverse cross-section difference as the other linear combination of
 the photon asymmetries. The transverse target points toward positive `e₁` in the
 scattering plane. -/
-theorem crossSectionDifference_transverseSpin_eq_asymmetries {W : Bilin V} {F1 F2c : ℝ}
+theorem crossSectionDifference_fromG1G2LinearMap_transverseSpin_eq_asymmetries
+    {W : Bilin V} {F1 F2c : ℝ}
     (hplane : B.basis.repr K.k 2 = 0) (hW : IsF1F2Decomposition g K W F1 F2c) (hF : F1 ≠ 0)
     (hE : 0 < Eₖ) (hb : 0 < bₖ) (hnull : g K.k K.k = 0) :
     let a₁ := B.A1 (W + fromG1G2 B.basis.det B.longitudinalTarget g₁ g₂)
@@ -354,7 +311,8 @@ theorem crossSectionDifference_transverseSpin_eq_asymmetries {W : Bilin V} {F1 F
     B.crossSectionDifference (A (transverseSpin g K (e 1))) =
       F1 * (B.transverseDepolarizationA1 * a₁ + B.transverseDepolarizationA2 * a₂) := by
   dsimp only
-  rw [B.crossSectionDifference_transverseSpin (B.k_eq_of_repr_two_eq_zero hplane) g₁ g₂ hE hb hnull,
+  rw [B.crossSectionDifference_fromG1G2LinearMap_transverseSpin
+      (B.k_eq_of_repr_two_eq_zero hplane) g₁ g₂ hE hb hnull,
     B.A1_eq hW hF, B.A2_eq hW hF, B.transverseDepolarizationA1_def,
     B.transverseDepolarizationA2_def]
   field_simp [hE.ne']
@@ -399,8 +357,10 @@ example :
     fin_cases i <;> norm_num [obliqueEvent, obliquePhotonFrame, Pi.basisFun_apply, Pi.single_apply]
   have hnull : gFour obliqueEvent.k obliqueEvent.k = 0 := by norm_num [obliqueEvent]
   have hb : 0 < (35 / 8 : ℝ) := by norm_num
-  rw [obliquePhotonFrame.crossSectionDifference_longitudinalSpin hk 1 0 (by norm_num),
-    obliquePhotonFrame.crossSectionDifference_transverseSpin hk 1 0 (by norm_num) hb hnull,
+  rw [obliquePhotonFrame.crossSectionDifference_fromG1G2LinearMap_longitudinalSpin
+      hk 1 0 (by norm_num),
+    obliquePhotonFrame.crossSectionDifference_fromG1G2LinearMap_transverseSpin
+      hk 1 0 (by norm_num) hb hnull,
     obliquePhotonFrame.gamma_eq]
   norm_num [PhotonFrame.energy_def, PhotonFrame.momentum_def, obliquePhotonFrame, obliqueEvent,
     DisKinematics.Q2_def]

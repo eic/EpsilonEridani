@@ -110,6 +110,9 @@ local notation "M" => B.mass
 local notation "ν" => B.energy
 local notation "κ" => B.momentum
 local notation "Q" => Real.sqrt (K.Q2 g)
+local notation "Eₖ" => B.beamEnergy
+local notation "aₖ" => B.beamTransverseMomentum
+local notation "bₖ" => B.beamLongitudinalMomentum
 
 lemma mass_def : M = B.basis.repr K.p 0 := (rfl)
 lemma energy_def : ν = B.basis.repr K.q 0 := (rfl)
@@ -124,6 +127,16 @@ lemma isSymm : g.IsSymm := (LinearMap.BilinForm.isSymm_iff_basis B.basis).2 fun 
   by_cases h : i = j
   · subst j; rfl
   · simp [B.gram, h, Ne.symm h]
+
+/-- The Minkowski pairing in the ordered orthonormal photon-frame coordinates. -/
+lemma apply_eq_repr (v w : V) :
+    g v w = B.basis.repr v 0 * B.basis.repr w 0 - B.basis.repr v 1 * B.basis.repr w 1 -
+      B.basis.repr v 2 * B.basis.repr w 2 - B.basis.repr v 3 * B.basis.repr w 3 := by
+  rw [← LinearMap.sum_repr_mul_repr_mul B.basis B.basis]
+  rw [Finsupp.sum_fintype _ _ (by simp)]
+  simp (disch := simp) only [Finsupp.sum_fintype, Fin.sum_univ_four]
+  norm_num [B.gram]
+  ring
 
 lemma p_eq : K.p = M • B.basis 0 := B.p_rest
 lemma q_eq : K.q = ν • B.basis 0 + κ • B.basis 3 := B.q_axis
@@ -178,9 +191,8 @@ lemma sqrt_M2_eq : Real.sqrt (K.M2 g) = M := by
 
 /-- Pairing with the rest-frame target momentum extracts the time component. -/
 lemma p_dot_eq_mass_mul_repr_zero (v : V) : g K.p v = M * B.basis.repr v 0 := by
-  conv_lhs => rw [B.p_eq, ← B.basis.sum_repr v]
-  simp only [Fin.sum_univ_four, map_add, map_smul, LinearMap.smul_apply, smul_eq_mul]
-  norm_num [B.gram, mul_comm]
+  rw [B.apply_eq_repr, B.p_eq]
+  norm_num [Basis.repr_self_apply]
 
 lemma p_dot_q : g K.p K.q = M * ν := B.p_dot_eq_mass_mul_repr_zero K.q
 
@@ -194,6 +206,48 @@ lemma energy_lt_momentum : ν < κ := by
   have hQ := B.virtuality_pos
   rw [B.Q2_eq] at hQ
   nlinarith only [hQ, B.energy_pos, B.momentum_pos]
+
+/-- A massless incoming lepton has energy squared equal to its spatial momentum squared. -/
+theorem beamEnergy_sq_eq_sum_spatial_sq (hnull : g K.k K.k = 0) :
+    Eₖ ^ 2 = aₖ ^ 2 + (B.basis.repr K.k 2) ^ 2 + bₖ ^ 2 := by
+  rw [B.apply_eq_repr] at hnull
+  rw [B.beamEnergy_def, B.beamTransverseMomentum_def, B.beamLongitudinalMomentum_def]
+  linarith
+
+/-- With both leptons massless, the longitudinal beam momentum is fixed by the
+energy and virtuality of the photon and the incoming lepton energy. -/
+theorem momentum_mul_beamLongitudinalMomentum_eq_energy_mul_beamEnergy_add_Q2_div_two
+    (hnull : g K.k K.k = 0) (hnull' : g K.kPrime K.kPrime = 0) :
+    κ * bₖ = ν * Eₖ + K.Q2 g / 2 := by
+  rw [K.kPrime_eq, Bilin.apply_sub_self g B.isSymm, hnull, q_sq_eq_neg_Q2,
+    B.apply_eq_repr, B.q_eq] at hnull'
+  norm_num [Basis.repr_self_apply] at hnull'
+  rw [B.beamEnergy_def, B.beamLongitudinalMomentum_def]
+  linarith
+
+/-- The lepton has positive momentum along the photon axis when both leptons are massless
+and the incident lepton has positive energy. -/
+theorem beamLongitudinalMomentum_pos (hE : 0 < Eₖ) (hnull : g K.k K.k = 0)
+    (hnull' : g K.kPrime K.kPrime = 0) : 0 < bₖ := by
+  have ht := B.momentum_mul_beamLongitudinalMomentum_eq_energy_mul_beamEnergy_add_Q2_div_two
+    hnull hnull'
+  have h := add_pos (mul_pos B.energy_pos hE) (half_pos B.virtuality_pos)
+  exact pos_of_mul_pos_right (ht.symm ▸ h) B.momentum_pos.le
+
+/-- The longitudinal momentum component of a massless lepton is at most its nonnegative energy. -/
+theorem beamLongitudinalMomentum_le_beamEnergy (hE : 0 ≤ Eₖ)
+    (hnull : g K.k K.k = 0) : bₖ ≤ Eₖ := by
+  have hs := B.beamEnergy_sq_eq_sum_spatial_sq hnull
+  exact le_of_sq_le_sq (by nlinarith only [hs, sq_nonneg aₖ, sq_nonneg (B.basis.repr K.k 2)]) hE
+
+/-- The transverse helicity weight is positive for positive beam energy when the longitudinal
+beam momentum is bounded above by that energy. -/
+theorem momentum_mul_beamEnergy_sub_energy_mul_beamLongitudinalMomentum_pos
+    (hE : 0 < Eₖ) (hbE : bₖ ≤ Eₖ) :
+    0 < κ * Eₖ - ν * bₖ := by
+  have h₁ := mul_lt_mul_of_pos_right B.energy_lt_momentum hE
+  have h₂ := mul_le_mul_of_nonneg_left hbE B.energy_pos.le
+  linarith only [h₁, h₂]
 
 lemma gammaSq_eq : K.gammaSq g = K.Q2 g / ν ^ 2 := by
   rw [DisKinematics.gammaSq_eq_M2_mul_Q2_div, B.M2_eq, B.p_dot_q]
