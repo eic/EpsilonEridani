@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 Joseph Tooby-Smith. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joseph Tooby-Smith, Wouter Deconinck
+Authors: Joseph Tooby-Smith, Wouter Deconinck, witeg4
 -/
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
-public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
 
 /-!
 # Concrete Minkowski forms for witnesses
@@ -18,6 +19,12 @@ on which the DIS tensor, polarized-kinematics and jet-frame witnesses are evalua
 `Kinematics.Witness.lightConeBasisFour` is the light-cone basis of `gFour` along the third axis,
 with `v⁺ = v⁰ + v³` and `v⁻ = (v⁰ - v³) / 2`; `gFour` is negative semidefinite on its transverse
 vectors, which are those with `v⁰ = v³ = 0`.
+
+`Kinematics.Witness.eventFour` is a deep-inelastic event on `gFour`: a target of mass `4` at rest
+and a massless lepton scattered backwards, with `Q² = 16`, `p·q = 12` and `x = 2/3`
+(`Q2_eventFour`, `M2_eventFour`, `xBj_eventFour`). It satisfies the bounds of
+`DisKinematics.BasicAssumptions` (`basicAssumptions_eventFour`) and both lepton momenta are null
+(`gFour_k_k_eventFour`, `gFour_kPrime_kPrime_eventFour`).
 -/
 
 public section
@@ -110,6 +117,48 @@ lemma gFour_self_nonpos_of_mem_transverse_lightConeBasisFour {v : Fin 4 → ℝ}
   obtain ⟨h0, h3⟩ := mem_transverse_lightConeBasisFour_iff.mp hv
   rw [gFour_apply, h0, h3]
   nlinarith [sq_nonneg (v 1), sq_nonneg (v 2)]
+
+/-- A deep-inelastic event on `gFour`: a target of mass `4` at rest, `p = (4, 0, 0, 0)`, and a
+massless lepton `k = (4, 0, 0, 4)` scattered backwards into `k' = (1, 0, 0, -1)`, so that
+`q = (3, 0, 0, 5)`, `Q² = 16`, `p·q = 12` and `x = 2/3`. -/
+def eventFour : DisKinematics (Fin 4 → ℝ) where
+  p := ![4, 0, 0, 0]
+  pPrime := 0
+  k := ![4, 0, 0, 4]
+  kPrime := ![1, 0, 0, -1]
+  q := ![3, 0, 0, 5]
+  hq := by ext i; fin_cases i <;> norm_num
+
+@[simp] lemma eventFour_p : eventFour.p = ![4, 0, 0, 0] := (rfl)
+@[simp] lemma eventFour_pPrime : eventFour.pPrime = 0 := (rfl)
+@[simp] lemma eventFour_k : eventFour.k = ![4, 0, 0, 4] := (rfl)
+@[simp] lemma eventFour_kPrime : eventFour.kPrime = ![1, 0, 0, -1] := (rfl)
+@[simp] lemma eventFour_q : eventFour.q = ![3, 0, 0, 5] := (rfl)
+
+/-- The incoming lepton of `eventFour` is massless. -/
+lemma gFour_k_k_eventFour : gFour eventFour.k eventFour.k = 0 := by norm_num
+
+/-- The outgoing lepton of `eventFour` is massless. -/
+lemma gFour_kPrime_kPrime_eventFour : gFour eventFour.kPrime eventFour.kPrime = 0 := by norm_num
+
+/-- The target of `eventFour` has mass squared `M² = 16`. -/
+@[simp] lemma M2_eventFour : eventFour.M2 gFour = 16 := by
+  norm_num [DisKinematics.M2_def]
+
+/-- The probe of `eventFour` has virtuality `Q² = 16`. -/
+@[simp] lemma Q2_eventFour : eventFour.Q2 gFour = 16 := by
+  norm_num [DisKinematics.Q2_def]
+
+/-- The Bjorken variable of `eventFour` is `x = 2/3`. -/
+@[simp] lemma xBj_eventFour : eventFour.xBj gFour = 2 / 3 := by
+  norm_num [DisKinematics.xBj_def]
+
+/-- `eventFour` satisfies the bounds of `DisKinematics.BasicAssumptions`:
+`0 < Q² = 16 ≤ 2 p·q = 24` and `p·q = 12 ≤ p·k = 16`. -/
+lemma basicAssumptions_eventFour : eventFour.BasicAssumptions gFour where
+  q2_pos := by norm_num
+  q2_le_two_p_dot_q := by norm_num
+  p_dot_q_le_p_dot_k := by norm_num
 
 end Witness
 

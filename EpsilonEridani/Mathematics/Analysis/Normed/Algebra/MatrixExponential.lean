@@ -12,7 +12,7 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Topology.UniformSpace.Matrix
 import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
-import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential
+import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Basic
 
 /-!
 # Derivatives, unmixed rows and two-eigenvalue closed forms of the matrix exponential

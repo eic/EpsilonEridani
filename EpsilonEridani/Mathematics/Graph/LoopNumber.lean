@@ -138,8 +138,9 @@ theorem loopNumber_eq_zero_iff [Finite V(G)] [Finite E(G)] : loopNumber G = 0 �
 
 /-- Euler's identity for a finite forest: its edges and its components together count its
 vertices. -/
-theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] [Finite E(G)] (h : G.IsForest) :
+theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] (h : G.IsForest) :
     E(G).ncard + G.componentCount = V(G).ncard := by
+  let : Finite E(G) := h.finite_edgeSet.to_subtype
   have := loopNumber_add_ncard_vertexSet G
   rw [loopNumber_eq_zero_iff.mpr h] at this
   omega
@@ -147,7 +148,7 @@ theorem IsForest.ncard_edgeSet_add_componentCount [Finite V(G)] [Finite E(G)] (h
 /-- The case of `Graph.IsForest.exists_isLink_not_reachable_of_ncard_lt` with finitely many
 vertices. -/
 private theorem IsForest.exists_isLink_not_reachable_of_ncard_lt_of_finite [Finite V(G)]
-    [Finite E(G)] [Finite E(H)] (hG : G.IsForest) (hV : V(H) = V(G))
+    [Finite E(H)] (hG : G.IsForest) (hV : V(H) = V(G))
     (h : E(H).ncard < E(G).ncard) : ∃ e x y, G.IsLink e x y ∧ ¬ H.Reachable x y := by
   by_contra! hreach
   have hc : H.componentCount ≤ G.componentCount :=
@@ -178,7 +179,6 @@ theorem IsForest.exists_isLink_not_reachable_of_ncard_lt [Finite E(H)]
   have hSG : S ⊆ V(G) := union_subset (iUnion₂_subset fun _ _ _ hx => hx.vertex_mem)
     (iUnion₂_subset fun _ _ _ hx => hV hx.vertex_mem)
   have : Finite V(G.induce S) := by rwa [vertexSet_induce]
-  have : Finite E(G.induce S) := by rw [edgeSet_induce_of_forall_inc hGS]; infer_instance
   have : Finite E(H.induce S) := by rw [edgeSet_induce_of_forall_inc hHS]; infer_instance
   obtain ⟨e, x, y, hl, hxy⟩ :=
     (hG.anti (induce_le hSG)).exists_isLink_not_reachable_of_ncard_lt_of_finite
@@ -294,18 +294,28 @@ theorem Iso.loopNumber_eq {α' β' : Type*} {K : Graph α' β'} (f : Graph.Iso G
   rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq] at hV hE
   rw [Graph.loopNumber_def, Graph.loopNumber_def, ← hV, ← hE, f.componentCount_eq]
 
-/-- Cycle rank is additive over a union of multigraphs with disjoint vertex and edge sets. -/
-theorem loopNumber_union_of_disjoint [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]
-    (hE : Disjoint E(G) E(H)) (hV : Disjoint V(G) V(H)) :
+/-- Cycle rank is additive over a union of multigraphs with disjoint edge sets and at most one
+common vertex. -/
+theorem loopNumber_union_of_subsingleton_inter_vertexSet
+    [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)] (hE : Disjoint E(G) E(H))
+    (hV : (V(G) ∩ V(H)).Subsingleton) :
     (Compatible.of_disjoint_edgeSet hE).union.loopNumber = G.loopNumber + H.loopNumber := by
   let h := Compatible.of_disjoint_edgeSet hE
   have hU := loopNumber_add_ncard_vertexSet h.union
-  rw [h.vertexSet_union, h.edgeSet_union, Set.ncard_union_eq hV (Set.toFinite _) (Set.toFinite _),
-    Set.ncard_union_eq hE (Set.toFinite _) (Set.toFinite _),
-    h.componentCount_union_of_disjoint hV] at hU
+  rw [h.vertexSet_union, h.edgeSet_union,
+    Set.ncard_union_eq hE (Set.toFinite _) (Set.toFinite _)] at hU
+  have hc := h.componentCount_union_of_subsingleton_inter_vertexSet hV
+  have hv := Set.ncard_union_add_ncard_inter V(G) V(H) (Set.toFinite _) (Set.toFinite _)
   have hG := loopNumber_add_ncard_vertexSet G
   have hH := loopNumber_add_ncard_vertexSet H
   omega
+
+/-- Cycle rank is additive over a union of multigraphs with disjoint vertex and edge sets. -/
+theorem loopNumber_union_of_disjoint [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]
+    (hE : Disjoint E(G) E(H)) (hV : Disjoint V(G) V(H)) :
+    (Compatible.of_disjoint_edgeSet hE).union.loopNumber = G.loopNumber + H.loopNumber :=
+  loopNumber_union_of_subsingleton_inter_vertexSet hE
+    (by simp [Set.disjoint_iff_inter_eq_empty.mp hV])
 
 /-- Gluing two multigraphs at exactly one vertex, keeping the edge sets disjoint,
 adds their cycle ranks. -/
@@ -313,19 +323,16 @@ theorem loopNumber_union_of_inter_vertexSet_eq_singleton
     [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]
     (hE : Disjoint E(G) E(H))
     {x : α} (hV : V(G) ∩ V(H) = {x}) :
-    (Compatible.of_disjoint_edgeSet hE).union.loopNumber = G.loopNumber + H.loopNumber := by
-  let h := Compatible.of_disjoint_edgeSet hE
-  have hU := loopNumber_add_ncard_vertexSet h.union
-  rw [h.vertexSet_union, h.edgeSet_union,
-    Set.ncard_union_eq hE (Set.toFinite _) (Set.toFinite _),
-    h.componentCount_union_of_inter_vertexSet_eq_singleton hV] at hU
-  have hv := Set.ncard_union_add_ncard_inter V(G) V(H) (Set.toFinite _) (Set.toFinite _)
-  rw [hV, Set.ncard_singleton] at hv
-  have hg := loopNumber_add_ncard_vertexSet G
-  have hh := loopNumber_add_ncard_vertexSet H
-  have hx : x ∈ V(G) ∩ V(H) := hV ▸ Set.mem_singleton x
-  have : Nonempty G.ConnectedComponent := ⟨G.connectedComponentOf x hx.1⟩
-  have hc : 0 < G.componentCount := by rw [componentCount_def]; exact Nat.card_pos
-  omega
+    (Compatible.of_disjoint_edgeSet hE).union.loopNumber = G.loopNumber + H.loopNumber :=
+  loopNumber_union_of_subsingleton_inter_vertexSet hE (by simp [hV])
+
+/-- A union of two finite multigraphs with disjoint edge sets and at most one common vertex
+is a forest exactly when both pieces are forests. -/
+theorem isForest_union_iff_of_subsingleton_inter_vertexSet [Finite V(G)] [Finite V(H)]
+    [Finite E(G)] [Finite E(H)] (hE : Disjoint E(G) E(H))
+    (hV : (V(G) ∩ V(H)).Subsingleton) :
+    (Compatible.of_disjoint_edgeSet hE).union.IsForest ↔ G.IsForest ∧ H.IsForest := by
+  rw [← loopNumber_eq_zero_iff, loopNumber_union_of_subsingleton_inter_vertexSet hE hV,
+    Nat.add_eq_zero_iff, loopNumber_eq_zero_iff, loopNumber_eq_zero_iff]
 
 end Graph

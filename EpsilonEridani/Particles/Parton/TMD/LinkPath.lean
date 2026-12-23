@@ -198,6 +198,18 @@ theorem map_cutoffPath {V' : Type*} [AddCommGroup V'] [Module ℝ V']
 
 variable {G : Type*} [Group G]
 
+/-- A reflection of all field points reverses the staple direction. If the straight links
+transform by a group homomorphism, the realized reversed path transforms by the same map. -/
+theorem pathLink_cutoffPath_reverse_of_map_neg {G' : Type*} [Group G']
+    (W : GaugeLink V G) (W' : GaugeLink V G') (θ : G →* G')
+    (hW : ∀ a b, W' (-a) (-b) = θ (W a b))
+    (L : LinkPath) (n : V) (Λ : ℝ) (a b : V) :
+    W'.pathLink (L.reverse.cutoffPath n Λ (-a) (-b)) = θ (W.pathLink (L.cutoffPath n Λ a b)) := by
+  have h := W.pathLink_map_hom W' (-LinearMap.id : V →ₗ[ℝ] V) θ
+    (fun a b => by simpa only [LinearMap.neg_apply, LinearMap.id_apply] using hW a b)
+    (L.cutoffPath n Λ a b)
+  simpa only [map_cutoffPath, LinearMap.neg_apply, LinearMap.id_apply, cutoffPath_reverse] using h
+
 /-- **The link from `y` to `x` is the inverse of the link from `x` to `y`** along every link
 path, at every cutoff. -/
 theorem pathLink_cutoffPath_swap_eq_inv (W : GaugeLink V G) (L : LinkPath) (n : V) (Λ : ℝ)

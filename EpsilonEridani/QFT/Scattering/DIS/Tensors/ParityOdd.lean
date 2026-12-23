@@ -331,6 +331,15 @@ lemma aOfAlt_apply (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) (v 
     aOfAlt ε K v w = ε ![v, w, K.p, K.q] :=
   ε.bilinMap_apply _ v w
 
+/-- When the incoming and outgoing parton momenta are `z p` and `z p + q`, the parity-odd
+leptonic contraction evaluated on those momenta is `z` times the hadronic contraction. -/
+theorem lMuNuOdd_eq_smul_aOfAlt_of_k_eq_smul
+    (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K P : DisKinematics V) (z : ℝ)
+    (hk : P.k = z • K.p) (hk' : P.kPrime = z • K.p + K.q) :
+    Leptonic.lMuNuOdd ε P = z • aOfAlt ε K := by
+  rw [Leptonic.lMuNuOdd, aOfAlt, hk, hk', ε.bilinMap_pair_add_snd,
+    ε.bilinMap_pair_self, zero_add, ε.bilinMap_pair_smul_fst]
+
 /-- The parity-odd structure is alternating. -/
 lemma isAlt_aOfAlt (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) :
     (aOfAlt ε K).IsAlt :=

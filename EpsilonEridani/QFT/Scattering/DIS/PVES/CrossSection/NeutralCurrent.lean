@@ -83,6 +83,12 @@ used in this file.
   `-1` of the parity-odd term (the beam enters only through `q` and `ℓ`, charge-conjugated for an
   antilepton as above), with the familiar effective structure functions
   `q² F^γ + q g_V η F^{γZ} + (g_V² + g_A²) η² F^Z` and `q g_A η F₃^{γZ} + 2 g_V g_A η² F₃^Z`.
+* `CrossSection.neutralCurrent_true_sub_false_eq_mul` and
+  `CrossSection.neutralCurrent_true_add_false_eq_mul`: `σ_R - σ_L` and `σ_R + σ_L` of the full
+  cross section as `2 K / (x Q²)` times a polynomial in `η` whose coefficients are linear in the
+  parity-even and parity-odd brackets; with `CrossSection.neutralCurrent_const_mul_flux`, the
+  linearity in the flux factor, they are the inputs to the single-spin asymmetry
+  `PVES.asymmetryPV`.
 * `CrossSection.neutralCurrentDecomposition`: the neutral-current cross section as an
   instance of the abstract `Electroweak.NeutralCurrentDecomposition` on which the asymmetry
   chain of `Interference` and `Processes` is stated, with
@@ -479,6 +485,44 @@ theorem neutralCurrent_true_add_false_div_two :
   rw [crossSectionBracket_eq_sign_zero_sub M (-1), hB]
   linear_combination (gammaZTerm_true_add_false K M x Q2 y q η ℓ H.gammaZF1 H.gammaZF2 H.gammaZF3
     + zBosonTerm_true_add_false K M x Q2 y η ℓ H.zBosonF1 H.zBosonF2 H.zBosonF3) / 2
+
+/-- **Linearity in the flux factor.** The neutral-current cross section is proportional to the
+photon flux factor `K`, which carries its overall normalisation. -/
+theorem neutralCurrent_const_mul_flux (c : ℝ) :
+    neutralCurrent (c * K) M x Q2 y q η ℓ H h = c * neutralCurrent K M x Q2 y q η ℓ H h := by
+  simp only [neutralCurrent_def, dSigmaDxDQ2_def]
+  ring
+
+/-- The helicity difference of the neutral-current cross section in structure functions:
+`σ_R - σ_L = -2 (K / (x Q²)) (η q N₁ + η² N₂)`, with
+`N₁ = g_A B^{γZ} + g_V Y₋ x F₃^{γZ}` from `gammaZTerm_true_sub_false` and
+`N₂ = 2 g_V g_A B^Z + (g_V² + g_A²) Y₋ x F₃^Z` from `zBosonTerm_true_sub_false`. -/
+theorem neutralCurrent_true_sub_false_eq_mul :
+    neutralCurrent K M x Q2 y q η ℓ H true - neutralCurrent K M x Q2 y q η ℓ H false =
+      -2 * (K / (x * Q2)) *
+        (η * (q * (ℓ.gA * crossSectionBracket M 0 x Q2 y H.gammaZF1 H.gammaZF2 0
+              + ℓ.gV * (Yminus y * (x * H.gammaZF3))))
+          + η ^ 2 * (2 * ℓ.gV * ℓ.gA * crossSectionBracket M 0 x Q2 y H.zBosonF1 H.zBosonF2 0
+              + (ℓ.gV ^ 2 + ℓ.gA ^ 2) * (Yminus y * (x * H.zBosonF3)))) := by
+  rw [neutralCurrent_true_sub_false, gammaZTerm_true_sub_false, zBosonTerm_true_sub_false]
+  ring
+
+/-- The helicity sum of the neutral-current cross section in structure functions:
+`σ_R + σ_L = 2 (K / (x Q²)) (q² B^γ + η q D₁ + η² D₂)`, with
+`D₁ = g_V B^{γZ} + g_A Y₋ x F₃^{γZ}` from `gammaZTerm_true_add_false` and
+`D₂ = (g_V² + g_A²) B^Z + 2 g_V g_A Y₋ x F₃^Z` from `zBosonTerm_true_add_false`. The
+electromagnetic structure functions enter through the parity-even bracket `B^γ` alone. -/
+theorem neutralCurrent_true_add_false_eq_mul :
+    neutralCurrent K M x Q2 y q η ℓ H true + neutralCurrent K M x Q2 y q η ℓ H false =
+      2 * (K / (x * Q2)) *
+        (q ^ 2 * crossSectionBracket M 0 x Q2 y H.photonF1 H.photonF2 0
+          + η * (q * (ℓ.gV * crossSectionBracket M 0 x Q2 y H.gammaZF1 H.gammaZF2 0
+              + ℓ.gA * (Yminus y * (x * H.gammaZF3))))
+          + η ^ 2 * ((ℓ.gV ^ 2 + ℓ.gA ^ 2) * crossSectionBracket M 0 x Q2 y H.zBosonF1 H.zBosonF2 0
+              + 2 * ℓ.gV * ℓ.gA * (Yminus y * (x * H.zBosonF3)))) := by
+  rw [neutralCurrent_eq_add, neutralCurrent_eq_add, photonTerm_def, dSigmaDxDQ2_def]
+  linear_combination gammaZTerm_true_add_false K M x Q2 y q η ℓ H.gammaZF1 H.gammaZF2 H.gammaZF3
+    + zBosonTerm_true_add_false K M x Q2 y η ℓ H.zBosonF1 H.zBosonF2 H.zBosonF3
 
 /-- **The electron's interference asymmetry.** For the Standard Model electron (`q = -1`,
 `g_V = -1/2 + 2 sin²θ_W`, `g_A = -1/2`) the helicity difference of the interference term is

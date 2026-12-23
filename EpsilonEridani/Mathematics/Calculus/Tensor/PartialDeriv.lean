@@ -55,4 +55,14 @@ theorem tensorPartialDeriv_eq_of_hasLineDerivAt {X : (n → 𝕜) → Matrix n n
   rw [tensorPartialDeriv_apply]
   exact (h μ ν).lineDeriv
 
+/-- All coordinate derivatives of a constant tensor field vanish. -/
+@[simp]
+theorem tensorPartialDeriv_const (X : Matrix n n 𝕜) (x : n → 𝕜) :
+    tensorPartialDeriv (fun _ => X) x = 0 := by
+  funext ρ
+  apply tensorPartialDeriv_eq_of_hasLineDerivAt
+  intro μ ν
+  simp only [HasLineDerivAt]
+  exact hasDerivAt_const (0 : 𝕜) (X μ ν)
+
 end EpsilonEridani

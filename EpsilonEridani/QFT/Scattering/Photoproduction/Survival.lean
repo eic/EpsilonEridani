@@ -25,8 +25,10 @@ geometry rather than a sharp cut.
 
 This file defines it as `survivalFactor`, shows that it is a probability, that its deficit from
 one is at most the mean number of collisions, and that it tends to one at large separation for
-nuclei of bounded thickness vanishing at infinity. It also defines the *black-disk*
-approximation `blackDiskSurvival R`, the indicator of the separations `R < ‖bSep‖`, as a
+nuclei of bounded thickness vanishing at infinity. For two radially decreasing densities the
+survival factor increases with separation, because the nuclear overlap decreases. It also defines
+the *black-disk* approximation `blackDiskSurvival R`, the indicator of the separations
+`R < ‖bSep‖`, as a
 separate object: at separations beyond `R` the two differ by at most `σ_NN T_AB(bSep)`, and for
 two hard spheres of radii `R_A` and `R_B` the survival factor is exactly one beyond `R_A + R_B`,
 so that there the black disk of radius `R_A + R_B` differs from it only on the disc
@@ -42,6 +44,8 @@ so that there the black disk of radius `R_A + R_B` differs from it only on the d
 ## Main statements
 
 * `survivalFactor_pos`, `survivalFactor_le_one`: the survival factor lies in `(0, 1]`.
+* `survivalFactor_le_of_norm_le`: the survival factor increases with separation for radially
+  decreasing densities, including Woods–Saxon profiles.
 * `blackDiskSurvival_nonneg`, `blackDiskSurvival_le_one`: the black-disk approximation lies in
   `[0, 1]`.
 * `one_sub_survivalFactor_le`: `1 - P_surv(bSep) ≤ σ_NN T_AB(bSep)`.
@@ -97,6 +101,16 @@ theorem survivalFactor_pos (bSep : Space 2) : 0 < survivalFactor σNN ρA ρB bS
 theorem survivalFactor_le_one (hσ : 0 ≤ σNN) (bSep : Space 2) :
     survivalFactor σNN ρA ρB bSep ≤ 1 :=
   exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hσ (ρA.overlap_nonneg ρB bSep)))
+
+/-- For radially decreasing densities and a non-negative inelastic cross section, the survival
+probability is non-decreasing with the separation of the two nuclear centres. -/
+theorem survivalFactor_le_of_norm_le (hσ : 0 ≤ σNN)
+    (hA : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρA.density y ≤ ρA.density x)
+    (hB : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρB.density y ≤ ρB.density x)
+    {b b' : Space 2} (hb : ‖b‖ ≤ ‖b'‖) :
+    survivalFactor σNN ρA ρB b ≤ survivalFactor σNN ρA ρB b' := by
+  simp only [survivalFactor_def, exp_le_exp, neg_le_neg_iff]
+  exact mul_le_mul_of_nonneg_left (ρA.overlap_le_of_norm_le ρB hA hB hb) hσ
 
 /-- Exchanging the two nuclei reverses the separation. -/
 theorem survivalFactor_swap_neg (bSep : Space 2) :

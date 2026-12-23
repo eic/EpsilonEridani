@@ -152,6 +152,39 @@ theorem componentCount_le_of_reachable_le [Finite G.ConnectedComponent] (hV : V(
   rw [ConnectedComponent.lift_connectedComponentOf]
   exact (C.eq_connectedComponentOf hx).symm
 
+/-- Restricting the edges can only increase the component count when the restriction has
+finitely many connected components. -/
+theorem componentCount_le_componentCount_restrict (G : Graph α β) (F : Set β)
+    [Finite (G.restrict F).ConnectedComponent] : G.componentCount ≤ (G.restrict F).componentCount :=
+  componentCount_le_of_reachable_le (by simp) fun _ _ hxy => hxy.mono restrict_le
+
+/-- A graph with finitely many connected components and an actual vertex has positive component
+count. -/
+theorem componentCount_pos_of_mem [Finite G.ConnectedComponent] (hx : x ∈ V(G)) :
+    0 < G.componentCount := by
+  have : Nonempty G.ConnectedComponent := ⟨G.connectedComponentOf x hx⟩
+  rw [componentCount_def]
+  exact Nat.card_pos
+
+/-- If `G` has finitely many components, `H` has no additional vertices, and the natural
+component count of `H` is at least that of `G`, then `H` also has finitely many components. -/
+theorem finite_connectedComponent_of_componentCount_le [Finite G.ConnectedComponent]
+    (hV : V(H) ⊆ V(G)) (h : G.componentCount ≤ H.componentCount) :
+    Finite H.ConnectedComponent := by
+  by_cases h0 : G.componentCount = 0
+  · have hEmpty : V(H) = ∅ := Set.subset_empty_iff.mp (by
+      simpa only [componentCount_eq_zero_iff.mp h0] using hV)
+    have : IsEmpty V(H) := by rw [hEmpty]; infer_instance
+    infer_instance
+  · exact Nat.finite_of_card_ne_zero (by rw [← componentCount_def]; omega)
+
+/-- A connected graph has finitely many connected components. -/
+theorem Connected.finite_connectedComponent (hG : G.Connected) :
+    Finite G.ConnectedComponent := by
+  apply Nat.finite_of_card_ne_zero
+  rw [← componentCount_def, componentCount_eq_one_iff.mpr hG]
+  decide
+
 /-- Graphs with the same reachability relation have equally many connected components. -/
 theorem componentCount_eq_of_reachable_eq (h : H.Reachable = G.Reachable) :
     H.componentCount = G.componentCount := by
@@ -412,6 +445,20 @@ theorem componentCount_union_of_inter_vertexSet_eq_singleton
     ← Nat.card_congr (connectedComponentEquivUnionOfInterVertexSetEqSingleton h hV),
     Nat.card_sum, componentCount_def, componentCount_def, hcard]
   omega
+
+/-- In a compatible union with at most one common vertex, the component count is the sum of
+the two component counts less the number of shared vertices. -/
+theorem componentCount_union_of_subsingleton_inter_vertexSet
+    [Finite G.ConnectedComponent] [Finite H.ConnectedComponent]
+    (h : G.Compatible H) (hV : (V(G) ∩ V(H)).Subsingleton) :
+    h.union.componentCount + (V(G) ∩ V(H)).ncard = G.componentCount + H.componentCount := by
+  rcases hV.eq_empty_or_singleton with hempty | ⟨x, hx⟩
+  · rw [h.componentCount_union_of_disjoint (Set.disjoint_iff_inter_eq_empty.mpr hempty),
+      hempty, Set.ncard_empty, add_zero]
+  · rw [h.componentCount_union_of_inter_vertexSet_eq_singleton hx, hx, Set.ncard_singleton]
+    have hmem : x ∈ V(G) ∩ V(H) := hx ▸ Set.mem_singleton x
+    have hpos := componentCount_pos_of_mem hmem.1
+    omega
 
 end Compatible
 

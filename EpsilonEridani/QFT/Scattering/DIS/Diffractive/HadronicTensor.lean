@@ -179,6 +179,43 @@ lemma FLD4_def (g : Bilin V) (K : DisKinematics V) (w : HadronicTensorDensity V 
     (mY : Ω → ℝ) (MYmax : ℝ) :
     FLD4 g K w mY MYmax = projectedFL g K (hadronicTensorD4 w mY MYmax) := (rfl)
 
+section Integrability
+
+variable {ν : ℝ → Measure Ω} {g : Bilin V} {K : DisKinematics V} {e : V}
+  {w : ∀ t, HadronicTensorDensity V (ν t)} {mY : ℝ → Ω → ℝ} {MYmax : ℝ}
+
+/-- The transverse structure function is integrable if the corresponding diagonal tensor
+component is integrable with respect to the same measure. -/
+theorem integrable_F1D4 {μ : Measure ℝ}
+    (he : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax e e) μ) :
+    Integrable (fun t => F1D4 g e (w t) (mY t) MYmax) μ := by
+  simp only [F1D4_def, Tensors.Hadronic.projectedF1_apply]
+  exact he.div_const _
+
+/-- The second structure function is integrable when the two diagonal components used in its
+projection are integrable with respect to the same measure. -/
+theorem integrable_F2D4 {μ : Measure ℝ}
+    (he : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax e e) μ)
+    (hT : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax
+      (pTransverse g K) (pTransverse g K)) μ) :
+    Integrable (fun t => F2D4 g K e (w t) (mY t) MYmax) μ := by
+  simp only [F2D4_def, Tensors.Hadronic.projectedF2_apply,
+    Tensors.Hadronic.projectedF2Coeff_apply]
+  have h₁ := integrable_F1D4 (g := g) he
+  simp only [F1D4_def] at h₁
+  exact (((hT.div_const _).add h₁).div_const _).const_mul _
+
+/-- The longitudinal structure function is integrable if the longitudinal diagonal tensor
+component is integrable with respect to the same measure. -/
+theorem integrable_FLD4 {μ : Measure ℝ}
+    (hT : Integrable (fun t => hadronicTensorD4 (w t) (mY t) MYmax
+      (pTransverse g K) (pTransverse g K)) μ) :
+    Integrable (fun t => FLD4 g K (w t) (mY t) MYmax) μ := by
+  simp only [FLD4_def, Tensors.Hadronic.projectedFL_apply]
+  exact hT.const_mul _
+
+end Integrability
+
 section Additivity
 
 variable {g : Bilin V} {K : DisKinematics V} {e : V} (w : HadronicTensorDensity V ν) {mY : Ω → ℝ}

@@ -56,6 +56,17 @@ theorem loCoefficientStructureFunction_of_mem (C : Flavor → ℝ → ℝ → Co
     (hx : x ∉ Set.Ioc (0 : ℝ) 1) (Q2 : ℝ) : loCoefficientStructureFunction C f x Q2 = 0 := by
   simp [loCoefficientStructureFunction_def, hx]
 
+/-- Multiplying each coefficient by its external Bjorken fraction multiplies the
+structure function by that fraction, including outside the physical interval. -/
+theorem loCoefficientStructureFunction_smul_id
+    (C : Flavor → ℝ → ℝ → CoefficientFunctional) (f : Pdf Flavor) (x Q2 : ℝ) :
+    loCoefficientStructureFunction (fun i z q => z • C i z q) f x Q2 =
+      x * loCoefficientStructureFunction C f x Q2 := by
+  by_cases hx : x ∈ Set.Ioc (0 : ℝ) 1
+  · simp only [loCoefficientStructureFunction_of_mem _ _ hx,
+      CoefficientFunctional.convolve_smul, Finset.mul_sum]
+  · simp [hx]
+
 /-- Leading-order factorization of a structure function by coefficient functionals. -/
 def IsLOFactorizedByCoefficient (F : ℝ → ℝ → ℝ)
     (C : Flavor → ℝ → ℝ → CoefficientFunctional) (f : Pdf Flavor) : Prop :=

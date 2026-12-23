@@ -1,0 +1,34 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+
+/-!
+# Haar measure and the orthogonal group
+
+Orthogonal transformations of a finite-dimensional real inner product space preserve additive
+Haar measure on the space. The same invariance holds for the special orthogonal subgroup.
+-/
+
+public section
+
+namespace MeasureTheory.Measure
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- Every orthogonal transformation preserves additive Haar measure. This also gives invariance
+under the special orthogonal subgroup via `Subgroup.smulInvariantMeasure`. -/
+instance smulInvariantMeasure_unitary_addHaar [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] :
+    SMulInvariantMeasure (unitary (E →L[ℝ] E)) E μ where
+  measure_preimage_smul a _ hs :=
+    ((Unitary.linearIsometryEquiv a).measurePreserving_addHaar μ).measure_preimage
+      hs.nullMeasurableSet
+
+end MeasureTheory.Measure
