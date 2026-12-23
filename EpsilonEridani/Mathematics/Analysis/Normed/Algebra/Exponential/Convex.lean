@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import EpsilonEridani.Mathematics.Analysis.Convex.Series
+import Mathlib.Probability.Distributions.Poisson.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
@@ -52,8 +53,7 @@ theorem mapsTo_exp_smul_sub_one [CompleteSpace X] {C : Set X} (hC : Convex ℝ C
       simp [smul_pow, smul_smul, div_eq_inv_mul]
     · simp
   have hw : HasSum (fun n : ℕ ↦ Real.exp (-s) * (s ^ n / n.factorial)) 1 := by
-    simpa [← Real.exp_eq_exp_ℝ, ← Real.exp_add] using
-      (expSeries_div_hasSum_exp s).mul_left (Real.exp (-s))
+    simpa [mul_div_assoc, hs] using ProbabilityTheory.hasSum_one_poissonMeasure s.toNNReal
   -- Split off the scalar part: `exp (s • (P - 1)) = e^{-s} • exp (s • P)`.
   rw [show s • (P - 1) = s • P + (-s) • (1 : X →L[ℝ] X) by module, exp_add_real_smul_one,
     smul_apply]

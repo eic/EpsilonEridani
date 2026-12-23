@@ -11,10 +11,11 @@ public import EpsilonEridani.QFT.SmallX.Dipole.Space
 /-!
 # Invariance of the admissible set under rapidity evolution
 
-A rapidity evolution of the colour dipole amplitude preserves unitarity exactly when it leaves the
-admissible set `SmallX.admissibleSet` of the dipole space invariant: the amplitude then stays in
-`[0, 1]` at every later rapidity. This file states the consequences of that invariance and the
-criterion by which it is checked on the generator of a linear evolution.
+A rapidity evolution of the colour dipole amplitude may leave the admissible set
+`SmallX.admissibleSet` of the dipole space invariant: colour transparency, a positive-semidefinite
+S-matrix kernel and `N ≤ 1` are then preserved. Invariance implies unitarity, so the amplitude
+stays in `[0, 1]` at every later rapidity. This file states the consequences of that invariance and
+the criterion by which it is checked on the generator of a linear evolution.
 
 * For a strongly continuous semigroup `S` on the dipole space with generator `K`, the admissible
   set, which is closed and convex, is invariant under every `S Y` if and only if it is invariant
@@ -55,9 +56,10 @@ namespace SmallX
 
 open Set TauCeti.Semigroups
 
-/-- **Resolvent criterion for unitarity of a linear rapidity evolution.** A strongly continuous
+/-- **Resolvent criterion for invariance of the admissible set.** A strongly continuous
 semigroup `S` on the dipole space leaves the admissible set invariant if and only if the scaled
-resolvents `μ R(μ, K)` of its generator `K` do, for all sufficiently large real `μ`. -/
+resolvents `μ R(μ, K)` of its generator `K` do, for all sufficiently large real `μ`. Unitarity along
+the orbits then follows from `SmallX.toAmplitude_apply_mem_Icc_of_forall_mapsTo`. -/
 theorem forall_mapsTo_admissibleSet_iff_eventually_mapsTo_smul_resolvent
     (S : StronglyContinuousSemigroup dipoleSpace) :
     (∀ Y, MapsTo (S Y) admissibleSet admissibleSet) ↔
