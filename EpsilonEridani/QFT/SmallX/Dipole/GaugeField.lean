@@ -46,10 +46,10 @@ A light-cone gauge transformation `Ω(x⁺, x)`, unitary and continuously differ
 acts on the field by `A⁻ ↦ Ω A⁻ Ω† - (i / g) (∂₊Ω) Ω†`. The main theorem,
 `SmallX.WilsonConfiguration.ofGaugeField_gaugeTransform`, is that at nonzero coupling `g` the
 Wilson line of the transformed field is `Ω(L, x) U(x) Ω(0, x)†`: the configuration transforms by
-`SmallX.WilsonConfiguration.gaugeTransform`, with the gauge transformation at the two ends of the
-light cone. This is the transformation law that the correlators of a configuration are built to
-respect, so that, for instance, `SmallX.dipoleS_gaugeTransform` applies to the Wilson lines of a
-gauge field.
+`SmallX.WilsonConfiguration.gaugeTransform`, with the gauge transformation at the two ends
+`x⁺ = L` and `x⁺ = 0` of the target. This is the transformation law that the correlators of a
+configuration are built to respect, so that, for instance, `SmallX.dipoleS_gaugeTransform`
+applies to the Wilson lines of a gauge field.
 
 See Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, for the Wilson
 line of a target field and its gauge transformation, and McLerran and Venugopalan,
@@ -206,6 +206,28 @@ theorem wilsonLine_congr {g : ℝ} {A B : LightConeGaugeField Nc} {x : Euclidean
   simp only [wilsonLine, hamiltonianPropagator_eq_dysonSeriesLeft]
   exact dysonSeriesLeft_congr fun s hs => by simp only [h hs]
 
+/-- **Locality of the Wilson line between two light-cone times.** The Wilson line
+`W(t) W(s)†` from `s` to `t` depends on the field only on the light-cone interval between `s`
+and `t`. -/
+theorem wilsonLine_mul_star_congr {g : ℝ} {A B : LightConeGaugeField Nc}
+    {x : EuclideanSpace ℝ (Fin 2)} {s t : ℝ} (h : EqOn (A x) (B x) (uIcc s t)) :
+    wilsonLine g A x t * star (wilsonLine g A x s) =
+      wilsonLine g B x t * star (wilsonLine g B x s) := by
+  open scoped Matrix.Norms.L2Operator in
+  -- `W(t) W(s)†` is the propagator of the field translated by `s`, over the time `t - s`
+  have key (C : LightConeGaugeField Nc) : wilsonLine g C x t * star (wilsonLine g C x s) =
+      hamiltonianPropagator (fun r => C x (s + r)) (-g) (t - s) := by
+    rw [hamiltonianPropagator_comp_const_add_eq_mul_star (C.continuous x)
+      (fun r => isHermitian_iff_isSelfAdjoint.1 (C.isHermitian x r)), add_sub_cancel]
+    rfl
+  open scoped Matrix.Norms.L2Operator in
+  rw [key A, key B, hamiltonianPropagator_eq_dysonSeriesLeft,
+    hamiltonianPropagator_eq_dysonSeriesLeft]
+  refine dysonSeriesLeft_congr fun r hr => ?_
+  have hr' := Set.mem_image_of_mem (fun r => s + r) hr
+  rw [image_const_add_uIcc, add_zero, add_sub_cancel] at hr'
+  simp only [h hr']
+
 /-- **The Wilson line of a constant field** is the matrix exponential: if `A⁻(x⁺, x) = a` for
 all `x⁺`, then `W(t) = exp (i g t a)`. -/
 theorem wilsonLine_eq_exp_of_forall_eq {g : ℝ} {A : LightConeGaugeField Nc}
@@ -297,6 +319,20 @@ theorem coe_mk (Ω : EuclideanSpace ℝ (Fin 2) → ℝ → Matrix (Fin Nc) (Fin
 theorem mem_unitaryGroup (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2))
     (t : ℝ) : Ω x t ∈ unitaryGroup (Fin Nc) ℂ :=
   Ω.mem_unitaryGroup_toFun' x t
+
+/-- Cancellation of `Ω Ω† = 1` on the left. -/
+@[simp]
+theorem mul_star_cancel_left (Ω : LightConeGaugeTransformation Nc)
+    (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) (B : Matrix (Fin Nc) (Fin Nc) ℂ) :
+    Ω x t * (star (Ω x t) * B) = B := by
+  rw [← Matrix.mul_assoc, Unitary.mul_star_self_of_mem (Ω.mem_unitaryGroup x t), Matrix.one_mul]
+
+/-- Cancellation of `Ω† Ω = 1` on the left. -/
+@[simp]
+theorem star_mul_cancel_left (Ω : LightConeGaugeTransformation Nc)
+    (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) (B : Matrix (Fin Nc) (Fin Nc) ℂ) :
+    star (Ω x t) * (Ω x t * B) = B := by
+  rw [← Matrix.mul_assoc, Unitary.star_mul_self_of_mem (Ω.mem_unitaryGroup x t), Matrix.one_mul]
 
 /-- A gauge transformation is differentiable in the light-cone time. -/
 theorem differentiable (Ω : LightConeGaugeTransformation Nc) (x : EuclideanSpace ℝ (Fin 2)) :
@@ -409,10 +445,10 @@ def gaugeTransform (g : ℝ) (Ω : LightConeGaugeTransformation Nc) (A : LightCo
   isHermitian_toFun' x t := by
     refine IsHermitian.sub ?_ ?_
     · exact isHermitian_mul_mul_conjTranspose _ (A.isHermitian x t)
-    · rw [IsHermitian, conjTranspose_smul, ← star_eq_conjTranspose,
-        skewAdjoint.mem_iff.1 (Ω.deriv_mul_star_mem_skewAdjoint x t), smul_neg, ← neg_smul]
-      congr 1
-      simp [div_eq_mul_inv, ← ofReal_inv]
+    · -- a skew-adjoint scalar times a skew-adjoint matrix is self-adjoint
+      have hI : (I / g : ℂ) ∈ skewAdjoint ℂ := by simp [skewAdjoint.mem_iff, neg_div]
+      exact isHermitian_iff_isSelfAdjoint.2
+        (isSelfAdjoint_smul_of_mem_skewAdjoint hI (Ω.deriv_mul_star_mem_skewAdjoint x t))
 
 @[simp]
 theorem gaugeTransform_apply (g : ℝ) (Ω : LightConeGaugeTransformation Nc)
@@ -435,12 +471,9 @@ theorem gaugeTransform_gaugeTransform (g : ℝ) (Ω₁ Ω₂ : LightConeGaugeTra
     (A.gaugeTransform g Ω₁).gaugeTransform g Ω₂ = A.gaugeTransform g (Ω₂ * Ω₁) := by
   ext x t : 1
   -- `Ω₁ Ω₁† = 1` cancels inside `(Ω₂ Ω₁)'(Ω₂ Ω₁)† = Ω₂' Ω₂† + Ω₂ Ω₁' Ω₁† Ω₂†`
-  have hu (B : Matrix (Fin Nc) (Fin Nc) ℂ) : Ω₁ x t * (star (Ω₁ x t) * B) = B := by
-    rw [← Matrix.mul_assoc, Unitary.mul_star_self_of_mem (Ω₁.mem_unitaryGroup x t),
-      Matrix.one_mul]
   simp only [gaugeTransform_apply, LightConeGaugeTransformation.deriv_mul,
     LightConeGaugeTransformation.mul_apply, star_mul, mul_sub, sub_mul, add_mul, mul_smul_comm,
-    smul_mul_assoc, smul_add, Matrix.mul_assoc, hu]
+    smul_mul_assoc, smul_add, Matrix.mul_assoc, LightConeGaugeTransformation.mul_star_cancel_left]
   module
 
 end LightConeGaugeField
@@ -466,11 +499,8 @@ theorem wilsonLine_gaugeTransform {g : ℝ} (hg : g ≠ 0) (Ω : LightConeGaugeT
     exact ((Ω.hasDerivAt x s).mul (hasDerivAt_wilsonLine g A x s)).mul_const _
   convert hd using 1
   -- cancel `Ω† Ω = 1`, use `(i g) (i / g) = -1`, and collect terms
-  have hu (B : Matrix (Fin Nc) (Fin Nc) ℂ) : star (Ω x s) * (Ω x s * B) = B := by
-    rw [← Matrix.mul_assoc, Unitary.star_mul_self_of_mem (Ω.mem_unitaryGroup x s),
-      Matrix.one_mul]
   simp only [LightConeGaugeField.gaugeTransform_apply, V, sub_mul, smul_mul_assoc,
-    Matrix.mul_assoc, hu, smul_sub, smul_smul, hgI]
+    Matrix.mul_assoc, LightConeGaugeTransformation.star_mul_cancel_left, smul_sub, smul_smul, hgI]
   simp only [add_mul, mul_smul_comm, smul_mul_assoc, Matrix.mul_assoc]
   module
 
