@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.Analysis.Convex.Polyhedron.Extreme
 public import EpsilonEridani.Mathematics.Analysis.Convex.Polyhedron.Direction
 import EpsilonEridani.Mathematics.LinearAlgebra.Alternative.Basic
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 
@@ -38,9 +38,12 @@ statement about the denominators.
   theorem of alternatives `EpsilonEridani.exists_mem_forall_apply_pos_iff` applied to the
   gradients of the denominators vanishing at `k`. For `S k = ⊤` and `D j = -g j` it is the case
   without equality constraints of the dual form of the Mangasarian–Fromovitz condition,
-  `TauCeti.NonlinearProgramming.mfcq_iff_forall_eq_zero_of_sum_smul_fderiv_eq_zero`; a general
-  subspace `S k` is not the common kernel of derivatives of equality constraints with linearly
-  independent derivatives, which that condition requires.
+  `TauCeti.NonlinearProgramming.mfcq_iff_forall_eq_zero_of_sum_smul_fderiv_eq_zero`. That form
+  takes the tangent space as the common kernel of the derivatives of finitely many equality
+  constraints with linearly independent derivatives. In finite dimension every subspace `S k`
+  has such a presentation (a basis of its annihilator), but this file does not choose one, and
+  its pointwise statement also covers subspaces of infinite codimension in an
+  infinite-dimensional `E`.
 * Local to global: if `admissibleDirections D S k` is nonempty at every `k ∈ K`, then there is a
   smooth vector field `v : E → E` with `v k ∈ admissibleDirections D S k` for all `k ∈ K`. A
   direction admissible at `k` stays admissible at nearby points of `K` (the vanishing
@@ -55,9 +58,10 @@ the space `faceDirection f c k` of directions along which every constraint activ
 stays active: that space is the direction of the face of the polyhedron through `k`
 (`vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq`), and it does not shrink near `k`
 because the constraints inactive at `k` stay inactive nearby
-(`eventually_faceDirection_le`); both are imported from
-`EpsilonEridani.Mathematics.Analysis.Convex.Polyhedron.Direction`. The simplex of Feynman
-parameters is of this form.
+(`eventually_faceDirection_le`); both are in
+`EpsilonEridani.Mathematics.Analysis.Convex.Polyhedron.Direction`. The gluing theorem for
+this case is `exists_contDiff_forall_mem_admissibleDirections_faceDirection`, with no
+hypotheses on `K` or `S` left over. The simplex of Feynman parameters is of this form.
 
 ## Main definitions
 
@@ -72,6 +76,8 @@ parameters is of this form.
   admissible at all points of `K` near `k`.
 * `EpsilonEridani.exists_contDiff_forall_mem_admissibleDirections`: pointwise admissible
   directions on a closed set `K` glue to a smooth vector field.
+* `EpsilonEridani.exists_contDiff_forall_mem_admissibleDirections_faceDirection`: the same on a
+  polyhedron with finitely many constraints, tangent to its faces.
 
 ## References
 
@@ -202,6 +208,31 @@ theorem exists_contDiff_forall_mem_admissibleDirections [Finite ι] [FiniteDimen
   obtain ⟨g, hg⟩ := exists_contMDiffMap_forall_mem_convex_of_local_const 𝓘(ℝ, E) (n := ⊤)
     (fun k => convex_iInter fun _ => convex_admissibleDirections D S k) hloc
   exact ⟨g, contMDiff_iff_contDiff.mp g.contMDiff, fun k hk => mem_iInter.mp (hg k) hk⟩
+
+/-- **Local to global on a polyhedron.** On the polyhedron `TauCeti.polyhedron f c` cut out by
+finitely many constraints `c i ≤ f i k`, with the tangent space at `k` the direction
+`faceDirection f c k` of the face through `k`, pointwise admissible directions glue to a smooth
+vector field tangent to the faces. The polyhedron is closed and its face directions do not
+shrink nearby (`eventually_faceDirection_le`), so only the hypotheses on the denominators
+remain. -/
+theorem exists_contDiff_forall_mem_admissibleDirections_faceDirection {κ : Type*} [Finite ι]
+    [Finite κ] [FiniteDimensional ℝ E] {f : κ → Module.Dual ℝ E} {c : κ → ℝ}
+    (hD : ∀ j, ContinuousOn (D j) (TauCeti.polyhedron f c))
+    (hD' : ∀ j, ContinuousOn (fderiv ℝ (D j)) (TauCeti.polyhedron f c))
+    (hne : ∀ k ∈ TauCeti.polyhedron f c,
+      (admissibleDirections D (faceDirection f c) k).Nonempty) :
+    ∃ v : E → E, ContDiff ℝ ∞ v ∧
+      ∀ k ∈ TauCeti.polyhedron f c, v k ∈ admissibleDirections D (faceDirection f c) k := by
+  have hf : ∀ i, Continuous (f i) := fun i => LinearMap.continuous_of_finiteDimensional (f i)
+  have hK : IsClosed (TauCeti.polyhedron f c) := by
+    have h : TauCeti.polyhedron f c = ⋂ i, {x | c i ≤ f i x} := by
+      ext x
+      simp [TauCeti.mem_polyhedron]
+    rw [h]
+    exact isClosed_iInter fun i => isClosed_le continuous_const (hf i)
+  exact exists_contDiff_forall_mem_admissibleDirections hK hD hD'
+    (fun k _ => nhdsWithin_le_nhds (eventually_faceDirection_le k fun i => (hf i).continuousAt))
+    hne
 
 end Admissible
 
