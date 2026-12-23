@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import EpsilonEridani.Particles.Parton.Species
-public import EpsilonEridani.Mathematics.Logic.Function.DependsOn
 
 /-!
 # Charge conjugation and valence numbers of collinear densities
@@ -134,9 +133,9 @@ theorem dependsOn_comp_chargeConj {β : Type*} {F : Pdf (Species Flavor) → β}
     {S : Set (Species Flavor)} (hF : DependsOn F S) :
     DependsOn (F ∘ chargeConj) (conj ⁻¹' S) := by
   rw [← conj_involutive.image_eq_preimage_symm]
-  convert hF.comp_precomp (α := fun _ => ℝ → ℝ → ℝ) (σ := conj) using 1
+  convert dependsOn_comp_comap conj hF using 1
   funext f
-  rw [Function.comp_apply, chargeConj_eq_comap, comap_eq_comp, Function.comp_def]
+  simp only [Function.comp_apply, chargeConj_eq_comap]
 
 @[simp]
 theorem mellinMoment_chargeConj (f : Pdf (Species Flavor)) (n : ℕ) (s : Species Flavor)
