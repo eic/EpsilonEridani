@@ -15,7 +15,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 A particle, or the relative motion of two particles, with internal (spin) degrees of freedom has
 wave functions `ψ : ℝ³ → V` of the position `r`, with values in a complex normed space `V`. The
 component along a real three-vector `b` of the orbital angular momentum `L = r × p`, with
-`p = -i ∇` in units of `ħ`, is the first-order differential operator
+`p = -i ∇` in units of `ℏ`, is the first-order differential operator
 
 `(L · b) ψ (r) = b · (r × (-i ∇ψ (r))) = -i (b × r) · ∇ψ (r)`,
 
@@ -28,7 +28,7 @@ momentum representation `ρ` acts on `V` (a spin), the total angular momentum is
 `J · b = L · b + S · b`, with `S · b = ρ.Jalong b` acting on the value of the wave function
 (`EpsilonEridani.QuantumMechanics.totalAngularMomentumAlong`).
 
-Physlib's `QuantumMechanics.angularMomentumCLM` is the orbital angular momentum, with `ħ`, on
+Physlib's `QuantumMechanics.angularMomentumCLM` is the orbital angular momentum, with `ℏ`, on
 complex-valued Schwartz functions; the operator here acts on vector-valued wave functions, and
 on functions that are only differentiable at the point considered, such as the products of a
 smooth function with the singular direction field `r / |r|` that appear in two-body
@@ -71,7 +71,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-! ### Orbital angular momentum -/
 
-/-- The component `L · b` of the orbital angular momentum, in units of `ħ`, applied to a wave
+/-- The component `L · b` of the orbital angular momentum, in units of `ℏ`, applied to a wave
 function `ψ : ℝ³ → V`: `(L · b) ψ (r) = -i (b × r) · ∇ψ (r)`, the derivative of `ψ` at `r` along
 the rotation field `b × r`, times `-i`. -/
 noncomputable def orbitalAngularMomentumAlong (b : Fin 3 → ℝ) (ψ : ℝ³ → V) (x : ℝ³) : V :=
