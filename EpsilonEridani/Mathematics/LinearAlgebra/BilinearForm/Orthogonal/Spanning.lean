@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
@@ -87,16 +86,6 @@ open LinearMap (BilinForm)
 section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- An isometric equivalence of the quadratic form of a symmetric bilinear form preserves
-the bilinear form if multiplication by two is injective. -/
-lemma isOrthogonal_of_isometryEquiv {g : BilinForm R M} (h2 : IsLeftRegular (2 : R))
-    (hSymm : g.IsSymm) (e : g.toQuadraticMap.IsometryEquiv g.toQuadraticMap) :
-    g.IsOrthogonal e.toLinearEquiv.toLinearMap := by
-  apply LinearMap.isOrthogonal_of_forall_apply_same _ h2 (isSymm_iff.mp hSymm)
-  intro x
-  simpa only [LinearEquiv.coe_toLinearMap, QuadraticMap.IsometryEquiv.coe_toLinearEquiv,
-    LinearMap.BilinMap.toQuadraticMap_apply] using e.map_app x
 
 /-- The pair `(a, b)` and its `g`-orthogonal complement span `M`: every vector is a combination of
 `a` and `b` plus a vector `g`-orthogonal to both. No directness of the sum is asserted. -/
@@ -182,16 +171,19 @@ lemma pairDualRight_def (g : BilinForm K V) (a b : V) :
     g.pairDualRight a b = (g.pairGramDet a b)⁻¹ • (g a a • b - g a b • a) := (rfl)
 
 /-- The Gram determinant is preserved by a form-preserving linear map. -/
+@[simp]
 lemma pairGramDet_map (g : BilinForm K V) {f : V →ₗ[K] V} (hf : g.IsOrthogonal f) (a b : V) :
     g.pairGramDet (f a) (f b) = g.pairGramDet a b := by
   simp only [pairGramDet_def, hf a a, hf b b, hf a b, hf b a]
 
 /-- A form-preserving linear map transports the first Gram-dual vector. -/
+@[simp]
 lemma pairDualLeft_map (g : BilinForm K V) {f : V →ₗ[K] V} (hf : g.IsOrthogonal f) (a b : V) :
     f (g.pairDualLeft a b) = g.pairDualLeft (f a) (f b) := by
   simp only [pairDualLeft_def, pairGramDet_map g hf, hf b b, hf b a, map_smul, map_sub]
 
 /-- A form-preserving linear map transports the second Gram-dual vector. -/
+@[simp]
 lemma pairDualRight_map (g : BilinForm K V) {f : V →ₗ[K] V} (hf : g.IsOrthogonal f) (a b : V) :
     f (g.pairDualRight a b) = g.pairDualRight (f a) (f b) := by
   simp only [pairDualRight_def, pairGramDet_map g hf, hf a a, hf a b, map_smul, map_sub]

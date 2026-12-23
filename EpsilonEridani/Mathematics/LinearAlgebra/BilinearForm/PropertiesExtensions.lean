@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 
@@ -32,6 +33,9 @@ endomorphism. This is the combinator behind `AlternatingMap.bilinMapRaise`.
 
 ## Main statements
 
+* `LinearMap.BilinForm.isOrthogonal_of_isometryEquiv`: an isometric equivalence of the
+  quadratic form of a symmetric bilinear form preserves the bilinear form when multiplication
+  by two is injective.
 * `LinearMap.BilinForm.flip_add_smul_of_isSymm_of_isAlt`: `(S + c • A).flip = S - c • A`.
 * `LinearMap.BilinForm.inv_two_smul_add_flip_of_isSymm_of_isAlt`,
   `LinearMap.BilinForm.inv_two_smul_sub_flip_of_isSymm_of_isAlt`: the symmetric and
@@ -70,6 +74,16 @@ variable {M : Type*} [AddCommGroup M]
 section CommRing
 
 variable {R : Type*} [CommRing R] [Module R M]
+
+/-- An isometric equivalence of the quadratic form of a symmetric bilinear form preserves
+the bilinear form if multiplication by two is injective. -/
+lemma isOrthogonal_of_isometryEquiv {g : BilinForm R M} (h2 : IsLeftRegular (2 : R))
+    (hSymm : g.IsSymm) (e : g.toQuadraticMap.IsometryEquiv g.toQuadraticMap) :
+    g.IsOrthogonal e.toLinearEquiv.toLinearMap := by
+  apply LinearMap.isOrthogonal_of_forall_apply_same _ h2 (isSymm_iff.mp hSymm)
+  intro x
+  simpa only [LinearEquiv.coe_toLinearMap, QuadraticMap.IsometryEquiv.coe_toLinearEquiv,
+    LinearMap.BilinMap.toQuadraticMap_apply] using e.map_app x
 
 /-- Exchanging the slots of a symmetric form plus a multiple of an alternating form reverses
 only the alternating term. -/
