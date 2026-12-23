@@ -100,35 +100,36 @@ theorem localCovariantBilinear_smul_spin (c : ℂ) (a n : Lorentz.Vector) (v u :
 
 /-- The Taylor derivative of the straight-link bilocal, with the bra kept at the base point,
 is the local bilinear with `k` covariant derivatives on the ket. -/
-theorem iteratedDeriv_quarkBilocal_zero (a n : Lorentz.Vector) (v u : H) (k : ℕ)
+theorem iteratedDeriv_quarkBilocal_zero_eq_localCovariantBilinear
+    (a n : Lorentz.Vector) (v u : H) (k : ℕ)
     (h : ∀ i, ContDiffAt ℝ k (fun t : ℝ => ρ (W a (a + t • n))
       (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i))) 0) :
     iteratedDeriv k (fun t : ℝ => GPD.quarkBilocal W ρ ψ A f a (a + t • n) v u) 0 =
       localCovariantBilinear W ρ ψ A f a n v u k := by
   simp only [GPD.quarkBilocal_def, GPD.quarkBilocalOfLink_def, localCovariantBilinear_def]
-  have h' (i : Fin 4) : ContDiffAt ℝ k (fun t : ℝ =>
-      ⟪ψ f a v (chiralBasis.coord i), ρ (W a (a + t • n))
-        (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i))⟫_ℂ) 0 := by
-    simpa only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars', innerSL_apply_apply]
-      using ((innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ).contDiff.contDiffAt.comp
-        0 (h i)
+  let L (i : Fin 4) := (innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ
+  change iteratedDeriv k (fun t : ℝ => ∑ i, L i (ρ (W a (a + t • n))
+      (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i)))) 0 =
+    ∑ i, L i ((W.covariantDerivAlong ρ a n)^[k]
+      (fun t => QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i)) 0)
+  have h' (i : Fin 4) : ContDiffAt ℝ k (fun t : ℝ => L i (ρ (W a (a + t • n))
+      (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i)))) 0 :=
+    (L i).contDiff.contDiffAt.comp 0 (h i)
   rw [iteratedDeriv_fun_sum (fun i _ => h' i)]
   refine Finset.sum_congr rfl fun i _ => ?_
-  let L := (innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ
-  have he := L.iteratedDeriv_comp_left (h i) le_rfl
+  have he := (L i).iteratedDeriv_comp_left (h i) le_rfl
   rw [W.iteratedDeriv_map_apply_add_smul_zero_eq_iterate_covariantDerivAlong] at he
-  simpa only [L, Function.comp_def, ContinuousLinearMap.coe_restrictScalars', innerSL_apply_apply]
-    using he
+  exact he
 
 end Local
 
 variable {Flavor : Type} (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C) (f : Flavor)
 
-/-- The reduced local quark matrix element gives the Mellin moment at the selected scale
-for a density with no antiquark contribution. The profile hypothesis `hProfile` together with
-the support hypothesis `hs` forces the negative-`x` part of the bilocal's Fourier density to
-vanish. The physical direction `n` is lightlike and normalized by `P · n = 1` for the collinear
-vector density, with the Fourier sign appropriate to `GPD.quarkCorrelator_apply`. -/
+/-- The Mellin moment at the selected scale equals `i^k / 2` times the local covariant
+bilinear with vector spin insertion along `n`, for a density supported on `[0, 1]`.
+The profile hypothesis `hProfile` uses the Fourier sign of `GPD.quarkCorrelator_apply`.
+The direction `n` is arbitrary in the statement; for the physical collinear interpretation,
+the caller supplies `hProfile` for a lightlike direction normalized by `P · n = 1`. -/
 theorem mellinMoment_eq_localCovariantBilinear
     (pdf : Pdf Flavor) (Q2 : ℝ) (a n : Lorentz.Vector) (u : H) (k : ℕ)
     (hq : IntegrableOn (fun x => pdf f x Q2) (Set.Icc 0 1))
@@ -140,7 +141,8 @@ theorem mellinMoment_eq_localCovariantBilinear
       2 * Ioffe.lightConeIoffeTimeDistribution (fun x => pdf f x Q2) (-t)) :
     (mellinMoment pdf k f Q2 : ℂ) = Complex.I ^ k / 2 *
       localCovariantBilinear W ρ ψ (vectorSpinInsertion n) f a n u u k := by
-  have hD := iteratedDeriv_quarkBilocal_zero W ρ ψ (vectorSpinInsertion n) f a n u u k h
+  have hD := iteratedDeriv_quarkBilocal_zero_eq_localCovariantBilinear
+    W ρ ψ (vectorSpinInsertion n) f a n u u k h
   rw [← hD, funext hProfile, iteratedDeriv_const_mul_field, iteratedDeriv_comp_neg,
     neg_zero,
     Ioffe.iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinMoment pdf f Q2 k hq hs]
