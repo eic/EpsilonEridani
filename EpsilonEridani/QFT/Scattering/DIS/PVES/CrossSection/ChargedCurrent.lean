@@ -456,9 +456,12 @@ densities only through those of the down-type quarks and the up-type antiquarks.
 theorem dependsOn_chargedCurrentPlusLO :
     DependsOn (fun f : Pdf (Species Flavor) => chargedCurrentPlusLO K GF mW ℓ h V up down f)
       (wPlusSpecies up down) := by
-  simpa [Function.comp_def, ← chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj,
-    Set.preimage] using
-    dependsOn_comp_chargeConj (dependsOn_chargedCurrentMinusLO K GF mW ℓ.chargeConj (!h) V up down)
+  have hF := dependsOn_comp_chargeConj
+    (dependsOn_chargedCurrentMinusLO K GF mW ℓ.chargeConj (!h) V up down)
+  rw [preimage_conj_wMinusSpecies] at hF
+  convert hF using 1
+  funext f
+  exact chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj K GF mW ℓ h V up down f
 
 section Selection
 
@@ -476,9 +479,10 @@ private theorem chargedCurrentMinusLO_single_ne_zero [DecidableEq Flavor]
     chargedCurrentMinusLO K GF mW ℓ h V up down (Pi.single s 1) ≠ 0 := by
   rw [chargedCurrentMinusLO_eq K GF mW ℓ h V up down _ hk hk' hp hpk hx]
   have hW : mW ^ 2 + K.Q2 g ≠ 0 := by positivity
-  refine mul_ne_zero (mul_ne_zero (mul_ne_zero (div_ne_zero (pow_ne_zero 2 hGF) Real.pi_ne_zero)
-    (pow_ne_zero 2 (div_ne_zero (pow_ne_zero 2 hmW) hW)))
-    (pow_ne_zero 2 (div_ne_zero hℓ two_ne_zero))) ?_
+  have hpre : GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
+      (ℓ.helicityCoupling h / 2) ^ 2 ≠ 0 := by
+    simp [hGF, hmW, hW, hℓ, Real.pi_ne_zero]
+  refine mul_ne_zero hpre ?_
   -- Name the test density and the two weights, so that the positivity bounds below can be stated.
   generalize hu : (Pi.single s 1 : Pdf (Species Flavor)) = u
   generalize hw : (bif h then (1 - K.yInel g) ^ 2 else 1) = w
@@ -544,14 +548,16 @@ theorem dependsOn_chargedCurrentPlusLO_iff {S : Set (Species Flavor)} :
   -- that `W⁻` cross section depends only on the conjugates of the species in `S`.
   have hS' : DependsOn (fun f : Pdf (Species Flavor) =>
       chargedCurrentMinusLO K GF mW ℓ.chargeConj (!h) V up down f) (Species.conj ⁻¹' S) := by
-    simpa [Function.comp_def, chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj] using
-      dependsOn_comp_chargeConj hS
+    convert dependsOn_comp_chargeConj hS using 1
+    funext f
+    rw [comp_apply, chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj,
+      chargeConj_chargeConj]
   have hℓ' : ℓ.chargeConj.helicityCoupling (!h) ≠ 0 := by
     rw [VectorAxialCouplings.helicityCoupling_chargeConj_not]
     exact neg_ne_zero.2 hℓ
-  simpa [Species.conj_conj] using
-    (dependsOn_chargedCurrentMinusLO_iff hk hk' hp hpk hx hGF hmW hQ2 hy hrow hcol hℓ').1 hS'
-      ((conj_mem_wMinusSpecies_iff up down s).2 hs)
+  have hs' := (dependsOn_chargedCurrentMinusLO_iff hk hk' hp hpk hx hGF hmW hQ2 hy hrow hcol
+    hℓ').1 hS' ((conj_mem_wMinusSpecies_iff up down s).2 hs)
+  rwa [Set.mem_preimage, Species.conj_conj] at hs'
 
 end Selection
 

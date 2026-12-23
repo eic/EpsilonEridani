@@ -79,9 +79,9 @@ The quark-parton model makes the following consequences exact at leading order.
 * `f2CCPlusLO`, `xf3CCPlusLO`: `F₂` and `x F₃` for `W⁺` absorption.
 * `wMinusSpecies`, `wPlusSpecies`: the parton species that absorb a `W⁻` and a `W⁺`, whose
   densities are the ones that enter the structure functions (`dependsOn_f2CCMinusLO` and its
-  siblings). They are swapped by charge conjugation (`conj_mem_wMinusSpecies_iff`) and are
-  disjoint exactly when no flavour is both up-type and down-type
-  (`disjoint_wMinusSpecies_wPlusSpecies_iff`).
+  siblings). They are swapped by charge conjugation (`conj_mem_wMinusSpecies_iff`,
+  `preimage_conj_wMinusSpecies`) and are disjoint exactly when no flavour is both up-type and
+  down-type (`disjoint_wMinusSpecies_wPlusSpecies_iff`).
 
 ## References
 
@@ -670,6 +670,19 @@ theorem conj_mem_wMinusSpecies_iff (s : Species Flavor) :
 theorem conj_mem_wPlusSpecies_iff (s : Species Flavor) :
     s.conj ∈ wPlusSpecies up down ↔ s ∈ wMinusSpecies up down := by
   rw [← conj_mem_wMinusSpecies_iff, Species.conj_conj]
+
+/-- Charge conjugation carries the species absorbing a `W⁺` onto those absorbing a `W⁻`: the
+preimage of `wMinusSpecies` under `Species.conj` is `wPlusSpecies`. -/
+@[simp]
+theorem preimage_conj_wMinusSpecies :
+    Species.conj ⁻¹' wMinusSpecies up down = wPlusSpecies up down :=
+  Set.ext (conj_mem_wMinusSpecies_iff up down)
+
+/-- The preimage of `wPlusSpecies` under `Species.conj` is `wMinusSpecies`. -/
+@[simp]
+theorem preimage_conj_wPlusSpecies :
+    Species.conj ⁻¹' wPlusSpecies up down = wMinusSpecies up down :=
+  Set.ext (conj_mem_wPlusSpecies_iff up down)
 
 /-- **The two charged-current channels select disjoint species** exactly when no flavour is both
 up-type and down-type. -/
