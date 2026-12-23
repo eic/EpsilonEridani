@@ -38,9 +38,10 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
 
 ## Main results
 
-* `CrossSection.chargedCurrent_eq_mul_crossSectionBracket`: for massless leptons and target mass
-  `M`, the charged-current cross section is `G_F²/(16π x) (M_W²/(M_W² + Q²))² (g_V - λ g_A)²`
-  times the inclusive bracket `Inclusive.crossSectionBracket` at helicity sign `λ`.
+* `CrossSection.chargedCurrent_eq_mul_crossSectionBracket`: for massless leptons, target mass
+  `M` and `p·k ≠ 0`, the charged-current cross section is
+  `G_F²/(16π x) (M_W²/(M_W² + Q²))² (g_V - λ g_A)²` times the inclusive bracket
+  `Inclusive.crossSectionBracket` at helicity sign `λ`.
 * **The helicity theorem.** `CrossSection.chargedCurrent_true_eq_zero_of_gR_eq_zero`: for a purely
   left-handed vertex (`g_R = 0`), the cross section of a right-handed beam vanishes identically, at
   every kinematic point and for all structure functions `F₁`, `F₂`, `F₃`. The proof is the chiral
@@ -56,7 +57,7 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   functions `DIS.f2CCMinusLO`, `DIS.xf3CCMinusLO` (and their `W⁺` versions) with mixing matrix `V`
   and the Callan–Gross `F₁ = F₂ / (2x)`. They depend on `V` only through the moduli of its entries
   (`CrossSection.chargedCurrentMinusLO_eq_of_norm_eq`). For a left-handed electron and a
-  right-handed positron, with massless leptons and target and `x ≠ 0`, they are
+  right-handed positron, with massless leptons and target, `p·k ≠ 0` and `x ≠ 0`, they are
   `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (u_i + (1-y)² dbar_j)` and
   `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (ū_i + (1-y)² d_j)`
   (`CrossSection.chargedCurrentMinusLO_lepton_false`,
@@ -128,10 +129,11 @@ theorem chargedCurrent_def (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings) 
         (K.yInel g ^ 2 / (2 * g K.p K.q)) * helicityLeptonicContraction K h ℓ ℓ F1 F2 F3 :=
   (rfl)
 
-/-- **The charged-current cross section in the structure functions.** For massless leptons and
-target mass `M`, the charged-current cross section is the coupling factor `(c_V - λ c_A)²` of the
-two vertices times `G_F² / (16 π x) (M_W² / (M_W² + Q²))²` and the inclusive bracket at helicity
-sign `λ`. When `p·q = 0`, both sides vanish under the totalised division convention. -/
+/-- **The charged-current cross section in the structure functions.** For massless leptons,
+target mass `M` and `p·k ≠ 0`, the charged-current cross section is the coupling factor
+`(c_V - λ c_A)²` of the two vertices times `G_F² / (16 π x) (M_W² / (M_W² + Q²))²` and the
+inclusive bracket at helicity sign `λ`. When `p·q = 0`, both sides vanish under the totalised
+division convention. -/
 theorem chargedCurrent_eq_mul_crossSectionBracket (GF mW : ℝ) (ℓ : FermionNeutralCurrentCouplings)
     (h : Bool) (M F1 F2 F3 : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0)
     (hp : g K.p K.p = M ^ 2) (hpk : g K.p K.k ≠ 0) :
@@ -310,7 +312,7 @@ theorem chargedCurrentPlusLO_antilepton_true_eq_chargedCurrentMinusLO_chargeConj
 -/
 
 /-- **The electron cross section.** For a left-handed electron, massless leptons, a massless
-target and `x ≠ 0`, the leading-order `W⁻` cross section is
+target, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁻` cross section is
 `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (u_i + (1-y)² dbar_j)`. -/
 theorem chargedCurrentMinusLO_lepton_false (hk : g K.k K.k = 0)
     (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = 0) (hpk : g K.p K.k ≠ 0)
@@ -338,7 +340,7 @@ theorem chargedCurrentMinusLO_lepton_false (hk : g K.k K.k = 0)
   ring
 
 /-- **The positron cross section.** For a right-handed positron, massless leptons, a massless
-target and `x ≠ 0`, the leading-order `W⁺` cross section is
+target, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁺` cross section is
 `G_F²/π (M_W²/(M_W²+Q²))² Σᵢⱼ ‖V_ij‖² (ū_i + (1-y)² d_j)`. -/
 theorem chargedCurrentPlusLO_antilepton_true (hk : g K.k K.k = 0)
     (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = 0) (hpk : g K.p K.k ≠ 0)

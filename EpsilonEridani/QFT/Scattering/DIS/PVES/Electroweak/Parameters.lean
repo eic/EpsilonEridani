@@ -16,9 +16,11 @@ public import Mathlib.Tactic.Ring
 This module defines electroweak parameter and effective neutral-current coupling
 interfaces used by parity-violating electron scattering (PVES) contracts, together with the
 left- and right-handed couplings `g_L = (g_V + g_A) / 2` and `g_R = (g_V - g_A) / 2` of a
-vector/axial coupling pair. With the beam-helicity sign `helicitySign`, the `Z` coupling of a
-massless fermion of definite helicity is `FermionNeutralCurrentCouplings.helicityCoupling`,
-`g_V - λ g_A`, which is `2 g_R` for a right-handed and `2 g_L` for a left-handed fermion.
+vector/axial coupling pair. The pair `FermionNeutralCurrentCouplings` describes a generic vertex
+`γ^μ (g_V - g_A γ⁵)`, used for both the neutral- and the charged-current couplings. With the
+beam-helicity sign `helicitySign`, the coupling of a massless fermion of definite helicity is
+`FermionNeutralCurrentCouplings.helicityCoupling`, `g_V - λ g_A`, which is `2 g_R` for a
+right-handed and `2 g_L` for a left-handed fermion.
 
 It also defines the neutral-current couplings of an arbitrary fermion as functions of its quantum
 numbers: `chiralCoupling t3 q s2 = T³ - Q sin²θ_W` is the `Z` coupling of a chiral field, and
@@ -75,7 +77,10 @@ right-handed beam and `helicitySign false = -1` for a left-handed one. -/
   · simp [helicitySign, hh]
   · simp [helicitySign, hh]
 
-/-- Effective vector/axial neutral-current couplings for one fermion species. -/
+/-- A vector/axial coupling pair `(g_V, g_A)` of one fermion species, describing the vertex
+`γ^μ (g_V - g_A γ⁵)`. The pair is channel-neutral: it carries the effective neutral-current (`Z`)
+couplings of a fermion, and also the charged-current (`W`) vertex of a lepton, `(1, 1)`, or of an
+antilepton, `(-1, 1)`. The name records its first use, for the neutral current. -/
 @[ext]
 structure FermionNeutralCurrentCouplings where
   /-- Vector coupling. -/
@@ -87,10 +92,10 @@ namespace FermionNeutralCurrentCouplings
 
 variable (c d : FermionNeutralCurrentCouplings)
 
-/-- The left-handed neutral-current coupling `g_L = (g_V + g_A) / 2`. -/
+/-- The left-handed coupling `g_L = (g_V + g_A) / 2`. -/
 @[no_expose] def gL : ℝ := (c.gV + c.gA) / 2
 
-/-- The right-handed neutral-current coupling `g_R = (g_V - g_A) / 2`. -/
+/-- The right-handed coupling `g_R = (g_V - g_A) / 2`. -/
 @[no_expose] def gR : ℝ := (c.gV - c.gA) / 2
 
 /-- The left-handed coupling unfolded. -/
@@ -128,7 +133,7 @@ variable {c d} in
 theorem ext_gL_gR_iff : c = d ↔ c.gL = d.gL ∧ c.gR = d.gR :=
   ⟨fun h => h ▸ ⟨rfl, rfl⟩, fun h => ext_gL_gR h.1 h.2⟩
 
-/-- The `Z` coupling `g_V - λ g_A` of a massless fermion of helicity `λ = helicitySign h`: the
+/-- The coupling `g_V - λ g_A` of a massless fermion of helicity `λ = helicitySign h`: the
 vertex `γ^μ (g_V - g_A γ⁵)` acting on its single chiral component, whose chirality equals its
 helicity. It is `2 g_R` for `h = true` and `2 g_L` for `h = false`. -/
 @[no_expose] def helicityCoupling (h : Bool) : ℝ := c.gV - helicitySign h * c.gA
@@ -145,13 +150,13 @@ theorem helicityCoupling_sq (h : Bool) :
   rw [helicityCoupling_def, sub_sq, mul_pow, helicitySign_sq]
   ring
 
-/-- A right-handed fermion couples to the `Z` with `2 g_R`. -/
+/-- A right-handed fermion couples through the vertex with `2 g_R`. -/
 @[simp]
 theorem helicityCoupling_true : c.helicityCoupling true = 2 * c.gR := by
   rw [helicityCoupling_def, gR_def, helicitySign_true]
   ring
 
-/-- A left-handed fermion couples to the `Z` with `2 g_L`. -/
+/-- A left-handed fermion couples through the vertex with `2 g_L`. -/
 @[simp]
 theorem helicityCoupling_false : c.helicityCoupling false = 2 * c.gL := by
   rw [helicityCoupling_def, gL_def, helicitySign_false]
