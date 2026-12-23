@@ -348,27 +348,21 @@ theorem apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict
   rw [edgeSet_restrict] at he
   have hl : (G.restrict F).IsLink e.val (o.tail e).val (o.head e).val :=
     (restrict_isLink ..).mpr ⟨he.2, o.isLink e⟩
-  let H := (G.restrict F).deleteEdges {e.val}
-  let f : V(G) → R := fun v => if H.Reachable (o.tail e).val v.val then 1 else 0
-  have ht : H.Reachable (o.tail e).val (o.tail e).val :=
-    Reachable.refl (by simp [H])
-  have hh : ¬ H.Reachable (o.tail e).val (o.head e).val :=
-    hl.isBridge_iff_not_reachable_deleteEdges.mp hb
+  obtain ⟨S, -, hS, ht, hh⟩ :=
+    hb.isEdgeCut_singleton.exists_of_isLink hl (Set.mem_singleton e.val)
+  let f : V(G) → R := fun v => if v.val ∈ S then 1 else 0
   have hz := edgeDifferential_dotProduct_eq_zero R o f hc
   rw [dotProduct, sum_eq_single e] at hz
   · simpa only [edgeDifferential_apply, f, ite_eq_left ht, ite_eq_right hh, sub_zero, one_mul]
       using hz
   · intro d _ hde
     by_cases hd : d.val ∈ F
-    · have hd' : H.IsLink d.val (o.tail d).val (o.head d).val := by
-        dsimp only [H]
-        rw [deleteEdges_isLink, restrict_isLink]
-        exact ⟨⟨hd, o.isLink d⟩, by simpa [Subtype.ext_iff] using hde⟩
-      have hr := hd'.reachable
-      have hiff : H.Reachable (o.tail e).val (o.tail d).val ↔
-          H.Reachable (o.tail e).val (o.head d).val :=
-        ⟨(·.trans hr), (·.trans hr.symm)⟩
-      simp [edgeDifferential_apply, f, hiff]
+    · have hd' : (G.restrict F).IsLink d.val (o.tail d).val (o.head d).val :=
+        (restrict_isLink ..).mpr ⟨hd, o.isLink d⟩
+      have hcut := hd'.mem_edgeCut_iff (S := S)
+      rw [hS, Set.mem_singleton_iff, Subtype.val_inj] at hcut
+      have hmem : (o.tail d).val ∈ S ↔ (o.head d).val ∈ S := by tauto
+      simp [edgeDifferential_apply, f, hmem]
     · simp [hs d hd]
   · simp
 
