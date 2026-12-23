@@ -265,6 +265,28 @@ theorem coeFn_sphericalHarmonicLp (i : Σ l : ℕ, Fin (2 * l + 1)) :
   rw [← toLp_sphericalHarmonic μ i]
   exact ContinuousMap.coeFn_toLp (𝕜 := ℝ) μ.toSphere _
 
+/-- The normalized spherical harmonic of degree zero is a nonzero constant. The
+sign depends on the choice of real orthonormal basis. -/
+theorem exists_ne_zero_sphericalHarmonic_zero_eq_const :
+    ∃ c : ℝ, c ≠ 0 ∧ ∀ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
+      sphericalHarmonic μ ⟨0, 0⟩ ω = c := by
+  obtain ⟨p, hp, heq⟩ := exists_sphereEval_eq_sphericalHarmonic μ 0 0
+  have hdeg := (MvPolynomial.totalDegree_zero_iff_isHomogeneous (σ := Fin 3)).mpr
+    (MvPolynomial.mem_harmonicSubmodule_iff.1 hp).1
+  have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.1 hdeg
+  have hval (ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
+      sphericalHarmonic μ ⟨0, 0⟩ ω = p.coeff 0 := by
+    rw [← heq, hc]
+    simp
+  refine ⟨p.coeff 0, ?_, hval⟩
+  intro hz
+  have hzero : sphericalHarmonicLp μ ⟨0, 0⟩ = 0 := by
+    apply Lp.ext
+    filter_upwards [coeFn_sphericalHarmonicLp μ ⟨0, 0⟩, Lp.coeFn_zero ℝ 2 μ.toSphere] with ω hω h0
+    simpa [hω, hval, hz] using h0.symm
+  have hnorm := (orthonormal_sphericalHarmonicLp μ).norm_eq_one ⟨0, 0⟩
+  simp [hzero] at hnorm
+
 /-- **Orthonormality of the spherical harmonics with respect to the sphere measure**: the
 continuous spherical harmonics satisfy `∫ Y_i Y_j dμ.toSphere = δ_ij`. -/
 theorem integral_sphericalHarmonic_mul_sphericalHarmonic (i j : Σ l : ℕ, Fin (2 * l + 1)) :
