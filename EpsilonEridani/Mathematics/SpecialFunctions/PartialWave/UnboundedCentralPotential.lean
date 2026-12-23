@@ -149,6 +149,21 @@ theorem mem_domain_maximalMultiplication_radial_partialWaveEmbedding_iff (a : �
     exact ⟨partialWaveEmbedding μ b i v,
       (mem_graph_maximalMultiplication_radial_partialWaveEmbedding_iff μ b a ha i u v).2 hv⟩
 
+/-- On a single partial wave in the maximal domain, central multiplication acts by maximal
+multiplication of its weighted radial amplitude. -/
+@[simp]
+theorem maximalMultiplication_partialWaveEmbedding (a : ℝ → 𝕜)
+    (ha : AEStronglyMeasurable (fun r : R ↦ a r) dr) (i : ι)
+    (u : (maximalMultiplication (E := 𝕜) 2 dr (fun r : R ↦ a r)).domain) :
+    maximalMultiplication 2 μ (fun x ↦ a ‖x‖)
+        ⟨partialWaveEmbedding μ b i u,
+          (mem_domain_maximalMultiplication_radial_partialWaveEmbedding_iff μ b a ha i u).2
+            u.property⟩ =
+      partialWaveEmbedding μ b i (maximalMultiplication 2 dr (fun r : R ↦ a r) u) :=
+  LinearPMap.mem_graph_snd_inj _ (LinearPMap.mem_graph _ _)
+    ((mem_graph_maximalMultiplication_radial_partialWaveEmbedding_iff μ b a ha i _ _).2
+      (LinearPMap.mem_graph _ u)) rfl
+
 end AngularBasis
 
 local notation "V" => EuclideanSpace ℝ (Fin 3)

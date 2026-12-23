@@ -18,14 +18,14 @@ such a rescaling.
 
 public section
 
-open MeasureTheory MeasureTheory.Lp Filter
+open Filter
 open scoped ENNReal
 
-namespace EpsilonEridani
+namespace MeasureTheory
 
 variable {α 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
 
-section NormedField
+namespace Lp
 
 variable {E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -43,7 +43,7 @@ theorem mem_graph_maximalMultiplication_iff_multiplicationOperator
     hu, hv, hd] with t hy hx hut hvt hdt
   rw [hy, hx, hut, hvt, ← smul_smul, smul_right_inj hdt]
 
-end NormedField
+end Lp
 
 variable [RCLike 𝕜] {a : α → 𝕜}
 
@@ -68,4 +68,4 @@ theorem memLp_top_inv_one_add_norm_mul (ha : AEStronglyMeasurable a μ) :
     rw [abs_of_nonneg (by positivity : 0 ≤ 1 + ‖a t‖), ← div_eq_inv_mul]
     exact div_le_one_of_le₀ (by linarith) (by positivity)
 
-end EpsilonEridani
+end MeasureTheory
