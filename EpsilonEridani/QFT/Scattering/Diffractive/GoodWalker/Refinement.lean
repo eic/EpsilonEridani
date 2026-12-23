@@ -7,8 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
-import EpsilonEridani.Mathematics.Probability.CondVarExtensions
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 
 /-!
 # Refining the target configurations cannot decrease incoherent diffraction
@@ -31,8 +30,9 @@ the mean squared deviation of the fine amplitude from its coarse average
 
 Hence the incoherent cross section cannot decrease when the description of the target is refined
 (`incoherentCrossSection_map_le`): fluctuations that the coarse description averages away only add
-incoherent diffraction. This is the law of total variance for the amplitude, from
-`MeasureTheory.MemLp.integral_norm_condExp_sq_add_integral_norm_sub_condExp_sq`.
+incoherent diffraction. This is the law of total variance for the amplitude, from the Pythagorean
+identity for the conditional expectation,
+`TauCeti.MeasureTheory.integral_norm_sub_sq_eq_add_condExp`.
 
 The statements are first proved for a sub-σ-algebra `m` of the configuration σ-algebra, which
 encodes a coarse description without naming a coarse space, with the coarse amplitude
@@ -92,9 +92,12 @@ theorem incoherentCrossSection_condExp_add_integral_norm_sub_condExp_sq (hm : m 
     (hA : MemLp A 2 μ) :
     incoherentCrossSection μ (μ[A | m]) + ∫ ω, ‖A ω - μ[A | m] ω‖ ^ 2 ∂μ =
       incoherentCrossSection μ A := by
+  have h := TauCeti.MeasureTheory.integral_norm_sub_sq_eq_add_condExp hm
+    (f := fun _ ↦ (0 : E)) aestronglyMeasurable_const MemLp.zero' hA
+  simp only [zero_sub, norm_neg] at h
+  simp_rw [norm_sub_rev (μ[A | m] _)] at h
   rw [incoherentCrossSection_def, incoherentCrossSection_def, coherentCrossSection_condExp hm,
-    totalDiffractiveCrossSection_def, totalDiffractiveCrossSection_def,
-    ← hA.integral_norm_condExp_sq_add_integral_norm_sub_condExp_sq (m := m)]
+    totalDiffractiveCrossSection_def, totalDiffractiveCrossSection_def, h]
   ring
 
 /-- **Refinement does not decrease incoherent diffraction.** For a square-integrable amplitude
