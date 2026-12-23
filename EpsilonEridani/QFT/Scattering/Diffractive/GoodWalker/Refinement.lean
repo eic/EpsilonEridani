@@ -52,8 +52,8 @@ decomposition reduces to the Good–Walker identity.
   coarse-graining is the mean squared deviation of the fine amplitude from its coarse average.
 * `incoherentCrossSection_condExp_le`, `incoherentCrossSection_condExp_mono`,
   `incoherentCrossSection_map_le`: refinement does not decrease incoherent diffraction.
-* `incoherentCrossSection_condExp_eq_iff`: it stays the same exactly when the fine amplitude does
-  not resolve the finer configurations.
+* `incoherentCrossSection_condExp_eq_iff`, `incoherentCrossSection_map_eq_iff`: it stays the same
+  exactly when the fine amplitude does not resolve the finer configurations.
 
 ## References
 
@@ -184,6 +184,25 @@ theorem incoherentCrossSection_map_le (hπ : Measurable π)
     incoherentCrossSection (μ.map π) A' ≤ incoherentCrossSection μ A := by
   rw [← incoherentCrossSection_map_add_integral_norm_sub_sq hπ hA' hA'A hA]
   exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ by positivity)
+
+/-- Let `π : Ω → Ω'` map fine target configurations to coarse ones, and let the coarse amplitude
+`A'` be the fibre average of the square-integrable fine amplitude `A`, i.e.
+`A' ∘ π = μ[A | mΩ'.comap π]` almost everywhere. Then the incoherent cross section off the coarse
+target `μ.map π` equals that off the fine target if and only if `A = A' ∘ π` almost everywhere,
+that is, the fine amplitude does not resolve the configurations that `π` identifies. -/
+theorem incoherentCrossSection_map_eq_iff (hπ : Measurable π)
+    (hA' : AEStronglyMeasurable A' (μ.map π))
+    (hA'A : (fun ω ↦ A' (π ω)) =ᵐ[μ] μ[A | mΩ'.comap π]) (hA : MemLp A 2 μ) :
+    incoherentCrossSection (μ.map π) A' = incoherentCrossSection μ A ↔
+      A =ᵐ[μ] fun ω ↦ A' (π ω) := by
+  have hsub : MemLp (fun ω ↦ A ω - A' (π ω)) 2 μ :=
+    (hA.sub (hA.condExp (m := mΩ'.comap π) one_le_two)).ae_eq
+      (hA'A.mono fun ω hω ↦ by simp only [Pi.sub_apply, hω])
+  have hint : Integrable (fun ω ↦ ‖A ω - A' (π ω)‖ ^ 2) μ :=
+    (memLp_two_iff_integrable_sq_norm hsub.aestronglyMeasurable).1 hsub
+  rw [← incoherentCrossSection_map_add_integral_norm_sub_sq hπ hA' hA'A hA, left_eq_add,
+    integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
+  exact Filter.eventually_congr (.of_forall fun ω ↦ by simp [sub_eq_zero])
 
 end Pushforward
 
