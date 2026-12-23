@@ -190,7 +190,6 @@ theorem coherenceEndpoint_eq_of_radiusCubeRootScaling (h : RadiusCubeRootScaling
 
 /-- At fixed reference nucleon mass and positive radius coefficient, the ordering of coherence
 endpoints is exactly the reverse of the ordering of nuclear mass numbers. -/
-@[simp]
 theorem coherenceEndpoint_le_coherenceEndpoint_iff_massNumber_le
     (h : RadiusCubeRootScaling radius r₀) (hm : 0 < m) (hr₀ : 0 < r₀) (nuc nuc' : Nucleus) :
     coherenceEndpoint m (radius nuc') ≤ coherenceEndpoint m (radius nuc) ↔
