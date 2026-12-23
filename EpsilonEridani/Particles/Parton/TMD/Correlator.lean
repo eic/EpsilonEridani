@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Parity
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 
 /-!
 # The forward unintegrated quark correlator

@@ -90,16 +90,21 @@ theorem transverseReflectionSpin_mul_gammaMatrix_mul {n : EuclideanSpace ℝ (Fi
     _ = gammaMatrix (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) p) := by
       simp only [transverseIsometry_reflection hn, map_add, map_smul, t]
 
+private theorem gamma_inl_zero_mul_gammaMatrix_ofLightFront_zero_zero
+    (n : EuclideanSpace ℝ (Fin 2)) :
+    gamma (Sum.inl 0) * gammaMatrix (ofLightFront 0 0 n) =
+      -(gammaMatrix (ofLightFront 0 0 n) * gamma (Sum.inl 0)) := by
+  have h₀ : ⟪basis (Sum.inl 0), ofLightFront 0 0 n⟫ₘ = 0 := by simp [ofLightFront_inl]
+  simpa [gammaMatrix_basis] using
+    gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h₀
+
 /-- The transverse reflection spin representative is self-adjoint. -/
 @[simp]
 theorem chiralAdjoint_transverseReflectionSpin (n : EuclideanSpace ℝ (Fin 2)) :
     chiralAdjoint (transverseReflectionSpin n) = transverseReflectionSpin n := by
   let t := ofLightFront 0 0 n
-  have h : gamma (Sum.inl 0) * gammaMatrix t = -(gammaMatrix t * gamma (Sum.inl 0)) := by
-    have h₀ : ⟪basis (Sum.inl 0), t⟫ₘ = 0 := by
-      simp [t, ofLightFront_inl]
-    simpa [gammaMatrix_basis] using
-      gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h₀
+  have h : gamma (Sum.inl 0) * gammaMatrix t = -(gammaMatrix t * gamma (Sum.inl 0)) :=
+    gamma_inl_zero_mul_gammaMatrix_ofLightFront_zero_zero n
   have hAdj : chiralAdjoint (gammaMatrix t) = -gammaMatrix t := by
     calc
       chiralAdjoint (gammaMatrix t) =
@@ -145,17 +150,13 @@ theorem transverseReflectionSpin_congr_gamma_inl_zero_mul {n : EuclideanSpace �
 theorem gamma_inl_zero_mul_transverseReflectionSpin_mul (n : EuclideanSpace ℝ (Fin 2)) :
     gamma (Sum.inl 0) * transverseReflectionSpin n * gamma (Sum.inl 0) =
       transverseReflectionSpin n := by
-  have h : gamma (Sum.inl 0) * gammaMatrix (ofLightFront 0 0 n) =
-      -(gammaMatrix (ofLightFront 0 0 n) * gamma (Sum.inl 0)) := by
-    have h₀ : ⟪basis (Sum.inl 0), ofLightFront 0 0 n⟫ₘ = 0 := by simp [ofLightFront_inl]
-    simpa [gammaMatrix_basis] using
-      gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h₀
   rw [transverseReflectionSpin_def]
   calc
     _ = -(gamma (Sum.inl 0) * gammaMatrix (ofLightFront 0 0 n) * gamma (Sum.inl 0) * gamma5) := by
       simp only [mul_assoc, gamma5_mul_gamma, mul_neg]
     _ = _ := by
-      rw [h, neg_mul, neg_mul, neg_neg, mul_assoc (gammaMatrix _), gamma_inl_zero_mul_self, mul_one]
+      simp [gamma_inl_zero_mul_gammaMatrix_ofLightFront_zero_zero, mul_assoc,
+        gamma_inl_zero_mul_self]
 
 /-- Conjugation of the vector insertion `γ⁰ /p` implements reflection of the vector argument. -/
 theorem transverseReflectionSpin_congr_vectorSpinInsertion {n : EuclideanSpace ℝ (Fin 2)}
