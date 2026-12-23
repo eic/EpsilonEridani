@@ -107,6 +107,13 @@ theorem orbitalAngularMomentumAlong_const (b : Fin 3 → ℝ) (v : V) :
   ext x
   simp [orbitalAngularMomentumAlong_def]
 
+/-- The orbital angular momentum of the zero wave function vanishes. -/
+@[simp]
+theorem orbitalAngularMomentumAlong_zero (b : Fin 3 → ℝ) :
+    orbitalAngularMomentumAlong b (0 : ℝ³ → V) = 0 := by
+  ext x
+  simp [orbitalAngularMomentumAlong_def]
+
 /-- The orbital angular momentum vanishes at the origin, where the rotation field `b × r` does. -/
 @[simp]
 theorem orbitalAngularMomentumAlong_apply_zero (b : Fin 3 → ℝ) (ψ : ℝ³ → V) :
@@ -225,6 +232,13 @@ theorem totalAngularMomentumAlong_const (b : Fin 3 → ℝ) (ρ : AngularMomentu
   ext x
   simp [totalAngularMomentumAlong_def]
 
+/-- The total angular momentum of the zero wave function vanishes. -/
+@[simp]
+theorem totalAngularMomentumAlong_zero (b : Fin 3 → ℝ) (ρ : AngularMomentumRepresentation V) :
+    totalAngularMomentumAlong b ρ (0 : ℝ³ → V) = 0 := by
+  ext x
+  simp [totalAngularMomentumAlong_def]
+
 /-- At the origin the total angular momentum is the spin acting on the value of the wave
 function. -/
 @[simp]
@@ -290,8 +304,8 @@ theorem totalAngularMomentumAlong_smul_comp_norm (b : Fin 3 → ℝ)
     totalAngularMomentumAlong b ρ (fun y ↦ f ‖y‖ • ψ y) x =
       f ‖x‖ • totalAngularMomentumAlong b ρ ψ x := by
   have hL := orbitalAngularMomentumAlong_comp_norm b fun s ↦ f s • ContinuousLinearMap.id ℂ V
-  refine totalAngularMomentumAlong_clm_apply b ρ (A := fun y ↦ f ‖y‖ • ContinuousLinearMap.id ℂ V)
-    (hf.smul_const _) hψ fun v ↦ ?_
-  simp [hL]
+  have h := totalAngularMomentumAlong_clm_apply b ρ
+    (A := fun y ↦ f ‖y‖ • ContinuousLinearMap.id ℂ V) (hf.smul_const _) hψ fun v ↦ by simp [hL]
+  simpa using h
 
 end EpsilonEridani.QuantumMechanics

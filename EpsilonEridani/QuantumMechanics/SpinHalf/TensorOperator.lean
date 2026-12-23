@@ -365,6 +365,12 @@ theorem exists_not_commute_Jalong_tensor_pauliSpinHalf_tensorForceOperatorAt :
 
 /-! ### The tensor operator on the orbital-spin space -/
 
+/-- The bounded scalar action of `ℂ` on the operators on `ℂ² ⊗ ℂ²`, which instance synthesis does
+not find through the normed space structure of `ℂ² ⊗ ℂ² →L[ℂ] ℂ² ⊗ ℂ²`; it is needed to
+differentiate the operator-valued tensor operator field. -/
+private local instance : IsBoundedSMul ℂ (ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²) :=
+  NormedSpace.toIsBoundedSMul (𝕜 := ℂ) (E := ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²)
+
 /-- The tensor operator `S₁₂(r̂)` on the orbital-spin space of two spin-`1/2` particles: it
 multiplies a wave function `ψ : ℝ³ → ℂ² ⊗ ℂ²` of the relative position `r` by the tensor operator
 `S₁₂(r / |r|)` at the direction of `r`. At the origin, where the direction is undefined, it
@@ -388,29 +394,11 @@ theorem tensorForceOperator_apply_eq_inv_norm_sq_smul
       (((‖x‖ ^ 2)⁻¹ : ℝ) : ℂ) • tensorForceOperatorAt x.ofLp (ψ x) := by
   simp [inv_pow]
 
-/-- The wave function `r ↦ S₁₂(r) ψ(r)` is differentiable wherever `ψ` is, the tensor operator
-`S₁₂(r)` being a quadratic polynomial in `r`. -/
-theorem differentiableAt_tensorForceOperatorAt_apply
-    {ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²} {x : EuclideanSpace ℝ (Fin 3)}
-    (hψ : DifferentiableAt ℝ ψ x) :
-    DifferentiableAt ℝ (fun y ↦ tensorForceOperatorAt y.ofLp (ψ y)) x := by
-  simp only [tensorForceOperatorAt_eq_sum, LinearMap.sum_apply, LinearMap.smul_apply]
-  refine DifferentiableAt.fun_sum fun i _ ↦ DifferentiableAt.fun_sum fun j _ ↦ ?_
-  have hc : DifferentiableAt ℝ (fun y : EuclideanSpace ℝ (Fin 3) ↦ 3 * y.ofLp i * y.ofLp j -
-      if i = j then y.ofLp ⬝ᵥ y.ofLp else 0) x := by
-    split_ifs <;> simp only [dotProduct, Fin.sum_univ_three] <;> fun_prop
-  exact DifferentiableAt.smul (𝕜' := ℂ) (Complex.ofRealCLM.differentiableAt.comp x hc)
-    (((LinearMap.toContinuousLinearMap (map (toEuclideanLin (pauliMatrix (Sum.inr i)))
-      (toEuclideanLin (pauliMatrix (Sum.inr j))))).restrictScalars ℝ).differentiableAt.comp x hψ)
-
 /-- The tensor operator `S₁₂(r)`, as a continuous linear operator on the spin space, depends
 differentiably on `r`, being a quadratic polynomial in `r`. -/
 theorem differentiable_toContinuousLinearMap_tensorForceOperatorAt :
     Differentiable ℝ fun y : EuclideanSpace ℝ (Fin 3) ↦
       LinearMap.toContinuousLinearMap (tensorForceOperatorAt y.ofLp) := by
-  -- Instance synthesis does not find the bounded scalar action on operators on `ℂ² ⊗ ℂ²`.
-  have : IsBoundedSMul ℂ (ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²) :=
-    NormedSpace.toIsBoundedSMul (𝕜 := ℂ) (E := ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²)
   intro x
   simp only [tensorForceOperatorAt_eq_sum, map_sum, map_smul]
   refine DifferentiableAt.fun_sum fun i _ ↦ DifferentiableAt.fun_sum fun j _ ↦ ?_
@@ -419,6 +407,18 @@ theorem differentiable_toContinuousLinearMap_tensorForceOperatorAt :
     split_ifs <;> simp only [dotProduct, Fin.sum_univ_three] <;> fun_prop
   exact (Complex.ofRealCLM.differentiableAt.comp x hc).smul_const
     (F := ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²) _
+
+/-- The wave function `r ↦ S₁₂(r) ψ(r)` is differentiable wherever `ψ` is, the tensor operator
+`S₁₂(r)` being a quadratic polynomial in `r`. -/
+theorem differentiableAt_tensorForceOperatorAt_apply
+    {ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²} {x : EuclideanSpace ℝ (Fin 3)}
+    (hψ : DifferentiableAt ℝ ψ x) :
+    DifferentiableAt ℝ (fun y ↦ tensorForceOperatorAt y.ofLp (ψ y)) x := by
+  set R := ContinuousLinearMap.restrictScalarsL ℂ (ℂ² ⊗[ℂ] ℂ²) (ℂ² ⊗[ℂ] ℂ²) ℝ ℝ
+  have h := (R.differentiableAt.comp x
+    (differentiable_toContinuousLinearMap_tensorForceOperatorAt x)).clm_apply hψ
+  simp only [Function.comp_def, R, ContinuousLinearMap.coe_restrict_scalarsL'] at h
+  exact h
 
 /-- The orbital angular momentum of the quadratic tensor operator field `r ↦ S₁₂(r)` is minus its
 commutator with the total spin: `(L · b) S₁₂ (r) = S₁₂(r) (S · b) - (S · b) S₁₂(r)`. Rotating the
@@ -431,9 +431,6 @@ theorem orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt 
       LinearMap.toContinuousLinearMap
         (tensorForceOperatorAt x.ofLp * (tensor pauliSpinHalf pauliSpinHalf).Jalong b -
           (tensor pauliSpinHalf pauliSpinHalf).Jalong b * tensorForceOperatorAt x.ofLp) := by
-  -- Instance synthesis does not find the bounded scalar action on operators on `ℂ² ⊗ ℂ²`.
-  have : IsBoundedSMul ℂ (ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²) :=
-    NormedSpace.toIsBoundedSMul (𝕜 := ℂ) (E := ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²)
   set w := TauCeti.euclideanCrossProduct (WithLp.toLp 2 b) x
   set S := (tensor pauliSpinHalf pauliSpinHalf).Jalong b
   set T := tensorForceOperatorAt x.ofLp
@@ -467,10 +464,12 @@ theorem totalAngularMomentumAlong_tensorForceOperatorAt (b : Fin 3 → ℝ)
     totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf)
         (fun y ↦ tensorForceOperatorAt y.ofLp (ψ y)) x =
       tensorForceOperatorAt x.ofLp
-        (totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) ψ x) :=
-  totalAngularMomentumAlong_clm_apply b _
+        (totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) ψ x) := by
+  have h := totalAngularMomentumAlong_clm_apply b (tensor pauliSpinHalf pauliSpinHalf)
     (differentiable_toContinuousLinearMap_tensorForceOperatorAt x) hψ fun v ↦ by
       simp [orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt]
+  simp only [LinearMap.coe_toContinuousLinearMap'] at h
+  exact h
 
 /-- The tensor operator `S₁₂(r̂)` on the orbital-spin space commutes with the total angular
 momentum `J = L + S` of the two particles: `J · b (S₁₂ ψ) = S₁₂ (J · b ψ)` at every point at which
@@ -510,7 +509,7 @@ theorem exists_orbitalAngularMomentumAlong_tensorForceOperator_ne :
     exact hab (by simp [Commute, SemiconjBy])
   obtain ⟨v, hv⟩ : ∃ v, S (tensorForceOperatorAt a v) ≠ tensorForceOperatorAt a (S v) := by
     by_contra! h
-    exact hab (LinearMap.ext h)
+    exact hab (LinearMap.ext fun v ↦ by simpa using h v)
   set x : EuclideanSpace ℝ (Fin 3) := WithLp.toLp 2 a
   refine ⟨b, fun _ ↦ v, contDiff_const, fun h ↦ hv ?_⟩
   have hJ := totalAngularMomentumAlong_tensorForceOperator b (x := x)
