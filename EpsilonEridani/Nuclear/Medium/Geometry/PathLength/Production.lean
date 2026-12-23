@@ -87,6 +87,12 @@ instance {nuc : Nucleus} (ρ : nuc.DensityProfile) :
   exact TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
     (ae_of_all _ (productionPointDensity_nonneg ρ)) (integral_productionPointDensity ρ)
 
+/-- Every volume-null set is null for the production-point law. -/
+theorem productionPointMeasure_absolutelyContinuous {nuc : Nucleus} (ρ : nuc.DensityProfile) :
+    productionPointMeasure ρ ≪ volume := by
+  rw [productionPointMeasure_def]
+  exact withDensity_absolutelyContinuous _ _
+
 /-- The probability of production in a spatial region is the integral of the number density over
 that region, divided by the mass number. -/
 theorem productionPointMeasure_real_apply {nuc : Nucleus} (ρ : nuc.DensityProfile)
@@ -164,7 +170,7 @@ theorem moment_id_one_pathLengthDistribution_hardSphere_of_radiusCubeRootScaling
       (productionPointMeasure (Nucleus.DensityProfile.hardSphere nuc (radius nuc) hR)) ν) =
         (3 * r₀ / 4) * (nuc.massNumber : ℝ) ^ (1 / 3 : ℝ) := by
   rw [moment_id_pathLengthDistribution_hardSphere_of_radiusCubeRootScaling h nuc hR hν]
-  norm_num
+  push_cast
   ring
 
 /-- The second path-length moment for a hard sphere with cube-root radius scaling is
@@ -176,7 +182,7 @@ theorem moment_id_two_pathLengthDistribution_hardSphere_of_radiusCubeRootScaling
       (productionPointMeasure (Nucleus.DensityProfile.hardSphere nuc (radius nuc) hR)) ν) =
         (4 * r₀ ^ 2 / 5) * (nuc.massNumber : ℝ) ^ (2 / 3 : ℝ) := by
   rw [moment_id_pathLengthDistribution_hardSphere_of_radiusCubeRootScaling h nuc hR hν]
-  norm_num
+  push_cast
   ring
 
 end EpsilonEridani.Nuclear.Medium.Geometry
