@@ -206,7 +206,8 @@ theorem asymmetryPV_eq_neg_div (hK : K / (x * Q2) ≠ 0) :
               + 2 * ℓ.gV * ℓ.gA * (Yminus y * (x * H.zBosonF3)))) := by
   -- Both helicity combinations carry the common factor `2 K / (x Q²)`, which then cancels.
   rw [asymmetryPV_def, neutralCurrent_true_sub_false_eq_mul, neutralCurrent_true_add_false_eq_mul,
-    neg_mul, neg_mul, ← mul_neg, mul_div_mul_left _ _ (mul_ne_zero two_ne_zero hK)]
+    show ∀ a b : ℝ, -2 * a * b = 2 * a * -b from fun _ _ => by ring,
+    mul_div_mul_left _ _ (mul_ne_zero two_ne_zero hK)]
 
 /-- The slope of the single-spin asymmetry in the `Z`-to-photon propagator ratio `η` at `η = 0`
 (`hasDerivAt_asymmetryPV_zero`): `-(g_A B^{γZ} + g_V Y₋ x F₃^{γZ}) / (q B^γ)`, the
@@ -237,22 +238,22 @@ theorem isBigO_asymmetryPV_sub_mul (hK : K / (x * Q2) ≠ 0)
   have hS (n : ℝ) : n / (q * crossSectionBracket M 0 x Q2 y H.photonF1 H.photonF2 0) =
       q * n / (q ^ 2 * crossSectionBracket M 0 x Q2 y H.photonF1 H.photonF2 0) := by
     rw [pow_two, mul_assoc, mul_div_mul_left _ _ hq]
-  -- `asymmetryPV_eq_neg_div` is the ratio of quadratics of
-  -- `isBigO_quadratic_div_quadratic_sub_mul` with coefficients `a = -q N₁`, `b = -N₂`,
-  -- `c = q² B^γ`, `d = q D₁`, `e = D₂`, and `hS` writes the slope as `a / c`.
-  refine (isBigO_quadratic_div_quadratic_sub_mul
-    (-(q * (ℓ.gA * crossSectionBracket M 0 x Q2 y H.gammaZF1 H.gammaZF2 0
-      + ℓ.gV * (Yminus y * (x * H.gammaZF3)))))
-    (-(2 * ℓ.gV * ℓ.gA * crossSectionBracket M 0 x Q2 y H.zBosonF1 H.zBosonF2 0
-      + (ℓ.gV ^ 2 + ℓ.gA ^ 2) * (Yminus y * (x * H.zBosonF3))))
-    (q ^ 2 * crossSectionBracket M 0 x Q2 y H.photonF1 H.photonF2 0)
-    (q * (ℓ.gV * crossSectionBracket M 0 x Q2 y H.gammaZF1 H.gammaZF2 0
-      + ℓ.gA * (Yminus y * (x * H.gammaZF3))))
-    ((ℓ.gV ^ 2 + ℓ.gA ^ 2) * crossSectionBracket M 0 x Q2 y H.zBosonF1 H.zBosonF2 0
-      + 2 * ℓ.gV * ℓ.gA * (Yminus y * (x * H.zBosonF3)))
-    (mul_ne_zero (pow_ne_zero 2 hq) (right_ne_zero_of_mul hγ))).congr_left fun t => ?_
-  rw [asymmetryPV_eq_neg_div K M x Q2 y q t ℓ H hK, asymmetryPVSlope_def, hS]
-  ring
+  simp only [asymmetryPV_eq_neg_div K M x Q2 y q _ ℓ H hK, asymmetryPVSlope_def, hS]
+  -- Name the coefficients of `asymmetryPV_eq_neg_div`: the asymmetry is the ratio of quadratics
+  -- `-(η q N₁ + η² N₂) / (q² B^γ + η q D₁ + η² D₂)` and, by `hS`, the slope is `-q N₁ / (q² B^γ)`.
+  set Bγ := crossSectionBracket M 0 x Q2 y H.photonF1 H.photonF2 0
+  set N₁ := ℓ.gA * crossSectionBracket M 0 x Q2 y H.gammaZF1 H.gammaZF2 0
+    + ℓ.gV * (Yminus y * (x * H.gammaZF3))
+  set N₂ := 2 * ℓ.gV * ℓ.gA * crossSectionBracket M 0 x Q2 y H.zBosonF1 H.zBosonF2 0
+    + (ℓ.gV ^ 2 + ℓ.gA ^ 2) * (Yminus y * (x * H.zBosonF3))
+  set D₁ := ℓ.gV * crossSectionBracket M 0 x Q2 y H.gammaZF1 H.gammaZF2 0
+    + ℓ.gA * (Yminus y * (x * H.gammaZF3))
+  set D₂ := (ℓ.gV ^ 2 + ℓ.gA ^ 2) * crossSectionBracket M 0 x Q2 y H.zBosonF1 H.zBosonF2 0
+    + 2 * ℓ.gV * ℓ.gA * (Yminus y * (x * H.zBosonF3))
+  -- So it is `isBigO_quadratic_div_quadratic_sub_mul` at `a = -q N₁`, `b = -N₂`, `c = q² B^γ`,
+  -- `d = q D₁`, `e = D₂`, up to the placement of the signs.
+  exact (isBigO_quadratic_div_quadratic_sub_mul (-(q * N₁)) (-N₂) (q ^ 2 * Bγ) (q * D₁) D₂
+    (mul_ne_zero (pow_ne_zero 2 hq) (right_ne_zero_of_mul hγ))).congr_left fun t => by ring
 
 /-- **The slope of the asymmetry.** Under the hypotheses of `isBigO_asymmetryPV_sub_mul`, the
 single-spin asymmetry, as a function of the `Z`-to-photon propagator ratio, vanishes at `η = 0`
