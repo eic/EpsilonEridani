@@ -28,14 +28,16 @@ open Lorentz Lorentz.Vector Kinematics Tensors.Hadronic
 
 /-- The independent Dirac-trace calculation of the odd spin-half tensor coefficient. With
 massless spin densities, the half-sum of incoming helicities (spin average) has imaginary part
-`8 z v a` times the parity-odd basis `ε(·, ·, p, q) / 2`.
+`4 z (c.gV * d.gA + c.gA * d.gV)` times the parity-odd basis `ε(·, ·, p, q) / 2`.
 Here `P` supplies the two parton momenta to the existing fermion trace. -/
-theorem helicityLeptonicTrace_true_add_false_im_div_two_eq_of_partonic (v a : ℝ)
+theorem helicityLeptonicTrace_true_add_false_im_div_two_eq_of_partonic
+    (c d : FermionNeutralCurrentCouplings)
     (K P : DisKinematics (Vector 3)) (z : ℝ)
     (hk : P.k = z • K.p) (hk' : P.kPrime = z • K.p + K.q) (u w : Vector 3) :
-    ((helicityLeptonicTrace P true ⟨v, a⟩ ⟨v, a⟩ u w +
-      helicityLeptonicTrace P false ⟨v, a⟩ ⟨v, a⟩ u w).im / 2) =
-      v * a * (8 * z) * (((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) u w) := by
+    ((helicityLeptonicTrace P true c d u w +
+      helicityLeptonicTrace P false c d u w).im / 2) =
+      (c.gV * d.gA + c.gA * d.gV) * (4 * z) *
+        (((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) u w) := by
   rw [helicityLeptonicTrace_true_add_false, lMuNuOdd_eq_smul_aOfAlt_of_k_eq_smul _ _ _ _ hk hk']
   simp [Complex.mul_im, Complex.mul_re]
   ring
