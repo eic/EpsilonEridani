@@ -358,18 +358,6 @@ theorem colorSpinProj_tmul (ch : ColorChannel × SpinChannel) (ψ : Matrix (Fin 
     (χ : EuclideanSpace ℂ (Fin 2) ⊗[ℂ] EuclideanSpace ℂ (Fin 2)) :
     colorSpinProj N ch (ψ ⊗ₜ χ) = ch.1.proj N ψ ⊗ₜ ch.2.proj χ := (rfl)
 
-/-- The colour-spin projector is the product of the colour projector acting on the first factor
-and the spin projector acting on the second. -/
-theorem colorSpinProj_eq_rTensor_mul_lTensor (ch : ColorChannel × SpinChannel) :
-    colorSpinProj N ch = (ch.1.proj N).rTensor _ * ch.2.proj.lTensor _ :=
-  Module.End.map_eq_rTensor_mul_lTensor _ _
-
-/-- The colour-spin projector is the product of the spin projector acting on the second factor
-and the colour projector acting on the first. -/
-theorem colorSpinProj_eq_lTensor_mul_rTensor (ch : ColorChannel × SpinChannel) :
-    colorSpinProj N ch = ch.2.proj.lTensor _ * (ch.1.proj N).rTensor _ :=
-  Module.End.map_eq_lTensor_mul_rTensor _ _
-
 /-- The four colour-spin projectors are complete orthogonal idempotents: the colour-spin space of
 the pair is the direct sum of the four channels. -/
 theorem completeOrthogonalIdempotents_colorSpinProj :
