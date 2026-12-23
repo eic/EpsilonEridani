@@ -329,7 +329,7 @@ theorem loopNumber_union_of_inter_vertexSet_eq_singleton
 
 /-- A union of two finite multigraphs with disjoint edge sets and at most one common vertex
 is a forest exactly when both pieces are forests. -/
-theorem isForest_union_iff_of_subsingleton_inter [Finite V(G)] [Finite V(H)]
+theorem isForest_union_iff_of_subsingleton_inter_vertexSet [Finite V(G)] [Finite V(H)]
     [Finite E(G)] [Finite E(H)] (hE : Disjoint E(G) E(H))
     (hV : (V(G) ∩ V(H)).Subsingleton) :
     (Compatible.of_disjoint_edgeSet hE).union.IsForest ↔ G.IsForest ∧ H.IsForest := by

@@ -183,7 +183,7 @@ theorem isSpanningForest_iff_componentCount_restrict_eq [Finite G.ConnectedCompo
 
 /-- In a union along at most one common vertex, a set of actual edges is a spanning forest
 exactly when its intersections with the edge sets of the pieces are spanning forests. -/
-theorem isSpanningForest_union_iff_of_subsingleton_inter {H : Graph α β}
+theorem isSpanningForest_union_iff_of_subsingleton_inter_vertexSet {H : Graph α β}
     [Finite V(G)] [Finite V(H)] [Finite E(G)] [Finite E(H)]
     (hE : Disjoint E(G) E(H)) (hV : (V(G) ∩ V(H)).Subsingleton)
     (hF : F ⊆ E(G) ∪ E(H)) :
@@ -216,7 +216,7 @@ theorem isSpanningForest_union_iff_of_subsingleton_inter {H : Graph α β}
       omega
   simp only [isSpanningForest_iff_componentCount_restrict_eq, Compatible.edgeSet_union,
     hF, inter_subset_right, true_and, restrict_inter_edgeSet]
-  rw [hc, hr, isForest_union_iff_of_subsingleton_inter hrE hrV]
+  rw [hc, hr, isForest_union_iff_of_subsingleton_inter_vertexSet hrE hrV]
   tauto
 
 /-- A spanning forest of a finite-vertex graph has as many edges as vertices, less the number of
