@@ -148,22 +148,46 @@ section Field
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- The determinant of the Gram matrix of an ordered pair. -/
-@[expose] def pairGramDet (g : BilinForm K V) (a b : V) : K :=
+def pairGramDet (g : BilinForm K V) (a b : V) : K :=
   g a a * g b b - g a b * g b a
+
+lemma pairGramDet_def (g : BilinForm K V) (a b : V) :
+    g.pairGramDet a b = g a a * g b b - g a b * g b a := (rfl)
 
 /-- The vector in the span of the pair dual to the first vector, when the Gram determinant
 is nonzero. -/
-@[expose] noncomputable def pairDualLeft (g : BilinForm K V) (a b : V) : V :=
+noncomputable def pairDualLeft (g : BilinForm K V) (a b : V) : V :=
   (g.pairGramDet a b)⁻¹ • (g b b • a - g b a • b)
+
+lemma pairDualLeft_def (g : BilinForm K V) (a b : V) :
+    g.pairDualLeft a b = (g.pairGramDet a b)⁻¹ • (g b b • a - g b a • b) := (rfl)
 
 /-- The vector in the span of the pair dual to the second vector, when the Gram determinant
 is nonzero. -/
-@[expose] noncomputable def pairDualRight (g : BilinForm K V) (a b : V) : V :=
+noncomputable def pairDualRight (g : BilinForm K V) (a b : V) : V :=
   (g.pairGramDet a b)⁻¹ • (g a a • b - g a b • a)
+
+lemma pairDualRight_def (g : BilinForm K V) (a b : V) :
+    g.pairDualRight a b = (g.pairGramDet a b)⁻¹ • (g a a • b - g a b • a) := (rfl)
+
+/-- The Gram determinant is preserved by a form-preserving linear map. -/
+lemma pairGramDet_map (g : BilinForm K V) {f : V →ₗ[K] V} (hf : g.IsOrthogonal f) (a b : V) :
+    g.pairGramDet (f a) (f b) = g.pairGramDet a b := by
+  simp only [pairGramDet_def, hf a a, hf b b, hf a b, hf b a]
+
+/-- A form-preserving linear map transports the first Gram-dual vector. -/
+lemma pairDualLeft_map (g : BilinForm K V) {f : V →ₗ[K] V} (hf : g.IsOrthogonal f) (a b : V) :
+    f (g.pairDualLeft a b) = g.pairDualLeft (f a) (f b) := by
+  simp only [pairDualLeft_def, pairGramDet_map g hf, hf b b, hf b a, map_smul, map_sub]
+
+/-- A form-preserving linear map transports the second Gram-dual vector. -/
+lemma pairDualRight_map (g : BilinForm K V) {f : V →ₗ[K] V} (hf : g.IsOrthogonal f) (a b : V) :
+    f (g.pairDualRight a b) = g.pairDualRight (f a) (f b) := by
+  simp only [pairDualRight_def, pairGramDet_map g hf, hf a a, hf a b, map_smul, map_sub]
 
 /-- The first vector pairs to one with its Gram-dual vector. -/
 @[simp]
-lemma apply_pairDualLeft_left (g : BilinForm K V) {a b : V} (hD : g.pairGramDet a b ≠ 0) :
+lemma apply_left_pairDualLeft (g : BilinForm K V) {a b : V} (hD : g.pairGramDet a b ≠ 0) :
     g a (g.pairDualLeft a b) = 1 := by
   simp only [pairDualLeft, map_smul, map_sub, smul_eq_mul]
   convert inv_mul_cancel₀ hD using 1
@@ -172,21 +196,21 @@ lemma apply_pairDualLeft_left (g : BilinForm K V) {a b : V} (hD : g.pairGramDet 
 
 /-- The second vector is orthogonal to the Gram-dual vector of the first. -/
 @[simp]
-lemma apply_pairDualLeft_right (g : BilinForm K V) (a b : V) :
+lemma apply_right_pairDualLeft (g : BilinForm K V) (a b : V) :
     g b (g.pairDualLeft a b) = 0 := by
   simp only [pairDualLeft, map_smul, map_sub, smul_eq_mul]
   ring
 
 /-- The first vector is orthogonal to the Gram-dual vector of the second. -/
 @[simp]
-lemma apply_pairDualRight_left (g : BilinForm K V) (a b : V) :
+lemma apply_left_pairDualRight (g : BilinForm K V) (a b : V) :
     g a (g.pairDualRight a b) = 0 := by
   simp only [pairDualRight, map_smul, map_sub, smul_eq_mul]
   ring
 
 /-- The second vector pairs to one with its Gram-dual vector. -/
 @[simp]
-lemma apply_pairDualRight_right (g : BilinForm K V) {a b : V} (hD : g.pairGramDet a b ≠ 0) :
+lemma apply_right_pairDualRight (g : BilinForm K V) {a b : V} (hD : g.pairGramDet a b ≠ 0) :
     g b (g.pairDualRight a b) = 1 := by
   simp only [pairDualRight, map_smul, map_sub, smul_eq_mul]
   convert inv_mul_cancel₀ hD using 1
@@ -197,9 +221,8 @@ complement: the coefficients of `v` solve the
 linear system `g a v = x g a a + y g a b`, `g b v = x g b a + y g b b` by Cramer's rule, and the
 remainder is `g`-orthogonal to both. -/
 lemma isSpanningWithOrthogonalCompl_of_gramDet_ne_zero (g : BilinForm K V) {a b : V}
-    (h : g a a * g b b - g a b * g b a ≠ 0) : g.IsSpanningWithOrthogonalCompl a b := by
+    (hD : g.pairGramDet a b ≠ 0) : g.IsSpanningWithOrthogonalCompl a b := by
   refine ⟨fun v => ?_⟩
-  have hD : g.pairGramDet a b ≠ 0 := h
   let D := g.pairGramDet a b
   let x := D⁻¹ * (g a v * g b b - g a b * g b v)
   let y := D⁻¹ * (g a a * g b v - g b a * g a v)

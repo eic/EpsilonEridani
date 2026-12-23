@@ -6,8 +6,6 @@ Authors: witeg4, Codex
 module
 
 public import EpsilonEridani.QFT.Lattice.Quasi.Basic
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Spanning
-import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
 # Spacelike Ioffe-time amplitudes
@@ -15,7 +13,8 @@ import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 For a fixed positive hadron mass, a future-directed on-shell momentum `P` and a spacelike
 separation `z` are classified, up to Minkowski isometry, by the Ioffe time `ν = P · z` and
 the invariant separation `s = z² < 0`. In at least one spatial dimension both invariants
-can be prescribed independently.
+can be prescribed independently. In the cited references the arguments of the same amplitude
+are `(-ν, -s)`, since in the (+,−,−,−) signature they use `ν_lit = −P · z` and `−z²`.
 
 A vector bilocal with straight link, contracted with an insertion vector `w`,
 is real-linear in `w`. Under Lorentz covariance (including spatial reflection), its forward
@@ -62,7 +61,8 @@ attribute [simp] minkowskiProduct_p_self
 
 variable {d : ℕ} {M : ℝ} (K : SpacelikeKinematics d M)
 
-/-- The Ioffe time, with the convention `ν = P · z`. -/
+/-- The Ioffe time, with the convention `ν = P · z`. This is the negative of the Ioffe time
+used by Radyushkin (2017) and Orginos et al. (2017) in the (+,−,−,−) signature. -/
 def ioffeTime : ℝ := ⟪K.p, K.z⟫ₘ
 
 theorem ioffeTime_def : K.ioffeTime = ⟪K.p, K.z⟫ₘ := (rfl)
@@ -122,13 +122,14 @@ theorem exists_isometryEquiv_iff {K' : SpacelikeKinematics d M} (hM : M ≠ 0) :
       K.ioffeTime = K'.ioffeTime ∧ K.separationSq = K'.separationSq := by
   constructor
   · rintro ⟨e, hp, hz⟩
-    have h := e.polar_apply K.p K.z
-    rw [hp, hz] at h
-    simp only [LinearMap.BilinMap.polar_toQuadraticMap, ContinuousLinearMap.toBilinForm_apply,
-      minkowskiProduct_symm K'.z K'.p, minkowskiProduct_symm K.z K.p,
-      ← ioffeTime_def] at h
-    refine ⟨by linarith, ?_⟩
-    simpa [hz, LinearMap.BilinMap.toQuadraticMap_apply, separationSq_def] using (e.map_app K.z).symm
+    have he := minkowskiIsometryEquiv_isOrthogonal e
+    constructor
+    · simpa only [ContinuousLinearMap.toBilinForm_apply, LinearEquiv.coe_toLinearMap,
+        QuadraticMap.IsometryEquiv.coe_toLinearEquiv, hp, hz, ioffeTime_def] using
+        (he K.p K.z).symm
+    · simpa only [ContinuousLinearMap.toBilinForm_apply, LinearEquiv.coe_toLinearMap,
+        QuadraticMap.IsometryEquiv.coe_toLinearEquiv, hz, separationSq_def] using
+        (he K.z K.z).symm
   · rintro ⟨hν, hs⟩
     have hg : ∀ i j : Fin 2, ⟪(![K.p, K.z] : Fin 2 → Vector d) i, ![K.p, K.z] j⟫ₘ =
         ⟪(![K'.p, K'.z] : Fin 2 → Vector d) i, ![K'.p, K'.z] j⟫ₘ := by
@@ -141,9 +142,9 @@ theorem exists_isometryEquiv_iff {K' : SpacelikeKinematics d M} (hM : M ≠ 0) :
     exact ⟨e, by simpa using he 0, by simpa using he 1⟩
 
 /-- The Gram matrix is nondegenerate for a massive hadron and spacelike separation. -/
-theorem gramDet_neg (hM : M ≠ 0) :
+theorem pairGramDet_neg (hM : M ≠ 0) :
     minkowskiProduct.toBilinForm.pairGramDet K.p K.z < 0 := by
-  simp only [LinearMap.BilinForm.pairGramDet, ContinuousLinearMap.toBilinForm_apply,
+  simp only [LinearMap.BilinForm.pairGramDet_def, ContinuousLinearMap.toBilinForm_apply,
     minkowskiProduct_p_self, minkowskiProduct_symm K.z K.p, ← sq, ← ioffeTime_def,
     ← separationSq_def]
   exact sub_neg_of_lt (lt_of_lt_of_le
@@ -152,10 +153,8 @@ theorem gramDet_neg (hM : M ≠ 0) :
 /-- The orthogonal complement of the momentum and separation is anisotropic at nonzero mass,
 because the momentum is timelike. -/
 theorem isAnisotropicOrthogonalCompl (hM : M ≠ 0) :
-    minkowskiProduct.toBilinForm.IsAnisotropicOrthogonalCompl K.p K.z := by
-  refine ⟨fun w hp _ hw => ?_⟩
-  exact (minkowskiProduct_self_neg_of_timeLike_orthogonal
-    ((timeLike_iff_norm_sq_pos _).2 (by simpa using sq_pos_of_ne_zero hM)) hw hp).ne
+    minkowskiProduct.toBilinForm.IsAnisotropicOrthogonalCompl K.p K.z :=
+  isAnisotropicOrthogonalCompl_of_pos (by simpa using sq_pos_of_ne_zero hM) K.z
 
 /-- Covariance of a forward vector matrix element, expressed by its contraction with the
 insertion vector. It is required for simultaneous Minkowski isometries of physical kinematics,
@@ -215,7 +214,9 @@ theorem vectorIoffeTimeAmplitudes_def (F : SpacelikeKinematics d M → Vector d 
         F L (minkowskiProduct.toBilinForm.pairDualRight L.p L.z)) := (rfl)
 
 /-- The spacelike Ioffe-time distribution at fixed separation square `s`, given by the
-primary rest-frame amplitude `𝓜(ν,s)`. Lorentz covariance makes this an invariant amplitude. -/
+primary rest-frame amplitude `𝓜(ν,s)`. Lorentz covariance makes this an invariant amplitude.
+For the conventions of Radyushkin (2017) and Orginos et al. (2017), these arguments
+correspond to `(-ν, -s)`. -/
 def ioffeTimeDistribution (F : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ)
     (hM : 0 < M) (ν : ℝ) (s : Set.Iio (0 : ℝ)) : ℂ :=
   (vectorIoffeTimeAmplitudes F hM ν s).1
@@ -236,27 +237,16 @@ theorem IsLorentzCovariant.vectorIoffeTimeAmplitudes_eq (hF : IsLorentzCovariant
   have hs : K.separationSq = L.separationSq := by simp [L]
   obtain ⟨e, hp, hz⟩ := (K.exists_isometryEquiv_iff hM.ne').2 ⟨hν, hs⟩
   let g := (minkowskiProduct (d := d)).toBilinForm
-  have he : g.IsOrthogonal e.toLinearEquiv.toLinearMap := by
-    intro x y
-    have h := e.polar_apply x y
-    simp only [LinearMap.BilinMap.polar_toQuadraticMap, ContinuousLinearMap.toBilinForm_apply,
-      minkowskiProduct_symm (e y) (e x), minkowskiProduct_symm y x] at h
-    change ⟪e x, e y⟫ₘ = ⟪x, y⟫ₘ
-    linarith
-  have he' (x y : Vector d) : g (e x) (e y) = g x y := he x y
-  have hdP : e (g.pairDualLeft K.p K.z) = g.pairDualLeft L.p L.z := by
-    simp only [← hp, ← hz, LinearMap.BilinForm.pairDualLeft, LinearMap.BilinForm.pairGramDet,
-      he', map_smul, map_sub]
-  have hdZ : e (g.pairDualRight K.p K.z) = g.pairDualRight L.p L.z := by
-    simp only [← hp, ← hz, LinearMap.BilinForm.pairDualRight, LinearMap.BilinForm.pairGramDet,
-      he', map_smul, map_sub]
-  have hP := hF K L e.toLinearEquiv.toLinearMap he hp hz (g.pairDualLeft K.p K.z)
-  have hZ := hF K L e.toLinearEquiv.toLinearMap he hp hz (g.pairDualRight K.p K.z)
-  change F L (e (g.pairDualLeft K.p K.z)) = _ at hP
-  change F L (e (g.pairDualRight K.p K.z)) = _ at hZ
-  rw [hdP] at hP
-  rw [hdZ] at hZ
-  change (F L (g.pairDualLeft L.p L.z) / 2, F L (g.pairDualRight L.p L.z)) = _
+  let f := e.toLinearEquiv.toLinearMap
+  have he : g.IsOrthogonal f := minkowskiIsometryEquiv_isOrthogonal e
+  have hp' : f K.p = L.p := hp
+  have hz' : f K.z = L.z := hz
+  have hP := hF K L f he hp' hz' (g.pairDualLeft K.p K.z)
+  have hZ := hF K L f he hp' hz' (g.pairDualRight K.p K.z)
+  rw [g.pairDualLeft_map he, hp', hz'] at hP
+  rw [g.pairDualRight_map he, hp', hz'] at hZ
+  rw [vectorIoffeTimeAmplitudes_def]
+  dsimp only
   rw [hP, hZ]
 
 /-- A Lorentz-covariant vector matrix element decomposes into the two invariant amplitudes,
@@ -269,7 +259,7 @@ theorem IsLorentzCovariant.apply_eq_smul_fst_add_smul_snd_vectorIoffeTimeAmplitu
   dsimp only
   rw [hF.vectorIoffeTimeAmplitudes_eq K hM]
   have h := (K.isAnisotropicOrthogonalCompl hM.ne').linearMap_apply_eq_smul_add_smul
-    (by norm_num) isSymm_toBilinForm_minkowskiProduct (K.gramDet_neg hM.ne').ne
+    (by norm_num) isSymm_toBilinForm_minkowskiProduct (K.pairGramDet_neg hM.ne').ne
     (L := F K) (fun f hf => by
       ext w
       exact hF K K f hf.isOrthogonal hf.fixes_left hf.fixes_right w) w
@@ -301,7 +291,7 @@ theorem vectorIoffeTimeAmplitudes_unique (hM : 0 < M)
   have hν : L.ioffeTime = ν := by simp [L]
   have hs : (⟨L.separationSq, L.separationSq_neg⟩ : Set.Iio (0 : ℝ)) = s :=
     Subtype.ext (by simp [L])
-  have hD := (L.gramDet_neg hM.ne').ne
+  have hD := (L.pairGramDet_neg hM.ne').ne
   have hP : F L (minkowskiProduct.toBilinForm.pairDualLeft L.p L.z) = 2 * (A ν s).1 := by
     simpa [← ContinuousLinearMap.toBilinForm_apply, hν, hs, hD] using
       hA L (minkowskiProduct.toBilinForm.pairDualLeft L.p L.z)

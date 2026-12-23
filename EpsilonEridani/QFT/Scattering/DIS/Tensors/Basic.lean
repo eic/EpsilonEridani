@@ -823,7 +823,7 @@ lemma isSpanningWithOrthogonalCompl_pTransverse_q (g : Bilin V) (K : DisKinemati
     (hqq : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
     g.IsSpanningWithOrthogonalCompl (pTransverse g K) K.q := by
   refine g.isSpanningWithOrthogonalCompl_of_gramDet_ne_zero ?_
-  rw [pTransverse_orthogonal_q g K hqq, zero_mul, sub_zero]
+  rw [LinearMap.BilinForm.pairGramDet_def, pTransverse_orthogonal_q g K hqq, zero_mul, sub_zero]
   exact mul_ne_zero hTT hqq
 
 /-- **Orthogonal splitting of a decomposed tensor.** Write `v = a p_T + b q + u` with `u`
