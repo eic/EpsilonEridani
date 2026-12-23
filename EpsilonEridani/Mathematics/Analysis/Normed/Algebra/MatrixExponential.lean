@@ -14,8 +14,6 @@ import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Operator.Exponential
-import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Intertwining
 import EpsilonEridani.Mathematics.Data.Matrix.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential
@@ -35,8 +33,6 @@ exponential of a matrix `A`, including:
   linear system whose evolution receives no contribution from any other component, e.g. a
   non-singlet channel of DGLAP evolution in moment space, inside a system whose other components
   mix;
-* its action on coefficients restricted to a block receiving no contributions from outside the
-  block, which agrees with the exponential of the corresponding principal submatrix;
 * its closed form when `A` has entries in `𝕂 = ℝ` or `ℂ` and is annihilated by a split quadratic
   polynomial, with distinct roots `a ≠ b` (`exp (t • A) = exp (t a) P_a + exp (t b) P_b` with
   the spectral projectors `P_a = (A - b) / (a - b)`, `P_b = (A - a) / (b - a)`) or with a double
@@ -65,8 +61,6 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
   `d/ds exp (f s • A) = f' • (A * exp (f t • A))` at `t`.
 - `Matrix.exp_apply_of_row_apply_eq_zero_of_ne`: if the off-diagonal entries of row `i` of `A`
   vanish, row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere.
-- `Matrix.exp_mulVec_comp_of_injective`: matrix exponential evolution commutes with
-  restriction to a block receiving no contributions from outside the block.
 - `Matrix.exp_smul_eq_of_sub_mul_sub_eq_zero`: if `(A - a) (A - b) = 0` with `a ≠ b`, then
   `exp (t • A) = exp (t a) P_a + exp (t b) P_b`.
 - `Matrix.exp_smul_eq_of_sub_sq_eq_zero`: if `(A - a)² = 0`, then
@@ -74,14 +68,10 @@ that vector; that generic matrix-calculus step is `HasDerivAt.mulVec_const` in
 
 ## References
 
-The entrywise computation of `Matrix.exp_apply_of_row_apply_eq_zero_of_ne` and the
-intertwining argument for block restriction follow `Matrix.exp_series_hasSum_exp_apply` and
-`Matrix.exp_mul_eq_mul_exp_of_mul_eq_mul` in `TauCeti.Analysis.Normed.Algebra.MatrixExponential`.
-The exponential-series steps use Mathlib's API and TauCeti's operator-norm completeness instance,
-since the TauCeti matrix-exponential module and Physlib's Lie trace formula both define
-`Matrix.det_exp`. The block argument uses TauCeti's `Matrix.submatrix_mul_of_injective` and
-`Matrix.pow_mul_eq_mul_pow_of_mul_eq_mul`. The matrix-to-operator exponential identity uses
-TauCeti's `ContinuousLinearMap.toMatrix_exp`.
+The entrywise computation of `Matrix.exp_apply_of_row_apply_eq_zero_of_ne` follows
+`Matrix.exp_series_hasSum_exp_apply` and `Matrix.exp_apply_eq_of_forall_pow_apply_eq` in
+`TauCeti.Analysis.Normed.Algebra.MatrixExponential`.
+The matrix-to-operator exponential identity uses TauCeti's `ContinuousLinearMap.toMatrix_exp`.
 -/
 
 public section
@@ -130,6 +120,7 @@ namespace Matrix
 `_root_.hasDerivAt_exp_smul_const'`. -/
 theorem hasDerivAt_exp_smul_const' (A : Matrix m m 𝔸) (t : 𝕂) :
     HasDerivAt (fun u : 𝕂 => NormedSpace.exp (u • A)) (A * NormedSpace.exp (t • A)) t :=
+  -- The scoped operator norm induces the product topology by definitional equality.
   open scoped Norms.Operator in
   _root_.hasDerivAt_exp_smul_const' A t
 
@@ -156,12 +147,15 @@ row `i` of `exp A` is `exp (A i i)` on the diagonal and zero elsewhere. -/
 theorem exp_apply_of_row_apply_eq_zero_of_ne {A : Matrix m m 𝔸} {i : m}
     (h : ∀ j, j ≠ i → A i j = 0) (j : m) :
     NormedSpace.exp A i j = if i = j then NormedSpace.exp (A i i) else 0 := by
+  -- Use the series API directly: importing TauCeti's matrix-exponential module would clash
+  -- with Physlib's declaration `Matrix.det_exp`.
   have hs : HasSum (fun k : ℕ => (k.factorial⁻¹ : ℚ) • (A ^ k) i j) (NormedSpace.exp A i j) := by
     open scoped Norms.Operator in
     have hs := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) A).map
       (entryLinearMap ℚ 𝔸 i j).toAddMonoidHom (continuous_id.matrix_elem i j)
     simp only [Function.comp_def, LinearMap.toAddMonoidHom_coe, entryLinearMap_apply,
       Matrix.smul_apply] at hs
+    -- `exact` matches the entrywise topology with that of the statement by unfolding.
     exact hs
   -- row `i` of each power of `A` is that of the scalar diagonal matrix `A i i`
   simp only [pow_apply_of_row_apply_eq_zero_of_ne h, smul_ite, smul_zero] at hs
@@ -169,36 +163,6 @@ theorem exp_apply_of_row_apply_eq_zero_of_ne {A : Matrix m m 𝔸} {i : m}
   split_ifs
   · exact NormedSpace.exp_series_hasSum_exp' _
   · exact hasSum_zero
-
-/-- If the rows selected by `e` receive no contributions from columns outside its range,
-exponential evolution of the selected coefficients agrees with evolution by the principal block. -/
-theorem exp_mulVec_comp_of_injective {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix m m 𝔸) (e : n → m) (he : Function.Injective e)
-    (hA : ∀ i j, j ∉ Set.range e → A (e i) j = 0) (v : m → 𝔸) :
-    (NormedSpace.exp A *ᵥ v) ∘ e = NormedSpace.exp (A.submatrix e e) *ᵥ (v ∘ e) := by
-  let X := (1 : Matrix m m 𝔸).submatrix e (Equiv.refl m)
-  have hX (w : m → 𝔸) : X *ᵥ w = w ∘ e := by
-    change (1 : Matrix m m 𝔸).submatrix e (Equiv.refl m) *ᵥ w = w ∘ e
-    rw [Matrix.submatrix_mulVec_equiv]
-    simp
-  have h : A.submatrix e e * X = X * A := by
-    dsimp only [X]
-    rw [Matrix.one_submatrix_mul, ← Matrix.submatrix_mul_of_injective A 1 e e _ he]
-    · simp
-    · exact fun i j hj => by_contra fun hn => hj (hA i j hn)
-  have hexp : NormedSpace.exp (A.submatrix e e) * X = X * NormedSpace.exp A := by
-    open scoped Norms.Operator in
-    have hs₁ := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) (A.submatrix e e)).map
-      (mulRightLinearMap n ℚ X).toAddMonoidHom (continuous_id.matrix_mul continuous_const)
-    open scoped Norms.Operator in
-    have hs₂ := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) A).map
-      (mulLeftLinearMap m ℚ X).toAddMonoidHom (continuous_const.matrix_mul continuous_id)
-    refine hs₁.unique (hs₂.congr_fun fun k => ?_)
-    simpa only [Function.comp_apply, LinearMap.toAddMonoidHom_coe, mulRightLinearMap_apply,
-      mulLeftLinearMap_apply, Matrix.smul_mul, Matrix.mul_smul] using
-      congrArg ((k.factorial⁻¹ : ℚ) • ·) (Matrix.pow_mul_eq_mul_pow_of_mul_eq_mul h k)
-  simpa only [← Matrix.mulVec_mulVec, hX] using
-    congrArg (fun M : Matrix n m 𝔸 => M *ᵥ v) hexp.symm
 
 end Matrix
 

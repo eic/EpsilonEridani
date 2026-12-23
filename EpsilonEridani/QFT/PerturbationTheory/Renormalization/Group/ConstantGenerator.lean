@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.Group.Generator
 import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Renormalisation-group evolution with a constant generator
@@ -21,7 +22,8 @@ evolution requires a scale-dependent generator.
 The action at time `t` on coefficients `c` is `exp (t • γ) *ᵥ c`. It solves the coefficient
 equation uniquely given the coefficients at any one scale. For a diagonal matrix the coefficients
 run independently. Restriction to a block receiving no contributions from omitted coefficients
-agrees with evolution by the corresponding principal block.
+agrees with evolution by the corresponding principal block, using TauCeti's
+`Matrix.submatrix_mul_of_injective` and `ContinuousLinearMap.comp_exp_of_comp_eq`.
 -/
 
 public section
@@ -112,12 +114,24 @@ theorem constantRenormalizationGroup_apply_comp_of_injective {κ : Type*} [Finty
     (hγ : ∀ i j, j ∉ Set.range e → γ (e i) j = 0) (t : ℝ) (c : ι → ℝ) :
     (constantRenormalizationGroup γ t c) ∘ e =
       constantRenormalizationGroup (γ.submatrix e e) t (c ∘ e) := by
-  classical
-  rw [constantRenormalizationGroup_apply, constantRenormalizationGroup_apply]
-  have hsmul : (t • γ).submatrix e e = t • γ.submatrix e e :=
-    congr_fun₂ (Matrix.submatrix_smul t γ) e e
-  rw [← hsmul]
-  exact Matrix.exp_mulVec_comp_of_injective (t • γ) e he (fun i j hj => by
-    rw [Matrix.smul_apply, hγ i j hj, smul_zero]) c
+  rw [constantRenormalizationGroup_def, constantRenormalizationGroup_def,
+    StronglyContinuousGroup.ofBounded_apply, StronglyContinuousGroup.ofBounded_apply]
+  let restrict := (LinearMap.funLeft ℝ ℝ e).toContinuousLinearMap
+  have hrestrict (v : ι → ℝ) : restrict v = v ∘ e := by
+    ext i
+    simp [restrict]
+  have hintertwine : restrict.comp (t • γ.mulVecLin.toContinuousLinearMap) =
+      (t • (γ.submatrix e e).mulVecLin.toContinuousLinearMap).comp restrict := by
+    ext v i
+    simp only [ContinuousLinearMap.comp_apply, smul_apply, hrestrict,
+      Matrix.mulVecLin_toContinuousLinearMap_apply, Function.comp_apply, Pi.smul_apply]
+    -- Regard the input vector as a one-column matrix to restrict the matrix product.
+    have h := Matrix.submatrix_mul_of_injective γ (Matrix.replicateCol Unit v) e e id he
+      (fun i j hj => by_contra fun hn => hj (hγ i j hn))
+    rw [← Matrix.replicateCol_mulVec] at h
+    simpa only [Matrix.submatrix_apply, Matrix.replicateCol_apply, Matrix.mul_apply,
+      Matrix.mulVec, dotProduct, Function.comp_apply] using congrArg (t • ·) (congrFun₂ h i ())
+  simpa only [ContinuousLinearMap.comp_apply, hrestrict] using
+    congr($(ContinuousLinearMap.comp_exp_of_comp_eq restrict hintertwine) c)
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization
