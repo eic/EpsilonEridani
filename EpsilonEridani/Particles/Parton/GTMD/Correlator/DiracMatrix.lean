@@ -182,6 +182,19 @@ theorem eq_regularQuarkDiracMatrix_iff (M : Matrix (Fin 4) (Fin 4) ℂ) (x : ℝ
   simp only [mul_right_inj' (show (2 : ℂ)⁻¹ ≠ 0 by norm_num)]
   exact (mat).surjective.forall
 
+/-- Simultaneous gauge transformation of the link and quark fields preserves the spin matrix. -/
+@[simp]
+theorem regularQuarkSpinMatrix_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : ℝ)
+    (kT : Transverse) :
+    regularQuarkSpinMatrix (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      f L Λ v u (fun A => integrable_quarkLightFrontProfile_gaugeLink_smul
+        W ρ ψ A f L Λ v u (h A) Ω) x kT =
+      regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT := by
+  ext i j
+  simp only [regularQuarkSpinMatrix_apply]
+  rw [regularQuarkCorrelator_gaugeLink_smul W ρ ψ _ f L Λ v u (h _) Ω]
+
 /-- The Dirac correlator is gauge invariant under simultaneous transformation of the link
 and the quark fields. -/
 @[simp]
@@ -192,9 +205,7 @@ theorem regularQuarkDiracMatrix_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : 
       f L Λ v u (fun A => integrable_quarkLightFrontProfile_gaugeLink_smul
         W ρ ψ A f L Λ v u (h A) Ω) x kT =
       regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT := by
-  apply (eq_regularQuarkDiracMatrix_iff W ρ ψ f L Λ v u h _ x kT).2
-  intro Γ
-  rw [trace_mul_regularQuarkDiracMatrix]
-  exact regularQuarkCorrelator_gaugeLink_smul W ρ ψ _ f L Λ v u (h _) Ω x kT
+  rw [regularQuarkDiracMatrix_def, regularQuarkDiracMatrix_def,
+    regularQuarkSpinMatrix_gaugeLink_smul W ρ ψ f L Λ v u h Ω]
 
 end EpsilonEridani.Particles.Parton.GTMD
