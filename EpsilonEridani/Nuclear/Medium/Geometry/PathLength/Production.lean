@@ -41,23 +41,51 @@ namespace EpsilonEridani.Nuclear.Medium.Geometry
 
 open Particles.Nuclei
 
+/-- The spatial probability density for production under uniform incident flux. -/
+def productionPointDensity {nuc : Nucleus} (ρ : nuc.DensityProfile) : Space → ℝ :=
+  fun x => ρ.density x / nuc.massNumber
+
+/-- The production-point density is the nucleon number density divided by the mass number. -/
+lemma productionPointDensity_def {nuc : Nucleus} (ρ : nuc.DensityProfile) :
+    productionPointDensity ρ = fun x => ρ.density x / nuc.massNumber := (rfl)
+
+/-- The production-point density is nonnegative everywhere. -/
+@[simp]
+lemma productionPointDensity_nonneg {nuc : Nucleus} (ρ : nuc.DensityProfile) (x : Space) :
+    0 ≤ productionPointDensity ρ x := by
+  rw [productionPointDensity_def]
+  exact div_nonneg (ρ.density_nonneg x) (Nat.cast_nonneg _)
+
+/-- The production-point density is integrable over space. -/
+@[fun_prop]
+lemma integrable_productionPointDensity {nuc : Nucleus} (ρ : nuc.DensityProfile) :
+    Integrable (productionPointDensity ρ) := by
+  rw [productionPointDensity_def]
+  exact ρ.integrable.div_const _
+
+/-- The production-point density has total integral one. -/
+@[simp]
+lemma integral_productionPointDensity {nuc : Nucleus} (ρ : nuc.DensityProfile) :
+    ∫ x, productionPointDensity ρ x = 1 := by
+  rw [productionPointDensity_def, integral_div, ρ.integral_density,
+    div_self nuc.cast_massNumber_pos.ne']
+
 /-- The probability law of the production point for uniform incident flux. The nucleon number
 density of the target is normalized by its positive mass number. -/
 def productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityProfile) : Measure Space :=
-  volume.withDensity fun x => ENNReal.ofReal (ρ.density x / nuc.massNumber)
+  volume.withDensity fun x => ENNReal.ofReal (productionPointDensity ρ x)
 
 /-- The production-point law expressed as a measure with a normalized density. -/
 lemma productionPointMeasure_def {nuc : Nucleus} (ρ : nuc.DensityProfile) :
     productionPointMeasure ρ =
-      volume.withDensity (fun x => ENNReal.ofReal (ρ.density x / nuc.massNumber)) := (rfl)
+      volume.withDensity (fun x => ENNReal.ofReal (productionPointDensity ρ x)) := (rfl)
 
 /-- The production-point law of a normalized nuclear density is a probability measure. -/
 instance {nuc : Nucleus} (ρ : nuc.DensityProfile) :
     IsProbabilityMeasure (productionPointMeasure ρ) := by
   rw [productionPointMeasure_def]
-  apply TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
-  · exact ae_of_all _ fun x => div_nonneg (ρ.density_nonneg x) (Nat.cast_nonneg _)
-  · rw [integral_div, ρ.integral_density, div_self nuc.cast_massNumber_pos.ne']
+  exact TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (ae_of_all _ (productionPointDensity_nonneg ρ)) (integral_productionPointDensity ρ)
 
 /-- The probability of production in a spatial region is the integral of the number density over
 that region, divided by the mass number. -/
@@ -65,10 +93,10 @@ theorem productionPointMeasure_real_apply {nuc : Nucleus} (ρ : nuc.DensityProfi
     {s : Set Space} (hs : NullMeasurableSet s volume) :
     (productionPointMeasure ρ).real s = (∫ x in s, ρ.density x) / nuc.massNumber := by
   rw [productionPointMeasure_def, TauCeti.MeasureTheory.measureReal_withDensity_ofReal,
-    integral_div]
-  · exact ae_of_all _ fun x => div_nonneg (ρ.density_nonneg x) (Nat.cast_nonneg _)
+    productionPointDensity_def, integral_div]
+  · exact ae_of_all _ (productionPointDensity_nonneg ρ)
   · exact hs
-  · exact (ρ.integrable.aemeasurable.mono_measure Measure.restrict_le_self).div_const _
+  · exact (integrable_productionPointDensity ρ).aemeasurable.mono_measure Measure.restrict_le_self
 
 /-- An expectation over production points is the spatial integral weighted by the local density
 and divided by the mass number. -/
@@ -76,9 +104,10 @@ theorem integral_productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityProfile
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (f : Space → G) :
     ∫ x, f x ∂productionPointMeasure ρ = ∫ x, (ρ.density x / nuc.massNumber) • f x := by
   rw [productionPointMeasure_def]
-  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
-    (ρ.integrable.aemeasurable.div_const _) (ae_of_all _ fun x =>
-      div_nonneg (ρ.density_nonneg x) (Nat.cast_nonneg _)) f
+  simpa only [productionPointDensity_def] using
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
+      (integrable_productionPointDensity ρ).aemeasurable
+      (ae_of_all _ (productionPointDensity_nonneg ρ)) f
 
 /-- For a hard-sphere profile, density-weighted production is uniform in the closed ball. -/
 @[simp]
@@ -88,20 +117,21 @@ theorem productionPointMeasure_hardSphere (nuc : Nucleus) {R : ℝ} (hR : 0 < R)
   let B := closedBall (0 : Space) R
   let c : ℝ≥0∞ := ENNReal.ofReal (3 * (nuc.massNumber : ℝ) / (4 * π * R ^ 3) / nuc.massNumber)
   have hf : (fun x => ENNReal.ofReal
-      ((Nucleus.DensityProfile.hardSphere nuc R hR).density x / nuc.massNumber)) =
+      (productionPointDensity (Nucleus.DensityProfile.hardSphere nuc R hR) x)) =
       B.indicator (fun _ => c) := by
     have hd : (Nucleus.DensityProfile.hardSphere nuc R hR).density =
         B.indicator (fun _ => 3 * (nuc.massNumber : ℝ) / (4 * π * R ^ 3)) := by
       funext x
       rw [Nucleus.DensityProfile.hardSphere_density_apply]
       exact congrFun (hardSphereDensity_norm_eq_indicator nuc.massNumber R) x
-    rw [hd]
+    rw [productionPointDensity_def, hd]
     exact (Set.indicator_comp_of_zero
       (g := fun y : ℝ => ENNReal.ofReal (y / nuc.massNumber)) (by simp)).symm
   have hμ : productionPointMeasure (Nucleus.DensityProfile.hardSphere nuc R hR) =
       c • volume.restrict B := by
     rw [productionPointMeasure_def, hf, withDensity_indicator measurableSet_closedBall,
       withDensity_const]
+  -- The probability measure's total mass fixes `c` without computing `c` or `volume B`.
   have hc : c * volume B = 1 := by
     have h := measure_univ (μ := productionPointMeasure
       (Nucleus.DensityProfile.hardSphere nuc R hR))
