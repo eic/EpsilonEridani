@@ -169,30 +169,24 @@ theorem mem_cycleSpace_restrict_of_support_subset [Fintype E(G)] {H : Graph α �
     (hc : c ∈ cycleSpace R o) (hs : ∀ e : E(G), e.val ∉ E(H) → c e = 0) :
     c ∘ Set.inclusion h.edgeSet_mono ∈ cycleSpace R (o.restrict h) := by
   classical
-  rw [mem_cycleSpace_iff]
+  rw [mem_cycleSpace_iff] at hc ⊢
+  have hext : Function.extend (Set.inclusion h.edgeSet_mono)
+      (c ∘ Set.inclusion h.edgeSet_mono) 0 = c := by
+    funext e
+    by_cases he : e ∈ Set.range (Set.inclusion h.edgeSet_mono)
+    · obtain ⟨e, rfl⟩ := he
+      rw [(Set.inclusion_injective _).extend_apply, Function.comp_apply]
+    · rw [Function.extend_apply' _ _ _ he, Pi.zero_apply]
+      exact (hs e (by simpa [Set.range_inclusion] using he)).symm
+  have hsub : (signedIncMatrix R (o.restrict h).tail (o.restrict h).head)ᵀ =
+      ((signedIncMatrix R o.tail o.head)ᵀ.submatrix (Set.inclusion h.vertexSet_mono) id).submatrix
+        id (Set.inclusion h.edgeSet_mono) := by
+    ext v e
+    simp only [transpose_apply, submatrix_apply, id_eq, signedIncMatrix_restrict_apply]
+  rw [hsub, ← Matrix.mulVec_extend_zero (Set.inclusion_injective _), hext]
   funext v
-  have hv := congrFun ((mem_cycleSpace_iff R o c).mp hc)
-    (Set.inclusion h.vertexSet_mono v)
-  simp only [mulVec, dotProduct, transpose_apply, Pi.zero_apply] at hv ⊢
-  calc
-    ∑ e : E(H), signedIncMatrix R (o.restrict h).tail (o.restrict h).head e v *
-        c (Set.inclusion h.edgeSet_mono e) =
-        ∑ e with e.val ∈ E(H), signedIncMatrix R o.tail o.head e
-          (Set.inclusion h.vertexSet_mono v) * c e := by
-      refine sum_nbij (Set.inclusion h.edgeSet_mono) ?_ ?_ ?_ ?_
-      · intro e _
-        exact mem_filter.mpr ⟨mem_univ _, e.property⟩
-      · exact (Set.inclusion_injective _).injOn
-      · intro e he
-        exact ⟨⟨e.val, (mem_filter.mp he).2⟩, mem_univ _, Subtype.ext rfl⟩
-      · intro e _
-        rw [signedIncMatrix_restrict_apply]
-    _ = ∑ e : E(G), signedIncMatrix R o.tail o.head e
-          (Set.inclusion h.vertexSet_mono v) * c e := by
-      apply sum_subset (filter_subset _ _)
-      intro e _ he
-      simp [hs e (by simpa using he)]
-    _ = 0 := hv
+  simpa only [mulVec_apply_eq_sum, submatrix_apply, id_eq, Pi.zero_apply] using
+    congrFun hc (Set.inclusion h.vertexSet_mono v)
 
 end Boundary
 
