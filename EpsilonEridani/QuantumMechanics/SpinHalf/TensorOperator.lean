@@ -525,13 +525,14 @@ theorem exists_orbitalAngularMomentumAlong_tensorForceOperator_ne :
     by_contra! h
     exact hab (LinearMap.ext fun v ↦ by simpa using h v)
   -- The witness is `v` times a bump `φ` equal to `1` near `x` and vanishing near the origin.
-  obtain ⟨φ, hφ, hφc, hφ0, hφ1⟩ := exists_contDiff_hasCompactSupport_eventuallyEq_one hx
+  obtain ⟨φ, hφ0, hφc, hφ, -, hφ1⟩ :=
+    exists_contDiff_tsupport_subset_eventuallyEq_one (n := ⊤) (isOpen_compl_singleton.mem_nhds hx)
   set g : EuclideanSpace ℝ (Fin 3) → ℂ := fun y ↦ (φ y : ℂ)
   have hψ : (fun y ↦ g y • v) =ᶠ[nhds x] fun _ ↦ v := hφ1.mono fun y hy ↦ by simp [g, hy]
   have hsmooth : ContDiff ℝ ∞ fun y ↦ g y • v :=
     (Complex.ofRealCLM.contDiff.comp hφ).smul contDiff_const
   have h0 : (0 : EuclideanSpace ℝ (Fin 3)) ∉ tsupport fun y ↦ g y • v :=
-    fun h0 ↦ hφ0 (tsupport_comp_subset Complex.ofReal_zero φ (tsupport_smul_subset_left _ _ h0))
+    fun h0 ↦ hφ0 (tsupport_comp_subset Complex.ofReal_zero φ (tsupport_smul_subset_left _ _ h0)) rfl
   refine ⟨b, fun y ↦ g y • v, hsmooth, (hφc.comp_left Complex.ofReal_zero).smul_right, h0,
     fun y ↦ ?_, fun h ↦ hv ?_⟩
   · -- Away from the origin `S₁₂` keeps `ψ` differentiable; near the origin `S₁₂ ψ` vanishes.
