@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.Nuclear.Medium.Broadening.Basic
 public import TauCeti.Analysis.Bochner.CharFun.Bochner
 public import TauCeti.Analysis.PositiveDefinite.CondNegDef
-import EpsilonEridani.Mathematics.Analysis.PositiveDefinite.CondNegDef
+import EpsilonEridani.Mathematics.Analysis.PositiveDefinite.CondNegDefExtensions
 
 /-!
 # Admissible dipole cross sections, and one that is not admissible
@@ -24,18 +24,20 @@ has.
 By Bochner's theorem in characteristic-function form and Schoenberg's theorem, a continuous even
 dipole cross section vanishing at zero size is admissible exactly when it is conditionally
 negative definite (`isAdmissibleDipole_iff_isCondNegDef`). Continuity, evenness and vanishing at
-zero size are themselves forced by admissibility, so this is a complete characterisation. The
+zero size are themselves forced by admissibility, which gives the complete characterisation
+`isAdmissibleDipole_iff`: a dipole cross section is admissible if and only if it is continuous,
+even, vanishes at zero size and is conditionally negative definite. The
 laws of an admissible dipole cross section form a convolution semigroup in path length
 (`IsAdmissibleDipole.exists_isPathLengthSemigroup`): the broadening kernel it defines is
 consistent with independent scatterings along the path.
 
 The function `quarticSaturatingDipole r = ‖r‖⁴ / (1 + ‖r‖⁴)` vanishes at zero size, is monotone in
-`‖r‖`, and saturates at one for large dipoles, yet it is not conditionally negative definite: a
-conditionally negative definite function grows at most fourfold when its argument doubles
-(`apply_nsmul_le_of_isCondNegDef`), whereas `quarticSaturatingDipole` grows more than eightfold
-from `‖r‖ = 1/2` to `‖r‖ = 1`. Hence it is not admissible: at some path length no probability
-measure on transverse momentum has the dipole amplitude `exp (-t σDip)`. Vanishing at zero,
-monotonicity and saturation therefore do not imply admissibility.
+`‖r‖`, and saturates at one for large dipoles, yet it is not conditionally negative definite: an
+even conditionally negative definite function vanishing at zero grows at most fourfold when its
+argument doubles (`TauCeti.IsCondNegDef.apply_nsmul_le`), whereas `quarticSaturatingDipole` grows
+more than eightfold from `‖r‖ = 1/2` to `‖r‖ = 1`. Hence it is not admissible: at some path
+length no probability measure on transverse momentum has the dipole amplitude `exp (-t σDip)`.
+Vanishing at zero, monotonicity and saturation therefore do not imply admissibility.
 
 The characteristic function is Mathlib's `MeasureTheory.charFun`, `∫ p, exp (i ⟪p, r⟫) ∂μ`.
 Admissibility does not depend on the Fourier convention, since rescaling the momentum variable
@@ -53,6 +55,8 @@ maps probability measures to probability measures.
   `IsAdmissibleDipole.continuous`: the properties an admissible dipole cross section must have.
 * `isAdmissibleDipole_iff_isCondNegDef`: a continuous even dipole cross section vanishing at zero
   size is admissible if and only if it is conditionally negative definite.
+* `isAdmissibleDipole_iff`: the complete characterisation, admissible if and only if continuous,
+  even, vanishing at zero size and conditionally negative definite.
 * `isAdmissibleDipole_qhat_mul_norm_sq_div_four`: the quadratic dipole cross section of the
   harmonic-oscillator approximation is admissible, with the Gaussian `harmonicOscillatorKernel` as
   its broadening kernel.
@@ -93,7 +97,7 @@ def IsAdmissibleDipole (σDip : V → ℝ) : Prop :=
     charFun μ = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ)
 
 /-- The defining property of an admissible dipole cross section. -/
-theorem isAdmissibleDipole_iff :
+theorem isAdmissibleDipole_def :
     IsAdmissibleDipole σDip ↔ ∀ t : ℝ, 0 ≤ t → ∃ μ : Measure V, IsProbabilityMeasure μ ∧
       charFun μ = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ) :=
   Iff.rfl
@@ -160,6 +164,16 @@ theorem isAdmissibleDipole_iff_isCondNegDef [FiniteDimensional ℝ V]
     · exact (isCondNegDef_iff_forall_isPositiveDefiniteSub_exp heven).1 hψ t ht
     · simp [hzero]
 
+/-- **Characterisation of admissible dipole cross sections.** A dipole cross section is
+admissible, that is, `exp (-t σDip)` is the characteristic function of a probability measure at
+every path length `t ≥ 0`, if and only if it is continuous, even, vanishes at zero size and is
+conditionally negative definite. -/
+theorem isAdmissibleDipole_iff [FiniteDimensional ℝ V] :
+    IsAdmissibleDipole σDip ↔
+      Continuous σDip ∧ Function.Even σDip ∧ σDip 0 = 0 ∧ IsCondNegDef σDip :=
+  ⟨fun h => ⟨h.continuous, h.even, h.apply_zero, h.isCondNegDef⟩,
+    fun ⟨hc, heven, hzero, hψ⟩ => (isAdmissibleDipole_iff_isCondNegDef hc heven hzero).2 hψ⟩
+
 variable [CompleteSpace V] [SecondCountableTopology V]
 
 /-- Laws whose characteristic functions are `exp (-t σDip)` at every path length `t ≥ 0` form a
@@ -202,7 +216,7 @@ admissible for `qhat ≥ 0`: at path length `t` its dipole amplitude is the char
 the Gaussian `harmonicOscillatorKernel qhat t`. -/
 theorem isAdmissibleDipole_qhat_mul_norm_sq_div_four {qhat : ℝ} (hq : 0 ≤ qhat) :
     IsAdmissibleDipole fun r : EuclideanSpace ℝ (Fin 2) => qhat * ‖r‖ ^ 2 / 4 := by
-  refine isAdmissibleDipole_iff.2 fun t ht =>
+  refine isAdmissibleDipole_def.2 fun t ht =>
     ⟨harmonicOscillatorKernel qhat t, inferInstance, ?_⟩
   funext r
   rw [charFun_harmonicOscillatorKernel (mul_nonneg hq ht)]
@@ -217,9 +231,10 @@ variable {E : Type*} [SeminormedAddCommGroup E]
 
 /-- The saturating dipole cross section `‖r‖⁴ / (1 + ‖r‖⁴)`: it vanishes at zero size, is
 monotone in `‖r‖`, and tends to one for large dipoles, but it is not conditionally negative
-definite, hence not admissible. At small size it vanishes as `‖r‖⁴`, whereas by
-`apply_nsmul_le_of_isCondNegDef` a conditionally negative definite function vanishing at zero
-satisfies `ψ x ≥ ψ (n • x) / n²` and so vanishes no faster than quadratically. -/
+definite, hence not admissible. At small size it vanishes as `‖r‖⁴`, so it grows too fast when
+the dipole doubles: by `TauCeti.IsCondNegDef.apply_nsmul_le` an even conditionally negative
+definite function `ψ` vanishing at zero satisfies `ψ (2 • x) ≤ 4 ψ x`, whereas from `‖r‖ = 1/2` to
+`‖2 • r‖ = 1` this one grows from `1/17` to `1/2`. -/
 noncomputable def quarticSaturatingDipole (r : E) : ℝ :=
   ‖r‖ ^ 4 / (1 + ‖r‖ ^ 4)
 
@@ -239,7 +254,7 @@ theorem quarticSaturatingDipole_neg (r : E) :
   simp only [quarticSaturatingDipole_def, norm_neg]
 
 /-- The quartic saturating dipole cross section is even. -/
-theorem quarticSaturatingDipole_even : Function.Even (quarticSaturatingDipole (E := E)) :=
+theorem even_quarticSaturatingDipole : Function.Even (quarticSaturatingDipole (E := E)) :=
   quarticSaturatingDipole_neg
 
 /-- The quartic saturating dipole cross section is continuous. -/
@@ -279,8 +294,7 @@ theorem not_isCondNegDef_quarticSaturatingDipole {E : Type*} [NormedAddCommGroup
     [NormedSpace ℝ E] [Nontrivial E] : ¬ IsCondNegDef (quarticSaturatingDipole (E := E)) := by
   intro hψ
   obtain ⟨x, hx⟩ := exists_norm_eq E (by norm_num : (0 : ℝ) ≤ 1 / 2)
-  have h := apply_nsmul_le_of_isCondNegDef hψ quarticSaturatingDipole_even
-    quarticSaturatingDipole_zero 2 x
+  have h := hψ.apply_nsmul_le even_quarticSaturatingDipole quarticSaturatingDipole_zero 2 x
   rw [quarticSaturatingDipole_def, quarticSaturatingDipole_def, RCLike.norm_nsmul ℝ, hx] at h
   norm_num at h
 
