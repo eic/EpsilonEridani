@@ -7,9 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.CycleMatroid
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.Combinatorics.Graph.Orientation.Cochains
 public import TauCeti.Combinatorics.Graph.Orientation.Laplacian
-public import TauCeti.Combinatorics.Graph.Orientation.Subgraph
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import TauCeti.LinearAlgebra.Pi.Coordinates
