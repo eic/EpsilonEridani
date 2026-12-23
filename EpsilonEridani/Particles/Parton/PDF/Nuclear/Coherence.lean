@@ -76,7 +76,7 @@ lemma coherenceEstimate_def (m R x : ℝ) :
 
 /-- For positive mass `m` and radius `R`, the upper momentum fraction for which the estimated
 interaction length reaches the nuclear radius, defined as the supremum of fractions satisfying
-the coherence estimate. -/
+the coherence estimate. The endpoint is zero if either scale is nonpositive. -/
 def coherenceEndpoint (m R : ℝ) : ℝ := sSup {x | CoherenceEstimate m R x}
 
 lemma coherenceEndpoint_def (m R : ℝ) :
@@ -146,6 +146,12 @@ theorem coherenceEndpoint_eq (hm : 0 < m) (hR : 0 < R) :
     coherenceEndpoint m R = 1 / (2 * m * R) := by
   rw [coherenceEndpoint_def, (isGreatest_coherenceEstimate hm hR).csSup_eq]
 
+private theorem coherenceEndpoint_eq_zero (h : ¬ (0 < m ∧ 0 < R)) :
+    coherenceEndpoint m R = 0 := by
+  have hemp : {x | CoherenceEstimate m R x} = ∅ :=
+    Set.eq_empty_iff_forall_notMem.mpr fun _ hc => h ⟨hc.mass_pos, hc.radius_pos⟩
+  rw [coherenceEndpoint_def, hemp, Real.sSup_empty]
+
 @[grind .]
 lemma coherenceEndpoint_pos (hm : 0 < m) (hR : 0 < R) : 0 < coherenceEndpoint m R := by
   rw [coherenceEndpoint_eq hm hR]
@@ -160,24 +166,43 @@ theorem coherenceEndpoint_le_coherenceEndpoint_iff (hm : 0 < m) (hR : 0 < R) (hR
     one_div_le_one_div (by positivity) (by positivity),
     mul_le_mul_iff_right₀ (by positivity : 0 < 2 * m)]
 
-/-- The coherence estimate holds precisely on the interval `(0, 1 / (2 M_N R)]`. -/
+/-- The coherence estimate holds precisely on the interval from zero (excluded) to the
+coherence endpoint (included). This interval is empty if either scale is nonpositive. -/
 @[simp]
-theorem coherenceEstimate_iff_mem_Ioc (hm : 0 < m) (hR : 0 < R) :
+theorem coherenceEstimate_iff_mem_Ioc :
     CoherenceEstimate m R x ↔ x ∈ Ioc 0 (coherenceEndpoint m R) := by
-  rw [coherenceEndpoint_eq hm hR]
-  simpa only [mem_ofPred_eq] using Set.ext_iff.mp (setOf_coherenceEstimate_eq_Ioc hm hR) x
+  by_cases h : 0 < m ∧ 0 < R
+  · rw [coherenceEndpoint_eq h.1 h.2]
+    simpa only [mem_ofPred_eq] using Set.ext_iff.mp (setOf_coherenceEstimate_eq_Ioc h.1 h.2) x
+  · rw [coherenceEndpoint_eq_zero h]
+    exact iff_of_false (fun hc => h ⟨hc.mass_pos, hc.radius_pos⟩)
+      (fun hx => (not_lt_of_ge hx.2) hx.1)
 
-/-- For positive mass, radius and momentum fraction, the estimated interaction length is at least
+/-- For positive radius and momentum fraction, the estimated interaction length is at least
 the radius precisely at or below the coherence endpoint. -/
-theorem le_coherenceLengthEstimate_iff (hm : 0 < m) (hR : 0 < R) (hx : 0 < x) :
+theorem le_coherenceLengthEstimate_iff (hR : 0 < R) (hx : 0 < x) :
     R ≤ coherenceLengthEstimate m x ↔ x ≤ coherenceEndpoint m R := by
-  rw [coherenceEndpoint_eq hm hR, le_coherenceLengthEstimate_iff_le_div hR hx]
+  by_cases hm : 0 < m
+  · rw [coherenceEndpoint_eq hm hR, le_coherenceLengthEstimate_iff_le_div hR hx]
+  · have hlen : coherenceLengthEstimate m x ≤ 0 := by
+      rw [coherenceLengthEstimate_def, one_div_nonpos]
+      exact mul_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonneg_of_nonpos (by norm_num) (le_of_not_gt hm)) hx.le
+    rw [coherenceEndpoint_eq_zero (fun h => hm h.1)]
+    exact iff_of_false (not_le_of_gt (hlen.trans_lt hR)) (not_le_of_gt hx)
 
-/-- For positive mass, radius and momentum fraction, the estimated interaction length strictly
+/-- For positive radius and momentum fraction, the estimated interaction length strictly
 exceeds the radius precisely below the coherence endpoint. -/
-theorem lt_coherenceLengthEstimate_iff (hm : 0 < m) (hR : 0 < R) (hx : 0 < x) :
+theorem lt_coherenceLengthEstimate_iff (hR : 0 < R) (hx : 0 < x) :
     R < coherenceLengthEstimate m x ↔ x < coherenceEndpoint m R := by
-  rw [coherenceEndpoint_eq hm hR, lt_coherenceLengthEstimate_iff_lt_div hR hx]
+  by_cases hm : 0 < m
+  · rw [coherenceEndpoint_eq hm hR, lt_coherenceLengthEstimate_iff_lt_div hR hx]
+  · have hzero : coherenceEndpoint m R = 0 := coherenceEndpoint_eq_zero fun h => hm h.1
+    have hle : ¬ R ≤ coherenceLengthEstimate m x := by
+      rw [le_coherenceLengthEstimate_iff hR hx, hzero]
+      exact not_le_of_gt hx
+    rw [hzero]
+    exact iff_of_false (fun hlt => hle hlt.le) (not_lt_of_ge hx.le)
 
 /-- At the coherence endpoint the estimated interaction length equals the radius. -/
 @[simp]
