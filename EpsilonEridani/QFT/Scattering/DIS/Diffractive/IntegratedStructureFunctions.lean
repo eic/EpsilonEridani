@@ -135,6 +135,25 @@ theorem FLD3_eq_add_adjacent {tMid : ℝ} (hLo : tLo ≤ tMid) (hHi : tMid ≤ t
       FLD3 g K w mY MYmax tLo tMid + FLD3 g K w mY MYmax tMid tHi := by
   simpa only [FLD3_def] using tIntegrate_eq_add_adjacent hLo hHi hi
 
+/-- Raising the dissociation mass bound adds the integrated mass-band contribution for any
+linear projection of the hadronic tensor, provided the two mass-bounded profiles are integrable
+and the target-side mass is almost everywhere measurable for almost every `t` in `[tLo, tHi]`. -/
+theorem tIntegrate_projected_hadronicTensorD4_eq_add_massBand (L : Bilin V →ₗ[ℝ] ℝ)
+    {a b : ℝ} (hab : a ≤ b)
+    (hmY : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), AEMeasurable (mY t) (ν t))
+    (ha : IntegrableOn (fun t => L (hadronicTensorD4 (w t) (mY t) a)) (Icc tLo tHi))
+    (hb : IntegrableOn (fun t => L (hadronicTensorD4 (w t) (mY t) b)) (Icc tLo tHi)) :
+    tIntegrate tLo tHi (fun t => L (hadronicTensorD4 (w t) (mY t) b)) =
+      tIntegrate tLo tHi (fun t => L (hadronicTensorD4 (w t) (mY t) a)) +
+      tIntegrate tLo tHi (fun t => L ((w t).tensorOn (mY t ⁻¹' Ioc a b))) := by
+  have hband : (fun t => L ((w t).tensorOn (mY t ⁻¹' Ioc a b))) =ᵐ[
+      volume.restrict (Icc tLo tHi)]
+      (fun t => L (hadronicTensorD4 (w t) (mY t) b) -
+        L (hadronicTensorD4 (w t) (mY t) a)) := by
+    filter_upwards [hmY] with t ht
+    rw [hadronicTensorD4_eq_add (w t) ht hab, map_add, add_sub_cancel_left]
+  rw [tIntegrate_congr_ae hband, tIntegrate_sub hb ha, add_comm, sub_add_cancel]
+
 /-- Raising the dissociation mass bound adds the integrated transverse structure function of the
 newly accepted mass band when `mY t` is almost everywhere measurable for almost every `t` in
 `[tLo, tHi]` and both mass-bounded profiles are integrable there. -/
@@ -144,14 +163,8 @@ theorem F1D3_eq_add_massBand {a b : ℝ} (hab : a ≤ b)
     (hb : IntegrableOn (fun t => F1D4 g e (w t) (mY t) b) (Icc tLo tHi)) :
     F1D3 g e w mY b tLo tHi = F1D3 g e w mY a tLo tHi +
       tIntegrate tLo tHi (fun t => projectedF1 g e ((w t).tensorOn (mY t ⁻¹' Ioc a b))) := by
-  have hband : (fun t => projectedF1 g e ((w t).tensorOn (mY t ⁻¹' Ioc a b))) =ᵐ[
-      volume.restrict (Icc tLo tHi)]
-      (fun t => F1D4 g e (w t) (mY t) b - F1D4 g e (w t) (mY t) a) := by
-    filter_upwards [hmY] with t ht
-    linarith [F1D4_eq_add (g := g) (e := e) (w t) ht hab]
-  simp only [F1D3_def]
-  rw [tIntegrate_congr_ae hband, tIntegrate_sub hb ha]
-  ring
+  simp only [F1D3_def, F1D4_def] at ha hb ⊢
+  exact tIntegrate_projected_hadronicTensorD4_eq_add_massBand (projectedF1 g e) hab hmY ha hb
 
 /-- Raising the dissociation mass bound adds the integrated second structure function of the
 newly accepted mass band when `mY t` is almost everywhere measurable for almost every `t` in
@@ -162,14 +175,8 @@ theorem F2D3_eq_add_massBand {a b : ℝ} (hab : a ≤ b)
     (hb : IntegrableOn (fun t => F2D4 g K e (w t) (mY t) b) (Icc tLo tHi)) :
     F2D3 g K e w mY b tLo tHi = F2D3 g K e w mY a tLo tHi +
       tIntegrate tLo tHi (fun t => projectedF2 g K e ((w t).tensorOn (mY t ⁻¹' Ioc a b))) := by
-  have hband : (fun t => projectedF2 g K e ((w t).tensorOn (mY t ⁻¹' Ioc a b))) =ᵐ[
-      volume.restrict (Icc tLo tHi)]
-      (fun t => F2D4 g K e (w t) (mY t) b - F2D4 g K e (w t) (mY t) a) := by
-    filter_upwards [hmY] with t ht
-    linarith [F2D4_eq_add (g := g) (K := K) (e := e) (w t) ht hab]
-  simp only [F2D3_def]
-  rw [tIntegrate_congr_ae hband, tIntegrate_sub hb ha]
-  ring
+  simp only [F2D3_def, F2D4_def] at ha hb ⊢
+  exact tIntegrate_projected_hadronicTensorD4_eq_add_massBand (projectedF2 g K e) hab hmY ha hb
 
 /-- Raising the dissociation mass bound adds the integrated longitudinal structure function of
 the newly accepted mass band when `mY t` is almost everywhere measurable for almost every `t`
@@ -180,14 +187,8 @@ theorem FLD3_eq_add_massBand {a b : ℝ} (hab : a ≤ b)
     (hb : IntegrableOn (fun t => FLD4 g K (w t) (mY t) b) (Icc tLo tHi)) :
     FLD3 g K w mY b tLo tHi = FLD3 g K w mY a tLo tHi +
       tIntegrate tLo tHi (fun t => projectedFL g K ((w t).tensorOn (mY t ⁻¹' Ioc a b))) := by
-  have hband : (fun t => projectedFL g K ((w t).tensorOn (mY t ⁻¹' Ioc a b))) =ᵐ[
-      volume.restrict (Icc tLo tHi)]
-      (fun t => FLD4 g K (w t) (mY t) b - FLD4 g K (w t) (mY t) a) := by
-    filter_upwards [hmY] with t ht
-    linarith [FLD4_eq_add (g := g) (K := K) (w t) ht hab]
-  simp only [FLD3_def]
-  rw [tIntegrate_congr_ae hband, tIntegrate_sub hb ha]
-  ring
+  simp only [FLD3_def, FLD4_def] at ha hb ⊢
+  exact tIntegrate_projected_hadronicTensorD4_eq_add_massBand (projectedFL g K) hab hmY ha hb
 
 section Spectator
 
