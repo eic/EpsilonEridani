@@ -13,7 +13,8 @@ import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.Analysis.Normed.Lp.Matrix
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import EpsilonEridani.Mathematics.Analysis.Calculus.BumpFunction.FiniteDimensionExtensions
+import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.CompCLMExtensions
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -421,12 +422,6 @@ theorem differentiableAt_tensorForceOperatorAt_apply
     DifferentiableAt ℝ (fun y ↦ tensorForceOperatorAt y.ofLp (ψ y)) x :=
   (differentiable_toContinuousLinearMap_tensorForceOperatorAt x).clm_apply_restrictScalars hψ
 
-/-- The factor `|r|⁻²` relating `S₁₂(r̂)` to `S₁₂(r)` is differentiable away from the origin. -/
-private theorem differentiableAt_ofReal_inv_norm_sq {x : EuclideanSpace ℝ (Fin 3)} (hx : x ≠ 0) :
-    DifferentiableAt ℝ (fun y : EuclideanSpace ℝ (Fin 3) ↦ (((‖y‖ ^ 2)⁻¹ : ℝ) : ℂ)) x :=
-  Complex.ofRealCLM.differentiableAt.comp x
-    ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx))
-
 /-- The tensor operator `S₁₂(r̂)` on the orbital-spin space keeps a wave function differentiable
 away from the origin: if `ψ` is differentiable at `r ≠ 0`, so is `S₁₂ ψ`. -/
 theorem differentiableAt_tensorForceOperator
@@ -434,7 +429,8 @@ theorem differentiableAt_tensorForceOperator
     (hψ : DifferentiableAt ℝ ψ x) :
     DifferentiableAt ℝ (tensorForceOperator ψ) x := by
   rw [funext (tensorForceOperator_apply_eq_inv_norm_sq_smul ψ)]
-  exact (differentiableAt_ofReal_inv_norm_sq hx).smul
+  exact (Complex.ofRealCLM.differentiableAt.comp x
+      ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx))).smul
     (differentiableAt_tensorForceOperatorAt_apply hψ)
 
 /-- The orbital angular momentum of the quadratic tensor operator field `r ↦ S₁₂(r)` is minus its
@@ -501,22 +497,11 @@ theorem totalAngularMomentumAlong_tensorForceOperator (b : Fin 3 → ℝ)
         (totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) ψ) x := by
   rw [funext (tensorForceOperator_apply_eq_inv_norm_sq_smul ψ),
     totalAngularMomentumAlong_smul_comp_norm (f := fun s ↦ (((s ^ 2)⁻¹ : ℝ) : ℂ)) b _
-      (differentiableAt_ofReal_inv_norm_sq hx) (differentiableAt_tensorForceOperatorAt_apply hψ),
+      (Complex.ofRealCLM.differentiableAt.comp x
+        ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx)))
+      (differentiableAt_tensorForceOperatorAt_apply hψ),
     totalAngularMomentumAlong_tensorForceOperatorAt_apply b hψ,
     tensorForceOperator_apply_eq_inv_norm_sq_smul]
-
-/-- A smooth compactly supported function equal to `1` near a point `x ≠ 0` and vanishing near
-the origin: a bump function about `x` of radius `|x| / 2`. -/
-private theorem exists_contDiff_hasCompactSupport_eventuallyEq_one
-    {x : EuclideanSpace ℝ (Fin 3)} (hx : x ≠ 0) :
-    ∃ g : EuclideanSpace ℝ (Fin 3) → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧ 0 ∉ tsupport g ∧
-      g =ᶠ[nhds x] 1 := by
-  have hx' : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  let φ : ContDiffBump x := ⟨‖x‖ / 4, ‖x‖ / 2, by positivity, by linarith⟩
-  refine ⟨φ, φ.contDiff, φ.hasCompactSupport, fun h0 ↦ ?_, φ.eventuallyEq_one⟩
-  rw [φ.tsupport_eq, Metric.mem_closedBall, dist_zero_left] at h0
-  simp only [φ] at h0
-  linarith
 
 /-- The tensor operator `S₁₂(r̂)` does not commute with the orbital angular momentum: there are
 a vector `b` and a smooth compactly supported wave function `ψ` vanishing near the origin, with

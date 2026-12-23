@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.CompCLMExtensions
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 /-!
@@ -30,9 +30,8 @@ rules for `fderiv`, and the Leibniz rules between normed spaces.
   `TauCeti.lieDeriv_const_smul_right`: linearity in the vector field, with no regularity assumption.
 * `TauCeti.lieDeriv_smul`, `TauCeti.lieDeriv_fun_smul`: the Leibniz rule for a scalar function
   times a map.
-* `TauCeti.lieDeriv_clm_apply`: the Leibniz rule for an operator-valued map applied to a map,
-  from `HasFDerivAt.clm_apply_restrictScalars`, the derivative of an operator-valued map linear over
-  a larger field applied to a map.
+* `TauCeti.lieDeriv_clm_apply`: the Leibniz rule for an operator-valued map applied to a map, the
+  operators being possibly linear over a larger field.
 * `Filter.EventuallyEq.lieDeriv_eq`: the Lie derivative at a point depends only on the germ of the
   map there.
 * `TauCeti.lieDeriv_comp_norm_eq_zero`: the Lie derivative of a radial map `y ↦ f ‖y‖` vanishes
@@ -155,28 +154,6 @@ theorem lieDeriv_smul {c : E → 𝕜'} {g : E → F} (u : E → E) {y : E}
   lieDeriv_fun_smul u hc hg
 
 end Leibniz
-
-/-- The derivative of an operator-valued map `A`, linear over a larger field `𝕜'`, applied to a
-map `g`: `D (A g) = A (D g) + (D A) g`, the operators being restricted to `𝕜`-linear ones. -/
-theorem _root_.HasFDerivAt.clm_apply_restrictScalars {𝕜' : Type*} [NontriviallyNormedField 𝕜']
-    [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {G : Type*}
-    [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace 𝕜' G] [IsScalarTower 𝕜 𝕜' G]
-    {A : E → F →L[𝕜'] G} {A' : E →L[𝕜] F →L[𝕜'] G} {g : E → F} {g' : E →L[𝕜] F} {y : E}
-    (hA : HasFDerivAt A A' y) (hg : HasFDerivAt g g' y) :
-    HasFDerivAt (fun z ↦ A z (g z))
-      (((A y).restrictScalars 𝕜).comp g' +
-        ((ContinuousLinearMap.restrictScalarsL 𝕜' F G 𝕜 𝕜).comp A').flip (g y)) y :=
-  ((ContinuousLinearMap.restrictScalarsL 𝕜' F G 𝕜 𝕜).hasFDerivAt.comp y hA).clm_apply hg
-
-/-- An operator-valued map `A`, linear over a larger field `𝕜'`, applied to a map `g` is
-differentiable over `𝕜` at every point at which `A` and `g` are. -/
-theorem _root_.DifferentiableAt.clm_apply_restrictScalars {𝕜' : Type*}
-    [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
-    {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace 𝕜' G]
-    [IsScalarTower 𝕜 𝕜' G] {A : E → F →L[𝕜'] G} {g : E → F} {y : E}
-    (hA : DifferentiableAt 𝕜 A y) (hg : DifferentiableAt 𝕜 g y) :
-    DifferentiableAt 𝕜 (fun z ↦ A z (g z)) y :=
-  (hA.hasFDerivAt.clm_apply_restrictScalars hg.hasFDerivAt).differentiableAt
 
 /-- The Leibniz rule for the Lie derivative of an operator-valued map `A` applied to a map `g`:
 `D (A g) = A (D g) + (D A) g`. The operators may be linear over a larger field `𝕜'` than the one
