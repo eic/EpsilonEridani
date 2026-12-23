@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PowerCounting
 public import EpsilonEridani.Relativity.PauliMatrices.OperatorDot
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
 # The one-body NRQCD bilinears
@@ -20,10 +20,12 @@ entries in `A`. Products of entries are ordered compositions of covariant differ
 In the convention `D_t = ∂_t + igφ`, `D_j = ∂_j - igA_j`, the electric and magnetic insertions
 are `gE_j = -i[D_t,D_j]` and `gB_j = i[D_{j+1},D_{j+2}]` with cyclic spatial indices.
 
-The kinetic, relativistic kinetic, chromomagnetic, Darwin and spin-orbit terms use these insertions
-and the spatial Pauli matrices of Physlib. The latter describe the spin dependence, including the
-Pauli identity for the square of the contracted covariant derivative. A matrix of differential
-operators acts on the two-component field via Mathlib's `endVecAlgEquivMatrixEnd`. Contracting the
+The kinetic terms are spin-independent powers of the covariant Laplacian. The Darwin and
+spin-orbit terms use the chromoelectric insertion, and the magnetic term uses the chromomagnetic
+insertion. The magnetic and spin-orbit terms involve the spatial Pauli matrices of Physlib.
+The Pauli identity relates the square of the contracted covariant derivative to the kinetic and
+magnetic terms. A matrix of differential operators acts on the two-component field via
+Mathlib's `endVecAlgEquivMatrixEnd`. Contracting the
 result against the conjugate field at a point gives the bilinear density. The Wilson coefficients
 are independent multipliers of the operators, with their values to be fixed by matching. The
 antiquark convention is that its field creates an antiquark, so the spatial kinetic, relativistic
@@ -53,19 +55,19 @@ variable {A B : Type*} [Ring A] [Algebra ℂ A] [Ring B] [Algebra ℂ B]
 
 /-- The coupling-weighted chromoelectric field, given by covariant derivative commutators. -/
 def chromoelectric (Dt : A) (D : Fin 3 → A) (j : Fin 3) : A :=
-  -I • (Dt * D j - D j * Dt)
+  -I • ⁅Dt, D j⁆
 
 /-- The coupling-weighted chromomagnetic field in cyclic spatial coordinates. -/
 def chromomagnetic (D : Fin 3 → A) (j : Fin 3) : A :=
-  I • (D (j + 1) * D (j + 2) - D (j + 2) * D (j + 1))
+  I • ⁅D (j + 1), D (j + 2)⁆
 
 @[simp]
 theorem chromoelectric_apply (Dt : A) (D : Fin 3 → A) (j : Fin 3) :
-    chromoelectric Dt D j = -I • (Dt * D j - D j * Dt) := (rfl)
+    chromoelectric Dt D j = -I • ⁅Dt, D j⁆ := (rfl)
 
 @[simp]
 theorem chromomagnetic_apply (D : Fin 3 → A) (j : Fin 3) :
-    chromomagnetic D j = I • (D (j + 1) * D (j + 2) - D (j + 2) * D (j + 1)) := (rfl)
+    chromomagnetic D j = I • ⁅D (j + 1), D (j + 2)⁆ := (rfl)
 
 /-- The six number-conserving one-body terms retained through velocity order four. -/
 inductive BilinearTerm
@@ -112,14 +114,8 @@ theorem truncation_four : (powerCounting.truncation 4 : Set (FreeMonoid Bilinear
   constructor
   · intro h
     have hlen : o.toList.length ≤ 2 := by
-      have hsum : 2 * o.toList.length ≤ totalDegree (compositeDeg powerCounting.deg o) := by
-        rw [totalDegree_compositeDeg]
-        have hs := List.length_nsmul_le_sum
-          (o.toList.map fun b => totalDegree (powerCounting.deg b)) 2 (by
-            intro k hk
-            obtain ⟨b, -, rfl⟩ := List.mem_map.1 hk
-            cases b <;> simp [totalDegree_apply])
-        simpa [nsmul_eq_mul, Nat.mul_comm] using hs
+      have hsum := mul_length_le_totalDegree_compositeDeg powerCounting.deg (k := 2)
+        (by intro b; cases b <;> simp [totalDegree_apply]) o
       omega
     obtain ⟨l⟩ := o
     cases l with
@@ -148,12 +144,12 @@ def operator (m : ℝ) (Dt : A) (D : Fin 3 → A) : BilinearTerm → Matrix (Fin
   | kinetic => ((1 / (2 * (m : ℂ))) : ℂ) • Matrix.scalar _ (∑ j, D j ^ 2)
   | relativisticKinetic => ((1 / (8 * (m : ℂ) ^ 3)) : ℂ) •
       Matrix.scalar _ ((∑ j, D j ^ 2) ^ 2)
-  | magnetic => ((1 / (2 * (m : ℂ))) : ℂ) • pauliDot (chromomagnetic D)
+  | magnetic => ((1 / (2 * (m : ℂ))) : ℂ) • vectorMatrixOp (chromomagnetic D)
   | darwin => ((1 / (8 * (m : ℂ) ^ 2)) : ℂ) • Matrix.scalar _
-      (∑ j, (D j * chromoelectric Dt D j - chromoelectric Dt D j * D j))
-  | spinOrbit => (I / (8 * (m : ℂ) ^ 2)) • pauliDot (fun j =>
-      D (j + 1) * chromoelectric Dt D (j + 2) - D (j + 2) * chromoelectric Dt D (j + 1) -
-      (chromoelectric Dt D (j + 1) * D (j + 2) - chromoelectric Dt D (j + 2) * D (j + 1)))
+      (∑ j, ⁅D j, chromoelectric Dt D j⁆)
+  | spinOrbit => (I / (8 * (m : ℂ) ^ 2)) • vectorMatrixOp (fun j =>
+      ⁅D (j + 1), chromoelectric Dt D (j + 2)⁆ -
+      ⁅D (j + 2), chromoelectric Dt D (j + 1)⁆)
 
 -- Simplify the individual terms while keeping operators with an arbitrary label intact.
 attribute [simp] operator.eq_1 operator.eq_2 operator.eq_3 operator.eq_4
@@ -175,7 +171,16 @@ entries by the same transformation. -/
 @[simp]
 theorem map_operator (f : A →ₐ[ℂ] B) (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
     (operator m Dt D b).map f = operator m (f Dt) (fun j => f (D j)) b := by
-  cases b <;> ext a c <;> simp [Matrix.scalar, Matrix.diagonal_apply, apply_ite] <;>
+  cases b
+  case magnetic | spinOrbit =>
+    rw [operator, operator, Matrix.map_smul f _ (map_smul f _), ← AlgHom.coe_toLinearMap,
+      map_vectorMatrixOp]
+    congr 2
+    funext j
+    simp [Ring.lie_def]
+  all_goals
+    ext a c
+    simp [Matrix.scalar, Matrix.diagonal_apply, apply_ite, Ring.lie_def]
     split <;> simp_all
 
 /-- The same covariance law holds for the antiquark operators. -/
@@ -187,10 +192,10 @@ theorem map_antiquarkOperator (f : A →ₐ[ℂ] B) (m : ℝ) (Dt : A) (D : Fin 
   cases b <;> simp only [antiquarkOperator, Matrix.map_neg f (map_neg f), map_operator]
 
 /-- The sum of the quark spatial kinetic and magnetic terms has the Pauli-square form. -/
-theorem kinetic_add_magnetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+theorem operator_kinetic_add_operator_magnetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
     operator m Dt D kinetic + operator m Dt D magnetic =
-      (1 / (2 * (m : ℂ))) • pauliDot D ^ 2 := by
-  simp only [pauliDot_sq, operator, funext (chromomagnetic_apply D), smul_add]
+      (1 / (2 * (m : ℂ))) • vectorMatrixOp D ^ 2 := by
+  simp only [vectorMatrixOp_sq, operator, funext (chromomagnetic_apply D), smul_add]
 
 end BilinearTerm
 
@@ -202,13 +207,40 @@ on the two spin components and `ev` evaluation of the colour-valued test fields 
 The evaluation can also be the inclusion into a space with an integrated inner product. -/
 def bilinearDensity (ev : V →ₗ[ℂ] W) (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V))
     (ψ : Fin 2 → V) : ℂ :=
-  ∑ a, inner ℂ (ev (ψ a)) (ev ((endVecAlgEquivMatrixEnd (Fin 2) ℂ ℂ V).symm K ψ a))
+  inner ℂ (WithLp.toLp 2 (ev ∘ ψ))
+    (WithLp.toLp 2 (ev ∘ (endVecAlgEquivMatrixEnd (Fin 2) ℂ ℂ V).symm K ψ))
 
 /-- The bilinear density is the spin sum of the colour inner products with the action of
 all the operator entries. -/
 theorem bilinearDensity_def (ev : V →ₗ[ℂ] W) (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V))
     (ψ : Fin 2 → V) :
-    bilinearDensity ev K ψ = ∑ a, inner ℂ (ev (ψ a)) (ev (∑ b, K a b (ψ b))) := (rfl)
+    bilinearDensity ev K ψ = ∑ a, inner ℂ (ev (ψ a)) (ev (∑ b, K a b (ψ b))) := by
+  simp [bilinearDensity, PiLp.inner_apply]
+
+@[simp]
+theorem bilinearDensity_zero (ev : V →ₗ[ℂ] W) (ψ : Fin 2 → V) :
+    bilinearDensity ev 0 ψ = 0 := by
+  simp [bilinearDensity_def]
+
+@[simp]
+theorem bilinearDensity_add (ev : V →ₗ[ℂ] W) (K L : Matrix (Fin 2) (Fin 2) (Module.End ℂ V))
+    (ψ : Fin 2 → V) :
+    bilinearDensity ev (K + L) ψ = bilinearDensity ev K ψ + bilinearDensity ev L ψ := by
+  simp [bilinearDensity_def, Finset.sum_add_distrib, inner_add_right]
+
+@[simp]
+theorem bilinearDensity_neg (ev : V →ₗ[ℂ] W) (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V))
+    (ψ : Fin 2 → V) :
+    bilinearDensity ev (-K) ψ = -bilinearDensity ev K ψ := by
+  simp only [bilinearDensity_def, Matrix.neg_apply, LinearMap.neg_apply, Finset.sum_neg_distrib,
+    map_neg, inner_neg_right]
+
+@[simp]
+theorem bilinearDensity_smul (ev : V →ₗ[ℂ] W) (c : ℂ)
+    (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V)) (ψ : Fin 2 → V) :
+    bilinearDensity ev (c • K) ψ = c • bilinearDensity ev K ψ := by
+  simp only [bilinearDensity_def, Matrix.smul_apply, LinearMap.smul_apply, ← Finset.smul_sum,
+    map_smul, inner_smul_right, smul_eq_mul, ← Finset.mul_sum]
 
 /-- A bilinear is invariant under a simultaneous field and operator transformation when the
 operators intertwine the field transformation and its point evaluation preserves inner products.
