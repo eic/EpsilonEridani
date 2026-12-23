@@ -54,10 +54,10 @@ being of the form `P ⊗ 1`, they map a product state `x ⊗ φ` to `P x ⊗ φ`
 operator `1 ⊗ A` acting on the orbital factor alone (`Module.End.commute_rTensor_lTensor`). In
 particular an operator of relative motion alone, independent of colour and spin, such as the
 kinetic energy of the relative motion, preserves each colour-spin channel. A colour-dependent
-potential such as `(T_Q · T_Q̄) ⊗ V(r)` (attractive in the colour singlet and repulsive in the
+potential such as `(T_Q · T_Qbar) ⊗ V(r)` (attractive in the colour singlet and repulsive in the
 colour octet) is not of this form. It preserves each channel for a different reason:
-`T_Q · T_Q̄ = (C_pair - 2 C_F) / 2` is built from the colour Casimir `C_pair` of the pair, which is
-constant on each channel (`rTensor_casimir_genM_mul_colorSpinProj`).
+`T_Q · T_Qbar = (C_pair - 2 C_F) / 2` is built from the colour Casimir `C_pair` of the
+pair, which is constant on each channel (`rTensor_casimir_genM_mul_colorSpinProj`).
 
 ## Main definitions
 
