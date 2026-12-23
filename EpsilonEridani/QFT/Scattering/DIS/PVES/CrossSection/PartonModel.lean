@@ -15,6 +15,10 @@ The unpolarised quark-parton model supplies the photon, photon-`Z` interference 
 structure functions of `NeutralCurrentStructureFunctions` from the existing `DIS.f1LO`,
 `DIS.f2LO` and `DIS.xf3NCLO`. The even interference weights include both orderings of the
 currents, and the odd functions use the valence-density formula for `xF₃`.
+On these structure functions the parity-even brackets of the photon and interference terms are
+`x P` times flavour sums of the densities, with `P = Y₊ - 2 M² x² y² / Q²`
+(`crossSectionBracket_neutralCurrentStructureFunctionsLO_photon`,
+`crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ`).
 
 ## References
 
@@ -28,7 +32,7 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection
 
-open Electroweak
+open Inclusive Electroweak
 open Particles.Parton (Species)
 open Particles.Parton.PDF (Pdf quarkAddAntiquark)
 
@@ -181,5 +185,38 @@ lemma x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
   by_cases hx : x = 0
   · simp [hx, xf3NCLO_def]
   · exact mul_div_cancel₀ _ hx
+
+/-- **The photon bracket in the parton model.** The parity-even bracket of the leading-order
+photon structure functions is `x P Σᵢ eᵢ² (qᵢ + q̄ᵢ)`, with `P = Y₊ - 2 M² x² y² / Q²`: on a
+Callan-Gross pair the bracket is `P F₂`. -/
+theorem crossSectionBracket_neutralCurrentStructureFunctionsLO_photon (M y : ℝ)
+    (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+    (x Q2 : ℝ) :
+    crossSectionBracket M 0 x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2).photonF1
+        (neutralCurrentStructureFunctionsLO e c f x Q2).photonF2 0 =
+      x * ((Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) *
+        ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2) := by
+  simp only [neutralCurrentStructureFunctionsLO_photonF1,
+    neutralCurrentStructureFunctionsLO_photonF2, crossSectionBracket_def, f1LO_def, f2LO_def,
+    Yplus_def]
+  ring
+
+/-- **The interference bracket in the parton model.** The parity-even bracket of the leading-order
+photon-`Z` interference structure functions is `2 x P Σᵢ eᵢ g_Vᵢ (qᵢ + q̄ᵢ)`, with
+`P = Y₊ - 2 M² x² y² / Q²`. -/
+theorem crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ (M y : ℝ)
+    (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+    (x Q2 : ℝ) :
+    crossSectionBracket M 0 x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1
+        (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 0 =
+      x * (2 * (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) *
+        ∑ i, e i * (c i).gV * quarkAddAntiquark f i x Q2) := by
+  have h : ∑ i, 2 * e i * (c i).gV * quarkAddAntiquark f i x Q2 =
+      2 * ∑ i, e i * (c i).gV * quarkAddAntiquark f i x Q2 := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [neutralCurrentStructureFunctionsLO_gammaZF1_eq,
+    neutralCurrentStructureFunctionsLO_gammaZF2_eq, h, crossSectionBracket_def, Yplus_def]
+  ring
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection
