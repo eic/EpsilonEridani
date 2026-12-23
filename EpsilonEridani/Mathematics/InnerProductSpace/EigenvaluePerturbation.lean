@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.Normed.Operator.BauerFike
 
 /-!
@@ -27,8 +28,12 @@ file proves that statement with an explicit remainder.
 * **Existence.** On a finite-dimensional space, suppose that `λ` is simple and isolated by `δ` in
   spectral terms: every eigenvalue of `H` carried by an eigenvector orthogonal to `ψ` lies at
   distance at least `δ` from `λ` (TauCeti's `Module.End.PointSpectrumIn`). If `3 ε < δ`, then
-  `H + V` has an eigenvalue `μ` with `|μ - λ - ⟪V ψ, ψ⟫| ≤ ε² / (δ - 3 ε)`
-  (`LinearMap.IsSymmetric.exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le`). The
+  `H + V` has an eigenvalue `μ` with `|μ - λ| ≤ 2 ε` and
+  `|μ - λ - ⟪V ψ, ψ⟫| ≤ ‖V ψ - ⟪V ψ, ψ⟫ ψ‖² / (δ - 3 ε)`
+  (`LinearMap.IsSymmetric.exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le`); in
+  particular the shift is exact when `ψ` is also an eigenvector of `V`, and the remainder is at
+  most `ε² / (δ - 3 ε)`
+  (`LinearMap.IsSymmetric.exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le_sq_div`). The
   spectral gap gives the norm gap of the a priori bound by
   `LinearMap.IsSymmetric.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn`, the eigenvalue is
   located by the residual bound (`exists_hasEigenvalue_norm_sub_mul_norm_le`, the Bauer–Fike
@@ -46,7 +51,10 @@ the gap gives `(δ - |μ - λ| - ε) ‖w‖ ≤ |a| ‖V ψ - ⟪V ψ, ψ⟫ ψ
 
 * `LinearMap.IsSymmetric.abs_sub_sub_re_inner_apply_self_le`: the a priori second-order bound.
 * `LinearMap.IsSymmetric.exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le`: existence of
-  the perturbed eigenvalue, within `ε² / (δ - 3 ε)` of `λ + ⟪V ψ, ψ⟫`.
+  the perturbed eigenvalue, within `2 ε` of `λ` and within `‖V ψ - ⟪V ψ, ψ⟫ ψ‖² / (δ - 3 ε)` of
+  `λ + ⟪V ψ, ψ⟫`.
+* `LinearMap.IsSymmetric.exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le_sq_div`: the
+  same, with the remainder bounded by `ε² / (δ - 3 ε)`.
 * `LinearMap.IsSymmetric.exists_hasEigenvalue_norm_sub_mul_norm_le`: the residual bound for a
   symmetric operator on a finite-dimensional space.
 
@@ -68,6 +76,11 @@ open scoped InnerProductSpace
 namespace LinearMap.IsSymmetric
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- Removing the component along a unit vector `ψ` does not increase norms. -/
+private lemma norm_sub_inner_smul_le_of_norm_eq_one {ψ : E} (hψ : ‖ψ‖ = 1) (x : E) :
+    ‖x - ⟪ψ, x⟫_𝕜 • ψ‖ ≤ ‖x‖ := by
+  simpa [hψ] using TauCeti.norm_sub_div_norm_sq_smul_self_le (𝕜 := 𝕜) x ψ
 
 /-- **First-order perturbation of a simple eigenvalue, a priori form.** Let `ψ` be a unit
 eigenvector of a symmetric operator `H` with eigenvalue `lam`, isolated by the gap `δ` in the sense
@@ -129,10 +142,7 @@ theorem abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[𝕜] E} (hH : H.IsSy
       _ ≤ ‖a‖ * ‖r‖ + ε * ‖w‖ := by
           rw [norm_smul]
           gcongr
-          -- `V w - ⟪ψ, V w⟫ ψ` is the orthogonal projection of `V w` onto `(𝕜 ∙ ψ)ᗮ`.
-          refine le_trans ?_ (hVε w)
-          simpa [Submodule.starProjection_orthogonal', Submodule.starProjection_unit_singleton 𝕜 hψ]
-            using (𝕜 ∙ ψ)ᗮ.norm_starProjection_apply_le (V w)
+          exact (norm_sub_inner_smul_le_of_norm_eq_one hψ (V w)).trans (hVε w)
   -- The gap bounds the orthogonal component `w`.
   have hwle : (δ - |mu - lam| - ε) * ‖w‖ ≤ ‖a‖ * ‖r‖ := by
     have h := (hgap w hw).trans_eq (congrArg norm horth)
@@ -201,32 +211,33 @@ theorem exists_hasEigenvalue_norm_sub_mul_norm_le {T : E →ₗ[𝕜] E} (hT : T
 eigenvector of a symmetric operator `H` on a finite-dimensional space, with eigenvalue `lam`
 simple and isolated by the gap `δ`: every eigenvalue of `H` carried by an eigenvector orthogonal
 to `ψ` lies at distance at least `δ` from `lam`. Let `V` be a symmetric operator with
-`‖V x‖ ≤ ε ‖x‖`, where `3 ε < δ`. Then `H + V` has an eigenvalue `mu` with
-`|mu - lam - ⟪V ψ, ψ⟫| ≤ ε² / (δ - 3 ε)`. -/
+`‖V x‖ ≤ ε ‖x‖`, where `3 ε < δ`. Then `H + V` has an eigenvalue `mu` with `|mu - lam| ≤ 2 ε`
+and `|mu - lam - ⟪V ψ, ψ⟫| ≤ ‖V ψ - ⟪V ψ, ψ⟫ ψ‖² / (δ - 3 ε)`. The numerator is the variance of
+`V` in the state `ψ`, so the shift is exactly `⟪V ψ, ψ⟫` when `ψ` is also an eigenvector of
+`V`. -/
 theorem exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[𝕜] E}
     (hH : H.IsSymmetric) (hV : V.IsSymmetric) {ψ : E} {lam δ ε : ℝ} (hψ : ‖ψ‖ = 1)
     (hHψ : H ψ = (lam : 𝕜) • ψ)
     (hgap : PointSpectrumIn H (𝕜 ∙ ψ)ᗮ (Metric.ball lam δ)ᶜ)
     (hVε : ∀ x, ‖V x‖ ≤ ε * ‖x‖) (hε : 3 * ε < δ) :
-    ∃ mu : ℝ, HasEigenvalue (H + V) (mu : 𝕜) ∧
-      |mu - lam - re ⟪V ψ, ψ⟫_𝕜| ≤ ε ^ 2 / (δ - 3 * ε) := by
+    ∃ mu : ℝ, HasEigenvalue (H + V) (mu : 𝕜) ∧ |mu - lam| ≤ 2 * ε ∧
+      |mu - lam - re ⟪V ψ, ψ⟫_𝕜| ≤ ‖V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ‖ ^ 2 / (δ - 3 * ε) := by
   set v₀ : 𝕜 := ⟪V ψ, ψ⟫_𝕜
   have hψ0 : ψ ≠ 0 := by rintro rfl; simp at hψ
   have hre : ((re v₀ : ℝ) : 𝕜) = v₀ := hV.coe_re_inner_apply_self ψ
   have hψV : ⟪ψ, V ψ⟫_𝕜 = v₀ := (hV ψ ψ).symm
   -- The spectral gap bounds `H - lam` below on the invariant subspace orthogonal to `ψ`.
-  have hinv : ∀ x ∈ (𝕜 ∙ ψ)ᗮ, H x ∈ (𝕜 ∙ ψ)ᗮ := fun x hx ↦ by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at hx ⊢
-    rw [← hH, hHψ, inner_smul_left, hx, mul_zero]
+  have hinv : (𝕜 ∙ ψ)ᗮ ∈ invtSubmodule H := hH.orthogonalComplement_mem_invtSubmodule <|
+    (Submodule.span_singleton_le_iff_mem _ _).2 <| by
+      rw [Submodule.mem_comap, hHψ]
+      exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self ψ)
   have hgap' : ∀ w, ⟪ψ, w⟫_𝕜 = 0 → δ * ‖w‖ ≤ ‖H w - (lam : 𝕜) • w‖ := fun w hw ↦
     hH.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn hinv hgap
       (Submodule.mem_orthogonal_singleton_iff_inner_right.2 hw)
   -- The off-diagonal part `r = V ψ - v₀ ψ` and the diagonal part `v₀` are both at most `ε`.
   have hr : ‖V ψ - v₀ • ψ‖ ≤ ε := by
     -- `V ψ - v₀ ψ` is the orthogonal projection of `V ψ` onto `(𝕜 ∙ ψ)ᗮ`.
-    have h : ‖V ψ - ⟪ψ, V ψ⟫_𝕜 • ψ‖ ≤ ‖V ψ‖ := by
-      simpa [Submodule.starProjection_orthogonal', Submodule.starProjection_unit_singleton 𝕜 hψ]
-        using (𝕜 ∙ ψ)ᗮ.norm_starProjection_apply_le (V ψ)
+    have h := norm_sub_inner_smul_le_of_norm_eq_one (𝕜 := 𝕜) hψ (V ψ)
     rw [hψV] at h
     exact h.trans ((hVε ψ).trans_eq (by rw [hψ, mul_one]))
   have hv₀ : |re v₀| ≤ ε := by
@@ -250,14 +261,28 @@ theorem exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[
   -- The a priori bound sharpens the location to second order.
   obtain ⟨φ, hφ⟩ := hmu.exists_hasEigenvector
   have hφeq : (H + V) φ = (mu : 𝕜) • φ := hφ.apply_eq_smul
-  refine ⟨mu, hmu, ?_⟩
+  refine ⟨mu, hmu, hd, ?_⟩
   have hbound := hH.abs_sub_sub_re_inner_apply_self_le hV hψ hHψ hgap' hVε hφ.2 hφeq
     (by linarith)
-  refine hbound.trans ?_
-  have hpos : 0 < δ - 3 * ε := by linarith
-  calc ‖V ψ - v₀ • ψ‖ ^ 2 / (δ - |mu - lam| - ε)
-      ≤ ε ^ 2 / (δ - |mu - lam| - ε) :=
-        div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hr 2) (by linarith)
-    _ ≤ ε ^ 2 / (δ - 3 * ε) := div_le_div_of_nonneg_left (sq_nonneg ε) hpos (by linarith)
+  exact hbound.trans (div_le_div_of_nonneg_left (sq_nonneg _) (by linarith) (by linarith))
+
+/-- **First-order perturbation of a simple eigenvalue, with an `ε²` remainder.** Under the
+hypotheses of `exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le`, `H + V` has an
+eigenvalue `mu` with `|mu - lam - ⟪V ψ, ψ⟫| ≤ ε² / (δ - 3 ε)`. -/
+theorem exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le_sq_div {H V : E →ₗ[𝕜] E}
+    (hH : H.IsSymmetric) (hV : V.IsSymmetric) {ψ : E} {lam δ ε : ℝ} (hψ : ‖ψ‖ = 1)
+    (hHψ : H ψ = (lam : 𝕜) • ψ)
+    (hgap : PointSpectrumIn H (𝕜 ∙ ψ)ᗮ (Metric.ball lam δ)ᶜ)
+    (hVε : ∀ x, ‖V x‖ ≤ ε * ‖x‖) (hε : 3 * ε < δ) :
+    ∃ mu : ℝ, HasEigenvalue (H + V) (mu : 𝕜) ∧
+      |mu - lam - re ⟪V ψ, ψ⟫_𝕜| ≤ ε ^ 2 / (δ - 3 * ε) := by
+  obtain ⟨mu, hmu, -, hbound⟩ :=
+    hH.exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le hV hψ hHψ hgap hVε hε
+  refine ⟨mu, hmu, hbound.trans (div_le_div_of_nonneg_right ?_ (by linarith))⟩
+  -- The variance numerator is at most `ε²`: removing the `ψ`-component does not increase norms.
+  have hr := (norm_sub_inner_smul_le_of_norm_eq_one (𝕜 := 𝕜) hψ (V ψ)).trans
+    ((hVε ψ).trans_eq (by rw [hψ, mul_one]))
+  rw [← hV ψ ψ] at hr
+  exact pow_le_pow_left₀ (norm_nonneg _) hr 2
 
 end LinearMap.IsSymmetric
