@@ -39,7 +39,7 @@ densities `f`, quark electric charges `e` and vector/axial couplings `c`. The ev
 weights are obtained by polarising the squared-charge formula. The odd functions are the
 existing `xF₃` divided by `x`, for use at nonzero Bjorken `x`. -/
 def neutralCurrentStructureFunctionsLO (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     NeutralCurrentStructureFunctions where
   photonF1 := f1LO e (quarkAddAntiquark f) x Q2
   photonF2 := f2LO e (quarkAddAntiquark f) x Q2
@@ -57,20 +57,20 @@ def neutralCurrentStructureFunctionsLO (e : Flavor → ℝ)
 /-- The pure-photon transverse structure function. -/
 @[simp]
 lemma neutralCurrentStructureFunctionsLO_photonF1 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).photonF1 =
       f1LO e (quarkAddAntiquark f) x Q2 := (rfl)
 
 /-- The pure-photon `F₂` structure function. -/
 @[simp]
 lemma neutralCurrentStructureFunctionsLO_photonF2 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).photonF2 =
       f2LO e (quarkAddAntiquark f) x Q2 := (rfl)
 
 /-- The even interference `F₁`, obtained by polarisation. -/
 lemma neutralCurrentStructureFunctionsLO_gammaZF1 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1 =
       f1LO (fun i => e i + (c i).gV) (quarkAddAntiquark f) x Q2 -
         f1LO e (quarkAddAntiquark f) x Q2 -
@@ -78,7 +78,7 @@ lemma neutralCurrentStructureFunctionsLO_gammaZF1 (e : Flavor → ℝ)
 
 /-- The even interference `F₂`, obtained by polarisation. -/
 lemma neutralCurrentStructureFunctionsLO_gammaZF2 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 =
       f2LO (fun i => e i + (c i).gV) (quarkAddAntiquark f) x Q2 -
         f2LO e (quarkAddAntiquark f) x Q2 -
@@ -87,20 +87,20 @@ lemma neutralCurrentStructureFunctionsLO_gammaZF2 (e : Flavor → ℝ)
 /-- The odd interference structure function, with both orderings of the currents. -/
 @[simp]
 lemma neutralCurrentStructureFunctionsLO_gammaZF3 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF3 =
       xf3NCLO e (fun i => (c i).gA) f x Q2 / x := (rfl)
 
 /-- The pure-`Z` transverse structure function is the sum of the vector and axial terms. -/
 lemma neutralCurrentStructureFunctionsLO_zBosonF1 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF1 =
       f1LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2 +
         f1LO (fun i => (c i).gA) (quarkAddAntiquark f) x Q2 := (rfl)
 
 /-- The pure-`Z` `F₂` is the sum of the vector and axial terms. -/
 lemma neutralCurrentStructureFunctionsLO_zBosonF2 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF2 =
       f2LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2 +
         f2LO (fun i => (c i).gA) (quarkAddAntiquark f) x Q2 := (rfl)
@@ -108,14 +108,14 @@ lemma neutralCurrentStructureFunctionsLO_zBosonF2 (e : Flavor → ℝ)
 /-- The pure-`Z` odd structure function is the vector/axial interference. -/
 @[simp]
 lemma neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF3 =
       xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) f x Q2 / x := (rfl)
 
 /-- The leading-order interference `F₁` has flavour weight `eᵢ g_Vᵢ`. -/
 @[simp]
 theorem neutralCurrentStructureFunctionsLO_gammaZF1_eq (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1 =
       ∑ i, e i * (c i).gV * quarkAddAntiquark f i x Q2 := by
   rw [neutralCurrentStructureFunctionsLO_gammaZF1]
@@ -128,7 +128,7 @@ theorem neutralCurrentStructureFunctionsLO_gammaZF1_eq (e : Flavor → ℝ)
 This factor counts both photon/`Z` orderings in the squared amplitude. -/
 @[simp]
 theorem neutralCurrentStructureFunctionsLO_gammaZF2_eq (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 =
       x * ∑ i, 2 * e i * (c i).gV * quarkAddAntiquark f i x Q2 := by
   rw [neutralCurrentStructureFunctionsLO_gammaZF2]
@@ -141,7 +141,7 @@ theorem neutralCurrentStructureFunctionsLO_gammaZF2_eq (e : Flavor → ℝ)
 /-- The leading-order pure-`Z` `F₁` has flavour weight `(g_Vᵢ² + g_Aᵢ²)/2`. -/
 @[simp]
 theorem neutralCurrentStructureFunctionsLO_zBosonF1_eq (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF1 =
       ∑ i, ((c i).gV ^ 2 + (c i).gA ^ 2) / 2 * quarkAddAntiquark f i x Q2 := by
   rw [neutralCurrentStructureFunctionsLO_zBosonF1]
@@ -153,7 +153,7 @@ theorem neutralCurrentStructureFunctionsLO_zBosonF1_eq (e : Flavor → ℝ)
 /-- The leading-order pure-`Z` structure function has even weight `g_Vᵢ² + g_Aᵢ²`. -/
 @[simp]
 theorem neutralCurrentStructureFunctionsLO_zBosonF2_eq (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF2 =
       x * ∑ i, ((c i).gV ^ 2 + (c i).gA ^ 2) * quarkAddAntiquark f i x Q2 := by
   rw [neutralCurrentStructureFunctionsLO_zBosonF2]
@@ -163,7 +163,7 @@ theorem neutralCurrentStructureFunctionsLO_zBosonF2_eq (e : Flavor → ℝ)
 /-- The interference `xF₃` agrees with the existing valence-density structure function. -/
 @[simp↓]
 lemma x_mul_neutralCurrentStructureFunctionsLO_gammaZF3 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     x * (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF3 =
       xf3NCLO e (fun i => (c i).gA) f x Q2 := by
   rw [neutralCurrentStructureFunctionsLO_gammaZF3]
@@ -174,7 +174,7 @@ lemma x_mul_neutralCurrentStructureFunctionsLO_gammaZF3 (e : Flavor → ℝ)
 /-- The pure-`Z` `xF₃` agrees with the existing valence-density structure function. -/
 @[simp↓]
 lemma x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     x * (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF3 =
       xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) f x Q2 := by
   rw [neutralCurrentStructureFunctionsLO_zBosonF3]
