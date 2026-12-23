@@ -69,17 +69,14 @@ theorem lieDeriv_sub_left {g h : E → F} (u : E → E) {y : E} (hg : Differenti
     lieDeriv 𝕜 (g - h) u y = lieDeriv 𝕜 g u y - lieDeriv 𝕜 h u y := by
   simp [lieDeriv_apply, fderiv_sub hg hh]
 
-/-- The Lie derivative commutes with multiplication of the map by a constant from a division ring,
-whatever the regularity of the map. -/
+/-- The Lie derivative commutes with multiplication of the map by a constant from a division
+semiring, whatever the regularity of the map. -/
 @[simp]
-theorem lieDeriv_const_smul_left {R : Type*} [DivisionRing R] [Module R F] [SMulCommClass 𝕜 R F]
-    [ContinuousConstSMul R F] (c : R) (g : E → F) (u : E → E) :
+theorem lieDeriv_const_smul_left {R : Type*} [DivisionSemiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] (c : R) (g : E → F) (u : E → E) :
     lieDeriv 𝕜 (c • g) u = c • lieDeriv 𝕜 g u := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  let := invertibleOfNonzero hc
   ext y
-  simp [lieDeriv_apply, fderiv_const_smul_of_invertible]
+  simp [lieDeriv_apply, fderiv_const_smul_field]
 
 /-- The Lie derivative is additive in the vector field. -/
 theorem lieDeriv_add_right (g : E → F) (u v : E → E) :

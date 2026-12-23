@@ -91,7 +91,7 @@ On the orbital-spin space, with the orbital angular momentum
   (`tensorForceOperator_apply_eq_inv_norm_sq_smul`), commutes with `J · b` at every point at which
   the wave function is differentiable (`totalAngularMomentumAlong_tensorForceOperator`),
   multiplication by a radial function commuting with `J`;
-* it does not commute with `L · b`: already on a constant wave function the two orders differ
+* it does not commute with `L · b`: already on a smooth wave function the two orders differ
   (`exists_orbitalAngularMomentumAlong_tensorForceOperator_ne`), so the tensor force does not
   conserve the orbital angular momentum, while it conserves the total angular momentum.
 
@@ -494,7 +494,7 @@ theorem totalAngularMomentumAlong_tensorForceOperator (b : Fin 3 → ℝ)
     tensorForceOperator_apply_eq_inv_norm_sq_smul]
 
 /-- The tensor operator `S₁₂(r̂)` does not commute with the orbital angular momentum: there are
-a vector `b` and a smooth (indeed constant) wave function `ψ` with `L · b (S₁₂ ψ) ≠ S₁₂ (L · b ψ)`.
+a vector `b` and a smooth wave function `ψ` with `L · b (S₁₂ ψ) ≠ S₁₂ (L · b ψ)`.
 Since `S₁₂` commutes with `J · b = L · b + S · b`
 (`totalAngularMomentumAlong_tensorForceOperator`), it then does not commute with the spin part
 `S · b` either. -/
