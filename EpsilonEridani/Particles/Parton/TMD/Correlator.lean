@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Parity
 
 /-!
 # The forward unintegrated quark correlator
@@ -29,10 +29,18 @@ directly at equal momenta, giving uniqueness by trace projections, gauge invaria
 state-exchange law. For equal states, `conjTranspose_regularQuarkDiracMatrix` proves Dirac
 hermiticity `Φ† = γ⁰ Φ γ⁰`.
 
+The general theorem `GTMD.regularQuarkDiracMatrix_lightFrontParity` applies at equal
+external momenta, giving light-front parity of the forward Dirac matrix. It preserves
+the longitudinal momentum fraction and link path, and conjugates the open Dirac indices
+by the transverse spin reflection, with both external states and parton transverse
+momentum reflected together.
+
 ## References
 
 * A. Bacchetta et al., *Semi-inclusive deep inelastic scattering at small transverse momentum*,
   JHEP 02 (2007) 093, §3.
+* C. Lorcé and B. Pasquini, *Structure analysis of the generalized correlator of quark and gluon
+  for a spin-1/2 target*, JHEP 09 (2013) 138, §3.2, for light-front parity.
 -/
 
 public section

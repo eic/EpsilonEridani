@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightFrontParity
 
 /-!
@@ -15,6 +15,9 @@ Light-front parity is a reflection in the transverse plane, leaving both light-c
 unchanged. The transverse covariance theorem gives parity of the helicity matrix using the spin
 representative of this reflection. In a parity-invariant model the transformed field and gauge
 link are the original ones.
+
+For open Dirac indices this is conjugation of the Dirac matrix by the spin reflection.
+It applies to the forward TMD correlator when the two external momenta coincide.
 
 The light-front parity convention follows C. Lorcé and B. Pasquini, *Structure analysis of the
 generalized correlator of quark and gluon for a spin-1/2 target*, JHEP 09 (2013) 138,
@@ -82,5 +85,27 @@ theorem regularQuarkCorrelatorMatrix_lightFrontParity {ι κ : Type*}
     ρ (gamma (Sum.inl 0) * Γ) f L (R[n]) U (S[n]) hPW hPψ hPU Λ vs us h'
     (Kinematics.ofMomenta p p' k).x (Kinematics.ofMomenta p p' k).kT]
   congr 1
+
+local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
+
+/-- **Light-front parity of the open Dirac correlator.** Reflect the transverse momentum
+and both external states, with the corresponding transformation of fields and links.
+The Dirac matrix transforms by `Φ ↦ S Φ S`, where for a unit transverse normal `n`,
+`S = /n γ⁵` is the spin representative of the reflection. The formula holds at the same
+longitudinal fraction and path, and relates correlators within a parity-invariant background
+when the transformed fields and links equal the original ones. -/
+theorem regularQuarkDiracMatrix_lightFrontParity
+    (v : MomentumEigenstate T p') (u : MomentumEigenstate T p)
+    (h : ∀ A, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u))
+    (x : ℝ) (kT : Transverse) :
+    regularQuarkDiracMatrix W' ρ ψ' f L Λ
+        (v.mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (u.mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (forall_integrable_quarkLightFrontProfile_transverseIsometry
+          ρ f L (R[n]) U (S[n]) hPW hPψ hPU Λ v u h) x (R[n] kT) =
+      mat (S[n]) * regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT * mat (S[n]) := by
+  rw [regularQuarkDiracMatrix_transverseIsometry W ρ ψ f L Λ v u h
+    (R[n]) U (S[n]) hPW hPψ hPU, ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul,
+    chiralAdjoint_transverseReflectionSpin, gamma_inl_zero_mul_transverseReflectionSpin_mul]
 
 end EpsilonEridani.Particles.Parton.GTMD
