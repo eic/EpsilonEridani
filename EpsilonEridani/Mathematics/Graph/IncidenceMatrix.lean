@@ -8,8 +8,11 @@ module
 public import EpsilonEridani.Mathematics.Graph.CycleMatroid
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Combinatorics.Graph.Orientation.Cochains
+public import TauCeti.Combinatorics.Graph.Orientation.Laplacian
 public import TauCeti.Combinatorics.Graph.Orientation.Subgraph
+public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
+public import TauCeti.LinearAlgebra.Pi.Coordinates
 
 /-!
 # Incidence matrices and the cycle space of multigraphs
@@ -33,7 +36,7 @@ TauCeti's Serre-graph API in `TauCeti.Combinatorics.Graph.Serre.Cycle.Basis`.
 
 ## References
 
-* TauCeti, `Graph.mem_ker_edgeDifferentialLinear_iff` and
+* TauCeti, `Graph.ker_edgeDifferentialLinear` and
   `SimpleGraph.isTotallyUnimodular_orientedIncMatrix`.
 * R. B. Bapat, *Graphs and Matrices*, second edition, Springer, 2014, Chapter 2.
 * N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach, 1971, Chapter 1.
@@ -203,38 +206,24 @@ theorem rank_signedIncMatrix (K : Type w) [CommRing K] [StrongRankCondition K]
   have hrep (C : G.toSimpleGraph.ConnectedComponent) :
       ∃ v, G.toSimpleGraph.connectedComponentMk v = C := C.exists_rep
   choose r hr using hrep
-  let S := Pi.spanSubset K (Set.range r)ᶜ
   let d := edgeDifferentialLinear K (A := K) o.tail o.head
-  -- A potential vanishing at every component representative is determined by its differential.
-  have hinj : Function.Injective (d.domRestrict S) := by
-    rw [← LinearMap.ker_eq_bot]
-    refine (Submodule.eq_bot_iff _).mpr fun f hf => ?_
-    rw [LinearMap.mem_ker, LinearMap.domRestrict_apply] at hf
-    have hconst := (mem_ker_edgeDifferentialLinear_iff K o f.val).mp
-      (LinearMap.mem_ker.mpr hf)
-    apply Subtype.ext
-    funext v
-    rw [hconst v (r (G.toSimpleGraph.connectedComponentMk v))
-      (toSimpleGraph_connectedComponentMk_eq_iff.mp (hr _).symm)]
-    exact Pi.mem_spanSubset_iff.mp f.property _ (by simp)
-  -- Subtracting a componentwise constant makes any potential vanish at the representatives.
-  have hrange : LinearMap.range (d.domRestrict S) = LinearMap.range d := by
-    refine le_antisymm (LinearMap.range_domRestrict_le_range d S) ?_
-    rintro _ ⟨f, rfl⟩
-    let g : V(G) → K := f ∘ r ∘ G.toSimpleGraph.connectedComponentMk
-    have hg : g ∈ LinearMap.ker d := by
-      apply (mem_ker_edgeDifferentialLinear_iff K o g).mpr
-      intro x y hxy
-      simp only [g, Function.comp_apply, toSimpleGraph_connectedComponentMk_eq_iff.mpr hxy]
-    have hfg : f - g ∈ S := by
-      apply Pi.mem_spanSubset_iff.mpr
-      intro v hv
-      obtain ⟨C, rfl⟩ := Set.notMem_compl_iff.mp hv
-      simp [g, hr]
-    refine ⟨⟨f - g, hfg⟩, ?_⟩
-    rw [LinearMap.domRestrict_apply, map_sub, LinearMap.mem_ker.mp hg, sub_zero]
-  rw [← finrank_range_mulVecLin, ← edgeDifferentialLinear_eq_mulVecLin, ← hrange,
-    LinearMap.finrank_range_of_inj hinj, Pi.dim_spanSubset, Set.ncard_compl,
+  let p := LinearMap.funLeft K K r
+  -- Evaluating at the component representatives splits the inclusion of constant potentials.
+  have hleft : Function.LeftInverse p
+      (LinearMap.funLeft K K G.toSimpleGraph.connectedComponentMk) := by
+    intro f
+    funext C
+    simp [p, LinearMap.funLeft_apply, hr]
+  have hcompl : IsCompl (LinearMap.ker d) (LinearMap.ker p) := by
+    rw [Graph.ker_edgeDifferentialLinear K o]
+    exact LinearMap.isCompl_range_ker_of_leftInverse hleft
+  have hker : LinearMap.ker p = Pi.spanSubset K (Set.range r)ᶜ := by
+    ext f
+    rw [LinearMap.mem_ker_funLeft, Pi.mem_spanSubset_iff]
+    simp
+  rw [← finrank_range_mulVecLin, ← edgeDifferentialLinear_eq_mulVecLin,
+    ← d.quotKerEquivRange.finrank_eq, (Submodule.quotientEquivOfIsCompl _ _ hcompl).finrank_eq,
+    hker, Pi.dim_spanSubset, Set.ncard_compl,
     Set.ncard_range_of_injective (Function.LeftInverse.injective hr), Nat.card_coe_set_eq,
     componentCount_eq_natCard_toSimpleGraph]
 
