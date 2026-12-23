@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+public import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.RealDerivExtensions
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Topology.MetricSpace.Thickening
@@ -16,9 +17,10 @@ import TauCeti.Topology.Compactness.Compact
 # Avoiding poles by an imaginary contour displacement
 
 For a compact parametrized real contour, a denominator which is real on the contour and whose
-complex derivative in the displacement direction has strictly positive real part at its zeros
-can be displaced away from the closed negative imaginary axis by moving the contour a small
-distance in the imaginary direction.
+complex derivative in direction `v` has strictly positive real part at its zeros can be
+displaced away from the closed negative imaginary axis by moving the contour a small distance
+in the direction `I • v`. The imaginary part of the denominator increases along this
+displacement near its zeros.
 Compactness gives one displacement scale for the entire contour and for finitely many
 denominators. The displaced denominators stay nonzero upon addition of any nonnegative
 imaginary regulator, with a uniform positive lower bound proportional to one plus the regulator.
@@ -47,6 +49,17 @@ namespace ContourDeformation
 
 variable {X E : Type*} [TopologicalSpace X] [NormedAddCommGroup E] [NormedSpace ℂ E]
   {γ v : X → E} {D : E → ℂ}
+
+/-- Joint continuity and compactness make membership in an open set uniform in the contour
+parameter for all external parameters near `p₀`. -/
+private theorem eventually_forall_mem_of_continuousAt {P Y : Type*}
+    [TopologicalSpace P] [TopologicalSpace Y] [CompactSpace X]
+    {F : P → X → Y} {p₀ : P} {O : Set Y} (hO : IsOpen O)
+    (hF : ∀ x, ContinuousAt (Function.uncurry F) (p₀, x)) (hmem : ∀ x, F p₀ x ∈ O) :
+    ∀ᶠ p in 𝓝 p₀, ∀ x, F p x ∈ O := by
+  simpa using isCompact_univ.eventually_forall_mem_of_continuousWithinAt
+    (s := univ) (F := F) (p₀ := p₀) subset_rfl hO
+    (fun x _ => (hF x).continuousWithinAt) (fun x _ => hmem x)
 
 /-- Local pole avoidance for a holomorphic denominator along a continuous imaginary
 displacement. The conclusion holds on a neighbourhood in the displacement and contour
@@ -108,10 +121,9 @@ theorem eventually_analyticAt_displaced [CompactSpace X]
     (hγ : Continuous γ) (hv : Continuous v) (hD : ∀ x, AnalyticAt ℂ D (γ x)) :
     ∀ᶠ t : ℝ in 𝓝 0, ∀ x, AnalyticAt ℂ D (γ x + t • (I • v x)) := by
   have hφ : Continuous (fun p : ℝ × X => γ p.2 + p.1 • (I • v p.2)) := by fun_prop
-  simpa using isCompact_univ.eventually_forall_mem_of_continuousWithinAt
-    (s := univ) (F := fun t x => γ x + t • (I • v x)) (p₀ := (0 : ℝ)) subset_rfl
-    (isOpen_analyticAt (𝕜 := ℂ) (f := D)) (fun x _ => hφ.continuousAt.continuousWithinAt)
-    (fun x _ => by simpa using hD x)
+  exact eventually_forall_mem_of_continuousAt (F := fun t x => γ x + t • (I • v x))
+    (isOpen_analyticAt (𝕜 := ℂ) (f := D)) (fun _ => hφ.continuousAt)
+    (fun x => by simpa using hD x)
 
 /-- At sufficiently small positive displacement, a denominator is analytic along the displaced
 compact contour and avoids the closed negative imaginary axis (equivalently, multiplication by
@@ -136,16 +148,25 @@ theorem eventually_analyticAt_displaced_and_neg_I_mul_mem_slitPlane [CompactSpac
     (eventually_analyticAt_displaced hγ hv hD).filter_mono nhdsWithin_le_nhds,
     self_mem_nhdsWithin] with t ht ha htpos x
   refine ⟨ha x, ?_⟩
-  have neg_I_mul_mem_slitPlane_iff {w : ℂ} : -I * w ∈ slitPlane ↔
-      0 < w.im ∨ w.re ≠ 0 := by
-    simp only [mem_slitPlane_iff, neg_mul, neg_re, I_mul_re, neg_neg, neg_im, I_mul_im,
-      neg_ne_zero]
   exact neg_I_mul_mem_slitPlane_iff.mpr (ht x (mem_univ x) htpos).symm
 
 section Parameters
 
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [Finite ι] [CompactSpace X]
   {z₀ : V} {denom : ι → V × E → ℂ}
+
+/-- Imaginary displacement in the contour coordinate leaves the external parameter fixed. -/
+private theorem prod_add_smul_I_zero (z : V) (w u : E) (t : ℝ) :
+    (z, w) + t • (I • ((0 : V), u)) = (z, w + t • (I • u)) := by
+  rw [Prod.smul_zero_mk, Prod.smul_zero_mk, Prod.mk_add_mk, add_zero]
+
+omit [CompactSpace X] in
+/-- An analytic denominator composed with a continuous contour is jointly continuous in the
+external parameter and the contour parameter. -/
+private theorem continuousAt_denominator {φ : X → E} {F : V × E → ℂ} {x : X}
+    (hφ : Continuous φ) (hF : AnalyticAt ℂ F (z₀, φ x)) :
+    ContinuousAt (fun p : V × X => F (p.1, φ p.2)) (z₀, x) :=
+  hF.continuousAt.comp_of_eq (continuous_fst.prodMk (hφ.comp continuous_snd)).continuousAt rfl
 
 /-- For a finite family of denominators jointly analytic in the external parameter and the
 contour variable, one positive displacement scale works for the whole family. At each fixed
@@ -163,25 +184,23 @@ theorem eventually_analyticAt_displaced_denominators_and_neg_I_mul_mem_slitPlane
   have hbase (j : ι) : ∀ᶠ t : ℝ in 𝓝[>] 0, ∀ x,
       AnalyticAt ℂ (denom j) (z₀, γ x + t • (I • v x)) ∧
         -I * denom j (z₀, γ x + t • (I • v x)) ∈ slitPlane := by
-    simpa using eventually_analyticAt_displaced_and_neg_I_mul_mem_slitPlane
-      (γ := fun x => (z₀, γ x)) (v := fun x => ((0 : V), v x))
-      (continuous_const.prodMk hγ) (continuous_const.prodMk hv) (hreal j) (hD j) (hpos j)
+    simpa only [prod_add_smul_I_zero] using
+      eventually_analyticAt_displaced_and_neg_I_mul_mem_slitPlane
+        (γ := fun x => (z₀, γ x)) (v := fun x => ((0 : V), v x))
+        (continuous_const.prodMk hγ) (continuous_const.prodMk hv) (hreal j) (hD j) (hpos j)
   filter_upwards [eventually_all.2 hbase] with t ht
   refine eventually_all.2 fun j => ?_
-  let φ : V × X → V × E := fun p => (p.1, γ p.2 + t • (I • v p.2))
+  let φ : X → E := fun x => γ x + t • (I • v x)
   have hφ : Continuous φ := by fun_prop
-  have ha : ∀ᶠ z in 𝓝 z₀, ∀ x, AnalyticAt ℂ (denom j) (φ (z, x)) := by
-    simpa using isCompact_univ.eventually_forall_mem_of_continuousWithinAt
-      (s := univ) (F := fun z x => φ (z, x)) (p₀ := z₀) subset_rfl
+  have ha : ∀ᶠ z in 𝓝 z₀, ∀ x, AnalyticAt ℂ (denom j) (z, φ x) :=
+    eventually_forall_mem_of_continuousAt (F := fun z x => (z, φ x))
       (isOpen_analyticAt (𝕜 := ℂ) (f := denom j))
-      (fun x _ => hφ.continuousAt.continuousWithinAt) (fun x _ => (ht j x).1)
-  have hs : ∀ᶠ z in 𝓝 z₀, ∀ x, -I * denom j (φ (z, x)) ∈ slitPlane := by
-    simpa using isCompact_univ.eventually_forall_mem_of_continuousWithinAt
-      (s := univ) (F := fun z x => -I * denom j (φ (z, x))) (p₀ := z₀) subset_rfl
-      isOpen_slitPlane (fun x _ => by
-        have hA : AnalyticAt ℂ (denom j) (φ (z₀, x)) := (ht j x).1
-        exact (continuousAt_const.mul (hA.continuousAt.comp hφ.continuousAt)).continuousWithinAt)
-      (fun x _ => (ht j x).2)
+      (fun _ => (continuous_fst.prodMk (hφ.comp continuous_snd)).continuousAt)
+      (fun x => (ht j x).1)
+  have hs : ∀ᶠ z in 𝓝 z₀, ∀ x, -I * denom j (z, φ x) ∈ slitPlane :=
+    eventually_forall_mem_of_continuousAt (F := fun z x => -I * denom j (z, φ x))
+      isOpen_slitPlane (fun x => continuousAt_const.mul (continuousAt_denominator hφ (ht j x).1))
+      (fun x => (ht j x).2)
   filter_upwards [ha, hs] with z hza hzs x
   exact ⟨hza x, hzs x⟩
 
@@ -205,8 +224,8 @@ theorem eventually_exists_pos_forall_mul_one_add_le_norm_add_mul_I
   let K : Set ℂ := ⋃ j, range (fun x => -I * denom j (z₀, φ x))
   have hK : IsCompact K := isCompact_iUnion fun j => isCompact_range
     (continuous_const.mul (continuous_iff_continuousAt.2 fun x =>
-      (hbase j x).1.continuousAt.comp_of_eq (f := fun y : X => (z₀, φ y))
-        (continuous_const.prodMk hφ).continuousAt rfl))
+      (continuousAt_denominator hφ (hbase j x).1).comp
+        (continuous_const.prodMk continuous_id).continuousAt))
   have hKsub : K ⊆ slitPlane := by
     intro w hw
     obtain ⟨j, x, rfl⟩ := mem_iUnion.1 hw
@@ -215,16 +234,11 @@ theorem eventually_exists_pos_forall_mul_one_add_le_norm_add_mul_I
   obtain ⟨c, hc, hbound⟩ :=
     TauCeti.exists_pos_forall_mem_mul_one_add_le_norm_add_of_isCompact hK.cthickening hδK
   have hnear : ∀ᶠ z in 𝓝 z₀, ∀ j x, -I * denom j (z, φ x) ∈ Metric.thickening δ K :=
-    eventually_all.2 fun j => by
-      simpa using isCompact_univ.eventually_forall_mem_of_continuousWithinAt
-        (s := univ) (F := fun z x => -I * denom j (z, φ x)) (p₀ := z₀) subset_rfl
-        Metric.isOpen_thickening (fun x _ => by
-          have hA := (hbase j x).1.continuousAt
-          have hn : ContinuousAt (fun p : V × X => denom j (p.1, φ p.2)) (z₀, x) :=
-            hA.comp_of_eq (f := fun p : V × X => (p.1, φ p.2))
-              (continuous_fst.prodMk (hφ.comp continuous_snd)).continuousAt rfl
-          exact (continuousAt_const.mul hn).continuousWithinAt)
-        (fun x _ => Metric.self_subset_thickening hδ K (mem_iUnion.2 ⟨j, mem_range_self x⟩))
+    eventually_all.2 fun j =>
+      eventually_forall_mem_of_continuousAt (F := fun z x => -I * denom j (z, φ x))
+        Metric.isOpen_thickening
+        (fun x => continuousAt_const.mul (continuousAt_denominator hφ (hbase j x).1))
+        (fun x => Metric.self_subset_thickening hδ K (mem_iUnion.2 ⟨j, mem_range_self x⟩))
   refine ⟨c, hc, hnear.mono fun z hz j x ε hε => ?_⟩
   have h := hbound (-I * denom j (z, φ x))
     (Metric.thickening_subset_cthickening δ K (hz j x)) ε hε
@@ -251,10 +265,11 @@ theorem eventually_displaced_denominators_ne_zero
   exact norm_pos_iff.1 (lt_of_lt_of_le (mul_pos hc (by positivity)) (hz j x ε hε))
 
 omit [Finite ι] in
-/-- The displaced rational contour integral is analytic in the external parameter at
-`z₀`, for all sufficiently small positive displacements and every nonnegative imaginary
-regulator. The denominator hypotheses concern only indices of nonzero exponent. The integrable
-weight may depend on the displacement (for instance through its Jacobian determinant). -/
+/-- The displaced contour integral of an analytic numerator over powers of the regulated
+denominators is analytic in the external parameter at `z₀`, for all sufficiently small positive
+displacements and every nonnegative imaginary regulator. The denominator hypotheses concern
+only indices of nonzero exponent. The integrable weight may depend on the displacement (for
+instance through its Jacobian determinant). -/
 theorem eventually_analyticAt_displaced_integral [Fintype ι] [FiniteDimensional ℂ V]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
     {N : V × E → ℂ} {a : ι → ℕ} {weight : ℝ → X → ℂ}
@@ -270,7 +285,7 @@ theorem eventually_analyticAt_displaced_integral [Fintype ι] [FiniteDimensional
         (N (z, γ x + t • (I • v x)) /
         ∏ j, (denom j (z, γ x + t • (I • v x)) + (ε : ℂ) * I) ^ a j) ∂μ) z₀ := by
   have hn : ∀ᶠ t : ℝ in 𝓝 0, ∀ x, AnalyticAt ℂ N (z₀, γ x + t • (I • v x)) := by
-    simpa using eventually_analyticAt_displaced
+    simpa only [prod_add_smul_I_zero] using eventually_analyticAt_displaced
       (γ := fun x => (z₀, γ x)) (v := fun x => ((0 : V), v x))
       (continuous_const.prodMk hγ) (continuous_const.prodMk hv) hN
   filter_upwards [hn.filter_mono nhdsWithin_le_nhds,
