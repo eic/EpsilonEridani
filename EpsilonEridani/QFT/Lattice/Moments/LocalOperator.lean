@@ -22,13 +22,15 @@ these give the directional expressions used for the all-`n` contractions of the
 spin-`k+1` operators. Such contractions are unaffected by symmetrization or terms
 proportional to the metric.
 
-At fixed renormalization parameters, assume the forward bilocal with endpoints `0` and
-`s • n` represents the collinear density, with the normalization and phase of
+At fixed renormalization parameters, assume the forward bilocal with endpoints `a` and
+`a + s • n` represents the collinear density, with the normalization and phase of
 `GPD.quarkCorrelator_apply` (the inverse Fourier phase in the momentum-fraction correlator).
-Then the local matrix element with `k` factors of `i D_n` divided by two is the Mellin
-moment of order `k`. The analytic condition for differentiating the density transform is
-integrability on its physical support. Smoothness of the transported colour components
-allows differentiation of the bilocal; no equations of motion are required.
+The profile identification with a density supported on `[0, 1]` excludes any negative-`x`
+(antiquark) contribution to the bilocal's Fourier density. In this restricted case the local
+matrix element with `k` factors of `i D_n` divided by two is the Mellin moment of order `k`.
+The analytic condition for differentiating the density transform is integrability on its support.
+Smoothness of the transported colour components allows differentiation of the bilocal; no
+equations of motion are required.
 
 ## References
 
@@ -88,6 +90,14 @@ theorem localCovariantBilinear_gaugeLink_smul (Ω : Lorentz.Vector → G)
     LinearMap.llcomp_apply, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
     W.iterate_covariantDerivAlong_smul, zero_smul, add_zero, LinearIsometryEquiv.inner_map_map]
 
+/-- Rescaling the spin insertion rescales the local matrix element at every derivative order. -/
+@[simp]
+theorem localCovariantBilinear_smul_spin (c : ℂ) (a n : Lorentz.Vector) (v u : H) (k : ℕ) :
+    localCovariantBilinear W ρ ψ (c • A) f a n v u k =
+      c * localCovariantBilinear W ρ ψ A f a n v u k := by
+  simp only [localCovariantBilinear_def, map_smul, LinearMap.smul_apply,
+    W.iterate_covariantDerivAlong_const_smul, inner_smul_right, Finset.mul_sum]
+
 /-- The Taylor derivative of the straight-link bilocal, with the bra kept at the base point,
 is the local bilinear with `k` covariant derivatives on the ket. -/
 theorem iteratedDeriv_quarkBilocal_zero (a n : Lorentz.Vector) (v u : H) (k : ℕ)
@@ -98,37 +108,39 @@ theorem iteratedDeriv_quarkBilocal_zero (a n : Lorentz.Vector) (v u : H) (k : �
   simp only [GPD.quarkBilocal_def, GPD.quarkBilocalOfLink_def, localCovariantBilinear_def]
   have h' (i : Fin 4) : ContDiffAt ℝ k (fun t : ℝ =>
       ⟪ψ f a v (chiralBasis.coord i), ρ (W a (a + t • n))
-        (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i))⟫_ℂ) 0 :=
-    ((innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ).contDiff.contDiffAt.comp 0
-      (h i)
+        (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i))⟫_ℂ) 0 := by
+    simpa only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars', innerSL_apply_apply]
+      using ((innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ).contDiff.contDiffAt.comp
+        0 (h i)
   rw [iteratedDeriv_fun_sum (fun i _ => h' i)]
   refine Finset.sum_congr rfl fun i _ => ?_
   let L := (innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ
   have he := L.iteratedDeriv_comp_left (h i) le_rfl
-  rw [W.iteratedDeriv_transport_zero] at he
-  exact he
+  rw [W.iteratedDeriv_map_apply_add_smul_zero_eq_iterate_covariantDerivAlong] at he
+  simpa only [L, Function.comp_def, ContinuousLinearMap.coe_restrictScalars', innerSL_apply_apply]
+    using he
 
 end Local
 
 variable {Flavor : Type} (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C) (f : Flavor)
 
-/-- The reduced local quark matrix element gives the Mellin moment at the selected scale.
-The physical direction `n` is lightlike and normalized by `P · n = 1` when this is used for
-collinear vector densities. The Fourier identification of the anchored forward profile with
-the given PDF is made explicit, with the sign appropriate to `GPD.quarkCorrelator_apply`. -/
+/-- The reduced local quark matrix element gives the Mellin moment at the selected scale
+for a density with no antiquark contribution. The profile hypothesis `hProfile` together with
+the support hypothesis `hs` forces the negative-`x` part of the bilocal's Fourier density to
+vanish. The physical direction `n` is lightlike and normalized by `P · n = 1` for the collinear
+vector density, with the Fourier sign appropriate to `GPD.quarkCorrelator_apply`. -/
 theorem mellinMoment_eq_localCovariantBilinear
-    (pdf : Pdf Flavor) (Q2 : ℝ) (n : Lorentz.Vector) (u : H) (k : ℕ)
+    (pdf : Pdf Flavor) (Q2 : ℝ) (a n : Lorentz.Vector) (u : H) (k : ℕ)
     (hq : IntegrableOn (fun x => pdf f x Q2) (Set.Icc 0 1))
     (hs : ∀ᵐ x ∂volume, x ∉ Set.Icc (0 : ℝ) 1 → pdf f x Q2 = 0)
-    (h : ∀ j, ContDiffAt ℝ k (fun t : ℝ => ρ (W 0 (t • n))
-      (QuarkSpinor.endLift (vectorSpinInsertion n) (ψ f (t • n) u) (chiralBasis.coord j))) 0)
-    (hProfile : ∀ t : ℝ, GPD.quarkBilocal W ρ ψ (vectorSpinInsertion n) f 0 (t • n) u u =
+    (h : ∀ j, ContDiffAt ℝ k (fun t : ℝ => ρ (W a (a + t • n))
+      (QuarkSpinor.endLift (vectorSpinInsertion n) (ψ f (a + t • n) u) (chiralBasis.coord j))) 0)
+    (hProfile : ∀ t : ℝ,
+      GPD.quarkBilocal W ρ ψ (vectorSpinInsertion n) f a (a + t • n) u u =
       2 * Ioffe.lightConeIoffeTimeDistribution (fun x => pdf f x Q2) (-t)) :
     (mellinMoment pdf k f Q2 : ℂ) = Complex.I ^ k / 2 *
-      localCovariantBilinear W ρ ψ (vectorSpinInsertion n) f 0 n u u k := by
-  have hD := iteratedDeriv_quarkBilocal_zero W ρ ψ (vectorSpinInsertion n) f 0 n u u k
-    (by simpa only [zero_add] using h)
-  simp only [zero_add] at hD
+      localCovariantBilinear W ρ ψ (vectorSpinInsertion n) f a n u u k := by
+  have hD := iteratedDeriv_quarkBilocal_zero W ρ ψ (vectorSpinInsertion n) f a n u u k h
   rw [← hD, funext hProfile, iteratedDeriv_const_mul_field, iteratedDeriv_comp_neg,
     neg_zero,
     Ioffe.iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinMoment pdf f Q2 k hq hs]
