@@ -202,18 +202,12 @@ theorem isSpanningForest_union_iff_of_subsingleton_inter_vertexSet {H : Graph α
   have hc : (h.union.restrict F).componentCount = h.union.componentCount ↔
       (G.restrict F).componentCount = G.componentCount ∧
       (H.restrict F).componentCount = H.componentCount := by
+    have hcU := h.componentCount_union_of_subsingleton_inter_vertexSet hV
+    have hcR :=
+      (Compatible.of_disjoint_edgeSet hrE).componentCount_union_of_subsingleton_inter_vertexSet hrV
+    rw [vertexSet_restrict, vertexSet_restrict] at hcR
     rw [hr]
-    rcases hV.eq_empty_or_singleton with hempty | ⟨x, hx⟩
-    · have hd : Disjoint V(G) V(H) := Set.disjoint_iff_inter_eq_empty.mpr hempty
-      rw [h.componentCount_union_of_disjoint hd,
-        (Compatible.of_disjoint_edgeSet hrE).componentCount_union_of_disjoint (by simpa using hd)]
-      omega
-    · rw [h.componentCount_union_of_inter_vertexSet_eq_singleton hx,
-        (Compatible.of_disjoint_edgeSet hrE).componentCount_union_of_inter_vertexSet_eq_singleton
-          (by simpa using hx)]
-      have hxG : x ∈ V(G) := (show x ∈ V(G) ∩ V(H) by simp [hx]).1
-      have hpos := componentCount_pos_of_mem hxG
-      omega
+    omega
   simp only [isSpanningForest_iff_componentCount_restrict_eq, Compatible.edgeSet_union,
     hF, inter_subset_right, true_and, restrict_inter_edgeSet]
   rw [hc, hr, isForest_union_iff_of_subsingleton_inter_vertexSet hrE hrV]

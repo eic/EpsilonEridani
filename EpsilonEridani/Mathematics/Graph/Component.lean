@@ -446,6 +446,20 @@ theorem componentCount_union_of_inter_vertexSet_eq_singleton
     Nat.card_sum, componentCount_def, componentCount_def, hcard]
   omega
 
+/-- In a compatible union with at most one common vertex, the component count is the sum of
+the two component counts less the number of shared vertices. -/
+theorem componentCount_union_of_subsingleton_inter_vertexSet
+    [Finite G.ConnectedComponent] [Finite H.ConnectedComponent]
+    (h : G.Compatible H) (hV : (V(G) ∩ V(H)).Subsingleton) :
+    h.union.componentCount + (V(G) ∩ V(H)).ncard = G.componentCount + H.componentCount := by
+  rcases hV.eq_empty_or_singleton with hempty | ⟨x, hx⟩
+  · rw [h.componentCount_union_of_disjoint (Set.disjoint_iff_inter_eq_empty.mpr hempty),
+      hempty, Set.ncard_empty, add_zero]
+  · rw [h.componentCount_union_of_inter_vertexSet_eq_singleton hx, hx, Set.ncard_singleton]
+    have hmem : x ∈ V(G) ∩ V(H) := hx ▸ Set.mem_singleton x
+    have hpos := componentCount_pos_of_mem hmem.1
+    omega
+
 end Compatible
 
 end Graph
