@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.PVES.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.LowEnergyCouplings
 public import EpsilonEridani.Particles.Parton.PDF.Isospin
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Isospin
+import EpsilonEridani.Mathematics.Algebra.BigOperators.Group.Finset.BasicExtensions
 
 /-!
 # The parity-violating asymmetry in the parton model, and the isoscalar target
@@ -39,12 +40,13 @@ their valence fraction `R_V = (u - ū) / (u + ū)`, and the slope is
 `isoscalarAsymmetryPVSlope = -(3 / (5 q)) ((2 C_{1u} - C_{1d}) + R_V (Y₋ / P) (2 C_{2u} - C_{2d}))`
 
 plus the contribution of the remaining flavours, `isoscalarAsymmetryPVRemainder`, which is
-exhibited exactly and vanishes when the other flavours carry no density. In the valence
-approximation, `ū = 0`, `R_V = 1` and the slope depends on the electroweak couplings and the
-inelasticity alone. The three assumptions are kept separate: isospin symmetry and the treatment
-of the deuteron as a free isoscalar target are used only through the two equalities of densities,
-so a nuclear correction enters as a violation of those equalities; the neglect of heavier
-flavours is the vanishing of the remainder.
+exhibited exactly and vanishes when the other flavours carry no density. If moreover
+`ū = 0`, `u ≠ 0` and the other flavours carry no density, then `R_V = 1`, the remainder
+vanishes, and the slope depends on the electroweak couplings and the inelasticity alone. The
+three assumptions are kept separate: isospin symmetry and the treatment of the deuteron as a free
+isoscalar target are used only through the two equalities of densities, so a nuclear correction
+enters as a violation of those equalities; the neglect of heavier flavours is the vanishing of the
+remainder.
 
 ## Main definitions
 
@@ -58,8 +60,13 @@ flavours is the vanishing of the remainder.
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add`: for an
   isoscalar target, the slope is the Cahn-Gilman slope plus the heavier-flavour remainder.
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage`: the same for the
-  isoscalar average of a proton and its isospin partner, with no assumption on the densities.
-* `isoscalarAsymmetryPVRemainder_eq_zero`: the remainder vanishes without heavier flavours.
+  isoscalar average of a proton and its isospin partner, without assuming the up/down density
+  equalities, which isospin supplies, and with the valence fraction
+  `(u - ū + d - dbar) / (u + ū + d + dbar)` in the proton densities; the proton's
+  `u + ū + d + dbar` and the target's electromagnetic sum must still be nonzero.
+* `isoscalarAsymmetryPVRemainder_eq_zero`: the remainder vanishes without heavier flavours, as do
+  the flavour sums over them (`sum_compl_mul_quarkAddAntiquark_eq_zero`,
+  `sum_compl_mul_quarkSubAntiquark_eq_zero`).
 * `isBigO_asymmetryPV_propagator_sub_isoscalarAsymmetryPVSlope_add_mul`: the isoscalar asymmetry
   itself is `κ r` times the slope, up to `O(r²)` in the propagator ratio `r = Q² / M_Z²`.
 * `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_one`: with
@@ -85,8 +92,8 @@ namespace EpsilonEridani.QFT.Scattering.DIS.PVES
 
 open Asymptotics Topology Inclusive CrossSection Electroweak
 open Particles.Parton (Species)
-open Particles.Parton.PDF (Pdf quarkAddAntiquark quarkSubAntiquark speciesSwapFlavor
-  speciesSwapFlavor_apply isoscalarAverage)
+open Particles.Parton.PDF (Pdf quarkAddAntiquark quarkSubAntiquark quarkAddAntiquark_apply
+  quarkSubAntiquark_apply speciesSwapFlavor speciesSwapFlavor_apply isoscalarAverage)
 
 variable {Flavor : Type} [Fintype Flavor]
 
@@ -106,27 +113,25 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO (hx : x ≠ 0) :
           + Yminus y * ∑ i, e i * ℓ.c2 (c i) * quarkSubAntiquark f i x Q2) /
         (q * (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) *
           ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2) := by
-  set P := Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2
-  set A := ∑ i, e i * (c i).gV * quarkAddAntiquark f i x Q2
-  set B := ∑ i, e i * (c i).gA * quarkSubAntiquark f i x Q2
   -- Pull the constant couplings out of the flavour sums.
-  have hA : ∑ i, e i * ℓ.c1 (c i) * quarkAddAntiquark f i x Q2 = 2 * ℓ.gA * A := by
-    simp only [A, Finset.mul_sum, FermionNeutralCurrentCouplings.c1_def]
+  have hA : ∑ i, e i * ℓ.c1 (c i) * quarkAddAntiquark f i x Q2 =
+      2 * ℓ.gA * ∑ i, e i * (c i).gV * quarkAddAntiquark f i x Q2 := by
+    simp only [Finset.mul_sum, FermionNeutralCurrentCouplings.c1_def]
     exact Finset.sum_congr rfl fun i _ => by ring
-  have hB : ∑ i, e i * ℓ.c2 (c i) * quarkSubAntiquark f i x Q2 = 2 * ℓ.gV * B := by
-    simp only [B, Finset.mul_sum, FermionNeutralCurrentCouplings.c2_def]
+  have hB : ∑ i, e i * ℓ.c2 (c i) * quarkSubAntiquark f i x Q2 =
+      2 * ℓ.gV * ∑ i, e i * (c i).gA * quarkSubAntiquark f i x Q2 := by
+    simp only [Finset.mul_sum, FermionNeutralCurrentCouplings.c2_def]
     exact Finset.sum_congr rfl fun i _ => by ring
-  have hB2 : xf3NCLO e (fun i => (c i).gA) f x Q2 = x * (2 * B) := by
-    simp only [xf3NCLO_def, B, Finset.mul_sum, Particles.Parton.PDF.quarkSubAntiquark_apply]
+  have hB2 : xf3NCLO e (fun i => (c i).gA) f x Q2 =
+      x * (2 * ∑ i, e i * (c i).gA * quarkSubAntiquark f i x Q2) := by
+    simp only [xf3NCLO_def, Finset.mul_sum, quarkSubAntiquark_apply]
     exact Finset.sum_congr rfl fun i _ => by ring
-  -- Every term carries a factor `x`, which cancels.
   rw [asymmetryPVSlope_def, crossSectionBracket_neutralCurrentStructureFunctionsLO_photon,
     crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ,
-    x_mul_neutralCurrentStructureFunctionsLO_gammaZF3, hB2, hA, hB,
-    show ∀ a b : ℝ, q * (x * (a * b)) = x * (q * a * b) from fun _ _ => by ring,
-    show ℓ.gA * (x * (2 * P * A)) + ℓ.gV * (Yminus y * (x * (2 * B))) =
-      x * (P * (2 * ℓ.gA * A) + Yminus y * (2 * ℓ.gV * B)) by ring,
-    neg_div, neg_div, mul_div_mul_left _ _ hx]
+    x_mul_neutralCurrentStructureFunctionsLO_gammaZF3, hB2, hA, hB]
+  -- Every term carries a factor `x`, which cancels.
+  refine Eq.trans ?_ (mul_div_mul_left _ _ hx)
+  congr 1 <;> ring
 
 end partonModel
 
@@ -196,18 +201,36 @@ theorem isoscalarAsymmetryPVRemainder_def (u d : Flavor) :
           ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, e i ^ 2 * quarkAddAntiquark f i x Q2)) :=
   (rfl)
 
+/-- **No density beyond `u` and `d`, `q + qbar`.** If every flavour other than `u` and `d` has
+vanishing quark and antiquark densities at the kinematic point, every weighted sum of `q + qbar`
+over those flavours vanishes. -/
+theorem sum_compl_mul_quarkAddAntiquark_eq_zero {u d : Flavor}
+    (h : ∀ i, i ≠ u → i ≠ d → f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0)
+    (g : Flavor → ℝ) :
+    ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, g i * quarkAddAntiquark f i x Q2 = 0 := by
+  refine Finset.sum_eq_zero fun i hi => ?_
+  simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hi
+  simp [(h i hi.1 hi.2).1, (h i hi.1 hi.2).2]
+
+/-- **No density beyond `u` and `d`, `q - qbar`.** If every flavour other than `u` and `d` has
+vanishing quark and antiquark densities at the kinematic point, every weighted sum of `q - qbar`
+over those flavours vanishes. -/
+theorem sum_compl_mul_quarkSubAntiquark_eq_zero {u d : Flavor}
+    (h : ∀ i, i ≠ u → i ≠ d → f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0)
+    (g : Flavor → ℝ) :
+    ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, g i * quarkSubAntiquark f i x Q2 = 0 := by
+  refine Finset.sum_eq_zero fun i hi => ?_
+  simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hi
+  simp [(h i hi.1 hi.2).1, (h i hi.1 hi.2).2]
+
 /-- **Without heavier flavours there is no remainder.** If every flavour other than `u` and `d`
 has vanishing quark and antiquark densities at the kinematic point, the remainder vanishes. -/
 theorem isoscalarAsymmetryPVRemainder_eq_zero {u d : Flavor}
     (h : ∀ i, i ≠ u → i ≠ d → f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0) :
     isoscalarAsymmetryPVRemainder M x Q2 y q C e c f u d = 0 := by
-  have h0 (g : Flavor → ℝ) : ∑ i ∈ ({u, d} : Finset Flavor)ᶜ,
-      g i * quarkAddAntiquark f i x Q2 = 0 ∧ ∑ i ∈ ({u, d} : Finset Flavor)ᶜ,
-      g i * quarkSubAntiquark f i x Q2 = 0 := by
-    constructor <;> refine Finset.sum_eq_zero fun i hi => ?_ <;>
-    · simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hi
-      simp [(h i hi.1 hi.2).1, (h i hi.1 hi.2).2]
-  rw [isoscalarAsymmetryPVRemainder_def, (h0 _).1, (h0 _).1, (h0 _).2]
+  rw [isoscalarAsymmetryPVRemainder_def, sum_compl_mul_quarkAddAntiquark_eq_zero x Q2 f h,
+    sum_compl_mul_quarkAddAntiquark_eq_zero x Q2 f h,
+    sum_compl_mul_quarkSubAntiquark_eq_zero x Q2 f h]
   simp
 
 /-- **The isoscalar asymmetry.** Let the flavours `u ≠ d` carry the charges `2/3` and `-1/3` and
@@ -227,34 +250,39 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetr
       isoscalarAsymmetryPVSlope M x Q2 y q
           (quarkSubAntiquark f u x Q2 / quarkAddAntiquark f u x Q2) C +
         isoscalarAsymmetryPVRemainder M x Q2 y q C e c f u d := by
-  -- Split every flavour sum into its `u` and `d` terms and the rest.
-  have hsplit (g : Flavor → ℝ) : ∑ i, g i = g u + g d + ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, g i := by
-    rw [← Finset.sum_add_sum_compl {u, d} g, Finset.sum_pair hud]
   have hSd : quarkAddAntiquark f d x Q2 = quarkAddAntiquark f u x Q2 := by
-    simp only [Particles.Parton.PDF.quarkAddAntiquark_apply, hq, hqbar]
+    simp only [quarkAddAntiquark_apply, hq, hqbar]
   have hVd : quarkSubAntiquark f d x Q2 = quarkSubAntiquark f u x Q2 := by
-    simp only [Particles.Parton.PDF.quarkSubAntiquark_apply, hq, hqbar]
-  rw [hsplit] at hD
-  rw [asymmetryPVSlope_neutralCurrentStructureFunctionsLO M x Q2 y q C.electron e c f hx, hsplit,
-    hsplit, hsplit, isoscalarAsymmetryPVSlope_def, isoscalarAsymmetryPVRemainder_def]
+    simp only [quarkSubAntiquark_apply, hq, hqbar]
+  -- The electromagnetic sum is `(5/9) (u + ū)` plus that of the other flavours, which is the
+  -- denominator of the remainder.
+  have hE : ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2 =
+      5 / 9 * quarkAddAntiquark f u x Q2 +
+        ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, e i ^ 2 * quarkAddAntiquark f i x Q2 := by
+    rw [Fintype.sum_eq_add_add_sum_compl hud, heu, hed, hSd]
+    ring
+  rw [asymmetryPVSlope_neutralCurrentStructureFunctionsLO M x Q2 y q C.electron e c f hx,
+    isoscalarAsymmetryPVSlope_def, isoscalarAsymmetryPVRemainder_def, ← hE]
+  generalize ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2 = E at hD hE ⊢
+  -- Split the parity-violating flavour sums into their `u` and `d` terms and the rest.
+  rw [Fintype.sum_eq_add_add_sum_compl hud, Fintype.sum_eq_add_add_sum_compl hud]
   simp only [heu, hed, hcu, hcd, hSd, hVd, NeutralCurrentCouplings.c1Up_def,
     NeutralCurrentCouplings.c1Down_def, NeutralCurrentCouplings.c2Up_def,
-    NeutralCurrentCouplings.c2Down_def] at hD ⊢
+    NeutralCurrentCouplings.c2Down_def]
   rcases eq_or_ne q 0 with rfl | hq0
   · simp
   -- What is left is an identity of rational functions in the light densities `S`, `V`, the
-  -- heavier-flavour sums `A`, `B`, `D'`, the inelasticity factors and the couplings.
-  generalize quarkAddAntiquark f u x Q2 = S at hS hD ⊢
+  -- heavier-flavour sums `A`, `B`, `D'`, the electromagnetic sum `E`, the inelasticity factors
+  -- and the couplings.
+  generalize quarkAddAntiquark f u x Q2 = S at hS hE ⊢
   generalize quarkSubAntiquark f u x Q2 = V
   generalize ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, e i * C.electron.c1 (c i) * quarkAddAntiquark f i x Q2
     = A
   generalize ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, e i * C.electron.c2 (c i) * quarkSubAntiquark f i x Q2
     = B
-  generalize ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, e i ^ 2 * quarkAddAntiquark f i x Q2 = D' at hD ⊢
+  generalize ∑ i ∈ ({u, d} : Finset Flavor)ᶜ, e i ^ 2 * quarkAddAntiquark f i x Q2 = D' at hE ⊢
   generalize Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 = P at hP ⊢
-  rw [show (2 / 3 : ℝ) ^ 2 * S + (-1 / 3) ^ 2 * S + D' = 5 / 9 * S + D' by ring] at hD ⊢
-  generalize hE : 5 / 9 * S + D' = E at hD ⊢
-  obtain rfl : D' = E - 5 / 9 * S := by linear_combination hE
+  obtain rfl : D' = E - 5 / 9 * S := by linear_combination -hE
   field_simp
   ring
 
@@ -301,17 +329,14 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetr
       isoscalarAsymmetryPVSlope M x Q2 y q 1 C := by
   classical
   have hS : quarkAddAntiquark f u x Q2 = f (.quark u) x Q2 := by
-    simp [Particles.Parton.PDF.quarkAddAntiquark_apply, hubar]
+    simp [quarkAddAntiquark_apply, hubar]
   have hV : quarkSubAntiquark f u x Q2 = f (.quark u) x Q2 := by
-    simp [Particles.Parton.PDF.quarkSubAntiquark_apply, hubar]
+    simp [quarkSubAntiquark_apply, hubar]
   -- Only the up and down flavours contribute to the electromagnetic sum, equally.
   have hD : ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2 = 5 / 9 * f (.quark u) x Q2 := by
-    rw [← Finset.sum_add_sum_compl {u, d}, Finset.sum_pair hud,
-      Finset.sum_eq_zero fun i hi => ?_]
-    · simp only [Particles.Parton.PDF.quarkAddAntiquark_apply, heu, hed, ← hq, ← hqbar, hubar]
-      ring
-    · simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hi
-      simp [(hheavy i hi.1 hi.2).1, (hheavy i hi.1 hi.2).2]
+    rw [Fintype.sum_eq_add_add_sum_compl hud, sum_compl_mul_quarkAddAntiquark_eq_zero x Q2 f hheavy]
+    simp only [quarkAddAntiquark_apply, heu, hed, ← hq, ← hqbar, hubar]
+    ring
   have hD0 : ∑ i, e i ^ 2 * quarkAddAntiquark f i x Q2 ≠ 0 := by
     rw [hD]
     exact mul_ne_zero (by norm_num) hu
@@ -320,30 +345,44 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetr
     isoscalarAsymmetryPVRemainder_eq_zero M x Q2 y q C e c f hheavy, add_zero, hS, hV,
     div_self hu]
 
-/-- **The free deuteron.** If the target is the isoscalar average of a proton with densities `p`
+/-- **The free deuteron.** Let the target be the isoscalar average of a proton with densities `p`
 and of the neutron obtained from it by exchanging the up and down flavours, as exact isospin
-symmetry gives for a deuteron treated as a free proton-neutron pair, then the conclusion of
-`asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add`
-holds with no further assumption on the densities: the slope is the Cahn-Gilman slope at the
-target's valence fraction plus the heavier-flavour remainder. -/
+symmetry gives for a deuteron treated as a free proton-neutron pair. Its up and down densities
+are then equal, so the density equalities of
+`asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add` need not be
+assumed. With the flavours `u ≠ d`, charges and couplings as there, at `x ≠ 0`, with
+`P = Y₊ - 2 M² x² y² / Q²` nonzero, the proton's `u + ū + d + dbar` nonzero and the target's
+electromagnetic sum `Σᵢ eᵢ² (qᵢ + qbarᵢ)` nonzero, the slope is the Cahn-Gilman slope at the
+valence fraction `(u - ū + d - dbar) / (u + ū + d + dbar)` of the proton plus the
+heavier-flavour remainder of the target. -/
 theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage
     (p : Pdf (Species Flavor)) {u d : Flavor} (hud : u ≠ d) (heu : e u = 2 / 3)
     (hed : e d = -1 / 3) (hcu : c u = C.upType) (hcd : c d = C.downType) (hx : x ≠ 0)
     (hP : Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 ≠ 0)
-    (hS : quarkAddAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) u x Q2 ≠ 0)
+    (hS : quarkAddAntiquark p u x Q2 + quarkAddAntiquark p d x Q2 ≠ 0)
     (hD : ∑ i, e i ^ 2 *
       quarkAddAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) i x Q2 ≠ 0) :
     asymmetryPVSlope M x Q2 y q C.electron
         (neutralCurrentStructureFunctionsLO e c (isoscalarAverage p (speciesSwapFlavor u d p)) x
           Q2) =
       isoscalarAsymmetryPVSlope M x Q2 y q
-          (quarkSubAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) u x Q2 /
-            quarkAddAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) u x Q2) C +
+          ((quarkSubAntiquark p u x Q2 + quarkSubAntiquark p d x Q2) /
+            (quarkAddAntiquark p u x Q2 + quarkAddAntiquark p d x Q2)) C +
         isoscalarAsymmetryPVRemainder M x Q2 y q C e c
           (isoscalarAverage p (speciesSwapFlavor u d p)) u d := by
-  -- Each light density of the average is the mean of the proton's up and down densities.
+  -- The light densities of the average at `u` are the means of the proton's at `u` and `d`.
+  have hSu := Particles.Parton.PDF.quarkAddAntiquark_isoscalarAverage_speciesSwapFlavor_left p u d
+    x Q2
+  have hR : (quarkSubAntiquark p u x Q2 + quarkSubAntiquark p d x Q2) /
+      (quarkAddAntiquark p u x Q2 + quarkAddAntiquark p d x Q2) =
+      quarkSubAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) u x Q2 /
+        quarkAddAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) u x Q2 := by
+    rw [hSu, Particles.Parton.PDF.quarkSubAntiquark_isoscalarAverage_speciesSwapFlavor_left,
+      div_div_div_cancel_right₀ two_ne_zero]
+  rw [hR]
   refine asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_isoscalarAsymmetryPVSlope_add
-    M x Q2 y q C e c _ hud heu hed hcu hcd ?_ ?_ hx hP hS hD <;>
+    M x Q2 y q C e c _ hud heu hed hcu hcd ?_ ?_ hx hP
+    (by rw [hSu]; exact div_ne_zero hS two_ne_zero) hD <;>
   · simp only [Particles.Parton.PDF.isoscalarAverage_apply, speciesSwapFlavor_apply,
       Species.map_quark, Species.map_antiquark, Equiv.swap_apply_left, Equiv.swap_apply_right]
     ring

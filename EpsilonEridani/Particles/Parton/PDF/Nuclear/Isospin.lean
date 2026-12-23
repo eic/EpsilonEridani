@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Basic
+public import EpsilonEridani.Particles.Parton.PDF.Isospin
 import EpsilonEridani.Mathematics.LinearAlgebra.AffineSpace.MidpointExtensions
 
 /-!
@@ -66,6 +67,10 @@ isovector combination `f_i^A - f_{τ i}^A` is the bound proton's scaled by `-11 
 
 ## Main statements
 
+* `quarkAddAntiquark_isoscalarAverage_speciesSwapFlavor_left`, `..._right`, `..._of_ne` and their
+  `quarkSubAntiquark` analogues: for the isoscalar average of densities `p` and of their isospin
+  partner `speciesSwapFlavor u d p`, the `q + qbar` and `q - qbar` densities at `u` and at `d` are
+  the means of the `u` and `d` values for `p`, and at every other flavour they are those of `p`.
 * `IsospinDecomposition.exists_shift_eq`, `IsospinDecomposition.shift_injective`: the
   decompositions of a nuclear density are exactly the shifts of any one of them, each reached once.
 * `IsospinDecomposition.boundIsospinSymmetry_shift_iff`: a shift by `g` preserves bound isospin
@@ -251,6 +256,75 @@ lemma comap_isoscalarAverage_comap_self {τ : Flavor → Flavor} (hτ : Function
   funext i x Q2
   simp only [comap_apply, isoscalarAverage_apply, hτ i]
   ring
+
+section isospinPartner
+
+/-! ### The isoscalar average of a hadron and its isospin partner
+
+For densities `p` over parton species and two flavours `u`, `d`, the isoscalar average of `p`
+and of its isospin partner `PDF.speciesSwapFlavor u d p` has, in each of the flavour
+combinations `q + qbar` and `q - qbar`, the mean of the `u` and `d` values of `p` at both `u`
+and `d`, and the value of `p` at every other flavour. -/
+
+variable [DecidableEq Flavor] (p : Pdf (Species Flavor)) (u d : Flavor) (x Q2 : ℝ)
+
+/-- The quark plus antiquark density of the isoscalar average of `p` and its isospin partner at
+the flavour `u` is the mean of the `u` and `d` values for `p`. -/
+theorem quarkAddAntiquark_isoscalarAverage_speciesSwapFlavor_left :
+    quarkAddAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) u x Q2 =
+      (quarkAddAntiquark p u x Q2 + quarkAddAntiquark p d x Q2) / 2 := by
+  simp only [quarkAddAntiquark_apply, isoscalarAverage_apply, speciesSwapFlavor_apply,
+    Species.map_quark, Species.map_antiquark, Equiv.swap_apply_left]
+  ring
+
+/-- The quark plus antiquark density of the isoscalar average of `p` and its isospin partner at
+the flavour `d` is the mean of the `u` and `d` values for `p`. -/
+theorem quarkAddAntiquark_isoscalarAverage_speciesSwapFlavor_right :
+    quarkAddAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) d x Q2 =
+      (quarkAddAntiquark p u x Q2 + quarkAddAntiquark p d x Q2) / 2 := by
+  simp only [quarkAddAntiquark_apply, isoscalarAverage_apply, speciesSwapFlavor_apply,
+    Species.map_quark, Species.map_antiquark, Equiv.swap_apply_right]
+  ring
+
+/-- At a flavour `i` other than `u` and `d`, the quark plus antiquark density of the isoscalar
+average of `p` and its isospin partner is that of `p`. -/
+theorem quarkAddAntiquark_isoscalarAverage_speciesSwapFlavor_of_ne {i : Flavor} (hu : i ≠ u)
+    (hd : i ≠ d) :
+    quarkAddAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) i x Q2 =
+      quarkAddAntiquark p i x Q2 := by
+  simp only [quarkAddAntiquark_apply, isoscalarAverage_apply, speciesSwapFlavor_apply,
+    Species.map_quark, Species.map_antiquark, Equiv.swap_apply_of_ne_of_ne hu hd]
+  ring
+
+/-- The signed valence density of the isoscalar average of `p` and its isospin partner at the
+flavour `u` is the mean of the `u` and `d` values for `p`. -/
+theorem quarkSubAntiquark_isoscalarAverage_speciesSwapFlavor_left :
+    quarkSubAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) u x Q2 =
+      (quarkSubAntiquark p u x Q2 + quarkSubAntiquark p d x Q2) / 2 := by
+  simp only [quarkSubAntiquark_apply, isoscalarAverage_apply, speciesSwapFlavor_apply,
+    Species.map_quark, Species.map_antiquark, Equiv.swap_apply_left]
+  ring
+
+/-- The signed valence density of the isoscalar average of `p` and its isospin partner at the
+flavour `d` is the mean of the `u` and `d` values for `p`. -/
+theorem quarkSubAntiquark_isoscalarAverage_speciesSwapFlavor_right :
+    quarkSubAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) d x Q2 =
+      (quarkSubAntiquark p u x Q2 + quarkSubAntiquark p d x Q2) / 2 := by
+  simp only [quarkSubAntiquark_apply, isoscalarAverage_apply, speciesSwapFlavor_apply,
+    Species.map_quark, Species.map_antiquark, Equiv.swap_apply_right]
+  ring
+
+/-- At a flavour `i` other than `u` and `d`, the signed valence density of the isoscalar average
+of `p` and its isospin partner is that of `p`. -/
+theorem quarkSubAntiquark_isoscalarAverage_speciesSwapFlavor_of_ne {i : Flavor} (hu : i ≠ u)
+    (hd : i ≠ d) :
+    quarkSubAntiquark (isoscalarAverage p (speciesSwapFlavor u d p)) i x Q2 =
+      quarkSubAntiquark p i x Q2 := by
+  simp only [quarkSubAntiquark_apply, isoscalarAverage_apply, speciesSwapFlavor_apply,
+    Species.map_quark, Species.map_antiquark, Equiv.swap_apply_of_ne_of_ne hu hd]
+  ring
+
+end isospinPartner
 
 namespace NuclearPdf
 
