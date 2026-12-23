@@ -148,8 +148,10 @@ def operator (m : ℝ) (Dt : A) (D : Fin 3 → A) : BilinearTerm → Matrix (Fin
   | darwin => ((1 / (8 * (m : ℂ) ^ 2)) : ℂ) • Matrix.scalar _
       (∑ j, ⁅D j, chromoelectric Dt D j⁆)
   | spinOrbit => (I / (8 * (m : ℂ) ^ 2)) • vectorMatrixOp (fun j =>
-      ⁅D (j + 1), chromoelectric Dt D (j + 2)⁆ -
-      ⁅D (j + 2), chromoelectric Dt D (j + 1)⁆)
+      D (j + 1) * chromoelectric Dt D (j + 2) +
+      chromoelectric Dt D (j + 2) * D (j + 1) -
+      D (j + 2) * chromoelectric Dt D (j + 1) -
+      chromoelectric Dt D (j + 1) * D (j + 2))
 
 -- Simplify the individual terms while keeping operators with an arbitrary label intact.
 attribute [simp] operator.eq_1 operator.eq_2 operator.eq_3 operator.eq_4
