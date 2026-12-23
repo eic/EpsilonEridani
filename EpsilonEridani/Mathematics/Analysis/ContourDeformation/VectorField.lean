@@ -213,8 +213,8 @@ theorem exists_contDiff_forall_mem_admissibleDirections [Finite ι] [FiniteDimen
 finitely many constraints `c i ≤ f i k`, with the tangent space at `k` the direction
 `faceDirection f c k` of the face through `k`, pointwise admissible directions glue to a smooth
 vector field tangent to the faces. The polyhedron is closed and its face directions do not
-shrink nearby (`eventually_faceDirection_le`), so only the hypotheses on the denominators
-remain. -/
+shrink nearby (`isClosed_polyhedron`, `eventually_faceDirection_le`), so only the hypotheses
+on the denominators remain. -/
 theorem exists_contDiff_forall_mem_admissibleDirections_faceDirection {κ : Type*} [Finite ι]
     [Finite κ] [FiniteDimensional ℝ E] {f : κ → Module.Dual ℝ E} {c : κ → ℝ}
     (hD : ∀ j, ContinuousOn (D j) (TauCeti.polyhedron f c))
@@ -224,13 +224,7 @@ theorem exists_contDiff_forall_mem_admissibleDirections_faceDirection {κ : Type
     ∃ v : E → E, ContDiff ℝ ∞ v ∧
       ∀ k ∈ TauCeti.polyhedron f c, v k ∈ admissibleDirections D (faceDirection f c) k := by
   have hf : ∀ i, Continuous (f i) := fun i => LinearMap.continuous_of_finiteDimensional (f i)
-  have hK : IsClosed (TauCeti.polyhedron f c) := by
-    have h : TauCeti.polyhedron f c = ⋂ i, {x | c i ≤ f i x} := by
-      ext x
-      simp [TauCeti.mem_polyhedron]
-    rw [h]
-    exact isClosed_iInter fun i => isClosed_le continuous_const (hf i)
-  exact exists_contDiff_forall_mem_admissibleDirections hK hD hD'
+  exact exists_contDiff_forall_mem_admissibleDirections (isClosed_polyhedron hf) hD hD'
     (fun k _ => nhdsWithin_le_nhds (eventually_faceDirection_le k fun i => (hf i).continuousAt))
     hne
 

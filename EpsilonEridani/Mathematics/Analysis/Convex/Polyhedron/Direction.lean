@@ -41,6 +41,8 @@ domain needs: face directions serve as the tangent spaces of the boundary strata
   polyhedron, the face direction is the vector span of the face of the polyhedron through `k`.
 * `EpsilonEridani.eventually_faceDirection_le`: face directions of a polyhedron do not shrink
   near a point.
+* `EpsilonEridani.isClosed_polyhedron`: a polyhedron cut out by continuous linear forms is
+  closed.
 
 ## References
 
@@ -125,6 +127,15 @@ theorem vectorSpan_polyhedron_inter_setOf_subset_activeSet_eq [Finite κ] {k : E
 section
 
 variable [TopologicalSpace E]
+
+/-- A polyhedron cut out by continuous linear forms is closed: it is an intersection of closed
+half-spaces. -/
+theorem isClosed_polyhedron (hf : ∀ i, Continuous (f i)) : IsClosed (TauCeti.polyhedron f c) := by
+  have h : TauCeti.polyhedron f c = ⋂ i, {x | c i ≤ f i x} := by
+    ext x
+    simp [TauCeti.mem_polyhedron]
+  rw [h]
+  exact isClosed_iInter fun i => isClosed_le continuous_const (hf i)
 
 /-- Near a point `k`, the active constraints are among those active at `k`, so the face
 directions at `k` are face directions at every nearby point. -/
