@@ -85,8 +85,8 @@ On the orbital-spin space, with the orbital angular momentum
 
 * the orbital angular momentum of the operator field `r ↦ S₁₂(r) = |r|² S₁₂(r̂)` is
   `-[S · b, S₁₂(r)]` (`orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt`), so
-  by `totalAngularMomentumAlong_clm_apply` the quadratic tensor operator commutes with `J · b` at
-  every point at which the wave function is differentiable
+  by `totalAngularMomentumAlong_clm_apply_of_orbitalAngularMomentumAlong_eq` the quadratic tensor
+  operator commutes with `J · b` at every point at which the wave function is differentiable
   (`totalAngularMomentumAlong_tensorForceOperatorAt_apply`);
 * the tensor operator `S₁₂(r̂)`, which is `|r|⁻²` times it
   (`tensorForceOperator_apply_eq_inv_norm_sq_smul`), keeps a wave function differentiable at every
@@ -95,7 +95,7 @@ On the orbital-spin space, with the orbital angular momentum
   radial function commuting with `J`. At the origin the direction `r̂` is undefined and `S₁₂ ψ` is
   in general not differentiable, so the commutation is stated on the punctured space;
 * it does not commute with `L · b`: already on a smooth compactly supported wave function vanishing
-  near the origin, whose image under `S₁₂` is again smooth, the two orders differ
+  near the origin, whose image under `S₁₂` is differentiable everywhere, the two orders differ
   (`exists_orbitalAngularMomentumAlong_tensorForceOperator_ne`), so the tensor force does not
   conserve the orbital angular momentum, while it conserves the total angular momentum.
 
@@ -486,7 +486,8 @@ theorem totalAngularMomentumAlong_tensorForceOperatorAt_apply (b : Fin 3 → ℝ
         (fun y ↦ tensorForceOperatorAt y.ofLp (ψ y)) x =
       tensorForceOperatorAt x.ofLp
         (totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) ψ x) := by
-  have h := totalAngularMomentumAlong_clm_apply b (tensor pauliSpinHalf pauliSpinHalf)
+  have h := totalAngularMomentumAlong_clm_apply_of_orbitalAngularMomentumAlong_eq b
+    (tensor pauliSpinHalf pauliSpinHalf)
     (differentiable_toContinuousLinearMap_tensorForceOperatorAt x) hψ fun v ↦ by
       simp [orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt]
   simp only [LinearMap.coe_toContinuousLinearMap'] at h
@@ -509,14 +510,14 @@ theorem totalAngularMomentumAlong_tensorForceOperator (b : Fin 3 → ℝ)
     tensorForceOperator_apply_eq_inv_norm_sq_smul]
 
 /-- The tensor operator `S₁₂(r̂)` does not commute with the orbital angular momentum: there are
-a vector `b` and a smooth compactly supported wave function `ψ` vanishing near the origin with
-`L · b (S₁₂ ψ) ≠ S₁₂ (L · b ψ)`. Away from the origin `S₁₂ ψ` is smooth too, so the two orders are
-compared on wave functions that both operators keep smooth. Since `S₁₂` commutes with
+a vector `b` and a smooth compactly supported wave function `ψ` vanishing near the origin, with
+`S₁₂ ψ` differentiable everywhere, such that `L · b (S₁₂ ψ) ≠ S₁₂ (L · b ψ)`. Both orders are thus
+compared on wave functions at which every derivative involved exists. Since `S₁₂` commutes with
 `J · b = L · b + S · b` (`totalAngularMomentumAlong_tensorForceOperator`), it then does not commute
 with the spin part `S · b` either. -/
 theorem exists_orbitalAngularMomentumAlong_tensorForceOperator_ne :
     ∃ (b : Fin 3 → ℝ) (ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²), ContDiff ℝ ∞ ψ ∧
-      HasCompactSupport ψ ∧ 0 ∉ tsupport ψ ∧
+      HasCompactSupport ψ ∧ 0 ∉ tsupport ψ ∧ Differentiable ℝ (tensorForceOperator ψ) ∧
       orbitalAngularMomentumAlong b (tensorForceOperator ψ) ≠
         tensorForceOperator (orbitalAngularMomentumAlong b ψ) := by
   obtain ⟨a, b, hab⟩ := exists_not_commute_Jalong_tensor_pauliSpinHalf_tensorForceOperatorAt
@@ -535,25 +536,30 @@ theorem exists_orbitalAngularMomentumAlong_tensorForceOperator_ne :
   set g : EuclideanSpace ℝ (Fin 3) → ℂ := fun y ↦ (φ y : ℂ)
   have hψ : (fun y ↦ g y • v) =ᶠ[nhds x] fun _ ↦ v :=
     φ.eventuallyEq_one.mono fun y hy ↦ by simp [g, hy]
-  refine ⟨b, fun y ↦ g y • v,
-    (Complex.ofRealCLM.contDiff.comp φ.contDiff).smul contDiff_const,
-    (φ.hasCompactSupport.comp_left Complex.ofReal_zero).smul_right, fun h0 ↦ ?_,
-    fun h ↦ hv ?_⟩
-  · have h0' := tsupport_comp_subset Complex.ofReal_zero φ (tsupport_smul_subset_left _ _ h0)
+  have hsmooth : ContDiff ℝ ∞ fun y ↦ g y • v :=
+    (Complex.ofRealCLM.contDiff.comp φ.contDiff).smul contDiff_const
+  have h0 : (0 : EuclideanSpace ℝ (Fin 3)) ∉ tsupport fun y ↦ g y • v := fun h0 ↦ by
+    have h0' := tsupport_comp_subset Complex.ofReal_zero φ (tsupport_smul_subset_left _ _ h0)
     rw [φ.tsupport_eq, Metric.mem_closedBall, dist_zero_left] at h0'
     simp only [φ] at h0'
     linarith
+  refine ⟨b, fun y ↦ g y • v, hsmooth,
+    (φ.hasCompactSupport.comp_left Complex.ofReal_zero).smul_right, h0, fun y ↦ ?_,
+    fun h ↦ hv ?_⟩
+  · -- Away from the origin `S₁₂` keeps `ψ` differentiable; near the origin `S₁₂ ψ` vanishes.
+    rcases eq_or_ne y 0 with rfl | hy
+    · refine (differentiableAt_const 0).congr_of_eventuallyEq ?_
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.mp h0] with z hz
+      simp [hz]
+    · exact differentiableAt_tensorForceOperator hy (hsmooth.differentiable (by simp) y)
   -- Near `x` the wave function is the constant `v`, so `L · b ψ` vanishes at `x`, and
   -- `L · b (S₁₂ ψ)` at `x` is that of `S₁₂` applied to the constant.
   have hL : orbitalAngularMomentumAlong b (tensorForceOperator fun _ ↦ v) x = 0 := by
     have hT : tensorForceOperator (fun y ↦ g y • v) =ᶠ[nhds x] tensorForceOperator fun _ ↦ v :=
       hψ.mono fun y hy ↦ by simp only [tensorForceOperator_apply, hy]
-    have hψx : orbitalAngularMomentumAlong b (fun y ↦ g y • v) x = 0 := by
-      simp [orbitalAngularMomentumAlong_def, TauCeti.lieDeriv_apply, hψ.fderiv_eq]
-    have hLx := congrFun h x
-    simp only [orbitalAngularMomentumAlong_def, TauCeti.lieDeriv_apply, hT.fderiv_eq] at hLx
-    rw [orbitalAngularMomentumAlong_def, TauCeti.lieDeriv_apply, hLx, tensorForceOperator_apply,
-      hψx, map_zero]
+    rw [← orbitalAngularMomentumAlong_eq_of_eventuallyEq b hT, congrFun h x,
+      tensorForceOperator_apply, orbitalAngularMomentumAlong_eq_of_eventuallyEq b hψ,
+      orbitalAngularMomentumAlong_const, Pi.zero_apply, map_zero]
   have hJ := totalAngularMomentumAlong_tensorForceOperator b hx
     (differentiableAt_const (c := v))
   rw [totalAngularMomentumAlong_def, hL] at hJ

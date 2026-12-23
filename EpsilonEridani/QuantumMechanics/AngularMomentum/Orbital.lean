@@ -53,9 +53,12 @@ The results are:
   (`orbitalAngularMomentumAlong_clm_apply`);
 * it annihilates every radial function `r ↦ f (|r|)` (`orbitalAngularMomentumAlong_comp_norm`):
   the rotation field `b × r` is orthogonal to `r` (`TauCeti.inner_euclideanCrossProduct_self`), so
-  `|r + t (b × r)|` is even in `t`;
+  `|r + t (b × r)|` is even in `t` (`TauCeti.lieDeriv_comp_norm_eq_zero`);
+* its value at `r` depends only on the germ of the wave function at `r`
+  (`orbitalAngularMomentumAlong_eq_of_eventuallyEq`);
 * an operator field `A` whose orbital angular momentum is the commutator `[A, S · b]` with the spin
-  commutes with the total angular momentum (`totalAngularMomentumAlong_clm_apply`);
+  commutes with the total angular momentum
+  (`totalAngularMomentumAlong_clm_apply_of_orbitalAngularMomentumAlong_eq`);
 * consequently multiplication by a differentiable radial function commutes with the total angular
   momentum (`totalAngularMomentumAlong_smul_comp_norm`).
 
@@ -118,6 +121,13 @@ theorem orbitalAngularMomentumAlong_zero (b : Fin 3 → ℝ) :
     orbitalAngularMomentumAlong b (0 : ℝ³ → V) = 0 := by
   ext x
   simp [orbitalAngularMomentumAlong_def]
+
+/-- The orbital angular momentum at a point depends only on the germ of the wave function there:
+wave functions that agree near `r` have the same `L · b` at `r`. -/
+theorem orbitalAngularMomentumAlong_eq_of_eventuallyEq (b : Fin 3 → ℝ) {ψ φ : ℝ³ → V} {x : ℝ³}
+    (h : ψ =ᶠ[nhds x] φ) :
+    orbitalAngularMomentumAlong b ψ x = orbitalAngularMomentumAlong b φ x := by
+  rw [orbitalAngularMomentumAlong_def, orbitalAngularMomentumAlong_def, h.lieDeriv_eq]
 
 /-- The orbital angular momentum vanishes at the origin, where the rotation field `b × r` does. -/
 @[simp]
@@ -188,24 +198,8 @@ the regularity of the profile `f`. -/
 theorem orbitalAngularMomentumAlong_comp_norm (b : Fin 3 → ℝ) (f : ℝ → V) :
     orbitalAngularMomentumAlong b (fun y ↦ f ‖y‖) = 0 := by
   ext x
-  by_cases hg : DifferentiableAt ℝ (fun y : ℝ³ ↦ f ‖y‖) x
-  swap
-  · simp [orbitalAngularMomentumAlong_def, lieDeriv_apply, fderiv_zero_of_not_differentiableAt hg]
-  set w := euclideanCrossProduct (toLp 2 b) x with hw
-  -- `|x - t w| = |x + t w|` because `w ⊥ x`, so the derivatives along `±w` agree.
-  have heven : (fun t : ℝ ↦ f ‖x + t • -w‖) = fun t : ℝ ↦ f ‖x + t • w‖ := by
-    funext t
-    have hperp : inner ℝ (t • w) x = 0 := by
-      rw [real_inner_smul_left, real_inner_comm, hw, inner_euclideanCrossProduct_self, mul_zero]
-    rw [smul_neg, ← sub_eq_add_neg, norm_sub_eq_norm_add hperp]
-  have h : fderiv ℝ (fun y ↦ f ‖y‖) x w = 0 := by
-    have hline (v : ℝ³) : HasDerivAt (fun t : ℝ ↦ f ‖x + t • v‖)
-        (fderiv ℝ (fun y ↦ f ‖y‖) x v) 0 :=
-      HasFDerivAt.hasLineDerivAt hg.hasFDerivAt v
-    have h := (hline (-w)).unique (heven ▸ hline w)
-    rw [map_neg] at h
-    linear_combination (norm := module) (-(1 / 2 : ℝ)) • h
-  simp [orbitalAngularMomentumAlong_def, lieDeriv_apply, ← hw, h]
+  simp [orbitalAngularMomentumAlong_def,
+    lieDeriv_comp_norm_eq_zero f (inner_euclideanCrossProduct_self (toLp 2 b) x)]
 
 /-! #### Linearity in the axis -/
 
@@ -214,9 +208,10 @@ theorem orbitalAngularMomentumAlong_comp_norm (b : Fin 3 → ℝ) (f : ℝ → V
 theorem orbitalAngularMomentumAlong_zero_left (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong 0 ψ = 0 := by
   ext x
-  simp [orbitalAngularMomentumAlong_def]
-  simp [lieDeriv_apply]
+  simp [orbitalAngularMomentumAlong_def, lieDeriv_apply]
+
 /-- The orbital angular momentum is additive in the axis: `L · (b + c) = L · b + L · c`. -/
+@[simp]
 theorem orbitalAngularMomentumAlong_add_left (b c : Fin 3 → ℝ) (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong (b + c) ψ =
       orbitalAngularMomentumAlong b ψ + orbitalAngularMomentumAlong c ψ := by
@@ -323,6 +318,7 @@ theorem totalAngularMomentumAlong_zero_left (ρ : AngularMomentumRepresentation 
   simp [totalAngularMomentumAlong_def]
 
 /-- The total angular momentum is additive in the axis: `J · (b + c) = J · b + J · c`. -/
+@[simp]
 theorem totalAngularMomentumAlong_add_left (b c : Fin 3 → ℝ)
     (ρ : AngularMomentumRepresentation V) (ψ : ℝ³ → V) :
     totalAngularMomentumAlong (b + c) ρ ψ =
@@ -360,7 +356,7 @@ theorem totalAngularMomentumAlong_sub_left (b c : Fin 3 → ℝ)
 differentiable, as soon as its orbital angular momentum there is the commutator with the spin,
 `(L · b A)(r) = A(r) (S · b) - (S · b) A(r)`: the change of `A` under a rotation of the position
 is undone by the same rotation of the spin. -/
-theorem totalAngularMomentumAlong_clm_apply (b : Fin 3 → ℝ)
+theorem totalAngularMomentumAlong_clm_apply_of_orbitalAngularMomentumAlong_eq (b : Fin 3 → ℝ)
     (ρ : AngularMomentumRepresentation V) {A : ℝ³ → V →L[ℂ] V} {ψ : ℝ³ → V} {x : ℝ³}
     (hA : DifferentiableAt ℝ A x) (hψ : DifferentiableAt ℝ ψ x)
     (hAρ : ∀ v, orbitalAngularMomentumAlong b A x v = A x (ρ.Jalong b v) - ρ.Jalong b (A x v)) :
@@ -378,7 +374,7 @@ theorem totalAngularMomentumAlong_smul_comp_norm (b : Fin 3 → ℝ)
     totalAngularMomentumAlong b ρ (fun y ↦ f ‖y‖ • ψ y) x =
       f ‖x‖ • totalAngularMomentumAlong b ρ ψ x := by
   have hL := orbitalAngularMomentumAlong_comp_norm b fun s ↦ f s • ContinuousLinearMap.id ℂ V
-  have h := totalAngularMomentumAlong_clm_apply b ρ
+  have h := totalAngularMomentumAlong_clm_apply_of_orbitalAngularMomentumAlong_eq b ρ
     (A := fun y ↦ f ‖y‖ • ContinuousLinearMap.id ℂ V) (hf.smul_const _) hψ fun v ↦ by simp [hL]
   simpa using h
 
