@@ -13,9 +13,9 @@ import PhyslibAlpha.Mathematics.Fourier.Integral
 /-!
 # Laplacian of a Fourier integral at the origin
 
-Using PhyslibAlpha's `FourierIntegral.laplacian_fourierInvIntegral` with a reflected
-density, the subtracted real Fourier integral has curvature at zero separation proportional
-to the second moment of the density.
+For an almost everywhere strongly measurable real density with integrable moments of orders
+zero through two, the Laplacian of the subtracted real Fourier integral at zero separation
+is `4π²` times its second moment.
 -/
 
 public section
@@ -43,8 +43,8 @@ theorem laplacian_integral_mul_one_sub_fourierAtom_re_zero
   have hrep : (fun r => ∫ q, f q * (1 - (fourierAtom r q).re)) =
       (fun _ => ∫ q, f q) - Complex.reCLM ∘ 𝓕 (fun q => (f q : ℂ)) :=
     funext (integral_mul_one_sub_fourierAtom_re_eq_sub_fourier h₀)
-  -- Reflect the density to use PhyslibAlpha's inverse Fourier convention. Importing
-  -- TauCeti's forward Laplacian lemma currently conflicts with Physlib's temperate growth API.
+  -- Reflect the density to use PhyslibAlpha's `FourierIntegral.laplacian_fourierInvIntegral`.
+  -- Importing TauCeti's forward Laplacian lemma conflicts with Physlib's temperate growth API.
   have hfourier : (𝓕 (fun q => (f q : ℂ))) =
       fun y => ∫ q : E, (𝐞 ⟪q, y⟫_ℝ : ℂ) • (f (-q) : ℂ) := by
     funext y
@@ -53,17 +53,15 @@ theorem laplacian_integral_mul_one_sub_fourierAtom_re_zero
   have hΔ := FourierIntegral.laplacian_fourierInvIntegral (h := fun q => (f (-q) : ℂ))
     (h₀.ofReal.aestronglyMeasurable.comp_measurePreserving (Measure.measurePreserving_neg volume))
     (fun k hk => by simpa using (hm' k hk).comp_neg) 0
-  simp only [inner_zero_right, AddChar.map_zero_eq_one, Circle.coe_one, one_smul] at hΔ
-  rw [← integral_neg_eq_self (fun q => (-((2 * π) ^ 2 * ‖q‖ ^ 2 : ℝ) : ℂ) •
-    (f (-q) : ℂ))] at hΔ
-  simp only [norm_neg, neg_neg] at hΔ
+  have hreflect : (∫ q, ‖q‖ ^ 2 * f (-q)) = ∫ q, ‖q‖ ^ 2 * f q := by
+    simpa only [norm_neg] using integral_neg_eq_self (fun q => ‖q‖ ^ 2 * f q) volume
   rw [hrep, ContDiffAt.laplacian_sub contDiffAt_const (Complex.reCLM.contDiff.comp hc).contDiffAt,
     hc.contDiffAt.laplacian_CLM_comp_left]
   simp only [laplacian_const, Pi.zero_apply, zero_sub, Function.comp_apply, Complex.reCLM_apply]
   rw [hfourier, hΔ]
-  simp only [smul_eq_mul, ← Complex.ofReal_mul, neg_mul, mul_assoc]
-  simp only [integral_complex_ofReal, integral_neg, integral_const_mul, Complex.neg_re,
-    Complex.ofReal_re, neg_neg]
+  simp only [inner_zero_right, AddChar.map_zero_eq_one, Circle.coe_one, one_mul,
+    smul_eq_mul, ← Complex.ofReal_mul, neg_mul, mul_assoc, integral_complex_ofReal,
+    integral_neg, integral_const_mul, Complex.neg_re, Complex.ofReal_re, neg_neg, hreflect]
   ring
 
 end EpsilonEridani

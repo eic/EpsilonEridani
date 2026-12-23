@@ -63,12 +63,12 @@ theorem integral_mul_one_sub_fourierAtom_re_eq_sub_fourier
     exact ae_of_all _ fun q => (norm_fourierAtom r q).le
   have hre : (∫ q, (fourierAtom r q * (f q : ℂ)).re) =
       (∫ q, fourierAtom r q * (f q : ℂ)).re := integral_re hi
+  have hmul (q : V) : (fourierAtom r q * (f q : ℂ)).re = f q * (fourierAtom r q).re := by
+    rw [mul_comm, ← Complex.real_smul, Complex.smul_re, smul_eq_mul]
   rw [fourier_eq_integral_fourierAtom_mul, ← hre]
-  simp_rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
-    mul_comm _ (f _), mul_sub, mul_one]
+  simp_rw [hmul, mul_sub, mul_one]
   apply integral_sub hf
   have hRe : Integrable (fun q => (fourierAtom r q * (f q : ℂ)).re) := hi.re
-  simpa only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
-    mul_comm _ (f _)] using hRe
+  simpa only [hmul] using hRe
 
 end EpsilonEridani
