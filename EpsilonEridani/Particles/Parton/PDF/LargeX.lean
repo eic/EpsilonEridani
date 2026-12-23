@@ -50,6 +50,8 @@ has exponent one.
 
 * `PDF.hasLargeXExponent_iff_exists_isEquivalent`: the exponent as an asymptotic equivalence.
 * `PDF.HasLargeXExponent.unique`: the large-`x` exponent of a function is unique.
+* `PDF.HasLargeXExponent.tendsto_nhds_zero`: a function with a positive exponent vanishes as
+  `x → 1⁻`.
 * `PDF.HasLargeXExponent.mul_left`: multiplying by a function with a positive limit at the endpoint
   preserves the exponent.
 * `PDF.hasLargeXExponent_mul_one_sub_rpow`: a function tending to a positive limit times
@@ -84,6 +86,15 @@ def HasLargeXExponent (g : ℝ → ℝ) (β : ℝ) : Prop :=
   ∃ c, 0 < c ∧ Tendsto (fun x => g x / (1 - x) ^ β) (𝓝[<] 1) (𝓝 c)
 
 variable {g g' : ℝ → ℝ} {β β' : ℝ}
+
+/-- A positive power of `1 - x` vanishes as `x → 1⁻`. -/
+theorem tendsto_one_sub_rpow_nhdsLT_one (hβ : 0 < β) :
+    Tendsto (fun x : ℝ => (1 - x) ^ β) (𝓝[<] 1) (𝓝 0) := by
+  have hc : Continuous fun x : ℝ => (1 - x) ^ β :=
+    (continuous_const.sub continuous_id).rpow_const fun _ => Or.inr hβ.le
+  have h1 := hc.tendsto 1
+  rw [sub_self, Real.zero_rpow hβ.ne'] at h1
+  exact h1.mono_left nhdsWithin_le_nhds
 
 theorem hasLargeXExponent_iff :
     HasLargeXExponent g β ↔ ∃ c, 0 < c ∧ Tendsto (fun x => g x / (1 - x) ^ β) (𝓝[<] 1) (𝓝 c) :=
@@ -124,14 +135,7 @@ theorem HasLargeXExponent.unique (h : HasLargeXExponent g β) (h' : HasLargeXExp
     · exact absurd hgt (key h' h)
   rintro β β' ⟨c, hc, hgc⟩ ⟨c', -, hgc'⟩ hlt
   -- `g / (1 - x)^β` is `g / (1 - x)^β'` times `(1 - x)^(β' - β)`, which tends to zero.
-  have hd : 0 < β' - β := sub_pos.2 hlt
-  have hpow : Tendsto (fun x : ℝ => (1 - x) ^ (β' - β)) (𝓝[<] 1) (𝓝 0) := by
-    have hc1 : Continuous fun x : ℝ => (1 - x) ^ (β' - β) :=
-      (continuous_const.sub continuous_id).rpow_const fun _ => Or.inr hd.le
-    have h1 := hc1.tendsto 1
-    rw [sub_self, Real.zero_rpow hd.ne'] at h1
-    exact h1.mono_left nhdsWithin_le_nhds
-  have hprod := hgc'.mul hpow
+  have hprod := hgc'.mul (tendsto_one_sub_rpow_nhdsLT_one (sub_pos.2 hlt))
   rw [mul_zero] at hprod
   refine hc.ne' (tendsto_nhds_unique hgc (hprod.congr' ?_))
   filter_upwards [self_mem_nhdsWithin] with x hx
@@ -140,6 +144,17 @@ theorem HasLargeXExponent.unique (h : HasLargeXExponent g β) (h' : HasLargeXExp
   have hβ' := (Real.rpow_pos_of_pos hx' β').ne'
   rw [Real.rpow_sub hx']
   field_simp
+
+/-- **A density with a positive large-`x` exponent vanishes at the endpoint**: if `g` behaves as
+`c (1 - x)^β` with `0 < β`, then `g x → 0` as `x → 1⁻`. -/
+theorem HasLargeXExponent.tendsto_nhds_zero (h : HasLargeXExponent g β) (hβ : 0 < β) :
+    Tendsto g (𝓝[<] 1) (𝓝 0) := by
+  obtain ⟨c, -, hgc⟩ := h
+  have hprod := hgc.mul (tendsto_one_sub_rpow_nhdsLT_one hβ)
+  rw [mul_zero] at hprod
+  refine hprod.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  exact div_mul_cancel₀ _ (Real.rpow_pos_of_pos (sub_pos.2 hx) β).ne'
 
 /-- The large-`x` exponent depends only on the function near the endpoint `x = 1`, below it. -/
 theorem HasLargeXExponent.congr' (h : HasLargeXExponent g β) (hg : g =ᶠ[𝓝[<] 1] g') :
