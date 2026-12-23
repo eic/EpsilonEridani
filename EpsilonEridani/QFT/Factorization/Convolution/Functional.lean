@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 
 /-!
 # Coefficient functions as functionals on test functions
@@ -69,8 +70,7 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `(0, 1]` and `α < Re N`, for a measurable kernel `K` with `(1 + z ^ (Re N - 1)) K z (1 - z)`
   integrable on `(0, 1]`;
   `integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith`
-  is its case `[1 / (1 - z)]₊`, which holds whenever also `0 < Re N`. The `_of_lipschitzOnWith`
-  forms are the case `α = 0` of Lipschitz densities.
+  is its case `[1 / (1 - z)]₊`, which holds whenever also `0 < Re N`.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
   kernel tend to zero.
 * `CoefficientFunctional.not_exists_forall_ofRegular_pow_eq_deltaAtOne`: for `c ≠ 0` no
@@ -520,40 +520,6 @@ theorem mellinDis_convolve_plusOneMinus {f : ℝ → ℝ} {N : ℂ} (hf : Mellin
   push_cast
   ring
 
-/-- For `0 ≤ q` and `z ∈ (0, 1]`, `1 - z ^ q ≤ (1 + q) (1 - z)`. -/
-private theorem one_sub_rpow_le {q z : ℝ} (hq : 0 ≤ q) (hz : z ∈ Ioc (0 : ℝ) 1) :
-    1 - z ^ q ≤ (1 + q) * (1 - z) := by
-  have h1z : 0 ≤ 1 - z := sub_nonneg.2 hz.2
-  rcases le_total q 1 with h | h
-  · -- For `q ≤ 1`, `z ≤ z ^ q`.
-    have hzq : z ≤ z ^ q := by
-      simpa using Real.rpow_le_rpow_of_exponent_ge hz.1 hz.2 h
-    nlinarith [mul_nonneg hq h1z]
-  · -- For `1 ≤ q`, Bernoulli's inequality `1 + q (z - 1) ≤ z ^ q`.
-    have hb := one_add_mul_self_le_rpow_one_add (s := z - 1) (by linarith [hz.1]) h
-    have he : 1 + (z - 1) = z := by ring
-    rw [he] at hb
-    nlinarith
-
-/-- For `z ∈ (0, 1]` and any real `p`, `|z ^ p - 1| ≤ (1 + |p|) (1 + z ^ p) (1 - z)`. -/
-private theorem abs_rpow_sub_one_le {p z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) :
-    |z ^ p - 1| ≤ (1 + |p|) * ((1 + z ^ p) * (1 - z)) := by
-  have hzp : 0 ≤ z ^ p := Real.rpow_nonneg hz.1.le p
-  have h1z : 0 ≤ 1 - z := sub_nonneg.2 hz.2
-  rcases le_total 0 p with hp | hp
-  · -- For `0 ≤ p`, `z ^ p ≤ 1` and `1 - z ^ p ≤ (1 + p) (1 - z)`.
-    have hle : z ^ p ≤ 1 := Real.rpow_le_one hz.1.le hz.2 hp
-    rw [abs_of_nonpos (a := z ^ p - 1) (by linarith), abs_of_nonneg hp]
-    nlinarith [one_sub_rpow_le hp hz, mul_nonneg (mul_nonneg hzp h1z) (add_nonneg zero_le_one hp)]
-  · -- For `p ≤ 0`, `z ^ p - 1 = z ^ p (1 - z ^ (-p))` and `1 - z ^ (-p) ≤ (1 - p) (1 - z)`.
-    have hge : 1 ≤ z ^ p := Real.one_le_rpow_of_pos_of_le_one_of_nonpos hz.1 hz.2 hp
-    have he : z ^ p - 1 = z ^ p * (1 - z ^ (-p)) := by
-      rw [mul_sub, mul_one, ← Real.rpow_add hz.1, add_neg_cancel, Real.rpow_zero]
-    rw [abs_of_nonneg (a := z ^ p - 1) (by linarith), abs_of_nonpos hp, he]
-    calc z ^ p * (1 - z ^ (-p)) ≤ z ^ p * ((1 + -p) * (1 - z)) :=
-          mul_le_mul_of_nonneg_left (one_sub_rpow_le (neg_nonneg.2 hp) hz) hzp
-      _ ≤ _ := by nlinarith [mul_nonneg h1z (by linarith : (0 : ℝ) ≤ 1 + -p)]
-
 /-- For an `L`-Lipschitz function `g` and a real `α`, the plus-convolution integrand of the
 density `x ^ (-α) g x`, before the kernel, is bounded by `C x ^ (-α) (1 + z ^ (α - 1)) (1 - z)`
 for `x ≤ z` and by `C x ^ (-α)` for `z < x`, with `C = (2 + |α - 1|) (L + |g 1|)`. -/
@@ -601,7 +567,7 @@ private theorem abs_mellinTestFunction_rpow_neg_mul_sub_le {g : ℝ → ℝ} {L 
     have h2 : |g x * (z ^ (α - 1) - 1)| ≤
         (|g 1| + L) * ((1 + |α - 1|) * ((1 + z ^ (α - 1)) * (1 - z))) := by
       rw [abs_mul]
-      exact mul_le_mul hb (abs_rpow_sub_one_le hz) (abs_nonneg _) (by positivity)
+      exact mul_le_mul hb (abs_rpow_sub_one_le_mul_one_sub hz) (abs_nonneg _) (by positivity)
     rw [e, abs_mul, abs_of_pos hxa]
     calc _ ≤ x ^ (-α) * (L * ((1 + z ^ (α - 1)) * (1 - z)) +
           (|g 1| + L) * ((1 + |α - 1|) * ((1 + z ^ (α - 1)) * (1 - z)))) :=
@@ -704,7 +670,7 @@ private theorem integrableOn_abs_mul_rpow_mul_ite {K : ℝ → ℝ} {σ α : ℝ
         rw [← hzz]
         ring
       rw [e1]
-      nlinarith [mul_le_mul_of_nonneg_left (one_sub_rpow_le hτ.le hz) hs,
+      nlinarith [mul_le_mul_of_nonneg_left (one_sub_rpow_le_mul_one_sub hτ.le hz) hs,
         mul_le_mul_of_nonneg_left hzτ1 (mul_nonneg hs h1z), mul_nonneg (mul_nonneg hs hzs) h1z,
         mul_nonneg hzs h1z]
     have hnn : 0 ≤ (σ - α)⁻¹ * z ^ (σ - α) * ((1 + z ^ (α - 1)) * (1 - z)) +
@@ -776,18 +742,6 @@ theorem integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith {K f 
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hb (abs_nonneg _)) hx0
     _ = _ := by rw [← hxx]; ring
 
-/-- **Lipschitz densities satisfy the hypothesis of the plus convolution theorem.** For a
-measurable kernel `K` with `(1 + z ^ (Re N - 1)) K z (1 - z)` integrable on `(0, 1]`, `f`
-Lipschitz on `(0, 1]` and `0 < Re N`, the Mellin integrand `plusConvolveIntegrand K f N` of
-`[K]₊ ⊗ f`, written as a double integral over the unit square, converges absolutely: the case
-`α = 0` of `integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith`. -/
-theorem integrableOn_plusConvolveIntegrand_of_lipschitzOnWith {K f : ℝ → ℝ} (hKm : Measurable K)
-    {L : NNReal} (hf : LipschitzOnWith L f (Ioc 0 1)) {N : ℂ} (hN : 0 < N.re)
-    (hK : IntegrableOn (fun z => (1 + z ^ (N.re - 1)) * (K z * (1 - z))) (Ioc 0 1)) :
-    IntegrableOn (plusConvolveIntegrand K f N) (Ioc 0 1 ×ˢ Ioc 0 1) :=
-  integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith (α := 0) hKm hf
-    (fun x _ => by simp) hN hK
-
 /-- **Densities `x ^ (-α) g x` with `g` Lipschitz satisfy the hypothesis of the convolution
 theorem for `[1 / (1 - z)]₊`.** For `0 < Re N`, `α < Re N` and `f x = x ^ (-α) g x` on `(0, 1]`
 with `g` Lipschitz on `(0, 1]`, the Mellin integrand `plusConvolveIntegrand` of
@@ -810,17 +764,6 @@ theorem
   refine hr.congr_fun_ae ?_
   filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z h1
   rw [inv_mul_cancel₀ (sub_ne_zero.2 (Ne.symm h1)), mul_one]
-
-/-- **Lipschitz densities satisfy the hypothesis of the convolution theorem for
-`[1 / (1 - z)]₊`.** For `f` Lipschitz on `(0, 1]` and `0 < Re N`, the Mellin integrand
-`plusConvolveIntegrand` of `[1 / (1 - z)]₊ ⊗ f`, written as a double integral over the unit
-square, converges absolutely: the case `α = 0` of
-`integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith`. -/
-theorem integrableOn_plusConvolveIntegrand_inv_one_sub_of_lipschitzOnWith {f : ℝ → ℝ}
-    {L : NNReal} (hf : LipschitzOnWith L f (Ioc 0 1)) {N : ℂ} (hN : 0 < N.re) :
-    IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) f N) (Ioc 0 1 ×ˢ Ioc 0 1) :=
-  integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith (α := 0) hf
-    (fun x _ => by simp) hN hN
 
 /-!
 ## The Born term is not a regular kernel
