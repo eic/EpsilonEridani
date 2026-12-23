@@ -27,14 +27,17 @@ from these configurations.
 
 This file fixes the representation of such a target used by the colour-dipole description of
 small-`x` scattering. A `WilsonConfiguration N_c` is a map from the transverse plane to the
-unitary group `U(N_c)`. The path-ordered exponential is not constructed: every property of the
-dipole and higher Wilson-line correlators used downstream follows from unitarity of `U(x)` and
-from its gauge transformation law, which are the two pieces of structure recorded here.
+unitary group `U(N_c)`. A configuration may be arbitrary: every property of the dipole and higher
+Wilson-line correlators used downstream follows from unitarity of `U(x)` and from its gauge
+transformation law, which are the two pieces of structure recorded here. The path-ordered
+exponential of a light-cone gauge field is constructed in
+`EpsilonEridani.QFT.SmallX.Dipole.GaugeField` as `SmallX.WilsonConfiguration.ofGaugeField`.
 
 * Under a gauge transformation `Ω(x⁺, x)`, the line from `x⁺ = -∞` to `x⁺ = +∞` transforms as
   `U(x) ↦ Ω(+∞, x) U(x) Ω(-∞, x)†`. `WilsonConfiguration.gaugeTransform Ω₊ Ω₋ U` is this action,
-  with `Ω₊` and `Ω₋` the gauge transformation at the two ends of the light cone; it is a left
-  action of pairs of unitary-valued maps.
+  with `Ω₊` and `Ω₋` the gauge transformation at the two ends of the light cone (for a target
+  occupying `0 ≤ x⁺ ≤ L`, at its ends `x⁺ = L` and `x⁺ = 0`); it is a left action of pairs of
+  unitary-valued maps.
 * The adjoint (gluon) Wilson line is defined from the fundamental one,
   `Uᵃᵇ_adj(x) = 2 Re Tr(tᵃ U(x) tᵇ U(x)†)`, through the adjoint representation
   `EpsilonEridani.QFT.QCD.RepresentationColor.SUNGen.adjointHom`; it is real orthogonal.
@@ -70,7 +73,8 @@ namespace WilsonConfiguration
 variable {Nc : ℕ}
 
 /-- The gauge transformation of a Wilson-line configuration, `U(x) ↦ Ω₊(x) U(x) Ω₋(x)†`, where
-`Ω₊` and `Ω₋` are the gauge transformation at light-cone times `x⁺ = +∞` and `x⁺ = -∞`. -/
+`Ω₊` and `Ω₋` are the gauge transformation at light-cone times `x⁺ = +∞` and `x⁺ = -∞` (for a
+target occupying `0 ≤ x⁺ ≤ L`, at `x⁺ = L` and `x⁺ = 0`). -/
 def gaugeTransform (Ωp Ωm : EuclideanSpace ℝ (Fin 2) → unitaryGroup (Fin Nc) ℂ)
     (U : WilsonConfiguration Nc) : WilsonConfiguration Nc :=
   fun x => Ωp x * U x * star (Ωm x)
