@@ -18,9 +18,9 @@ as well as hadrons. An absent parity, charge conjugation, G-parity or isospin is
 `none`. The well-formedness predicate checks the compatibility of the recorded assignments,
 including the spin and fermion-number parity condition. It is decidable on concrete records.
 
-The additive numbers form a separate record so that they can also be supplied by a particle
-number decoder. The Gell-Mann–Nishijima relation for hadrons determines the electric charge
-from the third component of isospin and the flavour quantum numbers. The finite set
+The additive numbers form a separate record containing the particle quantum numbers entering
+the Gell-Mann–Nishijima relation. For hadrons, the relation determines the electric charge
+from the third component of isospin, baryon number and the flavour quantum numbers. The finite set
 `isospinCharges` enumerates the corresponding charges in thirds for a fixed isospin and
 baryon-number and flavour sum `B + S + C + B′ + T`. When a charge assignment is possible,
 the set has `2I + 1` members, spaced by one unit of electric charge.
@@ -52,7 +52,6 @@ structure AdditiveQuantumNumbers where
   bottomness : ℤ
   /-- Topness, counting top quarks minus top antiquarks. -/
   topness : ℤ
-  deriving DecidableEq
 
 namespace AdditiveQuantumNumbers
 
@@ -71,20 +70,21 @@ instance : DecidablePred IsNeutral := fun a =>
 /-- Three times the baryon-number and flavour sum `B + S + C + B′ + T` in the generalized
 Gell-Mann–Nishijima relation (PDG, Eq. 15.1). The unscaled sum can differ from the PDG
 hypercharge `Y = B + S − (C − B′ + T)/3` (Eq. 15.2) when heavy-flavour numbers are nonzero. -/
-def baryonFlavourSum3 (a : AdditiveQuantumNumbers) : ℤ :=
+@[expose]
+def baryonFlavorSum3 (a : AdditiveQuantumNumbers) : ℤ :=
   a.baryon3 + 3 * (a.strangeness + a.charm + a.bottomness + a.topness)
 
-theorem baryonFlavourSum3_def (a : AdditiveQuantumNumbers) :
-    a.baryonFlavourSum3 =
+theorem baryonFlavorSum3_def (a : AdditiveQuantumNumbers) :
+    a.baryonFlavorSum3 =
       a.baryon3 + 3 * (a.strangeness + a.charm + a.bottomness + a.topness) := (rfl)
 
 /-- The Gell-Mann–Nishijima relation `Q = I₃ + (B + S + C + B′ + T)/2`, with the isospin
 projection `twoI3` given in doubled units. -/
 def GellMannNishijima (a : AdditiveQuantumNumbers) (twoI3 : ℤ) : Prop :=
-  2 * a.charge3 = 3 * twoI3 + a.baryonFlavourSum3
+  2 * a.charge3 = 3 * twoI3 + a.baryonFlavorSum3
 
 theorem gellMannNishijima_iff (a : AdditiveQuantumNumbers) (twoI3 : ℤ) :
-    a.GellMannNishijima twoI3 ↔ 2 * a.charge3 = 3 * twoI3 + a.baryonFlavourSum3 := Iff.rfl
+    a.GellMannNishijima twoI3 ↔ 2 * a.charge3 = 3 * twoI3 + a.baryonFlavorSum3 := Iff.rfl
 
 instance (a : AdditiveQuantumNumbers) : DecidablePred a.GellMannNishijima := fun m =>
   decidable_of_iff _ (a.gellMannNishijima_iff m).symm
@@ -105,7 +105,13 @@ structure QuantumRecord extends AdditiveQuantumNumbers where
   gParity : Option ℤˣ
   /-- Twice the isospin, where defined. -/
   twoI : Option ℕ
-  deriving DecidableEq
+
+-- Expose the decision procedures so that importing modules can decide concrete record equalities.
+@[expose] section
+
+deriving instance DecidableEq for AdditiveQuantumNumbers, QuantumRecord
+
+end
 
 namespace QuantumRecord
 
@@ -150,7 +156,7 @@ theorem IsWellFormed.twoI_isSome_of_gParity_isSome {q : QuantumRecord} (h : q.Is
 
 /-- In a well-formed record, the presence of G-parity requires vanishing baryon, lepton and
 flavour numbers. -/
-theorem IsWellFormed.baryon3_lepton_flavours_eq_zero_of_gParity_isSome {q : QuantumRecord}
+theorem IsWellFormed.baryon3_lepton_flavors_eq_zero_of_gParity_isSome {q : QuantumRecord}
     (h : q.IsWellFormed) (hg : q.gParity.isSome) : q.baryon3 = 0 ∧ q.lepton = 0 ∧
       q.strangeness = 0 ∧ q.charm = 0 ∧ q.bottomness = 0 ∧ q.topness = 0 :=
   ((q.isWellFormed_iff.mp h).2.1 hg).2
@@ -170,14 +176,15 @@ end QuantumRecord
 /-! ### Electric charges of an isospin multiplet -/
 
 /-- The set of electric charges (in thirds) admitted by the Gell-Mann–Nishijima relation at fixed
-`twoI = 2I` and `baryonFlavourSum3 = 3(B + S + C + B′ + T)`. The lowest projection is `-I`,
-so the lowest charge in thirds is `(baryonFlavourSum3 - 3 * twoI) / 2`, and successive
+`twoI = 2I` and `baryonFlavorSum3 = 3(B + S + C + B′ + T)`. The lowest projection is `-I`,
+so the lowest charge in thirds is `(baryonFlavorSum3 - 3 * twoI) / 2`, and successive
 projections increase it by three. If the numerator is odd, no integer charge in thirds is
 possible. -/
-def isospinCharges (twoI : ℕ) (baryonFlavourSum3 : ℤ) : Finset ℤ :=
-  if Even (baryonFlavourSum3 - 3 * (twoI : ℤ)) then
+@[expose]
+def isospinCharges (twoI : ℕ) (baryonFlavorSum3 : ℤ) : Finset ℤ :=
+  if Even (baryonFlavorSum3 - 3 * (twoI : ℤ)) then
     (Finset.range (twoI + 1)).image
-      (fun j : ℕ => (baryonFlavourSum3 - 3 * (twoI : ℤ)) / 2 + 3 * (j : ℤ))
+      (fun j : ℕ => (baryonFlavorSum3 - 3 * (twoI : ℤ)) / 2 + 3 * (j : ℤ))
   else ∅
 
 /-- Membership in the charge set is equivalent to an allowed doubled isospin projection and
@@ -201,7 +208,7 @@ theorem mem_isospinCharges_iff {i : ℕ} {y c : ℤ} :
 /-- The permitted charges are exactly those with projections satisfying the hadronic
 Gell-Mann–Nishijima relation. -/
 theorem AdditiveQuantumNumbers.charge3_mem_isospinCharges_iff (a : AdditiveQuantumNumbers)
-    (i : ℕ) : a.charge3 ∈ isospinCharges i a.baryonFlavourSum3 ↔
+    (i : ℕ) : a.charge3 ∈ isospinCharges i a.baryonFlavorSum3 ↔
       ∃ m : ℤ, -(i : ℤ) ≤ m ∧ m ≤ i ∧ Even (m + i) ∧ a.GellMannNishijima m := by
   simp only [mem_isospinCharges_iff, gellMannNishijima_iff]
 
