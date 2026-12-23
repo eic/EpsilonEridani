@@ -298,7 +298,7 @@ theorem ConvolutionRepresentation.numberSumRule_iff_integral_valenceDensity
     f.NumberSumRule i Q2 count ↔ (∫ z in (0 : ℝ)..1, valenceDensity fN i Q2 z) = count := by
   let vN := quarkSubAntiquark fN
   have hvN : MellinDisConvergent (fun z => vN i z Q2) 1 := by
-    simpa only [vN, quarkSubAntiquark_apply, ← valenceDensity_apply] using hv
+    simpa only [vN, quarkSubAntiquark_apply_eq_valenceDensity] using hv
   have hφ : MellinDisConvergent φ.unitDensity (2 : ℝ) :=
     φ.mellinDisConvergent_unitDensity (by norm_num)
   -- Take the valence combination after convolution, using distributivity in the weighted
@@ -320,8 +320,8 @@ theorem ConvolutionRepresentation.numberSumRule_iff_integral_valenceDensity
   rw [(convolutionRepresentation_convolve φ vN).integral_perNucleon i Q2 hvN] at hm
   have hmoment : mellinMoment f.valencePdf.perNucleus 0 i Q2 =
       nuc.massNumber * (∫ z in (0 : ℝ)..1, valenceDensity fN i Q2 z) := by
-    simp only [mellinMoment_eq_intervalIntegral, pow_zero, one_mul, vN, quarkSubAntiquark_apply,
-      ← valenceDensity_apply] at hm
+    simp only [mellinMoment_eq_intervalIntegral, pow_zero, one_mul, vN,
+      quarkSubAntiquark_apply_eq_valenceDensity] at hm
     simp only [mellinMoment_eq_intervalIntegral, pow_zero, one_mul, valencePdf_perNucleus_apply]
     exact (intervalIntegral.integral_congr_ae_restrict hEq').symm.trans hm
   rw [f.numberSumRule_iff_mellinMoment_zero_valencePdf_perNucleus, and_iff_right hiv, hmoment,
