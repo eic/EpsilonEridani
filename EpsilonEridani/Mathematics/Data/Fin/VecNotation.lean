@@ -21,7 +21,7 @@ written in vector notation.
   `Fin.cons_update` does for `Fin.cons`.
 - `Matrix.vecCons_pair_eq_update`: a pair with a replaced second entry is an update of the
   original pair.
-- `EpsilonEridani.vecCons_pair_eq_update_zero`: the corresponding update of the first entry.
+- `Matrix.vecCons_pair_eq_update_zero`: the corresponding update of the first entry.
 -/
 
 public section
@@ -41,13 +41,9 @@ theorem vecCons_pair_eq_update (a b x : α) : ![a, x] = Function.update ![a, b] 
   rw [← Fin.succ_zero_eq_one, ← vecCons_update]
   exact congrArg (vecCons a) (Fin.update_cons_zero (α := fun _ => α) b ![] x).symm
 
-end Matrix
-
-namespace EpsilonEridani
-
 /-- A pair with a replaced first entry is an update of the original pair. -/
-theorem vecCons_pair_eq_update_zero {α : Type*} (a b x : α) :
+theorem vecCons_pair_eq_update_zero (a b x : α) :
     ![x, b] = Function.update ![a, b] 0 x :=
   (Fin.update_cons_zero (α := fun _ => α) a ![b] x).symm
 
-end EpsilonEridani
+end Matrix

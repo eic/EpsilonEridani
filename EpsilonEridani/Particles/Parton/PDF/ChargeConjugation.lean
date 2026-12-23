@@ -46,6 +46,8 @@ only one scale.
 * `EpsilonEridani.Particles.Parton.PDF.valenceDensity`: `q_i(x) - qbar_i(x)` at one scale.
 * `EpsilonEridani.Particles.Parton.PDF.quarkAddAntiquark`: the charge-conjugation even
   combination `q_i + qbar_i`, as a density over the flavours.
+* `EpsilonEridani.Particles.Parton.PDF.quarkSubAntiquark`: the corresponding signed valence
+  density `q_i - qbar_i` over the flavours.
 * `EpsilonEridani.Particles.Parton.PDF.helicityCharge`: `∫₀¹ (Δq_i + Δqbar_i)`.
 
 ## Main statements
@@ -267,7 +269,7 @@ theorem valenceNumber_eq_intervalIntegral_valenceDensity {f : Pdf (Species Flavo
     valenceNumber f i Q2 = ∫ x in (0 : ℝ)..1, valenceDensity f i Q2 x := by
   simpa only [valenceDensity_apply] using valenceNumber_eq_intervalIntegral hq hqbar
 
-/-! ### The quark plus antiquark density
+/-! ### The quark plus and minus antiquark densities
 
 The charge-conjugation even combination `q_i + qbar_i` of a flavour is what a vector current that
 couples to quarks and antiquarks with the same squared charge sees, for instance the leading-order
@@ -290,6 +292,17 @@ theorem quarkAddAntiquark_apply (f : Pdf (Species Flavor)) (i : Flavor) (x Q2 : 
     quarkAddAntiquark f i x Q2 = f (.quark i) x Q2 + f (.antiquark i) x Q2 := by
   rw [quarkAddAntiquark_eq_comap_add_comap, Pi.add_apply, Pi.add_apply, Pi.add_apply, comap_apply,
     comap_apply]
+
+/-- The signed valence density of each flavour, `q_i - qbar_i`, as a density over the flavours:
+the difference of the pullbacks of the quark and antiquark densities. -/
+def quarkSubAntiquark (f : Pdf (Species Flavor)) : Pdf Flavor :=
+  comap Species.quark f - comap Species.antiquark f
+
+/-- The value of the signed valence density at momentum fraction `x` and scale `Q2`. -/
+@[simp]
+theorem quarkSubAntiquark_apply (f : Pdf (Species Flavor)) (i : Flavor) (x Q2 : ℝ) :
+    quarkSubAntiquark f i x Q2 = f (.quark i) x Q2 - f (.antiquark i) x Q2 :=
+  (rfl)
 
 /-- The quark plus antiquark density is invariant under charge conjugation: a hadron and its
 antiparticle have the same `q_i + qbar_i`. -/

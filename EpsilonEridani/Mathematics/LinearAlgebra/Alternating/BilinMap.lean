@@ -58,8 +58,7 @@ public section
 
 namespace AlternatingMap
 
-open Matrix (vecCons_update vecCons_pair_eq_update)
-open EpsilonEridani (vecCons_pair_eq_update_zero)
+open Matrix (vecCons_update vecCons_pair_eq_update vecCons_pair_eq_update_zero)
 
 section CommSemiring
 

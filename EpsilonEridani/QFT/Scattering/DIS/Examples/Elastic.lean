@@ -65,9 +65,9 @@ theorem spinHalfChannelOdd_modelPdf_half :
     loCoefficientStructureFunction
       (fun i z q => z • (spinHalfChannelOdd (fun _ : Unit => 1) (fun _ => 1) 1
         (elasticWeight 1)).hardF3Coefficient i z q)
-      (fun i z q => valenceDensity
+      (quarkSubAntiquark
         (weight (fun s : Species Unit => if s = .quark () then 1 else 0)
-          (modelPdf (Species Unit) 0 0)) i q z) (1 / 2) 1 = 1 := by
+          (modelPdf (Species Unit) 0 0))) (1 / 2) 1 = 1 := by
   have hx : (1 / 2 : ℝ) ∈ Ioc 0 1 := by constructor <;> norm_num
   have hx' : (1 / 2 : ℝ) ∈ Icc 0 1 := ⟨hx.1.le, hx.2⟩
   rw [loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3 _ _ one_ne_zero,

@@ -37,7 +37,7 @@ open Set Tensors.Longitudinal
 open EpsilonEridani.QFT.Factorization (CoefficientFunctional)
 open EpsilonEridani.QFT.Factorization.DIS
 open EpsilonEridani.Particles.Parton (Species)
-open EpsilonEridani.Particles.Parton.PDF (Pdf valenceDensity valenceDensity_apply)
+open EpsilonEridani.Particles.Parton.PDF (Pdf quarkSubAntiquark quarkSubAntiquark_apply)
 
 variable {Flavor : Type} [Fintype Flavor]
 
@@ -117,26 +117,26 @@ theorem loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3
     (v a : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     loCoefficientStructureFunction
       (fun i z q => z • (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF3Coefficient i z q)
-      (fun i z q => valenceDensity f i q z) x Q2 =
+      (quarkSubAntiquark f) x Q2 =
       (Ioc 0 1).indicator (fun z => xf3NCLO v a f z Q2) x := by
   rw [loCoefficientStructureFunction_smul_id,
     loCoefficientStructureFunction_spinHalfChannelOdd_hardF3 v a hpq]
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · simp only [indicator_of_mem hx, xf3NCLO_def, valenceDensity_apply]
+  · simp only [indicator_of_mem hx, xf3NCLO_def, quarkSubAntiquark_apply]
   · simp [hx]
 
 /-- For valence densities supported on `[0,1]`, the neutral-current `x F₃` is globally leading-order
 factorized by the elastic parity-odd coefficient on the valence density. -/
 theorem isLOFactorizedByCoefficient_xf3NCLO (v a : Flavor → ℝ) {pq : ℝ} (hpq : pq ≠ 0)
     (f : Pdf (Species Flavor))
-    (hs : ∀ i x Q2, x < 0 ∨ 1 < x → valenceDensity f i Q2 x = 0) :
+    (hs : ∀ i x Q2, x < 0 ∨ 1 < x → quarkSubAntiquark f i x Q2 = 0) :
     IsLOFactorizedByCoefficient (xf3NCLO v a f)
       (fun i z q => z • (spinHalfChannelOdd v a pq (elasticWeight pq)).hardF3Coefficient i z q)
-      (fun i z q => valenceDensity f i q z) := by
+      (quarkSubAntiquark f) := by
   apply (isLOFactorizedByCoefficient_iff _ _ _).mpr
   intro x Q2
   rw [loCoefficientStructureFunction_smul_spinHalfChannelOdd_hardF3 v a hpq]
-  simp only [xf3NCLO_def, ← valenceDensity_apply]
+  simp only [xf3NCLO_def, ← quarkSubAntiquark_apply]
   apply mul_eq_indicator_Ioc_of_eq_zero
   intro hx
   simp only [hs _ _ _ hx, mul_zero, Finset.sum_const_zero]
