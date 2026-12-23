@@ -79,8 +79,9 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   determined by the densities on a set `S` if and only if `S` contains them
   (`CrossSection.dependsOn_chargedCurrentMinusLO_iff`,
   `CrossSection.dependsOn_chargedCurrentPlusLO_iff`), under the nondegeneracy hypotheses of these
-  theorems: massless leptons and target, `p·k ≠ 0`, `x ≠ 0`, `G_F ≠ 0`, `M_W ≠ 0`, `Q² ≥ 0`,
-  `y ≠ 1` and no vanishing row or column of the mixing matrix.
+  theorems: massless leptons, target mass `M`, `p·k ≠ 0`, `x ≠ 0`, `G_F ≠ 0`, `M_W ≠ 0`,
+  `M_W² + Q² ≠ 0`, nonzero weights of both channels in the closed form (for a massless target,
+  `y ≠ 1`) and no vanishing row or column of the mixing matrix.
 * **Charge conjugation.** On the parity-odd structure function `-F₃`, a beam with vertex
   `(g_V, g_A)` has the cross section of a beam of the opposite helicity with the charge-conjugate
   vertex `(-g_V, g_A)` on `F₃`, at every kinematic point
@@ -469,65 +470,68 @@ theorem dependsOn_chargedCurrentPlusLO :
   funext f
   exact chargedCurrentPlusLO_eq_chargedCurrentMinusLO_chargeConj K GF mW ℓ h V up down f
 
-/-- A mixing-weighted double sum `∑ᵢⱼ ‖V_ij‖² (w a_i + w' b_j)` with nonnegative weights and
-entries is positive as soon as one entry `V_ij ≠ 0` has a positive bracket. -/
-private theorem sum_sum_norm_sq_mul_add_mul_pos {w w' : ℝ} {a : ι → ℝ} {b : κ → ℝ}
-    (hw : 0 ≤ w) (hw' : 0 ≤ w') (ha : ∀ i, 0 ≤ a i) (hb : ∀ j, 0 ≤ b j) {i j}
-    (hij : V i j ≠ 0) (hpos : 0 < w * a i + w' * b j) :
-    0 < ∑ i, ∑ j, ‖V i j‖ ^ 2 * (w * a i + w' * b j) := by
-  have hterm (i j) : 0 ≤ ‖V i j‖ ^ 2 * (w * a i + w' * b j) :=
-    mul_nonneg (sq_nonneg _) (add_nonneg (mul_nonneg hw (ha i)) (mul_nonneg hw' (hb j)))
-  exact Finset.sum_pos' (fun i _ => Finset.sum_nonneg fun j _ => hterm i j)
+/-- A mixing-weighted double sum `∑ᵢⱼ ‖V_ij‖² w c_ij` with `w ≠ 0` and nonnegative entries `c`
+is nonzero as soon as one entry `V_ij ≠ 0` has `c_ij > 0`. -/
+private theorem sum_sum_norm_sq_mul_mul_ne_zero {w : ℝ} {c : ι → κ → ℝ} (hw : w ≠ 0)
+    (hc : ∀ i j, 0 ≤ c i j) {i j} (hij : V i j ≠ 0) (hpos : 0 < c i j) :
+    ∑ i, ∑ j, ‖V i j‖ ^ 2 * (w * c i j) ≠ 0 := by
+  simp_rw [mul_left_comm _ w, ← Finset.mul_sum]
+  have hterm (i j) : 0 ≤ ‖V i j‖ ^ 2 * c i j := mul_nonneg (sq_nonneg _) (hc i j)
+  exact mul_ne_zero hw (Finset.sum_pos' (fun i _ => Finset.sum_nonneg fun j _ => hterm i j)
     ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun j _ => hterm i j)
-      ⟨j, Finset.mem_univ _, mul_pos (pow_pos (norm_pos_iff.2 hij) 2) hpos⟩⟩
+      ⟨j, Finset.mem_univ _, mul_pos (pow_pos (norm_pos_iff.2 hij) 2) hpos⟩⟩).ne'
 
 section Selection
 
 variable {K GF mW ℓ h V up down}
-variable (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = 0)
-  (hpk : g K.p K.k ≠ 0) (hx : K.xBj g ≠ 0) (hGF : GF ≠ 0) (hmW : mW ≠ 0) (hQ2 : 0 ≤ K.Q2 g)
-  (hy : K.yInel g ≠ 1) (hrow : ∀ i, ∃ j, V i j ≠ 0) (hcol : ∀ j, ∃ i, V i j ≠ 0)
-  (hℓ : ℓ.helicityCoupling h ≠ 0)
-include hk hk' hp hpk hx hGF hmW hQ2 hy hrow hcol hℓ
+variable {M : ℝ} (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
+  (hpk : g K.p K.k ≠ 0) (hx : K.xBj g ≠ 0) (hGF : GF ≠ 0) (hmW : mW ≠ 0)
+  (hW : mW ^ 2 + K.Q2 g ≠ 0)
+  (hwq : (bif h then (1 - K.yInel g) ^ 2 else 1) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g ≠ 0)
+  (hwqbar :
+    (bif h then 1 else (1 - K.yInel g) ^ 2) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g ≠ 0)
+  (hrow : ∀ i, ∃ j, V i j ≠ 0) (hcol : ∀ j, ∃ i, V i j ≠ 0) (hℓ : ℓ.helicityCoupling h ≠ 0)
+include hk hk' hp hpk hx hGF hmW hW hwq hwqbar hrow hcol hℓ
 
 /-- The leading-order `W⁻` cross section is nonzero on the density `Pi.single s 1` that is one on
 a single `W⁻`-absorbing species `s` and zero elsewhere. -/
 private theorem chargedCurrentMinusLO_single_ne_zero [DecidableEq Flavor]
     {s : Species Flavor} (hs : s ∈ wMinusSpecies up down) :
     chargedCurrentMinusLO K GF mW ℓ h V up down (Pi.single s 1) ≠ 0 := by
-  rw [chargedCurrentMinusLO_eq K GF mW ℓ h V up down _ 0 hk hk' (by simp [hp]) hpk hx]
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, zero_div,
-    sub_zero]
-  have hW : mW ^ 2 + K.Q2 g ≠ 0 := by positivity
+  rw [chargedCurrentMinusLO_eq K GF mW ℓ h V up down _ M hk hk' hp hpk hx]
   have hpre : GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 *
       (ℓ.helicityCoupling h / 2) ^ 2 ≠ 0 := by
     simp [hGF, hmW, hW, hℓ, Real.pi_ne_zero]
-  refine mul_ne_zero hpre (ne_of_gt ?_)
-  have hy' : 0 < (1 - K.yInel g) ^ 2 := even_two.pow_pos (sub_ne_zero.2 hy.symm)
-  have hwpos : 0 < (bif h then (1 - K.yInel g) ^ 2 else 1) ∧
-      0 < (bif h then 1 else (1 - K.yInel g) ^ 2) := by
-    cases h <;> simp [hy']
+  refine mul_ne_zero hpre ?_
   have h0 (t : Species Flavor) :
       0 ≤ (Pi.single s 1 : Pdf (Species Flavor)) t (K.xBj g) (K.Q2 g) := by
     rcases eq_or_ne t s with rfl | ht
     · simp
     · simp [ht]
-  -- The row or column of `s` contains a nonzero entry, whose bracket is the positive weight of `s`.
+  -- Only the channel of `s` sees the density, so the sum is its weight times the mixing sum over
+  -- the row or column of `s`, which contains a nonzero entry.
   rcases (mem_wMinusSpecies_iff up down s).1 hs with ⟨i₀, rfl⟩ | ⟨j₀, rfl⟩
-  · obtain ⟨j, hj⟩ := hrow i₀
-    exact sum_sum_norm_sq_mul_add_mul_pos V hwpos.1.le hwpos.2.le (fun _ => h0 _) (fun _ => h0 _)
-      hj (add_pos_of_pos_of_nonneg (by simpa using hwpos.1) (mul_nonneg hwpos.2.le (h0 _)))
-  · obtain ⟨i, hi⟩ := hcol j₀
-    exact sum_sum_norm_sq_mul_add_mul_pos V hwpos.1.le hwpos.2.le (fun _ => h0 _) (fun _ => h0 _)
-      hi (add_pos_of_nonneg_of_pos (mul_nonneg hwpos.1.le (h0 _)) (by simpa using hwpos.2))
+  · have hqbar (j : κ) : (Pi.single (quark (up i₀)) 1 : Pdf (Species Flavor))
+        (antiquark (down j)) (K.xBj g) (K.Q2 g) = 0 := by simp
+    obtain ⟨j, hj⟩ := hrow i₀
+    simp only [hqbar, mul_zero, add_zero]
+    exact sum_sum_norm_sq_mul_mul_ne_zero V hwq (fun _ _ => h0 _) hj (by simp)
+  · have hq (i : ι) : (Pi.single (antiquark (down j₀)) 1 : Pdf (Species Flavor))
+        (quark (up i)) (K.xBj g) (K.Q2 g) = 0 := by simp
+    obtain ⟨i, hi⟩ := hcol j₀
+    simp only [hq, mul_zero, zero_add]
+    exact sum_sum_norm_sq_mul_mul_ne_zero V hwqbar (fun _ _ => h0 _) hi (by simp)
 
 /-- **Flavour selection for `W⁻`: the minimal set of species.** For a beam whose helicity the
 vertex does not annihilate, `g_V - λ g_A ≠ 0`, the leading-order `W⁻` cross section is determined
 by the densities on a set `S` of species exactly when `S` contains every up-type quark and every
 down-type antiquark. So `wMinusSpecies` is the smallest such set. The hypotheses are the
-nondegeneracy conditions under which each of these species contributes: massless leptons and
-target, `p·k ≠ 0`, `x ≠ 0`, `G_F ≠ 0`, `M_W ≠ 0`, `Q² ≥ 0`, `y ≠ 1` (at `y = 1` one of the two
-channels drops out), and no vanishing row or column of the mixing matrix. -/
+nondegeneracy conditions under which each of these species contributes: massless leptons, target
+mass `M`, `p·k ≠ 0`, `x ≠ 0`, `G_F ≠ 0`, `M_W ≠ 0`, `M_W² + Q² ≠ 0`, nonzero weights
+`w = (bif λ then (1-y)² else 1) - μ` of the quark channel and `w' = (bif λ then 1 else (1-y)²) - μ`
+of the antiquark channel of `chargedCurrentMinusLO_eq`, with `μ = M² x² y² / Q²` (for a massless
+target both reduce to `y ≠ 1`: at `y = 1` one of the two channels drops out), and no vanishing row
+or column of the mixing matrix. -/
 theorem dependsOn_chargedCurrentMinusLO_iff {S : Set (Species Flavor)} :
     DependsOn (fun f : Pdf (Species Flavor) => chargedCurrentMinusLO K GF mW ℓ h V up down f) S ↔
       wMinusSpecies up down ⊆ S := by
@@ -535,15 +539,16 @@ theorem dependsOn_chargedCurrentMinusLO_iff {S : Set (Species Flavor)} :
   refine ⟨fun hS s hs => ?_, fun hsub => (dependsOn_chargedCurrentMinusLO K GF mW ℓ h V up
     down).mono hsub⟩
   by_contra hsS
-  apply chargedCurrentMinusLO_single_ne_zero hk hk' hp hpk hx hGF hmW hQ2 hy hrow hcol hℓ hs
+  apply chargedCurrentMinusLO_single_ne_zero hk hk' hp hpk hx hGF hmW hW hwq hwqbar hrow hcol hℓ hs
   refine (@hS _ 0 fun t ht => ?_).trans ?_
   · simp [Pi.single_eq_of_ne (ne_of_mem_of_not_mem ht hsS)]
-  · simp [chargedCurrentMinusLO_eq K GF mW ℓ h V up down _ 0 hk hk' (by simp [hp]) hpk hx]
+  · simp [chargedCurrentMinusLO_eq K GF mW ℓ h V up down _ M hk hk' hp hpk hx]
 
 /-- **Flavour selection for `W⁺`: the minimal set of species.** For a beam whose helicity the
 vertex does not annihilate, `g_V - λ g_A ≠ 0`, the leading-order `W⁺` cross section is determined
 by the densities on a set `S` of species exactly when `S` contains every down-type quark and every
-up-type antiquark, under the nondegeneracy hypotheses of `dependsOn_chargedCurrentMinusLO_iff`. -/
+up-type antiquark, under the nondegeneracy hypotheses of `dependsOn_chargedCurrentMinusLO_iff`
+(the two channel weights being those of `chargedCurrentPlusLO_eq`). -/
 theorem dependsOn_chargedCurrentPlusLO_iff {S : Set (Species Flavor)} :
     DependsOn (fun f : Pdf (Species Flavor) => chargedCurrentPlusLO K GF mW ℓ h V up down f) S ↔
       wPlusSpecies up down ⊆ S := by
@@ -560,8 +565,10 @@ theorem dependsOn_chargedCurrentPlusLO_iff {S : Set (Species Flavor)} :
   have hℓ' : ℓ.chargeConj.helicityCoupling (!h) ≠ 0 := by
     rw [VectorAxialCouplings.helicityCoupling_chargeConj_not]
     exact neg_ne_zero.2 hℓ
-  have hs' := (dependsOn_chargedCurrentMinusLO_iff hk hk' hp hpk hx hGF hmW hQ2 hy hrow hcol
-    hℓ').1 hS' ((conj_mem_wMinusSpecies_iff up down s).2 hs)
+  -- The conjugate helicity `!h` exchanges the two channel weights.
+  have hs' := (dependsOn_chargedCurrentMinusLO_iff hk hk' hp hpk hx hGF hmW hW
+    (by rwa [Bool.cond_not]) (by rwa [Bool.cond_not]) hrow hcol hℓ').1 hS'
+    ((conj_mem_wMinusSpecies_iff up down s).2 hs)
   rwa [Set.mem_preimage, Species.conj_conj] at hs'
 
 end Selection
