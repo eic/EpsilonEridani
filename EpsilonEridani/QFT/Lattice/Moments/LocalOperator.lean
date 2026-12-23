@@ -86,9 +86,17 @@ theorem localCovariantBilinear_gaugeLink_smul (Ω : Lorentz.Vector → G)
     localCovariantBilinear (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
       A f a n v u k = localCovariantBilinear W ρ ψ A f a n v u k := by
+  let ι : (C ≃ₗᵢ[ℂ] C) →* (C →L[ℂ] C) :=
+    { toFun := fun e => e.toContinuousLinearEquiv.toContinuousLinearMap
+      map_one' := by simp
+      map_mul' := fun e e' => by simp }
+  have hι (e : C ≃ₗᵢ[ℂ] C) (z : C) : ι e z = e z := rfl
+  have hCov := W.iterate_covariantDerivAlong_smul (ι.comp ρ) a n Ω
+  simp only [TMD.GaugeLink.covariantDerivAlong_comp _ ρ a n ι hι,
+    MonoidHom.comp_apply, hι] at hCov
   simp only [localCovariantBilinear_def, QuarkSpinor.endLift_apply, LinearMap.comp_apply,
     LinearMap.llcomp_apply, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
-    W.iterate_covariantDerivAlong_smul, zero_smul, add_zero, LinearIsometryEquiv.inner_map_map]
+    hCov, zero_smul, add_zero, LinearIsometryEquiv.inner_map_map]
 
 /-- Rescaling the spin insertion rescales the local matrix element at every derivative order. -/
 @[simp]
@@ -107,19 +115,27 @@ theorem iteratedDeriv_quarkBilocal_zero_eq_localCovariantBilinear
     iteratedDeriv k (fun t : ℝ => GPD.quarkBilocal W ρ ψ A f a (a + t • n) v u) 0 =
       localCovariantBilinear W ρ ψ A f a n v u k := by
   simp only [GPD.quarkBilocal_def, GPD.quarkBilocalOfLink_def, localCovariantBilinear_def]
+  let ι : (C ≃ₗᵢ[ℂ] C) →* (C →L[ℂ] C) :=
+    { toFun := fun e => e.toContinuousLinearEquiv.toContinuousLinearMap
+      map_one' := by simp
+      map_mul' := fun e e' => by simp }
+  have hι (e : C ≃ₗᵢ[ℂ] C) (z : C) : ι e z = e z := rfl
+  have hTransport := W.iteratedDeriv_map_apply_add_smul_zero_eq_iterate_covariantDerivAlong
+    (ι.comp ρ) a n
+  simp only [TMD.GaugeLink.covariantDerivAlong_comp _ ρ a n ι hι,
+    MonoidHom.comp_apply, hι] at hTransport
   let L (i : Fin 4) := (innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ
-  change iteratedDeriv k (fun t : ℝ => ∑ i, L i (ρ (W a (a + t • n))
-      (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i)))) 0 =
-    ∑ i, L i ((W.covariantDerivAlong ρ a n)^[k]
-      (fun t => QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i)) 0)
-  have h' (i : Fin 4) : ContDiffAt ℝ k (fun t : ℝ => L i (ρ (W a (a + t • n))
-      (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i)))) 0 :=
-    (L i).contDiff.contDiffAt.comp 0 (h i)
+  have h' (i : Fin 4) : ContDiffAt ℝ k (fun t : ℝ => ⟪ψ f a v (chiralBasis.coord i),
+      ρ (W a (a + t • n)) (QuarkSpinor.endLift A (ψ f (a + t • n) u)
+        (chiralBasis.coord i))⟫_ℂ) 0 := by
+    simpa only [L, ContinuousLinearMap.coe_restrictScalars', coe_innerSL_apply,
+      Function.comp_def] using (L i).contDiff.contDiffAt.comp 0 (h i)
   rw [iteratedDeriv_fun_sum (fun i _ => h' i)]
   refine Finset.sum_congr rfl fun i _ => ?_
   have he := (L i).iteratedDeriv_comp_left (h i) le_rfl
-  rw [W.iteratedDeriv_map_apply_add_smul_zero_eq_iterate_covariantDerivAlong] at he
-  exact he
+  rw [hTransport] at he
+  simpa only [L, ContinuousLinearMap.coe_restrictScalars', coe_innerSL_apply,
+    Function.comp_def] using he
 
 end Local
 

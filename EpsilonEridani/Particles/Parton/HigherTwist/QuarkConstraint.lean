@@ -187,7 +187,7 @@ theorem badComponentSource_goodComponent :
 theorem badComponentSource_badComponent :
     badComponentSource L W ρ m (fun y => badComponent L (ψ y)) = 0 := by
   funext x ℓ
-  simp [badComponentSource_apply, TMD.GaugeLink.covariantDerivAlong_zero,
+  simp [badComponentSource_apply,
     LinearMap.comp_assoc, ← Module.End.mul_eq_comp, mul_assoc,
     L.gammaMatrix_nMinus_mul_badProjector_eq_zero]
 
@@ -206,7 +206,7 @@ theorem badComponentSource_comp_badProjector (x : Lorentz.Vector) (ℓ : Module.
 @[simp]
 theorem badComponentSource_comp_goodProjector (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
     badComponentSource L W ρ m ψ x (ℓ ∘ₗ L.goodProjector) = 0 := by
-  simp -implicitDefEqProofs [badComponentSource_apply, TMD.GaugeLink.covariantDerivAlong_zero,
+  simp -implicitDefEqProofs [badComponentSource_apply,
     LinearMap.comp_assoc,
     ← Module.End.mul_eq_comp,
     (L.commute_goodProjector_gammaMatrix_of_mem_transverse
@@ -225,14 +225,14 @@ theorem badComponentSource_congr {χ : Lorentz.Vector → QuarkSpinor C} {x : Lo
     badComponentSource L W ρ m ψ x = badComponentSource L W ρ m χ x := by
   funext ℓ
   have hd (v : Lorentz.Vector) (k : Module.Dual ℂ Dirac) :
-      deriv (fun s : ℝ => ρ (W x (x + s • v)) (ψ (x + s • v) k)) 0 =
-        deriv (fun s : ℝ => ρ (W x (x + s • v)) (χ (x + s • v) k)) 0 := by
+      W.covariantDerivAlong ρ x v (fun s => ψ (x + s • v) k) 0 =
+        W.covariantDerivAlong ρ x v (fun s => χ (x + s • v) k) 0 := by
     have ht : Filter.Tendsto (fun s : ℝ => x + s • v) (𝓝 0) (𝓝 x) := by
       simpa using (show Continuous (fun s : ℝ => x + s • v) by fun_prop).tendsto 0
-    apply Filter.EventuallyEq.deriv_eq
+    apply W.covariantDerivAlong_congr
     filter_upwards [h.comp_tendsto ht] with s hs
-    exact congrArg (fun z : QuarkSpinor C => ρ (W x (x + s • v)) (z k)) hs
-  simp only [badComponentSource_apply, TMD.GaugeLink.covariantDerivAlong_zero, hd, h.eq_of_nhds]
+    exact congrArg (fun z : QuarkSpinor C => z k) hs
+  simp only [badComponentSource_apply, hd, h.eq_of_nhds]
 
 variable (L) in
 /-- The local constraint `D⁺ ψ₋ = (2i)⁻¹ (i /D_T + m) γ⁺ ψ₊`, with the link based at
@@ -253,7 +253,8 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent_zero {x : Lorentz.Vecto
   suffices hs : badComponentSource L W ρ m ψ x ℓ = D L.nMinus (ℓ ∘ₗ L.badProjector) by
     simp only [hs, badComponent_apply]
     exact hD _ _
-  simp only [badComponentSource_apply, TMD.GaugeLink.covariantDerivAlong_zero, (hD _ _).deriv, ← he]
+  simp only [badComponentSource_apply, W.covariantDerivAlong_zero_eq_of_hasDerivAt ρ _ _
+    (hD _ _), ← he]
   rw [inv_smul_eq_iff₀ (mul_ne_zero two_ne_zero Complex.I_ne_zero)]
   module
 
