@@ -296,7 +296,9 @@ theorem ConvolutionRepresentation.numberSumRule_iff_integral_valenceDensity
     (hqbar : MellinDisConvergent (fun z => fN (.antiquark i) z Q2) 2)
     (hv : MellinDisConvergent (valenceDensity fN i Q2) 1) :
     f.NumberSumRule i Q2 count ↔ (∫ z in (0 : ℝ)..1, valenceDensity fN i Q2 z) = count := by
-  let vN : Pdf Flavor := fun j z q => valenceDensity fN j q z
+  let vN := quarkSubAntiquark fN
+  have hvN : MellinDisConvergent (fun z => vN i z Q2) 1 := by
+    simpa only [vN, quarkSubAntiquark_apply_eq_valenceDensity] using hv
   have hφ : MellinDisConvergent φ.unitDensity (2 : ℝ) :=
     φ.mellinDisConvergent_unitDensity (by norm_num)
   -- Take the valence combination after convolution, using distributivity in the weighted
@@ -308,17 +310,18 @@ theorem ConvolutionRepresentation.numberSumRule_iff_integral_valenceDensity
     filter_upwards [hsub] with u hu
     simp only [NucleonMomentumDistribution.convolve_perNucleus, valenceDensity_apply, ← mul_sub]
     congr 1
-    simpa only [vN, valenceDensity_apply] using hu
-  have hu := φ.intervalIntegrable_convolve_perNucleus vN i Q2 hv
+    simpa only [vN, quarkSubAntiquark_apply] using hu
+  have hu := φ.intervalIntegrable_convolve_perNucleus vN i Q2 hvN
   have hEq' : (fun u => (φ.convolve vN).perNucleus i u Q2) =ᵐ[volume.restrict (uIoc (0 : ℝ) 1)]
       valenceDensity f.perNucleus i Q2 := by
     simpa only [uIoc_of_le zero_le_one] using hEq
   have hiv := hu.congr_ae hEq'
   have hm := (φ.convolve vN).mellinMoment_zero_perNucleus i Q2
-  rw [(convolutionRepresentation_convolve φ vN).integral_perNucleon i Q2 hv] at hm
+  rw [(convolutionRepresentation_convolve φ vN).integral_perNucleon i Q2 hvN] at hm
   have hmoment : mellinMoment f.valencePdf.perNucleus 0 i Q2 =
       nuc.massNumber * (∫ z in (0 : ℝ)..1, valenceDensity fN i Q2 z) := by
-    simp only [mellinMoment_eq_intervalIntegral, pow_zero, one_mul, vN] at hm
+    simp only [mellinMoment_eq_intervalIntegral, pow_zero, one_mul, vN,
+      quarkSubAntiquark_apply_eq_valenceDensity] at hm
     simp only [mellinMoment_eq_intervalIntegral, pow_zero, one_mul, valencePdf_perNucleus_apply]
     exact (intervalIntegral.integral_congr_ae_restrict hEq').symm.trans hm
   rw [f.numberSumRule_iff_mellinMoment_zero_valencePdf_perNucleus, and_iff_right hiv, hmoment,

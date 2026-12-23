@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.Parameters
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.NeutralCurrent
+public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.PartonTrace
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Interference.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Processes.EE
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Processes.EP
