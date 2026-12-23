@@ -708,24 +708,6 @@ theorem xf3CCPlusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i 
     xf3CCPlusLO V up down f x Q2 = xf3CCPlusLO W up down f x Q2 := by
   simp only [xf3CCPlusLO_def, hVW]
 
-omit [Fintype ι] [Fintype κ] in
-/-- Two densities that agree on the species absorbing a `W⁻` agree on every up-type quark and
-every down-type antiquark. -/
-theorem eq_and_eq_of_eqOn_wMinusSpecies {f f' : Pdf (Species Flavor)}
-    (h : ∀ s ∈ wMinusSpecies up down, f s = f' s) :
-    (∀ i, f (quark (up i)) = f' (quark (up i))) ∧
-      ∀ j, f (antiquark (down j)) = f' (antiquark (down j)) :=
-  ⟨fun i => h _ (Or.inl ⟨i, rfl⟩), fun j => h _ (Or.inr ⟨j, rfl⟩)⟩
-
-omit [Fintype ι] [Fintype κ] in
-/-- Two densities that agree on the species absorbing a `W⁺` agree on every down-type quark and
-every up-type antiquark. -/
-theorem eq_and_eq_of_eqOn_wPlusSpecies {f f' : Pdf (Species Flavor)}
-    (h : ∀ s ∈ wPlusSpecies up down, f s = f' s) :
-    (∀ j, f (quark (down j)) = f' (quark (down j))) ∧
-      ∀ i, f (antiquark (up i)) = f' (antiquark (up i)) :=
-  ⟨fun j => h _ (Or.inl ⟨j, rfl⟩), fun i => h _ (Or.inr ⟨i, rfl⟩)⟩
-
 variable (V up down x Q2)
 
 /-- **Flavour selection for `F₂^{W⁻}`.** It depends on the parton densities only through those of
@@ -734,8 +716,8 @@ theorem dependsOn_f2CCMinusLO :
     DependsOn (fun f : Pdf (Species Flavor) => f2CCMinusLO V up down f x Q2)
       (wMinusSpecies up down) := by
   intro f f' hff'
-  obtain ⟨hq, ha⟩ := eq_and_eq_of_eqOn_wMinusSpecies hff'
-  simp only [f2CCMinusLO_def, hq, ha]
+  simp only [f2CCMinusLO_def, fun i => hff' (quark (up i)) (by simp),
+    fun j => hff' (antiquark (down j)) (by simp)]
 
 /-- **Flavour selection for `x F₃^{W⁻}`.** It depends on the parton densities only through those
 of the species that absorb a `W⁻`. -/
@@ -743,8 +725,8 @@ theorem dependsOn_xf3CCMinusLO :
     DependsOn (fun f : Pdf (Species Flavor) => xf3CCMinusLO V up down f x Q2)
       (wMinusSpecies up down) := by
   intro f f' hff'
-  obtain ⟨hq, ha⟩ := eq_and_eq_of_eqOn_wMinusSpecies hff'
-  simp only [xf3CCMinusLO_def, hq, ha]
+  simp only [xf3CCMinusLO_def, fun i => hff' (quark (up i)) (by simp),
+    fun j => hff' (antiquark (down j)) (by simp)]
 
 /-- **Flavour selection for `F₂^{W⁺}`.** It depends on the parton densities only through those of
 the species that absorb a `W⁺`. -/
@@ -752,8 +734,8 @@ theorem dependsOn_f2CCPlusLO :
     DependsOn (fun f : Pdf (Species Flavor) => f2CCPlusLO V up down f x Q2)
       (wPlusSpecies up down) := by
   intro f f' hff'
-  obtain ⟨hq, ha⟩ := eq_and_eq_of_eqOn_wPlusSpecies hff'
-  simp only [f2CCPlusLO_def, hq, ha]
+  simp only [f2CCPlusLO_def, fun j => hff' (quark (down j)) (by simp),
+    fun i => hff' (antiquark (up i)) (by simp)]
 
 /-- **Flavour selection for `x F₃^{W⁺}`.** It depends on the parton densities only through those
 of the species that absorb a `W⁺`. -/
@@ -761,8 +743,8 @@ theorem dependsOn_xf3CCPlusLO :
     DependsOn (fun f : Pdf (Species Flavor) => xf3CCPlusLO V up down f x Q2)
       (wPlusSpecies up down) := by
   intro f f' hff'
-  obtain ⟨hq, ha⟩ := eq_and_eq_of_eqOn_wPlusSpecies hff'
-  simp only [xf3CCPlusLO_def, hq, ha]
+  simp only [xf3CCPlusLO_def, fun j => hff' (quark (down j)) (by simp),
+    fun i => hff' (antiquark (up i)) (by simp)]
 
 end Dependence
 

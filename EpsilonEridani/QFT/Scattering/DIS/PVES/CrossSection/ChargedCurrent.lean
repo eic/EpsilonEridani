@@ -320,18 +320,17 @@ theorem chargedCurrentMinusLO_lepton_false (hk : g K.k K.k = 0)
         ∑ i, ∑ j, ‖V i j‖ ^ 2 * (f (quark (up i)) (K.xBj g) (K.Q2 g) +
           (1 - K.yInel g) ^ 2 * f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
   rw [chargedCurrentMinusLO_def, chargedCurrent_eq_mul_crossSectionBracket K GF mW _ false 0 _ _ _
-    hk hk' (by simp [hp]) hpk, f2CCMinusLO_eq_sum_add_sum, xf3CCMinusLO_eq_sum_sub_sum]
-  -- Sum the right-hand side over the final-state flavour, as in `f2CCMinusLO_eq_sum_add_sum`.
-  have hsum : ∑ i, ∑ j, ‖V i j‖ ^ 2 * (f (quark (up i)) (K.xBj g) (K.Q2 g) +
+    hk hk' (by simp [hp]) hpk, f2CCMinusLO_def, xf3CCMinusLO_def]
+  -- Split each channel term into its `F₂` and `x F₃` parts.
+  have hterm : ∑ i, ∑ j, ‖V i j‖ ^ 2 * (f (quark (up i)) (K.xBj g) (K.Q2 g) +
         (1 - K.yInel g) ^ 2 * f (antiquark (down j)) (K.xBj g) (K.Q2 g)) =
-      ∑ i, (∑ j, ‖V i j‖ ^ 2) * f (quark (up i)) (K.xBj g) (K.Q2 g) +
-        (1 - K.yInel g) ^ 2 *
-          ∑ j, (∑ i, ‖V i j‖ ^ 2) * f (antiquark (down j)) (K.xBj g) (K.Q2 g) := by
-    simp only [mul_add, Finset.sum_add_distrib, Finset.sum_mul, Finset.mul_sum]
-    congr 1
-    exact Finset.sum_comm.trans
-      (Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
-  rw [hsum]
+      (1 + (1 - K.yInel g) ^ 2) / 2 * ∑ i, ∑ j, ‖V i j‖ ^ 2 *
+          (f (quark (up i)) (K.xBj g) (K.Q2 g) + f (antiquark (down j)) (K.xBj g) (K.Q2 g)) +
+        (1 - (1 - K.yInel g) ^ 2) / 2 * ∑ i, ∑ j, ‖V i j‖ ^ 2 *
+          (f (quark (up i)) (K.xBj g) (K.Q2 g) - f (antiquark (down j)) (K.xBj g) (K.Q2 g)) := by
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+  rw [hterm]
   simp only [crossSectionBracket_def, FermionNeutralCurrentCouplings.helicityCoupling_def,
     helicitySign_false, leptonChargedCurrentCouplings_gV, leptonChargedCurrentCouplings_gA,
     Yminus_def]

@@ -74,6 +74,20 @@ theorem helicityLeptonicContraction_def (h : Bool) (c d : FermionNeutralCurrentC
                 aOfAlt minkowskiVolumeForm K (basis i) (basis j) : ℝ) : ℂ))).re :=
   (rfl)
 
+/-- The contraction of a leptonic tensor with parity-odd coefficient `s` against the transposed
+hadronic tensor, split into its parity-even part and its parity-odd part: the mixed
+symmetric–alternating contractions vanish, and the transpose reverses the sign of `F₃`. -/
+private theorem minkowskiContract_lMuNu_add_smul_lMuNuOdd_fromF1F2F3_flip (s F1 F2 F3 : ℝ) :
+    minkowskiContract (lMuNu g K + s • lMuNuOdd minkowskiVolumeForm K)
+        (fromF1F2F3 g K ((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip =
+      minkowskiContract (lMuNu g K) (fromF1F2 g K F1 (F2 / g K.p K.q)) +
+        s * (-F3 / g K.p K.q * 2⁻¹) *
+          minkowskiContract (lMuNuOdd minkowskiVolumeForm K) (aOfAlt minkowskiVolumeForm K) := by
+  rw [fromF1F2F3_flip isSymm_toBilinForm_minkowskiProduct
+    ((isAlt_aOfAlt minkowskiVolumeForm K).smul _), fromF1F2F3_def, smul_smul,
+    minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
+      (isAlt_aOfAlt minkowskiVolumeForm K)]
+
 /-- The trace contraction in the real tensor convention. Transposing the hadronic form
 incorporates the minus sign from multiplying the two imaginary parts. -/
 theorem helicityLeptonicContraction_eq (h : Bool) (c d : FermionNeutralCurrentCouplings)
@@ -82,10 +96,7 @@ theorem helicityLeptonicContraction_eq (h : Bool) (c d : FermionNeutralCurrentCo
       2 * c.helicityCoupling h * d.helicityCoupling h *
         minkowskiContract (lMuNu g K + (-helicitySign h) • lMuNuOdd minkowskiVolumeForm K)
           (fromF1F2F3 g K ((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip := by
-  rw [fromF1F2F3_flip isSymm_toBilinForm_minkowskiProduct
-    ((isAlt_aOfAlt minkowskiVolumeForm K).smul _), fromF1F2F3_def, smul_smul,
-    minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
-      (isAlt_aOfAlt minkowskiVolumeForm K)]
+  rw [minkowskiContract_lMuNu_add_smul_lMuNuOdd_fromF1F2F3_flip]
   simp only [helicityLeptonicContraction_def, minkowskiContract_apply, mul_add, Finset.mul_sum,
     ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
@@ -106,10 +117,7 @@ theorem helicityLeptonicContraction_eq_mul_add (h : Bool) (c d : FermionNeutralC
         (minkowskiContract (lMuNu g K) (fromF1F2 g K F1 (F2 / g K.p K.q)) +
           helicitySign h * F3 * (minkowskiContract (lMuNuOdd minkowskiVolumeForm K)
             (aOfAlt minkowskiVolumeForm K) / (2 * g K.p K.q))) := by
-  rw [helicityLeptonicContraction_eq, fromF1F2F3_flip isSymm_toBilinForm_minkowskiProduct
-    ((isAlt_aOfAlt minkowskiVolumeForm K).smul _), fromF1F2F3_def, smul_smul,
-    minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
-      (isAlt_aOfAlt minkowskiVolumeForm K)]
+  rw [helicityLeptonicContraction_eq, minkowskiContract_lMuNu_add_smul_lMuNuOdd_fromF1F2F3_flip]
   ring
 
 /-- The contraction depends on the helicity and on the parity-odd structure function only through
