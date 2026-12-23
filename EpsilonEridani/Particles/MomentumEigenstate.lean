@@ -8,6 +8,9 @@ module
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.Calculus.Deriv.Linear
 
 /-!
 # Momentum eigenstates
@@ -16,7 +19,20 @@ A momentum eigenstate in a representation of spacetime translations transforms b
 character `a ↦ exp(i p · a)` of its four-momentum `p`. Momentum eigenstates are transported
 along linear maps intertwining translations with a Minkowski isometry
 (`MomentumEigenstate.mapLorentz`), and along antilinear maps reversing translations
-(`MomentumEigenstate.mapAntilinear`), which keep the four-momentum.
+(`MomentumEigenstate.mapAntilinear`), which keep the four-momentum. Translation covariance of a
+local operator determines the phase and the directional derivatives of its matrix elements.
+
+For canonical and improved energy-momentum tensors related by a divergence, the Belinfante
+improvement gives an off-forward difference proportional to the momentum transfer. The
+forward matrix elements therefore agree, even between distinct states of equal momentum.
+The operator identity is an input, as is the identity giving the ordinary directional
+derivative of each selected scalar matrix element at the point along the corresponding
+coordinate basis vector.
+
+## References
+
+* F. J. Belinfante, *Physica* **7** (1940) 449.
+* E. Leader and C. Lorcé, *Phys. Rep.* **541** (2014) 163, arXiv:1309.4235.
 -/
 
 public section
@@ -82,5 +98,124 @@ theorem MomentumEigenstate.val_mapAntilinear {p : Lorentz.Vector} (w : MomentumE
     (Θ : H →ₗ⋆[ℂ] H)
     (hΘ : ∀ a v, T (Multiplicative.ofAdd a) (Θ v) = Θ (T (Multiplicative.ofAdd (-a)) v)) :
     (w.mapAntilinear Θ hΘ).val = Θ w.val := (rfl)
+
+section MatrixElements
+
+open Complex
+open scoped InnerProductSpace ComplexConjugate
+
+variable {K : Type*} [SeminormedAddCommGroup K] [InnerProductSpace ℂ K]
+  {U : Representation ℂ (Multiplicative Lorentz.Vector) K}
+  {p p' : Lorentz.Vector}
+
+/-- The matrix element of a local operator between momentum eigenstates acquires the relative
+translation phase `exp(i (p' - p) · a)`. Translations preserve the inner product and the
+operator transforms by conjugation by the translation representation. -/
+theorem MomentumEigenstate.inner_map_add_eq_exp_mul (v : MomentumEigenstate U p')
+    (u : MomentumEigenstate U p) (O : Lorentz.Vector → Module.End ℂ K)
+    (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
+      ⟪z, w⟫_ℂ) (x a : Lorentz.Vector)
+    (hO : ∀ w, O (x + a) (U (Multiplicative.ofAdd a) w) = U (Multiplicative.ofAdd a) (O x w)) :
+    ⟪v.val, O (x + a) u.val⟫_ℂ =
+      exp (↑⟪p' - p, a⟫ₘ * I) * ⟪v.val, O x u.val⟫_ℂ := by
+  have h := hU a v.val (O x u.val)
+  rw [← hO] at h
+  simp only [v.property, u.property, map_smul, inner_smul_left, inner_smul_right] at h
+  have hd : ⟪p' - p, a⟫ₘ = ⟪p', a⟫ₘ - ⟪p, a⟫ₘ := by
+    simp [map_sub]
+  have he : exp (↑⟪p, a⟫ₘ * I) * conj (exp (↑⟪p', a⟫ₘ * I)) =
+      exp (-(↑⟪p' - p, a⟫ₘ * I)) := by
+    rw [← exp_conj, ← exp_add, hd]
+    congr 1
+    simp only [map_mul, conj_ofReal, conj_I, ofReal_sub]
+    ring
+  rw [← mul_assoc, he] at h
+  rw [← h, ← mul_assoc, ← exp_add]
+  simp
+
+/-- The ordinary directional derivative of a translation-covariant local matrix element is
+its value times `i (p' - p) · b`. In particular the matrix element is differentiable along
+lines under the stated translation law. -/
+theorem MomentumEigenstate.hasLineDerivAt_inner_map (v : MomentumEigenstate U p')
+    (u : MomentumEigenstate U p) (O : Lorentz.Vector → Module.End ℂ K)
+    (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
+      ⟪z, w⟫_ℂ) (x b : Lorentz.Vector)
+    (hO : ∀ a w, O (x + a) (U (Multiplicative.ofAdd a) w) = U (Multiplicative.ofAdd a) (O x w)) :
+    HasLineDerivAt ℝ (fun y => ⟪v.val, O y u.val⟫_ℂ)
+      (↑⟪p' - p, b⟫ₘ * I * ⟪v.val, O x u.val⟫_ℂ) x b := by
+  let c : ℂ := ↑⟪p' - p, b⟫ₘ * I
+  have hc : HasDerivAt (fun t : ℝ => (t : ℂ) * c) c 0 := by
+    simpa using (ofRealCLM.hasDerivAt (x := 0)).mul_const c
+  have he := hc.cexp.mul_const (⟪v.val, O x u.val⟫_ℂ)
+  simp only [ofReal_zero, zero_mul, exp_zero, one_mul] at he
+  -- A line derivative is the ordinary derivative of the restriction to `x + t • b`.
+  unfold HasLineDerivAt
+  apply he.congr_of_eventuallyEq
+  filter_upwards with t
+  rw [v.inner_map_add_eq_exp_mul u O hU x (t • b) (hO _)]
+  simp [c, mul_assoc]
+
+/-- The matrix element of the sum of derivative operators for a translation-covariant
+family. The matrix element of `dB κ` gives the ordinary directional derivative of
+`fun y => ⟪v.val, B κ y u.val⟫_ℂ` at `x` along `basis κ`. The Minkowski pairing
+with the coordinate basis lowers the index of the momentum transfer. -/
+theorem MomentumEigenstate.inner_sum_map_eq_sum_of_hasLineDerivAt (v : MomentumEigenstate U p')
+    (u : MomentumEigenstate U p)
+    (B : (Fin 1 ⊕ Fin 3) → Lorentz.Vector → Module.End ℂ K)
+    (dB : (Fin 1 ⊕ Fin 3) → Module.End ℂ K)
+    (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
+      ⟪z, w⟫_ℂ) (x : Lorentz.Vector)
+    (hB : ∀ κ a w, B κ (x + a) (U (Multiplicative.ofAdd a) w) =
+      U (Multiplicative.ofAdd a) (B κ x w))
+    (hdB : ∀ κ, HasLineDerivAt ℝ (fun y => ⟪v.val, B κ y u.val⟫_ℂ)
+      (⟪v.val, dB κ u.val⟫_ℂ) x (basis κ)) :
+    ⟪v.val, (∑ κ, dB κ) u.val⟫_ℂ =
+      ∑ κ, (↑⟪p' - p, basis κ⟫ₘ : ℂ) * Complex.I * ⟪v.val, B κ x u.val⟫_ℂ := by
+  rw [LinearMap.sum_apply, inner_sum]
+  exact Finset.sum_congr rfl fun κ _ =>
+    (hdB κ).unique (v.hasLineDerivAt_inner_map u (B κ) hU x (basis κ) (hB κ))
+
+/-- The off-forward difference of the improved and canonical tensor matrix elements is the
+momentum-transfer contraction of the superpotential. Here `hImprove` is the Belinfante operator
+identity at `x` for a fixed component `μ, ν`. -/
+theorem MomentumEigenstate.inner_improved_sub_canonical (v : MomentumEigenstate U p')
+    (u : MomentumEigenstate U p)
+    (canonicalTensor improvedTensor : Module.End ℂ K)
+    (B : (Fin 1 ⊕ Fin 3) → Lorentz.Vector → Module.End ℂ K)
+    (dB : (Fin 1 ⊕ Fin 3) → Module.End ℂ K)
+    (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
+      ⟪z, w⟫_ℂ) (x : Lorentz.Vector)
+    (hB : ∀ κ a w, B κ (x + a) (U (Multiplicative.ofAdd a) w) =
+      U (Multiplicative.ofAdd a) (B κ x w))
+    (hdB : ∀ κ, HasLineDerivAt ℝ (fun y => ⟪v.val, B κ y u.val⟫_ℂ)
+      (⟪v.val, dB κ u.val⟫_ℂ) x (basis κ))
+    (hImprove : improvedTensor = canonicalTensor + ∑ κ, dB κ) :
+    ⟪v.val, improvedTensor u.val⟫_ℂ - ⟪v.val, canonicalTensor u.val⟫_ℂ =
+      ∑ κ, (↑⟪p' - p, basis κ⟫ₘ : ℂ) * Complex.I * ⟪v.val, B κ x u.val⟫_ℂ := by
+  rw [hImprove, LinearMap.add_apply, inner_add_right, add_sub_cancel_left,
+    v.inner_sum_map_eq_sum_of_hasLineDerivAt u B dB hU x hB hdB]
+
+/-- For a fixed component of the canonical and improved energy-momentum tensors related by
+an operator divergence, their forward matrix elements coincide. The matrix element of
+`dB κ` gives the ordinary directional derivative of `fun y => ⟪v.val, B κ y u.val⟫_ℂ`
+at `x` along `basis κ`. The two states can have different spin labels, provided
+their momenta agree. -/
+theorem MomentumEigenstate.inner_improved_eq_canonical_of_forward (v u : MomentumEigenstate U p)
+    (canonicalTensor improvedTensor : Module.End ℂ K)
+    (B : (Fin 1 ⊕ Fin 3) → Lorentz.Vector → Module.End ℂ K)
+    (dB : (Fin 1 ⊕ Fin 3) → Module.End ℂ K)
+    (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
+      ⟪z, w⟫_ℂ) (x : Lorentz.Vector)
+    (hB : ∀ κ a w, B κ (x + a) (U (Multiplicative.ofAdd a) w) =
+      U (Multiplicative.ofAdd a) (B κ x w))
+    (hdB : ∀ κ, HasLineDerivAt ℝ (fun y => ⟪v.val, B κ y u.val⟫_ℂ)
+      (⟪v.val, dB κ u.val⟫_ℂ) x (basis κ))
+    (hImprove : improvedTensor = canonicalTensor + ∑ κ, dB κ) :
+    ⟪v.val, improvedTensor u.val⟫_ℂ = ⟪v.val, canonicalTensor u.val⟫_ℂ := by
+  apply sub_eq_zero.mp
+  rw [v.inner_improved_sub_canonical u canonicalTensor improvedTensor B dB hU x hB hdB hImprove]
+  simp
+
+end MatrixElements
 
 end EpsilonEridani
