@@ -178,17 +178,6 @@ theorem SpacelikeKinematics.IsLorentzCovariant.div_eq_reducedIoffeTimeDistributi
     hF.apply_eq_ioffeTimeDistribution K' hM hp' hz', hν', ← hs',
     reducedIoffeTimeDistribution_def]
 
-omit [NeZero d] in
-/-- A nonzero separation-dependent multiplicative factor cancels from the ratio of
-two contractions at equal invariant separation. -/
-theorem div_eq_div_of_mul_of_separationSq_eq
-    (hs : K.separationSq = K'.separationSq)
-    {Z : ℝ → ℂ} (hZ : Z K.separationSq ≠ 0)
-    (hν : bare K w = Z K.separationSq * ren K w)
-    (h0 : bare K' w' = Z K'.separationSq * ren K' w') :
-    bare K w / bare K' w' = ren K w / ren K' w' := by
-  rw [hν, h0, ← hs, mul_div_mul_left _ _ hZ]
-
 /-- At equal invariant separation, a common nonzero factor cancels from the ratio of two
 normalized vector contractions. Only the renormalized matrix element needs Lorentz covariance.
 In particular the bare matrix elements can be sampled at equal time with temporal insertions. -/
@@ -203,7 +192,7 @@ theorem div_eq_reducedIoffeTimeDistribution_of_mul (hM : 0 < M)
     bare K w / bare K' w' =
       reducedIoffeTimeDistribution (ioffeTimeDistribution ren hM) K.ioffeTime
         ⟨K.separationSq, K.separationSq_neg⟩ := by
-  rw [div_eq_div_of_mul_of_separationSq_eq hs hZ hν h0,
+  rw [SpacelikeKinematics.div_eq_div_of_mul_of_separationSq_eq hs hZ hν h0,
     hCov.div_eq_reducedIoffeTimeDistribution hM hs hν' hp hz hp' hz']
 
 /-- The straight-link factor, including the mass counterterm and the common wave-function
@@ -276,7 +265,8 @@ theorem tendsto_div_nhds_reducedIoffeTimeDistribution_of_mul (hM : 0 < M)
   rw [← hCov.div_eq_reducedIoffeTimeDistribution hM hs hν' hp hz hp' hz']
   apply (hνlim.div h0lim hF).congr'
   filter_upwards [hZ, hν, h0] with a hZa hνa h0a
-  simpa only [Pi.div_apply] using (div_eq_div_of_mul_of_separationSq_eq hs hZa hνa h0a).symm
+  simpa only [Pi.div_apply] using
+    (SpacelikeKinematics.div_eq_div_of_mul_of_separationSq_eq hs hZa hνa h0a).symm
 
 /-- Continuum cancellation for straight-link vector matrix elements at fixed physical
 invariant separation, assuming Lorentz covariance of the limiting matrix element. The

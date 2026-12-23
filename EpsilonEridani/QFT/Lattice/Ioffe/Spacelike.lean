@@ -263,6 +263,19 @@ theorem ioffeTimeDistribution_eq_mul (hM : 0 < M) {Z : ℝ → ℂ}
   simp only [ioffeTimeDistribution_def, vectorIoffeTimeAmplitudes_def,
     h, separationSq_ofInvariants, mul_div_assoc]
 
+omit [NeZero d] in
+/-- A nonzero separation-dependent multiplicative factor cancels from the ratio of
+two contractions at equal invariant separation. -/
+theorem div_eq_div_of_mul_of_separationSq_eq
+    {bare ren : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ}
+    {K K' : SpacelikeKinematics d M} {w w' : Vector d}
+    (hs : K.separationSq = K'.separationSq)
+    {Z : ℝ → ℂ} (hZ : Z K.separationSq ≠ 0)
+    (hν : bare K w = Z K.separationSq * ren K w)
+    (h0 : bare K' w' = Z K'.separationSq * ren K' w') :
+    bare K w / bare K' w' = ren K w / ren K' w' := by
+  rw [hν, h0, ← hs, mul_div_mul_left _ _ hZ]
+
 /-- Evaluating the invariant amplitudes at the invariants of any physical kinematics gives
 the two dual contractions of its matrix element. -/
 theorem IsLorentzCovariant.vectorIoffeTimeAmplitudes_eq (hF : IsLorentzCovariant F)
