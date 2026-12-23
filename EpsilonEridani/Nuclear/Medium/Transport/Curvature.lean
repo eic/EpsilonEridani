@@ -7,10 +7,10 @@ module
 
 public import EpsilonEridani.Nuclear.Medium.Transport.Scattering
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.SeriesBounds
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
-import TauCeti.Analysis.Bochner.Fourier.Convention
+import EpsilonEridani.Mathematics.Analysis.Fourier.Laplacian
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
 
 /-!
 # Dipole curvature at a transverse momentum cutoff
@@ -23,12 +23,12 @@ moment. Multiplication by the local density and division by `4π²` thus gives t
 momentum diffusion coefficient per unit length. The factor `4π²` is required by the Fourier
 atom convention used in `Scattering`.
 
-The Laplacian identity specializes the argument of TauCeti's `laplacian_fourier` at zero
-separation using Mathlib's Fourier derivative formula and the trace in an orthonormal basis.
+The Laplacian identity uses PhyslibAlpha's `FourierIntegral.laplacian_fourierInvIntegral`
+at zero separation. It holds for any integrable density with finite second moment.
 The bounded momentum domain ensures all the requisite weighted integrals exist. The quadratic
 approximation has a fourth-moment remainder bound, and the difference between the regularized
-and uncut dipole cross sections is bounded uniformly in the separation by the omitted scattering
-mass. The dipole representation follows B. G. Zakharov, *Fully quantum treatment of the
+and uncut dipole cross sections is bounded uniformly in the separation by twice the omitted
+scattering mass. The dipole representation follows B. G. Zakharov, *Fully quantum treatment of the
 Landau-Pomeranchuk-Migdal effect in QED and QCD*, JETP Lett. 63 (1996) 952.
 -/
 
@@ -71,33 +71,14 @@ theorem cutoffDipoleCrossSection_eq_sub_fourier
     (hσ : IntegrableOn σ (closedBall 0 Λ)) (r : EuclideanSpace ℝ (Fin 2)) :
     cutoffDipoleCrossSection σ Λ r = (∫ q in closedBall 0 Λ, σ q) -
       (𝓕 ((closedBall 0 Λ).indicator fun q => (σ q : ℂ)) r).re := by
-  have ha : Continuous (fourierAtom r) := continuous_fourierAtom r
-  have hi : IntegrableOn (fun q => fourierAtom r q * (σ q : ℂ)) (closedBall 0 Λ) :=
-    hσ.ofReal.continuousOn_mul ha.continuousOn (isCompact_closedBall _ _)
-  rw [cutoffDipoleCrossSection_def, fourier_eq_integral_fourierAtom_mul]
-  have heq : (fun q => fourierAtom r q * ((closedBall 0 Λ).indicator
-      (fun q => (σ q : ℂ)) q)) = (closedBall 0 Λ).indicator
-      (fun q => fourierAtom r q * (σ q : ℂ)) := by
+  have hcast : (fun q => Complex.ofReal ((closedBall 0 Λ).indicator σ q)) =
+      (closedBall 0 Λ).indicator (fun q => (σ q : ℂ)) := by
     ext q
-    exact (Set.indicator_mul_right _ _ _).symm
-  have hre : (∫ q in closedBall 0 Λ, (fourierAtom r q * (σ q : ℂ)).re) =
-      (∫ q in closedBall 0 Λ, fourierAtom r q * (σ q : ℂ)).re := integral_re hi
-  rw [heq, integral_indicator measurableSet_closedBall, ← hre]
-  simp_rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
-    mul_comm _ (σ _), mul_sub, mul_one]
-  exact integral_sub hσ (IntegrableOn.mul_continuousOn hσ
-    (Complex.continuous_re.comp ha).continuousOn (isCompact_closedBall _ _))
-
-private theorem integrable_moment_cutoff (hσ : IntegrableOn σ (closedBall 0 Λ)) (k : ℕ) :
-    Integrable fun q => ‖q‖ ^ k * ‖(closedBall 0 Λ).indicator (fun q => (σ q : ℂ)) q‖ := by
-  have hi : IntegrableOn (fun q => ‖q‖ ^ k * ‖σ q‖) (closedBall 0 Λ) :=
-    IntegrableOn.continuousOn_mul (by fun_prop) hσ.norm (isCompact_closedBall _ _)
-  convert hi.integrable_indicator measurableSet_closedBall using 1
-  ext q
-  rw [norm_indicator_eq_indicator_norm]
-  simp only [Complex.norm_real]
-  exact (Set.indicator_mul_right (closedBall 0 Λ)
-    (fun q : EuclideanSpace ℝ (Fin 2) => ‖q‖ ^ k) (fun q => ‖σ q‖)).symm
+    by_cases hq : q ∈ closedBall 0 Λ <;> simp [hq]
+  simp_rw [cutoffDipoleCrossSection_def, ← integral_indicator measurableSet_closedBall,
+    indicator_mul_left]
+  simpa only [hcast] using integral_mul_one_sub_fourierAtom_re_eq_sub_fourier
+    (hσ.integrable_indicator measurableSet_closedBall) r
 
 /-- A scattering density integrable on the cutoff ball gives a smooth dipole cross section
 in the separation variable, since all momentum moments on that ball are finite. -/
@@ -105,7 +86,8 @@ theorem contDiff_cutoffDipoleCrossSection (hσ : IntegrableOn σ (closedBall 0 �
     ContDiff ℝ ∞ (cutoffDipoleCrossSection σ Λ) := by
   simp_rw [funext (cutoffDipoleCrossSection_eq_sub_fourier hσ)]
   exact contDiff_const.sub (Complex.reCLM.contDiff.comp
-    (Real.contDiff_fourier fun k _ => integrable_moment_cutoff hσ k))
+    (Real.contDiff_fourier fun k _ => integrable_norm_pow_mul_norm_indicator
+      (isCompact_closedBall _ _) hσ.ofReal k))
 
 /-- The curvature in the dipole variable at zero separation is the transverse second moment
 at the same momentum cutoff, multiplied by the Fourier normalization `4π²`. This yields the
@@ -115,51 +97,23 @@ theorem laplacian_cutoffDipoleCrossSection_zero
     (hσ : IntegrableOn σ (closedBall 0 Λ)) :
     Δ (cutoffDipoleCrossSection σ Λ) 0 =
       4 * Real.pi ^ 2 * ∫ q in closedBall 0 Λ, ‖q‖ ^ 2 * σ q := by
-  let f : EuclideanSpace ℝ (Fin 2) → ℂ :=
-    (closedBall 0 Λ).indicator fun q => (σ q : ℂ)
-  have hf : Integrable f := hσ.ofReal.integrable_indicator measurableSet_closedBall
-  have hc : ContDiff ℝ 2 (𝓕 f) := Real.contDiff_fourier fun k _ => integrable_moment_cutoff hσ k
+  have hint := hσ.integrable_indicator measurableSet_closedBall
+  have hm (k : ℕ) (_ : k ≤ 2) :
+      Integrable (fun q => ‖q‖ ^ k * (closedBall 0 Λ).indicator σ q) := by
+    apply (integrable_norm_iff ((by fun_prop : Continuous (fun q : EuclideanSpace ℝ (Fin 2) =>
+      ‖q‖ ^ k)).aestronglyMeasurable.mul hint.aestronglyMeasurable)).mp
+    change Integrable (fun q => ‖‖q‖ ^ k * (closedBall 0 Λ).indicator σ q‖)
+    simpa only [norm_mul, Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) _)] using
+      integrable_norm_pow_mul_norm_indicator (isCompact_closedBall _ _) hσ k
   have hrep : cutoffDipoleCrossSection σ Λ =
-      (fun _ => ∫ q in closedBall 0 Λ, σ q) - Complex.reCLM ∘ 𝓕 f :=
-    funext (cutoffDipoleCrossSection_eq_sub_fourier hσ)
-  -- At zero separation the second Fourier derivative has no oscillatory factor. Summing
-  -- the diagonal second derivatives uses Parseval's identity for an orthonormal basis.
-  -- The general TauCeti Laplacian symbol module imports temperate-growth declarations
-  -- that collide with Physlib, so apply Mathlib's Fourier derivative formula directly.
-  have hd : Δ (𝓕 f) 0 = ∫ q, ((-(4 * Real.pi ^ 2 * ‖q‖ ^ 2) : ℝ) : ℂ) * f q := by
-    have hint : Integrable (fun q => VectorFourier.fourierPowSMulRight (innerSL ℝ) f q 2) :=
-      VectorFourier.integrable_fourierPowSMulRight (innerSL ℝ)
-        (integrable_moment_cutoff hσ 2) hf.aestronglyMeasurable
-    rw [laplacian_eq_iteratedFDeriv_stdOrthonormalBasis,
-      Real.iteratedFDeriv_fourier (f := f) (fun k _ => integrable_moment_cutoff hσ k)
-        hf.aestronglyMeasurable le_rfl]
-    simp only [Real.fourier_eq, inner_zero_right, neg_zero, AddChar.map_zero_eq_one, one_smul,
-      ContinuousMultilinearMap.integral_apply hint]
-    rw [← integral_finsetSum]
-    swap
-    · intro i _
-      exact (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 2 => _) ℂ _).integrable_comp hint
+      fun r => ∫ q, (closedBall 0 Λ).indicator σ q * (1 - (fourierAtom r q).re) := by
+    funext r
+    rw [cutoffDipoleCrossSection_def, ← integral_indicator measurableSet_closedBall]
     congr 1 with q
-    have hsum : ∑ i, innerSL ℝ q ((stdOrthonormalBasis ℝ _) i) *
-        innerSL ℝ q ((stdOrthonormalBasis ℝ _) i) = ‖q‖ ^ 2 := by
-      simp only [innerSL_apply_apply, ← sq, (stdOrthonormalBasis ℝ _).sum_sq_inner_left]
-    simp only [VectorFourier.fourierPowSMulRight_apply, Fin.prod_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [← Finset.smul_sum, ← Finset.sum_smul, hsum, ← Complex.coe_smul, smul_smul, smul_eq_mul]
-    congr 1
-    push_cast
-    linear_combination (4 * Real.pi ^ 2 * ‖q‖ ^ 2 : ℂ) * Complex.I_sq
-  rw [hrep, ContDiffAt.laplacian_sub contDiffAt_const (Complex.reCLM.contDiff.comp hc).contDiffAt,
-    laplacian_const, Pi.zero_apply, zero_sub, hc.contDiffAt.laplacian_CLM_comp_left,
-    Function.comp_apply, Complex.reCLM_apply, hd]
-  have heq : (fun q => ((-(4 * Real.pi ^ 2 * ‖q‖ ^ 2) : ℝ) : ℂ) * f q) =
-      (closedBall 0 Λ).indicator (fun q => ((-(4 * Real.pi ^ 2 * (‖q‖ ^ 2 * σ q)) : ℝ) : ℂ)) := by
-    ext q
-    by_cases hq : q ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) Λ
-    · simp [f, hq, mul_assoc]
-    · simp [f, hq]
-  rw [heq, integral_indicator measurableSet_closedBall, integral_complex_ofReal, Complex.ofReal_re]
-  rw [integral_neg, neg_neg, integral_const_mul]
+    exact indicator_mul_left _ _ _
+  rw [hrep, laplacian_integral_mul_one_sub_fourierAtom_re_zero hm,
+    ← integral_indicator measurableSet_closedBall]
+  simp only [indicator_mul_right]
 
 /-- The quadratic small-dipole approximation has an absolute error bounded by the fourth
 moment in the separation direction. This bound allows anisotropic scattering densities and
@@ -171,11 +125,8 @@ theorem abs_cutoffDipoleCrossSection_sub_quadratic_le
       ∫ q in closedBall 0 Λ, |σ q| * ((2 * Real.pi * ⟪q, r⟫_ℝ) ^ 4 / 24) := by
   let θ (q : EuclideanSpace ℝ (Fin 2)) := 2 * Real.pi * ⟪q, r⟫_ℝ
   have hθ : Continuous θ := by fun_prop
-  have hatom (q : EuclideanSpace ℝ (Fin 2)) : (fourierAtom r q).re = Real.cos (θ q) := by
-    simp [fourierAtom_apply, Complex.exp_re, θ, Complex.mul_re, Complex.mul_im, mul_assoc]
   have hσ₁ : IntegrableOn (fun q => σ q * (1 - (fourierAtom r q).re)) (closedBall 0 Λ) :=
-    hσ.mul_continuousOn (continuous_const.sub (Complex.continuous_re.comp
-      (continuous_fourierAtom r))).continuousOn (isCompact_closedBall _ _)
+    integrable_mul_one_sub_fourierAtom_re hσ r
   have hσ₂ : IntegrableOn (fun q => σ q * (θ q ^ 2 / 2)) (closedBall 0 Λ) :=
     hσ.mul_continuousOn (by fun_prop) (isCompact_closedBall _ _)
   have hσ₄ : IntegrableOn (fun q => |σ q| * (θ q ^ 4 / 24)) (closedBall 0 Λ) :=
@@ -183,8 +134,9 @@ theorem abs_cutoffDipoleCrossSection_sub_quadratic_le
   rw [cutoffDipoleCrossSection_def, ← integral_sub hσ₁ hσ₂, ← Real.norm_eq_abs]
   apply norm_integral_le_of_norm_le hσ₄
   filter_upwards [] with q
-  rw [← mul_sub, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, hatom]
+  rw [← mul_sub, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, fourierAtom_re]
   apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+  change |1 - Real.cos (θ q) - θ q ^ 2 / 2| ≤ θ q ^ 4 / 24
   rw [abs_le]
   constructor
   · linarith [Real.cos_le_one_sub_sq_div_two_add_pow_four (θ q)]
@@ -205,22 +157,18 @@ theorem abs_dipoleCrossSection_sub_cutoffDipoleCrossSection_le
   let σ := singleScatteringCrossSection C σDip
   have hσ : Integrable σ := integrable_singleScatteringCrossSection hc heven hlim hi hn
   have hp : ∀ q, 0 ≤ σ q := (singleScatteringCrossSection_nonneg_iff hc heven hlim hi).mpr hn
-  have hb (q : EuclideanSpace ℝ (Fin 2)) : |(fourierAtom r q).re| ≤ 1 :=
-    (Complex.abs_re_le_norm _).trans_eq (norm_fourierAtom r q)
-  have hf : Integrable (fun q => σ q * (1 - (fourierAtom r q).re)) := by
-    apply hσ.mul_bdd (c := 2) (continuous_const.sub (Complex.continuous_re.comp
-      (continuous_fourierAtom r))).aestronglyMeasurable
-    exact ae_of_all _ fun q => by
-      simp only [Pi.sub_apply, Function.comp_apply, Real.norm_eq_abs, abs_le]
-      constructor <;> linarith [(abs_le.mp (hb q)).1, (abs_le.mp (hb q)).2]
+  have hf := integrable_mul_one_sub_fourierAtom_re hσ r
   rw [dipoleCrossSection_eq_integral_mul_singleScatteringCrossSection hc heven hlim hi hn hzero,
-    cutoffDipoleCrossSection_def, ← integral_add_compl measurableSet_closedBall hf,
-    add_sub_cancel_left, ← Real.norm_eq_abs, ← integral_const_mul]
+    cutoffDipoleCrossSection_def]
+  change |(∫ q, σ q * (1 - (fourierAtom r q).re)) -
+    (∫ q in closedBall 0 Λ, σ q * (1 - (fourierAtom r q).re))| ≤
+    2 * ∫ q in (closedBall 0 Λ)ᶜ, σ q
+  rw [← integral_add_compl (s := closedBall 0 Λ) measurableSet_closedBall hf]
+  simp only [add_sub_cancel_left, ← Real.norm_eq_abs, ← integral_const_mul]
   apply norm_integral_le_of_norm_le (hσ.integrableOn.const_mul 2)
   filter_upwards [] with q
-  rw [norm_mul, Real.norm_of_nonneg (hp q), Real.norm_eq_abs, mul_comm 2]
-  apply mul_le_mul_of_nonneg_left _ (hp q)
-  rw [abs_le]
-  constructor <;> linarith [(abs_le.mp (hb q)).1, (abs_le.mp (hb q)).2]
+  have h := one_sub_fourierAtom_re_mem_Icc r q
+  rw [norm_mul, Real.norm_of_nonneg (hp q), Real.norm_of_nonneg h.1, mul_comm 2]
+  exact mul_le_mul_of_nonneg_left h.2 (hp q)
 
 end EpsilonEridani.Nuclear.Medium
