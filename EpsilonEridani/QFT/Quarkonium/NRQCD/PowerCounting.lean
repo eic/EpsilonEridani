@@ -271,6 +271,14 @@ theorem gradedPiece_subset_truncation (d : ℕ × ℕ) :
 theorem truncation_mono : Monotone P.truncation := fun _ _ hmn _ ho =>
   P.mem_truncation.2 ((P.mem_truncation.1 ho).trans hmn)
 
+/-- The range of the inclusion of a smaller truncation consists of the operators satisfying
+the smaller degree bound. -/
+theorem mem_range_inclusion_truncation {k n : ℕ} (hk : k ≤ n) (o : P.truncation n) :
+    o ∈ Set.range (Set.inclusion (P.truncation_mono hk)) ↔
+      totalDegree (compositeDeg P.deg o) ≤ k := by
+  rw [Set.range_inclusion (P.truncation_mono hk)]
+  exact P.mem_truncation
+
 /-- Every composite operator is retained by the truncation at its own total degree. -/
 theorem mem_truncation_totalDegree (o : FreeMonoid B) :
     o ∈ P.truncation (totalDegree (compositeDeg P.deg o)) :=
