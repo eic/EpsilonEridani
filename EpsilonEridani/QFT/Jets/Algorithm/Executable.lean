@@ -176,9 +176,12 @@ theorem size_add_one_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
   -- the kept entries are those at the indices other than `i` and `j`
   have hc := List.nodup_range.countP_ne_and_ne (Nat.ne_of_lt hlt)
     (List.mem_range.2 (Nat.lt_trans hlt hj)) (List.mem_range.2 hj)
-  simp only [Array.size_push, List.size_toArray, List.length_filterMap_eq_countP,
-    List.length_range] at hc ⊢
-  grind
+  rw [List.length_range] at hc
+  -- an index is kept exactly when it is neither `i` nor `j`
+  rw [Array.size_push, List.size_toArray, List.length_filterMap_eq_countP,
+    List.countP_congr (q := fun k => decide (k ≠ i ∧ k ≠ j)) fun k _ => by
+      by_cases hki : k = i <;> by_cases hkj : k = j <;> simp [hki, hkj], hc]
+  omega
 
 /-- A merge needs at least two entries. -/
 theorem two_le_size_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
@@ -240,8 +243,9 @@ theorem clusterTo_eq_clusterTo_of_size_le {yCut : Float} {k k' : Nat} (h : ps.si
 /-- The exclusive Durham jets are computed with adequate fuel: any fuel at least one less than the
 number of partons gives the same jets. -/
 theorem durhamJets_eq_clusterTo {l : List FourMom} {yCut : Float} {k : Nat}
-    (h : l.length ≤ k + 1) : durhamJets l q2 yCut = clusterTo l.toArray q2 yCut k :=
-  clusterTo_eq_clusterTo_of_size_le (by simp) (by simpa using h)
+    (h : l.length ≤ k + 1) : durhamJets l q2 yCut = clusterTo l.toArray q2 yCut k := by
+  rw [durhamJets]
+  exact clusterTo_eq_clusterTo_of_size_le (by simp) (by simpa using h)
 
 /-- The exclusive Durham jets are not truncated by the fuel: their closest pair, if any, is at a
 scale above the cut. -/
