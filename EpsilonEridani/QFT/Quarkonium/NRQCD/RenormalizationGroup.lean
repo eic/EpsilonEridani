@@ -38,7 +38,9 @@ namespace EpsilonEridani.QFT.Quarkonium.PowerCounting
 variable {B : Type*} (P : PowerCounting B) {n : ℕ}
 
 /-- Restricting the full coefficient evolution to a smaller truncation agrees with evolving the
-restricted coefficients by the corresponding principal block, for arbitrary initial coefficients. -/
+restricted coefficients by the corresponding principal block for arbitrary initial coefficients,
+when each coefficient receives contributions only from coefficients of equal or lower total degree
+(`hγ`). -/
 theorem renormalizationGroup_apply_comp_inclusion
     (γ : Matrix (P.truncation n) (P.truncation n) ℝ)
     (hγ : γ.BlockTriangular (fun o => OrderDual.toDual (totalDegree (compositeDeg P.deg o))))
@@ -52,7 +54,7 @@ theorem renormalizationGroup_apply_comp_inclusion
       totalDegree (compositeDeg P.deg j) :=
     lt_of_le_of_lt (P.mem_truncation.1 i.property)
       (lt_of_not_ge (mt (P.mem_range_inclusion_truncation hk j).2 hj))
-  exact hγ hij
+  exact hγ (OrderDual.toDual_lt_toDual.2 (by simpa only [Set.coe_inclusion] using hij))
 
 /-- If the coefficients through total degree `k` vanish, they remain zero under arbitrary scale
 changes when the anomalous-dimension matrix has triangular mixing. -/
@@ -68,9 +70,11 @@ theorem renormalizationGroup_apply_eq_zero_of_le
     exact hc _ ((P.mem_truncation.1 i.property).trans (min_le_left k n))
   let i : P.truncation (min k n) :=
     ⟨o, P.mem_truncation.2 (le_min ho (P.mem_truncation.1 o.property))⟩
+  have hi : Set.inclusion (P.truncation_mono (min_le_right k n)) i = o :=
+    Set.inclusion_right (P.truncation_mono (min_le_right k n)) o i.property
   have h := congrFun (P.renormalizationGroup_apply_comp_inclusion γ hγ
     (min_le_right k n) c t) i
   rw [hzero, map_zero] at h
-  exact h
+  simpa only [Function.comp_apply, Pi.zero_apply, hi] using h
 
 end EpsilonEridani.QFT.Quarkonium.PowerCounting

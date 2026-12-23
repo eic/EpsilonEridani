@@ -18,9 +18,10 @@ renormalisation scales. The resulting group is TauCeti's `StronglyContinuousGrou
 The generator is assumed constant in log μ, as for evolution at frozen coupling. Running-coupling
 evolution requires a scale-dependent generator.
 
-The action, derivative and uniqueness results use TauCeti's matrix and bounded-operator
-exponential API. Restriction to a block receiving no contributions from omitted coefficients
-uses `ContinuousLinearMap.comp_exp_of_comp_eq`.
+The action at time `t` on coefficients `c` is `exp (t • γ) *ᵥ c`. It solves the coefficient
+equation uniquely given the coefficients at any one scale. For a diagonal matrix the coefficients
+run independently. Restriction to a block receiving no contributions from omitted coefficients
+agrees with evolution by the corresponding principal block.
 -/
 
 public section
@@ -46,28 +47,39 @@ theorem renormalizationGroup_def (γ : Matrix ι ι ℝ) :
       StronglyContinuousGroup.ofBounded γ.mulVecLin.toContinuousLinearMap := (rfl)
 
 /-- The infinitesimal generator acts by multiplication by the anomalous-dimension matrix. -/
+@[simp]
 theorem renormalizationGroup_generator (γ : Matrix ι ι ℝ) :
     (renormalizationGroup γ).generator = γ.mulVecLin.toPMap ⊤ := by
   rw [renormalizationGroup_def, StronglyContinuousGroup.ofBounded_generator,
     LinearMap.coe_toContinuousLinearMap]
 
 /-- The generator is defined on the entire finite-dimensional coefficient space. -/
+@[simp]
 theorem renormalizationGroup_domain_eq_top (γ : Matrix ι ι ℝ) :
     (renormalizationGroup γ).domain = ⊤ := by
   rw [renormalizationGroup_def, StronglyContinuousGroup.ofBounded_domain_eq_top]
+
+/-- The matrix and operator exponentials agree in the coordinate basis, by TauCeti's
+`ContinuousLinearMap.toMatrix_exp`. -/
+private theorem exp_smul_mulVecLin_toContinuousLinearMap [DecidableEq ι]
+    (γ : Matrix ι ι ℝ) (t : ℝ) :
+    exp (t • γ.mulVecLin.toContinuousLinearMap) =
+      (exp (t • γ)).mulVecLin.toContinuousLinearMap := by
+  have h := ContinuousLinearMap.toMatrix_exp (Pi.basisFun ℝ ι)
+    (t • γ.mulVecLin.toContinuousLinearMap)
+  simp only [LinearMap.toMatrix_eq_toMatrix', ContinuousLinearMap.toLinearMap_smul, map_smul,
+    LinearMap.coe_toContinuousLinearMap, Matrix.toMatrix'_mulVecLin] at h
+  apply ContinuousLinearMap.coe_injective
+  rw [LinearMap.coe_toContinuousLinearMap, ← h, LinearMap.mulVecLin_toMatrix']
 
 /-- The evolution at a logarithmic scale separation `t` acts by the matrix exponential
 `exp (t • γ)`. -/
 theorem renormalizationGroup_apply [DecidableEq ι] (γ : Matrix ι ι ℝ)
     (t : ℝ) (c : ι → ℝ) :
     renormalizationGroup γ t c = exp (t • γ) *ᵥ c := by
-  rw [renormalizationGroup_def, StronglyContinuousGroup.ofBounded_apply]
-  have h := ContinuousLinearMap.toMatrix_exp (Pi.basisFun ℝ ι)
-    (t • γ.mulVecLin.toContinuousLinearMap)
-  simp only [LinearMap.toMatrix_eq_toMatrix', ContinuousLinearMap.toLinearMap_smul, map_smul,
-    LinearMap.coe_toContinuousLinearMap, Matrix.toMatrix'_mulVecLin] at h
-  rw [← h, ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
-  rw [ContinuousLinearMap.coe_coe]
+  simp only [renormalizationGroup_def, StronglyContinuousGroup.ofBounded_apply,
+    exp_smul_mulVecLin_toContinuousLinearMap, LinearMap.coe_toContinuousLinearMap',
+    Matrix.mulVecLin_apply]
 
 /-- The coefficient orbit solves `dc / d(log μ) = γ c` at every real time. -/
 theorem hasDerivAt_renormalizationGroup (γ : Matrix ι ι ℝ)
@@ -91,9 +103,13 @@ theorem eq_renormalizationGroup_of_hasDerivAt
     rw [renormalizationGroup_def, StronglyContinuousGroup.ofBounded_apply]
     rcases le_total 0 u with hu | hu
     · exact ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt
-        hcont.continuousOn (fun v _ => (hc v).hasDerivWithinAt) hu
+        hcont.continuousOn (fun v _ => by
+          simpa only [LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply]
+            using (hc v).hasDerivWithinAt) hu
     · exact ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt_Iic
-        hcont.continuousOn (fun v _ => (hc v).hasDerivWithinAt) hu
+        hcont.continuousOn (fun v _ => by
+          simpa only [LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply]
+            using (hc v).hasDerivWithinAt) hu
   rw [hzero s, ← StronglyContinuousGroup.map_add_apply, sub_add_cancel, ← hzero t]
 
 /-- In a diagonal anomalous-dimension matrix, each coefficient has independent scalar running. -/
