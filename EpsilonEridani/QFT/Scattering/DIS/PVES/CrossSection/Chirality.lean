@@ -103,8 +103,8 @@ theorem neutralCurrent_eq_sum_chiralTermLO (K M x Q2 y q η : ℝ)
   -- Collect the three exchange terms into a single flavour sum before comparing channels.
   simp only [neutralCurrentStructureFunctionsLO_photonF1,
     neutralCurrentStructureFunctionsLO_photonF2,
-    neutralCurrentStructureFunctionsLO_gammaZF1, neutralCurrentStructureFunctionsLO_gammaZF2_eq,
-    neutralCurrentStructureFunctionsLO_zBosonF1, neutralCurrentStructureFunctionsLO_zBosonF2_eq,
+    neutralCurrentStructureFunctionsLO_gammaZF1_eq, neutralCurrentStructureFunctionsLO_gammaZF2_eq,
+    neutralCurrentStructureFunctionsLO_zBosonF1_eq, neutralCurrentStructureFunctionsLO_zBosonF2_eq,
     chiralNeutralCurrentAmplitudeFactor_def, f1LO_def, f2LO_def, xf3NCLO_def,
     quarkAddAntiquark_apply]
   simp only [div_eq_mul_inv, mul_add, mul_sub, sub_mul, Finset.mul_sum, Finset.sum_mul,

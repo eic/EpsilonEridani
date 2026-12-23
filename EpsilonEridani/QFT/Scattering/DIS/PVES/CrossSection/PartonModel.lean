@@ -116,6 +116,17 @@ lemma neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
     (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF3 =
       xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) f x Q2 / x := (rfl)
 
+/-- The leading-order interference `F₁` has flavour weight `eᵢ g_Vᵢ`. -/
+theorem neutralCurrentStructureFunctionsLO_gammaZF1_eq (e : Flavor → ℝ)
+    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1 =
+      ∑ i, e i * (c i).gV * quarkAddAntiquark f i x Q2 := by
+  rw [neutralCurrentStructureFunctionsLO_gammaZF1]
+  simp only [f1LO_def, ← sub_div, ← Finset.sum_sub_distrib, Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
 /-- In the parton model the even interference structure function has weight `2 eᵢ g_Vᵢ`.
 This factor counts both photon/`Z` orderings in the squared amplitude. -/
 theorem neutralCurrentStructureFunctionsLO_gammaZF2_eq (e : Flavor → ℝ)
@@ -125,6 +136,17 @@ theorem neutralCurrentStructureFunctionsLO_gammaZF2_eq (e : Flavor → ℝ)
   rw [neutralCurrentStructureFunctionsLO_gammaZF2]
   simp only [f2LO_def, ← mul_sub, ← Finset.sum_sub_distrib]
   congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+/-- The leading-order pure-`Z` `F₁` has flavour weight `(g_Vᵢ² + g_Aᵢ²)/2`. -/
+theorem neutralCurrentStructureFunctionsLO_zBosonF1_eq (e : Flavor → ℝ)
+    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF1 =
+      ∑ i, ((c i).gV ^ 2 + (c i).gA ^ 2) / 2 * quarkAddAntiquark f i x Q2 := by
+  rw [neutralCurrentStructureFunctionsLO_zBosonF1]
+  simp only [f1LO_def, ← add_div, ← Finset.sum_add_distrib, Finset.sum_div]
   apply Finset.sum_congr rfl
   intro i _
   ring
