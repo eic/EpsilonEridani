@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Parity
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 
 /-!
 # The forward unintegrated quark correlator
@@ -34,8 +34,8 @@ For states `v` and `u` of the same momentum `p`, the forward light-front parity 
 `transverseIsometry R p`. Here `R` is the transverse reflection with unit normal `n`,
 `S` is the matrix of `transverseReflectionSpin n`, and `U` intertwines the state
 translations. The transformed fields and links define `Φ'`, with the same link path
-and cutoff as `Φ`. This equality follows directly from
-`GTMD.regularQuarkDiracMatrix_lightFrontParity` with `p' := p`.
+and cutoff as `Φ`. Import `GTMD.Correlator.Parity` for
+`GTMD.regularQuarkDiracMatrix_lightFrontParity`, applied with `p' := p`.
 
 ## References
 

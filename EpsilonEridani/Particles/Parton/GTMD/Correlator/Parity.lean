@@ -16,8 +16,8 @@ unchanged. The transverse covariance theorem gives parity of the helicity matrix
 representative of this reflection. In a parity-invariant model the transformed field and gauge
 link are the original ones.
 
-For open Dirac indices this is conjugation of the Dirac matrix by the spin reflection.
-It applies to the forward TMD correlator when the two external momenta coincide.
+For open spin or Dirac indices this is congruence by the self-adjoint spin reflection.
+Both laws apply to the forward TMD correlator when the two external momenta coincide.
 
 The light-front parity convention follows C. Lorcé and B. Pasquini, *Structure analysis of the
 generalized correlator of quark and gluon for a spin-1/2 target*, JHEP 09 (2013) 138,
@@ -87,6 +87,23 @@ theorem regularQuarkCorrelatorMatrix_lightFrontParity {ι κ : Type*}
   congr 1
 
 local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
+
+/-- **Light-front parity of the open spin matrix.** Reflecting the transverse momentum and
+both external states, with the corresponding transformation of fields and links, acts by
+congruence `M ↦ S M S` with the self-adjoint spin representative `S`. The longitudinal
+fraction and link path are unchanged. -/
+theorem regularQuarkSpinMatrix_lightFrontParity
+    (v : MomentumEigenstate T p') (u : MomentumEigenstate T p)
+    (h : ∀ A, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u))
+    (x : ℝ) (kT : Transverse) :
+    regularQuarkSpinMatrix W' ρ ψ' f L Λ
+        (v.mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (u.mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (forall_integrable_quarkLightFrontProfile_transverseIsometry
+          ρ f L (R[n]) U (S[n]) hPW hPψ hPU Λ v u h) x (R[n] kT) =
+      mat (S[n]) * regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT * mat (S[n]) := by
+  rw [regularQuarkSpinMatrix_transverseIsometry W ρ ψ f L Λ v u h
+    (R[n]) U (S[n]) hPW hPψ hPU, chiralAdjoint_transverseReflectionSpin]
 
 /-- **Light-front parity of the open Dirac correlator.** Reflect the transverse momentum
 and both external states, with the corresponding transformation of fields and links.
