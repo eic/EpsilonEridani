@@ -6,23 +6,18 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Map
-import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!
-# Tensor products of endomorphisms as products of one-sided extensions
+# Transporting facts through tensor products of endomorphisms
 
-The tensor product `TensorProduct.map e g` of two endomorphisms `e` of `M` and `g` of `N` is the
-product of the commuting one-sided extensions `e.rTensor N = e ⊗ 1` and `g.lTensor M = 1 ⊗ g`,
-in either order. Tensor products of endomorphisms transport facts factorwise: if `f` commutes with
-`e` and `f'` with `g`, then `f ⊗ f'` commutes with `e ⊗ g`, and if `f` and `f'` act on the ranges
-of `e` and `g` as the scalars `a` and `b`, then `f ⊗ f'` acts on the range of `e ⊗ g` as `a * b`.
-Taking one factor to be the identity, an operator acting on one factor alone transports facts
-about `e` (or `g`) to `e ⊗ g`.
+Tensor products `TensorProduct.map e g` of endomorphisms `e` of `M` and `g` of `N` transport facts
+factorwise: if `f` commutes with `e` and `f'` with `g`, then `f ⊗ f'` commutes with `e ⊗ g`, and
+if `f` and `f'` act on the ranges of `e` and `g` as the scalars `a` and `b`, then `f ⊗ f'` acts on
+the range of `e ⊗ g` as `a * b`. Taking one factor to be the identity, an operator acting on one
+factor alone transports facts about `e` (or `g`) to `e ⊗ g`.
 
 ## Main results
 
-* `Module.End.map_eq_rTensor_mul_lTensor`, `Module.End.map_eq_lTensor_mul_rTensor`:
-  `e ⊗ g = (e ⊗ 1) * (1 ⊗ g) = (1 ⊗ g) * (e ⊗ 1)`.
 * `Commute.tensorProductMap`: if `f` commutes with `e` and `f'` with `g`, then `f ⊗ f'` commutes
   with `e ⊗ g`; `Commute.rTensor_map`, `Commute.lTensor_map` are its one-factor cases.
 * `Module.End.map_mul_map_of_mul_eq_smul`: if `f * e = a • e` and `f' * g = b • g`, then
@@ -34,18 +29,6 @@ public section
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N]
-
-/-- The tensor product `e ⊗ g` of two endomorphisms is the product `(e ⊗ 1) * (1 ⊗ g)` of their
-one-sided extensions. -/
-theorem Module.End.map_eq_rTensor_mul_lTensor (e : Module.End R M) (g : Module.End R N) :
-    TensorProduct.map e g = e.rTensor N * g.lTensor M :=
-  (LinearMap.rTensor_comp_lTensor _ e g).symm
-
-/-- The tensor product `e ⊗ g` of two endomorphisms is the product `(1 ⊗ g) * (e ⊗ 1)` of their
-one-sided extensions. -/
-theorem Module.End.map_eq_lTensor_mul_rTensor (e : Module.End R M) (g : Module.End R N) :
-    TensorProduct.map e g = g.lTensor M * e.rTensor N :=
-  (LinearMap.lTensor_comp_rTensor _ e g).symm
 
 /-- If `f` commutes with `e` and `f'` commutes with `g`, then `f ⊗ f'` commutes with `e ⊗ g`. -/
 theorem Commute.tensorProductMap {f e : Module.End R M} {f' g : Module.End R N}

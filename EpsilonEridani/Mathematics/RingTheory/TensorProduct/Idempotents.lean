@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.Idempotents
-import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.MapExtensions
 import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.LinearAlgebra.End.TensorProduct
 import TauCeti.RingTheory.Idempotents.Combination
@@ -45,7 +44,7 @@ theorem OrthogonalIdempotents.tensorProductMap (he : OrthogonalIdempotents e)
     OrthogonalIdempotents fun x : ι × κ ↦ TensorProduct.map (e x.1) (f x.2) := by
   simpa only [Function.comp_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     Module.End.rTensorAlgHom_apply, Module.End.lTensorAlgHom_apply,
-    ← Module.End.map_eq_rTensor_mul_lTensor] using
+    Module.End.mul_eq_comp, LinearMap.rTensor_comp_lTensor] using
     (he.map (Module.End.rTensorAlgHom R M N).toRingHom).mul_of_commute
       (hf.map (Module.End.lTensorAlgHom R N M).toRingHom) fun i j ↦ by
         simpa using Module.End.commute_rTensor_lTensor (e i) (f j)
@@ -58,7 +57,7 @@ theorem CompleteOrthogonalIdempotents.tensorProductMap [Fintype ι] [Fintype κ]
     CompleteOrthogonalIdempotents fun x : ι × κ ↦ TensorProduct.map (e x.1) (f x.2) := by
   simpa only [Function.comp_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     Module.End.rTensorAlgHom_apply, Module.End.lTensorAlgHom_apply,
-    ← Module.End.map_eq_rTensor_mul_lTensor] using
+    Module.End.mul_eq_comp, LinearMap.rTensor_comp_lTensor] using
     (he.map (Module.End.rTensorAlgHom R M N).toRingHom).mul_of_commute
       (hf.map (Module.End.lTensorAlgHom R N M).toRingHom) fun i j ↦ by
         simpa using Module.End.commute_rTensor_lTensor (e i) (f j)
