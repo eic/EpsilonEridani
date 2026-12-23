@@ -223,7 +223,7 @@ theorem quarkLightFrontProfile_def (z : ℝ × Transverse) :
 
 local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
 local notation "E[" i "," j "]" =>
-  LinearEquiv.symm (LinearMap.toMatrix chiralBasis chiralBasis) (Matrix.single i j (1 : ℂ))
+  Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))
 
 /-- The elementary chiral spin insertion selects one color pairing of spin components. -/
 theorem quarkLightFrontProfile_single (i j : Fin 4) (z : ℝ × Transverse) :

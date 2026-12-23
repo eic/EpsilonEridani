@@ -50,7 +50,7 @@ variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
 local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
 local notation "g₀" => mat (gamma (Sum.inl 0))
 local notation "E[" i "," j "]" =>
-  LinearEquiv.symm (LinearMap.toMatrix chiralBasis chiralBasis) (Matrix.single i j (1 : ℂ))
+  Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))
 
 /-- The quark spin matrix, with entry `i,j` given by the Fourier transform of
 `⟨ψ_j(-z/2), W ψ_i(z/2)⟩` between bra `v` and ket `u`, with Fourier normalization `1/(2π)³`.
@@ -77,15 +77,11 @@ theorem regularQuarkDiracMatrix_def (x : ℝ) (kT : Transverse) :
       regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT * g₀ := (rfl)
 
 /-- Right multiplication by `γ⁰` recovers the spin matrix from the Dirac correlator. -/
-@[simp]
+@[simp↓]
 theorem regularQuarkDiracMatrix_mul_gamma_inl_zero (x : ℝ) (kT : Transverse) :
-    regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT *
-        !![0, 0, 1, 0; 0, 0, 0, 1; 1, 0, 0, 0; 0, 1, 0, 0] =
+    regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT * g₀ =
       regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT := by
-  have hg := gamma_toMatrix (Sum.inl 0)
-  dsimp only at hg
-  rw [← hg, regularQuarkDiracMatrix_def, mul_assoc,
-    ← LinearMap.toMatrix_mul, gamma_inl_zero_mul_self, LinearMap.toMatrix_one, mul_one]
+  rw [regularQuarkDiracMatrix_def, mul_assoc, toMatrix_gamma_inl_zero_mul_self, mul_one]
 
 /-- With average external momentum `P = (p + p')/2`, an open spin-matrix entry has Fourier phase
 `exp(i (x P⁺ z⁻ - k_T · z_T))` and the color pairing of the corresponding ket and bra
@@ -151,10 +147,10 @@ theorem regularQuarkDiracMatrix_swap (x : ℝ) (kT : Transverse) :
     regularQuarkDiracMatrix W ρ ψ f L Λ u v
         (integrable_quarkLightFrontProfile_swap_of_forall W ρ ψ f L Λ v u h) x kT =
       g₀ * (regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT)ᴴ * g₀ := by
-  rw [regularQuarkDiracMatrix_def W ρ ψ f L Λ v u h, Matrix.conjTranspose_mul,
-    ← Module.End.toMatrix_chiralAdjoint, chiralAdjoint_gamma_inl_zero, ← mul_assoc g₀ g₀,
-    ← LinearMap.toMatrix_mul, gamma_inl_zero_mul_self, LinearMap.toMatrix_one, one_mul,
-    ← regularQuarkSpinMatrix_swap W ρ ψ f L Λ v u h x kT, regularQuarkDiracMatrix_def]
+  rw [regularQuarkDiracMatrix_def, regularQuarkDiracMatrix_def,
+    regularQuarkSpinMatrix_swap W ρ ψ f L Λ v u h x kT]
+  simp only [Matrix.conjTranspose_mul, ← Module.End.toMatrix_chiralAdjoint,
+    chiralAdjoint_gamma_inl_zero, ← mul_assoc, toMatrix_gamma_inl_zero_mul_self, one_mul]
 
 /-- The complete set of scalar Dirac projections characterizes the open-index correlator. -/
 theorem eq_regularQuarkDiracMatrix_iff (M : Matrix (Fin 4) (Fin 4) ℂ) (x : ℝ)

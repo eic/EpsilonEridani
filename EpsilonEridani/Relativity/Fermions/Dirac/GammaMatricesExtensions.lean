@@ -175,6 +175,12 @@ theorem gamma_inl_zero_toMatrix :
   rw [← ht, gammaMatrix_toMatrix]
   simp [Lorentz.Vector.basis_apply, PauliMatrix.pauliMatrix_inl_zero_eq_one]
 
+/-- The time gamma matrix in the chiral basis squares to the identity. -/
+theorem toMatrix_gamma_inl_zero_mul_self :
+    LinearMap.toMatrix chiralBasis chiralBasis (gamma (Sum.inl 0)) *
+      LinearMap.toMatrix chiralBasis chiralBasis (gamma (Sum.inl 0)) = 1 := by
+  rw [← LinearMap.toMatrix_mul, gamma_inl_zero_mul_self, LinearMap.toMatrix_one]
+
 /-- The chiral matrix of `γ⁰ γ·v` is Hermitian for every real Lorentz vector `v`. -/
 theorem isHermitian_vectorSpinInsertion (v : Lorentz.Vector) :
     (LinearMap.toMatrix chiralBasis chiralBasis (vectorSpinInsertion v)).IsHermitian := by
