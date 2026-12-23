@@ -46,7 +46,7 @@ theorem exists_isRadial_ae_eq_iff_forall_det_eq_one_ae_eq_comp_linearIsometryEqu
   let ν : Measure G := Measure.haarMeasure ⊤
   have : ν.IsMulRightInvariant :=
     Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure ν
-  have hInv := exists_smul_invariant_ae_eq_iff ν hf
+  have hInv := ν.exists_smul_invariant_ae_eq_iff hf
     (fun a : G ↦ (measurePreserving_smul a μ).quasiMeasurePreserving)
   constructor
   · rintro ⟨h, hrad, heq⟩ r hr

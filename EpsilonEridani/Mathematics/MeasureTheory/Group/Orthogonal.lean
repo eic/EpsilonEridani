@@ -5,8 +5,8 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -18,9 +18,7 @@ Haar measure on the space. The same invariance holds for the special orthogonal 
 
 public section
 
-open MeasureTheory
-
-namespace EpsilonEridani
+namespace MeasureTheory.Measure
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -33,4 +31,4 @@ instance smulInvariantMeasure_unitary_addHaar [FiniteDimensional ℝ E]
     ((Unitary.linearIsometryEquiv a).measurePreserving_addHaar μ).measure_preimage
       hs.nullMeasurableSet
 
-end EpsilonEridani
+end MeasureTheory.Measure

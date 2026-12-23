@@ -21,20 +21,20 @@ normalized Haar measure.
 
 public section
 
-open MeasureTheory Filter
+open Filter
 
-namespace EpsilonEridani
+namespace MeasureTheory.Measure
 
 variable {G X F : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
   [MeasurableSpace X] [MulAction G X] [MeasurableSMul₂ G X]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-  {μ : Measure X} [SFinite μ]
 
 /-- Almost-everywhere invariance under each group element is equivalent to admitting
 an everywhere invariant representative. The averaging measure is a right-invariant
 probability measure (for example normalized Haar measure of a compact group). -/
 theorem exists_smul_invariant_ae_eq_iff (ν : Measure G) [IsProbabilityMeasure ν]
-    [ν.IsMulRightInvariant] {f : X → F} (hf : AEStronglyMeasurable f μ)
+    [ν.IsMulRightInvariant] {μ : Measure X} [SFinite μ]
+    {f : X → F} (hf : AEStronglyMeasurable f μ)
     (hpres : ∀ a : G, QuasiMeasurePreserving (a • · : X → X) μ μ) :
     (∃ h : X → F, (∀ (a : G) x, h (a • x) = h x) ∧ f =ᵐ[μ] h) ↔
       ∀ a : G, (fun x ↦ f (a • x)) =ᵐ[μ] f := by
@@ -61,4 +61,4 @@ theorem exists_smul_invariant_ae_eq_iff (ν : Measure G) [IsProbabilityMeasure �
       filter_upwards [hae] with x hx
       rw [integral_congr_ae hx, integral_const, probReal_univ, one_smul]
 
-end EpsilonEridani
+end MeasureTheory.Measure
