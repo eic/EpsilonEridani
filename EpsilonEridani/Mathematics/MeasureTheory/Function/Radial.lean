@@ -54,7 +54,8 @@ theorem exists_isRadial_ae_eq_iff_forall_ae_eq_comp_rotation (hdim : Module.finr
     exact hx.trans ((hrad (r.norm_map x)).trans hx'.symm)
   · intro hinv
     obtain ⟨h, hh, heq⟩ := hInv.mpr fun a ↦ hinv (Unitary.linearIsometryEquiv a.val)
-      (det_linearIsometryEquiv_specialOrthogonalGroup_eq_one a)
+      (by simpa only [LinearEquiv.coe_det] using
+        det_linearIsometryEquiv_specialOrthogonalGroup_eq_one a)
     refine ⟨h, ?_, heq⟩
     intro x y hxy
     have : Fact (Module.finrank ℝ E ≠ 1) := ⟨hdim⟩

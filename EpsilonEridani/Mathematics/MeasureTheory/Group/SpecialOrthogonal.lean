@@ -38,8 +38,9 @@ one. -/
 @[simp]
 theorem det_linearIsometryEquiv_specialOrthogonalGroup_eq_one [CompleteSpace E]
     (a : TauCeti.specialOrthogonalGroup E) :
-    (LinearEquiv.det (Unitary.linearIsometryEquiv a.val).toLinearEquiv : ℝ) = 1 := by
-  rw [← Unitary.det_coe_symm_linearIsometryEquiv, MulEquiv.symm_apply_apply]
+    LinearMap.det (Unitary.linearIsometryEquiv a.val).toLinearEquiv.toLinearMap = 1 := by
+  rw [← LinearEquiv.coe_det, ← Unitary.det_coe_symm_linearIsometryEquiv,
+    MulEquiv.symm_apply_apply]
   exact TauCeti.mem_specialOrthogonalGroup_iff.mp a.property
 
 /-- Every orthogonal transformation preserves additive Haar measure. This also gives invariance
