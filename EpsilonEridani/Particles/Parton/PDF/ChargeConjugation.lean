@@ -120,6 +120,13 @@ theorem chargeConj_involutive :
     Function.Involutive (chargeConj : Pdf (Species Flavor) → Pdf (Species Flavor)) :=
   chargeConj_chargeConj
 
+/-- The charge conjugate of a density carried by the single species `s` is carried by `s.conj`. -/
+@[simp]
+theorem chargeConj_single [DecidableEq Flavor] (s : Species Flavor) (c : ℝ → ℝ → ℝ) :
+    chargeConj (Pi.single s c) = Pi.single s.conj c := by
+  funext t x Q2
+  simp only [chargeConj_apply, Pi.single_apply, conj_involutive.eq_iff]
+
 @[simp]
 theorem mellinMoment_chargeConj (f : Pdf (Species Flavor)) (n : ℕ) (s : Species Flavor)
     (Q2 : ℝ) : mellinMoment (chargeConj f) n s Q2 = mellinMoment f n s.conj Q2 := by

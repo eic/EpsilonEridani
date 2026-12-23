@@ -77,6 +77,10 @@ The quark-parton model makes the following consequences exact at leading order.
 
 * `f2CCMinusLO`, `xf3CCMinusLO`: `F₂` and `x F₃` for `W⁻` absorption.
 * `f2CCPlusLO`, `xf3CCPlusLO`: `F₂` and `x F₃` for `W⁺` absorption.
+* `wMinusSpecies`, `wPlusSpecies`: the parton species that absorb a `W⁻` and a `W⁺`, whose
+  densities are the ones that enter the structure functions. They are swapped by charge
+  conjugation (`conj_mem_wMinusSpecies_iff`) and are disjoint exactly when no flavour is both
+  up-type and down-type (`disjoint_wMinusSpecies_wPlusSpecies_iff`).
 
 ## References
 
@@ -591,6 +595,91 @@ theorem xf3CCMinusLO_speciesSwapFlavor :
   simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
 
 end Isospin
+
+/-!
+## The species that absorb a `W`
+-/
+
+section AbsorbingSpecies
+
+omit [Fintype ι] [Fintype κ]
+
+/-- The parton species that absorb a `W⁻`, the species whose densities enter `f2CCMinusLO` and
+`xf3CCMinusLO`: the up-type quarks and the down-type antiquarks. -/
+def wMinusSpecies (up : ι → Flavor) (down : κ → Flavor) : Set (Species Flavor) :=
+  Set.range (fun i => quark (up i)) ∪ Set.range (fun j => antiquark (down j))
+
+/-- The parton species that absorb a `W⁺`, the species whose densities enter `f2CCPlusLO` and
+`xf3CCPlusLO`: the down-type quarks and the up-type antiquarks. -/
+def wPlusSpecies (up : ι → Flavor) (down : κ → Flavor) : Set (Species Flavor) :=
+  Set.range (fun j => quark (down j)) ∪ Set.range (fun i => antiquark (up i))
+
+/-- A species absorbs a `W⁻` exactly when it is an up-type quark or a down-type antiquark. -/
+theorem mem_wMinusSpecies_iff (s : Species Flavor) :
+    s ∈ wMinusSpecies up down ↔ (∃ i, quark (up i) = s) ∨ ∃ j, antiquark (down j) = s :=
+  Iff.rfl
+
+/-- A species absorbs a `W⁺` exactly when it is a down-type quark or an up-type antiquark. -/
+theorem mem_wPlusSpecies_iff (s : Species Flavor) :
+    s ∈ wPlusSpecies up down ↔ (∃ j, quark (down j) = s) ∨ ∃ i, antiquark (up i) = s :=
+  Iff.rfl
+
+/-- A quark absorbs a `W⁻` exactly when its flavour is up-type. -/
+@[simp]
+theorem quark_mem_wMinusSpecies_iff (a : Flavor) :
+    quark a ∈ wMinusSpecies up down ↔ a ∈ Set.range up := by
+  simp [mem_wMinusSpecies_iff]
+
+/-- An antiquark absorbs a `W⁻` exactly when its flavour is down-type. -/
+@[simp]
+theorem antiquark_mem_wMinusSpecies_iff (a : Flavor) :
+    antiquark a ∈ wMinusSpecies up down ↔ a ∈ Set.range down := by
+  simp [mem_wMinusSpecies_iff]
+
+/-- The gluon does not absorb a `W⁻`. -/
+@[simp]
+theorem gluon_notMem_wMinusSpecies : Species.gluon ∉ wMinusSpecies up down := by
+  simp [mem_wMinusSpecies_iff]
+
+/-- A quark absorbs a `W⁺` exactly when its flavour is down-type. -/
+@[simp]
+theorem quark_mem_wPlusSpecies_iff (a : Flavor) :
+    quark a ∈ wPlusSpecies up down ↔ a ∈ Set.range down := by
+  simp [mem_wPlusSpecies_iff]
+
+/-- An antiquark absorbs a `W⁺` exactly when its flavour is up-type. -/
+@[simp]
+theorem antiquark_mem_wPlusSpecies_iff (a : Flavor) :
+    antiquark a ∈ wPlusSpecies up down ↔ a ∈ Set.range up := by
+  simp [mem_wPlusSpecies_iff]
+
+/-- The gluon does not absorb a `W⁺`. -/
+@[simp]
+theorem gluon_notMem_wPlusSpecies : Species.gluon ∉ wPlusSpecies up down := by
+  simp [mem_wPlusSpecies_iff]
+
+/-- The charge conjugate of a species absorbs a `W⁻` exactly when the species absorbs a `W⁺`. -/
+@[simp]
+theorem conj_mem_wMinusSpecies_iff (s : Species Flavor) :
+    s.conj ∈ wMinusSpecies up down ↔ s ∈ wPlusSpecies up down := by
+  cases s <;> simp [Species.conj_quark, Species.conj_antiquark, Species.conj_gluon]
+
+/-- The charge conjugate of a species absorbs a `W⁺` exactly when the species absorbs a `W⁻`. -/
+@[simp]
+theorem conj_mem_wPlusSpecies_iff (s : Species Flavor) :
+    s.conj ∈ wPlusSpecies up down ↔ s ∈ wMinusSpecies up down := by
+  rw [← conj_mem_wMinusSpecies_iff, Species.conj_conj]
+
+/-- **The two charged-current channels select disjoint species** exactly when no flavour is both
+up-type and down-type. -/
+theorem disjoint_wMinusSpecies_wPlusSpecies_iff :
+    Disjoint (wMinusSpecies up down) (wPlusSpecies up down) ↔ ∀ i j, up i ≠ down j := by
+  simp only [wMinusSpecies, wPlusSpecies, Set.disjoint_union_left, Set.disjoint_union_right,
+    Set.disjoint_range_iff, ne_eq, Species.quark.injEq, Species.antiquark.injEq, reduceCtorEq,
+    not_false_eq_true, implies_true, and_true, true_and]
+  exact ⟨And.left, fun h => ⟨h, fun j i => Ne.symm (h i j)⟩⟩
+
+end AbsorbingSpecies
 
 end DIS
 end Scattering

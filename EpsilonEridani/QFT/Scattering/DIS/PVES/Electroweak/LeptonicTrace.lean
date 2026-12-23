@@ -30,6 +30,9 @@ The massless approximation enters in the spin densities used in the trace. The a
 identities themselves hold for arbitrary momentum vectors. In the charged-current case the
 vertex is `(slash v) P_L`, and the positive-helicity fermion trace vanishes by
 projector orthogonality (`trace_rightChiralProjector_mul_slash_mul_leftChiralProjector_eq_zero`).
+The charged-current coupling pairs are `leptonChargedCurrentCouplings`, the pair `(1, 1)` with
+vertex `1 - γ⁵ = 2 P_L`, and its charge conjugate `antileptonChargedCurrentCouplings`, the pair
+`(-1, 1)` with vertex `-1 - γ⁵ = -2 P_R`.
 More generally, the trace vanishes whenever either vertex annihilates the chiral component
 selected by the helicity (`helicityLeptonicTrace_eq_zero_of_helicityCoupling_eq_zero`).
 
@@ -216,5 +219,69 @@ theorem helicityLeptonicTrace_true_add_false_vector (K : DisKinematics (Vector 3
         4 * (q : ℂ) * (q' : ℂ) * (lMuNu (minkowskiProduct (d := 3)).toBilinForm K v w : ℂ) := by
   rw [helicityLeptonicTrace_true_add_false]
   simp [mul_assoc]
+
+/-!
+## The charged-current vertex
+-/
+
+/-- The vector/axial coupling pair `(1, 1)` of the charged-current vertex of an incoming lepton,
+`γ^μ (1 - γ⁵) = 2 γ^μ P_L`. -/
+def leptonChargedCurrentCouplings : FermionNeutralCurrentCouplings := ⟨1, 1⟩
+
+/-- The charge-conjugate pair `(-1, 1)`, describing the charged-current vertex of an incoming
+antilepton in the conventions of `CrossSection.neutralCurrent`. -/
+def antileptonChargedCurrentCouplings : FermionNeutralCurrentCouplings := ⟨-1, 1⟩
+
+/-- The lepton vertex has vector coupling `1`. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_gV : leptonChargedCurrentCouplings.gV = 1 := (rfl)
+
+/-- The lepton vertex has axial coupling `1`. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_gA : leptonChargedCurrentCouplings.gA = 1 := (rfl)
+
+/-- The antilepton vertex has vector coupling `-1`. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_gV : antileptonChargedCurrentCouplings.gV = -1 := (rfl)
+
+/-- The antilepton vertex has axial coupling `1`. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_gA : antileptonChargedCurrentCouplings.gA = 1 := (rfl)
+
+/-- The lepton vertex is purely left-handed: `g_R = 0`. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_gR : leptonChargedCurrentCouplings.gR = 0 := by
+  simp [FermionNeutralCurrentCouplings.gR_def]
+
+/-- The lepton vertex has `g_L = 1`. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_gL : leptonChargedCurrentCouplings.gL = 1 := by
+  norm_num [FermionNeutralCurrentCouplings.gL_def]
+
+/-- The antilepton vertex has no left-handed coupling: `g_L = 0`. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_gL : antileptonChargedCurrentCouplings.gL = 0 := by
+  simp [FermionNeutralCurrentCouplings.gL_def]
+
+/-- The antilepton vertex has `g_R = -1`. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_gR : antileptonChargedCurrentCouplings.gR = -1 := by
+  norm_num [FermionNeutralCurrentCouplings.gR_def]
+
+/-- The lepton vertex matrix `1 - γ⁵` is twice the left chiral projector. -/
+theorem leptonChargedCurrentCouplings_vertex :
+    leptonChargedCurrentCouplings.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) -
+        leptonChargedCurrentCouplings.gA • γ5 = (2 : ℂ) • leftChiralProjector := by
+  rw [leftChiralProjector_eq, smul_smul]
+  norm_num
+
+/-- The antilepton vertex matrix `-1 - γ⁵` is minus twice the right chiral projector. -/
+theorem antileptonChargedCurrentCouplings_vertex :
+    antileptonChargedCurrentCouplings.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) -
+        antileptonChargedCurrentCouplings.gA • γ5 = (-2 : ℂ) • rightChiralProjector := by
+  rw [rightChiralProjector_eq, smul_smul, antileptonChargedCurrentCouplings_gV,
+    antileptonChargedCurrentCouplings_gA]
+  norm_num
+  module
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak
