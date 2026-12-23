@@ -5,8 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.NeutralCurrent
-public import EpsilonEridani.QFT.Scattering.DIS.NeutralCurrent
+public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.PartonModel
 
 /-!
 # Chiral channels of the neutral-current DIS cross section
@@ -25,9 +24,7 @@ Callan–Gross structure functions. No dynamical target-mass correction to the p
 is included.
 
 The sum over quark chiralities at fixed beam helicity reproduces the three-exchange
-structure-function formula. The structure functions use the existing `DIS.f1LO`, `DIS.f2LO`
-and `DIS.xf3NCLO`. In particular the interference structure functions include both orders
-of the two currents.
+structure-function formula evaluated using `neutralCurrentStructureFunctionsLO`.
 
 ## References
 
@@ -66,129 +63,6 @@ lemma chiralNeutralCurrentAmplitudeFactor_eta_zero (q e : ℝ) (ℓ c : FermionN
   simp [chiralNeutralCurrentAmplitudeFactor_def]
 
 variable {Flavor : Type} [Fintype Flavor]
-
-/-- The leading-order neutral-current structure functions on an unpolarised target with parton
-densities `f`, quark electric charges `e` and vector/axial couplings `c`. The even interference
-weights are obtained by polarising the squared-charge formula. The odd functions are the
-existing `xF₃` divided by `x`, for use at nonzero Bjorken `x`. -/
-def neutralCurrentStructureFunctionsLO (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    NeutralCurrentStructureFunctions where
-  photonF1 := f1LO e (quarkAddAntiquark f) x Q2
-  photonF2 := f2LO e (quarkAddAntiquark f) x Q2
-  gammaZF1 := f1LO (fun i => e i + (c i).gV) (quarkAddAntiquark f) x Q2 -
-    f1LO e (quarkAddAntiquark f) x Q2 - f1LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2
-  gammaZF2 := f2LO (fun i => e i + (c i).gV) (quarkAddAntiquark f) x Q2 -
-    f2LO e (quarkAddAntiquark f) x Q2 - f2LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2
-  gammaZF3 := xf3NCLO e (fun i => (c i).gA) f x Q2 / x
-  zBosonF1 := f1LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2 +
-    f1LO (fun i => (c i).gA) (quarkAddAntiquark f) x Q2
-  zBosonF2 := f2LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2 +
-    f2LO (fun i => (c i).gA) (quarkAddAntiquark f) x Q2
-  zBosonF3 := xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) f x Q2 / x
-
-/-- The pure-photon transverse structure function. -/
-@[simp]
-lemma neutralCurrentStructureFunctionsLO_photonF1 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).photonF1 =
-      f1LO e (quarkAddAntiquark f) x Q2 := (rfl)
-
-/-- The pure-photon `F₂` structure function. -/
-@[simp]
-lemma neutralCurrentStructureFunctionsLO_photonF2 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).photonF2 =
-      f2LO e (quarkAddAntiquark f) x Q2 := (rfl)
-
-/-- The even interference `F₁`, obtained by polarisation. -/
-@[simp]
-lemma neutralCurrentStructureFunctionsLO_gammaZF1 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1 =
-      f1LO (fun i => e i + (c i).gV) (quarkAddAntiquark f) x Q2 -
-        f1LO e (quarkAddAntiquark f) x Q2 -
-        f1LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2 := (rfl)
-
-/-- The even interference `F₂`, obtained by polarisation. -/
-@[simp]
-lemma neutralCurrentStructureFunctionsLO_gammaZF2 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 =
-      f2LO (fun i => e i + (c i).gV) (quarkAddAntiquark f) x Q2 -
-        f2LO e (quarkAddAntiquark f) x Q2 -
-        f2LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2 := (rfl)
-
-/-- The odd interference structure function, with both orderings of the currents. -/
-@[simp]
-lemma neutralCurrentStructureFunctionsLO_gammaZF3 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF3 =
-      xf3NCLO e (fun i => (c i).gA) f x Q2 / x := (rfl)
-
-/-- The pure-`Z` transverse structure function is the sum of the vector and axial terms. -/
-@[simp]
-lemma neutralCurrentStructureFunctionsLO_zBosonF1 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF1 =
-      f1LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2 +
-        f1LO (fun i => (c i).gA) (quarkAddAntiquark f) x Q2 := (rfl)
-
-/-- The pure-`Z` `F₂` is the sum of the vector and axial terms. -/
-@[simp]
-lemma neutralCurrentStructureFunctionsLO_zBosonF2 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF2 =
-      f2LO (fun i => (c i).gV) (quarkAddAntiquark f) x Q2 +
-        f2LO (fun i => (c i).gA) (quarkAddAntiquark f) x Q2 := (rfl)
-
-/-- The pure-`Z` odd structure function is the vector/axial interference. -/
-@[simp]
-lemma neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF3 =
-      xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) f x Q2 / x := (rfl)
-
-/-- In the parton model the even interference structure function has weight `2 eᵢ g_Vᵢ`.
-This factor counts both photon/`Z` orderings in the squared amplitude. -/
-theorem neutralCurrentStructureFunctionsLO_gammaZF2_eq (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 =
-      x * ∑ i, 2 * e i * (c i).gV * quarkAddAntiquark f i x Q2 := by
-  rw [neutralCurrentStructureFunctionsLO_gammaZF2]
-  simp only [f2LO_def, ← mul_sub, ← Finset.sum_sub_distrib]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  ring
-
-/-- The leading-order pure-`Z` structure function has even weight `g_Vᵢ² + g_Aᵢ²`. -/
-theorem neutralCurrentStructureFunctionsLO_zBosonF2_eq (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF2 =
-      x * ∑ i, ((c i).gV ^ 2 + (c i).gA ^ 2) * quarkAddAntiquark f i x Q2 := by
-  rw [neutralCurrentStructureFunctionsLO_zBosonF2]
-  simp only [f2LO_def, ← mul_add, ← Finset.sum_add_distrib, add_mul]
-
-/-- The interference `xF₃` agrees with the existing valence-density structure function. -/
-lemma x_mul_neutralCurrentStructureFunctionsLO_gammaZF3 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    x * (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF3 =
-      xf3NCLO e (fun i => (c i).gA) f x Q2 := by
-  rw [neutralCurrentStructureFunctionsLO_gammaZF3]
-  by_cases hx : x = 0
-  · simp [hx, xf3NCLO_def]
-  · exact mul_div_cancel₀ _ hx
-
-/-- The pure-`Z` `xF₃` agrees with the existing valence-density structure function. -/
-lemma x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
-    x * (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF3 =
-      xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) f x Q2 := by
-  rw [neutralCurrentStructureFunctionsLO_zBosonF3]
-  by_cases hx : x = 0
-  · simp [hx, xf3NCLO_def]
-  · exact mul_div_cancel₀ _ hx
 
 /-- The contribution to `d²σ/dx dQ²` from beam helicity `h` and quark field chirality `r`
 in the leading-order parton model. The same coefficient multiplies quarks and antiquarks,
