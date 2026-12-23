@@ -54,6 +54,9 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.measurable_plusConvolveIntegrand`: for measurable `f` (and `K`),
   `mellinTestFunction f x z` and the Mellin integrand of `[K]₊ ⊗ f` are jointly measurable in
   `(x, z)`.
+* `CoefficientFunctional.cpow_mul_convolve_plusFunctional`: for `x ∈ (0, 1]`, the Mellin
+  integrand `x ^ (N - 1) ([K]₊ ⊗ f) (x)` is the integral over `z ∈ (0, 1]` of
+  `plusConvolveIntegrand K f N (x, z)`.
 * `Convolution.mellinDis_mellinTestFunction`,
   `Convolution.mellinDisConvergent_mellinTestFunction_iff`: for `z ∈ (0, 1]`, the dilated
   density `x ↦ mellinTestFunction f x z` has Mellin transform `z ^ (N - 1) M[f](N)`, convergent
@@ -443,9 +446,10 @@ theorem measurable_plusConvolveIntegrand {K f : ℝ → ℝ} (hK : Measurable K)
   simp only [funext (plusConvolveIntegrand_apply K f N)]
   fun_prop
 
-/-- The Mellin integrand of `[K]₊ ⊗ f` at a point `x` of `(0, 1]` is the integral over `z` of the
-joint integrand `plusConvolveIntegrand K f N`. -/
-private theorem cpow_mul_convolve_plusFunctional (K : ℝ → ℝ) {f : ℝ → ℝ} {x : ℝ}
+/-- The Mellin integrand `x ^ (N - 1) ([K]₊ ⊗ f) (x)` of the plus-distribution convolution at a
+point `x` of `(0, 1]` is the integral over `z ∈ (0, 1]` of the joint integrand
+`plusConvolveIntegrand K f N (x, z)`. -/
+theorem cpow_mul_convolve_plusFunctional (K : ℝ → ℝ) {f : ℝ → ℝ} {x : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1) (N : ℂ) :
     (x : ℂ) ^ (N - 1) * (convolve (plusFunctional K) f x : ℂ) =
       ∫ z in Ioc (0 : ℝ) 1, plusConvolveIntegrand K f N (x, z) := by
