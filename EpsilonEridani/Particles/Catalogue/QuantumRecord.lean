@@ -141,6 +141,13 @@ theorem not_isWellFormed_of_charge3_ne_zero {q : QuantumRecord} (hq : q.charge3 
     (hc : q.chargeConj.isSome) : ¬ q.IsWellFormed := fun h =>
   hq ((q.toAdditiveQuantumNumbers.isNeutral_iff.mp (h.isNeutral hc)).1)
 
+/-- In a well-formed record, the presence of G-parity requires isospin and vanishing baryon,
+lepton and flavour numbers. -/
+theorem IsWellFormed.gParity_isSome_imp {q : QuantumRecord} (h : q.IsWellFormed)
+    (hg : q.gParity.isSome) : q.twoI.isSome ∧ q.baryon3 = 0 ∧ q.lepton = 0 ∧
+      q.strangeness = 0 ∧ q.charm = 0 ∧ q.bottomness = 0 ∧ q.topness = 0 :=
+  (q.isWellFormed_iff.mp h).2.1 hg
+
 /-- The spin and fermion-number parity condition on a well-formed record. -/
 theorem IsWellFormed.odd_twoJ_iff {q : QuantumRecord} (h : q.IsWellFormed) :
     Odd q.twoJ ↔ Odd (q.baryon3 + q.lepton) := (q.isWellFormed_iff.mp h).2.2.2
