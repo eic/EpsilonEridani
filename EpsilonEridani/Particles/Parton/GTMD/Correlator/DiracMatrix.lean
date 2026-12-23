@@ -77,6 +77,7 @@ theorem regularQuarkDiracMatrix_def (x : ℝ) (kT : Transverse) :
       regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT * g₀ := (rfl)
 
 /-- Right multiplication by `γ⁰` recovers the spin matrix from the Dirac correlator. -/
+@[simp]
 theorem regularQuarkDiracMatrix_mul_gamma_inl_zero (x : ℝ) (kT : Transverse) :
     regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT * g₀ =
       regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT := by
@@ -105,19 +106,8 @@ theorem trace_mul_regularQuarkSpinMatrix (A : Module.End ℂ Dirac) (x : ℝ)
     (kT : Transverse) :
     (2 : ℂ)⁻¹ * Matrix.trace (mat A * regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT) =
       regularQuarkCorrelator W ρ ψ A f L Λ v u (h A) x kT := by
-  have hi (i j : Fin 4) : Integrable (fun z =>
-      mat A i j * quarkLightFrontProfile W ρ ψ E[i,j] f L Λ v u z) :=
-    (h _).const_mul _
-  rw [regularQuarkCorrelator_def,
-    funext (quarkLightFrontProfile_eq_sum_single W ρ ψ A f L Λ v u),
-    lightFrontFourier_finsetSum _ _ Finset.univ
-      (fun i z => ∑ j, mat A i j * quarkLightFrontProfile W ρ ψ E[i,j] f L Λ v u z)
-      (fun i _ => integrable_finsetSum _ fun j _ => hi i j)]
-  simp_rw [lightFrontFourier_finsetSum _ _ Finset.univ
-    (fun j z => mat A _ j * quarkLightFrontProfile W ρ ψ E[_,j] f L Λ v u z)
-    (fun j _ => hi _ j), lightFrontFourier_const_mul]
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, regularQuarkSpinMatrix_apply,
-    regularQuarkCorrelator_def]
+  rw [regularQuarkCorrelator_eq_sum_single W ρ ψ A f L Λ v u h]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, regularQuarkSpinMatrix_apply]
   simp_rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   ring
@@ -152,16 +142,16 @@ theorem isHermitian_regularQuarkSpinMatrix
     (regularQuarkSpinMatrix W ρ ψ f L Λ v v hv x kT).IsHermitian := by
   exact (regularQuarkSpinMatrix_swap W ρ ψ f L Λ v v hv x kT).symm
 
-/-- Dirac hermiticity for the open-index correlator: swapping the states and taking the
-Hermitian adjoint is conjugation by `γ⁰`. -/
+/-- Dirac hermiticity for the open-index correlator: swapping the states gives the Hermitian
+adjoint conjugated by `γ⁰`. -/
 theorem regularQuarkDiracMatrix_swap (x : ℝ) (kT : Transverse) :
-    (regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT)ᴴ =
-      g₀ * regularQuarkDiracMatrix W ρ ψ f L Λ u v
-        (integrable_quarkLightFrontProfile_swap_of_forall W ρ ψ f L Λ v u h) x kT * g₀ := by
-  rw [regularQuarkDiracMatrix_def, Matrix.conjTranspose_mul, ← Module.End.toMatrix_chiralAdjoint,
-    chiralAdjoint_gamma_inl_zero,
-    ← regularQuarkSpinMatrix_swap W ρ ψ f L Λ v u h x kT,
-    mul_assoc, regularQuarkDiracMatrix_mul_gamma_inl_zero]
+    regularQuarkDiracMatrix W ρ ψ f L Λ u v
+        (integrable_quarkLightFrontProfile_swap_of_forall W ρ ψ f L Λ v u h) x kT =
+      g₀ * (regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT)ᴴ * g₀ := by
+  rw [regularQuarkDiracMatrix_def W ρ ψ f L Λ v u h, Matrix.conjTranspose_mul,
+    ← Module.End.toMatrix_chiralAdjoint, chiralAdjoint_gamma_inl_zero, ← mul_assoc g₀ g₀,
+    ← LinearMap.toMatrix_mul, gamma_inl_zero_mul_self, LinearMap.toMatrix_one, one_mul,
+    ← regularQuarkSpinMatrix_swap W ρ ψ f L Λ v u h x kT, regularQuarkDiracMatrix_def]
 
 /-- The complete set of scalar Dirac projections characterizes the open-index correlator. -/
 theorem eq_regularQuarkDiracMatrix_iff (M : Matrix (Fin 4) (Fin 4) ℂ) (x : ℝ)

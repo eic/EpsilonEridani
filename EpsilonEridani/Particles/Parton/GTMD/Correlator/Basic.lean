@@ -436,6 +436,28 @@ theorem regularQuarkCorrelator_def (x : ℝ) (kT : Transverse) :
         lightFrontFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
           (quarkLightFrontProfile W ρ ψ A f L Λ v u) := (rfl)
 
+/-- The scalar correlator for any spin insertion is the corresponding linear combination of
+the correlators for elementary chiral matrix insertions. -/
+theorem regularQuarkCorrelator_eq_sum_single
+    (hAll : ∀ B, Integrable (quarkLightFrontProfile W ρ ψ B f L Λ v u))
+    (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator W ρ ψ A f L Λ v u (hAll A) x kT =
+      ∑ i, ∑ j, mat A i j * regularQuarkCorrelator W ρ ψ E[i,j] f L Λ v u (hAll _) x kT := by
+  let kPlus := x * plusComponent ((2⁻¹ : ℝ) • (p + p'))
+  let φ (i j : Fin 4) (z : ℝ × Transverse) :=
+    mat A i j * quarkLightFrontProfile W ρ ψ E[i,j] f L Λ v u z
+  have hi (i j : Fin 4) : Integrable (φ i j) := (hAll _).const_mul _
+  have hProfile : quarkLightFrontProfile W ρ ψ A f L Λ v u = fun z => ∑ i, ∑ j, φ i j z :=
+    funext (quarkLightFrontProfile_eq_sum_single W ρ ψ A f L Λ v u)
+  have hFourier (i : Fin 4) := lightFrontFourier_finsetSum kPlus kT Finset.univ (φ i)
+    (fun j _ => hi i j)
+  simp only [regularQuarkCorrelator_def, hProfile]
+  rw [lightFrontFourier_finsetSum kPlus kT Finset.univ (fun i z => ∑ j, φ i j z)
+    (fun i _ => integrable_finsetSum _ fun j _ => hi i j)]
+  simp only [hFourier, φ, lightFrontFourier_const_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  ring
+
 /-- The phase of the correlator is `e^{i k·z}` for every parton momentum `k` with plus component
 `x P⁺` and transverse part `k_T`, since `z⁺ = 0`. -/
 theorem regularQuarkCorrelator_eq_integral_minkowskiProduct {k : Lorentz.Vector} {x : ℝ}
