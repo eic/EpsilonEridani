@@ -94,6 +94,13 @@ private theorem isSome_closestPairStep {i j : Nat} {best : Option (Float × Nat 
       split <;> rfl
   · exact h.resolve_right ‹_›
 
+/-- A fold of steps of `closestPair` never loses a best pair. -/
+private theorem isSome_foldl_closestPairStep {i : Nat} {l : List Nat}
+    {best : Option (Float × Nat × Nat)} (h : best.isSome) :
+    (l.foldl (closestPairStep ps q2 i) best).isSome :=
+  List.foldlRecOn (motive := fun o : Option (Float × Nat × Nat) => o.isSome) _ _ h
+    fun _ hb _ _ => isSome_closestPairStep (.inl hb)
+
 /-- Invariant of `closestPair`: a property of `none` and of every candidate `some (y, i, j)` with
 `i < j < ps.size` holds of the result. -/
 private theorem closestPair_induction (P : Option (Float × Nat × Nat) → Prop) (h0 : P none)
@@ -118,8 +125,7 @@ theorem closestPair_eq_none_iff : closestPair ps q2 = none ↔ ps.size < 2 := by
     · exact List.foldl_of_mem (Q := fun o : Option (Float × Nat × Nat) => o.isSome) (x := 1)
         (List.mem_range.2 (by omega)) (fun _ => isSome_closestPairStep (.inr Nat.one_pos))
         (fun _ hb _ _ => isSome_closestPairStep (.inl hb)) b
-    · exact List.foldlRecOn (motive := fun o : Option (Float × Nat × Nat) => o.isSome) _ _ hb
-        fun _ hb _ _ => isSome_closestPairStep (.inl hb)
+    · exact isSome_foldl_closestPairStep hb
   · exact closestPair_induction (· = none) rfl fun i j hij hj => by omega
 
 /-- The pair `(i, j)` returned by `closestPair` consists of two valid indices with `i < j`. -/
@@ -167,6 +173,11 @@ theorem mergeClosest_eq_some_iff {y : Float} {next : Array FourMom} :
     · rintro ⟨i, j, ⟨rfl, rfl, rfl⟩, rfl⟩
       exact ⟨rfl, rfl⟩
 
+/-- `mergeClosest` keeps the entry at index `k` exactly when `k` is neither merged index. -/
+private theorem isSome_ite_or_eq {i j k : Nat} {a : FourMom} :
+    (if k == i || k == j then none else some a).isSome = decide (k ≠ i ∧ k ≠ j) := by
+  by_cases hki : k = i <;> by_cases hkj : k = j <;> simp [hki, hkj]
+
 /-- A merge removes the two merged entries and appends their sum, so it shortens the array by
 one. -/
 theorem size_add_one_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
@@ -176,11 +187,8 @@ theorem size_add_one_of_mergeClosest_eq_some {y : Float} {next : Array FourMom}
   -- the kept entries are those at the indices other than `i` and `j`
   have hc := List.nodup_range.countP_ne_and_ne (Nat.ne_of_lt hlt)
     (List.mem_range.2 (Nat.lt_trans hlt hj)) (List.mem_range.2 hj)
-  rw [List.length_range] at hc
-  -- an index is kept exactly when it is neither `i` nor `j`
-  rw [Array.size_push, List.size_toArray, List.length_filterMap_eq_countP,
-    List.countP_congr (q := fun k => decide (k ≠ i ∧ k ≠ j)) fun k _ => by
-      by_cases hki : k = i <;> by_cases hkj : k = j <;> simp [hki, hkj], hc]
+  simp only [List.length_filterMap_eq_countP, isSome_ite_or_eq, List.length_range,
+    Array.size_push, List.size_toArray, hc]
   omega
 
 /-- A merge needs at least two entries. -/
