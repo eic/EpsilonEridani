@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.Particles.Nuclei.Density.Thickness
 public import Mathlib.Analysis.Convolution
+import EpsilonEridani.Mathematics.Analysis.RadialConvolution
+import TauCeti.Analysis.Convolution.Basic
 
 /-!
 # The nuclear overlap function
@@ -38,6 +40,8 @@ separations is therefore the product of the integrals of the two thickness funct
 * `Nucleus.DensityProfile.overlap_swap_neg`: `T_BA(-bSep) = T_AB(bSep)`.
 * `Nucleus.DensityProfile.integrable_overlap`: `T_AB` is integrable over the transverse plane.
 * `Nucleus.DensityProfile.integral_overlap`: `∫ T_AB(bSep) d²bSep = A B`.
+* `Nucleus.DensityProfile.overlap_le_of_norm_le`: for two radially decreasing densities,
+  the overlap is radially decreasing in the separation.
 * `Nucleus.DensityProfile.tendsto_overlap_cocompact`: if `T_B` is bounded and vanishes at
   infinity, then the overlap vanishes at large separation. Both hypotheses hold when the density
   of `B` does not increase with the distance from its centre
@@ -110,6 +114,24 @@ theorem integral_overlap : ∫ bSep, ρA.overlap ρB bSep =
   rw [overlap_def,
     integral_convolution _ ρA.integrable_thickness ρB.integrable_thickness.comp_neg]
   simp [integral_neg_eq_self]
+
+/-- For radially decreasing densities the nuclear overlap decreases with the distance between
+the centres of the nuclei, since both thickness functions are radially decreasing. -/
+theorem overlap_le_of_norm_le
+    (hA : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρA.density y ≤ ρA.density x)
+    (hB : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρB.density y ≤ ρB.density x)
+    {b b' : Space 2} (hb : ‖b‖ ≤ ‖b'‖) : ρA.overlap ρB b' ≤ ρA.overlap ρB b := by
+  have hg : ∀ ⦃u v : Space 2⦄, ‖u‖ ≤ ‖v‖ → ρB.thickness (-v) ≤ ρB.thickness (-u) := by
+    intro u v huv
+    exact thickness_le_of_norm_le hB (by simpa using huv)
+  have hex := convolutionExists_of_integrable_of_ae_norm_le (ContinuousLinearMap.mul ℝ ℝ)
+    ρA.integrable_thickness ρB.integrable_thickness.comp_neg.aestronglyMeasurable
+    (M := ρB.thickness 0) (.of_forall fun s ↦ by
+      rw [Real.norm_of_nonneg (ρB.thickness_nonneg _)]
+      exact thickness_le_of_norm_le hB (by simp))
+  rw [overlap_def]
+  exact convolution_mul_le_of_norm_le (fun _ _ h ↦ thickness_le_of_norm_le hA h) hg hb
+    (hex b) (hex b')
 
 /-- If the thickness function of `B` is bounded and vanishes at infinity in the transverse
 plane, then the overlap function vanishes at large separation. -/
