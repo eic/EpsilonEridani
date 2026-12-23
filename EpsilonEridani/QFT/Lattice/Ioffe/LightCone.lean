@@ -182,6 +182,30 @@ theorem lightConeIoffeTimeDistribution_eq_iff (hq : Integrable q) (hr : Integrab
   exact (hq.ofReal.ae_eq_of_fourier_eq hr.ofReal heq).mono fun _ hx =>
     Complex.ofReal_injective hx
 
+/-- Integrability of the Ioffe-time distribution is equivalent to integrability of the Fourier
+transform of the complex-valued density, since their arguments differ by a nonzero rescaling. -/
+theorem integrable_lightConeIoffeTimeDistribution_iff (q : ℝ → ℝ) :
+    Integrable (lightConeIoffeTimeDistribution q) ↔
+      Integrable (𝓕 (fun x : ℝ => (q x : ℂ))) := by
+  rw [lightConeIoffeTimeDistribution_def]
+  exact integrable_comp_mul_left_iff _ (inv_ne_zero (neg_ne_zero.mpr (by positivity)))
+
+/-- The Fourier transform of the Ioffe-time distribution at the physically rescaled frequency
+`x/(2π)` is `2π` times the inverse Fourier transform of the density's Fourier transform at `x`.
+This identity holds for the totalized Fourier integrals. -/
+theorem fourier_lightConeIoffeTimeDistribution (q : ℝ → ℝ) (x : ℝ) :
+    𝓕 (lightConeIoffeTimeDistribution q) ((2 * Real.pi)⁻¹ * x) =
+      (2 * Real.pi) • 𝓕⁻ (𝓕 (fun x : ℝ => (q x : ℂ))) x := by
+  -- The change-of-variables lemma uses scalar multiplication for the frequency rescaling.
+  simp only [lightConeIoffeTimeDistribution_def, ← smul_eq_mul ((-(2 * Real.pi))⁻¹)]
+  rw [TauCeti.fourier_comp_smul]
+  have hJacobian : |(-(2 * Real.pi))⁻¹ ^ Module.finrank ℝ ℝ|⁻¹ = 2 * Real.pi := by
+    simp
+  have hfreq : ((-(2 * Real.pi))⁻¹)⁻¹ • ((2 * Real.pi)⁻¹ * x) = -x := by
+    simp only [inv_inv, smul_eq_mul]
+    field_simp [Real.pi_ne_zero]
+  rw [hJacobian, hfreq, Real.fourierInv_eq_fourier_neg]
+
 /-- Inversion in physical Ioffe time carries the Jacobian `1/(2π)`. If both the density
 and its Ioffe-time distribution are integrable, the inversion holds almost everywhere. -/
 theorem fourier_lightConeIoffeTimeDistribution_ae_eq (hq : Integrable q)
@@ -189,20 +213,9 @@ theorem fourier_lightConeIoffeTimeDistribution_ae_eq (hq : Integrable q)
     (fun x => (2 * Real.pi)⁻¹ • 𝓕 (lightConeIoffeTimeDistribution q)
       ((2 * Real.pi)⁻¹ * x)) =ᵐ[volume] fun x => (q x : ℂ) := by
   have hp : 0 < 2 * Real.pi := by positivity
-  have hF : Integrable (𝓕 (fun x : ℝ => (q x : ℂ))) := by
-    simpa only [lightConeIoffeTimeDistribution_neg_two_pi_mul] using
-      hM.comp_mul_left' (neg_ne_zero.mpr hp.ne')
-  filter_upwards [hq.ofReal.fourierInv_fourier_ae_eq hF] with x hx
-  have hscale : 𝓕 (lightConeIoffeTimeDistribution q) ((2 * Real.pi)⁻¹ * x) =
-      (2 * Real.pi) • 𝓕⁻ (𝓕 (fun x : ℝ => (q x : ℂ))) x := by
-    simp only [lightConeIoffeTimeDistribution_def, ← smul_eq_mul ((-(2 * Real.pi))⁻¹)]
-    rw [TauCeti.fourier_comp_smul]
-    have hJacobian : |(-(2 * Real.pi))⁻¹ ^ Module.finrank ℝ ℝ|⁻¹ = 2 * Real.pi := by
-      rw [Module.finrank_self, pow_one, abs_inv, abs_neg, inv_inv, abs_of_pos hp]
-    have hfreq : ((-(2 * Real.pi))⁻¹)⁻¹ • ((2 * Real.pi)⁻¹ * x) = -x := by
-      rw [inv_inv, smul_eq_mul, ← mul_assoc, neg_mul, mul_inv_cancel₀ hp.ne', neg_one_mul]
-    rw [hJacobian, hfreq, Real.fourierInv_eq_fourier_neg]
-  rw [hscale, smul_smul, inv_mul_cancel₀ hp.ne', one_smul, hx]
+  filter_upwards [hq.ofReal.fourierInv_fourier_ae_eq
+    ((integrable_lightConeIoffeTimeDistribution_iff q).mp hM)] with x hx
+  rw [fourier_lightConeIoffeTimeDistribution, smul_smul, inv_mul_cancel₀ hp.ne', one_smul, hx]
 
 /-- Integrable momentum-weighted densities through order `n` give an Ioffe-time distribution
 that is `C^n`. -/
@@ -212,10 +225,10 @@ theorem contDiff_lightConeIoffeTimeDistribution {n : ℕ∞}
   rw [lightConeIoffeTimeDistribution_def]
   refine (Real.contDiff_fourier (f := fun x : ℝ => (q x : ℂ)) (N := n) fun k hk => ?_).comp
     (contDiff_const.mul contDiff_id)
-  simpa only [Complex.norm_real, ← norm_pow, ← norm_mul] using (hq k hk).norm
+  simpa [norm_mul, norm_pow] using (hq k hk).norm
 
-/-- Differentiation in Ioffe time multiplies the density by the corresponding power of
-the momentum fraction. The hypotheses justify each differentiation under the Fourier integral. -/
+/-- The `n`-th Ioffe-time derivative is `i^n` times the distribution of the density weighted
+by `x^n`, provided the weighted densities through order `n` are integrable. -/
 theorem iteratedDeriv_lightConeIoffeTimeDistribution (n : ℕ)
     (hq : ∀ k ≤ n, Integrable (fun x => x ^ k * q x)) :
     iteratedDeriv n (lightConeIoffeTimeDistribution q) =
@@ -237,8 +250,9 @@ theorem iteratedDeriv_lightConeIoffeTimeDistribution (n : ℕ)
     field_simp [Real.pi_ne_zero]
   rw [heq, Real.fourier_const_smul, lightConeIoffeTimeDistribution_def]
   funext ν
-  simp only [Pi.smul_apply, Complex.real_smul, smul_eq_mul, ← mul_assoc, Complex.ofReal_pow]
-  rw [← mul_pow, hscalar]
+  simp only [Pi.smul_apply, ← Complex.coe_smul, Complex.ofReal_pow, smul_smul]
+  congr 1
+  simpa only [mul_pow] using congrArg (fun z : ℂ => z ^ n) hscalar
 
 /-- For a collinear density integrable on and supported almost everywhere on the unit interval,
 the derivatives at zero Ioffe time recover its Mellin moments. The derivative of order
