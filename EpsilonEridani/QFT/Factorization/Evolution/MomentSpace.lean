@@ -34,7 +34,8 @@ here.
 
 - `DglapMomentSystem` is the data of the moment-space system: anomalous dimensions as a
   function of the Mellin index, and a running coupling continuous in the log scale.
-- `IsMomentSolution` is the linear ODE system, stated componentwise with `HasDerivAt`.
+- `IsMomentSolution` is the linear ODE system, stated componentwise with `HasDerivAt`;
+  `momentRhs_eq_smul_mulVec` is the matrix form of its right-hand side.
 - `momentEvolution S N τ₀ τ` is the evolution operator
   `exp ((∫_{τ₀}^{τ} αs (e^s)/(2π) ds) • γ(N))`, the exponential of the anomalous-dimension matrix
   times the `integratedCouplingLogScale` of the log-scale coupling `S.alphaSLogScale`;
@@ -50,10 +51,18 @@ here.
   the same fact for the corresponding row of the evolution operator, and
   `momentEvolution_eq_diagonal_of_gamma_eq_diagonal` is the evolution operator of a diagonal
   anomalous-dimension matrix.
+- `IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul`: the combination of a solution
+  along a left eigenvector of `γ(N)` evolves alone, at the rate of its eigenvalue.
 - `sumRule_conserved` is the conservation law: if the anomalous-dimension matrix has
   vanishing column sums at `N`, then `∑ i, F i` is `τ`-independent.
 - `momentum_sumRule_conserved` and `valence_sumRule_conserved` are its specializations to
   the two physical sum rules.
+- `DglapMomentSystem.transpose` is the system with the transposed anomalous-dimension matrix,
+  whose evolution operator is the transpose (`momentEvolution_transpose`). Vanishing column sums
+  make every column of the evolution operator sum to one (`one_vecMul_momentEvolution`), and
+  vanishing row sums make it fix the constant vector one (`momentEvolution_mulVec_one`), so a
+  family of solutions summing to one at one scale sums to one at every scale
+  (`sum_eq_one_of_isMomentSolution_of_sum_eq_zero`).
 - `isMomentSolution_momentVector` reduces an `x`-space solution to a moment-space one,
   under the assumption bundle `MomentReductionAssumptions`.
 
@@ -82,6 +91,7 @@ the standard strong coupling.
 - C. Sum-rule conservation
   - C.1. The general conservation law
   - C.2. The physical sum rules
+  - C.3. The transposed system
 - D. Reduction of an `x`-space solution to moment space
 
 -/
@@ -124,10 +134,17 @@ structure DglapMomentSystem (ι : Type) where
 
 This is the `i`-th component of the matrix-vector product of the coefficient matrix
 `(S.alphaSLogScale τ / (2 * π)) • S.gamma N` with `F`, written out as a sum so that no matrix
-notation is needed downstream. -/
+notation is needed downstream; `momentRhs_eq_smul_mulVec` is the matrix form. -/
 def momentRhs {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N : ℂ) (τ : ℝ)
     (F : ι → ℂ) (i : ι) : ℂ :=
   ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) * ∑ j, S.gamma N i j * F j
+
+/-- The right-hand side of the moment-space DGLAP system in matrix form: the coupling
+`S.alphaSLogScale τ / (2 * π)` times the matrix-vector product `S.gamma N *ᵥ F`. -/
+theorem momentRhs_eq_smul_mulVec {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N : ℂ)
+    (τ : ℝ) (F : ι → ℂ) :
+    momentRhs S N τ F = ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) • (S.gamma N *ᵥ F) :=
+  (rfl)
 
 /-- `F` solves the moment-space DGLAP system at Mellin index `N`: every component is
 differentiable in `τ = log Q2` with derivative the corresponding component of
@@ -329,8 +346,8 @@ theorem isMomentSolution_momentEvolution_mulVec (S : DglapMomentSystem ι) (N : 
     (F₀ : ι → ℂ) :
     IsMomentSolution S N fun τ => momentEvolution S N τ₀ τ *ᵥ F₀ := by
   intro i τ
-  have h := hasDerivAt_pi.1 (hasDerivAt_momentEvolution_mulVec S N τ₀ τ F₀) i
-  simpa only [momentRhs, Pi.smul_apply, smul_eq_mul, Matrix.mulVec_apply_eq_sum] using h
+  rw [momentRhs_eq_smul_mulVec]
+  exact hasDerivAt_pi.1 (hasDerivAt_momentEvolution_mulVec S N τ₀ τ F₀) i
 
 /-- Every solution of the moment-space system is the evolution operator applied to its value at
 any reference scale: `F τ = momentEvolution S N τ₀ τ *ᵥ F τ₀`. -/
@@ -414,6 +431,21 @@ end Existence
 
 /-! ### C.1. The general conservation law -/
 
+/-- **Left eigenvectors evolve alone.** If `w` is a left eigenvector of the anomalous-dimension
+matrix at `N` with eigenvalue `μ`, `w ᵥ* S.gamma N = μ • w`, then the combination `w ⬝ᵥ F` of a
+solution `F` has derivative in the log scale the coupling `α_s / (2π)` times `μ` times
+`w ⬝ᵥ F` itself: no other combination of the channels enters its evolution. -/
+theorem IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul {ι : Type} [Fintype ι]
+    {S : DglapMomentSystem ι} {N : ℂ} {F : ℝ → ι → ℂ} (hF : IsMomentSolution S N F)
+    {w : ι → ℂ} {μ : ℂ} (hw : w ᵥ* S.gamma N = μ • w) (τ : ℝ) :
+    HasDerivAt (fun s => w ⬝ᵥ F s)
+      (((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) * μ * (w ⬝ᵥ F τ)) τ := by
+  have hd : HasDerivAt (fun s => w ⬝ᵥ F s) (w ⬝ᵥ momentRhs S N τ (F τ)) τ := by
+    simp only [dotProduct]
+    exact HasDerivAt.fun_sum fun i _ => (hF i τ).const_mul (w i)
+  rw [momentRhs_eq_smul_mulVec, dotProduct_smul, Matrix.dotProduct_mulVec, hw] at hd
+  simpa [smul_dotProduct, mul_assoc] using hd
+
 /-- **Sum-rule conservation in moment space.** If the anomalous-dimension matrix at Mellin
 index `N` has vanishing column sums, `∑ i, γ i j N = 0` for every `j`, then the total moment
 `∑ i, F i` of any solution is independent of the log scale.
@@ -425,26 +457,11 @@ theorem sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N
     (hcol : ∀ j, ∑ i, S.gamma N i j = 0)
     (F : ℝ → ι → ℂ) (hF : IsMomentSolution S N F) (τ₁ τ₂ : ℝ) :
     ∑ i, F τ₁ i = ∑ i, F τ₂ i := by
-  have hderiv : ∀ τ : ℝ, HasDerivAt (fun s => ∑ i, F s i) 0 τ := by
-    intro τ
-    have hsum : HasDerivAt (fun s => ∑ i, F s i) (∑ i, momentRhs S N τ (F τ) i) τ :=
-      HasDerivAt.fun_sum fun i _ => hF i τ
-    have hzero : ∑ i, momentRhs S N τ (F τ) i = 0 := by
-      calc ∑ i, momentRhs S N τ (F τ) i
-          = ∑ i, ∑ j, ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ)
-              * (S.gamma N i j * F τ j) := by
-            refine Finset.sum_congr rfl fun i _ => ?_
-            simp only [momentRhs, Finset.mul_sum]
-        _ = ∑ j, ∑ i, ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ)
-              * (S.gamma N i j * F τ j) := Finset.sum_comm
-        _ = ∑ j, ((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ)
-              * ((∑ i, S.gamma N i j) * F τ j) := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [Finset.sum_mul, Finset.mul_sum]
-        _ = 0 := by
-            refine Finset.sum_eq_zero fun j _ => ?_
-            rw [hcol j, zero_mul, mul_zero]
-    rwa [hzero] at hsum
+  have hw : (1 : ι → ℂ) ᵥ* S.gamma N = (0 : ℂ) • 1 := by
+    ext j
+    simpa [Matrix.vecMul, dotProduct] using hcol j
+  have hderiv (τ : ℝ) : HasDerivAt (fun s => ∑ i, F s i) 0 τ := by
+    simpa [one_dotProduct] using hF.hasDerivAt_dotProduct_of_vecMul_eq_smul hw τ
   exact eq_of_hasDerivAt_zero hderiv τ₁ τ₂
 
 /-! ### C.2. The physical sum rules -/
@@ -487,6 +504,88 @@ theorem valence_sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSyste
     (F : ℝ → ι → ℂ) (hF : IsMomentSolution S valenceMomentIndex F) (τ₁ τ₂ : ℝ) :
     ∑ i, F τ₁ i = ∑ i, F τ₂ i :=
   sumRule_conserved S valenceMomentIndex hcol F hF τ₁ τ₂
+
+/-! ### C.3. The transposed system
+
+Evolution in the parent index instead of the daughter index is governed by the transposed
+anomalous-dimension matrix. At leading order this is the timelike evolution of the fragmentation
+functions into a fixed hadron, indexed by the fragmenting parton. Its sum rule fixes the constant
+vector one, so it is a statement about the row sums of the matrix, the transpose of the
+column-sum condition of `sumRule_conserved`. -/
+
+section Transpose
+
+variable {ι : Type}
+
+/-- The moment-space system with the transposed anomalous-dimension matrix
+`(S.gamma N)ᵀ` and the same running coupling. -/
+@[no_expose]
+def DglapMomentSystem.transpose (S : DglapMomentSystem ι) : DglapMomentSystem ι where
+  gamma N := (S.gamma N)ᵀ
+  alphaSLogScale := S.alphaSLogScale
+  alphaSLogScale_continuous := S.alphaSLogScale_continuous
+
+@[simp]
+lemma DglapMomentSystem.transpose_gamma (S : DglapMomentSystem ι) (N : ℂ) :
+    S.transpose.gamma N = (S.gamma N)ᵀ := (rfl)
+
+@[simp]
+lemma DglapMomentSystem.transpose_alphaSLogScale (S : DglapMomentSystem ι) :
+    S.transpose.alphaSLogScale = S.alphaSLogScale := (rfl)
+
+@[simp]
+lemma DglapMomentSystem.transpose_transpose (S : DglapMomentSystem ι) :
+    S.transpose.transpose = S := (rfl)
+
+section Evolution
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- The evolution operator of the transposed system is the transpose of the evolution operator. -/
+theorem momentEvolution_transpose (S : DglapMomentSystem ι) (N : ℂ) (τ₀ τ : ℝ) :
+    momentEvolution S.transpose N τ₀ τ = (momentEvolution S N τ₀ τ)ᵀ := by
+  rw [momentEvolution_def, momentEvolution_def, DglapMomentSystem.transpose_gamma,
+    DglapMomentSystem.transpose_alphaSLogScale, ← Matrix.transpose_smul, Matrix.exp_transpose]
+
+/-- **Column sums of the evolution operator.** If the anomalous-dimension matrix has vanishing
+column sums at `N`, every column of the evolution operator sums to one. This is
+`sumRule_conserved` for the solution `τ ↦ momentEvolution S N τ₀ τ *ᵥ Pi.single j 1`. -/
+theorem one_vecMul_momentEvolution (S : DglapMomentSystem ι) (N : ℂ)
+    (hcol : ∀ j, ∑ i, S.gamma N i j = 0) (τ₀ τ : ℝ) :
+    1 ᵥ* momentEvolution S N τ₀ τ = 1 := by
+  funext j
+  have h := sumRule_conserved S N hcol _
+    (isMomentSolution_momentEvolution_mulVec S N τ₀ (Pi.single j 1)) τ τ₀
+  simpa [Matrix.mulVec_single_one, Matrix.vecMul, dotProduct, Matrix.one_apply] using h
+
+/-- **Row sums of the evolution operator.** If the anomalous-dimension matrix has vanishing row
+sums at `N`, every row of the evolution operator sums to one: it fixes the constant vector one.
+This is `one_vecMul_momentEvolution` for the transposed system. -/
+theorem momentEvolution_mulVec_one (S : DglapMomentSystem ι) (N : ℂ)
+    (hrow : ∀ i, ∑ j, S.gamma N i j = 0) (τ₀ τ : ℝ) :
+    momentEvolution S N τ₀ τ *ᵥ 1 = 1 := by
+  rw [← S.transpose_transpose, momentEvolution_transpose, Matrix.mulVec_transpose]
+  exact one_vecMul_momentEvolution S.transpose N (by simpa using hrow) τ₀ τ
+
+end Evolution
+
+/-- **Sum-rule conservation for row sums.** If the anomalous-dimension matrix has vanishing row
+sums at `N` and each member of a finite family `F τ h` solves the moment-space system, then the
+family sum `∑ h, F τ h` equals the constant vector one at every scale once it does at one scale.
+
+For the fragmentation functions into the hadrons `h`, indexed by the fragmenting parton, this is
+the scale independence of the momentum sum rule `∑ h, ∫ z D_h^i = 1` for every parton `i`. -/
+theorem sum_eq_one_of_isMomentSolution_of_sum_eq_zero [Fintype ι] {H : Type*} [Fintype H]
+    {S : DglapMomentSystem ι} {N : ℂ} (hrow : ∀ i, ∑ j, S.gamma N i j = 0)
+    {F : ℝ → H → ι → ℂ} (hF : ∀ h, IsMomentSolution S N fun τ => F τ h) {τ₀ : ℝ}
+    (h₀ : ∑ h, F τ₀ h = 1) (τ : ℝ) :
+    ∑ h, F τ h = 1 := by
+  classical
+  calc ∑ h, F τ h = ∑ h, momentEvolution S N τ₀ τ *ᵥ F τ₀ h :=
+        Finset.sum_congr rfl fun h _ => (hF h).eq_momentEvolution_mulVec τ₀ τ
+    _ = 1 := by rw [← Matrix.mulVec_sum, h₀, momentEvolution_mulVec_one S N hrow]
+
+end Transpose
 
 /-! ## D. Reduction of an `x`-space solution to moment space -/
 
