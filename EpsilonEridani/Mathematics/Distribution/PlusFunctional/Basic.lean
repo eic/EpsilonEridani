@@ -121,10 +121,6 @@ theorem plusOneMinus_def (φ : ℝ → ℝ) :
     plusOneMinus φ = plusFunctional (fun z => (1 - z)⁻¹) φ :=
   (rfl)
 
-/-- `[1 / (1 - z)]₊` is the plus functional of the kernel `(1 - z)⁻¹`, as functionals. -/
-theorem plusOneMinus_eq_plusFunctional : plusOneMinus = plusFunctional fun z => (1 - z)⁻¹ :=
-  funext plusOneMinus_def
-
 private theorem ae_norm_plusFunctional_integrand_le {K φ : ℝ → ℝ} {L : ℝ}
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     ∀ᵐ z ∂volume.restrict (Ioc 0 1), ‖K z * (φ z - φ 1)‖ ≤ L * ‖K z * (1 - z)‖ := by

@@ -502,7 +502,7 @@ theorem mellinDisConvergent_convolve_plusOneMinus {f : ℝ → ℝ} {N : ℂ}
     (hint : IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) f N)
       (Ioc 0 1 ×ˢ Ioc 0 1)) :
     MellinDisConvergent (convolve plusOneMinus f) N := by
-  rw [plusOneMinus_eq_plusFunctional]
+  rw [funext plusOneMinus_def]
   exact mellinDisConvergent_convolve_plusFunctional hint
 
 /-- **The convolution theorem for the plus distribution.** If the Mellin transform of `f`
@@ -517,7 +517,7 @@ theorem mellinDis_convolve_plusOneMinus {f : ℝ → ℝ} {N : ℂ} (hf : Mellin
       (Ioc 0 1 ×ˢ Ioc 0 1)) :
     mellinDis (convolve plusOneMinus f) N =
       (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) * mellinDis f N := by
-  rw [plusOneMinus_eq_plusFunctional, mellinDis_convolve_plusFunctional hf hint]
+  rw [funext plusOneMinus_def, mellinDis_convolve_plusFunctional hf hint]
   congr 1
   refine intervalIntegral.integral_congr fun z _ => ?_
   push_cast
