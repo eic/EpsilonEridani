@@ -12,7 +12,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingleto
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
-# The eigenfunctions of the leading-order ERBL operator
+# Gegenbauer eigenfunctions of the leading-order ERBL operator
 
 The weighted Gegenbauer polynomials `u (1 - u) C_n^{(3/2)}(2u - 1)` are eigenfunctions of the
 leading-order ERBL operator `V = C_F [V₀]₊ ⊗` of
@@ -67,8 +67,8 @@ The proof has three steps.
   triangular in the monomial basis, with diagonal `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))`.
 * `integral_eval_mul_eval_erblPolynomial_comm`: `erblPolynomial` is symmetric for the weight
   `u (1 - u)`.
-* `erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are its
-  eigenvectors.
+* `erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are eigenvectors
+  of it.
 * `erbl_mul_mul_one_sub_gegenbauerThreeHalves`: `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction
   of the ERBL operator on the unit interval, with eigenvalue `γ_qq(n + 1)`.
 
@@ -147,15 +147,10 @@ private theorem lower_monomial (n : ℕ) (hu : 0 < u) :
   simp only [integral_pow, intervalIntegral.integral_mul_const, integral_id]
   have hsum : ∑ i ∈ Finset.range n, (u ^ (i + 1 + 1) - 0 ^ (i + 1 + 1)) / ((i + 1 : ℕ) + 1 : ℝ) *
       (u ^ (n - 1 - i) / u) = ((harmonic (n + 1) : ℝ) - 1) * u ^ n := by
-    have hH : (harmonic (n + 1) : ℝ) - 1 = ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 2) :=
-      calc (harmonic (n + 1) : ℝ) - 1 = harmonic (n + 1) - harmonic 1 := by simp
-        _ = ∑ k ∈ Finset.Ioc 1 (n + 1), (k : ℝ)⁻¹ :=
-          TauCeti.cast_harmonic_sub_harmonic_eq_sum_Ioc (by omega)
-        _ = ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 2) := by
-          rw [← Finset.Ico_add_one_add_one_eq_Ioc, Finset.sum_Ico_eq_sum_range]
-          refine Finset.sum_congr (by simp) fun i _ => ?_
-          push_cast
-          ring
+    have hH : (harmonic (n + 1) : ℝ) - 1 = ∑ i ∈ Finset.range n, 1 / ((i : ℝ) + 2) := by
+      rw [TauCeti.cast_harmonic_eq_sum_range, Finset.sum_range_succ', Nat.zero_add, Nat.cast_one,
+        inv_one, add_sub_cancel_right]
+      exact Finset.sum_congr rfl fun i _ => by push_cast; ring
     rw [hH, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i hi => ?_
     obtain ⟨k, rfl⟩ : ∃ k, n = i + 1 + k := ⟨n - (i + 1), by rw [Finset.mem_range] at hi; omega⟩
@@ -269,17 +264,15 @@ private theorem coeff_erblLower_succ (p : ℝ[X]) (m : ℕ) :
   | monomial n a =>
     rw [erblLower_monomial]
     simp only [erblLowerMonomial, smul_eq_C_mul, coeff_C_mul, coeff_sub, coeff_X_pow,
-      coeff_monomial]
+      coeff_monomial_apply]
     by_cases h1 : n = m
     · subst h1
-      simp only [one_div, ↓reduceIte, mul_one, Nat.add_eq_left, one_ne_zero, mul_zero, sub_zero,
-        Finsupp.single_eq_same, ne_eq, not_false_eq_true, Finsupp.single_eq_of_ne]
+      simp only [Nat.succ_ne_self, ↓reduceIte]
       ring
     · by_cases h2 : n = m + 1
       · subst h2
-        simp only [Nat.cast_add, Nat.cast_one, one_div, Nat.left_eq_add, one_ne_zero, ↓reduceIte,
-          mul_zero, mul_one, zero_sub, neg_sub, ne_eq, not_false_eq_true, Finsupp.single_eq_of_ne,
-          Finsupp.single_eq_same]
+        simp only [Nat.ne_add_one, ↓reduceIte]
+        push_cast
         ring
       · simp [Ne.symm h1, Ne.symm h2]
 
@@ -410,7 +403,7 @@ theorem integral_eval_mul_eval_erblPolynomial_comm (p q : ℝ[X]) :
 
 /-! ### The Gegenbauer eigenfunctions -/
 
-/-- **The shifted Gegenbauer polynomials are the eigenvectors of `erblPolynomial`**: it maps
+/-- **The shifted Gegenbauer polynomials are eigenvectors of `erblPolynomial`**: it maps
 `C_n^{(3/2)}(2X - 1)` to `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))` times itself. -/
 theorem erblPolynomial_gegenbauerThreeHalves_comp (n : ℕ) :
     erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) =
@@ -429,10 +422,11 @@ theorem erblPolynomial_gegenbauerThreeHalves_comp (n : ℕ) :
     (by rw [shiftedGegenbauerThreeHalvesSequence_apply]
         exact coeff_erblPolynomial_of_natDegree_le hg.le)
 
-/-- **The ERBL eigenfunctions.** On the unit interval, the weighted Gegenbauer polynomial
-`u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction of the leading-order ERBL operator, with
-eigenvalue the moment `γ_qq(n + 1) = C_F [3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))]` of the
-leading-order non-singlet splitting kernel `P_qq`. -/
+/-- **Gegenbauer eigenfunctions of the ERBL operator.** On the unit interval, the weighted
+Gegenbauer polynomial `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction of the leading-order
+ERBL operator, with eigenvalue the moment
+`γ_qq(n + 1) = C_F [3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))]` of the leading-order non-singlet
+splitting kernel `P_qq`. -/
 theorem erbl_mul_mul_one_sub_gegenbauerThreeHalves (c : ColorFactors) (n : ℕ)
     (hu : u ∈ Icc (0 : ℝ) 1) :
     erbl c (fun v => v * (1 - v) * (gegenbauerThreeHalves ℝ n).eval (2 * v - 1)) u =

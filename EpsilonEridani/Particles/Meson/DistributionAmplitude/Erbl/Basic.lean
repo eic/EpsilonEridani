@@ -59,8 +59,8 @@ amplitudes (`erbl_add`, `erbl_sub`); it is homogeneous on every amplitude (`erbl
 On the open unit square, where `u (1 - u)` and `v (1 - v)` do not vanish, detailed balance says
 that `V₀(u, v) / (u (1 - u))` is symmetric under `u ↔ v`, which is the symmetry of the
 operator on the space weighted by `1 / (u (1 - u))` in which the weighted Gegenbauer polynomials
-`u (1 - u) C_n^{(3/2)}(2u - 1)` are orthogonal. That these are the eigenfunctions, with
-eigenvalues the non-singlet moments `γ_qq(n + 1)`, is proved in
+`u (1 - u) C_n^{(3/2)}(2u - 1)` are orthogonal. That these are eigenfunctions of the operator,
+with eigenvalues the non-singlet moments `γ_qq(n + 1)`, is proved in
 `EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Eigenfunction`.
 
 ## Main definitions
