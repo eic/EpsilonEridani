@@ -50,8 +50,10 @@ theorem mem_partialWaveSubmodule_zero_of_ae_eq_norm (f : Lp ℝ 2 μ) (g : ℝ �
   have hpolar : F =ᵐ[μ.toSphere.prod ν] fun q : S × R ↦ g q.2.val := by
     filter_upwards [coeFn_polarLpEquiv ℝ μ f, μ.ae_toSphere_prod_volumeIoiPow_of_ae hg]
       with q hq hrad
-    rw [hq, hrad, norm_smul, Real.norm_eq_abs, abs_of_pos q.2.property,
-      mem_sphere_zero_iff_norm.mp q.1.property, mul_one]
+    have hω : ‖q.1.val‖ = 1 := mem_sphere_zero_iff_norm.mp q.1.property
+    have hnorm : ‖q.2.val • q.1.val‖ = q.2.val := by
+      simp [norm_smul, Real.norm_eq_abs, abs_of_pos q.2.property, hω]
+    exact hq.trans (hrad.trans (congrArg g hnorm))
   -- Take an almost-everywhere square-integrable section of the polar representative.
   have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
   have hsec : ∀ᵐ ω ∂μ.toSphere, MemLp (fun r : R ↦ F (ω, r)) 2 ν :=
@@ -74,7 +76,10 @@ theorem mem_partialWaveSubmodule_zero_of_ae_eq_norm (f : Lp ℝ 2 μ) (g : ℝ �
       Measure.quasiMeasurePreserving_snd.ae_eq_comp hv,
       hpolar] with q hprod hy hv hf
     simp only [Function.comp_apply] at hy hv
-    rw [hprod, hy, hv, hconst, hf, ← mul_assoc, mul_inv_cancel₀ hc, one_mul]
+    calc
+      _ = c * (c⁻¹ * g q.2.val) := by rw [hprod, hy, hv, hconst]
+      _ = g q.2.val := by simp [hc]
+      _ = F q := hf.symm
   rw [← hu]
   exact partialWaveEmbedding_mem_partialWaveSubmodule μ 0 0 u
 

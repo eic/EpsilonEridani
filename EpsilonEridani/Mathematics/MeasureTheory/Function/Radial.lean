@@ -21,8 +21,9 @@ import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 In a finite-dimensional real inner product space of dimension other than one,
 an almost-everywhere strongly measurable function invariant almost everywhere under each proper
-rotation has a radial representative. The proof averages over the special orthogonal group
-and uses transitivity on spheres (`TauCeti.exists_det_eq_one_apply_eq`).
+rotation has a radial representative. This identifies rotation-invariant `L²` classes with
+classes represented by functions of the radius, allowing radial integration and partial-wave
+decomposition to be applied directly to such states.
 -/
 
 public section
@@ -70,7 +71,10 @@ theorem exists_isRadial_ae_eq_iff_forall_ae_eq_comp_rotation (hdim : Module.finr
     obtain ⟨r, hr, hmap⟩ := TauCeti.exists_det_eq_one_apply_eq hdim hxy
     let a : G := ⟨Unitary.linearIsometryEquiv.symm r, by
       rw [TauCeti.mem_specialOrthogonalGroup_iff, Unitary.det_coe_symm_linearIsometryEquiv, hr]⟩
-    have ha : a • x = y := by simpa [a, Submonoid.smul_def] using hmap
+    have ha : a • x = y := by
+      simpa only [a, Subgroup.mk_smul, Submonoid.smul_def,
+        Unitary.coe_symm_linearIsometryEquiv_apply, ContinuousLinearMap.smul_def,
+        LinearIsometryEquiv.coe_coe''] using hmap
     exact (hh a x).symm.trans (congrArg h ha)
 
 end EpsilonEridani

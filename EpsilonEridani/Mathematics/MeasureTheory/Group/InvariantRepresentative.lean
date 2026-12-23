@@ -13,9 +13,10 @@ public import Mathlib.MeasureTheory.Integral.Prod
 
 A function invariant almost everywhere under each element of a measurable group action
 has a pointwise invariant representative when the group carries a right-invariant
-probability measure and its action preserves null sets. Averaging a strongly measurable
-version over the group produces the representative. Fubini's theorem accounts for the
-exceptional null set depending on the group element.
+probability measure and its action preserves null sets. This allows almost-everywhere
+invariance with exceptional sets depending on the group element to be replaced by a single
+representative constant on every orbit, in particular for compact group actions with
+normalized Haar measure.
 -/
 
 public section
