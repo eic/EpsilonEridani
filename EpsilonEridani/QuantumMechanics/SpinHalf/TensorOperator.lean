@@ -86,7 +86,7 @@ On the orbital-spin space, with the orbital angular momentum
   `-[S · b, S₁₂(r)]` (`orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt`), so
   by `totalAngularMomentumAlong_clm_apply` the quadratic tensor operator commutes with `J · b` at
   every point at which the wave function is differentiable
-  (`totalAngularMomentumAlong_tensorForceOperatorAt`);
+  (`totalAngularMomentumAlong_tensorForceOperatorAt_apply`);
 * the tensor operator `S₁₂(r̂)`, which is `|r|⁻²` times it
   (`tensorForceOperator_apply_eq_inv_norm_sq_smul`), commutes with `J · b` at every point at which
   the wave function is differentiable (`totalAngularMomentumAlong_tensorForceOperator`),
@@ -458,7 +458,7 @@ theorem orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt 
 /-- The quadratic tensor operator `r ↦ S₁₂(r) = |r|² S₁₂(r̂)` commutes with the total angular
 momentum `J = L + S` of the two particles: `J · b (S₁₂ ψ) = S₁₂ (J · b ψ)` at every point at which
 the wave function `ψ` is differentiable. -/
-theorem totalAngularMomentumAlong_tensorForceOperatorAt (b : Fin 3 → ℝ)
+theorem totalAngularMomentumAlong_tensorForceOperatorAt_apply (b : Fin 3 → ℝ)
     {ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²} {x : EuclideanSpace ℝ (Fin 3)}
     (hψ : DifferentiableAt ℝ ψ x) :
     totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf)
@@ -490,7 +490,7 @@ theorem totalAngularMomentumAlong_tensorForceOperator (b : Fin 3 → ℝ)
     funext (tensorForceOperator_apply_eq_inv_norm_sq_smul ψ)
   rw [h, totalAngularMomentumAlong_smul_comp_norm (f := fun s ↦ (((s ^ 2)⁻¹ : ℝ) : ℂ)) b _ hf
       (differentiableAt_tensorForceOperatorAt_apply hψ),
-    totalAngularMomentumAlong_tensorForceOperatorAt b hψ,
+    totalAngularMomentumAlong_tensorForceOperatorAt_apply b hψ,
     tensorForceOperator_apply_eq_inv_norm_sq_smul]
 
 /-- The tensor operator `S₁₂(r̂)` does not commute with the orbital angular momentum: there are

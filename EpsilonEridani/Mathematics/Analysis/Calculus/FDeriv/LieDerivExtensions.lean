@@ -25,7 +25,7 @@ and on fields, between normed spaces.
   `TauCeti.lieDeriv_sub_left`, `TauCeti.lieDeriv_const_smul_left`: linearity in the map, with
   differentiability assumed only for sums and differences.
 * `TauCeti.lieDeriv_add_right`, `TauCeti.lieDeriv_neg_right`, `TauCeti.lieDeriv_sub_right`,
-  `TauCeti.lieDeriv_smul_right`: linearity in the vector field, with no regularity assumption.
+  `TauCeti.lieDeriv_const_smul_right`: linearity in the vector field, with no regularity assumption.
 * `TauCeti.lieDeriv_smul`, `TauCeti.lieDeriv_fun_smul`: the Leibniz rule for a scalar function
   times a map.
 * `TauCeti.lieDeriv_clm_apply`: the Leibniz rule for an operator-valued map applied to a map.
@@ -98,7 +98,7 @@ theorem lieDeriv_sub_right (g : E → F) (u v : E → E) :
 
 /-- The Lie derivative is homogeneous in the vector field. -/
 @[simp]
-theorem lieDeriv_smul_right (g : E → F) (c : 𝕜) (u : E → E) :
+theorem lieDeriv_const_smul_right (g : E → F) (c : 𝕜) (u : E → E) :
     lieDeriv 𝕜 g (c • u) = c • lieDeriv 𝕜 g u := by
   ext y
   simp [lieDeriv_apply]
