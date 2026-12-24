@@ -10,6 +10,7 @@ public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Light-front components and transverse boosts
@@ -792,16 +793,13 @@ theorem transverseIsometryMatrix_apply (R : E² ≃ₗᵢ[ℝ] E²) (i j : Fin 2
 /-- Matrix multiplication gives the transverse isometry on real vectors viewed over `ℂ`. -/
 theorem transverseIsometryMatrix_mulVec (R : E² ≃ₗᵢ[ℝ] E²) (v : E²) (i : Fin 2) :
     (transverseIsometryMatrix R).mulVec (fun j => (v j : ℂ)) i = (R v i : ℂ) := by
-  let b := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
-  have hb (w : E²) : (⇑(b.repr w) : Fin 2 → ℝ) = fun j => w j := by
-    funext j
-    simp [b, OrthonormalBasis.coe_toBasis_repr_apply]
-  -- Express the matrix and vector casts as applications of the same ring homomorphism so that
-  -- `RingHom.map_mulVec` can move the scalar extension outside the matrix-vector product.
-  change ((LinearMap.toMatrix b b R.toLinearMap).map Complex.ofRealHom).mulVec
-    (Complex.ofRealHom ∘ fun j => v j) i = Complex.ofRealHom (R v i)
-  rw [← RingHom.map_mulVec, ← hb v, LinearMap.toMatrix_mulVec_repr, hb]
-  simp only [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
+  let e := EuclideanSpace.basisFun (Fin 2) ℝ
+  rw [transverseIsometryMatrix, RingHom.mapMatrix_apply, funext Complex.ofRealHom_eq_coe,
+    Matrix.map_ofReal_mulVec, ← funext (fun j =>
+      (e.coe_toBasis_repr_apply v j).trans (EuclideanSpace.basisFun_repr _ _ v j)),
+    LinearMap.toMatrix_mulVec_repr]
+  simp only [OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr,
+    LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
 
 /-- The Cartesian matrix of the identity isometry is the identity matrix. -/
 @[simp]
@@ -809,7 +807,8 @@ theorem transverseIsometryMatrix_refl :
     transverseIsometryMatrix (LinearIsometryEquiv.refl ℝ E²) = 1 := by
   rw [transverseIsometryMatrix,
     LinearIsometryEquiv.toLinearEquiv_refl, LinearEquiv.refl_toLinearMap,
-    LinearMap.toMatrix_id, map_one]
+    LinearMap.toMatrix_id, RingHom.mapMatrix_apply, funext Complex.ofRealHom_eq_coe,
+    Matrix.map_ofReal_one]
 
 /-- Composition of transverse isometries corresponds to multiplication of their matrices. -/
 theorem transverseIsometryMatrix_trans (R S : E² ≃ₗᵢ[ℝ] E²) :
@@ -820,23 +819,20 @@ theorem transverseIsometryMatrix_trans (R S : E² ≃ₗᵢ[ℝ] E²) :
     LinearMap.toMatrix_comp _ (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis _, map_mul]
 
 open scoped Matrix in
-/-- The complex Cartesian matrix of a transverse isometry is orthogonal. -/
-@[simp]
-theorem transverseIsometryMatrix_transpose_mul_self (R : E² ≃ₗᵢ[ℝ] E²) :
-    (transverseIsometryMatrix R)ᵀ * transverseIsometryMatrix R = 1 := by
-  let e := EuclideanSpace.basisFun (Fin 2) ℝ
-  have hO := Matrix.mem_unitaryGroup_iff'.mp (R.toMatrix_mem_unitaryGroup e e)
-  rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] at hO
-  have hh := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℝ => M.map Complex.ofRealHom) hO
-  simpa only [transverseIsometryMatrix, RingHom.mapMatrix_apply, Matrix.map_mul,
-    Matrix.transpose_map, Matrix.map_one, map_zero, map_one] using hh
-
-open scoped Matrix in
 /-- A transverse isometry's Cartesian matrix has its transpose as a right inverse. -/
 @[simp]
 theorem transverseIsometryMatrix_mul_transpose (R : E² ≃ₗᵢ[ℝ] E²) :
-    transverseIsometryMatrix R * (transverseIsometryMatrix R)ᵀ = 1 :=
-  mul_eq_one_comm.mp (transverseIsometryMatrix_transpose_mul_self R)
+    transverseIsometryMatrix R * (transverseIsometryMatrix R)ᵀ = 1 := by
+  let e := EuclideanSpace.basisFun (Fin 2) ℝ
+  rw [transverseIsometryMatrix, RingHom.mapMatrix_apply]
+  exact Matrix.map_ofReal_mul_transpose_map_ofReal_eq_one (R.toMatrix_mem_unitaryGroup e e)
+
+open scoped Matrix in
+/-- The complex Cartesian matrix of a transverse isometry is orthogonal. -/
+@[simp]
+theorem transverseIsometryMatrix_transpose_mul_self (R : E² ≃ₗᵢ[ℝ] E²) :
+    (transverseIsometryMatrix R)ᵀ * transverseIsometryMatrix R = 1 :=
+  mul_eq_one_comm.mp (transverseIsometryMatrix_mul_transpose R)
 
 open scoped Matrix in
 /-- The Cartesian matrix of the inverse isometry is the transpose of the original matrix. -/
@@ -851,8 +847,8 @@ theorem transverseIsometryMatrix_symm (R : E² ≃ₗᵢ[ℝ] E²) :
 @[simp]
 theorem det_transverseIsometryMatrix (R : E² ≃ₗᵢ[ℝ] E²) :
     (transverseIsometryMatrix R).det = (↑(LinearMap.det R.toLinearMap) : ℂ) := by
-  rw [transverseIsometryMatrix, ← Complex.ofRealHom.map_det, LinearMap.det_toMatrix,
-    Complex.ofRealHom_eq_coe]
+  rw [transverseIsometryMatrix, RingHom.mapMatrix_apply, funext Complex.ofRealHom_eq_coe,
+    Matrix.det_map_ofReal, LinearMap.det_toMatrix]
 
 /-- An isometry `R` of the transverse plane acting on four-vectors: it fixes `p⁺` and `p⁻` and
 maps the transverse part by `R`. For `R` a rotation this is a rotation about the longitudinal
