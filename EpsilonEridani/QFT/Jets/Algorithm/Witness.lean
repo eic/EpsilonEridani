@@ -55,8 +55,7 @@ theorem exists_reflTransGen_clusterStep_pScheme_sum_sub_jets_sum_eq_two_smul_n :
     have hR : Real.pi ≤ |2 * Real.pi| := by
       rw [abs_of_pos Real.two_pi_pos]
       linarith [Real.pi_pos]
-    have h := restFrameWit.genKtDist_le_min_of_angle_le_abs 0
-      ((restFrameWit.angle_le_pi a b).trans hR)
+    have h := restFrameWit.genKtDist_le_min_of_pi_le_abs 0 hR a b
     rw [genKtBeamDist_zero, genKtBeamDist_zero, min_self] at h
     simpa only [m, genKtMeasure_pairDist] using h
   have hstep : ClusterStep m restFrameWit.pScheme ⊤ (.init (a ::ₘ b ::ₘ 0)) ⟨{0}, 0⟩ := by

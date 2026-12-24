@@ -36,8 +36,11 @@ does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
 
 ## Main statements
 
-* `ClusterHistory.reflTransGen` and `exists_clusterHistory_of_reflTransGen`: the histories are the
+* `reflTransGen_clusterStep_iff_exists_clusterHistory`, with directions
+  `exists_clusterHistory_of_reflTransGen` and `ClusterHistory.reflTransGen`: the histories are the
   finite sequences of `ClusterStep`, each carrying its list of merge scales.
+* `ClusterHistory.trans`: two histories joined end to end form a history, with the concatenated
+  list of merge scales.
 * `ClusterHistory.length_add_card_add_card`, `ClusterHistory.length_add_card_jets`: every merge
   removes one pseudojet and every other step completes one jet, so a terminal history from
   `ClusterState.init s` merges `s.card` minus the number of jets times.
@@ -145,6 +148,15 @@ theorem reflTransGen (h : ClusterHistory m R yCut s l t) :
     exact .head (.merge a b rest jets hpair hbeam hcut) ih
   | beam a rest jets hstep _ ih => exact .head hstep ih
 
+/-- Two histories joined end to end form a history, whose merge scales are those of the first
+followed by those of the second. -/
+theorem trans {u : ClusterState V} {l₁ l₂ : List ℝ} (h₁ : ClusterHistory m R yCut s l₁ t)
+    (h₂ : ClusterHistory m R yCut t l₂ u) : ClusterHistory m R yCut s (l₁ ++ l₂) u := by
+  induction h₁ with
+  | refl => exact h₂
+  | merge a b rest jets hpair hbeam hcut _ ih => exact .merge a b rest jets hpair hbeam hcut (ih h₂)
+  | beam a rest jets hstep _ ih => exact .beam a rest jets hstep (ih h₂)
+
 /-- Every merge removes one pseudojet and every other step completes one jet: the number of merges
 plus the number of pseudojets and jets left is the number of pseudojets and jets at the start. -/
 theorem length_add_card_add_card (h : ClusterHistory m R yCut s l t) :
@@ -216,5 +228,11 @@ theorem exists_clusterHistory_of_reflTransGen {s t : ClusterState V}
     | merge a b rest jets hpair hbeam hcut => exact ⟨_, .merge a b rest jets hpair hbeam hcut hl⟩
     | beam a rest jets hbeam hpair =>
       exact ⟨l, .beam a rest jets (.beam a rest jets hbeam hpair) hl⟩
+
+/-- The finite sequences of clustering steps are exactly the histories, each with the merge scales
+of its merge steps. -/
+theorem reflTransGen_clusterStep_iff_exists_clusterHistory {s t : ClusterState V} :
+    ReflTransGen (ClusterStep m R yCut) s t ↔ ∃ l, ClusterHistory m R yCut s l t :=
+  ⟨exists_clusterHistory_of_reflTransGen, fun ⟨_, h⟩ => h.reflTransGen⟩
 
 end EpsilonEridani.QFT.Jets
