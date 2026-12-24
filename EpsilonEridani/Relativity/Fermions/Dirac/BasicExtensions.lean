@@ -39,6 +39,10 @@ namespace EpsilonEridani
 
 open Fermion Fermion.Dirac Matrix
 
+/-- The Weyl decomposition sends a Dirac constructor to the pair of its components. -/
+@[simp] theorem decomposeLinEquiv_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
+    decomposeLinEquiv ⟨l, r⟩ = (l, r) := rfl
+
 /-- The chiral coordinate of a Dirac endomorphism is the corresponding row of its matrix. -/
 theorem _root_.Module.End.chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :
     chiralBasis.coord i ∘ₗ A =
