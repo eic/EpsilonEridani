@@ -23,7 +23,7 @@ point to pass through the derivative of the transported field.
 
 public section
 
-namespace EpsilonEridani.MonoidHom
+namespace EpsilonEridani
 
 section Equivalence
 
@@ -34,7 +34,7 @@ variable {R G F E : Type*} [Semiring R] [Group G] [Monoid F]
 
 /-- A fixed group element acts by a continuous linear equivalence, with inverse given by
 the action of the inverse group element. -/
-def applyContinuousLinearEquiv (g : G) : E ≃L[R] E :=
+def groupActionContinuousLinearEquiv (g : G) : E ≃L[R] E :=
   ContinuousLinearEquiv.ofContinuousLinearMap
     ⟨LinearMap.ofClass (ρ g), map_continuous (ρ g)⟩
     ⟨LinearMap.ofClass (ρ g⁻¹), map_continuous (ρ g⁻¹)⟩
@@ -51,9 +51,9 @@ def applyContinuousLinearEquiv (g : G) : E ≃L[R] E :=
 
 /-- The continuous linear equivalence applies the original group action. -/
 @[simp]
-theorem applyContinuousLinearEquiv_apply (g : G) (z : E) :
-    applyContinuousLinearEquiv (R := R) ρ g z = ρ g z := by
-  unfold applyContinuousLinearEquiv
+theorem groupActionContinuousLinearEquiv_apply (g : G) (z : E) :
+    groupActionContinuousLinearEquiv (R := R) ρ g z = ρ g z := by
+  unfold groupActionContinuousLinearEquiv
   rw [ContinuousLinearEquiv.coe_ofContinuousLinearMap]
   rfl
 
@@ -61,14 +61,14 @@ end Equivalence
 
 /-- Differentiation commutes with the action of a fixed group element. Invertibility
 also preserves the cases where `deriv` returns zero for a nondifferentiable curve. -/
-theorem deriv_map_apply {𝕜 R G F E : Type*} [NontriviallyNormedField 𝕜] [Semiring R]
+theorem deriv_groupAction {𝕜 R G F E : Type*} [NontriviallyNormedField 𝕜] [Semiring R]
     [Group G] [Monoid F] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Module R E]
     [LinearMap.CompatibleSMul E E 𝕜 R]
     [FunLike F E E] [ContinuousLinearMapClass F R E E]
     [IsOneApplyEqSelf F] [IsMulApplyEqComp F] (ρ : G →* F) (g : G) (f : 𝕜 → E) (t : 𝕜) :
     deriv (fun s => ρ g (f s)) t = ρ g (deriv f t) := by
   simpa only [Function.comp_def, ContinuousLinearEquiv.restrictScalars_apply,
-    applyContinuousLinearEquiv_apply] using
-    ((applyContinuousLinearEquiv (R := R) ρ g).restrictScalars 𝕜).comp_deriv f t
+    groupActionContinuousLinearEquiv_apply] using
+    ((groupActionContinuousLinearEquiv (R := R) ρ g).restrictScalars 𝕜).comp_deriv f t
 
-end EpsilonEridani.MonoidHom
+end EpsilonEridani

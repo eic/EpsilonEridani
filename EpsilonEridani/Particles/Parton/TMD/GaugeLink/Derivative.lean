@@ -137,7 +137,7 @@ transport is an invertible continuous linear map. -/
 theorem deriv_map_apply_add_smul_eq_map_covariantDerivAlong (φ : ℝ → C) (t : ℝ) :
     deriv (fun s => ρ (W x (x + s • v)) (φ s)) t =
       ρ (W x (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  rw [covariantDerivAlong_def, ← MonoidHom.deriv_map_apply (R := ℂ)]
+  rw [covariantDerivAlong_def, ← deriv_groupAction (R := ℂ)]
   congr 1
   funext s
   exact (W.map_apply_map_apply_add_smul ρ x v t s (φ s)).symm
@@ -167,7 +167,7 @@ its values at the nearby points before differentiation. -/
 theorem covariantDerivAlong_smul (Ω : V → G) (φ : ℝ → C) (t : ℝ) :
     (Ω • W).covariantDerivAlong ρ x v (fun s => ρ (Ω (x + s • v)) (φ s)) t =
       ρ (Ω (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  rw [covariantDerivAlong_def, covariantDerivAlong_def, ← MonoidHom.deriv_map_apply (R := ℂ)]
+  rw [covariantDerivAlong_def, covariantDerivAlong_def, ← deriv_groupAction (R := ℂ)]
   congr 1
   funext s
   exact W.map_smul_apply_map_apply ρ Ω _ _ (φ s)
