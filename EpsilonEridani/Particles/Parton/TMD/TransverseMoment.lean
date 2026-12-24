@@ -391,16 +391,21 @@ theorem integrable_transverseMomentWeight_mul_of_abs_le {M C r : ℝ} {n : ℕ}
 
 /-! ### The Gaussian ansatz -/
 
-/-- The integrand of the `n`-th transverse moment of the Gaussian ansatz is a constant multiple of
-the radial Gaussian moment `|k_T|^{2n} exp(-|k_T|² / (2 w²))`. -/
-private theorem transverseMomentWeight_mul_gaussianProfile (M : ℝ) (n : ℕ) (w : ℝ) :
-    (fun kT => transverseMomentWeight M n kT * Gaussian.gaussianProfile w kT) = fun kT =>
-      ((2 * M ^ 2)⁻¹) ^ n * (2 * π * w ^ 2)⁻¹ *
-        (‖kT‖ ^ (2 * n) * exp (-(2 * w ^ 2)⁻¹ * ‖kT‖ ^ 2)) := by
+/-- The Gaussian ansatz is its normalisation `(2π w²)⁻¹` times the Gaussian
+`exp(-|k_T|² / (2 w²))`. -/
+private theorem gaussianProfile_eq_const_mul (w : ℝ) :
+    Gaussian.gaussianProfile w =
+      fun kT => (2 * π * w ^ 2)⁻¹ * exp (-(2 * w ^ 2)⁻¹ * ‖kT‖ ^ 2) := by
   ext kT
-  simp only [transverseMomentWeight_def, Gaussian.gaussianProfile_apply, div_eq_inv_mul,
-    mul_neg, neg_mul]
-  ring
+  rw [Gaussian.gaussianProfile_apply, neg_div, div_eq_inv_mul, neg_mul]
+
+/-- The integrand of the `n`-th transverse moment of the Gaussian `exp(-b |k_T|²)` is
+`((2 M²)⁻¹)ⁿ` times the radial Gaussian moment `|k_T|^{2n} exp(-b |k_T|²)`. -/
+private theorem transverseMomentWeight_mul_exp (M : ℝ) (n : ℕ) (b : ℝ) :
+    (fun kT => transverseMomentWeight M n kT * exp (-b * ‖kT‖ ^ 2)) = fun kT =>
+      ((2 * M ^ 2)⁻¹) ^ n * (‖kT‖ ^ (2 * n) * exp (-b * ‖kT‖ ^ 2)) := by
+  ext kT
+  simp only [transverseMomentWeight_def, div_eq_inv_mul, mul_pow, ← pow_mul, mul_assoc]
 
 /-- **Moments of the Gaussian ansatz.** The Gaussian profile `Gaussian.gaussianProfile w` of
 mean squared transverse momentum `⟨k_T²⟩ = 2 w²` has `n`-th transverse moment
@@ -410,21 +415,14 @@ theorem transverseMoment_gaussianProfile (M : ℝ) (n : ℕ) {w : ℝ} (hw : w �
   have hdim : (Module.finrank ℝ GTMD.Transverse : ℝ) / 2 = 1 := by simp
   -- Both sides are linear in `((2 M²)⁻¹)ⁿ`, which vanishes for `M = 0`; this expresses it through
   -- the Gaussian's own scale `((2 w²)⁻¹)ⁿ`.
-  have hratio : ((2 * w ^ 2)⁻¹) ^ n * ((M ^ 2)⁻¹ ^ n * w ^ (2 * n)) = ((2 * M ^ 2)⁻¹) ^ n := by
-    rw [pow_mul, ← mul_pow, ← mul_pow]
+  have hratio : ((2 * w ^ 2)⁻¹) ^ n * (w ^ 2 / M ^ 2) ^ n = ((2 * M ^ 2)⁻¹) ^ n := by
+    rw [← mul_pow]
     congr 1
     field_simp
   have hπ : π ≠ 0 := pi_ne_zero
-  -- Pull the normalisation `(2π w²)⁻¹` of the profile out of the moment, then the constant
-  -- `((2 M²)⁻¹)ⁿ` of the weight out of the integral, leaving a radial Gaussian moment.
-  have hG : Gaussian.gaussianProfile w =
-      fun kT => (2 * π * w ^ 2)⁻¹ * exp (-(2 * w ^ 2)⁻¹ * ‖kT‖ ^ 2) := by
-    ext kT
-    rw [Gaussian.gaussianProfile_apply, neg_div, div_eq_inv_mul, neg_mul]
-  rw [hG, transverseMoment_const_mul, transverseMoment_def]
-  simp only [transverseMomentWeight_def, div_eq_inv_mul, mul_pow, ← pow_mul, mul_assoc,
-    integral_const_mul]
-  rw [TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (by positivity) n]
+  rw [gaussianProfile_eq_const_mul, transverseMoment_const_mul, transverseMoment_def,
+    transverseMomentWeight_mul_exp, integral_const_mul,
+    TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (by positivity) n]
   simp only [hdim, rpow_one, ascPochhammer_eval_one, ← hratio]
   field_simp
 
@@ -433,7 +431,9 @@ theorem integrable_transverseMomentWeight_mul_gaussianProfile (M : ℝ) (n : ℕ
     Integrable fun kT => transverseMomentWeight M n kT * Gaussian.gaussianProfile w kT := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp [Gaussian.gaussianProfile_zero]
-  rw [transverseMomentWeight_mul_gaussianProfile]
+  simp_rw [gaussianProfile_eq_const_mul, mul_left_comm (transverseMomentWeight M n _)]
+  refine Integrable.const_mul ?_ _
+  rw [transverseMomentWeight_mul_exp]
   exact (TauCeti.integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (by positivity) n).const_mul _
 
 /-- The Gaussian ansatz has no `1 / k_T²` tail, so the logarithmic divergence of the zeroth
