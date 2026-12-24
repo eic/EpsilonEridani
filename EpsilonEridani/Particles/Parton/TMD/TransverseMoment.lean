@@ -11,6 +11,7 @@ public import EpsilonEridani.Mathematics.Gaussian
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
 import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
 
 /-!
@@ -36,13 +37,15 @@ the disc `|k_T| < Λ`, grows like `2π c log Λ`:
 
   `∫_{|k_T| < Λ} d²k_T F(k_T) = 2π c log Λ + C + o(1)`
 
-(`tendsto_setIntegral_ball_sub_log`). For `c ≠ 0` the profile is therefore not
-integrable (`not_integrable_of_integrable_sub_mul_inverseSquareTail`), and for `c > 0` the
-truncated integral diverges to `+∞` (`tendsto_setIntegral_ball_atTop`). For an
-azimuthally symmetric `Tmd` family the truncated zeroth moment is the collinear proxy
-`collinearFromTmd` (`setIntegral_ball_eq_collinearFromTmd`), so that proxy diverges
-as its cutoff is removed (`tendsto_collinearFromTmd_atTop`). The reduction of a distribution to a
-collinear density is therefore a matching statement at a scale, not the limit of an integral.
+(`tendsto_setIntegral_ball_sub_log_of_integrable_sub_mul_inverseSquareTail`). For `c ≠ 0` the
+profile is therefore not integrable (`not_integrable_of_integrable_sub_mul_inverseSquareTail`), and
+for `c > 0` the truncated integral diverges to `+∞`
+(`tendsto_setIntegral_ball_atTop_of_integrable_sub_mul_inverseSquareTail`). For an azimuthally
+symmetric `Tmd` family the truncated zeroth moment is the collinear proxy `collinearFromTmd`
+(`setIntegral_ball_eq_collinearFromTmd`), so that proxy diverges as its cutoff is removed
+(`tendsto_collinearFromTmd_atTop_of_integrable_sub_mul_inverseSquareTail`). The reduction of a
+distribution to a collinear density is therefore a matching statement at a scale, not the limit
+of an integral.
 
 Moments exist under power decay: if `|F(k_T)| ≤ C (1 + |k_T|)^(-r)` with `r > 2n + 2`, the
 integrand of the `n`-th moment is integrable
@@ -138,8 +141,10 @@ the cutoff is removed. -/
 theorem tendsto_truncatedTransverseMoment {M : ℝ} {n : ℕ} {F : GTMD.Transverse → ℝ}
     (hF : Integrable fun kT => transverseMomentWeight M n kT * F kT) :
     Tendsto (fun Λ => truncatedTransverseMoment M n Λ F) atTop
-      (𝓝 (transverseMoment M n F)) :=
-  (aecover_ball (x := 0) tendsto_id).integral_tendsto_of_countably_generated hF
+      (𝓝 (transverseMoment M n F)) := by
+  have h := (aecover_ball (x := 0) tendsto_id).integral_tendsto_of_countably_generated hF
+  simp only [id] at h
+  simpa only [truncatedTransverseMoment_def, transverseMoment_def] using h
 
 /-! ### Azimuthally symmetric profiles -/
 
@@ -253,7 +258,8 @@ theorem not_integrable_inverseSquareTail {k₀ : ℝ} (hk₀ : 0 < k₀) :
 /-- **The zeroth moment diverges logarithmically.** If a profile `F` is `c / k_T²` at large
 transverse momentum up to an integrable remainder, its integral over the disc `|k_T| < Λ` is
 `2π c log Λ + C + o(1)` as `Λ → ∞`, with `C = ∫ (F - c · inverseSquareTail k₀) - 2π c log k₀`. -/
-theorem tendsto_setIntegral_ball_sub_log {c k₀ : ℝ} {F : GTMD.Transverse → ℝ} (hk₀ : 0 < k₀)
+theorem tendsto_setIntegral_ball_sub_log_of_integrable_sub_mul_inverseSquareTail {c k₀ : ℝ}
+    {F : GTMD.Transverse → ℝ} (hk₀ : 0 < k₀)
     (hF : Integrable fun kT => F kT - c * inverseSquareTail k₀ kT) :
     Tendsto (fun Λ => (∫ kT in ball 0 Λ, F kT) - 2 * π * c * log Λ) atTop
       (𝓝 ((∫ kT, F kT - c * inverseSquareTail k₀ kT) - 2 * π * c * log k₀)) := by
@@ -272,11 +278,12 @@ theorem tendsto_setIntegral_ball_sub_log {c k₀ : ℝ} {F : GTMD.Transverse →
 
 /-- For `c > 0`, a profile that is `c / k_T²` at large transverse momentum up to an integrable
 remainder has integral over the disc `|k_T| < Λ` diverging to `+∞` as `Λ → ∞`. -/
-theorem tendsto_setIntegral_ball_atTop {c k₀ : ℝ} {F : GTMD.Transverse → ℝ} (hk₀ : 0 < k₀)
+theorem tendsto_setIntegral_ball_atTop_of_integrable_sub_mul_inverseSquareTail {c k₀ : ℝ}
+    {F : GTMD.Transverse → ℝ} (hk₀ : 0 < k₀)
     (hc : 0 < c) (hF : Integrable fun kT => F kT - c * inverseSquareTail k₀ kT) :
     Tendsto (fun Λ => ∫ kT in ball 0 Λ, F kT) atTop atTop := by
   simpa only [sub_add_cancel] using
-    (tendsto_setIntegral_ball_sub_log hk₀ hF).add_atTop
+    (tendsto_setIntegral_ball_sub_log_of_integrable_sub_mul_inverseSquareTail hk₀ hF).add_atTop
       (tendsto_log_atTop.const_mul_atTop (by positivity : 0 < 2 * π * c))
 
 /-- For `c ≠ 0`, a profile that is `c / k_T²` at large transverse momentum up to an integrable
@@ -294,11 +301,12 @@ theorem not_integrable_of_integrable_sub_mul_inverseSquareTail {c k₀ : ℝ}
 `f_i(x, |k_T|, Q², ζ)` of an azimuthally symmetric `Tmd` family is `c / k_T²` at large transverse
 momentum with `c > 0`, up to an integrable remainder, then `collinearFromTmd f Λ ζ i x Q2 → ∞` as
 `Λ → ∞`. -/
-theorem tendsto_collinearFromTmd_atTop {Flavor : Type} (f : Tmd Flavor) (i : Flavor)
-    (x Q2 ζ : ℝ) {c k₀ : ℝ} (hk₀ : 0 < k₀) (hc : 0 < c)
+theorem tendsto_collinearFromTmd_atTop_of_integrable_sub_mul_inverseSquareTail {Flavor : Type}
+    (f : Tmd Flavor) (i : Flavor) (x Q2 ζ : ℝ) {c k₀ : ℝ} (hk₀ : 0 < k₀) (hc : 0 < c)
     (hf : Integrable fun kT : GTMD.Transverse => f i x ‖kT‖ Q2 ζ - c * inverseSquareTail k₀ kT) :
     Tendsto (fun Λ => collinearFromTmd f Λ ζ i x Q2) atTop atTop := by
-  simpa only [setIntegral_ball_eq_collinearFromTmd] using tendsto_setIntegral_ball_atTop hk₀ hc hf
+  simpa only [setIntegral_ball_eq_collinearFromTmd] using
+    tendsto_setIntegral_ball_atTop_of_integrable_sub_mul_inverseSquareTail hk₀ hc hf
 
 /-! ### Existence of moments under power decay -/
 
@@ -308,26 +316,18 @@ theorem integrable_transverseMomentWeight_mul_of_abs_le {M C r : ℝ} {n : ℕ}
     {F : GTMD.Transverse → ℝ} (hF : AEStronglyMeasurable F) (hr : 2 * n + 2 < r)
     (hle : ∀ᵐ kT, |F kT| ≤ C * (1 + ‖kT‖) ^ (-r)) :
     Integrable fun kT => transverseMomentWeight M n kT * F kT := by
-  have hint : Integrable fun kT : GTMD.Transverse => (1 + ‖kT‖) ^ (-(r - 2 * n)) :=
-    integrable_one_add_norm (by rw [finrank_euclideanSpace_fin]; push_cast; linarith)
+  have hint : Integrable fun kT : GTMD.Transverse => ‖kT‖ ^ ((2 * n : ℕ) : ℝ) * (1 + ‖kT‖) ^ (-r) :=
+    TauCeti.integrable_norm_rpow_mul_one_add_norm_rpow_neg volume
+      (by rw [finrank_euclideanSpace_fin]; push_cast; linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)])
+      (by rw [finrank_euclideanSpace_fin]; push_cast; linarith)
   refine (hint.const_mul (C * ((2 * M ^ 2)⁻¹) ^ n)).mono'
     ((continuous_transverseMomentWeight M n).aestronglyMeasurable.mul hF)
     (hle.mono fun kT hkT => ?_)
-  have h1 : 0 < 1 + ‖kT‖ := by positivity
-  have hw : transverseMomentWeight M n kT ≤ ((2 * M ^ 2)⁻¹) ^ n * (1 + ‖kT‖) ^ (2 * n) := by
-    rw [transverseMomentWeight_def, div_eq_inv_mul, mul_pow, pow_mul]
-    gcongr
-    linarith [norm_nonneg kT]
-  have hsplit : (1 + ‖kT‖) ^ (-(r - 2 * n)) = (1 + ‖kT‖) ^ (2 * n) * (1 + ‖kT‖) ^ (-r) := by
-    rw [← rpow_natCast, ← rpow_add h1]
-    push_cast
-    ring_nf
   rw [norm_mul, Real.norm_of_nonneg (transverseMomentWeight_nonneg _ _ _), Real.norm_eq_abs,
-    hsplit]
-  calc transverseMomentWeight M n kT * |F kT|
-      ≤ ((2 * M ^ 2)⁻¹) ^ n * (1 + ‖kT‖) ^ (2 * n) * (C * (1 + ‖kT‖) ^ (-r)) :=
-        mul_le_mul hw hkT (abs_nonneg _) (by positivity)
-    _ = C * ((2 * M ^ 2)⁻¹) ^ n * ((1 + ‖kT‖) ^ (2 * n) * (1 + ‖kT‖) ^ (-r)) := by ring
+    transverseMomentWeight_def, div_eq_inv_mul, mul_pow, ← pow_mul, rpow_natCast]
+  calc ((2 * M ^ 2)⁻¹) ^ n * ‖kT‖ ^ (2 * n) * |F kT|
+      ≤ ((2 * M ^ 2)⁻¹) ^ n * ‖kT‖ ^ (2 * n) * (C * (1 + ‖kT‖) ^ (-r)) := by gcongr
+    _ = C * ((2 * M ^ 2)⁻¹) ^ n * (‖kT‖ ^ (2 * n) * (1 + ‖kT‖) ^ (-r)) := by ring
 
 /-! ### The Gaussian ansatz -/
 
@@ -353,8 +353,8 @@ theorem transverseMoment_gaussianProfile (M : ℝ) (n : ℕ) {w : ℝ} (hw : w �
     rw [← div_pow, inv_div_inv, mul_div_mul_left _ _ two_ne_zero]
   have hπ : π ≠ 0 := pi_ne_zero
   rw [transverseMoment_def, transverseMomentWeight_mul_gaussianProfile, integral_const_mul,
-    TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (by positivity) n, hdim, rpow_one,
-    ascPochhammer_eval_one, ← hratio]
+    TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (by positivity) n]
+  simp only [hdim, rpow_one, ascPochhammer_eval_one, ← hratio]
   field_simp
 
 /-- Every transverse moment of the Gaussian ansatz exists. -/
