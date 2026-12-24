@@ -476,6 +476,7 @@ theorem plusConvolveIntegrand_apply (K f : ℝ → ℝ) (N : ℂ) (p : ℝ × �
 
 /-- For a measurable kernel `K` and density `f`, the Mellin integrand of `[K]₊ ⊗ f` is jointly
 measurable in `(x, z)`. -/
+@[fun_prop]
 theorem measurable_plusConvolveIntegrand {K f : ℝ → ℝ} (hK : Measurable K) (hf : Measurable f)
     (N : ℂ) : Measurable (plusConvolveIntegrand K f N) := by
   have := measurable_mellinTestFunction hf

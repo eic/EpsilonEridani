@@ -310,6 +310,7 @@ length beyond what the Lipschitz constant of section B provides. Section F shows
 is the best that follows from the structure assumed here. -/
 
 /-- The BK vector field is continuously differentiable. -/
+@[fun_prop]
 lemma contDiff_bkRhs (S : SmallXSystem E) : ContDiff ℝ 1 (bkRhs S) := by
   have h1 : ContDiff ℝ 1 (fun N : E => S.bfklKernel N) := S.bfklKernel.contDiff
   have h2 : ContDiff ℝ 1 (fun N : E => S.dipolePairing N N) :=

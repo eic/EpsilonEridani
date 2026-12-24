@@ -139,6 +139,7 @@ theorem norm_lightConeIoffeTimeDistribution_le (q : ℝ → ℝ) (ν : ℝ) :
     Real.norm_fourier_le_integral_norm (fun x : ℝ => (q x : ℂ)) ((-(2 * Real.pi))⁻¹ * ν)
 
 /-- The totalized light-cone Ioffe-time distribution of every density is continuous. -/
+@[fun_prop]
 theorem continuous_lightConeIoffeTimeDistribution (q : ℝ → ℝ) :
     Continuous (lightConeIoffeTimeDistribution q) := by
   rw [lightConeIoffeTimeDistribution_def]

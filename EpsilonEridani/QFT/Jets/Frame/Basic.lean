@@ -309,6 +309,7 @@ theorem continuous_apply_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ 
 
 /-- On a finite-dimensional momentum space with its canonical topology, the spatial norm is
 continuous. -/
+@[fun_prop]
 theorem continuous_spatialNorm [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V] :
     Continuous F.spatialNorm := by
   rw [funext F.spatialNorm_def]

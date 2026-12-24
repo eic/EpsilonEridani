@@ -41,6 +41,7 @@ theorem HasFDerivAt.clm_apply_restrictScalars {𝕜' : Type*} [NontriviallyNorme
 
 /-- An operator-valued map `A`, linear over a larger field `𝕜'`, applied to a map `g` is
 differentiable over `𝕜` at every point at which `A` and `g` are. -/
+@[fun_prop]
 theorem DifferentiableAt.clm_apply_restrictScalars {𝕜' : Type*}
     [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
     {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace 𝕜' G]
