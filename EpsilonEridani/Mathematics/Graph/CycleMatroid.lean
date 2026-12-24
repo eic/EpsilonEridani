@@ -70,6 +70,10 @@ The spanning-forest deletion results use TauCeti's
   edges commute with the cycle matroid.
 * `Graph.IsLoopAt.isSpanningForest_deleteEdges_iff`: deleting a self-loop does not change the
   spanning forests.
+* `Graph.isSpanningForest_deleteEdges_singleton_iff`: the spanning forests after deleting a
+  non-bridge `e` are the spanning forests not containing `e`.
+* `Graph.isSpanningForest_contract_iff`: the spanning forests after contracting a forest `I` are
+  the sets `F` disjoint from `I` with `F ∪ I` a spanning forest.
 
 ## References
 
@@ -380,6 +384,22 @@ theorem cycleMatroid_delete (D : Set β) :
     subset_sdiff, hIe, true_and]
   tauto
 
+/-- A spanning forest of `G` disjoint from a set `D` of edges is a spanning forest of the graph
+with `D` deleted. -/
+theorem IsSpanningForest.deleteEdges {D : Set β} (hF : G.IsSpanningForest F) (hFD : Disjoint F D) :
+    (G.deleteEdges D).IsSpanningForest F := by
+  have hres := deleteEdges_restrict_of_disjoint (G := G) hFD
+  exact ⟨subset_sdiff.mpr ⟨hF.subset_edgeSet, hFD⟩, hres ▸ hF.isForest,
+    fun x y hxy => hres ▸ hF.reachable (hxy.mono deleteEdges_le)⟩
+
+/-- **Spanning forests after deleting a non-bridge.** The spanning forests of `G` with a
+non-bridge edge `e` deleted are the spanning forests of `G` that do not contain `e`. -/
+theorem isSpanningForest_deleteEdges_singleton_iff (he : ¬ G.IsBridge e) :
+    (G.deleteEdges {e}).IsSpanningForest F ↔ G.IsSpanningForest F ∧ e ∉ F :=
+  ⟨fun hF => ⟨hF.of_deleteEdges_of_not_isBridge he, fun heF => by
+      simpa using hF.subset_edgeSet heF⟩,
+    fun hF => hF.1.deleteEdges (disjoint_singleton_right.mpr hF.2)⟩
+
 /-- Deleting a self-loop does not change the spanning forests. -/
 theorem IsLoopAt.isSpanningForest_deleteEdges_iff {x : α} (h : G.IsLoopAt e x) :
     (G.deleteEdges {e}).IsSpanningForest F ↔ G.IsSpanningForest F := by
@@ -452,6 +472,25 @@ theorem cycleMatroid_contract (F : Set β) :
   · rintro ⟨u, v, hlink, hreach⟩
     obtain ⟨heF, x, y, hxy, rfl, rfl⟩ := contract_isLink_iff.mp hlink
     exact ⟨⟨x, y, hxy, (reachable_contract_restrict_iff I).mp hreach⟩, heF⟩
+
+/-- **Spanning forests after contracting a forest.** If `I` is a set of edges of `G` containing no
+cycle, the spanning forests of `G` with `I` contracted are the sets `F` disjoint from `I` for
+which `F ∪ I` is a spanning forest of `G`. -/
+theorem isSpanningForest_contract_iff (hI : I ⊆ E(G)) (hIf : (G.restrict I).IsForest) :
+    (G.contract I).IsSpanningForest F ↔ G.IsSpanningForest (F ∪ I) ∧ Disjoint F I := by
+  rw [← cycleMatroid_isBase_iff, ← cycleMatroid_contract,
+    (cycleMatroid_indep_iff.mpr ⟨hI, hIf⟩).contract_isBase_iff, cycleMatroid_isBase_iff]
+
+/-- The spanning forests of `G` with an edge `e` that is not a self-loop contracted are the sets
+`F` not containing `e` for which `insert e F` is a spanning forest of `G`. -/
+theorem IsNonloopAt.isSpanningForest_contract_singleton_iff {x : α} (h : G.IsNonloopAt e x) :
+    (G.contract {e}).IsSpanningForest F ↔ G.IsSpanningForest (insert e F) ∧ e ∉ F := by
+  have hind : (cycleMatroid G).Indep {e} := Matroid.indep_singleton.mpr <|
+    (Matroid.not_isLoop_iff (by simpa using h.edge_mem)).mp fun hl =>
+      have ⟨y, hy⟩ := cycleMatroid_isLoop_iff.mp hl
+      h.not_isLoopAt y hy
+  rw [cycleMatroid_indep_iff] at hind
+  rw [isSpanningForest_contract_iff hind.1 hind.2, union_singleton, disjoint_singleton_right]
 
 variable [Finite V(G)] [Finite E(G)]
 
