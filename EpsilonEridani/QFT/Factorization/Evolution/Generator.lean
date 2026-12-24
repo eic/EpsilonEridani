@@ -30,7 +30,10 @@ The Mellin transform intertwines `A` with multiplication by the matrix of kernel
 
 This is the convolution theorem of `KernelForm.mellinDis_convolve_pairing_ofReal` applied entry
 by entry, and it is what turns the integro-differential DGLAP system into the linear ordinary
-differential equations of `Evolution/MomentSpace.lean`. For the leading-order kernel matrix
+differential equations of `Evolution/MomentSpace.lean`. That module indexes moments by the power
+of `z` (`momentumMomentIndex = 1`, `valenceMomentIndex = 0`) rather than as `mellinDis` does here
+(quark number at `N = 1`, momentum at `N = 2`), so the index `N` here, including the natural
+indices `n ≥ 2` below, is its index `N - 1`. For the leading-order kernel matrix
 `loKernelMatrix`, whose flavour structure is `Particles.Parton.Species.flavorBlindMatrix`, the
 moment matrix at a real index `σ > 1` is the flavour-blind matrix of the four kernel moments; at
 natural indices `n ≥ 2` it is that of the four anomalous dimensions `gammaQQ`, `gammaQG`,
