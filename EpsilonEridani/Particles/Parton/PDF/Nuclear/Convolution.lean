@@ -52,6 +52,18 @@ namespace EpsilonEridani.Particles.Parton.PDF
 open Nuclei MeasureTheory Set
 open QFT.Factorization.Convolution
 
+/-- For `x > 0` and `y ∈ (x, A]`, the value `f^N(x / y) / y` is bounded by `C / x` when
+`|f^N| ≤ C` on `[x / A, 1)`, the range of `x / y`. This bounds the free-density factor of the
+nucleon convolution integrand. -/
+theorem Pdf.abs_apply_div_div_le {Flavor : Type} (fN : Pdf Flavor) (i : Flavor) {x y A : ℝ}
+    (Q2 : ℝ) (hx : 0 < x) {C : ℝ} (hC : ∀ z ∈ Ico (x / A) 1, |fN i z Q2| ≤ C)
+    (hy : y ∈ Ioc x A) : |fN i (x / y) Q2 / y| ≤ C / x := by
+  have hy0 : 0 < y := hx.trans hy.1
+  have hz : |fN i (x / y) Q2| ≤ C :=
+    hC _ ⟨div_le_div_of_nonneg_left hx.le hy0 hy.2, (div_lt_one hy0).2 hy.1⟩
+  rw [abs_div, abs_of_pos hy0]
+  exact div_le_div₀ ((abs_nonneg _).trans hz) hz hx hy.1.le
+
 /-- A distribution in the nucleon light-cone momentum fraction relative to `P_A / A`, with
 support `(0, A]` and unit integral but no sign condition. The probability densities of the
 unpolarised convolution model are the non-negative ones (`NucleonMomentumDistribution`); the
@@ -212,18 +224,6 @@ theorem convolve_perNucleon_eq_integral (fN : Pdf Flavor) (i : Flavor) {x : ℝ}
       simpa only [mul_div_cancel₀ _ hA.ne', mul_one, div_mul_eq_mul_div, mul_comm] using
         φ.integral_comp_mul_mul_unitDensity (fun y => fN i (x / y) Q2 / y) (x / nuc.massNumber) 1
 
-/-- The free-density factor `f^N(x / y) / y` of the nucleon convolution integrand at `x > 0` is
-bounded by `C / x` for `y ∈ (x, A]` when `|f^N| ≤ C` on `[x / A, 1)`, the range of its argument
-`x / y`. -/
-theorem abs_convolve_integrand_le (fN : Pdf Flavor) (i : Flavor) {x y : ℝ} (Q2 : ℝ) (hx : 0 < x)
-    {C : ℝ} (hC : ∀ z ∈ Ico (x / nuc.massNumber) 1, |fN i z Q2| ≤ C)
-    (hy : y ∈ Ioc x nuc.massNumber) : |fN i (x / y) Q2 / y| ≤ C / x := by
-  have hy0 : 0 < y := hx.trans hy.1
-  have hz : |fN i (x / y) Q2| ≤ C :=
-    hC _ ⟨div_le_div_of_nonneg_left hx.le hy0 hy.2, (div_lt_one hy0).2 hy.1⟩
-  rw [abs_div, abs_of_pos hy0]
-  exact div_le_div₀ ((abs_nonneg _).trans hz) hz hx hy.1.le
-
 /-- The integrand `φ_A(y) f^N(x / y) / y` of the nucleon convolution at `x ∈ (0, A]` is integrable
 on `[x, A]` when the free density `f^N` is continuous on `(0, 1)` and bounded on `[x / A, 1)`, the
 range of its argument `x / y`. -/
@@ -240,7 +240,7 @@ theorem intervalIntegrable_convolve_integrand (fN : Pdf Flavor) (i : Flavor) {x 
       fun y hy => (hx.1.trans hy.1).ne'
     exact ⟨div_pos hx.1 (hx.1.trans hy.1), (div_lt_one (hx.1.trans hy.1)).2 hy.1⟩
   · exact ae_restrict_of_forall_mem measurableSet_Ioc fun y hy =>
-      (Real.norm_eq_abs _).trans_le (abs_convolve_integrand_le fN i Q2 hx.1 hC hy)
+      (Real.norm_eq_abs _).trans_le (fN.abs_apply_div_div_le i Q2 hx.1 hC hy)
 
 /-- Every convergent natural moment of the convolution factorises into the moment of the
 light-cone distribution and the Mellin moment of the free density. -/

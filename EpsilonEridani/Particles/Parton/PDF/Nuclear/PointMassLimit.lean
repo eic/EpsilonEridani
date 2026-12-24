@@ -174,7 +174,7 @@ theorem tendsto_convolve_perNucleon {ι : Type*} {l : Filter ι}
     intro y hy
     by_cases hyx : x < y
     · rw [hG_def, indicator_of_mem (mem_Ioi.2 hyx)]
-      exact NucleonLightConeDistribution.abs_convolve_integrand_le fN i Q2 hx.1 hC ⟨hyx, hy.2⟩
+      exact fN.abs_apply_div_div_le i Q2 hx.1 hC ⟨hyx, hy.2⟩
     · rw [hG_def, indicator_of_notMem hyx, abs_zero]
       exact div_nonneg hC0 hx.1.le
   -- `G` is continuous at `y = 1`, with value `f^N(x)` there.
