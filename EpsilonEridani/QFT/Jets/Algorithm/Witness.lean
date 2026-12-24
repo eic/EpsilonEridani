@@ -46,23 +46,11 @@ theorem exists_reflTransGen_clusterStep_pScheme_sum_sub_jets_sum_eq_two_smul_n :
     nlinarith [Real.pi_pos]
   have hstep : ClusterStep m restFrameWit.pScheme ⊤ (.init (a ::ₘ b ::ₘ 0)) ⟨{0}, 0⟩ := by
     rw [ClusterState.init_def, ← hmerge]
-    refine .merge a b 0 0 ?_ (fun c _ => by rw [hbeam]; exact hdist) (by simp)
-    intro c d r hr
-    have hc := congrArg Multiset.card hr
-    simp only [Multiset.card_cons, Multiset.card_zero] at hc
-    have hr0 : r = 0 := Multiset.card_eq_zero.1 (by omega)
-    subst r
-    simp only [Multiset.cons_zero, Multiset.cons_eq_cons, Multiset.singleton_inj,
-      Multiset.singleton_eq_cons_iff, exists_eq_right_right, and_true] at hr
-    rcases hr with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩
-    · rfl
-    · rw [m.pairDist_comm]
-  have hfinish : ClusterStep m restFrameWit.pScheme ⊤ ⟨{0}, 0⟩ ⟨0, {0}⟩ := by
-    refine .beam 0 0 0 (fun c _ => by simp [hbeam]) ?_
-    intro c d r hr
-    have hc := congrArg Multiset.card hr
-    simp at hc
-  have hhist := ReflTransGen.head hstep (.single hfinish)
+    exact .merge a b 0 0 (fun c d r hr => (m.pairDist_eq_of_cons_cons_eq_cons_singleton hr).ge)
+      (fun c _ => by rw [hbeam]; exact hdist) (by simp)
+  have hhist : ReflTransGen (ClusterStep m restFrameWit.pScheme ⊤) (.init (a ::ₘ b ::ₘ 0))
+      ⟨0, {0}⟩ :=
+    .head hstep (.single (.beam_singleton 0 0))
   have ht : (⟨0, {0}⟩ : ClusterState (ℝ × ℝ × ℝ)).IsTerminal := by simp
   refine ⟨⟨0, {0}⟩, hhist, ht, rfl, ?_⟩
   rw [sum_sub_jets_sum_eq_smul_n_of_reflTransGen_clusterStep_pScheme hhist ht]

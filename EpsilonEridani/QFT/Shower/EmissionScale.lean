@@ -122,6 +122,28 @@ theorem emissionLaw_def (K : ℝ → ℝ) (T : ℝ) :
       (volume.restrict (Iic T)).withDensity fun t => ENNReal.ofReal (K t * sudakov K t T) :=
   (rfl)
 
+/-- A density of the form of the Sudakov density, `k t * sudakov L t T` with a rate `k` almost
+everywhere measurable on the scales below `T` and a kernel `L` integrable between each of those
+scales and `T`, is almost everywhere measurable there, as the `withDensity` API requires. -/
+theorem aemeasurable_ofReal_mul_sudakov {k L : ℝ → ℝ}
+    (hk : AEMeasurable k (volume.restrict (Iic T)))
+    (hL : ∀ t ≤ T, IntervalIntegrable L volume t T) :
+    AEMeasurable (fun t => ENNReal.ofReal (k t * sudakov L t T)) (volume.restrict (Iic T)) :=
+  ENNReal.measurable_ofReal.comp_aemeasurable
+    (hk.mul ((continuousOn_sudakov hL).aemeasurable measurableSet_Iic))
+
+/-- `emissionLaw` gives no mass to a single scale, since it has a density against Lebesgue
+measure. -/
+instance (K : ℝ → ℝ) (T : ℝ) : NullSingletonClass (emissionLaw K T) := by
+  rw [emissionLaw_def]
+  infer_instance
+
+/-- `emissionLaw` is σ-finite for every kernel, since it has a real-valued density against
+Lebesgue measure. -/
+instance (K : ℝ → ℝ) (T : ℝ) : SigmaFinite (emissionLaw K T) := by
+  rw [emissionLaw_def]
+  infer_instance
+
 /-- The Sudakov factor below the hard scale `T`, and `1` above it. This is the distribution
 function of `emissionLaw K T` when the kernel is non-negative and either continuous or with a
 primitive below `T`, and its integral diverges as the scale falls (`emissionLaw_Iic`,
@@ -259,6 +281,14 @@ theorem isProbabilityMeasure_emissionLaw (hK0 : ∀ t < T, 0 ≤ K t)
   rw [emissionLaw_inter_Iic MeasurableSet.univ, univ_inter, emissionLaw_Iic hK0 hD hc hdiv T,
     emissionCDF_of_ge le_rfl, ENNReal.ofReal_one]
 
+/-- `emissionLaw` is a probability measure for a kernel continuous and non-negative below the hard
+scale whose integral diverges as the scale falls. -/
+theorem isProbabilityMeasure_emissionLaw_of_continuousOn (hK : ContinuousOn K (Iic T))
+    (hK0 : ∀ t < T, 0 ≤ K t) (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
+    IsProbabilityMeasure (emissionLaw K T) :=
+  isProbabilityMeasure_emissionLaw hK0 (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK ht)
+    (continuousOn_sudakov_of_continuousOn hK T self_mem_Iic) hdiv
+
 /-- The distribution function of `emissionLaw` is `emissionCDF`, in the sense of
 `ProbabilityTheory.cdf`. -/
 theorem cdf_emissionLaw (hK0 : ∀ t < T, 0 ≤ K t)
@@ -270,6 +300,14 @@ theorem cdf_emissionLaw (hK0 : ∀ t < T, 0 ≤ K t)
   funext x
   rw [cdf_eq_real, measureReal_def, emissionLaw_Iic hK0 hD hc hdiv x,
     ENNReal.toReal_ofReal (emissionCDF_nonneg K T x)]
+
+/-- The distribution function of `emissionLaw` is `emissionCDF`, for a kernel continuous and
+non-negative below the hard scale whose integral diverges as the scale falls. -/
+theorem cdf_emissionLaw_of_continuousOn (hK : ContinuousOn K (Iic T)) (hK0 : ∀ t < T, 0 ≤ K t)
+    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
+    cdf (emissionLaw K T) = emissionCDF K T :=
+  cdf_emissionLaw hK0 (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK ht)
+    (continuousOn_sudakov_of_continuousOn hK T self_mem_Iic) hdiv
 
 /-- **The scale sampler draws from the Sudakov emission law.** Any inverse of the Sudakov
 distribution function, applied to one uniform variate on `[0, 1]`, has law `emissionLaw K T`.

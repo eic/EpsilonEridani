@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.Mathematics.Calculus.Primitive
 public import EpsilonEridani.Mathematics.OrderedSimplexIntegral
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Sudakov form factors and the veto algorithm
@@ -202,6 +203,15 @@ lemma sudakov_mul_sudakov {K : ℝ → ℝ} {t u T : ℝ}
   rw [sudakov, sudakov, sudakov, ← Real.exp_add,
     ← intervalIntegral.integral_add_adjacent_intervals htu huT, neg_add]
 
+/-- **The Sudakov form factor of a sum of kernels is the product of their Sudakov factors**, for
+kernels integrable between the two scales: the probability of no emission in any of several
+channels is the product of the no-emission probabilities of the channels. -/
+lemma sudakov_sum {ι : Type*} {s : Finset ι} {K : ι → ℝ → ℝ} {t T : ℝ}
+    (hK : ∀ j ∈ s, IntervalIntegrable (K j) MeasureTheory.volume t T) :
+    sudakov (∑ j ∈ s, K j) t T = ∏ j ∈ s, sudakov (K j) t T := by
+  simp only [sudakov, Finset.sum_apply, intervalIntegral.integral_finsetSum hK, ← Real.exp_sum,
+    Finset.sum_neg_distrib]
+
 /-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
 kernel that is integrable between each of those scales and `T`. The kernel above `T` does not
 enter. -/
@@ -226,7 +236,7 @@ kernel continuous there. The kernel above `T` does not enter. -/
 lemma continuousOn_sudakov_of_continuousOn {K : ℝ → ℝ} {T : ℝ}
     (hK : ContinuousOn K (Set.Iic T)) :
     ContinuousOn (fun t => sudakov K t T) (Set.Iic T) :=
-  continuousOn_sudakov fun _ ht => (hK.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc ht
+  continuousOn_sudakov fun _ ht => hK.intervalIntegrable_of_Iic ht
 
 /-- **The derivative of the Sudakov form factor in its lower limit** is `K t` times the factor
 itself, at a point `t` where the kernel is continuous, for a kernel that is integrable between
@@ -251,7 +261,7 @@ a kernel continuous on the scales up to `T`. The kernel above `T` does not enter
 lemma hasDerivAt_sudakov_of_continuousOn {K : ℝ → ℝ} {t T : ℝ}
     (hK : ContinuousOn K (Set.Iic T)) (ht : t < T) :
     HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t :=
-  hasDerivAt_sudakov ((hK.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc ht.le)
+  hasDerivAt_sudakov (hK.intervalIntegrable_of_Iic ht.le)
     ((hK.mono Set.Iio_subset_Iic_self).stronglyMeasurableAtFilter isOpen_Iio t ht)
     (hK.continuousAt (Iic_mem_nhds ht))
 

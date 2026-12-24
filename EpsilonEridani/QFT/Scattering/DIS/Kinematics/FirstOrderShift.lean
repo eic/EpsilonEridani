@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Bilinear
+public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.DoubleAngle
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Radiative
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -23,10 +24,10 @@ about a Born event: the derivative of the shift along a line of radiative events
 Radiative events form a linear family, since the conservation law `k + p = k' + ℓ + p_X` is
 linear, so a Born event `e` (with `e.photon = 0`) and a second event `δ` give the line of events
 `e.addSMul δ t = e + t δ`, along which the photon momentum `t δ.photon` grows from zero while the
-other momenta recoil as `δ` prescribes. Along every such line the shift is differentiable at the
-Born event wherever `p·q ≠ 0`, and `p·k ≠ 0` where the inelasticity enters, and its derivative
-depends on `δ` only through the photon direction `δ.photon`: the recoil of the beams, the
-scattered lepton and the hadrons drops out at first order. In terms of the
+other momenta recoil as `δ` prescribes. Along every such line the shift of each covariant method
+is differentiable at the Born event wherever `p·q ≠ 0`, and `p·k ≠ 0` where the inelasticity
+enters, and its derivative depends on `δ` only through the photon direction `δ.photon`: the recoil
+of the beams, the scattered lepton and the hadrons drops out at first order. In terms of the
 Born momentum transfer `q = p_X - p`, the target momentum `p`, the incoming lepton `k`, the Born
 invariants `x` and `y`, and `ℓ = δ.photon`, the first-order shifts are as follows, with
 `q·ℓ + ℓ·q` written for `g q ℓ + g ℓ q` (that is `2 q·ℓ` for a symmetric form).
@@ -39,6 +40,19 @@ invariants `x` and `y`, and `ℓ = δ.photon`, the first-order shifts are as fol
   in `y` after initial-state and `y p·ℓ / p·k` after final-state emission;
 * the mixed method: `-(q·ℓ + ℓ·q) / (2 p·q)` in `x`, `-(q·ℓ + ℓ·q)` in `Q²`, and `-y p·ℓ / p·k`
   in `y` after initial-state and `0` after final-state emission.
+
+The double-angle method is not a contraction of momenta: it reads the polar angle `θ` of the
+scattered lepton and the hadronic angle `γ` in the collider frame of a `BeamConfiguration`, through
+their half-angle tangents `t = tan (θ / 2)` and `c = tan (γ / 2)`. Its variation is therefore
+written with the logarithmic derivatives `τ` of `t` along `δ.kPrime` and `κ` of `c` along `δ.pX`
+(`logDerivTanHalfLightConeAngle`): `dx_DA = -x (τ + κ)`, `dQ²_DA = -Q² ((2 - y) τ + y κ)` and
+`dy_DA = y (1 - y) (κ - τ)`
+(`BeamConfiguration.hasDerivAt_doubleAngleMethod_x_lightConeAngle_add_smul` and its analogues for
+`Q²` and `y`). At a Born event with the configuration's beams and a massless
+scattered lepton the double-angle method returns the true invariants, and its first-order shift is
+this variation minus that of the true invariants. Since the method reads two angles against a fixed
+beam configuration instead of contracting the momenta of the event, this shift involves the recoil
+`δ.kPrime`, `δ.pX`, `δ.p` and not only `δ.photon`.
 
 The shifts in `x` and `Q²` do not depend on which line radiates, because the true `x` and `Q²` are
 those of the momentum transfer `p_X - p` whichever line radiates; only the true `y` does. For an
@@ -72,6 +86,9 @@ is `x (1 - 1/y)`, the derivative in the emitted fraction `1 - z` at `z = 1` of
   `RadiativeEvent.hasDerivAt_shiftXY_mixedMethod_addSMul_initialState`,
   `RadiativeEvent.hasDerivAt_shiftXY_mixedMethod_addSMul_finalState`: the first-order shift of the
   mixed method.
+* `BeamConfiguration.hasDerivAt_shiftXQ2_doubleAngleMethod_addSMul` and
+  `BeamConfiguration.hasDerivAt_shiftXY_doubleAngleMethod_addSMul`: the first-order shift of the
+  double-angle method.
 
 ## References
 
@@ -81,6 +98,9 @@ is `x (1 - 1/y)`, the derivative in the emitted fraction `1 - z` at `z = 1` of
 * U. Bassler and G. Bernardi, *On the kinematic reconstruction of deep inelastic scattering at
   HERA: the Σ method*, Nucl. Instrum. Meth. A **361** (1995) 197, arXiv:hep-ex/9412004, for the
   sensitivity of the reconstruction methods to radiation.
+* S. Bentvelsen, J. Engelen and P. Kooijman, *Reconstruction of (x, Q²) and extraction of
+  structure functions in neutral current scattering at HERA*, Proceedings of the Workshop
+  Physics at HERA, vol. 1 (1992) 23, for the double-angle method.
 -/
 
 public section
@@ -614,6 +634,161 @@ theorem hasDerivAt_shiftXY_mixedMethod_addSMul_finalState (h0 : e.photon = 0)
 end FirstOrder
 
 end RadiativeEvent
+
+/-! ### The first-order shift of the double-angle method -/
+
+namespace BeamConfiguration
+
+variable {g : Bilin V} (b : BeamConfiguration g)
+
+section Shift
+
+variable {e : RadiativeEvent V} (δ : RadiativeEvent V) (l : EmissionLine)
+
+open RadiativeEvent
+
+/-- At a Born event with the beams of `b`, the hadrons balance the transverse momentum of `k'`. -/
+private theorem transverseMomentumSq_pX_pos_of_photon_eq_zero (h0 : e.photon = 0)
+    (hk : e.k = b.leptonBeam) (hp : e.p = b.hadronBeam)
+    (hT : 0 < transverseMomentumSq b.frame e.kPrime) :
+    0 < transverseMomentumSq b.frame e.pX := by
+  rwa [b.transverseMomentumSq_eq_of_leptonBeam_add_hadronBeam_eq
+    (by rw [← hk, ← hp, e.conservation, h0, add_zero])]
+
+private theorem hasDerivAt_doubleAngleMethod_x_sub_trueInvariants_x_addSMul (hg : g.IsSymm)
+    (h0 : e.photon = 0) (hk : e.k = b.leptonBeam) (hp : e.p = b.hadronBeam)
+    (hk' : g e.kPrime e.kPrime = 0) (hmk : 0 < b.frame.minus e.kPrime)
+    (hmX : 0 < b.frame.minus e.pX) (hT : 0 < transverseMomentumSq b.frame e.kPrime)
+    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) :
+    HasDerivAt (fun t : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (e.addSMul δ t).kPrime)
+        (lightConeAngle b.frame (e.addSMul δ t).pX)).x - ((e.addSMul δ t).trueInvariants g l).x)
+      (-(e.trueInvariants g l).x * (logDerivTanHalfLightConeAngle b.frame e.kPrime δ.kPrime +
+          logDerivTanHalfLightConeAngle b.frame e.pX δ.pX) +
+        (g (e.pX - e.p) (δ.pX - δ.p) + g (δ.pX - δ.p) (e.pX - e.p) +
+          2 * (e.trueInvariants g l).x * (g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p))) /
+        (2 * g e.p (e.pX - e.p))) 0 := by
+  -- At the Born event `p = √2 E_p n₊`, so `p·q = √2 E_p (E - p_z)` of the hadrons.
+  have hpq : g e.p (e.pX - e.p) ≠ 0 := by
+    rw [hp, map_sub, apply_hadronBeam, apply_hadronBeam_hadronBeam_eq_zero, sub_zero]
+    exact mul_ne_zero (mul_ne_zero (by positivity) hEp) hmX.ne'
+  have hDA := b.hasDerivAt_doubleAngleMethod_x_lightConeAngle_add_smul δ.kPrime δ.pX hmk.ne'
+    hmX.ne' hT (b.transverseMomentumSq_pX_pos_of_photon_eq_zero h0 hk hp hT)
+  rw [b.doubleAngleMethod_lightConeAngle_eq_trueInvariants_of_photon_eq_zero hg l h0 hk hp hk' hT
+    hEe hEp,
+    TrueInvariants.toReconstructedInvariants_x] at hDA
+  simp only [addSMul_kPrime, addSMul_pX]
+  refine (hDA.fun_sub (hasDerivAt_trueInvariants_x_addSMul δ g l hpq)).congr_deriv ?_
+  ring
+
+private theorem hasDerivAt_doubleAngleMethod_Q2_sub_trueInvariants_Q2_addSMul (hg : g.IsSymm)
+    (h0 : e.photon = 0) (hk : e.k = b.leptonBeam) (hp : e.p = b.hadronBeam)
+    (hk' : g e.kPrime e.kPrime = 0) (hmk : 0 < b.frame.minus e.kPrime)
+    (hmX : 0 < b.frame.minus e.pX) (hT : 0 < transverseMomentumSq b.frame e.kPrime)
+    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) :
+    HasDerivAt (fun t : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (e.addSMul δ t).kPrime)
+        (lightConeAngle b.frame (e.addSMul δ t).pX)).Q2 - ((e.addSMul δ t).trueInvariants g l).Q2)
+      (-(e.trueInvariants g l).Q2 * ((2 - (e.trueInvariants g l).y) *
+          logDerivTanHalfLightConeAngle b.frame e.kPrime δ.kPrime +
+          (e.trueInvariants g l).y * logDerivTanHalfLightConeAngle b.frame e.pX δ.pX) +
+        (g (e.pX - e.p) (δ.pX - δ.p) + g (δ.pX - δ.p) (e.pX - e.p))) 0 := by
+  have hDA := b.hasDerivAt_doubleAngleMethod_Q2_lightConeAngle_add_smul δ.kPrime δ.pX hmk hmX hT
+    (b.transverseMomentumSq_pX_pos_of_photon_eq_zero h0 hk hp hT)
+  rw [b.doubleAngleMethod_lightConeAngle_eq_trueInvariants_of_photon_eq_zero hg l h0 hk hp hk' hT
+    hEe hEp,
+    TrueInvariants.toReconstructedInvariants_Q2, TrueInvariants.toReconstructedInvariants_y] at hDA
+  simp only [addSMul_kPrime, addSMul_pX]
+  refine (hDA.fun_sub (hasDerivAt_trueInvariants_Q2_addSMul δ g l)).congr_deriv ?_
+  ring
+
+private theorem hasDerivAt_doubleAngleMethod_y_sub_trueInvariants_y_addSMul (hg : g.IsSymm)
+    (h0 : e.photon = 0) (hk : e.k = b.leptonBeam) (hp : e.p = b.hadronBeam)
+    (hk' : g e.kPrime e.kPrime = 0) (hmk : 0 < b.frame.minus e.kPrime)
+    (hmX : 0 < b.frame.minus e.pX) (hT : 0 < transverseMomentumSq b.frame e.kPrime)
+    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) :
+    HasDerivAt (fun t : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (e.addSMul δ t).kPrime)
+        (lightConeAngle b.frame (e.addSMul δ t).pX)).y - ((e.addSMul δ t).trueInvariants g l).y)
+      ((e.trueInvariants g l).y * (1 - (e.trueInvariants g l).y) *
+          (logDerivTanHalfLightConeAngle b.frame e.pX δ.pX -
+            logDerivTanHalfLightConeAngle b.frame e.kPrime δ.kPrime) -
+        (g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p) -
+          (e.trueInvariants g l).y * (g e.p (δ.leptonIn l) + g δ.p e.k)) / g e.p e.k) 0 := by
+  have hpk : g e.p e.k ≠ 0 := by
+    rw [hk, hp, apply_hadronBeam_leptonBeam]
+    exact mul_ne_zero (mul_ne_zero two_ne_zero hEe) hEp
+  have hDA := b.hasDerivAt_doubleAngleMethod_y_lightConeAngle_add_smul δ.kPrime δ.pX hmk hmX hT
+    (b.transverseMomentumSq_pX_pos_of_photon_eq_zero h0 hk hp hT)
+  rw [b.doubleAngleMethod_lightConeAngle_eq_trueInvariants_of_photon_eq_zero hg l h0 hk hp hk' hT
+    hEe hEp,
+    TrueInvariants.toReconstructedInvariants_y] at hDA
+  simp only [addSMul_kPrime, addSMul_pX]
+  exact hDA.fun_sub (hasDerivAt_trueInvariants_y_addSMul_of_photon_eq_zero δ g l h0 hpk)
+
+/-- The first-order `(x, Q²)` shift of the double-angle method along a line of events `e + t δ`
+through a Born event `e` whose beams are those of `b`, whichever line radiates. In terms of the
+Born momentum transfer `q = p_X - p`, its variation `dq = δ.pX - δ.p`, the Born invariants
+`x`, `Q²`, `y`, and the logarithmic derivatives `τ` and `κ`
+(`logDerivTanHalfLightConeAngle`) of the half-angle tangents of the scattered lepton along
+`δ.kPrime` and of the hadrons along `δ.pX`, it is
+`-x (τ + κ) + (q·dq + dq·q + 2 x (p·dq + δ.p·q)) / (2 p·q)` in `x` and
+`-Q² ((2 - y) τ + y κ) + (q·dq + dq·q)` in `Q²`: the variation of the double-angle method minus
+that of the true invariants. Unlike the shifts of the covariant methods, it involves the recoil
+`δ.kPrime`, `δ.pX`, `δ.p` and not only the photon direction `δ.photon`. The hypotheses are a
+symmetric `g`, a massless scattered lepton, nonzero beam energies, and `E - p_z > 0` for the
+scattered lepton and the hadrons, with `p_T² > 0` for the scattered lepton, in the collider
+frame. -/
+theorem hasDerivAt_shiftXQ2_doubleAngleMethod_addSMul (hg : g.IsSymm)
+    (h0 : e.photon = 0) (hk : e.k = b.leptonBeam) (hp : e.p = b.hadronBeam)
+    (hk' : g e.kPrime e.kPrime = 0) (hmk : 0 < b.frame.minus e.kPrime)
+    (hmX : 0 < b.frame.minus e.pX) (hT : 0 < transverseMomentumSq b.frame e.kPrime)
+    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) :
+    HasDerivAt (fun t : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (e.addSMul δ t).kPrime)
+        (lightConeAngle b.frame (e.addSMul δ t).pX)).shiftXQ2 ((e.addSMul δ t).trueInvariants g l))
+      (-(e.trueInvariants g l).x * (logDerivTanHalfLightConeAngle b.frame e.kPrime δ.kPrime +
+          logDerivTanHalfLightConeAngle b.frame e.pX δ.pX) +
+        (g (e.pX - e.p) (δ.pX - δ.p) + g (δ.pX - δ.p) (e.pX - e.p) +
+          2 * (e.trueInvariants g l).x * (g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p))) /
+        (2 * g e.p (e.pX - e.p)),
+      -(e.trueInvariants g l).Q2 * ((2 - (e.trueInvariants g l).y) *
+          logDerivTanHalfLightConeAngle b.frame e.kPrime δ.kPrime +
+          (e.trueInvariants g l).y * logDerivTanHalfLightConeAngle b.frame e.pX δ.pX) +
+        (g (e.pX - e.p) (δ.pX - δ.p) + g (δ.pX - δ.p) (e.pX - e.p))) 0 := by
+  simp only [ReconstructedInvariants.shiftXQ2]
+  exact (b.hasDerivAt_doubleAngleMethod_x_sub_trueInvariants_x_addSMul δ l hg h0 hk hp hk' hmk hmX
+    hT hEe hEp).prodMk (b.hasDerivAt_doubleAngleMethod_Q2_sub_trueInvariants_Q2_addSMul δ l hg h0
+      hk hp hk' hmk hmX hT hEe hEp)
+
+/-- The first-order `(x, y)` shift of the double-angle method along a line of events `e + t δ`
+through a Born event `e` whose beams are those of `b`, for emission from the line `l`. In the
+notation of `hasDerivAt_shiftXQ2_doubleAngleMethod_addSMul`, with `k` the beam lepton and
+`δ.leptonIn l` the variation of the lepton entering the hard scattering, it is
+`-x (τ + κ) + (q·dq + dq·q + 2 x (p·dq + δ.p·q)) / (2 p·q)` in `x` and
+`y (1 - y) (κ - τ) - (p·dq + δ.p·q - y (p·δ.leptonIn l + δ.p·k)) / p·k` in `y`, under the
+hypotheses of `hasDerivAt_shiftXQ2_doubleAngleMethod_addSMul`. -/
+theorem hasDerivAt_shiftXY_doubleAngleMethod_addSMul (hg : g.IsSymm)
+    (h0 : e.photon = 0) (hk : e.k = b.leptonBeam) (hp : e.p = b.hadronBeam)
+    (hk' : g e.kPrime e.kPrime = 0) (hmk : 0 < b.frame.minus e.kPrime)
+    (hmX : 0 < b.frame.minus e.pX) (hT : 0 < transverseMomentumSq b.frame e.kPrime)
+    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) :
+    HasDerivAt (fun t : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (e.addSMul δ t).kPrime)
+        (lightConeAngle b.frame (e.addSMul δ t).pX)).shiftXY ((e.addSMul δ t).trueInvariants g l))
+      (-(e.trueInvariants g l).x * (logDerivTanHalfLightConeAngle b.frame e.kPrime δ.kPrime +
+          logDerivTanHalfLightConeAngle b.frame e.pX δ.pX) +
+        (g (e.pX - e.p) (δ.pX - δ.p) + g (δ.pX - δ.p) (e.pX - e.p) +
+          2 * (e.trueInvariants g l).x * (g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p))) /
+        (2 * g e.p (e.pX - e.p)),
+      (e.trueInvariants g l).y * (1 - (e.trueInvariants g l).y) *
+          (logDerivTanHalfLightConeAngle b.frame e.pX δ.pX -
+            logDerivTanHalfLightConeAngle b.frame e.kPrime δ.kPrime) -
+        (g e.p (δ.pX - δ.p) + g δ.p (e.pX - e.p) -
+          (e.trueInvariants g l).y * (g e.p (δ.leptonIn l) + g δ.p e.k)) / g e.p e.k) 0 := by
+  simp only [ReconstructedInvariants.shiftXY]
+  exact (b.hasDerivAt_doubleAngleMethod_x_sub_trueInvariants_x_addSMul δ l hg h0 hk hp hk' hmk hmX
+    hT hEe hEp).prodMk (b.hasDerivAt_doubleAngleMethod_y_sub_trueInvariants_y_addSMul δ l hg h0
+      hk hp hk' hmk hmX hT hEe hEp)
+
+end Shift
+
+end BeamConfiguration
 
 end Kinematics
 end DIS

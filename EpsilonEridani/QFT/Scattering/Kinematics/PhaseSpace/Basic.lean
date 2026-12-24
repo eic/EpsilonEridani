@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.MeasureTheory.Measure.WithDensity
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
@@ -155,12 +156,10 @@ one-dimensional boost `q ↦ γ (q - β √(a + q²))` has derivative `γ (1 - �
 private theorem hasDerivAt_boost_single {a q : ℝ} (β : ℝ) (ha : 0 ≤ a) (hq : q ≠ 0) :
     HasDerivAt (fun q => γ β * (q - β * √(a + q ^ 2))) (γ β * (1 - β * (q / √(a + q ^ 2))))
       q := by
-  have hpos : a + q ^ 2 ≠ 0 := by positivity
-  have hs : HasDerivAt (fun q => √(a + q ^ 2)) (q / √(a + q ^ 2)) q := by
-    convert ((hasDerivAt_pow 2 q).const_add a).sqrt hpos using 1
-    field_simp
-    ring
-  exact ((hasDerivAt_id' q).sub (hs.const_mul β)).const_mul (γ β)
+  have h : HasDerivAt (fun q => √(a + q ^ 2)) (q / √(a + q ^ 2)) q := by
+    simpa only [add_comm (_ ^ 2) a] using
+      Real.hasDerivAt_sqrt_sq_add (p := a) q (by positivity)
+  exact ((hasDerivAt_id' q).sub (h.const_mul β)).const_mul (γ β)
 
 /-- The one-dimensional core of boost invariance: on the line of transverse mass `√a`, the
 measure `dq / (2 √(a + q²))` is invariant under the boost `q ↦ γ (q - β √(a + q²))`. -/

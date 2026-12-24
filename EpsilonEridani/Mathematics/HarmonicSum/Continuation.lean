@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gamma.Digamma.Extensions
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 
 /-!
 # The meromorphic continuation of the first harmonic sum
@@ -25,7 +28,9 @@ and develops its basic theory:
 * it satisfies the recurrence `S₁(s + 1) = S₁(s) + 1/(s + 1)` and the reflection formula
   `S₁(-s) = S₁(s - 1) + π cot(π s)`;
 * it is meromorphic on `ℂ`, analytic away from the negative integers, and has a simple pole with
-  residue `-1` at each negative integer `-(m + 1)`.
+  residue `-1` at each negative integer `-(m + 1)`;
+* on the half-plane `Re s > -1` it is Gauss's integral `S₁(s) = ∫₀¹ (1 - z ^ s) / (1 - z) dz`,
+  which continues the finite geometric-sum formula `S₁(n) = ∫₀¹ (1 - z ^ n) / (1 - z) dz`.
 
 The analyticity of `Γ` and `ψ` away from the non-positive integers, which these regularity
 statements rest on, is proved in
@@ -55,6 +60,12 @@ plane is what controls the behaviour of the densities in momentum-fraction space
 * `EpsilonEridani.meromorphicOrderAt_complexHarmonic_neg_nat_succ` and
   `EpsilonEridani.tendsto_mul_complexHarmonic_neg_nat_succ`: a simple pole with residue `-1`
   at each negative integer.
+* `EpsilonEridani.complexHarmonic_eq_integral`: Gauss's integral representation
+  `S₁(s) = ∫₀¹ (1 - z ^ s) / (1 - z) dz` for `Re s > -1`, whose integrand is integrable there
+  (`intervalIntegrable_one_sub_cpow_div_one_sub`).
+* `EpsilonEridani.integral_cpow_sub_one_sub_one_div_one_sub`: its form
+  `∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz = -S₁(N - 1)` for `Re N > 0`, the moment of the plus
+  distribution `[1 / (1 - z)]₊` at a complex index.
 * `EpsilonEridani.add_nat_eq_add_sum_of_add_one`: the iterate
   `f(s + n) = f(s) + ∑_{k<n} 1/(s + k + 1)^a` of a recurrence `f(s + 1) = f(s) + 1/(s + 1)^a`.
 * `EpsilonEridani.exists_presentation_neg_nat_succ_of_add_one`,
@@ -68,6 +79,9 @@ plane is what controls the behaviour of the densities in momentum-fraction space
 
 ## References
 
+* NIST Digital Library of Mathematical Functions, §5.9(i), eq. 5.9.16, for Gauss's integral. It
+  is derived here from its form on `(1, ∞)`, TauCeti's
+  `Complex.digamma_add_eulerMascheroniConstant_eq_integral`, by the substitution `z ↦ 1 / z`.
 * J. Blümlein and S. Kurth, *Harmonic sums and Mellin transforms up to two-loop order*,
   Phys. Rev. D 60 (1999) 014018, arXiv:hep-ph/9810241.
 * J. Blümlein, *Analytic continuation of Mellin transforms up to two-loop order*,
@@ -313,5 +327,62 @@ theorem tendsto_mul_complexHarmonic_neg_nat_succ (m : ℕ) :
     Tendsto (fun s => (s + (m + 1)) * complexHarmonic s) (𝓝[≠] (-(m + 1 : ℂ))) (𝓝 (-1)) := by
   simpa using tendsto_pow_mul_neg_nat_succ_of_add_one one_ne_zero
     analyticAt_complexHarmonic_zero complexHarmonic_add_one' m
+
+/-! ### Gauss's integral representation -/
+
+section GaussIntegral
+
+open MeasureTheory
+
+/-- The substitution `z ↦ 1 / z` carries the integrand `(1 - z ^ s) / (1 - z)` on `(0, 1]`, with
+the Jacobian `z⁻²`, to the integrand of Gauss's integral for `ψ(s + 1)` on `(1, ∞)`. -/
+private theorem cpow_neg_two_smul_one_sub_inv_cpow_div {s : ℂ} {t : ℝ} (ht : 1 < t) :
+    (t : ℂ) ^ (-(1 : ℂ) - 1) • ((1 - ((t⁻¹ : ℝ) : ℂ) ^ s) / (1 - ((t⁻¹ : ℝ) : ℂ))) =
+      ((t : ℂ)⁻¹ - (t : ℂ) ^ (-(s + 1))) / ((t : ℂ) - 1) := by
+  have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 (by linarith)
+  have ht1 : (t : ℂ) - 1 ≠ 0 := by exact_mod_cast (sub_pos.2 ht).ne'
+  have hu : (t : ℂ) ^ s ≠ 0 := cpow_ne_zero_iff.2 (Or.inl ht0)
+  rw [ofReal_inv, inv_cpow _ _ (by rw [arg_ofReal_of_nonneg (by linarith)]; exact Real.pi_pos.ne),
+    show -(1 : ℂ) - 1 = -2 by norm_num]
+  simp only [neg_add, cpow_add _ _ ht0, cpow_neg, cpow_one, cpow_two, smul_eq_mul]
+  field_simp
+
+/-- The integrand `(1 - z ^ s) / (1 - z)` of Gauss's integral for `S₁(s)` is integrable on the
+unit interval when `Re s > -1`: the removable singularity at `z = 1` costs nothing, and the
+power `z ^ s` is integrable at `z = 0`. -/
+theorem intervalIntegrable_one_sub_cpow_div_one_sub {s : ℂ} (hs : -1 < s.re) :
+    IntervalIntegrable (fun z : ℝ => (1 - (z : ℂ) ^ s) / (1 - z)) volume 0 1 := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+  refine ((TauCeti.integrableOn_Ioc_cpow_smul_iff_integrableOn_Ioi_comp_inv
+    (fun z : ℝ => (1 - (z : ℂ) ^ s) / (1 - z)) 1).2
+    ((integrableOn_inv_sub_cpow_neg_div_sub_one (s := s + 1) (by simp; linarith)).congr_fun
+      (fun t ht => (cpow_neg_two_smul_one_sub_inv_cpow_div ht).symm) measurableSet_Ioi)).congr_fun
+    (fun z _ => ?_) measurableSet_Ioc
+  simp
+
+/-- **Gauss's integral** for the first harmonic sum: on the half-plane `Re s > -1`,
+`S₁(s) = ∫₀¹ (1 - z ^ s) / (1 - z) dz`. At a natural number `n` the integrand is the geometric
+sum `1 + z + ⋯ + z ^ (n - 1)` and the integral is `harmonic n`; the integral continues that
+formula analytically, and this theorem identifies the continuation with `complexHarmonic`. -/
+theorem complexHarmonic_eq_integral {s : ℂ} (hs : -1 < s.re) :
+    complexHarmonic s = ∫ z in (0 : ℝ)..1, (1 - (z : ℂ) ^ s) / (1 - z) := by
+  have h := TauCeti.integral_Ioc_cpow_smul_eq_integral_Ioi_comp_inv
+    (fun z : ℝ => (1 - (z : ℂ) ^ s) / (1 - z)) 1
+  simp only [sub_self, cpow_zero, one_smul] at h
+  rw [intervalIntegral.integral_of_le zero_le_one, h,
+    setIntegral_congr_fun measurableSet_Ioi fun t ht => cpow_neg_two_smul_one_sub_inv_cpow_div ht,
+    ← digamma_add_eulerMascheroniConstant_eq_integral (by simp; linarith), complexHarmonic_apply]
+
+/-- **The moments of `[1 / (1 - z)]₊` at a complex index.** For `Re N > 0`,
+`∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz = -S₁(N - 1)`. This is the pairing of the plus distribution
+`[1 / (1 - z)]₊` with `z ^ (N - 1)`, the form in which it enters the Mellin transform of a
+convolution with a kernel in normal form; at natural `N` it is `-harmonic (N - 1)`. -/
+theorem integral_cpow_sub_one_sub_one_div_one_sub {N : ℂ} (hN : 0 < N.re) :
+    ∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z) = -complexHarmonic (N - 1) := by
+  rw [complexHarmonic_eq_integral (by simpa using hN), ← intervalIntegral.integral_neg]
+  congr 1 with z
+  ring
+
+end GaussIntegral
 
 end EpsilonEridani
