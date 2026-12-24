@@ -218,7 +218,7 @@ theorem quarkGluonQuarkTrilocal_gaugeLink_smul (Ω : Lorentz.Vector → G) (n : 
     quarkGluonQuarkTrilocal (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z)) A
       (fun z i => (ρ (Ω z)).toLinearEquiv.toLinearMap ∘ₗ F z i ∘ₗ
-        (ρ (Ω z)).symm.toLinearEquiv.toLinearMap) f L₁ L₂ n Λ a b c i v u =
+        (ρ (Ω z)).toLinearEquiv.symm.toLinearMap) f L₁ L₂ n Λ a b c i v u =
       quarkGluonQuarkTrilocal W ρ ψ A F f L₁ L₂ n Λ a b c i v u := by
   rw [quarkGluonQuarkTrilocal_def, quarkGluonQuarkTrilocal_def,
     ← GPD.quarkBilocalOfOperator_comp_comp_symm ψ A f (fun z => ρ (Ω z))]
@@ -346,7 +346,7 @@ theorem quarkGluonQuarkLightConeProfile_gaugeLink_smul (Ω : Lorentz.Vector → 
     quarkGluonQuarkLightConeProfile (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z)) A
       (fun z i => (ρ (Ω z)).toLinearEquiv.toLinearMap ∘ₗ F z i ∘ₗ
-        (ρ (Ω z)).symm.toLinearEquiv.toLinearMap) f i v u l =
+        (ρ (Ω z)).toLinearEquiv.symm.toLinearMap) f i v u l =
       quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l := by
   rw [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkLightConeProfile_def,
     quarkGluonQuarkTrilocal_gaugeLink_smul]
@@ -386,6 +386,7 @@ theorem lightConeFourier_eq_integral (k₁ k₂ : ℝ) (φ : ℝ × ℝ → ℂ)
   congr 3
   simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
   field_simp [Real.pi_ne_zero]
+  congr 1
   ring
 
 /-- Multiplying a profile by a constant multiplies its light-cone Fourier transform. -/
@@ -531,7 +532,7 @@ theorem integrable_quarkGluonQuarkLightConeProfile_gaugeLink_smul
     Integrable (quarkGluonQuarkLightConeProfile (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z)) A
       (fun z i => (ρ (Ω z)).toLinearEquiv.toLinearMap ∘ₗ F z i ∘ₗ
-        (ρ (Ω z)).symm.toLinearEquiv.toLinearMap) f i v u) := by
+        (ρ (Ω z)).toLinearEquiv.symm.toLinearMap) f i v u) := by
   convert h using 1
   funext l
   exact quarkGluonQuarkLightConeProfile_gaugeLink_smul W ρ ψ A F f i v u Ω l
@@ -542,7 +543,7 @@ theorem regularQuarkGluonQuarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector →
     regularQuarkGluonQuarkCorrelator (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z)) A
       (fun z i => (ρ (Ω z)).toLinearEquiv.toLinearMap ∘ₗ F z i ∘ₗ
-        (ρ (Ω z)).symm.toLinearEquiv.toLinearMap) f i v u
+        (ρ (Ω z)).toLinearEquiv.symm.toLinearMap) f i v u
         (integrable_quarkGluonQuarkLightConeProfile_gaugeLink_smul W ρ ψ A F f i v u h Ω) x₁ x₂ =
       regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v u h x₁ x₂ := by
   rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def,
