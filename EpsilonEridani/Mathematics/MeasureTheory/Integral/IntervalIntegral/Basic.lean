@@ -34,6 +34,9 @@ by changing the upper limit across an interval on which the integrand is integra
 * `intervalIntegral.tendsto_integral_finsetSum_atBot_atTop`: for finitely many functions
   non-negative below `b`, the integral up to `b` of their sum, against a measure without atoms,
   diverges as the lower limit falls as soon as that of one of them does.
+* `EpsilonEridani.tendsto_integral_atBot_atTop_mono`: divergence passes to a larger integrand.
+* `EpsilonEridani.tendsto_integral_atBot_atTop_of_intervalIntegrable`: changing the upper limit
+  preserves divergence if the integrand is integrable between the two upper limits.
 -/
 
 public section
@@ -105,7 +108,7 @@ theorem tendsto_integral_atBot_atTop_mono {f g : ℝ → ℝ} {μ : Measure ℝ}
     (fun x hx => hfg x hx.2)
 
 /-- Changing the upper limit adds a fixed interval integral and preserves divergence. -/
-theorem tendsto_integral_atBot_atTop_of_upper {f : ℝ → ℝ} {μ : Measure ℝ} {b c : ℝ}
+theorem tendsto_integral_atBot_atTop_of_intervalIntegrable {f : ℝ → ℝ} {μ : Measure ℝ} {b c : ℝ}
     (hf : ∀ a ≤ b, IntervalIntegrable f μ a b) (hbc : IntervalIntegrable f μ b c)
     (hdiv : Tendsto (fun a => ∫ x in a..b, f x ∂μ) atBot atTop) :
     Tendsto (fun a => ∫ x in a..c, f x ∂μ) atBot atTop := by

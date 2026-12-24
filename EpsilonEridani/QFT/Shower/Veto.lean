@@ -46,8 +46,9 @@ need only a measurable, locally integrable overestimate. Then
   of the accepted scale on the event that the algorithm stops.
 
 In `QFT/Shower/FirstAcceptance.lean`, `EpsilonEridani.QFT.Shower.vetoTrajectory` constructs
-the trial process, and `EpsilonEridani.QFT.Shower.map_restrict_vetoTrajectory_stoppedValue`
-identifies `vetoLaw` with the law of its stopped scale on the finite-acceptance event.
+the trial process.
+`EpsilonEridani.QFT.Shower.map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw` identifies
+`vetoLaw` with the law of its stopped scale on the finite-acceptance event.
 
 The densities of these kernels are the terms of the veto series (`thinnedKernel_sub_pow_succ_apply`,
 `vetoBranchKernel_apply`): with exactly `n` rejections, the accepted scale `t` has density

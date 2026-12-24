@@ -80,7 +80,7 @@ composition of Markov kernels on the scales, one composite for each number of re
 emission law of the true kernel.  The multiplicativity `sudakov_mul_sudakov` of the Sudakov factor
 over adjacent scale intervals is what lets the rejected trials compose there.
 In `QFT/Shower/FirstAcceptance.lean`,
-`EpsilonEridani.QFT.Shower.map_restrict_vetoTrajectory_stoppedValue` identifies that sum
+`EpsilonEridani.QFT.Shower.map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw` identifies that sum
 with the law of the scale at first acceptance on trajectories with finite acceptance time.
 `EpsilonEridani.QFT.Shower.hasLaw_stoppedValue_vetoAcceptanceTime` gives the Sudakov law
 on the full trajectory measure for continuous rates `0 ≤ K ≤ G` with divergent integrated

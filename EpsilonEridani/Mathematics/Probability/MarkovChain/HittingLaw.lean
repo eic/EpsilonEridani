@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.HittingTime.Basic
+import EpsilonEridani.Mathematics.Probability.Process.HittingTime
 import TauCeti.Probability.Process.PathLaw.Filtration
 
 /-!
@@ -15,8 +15,7 @@ import TauCeti.Probability.Process.PathLaw.Filtration
 
 After time zero, a first entrance at step `n + 1` consists of `n` transitions into the
 complement followed by a transition into the target. Restricting the transition kernel to the
-two sets gives the corresponding subprobability law of the endpoint. The proof uses
-Tau Ceti's `markovChainLaw_dirac_preimage_shift_iterate` to condition on the first transition.
+two sets gives the corresponding subprobability law of the endpoint.
 Summing these endpoint laws gives the stopped-state law on the event of finite entrance.
 -/
 
@@ -29,37 +28,11 @@ namespace EpsilonEridani
 variable {α : Type*} [MeasurableSpace α] (κ : Kernel α α) [IsMarkovKernel κ]
   {A B : Set α}
 
-omit [MeasurableSpace α] in
-private lemma hittingAfter_one_eq_one_iff {ω : ℕ → α} :
-    Function.hittingAfter ω A 1 = ↑(1 : ℕ) ↔ ω 1 ∈ A := by
-  refine ⟨fun h => ?_, Function.hittingAfter_eq_start⟩
-  have hmem := Function.hittingAfter_mem_of_ne_top
-    (f := ω) (A := A) (t₀ := 1) (by simp [h])
-  simpa [h] using hmem
-
-omit [MeasurableSpace α] in
-private lemma hittingAfter_one_eq_succ_succ_iff {ω : ℕ → α} (n : ℕ) :
-    Function.hittingAfter ω A 1 = ↑(n + 1 + 1) ↔
-      ω 1 ∉ A ∧ Function.hittingAfter (shift α ω) A 1 = ↑(n + 1) := by
-  have hshift := hittingAfter_coord_add A 1 1 ω
-  rw [Function.iterate_one] at hshift
-  have hstep (hm : ω 1 ∉ A) : Function.hittingAfter ω A 1 =
-      Function.hittingAfter (shift α ω) A 1 + ↑(1 : ℕ) :=
-    (hittingAfter_succ_of_notMem (u := fun j (w : ℕ → α) => w j) (m := 1) hm).symm.trans hshift
-  constructor
-  · intro ht
-    have hm : ω 1 ∉ A :=
-      Function.notMem_of_lt_hittingAfter le_rfl (by rw [ht]; exact_mod_cast by omega)
-    rw [hstep hm, Nat.cast_add] at ht
-    exact ⟨hm, (WithTop.add_right_inj (WithTop.coe_ne_top (a := (1 : ℕ)))).mp ht⟩
-  · rintro ⟨hm, ht⟩
-    rw [hstep hm, ht, Nat.cast_add (n + 1) 1]
-
 /-- The state at the first entrance after time zero, restricted to paths whose entrance
 occurs at step `n + 1`, has the law of `n` transitions into the complement followed by
 one transition into the target. -/
-theorem markovChainLaw_dirac_hittingAfter_eq_succ (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (n : ℕ) (x : α) :
+theorem markovChainLaw_dirac_setOf_hittingAfter_eq_succ_and_mem
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (n : ℕ) (x : α) :
     markovChainLaw (Measure.dirac x) κ
         {ω | Function.hittingAfter ω A 1 = ↑(n + 1) ∧ ω (n + 1) ∈ B} =
       ((κ.restrict hA) ∘ₖ ((κ.restrict hA.compl) ^ n)) x B := by
@@ -68,8 +41,9 @@ theorem markovChainLaw_dirac_hittingAfter_eq_succ (hA : MeasurableSet A) (hB : M
     have hevent : {ω : ℕ → α | Function.hittingAfter ω A 1 = ↑(0 + 1 : ℕ) ∧
         ω (0 + 1) ∈ B} = (fun ω : ℕ → α => ω 1) ⁻¹' (B ∩ A) := by
       ext ω
-      simp only [zero_add, mem_ofPred_eq, mem_preimage, mem_inter_iff,
-        hittingAfter_one_eq_one_iff, and_comm]
+      have hstart : Function.hittingAfter ω A 1 = ↑(1 : ℕ) ↔ ω 1 ∈ A :=
+        hittingAfter_eq_start_iff
+      simp only [zero_add, mem_ofPred_eq, mem_preimage, mem_inter_iff, hstart, and_comm]
     rw [hevent, ← Measure.map_apply (measurable_pi_apply 1) (hB.inter hA),
       markovChainLaw_dirac_map_eval_one, pow_zero, ← Kernel.mul_def, mul_one,
       Kernel.restrict_apply' _ _ _ hB]
@@ -84,7 +58,7 @@ theorem markovChainLaw_dirac_hittingAfter_eq_succ (hA : MeasurableSet A) (hB : M
         ω (n + 1 + 1) ∈ B} = (shift α)^[1] ⁻¹' (E ∩ (fun ω => ω 0) ⁻¹' Aᶜ) := by
       ext ω
       simp only [mem_ofPred_eq, mem_preimage, mem_inter_iff, mem_compl_iff, E,
-        Function.iterate_one, shift_apply, zero_add, hittingAfter_one_eq_succ_succ_iff]
+        Function.iterate_one, shift_apply, zero_add, hittingAfter_eq_succ_iff (Nat.le_add_left 1 n)]
       tauto
     -- Condition on the first state and retain only transitions into the complement.
     rw [hevent, markovChainLaw_dirac_preimage_shift_iterate κ 1
@@ -112,10 +86,8 @@ theorem map_restrict_markovChainLaw_dirac_stoppedValue_hittingAfter
         {ω | Function.hittingAfter ω A 1 ≠ ⊤}).map
         (stoppedValue (fun n (ω : ℕ → α) => ω n) (fun ω => Function.hittingAfter ω A 1)) =
       (Kernel.sum fun n : ℕ => κ.restrict hA ∘ₖ ((κ.restrict hA.compl) ^ n)) x := by
-  let τ : (ℕ → α) → WithTop ℕ := fun ω => Function.hittingAfter ω A 1
+  set τ : (ℕ → α) → WithTop ℕ := fun ω => Function.hittingAfter ω A 1
   let E (n : ℕ) := τ ⁻¹' {↑(n + 1)}
-  change ((markovChainLaw (Measure.dirac x) κ).restrict {ω | τ ω ≠ ⊤}).map
-    (stoppedValue (fun n ω => ω n) τ) = _
   have hτ : Measurable τ := measurable_hittingAfter_coord hA 1
   have hE (n : ℕ) : MeasurableSet (E n) :=
     (measurableSet_singleton _).preimage hτ
@@ -150,6 +122,6 @@ theorem map_restrict_markovChainLaw_dirac_stoppedValue_hittingAfter
           {ω | Function.hittingAfter ω A 1 = ↑(n + 1) ∧ ω (n + 1) ∈ s} := by
         ext ω
         simp only [E, τ, mem_inter_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-      rw [hevent, markovChainLaw_dirac_hittingAfter_eq_succ κ hA hs n x]
+      rw [hevent, markovChainLaw_dirac_setOf_hittingAfter_eq_succ_and_mem κ hA hs n x]
 
 end EpsilonEridani
