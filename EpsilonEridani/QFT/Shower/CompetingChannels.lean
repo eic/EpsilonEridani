@@ -100,19 +100,33 @@ private theorem sum_nonneg_of_nonneg (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) :
 
 /-- The integral of the summed kernel diverges as the scale falls, as soon as that of one channel
 does. -/
-private theorem tendsto_integral_sum_atTop [Nonempty ι] (hK : ∀ j, ContinuousOn (K j) (Iic T))
-    (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
-    (hdiv : ∀ j, Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
+private theorem tendsto_integral_sum_atTop (hK : ∀ j, ContinuousOn (K j) (Iic T))
+    (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) {i : ι}
+    (hdiv : Tendsto (fun t => ∫ s in t..T, K i s) atBot atTop) :
     Tendsto (fun t => ∫ s in t..T, (∑ j, K j) s) atBot atTop := by
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  refine tendsto_atTop_mono' atBot ?_ (hdiv i)
-  filter_upwards [eventually_le_atBot T] with t ht
-  simp only [Finset.sum_apply]
-  rw [intervalIntegral.integral_finsetSum fun j _ => (hK j).intervalIntegrable_of_Iic ht]
-  -- Each kernel is non-negative below `T`, and at `T` by continuity.
-  exact Finset.single_le_sum (fun j _ => intervalIntegral.integral_nonneg ht fun u hu =>
-    le_on_closure (hK0 j) continuousOn_const (closure_Iio T ▸ hK j)
-      (by rw [closure_Iio]; exact hu.2)) (Finset.mem_univ i)
+  simpa only [Finset.sum_apply] using intervalIntegral.tendsto_integral_finsetSum_atBot_atTop
+    (Finset.mem_univ i) (fun j _ _ ha => (hK j).intervalIntegrable_of_Iic ha)
+    (fun j _ => hK0 j) hdiv
+
+/-- The emission law of the summed kernel `∑ j, K j` is a probability measure when every channel's
+kernel is continuous and non-negative below the hard scale and the integral of one of them
+diverges as the scale falls. -/
+theorem isProbabilityMeasure_emissionLaw_sum (hK : ∀ j, ContinuousOn (K j) (Iic T))
+    (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) {i : ι}
+    (hdiv : Tendsto (fun t => ∫ s in t..T, K i s) atBot atTop) :
+    IsProbabilityMeasure (emissionLaw (∑ j, K j) T) :=
+  isProbabilityMeasure_emissionLaw_of_continuousOn (continuousOn_sum hK) (sum_nonneg_of_nonneg hK0)
+    (tendsto_integral_sum_atTop hK hK0 hdiv)
+
+/-- The distribution function of the emission law of the summed kernel `∑ j, K j` is
+`emissionCDF (∑ j, K j) T` when every channel's kernel is continuous and non-negative below the
+hard scale and the integral of one of them diverges as the scale falls. -/
+theorem cdf_emissionLaw_sum (hK : ∀ j, ContinuousOn (K j) (Iic T))
+    (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) {i : ι}
+    (hdiv : Tendsto (fun t => ∫ s in t..T, K i s) atBot atTop) :
+    cdf (emissionLaw (∑ j, K j) T) = emissionCDF (∑ j, K j) T :=
+  cdf_emissionLaw_of_continuousOn (continuousOn_sum hK) (sum_nonneg_of_nonneg hK0)
+    (tendsto_integral_sum_atTop hK hK0 hdiv)
 
 /-! ### The largest proposal -/
 
@@ -124,16 +138,15 @@ theorem map_iSup_pi_emissionLaw [Nonempty ι] (hK : ∀ j, ContinuousOn (K j) (I
     (hdiv : ∀ j, Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     (Measure.pi fun j => emissionLaw (K j) T).map (fun x => ⨆ j, x j) =
       emissionLaw (∑ j, K j) T := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
   have _ (j : ι) := isProbabilityMeasure_emissionLaw_of_continuousOn (hK j) (hK0 j) (hdiv j)
-  have := isProbabilityMeasure_emissionLaw_of_continuousOn (continuousOn_sum hK)
-    (sum_nonneg_of_nonneg hK0) (tendsto_integral_sum_atTop hK hK0 hdiv)
+  have := isProbabilityMeasure_emissionLaw_sum hK hK0 (hdiv i)
   have hmax : (fun x : ι → ℝ => ⨆ j, x j) =
       fun x => Finset.univ.sup' Finset.univ_nonempty fun j => x j :=
     funext fun x => (Finset.sup'_univ_eq_ciSup x).symm
   refine Measure.eq_of_cdf _ _ (StieltjesFunction.ext fun x => ?_)
   rw [hmax, TauCeti.Probability.cdf_map_max_pi,
-    cdf_emissionLaw_of_continuousOn (continuousOn_sum hK) (sum_nonneg_of_nonneg hK0)
-      (tendsto_integral_sum_atTop hK hK0 hdiv)]
+    cdf_emissionLaw_sum hK hK0 (hdiv i)]
   simp only [cdf_emissionLaw_of_continuousOn (hK _) (hK0 _) (hdiv _), emissionCDF_apply]
   exact (sudakov_sum fun j _ => (hK j).intervalIntegrable_of_Iic (min_le_right x T)).symm
 
@@ -174,7 +187,8 @@ theorem map_restrict_pi_emissionLaw (hK : ∀ j, ContinuousOn (K j) (Iic T))
     rw [measure_congr Iio_ae_eq_Iic,
       emissionLaw_Iic_of_continuousOn (hK j) (hK0 j) (hdiv j) t, emissionCDF_of_le ht]
   rw [map_restrict_pi_setOfPred_forall_lt, emissionLaw_def (K i),
-    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov (hK i) (hK i)) hg.aemeasurable]
+    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov ((hK i).aemeasurable measurableSet_Iic)
+      fun _ ht => (hK i).intervalIntegrable_of_Iic ht) hg.aemeasurable]
   refine withDensity_congr_ae ((ae_restrict_mem measurableSet_Iic).mono fun t ht => ?_)
   dsimp only
   rw [Pi.mul_apply, hgT t ht, ← ENNReal.ofReal_mul' (Finset.prod_nonneg fun j _ =>
@@ -201,7 +215,8 @@ theorem map_restrict_pi_emissionLaw_eq_withDensity_div
     rw [← Finset.sum_fn]
     exact hKs.aemeasurable measurableSet_Iic
   rw [map_restrict_pi_emissionLaw hK hK0 hdiv i, emissionLaw_def,
-    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov hKs hKs) hg]
+    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov (hKs.aemeasurable measurableSet_Iic)
+      fun _ ht => hKs.intervalIntegrable_of_Iic ht) hg]
   refine withDensity_congr_ae ?_
   rw [← restrict_congr_set Iio_ae_eq_Iic]
   refine (ae_restrict_mem measurableSet_Iio).mono fun t (ht : t < T) => ?_

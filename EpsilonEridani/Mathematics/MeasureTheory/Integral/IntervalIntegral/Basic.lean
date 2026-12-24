@@ -26,6 +26,9 @@ integrable, and this spares them a separate integrability hypothesis on `f`.
 * `ContinuousOn.intervalIntegrable_of_Iic`: a function continuous on the half-line `Iic b` is
   interval integrable between any `a ≤ b` and `b`, the half-line form of
   `ContinuousOn.intervalIntegrable_of_Icc` used for kernels integrated up to a fixed upper limit.
+* `intervalIntegral.tendsto_integral_finsetSum_atBot_atTop`: for finitely many functions
+  non-negative below `b`, the integral up to `b` of their sum diverges as the lower limit falls as
+  soon as that of one of them does.
 -/
 
 public section
@@ -62,3 +65,21 @@ theorem ContinuousOn.intervalIntegrable_of_Iic {E : Type*} [NormedAddCommGroup E
     [IsLocallyFiniteMeasure μ] {u : ℝ → E} {a b : ℝ} (h : a ≤ b)
     (hu : ContinuousOn u (Set.Iic b)) : IntervalIntegrable u μ a b :=
   (hu.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc h
+
+/-- For finitely many functions non-negative below `b` and interval integrable up to `b`, the
+integral up to `b` of their sum diverges as the lower limit falls as soon as that of one of them
+does. -/
+theorem intervalIntegral.tendsto_integral_finsetSum_atBot_atTop {ι : Type*} {s : Finset ι}
+    {f : ι → ℝ → ℝ} {b : ℝ} {i : ι} (hi : i ∈ s)
+    (hf : ∀ j ∈ s, ∀ a ≤ b, IntervalIntegrable (f j) volume a b)
+    (hf0 : ∀ j ∈ s, ∀ x < b, 0 ≤ f j x)
+    (hdiv : Filter.Tendsto (fun a => ∫ x in a..b, f i x) Filter.atBot Filter.atTop) :
+    Filter.Tendsto (fun a => ∫ x in a..b, ∑ j ∈ s, f j x) Filter.atBot Filter.atTop := by
+  refine Filter.tendsto_atTop_mono' Filter.atBot ?_ hdiv
+  filter_upwards [Filter.eventually_le_atBot b] with a ha
+  rw [intervalIntegral.integral_finsetSum fun j hj => hf j hj a ha]
+  -- Each function is non-negative on `[a, b]` away from the null point `b`.
+  refine Finset.single_le_sum (fun j hj => intervalIntegral.integral_nonneg_of_ae_restrict ha ?_) hi
+  filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae (Measure.ae_ne volume b)]
+    with x hx hxb
+  exact hf0 j hj x (lt_of_le_of_ne hx.2 hxb)
