@@ -84,10 +84,13 @@ instance : DecidablePred IsWellFormed := fun s =>
 theorem IsWellFormed.record {s : Species} (h : s.IsWellFormed) : s.record.IsWellFormed :=
   h.1
 
-/-- Every mass the interval of a well-formed species allows at multiplier one is nonnegative. -/
+/-- Every mass the interval of a well-formed species allows at any multiplier `k ≤ 1` (in
+particular the central value, at `k = 0`) is nonnegative. -/
 theorem IsWellFormed.nonneg_of_mem_realInterval {s : Species} (h : s.IsWellFormed)
-    {m : Measured} (hm : m ∈ s.mass) {t : ℝ} (ht : t ∈ m.realInterval 1) : 0 ≤ t :=
-  le_trans (by exact_mod_cast h.2 m hm) ((Measured.mem_realInterval m 1).mp ht).1
+    {m : Measured} (hm : m ∈ s.mass) {k : ℚ≥0} (hk : k ≤ 1) {t : ℝ}
+    (ht : t ∈ m.realInterval k) : 0 ≤ t :=
+  le_trans (by exact_mod_cast (h.2 m hm).trans (m.lower_antitone hk))
+    ((Measured.mem_realInterval m k).mp ht).1
 
 /-- The antiparticle species: the antiparticle record, with the same mass, width, name and
 provenance. The body is exposed so that the antiparticle of a concrete species computes. -/
