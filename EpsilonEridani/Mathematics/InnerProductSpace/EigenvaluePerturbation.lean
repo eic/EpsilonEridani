@@ -182,7 +182,7 @@ theorem abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[𝕜] E} (hH : H.IsSy
     have hw0 : w = 0 := by
       have : (δ - |mu - lam| - ε) * ‖w‖ ≤ 0 := by simpa [ha0] using hwle
       exact norm_eq_zero.1 (le_antisymm (nonpos_of_mul_nonpos_right this hpos) (norm_nonneg _))
-    exact hφ.2 (by simp [hφw, ha0, hw0])
+    exact (hasEigenvector_iff.1 hφ).2 (by simp [hφw, ha0, hw0])
   have hapos : 0 < ‖a‖ := norm_pos_iff.2 ha
   -- Combine: `|mu - lam - v₀| ‖a‖ = ‖⟪r, w⟫‖ ≤ ‖r‖ ‖w‖ ≤ ‖r‖² ‖a‖ / (δ - |mu - lam| - ε)`.
   have hre : ((re v₀ : ℝ) : 𝕜) = v₀ := hV.coe_re_inner_apply_self ψ
@@ -221,15 +221,16 @@ theorem exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[
   have hψ0 : ψ ≠ 0 := by rintro rfl; simp at hψ
   -- The spectral gap bounds `H - lam` below on the invariant subspace orthogonal to `ψ`.
   have hinv : (𝕜 ∙ ψ)ᗮ ∈ invtSubmodule H := hH.orthogonalComplement_mem_invtSubmodule <|
-    (Submodule.span_singleton_le_iff_mem _ _).2 <| by
+    (mem_invtSubmodule H).2 <| (Submodule.span_singleton_le_iff_mem _ _).2 <| by
       rw [Submodule.mem_comap, hHψ]
       exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self ψ)
   have hgap' : ∀ w, ⟪ψ, w⟫_𝕜 = 0 → δ * ‖w‖ ≤ ‖H w - (lam : 𝕜) • w‖ := fun w hw ↦
-    hH.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn hinv hgap
+    hH.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn
+      ((mem_invtSubmodule_iff_forall_mem_of_mem H).1 hinv) hgap
       (Submodule.mem_orthogonal_singleton_iff_inner_right.2 hw)
   -- Weyl's inequality places an eigenvalue of `H + V` within `ε` of `lam`.
   have hlam : HasEigenvalue H (lam : 𝕜) :=
-    hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.2 hHψ, hψ0⟩
+    hasEigenvalue_of_hasEigenvector (hasEigenvector_iff.2 ⟨mem_eigenspace_iff.2 hHψ, hψ0⟩)
   obtain ⟨k, hk⟩ := hH.exists_eigenvalues_eq rfl hlam
   set mu := (hH.add hV).eigenvalues rfl k
   have hmu := (hH.add hV).hasEigenvalue_eigenvalues rfl k
