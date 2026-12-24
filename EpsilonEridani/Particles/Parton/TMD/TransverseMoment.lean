@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Parton.TMD.Reduction
 public import EpsilonEridani.Mathematics.Gaussian
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntegralEqImproperExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
+import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
 import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
@@ -145,6 +146,64 @@ theorem tendsto_truncatedTransverseMoment {M : ℝ} {n : ℕ} {F : GTMD.Transver
   simpa only [truncatedTransverseMoment_def, transverseMoment_def] using
     tendsto_setIntegral_ball_of_integrable 0 hF
 
+/-! ### Linearity in the profile -/
+
+/-- The transverse moment of a sum of profiles is the sum of their moments, when both moments
+exist. -/
+theorem transverseMoment_add {M : ℝ} {n : ℕ} {F G : GTMD.Transverse → ℝ}
+    (hF : Integrable fun kT => transverseMomentWeight M n kT * F kT)
+    (hG : Integrable fun kT => transverseMomentWeight M n kT * G kT) :
+    transverseMoment M n (F + G) = transverseMoment M n F + transverseMoment M n G := by
+  simp only [transverseMoment_def, Pi.add_apply, mul_add]
+  exact integral_add hF hG
+
+/-- The transverse moment of a difference of profiles is the difference of their moments, when
+both moments exist. -/
+theorem transverseMoment_sub {M : ℝ} {n : ℕ} {F G : GTMD.Transverse → ℝ}
+    (hF : Integrable fun kT => transverseMomentWeight M n kT * F kT)
+    (hG : Integrable fun kT => transverseMomentWeight M n kT * G kT) :
+    transverseMoment M n (F - G) = transverseMoment M n F - transverseMoment M n G := by
+  simp only [transverseMoment_def, Pi.sub_apply, mul_sub]
+  exact integral_sub hF hG
+
+theorem transverseMoment_const_mul (M : ℝ) (n : ℕ) (c : ℝ) (F : GTMD.Transverse → ℝ) :
+    transverseMoment M n (fun kT => c * F kT) = c * transverseMoment M n F := by
+  simp only [transverseMoment_def, ← integral_const_mul, mul_left_comm c]
+
+theorem transverseMoment_neg (M : ℝ) (n : ℕ) (F : GTMD.Transverse → ℝ) :
+    transverseMoment M n (-F) = -transverseMoment M n F := by
+  simp only [transverseMoment_def, Pi.neg_apply, mul_neg, integral_neg]
+
+/-- The truncated transverse moment of a sum of profiles is the sum of their truncated moments,
+when both integrands are integrable on the disc. -/
+theorem truncatedTransverseMoment_add {M Λ : ℝ} {n : ℕ} {F G : GTMD.Transverse → ℝ}
+    (hF : IntegrableOn (fun kT => transverseMomentWeight M n kT * F kT) (ball 0 Λ))
+    (hG : IntegrableOn (fun kT => transverseMomentWeight M n kT * G kT) (ball 0 Λ)) :
+    truncatedTransverseMoment M n Λ (F + G) =
+      truncatedTransverseMoment M n Λ F + truncatedTransverseMoment M n Λ G := by
+  simp only [truncatedTransverseMoment_def, Pi.add_apply, mul_add]
+  exact integral_add hF hG
+
+/-- The truncated transverse moment of a difference of profiles is the difference of their
+truncated moments, when both integrands are integrable on the disc. -/
+theorem truncatedTransverseMoment_sub {M Λ : ℝ} {n : ℕ} {F G : GTMD.Transverse → ℝ}
+    (hF : IntegrableOn (fun kT => transverseMomentWeight M n kT * F kT) (ball 0 Λ))
+    (hG : IntegrableOn (fun kT => transverseMomentWeight M n kT * G kT) (ball 0 Λ)) :
+    truncatedTransverseMoment M n Λ (F - G) =
+      truncatedTransverseMoment M n Λ F - truncatedTransverseMoment M n Λ G := by
+  simp only [truncatedTransverseMoment_def, Pi.sub_apply, mul_sub]
+  exact integral_sub hF hG
+
+theorem truncatedTransverseMoment_const_mul (M : ℝ) (n : ℕ) (Λ c : ℝ)
+    (F : GTMD.Transverse → ℝ) :
+    truncatedTransverseMoment M n Λ (fun kT => c * F kT) =
+      c * truncatedTransverseMoment M n Λ F := by
+  simp only [truncatedTransverseMoment_def, ← integral_const_mul, mul_left_comm c]
+
+theorem truncatedTransverseMoment_neg (M : ℝ) (n : ℕ) (Λ : ℝ) (F : GTMD.Transverse → ℝ) :
+    truncatedTransverseMoment M n Λ (-F) = -truncatedTransverseMoment M n Λ F := by
+  simp only [truncatedTransverseMoment_def, Pi.neg_apply, mul_neg, integral_neg]
+
 /-! ### Azimuthally symmetric profiles -/
 
 /-- **Polar coordinates for a transverse moment.** The `n`-th moment of an azimuthally symmetric
@@ -245,8 +304,8 @@ theorem integrableOn_ball_inverseSquareTail {k₀ : ℝ} (hk₀ : 0 < k₀) (Λ 
 exact value is `2π log(Λ / k₀)` (`setIntegral_ball_inverseSquareTail`). -/
 theorem tendsto_setIntegral_ball_inverseSquareTail_atTop {k₀ : ℝ} (hk₀ : 0 < k₀) :
     Tendsto (fun Λ => ∫ kT in ball 0 Λ, inverseSquareTail k₀ kT) atTop atTop := by
-  refine Tendsto.congr' ?_ ((tendsto_log_atTop.comp
-    (tendsto_id.atTop_div_const hk₀)).const_mul_atTop (by positivity : (0 : ℝ) < 2 * π))
+  refine Tendsto.congr' ?_
+    ((tendsto_log_div_const_atTop hk₀.ne').const_mul_atTop (by positivity : (0 : ℝ) < 2 * π))
   filter_upwards [eventually_ge_atTop k₀] with Λ hΛ
   exact (setIntegral_ball_inverseSquareTail hk₀ hΛ).symm
 
@@ -349,12 +408,23 @@ mean squared transverse momentum `⟨k_T²⟩ = 2 w²` has `n`-th transverse mom
 theorem transverseMoment_gaussianProfile (M : ℝ) (n : ℕ) {w : ℝ} (hw : w ≠ 0) :
     transverseMoment M n (Gaussian.gaussianProfile w) = n.factorial * (w ^ 2 / M ^ 2) ^ n := by
   have hdim : (Module.finrank ℝ GTMD.Transverse : ℝ) / 2 = 1 := by simp
-  -- Both sides are linear in `((2 M²)⁻¹)ⁿ`, which vanishes for `M = 0`.
-  have hratio : ((2 * M ^ 2)⁻¹) ^ n / ((2 * w ^ 2)⁻¹) ^ n = (w ^ 2 / M ^ 2) ^ n := by
-    rw [← div_pow, inv_div_inv, mul_div_mul_left _ _ two_ne_zero]
+  -- Both sides are linear in `((2 M²)⁻¹)ⁿ`, which vanishes for `M = 0`; this expresses it through
+  -- the Gaussian's own scale `((2 w²)⁻¹)ⁿ`.
+  have hratio : ((2 * w ^ 2)⁻¹) ^ n * ((M ^ 2)⁻¹ ^ n * w ^ (2 * n)) = ((2 * M ^ 2)⁻¹) ^ n := by
+    rw [pow_mul, ← mul_pow, ← mul_pow]
+    congr 1
+    field_simp
   have hπ : π ≠ 0 := pi_ne_zero
-  rw [transverseMoment_def, transverseMomentWeight_mul_gaussianProfile, integral_const_mul,
-    TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (by positivity) n]
+  -- Pull the normalisation `(2π w²)⁻¹` of the profile out of the moment, then the constant
+  -- `((2 M²)⁻¹)ⁿ` of the weight out of the integral, leaving a radial Gaussian moment.
+  have hG : Gaussian.gaussianProfile w =
+      fun kT => (2 * π * w ^ 2)⁻¹ * exp (-(2 * w ^ 2)⁻¹ * ‖kT‖ ^ 2) := by
+    ext kT
+    rw [Gaussian.gaussianProfile_apply, neg_div, div_eq_inv_mul, neg_mul]
+  rw [hG, transverseMoment_const_mul, transverseMoment_def]
+  simp only [transverseMomentWeight_def, div_eq_inv_mul, mul_pow, ← pow_mul, mul_assoc,
+    integral_const_mul]
+  rw [TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (by positivity) n]
   simp only [hdim, rpow_one, ascPochhammer_eval_one, ← hratio]
   field_simp
 
