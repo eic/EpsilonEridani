@@ -111,6 +111,29 @@ theorem orderConvolution_sub_left (C D : ℕ → Flavor → ℝ → CoefficientF
       orderConvolution C f n x Q - orderConvolution D f n x Q := by
   simp [orderConvolution_def, Finset.sum_sub_distrib]
 
+/-- The order-`n` sum splits into the order-zero coefficient functionals, which meet the
+order-`n` densities, and the terms with densities of order `l < n`. -/
+theorem orderConvolution_eq_sum_add_sum_range (C : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
+    orderConvolution C f n x Q =
+      ∑ i, convolve (C 0 i Q) (fun z => f n i z Q) x +
+        ∑ l ∈ Finset.range n, ∑ i, convolve (C (n - l) i Q) (fun z => f l i z Q) x := by
+  rw [orderConvolution_def, ← Finset.Nat.sum_antidiagonal_swap]
+  simp only [Prod.fst_swap, Prod.snd_swap]
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun l k => ∑ i, convolve (C k i Q) (fun z => f l i z Q) x),
+    Finset.sum_range_succ, Nat.sub_self, add_comm]
+
+/-- At `0 < x`, the order-`n` sum involves the densities of order at most `n` only through their
+values on `(0, 1]`. -/
+theorem orderConvolution_congr_of_eqOn (C : ℕ → Flavor → ℝ → CoefficientFunctional)
+    {f g : ℕ → Flavor → ℝ → ℝ → ℝ} {n : ℕ} {Q : ℝ}
+    (h : ∀ l ≤ n, ∀ i, EqOn (fun z => f l i z Q) (fun z => g l i z Q) (Ioc 0 1)) {x : ℝ}
+    (hx : 0 < x) : orderConvolution C f n x Q = orderConvolution C g n x Q := by
+  rw [orderConvolution_def, orderConvolution_def]
+  exact Finset.sum_congr rfl fun _ hkl => Finset.sum_congr rfl fun i _ =>
+    convolve_congr_of_eqOn _ (h _ (antidiagonal.snd_le hkl) i) hx
+
 /-- If only the Born coefficient functionals `w i δ(1 - z)` are present, the order-`n`
 convolution is the weighted sum of the order-`n` densities for `x ≤ 1`. In DIS the weights
 are squared partonic charges. -/

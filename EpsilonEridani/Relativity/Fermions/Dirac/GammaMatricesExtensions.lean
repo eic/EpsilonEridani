@@ -41,7 +41,8 @@ For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-lin
 `v ↦ γ⁰ /v`, whose matrix in the chiral basis is Hermitian. Consequently `γ⁰` is self-adjoint
 and the Dirac conjugate `γ⁰ /v† γ⁰` of Clifford multiplication is `/v`
 (`EpsilonEridani.chiralAdjoint_gammaMatrix`). Likewise `γ⁵` is self-adjoint
-(`EpsilonEridani.chiralAdjoint_gamma5`) and the spin tensor is its own Dirac conjugate,
+(`EpsilonEridani.chiralAdjoint_gamma5`), and real in the chiral basis
+(`EpsilonEridani.chiralConj_gamma5`), and the spin tensor is its own Dirac conjugate,
 `σ^{vw}† = γ⁰ σ^{vw} γ⁰` (`EpsilonEridani.chiralAdjoint_sigmaMatrix`).
 -/
 
@@ -224,6 +225,14 @@ theorem chiralAdjoint_gamma5 : chiralAdjoint gamma5 = gamma5 := by
   congr 1
   ext i
   fin_cases i <;> simp
+
+/-- Chirality is real in the chiral basis. -/
+@[simp]
+theorem chiralConj_gamma5 : chiralConj gamma5 = gamma5 := by
+  apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+  rw [Module.End.toMatrix_chiralConj, gamma5_toMatrix]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The Dirac conjugate of the spin tensor is itself: the chiral adjoint of `σ^{vw}` is
 `γ⁰ σ^{vw} γ⁰`. -/

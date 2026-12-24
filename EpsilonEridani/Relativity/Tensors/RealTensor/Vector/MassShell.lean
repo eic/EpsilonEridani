@@ -46,7 +46,7 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   and leaves the energy unchanged (`onShellEnergy_massShellMap_of_timeComponent_eq_one`).
 
 The invariant measure on the shell is in
-`EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace`.
+`EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.Basic`.
 -/
 
 public section

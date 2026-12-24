@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.SpecialFunctions.Gegenbauer.HilbertBasi
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 public import EpsilonEridani.Mathematics.Probability.Distributions.BetaExtensions
+import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Probability.Distributions.Beta.Symmetric
 
@@ -59,6 +60,8 @@ Gegenbauer coefficients of a function of the fraction are a complete invariant o
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalMeasure_univ`: the total mass is `1 / 6`.
 * `ContinuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure`: a function continuous on
   `[0, 1]` is integrable for the measure.
+* `EpsilonEridani.integral_eval_mul_self_gegenbauerThreeHalvesUnitIntervalMeasure_eq_zero_iff`: the
+  weighted pairing is definite on polynomials.
 * `integral_gegenbauerThreeHalvesMeasure_eq_smul_integral_gegenbauerThreeHalvesUnitIntervalMeasure`:
   the change of variable `∫ f(x) (1 - x²) dx = 8 ∫ f(2u - 1) u (1 - u) du`, for every function,
   with its inverse
@@ -195,6 +198,31 @@ theorem _root_.ContinuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure 
   refine (ContinuousOn.integrableOn_Icc ?_).mono_set Set.Ioc_subset_Icc_self
   simp_rw [ENNReal.toReal_ofReal']
   exact (by fun_prop : Continuous fun u : ℝ => max (u * (1 - u)) 0).continuousOn.smul hf
+
+open Polynomial in
+/-- **The pairing is definite on polynomials**: a polynomial whose square integrates to zero
+against `gegenbauerThreeHalvesUnitIntervalMeasure` is zero, the weight `u (1 - u)` being positive
+on `(0, 1)` and a non-zero polynomial having finitely many roots. -/
+theorem integral_eval_mul_self_gegenbauerThreeHalvesUnitIntervalMeasure_eq_zero_iff {r : ℝ[X]} :
+    ∫ u, r.eval u * r.eval u ∂gegenbauerThreeHalvesUnitIntervalMeasure = 0 ↔ r = 0 := by
+  refine ⟨fun h => ?_, fun h => by simp [h]⟩
+  set P : ℝ[X] := X * (1 - X) * r * r
+  have hP : ∀ u, (u * (1 - u)) • (r.eval u * r.eval u) = P.eval u := fun u => by
+    simp only [P, smul_eq_mul, eval_mul, eval_sub, eval_one, eval_X]
+    ring
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral] at h
+  simp_rw [hP] at h
+  have hnn : 0 ≤ᵐ[volume.restrict (Set.Ioc (0 : ℝ) 1)] fun u => P.eval u := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
+    rw [← hP, Pi.zero_apply, smul_eq_mul]
+    exact mul_nonneg (mul_nonneg hu.1.le (sub_nonneg.2 hu.2)) (mul_self_nonneg _)
+  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae hnn
+    (P.continuous.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self)).1 h
+  rw [Measure.restrict_congr_set Ioc_ae_eq_Icc] at hae
+  by_contra hr
+  have h1X : (1 - X : ℝ[X]) ≠ 0 := fun h => by simpa using congrArg (eval 0) h
+  exact not_polynomialEval_ae_eq_zero_restrict_Icc_of_ne_zero zero_lt_one
+    (mul_ne_zero (mul_ne_zero (mul_ne_zero X_ne_zero h1X) hr) hr) hae
 
 /-! ### The change of variable `x = 2u - 1` -/
 

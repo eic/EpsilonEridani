@@ -25,7 +25,7 @@ couplings `ℓ` and target densities `f`, at `x ≠ 0`,
 `asymmetryPVSlope =
   -(P Σᵢ eᵢ C₁ᵢ (qᵢ + qbarᵢ) + Y₋ Σᵢ eᵢ C₂ᵢ (qᵢ - qbarᵢ)) / (q P Σᵢ eᵢ² (qᵢ + qbarᵢ))`,
 
-with `C₁ᵢ = 2 g_A^ℓ g_V^i`, `C₂ᵢ = 2 g_V^ℓ g_A^i` (`FermionNeutralCurrentCouplings.c1`, `.c2`),
+with `C₁ᵢ = 2 g_A^ℓ g_V^i`, `C₂ᵢ = 2 g_V^ℓ g_A^i` (`VectorAxialCouplings.c1`, `.c2`),
 `q` the beam charge and `P = Y₊ - 2 M² x² y² / Q²` the parity-even inelasticity factor of a
 Callan-Gross pair (`P = Y₊` at zero target mass). No structure function remains: the asymmetry
 is a ratio of flavour sums of the densities with coupling weights.
@@ -108,8 +108,8 @@ variable {Flavor : Type} [Fintype Flavor]
 
 section partonModel
 
-variable (M x Q2 y q : ℝ) (ℓ : FermionNeutralCurrentCouplings) (e : Flavor → ℝ)
-  (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+variable (M x Q2 y q : ℝ) (ℓ : VectorAxialCouplings) (e : Flavor → ℝ)
+  (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor))
 
 /-- **The parton-model form of the asymmetry slope.** At `x ≠ 0`, on the leading-order
 structure functions the slope of the single-spin asymmetry is
@@ -125,11 +125,11 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO (hx : x ≠ 0) :
   -- Pull the constant couplings out of the flavour sums.
   have hA : ∑ i, e i * ℓ.c1 (c i) * quarkAddAntiquark f i x Q2 =
       2 * ℓ.gA * ∑ i, e i * (c i).gV * quarkAddAntiquark f i x Q2 := by
-    simp only [Finset.mul_sum, FermionNeutralCurrentCouplings.c1_def]
+    simp only [Finset.mul_sum, VectorAxialCouplings.c1_def]
     exact Finset.sum_congr rfl fun i _ => by ring
   have hB : ∑ i, e i * ℓ.c2 (c i) * quarkSubAntiquark f i x Q2 =
       2 * ℓ.gV * ∑ i, e i * (c i).gA * quarkSubAntiquark f i x Q2 := by
-    simp only [Finset.mul_sum, FermionNeutralCurrentCouplings.c2_def]
+    simp only [Finset.mul_sum, VectorAxialCouplings.c2_def]
     exact Finset.sum_congr rfl fun i _ => by ring
   have hB2 : xf3NCLO e (fun i => (c i).gA) f x Q2 =
       x * (2 * ∑ i, e i * (c i).gA * quarkSubAntiquark f i x Q2) := by
@@ -206,7 +206,7 @@ theorem isoscalarAsymmetryPVSlope_eq_isoscalarAsymmetryPVSlope_one_add :
     isoscalarAsymmetryPVSeaRemainder_def]
   ring
 
-variable [DecidableEq Flavor] (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings)
+variable [DecidableEq Flavor] (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings)
   (f : Pdf (Species Flavor))
 
 /-- The contribution of the flavours other than `u` and `d` to the slope of the single-spin

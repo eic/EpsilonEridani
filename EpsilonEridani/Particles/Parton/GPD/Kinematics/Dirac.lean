@@ -9,11 +9,14 @@ public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
 
 /-!
-# Dirac structures at minimum transfer
+# Dirac structures at minimum and strict transfer
 
 The collinearity of the hadron momenta and normalized light-cone direction at minimum
 transfer relates their slashes between mass-shell factors. This relation controls
 the degeneracy of the vector and axial GPD decompositions.
+At strict transfer the normalized light-cone slash and scalar structures between
+opposite-mass Dirac numerators are independent. This independence gives coefficient
+uniqueness in the axial and tensor GPD decompositions.
 -/
 
 public section
@@ -69,5 +72,47 @@ theorem smul_diracMassShellNumerator_mul_eq_skewness_smul_of_tMom_eq_tZero
     field_simp
   rw [smul_smul, smul_smul, hr, div_mul_eq_mul_div] at hs
   exact hs
+
+/-- The normalized slash and scalar structures between opposite-mass Dirac numerators
+are independent at strict transfer. This also applies to the pseudoscalar and axial
+structures after removing a chirality insertion on the right. -/
+theorem diracMassShellNumerator_mul_slash_add_mul_neg_eq_zero_iff
+    (ht : K.tMom < tZero M K.skewness) (a b : ℂ) :
+    diracMassShellNumerator K.pPrime M *
+        (a • slash K.normalizedLightConeDirection + b • (1 : Matrix (Fin 4) (Fin 4) ℂ)) *
+        diracMassShellNumerator K.p (-M) = 0 ↔ a = 0 ∧ b = 0 := by
+  refine ⟨fun h => ?_, fun ⟨ha, hb⟩ => by simp [ha, hb]⟩
+  let N := slash K.normalizedLightConeDirection
+  let S := diracMassShellNumerator K.pPrime M
+  let T := diracMassShellNumerator K.p (-M)
+  have htrace (A : Matrix (Fin 4) (Fin 4) ℂ) :
+      a * trace (A * (S * N * T)) + b * trace (A * (S * 1 * T)) = 0 := by
+    have he := congrArg (fun B => trace (A * B)) h
+    simpa only [N, S, T, mul_add, add_mul, smul_mul_assoc, mul_smul_comm,
+      trace_add, trace_smul, smul_eq_mul, mul_zero, trace_zero] using he
+  have h1 := htrace 1
+  have h2 := htrace N
+  simp only [N, S, T, trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator] at h1 h2
+  have h1' : 8 * (M : ℂ) * (K.skewness : ℂ) * a - 2 * (K.tMom : ℂ) * b = 0 := by
+    convert h1 using 1
+    simp [trace_diracSlash_mul_diracSlash, minkowskiProduct_symm K.pPrime,
+      K.minkowskiProduct_p_pPrime_eq]
+    ring
+  have h2' : 8 * (1 - (K.skewness : ℂ) ^ 2) * a + 8 * (M : ℂ) * (K.skewness : ℂ) * b = 0 := by
+    convert h2 using 1
+    simp [trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
+      trace_diracSlash_mul_diracSlash, minkowskiProduct_symm K.pPrime]
+    ring
+  have hd : (1 - (K.skewness : ℂ) ^ 2) * (K.tMom : ℂ) +
+      4 * (K.skewness : ℂ) ^ 2 * (M : ℂ) ^ 2 ≠ 0 := by
+    exact_mod_cast ((lt_tZero_iff M K.abs_skewness_lt_one K.tMom).mp ht).ne
+  have ha : ((1 - (K.skewness : ℂ) ^ 2) * (K.tMom : ℂ) +
+      4 * (K.skewness : ℂ) ^ 2 * (M : ℂ) ^ 2) * a = 0 := by
+    linear_combination (M : ℂ) * (K.skewness : ℂ) / 2 * h1' + (K.tMom : ℂ) / 8 * h2'
+  have hb : ((1 - (K.skewness : ℂ) ^ 2) * (K.tMom : ℂ) +
+      4 * (K.skewness : ℂ) ^ 2 * (M : ℂ) ^ 2) * b = 0 := by
+    linear_combination -(1 - (K.skewness : ℂ) ^ 2) / 2 * h1' +
+      (M : ℂ) * (K.skewness : ℂ) / 2 * h2'
+  exact ⟨(mul_eq_zero.mp ha).resolve_left hd, (mul_eq_zero.mp hb).resolve_left hd⟩
 
 end EpsilonEridani.Particles.Parton.GPD.OffForwardKinematics

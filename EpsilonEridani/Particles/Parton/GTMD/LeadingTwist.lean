@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.FreeModule.Finite.MatrixExtensions
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
+public import EpsilonEridani.Relativity.Fermions.Dirac.SpaceTimeReflection
 
 /-!
 # The leading-twist Dirac structures
@@ -70,6 +71,9 @@ by a transverse vector, and `γ⁻` have no leading-twist part.
   the two directions of a transverse basis form a basis of the leading-twist structures. The
   independence rests on that of `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` on the good spinors
   (`LightConeBasis.linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pair`).
+* `spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul`: under the space-time
+  reflection `Γ ↦ S Γ* S` (`EpsilonEridani.spaceTimeReflectionSpin`), `γ⁺` is fixed and `γ⁺γ⁵`,
+  `iσ^{t₁+}γ⁵`, `iσ^{t₂+}γ⁵` change sign.
 
 ## References
 
@@ -341,5 +345,22 @@ theorem leadingTwistBasis_apply {t₁ t₂ : Lorentz.Vector} (ht₁ : t₁ ∈ L
     (leadingTwistBasis L ht₁ ht₂ ht i : Module.End ℂ Dirac) =
       leadingTwistProjections L t₁ t₂ i := by
   simp [leadingTwistBasis, Basis.span_apply]
+
+/-- **The leading-twist projections under space-time reflection.** Conjugation by the spin matrix
+`S` of the space-time reflection after complex conjugation fixes `γ⁺` and reverses the sign of
+`γ⁺γ⁵`, `iσ^{t₁+}γ⁵` and `iσ^{t₂+}γ⁵`, for all real Lorentz vectors `t₁`, `t₂`. These signs enter
+the space-time reflection law of the quark correlator
+(`GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_leadingTwistProjections`), which relates
+the two staples between space-time-reflected hadron states. -/
+theorem spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul
+    (t₁ t₂ : Lorentz.Vector) (i : Fin 4) :
+    spaceTimeReflectionSpin * chiralConj (leadingTwistProjections L t₁ t₂ i) *
+        spaceTimeReflectionSpin =
+      (![1, -1, -1, -1] i : ℂ) • leadingTwistProjections L t₁ t₂ i := by
+  fin_cases i
+  · simp
+  · simpa using spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul L.nMinus
+  · simpa using spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul_gamma5_mul t₁ L.nMinus
+  · simpa using spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul_gamma5_mul t₂ L.nMinus
 
 end EpsilonEridani.Particles.Parton.GTMD

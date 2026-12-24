@@ -46,6 +46,8 @@ spanning trees enter so that a disconnected graph does not get the polynomial `0
   `G` is a forest.
 * `eval_symanzikU_pos`: `U_G` is positive at every point with positive edge coordinates.
 * `notMem_vars_symanzikU_of_isBridge`: the variable of a bridge does not occur in `U_G`.
+* `X_mul_symanzikU_deleteEdges`: `X e * U_{G \ e}` as a sum over the spanning forests of
+  `G \ e`.
 * `symanzikU_eq_X_mul_of_isLoopAt`: the variable of a self-loop `e` divides `U_G`, with quotient
   the polynomial of `G` with `e` deleted.
 
@@ -210,19 +212,30 @@ theorem notMem_vars_symanzikU_of_isBridge [Finite E(G)] (he : G.IsBridge e) :
     indicator_of_notMem fun h : e ∈ E(G) \ F => h.2 (he.mem_of_isSpanningForest hF)] at hen
   exact hen rfl
 
+/-- **Deleting an edge.** Multiplying the first Symanzik polynomial of `G` with an edge `e`
+deleted by `X e` gives the sum, over the spanning forests `F` of `G \ e`, of the monomial of the
+complement of `F` in all of `E(G)`: the deleted edge `e` lies in every such complement. -/
+theorem X_mul_symanzikU_deleteEdges [Finite E(G)] (he : e ∈ E(G)) :
+    X e * symanzikU R (G.deleteEdges {e}) =
+      ∑ᶠ F ∈ {F | (G.deleteEdges {e}).IsSpanningForest F},
+        ∏ᶠ f ∈ E(G) \ F, (X f : MvPolynomial β R) := by
+  rw [symanzikU_def, mul_finsum_mem' _ _ finite_setOf_isSpanningForest]
+  refine finsum_mem_congr rfl fun F hF => ?_
+  have heF : e ∉ F := hF.notMem_of_deleteEdges_singleton
+  -- The complement in `E(G)` of `F` is that in `E(G \ e)` together with `e`.
+  have hcompl : E(G) \ F = insert e (E(G.deleteEdges {e}) \ F) := by
+    ext f
+    obtain rfl | hfe := eq_or_ne f e
+    · simp [he, heF]
+    · simp [hfe]
+  rw [hcompl, finprod_mem_insert _ (by simp) (toFinite _)]
+
 /-- **Self-loops.** The variable of a self-loop `e` divides the first Symanzik polynomial, with
 quotient the first Symanzik polynomial of the graph with `e` deleted. -/
 theorem symanzikU_eq_X_mul_of_isLoopAt [Finite E(G)] {x : α} (h : G.IsLoopAt e x) :
     symanzikU R G = X e * symanzikU R (G.deleteEdges {e}) := by
   have hS : {F | (G.deleteEdges {e}).IsSpanningForest F} = {F | G.IsSpanningForest F} :=
     Set.ext fun _ => h.isSpanningForest_deleteEdges_iff
-  rw [symanzikU_def, symanzikU_def, hS, mul_finsum_mem' _ _ finite_setOf_isSpanningForest]
-  refine finsum_mem_congr rfl fun F hF => ?_
-  -- The complement of a spanning forest contains the self-loop `e`.
-  have heF : e ∉ F := h.notMem_of_isForest_restrict hF.isForest
-  have hcompl : E(G) \ F = insert e (E(G.deleteEdges {e}) \ F) := by
-    ext f
-    obtain rfl | hfe := eq_or_ne f e <;> simp [*, h.edge_mem]
-  rw [hcompl, finprod_mem_insert _ (by simp) (toFinite _)]
+  rw [X_mul_symanzikU_deleteEdges h.edge_mem, hS, symanzikU_def]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

@@ -77,6 +77,11 @@ The quark-parton model makes the following consequences exact at leading order.
 
 * `f2CCMinusLO`, `xf3CCMinusLO`: `F₂` and `x F₃` for `W⁻` absorption.
 * `f2CCPlusLO`, `xf3CCPlusLO`: `F₂` and `x F₃` for `W⁺` absorption.
+* `wMinusSpecies`, `wPlusSpecies`: the parton species that absorb a `W⁻` and a `W⁺`, whose
+  densities are the ones that enter the structure functions (`dependsOn_f2CCMinusLO` and its
+  siblings). They are swapped by charge conjugation (`conj_mem_wMinusSpecies_iff`,
+  `preimage_conj_wMinusSpecies`) and are disjoint exactly when no flavour is both up-type and
+  down-type (`disjoint_wMinusSpecies_wPlusSpecies_iff`).
 
 ## References
 
@@ -591,6 +596,170 @@ theorem xf3CCMinusLO_speciesSwapFlavor :
   simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
 
 end Isospin
+
+/-!
+## The species that absorb a `W`
+-/
+
+section AbsorbingSpecies
+
+omit [Fintype ι] [Fintype κ]
+
+/-- The parton species that absorb a `W⁻`, the species whose densities enter `f2CCMinusLO` and
+`xf3CCMinusLO`: the up-type quarks and the down-type antiquarks. -/
+def wMinusSpecies (up : ι → Flavor) (down : κ → Flavor) : Set (Species Flavor) :=
+  Set.range (fun i => quark (up i)) ∪ Set.range (fun j => antiquark (down j))
+
+/-- The parton species that absorb a `W⁺`, the species whose densities enter `f2CCPlusLO` and
+`xf3CCPlusLO`: the down-type quarks and the up-type antiquarks. -/
+def wPlusSpecies (up : ι → Flavor) (down : κ → Flavor) : Set (Species Flavor) :=
+  Set.range (fun j => quark (down j)) ∪ Set.range (fun i => antiquark (up i))
+
+/-- A species absorbs a `W⁻` exactly when it is an up-type quark or a down-type antiquark. -/
+theorem mem_wMinusSpecies_iff (s : Species Flavor) :
+    s ∈ wMinusSpecies up down ↔ (∃ i, quark (up i) = s) ∨ ∃ j, antiquark (down j) = s :=
+  Iff.rfl
+
+/-- A species absorbs a `W⁺` exactly when it is a down-type quark or an up-type antiquark. -/
+theorem mem_wPlusSpecies_iff (s : Species Flavor) :
+    s ∈ wPlusSpecies up down ↔ (∃ j, quark (down j) = s) ∨ ∃ i, antiquark (up i) = s :=
+  Iff.rfl
+
+/-- A quark absorbs a `W⁻` exactly when its flavour is up-type. -/
+@[simp]
+theorem quark_mem_wMinusSpecies_iff (a : Flavor) :
+    quark a ∈ wMinusSpecies up down ↔ a ∈ Set.range up := by
+  simp [mem_wMinusSpecies_iff]
+
+/-- An antiquark absorbs a `W⁻` exactly when its flavour is down-type. -/
+@[simp]
+theorem antiquark_mem_wMinusSpecies_iff (a : Flavor) :
+    antiquark a ∈ wMinusSpecies up down ↔ a ∈ Set.range down := by
+  simp [mem_wMinusSpecies_iff]
+
+/-- The gluon does not absorb a `W⁻`. -/
+@[simp]
+theorem gluon_notMem_wMinusSpecies : Species.gluon ∉ wMinusSpecies up down := by
+  simp [mem_wMinusSpecies_iff]
+
+/-- A quark absorbs a `W⁺` exactly when its flavour is down-type. -/
+@[simp]
+theorem quark_mem_wPlusSpecies_iff (a : Flavor) :
+    quark a ∈ wPlusSpecies up down ↔ a ∈ Set.range down := by
+  simp [mem_wPlusSpecies_iff]
+
+/-- An antiquark absorbs a `W⁺` exactly when its flavour is up-type. -/
+@[simp]
+theorem antiquark_mem_wPlusSpecies_iff (a : Flavor) :
+    antiquark a ∈ wPlusSpecies up down ↔ a ∈ Set.range up := by
+  simp [mem_wPlusSpecies_iff]
+
+/-- The gluon does not absorb a `W⁺`. -/
+@[simp]
+theorem gluon_notMem_wPlusSpecies : Species.gluon ∉ wPlusSpecies up down := by
+  simp [mem_wPlusSpecies_iff]
+
+/-- The charge conjugate of a species absorbs a `W⁻` exactly when the species absorbs a `W⁺`. -/
+@[simp]
+theorem conj_mem_wMinusSpecies_iff (s : Species Flavor) :
+    s.conj ∈ wMinusSpecies up down ↔ s ∈ wPlusSpecies up down := by
+  cases s <;> simp [Species.conj_quark, Species.conj_antiquark, Species.conj_gluon]
+
+/-- The charge conjugate of a species absorbs a `W⁺` exactly when the species absorbs a `W⁻`. -/
+@[simp]
+theorem conj_mem_wPlusSpecies_iff (s : Species Flavor) :
+    s.conj ∈ wPlusSpecies up down ↔ s ∈ wMinusSpecies up down := by
+  rw [← conj_mem_wMinusSpecies_iff, Species.conj_conj]
+
+/-- Charge conjugation carries the species absorbing a `W⁺` onto those absorbing a `W⁻`: the
+preimage of `wMinusSpecies` under `Species.conj` is `wPlusSpecies`. -/
+@[simp]
+theorem preimage_conj_wMinusSpecies :
+    Species.conj ⁻¹' wMinusSpecies up down = wPlusSpecies up down :=
+  Set.ext (conj_mem_wMinusSpecies_iff up down)
+
+/-- The preimage of `wPlusSpecies` under `Species.conj` is `wMinusSpecies`. -/
+@[simp]
+theorem preimage_conj_wPlusSpecies :
+    Species.conj ⁻¹' wPlusSpecies up down = wMinusSpecies up down :=
+  Set.ext (conj_mem_wPlusSpecies_iff up down)
+
+/-- **The two charged-current channels select disjoint species** exactly when no flavour is both
+up-type and down-type. -/
+theorem disjoint_wMinusSpecies_wPlusSpecies_iff :
+    Disjoint (wMinusSpecies up down) (wPlusSpecies up down) ↔ ∀ i j, up i ≠ down j := by
+  grind [wMinusSpecies, wPlusSpecies, Set.disjoint_union_left, Set.disjoint_union_right,
+    Set.disjoint_range_iff]
+
+end AbsorbingSpecies
+
+/-!
+## Dependence on the mixing matrix and on the parton densities
+-/
+
+section Dependence
+
+variable {up down f x Q2}
+
+/-- `F₂^{W⁻}` depends on the mixing matrix only through the moduli of its entries. -/
+theorem f2CCMinusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
+    f2CCMinusLO V up down f x Q2 = f2CCMinusLO W up down f x Q2 := by
+  simp only [f2CCMinusLO_def, hVW]
+
+/-- `x F₃^{W⁻}` depends on the mixing matrix only through the moduli of its entries. -/
+theorem xf3CCMinusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
+    xf3CCMinusLO V up down f x Q2 = xf3CCMinusLO W up down f x Q2 := by
+  simp only [xf3CCMinusLO_def, hVW]
+
+/-- `F₂^{W⁺}` depends on the mixing matrix only through the moduli of its entries. -/
+theorem f2CCPlusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
+    f2CCPlusLO V up down f x Q2 = f2CCPlusLO W up down f x Q2 := by
+  simp only [f2CCPlusLO_def, hVW]
+
+/-- `x F₃^{W⁺}` depends on the mixing matrix only through the moduli of its entries. -/
+theorem xf3CCPlusLO_eq_of_norm_eq {W : Matrix ι κ ℂ} (hVW : ∀ i j, ‖V i j‖ = ‖W i j‖) :
+    xf3CCPlusLO V up down f x Q2 = xf3CCPlusLO W up down f x Q2 := by
+  simp only [xf3CCPlusLO_def, hVW]
+
+variable (V up down x Q2)
+
+/-- **Flavour selection for `F₂^{W⁻}`.** It depends on the parton densities only through those of
+the species that absorb a `W⁻`. -/
+theorem dependsOn_f2CCMinusLO :
+    DependsOn (fun f : Pdf (Species Flavor) => f2CCMinusLO V up down f x Q2)
+      (wMinusSpecies up down) := by
+  intro f f' hff'
+  simp only [f2CCMinusLO_def, fun i => hff' (quark (up i)) (by simp),
+    fun j => hff' (antiquark (down j)) (by simp)]
+
+/-- **Flavour selection for `x F₃^{W⁻}`.** It depends on the parton densities only through those
+of the species that absorb a `W⁻`. -/
+theorem dependsOn_xf3CCMinusLO :
+    DependsOn (fun f : Pdf (Species Flavor) => xf3CCMinusLO V up down f x Q2)
+      (wMinusSpecies up down) := by
+  intro f f' hff'
+  simp only [xf3CCMinusLO_def, fun i => hff' (quark (up i)) (by simp),
+    fun j => hff' (antiquark (down j)) (by simp)]
+
+/-- **Flavour selection for `F₂^{W⁺}`.** It depends on the parton densities only through those of
+the species that absorb a `W⁺`. -/
+theorem dependsOn_f2CCPlusLO :
+    DependsOn (fun f : Pdf (Species Flavor) => f2CCPlusLO V up down f x Q2)
+      (wPlusSpecies up down) := by
+  intro f f' hff'
+  simp only [f2CCPlusLO_def, fun j => hff' (quark (down j)) (by simp),
+    fun i => hff' (antiquark (up i)) (by simp)]
+
+/-- **Flavour selection for `x F₃^{W⁺}`.** It depends on the parton densities only through those
+of the species that absorb a `W⁺`. -/
+theorem dependsOn_xf3CCPlusLO :
+    DependsOn (fun f : Pdf (Species Flavor) => xf3CCPlusLO V up down f x Q2)
+      (wPlusSpecies up down) := by
+  intro f f' hff'
+  simp only [xf3CCPlusLO_def, fun j => hff' (quark (down j)) (by simp),
+    fun i => hff' (antiquark (up i)) (by simp)]
+
+end Dependence
 
 end DIS
 end Scattering

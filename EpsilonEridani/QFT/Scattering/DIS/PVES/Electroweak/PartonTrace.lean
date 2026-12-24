@@ -32,7 +32,7 @@ massless spin densities, the half-sum of incoming helicities (spin average) has 
 `4 z (c.gV * d.gA + c.gA * d.gV)` times the parity-odd basis `ε(·, ·, p, q) / 2`.
 Here `P` supplies the two parton momenta to the existing fermion trace. -/
 theorem helicityLeptonicTrace_true_add_false_im_div_two_eq_smul_aOfAlt_of_k_eq_smul
-    (c d : FermionNeutralCurrentCouplings)
+    (c d : VectorAxialCouplings)
     (K P : DisKinematics (Vector 3)) (z : ℝ)
     (hk : P.k = z • K.p) (hk' : P.kPrime = z • K.p + K.q) (u w : Vector 3) :
     ((helicityLeptonicTrace P true c d u w +

@@ -30,6 +30,8 @@ The massless approximation enters in the spin densities used in the trace. The a
 identities themselves hold for arbitrary momentum vectors. In the charged-current case the
 vertex is `(slash v) P_L`, and the positive-helicity fermion trace vanishes by
 projector orthogonality (`trace_rightChiralProjector_mul_slash_mul_leftChiralProjector_eq_zero`).
+More generally, the trace vanishes whenever either vertex annihilates the chiral component
+selected by the helicity (`helicityLeptonicTrace_eq_zero_of_helicityCoupling_eq_zero`).
 
 References: Halzen and Martin, *Quarks and Leptons* (1984); Devenish and Cooper-Sarkar,
 *Deep Inelastic Scattering* (2004), ch. 3.
@@ -79,17 +81,17 @@ theorem helicityProjector_mul_slash_mul_slash (h : Bool) (a b : Vector 3) :
 
 /-- The vector/axial factor acts on the incoming helicity projector by the chiral coupling. -/
 @[simp]
-theorem helicityProjector_mul_va (h : Bool) (c : FermionNeutralCurrentCouplings) :
+theorem helicityProjector_mul_va (h : Bool) (c : VectorAxialCouplings) :
     helicityProjector h * (c.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) - c.gA • γ5) =
       c.helicityCoupling h • helicityProjector h := by
   rw [mul_sub, mul_smul_comm, mul_one, mul_smul_comm, helicityProjector_mul_γ5,
-    Complex.coe_smul, FermionNeutralCurrentCouplings.helicityCoupling_def]
+    Complex.coe_smul, VectorAxialCouplings.helicityCoupling_def]
   module
 
 /-- The same chiral coupling multiplies the projector when the vector/axial factor is on
 its left. -/
 @[simp]
-theorem va_mul_helicityProjector (h : Bool) (c : FermionNeutralCurrentCouplings) :
+theorem va_mul_helicityProjector (h : Bool) (c : VectorAxialCouplings) :
     (c.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) - c.gA • γ5) * helicityProjector h =
       c.helicityCoupling h • helicityProjector h := by
   rw [← helicityProjector_mul_va h c]
@@ -127,7 +129,7 @@ theorem trace_helicityProjector_mul_slash_mul_slash_mul_slash_mul_slash
 /-- The massless leptonic trace for an incoming fermion of helicity h, summed over the outgoing
 spin, with real vector/axial coupling pairs c and d at the two vertices. -/
 def helicityLeptonicTrace (K : DisKinematics (Vector 3)) (h : Bool)
-    (c d : FermionNeutralCurrentCouplings) (v w : Vector 3) : ℂ :=
+    (c d : VectorAxialCouplings) (v w : Vector 3) : ℂ :=
   Matrix.trace (helicityProjector h *
     (slash K.k * slash v * (c.gV • 1 - c.gA • γ5)) *
     (slash K.kPrime * slash w * (d.gV • 1 - d.gA • γ5)))
@@ -135,7 +137,7 @@ def helicityLeptonicTrace (K : DisKinematics (Vector 3)) (h : Bool)
 /-- Both vector/axial vertices contribute their own helicity coupling, multiplying the same
 kinematic trace. This holds also for distinct currents in an interference term. -/
 theorem helicityLeptonicTrace_eq (K : DisKinematics (Vector 3)) (h : Bool)
-    (c d : FermionNeutralCurrentCouplings) (v w : Vector 3) :
+    (c d : VectorAxialCouplings) (v w : Vector 3) :
     helicityLeptonicTrace K h c d v w =
       (c.helicityCoupling h : ℂ) * (d.helicityCoupling h : ℂ) *
         (2 * ((lMuNu (minkowskiProduct (d := 3)).toBilinForm K v w : ℂ) -
@@ -169,16 +171,26 @@ theorem helicityLeptonicTrace_eq (K : DisKinematics (Vector 3)) (h : Bool)
         congrArg (fun z : ℂ => (c.helicityCoupling h : ℂ) * (d.helicityCoupling h : ℂ) * z)
           (trace_helicityProjector_mul_slash_mul_slash_mul_slash_mul_slash K h v w)
 
+/-- **The chiral projection.** If either vertex `γ^μ (c_V - c_A γ⁵)` annihilates the chiral
+component selected by the helicity, `c_V - λ c_A = 0`, the helicity-projected leptonic trace
+vanishes for every pair of Lorentz slots. For a purely left-handed vertex (`g_R = 0`) this is the
+vanishing of the right-helicity trace. -/
+theorem helicityLeptonicTrace_eq_zero_of_helicityCoupling_eq_zero (K : DisKinematics (Vector 3))
+    {h : Bool} {c d : VectorAxialCouplings}
+    (hcd : c.helicityCoupling h = 0 ∨ d.helicityCoupling h = 0) (v w : Vector 3) :
+    helicityLeptonicTrace K h c d v w = 0 := by
+  rcases hcd with hc | hd <;> simp [helicityLeptonicTrace_eq, *]
+
 /-- The helicity sum of the interference trace has a symmetric coefficient
 c_V d_V + c_A d_A and a parity-odd coefficient c_V d_A + c_A d_V. -/
 theorem helicityLeptonicTrace_true_add_false (K : DisKinematics (Vector 3))
-    (c d : FermionNeutralCurrentCouplings) (v w : Vector 3) :
+    (c d : VectorAxialCouplings) (v w : Vector 3) :
     helicityLeptonicTrace K true c d v w + helicityLeptonicTrace K false c d v w =
       4 * (((c.gV * d.gV + c.gA * d.gA : ℝ) : ℂ) *
           (lMuNu (minkowskiProduct (d := 3)).toBilinForm K v w : ℂ) +
         I * ((c.gV * d.gA + c.gA * d.gV : ℝ) : ℂ) *
           (lMuNuOdd minkowskiVolumeForm K v w : ℂ)) := by
-  simp only [helicityLeptonicTrace_eq, FermionNeutralCurrentCouplings.helicityCoupling_def,
+  simp only [helicityLeptonicTrace_eq, VectorAxialCouplings.helicityCoupling_def,
     helicitySign_true, helicitySign_false, ofReal_sub, ofReal_mul, ofReal_add, ofReal_one,
     ofReal_neg]
   ring
@@ -186,7 +198,7 @@ theorem helicityLeptonicTrace_true_add_false (K : DisKinematics (Vector 3))
 /-- The real tensor convention, which removes the factor of i from the parity-odd part,
 is recovered from the real and imaginary parts of the spin-summed trace. -/
 theorem re_add_im_helicityLeptonicTrace_true_add_false_self (K : DisKinematics (Vector 3))
-    (c : FermionNeutralCurrentCouplings) (v w : Vector 3) :
+    (c : VectorAxialCouplings) (v w : Vector 3) :
     (helicityLeptonicTrace K true c c v w + helicityLeptonicTrace K false c c v w).re +
       (helicityLeptonicTrace K true c c v w + helicityLeptonicTrace K false c c v w).im =
         4 * lMuNuVA (minkowskiProduct (d := 3)).toBilinForm

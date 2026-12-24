@@ -143,7 +143,7 @@ open Asymptotics Filter Topology Inclusive CrossSection Electroweak
 
 section asymmetry
 
-variable (K M x Q2 y q η : ℝ) (ℓ : FermionNeutralCurrentCouplings)
+variable (K M x Q2 y q η : ℝ) (ℓ : VectorAxialCouplings)
   (H : NeutralCurrentStructureFunctions)
 
 /-- The single-spin parity-violating asymmetry `A_PV = (σ_R - σ_L) / (σ_R + σ_L)` of a polarised

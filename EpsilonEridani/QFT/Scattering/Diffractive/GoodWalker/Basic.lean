@@ -65,6 +65,9 @@ for `0 < p < 1` exactly when the two amplitudes agree.
   scales quadratically with the amplitude and is unchanged by `A ↦ c - A`; the coherent one
   becomes `‖c - ∫ A dμ‖²` (`coherentCrossSection_const_sub`).
 * `incoherentCrossSection_bernoulliMeasure`: the two-configuration target in closed form.
+* `coherentCrossSection_map`, `totalDiffractiveCrossSection_map`, `incoherentCrossSection_map`:
+  an amplitude that depends on the configuration only through a map `π` may be averaged against
+  the image measure `μ.map π` instead.
 
 ## References
 
@@ -123,6 +126,58 @@ lemma incoherentCrossSection_def (μ : Measure Ω) (A : Ω → E) :
 theorem coherentCrossSection_add_incoherentCrossSection (μ : Measure Ω) (A : Ω → E) :
     coherentCrossSection μ A + incoherentCrossSection μ A = totalDiffractiveCrossSection μ A := by
   rw [incoherentCrossSection_def, add_sub_cancel]
+
+/-- The coherent cross section depends only on the almost-everywhere class of the amplitude. -/
+theorem coherentCrossSection_congr_ae {A B : Ω → E} (h : A =ᵐ[μ] B) :
+    coherentCrossSection μ A = coherentCrossSection μ B := by
+  rw [coherentCrossSection_def, coherentCrossSection_def, integral_congr_ae h]
+
+omit [NormedSpace ℝ E] in
+/-- The total diffractive cross section depends only on the almost-everywhere class of the
+amplitude. -/
+theorem totalDiffractiveCrossSection_congr_ae {A B : Ω → E} (h : A =ᵐ[μ] B) :
+    totalDiffractiveCrossSection μ A = totalDiffractiveCrossSection μ B := by
+  rw [totalDiffractiveCrossSection_def, totalDiffractiveCrossSection_def]
+  exact integral_congr_ae (h.fun_comp fun a ↦ ‖a‖ ^ 2)
+
+/-- The incoherent cross section depends only on the almost-everywhere class of the amplitude. -/
+theorem incoherentCrossSection_congr_ae {A B : Ω → E} (h : A =ᵐ[μ] B) :
+    incoherentCrossSection μ A = incoherentCrossSection μ B := by
+  rw [incoherentCrossSection_def, incoherentCrossSection_def, coherentCrossSection_congr_ae h,
+    totalDiffractiveCrossSection_congr_ae h]
+
+section Map
+
+variable {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {π : Ω → Ω'} {A : Ω' → E}
+
+/-- **Change of configuration variables.** If the amplitude depends on the configuration only
+through `π`, the coherent cross section against the image measure `μ.map π` is that of the
+amplitude `A ∘ π` against `μ`. -/
+theorem coherentCrossSection_map (hπ : AEMeasurable π μ) (hA : AEStronglyMeasurable A (μ.map π)) :
+    coherentCrossSection (μ.map π) A = coherentCrossSection μ (fun ω ↦ A (π ω)) := by
+  rw [coherentCrossSection_def, coherentCrossSection_def, integral_map hπ hA]
+
+omit [NormedSpace ℝ E] in
+/-- **Change of configuration variables.** If the amplitude depends on the configuration only
+through `π`, the total diffractive cross section against the image measure `μ.map π` is that of
+the amplitude `A ∘ π` against `μ`. -/
+theorem totalDiffractiveCrossSection_map (hπ : AEMeasurable π μ)
+    (hA : AEStronglyMeasurable A (μ.map π)) :
+    totalDiffractiveCrossSection (μ.map π) A =
+      totalDiffractiveCrossSection μ (fun ω ↦ A (π ω)) := by
+  rw [totalDiffractiveCrossSection_def, totalDiffractiveCrossSection_def,
+    integral_map hπ (f := fun ω ↦ ‖A ω‖ ^ 2) (hA.norm.pow 2)]
+
+/-- **Change of configuration variables.** If the amplitude depends on the configuration only
+through `π`, the incoherent cross section against the image measure `μ.map π` is that of the
+amplitude `A ∘ π` against `μ`. -/
+theorem incoherentCrossSection_map (hπ : AEMeasurable π μ)
+    (hA : AEStronglyMeasurable A (μ.map π)) :
+    incoherentCrossSection (μ.map π) A = incoherentCrossSection μ (fun ω ↦ A (π ω)) := by
+  rw [incoherentCrossSection_def, incoherentCrossSection_def, coherentCrossSection_map hπ hA,
+    totalDiffractiveCrossSection_map hπ hA]
+
+end Map
 
 /-- The coherent cross section is non-negative. -/
 theorem coherentCrossSection_nonneg (μ : Measure Ω) (A : Ω → E) :

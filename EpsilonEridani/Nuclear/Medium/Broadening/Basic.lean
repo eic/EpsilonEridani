@@ -43,6 +43,7 @@ directions. For `qhat ℓ ≤ 0`, and in particular in the vacuum `qhat = 0`, it
 
 * `isPathLengthSemigroup_harmonicOscillatorKernel`: the harmonic-oscillator kernel is a convolution
   semigroup in path length.
+* `measurable_harmonicOscillatorKernel`: it is measurable in the path length.
 * `harmonicOscillatorKernel_eq_dirac_iff`: it is the point mass `δ₀`, so there is no broadening,
   exactly when `qhat ℓ ≤ 0`.
 * `charFun_harmonicOscillatorKernel`: its dipole S-matrix is `exp (-qhat ℓ ‖r‖² / 4)` for
@@ -131,6 +132,14 @@ private lemma posSemidef_covariance {qhat ℓ : ℝ} (h : 0 ≤ qhat * ℓ) :
 instance (qhat ℓ : ℝ) : IsGaussian (harmonicOscillatorKernel qhat ℓ) := by
   rw [harmonicOscillatorKernel_def]
   infer_instance
+
+/-- The harmonic-oscillator kernel is measurable in the path length, so that it can be averaged
+against a path-length distribution with `MeasureTheory.Measure.bind`. -/
+@[fun_prop]
+theorem measurable_harmonicOscillatorKernel (qhat : ℝ) :
+    Measurable (harmonicOscillatorKernel qhat) := by
+  simp only [funext (harmonicOscillatorKernel_def qhat)]
+  exact measurable_multivariateGaussian.comp (measurable_const.prodMk (by fun_prop))
 
 /-- The harmonic-oscillator kernel is the point mass `δ₀`, that is, there is no broadening,
 exactly when `qhat ℓ ≤ 0`. -/
