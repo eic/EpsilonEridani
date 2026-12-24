@@ -76,8 +76,11 @@ spacelike one.
   defined.
 - `affineTrajectory` and `affineTrajectory_spacelike_sub_timelike` exhibit the whole structure
   on a solvable trajectory and display the reciprocity-violating difference explicitly.
-- `ReggeTrajectory.exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim`: the two anomalous
-  dimensions need not coincide; a trajectory with `lip = 1/2` has `γ_T 1 ≠ γ_S 1`.
+- `ReggeTrajectory.affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff`: on the
+  affine trajectory the two anomalous dimensions agree exactly where `a = 0` or `a * N + b = 0`;
+  so they need not coincide, and the affine trajectory `γ_S(J) = J / 2` with `lip = 1/2` has
+  `γ_T 1 ≠ γ_S 1`
+  (`ReggeTrajectory.affineTrajectory_half_timelikeAnomalousDim_one_ne_spacelikeAnomalousDim_one`).
 
 ## iv. Conventions
 
@@ -400,20 +403,23 @@ lemma affineTrajectory_spacelike_sub_timelike (twist a b : ℂ) (ha : ‖a‖₊
   field_simp
   ring
 
+/-- On the affine trajectory the timelike and spacelike anomalous dimensions at spin `N` agree
+exactly when the slope `a` vanishes or the spacelike anomalous dimension `a * N + b` does. -/
+theorem affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff (twist a b : ℂ)
+    (ha : ‖a‖₊ < 1) (N : ℂ) :
+    (affineTrajectory twist a b ha).timelikeAnomalousDim N =
+        (affineTrajectory twist a b ha).spacelikeAnomalousDim N ↔ a = 0 ∨ a * N + b = 0 := by
+  rw [eq_comm, ← sub_eq_zero, affineTrajectory_spacelike_sub_timelike, div_eq_zero_iff,
+    mul_eq_zero, or_iff_left (affineTrajectory_one_add_ne_zero ha)]
+
 /-- **The timelike and spacelike anomalous dimensions need not coincide.** For the affine
-trajectory `γ_S(J) = J / 2`, with Lipschitz constant `lip = 1/2`, they are `1/3` and `1/2` at
-spin one, attaining the bound of `norm_timelike_sub_spacelike_le`. -/
-theorem exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim :
-    ∃ T : ReggeTrajectory,
-      T.lip = 1 / 2 ∧ T.timelikeAnomalousDim 1 ≠ T.spacelikeAnomalousDim 1 := by
-  have hnorm : ‖(1 / 2 : ℂ)‖₊ = 1 / 2 := by
-    ext
-    simp
-  have ha : ‖(1 / 2 : ℂ)‖₊ < 1 := by
-    rw [hnorm]
-    norm_num
-  refine ⟨affineTrajectory 2 (1 / 2) 0 ha, by rw [affineTrajectory_lip, hnorm], ?_⟩
-  rw [affineTrajectory_timelikeAnomalousDim, affineTrajectory_spacelikeAnomalousDim]
+trajectory `γ_S(J) = J / 2`, with Lipschitz constant `lip = ‖1/2‖₊ = 1/2`, they are `1/3` and
+`1/2` at spin one, attaining the bound of `norm_timelike_sub_spacelike_le`. -/
+theorem affineTrajectory_half_timelikeAnomalousDim_one_ne_spacelikeAnomalousDim_one
+    (twist : ℂ) (ha : ‖(1 / 2 : ℂ)‖₊ < 1) :
+    (affineTrajectory twist (1 / 2) 0 ha).timelikeAnomalousDim 1 ≠
+      (affineTrajectory twist (1 / 2) 0 ha).spacelikeAnomalousDim 1 := by
+  rw [Ne, affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff]
   norm_num
 
 end ReggeTrajectory

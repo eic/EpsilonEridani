@@ -81,7 +81,8 @@ reciprocity alone generates from the one-loop spacelike input.
   the two agree at first order in the coupling.
 
 That the timelike and spacelike anomalous dimensions need not coincide is witnessed by an affine
-trajectory, `ReggeTrajectory.exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim`.
+trajectory,
+`ReggeTrajectory.affineTrajectory_half_timelikeAnomalousDim_one_ne_spacelikeAnomalousDim_one`.
 
 ## References
 

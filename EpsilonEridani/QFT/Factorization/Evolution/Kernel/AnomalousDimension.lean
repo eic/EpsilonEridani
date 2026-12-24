@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 public import EpsilonEridani.Particles.Parton.SingletDecomposition
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 import EpsilonEridani.Mathematics.Analysis.Complex.RightHalfPlane
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -251,8 +252,8 @@ theorem norm_gammaQQ_sub_le {a : ℝ} (ha : 0 < a) {N M : ℂ} (hN : a ≤ N.re)
   have hre {z : ℂ} (hz : a ≤ z.re) : a + 1 ≤ (z + 1).re := by simp; linarith
   have hsplit {z : ℂ} (hz : a ≤ z.re) : 1 / (z * (z + 1)) = z⁻¹ - (z + 1)⁻¹ := by
     have h1 : z + 1 ≠ 0 := hne (by linarith [hre hz])
-    field_simp [hne hz]
-    ring
+    rw [one_div]
+    exact TauCeti.inv_mul_add_one_eq_inv_sub_inv (hne hz) h1
   have heq : gammaQQ c N - gammaQQ c M = c.cF * (-2 * (complexHarmonic N - complexHarmonic M) +
       (N⁻¹ - M⁻¹) - ((N + 1)⁻¹ - (M + 1)⁻¹)) := by
     rw [gammaQQ_apply, gammaQQ_apply, hsplit hN, hsplit hM]
