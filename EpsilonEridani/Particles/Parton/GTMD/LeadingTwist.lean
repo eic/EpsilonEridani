@@ -74,6 +74,8 @@ by a transverse vector, and `γ⁻` have no leading-twist part.
 * `spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul`: under the space-time
   reflection `Γ ↦ S Γ* S` (`EpsilonEridani.spaceTimeReflectionSpin`), `γ⁺` is fixed and `γ⁺γ⁵`,
   `iσ^{t₁+}γ⁵`, `iσ^{t₂+}γ⁵` change sign.
+* `chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_leadingTwistProjections`: the reflected
+  insertion `(S† γ⁰ Γ S)*` of a leading-twist projection `Γ` is `±γ⁰ Γ` with the same signs.
 
 ## References
 
@@ -348,8 +350,10 @@ theorem leadingTwistBasis_apply {t₁ t₂ : Lorentz.Vector} (ht₁ : t₁ ∈ L
 
 /-- **The leading-twist projections under space-time reflection.** Conjugation by the spin matrix
 `S` of the space-time reflection after complex conjugation fixes `γ⁺` and reverses the sign of
-`γ⁺γ⁵`, `iσ^{t₁+}γ⁵` and `iσ^{t₂+}γ⁵`, for all real Lorentz vectors `t₁`, `t₂`. These are the
-signs with which space-time reflection relates the quark correlators along the two staples. -/
+`γ⁺γ⁵`, `iσ^{t₁+}γ⁵` and `iσ^{t₂+}γ⁵`, for all real Lorentz vectors `t₁`, `t₂`. These signs enter
+the space-time reflection law of the quark correlator
+(`GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_leadingTwistProjections`), which relates
+the two staples between space-time-reflected hadron states. -/
 theorem spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul
     (t₁ t₂ : Lorentz.Vector) (i : Fin 4) :
     spaceTimeReflectionSpin * chiralConj (leadingTwistProjections L t₁ t₂ i) *
@@ -360,5 +364,16 @@ theorem spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul
   · simpa using spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul L.nMinus
   · simpa using spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul_gamma5_mul t₁ L.nMinus
   · simpa using spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul_gamma5_mul t₂ L.nMinus
+
+/-- **The leading-twist insertions under space-time reflection.** The reflected spin insertion
+`(S† γ⁰ Γ S)*` of a leading-twist projection `Γ`, with `S` the spin matrix of the space-time
+reflection, is `+γ⁰ Γ` for `γ⁺` and `-γ⁰ Γ` for `γ⁺γ⁵`, `iσ^{t₁+}γ⁵` and `iσ^{t₂+}γ⁵`. -/
+theorem chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_leadingTwistProjections
+    (t₁ t₂ : Lorentz.Vector) (i : Fin 4) :
+    chiralConj (chiralAdjoint spaceTimeReflectionSpin *
+      (gamma (Sum.inl 0) * leadingTwistProjections L t₁ t₂ i * spaceTimeReflectionSpin)) =
+      (![1, -1, -1, -1] i : ℂ) • (gamma (Sum.inl 0) * leadingTwistProjections L t₁ t₂ i) := by
+  rw [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul,
+    spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul, mul_smul_comm]
 
 end EpsilonEridani.Particles.Parton.GTMD

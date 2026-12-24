@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
+import EpsilonEridani.Mathematics.Algebra.Group.Basic
 
 /-!
 # Spin action of the space-time reflection
@@ -37,9 +38,10 @@ structures of parton physics this is a sign:
 * `i σ^{j+} γ⁵`, more generally `i σ^{vw} γ⁵`, changes sign,
 
 and the insertion `γ⁰ Γ` transforms with the same sign
-(`chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul`). These are the signs
-with which space-time reflection relates the quark correlators along the two staple-shaped gauge
-links (`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpaceTimeReflection`).
+(`chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul`). These signs enter the
+space-time reflection law of the quark correlator, which relates the two staple-shaped gauge links
+between space-time-reflected hadron states
+(`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpaceTimeReflection`).
 
 ## Main definitions
 
@@ -48,6 +50,8 @@ links (`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpaceTimeReflection`).
 ## Main statements
 
 * `spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul`: `S (/v)* S = /v` for real `v`.
+* `spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul`: `S (i σ^{vw})* S = i σ^{vw}` for
+  real `v`, `w`.
 * `spaceTimeReflectionSpin_mul_gamma5_mul`: `S γ⁵ S = -γ⁵`, with `γ⁵` real.
 * `chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul`: `(S† A S)* = S A* S`.
 * `spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul`,
@@ -128,6 +132,7 @@ theorem chiralConj_spaceTimeReflectionSpin :
 
 /-- **Space-time reflection of the gamma matrices.** Conjugation by `S` undoes the complex
 conjugation of each `γ^μ`: `S (γ^μ)* S = γ^μ`. -/
+@[simp]
 theorem spaceTimeReflectionSpin_mul_chiralConj_gamma_mul (μ : Fin 1 ⊕ Fin 3) :
     spaceTimeReflectionSpin * chiralConj (gamma μ) * spaceTimeReflectionSpin = gamma μ := by
   apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
@@ -158,15 +163,6 @@ theorem spaceTimeReflectionSpin_mul_gamma5_mul :
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_four]
 
-/-- Conjugation by `S` after complex conjugation is multiplicative, since `S` is an involution. -/
-theorem spaceTimeReflectionSpin_mul_chiralConj_mul_mul (A B : Module.End ℂ Dirac) :
-    spaceTimeReflectionSpin * chiralConj (A * B) * spaceTimeReflectionSpin =
-      (spaceTimeReflectionSpin * chiralConj A * spaceTimeReflectionSpin) *
-        (spaceTimeReflectionSpin * chiralConj B * spaceTimeReflectionSpin) := by
-  simp only [Module.End.chiralConj_mul, mul_assoc]
-  rw [← mul_assoc spaceTimeReflectionSpin spaceTimeReflectionSpin,
-    spaceTimeReflectionSpin_mul_self, one_mul]
-
 /-- **The spin insertion under space-time reflection.** The complex conjugate of the congruence
 `S† A S` of a spin insertion `A` by the space-time reflection spin matrix is `S A* S`. This is
 the form in which the insertion enters the space-time reflection of the quark correlator. -/
@@ -182,8 +178,8 @@ theorem chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul
     chiralConj (chiralAdjoint spaceTimeReflectionSpin *
         (gamma (Sum.inl 0) * Γ * spaceTimeReflectionSpin)) =
       gamma (Sum.inl 0) * (spaceTimeReflectionSpin * chiralConj Γ * spaceTimeReflectionSpin) := by
-  rw [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul,
-    spaceTimeReflectionSpin_mul_chiralConj_mul_mul,
+  rw [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul, Module.End.chiralConj_mul,
+    mul_mul_mul_of_mul_self_eq_one spaceTimeReflectionSpin_mul_self,
     spaceTimeReflectionSpin_mul_chiralConj_gamma_mul]
 
 /-- **The axial structure is odd under space-time reflection**: `S (/v γ⁵)* S = -(/v γ⁵)` for
@@ -191,9 +187,25 @@ every real Lorentz vector `v`; for `v = n₋` this is the helicity structure `γ
 theorem spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul (v : Lorentz.Vector) :
     spaceTimeReflectionSpin * chiralConj (gammaMatrix v * gamma5) * spaceTimeReflectionSpin =
       -(gammaMatrix v * gamma5) := by
-  rw [spaceTimeReflectionSpin_mul_chiralConj_mul_mul,
-    spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul,
-    chiralConj_gamma5, spaceTimeReflectionSpin_mul_gamma5_mul, mul_neg]
+  rw [Module.End.chiralConj_mul, mul_mul_mul_of_mul_self_eq_one spaceTimeReflectionSpin_mul_self,
+    spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul, chiralConj_gamma5,
+    spaceTimeReflectionSpin_mul_gamma5_mul, mul_neg]
+
+/-- **The spin tensor under space-time reflection**: `S (i σ^{vw})* S = i σ^{vw}` for all real
+Lorentz vectors `v`, `w`. Since `i σ^{vw} = -(1/2) [/v, /w]` has real coefficients, it is fixed
+like `/v` and `/w`. -/
+theorem spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul (v w : Lorentz.Vector) :
+    spaceTimeReflectionSpin * chiralConj (I • sigmaMatrix v w) * spaceTimeReflectionSpin =
+      I • sigmaMatrix v w := by
+  have h : I • sigmaMatrix v w = ((-1 / 2 : ℝ) : ℂ) •
+      (gammaMatrix v * gammaMatrix w - gammaMatrix w * gammaMatrix v) := by
+    rw [sigmaMatrix_def, smul_smul]
+    congr 1
+    field_simp
+    simp
+  rw [h]
+  simp [Module.End.chiralConj_mul,
+    mul_mul_mul_of_mul_self_eq_one spaceTimeReflectionSpin_mul_self, mul_sub, sub_mul]
 
 /-- **The tensor structure is odd under space-time reflection**: `S (i σ^{vw} γ⁵)* S = -(i σ^{vw}
 γ⁵)` for all real Lorentz vectors `v`, `w`; for `w = n₋` and transverse `v` this is the
@@ -202,20 +214,8 @@ theorem spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul_gamma5_mul
     (v w : Lorentz.Vector) :
     spaceTimeReflectionSpin * chiralConj (I • sigmaMatrix v w * gamma5) *
         spaceTimeReflectionSpin = -(I • sigmaMatrix v w * gamma5) := by
-  have hσ : spaceTimeReflectionSpin * chiralConj (I • sigmaMatrix v w) * spaceTimeReflectionSpin =
-      I • sigmaMatrix v w := by
-    -- `i σ^{vw} = -(1/2) [/v, /w]` has real coefficients, so it is fixed like `/v` and `/w`.
-    have h : I • sigmaMatrix v w = ((-1 / 2 : ℝ) : ℂ) •
-        (gammaMatrix v * gammaMatrix w - gammaMatrix w * gammaMatrix v) := by
-      rw [sigmaMatrix_def, smul_smul]
-      congr 1
-      field_simp
-      simp
-    rw [h, chiralConj_smul, Complex.star_def, Complex.conj_ofReal, mul_smul_comm, smul_mul_assoc,
-      map_sub, mul_sub, sub_mul, spaceTimeReflectionSpin_mul_chiralConj_mul_mul,
-      spaceTimeReflectionSpin_mul_chiralConj_mul_mul]
-    simp
-  rw [spaceTimeReflectionSpin_mul_chiralConj_mul_mul, hσ,
-    chiralConj_gamma5, spaceTimeReflectionSpin_mul_gamma5_mul, mul_neg]
+  rw [Module.End.chiralConj_mul, mul_mul_mul_of_mul_self_eq_one spaceTimeReflectionSpin_mul_self,
+    spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul, chiralConj_gamma5,
+    spaceTimeReflectionSpin_mul_gamma5_mul, mul_neg]
 
 end EpsilonEridani
