@@ -203,7 +203,6 @@ theorem vecMul_loMatchingMatrix (w : Species Flavor' → R) :
   simp [vecMul, dotProduct]
 
 /-- Matching preserves column sums: every column of the matching matrix sums to one. -/
-@[simp]
 theorem one_vecMul_loMatchingMatrix : (1 : Species Flavor' → R) ᵥ* loMatchingMatrix e = 1 := by
   rw [vecMul_loMatchingMatrix, Pi.one_comp]
 
