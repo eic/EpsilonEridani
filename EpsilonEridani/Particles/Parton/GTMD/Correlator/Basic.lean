@@ -351,7 +351,7 @@ theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
 
 /-- The light-front Fourier phase and separation measure are invariant under a simultaneous
 transverse isometry of momentum and separation. -/
-theorem lightFrontFourier_transverseIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
+theorem lightFrontFourier_comp_linearIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
     (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
     lightFrontFourier kPlus (R kT) φ =
       lightFrontFourier kPlus kT (fun z => φ (z.1, R z.2)) := by
