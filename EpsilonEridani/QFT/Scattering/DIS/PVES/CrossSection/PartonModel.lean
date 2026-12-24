@@ -193,7 +193,7 @@ lemma x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
 interference structure functions satisfy `F₂ = 2 x F₁`, since each of the three leading-order
 pairs from which they are polarised does (`DIS.f2LO_eq_two_mul_mul_f1LO`). -/
 theorem isCallanGross_neutralCurrentStructureFunctionsLO_gammaZ (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     IsCallanGross x (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1
       (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 := by
   rw [isCallanGross_iff, neutralCurrentStructureFunctionsLO_gammaZF1,
@@ -206,7 +206,7 @@ photon structure functions is `x P Σᵢ eᵢ² (qᵢ + qbarᵢ)`, with `P = Y�
 leading-order pair is a Callan-Gross pair (`DIS.isCallanGross_f1LO_f2LO`), whose bracket is
 `P F₂` (`Inclusive.crossSectionBracket_of_isCallanGross`). -/
 theorem crossSectionBracket_neutralCurrentStructureFunctionsLO_photon (M y : ℝ)
-    (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+    (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor))
     (x Q2 : ℝ) :
     crossSectionBracket M 0 x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2).photonF1
         (neutralCurrentStructureFunctionsLO e c f x Q2).photonF2 0 =
@@ -221,7 +221,7 @@ photon-`Z` interference structure functions is `2 x P Σᵢ eᵢ g_Vᵢ (qᵢ + 
 `P = Y₊ - 2 M² x² y² / Q²`: the interference pair is a Callan-Gross pair
 (`isCallanGross_neutralCurrentStructureFunctionsLO_gammaZ`), whose bracket is `P F₂`. -/
 theorem crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ (M y : ℝ)
-    (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+    (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor))
     (x Q2 : ℝ) :
     crossSectionBracket M 0 x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF1
         (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF2 0 =
