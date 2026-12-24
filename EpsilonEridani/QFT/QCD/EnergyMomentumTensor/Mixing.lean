@@ -5,8 +5,6 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.MetricTrace
-public import EpsilonEridani.QFT.QCD.EnergyMomentumTensor.Total
 public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -28,14 +26,11 @@ Consequently the sum of the mixed operators is the original total. For a mixing 
 of the simple-pole form `1 + (a / ε) • P`, this means that the pole matrix `P` has zero
 column sums (when `a / ε ≠ 0`).
 
-By `map_mixParts`, each metric projection commutes with the action of a single scalar mixing
-matrix. The separate-sector ansatz additionally assumes independent mixing matrices for the
-trace and traceless parts. The regulator enters the mixing coefficients, and the projections
-use the fixed dimension `D = Fintype.card n` of the tensor index type. Application to quantum
-QCD requires the operator insertion counterterms, a proof of sector separation, and the
-translation Ward identity in the chosen regularization. The momentum-exchange input is the
-opposite-rate relation proved for classical fields in
-`EpsilonEridani.QFT.QCD.EnergyMomentumTensor.MomentumExchange`.
+By `map_mixParts`, each linear metric projection commutes with the action of a single
+scalar mixing matrix. Application to quantum QCD requires the translation Ward identity,
+operator insertion counterterms, and a proof of sector separation in dimensional
+regularization. The momentum-exchange input is the opposite-rate relation proved for
+classical fields in `EpsilonEridani.QFT.QCD.EnergyMomentumTensor.MomentumExchange`.
 
 ## References
 
@@ -191,79 +186,5 @@ theorem one_vecMul_simplePoleMixingMatrix_eq_one_iff
     (1 : Fin 2 → ℝ) ᵥ* simplePoleMixingMatrix P a S μ ε = 1 ↔
       (1 : Fin 2 → ℝ) ᵥ* P S μ = 0 := by
   simp [simplePoleMixingMatrix_def, vecMul_add, vecMul_smul, div_ne_zero ha hε]
-
-section Tensor
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- A fixed-dimensional renormalization ansatz for the bare quark and gluon tensors `T`
-with lower indices. It assumes separate scalar mixing matrices for the trace and traceless
-sectors. The scheme `S`, scale `μ` and regulator `ε` parameterize the coefficients, while
-the metric projections use `D = Fintype.card n`. -/
-def renormalizedTensorParts (g : Matrix n n ℝ)
-    (Ztrace Ztraceless : RenormalizationScheme → ℝ → ℝ → Matrix (Fin 2) (Fin 2) ℝ)
-    (S : RenormalizationScheme) (μ ε : ℝ) (T : Fin 2 → Matrix n n ℝ) :
-    Fin 2 → Matrix n n ℝ :=
-  mixParts (Ztrace S μ ε) (fun b => tracePart g (T b)) +
-    mixParts (Ztraceless S μ ε) (fun b => tracelessPart g (T b))
-
-variable (g : Matrix n n ℝ)
-  (Ztrace Ztraceless : RenormalizationScheme → ℝ → ℝ → Matrix (Fin 2) (Fin 2) ℝ)
-  (S : RenormalizationScheme) (μ ε : ℝ) (T : Fin 2 → Matrix n n ℝ)
-
-/-- The tensor pair is formed from the trace-sector and traceless-sector combinations. -/
-lemma renormalizedTensorParts_apply (a : Fin 2) :
-    renormalizedTensorParts g Ztrace Ztraceless S μ ε T a =
-      mixParts (Ztrace S μ ε) (fun b => tracePart g (T b)) a +
-        mixParts (Ztraceless S μ ε) (fun b => tracelessPart g (T b)) a := (rfl)
-
-/-- A common matrix for both sectors acts on the full tensors. -/
-@[simp]
-theorem renormalizedTensorParts_same (a : Fin 2) :
-    renormalizedTensorParts g Ztrace Ztrace S μ ε T a = mixParts (Ztrace S μ ε) T a := by
-  rw [renormalizedTensorParts_apply]
-  simp only [mixParts_apply, add_add_add_comm, ← smul_add, tracePart_add_tracelessPart_apply]
-
-/-- The trace projection of the ansatz recovers its trace-sector combination. -/
-@[simp]
-theorem tracePart_renormalizedTensorParts (a : Fin 2) :
-    tracePart g (renormalizedTensorParts g Ztrace Ztraceless S μ ε T a) =
-      mixParts (Ztrace S μ ε) (fun b => tracePart g (T b)) a := by
-  rw [renormalizedTensorParts_apply, map_add, map_mixParts, map_mixParts]
-  simp [mixParts_apply]
-
-/-- The traceless projection of the ansatz recovers its traceless-sector combination. -/
-@[simp]
-theorem tracelessPart_renormalizedTensorParts (a : Fin 2) :
-    tracelessPart g (renormalizedTensorParts g Ztrace Ztraceless S μ ε T a) =
-      mixParts (Ztraceless S μ ε) (fun b => tracelessPart g (T b)) a := by
-  rw [renormalizedTensorParts_apply, map_add, map_mixParts, map_mixParts]
-  simp [mixParts_apply]
-
-/-- For separately normalized mixing matrices in the trace and traceless sectors,
-the sum of the mixed quark and gluon tensors in the ansatz is the bare total. -/
-theorem sum_renormalizedTensorParts_eq
-    (htrace : (1 : Fin 2 → ℝ) ᵥ* Ztrace S μ ε = 1)
-    (htraceless : (1 : Fin 2 → ℝ) ᵥ* Ztraceless S μ ε = 1) :
-    renormalizedTensorParts g Ztrace Ztraceless S μ ε T 0 +
-      renormalizedTensorParts g Ztrace Ztraceless S μ ε T 1 = T 0 + T 1 := by
-  simp only [renormalizedTensorParts_apply]
-  rw [add_add_add_comm, sum_mixParts_eq _ _ htrace, sum_mixParts_eq _ _ htraceless,
-    add_add_add_comm, tracePart_add_tracelessPart_apply, tracePart_add_tracelessPart_apply]
-
-/-- For the quark and gluon tensors constructed from the QCD fields, separately unit-normalized
-trace and traceless mixing matrices give the same total as the original field expression. -/
-theorem sum_renormalizedTensorParts_eq_total {m ι : Type*} [Fintype m] [Fintype ι]
-    (β : Matrix m m ℂ) (γ : n → Matrix m m ℂ) (ψ : m → ℂ) (Dψ : n → m → ℂ)
-    (F : ι → Matrix n n ℝ)
-    (htrace : (1 : Fin 2 → ℝ) ᵥ* Ztrace S μ ε = 1)
-    (htraceless : (1 : Fin 2 → ℝ) ᵥ* Ztraceless S μ ε = 1) :
-    renormalizedTensorParts g Ztrace Ztraceless S μ ε ![quarkPart β γ ψ Dψ, gluonPart g F] 0 +
-      renormalizedTensorParts g Ztrace Ztraceless S μ ε ![quarkPart β γ ψ Dψ, gluonPart g F] 1 =
-        total g β γ ψ Dψ F := by
-  rw [sum_renormalizedTensorParts_eq g Ztrace Ztraceless S μ ε _ htrace htraceless, total_def]
-  simp
-
-end Tensor
 
 end EpsilonEridani.QFT.QCD.EnergyMomentumTensor
