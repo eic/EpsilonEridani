@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 public import EpsilonEridani.Particles.Parton.TMD.Reduction
 public import EpsilonEridani.Mathematics.Gaussian
-public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntegralEqImproperExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
