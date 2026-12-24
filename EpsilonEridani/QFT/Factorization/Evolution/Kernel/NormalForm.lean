@@ -85,6 +85,11 @@ converges.
   integrability required by `CoefficientFunctional.mellinDis_convolve_plusOneMinus`.
   `KernelForm.mellinDis_convolve_pairing_ofReal` is its form `M[P ⊗ f](σ) = M[P](σ) M[f](σ)` at a
   real index.
+* `KernelForm.mellinDis_convolve_pairing_of_re_pos`: for `Re N > 0` the plus part contributes
+  `-p S₁(N - 1)`, with `S₁` the continued harmonic sum, so that
+  `M[P ⊗ f](N) = (M[r](N) - p S₁(N - 1) + d) M[f](N)` at every complex index of the half-plane.
+* `KernelForm.ofReal_moment`: the moment at a real index `σ > 0` is
+  `∫₀¹ r z z ^ (σ - 1) dz - p S₁(σ - 1) + d`, the real-index form of `KernelForm.pairing_pow`.
 * `KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne`: the pairing is the
   coefficient functional `ofRegular r + p • plusOneMinus + deltaAtOne d` of
   `EpsilonEridani.QFT.Factorization.Convolution.Functional`.
@@ -363,6 +368,25 @@ theorem mellinDis_convolve_pairing_ofReal (P : KernelForm) {f : ℝ → ℝ} {σ
   simp only [Real.one_rpow, mul_one, mul_comm (P.regular _), Complex.ofReal_add,
     Complex.ofReal_mul]
 
+/-- **The convolution theorem for kernels in normal form, with harmonic sums.** On the half-plane
+`Re N > 0`, under the hypotheses of `mellinDis_convolve_pairing`, the Mellin transform of the
+convolution `P ⊗ f` is `(M[r](N) - p S₁(N - 1) + d) M[f](N)`, with `S₁` the first harmonic sum
+continued through the digamma function: the plus part contributes the moment
+`∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz = -S₁(N - 1)`
+(`EpsilonEridani.integral_cpow_sub_one_sub_one_div_one_sub`). This is the form of the convolution
+theorem on the complex contour of the inverse Mellin transform. -/
+theorem mellinDis_convolve_pairing_of_re_pos (P : KernelForm) {f : ℝ → ℝ} {N : ℂ}
+    (hN : 0 < N.re) (hr : Convolution.MellinDisConvergent P.regular N)
+    (hf : Convolution.MellinDisConvergent f N)
+    (hint : P.plusCoeff = 0 ∨ IntegrableOn
+      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) f N)
+      (Ioc 0 1 ×ˢ Ioc 0 1)) :
+    Convolution.mellinDis (CoefficientFunctional.convolve P.pairing f) N =
+      (Convolution.mellinDis P.regular N - P.plusCoeff * complexHarmonic (N - 1) +
+        P.deltaCoeff) * Convolution.mellinDis f N := by
+  rw [mellinDis_convolve_pairing P hr hf hint, integral_cpow_sub_one_sub_one_div_one_sub hN]
+  ring
+
 /-- **Natural moments of a kernel.** The pairing with `z ^ n` is
 `∫₀¹ r z * z ^ n dz - p H_n + d`: the plus part contributes the harmonic number `H_n` and the
 delta part its coefficient. -/
@@ -370,6 +394,20 @@ theorem pairing_pow (P : KernelForm) (n : ℕ) :
     (P.pairing fun z => z ^ n) =
       (∫ z in (0 : ℝ)..1, P.regular z * z ^ n) - P.plusCoeff * harmonic n + P.deltaCoeff := by
   simp only [pairing_def, plusOneMinus_pow, one_pow, mul_one]
+  ring
+
+/-- **Moments of a kernel at a real index.** For `σ > 0` the moment `⟨P, z ^ (σ - 1)⟩` is
+`∫₀¹ r z z ^ (σ - 1) dz - p S₁(σ - 1) + d`, with `S₁` the first harmonic sum continued through the
+digamma function: the plus part contributes `-S₁(σ - 1)`
+(`EpsilonEridani.ofReal_plusOneMinus_rpow_sub_one_eq_neg_complexHarmonic`). At `σ = n + 1` this
+is `pairing_pow`. -/
+theorem ofReal_moment (P : KernelForm) {σ : ℝ} (hσ : 0 < σ) :
+    (P.moment σ : ℂ) = ((∫ z in (0 : ℝ)..1, P.regular z * z ^ (σ - 1) : ℝ) : ℂ) -
+      P.plusCoeff * complexHarmonic (σ - 1) + P.deltaCoeff := by
+  rw [moment_def, pairing_def]
+  push_cast
+  rw [ofReal_plusOneMinus_rpow_sub_one_eq_neg_complexHarmonic hσ, Real.one_rpow]
+  push_cast
   ring
 
 /-- **A kernel with an integrable regular part is a plus distribution plus a delta term.** If the
