@@ -57,7 +57,7 @@ zero (that is, of positive energy), it is the polar angle itself, the opening an
 * `BeamConfiguration.transverseMomentumSq_eq_of_leptonBeam_add_hadronBeam_eq`: transverse balance,
   the final state `k + p - k'` has the transverse momentum of `k'`.
 * `hasDerivAt_tan_lightConeAngle_div_two_add_smul` and
-  `hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul`: the first-order variation of the half-angle
+  `hasDerivAt_tan_lightConeAngle_div_two_add_smul'`: the first-order variation of the half-angle
   tangent `tan (γ / 2)` of the light-cone angle along a line, the second written with its
   logarithmic derivative `logDerivTanHalfLightConeAngle`, which
   `logDeriv_tan_lightConeAngle_div_two_add_smul` identifies with Mathlib's `logDeriv`.
@@ -390,7 +390,7 @@ theorem logDeriv_tan_lightConeAngle_div_two_add_smul (hm : L.minus v ≠ 0)
 
 /-- `hasDerivAt_tan_lightConeAngle_div_two_add_smul` with the derivative written as the tangent
 times its logarithmic derivative. -/
-theorem hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul (hm : L.minus v ≠ 0)
+theorem hasDerivAt_tan_lightConeAngle_div_two_add_smul' (hm : L.minus v ≠ 0)
     (hT : 0 < transverseMomentumSq L v) :
     HasDerivAt (fun t : ℝ => Real.tan (lightConeAngle L (v + t • dv) / 2))
       (Real.tan (lightConeAngle L v / 2) * logDerivTanHalfLightConeAngle L v dv) 0 := by

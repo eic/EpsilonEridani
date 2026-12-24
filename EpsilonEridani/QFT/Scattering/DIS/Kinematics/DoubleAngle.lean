@@ -220,8 +220,8 @@ theorem hasDerivAt_doubleAngleMethod_x_lightConeAngle_add_smul
       (-(b.doubleAngleMethod (lightConeAngle b.frame kPrime) (lightConeAngle b.frame pX)).x *
         (logDerivTanHalfLightConeAngle b.frame kPrime dkPrime +
           logDerivTanHalfLightConeAngle b.frame pX dpX)) 0 := by
-  have h1 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dkPrime hk hTk
-  have h2 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dpX hX hTX
+  have h1 := hasDerivAt_tan_lightConeAngle_div_two_add_smul' dkPrime hk hTk
+  have h2 := hasDerivAt_tan_lightConeAngle_div_two_add_smul' dpX hX hTX
   have ht := tan_lightConeAngle_div_two_ne_zero b.frame hk hTk
   have hc := tan_lightConeAngle_div_two_ne_zero b.frame hX hTX
   have hfun : (fun s : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (kPrime + s • dkPrime))
@@ -252,8 +252,8 @@ theorem hasDerivAt_doubleAngleMethod_Q2_lightConeAngle_add_smul
             (lightConeAngle b.frame pX)).y) * logDerivTanHalfLightConeAngle b.frame kPrime dkPrime +
           (b.doubleAngleMethod (lightConeAngle b.frame kPrime) (lightConeAngle b.frame pX)).y *
             logDerivTanHalfLightConeAngle b.frame pX dpX)) 0 := by
-  have h1 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dkPrime hk.ne' hTk
-  have h2 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dpX hX.ne' hTX
+  have h1 := hasDerivAt_tan_lightConeAngle_div_two_add_smul' dkPrime hk.ne' hTk
+  have h2 := hasDerivAt_tan_lightConeAngle_div_two_add_smul' dpX hX.ne' hTX
   have ht := tan_lightConeAngle_div_two_pos b.frame hk hTk
   have hc := tan_lightConeAngle_div_two_pos b.frame hX hTX
   have hfun : (fun s : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (kPrime + s • dkPrime))
@@ -286,8 +286,8 @@ theorem hasDerivAt_doubleAngleMethod_y_lightConeAngle_add_smul
         (1 - (b.doubleAngleMethod (lightConeAngle b.frame kPrime) (lightConeAngle b.frame pX)).y) *
         (logDerivTanHalfLightConeAngle b.frame pX dpX -
           logDerivTanHalfLightConeAngle b.frame kPrime dkPrime)) 0 := by
-  have h1 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dkPrime hk.ne' hTk
-  have h2 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dpX hX.ne' hTX
+  have h1 := hasDerivAt_tan_lightConeAngle_div_two_add_smul' dkPrime hk.ne' hTk
+  have h2 := hasDerivAt_tan_lightConeAngle_div_two_add_smul' dpX hX.ne' hTX
   have ht := tan_lightConeAngle_div_two_pos b.frame hk hTk
   have hc := tan_lightConeAngle_div_two_pos b.frame hX hTX
   simp only [doubleAngleMethod_y]
