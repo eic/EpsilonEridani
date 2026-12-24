@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
@@ -25,6 +26,14 @@ public section
 noncomputable section
 
 namespace EpsilonEridani.Particles.Parton.TMD.GaugeLink
+
+/-- The identity linear isometry acts as the identity on the colour space. -/
+instance {R E : Type*} [Semiring R] [SeminormedAddCommGroup E] [Module R E] :
+    IsOneApplyEqSelf (E ≃ₗᵢ[R] E) where
+
+/-- Multiplication of linear isometries acts by composition on the colour space. -/
+instance {R E : Type*} [Semiring R] [SeminormedAddCommGroup E] [Module R E] :
+    IsMulApplyEqComp (E ≃ₗᵢ[R] E) where
 
 variable {V G C : Type*} [AddCommGroup V] [Module ℝ V] [Group G]
   [NormedAddCommGroup C] [NormedSpace ℂ C]
@@ -70,20 +79,34 @@ theorem covariantDerivAlong_congr {φ ψ : ℝ → C} {t : ℝ} (h : φ =ᶠ[�
   filter_upwards [h] with s hs
   rw [hs]
 
-/-- Composing a representation with an action-preserving homomorphism leaves the
-covariant derivative unchanged. -/
-theorem covariantDerivAlong_comp {F' : Type*} [Monoid F'] [FunLike F' C C]
-    (ι : F →* F') (hι : ∀ f z, ι f z = f z) :
-    W.covariantDerivAlong (ι.comp ρ) x v = W.covariantDerivAlong ρ x v := by
-  funext φ t
-  simp only [covariantDerivAlong_def, MonoidHom.comp_apply, hι]
-
 variable [ZeroHomClass F C C] in
 /-- The covariant derivative of the zero field vanishes. -/
 @[simp]
 theorem covariantDerivAlong_const_zero (t : ℝ) :
     W.covariantDerivAlong ρ x v (fun _ => 0) t = 0 := by
   simp [covariantDerivAlong_def]
+
+section AxialGauge
+
+variable [IsOneApplyEqSelf F]
+
+/-- In axial gauge for the direction of the line, the covariant derivative is the ordinary
+real derivative. -/
+theorem IsAxialGauge.covariantDerivAlong_eq_deriv {W : GaugeLink V G} {v : V}
+    (hW : W.IsAxialGauge v) (φ : ℝ → C) : W.covariantDerivAlong ρ x v φ = deriv φ := by
+  funext t
+  simp only [covariantDerivAlong_def, W.apply_add_smul_add_smul, isAxialGauge_iff.mp hW,
+    inv_one, mul_one, map_one, one_apply_eq_self]
+
+/-- In axial gauge the iterated covariant derivatives are ordinary Taylor derivatives. -/
+theorem IsAxialGauge.iterate_covariantDerivAlong_eq_iteratedDeriv {W : GaugeLink V G} {v : V}
+    (hW : W.IsAxialGauge v) (φ : ℝ → C) (k : ℕ) :
+    (W.covariantDerivAlong ρ x v)^[k] φ = iteratedDeriv k φ := by
+  rw [funext (hW.covariantDerivAlong_eq_deriv ρ x), iteratedDeriv_eq_iterate]
+
+end AxialGauge
+
+section Linearity
 
 variable [LinearMapClass F ℂ C C]
 
@@ -112,9 +135,26 @@ theorem iterate_covariantDerivAlong_const_smul (c : ℂ) (φ : ℝ → C) (k : �
     (funext (W.covariantDerivAlong_const_smul ρ x v c f)).symm
   exact ((h.iterate_right k).eq φ).symm
 
-end Representation
+end Linearity
 
-variable (ρ : G →* (C →L[ℂ] C)) (x v : V)
+variable [ContinuousLinearMapClass F ℂ C C] [IsMulApplyEqComp F] [IsOneApplyEqSelf F]
+
+/-- Differentiation commutes with the action of a fixed group element, since its inverse
+also acts continuously and linearly. -/
+private theorem deriv_map_apply (g : G) (f : ℝ → C) (t : ℝ) :
+    deriv (fun s => ρ g (f s)) t = ρ g (deriv f t) := by
+  let e : C ≃L[ℂ] C :=
+    { toFun := ρ g
+      invFun := ρ g⁻¹
+      left_inv := fun z => by
+        rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+      right_inv := fun z => by
+        rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+      map_add' := map_add (ρ g)
+      map_smul' := map_smul (ρ g)
+      continuous_toFun := map_continuous (ρ g)
+      continuous_invFun := map_continuous (ρ g⁻¹) }
+  exact (e.restrictScalars ℝ).comp_deriv f t
 
 /-- Under transport to a common base point, the covariant derivative becomes the ordinary
 real derivative. The equality also respects Lean's totalization of derivatives, since link
@@ -122,14 +162,7 @@ transport is an invertible continuous linear map. -/
 theorem deriv_map_apply_add_smul_eq_map_covariantDerivAlong (φ : ℝ → C) (t : ℝ) :
     deriv (fun s => ρ (W x (x + s • v)) (φ s)) t =
       ρ (W x (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  let f : ℝ → C := fun s => ρ (W (x + t • v) (x + s • v)) (φ s)
-  let e := ContinuousLinearEquiv.unitsEquiv ℂ C (ρ.toHomUnits (W x (x + t • v)))
-  have he : deriv (fun s => ρ (W x (x + t • v)) (f s)) t =
-      ρ (W x (x + t • v)) (deriv f t) := by
-    simpa only [e, Function.comp_def, ContinuousLinearEquiv.restrictScalars_apply,
-      ContinuousLinearEquiv.unitsEquiv_apply, MonoidHom.coe_toHomUnits] using
-        (e.restrictScalars ℝ).comp_deriv f t
-  rw [covariantDerivAlong_def, ← he]
+  rw [covariantDerivAlong_def, ← deriv_map_apply]
   congr 1
   funext s
   exact (W.map_apply_map_apply_add_smul ρ x v t s (φ s)).symm
@@ -159,18 +192,10 @@ its values at the nearby points before differentiation. -/
 theorem covariantDerivAlong_smul (Ω : V → G) (φ : ℝ → C) (t : ℝ) :
     (Ω • W).covariantDerivAlong ρ x v (fun s => ρ (Ω (x + s • v)) (φ s)) t =
       ρ (Ω (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  let f : ℝ → C := fun s => ρ (W (x + t • v) (x + s • v)) (φ s)
-  let e := ContinuousLinearEquiv.unitsEquiv ℂ C (ρ.toHomUnits (Ω (x + t • v)))
-  have he : deriv (fun s => ρ (Ω (x + t • v)) (f s)) t =
-      ρ (Ω (x + t • v)) (deriv f t) := by
-    simpa only [e, Function.comp_def, ContinuousLinearEquiv.restrictScalars_apply,
-      ContinuousLinearEquiv.unitsEquiv_apply, MonoidHom.coe_toHomUnits] using
-        (e.restrictScalars ℝ).comp_deriv f t
-  rw [covariantDerivAlong_def, covariantDerivAlong_def, ← he]
+  rw [covariantDerivAlong_def, covariantDerivAlong_def, ← deriv_map_apply]
   congr 1
   funext s
-  rw [← mul_apply_eq_comp, ← map_mul, smul_apply, mul_assoc, mul_assoc, inv_mul_cancel,
-    mul_one, map_mul, mul_apply_eq_comp]
+  exact W.map_smul_apply_map_apply ρ Ω _ _ (φ s)
 
 /-- Every iterated covariant derivative transforms in the same colour representation as the
 field itself, at its own point of evaluation. -/
@@ -183,18 +208,6 @@ theorem iterate_covariantDerivAlong_smul (Ω : V → G) (φ : ℝ → C) (k : �
     (funext (W.covariantDerivAlong_smul ρ x v Ω f)).symm
   exact ((h.iterate_right k).eq φ).symm
 
-/-- In axial gauge for the direction of the line, the covariant derivative is the ordinary
-real derivative. -/
-theorem IsAxialGauge.covariantDerivAlong_eq_deriv {W : GaugeLink V G} {v : V}
-    (hW : W.IsAxialGauge v) (φ : ℝ → C) : W.covariantDerivAlong ρ x v φ = deriv φ := by
-  funext t
-  simp only [covariantDerivAlong_def, W.apply_add_smul_add_smul, isAxialGauge_iff.mp hW,
-    inv_one, mul_one, map_one, one_apply_eq_self]
-
-/-- In axial gauge the iterated covariant derivatives are ordinary Taylor derivatives. -/
-theorem IsAxialGauge.iterate_covariantDerivAlong_eq_iteratedDeriv {W : GaugeLink V G} {v : V}
-    (hW : W.IsAxialGauge v) (φ : ℝ → C) (k : ℕ) :
-    (W.covariantDerivAlong ρ x v)^[k] φ = iteratedDeriv k φ := by
-  rw [funext (hW.covariantDerivAlong_eq_deriv ρ x), iteratedDeriv_eq_iterate]
+end Representation
 
 end EpsilonEridani.Particles.Parton.TMD.GaugeLink
