@@ -16,6 +16,7 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.Parity
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.SpaceTimeReflection
 public import EpsilonEridani.Particles.Parton.GTMD.LeadingTwist
 public import EpsilonEridani.Particles.Parton.GTMD.SpinZero
+public import EpsilonEridani.Particles.Parton.GTMD.Wigner
 public import EpsilonEridani.Particles.Parton.Unified.Consistency
 /-!
 

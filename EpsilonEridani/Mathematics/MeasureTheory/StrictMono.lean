@@ -8,13 +8,17 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
-# Measurable sets of strictly monotone functions
+# Measurable sets cut out by strict comparisons of coordinates
 
-Over a countable index type, the strictly monotone functions into a second-countable
-order-closed linear order form a measurable subset of the function space: strict monotonicity
-is a countable conjunction of comparisons, each measurable in the product σ-algebra by
-`measurableSet_lt`.  The ordered region of `EpsilonEridani.Mathematics.OrderedSimplexIntegral`
-is built from this fact.
+Over a countable index type, sets of functions into a second-countable order-closed linear order
+defined by countably many strict comparisons of coordinates are measurable in the product
+σ-algebra, each comparison being measurable by `measurableSet_lt`:
+
+* `EpsilonEridani.measurableSet_strictMono`: the strictly monotone functions. The ordered region
+  of `EpsilonEridani.Mathematics.OrderedSimplexIntegral` is built from this fact.
+* `EpsilonEridani.measurableSet_setOfPred_forall_lt`: the functions whose coordinate `i` is
+  strictly larger than every other coordinate, the event that `i` wins a race of independent
+  samples.
 -/
 
 @[expose] public section
@@ -33,5 +37,16 @@ lemma measurableSet_strictMono {ι α : Type*} [Countable ι] [Preorder ι]
   simp only [StrictMono, Set.ofPred_forall]
   exact .iInter fun i => .iInter fun j => .iInter fun _ =>
     measurableSet_lt (measurable_pi_apply i) (measurable_pi_apply j)
+
+/-- Over a countable index type, the functions into a second-countable order-closed linear order
+whose coordinate `i` is strictly larger than every other coordinate form a measurable set. -/
+@[measurability]
+lemma measurableSet_setOfPred_forall_lt {ι α : Type*} [Countable ι]
+    [TopologicalSpace α] [LinearOrder α] [OrderClosedTopology α] [SecondCountableTopology α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] (i : ι) :
+    MeasurableSet {x : ι → α | ∀ j, j ≠ i → x j < x i} := by
+  simp only [Set.ofPred_forall]
+  exact .iInter fun j => .iInter fun _ =>
+    measurableSet_lt (measurable_pi_apply j) (measurable_pi_apply i)
 
 end EpsilonEridani
