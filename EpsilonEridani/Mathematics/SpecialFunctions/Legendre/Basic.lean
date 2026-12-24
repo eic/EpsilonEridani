@@ -12,7 +12,9 @@ public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Legendre.Orthogonality
+import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
 # Legendre polynomials
@@ -39,6 +41,8 @@ unique.
   `(2n choose n) / 2ⁿ`;
 * `legendre_comp_neg_X`: the parity relation `Pₙ (-X) = (-1)ⁿ Pₙ`;
 * `legendre_eval_one`, `legendre_eval_neg_one`: `Pₙ (1) = 1` and `Pₙ (-1) = (-1)ⁿ`;
+* `shiftedLegendre_eval_eq_legendre_eval`: Mathlib's shifted polynomial satisfies
+  `Pₙ* (x) = Pₙ (1 - 2x)`;
 * `derivative_legendre_succ`, `X_mul_derivative_legendre_succ`,
   `one_sub_X_sq_mul_derivative_legendre_succ`: the ladder relations for the derivatives;
 * `derivative_one_sub_X_sq_mul_derivative_legendre`: Legendre's differential equation
@@ -59,8 +63,8 @@ Mathlib's `Polynomial.shiftedLegendre` is the integer-coefficient family on `[0,
 explicit coefficients, with its Rodrigues formula. Its orthogonality on `(0, 1]`
 (`setIntegral_Ioc_shiftedLegendre_mul_shiftedLegendre`) and orthogonality to lower degrees
 follow from TauCeti's Legendre integral formulas by the substitution `x = (1 - t) / 2`.
-The two families are related by
-`Pₙ (x) = shiftedLegendre n ((1 - x) / 2)`; that identification is not formalised here.
+The identification with `Pₙ (1 - 2x)` uses TauCeti's
+`shiftedLegendre_eval₂_succ_succ` for Bonnet's recurrence in the shifted variable.
 
 ## References
 
@@ -117,6 +121,18 @@ theorem legendre_add_two_eval (n : ℕ) (x : ℝ) : (legendre (n + 2)).eval x =
     ((2 * n + 3) * x * (legendre (n + 1)).eval x - (n + 1) * (legendre n).eval x) / (n + 2) := by
   rw [eq_div_iff (by positivity), mul_comm]
   exact add_two_mul_legendre_add_two_eval n x
+
+/-- Mathlib's shifted Legendre polynomial evaluated at `x` equals `Pₙ (1 - 2x)`. -/
+theorem shiftedLegendre_eval_eq_legendre_eval (n : ℕ) (x : ℝ) :
+    ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x = (legendre n).eval (1 - 2 * x) := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp [shiftedLegendre_zero]
+  | one => simp [shiftedLegendre_one]
+  | more n h₀ h₁ =>
+    have h := TauCeti.shiftedLegendre_eval₂_succ_succ n x
+    rw [eval₂_eq_eval_map, eval₂_eq_eval_map, eval₂_eq_eval_map, h₀, h₁,
+      ← add_two_mul_legendre_add_two_eval] at h
+    exact mul_left_cancel₀ (by positivity : (n + 2 : ℝ) ≠ 0) h
 
 /-- `P₂ = (3X² - 1) / 2`. -/
 theorem legendre_two : legendre 2 = C 2⁻¹ * (3 * X ^ 2 - 1) := by

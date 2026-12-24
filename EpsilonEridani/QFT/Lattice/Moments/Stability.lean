@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Lattice.Moments.MomentMap
 public import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.ShiftedHilbertBasis
-public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
+public import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.HilbertBasis.WeightedCoeffBall
 import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Moments
 
 /-!
@@ -153,19 +153,25 @@ theorem truncatedMoments_apply_shiftedLegendreHilbertBasis_of_lt (N : ℕ) (i : 
     _ = 0 := by
       rw [integral_const_mul, setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt hi, mul_zero]
 
-/-- A density with zero shifted Legendre coefficients below degree `N` has zero first
-`N` Mellin moments. -/
-theorem mem_blindSubspace_truncatedMoments_of_repr_eq_zero (N : ℕ) {f : DensityL2}
-    (hf : ∀ n < N, (shiftedLegendreHilbertBasis ℝ).repr f n = 0) :
-    f ∈ blindSubspace (truncatedMoments N) := by
-  refine (mem_blindSubspace_iff _ f).2 fun i => ?_
-  have hs := ((shiftedLegendreHilbertBasis ℝ).hasSum_repr f).mapL (truncatedMoments N i)
-  have hz (n : ℕ) : truncatedMoments N i
-      ((shiftedLegendreHilbertBasis ℝ).repr f n • shiftedLegendreHilbertBasis ℝ n) = 0 := by
-    by_cases hn : n < N
-    · rw [hf n hn, zero_smul, map_zero]
-    · simp [truncatedMoments_apply_shiftedLegendreHilbertBasis_of_lt N i (by omega : (i : ℕ) < n)]
-  simpa only [hz, tsum_zero] using hs.tsum_eq.symm
+/-- The first `N` Mellin moments vanish exactly when all shifted Legendre coefficients below
+degree `N` vanish. -/
+theorem mem_blindSubspace_truncatedMoments_iff_repr_eq_zero (N : ℕ) {f : DensityL2} :
+    f ∈ blindSubspace (truncatedMoments N) ↔
+      ∀ n < N, (shiftedLegendreHilbertBasis ℝ).repr f n = 0 := by
+  constructor
+  · intro hf n hn
+    have hzero : predict (truncatedMoments N) f = 0 :=
+      funext ((mem_blindSubspace_iff _ f).mp hf)
+    rw [← shiftedLegendreMomentCoordinate_predict N ⟨n, hn⟩ f, hzero, map_zero]
+  · intro hf
+    refine (mem_blindSubspace_iff _ f).2 fun i => ?_
+    have hs := ((shiftedLegendreHilbertBasis ℝ).hasSum_repr f).mapL (truncatedMoments N i)
+    have hz (n : ℕ) : truncatedMoments N i
+        ((shiftedLegendreHilbertBasis ℝ).repr f n • shiftedLegendreHilbertBasis ℝ n) = 0 := by
+      by_cases hn : n < N
+      · rw [hf n hn, zero_smul, map_zero]
+      · simp [truncatedMoments_apply_shiftedLegendreHilbertBasis_of_lt N i (by omega : (i : ℕ) < n)]
+    simpa only [hz, tsum_zero] using hs.tsum_eq.symm
 
 /-- The reconstruction reproduces every input moment, even for an arbitrary (noisy) data vector. -/
 @[simp↓] theorem predict_truncatedMoments_momentReconstruction (N : ℕ) (y : Fin N → ℝ) :
@@ -173,75 +179,23 @@ theorem mem_blindSubspace_truncatedMoments_of_repr_eq_zero (N : ℕ) {f : Densit
   -- Surjectivity lets us represent the input as exact moments of some density.
   obtain ⟨f, rfl⟩ := predict_truncatedMoments_surjective N y
   exact predict_eq_of_sub_mem_blindSubspace _ _ _
-    (mem_blindSubspace_truncatedMoments_of_repr_eq_zero N fun n hn => by
+    ((mem_blindSubspace_truncatedMoments_iff_repr_eq_zero N).2 fun n hn => by
       simp [momentReconstruction_predict_eq_projection, hn])
-
-/-- The closed ball of radius `R` in the shifted Legendre coefficient space with nonnegative
-real smoothness index `s`.
-Bounding all finite weighted squared sums also enforces summability of the weighted series. -/
-def shiftedLegendreCoefficientClosedBall (s R : ℝ≥0) : Set DensityL2 :=
-  {f | ∀ t : Finset ℕ, ∑ n ∈ t, ((n : ℝ) + 1) ^ (2 * (s : ℝ)) *
-    ‖(shiftedLegendreHilbertBasis ℝ).repr f n‖ ^ 2 ≤ (R : ℝ) ^ 2}
-
-/-- Membership in the coefficient closed ball is the bound on finite weighted coefficient sums. -/
-@[simp] theorem mem_shiftedLegendreCoefficientClosedBall {s R : ℝ≥0} {f : DensityL2} :
-    f ∈ shiftedLegendreCoefficientClosedBall s R ↔
-      ∀ t : Finset ℕ, ∑ n ∈ t, ((n : ℝ) + 1) ^ (2 * (s : ℝ)) *
-        ‖(shiftedLegendreHilbertBasis ℝ).repr f n‖ ^ 2 ≤ (R : ℝ) ^ 2 := Iff.rfl
-
-/-- Membership in the coefficient closed ball is equivalent to summability of the weighted
-squared coefficients with total sum at most `R²`. -/
-theorem mem_shiftedLegendreCoefficientClosedBall_iff_summable_and_tsum_le
-    {s R : ℝ≥0} {f : DensityL2} :
-    f ∈ shiftedLegendreCoefficientClosedBall s R ↔
-      Summable (fun n : ℕ => ((n : ℝ) + 1) ^ (2 * (s : ℝ)) *
-        ‖(shiftedLegendreHilbertBasis ℝ).repr f n‖ ^ 2) ∧
-      ∑' n : ℕ, ((n : ℝ) + 1) ^ (2 * (s : ℝ)) *
-        ‖(shiftedLegendreHilbertBasis ℝ).repr f n‖ ^ 2 ≤ (R : ℝ) ^ 2 := by
-  let a (n : ℕ) :=
-    ((n : ℝ) + 1) ^ (2 * (s : ℝ)) * ‖(shiftedLegendreHilbertBasis ℝ).repr f n‖ ^ 2
-  have ha (n : ℕ) : 0 ≤ a n := by dsimp [a]; positivity
-  rw [mem_shiftedLegendreCoefficientClosedBall]
-  constructor
-  · intro h
-    have hs := summable_of_sum_le ha h
-    exact ⟨hs, hs.tsum_le_of_sum_le h⟩
-  · rintro ⟨hs, h⟩ t
-    exact (hs.sum_le_tsum t (fun n _ => ha n)).trans h
 
 /-- The omitted high-degree coefficients have `L²` norm at most `R/(N+1)^s`. -/
 theorem norm_sub_momentReconstruction_predict_le (N : ℕ) {s R : ℝ≥0} {f : DensityL2}
-    (hf : f ∈ shiftedLegendreCoefficientClosedBall s R) :
+    (hf : f ∈ weightedCoeffClosedBall s R (shiftedLegendreHilbertBasis ℝ)) :
     ‖f - momentReconstruction N (predict (truncatedMoments N) f)‖ ≤
       (R : ℝ) / ((N : ℝ) + 1) ^ (s : ℝ) := by
-  let b := shiftedLegendreHilbertBasis ℝ
-  let w (n : ℕ) := ((n : ℝ) + 1) ^ (2 * (s : ℝ))
-  have hw₀ (n : ℕ) : 0 ≤ w n := Real.rpow_nonneg (by positivity) _
-  obtain ⟨hsum, hbound⟩ := mem_shiftedLegendreCoefficientClosedBall_iff_summable_and_tsum_le.mp hf
-  have hw (n : ℕ) (hn : n ∈ (↑(Finset.range N) : Set ℕ)ᶜ) : w N ≤ w n := by
-    have hNn : N ≤ n := by simpa using hn
-    exact Real.rpow_le_rpow (by positivity) (by exact_mod_cast Nat.succ_le_succ hNn)
-      (by positivity)
-  have htail : w N * ‖b.projection (↑(Finset.range N) : Set ℕ)ᶜ f‖ ^ 2 ≤ (R : ℝ) ^ 2 :=
-    (b.mul_norm_projection_sq_le _ hw (fun n _ => hw₀ n)
-      (by simpa only [← HilbertBasis.repr_apply_apply] using hsum.hasSum)).trans hbound
-  have hweight : w N = (((N : ℝ) + 1) ^ (s : ℝ)) ^ (2 : ℕ) := by
-    simp only [w, two_mul, Real.rpow_add (by positivity : 0 < (N : ℝ) + 1), pow_two]
-  have hprojection : f - (shiftedLegendreHilbertBasis ℝ).projection (Finset.range N) f =
-      b.projection (↑(Finset.range N) : Set ℕ)ᶜ f := by
-    rw [HilbertBasis.projection_compl]
-    simp [b]
-  rw [momentReconstruction_predict_eq_projection, hprojection]
-  apply (le_div_iff₀ (by positivity)).2
-  apply le_of_sq_le_sq _ (by positivity)
-  simpa only [hweight, mul_pow, mul_comm] using htail
+  rw [momentReconstruction_predict_eq_projection]
+  exact norm_sub_projection_le_of_mem_weightedCoeffClosedBall N hf
 
 /-- **Stability under a coefficient smoothness bound.** For any measured vector `y` with
 supremum-norm error at most `δ`, the reconstructed density differs from the true density by
 at most the approximation tail plus the noise amplified by the norm of the reconstruction
 operator. The smoothness radius and noise level are independent hypotheses. -/
 theorem norm_sub_momentReconstruction_le (N : ℕ) {s R : ℝ≥0} {f : DensityL2}
-    (hf : f ∈ shiftedLegendreCoefficientClosedBall s R) (y : Fin N → ℝ) {δ : ℝ}
+    (hf : f ∈ weightedCoeffClosedBall s R (shiftedLegendreHilbertBasis ℝ)) (y : Fin N → ℝ) {δ : ℝ}
     (hδ : ‖predict (truncatedMoments N) f - y‖ ≤ δ) :
     ‖f - momentReconstruction N y‖ ≤
       (R : ℝ) / ((N : ℝ) + 1) ^ (s : ℝ) + ‖momentReconstruction N‖ * δ := by

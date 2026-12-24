@@ -89,9 +89,10 @@ noncomputable def legendreHilbertBasis :
 theorem coeFn_legendreHilbertBasis (n : ℕ) :
     ⇑(legendreHilbertBasis 𝕜 n) =ᵐ[volume.restrict (Icc (-1 : ℝ) 1)]
       fun x => (algebraMap ℝ 𝕜) (Real.sqrt ((2 * n + 1) / 2) * (legendre n).eval x) := by
-  refine (coeFn_hilbertBasisOfOrthogonalSystem_eq_sqrt_inv_mul _ _ _ _ _ _ _ _ _ n).trans
+  refine (TauCeti.coeFn_hilbertBasisOfOrthogonalSystem _ _ _ _ _ _ _ _ _ n).trans
     (ae_of_all _ fun x => ?_)
-  simp only [Real.sqrt_one, mul_one, inv_div]
+  simp only [Real.sqrt_one, mul_one]
+  rw [div_eq_inv_mul, ← Real.sqrt_inv, inv_div]
 
 variable {𝕜}
 

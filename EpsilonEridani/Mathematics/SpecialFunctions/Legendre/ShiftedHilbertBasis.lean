@@ -64,9 +64,9 @@ theorem coeFn_shiftedLegendreHilbertBasis (n : ℕ) :
     ⇑(shiftedLegendreHilbertBasis 𝕜 n) =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun x => (algebraMap ℝ 𝕜)
         (Real.sqrt (2 * n + 1) * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x) := by
-  refine (coeFn_hilbertBasisOfOrthogonalSystem_eq_sqrt_inv_mul _ _ _ _ _ _ _ _ _ n).trans
+  refine (TauCeti.coeFn_hilbertBasisOfOrthogonalSystem _ _ _ _ _ _ _ _ _ n).trans
     (ae_of_all _ fun x => ?_)
-  simp only [Real.sqrt_one, mul_one, inv_div, div_one]
+  simp only [Real.sqrt_one, mul_one, div_eq_inv_mul, ← Real.sqrt_inv, inv_inv]
 
 variable {𝕜}
 
