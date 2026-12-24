@@ -68,10 +68,10 @@ They are different functions, and the theorems below relate them.
   (`inv_isoscalarCorrectedRatio_sub_inv_structureFunctionRatio_isoscalarAverage`). Where
   `Z F₂^p + N F₂^n` and `F₂^p + F₂^n` do not vanish, the corrected ratio `R_c` and the uncorrected
   ratio `R` satisfy `R_c - R = ((N - Z) / A) ((F₂^p - F₂^n) / (F₂^p + F₂^n)) R_c`
-  (`isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage`). The nucleus enters only
-  through its relative neutron excess `(N - Z) / A`, and the free nucleons only through the
-  asymmetry of their structure functions. No assumption on the bound nucleons is needed. For
-  lead-208 the excess is `11 / 52`
+  (`isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage`). In the prefactor of
+  `R_c` the nucleus enters only through its relative neutron excess `(N - Z) / A`, and the free
+  nucleons only through the asymmetry of their structure functions. No assumption on the bound
+  nucleons is needed. For lead-208 the excess is `11 / 52`
   (`isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208`). This is minus
   the factor `(Z - N) / A = -11 / 52` that dilutes the isovector combination of lead-208 under bound
   isospin symmetry (`NuclearPdf.IsospinDecomposition.perNucleon_sub_perNucleon_lead208`). At
@@ -79,12 +79,13 @@ They are different functions, and the theorems below relate them.
   proton, `F₂^p - F₂^n = (x / 3) (q_u - q_d)`. Hence
   `R_c - R = (11 / 156) (x (q_u - q_d) / (F₂^p + F₂^n)) R_c` for lead-208
   (`isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208_f2LO`). Under bound
-  isospin symmetry for `swap u d` the leading-order structure function of the nucleus is the
-  isoscalar average of the bound-nucleon structure functions plus `(Z - N) / (2 A)` times their
-  isovector difference (`NuclearPdf.IsospinDecomposition.f2LO_perNucleon_of_boundIsospinSymmetry`).
+  isospin symmetry for `swap u d` the leading-order per-nucleon structure function of the nucleus
+  is the isoscalar average of the bound-nucleon structure functions plus `(Z - N) / (2 A)` times
+  their isovector difference
+  (`NuclearPdf.IsospinDecomposition.f2LO_perNucleon_of_boundIsospinSymmetry`).
   For lead-208 this writes `R_c`, and with it the difference `R_c - R`, through the bound proton's
-  isoscalar and isovector parts
-  (`NuclearPdf.IsospinDecomposition.isoscalarCorrectedRatio_sub_structureFunctionRatio_lead208`).
+  isoscalar and isovector parts (the `NuclearPdf.IsospinDecomposition` version of
+  `isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208`).
   At leading order the structure function is affine in the densities
   (`QFT.Scattering.DIS.f2LO_lineMap`), so that of the nucleon average is the nucleon average of
   the structure functions (`f2LO_nucleonAverage`), that of the isoscalar average is the isoscalar
@@ -716,10 +717,10 @@ theorem isoscalarCorrectedRatio_f2LO_eq_one {p n : Pdf Flavor}
 namespace IsospinDecomposition
 
 /-- **The nuclear structure function from the bound proton.** At leading order, under bound isospin
-symmetry for the isospin involution `swap u d`, the per-nucleon structure function of the nucleus is
-the isoscalar average of the bound-nucleon structure functions plus the proton excess times their
-isovector difference:
-`F₂^A = (F₂^{p/A} + F₂^{n/A}) / 2 + ((Z - N) / (2 A)) x (e_u² - e_d²) (f_u^{p/A} - f_d^{p/A})`,
+symmetry for the isospin involution `swap u d`, the per-nucleon structure function `F₂[f^A]` of the
+nucleus, which is `F₂^A(x / A, Q²) / A` (`f2LO_perNucleus_div`), is the isoscalar average of the
+bound-nucleon structure functions plus the proton excess times their isovector difference:
+`F₂[f^A] = (F₂^{p/A} + F₂^{n/A}) / 2 + ((Z - N) / (2 A)) x (e_u² - e_d²) (f_u^{p/A} - f_d^{p/A})`,
 where the bound neutron is the isospin conjugate of the bound proton. -/
 theorem f2LO_perNucleon_of_boundIsospinSymmetry [DecidableEq Flavor] {D : f.IsospinDecomposition}
     {u d : Flavor} (h : D.BoundIsospinSymmetry (Equiv.swap u d)) (x Q2 : ℝ) :
@@ -727,10 +728,12 @@ theorem f2LO_perNucleon_of_boundIsospinSymmetry [DecidableEq Flavor] {D : f.Isos
       isoscalarAverage (f2LO e D.boundProton) (f2LO e (isospinConj u d D.boundProton)) x Q2 +
         (nuc.protonNumber - nuc.neutronNumber) / (2 * nuc.massNumber) *
           (x * (e u ^ 2 - e d ^ 2) * (D.boundProton u x Q2 - D.boundProton d x Q2)) := by
-  rw [perNucleon_eq_of_boundIsospinSymmetry h, ← isospinConj_eq_comap, f2LO_nucleonAverage,
-    ← f2LO_sub_f2LO_isospinConj, ← smul_eq_mul]
+  have hsub := nucleonAverage_sub_isoscalarAverage nuc (f2LO e D.boundProton x Q2)
+    (f2LO e (isospinConj u d D.boundProton) x Q2)
+  rw [smul_eq_mul, f2LO_sub_f2LO_isospinConj] at hsub
+  rw [perNucleon_eq_of_boundIsospinSymmetry h, ← isospinConj_eq_comap, f2LO_nucleonAverage]
   simp only [pi_nucleonAverage_apply, pi_isoscalarAverage_apply]
-  rw [← nucleonAverage_sub_isoscalarAverage, add_sub_cancel]
+  linear_combination hsub
 
 end IsospinDecomposition
 
@@ -739,6 +742,8 @@ end NuclearPdf
 section lead208
 
 open Parton.LightFlavor
+
+namespace NuclearPdf.IsospinDecomposition
 
 /-- **The lead-208 isoscalar correction through the isospin decomposition.** Let `f` be the
 light-flavour densities of lead-208 with an isospin decomposition `D` satisfying bound isospin
@@ -751,7 +756,7 @@ proton's isoscalar and isovector parts,
 `R_c = 208 ((F₂^{p/A} + F₂^{n/A}) / 2 - (11 / 312) x (f_u^{p/A} - f_d^{p/A}))
   / (82 F₂^p + 126 F₂^n)`,
 with `F₂^{n/A}` the structure function of the isospin conjugate of the bound proton. -/
-theorem NuclearPdf.IsospinDecomposition.isoscalarCorrectedRatio_sub_structureFunctionRatio_lead208
+theorem isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208
     {f : NuclearPdf Nucleus.lead208 LightFlavor} {D : f.IsospinDecomposition}
     (h : D.BoundIsospinSymmetry (Equiv.swap u d)) {q : Pdf LightFlavor} {x Q2 : ℝ}
     (hc : 82 * f2LO charge q x Q2 + 126 * f2LO charge (isospinConj u d q) x Q2 ≠ 0)
@@ -774,6 +779,8 @@ theorem NuclearPdf.IsospinDecomposition.isoscalarCorrectedRatio_sub_structureFun
   push_cast
   field_simp
   ring
+
+end NuclearPdf.IsospinDecomposition
 
 end lead208
 
