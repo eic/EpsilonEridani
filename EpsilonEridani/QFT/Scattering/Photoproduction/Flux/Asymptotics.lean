@@ -56,8 +56,7 @@ theorem isEquivalent_photonFluxProfile_atTop :
     (photonFluxProfile_eq_integral hξ).symm)).congr_right (.of_forall hexp)
 
 /-- **A dilated profile is negligible beside the undilated one at large argument:** for `c > 1`,
-`photonFluxProfile (c ξ) / photonFluxProfile ξ → 0` as `ξ → ∞`. The proof compares both with
-`isEquivalent_photonFluxProfile_atTop`. -/
+`photonFluxProfile (c ξ) / photonFluxProfile ξ → 0` as `ξ → ∞`. -/
 theorem tendsto_photonFluxProfile_const_mul_div_atTop_nhds_zero {c : ℝ} (hc : 1 < c) :
     Tendsto (fun ξ ↦ photonFluxProfile (c * ξ) / photonFluxProfile ξ) atTop (𝓝 0) := by
   have hscale : Tendsto (fun ξ : ℝ ↦ c * ξ) atTop atTop :=

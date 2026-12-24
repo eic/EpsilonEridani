@@ -29,10 +29,10 @@ For a gold nucleus (`Z = 79`, radius about `6.4 fm`) and a proton (`Z = 1`, radi
 `0.9 fm`) at the same Lorentz factor, with each minimum impact parameter taken as the source
 radius, the ratio of the gold spectrum to the proton spectrum tends to `79² = 6241` at low photon
 energy, while at large photon energy, where the gold spectrum is cut off by its lower coherence
-bound, the proton spectrum is the larger. In general, a source with the larger squared charge and
-the lower coherence bound is the brighter one at all small enough photon energies
-(`eventually_photonFlux_lt_photonFlux_nhdsGT_zero`) and the dimmer one at all large enough photon
-energies (`eventually_photonFlux_lt_photonFlux_atTop`), so the two spectra are equal at some
+bound, the proton spectrum is the larger. In general, compared with a charged source of smaller
+squared charge and higher coherence bound, a source is the brighter one at all small enough photon
+energies (`eventually_photonFlux_lt_photonFlux_nhdsGT_zero`) and the dimmer one at all large enough
+photon energies (`eventually_photonFlux_lt_photonFlux_atTop`), so the two spectra are equal at some
 positive photon energy (`exists_photonFlux_eq_photonFlux`). This is the trade-off between the `Z²`
 brightness of a heavy ion and the reach in photon energy of a small source. Where the crossing lies
 relative to the two coherence bounds, and whether it is unique, is not established here.
