@@ -19,7 +19,7 @@ to compose transport maps in the representation on colour components.
 
 public section
 
-namespace EpsilonEridani.LinearIsometryEquiv
+namespace EpsilonEridani
 
 /-- The identity linear isometry fixes each vector. -/
 instance {R E : Type*} [Semiring R] [SeminormedAddCommGroup E] [Module R E] :
@@ -29,4 +29,4 @@ instance {R E : Type*} [Semiring R] [SeminormedAddCommGroup E] [Module R E] :
 instance {R E : Type*} [Semiring R] [SeminormedAddCommGroup E] [Module R E] :
     IsMulApplyEqComp (E ≃ₗᵢ[R] E) where
 
-end EpsilonEridani.LinearIsometryEquiv
+end EpsilonEridani

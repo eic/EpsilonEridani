@@ -7,7 +7,8 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Derivative
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+public import EpsilonEridani.Mathematics.Analysis.Normed.Operator.LinearIsometryExtensions
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.CalculusExtensions
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
@@ -96,17 +97,8 @@ theorem iteratedDeriv_quarkBilocal_zero_eq_localCovariantBilinear
       localCovariantBilinear W ρ ψ A f a n v u k := by
   simp only [GPD.quarkBilocal_def, GPD.quarkBilocalOfLink_def, localCovariantBilinear_def]
   have hTransport := W.iteratedDeriv_map_apply_add_smul_zero_eq_iterate_covariantDerivAlong ρ a n
-  let L (i : Fin 4) := (innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ
-  have h' (i : Fin 4) : ContDiffAt ℝ k (fun t : ℝ => ⟪ψ f a v (chiralBasis.coord i),
-      ρ (W a (a + t • n)) (QuarkSpinor.endLift A (ψ f (a + t • n) u)
-        (chiralBasis.coord i))⟫_ℂ) 0 := by
-    simpa only [L, ContinuousLinearMap.coe_restrictScalars', coe_innerSL_apply,
-      Function.comp_def] using (L i).contDiff.contDiffAt.comp 0 (h i)
-  rw [iteratedDeriv_fun_sum (fun i _ => h' i)]
+  rw [iteratedDeriv_fun_sum (fun i _ => contDiffAt_const.inner ℂ (h i))]
   refine Finset.sum_congr rfl fun i _ => ?_
-  have he := (L i).iteratedDeriv_comp_left (h i) le_rfl
-  rw [hTransport] at he
-  simpa only [L, ContinuousLinearMap.coe_restrictScalars', coe_innerSL_apply,
-    Function.comp_def] using he
+  rw [iteratedDeriv_inner_const_left _ (h i), hTransport]
 
 end EpsilonEridani.Particles.Parton.GPD
