@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
-import TauCeti.Analysis.Normed.Operator.BauerFike
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 
 /-!
 # First-order perturbation of a simple eigenvalue
@@ -37,10 +37,9 @@ file proves that statement with an explicit remainder.
   (`LinearMap.IsSymmetric.exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le_sq_div`). The
   spectral gap gives the norm gap of the a priori bound by
   `LinearMap.IsSymmetric.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn`, the eigenvalue is
-  located by the residual bound (`exists_hasEigenvalue_norm_sub_mul_norm_le`, the Bauer–Fike
-  theorem `ContinuousLinearMap.exists_norm_sub_mul_norm_le_cond_mul_norm_apply_sub_smul` for an
-  orthonormal eigenbasis, whose condition number is `1`), and the a priori bound then sharpens
-  its location to second order.
+  located within `ε` of `λ` by Weyl's inequality
+  (`LinearMap.IsSymmetric.abs_eigenvalue_sub_eigenvalue_le`), and the a priori bound then
+  sharpens its location to second order.
 
 The proof of the a priori bound is the Brillouin–Wigner argument. Write an eigenvector of `H + V`
 as `φ = a ψ + w` with `w ⟂ ψ`. Pairing the eigenvalue equation with `ψ` gives
@@ -56,8 +55,6 @@ the gap gives `(δ - |μ - λ| - ε) ‖w‖ ≤ |a| ‖V ψ - ⟪V ψ, ψ⟫ ψ
   `λ + ⟪V ψ, ψ⟫`.
 * `LinearMap.IsSymmetric.exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le_sq_div`: the
   same, with the remainder bounded by `ε² / (δ - 2 ε)`.
-* `LinearMap.IsSymmetric.exists_hasEigenvalue_norm_sub_mul_norm_le`: the residual bound for a
-  symmetric operator on a finite-dimensional space.
 
 ## References
 
@@ -201,34 +198,6 @@ theorem abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[𝕜] E} (hH : H.IsSy
 
 variable [FiniteDimensional 𝕜 E]
 
-/-- **Residual bound.** For a symmetric operator `T` on a nontrivial finite-dimensional space, a
-vector `u` and a scalar `mu`, some (real) eigenvalue `nu` of `T` satisfies
-`‖nu - mu‖ ‖u‖ ≤ ‖T u - mu u‖`: a small residual places `mu` near the spectrum. This is the
-Bauer–Fike theorem for an orthonormal eigenbasis, whose condition number is `1`. -/
-theorem exists_hasEigenvalue_norm_sub_mul_norm_le [Nontrivial E] {T : E →ₗ[𝕜] E}
-    (hT : T.IsSymmetric) (u : E) (mu : 𝕜) :
-    ∃ nu : ℝ, HasEigenvalue T (nu : 𝕜) ∧ ‖(nu : 𝕜) - mu‖ * ‖u‖ ≤ ‖T u - mu • u‖ := by
-  set n := Module.finrank 𝕜 E
-  have hn : Module.finrank 𝕜 E = n := rfl
-  have : Nonempty (Fin n) := ⟨⟨0, Module.finrank_pos⟩⟩
-  set b := hT.eigenvectorBasis hn
-  set e : EuclideanSpace 𝕜 (Fin n) ≃L[𝕜] E := b.repr.symm.toContinuousLinearEquiv
-  have he : ∀ i, (LinearMap.toContinuousLinearMap T) (e (PiLp.single 2 i 1)) =
-      (hT.eigenvalues hn i : 𝕜) • e (PiLp.single 2 i 1) := fun i ↦ by
-    simp [e, b, hT.apply_eigenvectorBasis]
-  obtain ⟨i, hi⟩ := ContinuousLinearMap.exists_norm_sub_mul_norm_le_cond_mul_norm_apply_sub_smul
-    (LinearMap.toContinuousLinearMap T) e he mu u
-  refine ⟨hT.eigenvalues hn i, hT.hasEigenvalue_eigenvalues hn i, hi.trans ?_⟩
-  -- `e` and its inverse are isometries, so the condition number is at most `1`.
-  have h1 : ‖(e : EuclideanSpace 𝕜 (Fin n) →L[𝕜] E)‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp [e]
-  have h2 : ‖(e.symm : E →L[𝕜] EuclideanSpace 𝕜 (Fin n))‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp [e]
-  calc ‖(e : EuclideanSpace 𝕜 (Fin n) →L[𝕜] E)‖ *
-        ‖(e.symm : E →L[𝕜] EuclideanSpace 𝕜 (Fin n))‖ * ‖T u - mu • u‖
-      ≤ 1 * 1 * ‖T u - mu • u‖ := by gcongr
-    _ = ‖T u - mu • u‖ := by ring
-
 /-- **First-order perturbation of a simple eigenvalue, with existence.** Let `ψ` be a unit
 eigenvector of a symmetric operator `H` on a finite-dimensional space, with eigenvalue `lam`
 simple and isolated by the gap `δ`: every eigenvalue of `H` carried by an eigenvector orthogonal
@@ -253,14 +222,16 @@ theorem exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[
   have hgap' : ∀ w, ⟪ψ, w⟫_𝕜 = 0 → δ * ‖w‖ ≤ ‖H w - (lam : 𝕜) • w‖ := fun w hw ↦
     hH.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn hinv hgap
       (Submodule.mem_orthogonal_singleton_iff_inner_right.2 hw)
-  -- The residual bound locates an eigenvalue of `H + V` within `‖V ψ‖ ≤ ε` of `lam`.
-  have : Nontrivial E := ⟨⟨ψ, 0, hψ0⟩⟩
-  obtain ⟨mu, hmu, hres⟩ := (hH.add hV).exists_hasEigenvalue_norm_sub_mul_norm_le ψ (lam : 𝕜)
-  have hres' : (H + V) ψ - (lam : 𝕜) • ψ = V ψ := by
-    rw [LinearMap.add_apply, hHψ, add_sub_cancel_left]
+  -- Weyl's inequality places an eigenvalue of `H + V` within `ε` of `lam`.
+  have hlam : HasEigenvalue H (lam : 𝕜) :=
+    hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.2 hHψ, hψ0⟩
+  obtain ⟨k, hk⟩ := hH.exists_eigenvalues_eq rfl hlam
+  set mu := (hH.add hV).eigenvalues rfl k
+  have hmu := (hH.add hV).hasEigenvalue_eigenvalues rfl k
   have hd : |mu - lam| ≤ ε := by
-    rw [hres', hψ, mul_one] at hres
-    exact_mod_cast hres.trans (by simpa [hψ] using hVε ψ)
+    have hweyl := (hH.add hV).abs_eigenvalue_sub_eigenvalue_le hH rfl
+      (fun x ↦ by simpa using hVε x) k
+    rwa [← RCLike.ofReal_inj.1 hk]
   -- The a priori bound sharpens the location to second order.
   refine ⟨mu, hmu, hd, ?_⟩
   have hbound := hH.abs_sub_sub_re_inner_apply_self_le hV hψ hHψ hgap' (fun w _ ↦ hVε w) hmu
