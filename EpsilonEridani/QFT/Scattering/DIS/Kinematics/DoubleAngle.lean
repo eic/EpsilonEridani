@@ -7,6 +7,9 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.LabFormulas
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Radiative
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
 # The double-angle reconstruction method
@@ -40,6 +43,11 @@ scattered lepton.
   method, which are the true ones.
   In terms of a radiative event without a photon this is
   `BeamConfiguration.doubleAngleMethod_lightConeAngle_eq_trueInvariants_of_photon_eq_zero`.
+* `BeamConfiguration.hasDerivAt_doubleAngleMethod_x_lightConeAngle_add_smul` and its analogues for
+  `Q²` and `y`: when the scattered lepton and the hadrons move along lines, the double-angle method
+  varies as `dx_DA = -x_DA (τ + κ)`, `dQ²_DA = -Q²_DA ((2 - y_DA) τ + y_DA κ)` and
+  `dy_DA = y_DA (1 - y_DA) (κ - τ)`, with `τ` and `κ` the logarithmic derivatives
+  `logDerivTanHalfLightConeAngle` of `t` and `c`.
 * After exactly collinear initial-state emission leaving the fraction `z` of the lepton momentum,
   the double-angle method is exact for the beam configuration of the hard scattering, whose lepton
   energy is `z E_e`:
@@ -192,6 +200,106 @@ theorem doubleAngleMethod_lightConeAngle_eq_trueInvariants_of_photon_eq_zero (hg
   rw [b.doubleAngleMethod_lightConeAngle_eq_electronMethod hg
     (by rw [← hk, ← hp, e.conservation, h0, add_zero]) hk' hT hEe hEp, ← hk, ← hp,
     e.electronMethod_eq_trueInvariants_of_photon_eq_zero g l h0]
+
+/-! ### Variation along lines -/
+
+section Angles
+
+variable {kPrime pX : V} (dkPrime dpX : V)
+
+/-- The first-order variation of the double-angle Bjorken variable `x_DA = E_e / (E_p t c)` when
+the momenta whose angles it reads move along lines, `k' + s dk'` and `p_X + s dp_X`:
+`dx_DA = -x_DA (τ + κ)`, with `τ` and `κ` the logarithmic derivatives
+`logDerivTanHalfLightConeAngle` of the half-angle tangents `t = tan (θ / 2)` of `k'` and
+`c = tan (γ / 2)` of `p_X`. The hypotheses are `E - p_z ≠ 0` and `p_T² > 0` for both. -/
+theorem hasDerivAt_doubleAngleMethod_x_lightConeAngle_add_smul
+    (hk : b.frame.minus kPrime ≠ 0) (hX : b.frame.minus pX ≠ 0)
+    (hTk : 0 < transverseMomentumSq b.frame kPrime) (hTX : 0 < transverseMomentumSq b.frame pX) :
+    HasDerivAt (fun s : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (kPrime + s • dkPrime))
+        (lightConeAngle b.frame (pX + s • dpX))).x)
+      (-(b.doubleAngleMethod (lightConeAngle b.frame kPrime) (lightConeAngle b.frame pX)).x *
+        (logDerivTanHalfLightConeAngle b.frame kPrime dkPrime +
+          logDerivTanHalfLightConeAngle b.frame pX dpX)) 0 := by
+  have h1 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dkPrime hk hTk
+  have h2 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dpX hX hTX
+  have ht := tan_lightConeAngle_div_two_ne_zero b.frame hk hTk
+  have hc := tan_lightConeAngle_div_two_ne_zero b.frame hX hTX
+  have hfun : (fun s : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (kPrime + s • dkPrime))
+      (lightConeAngle b.frame (pX + s • dpX))).x) = fun s => b.leptonEnergy / b.hadronEnergy *
+        (Real.tan (lightConeAngle b.frame (kPrime + s • dkPrime) / 2) *
+          Real.tan (lightConeAngle b.frame (pX + s • dpX) / 2))⁻¹ := by
+    funext s
+    rw [doubleAngleMethod_x, div_mul_eq_div_div, div_eq_mul_inv]
+  rw [hfun]
+  refine (((h1.fun_mul h2).inv (by simpa using mul_ne_zero ht hc)).const_mul _).congr_deriv ?_
+  simp only [zero_smul, add_zero, doubleAngleMethod_x]
+  generalize Real.tan (lightConeAngle b.frame kPrime / 2) = T1 at *
+  generalize Real.tan (lightConeAngle b.frame pX / 2) = T2 at *
+  field_simp
+
+/-- The first-order variation of the double-angle virtuality `Q²_DA = 4 E_e² / (t (t + c))` when
+the momenta whose angles it reads move along lines, `k' + s dk'` and `p_X + s dp_X`:
+`dQ²_DA = -Q²_DA ((2 - y_DA) τ + y_DA κ)`, with `τ` and `κ` the logarithmic derivatives
+`logDerivTanHalfLightConeAngle` of the half-angle tangents `t = tan (θ / 2)` of `k'` and
+`c = tan (γ / 2)` of `p_X`. The hypotheses are `E - p_z > 0` and `p_T² > 0` for both. -/
+theorem hasDerivAt_doubleAngleMethod_Q2_lightConeAngle_add_smul
+    (hk : 0 < b.frame.minus kPrime) (hX : 0 < b.frame.minus pX)
+    (hTk : 0 < transverseMomentumSq b.frame kPrime) (hTX : 0 < transverseMomentumSq b.frame pX) :
+    HasDerivAt (fun s : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (kPrime + s • dkPrime))
+        (lightConeAngle b.frame (pX + s • dpX))).Q2)
+      (-(b.doubleAngleMethod (lightConeAngle b.frame kPrime) (lightConeAngle b.frame pX)).Q2 *
+        ((2 - (b.doubleAngleMethod (lightConeAngle b.frame kPrime)
+            (lightConeAngle b.frame pX)).y) * logDerivTanHalfLightConeAngle b.frame kPrime dkPrime +
+          (b.doubleAngleMethod (lightConeAngle b.frame kPrime) (lightConeAngle b.frame pX)).y *
+            logDerivTanHalfLightConeAngle b.frame pX dpX)) 0 := by
+  have h1 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dkPrime hk.ne' hTk
+  have h2 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dpX hX.ne' hTX
+  have ht := tan_lightConeAngle_div_two_pos b.frame hk hTk
+  have hc := tan_lightConeAngle_div_two_pos b.frame hX hTX
+  have hfun : (fun s : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (kPrime + s • dkPrime))
+      (lightConeAngle b.frame (pX + s • dpX))).Q2) = fun s => 4 * b.leptonEnergy ^ 2 *
+        (Real.tan (lightConeAngle b.frame (kPrime + s • dkPrime) / 2) *
+          (Real.tan (lightConeAngle b.frame (kPrime + s • dkPrime) / 2) +
+            Real.tan (lightConeAngle b.frame (pX + s • dpX) / 2)))⁻¹ := by
+    funext s
+    rw [doubleAngleMethod_Q2, div_eq_mul_inv]
+  rw [hfun]
+  refine (((h1.fun_mul (h1.fun_add h2)).inv
+    (by simp only [zero_smul, add_zero]; positivity)).const_mul _).congr_deriv ?_
+  simp only [zero_smul, add_zero, doubleAngleMethod_Q2, doubleAngleMethod_y]
+  generalize Real.tan (lightConeAngle b.frame kPrime / 2) = T1 at *
+  generalize Real.tan (lightConeAngle b.frame pX / 2) = T2 at *
+  field_simp
+  ring
+
+/-- The first-order variation of the double-angle inelasticity `y_DA = c / (t + c)` when the
+momenta whose angles it reads move along lines, `k' + s dk'` and `p_X + s dp_X`:
+`dy_DA = y_DA (1 - y_DA) (κ - τ)`, with `τ` and `κ` the logarithmic derivatives
+`logDerivTanHalfLightConeAngle` of the half-angle tangents `t = tan (θ / 2)` of `k'` and
+`c = tan (γ / 2)` of `p_X`. The hypotheses are `E - p_z > 0` and `p_T² > 0` for both. -/
+theorem hasDerivAt_doubleAngleMethod_y_lightConeAngle_add_smul
+    (hk : 0 < b.frame.minus kPrime) (hX : 0 < b.frame.minus pX)
+    (hTk : 0 < transverseMomentumSq b.frame kPrime) (hTX : 0 < transverseMomentumSq b.frame pX) :
+    HasDerivAt (fun s : ℝ => (b.doubleAngleMethod (lightConeAngle b.frame (kPrime + s • dkPrime))
+        (lightConeAngle b.frame (pX + s • dpX))).y)
+      ((b.doubleAngleMethod (lightConeAngle b.frame kPrime) (lightConeAngle b.frame pX)).y *
+        (1 - (b.doubleAngleMethod (lightConeAngle b.frame kPrime) (lightConeAngle b.frame pX)).y) *
+        (logDerivTanHalfLightConeAngle b.frame pX dpX -
+          logDerivTanHalfLightConeAngle b.frame kPrime dkPrime)) 0 := by
+  have h1 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dkPrime hk.ne' hTk
+  have h2 := hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul dpX hX.ne' hTX
+  have ht := tan_lightConeAngle_div_two_pos b.frame hk hTk
+  have hc := tan_lightConeAngle_div_two_pos b.frame hX hTX
+  simp only [doubleAngleMethod_y]
+  refine (h2.fun_div (h1.fun_add h2)
+    (by simp only [zero_smul, add_zero]; positivity)).congr_deriv ?_
+  simp only [zero_smul, add_zero]
+  generalize Real.tan (lightConeAngle b.frame kPrime / 2) = T1 at *
+  generalize Real.tan (lightConeAngle b.frame pX / 2) = T2 at *
+  field_simp
+  ring
+
+end Angles
 
 /-! ### Initial-state radiation -/
 

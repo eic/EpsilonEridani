@@ -7,7 +7,12 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
 public import EpsilonEridani.QFT.Jets.Frame.Basic
+public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.Bilinear
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The collider frame of a lepton–hadron collider
@@ -37,6 +42,8 @@ zero (that is, of positive energy), it is the polar angle itself, the opening an
 * `lightConeFrame L`: the frame of a light-cone basis, with frame vector `n₊ + n₋`.
 * `BeamConfiguration g`: the collider frame of a lepton–hadron collider and its beam energies.
 * `BeamConfiguration.leptonBeam`, `BeamConfiguration.hadronBeam`: the massless beam momenta.
+* `logDerivTanHalfLightConeAngle L v`: the logarithmic derivative of `tan (γ / 2)` at `v`, as a
+  linear function of the direction.
 
 ## Main statements
 
@@ -49,6 +56,11 @@ zero (that is, of positive energy), it is the polar angle itself, the opening an
   polar angle `θ`, `E (1 - cos θ) = √2 v⁻ = E - p_z` and `E (1 + cos θ) = √2 v⁺ = E + p_z`.
 * `BeamConfiguration.transverseMomentumSq_eq_of_leptonBeam_add_hadronBeam_eq`: transverse balance,
   the final state `k + p - k'` has the transverse momentum of `k'`.
+* `hasDerivAt_tan_lightConeAngle_div_two_add_smul` and
+  `hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul`: the first-order variation of the half-angle
+  tangent `tan (γ / 2)` of the light-cone angle along a line, the second written with its
+  logarithmic derivative `logDerivTanHalfLightConeAngle`, which
+  `logDeriv_tan_lightConeAngle_div_two_add_smul` identifies with Mathlib's `logDeriv`.
 
 ## References
 
@@ -299,6 +311,88 @@ theorem energy_lightConeFrame_mul_one_add_cos_lightConeAngle (hg : g.IsSymm) {v 
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   field_simp
   linear_combination (-L.plus v) * h2
+
+/-! ### The light-cone angle along lines -/
+
+section LightConeAngle
+
+/-- The first-order variation of the squared transverse momentum along a line:
+`d(p_T²) = -(v_T·dv_T + dv_T·v_T)`. -/
+theorem hasDerivAt_transverseMomentumSq_add_smul (v dv : V) :
+    HasDerivAt (fun t : ℝ => transverseMomentumSq L (v + t • dv))
+      (-(g (L.transverseProj v) (L.transverseProj dv) +
+        g (L.transverseProj dv) (L.transverseProj v))) 0 := by
+  have h : ∀ t : ℝ, L.transverseProj (v + t • dv) = L.transverseProj v + t • L.transverseProj dv :=
+    fun t => by rw [map_add, map_smul]
+  simp only [transverseMomentumSq_def, h]
+  simpa using (g.hasDerivAt_apply_add_smul_add_smul (L.transverseProj v) (L.transverseProj dv)
+    (L.transverseProj v) (L.transverseProj dv) 0).fun_neg
+
+/-- The logarithmic derivative of the half-angle tangent `tan (γ / 2) = √2 v⁻ / p_T` of the
+light-cone angle of `v`, as a linear function of the direction `dv`:
+`dv⁻ / v⁻ - d(p_T²) / (2 p_T²)`, with `d(p_T²) = -(v_T·dv_T + dv_T·v_T)`. For `v⁻ ≠ 0` and
+`p_T² > 0` it is the logarithmic derivative of `t ↦ tan (γ (v + t dv) / 2)` at `t = 0`
+(`logDeriv_tan_lightConeAngle_div_two_add_smul`). -/
+noncomputable def logDerivTanHalfLightConeAngle (v : V) : V →ₗ[ℝ] ℝ where
+  toFun dv := L.minus dv / L.minus v + (g (L.transverseProj v) (L.transverseProj dv) +
+    g (L.transverseProj dv) (L.transverseProj v)) / (2 * transverseMomentumSq L v)
+  map_add' dv dw := by
+    simp only [map_add, LinearMap.add_apply]
+    ring
+  map_smul' c dv := by
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+    ring
+
+theorem logDerivTanHalfLightConeAngle_apply (v dv : V) :
+    logDerivTanHalfLightConeAngle L v dv =
+      L.minus dv / L.minus v + (g (L.transverseProj v) (L.transverseProj dv) +
+        g (L.transverseProj dv) (L.transverseProj v)) / (2 * transverseMomentumSq L v) := (rfl)
+
+variable {L} {v : V} (dv : V)
+
+/-- The first-order variation of the half-angle tangent `tan (γ / 2) = √2 v⁻ / p_T` of the
+light-cone angle along a line, for `p_T² > 0`: `√2 (dv⁻ - v⁻ d(p_T²) / (2 p_T²)) / p_T`. -/
+theorem hasDerivAt_tan_lightConeAngle_div_two_add_smul (hT : 0 < transverseMomentumSq L v) :
+    HasDerivAt (fun t : ℝ => Real.tan (lightConeAngle L (v + t • dv) / 2))
+      (√2 * (L.minus dv + L.minus v * (g (L.transverseProj v) (L.transverseProj dv) +
+        g (L.transverseProj dv) (L.transverseProj v)) / (2 * transverseMomentumSq L v)) /
+          √(transverseMomentumSq L v)) 0 := by
+  simp only [tan_lightConeAngle_div_two, map_add, map_smul, smul_eq_mul]
+  have hm : HasDerivAt (fun t : ℝ => √2 * (L.minus v + t * L.minus dv)) (√2 * L.minus dv) 0 := by
+    simpa using
+      (((hasDerivAt_id (0 : ℝ)).mul_const (L.minus dv)).const_add (L.minus v)).const_mul √2
+  have hs := (hasDerivAt_transverseMomentumSq_add_smul L v dv).sqrt (by simpa using hT.ne')
+  have h2 : √(transverseMomentumSq L v) ≠ 0 := (Real.sqrt_pos.2 hT).ne'
+  refine (hm.fun_div hs (by simpa using h2)).congr_deriv ?_
+  simp only [zero_mul, add_zero, zero_smul]
+  have h1 : √(transverseMomentumSq L v) ^ 2 = transverseMomentumSq L v := Real.sq_sqrt hT.le
+  field_simp
+  rw [h1]
+  ring
+
+/-- `logDerivTanHalfLightConeAngle` is the logarithmic derivative of the half-angle tangent of the
+light-cone angle along a line, for `v⁻ ≠ 0` and `p_T² > 0`. -/
+theorem logDeriv_tan_lightConeAngle_div_two_add_smul (hm : L.minus v ≠ 0)
+    (hT : 0 < transverseMomentumSq L v) :
+    logDeriv (fun t : ℝ => Real.tan (lightConeAngle L (v + t • dv) / 2)) 0 =
+      logDerivTanHalfLightConeAngle L v dv := by
+  rw [logDeriv_apply, (hasDerivAt_tan_lightConeAngle_div_two_add_smul dv hT).deriv, zero_smul,
+    add_zero, tan_lightConeAngle_div_two, logDerivTanHalfLightConeAngle_apply]
+  have h2 : √(transverseMomentumSq L v) ≠ 0 := (Real.sqrt_pos.2 hT).ne'
+  field_simp
+
+/-- `hasDerivAt_tan_lightConeAngle_div_two_add_smul` with the derivative written as the tangent
+times its logarithmic derivative. -/
+theorem hasDerivAt_tan_lightConeAngle_div_two_add_smul_mul (hm : L.minus v ≠ 0)
+    (hT : 0 < transverseMomentumSq L v) :
+    HasDerivAt (fun t : ℝ => Real.tan (lightConeAngle L (v + t • dv) / 2))
+      (Real.tan (lightConeAngle L v / 2) * logDerivTanHalfLightConeAngle L v dv) 0 := by
+  refine (hasDerivAt_tan_lightConeAngle_div_two_add_smul dv hT).congr_deriv ?_
+  rw [tan_lightConeAngle_div_two, logDerivTanHalfLightConeAngle_apply]
+  have h2 : √(transverseMomentumSq L v) ≠ 0 := (Real.sqrt_pos.2 hT).ne'
+  field_simp
+
+end LightConeAngle
 
 end LightCone
 
