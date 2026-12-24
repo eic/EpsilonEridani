@@ -35,9 +35,10 @@ differential equations of `Evolution/MomentSpace.lean`. For the leading-order ke
 moment matrix at a real index `σ > 1` is the flavour-blind matrix of the four kernel moments; at
 natural indices `n ≥ 2` it is that of the four anomalous dimensions `gammaQQ`, `gammaQG`,
 `gammaGQ` and `gammaGG`. Through the singlet decomposition of
-`EpsilonEridani.Particles.Parton.SingletDecomposition`, the quark singlet and gluon moments of
-`A f` are `γ^S(n)` (`gammaS`) applied to those of `f`, and every non-singlet combination of the
-moments of `A f` is `γ_qq(n)` times the same combination of the moments of `f`.
+`EpsilonEridani.Particles.Parton.SingletDecomposition`, when `n_f` (`c.nF`) is the number of quark
+flavours `card Flavor`, the quark singlet and gluon moments of `A f` are `γ^S(n)` (`gammaS`)
+applied to those of `f`; and every non-singlet combination of the moments of `A f` is `γ_qq(n)`
+times the same combination of the moments of `f`.
 
 The hypotheses are those of the convolution theorem: the transforms of the densities converge at
 the index, and, for the entries with a plus part, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t`
@@ -72,7 +73,8 @@ converges absolutely as a double integral over the unit square. That holds for e
   convergence at every complex index with `1 < Re N`.
 * `mellinDis_dglapGenerator_loKernelMatrix_natCast`: at natural `n ≥ 2` that matrix is the
   flavour-blind matrix of `γ_qq(n)`, `γ_qg(n)`, `γ_gq(n)`, `γ_gg(n)`.
-* `singletGluon_mellinDis_dglapGenerator_loKernelMatrix`: the singlet sector evolves by `γ^S(n)`.
+* `singletGluon_mellinDis_dglapGenerator_loKernelMatrix`: when `n_f` (`c.nF`) is the number of
+  quark flavours `card Flavor`, the singlet sector evolves by `γ^S(n)`.
 * `dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector`: every non-singlet
   combination evolves by `γ_qq(n)`, with no gluon mixing.
 
