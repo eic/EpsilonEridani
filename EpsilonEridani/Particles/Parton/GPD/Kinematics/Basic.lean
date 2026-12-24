@@ -42,8 +42,9 @@ The Minkowski pairings among these vectors are stated once, with the arguments i
 `Lorentz.Vector.minkowskiProduct_symm`. Since `simp` cannot reorient a pairing, these one-sided
 pairings are rewrite lemmas, not `@[simp]`. The exceptions are the squares, such as
 `⟪P, P⟫ₘ = M² - t / 4`, the pairing `P · Δ = 0`, and the normalized light-cone pairings
-`n̂ · P = 1`, `n̂ · p = 1 + ξ` and `n̂ · p' = 1 - ξ`. These are `@[simp]`, with the
-mixed pairings stated in both orders.
+`n̂ · P = 1`, `n̂ · p = 1 + ξ`, `n̂ · p' = 1 - ξ` and `Δ · n̂ = -2ξ`. These are `@[simp]`.
+The pairings of `n̂` with `P`, `p` and `p'`, and of `P` with `Δ`, are stated in both orders.
+`Δ · n̂ = -2ξ` is stated with the transfer first.
 
 The main results are:
 
@@ -357,6 +358,15 @@ lemma minkowskiProduct_n_delta_eq :
   have h : ⟪K.n, K.avgMomentum⟫ₘ ≠ 0 := K.minkowskiProduct_n_avgMomentum_pos.ne'
   rw [skewness_def]
   field_simp
+
+/-- The transfer paired with the normalized null direction is minus twice the skewness. -/
+@[simp]
+lemma minkowskiProduct_delta_normalizedLightConeDirection_eq :
+    ⟪K.delta, K.normalizedLightConeDirection⟫ₘ = -2 * K.skewness := by
+  rw [minkowskiProduct_symm, K.delta_def, map_sub,
+    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq,
+    K.minkowskiProduct_normalizedLightConeDirection_p_eq]
+  ring
 
 /-- The vector `w = Δ + 2 ξ P` has vanishing plus-component. -/
 lemma minkowskiProduct_n_deltaOrthN_eq_zero : ⟪K.n, K.deltaOrthN⟫ₘ = 0 := by

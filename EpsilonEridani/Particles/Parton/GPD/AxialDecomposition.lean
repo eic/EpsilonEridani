@@ -142,28 +142,16 @@ theorem axialGpdSandwich_injective (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     Function.Injective (axialGpdSandwich K) := by
   apply (injective_iff_map_eq_zero (axialGpdSandwich K)).2
   intro c hc
-  have h1 := congrArg (fun A => trace (A * γ5)) hc
-  have h2 := congrArg (fun A => trace (N * (A * γ5))) hc
-  rw [trace_axialGpdSandwich_mul_gamma5, zero_mul, trace_zero] at h1
-  rw [trace_slash_mul_axialGpdSandwich_mul_gamma5, zero_mul, mul_zero, trace_zero] at h2
-  have hd := (lt_tZero_iff M K.abs_skewness_lt_one K.tMom).mp ht
-  have hdC : (1 - (K.skewness : ℂ) ^ 2) * (K.tMom : ℂ) +
-      4 * (K.skewness : ℂ) ^ 2 * (M : ℂ) ^ 2 ≠ 0 := by
-    exact_mod_cast hd.ne
-  have he : ((1 - (K.skewness : ℂ) ^ 2) * (K.tMom : ℂ) +
-      4 * (K.skewness : ℂ) ^ 2 * (M : ℂ) ^ 2) *
-        (c.2 * (K.skewness : ℂ) / (M : ℂ)) = 0 := by
-    linear_combination -(1 - (K.skewness : ℂ) ^ 2) / 2 * h1 +
-      (M : ℂ) * (K.skewness : ℂ) / 2 * h2
-  have hc₂ : c.2 = 0 := by
-    have hz := (mul_eq_zero.mp he).resolve_left hdC
-    exact (mul_eq_zero.mp ((div_eq_zero_iff.mp hz).resolve_right
-      (Complex.ofReal_ne_zero.mpr hm))).resolve_right (Complex.ofReal_ne_zero.mpr hξ)
-  have hc₁ : -8 * (M : ℂ) * (K.skewness : ℂ) * c.1 = 0 := by
-    simpa [hc₂] using h1
-  exact Prod.ext ((mul_eq_zero.mp hc₁).resolve_left
-    (mul_ne_zero (mul_ne_zero (by norm_num) (Complex.ofReal_ne_zero.mpr hm))
-      (Complex.ofReal_ne_zero.mpr hξ))) hc₂
+  have hz := congrArg (· * γ5) hc
+  rw [axialGpdSandwich_mul_gamma5, zero_mul] at hz
+  have hz' : S₁ * ((-c.1) • N + (c.2 * (K.skewness : ℂ) / (M : ℂ)) • 1) *
+      diracMassShellNumerator K.p (-M) = 0 := by
+    convert hz using 1
+    simp only [mul_add, add_mul, smul_mul_assoc, mul_smul_comm, mul_one,
+      mul_neg, _root_.smul_neg, sub_neg_eq_add, _root_.neg_smul, neg_mul]
+  obtain ⟨h1, h2⟩ := (K.diracMassShellNumerator_mul_slash_add_mul_neg_eq_zero_iff ht _ _).1 hz'
+  exact Prod.ext (neg_eq_zero.mp h1) ((mul_eq_zero.mp ((div_eq_zero_iff.mp h2).resolve_right
+    (Complex.ofReal_ne_zero.mpr hm))).resolve_right (Complex.ofReal_ne_zero.mpr hξ))
 
 /-- Equality of the axial matrix elements for all pairs of on-shell spinors
 determines both coefficients in the nondegenerate region. -/
