@@ -85,9 +85,6 @@ pair, which is constant on each channel (`rTensor_casimir_genM_mul_colorSpinProj
   (and their colour, spin and full-state analogues) are simp lemmas.
 * `ColorChannel.trace_proj`, `SpinChannel.trace_proj`, `trace_colorSpinProj`,
   `trace_rTensor_colorSpinProj`: the dimensions of the channels.
-* `SpinChannel.completeOrthogonalIdempotents_bilinearProj`, `SpinChannel.trace_bilinearProj`: the
-  spin-channel projectors on the bilinear matrices are complete orthogonal idempotents, and the
-  channel of spin `S` has dimension `2 S + 1`.
 * `rTensor_casimir_genM_mul_colorSpinProj`, `lTensor_Jsq_mul_colorSpinProj`,
   `lTensor_comm_mul_colorSpinProj`: the colour Casimir, the total spin squared and the spin
   exchange are constant on each colour-spin channel, as instances of
@@ -357,54 +354,17 @@ theorem bilinearProj_singlet : bilinearProj singlet = tracePart 1 := (rfl)
 @[simp]
 theorem bilinearProj_triplet : bilinearProj triplet = tracelessPart 1 := (rfl)
 
-/-- The spin projectors on bilinear matrices are complete orthogonal idempotents: the family
-`![tracePart 1, tracelessPart 1]`, reindexed by `SpinChannel`. -/
-theorem completeOrthogonalIdempotents_bilinearProj :
-    CompleteOrthogonalIdempotents bilinearProj := by
-  have h : bilinearProj = ![tracePart 1, tracelessPart 1] ∘ equivFinTwo := by
-    ext1 s
-    cases s <;> simp
-  rw [h]
-  exact (CompleteOrthogonalIdempotents.equiv equivFinTwo).2
-    completeOrthogonalIdempotents_tracePart_tracelessPart
-
-@[simp]
-theorem bilinearProj_mul_self (s : SpinChannel) :
-    bilinearProj s * bilinearProj s = bilinearProj s :=
-  (completeOrthogonalIdempotents_bilinearProj.idem s).eq
-
-@[simp]
-theorem bilinearProj_bilinearProj_apply (s : SpinChannel) (Γ : Matrix (Fin 2) (Fin 2) ℂ) :
-    bilinearProj s (bilinearProj s Γ) = bilinearProj s Γ :=
-  LinearMap.congr_fun (bilinearProj_mul_self s) Γ
-
-@[simp]
-theorem bilinearProj_mul_bilinearProj_of_ne {s t : SpinChannel} (h : s ≠ t) :
-    bilinearProj s * bilinearProj t = 0 :=
-  completeOrthogonalIdempotents_bilinearProj.ortho h
-
-@[simp]
-theorem sum_bilinearProj : ∑ s, bilinearProj s = 1 :=
-  completeOrthogonalIdempotents_bilinearProj.complete
-
-/-- The spin channel `s` of the bilinear matrices has dimension `2 S + 1`. -/
-@[simp]
-theorem trace_bilinearProj (s : SpinChannel) :
-    LinearMap.trace ℂ _ (bilinearProj s) = 2 * s.spin + 1 := by
-  cases s
-  · simp [LinearMap.trace_tracePart]
-  · rw [bilinearProj_triplet, LinearMap.trace_tracelessPart (by simp) (by simp)]
-    norm_num
-
 /-- A bilinear matrix lies in the spin-singlet channel exactly when it is a multiple of `1`. -/
 theorem bilinearProj_singlet_apply_eq_self_iff {Γ : Matrix (Fin 2) (Fin 2) ℂ} :
-    bilinearProj singlet Γ = Γ ↔ ∃ c : ℂ, c • 1 = Γ :=
-  tracePart_eq_self_iff (by simp) (by simp)
+    bilinearProj singlet Γ = Γ ↔ ∃ c : ℂ, c • 1 = Γ := by
+  rw [bilinearProj_singlet, ← colorSingletProj_eq_tracePart (N := 2)]
+  exact (colorSingletProj_apply_eq_self_iff Γ).trans (exists_congr fun _ => eq_comm)
 
 /-- A bilinear matrix lies in the spin-triplet channel exactly when it is traceless. -/
 theorem bilinearProj_triplet_apply_eq_self_iff {Γ : Matrix (Fin 2) (Fin 2) ℂ} :
     bilinearProj triplet Γ = Γ ↔ Γ.trace = 0 := by
-  rw [bilinearProj_triplet, tracelessPart_eq_self_iff (by simp), inv_one, one_mul]
+  rw [bilinearProj_triplet, ← colorOctetProj_eq_tracelessPart (N := 2)]
+  exact colorOctetProj_apply_eq_self_iff Γ
 
 end SpinChannel
 

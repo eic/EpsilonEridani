@@ -153,7 +153,7 @@ theorem map_pairCreation_of_parity (hη : star η * η = 1)
     (hθ : ∀ x α, θ (Ψ x α) = η • ∑ β, spaceTime.γ0 α β • Ψ (ρ x) β) (x y : X)
     (Γ : Matrix (Fin 2) (Fin 2) ℂ) :
     θ (pairCreation Ψ x y Γ) = -pairCreation Ψ (ρ x) (ρ y) Γ := by
-  have h : η * (starRingEnd ℂ) η = 1 := by rw [mul_comm]; exact hη
+  have h : η * (starRingEnd ℂ) η = 1 := by rw [mul_comm, ← Complex.star_def]; exact hη
   simp only [pairCreation_apply, map_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   simp [map_star, map_quarkField_of_parity hθ, map_antiquarkField_of_parity hθ, star_smul,
@@ -197,7 +197,7 @@ theorem map_pairCreation_of_chargeConj (hη : star η * η = 1)
       -(star (quarkField Ψ y a) * antiquarkField Ψ x b))
     (x y : X) (Γ : Matrix (Fin 2) (Fin 2) ℂ) :
     θ (pairCreation Ψ x y Γ) = pairCreation Ψ y x Γ.adjugate := by
-  have h : η * (starRingEnd ℂ) η = 1 := by rw [mul_comm]; exact hη
+  have h : η * (starRingEnd ℂ) η = 1 := by rw [mul_comm, ← Complex.star_def]; exact hη
   -- Expand `σ²` and the sums over the two spin indices and anticommute `χ` past `ψ†`; what is
   -- left is a reordering of the four terms.
   simp [pairCreation_apply, map_star, map_quarkField_of_chargeConj hθ,
