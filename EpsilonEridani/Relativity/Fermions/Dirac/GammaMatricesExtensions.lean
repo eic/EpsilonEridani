@@ -9,6 +9,8 @@ public import Physlib.Relativity.Fermions.Dirac.GammaMatrices
 public import EpsilonEridani.Relativity.Fermions.Dirac.BasicExtensions
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import Physlib.Relativity.CliffordAlgebra
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Extensions of Clifford multiplication on Dirac spinors
@@ -33,14 +35,22 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
 
 The real Clifford algebra of Minkowski space acts on Dirac spinors via
 `EpsilonEridani.diracCliffordRepresentation`, which sends each vector generator to
-its Clifford multiplication endomorphism.
+its Clifford multiplication endomorphism. Over the complex numbers, the Clifford
+multiplications generate all Dirac endomorphisms (`adjoin_range_gammaMatrix_eq_top`),
+using Physlib's trace orthogonality of the ordered gamma products.
 
 The spin tensor `σ^{vw} = (i/2) [/v, /w]` is bundled as the real-bilinear map
 `EpsilonEridani.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
 (`sigmaMatrix_swap`) and equals `i (/v /w - v · w)`
 (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub`), so for Minkowski-orthogonal `v, w` it is
 `i /v /w` (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero`). With `γ⁵` it
-gives the tensor (transversity) projection `i σ^{j+} γ⁵` of a quark bilinear.
+gives the tensor (transversity) projection `i σ^{j+} γ⁵` of a quark bilinear. An algebra
+homomorphism transporting `/v` also transports both arguments of the spin tensor
+(`map_sigmaMatrix_of_map_gammaMatrix`).
+
+Chirality acts by opposite signs on the two Weyl summands (`gamma5_apply_mk`) and
+commutes with the spin representation (`commute_rep_gamma5`). The Weyl calculation uses
+TauCeti's `Module.Basis.toMatrix_eq_diagonal_iff`.
 
 For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-linear map
 `v ↦ γ⁰ /v`, whose matrix in the chiral basis is Hermitian. Consequently `γ⁰` is self-adjoint
@@ -114,8 +124,78 @@ end Fermion.Dirac
 
 namespace EpsilonEridani
 
-open Fermion Fermion.Dirac Matrix
+open Fermion Fermion.Dirac Matrix MatrixGroups
 open scoped Lorentz.Vector
+
+/-- Negation of a Dirac spinor acts componentwise in its Weyl decomposition. -/
+private theorem neg_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
+    -(⟨l, r⟩ : Dirac) = ⟨-l, -r⟩ := rfl
+
+/-- Chirality acts with signs `(-1, +1)` on the two Weyl summands of a Dirac spinor. -/
+@[simp] theorem gamma5_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
+    gamma5 ⟨l, r⟩ = ⟨-l, r⟩ := by
+  let f : Module.End ℂ Dirac := decomposeLinEquiv.symm.toLinearMap ∘ₗ
+    ((-LinearMap.id : Module.End ℂ LeftHandedWeyl).prodMap
+      (LinearMap.id : Module.End ℂ DualRightHandedWeyl)) ∘ₗ decomposeLinEquiv.toLinearMap
+  have f_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) : f ⟨l, r⟩ = ⟨-l, r⟩ := by
+    simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      decomposeLinEquiv_apply_mk, LinearMap.prodMap_apply, LinearMap.neg_apply, LinearMap.id_apply]
+    rw [← decomposeLinEquiv_apply_mk, LinearEquiv.symm_apply_apply]
+  have hf : gamma5 = f := by
+    apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+    rw [gamma5_toMatrix]
+    rw [eq_comm, Module.Basis.toMatrix_eq_diagonal_iff]
+    refine Fin.addCases (m := 2) (n := 2) ?_ ?_
+    · intro k
+      have hk : (![(-1 : ℂ), -1, 1, 1] : Fin 4 → ℂ) (Fin.castAdd 2 k) = -1 := by
+        fin_cases k <;> rfl
+      rw [hk, chiralBasis_cast_add]
+      simp [f_apply_mk, neg_mk]
+    · intro k
+      have hk : (![(-1 : ℂ), -1, 1, 1] : Fin 4 → ℂ) (Fin.natAdd 2 k) = 1 := by
+        fin_cases k <;> rfl
+      rw [hk, chiralBasis_nat_add]
+      simp [f_apply_mk]
+  rw [hf, f_apply_mk]
+
+/-- The proper orthochronous Lorentz spin representation commutes with chirality. -/
+theorem commute_rep_gamma5 (g : SL(2, ℂ)) : Commute (rep g) gamma5 := by
+  apply LinearMap.ext
+  rintro ⟨l, r⟩
+  simp [mul_apply_eq_comp, rep_apply_mk]
+
+open spaceTime γ in
+/-- The slashed real Lorentz vectors generate the complex algebra of Dirac endomorphisms. -/
+theorem adjoin_range_gammaMatrix_eq_top :
+    Algebra.adjoin ℂ (Set.range gammaMatrix) = ⊤ := by
+  classical
+  let S := (Algebra.adjoin ℂ (Set.range gammaMatrix)).map endEquivMatrix.toAlgHom
+  have hγ : diracAlgebra ≤ S.restrictScalars ℝ := by
+    apply Algebra.adjoin_le
+    rintro _ ⟨μ, rfl⟩
+    refine Subalgebra.mem_map.mpr ⟨gamma μ, Algebra.subset_adjoin ?_, rfl⟩
+    refine ⟨minkowskiMatrix μ μ • Lorentz.Vector.basis μ, ?_⟩
+    rw [map_smul, gammaMatrix_basis, smul_smul]
+    cases μ <;> simp [minkowskiMatrix.as_diagonal]
+  -- Use the trace argument of Physlib's `linearIndependent_γProd` over ℂ.
+  have hIndependent : LinearIndependent ℂ γProd := by
+    rw [Fintype.linearIndependent_iff]
+    intro c hc t
+    have h := congrArg (fun M => (star (γProd t) * M).trace) hc
+    simp only [Finset.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
+      trace_star_γProd_mul_γProd, smul_ite, smul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+      ↓reduceIte, Matrix.mul_zero, Matrix.trace_zero] at h
+    simpa using h
+  have hspan : Submodule.span ℂ (Set.range γProd) = ⊤ :=
+    hIndependent.span_eq_top_of_card_eq_finrank (by simp [Module.finrank_matrix])
+  have htop : S = ⊤ := by
+    apply eq_top_iff.mpr
+    change ⊤ ≤ S.toSubmodule
+    rw [← hspan]
+    exact Submodule.span_le.mpr (Set.range_subset_iff.mpr fun s => hγ (γProd_mem_diracAlgebra s))
+  apply Subalgebra.map_injective (f := endEquivMatrix.toAlgHom) endEquivMatrix.injective
+  rw [Algebra.map_top, (AlgHom.range_eq_top _).mpr endEquivMatrix.surjective]
+  exact htop
 
 section
 
@@ -175,14 +255,6 @@ theorem sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero {v w :
     (h : ⟪v, w⟫ₘ = 0) :
     sigmaMatrix v w = Complex.I • (gammaMatrix v * gammaMatrix w) := by
   rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub, h, zero_smul, sub_zero]
-
-/-- The spin tensor is in the complex algebra generated by Clifford multiplication. -/
-theorem sigmaMatrix_mem_adjoin_range_gammaMatrix (v w : Lorentz.Vector) :
-    sigmaMatrix v w ∈ Algebra.adjoin ℂ (Set.range gammaMatrix) := by
-  have hv := Algebra.subset_adjoin (R := ℂ) (Set.mem_range_self (f := gammaMatrix) v)
-  have hw := Algebra.subset_adjoin (R := ℂ) (Set.mem_range_self (f := gammaMatrix) w)
-  rw [sigmaMatrix_def]
-  exact Subalgebra.smul_mem _ (sub_mem (mul_mem hv hw) (mul_mem hw hv)) _
 
 /-- An algebra homomorphism transporting Clifford multiplication transports the spin tensor
 by the same map on both vector arguments. -/
