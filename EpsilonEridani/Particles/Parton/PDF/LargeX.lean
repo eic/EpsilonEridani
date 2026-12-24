@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.Model
-import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.ContinuityExtensions
 
 /-!
 # The large-`x` exponent of a density
@@ -124,8 +123,9 @@ theorem HasLargeXExponent.tendsto_div_one_sub_rpow_nhds_zero {γ : ℝ} (h : Has
     (hγ : γ < β) : Tendsto (fun x => g x / (1 - x) ^ γ) (𝓝[<] 1) (𝓝 0) := by
   obtain ⟨c, -, hgc⟩ := h
   -- `g / (1 - x)^γ` is `g / (1 - x)^β` times `(1 - x)^(β - γ)`, which tends to zero.
-  have hprod := hgc.mul
-    ((Real.tendsto_one_sub_rpow_nhds_one (sub_pos.2 hγ)).mono_left nhdsWithin_le_nhds)
+  have h1 : Tendsto (fun x : ℝ => 1 - x) (𝓝 1) (𝓝 0) :=
+    (continuous_const.sub continuous_id).tendsto' 1 0 (sub_self 1)
+  have hprod := hgc.mul ((h1.rpow_const_nhds_zero (sub_pos.2 hγ)).mono_left nhdsWithin_le_nhds)
   rw [mul_zero] at hprod
   refine hprod.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with x hx
