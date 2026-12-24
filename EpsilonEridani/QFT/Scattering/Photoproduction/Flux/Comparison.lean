@@ -33,9 +33,16 @@ bound, the proton spectrum is the larger. In general, compared with a charged so
 squared charge and higher coherence bound, a source is the brighter one at all small enough photon
 energies (`eventually_photonFlux_lt_photonFlux_nhdsGT_zero`) and the dimmer one at all large enough
 photon energies (`eventually_photonFlux_lt_photonFlux_atTop`), so the two spectra are equal at some
-positive photon energy (`exists_photonFlux_eq_photonFlux`). This is the trade-off between the `Z²`
-brightness of a heavy ion and the reach in photon energy of a small source. Where the crossing lies
-relative to the two coherence bounds, and whether it is unique, is not established here.
+positive photon energy (`exists_photonFlux_eq_photonFlux`), and above any photon energy at which the
+first source is still the brighter (`exists_gt_photonFlux_eq_photonFlux`). This is the trade-off
+between the `Z²` brightness of a heavy ion and the reach in photon energy of a small source.
+
+For gold on proton the crossing lies above the nuclear coherence bound `γ / R_Au`
+(`exists_gamma_div_radius_lt_photonFlux_eq_photonFlux`). At that photon energy the scaling variable
+is `1` for gold and `R_p / R_Au = 9/64` for the proton, and the two-sided bounds
+`exp (-2 (ξ + 1)) / (ξ + 1) ≤ photonFluxProfile ξ ≤ (1 + ξ)³ / ξ · exp (-2ξ)` give
+`photonFluxProfile (9/64) < 11 < 79² / 512 ≤ 79² · photonFluxProfile 1`, so gold is still the
+brighter source there. Whether the crossing is unique is not established here.
 
 ## References
 
@@ -75,7 +82,8 @@ private theorem photonFlux_div_photonFlux_eq_dilate (hγs : 0 < s.gamma) (hγt :
 /-- **Far below both coherence bounds the spectra are in the ratio of the squared charges:**
 `n_s(k) / n_t(k) → Z_s² / Z_t²` as `k → 0⁺`, for any positive Lorentz factors and minimum impact
 parameters. The cutoffs only enter the logarithm `log (γ / (k b))`, whose ratio for two different
-cutoffs tends to one. -/
+cutoffs tends to one. For an uncharged `t` both sides are `0` under the convention `x / 0 = 0`,
+so the physical content is for `t.charge ≠ 0`. -/
 theorem tendsto_photonFlux_div_photonFlux_nhdsGT_zero (hγs : 0 < s.gamma) (hγt : 0 < t.gamma)
     (hbs : 0 < bs) (hbt : 0 < bt) (hα : α ≠ 0) :
     Tendsto (fun k ↦ s.photonFlux α bs k / t.photonFlux α bt k) (𝓝[>] 0)
@@ -158,6 +166,72 @@ theorem exists_photonFlux_eq_photonFlux (hγs : 0 < s.gamma) (hγt : 0 < t.gamma
     ((eventually_photonFlux_lt_photonFlux_nhdsGT_zero hγs hγt hbs hbt hα hZ).mono fun _ h ↦ h.le)
     ((eventually_photonFlux_lt_photonFlux_atTop hγs hγt hbt hα ht hlt).mono fun _ h ↦ h.le)
   exact ⟨k, hk, h.symm⟩
+
+/-- **The spectra cross above any energy where the brighter source still leads:** if `s` has the
+lower coherence bound, `b_t / γ_t < b_s / γ_s`, with `t` charged, and `n_t(k₀) < n_s(k₀)` at some
+positive photon energy `k₀`, then the two spectra are equal at some photon energy above `k₀`. The
+ordering is reversed at large photon energy (`eventually_photonFlux_lt_photonFlux_atTop`), and the
+spectra are continuous on `[k₀, ∞)`. -/
+theorem exists_gt_photonFlux_eq_photonFlux (hγs : 0 < s.gamma) (hγt : 0 < t.gamma)
+    (hbt : 0 < bt) (hα : 0 < α) (ht : t.charge ≠ 0) (hlt : bt / t.gamma < bs / s.gamma)
+    {k₀ : ℝ} (hk₀ : 0 < k₀) (h₀ : t.photonFlux α bt k₀ < s.photonFlux α bs k₀) :
+    ∃ k, k₀ < k ∧ s.photonFlux α bs k = t.photonFlux α bt k := by
+  have hbs : 0 < bs := (div_pos_iff_of_pos_right hγs).1 ((div_pos hbt hγt).trans hlt)
+  have hsub : Ici k₀ ⊆ Ioi 0 := Ici_subset_Ioi.2 hk₀
+  obtain ⟨k, hk, h⟩ := isPreconnected_Ici.intermediate_value₂_eventually₁ (mem_Ici.2 le_rfl)
+    (le_principal_iff.2 (Ici_mem_atTop k₀)) ((continuousOn_photonFlux hγt hbt).mono hsub)
+    ((continuousOn_photonFlux hγs hbs).mono hsub) h₀.le
+    ((eventually_photonFlux_lt_photonFlux_atTop hγs hγt hbt hα ht hlt).mono fun _ h ↦ h.le)
+  refine ⟨k, lt_of_le_of_ne hk ?_, h.symm⟩
+  rintro rfl
+  exact h₀.ne h
+
+/-- **Gold on proton: the spectra cross above the nuclear coherence bound.** Let `s` be a gold
+nucleus (`Z = 79`) and `t` a proton (`Z = 1`) at the same Lorentz factor `γ`, with charge radii in
+the ratio `R_p / R_Au = 0.9 fm / 6.4 fm = 9/64`, and take each minimum impact parameter to be the
+charge radius. Then the two spectra are equal at some photon energy above the gold coherence bound
+`γ / R_Au`. -/
+theorem exists_gamma_div_radius_lt_photonFlux_eq_photonFlux (hs : s.charge = 79)
+    (ht : t.charge = 1) (hγ : s.gamma = t.gamma) (hγt : 0 < t.gamma) (hR : 0 < t.radius)
+    (hRR : 64 * t.radius = 9 * s.radius) (hα : 0 < α) :
+    ∃ k, s.gamma / s.radius < k ∧
+      s.photonFlux α s.radius k = t.photonFlux α t.radius k := by
+  have hRs : 0 < s.radius := by linarith
+  have hγs : 0 < s.gamma := hγ ▸ hγt
+  have hlt : t.radius / t.gamma < s.radius / s.gamma := by
+    rw [hγ]
+    exact div_lt_div_of_pos_right (by linarith) hγt
+  refine exists_gt_photonFlux_eq_photonFlux hγs hγt hR hα (by simp [ht]) hlt (by positivity) ?_
+  -- At the gold coherence bound the scaling variables are `1` for gold and `9/64` for the proton.
+  have h1 : s.gamma / s.radius * s.radius / s.gamma = 1 := by field_simp
+  have h2 : s.gamma / s.radius * t.radius / t.gamma = 9 / 64 := by
+    rw [← hγ]
+    field_simp
+    linarith
+  -- The proton profile at `9/64` is below `11`, the gold profile at `1` at least `1/512`.
+  have hP : photonFluxProfile (9 / 64) < 11 := by
+    have h := (le_abs_self _).trans (abs_photonFluxProfile_le_mul_exp_neg (ξ := 9 / 64)
+      (by norm_num))
+    have he : exp (-(2 * (9 / 64 : ℝ))) ≤ 1 := exp_le_one_iff.2 (by norm_num)
+    have : (1 + 9 / 64 : ℝ) ^ 3 / (9 / 64) * exp (-(2 * (9 / 64))) < 11 := by
+      nlinarith [exp_pos (-(2 * (9 / 64 : ℝ)))]
+    linarith
+  have hQ : 1 / 512 ≤ photonFluxProfile 1 := by
+    have h := exp_neg_div_le_photonFluxProfile (ξ := 1) one_pos
+    have he : (1 / 2 : ℝ) ^ 8 ≤ exp (-4) := by
+      have h0 : (1 / 2 : ℝ) ≤ exp (-(1 / 2)) := by linarith [add_one_le_exp (-(1 / 2 : ℝ))]
+      calc (1 / 2 : ℝ) ^ 8 ≤ exp (-(1 / 2)) ^ 8 := by gcongr
+        _ = exp (-4) := by rw [← exp_natCast_mul]; norm_num
+    norm_num at h ⊢
+    linarith
+  have key : photonFluxProfile (9 / 64) < 79 ^ 2 * photonFluxProfile 1 := by linarith
+  have hpos : 0 < 2 * α / π / (s.gamma / s.radius) := by positivity
+  rw [photonFlux_def, photonFlux_def, h1, h2, hs, ht]
+  calc 2 * 1 ^ 2 * α / π / (s.gamma / s.radius) * photonFluxProfile (9 / 64)
+      = 2 * α / π / (s.gamma / s.radius) * photonFluxProfile (9 / 64) := by ring
+    _ < 2 * α / π / (s.gamma / s.radius) * (79 ^ 2 * photonFluxProfile 1) :=
+        mul_lt_mul_of_pos_left key hpos
+    _ = 2 * 79 ^ 2 * α / π / (s.gamma / s.radius) * photonFluxProfile 1 := by ring
 
 end Kinematics.ChargedSource
 

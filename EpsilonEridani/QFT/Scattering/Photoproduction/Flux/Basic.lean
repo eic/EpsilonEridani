@@ -33,7 +33,8 @@ The organising identity is `photonFluxProfile_eq_integral`: for `ξ > 0`,
 a consequence of `hasDerivAt_photonFluxProfile`, which says that the derivative of the bracket is
 `-ξ K₁(ξ)²`; the same derivative makes the integrand integrable there
 (`integrableOn_mul_besselK_one_sq_Ioi`). Everything else follows: the profile is positive on
-`(0, ∞)` (`photonFluxProfile_pos`) and strictly decreasing there
+`(0, ∞)` (`photonFluxProfile_pos`), bounded below there by `exp (-2 (ξ + 1)) / (ξ + 1)`
+(`exp_neg_div_le_photonFluxProfile`) and strictly decreasing
 (`strictAntiOn_photonFluxProfile`); it is suppressed at least like `exp (-2ξ)` at large `ξ`, up to
 an algebraic prefactor (`abs_photonFluxProfile_le_mul_exp_neg`, and
 `ChargedSource.abs_photonFlux_le_mul_exp_neg` for the spectrum), which is the coherence
@@ -215,6 +216,37 @@ theorem photonFluxProfile_pos {ξ : ℝ} (hξ : 0 < ξ) : 0 < photonFluxProfile 
   exact (photonFluxProfile_nonneg (ξ + 1)).trans_lt
     (strictAntiOn_photonFluxProfile hξ (mem_Ioi.2 (by linarith)) (by linarith))
 
+/-- **A lower bound on the profile.** For `ξ > 0`,
+`exp (-2 (ξ + 1)) / (ξ + 1) ≤ photonFluxProfile ξ`: the tail integral `∫_ξ^∞ t K₁(t)² dt` is at
+least its part over `(ξ, ξ + 1]`, where `K₁(t) > exp (-t) / t` (`exp_neg_div_lt_besselK_one`)
+makes the integrand at least `exp (-2t) / t`. Together with `abs_photonFluxProfile_le_mul_exp_neg`
+it brackets the profile at finite argument. -/
+theorem exp_neg_div_le_photonFluxProfile {ξ : ℝ} (hξ : 0 < ξ) :
+    exp (-(2 * (ξ + 1))) / (ξ + 1) ≤ photonFluxProfile ξ := by
+  have hsub : Ioc ξ (ξ + 1) ⊆ Ioi ξ := Ioc_subset_Ioi_self
+  have hint := integrableOn_mul_besselK_one_sq_Ioi hξ
+  calc exp (-(2 * (ξ + 1))) / (ξ + 1)
+      = ∫ _ in Ioc ξ (ξ + 1), exp (-(2 * (ξ + 1))) / (ξ + 1) := by simp
+    _ ≤ ∫ t in Ioc ξ (ξ + 1), t * besselK 1 t ^ 2 := by
+        refine setIntegral_mono_on integrableOn_const (hint.mono_set hsub) measurableSet_Ioc
+          fun t ht ↦ ?_
+        have ht0 : 0 < t := hξ.trans ht.1
+        calc exp (-(2 * (ξ + 1))) / (ξ + 1) ≤ exp (-(2 * t)) / t := by
+              gcongr
+              · linarith [ht.2]
+              · exact ht.2
+          _ = t * (exp (-t) / t) ^ 2 := by
+              rw [show -(2 * t) = -t + -t by ring, exp_add]
+              field_simp
+          _ ≤ t * besselK 1 t ^ 2 := by
+              gcongr
+              exact (exp_neg_div_lt_besselK_one ht0).le
+    _ ≤ ∫ t in Ioi ξ, t * besselK 1 t ^ 2 := by
+        refine setIntegral_mono_set hint ?_ (.of_forall hsub)
+        filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : ξ < t)
+        exact mul_nonneg (hξ.trans ht).le (sq_nonneg _)
+    _ = photonFluxProfile ξ := (photonFluxProfile_eq_integral hξ).symm
+
 /-- `IsEquivalent.mul` with both sides written as pointwise products. -/
 private theorem isEquivalent_fun_mul {l : Filter ℝ} {u u' v v' : ℝ → ℝ} (hu : u ~[l] u')
     (hv : v ~[l] v') : (fun x ↦ u x * v x) ~[l] fun x ↦ u' x * v' x :=
@@ -341,7 +373,8 @@ theorem charge_sq_mul_photonFlux_eq_charge_sq_mul (s t : ChargedSource)
 profiles.** At a common nonzero photon energy `k`, two point sources with Lorentz factors `γ_s`,
 `γ_t` and minimum impact parameters `b_s`, `b_t` have spectra in the ratio
 `n_s(k) / n_t(k) = (Z_s² / Z_t²) · P(k b_s / γ_s) / P(k b_t / γ_t)`, where `P` is
-`photonFluxProfile`. -/
+`photonFluxProfile`. The identity is algebraic and needs no sign conditions: if `t` is uncharged,
+or its profile factor vanishes, both sides are `0` under the convention `x / 0 = 0`. -/
 theorem photonFlux_div_photonFlux (s t : ChargedSource) {bs bt : ℝ} (hα : α ≠ 0) (hk : k ≠ 0) :
     s.photonFlux α bs k / t.photonFlux α bt k = s.charge ^ 2 / t.charge ^ 2 *
       (photonFluxProfile (k * bs / s.gamma) / photonFluxProfile (k * bt / t.gamma)) := by
