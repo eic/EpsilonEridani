@@ -80,8 +80,8 @@ reciprocity alone generates from the one-loop spacelike input.
   timelike anomalous dimension that reciprocity assigns to the one-loop spacelike one, this says
   the two agree at first order in the coupling.
 
-That the agreement does not persist beyond first order, already for an affine trajectory, is
-`ReggeTrajectory.exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim`.
+That the timelike and spacelike anomalous dimensions need not coincide is witnessed by an affine
+trajectory, `ReggeTrajectory.exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim`.
 
 ## References
 
@@ -157,10 +157,9 @@ theorem norm_nonSingletSpacelikeAnomalousDim_sub_le (αs : ℝ) {J M : ℂ} (hJ 
 /-- The one-loop anomalous dimension is `(|α_s| / π) (13/4) |C_F|`-Lipschitz on `1 ≤ Re J`. -/
 theorem lipschitzOnWith_nonSingletSpacelikeAnomalousDim (αs : ℝ) :
     LipschitzOnWith (Real.toNNReal (|αs| / π * (13 / 4 * |c.cF|)))
-      (nonSingletSpacelikeAnomalousDim c αs) {J | 1 ≤ J.re} := by
-  refine LipschitzOnWith.of_dist_le_mul fun J hJ M hM => ?_
-  rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (by positivity)]
-  exact norm_nonSingletSpacelikeAnomalousDim_sub_le c αs hJ hM
+      (nonSingletSpacelikeAnomalousDim c αs) {J | 1 ≤ J.re} :=
+  LipschitzOnWith.of_dist_le' fun J hJ M hM => by
+    simpa [dist_eq_norm] using norm_nonSingletSpacelikeAnomalousDim_sub_le c αs hJ hM
 
 /-! ### The one-loop non-singlet Regge trajectory -/
 
@@ -227,7 +226,7 @@ as the spacelike one does: quark-number conservation holds in both directions. -
 @[simp]
 theorem nonSingletTrajectory_timelikeAnomalousDim_one :
     (nonSingletTrajectory c αs hweak).timelikeAnomalousDim 1 = 0 :=
-  (nonSingletTrajectory c αs hweak).timelikeAnomalousDim_eq_zero_of_spacelikeAnomalousDim_eq_zero
+  (nonSingletTrajectory c αs hweak).timelikeAnomalousDim_eq_zero_iff.2
     (by rw [nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re hweak (by simp),
       nonSingletSpacelikeAnomalousDim_one])
 

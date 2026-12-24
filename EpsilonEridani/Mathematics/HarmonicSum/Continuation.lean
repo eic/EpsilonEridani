@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gamma.Digamma.Extensions
-import EpsilonEridani.Mathematics.Analysis.Normed.Field.Basic
+import EpsilonEridani.Mathematics.Analysis.Complex.RightHalfPlane
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
@@ -232,8 +232,7 @@ theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : 0 < a) {s t : ℂ} (hs : a �
       ring
     have hst : s + 1 + n - (t + 1 + n) = s - t := by ring
     rw [heq, htel, mul_one_div]
-    refine (norm_inv_sub_inv_le_of_le_norm (by positivity) ((hre hs n).trans (re_le_norm _))
-      ((hre ht n).trans (re_le_norm _))).trans ?_
+    refine (norm_inv_sub_inv_le_of_le_re (by positivity) (hre hs n) (hre ht n)).trans ?_
     rw [hst, sq]
     gcongr
     linarith
@@ -244,10 +243,9 @@ theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : 0 < a) {s t : ℂ} (hs : a �
 /-- The continued harmonic sum is Lipschitz with constant `1 / a` on the closed half-plane
 `a ≤ Re s`, for `a > 0`. -/
 theorem lipschitzOnWith_complexHarmonic {a : ℝ} (ha : 0 < a) :
-    LipschitzOnWith (Real.toNNReal a⁻¹) complexHarmonic {s | a ≤ s.re} := by
-  refine LipschitzOnWith.of_dist_le_mul fun s hs t ht => ?_
-  rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (inv_nonneg.2 ha.le), inv_mul_eq_div]
-  exact norm_complexHarmonic_sub_le ha hs ht
+    LipschitzOnWith (Real.toNNReal a⁻¹) complexHarmonic {s | a ≤ s.re} :=
+  LipschitzOnWith.of_dist_le' fun s hs t ht => by
+    simpa [dist_eq_norm, inv_mul_eq_div] using norm_complexHarmonic_sub_le ha hs ht
 
 /-! ### Poles from the recurrence
 

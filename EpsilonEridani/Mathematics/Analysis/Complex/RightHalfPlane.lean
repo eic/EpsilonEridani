@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
+public import EpsilonEridani.Mathematics.Analysis.Normed.Field.Basic
 
 /-!
 # Closed right half-planes of `ℂ`
@@ -21,6 +22,8 @@ This is how a function of a complex spin or Mellin variable that is only control
 half-plane, such as a Mellin moment continued to the right of its rightmost singularity, is turned
 into a globally Lipschitz function without changing it where it is meaningful.
 
+On the same half-plane, for `a > 0`, inversion is Lipschitz with constant `1 / a²`.
+
 ## Main definitions
 
 * `EpsilonEridani.reRetraction a`: the nearest-point retraction onto `{z | a ≤ z.re}`.
@@ -32,6 +35,8 @@ into a globally Lipschitz function without changing it where it is meaningful.
 * `EpsilonEridani.lipschitzWith_reRetraction`: the retraction is `1`-Lipschitz.
 * `LipschitzOnWith.comp_reRetraction`: a `K`-Lipschitz function on the half-plane
   precomposed with the retraction is `K`-Lipschitz on `ℂ`.
+* `EpsilonEridani.norm_inv_sub_inv_le_of_le_re`: `‖z⁻¹ - w⁻¹‖ ≤ ‖z - w‖ / a²` on the half-plane
+  `a ≤ Re z`, for `a > 0`.
 -/
 public section
 
@@ -80,5 +85,11 @@ theorem _root_.LipschitzOnWith.comp_reRetraction {E : Type*} [PseudoEMetricSpace
     (fun z _ => le_re_reRetraction a z)
   rw [mul_one, lipschitzOnWith_univ] at h
   exact h
+
+/-- Inversion is Lipschitz with constant `1 / a²` on the closed half-plane `a ≤ Re z`, for
+`a > 0`. -/
+theorem norm_inv_sub_inv_le_of_le_re {a : ℝ} (ha : 0 < a) {z w : ℂ} (hz : a ≤ z.re)
+    (hw : a ≤ w.re) : ‖z⁻¹ - w⁻¹‖ ≤ ‖z - w‖ / a ^ 2 :=
+  norm_inv_sub_inv_le_of_le_norm ha (hz.trans (re_le_norm z)) (hw.trans (re_le_norm w))
 
 end EpsilonEridani

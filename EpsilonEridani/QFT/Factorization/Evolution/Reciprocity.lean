@@ -77,8 +77,7 @@ spacelike one.
 - `affineTrajectory` and `affineTrajectory_spacelike_sub_timelike` exhibit the whole structure
   on a solvable trajectory and display the reciprocity-violating difference explicitly.
 - `ReggeTrajectory.exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim`: the two anomalous
-  dimensions genuinely differ beyond first order; a trajectory with `lip = 1/2` has
-  `γ_T 1 ≠ γ_S 1`.
+  dimensions need not coincide; a trajectory with `lip = 1/2` has `γ_T 1 ≠ γ_S 1`.
 
 ## iv. Conventions
 
@@ -293,11 +292,12 @@ theorem reciprocity_spacelike (J : ℂ) :
   congr 1
   ring
 
-/-- Where the spacelike anomalous dimension vanishes, so does the timelike one at the same spin:
+/-- The timelike anomalous dimension vanishes at a spin exactly where the spacelike one does:
 a conserved operator is conserved in both directions. -/
-theorem timelikeAnomalousDim_eq_zero_of_spacelikeAnomalousDim_eq_zero {J : ℂ}
-    (h : T.spacelikeAnomalousDim J = 0) : T.timelikeAnomalousDim J = 0 := by
-  simpa [h] using T.reciprocity_spacelike J
+theorem timelikeAnomalousDim_eq_zero_iff {J : ℂ} :
+    T.timelikeAnomalousDim J = 0 ↔ T.spacelikeAnomalousDim J = 0 := by
+  refine ⟨fun h => ?_, fun h => by simpa [h] using T.reciprocity_spacelike J⟩
+  simpa [h] using (T.reciprocity J).symm
 
 /-! ## D. Gribov-Lipatov: how far spacelike and timelike differ -/
 
@@ -400,9 +400,9 @@ lemma affineTrajectory_spacelike_sub_timelike (twist a b : ℂ) (ha : ‖a‖₊
   field_simp
   ring
 
-/-- **The Gribov-Lipatov relation fails beyond first order.** There is a Regge trajectory, with
-the explicit Lipschitz constant `1/2`, whose timelike and spacelike anomalous dimensions differ:
-for the affine trajectory `γ_S(J) = J / 2` they are `1/3` and `1/2` at spin one. -/
+/-- **The timelike and spacelike anomalous dimensions need not coincide.** For the affine
+trajectory `γ_S(J) = J / 2`, with Lipschitz constant `lip = 1/2`, they are `1/3` and `1/2` at
+spin one, attaining the bound of `norm_timelike_sub_spacelike_le`. -/
 theorem exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim :
     ∃ T : ReggeTrajectory,
       T.lip = 1 / 2 ∧ T.timelikeAnomalousDim 1 ≠ T.spacelikeAnomalousDim 1 := by
