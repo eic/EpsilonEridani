@@ -190,11 +190,6 @@ lemma regularity_modelPdf (Flavor : Type) (a b : ℕ) : Regularity (modelPdf Fla
 lemma assumptions_modelPdf (Flavor : Type) (a b : ℕ) : Assumptions (modelPdf Flavor a b) :=
   assumptions_iff.mpr ⟨isPartonDensity_modelPdf Flavor a b, regularity_modelPdf Flavor a b⟩
 
-/-- Every Mellin moment of the model is nonnegative. -/
-lemma mellinMoment_modelPdf_nonneg (Flavor : Type) (a b n : ℕ) (i : Flavor) (Q2 : ℝ) :
-    0 ≤ mellinMoment (modelPdf Flavor a b) n i Q2 :=
-  (isPartonDensity_modelPdf Flavor a b).mellinMoment_nonneg n i Q2
-
 /-! ### D. Moments in closed form -/
 
 /-- **The Euler Beta value of the shape**: `∫₀¹ x^a (1 - x)^b dx = a! b! / (a + b + 1)!`. This is
