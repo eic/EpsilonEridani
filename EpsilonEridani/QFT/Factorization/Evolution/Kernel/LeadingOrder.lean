@@ -58,6 +58,10 @@ what makes the second momentum identity hold.
 * `locallyIntegrable_pqq_regular`, `locallyIntegrableOn_pgq_regular`,
   `locallyIntegrableOn_pgg_regular`: the regular parts of `P_qq`, `P_gq` and `P_gg` are locally
   integrable, on the whole line for `P_qq` and on `(0, ∞)` for the other two.
+* `mellinDisConvergent_pqq_regular`, `mellinDisConvergent_pgq_regular`,
+  `mellinDisConvergent_pqg_regular`, `mellinDisConvergent_pgg_regular`: the Mellin transforms of
+  the regular parts converge on the half-plane `0 < Re N` for `P_qq` and `P_qg` and `1 < Re N` for
+  `P_gq` and `P_gg`.
 * `moment_pgq`, `moment_pqg`, `moment_pqgSinglet`: the moments in closed form at every real
   index `N` for which the integral converges, as rational functions of `N`.
 * `integral_pqq_regular_mul_pow`, `integral_pgg_regular_mul_pow`: the natural moments of the
@@ -268,6 +272,62 @@ theorem locallyIntegrableOn_pgg_regular : LocallyIntegrableOn (pgg c).regular (S
   exact (by fun_prop (disch := assumption) : ContinuousOn
     (fun z : ℝ => 2 * c.cA * (-1 + (1 - z) / z + z * (1 - z))) (Set.Ioi 0)).locallyIntegrableOn
     measurableSet_Ioi
+
+/-! ### Mellin convergence of the regular parts -/
+
+/-- The Mellin transform of the regular part `-C_F (1 + z)` of `P_qq` converges on the half-plane
+`0 < Re N`. -/
+theorem mellinDisConvergent_pqq_regular {N : ℂ} (hN : 0 < N.re) :
+    Convolution.MellinDisConvergent (pqq c).regular N := by
+  have h0 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 0 by linarith)
+  have h1 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 1 by linarith)
+  refine (Convolution.mellinDisConvergent_congr_ae (Filter.Eventually.of_forall fun z => ?_)).1
+    ((h0.add h1).const_mul (-c.cF))
+  simp [pqq_regular]
+
+/-- The Mellin transform of the regular part `C_F (1 + (1 - z)²) / z` of `P_gq` converges on the
+half-plane `1 < Re N`, to the right of its `1 / z` singularity. -/
+theorem mellinDisConvergent_pgq_regular {N : ℂ} (hN : 1 < N.re) :
+    Convolution.MellinDisConvergent (pgq c).regular N := by
+  have hm := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + -1 by linarith)
+  have h0 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 0 by linarith)
+  have h1 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 1 by linarith)
+  refine (Convolution.mellinDisConvergent_congr_ae ((ae_restrict_iff' measurableSet_Ioc).2
+    (Filter.Eventually.of_forall fun z (hz : z ∈ Set.Ioc 0 1) => ?_))).1
+    (((hm.const_mul (2 * c.cF)).add (h0.const_mul (-2 * c.cF))).add (h1.const_mul c.cF))
+  have hz0 : z ≠ 0 := hz.1.ne'
+  simp only [pgq_regular, Real.rpow_neg_one, Real.rpow_zero, Real.rpow_one]
+  field_simp
+  ring
+
+/-- The Mellin transform of the regular part `T_F (z² + (1 - z)²)` of the per-flavour kernel
+`P_qg` converges on the half-plane `0 < Re N`. -/
+theorem mellinDisConvergent_pqg_regular {N : ℂ} (hN : 0 < N.re) :
+    Convolution.MellinDisConvergent (pqg c).regular N := by
+  have h0 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 0 by linarith)
+  have h1 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 1 by linarith)
+  have h2 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 2 by linarith)
+  refine (Convolution.mellinDisConvergent_congr_ae (Filter.Eventually.of_forall fun z => ?_)).1
+    (((h0.const_mul c.tF).add (h1.const_mul (-2 * c.tF))).add (h2.const_mul (2 * c.tF)))
+  simp only [pqg_regular, Real.rpow_zero, Real.rpow_one, Real.rpow_two]
+  ring
+
+/-- The Mellin transform of the regular part `2 C_A (-1 + (1 - z) / z + z (1 - z))` of `P_gg`
+converges on the half-plane `1 < Re N`, to the right of its `1 / z` singularity. -/
+theorem mellinDisConvergent_pgg_regular {N : ℂ} (hN : 1 < N.re) :
+    Convolution.MellinDisConvergent (pgg c).regular N := by
+  have hm := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + -1 by linarith)
+  have h0 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 0 by linarith)
+  have h1 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 1 by linarith)
+  have h2 := Convolution.mellinDisConvergent_rpow_iff.2 (show 0 < N.re + 2 by linarith)
+  refine (Convolution.mellinDisConvergent_congr_ae ((ae_restrict_iff' measurableSet_Ioc).2
+    (Filter.Eventually.of_forall fun z (hz : z ∈ Set.Ioc 0 1) => ?_))).1
+    ((((hm.const_mul (2 * c.cA)).add (h0.const_mul (-4 * c.cA))).add
+      (h1.const_mul (2 * c.cA))).add (h2.const_mul (-2 * c.cA)))
+  have hz0 : z ≠ 0 := hz.1.ne'
+  simp only [pgg_regular, Real.rpow_neg_one, Real.rpow_zero, Real.rpow_one, Real.rpow_two]
+  field_simp
+  ring
 
 /-- **`P_qq` is `C_F [(1 + z²)/(1 - z)]₊`.** The normal form of `P_qq` pairs with a test
 function `φ` as the plus functional of `C_F (1 + z²)/(1 - z)`, for every `φ` whose pairing with
