@@ -18,7 +18,8 @@ The specialisation to the Euclidean plane of the polar-coordinate formulas over 
 circle (`EuclideanSpace.setIntegral_preimage_norm_fun_norm_fin_two`), and the radial weight is `r`
 (`EuclideanSpace.integrableOn_preimage_norm_fun_norm_fin_two`). The case outside a disc is
 `EuclideanSpace.setIntegral_lt_norm_fun_norm_fin_two` and
-`EuclideanSpace.integrableOn_lt_norm_fun_norm_fin_two`.
+`EuclideanSpace.integrableOn_lt_norm_fun_norm_fin_two`, and the case of a disc centred at the
+origin is `EuclideanSpace.setIntegral_ball_fun_norm_fin_two`.
 -/
 
 public section
@@ -56,6 +57,18 @@ theorem setIntegral_lt_norm_fun_norm_fin_two (f : ℝ → F) {R : ℝ} (hR : 0 �
     ∫ x in {x : EuclideanSpace ℝ (Fin 2) | R < ‖x‖}, f ‖x‖ = (2 * π) • ∫ r in Ioi R, r • f r := by
   have h := setIntegral_preimage_norm_fun_norm_fin_two f (measurableSet_Ioi (a := R))
   rwa [Ioi_inter_Ioi, max_eq_right hR] at h
+
+/-- **Polar coordinates on a disc in the plane.** The integral of a radial function `f ‖x‖` over
+the disc `‖x‖ < R` of the Euclidean plane is `2π` times the radial integral
+`∫ r in Ioo 0 R, r • f r`. -/
+theorem setIntegral_ball_fun_norm_fin_two (f : ℝ → F) (R : ℝ) :
+    ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) R, f ‖x‖ =
+      (2 * π) • ∫ r in Ioo 0 R, r • f r := by
+  have h := setIntegral_preimage_norm_fun_norm_fin_two f (measurableSet_Iio (a := R))
+  have hball : ((‖·‖) ⁻¹' Iio R : Set (EuclideanSpace ℝ (Fin 2))) = Metric.ball 0 R := by
+    ext x
+    simp
+  rwa [hball, Ioi_inter_Iio] at h
 
 /-- **Integrability in polar coordinates outside a disc in the plane.** A radial function
 `f ‖x‖` is integrable over the points `x` of the Euclidean plane with `R < ‖x‖`, for `R ≥ 0`, if
