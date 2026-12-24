@@ -23,8 +23,8 @@ This file defines negation of `AdditiveQuantumNumbers` and the antiparticle map
 * `QuantumRecord.isWellFormed_antiparticle_iff`: it preserves and reflects well-formedness;
 * `QuantumRecord.IsWellFormed.isFixedPt_antiparticle_iff`: a well-formed record is its own
   antiparticle exactly when all its additive quantum numbers vanish. The well-formedness
-  hypothesis is needed: a spin-`1/2` record with vanishing additive numbers is ill formed, and its
-  parity changes sign.
+  hypothesis is needed: a spin-`1/2` record with vanishing additive numbers and a recorded parity
+  is ill formed, and its parity changes sign.
 
 A record that is a fixed point of `QuantumRecord.antiparticle`, in the sense of
 `Function.IsFixedPt`, is the record of a self-conjugate species. Negation of the additive numbers
@@ -91,8 +91,9 @@ end AdditiveQuantumNumbers
 
 /-- The charges of an antimultiplet are the negated charges of the multiplet: negating the
 baryon-number and flavour sum negates the charge set of `isospinCharges`. -/
-theorem neg_mem_isospinCharges_neg_iff {i : ℕ} {y c : ℤ} :
-    -c ∈ isospinCharges i (-y) ↔ c ∈ isospinCharges i y := by
+@[simp]
+theorem mem_isospinCharges_neg_iff {i : ℕ} {y c : ℤ} :
+    c ∈ isospinCharges i (-y) ↔ -c ∈ isospinCharges i y := by
   simp only [mem_isospinCharges_iff, Int.even_iff]
   constructor <;> rintro ⟨m, h₁, h₂, h₃, h₄⟩ <;> exact ⟨-m, by omega, by omega, by omega, by omega⟩
 
@@ -101,7 +102,6 @@ namespace QuantumRecord
 /-- The quantum-number record of the antiparticle. The additive quantum numbers are negated;
 spin, isospin, C-parity and G-parity are unchanged; and parity is multiplied by `(-1)^(2J)`,
 so it is reversed exactly for half-integer spin. -/
-@[expose]
 def antiparticle (q : QuantumRecord) : QuantumRecord :=
   { -q.toAdditiveQuantumNumbers with
     twoJ := q.twoJ
