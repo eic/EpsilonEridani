@@ -62,6 +62,14 @@ For a spin-zero hadron the projections do not depend on a spin vector, and only 
 survive: the axial projection vanishes (`exists_spinZero_leadingTwist_tmds`). Neither rotations
 nor parity exclude the Sivers function `f₁T^⊥` or the Boer–Mulders function `h₁^⊥`.
 
+## Main definitions
+
+* `LeadingTwistProjection`, `LeadingTwistTMD`: the three leading-twist projections and the eight
+  leading-twist TMDs, with the projection (`LeadingTwistTMD.projection`) and tensor structure
+  (`LeadingTwistTMD.tensorStructure`) of each TMD.
+* `LeadingTwistProjection.parametrization`: the projections in terms of the values of the eight
+  TMDs at `kT`.
+
 ## Main statements
 
 * `spinHalf_vector_covariant_iff`, `spinHalf_axial_covariant_iff`,
@@ -70,6 +78,8 @@ nor parity exclude the Sivers function `f₁T^⊥` or the Boer–Mulders functio
 * `spinHalf_vector_tmds_eq`, `spinHalf_axial_tmds_eq`, `spinHalf_tensor_tmds_eq`: at nonzero
   `kT` the eight values are determined by the projections.
 * `exists_spinZero_leadingTwist_tmds`: for a spin-zero hadron only `f₁` and `h₁^⊥` survive.
+* `LeadingTwistProjection.parametrization_injective`: at nonzero `kT` the three projections
+  determine the values of the eight TMDs.
 
 ## References
 
@@ -327,5 +337,189 @@ theorem spinHalf_tensor_tmds_eq {M : ℝ} (hM : M ≠ 0) {kT : Transverse} (hkT 
     smul_right_injective X (div_ne_zero hr hM) e1⟩
   · linear_combination (norm := module) e3 - e4 + e1
   · linear_combination (norm := module) e3 + e4 - e1
+
+/-! ### The eight leading-twist TMDs and the parametrization -/
+
+/-- The three leading-twist projections of the quark correlator, onto the Dirac structures
+`γ⁺` (`vector`), `γ⁺γ⁵` (`axial`) and `iσ^{t+}γ⁵` (`tensor`). -/
+inductive LeadingTwistProjection
+  /-- The projection onto `γ⁺`. -/
+  | vector
+  /-- The projection onto `γ⁺γ⁵`. -/
+  | axial
+  /-- The projection onto `iσ^{t+}γ⁵`, for a transverse direction `t`. -/
+  | tensor
+  deriving DecidableEq
+
+/-- The eight leading-twist quark TMDs of a spin-half hadron, with the names of Mulders and
+Tangerman: the unpolarized distribution `f₁`, the helicity `g₁L`, the transversity `h₁`, the
+Sivers function `f₁T^⊥`, the Boer–Mulders function `h₁^⊥`, the worm-gear functions `g₁T` and
+`h₁L^⊥`, and the pretzelosity `h₁T^⊥`. -/
+inductive LeadingTwistTMD
+  /-- The unpolarized distribution `f₁`. -/
+  | f1
+  /-- The helicity distribution `g₁L`. -/
+  | g1L
+  /-- The transversity `h₁`. -/
+  | h1
+  /-- The Sivers function `f₁T^⊥`. -/
+  | f1Tperp
+  /-- The Boer–Mulders function `h₁^⊥`. -/
+  | h1perp
+  /-- The worm-gear function `g₁T`. -/
+  | g1T
+  /-- The worm-gear function `h₁L^⊥`. -/
+  | h1Lperp
+  /-- The pretzelosity `h₁T^⊥`. -/
+  | h1Tperp
+  deriving DecidableEq, Fintype
+
+namespace LeadingTwistTMD
+
+/-- The leading-twist projection in which a TMD appears: `f₁` and `f₁T^⊥` in `Φ^[γ⁺]`, `g₁L` and
+`g₁T` in `Φ^[γ⁺γ⁵]`, and the four `h`-functions in `Φ^[iσ^{t+}γ⁵]`. -/
+def projection : LeadingTwistTMD → LeadingTwistProjection
+  | f1 | f1Tperp => .vector
+  | g1L | g1T => .axial
+  | h1 | h1perp | h1Lperp | h1Tperp => .tensor
+
+@[simp] theorem projection_f1 : f1.projection = .vector := (rfl)
+
+@[simp] theorem projection_f1Tperp : f1Tperp.projection = .vector := (rfl)
+
+@[simp] theorem projection_g1L : g1L.projection = .axial := (rfl)
+
+@[simp] theorem projection_g1T : g1T.projection = .axial := (rfl)
+
+@[simp] theorem projection_h1 : h1.projection = .tensor := (rfl)
+
+@[simp] theorem projection_h1perp : h1perp.projection = .tensor := (rfl)
+
+@[simp] theorem projection_h1Lperp : h1Lperp.projection = .tensor := (rfl)
+
+@[simp] theorem projection_h1Tperp : h1Tperp.projection = .tensor := (rfl)
+
+/-- The tensor structure multiplying a TMD in its projection, for target mass `M`, transverse
+parton momentum `kT`, hadron spin `(S_L, S_T)` and, for the tensor projection, transverse
+direction `t`; in the transverse Euclidean components of Bacchetta et al.:
+`1`, `-ε_T^{ij} kT^i S_T^j / M` for `f₁`, `f₁T^⊥`; `S_L`, `kT · S_T / M` for `g₁L`, `g₁T`; and
+`ε_T^{ij} kT^i t^j / M`, `-S_T · t`, `-S_L (kT · t) / M`,
+`-((kT · t)(kT · S_T) - ½ kT² S_T · t) / M²` for `h₁^⊥`, `h₁`, `h₁L^⊥`, `h₁T^⊥`. The tensor
+structures carry the sign of `Φ^[iσ^{t+}γ⁵] = -t^j Φ^[iσ^{j+}γ⁵]`, as in
+`spinHalf_tensor_covariant_iff`. -/
+noncomputable def tensorStructure (M : ℝ) (kT : Transverse) (SL : ℝ) (ST t : Transverse) :
+    LeadingTwistTMD → ℝ
+  | f1 => 1
+  | f1Tperp => -(ω kT ST / M)
+  | g1L => SL
+  | g1T => ⟪kT, ST⟫ / M
+  | h1perp => ω kT t / M
+  | h1 => -⟪ST, t⟫
+  | h1Lperp => -(SL * ⟪kT, t⟫ / M)
+  | h1Tperp => -((⟪kT, t⟫ * ⟪kT, ST⟫ - ‖kT‖ ^ 2 / 2 * ⟪ST, t⟫) / M ^ 2)
+
+section tensorStructure
+
+variable (M : ℝ) (kT : Transverse) (SL : ℝ) (ST t : Transverse)
+
+@[simp] theorem tensorStructure_f1 : f1.tensorStructure M kT SL ST t = 1 := (rfl)
+
+@[simp] theorem tensorStructure_f1Tperp :
+    f1Tperp.tensorStructure M kT SL ST t = -(ω kT ST / M) := (rfl)
+
+@[simp] theorem tensorStructure_g1L : g1L.tensorStructure M kT SL ST t = SL := (rfl)
+
+@[simp] theorem tensorStructure_g1T : g1T.tensorStructure M kT SL ST t = ⟪kT, ST⟫ / M := (rfl)
+
+@[simp] theorem tensorStructure_h1perp : h1perp.tensorStructure M kT SL ST t = ω kT t / M := (rfl)
+
+@[simp] theorem tensorStructure_h1 : h1.tensorStructure M kT SL ST t = -⟪ST, t⟫ := (rfl)
+
+@[simp] theorem tensorStructure_h1Lperp :
+    h1Lperp.tensorStructure M kT SL ST t = -(SL * ⟪kT, t⟫ / M) := (rfl)
+
+@[simp] theorem tensorStructure_h1Tperp :
+    h1Tperp.tensorStructure M kT SL ST t =
+      -((⟪kT, t⟫ * ⟪kT, ST⟫ - ‖kT‖ ^ 2 / 2 * ⟪ST, t⟫) / M ^ 2) := (rfl)
+
+end tensorStructure
+
+end LeadingTwistTMD
+
+namespace LeadingTwistProjection
+
+open LeadingTwistTMD
+
+/-- The leading-twist projection of the correlator, for target mass `M`, at transverse parton
+momentum `kT` and hadron spin `(S_L, S_T)`, when the eight TMDs take the values `a` at `kT`: the
+sum of `D.tensorStructure M kT SL ST t • a D` over the TMDs `D` of the projection. This is the
+parametrization of `spinHalf_vector_covariant_iff`, `spinHalf_axial_covariant_iff` and
+`spinHalf_tensor_covariant_iff`. The transverse direction `t` enters only the tensor
+projection. -/
+noncomputable def parametrization (P : LeadingTwistProjection) (M : ℝ) (kT : Transverse)
+    (a : LeadingTwistTMD → X) (SL : ℝ) (ST t : Transverse) : X :=
+  match P with
+  | vector => f1.tensorStructure M kT SL ST t • a f1 +
+      f1Tperp.tensorStructure M kT SL ST t • a f1Tperp
+  | axial => g1L.tensorStructure M kT SL ST t • a g1L +
+      g1T.tensorStructure M kT SL ST t • a g1T
+  | tensor => h1perp.tensorStructure M kT SL ST t • a h1perp +
+      h1.tensorStructure M kT SL ST t • a h1 +
+      h1Lperp.tensorStructure M kT SL ST t • a h1Lperp +
+      h1Tperp.tensorStructure M kT SL ST t • a h1Tperp
+
+/-- The vector projection is `f₁ - (ε_T^{ij} kT^i S_T^j / M) f₁T^⊥`. -/
+@[simp]
+theorem parametrization_vector (M : ℝ) (kT : Transverse) (a : LeadingTwistTMD → X) (SL : ℝ)
+    (ST t : Transverse) :
+    vector.parametrization M kT a SL ST t = a f1 - (ω kT ST / M) • a f1Tperp := by
+  simp [parametrization, neg_smul, sub_eq_add_neg]
+
+/-- The axial projection is `S_L g₁L + (kT · S_T / M) g₁T`. -/
+@[simp]
+theorem parametrization_axial (M : ℝ) (kT : Transverse) (a : LeadingTwistTMD → X) (SL : ℝ)
+    (ST t : Transverse) :
+    axial.parametrization M kT a SL ST t = SL • a g1L + (⟪kT, ST⟫ / M) • a g1T := (rfl)
+
+/-- The tensor projection is `(ε_T^{ij} kT^i t^j / M) h₁^⊥ - (S_T · t h₁ + S_L (kT · t / M) h₁L^⊥ +
+((kT · t)(kT · S_T) - ½ kT² S_T · t) / M² h₁T^⊥)`. -/
+@[simp]
+theorem parametrization_tensor (M : ℝ) (kT : Transverse) (a : LeadingTwistTMD → X) (SL : ℝ)
+    (ST t : Transverse) :
+    tensor.parametrization M kT a SL ST t = (ω kT t / M) • a h1perp -
+      (⟪ST, t⟫ • a h1 + (SL * ⟪kT, t⟫ / M) • a h1Lperp +
+        ((⟪kT, t⟫ * ⟪kT, ST⟫ - ‖kT‖ ^ 2 / 2 * ⟪ST, t⟫) / M ^ 2) • a h1Tperp) := by
+  simp only [parametrization, tensorStructure_h1perp, tensorStructure_h1, tensorStructure_h1Lperp,
+    tensorStructure_h1Tperp]
+  module
+
+/-- A projection is the sum, over the TMDs `D` that appear in it, of the tensor structure of `D`
+times the value of `D`. -/
+theorem parametrization_eq_sum (P : LeadingTwistProjection) (M : ℝ) (kT : Transverse)
+    (a : LeadingTwistTMD → X) (SL : ℝ) (ST t : Transverse) :
+    P.parametrization M kT a SL ST t =
+      ∑ D with D.projection = P, D.tensorStructure M kT SL ST t • a D := by
+  rw [Finset.sum_filter, show (Finset.univ : Finset LeadingTwistTMD) =
+    {f1, g1L, h1, f1Tperp, h1perp, g1T, h1Lperp, h1Tperp} by decide]
+  cases P <;> simp [parametrization]; abel
+
+/-- At nonzero `kT`, the values of the eight TMDs are determined by the three projections
+(`spinHalf_vector_tmds_eq`, `spinHalf_axial_tmds_eq`, `spinHalf_tensor_tmds_eq`). -/
+theorem parametrization_injective {M : ℝ} (hM : M ≠ 0) {kT : Transverse} (hkT : kT ≠ 0) :
+    Function.Injective fun (a : LeadingTwistTMD → X) P SL ST t =>
+      parametrization P M kT a SL ST t := by
+  intro a b h
+  have h' P SL ST t := congrFun (congrFun (congrFun (congrFun h P) SL) ST) t
+  simp only at h'
+  obtain ⟨h₁, h₂⟩ := spinHalf_vector_tmds_eq hM hkT fun ST => by
+    simpa only [parametrization_vector] using h' vector 0 ST 0
+  obtain ⟨h₃, h₄⟩ := spinHalf_axial_tmds_eq hM hkT fun SL ST => by
+    simpa only [parametrization_axial] using h' axial SL ST 0
+  obtain ⟨h₅, h₆, h₇, h₈⟩ := spinHalf_tensor_tmds_eq hM hkT fun SL ST t => by
+    simpa only [parametrization_tensor] using h' tensor SL ST t
+  funext D
+  cases D <;> assumption
+
+end LeadingTwistProjection
 
 end EpsilonEridani.Particles.Parton.TMD
