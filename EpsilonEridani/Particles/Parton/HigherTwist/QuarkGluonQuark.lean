@@ -143,6 +143,25 @@ theorem quarkGluonQuarkTrilocal_smul_spin (z : ℂ) (n : Lorentz.Vector) (Λ : �
       z * quarkGluonQuarkTrilocal W ρ ψ A F f L₁ L₂ n Λ a b c i v u :=
   GPD.quarkBilocalOfOperator_smul_spin ψ A f z _ a c v u
 
+/-- The trilocal is additive in the field-strength insertion. -/
+@[simp]
+theorem quarkGluonQuarkTrilocal_add_fieldStrength (F' : Lorentz.Vector → Fin 2 → Module.End ℂ C)
+    (n : Lorentz.Vector) (Λ : ℝ) (a b c : Lorentz.Vector) (i : Fin 2) (v u : H) :
+    quarkGluonQuarkTrilocal W ρ ψ A (F + F') f L₁ L₂ n Λ a b c i v u =
+      quarkGluonQuarkTrilocal W ρ ψ A F f L₁ L₂ n Λ a b c i v u +
+        quarkGluonQuarkTrilocal W ρ ψ A F' f L₁ L₂ n Λ a b c i v u := by
+  simp only [quarkGluonQuarkTrilocal_def, Pi.add_apply, LinearMap.add_comp, LinearMap.comp_add,
+    GPD.quarkBilocalOfOperator_add_operator]
+
+/-- Rescaling the field-strength insertion rescales the trilocal. -/
+@[simp]
+theorem quarkGluonQuarkTrilocal_smul_fieldStrength (z : ℂ) (n : Lorentz.Vector) (Λ : ℝ)
+    (a b c : Lorentz.Vector) (i : Fin 2) (v u : H) :
+    quarkGluonQuarkTrilocal W ρ ψ A (z • F) f L₁ L₂ n Λ a b c i v u =
+      z * quarkGluonQuarkTrilocal W ρ ψ A F f L₁ L₂ n Λ a b c i v u := by
+  simp only [quarkGluonQuarkTrilocal_def, Pi.smul_apply, LinearMap.smul_comp, LinearMap.comp_smul,
+    GPD.quarkBilocalOfOperator_smul_operator]
+
 /-- **Hermiticity of the trilocal.** For a Hermitian field-strength insertion, complex conjugation
 exchanges the states and the two quark points, traverses each link path in the opposite
 direction (so `L₂` comes first and `L₁` second) and takes the adjoint of the spin insertion. -/
@@ -198,7 +217,7 @@ theorem quarkGluonQuarkTrilocal_eq_quarkBilocalOfLink {b : Lorentz.Vector} {i : 
     quarkGluonQuarkTrilocal W ρ ψ A F f L₁ L₂ n Λ a b c i v u =
       GPD.quarkBilocalOfLink ρ ψ A f
         (W.pathLink (L₁.cutoffPath n Λ a b) * W.pathLink (L₂.cutoffPath n Λ b c)) a c v u := by
-  rw [quarkGluonQuarkTrilocal_def, GPD.quarkBilocalOfLink_eq_quarkBilocalOfOperator, h]
+  rw [quarkGluonQuarkTrilocal_def, GPD.quarkBilocalOfLink_def, h]
   congr 1
   ext x
   simp
@@ -264,11 +283,10 @@ theorem quarkGluonQuarkLightConeProfile_add_spin (A' : Module.End ℂ Dirac) (l 
 conjugation exchanges the states and the two light-cone positions and takes the adjoint spin
 insertion. -/
 theorem quarkGluonQuarkLightConeProfile_swap (hF : (F 0 i).IsSymmetric) (l : ℝ × ℝ) :
-    quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint A) F f i u v l.swap =
-      conj (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l) := by
-  simpa only [quarkGluonQuarkLightConeProfile_def, Prod.fst_swap, Prod.snd_swap] using
-    quarkGluonQuarkTrilocal_swap W ρ ψ A F f .straight .straight hF (ofLightFront 0 1 0) 0
-      (l.1 • ofLightFront 0 1 0) (l.2 • ofLightFront 0 1 0) v.val u.val
+    quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint A) F f i u v l =
+      conj (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l.swap) :=
+  quarkGluonQuarkTrilocal_swap W ρ ψ A F f .straight .straight hF (ofLightFront 0 1 0) 0
+    (l.2 • ofLightFront 0 1 0) (l.1 • ofLightFront 0 1 0) v.val u.val
 
 /-- Gauge invariance of the light-cone profile. -/
 @[simp]
@@ -281,32 +299,55 @@ theorem quarkGluonQuarkLightConeProfile_gaugeLink_smul (Ω : Lorentz.Vector → 
   rw [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkLightConeProfile_def,
     quarkGluonQuarkTrilocal_gaugeLink_smul]
 
+/-- The bilinear pairing `(l, w) ↦ l₁ w₁ - l₂ w₂` of light-cone separations `l = (λ₁, λ₂)` with
+frequencies `w`, which puts the two quark fields at opposite signs in the Fourier phase. -/
+def lightConePairing : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ) →ₗ[ℝ] ℝ :=
+  (LinearMap.mul ℝ ℝ).compl₁₂ (LinearMap.fst ℝ ℝ ℝ) (LinearMap.fst ℝ ℝ ℝ) -
+    (LinearMap.mul ℝ ℝ).compl₁₂ (LinearMap.snd ℝ ℝ ℝ) (LinearMap.snd ℝ ℝ ℝ)
+
+@[simp]
+theorem lightConePairing_apply (l w : ℝ × ℝ) :
+    lightConePairing l w = l.1 * w.1 - l.2 * w.2 := (rfl)
+
 /-- The two-variable light-cone Fourier transform of a profile `φ(λ₁, λ₂)` at frequencies `k₁` and
-`k₂`, with phase `exp(i (k₂ λ₂ - k₁ λ₁))` and Lebesgue measure on `(λ₁, λ₂)`. -/
+`k₂`: the Fourier integral `VectorFourier.fourierIntegral` for `lightConePairing` at
+`(k₁, k₂) / (2π)`, so that the phase is `exp(i (k₂ λ₂ - k₁ λ₁))`
+(`lightConeFourier_eq_integral`), with Lebesgue measure on `(λ₁, λ₂)`. -/
 def lightConeFourier (k₁ k₂ : ℝ) (φ : ℝ × ℝ → ℂ) : ℂ :=
-  ∫ l : ℝ × ℝ, Complex.exp (↑(k₂ * l.2 - k₁ * l.1) * Complex.I) * φ l
+  VectorFourier.fourierIntegral Real.fourierChar volume lightConePairing φ
+    ((2 * Real.pi)⁻¹ • (k₁, k₂))
 
 theorem lightConeFourier_def (k₁ k₂ : ℝ) (φ : ℝ × ℝ → ℂ) :
     lightConeFourier k₁ k₂ φ =
-      ∫ l : ℝ × ℝ, Complex.exp (↑(k₂ * l.2 - k₁ * l.1) * Complex.I) * φ l := (rfl)
+      VectorFourier.fourierIntegral Real.fourierChar volume lightConePairing φ
+        ((2 * Real.pi)⁻¹ • (k₁, k₂)) := (rfl)
+
+/-- The light-cone Fourier transform is the integral of the profile against the phase
+`exp(i (k₂ λ₂ - k₁ λ₁))`. -/
+theorem lightConeFourier_eq_integral (k₁ k₂ : ℝ) (φ : ℝ × ℝ → ℂ) :
+    lightConeFourier k₁ k₂ φ =
+      ∫ l : ℝ × ℝ, Complex.exp (↑(k₂ * l.2 - k₁ * l.1) * Complex.I) * φ l := by
+  rw [lightConeFourier_def, VectorFourier.fourierIntegral]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun l => ?_)
+  dsimp only
+  rw [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul, lightConePairing_apply]
+  congr 3
+  simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  field_simp [Real.pi_ne_zero]
+  ring
 
 /-- Multiplying a profile by a constant multiplies its light-cone Fourier transform. -/
 theorem lightConeFourier_const_mul (k₁ k₂ : ℝ) (c : ℂ) (φ : ℝ × ℝ → ℂ) :
-    lightConeFourier k₁ k₂ (fun l => c * φ l) = c * lightConeFourier k₁ k₂ φ := by
-  simp only [lightConeFourier_def, mul_left_comm _ c, integral_const_mul]
+    lightConeFourier k₁ k₂ (fun l => c * φ l) = c * lightConeFourier k₁ k₂ φ :=
+  congrFun (VectorFourier.fourierIntegral_const_smul _ _ _ φ c) _
 
 /-- The light-cone Fourier transform is additive on integrable profiles. -/
 theorem lightConeFourier_add (k₁ k₂ : ℝ) {φ φ' : ℝ × ℝ → ℂ} (h : Integrable φ)
     (h' : Integrable φ') :
     lightConeFourier k₁ k₂ (fun l => φ l + φ' l) =
-      lightConeFourier k₁ k₂ φ + lightConeFourier k₁ k₂ φ' := by
-  have hc : Continuous fun l : ℝ × ℝ => Complex.exp (↑(k₂ * l.2 - k₁ * l.1) * Complex.I) := by
-    fun_prop
-  have hb : ∀ᵐ l : ℝ × ℝ ∂volume,
-      ‖Complex.exp (↑(k₂ * l.2 - k₁ * l.1) * Complex.I)‖ ≤ 1 :=
-    Filter.Eventually.of_forall fun l => by simp only [Complex.norm_exp_ofReal_mul_I, le_refl]
-  simp only [lightConeFourier_def, mul_add,
-    integral_add (h.bdd_mul hc.aestronglyMeasurable hb) (h'.bdd_mul hc.aestronglyMeasurable hb)]
+      lightConeFourier k₁ k₂ φ + lightConeFourier k₁ k₂ φ' :=
+  congrFun (VectorFourier.fourierIntegral_add Real.continuous_fourierChar
+    (by simp only [lightConePairing_apply]; fun_prop) h h') _
 
 /-- Conjugating a profile and exchanging its two arguments conjugates its light-cone Fourier
 transform and exchanges the two frequencies. -/
@@ -314,8 +355,8 @@ theorem lightConeFourier_eq_conj_of_eq_conj_swap {φ ψ : ℝ × ℝ → ℂ}
     (h : ∀ l, ψ l = conj (φ l.swap)) (k₁ k₂ : ℝ) :
     lightConeFourier k₂ k₁ ψ = conj (lightConeFourier k₁ k₂ φ) := by
   -- the swap `(λ₁, λ₂) ↦ (λ₂, λ₁)` preserves the product measure `volume = volume.prod volume`
-  rw [lightConeFourier_def, lightConeFourier_def, ← integral_conj, Measure.volume_eq_prod,
-    ← integral_prod_swap]
+  rw [lightConeFourier_eq_integral, lightConeFourier_eq_integral, ← integral_conj,
+    Measure.volume_eq_prod, ← integral_prod_swap]
   refine integral_congr_ae (Filter.Eventually.of_forall fun l => ?_)
   simp only [h, map_mul, ← Complex.exp_conj, Complex.conj_ofReal, Complex.conj_I, Prod.fst_swap,
     Prod.snd_swap, Prod.swap_swap]
@@ -347,7 +388,7 @@ theorem regularQuarkGluonQuarkCorrelator_eq_integral (x₁ x₂ : ℝ) :
       (4 * (Real.pi : ℂ) ^ 2)⁻¹ * ∫ l : ℝ × ℝ,
         Complex.exp (↑(plusComponent p * (x₂ * l.2 - x₁ * l.1)) * Complex.I) *
           quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l := by
-  simp only [regularQuarkGluonQuarkCorrelator_def, lightConeFourier_def, mul_sub, mul_assoc]
+  simp only [regularQuarkGluonQuarkCorrelator_def, lightConeFourier_eq_integral, mul_sub, mul_assoc]
 
 /-- Rescaling the spin insertion preserves integrability of the light-cone profile. -/
 theorem integrable_quarkGluonQuarkLightConeProfile_smul_spin
@@ -421,7 +462,7 @@ theorem integrable_quarkGluonQuarkLightConeProfile_swap
   rw [Measure.volume_eq_prod] at h ⊢
   convert Complex.conjCLE.toContinuousLinearMap.integrable_comp h.swap using 1
   funext l
-  simpa using quarkGluonQuarkLightConeProfile_swap W ρ ψ A F f i v u hF l.swap
+  simpa using quarkGluonQuarkLightConeProfile_swap W ρ ψ A F f i v u hF l
 
 /-- **Hermiticity of the quark-gluon-quark correlator.** For a Hermitian field strength at the
 origin, `F_{Γ}(x₁, x₂; v, u)‾ = F_{γ⁰Γ†γ⁰}(x₂, x₁; u, v)`: conjugation exchanges the two momentum
@@ -431,8 +472,8 @@ theorem regularQuarkGluonQuarkCorrelator_swap (hF : (F 0 i).IsSymmetric) (x₁ x
         (integrable_quarkGluonQuarkLightConeProfile_swap W ρ ψ A F f i v u h hF) x₂ x₁ =
       conj (regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v u h x₁ x₂) := by
   rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def, map_mul,
-    lightConeFourier_eq_conj_of_eq_conj_swap fun l => by
-      simpa using quarkGluonQuarkLightConeProfile_swap W ρ ψ A F f i v u hF l.swap]
+    lightConeFourier_eq_conj_of_eq_conj_swap
+      (quarkGluonQuarkLightConeProfile_swap W ρ ψ A F f i v u hF)]
   simp [map_ofNat, Complex.conj_ofReal]
 
 /-- On the diagonal `x₁ = x₂` and for equal states, the correlator of a self-adjoint spin insertion
@@ -442,8 +483,7 @@ theorem regularQuarkGluonQuarkCorrelator_self_im (hvv : Integrable
     (hF : (F 0 i).IsSymmetric) (x : ℝ) :
     (regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v v hvv x x).im = 0 := by
   have hs := regularQuarkGluonQuarkCorrelator_swap W ρ ψ A F f i v v hvv hF x x
-  rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def, hA] at hs
-  rw [regularQuarkGluonQuarkCorrelator_def]
+  simp only [hA] at hs
   exact Complex.conj_eq_iff_im.1 hs.symm
 
 /-- On the diagonal `x₁ = x₂` and for equal states, the correlator of an anti-self-adjoint spin
@@ -453,10 +493,8 @@ theorem regularQuarkGluonQuarkCorrelator_self_re (hvv : Integrable
     (hF : (F 0 i).IsSymmetric) (x : ℝ) :
     (regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v v hvv x x).re = 0 := by
   have hs := regularQuarkGluonQuarkCorrelator_swap W ρ ψ A F f i v v hvv hF x x
-  rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def, hA,
-    ← neg_one_smul ℂ A, funext (quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ A F f i v v (-1)),
-    lightConeFourier_const_mul, mul_left_comm, neg_one_mul] at hs
-  rw [regularQuarkGluonQuarkCorrelator_def]
+  simp only [hA, ← neg_one_smul ℂ A,
+    regularQuarkGluonQuarkCorrelator_smul_spin W ρ ψ A F f i v v hvv, neg_one_mul] at hs
   have := congrArg Complex.re hs
   rw [Complex.neg_re, Complex.conj_re] at this
   linarith
