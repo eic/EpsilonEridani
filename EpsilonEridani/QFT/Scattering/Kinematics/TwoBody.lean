@@ -19,6 +19,7 @@ The triangle (Källén) function `λ(x, y, z) = x ^ 2 + y ^ 2 + z ^ 2 - 2 x y - 
 pseudo-threshold `|m₁ - m₂|` and the threshold `m₁ + m₂` (`kallen_sq_sq_neg`).
 
 In the rest frame of the state, two bodies on their mass shells with opposite three-momenta have
+momentum magnitude `√λ / (2M)` above threshold (`twoBodyMomentum`) and
 energies `E₁ = (M ^ 2 + m₁ ^ 2 - m₂ ^ 2) / (2 M)` (`twoBodyEnergy M m₁ m₂`) and
 `E₂ = twoBodyEnergy M m₂ m₁`, which add up to `M`. Where `λ(M ^ 2, m₁ ^ 2, m₂ ^ 2) < 0` (for
 non-negative masses and `M`, strictly between the pseudo-threshold and the threshold) the
@@ -111,6 +112,15 @@ theorem kallen_sq_sq_neg {M m₁ m₂ : ℝ} (h₁ : |m₁ - m₂| < M) (h₂ : 
   rw [← sq_abs (m₁ - m₂)]
   exact pow_lt_pow_left₀ h₁ (abs_nonneg _) two_ne_zero
 
+/-- The Källén function at the squared masses is positive above the two-body threshold. -/
+theorem kallen_sq_sq_pos {M m₁ m₂ : ℝ}
+    (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hM : m₁ + m₂ < M) :
+    0 < kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) := by
+  have hs : (m₁ + m₂) ^ 2 < M ^ 2 :=
+    (sq_lt_sq₀ (by positivity) (by linarith)).2 hM
+  rw [kallen_sq_sq]
+  exact mul_pos (sub_pos.mpr hs) (by nlinarith [mul_nonneg h₁ h₂])
+
 /-! ### The reduced mass -/
 
 /-- The reduced mass `μ = m₁ m₂ / (m₁ + m₂)` of two bodies, the inertial mass of their relative
@@ -127,7 +137,7 @@ theorem reducedMass_pos {m₁ m₂ : ℝ} (h₁ : 0 < m₁) (h₂ : 0 < m₂) : 
   rw [reducedMass_def]
   positivity
 
-/-! ### The energies in the rest frame -/
+/-! ### The energies and momentum magnitude in the rest frame -/
 
 /-- The energy `E₁ = (M ^ 2 + m₁ ^ 2 - m₂ ^ 2) / (2 M)` of the first of two bodies of masses `m₁`
 and `m₂` on their mass shells with opposite three-momenta, in the rest frame of their state of
@@ -159,6 +169,34 @@ theorem twoBodyEnergy_nonneg {M m₁ m₂ : ℝ} (hM : 0 ≤ M) (h : m₂ ^ 2 - 
     0 ≤ twoBodyEnergy M m₁ m₂ := by
   rw [twoBodyEnergy_def]
   exact div_nonneg (by linarith) (by positivity)
+
+/-- The common spatial momentum magnitude for a two-body final state of total rest energy
+`M` above threshold. -/
+def twoBodyMomentum (M m₁ m₂ : ℝ) : ℝ :=
+  √(kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2)) / (2 * M)
+
+/-- The momentum magnitude in terms of the Källén function. -/
+theorem twoBodyMomentum_def (M m₁ m₂ : ℝ) :
+    twoBodyMomentum M m₁ m₂ = √(kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2)) / (2 * M) := (rfl)
+
+/-- Exchanging the masses preserves the common spatial momentum magnitude. -/
+theorem twoBodyMomentum_comm (M m₁ m₂ : ℝ) :
+    twoBodyMomentum M m₁ m₂ = twoBodyMomentum M m₂ m₁ := by
+  rw [twoBodyMomentum_def, twoBodyMomentum_def, kallen_right_comm]
+
+/-- A massless pair shares its rest energy equally. -/
+@[simp]
+theorem twoBodyMomentum_zero_zero {M : ℝ} (hM : 0 < M) :
+    twoBodyMomentum M 0 0 = M / 2 := by
+  have hk : kallen (M ^ 2) (0 ^ 2) (0 ^ 2) = (M ^ 2) ^ 2 := by simp [kallen_def]
+  rw [twoBodyMomentum_def, hk, Real.sqrt_sq (sq_nonneg M)]
+  field_simp
+
+/-- The spatial momentum magnitude is positive above the two-body threshold. -/
+theorem twoBodyMomentum_pos {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
+    (hM : m₁ + m₂ < M) : 0 < twoBodyMomentum M m₁ m₂ := by
+  rw [twoBodyMomentum_def]
+  exact div_pos (Real.sqrt_pos.2 (kallen_sq_sq_pos h₁ h₂ hM)) (by linarith)
 
 /-! ### The binding momentum -/
 
