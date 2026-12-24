@@ -64,10 +64,14 @@ The representing measure of Bochner's theorem is written in the convention
   skewness.
 * `wignerTransform_add`, `wignerTransform_sub`, `wignerTransform_smul` and their `wigner`
   versions: linearity in `W`, for integrable profiles.
-* `ofReal_wigner`: **reality** — if the profile satisfies the hermiticity relation
+* `ofReal_wigner`: **reality** — if the profile is conjugate-symmetric,
   `W(x, 0, k_T, -Δ_T) = conj W(x, 0, k_T, Δ_T)`, the Wigner transform is real, so `wigner` loses
-  nothing; `zeroSkewnessProfile_neg` derives the relation from hermiticity under the kinematic
-  reversal `GTMD.Kinematics.reverse`.
+  nothing; `zeroSkewnessProfile_neg_eq_conj` obtains this from the assumed reversal symmetry
+  `W K.reverse = conj (W K)` at zero skewness. That symmetry is a hypothesis here: deriving it for
+  an entry of the correlator from `GTMD.regularQuarkCorrelatorMatrix_swap_ofMomenta` is not done in
+  this module.
+* `fourierInv_wignerTransform_apply`: Fourier inversion — the inverse transform of the Wigner
+  transform returns `W(x, 0, k_T, Δ_T)` at every `Δ_T` where the profile is continuous.
 * `integral_wignerTransform`: the transverse-position marginal of the Wigner transform is the
   forward value `W(x, 0, k_T, 0)`, by Fourier inversion at `Δ_T = 0`; `integral_wigner` is its
   real part.
@@ -149,12 +153,17 @@ lemma zeroSkewnessProfile_smul (c : ℂ) (W : Kinematics → ℂ) (x : ℝ) (kT 
     zeroSkewnessProfile (c • W) x kT = c • zeroSkewnessProfile W x kT :=
   funext fun _ => by simp
 
-/-- **Hermiticity at zero skewness.** If `W` at the reversed kinematics `(ξ, Δ_T) ↦ (-ξ, -Δ_T)` is
-the complex conjugate of `W`, at zero skewness, then each zero-skewness profile is
-conjugate-symmetric in `Δ_T`. The hypothesis is the form that hermiticity of the correlator,
-`GTMD.regularQuarkCorrelatorMatrix_swap_ofMomenta`, takes on a helicity-diagonal entry with a
-self-adjoint insertion, the hadron states being labelled by the kinematics. -/
-lemma zeroSkewnessProfile_neg {W : Kinematics → ℂ}
+/-- **Conjugate symmetry at zero skewness.** If `W` at the reversed kinematics
+`(ξ, Δ_T) ↦ (-ξ, -Δ_T)` is the complex conjugate of `W`, at zero skewness, then each zero-skewness
+profile is conjugate-symmetric in `Δ_T`.
+
+The reversal symmetry is an assumption. It is the intended instantiation of hermiticity of the
+correlator, `GTMD.regularQuarkCorrelatorMatrix_swap_ofMomenta`, on a helicity-diagonal entry, but
+that instantiation needs a transverse frame `transversePart (p + p') = 0`, a self-adjoint insertion
+`chiralAdjoint A = A`, and hadron states indexed by momentum, so that exchanging the states gives
+the same function at the reversed kinematics. No lemma here derives the symmetry from the
+correlator. -/
+lemma zeroSkewnessProfile_neg_eq_conj {W : Kinematics → ℂ}
     (hW : ∀ K ∈ Kinematics.zeroSkewness, W K.reverse = conj (W K)) (x : ℝ) (kT ΔT : Transverse) :
     zeroSkewnessProfile W x kT (-ΔT) = conj (zeroSkewnessProfile W x kT ΔT) := by
   have hK : (⟨x, 0, kT, ΔT⟩ : Kinematics).reverse = ⟨x, 0, kT, -ΔT⟩ :=
@@ -235,23 +244,33 @@ theorem wignerTransform_smul (c : ℂ) (W : Kinematics → ℂ) (x : ℝ) (kT bT
   simp only [wignerTransform_eq_fourier, zeroSkewnessProfile_smul, Real.fourier_const_smul,
     Pi.smul_apply, smul_eq_mul]
 
+/-- **Fourier inversion.** If the zero-skewness profile and the Wigner transform are integrable
+and the profile is continuous at `Δ_T`, the inverse Fourier transform of the Wigner transform at
+`Δ_T` is the GTMD `W(x, 0, k_T, Δ_T)`. No positive definiteness is needed. -/
+theorem fourierInv_wignerTransform_apply {W : Kinematics → ℂ} {x : ℝ} {kT ΔT : Transverse}
+    (hint : Integrable (zeroSkewnessProfile W x kT))
+    (hρint : Integrable (wignerTransform W x kT))
+    (hΔ : ContinuousAt (zeroSkewnessProfile W x kT) ΔT) :
+    𝓕⁻ (wignerTransform W x kT) ΔT = W ⟨x, 0, kT, ΔT⟩ := by
+  rw [wignerTransform_eq_fourier] at hρint ⊢
+  exact (hint.fourierInv_fourier_eq hρint hΔ).trans (zeroSkewnessProfile_apply W x kT ΔT)
+
 /-- **The transverse-position marginal.** If the zero-skewness profile and the Wigner transform
 are integrable and the profile is continuous at `Δ_T = 0`, the Wigner transform integrates over
-the transverse plane to the forward value `W(x, 0, k_T, 0)`. This is Fourier inversion at the
-origin. -/
+the transverse plane to the forward value `W(x, 0, k_T, 0)`. This is Fourier inversion
+(`fourierInv_wignerTransform_apply`) at the origin. -/
 theorem integral_wignerTransform {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
     (hint : Integrable (zeroSkewnessProfile W x kT))
     (hρint : Integrable (wignerTransform W x kT))
     (h0 : ContinuousAt (zeroSkewnessProfile W x kT) 0) :
     ∫ bT, wignerTransform W x kT bT = W ⟨x, 0, kT, 0⟩ := by
-  rw [wignerTransform_eq_fourier] at hρint ⊢
   rw [← Real.fourierInv_apply_zero]
-  exact (hint.fourierInv_fourier_eq hρint h0).trans (zeroSkewnessProfile_apply W x kT 0)
+  exact fourierInv_wignerTransform_apply hint hρint h0
 
 /-! ### Reality -/
 
 /-- The transverse Wigner distribution: the real part of the Wigner transform. Under the
-hermiticity relation of `zeroSkewnessProfile_neg` the Wigner transform is real
+conjugate symmetry of `zeroSkewnessProfile_neg_eq_conj` the Wigner transform is real
 (`ofReal_wigner`), so the real part loses nothing. -/
 def wigner (W : Kinematics → ℂ) (x : ℝ) (kT bT : Transverse) : ℝ :=
   (wignerTransform W x kT bT).re
@@ -262,8 +281,9 @@ lemma wigner_def (W : Kinematics → ℂ) (x : ℝ) (kT bT : Transverse) :
 
 /-- **Reality of the Wigner distribution.** If the zero-skewness profile is conjugate-symmetric,
 `W(x, 0, k_T, -Δ_T) = conj W(x, 0, k_T, Δ_T)`, the Wigner transform is real: it is the coercion
-of the Wigner distribution. No integrability is needed. The hypothesis follows from hermiticity
-under the kinematic reversal by `zeroSkewnessProfile_neg`. -/
+of the Wigner distribution. No integrability is needed. The hypothesis follows from the reversal
+symmetry `W K.reverse = conj (W K)` at zero skewness by `zeroSkewnessProfile_neg_eq_conj`; that
+symmetry is itself assumed, not derived here from hermiticity of the correlator. -/
 theorem ofReal_wigner {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
     (hW : ∀ ΔT, zeroSkewnessProfile W x kT (-ΔT) = conj (zeroSkewnessProfile W x kT ΔT))
     (bT : Transverse) :
