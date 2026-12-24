@@ -87,6 +87,16 @@ theorem coe_subgraphIsoOfEq_vertexEquiv_apply (f : Iso G H)
   subst T
   exact f.coe_subgraphIso_vertexEquiv_apply S x
 
+/-- The inverse transport to an equal image acts by the ambient inverse vertex equivalence. -/
+@[simp]
+theorem coe_subgraphIsoOfEq_vertexEquiv_symm_apply (f : Iso G H)
+    (S : Iic G) {T : Graph α' β'} (h : f.mapSubgraph S = T) (x : V(T)) :
+    ((subgraphIsoOfEq f S h).vertexEquiv.symm x : α) =
+      f.vertexEquiv.symm ⟨x, ((le_of_eq h.symm).trans (f.mapSubgraph_le S)).vertexSet_mono
+        x.property⟩ := by
+  subst T
+  exact f.coe_subgraphIso_vertexEquiv_symm_apply S x
+
 /-- Transport to an equal image sends a subgraph edge to its image in the ambient graph. -/
 @[simp]
 theorem coe_subgraphIsoOfEq_edgeEquiv_apply (f : Iso G H)
@@ -95,6 +105,16 @@ theorem coe_subgraphIsoOfEq_edgeEquiv_apply (f : Iso G H)
       f.edgeEquiv ⟨e, S.property.edgeSet_mono e.property⟩ := by
   subst T
   exact f.coe_subgraphIso_edgeEquiv_apply S e
+
+/-- The inverse transport to an equal image acts by the ambient inverse edge equivalence. -/
+@[simp]
+theorem coe_subgraphIsoOfEq_edgeEquiv_symm_apply (f : Iso G H)
+    (S : Iic G) {T : Graph α' β'} (h : f.mapSubgraph S = T) (e : E(T)) :
+    ((subgraphIsoOfEq f S h).edgeEquiv.symm e : β) =
+      f.edgeEquiv.symm ⟨e, ((le_of_eq h.symm).trans (f.mapSubgraph_le S)).edgeSet_mono
+        e.property⟩ := by
+  subst T
+  exact f.coe_subgraphIso_edgeEquiv_symm_apply S e
 
 /-- The isomorphism of spanning restrictions to corresponding sets of edges. -/
 def restrictIso (f : Iso G H) (F : Set β) {F' : Set β'} (h : f.mapEdgeSet F = F') :
@@ -110,6 +130,14 @@ theorem coe_restrictIso_vertexEquiv_apply (f : Iso G H) (F : Set β) {F' : Set �
       f.vertexEquiv ⟨x, restrict_le.vertexSet_mono x.property⟩ :=
   coe_subgraphIsoOfEq_vertexEquiv_apply f ⟨G.restrict F, restrict_le⟩ _ x
 
+/-- The inverse restriction isomorphism acts on vertices as the original inverse. -/
+@[simp]
+theorem coe_restrictIso_vertexEquiv_symm_apply (f : Iso G H) (F : Set β) {F' : Set β'}
+    (h : f.mapEdgeSet F = F') (x : V(H.restrict F')) :
+    ((restrictIso f F h).vertexEquiv.symm x : α) =
+      f.vertexEquiv.symm ⟨x, restrict_le.vertexSet_mono x.property⟩ :=
+  coe_subgraphIsoOfEq_vertexEquiv_symm_apply f ⟨G.restrict F, restrict_le⟩ _ x
+
 /-- The isomorphism of spanning restrictions acts on edges as the original isomorphism. -/
 @[simp]
 theorem coe_restrictIso_edgeEquiv_apply (f : Iso G H) (F : Set β) {F' : Set β'}
@@ -117,6 +145,14 @@ theorem coe_restrictIso_edgeEquiv_apply (f : Iso G H) (F : Set β) {F' : Set β'
     ((restrictIso f F h).edgeEquiv e : β') =
       f.edgeEquiv ⟨e, restrict_le.edgeSet_mono e.property⟩ :=
   coe_subgraphIsoOfEq_edgeEquiv_apply f ⟨G.restrict F, restrict_le⟩ _ e
+
+/-- The inverse restriction isomorphism acts on edges as the original inverse. -/
+@[simp]
+theorem coe_restrictIso_edgeEquiv_symm_apply (f : Iso G H) (F : Set β) {F' : Set β'}
+    (h : f.mapEdgeSet F = F') (e : E(H.restrict F')) :
+    ((restrictIso f F h).edgeEquiv.symm e : β) =
+      f.edgeEquiv.symm ⟨e, restrict_le.edgeSet_mono e.property⟩ :=
+  coe_subgraphIsoOfEq_edgeEquiv_symm_apply f ⟨G.restrict F, restrict_le⟩ _ e
 
 /-- An isomorphism transports families of subgraphs by its subgraph order isomorphism. -/
 def subgraphFamilyEquiv (f : Iso G H) :
@@ -190,7 +226,9 @@ theorem pairwise_subgraphFamilyEquiv_iff (f : Iso G H)
   intro S T
   simp only [Ne, e, Equiv.apply_eq_iff_eq, coe_subgraphFamilyMemberEquiv_apply, hr]
 
+-- Rewrite the entire union before `coe_subgraphFamilyEquiv_apply` expands the family.
 /-- Transport commutes with taking the union of the edge sets of a family. -/
+@[simp↓]
 theorem biUnion_edgeSet_subgraphFamilyEquiv (f : Iso G H)
     (M : {M : Set (Graph α β) // M ⊆ Iic G}) :
     (⋃ δ ∈ (subgraphFamilyEquiv f M).val, E(δ)) = f.mapEdgeSet (⋃ γ ∈ M.val, E(γ)) := by

@@ -148,10 +148,8 @@ noncomputable def disjointPartsContractIso (f : G.Iso H)
     Iso (G.contract (⋃ γ ∈ M.val, E(γ)))
       (H.contract (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ))) :=
   contractIso f _ (by
-    rw [coe_disjointPartsEquiv_apply]
-    simpa only [coe_subgraphFamilyEquiv_apply f] using
-      (biUnion_edgeSet_subgraphFamilyEquiv f
-        ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩).symm)
+    rw [coe_disjointPartsEquiv_eq]
+    simp)
 
 /-- The cograph isomorphism sends the class of each vertex to the class of its image. -/
 @[simp]
@@ -161,7 +159,7 @@ theorem coe_disjointPartsContractIso_vertexEquiv_apply (f : G.Iso H)
     ((disjointPartsContractIso f hω M).vertexEquiv ⟨G.contractVertex _ x,
       contractVertex_mem_vertexSet_iff.mpr x.property⟩).val =
         H.contractVertex (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ)) (f.vertexEquiv x) := by
-  rw [disjointPartsContractIso, contractIso_vertexEquiv f, coe_contractVertexEquiv_apply f]
+  rw [disjointPartsContractIso, contractIso_vertexEquiv f, coe_contractIsoVertexEquiv_apply f]
 
 /-- The cograph isomorphism transports surviving edges by the original edge equivalence. -/
 @[simp]
@@ -170,7 +168,8 @@ theorem coe_disjointPartsContractIso_edgeEquiv_apply (f : G.Iso H)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id})
     (e : E(G.contract (⋃ γ ∈ M.val, E(γ)))) :
     ((disjointPartsContractIso f hω M).edgeEquiv e).val =
-      f.edgeEquiv ⟨e, EpsilonEridani.Graph.edgeSet_contract_subset e.property⟩ := by
-  rw [disjointPartsContractIso, contractIso_edgeEquiv f, coe_contractEdgeEquiv_apply f]
+      f.edgeEquiv ⟨e,
+        sdiff_subset (t := ⋃ γ ∈ M.val, E(γ)) (edgeSet_contract G _ ▸ e.property)⟩ := by
+  rw [disjointPartsContractIso, contractIso_edgeEquiv f, coe_contractIsoEdgeEquiv_apply f]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization
