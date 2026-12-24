@@ -379,15 +379,15 @@ theorem lightConeFourier_def (k₁ k₂ : ℝ) (φ : ℝ × ℝ → ℂ) :
 theorem lightConeFourier_eq_integral (k₁ k₂ : ℝ) (φ : ℝ × ℝ → ℂ) :
     lightConeFourier k₁ k₂ φ =
       ∫ l : ℝ × ℝ, Complex.exp (↑(k₂ * l.2 - k₁ * l.1) * Complex.I) * φ l := by
-  rw [lightConeFourier_def, VectorFourier.fourierIntegral]
+  rw [lightConeFourier_def, Real.vector_fourierIntegral_eq_integral_exp_smul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun l => ?_)
-  dsimp only
-  have hphase : 2 * Real.pi * -lightConePairing l ((2 * Real.pi)⁻¹ • (k₁, k₂)) =
+  have hphase : -2 * Real.pi * lightConePairing l ((2 * Real.pi)⁻¹ • (k₁, k₂)) =
       k₂ * l.2 - k₁ * l.1 := by
     simp only [lightConePairing_apply, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
     field_simp [Real.pi_ne_zero]
     ring
-  rw [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul, hphase]
+  beta_reduce
+  rw [hphase, smul_eq_mul]
 
 /-- Multiplying a profile by a constant multiplies its light-cone Fourier transform. -/
 theorem lightConeFourier_const_mul (k₁ k₂ : ℝ) (c : ℂ) (φ : ℝ × ℝ → ℂ) :

@@ -186,6 +186,34 @@ theorem quarkBilocalOfOperator_eq_conj_chiralConj
   simp only [quarkBilocalOfOperator_eq_sum, hv, hu, hM, hκ, map_sum, map_mul,
     Module.End.toMatrix_chiralConj, Matrix.map_apply, RCLike.conj_conj, inner_conj_symm]
 
+/-- The bilocal with a colour operator depends on the fields only through the chiral components
+of the bra field at `a` on `v` and of the ket field at `b` on `u`: fields `ψ'` (at `a'`, `b'`, on
+`v'`, `u'`) with the same components give the same bilocal. -/
+theorem quarkBilocalOfOperator_congr_fields
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} (M : Module.End ℂ C)
+    {a b a' b' : Lorentz.Vector} {v u v' u' : H}
+    (hv : ∀ i, ψ' f a' v' (chiralBasis.coord i) = ψ f a v (chiralBasis.coord i))
+    (hu : ∀ i, ψ' f b' u' (chiralBasis.coord i) = ψ f b u (chiralBasis.coord i)) :
+    quarkBilocalOfOperator ψ' A f M a' b' v' u' = quarkBilocalOfOperator ψ A f M a b v u := by
+  simp only [quarkBilocalOfOperator_eq_sum, hv, hu]
+
+/-- The bilocal with a colour operator is conjugate-linear in the bra. -/
+@[simp]
+theorem quarkBilocalOfOperator_smul_bra (c : ℂ) (M : Module.End ℂ C) (a b : Lorentz.Vector)
+    (v u : H) :
+    quarkBilocalOfOperator ψ A f M a b (c • v) u =
+      conj c * quarkBilocalOfOperator ψ A f M a b v u := by
+  simp only [quarkBilocalOfOperator_eq_sum, map_smul, LinearMap.smul_apply, inner_smul_left,
+    Finset.mul_sum, mul_left_comm]
+
+/-- The bilocal with a colour operator is linear in the ket. -/
+@[simp]
+theorem quarkBilocalOfOperator_smul_ket (c : ℂ) (M : Module.End ℂ C) (a b : Lorentz.Vector)
+    (v u : H) :
+    quarkBilocalOfOperator ψ A f M a b v (c • u) = c * quarkBilocalOfOperator ψ A f M a b v u := by
+  simp only [quarkBilocalOfOperator_eq_sum, map_smul, LinearMap.smul_apply, inner_smul_right,
+    Finset.mul_sum, mul_left_comm]
+
 /-- The flavour-`f` quark bilocal between bra `v` and ket `u` with a given colour link element `U`
 transporting from the field point `b` to the field point `a`. The spin endomorphism `A` represents
 `γ⁰Γ`. The straight-link bilocal `quarkBilocal` is the case `U = W a b`; a link along a path
@@ -349,13 +377,12 @@ theorem quarkBilocal_translate {p p' : Lorentz.Vector}
   have heq : quarkBilocal W ρ ψ A f (a + c) (b + c)
       (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
       quarkBilocal W ρ ψ A f a b v.val u.val := by
-    simp only [quarkBilocal_def, quarkBilocalOfLink_def, quarkBilocalOfOperator_def, hlink, hbra,
-      hket]
+    rw [quarkBilocal_def, quarkBilocal_def, quarkBilocalOfLink_def, quarkBilocalOfLink_def, hlink]
+    exact quarkBilocalOfOperator_congr_fields ψ A f _ (fun i => by rw [hbra])
+      (fun i => by rw [hket])
   rw [v.property c, u.property c] at heq
-  rw [← heq]
-  simp only [quarkBilocal_def, quarkBilocalOfLink_def, quarkBilocalOfOperator_def, map_smul,
-    LinearMap.smul_apply, inner_smul_left, inner_smul_right, Finset.mul_sum, mul_assoc,
-    mul_left_comm]
+  rw [← heq, quarkBilocal_def, quarkBilocal_def, quarkBilocalOfLink_def, quarkBilocalOfLink_def,
+    quarkBilocalOfOperator_smul_bra, quarkBilocalOfOperator_smul_ket, mul_assoc]
 
 variable (K : OffForwardKinematics 3 M)
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)
@@ -761,12 +788,11 @@ theorem quarkLightConeProfile_factorsThrough_skewness_tMom :
   funext s
   simp only [quarkLightConeProfile_def]
   rw [← hn, ← map_smul, ← map_smul, ← hv, ← hu, hspin]
-  symm
-  simpa only [quarkBilocal_def, quarkBilocalOfLink_def, quarkBilocalOfOperator_def, hlink, hfield,
-    LinearMap.comp_apply] using
-    quarkBilocal_endLift W ρ ψ (spin K₂) f S.toLinearMap
-      (-(s / 2) • K₁.normalizedLightConeDirection) ((s / 2) • K₁.normalizedLightConeDirection)
-      (outgoing K₁.pPrime).val (incoming K₁.p).val
+  rw [← quarkBilocal_endLift, quarkBilocal_def, quarkBilocal_def, quarkBilocalOfLink_def,
+    quarkBilocalOfLink_def, hlink]
+  exact quarkBilocalOfOperator_congr_fields _ _ f _
+    (fun i => by simp only [hfield, LinearMap.comp_apply])
+    (fun i => by simp only [hfield, LinearMap.comp_apply])
 
 /-- The tempered scalar correlator in a covariantly transported channel depends on skewness
 and momentum transfer at fixed mass and scale. -/
