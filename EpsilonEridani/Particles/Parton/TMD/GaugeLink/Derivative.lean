@@ -17,7 +17,7 @@ For a colour-valued field restricted to the line `x + t • v`, a covariant deri
 obtained by transporting nearby values back to the point of differentiation before taking
 an ordinary real derivative. Subdivision of the straight link identifies the iterates of this
 local operation with ordinary iterated derivatives of the field transported to a fixed base
-point. This gives the covariant Taylor coefficients of straight-link bilinear matrix elements.
+point. This gives the covariant Taylor derivatives of straight-link bilinear matrix elements.
 -/
 
 public section

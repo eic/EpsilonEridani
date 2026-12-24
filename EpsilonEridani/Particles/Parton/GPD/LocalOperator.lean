@@ -14,7 +14,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 /-!
 # Local covariant-derivative quark bilinears
 
-The Taylor coefficients of a straight-link quark matrix element are local matrix elements
+The Taylor derivatives of a straight-link quark matrix element are local matrix elements
 with covariant derivatives on the ket field. The derivative acts on the colour component
 of the field, including the straight gauge link, before the Dirac pairing at the base
 point. For the vector insertion along a null direction `n` normalized by `P · n = 1`,
