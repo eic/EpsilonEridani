@@ -5,9 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
+public import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 
 /-!
 # Isometry-invariant functions of two vectors
@@ -25,8 +23,8 @@ oriented plane, pseudoscalar and pseudovector-valued functions, are classified i
 
 ## Main statements
 
-* `EpsilonEridani.factorsThrough_norm_sq_inner`,
-  `EpsilonEridani.exists_forall_eq_apply_norm_sq_inner`: an isometry-invariant function of two
+* `TauCeti.factorsThrough_norm_sq_inner`,
+  `TauCeti.exists_forall_eq_apply_norm_sq_inner`: an isometry-invariant function of two
   vectors factors through the Gram data.
 
 ## References
@@ -37,10 +35,9 @@ oriented plane, pseudoscalar and pseudovector-valued functions, are classified i
 
 public section
 
-open Module
 open scoped RealInnerProductSpace
 
-namespace EpsilonEridani
+namespace TauCeti
 
 variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -54,7 +51,7 @@ theorem factorsThrough_norm_sq_inner {f : E → E → X}
   simp only [Prod.mk.injEq] at h
   obtain ⟨hu, hv, huv⟩ := h
   -- Pairs with equal Gram data are related by a linear isometry (Gram rigidity).
-  obtain ⟨R, hR⟩ := TauCeti.exists_linearIsometryEquiv_of_inner_eq (𝕜 := ℝ) (v := ![u, v])
+  obtain ⟨R, hR⟩ := exists_linearIsometryEquiv_of_inner_eq (𝕜 := ℝ) (v := ![u, v])
     (w := ![u', v']) fun i j => by
       fin_cases i <;> fin_cases j <;>
         simp [hu, hv, huv, real_inner_comm u, real_inner_comm u']
@@ -71,4 +68,4 @@ theorem exists_forall_eq_apply_norm_sq_inner {f : E → E → X}
       (fun p : E × E => f p.1 p.2) (fun _ => f 0 0),
     fun u v => ((factorsThrough_norm_sq_inner hf).extend_apply _ (u, v)).symm⟩
 
-end EpsilonEridani
+end TauCeti

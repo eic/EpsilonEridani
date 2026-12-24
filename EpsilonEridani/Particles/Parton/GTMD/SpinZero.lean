@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.TwoDimExtensions
-import EpsilonEridani.Mathematics.InnerProductSpace.IsometryInvariant
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.Gram.RigidityExtensions
 public import EpsilonEridani.Mathematics.InnerProductSpace.Orientation
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 
@@ -107,7 +107,7 @@ theorem exists_spinZero_leadingTwist_amplitudes {M : ℝ} (hM : M ≠ 0)
           I * (EuclideanSpace.orientation (Fin 2)).areaForm ΔT t / M *
             H₁Δ (‖kT‖ ^ 2, ‖ΔT‖ ^ 2, ⟪kT, ΔT⟫)) := by
   set o := EuclideanSpace.orientation (Fin 2)
-  obtain ⟨F₁, hF₁⟩ := EpsilonEridani.exists_forall_eq_apply_norm_sq_inner hvector
+  obtain ⟨F₁, hF₁⟩ := TauCeti.exists_forall_eq_apply_norm_sq_inner hvector
   obtain ⟨g, hg⟩ := o.exists_forall_eq_areaForm_smul haxial
   obtain ⟨a, b, hab⟩ := o.exists_forall_eq_areaForm_smul_add_areaForm_smul htensor
   -- Rescale the coefficients of the area forms by the normalisations `i / M²` and `-i / M`.

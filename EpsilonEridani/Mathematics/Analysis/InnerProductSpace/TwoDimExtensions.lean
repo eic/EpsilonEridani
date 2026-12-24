@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
-import EpsilonEridani.Mathematics.InnerProductSpace.IsometryInvariant
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.Gram.RigidityExtensions
 import TauCeti.Analysis.InnerProductSpace.OrientedJacobian
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
@@ -22,7 +22,7 @@ Gram data `(‖u‖², ‖v‖², ⟪u, v⟫)`. A *pseudovector-valued* function
 functionals `T u v` of a third vector `t` with `T (R u) (R v) (R t) = det R • T u v t`, is
 `ω (u, t) • a + ω (v, t) • b` with `a` and `b` functions of the Gram data. In both cases the
 coefficients are unique wherever `ω (u, v) ≠ 0`. The invariant quotients are reduced to functions
-of the Gram data by `EpsilonEridani.exists_forall_eq_apply_norm_sq_inner`. The key geometric input
+of the Gram data by `TauCeti.exists_forall_eq_apply_norm_sq_inner`. The key geometric input
 for the degenerate pairs, those with `ω (u, v) = 0`, is that a collinear pair is fixed by a
 reflection, which has determinant `-1`.
 
@@ -147,7 +147,7 @@ theorem exists_forall_eq_areaForm_smul {f : V → V → X}
       f (R u) (R v) = LinearMap.det (R.toLinearEquiv : V →ₗ[ℝ] V) • f u v) :
     ∃ g : ℝ × ℝ × ℝ → X, ∀ u v, f u v = o.areaForm u v • g (‖u‖ ^ 2, ‖v‖ ^ 2, ⟪u, v⟫) := by
   -- The quotient `ω (u, v)⁻¹ • f u v` is invariant, and `f` vanishes where `ω (u, v) = 0`.
-  obtain ⟨g, hg⟩ := EpsilonEridani.exists_forall_eq_apply_norm_sq_inner
+  obtain ⟨g, hg⟩ := TauCeti.exists_forall_eq_apply_norm_sq_inner
     (f := fun u v => (o.areaForm u v)⁻¹ • f u v) fun R u v => by
       rw [hf, o.areaForm_comp_linearIsometryEquiv_inv_smul_det_smul]
   refine ⟨g, fun u v => ?_⟩
@@ -243,11 +243,11 @@ theorem exists_forall_eq_areaForm_smul_add_areaForm_smul {T : V → V → V →�
     if o.areaForm u v = 0 then (if u = 0 then (‖v‖ ^ 2)⁻¹ • T u v (J v) else 0)
     else -((o.areaForm u v)⁻¹ • T u v u)
   -- Both are isometry invariant, so they factor through the Gram data.
-  obtain ⟨a, ha⟩ := EpsilonEridani.exists_forall_eq_apply_norm_sq_inner (f := fa) fun R u v => by
+  obtain ⟨a, ha⟩ := TauCeti.exists_forall_eq_apply_norm_sq_inner (f := fa) fun R u v => by
     simp only [fa, o.areaForm_comp_linearIsometryEquiv_eq_zero_iff, hT,
       o.areaForm_comp_linearIsometryEquiv_inv_smul_det_smul,
       o.pseudovector_apply_rightAngleRotation_comp_linearIsometryEquiv hT, R.norm_map]
-  obtain ⟨b, hb⟩ := EpsilonEridani.exists_forall_eq_apply_norm_sq_inner (f := fb) fun R u v => by
+  obtain ⟨b, hb⟩ := TauCeti.exists_forall_eq_apply_norm_sq_inner (f := fb) fun R u v => by
     simp only [fb, o.areaForm_comp_linearIsometryEquiv_eq_zero_iff, hT,
       o.areaForm_comp_linearIsometryEquiv_inv_smul_det_smul,
       o.pseudovector_apply_rightAngleRotation_comp_linearIsometryEquiv hT, R.norm_map,
