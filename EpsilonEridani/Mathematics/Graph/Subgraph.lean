@@ -27,6 +27,7 @@ if its edge set does; so when neither edge set contains the other they overlap
 The subgraph order isomorphism of TauCeti transports arbitrary families of subgraphs,
 including their disjointness and the union of their edge sets. Restricting to a specified
 set of edges also gives an isomorphism of the two spanning restrictions.
+Open `EpsilonEridani` to use these transports with dot notation on graph isomorphisms.
 -/
 
 public section
@@ -56,9 +57,13 @@ theorem not_nestedOrDisjoint_banana {u v : α} {S T : Set β} (hST : ¬ S ⊆ T)
   · exact hTS (by simpa using h.edgeSet_mono)
   · exact not_disjoint_of_mem_mem (x := u) (by simp) (by simp) h
 
-namespace Iso
+end Graph
 
-variable {α' β' : Type*} {H : Graph α' β'}
+namespace EpsilonEridani.Graph.Iso
+
+open Set _root_.Graph _root_.Graph.Iso EpsilonEridani
+
+variable {α β α' β' : Type*} {G : Graph α β} {H : Graph α' β'}
 
 -- Rewrite before `Graph.disjoint_iff` turns graph disjointness into vertex-set disjointness.
 /-- Isomorphism transport of subgraphs preserves and reflects vertex-disjointness. -/
@@ -69,24 +74,24 @@ theorem disjoint_mapSubgraph_iff (f : Iso G H) (S T : Set.Iic G) :
     disjoint_map_orderIso_iff f.subgraphOrderIso (a := S) (b := T)
 
 /-- Isomorphism from a subgraph to any graph equal to its transported image. -/
-def _root_.EpsilonEridani.subgraphIsoOfEq (f : Iso G H) (S : Iic G) {T : Graph α' β'}
+def subgraphIsoOfEq (f : Iso G H) (S : Iic G) {T : Graph α' β'}
     (h : f.mapSubgraph S = T) : Iso S.val T :=
   h ▸ f.subgraphIso S
 
 /-- Transport to an equal image sends a subgraph vertex to its image in the ambient graph. -/
 @[simp]
-theorem _root_.EpsilonEridani.coe_subgraphIsoOfEq_vertexEquiv_apply (f : Iso G H)
+theorem coe_subgraphIsoOfEq_vertexEquiv_apply (f : Iso G H)
     (S : Iic G) {T : Graph α' β'} (h : f.mapSubgraph S = T) (x : V(S.val)) :
-    ((EpsilonEridani.subgraphIsoOfEq f S h).vertexEquiv x : α') =
+    ((f.subgraphIsoOfEq S h).vertexEquiv x : α') =
       f.vertexEquiv ⟨x, S.property.vertexSet_mono x.property⟩ := by
   subst T
   exact f.coe_subgraphIso_vertexEquiv_apply S x
 
 /-- Transport to an equal image sends a subgraph edge to its image in the ambient graph. -/
 @[simp]
-theorem _root_.EpsilonEridani.coe_subgraphIsoOfEq_edgeEquiv_apply (f : Iso G H)
+theorem coe_subgraphIsoOfEq_edgeEquiv_apply (f : Iso G H)
     (S : Iic G) {T : Graph α' β'} (h : f.mapSubgraph S = T) (e : E(S.val)) :
-    ((EpsilonEridani.subgraphIsoOfEq f S h).edgeEquiv e : β') =
+    ((f.subgraphIsoOfEq S h).edgeEquiv e : β') =
       f.edgeEquiv ⟨e, S.property.edgeSet_mono e.property⟩ := by
   subst T
   exact f.coe_subgraphIso_edgeEquiv_apply S e
@@ -94,7 +99,7 @@ theorem _root_.EpsilonEridani.coe_subgraphIsoOfEq_edgeEquiv_apply (f : Iso G H)
 /-- The isomorphism of spanning restrictions to corresponding sets of edges. -/
 def restrictIso (f : Iso G H) (F : Set β) {F' : Set β'} (h : f.mapEdgeSet F = F') :
     Iso (G.restrict F) (H.restrict F') :=
-  EpsilonEridani.subgraphIsoOfEq f ⟨G.restrict F, restrict_le⟩
+  f.subgraphIsoOfEq ⟨G.restrict F, restrict_le⟩
     (by rw [mapSubgraph_restrict_self, h])
 
 /-- The isomorphism of spanning restrictions acts on vertices as the original isomorphism. -/
@@ -103,7 +108,7 @@ theorem coe_restrictIso_vertexEquiv_apply (f : Iso G H) (F : Set β) {F' : Set �
     (h : f.mapEdgeSet F = F') (x : V(G.restrict F)) :
     ((f.restrictIso F h).vertexEquiv x : α') =
       f.vertexEquiv ⟨x, restrict_le.vertexSet_mono x.property⟩ :=
-  EpsilonEridani.coe_subgraphIsoOfEq_vertexEquiv_apply f ⟨G.restrict F, restrict_le⟩ _ x
+  f.coe_subgraphIsoOfEq_vertexEquiv_apply ⟨G.restrict F, restrict_le⟩ _ x
 
 /-- The isomorphism of spanning restrictions acts on edges as the original isomorphism. -/
 @[simp]
@@ -111,7 +116,7 @@ theorem coe_restrictIso_edgeEquiv_apply (f : Iso G H) (F : Set β) {F' : Set β'
     (h : f.mapEdgeSet F = F') (e : E(G.restrict F)) :
     ((f.restrictIso F h).edgeEquiv e : β') =
       f.edgeEquiv ⟨e, restrict_le.edgeSet_mono e.property⟩ :=
-  EpsilonEridani.coe_subgraphIsoOfEq_edgeEquiv_apply f ⟨G.restrict F, restrict_le⟩ _ e
+  f.coe_subgraphIsoOfEq_edgeEquiv_apply ⟨G.restrict F, restrict_le⟩ _ e
 
 /-- An isomorphism transports families of subgraphs by its subgraph order isomorphism. -/
 def subgraphFamilyEquiv (f : Iso G H) :
@@ -129,7 +134,7 @@ theorem coe_subgraphFamilyEquiv_apply (f : Iso G H) (M : {M : Set (Graph α β) 
 
 /-- Inverse family transport takes the image of the family under inverse subgraph transport. -/
 @[simp]
-theorem _root_.EpsilonEridani.coe_subgraphFamilyEquiv_symm_apply (f : Iso G H)
+theorem coe_subgraphFamilyEquiv_symm_apply (f : Iso G H)
     (M : {M : Set (Graph α' β') // M ⊆ Iic H}) :
     (f.subgraphFamilyEquiv.symm M).val = f.symm.mapSubgraph '' (Subtype.val ⁻¹' M.val) := by
   -- Display the two successive set images so that `Set.image_image` applies.
@@ -163,7 +168,7 @@ theorem coe_subgraphFamilyMemberEquiv_apply (f : Iso G H)
 
 /-- The inverse member bijection acts by inverse subgraph transport. -/
 @[simp]
-theorem _root_.EpsilonEridani.coe_subgraphFamilyMemberEquiv_symm_apply (f : Iso G H)
+theorem coe_subgraphFamilyMemberEquiv_symm_apply (f : Iso G H)
     (M : {M : Set (Graph α β) // M ⊆ Iic G}) (T : (f.subgraphFamilyEquiv M).val) :
     ((f.subgraphFamilyMemberEquiv M).symm T).val =
       f.symm.mapSubgraph ⟨T, (f.subgraphFamilyEquiv M).property T.property⟩ := by
@@ -202,6 +207,4 @@ theorem biUnion_edgeSet_subgraphFamilyEquiv (f : Iso G H)
     rw [edgeSet_mapSubgraph, mem_mapEdgeSet_iff_exists]
     exact ⟨e', heγ, heq⟩
 
-end Iso
-
-end Graph
+end EpsilonEridani.Graph.Iso

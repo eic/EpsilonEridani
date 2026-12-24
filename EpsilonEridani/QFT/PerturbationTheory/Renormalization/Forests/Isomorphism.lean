@@ -29,7 +29,7 @@ parts. The degree functions are explicit, as they can depend on field and vertex
 
 public section
 
-open Set Graph
+open Set Graph EpsilonEridani
 open scoped Graph
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
@@ -93,7 +93,7 @@ theorem coe_disjointPartsEquiv_symm_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α' β') // IsNormalForest ω' H M ∧ M.PairwiseDisjoint id}) :
     ((disjointPartsEquiv f hω).symm M).val = f.symm.mapSubgraph '' (Subtype.val ⁻¹' M.val) :=
-  coe_subgraphFamilyEquiv_symm_apply f ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩
+  f.coe_subgraphFamilyEquiv_symm_apply ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩
 
 /-- The bijection on the individual parts in a coproduct index, used to transport the product
 of their graph classes. -/
@@ -120,7 +120,7 @@ theorem coe_disjointPartsMemberEquiv_symm_apply (f : G.Iso H)
     (T : (disjointPartsEquiv f hω M).val) :
     ((disjointPartsMemberEquiv f hω M).symm T).val = f.symm.mapSubgraph
       ⟨T, (disjointPartsEquiv f hω M).property.1.isZimmermannForest.subset_Iic T.property⟩ :=
-  coe_subgraphFamilyMemberEquiv_symm_apply f ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩ T
+  f.coe_subgraphFamilyMemberEquiv_symm_apply ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩ T
 
 /-- The family bijection preserves the nonempty indices of the reduced coproduct. -/
 @[simp↓]
@@ -151,7 +151,7 @@ theorem coe_disjointPartsContractIso_vertexEquiv_apply (f : G.Iso H)
     ((disjointPartsContractIso f hω M).vertexEquiv ⟨G.contractVertex _ x,
       contractVertex_mem_vertexSet_iff.mpr x.property⟩).val =
         H.contractVertex (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ)) (f.vertexEquiv x) := by
-  rw [disjointPartsContractIso, Iso.contractIso_vertexEquiv, Iso.coe_contractVertexEquiv_apply]
+  rw [disjointPartsContractIso, f.contractIso_vertexEquiv, f.coe_contractVertexEquiv_apply]
 
 /-- The cograph isomorphism transports surviving edges by the original edge equivalence. -/
 @[simp]
@@ -160,7 +160,7 @@ theorem coe_disjointPartsContractIso_edgeEquiv_apply (f : G.Iso H)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id})
     (e : E(G.contract (⋃ γ ∈ M.val, E(γ)))) :
     ((disjointPartsContractIso f hω M).edgeEquiv e).val =
-      f.edgeEquiv ⟨e, edgeSet_contract_subset e.property⟩ := by
-  rw [disjointPartsContractIso, Iso.contractIso_edgeEquiv, Iso.coe_contractEdgeEquiv_apply]
+      f.edgeEquiv ⟨e, EpsilonEridani.Graph.edgeSet_contract_subset e.property⟩ := by
+  rw [disjointPartsContractIso, f.contractIso_edgeEquiv, f.coe_contractEdgeEquiv_apply]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization

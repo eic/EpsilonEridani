@@ -44,7 +44,7 @@ subtractions of the R-operation act on, and the elements of the forests in
 
 public section
 
-open Set
+open Set EpsilonEridani
 open scoped Graph
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
