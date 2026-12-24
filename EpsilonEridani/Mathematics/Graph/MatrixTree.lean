@@ -38,6 +38,8 @@ rooted at `R` and `0` otherwise.
   Laplacian are sums over rooted forests.
 * `Graph.Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest`: the matrix-tree
   theorem, for one deleted vertex in each connected component.
+* `Graph.Orientation.det_reducedWeightedLapMatrix_eq_of_existsUnique`: the determinant does not
+  depend on which vertex of each connected component is deleted.
 * `Graph.Orientation.det_reducedWeightedLapMatrix_of_connected`: the matrix-tree theorem for a
   connected graph.
 
@@ -270,14 +272,25 @@ theorem Orientation.det_reducedWeightedLapMatrix [Fintype {v : V(G) // v ∉ R}]
 
 /-- **The matrix-tree theorem for weighted multigraphs.** If `R` contains exactly one vertex of each
 connected component of `G`, deleting the rows and columns of `R` from the weighted Laplacian leaves
-a matrix whose determinant is the sum `∑_F ∏_{e ∈ F} x e` over the spanning forests `F` of `G`. In
-particular the determinant does not depend on the choice of `R`. -/
+a matrix whose determinant is the sum `∑_F ∏_{e ∈ F} x e` over the spanning forests `F` of `G`. -/
 theorem Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest
     [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) (x : β → K)
     (hR : ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r) :
     (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
       ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ e ∈ F, x e := by
   simp_rw [o.det_reducedWeightedLapMatrix, isRootedForest_iff_isSpanningForest hR]
+
+/-- **Independence of the deleted vertices.** If `R` and `R'` each contain exactly one vertex of
+each connected component of `G`, the weighted Laplacians with the rows and columns of `R` and of
+`R'` deleted have the same determinant. -/
+theorem Orientation.det_reducedWeightedLapMatrix_eq_of_existsUnique {R' : Set V(G)}
+    [Fintype {v : V(G) // v ∉ R}] [Fintype {v : V(G) // v ∉ R'}] (o : G.Orientation) (x : β → K)
+    (hR : ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r)
+    (hR' : ∀ v : V(G), ∃! r : V(G), r ∈ R' ∧ G.Reachable v r) :
+    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
+      (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R').det := by
+  rw [o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest x hR,
+    o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest x hR']
 
 /-- **The matrix-tree theorem for a connected multigraph.** Deleting the row and the column of any
 vertex `r` from the weighted Laplacian of a connected multigraph leaves a matrix whose determinant
