@@ -69,6 +69,7 @@ projection along a perpendicular axis, which has `Pₖₖ = 1`.
 * `EpsilonEridani.Spin.spinOneMatrix_commutator` and
   `EpsilonEridani.Spin.sum_spinOneMatrix_mul_self`: `spinOneMatrix` is a spin-one
   representation.
+* `EpsilonEridani.Spin.sq_sum_smul_spinOneMatrix`: `(n · S)² = |n|² - n nᵀ`.
 * `EpsilonEridani.Spin.spinOneMatrix_decomposition`: completeness of the decomposition.
 * `EpsilonEridani.Spin.trace_spinOneMatrix_mul_spinOneMatrix`,
   `EpsilonEridani.Spin.trace_spinOneMatrix_mul_spinTensorOperator_spinOneMatrix`,
@@ -253,6 +254,17 @@ lemma sum_spinOneMatrix_mul_self : ∑ k, spinOneMatrix k * spinOneMatrix k = (2
   simp only [Matrix.sum_apply, spinOneMatrix_mul_spinOneMatrix_apply, Fin.sum_univ_three,
     Matrix.smul_apply, Matrix.one_apply]
   fin_cases a <;> fin_cases b <;> norm_num
+
+/-- The square of the spin component along `n` is `(n · S)² = |n|² - n nᵀ`. For a unit vector `n`
+it is the projector onto the states of spin projection `±1` along `n`. -/
+lemma sq_sum_smul_spinOneMatrix (n : Fin 3 → ℝ) :
+    (∑ k, (n k : ℂ) • spinOneMatrix k) ^ 2 =
+      ((n ⬝ᵥ n : ℝ) : ℂ) • 1 - (vecMulVec n n).map ((↑) : ℝ → ℂ) := by
+  ext a b
+  simp only [sq, Finset.sum_mul, Finset.mul_sum, smul_mul_smul, Matrix.sum_apply,
+    Matrix.smul_apply, spinOneMatrix_mul_spinOneMatrix_apply]
+  fin_cases a <;> fin_cases b <;>
+    simp [Fin.sum_univ_three, vecMulVec_apply, dotProduct] <;> ring
 
 /-- The spin-one matrices are traceless. -/
 @[simp]
