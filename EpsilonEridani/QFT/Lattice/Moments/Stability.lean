@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.Lattice.Moments.MomentMap
 public import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.ShiftedHilbertBasis
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
-import TauCeti.Analysis.SpecialFunctions.Legendre.Orthogonality
+import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Moments
 
 /-!
 # Truncated moment reconstruction under a smoothness bound
@@ -142,26 +142,6 @@ coefficients. -/
 /-- Moments below the degree of a normalized shifted Legendre polynomial vanish. -/
 theorem truncatedMoments_apply_shiftedLegendreHilbertBasis_of_lt (N : ℕ) (i : Fin N) {n : ℕ}
     (hi : (i : ℕ) < n) : truncatedMoments N i (shiftedLegendreHilbertBasis ℝ n) = 0 := by
-  let p := (shiftedLegendre n).map (Int.castRingHom ℝ)
-  let q : ℝ[X] := (C (1 / 2) + C (-1 / 2) * X) ^ (i : ℕ)
-  have hq : q.degree < n := by
-    have hlinear : (C (1 / 2) + C (-1 / 2) * X : ℝ[X]).degree = 1 := by
-      simpa only [add_comm] using degree_linear (R := ℝ) (a := -1 / 2) (b := 1 / 2) (by norm_num)
-    dsimp only [q]
-    rw [degree_pow, hlinear]
-    simpa using hi
-  -- Transfer TauCeti's orthogonality to lower degrees from `[-1, 1]` to `(0, 1]`.
-  have hmoment : ∫ x in Ioc (0 : ℝ) 1, x ^ (i : ℕ) * p.eval x = 0 := by
-    rw [← intervalIntegral.integral_of_le zero_le_one]
-    let g (x : ℝ) := q.eval x * p.eval ((1 - x) / 2)
-    have h := intervalIntegral.integral_comp_sub_mul (a := 0) (b := 1) g two_ne_zero 1
-    have hx (x : ℝ) : (1 - (1 - 2 * x)) / 2 = x := by ring
-    have hqeval (x : ℝ) : q.eval (1 - 2 * x) = x ^ (i : ℕ) := by
-      simp only [q, eval_pow, eval_add, eval_C, eval_mul, eval_X]
-      congr 1
-      ring
-    simp only [g, hx, hqeval, mul_one, mul_zero, sub_zero, show (1 : ℝ) - 2 = -1 by norm_num] at h
-    rw [h, integral_eval_mul_legP_eq_zero q hq, smul_zero]
   rw [truncatedMoments_apply]
   calc
     _ = ∫ x in Ioc (0 : ℝ) 1, Real.sqrt (2 * n + 1) *
@@ -171,7 +151,7 @@ theorem truncatedMoments_apply_shiftedLegendreHilbertBasis_of_lt (N : ℕ) (i : 
       simp only [hx, Algebra.algebraMap_self, RingHom.id_apply]
       ring
     _ = 0 := by
-      rw [integral_const_mul, hmoment, mul_zero]
+      rw [integral_const_mul, setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt hi, mul_zero]
 
 /-- A density with zero shifted Legendre coefficients below degree `N` has zero first
 `N` Mellin moments. -/

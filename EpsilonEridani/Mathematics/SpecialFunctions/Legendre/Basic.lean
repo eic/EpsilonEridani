@@ -24,7 +24,7 @@ The Legendre polynomials `Pₙ : ℝ[X]` are defined by Bonnet's three-term recu
 and this file develops their algebraic theory and their orthogonality on `[-1, 1]`. They are the
 angular functions of the partial-wave expansion: a function of the angle between two directions
 is expanded in `Pₙ (cos θ)`, and orthogonality is what makes the coefficients of that expansion
-unique. Mathlib's shifted Legendre polynomials are orthogonal on `(0, 1]`.
+unique.
 
 ## Main definitions
 
@@ -49,10 +49,17 @@ unique. Mathlib's shifted Legendre polynomials are orthogonal on `(0, 1]`.
   against a weight integrable on `[-1, 1]`, with values in a real normed space;
 * `integral_legendre_mul_legendre`, `setIntegral_Icc_legendre_mul_legendre`: the orthogonality
   relation `∫₋₁¹ Pₘ Pₙ = if m = n then 2 / (2n + 1) else 0`, as an interval integral and as a set
-  integral over `Set.Icc (-1) 1`.
+  integral over `Set.Icc (-1) 1`;
+* `setIntegral_Ioc_shiftedLegendre_mul_shiftedLegendre`: the shifted orthogonality relation
+  `∫₀¹ Pₘ* Pₙ* = if m = n then 1 / (2n + 1) else 0`;
+* `setIntegral_Ioc_eval_mul_shiftedLegendre_eq_zero`: `Pₙ*` is orthogonal on `(0, 1]` to every
+  real polynomial of degree less than `n`.
 
 Mathlib's `Polynomial.shiftedLegendre` is the integer-coefficient family on `[0, 1]` given by
-explicit coefficients, with its Rodrigues formula. The two are related by
+explicit coefficients, with its Rodrigues formula. Its orthogonality on `(0, 1]`
+(`setIntegral_Ioc_shiftedLegendre_mul_shiftedLegendre`) and orthogonality to lower degrees
+follow from TauCeti's Legendre integral formulas by the substitution `x = (1 - t) / 2`.
+The two families are related by
 `Pₙ (x) = shiftedLegendre n ((1 - x) / 2)`; that identification is not formalised here.
 
 ## References
@@ -394,21 +401,44 @@ theorem setIntegral_Icc_legendre_mul_legendre (m n : ℕ) :
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num),
     integral_legendre_mul_legendre]
 
+/-- Transfer a shifted Legendre integral to `[-1, 1]` by the substitution `x = (1 - t) / 2`. -/
+private theorem setIntegral_Ioc_mul_shiftedLegendre_eq_half_integral (n : ℕ) (w : ℝ → ℝ) :
+    ∫ x in Set.Ioc (0 : ℝ) 1, w x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x =
+      (2 : ℝ)⁻¹ * ∫ t in (-1 : ℝ)..1,
+        w ((1 - t) / 2) * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - t) / 2) := by
+  rw [← intervalIntegral.integral_of_le zero_le_one]
+  let f (t : ℝ) :=
+    w ((1 - t) / 2) * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - t) / 2)
+  have hx (x : ℝ) : (1 - (1 - 2 * x)) / 2 = x := by ring
+  simpa only [f, hx, mul_one, mul_zero, sub_zero, smul_eq_mul,
+    show (1 : ℝ) - 2 = -1 by norm_num] using
+    intervalIntegral.integral_comp_sub_mul (a := 0) (b := 1) f two_ne_zero 1
+
 /-- Mathlib's shifted Legendre polynomials are orthogonal on `(0, 1]` with squared norm
 `1/(2n+1)`. -/
 theorem setIntegral_Ioc_shiftedLegendre_mul_shiftedLegendre (m n : ℕ) :
     ∫ x in Set.Ioc (0 : ℝ) 1, ((shiftedLegendre m).map (Int.castRingHom ℝ)).eval x *
       ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x =
       if m = n then 1 / (2 * (n : ℝ) + 1) else 0 := by
-  rw [← intervalIntegral.integral_of_le zero_le_one]
-  let f (x : ℝ) := ((shiftedLegendre m).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
-    ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)
-  have h := intervalIntegral.integral_comp_sub_mul (a := 0) (b := 1) f two_ne_zero 1
-  have hx (x : ℝ) : (1 - (1 - 2 * x)) / 2 = x := by ring
-  simp only [f, hx, mul_one, mul_zero, sub_zero, smul_eq_mul,
-    show (1 : ℝ) - 2 = -1 by norm_num] at h
-  rw [h, TauCeti.Real.integral_legP_mul_legP]
+  rw [setIntegral_Ioc_mul_shiftedLegendre_eq_half_integral, TauCeti.Real.integral_legP_mul_legP]
   split_ifs <;> ring
+
+/-- The shifted Legendre polynomial of degree `n` is orthogonal on `(0, 1]` to every real
+polynomial of degree less than `n`. -/
+theorem setIntegral_Ioc_eval_mul_shiftedLegendre_eq_zero {n : ℕ} {q : ℝ[X]} (hq : q.degree < n) :
+    ∫ x in Set.Ioc (0 : ℝ) 1, q.eval x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x =
+      0 := by
+  let affine : ℝ[X] := C (-1 / 2) * X + C (1 / 2)
+  have haffine : affine.degree = 1 := degree_linear (by norm_num)
+  have hcomp : (q.comp affine).degree < n := by
+    rwa [degree_comp (by rw [haffine]; exact zero_lt_one), haffine, mul_one]
+  have heval (t : ℝ) : (q.comp affine).eval t = q.eval ((1 - t) / 2) := by
+    simp only [affine, eval_comp, eval_add, eval_mul, eval_C, eval_X]
+    congr 1
+    ring
+  rw [setIntegral_Ioc_mul_shiftedLegendre_eq_half_integral, ← mul_zero (2 : ℝ)⁻¹]
+  congr 1
+  simpa only [heval] using integral_eval_mul_legP_eq_zero (q.comp affine) hcomp
 
 end Orthogonality
 

@@ -32,6 +32,8 @@ form of the statement that no finite set of moments determines a function on a c
   `Pₙ (2u - 1)` is orthogonal on `[0, 1]` to every polynomial of degree less than `n`;
 * `EpsilonEridani.Polynomial.integral_pow_mul_legendre_two_mul_sub_one_of_lt`:
   `∫₀¹ uᵏ Pₙ (2u - 1) du = 0` for `k < n`;
+* `EpsilonEridani.Polynomial.setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt`: the moments of
+  Mathlib's `shiftedLegendre n`, corresponding to `Pₙ (1 - 2u)`, vanish on `(0, 1]` for `k < n`;
 * `EpsilonEridani.Polynomial.not_eval_legendre_two_mul_sub_one_ae_eq_zero`: `Pₙ (2x - 1)` is not
   almost everywhere zero on a nondegenerate interval, so adding a nonzero multiple of it changes a
   function on a set of positive measure.
@@ -97,6 +99,14 @@ theorem integral_pow_mul_legendre_two_mul_sub_one_of_lt {k n : ℕ} (h : k < n) 
   have h₀ := integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt (q := X ^ k)
     (by rw [degree_X_pow]; exact_mod_cast h)
   simpa only [eval_pow, eval_X, mul_comm] using h₀
+
+/-- The moments of Mathlib's shifted Legendre polynomial of degree `n` vanish below degree `n`
+on `(0, 1]`. -/
+theorem setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt {k n : ℕ} (h : k < n) :
+    ∫ x in Ioc (0 : ℝ) 1, x ^ k * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x = 0 := by
+  simpa only [eval_pow, eval_X] using
+    setIntegral_Ioc_eval_mul_shiftedLegendre_eq_zero (q := X ^ k)
+      (by rw [degree_X_pow]; exact_mod_cast h)
 
 /-- **The shifted Legendre polynomial is not almost everywhere zero** on any nondegenerate
 interval `[a, b]`: `Pₙ (2x - 1)` is a nonzero polynomial in `x`, taking the value `1` at `x = 1`. -/
