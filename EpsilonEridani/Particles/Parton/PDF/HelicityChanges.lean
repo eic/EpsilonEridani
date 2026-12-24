@@ -13,14 +13,15 @@ public import Mathlib.Order.Interval.Set.Defs
 # Helicity changes of a target of spin `J`
 
 This module records, as the set `helicityChanges twoJ`, the helicity changes between two
-sublevels of a target of spin `J` (represented as `twoJ : ℕ`, so that `twoJ = 2 * J`), and
-proves the counting input to the absence of gluon transversity for a spin-half target:
-`2 ∉ helicityChanges 1`, while `2 ∈ helicityChanges 2`.  A gluon transversity density would
-be the matrix element of an operator changing the helicity of the target by two units, which
-a spin-half state cannot accommodate but a spin-one state can.  The quark transversity
-distribution `h1` of `SpinDensity` (`Particles.Parton.PDF.Positivity`) is the contrast: its
-double-helicity-flip entry connects target helicities `+½` and `-½`, differing by one unit,
-a change `helicityChanges 1` does allow.
+sublevels of a target of spin `J` (represented as `twoJ : ℕ`, so that `twoJ = 2 * J`), together
+with the type `HelicitySublevel twoJ` of those doubled sublevels, and proves the counting
+input to the absence of gluon transversity for a spin-half target: `2 ∉ helicityChanges 1`,
+while `2 ∈ helicityChanges 2`.  A gluon transversity density would be the matrix element of an
+operator changing the helicity of the target by two units, which a spin-half state cannot
+accommodate but a spin-one state can.  The quark transversity distribution `h1` of
+`SpinDensity` (`Particles.Parton.PDF.Positivity`) is the contrast: its double-helicity-flip
+entry connects target helicities `+½` and `-½`, differing by one unit, a change
+`helicityChanges 1` does allow.
 
 The claim proved here is purely combinatorial: it concerns which helicity changes the
 sublevels of a target span, and it does not depend on the dynamics of the parton
@@ -78,6 +79,24 @@ theorem mem_helicityChanges_iff_exists {twoJ : ℕ} {d : ℤ} :
       (m - (twoJ : ℤ)) % 2 = 0 ∧ (m' - (twoJ : ℤ)) % 2 = 0 ∧
       2 * d = m - m' :=
   Iff.rfl
+
+/-- The doubled helicities `m = 2Λ` of a particle of spin `J`, with `twoJ = 2 * J`: the integers
+with `|m| ≤ twoJ` and the parity of `twoJ`, the sublevel conditions in the body of
+`helicityChanges`. -/
+abbrev HelicitySublevel (twoJ : ℕ) : Type :=
+  {m : ℤ // m.natAbs ≤ twoJ ∧ (m - (twoJ : ℤ)) % 2 = 0}
+
+/-- Membership in `helicityChanges twoJ` through sublevels: `d` is a helicity change of a target
+of spin `J` (with `twoJ = 2 * J`) exactly when it is half the difference of two doubled
+sublevels `m, m' : HelicitySublevel twoJ`. -/
+theorem mem_helicityChanges_iff_exists_sublevel {twoJ : ℕ} {d : ℤ} :
+    d ∈ helicityChanges twoJ ↔ ∃ m m' : HelicitySublevel twoJ, 2 * d = m - m' := by
+  rw [mem_helicityChanges_iff_exists]
+  constructor
+  · rintro ⟨m, m', hm, hm', hm2, hm2', hd⟩
+    exact ⟨⟨m, hm, hm2⟩, ⟨m', hm', hm2'⟩, hd⟩
+  · rintro ⟨⟨m, hm, hm2⟩, ⟨m', hm', hm2'⟩, hd⟩
+    exact ⟨m, m', hm, hm', hm2, hm2', hd⟩
 
 /-- The helicity change between two sublevels of a target of spin `J` (with `twoJ = 2 * J`)
 is available exactly when its magnitude does not exceed `twoJ`, twice the spin of the
