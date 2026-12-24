@@ -8,9 +8,9 @@ module
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
+import Mathlib.Algebra.Ring.Action.ConjAct
+import TauCeti.Algebra.CentralSimple.End
 import TauCeti.LinearAlgebra.Eigenspace.Transport
-import Mathlib.RingTheory.SimpleRing.Congr
-import Mathlib.RingTheory.SimpleRing.Matrix
 
 /-!
 # Chirality of Dirac current insertions
@@ -22,17 +22,12 @@ orthochronous Lorentz spin action preserves them. This insertion-level grading s
 separation of quark tensor correlators from the vector and axial channels in generalized
 parton distributions.
 
-The Dirac representation intertwines the Clifford grade involution with conjugation by
-`γ⁵` after transport by any Minkowski isometry of either orientation.
-
-## Formal sources
+The Dirac representation intertwines the Clifford grade involution with conjugation by `γ⁵`.
 
 This module builds on Physlib's `Fermion.Dirac.rep` from
 `Physlib.Relativity.Fermions.Dirac.Basic` and `Fermion.Dirac.gammaMatrix` and
 `Fermion.Dirac.gamma5` from `Physlib.Relativity.Fermions.Dirac.GammaMatrices`.
-The Clifford representation uses Mathlib's `CliffordAlgebra.lift`. The transport proofs use
-TauCeti's `TauCeti.genEigenspace_eq_comap_of_intertwine`,
-`CliffordAlgebra.comp_eq_map_comp_of_forall_ι`, and `CliffordAlgebra.map_involute`.
+The Clifford representation uses Mathlib's `CliffordAlgebra.lift`.
 
 ## Reference
 
@@ -53,20 +48,21 @@ def gamma5Conjugation : Module.End ℂ Dirac ≃ₐ[ℂ] Module.End ℂ Dirac :=
   (LinearEquiv.ofInvolutive gamma5 fun v =>
     LinearMap.congr_fun gamma5_mul_self v).conjAlgEquiv ℂ
 
-/-- The inverse of the equivalence constructed from an involution has the same action. -/
-private theorem coe_symm_ofInvolutive {R M : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] (f : M →ₗ[R] M) (hf : Function.Involutive f) :
-    ⇑(LinearEquiv.ofInvolutive f hf).symm = f := rfl
-
 /-- Conjugation by chirality multiplies by `γ⁵` on each side. -/
 theorem gamma5Conjugation_apply (A : Module.End ℂ Dirac) :
     gamma5Conjugation A = gamma5 * A * gamma5 := by
-  rw [gamma5Conjugation, LinearEquiv.conjAlgEquiv_apply]
+  let e := LinearEquiv.ofInvolutive gamma5 fun v => LinearMap.congr_fun gamma5_mul_self v
+  have happly (v : Dirac) : e v = gamma5 v :=
+    congrFun (LinearEquiv.coe_ofInvolutive gamma5 _) v
+  have hsymm (v : Dirac) : e.symm v = gamma5 v := by
+    apply e.symm_apply_eq.mpr
+    rw [happly]
+    exact (LinearMap.congr_fun gamma5_mul_self v).symm
+  rw [gamma5Conjugation, LinearEquiv.conjAlgEquiv_apply, mul_assoc]
   apply LinearMap.ext
   intro v
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mul_apply_eq_comp]
-  exact congrArg₂ (fun f g : Dirac → Dirac => f (A (g v)))
-    (LinearEquiv.coe_ofInvolutive gamma5 _) (coe_symm_ofInvolutive gamma5 _)
+  change e (A (e.symm v)) = gamma5 (A (gamma5 v))
+  rw [hsymm, happly]
 
 /-- Conjugation by chirality is an involution. -/
 @[simp] theorem gamma5Conjugation_gamma5Conjugation (A : Module.End ℂ Dirac) :
@@ -91,20 +87,10 @@ theorem gamma5Conjugation_apply (A : Module.End ℂ Dirac) :
     gamma5Conjugation (gammaMatrix v) = -gammaMatrix v := by
   rw [gamma5Conjugation_apply, gamma5_mul_gammaMatrix, neg_mul, mul_assoc, gamma5_mul_self, mul_one]
 
-/-- Axial-vector current insertions are odd under conjugation by chirality. -/
-@[simp] theorem gamma5Conjugation_gammaMatrix_mul_gamma5 (v : Lorentz.Vector) :
-    gamma5Conjugation (gammaMatrix v * gamma5) = -(gammaMatrix v * gamma5) := by
-  rw [map_mul, gamma5Conjugation_gammaMatrix, gamma5Conjugation_gamma5, neg_mul]
-
 /-- Tensor current insertions are even under conjugation by chirality. -/
 @[simp] theorem gamma5Conjugation_sigmaMatrix (v w : Lorentz.Vector) :
     gamma5Conjugation (sigmaMatrix v w) = sigmaMatrix v w := by
   simp [sigmaMatrix_def]
-
-/-- Pseudotensor current insertions are even under conjugation by chirality. -/
-@[simp] theorem gamma5Conjugation_sigmaMatrix_mul_gamma5 (v w : Lorentz.Vector) :
-    gamma5Conjugation (sigmaMatrix v w * gamma5) = sigmaMatrix v w * gamma5 := by
-  rw [map_mul, gamma5Conjugation_sigmaMatrix, gamma5Conjugation_gamma5]
 
 /-- A Dirac endomorphism is chirality-even exactly when it commutes with `γ⁵`. -/
 theorem mem_eigenspace_gamma5Conjugation_one_iff (A : Module.End ℂ Dirac) :
@@ -122,22 +108,22 @@ theorem mem_eigenspace_gamma5Conjugation_neg_one_iff (A : Module.End ℂ Dirac) 
   simp [mul_assoc]
 
 /-- Vector current insertions lie in the negative chirality eigenspace. -/
-theorem gammaMatrix_mem_eigenspace_gamma5Conjugation (v : Lorentz.Vector) :
+theorem gammaMatrix_mem_eigenspace_gamma5Conjugation_neg_one (v : Lorentz.Vector) :
     gammaMatrix v ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap (-1) := by
   exact Module.End.mem_eigenspace_iff.mpr (by simp)
 
 /-- Axial-vector current insertions lie in the negative chirality eigenspace. -/
-theorem gammaMatrix_mul_gamma5_mem_eigenspace_gamma5Conjugation (v : Lorentz.Vector) :
+theorem gammaMatrix_mul_gamma5_mem_eigenspace_gamma5Conjugation_neg_one (v : Lorentz.Vector) :
     gammaMatrix v * gamma5 ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap (-1) := by
   exact Module.End.mem_eigenspace_iff.mpr (by simp)
 
 /-- Tensor current insertions lie in the positive chirality eigenspace. -/
-theorem sigmaMatrix_mem_eigenspace_gamma5Conjugation (v w : Lorentz.Vector) :
+theorem sigmaMatrix_mem_eigenspace_gamma5Conjugation_one (v w : Lorentz.Vector) :
     sigmaMatrix v w ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap 1 := by
   exact Module.End.mem_eigenspace_iff.mpr (by simp)
 
 /-- Pseudotensor current insertions lie in the positive chirality eigenspace. -/
-theorem sigmaMatrix_mul_gamma5_mem_eigenspace_gamma5Conjugation (v w : Lorentz.Vector) :
+theorem sigmaMatrix_mul_gamma5_mem_eigenspace_gamma5Conjugation_one (v w : Lorentz.Vector) :
     sigmaMatrix v w * gamma5 ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap 1 := by
   exact Module.End.mem_eigenspace_iff.mpr (by simp)
 
@@ -149,36 +135,16 @@ theorem disjoint_eigenspace_gamma5Conjugation :
   have h : (1 : ℂ) ≠ -1 := by norm_num
   exact (Module.End.eigenspaces_iSupIndep gamma5Conjugation.toLinearMap).pairwiseDisjoint h
 
-/-- Dirac endomorphisms form a simple ring, via the matrix algebra over `ℂ`. -/
-private instance : IsSimpleRing (Module.End ℂ Dirac) :=
-  IsSimpleRing.of_ringEquiv endEquivMatrix.symm.toRingEquiv inferInstance
-
-/-- An algebra homomorphism taking `γ⁵` to itself or its negative preserves
-chirality eigenspace membership. -/
-theorem map_mem_eigenspace_gamma5Conjugation_iff
-    (e : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ Dirac)
-    (h : e gamma5 = gamma5 ∨ e gamma5 = -gamma5) (z : ℂ) (A : Module.End ℂ Dirac) :
-    e A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z ↔
-      A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z := by
-  have he (B : Module.End ℂ Dirac) : e (gamma5Conjugation B) = gamma5Conjugation (e B) := by
-    simp only [gamma5Conjugation_apply, map_mul]
-    rcases h with h | h <;> simp [h]
-  have hcomap := TauCeti.genEigenspace_eq_comap_of_intertwine (e := e.toLinearMap)
-    (f := gamma5Conjugation.toLinearMap) (g := gamma5Conjugation.toLinearMap)
-    e.toRingHom.injective he z 1
-  simpa only [Submodule.mem_comap, AlgHom.toLinearMap_apply]
-    using (SetLike.ext_iff.mp hcomap A).symm
-
 /-- An algebra endomorphism preserving the range of Clifford multiplication commutes with
 chirality conjugation. -/
-theorem gamma5Conjugation_map_of_preserves_gammaMatrix
+theorem map_gamma5Conjugation_of_mapsTo_range_gammaMatrix
     (e : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ Dirac)
     (he : Set.MapsTo e (Set.range gammaMatrix) (Set.range gammaMatrix))
     (A : Module.End ℂ Dirac) :
-    gamma5Conjugation (e A) = e (gamma5Conjugation A) := by
+    e (gamma5Conjugation A) = gamma5Conjugation (e A) := by
   have h : (Set.range gammaMatrix).EqOn
-      (gamma5Conjugation.toAlgHom.comp e)
-      (e.comp gamma5Conjugation.toAlgHom) := by
+      (e.comp gamma5Conjugation.toAlgHom)
+      (gamma5Conjugation.toAlgHom.comp e) := by
     rintro _ ⟨v, rfl⟩
     obtain ⟨w, hw⟩ := he (Set.mem_range_self v)
     simp [← hw]
@@ -188,15 +154,16 @@ theorem gamma5Conjugation_map_of_preserves_gammaMatrix
 
 /-- An algebra endomorphism preserving the range of Clifford multiplication preserves each
 chirality eigenspace. -/
-theorem map_mem_eigenspace_gamma5Conjugation_iff_of_preserves_gammaMatrix
+theorem map_mem_eigenspace_gamma5Conjugation_iff_of_mapsTo_range_gammaMatrix
     (e : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ Dirac)
     (he : Set.MapsTo e (Set.range gammaMatrix) (Set.range gammaMatrix))
     (z : ℂ) (A : Module.End ℂ Dirac) :
     e A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z ↔
       A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z := by
-  have hinj : Function.Injective e := e.toRingHom.injective
-  simp only [Module.End.mem_eigenspace_iff, AlgEquiv.toLinearMap_apply,
-    gamma5Conjugation_map_of_preserves_gammaMatrix e he, ← map_smul, hinj.eq_iff]
+  have hcomap := TauCeti.genEigenspace_eq_comap_of_intertwine (e := e.toLinearMap)
+    (f := gamma5Conjugation.toLinearMap) (g := gamma5Conjugation.toLinearMap)
+    e.toRingHom.injective (map_gamma5Conjugation_of_mapsTo_range_gammaMatrix e he) z 1
+  exact (SetLike.ext_iff.mp hcomap A).symm
 
 local notation "Q" => LinearMap.BilinMap.toQuadraticMap
   (ContinuousLinearMap.toBilinForm (Lorentz.Vector.minkowskiProduct (d := 3)))
@@ -216,14 +183,6 @@ local notation "Q" => LinearMap.BilinMap.toQuadraticMap
           simp [← Module.End.mul_eq_comp, gamma5_mul_gammaMatrix]) A
   rw [gamma5Conjugation_apply, h, mul_assoc, gamma5_mul_self, mul_one]
 
-/-- Any Minkowski isometry preserves the chirality grading when a Clifford current is
-transported by the isometry and evaluated in the Dirac representation. -/
-theorem gamma5Conjugation_diracCliffordRepresentation_map
-    (L : Q →qᵢ Q) (A : CliffordAlgebra Q) :
-    gamma5Conjugation (diracCliffordRepresentation (CliffordAlgebra.map L A)) =
-      diracCliffordRepresentation (CliffordAlgebra.map L (CliffordAlgebra.involute A)) := by
-  simp only [gamma5Conjugation_diracCliffordRepresentation, CliffordAlgebra.map_involute]
-
 /-- Conjugation by the Dirac spin representative commutes with chirality conjugation. -/
 theorem gamma5Conjugation_rep_mul_mul_rep_inv (g : SL(2, ℂ)) (A : Module.End ℂ Dirac) :
     gamma5Conjugation (rep g * A * rep g⁻¹) = rep g * gamma5Conjugation A * rep g⁻¹ := by
@@ -235,11 +194,16 @@ theorem gamma5Conjugation_rep_mul_mul_rep_inv (g : SL(2, ℂ)) (A : Module.End �
     (g : SL(2, ℂ)) (z : ℂ) (A : Module.End ℂ Dirac) :
     rep g * A * rep g⁻¹ ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z ↔
       A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z := by
-  have hUnit (k : SL(2, ℂ)) : IsUnit (rep k) := by
-    simpa only [Representation.asGroupHom_apply] using (rep.asGroupHom k).isUnit
-  rw [Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff,
-    AlgEquiv.toLinearMap_apply, AlgEquiv.toLinearMap_apply,
-    gamma5Conjugation_rep_mul_mul_rep_inv, ← smul_mul_assoc, ← mul_smul_comm,
-    (hUnit g⁻¹).mul_left_inj, (hUnit g).mul_right_inj]
+  let e := MulSemiringAction.toAlgEquiv ℂ (Module.End ℂ Dirac)
+    (ConjAct.toConjAct (rep.asGroupHom g))
+  have happly (B : Module.End ℂ Dirac) : e B = rep g * B * rep g⁻¹ := by
+    simp only [e, MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def,
+      ConjAct.ofConjAct_toConjAct, ← map_inv rep.asGroupHom, Representation.asGroupHom_apply]
+  have he (B : Module.End ℂ Dirac) : e (gamma5Conjugation B) = gamma5Conjugation (e B) := by
+    simpa only [happly] using (gamma5Conjugation_rep_mul_mul_rep_inv g B).symm
+  have hcomap := TauCeti.eigenspace_eq_comap_of_intertwine (e := e.toLinearEquiv)
+    (f := gamma5Conjugation.toLinearMap) (g := gamma5Conjugation.toLinearMap) he z
+  rw [← happly]
+  exact (SetLike.ext_iff.mp hcomap A).symm
 
 end EpsilonEridani
