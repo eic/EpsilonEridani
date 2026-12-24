@@ -64,11 +64,11 @@ possible.
 test function is an explicit hypothesis. It holds for every linear functional, and in
 particular for `ofRegular K`, `deltaAtOne c` and the plus distributions. It is needed for
 uniqueness: the off-diagonal order-zero density is the zero functional, and `conv C 0` is the
-constant functional with value `C 0` (`CoefficientFunctional.conv_zero`). With two flavours,
-the constant coefficient functionals with values `(a, b)` and `(b, a)` give the same partonic
-sums. For the same reason `conv` is additive only in its left factor, so the coefficient series
-do not form a power-series ring and the inversion of power series with invertible constant term
-does not apply; the recursion is written out instead.
+constant functional with value `C 0` (`CoefficientFunctional.conv_zero_eq_const`). With two
+flavours, the constant coefficient functionals with values `(a, b)` and `(b, a)` give the same
+partonic sums. For the same reason `conv` is additive only in its left factor, so the
+coefficient series do not form a power-series ring and the inversion of power series with
+invertible constant term does not apply; the recursion is written out instead.
 
 Only the order of the perturbative expansion is indexed here. The hard scale, the
 factorisation scale and the kinematic variables are held fixed. A family depending on them, such
@@ -204,9 +204,9 @@ theorem partonicOrderConvolution_eq_add_sum_range [DecidableEq Flavor] {j : Flav
   rw [partonicOrderConvolution_eq_sum_add_sum_range, sum_eq_single j]
   · simp [hD0]
   · intro i _ hij
-    rw [hD0, ite_eq_right hij, conv_zero]
+    rw [hD0, ite_eq_right hij, conv_zero_eq_const]
     funext _
-    simp [hC i]
+    simp [← Pi.zero_def, hC i]
   · simp
 
 /-! ## The coefficient functionals determined by the partonic observables -/
