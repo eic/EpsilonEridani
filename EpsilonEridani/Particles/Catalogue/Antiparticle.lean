@@ -79,11 +79,11 @@ theorem baryonFlavorSum3_neg : (-a).baryonFlavorSum3 = -a.baryonFlavorSum3 := by
     topness_neg]
   omega
 
-/-- Negating the additive quantum numbers and the isospin projection preserves the
-Gell-Mann–Nishijima relation. -/
+/-- The negated additive quantum numbers satisfy the Gell-Mann–Nishijima relation at an isospin
+projection exactly when the original numbers satisfy it at the opposite projection. -/
 @[simp]
-theorem gellMannNishijima_neg_neg (twoI3 : ℤ) :
-    (-a).GellMannNishijima (-twoI3) ↔ a.GellMannNishijima twoI3 := by
+theorem gellMannNishijima_neg (twoI3 : ℤ) :
+    (-a).GellMannNishijima twoI3 ↔ a.GellMannNishijima (-twoI3) := by
   simp only [gellMannNishijima_iff, charge3_neg, baryonFlavorSum3_neg]
   omega
 
