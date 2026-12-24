@@ -14,8 +14,10 @@ public import Mathlib.Data.List.AList
 A catalogue is a finite table of particle species keyed by their Monte Carlo particle numbers.
 It is an association list `AList`, so that lookup of a concrete key computes. A particle and its
 antiparticle share one entry: the antiparticle is addressed by the negated key, and
-`Table.species` returns the stored species at a key that is present, and the antiparticle of
-the species stored at the negated key otherwise.
+`Table.species` returns the stored species at a key that is present, and otherwise the antiparticle
+of the species stored at the negated key, unless that species is self-conjugate. A self-conjugate
+species, one whose record is a fixed point of `QuantumRecord.antiparticle`, has no negated key: the
+numbering scheme assigns no particle to `-111` or `-22`.
 
 A catalogue is well formed when every species in it is well formed in the sense of
 `Species.IsWellFormed` and no key is the negative of a key. The second condition excludes the key
@@ -34,15 +36,18 @@ distinct excitations with the same quantum numbers.
 
 * `Table`: an association list from Monte Carlo particle numbers to species.
 * `Table.IsWellFormed`: every species is well formed and no key is the negative of a key.
-* `Table.species`: lookup of a species, through the negated key for an antiparticle.
+* `Table.species`: lookup of a species, through the negated key for the antiparticle of a species
+  that is not self-conjugate.
 * `Table.IsIsospinMultiplet`: the entries at a set of keys satisfy the quantum-number
   condition of a complete isospin multiplet.
 
 ## Main statements
 
 * `Table.species_neg`: when no key is the negative of a key, as in a well-formed catalogue, the
-  species at the negated key is the antiparticle of the species at the key; in particular lookup
-  at negated keys preserves mass and width (`Table.mass_species_neg`, `Table.width_species_neg`).
+  species at the negated key is the antiparticle of a species at the key that is not
+  self-conjugate; in particular lookup at negated keys preserves mass and width
+  (`Table.mass_species_neg`, `Table.width_species_neg`). At the negated key of a self-conjugate
+  species there is none (`Table.species_neg_eq_none`).
 * `Table.IsWellFormed.mono`, `Table.species_mono`: a catalogue whose entries are among
   those of a well-formed catalogue is well formed, and every species it returns is returned by the
   larger catalogue, so what is looked up in a small catalogue is unchanged inside a larger one.
@@ -111,11 +116,13 @@ theorem IsWellFormed.mono {c' : Table} (hc : c.IsWellFormed)
 
 variable (c) in
 /-- The species at a Monte Carlo particle number: the stored species if the key is present, and
-otherwise the antiparticle of the species stored at the negated key. The body is exposed so that
-lookup in a concrete catalogue computes. -/
+otherwise the antiparticle of the species stored at the negated key, provided that species is not
+self-conjugate (its record is not a fixed point of `QuantumRecord.antiparticle`). The body is
+exposed so that lookup in a concrete catalogue computes. -/
 @[expose]
 def species (k : ℤ) : Option Species :=
-  (c.lookup k).or ((c.lookup (-k)).map Species.antiparticle)
+  (c.lookup k).or (((c.lookup (-k)).filter fun s =>
+    !decide (Function.IsFixedPt QuantumRecord.antiparticle s.record)).map Species.antiparticle)
 
 /-- At a key that is present, `species` returns the stored species. -/
 @[simp]
@@ -123,55 +130,77 @@ theorem species_of_mem {k : ℤ} (hk : k ∈ c) : c.species k = c.lookup k :=
   Option.or_of_isSome (AList.lookup_isSome.mpr hk)
 
 /-- At a key that is absent, `species` returns the antiparticle of the species at the negated
-key, if there is one. -/
+key, if there is one and it is not self-conjugate. -/
 @[simp]
 theorem species_of_notMem {k : ℤ} (hk : k ∉ c) :
-    c.species k = (c.lookup (-k)).map Species.antiparticle := by
+    c.species k = ((c.lookup (-k)).filter fun s =>
+      !decide (Function.IsFixedPt QuantumRecord.antiparticle s.record)).map
+        Species.antiparticle := by
   simp [species, AList.lookup_eq_none.mpr hk]
 
 /-- A species is returned at a key exactly when it is stored there, or the key is absent and it is
-the antiparticle of a species stored at the negated key. -/
+the antiparticle of a species stored at the negated key that is not self-conjugate. -/
 theorem mem_species_iff {k : ℤ} {s : Species} :
-    s ∈ c.species k ↔ s ∈ c.lookup k ∨ (k ∉ c ∧ ∃ t ∈ c.lookup (-k), t.antiparticle = s) := by
+    s ∈ c.species k ↔ s ∈ c.lookup k ∨ (k ∉ c ∧ ∃ t ∈ c.lookup (-k),
+      ¬ Function.IsFixedPt QuantumRecord.antiparticle t.record ∧ t.antiparticle = s) := by
   by_cases hk : k ∈ c
   · simp [hk]
-  · simp [hk, AList.lookup_eq_none.mpr hk]
+  · simp [hk, AList.lookup_eq_none.mpr hk, and_assoc]
 
-/-- `species` is defined at a key exactly when the key or its negative is present. -/
+/-- `species` is defined at a key exactly when the key is present, or the species stored at its
+negative is not self-conjugate. -/
 @[simp]
-theorem isSome_species_iff {k : ℤ} : (c.species k).isSome ↔ k ∈ c ∨ -k ∈ c := by
-  by_cases hk : k ∈ c <;> simp [AList.lookup_isSome, hk]
+theorem isSome_species_iff {k : ℤ} : (c.species k).isSome ↔
+    k ∈ c ∨ ∃ t ∈ c.lookup (-k), ¬ Function.IsFixedPt QuantumRecord.antiparticle t.record := by
+  by_cases hk : k ∈ c
+  · simp [AList.lookup_isSome, hk]
+  · simp [hk, Option.any_eq_true]
 
 /-- In a catalogue in which no key is the negative of a key, as in a well-formed one
-(`Table.IsWellFormed.neg_notMem`), the species at the negated key is the antiparticle of the
-species at the key. -/
-theorem species_neg (hc : ∀ k ∈ c, -k ∉ c) (k : ℤ) :
-    c.species (-k) = (c.species k).map Species.antiparticle := by
-  by_cases hk : k ∈ c
-  · rw [species_of_notMem (hc k hk), neg_neg, species_of_mem hk]
-  · rw [species_of_notMem hk]
-    by_cases hk' : -k ∈ c
-    · simp [species_of_mem hk', Option.map_map, Function.comp_def]
-    · rw [species_of_notMem hk', neg_neg]
-      simp [AList.lookup_eq_none.mpr hk, AList.lookup_eq_none.mpr hk']
+(`Table.IsWellFormed.neg_notMem`), the species at the negated key is the antiparticle of a species
+at the key that is not self-conjugate. Applied twice, it shows that lookup at negated keys is an
+involution on such species. -/
+theorem species_neg (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k)
+    (hsc : ¬ Function.IsFixedPt QuantumRecord.antiparticle s.record) :
+    c.species (-k) = some s.antiparticle := by
+  rcases mem_species_iff.mp hs with hs | ⟨hk, t, ht, -, rfl⟩
+  · rw [species_of_notMem (hc k (AList.lookup_isSome.mp (Option.isSome_of_mem hs))), neg_neg,
+      Option.mem_def.mp hs]
+    simp [hsc]
+  · rw [species_of_mem (AList.lookup_isSome.mp (Option.isSome_of_mem ht)), Option.mem_def.mp ht,
+      Species.antiparticle_antiparticle]
 
-/-- In a catalogue in which no key is the negative of a key, lookup at the negated key returns
-the same mass. -/
-theorem mass_species_neg (hc : ∀ k ∈ c, -k ∉ c) (k : ℤ) :
-    (c.species (-k)).map Species.mass = (c.species k).map Species.mass := by
-  simp [species_neg hc, Option.map_map, Function.comp_def]
+/-- In a catalogue in which no key is the negative of a key, there is no species at the negated
+key of a self-conjugate species. -/
+theorem species_neg_eq_none (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species}
+    (hs : s ∈ c.species k) (hsc : Function.IsFixedPt QuantumRecord.antiparticle s.record) :
+    c.species (-k) = none := by
+  rcases mem_species_iff.mp hs with hs | ⟨-, t, -, ht, rfl⟩
+  · rw [species_of_notMem (hc k (AList.lookup_isSome.mp (Option.isSome_of_mem hs))), neg_neg,
+      Option.mem_def.mp hs]
+    simp [hsc]
+  · refine absurd ?_ ht
+    simpa [Function.IsFixedPt, eq_comm] using congrArg QuantumRecord.antiparticle hsc
 
-/-- In a catalogue in which no key is the negative of a key, lookup at the negated key returns
-the same width. -/
-theorem width_species_neg (hc : ∀ k ∈ c, -k ∉ c) (k : ℤ) :
-    (c.species (-k)).map Species.width = (c.species k).map Species.width := by
-  simp [species_neg hc, Option.map_map, Function.comp_def]
+/-- In a catalogue in which no key is the negative of a key, lookup at the negated key of a
+species that is not self-conjugate returns the same mass. -/
+theorem mass_species_neg (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k)
+    (hsc : ¬ Function.IsFixedPt QuantumRecord.antiparticle s.record) :
+    (c.species (-k)).map Species.mass = some s.mass := by
+  simp [species_neg hc hs hsc]
+
+/-- In a catalogue in which no key is the negative of a key, lookup at the negated key of a
+species that is not self-conjugate returns the same width. -/
+theorem width_species_neg (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k)
+    (hsc : ¬ Function.IsFixedPt QuantumRecord.antiparticle s.record) :
+    (c.species (-k)).map Species.width = some s.width := by
+  simp [species_neg hc hs hsc]
 
 /-- Every species a well-formed catalogue returns, stored or obtained as an antiparticle, is well
 formed. -/
 theorem IsWellFormed.isWellFormed_of_mem_species (hc : c.IsWellFormed) {k : ℤ} {s : Species}
     (hs : s ∈ c.species k) : s.IsWellFormed := by
-  rcases mem_species_iff.mp hs with hs | ⟨-, t, ht, rfl⟩
+  rcases mem_species_iff.mp hs with hs | ⟨-, t, ht, -, rfl⟩
   · exact hc.isWellFormed_of_mem_lookup hs
   · exact (hc.isWellFormed_of_mem_lookup ht).antiparticle
 
@@ -182,12 +211,12 @@ theorem species_mono {c' : Table} (hc : ∀ k ∈ c, -k ∉ c) (h : c'.entries �
     {k : ℤ} {s : Species} (hs : s ∈ c'.species k) : s ∈ c.species k := by
   have hlookup : ∀ {j : ℤ} {t : Species}, t ∈ c'.lookup j → t ∈ c.lookup j := fun ht =>
     AList.mem_lookup_iff.mpr (h (AList.mem_lookup_iff.mp ht))
-  rcases mem_species_iff.mp hs with hs | ⟨-, t, ht, rfl⟩
+  rcases mem_species_iff.mp hs with hs | ⟨-, t, ht, htsc, rfl⟩
   · exact mem_species_iff.mpr (Or.inl (hlookup hs))
   · have ht' := hlookup ht
     have hk' : k ∉ c := by
       simpa using hc _ (AList.lookup_isSome.mp (Option.isSome_of_mem ht'))
-    exact mem_species_iff.mpr (Or.inr ⟨hk', t, ht', rfl⟩)
+    exact mem_species_iff.mpr (Or.inr ⟨hk', t, ht', htsc, rfl⟩)
 
 end Table
 
@@ -243,39 +272,48 @@ theorem IsIsospinMultiplet.sameMultipletQuantumNumbers (h : c.IsIsospinMultiplet
   obtain rfl := Option.mem_unique ht' hs'
   exact hsame.trans hsame'.symm
 
+/-- The multiplet condition holds with any member in place of the witness: every member has the
+multiplet quantum numbers of `s` and a charge `isospinCharges` admits, every admitted charge
+occurs, and there are `2I + 1` members, with `2I` and the baryon-number and flavour sum read off
+`s`. -/
+private theorem IsIsospinMultiplet.spec_of_mem (h : c.IsIsospinMultiplet ks) {k : ℤ}
+    (hk : k ∈ ks) {s : Species} (hs : s ∈ c.species k) {i : ℕ} (hi : i ∈ s.record.twoI) :
+    (∀ k' ∈ ks, ∃ s' ∈ c.species k', s'.record.SameMultipletQuantumNumbers s.record ∧
+      s'.record.charge3 ∈ isospinCharges i s.record.baryonFlavorSum3) ∧
+    (∀ q ∈ isospinCharges i s.record.baryonFlavorSum3,
+      ∃ k' ∈ ks, ∃ s' ∈ c.species k', s'.record.charge3 = q) ∧
+    ks.card = i + 1 := by
+  obtain ⟨-, -, s₀, -, i₀, hi₀, hmem, hsurj, hcard⟩ := h
+  obtain ⟨t, ht, hsame, -⟩ := hmem k hk
+  obtain rfl := Option.mem_unique ht hs
+  obtain rfl : i = i₀ := Option.mem_unique (hsame.twoI_eq ▸ hi) hi₀
+  rw [hsame.baryonFlavorSum3_eq]
+  refine ⟨fun k' hk' => ?_, hsurj, hcard⟩
+  obtain ⟨s', hs', hsame', hq'⟩ := hmem k' hk'
+  exact ⟨s', hs', hsame'.trans hsame.symm, hq'⟩
+
 /-- The charge of every member of a set satisfying the multiplet condition is one of the charges
 `isospinCharges` admits, with the doubled isospin and the baryon-number and flavour sum read off
 that member. -/
 theorem IsIsospinMultiplet.charge3_mem_isospinCharges (h : c.IsIsospinMultiplet ks) {k : ℤ}
     (hk : k ∈ ks) {s : Species} (hs : s ∈ c.species k) {i : ℕ} (hi : i ∈ s.record.twoI) :
     s.record.charge3 ∈ isospinCharges i s.record.baryonFlavorSum3 := by
-  obtain ⟨-, -, s₀, -, i₀, hi₀, hmem, -, -⟩ := h
-  obtain ⟨t, ht, hsame, hq⟩ := hmem k hk
-  obtain rfl := Option.mem_unique ht hs
-  obtain rfl : i = i₀ := Option.mem_unique (hsame.twoI_eq ▸ hi) hi₀
-  rwa [hsame.baryonFlavorSum3_eq]
+  obtain ⟨t, ht, -, hq⟩ := (h.spec_of_mem hk hs hi).1 k hk
+  rwa [Option.mem_unique ht hs] at hq
 
 /-- Every charge `isospinCharges` admits, with the doubled isospin and the baryon-number and
 flavour sum read off any member, occurs in a set satisfying the multiplet condition. -/
 theorem IsIsospinMultiplet.exists_charge3_eq (h : c.IsIsospinMultiplet ks) {k : ℤ}
     (hk : k ∈ ks) {s : Species} (hs : s ∈ c.species k) {i : ℕ} (hi : i ∈ s.record.twoI) {q : ℤ}
     (hq : q ∈ isospinCharges i s.record.baryonFlavorSum3) :
-    ∃ k' ∈ ks, ∃ s' ∈ c.species k', s'.record.charge3 = q := by
-  obtain ⟨-, -, s₀, -, i₀, hi₀, hmem, hsurj, -⟩ := h
-  obtain ⟨t, ht, hsame, -⟩ := hmem k hk
-  obtain rfl := Option.mem_unique ht hs
-  obtain rfl : i = i₀ := Option.mem_unique (hsame.twoI_eq ▸ hi) hi₀
-  exact hsurj q (hsame.baryonFlavorSum3_eq ▸ hq)
+    ∃ k' ∈ ks, ∃ s' ∈ c.species k', s'.record.charge3 = q :=
+  (h.spec_of_mem hk hs hi).2.1 q hq
 
 /-- A complete isospin multiplet of doubled isospin `2I` has `2I + 1` members, where `2I` may be
 read off any member. -/
 theorem IsIsospinMultiplet.card_eq (h : c.IsIsospinMultiplet ks) {k : ℤ} (hk : k ∈ ks)
-    {s : Species} (hs : s ∈ c.species k) {i : ℕ} (hi : i ∈ s.record.twoI) : ks.card = i + 1 := by
-  obtain ⟨k₀, -, s₀, -, i₀, hi₀, hmem, -, hcard⟩ := h
-  obtain ⟨s', hs', hsame, -⟩ := hmem k hk
-  obtain rfl : s' = s := Option.mem_unique hs' hs
-  obtain rfl : i = i₀ := Option.mem_unique (hsame.twoI_eq ▸ hi) hi₀
-  exact hcard
+    {s : Species} (hs : s ∈ c.species k) {i : ℕ} (hi : i ∈ s.record.twoI) : ks.card = i + 1 :=
+  (h.spec_of_mem hk hs hi).2.2
 
 /-- Distinct members of a complete isospin multiplet have distinct electric charges. -/
 theorem IsIsospinMultiplet.eq_of_charge3_eq (h : c.IsIsospinMultiplet ks) {k k' : ℤ}
@@ -305,7 +343,8 @@ end Table
 -- close to the tabulated ones. It is well formed; the negative pion is returned at the key
 -- `-211` with negative charge and the charged-pion mass; the pion triplet `{211, 111, -211}` has
 -- two distinct central masses and is a complete isospin multiplet, while the pair `{211, 111}`
--- is not.
+-- is not. The self-conjugate neutral pion has no negated key, so nothing is returned at `-111` and
+-- `{211, -111, -211}` is not a multiplet.
 example :
     let piPlus : Species :=
       { record :=
@@ -334,7 +373,8 @@ example :
       ((c.species (-211)).bind Species.mass).map Measured.value = some (13957039 / 10 ^ 8) ∧
       ((c.species 211).bind Species.mass).map Measured.value ≠
         ((c.species 111).bind Species.mass).map Measured.value ∧
-      c.IsIsospinMultiplet {211, 111, -211} ∧ ¬ c.IsIsospinMultiplet {211, 111} := by
+      c.IsIsospinMultiplet {211, 111, -211} ∧ ¬ c.IsIsospinMultiplet {211, 111} ∧
+      c.species (-111) = none ∧ ¬ c.IsIsospinMultiplet {211, -111, -211} := by
   decide +kernel
 
 -- Storing a species at the key zero, or at both a key and its negative, makes a table ill
