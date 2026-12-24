@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Data.Multiset.AddSub
+public import EpsilonEridani.Mathematics.Data.Sym.Sym2
 public import EpsilonEridani.QFT.Jets.Algorithm.Distance
 public import EpsilonEridani.QFT.Jets.Observable.Recombination
 
@@ -307,6 +308,16 @@ theorem isPairTieFree_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2)
   subst hr0
   exact (Multiset.cons_cons_eq_cons_singleton_iff.1 (hr'.trans hr.symm)).2.symm
 
+/-- The only pair at two distinct positions of a two-element multiset `a ::ₘ {b}` is `a`, `b` in
+one order or the other, so its pair distance is `m.pairDist a b`. -/
+theorem ClusteringMeasure.pairDist_eq_of_cons_cons_eq_cons_singleton (m : ClusteringMeasure V)
+    {a b c d : V} {r : Multiset V} (h : c ::ₘ d ::ₘ r = a ::ₘ {b}) :
+    m.pairDist c d = m.pairDist a b := by
+  rcases Sym2.eq_iff.1 (Multiset.cons_cons_eq_cons_singleton_iff.1 h).2 with
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · rfl
+  · exact m.pairDist_comm _ _
+
 /-- When no pair distance is tied and the pair `a`, `b` meets the merge conditions, the beam
 condition of a member `c` fails on that pair, so a merge of `a` with `b` and a beam step on `c` do
 not both apply. -/
@@ -332,6 +343,14 @@ theorem ClusterStep.beam_of_beamDist_eq {a c : V} {rest : Multiset V} (jets : Mu
   refine .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
     fun e f r he => hpair e f (a ::ₘ r) ?_
   rw [← he, Multiset.cons_swap a e, Multiset.cons_swap a f]
+
+/-- A single remaining pseudojet `a` is declared a completed jet: there is no other pseudojet to
+compare its beam distance with and no pair to merge. -/
+theorem ClusterStep.beam_singleton (a : V) (jets : Multiset V) :
+    ClusterStep m R yCut ⟨a ::ₘ 0, jets⟩ ⟨0, a ::ₘ jets⟩ :=
+  .beam a 0 jets (fun _ _ => by simp_all) fun _ _ _ h => by
+    have := congrArg Multiset.card h
+    simp at this
 
 /-- Merging the same unordered pair of two decompositions `a ::ₘ b ::ₘ rest = c ::ₘ d ::ₘ rest'`
 of a multiset of pseudojets gives the same pseudojets. -/
@@ -550,15 +569,13 @@ theorem reflTransGen_clusterStep_absSub_tie :
     have h₁ := clusterStep_absSub_merge 0 1 1 (2 ::ₘ 0) (by norm_num) (by simp) (by norm_num)
       (by norm_num)
     have h₂ := clusterStep_absSub_merge 1 2 3 0 (by norm_num) (by simp) (by norm_num) (by norm_num)
-    have h₃ := clusterStep_absSub_beam 3 0 0 (by simp) (by simp)
-    exact .head h₁ (.head h₂ (.single h₃))
+    exact .head h₁ (.head h₂ (.single (.beam_singleton 3 0)))
   · -- merge `1` with `2`, and complete the jets `3` and `0`
     have h₁ := clusterStep_absSub_merge 1 2 3 (0 ::ₘ 0) (by norm_num) (by simp) (by norm_num)
       (by norm_num)
     have h₂ := clusterStep_absSub_beam 3 (0 ::ₘ 0) 0 (by norm_num) (by simp)
-    have h₃ := clusterStep_absSub_beam 0 0 (3 ::ₘ 0) (by simp) (by simp)
     rw [Multiset.cons_swap 0 1, Multiset.cons_swap 0 2]
-    exact .head h₁ (.head h₂ (.single h₃))
+    exact .head h₁ (.head h₂ (.single (.beam_singleton 0 (3 ::ₘ 0))))
 
 /-- The hypothesis of `eq_of_reflTransGen_clusterStep_of_isPairTieFree` cannot be dropped: in the
 tie `reflTransGen_clusterStep_absSub_tie`, where only two pair distances are tied, the two merge
