@@ -63,14 +63,6 @@ theorem isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two : IsOnePar
   · rintro ⟨hv, h⟩
     exact (isEdgeConnected_two_iff_connected_and_forall_not_isBridge hv).mp h
 
-/-- One-particle irreducibility is invariant under multigraph isomorphism. -/
-theorem _root_.EpsilonEridani.Graph.Iso.isOneParticleIrreducible_iff
-    {α' β' : Type*} {K : Graph α' β'} (f : Iso G K) :
-    K.IsOneParticleIrreducible ↔ G.IsOneParticleIrreducible := by
-  rw [isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two,
-    isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two, f.isEdgeConnected_iff,
-    ← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort, f.vertexEquiv.nonempty_congr]
-
 /-- A 1PI graph is connected and remains connected after cutting any individual edge. -/
 theorem isOneParticleIrreducible_iff_connected_deleteEdges : IsOneParticleIrreducible G ↔
     G.Connected ∧ ∀ e, (G.deleteEdges {e}).Connected := by
@@ -172,3 +164,15 @@ theorem exists_overlapping_isOneParticleIrreducible_not_isOneParticleIrreducible
     decide
 
 end Graph
+
+namespace EpsilonEridani.GraphIso
+
+/-- One-particle irreducibility is invariant under multigraph isomorphism. -/
+theorem isOneParticleIrreducible_iff {α β α' β' : Type*}
+    {G : Graph α β} {H : Graph α' β'} (f : G.Iso H) :
+    H.IsOneParticleIrreducible ↔ G.IsOneParticleIrreducible := by
+  rw [Graph.isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two,
+    Graph.isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two, f.isEdgeConnected_iff,
+    ← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort, f.vertexEquiv.nonempty_congr]
+
+end EpsilonEridani.GraphIso
