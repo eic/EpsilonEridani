@@ -130,9 +130,7 @@ private theorem isPairTieFree_of_reflTransGen_absSub_tie (hε₀ : ε ≠ 0) (h�
 
 /-- Off the tie on the right, `0 < ε < 1 / 2`, the pair `1 + ε`, `2` at the smallest pair
 distance `1 - ε` is merged first, and the merged pseudojet `3 + ε` is farther than the cut from
-`0`: the jets of `{0, 1 + ε, 2}` are `0` and `3 + ε`. No pair distance below the cut is tied at any
-state a clustering of `{0, 1 + ε, 2}` passes through, so this is the outcome of the clustering and
-not only of the choice made in `jets`. -/
+`0`: the jets of `{0, 1 + ε, 2}` are `0` and `3 + ε`. -/
 theorem jets_absSub_tie_of_pos (h₀ : 0 < ε) (h₁ : ε < 1 / 2) :
     jets (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ) (0 ::ₘ (1 + ε) ::ₘ 2 ::ₘ 0) =
       0 ::ₘ (3 + ε) ::ₘ 0 := by
@@ -160,9 +158,7 @@ theorem jets_absSub_tie_of_pos (h₀ : 0 < ε) (h₁ : ε < 1 / 2) :
 
 /-- Off the tie on the left, `-1 / 2 < ε < 0`, the pair `0`, `1 + ε` at the smallest pair
 distance `1 + ε` is merged first, and the merged pseudojet `1 + ε` is then merged with `2`: the
-jets of `{0, 1 + ε, 2}` are the single jet `3 + ε`. No pair distance below the cut is tied at any
-state a clustering of `{0, 1 + ε, 2}` passes through, so this is the outcome of the clustering and
-not only of the choice made in `jets`. -/
+jets of `{0, 1 + ε, 2}` are the single jet `3 + ε`. -/
 theorem jets_absSub_tie_of_neg (h₀ : -(1 / 2) < ε) (h₁ : ε < 0) :
     jets (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ) (0 ::ₘ (1 + ε) ::ₘ 2 ::ₘ 0) =
       (3 + ε) ::ₘ 0 := by
