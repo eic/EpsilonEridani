@@ -21,6 +21,8 @@ the edge set. Reachability transfers to any graph joining the ends of every edge
 whose vertices are vertices of `G` and which joins every pair that `G` joins has at most as many
 components as `G`; graphs with the same reachability relation have equally many components.
 Every connected subgraph is contained in a unique connected component.
+A component transversal, `Graph.IsComponentTransversal`, is a set of vertices with exactly one
+vertex in each connected component; every graph has one.
 
 `Graph.Reachable.of_forall_isLink_reachable` is adapted from TauCeti's
 `SimpleGraph.Reachable.of_forall_adj_reachable`
@@ -114,22 +116,6 @@ theorem Reachable.eq_of_forall_isLink {δ : Sort*} (h : G.Reachable x y) (f : α
     (hf : ∀ ⦃e a b⦄, G.IsLink e a b → f a = f b) : f x = f y :=
   h.elim fun p => p.eq_of_forall_isLink f hf
 
-/-- A function on a set of points containing the vertices of `G`, such as the vertex set of `G` or
-of a larger graph, that identifies the endpoints of every edge of `G` identifies any two reachable
-vertices. -/
-theorem Reachable.eq_of_forall_isLink_subtype {δ : Sort*} {s : Set α} {x y : s}
-    (h : G.Reachable x y) (hs : V(G) ⊆ s) (f : s → δ)
-    (hf : ∀ ⦃e⦄ ⦃a b : s⦄, G.IsLink e a b → f a = f b) : f x = f y := by
-  obtain ⟨x, hx⟩ := x
-  obtain ⟨y, hy⟩ := y
-  dsimp only at h
-  obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp h
-  clear h
-  induction p with
-  | nil => rfl
-  | cons e hlink p ih =>
-    exact (hf (a := ⟨_, hx⟩) (b := ⟨_, hs hlink.right_mem⟩) hlink).trans (ih _ hy)
-
 /-- In a graph without edges, reachable vertices coincide. -/
 theorem Reachable.eq_of_edgeSet_eq_empty (h : G.Reachable x y) (hG : E(G) = ∅) : x = y := by
   exact h.eq_of_forall_isLink id fun _ _ _ he => by
@@ -198,6 +184,35 @@ theorem finite_connectedComponent_of_componentCount_le [Finite G.ConnectedCompon
     have : IsEmpty V(H) := by rw [hEmpty]; infer_instance
     infer_instance
   · exact Nat.finite_of_card_ne_zero (by rw [← componentCount_def]; omega)
+
+/-- A set `R` of vertices of `G` is a *component transversal* when every connected component of `G`
+contains exactly one vertex of `R`: every vertex is joined to exactly one vertex of `R`. -/
+def IsComponentTransversal (G : Graph α β) (R : Set V(G)) : Prop :=
+  ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r
+
+/-- A set of vertices is a component transversal exactly when every vertex is joined to exactly one
+vertex of the set. -/
+theorem isComponentTransversal_iff {R : Set V(G)} :
+    G.IsComponentTransversal R ↔ ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r := (Iff.rfl)
+
+/-- Every graph has a component transversal: choose a vertex of each connected component. -/
+theorem exists_isComponentTransversal (G : Graph α β) :
+    ∃ R : Set V(G), G.IsComponentTransversal R := by
+  choose r hr using fun C : G.ConnectedComponent => C.property.nonempty
+  let f (C : G.ConnectedComponent) : V(G) := ⟨r C, C.property.le.vertexSet_mono (hr C)⟩
+  have hf (C : G.ConnectedComponent) : G.connectedComponentOf (f C) (f C).property = C :=
+    (C.eq_connectedComponentOf (hr C)).symm
+  refine ⟨Set.range f, isComponentTransversal_iff.mpr fun v =>
+    ⟨f (G.connectedComponentOf v v.property), ⟨⟨_, rfl⟩, ?_⟩, ?_⟩⟩
+  · exact (connectedComponentOf_eq_connectedComponentOf_iff _ _).mp (hf _).symm
+  · rintro _ ⟨⟨C, rfl⟩, hC⟩
+    rw [(connectedComponentOf_eq_connectedComponentOf_iff v.property (f C).property).mpr hC, hf]
+
+/-- In a connected graph every single vertex is a component transversal. -/
+theorem Connected.isComponentTransversal_singleton (hG : G.Connected) (r : V(G)) :
+    G.IsComponentTransversal {r} :=
+  isComponentTransversal_iff.mpr fun v =>
+    ⟨r, ⟨rfl, hG.reachable v.property r.property⟩, fun _ hs => hs.1⟩
 
 /-- A connected graph has finitely many connected components. -/
 theorem Connected.finite_connectedComponent (hG : G.Connected) :

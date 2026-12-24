@@ -34,8 +34,8 @@ to it, and parallel edges contribute the sum of their weights.
 * `Graph.Orientation.weightedLapMatrix_apply_self` and
   `Graph.Orientation.weightedLapMatrix_apply_of_ne`: the entries of the weighted Laplacian in terms
   of the edges of the graph.
-* `Graph.mulVecLin_weightedLapMatrix_inv`: for reciprocal lengths as weights, the weighted Laplacian
-  is the matrix of TauCeti's operator `Graph.edgeLaplacian`.
+* `Graph.edgeLaplacian_eq_mulVecLin_weightedLapMatrix`: TauCeti's operator `Graph.edgeLaplacian` is
+  given by the weighted Laplacian with the reciprocal lengths as weights.
 * `Graph.Orientation.weightedLapMatrix_ofSimpleGraph`: for a simple graph with unit weights, the
   weighted Laplacian is `SimpleGraph.lapMatrix`.
 
@@ -97,9 +97,9 @@ theorem Orientation.weightedLapMatrix_eq [NonAssocRing K] (o o' : G.Orientation)
   simp only [weightedLapMatrix_apply]
   refine sum_congr rfl fun e _ => ?_
   -- The two orientations agree on `e` or are opposite, which changes both factors by a sign.
-  obtain ⟨ht, hh⟩ | ⟨ht, hh⟩ := (o.isLink e).eq_and_eq_or_eq_and_eq (o'.isLink e)
-  · simp only [signedIncMatrix_apply, Subtype.ext ht, Subtype.ext hh]
-  · simp only [signedIncMatrix_apply, Subtype.ext ht, Subtype.ext hh]
+  obtain ⟨ht, hh⟩ | ⟨ht, hh⟩ := o.tail_eq_and_head_eq_or_tail_eq_and_head_eq o' e
+  · simp only [signedIncMatrix_apply, ht, hh]
+  · simp only [signedIncMatrix_apply, ht, hh]
     split_ifs <;> simp
 
 /-- **Diagonal entries of the weighted Laplacian.** The entry at a vertex `v` is the sum of the
@@ -109,15 +109,7 @@ theorem Orientation.weightedLapMatrix_apply_self [NonAssocRing K] (o : G.Orienta
     weightedLapMatrix o.tail o.head x v v = ∑ e : E(G), if G.IsNonloopAt e v then x e else 0 := by
   rw [weightedLapMatrix_apply]
   refine sum_congr rfl fun e _ => ?_
-  have he : G.IsNonloopAt e v ↔
-      o.tail e = v ∧ o.head e ≠ v ∨ o.tail e ≠ v ∧ o.head e = v := by
-    simp only [IsNonloopAt, (o.isLink e).isLink_iff, ne_eq, Subtype.ext_iff]
-    constructor
-    · rintro ⟨y, hy, ⟨ht, rfl⟩ | ⟨rfl, hh⟩⟩
-      exacts [.inl ⟨ht, hy⟩, .inr ⟨hy, hh⟩]
-    · rintro (⟨ht, hh⟩ | ⟨ht, hh⟩)
-      exacts [⟨_, hh, .inl ⟨ht, rfl⟩⟩, ⟨_, ht, .inr ⟨rfl, hh⟩⟩]
-  simp only [he, signedIncMatrix_apply]
+  simp only [o.isNonloopAt_iff, signedIncMatrix_apply]
   split_ifs <;> simp_all
 
 /-- **Off-diagonal entries of the weighted Laplacian.** The entry at two distinct vertices is minus
@@ -133,14 +125,14 @@ theorem Orientation.weightedLapMatrix_apply_of_ne [NonAssocRing K] (o : G.Orient
   simp only [he, signedIncMatrix_apply]
   split_ifs <;> simp_all
 
-/-- For the reciprocals of rational edge lengths as weights, the weighted Laplacian is the matrix of
-the Laplacian operator `Graph.edgeLaplacian`. -/
-theorem mulVecLin_weightedLapMatrix_inv [Field K] [Fintype V(G)] (tail head : E(G) → V(G))
-    (length : E(G) → ℚ) :
-    (weightedLapMatrix tail head fun e => (length e : K)⁻¹).mulVecLin =
-      edgeLaplacian K tail head length := by
+/-- The Laplacian operator `Graph.edgeLaplacian` for rational edge lengths is multiplication by the
+weighted Laplacian with the reciprocal lengths as weights. -/
+theorem edgeLaplacian_eq_mulVecLin_weightedLapMatrix [Field K] [Fintype V(G)]
+    (tail head : E(G) → V(G)) (length : E(G) → ℚ) :
+    edgeLaplacian K tail head length =
+      (weightedLapMatrix tail head fun e => (length e : K)⁻¹).mulVecLin := by
   classical
-  refine LinearMap.ext fun f => funext fun v => ?_
+  refine LinearMap.ext fun f => funext fun v => Eq.symm ?_
   have hd : signedIncMatrix K tail head *ᵥ f = edgeDifferential tail head f := by
     rw [← mulVecLin_apply, ← edgeDifferentialLinear_eq_mulVecLin, edgeDifferentialLinear_apply]
   rw [weightedLapMatrix_eq_mul, mulVecLin_apply, ← mulVec_mulVec, hd, edgeLaplacian_apply,

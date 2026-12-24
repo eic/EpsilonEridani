@@ -69,7 +69,7 @@ determinant of the Laplacian weighted by the inverse variables, with the rows an
 vertex of each connected component deleted. -/
 theorem eval_symanzikU_eq_finprod_mul_det [Field K] [DecidableEq V(G)] [Finite V(G)]
     [Fintype E(G)] {R : Set V(G)} [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation)
-    (hR : ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r) (hx : ∀ e ∈ E(G), x e ≠ 0) :
+    (hR : G.IsComponentTransversal R) (hx : ∀ e ∈ E(G), x e ≠ 0) :
     eval x (symanzikU K G) =
       (∏ᶠ e ∈ E(G), x e) *
         (reducedWeightedLapMatrix o.tail o.head (fun e => (x e)⁻¹) R).det := by

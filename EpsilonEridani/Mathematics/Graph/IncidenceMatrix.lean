@@ -61,6 +61,17 @@ universe u w
 
 variable {α : Type u} {β : Type*} {G : Graph α β} [DecidableEq V(G)]
 
+/-- An edge is at `v` without being a self-loop exactly when one of its oriented ends is `v` and the
+other is not. -/
+theorem Orientation.isNonloopAt_iff {G : Graph α β} (o : G.Orientation) (e : E(G)) (v : V(G)) :
+    G.IsNonloopAt e v ↔ o.tail e = v ∧ o.head e ≠ v ∨ o.tail e ≠ v ∧ o.head e = v := by
+  simp only [IsNonloopAt, (o.isLink e).isLink_iff, ne_eq, Subtype.ext_iff]
+  constructor
+  · rintro ⟨y, hy, ⟨ht, rfl⟩ | ⟨rfl, hh⟩⟩
+    exacts [.inl ⟨ht, hy⟩, .inr ⟨hy, hh⟩]
+  · rintro (⟨ht, hh⟩ | ⟨ht, hh⟩)
+    exacts [⟨_, hh, .inl ⟨ht, rfl⟩⟩, ⟨_, ht, .inr ⟨rfl, hh⟩⟩]
+
 section Entries
 
 variable (R : Type*) [AddGroupWithOne R] (o : G.Orientation)
@@ -106,21 +117,18 @@ theorem sum_signedIncMatrix_apply (R : Type*) [AddCommGroupWithOne R] [Fintype V
 
 /-- A submatrix of the signed incidence matrix on distinct vertices `c i` sends `f` to the
 differences, along the selected edges, of the extension of `f` by zero to all vertices. -/
-theorem submatrix_signedIncMatrix_mulVec (R : Type*) [NonAssocRing R] {ι κ : Type*} [Fintype ι]
-    (tail head : E(G) → V(G)) (g : κ → E(G)) {c : ι → V(G)} (hc : Function.Injective c)
-    (f : ι → R) :
+theorem submatrix_signedIncMatrix_mulVec (R : Type*) [NonAssocRing R] [Finite V(G)] {ι κ : Type*}
+    [Fintype ι] (tail head : E(G) → V(G)) (g : κ → E(G)) {c : ι → V(G)}
+    (hc : Function.Injective c) (f : ι → R) :
     (signedIncMatrix R tail head).submatrix g c *ᵥ f =
       edgeDifferential tail head (Function.extend c f 0) ∘ g := by
-  classical
-  have hsum (v : V(G)) : ∑ i, (if v = c i then f i else 0) = Function.extend c f 0 v := by
-    by_cases hv : ∃ i, c i = v
-    · obtain ⟨i, rfl⟩ := hv
-      simp [hc.extend_apply, hc.eq_iff]
-    · rw [Function.extend_apply' _ _ _ hv, Pi.zero_apply]
-      exact sum_eq_zero fun i _ => ite_eq_right fun h => hv ⟨i, h.symm⟩
+  let := Fintype.ofFinite V(G)
   funext j
-  simp only [mulVec, dotProduct, submatrix_apply, signedIncMatrix_apply, sub_mul, ite_mul, one_mul,
-    zero_mul, sum_sub_distrib, hsum, Function.comp_apply, edgeDifferential_apply]
+  have hrow : ((signedIncMatrix R tail head).submatrix g c *ᵥ f) j =
+      ((signedIncMatrix R tail head).row (g j) ∘ c) ⬝ᵥ f := by
+    simp only [mulVec, dotProduct, submatrix_apply, row_apply, Function.comp_apply]
+  rw [hrow, ← dotProduct_extend_zero hc, signedIncMatrix_row, sub_dotProduct,
+    single_one_dotProduct, single_one_dotProduct, Function.comp_apply, edgeDifferential_apply]
 
 /-- The signed incidence matrix is totally unimodular over any commutative ring, including
 when some of its edge rows are zero. -/

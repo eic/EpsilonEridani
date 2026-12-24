@@ -22,8 +22,12 @@ The rows of `Λ` sum to zero, so its determinant carries no information; the pri
 Deleting the rows and columns of a set `R` of vertices leaves a matrix with determinant
 `∑_F ∏_{e ∈ F} x e`, the sum over the forests `F` of `G` rooted at `R`. When `R` contains one vertex
 of each connected component of `G` these are the spanning forests of `G`, so the determinant is
-the same for every such `R`; for a connected graph this is Kirchhoff's matrix-tree theorem. Applied
-to inverse Schwinger parameters it gives the first Symanzik polynomial of a Feynman graph.
+the same for every such `R`; for a connected graph this is Kirchhoff's matrix-tree theorem. When `G`
+is connected and `R` has `k` vertices, the sum is over the spanning `k`-forests that separate the
+vertices of `R`. With the inverse Schwinger parameters of a Feynman graph as weights, `∏_e x_e`
+times the determinant for one vertex of each component is the first Symanzik polynomial at nonzero
+values of the parameters
+(`EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.eval_symanzikU_eq_finprod_mul_det`).
 
 The proof expands the minor by the Cauchy–Binet formula. The term of a set `T` of edges is the
 square of a minor of `B`, times the weight of `T`, and that minor is `1` or `-1` if `T` is a forest
@@ -38,10 +42,12 @@ rooted at `R` and `0` otherwise.
   Laplacian are sums over rooted forests.
 * `Graph.Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest`: the matrix-tree
   theorem, for one deleted vertex in each connected component.
-* `Graph.Orientation.det_reducedWeightedLapMatrix_eq_of_existsUnique`: the determinant does not
-  depend on which vertex of each connected component is deleted.
+* `Graph.Orientation.det_reducedWeightedLapMatrix_eq_of_isComponentTransversal`: the determinant
+  does not depend on which vertex of each connected component is deleted.
 * `Graph.Orientation.det_reducedWeightedLapMatrix_of_connected`: the matrix-tree theorem for a
   connected graph.
+* `Graph.Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningKForest`: for `k` deleted
+  vertices of a connected graph, the sum over the spanning `k`-forests separating them.
 
 ## References
 
@@ -98,7 +104,70 @@ private theorem ncard_range_add_ncard_eq_iff [Finite V(G)] (c : ι ≃ {v : V(G)
     ← Set.ncard_univ, Set.ncard_image_iff, Set.injOn_univ]
   exact Subtype.val_injective.of_comp_iff g
 
-variable [Fintype ι] [DecidableEq ι]
+variable [Fintype ι]
+
+/-- If the edges `g i` do not join `u` to any vertex of `R`, the submatrix of the incidence matrix
+on these edges and the vertices off `R` has a nonzero kernel vector: the indicator of the component
+of `u`. -/
+private theorem exists_submatrix_signedIncMatrix_mulVec_eq_zero [NonAssocRing K] [Nontrivial K]
+    [Finite V(G)] (o : G.Orientation) (c : ι ≃ {v : V(G) // v ∉ R}) (g : ι → E(G)) {u : V(G)}
+    (hu : ∀ r ∈ R, ¬ (G.restrict (Set.range fun i => (g i).val)).Reachable u r) :
+    ∃ f : ι → K, f ≠ 0 ∧
+      (signedIncMatrix K o.tail o.head).submatrix g (fun i => (c i).val) *ᵥ f = 0 := by
+  classical
+  have huR : u ∉ R := fun huR => hu u huR (Reachable.refl (by simp))
+  let H := G.restrict (Set.range fun i => (g i).val)
+  -- The extension by zero is the indicator of the vertices joined to `u`, as these avoid `R`.
+  have hext (v : V(G)) : Function.extend (fun i => (c i).val)
+      (fun i => if H.Reachable u (c i).val then (1 : K) else 0) 0 v =
+        if H.Reachable u v then 1 else 0 := by
+    by_cases hv : v ∈ R
+    · rw [extend_apply_of_mem c _ hv, ite_eq_right (hu v hv)]
+    · obtain ⟨i, rfl⟩ : ∃ i, (c i).val = v := ⟨c.symm ⟨v, hv⟩, by simp⟩
+      rw [extend_apply_val]
+  refine ⟨fun i => if H.Reachable u (c i).val then 1 else 0, fun h0 => ?_, ?_⟩
+  · have hu1 := congrFun h0 (c.symm ⟨u, huR⟩)
+    simp [H] at hu1
+  · rw [submatrix_signedIncMatrix_mulVec K o.tail o.head g
+      (c := fun i => (c i).val) (Subtype.val_injective.comp c.injective)]
+    funext j
+    have hj : H.Reachable (o.tail (g j)) (o.head (g j)) :=
+      (o.isLink (g j)).reachable_restrict ⟨j, rfl⟩
+    rw [Function.comp_apply, edgeDifferential_apply, hext, hext, Pi.zero_apply, sub_eq_zero]
+    exact if_congr ⟨fun h => h.trans hj, fun h => h.trans hj.symm⟩ rfl rfl
+
+/-- If the edges `g i` join every vertex to a vertex of `R`, the submatrix of the incidence matrix
+on these edges and the vertices off `R` has trivial kernel: a kernel vector, extended by zero, is
+constant on each component, and each component contains a vertex of `R`. -/
+private theorem eq_zero_of_submatrix_signedIncMatrix_mulVec_eq_zero [NonAssocRing K]
+    [Finite V(G)] (o : G.Orientation) (c : ι ≃ {v : V(G) // v ∉ R}) (g : ι → E(G))
+    (h : ∀ v : V(G), ∃ r ∈ R, (G.restrict (Set.range fun i => (g i).val)).Reachable v r)
+    {f : ι → K}
+    (hf : (signedIncMatrix K o.tail o.head).submatrix g (fun i => (c i).val) *ᵥ f = 0) :
+    f = 0 := by
+  rw [submatrix_signedIncMatrix_mulVec K o.tail o.head g
+    (c := fun i => (c i).val) (Subtype.val_injective.comp c.injective)] at hf
+  let H := G.restrict (Set.range fun i => (g i).val)
+  have hle : H ≤ G := restrict_le
+  have hd : edgeDifferential (o.restrict hle).tail (o.restrict hle).head
+      (Function.extend (fun i => (c i).val) f 0 ∘ Set.inclusion hle.vertexSet_mono) = 0 := by
+    funext e
+    obtain ⟨j, hj⟩ : e.val ∈ Set.range fun i => (g i).val :=
+      ((G.edgeSet_restrict _).subset e.property).2
+    have he : Set.inclusion hle.edgeSet_mono e = g j := Subtype.ext hj.symm
+    have ht : Set.inclusion hle.vertexSet_mono ((o.restrict hle).tail e) = o.tail (g j) :=
+      Subtype.ext (by simp [← he])
+    have hh : Set.inclusion hle.vertexSet_mono ((o.restrict hle).head e) = o.head (g j) :=
+      Subtype.ext (by simp [← he])
+    simpa only [edgeDifferential_apply, Function.comp_apply, Pi.zero_apply, ht, hh] using
+      congrFun hf j
+  funext i
+  obtain ⟨r, hr, hir⟩ := h (c i)
+  rw [Pi.zero_apply, ← extend_apply_val c f i, ← extend_apply_of_mem c f hr]
+  exact (edgeDifferential_eq_zero_iff (o.restrict hle) _).mp hd ⟨_, hir.left_mem⟩
+    ⟨_, hir.right_mem⟩ hir
+
+variable [DecidableEq ι]
 
 /-- Over an integral domain, the minor of the incidence matrix on the vertices off `R` and the edges
 `g i` is nonzero exactly when these edges form a forest rooted at `R`. -/
@@ -106,7 +175,6 @@ private theorem det_submatrix_signedIncMatrix_ne_zero_iff_of_isDomain [CommRing 
     [Finite V(G)] (o : G.Orientation) (c : ι ≃ {v : V(G) // v ∉ R}) (g : ι → E(G)) :
     ((signedIncMatrix K o.tail o.head).submatrix g fun i => (c i).val).det ≠ 0 ↔
       G.IsRootedForest R (Set.range fun i => (g i).val) := by
-  classical
   have hsub : (Set.range fun i => (g i).val) ⊆ E(G) := by
     rintro _ ⟨i, rfl⟩
     exact (g i).property
@@ -118,48 +186,14 @@ private theorem det_submatrix_signedIncMatrix_ne_zero_iff_of_isDomain [CommRing 
     simp only [hg, and_false, iff_false, not_not]
     exact det_zero_of_row_eq hne (funext fun k => by simp [hij])
   rw [Ne, ← exists_mulVec_eq_zero_iff]
-  have hmul (f : ι → K) := submatrix_signedIncMatrix_mulVec K o.tail o.head g
-    (c := fun i => (c i).val) (Subtype.val_injective.comp c.injective) f
-  simp only [hsub, hg, true_and, and_true, hmul]
+  simp only [hsub, hg, true_and, and_true]
   constructor
-  · -- The indicator of a component without a root lies in the kernel.
-    intro h
+  · intro h
     by_contra! hu
     obtain ⟨u, hu⟩ := hu
-    have huR : u ∉ R := fun huR => hu u huR (Reachable.refl (by simp))
-    let H := G.restrict (Set.range fun i => (g i).val)
-    -- The extension by zero is the indicator of the vertices joined to `u`, as these avoid `R`.
-    have hext (v : V(G)) : Function.extend (fun i => (c i).val)
-        (fun i => if H.Reachable u (c i).val then (1 : K) else 0) 0 v =
-          if H.Reachable u v then 1 else 0 := by
-      by_cases hv : v ∈ R
-      · rw [extend_apply_of_mem c _ hv, ite_eq_right (hu v hv)]
-      · obtain ⟨i, rfl⟩ : ∃ i, (c i).val = v := ⟨c.symm ⟨v, hv⟩, by simp⟩
-        rw [extend_apply_val]
-    refine h ⟨fun i => if H.Reachable u (c i).val then 1 else 0, fun h0 => ?_, funext fun j => ?_⟩
-    · have hu1 := congrFun h0 (c.symm ⟨u, huR⟩)
-      simp [H] at hu1
-    · have hj : H.Reachable (o.tail (g j)) (o.head (g j)) :=
-        (o.isLink (g j)).reachable_restrict ⟨j, rfl⟩
-      rw [Function.comp_apply, edgeDifferential_apply, hext, hext, Pi.zero_apply, sub_eq_zero]
-      exact if_congr ⟨fun h => h.trans hj, fun h => h.trans hj.symm⟩ rfl rfl
-  · -- A kernel vector, extended by zero, vanishes on each component, as each contains a root.
-    rintro h ⟨f, hf, hM⟩
-    refine hf (funext fun i => ?_)
-    obtain ⟨r, hr, hir⟩ := h (c i)
-    rw [Pi.zero_apply, ← extend_apply_val c f i]
-    refine (hir.eq_of_forall_isLink_subtype (vertexSet_restrict ..).subset _ ?_).trans
-      (extend_apply_of_mem c f hr)
-    intro e a b he
-    obtain ⟨⟨j, rfl⟩, he⟩ := (restrict_isLink ..).mp he
-    have hj : Function.extend (fun i => (c i).val) f 0 (o.tail (g j)) =
-        Function.extend (fun i => (c i).val) f 0 (o.head (g j)) := by
-      simpa only [Function.comp_apply, edgeDifferential_apply, Pi.zero_apply, sub_eq_zero] using
-        congrFun hM j
-    obtain ⟨ht, hh⟩ | ⟨ht, hh⟩ := (o.isLink (g j)).eq_and_eq_or_eq_and_eq he
-    · rwa [Subtype.ext ht, Subtype.ext hh] at hj
-    · rw [Subtype.ext ht, Subtype.ext hh] at hj
-      exact hj.symm
+    exact h (exists_submatrix_signedIncMatrix_mulVec_eq_zero o c g hu)
+  · rintro h ⟨f, hf, hM⟩
+    exact hf (eq_zero_of_submatrix_signedIncMatrix_mulVec_eq_zero o c g h hM)
 
 /-- The minors over `K` are the images of the integer minors, which are `0`, `1` or `-1`, the
 nonzero ones exactly on the forests rooted at `R`. -/
@@ -275,7 +309,7 @@ connected component of `G`, deleting the rows and columns of `R` from the weight
 a matrix whose determinant is the sum `∑_F ∏_{e ∈ F} x e` over the spanning forests `F` of `G`. -/
 theorem Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest
     [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) (x : β → K)
-    (hR : ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r) :
+    (hR : G.IsComponentTransversal R) :
     (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
       ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ e ∈ F, x e := by
   simp_rw [o.det_reducedWeightedLapMatrix, isRootedForest_iff_isSpanningForest hR]
@@ -283,10 +317,9 @@ theorem Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest
 /-- **Independence of the deleted vertices.** If `R` and `R'` each contain exactly one vertex of
 each connected component of `G`, the weighted Laplacians with the rows and columns of `R` and of
 `R'` deleted have the same determinant. -/
-theorem Orientation.det_reducedWeightedLapMatrix_eq_of_existsUnique {R' : Set V(G)}
+theorem Orientation.det_reducedWeightedLapMatrix_eq_of_isComponentTransversal {R' : Set V(G)}
     [Fintype {v : V(G) // v ∉ R}] [Fintype {v : V(G) // v ∉ R'}] (o : G.Orientation) (x : β → K)
-    (hR : ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r)
-    (hR' : ∀ v : V(G), ∃! r : V(G), r ∈ R' ∧ G.Reachable v r) :
+    (hR : G.IsComponentTransversal R) (hR' : G.IsComponentTransversal R') :
     (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
       (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R').det := by
   rw [o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest x hR,
@@ -299,8 +332,18 @@ theorem Orientation.det_reducedWeightedLapMatrix_of_connected (o : G.Orientation
     (hG : G.Connected) (x : β → K) (r : V(G)) [Fintype {v : V(G) // v ∉ ({r} : Set V(G))}] :
     (reducedWeightedLapMatrix o.tail o.head (fun e => x e) {r}).det =
       ∑ᶠ T ∈ {T | G.IsSpanningForest T}, ∏ᶠ e ∈ T, x e :=
-  o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest x fun v =>
-    ⟨r, ⟨rfl, hG.reachable v.property r.property⟩, fun _ hs => hs.1⟩
+  o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest x
+    (hG.isComponentTransversal_singleton r)
+
+/-- **Principal minors of the weighted Laplacian of a connected multigraph.** Deleting the rows and
+columns of a set `R` of `k` vertices leaves a matrix whose determinant is the sum
+`∑_F ∏_{e ∈ F} x e` over the spanning `k`-forests `F` that separate the vertices of `R`. -/
+theorem Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningKForest
+    [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) (hG : G.Connected) (x : β → K) :
+    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
+      ∑ᶠ F ∈ {F | G.IsSpanningKForest R.ncard F ∧
+        ∀ r ∈ R, ∀ s ∈ R, (G.restrict F).Reachable r s → r = s}, ∏ᶠ e ∈ F, x e := by
+  simp_rw [o.det_reducedWeightedLapMatrix, hG.isRootedForest_iff_isSpanningKForest]
 
 end MatrixTree
 

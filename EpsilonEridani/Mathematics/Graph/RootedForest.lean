@@ -151,9 +151,9 @@ theorem isRootedForest_iff_ncard_add_ncard [Finite V(G)] (hF : F.Finite) :
 
 /-- **One root in each component.** If `R` contains exactly one vertex of each connected component
 of `G`, the forests rooted at `R` are the spanning forests of `G`. -/
-theorem isRootedForest_iff_isSpanningForest
-    (hR : ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r) :
+theorem isRootedForest_iff_isSpanningForest (hR : G.IsComponentTransversal R) :
     G.IsRootedForest R F ↔ G.IsSpanningForest F := by
+  rw [isComponentTransversal_iff] at hR
   refine ⟨fun hF => ⟨hF.subset_edgeSet, hF.isForest, fun x y hxy => ?_⟩, fun hF =>
     ⟨hF.subset_edgeSet, hF.isForest, fun v => by simpa only [hF.reachable_restrict_iff] using hR v⟩⟩
   -- The roots of `x` and `y` in the forest are roots of the same component of `G`.
