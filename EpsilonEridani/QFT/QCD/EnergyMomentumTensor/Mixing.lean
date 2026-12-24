@@ -47,12 +47,6 @@ namespace EpsilonEridani.QFT.QCD.EnergyMomentumTensor
 open Matrix
 open scoped Matrix.Module
 
-/-- The total of the mixed quark and gluon operators is weighted by the two column sums. -/
-theorem sum_matrix_smul_fin_two {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (Z : Matrix (Fin 2) (Fin 2) ℝ) (T : Fin 2 → V) :
-    ∑ a, (Z • T) a = (Z 0 0 + Z 1 0) • T 0 + (Z 0 1 + Z 1 1) • T 1 := by
-  simp only [sum_matrix_smul, Matrix.vecMul_apply_eq_sum, Pi.one_apply, one_mul, Fin.sum_univ_two]
-
 section Momentum
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -87,9 +81,10 @@ theorem hasDerivAt_sum_matrix_smul_zero_iff (Z : Matrix (Fin 2) (Fin 2) ℝ)
 /-- A zero derivative of the mixed translation charge and equality with the bare charge at the
 given time characterize unit column sums. In the forward implication, equality of the charges
 is the charge-level normalization supplied by the translation Ward identity. The resulting
-operator normalization via `sum_matrix_smul_eq` is conditional on this input. Nonzero exchange
-detects the difference of the column sums, and the nonzero total momentum detects their common
-normalization. The momentum rates can be supplied componentwise by the local field equations. -/
+operator normalization via `sum_matrix_smul_of_one_vecMul_eq_one` is conditional on this input.
+Nonzero exchange detects the difference of the column sums, and the nonzero total momentum detects
+their common normalization. The momentum rates can be supplied componentwise by the local field
+equations. -/
 theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix (Fin 2) (Fin 2) ℝ)
     (hq : HasDerivAt (fun s => P s 0) F t) (hg : HasDerivAt (fun s => P s 1) (-F) t)
     (hF : F ≠ 0) (hP : P t 0 + P t 1 ≠ 0) :
@@ -108,7 +103,7 @@ theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix
     · exact hqcol
     · exact heq.symm.trans hqcol
   · intro hZ
-    have h (s : ℝ) := sum_matrix_smul_eq Z (P s) hZ
+    have h (s : ℝ) := sum_matrix_smul_of_one_vecMul_eq_one Z (P s) hZ
     refine ⟨?_, h t⟩
     simpa only [h, Fin.sum_univ_two, add_neg_cancel] using HasDerivAt.fun_add hq hg
 
@@ -121,18 +116,24 @@ def simplePoleMixingMatrix {n : Type*} [DecidableEq n]
     (P : Matrix n n ℝ) (a ε : ℝ) : Matrix n n ℝ :=
   1 + (a / ε) • P
 
+/-- The simple-pole mixing matrix is the identity plus the scaled pole matrix. -/
+theorem simplePoleMixingMatrix_def {n : Type*} [DecidableEq n]
+    (P : Matrix n n ℝ) (a ε : ℝ) :
+    simplePoleMixingMatrix P a ε = 1 + (a / ε) • P := by
+  rw [simplePoleMixingMatrix]
+
 /-- Each entry of the simple-pole mixing matrix is the identity entry plus the scaled pole entry. -/
 @[simp]
 theorem simplePoleMixingMatrix_apply {n : Type*} [DecidableEq n]
     (P : Matrix n n ℝ) (a ε : ℝ) (i j : n) :
     simplePoleMixingMatrix P a ε i j = (1 : Matrix n n ℝ) i j + (a / ε) * P i j := by
-  simp only [simplePoleMixingMatrix, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+  simp only [simplePoleMixingMatrix_def, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
 
 /-- Unit column sums of a simple-pole mixing matrix at nonzero coupling and regulator
 are equivalent to zero column sums of its pole matrix. -/
 theorem one_vecMul_simplePoleMixingMatrix_eq_one_iff {n : Type*} [Fintype n] [DecidableEq n]
     (P : Matrix n n ℝ) {a ε : ℝ} (ha : a ≠ 0) (hε : ε ≠ 0) :
     (1 : n → ℝ) ᵥ* simplePoleMixingMatrix P a ε = 1 ↔ (1 : n → ℝ) ᵥ* P = 0 := by
-  rw [simplePoleMixingMatrix, one_vecMul_one_add_smul_eq_one_iff P (div_ne_zero ha hε)]
+  rw [simplePoleMixingMatrix_def, one_vecMul_one_add_smul_eq_one_iff P (div_ne_zero ha hε)]
 
 end EpsilonEridani.QFT.QCD.EnergyMomentumTensor
