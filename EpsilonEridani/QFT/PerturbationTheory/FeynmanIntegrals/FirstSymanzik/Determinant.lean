@@ -1,0 +1,152 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix
+public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
+
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.Order.Hom.PowersetCard
+
+/-!
+# Loop determinant of the first Symanzik polynomial
+
+The loop matrix is the weighted Gram matrix of the fundamental cycles of a spanning forest.
+Its determinant evaluates the first Symanzik polynomial, so the determinant is independent
+of both the orientation and the choice of spanning forest. This is the dual matrix-tree
+identity used when integrating over loop momenta in the Schwinger representation.
+
+## References
+
+* C. Bogner and S. Weinzierl, *Feynman graph polynomials*, Int. J. Mod. Phys. A 25 (2010), §3.
+* TauCeti, Cauchy–Binet in the form of the principal-minor expansion used by
+  SimpleGraph.det_submatrix_laplacian_weightMatrix.
+-/
+
+public section
+
+open Finset Graph Matrix MvPolynomial Set
+
+namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
+
+variable {α β R : Type*} [CommRing R] {G : Graph α β} [DecidableEq V(G)] [Fintype E(G)]
+variable {T : Set β} (o : G.Orientation) (hT : G.IsSpanningForest T)
+
+open Classical in
+/-- The weighted Gram matrix of the integral fundamental cycles of a spanning forest. -/
+noncomputable def loopMatrix (x : E(G) → R) :
+    Matrix (E(G) \ T : Set β) (E(G) \ T : Set β) R :=
+  let C := (fundamentalCycleMatrix o hT).map (Int.castRingHom R)
+  C * Matrix.diagonal x * Cᵀ
+
+open Classical in
+/-- The loop matrix factors through the diagonal matrix of edge weights. -/
+theorem loopMatrix_def (x : E(G) → R) :
+    let C := (fundamentalCycleMatrix o hT).map (Int.castRingHom R)
+    loopMatrix o hT x = C * Matrix.diagonal x * Cᵀ := (rfl)
+
+/-- Each loop-matrix entry is the sum of the products of the two cycle coefficients
+weighted by the corresponding edge parameters. -/
+theorem loopMatrix_apply (x : E(G) → R) (i j : (E(G) \ T : Set β)) :
+    loopMatrix o hT x i j =
+      ∑ e, (fundamentalCycleMatrix o hT i e : R) * x e *
+        (fundamentalCycleMatrix o hT j e : R) := by
+  classical
+  rw [loopMatrix_def, Matrix.mul_apply]
+  simp [Matrix.mul_diagonal]
+
+open Classical in
+private theorem loopMatrix_minor_term {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (r : ι ≃ (E(G) \ T : Set β)) (f : ι ↪ E(G)) (x : E(G) → R) :
+    let C := (fundamentalCycleMatrix o hT).map (Int.castRingHom R)
+    ((C * Matrix.diagonal x).submatrix r f).det * (Cᵀ.submatrix f r).det =
+      if G.IsSpanningForest (E(G) \ Set.range (Subtype.val ∘ f))
+      then ∏ i, x (f i) else 0 := by
+  classical
+  dsimp only
+  let C := (fundamentalCycleMatrix o hT).map (Int.castRingHom R)
+  have hw : (C * Matrix.diagonal x).submatrix r f = C.submatrix r f * Matrix.diagonal (x ∘ f) := by
+    ext i j
+    simp [C, mul_diagonal]
+  have hcast : (C.submatrix r f).det =
+      ↑(((fundamentalCycleMatrix o hT).submatrix r f).det) := by
+    exact ((Int.castRingHom R).map_det ((fundamentalCycleMatrix o hT).submatrix r f)).symm
+  rw [hw, det_mul, det_diagonal, ← transpose_submatrix, det_transpose, hcast]
+  obtain ⟨hunit, hzero⟩ := det_submatrix_fundamentalCycleMatrix o hT r f
+  split_ifs with h
+  · rcases Int.isUnit_iff.mp (hunit h) with hs | hs <;> simp [hs]
+  · simp [hzero h]
+
+omit [DecidableEq V(G)] in
+open Classical in
+private theorem sum_spanningForest_complement
+    (k : ℕ) (hk : ∀ F, G.IsSpanningForest F → (E(G) \ F).ncard = k) (x : β → R) :
+    (∑ A : powersetCard E(G) k,
+      if G.IsSpanningForest (E(G) \ ((A.val.image Subtype.val : Finset β) : Set β))
+      then ∏ e ∈ A.val, x e.val else 0) = MvPolynomial.eval x (symanzikU R G) := by
+  classical
+  rw [symanzikU_eq_sum_prod, map_sum, ← sum_filter]
+  have hsub (D : Finset E(G)) : (↑(D.image Subtype.val) : Set β) ⊆ E(G) := by
+    rw [coe_image]
+    exact Set.image_subset_iff.mpr fun e _ => e.property
+  refine sum_bij
+    (fun A _ => E(G) \ ((A.val.image Subtype.val : Finset β) : Set β))
+    (fun A ha => by simpa using (mem_filter.mp ha).2) ?_ ?_ ?_
+  · intro A _ B _ heq
+    have himage := congrArg (E(G) \ ·) heq
+    rw [sdiff_sdiff_cancel_left (hsub A.val), sdiff_sdiff_cancel_left (hsub B.val)] at himage
+    exact Subtype.ext (image_injective Subtype.val_injective (Finset.coe_injective himage))
+  · intro F hF
+    have hf : G.IsSpanningForest F := by simpa using hF
+    let D : Finset E(G) := univ.filter fun e => e.val ∉ F
+    have himage : (↑(D.image Subtype.val) : Set β) = E(G) \ F := by
+      ext e
+      simp only [D, Finset.mem_coe, Finset.mem_image, mem_filter, Set.mem_sdiff]
+      exact ⟨fun ⟨d, hd, he⟩ => he ▸ ⟨d.property, hd.2⟩,
+        fun ⟨he, hn⟩ => ⟨⟨e, he⟩, ⟨mem_univ _, hn⟩, rfl⟩⟩
+    have hD : D.card = k := by
+      rw [← card_image_of_injective D Subtype.val_injective, ← Set.ncard_coe_finset,
+        himage, hk F hf]
+    refine ⟨⟨D, hD⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
+    · simpa only [himage, sdiff_sdiff_cancel_left hf.subset_edgeSet] using hf
+    · exact (congrArg (E(G) \ ·) himage).trans (sdiff_sdiff_cancel_left hf.subset_edgeSet)
+  · intro A _
+    simp only [map_prod, eval_X, sdiff_sdiff_cancel_left (hsub A.val)]
+    rw [← Finset.prod_image (f := x) (g := Subtype.val) Subtype.val_injective.injOn]
+    congr 1
+    apply Finset.coe_injective
+    rw [Finite.coe_toFinset]
+
+/-- **Dual matrix-tree theorem.** For any spanning forest and any edge orientation, the
+determinant of the loop matrix is the first Symanzik polynomial evaluated at the edge weights. -/
+theorem det_loopMatrix_eq_eval_symanzikU
+    [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] (x : β → R) :
+    (loopMatrix o hT (x ∘ Subtype.val)).det = MvPolynomial.eval x (symanzikU R G) := by
+  classical
+  let : LinearOrder E(G) := (Fintype.equivFin E(G)).linearOrder
+  let k := Fintype.card (E(G) \ T : Set β)
+  let r : Fin k ≃ (E(G) \ T : Set β) := (Fintype.equivFin _).symm
+  have hk (F : Set β) (hF : G.IsSpanningForest F) : (E(G) \ F).ncard = k := by
+    unfold k
+    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
+    exact ncard_sdiff_eq_of_isSpanningForest hF hT
+  rw [← det_submatrix_equiv_self r, loopMatrix_def, det_submatrix_mul_eq_sum,
+    ← sum_spanningForest_complement k hk x]
+  refine sum_congr rfl fun A _ => ?_
+  let f := (powersetCard.ofFinEmbEquiv.symm A).toEmbedding
+  have hf : Set.range (Subtype.val ∘ f) = (↑(A.val.image Subtype.val) : Set β) := by
+    rw [range_comp, coe_image]
+    congr 1
+    exact Set.ext (powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem A)
+  trans if G.IsSpanningForest (E(G) \ Set.range (Subtype.val ∘ f))
+    then ∏ i, x (f i).val else 0
+  · exact loopMatrix_minor_term o hT r f (x ∘ Subtype.val)
+  rw [hf]
+  split_ifs
+  · exact powersetCard.prod_comp_ofFinEmbEquiv_symm A (x ∘ Subtype.val)
+  · rfl
+
+end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
