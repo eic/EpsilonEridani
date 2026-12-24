@@ -6,10 +6,9 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.TMD.Decomposition
-public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 
 /-!
-# Time reversal and the sign change of the T-odd quark TMDs
+# Time reversal and the T-odd classification of the leading-twist quark TMDs
 
 The eight leading-twist quark TMDs of a spin-half hadron (`TMD.LeadingTwistTMD`) are the
 coefficients of eight tensor structures in the three leading-twist projections `Φ^[γ⁺]`,
@@ -29,24 +28,27 @@ Inspecting the eight structures, the Sivers function `f₁T^⊥` and the Boer–
 are T-odd and the other six are T-even (`TMD.LeadingTwistTMD.isTOdd_iff`,
 `TMD.LeadingTwistTMD.isTEven_iff_not_isTOdd`).
 
-The **sign-change theorem** is stated once, quantified over the T-odd and the T-even TMDs. Its
-hypothesis is the space-time reflection law of the projections,
-`Φ^[Γ](x, kT, S; L) = ±Φ^[Γ](x, kT, -S; L.reverse)` with the sign of `Γ`. Under it, at every
-nonzero `kT`, a T-odd TMD along the path `L` is minus the same TMD along the reversed path, and a
-T-even TMD is equal to it (`TMD.LeadingTwistTMD.eq_neg_of_isTOdd`,
-`TMD.LeadingTwistTMD.eq_of_isTEven`). For the two staples this is the sign change
-`D(x, kT; future) = -D(x, kT; past)` of the T-odd TMDs
-(`TMD.sign_change_stapleFuture_staplePast`). Along the straight line, which reversal fixes, a
-T-odd TMD vanishes (`TMD.eq_zero_straight_of_isTOdd`): the staple is what allows the T-odd TMDs
-to be nonzero.
+The classification meets the parametrization in one algebraic identity,
+`TMD.LeadingTwistTMD.reflectionSign_smul_parametrization_neg`: the reflection sign of a projection
+times its parametrization at the reversed spin is its parametrization with the values of the T-odd
+TMDs negated. Since at nonzero `kT` the projections determine the eight values
+(`TMD.LeadingTwistProjection.parametrization_injective`), this identity says that a space-time
+reflection law of the projections, `Φ^[Γ](x, kT, S; L) = ±Φ^[Γ](x, kT, -S; L.reverse)` with the
+sign of `Γ`, holds exactly when the T-odd TMDs take opposite values along the two link paths and
+the T-even ones agree, and that the law of a path into itself, as for the straight line that
+reversal fixes, holds exactly when the T-odd TMDs vanish there.
 
-The reflection law is a hypothesis here. For the field-theoretic correlator it is
+No such reflection law is proved in this module, and the sign-change theorem of the roadmap is
+*not* claimed here. For the field-theoretic correlator the law would follow from
 `GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_leadingTwistProjections` in a
-reflection-invariant theory, with hermiticity
-(`TMD.conjTranspose_regularQuarkDiracMatrix`) removing the complex conjugation, once the reflected
-hadron state of spin `S` is identified with the state of spin `-S`; that identification of the
-hadron spin states is not made in this library. The statements hold for values in any real vector
-space `X`, at a fixed momentum fraction `x` and flavour, which are suppressed.
+reflection-invariant theory, with hermiticity (`TMD.conjTranspose_regularQuarkDiracMatrix`)
+removing the complex conjugation, once the reflected hadron state of spin `S` is identified with
+the state of spin `-S`; that identification, the action of `Θ` on the hadron spin states, is not
+made in this library, and until it is, deriving the law is the open part of the roadmap's
+time-reversal section.
+
+The statements hold for values in any real vector space `X`, at a fixed momentum fraction `x` and
+flavour, which are suppressed.
 
 ## Main definitions
 
@@ -59,10 +61,9 @@ space `X`, at a fixed momentum fraction `x` and flavour, which are suppressed.
 ## Main statements
 
 * `TMD.LeadingTwistTMD.isTOdd_iff`: `f₁T^⊥` and `h₁^⊥` are the T-odd TMDs.
-* `TMD.LeadingTwistTMD.eq_neg_of_isTOdd`, `TMD.LeadingTwistTMD.eq_of_isTEven`: the sign-change
-  theorem at fixed `kT`.
-* `TMD.sign_change_stapleFuture_staplePast`: the sign change between the two staples.
-* `TMD.eq_zero_straight_of_isTOdd`: the T-odd TMDs vanish along the straight line.
+* `TMD.LeadingTwistTMD.isTEven_iff_not_isTOdd`: the other six are T-even, and only they are.
+* `TMD.LeadingTwistTMD.reflectionSign_smul_parametrization_neg`: the reflection sign times the
+  parametrization at the reversed spin is the parametrization with the T-odd values negated.
 
 ## References
 
@@ -296,11 +297,19 @@ namespace LeadingTwistTMD
 open LeadingTwistProjection
 
 variable {X : Type*} [AddCommGroup X] [Module ℝ X] {M : ℝ} {kT : Transverse}
-  {a b : LeadingTwistTMD → X}
+  {b : LeadingTwistTMD → X}
 
-/-- Under space-time reflection, the projection with TMD values `b` at the reversed spin, times
-the reflection sign, is the projection with the T-odd values of `b` negated. -/
-private theorem reflectionSign_smul_parametrization_neg (P : LeadingTwistProjection) (SL : ℝ)
+/-- **Reflection of the parametrization negates the T-odd values.** The reflection sign of a
+projection times its parametrization with the TMD values `b` at the reversed spin `(-S_L, -S_T)`
+is its parametrization with the values of the T-odd TMDs `f₁T^⊥` and `h₁^⊥` (`isTOdd_iff`)
+negated and the T-even ones unchanged. Together with `parametrization_injective` this says that
+a space-time reflection law of the projections along a link path and its reversal holds exactly
+when the T-odd TMDs change sign between the two paths and the T-even ones agree. The law itself
+is not proved here: for the field-theoretic correlator it requires, besides the reflection law
+of `GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_leadingTwistProjections` and
+hermiticity, the identification of the reflected hadron state of spin `S` with the state of
+spin `-S`, which is not formalized in this library. -/
+theorem reflectionSign_smul_parametrization_neg (P : LeadingTwistProjection) (SL : ℝ)
     (ST t : Transverse) :
     P.reflectionSign • P.parametrization M kT b (-SL) (-ST) t =
       P.parametrization M kT (fun D => if D = f1Tperp ∨ D = h1perp then -b D else b D) SL ST t := by
@@ -308,79 +317,6 @@ private theorem reflectionSign_smul_parametrization_neg (P : LeadingTwistProject
     simp [parametrization, tensorStructure, inner_neg_left, inner_neg_right, smul_add] <;>
     module
 
-/-- The space-time reflection law of the projections at `kT`: the projections with TMD values `a`
-are those with values `b` at the reversed spin, times the reflection sign of the projection. -/
-private theorem eq_ite_of_reflection (hM : M ≠ 0) (hkT : kT ≠ 0)
-    (h : ∀ (P : LeadingTwistProjection) SL ST t, P.parametrization M kT a SL ST t =
-      P.reflectionSign • P.parametrization M kT b (-SL) (-ST) t) :
-    a = fun D => if D = f1Tperp ∨ D = h1perp then -b D else b D :=
-  parametrization_injective hM hkT <| funext₂ fun P SL => funext₂ fun ST t => by
-    simp only [h, reflectionSign_smul_parametrization_neg]
-
-/-- **The sign change of the T-odd TMDs.** If the projections with TMD values `a` at a nonzero
-`kT` are those with values `b` at the reversed spin, times the reflection sign of each projection,
-then each T-odd TMD takes opposite values in `a` and `b`. With `a` and `b` the values along a link
-path and along the reversed path, this is the sign change of the T-odd TMDs under reversal of the
-link path. -/
-theorem eq_neg_of_isTOdd (hM : M ≠ 0) (hkT : kT ≠ 0)
-    (h : ∀ (P : LeadingTwistProjection) SL ST t, P.parametrization M kT a SL ST t =
-      P.reflectionSign • P.parametrization M kT b (-SL) (-ST) t)
-    {D : LeadingTwistTMD} (hD : D.IsTOdd) : a D = -b D := by
-  simp [eq_ite_of_reflection hM hkT h, isTOdd_iff.1 hD]
-
-/-- **The T-even TMDs are unchanged.** If the projections with TMD values `a` at a nonzero `kT`
-are those with values `b` at the reversed spin, times the reflection sign of each projection, then
-each T-even TMD takes the same value in `a` and `b`. -/
-theorem eq_of_isTEven (hM : M ≠ 0) (hkT : kT ≠ 0)
-    (h : ∀ (P : LeadingTwistProjection) SL ST t, P.parametrization M kT a SL ST t =
-      P.reflectionSign • P.parametrization M kT b (-SL) (-ST) t)
-    {D : LeadingTwistTMD} (hD : D.IsTEven) : a D = b D := by
-  simp [eq_ite_of_reflection hM hkT h, ← isTOdd_iff, isTEven_iff_not_isTOdd.1 hD]
-
-/-- **T-odd TMDs vanish for a reflection-invariant correlator.** If the projections with TMD values
-`a` at a nonzero `kT` are themselves at the reversed spin, times the reflection sign of each
-projection, as for a link path fixed by reversal, then every T-odd TMD vanishes there. -/
-theorem eq_zero_of_isTOdd (hM : M ≠ 0) (hkT : kT ≠ 0)
-    (h : ∀ (P : LeadingTwistProjection) SL ST t, P.parametrization M kT a SL ST t =
-      P.reflectionSign • P.parametrization M kT a (-SL) (-ST) t)
-    {D : LeadingTwistTMD} (hD : D.IsTOdd) : a D = 0 := by
-  linear_combination (norm := module) (2⁻¹ : ℝ) • eq_neg_of_isTOdd hM hkT h hD
-
 end LeadingTwistTMD
-
-open LeadingTwistTMD LeadingTwistProjection
-
-variable {X : Type*} [AddCommGroup X] [Module ℝ X] {M : ℝ}
-
-/-- **The sign-change theorem.** Let `F L D r` be the value of the TMD `D` along the link path
-`L` at `kT² = r`, and suppose that the projections along the future-pointing staple are those
-along the past-pointing staple at the reversed spin, times the reflection sign of each projection.
-Then at every nonzero `kT`, each T-odd TMD (the Sivers and Boer–Mulders functions) along the
-future staple is minus the same TMD along the past staple, and each T-even TMD is the same along
-both. -/
-theorem sign_change_stapleFuture_staplePast (hM : M ≠ 0) (F : LinkPath → LeadingTwistTMD → ℝ → X)
-    (h : ∀ kT (P : LeadingTwistProjection) SL ST t,
-      P.parametrization M kT (fun D => F .stapleFuture D (‖kT‖ ^ 2)) SL ST t =
-        P.reflectionSign •
-          P.parametrization M kT (fun D => F .staplePast D (‖kT‖ ^ 2)) (-SL) (-ST) t) :
-    (∀ D : LeadingTwistTMD, D.IsTOdd → ∀ kT : Transverse, kT ≠ 0 →
-      F .stapleFuture D (‖kT‖ ^ 2) = -F .staplePast D (‖kT‖ ^ 2)) ∧
-    ∀ D : LeadingTwistTMD, D.IsTEven → ∀ kT : Transverse, kT ≠ 0 →
-      F .stapleFuture D (‖kT‖ ^ 2) = F .staplePast D (‖kT‖ ^ 2) :=
-  ⟨fun _ hD kT hkT => eq_neg_of_isTOdd hM hkT (h kT) hD,
-    fun _ hD kT hkT => eq_of_isTEven hM hkT (h kT) hD⟩
-
-/-- **The T-odd TMDs vanish along the straight link.** Let `F L D r` be the value of the TMD `D`
-along the link path `L` at `kT² = r`. If the projections along the straight line, which reversal
-fixes (`TMD.LinkPath.reverse_straight`), obey the space-time reflection law, then every T-odd TMD
-along the straight line vanishes at every nonzero `kT`. -/
-theorem eq_zero_straight_of_isTOdd (hM : M ≠ 0) (F : LinkPath → LeadingTwistTMD → ℝ → X)
-    (h : ∀ kT (P : LeadingTwistProjection) SL ST t,
-      P.parametrization M kT (fun D => F .straight D (‖kT‖ ^ 2)) SL ST t =
-        P.reflectionSign •
-          P.parametrization M kT (fun D => F .straight D (‖kT‖ ^ 2)) (-SL) (-ST) t)
-    {D : LeadingTwistTMD} (hD : D.IsTOdd) {kT : Transverse} (hkT : kT ≠ 0) :
-    F .straight D (‖kT‖ ^ 2) = 0 :=
-  eq_zero_of_isTOdd hM hkT (h kT) hD
 
 end EpsilonEridani.Particles.Parton.TMD
