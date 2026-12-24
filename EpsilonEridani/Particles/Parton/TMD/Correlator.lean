@@ -29,10 +29,20 @@ directly at equal momenta, giving uniqueness by trace projections, gauge invaria
 state-exchange law. For equal states, `conjTranspose_regularQuarkDiracMatrix` proves Dirac
 hermiticity `Φ† = γ⁰ Φ γ⁰`.
 
+For states `v` and `u` of the same momentum `p`, the forward light-front parity law is
+`Φ'(x, R k_T; Uv, Uu) = S Φ(x, k_T; v, u) S`, with both reflected states of momentum
+`transverseIsometry R p`. Here `R` is the transverse reflection with unit normal `n`,
+`S` is the matrix of `transverseReflectionSpin n`, and `U` intertwines the state
+translations. The transformed fields and links define `Φ'`, with the same link path
+and cutoff as `Φ`. Import `GTMD.Correlator.Parity` for
+`GTMD.regularQuarkDiracMatrix_lightFrontParity`, applied with `p' := p`.
+
 ## References
 
 * A. Bacchetta et al., *Semi-inclusive deep inelastic scattering at small transverse momentum*,
   JHEP 02 (2007) 093, §3.
+* C. Lorcé and B. Pasquini, *Structure analysis of the generalized correlator of quark and gluon
+  for a spin-1/2 target*, JHEP 09 (2013) 138, §3.2, for light-front parity.
 -/
 
 public section

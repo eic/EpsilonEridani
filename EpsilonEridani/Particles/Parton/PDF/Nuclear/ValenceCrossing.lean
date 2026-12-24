@@ -47,7 +47,11 @@ reference does not vanish
 (`NuclearPdf.NumberSumRule.not_forall_ae_one_lt_modificationRatio`). With a non-negative reference,
 a nuclear valence density vanishing wherever the reference does on `(0, 1]`, and a valence number
 beyond `x = 1` at most the offset, it cannot lie below one almost everywhere on `(0, 1]` either
-(`NuclearPdf.NumberSumRule.not_forall_ae_modificationRatio_lt_one`). Unlike the momentum crossing
+(`NuclearPdf.NumberSumRule.not_forall_ae_modificationRatio_lt_one`). This second half is the
+case `s = ∅` of **forced enhancement**: under the same hypotheses, if the valence ratio lies below
+one almost everywhere on `(0, 1] \ s`, where the reference valence density does not vanish almost
+everywhere, it exceeds one on a subset of `s ∩ (0, 1]` of positive measure
+(`NuclearPdf.NumberSumRule.measure_one_lt_modificationRatio_pos`). Unlike the momentum crossing
 theorem of `EpsilonEridani.Particles.Parton.PDF.Nuclear.MomentumSumRule`, which is summed over
 flavours, these statements hold for each valence flavour separately.
 
@@ -59,6 +63,8 @@ flavours, these statements hold for each valence flavour separately.
   offset.
 * `NuclearPdf.NumberSumRule.not_forall_ae_one_lt_modificationRatio`,
   `NuclearPdf.NumberSumRule.not_forall_ae_modificationRatio_lt_one`: the valence crossing theorem.
+* `NuclearPdf.NumberSumRule.measure_one_lt_modificationRatio_pos`: valence suppression off a set
+  forces valence enhancement on a positive-measure part of it.
 
 ## References
 
@@ -217,6 +223,51 @@ theorem not_forall_ae_one_lt_modificationRatio
     (intervalIntegrable_deviation hf hNi)).1 hint
   exact hcN (hN ▸ mellinMoment_zero_eq_zero hz (hR.mono fun x hx h0 => (hx h0).ne'))
 
+/-- **Forced enhancement of the valence ratio.** Under the number sum rule of a nucleus with
+count `c_A` and a free-nucleon reference valence density with valence number `c_N`, with a
+reference valence density non-negative on `(0, 1]`, a nuclear valence density vanishing wherever
+the reference one does there, and a valence number carried beyond `x = 1` at most the offset
+`c_A - c_N`: if the valence ratio `R_{q_v}^A` lies below one almost everywhere on `(0, 1] \ s`,
+where the reference valence density does not vanish almost everywhere, then `R_{q_v}^A` exceeds
+one on a subset of `s ∩ (0, 1]` of positive measure. -/
+theorem measure_one_lt_modificationRatio_pos
+    (hsupp : ∀ x ∈ Ioc (0 : ℝ) 1, fN i x Q2 = 0 → valenceDensity f.perNucleon i Q2 x = 0)
+    (hN0 : ∀ x ∈ Ioc (0 : ℝ) 1, 0 ≤ fN i x Q2)
+    (hc : ∫ x in (1 : ℝ)..nuc.massNumber, valenceDensity f.perNucleon i Q2 x ≤ cA - cN)
+    {s : Set ℝ}
+    (hlt : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1 \ s),
+      f.valencePdf.modificationRatio fN i x Q2 < 1)
+    (hne : ¬∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1 \ s), fN i x Q2 = 0) :
+    0 < (volume.restrict (s ∩ Ioc (0 : ℝ) 1))
+      {x | 1 < f.valencePdf.modificationRatio fN i x Q2} := by
+  refine pos_iff_ne_zero.2 fun h0 => hne ?_
+  -- Without enhancement on `s`, the ratio is at most one almost everywhere on `(0, 1]`.
+  have hle : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
+      f.valencePdf.modificationRatio fN i x Q2 ≤ 1 := by
+    refine ae_restrict_of_ae_restrict_of_subset (fun x hx => ?_)
+      ((ae_restrict_union_iff (s ∩ Ioc (0 : ℝ) 1) (Ioc (0 : ℝ) 1 \ s) _).2
+        ⟨?_, hlt.mono fun _ hx => hx.le⟩)
+    · by_cases hs : x ∈ s
+      exacts [Or.inl ⟨hs, hx⟩, Or.inr ⟨hx, hs⟩]
+    · exact ae_iff.2 (by simpa only [not_le] using h0)
+  -- So the number-weighted deviation is non-positive there, while its integral is non-negative.
+  have hnpos : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
+      0 ≤ -(fN i x Q2 * (f.valencePdf.modificationRatio fN i x Q2 - 1)) := by
+    filter_upwards [hle, ae_restrict_mem measurableSet_Ioc] with x hx hmem
+    exact neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos (hN0 x hmem) (sub_nonpos.2 hx))
+  have hint : ∫ x in (0 : ℝ)..1,
+      -(fN i x Q2 * (f.valencePdf.modificationRatio fN i x Q2 - 1)) = 0 := by
+    refine le_antisymm ?_ ?_
+    · rw [intervalIntegral.integral_neg, integral_mul_modificationRatio_sub_one hf hN hNi hsupp]
+      linarith
+    · rw [intervalIntegral.integral_of_le zero_le_one]
+      exact integral_nonneg_of_ae hnpos
+  -- Hence the deviation vanishes almost everywhere, and off `s`, where `R < 1`, so does `f^N`.
+  have hz := (intervalIntegral.integral_eq_zero_iff_of_le_of_nonneg_ae zero_le_one hnpos
+    (intervalIntegrable_deviation hf hNi).neg).1 hint
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset sdiff_subset hz, hlt] with x hx hx1
+  simpa [sub_eq_zero, hx1.ne] using hx
+
 /-- **The valence crossing theorem: the valence ratio cannot lie below one.** Under the number
 sum rule of a nucleus with count `c_A` and a free-nucleon reference valence density with nonzero
 valence number `c_N`, with a reference valence density non-negative on `(0, 1]`, a nuclear valence
@@ -230,23 +281,11 @@ theorem not_forall_ae_modificationRatio_lt_one
     (hcN : cN ≠ 0) :
     ¬∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), f.valencePdf.modificationRatio fN i x Q2 < 1 := by
   intro hR
-  -- The negated deviation is non-negative almost everywhere, and its integral is not positive.
-  have hpos : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1),
-      0 ≤ -(fN i x Q2 * (f.valencePdf.modificationRatio fN i x Q2 - 1)) := by
-    filter_upwards [hR, ae_restrict_mem measurableSet_Ioc] with x hx hmem
-    exact neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos (hN0 x hmem) (sub_nonpos.2 hx.le))
-  have hint : ∫ x in (0 : ℝ)..1,
-      -(fN i x Q2 * (f.valencePdf.modificationRatio fN i x Q2 - 1)) = 0 := by
-    refine le_antisymm ?_ ?_
-    · rw [intervalIntegral.integral_neg, integral_mul_modificationRatio_sub_one hf hN hNi hsupp]
-      linarith
-    · rw [intervalIntegral.integral_of_le zero_le_one]
-      exact integral_nonneg_of_ae hpos
-  have hz := (intervalIntegral.integral_eq_zero_iff_of_le_of_nonneg_ae zero_le_one hpos
-    (intervalIntegrable_deviation hf hNi).neg).1 hint
-  refine hcN (hN ▸ mellinMoment_zero_eq_zero ?_ (hR.mono fun x hx _ => hx.ne))
-  filter_upwards [hz] with x hx
-  simpa using hx
+  -- This is forced enhancement with nowhere left for the enhancement to go.
+  refine (measure_one_lt_modificationRatio_pos hf hN hNi hsupp hN0 hc (s := ∅)
+    (by simpa only [sdiff_empty] using hR) fun h0 => hcN ?_).ne' (by simp)
+  rw [← integral_eq hN, intervalIntegral.integral_of_le zero_le_one]
+  exact integral_eq_zero_of_ae (by simpa only [sdiff_empty] using h0 : ∀ᵐ x ∂_, fN i x Q2 = 0)
 
 end NumberSumRule
 

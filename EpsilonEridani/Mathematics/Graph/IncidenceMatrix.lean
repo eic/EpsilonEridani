@@ -1,0 +1,638 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.Mathematics.Graph.CycleMatroid
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Combinatorics.Graph.Orientation.Laplacian
+public import TauCeti.LinearAlgebra.LinearMap.Comp
+public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
+public import TauCeti.LinearAlgebra.Pi.Coordinates
+
+/-!
+# Incidence matrices and the cycle space of multigraphs
+
+We use TauCeti's `Graph.Orientation` and `Graph.signedIncMatrix`, whose rows are edges
+and whose columns are vertices. The boundary operator on edge momenta is therefore the
+transpose of this matrix, with positive sign at the tail and negative sign at the head.
+The cut space is the existing `Graph.exactCochains`, the range of the edge differential.
+The commutative-ring cycle-space results generalize TauCeti's results for unit-length harmonic
+cochains over a field. The equality `cycleSpace_eq_harmonicCochains` relates the two spaces.
+
+For finitely many vertices, the rank is the vertex count minus the connected-component
+count over commutative rings satisfying the strong rank condition. Over such rings,
+the cycle space has dimension the loop number. Over a commutative ring, the cycle and cut spaces
+are mutual orthogonal complements, and for a finite vertex set a vertex source is a
+boundary exactly when its sum on each component is zero.
+The coordinates outside a spanning forest give a fundamental cycle basis for momentum
+routing. Total unimodularity of the incidence matrix is useful for integral edge momenta
+and the matrix-tree theorem.
+
+The native multigraph edge-coordinate cycle equivalence and basis are analogues of
+TauCeti's Serre-graph API in `TauCeti.Combinatorics.Graph.Serre.Cycle.Basis`.
+
+## References
+
+* TauCeti, `TauCeti.Combinatorics.SimpleGraph.IncMatrix.Oriented`, the simple-graph
+  model for the incidence matrix results here, especially
+  `SimpleGraph.sum_orientedIncMatrix_apply`, `SimpleGraph.isTotallyUnimodular_orientedIncMatrix`,
+  `SimpleGraph.rank_orientedIncMatrix` and `SimpleGraph.mem_range_transpose_orientedIncMatrix_iff`.
+  The rank proof here uses TauCeti's `Graph.ker_edgeDifferentialLinear`.
+* TauCeti, `Graph.sum_mul_edgeDivergence_of_forall_mem` and
+  `Graph.orthogonal_exactCochains` in `TauCeti.Combinatorics.Graph.HarmonicCochain`.
+* TauCeti, `Graph.Orientation.apply_eq_zero_of_mem_harmonicCochains_of_isBridge` and
+  `Graph.Orientation.harmonicCochains_eq_bot_iff_isForest` in
+  `TauCeti.Combinatorics.Graph.Orientation.Bridge`, the weighted model for the bridge
+  and forest vanishing results.
+* R. B. Bapat, *Graphs and Matrices*, second edition, Springer, 2014, Chapter 2.
+* N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach, 1971, Chapter 1.
+-/
+
+public section
+
+open Matrix Finset
+
+namespace Graph
+
+universe u w
+
+variable {α : Type u} {β : Type*} {G : Graph α β} [DecidableEq V(G)]
+
+section Entries
+
+variable (R : Type*) [AddGroupWithOne R] (o : G.Orientation)
+
+/-- Each incidence matrix row is the difference of the endpoint indicators. -/
+@[simp]
+theorem signedIncMatrix_row (tail head : E(G) → V(G)) (e : E(G)) :
+    (signedIncMatrix R tail head).row e = Pi.single (tail e) 1 - Pi.single (head e) 1 := by
+  ext v
+  simp [signedIncMatrix_apply, Pi.single_apply, eq_comm]
+
+/-- An edge row vanishes exactly for a self-loop, provided the coefficient one is nonzero. -/
+@[simp]
+theorem signedIncMatrix_row_eq_zero_iff [NeZero (1 : R)] (e : E(G)) :
+    signedIncMatrix R o.tail o.head e = 0 ↔ G.IsLoopAt e.val (o.tail e).val := by
+  rw [← o.tail_eq_head_iff_isLoopAt]
+  constructor
+  · intro h
+    by_contra hne
+    have hv := congrFun h (o.tail e)
+    simp [signedIncMatrix_apply, Ne.symm hne] at hv
+  · intro h
+    funext v
+    simp [signedIncMatrix_apply, h]
+
+/-- Reversing selected edges negates their rows of the signed incidence matrix. -/
+@[simp]
+theorem signedIncMatrix_reverseOn_apply (p : E(G) → Prop) [DecidablePred p]
+    (e : E(G)) (v : V(G)) :
+    signedIncMatrix R (o.reverseOn p).tail (o.reverseOn p).head e v =
+      if p e then -signedIncMatrix R o.tail o.head e v
+      else signedIncMatrix R o.tail o.head e v := by
+  by_cases h : p e <;> simp [signedIncMatrix_apply, h, neg_sub]
+
+end Entries
+
+/-- Each row of the signed incidence matrix sums to zero, including rows for self-loops. -/
+@[simp]
+theorem sum_signedIncMatrix_apply (R : Type*) [AddCommGroupWithOne R] [Fintype V(G)]
+    (tail head : E(G) → V(G)) (e : E(G)) :
+    ∑ v, signedIncMatrix R tail head e v = 0 := by
+  simp [signedIncMatrix_apply, sum_sub_distrib]
+
+/-- The signed incidence matrix is totally unimodular over any commutative ring, including
+when some of its edge rows are zero. -/
+theorem isTotallyUnimodular_signedIncMatrix (R : Type*) [CommRing R]
+    (tail head : E(G) → V(G)) : (signedIncMatrix R tail head).IsTotallyUnimodular := by
+  rw [← transpose_isTotallyUnimodular_iff]
+  refine isTotallyUnimodular_of_col_eq_indicator_sub_indicator fun e =>
+    ⟨{tail e}, {head e}, Set.subsingleton_singleton, Set.subsingleton_singleton, ?_⟩
+  intro v
+  simp [signedIncMatrix_apply, Set.indicator, eq_comm]
+
+/-- Restricting an orientation to a subgraph restricts its incidence matrix to the corresponding
+rows and columns. -/
+@[simp]
+theorem signedIncMatrix_restrict_apply (R : Type*) [AddGroupWithOne R] {H : Graph α β}
+    [DecidableEq V(H)] (o : G.Orientation) (h : H ≤ G) (e : E(H)) (v : V(H)) :
+    signedIncMatrix R (o.restrict h).tail (o.restrict h).head e v =
+      signedIncMatrix R o.tail o.head (Set.inclusion h.edgeSet_mono e)
+        (Set.inclusion h.vertexSet_mono v) := by
+  have ht : (o.restrict h).tail e = v ↔
+      o.tail (Set.inclusion h.edgeSet_mono e) = Set.inclusion h.vertexSet_mono v := by
+    simp only [Subtype.ext_iff, Orientation.coe_restrict_tail]
+  have hh : (o.restrict h).head e = v ↔
+      o.head (Set.inclusion h.edgeSet_mono e) = Set.inclusion h.vertexSet_mono v := by
+    simp only [Subtype.ext_iff, Orientation.coe_restrict_head]
+  simp only [signedIncMatrix_apply, ht, hh]
+
+/-- Reversing selected edges and negating their coefficients leaves the vertex boundary
+unchanged. -/
+@[simp]
+theorem transpose_signedIncMatrix_reverseOn_mulVec_piSignChange (R : Type*) [Ring R]
+    (o : G.Orientation) [Fintype E(G)]
+    (p : E(G) → Prop) [DecidablePred p] (c : E(G) → R) :
+    (signedIncMatrix R (o.reverseOn p).tail (o.reverseOn p).head)ᵀ *ᵥ
+      TauCeti.piSignChange R p c = (signedIncMatrix R o.tail o.head)ᵀ *ᵥ c := by
+  funext v
+  simp only [mulVec, dotProduct, transpose_apply, signedIncMatrix_reverseOn_apply,
+    TauCeti.piSignChange_apply]
+  refine sum_congr rfl fun e _ => ?_
+  by_cases he : p e <;> simp [he]
+
+/-- The boundary of an edge with coefficient one is the difference of its endpoint indicators. -/
+theorem transpose_signedIncMatrix_mulVecLin_single (R : Type*) [CommRing R]
+    [Fintype E(G)] [DecidableEq E(G)] (tail head : E(G) → V(G)) (e : E(G)) :
+    (signedIncMatrix R tail head)ᵀ.mulVecLin (Pi.single e 1) =
+      Pi.single (tail e) 1 - Pi.single (head e) 1 := by
+  rw [mulVecLin_apply, mulVec_single_one, col_transpose, signedIncMatrix_row]
+
+/-- The boundary at a vertex is the sum of coefficients on edges leaving it minus the sum
+on edges entering it. -/
+@[simp]
+theorem transpose_signedIncMatrix_mulVec_apply (R : Type*) [NonAssocRing R] [Fintype E(G)]
+    (tail head : E(G) → V(G)) (c : E(G) → R) (v : V(G)) :
+    ((signedIncMatrix R tail head)ᵀ *ᵥ c) v =
+      (∑ e with tail e = v, c e) - ∑ e with head e = v, c e := by
+  simp [mulVec, dotProduct, signedIncMatrix_apply, sub_mul, ite_mul, sum_sub_distrib, sum_filter]
+
+section Boundary
+
+variable (R : Type*) [CommRing R] (o : G.Orientation)
+
+/-- The cycle space is the space of edge coefficients with zero boundary at every vertex. -/
+def cycleSpace [Fintype E(G)] : Submodule R (E(G) → R) :=
+  LinearMap.ker (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin
+
+/-- The cycle space is the kernel of the transpose incidence map. -/
+theorem cycleSpace_def [Fintype E(G)] :
+    cycleSpace R o = LinearMap.ker (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin := by
+  rw [cycleSpace]
+
+/-- Membership in the cycle space is precisely conservation of the edge coefficients at
+all vertices. -/
+@[simp]
+theorem mem_cycleSpace_iff [Fintype E(G)] (c : E(G) → R) :
+    c ∈ cycleSpace R o ↔ (signedIncMatrix R o.tail o.head)ᵀ *ᵥ c = 0 := by
+  rw [cycleSpace_def, LinearMap.mem_ker, Matrix.mulVecLin_apply]
+
+/-- A cycle has equal incoming and outgoing coefficient sums at every vertex. -/
+theorem mem_cycleSpace_iff_forall_vertex [Fintype E(G)] (c : E(G) → R) :
+    c ∈ cycleSpace R o ↔ ∀ v, (∑ e with o.tail e = v, c e) = ∑ e with o.head e = v, c e := by
+  simp [mem_cycleSpace_iff, funext_iff, sub_eq_zero]
+
+/-- Over a field the cycle space is the space of harmonic cochains with unit edge lengths. -/
+theorem cycleSpace_eq_harmonicCochains (K : Type*) [Field K] [Fintype E(G)] :
+    cycleSpace K o = harmonicCochains K o.tail o.head (fun _ => 1) := by
+  ext c
+  rw [mem_cycleSpace_iff_forall_vertex, mem_harmonicCochains_iff]
+  simp [funext_iff, edgeDivergence_apply, sum_sub_distrib, sum_filter, sub_eq_zero]
+
+/-- Reversing selected edges sends the entire cycle space through the corresponding coordinate
+sign change. -/
+theorem cycleSpace_reverseOn [Fintype E(G)] (p : E(G) → Prop) [DecidablePred p] :
+    cycleSpace R (o.reverseOn p) = (cycleSpace R o).map (TauCeti.piSignChange R p).toLinearMap := by
+  ext c
+  rw [Submodule.mem_map_equiv, TauCeti.piSignChange_symm]
+  have h := transpose_signedIncMatrix_reverseOn_mulVec_piSignChange R (o.reverseOn p) p c
+  rw [Orientation.reverseOn_reverseOn] at h
+  rw [mem_cycleSpace_iff, mem_cycleSpace_iff, ← h]
+
+/-- A cycle supported on a subgraph's edges restricts to a cycle on that subgraph. -/
+theorem mem_cycleSpace_restrict_of_support_subset [Fintype E(G)] {H : Graph α β}
+    [DecidableEq V(H)] [Fintype E(H)] (h : H ≤ G) {c : E(G) → R}
+    (hc : c ∈ cycleSpace R o) (hs : ∀ e : E(G), e.val ∉ E(H) → c e = 0) :
+    c ∘ Set.inclusion h.edgeSet_mono ∈ cycleSpace R (o.restrict h) := by
+  classical
+  rw [mem_cycleSpace_iff] at hc ⊢
+  have hext : Function.extend (Set.inclusion h.edgeSet_mono)
+      (c ∘ Set.inclusion h.edgeSet_mono) 0 = c := by
+    funext e
+    by_cases he : e ∈ Set.range (Set.inclusion h.edgeSet_mono)
+    · obtain ⟨e, rfl⟩ := he
+      rw [(Set.inclusion_injective _).extend_apply, Function.comp_apply]
+    · rw [Function.extend_apply' _ _ _ he, Pi.zero_apply]
+      exact (hs e (by simpa [Set.range_inclusion] using he)).symm
+  have hsub : (signedIncMatrix R (o.restrict h).tail (o.restrict h).head)ᵀ =
+      ((signedIncMatrix R o.tail o.head)ᵀ.submatrix (Set.inclusion h.vertexSet_mono) id).submatrix
+        id (Set.inclusion h.edgeSet_mono) := by
+    ext v e
+    simp only [transpose_apply, submatrix_apply, id_eq, signedIncMatrix_restrict_apply]
+  rw [hsub, ← Matrix.mulVec_extend_zero (Set.inclusion_injective _), hext]
+  funext v
+  simpa only [mulVec_apply_eq_sum, submatrix_apply, id_eq, Pi.zero_apply] using
+    congrFun hc (Set.inclusion h.vertexSet_mono v)
+
+end Boundary
+
+/-- The rank of the signed incidence matrix is the number of vertices minus the number
+of connected components. Only the vertex set needs to be finite. -/
+theorem rank_signedIncMatrix (K : Type w) [CommRing K] [StrongRankCondition K]
+    (o : G.Orientation) [Finite V(G)] :
+    (signedIncMatrix K o.tail o.head).rank = V(G).ncard - G.componentCount := by
+  classical
+  let : Fintype V(G) := Fintype.ofFinite _
+  have hrep (C : G.toSimpleGraph.ConnectedComponent) :
+      ∃ v, G.toSimpleGraph.connectedComponentMk v = C := C.exists_rep
+  choose r hr using hrep
+  let d := edgeDifferentialLinear K (A := K) o.tail o.head
+  let p := LinearMap.funLeft K K r
+  -- Evaluating at the component representatives splits the inclusion of constant potentials.
+  have hleft : Function.LeftInverse p
+      (LinearMap.funLeft K K G.toSimpleGraph.connectedComponentMk) := by
+    intro f
+    funext C
+    simp [p, LinearMap.funLeft_apply, hr]
+  have hcompl : IsCompl (LinearMap.ker d) (LinearMap.ker p) := by
+    rw [Graph.ker_edgeDifferentialLinear K o]
+    exact LinearMap.isCompl_range_ker_of_leftInverse hleft
+  have hker : LinearMap.ker p = Pi.spanSubset K (Set.range r)ᶜ := by
+    ext f
+    rw [LinearMap.mem_ker_funLeft, Pi.mem_spanSubset_iff]
+    simp
+  have hrange : Module.finrank K (LinearMap.range d) = Module.finrank K (LinearMap.ker p) := by
+    rw [← d.quotKerEquivRange.finrank_eq, (Submodule.quotientEquivOfIsCompl _ _ hcompl).finrank_eq]
+  have hdim : Module.finrank K (LinearMap.ker p) = V(G).ncard - (Set.range r).ncard := by
+    rw [hker, Pi.dim_spanSubset, Set.ncard_compl, Nat.card_coe_set_eq]
+  have hcount : (Set.range r).ncard = G.componentCount := by
+    rw [Set.ncard_range_of_injective (Function.LeftInverse.injective hr),
+      componentCount_eq_natCard_toSimpleGraph]
+  rw [← finrank_range_mulVecLin, ← edgeDifferentialLinear_eq_mulVecLin, hrange, hdim, hcount]
+
+/-- Pairing the edge differential with edge coefficients equals pairing the potential with
+the boundary, summing over any finite set containing all edge endpoints. This is the unweighted
+analogue of TauCeti’s `Graph.sum_mul_edgeDivergence_of_forall_mem`. -/
+theorem edgeDifferential_dotProduct_eq_sum (R : Type*) [Ring R] (tail head : E(G) → V(G))
+    [Fintype E(G)] (f : V(G) → R) (z : E(G) → R)
+    (s : Finset V(G)) (ht : ∀ e, tail e ∈ s) (hh : ∀ e, head e ∈ s) :
+    edgeDifferential tail head f ⬝ᵥ z =
+      ∑ v ∈ s, f v * ((signedIncMatrix R tail head)ᵀ *ᵥ z) v := by
+  classical
+  simp only [dotProduct, edgeDifferential_apply, mulVec, transpose_apply, Finset.mul_sum]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro e _
+  simp [signedIncMatrix_apply, mul_sub, sub_mul, mul_ite, ite_mul, sum_sub_distrib,
+    ht e, hh e, eq_comm]
+
+section CycleCoordinates
+
+variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
+
+private theorem exists_single_chain_of_isLink [DecidableEq E(G)] {e : E(G)} {x y : V(G)}
+    (h : G.IsLink e.val x.val y.val) :
+    ∃ a : R, (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin (Pi.single e a) =
+      Pi.single x 1 - Pi.single y 1 := by
+  rcases (o.isLink e).eq_and_eq_or_eq_and_eq h with ⟨ht, hh⟩ | ⟨ht, hh⟩
+  · refine ⟨1, ?_⟩
+    rw [transpose_signedIncMatrix_mulVecLin_single, Subtype.ext ht, Subtype.ext hh]
+  · refine ⟨-1, ?_⟩
+    rw [Pi.single_neg, map_neg, transpose_signedIncMatrix_mulVecLin_single,
+      Subtype.ext ht, Subtype.ext hh]
+    abel
+
+/-- Reachability using edges in `S` yields a chain supported on `S` whose boundary is the
+difference of the two vertex indicators. -/
+theorem exists_supported_chain_of_reachable {S : Set β} {x y : V(G)}
+    (h : (G.restrict S).Reachable x.val y.val) :
+    ∃ c : E(G) → R, (∀ e : E(G), e.val ∉ S → c e = 0) ∧
+      (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin c = Pi.single x 1 - Pi.single y 1 := by
+  classical
+  have hw : ∀ {u v : α} (p : (G.restrict S).Walk u v)
+      (hu : u ∈ V(G)) (hv : v ∈ V(G)),
+      ∃ c : E(G) → R, (∀ e : E(G), e.val ∉ S → c e = 0) ∧
+        (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin c =
+          Pi.single ⟨u, hu⟩ 1 - Pi.single ⟨v, hv⟩ 1 := by
+    intro u v p
+    induction p with
+    | nil =>
+      intro hu hv
+      exact ⟨0, by simp, by simp⟩
+    | @cons u w v e he p ih =>
+      intro hu hv
+      have he' : e ∈ S ∧ G.IsLink e u w := by simpa only [restrict_isLink] using he
+      let d : E(G) := ⟨e, he'.2.edge_mem⟩
+      let t : V(G) := ⟨w, he'.2.right_mem⟩
+      obtain ⟨c, hc, hb⟩ := ih t.property hv
+      obtain ⟨a, ha⟩ := exists_single_chain_of_isLink R o (e := d)
+        (x := ⟨u, hu⟩) (y := t) he'.2
+      refine ⟨Pi.single d a + c, ?_, ?_⟩
+      · intro f hf
+        have hne : d ≠ f := fun hdf => hf (congrArg Subtype.val hdf ▸ he'.1)
+        simp [Pi.add_apply, Pi.single_eq_of_ne hne.symm, hc f hf]
+      · rw [map_add, ha, hb]
+        abel
+  obtain ⟨_, ⟨p⟩⟩ := reachable_def.mp h
+  exact hw p x.property y.property
+
+private theorem edgeDifferential_dotProduct_eq_zero (f : V(G) → R) {z : E(G) → R}
+    (hz : z ∈ cycleSpace R o) : edgeDifferential o.tail o.head f ⬝ᵥ z = 0 := by
+  classical
+  let s := univ.image o.tail ∪ univ.image o.head
+  rw [edgeDifferential_dotProduct_eq_sum R o.tail o.head f z s
+    (fun e => mem_union_left _ (mem_image_of_mem _ (mem_univ e)))
+    (fun e => mem_union_right _ (mem_image_of_mem _ (mem_univ e))),
+    (mem_cycleSpace_iff R o z).mp hz]
+  simp
+
+/-- A cycle supported on an edge set vanishes at every bridge of the restricted graph. -/
+theorem apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict
+    {F : Set β} {e : E(G)} (hb : (G.restrict F).IsBridge e.val) {c : E(G) → R}
+    (hc : c ∈ cycleSpace R o) (hs : ∀ e : E(G), e.val ∉ F → c e = 0) : c e = 0 := by
+  classical
+  have he := hb.mem_edgeSet
+  rw [edgeSet_restrict] at he
+  have hl : (G.restrict F).IsLink e.val (o.tail e).val (o.head e).val :=
+    (restrict_isLink ..).mpr ⟨he.2, o.isLink e⟩
+  obtain ⟨S, -, hS, ht, hh⟩ :=
+    hb.isEdgeCut_singleton.exists_of_isLink hl (Set.mem_singleton e.val)
+  let f : V(G) → R := fun v => if v.val ∈ S then 1 else 0
+  have hz := edgeDifferential_dotProduct_eq_zero R o f hc
+  rw [dotProduct, sum_eq_single e] at hz
+  · simpa only [edgeDifferential_apply, f, ite_eq_left ht, ite_eq_right hh, sub_zero, one_mul]
+      using hz
+  · intro d _ hde
+    by_cases hd : d.val ∈ F
+    · have hd' : (G.restrict F).IsLink d.val (o.tail d).val (o.head d).val :=
+        (restrict_isLink ..).mpr ⟨hd, o.isLink d⟩
+      have hcut := hd'.mem_edgeCut_iff (S := S)
+      rw [hS, Set.mem_singleton_iff, Subtype.val_inj] at hcut
+      have hmem : (o.tail d).val ∈ S ↔ (o.head d).val ∈ S := by tauto
+      simp [edgeDifferential_apply, f, hmem]
+    · simp [hs d hd]
+  · simp
+
+/-- A cycle supported on the edges of a forest is identically zero. -/
+theorem eq_zero_of_mem_cycleSpace_of_isForest_restrict
+    {F : Set β} (hF : (G.restrict F).IsForest) {c : E(G) → R}
+    (hc : c ∈ cycleSpace R o) (hs : ∀ e : E(G), e.val ∉ F → c e = 0) : c = 0 := by
+  classical
+  funext e
+  by_cases he : e.val ∈ F
+  · exact apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict R o
+      (hF.isBridge (by rw [edgeSet_restrict]; exact ⟨e.property, he⟩)) hc hs
+  · exact hs e he
+
+/-- The linear map restricting a cycle to the edges outside a given edge set. -/
+def cycleChordCoordinates (F : Set β) : cycleSpace R o →ₗ[R] ((E(G) \ F : Set β) → R) :=
+  (LinearMap.funLeft R R (Set.inclusion Set.sdiff_subset : (E(G) \ F : Set β) → E(G))).comp
+    (cycleSpace R o).subtype
+
+/-- Chord restriction reads the original edge coefficient. -/
+@[simp]
+theorem cycleChordCoordinates_apply {F : Set β} (c : cycleSpace R o)
+    (e : (E(G) \ F : Set β)) :
+    cycleChordCoordinates R o F c e = c.val ⟨e.val, e.property.1⟩ := by
+  rw [cycleChordCoordinates, LinearMap.comp_apply, LinearMap.funLeft_apply,
+    Submodule.subtype_apply]
+
+/-- A cycle is determined by its coefficients outside any acyclic edge set. -/
+theorem cycleChordCoordinates_injective_of_isForest {F : Set β} (hF : (G.restrict F).IsForest) :
+    Function.Injective (cycleChordCoordinates R o F) := by
+  rw [← LinearMap.ker_eq_bot]
+  refine (Submodule.eq_bot_iff _).mpr fun c hc => ?_
+  rw [LinearMap.mem_ker] at hc
+  apply Subtype.ext
+  refine eq_zero_of_mem_cycleSpace_of_isForest_restrict R o hF c.property ?_
+  intro e he
+  simpa only [cycleChordCoordinates_apply, Pi.zero_apply] using
+    congrFun hc ⟨e.val, e.property, he⟩
+
+/-- Every assignment of coefficients outside an edge set preserving reachability extends to a
+cycle. -/
+theorem cycleChordCoordinates_surjective_of_reachable {F : Set β}
+    (hF : ∀ ⦃x y⦄, G.Reachable x y → (G.restrict F).Reachable x y) :
+    Function.Surjective (cycleChordCoordinates R o F) := by
+  classical
+  let i : (E(G) \ F : Set β) → E(G) := Set.inclusion Set.sdiff_subset
+  let : Fintype (E(G) \ F : Set β) := Fintype.ofFinite _
+  rw [← LinearMap.range_eq_top, ← top_le_iff,
+    ← (Pi.basisFun R (E(G) \ F : Set β)).span_eq]
+  apply Submodule.span_le.mpr
+  rintro _ ⟨e, rfl⟩
+  obtain ⟨c, hc, hb⟩ := exists_supported_chain_of_reachable R o
+    (hF (o.isLink (i e)).reachable)
+  let z := Pi.single (i e) 1 - c
+  have hz : z ∈ cycleSpace R o := by
+    rw [cycleSpace_def, LinearMap.mem_ker]
+    dsimp only [z]
+    rw [map_sub, hb, transpose_signedIncMatrix_mulVecLin_single, sub_self]
+  refine ⟨⟨z, hz⟩, ?_⟩
+  ext d
+  have hcd := hc (i d) d.property.2
+  simp [z, i, Pi.basisFun_apply, Pi.single_apply, hcd, Subtype.ext_iff]
+
+end CycleCoordinates
+
+namespace IsSpanningForest
+
+variable {F : Set β} (hF : G.IsSpanningForest F)
+include hF
+variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
+
+/-- Restricting cycles to the edges outside a spanning forest is bijective. -/
+theorem cycleChordCoordinates_bijective : Function.Bijective (cycleChordCoordinates R o F) :=
+  ⟨cycleChordCoordinates_injective_of_isForest R o hF.isForest,
+    cycleChordCoordinates_surjective_of_reachable R o hF.reachable⟩
+
+/-- Coefficients on the complement of a spanning forest uniquely determine a cycle, and
+every assignment on that complement arises from a cycle. These are the free loop momenta. -/
+noncomputable def cycleEquiv :
+    cycleSpace R o ≃ₗ[R] ((E(G) \ F : Set β) → R) :=
+  LinearEquiv.ofBijective (cycleChordCoordinates R o F)
+    (cycleChordCoordinates_bijective hF R o)
+
+/-- The cycle coordinate equivalence reads the original edge coefficient at each chord. -/
+@[simp]
+theorem cycleEquiv_apply
+    (c : cycleSpace R o) (e : (E(G) \ F : Set β)) :
+    cycleEquiv hF R o c e = c.val ⟨e.val, e.property.1⟩ := by
+  rw [cycleEquiv, LinearEquiv.ofBijective_apply, cycleChordCoordinates_apply]
+
+/-- Completing chord coordinates preserves every prescribed coefficient. -/
+@[simp]
+theorem cycleEquiv_symm_apply
+    (a : (E(G) \ F : Set β) → R) (d : E(G)) (hd : d.val ∉ F) :
+    ((cycleEquiv hF R o).symm a).val d = a ⟨d.val, d.property, hd⟩ := by
+  rw [← cycleEquiv_apply hF R o (e := ⟨d.val, d.property, hd⟩), LinearEquiv.apply_symm_apply]
+
+/-- The fundamental cycle basis associated to a spanning forest, normalized to coefficient one
+on its distinguished chord and zero on every other chord. -/
+noncomputable def cycleBasis :
+    Module.Basis (E(G) \ F : Set β) R (cycleSpace R o) :=
+  Module.Basis.ofEquivFun (cycleEquiv hF R o)
+
+/-- The basis coordinates of a cycle are its coefficients on the complementary edges. -/
+@[simp]
+theorem cycleBasis_repr
+    (c : cycleSpace R o) (e : (E(G) \ F : Set β)) :
+    (cycleBasis hF R o).repr c e = c.val ⟨e.val, e.property.1⟩ := by
+  rw [cycleBasis, Module.Basis.ofEquivFun_repr_apply, cycleEquiv_apply]
+
+/-- The chord coefficients of a fundamental cycle are one at its indexing edge and zero
+elsewhere. -/
+@[simp]
+theorem cycleBasis_apply_chord [DecidableEq E(G)]
+    (e : (E(G) \ F : Set β)) (d : E(G)) (hd : d.val ∉ F) :
+    (cycleBasis hF R o e).val d = (Pi.single ⟨e.val, e.property.1⟩ 1 : E(G) → R) d := by
+  classical
+  rw [← cycleBasis_repr hF R o (e := ⟨d.val, d.property, hd⟩), Module.Basis.repr_self_apply]
+  simp [Pi.single_apply, Subtype.ext_iff, eq_comm]
+
+/-- The complete chord-coordinate vector of a fundamental cycle is its unit vector. -/
+@[simp]
+theorem cycleChordCoordinates_cycleBasis [DecidableEq (E(G) \ F : Set β)]
+    (e : (E(G) \ F : Set β)) :
+    cycleChordCoordinates R o F (cycleBasis hF R o e) = Pi.single e 1 := by
+  classical
+  ext d
+  rw [cycleChordCoordinates_apply, cycleBasis_apply_chord hF R o e _ d.property.2]
+  simp [Pi.single_apply, Subtype.ext_iff]
+
+end IsSpanningForest
+
+/-- The dimension of the cycle space equals the number of independent loops. -/
+theorem finrank_cycleSpace (K : Type*) [CommRing K] [StrongRankCondition K]
+    (o : G.Orientation) [Finite V(G)] [Fintype E(G)] :
+    Module.finrank K (cycleSpace K o) = G.loopNumber := by
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  rw [Module.finrank_eq_nat_card_basis (hF.cycleBasis K o), Nat.card_coe_set_eq,
+    hF.ncard_sdiff_eq_loopNumber]
+
+section CycleCoordinates
+
+variable (R : Type*) [CommRing R] (o : G.Orientation) [Fintype E(G)]
+
+/-- The cycle space is trivial exactly when the graph is a forest. -/
+@[simp]
+theorem cycleSpace_eq_bot_iff_isForest [Nontrivial R] : cycleSpace R o = ⊥ ↔ G.IsForest := by
+  constructor
+  · intro h
+    obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+    have hsub : E(G) ⊆ F := by
+      intro e he
+      by_contra hn
+      let d : (E(G) \ F : Set β) := ⟨e, he, hn⟩
+      classical
+      let z := (hF.cycleEquiv R o).symm (Pi.single d 1)
+      have hz : z.val ∈ (⊥ : Submodule R (E(G) → R)) := h ▸ z.property
+      rw [Submodule.mem_bot] at hz
+      -- The inverse preserves the chosen unit chord coefficient of `z`.
+      have hd : z.val ⟨d.val, d.property.1⟩ = 1 := by
+        simpa only [Pi.single_eq_same] using
+          hF.cycleEquiv_symm_apply R o (Pi.single d 1)
+            ⟨d.val, d.property.1⟩ d.property.2
+      simp [hz] at hd
+    have hEq := Set.Subset.antisymm hF.subset_edgeSet hsub
+    exact isSpanningForest_edgeSet_iff.mp (hEq ▸ hF)
+  · intro h
+    apply (Submodule.eq_bot_iff _).mpr
+    intro c hc
+    refine eq_zero_of_mem_cycleSpace_of_isForest_restrict R o (F := E(G)) ?_ hc ?_
+    · simpa using h
+    · intro e he
+      exact (he e.property).elim
+
+private theorem exists_component_chains :
+    ∃ (r : G.toSimpleGraph.ConnectedComponent → V(G)) (a : V(G) → E(G) → R),
+      ∀ v, (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin (a v) =
+        Pi.single v 1 - Pi.single (r (G.toSimpleGraph.connectedComponentMk v)) 1 := by
+  classical
+  choose r hr using fun C : G.toSimpleGraph.ConnectedComponent => C.exists_rep
+  have hreach (v : V(G)) : (G.restrict E(G)).Reachable v.val
+      (r (G.toSimpleGraph.connectedComponentMk v)).val := by
+    simpa using toSimpleGraph_connectedComponentMk_eq_iff.mp (hr _).symm
+  choose a _ ha using fun v => exists_supported_chain_of_reachable R o (hreach v)
+  exact ⟨r, a, ha⟩
+
+/-- The cycle space consists of precisely the edge coefficients orthogonal to the cut space
+for the bilinear dot product. -/
+theorem mem_cycleSpace_iff_forall_mem_exactCochains_dotProduct_eq_zero (z : E(G) → R) :
+    z ∈ cycleSpace R o ↔ ∀ c ∈ exactCochains R o.tail o.head, c ⬝ᵥ z = 0 := by
+  classical
+  constructor
+  · intro hz c hc
+    obtain ⟨f, rfl⟩ := (mem_exactCochains_iff R o.tail o.head c).mp hc
+    exact edgeDifferential_dotProduct_eq_zero R o f hz
+  · intro h
+    rw [mem_cycleSpace_iff]
+    funext v
+    let f : V(G) → R := Pi.single v 1
+    have hv := h (edgeDifferential o.tail o.head f)
+      ((mem_exactCochains_iff R o.tail o.head _).mpr ⟨f, rfl⟩)
+    let s := insert v (univ.image o.tail ∪ univ.image o.head)
+    rw [edgeDifferential_dotProduct_eq_sum R o.tail o.head f z s
+      (by simp [s]) (by simp [s])] at hv
+    simpa [f, Pi.single_apply, s] using hv
+
+/-- The cut space consists of precisely the edge coefficients orthogonal to the cycle space
+for the bilinear dot product. -/
+theorem mem_exactCochains_iff_forall_mem_cycleSpace_dotProduct_eq_zero (c : E(G) → R) :
+    c ∈ exactCochains R o.tail o.head ↔ ∀ z ∈ cycleSpace R o, c ⬝ᵥ z = 0 := by
+  classical
+  rw [mem_exactCochains_iff]
+  constructor
+  · rintro ⟨f, rfl⟩ z hz
+    exact edgeDifferential_dotProduct_eq_zero R o f hz
+  · intro h
+    obtain ⟨r, a, ha⟩ := exists_component_chains R o
+    refine ⟨fun v => c ⬝ᵥ a v, ?_⟩
+    funext e
+    have hroot : r (G.toSimpleGraph.connectedComponentMk (o.tail e)) =
+        r (G.toSimpleGraph.connectedComponentMk (o.head e)) :=
+      congrArg r (toSimpleGraph_connectedComponentMk_eq_iff.mpr (o.isLink e).reachable)
+    let z := a (o.tail e) - a (o.head e) - Pi.single e 1
+    have hz : z ∈ cycleSpace R o := by
+      rw [cycleSpace_def, LinearMap.mem_ker]
+      simp only [z, map_sub, ha, hroot, transpose_signedIncMatrix_mulVecLin_single]
+      abel
+    have hc := h z hz
+    simp only [z, dotProduct_sub, dotProduct_single_one] at hc
+    rw [edgeDifferential_apply]
+    exact sub_eq_zero.mp hc
+
+/-- A scalar vertex source can be realized as the boundary of edge coefficients exactly
+when the sum of the sources in each connected component is zero. -/
+theorem mem_range_transpose_signedIncMatrix_iff [Fintype V(G)]
+    [DecidableEq G.toSimpleGraph.ConnectedComponent] (b : V(G) → R) :
+    b ∈ LinearMap.range (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin ↔
+      ∀ C : G.toSimpleGraph.ConnectedComponent,
+        ∑ v with G.toSimpleGraph.connectedComponentMk v = C, b v = 0 := by
+  classical
+  constructor
+  · rintro ⟨c, rfl⟩ C
+    let f : V(G) → R := fun v => if G.toSimpleGraph.connectedComponentMk v = C then 1 else 0
+    have hf : edgeDifferential o.tail o.head f = 0 := by
+      funext e
+      simp [edgeDifferential_apply, f,
+        toSimpleGraph_connectedComponentMk_eq_iff.mpr (o.isLink e).reachable]
+    have h := edgeDifferential_dotProduct_eq_sum R o.tail o.head f c univ
+      (fun _ => mem_univ _) (fun _ => mem_univ _)
+    rw [hf, zero_dotProduct] at h
+    simp only [Matrix.mulVecLin_apply]
+    simpa only [f, sum_filter, ite_mul, one_mul, zero_mul] using h.symm
+  · intro h
+    obtain ⟨r, a, ha⟩ := exists_component_chains R o
+    refine ⟨∑ v, b v • a v, ?_⟩
+    rw [map_sum]
+    simp_rw [map_smul, ha, smul_sub, sum_sub_distrib]
+    rw [← pi_eq_sum_univ' b]
+    suffices hzero : ∑ v, b v • Pi.single (r (G.toSimpleGraph.connectedComponentMk v))
+        (1 : R) = 0 by rw [hzero, sub_zero]
+    let : Fintype G.toSimpleGraph.ConnectedComponent := Fintype.ofFinite _
+    rw [← Finset.sum_fiberwise univ G.toSimpleGraph.connectedComponentMk]
+    apply sum_eq_zero
+    intro C _
+    trans ∑ v with G.toSimpleGraph.connectedComponentMk v = C, b v • Pi.single (r C) (1 : R)
+    · apply sum_congr rfl
+      intro v hv
+      rw [(mem_filter.mp hv).2]
+    · rw [← sum_smul, h C, zero_smul]
+
+end CycleCoordinates
+
+end Graph

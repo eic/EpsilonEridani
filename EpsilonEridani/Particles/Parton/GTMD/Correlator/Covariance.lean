@@ -78,6 +78,15 @@ theorem integrable_quarkLightFrontProfile_transverseIsometry
   funext z
   exact quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u z
 
+include hW hψ in
+/-- Integrability of all spin projections is preserved by transverse covariance. -/
+theorem forall_integrable_quarkLightFrontProfile_transverseIsometry
+    (h : ∀ A, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) :
+    ∀ A, Integrable (quarkLightFrontProfile W' ρ ψ' A f L Λ
+      (v.mapLorentz (transverseIsometry R) (minkowskiProduct_transverseIsometry R) U hU)
+      (u.mapLorentz (transverseIsometry R) (minkowskiProduct_transverseIsometry R) U hU)) :=
+  fun A => integrable_quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u (h _)
+
 /-- Covariance of the regular quark correlator under transverse isometries, including
 light-front parity. The Fourier phase and the integration measure are both preserved. -/
 theorem regularQuarkCorrelator_transverseIsometry
