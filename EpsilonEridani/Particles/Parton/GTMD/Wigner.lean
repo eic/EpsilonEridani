@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import Mathlib.Analysis.Fourier.Inversion
 public import TauCeti.Analysis.Bochner.BochnerTheorem
+import EpsilonEridani.Mathematics.Analysis.Bochner.BochnerTheoremExtensions
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Criterion
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
@@ -70,8 +71,8 @@ The representing measure of Bochner's theorem is written in the convention
 * `integral_wignerTransform`: the transverse-position marginal of the Wigner transform is the
   forward value `W(x, 0, k_T, 0)`, by Fourier inversion at `Δ_T = 0`; `integral_wigner` is its
   real part.
-* `wigner_nonneg`: a continuous profile with positive-semidefinite subtraction kernel has a
-  non-negative Wigner distribution.
+* `wignerTransform_nonneg`, `wigner_nonneg`: a continuous positive-definite profile has a
+  non-negative (in particular real) Wigner transform, hence a non-negative Wigner distribution.
 * `integrable_wignerTransform`, `integrable_wigner`: an integrable, continuous, positive-definite
   profile has an integrable Wigner transform, so the marginal theorems apply to it.
 * `continuous_and_isPositiveDefiniteSub_zeroSkewnessProfile_iff`: **the positivity criterion** —
@@ -80,6 +81,10 @@ The representing measure of Bochner's theorem is written in the convention
   `continuous_and_posSemidef_zeroSkewnessProfile_iff` is the same in kernel form.
 * `bochnerMeasure_zeroSkewnessProfile`: under the criterion, the Bochner measure
   `TauCeti.bochnerMeasure` of the profile has density `q ↦ ρ(x, k_T, -q)`.
+
+The criterion and the density of the Bochner measure specialise to the zero-skewness profile the
+general `L¹` statements `TauCeti.continuous_and_isPositiveDefiniteSub_iff_fourier_nonneg` and
+`TauCeti.bochnerMeasure_eq_withDensity_fourier_neg`.
 
 ## References
 
@@ -312,15 +317,22 @@ theorem wigner_smul (c : ℝ) (W : Kinematics → ℂ) (x : ℝ) (kT bT : Transv
 /-! ### Positivity -/
 
 /-- **Non-negativity from positive definiteness.** If the zero-skewness profile is continuous and
-its subtraction kernel `(a, b) ↦ W(x, 0, k_T, a - b)` is positive semidefinite, the Wigner
-distribution is non-negative. No integrability is needed: the transform of a non-integrable
-profile is `0`. -/
+positive definite, the Wigner transform is non-negative, in particular real. No integrability is
+needed: the transform of a non-integrable profile is `0`. -/
+theorem wignerTransform_nonneg {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
+    (hcont : Continuous (zeroSkewnessProfile W x kT))
+    (hpd : TauCeti.IsPositiveDefiniteSub (zeroSkewnessProfile W x kT)) (bT : Transverse) :
+    0 ≤ wignerTransform W x kT bT := by
+  rw [wignerTransform_eq_fourier]
+  exact TauCeti.fourier_nonneg_of_isPositiveDefiniteSub hcont hpd bT
+
+/-- **Non-negativity from positive definiteness.** If the zero-skewness profile is continuous and
+positive definite, the Wigner distribution is non-negative. No integrability is needed. -/
 theorem wigner_nonneg {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
-    (hpd : Matrix.PosSemidef fun a b : Transverse => zeroSkewnessProfile W x kT (a - b))
-    (hcont : Continuous (zeroSkewnessProfile W x kT)) (bT : Transverse) :
-    0 ≤ wigner W x kT bT := by
-  rw [wigner_def, wignerTransform_eq_fourier]
-  exact TauCeti.fourier_re_nonneg_of_posSemidef _ hpd hcont bT
+    (hcont : Continuous (zeroSkewnessProfile W x kT))
+    (hpd : TauCeti.IsPositiveDefiniteSub (zeroSkewnessProfile W x kT)) (bT : Transverse) :
+    0 ≤ wigner W x kT bT :=
+  (Complex.nonneg_iff.mp (wignerTransform_nonneg hcont hpd bT)).1
 
 /-- **Integrability from positive definiteness.** If the zero-skewness profile is integrable,
 continuous and positive definite, its Wigner transform is integrable, which is the integrability
@@ -349,25 +361,16 @@ density in the transverse position whose inverse Fourier transform is `F`. For a
 profile at fixed `(x, k_T)`, non-negativity (hence reality) of the Wigner transform, together with
 its integrability and the inversion clause, is thus equivalent to continuity and positive
 definiteness of the GTMD in `Δ_T`. Non-negativity of the real part `wigner` alone does not suffice
-without the conjugate symmetry of `ofReal_wigner`. This is Bochner's theorem, in the `L¹` form of
-`TauCeti.isPositiveDefiniteSub_iff_fourier_nonneg` and `TauCeti.integrable_fourier_of_posSemidef`.
--/
+without the conjugate symmetry of `ofReal_wigner`. This is Bochner's theorem in the `L¹` form
+`TauCeti.continuous_and_isPositiveDefiniteSub_iff_fourier_nonneg`. -/
 theorem continuous_and_isPositiveDefiniteSub_zeroSkewnessProfile_iff {W : Kinematics → ℂ}
     {x : ℝ} {kT : Transverse} (hint : Integrable (zeroSkewnessProfile W x kT)) :
     Continuous (zeroSkewnessProfile W x kT) ∧
         TauCeti.IsPositiveDefiniteSub (zeroSkewnessProfile W x kT) ↔
       (∀ bT, 0 ≤ wignerTransform W x kT bT) ∧ Integrable (wignerTransform W x kT) ∧
         𝓕⁻ (wignerTransform W x kT) = zeroSkewnessProfile W x kT := by
-  constructor
-  · rintro ⟨hcont, hpd⟩
-    have hρint := integrable_wignerTransform hint hcont hpd
-    rw [wignerTransform_eq_fourier] at hρint ⊢
-    exact ⟨TauCeti.fourier_nonneg_of_isPositiveDefiniteSub hcont hpd, hρint,
-      hcont.fourierInv_fourier_eq hint hρint⟩
-  · rw [wignerTransform_eq_fourier]
-    rintro ⟨hnonneg, hρint, hinv⟩
-    rw [← hinv]
-    exact ⟨hρint.continuous_fourierInv, TauCeti.isPositiveDefiniteSub_fourierInv_of_nonneg hnonneg⟩
+  rw [wignerTransform_eq_fourier]
+  exact TauCeti.continuous_and_isPositiveDefiniteSub_iff_fourier_nonneg hint
 
 /-- **The positivity criterion, kernel form.** The criterion
 `continuous_and_isPositiveDefiniteSub_zeroSkewnessProfile_iff` with positive definiteness stated
@@ -378,9 +381,9 @@ theorem continuous_and_posSemidef_zeroSkewnessProfile_iff {W : Kinematics → �
     (Continuous (zeroSkewnessProfile W x kT) ∧
         Matrix.PosSemidef fun a b : Transverse => zeroSkewnessProfile W x kT (a - b)) ↔
       (∀ bT, 0 ≤ wignerTransform W x kT bT) ∧ Integrable (wignerTransform W x kT) ∧
-        𝓕⁻ (wignerTransform W x kT) = zeroSkewnessProfile W x kT :=
-  (and_congr_right fun _ => TauCeti.isPositiveDefiniteSub_iff_posSemidef.symm).trans
-    (continuous_and_isPositiveDefiniteSub_zeroSkewnessProfile_iff hint)
+        𝓕⁻ (wignerTransform W x kT) = zeroSkewnessProfile W x kT := by
+  rw [wignerTransform_eq_fourier]
+  exact TauCeti.continuous_and_posSemidef_iff_fourier_nonneg hint
 
 /-- **The Bochner measure of the profile.** If the zero-skewness profile is integrable, continuous
 and positive definite, its Bochner representing measure `TauCeti.bochnerMeasure`, the unique finite
@@ -394,18 +397,8 @@ theorem bochnerMeasure_zeroSkewnessProfile {W : Kinematics → ℂ} {x : ℝ} {k
     (hpd : TauCeti.IsPositiveDefiniteSub (zeroSkewnessProfile W x kT)) :
     TauCeti.bochnerMeasure (zeroSkewnessProfile W x kT) =
       volume.withDensity fun q => ENNReal.ofReal (wigner W x kT (-q)) := by
-  -- The density of `TauCeti.integral_fourierAtom_withDensity_re_fourierInv` is
-  -- `(𝓕⁻ F q).re = (𝓕 F (-q)).re`, the Wigner distribution at `-q`.
-  have hdens : (fun q => ENNReal.ofReal (wigner W x kT (-q))) =
-      fun q => ENNReal.ofReal (𝓕⁻ (zeroSkewnessProfile W x kT) q).re := by
-    funext q
-    rw [Real.fourierInv_eq_fourier_neg, wigner_def, wignerTransform_eq_fourier]
-  have hρint : Integrable fun q => wigner W x kT (-q) :=
-    (integrable_wigner hint hcont hpd).comp_neg
-  have : IsFiniteMeasure (volume.withDensity fun q => ENNReal.ofReal (wigner W x kT (-q))) :=
-    isFiniteMeasure_withDensity_ofReal hρint.hasFiniteIntegral
-  refine (TauCeti.eq_bochnerMeasure _ fun ΔT => ?_).symm
-  rw [hdens, TauCeti.integral_fourierAtom_withDensity_re_fourierInv _ hpd.posSemidef hint hcont]
+  simpa only [wigner_def, wignerTransform_eq_fourier] using
+    TauCeti.bochnerMeasure_eq_withDensity_fourier_neg hint hcont hpd
 
 end GTMD
 end Parton
