@@ -87,6 +87,26 @@ theorem edgeSet_contract (G : Graph α β) (F : Set β) :
     E(G.contract F) = E(G) \ F := by
   simp [contract]
 
+end Graph
+
+namespace EpsilonEridani.Graph
+
+open _root_.Graph
+
+/-- Every surviving edge of a contraction is an edge of the original graph. -/
+theorem mem_edgeSet_of_mem_edgeSet_contract (he : e ∈ E(G.contract F)) : e ∈ E(G) := by
+  simp only [edgeSet_contract, mem_sdiff] at he
+  exact he.1
+
+/-- Every surviving edge of a contraction lies outside the contracted set. -/
+theorem notMem_of_mem_edgeSet_contract (he : e ∈ E(G.contract F)) : e ∉ F := by
+  simp only [edgeSet_contract, mem_sdiff] at he
+  exact he.2
+
+end EpsilonEridani.Graph
+
+namespace Graph
+
 instance [Finite V(G)] : Finite V(G.contract F) := by
   rw [vertexSet_contract]
   exact ((Set.toFinite V(G)).image _).to_subtype
@@ -498,7 +518,7 @@ end Graph
 
 namespace EpsilonEridani.GraphIso
 
-open _root_.Graph _root_.Graph.Iso
+open _root_.Graph _root_.Graph.Iso EpsilonEridani.Graph
 
 variable {α' β' : Type*} {H : Graph α' β'} {F' : Set β'}
 
@@ -548,8 +568,9 @@ theorem contractVertex_eq_contractIsoVertexEquiv_iff (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (z : V(G)) (u : V(G.contract F)) :
     H.contractVertex F' (f.vertexEquiv z) = (contractIsoVertexEquiv f F h u).val ↔
       G.contractVertex F z = u.val := by
-  rw [← coe_contractIsoVertexEquiv_apply f F h z, Subtype.val_inj, Equiv.apply_eq_iff_eq,
-    Subtype.ext_iff]
+  simpa only [← Subtype.val_inj, coe_contractIsoVertexEquiv_apply] using
+    (contractIsoVertexEquiv f F h).apply_eq_iff_eq
+      (x := ⟨G.contractVertex F z, contractVertex_mem_vertexSet_iff.mpr z.property⟩) (y := u)
 
 /-- The equivalence on surviving edges, obtained by restricting the original edge equivalence. -/
 def contractIsoEdgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
@@ -564,7 +585,7 @@ def contractIsoEdgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
 theorem coe_contractIsoEdgeEquiv_apply (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (e : E(G.contract F)) :
     (contractIsoEdgeEquiv f F h e).val =
-      f.edgeEquiv ⟨e, sdiff_subset (t := F) (edgeSet_contract G F ▸ e.property)⟩ := by
+      f.edgeEquiv ⟨e, mem_edgeSet_of_mem_edgeSet_contract e.property⟩ := by
   simp only [contractIsoEdgeEquiv, Equiv.trans_apply, Set.equivOfEq_apply]
   exact coe_subgraphIsoOfEq_edgeEquiv_apply f ⟨G.deleteEdges F, deleteEdges_le⟩ _ _
 
@@ -573,7 +594,7 @@ theorem coe_contractIsoEdgeEquiv_apply (f : Iso G H) (F : Set β)
 theorem coe_contractIsoEdgeEquiv_symm_apply (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (e : E(H.contract F')) :
     ((contractIsoEdgeEquiv f F h).symm e).val =
-      f.edgeEquiv.symm ⟨e, sdiff_subset (t := F') (edgeSet_contract H F' ▸ e.property)⟩ := by
+      f.edgeEquiv.symm ⟨e, mem_edgeSet_of_mem_edgeSet_contract e.property⟩ := by
   simp only [contractIsoEdgeEquiv, Equiv.symm_trans_apply, Set.equivOfEq_symm_apply]
   exact coe_subgraphIsoOfEq_edgeEquiv_symm_apply f ⟨G.deleteEdges F, deleteEdges_le⟩ _ _
 
@@ -584,11 +605,11 @@ noncomputable def contractIso (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F
   vertexEquiv := contractIsoVertexEquiv f F h
   edgeEquiv := contractIsoEdgeEquiv f F h
   map_isLink_iff e x y := by
-    have he : (e : β) ∈ E(G) \ F := edgeSet_contract G F ▸ e.property
-    let e₀ : E(G) := ⟨e, he.1⟩
-    have he' : (f.edgeEquiv e₀ : β') ∉ F' := by simpa [← h] using he.2
+    let e₀ : E(G) := ⟨e, mem_edgeSet_of_mem_edgeSet_contract e.property⟩
+    have he : (e : β) ∉ F := notMem_of_mem_edgeSet_contract e.property
+    have he' : (f.edgeEquiv e₀ : β') ∉ F' := by simpa [← h] using he
     simp only [coe_contractIsoEdgeEquiv_apply, contract_isLink_iff]
-    rw [and_iff_right he', and_iff_right he.2]
+    rw [and_iff_right he', and_iff_right he]
     constructor
     · rintro ⟨a, b, hab, ha, hb⟩
       let a₀ : V(H) := ⟨a, hab.left_mem⟩

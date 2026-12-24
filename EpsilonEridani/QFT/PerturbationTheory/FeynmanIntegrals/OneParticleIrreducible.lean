@@ -171,8 +171,7 @@ namespace EpsilonEridani.GraphIso
 theorem isOneParticleIrreducible_iff {α β α' β' : Type*}
     {G : Graph α β} {H : Graph α' β'} (f : G.Iso H) :
     H.IsOneParticleIrreducible ↔ G.IsOneParticleIrreducible := by
-  rw [Graph.isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two,
-    Graph.isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two, f.isEdgeConnected_iff,
-    ← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort, f.vertexEquiv.nonempty_congr]
+  simp only [Graph.isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two,
+    f.isEdgeConnected_iff, ← Set.nonempty_coe_sort, f.vertexEquiv.nonempty_congr]
 
 end EpsilonEridani.GraphIso
