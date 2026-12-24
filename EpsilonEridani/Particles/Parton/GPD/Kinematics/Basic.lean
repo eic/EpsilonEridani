@@ -358,6 +358,15 @@ lemma minkowskiProduct_n_delta_eq :
   rw [skewness_def]
   field_simp
 
+/-- The transfer paired with the normalized null direction is minus twice the skewness. -/
+@[simp]
+lemma minkowskiProduct_delta_normalizedLightConeDirection_eq :
+    ⟪K.delta, K.normalizedLightConeDirection⟫ₘ = -2 * K.skewness := by
+  rw [minkowskiProduct_symm, K.delta_def, map_sub,
+    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq,
+    K.minkowskiProduct_normalizedLightConeDirection_p_eq]
+  ring
+
 /-- The vector `w = Δ + 2 ξ P` has vanishing plus-component. -/
 lemma minkowskiProduct_n_deltaOrthN_eq_zero : ⟪K.n, K.deltaOrthN⟫ₘ = 0 := by
   simp only [deltaOrthN_def, map_add, map_smul, smul_eq_mul, minkowskiProduct_n_delta_eq]
