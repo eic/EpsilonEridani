@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Isospin
-public import EpsilonEridani.QFT.Scattering.DIS.CrossSection
+public import EpsilonEridani.QFT.Scattering.DIS.Isospin
 
 /-!
 # The nuclear modification ratio and the structure-function ratio
@@ -61,7 +61,25 @@ They are different functions, and the theorems below relate them.
   `F₂^A ≠ 0`); for lead-208 they differ wherever `F₂^A ≠ 0` and `F₂^p ≠ F₂^n`
   (`isoscalarCorrectedRatio_lead208_ne`). The "if" direction holds without `F₂^A ≠ 0`
   (`isoscalarCorrectedRatio_eq_structureFunctionRatio_isoscalarAverage_of_isIsoscalar_or_eq`), and
-  both rest on `nucleonAverage_eq_isoscalarAverage_iff`. At leading order the structure function
+  both rest on `nucleonAverage_eq_isoscalarAverage_iff`. The difference has a closed form. The
+  nucleon average departs from the isoscalar average by `((Z - N) / (2 A)) (F₂^p - F₂^n)`
+  (`nucleonAverage_sub_isoscalarAverage`), so the inverse ratios differ by
+  `(Z - N) (F₂^p - F₂^n) / (2 F₂^A)` with no hypothesis
+  (`inv_isoscalarCorrectedRatio_sub_inv_structureFunctionRatio_isoscalarAverage`). Where
+  `Z F₂^p + N F₂^n` and `F₂^p + F₂^n` do not vanish, the corrected ratio `R_c` and the uncorrected
+  ratio `R` satisfy `R_c - R = ((N - Z) / A) ((F₂^p - F₂^n) / (F₂^p + F₂^n)) R_c`
+  (`isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage`). The nucleus enters only
+  through its relative neutron excess `(N - Z) / A`, and the free nucleons only through the
+  asymmetry of their structure functions. No assumption on the bound nucleons is needed. For
+  lead-208 the excess is `11 / 52`
+  (`isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208`). This is minus
+  the factor `(Z - N) / A = -11 / 52` that dilutes the isovector combination of lead-208 under bound
+  isospin symmetry (`NuclearPdf.IsospinDecomposition.perNucleon_sub_perNucleon_lead208`). At
+  leading order, with light-quark charges and the free neutron the isospin conjugate of the free
+  proton, `F₂^p - F₂^n = (x / 3) (q_u - q_d)`. Hence
+  `R_c - R = (11 / 156) (x (q_u - q_d) / (F₂^p + F₂^n)) R_c` for lead-208
+  (`isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208_f2LO`). At leading
+  order the structure function
   is affine in the densities (`QFT.Scattering.DIS.f2LO_lineMap`), so that of the nucleon average
   is the nucleon average of the structure functions (`f2LO_nucleonAverage`), that of the
   isoscalar average is the isoscalar average of the structure functions
@@ -450,6 +468,64 @@ theorem isoscalarCorrectedRatio_lead208_ne {F2A F2p F2n : ℝ → ℝ → ℝ} {
     (by simpa using hA)]
   exact not_or.2 ⟨Nucleus.not_isIsoscalar_lead208, hne⟩
 
+/-- The inverse structure-function ratio is `A F₂^N(x, Q²) / F₂^A(x / A, Q²)`. -/
+lemma inv_structureFunctionRatio (nuc : Nucleus) (F2A F2N : ℝ → ℝ → ℝ) (x Q2 : ℝ) :
+    (structureFunctionRatio nuc F2A F2N x Q2)⁻¹ =
+      nuc.massNumber * F2N x Q2 / F2A (x / nuc.massNumber) Q2 := by
+  rw [structureFunctionRatio_def, inv_div]
+
+/-- **The isoscalar correction in closed form, inverse form.** The inverse isoscalar-corrected
+ratio and the inverse ratio against the isoscalar average `(F₂^p + F₂^n) / 2` differ by
+`(Z - N) (F₂^p - F₂^n) / (2 F₂^A)`, with no hypothesis. -/
+theorem inv_isoscalarCorrectedRatio_sub_inv_structureFunctionRatio_isoscalarAverage
+    (nuc : Nucleus) (F2A F2p F2n : ℝ → ℝ → ℝ) (x Q2 : ℝ) :
+    (isoscalarCorrectedRatio nuc F2A F2p F2n x Q2)⁻¹ -
+        (structureFunctionRatio nuc F2A (isoscalarAverage F2p F2n) x Q2)⁻¹ =
+      (nuc.protonNumber - nuc.neutronNumber) * (F2p x Q2 - F2n x Q2) /
+        (2 * F2A (x / nuc.massNumber) Q2) := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
+  rw [isoscalarCorrectedRatio_def, inv_structureFunctionRatio, inv_structureFunctionRatio,
+    ← sub_div, ← mul_sub]
+  simp only [pi_nucleonAverage_apply, pi_isoscalarAverage_apply]
+  rw [nucleonAverage_sub_isoscalarAverage, smul_eq_mul]
+  field_simp
+
+/-- **The isoscalar correction in closed form.** Where `Z F₂^p + N F₂^n` and `F₂^p + F₂^n` do not
+vanish, the isoscalar-corrected ratio `R_c` exceeds the ratio against the isoscalar average
+`(F₂^p + F₂^n) / 2` by
+`R_c - R = ((N - Z) / A) ((F₂^p - F₂^n) / (F₂^p + F₂^n)) R_c`:
+the relative neutron excess of the nucleus times the proton-neutron asymmetry of the free
+structure functions. -/
+theorem isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage {nuc : Nucleus}
+    {F2A F2p F2n : ℝ → ℝ → ℝ} {x Q2 : ℝ}
+    (hc : nuc.protonNumber * F2p x Q2 + nuc.neutronNumber * F2n x Q2 ≠ 0)
+    (hr : F2p x Q2 + F2n x Q2 ≠ 0) :
+    isoscalarCorrectedRatio nuc F2A F2p F2n x Q2 -
+        structureFunctionRatio nuc F2A (isoscalarAverage F2p F2n) x Q2 =
+      (nuc.neutronNumber - nuc.protonNumber) / nuc.massNumber *
+          ((F2p x Q2 - F2n x Q2) / (F2p x Q2 + F2n x Q2)) *
+        isoscalarCorrectedRatio nuc F2A F2p F2n x Q2 := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
+  rw [isoscalarCorrectedRatio_eq_div, structureFunctionRatio_def]
+  simp only [pi_isoscalarAverage_apply, isoscalarAverage_eq_div]
+  rw [Nucleus.cast_neutronNumber] at hc ⊢
+  field_simp
+  ring
+
+/-- **Lead-208.** With `Z = 82` and `N = 126`, the relative neutron excess is `11 / 52`: where
+`82 F₂^p + 126 F₂^n` and `F₂^p + F₂^n` do not vanish, the isoscalar-corrected ratio `R_c` and the
+ratio `R` against the isoscalar average differ by
+`R_c - R = (11 / 52) ((F₂^p - F₂^n) / (F₂^p + F₂^n)) R_c`. -/
+theorem isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208
+    {F2A F2p F2n : ℝ → ℝ → ℝ} {x Q2 : ℝ} (hc : 82 * F2p x Q2 + 126 * F2n x Q2 ≠ 0)
+    (hr : F2p x Q2 + F2n x Q2 ≠ 0) :
+    isoscalarCorrectedRatio Nucleus.lead208 F2A F2p F2n x Q2 -
+        structureFunctionRatio Nucleus.lead208 F2A (isoscalarAverage F2p F2n) x Q2 =
+      11 / 52 * ((F2p x Q2 - F2n x Q2) / (F2p x Q2 + F2n x Q2)) *
+        isoscalarCorrectedRatio Nucleus.lead208 F2A F2p F2n x Q2 := by
+  rw [isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage (by simpa using hc) hr]
+  norm_num
+
 /-! ### Leading order -/
 
 section f2LO
@@ -469,6 +545,34 @@ lemma f2LO_isoscalarAverage (p n : Pdf Flavor) :
   simp only [isoscalarAverage_def, ← lineMap_inv_two, f2LO_lineMap]
 
 end f2LO
+
+section lead208
+
+open Parton.LightFlavor
+
+/-- **The lead-208 isoscalar correction at leading order.** Take the free neutron to be the isospin
+conjugate of the free proton, `q^n = isospinConj u d q^p`, with the light-quark charges, so that
+`F₂^p - F₂^n = (x / 3) (q_u - q_d)`. Where `82 F₂^p + 126 F₂^n` and `F₂^p + F₂^n` do not vanish,
+the isoscalar-corrected ratio `R_c` of lead-208 and the ratio `R` against the isoscalar average
+differ by `R_c - R = (11 / 156) (x (q_u - q_d) / (F₂^p + F₂^n)) R_c`. The nuclear structure
+function `F2A` is arbitrary. -/
+theorem isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208_f2LO
+    {F2A : ℝ → ℝ → ℝ} {q : Pdf LightFlavor} {x Q2 : ℝ}
+    (hc : 82 * f2LO charge q x Q2 + 126 * f2LO charge (isospinConj u d q) x Q2 ≠ 0)
+    (hr : f2LO charge q x Q2 + f2LO charge (isospinConj u d q) x Q2 ≠ 0) :
+    isoscalarCorrectedRatio Nucleus.lead208 F2A (f2LO charge q)
+          (f2LO charge (isospinConj u d q)) x Q2 -
+        structureFunctionRatio Nucleus.lead208 F2A
+          (isoscalarAverage (f2LO charge q) (f2LO charge (isospinConj u d q))) x Q2 =
+      11 / 156 * (x * (q u x Q2 - q d x Q2) /
+          (f2LO charge q x Q2 + f2LO charge (isospinConj u d q) x Q2)) *
+        isoscalarCorrectedRatio Nucleus.lead208 F2A (f2LO charge q)
+          (f2LO charge (isospinConj u d q)) x Q2 := by
+  rw [isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208 hc hr,
+    f2LO_lightFlavorCharge_sub_f2LO_lightFlavorCharge_isospinConj]
+  ring
+
+end lead208
 
 namespace NuclearPdf
 

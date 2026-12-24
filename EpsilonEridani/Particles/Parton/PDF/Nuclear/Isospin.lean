@@ -67,6 +67,8 @@ isovector combination `f_i^A - f_{τ i}^A` is the bound proton's scaled by `-11 
 
 ## Main statements
 
+* `nucleonAverage_sub_isoscalarAverage`: the nucleon average departs from the isoscalar average by
+  `((Z - N) / (2 A)) (p - n)`.
 * `quarkAddAntiquark_isoscalarAverage`, `quarkSubAntiquark_isoscalarAverage`: the flavour
   combinations `q + qbar` and `q - qbar` of an isoscalar average are the isoscalar averages of the
   combinations.
@@ -243,6 +245,19 @@ lemma nucleonAverage_eq_isoscalarAverage_iff {nuc : Nucleus} {p n : M} :
 lemma nucleonAverage_eq_isoscalarAverage {nuc : Nucleus} (h : nuc.IsIsoscalar) (p n : M) :
     nucleonAverage nuc p n = isoscalarAverage p n :=
   nucleonAverage_eq_isoscalarAverage_iff.2 (Or.inl h)
+
+/-- The nucleon average departs from the isoscalar average by the proton excess times the
+isovector combination: `(Z p + N n) / A - (p + n) / 2 = ((Z - N) / (2 A)) (p - n)`. -/
+lemma nucleonAverage_sub_isoscalarAverage (nuc : Nucleus) (p n : M) :
+    nucleonAverage nuc p n - isoscalarAverage p n =
+      (((nuc.protonNumber : ℝ) - nuc.neutronNumber) / (2 * nuc.massNumber)) • (p - n) := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
+  rw [nucleonAverage_eq_lineMap, isoscalarAverage_def, ← lineMap_inv_two,
+    AffineMap.lineMap_apply_module', AffineMap.lineMap_apply_module', add_sub_add_right_eq_sub,
+    ← sub_smul, Nucleus.cast_neutronNumber]
+  congr 1
+  field_simp
+  ring
 
 /-- Relabelling the partons commutes with taking the isoscalar average. -/
 @[simp]
