@@ -64,7 +64,6 @@ theorem isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two : IsOnePar
     exact (isEdgeConnected_two_iff_connected_and_forall_not_isBridge hv).mp h
 
 /-- One-particle irreducibility is invariant under multigraph isomorphism. -/
-@[simp]
 theorem Iso.isOneParticleIrreducible_iff {α' β' : Type*} {K : Graph α' β'} (f : Iso G K) :
     K.IsOneParticleIrreducible ↔ G.IsOneParticleIrreducible := by
   rw [isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two,

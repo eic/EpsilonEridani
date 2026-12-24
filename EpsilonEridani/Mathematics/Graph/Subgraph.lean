@@ -61,7 +61,6 @@ namespace Iso
 variable {α' β' : Type*} {H : Graph α' β'}
 
 /-- Isomorphism transport of subgraphs preserves and reflects vertex-disjointness. -/
-@[simp]
 theorem mapSubgraph_disjoint_iff (f : Iso G H) (S T : Set.Iic G) :
     Disjoint (f.mapSubgraph S) (f.mapSubgraph T) ↔ Disjoint S.val T.val := by
   rw [Graph.disjoint_iff, Graph.disjoint_iff, vertexSet_mapSubgraph, vertexSet_mapSubgraph,
