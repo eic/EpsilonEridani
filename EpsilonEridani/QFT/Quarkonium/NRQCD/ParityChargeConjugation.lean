@@ -65,7 +65,8 @@ symmetric under the exchange, such as a colour-singlet pair.
 
 * `DiracField.quarkField`, `DiracField.antiquarkField`: the Pauli fields `ψ` and `χ`.
 * `DiracField.pairCreation Ψ x y`: the linear map `Γ ↦ ψ†(x) Γ χ(y)`.
-* `DiracField.pairOperator Ψ s Φ`: the operator creating a pair with wave function `Φ`.
+* `DiracField.pairOperator Ψ s`: the linear map `Φ ↦ ∑ ψ†(x) Φ(x, y) χ(y)` creating a pair with
+  wave function `Φ`.
 
 ## Main results
 
@@ -235,11 +236,13 @@ variable [Ring A] [StarRing A] [Algebra ℂ A] (Ψ : X → Fin 4 → A)
 
 /-- The operator `∑_{(x, y) ∈ s} ψ†(x) Φ(x, y) χ(y)` creating a quark-antiquark pair with the
 spin-orbital wave function `Φ`, supported on a finite set `s` of quark and antiquark
-positions. -/
-def pairOperator (s : Finset (X × X)) (Φ : X × X → Matrix (Fin 2) (Fin 2) ℂ) : A :=
-  ∑ p ∈ s, pairCreation Ψ p.1 p.2 (Φ p)
+positions, as a linear map in `Φ`. -/
+def pairOperator (s : Finset (X × X)) : (X × X → Matrix (Fin 2) (Fin 2) ℂ) →ₗ[ℂ] A where
+  toFun Φ := ∑ p ∈ s, pairCreation Ψ p.1 p.2 (Φ p)
+  map_add' Φ Φ' := by simp [Finset.sum_add_distrib]
+  map_smul' c Φ := by simp [Finset.smul_sum]
 
-theorem pairOperator_def (s : Finset (X × X)) (Φ : X × X → Matrix (Fin 2) (Fin 2) ℂ) :
+theorem pairOperator_apply (s : Finset (X × X)) (Φ : X × X → Matrix (Fin 2) (Fin 2) ℂ) :
     pairOperator Ψ s Φ = ∑ p ∈ s, pairCreation Ψ p.1 p.2 (Φ p) := (rfl)
 
 variable {Ψ} [StarModule ℂ A] {s : Finset (X × X)} {Φ : X × X → Matrix (Fin 2) (Fin 2) ℂ}
@@ -257,7 +260,7 @@ theorem map_pairOperator_of_parity {θ : A →⋆ₐ[ℂ] A} {ρ : X → X} {η 
       ∑ p ∈ s, pairCreation Ψ p.1 p.2 (Φ (ρ p.1, ρ p.2)) :=
     Finset.sum_nbij' (fun p => (ρ p.1, ρ p.2)) (fun p => (ρ p.1, ρ p.2)) hs hs
       (fun p _ => by simp [hρ _]) (fun p _ => by simp [hρ _]) (fun p _ => by simp [hρ _])
-  rw [pairOperator_def, map_sum]
+  rw [pairOperator_apply, map_sum]
   simp only [map_pairCreation_of_parity hη hθ, Finset.sum_neg_distrib, this]
   rw [Finset.sum_congr rfl fun p hp => by rw [hΦ p hp, map_smul], ← Finset.smul_sum]
   module
@@ -277,7 +280,7 @@ theorem map_pairOperator_of_chargeConj {θ : A →⋆ₐ[ℂ] A} {η : ℂ} {c :
       ∑ p ∈ s, pairCreation Ψ p.1 p.2 (Φ p.swap).adjugate :=
     Finset.sum_nbij' Prod.swap Prod.swap hs hs (fun p _ => rfl) (fun p _ => rfl)
       (fun p _ => rfl)
-  rw [pairOperator_def, map_sum]
+  rw [pairOperator_apply, map_sum]
   simp only [map_pairCreation_of_chargeConj hη hθ hanti, this]
   rw [Finset.smul_sum]
   refine Finset.sum_congr rfl fun p hp => ?_
