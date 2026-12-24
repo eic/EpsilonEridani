@@ -47,7 +47,8 @@ The phase drops out of every bilinear. From these laws:
 The spin matrices split into the singlet channel of the multiples of `1` (the bilinear `ψ† χ`)
 and the triplet channel of the traceless matrices (the bilinears `ψ† σⁱ χ`), with projectors
 `SpinChannel.bilinearProj` given by the trace part and the traceless part
-(`Matrix.tracePart 1`, `Matrix.tracelessPart 1`). The adjugate is `+1` on the singlet and `-1` on
+(`Matrix.tracePart 1`, `Matrix.tracelessPart 1`; see
+`EpsilonEridani.QFT.Quarkonium.NRQCD.StateSpace`). The adjugate is `+1` on the singlet and `-1` on
 the triplet, that is `(-1)^S`; this single sign combines the spin-exchange factor `(-1)^(S+1)` and
 the sign from anticommuting the two fermion fields. A spin-orbital wave function of orbital parity
 `(-1)^L`, under the reflection of both positions for `P` and under their exchange for `C` (for a
@@ -65,13 +66,13 @@ symmetric under the exchange, such as a colour-singlet pair.
 * `DiracField.quarkField`, `DiracField.antiquarkField`: the Pauli fields `ψ` and `χ`.
 * `DiracField.pairCreation Ψ x y`: the linear map `Γ ↦ ψ†(x) Γ χ(y)`.
 * `DiracField.pairOperator Ψ s Φ`: the operator creating a pair with wave function `Φ`.
-* `SpinChannel.bilinearProj`: the spin-channel projectors on the matrices `Γ`.
 
 ## Main results
 
 * `DiracField.map_pairCreation_of_parity`: `P (ψ†(x) Γ χ(y)) = -ψ†(ρ x) Γ χ(ρ y)`.
 * `DiracField.map_pairCreation_of_chargeConj`: `C (ψ†(x) Γ χ(y)) = ψ†(y) (adj Γ) χ(x)`.
-* `SpinChannel.adjugate_bilinearProj`: the adjugate is `(-1)^S` on the spin channel `S`.
+* `SpinChannel.adjugate_bilinearProj`, `SpinChannel.adjugate_of_bilinearProj_eq`: the adjugate
+  is `(-1)^S` on the spin channel `S`.
 * `DiracField.map_pairOperator_of_parity`, `DiracField.map_pairOperator_of_chargeConj`: the
   eigenvalues `(-1)^(L+1)` and `(-1)^(L+S)`.
 * `DiracField.map_pairOperator_eq_qqbar`: they are the `P` and `C` of
@@ -151,9 +152,11 @@ theorem map_pairCreation_of_parity (hη : star η * η = 1)
     (hθ : ∀ x α, θ (Ψ x α) = η • ∑ β, spaceTime.γ0 α β • Ψ (ρ x) β) (x y : X)
     (Γ : Matrix (Fin 2) (Fin 2) ℂ) :
     θ (pairCreation Ψ x y Γ) = -pairCreation Ψ (ρ x) (ρ y) Γ := by
-  simp only [pairCreation_apply, map_sum, map_smul, map_mul, map_star,
-    map_quarkField_of_parity hθ, map_antiquarkField_of_parity hθ, star_smul, smul_mul_smul_comm,
-    hη, mul_neg, smul_neg, one_smul, Finset.sum_neg_distrib]
+  have h : η * (starRingEnd ℂ) η = 1 := by rw [mul_comm]; exact hη
+  simp only [pairCreation_apply, map_sum, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  simp [map_star, map_quarkField_of_parity hθ, map_antiquarkField_of_parity hθ, star_smul,
+    smul_smul, h]
 
 end Parity
 
@@ -193,16 +196,13 @@ theorem map_pairCreation_of_chargeConj (hη : star η * η = 1)
       -(star (quarkField Ψ y a) * antiquarkField Ψ x b))
     (x y : X) (Γ : Matrix (Fin 2) (Fin 2) ℂ) :
     θ (pairCreation Ψ x y Γ) = pairCreation Ψ y x Γ.adjugate := by
-  simp only [pairCreation_apply, map_sum, map_smul, map_mul, map_star,
-    map_quarkField_of_chargeConj hθ, map_antiquarkField_of_chargeConj hθ]
-  simp only [PauliMatrix.pauliMatrix, Matrix.smul_apply, of_apply, cons_val', cons_val_fin_one,
-    smul_eq_mul, neg_mul, neg_smul, Finset.sum_neg_distrib, Fin.sum_univ_two, Fin.isValue,
-    cons_val_zero, cons_val_one, neg_add_rev, smul_add, smul_neg, star_add, star_neg, star_smul,
-    RCLike.star_def, star_mul', conj_I, star_star, neg_neg, mul_zero, zero_smul, smul_zero, mul_neg,
-    I_mul_I, one_smul, zero_add, Algebra.mul_smul_comm, add_zero, map_neg, map_zero,
-    Algebra.smul_mul_assoc, hanti, adjugate_fin_two]
   have h : η * (starRingEnd ℂ) η = 1 := by rw [mul_comm]; exact hη
-  match_scalars <;> simp [h]
+  -- Expand `σ²` and the sums over the two spin indices and anticommute `χ` past `ψ†`; what is
+  -- left is a reordering of the four terms.
+  simp [pairCreation_apply, map_star, map_quarkField_of_chargeConj hθ,
+    map_antiquarkField_of_chargeConj hθ, PauliMatrix.pauliMatrix, adjugate_fin_two, hanti,
+    Algebra.smul_mul_assoc, Algebra.mul_smul_comm, star_smul, smul_smul, h]
+  abel
 
 end ChargeConjugation
 
@@ -212,46 +212,18 @@ end DiracField
 
 namespace SpinChannel
 
-/-- The projector onto a spin channel of the spin matrices `Γ` of the bilinears `ψ† Γ χ`: the
-trace part `(Tr Γ / 2) • 1` for the singlet, whose bilinear is `ψ† χ`, and the traceless part for
-the triplet, whose bilinears are `ψ† σⁱ χ`. -/
-def bilinearProj : SpinChannel → Module.End ℂ (Matrix (Fin 2) (Fin 2) ℂ)
-  | singlet => tracePart 1
-  | triplet => tracelessPart 1
-
-@[simp]
-theorem bilinearProj_singlet : bilinearProj singlet = tracePart 1 := (rfl)
-
-@[simp]
-theorem bilinearProj_triplet : bilinearProj triplet = tracelessPart 1 := (rfl)
-
-/-- The spin projectors on bilinear matrices are complete orthogonal idempotents: the family
-`![tracePart 1, tracelessPart 1]`, reindexed by `SpinChannel`. -/
-theorem completeOrthogonalIdempotents_bilinearProj :
-    CompleteOrthogonalIdempotents bilinearProj := by
-  have h : bilinearProj = ![tracePart 1, tracelessPart 1] ∘ equivFinTwo := by
-    ext1 s
-    cases s <;> simp
-  rw [h]
-  exact (CompleteOrthogonalIdempotents.equiv equivFinTwo).2
-    completeOrthogonalIdempotents_tracePart_tracelessPart
-
-/-- A bilinear matrix lies in the spin-singlet channel exactly when it is a multiple of `1`. -/
-theorem bilinearProj_singlet_apply_eq_self_iff {Γ : Matrix (Fin 2) (Fin 2) ℂ} :
-    bilinearProj singlet Γ = Γ ↔ ∃ c : ℂ, c • 1 = Γ :=
-  tracePart_eq_self_iff (by simp) (by simp)
-
-/-- A bilinear matrix lies in the spin-triplet channel exactly when it is traceless. -/
-theorem bilinearProj_triplet_apply_eq_self_iff {Γ : Matrix (Fin 2) (Fin 2) ℂ} :
-    bilinearProj triplet Γ = Γ ↔ Γ.trace = 0 := by
-  rw [bilinearProj_triplet, tracelessPart_eq_self_iff (by simp), inv_one, one_mul]
-
 /-- The adjugate `σ² Γᵀ σ²` of a bilinear matrix, which is how charge conjugation acts on it, is
 `(-1)^S` on the spin channel of total spin `S`. -/
+@[simp]
 theorem adjugate_bilinearProj (s : SpinChannel) (Γ : Matrix (Fin 2) (Fin 2) ℂ) :
     (bilinearProj s Γ).adjugate = (-1 : ℂ) ^ s.spin • bilinearProj s Γ := by
   cases s <;> ext i j <;> fin_cases i <;> fin_cases j <;>
     simp [tracelessPart_apply, tracePart_apply, adjugate_fin_two, trace_fin_two] <;> ring
+
+/-- A bilinear matrix in the spin channel `s` has adjugate `(-1)^S Γ`. -/
+theorem adjugate_of_bilinearProj_eq {s : SpinChannel} {Γ : Matrix (Fin 2) (Fin 2) ℂ}
+    (h : s.bilinearProj Γ = Γ) : Γ.adjugate = (-1 : ℂ) ^ s.spin • Γ :=
+  h ▸ adjugate_bilinearProj s Γ
 
 end SpinChannel
 
@@ -309,7 +281,7 @@ theorem map_pairOperator_of_chargeConj {θ : A →⋆ₐ[ℂ] A} {η : ℂ} {c :
   simp only [map_pairCreation_of_chargeConj hη hθ hanti, this]
   rw [Finset.smul_sum]
   refine Finset.sum_congr rfl fun p hp => ?_
-  rw [hΦ p hp, adjugate_smul, ← hc p hp, SpinChannel.adjugate_bilinearProj, hc p hp, smul_smul,
+  rw [hΦ p hp, adjugate_smul, SpinChannel.adjugate_of_bilinearProj_eq (hc p hp), smul_smul,
     map_smul, pow_add]
   simp
 
