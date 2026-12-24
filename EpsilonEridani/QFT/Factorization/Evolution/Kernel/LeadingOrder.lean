@@ -66,8 +66,11 @@ what makes the second momentum identity hold.
   and `N ≥ 2` for `P_gg`, in terms of the harmonic numbers `S₁(N) = H_N`.
 * `pgg_deltaCoeff_eq_beta0_div_two`: the delta coefficient of `P_gg` is `β₀ / 2`.
 * `moment_pqq_one`: quark-number conservation.
-* `moment_pqq_add_one_sub_moment_pqq`, `antitone_moment_pqq`, `strictAnti_moment_pqq`: for
-  `C_F > 0` the natural moments of `P_qq` decrease strictly with the index.
+* `moment_pqq_add_one_sub_moment_pqq`, `moment_pqq_add_one_lt`, `moment_pqq_antitone`,
+  `moment_pqq_strictAnti`: for `C_F > 0` the natural moments of `P_qq` decrease strictly with the
+  index.
+* `three_div_two_sub_two_mul_harmonic_add_neg`: the bracket `3/2 - 2 S₁(N) + 1/(N (N+1))` of
+  `moment_pqq` is negative for `N ≥ 2`.
 * `moment_pqq_le_moment_pqq_two`, `moment_pqq_neg`, `moment_pqq_eq_zero_iff`: for `C_F > 0`
   every natural moment beyond quark number is at most `γ_qq(2) = -(4/3) C_F`, hence negative, and
   for `C_F ≠ 0` quark number is the only natural moment that vanishes.
@@ -528,45 +531,71 @@ quark number the only conserved natural moment, and every later moment at most
 /-- The step of the quark-to-quark moment between consecutive natural indices `N ≥ 1`:
 `γ_qq(N + 1) - γ_qq(N) = -2 C_F (1 / (N + 1) + 1 / (N (N + 1) (N + 2)))`. -/
 theorem moment_pqq_add_one_sub_moment_pqq {N : ℕ} (hN : N ≠ 0) :
-    (pqq c).moment ↑(N + 1) - (pqq c).moment N =
+    (pqq c).moment ((N : ℝ) + 1) - (pqq c).moment N =
       -(2 * c.cF * (1 / ((N : ℝ) + 1) + 1 / ((N : ℝ) * (N + 1) * (N + 2)))) := by
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
-  rw [moment_pqq c hN, moment_pqq c N.succ_ne_zero, harmonic_succ]
+  rw [← Nat.cast_add_one, moment_pqq c hN, moment_pqq c N.succ_ne_zero, harmonic_succ]
   push_cast
   field_simp
   ring
 
-/-- For `C_F ≥ 0`, the quark-to-quark moments `γ_qq(n + 1)` are antitone in `n`. -/
-theorem antitone_moment_pqq (hc : 0 ≤ c.cF) : Antitone fun n : ℕ => (pqq c).moment ↑(n + 1) :=
-  antitone_nat_of_succ_le fun n => by
-    have h := moment_pqq_add_one_sub_moment_pqq c (N := n + 1) n.succ_ne_zero
-    have hp : 0 ≤ 1 / (((n + 1 : ℕ) : ℝ) + 1) +
-        1 / (((n + 1 : ℕ) : ℝ) * ((n + 1 : ℕ) + 1) * ((n + 1 : ℕ) + 2)) := by positivity
-    nlinarith [mul_nonneg hc hp]
+/-- For `C_F > 0`, the quark-to-quark moment decreases strictly between consecutive natural
+indices `N ≥ 1`: `γ_qq(N + 1) < γ_qq(N)`. -/
+theorem moment_pqq_add_one_lt (hc : 0 < c.cF) {N : ℕ} (hN : N ≠ 0) :
+    (pqq c).moment ((N : ℝ) + 1) < (pqq c).moment N := by
+  have h := moment_pqq_add_one_sub_moment_pqq c hN
+  have hp : 0 < 1 / ((N : ℝ) + 1) + 1 / ((N : ℝ) * (N + 1) * (N + 2)) := by
+    have : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+    positivity
+  linarith [mul_pos hc hp]
 
 /-- For `C_F > 0`, the quark-to-quark moments `γ_qq(n + 1)` are strictly antitone in `n`. -/
-theorem strictAnti_moment_pqq (hc : 0 < c.cF) :
-    StrictAnti fun n : ℕ => (pqq c).moment ↑(n + 1) :=
+theorem moment_pqq_strictAnti (hc : 0 < c.cF) :
+    StrictAnti fun n : ℕ => (pqq c).moment ((n : ℝ) + 1) :=
   strictAnti_nat_of_succ_lt fun n => by
-    have h := moment_pqq_add_one_sub_moment_pqq c (N := n + 1) n.succ_ne_zero
-    have hp : 0 < 1 / (((n + 1 : ℕ) : ℝ) + 1) +
-        1 / (((n + 1 : ℕ) : ℝ) * ((n + 1 : ℕ) + 1) * ((n + 1 : ℕ) + 2)) := by positivity
-    nlinarith [mul_pos hc hp]
+    simpa only [Nat.cast_add_one] using moment_pqq_add_one_lt c hc n.succ_ne_zero
+
+/-- For `C_F ≥ 0`, the quark-to-quark moments `γ_qq(n + 1)` are antitone in `n`. At `C_F = 0`
+the kernel vanishes and so do all its natural moments. -/
+theorem moment_pqq_antitone (hc : 0 ≤ c.cF) :
+    Antitone fun n : ℕ => (pqq c).moment ((n : ℝ) + 1) := by
+  obtain hc | hc := hc.lt_or_eq
+  · exact (moment_pqq_strictAnti c hc).antitone
+  · intro m n _
+    simp only [← Nat.cast_add_one, moment_pqq c (Nat.succ_ne_zero _), ← hc, zero_mul, le_refl]
+
+/-- For `N ≥ 2` the bracket of the closed form `moment_pqq` is negative:
+`3/2 - 2 S₁(N) + 1/(N (N+1)) < 0`. It is the quark-to-quark moment per unit of `C_F`. -/
+theorem three_div_two_sub_two_mul_harmonic_add_neg {N : ℕ} (hN : 2 ≤ N) :
+    3 / 2 - 2 * (harmonic N : ℝ) + 1 / ((N : ℝ) * (N + 1)) < 0 := by
+  have hH : (3 / 2 : ℝ) ≤ harmonic N := by
+    induction N, hN using Nat.le_induction with
+    | base => norm_num [harmonic]
+    | succ n _ ih =>
+      rw [harmonic_succ]
+      push_cast
+      have : (0 : ℝ) ≤ ((n : ℝ) + 1)⁻¹ := by positivity
+      linarith
+  have hN' : (1 : ℝ) ≤ (N : ℝ) * (N + 1) := by
+    have : (2 : ℝ) ≤ N := by exact_mod_cast hN
+    nlinarith
+  have : 1 / ((N : ℝ) * (N + 1)) ≤ 1 := (div_le_one (by linarith)).2 hN'
+  linarith
 
 /-- For `C_F ≥ 0`, every quark-to-quark moment at a natural index `N ≥ 2` is at most the
 momentum moment, `γ_qq(N) ≤ γ_qq(2) = -(4/3) C_F`. -/
 theorem moment_pqq_le_moment_pqq_two (hc : 0 ≤ c.cF) {N : ℕ} (hN : 2 ≤ N) :
     (pqq c).moment N ≤ (pqq c).moment 2 := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hN
-  have h : (pqq c).moment ((n + 1 + 1 : ℕ) : ℝ) ≤ (pqq c).moment ((1 + 1 : ℕ) : ℝ) :=
-    antitone_moment_pqq c hc (show 1 ≤ n + 1 by omega)
-  rwa [show ((1 + 1 : ℕ) : ℝ) = 2 by norm_num] at h
+  obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 + 1 := ⟨N - 2, by omega⟩
+  -- Antitonicity compares the indices `(n + 1) + 1` and `1 + 1` with `1 ≤ n + 1`.
+  have h : (pqq c).moment (((n + 1 : ℕ) : ℝ) + 1) ≤ (pqq c).moment (((1 : ℕ) : ℝ) + 1) :=
+    moment_pqq_antitone c hc (show 1 ≤ n + 1 by omega)
+  rwa [Nat.cast_one, one_add_one_eq_two, ← Nat.cast_add_one] at h
 
 /-- For `C_F > 0`, every quark-to-quark moment at a natural index `N ≥ 2` is negative. -/
 theorem moment_pqq_neg (hc : 0 < c.cF) {N : ℕ} (hN : 2 ≤ N) : (pqq c).moment N < 0 := by
-  have h := moment_pqq_le_moment_pqq_two c hc.le hN
-  rw [moment_pqq_two] at h
-  linarith
+  rw [moment_pqq c (by omega)]
+  exact mul_neg_of_pos_of_neg hc (three_div_two_sub_two_mul_harmonic_add_neg hN)
 
 /-- For `C_F ≠ 0`, quark number is the only conserved natural moment of `P_qq`: at a natural
 index `N ≥ 1`, `γ_qq(N) = 0` if and only if `N = 1`. -/
@@ -574,11 +603,9 @@ theorem moment_pqq_eq_zero_iff (hc : c.cF ≠ 0) {N : ℕ} (hN : N ≠ 0) :
     (pqq c).moment N = 0 ↔ N = 1 := by
   refine ⟨fun h => ?_, fun h => by simp [h]⟩
   by_contra h1
-  -- The bracket of the closed form is negative: it is the moment at `C_F = 1`.
-  have hneg := moment_pqq_neg { c with cF := 1 } one_pos (N := N) (by omega)
-  rw [moment_pqq _ hN, one_mul] at hneg
   rw [moment_pqq c hN] at h
-  exact hneg.ne ((mul_eq_zero.1 h).resolve_left hc)
+  exact (three_div_two_sub_two_mul_harmonic_add_neg (by omega)).ne
+    ((mul_eq_zero.1 h).resolve_left hc)
 
 end Evolution
 end Factorization

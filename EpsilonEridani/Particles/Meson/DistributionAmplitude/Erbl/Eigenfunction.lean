@@ -26,7 +26,7 @@ Once the leading-order evolution is constructed, this makes the `n`-th Gegenbaue
 amplitude evolve with the same exponent as the `(n + 1)`-th Mellin moment of a non-singlet parton
 density; that evolution is not constructed here. The eigenvalue is `0` at `n = 0`, so the
 asymptotic amplitude `6 u (1 - u)` is a zero mode of the operator. For `C_F > 0` the eigenvalues
-`γ_qq(n + 1)` decrease strictly with the degree (`strictAnti_moment_pqq`) and are at most
+`γ_qq(n + 1)` decrease strictly with the degree (`moment_pqq_strictAnti`) and are at most
 `γ_qq(2) = -(4/3) C_F` for `n ≥ 1` (`moment_pqq_le_moment_pqq_two`, `moment_pqq_neg`), so the
 asymptotic mode is the only Gegenbauer mode with eigenvalue zero (`moment_pqq_eq_zero_iff`). In
 the sign convention in which the ERBL anomalous dimensions are the negated eigenvalues
