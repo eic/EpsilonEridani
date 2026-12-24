@@ -85,8 +85,8 @@ converges.
   integrability required by `CoefficientFunctional.mellinDis_convolve_plusOneMinus`.
   `KernelForm.mellinDis_convolve_pairing_ofReal` is its form `M[P ⊗ f](σ) = M[P](σ) M[f](σ)` at a
   real index.
-* `KernelForm.mellinDis_convolve_pairing_of_re_pos`: for `Re N > 0` the plus part contributes
-  `-p S₁(N - 1)`, with `S₁` the continued harmonic sum, so that
+* `KernelForm.mellinDis_convolve_pairing_eq_complexHarmonic`: for `Re N > 0` the plus part
+  contributes `-p S₁(N - 1)`, with `S₁` the continued harmonic sum, so that
   `M[P ⊗ f](N) = (M[r](N) - p S₁(N - 1) + d) M[f](N)` at every complex index of the half-plane.
 * `KernelForm.ofReal_moment_eq_integral_sub_complexHarmonic_add`: the moment at a real index
   `σ > 0` is `∫₀¹ r z z ^ (σ - 1) dz - p S₁(σ - 1) + d`, the real-index form of
@@ -376,7 +376,7 @@ continued through the digamma function: the plus part contributes the moment
 `∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz = -S₁(N - 1)`
 (`EpsilonEridani.integral_cpow_sub_one_sub_one_div_one_sub`). This is the form of the convolution
 theorem on the complex contour of the inverse Mellin transform. -/
-theorem mellinDis_convolve_pairing_of_re_pos (P : KernelForm) {f : ℝ → ℝ} {N : ℂ}
+theorem mellinDis_convolve_pairing_eq_complexHarmonic (P : KernelForm) {f : ℝ → ℝ} {N : ℂ}
     (hN : 0 < N.re) (hr : Convolution.MellinDisConvergent P.regular N)
     (hf : Convolution.MellinDisConvergent f N)
     (hint : P.plusCoeff = 0 ∨ IntegrableOn
