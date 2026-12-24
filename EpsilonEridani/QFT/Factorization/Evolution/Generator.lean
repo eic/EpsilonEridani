@@ -305,9 +305,9 @@ theorem singletGluon_mellinDis_dglapGenerator_loKernelMatrix
 
 /-- **Non-singlet combinations evolve by `γ_qq`.** At a natural index `n ≥ 2` and under the
 hypotheses of `mellinDis_dglapGenerator_loKernelMatrix`, for every non-singlet `w` (such as a
-valence combination `q_i - q̄_i` or a flavour difference) the combination `w ⬝ᵥ M[A f](n)` of the
-moments of `A f` is `γ_qq(n)` times the same combination of the moments of `f`: the gluon does not
-mix with it. -/
+valence combination `q_i - qbar_i` of a quark and its antiquark, or a flavour difference) the
+combination `w ⬝ᵥ M[A f](n)` of the moments of `A f` is `γ_qq(n)` times the same combination of
+the moments of `f`: the gluon does not mix with it. -/
 theorem dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector
     {w : Species Flavor → ℂ} (hw : w ∈ nonSingletSector) {f : Species Flavor → ℝ → ℝ} {n : ℕ}
     (hn : 2 ≤ n) (hf : ∀ t, Convolution.MellinDisConvergent (f t) n)
