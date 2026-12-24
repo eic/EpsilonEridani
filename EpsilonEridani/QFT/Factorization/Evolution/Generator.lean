@@ -233,31 +233,17 @@ private theorem mellinDisConvergent_convolve_flavorBlindMatrix {Pqq Pqg Pgq Pgg 
         (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
         (Ioc 0 1 ×ˢ Ioc 0 1)) :
     Convolution.MellinDisConvergent (CoefficientFunctional.convolve
-        (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t) (f t)) N := by
-  have eqq := Pqq.mellinDisConvergent_convolve_pairing hqq (hf t)
-  have eqg := Pqg.mellinDisConvergent_convolve_pairing hqg (hf t)
-  have egq := Pgq.mellinDisConvergent_convolve_pairing hgq (hf t)
-  have egg := Pgg.mellinDisConvergent_convolve_pairing hgg (hf t)
-  have h0 := CoefficientFunctional.mellinDisConvergent_convolve_zero (f t) N
-  rcases s with i | i | _ <;> rcases t with j | j | _
-  · simp only [flavorBlindMatrix_quark_quark] at hint ⊢
-    split_ifs at hint ⊢
-    exacts [eqq hint, h0]
-  · simpa only [flavorBlindMatrix_quark_antiquark] using h0
-  · simp only [flavorBlindMatrix_quark_gluon] at hint ⊢
-    exact eqg hint
-  · simpa only [flavorBlindMatrix_antiquark_quark] using h0
-  · simp only [flavorBlindMatrix_antiquark_antiquark] at hint ⊢
-    split_ifs at hint ⊢
-    exacts [eqq hint, h0]
-  · simp only [flavorBlindMatrix_antiquark_gluon] at hint ⊢
-    exact eqg hint
-  · simp only [flavorBlindMatrix_gluon_quark] at hint ⊢
-    exact egq hint
-  · simp only [flavorBlindMatrix_gluon_antiquark] at hint ⊢
-    exact egq hint
-  · simp only [flavorBlindMatrix_gluon_gluon] at hint ⊢
-    exact egg hint
+        (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t) (f t)) N :=
+  flavorBlindMatrix_induction₂
+    (p := fun (C : CoefficientFunctional) (a : ℝ) => a = 0 ∨ IntegrableOn
+      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
+      (Ioc 0 1 ×ˢ Ioc 0 1) →
+        Convolution.MellinDisConvergent (CoefficientFunctional.convolve C (f t)) N)
+    (fun _ => CoefficientFunctional.mellinDisConvergent_convolve_zero (f t) N)
+    (Pqq.mellinDisConvergent_convolve_pairing hqq (hf t))
+    (Pqg.mellinDisConvergent_convolve_pairing hqg (hf t))
+    (Pgq.mellinDisConvergent_convolve_pairing hgq (hf t))
+    (Pgg.mellinDisConvergent_convolve_pairing hgg (hf t)) s t hint
 
 /-- The convolution theorem for every entry of the flavour-blind matrix of four kernels in normal
 form, at a real index `σ` at which the regular parts and the density converge, provided that the
@@ -277,33 +263,18 @@ private theorem mellinDis_convolve_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelFo
     Convolution.mellinDis (CoefficientFunctional.convolve
         (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t) (f t)) σ =
       flavorBlindMatrix (Pqq.moment σ : ℂ) (Pqg.moment σ) (Pgq.moment σ) (Pgg.moment σ) s t *
-        Convolution.mellinDis (f t) σ := by
-  have eqq := Pqq.mellinDis_convolve_pairing_ofReal hqq (hf t)
-  have eqg := Pqg.mellinDis_convolve_pairing_ofReal hqg (hf t)
-  have egq := Pgq.mellinDis_convolve_pairing_ofReal hgq (hf t)
-  have egg := Pgg.mellinDis_convolve_pairing_ofReal hgg (hf t)
-  have h0 : Convolution.mellinDis (CoefficientFunctional.convolve 0 (f t)) σ =
-      0 * Convolution.mellinDis (f t) σ := by
-    rw [CoefficientFunctional.mellinDis_convolve_zero, zero_mul]
-  rcases s with i | i | _ <;> rcases t with j | j | _
-  · simp only [flavorBlindMatrix_quark_quark] at hint ⊢
-    split_ifs at hint ⊢
-    exacts [eqq hint, h0]
-  · simpa only [flavorBlindMatrix_quark_antiquark] using h0
-  · simp only [flavorBlindMatrix_quark_gluon] at hint ⊢
-    exact eqg hint
-  · simpa only [flavorBlindMatrix_antiquark_quark] using h0
-  · simp only [flavorBlindMatrix_antiquark_antiquark] at hint ⊢
-    split_ifs at hint ⊢
-    exacts [eqq hint, h0]
-  · simp only [flavorBlindMatrix_antiquark_gluon] at hint ⊢
-    exact eqg hint
-  · simp only [flavorBlindMatrix_gluon_quark] at hint ⊢
-    exact egq hint
-  · simp only [flavorBlindMatrix_gluon_antiquark] at hint ⊢
-    exact egq hint
-  · simp only [flavorBlindMatrix_gluon_gluon] at hint ⊢
-    exact egg hint
+        Convolution.mellinDis (f t) σ :=
+  flavorBlindMatrix_induction₃
+    (p := fun (C : CoefficientFunctional) (a : ℝ) (m : ℂ) => a = 0 ∨ IntegrableOn
+      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) σ)
+      (Ioc 0 1 ×ˢ Ioc 0 1) →
+        Convolution.mellinDis (CoefficientFunctional.convolve C (f t)) σ =
+          m * Convolution.mellinDis (f t) σ)
+    (fun _ => by rw [CoefficientFunctional.mellinDis_convolve_zero, zero_mul])
+    (Pqq.mellinDis_convolve_pairing_ofReal hqq (hf t))
+    (Pqg.mellinDis_convolve_pairing_ofReal hqg (hf t))
+    (Pgq.mellinDis_convolve_pairing_ofReal hgq (hf t))
+    (Pgg.mellinDis_convolve_pairing_ofReal hgg (hf t)) s t hint
 
 variable [Fintype Flavor]
 
