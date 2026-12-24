@@ -19,8 +19,9 @@ and transfer strictly below the minimum-transfer boundary. At zero skewness the
 pseudoscalar structure vanishes, even for nonzero transverse transfer. At minimum
 transfer, the kernel is the line spanned by `(ξ², 1 - ξ²)`.
 The Dirac bar maps the vertex to the vertex at exchanged hadron momenta with conjugated
-coefficients. Thus for matrix elements admitting this decomposition, hermiticity makes the
-coefficients at `-ξ` the complex conjugates of those at `ξ`.
+coefficients. Thus for matrix elements admitting this decomposition, at nonzero mass and
+skewness and `t < t₀(ξ)`, hermiticity makes the coefficients at `-ξ` the complex conjugates of
+those at `ξ`.
 
 The equivalence onto the range extracts coefficients of correlators admitting the
 axial decomposition. A general correlator's membership in this range requires a
@@ -76,7 +77,7 @@ theorem axialGpdSandwich_apply (c : ℂ × ℂ) :
 original momenta, with the roles of `p` and `p'` exchanged. -/
 theorem axialGpdSandwich_swap :
     axialGpdSandwich K.swap = diracMassShellSandwich K.pPrime K.p M (axialGpdVertex K.swap) := by
-  rw [axialGpdSandwich, K.p_swap, K.pPrime_swap]
+  rw [axialGpdSandwich, K.toOnShellPair_swap, OnShellPair.p_swap, OnShellPair.pPrime_swap]
 
 /-- Multiplying the sandwiched axial vertex on the right by chirality removes the
 chirality insertion and reverses the sign of the incoming slash. -/
@@ -311,21 +312,5 @@ theorem axialGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (hξ : K.skewness ≠ 0
   rw [axialGpdSandwich_swap] at hi
   exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
     K.minkowskiProduct_pPrime_self (diracBar_axialGpdVertex K) hi h
-
-/-- At zero skewness, hermiticity fixes the axial coefficient `Htilde`, at every transfer and
-any mass: the coefficient at the exchanged kinematics is the complex conjugate. The pseudoscalar
-coefficient does not enter the vertex there. -/
-theorem axialGpdVertex_swap_fst_eq_star_of_skewness_eq_zero (hξ : K.skewness = 0)
-    {c c' : ℂ × ℂ}
-    (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →
-      slash K.p *ᵥ u = (M : ℂ) • u →
-      diracBilinear u (axialGpdVertex K.swap c') v =
-        star (diracBilinear v (axialGpdVertex K c) u)) :
-    c'.1 = star c.1 := by
-  have hs := diracMassShellSandwich_eq_apply_star K.minkowskiProduct_p_self
-    K.minkowskiProduct_pPrime_self (diracBar_axialGpdVertex K) h
-  have he := (axialGpdSandwich_eq_iff_of_skewness_eq_zero K.swap (by simpa using hξ) c'
-    (star c)).1 (by rwa [axialGpdSandwich_swap])
-  simpa using he
 
 end EpsilonEridani.Particles.Parton.GPD

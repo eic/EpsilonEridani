@@ -278,9 +278,6 @@ def swap : OffForwardKinematics d M where
 
 @[simp] lemma toOnShellPair_swap : K.swap.toOnShellPair = K.toOnShellPair.swap := (rfl)
 @[simp] lemma n_swap : K.swap.n = K.n := (rfl)
-lemma p_swap : K.swap.p = K.pPrime := K.toOnShellPair.p_swap
-lemma pPrime_swap : K.swap.pPrime = K.p := K.toOnShellPair.pPrime_swap
-lemma delta_swap : K.swap.delta = -K.delta := K.toOnShellPair.delta_swap
 
 @[simp]
 lemma swap_swap : K.swap.swap = K := by

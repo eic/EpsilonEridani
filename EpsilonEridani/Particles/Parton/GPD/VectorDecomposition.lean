@@ -22,9 +22,10 @@ when `t < t₀(ξ)`. This establishes uniqueness on the actual mass-shell spinor
 At `t = t₀(ξ)` the nonzero coefficient pair `(ξ², 1 - ξ²)` gives zero on shell.
 At forward kinematics the Pauli structure vanishes, so the vector correlator cannot fix `E` there.
 The Dirac bar maps the vertex to the vertex at exchanged hadron momenta with conjugated
-coefficients. Thus for matrix elements admitting this decomposition, hermiticity makes the
-coefficients at `-ξ` the complex conjugates of those at `ξ`; this is a statement about the
-vertex, and existence of the decomposition for the quark correlator is not proved here.
+coefficients. Thus for matrix elements admitting this decomposition, at nonzero mass and
+`t < t₀(ξ)`, hermiticity makes the coefficients at `-ξ` the complex conjugates of those at `ξ`.
+This is a statement about the vertex; existence of the decomposition for the quark correlator
+is not proved here.
 
 The linear equivalence onto the range of the two structures is the coefficient extraction
 for correlators admitting this decomposition. Lorentz and discrete-symmetry restrictions
@@ -90,7 +91,7 @@ theorem vectorGpdSandwich_apply (c : ℂ × ℂ) :
 original momenta, with the roles of `p` and `p'` exchanged. -/
 theorem vectorGpdSandwich_swap :
     vectorGpdSandwich K.swap = diracMassShellSandwich K.pPrime K.p M (vectorGpdVertex K.swap) := by
-  rw [vectorGpdSandwich, K.p_swap, K.pPrime_swap]
+  rw [vectorGpdSandwich, K.toOnShellPair_swap, OnShellPair.p_swap, OnShellPair.pPrime_swap]
 
 local notation "N" => slash K.normalizedLightConeDirection
 local notation "S₁" => diracMassShellNumerator K.pPrime M
@@ -277,30 +278,6 @@ theorem vectorGpdSandwich_eq_zero_of_tMom_eq_tZero (hm : M ≠ 0) (ht : K.tMom =
   rw [vectorGpdSandwich_eq_gordon K hm]
   simp only [hrel, add_sub_cancel, one_smul, sub_self]
 
-/-- At zero transfer and nonzero mass, equality of sandwiched vector matrices is equivalent to
-equality of the first coefficient: the forward matrix elements fix `H` but not `E`. -/
-theorem vectorGpdSandwich_eq_iff_of_tMom_eq_zero (hm : M ≠ 0) (ht : K.tMom = 0) (c c' : ℂ × ℂ) :
-    vectorGpdSandwich K c = vectorGpdSandwich K c' ↔ c.1 = c'.1 := by
-  have hmC : (M : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hm
-  constructor
-  · intro h
-    have he := congrArg trace h
-    have htr (x : ℂ × ℂ) : trace (vectorGpdSandwich K x) = x.1 * (8 * (M : ℂ)) := by
-      rw [trace_vectorGpdSandwich K hm, ht, Complex.ofReal_zero]
-      field_simp
-      ring
-    rw [htr, htr] at he
-    exact mul_right_cancel₀ (mul_ne_zero (by norm_num) hmC) he
-  · intro h
-    have hξ : K.skewness = 0 := by
-      by_contra hξ
-      exact (K.tMom_neg hm hξ).ne ht
-    have h0 : vectorGpdSandwich K ((0 : ℂ), (1 : ℂ)) = 0 := by
-      simpa only [hξ, Complex.ofReal_zero, sq, mul_zero, sub_zero] using
-        vectorGpdSandwich_eq_zero_of_tMom_eq_tZero K hm (by rw [ht, hξ, tZero_zero_right])
-    have hc : c = c' + (c.2 - c'.2) • ((0 : ℂ), (1 : ℂ)) := Prod.ext (by simp [h]) (by simp)
-    rw [hc, map_add, map_smul, h0, _root_.smul_zero, add_zero]
-
 /-- The nonzero boundary coefficient pair gives zero for every pair of physical spinors. -/
 theorem diracBilinear_vectorGpdVertex_eq_zero_of_tMom_eq_tZero
     (hm : M ≠ 0) (ht : K.tMom = tZero M K.skewness) {v u : Fin 4 → ℂ}
@@ -331,7 +308,8 @@ structure is conjugated, and exchanging the hadrons reverses `Δ`. -/
 theorem diracBar_vectorGpdVertex (c : ℂ × ℂ) :
     diracBar (vectorGpdVertex K c) = vectorGpdVertex K.swap (star c) := by
   have hΔ : slash K.swap.delta = -slash K.delta := by
-    rw [K.delta_swap, ← slashLinear_apply, map_neg, slashLinear_apply]
+    rw [K.toOnShellPair_swap, OnShellPair.delta_swap, ← slashLinear_apply, map_neg,
+      slashLinear_apply]
   rw [vectorGpdVertex_eq_commutator, vectorGpdVertex_eq_commutator, hΔ,
     K.normalizedLightConeDirection_swap]
   simp only [diracBar_add, diracBar_smul, diracBar_sub, diracBar_mul, diracBar_diracSlash,
@@ -356,21 +334,5 @@ theorem vectorGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (ht : K.tMom < tZero M
   rw [vectorGpdSandwich_swap] at hi
   exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
     K.minkowskiProduct_pPrime_self (diracBar_vectorGpdVertex K) hi h
-
-/-- At zero transfer, hermiticity fixes the vector coefficient `H` at nonzero mass: the
-coefficient at the exchanged kinematics is the complex conjugate. The Pauli coefficient does
-not enter the forward matrix elements. -/
-theorem vectorGpdVertex_swap_fst_eq_star_of_tMom_eq_zero (hm : M ≠ 0) (ht : K.tMom = 0)
-    {c c' : ℂ × ℂ}
-    (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →
-      slash K.p *ᵥ u = (M : ℂ) • u →
-      diracBilinear u (vectorGpdVertex K.swap c') v =
-        star (diracBilinear v (vectorGpdVertex K c) u)) :
-    c'.1 = star c.1 := by
-  have hs := diracMassShellSandwich_eq_apply_star K.minkowskiProduct_p_self
-    K.minkowskiProduct_pPrime_self (diracBar_vectorGpdVertex K) h
-  rw [← vectorGpdSandwich_swap] at hs
-  simpa using (vectorGpdSandwich_eq_iff_of_tMom_eq_zero K.swap hm (by simpa using ht) c'
-    (star c)).1 hs
 
 end EpsilonEridani.Particles.Parton.GPD
