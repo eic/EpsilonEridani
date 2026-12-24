@@ -31,15 +31,14 @@ structure is thus multiplied by `-1` or `+1` according to the classification
 (`TMD.LeadingTwistTMD.spaceTimeReflectionSign_mul_tensorStructure_neg`).
 
 Summed over the TMDs of a projection (`TMD.LeadingTwistProjection.parametrization_eq_sum`), this
-gives the identity
-`TMD.LeadingTwistTMD.spaceTimeReflectionSign_smul_parametrization_neg`: the reflection sign of a
-projection times its parametrization at the reversed spin is its parametrization with the values
-of the T-odd TMDs negated. Since at nonzero `kT` the projections determine the eight values
-(`TMD.LeadingTwistProjection.parametrization_injective`), this identity says that a space-time
-reflection law of the projections, `Φ^[Γ](x, kT, S; L) = ±Φ^[Γ](x, kT, -S; L.reverse)` with the
-sign of `Γ`, holds exactly when the T-odd TMDs take opposite values along the two link paths and
-the T-even ones agree, and that the law of a path into itself, as for the straight line that
-reversal fixes, holds exactly when the T-odd TMDs vanish there.
+gives the identity `TMD.LeadingTwistProjection.spaceTimeReflectionSign_smul_parametrization_neg`:
+the reflection sign of a projection times its parametrization at the reversed spin is its
+parametrization with the values of the T-odd TMDs negated. Since at nonzero `kT` the projections
+determine the eight values (`TMD.LeadingTwistProjection.parametrization_injective`), this identity
+says that a space-time reflection law of the projections, `Φ^[Γ](x, kT, S; L) = ±Φ^[Γ](x, kT, -S;
+L.reverse)` with the sign of `Γ`, holds exactly when the T-odd TMDs take opposite values along the
+two link paths and the T-even ones agree, and that the law of a path into itself, as for the
+straight line that reversal fixes, holds exactly when the T-odd TMDs vanish there.
 
 The reflection law itself is neither assumed nor proved in this module. For the field-theoretic
 correlator it follows from
@@ -64,7 +63,7 @@ flavour, which are suppressed.
   six are T-even, and only they are.
 * `TMD.LeadingTwistTMD.spaceTimeReflectionSign_mul_tensorStructure_neg`: space-time reflection
   multiplies the tensor structure of a TMD by `-1` if it is T-odd and by `+1` otherwise.
-* `TMD.LeadingTwistTMD.spaceTimeReflectionSign_smul_parametrization_neg`: the reflection sign
+* `TMD.LeadingTwistProjection.spaceTimeReflectionSign_smul_parametrization_neg`: the reflection sign
   times the parametrization at the reversed spin is the parametrization with the T-odd values
   negated.
 
@@ -91,9 +90,10 @@ open GTMD (Transverse)
 namespace LeadingTwistProjection
 
 /-- The sign by which space-time reflection acts on the Dirac structure of a leading-twist
-projection, `S Γ* S = ±Γ` for `S = γ⁵γ²`
-(`GTMD.spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul`): `+1` for `γ⁺` and
-`-1` for `γ⁺γ⁵` and `iσ^{t+}γ⁵`. -/
+projection: `+1` for `γ⁺` and `-1` for `γ⁺γ⁵` and `iσ^{t+}γ⁵`. The values record the signs
+`![1, -1, -1, -1]` of `S Γ* S = ±Γ`, `S = γ⁵γ²`, proved for the `Fin 4`-indexed projections
+`GTMD.leadingTwistProjections` (`γ⁺`, `γ⁺γ⁵` and the tensor projections along two transverse
+directions) in `GTMD.spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul`. -/
 def spaceTimeReflectionSign : LeadingTwistProjection → ℝ
   | vector => 1
   | axial => -1
@@ -163,6 +163,7 @@ theorem isTEven_of_ne {D : LeadingTwistTMD} (h₁ : D ≠ f1Tperp) (h₂ : D ≠
 
 /-- **The T-odd TMDs.** The Sivers function `f₁T^⊥` and the Boer–Mulders function `h₁^⊥` are the
 T-odd leading-twist TMDs. -/
+@[simp]
 theorem isTOdd_iff {D : LeadingTwistTMD} : D.IsTOdd ↔ D = f1Tperp ∨ D = h1perp := by
   refine ⟨fun ho => ?_, ?_⟩
   · by_contra hD
@@ -178,6 +179,7 @@ instance : DecidablePred IsTOdd := fun _ => decidable_of_iff _ isTOdd_iff.symm
 
 /-- The six TMDs other than `f₁T^⊥` and `h₁^⊥` (`isTOdd_iff`, `isTEven_of_ne`) are the T-even
 ones: a TMD is T-even exactly when it is not T-odd. -/
+@[simp]
 theorem isTEven_iff_not_isTOdd {D : LeadingTwistTMD} : D.IsTEven ↔ ¬D.IsTOdd := by
   refine ⟨fun he ho => D.not_isTEven_and_isTOdd ⟨he, ho⟩, fun ho => ?_⟩
   rw [isTOdd_iff, not_or] at ho
@@ -197,14 +199,19 @@ theorem spaceTimeReflectionSign_mul_tensorStructure_neg (D : LeadingTwistTMD) (M
   · exact h M kT SL ST t
   · exact isTEven_iff_not_isTOdd.2 h M kT SL ST t
 
+end LeadingTwistTMD
+
+namespace LeadingTwistProjection
+
+open LeadingTwistTMD
+
 variable {X : Type*} [AddCommGroup X] [Module ℝ X] {M : ℝ} {kT : Transverse}
   {b : LeadingTwistTMD → X}
 
-open LeadingTwistProjection in
 /-- **Reflection of the parametrization negates the T-odd values.** The reflection sign of a
 projection times its parametrization with the TMD values `b` at the reversed spin `(-S_L, -S_T)`
 is its parametrization with the values of the T-odd TMDs negated and the T-even ones unchanged.
-Together with `LeadingTwistProjection.parametrization_injective` this says that a space-time
+Together with `parametrization_injective` this says that, at nonzero `kT`, a space-time
 reflection law of the projections along a link path and its reversal holds exactly when the
 T-odd TMDs change sign between the two paths and the T-even ones agree. -/
 theorem spaceTimeReflectionSign_smul_parametrization_neg (P : LeadingTwistProjection) (SL : ℝ)
@@ -216,6 +223,6 @@ theorem spaceTimeReflectionSign_smul_parametrization_neg (P : LeadingTwistProjec
   rw [← (Finset.mem_filter.1 hD).2, smul_smul, spaceTimeReflectionSign_mul_tensorStructure_neg]
   split_ifs <;> simp
 
-end LeadingTwistTMD
+end LeadingTwistProjection
 
 end EpsilonEridani.Particles.Parton.TMD

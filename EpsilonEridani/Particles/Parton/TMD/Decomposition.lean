@@ -500,8 +500,8 @@ theorem parametrization_eq_sum (P : LeadingTwistProjection) (M : ℝ) (kT : Tran
     P.parametrization M kT a SL ST t =
       ∑ D with D.projection = P, D.tensorStructure M kT SL ST t • a D := by
   rw [Finset.sum_filter, show (Finset.univ : Finset LeadingTwistTMD) =
-    {f1, g1L, h1, f1Tperp, h1perp, g1T, h1Lperp, h1Tperp} by decide]
-  cases P <;> simp [parametrization]; abel
+    {f1, f1Tperp, g1L, g1T, h1perp, h1, h1Lperp, h1Tperp} by decide]
+  cases P <;> simp [parametrization, add_assoc]
 
 /-- At nonzero `kT`, the values of the eight TMDs are determined by the three projections
 (`spinHalf_vector_tmds_eq`, `spinHalf_axial_tmds_eq`, `spinHalf_tensor_tmds_eq`). -/
