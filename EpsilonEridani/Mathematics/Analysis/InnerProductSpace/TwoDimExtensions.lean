@@ -200,8 +200,7 @@ theorem pseudovector_apply_rightAngleRotation_comp_linearIsometryEquiv {T : V �
     (hT : ∀ (R : V ≃ₗᵢ[ℝ] V) u v t,
       T (R u) (R v) (R t) = LinearMap.det (R.toLinearEquiv : V →ₗ[ℝ] V) • T u v t)
     (R : V ≃ₗᵢ[ℝ] V) (u v w : V) : T (R u) (R v) (J (R w)) = T u v (J w) := by
-  simp [o.rightAngleRotation_comp_linearIsometryEquiv_eq_det_smul, hT, smul_smul,
-    EpsilonEridani.det_linearIsometryEquiv_mul_self_eq_one]
+  simp [o.rightAngleRotation_comp_linearIsometryEquiv_eq_det_smul, hT, smul_smul]
 
 variable {o}
 

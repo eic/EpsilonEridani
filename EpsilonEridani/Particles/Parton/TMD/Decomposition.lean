@@ -130,7 +130,7 @@ theorem spinHalf_vector_covariant_iff {M : ℝ} (hM : M ≠ 0)
   constructor
   · intro hv
     have hp R kT := affine_law_parts (vector (R kT)) (vector kT) LinearMap.id LinearMap.id
-      (det_linearIsometryEquiv_mul_self_eq_one R) R.toLinearEquiv.toLinearMap (hv R kT)
+      R.det_mul_self_eq_one R.toLinearEquiv.toLinearMap (hv R kT)
     simp only [LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv] at hp
     -- The unpolarised part is invariant, a function of `‖kT‖²`.
@@ -154,7 +154,7 @@ theorem spinHalf_vector_covariant_iff {M : ℝ} (hM : M ≠ 0)
   · rintro ⟨f1, f1Tperp, h⟩ R kT SL ST
     simp only [h, LinearIsometryEquiv.norm_map, map_smul, smul_eq_mul,
       o.areaForm_comp_linearIsometryEquiv_eq_det_mul, ← mul_assoc,
-      det_linearIsometryEquiv_mul_self_eq_one, one_mul]
+      LinearIsometryEquiv.det_mul_self_eq_one, one_mul]
 
 /-- **The axial projection of a spin-half hadron.** An affine function of the spin vector
 `(S_L, S_T)`, depending on the transverse parton momentum `kT`, is a pseudoscalar under the
@@ -174,9 +174,9 @@ theorem spinHalf_axial_covariant_iff {M : ℝ} (hM : M ≠ 0)
   · intro ha
     have hp R kT := affine_law_parts (axial (R kT)) (axial kT) LinearMap.id
       (LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • LinearMap.id)
-      (det_linearIsometryEquiv_mul_self_eq_one R) R.toLinearEquiv.toLinearMap (ha R kT)
+      R.det_mul_self_eq_one R.toLinearEquiv.toLinearMap (ha R kT)
     simp only [LinearMap.id_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
-      LinearIsometryEquiv.coe_toLinearEquiv, smul_smul, det_linearIsometryEquiv_mul_self_eq_one,
+      LinearIsometryEquiv.coe_toLinearEquiv, smul_smul, LinearIsometryEquiv.det_mul_self_eq_one,
       one_smul] at hp
     -- The unpolarised part is a pseudoscalar function of `kT` alone, hence zero.
     have hU kT : axial kT 0 = 0 :=
@@ -224,10 +224,10 @@ theorem spinHalf_tensor_covariant_iff {M : ℝ} (hM : M ≠ 0)
   · intro hτ
     have hp R kT t := affine_law_parts (tensor (R kT)) (tensor kT) (LinearMap.applyₗ (R t))
       (LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • LinearMap.applyₗ t)
-      (det_linearIsometryEquiv_mul_self_eq_one R) R.toLinearEquiv.toLinearMap
+      R.det_mul_self_eq_one R.toLinearEquiv.toLinearMap
       fun SL ST => hτ R kT SL ST t
     simp only [LinearMap.applyₗ_apply_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
-      LinearIsometryEquiv.coe_toLinearEquiv, smul_smul, det_linearIsometryEquiv_mul_self_eq_one,
+      LinearIsometryEquiv.coe_toLinearEquiv, smul_smul, LinearIsometryEquiv.det_mul_self_eq_one,
       one_smul] at hp
     -- The unpolarised part is pseudovector-valued, `ω (kT, ·)` times a function of `‖kT‖²`.
     obtain ⟨p, hpp⟩ := o.exists_forall_apply_eq_areaForm_smul (T := fun kT => tensor kT 0)
@@ -251,7 +251,7 @@ theorem spinHalf_tensor_covariant_iff {M : ℝ} (hM : M ≠ 0)
     simp only [h, LinearIsometryEquiv.norm_map, real_inner_smul_left,
       real_inner_smul_right, LinearIsometryEquiv.inner_map_map,
       o.areaForm_comp_linearIsometryEquiv_eq_det_mul]
-    have hd := det_linearIsometryEquiv_mul_self_eq_one R
+    have hd := R.det_mul_self_eq_one
     generalize LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) = d at hd ⊢
     rcases mul_self_eq_one_iff.1 hd with rfl | rfl <;> match_scalars <;> ring
 
