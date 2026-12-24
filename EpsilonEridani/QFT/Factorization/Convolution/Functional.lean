@@ -85,6 +85,11 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.deltaAtOne_one_conv`: the product of functionals is associative with
   unit `deltaAtOne 1`, with no hypothesis on the functionals. More generally
   `CoefficientFunctional.deltaAtOne_conv`: `conv (deltaAtOne c) D = c • D`.
+  `CoefficientFunctional.conv_zero_eq_const`: `conv C 0` is the constant functional with value
+  `C 0`, so the zero functional is a right zero only for functionals vanishing on the zero test
+  function (`CoefficientFunctional.conv_zero_of_apply_zero`), and
+  `CoefficientFunctional.conv_apply_zero_of_apply_zero`: the product of two such functionals
+  vanishes on the zero test function.
 
 ## Implementation notes
 
@@ -781,6 +786,26 @@ theorem add_conv (C C' D : CoefficientFunctional) : conv (C + C') D = conv C D +
 @[simp]
 theorem zero_conv (D : CoefficientFunctional) : conv 0 D = 0 :=
   (rfl)
+
+/-- The product with the zero functional is the constant functional whose value is the left
+factor at the zero test function `fun _ => 0`. It is zero exactly when `C 0 = 0`, as it is for
+every linear functional; for an arbitrary functional the zero functional is not a right zero.
+The value is written `C fun _ => 0`, the form `conv_apply` and `Pi.zero_apply` produce for
+`conv C 0 φ`, so that both simp paths reach the same normal form. -/
+@[simp]
+theorem conv_zero_eq_const (C : CoefficientFunctional) : conv C 0 = fun _ => C fun _ => 0 :=
+  (rfl)
+
+/-- The zero functional is a right zero of the product for a left factor vanishing on the zero
+test function. -/
+theorem conv_zero_of_apply_zero {C : CoefficientFunctional} (hC : C 0 = 0) : conv C 0 = 0 := by
+  funext _
+  simp [← Pi.zero_def, hC]
+
+/-- The product of two functionals vanishing on the zero test function vanishes on it. -/
+theorem conv_apply_zero_of_apply_zero {C D : CoefficientFunctional} (hC : C 0 = 0)
+    (hD : D 0 = 0) : conv C D 0 = 0 := by
+  simp [← Pi.zero_def, hC, hD]
 
 /-- The product is homogeneous in its left factor, for arbitrary functionals. -/
 @[simp]
