@@ -40,12 +40,13 @@ open Set Graph MvPolynomial
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
-variable {α β K : Type*} [Field K] {G : Graph α β} {x : β → K}
+variable {α β K : Type*} {G : Graph α β} {x : β → K}
 
 /-- At nonzero values of the edge variables, the first Symanzik polynomial is the product of all
 the variables times the sum over spanning forests `F` of the products of the inverse variables of
 the edges in `F`. -/
-theorem eval_symanzikU_eq_finprod_mul_finsum_inv [Finite E(G)] (hx : ∀ e ∈ E(G), x e ≠ 0) :
+theorem eval_symanzikU_eq_finprod_mul_finsum_inv [Semifield K] [Finite E(G)]
+    (hx : ∀ e ∈ E(G), x e ≠ 0) :
     eval x (symanzikU K G) =
       (∏ᶠ e ∈ E(G), x e) * ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ e ∈ F, (x e)⁻¹ := by
   rw [symanzikU_eq_sum_prod, map_sum,
@@ -66,14 +67,13 @@ theorem eval_symanzikU_eq_finprod_mul_finsum_inv [Finite E(G)] (hx : ∀ e ∈ E
 the edge variables, the first Symanzik polynomial is the product of all the variables times the
 determinant of the Laplacian weighted by the inverse variables, with the rows and columns of one
 vertex of each connected component deleted. -/
-theorem eval_symanzikU_eq_finprod_mul_det [DecidableEq V(G)] [Finite V(G)] [Fintype E(G)]
-    {R : Set V(G)} [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation)
+theorem eval_symanzikU_eq_finprod_mul_det [Field K] [DecidableEq V(G)] [Finite V(G)]
+    [Fintype E(G)] {R : Set V(G)} [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation)
     (hR : ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r) (hx : ∀ e ∈ E(G), x e ≠ 0) :
     eval x (symanzikU K G) =
       (∏ᶠ e ∈ E(G), x e) *
-        ((weightedLapMatrix o.tail o.head fun e => (x e)⁻¹).submatrix
-          (fun v : {v : V(G) // v ∉ R} => v.val) fun v => v.val).det := by
+        (reducedWeightedLapMatrix o.tail o.head (fun e => (x e)⁻¹) R).det := by
   rw [eval_symanzikU_eq_finprod_mul_finsum_inv hx,
-    o.det_submatrix_weightedLapMatrix_eq_finsum_isSpanningForest (fun e => (x e)⁻¹) hR]
+    o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest (fun e => (x e)⁻¹) hR]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

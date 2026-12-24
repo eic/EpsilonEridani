@@ -7,7 +7,11 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.IncidenceMatrix
 public import EpsilonEridani.Mathematics.Graph.RootedForest
+public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import TauCeti.Combinatorics.Graph.Simple
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.Combinatorics.Graph.Orientation.OfSimpleGraph
+import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Oriented
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.Order.Hom.PowersetCard
 
@@ -33,6 +37,8 @@ rooted at `R` and `0` otherwise.
 ## Main definitions
 
 * `Graph.weightedLapMatrix`: the weighted Laplacian matrix of a multigraph.
+* `Graph.reducedWeightedLapMatrix`: the weighted Laplacian with the rows and columns of a set of
+  vertices deleted.
 
 ## Main results
 
@@ -40,14 +46,16 @@ rooted at `R` and `0` otherwise.
   orientations.
 * `Graph.mulVecLin_weightedLapMatrix_inv`: for reciprocal lengths as weights, the weighted Laplacian
   is the matrix of TauCeti's operator `Graph.edgeLaplacian`.
+* `Graph.Orientation.weightedLapMatrix_ofSimpleGraph`: for a simple graph with unit weights, the
+  weighted Laplacian is `SimpleGraph.lapMatrix`.
 * `Graph.Orientation.det_submatrix_signedIncMatrix_eq_one_or_eq_neg_one` and
   `Graph.Orientation.det_submatrix_signedIncMatrix_eq_zero`: the square minors of the incidence
   matrix on the columns off `R`.
-* `Graph.Orientation.det_submatrix_weightedLapMatrix`: the principal minors of the weighted
+* `Graph.Orientation.det_reducedWeightedLapMatrix`: the principal minors of the weighted
   Laplacian are sums over rooted forests.
-* `Graph.Orientation.det_submatrix_weightedLapMatrix_eq_finsum_isSpanningForest`: the matrix-tree
+* `Graph.Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest`: the matrix-tree
   theorem, for one deleted vertex in each connected component.
-* `Graph.Orientation.det_submatrix_weightedLapMatrix_of_connected`: the matrix-tree theorem for a
+* `Graph.Orientation.det_reducedWeightedLapMatrix_of_connected`: the matrix-tree theorem for a
   connected graph.
 
 ## References
@@ -89,7 +97,7 @@ theorem weightedLapMatrix_apply [NonAssocRing K] (tail head : E(G) → V(G)) (x 
       ∑ e, signedIncMatrix K tail head e v * x e * signedIncMatrix K tail head e w := (rfl)
 
 /-- The weighted Laplacian factors through the signed incidence matrix as `Bᵀ diag(x) B`. -/
-theorem weightedLapMatrix_eq_mul [Ring K] [DecidableEq E(G)] (tail head : E(G) → V(G))
+theorem weightedLapMatrix_eq_mul [NonAssocRing K] [DecidableEq E(G)] (tail head : E(G) → V(G))
     (x : E(G) → K) :
     weightedLapMatrix tail head x =
       (signedIncMatrix K tail head)ᵀ * diagonal x * signedIncMatrix K tail head := by
@@ -98,22 +106,22 @@ theorem weightedLapMatrix_eq_mul [Ring K] [DecidableEq E(G)] (tail head : E(G) �
   simp only [weightedLapMatrix_apply, mul_diagonal, transpose_apply]
 
 /-- The weighted Laplacian is symmetric. -/
-theorem isSymm_weightedLapMatrix [CommRing K] (tail head : E(G) → V(G)) (x : E(G) → K) :
+theorem isSymm_weightedLapMatrix [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K) :
     (weightedLapMatrix tail head x).IsSymm := by
   ext v w
-  simp only [transpose_apply, weightedLapMatrix_apply]
-  exact sum_congr rfl fun e _ => by ring
+  simp only [transpose_apply, weightedLapMatrix_apply, signedIncMatrix_apply]
+  exact sum_congr rfl fun e _ => by split_ifs <;> simp
 
 /-- The rows of the weighted Laplacian sum to zero. -/
 @[simp]
-theorem sum_weightedLapMatrix_apply [Ring K] [Fintype V(G)] (tail head : E(G) → V(G))
+theorem sum_weightedLapMatrix_apply [NonAssocRing K] [Fintype V(G)] (tail head : E(G) → V(G))
     (x : E(G) → K) (v : V(G)) : ∑ w, weightedLapMatrix tail head x v w = 0 := by
   simp_rw [weightedLapMatrix_apply]
   rw [sum_comm]
   simp [← mul_sum]
 
 /-- The weighted Laplacian does not depend on the orientation. -/
-theorem Orientation.weightedLapMatrix_eq [Ring K] (o o' : G.Orientation) (x : E(G) → K) :
+theorem Orientation.weightedLapMatrix_eq [NonAssocRing K] (o o' : G.Orientation) (x : E(G) → K) :
     weightedLapMatrix o.tail o.head x = weightedLapMatrix o'.tail o'.head x := by
   ext v w
   simp only [weightedLapMatrix_apply]
@@ -139,6 +147,59 @@ theorem mulVecLin_weightedLapMatrix_inv [Field K] [Fintype V(G)] (tail head : E(
   simp only [mulVec, dotProduct, mul_diagonal, transpose_apply, signedIncMatrix_apply]
   exact sum_congr rfl fun e _ => by split_ifs <;> ring
 
+/-- **The weighted Laplacian of a simple graph.** For the multigraph of a simple graph `H` with unit
+weights, the weighted Laplacian is `H.lapMatrix`, with the vertices of `H` identified with those of
+the multigraph by `SimpleGraph.ofSimpleGraphVertexEquiv`. -/
+theorem Orientation.weightedLapMatrix_ofSimpleGraph [NonAssocRing K] {V : Type*} [Fintype V]
+    [DecidableEq V] {H : SimpleGraph V} [DecidableRel H.Adj] [DecidableEq V(ofSimpleGraph H)]
+    [Fintype E(ofSimpleGraph H)] (o : (ofSimpleGraph H).Orientation) :
+    weightedLapMatrix o.tail o.head (fun _ => (1 : K)) =
+      (H.lapMatrix K).reindex H.ofSimpleGraphVertexEquiv H.ofSimpleGraphVertexEquiv := by
+  classical
+  let O := o.toDartOrientation
+  let := Fintype.ofFinite O.carrier
+  -- The edges correspond to the darts chosen by `o`.
+  let φ : E(ofSimpleGraph H) ≃ O.carrier :=
+    { toFun e := ⟨o.dart e, o.dart_mem_toDartOrientation e⟩
+      invFun d := ⟨d.val.edge, d.val.edge_mem⟩
+      left_inv e := Subtype.ext (o.dart_edge e)
+      right_inv d := Subtype.ext (o.dart_of_mem_toDartOrientation d.property) }
+  ext v w
+  rw [reindex_apply, submatrix_apply, ← H.orientedIncMatrix_mul_transpose (O := O),
+    Matrix.mul_apply, ← φ.sum_comp, weightedLapMatrix_apply]
+  refine sum_congr rfl fun e _ => ?_
+  simp [φ, signedIncMatrix_apply, SimpleGraph.orientedIncMatrix_apply, Subtype.ext_iff]
+
+/-- The *reduced weighted Laplacian* of a multigraph: the weighted Laplacian with the rows and
+columns of the vertices in `R` deleted. -/
+def reducedWeightedLapMatrix [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K)
+    (R : Set V(G)) : Matrix {v : V(G) // v ∉ R} {v : V(G) // v ∉ R} K :=
+  (weightedLapMatrix tail head x).submatrix Subtype.val Subtype.val
+
+/-- The reduced weighted Laplacian is the principal submatrix of the weighted Laplacian on the
+vertices off `R`. -/
+theorem reducedWeightedLapMatrix_def [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K)
+    (R : Set V(G)) :
+    reducedWeightedLapMatrix tail head x R =
+      (weightedLapMatrix tail head x).submatrix Subtype.val Subtype.val := (rfl)
+
+/-- The entries of the reduced weighted Laplacian are those of the weighted Laplacian. -/
+@[simp]
+theorem reducedWeightedLapMatrix_apply [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K)
+    (R : Set V(G)) (v w : {v : V(G) // v ∉ R}) :
+    reducedWeightedLapMatrix tail head x R v w = weightedLapMatrix tail head x v w := (rfl)
+
+/-- The reduced weighted Laplacian is symmetric. -/
+theorem isSymm_reducedWeightedLapMatrix [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K)
+    (R : Set V(G)) : (reducedWeightedLapMatrix tail head x R).IsSymm :=
+  (isSymm_weightedLapMatrix tail head x).submatrix _
+
+/-- The reduced weighted Laplacian does not depend on the orientation. -/
+theorem Orientation.reducedWeightedLapMatrix_eq [NonAssocRing K] (o o' : G.Orientation)
+    (x : E(G) → K) (R : Set V(G)) :
+    reducedWeightedLapMatrix o.tail o.head x R = reducedWeightedLapMatrix o'.tail o'.head x R := by
+  rw [reducedWeightedLapMatrix_def, o.weightedLapMatrix_eq o', reducedWeightedLapMatrix_def]
+
 end Laplacian
 
 /-! ### Minors of the incidence matrix -/
@@ -160,23 +221,6 @@ private theorem extend_apply_val [Zero K] (c : ι ≃ {v : V(G) // v ∉ R}) (f 
   (Subtype.val_injective.comp c.injective).extend_apply f 0 i
 
 omit [DecidableEq V(G)] in
-/-- A vertex function with equal values at the ends of the edges `g j` is constant on the connected
-components of the spanning subgraph on these edges. -/
-private theorem eq_of_reachable_restrict_range (o : G.Orientation) (g : ι → E(G)) {f : V(G) → K}
-    (hf : ∀ j, f (o.tail (g j)) = f (o.head (g j))) {v w : V(G)}
-    (h : (G.restrict (Set.range fun j => (g j).val)).Reachable v w) : f v = f w := by
-  classical
-  obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp h
-  have := p.eq_of_forall_isLink (fun a => if ha : a ∈ V(G) then some (f ⟨a, ha⟩) else none)
-    fun e a b he => by
-      obtain ⟨⟨j, rfl⟩, he⟩ := (restrict_isLink ..).mp he
-      simp only [he.left_mem, he.right_mem, ↓reduceDIte, Option.some.injEq]
-      obtain ⟨ht, hh⟩ | ⟨ht, hh⟩ := (o.isLink (g j)).eq_and_eq_or_eq_and_eq he
-      · simpa only [← ht, ← hh] using hf j
-      · simpa only [← ht, ← hh] using (hf j).symm
-  simpa using this
-
-omit [DecidableEq V(G)] in
 /-- There are `|V| - |R|` vertices off `R`. -/
 private theorem card_notMem_add_ncard [Finite V(G)] (R : Set V(G)) :
     Nat.card {v : V(G) // v ∉ R} + R.ncard = V(G).ncard := by
@@ -194,23 +238,7 @@ private theorem ncard_range_add_ncard_eq_iff [Finite V(G)] (c : ι ≃ {v : V(G)
     ← Set.ncard_univ, Set.ncard_image_iff, Set.injOn_univ]
   exact Subtype.val_injective.of_comp_iff g
 
-variable [Fintype ι]
-
-/-- The minor of the incidence matrix on the edges `g j` and the vertices `c i` off `R` sends `f` to
-the differences, along the edges `g j`, of the extension of `f` by zero on `R`. -/
-private theorem submatrix_signedIncMatrix_mulVec [CommRing K] [Finite V(G)] (o : G.Orientation)
-    (c : ι ≃ {v : V(G) // v ∉ R}) (g : ι → E(G)) (f : ι → K) (j : ι) :
-    ((signedIncMatrix K o.tail o.head).submatrix g (fun i => (c i).val) *ᵥ f) j =
-      Function.extend (fun i => (c i).val) f 0 (o.tail (g j)) -
-        Function.extend (fun i => (c i).val) f 0 (o.head (g j)) := by
-  have := Fintype.ofFinite V(G)
-  have h := congrFun (mulVec_extend_zero (Subtype.val_injective.comp c.injective)
-    (signedIncMatrix K o.tail o.head) f) (g j)
-  rw [← mulVecLin_apply, ← edgeDifferentialLinear_eq_mulVecLin, edgeDifferentialLinear_apply,
-    edgeDifferential_apply] at h
-  exact h.symm
-
-variable [DecidableEq ι]
+variable [Fintype ι] [DecidableEq ι]
 
 /-- Over an integral domain, the minor of the incidence matrix on the vertices off `R` and the edges
 `g i` is nonzero exactly when these edges form a forest rooted at `R`. -/
@@ -230,7 +258,9 @@ private theorem det_submatrix_signedIncMatrix_ne_zero_iff_of_isDomain [CommRing 
     simp only [hg, and_false, iff_false, not_not]
     exact det_zero_of_row_eq hne (funext fun k => by simp [hij])
   rw [Ne, ← exists_mulVec_eq_zero_iff]
-  simp only [hsub, hg, true_and, and_true]
+  have hmul (f : ι → K) := submatrix_signedIncMatrix_mulVec K o.tail o.head g
+    (c := fun i => (c i).val) (Subtype.val_injective.comp c.injective) f
+  simp only [hsub, hg, true_and, and_true, hmul]
   constructor
   · -- The indicator of a component without a root lies in the kernel.
     intro h
@@ -251,15 +281,18 @@ private theorem det_submatrix_signedIncMatrix_ne_zero_iff_of_isDomain [CommRing 
       simp [H] at hu1
     · have hj : H.Reachable (o.tail (g j)) (o.head (g j)) :=
         (o.isLink (g j)).reachable_restrict ⟨j, rfl⟩
-      rw [submatrix_signedIncMatrix_mulVec, hext, hext, Pi.zero_apply, sub_eq_zero]
+      rw [Function.comp_apply, edgeDifferential_apply, hext, hext, Pi.zero_apply, sub_eq_zero]
       exact if_congr ⟨fun h => h.trans hj, fun h => h.trans hj.symm⟩ rfl rfl
   · -- A kernel vector, extended by zero, vanishes on each component, as each contains a root.
     rintro h ⟨f, hf, hM⟩
     refine hf (funext fun i => ?_)
     obtain ⟨r, hr, hir⟩ := h (c i)
     rw [Pi.zero_apply, ← extend_apply_val c f i]
-    refine (eq_of_reachable_restrict_range o g (fun j => ?_) hir).trans (extend_apply_of_mem c f hr)
-    rw [← sub_eq_zero, ← submatrix_signedIncMatrix_mulVec, hM, Pi.zero_apply]
+    refine (o.eq_of_reachable_restrict ?_ hir).trans (extend_apply_of_mem c f hr)
+    rintro e ⟨j, hj⟩
+    obtain rfl := Subtype.ext hj
+    simpa only [Function.comp_apply, edgeDifferential_apply, Pi.zero_apply, sub_eq_zero] using
+      congrFun hM j
 
 /-- The minors over `K` are the images of the integer minors, which are `0`, `1` or `-1`, the
 nonzero ones exactly on the forests rooted at `R`. -/
@@ -339,16 +372,15 @@ private theorem det_submatrix_mul_det_submatrix [LinearOrder E(G)] (o : G.Orient
 /-- **Principal minors of the weighted Laplacian.** Deleting the rows and columns of a set `R` of
 vertices from the weighted Laplacian of a multigraph leaves a matrix whose determinant is the sum
 `∑_F ∏_{e ∈ F} x e` over the forests `F` rooted at `R`. -/
-theorem Orientation.det_submatrix_weightedLapMatrix [Fintype {v : V(G) // v ∉ R}]
+theorem Orientation.det_reducedWeightedLapMatrix [Fintype {v : V(G) // v ∉ R}]
     (o : G.Orientation) (x : β → K) :
-    ((weightedLapMatrix o.tail o.head fun e => x e).submatrix
-        (fun v : {v : V(G) // v ∉ R} => v.val) fun v => v.val).det =
+    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
       ∑ᶠ F ∈ {F | G.IsRootedForest R F}, ∏ᶠ e ∈ F, x e := by
   classical
   let := LinearOrder.lift' (Fintype.equivFin E(G)) (Fintype.equivFin E(G)).injective
   let c : Fin (Fintype.card {v : V(G) // v ∉ R}) ≃ {v : V(G) // v ∉ R} := (Fintype.equivFin _).symm
-  rw [weightedLapMatrix_eq_mul, ← det_submatrix_equiv_self c, submatrix_submatrix,
-    det_submatrix_mul_eq_sum]
+  rw [reducedWeightedLapMatrix_def, weightedLapMatrix_eq_mul, ← det_submatrix_equiv_self c,
+    submatrix_submatrix, det_submatrix_mul_eq_sum]
   refine (sum_congr rfl fun T _ =>
     det_submatrix_mul_det_submatrix o (fun e => x e) c T).trans ?_
   rw [← sum_filter, ← finsum_mem_finset_eq_sum]
@@ -375,29 +407,22 @@ theorem Orientation.det_submatrix_weightedLapMatrix [Fintype {v : V(G) // v ∉ 
 connected component of `G`, deleting the rows and columns of `R` from the weighted Laplacian leaves
 a matrix whose determinant is the sum `∑_F ∏_{e ∈ F} x e` over the spanning forests `F` of `G`. In
 particular the determinant does not depend on the choice of `R`. -/
-theorem Orientation.det_submatrix_weightedLapMatrix_eq_finsum_isSpanningForest
+theorem Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest
     [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) (x : β → K)
     (hR : ∀ v : V(G), ∃! r : V(G), r ∈ R ∧ G.Reachable v r) :
-    ((weightedLapMatrix o.tail o.head fun e => x e).submatrix
-        (fun v : {v : V(G) // v ∉ R} => v.val) fun v => v.val).det =
+    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
       ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ e ∈ F, x e := by
-  simp_rw [o.det_submatrix_weightedLapMatrix, isRootedForest_iff_isSpanningForest hR]
+  simp_rw [o.det_reducedWeightedLapMatrix, isRootedForest_iff_isSpanningForest hR]
 
 /-- **The matrix-tree theorem for a connected multigraph.** Deleting the row and the column of any
 vertex `r` from the weighted Laplacian of a connected multigraph leaves a matrix whose determinant
 is the sum `∑_T ∏_{e ∈ T} x e` over the spanning trees `T`. -/
-theorem Orientation.det_submatrix_weightedLapMatrix_of_connected (o : G.Orientation)
-    (hG : G.Connected) (x : β → K) (r : V(G)) [Fintype {v : V(G) // v ≠ r}] :
-    ((weightedLapMatrix o.tail o.head fun e => x e).submatrix
-        (fun v : {v : V(G) // v ≠ r} => v.val) fun v => v.val).det =
-      ∑ᶠ T ∈ {T | G.IsSpanningForest T}, ∏ᶠ e ∈ T, x e := by
-  classical
-  let : Fintype {v : V(G) // v ∉ ({r} : Set V(G))} := Fintype.ofFinite _
-  rw [← o.det_submatrix_weightedLapMatrix_eq_finsum_isSpanningForest (R := {r}) x fun v =>
-      ⟨r, ⟨rfl, hG.reachable v.property r.property⟩, fun _ hs => hs.1⟩,
-    ← det_submatrix_equiv_self (Equiv.subtypeEquivRight fun v => by simp :
-      {v : V(G) // v ∉ ({r} : Set V(G))} ≃ {v : V(G) // v ≠ r}), submatrix_submatrix]
-  simp only [Function.comp_def, Equiv.subtypeEquivRight_apply_coe]
+theorem Orientation.det_reducedWeightedLapMatrix_of_connected (o : G.Orientation)
+    (hG : G.Connected) (x : β → K) (r : V(G)) [Fintype {v : V(G) // v ∉ ({r} : Set V(G))}] :
+    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) {r}).det =
+      ∑ᶠ T ∈ {T | G.IsSpanningForest T}, ∏ᶠ e ∈ T, x e :=
+  o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest x fun v =>
+    ⟨r, ⟨rfl, hG.reachable v.property r.property⟩, fun _ hs => hs.1⟩
 
 end MatrixTree
 

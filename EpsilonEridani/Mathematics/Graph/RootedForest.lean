@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Graph.SpanningKForest
+import EpsilonEridani.Mathematics.Graph.Bridge
 
 /-!
 # Rooted forests of a multigraph
@@ -63,6 +64,10 @@ structure IsRootedForest (G : Graph α β) (R : Set V(G)) (F : Set β) : Prop wh
 /-- A graph with finitely many edges has finitely many forests rooted at a given set. -/
 theorem finite_setOf_isRootedForest [Finite E(G)] : {F | G.IsRootedForest R F}.Finite :=
   (toFinite E(G)).finite_subsets.subset fun _ hF => hF.subset_edgeSet
+
+/-- A rooted forest of a graph with finitely many vertices has finitely many edges. -/
+theorem IsRootedForest.finite [Finite V(G)] (hF : G.IsRootedForest R F) : F.Finite := by
+  simpa only [edgeSet_restrict_of_subset hF.subset_edgeSet] using hF.isForest.finite_edgeSet
 
 /-- Two roots joined by a rooted forest are equal. -/
 theorem IsRootedForest.eq_of_reachable (hF : G.IsRootedForest R F) {r s : V(G)} (hr : r ∈ R)

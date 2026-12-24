@@ -104,6 +104,42 @@ theorem sum_signedIncMatrix_apply (R : Type*) [AddCommGroupWithOne R] [Fintype V
     ∑ v, signedIncMatrix R tail head e v = 0 := by
   simp [signedIncMatrix_apply, sum_sub_distrib]
 
+/-- A submatrix of the signed incidence matrix on distinct vertices `c i` sends `f` to the
+differences, along the selected edges, of the extension of `f` by zero to all vertices. -/
+theorem submatrix_signedIncMatrix_mulVec (R : Type*) [NonAssocRing R] {ι κ : Type*} [Fintype ι]
+    (tail head : E(G) → V(G)) (g : κ → E(G)) {c : ι → V(G)} (hc : Function.Injective c)
+    (f : ι → R) :
+    (signedIncMatrix R tail head).submatrix g c *ᵥ f =
+      edgeDifferential tail head (Function.extend c f 0) ∘ g := by
+  classical
+  have hsum (v : V(G)) : ∑ i, (if v = c i then f i else 0) = Function.extend c f 0 v := by
+    by_cases hv : ∃ i, c i = v
+    · obtain ⟨i, rfl⟩ := hv
+      simp [hc.extend_apply, hc.eq_iff]
+    · rw [Function.extend_apply' _ _ _ hv, Pi.zero_apply]
+      exact sum_eq_zero fun i _ => ite_eq_right fun h => hv ⟨i, h.symm⟩
+  funext j
+  simp only [mulVec, dotProduct, submatrix_apply, signedIncMatrix_apply, sub_mul, ite_mul, one_mul,
+    zero_mul, sum_sub_distrib, hsum, Function.comp_apply, edgeDifferential_apply]
+
+omit [DecidableEq V(G)] in
+/-- A vertex function with equal values at the two ends of every edge in `S` is constant on the
+connected components of the spanning subgraph on `S`. -/
+theorem Orientation.eq_of_reachable_restrict (o : G.Orientation) {S : Set β} {δ : Type*}
+    {f : V(G) → δ} (hf : ∀ e : E(G), e.val ∈ S → f (o.tail e) = f (o.head e)) {v w : V(G)}
+    (h : (G.restrict S).Reachable v w) : f v = f w := by
+  classical
+  obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp h
+  have := p.eq_of_forall_isLink (fun a => if ha : a ∈ V(G) then some (f ⟨a, ha⟩) else none)
+    fun e a b he => by
+      obtain ⟨heS, he⟩ := (restrict_isLink ..).mp he
+      have hfe := hf ⟨e, he.edge_mem⟩ heS
+      simp only [he.left_mem, he.right_mem, ↓reduceDIte, Option.some.injEq]
+      obtain ⟨ht, hh⟩ | ⟨ht, hh⟩ := (o.isLink ⟨e, he.edge_mem⟩).eq_and_eq_or_eq_and_eq he
+      · simpa only [← ht, ← hh] using hfe
+      · simpa only [← ht, ← hh] using hfe.symm
+  simpa using this
+
 /-- The signed incidence matrix is totally unimodular over any commutative ring, including
 when some of its edge rows are zero. -/
 theorem isTotallyUnimodular_signedIncMatrix (R : Type*) [CommRing R]
