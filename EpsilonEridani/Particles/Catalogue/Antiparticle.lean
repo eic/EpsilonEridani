@@ -96,7 +96,9 @@ namespace QuantumRecord
 
 /-- The quantum-number record of the antiparticle. The additive quantum numbers are negated;
 spin, isospin, C-parity and G-parity are unchanged; and parity is multiplied by `(-1)^(2J)`,
-so it is reversed exactly for half-integer spin. -/
+so it is reversed exactly for half-integer spin. The body is exposed so that the antiparticle of a
+concrete record computes in importing modules. -/
+@[expose]
 def antiparticle (q : QuantumRecord) : QuantumRecord :=
   { -q.toAdditiveQuantumNumbers with
     twoJ := q.twoJ
