@@ -23,6 +23,13 @@ equation uniquely given the coefficients at any one scale. For a diagonal matrix
 run independently. Restriction to a block receiving no contributions from omitted coefficients
 agrees with evolution by the corresponding principal block, using
 `Matrix.exp_mulVec_comp_of_injective`.
+
+## References
+
+The coefficient equation uses `ContinuousLinearMap.hasDerivAt_exp_smul_apply` and
+its uniqueness uses `ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt` and
+`ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt_Iic` from
+`TauCeti.Analysis.Normed.Operator.Exponential`.
 -/
 
 public section
@@ -66,8 +73,8 @@ theorem constantRenormalizationGroup_apply [DecidableEq ι] (γ : Matrix ι ι �
     (t : ℝ) (c : ι → ℝ) :
     constantRenormalizationGroup γ t c = exp (t • γ) *ᵥ c := by
   rw [constantRenormalizationGroup_def, StronglyContinuousGroup.ofBounded_apply,
-    ← Matrix.smul_mulVecLin_toContinuousLinearMap, Matrix.exp_mulVecLin_toContinuousLinearMap,
-    Matrix.mulVecLin_toContinuousLinearMap_apply]
+    ← Matrix.mulVecLin_toContinuousLinearMap_apply, ← Matrix.exp_mulVecLin_toContinuousLinearMap]
+  simp only [map_smul]
 
 /-- The coefficient orbit solves `dc / d(log μ) = γ c` at every real time. -/
 theorem hasDerivAt_constantRenormalizationGroup (γ : Matrix ι ι ℝ)
@@ -116,5 +123,36 @@ theorem constantRenormalizationGroup_apply_comp_of_injective {κ : Type*} [Finty
   classical
   simpa only [constantRenormalizationGroup_apply, Matrix.submatrix_smul, Pi.smul_apply] using
     Matrix.exp_mulVec_comp_of_injective (t • γ) e he (fun i j hj => by simp [hγ i j hj]) c
+
+/-- For a block lower triangular generator, restriction to a sublevel set of the grading
+commutes with coefficient evolution by the corresponding principal block. -/
+theorem constantRenormalizationGroup_apply_comp_of_blockTriangular
+    {κ α : Type*} [Fintype κ] [LinearOrder α] (γ : Matrix ι ι ℝ) (b : ι → α)
+    (hγ : γ.BlockTriangular (OrderDual.toDual ∘ b)) {k : α}
+    (e : κ → ι) (he : Function.Injective e) (hrange : Set.range e = {i | b i ≤ k})
+    (t : ℝ) (c : ι → ℝ) :
+    (constantRenormalizationGroup γ t c) ∘ e =
+      constantRenormalizationGroup (γ.submatrix e e) t (c ∘ e) := by
+  apply constantRenormalizationGroup_apply_comp_of_injective γ e he
+  intro i j hj
+  have hi : e i ∈ Set.range e := ⟨i, rfl⟩
+  rw [hrange] at hi hj
+  exact hγ (OrderDual.toDual_lt_toDual.2 (lt_of_le_of_lt hi (lt_of_not_ge hj)))
+
+/-- For a block lower triangular generator, coefficients vanishing through a grading bound
+remain zero at every scale. -/
+theorem constantRenormalizationGroup_apply_eq_zero_of_blockTriangular
+    {α : Type*} [LinearOrder α] (γ : Matrix ι ι ℝ) (b : ι → α)
+    (hγ : γ.BlockTriangular (OrderDual.toDual ∘ b)) {k : α} (c : ι → ℝ)
+    (hc : ∀ j, b j ≤ k → c j = 0) (t : ℝ) (o : ι) (ho : b o ≤ k) :
+    constantRenormalizationGroup γ t c o = 0 := by
+  classical
+  rw [constantRenormalizationGroup_apply, Matrix.mulVec, dotProduct]
+  apply Finset.sum_eq_zero
+  intro j _
+  by_cases hj : b j ≤ k
+  · rw [hc j hj, mul_zero]
+  · rw [(hγ.smul t).exp (OrderDual.toDual_lt_toDual.2 (ho.trans_lt (lt_of_not_ge hj))),
+      zero_mul]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization

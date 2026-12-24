@@ -132,7 +132,8 @@ namespace Matrix
 `_root_.hasDerivAt_exp_smul_const'`. -/
 theorem hasDerivAt_exp_smul_const' (A : Matrix m m 𝔸) (t : 𝕂) :
     HasDerivAt (fun u : 𝕂 => NormedSpace.exp (u • A)) (A * NormedSpace.exp (t • A)) t :=
-  -- The scoped operator norm induces the product topology by definitional equality.
+  -- The scope supplies TauCeti's `Matrix.linftyOpCompleteSpace`, and
+  -- `Matrix.linftyOpTopologicalSpace_eq` identifies the topology definitionally.
   open scoped Norms.Operator in
   _root_.hasDerivAt_exp_smul_const' A t
 
@@ -162,6 +163,8 @@ theorem exp_apply_of_row_apply_eq_zero_of_ne {A : Matrix m m 𝔸} {i : m}
   -- Use the series API directly: importing TauCeti's matrix-exponential module would clash
   -- with Physlib's declaration `Matrix.det_exp`.
   have hs : HasSum (fun k : ℕ => (k.factorial⁻¹ : ℚ) • (A ^ k) i j) (NormedSpace.exp A i j) := by
+    -- TauCeti's `Matrix.linftyOpCompleteSpace` supplies completeness in this scope;
+    -- `Matrix.linftyOpTopologicalSpace_eq` identifies its topology with the product topology.
     open scoped Norms.Operator in
     have hs := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) A).map
       (entryLinearMap ℚ 𝔸 i j).toAddMonoidHom (continuous_id.matrix_elem i j)

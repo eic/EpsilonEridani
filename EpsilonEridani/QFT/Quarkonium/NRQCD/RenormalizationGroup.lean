@@ -48,13 +48,11 @@ theorem constantRenormalizationGroup_apply_comp_inclusion
     (constantRenormalizationGroup γ t c) ∘ Set.inclusion (P.truncation_mono hk) =
       constantRenormalizationGroup (γ.submatrix (Set.inclusion (P.truncation_mono hk))
         (Set.inclusion (P.truncation_mono hk))) t (c ∘ Set.inclusion (P.truncation_mono hk)) := by
-  apply constantRenormalizationGroup_apply_comp_of_injective _ _ (Set.inclusion_injective _)
-  intro i j hj
-  have hij : totalDegree (compositeDeg P.deg (i : FreeMonoid B)) <
-      totalDegree (compositeDeg P.deg j) :=
-    lt_of_le_of_lt (P.mem_truncation.1 i.property)
-      (lt_of_not_ge fun h => hj ⟨⟨j, P.mem_truncation.2 h⟩, rfl⟩)
-  exact hγ (OrderDual.toDual_lt_toDual.2 (by simpa only [Set.coe_inclusion] using hij))
+  apply constantRenormalizationGroup_apply_comp_of_blockTriangular γ
+    (fun o => totalDegree (compositeDeg P.deg o)) hγ (k := k) _ (Set.inclusion_injective _)
+  exact (Set.range_inclusion (s := (P.truncation k : Set (FreeMonoid B)))
+    (t := (P.truncation n : Set (FreeMonoid B))) (P.truncation_mono hk)).trans
+      (Set.ext fun _ => P.mem_truncation)
 
 /-- If the coefficients through total degree `k` vanish, they remain zero under arbitrary scale
 changes when the anomalous-dimension matrix has triangular mixing. -/
@@ -65,16 +63,7 @@ theorem constantRenormalizationGroup_apply_eq_zero_of_le
     (hc : ∀ o : P.truncation n, totalDegree (compositeDeg P.deg o) ≤ k → c o = 0)
     (t : ℝ) (o : P.truncation n) (ho : totalDegree (compositeDeg P.deg o) ≤ k) :
     constantRenormalizationGroup γ t c o = 0 := by
-  have hzero : c ∘ Set.inclusion (P.truncation_mono (min_le_right k n)) = 0 := by
-    funext i
-    exact hc _ ((P.mem_truncation.1 i.property).trans (min_le_left k n))
-  let i : P.truncation (min k n) :=
-    ⟨o, P.mem_truncation.2 (le_min ho (P.mem_truncation.1 o.property))⟩
-  have hi : Set.inclusion (P.truncation_mono (min_le_right k n)) i = o :=
-    Set.inclusion_right (P.truncation_mono (min_le_right k n)) o i.property
-  have h := congrFun (P.constantRenormalizationGroup_apply_comp_inclusion γ hγ
-    (min_le_right k n) c t) i
-  rw [hzero, map_zero] at h
-  simpa only [Function.comp_apply, Pi.zero_apply, hi] using h
+  exact constantRenormalizationGroup_apply_eq_zero_of_blockTriangular γ
+    (fun o => totalDegree (compositeDeg P.deg o)) hγ c hc t o ho
 
 end EpsilonEridani.QFT.Quarkonium.PowerCounting
