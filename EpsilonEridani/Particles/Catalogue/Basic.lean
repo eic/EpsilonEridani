@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Catalogue.Species
 public import Mathlib.Data.List.AList
+import Mathlib.Dynamics.FixedPoints.Basic
 
 /-!
 # Particle catalogues
@@ -163,24 +164,28 @@ involution on such species. -/
 theorem species_neg (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k)
     (hsc : ¬ Function.IsFixedPt QuantumRecord.antiparticle s.record) :
     c.species (-k) = some s.antiparticle := by
-  rcases mem_species_iff.mp hs with hs | ⟨hk, t, ht, -, rfl⟩
-  · rw [species_of_notMem (hc k (AList.lookup_isSome.mp (Option.isSome_of_mem hs))), neg_neg,
-      Option.mem_def.mp hs]
+  by_cases hk : k ∈ c
+  · rw [species_of_mem hk] at hs
+    rw [species_of_notMem (hc k hk), neg_neg, Option.mem_def.mp hs]
     simp [hsc]
-  · rw [species_of_mem (AList.lookup_isSome.mp (Option.isSome_of_mem ht)), Option.mem_def.mp ht,
-      Species.antiparticle_antiparticle]
+  · obtain ⟨t, ht, -, rfl⟩ := ((mem_species_iff.mp hs).resolve_left
+      (by simp [AList.lookup_eq_none.mpr hk])).2
+    simp [species, Option.mem_def.mp ht]
 
 /-- In a catalogue in which no key is the negative of a key, there is no species at the negated
 key of a self-conjugate species. -/
 theorem species_neg_eq_none (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species}
     (hs : s ∈ c.species k) (hsc : Function.IsFixedPt QuantumRecord.antiparticle s.record) :
     c.species (-k) = none := by
-  rcases mem_species_iff.mp hs with hs | ⟨-, t, -, ht, rfl⟩
-  · rw [species_of_notMem (hc k (AList.lookup_isSome.mp (Option.isSome_of_mem hs))), neg_neg,
-      Option.mem_def.mp hs]
+  by_cases hk : k ∈ c
+  · rw [species_of_mem hk] at hs
+    rw [species_of_notMem (hc k hk), neg_neg, Option.mem_def.mp hs]
     simp [hsc]
-  · refine absurd ?_ ht
-    simpa [Function.IsFixedPt, eq_comm] using congrArg QuantumRecord.antiparticle hsc
+  · obtain ⟨t, -, ht, rfl⟩ := ((mem_species_iff.mp hs).resolve_left
+      (by simp [AList.lookup_eq_none.mpr hk])).2
+    rw [Species.record_antiparticle,
+      Function.Injective.isFixedPt_apply_iff QuantumRecord.antiparticle_injective] at hsc
+    exact absurd hsc ht
 
 /-- In a catalogue in which no key is the negative of a key, lookup at the negated key of a
 species that is not self-conjugate returns the same mass. -/
