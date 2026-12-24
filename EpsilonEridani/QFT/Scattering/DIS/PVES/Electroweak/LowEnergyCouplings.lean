@@ -23,7 +23,7 @@ side is the corresponding interaction Hamiltonian density), with
 
 where `g_V`, `g_A` are the vector and axial neutral-current couplings of `ℓ` and `f`. This file
 defines `C₁` and `C₂` as these bilinear combinations of two arbitrary coupling pairs
-(`FermionNeutralCurrentCouplings.c1`, `FermionNeutralCurrentCouplings.c2`), rather than as
+(`VectorAxialCouplings.c1`, `VectorAxialCouplings.c2`), rather than as
 numbers. For electron-quark scattering they are the couplings `C_{1q}` and `C_{2q}`
 (`NeutralCurrentCouplings.c1Up` and so on), which parity-violating electron scattering measures.
 Their Standard Model values in terms of `sin²θ_W` are theorems, proved from the couplings
@@ -35,21 +35,21 @@ all are built from `C₁`.
 
 ## Main definitions
 
-* `FermionNeutralCurrentCouplings.c1`, `FermionNeutralCurrentCouplings.c2`: the couplings
+* `VectorAxialCouplings.c1`, `VectorAxialCouplings.c2`: the couplings
   `C₁ = 2 g_A^ℓ g_V^f` and `C₂ = 2 g_V^ℓ g_A^f` of a lepton `ℓ` and a fermion `f`.
 * `NeutralCurrentCouplings.c1Up`, `.c1Down`, `.c2Up`, `.c2Down`: the electron-quark couplings
   `C_{1u}`, `C_{1d}`, `C_{2u}`, `C_{2d}` of a coupling bundle.
-* `FermionNeutralCurrentCouplings.leptonWeakCharge`: the weak charge `2 C₁ = 4 g_A g_V` of a
+* `VectorAxialCouplings.leptonWeakCharge`: the weak charge `2 C₁ = 4 g_A g_V` of a
   lepton coupled to itself, which for the electron is `Q_W^e`.
 * `NeutralCurrentCouplings.protonWeakCharge`, `.neutronWeakCharge`, `.nuclearWeakCharge`: the
   hadronic weak charges.
 
 ## Main results
 
-* `FermionNeutralCurrentCouplings.c1_add_c2`, `FermionNeutralCurrentCouplings.c1_sub_c2`: in the
+* `VectorAxialCouplings.c1_add_c2`, `VectorAxialCouplings.c1_sub_c2`: in the
   chiral basis, `C₁ + C₂ = 4 (g_L^ℓ g_L^f - g_R^ℓ g_R^f)` and
   `C₁ - C₂ = 4 (g_L^ℓ g_R^f - g_R^ℓ g_L^f)`.
-* `FermionNeutralCurrentCouplings.c1_ofQuantumNumbers_left`: `C₁` depends on the lepton only
+* `VectorAxialCouplings.c1_ofQuantumNumbers_left`: `C₁` depends on the lepton only
   through its weak isospin `T³`, not through the lepton's charge or its `sin²θ_W` argument; any
   `sin²θ_W` dependence of `C₁` comes from the fermion's vector coupling `g_V^f`.
 * `smTreeLevelCouplings_c1Up` and its three companions: the Standard Model
@@ -59,10 +59,10 @@ all are built from `C₁`.
   `smTreeLevelCouplings_two_mul_c2Up_sub_c2Down`: the isoscalar
   combinations `2 C_{1u} - C_{1d} = -3/2 + (10/3) sin²θ_W` and
   `2 C_{2u} - C_{2d} = -3/2 + 6 sin²θ_W`, which the deuteron asymmetry measures.
-* `FermionNeutralCurrentCouplings.c1_ofQuantumNumbers_electron`: electron-electron (Møller)
+* `VectorAxialCouplings.c1_ofQuantumNumbers_electron`: electron-electron (Møller)
   scattering has `C₁ = (1 - 4 sin²θ_W) / 2`, computed from the electron's quantum numbers alone.
   Here `C₂ = C₁` too, but only because both fermions are the electron: in general `C₂` is `C₁` with
-  the fermions exchanged (`FermionNeutralCurrentCouplings.c2_eq_c1_swap`).
+  the fermions exchanged (`VectorAxialCouplings.c2_eq_c1_swap`).
 * `smTreeLevelCouplings_neutronWeakCharge`: the neutron weak charge is
   `-1` at every `sin²θ_W`.
 
@@ -83,9 +83,9 @@ namespace EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak
 
 open GenerationAssignments
 
-namespace FermionNeutralCurrentCouplings
+namespace VectorAxialCouplings
 
-variable (ℓ f : FermionNeutralCurrentCouplings)
+variable (ℓ f : VectorAxialCouplings)
 
 /-- The parity-violating coupling `C₁ = 2 g_A^ℓ g_V^f` of a lepton `ℓ` and a fermion `f`. It
 multiplies the product of the lepton axial current and the fermion vector current in the
@@ -176,11 +176,11 @@ theorem leptonWeakCharge_eq_zero_iff : ℓ.leptonWeakCharge = 0 ↔ ℓ.gA = 0 �
   rw [leptonWeakCharge_eq_four_mul_gA_mul_gV, mul_assoc, mul_eq_zero, mul_eq_zero]
   norm_num
 
-end FermionNeutralCurrentCouplings
+end VectorAxialCouplings
 
 namespace NeutralCurrentCouplings
 
-open FermionNeutralCurrentCouplings
+open VectorAxialCouplings
 
 variable (C : NeutralCurrentCouplings)
 
@@ -220,7 +220,7 @@ electron axial current by `Z` exchange at zero momentum transfer. For a nucleon 
 the sum of `C_{1q}` over its valence quarks.
 
 The electron weak charge `Q_W^e` is the lepton weak charge
-`FermionNeutralCurrentCouplings.leptonWeakCharge` of the electron's own coupling pair,
+`VectorAxialCouplings.leptonWeakCharge` of the electron's own coupling pair,
 `C.electron.leptonWeakCharge`, and needs no quark couplings.
 -/
 
@@ -248,7 +248,7 @@ theorem nuclearWeakCharge_def (Z N : ℝ) :
 
 end NeutralCurrentCouplings
 
-open FermionNeutralCurrentCouplings NeutralCurrentCouplings
+open VectorAxialCouplings NeutralCurrentCouplings
 
 /-!
 ## Standard Model values

@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.Parameters
 public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 
@@ -61,6 +62,13 @@ the vertex `Γ`, and is proved for `flavorBilinear`, as is its chirality for ver
   conjugate of the current, to which the `W⁻` couples, is the current of the down-type into the
   up-type spinors with mixing matrix `Vᴴ` (`star_chargedCurrent`), because the vertex `γ^μ P_L` is
   its own Dirac bar (`spaceTime.diracBar_γ_mul_leftChiralProjector`).
+* The lepton vertex. The charged-current vertex of an incoming lepton is the coupling pair
+  `(1, 1)` (`leptonChargedCurrentCouplings`), with vertex `1 - γ⁵ = 2 P_L`
+  (`leptonChargedCurrentCouplings_va_eq_two_smul_leftChiralProjector`), and that of an incoming
+  antilepton is its charge conjugate `(-1, 1)` (`antileptonChargedCurrentCouplings`), with vertex
+  `-1 - γ⁵ = -2 P_R`. Both are instances of the chiral decomposition `g_V - g_A γ⁵ =
+  2 g_L P_L + 2 g_R P_R` of an arbitrary vector/axial vertex
+  (`va_eq_smul_leftChiralProjector_add_smul_rightChiralProjector`).
 
 ## References
 
@@ -554,5 +562,87 @@ theorem star_chargedCurrent (V : Matrix ι κ ℂ) (u : ι → Fin 4 → ℂ) (d
     star (chargedCurrent V u d μ) = chargedCurrent Vᴴ d u μ := by
   rw [chargedCurrent_def, chargedCurrent_def, star_flavorBilinear,
     diracBar_γ_mul_leftChiralProjector]
+
+/-! ### The lepton vertex -/
+
+/-- The vector/axial coupling pair `(1, 1)` of the charged-current vertex of an incoming lepton,
+`γ^μ (1 - γ⁵) = 2 γ^μ P_L`. -/
+def leptonChargedCurrentCouplings : VectorAxialCouplings := ⟨1, 1⟩
+
+/-- The charge-conjugate pair `(-1, 1)`, describing the charged-current vertex of an incoming
+antilepton in the conventions of `CrossSection.neutralCurrent`. -/
+def antileptonChargedCurrentCouplings : VectorAxialCouplings := ⟨-1, 1⟩
+
+/-- The lepton vertex has vector coupling `1`. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_gV : leptonChargedCurrentCouplings.gV = 1 := (rfl)
+
+/-- The lepton vertex has axial coupling `1`. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_gA : leptonChargedCurrentCouplings.gA = 1 := (rfl)
+
+/-- The antilepton vertex has vector coupling `-1`. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_gV : antileptonChargedCurrentCouplings.gV = -1 := (rfl)
+
+/-- The antilepton vertex has axial coupling `1`. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_gA : antileptonChargedCurrentCouplings.gA = 1 := (rfl)
+
+/-- The lepton vertex is purely left-handed: `g_R = 0`. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_gR : leptonChargedCurrentCouplings.gR = 0 := by
+  simp [VectorAxialCouplings.gR_def]
+
+/-- The lepton vertex has `g_L = 1`. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_gL : leptonChargedCurrentCouplings.gL = 1 := by
+  norm_num [VectorAxialCouplings.gL_def]
+
+/-- The antilepton vertex has no left-handed coupling: `g_L = 0`. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_gL : antileptonChargedCurrentCouplings.gL = 0 := by
+  simp [VectorAxialCouplings.gL_def]
+
+/-- The antilepton vertex has `g_R = -1`. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_gR : antileptonChargedCurrentCouplings.gR = -1 := by
+  norm_num [VectorAxialCouplings.gR_def]
+
+/-- The antilepton vertex is the charge conjugate of the lepton vertex. -/
+@[simp]
+theorem leptonChargedCurrentCouplings_chargeConj :
+    leptonChargedCurrentCouplings.chargeConj = antileptonChargedCurrentCouplings := by
+  ext <;> simp
+
+/-- The lepton vertex is the charge conjugate of the antilepton vertex. -/
+@[simp]
+theorem antileptonChargedCurrentCouplings_chargeConj :
+    antileptonChargedCurrentCouplings.chargeConj = leptonChargedCurrentCouplings := by
+  ext <;> simp
+
+/-- **The chiral decomposition of the vector/axial factor.** The vertex factor `g_V - g_A γ⁵` is
+`2 g_L P_L + 2 g_R P_R`, with `P_L`, `P_R` the left and right chiral projectors. -/
+theorem va_eq_smul_leftChiralProjector_add_smul_rightChiralProjector (c : VectorAxialCouplings) :
+    c.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) - c.gA • γ5 =
+      ((2 * c.gL : ℝ) : ℂ) • leftChiralProjector + ((2 * c.gR : ℝ) : ℂ) • rightChiralProjector := by
+  rw [leftChiralProjector_eq, rightChiralProjector_eq, VectorAxialCouplings.gL_def,
+    VectorAxialCouplings.gR_def, ← Complex.coe_smul, ← Complex.coe_smul]
+  push_cast
+  module
+
+/-- The lepton vertex matrix `1 - γ⁵` is twice the left chiral projector. -/
+theorem leptonChargedCurrentCouplings_va_eq_two_smul_leftChiralProjector :
+    leptonChargedCurrentCouplings.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) -
+        leptonChargedCurrentCouplings.gA • γ5 = (2 : ℂ) • leftChiralProjector := by
+  rw [va_eq_smul_leftChiralProjector_add_smul_rightChiralProjector]
+  norm_num
+
+/-- The antilepton vertex matrix `-1 - γ⁵` is minus twice the right chiral projector. -/
+theorem antileptonChargedCurrentCouplings_va_eq_neg_two_smul_rightChiralProjector :
+    antileptonChargedCurrentCouplings.gV • (1 : Matrix (Fin 4) (Fin 4) ℂ) -
+        antileptonChargedCurrentCouplings.gA • γ5 = (-2 : ℂ) • rightChiralProjector := by
+  rw [va_eq_smul_leftChiralProjector_add_smul_rightChiralProjector]
+  norm_num
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak
