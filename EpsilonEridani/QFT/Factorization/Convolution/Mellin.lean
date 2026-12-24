@@ -206,6 +206,15 @@ lemma mellinDis_add_of_mellinDis_eq_zero {f g : ℝ → ℝ} {N : ℂ} (hg : Mel
     rw [mellinDis_def, mellinDis_def, MeasureTheory.integral_undef hf,
       MeasureTheory.integral_undef hfg]
 
+/-- The convergence strip of a finite sum contains the intersection of the individual strips. -/
+lemma mellinDisConvergent_finsetSum {ι : Type*} (s : Finset ι) {g : ι → ℝ → ℝ} {N : ℂ}
+    (h : ∀ i ∈ s, MellinDisConvergent (g i) N) :
+    MellinDisConvergent (fun x => ∑ i ∈ s, g i x) N := by
+  simp only [mellinDisConvergent_def] at h ⊢
+  refine (MeasureTheory.integrable_finsetSum s h).congr
+    (Filter.Eventually.of_forall fun x => ?_)
+  simp only [Complex.ofReal_sum, Finset.mul_sum]
+
 /-- The Mellin transform commutes with finite sums on the convergence strip. This is the form
 needed by flavor sums, in particular by the DGLAP operator. -/
 lemma mellinDis_finsetSum {ι : Type*} (s : Finset ι) (g : ι → ℝ → ℝ) (N : ℂ)

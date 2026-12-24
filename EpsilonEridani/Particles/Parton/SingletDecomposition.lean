@@ -45,7 +45,9 @@ QCD kernels have this shape. For such a matrix `P`:
 The transpose of `flavorBlindMatrix qq qg gq gg` is `flavorBlindMatrix qq gq qg gg`
 (`transpose_flavorBlindMatrix`). The evolution of the fragmentation functions into a fixed hadron
 is governed by the transposed (timelike) kernel matrix, which therefore has the same shape, so
-every statement here applies to it as well.
+every statement here applies to it as well. Entrywise statements relating several flavour-blind
+matrices with the same shape, such as a kernel matrix and its matrix of moments, reduce to the
+zero entry and the four channels (`flavorBlindMatrix_induction₂`, `flavorBlindMatrix_induction₃`).
 
 ## Main definitions
 
@@ -372,7 +374,11 @@ end Field
 
 section Matrix
 
-variable {R : Type*} [CommSemiring R] [DecidableEq Flavor]
+variable [DecidableEq Flavor]
+
+section Zero
+
+variable {R : Type*} [Zero R]
 
 /-- The flavour structure of a kernel matrix on the parton species whose quark lines conserve
 flavour and whose four channels are blind to the flavour and to the distinction between quark and
@@ -437,6 +443,38 @@ theorem flavorBlindMatrix_conj_conj (s t : Species Flavor) :
     flavorBlindMatrix qq qg gq gg s.conj t.conj = flavorBlindMatrix qq qg gq gg s t := by
   cases s <;> cases t <;> simp
 
+section Induction
+
+variable {S T : Type*} [Zero S] [Zero T] {qq qg gq gg : R}
+  {qq' qg' gq' gg' : S} {qq'' qg'' gq'' gg'' : T}
+
+/-- **Entrywise relations between three flavour-blind matrices.** A relation `p` holds between the
+corresponding entries of three flavour-blind matrices if it holds between their zero entries and
+between their entries in each of the four channels `qq`, `qg`, `gq` and `gg`. -/
+theorem flavorBlindMatrix_induction₃ {p : R → S → T → Prop} (h0 : p 0 0 0)
+    (hqq : p qq qq' qq'') (hqg : p qg qg' qg'') (hgq : p gq gq' gq'') (hgg : p gg gg' gg'')
+    (s t : Species Flavor) :
+    p (flavorBlindMatrix qq qg gq gg s t) (flavorBlindMatrix qq' qg' gq' gg' s t)
+      (flavorBlindMatrix qq'' qg'' gq'' gg'' s t) := by
+  cases s <;> cases t <;>
+    simp only [flavorBlindMatrix_quark_quark, flavorBlindMatrix_antiquark_antiquark,
+      flavorBlindMatrix_quark_antiquark, flavorBlindMatrix_antiquark_quark,
+      flavorBlindMatrix_quark_gluon, flavorBlindMatrix_antiquark_gluon,
+      flavorBlindMatrix_gluon_quark, flavorBlindMatrix_gluon_antiquark,
+      flavorBlindMatrix_gluon_gluon] <;>
+    first | assumption | (split_ifs <;> assumption)
+
+/-- **Entrywise relations between two flavour-blind matrices.** A relation `p` holds between the
+corresponding entries of two flavour-blind matrices if it holds between their zero entries and
+between their entries in each of the four channels `qq`, `qg`, `gq` and `gg`. -/
+theorem flavorBlindMatrix_induction₂ {p : R → S → Prop} (h0 : p 0 0) (hqq : p qq qq')
+    (hqg : p qg qg') (hgq : p gq gq') (hgg : p gg gg') (s t : Species Flavor) :
+    p (flavorBlindMatrix qq qg gq gg s t) (flavorBlindMatrix qq' qg' gq' gg' s t) :=
+  flavorBlindMatrix_induction₃ (p := fun a b (_ : S) => p a b) (qq'' := qq') (qg'' := qg')
+    (gq'' := gq') (gg'' := gg') h0 hqq hqg hgq hgg s t
+
+end Induction
+
 /-- Transposing the flavour structure exchanges the quark-from-gluon and gluon-from-quark
 channels. -/
 @[simp]
@@ -445,6 +483,10 @@ theorem transpose_flavorBlindMatrix :
       flavorBlindMatrix qq gq qg gg := by
   ext s t
   cases s <;> cases t <;> simp [eq_comm]
+
+end Zero
+
+variable {R : Type*} [CommSemiring R] (qq qg gq gg : R)
 
 /-- The `2 × 2` matrix by which a flavour-blind kernel acts on the pair `(Σ, g)` of the quark
 singlet and the gluon: its quark-from-gluon entry is the singlet combination `2 n_f qg`. The flavour
