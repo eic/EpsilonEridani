@@ -13,10 +13,10 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 # Chirality of Dirac current insertions
 
 Conjugation by `γ⁵` acts by `−1` on vector and axial-vector insertions and by `+1` on
-tensor and pseudotensor insertions. The signs refer to the current insertion `Γ` in
-`ψ̄ Γ ψ`. The two eigenspaces are disjoint, and the proper orthochronous Lorentz spin
-action preserves them. This gives the separation of quark tensor correlators from the
-vector and axial channels used for generalized parton distributions.
+tensor and pseudotensor insertions. The signs refer to the current insertion `Γ` between
+the Dirac adjoint of `ψ` and `ψ`. The two eigenspaces are disjoint, and the proper
+orthochronous Lorentz spin action preserves them. This gives the separation of quark tensor
+correlators from the vector and axial channels used for generalized parton distributions.
 
 The Dirac representation intertwines the Clifford grade involution with conjugation by
 `γ⁵` after transport by any Minkowski isometry. The resulting separation applies to
