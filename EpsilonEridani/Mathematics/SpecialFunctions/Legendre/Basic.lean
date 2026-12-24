@@ -10,7 +10,9 @@ public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Legendre.Orthogonality
 
 /-!
 # Legendre polynomials
@@ -22,8 +24,7 @@ The Legendre polynomials `Pₙ : ℝ[X]` are defined by Bonnet's three-term recu
 and this file develops their algebraic theory and their orthogonality on `[-1, 1]`. They are the
 angular functions of the partial-wave expansion: a function of the angle between two directions
 is expanded in `Pₙ (cos θ)`, and orthogonality is what makes the coefficients of that expansion
-unique. The shifted polynomials `Pₙ(2x - 1)` have the same degrees and are orthogonal on
-`(0, 1]`.
+unique. Mathlib's shifted Legendre polynomials are orthogonal on `(0, 1]`.
 
 ## Main definitions
 
@@ -207,14 +208,6 @@ private theorem coeff_legendre_self_ne_zero (n : ℕ) : (legendre n).coeff n ≠
 /-- `Pₙ` has degree exactly `n`. -/
 @[simp] theorem degree_legendre (n : ℕ) : (legendre n).degree = n :=
   (degree_eq_iff_natDegree_eq (legendre_ne_zero n)).mpr (natDegree_legendre n)
-
-/-- The shifted polynomial still has degree `n`. -/
-@[simp] theorem degree_legendre_comp_two_mul_X_sub_one (n : ℕ) :
-    ((legendre n).comp (2 * X - 1)).degree = n := by
-  have h : (2 * X - 1 : ℝ[X]).degree = 1 := by
-    simpa only [C_ofNat, C_neg, C_1, ← sub_eq_add_neg] using
-      (degree_linear (R := ℝ) (a := 2) (b := -1) (by norm_num))
-  rw [degree_comp (by rw [h]; exact zero_lt_one), degree_legendre, h, mul_one]
 
 /-- The Legendre polynomials as a `Polynomial.Sequence`, `Pₙ` having degree exactly `n`. -/
 noncomputable def legendreSequence : Sequence ℝ :=
@@ -401,15 +394,20 @@ theorem setIntegral_Icc_legendre_mul_legendre (m n : ℕ) :
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num),
     integral_legendre_mul_legendre]
 
-/-- The shifted Legendre polynomials are orthogonal with squared norm `1/(2n+1)`. -/
-theorem setIntegral_Ioc_legendre_two_mul_sub_one_mul_legendre_two_mul_sub_one (m n : ℕ) :
-    ∫ x in Set.Ioc (0 : ℝ) 1, (legendre m).eval (2 * x - 1) * (legendre n).eval (2 * x - 1) =
+/-- Mathlib's shifted Legendre polynomials are orthogonal on `(0, 1]` with squared norm
+`1/(2n+1)`. -/
+theorem setIntegral_Ioc_shiftedLegendre_mul_shiftedLegendre (m n : ℕ) :
+    ∫ x in Set.Ioc (0 : ℝ) 1, ((shiftedLegendre m).map (Int.castRingHom ℝ)).eval x *
+      ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x =
       if m = n then 1 / (2 * (n : ℝ) + 1) else 0 := by
   rw [← intervalIntegral.integral_of_le zero_le_one]
-  have h := intervalIntegral.integral_comp_mul_sub (a := 0) (b := 1)
-    (fun x => (legendre m).eval x * (legendre n).eval x) two_ne_zero 1
-  rw [h]
-  norm_num [integral_legendre_mul_legendre]
+  let f (x : ℝ) := ((shiftedLegendre m).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
+    ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)
+  have h := intervalIntegral.integral_comp_sub_mul (a := 0) (b := 1) f two_ne_zero 1
+  have hx (x : ℝ) : (1 - (1 - 2 * x)) / 2 = x := by ring
+  simp only [f, hx, mul_one, mul_zero, sub_zero, smul_eq_mul,
+    show (1 : ℝ) - 2 = -1 by norm_num] at h
+  rw [h, TauCeti.Real.integral_legP_mul_legP]
   split_ifs <;> ring
 
 end Orthogonality
