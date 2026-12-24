@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
+public import EpsilonEridani.Particles.Parton.GTMD.LeadingTwist
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 
 /-!
@@ -42,9 +43,18 @@ original path with the hadrons exchanged
 (`GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_eq_transpose`).
 This is a transformation law between the two backgrounds. It becomes a linear constraint relating
 the two staples of a single correlator only when the theory is reflection-invariant, that is, when
-`W' = W` and `ψ' = ψ`; no declaration here assumes this. Reading off which amplitudes are even or
-odd under the exchange of the staples further needs an explicit spin representative of the
-reflection and its action on the twist-two insertions, which this module does not provide.
+`W' = W` and `ψ' = ψ`; no declaration here assumes this.
+
+With the spin matrix `S = γ⁵ γ²` of the space-time reflection
+(`EpsilonEridani.spaceTimeReflectionSpin`) acting on the reflected field, the insertion `γ⁰ Γ` of
+each leading-twist projection `Γ` is carried to `±γ⁰ Γ`
+(`spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul`), so the helicity matrix
+along the reversed path is a sign times the complex conjugate of the original one: `+1` for `γ⁺`
+and `-1` for `γ⁺γ⁵` and `iσ^{j+}γ⁵`
+(`GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_leadingTwistProjections`). In a
+reflection-invariant theory, where `W' = W` and the reflected field with the spin action is `ψ`,
+this is the time-reversal relation between the correlators along the future- and the
+past-pointing staple, with the sign depending on `Γ`.
 
 ## Main results
 
@@ -62,6 +72,13 @@ reflection and its action on the twist-two insertions, which this module does no
   insertion `A` in the reflected background (`W'`, `ψ'`) along the reversed path is the transpose
   of the hadron-exchanged helicity matrix with insertion `chiralAdjoint (chiralConj A)`, the
   chiral transpose of `A`, in the original background along the original path.
+* `GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_endLift`: the same as
+  `GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection` when the reflected field also carries a
+  spin action `S`, with insertion `chiralConj (S† A S)`.
+* `GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_leadingTwistProjections`: with the spin
+  action `γ⁵ γ²`, the leading-twist helicity matrices along the reversed path are `+1`, `-1`,
+  `-1`, `-1` times the complex conjugates of the original ones for `γ⁺`, `γ⁺γ⁵`, `iσ^{t₁+}γ⁵`,
+  `iσ^{t₂+}γ⁵`.
 
 ## References
 
@@ -190,5 +207,98 @@ theorem regularQuarkCorrelatorMatrix_spaceTimeReflection_eq_transpose
     regularQuarkCorrelatorMatrix_swap W ρ ψ (chiralConj A) f L Λ vs us h x kT]
   ext i j
   simp [Matrix.conjTranspose_apply]
+
+/-! ### The spin action and the signs of the leading-twist projections -/
+
+variable (S : Module.End ℂ Dirac)
+
+/-- Space-time reflection with a spin action preserves integrability of the profile: the profile
+in the reflected background with the spin action `S` on the reflected field is integrable when the
+original profile with the insertion `(S† A S)*` is. -/
+theorem integrable_quarkLightFrontProfile_spaceTimeReflection_endLift
+    (h : Integrable (quarkLightFrontProfile W ρ ψ (chiralConj (chiralAdjoint S * (A * S))) f L Λ
+      v u)) :
+    Integrable (quarkLightFrontProfile W' ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ' f z)) A
+      f L.reverse Λ (v.mapAntilinear Θ hΘ) (u.mapAntilinear Θ hΘ)) :=
+  integrable_quarkLightFrontProfile_endLift W' ρ ψ' A f L.reverse Λ _ _ S
+    (integrable_quarkLightFrontProfile_spaceTimeReflection ρ _ f L hκ hρ hW hψ hΘ Λ v u h)
+
+/-- **Space-time reflection of the helicity matrix with a spin action.** When the reflected
+quark field carries, besides the complex conjugation `κ` of its chiral components, the spin action
+`S`, the helicity matrix with insertion `A` along the reversed path in the reflected background is
+the entrywise complex conjugate of the original helicity matrix with insertion `(S† A S)*`. -/
+theorem regularQuarkCorrelatorMatrix_spaceTimeReflection_endLift
+    (vs : ι → MomentumEigenstate T p') (us : ι' → MomentumEigenstate T p)
+    (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ (chiralConj (chiralAdjoint S * (A * S)))
+      f L Λ (vs i) (us j)))
+    (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelatorMatrix W' ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ' f z)) A f
+        L.reverse Λ (fun i => (vs i).mapAntilinear Θ hΘ) (fun j => (us j).mapAntilinear Θ hΘ)
+        (fun i j => integrable_quarkLightFrontProfile_spaceTimeReflection_endLift ρ A f L hκ hρ
+          hW hψ hΘ Λ (vs i) (us j) S (h i j)) x kT =
+      (regularQuarkCorrelatorMatrix W ρ ψ (chiralConj (chiralAdjoint S * (A * S))) f L Λ vs us h
+        x kT).map conj := by
+  rw [regularQuarkCorrelatorMatrix_endLift W' ρ ψ' A f L.reverse Λ S _ _
+    (fun i j => integrable_quarkLightFrontProfile_spaceTimeReflection ρ _ f L hκ hρ hW hψ hΘ Λ
+      (vs i) (us j) (h i j))]
+  exact regularQuarkCorrelatorMatrix_spaceTimeReflection ρ _ f L hκ hρ hW hψ hΘ Λ vs us h x kT
+
+omit hκ hρ hW hψ in
+/-- The reflected insertion `(S† γ⁰ Γ S)*` of a leading-twist projection `Γ` is `±γ⁰ Γ`. -/
+private theorem chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_leadingTwistProjections
+    (B : LinearMap.BilinForm.LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
+    (t₁ t₂ : Lorentz.Vector) (k : Fin 4) :
+    chiralConj (chiralAdjoint spaceTimeReflectionSpin *
+      (gamma (Sum.inl 0) * leadingTwistProjections B t₁ t₂ k * spaceTimeReflectionSpin)) =
+      (![1, -1, -1, -1] k : ℂ) • (gamma (Sum.inl 0) * leadingTwistProjections B t₁ t₂ k) := by
+  rw [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul,
+    spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul, mul_smul_comm]
+
+/-- **Space-time reflection of the leading-twist helicity matrices.** Let the reflected quark
+field carry the spin matrix `S = γ⁵ γ²` of the space-time reflection
+(`EpsilonEridani.spaceTimeReflectionSpin`). For each of the leading-twist projections
+`Γ = γ⁺, γ⁺γ⁵, iσ^{t₁+}γ⁵, iσ^{t₂+}γ⁵`, the helicity matrix with insertion `γ⁰ Γ` along the
+reversed link path in the reflected background is `+1, -1, -1, -1` times the entrywise complex
+conjugate of the original helicity matrix, at the same momentum fraction and transverse parton
+momentum. In a reflection-invariant theory, where the reflected background is the original one,
+this relates the correlators along the future- and the past-pointing staple, with a sign fixed by
+`Γ`. -/
+theorem regularQuarkCorrelatorMatrix_spaceTimeReflection_leadingTwistProjections
+    (B : LinearMap.BilinForm.LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
+    (t₁ t₂ : Lorentz.Vector) (k : Fin 4)
+    (vs : ι → MomentumEigenstate T p') (us : ι' → MomentumEigenstate T p)
+    (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ
+      (gamma (Sum.inl 0) * leadingTwistProjections B t₁ t₂ k) f L Λ (vs i) (us j)))
+    (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelatorMatrix W' ρ
+        (fun f z => (QuarkSpinor.endLift spaceTimeReflectionSpin).comp (ψ' f z))
+        (gamma (Sum.inl 0) * leadingTwistProjections B t₁ t₂ k) f L.reverse Λ
+        (fun i => (vs i).mapAntilinear Θ hΘ) (fun j => (us j).mapAntilinear Θ hΘ)
+        (fun i j => integrable_quarkLightFrontProfile_spaceTimeReflection_endLift ρ _ f L hκ hρ
+          hW hψ hΘ Λ (vs i) (us j) _ (by
+            rw [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_leadingTwistProjections]
+            exact integrable_quarkLightFrontProfile_smul_spin W ρ ψ _ f L Λ _ _ (h i j) _))
+        x kT =
+      (![1, -1, -1, -1] k : ℂ) •
+        (regularQuarkCorrelatorMatrix W ρ ψ (gamma (Sum.inl 0) * leadingTwistProjections B t₁ t₂ k)
+          f L Λ vs us h x kT).map conj := by
+  have hA :=
+    chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_leadingTwistProjections B t₁ t₂ k
+  have hc : star (![1, -1, -1, -1] k : ℂ) = ![1, -1, -1, -1] k := by fin_cases k <;> simp
+  have h' (i : ι) (j : ι') : Integrable (quarkLightFrontProfile W ρ ψ
+      (chiralConj (chiralAdjoint spaceTimeReflectionSpin *
+        (gamma (Sum.inl 0) * leadingTwistProjections B t₁ t₂ k * spaceTimeReflectionSpin)))
+      f L Λ (vs i) (us j)) := by
+    rw [hA]
+    exact integrable_quarkLightFrontProfile_smul_spin W ρ ψ _ f L Λ _ _ (h i j) _
+  rw [regularQuarkCorrelatorMatrix_spaceTimeReflection_endLift ρ _ f L hκ hρ hW hψ hΘ Λ _ vs us h']
+  -- Replace the reflected insertion `(S† A S)*` by `c • A`, then pull out the real sign `c`.
+  generalize hX : chiralConj (chiralAdjoint spaceTimeReflectionSpin *
+    (gamma (Sum.inl 0) * leadingTwistProjections B t₁ t₂ k * spaceTimeReflectionSpin)) = X at h' ⊢
+  rw [hA] at hX
+  subst hX
+  rw [regularQuarkCorrelatorMatrix_smul_spin W ρ ψ _ f L Λ _ vs us h x kT]
+  ext i j
+  simp only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, map_mul, starRingEnd_apply, hc]
 
 end EpsilonEridani.Particles.Parton.GTMD
