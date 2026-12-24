@@ -127,7 +127,8 @@ theorem HasLargeXExponent.unique (h : HasLargeXExponent g β) (h' : HasLargeXExp
     · exact absurd hgt (key h' h)
   rintro β β' ⟨c, hc, hgc⟩ ⟨c', -, hgc'⟩ hlt
   -- `g / (1 - x)^β` is `g / (1 - x)^β'` times `(1 - x)^(β' - β)`, which tends to zero.
-  have hprod := hgc'.mul (Real.tendsto_one_sub_rpow_nhdsLT_one (sub_pos.2 hlt))
+  have hprod := hgc'.mul
+    ((Real.tendsto_one_sub_rpow_nhds_one (sub_pos.2 hlt)).mono_left nhdsWithin_le_nhds)
   rw [mul_zero] at hprod
   refine hc.ne' (tendsto_nhds_unique hgc (hprod.congr' ?_))
   filter_upwards [self_mem_nhdsWithin] with x hx
@@ -142,7 +143,7 @@ theorem HasLargeXExponent.unique (h : HasLargeXExponent g β) (h' : HasLargeXExp
 theorem HasLargeXExponent.tendsto_nhds_zero (h : HasLargeXExponent g β) (hβ : 0 < β) :
     Tendsto g (𝓝[<] 1) (𝓝 0) := by
   obtain ⟨c, -, hgc⟩ := h
-  have hprod := hgc.mul (Real.tendsto_one_sub_rpow_nhdsLT_one hβ)
+  have hprod := hgc.mul ((Real.tendsto_one_sub_rpow_nhds_one hβ).mono_left nhdsWithin_le_nhds)
   rw [mul_zero] at hprod
   refine hprod.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with x hx

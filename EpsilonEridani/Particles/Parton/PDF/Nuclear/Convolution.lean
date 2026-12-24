@@ -72,12 +72,9 @@ theorem intervalIntegrable_density : IntervalIntegrable φ.density volume 0 nuc.
 
 /-- The probability density is integrable on the whole real line, as it is integrable on the
 nuclear interval and vanishes outside it. -/
-theorem integrable_density : Integrable φ.density := by
-  refine (integrableOn_iff_integrable_of_support_subset fun y hy => ?_).1
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le nuc.cast_massNumber_pos.le).1
-      φ.intervalIntegrable_density)
-  by_contra h
-  exact hy (φ.density_eq_zero_of_notMem y h)
+theorem integrable_density : Integrable φ.density :=
+  ((intervalIntegrable_iff_integrableOn_Ioc_of_le nuc.cast_massNumber_pos.le).1
+    φ.intervalIntegrable_density).integrable_of_forall_notMem_eq_zero φ.density_eq_zero_of_notMem
 
 /-- The hypothesis that all nuclear light-cone momentum is carried by nucleons. -/
 def NucleonsCarryAllMomentum : Prop :=
