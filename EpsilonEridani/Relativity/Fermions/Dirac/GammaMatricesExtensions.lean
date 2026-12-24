@@ -34,7 +34,8 @@ The spin tensor `σ^{vw} = (i/2) [/v, /w]` is bundled as the real-bilinear map
 `EpsilonEridani.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
 (`sigmaMatrix_swap`) and equals `i (/v /w - v · w)`
 (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub`), so for Minkowski-orthogonal `v, w` it is
-`i /v /w` (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero`). With `γ⁵` it
+`i /v /w` (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero`), and it commutes
+with `γ⁵` (`EpsilonEridani.commute_gamma5_sigmaMatrix`). With `γ⁵` it
 gives the tensor (transversity) projection `i σ^{j+} γ⁵` of a quark bilinear.
 
 For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-linear map
@@ -253,5 +254,12 @@ theorem chiralAdjoint_sigmaMatrix (v w : Lorentz.Vector) :
   simp only [← mul_assoc, gamma_inl_zero_mul_self, one_mul, star_div₀, Complex.star_def,
     Complex.conj_I, star_ofNat]
   module
+
+/-- The spin tensor `σ^{vw}` commutes with `γ⁵`. -/
+theorem commute_gamma5_sigmaMatrix (v w : Lorentz.Vector) :
+    Commute gamma5 (sigmaMatrix v w) := by
+  simp only [Commute, SemiconjBy, sigmaMatrix_def, mul_smul_comm, smul_mul_assoc, mul_sub,
+    sub_mul, ← mul_assoc, gamma5_mul_gammaMatrix, neg_mul]
+  simp only [mul_assoc, gamma5_mul_gammaMatrix, mul_neg, neg_neg]
 
 end EpsilonEridani

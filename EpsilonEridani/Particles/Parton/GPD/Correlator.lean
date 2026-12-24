@@ -93,6 +93,12 @@ theorem quarkBilocalOfOperator_add_spin (A' : Module.End ℂ Dirac) (M : Module.
   simp only [quarkBilocalOfOperator_eq_sum, map_add, Matrix.add_apply, add_mul,
     Finset.sum_add_distrib]
 
+/-- The bilocal of the zero spin insertion vanishes, for every colour operator. -/
+@[simp]
+theorem quarkBilocalOfOperator_zero_spin (M : Module.End ℂ C) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfOperator ψ 0 f M a b v u = 0 := by
+  simp [quarkBilocalOfOperator_eq_sum]
+
 /-- Rescaling the spin insertion rescales the bilocal with a given colour operator. -/
 @[simp]
 theorem quarkBilocalOfOperator_smul_spin (c : ℂ) (M : Module.End ℂ C) (a b : Lorentz.Vector)
@@ -193,8 +199,7 @@ theorem quarkBilocalOfOperator_leftChiralProjector_eq_zero (hA : gamma5 * A = -(
     quarkBilocalOfOperator (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z)) A f
       M a b v u = 0 := by
   rw [quarkBilocalOfOperator_endLift, chiralAdjoint_leftChiralProjector,
-    leftChiralProjector_mul_mul_leftChiralProjector_eq_zero hA, quarkBilocalOfOperator_eq_sum]
-  simp
+    leftChiralProjector_mul_mul_leftChiralProjector_eq_zero hA, quarkBilocalOfOperator_zero_spin]
 
 /-- **Chiral-odd bilocals connect opposite chiralities.** For a spin insertion anticommuting with
 `γ⁵`, the bilocal of the right-handed projections of the quark fields vanishes, for every colour
@@ -204,8 +209,7 @@ theorem quarkBilocalOfOperator_rightChiralProjector_eq_zero (hA : gamma5 * A = -
     quarkBilocalOfOperator (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z)) A
       f M a b v u = 0 := by
   rw [quarkBilocalOfOperator_endLift, chiralAdjoint_rightChiralProjector,
-    rightChiralProjector_mul_mul_rightChiralProjector_eq_zero hA, quarkBilocalOfOperator_eq_sum]
-  simp
+    rightChiralProjector_mul_mul_rightChiralProjector_eq_zero hA, quarkBilocalOfOperator_zero_spin]
 
 /-- **Antiunitary transformation of the bilocal with a colour operator.** Suppose the chiral
 components of the two fields `ψ'` (at `a'`, `b'`, on the states `v'`, `u'`) are the images under an

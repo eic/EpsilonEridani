@@ -201,35 +201,49 @@ theorem chiralEvenPart_mul_chiralOddPart : chiralEvenPart * chiralOddPart = 0 :=
 theorem chiralOddPart_mul_chiralEvenPart : chiralOddPart * chiralEvenPart = 0 :=
   TauCeti.halfOneAdd_neg_mul_halfOneAdd ℂ mulLeftRight_gamma5_mul_self
 
+/-- Conjugation by `γ⁵` acts on a Dirac endomorphism as `A ↦ γ⁵ A γ⁵`. -/
+theorem mulLeftRight_gamma5_smul (A : Module.End ℂ Dirac) :
+    LinearMap.mulLeftRight ℂ (gamma5, gamma5) • A = gamma5 * A * gamma5 := by
+  rw [Module.End.smul_def, LinearMap.mulLeftRight_apply]
+
+/-- The chiral-even part acts as the idempotent `TauCeti.halfOneAdd` of conjugation by `γ⁵`. -/
+theorem chiralEvenPart_apply_eq_smul (A : Module.End ℂ Dirac) :
+    chiralEvenPart A = TauCeti.halfOneAdd ℂ (LinearMap.mulLeftRight ℂ (gamma5, gamma5)) • A :=
+  (rfl)
+
+/-- The chiral-odd part acts as the idempotent `TauCeti.halfOneAdd` of minus conjugation by
+`γ⁵`. -/
+theorem chiralOddPart_apply_eq_smul (A : Module.End ℂ Dirac) :
+    chiralOddPart A = TauCeti.halfOneAdd ℂ (-LinearMap.mulLeftRight ℂ (gamma5, gamma5)) • A :=
+  (rfl)
+
 /-- An endomorphism is its own chiral-even part exactly when it commutes with `γ⁵`. -/
 @[simp]
 theorem chiralEvenPart_eq_self_iff {A : Module.End ℂ Dirac} :
     chiralEvenPart A = A ↔ Commute gamma5 A := by
-  rw [chiralEvenPart_def, ← Module.End.smul_def, TauCeti.halfOneAdd_smul_eq_self_iff,
-    Module.End.smul_def, LinearMap.mulLeftRight_apply, gamma5_mul_mul_gamma5_eq_self_iff]
+  rw [chiralEvenPart_apply_eq_smul, TauCeti.halfOneAdd_smul_eq_self_iff, mulLeftRight_gamma5_smul,
+    gamma5_mul_mul_gamma5_eq_self_iff]
 
 /-- An endomorphism is its own chiral-odd part exactly when it anticommutes with `γ⁵`. -/
 @[simp]
 theorem chiralOddPart_eq_self_iff {A : Module.End ℂ Dirac} :
     chiralOddPart A = A ↔ gamma5 * A = -(A * gamma5) := by
-  rw [chiralOddPart_def, ← Module.End.smul_def, TauCeti.halfOneAdd_smul_eq_self_iff,
-    Module.End.smul_def, LinearMap.neg_apply, LinearMap.mulLeftRight_apply, neg_eq_iff_eq_neg,
-    gamma5_mul_mul_gamma5_eq_neg_iff]
+  rw [chiralOddPart_apply_eq_smul, TauCeti.halfOneAdd_smul_eq_self_iff, neg_smul,
+    mulLeftRight_gamma5_smul, neg_eq_iff_eq_neg, gamma5_mul_mul_gamma5_eq_neg_iff]
 
 /-- The chiral-odd part vanishes exactly when the endomorphism commutes with `γ⁵`. -/
 @[simp]
 theorem chiralOddPart_eq_zero_iff {A : Module.End ℂ Dirac} :
     chiralOddPart A = 0 ↔ Commute gamma5 A := by
-  rw [chiralOddPart_def, ← Module.End.smul_def, TauCeti.halfOneAdd_smul_eq_zero_iff,
-    Module.End.smul_def, LinearMap.neg_apply, LinearMap.mulLeftRight_apply, neg_inj,
-    gamma5_mul_mul_gamma5_eq_self_iff]
+  rw [chiralOddPart_apply_eq_smul, TauCeti.halfOneAdd_smul_eq_zero_iff, neg_smul,
+    mulLeftRight_gamma5_smul, neg_inj, gamma5_mul_mul_gamma5_eq_self_iff]
 
 /-- The chiral-even part vanishes exactly when the endomorphism anticommutes with `γ⁵`. -/
 @[simp]
 theorem chiralEvenPart_eq_zero_iff {A : Module.End ℂ Dirac} :
     chiralEvenPart A = 0 ↔ gamma5 * A = -(A * gamma5) := by
-  rw [chiralEvenPart_def, ← Module.End.smul_def, TauCeti.halfOneAdd_smul_eq_zero_iff,
-    Module.End.smul_def, LinearMap.mulLeftRight_apply, gamma5_mul_mul_gamma5_eq_neg_iff]
+  rw [chiralEvenPart_apply_eq_smul, TauCeti.halfOneAdd_smul_eq_zero_iff, mulLeftRight_gamma5_smul,
+    gamma5_mul_mul_gamma5_eq_neg_iff]
 
 /-- The chiral-even endomorphisms, the range of the chiral-even part, are those commuting with
 `γ⁵`. -/
@@ -371,13 +385,6 @@ theorem commute_gamma5_vectorSpinInsertion (v : Lorentz.Vector) :
 theorem commute_gamma5_vectorSpinInsertion_mul_gamma5 (v : Lorentz.Vector) :
     Commute gamma5 (vectorSpinInsertion v * gamma5) :=
   (commute_gamma5_vectorSpinInsertion v).mul_right (Commute.refl gamma5)
-
-/-- The spin tensor `σ^{vw}` commutes with `γ⁵`. -/
-theorem commute_gamma5_sigmaMatrix (v w : Lorentz.Vector) :
-    Commute gamma5 (sigmaMatrix v w) := by
-  simp only [Commute, SemiconjBy, sigmaMatrix_def, mul_smul_comm, smul_mul_assoc, mul_sub,
-    sub_mul, ← mul_assoc, gamma5_mul_gammaMatrix, neg_mul]
-  simp only [mul_assoc, gamma5_mul_gammaMatrix, mul_neg, neg_neg]
 
 /-- The tensor insertion `γ⁰ σ^{vw}` is chiral-odd. -/
 theorem gamma5_mul_gamma_inl_zero_mul_sigmaMatrix (v w : Lorentz.Vector) :
