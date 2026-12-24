@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Basic
 public import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
+import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 
 /-!
 # The Legendre polynomials as a Hilbert basis of `L²[-1, 1]`
@@ -59,23 +60,14 @@ namespace Polynomial
 
 open _root_.Polynomial MeasureTheory Set
 
-/-- Lebesgue measure on `[-1, 1]` (with the constant weight `1`) has a finite exponential moment:
-the analytic input of moment determinacy. -/
-private theorem exists_integrable_exp_mul_abs_Icc :
-    ∃ a : ℝ, 0 < a ∧ Integrable (fun x : ℝ => Real.exp (a * |x|))
-      ((volume.restrict (Icc (-1 : ℝ) 1)).withDensity fun _ => ENNReal.ofReal 1) := by
-  refine ⟨1, one_pos, ?_⟩
-  rw [ENNReal.ofReal_one, ← Pi.one_def, withDensity_one]
-  exact (by fun_prop : Continuous fun x : ℝ => Real.exp (1 * |x|)).integrableOn_Icc
-
 variable (𝕜 : Type*) [RCLike 𝕜]
 
 /-- The `L²` membership obligation of the normalized Legendre polynomials. -/
 private theorem memLp_legendre_div_sqrt (n : ℕ) :
     MemLp (fun x : ℝ => (algebraMap ℝ 𝕜) ((legendre n).eval x / Real.sqrt (2 / (2 * n + 1)))) 2
       ((volume.restrict (Icc (-1 : ℝ) 1)).withDensity fun _ => ENNReal.ofReal 1) :=
-  TauCeti.memLp_two_bareNormalized (𝕜 := 𝕜) exists_integrable_exp_mul_abs_Icc legendre
-    (fun n => 2 / (2 * n + 1)) n
+  TauCeti.memLp_two_bareNormalized (𝕜 := 𝕜)
+    (exists_integrable_exp_mul_abs_of_subset_Icc Subset.rfl) legendre (fun n => 2 / (2 * n + 1)) n
 
 /-- **The Legendre polynomials are a Hilbert basis of `L²[-1, 1]`.** The `n`-th vector is the
 normalized Legendre polynomial `√((2n + 1) / 2) Pₙ` (`coeFn_legendreHilbertBasis`), as an element
@@ -89,7 +81,7 @@ noncomputable def legendreHilbertBasis :
     (memLp_legendre_div_sqrt 𝕜)
     (TauCeti.orthogonal_span_range_bareNormalizedLp_eq_bot legendre (fun _ => 1)
       (fun n => 2 / (2 * n + 1)) degree_legendre (fun n => by positivity)
-      exists_integrable_exp_mul_abs_Icc (memLp_legendre_div_sqrt 𝕜))
+      (exists_integrable_exp_mul_abs_of_subset_Icc Subset.rfl) (memLp_legendre_div_sqrt 𝕜))
 
 /-- **The basis vectors are the normalized Legendre polynomials**: the `n`-th vector of
 `legendreHilbertBasis` is represented by `x ↦ √((2n + 1) / 2) Pₙ (x)`. -/
