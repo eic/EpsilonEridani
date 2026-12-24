@@ -207,6 +207,17 @@ theorem linearMap_eq_zero_of_areaForm_ne_zero {φ : V →ₗ[ℝ] X} {u v : V}
   · simpa using hu
   · simpa using hv
 
+/-- A linear map on an oriented plane is determined by its values at two vectors `u`, `v` with
+nonzero area form: `φ = ω (u, ·) • (ω (u, v)⁻¹ • φ v) - ω (v, ·) • (ω (u, v)⁻¹ • φ u)`. -/
+theorem linearMap_eq_areaForm_smulRight_sub_areaForm_smulRight_of_areaForm_ne_zero
+    (φ : V →ₗ[ℝ] X) {u v : V} (h : o.areaForm u v ≠ 0) :
+    φ = (o.areaForm u).smulRight ((o.areaForm u v)⁻¹ • φ v) -
+      (o.areaForm v).smulRight ((o.areaForm u v)⁻¹ • φ u) := by
+  -- Both sides agree at `u` and at `v`.
+  rw [← sub_eq_zero]
+  exact o.linearMap_eq_zero_of_areaForm_ne_zero h (by simp [o.areaForm_swap v u, smul_smul, h])
+    (by simp [smul_smul, h])
+
 /-- A linear map on an oriented plane vanishing at a nonzero vector and at its quarter turn is
 zero. -/
 theorem linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero {φ : V →ₗ[ℝ] X}
@@ -296,16 +307,10 @@ theorem exists_forall_eq_areaForm_smul_add_areaForm_smul {T : V → V → V →�
       simp [fa, fb]
     · rw [LinearMap.congr_fun (pseudovector_eq_areaForm_smulRight_of_areaForm_eq_zero hT h hu) t]
       simp [fa, fb, h, hu]
-  · -- `T u v` and the right-hand side are linear functionals agreeing at the spanning pair `u, v`.
-    have hφ := o.linearMap_eq_zero_of_areaForm_ne_zero (φ := T u v -
-      (o.areaForm u).smulRight ((o.areaForm u v)⁻¹ • T u v v) +
-      (o.areaForm v).smulRight ((o.areaForm u v)⁻¹ • T u v u)) h
-      (by simp [o.areaForm_swap v u, smul_smul, h]) (by simp [smul_smul, h])
-    have := LinearMap.congr_fun hφ t
-    simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smulRight_apply,
-      LinearMap.zero_apply] at this
-    simp only [fa, fb, h, ↓reduceIte, smul_neg]
-    linear_combination (norm := module) this
+  · -- `T u v` is determined by its values at the spanning pair `u, v`.
+    rw [LinearMap.congr_fun
+      (o.linearMap_eq_areaForm_smulRight_sub_areaForm_smulRight_of_areaForm_ne_zero (T u v) h) t]
+    simp [fa, fb, h, sub_eq_add_neg]
 
 /-- The two coefficients of a pseudovector-valued function are unique where the area form of the
 two vectors does not vanish. -/
