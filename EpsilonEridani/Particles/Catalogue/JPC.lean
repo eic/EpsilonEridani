@@ -69,14 +69,17 @@ theorem toQuantumNumbers_eq_iff {q r : QuantumRecord} (hq : q.toQuantumNumbers.i
       q.twoJ = r.twoJ ∧ q.parity = r.parity ∧ q.cParity = r.cParity := by
   obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp hq
   obtain ⟨hJ, hP, hC⟩ := toQuantumNumbers_eq_some_iff.mp ha
-  rw [ha, eq_comm, toQuantumNumbers_eq_some_iff, ← hJ, ← hP, ← hC]
-  simp only [eq_comm]
+  rw [ha, eq_comm (a := some a), toQuantumNumbers_eq_some_iff, ← hJ, ← hP, ← hC]
+  constructor <;> rintro ⟨h₁, h₂, h₃⟩ <;> exact ⟨h₁.symm, h₂.symm, h₃.symm⟩
 
 /-- A record and its antiparticle have the same `J^{PC}` projection. -/
 @[simp]
 theorem toQuantumNumbers_antiparticle (q : QuantumRecord) :
     q.antiparticle.toQuantumNumbers = q.toQuantumNumbers := by
-  by_cases h : Even q.twoJ <;> simp [toQuantumNumbers, h]
+  by_cases h : Even q.twoJ
+  · unfold toQuantumNumbers
+    rw [twoJ_antiparticle, parity_antiparticle_of_even h, cParity_antiparticle]
+  · simp [toQuantumNumbers, h]
 
 /-- The record has a `J^{PC}` assignment that no quark-antiquark pair can attain. -/
 def HasUnattainableJPC (q : QuantumRecord) : Prop :=
@@ -84,23 +87,23 @@ def HasUnattainableJPC (q : QuantumRecord) : Prop :=
 
 /-- A record has an unattainable assignment precisely when its projection returns a value
 satisfying the complement of `QuantumNumbers.QqbarAttainable`. -/
-theorem hasUnattainableJPC_iff (q : QuantumRecord) :
+theorem hasUnattainableJPC_def (q : QuantumRecord) :
     q.HasUnattainableJPC ↔ ∃ a ∈ q.toQuantumNumbers, ¬ a.QqbarAttainable := Iff.rfl
 
 /-- Decide unattainability by testing the single assignment returned by the projection. -/
 instance : DecidablePred HasUnattainableJPC := fun q =>
-  decidable_of_iff' _ (hasUnattainableJPC_iff q)
+  decidable_of_iff' _ (hasUnattainableJPC_def q)
 
 /-- Once the projection is known, the record inherits the quark-antiquark test on that value. -/
 theorem hasUnattainableJPC_iff_of_eq_some {q : QuantumRecord} {a : QuantumNumbers}
     (h : q.toQuantumNumbers = some a) : q.HasUnattainableJPC ↔ ¬ a.QqbarAttainable := by
-  simp [hasUnattainableJPC_iff, h]
+  simp [hasUnattainableJPC_def, h]
 
 /-- A record has an unattainable `J^{PC}` assignment exactly when its antiparticle does. -/
 @[simp]
 theorem hasUnattainableJPC_antiparticle_iff (q : QuantumRecord) :
     q.antiparticle.HasUnattainableJPC ↔ q.HasUnattainableJPC := by
-  simp only [hasUnattainableJPC_iff, toQuantumNumbers_antiparticle]
+  simp only [hasUnattainableJPC_def, toQuantumNumbers_antiparticle]
 
 /-! ### Examples -/
 
