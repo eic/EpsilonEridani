@@ -523,15 +523,14 @@ theorem coe_contractVertexEquiv_apply (f : Iso G H) (F : Set β)
     (f.contractVertexEquiv F h ⟨G.contractVertex F x,
       contractVertex_mem_vertexSet_iff.mpr x.property⟩).val =
         H.contractVertex F' (f.vertexEquiv x) := by
-  have hx : (x : α) ∈ V(G.restrict F) := by simp
+  have hx : (x : α) ∈ V(G.restrict F) := by
+    simpa only [vertexSet_restrict] using x.property
   have heq : G.contractVertexEquiv F ((G.restrict F).connectedComponentOf x hx) =
       ⟨G.contractVertex F x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
     Subtype.ext (Graph.contractVertexEquiv_connectedComponentOf hx)
   simp [← heq, contractVertexEquiv, connectedComponentEquiv_connectedComponentOf,
     Graph.contractVertexEquiv_connectedComponentOf, coe_restrictIso_vertexEquiv_apply,
     -contractVertex_eq_iff_of_mem]
-  -- The spanning restriction has the same vertex set as the ambient graph.
-  rfl
 
 /-- The inverse equivalence maps the class of a target vertex to the class of its preimage. -/
 @[simp]
@@ -567,18 +566,17 @@ def contractEdgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
     ((f.edgeEquiv.subtypeEquiv (fun e => by simp [← h])).trans
       (Equiv.subtypeSubtypeEquivSubtype (fun {_} he => EpsilonEridani.edgeSet_contract_subset he)))
 
-private theorem _root_.EpsilonEridani.coe_subtypeSubtypeEquivSubtype_symm_apply {γ : Type*}
-    {p q : γ → Prop} (h : ∀ {x}, q x → p x) (x : Subtype q) :
-    ((Equiv.subtypeSubtypeEquivSubtype h).symm x).val = (⟨x, h x.property⟩ : Subtype p) :=
-  Subtype.ext (Equiv.subtypeSubtypeEquivSubtype_symm_apply_coe_coe h x)
-
 /-- Surviving edge identities are transported by the original isomorphism. -/
 @[simp]
 theorem coe_contractEdgeEquiv_apply (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (e : E(G.contract F)) :
     (f.contractEdgeEquiv F h e).val =
       f.edgeEquiv ⟨e, EpsilonEridani.edgeSet_contract_subset e.property⟩ := by
-  simp [contractEdgeEquiv, EpsilonEridani.coe_subtypeSubtypeEquivSubtype_symm_apply]
+  have he : ((Equiv.subtypeSubtypeEquivSubtype
+      (fun {_} he => EpsilonEridani.edgeSet_contract_subset he)).symm e).val =
+        (⟨e, EpsilonEridani.edgeSet_contract_subset e.property⟩ : E(G)) :=
+    Subtype.ext (Equiv.subtypeSubtypeEquivSubtype_symm_apply_coe_coe _ e)
+  simp [contractEdgeEquiv, he]
 
 /-- The inverse equivalence on surviving edges acts by the original inverse edge equivalence. -/
 @[simp]
@@ -586,7 +584,11 @@ theorem _root_.EpsilonEridani.coe_iso_contractEdgeEquiv_symm_apply (f : Iso G H)
     (h : f.mapEdgeSet F = F') (e : E(H.contract F')) :
     ((f.contractEdgeEquiv F h).symm e).val =
       f.edgeEquiv.symm ⟨e, EpsilonEridani.edgeSet_contract_subset e.property⟩ := by
-  simp [contractEdgeEquiv, EpsilonEridani.coe_subtypeSubtypeEquivSubtype_symm_apply]
+  have he : ((Equiv.subtypeSubtypeEquivSubtype
+      (fun {_} he => EpsilonEridani.edgeSet_contract_subset he)).symm e).val =
+        (⟨e, EpsilonEridani.edgeSet_contract_subset e.property⟩ : E(H)) :=
+    Subtype.ext (Equiv.subtypeSubtypeEquivSubtype_symm_apply_coe_coe _ e)
+  simp [contractEdgeEquiv, he]
 
 /-- Isomorphic multigraphs contracted along corresponding edge sets are isomorphic.
 The induced maps transport surviving edges and quotient classes. -/

@@ -101,9 +101,9 @@ def restrictIso (f : Iso G H) (F : Set β) {F' : Set β'} (h : f.mapEdgeSet F = 
 @[simp]
 theorem coe_restrictIso_vertexEquiv_apply (f : Iso G H) (F : Set β) {F' : Set β'}
     (h : f.mapEdgeSet F = F') (x : V(G.restrict F)) :
-    ((f.restrictIso F h).vertexEquiv x : α') = f.vertexEquiv x := by
-  -- The spanning restriction has the same vertex set as the ambient graph.
-  exact EpsilonEridani.coe_subgraphIsoOfEq_vertexEquiv_apply f ⟨G.restrict F, restrict_le⟩ _ x
+    ((f.restrictIso F h).vertexEquiv x : α') =
+      f.vertexEquiv ⟨x, restrict_le.vertexSet_mono x.property⟩ :=
+  EpsilonEridani.coe_subgraphIsoOfEq_vertexEquiv_apply f ⟨G.restrict F, restrict_le⟩ _ x
 
 /-- The isomorphism of spanning restrictions acts on edges as the original isomorphism. -/
 @[simp]
