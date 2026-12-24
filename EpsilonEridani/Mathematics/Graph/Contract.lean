@@ -545,10 +545,8 @@ theorem _root_.EpsilonEridani.contractVertexEquiv_eq_iff (f : Iso G H) (F : Set 
     (h : f.mapEdgeSet F = F') (z : V(G)) (u : V(G.contract F)) :
     H.contractVertex F' (f.vertexEquiv z) = (f.contractVertexEquiv F h u).val ↔
       G.contractVertex F z = u.val := by
-  rw [← f.coe_contractVertexEquiv_apply F h z]
-  change (f.contractVertexEquiv F h (contractVertexOn G F z)).val =
-    (f.contractVertexEquiv F h u).val ↔ (contractVertexOn G F z).val = u.val
-  simp only [Subtype.val_inj, Equiv.apply_eq_iff_eq]
+  rw [← f.coe_contractVertexEquiv_apply F h z, Subtype.val_inj, Equiv.apply_eq_iff_eq,
+    Subtype.ext_iff]
 
 /-- The equivalence on surviving edges, obtained by restricting the original edge equivalence. -/
 def contractEdgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
