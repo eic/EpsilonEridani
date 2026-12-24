@@ -70,6 +70,15 @@ attribute [simp] integral_density
 theorem intervalIntegrable_density : IntervalIntegrable φ.density volume 0 nuc.massNumber :=
   intervalIntegral.intervalIntegrable_of_integral_ne_zero (by simp)
 
+/-- The probability density is integrable on the whole real line, as it is integrable on the
+nuclear interval and vanishes outside it. -/
+theorem integrable_density : Integrable φ.density := by
+  refine (integrableOn_iff_integrable_of_support_subset fun y hy => ?_).1
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le nuc.cast_massNumber_pos.le).1
+      φ.intervalIntegrable_density)
+  by_contra h
+  exact hy (φ.density_eq_zero_of_notMem y h)
+
 /-- The hypothesis that all nuclear light-cone momentum is carried by nucleons. -/
 def NucleonsCarryAllMomentum : Prop :=
   ∫ y in (0 : ℝ)..nuc.massNumber, y * φ.density y = 1
@@ -203,6 +212,28 @@ theorem convolve_perNucleon_eq_integral (fN : Pdf Flavor) (i : Flavor) {x : ℝ}
     _ = _ := by
       simpa only [mul_div_cancel₀ _ hA.ne', mul_one, div_mul_eq_mul_div, mul_comm] using
         φ.integral_comp_mul_mul_unitDensity (fun y => fN i (x / y) Q2 / y) (x / nuc.massNumber) 1
+
+/-- The integrand `φ_A(y) f^N(x / y) / y` of the nucleon convolution at `x ∈ (0, A]` is integrable
+on `[x, A]` when the free density `f^N` is continuous on `(0, 1)` and bounded on `[x / A, 1)`, the
+range of its argument `x / y`. -/
+theorem intervalIntegrable_convolve_integrand (fN : Pdf Flavor) (i : Flavor) {x : ℝ} (Q2 : ℝ)
+    (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber) (hc : ContinuousOn (fN i · Q2) (Ioo 0 1)) {C : ℝ}
+    (hC : ∀ z ∈ Ico (x / nuc.massNumber) 1, |fN i z Q2| ≤ C) :
+    IntervalIntegrable (fun y => φ.density y * fN i (x / y) Q2 / y) volume x nuc.massNumber := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hx.2]
+  simp only [mul_div_assoc]
+  refine φ.integrable_density.integrableOn.mul_bdd (c := C / x) ?_ ?_
+  · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioc
+    refine ContinuousOn.div (hc.comp (continuousOn_const.div continuousOn_id
+      fun y hy => (hx.1.trans hy.1).ne') fun y hy => ?_) continuousOn_id
+      fun y hy => (hx.1.trans hy.1).ne'
+    exact ⟨div_pos hx.1 (hx.1.trans hy.1), (div_lt_one (hx.1.trans hy.1)).2 hy.1⟩
+  · refine ae_restrict_of_forall_mem measurableSet_Ioc fun y hy => ?_
+    have hy0 : 0 < y := hx.1.trans hy.1
+    have hz : |fN i (x / y) Q2| ≤ C :=
+      hC _ ⟨div_le_div_of_nonneg_left hx.1.le hy0 hy.2, (div_lt_one hy0).2 hy.1⟩
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos hy0]
+    exact div_le_div₀ ((abs_nonneg _).trans hz) hz hx.1 hy.1.le
 
 end NucleonMomentumDistribution
 

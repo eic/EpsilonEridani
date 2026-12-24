@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.Model
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
 
 /-!
 # The large-`x` exponent of a density
@@ -87,15 +88,6 @@ def HasLargeXExponent (g : ℝ → ℝ) (β : ℝ) : Prop :=
 
 variable {g g' : ℝ → ℝ} {β β' : ℝ}
 
-/-- A positive power of `1 - x` vanishes as `x → 1⁻`. -/
-theorem tendsto_one_sub_rpow_nhdsLT_one (hβ : 0 < β) :
-    Tendsto (fun x : ℝ => (1 - x) ^ β) (𝓝[<] 1) (𝓝 0) := by
-  have hc : Continuous fun x : ℝ => (1 - x) ^ β :=
-    (continuous_const.sub continuous_id).rpow_const fun _ => Or.inr hβ.le
-  have h1 := hc.tendsto 1
-  rw [sub_self, Real.zero_rpow hβ.ne'] at h1
-  exact h1.mono_left nhdsWithin_le_nhds
-
 theorem hasLargeXExponent_iff :
     HasLargeXExponent g β ↔ ∃ c, 0 < c ∧ Tendsto (fun x => g x / (1 - x) ^ β) (𝓝[<] 1) (𝓝 c) :=
   Iff.rfl
@@ -135,7 +127,7 @@ theorem HasLargeXExponent.unique (h : HasLargeXExponent g β) (h' : HasLargeXExp
     · exact absurd hgt (key h' h)
   rintro β β' ⟨c, hc, hgc⟩ ⟨c', -, hgc'⟩ hlt
   -- `g / (1 - x)^β` is `g / (1 - x)^β'` times `(1 - x)^(β' - β)`, which tends to zero.
-  have hprod := hgc'.mul (tendsto_one_sub_rpow_nhdsLT_one (sub_pos.2 hlt))
+  have hprod := hgc'.mul (Real.tendsto_one_sub_rpow_nhdsLT_one (sub_pos.2 hlt))
   rw [mul_zero] at hprod
   refine hc.ne' (tendsto_nhds_unique hgc (hprod.congr' ?_))
   filter_upwards [self_mem_nhdsWithin] with x hx
@@ -150,7 +142,7 @@ theorem HasLargeXExponent.unique (h : HasLargeXExponent g β) (h' : HasLargeXExp
 theorem HasLargeXExponent.tendsto_nhds_zero (h : HasLargeXExponent g β) (hβ : 0 < β) :
     Tendsto g (𝓝[<] 1) (𝓝 0) := by
   obtain ⟨c, -, hgc⟩ := h
-  have hprod := hgc.mul (tendsto_one_sub_rpow_nhdsLT_one hβ)
+  have hprod := hgc.mul (Real.tendsto_one_sub_rpow_nhdsLT_one hβ)
   rw [mul_zero] at hprod
   refine hprod.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with x hx

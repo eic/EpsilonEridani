@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
-# The second-order limit of a cosine integral
+# Consequences of dominated convergence
+
+## The second-order limit of a cosine integral
 
 For a measurable `f` and a signed weight `ρ` with finite second moment `∫ f² ρ`, the integral
 `∫ (1 - cos (u f)) ρ` vanishes to second order at `u = 0`:
@@ -23,6 +25,15 @@ Neither integrability nor measurability of `ρ` itself is assumed: the integrand
 transform `u ↦ ∫ cos (u f) ρ` with `ρ` integrable, it gives the second-order Taylor coefficient of
 the transform at `u = 0` directly as a limit; the lemma itself needs integrability of `f² ρ`
 only.
+
+## Positive tails of a positive interval integral
+
+The primitive `c ↦ ∫_c^b f` is continuous (`intervalIntegral.continuousOn_primitive_interval_left`,
+proved by dominated convergence), so if `∫_a^b f > 0` with `a ≤ b`, then `∫_c^b f > 0` for some
+`c` strictly between `a` and `b`
+(`intervalIntegral.exists_mem_Ioo_integral_pos_of_integral_pos`). This moves positive mass off the
+left endpoint, as needed when a lower bound is taken uniformly over a neighbourhood of that
+endpoint.
 -/
 
 public section
@@ -75,3 +86,23 @@ theorem tendsto_integral_one_sub_cos_mul_mul_div_sq (hf : AEStronglyMeasurable f
   field_simp
 
 end MeasureTheory
+
+namespace intervalIntegral
+
+open MeasureTheory Set
+
+/-- If `∫_a^b f > 0` with `a ≤ b`, then some `c ∈ (a, b)` still has `∫_c^b f > 0`. -/
+theorem exists_mem_Ioo_integral_pos_of_integral_pos {μ : Measure ℝ} [NullSingletonClass μ]
+    {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b) (hf : IntervalIntegrable f μ a b)
+    (h : 0 < ∫ x in a..b, f x ∂μ) :
+    ∃ c ∈ Ioo a b, 0 < ∫ x in c..b, f x ∂μ := by
+  rcases hab.lt_or_eq with hab | rfl
+  · have hcont := continuousOn_primitive_interval_left ((intervalIntegrable_iff' (μ := μ)).1 hf)
+    rw [uIcc_of_le hab.le] at hcont
+    have ht := (hcont a (left_mem_Icc.2 hab.le)).tendsto.mono_left
+      (nhdsWithin_le_of_mem (Icc_mem_nhdsGT hab))
+    exact (Eventually.and (Ioo_mem_nhdsGT hab) (ht.eventually (lt_mem_nhds h))).exists
+  · rw [integral_same] at h
+    exact absurd h (lt_irrefl 0)
+
+end intervalIntegral

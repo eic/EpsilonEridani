@@ -37,6 +37,8 @@ parameter is weakened to a lower power or shown to be subleading.
   `Asymptotics.isBigO_const_mul_rpow_const_mul_rpow_nhdsGT_zero_iff`: conversely, `x ^ b = O(x ^ a)`
   only if `a ≤ b`, and likewise `c * x ^ b = O(d * x ^ a)` for nonzero constants `c` and `d`, so
   the exponent of a power-law bound is determined by the bound.
+* `Real.tendsto_one_sub_rpow_nhdsLT_one`: at the other endpoint of `(0, 1)`, a positive power of
+  `1 - x` vanishes as `x → 1⁻`.
 
 This file also compares the gauge functions `x ^ n |log x| ^ m` (`n m : ℕ`) as `x → 0⁺`, in
 which the remainder of an expansion in a small positive parameter is measured when its terms carry
@@ -61,6 +63,15 @@ namespace Real
 /-- `|log x|` tends to infinity as `x → 0⁺`. -/
 theorem tendsto_abs_log_nhdsGT_zero : Tendsto (fun x : ℝ => |log x|) (𝓝[>] 0) atTop :=
   tendsto_abs_atBot_atTop.comp tendsto_log_nhdsGT_zero
+
+/-- A positive power of `1 - x` vanishes as `x → 1⁻`. -/
+theorem tendsto_one_sub_rpow_nhdsLT_one {β : ℝ} (hβ : 0 < β) :
+    Tendsto (fun x : ℝ => (1 - x) ^ β) (𝓝[<] 1) (𝓝 0) := by
+  have hc : Continuous fun x : ℝ => (1 - x) ^ β :=
+    (continuous_const.sub continuous_id).rpow_const fun _ => Or.inr hβ.le
+  have h1 := hc.tendsto 1
+  rw [sub_self, zero_rpow hβ.ne'] at h1
+  exact h1.mono_left nhdsWithin_le_nhds
 
 /-- `x ^ (a + b) = x ^ a * x ^ b` eventually as `x → 0⁺`: along `𝓝[>] 0` the positivity
 hypothesis of `Real.rpow_add` holds eventually. -/
