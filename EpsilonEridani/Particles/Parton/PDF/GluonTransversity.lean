@@ -17,8 +17,7 @@ spin `s` in a target of spin `J` are the entries of the forward parton-target he
 `ρ_{(Λ λ), (Λ' λ')}`, indexed by the target helicity `Λ` and the parton helicity `λ = ±s` on each
 side of the cut. The diagonal entries are number densities; an entry with `λ ≠ λ'` flips the
 parton helicity, and the entry `ρ_{(Λ, +s), (Λ', -s)}` (`ForwardHelicityMatrix.transversity`) is
-the parton transversity. For a quark in a spin-half target it is `h₁`, the entry
-`(idxPP, idxMM)` of `EpsilonEridani.Particles.Parton.PDF.SpinDensity`; for a gluon it is the gluon
+the parton transversity: for a quark it is the quark transversity, and for a gluon it is the gluon
 transversity (the double-helicity-flip, or linear-polarisation, gluon distribution).
 
 The matrix is a sum over spectator states `X` of products of the amplitudes for the target to emit
@@ -87,6 +86,9 @@ def spectatorHelicity {twoJ : ℕ} (twoS : ℕ) (a : HelicitySublevel twoJ × Bo
 
 lemma spectatorHelicity_def {twoJ : ℕ} (twoS : ℕ) (a : HelicitySublevel twoJ × Bool) :
     spectatorHelicity twoS a = a.1 - partonHelicity twoS a.2 := (rfl)
+
+@[simp] lemma spectatorHelicity_mk {twoJ : ℕ} (twoS : ℕ) (Λ : HelicitySublevel twoJ) (b : Bool) :
+    spectatorHelicity twoS (Λ, b) = (Λ : ℤ) - partonHelicity twoS b := (rfl)
 
 /-- The forward helicity matrix of a massless parton of spin `twoS / 2` in a target of spin
 `twoJ / 2`, at one momentum fraction and one scale. Its rows and columns are indexed by the target
@@ -173,7 +175,7 @@ theorem mat_eq_zero_of_notMem_helicityChanges (A : ForwardHelicityMatrix twoJ tw
   obtain ⟨Λ, s⟩ := a
   obtain ⟨Λ', s'⟩ := b
   rw [mem_helicityChanges_iff_exists_sublevel]
-  simp only [spectatorHelicity_def] at heq
+  simp only [spectatorHelicity_mk] at heq
   cases s <;> cases s' <;> simp only [ne_eq, not_true_eq_false] at hab <;>
     simp only [partonHelicity_true, partonHelicity_false] at heq
   · exact ⟨Λ', Λ, by omega⟩
@@ -207,7 +209,7 @@ theorem exists_transversity_ne_zero_iff :
     obtain ⟨Λ, Λ', hd⟩ := mem_helicityChanges_iff_exists_sublevel.1 h
     refine ⟨conserving twoJ twoS, Λ, Λ', ?_⟩
     have heq : spectatorHelicity twoS (Λ, true) = spectatorHelicity twoS (Λ', false) := by
-      simp only [spectatorHelicity_def, partonHelicity_true, partonHelicity_false]
+      simp only [spectatorHelicity_mk, partonHelicity_true, partonHelicity_false]
       omega
     simp [transversity_def, conserving, heq]
 
