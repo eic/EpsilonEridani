@@ -44,7 +44,7 @@ subtractions of the R-operation act on, and the elements of the forests in
 
 public section
 
-open Set EpsilonEridani
+open Set
 open scoped Graph
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
@@ -102,7 +102,7 @@ theorem isRenormalizationPart_mapSubgraph_iff (f : G.Iso H) (S : Iic G)
     IsRenormalizationPart ω' H (f.mapSubgraph S) ↔ IsRenormalizationPart ω G S.val := by
   have hS : S.val ≤ G := S.property
   simp only [isRenormalizationPart_iff, f.mapSubgraph_le, hS, true_and,
-    (f.subgraphIso S).isOneParticleIrreducible_iff, f.edgeSet_mapSubgraph,
+    GraphIso.isOneParticleIrreducible_iff (f.subgraphIso S), f.edgeSet_mapSubgraph,
     f.mapEdgeSet_nonempty_iff S.property.edgeSet_mono, hω]
 
 /-! ### Two-line subgraphs of a banana graph -/
