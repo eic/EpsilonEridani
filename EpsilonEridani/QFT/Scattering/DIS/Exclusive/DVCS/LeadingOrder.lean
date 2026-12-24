@@ -6,8 +6,9 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Exclusive.Deconvolution.Basic
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.BasicExtensions
+import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Poisson.FunctionExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Covering.DensityTheoremExtensions
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Group.Measure

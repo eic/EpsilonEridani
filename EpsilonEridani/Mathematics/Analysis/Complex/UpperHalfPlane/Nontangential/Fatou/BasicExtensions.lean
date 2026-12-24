@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Basic
+public import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Poisson.FunctionExtensions
 
 /-!
 # Fatou's theorem for Poisson integrals over a set
@@ -13,11 +14,11 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Basic
 Fatou's theorem (`TauCeti.tendsto_nontangentialFilter_upperHalfPlanePoissonIntegralFun_of_tendsto`)
 concerns the Poisson integral over the whole real line of a function integrable for the Poisson
 measure. Integrals arising in applications often run over a set `s` only, with an integrand that is
-integrable on `s` but has no meaning outside it. Extending by zero off `s` reduces this to Fatou's
-theorem:
+integrable on `s` but has no meaning outside it; such integrals converge by
+`TauCeti.integrableOn_upperHalfPlanePoissonKernel_smul` (in
+`EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Poisson.FunctionExtensions`, re-exported
+here). Extending by zero off `s` reduces their boundary behaviour to Fatou's theorem:
 
-* `TauCeti.integrableOn_upperHalfPlanePoissonKernel_smul`: for `f` integrable on a measurable set
-  `s`, the Poisson integrand `P(z, x) f(x)` is integrable on `s`, for every pole `z`.
 * `TauCeti.tendsto_nontangentialFilter_setIntegral_upperHalfPlanePoissonKernel_smul_of_tendsto`:
   at a Lebesgue point `x₀` of `f` interior to `s`, the Poisson integral of `f` over `s` has
   nontangential limit `f x₀` at `x₀`.
@@ -30,15 +31,6 @@ public section
 open Complex MeasureTheory Filter Metric Set Topology
 
 namespace TauCeti
-
-/-- **The Poisson integral over a set converges**: for `f` integrable on a measurable set `s`,
-`x ↦ P(z, x) f(x)` is integrable on `s` for every pole `z`. -/
-theorem integrableOn_upperHalfPlanePoissonKernel_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : ℝ → E} {s : Set ℝ} (hs : MeasurableSet s) (hf : IntegrableOn f s)
-    (z : ℂ) : IntegrableOn (fun x => upperHalfPlanePoissonKernel z x • f x) s :=
-  (integrable_upperHalfPlanePoissonKernel_smul
-    (integrable_upperHalfPlanePoissonMeasure_of_integrable (hf.integrable_indicator hs))
-    z).integrableOn.congr_fun (fun x hx => by simp only [indicator_of_mem hx]) hs
 
 /-- **Fatou's theorem for a Poisson integral over a set.** Let `f` be integrable on a measurable
 set `s`, and let `x₀` be an interior point of `s` that is a Lebesgue point of `f`. Then the
