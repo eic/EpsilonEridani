@@ -163,11 +163,39 @@ theorem thinnedKernel_self (hGm : Measurable G) (hGi : ∀ a b, IntervalIntegrab
     (T : ℝ) : thinnedKernel G G T = emissionLaw G T := by
   rw [thinnedKernel_apply hGi hGm, emissionLaw_def]
 
+/-- Thinning the Sudakov emission law of `K` by the excess `c K - K` of the overestimate `c K`
+scales it by `c - 1`. -/
+theorem thinnedKernel_const_mul_sub (hKm : Measurable K)
+    (hKi : ∀ a b, IntervalIntegrable K volume a b) (c T : ℝ) (hK0 : ∀ t ≤ T, 0 ≤ K t) :
+    thinnedKernel K (fun t => c * K t - K t) T = ENNReal.ofReal (c - 1) • emissionLaw K T := by
+  have hS : Measurable fun t => sudakov K t T :=
+    (continuous_sudakov_of_intervalIntegrable hKi T).measurable
+  rw [thinnedKernel_apply hKi (by fun_prop), emissionLaw_def, ← withDensity_smul _ (by fun_prop)]
+  refine withDensity_congr_ae (ae_restrict_of_forall_mem measurableSet_Iic fun t ht => ?_)
+  rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul' (mul_sudakov_nonneg (hK0 t ht) T)]
+  dsimp only
+  congr 1
+  ring
+
 /-- The mass `thinnedKernel G h T` gives to a measurable set. -/
 theorem thinnedKernel_apply' (hGi : ∀ a b, IntervalIntegrable G volume a b) (hh : Measurable h)
     (T : ℝ) {s : Set ℝ} (hs : MeasurableSet s) :
     thinnedKernel G h T s = ∫⁻ t in s ∩ Iic T, ENNReal.ofReal (h t * sudakov G t T) := by
   rw [thinnedKernel_apply hGi hh, withDensity_apply _ hs, Measure.restrict_restrict hs]
+
+/-- The mass `thinnedKernel G h T` gives to a measurable set `s` is at most the integral of `h`
+over the scales of `s` below `T`, for a non-negative rate `G`: the Sudakov factor `sudakov G t T`
+is at most one. -/
+theorem thinnedKernel_apply_le (hGi : ∀ a b, IntervalIntegrable G volume a b) (hh : Measurable h)
+    (T : ℝ) (hG0 : ∀ t ≤ T, 0 ≤ G t) {s : Set ℝ} (hs : MeasurableSet s) :
+    thinnedKernel G h T s ≤ ∫⁻ t in s ∩ Iic T, ENNReal.ofReal (h t) := by
+  rw [thinnedKernel_apply' hGi hh T hs]
+  refine setLIntegral_mono' (hs.inter measurableSet_Iic) fun t ht =>
+    ENNReal.ofReal_le_ofReal_iff'.2 ?_
+  rcases le_total 0 (h t) with hh0 | hh0
+  · exact Or.inl (mul_le_of_le_one_right hh0
+      (sudakov_le_one (intervalIntegral.integral_nonneg ht.2 fun u hu => hG0 u hu.2)))
+  · exact Or.inr (mul_nonpos_of_nonpos_of_nonneg hh0 (sudakov_pos G t T).le)
 
 /-- The density identities of the two halves of a trial: for `0 ≤ k ≤ g`, thinning the rate `g`
 by the acceptance fraction `min (k / g) 1` leaves `k`, and by the rejection fraction
@@ -394,6 +422,34 @@ theorem vetoBranchKernel_apply (T : ℝ) (n : ℕ) :
   rw [vetoBranchKernel_apply_orderedProdIntegral hK hG hK0 hKG]
   simp_rw [vetoWeight_eq_ordered hK hG]
 
+include hK hG hKG in
+/-- **Summing the veto series under a rate.** For a measurable rate `h`, non-negative below `T`,
+the measures with densities `h t * vetoWeight (∫ G) (∫ G - ∫ K) n` below `T`, the integrals running
+from `t` to `T`, add up over `n` to `thinnedKernel K h T`, of density `h t * sudakov K t T`: the
+series `sudakov_veto_eq` summed under the factor `h t`. With `h = K` it gives the law of the
+accepted scale (`vetoLaw_apply`), with `h = G - K` the intensity of the rejected ones. -/
+theorem sum_withDensity_vetoWeight {h : ℝ → ℝ} (hh : Measurable h) (T : ℝ)
+    (hh0 : ∀ t ≤ T, 0 ≤ h t) :
+    Measure.sum (fun n => (volume.restrict (Iic T)).withDensity fun t => ENNReal.ofReal (h t *
+      vetoWeight (∫ s in t..T, G s) ((∫ s in t..T, G s) - ∫ s in t..T, K s) n)) =
+      thinnedKernel K h T := by
+  have hmeas : ∀ n, Measurable fun t => ENNReal.ofReal (h t *
+      vetoWeight (∫ s in t..T, G s) ((∫ s in t..T, G s) - ∫ s in t..T, K s) n) := by
+    intro n
+    have hGc := continuous_integral_lower hG T
+    have hKc := continuous_integral_lower hK T
+    fun_prop
+  rw [← withDensity_tsum hmeas,
+    thinnedKernel_apply (fun a b => hK.intervalIntegrable a b) hh]
+  refine withDensity_congr_ae (ae_restrict_of_forall_mem measurableSet_Iic fun t ht => ?_)
+  have hd : 0 ≤ (∫ s in t..T, G s) - ∫ s in t..T, K s := by
+    rw [← intervalIntegral.integral_sub (hG.intervalIntegrable _ _) (hK.intervalIntegrable _ _)]
+    exact intervalIntegral.integral_nonneg ht fun s _ => sub_nonneg.2 (hKG s)
+  rw [ENNReal.tsum_apply, ← ENNReal.ofReal_tsum_of_nonneg
+      (fun n => mul_nonneg (hh0 t ht) (vetoWeight_nonneg hd n))
+      ((vetoWeight_summable _ _).mul_left _),
+    tsum_mul_left, sudakov_veto_eq]
+
 include hK hG hK0 hKG in
 /-- **The kernel-composition model of the veto algorithm has the Sudakov emission law of the true
 kernel.** For continuous kernels with `0 ≤ K ≤ G`, the sum over the number of rejections of the
@@ -402,23 +458,10 @@ does not appear: it changes how many proposals are rejected, not the law of the 
 this is the law of the scale accepted at the first-acceptance stopping time of the algorithm,
 realised as a process on a trajectory space, is not proved here. -/
 theorem vetoLaw_apply (T : ℝ) : vetoLaw K G T = emissionLaw K T := by
-  have hmeas : ∀ n, Measurable fun t => ENNReal.ofReal (K t *
-      vetoWeight (∫ s in t..T, G s) ((∫ s in t..T, G s) - ∫ s in t..T, K s) n) := by
-    intro n
-    have hGc := continuous_integral_lower hG T
-    have hKc := continuous_integral_lower hK T
-    fun_prop
   rw [vetoLaw_def, Kernel.sum_apply]
   simp_rw [vetoBranchKernel_apply hK hG hK0 hKG T]
-  rw [← withDensity_tsum hmeas, emissionLaw_def]
-  refine withDensity_congr_ae (ae_restrict_of_forall_mem measurableSet_Iic fun t ht => ?_)
-  have hd : 0 ≤ (∫ s in t..T, G s) - ∫ s in t..T, K s := by
-    rw [← intervalIntegral.integral_sub (hG.intervalIntegrable _ _) (hK.intervalIntegrable _ _)]
-    exact intervalIntegral.integral_nonneg ht fun s _ => sub_nonneg.2 (hKG s)
-  rw [ENNReal.tsum_apply, ← ENNReal.ofReal_tsum_of_nonneg
-      (fun n => mul_nonneg (hK0 t) (vetoWeight_nonneg hd n))
-      ((vetoWeight_summable _ _).mul_left _),
-    tsum_mul_left, sudakov_veto_eq]
+  rw [sum_withDensity_vetoWeight hK hG hKG hK.measurable T fun t _ => hK0 t,
+    thinnedKernel_self hK.measurable (fun a b => hK.intervalIntegrable a b)]
 
 include hK hG hK0 hKG in
 /-- **`vetoLaw K G T` has no defect** when the integrated kernel diverges as the
@@ -430,6 +473,15 @@ theorem isProbabilityMeasure_vetoLaw {T : ℝ}
     IsProbabilityMeasure (vetoLaw K G T) := by
   rw [vetoLaw_apply hK hG hK0 hKG]
   exact isProbabilityMeasure_emissionLaw_of_continuousOn hK.continuousOn (fun t _ => hK0 t) hdiv
+
+include hK hG hK0 hKG in
+/-- `vetoLaw K G T` has total mass at most one, whether or not the integrated kernel diverges as
+the scale falls. -/
+theorem vetoLaw_apply_univ_le_one (T : ℝ) : vetoLaw K G T univ ≤ 1 := by
+  rw [vetoLaw_apply hK hG hK0 hKG]
+  exact emissionLaw_univ_le_one (fun t _ => hK0 t)
+    (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK.continuousOn ht)
+    (continuousOn_sudakov_of_continuousOn hK.continuousOn T self_mem_Iic)
 
 end Densities
 
