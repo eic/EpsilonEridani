@@ -82,6 +82,13 @@ private lemma norm_apply_sub_inner_smul_le {V : E →ₗ[𝕜] E} {ψ x : E} {ε
   refine le_trans ?_ hx
   simpa [hψ] using TauCeti.norm_sub_div_norm_sq_smul_self_le (𝕜 := 𝕜) (V x) ψ
 
+/-- The pairing with `ψ` of `V φ` at `φ = a ψ + w`, for symmetric `V`:
+`⟪ψ, V φ⟫ = a ⟪V ψ, ψ⟫ + ⟪ψ, V w⟫`. -/
+private lemma inner_apply_eq_mul_inner_add {V : E →ₗ[𝕜] E} (hV : V.IsSymmetric)
+    {ψ φ w : E} {a : 𝕜} (hφ : φ = a • ψ + w) :
+    ⟪ψ, V φ⟫_𝕜 = a * ⟪V ψ, ψ⟫_𝕜 + ⟪ψ, V w⟫_𝕜 := by
+  simp [hφ, inner_add_right, inner_smul_right, hV ψ ψ]
+
 /-- The component along `ψ` of the eigenvalue equation of `H + V` at `φ = a ψ + w` with
 `w ⟂ ψ`, given its pairing with `ψ`, `⟪ψ, V φ⟫ = (mu - lam) a`:
 `(mu - lam - ⟪V ψ, ψ⟫) a = ⟪V ψ - ⟪V ψ, ψ⟫ ψ, w⟫`. -/
@@ -90,7 +97,7 @@ private lemma sub_sub_inner_mul_eq_inner {V : E →ₗ[𝕜] E} (hV : V.IsSymmet
     (hpair : ⟪ψ, V φ⟫_𝕜 = ((mu : 𝕜) - lam) * a) :
     ((mu : 𝕜) - lam - ⟪V ψ, ψ⟫_𝕜) * a = ⟪V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ, w⟫_𝕜 := by
   have h1 : ⟪ψ, V φ⟫_𝕜 = a * ⟪V ψ, ψ⟫_𝕜 + ⟪V ψ, w⟫_𝕜 := by
-    rw [hφ, map_add, map_smul, inner_add_right, inner_smul_right, ← hV ψ ψ, ← hV ψ w]
+    rw [inner_apply_eq_mul_inner_add hV hφ, hV ψ w]
   have h2 : ⟪V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ, w⟫_𝕜 = ⟪V ψ, w⟫_𝕜 := by
     simp [inner_sub_left, inner_smul_left, hw]
   rw [h2]
@@ -110,16 +117,14 @@ private lemma mul_norm_le_norm_mul_norm_sub_inner_smul {H V : E →ₗ[𝕜] E} 
   -- Equation orthogonal to `ψ`: `H w - lam w = (mu - lam) w - (V φ - ⟪ψ, V φ⟫ ψ)`.
   have horth : H w - (lam : 𝕜) • w =
       ((mu : 𝕜) - lam) • w - (V φ - ⟪ψ, V φ⟫_𝕜 • ψ) := by
-    have hHφ : H φ = (mu : 𝕜) • φ - V φ := by
-      rw [← hHVφ, LinearMap.add_apply, add_sub_cancel_right]
-    have hHw : H w = H φ - (a * lam) • ψ := by
-      rw [hφ, map_add, map_smul, hHψ, smul_smul, add_sub_cancel_left]
+    have hHφ : H φ = (mu : 𝕜) • φ - V φ := by simp [← hHVφ]
+    have hHw : H w = H φ - (a * lam) • ψ := by simp [hφ, hHψ, smul_smul]
     rw [hHw, hHφ, hpair, hφ]
     module
   -- Projecting out `ψ` does not increase norms.
   have hproj : ‖V φ - ⟪ψ, V φ⟫_𝕜 • ψ‖ ≤ ‖a‖ * ‖r‖ + ε * ‖w‖ := by
     have hsplit : V φ - ⟪ψ, V φ⟫_𝕜 • ψ = a • r + (V w - ⟪ψ, V w⟫_𝕜 • ψ) := by
-      rw [hφ, map_add, map_smul, inner_add_right, inner_smul_right, ← hV ψ ψ, hr_def]
+      rw [inner_apply_eq_mul_inner_add hV hφ, hφ, map_add, map_smul, hr_def]
       module
     rw [hsplit]
     calc ‖a • r + (V w - ⟪ψ, V w⟫_𝕜 • ψ)‖
@@ -177,7 +182,7 @@ theorem abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[𝕜] E} (hH : H.IsSy
     have hw0 : w = 0 := by
       have : (δ - |mu - lam| - ε) * ‖w‖ ≤ 0 := by simpa [ha0] using hwle
       exact norm_eq_zero.1 (le_antisymm (nonpos_of_mul_nonpos_right this hpos) (norm_nonneg _))
-    exact hφ.2 (by rw [hφw, ha0, hw0, zero_smul, add_zero])
+    exact hφ.2 (by simp [hφw, ha0, hw0])
   have hapos : 0 < ‖a‖ := norm_pos_iff.2 ha
   -- Combine: `|mu - lam - v₀| ‖a‖ = ‖⟪r, w⟫‖ ≤ ‖r‖ ‖w‖ ≤ ‖r‖² ‖a‖ / (δ - |mu - lam| - ε)`.
   have hre : ((re v₀ : ℝ) : 𝕜) = v₀ := hV.coe_re_inner_apply_self ψ
