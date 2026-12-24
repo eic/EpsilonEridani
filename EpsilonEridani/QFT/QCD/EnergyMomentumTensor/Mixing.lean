@@ -28,13 +28,14 @@ Consequently the sum of the mixed operators is the original total. For a mixing 
 of the simple-pole form `1 + (a / ε) • P`, this means that the pole matrix `P` has zero
 column sums (when `a / ε ≠ 0`).
 
-The trace and traceless projections commute with scalar mixing. One can thus use separate
-mixing matrices for the two sectors, with a projection recovering just its own sector.
-The regulator enters the mixing coefficients; the metric projections here act on finite-index
-tensor spaces. The results are algebraic constraints on mixing coefficients. Their application
-to quantum QCD requires the operator insertion counterterms and translation Ward identity in
-the chosen regularization. The momentum-exchange input is the opposite-rate relation proved
-for classical fields in `EpsilonEridani.QFT.QCD.EnergyMomentumTensor.MomentumExchange`.
+By `map_mixParts`, each metric projection commutes with the action of a single scalar mixing
+matrix. The separate-sector ansatz additionally assumes independent mixing matrices for the
+trace and traceless parts. The regulator enters the mixing coefficients, and the projections
+use the fixed dimension `D = Fintype.card n` of the tensor index type. Application to quantum
+QCD requires the operator insertion counterterms, a proof of sector separation, and the
+translation Ward identity in the chosen regularization. The momentum-exchange input is the
+opposite-rate relation proved for classical fields in
+`EpsilonEridani.QFT.QCD.EnergyMomentumTensor.MomentumExchange`.
 
 ## References
 
@@ -142,9 +143,11 @@ theorem sum_mixParts_conserved_iff (Z : Matrix (Fin 2) (Fin 2) ℝ)
     simpa [h] using hd
 
 /-- The conservation and normalization conditions on the mixed translation charge characterize
-the allowed column sums. Nonzero exchange detects their difference, and the nonzero total
-momentum detects the common normalization. No linear independence of the two momenta is
-required. The momentum rates can be supplied componentwise by the local field equations. -/
+the allowed column sums. In the forward implication, the equality of the mixed and bare charges
+is the charge-level normalization supplied by the translation Ward identity. The resulting
+operator normalization via `sum_mixParts_eq` is conditional on this input. Nonzero exchange
+detects the difference of the column sums, and the nonzero total momentum detects their common
+normalization. The momentum rates can be supplied componentwise by the local field equations. -/
 theorem sum_mixParts_conserved_normalized_iff (Z : Matrix (Fin 2) (Fin 2) ℝ)
     (hq : HasDerivAt (fun s => P s 0) F t) (hg : HasDerivAt (fun s => P s 1) (-F) t)
     (hF : F ≠ 0) (hP : P t 0 + P t 1 ≠ 0) :
@@ -193,9 +196,10 @@ section Tensor
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The renormalized tensor pair at scheme `S`, scale `μ` and regulator `ε`, using
-independent scalar mixing matrices for the trace and traceless sectors.
-The input `T` is the pair of bare quark and gluon tensors with lower indices. -/
+/-- A fixed-dimensional renormalization ansatz for the bare quark and gluon tensors `T`
+with lower indices. It assumes separate scalar mixing matrices for the trace and traceless
+sectors. The scheme `S`, scale `μ` and regulator `ε` parameterize the coefficients, while
+the metric projections use `D = Fintype.card n`. -/
 def renormalizedTensorParts (g : Matrix n n ℝ)
     (Ztrace Ztraceless : RenormalizationScheme → ℝ → ℝ → Matrix (Fin 2) (Fin 2) ℝ)
     (S : RenormalizationScheme) (μ ε : ℝ) (T : Fin 2 → Matrix n n ℝ) :
@@ -220,7 +224,7 @@ theorem renormalizedTensorParts_same (a : Fin 2) :
   rw [renormalizedTensorParts_apply]
   simp only [mixParts_apply, add_add_add_comm, ← smul_add, tracePart_add_tracelessPart_apply]
 
-/-- The trace of the renormalized pair carries only trace-sector mixing. -/
+/-- The trace projection of the ansatz recovers its trace-sector combination. -/
 @[simp]
 theorem tracePart_renormalizedTensorParts (a : Fin 2) :
     tracePart g (renormalizedTensorParts g Ztrace Ztraceless S μ ε T a) =
@@ -228,8 +232,7 @@ theorem tracePart_renormalizedTensorParts (a : Fin 2) :
   rw [renormalizedTensorParts_apply, map_add, map_mixParts, map_mixParts]
   simp [mixParts_apply]
 
-/-- The traceless projection of the renormalized pair receives only the traceless-sector
-mixing. In particular no trace operator feeds into this projection. -/
+/-- The traceless projection of the ansatz recovers its traceless-sector combination. -/
 @[simp]
 theorem tracelessPart_renormalizedTensorParts (a : Fin 2) :
     tracelessPart g (renormalizedTensorParts g Ztrace Ztraceless S μ ε T a) =
@@ -238,7 +241,7 @@ theorem tracelessPart_renormalizedTensorParts (a : Fin 2) :
   simp [mixParts_apply]
 
 /-- For separately normalized mixing matrices in the trace and traceless sectors,
-the sum of the renormalized quark and gluon operators is the bare total. -/
+the sum of the mixed quark and gluon tensors in the ansatz is the bare total. -/
 theorem sum_renormalizedTensorParts_eq
     (htrace : (1 : Fin 2 → ℝ) ᵥ* Ztrace S μ ε = 1)
     (htraceless : (1 : Fin 2 → ℝ) ᵥ* Ztraceless S μ ε = 1) :
