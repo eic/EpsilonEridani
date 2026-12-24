@@ -19,7 +19,8 @@ circle (`EuclideanSpace.setIntegral_preimage_norm_fun_norm_fin_two`), and the ra
 (`EuclideanSpace.integrableOn_preimage_norm_fun_norm_fin_two`). The case outside a disc is
 `EuclideanSpace.setIntegral_lt_norm_fun_norm_fin_two` and
 `EuclideanSpace.integrableOn_lt_norm_fun_norm_fin_two`, and the case of a disc centred at the
-origin is `EuclideanSpace.setIntegral_ball_fun_norm_fin_two`.
+origin is `EuclideanSpace.setIntegral_ball_fun_norm_fin_two` and
+`EuclideanSpace.integrableOn_ball_fun_norm_fin_two`.
 -/
 
 public section
@@ -65,6 +66,18 @@ theorem setIntegral_ball_fun_norm_fin_two (f : ℝ → F) (R : ℝ) :
     ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) R, f ‖x‖ =
       (2 * π) • ∫ r in Ioo 0 R, r • f r := by
   have h := setIntegral_preimage_norm_fun_norm_fin_two f (measurableSet_Iio (a := R))
+  have hball : ((‖·‖) ⁻¹' Iio R : Set (EuclideanSpace ℝ (Fin 2))) = Metric.ball 0 R := by
+    ext x
+    simp
+  rwa [hball, Ioi_inter_Iio] at h
+
+/-- **Integrability in polar coordinates on a disc in the plane.** A radial function `f ‖x‖` is
+integrable over the disc `‖x‖ < R` of the Euclidean plane if and only if `r • f r` is integrable
+over `Ioo 0 R`. -/
+theorem integrableOn_ball_fun_norm_fin_two {f : ℝ → F} {R : ℝ} :
+    IntegrableOn (fun x ↦ f ‖x‖) (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) R) ↔
+      IntegrableOn (fun r ↦ r • f r) (Ioo 0 R) := by
+  have h := integrableOn_preimage_norm_fun_norm_fin_two (f := f) (measurableSet_Iio (a := R))
   have hball : ((‖·‖) ⁻¹' Iio R : Set (EuclideanSpace ℝ (Fin 2))) = Metric.ball 0 R := by
     ext x
     simp

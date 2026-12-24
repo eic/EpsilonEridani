@@ -26,11 +26,13 @@ the disc `|k_T| < Λ` is `truncatedTransverseMoment`. The weight is fixed in the
 the literature, which differ by factors of `2` and by the use of `|k_T|` in place of `M`.
 
 The zeroth moment of a distribution is formally its collinear counterpart, but it is not an
-integral that converges. In perturbative QCD the leading-power large-transverse-momentum
-behaviour of the unpolarised, helicity and transversity distributions is `1 / k_T²`, up to
-logarithmic corrections `log(ζ / k_T²) / k_T²`. The theorems here cover only the case where the
-remainder after a pure `c / k_T²` term (`inverseSquareTail`) is integrable; for such a profile the
-truncated zeroth moment, the integral over the disc `|k_T| < Λ`, grows like `2π c log Λ`:
+integral that converges. In perturbative QCD the unpolarised, helicity and transversity
+distributions have a power-law tail `∝ 1 / k_T²` at large transverse momentum. The theorems here
+treat only a pure `c / k_T²` tail (`inverseSquareTail`) plus an integrable remainder. A
+logarithmically enhanced term such as `log(ζ / k_T²) / k_T²`, which the perturbative tail also
+contains, is not covered: it is not an integrable remainder, and its integral over the disc grows
+like `log² Λ`. For a profile in the covered class the truncated zeroth moment, the integral over
+the disc `|k_T| < Λ`, grows like `2π c log Λ`:
 
   `∫_{|k_T| < Λ} d²k_T F(k_T) = 2π c log Λ + C + o(1)`
 
@@ -167,16 +169,17 @@ theorem setIntegral_ball_eq_collinearFromTmd {Flavor : Type} (f : Tmd Flavor)
     (i : Flavor) (x Q2 ζ Λ : ℝ) :
     ∫ kT : GTMD.Transverse in ball 0 Λ, f i x ‖kT‖ Q2 ζ = collinearFromTmd f Λ ζ i x Q2 := by
   rw [EuclideanSpace.setIntegral_ball_fun_norm_fin_two (fun r => f i x r Q2 ζ), smul_eq_mul,
-    collinearFromTmd, integrateTransverse, integral_Icc_eq_integral_Ioo, ← integral_const_mul]
+    collinearFromTmd, integrateTransverse_eq_integral, integral_Icc_eq_integral_Ioo,
+    ← integral_const_mul]
   simp only [smul_eq_mul, mul_assoc]
 
 /-! ### The logarithmic divergence of the zeroth moment -/
 
-/-- The profile `1 / k_T²` outside the disc `|k_T| < k₀`, and `0` inside it. This is the
-leading-power large-transverse-momentum behaviour of the unpolarised, helicity and transversity
-distributions in perturbative QCD, up to logarithmic corrections `log(ζ / k_T²) / k_T²`; the
-theorems below that subtract `c · inverseSquareTail k₀` from a profile apply only when the
-remainder after this pure `c / k_T²` term is integrable. -/
+/-- The profile `1 / k_T²` outside the disc `|k_T| < k₀`, and `0` inside it: the pure `c / k_T²`
+part of the large-transverse-momentum tail of the unpolarised, helicity and transversity
+distributions in perturbative QCD. The theorems below that subtract `c · inverseSquareTail k₀` from
+a profile apply only when the remainder is integrable; logarithmically enhanced terms such as
+`log(ζ / k_T²) / k_T²` lie outside that hypothesis. -/
 def inverseSquareTail (k₀ : ℝ) (kT : GTMD.Transverse) : ℝ :=
   (Ici k₀).indicator (fun r : ℝ => (r ^ 2)⁻¹) ‖kT‖
 
@@ -184,15 +187,9 @@ theorem inverseSquareTail_def (k₀ : ℝ) (kT : GTMD.Transverse) :
     inverseSquareTail k₀ kT = (Ici k₀).indicator (fun r : ℝ => (r ^ 2)⁻¹) ‖kT‖ :=
   (rfl)
 
-/-- `inverseSquareTail k₀` as a function: the indicator of `[k₀, ∞)` applied to `|k_T|`. -/
-theorem inverseSquareTail_eq (k₀ : ℝ) :
-    inverseSquareTail k₀ = fun kT => (Ici k₀).indicator (fun r : ℝ => (r ^ 2)⁻¹) ‖kT‖ :=
-  (rfl)
-
 @[fun_prop]
-theorem measurable_inverseSquareTail (k₀ : ℝ) : Measurable (inverseSquareTail k₀) := by
-  rw [inverseSquareTail_eq]
-  exact ((measurable_id.pow_const 2).inv.indicator measurableSet_Ici).comp measurable_norm
+theorem measurable_inverseSquareTail (k₀ : ℝ) : Measurable (inverseSquareTail k₀) :=
+  ((measurable_id.pow_const 2).inv.indicator measurableSet_Ici).comp measurable_norm
 
 theorem inverseSquareTail_of_le {k₀ : ℝ} {kT : GTMD.Transverse} (h : k₀ ≤ ‖kT‖) :
     inverseSquareTail k₀ kT = (‖kT‖ ^ 2)⁻¹ :=
@@ -205,6 +202,15 @@ theorem inverseSquareTail_of_lt {k₀ : ℝ} {kT : GTMD.Transverse} (h : ‖kT�
 theorem inverseSquareTail_nonneg (k₀ : ℝ) (kT : GTMD.Transverse) : 0 ≤ inverseSquareTail k₀ kT :=
   indicator_nonneg (fun _ _ => by positivity) _
 
+/-- The radial integral of the tail `1 / k_T²`: `∫_{k₀}^{Λ} dr r · r⁻² = log(Λ / k₀)`. -/
+private theorem integral_Ico_mul_inv_sq {k₀ Λ : ℝ} (hk₀ : 0 < k₀) (hΛ : k₀ ≤ Λ) :
+    ∫ r in Ico k₀ Λ, r * (r ^ 2)⁻¹ = log (Λ / k₀) := by
+  rw [integral_Ico_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hΛ, ← integral_inv_of_pos hk₀ (hk₀.trans_le hΛ)]
+  refine intervalIntegral.integral_congr fun r hr => ?_
+  have hr0 : r ≠ 0 := (hk₀.trans_le (uIcc_of_le hΛ ▸ hr).1).ne'
+  field_simp
+
 /-- The integral of `1 / k_T²` over the annulus `k₀ ≤ |k_T| < Λ` is `2π log(Λ / k₀)`. -/
 theorem setIntegral_ball_inverseSquareTail {k₀ Λ : ℝ} (hk₀ : 0 < k₀) (hΛ : k₀ ≤ Λ) :
     ∫ kT in ball 0 Λ, inverseSquareTail k₀ kT = 2 * π * log (Λ / k₀) := by
@@ -215,13 +221,7 @@ theorem setIntegral_ball_inverseSquareTail {k₀ Λ : ℝ} (hk₀ : 0 < k₀) (h
   simp_rw [inverseSquareTail_def]
   rw [EuclideanSpace.setIntegral_ball_fun_norm_fin_two, smul_eq_mul]
   simp_rw [smul_eq_mul, ← indicator_mul_right _ (fun r : ℝ => r)]
-  rw [setIntegral_indicator measurableSet_Ici, hset, integral_Ico_eq_integral_Ioo,
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hΛ,
-    ← integral_inv_of_pos hk₀ (hk₀.trans_le hΛ)]
-  congr 1
-  refine intervalIntegral.integral_congr fun r hr => ?_
-  have hr0 : r ≠ 0 := (hk₀.trans_le (uIcc_of_le hΛ ▸ hr).1).ne'
-  field_simp
+  rw [setIntegral_indicator measurableSet_Ici, hset, integral_Ico_mul_inv_sq hk₀ hΛ]
 
 /-- The tail `1 / k_T²` is integrable on every disc, where it is bounded by `1 / k₀²`. -/
 theorem integrableOn_ball_inverseSquareTail {k₀ : ℝ} (hk₀ : 0 < k₀) (Λ : ℝ) :
@@ -315,7 +315,7 @@ theorem integrable_transverseMomentWeight_mul_of_abs_le {M C r : ℝ} {n : ℕ}
     (hle.mono fun kT hkT => ?_)
   have h1 : 0 < 1 + ‖kT‖ := by positivity
   have hw : transverseMomentWeight M n kT ≤ ((2 * M ^ 2)⁻¹) ^ n * (1 + ‖kT‖) ^ (2 * n) := by
-    rw [transverseMomentWeight_def, div_eq_mul_inv, mul_pow, mul_comm ((‖kT‖ ^ 2) ^ n), pow_mul]
+    rw [transverseMomentWeight_def, div_eq_inv_mul, mul_pow, pow_mul]
     gcongr
     linarith [norm_nonneg kT]
   have hsplit : (1 + ‖kT‖) ^ (-(r - 2 * n)) = (1 + ‖kT‖) ^ (2 * n) * (1 + ‖kT‖) ^ (-r) := by
@@ -347,12 +347,14 @@ mean squared transverse momentum `⟨k_T²⟩ = 2 w²` has `n`-th transverse mom
 `n! (w² / M²)ⁿ = n! (⟨k_T²⟩ / (2 M²))ⁿ`. -/
 theorem transverseMoment_gaussianProfile (M : ℝ) (n : ℕ) {w : ℝ} (hw : w ≠ 0) :
     transverseMoment M n (Gaussian.gaussianProfile w) = n.factorial * (w ^ 2 / M ^ 2) ^ n := by
+  have hdim : (Module.finrank ℝ GTMD.Transverse : ℝ) / 2 = 1 := by simp
+  -- Both sides are linear in `((2 M²)⁻¹)ⁿ`, which vanishes for `M = 0`.
+  have hratio : ((2 * M ^ 2)⁻¹) ^ n / ((2 * w ^ 2)⁻¹) ^ n = (w ^ 2 / M ^ 2) ^ n := by
+    rw [← div_pow, inv_div_inv, mul_div_mul_left _ _ two_ne_zero]
+  have hπ : π ≠ 0 := pi_ne_zero
   rw [transverseMoment_def, transverseMomentWeight_mul_gaussianProfile, integral_const_mul,
-    TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (by positivity) n]
-  simp [ascPochhammer_eval_one]
-  field_simp
-  rw [← mul_pow]
-  congr 1
+    TauCeti.integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (by positivity) n, hdim, rpow_one,
+    ascPochhammer_eval_one, ← hratio]
   field_simp
 
 /-- Every transverse moment of the Gaussian ansatz exists. -/
