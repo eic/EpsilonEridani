@@ -164,18 +164,20 @@ def subgraphFamilyEquiv (f : Iso G H) :
 @[simp, grind =]
 theorem coe_subgraphFamilyEquiv_apply (f : Iso G H) (M : {M : Set (Graph α β) // M ⊆ Iic G}) :
     (subgraphFamilyEquiv f M).val = f.mapSubgraph '' (Subtype.val ⁻¹' M.val) := by
-  -- Display the two successive set images so that `Set.image_image` applies.
-  change Subtype.val '' (f.subgraphOrderIso '' (Subtype.val ⁻¹' M.val)) = _
-  simp only [Set.image_image, coe_subgraphOrderIso_apply]
+  -- The powerset equivalence has no application lemmas, so unfold it for its preimage and image.
+  change Subtype.val '' (f.subgraphOrderIso.toEquiv.setCongr (Subtype.val ⁻¹' M.val)) = _
+  simp only [Equiv.setCongr_apply, OrderIso.coe_toEquiv, Set.image_image,
+    coe_subgraphOrderIso_apply]
 
 /-- Inverse family transport takes the image of the family under inverse subgraph transport. -/
 @[simp]
 theorem coe_subgraphFamilyEquiv_symm_apply (f : Iso G H)
     (M : {M : Set (Graph α' β') // M ⊆ Iic H}) :
     ((subgraphFamilyEquiv f).symm M).val = f.symm.mapSubgraph '' (Subtype.val ⁻¹' M.val) := by
-  -- Display the two successive set images so that `Set.image_image` applies.
-  change Subtype.val '' (f.subgraphOrderIso.symm '' (Subtype.val ⁻¹' M.val)) = _
-  simp only [Set.image_image, coe_subgraphOrderIso_symm_apply]
+  -- The inverse calculation uses the same powerset equivalence on the other family.
+  change Subtype.val '' (f.subgraphOrderIso.toEquiv.setCongr.symm (Subtype.val ⁻¹' M.val)) = _
+  simp only [Equiv.setCongr_symm_apply, OrderIso.coe_symm_toEquiv, Set.image_image,
+    coe_subgraphOrderIso_symm_apply]
 
 /-- Membership of a transported subgraph in the transported family is equivalent to membership
 in the original family. -/
