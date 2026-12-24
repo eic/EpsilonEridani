@@ -246,27 +246,12 @@ theorem norm_nonSingletTrajectory_timelike_sub_spacelike_le {N : ℂ} (hN : 1 �
         nonSingletSpacelikeAnomalousDim c αs N‖ ≤
       αs ^ 2 / π ^ 2 * (13 / 4 * |c.cF|) * ‖gammaQQ c N‖ /
         (1 - |αs| / π * (13 / 4 * |c.cF|)) := by
-  set T := nonSingletTrajectory c αs hweak
-  have hS : T.spacelikeAnomalousDim N = nonSingletSpacelikeAnomalousDim c αs N :=
-    nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re hweak hN
-  have h₁ := T.norm_timelike_sub_spacelike_le N
-  have h₂ := T.norm_timelikeAnomalousDim_le N
-  rw [hS, coe_nonSingletTrajectory_lip] at h₁
-  rw [hS, norm_nonSingletSpacelikeAnomalousDim, coe_nonSingletTrajectory_lip] at h₂
-  set ℓ := |αs| / π * (13 / 4 * |c.cF|)
-  have hℓ : 0 < 1 - ℓ := by linarith
-  rw [le_div_iff₀ hℓ]
-  have hsq : αs ^ 2 / π ^ 2 * (13 / 4 * |c.cF|) = ℓ * (|αs| / π) := by
-    simp only [ℓ]
-    rw [← sq_abs αs]
-    ring
-  rw [hsq]
-  calc ‖T.timelikeAnomalousDim N - nonSingletSpacelikeAnomalousDim c αs N‖ * (1 - ℓ)
-      ≤ ℓ * ‖T.timelikeAnomalousDim N‖ * (1 - ℓ) := by gcongr
-    _ = ℓ * ((1 - ℓ) * ‖T.timelikeAnomalousDim N‖) := by ring
-    _ ≤ ℓ * (|αs| / π) * ‖gammaQQ c N‖ := by
-      rw [mul_assoc ℓ]
-      gcongr
+  have h := (nonSingletTrajectory c αs hweak).norm_timelike_sub_spacelike_le_div N
+  rw [nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re hweak hN,
+    norm_nonSingletSpacelikeAnomalousDim, coe_nonSingletTrajectory_lip] at h
+  refine h.trans_eq ?_
+  rw [← sq_abs αs]
+  ring
 
 end Evolution
 end Factorization

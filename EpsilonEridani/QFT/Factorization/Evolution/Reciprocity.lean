@@ -71,7 +71,9 @@ spacelike one.
 - `ReggeTrajectory.reciprocity` is the reciprocity relation `γ_T N = γ_S (N - γ_T N)`.
 - `ReggeTrajectory.norm_timelike_sub_spacelike_le` is the quantitative Gribov-Lipatov
   statement: `‖γ_T N - γ_S N‖ ≤ lip * ‖γ_T N‖`, so the two anomalous dimensions differ only at
-  second order in the trajectory's departure from the free line.
+  second order in the trajectory's departure from the free line;
+  `ReggeTrajectory.norm_timelike_sub_spacelike_le_div` restates it through the spacelike
+  anomalous dimension, `‖γ_T N - γ_S N‖ ≤ lip * ‖γ_S N‖ / (1 - lip)`.
 - `ReggeTrajectory.dimension_injective` is the no-turning-back statement that makes `γ_T` well
   defined.
 - `affineTrajectory` and `affineTrajectory_spacelike_sub_timelike` exhibit the whole structure
@@ -327,6 +329,23 @@ lemma norm_timelikeAnomalousDim_le (N : ℂ) :
   have htri : ‖T.timelikeAnomalousDim N‖ - ‖T.spacelikeAnomalousDim N‖
       ≤ ‖T.timelikeAnomalousDim N - T.spacelikeAnomalousDim N‖ := norm_sub_norm_le _ _
   nlinarith
+
+/-- **Quantitative Gribov-Lipatov through the spacelike anomalous dimension.** The timelike and
+spacelike anomalous dimensions at the same spin differ by at most `lip / (1 - lip)` times the
+spacelike one, the quantity known from a fixed-order calculation. -/
+lemma norm_timelike_sub_spacelike_le_div (N : ℂ) :
+    ‖T.timelikeAnomalousDim N - T.spacelikeAnomalousDim N‖
+      ≤ (T.lip : ℝ) * ‖T.spacelikeAnomalousDim N‖ / (1 - T.lip) := by
+  rw [le_div_iff₀ T.one_sub_coe_lip_pos]
+  calc ‖T.timelikeAnomalousDim N - T.spacelikeAnomalousDim N‖ * (1 - T.lip)
+      ≤ T.lip * ‖T.timelikeAnomalousDim N‖ * (1 - T.lip) := by
+        gcongr
+        · exact T.one_sub_coe_lip_pos.le
+        · exact T.norm_timelike_sub_spacelike_le N
+    _ = T.lip * ((1 - T.lip) * ‖T.timelikeAnomalousDim N‖) := by ring
+    _ ≤ T.lip * ‖T.spacelikeAnomalousDim N‖ := by
+        gcongr
+        exact T.norm_timelikeAnomalousDim_le N
 
 /-- If the trajectory is exactly parallel to the free line — a spin-independent anomalous
 dimension — then spacelike and timelike anomalous dimensions coincide. This is the degenerate
