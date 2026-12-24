@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.CentralSimple.End
+import TauCeti.LinearAlgebra.Eigenspace.Involution
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
@@ -35,10 +37,10 @@ hermiticity and antiunitary symmetries act within each family.
 
 For the current insertion `Γ` between the Dirac adjoint and the spinor, conjugation by `γ⁵`
 acts by `−1` on vector and axial-vector structures and by `+1` on tensor and pseudotensor
-structures. The two eigenspaces are disjoint and are preserved by the proper orthochronous
-Lorentz spin action, which separates the tensor channel from the vector and axial channels of
-the quark correlator. The Dirac representation also intertwines the Clifford grade involution
-with conjugation by `γ⁵`.
+structures. The two eigenspaces are disjoint and are preserved by transport along every
+Minkowski isometry. The proper orthochronous Lorentz spin action also preserves these eigenspaces.
+This separates the tensor channel from the vector and axial channels of the quark correlator.
+The Dirac representation intertwines the Clifford grade involution with conjugation by `γ⁵`.
 
 ## Main definitions
 
@@ -54,6 +56,8 @@ with conjugation by `γ⁵`.
 * `EpsilonEridani.range_chiralEvenPart`, `EpsilonEridani.range_chiralOddPart`: the projection
   ranges are the `+1` and `-1` eigenspaces.
 * `EpsilonEridani.disjoint_range_chiralEvenPart_chiralOddPart`: the two ranges are disjoint.
+* `EpsilonEridani.diracLorentzTransport_mem_eigenspace_gamma5Conjugation_iff`: every Minkowski
+  isometry preserves the eigenspaces of chirality conjugation.
 * `EpsilonEridani.rep_mul_mul_rep_inv_mem_eigenspace_gamma5Conjugation_iff`: the spin action
   preserves the eigenspaces of chirality conjugation.
 
@@ -230,6 +234,17 @@ theorem map_mem_eigenspace_gamma5Conjugation_iff_of_mapsTo_range_gammaMatrix
 
 local notation "Q" => LinearMap.BilinMap.toQuadraticMap
   (ContinuousLinearMap.toBilinForm (Lorentz.Vector.minkowskiProduct (d := 3)))
+
+/-- Transport by a Minkowski isometry preserves and reflects membership in every
+chirality eigenspace. -/
+theorem diracLorentzTransport_mem_eigenspace_gamma5Conjugation_iff
+    (L : QuadraticMap.IsometryEquiv Q Q) (z : ℂ) (A : Module.End ℂ Dirac) :
+    diracLorentzTransport L A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z ↔
+      A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z := by
+  refine map_mem_eigenspace_gamma5Conjugation_iff_of_mapsTo_range_gammaMatrix
+    (diracLorentzTransport L).toAlgHom ?_ z A
+  rintro _ ⟨v, rfl⟩
+  exact ⟨L v, (diracLorentzTransport_gammaMatrix L v).symm⟩
 
 /-- In the Dirac representation, Clifford grade involution acts by conjugation by `γ⁵`. -/
 @[simp] theorem gamma5Conjugation_diracCliffordRepresentation (A : CliffordAlgebra Q) :
@@ -429,17 +444,16 @@ theorem mem_range_chiralOddPart_iff {A : Module.End ℂ Dirac} :
 
 /-- The chiral-even projection has range equal to the positive chirality eigenspace. -/
 theorem range_chiralEvenPart :
-    LinearMap.range chiralEvenPart = Module.End.eigenspace gamma5Conjugation.toLinearMap 1 := by
-  ext A
-  rw [mem_range_chiralEvenPart_iff, Module.End.mem_eigenspace_iff, AlgEquiv.toLinearMap_apply,
-    one_smul, gamma5Conjugation_apply, gamma5_mul_mul_gamma5_eq_self_iff]
+    LinearMap.range chiralEvenPart = Module.End.eigenspace gamma5Conjugation.toLinearMap 1 :=
+  Module.End.range_halfOneAdd_of_involutive gamma5Conjugation_gamma5Conjugation
 
 /-- The chiral-odd projection has range equal to the negative chirality eigenspace. -/
 theorem range_chiralOddPart :
     LinearMap.range chiralOddPart = Module.End.eigenspace gamma5Conjugation.toLinearMap (-1) := by
-  ext A
-  rw [mem_range_chiralOddPart_iff, Module.End.mem_eigenspace_iff, AlgEquiv.toLinearMap_apply,
-    neg_one_smul, gamma5Conjugation_apply, gamma5_mul_mul_gamma5_eq_neg_iff]
+  have h : Function.Involutive (-gamma5Conjugation.toLinearMap) := by
+    intro A
+    simp
+  rw [chiralOddPart_def, Module.End.range_halfOneAdd_of_involutive h, Module.End.eigenspace_neg]
 
 /-- Vector current insertions lie in the chiral-odd range. -/
 theorem gammaMatrix_mem_range_chiralOddPart (v : Lorentz.Vector) :
