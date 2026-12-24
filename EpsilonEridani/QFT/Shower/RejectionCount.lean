@@ -183,11 +183,11 @@ rejected: `vetoLaw K G` has total mass at most one at every scale. -/
 theorem sum_vetoBranchKernel_add_apply_univ_le (T : ℝ) (n : ℕ) :
     Kernel.sum (fun m => vetoBranchKernel K G (m + n)) T univ ≤
       (thinnedKernel G (fun t => G t - K t) ^ n) T univ := by
-  rw [sum_vetoBranchKernel_add, Kernel.comp_apply' _ _ _ MeasurableSet.univ]
-  calc ∫⁻ u, vetoLaw K G u univ ∂(thinnedKernel G (fun t => G t - K t) ^ n) T
-      ≤ ∫⁻ _, 1 ∂(thinnedKernel G (fun t => G t - K t) ^ n) T :=
-        lintegral_mono fun u => vetoLaw_apply_univ_le_one hK hG hK0 hKG u
-    _ = _ := lintegral_one
+  rw [sum_vetoBranchKernel_add]
+  -- `Kernel.bound η` is defined as `⨆ a, η a univ`; Mathlib has no `bound_le` lemma, so the
+  -- bound is closed with `iSup_le`.
+  exact (Kernel.comp_apply_univ_le _ _ T).trans
+    (mul_le_of_le_one_right' (iSup_le fun u => vetoLaw_apply_univ_le_one hK hG hK0 hKG u))
 
 include hK hG hK0 hKG in
 /-- **The probability of at least `n` rejections.** When the integrated kernel diverges as the
