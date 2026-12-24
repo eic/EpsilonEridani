@@ -8,13 +8,17 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
-# Interval integrability from division by a function or continuity on a half-line
+# Interval integrability and divergence of interval integrals
 
 If `f x / g x` is integrable on an interval for a continuous `g` that vanishes only on a null
 subset of the interval, so is `f`: almost everywhere there `f x` is that integrand times the
 factor `g x`, which is bounded on the interval. Kernels with a `1 / x` or `1 / (1 - x)`
 singularity are paired with test functions `f` for which `f x / x` or `(f x - f 1) / (1 - x)` is
-integrable, and this spares them a separate integrability hypothesis on `f`.
+integrable, and this spares them a separate integrability hypothesis on `f`. A function continuous
+on a half-line `Iic b` is likewise interval integrable up to `b`. Finally, for finitely many
+functions non-negative below `b`, the integral up to `b` of their sum diverges as the lower limit
+falls as soon as that of one of them does, which is how the divergence of one kernel's integral
+passes to a sum of kernels.
 
 ## Main results
 

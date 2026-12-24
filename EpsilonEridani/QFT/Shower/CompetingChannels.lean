@@ -43,7 +43,8 @@ The kernels are taken continuous and non-negative below `T`, with divergent inte
 falls, which is what makes each `emissionLaw (K j) T` a probability measure. The winning-channel
 results need the divergence, and the non-negativity outside
 `map_restrict_pi_emissionLaw_eq_withDensity_div`, only for the channels other than the winner
-`i`, whose own emission law may be a sub-probability measure.
+`i`. The winner's kernel need be neither non-negative nor divergent, so its emission law need not
+be a probability measure; it is a sub-probability measure when `K i` is non-negative below `T`.
 
 For a kernel `K j` continuous and non-negative at all scales, with a continuous overestimate
 `G j ≥ K j`, the kernel-composition model of the veto algorithm has the same law
@@ -170,7 +171,8 @@ theorem hasLaw_iSup_emissionLaw [Nonempty ι] {Ω : Type*} [MeasurableSpace Ω] 
 
 /-- **The law of the winning scale.** On the event that channel `i` proposes strictly above every
 other channel, its scale has density `K i t * sudakov (∑ j, K j) t T` on the scales below `T`:
-the rate of channel `i` times the probability that no channel at all emits above `t`. -/
+the rate of channel `i` times the Sudakov factor of the summed kernel, which is, for a
+non-negative `K i`, the probability that no channel at all emits above `t`. -/
 theorem map_restrict_pi_emissionLaw (i : ι) (hK : ∀ j, ContinuousOn (K j) (Iic T))
     (hK0 : ∀ j, j ≠ i → ∀ t < T, 0 ≤ K j t)
     (hdiv : ∀ j, j ≠ i → Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
@@ -236,8 +238,10 @@ theorem map_restrict_pi_emissionLaw_eq_withDensity_div (i : ι)
     simp
   · field_simp
 
-/-- **The probability that a channel wins.** Channel `i` proposes strictly above every other channel
-with probability `∫ K i t * sudakov (∑ j, K j) t T` over the scales `t` below `T`. -/
+/-- **The probability that a channel wins.** The event that channel `i` proposes strictly above
+every other channel has mass `∫ K i t * sudakov (∑ j, K j) t T` over the scales `t` below `T`. This
+is its probability when `K i` is also non-negative below `T` with a divergent integral, so that
+every emission law is a probability measure. -/
 theorem pi_emissionLaw_setOfPred_forall_lt (i : ι) (hK : ∀ j, ContinuousOn (K j) (Iic T))
     (hK0 : ∀ j, j ≠ i → ∀ t < T, 0 ≤ K j t)
     (hdiv : ∀ j, j ≠ i → Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :

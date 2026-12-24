@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
-import EpsilonEridani.Mathematics.MeasureTheory.StrictMono
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -47,6 +46,17 @@ open scoped ENNReal
 namespace EpsilonEridani
 
 variable {ι α : Type*} [MeasurableSpace α] [LinearOrder α]
+
+/-- Over a countable index type, the functions into a second-countable order-closed linear order
+whose coordinate `i` is strictly larger than every other coordinate form a measurable set: the
+event that coordinate `i` wins the race. -/
+@[measurability]
+theorem measurableSet_setOfPred_forall_lt [Countable ι] [TopologicalSpace α]
+    [OrderClosedTopology α] [SecondCountableTopology α] [OpensMeasurableSpace α] (i : ι) :
+    MeasurableSet {x : ι → α | ∀ j, j ≠ i → x j < x i} := by
+  simp only [Set.ofPred_forall]
+  exact .iInter fun j => .iInter fun _ =>
+    measurableSet_lt (measurable_pi_apply j) (measurable_pi_apply i)
 
 /-- The section, at a value `t` of coordinate `i`, of the event that coordinate `i` wins at a value
 in `s`, after splitting off the coordinate `i`: every other coordinate lies below `t`. -/
