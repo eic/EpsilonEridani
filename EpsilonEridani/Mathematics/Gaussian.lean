@@ -39,6 +39,14 @@ open MeasureTheory Real
 namespace EpsilonEridani
 namespace Gaussian
 
+open scoped FourierTransform in
+/-- The complex-valued Gaussian `exp(-π x²)` is fixed by the Fourier transform on `ℝ`. -/
+theorem fourier_gaussian_pi_one :
+    (𝓕 fun x : ℝ => Complex.exp (-(π : ℂ) * x ^ 2)) =
+      fun x : ℝ => Complex.exp (-(π : ℂ) * x ^ 2) := by
+  simpa only [mul_one, Complex.one_cpow, div_one, one_mul] using
+    (fourier_gaussian_pi (b := 1) (by simp))
+
 section Density
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]

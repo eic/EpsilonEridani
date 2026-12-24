@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Basic
 public import EpsilonEridani.QFT.Lattice.Quasi.Basic
+import EpsilonEridani.Mathematics.Gaussian
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 
@@ -32,7 +33,10 @@ noncomputable section
 namespace EpsilonEridani.QFT.Lattice.Quasi
 
 open MeasureTheory Set
+open Factorization.Convolution (Kernel convolveAt)
 open scoped FourierTransform Topology
+
+namespace PositivityCounterexample
 
 private abbrev inputInterval : Set ℝ := Icc (1 / 2) 1
 
@@ -41,54 +45,61 @@ private def gaussian (t : ℝ) : ℝ := Real.exp (-Real.pi * t ^ 2)
 private theorem integrable_gaussian : Integrable gaussian :=
   integrable_exp_neg_mul_sq Real.pi_pos
 
+@[fun_prop]
 private theorem continuous_gaussian : Continuous gaussian := by
   unfold gaussian
   fun_prop
 
 /-- The normalized light-cone model density, proportional to the momentum fraction on
 `[1/2, 1]`. -/
-def positivityModelDensity : ℝ → ℝ :=
+def density : ℝ → ℝ :=
   (Icc (1 / 2 : ℝ) 1).indicator (fun y => (8 / 3) * y)
 
 /-- The model density in pointwise form. -/
-theorem positivityModelDensity_apply (y : ℝ) :
-    positivityModelDensity y = if y ∈ Icc (1 / 2 : ℝ) 1 then (8 / 3) * y else 0 := by
+theorem density_apply (y : ℝ) :
+    density y = if y ∈ Icc (1 / 2 : ℝ) 1 then (8 / 3) * y else 0 := by
   classical
   exact indicator_apply _ _ _
 
 /-- The light-cone model density is nonnegative. -/
-theorem positivityModelDensity_nonneg (y : ℝ) : 0 ≤ positivityModelDensity y := by
-  rw [positivityModelDensity_apply]
+theorem density_nonneg (y : ℝ) : 0 ≤ density y := by
+  rw [density_apply]
   split_ifs with hy
   · have := hy.1
     positivity
   · exact le_rfl
 
 /-- The light-cone model density is Lebesgue integrable. -/
-theorem integrable_positivityModelDensity : Integrable positivityModelDensity := by
-  rw [positivityModelDensity, integrable_indicator_iff measurableSet_Icc]
+theorem integrable_density : Integrable density := by
+  rw [density, integrable_indicator_iff measurableSet_Icc]
   exact (by fun_prop : Continuous (fun y : ℝ => (8 / 3) * y)).integrableOn_Icc
 
 /-- The light-cone model density has integral one. -/
-theorem integral_positivityModelDensity : ∫ y, positivityModelDensity y = 1 := by
-  rw [positivityModelDensity, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+theorem integral_density : ∫ y, density y = 1 := by
+  rw [density, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by norm_num : (1 / 2 : ℝ) ≤ 1),
     intervalIntegral.integral_const_mul]
   rw [show (fun y : ℝ => y) = (fun y : ℝ => y ^ (1 : ℕ)) by simp, integral_pow]
   norm_num
 
 /-- The signed model matching coefficient, the difference of two Gaussians of different widths. -/
-def signedGaussianCoefficient (u : ℝ) : ℝ := gaussian (u / 2) - 2 * gaussian (2 * u)
+def coefficient (u : ℝ) : ℝ := gaussian (u / 2) - 2 * gaussian (2 * u)
 
 /-- The model's matching coefficient in terms of its two Gaussian contributions. -/
-theorem signedGaussianCoefficient_apply (u : ℝ) :
-    signedGaussianCoefficient u =
+theorem coefficient_apply (u : ℝ) :
+    coefficient u =
       Real.exp (-Real.pi * (u / 2) ^ 2) - 2 * Real.exp (-Real.pi * (2 * u) ^ 2) := (rfl)
 
 /-- The signed coefficient is negative at zero momentum-fraction ratio. -/
 @[simp]
-theorem signedGaussianCoefficient_zero : signedGaussianCoefficient 0 = -1 := by
-  norm_num [signedGaussianCoefficient_apply]
+theorem coefficient_apply_zero : coefficient 0 = -1 := by
+  norm_num [coefficient_apply]
+
+/-- The signed model coefficient is continuous on the full momentum-fraction line. -/
+@[fun_prop]
+theorem continuous_coefficient : Continuous coefficient := by
+  unfold coefficient
+  fun_prop
 
 private theorem integrable_scaledGaussians :
     Integrable (fun u : ℝ => gaussian (2⁻¹ * u)) ∧
@@ -97,14 +108,14 @@ private theorem integrable_scaledGaussians :
     (integrable_gaussian.comp_mul_left' (by norm_num : (2 : ℝ) ≠ 0)).const_mul 2⟩
 
 /-- The regular model coefficient is Lebesgue integrable. -/
-theorem integrable_signedGaussianCoefficient : Integrable signedGaussianCoefficient := by
-  unfold signedGaussianCoefficient
+theorem integrable_coefficient : Integrable coefficient := by
+  unfold coefficient
   simp_rw [div_eq_inv_mul]
   exact integrable_scaledGaussians.1.sub integrable_scaledGaussians.2
 
 /-- The signed coefficient has integral one on the full momentum-fraction line. -/
-theorem integral_signedGaussianCoefficient : ∫ u, signedGaussianCoefficient u = 1 := by
-  simp_rw [signedGaussianCoefficient, div_eq_inv_mul]
+theorem integral_coefficient : ∫ u, coefficient u = 1 := by
+  simp_rw [coefficient, div_eq_inv_mul]
   rw [integral_sub integrable_scaledGaussians.1 integrable_scaledGaussians.2, integral_const_mul,
     Measure.integral_comp_mul_left, Measure.integral_comp_mul_left]
   have hg : ∫ u, gaussian u = 1 := by
@@ -112,18 +123,24 @@ theorem integral_signedGaussianCoefficient : ∫ u, signedGaussianCoefficient u 
     rw [integral_gaussian, div_self Real.pi_ne_zero, Real.sqrt_one]
   norm_num [hg]
 
+/-- The signed model matching kernel includes the `1/y` scaling Jacobian. -/
+def kernel : Kernel := fun x y => y⁻¹ * coefficient (x / y)
+
+/-- The model kernel in terms of its coefficient and the momentum fractions. -/
+theorem kernel_apply (x y : ℝ) : kernel x y = y⁻¹ * coefficient (x / y) := (rfl)
+
 private def gaussianMixture (a t : ℝ) : ℂ :=
   ∫ y in inputInterval, (↑((8 / 3 : ℝ) * y) : ℂ) * (gaussian (a * y * t) : ℂ)
 
 /-- Equal-time Gaussian mixture for the signed matching model. The two widths are applied to
 the dimensionless separation `y P z / (2π)` at input momentum fraction `y`. -/
-def signedGaussianProfile (P z : ℝ) : ℂ :=
+def profile (P z : ℝ) : ℂ :=
   2 * gaussianMixture 2 (P / (2 * Real.pi) * z) -
     gaussianMixture (2⁻¹) (P / (2 * Real.pi) * z)
 
 /-- The profile is a difference of two Gaussian mixtures over the support of the input density. -/
-theorem signedGaussianProfile_def (P z : ℝ) :
-    signedGaussianProfile P z =
+theorem profile_def (P z : ℝ) :
+    profile P z =
       2 * (∫ y in Icc (1 / 2 : ℝ) 1, (↑((8 / 3 : ℝ) * y) : ℂ) *
         Complex.ofReal (Real.exp (-Real.pi * (2 * y * (P / (2 * Real.pi) * z)) ^ 2))) -
       (∫ y in Icc (1 / 2 : ℝ) 1, (↑((8 / 3 : ℝ) * y) : ℂ) *
@@ -135,7 +152,6 @@ private theorem integrable_gaussianMixtureIntegrand {a : ℝ} (ha : 0 < a) :
   have hdom := (integrable_gaussian.comp_mul_left' (by positivity : a / 2 ≠ 0)).mul_prod
     (integrable_const (8 / 3 : ℝ) :
       Integrable (fun _ : ℝ => (8 / 3 : ℝ)) (volume.restrict inputInterval))
-  have hg := continuous_gaussian
   refine hdom.mono' (Continuous.aestronglyMeasurable (by fun_prop)) ?_
   rw [Measure.ae_prod_iff_ae_ae]
   · filter_upwards with t
@@ -158,6 +174,16 @@ private theorem integrable_gaussianMixtureIntegrand {a : ℝ} (ha : 0 < a) :
   · exact measurableSet_le
       (Continuous.measurable (by fun_prop)) (Continuous.measurable (by fun_prop))
 
+private theorem integrable_gaussianMixture {a : ℝ} (ha : 0 < a) :
+    Integrable (gaussianMixture a) :=
+  (integrable_gaussianMixtureIntegrand ha).integral_prod_left
+
+@[fun_prop]
+private theorem continuous_gaussianMixture (a : ℝ) : Continuous (gaussianMixture a) :=
+  continuous_parametric_integral_of_continuous
+    (f := fun t y : ℝ => (↑((8 / 3 : ℝ) * y) : ℂ) * (gaussian (a * y * t) : ℂ))
+    (by fun_prop) isCompact_Icc
+
 private theorem fourier_gaussianMixture {a : ℝ} (ha : 0 < a) (x : ℝ) :
     𝓕 (gaussianMixture a) x =
       ∫ y in inputInterval, (↑((8 / 3 : ℝ) / a * gaussian (x / (a * y))) : ℂ) := by
@@ -166,7 +192,6 @@ private theorem fourier_gaussianMixture {a : ℝ} (ha : 0 < a) (x : ℝ) :
       Complex.exp (↑(-2 * Real.pi * p.1 * x) * Complex.I) *
         ((↑((8 / 3 : ℝ) * p.2) : ℂ) * (gaussian (a * p.2 * p.1) : ℂ)))
       (volume.prod (volume.restrict inputInterval)) := by
-    have hg := continuous_gaussian
     refine hF.mono (Continuous.aestronglyMeasurable (by fun_prop)) ?_
     exact ae_of_all _ fun p => by simp [Complex.norm_exp]
   rw [Real.fourier_real_eq_integral_exp_smul]
@@ -185,89 +210,78 @@ private theorem fourier_gaussianMixture {a : ℝ} (ha : 0 < a) (x : ℝ) :
   have h := TauCeti.fourier_comp_smul (fun t => (gaussian t : ℂ)) (a * y) x
   have hg : 𝓕 (fun t => (gaussian t : ℂ)) =
       fun t => (gaussian t : ℂ) := by
-    simp only [gaussian, Complex.ofReal_exp, Complex.ofReal_mul, Complex.ofReal_neg,
-      Complex.ofReal_pow]
-    simpa only [mul_one, Complex.one_cpow, div_one, one_mul, neg_mul] using
-      (fourier_gaussian_pi (b := 1) (by simp))
+    simpa only [gaussian, Complex.ofReal_exp, Complex.ofReal_mul, Complex.ofReal_neg,
+      Complex.ofReal_pow] using Gaussian.fourier_gaussian_pi_one
   rw [hg] at h
   simp only [Module.finrank_self, pow_one, smul_eq_mul, abs_of_pos hay, ← div_eq_inv_mul] at h
   rw [h, Complex.real_smul, ← Complex.ofReal_mul, ← Complex.ofReal_mul]
   congr 1
   field_simp [ha.ne', hy₀.ne']
 
-private theorem convolveAt_signedGaussianCoefficient (x : ℝ) :
-    Factorization.Convolution.convolveAt (fun x y => y⁻¹ * signedGaussianCoefficient (x / y))
-        positivityModelDensity x =
-      ∫ y in inputInterval, (8 / 3 : ℝ) * signedGaussianCoefficient (x / y) := by
+private theorem convolveAt_kernel_density (x : ℝ) :
+    convolveAt kernel density x =
+      ∫ y in inputInterval, (8 / 3 : ℝ) * coefficient (x / y) := by
   rw [Factorization.Convolution.convolveAt]
-  simp only [Factorization.Convolution.integrand, positivityModelDensity]
-  simp_rw [← indicator_mul_right inputInterval
-    (fun y => y⁻¹ * signedGaussianCoefficient (x / y)) (fun y => (8 / 3 : ℝ) * y)]
+  simp only [Factorization.Convolution.integrand, density]
+  simp_rw [← indicator_mul_right inputInterval (kernel x) (fun y => (8 / 3 : ℝ) * y)]
   rw [setIntegral_indicator measurableSet_Icc, inter_eq_right.mpr]
   · refine integral_congr_ae ?_
     filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
     have hy₀ : y ≠ 0 := by linarith [hy.1]
+    rw [kernel_apply]
     field_simp
   · intro y hy
     exact ⟨by linarith [hy.1], hy.2⟩
 
+private theorem integrableOn_fourier_gaussianMixtureIntegrand {a : ℝ} (ha : 0 < a) (x : ℝ) :
+    IntegrableOn (fun y : ℝ => (↑((8 / 3 : ℝ) / a * gaussian (x / (a * y))) : ℂ))
+      inputInterval := by
+  have hc : ContinuousOn (fun y : ℝ => x / (a * y)) inputInterval :=
+    continuousOn_const.div (by fun_prop) fun y hy =>
+      (mul_pos ha (by linarith [hy.1])).ne'
+  exact (by fun_prop : ContinuousOn _ inputInterval).integrableOn_Icc
+
 /-- The quasi-distribution of the model's equal-time profile equals the matching convolution,
 with the regular coefficient evaluated at the ratio of momentum fractions. -/
-theorem quasiDistribution_signedGaussianProfile {P : ℝ} (hP : P ≠ 0) (x : ℝ) :
-    quasiDistribution P (signedGaussianProfile P) x =
-      ↑(Factorization.Convolution.convolveAt
-        (fun x y => y⁻¹ * signedGaussianCoefficient (x / y)) positivityModelDensity x) := by
+theorem quasiDistribution_profile {P : ℝ} (hP : P ≠ 0) (x : ℝ) :
+    quasiDistribution P (profile P) x = ↑(convolveAt kernel density x) := by
   have hscale (t : ℝ) :
       P / (2 * Real.pi) * (2 * Real.pi / P * t) = t := by
     field_simp [hP, Real.pi_ne_zero]
-  have hm : (fun t => signedGaussianProfile P ((2 * Real.pi / P) * t)) =
+  have hm : (fun t => profile P ((2 * Real.pi / P) * t)) =
       (2 : ℂ) • gaussianMixture 2 - gaussianMixture (2⁻¹) := by
     funext t
-    simp [signedGaussianProfile, hscale, smul_eq_mul]
-  have h₁ : Integrable (gaussianMixture 2) :=
-    (integrable_gaussianMixtureIntegrand (by norm_num)).integral_prod_left
-  have h₂ : Integrable (gaussianMixture (2⁻¹)) :=
-    (integrable_gaussianMixtureIntegrand (by norm_num)).integral_prod_left
-  rw [quasiDistribution_def, hm, (h₁.smul (2 : ℂ)).fourier_sub h₂, Pi.sub_apply,
-    Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
-    fourier_gaussianMixture (by norm_num : (0 : ℝ) < 2),
-    fourier_gaussianMixture (by norm_num : (0 : ℝ) < 2⁻¹)]
-  have hi {a : ℝ} (ha : 0 < a) : IntegrableOn
-      (fun y : ℝ => (↑((8 / 3 : ℝ) / a * gaussian (x / (a * y))) : ℂ)) inputInterval := by
-    have hc : ContinuousOn (fun y : ℝ => x / (a * y)) inputInterval :=
-      continuousOn_const.div (by fun_prop) fun y hy =>
-        (mul_pos ha (by linarith [hy.1])).ne'
-    have h := continuous_gaussian.comp_continuousOn hc
-    exact (by fun_prop : ContinuousOn _ inputInterval).integrableOn_Icc
-  rw [convolveAt_signedGaussianCoefficient, ← integral_const_mul,
-    ← integral_sub ((hi (by norm_num : (0 : ℝ) < 2)).const_mul _)
-      (hi (by norm_num : (0 : ℝ) < 2⁻¹)), ← integral_complex_ofReal]
+    simp [profile, hscale, smul_eq_mul]
+  have h₂ : (0 : ℝ) < 2 := by norm_num
+  have hhalf : (0 : ℝ) < 2⁻¹ := by norm_num
+  rw [quasiDistribution_def, hm, ((integrable_gaussianMixture h₂).smul (2 : ℂ)).fourier_sub
+    (integrable_gaussianMixture hhalf), Real.fourier_const_smul]
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, fourier_gaussianMixture h₂,
+    fourier_gaussianMixture hhalf]
+  rw [convolveAt_kernel_density, ← integral_const_mul,
+    ← integral_sub ((integrableOn_fourier_gaussianMixtureIntegrand h₂ x).const_mul _)
+      (integrableOn_fourier_gaussianMixtureIntegrand hhalf x), ← integral_complex_ofReal]
   refine integral_congr_ae ?_
   filter_upwards with y
   have harg₁ : x / (2 * y) = (x / y) / 2 := by rw [div_div, mul_comm y]
   have harg₂ : x / (2⁻¹ * y) = 2 * (x / y) := by
     rw [div_mul_eq_div_div_swap, div_inv_eq_mul, mul_comm]
   rw [harg₁, harg₂]
-  push_cast [signedGaussianCoefficient]
+  push_cast [coefficient]
   ring
 
-private theorem integrable_signedGaussianMatchingIntegrand :
-    Integrable (fun p : ℝ × ℝ => (8 / 3 : ℝ) * signedGaussianCoefficient (p.1 / p.2))
+private theorem integrable_matchingIntegrand :
+    Integrable (fun p : ℝ × ℝ => (8 / 3 : ℝ) * coefficient (p.1 / p.2))
       (volume.prod (volume.restrict inputInterval)) := by
-  have hc : Continuous signedGaussianCoefficient := by
-    unfold signedGaussianCoefficient
-    have hg := continuous_gaussian
-    fun_prop
-  have hm : Measurable (fun p : ℝ × ℝ => (8 / 3 : ℝ) *
-      signedGaussianCoefficient (p.1 / p.2)) := by
-    fun_prop
+  have hm : Measurable (fun p : ℝ × ℝ => (8 / 3 : ℝ) * coefficient (p.1 / p.2)) :=
+    (continuous_coefficient.measurable.comp (by fun_prop)).const_mul _
   refine (integrable_prod_iff' hm.aestronglyMeasurable).mpr ⟨?_, ?_⟩
   · filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
     have hy₀ : y ≠ 0 := by linarith [hy.1]
     simp_rw [div_eq_inv_mul]
-    exact (integrable_signedGaussianCoefficient.comp_mul_left' (inv_ne_zero hy₀)).const_mul _
+    exact (integrable_coefficient.comp_mul_left' (inv_ne_zero hy₀)).const_mul _
   · have hb : IntegrableOn (fun y : ℝ => (8 / 3 : ℝ) * y *
-        ∫ u, ‖signedGaussianCoefficient u‖) inputInterval :=
+        ∫ u, ‖coefficient u‖) inputInterval :=
       (by fun_prop : Continuous _).integrableOn_Icc
     refine hb.congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
@@ -275,59 +289,86 @@ private theorem integrable_signedGaussianMatchingIntegrand :
     simp only [norm_mul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 8 / 3)]
     rw [integral_const_mul]
     simp_rw [div_eq_inv_mul]
-    rw [Measure.integral_comp_inv_mul_left (fun u => ‖signedGaussianCoefficient u‖),
+    rw [Measure.integral_comp_inv_mul_left (fun u => ‖coefficient u‖),
       abs_of_nonneg hy₀, smul_eq_mul, mul_assoc]
 
 /-- Every model quasi-distribution with nonzero longitudinal momentum is integrable. -/
-theorem integrable_quasiDistribution_signedGaussianProfile {P : ℝ} (hP : P ≠ 0) :
-    Integrable (quasiDistribution P (signedGaussianProfile P)) := by
-  have h := integrable_signedGaussianMatchingIntegrand.integral_prod_left.ofReal (𝕜 := ℂ)
+theorem integrable_quasiDistribution_profile {P : ℝ} (hP : P ≠ 0) :
+    Integrable (quasiDistribution P (profile P)) := by
+  have h := integrable_matchingIntegrand.integral_prod_left.ofReal (𝕜 := ℂ)
   refine h.congr ?_
   exact ae_of_all _ fun x => by
-    rw [quasiDistribution_signedGaussianProfile hP, convolveAt_signedGaussianCoefficient,
+    rw [quasiDistribution_profile hP, convolveAt_kernel_density,
       RCLike.ofReal_eq_complex_ofReal]
 
+private theorem integrable_profile {P : ℝ} (hP : P ≠ 0) : Integrable (profile P) := by
+  have hscale : P / (2 * Real.pi) ≠ 0 := div_ne_zero hP (by positivity)
+  unfold profile
+  exact (((integrable_gaussianMixture (by norm_num : (0 : ℝ) < 2)).comp_mul_left' hscale).const_mul
+    2).sub ((integrable_gaussianMixture (by norm_num : (0 : ℝ) < 2⁻¹)).comp_mul_left' hscale)
+
+private theorem profile_apply_zero (P : ℝ) : profile P 0 = 1 := by
+  have hd : ∫ y in inputInterval, (8 / 3 : ℝ) * y = 1 := by
+    simpa only [density, integral_indicator measurableSet_Icc] using integral_density
+  have hm (a : ℝ) : gaussianMixture a 0 = 1 := by
+    simp only [gaussianMixture, mul_zero, gaussian, pow_two, Real.exp_zero, Complex.ofReal_one,
+      mul_one, integral_complex_ofReal, hd]
+  norm_num [profile, hm]
+
 /-- The signed matching model preserves the unit normalization of the light-cone input. -/
-theorem integral_quasiDistribution_signedGaussianProfile {P : ℝ} (hP : P ≠ 0) :
-    ∫ x, quasiDistribution P (signedGaussianProfile P) x = 1 := by
-  simp_rw [quasiDistribution_signedGaussianProfile hP, convolveAt_signedGaussianCoefficient]
-  rw [integral_complex_ofReal, integral_integral_swap integrable_signedGaussianMatchingIntegrand]
-  have hslice (y : ℝ) : ∫ x, (8 / 3 : ℝ) * signedGaussianCoefficient (x / y) =
-      (8 / 3 : ℝ) * |y| := by
-    simp_rw [integral_const_mul, div_eq_inv_mul, Measure.integral_comp_inv_mul_left, smul_eq_mul,
-      integral_signedGaussianCoefficient, mul_one]
-  simp_rw [hslice]
-  rw [← Complex.ofReal_one, Complex.ofReal_inj]
-  calc
-    _ = ∫ y in inputInterval, (8 / 3 : ℝ) * y := by
-      refine integral_congr_ae ?_
-      filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
-      rw [abs_of_nonneg (by linarith [hy.1])]
-    _ = 1 := by
-      simpa only [positivityModelDensity, integral_indicator measurableSet_Icc] using
-        integral_positivityModelDensity
+theorem integral_quasiDistribution_profile {P : ℝ} (hP : P ≠ 0) :
+    ∫ x, quasiDistribution P (profile P) x = 1 := by
+  rw [integral_quasiDistribution hP (integrable_profile hP)
+    (integrable_quasiDistribution_profile hP), profile_apply_zero]
+  unfold profile
+  fun_prop
 
 /-- The matching convolution is strictly negative at zero momentum fraction. -/
-theorem convolveAt_signedGaussianCoefficient_zero :
-    Factorization.Convolution.convolveAt (fun x y => y⁻¹ * signedGaussianCoefficient (x / y))
-        positivityModelDensity 0 = -(4 / 3 : ℝ) := by
-  rw [convolveAt_signedGaussianCoefficient]
+theorem convolveAt_kernel_density_apply_zero :
+    convolveAt kernel density 0 = -(4 / 3 : ℝ) := by
+  rw [convolveAt_kernel_density]
   norm_num [setIntegral_const, measureReal_def, Real.volume_Icc]
 
 /-- The normalized model quasi-distribution has value `-4/3` at zero for any nonzero momentum. -/
-theorem quasiDistribution_signedGaussianProfile_zero {P : ℝ} (hP : P ≠ 0) :
-    quasiDistribution P (signedGaussianProfile P) 0 = -(4 / 3 : ℂ) := by
-  rw [quasiDistribution_signedGaussianProfile hP, convolveAt_signedGaussianCoefficient_zero]
+theorem quasiDistribution_profile_apply_zero {P : ℝ} (hP : P ≠ 0) :
+    quasiDistribution P (profile P) 0 = -(4 / 3 : ℂ) := by
+  rw [quasiDistribution_profile hP, convolveAt_kernel_density_apply_zero]
   push_cast
-  rfl
+  norm_num
 
 /-- The model quasi-distribution is negative on a neighborhood of zero momentum fraction. -/
-theorem eventually_re_quasiDistribution_signedGaussianProfile_neg {P : ℝ} (hP : P ≠ 0) :
-    ∀ᶠ x in 𝓝 (0 : ℝ), (quasiDistribution P (signedGaussianProfile P) x).re < 0 := by
-  have hc : ContinuousAt (fun x => (quasiDistribution P (signedGaussianProfile P) x).re) 0 :=
+theorem eventually_re_quasiDistribution_profile_neg {P : ℝ} (hP : P ≠ 0) :
+    ∀ᶠ x in 𝓝 (0 : ℝ), (quasiDistribution P (profile P) x).re < 0 := by
+  have hc : ContinuousAt (fun x => (quasiDistribution P (profile P) x).re) 0 :=
     (Complex.continuous_re.comp continuous_quasiDistribution).continuousAt
   refine hc.eventually_lt continuousAt_const ?_
-  simp only [quasiDistribution_signedGaussianProfile_zero hP]
+  simp only [quasiDistribution_profile_apply_zero hP]
+  norm_num [Complex.div_re]
+
+end PositivityCounterexample
+
+/-- A matching convolution with a nonnegative, unit-integral input can be negative even when
+its output also has integral one. -/
+theorem exists_nonneg_convolveAt_neg :
+    ∃ (K : Kernel) (f : ℝ → ℝ), (∀ y, 0 ≤ f y) ∧ (∫ y, f y) = 1 ∧
+      (∫ x, convolveAt K f x) = 1 ∧ ∃ x, convolveAt K f x < 0 := by
+  open PositivityCounterexample in
+  refine ⟨kernel, density, density_nonneg, integral_density, ?_, 0, ?_⟩
+  · have h := integral_quasiDistribution_profile (P := 1) one_ne_zero
+    simp_rw [quasiDistribution_profile one_ne_zero] at h
+    rw [integral_complex_ofReal, ← Complex.ofReal_one, Complex.ofReal_inj] at h
+    exact h
+  · rw [convolveAt_kernel_density_apply_zero]
+    norm_num
+
+/-- There is a unit-integral quasi-distribution at nonzero longitudinal momentum whose real
+part is strictly negative at some momentum fraction. -/
+theorem exists_re_quasiDistribution_neg :
+    ∃ (P : ℝ) (m : ℝ → ℂ), P ≠ 0 ∧ (∫ x, quasiDistribution P m x) = 1 ∧
+      ∃ x, (quasiDistribution P m x).re < 0 := by
+  open PositivityCounterexample in
+  refine ⟨1, profile 1, one_ne_zero, integral_quasiDistribution_profile one_ne_zero, 0, ?_⟩
+  rw [quasiDistribution_profile_apply_zero one_ne_zero]
   norm_num [Complex.div_re]
 
 end EpsilonEridani.QFT.Lattice.Quasi

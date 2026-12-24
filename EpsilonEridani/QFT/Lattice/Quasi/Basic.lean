@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import Mathlib.Analysis.Fourier.Inversion
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import EpsilonEridani.Mathematics.Gaussian
 import EpsilonEridani.Mathematics.Analysis.Fourier.Parity
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.ZeroAtInfty
@@ -296,10 +296,7 @@ theorem quasiDistribution_gaussian (P x : ℝ) :
     quasiDistribution P (fun z : ℝ => Complex.exp (-(Real.pi : ℂ) * z ^ 2)) x =
       (|P| / (2 * Real.pi) : ℝ) •
       Complex.exp (-(Real.pi : ℂ) * (↑(P * x / (2 * Real.pi)) : ℂ) ^ 2) := by
-  rw [quasiDistribution_eq_fourier]
-  have hg := fourier_gaussian_pi (b := 1) (by simp)
-  simp only [mul_one, Complex.one_cpow, div_one, one_mul] at hg
-  rw [hg]
+  rw [quasiDistribution_eq_fourier, Gaussian.fourier_gaussian_pi_one]
 
 /-- The Gaussian profile and its quasi-distribution satisfy the sum rule with normalization
 one at every nonzero longitudinal momentum. -/
