@@ -25,8 +25,8 @@ spectra in the two regimes of the photon energy.
   coherence bound faster: if `b_t / γ_t < b_s / γ_s` then `n_s(k) / n_t(k) → 0` as `k → ∞`
   (`tendsto_photonFlux_div_photonFlux_atTop_nhds_zero`), whatever the charges.
 
-For a gold nucleus (`Z = 79`, radius about `6.4 fm`) and a proton (`Z = 1`, radius about
-`0.9 fm`) at the same Lorentz factor, with each minimum impact parameter taken as the source
+For a gold nucleus (`Z = 79`, radius about `6.4 fm`) and a proton (`Z = 1`, charge radius about
+`0.84 fm`) at the same Lorentz factor, with each minimum impact parameter taken as the source
 radius, the ratio of the gold spectrum to the proton spectrum tends to `79² = 6241` at low photon
 energy, while at large photon energy, where the gold spectrum is cut off by its lower coherence
 bound, the proton spectrum is the larger. In general, compared with a charged source of smaller
@@ -41,9 +41,9 @@ brightness of a heavy ion and the reach in photon energy of a small source.
 
 For gold on proton, with each minimum impact parameter taken as the charge radius, the two spectra
 are equal at some photon energy above the nuclear coherence bound `γ / R_Au`
-(`exists_gamma_div_radius_lt_photonFlux_eq_photonFlux_gold_proton`), which follows from the
-two-sided bounds on the profile (`exp_neg_div_le_photonFluxProfile`,
-`abs_photonFluxProfile_le_mul_exp_neg`). Whether the crossing is unique is not established here.
+(`exists_gamma_div_radius_lt_photonFlux_eq_photonFlux_gold_proton`), for any radii with
+`R_p < R_Au ≤ 20 R_p`, a range that contains the physical ratio `R_p / R_Au ≈ 0.13`. Whether the
+crossing is unique is not established here.
 
 ## References
 
@@ -149,9 +149,7 @@ theorem eventually_photonFlux_lt_photonFlux_atTop (hγs : 0 < s.gamma) (hγt : 0
 
 /-- **The spectra cross above any energy where the brighter source still leads:** if `s` has the
 lower coherence bound, `b_t / γ_t < b_s / γ_s`, with `t` charged, and `n_t(k₀) < n_s(k₀)` at some
-positive photon energy `k₀`, then the two spectra are equal at some photon energy above `k₀`. The
-ordering is reversed at large photon energy (`eventually_photonFlux_lt_photonFlux_atTop`), and the
-spectra are continuous on `[k₀, ∞)`. -/
+positive photon energy `k₀`, then the two spectra are equal at some photon energy above `k₀`. -/
 theorem exists_gt_photonFlux_eq_photonFlux (hγs : 0 < s.gamma) (hγt : 0 < t.gamma)
     (hbt : 0 < bt) (hα : 0 < α) (ht : t.charge ≠ 0) (hlt : bt / t.gamma < bs / s.gamma)
     {k₀ : ℝ} (hk₀ : 0 < k₀) (h₀ : t.photonFlux α bt k₀ < s.photonFlux α bs k₀) :
@@ -168,9 +166,7 @@ theorem exists_gt_photonFlux_eq_photonFlux (hγs : 0 < s.gamma) (hγt : 0 < t.ga
 
 /-- **The two spectra cross:** if `s` has the larger squared charge and the lower coherence bound,
 `Z_t² < Z_s²` and `b_t / γ_t < b_s / γ_s`, with `t` charged, then the two spectra are equal at
-some positive photon energy. The ordering is `n_t < n_s` at small photon energy
-(`eventually_photonFlux_lt_photonFlux_nhdsGT_zero`), so `exists_gt_photonFlux_eq_photonFlux`
-applies. -/
+some positive photon energy. -/
 theorem exists_photonFlux_eq_photonFlux (hγs : 0 < s.gamma) (hγt : 0 < t.gamma) (hbt : 0 < bt)
     (hα : 0 < α) (ht : t.charge ≠ 0) (hZ : t.charge ^ 2 < s.charge ^ 2)
     (hlt : bt / t.gamma < bs / s.gamma) :
@@ -210,12 +206,12 @@ theorem exists_gamma_div_lt_photonFlux_eq_photonFlux (hγs : 0 < s.gamma) (hγt 
 
 /-- **Gold on proton: the spectra cross above the nuclear coherence bound.** Let `s` be a gold
 nucleus (`Z = 79`) and `t` a proton (`Z = 1`) at the same Lorentz factor `γ`, with charge radii
-`R_p < R_Au` and `R_p / R_Au ≥ 9/64` (the ratio `0.9 fm / 6.4 fm`), and take each minimum impact
-parameter to be the charge radius. Then the two spectra are equal at some photon energy above the
-gold coherence bound `γ / R_Au`. -/
+`R_p < R_Au ≤ 20 R_p` (physically `R_p / R_Au ≈ 0.84 fm / 6.4 fm ≈ 0.13`), and take each minimum
+impact parameter to be the charge radius. Then the two spectra are equal at some photon energy
+above the gold coherence bound `γ / R_Au`. -/
 theorem exists_gamma_div_radius_lt_photonFlux_eq_photonFlux_gold_proton (hs : s.charge = 79)
     (ht : t.charge = 1) (hγ : s.gamma = t.gamma) (hγt : 0 < t.gamma) (hR : 0 < t.radius)
-    (hRlt : t.radius < s.radius) (hRle : 9 * s.radius ≤ 64 * t.radius) (hα : 0 < α) :
+    (hRlt : t.radius < s.radius) (hRle : s.radius ≤ 20 * t.radius) (hα : 0 < α) :
     ∃ k, s.gamma / s.radius < k ∧
       s.photonFlux α s.radius k = t.photonFlux α t.radius k := by
   have hRs : 0 < s.radius := hR.trans hRlt
@@ -225,28 +221,29 @@ theorem exists_gamma_div_radius_lt_photonFlux_eq_photonFlux_gold_proton (hs : s.
     exact div_lt_div_of_pos_right hRlt hγt
   refine exists_gamma_div_lt_photonFlux_eq_photonFlux hγs hγt hR hα (by simp [ht]) hlt ?_
   rw [hs, ht, hγ, mul_div_mul_left _ _ hγt.ne']
-  -- The proton profile at `R_p / R_Au ≥ 9/64` is below `11`, by the upper bound
-  -- `abs_photonFluxProfile_le_mul_exp_neg` at `9/64` and monotonicity.
-  have hρ : 9 / 64 ≤ t.radius / s.radius := by rw [le_div_iff₀ hRs]; linarith
-  have hP : photonFluxProfile (t.radius / s.radius) < 11 := by
-    have hmono : photonFluxProfile (t.radius / s.radius) ≤ photonFluxProfile (9 / 64) :=
+  -- The proton profile at `R_p / R_Au ≥ 1/20` is below `24`, by the upper bound
+  -- `abs_photonFluxProfile_le_mul_exp_neg` at `1/20` and monotonicity.
+  have hρ : 1 / 20 ≤ t.radius / s.radius := by rw [le_div_iff₀ hRs]; linarith
+  have hP : photonFluxProfile (t.radius / s.radius) < 24 := by
+    have hmono : photonFluxProfile (t.radius / s.radius) ≤ photonFluxProfile (1 / 20) :=
       strictAntiOn_photonFluxProfile.antitoneOn (mem_Ioi.2 (by norm_num))
         (mem_Ioi.2 (by positivity)) hρ
-    have h := (le_abs_self _).trans (abs_photonFluxProfile_le_mul_exp_neg (ξ := 9 / 64)
+    have h := (le_abs_self _).trans (abs_photonFluxProfile_le_mul_exp_neg (ξ := 1 / 20)
       (by norm_num))
-    have he : exp (-(2 * (9 / 64 : ℝ))) ≤ 1 := exp_le_one_iff.2 (by norm_num)
-    have : (1 + 9 / 64 : ℝ) ^ 3 / (9 / 64) * exp (-(2 * (9 / 64))) < 11 := by
-      nlinarith [exp_pos (-(2 * (9 / 64 : ℝ)))]
+    have he : exp (-(2 * (1 / 20 : ℝ))) ≤ 1 := exp_le_one_iff.2 (by norm_num)
+    have : (1 + 1 / 20 : ℝ) ^ 3 / (1 / 20) * exp (-(2 * (1 / 20))) < 24 := by
+      nlinarith [exp_pos (-(2 * (1 / 20 : ℝ)))]
     linarith
-  -- The gold profile at `1` is at least `exp (-4) / 2 ≥ 1/512`, by the lower bound
-  -- `exp_neg_div_le_photonFluxProfile` and `exp (-1/2) ≥ 1/2`; and `11 < 79² / 512`.
-  have hQ : 1 / 512 ≤ photonFluxProfile 1 := by
+  -- The gold profile at `1` is at least `exp (-4) / 2 ≥ 1/200`, by the lower bound
+  -- `exp_neg_div_le_photonFluxProfile` and `exp (-1/4) ≥ 3/4`; and `24 < 79² / 200`.
+  have hQ : 1 / 200 ≤ photonFluxProfile 1 := by
     have h := exp_neg_div_le_photonFluxProfile (ξ := 1) one_pos
     rw [show -(2 * ((1 : ℝ) + 1)) = -4 by norm_num, show (1 : ℝ) + 1 = 2 by norm_num] at h
-    have he : (1 / 2 : ℝ) ^ 8 ≤ exp (-4) := by
-      have h0 : (1 / 2 : ℝ) ≤ exp (-(1 / 2)) := by linarith [add_one_le_exp (-(1 / 2 : ℝ))]
-      calc (1 / 2 : ℝ) ^ 8 ≤ exp (-(1 / 2)) ^ 8 := by gcongr
+    have he : (3 / 4 : ℝ) ^ 16 ≤ exp (-4) := by
+      have h0 : (3 / 4 : ℝ) ≤ exp (-(1 / 4)) := by linarith [add_one_le_exp (-(1 / 4 : ℝ))]
+      calc (3 / 4 : ℝ) ^ 16 ≤ exp (-(1 / 4)) ^ 16 := by gcongr
         _ = exp (-4) := by rw [← exp_natCast_mul]; norm_num
+    have h16 : (1 / 100 : ℝ) ≤ (3 / 4) ^ 16 := by norm_num
     linarith
   linarith
 
