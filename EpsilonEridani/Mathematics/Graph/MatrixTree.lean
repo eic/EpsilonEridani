@@ -5,13 +5,9 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.Graph.IncidenceMatrix
+public import EpsilonEridani.Mathematics.Graph.LapMatrix
 public import EpsilonEridani.Mathematics.Graph.RootedForest
-public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
-public import TauCeti.Combinatorics.Graph.Simple
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import TauCeti.Combinatorics.Graph.Orientation.OfSimpleGraph
-import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Oriented
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.Order.Hom.PowersetCard
 
@@ -20,8 +16,7 @@ import TauCeti.Order.Hom.PowersetCard
 
 Let `B` be the signed incidence matrix of an orientation of a multigraph `G`, with rows indexed by
 edges and columns by vertices, and let `x` assign to each edge a weight in a commutative ring. The
-weighted Laplacian is `Λ = Bᵀ diag(x) B`. It does not depend on the orientation, self-loops do not
-contribute to it, and parallel edges contribute the sum of their weights.
+weighted Laplacian `Graph.weightedLapMatrix` is `Λ = Bᵀ diag(x) B`.
 
 The rows of `Λ` sum to zero, so its determinant carries no information; the principal minors do.
 Deleting the rows and columns of a set `R` of vertices leaves a matrix with determinant
@@ -34,20 +29,8 @@ The proof expands the minor by the Cauchy–Binet formula. The term of a set `T`
 square of a minor of `B`, times the weight of `T`, and that minor is `1` or `-1` if `T` is a forest
 rooted at `R` and `0` otherwise.
 
-## Main definitions
-
-* `Graph.weightedLapMatrix`: the weighted Laplacian matrix of a multigraph.
-* `Graph.reducedWeightedLapMatrix`: the weighted Laplacian with the rows and columns of a set of
-  vertices deleted.
-
 ## Main results
 
-* `Graph.Orientation.weightedLapMatrix_eq`: the weighted Laplacian is the same for any two
-  orientations.
-* `Graph.mulVecLin_weightedLapMatrix_inv`: for reciprocal lengths as weights, the weighted Laplacian
-  is the matrix of TauCeti's operator `Graph.edgeLaplacian`.
-* `Graph.Orientation.weightedLapMatrix_ofSimpleGraph`: for a simple graph with unit weights, the
-  weighted Laplacian is `SimpleGraph.lapMatrix`.
 * `Graph.Orientation.det_submatrix_signedIncMatrix_eq_one_or_eq_neg_one` and
   `Graph.Orientation.det_submatrix_signedIncMatrix_eq_zero`: the square minors of the incidence
   matrix on the columns off `R`.
@@ -76,131 +59,6 @@ open Finset Matrix
 namespace Graph
 
 variable {α β K : Type*} {G : Graph α β} [DecidableEq V(G)]
-
-/-! ### The weighted Laplacian -/
-
-section Laplacian
-
-variable [Fintype E(G)]
-
-/-- The *weighted Laplacian* of a multigraph with chosen edge ends and edge weights `x`: the matrix
-`Λ v w = ∑ e, B e v * x e * B e w`, with `B` the signed incidence matrix. -/
-def weightedLapMatrix [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K) :
-    Matrix V(G) V(G) K :=
-  Matrix.of fun v w =>
-    ∑ e, signedIncMatrix K tail head e v * x e * signedIncMatrix K tail head e w
-
-/-- The entries of the weighted Laplacian. -/
-theorem weightedLapMatrix_apply [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K)
-    (v w : V(G)) :
-    weightedLapMatrix tail head x v w =
-      ∑ e, signedIncMatrix K tail head e v * x e * signedIncMatrix K tail head e w := (rfl)
-
-/-- The weighted Laplacian factors through the signed incidence matrix as `Bᵀ diag(x) B`. -/
-theorem weightedLapMatrix_eq_mul [NonAssocRing K] [DecidableEq E(G)] (tail head : E(G) → V(G))
-    (x : E(G) → K) :
-    weightedLapMatrix tail head x =
-      (signedIncMatrix K tail head)ᵀ * diagonal x * signedIncMatrix K tail head := by
-  ext v w
-  rw [Matrix.mul_apply]
-  simp only [weightedLapMatrix_apply, mul_diagonal, transpose_apply]
-
-/-- The weighted Laplacian is symmetric. -/
-theorem isSymm_weightedLapMatrix [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K) :
-    (weightedLapMatrix tail head x).IsSymm := by
-  ext v w
-  simp only [transpose_apply, weightedLapMatrix_apply, signedIncMatrix_apply]
-  exact sum_congr rfl fun e _ => by split_ifs <;> simp
-
-/-- The rows of the weighted Laplacian sum to zero. -/
-@[simp]
-theorem sum_weightedLapMatrix_apply [NonAssocRing K] [Fintype V(G)] (tail head : E(G) → V(G))
-    (x : E(G) → K) (v : V(G)) : ∑ w, weightedLapMatrix tail head x v w = 0 := by
-  simp_rw [weightedLapMatrix_apply]
-  rw [sum_comm]
-  simp [← mul_sum]
-
-/-- The weighted Laplacian does not depend on the orientation. -/
-theorem Orientation.weightedLapMatrix_eq [NonAssocRing K] (o o' : G.Orientation) (x : E(G) → K) :
-    weightedLapMatrix o.tail o.head x = weightedLapMatrix o'.tail o'.head x := by
-  ext v w
-  simp only [weightedLapMatrix_apply]
-  refine sum_congr rfl fun e _ => ?_
-  -- The two orientations agree on `e` or are opposite, which changes both factors by a sign.
-  obtain ⟨ht, hh⟩ | ⟨ht, hh⟩ := (o.isLink e).eq_and_eq_or_eq_and_eq (o'.isLink e)
-  · simp only [signedIncMatrix_apply, Subtype.ext ht, Subtype.ext hh]
-  · simp only [signedIncMatrix_apply, Subtype.ext ht, Subtype.ext hh]
-    split_ifs <;> simp
-
-/-- For the reciprocals of rational edge lengths as weights, the weighted Laplacian is the matrix of
-the Laplacian operator `Graph.edgeLaplacian`. -/
-theorem mulVecLin_weightedLapMatrix_inv [Field K] [Fintype V(G)] (tail head : E(G) → V(G))
-    (length : E(G) → ℚ) :
-    (weightedLapMatrix tail head fun e => (length e : K)⁻¹).mulVecLin =
-      edgeLaplacian K tail head length := by
-  classical
-  refine LinearMap.ext fun f => funext fun v => ?_
-  have hd : signedIncMatrix K tail head *ᵥ f = edgeDifferential tail head f := by
-    rw [← mulVecLin_apply, ← edgeDifferentialLinear_eq_mulVecLin, edgeDifferentialLinear_apply]
-  rw [weightedLapMatrix_eq_mul, mulVecLin_apply, ← mulVec_mulVec, hd, edgeLaplacian_apply,
-    edgeDivergence_apply]
-  simp only [mulVec, dotProduct, mul_diagonal, transpose_apply, signedIncMatrix_apply]
-  exact sum_congr rfl fun e _ => by split_ifs <;> ring
-
-/-- **The weighted Laplacian of a simple graph.** For the multigraph of a simple graph `H` with unit
-weights, the weighted Laplacian is `H.lapMatrix`, with the vertices of `H` identified with those of
-the multigraph by `SimpleGraph.ofSimpleGraphVertexEquiv`. -/
-theorem Orientation.weightedLapMatrix_ofSimpleGraph [NonAssocRing K] {V : Type*} [Fintype V]
-    [DecidableEq V] {H : SimpleGraph V} [DecidableRel H.Adj] [DecidableEq V(ofSimpleGraph H)]
-    [Fintype E(ofSimpleGraph H)] (o : (ofSimpleGraph H).Orientation) :
-    weightedLapMatrix o.tail o.head (fun _ => (1 : K)) =
-      (H.lapMatrix K).reindex H.ofSimpleGraphVertexEquiv H.ofSimpleGraphVertexEquiv := by
-  classical
-  let O := o.toDartOrientation
-  let := Fintype.ofFinite O.carrier
-  -- The edges correspond to the darts chosen by `o`.
-  let φ : E(ofSimpleGraph H) ≃ O.carrier :=
-    { toFun e := ⟨o.dart e, o.dart_mem_toDartOrientation e⟩
-      invFun d := ⟨d.val.edge, d.val.edge_mem⟩
-      left_inv e := Subtype.ext (o.dart_edge e)
-      right_inv d := Subtype.ext (o.dart_of_mem_toDartOrientation d.property) }
-  ext v w
-  rw [reindex_apply, submatrix_apply, ← H.orientedIncMatrix_mul_transpose (O := O),
-    Matrix.mul_apply, ← φ.sum_comp, weightedLapMatrix_apply]
-  refine sum_congr rfl fun e _ => ?_
-  simp [φ, signedIncMatrix_apply, SimpleGraph.orientedIncMatrix_apply, Subtype.ext_iff]
-
-/-- The *reduced weighted Laplacian* of a multigraph: the weighted Laplacian with the rows and
-columns of the vertices in `R` deleted. -/
-def reducedWeightedLapMatrix [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K)
-    (R : Set V(G)) : Matrix {v : V(G) // v ∉ R} {v : V(G) // v ∉ R} K :=
-  (weightedLapMatrix tail head x).submatrix Subtype.val Subtype.val
-
-/-- The reduced weighted Laplacian is the principal submatrix of the weighted Laplacian on the
-vertices off `R`. -/
-theorem reducedWeightedLapMatrix_def [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K)
-    (R : Set V(G)) :
-    reducedWeightedLapMatrix tail head x R =
-      (weightedLapMatrix tail head x).submatrix Subtype.val Subtype.val := (rfl)
-
-/-- The entries of the reduced weighted Laplacian are those of the weighted Laplacian. -/
-@[simp]
-theorem reducedWeightedLapMatrix_apply [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K)
-    (R : Set V(G)) (v w : {v : V(G) // v ∉ R}) :
-    reducedWeightedLapMatrix tail head x R v w = weightedLapMatrix tail head x v w := (rfl)
-
-/-- The reduced weighted Laplacian is symmetric. -/
-theorem isSymm_reducedWeightedLapMatrix [NonAssocRing K] (tail head : E(G) → V(G)) (x : E(G) → K)
-    (R : Set V(G)) : (reducedWeightedLapMatrix tail head x R).IsSymm :=
-  (isSymm_weightedLapMatrix tail head x).submatrix _
-
-/-- The reduced weighted Laplacian does not depend on the orientation. -/
-theorem Orientation.reducedWeightedLapMatrix_eq [NonAssocRing K] (o o' : G.Orientation)
-    (x : E(G) → K) (R : Set V(G)) :
-    reducedWeightedLapMatrix o.tail o.head x R = reducedWeightedLapMatrix o'.tail o'.head x R := by
-  rw [reducedWeightedLapMatrix_def, o.weightedLapMatrix_eq o', reducedWeightedLapMatrix_def]
-
-end Laplacian
 
 /-! ### Minors of the incidence matrix -/
 
@@ -288,11 +146,18 @@ private theorem det_submatrix_signedIncMatrix_ne_zero_iff_of_isDomain [CommRing 
     refine hf (funext fun i => ?_)
     obtain ⟨r, hr, hir⟩ := h (c i)
     rw [Pi.zero_apply, ← extend_apply_val c f i]
-    refine (o.eq_of_reachable_restrict ?_ hir).trans (extend_apply_of_mem c f hr)
-    rintro e ⟨j, hj⟩
-    obtain rfl := Subtype.ext hj
-    simpa only [Function.comp_apply, edgeDifferential_apply, Pi.zero_apply, sub_eq_zero] using
-      congrFun hM j
+    refine (hir.eq_of_forall_isLink_subtype (vertexSet_restrict ..).subset _ ?_).trans
+      (extend_apply_of_mem c f hr)
+    intro e a b he
+    obtain ⟨⟨j, rfl⟩, he⟩ := (restrict_isLink ..).mp he
+    have hj : Function.extend (fun i => (c i).val) f 0 (o.tail (g j)) =
+        Function.extend (fun i => (c i).val) f 0 (o.head (g j)) := by
+      simpa only [Function.comp_apply, edgeDifferential_apply, Pi.zero_apply, sub_eq_zero] using
+        congrFun hM j
+    obtain ⟨ht, hh⟩ | ⟨ht, hh⟩ := (o.isLink (g j)).eq_and_eq_or_eq_and_eq he
+    · rwa [Subtype.ext ht, Subtype.ext hh] at hj
+    · rw [Subtype.ext ht, Subtype.ext hh] at hj
+      exact hj.symm
 
 /-- The minors over `K` are the images of the integer minors, which are `0`, `1` or `-1`, the
 nonzero ones exactly on the forests rooted at `R`. -/

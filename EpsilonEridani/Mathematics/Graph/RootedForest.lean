@@ -163,12 +163,17 @@ theorem isRootedForest_iff_isSpanningForest
     ⟨hs, hxy.trans (hys.mono restrict_le)⟩
   exact hxr.trans (hrs ▸ hys.symm)
 
-/-- **Several roots in a connected graph.** In a connected graph the forests rooted at a nonempty
-set `R` are the spanning `|R|`-forests that join no two vertices of `R`. -/
-theorem Connected.isRootedForest_iff_isSpanningKForest [Finite V(G)] (hG : G.Connected)
-    (hR : R.Nonempty) :
+/-- **Several roots in a connected graph.** In a connected graph the forests rooted at a set `R`
+of vertices are the spanning `|R|`-forests that join no two vertices of `R`. -/
+theorem Connected.isRootedForest_iff_isSpanningKForest [Finite V(G)] (hG : G.Connected) :
     G.IsRootedForest R F ↔ G.IsSpanningKForest R.ncard F ∧
       ∀ r ∈ R, ∀ s ∈ R, (G.restrict F).Reachable r s → r = s := by
+  obtain rfl | hR := R.eq_empty_or_nonempty
+  · -- Both sides are false: `G` has a vertex, which no root can reach.
+    obtain ⟨v, hv⟩ := hG.nonempty
+    refine iff_of_false (fun hF => ?_) fun h => not_isSpanningKForest_zero (ncard_empty _ ▸ h.1)
+    obtain ⟨r, ⟨hr, -⟩, -⟩ := hF.existsUnique_reachable ⟨v, hv⟩
+    exact hr
   rw [isRootedForest_iff_componentCount_restrict_eq,
     isSpanningKForest_iff_componentCount_restrict_eq_of_connected hG]
   have := (ncard_pos R.toFinite).mpr hR

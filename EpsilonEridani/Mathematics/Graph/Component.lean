@@ -109,9 +109,30 @@ theorem Walk.eq_of_forall_isLink {δ : Sort*} (p : G.Walk x y) (f : α → δ)
   | nil => rfl
   | cons e hlink p ih => exact (hf hlink).trans ih
 
+/-- A function identifying the endpoints of every edge identifies any two reachable vertices. -/
+theorem Reachable.eq_of_forall_isLink {δ : Sort*} (h : G.Reachable x y) (f : α → δ)
+    (hf : ∀ ⦃e a b⦄, G.IsLink e a b → f a = f b) : f x = f y :=
+  h.elim fun p => p.eq_of_forall_isLink f hf
+
+/-- A function on a set of points containing the vertices of `G`, such as the vertex set of `G` or
+of a larger graph, that identifies the endpoints of every edge of `G` identifies any two reachable
+vertices. -/
+theorem Reachable.eq_of_forall_isLink_subtype {δ : Sort*} {s : Set α} {x y : s}
+    (h : G.Reachable x y) (hs : V(G) ⊆ s) (f : s → δ)
+    (hf : ∀ ⦃e⦄ ⦃a b : s⦄, G.IsLink e a b → f a = f b) : f x = f y := by
+  obtain ⟨x, hx⟩ := x
+  obtain ⟨y, hy⟩ := y
+  dsimp only at h
+  obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp h
+  clear h
+  induction p with
+  | nil => rfl
+  | cons e hlink p ih =>
+    exact (hf (a := ⟨_, hx⟩) (b := ⟨_, hs hlink.right_mem⟩) hlink).trans (ih _ hy)
+
 /-- In a graph without edges, reachable vertices coincide. -/
 theorem Reachable.eq_of_edgeSet_eq_empty (h : G.Reachable x y) (hG : E(G) = ∅) : x = y := by
-  exact h.elim fun p => p.eq_of_forall_isLink id fun _ _ _ he => by
+  exact h.eq_of_forall_isLink id fun _ _ _ he => by
     have hm := he.edge_mem
     simp [hG] at hm
 
