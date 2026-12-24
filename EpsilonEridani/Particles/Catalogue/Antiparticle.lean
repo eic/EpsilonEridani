@@ -26,8 +26,10 @@ This file defines negation of `AdditiveQuantumNumbers` and the antiparticle map
   hypothesis is needed: a spin-`1/2` record with vanishing additive numbers and a recorded parity
   is ill formed, and its parity changes sign.
 
-A record that is a fixed point of `QuantumRecord.antiparticle`, in the sense of
-`Function.IsFixedPt`, is the record of a self-conjugate species. Negation of the additive numbers
+A species is called self-conjugate when its record is a fixed point of
+`QuantumRecord.antiparticle`, in the sense of `Function.IsFixedPt`. This is a condition on quantum
+numbers only: a record does not determine the species, and muonium (`e⁻μ⁺`) has a fixed-point
+record although antimuonium is a distinct state. Negation of the additive numbers
 also maps the Gell-Mann–Nishijima relation at isospin projection `I₃` to the relation at `-I₃`,
 so the charges of an antimultiplet are the negated charges of the multiplet.
 
@@ -169,8 +171,8 @@ theorem isAllZero_of_isFixedPt_antiparticle {q : QuantumRecord}
   rw [← AdditiveQuantumNumbers.neg_eq_self_iff, ← toAdditiveQuantumNumbers_antiparticle,
     h.eq]
 
-/-- A well-formed record is its own antiparticle, the record of a self-conjugate species,
-exactly when all its additive quantum numbers vanish. -/
+/-- A well-formed record is its own antiparticle exactly when all its additive quantum numbers
+vanish. -/
 theorem IsWellFormed.isFixedPt_antiparticle_iff {q : QuantumRecord} (h : q.IsWellFormed) :
     Function.IsFixedPt QuantumRecord.antiparticle q ↔ q.toAdditiveQuantumNumbers.IsAllZero := by
   refine ⟨isAllZero_of_isFixedPt_antiparticle, fun hz => ?_⟩
