@@ -35,7 +35,7 @@ the canonical relabelling `Graph.contractContractEquiv` of the two vertex quotie
 (`Graph.contractContractIso`). In particular contractions of two edge sets commute
 (`Graph.contractCommIso`). These are the identities by which contracting nested or disjoint
 subgraphs of a Feynman graph one after another agrees with contracting them together.
-The construction also commutes with graph isomorphisms (`EpsilonEridani.GraphIso.contractIso`),
+The construction also commutes with graph isomorphisms (`EpsilonEridani.Graph.Iso.contractIso`),
 using TauCeti's `Graph.Iso.subgraphIso` on the spanning restrictions and
 `Graph.Iso.connectedComponentEquiv` on their components.
 -/
@@ -517,9 +517,9 @@ end ContractContract
 
 end Graph
 
-namespace EpsilonEridani.GraphIso
+namespace EpsilonEridani.Graph.Iso
 
-open _root_.Graph _root_.Graph.Iso EpsilonEridani.Graph
+open _root_.Graph _root_.Graph.Iso EpsilonEridani
 
 variable {α' β' : Type*} {H : Graph α' β'} {F' : Set β'}
 
@@ -527,14 +527,14 @@ variable {α' β' : Type*} {H : Graph α' β'} {F' : Set β'}
 noncomputable def contractVertexEquiv (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') : V(G.contract F) ≃ V(H.contract F') :=
   (G.contractVertexEquiv F).symm.trans
-    ((restrictIso f F h).connectedComponentEquiv.trans (H.contractVertexEquiv F'))
+    ((f.restrictIso F h).connectedComponentEquiv.trans (H.contractVertexEquiv F'))
 
 /-- The induced equivalence on contracted vertices maps the class of `x` to the class of its
 image under the original isomorphism. -/
 @[simp]
 theorem coe_contractVertexEquiv_apply (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (x : V(G)) :
-    (contractVertexEquiv f F h ⟨G.contractVertex F x,
+    (f.contractVertexEquiv F h ⟨G.contractVertex F x,
       contractVertex_mem_vertexSet_iff.mpr x.property⟩).val =
         H.contractVertex F' (f.vertexEquiv x) := by
   have hx : (x : α) ∈ V(G.restrict F) := by
@@ -550,10 +550,10 @@ theorem coe_contractVertexEquiv_apply (f : Iso G H) (F : Set β)
 @[simp]
 theorem coe_contractVertexEquiv_symm_apply (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (y : V(H)) :
-    ((contractVertexEquiv f F h).symm ⟨H.contractVertex F' y,
+    ((f.contractVertexEquiv F h).symm ⟨H.contractVertex F' y,
       contractVertex_mem_vertexSet_iff.mpr y.property⟩).val =
         G.contractVertex F (f.vertexEquiv.symm y) := by
-  have hxy : (contractVertexEquiv f F h).symm
+  have hxy : (f.contractVertexEquiv F h).symm
       ⟨H.contractVertex F' y, contractVertex_mem_vertexSet_iff.mpr y.property⟩ =
         ⟨G.contractVertex F (f.vertexEquiv.symm y),
           contractVertex_mem_vertexSet_iff.mpr (f.vertexEquiv.symm y).property⟩ := by
@@ -566,9 +566,9 @@ theorem coe_contractVertexEquiv_symm_apply (f : Iso G H) (F : Set β)
 contracted vertex is the class of the original vertex. -/
 theorem contractVertexEquiv_eq_iff (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (z : V(G)) (u : V(G.contract F)) :
-    H.contractVertex F' (f.vertexEquiv z) = (contractVertexEquiv f F h u).val ↔
+    H.contractVertex F' (f.vertexEquiv z) = (f.contractVertexEquiv F h u).val ↔
       G.contractVertex F z = u.val := by
-  rw [← coe_contractVertexEquiv_apply f F h z, Subtype.val_inj, Equiv.apply_eq_iff_eq,
+  rw [← f.coe_contractVertexEquiv_apply F h z, Subtype.val_inj, Equiv.apply_eq_iff_eq,
     Subtype.ext_iff]
 
 /-- The equivalence on surviving edges, obtained by restricting the original edge equivalence. -/
@@ -584,7 +584,7 @@ def contractEdgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
 @[simp]
 theorem coe_contractEdgeEquiv_apply (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (e : E(G.contract F)) :
-    (contractEdgeEquiv f F h e).val =
+    (f.contractEdgeEquiv F h e).val =
       f.edgeEquiv ⟨e, edgeSet_contract_subset e.property⟩ := by
   have he : ((Equiv.subtypeSubtypeEquivSubtype
       (fun {_} he => edgeSet_contract_subset he)).symm e).val =
@@ -596,7 +596,7 @@ theorem coe_contractEdgeEquiv_apply (f : Iso G H) (F : Set β)
 @[simp]
 theorem coe_contractEdgeEquiv_symm_apply (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (e : E(H.contract F')) :
-    ((contractEdgeEquiv f F h).symm e).val =
+    ((f.contractEdgeEquiv F h).symm e).val =
       f.edgeEquiv.symm ⟨e, edgeSet_contract_subset e.property⟩ := by
   have he : ((Equiv.subtypeSubtypeEquivSubtype
       (fun {_} he => edgeSet_contract_subset he)).symm e).val =
@@ -608,8 +608,8 @@ theorem coe_contractEdgeEquiv_symm_apply (f : Iso G H) (F : Set β)
 The induced maps transport surviving edges and quotient classes. -/
 noncomputable def contractIso (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
     Iso (G.contract F) (H.contract F') where
-  vertexEquiv := contractVertexEquiv f F h
-  edgeEquiv := contractEdgeEquiv f F h
+  vertexEquiv := f.contractVertexEquiv F h
+  edgeEquiv := f.contractEdgeEquiv F h
   map_isLink_iff e x y := by
     let e₀ : E(G) := ⟨e, edgeSet_contract_subset e.property⟩
     have he : (e : β) ∉ F := notMem_of_mem_edgeSet_contract e.property
@@ -622,25 +622,25 @@ noncomputable def contractIso (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F
       let b₀ : V(H) := ⟨b, hab.right_mem⟩
       refine ⟨f.vertexEquiv.symm a₀, f.vertexEquiv.symm b₀, ?_, ?_, ?_⟩
       · simpa [a₀, b₀, e₀] using f.symm.map_isLink hab
-      · exact (contractVertexEquiv_eq_iff f F h (f.vertexEquiv.symm a₀) x).mp
+      · exact (f.contractVertexEquiv_eq_iff F h (f.vertexEquiv.symm a₀) x).mp
           (by simpa only [Equiv.apply_symm_apply] using ha)
-      · exact (contractVertexEquiv_eq_iff f F h (f.vertexEquiv.symm b₀) y).mp
+      · exact (f.contractVertexEquiv_eq_iff F h (f.vertexEquiv.symm b₀) y).mp
           (by simpa only [Equiv.apply_symm_apply] using hb)
     · rintro ⟨a, b, hab, ha, hb⟩
       let a₀ : V(G) := ⟨a, hab.left_mem⟩
       let b₀ : V(G) := ⟨b, hab.right_mem⟩
       exact ⟨f.vertexEquiv a₀, f.vertexEquiv b₀, f.map_isLink hab,
-        (contractVertexEquiv_eq_iff f F h a₀ x).mpr ha,
-        (contractVertexEquiv_eq_iff f F h b₀ y).mpr hb⟩
+        (f.contractVertexEquiv_eq_iff F h a₀ x).mpr ha,
+        (f.contractVertexEquiv_eq_iff F h b₀ y).mpr hb⟩
 
 /-- The vertex equivalence of the contracted graph isomorphism is the transport of classes. -/
 @[simp]
 theorem contractIso_vertexEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
-    (contractIso f F h).vertexEquiv = contractVertexEquiv f F h := (rfl)
+    (f.contractIso F h).vertexEquiv = f.contractVertexEquiv F h := (rfl)
 
 /-- The edge equivalence of the contracted graph isomorphism is the transport of surviving edges. -/
 @[simp]
 theorem contractIso_edgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
-    (contractIso f F h).edgeEquiv = contractEdgeEquiv f F h := (rfl)
+    (f.contractIso F h).edgeEquiv = f.contractEdgeEquiv F h := (rfl)
 
-end EpsilonEridani.GraphIso
+end EpsilonEridani.Graph.Iso

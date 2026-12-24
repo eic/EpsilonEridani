@@ -29,7 +29,7 @@ parts. The degree functions are explicit, as they can depend on field and vertex
 
 public section
 
-open Set Graph EpsilonEridani.GraphIso
+open Set Graph EpsilonEridani
 open scoped Graph
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
@@ -41,27 +41,26 @@ variable {α β α' β' : Type*} {G : Graph α β} {H : Graph α' β'}
 theorem isZimmermannForest_subgraphFamilyEquiv_iff (f : G.Iso H)
     (M : {M : Set (Graph α β) // M ⊆ Iic G})
     (hω : ∀ S : Iic G, S.val ∈ M.val → (0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)) :
-    IsZimmermannForest ω' H (subgraphFamilyEquiv f M).val ↔ IsZimmermannForest ω G M.val := by
+    IsZimmermannForest ω' H (f.subgraphFamilyEquiv M).val ↔ IsZimmermannForest ω G M.val := by
   rw [isZimmermannForest_iff, isZimmermannForest_iff]
-  refine and_congr ?_ (pairwise_subgraphFamilyEquiv_iff f M fun S T => ?_)
-  · simpa only [SetCoe.forall] using ((subgraphFamilyMemberEquiv f M).forall_congr
+  refine and_congr ?_ (f.pairwise_subgraphFamilyEquiv_iff M fun S T => ?_)
+  · simpa only [SetCoe.forall] using ((f.subgraphFamilyMemberEquiv M).forall_congr
       (p := fun S => IsRenormalizationPart ω G S.val)
       (q := fun T => IsRenormalizationPart ω' H T.val) fun S => by
-        rw [coe_subgraphFamilyMemberEquiv_apply f]
+        rw [f.coe_subgraphFamilyMemberEquiv_apply]
         let T : Iic G := ⟨S, M.property S.property⟩
         exact (isRenormalizationPart_mapSubgraph_iff f T (hω T S.property)).symm).symm
   · simp only [TauCeti.nestedOrDisjoint_def, f.mapSubgraph_le_mapSubgraph_iff,
-      disjoint_mapSubgraph_iff f, Subtype.mk_le_mk]
+      f.disjoint_mapSubgraph_iff, Subtype.mk_le_mk]
 
 /-- Isomorphism transport preserves and reflects normal forests, since it sends the ambient
 graph to the ambient graph. -/
 theorem isNormalForest_subgraphFamilyEquiv_iff (f : G.Iso H)
     (M : {M : Set (Graph α β) // M ⊆ Iic G})
     (hω : ∀ S : Iic G, S.val ∈ M.val → (0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)) :
-    IsNormalForest ω' H (subgraphFamilyEquiv f M).val ↔ IsNormalForest ω G M.val := by
-  have htop : H ∈ (subgraphFamilyEquiv f M).val ↔ G ∈ M.val := by
-    simpa only [f.mapSubgraph_top, Iic.coe_top] using
-      mapSubgraph_mem_subgraphFamilyEquiv_iff f M ⊤
+    IsNormalForest ω' H (f.subgraphFamilyEquiv M).val ↔ IsNormalForest ω G M.val := by
+  have htop : H ∈ (f.subgraphFamilyEquiv M).val ↔ G ∈ M.val := by
+    simpa only [f.mapSubgraph_top, Iic.coe_top] using f.mapSubgraph_mem_subgraphFamilyEquiv_iff M ⊤
   simpa only [isNormalForest_iff] using
     and_congr (isZimmermannForest_subgraphFamilyEquiv_iff f M hω) (not_congr htop)
 
@@ -73,12 +72,12 @@ def disjointPartsEquiv (f : G.Iso H)
     {M : Set (Graph α' β') // IsNormalForest ω' H M ∧ M.PairwiseDisjoint id} :=
   (Equiv.subtypeSubtypeEquivSubtype (p := (· ⊆ Iic G))
     (fun {_} h => h.1.isZimmermannForest.subset_Iic)).symm.trans
-    (((subgraphFamilyEquiv f).subtypeEquiv (fun M => by
+    ((f.subgraphFamilyEquiv.subtypeEquiv (fun M => by
       refine (and_congr (isNormalForest_subgraphFamilyEquiv_iff f M fun S _ => hω S) ?_).symm
       unfold Set.PairwiseDisjoint
-      exact pairwise_subgraphFamilyEquiv_iff f M
+      exact f.pairwise_subgraphFamilyEquiv_iff M
         (r := Function.onFun Disjoint id) (r' := Function.onFun Disjoint id) fun S T =>
-          disjoint_mapSubgraph_iff f ⟨S, M.property S.property⟩
+          f.disjoint_mapSubgraph_iff ⟨S, M.property S.property⟩
             ⟨T, M.property T.property⟩)).trans
       (Equiv.subtypeSubtypeEquivSubtype (fun {_} h => h.1.isZimmermannForest.subset_Iic)))
 
@@ -86,7 +85,7 @@ private theorem coe_disjointPartsEquiv_eq (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     (disjointPartsEquiv f hω M).val =
-      (subgraphFamilyEquiv f ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩).val := by
+      (f.subgraphFamilyEquiv ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩).val := by
   simp [disjointPartsEquiv]
 
 /-- The bijection of coproduct indices transports each individual renormalisation part. -/
@@ -95,7 +94,7 @@ theorem coe_disjointPartsEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     (disjointPartsEquiv f hω M).val = f.mapSubgraph '' (Subtype.val ⁻¹' M.val) := by
-  rw [coe_disjointPartsEquiv_eq, coe_subgraphFamilyEquiv_apply f]
+  rw [coe_disjointPartsEquiv_eq, f.coe_subgraphFamilyEquiv_apply]
 
 /-- Inverse transport of coproduct indices maps each renormalisation part back. -/
 @[simp]
@@ -111,7 +110,7 @@ def disjointPartsMemberEquiv (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     M.val ≃ (disjointPartsEquiv f hω M).val :=
-  (subgraphFamilyMemberEquiv f ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩).trans
+  (f.subgraphFamilyMemberEquiv ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩).trans
     (Set.equivOfEq (coe_disjointPartsEquiv_eq f hω M).symm)
 
 /-- Individual parts in the transported index are the isomorphic images of the original parts. -/
@@ -148,10 +147,10 @@ noncomputable def disjointPartsContractIso (f : G.Iso H)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     Iso (G.contract (⋃ γ ∈ M.val, E(γ)))
       (H.contract (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ))) :=
-  contractIso f _ (by
+  f.contractIso _ (by
     rw [coe_disjointPartsEquiv_apply]
-    simpa only [coe_subgraphFamilyEquiv_apply f] using
-      (biUnion_edgeSet_subgraphFamilyEquiv f
+    simpa only [f.coe_subgraphFamilyEquiv_apply] using
+      (f.biUnion_edgeSet_subgraphFamilyEquiv
         ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩).symm)
 
 /-- The cograph isomorphism sends the class of each vertex to the class of its image. -/
@@ -162,7 +161,7 @@ theorem coe_disjointPartsContractIso_vertexEquiv_apply (f : G.Iso H)
     ((disjointPartsContractIso f hω M).vertexEquiv ⟨G.contractVertex _ x,
       contractVertex_mem_vertexSet_iff.mpr x.property⟩).val =
         H.contractVertex (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ)) (f.vertexEquiv x) := by
-  rw [disjointPartsContractIso, contractIso_vertexEquiv f, coe_contractVertexEquiv_apply f]
+  rw [disjointPartsContractIso, f.contractIso_vertexEquiv, f.coe_contractVertexEquiv_apply]
 
 /-- The cograph isomorphism transports surviving edges by the original edge equivalence. -/
 @[simp]
@@ -172,6 +171,6 @@ theorem coe_disjointPartsContractIso_edgeEquiv_apply (f : G.Iso H)
     (e : E(G.contract (⋃ γ ∈ M.val, E(γ)))) :
     ((disjointPartsContractIso f hω M).edgeEquiv e).val =
       f.edgeEquiv ⟨e, EpsilonEridani.Graph.edgeSet_contract_subset e.property⟩ := by
-  rw [disjointPartsContractIso, contractIso_edgeEquiv f, coe_contractEdgeEquiv_apply f]
+  rw [disjointPartsContractIso, f.contractIso_edgeEquiv, f.coe_contractEdgeEquiv_apply]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization
