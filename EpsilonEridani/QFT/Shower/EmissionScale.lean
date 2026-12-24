@@ -193,6 +193,20 @@ private theorem continuousWithinAt_sudakov_Iic
   ((continuousOn_Iic_of_continuousWithinAt hc fun t ht => (hD t ht).continuousAt) x hx).mono
     (Iic_subset_Iic.2 hx)
 
+/-- The Sudakov factor `sudakov K s T` increases with the lower scale `s` up to the hard scale, for
+a non-negative kernel: its derivative there is the Sudakov density. -/
+theorem monotoneOn_sudakov_Iic (hK0 : ∀ t < T, 0 ≤ K t)
+    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
+    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) :
+    MonotoneOn (fun s => sudakov K s T) (Iic T) := by
+  refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun t => K t * sudakov K t T)
+    (convex_Iic T) (continuousOn_Iic_of_continuousWithinAt hc fun t ht => (hD t ht).continuousAt)
+    (fun t ht => ?_) fun t ht => ?_
+  · rw [interior_Iic] at ht
+    exact (hD t ht).hasDerivWithinAt
+  · rw [interior_Iic] at ht
+    exact mul_sudakov_nonneg (hK0 t ht) T
+
 /-- The Sudakov density is integrable on every left-infinite interval of scales below the hard
 scale, when the Sudakov factor, with the Sudakov density as its derivative below `T`, has a limit
 at `-∞`. -/
@@ -248,6 +262,25 @@ theorem emissionLaw_Iic_of_tendsto (hK0 : ∀ t < T, 0 ≤ K t)
 theorem emissionLaw_Iic_of_ge (hx : T ≤ x) :
     emissionLaw K T (Iic x) = emissionLaw K T (Iic T) := by
   rw [emissionLaw_inter_Iic measurableSet_Iic, Iic_inter_Iic, inf_eq_right.2 hx]
+
+/-- `emissionLaw` has total mass at most one, whether or not the integrated kernel diverges as the
+scale falls: the Sudakov factor increases to `1` at the hard scale from a limit `L ≥ 0` at `-∞`,
+and the total mass is `1 - L` (`emissionLaw_Iic_of_tendsto`). -/
+theorem emissionLaw_univ_le_one (hK0 : ∀ t < T, 0 ≤ K t)
+    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
+    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) :
+    emissionLaw K T univ ≤ 1 := by
+  have hg : Monotone fun s => sudakov K (min s T) T := fun s s' hss' =>
+    monotoneOn_sudakov_Iic hK0 hD hc (min_le_right s T) (min_le_right s' T)
+      (min_le_min_right T hss')
+  have hL := tendsto_atBot_ciInf hg ⟨0, by
+    rintro _ ⟨t, rfl⟩
+    exact (sudakov_pos K _ T).le⟩
+  have hL0 : 0 ≤ ⨅ s, sudakov K (min s T) T := le_ciInf fun s => (sudakov_pos K _ T).le
+  rw [emissionLaw_inter_Iic MeasurableSet.univ, univ_inter,
+    emissionLaw_Iic_of_tendsto hK0 hD hc (hL.congr' ((eventually_le_atBot T).mono fun t ht => by
+      simp only [min_eq_left ht])) le_rfl, sudakov_self, ENNReal.ofReal_le_one]
+  linarith
 
 /-- **The distribution function of `emissionLaw` is `emissionCDF`**, at every scale: below the
 hard scale it is the Sudakov factor, and above it the mass is exhausted. -/
