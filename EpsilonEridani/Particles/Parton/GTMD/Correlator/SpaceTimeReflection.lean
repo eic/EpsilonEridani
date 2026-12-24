@@ -294,8 +294,7 @@ theorem regularQuarkCorrelatorMatrix_spaceTimeReflection_gamma_inl_zero_mul
   -- The endLift law has the reflected insertion `(S† γ⁰ Γ S)*`, which is `γ⁰ (S Γ* S)`.
   have hA := chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul Γ
   rw [regularQuarkCorrelatorMatrix_spaceTimeReflection_endLift ρ _ f L hκ hρ hW hψ hΘ Λ _ vs us
-    fun i j => hA ▸ h i j]
-  congr 2
+    fun i j => hA ▸ h i j, regularQuarkCorrelatorMatrix_congr_spin W ρ ψ _ f L Λ hA.symm vs us h]
 
 omit hκ hρ hW hψ in
 /-- If space-time reflection carries a Dirac structure `Γ` to a multiple `c • Γ`, the profile with
@@ -339,10 +338,11 @@ theorem regularQuarkCorrelatorMatrix_spaceTimeReflection_gamma_inl_zero_mul_of_e
   rw [regularQuarkCorrelatorMatrix_spaceTimeReflection_gamma_inl_zero_mul ρ f L hκ hρ hW hψ hΘ Λ Γ
     vs us h']
   -- Replace the reflected insertion `γ⁰ (S Γ* S)` by `c • γ⁰ Γ`, then pull out the real `c`.
-  rw [show regularQuarkCorrelatorMatrix W ρ ψ _ f L Λ vs us h' x kT =
-      regularQuarkCorrelatorMatrix W ρ ψ (c • (gamma (Sum.inl 0) * Γ)) f L Λ vs us
-        (fun i j => integrable_quarkLightFrontProfile_smul_spin W ρ ψ _ f L Λ _ _ (h i j) c) x kT
-    by congr 1; rw [hΓ, mul_smul_comm],
+  have hA : c • (gamma (Sum.inl 0) * Γ) =
+      gamma (Sum.inl 0) * (spaceTimeReflectionSpin * chiralConj Γ * spaceTimeReflectionSpin) := by
+    rw [hΓ, mul_smul_comm]
+  rw [regularQuarkCorrelatorMatrix_congr_spin W ρ ψ _ f L Λ hA vs us
+      fun i j => integrable_quarkLightFrontProfile_smul_spin W ρ ψ _ f L Λ _ _ (h i j) c,
     regularQuarkCorrelatorMatrix_smul_spin W ρ ψ _ f L Λ c vs us h]
   ext i j
   simp only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, map_mul, starRingEnd_apply, hc]

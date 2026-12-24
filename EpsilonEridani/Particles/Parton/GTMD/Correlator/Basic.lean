@@ -560,6 +560,19 @@ theorem regularQuarkCorrelatorMatrix_apply (v : ι → MomentumEigenstate T p')
     regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT i j =
       regularQuarkCorrelator W ρ ψ A f L Λ (v i) (u j) (h i j) x kT := (rfl)
 
+/-- Replacing the spin insertion by an equal one, with the integrability hypothesis transported
+along the equality, does not change the helicity matrix. This is the form in which a computed
+identity `A = A'` of insertions is used to rewrite a helicity matrix whose integrability argument
+depends on the insertion. -/
+theorem regularQuarkCorrelatorMatrix_congr_spin {A' : Module.End ℂ Dirac} (hA : A = A')
+    (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
+    (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ (v i) (u j))) (x : ℝ)
+    (kT : Transverse) :
+    regularQuarkCorrelatorMatrix W ρ ψ A' f L Λ v u (fun i j => hA ▸ h i j) x kT =
+      regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT := by
+  subst hA
+  rfl
+
 /-- Rescaling the spin insertion rescales the helicity matrix. -/
 @[simp]
 theorem regularQuarkCorrelatorMatrix_smul_spin (c : ℂ) (v : ι → MomentumEigenstate T p')
