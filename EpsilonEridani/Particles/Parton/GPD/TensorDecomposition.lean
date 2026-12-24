@@ -19,7 +19,7 @@ and a real vector `a`, the standard four structures are
 * `(Δ · a - (P · a) (Δ · n̂)) / M²` times the identity,
 * `( /n̂ (P · a) - /a) / M`.
 
-Their coefficients, in this order, are `H_T`, `E_T`, `H̃_T`, `Ẽ_T`. The
+Their coefficients, in this order, are `H_T`, `E_T`, `Htilde_T`, `Etilde_T`. The
 bilinear of the vertex divided by two gives the tensor decomposition. The
 vector `a` ranges over the vectors orthogonal to `n̂`, which allows both
 transverse projections. For a nonzero target mass and strict transfer the two projections
@@ -48,7 +48,7 @@ local notation "N" => slash K.normalizedLightConeDirection
 local notation "S₁" => diracMassShellNumerator K.pPrime M
 local notation "S₂" => diracMassShellNumerator K.p M
 
-/-- The normalized tensor vertex, with coefficients `(H_T, E_T, H̃_T, Ẽ_T)`
+/-- The normalized tensor vertex, with coefficients `(H_T, E_T, Htilde_T, Etilde_T)`
 indexed in that order. The second projection vector is `a`. -/
 def tensorGpdVertex (a : Vector 3) : (Fin 4 → ℂ) →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
   (LinearMap.proj (R := ℂ) (φ := fun _ : Fin 4 => ℂ) 0).smulRight
@@ -166,7 +166,7 @@ theorem tensorGpdSandwich_injective (hm : M ≠ 0) (ht : K.tMom < tZero M K.skew
   have hn : ⟪n̂, w⟫ₘ = 0 := by
     simp [w, K.normalizedLightConeDirection_def, K.minkowskiProduct_n_deltaOrthN_eq_zero]
   -- The second projection is the orthogonalized transfer. With H_T = 0 and
-  -- Ẽ_T = ξ E_T, only a vector and a scalar structure remain.
+  -- Etilde_T = ξ E_T, only a vector and a scalar structure remain.
   have hV : tensorGpdVertex K w c =
       (c 1 * (D : ℂ) / (2 * (M : ℂ))) • N + (c 2 * (D : ℂ) / (M : ℂ) ^ 2) • 1 := by
     rw [tensorGpdVertex_apply, h0, h3, K.minkowskiProduct_delta_normalizedLightConeDirection_eq]
