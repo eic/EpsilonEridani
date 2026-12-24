@@ -191,22 +191,33 @@ private theorem gamma5Conjugation_toLinearMap_mul_self :
   rw [gamma5Conjugation_apply]
   exact gamma5_mul_mul_gamma5_eq_self_iff.mpr (commute_gamma5_sigmaMatrix v w)
 
-/-- An algebra endomorphism preserving the range of Clifford multiplication commutes with
-chirality conjugation. -/
-theorem map_gamma5Conjugation_of_mapsTo_range_gammaMatrix
+/-- An algebra endomorphism sending every slashed vector to a chirality-odd endomorphism
+commutes with chirality conjugation. -/
+theorem map_gamma5Conjugation_of_map_gammaMatrix_odd
     (e : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ Dirac)
-    (he : Set.MapsTo e (Set.range gammaMatrix) (Set.range gammaMatrix))
+    (he : ∀ v, gamma5Conjugation (e (gammaMatrix v)) = -e (gammaMatrix v))
     (A : Module.End ℂ Dirac) :
     e (gamma5Conjugation A) = gamma5Conjugation (e A) := by
   have h : (Set.range gammaMatrix).EqOn
       (e.comp gamma5Conjugation.toAlgHom)
       (gamma5Conjugation.toAlgHom.comp e) := by
     rintro _ ⟨v, rfl⟩
-    obtain ⟨w, hw⟩ := he (Set.mem_range_self v)
-    simp [← hw]
+    simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, gamma5Conjugation_gammaMatrix, map_neg]
+      using (he v).symm
   apply AlgHom.adjoin_le_equalizer _ _ h
   rw [adjoin_range_gammaMatrix_eq_top]
   trivial
+
+/-- An algebra endomorphism preserving the range of Clifford multiplication commutes with
+chirality conjugation. -/
+theorem map_gamma5Conjugation_of_mapsTo_range_gammaMatrix
+    (e : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ Dirac)
+    (he : Set.MapsTo e (Set.range gammaMatrix) (Set.range gammaMatrix))
+    (A : Module.End ℂ Dirac) :
+    e (gamma5Conjugation A) = gamma5Conjugation (e A) :=
+  map_gamma5Conjugation_of_map_gammaMatrix_odd e (fun v => by
+    obtain ⟨w, hw⟩ := he (Set.mem_range_self v)
+    rw [← hw, gamma5Conjugation_gammaMatrix]) A
 
 /-- An algebra endomorphism commuting with chirality conjugation preserves and reflects
 membership in each chirality eigenspace. -/

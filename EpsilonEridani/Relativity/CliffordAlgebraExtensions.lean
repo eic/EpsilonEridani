@@ -37,7 +37,7 @@ computations, the chiral projectors in the Dirac representation, and the Dirac b
 
 ## Main results
 
-- `EpsilonEridani.linearIndependent_γProd_complex`: the ordered gamma products are linearly
+- `EpsilonEridani.linearIndependent_complex_γProd`: the ordered gamma products are linearly
   independent over `ℂ`.
 - `spaceTime.isHermitian_γ0_mul_γ`: each `γ⁰ γ^μ` is Hermitian.
 - `spaceTime.isHermitian_γ0_mul_γDown`: each `γ⁰ γ_μ` is Hermitian.
@@ -87,7 +87,7 @@ open spaceTime.γ
 -- Adapted from Physlib's `spaceTime.γ.linearIndependent_γProd`. In Physlib the real version
 -- could follow from this by restriction of scalars.
 /-- The ordered gamma products are linearly independent over `ℂ`. -/
-theorem linearIndependent_γProd_complex : LinearIndependent ℂ γProd := by
+theorem linearIndependent_complex_γProd : LinearIndependent ℂ γProd := by
   rw [Fintype.linearIndependent_iff]
   intro c hc t
   have h := congrArg (fun M => (star (γProd t) * M).trace) hc

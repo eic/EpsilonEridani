@@ -189,7 +189,7 @@ theorem adjoin_range_gammaMatrix_eq_top :
     rw [map_smul, gammaMatrix_basis, smul_smul]
     cases μ <;> simp [minkowskiMatrix.as_diagonal]
   have hspan : Submodule.span ℂ (Set.range γProd) = ⊤ :=
-    linearIndependent_γProd_complex.span_eq_top_of_card_eq_finrank
+    linearIndependent_complex_γProd.span_eq_top_of_card_eq_finrank
       (by simp [Module.finrank_matrix])
   have htop : S = ⊤ := by
     rw [← Algebra.toSubmodule_eq_top, eq_top_iff, ← hspan]
@@ -244,6 +244,32 @@ noncomputable def diracLorentzTransport (L : QuadraticMap.IsometryEquiv Q Q) :
   diracCliffordRepresentationComplex.symm.trans
     ((Algebra.TensorProduct.congr (AlgEquiv.refl : ℂ ≃ₐ[ℂ] ℂ)
       (CliffordAlgebra.equivOfIsometry L)).trans diracCliffordRepresentationComplex)
+
+/-- The identity Minkowski isometry acts as the identity on Dirac endomorphisms. -/
+@[simp] theorem diracLorentzTransport_refl :
+    diracLorentzTransport (QuadraticMap.IsometryEquiv.refl Q) = AlgEquiv.refl := by
+  ext A : 1
+  simp [diracLorentzTransport]
+
+/-- Successive Minkowski isometries act by successive transports on Dirac endomorphisms. -/
+@[simp] theorem diracLorentzTransport_trans (L M : QuadraticMap.IsometryEquiv Q Q) :
+    diracLorentzTransport (L.trans M) =
+      (diracLorentzTransport L).trans (diracLorentzTransport M) := by
+  have hrefl : (AlgEquiv.refl : ℂ ≃ₐ[ℂ] ℂ).trans AlgEquiv.refl = AlgEquiv.refl := by
+    ext x : 1
+    rfl
+  have h := Algebra.TensorProduct.congr_trans (AlgEquiv.refl : ℂ ≃ₐ[ℂ] ℂ)
+    (AlgEquiv.refl : ℂ ≃ₐ[ℂ] ℂ) (CliffordAlgebra.equivOfIsometry L)
+    (CliffordAlgebra.equivOfIsometry M)
+  rw [hrefl, CliffordAlgebra.equivOfIsometry_trans] at h
+  ext A : 1
+  simp only [diracLorentzTransport, AlgEquiv.trans_apply, h, AlgEquiv.symm_apply_apply]
+
+/-- The inverse Minkowski isometry reverses transport on Dirac endomorphisms. -/
+@[simp] theorem diracLorentzTransport_symm (L : QuadraticMap.IsometryEquiv Q Q) :
+    (diracLorentzTransport L).symm = diracLorentzTransport L.symm := by
+  ext A : 1
+  simp [diracLorentzTransport, ← Algebra.TensorProduct.congr_symm]
 
 /-- Transport by a Minkowski isometry acts on the vector argument of Clifford multiplication. -/
 @[simp] theorem diracLorentzTransport_gammaMatrix (L : QuadraticMap.IsometryEquiv Q Q)
