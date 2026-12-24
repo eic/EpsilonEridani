@@ -52,9 +52,9 @@ insertion `γ⁰ (S Γ* S)`, for every Dirac structure `Γ`
 (`GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_gamma_inl_zero_mul`). When `S Γ* S` is a
 real multiple `c • Γ`, this is `c` times the complex conjugate of the helicity matrix with the same
 insertion (`GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_gamma_inl_zero_mul_of_eq_smul`).
-The reflected insertion `(S† γ⁰ Γ S)*` of each leading-twist projection `Γ` is `±γ⁰ Γ`
-(`chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_leadingTwistProjections`), so the sign is
-`+1` for `γ⁺` and `-1` for `γ⁺γ⁵` and `iσ^{j+}γ⁵`
+The map `Γ ↦ S Γ* S` carries each leading-twist projection `Γ` to `±Γ`
+(`spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul`), so the sign is `+1` for
+`γ⁺` and `-1` for `γ⁺γ⁵` and `iσ^{j+}γ⁵`
 (`GTMD.regularQuarkCorrelatorMatrix_spaceTimeReflection_leadingTwistProjections`). In a
 reflection-invariant theory, where `W' = W` and the reflected field with the spin action is the
 original one, `(QuarkSpinor.endLift spaceTimeReflectionSpin).comp (ψ' f z) = ψ f z`, this relates

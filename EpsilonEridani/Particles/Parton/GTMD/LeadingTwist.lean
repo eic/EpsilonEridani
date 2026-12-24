@@ -74,8 +74,6 @@ by a transverse vector, and `γ⁻` have no leading-twist part.
 * `spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul`: under the space-time
   reflection `Γ ↦ S Γ* S` (`EpsilonEridani.spaceTimeReflectionSpin`), `γ⁺` is fixed and `γ⁺γ⁵`,
   `iσ^{t₁+}γ⁵`, `iσ^{t₂+}γ⁵` change sign.
-* `chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_leadingTwistProjections`: the reflected
-  insertion `(S† γ⁰ Γ S)*` of a leading-twist projection `Γ` is `±γ⁰ Γ` with the same signs.
 
 ## References
 
@@ -364,16 +362,5 @@ theorem spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul
   · simpa using spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul L.nMinus
   · simpa using spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul_gamma5_mul t₁ L.nMinus
   · simpa using spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul_gamma5_mul t₂ L.nMinus
-
-/-- **The leading-twist insertions under space-time reflection.** The reflected spin insertion
-`(S† γ⁰ Γ S)*` of a leading-twist projection `Γ`, with `S` the spin matrix of the space-time
-reflection, is `+γ⁰ Γ` for `γ⁺` and `-γ⁰ Γ` for `γ⁺γ⁵`, `iσ^{t₁+}γ⁵` and `iσ^{t₂+}γ⁵`. -/
-theorem chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_leadingTwistProjections
-    (t₁ t₂ : Lorentz.Vector) (i : Fin 4) :
-    chiralConj (chiralAdjoint spaceTimeReflectionSpin *
-      (gamma (Sum.inl 0) * leadingTwistProjections L t₁ t₂ i * spaceTimeReflectionSpin)) =
-      (![1, -1, -1, -1] i : ℂ) • (gamma (Sum.inl 0) * leadingTwistProjections L t₁ t₂ i) := by
-  rw [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul,
-    spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul, mul_smul_comm]
 
 end EpsilonEridani.Particles.Parton.GTMD
