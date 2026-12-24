@@ -75,9 +75,14 @@ The proof has three steps.
   of it.
 * `erbl_mul_mul_one_sub_gegenbauerThreeHalves`: `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction
   of the ERBL operator on the unit interval, with eigenvalue `-γ_n = γ_qq(n + 1)`.
+* `erblAnomalousDimension_eq`: the closed form
+  `γ_n = C_F [2 S₁(n + 1) - 3/2 - 1 / ((n + 1) (n + 2))]`.
 * `erblAnomalousDimension_zero`, `erblAnomalousDimension_add_one_pos`,
   `erblAnomalousDimension_strictMono`: the zeroth anomalous dimension vanishes, and for `C_F > 0`
   every later one is strictly positive and they increase strictly with the degree.
+* `erblAnomalousDimension_one`, `erblAnomalousDimension_monotone`,
+  `erblAnomalousDimension_one_le`: for `C_F ≥ 0` the anomalous dimensions are monotone, so every
+  one of positive degree is at least `γ_1 = (4/3) C_F`.
 
 ## References
 
@@ -441,6 +446,15 @@ theorem erblAnomalousDimension_def (c : ColorFactors) (n : ℕ) :
     erblAnomalousDimension c n = -(pqq c).moment ((n : ℝ) + 1) :=
   (rfl)
 
+/-- The closed form of the ERBL anomalous dimension,
+`γ_n = C_F [2 S₁(n + 1) - 3/2 - 1 / ((n + 1) (n + 2))]`. -/
+theorem erblAnomalousDimension_eq (c : ColorFactors) (n : ℕ) :
+    erblAnomalousDimension c n =
+      c.cF * (2 * (harmonic (n + 1) : ℝ) - 3 / 2 - 1 / (((n : ℝ) + 1) * (n + 2))) := by
+  rw [erblAnomalousDimension_def, ← Nat.cast_add_one, moment_pqq c n.succ_ne_zero]
+  push_cast
+  ring
+
 /-- **Gegenbauer eigenfunctions of the ERBL operator.** On the unit interval, the weighted
 Gegenbauer polynomial `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction of the leading-order
 ERBL operator, with eigenvalue the negated anomalous dimension
@@ -465,6 +479,23 @@ mode of the ERBL operator. -/
 @[simp]
 theorem erblAnomalousDimension_zero (c : ColorFactors) : erblAnomalousDimension c 0 = 0 := by
   rw [erblAnomalousDimension_def, Nat.cast_zero, zero_add, moment_pqq_one, neg_zero]
+
+/-- The first ERBL anomalous dimension is `γ_1 = (4/3) C_F`. -/
+@[simp]
+theorem erblAnomalousDimension_one (c : ColorFactors) :
+    erblAnomalousDimension c 1 = 4 / 3 * c.cF := by
+  rw [erblAnomalousDimension_def, Nat.cast_one, one_add_one_eq_two, moment_pqq_two, neg_neg]
+
+/-- For `C_F ≥ 0`, the ERBL anomalous dimensions are monotone in the degree. -/
+theorem erblAnomalousDimension_monotone {c : ColorFactors} (hc : 0 ≤ c.cF) :
+    Monotone (erblAnomalousDimension c) := fun _ _ h => by
+  simpa only [erblAnomalousDimension_def, neg_le_neg_iff] using moment_pqq_antitone c hc h
+
+/-- The spectral gap: for `C_F ≥ 0`, every ERBL anomalous dimension of positive degree is at
+least `γ_1 = (4/3) C_F` (`erblAnomalousDimension_one`). -/
+theorem erblAnomalousDimension_one_le {c : ColorFactors} (hc : 0 ≤ c.cF) {n : ℕ} (hn : 1 ≤ n) :
+    erblAnomalousDimension c 1 ≤ erblAnomalousDimension c n :=
+  erblAnomalousDimension_monotone hc hn
 
 /-- For `C_F > 0`, every ERBL anomalous dimension of positive degree is strictly positive. -/
 theorem erblAnomalousDimension_add_one_pos {c : ColorFactors} (hc : 0 < c.cF) (n : ℕ) :
