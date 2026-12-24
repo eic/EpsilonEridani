@@ -80,9 +80,9 @@ The proof has three steps.
 * `erblAnomalousDimension_zero`, `erblAnomalousDimension_add_one_pos`,
   `erblAnomalousDimension_strictMono`: the zeroth anomalous dimension vanishes, and for `C_F > 0`
   every later one is strictly positive and they increase strictly with the degree.
-* `erblAnomalousDimension_one`, `erblAnomalousDimension_monotone`,
-  `erblAnomalousDimension_one_le`: for `C_F ≥ 0` the anomalous dimensions are monotone, so every
-  one of positive degree is at least `γ_1 = (4/3) C_F`.
+* `erblAnomalousDimension_one`, `erblAnomalousDimension_monotone`: `γ_1 = (4/3) C_F`, and for
+  `C_F ≥ 0` the anomalous dimensions are monotone, so every one of positive degree is at least
+  `γ_1`.
 
 ## References
 
@@ -490,12 +490,6 @@ theorem erblAnomalousDimension_one (c : ColorFactors) :
 theorem erblAnomalousDimension_monotone {c : ColorFactors} (hc : 0 ≤ c.cF) :
     Monotone (erblAnomalousDimension c) := fun _ _ h => by
   simpa only [erblAnomalousDimension_def, neg_le_neg_iff] using moment_pqq_antitone c hc h
-
-/-- The spectral gap: for `C_F ≥ 0`, every ERBL anomalous dimension of positive degree is at
-least `γ_1 = (4/3) C_F` (`erblAnomalousDimension_one`). -/
-theorem erblAnomalousDimension_one_le {c : ColorFactors} (hc : 0 ≤ c.cF) {n : ℕ} (hn : 1 ≤ n) :
-    erblAnomalousDimension c 1 ≤ erblAnomalousDimension c n :=
-  erblAnomalousDimension_monotone hc hn
 
 /-- For `C_F > 0`, every ERBL anomalous dimension of positive degree is strictly positive. -/
 theorem erblAnomalousDimension_add_one_pos {c : ColorFactors} (hc : 0 < c.cF) (n : ℕ) :

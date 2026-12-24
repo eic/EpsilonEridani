@@ -70,9 +70,8 @@ what makes the second momentum identity hold.
 * `moment_pqq_add_one_sub_moment_pqq`, `moment_pqq_add_one_le`, `moment_pqq_add_one_lt`,
   `moment_pqq_antitone`, `moment_pqq_strictAnti`: for `C_F > 0` the natural moments of `P_qq`
   decrease strictly with the index.
-* `moment_pqq_le_moment_pqq_two`, `moment_pqq_neg`, `moment_pqq_eq_zero_iff`: for `C_F > 0`
-  every natural moment beyond quark number is at most `γ_qq(2) = -(4/3) C_F`, hence negative, and
-  for `C_F ≠ 0` quark number is the only natural moment that vanishes.
+* `moment_pqq_neg`, `moment_pqq_eq_zero_iff`: for `C_F > 0` every natural moment beyond quark
+  number is negative, and for `C_F ≠ 0` quark number is the only natural moment that vanishes.
 * `moment_pqq_two_add_moment_pgq_two_eq_zero`,
   `moment_pgg_two_add_moment_pqgSinglet_two_eq_zero`: momentum conservation in the quark and the
   gluon column.
@@ -524,8 +523,7 @@ theorem moment_pgg_two_add_moment_pqgSinglet_two_eq_zero :
 At natural indices the quark-to-quark moments decrease strictly: for `C_F > 0`,
 `γ_qq(N + 1) < γ_qq(N)` for every `N ≥ 1`, since the step
 `-2 C_F (1 / (N + 1) + 1 / (N (N + 1) (N + 2)))` is negative. With `γ_qq(1) = 0` this makes
-quark number the only conserved natural moment, and every later moment at most
-`γ_qq(2) = -(4/3) C_F`. -/
+quark number the only conserved natural moment, and every later moment negative. -/
 
 /-- The step of the quark-to-quark moment between consecutive natural indices `N ≥ 1`:
 `γ_qq(N + 1) - γ_qq(N) = -2 C_F (1 / (N + 1) + 1 / (N (N + 1) (N + 2)))`. -/
@@ -582,16 +580,6 @@ private theorem three_div_two_sub_two_mul_harmonic_add_neg {N : ℕ} (hN : 2 ≤
     nlinarith
   have : 1 / ((N : ℝ) * (N + 1)) ≤ 1 := (div_le_one (by linarith)).2 hN'
   linarith
-
-/-- For `C_F ≥ 0`, every quark-to-quark moment at a natural index `N ≥ 2` is at most the
-momentum moment, `γ_qq(N) ≤ γ_qq(2) = -(4/3) C_F`. -/
-theorem moment_pqq_le_moment_pqq_two (hc : 0 ≤ c.cF) {N : ℕ} (hN : 2 ≤ N) :
-    (pqq c).moment N ≤ (pqq c).moment 2 := by
-  obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 + 1 := ⟨N - 2, by omega⟩
-  -- Antitonicity compares the indices `(n + 1) + 1` and `1 + 1` with `1 ≤ n + 1`.
-  have h : (pqq c).moment (((n + 1 : ℕ) : ℝ) + 1) ≤ (pqq c).moment (((1 : ℕ) : ℝ) + 1) :=
-    moment_pqq_antitone c hc (show 1 ≤ n + 1 by omega)
-  rwa [Nat.cast_one, one_add_one_eq_two, ← Nat.cast_add_one] at h
 
 /-- For `C_F > 0`, every quark-to-quark moment at a natural index `N ≥ 2` is negative. -/
 theorem moment_pqq_neg (hc : 0 < c.cF) {N : ℕ} (hN : 2 ≤ N) : (pqq c).moment N < 0 := by
