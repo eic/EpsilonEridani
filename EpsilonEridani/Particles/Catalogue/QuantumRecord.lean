@@ -248,6 +248,15 @@ theorem card_isospinCharges_of_mem {i : ℕ} {y c : ℤ} (h : c ∈ isospinCharg
     omega
   simp [card_isospinCharges, he]
 
+/-- The charge set is symmetric under a sign flip: negating the baryon-number and flavour sum
+negates the charges, so the charges of an antimultiplet are the negated charges of the
+multiplet. -/
+@[simp]
+theorem mem_isospinCharges_neg_iff {i : ℕ} {y c : ℤ} :
+    c ∈ isospinCharges i (-y) ↔ -c ∈ isospinCharges i y := by
+  simp only [mem_isospinCharges_iff, Int.even_iff]
+  constructor <;> rintro ⟨m, h₁, h₂, h₃, h₄⟩ <;> exact ⟨-m, by omega, by omega, by omega, by omega⟩
+
 /-! ### Examples -/
 
 -- Charged spin-zero isovector with negative parity and G-parity, as for the charged pion.

@@ -21,6 +21,8 @@ This file defines negation of `AdditiveQuantumNumbers` and the antiparticle map
 
 * `QuantumRecord.antiparticle_involutive`: the antiparticle map is an involution;
 * `QuantumRecord.isWellFormed_antiparticle_iff`: it preserves and reflects well-formedness;
+* `QuantumRecord.isFixedPt_antiparticle_iff`: a record is its own antiparticle exactly when all
+  its additive quantum numbers vanish and its spin is integral or its parity is not recorded;
 * `QuantumRecord.IsWellFormed.isFixedPt_antiparticle_iff`: a well-formed record is its own
   antiparticle exactly when all its additive quantum numbers vanish. The well-formedness
   hypothesis is needed: a spin-`1/2` record with vanishing additive numbers and a recorded parity
@@ -30,8 +32,7 @@ A species is called self-conjugate when its record is a fixed point of
 `QuantumRecord.antiparticle`, in the sense of `Function.IsFixedPt`. This is a condition on quantum
 numbers only: a record does not determine the species, and muonium (`e⁻μ⁺`) has a fixed-point
 record although antimuonium is a distinct state. Negation of the additive numbers
-also maps the Gell-Mann–Nishijima relation at isospin projection `I₃` to the relation at `-I₃`,
-so the charges of an antimultiplet are the negated charges of the multiplet.
+also maps the Gell-Mann–Nishijima relation at isospin projection `I₃` to the relation at `-I₃`.
 
 ## References
 
@@ -90,14 +91,6 @@ theorem gellMannNishijima_neg (twoI3 : ℤ) :
   omega
 
 end AdditiveQuantumNumbers
-
-/-- The charges of an antimultiplet are the negated charges of the multiplet: negating the
-baryon-number and flavour sum negates the charge set of `isospinCharges`. -/
-@[simp]
-theorem mem_isospinCharges_neg_iff {i : ℕ} {y c : ℤ} :
-    c ∈ isospinCharges i (-y) ↔ -c ∈ isospinCharges i y := by
-  simp only [mem_isospinCharges_iff, Int.even_iff]
-  constructor <;> rintro ⟨m, h₁, h₂, h₃, h₄⟩ <;> exact ⟨-m, by omega, by omega, by omega, by omega⟩
 
 namespace QuantumRecord
 
@@ -171,18 +164,35 @@ theorem isAllZero_of_isFixedPt_antiparticle {q : QuantumRecord}
   rw [← AdditiveQuantumNumbers.neg_eq_self_iff, ← toAdditiveQuantumNumbers_antiparticle,
     h.eq]
 
+/-- A record is its own antiparticle exactly when all its additive quantum numbers vanish and
+its parity is unchanged, that is, its spin is integral or it has no recorded parity. -/
+theorem isFixedPt_antiparticle_iff :
+    Function.IsFixedPt antiparticle q ↔
+      q.toAdditiveQuantumNumbers.IsAllZero ∧ (Even q.twoJ ∨ q.parity = none) := by
+  refine ⟨fun h => ⟨isAllZero_of_isFixedPt_antiparticle h, ?_⟩, fun ⟨hz, hp⟩ => ?_⟩
+  · have hpar := congrArg QuantumRecord.parity h.eq
+    rw [parity_antiparticle] at hpar
+    rcases hq : q.parity with _ | p
+    · exact Or.inr rfl
+    · rw [hq, Option.map_some, Option.some_inj, mul_eq_right] at hpar
+      exact Or.inl ((neg_one_pow_eq_one_iff_even (by decide)).mp hpar)
+  · have ha := (AdditiveQuantumNumbers.neg_eq_self_iff _).mpr hz
+    have hpar : q.antiparticle.parity = q.parity := by
+      rcases hp with he | hn
+      · exact parity_antiparticle_of_even he
+      · simp [hn]
+    ext <;> simp_all [AdditiveQuantumNumbers.ext_iff]
+
 /-- A well-formed record is its own antiparticle exactly when all its additive quantum numbers
 vanish. -/
 theorem IsWellFormed.isFixedPt_antiparticle_iff {q : QuantumRecord} (h : q.IsWellFormed) :
     Function.IsFixedPt QuantumRecord.antiparticle q ↔ q.toAdditiveQuantumNumbers.IsAllZero := by
-  refine ⟨isAllZero_of_isFixedPt_antiparticle, fun hz => ?_⟩
+  rw [QuantumRecord.isFixedPt_antiparticle_iff, and_iff_left_iff_imp]
+  intro hz
   obtain ⟨-, hb, hl, -⟩ := (AdditiveQuantumNumbers.isAllZero_iff _).mp hz
-  have heven : Even q.twoJ := by
-    rw [← Nat.not_odd_iff_even, h.odd_twoJ_iff, hb, hl]
-    decide
-  have ha := (AdditiveQuantumNumbers.neg_eq_self_iff _).mpr hz
-  have hp := parity_antiparticle_of_even heven
-  ext <;> simp_all [AdditiveQuantumNumbers.ext_iff]
+  left
+  rw [← Nat.not_odd_iff_even, h.odd_twoJ_iff, hb, hl]
+  decide
 
 end QuantumRecord
 
