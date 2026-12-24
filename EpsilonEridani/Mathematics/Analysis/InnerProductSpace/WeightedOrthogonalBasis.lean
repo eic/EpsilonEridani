@@ -5,10 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.InnerProductSpace.WeightedOrthogonalBasis
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Coordinates of a weighted orthogonal system
@@ -16,9 +13,6 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 `hilbertBasisOfOrthogonalSystem_repr_apply` expresses coordinates in Tau Ceti's
 `hilbertBasisOfOrthogonalSystem` by integrating a function against `fₙ · √w` over `μ`
 and scaling by `1/√cₙ`.
-
-`exists_integrable_exp_mul_abs_of_subset_Icc` supplies the exponential moment hypothesis
-for polynomial bases on bounded real intervals with constant weight `1`.
 -/
 
 public section
@@ -26,15 +20,6 @@ public section
 namespace EpsilonEridani
 
 open MeasureTheory
-
-/-- Lebesgue measure restricted to a subset of a bounded interval, with constant density `1`,
-has a finite exponential moment. -/
-theorem exists_integrable_exp_mul_abs_of_subset_Icc {s : Set ℝ} {a b : ℝ} (hs : s ⊆ Set.Icc a b) :
-    ∃ c : ℝ, 0 < c ∧ Integrable (fun x : ℝ => Real.exp (c * |x|))
-      ((volume.restrict s).withDensity fun _ => ENNReal.ofReal 1) := by
-  refine ⟨1, one_pos, ?_⟩
-  rw [ENNReal.ofReal_one, ← Pi.one_def, withDensity_one]
-  exact ((by fun_prop : Continuous fun x : ℝ => Real.exp (1 * |x|)).integrableOn_Icc).mono_set hs
 
 variable {𝕜 : Type*} [RCLike 𝕜] {α : Type*} [MeasurableSpace α] {μ : Measure α}
   (f : ℕ → α → ℝ) (w : α → ℝ) (c : ℕ → ℝ)

@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Basic
 public import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
 import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.WeightedOrthogonalBasis
+import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 
 /-!
 # Shifted Legendre expansion on the unit interval

@@ -26,8 +26,8 @@ no finite set of moments determines a function on a compact interval
 
 * `EpsilonEridani.Polynomial.integral_legendre_mul_eval_of_degree_lt`: `Pₙ` is orthogonal on
   `[-1, 1]` to every polynomial of degree less than `n`;
-* `EpsilonEridani.Polynomial.setIntegral_Ioc_eval_mul_shiftedLegendre_eq_zero`: the corresponding
-  lower-degree orthogonality for `Pₙ*` on `(0, 1]`;
+* `EpsilonEridani.Polynomial.setIntegral_Ioc_eval_mul_shiftedLegendre_of_degree_lt`: the
+  corresponding lower-degree orthogonality for `Pₙ*` on `(0, 1]`;
 * `EpsilonEridani.Polynomial.integral_pow_mul_legendre_of_lt`: `∫₋₁¹ xᵏ Pₙ (x) dx = 0` for
   `k < n`;
 * `EpsilonEridani.Polynomial.setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt`: the moments of
@@ -64,7 +64,8 @@ theorem integral_legendre_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]} (hq : q.d
 
 /-- The shifted Legendre polynomial of degree `n` is orthogonal on `(0, 1]` to every real
 polynomial of degree less than `n`. -/
-theorem setIntegral_Ioc_eval_mul_shiftedLegendre_eq_zero {n : ℕ} {q : ℝ[X]} (hq : q.degree < n) :
+theorem setIntegral_Ioc_eval_mul_shiftedLegendre_of_degree_lt {n : ℕ} {q : ℝ[X]}
+    (hq : q.degree < n) :
     ∫ x in Ioc (0 : ℝ) 1, q.eval x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x =
       0 := by
   let affine : ℝ[X] := C (-1 / 2) * X + C (1 / 2)
@@ -94,7 +95,7 @@ on `(0, 1]`. -/
 theorem setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt {k n : ℕ} (h : k < n) :
     ∫ x in Ioc (0 : ℝ) 1, x ^ k * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x = 0 := by
   simpa only [eval_pow, eval_X] using
-    setIntegral_Ioc_eval_mul_shiftedLegendre_eq_zero (q := X ^ k)
+    setIntegral_Ioc_eval_mul_shiftedLegendre_of_degree_lt (q := X ^ k)
       (by rw [degree_X_pow]; exact_mod_cast h)
 
 /-- **The shifted Legendre polynomial is not almost everywhere zero** on any nondegenerate
