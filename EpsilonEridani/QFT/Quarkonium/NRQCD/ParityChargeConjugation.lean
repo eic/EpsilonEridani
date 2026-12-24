@@ -259,8 +259,8 @@ theorem map_pairOperator_of_parity {θ : A →⋆ₐ[ℂ] A} {ρ : X → X} {η 
       (fun p _ => by simp [hρ _]) (fun p _ => by simp [hρ _]) (fun p _ => by simp [hρ _])
   rw [pairOperator_def, map_sum]
   simp only [map_pairCreation_of_parity hη hθ, Finset.sum_neg_distrib, this]
-  rw [Finset.sum_congr rfl fun p hp => by rw [hΦ p hp, map_smul], ← Finset.smul_sum, pow_succ,
-    mul_neg_one, neg_smul]
+  rw [Finset.sum_congr rfl fun p hp => by rw [hΦ p hp, map_smul], ← Finset.smul_sum]
+  module
 
 /-- A pair in the spin channel `c` whose wave function has orbital parity `(-1)^L` under the
 exchange of the two positions has charge-conjugation eigenvalue `(-1)^(L+S)`. -/
@@ -281,9 +281,8 @@ theorem map_pairOperator_of_chargeConj {θ : A →⋆ₐ[ℂ] A} {η : ℂ} {c :
   simp only [map_pairCreation_of_chargeConj hη hθ hanti, this]
   rw [Finset.smul_sum]
   refine Finset.sum_congr rfl fun p hp => ?_
-  rw [hΦ p hp, adjugate_smul, SpinChannel.adjugate_of_bilinearProj_eq (hc p hp), smul_smul,
-    map_smul, pow_add]
-  simp
+  simp [hΦ p hp, adjugate_smul, SpinChannel.adjugate_of_bilinearProj_eq (hc p hp), smul_smul,
+    pow_add]
 
 /-- The parity and charge-conjugation eigenvalues of a pair in the spin channel `c` with orbital
 parity `(-1)^L` are the `P` and `C` of `QuantumNumbers.qqbar L S J`, for every `J`: the sign
