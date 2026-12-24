@@ -79,6 +79,8 @@ theorem norm_sub_projection_le_of_mem_weightedCoeffClosedBall (N : ℕ)
   rw [hprojection]
   apply (le_div_iff₀ (by positivity)).2
   apply le_of_sq_le_sq _ (by positivity)
-  simpa only [hweight, mul_pow, mul_comm] using htail
+  rw [hweight] at htail
+  rw [mul_pow, mul_comm]
+  exact htail
 
 end EpsilonEridani

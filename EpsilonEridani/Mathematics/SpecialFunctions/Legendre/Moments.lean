@@ -16,7 +16,8 @@ The Legendre polynomial `Pₙ` is orthogonal on `[-1, 1]` to every polynomial of
 In particular its moments `∫₋₁¹ xᵏ Pₙ (x) dx` vanish for `k < n`.
 
 On the unit interval the moments of Mathlib's shifted Legendre polynomial `Pₙ(1 - 2u)` also
-vanish below degree `n`. The polynomial `Pₙ(2u - 1)` differs from it by the sign `(-1)^n`.
+vanish below degree `n`. The polynomial `Pₙ(2u - 1)` differs from it by the sign `(-1)^n`
+(`EpsilonEridani.Polynomial.legendre_comp_two_mul_X_sub_one`).
 Adding a multiple of either polynomial leaves the first `n` moments unchanged, illustrating why
 no finite set of moments determines a function on a compact interval
 (`EpsilonEridani.exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_zero`).
@@ -25,6 +26,8 @@ no finite set of moments determines a function on a compact interval
 
 * `EpsilonEridani.Polynomial.integral_legendre_mul_eval_of_degree_lt`: `Pₙ` is orthogonal on
   `[-1, 1]` to every polynomial of degree less than `n`;
+* `EpsilonEridani.Polynomial.setIntegral_Ioc_eval_mul_shiftedLegendre_eq_zero`: the corresponding
+  lower-degree orthogonality for `Pₙ*` on `(0, 1]`;
 * `EpsilonEridani.Polynomial.integral_pow_mul_legendre_of_lt`: `∫₋₁¹ xᵏ Pₙ (x) dx = 0` for
   `k < n`;
 * `EpsilonEridani.Polynomial.setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt`: the moments of
@@ -58,6 +61,26 @@ theorem integral_legendre_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]} (hq : q.d
   simp only [legendreSequence_apply]
   rw [← intervalIntegral.integral_of_le (by norm_num)]
   exact integral_legendre_mul_legendre_of_ne (ne_of_lt hi)
+
+/-- The shifted Legendre polynomial of degree `n` is orthogonal on `(0, 1]` to every real
+polynomial of degree less than `n`. -/
+theorem setIntegral_Ioc_eval_mul_shiftedLegendre_eq_zero {n : ℕ} {q : ℝ[X]} (hq : q.degree < n) :
+    ∫ x in Ioc (0 : ℝ) 1, q.eval x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x =
+      0 := by
+  let affine : ℝ[X] := C (-1 / 2) * X + C (1 / 2)
+  have haffine : affine.degree = 1 := degree_linear (by norm_num)
+  have hcomp : (q.comp affine).degree < n := by
+    rwa [degree_comp (by rw [haffine]; exact zero_lt_one), haffine, mul_one]
+  have heval (t : ℝ) : (q.comp affine).eval t = q.eval ((1 - t) / 2) := by
+    simp only [affine, eval_comp, eval_add, eval_mul, eval_C, eval_X]
+    congr 1
+    ring
+  rw [setIntegral_Ioc_mul_shiftedLegendre_eq_half_integral]
+  calc
+    _ = (2 : ℝ)⁻¹ * ∫ t in (-1 : ℝ)..1, (legendre n).eval t * (q.comp affine).eval t := by
+      congr 1
+      exact intervalIntegral.integral_congr fun t _ => by rw [heval, mul_comm]
+    _ = 0 := by rw [integral_legendre_mul_eval_of_degree_lt hcomp, mul_zero]
 
 /-- **The moments of `Pₙ` below its degree vanish**: `∫₋₁¹ xᵏ Pₙ (x) dx = 0` for `k < n`. -/
 theorem integral_pow_mul_legendre_of_lt {k n : ℕ} (h : k < n) :

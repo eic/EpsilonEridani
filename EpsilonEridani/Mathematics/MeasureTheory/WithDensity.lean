@@ -5,10 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Measures with a density
@@ -16,8 +13,6 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 A density `g` against `μ` defines a probability measure `μ.withDensity g` exactly when its lower
 integral is `1` (`isProbabilityMeasure_withDensity_iff`). Mathlib has the finite-measure version
 (`MeasureTheory.isFiniteMeasure_withDensity`) but not the normalised one.
-
-The constant density `1` on a bounded subset of the real line has a finite exponential moment.
 
 The signed measure `μ.withDensityᵥ f` of a non-integrable `f` is `0`
 (`withDensityᵥ_eq_zero_of_not_integrable`); Mathlib states this only through the definition.
@@ -43,14 +38,5 @@ theorem withDensityᵥ_eq_zero_of_not_integrable {E : Type*} [NormedAddCommGroup
   -- `Measure.withDensityᵥ` is a `dite` on integrability whose `else` branch is `0`.
   rw [Measure.withDensityᵥ]
   exact dite_eq_right hf
-
-/-- Lebesgue measure restricted to a subset of a bounded interval, with constant density `1`,
-has a finite exponential moment. -/
-theorem exists_integrable_exp_mul_abs_of_subset_Icc {s : Set ℝ} {a b : ℝ} (hs : s ⊆ Set.Icc a b) :
-    ∃ c : ℝ, 0 < c ∧ Integrable (fun x : ℝ => Real.exp (c * |x|))
-      ((volume.restrict s).withDensity fun _ => ENNReal.ofReal 1) := by
-  refine ⟨1, one_pos, ?_⟩
-  rw [ENNReal.ofReal_one, ← Pi.one_def, withDensity_one]
-  exact ((by fun_prop : Continuous fun x : ℝ => Real.exp (1 * |x|)).integrableOn_Icc).mono_set hs
 
 end EpsilonEridani

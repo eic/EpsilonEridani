@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Basic
 public import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
 import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.WeightedOrthogonalBasis
-import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 
 /-!
 # The Legendre polynomials as a Hilbert basis of `L²[-1, 1]`
