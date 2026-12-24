@@ -43,11 +43,4 @@ theorem sum_smul_of_one_vecMul_eq_one (Z : Matrix n n R) (v : n → V)
 
 end Module
 
-/-- The diagonal identity plus a nonzero scalar multiple has unit column sums exactly when
-the unscaled matrix has zero column sums. -/
-theorem one_vecMul_one_add_smul_eq_one_iff {n R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] [NoZeroDivisors R] (M : Matrix n n R) {c : R} (hc : c ≠ 0) :
-    (1 : n → R) ᵥ* (1 + c • M) = 1 ↔ (1 : n → R) ᵥ* M = 0 := by
-  simp [vecMul_add, vecMul_smul, hc]
-
 end Matrix

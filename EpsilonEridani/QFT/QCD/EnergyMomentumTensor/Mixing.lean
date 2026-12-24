@@ -22,10 +22,9 @@ renormalization scale and regulator.
 
 At a time with nonzero quark-gluon momentum exchange, a zero derivative of the mixed total
 momentum forces the two column sums of a scalar mixing matrix to coincide. Normalization
-against a nonzero bare translation charge then fixes their common value to one.
-Consequently the sum of the mixed operators is the original total. For a mixing matrix
-of the simple-pole form `1 + (a / ε) • P`, this means that the pole matrix `P` has zero
-column sums (when `a / ε ≠ 0`).
+against a nonzero bare translation charge at that time then fixes their common value to one.
+Unit column sums imply preservation of the sum for any pair of operators on which the same
+matrix acts, by `Matrix.Module.sum_smul_of_one_vecMul_eq_one`.
 
 Mathlib's `LinearMap.mapMatrixModule` makes each linear metric projection commute with
 the action of a single scalar mixing matrix. Application to quantum QCD requires the translation
@@ -66,7 +65,7 @@ theorem hasDerivAt_sum_matrix_smul (Z : Matrix (Fin 2) (Fin 2) ℝ)
       (hg.fun_const_smul (Z 0 1 + Z 1 1))
 
 /-- At a time with nonzero exchange rate, the mixed total has zero derivative if and only
-if the column sums are equal. Their common value is fixed by charge normalization. -/
+if the column sums are equal. -/
 theorem hasDerivAt_sum_matrix_smul_zero_iff (Z : Matrix (Fin 2) (Fin 2) ℝ)
     (hq : HasDerivAt (fun s => P s 0) F t) (hg : HasDerivAt (fun s => P s 1) (-F) t)
     (hF : F ≠ 0) :
@@ -80,12 +79,11 @@ theorem hasDerivAt_sum_matrix_smul_zero_iff (Z : Matrix (Fin 2) (Fin 2) ℝ)
     simpa [h] using hd
 
 /-- A zero derivative of the mixed translation charge and equality with the bare charge at the
-given time characterize unit column sums. In the forward implication, equality of the charges
-is the charge-level normalization supplied by the translation Ward identity. The resulting
-operator normalization via `Matrix.Module.sum_smul_of_one_vecMul_eq_one` is conditional on
-this input. Nonzero exchange detects the difference of the column sums, and the nonzero total
-momentum detects their common normalization. The momentum rates can be supplied componentwise
-by the local field equations. -/
+given time characterize unit column sums. The regularized translation Ward identity is the
+intended source of these charge-level conditions. Nonzero exchange detects the difference of
+the column sums, and the nonzero total momentum detects their common normalization. This
+lets `Matrix.Module.sum_smul_of_one_vecMul_eq_one` promote the charge-level conditions at one
+time to preservation of the sum for any pair of bare operators acted on by `Z`. -/
 theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix (Fin 2) (Fin 2) ℝ)
     (hq : HasDerivAt (fun s => P s 0) F t) (hg : HasDerivAt (fun s => P s 1) (-F) t)
     (hF : F ≠ 0) (hP : P t 0 + P t 1 ≠ 0) :
@@ -109,31 +107,5 @@ theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix
     simpa only [h, Fin.sum_univ_two, add_neg_cancel] using HasDerivAt.fun_add hq hg
 
 end Momentum
-
-/-- A mixing matrix of one-loop minimal-subtraction form `1 + (a / ε) • P`, with arbitrary pole
-matrix `P`, coupling expansion parameter `a`, and dimensional regulator `ε`. -/
-def simplePoleMixingMatrix {n : Type*} [DecidableEq n]
-    (P : Matrix n n ℝ) (a ε : ℝ) : Matrix n n ℝ :=
-  1 + (a / ε) • P
-
-/-- The simple-pole mixing matrix is the identity plus the scaled pole matrix. -/
-theorem simplePoleMixingMatrix_def {n : Type*} [DecidableEq n]
-    (P : Matrix n n ℝ) (a ε : ℝ) :
-    simplePoleMixingMatrix P a ε = 1 + (a / ε) • P := by
-  rw [simplePoleMixingMatrix]
-
-/-- Each entry of the simple-pole mixing matrix is the identity entry plus the scaled pole entry. -/
-@[simp]
-theorem simplePoleMixingMatrix_apply {n : Type*} [DecidableEq n]
-    (P : Matrix n n ℝ) (a ε : ℝ) (i j : n) :
-    simplePoleMixingMatrix P a ε i j = (1 : Matrix n n ℝ) i j + (a / ε) * P i j := by
-  simp only [simplePoleMixingMatrix_def, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-
-/-- Unit column sums of a simple-pole mixing matrix at nonzero coupling and regulator
-are equivalent to zero column sums of its pole matrix. -/
-theorem one_vecMul_simplePoleMixingMatrix_eq_one_iff {n : Type*} [Fintype n] [DecidableEq n]
-    (P : Matrix n n ℝ) {a ε : ℝ} (ha : a ≠ 0) (hε : ε ≠ 0) :
-    (1 : n → ℝ) ᵥ* simplePoleMixingMatrix P a ε = 1 ↔ (1 : n → ℝ) ᵥ* P = 0 := by
-  rw [simplePoleMixingMatrix_def, one_vecMul_one_add_smul_eq_one_iff P (div_ne_zero ha hε)]
 
 end EpsilonEridani.QFT.QCD.EnergyMomentumTensor
