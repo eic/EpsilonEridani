@@ -165,14 +165,15 @@ theorem thinnedKernel_self (hGm : Measurable G) (hGi : ∀ a b, IntervalIntegrab
 
 /-- Thinning the Sudakov emission law of `K` by the excess `c K - K` of the overestimate `c K`
 scales it by `c - 1`. -/
-theorem thinnedKernel_const_mul_sub (hK : Continuous K) (hK0 : ∀ t, 0 ≤ K t) (c T : ℝ) :
+theorem thinnedKernel_const_mul_sub (hKm : Measurable K)
+    (hKi : ∀ a b, IntervalIntegrable K volume a b) (c T : ℝ) (hK0 : ∀ t ≤ T, 0 ≤ K t) :
     thinnedKernel K (fun t => c * K t - K t) T = ENNReal.ofReal (c - 1) • emissionLaw K T := by
-  have hS : Measurable fun t => sudakov K t T := (continuous_sudakov hK T).measurable
-  rw [thinnedKernel_apply (fun a b => hK.intervalIntegrable a b) (by fun_prop), emissionLaw_def,
-    ← withDensity_smul _ (by fun_prop)]
-  congr 1
-  funext t
-  rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul' (mul_sudakov_nonneg (hK0 t) T)]
+  have hS : Measurable fun t => sudakov K t T :=
+    (continuous_sudakov_of_intervalIntegrable hKi T).measurable
+  rw [thinnedKernel_apply hKi (by fun_prop), emissionLaw_def, ← withDensity_smul _ (by fun_prop)]
+  refine withDensity_congr_ae (ae_restrict_of_forall_mem measurableSet_Iic fun t ht => ?_)
+  rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul' (mul_sudakov_nonneg (hK0 t ht) T)]
+  dsimp only
   congr 1
   ring
 
@@ -185,15 +186,15 @@ theorem thinnedKernel_apply' (hGi : ∀ a b, IntervalIntegrable G volume a b) (h
 /-- The mass `thinnedKernel G h T` gives to a measurable set `s` is at most the integral of `h`
 over the scales of `s` below `T`, for a non-negative rate `G`: the Sudakov factor `sudakov G t T`
 is at most one. -/
-theorem thinnedKernel_apply_le (hGi : ∀ a b, IntervalIntegrable G volume a b)
-    (hG0 : ∀ t, 0 ≤ G t) (hh : Measurable h) (T : ℝ) {s : Set ℝ} (hs : MeasurableSet s) :
+theorem thinnedKernel_apply_le (hGi : ∀ a b, IntervalIntegrable G volume a b) (hh : Measurable h)
+    (T : ℝ) (hG0 : ∀ t ≤ T, 0 ≤ G t) {s : Set ℝ} (hs : MeasurableSet s) :
     thinnedKernel G h T s ≤ ∫⁻ t in s ∩ Iic T, ENNReal.ofReal (h t) := by
   rw [thinnedKernel_apply' hGi hh T hs]
   refine setLIntegral_mono' (hs.inter measurableSet_Iic) fun t ht =>
     ENNReal.ofReal_le_ofReal_iff'.2 ?_
   rcases le_total 0 (h t) with hh0 | hh0
   · exact Or.inl (mul_le_of_le_one_right hh0
-      (sudakov_le_one (intervalIntegral.integral_nonneg ht.2 fun u _ => hG0 u)))
+      (sudakov_le_one (intervalIntegral.integral_nonneg ht.2 fun u hu => hG0 u hu.2)))
   · exact Or.inr (mul_nonpos_of_nonpos_of_nonneg hh0 (sudakov_pos G t T).le)
 
 /-- The density identities of the two halves of a trial: for `0 ≤ k ≤ g`, thinning the rate `g`

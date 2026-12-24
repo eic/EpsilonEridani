@@ -43,9 +43,10 @@ into the expected number of rejections:
 
   `∑ₙ n · ℙ(exactly n rejections) = ∫_{t ≤ T} (G t - K t) · sudakov K t T dt`
 
-(`tsum_mul_vetoBranchKernel_apply_univ`); without the divergence the left side is at most the
-right (`tsum_mul_vetoBranchKernel_apply_univ_le_thinnedKernel`). In either case it is at most
-`∫_{t ≤ T} (G t - K t) dt`, the integrated excess rate
+(`tsum_mul_vetoBranchKernel_apply_univ`). Without the divergence `vetoLaw K G` may have a defect,
+and the left side, then the expected number of rejections on the event that the algorithm accepts,
+is at most the right (`tsum_mul_vetoBranchKernel_apply_univ_le_thinnedKernel`). In either case it
+is at most `∫_{t ≤ T} (G t - K t) dt`, the integrated excess rate
 (`tsum_mul_vetoBranchKernel_apply_univ_le`), so it is finite when the overestimate exceeds the
 kernel by an integrable amount; it depends on `G` only through the excess `G - K`, linearly.
 Whenever the mass of `thinnedKernel K (G - K)` at `T` is finite, the probability, in the
@@ -72,8 +73,9 @@ kernel `K = r > 0` under `G = 2 r` it is `1` (`tsum_mul_vetoBranchKernel_const_t
 * `EpsilonEridani.QFT.Shower.tsum_mul_vetoBranchKernel_apply_univ`: **the expected number of
   rejections is `∫_{t ≤ T} (G t - K t) · sudakov K t T dt`** when the integrated kernel diverges.
 * `EpsilonEridani.QFT.Shower.tsum_mul_vetoBranchKernel_apply_univ_le_thinnedKernel` and
-  `EpsilonEridani.QFT.Shower.tsum_mul_vetoBranchKernel_apply_univ_le`: its bounds, without the
-  divergence, by the mass of `thinnedKernel K (G - K)` and by the integrated excess rate.
+  `EpsilonEridani.QFT.Shower.tsum_mul_vetoBranchKernel_apply_univ_le`: without the divergence,
+  the expected number of rejections on the event of acceptance is at most the mass of
+  `thinnedKernel K (G - K)` and the integrated excess rate.
 * `EpsilonEridani.QFT.Shower.tendsto_thinnedKernel_sub_pow_apply_univ`: in the kernel-composition
   model, the probability that the first `n` proposals are all rejected tends to zero.
 * `EpsilonEridani.QFT.Shower.tsum_mul_vetoBranchKernel_const_mul_apply_univ`: `c - 1` rejections
@@ -141,8 +143,8 @@ include hK hG hKG in
 /-- **The intensity of the rejected scales.** Summed over `n`, the composites
 `thinnedKernel G (G - K) ^ (n + 1)` of `n + 1` rejected trials add up to
 `thinnedKernel K (G - K)`, whose value at `T` has density `(G t - K t) * sudakov K t T` below `T`.
-Its mass on a set of scales is the expected number of rejected proposals the veto algorithm makes
-there, from the hard scale `T`. -/
+Its mass on a set of scales is, in the kernel-composition model, the expected number of rejected
+proposals the veto algorithm makes there, from the hard scale `T`. -/
 theorem sum_thinnedKernel_sub_pow_succ :
     Kernel.sum (fun n => thinnedKernel G (fun t => G t - K t) ^ (n + 1)) =
       thinnedKernel K (fun t => G t - K t) := by
@@ -151,6 +153,15 @@ theorem sum_thinnedKernel_sub_pow_succ :
   simp_rw [thinnedKernel_sub_pow_succ_apply hK hG hKG T]
   exact sum_withDensity_vetoWeight hK hG hKG (hG.fun_sub hK).measurable T
     fun t _ => sub_nonneg.2 (hKG t)
+
+include hK hG hKG in
+/-- The mass of `thinnedKernel K (G - K)` at `T` is the sum over `n` of the probabilities that the
+first `n + 1` proposals from `T` are all rejected. -/
+theorem thinnedKernel_sub_apply_univ_eq_tsum (T : ℝ) :
+    thinnedKernel K (fun t => G t - K t) T univ =
+      ∑' n : ℕ, (thinnedKernel G (fun t => G t - K t) ^ (n + 1)) T univ := by
+  rw [← sum_thinnedKernel_sub_pow_succ hK hG hKG, Kernel.sum_apply,
+    Measure.sum_apply _ MeasurableSet.univ]
 
 include hK hG hKG in
 /-- **The first `n` proposals are all rejected with vanishing probability**, in the
@@ -162,8 +173,7 @@ realised as a process on a trajectory space, is almost surely finite is not prov
 theorem tendsto_thinnedKernel_sub_pow_apply_univ {T : ℝ}
     (hfin : thinnedKernel K (fun t => G t - K t) T univ ≠ ∞) :
     Tendsto (fun n => (thinnedKernel G (fun t => G t - K t) ^ n) T univ) atTop (𝓝 0) := by
-  rw [← sum_thinnedKernel_sub_pow_succ hK hG hKG, Kernel.sum_apply,
-    Measure.sum_apply _ MeasurableSet.univ] at hfin
+  rw [thinnedKernel_sub_apply_univ_eq_tsum hK hG hKG] at hfin
   exact (tendsto_add_atTop_iff_nat 1).1 (ENNReal.tendsto_atTop_zero_of_tsum_ne_top hfin)
 
 include hK hG hK0 hKG in
@@ -205,31 +215,34 @@ theorem tsum_mul_vetoBranchKernel_apply_univ {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     ∑' n : ℕ, (n : ℝ≥0∞) * vetoBranchKernel K G n T univ =
       thinnedKernel K (fun t => G t - K t) T univ := by
-  rw [tsum_mul_vetoBranchKernel_apply_univ_eq_tsum_sum, ← sum_thinnedKernel_sub_pow_succ hK hG hKG,
-    Kernel.sum_apply, Measure.sum_apply _ MeasurableSet.univ]
+  rw [tsum_mul_vetoBranchKernel_apply_univ_eq_tsum_sum,
+    thinnedKernel_sub_apply_univ_eq_tsum hK hG hKG]
   exact tsum_congr fun k => sum_vetoBranchKernel_add_apply_univ hK hG hK0 hKG hdiv (k + 1)
 
 include hK hG hK0 hKG in
-/-- The expected number of rejections of the veto algorithm is at most the mass of
+/-- The expected number of rejections on the event that the veto algorithm accepts,
+`∑ₙ n · ℙ(exactly n rejections, then acceptance)`, is at most the mass of
 `thinnedKernel K (G - K)` at `T`, whether or not the integrated kernel diverges as the scale falls;
-with the divergence it is equal to it (`tsum_mul_vetoBranchKernel_apply_univ`). -/
+with the divergence `vetoLaw K G` has no defect, and the two are equal
+(`tsum_mul_vetoBranchKernel_apply_univ`). -/
 theorem tsum_mul_vetoBranchKernel_apply_univ_le_thinnedKernel (T : ℝ) :
     ∑' n : ℕ, (n : ℝ≥0∞) * vetoBranchKernel K G n T univ ≤
       thinnedKernel K (fun t => G t - K t) T univ := by
-  rw [tsum_mul_vetoBranchKernel_apply_univ_eq_tsum_sum, ← sum_thinnedKernel_sub_pow_succ hK hG hKG,
-    Kernel.sum_apply, Measure.sum_apply _ MeasurableSet.univ]
+  rw [tsum_mul_vetoBranchKernel_apply_univ_eq_tsum_sum,
+    thinnedKernel_sub_apply_univ_eq_tsum hK hG hKG]
   exact tsum_le_tsum fun k => sum_vetoBranchKernel_add_apply_univ_le hK hG hK0 hKG T (k + 1)
 
 include hK hG hK0 hKG in
-/-- The expected number of rejections of the veto algorithm is at most the integrated excess rate
+/-- The expected number of rejections on the event that the veto algorithm accepts,
+`∑ₙ n · ℙ(exactly n rejections, then acceptance)`, is at most the integrated excess rate
 `∫_{t ≤ T} (G t - K t) dt`, whether or not the integrated kernel diverges as the scale falls. -/
 theorem tsum_mul_vetoBranchKernel_apply_univ_le (T : ℝ) :
     ∑' n : ℕ, (n : ℝ≥0∞) * vetoBranchKernel K G n T univ ≤
       ∫⁻ t in Iic T, ENNReal.ofReal (G t - K t) := by
   refine (tsum_mul_vetoBranchKernel_apply_univ_le_thinnedKernel hK hG hK0 hKG T).trans ?_
   rw [← univ_inter (Iic T)]
-  exact thinnedKernel_apply_le (fun a b => hK.intervalIntegrable a b) hK0
-    (hG.fun_sub hK).measurable T MeasurableSet.univ
+  exact thinnedKernel_apply_le (fun a b => hK.intervalIntegrable a b) (hG.fun_sub hK).measurable T
+    (fun t _ => hK0 t) MeasurableSet.univ
 
 end Continuous
 
@@ -245,7 +258,8 @@ theorem tsum_mul_vetoBranchKernel_const_mul_apply_univ (hK : Continuous K) (hK0 
     (continuousOn_sudakov_of_continuousOn hK.continuousOn T self_mem_Iic) hdiv
   rw [tsum_mul_vetoBranchKernel_apply_univ hK (by fun_prop) hK0
       (fun t => le_mul_of_one_le_left (hK0 t) hc) hdiv,
-    thinnedKernel_const_mul_sub hK hK0, smul_apply, measure_univ, smul_eq_mul, mul_one]
+    thinnedKernel_const_mul_sub hK.measurable (fun a b => hK.intervalIntegrable a b) c T
+      fun t _ => hK0 t, smul_apply, measure_univ, smul_eq_mul, mul_one]
 
 /-- For a constant kernel `K = r > 0` under the overestimate `G = 2 r`, the veto algorithm rejects
 on average one proposal before it accepts one. -/

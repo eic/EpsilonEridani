@@ -30,7 +30,8 @@ beyond continuity from the left.
   `∫_t^b f` tends to `+∞` as `t → -∞`, for a non-negative `f` whose primitive `F` below `b`
   tends to `-∞`.
 * `EpsilonEridani.tendsto_integral_atBot_atTop_of_tendsto`: whether `∫_t^b f` tends to `+∞` as
-  `t → -∞` does not depend on the endpoint `b`.
+  `t → -∞` does not depend on the endpoint `b`, provided `f` is interval integrable between the
+  two endpoints.
 * `EpsilonEridani.integrableOn_Iic_deriv_of_nonneg` and
   `EpsilonEridani.integral_Iic_of_hasDerivAt_of_nonneg`: a non-negative derivative is integrable
   on `(-∞, b]` when its primitive has a limit at `-∞`, and its integral there is the increment of
@@ -82,8 +83,9 @@ theorem tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto
         (hc.mono Icc_subset_Iic_self) (fun s hs => hF s hs.2) (fun s hs => hf0 s hs.2),
         sub_eq_add_neg])
 
-/-- The integral `∫_t^b f` diverges as `t` falls whatever the endpoint `b`, once it does for one:
-moving the endpoint from `b` to `u` shifts the integral by `∫_u^b f`. -/
+/-- The integral `∫_t^b f` diverges as `t` falls whatever the endpoint `b`, once it does for one,
+provided `f` is interval integrable between the two endpoints: moving the endpoint from `b` to `u`
+shifts the integral by `∫_u^b f`. -/
 theorem tendsto_integral_atBot_atTop_of_tendsto {u : ℝ} (hub : IntervalIntegrable f volume u b)
     (hdiv : Tendsto (fun t => ∫ s in t..b, f s) atBot atTop) :
     Tendsto (fun t => ∫ s in t..u, f s) atBot atTop := by
