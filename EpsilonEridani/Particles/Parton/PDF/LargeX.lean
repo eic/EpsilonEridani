@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.Particles.Parton.PDF.Model
-import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.ContinuityExtensions
 
 /-!
 # The large-`x` exponent of a density

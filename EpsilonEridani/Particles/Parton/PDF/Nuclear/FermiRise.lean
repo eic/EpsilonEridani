@@ -110,7 +110,7 @@ theorem exists_pos_eventually_le_convolve_perNucleon (fN : Pdf Flavor) (i : Flav
     exact div_nonneg (mul_nonneg (φ.density_nonneg y)
       (hpos _ ⟨div_pos hx0 hy0, (div_lt_one hy0).2 hy.1⟩).le) hy0.le
   · have hy0 : 0 < y := by linarith [hy.1]
-    have hle : fN i z₀ Q2 ≤ fN i (x / y) Q2 := hmin
+    have hle : fN i z₀ Q2 ≤ fN i (x / y) Q2 := isMinOn_iff.mp hmin _
       ⟨(div_le_div_iff₀ (by positivity) hy0).2 (by nlinarith [hy.2]),
         (div_le_div_iff₀ hy0 (by linarith)).2 (by nlinarith [hy.1])⟩
     rw [mul_div_assoc]
